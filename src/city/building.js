@@ -86,6 +86,8 @@ function side(F, e, h, S) {
   const { R, lod, lv } = S, W = e.len, fh = h / lv, raw = m(S.skin.l === L.BRICK ? L.BRICK : L.PLASTER, S.skin.l === L.BRICK ? S.wall : R.is(.4) ? 0xb9b0a2 : S.wall);
   F.wall(0, W, -1.5, .5, 0, m(L.CONCRETE, 0x9a9186), .45, .62); const st = m(raw.l === L.BRICK ? L.BRICK : L.STAIN, raw.c);
   F.wall(0, W, .5, h - fh, 0, raw, .68, .98); F.wall(0, W, h - fh, h, 0, st, .98, 1, st.l === L.STAIN ? [W / 4, 1] : undefined); if (W < 3) return;
+  if (S.shopish && W > 6 && S.b.dist < 55 && e.k > -.5 && lv > 2 && R.is(S.zone === 'north' ? .22 : .38)) { // corner walls stacked with hoardings, as at Liaquat Bagh Chowk
+    let v = 3.3, last = -1; while (v < h - 1.5) { let id = R.of(S.c.signs.boards); if (id === last) id = S.c.signs.boards[(S.c.signs.boards.indexOf(id) + 3) % 8]; last = id; const w = Math.min(W - .5, (h - v - .2) * 2, R.of([5, 6.4, 8])), u = (W - w) * R.of([0, .5, 1]) * .9 + .2; board(F, u, u + w, v, v + w / 2, .02, .2, id, S, R.of([0, 45, 60])); v += w / 2 + .25; } return; }
   if (W > 7 && S.b.dist < 50 && e.k > -.6 && e.k < .55 && R.is(.45)) { const r = S.c.signs.rects[R.of(S.c.signs.boards)], w = Math.min(W * .8, 9), v = Math.max(3.2, h - w / 2 - 1.4); F.sign((W - w) / 2, (W + w) / 2, v, v + w / 2, .03, r, S.c.signs.size, 0); return; }
   const n = Math.max(1, Math.round(W / 5)), bw = W / n;
   if (S.b.dist < 75 && R.is(.42)) { // bare brick between a concrete frame, as many side walls are left
@@ -242,8 +244,9 @@ function roof(mesh, poly, E, main, S) {
   const tanks = R.of([1, 1, 2, 3]); for (let i = 0; i < tanks; i++) if (q = at()) P.tank(F.sub(q[0], 0, q[1]), R, lo);
   if (lod === 2) return;
   if (S.style === 'frame' && main) for (let i = 0; i <= Math.round(e.len / 3.5); i++) { const g = new Frame(mesh, e.a[0], y, e.a[1], e.rx, e.rz), u = Math.min(e.len - .2, i * 3.5 + .2); g.box(u - .16, u + .16, 0, ph + .7, -.36, -.04, m(L.CONCRETE, 0xa79f94), 'u'); if (!lo) for (const [a, d] of [[-.1, -.3], [.1, -.3], [-.1, -.1], [.1, -.1]]) g.bar([u + a, ph + .7, d], [u + a * 1.5 + R.in(-.06, .06), ph + .7 + R.in(.7, 1.3), d], .014, m(L.METAL, 0x7a3f28)); }
-  if (main && S.shopish && S.lv > 1 && main.len > 7.5 && R.is(.38)) { const w = Math.min(main.len * .85, R.of([6, 8, 10])), g = new Frame(mesh, main.a[0], y, main.a[1], main.rx, main.rz); P.billboard(g.sub((main.len - w) / 2, ph, -1.2, R.in(-.25, .25)), w, w / 2, S.c.signs.rects[R.of(S.c.signs.boards)], S.c.signs.size, lo); }
+  if (main && S.shopish && S.lv > 1 && main.len > 6.5 && R.is(zone(S))) { const w = Math.min(main.len * .85, R.of([6, 8, 10])), g = new Frame(mesh, main.a[0], y, main.a[1], main.rx, main.rz); P.billboard(g.sub((main.len - w) / 2, ph, -1.2, R.in(-.32, .32)), w, w / 2, S.c.signs.rects[R.of(S.c.signs.boards)], S.c.signs.size, lo); }
   if (!lo) { if (R.is(.4) && (q = at())) P.dish(F.sub(q[0], 0, q[1], R() * 6), R); if (R.is(.22) && small > 8 && (q = at())) P.solar(F.sub(q[0], 0, q[1]), R); if (R.is(.3) && main) P.flags(new Frame(mesh, main.a[0], y, main.a[1], main.rx, main.rz), main.len, ph, R); }
 }
+const zone = S => ({ saddar: .4, old: .5, mid: .5, north: .5 })[S.zone];
 const area = p => { let A = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; A += a[0] * b[1] - b[0] * a[1]; } return A / 2; };
 export function inside(p, x, z) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }

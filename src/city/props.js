@@ -3,7 +3,8 @@ import { L, bar } from './mesh.js';
 const m = (l, c, g = 0) => ({ l, c, g });
 const M = (c, g = 0) => m(L.METAL, c, g), C = c => m(L.CLOTH, c), W = c => m(L.WOOD, c);
 const DARK = 0x26262a, FRUIT = [0xe8872a, 0xd0342c, 0xf2c53a, 0x7fae3a, 0xb8d05a, 0x8e2a4a];
-const KAMEEZ = [0xe8e2d4, 0xc9b896, 0x7d8f9a, 0x4a5a64, 0x9aa58a, 0x8a6a4e, 0x3a4552, 0xd6cfc0, 0x6a7a5a], DUPATTA = [0xb3202a, 0x1f7a6a, 0xd98a24, 0x7a2a5a, 0x2a5a8a, 0xe6c9a0], SKIN = [0xa9714b, 0x8f5a3a, 0xb98259];
+export const KAMEEZ = [0xe8e2d4, 0xc9b896, 0x7d8f9a, 0x4a5a64, 0x9aa58a, 0x8a6a4e, 0x3a4552, 0xd6cfc0, 0x6a7a5a],
+  DUPATTA = [0xb3202a, 0x1f7a6a, 0xd98a24, 0x7a2a5a, 0x2a5a8a, 0xe6c9a0], SKIN = [0xa9714b, 0x8f5a3a, 0xb98259];
 
 /** A person, about 1.7 m. pose: stand | walk | sit | lean. turn = which way they face, 0 = outwards */
 export function person(F0, u, v, d, R, pose = 'stand', turn = 0, seat = .45) {
@@ -27,10 +28,10 @@ export function pot(F, u, v, d, R) { F.tube(u, d, v, v + .22, .09, .13, 6, m(L.P
 export function leafy(F, u, v, d, r, R, c) { for (let i = 0; i < 9; i++) { const a = R() * 6.28, b = R.in(.3, 1.3), q = F.sub(u, v, d, a), l = r * R.in(.8, 1.5); F.m.face([q.at(-l * .16, 0, 0), q.at(0, l * Math.sin(b) * .5, l * Math.cos(b) * .5), q.at(0, l * Math.sin(b), l * Math.cos(b)), q.at(l * .16, l * Math.sin(b) * .55, l * Math.cos(b) * .45)], [[0, 0], [.1, 0], [.1, .1], [0, .1]], c, [.6, .8, 1, .8], L.LEAF, 0, 0, 40); } }
 export function laundry(F, u0, u1, v, d, R) { F.bar([u0, v, d], [u1, v, d], .008, M(0xd8d2c4)); let u = u0 + .1; while (u < u1 - .5) { const w = R.in(.35, .8), h = R.in(.5, 1); F.m.face([F.at(u, v - h, d + .05), F.at(u + w, v - h, d + .03), F.at(u + w, v, d), F.at(u, v, d)], [[0, h], [w, h], [w, 0], [0, 0]], R.of([0xe9e2d2, 0xb3202a, 0x2f6a8a, 0xe0a030, 0x3f7a5c, 0xf2ede0]), 1, L.PLASTER, 0, 0, 60); F.m.face([F.at(u + w, v - h, d + .02), F.at(u, v - h, d + .04), F.at(u, v, d - .01), F.at(u + w, v, d - .01)], [[0, h], [w, h], [w, 0], [0, 0]], 0xcfc8b8, .7, L.PLASTER, 0, 0, 60); u += w + R.in(.08, .3); } }
 /** bundles of black wire looped along a front */
-export function cableSwag(F, u0, u1, v, d, R, n = 3) { for (let k = 0; k < n; k++) { const s = R.in(.08, .5), y = v - k * .09, q = Math.max(3, Math.round((u1 - u0) / 1.6)); let a = [u0, y, d + .03 * k]; for (let i = 1; i <= q; i++) { const t = i / q, b = [u0 + (u1 - u0) * t, y - s * Math.abs(Math.sin(t * Math.PI * R.of([1, 2]))), d + .03 * k]; F.bar(a, b, R.in(.012, .028), M(0x1d1c1f)); a = b; } } }
+export function cableSwag(F, u0, u1, v, d, R, n = 3) { for (let k = 0; k < n; k++) { const s = R.in(.08, .5), y = v - k * .09, q = Math.max(3, Math.round((u1 - u0) / 1.6)); let a = [u0, y, d + .03 * k]; for (let i = 1; i <= q; i++) { const t = i / q, b = [u0 + (u1 - u0) * t, y - s * Math.abs(Math.sin(t * Math.PI * R.of([1, 2]))), d + .03 * k]; F.bar(a, b, R.in(.012, .028), C(0x1d1c1f)); a = b; } } }
 
 /** wire between two world points with sag. Triangular, so three faces */
-export function wire(mesh, a, b, sag, r = .016, c = 0x1d1c1f, n = 6) { let p = a; for (let i = 1; i <= n; i++) { const t = i / n, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; bar(mesh, p, q, r, M(c), 1, 0, 3); p = q; } }
+export function wire(mesh, a, b, sag, r = .016, c = 0x1d1c1f, n = 6) { let p = a; for (let i = 1; i <= n; i++) { const t = i / n, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; bar(mesh, p, q, r, C(c), 1, 0, 3); p = q; } }
 
 export function awning(F, a, z, v, d, R, lod, max = 2.1) {
   const D = Math.min(max, R.in(1.3, 2.1)), drop = R.in(.35, .7), c = R.of([0xb3202a, 0x0e6a48, 0x2a5f96, 0xd98a24, 0xf0e2c4, 0x7a2438]), sheet = R.is(.3), mt = sheet ? m(L.SHEET, R.of([0x9aa0a0, 0xa0684a, 0x5f7f78])) : C(c), y0 = v, y1 = v - drop, u = (z - a) / 1.5, w = D / 1.5;

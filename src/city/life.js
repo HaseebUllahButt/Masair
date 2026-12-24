@@ -2,7 +2,7 @@
 // graphics card, so each crowd is one draw and costs the main thread almost nothing.
 import * as THREE from 'three';
 import { Mesh, Frame, dice } from './mesh.js';
-import { person, flyer } from './props.js';
+import { person, flyer, KAMEEZ, DUPATTA } from './props.js';
 import { buildRoute } from '../core/route.js';
 
 const WALKERS = 5, EACH = [3, 5, 7, 9], BIRDS = [8, 14, 18, 26];
@@ -10,7 +10,9 @@ export async function createLife(ctx, group, mat, toGeometry) {
   const level = ctx.quality?.level ?? 2, route = ctx.route ?? buildRoute(await ctx.loadMap('route')), land = ctx.terrain ?? await ctx.loadMap('terrain'), layer = ctx.dynamicLayer ?? 0;
   const moving = mat.clone(); moving.name = 'city moving'; moving.onBeforeCompile = s => { mat.onBeforeCompile(s); s.vertexShader = s.vertexShader.replace('attribute vec4 tint;', 'attribute vec4 tint; attribute vec3 posB; attribute vec2 gait;').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = mix( position, posB, 0.5 + 0.5 * sin( uTime * gait.x + gait.y ) );'); }; moving.customProgramCacheKey = () => 'pindi-city-moving'; moving.userData = mat.userData;
   const crowd = (draw, n) => { const g = [0, 1].map(k => { const M = new Mesh(2048); draw(new Frame(M, 0, 0, 0, 1, 0), k); return M.done(0, 0, 0); }), geo = toGeometry(g[0]); geo.setAttribute('posB', new THREE.BufferAttribute(g[1].pos, 3)); const gait = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); geo.setAttribute('gait', gait); const m = new THREE.InstancedMesh(geo, moving, n); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.layers.set(layer); m.count = 0; group.add(m); return { m, gait, n }; };
-  const people = Array.from({ length: WALKERS }, (_, i) => crowd((F, k) => person(F, 0, 0, 0, dice('walker' + i * 3), k ? 'walk2' : 'walk'), EACH[level])), birds = crowd((F, k) => flyer(F, k === 1), BIRDS[level]);
+  // everybody in different clothes, two women among five
+  const seeds = [], worn = new Set(); for (let i = 0; seeds.length < WALKERS && i < 400; i++) { const d = dice('walker' + i), w = d.is(.28), c = d.of(w ? DUPATTA : KAMEEZ); if (worn.has(c) || w !== (seeds.length % 3 === 1)) continue; worn.add(c); seeds.push('walker' + i); }
+  const people = Array.from({ length: WALKERS }, (_, i) => crowd((F, k) => person(F, 0, 0, 0, dice(seeds[i]), k ? 'walk2' : 'walk'), EACH[level])), birds = crowd((F, k) => flyer(F, k === 1), BIRDS[level]);
   const R = dice('life'), walk = []; people.forEach((c, i) => { for (let j = 0; j < c.n; j++) { const rate = R.in(4.6, 5.8); walk.push({ c, j, i, s: 0, off: R.in(.75, 1.35), dir: R.is(.5) ? 1 : -1, v: rate * .235, side: R.is(.62) ? 'north' : 'south', size: R.in(.93, 1.05) }); c.gait.setXY(j, rate, R() * 6.28); } }); for (let j = 0; j < birds.n; j++) birds.gait.setXY(j, R.in(9, 13), R() * 6);
   const flock = Array.from({ length: birds.n }, (_, i) => ({ a: R() * 6.28, r: R.in(9, 34), h: R.in(13, 27), v: R.in(.16, .34) * (i % 5 ? 1 : -1), g: i % 3 })), centres = [0, 1, 2].map(() => new THREE.Vector3(1e9, 0, 0));
   const p = {}, m4 = new THREE.Matrix4(), at = { north: 0, south: 0 }, last = new THREE.Vector3(1e9, 0, 0); let t = 0;
