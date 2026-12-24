@@ -9,7 +9,7 @@ export class Effects {
     this.sparks = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), 140, 6);
     this.dust = inst(plane, soft('float r = length( vU ), n = 0.75 + 0.25 * sin( vU.x * 5.0 + vC.g * 40.0 ) * cos( vU.y * 4.0 + vC.b * 31.0 ); float a = pow( max( 1.0 - r, 0.0 ), 1.4 ) * n * vC.r; gl_FragColor = vec4( 0.62, 0.45, 0.31, a );'), 60, 5);
     this.marks = inst(plane.clone().rotateX(-Math.PI / 2), soft('float a = ( 1.0 - smoothstep( 0.55, 1.0, abs( vU.x ) ) ) * vC.r; gl_FragColor = vec4( vec3( vC.g ), a );'), 160, 3); const m = this.marks.material; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -3;
-    this.s = []; this.d = []; this.m = []; this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.p = new THREE.Vector3(); this.k = new THREE.Vector3(); this.c = new THREE.Color(); this.x = new THREE.Vector3(0, 0, 1); this.warm = 3;
+    this.s = []; this.d = []; this.m = []; this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.p = new THREE.Vector3(); this.k = new THREE.Vector3(); this.c = new THREE.Color(); this.x = new THREE.Vector3(0, 0, 1); this.warm = 4;
   }
   /** a burst of sparks at p, along (tx,ty,tz), away from the surface n */
   spark(p, t, n, count, power = 1) { for (let i = 0; i < count && this.s.length < 140; i++) { const k = rnd(0.35, 0.95), w = 1.7 * power; this.s.push({ x: p.x, y: p.y + 0.01, z: p.z, vx: t.x * k + n.x * rnd(0.3, 1.8) + rnd(-w, w), vy: t.y * k + n.y * rnd(0.5, 2.6) + rnd(0, w), vz: t.z * k + n.z * rnd(0.3, 1.8) + rnd(-w, w), floor: p.y - 0.02, life: 0, end: rnd(0.16, 0.55) }); } }
@@ -26,5 +26,5 @@ export class Effects {
     if (this.fresh) { this.fresh = false; const e = (this.eu ??= new THREE.Euler(0, 0, 0, 'YXZ')); this.m.forEach((s, i) => { this.marks.setMatrixAt(i, m4.compose(p.set(s.x, s.y, s.z), q.setFromEuler(e.set(-s.pitch, s.yaw, 0)), k.set(s.width, 1, s.len))); this.marks.setColorAt(i, c.setRGB(s.a, s.shade, 0)); }); this.show(this.marks, this.m.length); } else if (!this.m.length) this.show(this.marks, 0);
     if (this.warm) this.warm--;
   }
-  show(i, n) { i.count = n; i.visible = n > 0 || this.warm > 0; if (n) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; } }
+  show(i, n) { if (this.warm > 0 && !n) { n = 1; i.setMatrixAt(0, this.m4.makeScale(0, 0, 0)); } i.count = n; i.visible = n > 0; if (n) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; } }
 }

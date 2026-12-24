@@ -51,7 +51,7 @@ export async function createTraffic(ctx, { ride, route }) {
     cars, onPass: null, onBump: null,
     /** pictures and tests: put a chosen vehicle d metres ahead */
     put(id, d, lane) { if (!T.staged) { T.reset(); T.staged = true; } started = true; const c = add(0, d, id, lane); if (c) c.off = 0; return c; },
-    reset() { for (const c of cars) c.obj.removeFromParent(); cars.length = 0; started = false; },
+    reset() { crash.cancel(); for (const c of cars) c.obj.removeFromParent(); cars.length = 0; started = false; },
     crash,
     /** a hit car: pushed a little, rocks on its springs; after a fall it brakes and puts on its hazard lights */
     struck(c, n, power, stop) { const fx = Math.cos(c.h), fz = Math.sin(c.h), f = -(n.x * fx + n.z * fz), l = -(n.x * -fz + n.z * fx), k = Math.min(1, 1100 / (300 * c.size[2] * c.size[1])); c.rxV += -f * 1.1 * power * k; c.rzV += l * 1.5 * power * k; c.v = Math.max(0, c.v + f * power * 1.6 * k); c.latV += l * power * 0.7 * k; c.hit = 0.8; c.passed = true; if (stop) { c.halt = true; c.hazard = 14; } },
@@ -92,7 +92,7 @@ export async function createTraffic(ctx, { ride, route }) {
         c.obj.position.set(x, y, z); c.obj.rotation.copy(e3); const d2 = (x - ride.pos.x) ** 2 + (z - ride.pos.z) ** 2, near = !c.far || d2 < 38 * 38; c.near.visible = near; if (c.far) c.far.visible = !near; if (near) for (const w of c.wheels) w.rotation.x = c.spin; lay(x, y, z, pitch, yaw, c.size[0] * 1.22, c.size[2] * 1.12);
         if (d2 < 420 * 420) for (const sd of bike ? [0] : [-1, 1]) for (const f of [1, -1]) { if (g >= N * 2) break; const fx = Math.cos(h), fz = Math.sin(h), ew = c.size[0] * 0.36 * sd, el = c.size[2] / 2 * f; const toward = ((ride.pos.x - x) * fx + (ride.pos.z - z) * fz) * f; const blink = c.hazard > 0 && c.hazard % 0.8 > 0.36; if (toward < 1 && !blink) continue; const hh = Math.min(0.95, c.size[1] * (f > 0 ? 0.46 : 0.52)); m4.makeScale(f > 0 ? 0.62 : 0.40, 1, 1).setPosition(x + fx * el - fz * ew, y + hh, z + fz * el + fx * ew); glow.setMatrixAt(g, m4); col.setRGB(...(blink ? [3.4, 1.25, 0.12] : f > 0 ? [2.6, 1.9, 1.05] : c.halt || c.v < c.v0 * 0.7 ? [2.6, 0.22, 0.08] : [1.1, 0.09, 0.03])); glow.setColorAt(g++, col); }
       }
-      blobs.count = n; blobs.instanceMatrix.needsUpdate = true; glow.count = g; glow.instanceMatrix.needsUpdate = true; if (glow.instanceColor) glow.instanceColor.needsUpdate = true; crash.update(dt);
+      blobs.count = n; blobs.instanceMatrix.needsUpdate = true; glow.count = g; glow.instanceMatrix.needsUpdate = true; if (glow.instanceColor) glow.instanceColor.needsUpdate = true; crash.update(moving ? dt : 0);
     },
   };
   crash.traffic = T; return T;

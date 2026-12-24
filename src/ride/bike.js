@@ -31,6 +31,8 @@ export function buildBike(ctx) {
       if (!live || loose) return; tick++; if (tick > 4 && (ctx.sunRig.frame % 2 === 1 || tick - shown < 4)) return; shown = tick; const r = ctx.renderer, sh = r.shadowMap.autoUpdate, fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); back.position.set(s.px - fx * 0.2, s.py + 1.32, s.pz - fz * 0.2); back.lookAt(s.px - fx * 20, s.py + 1.1 - Math.sin(s.pitch) * 20, s.pz - fz * 20); back.updateMatrixWorld();
       root.visible = false; skip ??= ctx.scene.children.filter(c => ['street', 'hills'].includes(c.name)); for (const o of skip) o.visible = false; r.shadowMap.autoUpdate = false; const old = r.getRenderTarget(); r.setRenderTarget(rear); r.clear(); r.render(ctx.scene, back); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; root.visible = true; for (const o of skip) o.visible = true;
     },
+    /** draws everything once while loading, so the first fall has nothing new for the graphics card */
+    warm(on) { if (on) for (const o of [suit, gloves]) { o.visible = true; o.layers.enable(ctx.dynamicLayer); } else see(); },
     spin(a) { if (wf) wf.rotation.x = -a; if (wr) wr.rotation.x = -a; },
     pose(s, yaw, vib, lean) {
       root.position.set(s.px, s.py + s.bump * 0.03, s.pz); root.rotation.set(s.pitch, yaw, -s.lean * lean); this.spin(s.wheel); steer(s.bars + vib * 0.001); fork.position.y = HEAD.y + s.bump * 0.02;

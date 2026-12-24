@@ -55,7 +55,7 @@ export class Post {
 }
 
 // ---- triangles ----
-const C = 2, key = (i, j) => (i + 20000) * 40000 + (j + 20000);
+const REACH = 170, C = 2, key = (i, j) => (i + 20000) * 40000 + (j + 20000);
 /** nearest point of a triangle (array t, offset i) to p; result in o */
 export function nearest(t, i, px, py, pz, o) {
   const ax = t[i], ay = t[i + 1], az = t[i + 2], abx = t[i + 3] - ax, aby = t[i + 4] - ay, abz = t[i + 5] - az, acx = t[i + 6] - ax, acy = t[i + 7] - ay, acz = t[i + 8] - az, apx = px - ax, apy = py - ay, apz = pz - az;
@@ -79,24 +79,31 @@ export class World {
     this.ctx = ctx; this.path = path; this.parts = new Map(); this.jobs = []; this.stamp = 1; this.solids = []; this.shapes = new Map(); this.last = new THREE.Vector3(1e9, 0, 0); this.worst = 0;
     // only what stands near a carriageway matters: 4 m squares with the road's lowest and highest level
     const zone = this.zone = new Map(), p = {}; for (let s = 0; s < path.length; s += 3) { path.at(s, p); const w = p.w / 2 + 13; for (let l = -w; l <= w; l += 3) { const k = key(Math.floor((p.x + p.rx * l) / 4), Math.floor((p.z + p.rz * l) / 4)), e = zone.get(k); if (!e) zone.set(k, [p.y, p.y]); else { if (p.y < e[0]) e[0] = p.y; if (p.y > e[1]) e[1] = p.y; } } }
-    const hear = (g, small) => { for (const c of g.children) this.add(c, small); g.addEventListener('childadded', e => this.add(e.child, small)); g.addEventListener('childremoved', e => this.drop(e.child)); };
+    const hear = g => { for (const c of g.children) this.add(c, true); g.addEventListener('childadded', e => this.add(e.child, true)); g.addEventListener('childremoved', e => this.drop(e.child)); };
     for (const g of ctx.scene.children) if (g.name === 'city') hear(g); ctx.scene.addEventListener('childadded', e => { if (e.child.name === 'city') hear(e.child); });
     const gr = ctx.ground; if (gr) { for (const c of gr.live.values()) if (c.group) this.add(c.group); gr.on('add', c => this.add(c.group)); gr.on('drop', c => this.drop(c.group)); }
     if (ctx.metro) this.add(ctx.metro);
   }
-  add(root) { root.updateMatrixWorld?.(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position?.array ) return; const ix = o.geometry.index; if (ix && !ix.array) return; if (/glass/i.test(o.material.name ?? '')) return; this.jobs.push({ mesh: o, pos: o.geometry.attributes.position.array, ix: ix?.array ?? null, len: ix ? ix.count : o.geometry.attributes.position.count, e: o.matrixWorld.elements.slice(), i: 0, out: [], cells: new Map() }); }); }
+  /** near: only take it when it is close now (the city sends a finer piece when the rider comes near) */
+  add(root, near = false) { root.updateMatrixWorld?.(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position?.array ) return; const ix = o.geometry.index; if (ix && !ix.array) return; if (/glass/i.test(o.material.name ?? '')) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), job = { mesh: o, x: c.x, z: c.z, r: o.geometry.boundingSphere.radius, pos: o.geometry.attributes.position.array, ix: ix?.array ?? null, len: ix ? ix.count : o.geometry.attributes.position.count, e: o.matrixWorld.elements.slice(), i: 0, out: [], cells: new Map() }; if (!near || this.away(job) < REACH) this.jobs.push(job); }); }
+  away(j) { const p = this.at; return p ? Math.hypot(j.x - p.x, j.z - p.z) - j.r : 0; }
   drop(root) { root.traverse(o => { this.parts.delete(o); this.jobs = this.jobs.filter(j => j.mesh !== o); }); }
-  /** sorts waiting shapes into the grid, a little at a time */
+  /** the levels of the road under a piece, so that high floors are skipped at once */
+  levels(j) { let lo = 1e9, hi = -1e9; for (let a = Math.floor((j.x - j.r) / 4); a <= (j.x + j.r) / 4; a++) for (let b = Math.floor((j.z - j.r) / 4); b <= (j.z + j.r) / 4; b++) { const q = this.zone.get(key(a, b)); if (q) { if (q[0] < lo) lo = q[0]; if (q[1] > hi) hi = q[1]; } } j.lo = lo - 1.5; j.hi = hi + 5; }
+  /** how much is still waiting close to the rider */
+  waiting(R = 60) { let n = 0; for (const j of this.jobs) if (this.away(j) < R) n++; return n; }
+  /** sorts shapes into the grid, the nearest first, a little at a time */
   work(ms = 0.6) {
     if (!this.jobs.length) return; const t0 = performance.now(), Z = this.zone, v = new Float64Array(9);
     while (this.jobs.length) {
-      const j = this.jobs[0], { pos, ix, e, out, cells } = j, end = Math.min(j.len, j.i + 1500);
+      let j = this.job; if (!j || !this.jobs.includes(j)) { let d = REACH; j = null; for (const k of this.jobs) { const q = this.away(k); if (q < d) { d = q; j = k; } } if (!j) break; this.job = j; if (d > 45) ms = Math.min(ms, 0.5); this.levels(j); if (j.lo > j.hi) { this.jobs.splice(this.jobs.indexOf(j), 1); continue; } }
+      const { pos, ix, e, out, cells } = j, end = Math.min(j.len, j.i + 1500);
       for (; j.i < end; j.i += 3) {
         let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < 3; k++) { const o = (ix ? ix[j.i + k] : j.i + k) * 3, x = pos[o], y = pos[o + 1], z = pos[o + 2], X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], W = e[2] * x + e[6] * y + e[10] * z + e[14]; v[k * 3] = X; v[k * 3 + 1] = Y; v[k * 3 + 2] = W; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (W < z0) z0 = W; if (W > z1) z1 = W; }
-        let near = false; for (let a = Math.floor(x0 / 4); a <= Math.floor(x1 / 4) && !near; a++) for (let b = Math.floor(z0 / 4); b <= Math.floor(z1 / 4); b++) { const q = Z.get(key(a, b)); if (q && y1 > q[0] - 1.5 && y0 < q[1] + 5) { near = true; break; } } if (!near) continue;
+        if (y0 > j.hi || y1 < j.lo) continue; let near = false; for (let a = Math.floor(x0 / 4); a <= Math.floor(x1 / 4) && !near; a++) for (let b = Math.floor(z0 / 4); b <= Math.floor(z1 / 4); b++) { const q = Z.get(key(a, b)); if (q && y1 > q[0] - 1.5 && y0 < q[1] + 5) { near = true; break; } } if (!near) continue;
         const id = out.length / 9; for (let k = 0; k < 9; k++) out.push(v[k]); for (let a = Math.floor(x0 / C); a <= Math.floor(x1 / C); a++) for (let b = Math.floor(z0 / C); b <= Math.floor(z1 / C); b++) { const k = key(a, b), l = cells.get(k); if (l) l.push(id); else cells.set(k, [id]); }
       }
-      if (j.i >= j.len) { this.jobs.shift(); if (out.length) this.finish(j); }
+      if (j.i >= j.len) { this.jobs.splice(this.jobs.indexOf(j), 1); if (out.length) this.finish(j); }
       if (performance.now() - t0 > ms) break;
     }
     this.worst = Math.max(this.worst, performance.now() - t0);
@@ -122,11 +129,11 @@ export class World {
   known(k) { const M = this.ctx.models ?? {}; return M[k] ? this.shapeOf(k, () => M[k].build(), { cell: 0.06, top: 3 }) : null; }
   /** who stands or walks near a place right now */
   people(pos, R) { this.city ??= this.ctx.scene.children.find(c => c.name === 'city'); return (this.city?.userData.peopleNear?.(pos.x, pos.z, R) ?? []).map(([x, y, z]) => new Post(x, y, z, 0.26, 1.75)); }
-  /** lamps, fences, pots, trees and people standing near a place; vehicles are added by the traffic */
+  /** lamps, fences, pots and trees near a place; vehicles are added by the traffic */
   standing(pos, R = 32) {
     const out = [], m = new THREE.Matrix4(), M = this.ctx.models ?? {}, at = this.ctx.ground?.live;
     if (at) for (const c of at.values()) for (const k of ['fence', 'lamp', 'planter']) { const a = c.slots?.[k]; if (!a || !M[k]) continue; for (let i = 0; i < a.length; i += 5) { if (Math.abs(a[i] - pos.x) > R || Math.abs(a[i + 2] - pos.z) > R) continue; const s = this.known(k); if (s) out.push(new Solid(s, m.makeRotationY(a[i + 3]).setPosition(a[i], a[i + 1], a[i + 2]), k)); } }
-    const city = this.city ??= this.ctx.scene.children.find(c => c.name === 'city'), done = new Set(); out.push(...this.people(pos, R)); if (city) for (const t of city.children) { if (!t.isInstancedMesh || !/^trees/.test(t.name)) continue; const e = t.instanceMatrix.array; for (let i = 0; i < t.count; i++) { const o = i * 16, x = e[o + 12], z = e[o + 14], id = x.toFixed(1) + z.toFixed(1); if (Math.abs(x - pos.x) > R || Math.abs(z - pos.z) > R || done.has(id)) continue; done.add(id); out.push(new Post(x, e[o + 13], z, (/bougain/.test(t.name) ? 0.1 : 0.2) * Math.hypot(e[o], e[o + 2]), 3)); } }
+    const city = this.city ??= this.ctx.scene.children.find(c => c.name === 'city'), done = new Set(); if (city) for (const t of city.children) { if (!t.isInstancedMesh || !/^trees/.test(t.name)) continue; const e = t.instanceMatrix.array; for (let i = 0; i < t.count; i++) { const o = i * 16, x = e[o + 12], z = e[o + 14], id = x.toFixed(1) + z.toFixed(1); if (Math.abs(x - pos.x) > R || Math.abs(z - pos.z) > R || done.has(id)) continue; done.add(id); out.push(new Post(x, e[o + 13], z, (/bougain/.test(t.name) ? 0.1 : 0.2) * Math.hypot(e[o], e[o + 2]), 3)); } }
     return out;
   }
 }
