@@ -1,0 +1,33 @@
+# Riding and traffic
+
+Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
+
+## Traffic
+- `drivers.js` decides who drives where. It uses numbers only, 40 times a second, on the full north and south roads. It has no drawing, so it can be tested without a browser.
+- A place on a road is `s` (metres along it) and `lat` (metres right of the middle).
+- The living stretch is 460 m ahead of the rider and 200 m behind. The other carriageway is the same, turned round. Vehicles come and go only at its ends.
+- They come in groups with gaps between them. `LEVELS` holds the group size, distances and pace for quiet, normal and rush. `KINDS` holds the mix.
+- Each driver follows the one in front, looks for a freer line, shows the indicator, checks the space and moves one lane at a time. A driver who cannot get across gives up after a second.
+- Vans, coaches and HiAces stop at the bus stops of the map. Rickshaws stop at the kerb for passengers. Nobody stops in the middle of the road.
+- `move()` has the last word: no step into a taken place. A row of vehicles must leave 1.9 m free (`WAY`).
+
+## Drawing
+- `fleet.js` draws all vehicles as one batch, and the near glass as a second one. The nearest 9 within 40 m have full detail, then the middle form up to 135 m, then the far form.
+- A small picture holds the state of each vehicle: wheels, brake, indicator, headlamps, paint and shirt colour.
+- Colours to paint are found by `meta.paint` in the models. Lamp places are read from the model too.
+- `traffic.js` joins drivers, drawing, lamps, light on the road at night, close passes and falls. The menu calls `traffic.setLevel('quiet' | 'normal' | 'rush')`.
+
+## Flow
+`flow.js`: a pass closer than 0.95 m, at least 8 km/h faster than the other, gives wind on that side, a small opening of the view and a soft note. Each further pass within 9 s raises the note and shows one line, "3 clean passes". A touch ends the chain. Nothing else is counted.
+
+## Riding feel
+- Top speed is 130 km/h. `H.topSpeed` is 38.6 m/s, and the drag holds the bike at 36. The rest of the handling is unchanged.
+- Five gears. Each change gives a dip in the sound and a small nod.
+- The view opens from 68 to 82 degrees with speed. The wind is matched to the same top speed.
+
+## Checks
+- `node tools/traffic_test.mjs --level=rush --min=5 --seed=1 --from=100`: a rider weaves through; fails on overlaps, kerbs, sudden appearances, long jams, a push into the rider, or when nobody changes lane or stops. About 10 s. Run levels and seeds side by side.
+- `flock /tmp/pindi-gpu.lock node tools/traffic_live.mjs --level=rush --secs=45 [--dir=south] [--night]`: the real game with frame times, draws and pictures in `shots/traffic/`.
+
+## Guessed
+The mix of vehicles, their speeds, the share that stops, and all sounds are set by eye and ear, not counted on the real road.

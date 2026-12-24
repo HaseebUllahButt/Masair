@@ -51,8 +51,12 @@ export function createAudio() {
     },
     /** soft reward for a close clean pass */
     pass(strength, streak) {
-      mix?.pass(strength, streak);
+      mix?.pass(strength, streak, this.side ?? 0);
     },
+    /** which side the next close pass is on: -1 left, 1 right */
+    side: 0,
+    /** a light horn tap from another vehicle: side -1..1, level 0..1, kind bike | car | big */
+    tap(side, level, kind) { mix?.tap(side, level, kind); },
     bump() {
       mix?.bump();
     },

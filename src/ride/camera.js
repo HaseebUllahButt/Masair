@@ -9,7 +9,7 @@ import { VMAX } from './ride.js';
 export const TICK = 1 / 120;
 const MAX_TICKS = 24, DEG = Math.PI / 180;
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-export const FP = { eye: [0, +(q.get('up') ?? 1.55), +(q.get('back') ?? 0.44)], pitch: +(q.get('pitch') ?? -6) * DEG, vib: 0.0007, buffet: 0.0022, fov: +(q.get('fov') ?? 68), fovSpeed: 9 };
+export const FP = { eye: [0, +(q.get('up') ?? 1.55), +(q.get('back') ?? 0.44)], pitch: +(q.get('pitch') ?? -6) * DEG, vib: 0.0007, buffet: 0.0022, fov: +(q.get('fov') ?? 68), fovSpeed: 14 };
 const LEAN0 = q.has('lean') ? +q.get('lean') * DEG : null;
 
 const names = ['px', 'py', 'pz', 'yaw', 'pitch', 'lean', 'look', 'cpitch', 'croll', 'fov', 'bob', 'jx', 'jy', 'bars', 'wheel', 't', 'vibph', 'viba', 'v', 'cx', 'cy', 'cz', 'lx', 'ly', 'lz', 'revs', 'bump'];
@@ -17,7 +17,7 @@ const I = Object.fromEntries(names.map((n, i) => [n, i])), NF = names.length;
 const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
 
-export const GEARS = [0, 6, 11.5, 17.5, 24.5, 99];
+export const GEARS = [0, 6.5, 12.5, 19.5, 27.5, 99];
 export class RideRig {
   constructor({ ride, bike, camera, mode = 'fp', still = false }) {
     Object.assign(this, { ride, bike, camera, mode, still }); if (LEAN0 != null) ride.st.lean = LEAN0;
@@ -30,10 +30,10 @@ export class RideRig {
   tick(dt, snap = false) {
     const r = this.ride, L = r.leanTotal, v01 = clamp(r.v / VMAX, 0, 1), f = (x, to, rate) => (snap ? to : follow(x, to, rate, dt));
     this.look = f(this.look, L * V.lookIntoLean, V.lookRate); this.cpitch = f(this.cpitch, -r.pitch * V.roadPitchCounter, V.pitchRate);
-    this.croll = f(this.croll, L * (1 - V.HEAD_UPRIGHT), V.rollRate); this.fov = f(this.fov, FP.fov + v01 * FP.fovSpeed, V.fovRate);
+    this.croll = f(this.croll, L * (1 - V.HEAD_UPRIGHT), V.rollRate); this.fov = f(this.fov, FP.fov + v01 ** 1.35 * FP.fovSpeed + (r.flow?.pull ?? 0) * 3.2, V.fovRate);
     this.bars = f(this.bars, r.steer * V.barMax * (1 - 0.6 * v01) + L * V.barLean, V.barRate);
     // five gears: revs rise through each one
-    let g = this.gear; if (r.v > GEARS[g] && g < 5) g++; else if (g > 1 && r.v < GEARS[g - 1] * 0.80) g--; if (g !== this.gear) { this.gear = g; if (!snap) this.onShift?.(); }
+    let g = this.gear; if (r.v > GEARS[g] && g < 5) g++; else if (g > 1 && r.v < GEARS[g - 1] * 0.80) g--; if (g !== this.gear) { const up = g > this.gear; this.gear = g; if (!snap) { this.onShift?.(); this.nod = up ? 0.016 * (1.2 - v01) : -0.007; } } this.nod = f(this.nod ?? 0, 0, 7);
     const lo = g === 1 ? 0 : GEARS[g - 1] * 0.62, hi = g === 5 ? VMAX : GEARS[g]; this.revs = f(this.revs, 0.13 + 0.80 * clamp((r.v - lo) / (hi - lo), 0, 1) + (r.v < 1 ? r.throttle * 0.25 : 0), 7);
     this.bob += dt * (V.bobBase + r.v * V.bobPerSpeed); this.vib += dt * 2 * Math.PI * (16 + 38 * this.revs); this.t += dt;
     const sh = r.shake * V.shakeAmp; this.n++; this.jx = sh * hash(this.n * 2); this.jy = sh * hash(this.n * 2 + 1);
@@ -42,7 +42,7 @@ export class RideRig {
   }
   capture(o) {
     const r = this.ride, v01 = clamp(r.v / VMAX, 0, 1); let i = 0;
-    for (const x of [r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal + r.lift, this.look, this.cpitch + r.lift * 0.32, this.croll + r.lift * 0.2, this.fov, Math.sin(this.bob) * V.bobAmp * (0.3 + v01), this.jx, this.jy, this.bars + r.wob * 0.85, r.wheelAngle, this.t, this.vib,
+    for (const x of [r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal + r.lift, this.look, this.cpitch + r.lift * 0.32 - (this.nod ?? 0), this.croll + r.lift * 0.2 + (r.flow?.roll ?? 0) * 0.012, this.fov, Math.sin(this.bob) * V.bobAmp * (0.3 + v01), this.jx, this.jy, this.bars + r.wob * 0.85, r.wheelAngle, this.t, this.vib,
       (0.35 + this.revs) * (0.55 + 0.45 * r.throttle) * Math.min(1, r.v / 3 + 0.4), r.v, this.chase.x, this.chase.y, this.chase.z, this.chaseLook.x, this.chaseLook.y, this.chaseLook.z, this.revs, r.bump]) o[i++] = x;
   }
   sync(snap = false) { this.tick(0, snap); this.capture(this.b); this.a.set(this.b); this.alpha = 1; this.acc = 0; }
@@ -66,7 +66,7 @@ export class RideRig {
       this.frame.position.set(s.px, s.py, s.pz); this.frame.rotation.set(s.pitch, yaw, 0);
       this.head.position.set(-e[1] * si + s.jx * live, e[1] * c + s.bob * live + vib * FP.vib + s.jy * live + s.bump * 0.05, e[2]);
       this.head.rotation.set(s.cpitch + FP.pitch + k * (Math.sin(w * 23.3) * 0.6 + Math.sin(w * 41.9 + 2.9) * 0.4), -s.look, -s.croll + k * (Math.sin(w * 19.5) * 0.5 + Math.sin(w * 31.7 + 1.3) * 0.3));
-      this.frame.updateMatrixWorld(true); this.head.matrixWorld.decompose(cam.position, cam.quaternion, v1); cam.fov = s.fov;
+      this.frame.updateMatrixWorld(true); this.head.matrixWorld.decompose(cam.position, cam.quaternion, v1); fall?.keepEye(cam); cam.fov = s.fov;
     } else if (this.mode === 'side') { const fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); cam.position.set(s.px + fz * 3 + fx * 0.6, s.py + 1.25, s.pz - fx * 3 + fz * 0.6); cam.lookAt(s.px, s.py + 0.65, s.pz); cam.fov = 40; } else { cam.position.set(s.cx, s.cy, s.cz); cam.lookAt(s.lx, s.ly, s.lz); cam.rotateZ(-s.lean * 0.18); cam.fov = 56 + 12 * sp ** 1.4; }
     // narrow screens (phones held upright) need a wider lens to keep the road in view
     if (cam.aspect < 1.2) cam.fov = Math.min(92, cam.fov * (1.2 / cam.aspect) ** 0.45); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return s;

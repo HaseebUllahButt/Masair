@@ -16,10 +16,8 @@ export class Crash {
   constructor(ctx, ride, traffic) {
     Object.assign(this, { ctx, ride, traffic, falling: false, phase: null, T: 0, scale: 1, dt: 0, lift: 0, scrape: 0, blocks: [], count: { touch: 0, fall: 0 }, last: null, stand: [], standAt: V(1e9) }); ride.crash = this;
     this.world = new World(ctx, ride.path); this.world.at = ride.pos; this.fx = new Effects(ctx); this.full = typeof localStorage === 'undefined' || localStorage.getItem(KEY) !== 'gentle'; this.m = new THREE.Matrix4(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.q = new THREE.Quaternion(); this.edgeAt = { s: -99, L: null, R: null };
-    this.cam = { p: V(), look: V(), a: V(), eye: V(), ev: V(), q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), pull: 1, fov: 60, ang: 0, h: 1.5, d: 4.8 }; this.button(); this.skip = this.skip.bind(this); if (typeof addEventListener !== 'undefined') { addEventListener('keydown', e => { if (!e.repeat && !/Escape|KeyP/.test(e.code)) this.skip(); }); addEventListener('pointerdown', this.skip); }
+    this.cam = { p: V(), look: V(), a: V(), eye: V(), ev: V(), q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), pull: 1, fov: 60, ang: 0, h: 1.5, d: 4.8 }; this.skip = this.skip.bind(this); if (typeof addEventListener !== 'undefined') { addEventListener('keydown', e => { if (!e.repeat && !/Escape|KeyP/.test(e.code)) this.skip(); }); addEventListener('pointerdown', this.skip); }
   }
-  /** the choice on the pause screen */
-  button() { const row = document.querySelector('#pause .row'); if (!row) return; const b = document.createElement('button'), say = () => { b.textContent = this.full ? 'Falls: full' : 'Falls: gentle bumps'; }; b.id = 'falls'; b.className = 'ghost'; say(); b.onclick = () => { this.full = !this.full; if (this.full) localStorage.removeItem(KEY); else localStorage.setItem(KEY, 'gentle'); say(); }; row.append(b); }
   attach(rig) { this.rig = rig; const b = rig.bike; b.rider.removeFromParent(); this.sim = makeFall(this.world, b.root); b.root.add(b.rider); this.world.standing(this.ride.pos, 1); for (const k of ['fence', 'lamp', 'planter']) this.world.known(k); this.world.at = this.ride.pos; this.world.work(400); this.practise(); }
   /** a few falls nobody sees, while the game loads: the first real one is then as quick as the rest */
   practise() {
@@ -54,6 +52,8 @@ export class Crash {
       const f = n.x * P.dx + n.z * P.dz, l = n.x * P.rx + n.z * P.rz; r.lat += l * pen; r.s += f * pen; if (vn > 0) { r.v = Math.max(0, r.v + f * vn * 1.15); r.st.latVel += l * vn * 1.15; } r.place(); m = null; this.touch(hit, dt);
     }
   }
+  /** the eyes stay a hand's width outside of every vehicle, also when the rider leans over a low roof */
+  keepEye(cam) { const o = (this.eo ??= [0, 0, 0]), p = cam.position; for (const c of this.traffic.cars) { if (!c.solid || c.d2 > 100) continue; const d = c.solid.at(p.x, p.y, p.z, o); if (d < 0.3) { p.x += o[0] * (0.3 - d); p.y += Math.max(0, o[1]) * (0.3 - d); p.z += o[2] * (0.3 - d); } } }
   hard(h) { if (!this.full || this.lift > 0) return false; return h.vn > (h.kind === 'wall' ? FALL.wall : h.kind === 'kerb' ? FALL.kerb : h.front > 0.6 ? FALL.front : FALL.side); }
   /** a knock you can ride out */
   touch(h, dt) {
@@ -61,7 +61,7 @@ export class Crash {
     if (h.vt > 2.5 && h.kind !== 'kerb') { this.scrape = Math.min(1, h.vt / 12 + 0.25); if (Math.random() < dt * 26) this.fx.spark(h.at, h.t.clone().multiplyScalar(0.5), h.n, 2, 0.5); }
     if (h.kind === 'kerb' && h.vt > 3) this.scrape = Math.max(this.scrape, 0.3);
     if (!fresh) return; this.count.touch++; this.last = { ...h, type: h.part === 'bar' ? 'clip' : 'scrape' }; r.kick(h.side, p * (h.part === 'bar' ? 0.8 : 1)); if (h.kind !== 'kerb') this.fx.spark(h.at, h.t.clone().multiplyScalar(0.5), h.n, 4 + p * 14 | 0, 0.7); if (r.v > 4) this.fx.puff({ x: r.pos.x, y: r.pos.y, z: r.pos.z }, V(), 0.3, 0.16);
-    this.sound?.touch?.(p, h.kind); if (h.car) this.traffic.struck(h.car, h.n, p * 0.5, false); this.traffic.onBump?.(h.car);
+    this.sound?.touch?.(p, h.kind); if (h.car) this.traffic.struck(h.car, h.n, p * 0.5, false); this.traffic.bump?.(); this.traffic.onBump?.(h.car);
   }
   /** road edge, called by the ride when it reaches a kerb or wall */
   edge(side, info, vn, dt) {
@@ -81,7 +81,7 @@ export class Crash {
     if (type === 'lowside') { v.addScaledVector(h.n, h.n.y ? 0 : h.vn * 1.2); u.addScaledVector(h.n, h.n.y ? 0 : h.vn * 1.1); w.addScaledVector(f, away * (3.2 + Math.max(0, -away * r.leanTotal) * 5)); w.y += away * -(1.1 + Math.max(0, -away * r.st.heading) * 3); hold = 0.3; if (h.n.y === 0) { r.lat += (h.n.x * P.rx + h.n.z * P.rz) * 0.12; r.st.lean = r.cornerLean = r.wob = 0; r.st.heading *= 0.3; r.place(); /* the kerb has stood the bike up */ } }
     seat(this.sim, this.matrix(), v, w, u); for (const g of this.sim.grips) g.until = hold * (g === this.sim.grips[0] ? 1 : 0.8); this.sim.slip = type === 'lowside' ? 0.75 : type === 'thrown' ? 0.3 : 0; if (Math.hypot(r.pos.x - this.standAt.x, r.pos.z - this.standAt.z) > 12) { this.stand = this.world.standing(r.pos, 45); this.standAt.copy(r.pos); }
     Object.assign(this, { falling: true, phase: 'fall', type, T: 0, simT: 0, scale: 1, scrape: 0, slide: 0, spin: r.wheelAngle, spinV: r.v / 0.305, fork: 0, forkTo: (Math.random() < 0.5 ? -1 : 1) * 0.5, last: { ...h, type }, shown: false, done: false, noise: 0 }); this.count.fall++;
-    this.fx.spark(h.at, h.t.clone().multiplyScalar(0.4), h.n, 24 + h.vn * 2 | 0, 1); for (let i = 0; i < 4; i++) this.fx.puff(h.at, h.t, 0.4, 0.3); this.sound?.crash?.(type, clamp((h.vn + h.vt * 0.2) / 14, 0.3, 1)); this.traffic.onBump?.(h.car); if (h.car) this.traffic.struck(h.car, h.n, clamp(h.vn / 9, 0.35, 1.3), true);
+    this.fx.spark(h.at, h.t.clone().multiplyScalar(0.4), h.n, 24 + h.vn * 2 | 0, 1); for (let i = 0; i < 4; i++) this.fx.puff(h.at, h.t, 0.4, 0.3); this.sound?.crash?.(type, clamp((h.vn + h.vt * 0.2) / 14, 0.3, 1)); this.traffic.bump?.(); this.traffic.onBump?.(h.car); if (h.car) this.traffic.struck(h.car, h.n, clamp(h.vn / 9, 0.35, 1.3), true);
     r.throttle = 0; r.st.shake = 1; this.film(vel, h);
   }
   /** where to look from: the free side with the best view of the road ahead of the fall */
@@ -102,12 +102,14 @@ export class Crash {
   skip() { if (this.phase === 'fall' && this.T > 0.8) this.end(); }
   end() { this.phase = 'dark'; this.F = 0; }
   dark(dt) { const u = typeof window !== 'undefined' ? window.__game?.post?.final.uniforms.fade : null; this.F += dt; if (this.phase === 'dark') { if (u) u.value = 1 - smoothstep(0, 0.45, this.F); if (this.F > 0.5) this.recover(); } else { if (u) u.value = smoothstep(0.05, 0.8, this.F); if (this.F > 0.85) { if (u) u.value = 1; this.phase = null; } } }
+  /** people on the pavement stop or step back from a rider who lies there (city/life.js) */
+  room(at) { const u = (this.city ??= this.ctx.scene.getObjectByName('city'))?.userData; if (!u) return; if (at) { u.keepClear ??= { x: 0, z: 0, r: 3.5 }; u.keepClear.x = at.x; u.keepClear.z = at.z; } else u.keepClear = null; }
   /** back on the bike at the kerb, with a clear lane */
   recover() {
-    const r = this.ride, p = r.path.at(r.s, this.pp ??= {}); this.falling = false; this.phase = 'light'; this.F = 0; this.blocks.length = 0; this.fx.clear(); this.rig.bike.suit.visible = this.rig.bike.gloves.visible = true; this.rig.bike.loosen(false); r.go(r.s, 0); this.edgeAt.s = -99; const E = this.edges(); r.lat = p.kind === 'uturn' ? 0 : Math.max(-E.L.at + 0.55, -p.w / 2 + 0.75); r.v = 0; r.wob = r.wobV = 0; r.touching = 0; r.st.shake = 0; r.st.prevSteer = 0; this.lift = 1; r.lift = -0.95; r.place(); this.traffic.clear(r); this.rig.sync(true); this.sound?.hush?.(false); this.sound?.scrape?.(0);
+    const r = this.ride, p = r.path.at(r.s, this.pp ??= {}); this.room(null); this.falling = false; this.phase = 'light'; this.F = 0; this.blocks.length = 0; this.fx.clear(); this.rig.bike.suit.visible = this.rig.bike.gloves.visible = true; this.rig.bike.loosen(false); r.go(r.s, 0); this.edgeAt.s = -99; const E = this.edges(); r.lat = p.kind === 'uturn' ? 0 : Math.max(-E.L.at + 0.55, -p.w / 2 + 0.75); r.v = 0; r.wob = r.wobV = 0; r.touching = 0; r.st.shake = 0; r.st.prevSteer = 0; this.lift = 1; r.lift = -0.95; r.place(); this.traffic.clear(r); this.rig.sync(true); this.sound?.hush?.(false); this.sound?.scrape?.(0);
   }
   /** the rider was moved elsewhere (turn around) in the middle of a fall */
-  cancel() { if (!this.falling) return; this.falling = false; this.phase = null; this.blocks.length = 0; this.fx.clear(); const b = this.rig.bike; b.suit.visible = b.gloves.visible = true; b.loosen(false); this.rig.sync(true); this.sound?.hush?.(false); this.sound?.scrape?.(0); }
+  cancel() { if (!this.falling) return; this.room(null); this.falling = false; this.phase = null; this.blocks.length = 0; this.fx.clear(); const b = this.rig.bike; b.suit.visible = b.gloves.visible = true; b.loosen(false); this.rig.sync(true); this.sound?.hush?.(false); this.sound?.scrape?.(0); }
   /** the first second after a fall: the bike comes up from its side */
   rise(dt, input) { this.lift = Math.max(0, this.lift - dt / 1.7); const k = this.lift, e = k * k * (3 - 2 * k); this.ride.lift = -0.95 * e; return k > 0.25 ? { steer: 0, throttle: 0, brake: 1 } : input; }
 
@@ -117,7 +119,7 @@ export class Crash {
     S.rail = this.world.rail(r.s); S.step(dt); this.spinV *= 1 - dt * 0.35; this.spin += this.spinV * dt; this.fork += (this.forkTo - this.fork) * Math.min(1, dt * 5);
     // the ride's own place follows the rider, so ground, shadows and traffic stay with the fall
     const c = S.rider.pelvis; for (let i = 0; i < 2; i++) { r.path.at(r.s, p); r.s += (c.x - p.x) * p.dx + (c.z - p.z) * p.dz; } r.lat = clamp((c.x - p.x) * p.rx + (c.z - p.z) * p.rz, -p.w / 2, p.w / 2); r.st.v = Math.min(H_MAX, Math.hypot(S.bike.vx, S.bike.vz)); r.pos.set(c.x, p.y, c.z); r.st.lean = r.st.latVel = 0; r.cornerLean = 0; r.st.shake = Math.max(0, r.st.shake - dt * 2);
-    this.blocks.length = 0; for (const b of [S.bike, c, S.rider.head]) this.blocks.push(b); this.effects(dt);
+    this.blocks.length = 0; for (const b of [S.bike, c, S.rider.head]) this.blocks.push(b); this.room(c); this.effects(dt);
   }
   effects(dt) {
     let slide = 0, soft = 0; const f = this.fx, S = this.sim; for (const h of S.hits) {
@@ -154,4 +156,4 @@ export class Crash {
   shade(lay) { const y = this.ride.pos.y, S = this.sim, b = S.bike, q = 1 - clamp((b.y - y - 0.3) / 1.4, 0, 0.8), c = S.rider.chest, k = 1 - clamp((c.y - y - 0.2) / 1.6, 0, 0.8); const q0 = b.y - y < 0.72, k0 = c.y - y < 0.55; const up = [0, 0, -1], o = [0, 0, 0]; b.turn(up, o); if (q0) lay(b.x, y, b.z, 0, Math.atan2(o[0], o[2]), 0.9 * q, 2 * q); if (k0) lay((c.x + S.rider.pelvis.x) / 2, y, (c.z + S.rider.pelvis.z) / 2, 0, Math.atan2(c.x - S.rider.pelvis.x, c.z - S.rider.pelvis.z), 0.7 * k, 1.5 * k); }
   update(dt) { if (!this.falling && this.rig && Math.hypot(this.ride.pos.x - this.standAt.x, this.ride.pos.z - this.standAt.z) > 10) { this.stand = this.world.standing(this.ride.pos, 45); this.standAt.copy(this.ride.pos); } this.world.work(this.falling ? 1.5 : this.world.waiting(50) ? 1.6 : 0.6);  if (this.fx.warm && this.rig) this.rig.bike.warm(this.fx.warm > 1); this.fx.update(this.falling ? dt * this.scale : dt, this.rig ? this.rig.camera : this.ctx.camera); if (!this.falling) this.sound?.scrape?.(this.scrape * 0.7, 0); }
 }
-const H_MAX = 31;
+const H_MAX = 37;

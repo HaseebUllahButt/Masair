@@ -5,20 +5,35 @@ import { buildHeroBike, buildHeroRider, JOINTS } from '../models/hero.js';
 
 const DIAL = v => -(-0.75 + 1.5 * v) * Math.PI, RAKE = 0.44, HEAD = new THREE.Vector3(0, 0.985, -0.40); // needle angle for 0..1; the steering axis
 
+/** at night the hands take only soft light from the lamps they pass and a faint glow from the clocks, not the bike's own headlight */
+function leather(from) {
+  const m = from.clone(), chunk = THREE.ShaderChunk.lights_fragment_begin, call = 'totalEmissiveRadiance += lampLight('; if (!chunk.includes(call)) return m; m.name = 'gloves';
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', chunk.replace(call, 'totalEmissiveRadiance += handLight(')).replace('void main() {', `
+      vec3 handLight( vec3 p, vec3 n ) {
+        vec2 uv = ( p.xz - poolBox.xy ) * poolBox.z, e = abs( uv - 0.5 ); vec3 c = mix( vec3( 0.2 ), textureLod( poolT, uv, 0.0 ).rgb, 1.0 - smoothstep( 0.42, 0.495, max( e.x, e.y ) ) ); float g = dot( c, vec3( 0.3, 0.55, 0.15 ) );
+        c = mix( c, vec3( g ), 0.65 ) * ( 0.10 + 0.26 * max( n.y, 0.0 ) ); vec3 l = headP - p; c += vec3( 0.05, 0.042, 0.032 ) * exp( - dot( l, l ) * 1.6 ) * max( 0.3 - n.y * 0.3, 0.0 ); return c / ( 1.0 + g ) * lamps;
+      }
+      void main() {`);
+  };
+  m.customProgramCacheKey = () => 'gloves'; return m;
+}
+
 export function buildBike(ctx) {
   const root = buildHeroBike(), rider = buildHeroRider(), get = n => root.getObjectByName(n), fork = get('fork'), wf = get('wheel_front'), wr = get('wheel_rear'), needles = [get('needle_speed'), get('needle_rev')], mirrors = [get('mirror_left'), get('mirror_right')]; root.name = 'rider bike';
   const suit = rider.getObjectByName('suit'), gloves = rider.getObjectByName('gloves'), bones = JOINTS.map(j => rider.getObjectByName(j.name)), arms = JOINTS.map((j, i) => [j, bones[i]]).filter(([j]) => /hand|lower_arm/.test(j.name)), at0 = JOINTS.map(j => new THREE.Vector3(...j.start)); root.add(rider);
+  gloves.material = leather(gloves.material);
   const live = ctx.quality.mirrors, rear = live ? new THREE.WebGLRenderTarget(384, 192, { type: THREE.HalfFloatType, samples: 2 }) : null;
   for (const m of mirrors) {
     if (!m) continue; const s = m.userData.side; m.material = live ? new THREE.MeshBasicMaterial({ map: rear.texture, color: 0xd8dde2, toneMapped: false, fog: false }) : new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.03, metalness: 1 }); m.userData.ghost = true;
     m.geometry = m.geometry.clone(); const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = uv.getX(i) * 2 - 1, y = uv.getY(i) * 2 - 1; uv.setXY(i, 0.5 - s * 0.20 - x * 0.24, 0.56 + y * 0.42); }
   }
   root.traverse(o => { if (o.isMesh) { o.castShadow = !mirrors.includes(o) && !/needle/.test(o.name); o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
-  const back = new THREE.PerspectiveCamera(38, 2, 0.3, 190); back.layers.enable(ctx.dynamicLayer); const ax = new THREE.Vector3(0, Math.cos(RAKE), Math.sin(RAKE)), q = new THREE.Quaternion(), v = new THREE.Vector3(); let tick = 0, shown = 0, skip = null, mode = 'fp', loose = false;
+  const back = new THREE.PerspectiveCamera(38, 2, 0.3, 130); back.layers.enable(ctx.dynamicLayer); const ax = new THREE.Vector3(0, Math.cos(RAKE), Math.sin(RAKE)), q = new THREE.Quaternion(), v = new THREE.Vector3(), low = new THREE.Vector3(); let tick = 0, shown = 0, skip = null, mode = 'fp', loose = false;
   const steer = angle => {
     fork.quaternion.setFromAxisAngle(ax, -angle); if (loose) return; q.setFromAxisAngle(ax, -angle);
     // hands stay on the grips; the forearm turns with them round the elbow end
-    for (const [j, b] of arms) { b.position.set(...j.start); if (/hand/.test(j.name)) { b.position.sub(HEAD).applyQuaternion(q).add(HEAD); b.quaternion.copy(q); } else { v.set(...j.end); const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position).normalize(); b.quaternion.setFromUnitVectors(d, e.sub(b.position).normalize()); } }
+    for (const [j, b] of arms) { b.position.set(...j.start); if (/hand/.test(j.name)) { b.position.sub(HEAD).applyQuaternion(q).add(HEAD); b.quaternion.copy(q); } else { v.set(...j.end); if (mode === 'fp') { low.set(...j.start); low.x *= 0.9; low.y -= 0.17; low.z -= 0.02; const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position), len = d.length(), to = e.clone().sub(low).normalize(); b.quaternion.setFromUnitVectors(d.normalize(), to); b.position.copy(e).addScaledVector(to, -len); continue; } /* from the saddle: elbows low and close, so the road stays free */ const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position).normalize(); b.quaternion.setFromUnitVectors(d, e.sub(b.position).normalize()); } }
   };
   const see = () => { suit.layers.set(mode === 'fp' && !loose ? ctx.shadowLayer : ctx.dynamicLayer); };
   return {
@@ -28,7 +43,7 @@ export function buildBike(ctx) {
     loosen(on) { loose = on; if (on) ctx.scene.add(rider); else { root.add(rider); bones.forEach((b, i) => { b.position.copy(at0[i]); b.quaternion.identity(); }); } see(); },
     /** what the mirrors show: a small picture of the road behind, renewed every third frame */
     update(s) {
-      if (!live || loose) return; tick++; if (tick > 4 && (ctx.sunRig.frame % 2 === 1 || tick - shown < 4)) return; shown = tick; const r = ctx.renderer, sh = r.shadowMap.autoUpdate, fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); back.position.set(s.px - fx * 0.2, s.py + 1.32, s.pz - fz * 0.2); back.lookAt(s.px - fx * 20, s.py + 1.1 - Math.sin(s.pitch) * 20, s.pz - fz * 20); back.updateMatrixWorld();
+      if (!live || loose) return; tick++; if (tick > 4 && (ctx.sunRig.frame % 2 === 1 || tick - shown < 6)) return; shown = tick; const r = ctx.renderer, sh = r.shadowMap.autoUpdate, fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); back.position.set(s.px - fx * 0.2, s.py + 1.32, s.pz - fz * 0.2); back.lookAt(s.px - fx * 20, s.py + 1.1 - Math.sin(s.pitch) * 20, s.pz - fz * 20); back.updateMatrixWorld();
       root.visible = false; skip ??= ctx.scene.children.filter(c => ['street', 'hills'].includes(c.name)); for (const o of skip) o.visible = false; r.shadowMap.autoUpdate = false; const old = r.getRenderTarget(); r.setRenderTarget(rear); r.clear(); r.render(ctx.scene, back); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; root.visible = true; for (const o of skip) o.visible = true;
     },
     /** draws everything once while loading, so the first fall has nothing new for the graphics card */

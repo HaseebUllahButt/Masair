@@ -106,7 +106,7 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
 
   function update(state, time = context.currentTime) {
     const { rpm, throttle, speed, gear, onRoadEdge, inTunnel, altitude01 } = state;
-    const pace = clamp(speed / 31, 0, 1);
+    const pace = clamp(speed / 36, 0, 1);
     const uphill = clamp(altitude01, 0, 1);
     const power = clamp(throttle, 0, 1);
     approach(rpmParam, clamp(rpm, 1200, 9000), time, 0.059);
@@ -140,9 +140,15 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
     for (const [ratio, part] of [[1, 1], [2.01, 0.32], [3.02, 0.10]]) { const o = context.createOscillator(); o.frequency.value = hz * ratio; o.connect(gain(context, v, part)); o.start(at); o.stop(at + length + 0.05); if (ratio === 1) o.onended = () => v.disconnect(); }
   }
   const echoSend = gain(context, echo, 0.35);
-  function pass(strength = 1, streak = 0, time = context.currentTime) {
+  function pass(strength = 1, streak = 0, side = 0, time = context.currentTime) {
     const hz = 392 * 2 ** (NOTES[Math.min(streak, NOTES.length - 1)] / 12); pluck(hz, 0.030 + 0.030 * strength, time + 0.01, 1.1); pluck(hz * 1.4983, 0.016 + 0.014 * strength, time + 0.09, 1.3);
-    const w = gain(context, exterior, 0), b = filter(context, w, 'bandpass', 700, 0.8), n = context.createBufferSource(); n.buffer = noise; n.connect(b); w.gain.setValueAtTime(0, time); w.gain.linearRampToValueAtTime(0.10 * strength + 0.03, time + 0.07); w.gain.exponentialRampToValueAtTime(0.0005, time + 0.45); b.frequency.setValueAtTime(1100, time); b.frequency.exponentialRampToValueAtTime(330, time + 0.4); n.start(time, streak % 5); n.stop(time + 0.5); n.onended = () => { w.disconnect(); };
+    const place = context.createStereoPanner(); place.pan.setValueAtTime(side * 0.25, time); place.pan.linearRampToValueAtTime(side * 0.85, time + 0.3); place.connect(exterior); const w = gain(context, place, 0), b = filter(context, w, 'bandpass', 700, 0.8), n = context.createBufferSource(); n.buffer = noise; n.connect(b); w.gain.setValueAtTime(0, time); w.gain.linearRampToValueAtTime(0.16 * strength + 0.05, time + 0.07); w.gain.exponentialRampToValueAtTime(0.0005, time + 0.45); b.frequency.setValueAtTime(1100, time); b.frequency.exponentialRampToValueAtTime(330, time + 0.4); n.start(time, streak % 5); n.stop(time + 0.5); n.onended = () => { w.disconnect(); place.disconnect(); };
+  }
+  // somebody else's horn: one or two short taps, soft, from their side of the road
+  function tap(side = 0, level = 1, kind = 'car', time = context.currentTime) {
+    const place = context.createStereoPanner(), soft = filter(context, place, 'lowpass', 700 + 1500 * level); place.pan.value = side * 0.7; place.connect(exterior); const hz = { bike: [430, 451], car: [349, 440], big: [196, 247] }[kind] ?? [349, 440], twice = Math.random() < 0.55; let end = null;
+    for (const [at, len] of twice ? [[0, 0.09], [0.17, 0.11]] : [[0, 0.13]]) for (const f of hz) { const v = gain(context, soft, 0), o = context.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(v); v.gain.setValueAtTime(0, time + at); v.gain.linearRampToValueAtTime(0.026 * level, time + at + 0.012); v.gain.setValueAtTime(0.026 * level, time + at + len); v.gain.linearRampToValueAtTime(0, time + at + len + 0.05); o.start(time + at); o.stop(time + at + len + 0.07); end = o; }
+    end.onended = () => place.disconnect();
   }
   function bump(time = context.currentTime) { const v = gain(context, nearby, 0), o = context.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(120, time); o.frequency.exponentialRampToValueAtTime(46, time + 0.16); v.gain.setValueAtTime(0.42, time); v.gain.exponentialRampToValueAtTime(0.001, time + 0.24); o.connect(v); o.start(time); o.stop(time + 0.26); o.onended = () => v.disconnect(); }
 
@@ -150,6 +156,7 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
     update,
     shift,
     pass,
+    tap,
     bump,
     falls,
     horn(on, time = context.currentTime) {

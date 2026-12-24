@@ -9,13 +9,13 @@
 // on the edge and bleed speed. Heading is the direction of travel, slewed at 2.4 rad/s.
 //
 // Units are the same as Godot (metres, m/s, radians). Only the top speed is ours: this is a 125cc
-// street bike whose dial ends at 120 km/h, not a 200 km/h cafe racer.
+// street bike that runs out of breath at 130 km/h, not a 200 km/h cafe racer.
 
 const DEG = Math.PI / 180;
 
 export const H = {
   // longitudinal (Godot: motorcycle.gd + bike_catalog "MESA 400", the default bike)
-  topSpeed: 31, // m/s, ~112 km/h. Godot: 55.5556 (200 km/h)
+  topSpeed: 38.6, // the drag holds it at 36 m/s, 130 km/h. Godot: 55.5556 (200 km/h)
   engineAccel: 8.5, // Godot: 12, a 400 cc bike. Gentler suits a 125 and a calm street
   brakeAccel: 16.0,
   engineBrake: 3.2,

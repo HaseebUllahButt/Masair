@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { H, tick, newState, clamp, follow, latSpeedLimit } from './handling.js';
 
-export const VMAX = H.topSpeed;
+export const VMAX = 36.1; // what the bike really reaches on the flat
 const G = 9.81, CORNER_LEAN = 0.7, CORNER_LEAN_MAX = 26 * Math.PI / 180, TURN_SPEED = 6.4;
 // at a drawn kerb or wall the limit is exact; where the road is open the old soft edge stays, without a bang
 const EDGE = { ...H, halfWidth: 0, roadEdgeMargin: 0, edgeRecoveryZone: 0.8, edgeRecoveryForce: 24, edgeSpeedBleed: 5 }, OPEN = { ...EDGE, edgeRecoveryZone: 1.8, edgeRecoveryForce: 52, edgeSpeedBleed: 0 };
