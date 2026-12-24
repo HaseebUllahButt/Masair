@@ -1,5 +1,8 @@
 """Run from repository root with python3 -I tools/map/build.py."""
-import math,json,collections,re,gzip
+import math,json,collections,re,gzip,heapq
+import shapely as sh
+from shapely import LineString,Point,Polygon,STRtree
+from shapely.geometry.polygon import orient
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -87,10 +90,7 @@ def route(ids,direction):
     for pt,l in zip(pts,lift):pt.extend([10.2,3,'bridge' if l>.1 else 'underpass' if l<-.1 else 'road'])
     return dict(id=direction,name='Murree Road',dir=direction,pts=pts)
 lines=[route(north,'north'),route(south,'south')]
-import shapely as sh
-from shapely import LineString,Point,Polygon,STRtree
 axes=[LineString([(x,z) for x,y,z,*_ in l['pts']]) for l in lines]
-axis=sh.MultiLineString(axes)
 for line,other in zip(lines,axes[::-1]):
     pts=line['pts']
     gaps=sh.distance(other,sh.points([[x,z] for x,y,z,*_ in pts]))
@@ -102,7 +102,7 @@ p=[]
 for key in [991420396,991420398,991420400,991420413,991420415,991420416,991420418,991420419,991420421,991423804,991423806,991423807,991423809,991423810,991423812,991423813,991423815,698210905,991423817,707559515,991423820,991423818,991423822,991423823,707559510,991423826,991423824,991423829]:
     g=geom(roads[key])
     if p and math.dist(p[-1],g[-1])<math.dist(p[-1],g[0]):g.reverse()
-    if p and math.dist(p[-1],g[0])>1:print('metro gap',key,math.dist(p[-1],g[0]))
+    assert not p or math.dist(p[-1],g[0])<=1,key
     p+=g
 a,_,_=smooth(p,8,10)
 
@@ -113,6 +113,8 @@ for line in lines:
     for x,y,z,*_ in line['pts']:chunk(x,z)
 def export():
     for key,c in chunks.items():save('chunks/'+key,c)
+    for path in (O/'chunks').glob('*.json'):
+        if path.stem not in chunks:path.unlink()
     x,y,z,*_=lines[0]['pts'][12]
     u,_,v,*_=lines[0]['pts'][13]
     save('index',dict(version=1,chunkSize=256,chunks=list(chunks),bounds=dict(minX=-1792,minZ=-9216,maxX=3584,maxZ=1792),start=dict(x=x,y=y,z=z,heading=math.atan2(u-x,z-v))))
@@ -132,15 +134,11 @@ for e in poi:
     stations.append(dict(name=label,x=x,y=y,z=z,heading=round(math.atan2(dx,-dz),4),length=85))
 save('metro',dict(track=track,pierSpacing=28,stations=stations))
 # Split long ways for streaming. Carry bridge heights through shared approach nodes.
-import heapq
-from shapely.ops import substring
-from shapely.geometry.polygon import orient
 route_cache=[]
 for line in lines:
     route_cache.extend(pt[:3] for pt in line['pts'])
 route_xyz=np.array(route_cache)
 route_tree=STRtree(sh.points(route_xyz[:,::2]))
-offsets=route_xyz[:,1]-ground(route_xyz[:,::2])
 def near(p):
     idx=route_tree.nearest(Point(p))
     return math.dist(p,route_xyz[idx,::2]),idx
@@ -168,7 +166,18 @@ for key,e in roads.items():
         network[u].append(v)
         network[v].append(u)
     for u in g:
-        if u in route_nodes:seeds[u]=offsets[near(u)[1]]
+        if u in route_nodes:
+            # Match the height on the nearest segment, even between samples.
+            i=near(u)[1]
+            options=[]
+            for j in (i-1,i+1):
+                if not 0<=j<len(route_xyz) or abs(i-j)!=1:continue
+                a,b=route_xyz[[i,j],::2]
+                v=b-a
+                if v@v>25:continue
+                frac=np.clip((u-a)@v/(v@v),0,1)
+                options.append((math.dist(a+frac*v,u),route_xyz[i,1]*(1-frac)+route_xyz[j,1]*frac))
+            seeds[u]=min(options)[1]-ground(np.array([u]))[0]
         elif layer:seeds[u]=math.copysign(6,layer)
     streets.append((key,c,name(t),g,width,lanes,oneway,layer))
 heap=[(-abs(h),p,1 if h>0 else -1) for p,h in seeds.items()]
@@ -193,7 +202,7 @@ for sign in (-1,1,-1):
             if q not in route_nodes and sign*heights.get(q,0)>bound:
                 heights[q]=sign*bound
                 heapq.heappush(heap,(bound,q))
-pavement=[a.buffer(5.15) for a in axes]+[LineString(a).buffer(4)]
+pavement=[a.buffer(5.15) for a in axes]+[LineString([(x,z) for x,y,z in track]).buffer(4)]
 for key,c,label,g,width,lanes,oneway,layer in streets:
     street=LineString(g)
     if street.length<.5:continue
@@ -243,19 +252,13 @@ for e in poi:
     if name(t) and ('shop' in t or kind in ('bank','hotel','restaurant','fast_food','cafe','pharmacy','guest_house','bus_stop','clinic','bakery','atm')):
         shops.append((Point(pos),t,kind))
 open_land=STRtree(empty+[Point(s['x'],s['z']).buffer(50) for s in stations])
-import base64,sys
 def footprints():
-    folder=D/'bldgs'
-    if '--stretch' in sys.argv:
-        for p in json.loads(gzip.decompress(base64.b64decode((folder/'stretch.txt').read_bytes()))):
-            yield [xy(73.065+x/1e6,33.6+y/1e6) for x,y in p]
-    elif (folder/'subset.gz').exists():
-        for line in gzip.open(folder/'subset.gz'):
-            yield [xy(x,y) for x,y in json.loads(line)['geometry']['coordinates'][0]]
-    else:
-        for k in range(28):
-            for p in json.loads(gzip.decompress(base64.b64decode((folder/f'rects/{k}.txt').read_bytes()))):
-                yield [xy(73.065+x/1e7,33.6+y/1e7) for x,y in p]
+    window=set()
+    for line in gzip.open(D/'bldgs'/'window.gz'):
+        ring=tuple((round(x,6),round(y,6)) for x,y in json.loads(line))
+        if near(xy(*ring[0]))[0]<700:window.add(ring)
+    for ring in sorted(window):
+        yield [xy(x,y) for x,y in ring]
 lots=collections.defaultdict(list)
 buildings=[]
 def add(poly,key,t,source):
@@ -300,7 +303,7 @@ for e in read('bld'):
     if e['tags']['building']!='no' and e['tags'].get('public_transport')!='station':
         add(clean(Polygon(geom(e))),e['id'],e['tags'],'osm')
 for i,p in enumerate(footprints()):
-    if near(p[0])[0]<700:add(clean(Polygon(p)),f'm{i}',{},'ml')
+    add(clean(Polygon(p)),f'm{i}',{},'ml')
 # Place a frontage only in a built-up gap, beyond the outer service lane.
 existing=STRtree([p for p,b in buildings])
 places=STRtree([p for p,t,k in shops if k!='bus_stop'])
@@ -325,12 +328,25 @@ for point,t,kind in shops:
     i=tree.nearest(point)
     poly,obj=buildings[i]
     if poly.distance(point)>22:continue
+    # Never move a shop across a carriageway to find a wall.
+    connector=LineString([point,poly.centroid])
+    if kind!='bus_stop' and any(connector.crosses(axis) for axis in axes):continue
     p=obj['poly']
     edge=obj['front']
-    line=LineString([p[edge],p[(edge+1)%len(p)]])
+    # Use a side-street entrance when the mapped place is clearly on that side.
+    edges=[LineString([q,p[(j+1)%len(p)]]) for j,q in enumerate(p)]
+    if not poly.contains(point) or obj['dist']>60:
+        edge=min(range(len(p)),key=lambda j:edges[j].distance(point)+(0 if j==edge else 4)+max(0,4-edges[j].length))
+    line=edges[edge]
     f=round(max(.1,min(.9,line.project(point,normalized=True))),2)
     ur=t.get('name:ur') or (t.get('name','') if re.search('[؀-ۿ]',t.get('name','')) else '')
-    obj['shops'].append(dict(name=name(t),nameUr=ur,kind=kind,edge=edge,t=f))
+    if not any(s['name']==name(t) and s['kind']==kind for s in obj['shops']):
+        obj['shops'].append(dict(name=name(t),nameUr=ur,kind=kind,edge=edge,t=f))
+for poly,obj in buildings:
+    for edge in {s['edge'] for s in obj['shops']}:
+        group=sorted((s for s in obj['shops'] if s['edge']==edge),key=lambda s:s['t'])
+        if len(group)>1:
+            for j,s in enumerate(group):s['t']=round((j+.5)/len(group),3)
 export()
 print(collections.Counter(b['source'] for p,b in buildings),sum(len(b['shops']) for p,b in buildings))
 print('stretch',sum(-5600<p.centroid.y<-3900 for p,b in buildings),sum(len(b['shops']) for p,b in buildings if -5600<p.centroid.y<-3900))
