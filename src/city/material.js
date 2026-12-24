@@ -52,7 +52,7 @@ export async function cityMaterial(ctx) {
           #endif
           reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.28, 0.25, 0.07 ); }
         #endif
-        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= mix( 0.42, 0.70, vShade ); reflectedLight.directSpecular *= mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) );`)
+        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= vSign > 0.5 ? 0.40 : mix( 0.42, 0.70, vShade ); reflectedLight.directSpecular *= mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) );`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vGlow * vGlow * 5.0 * uLit;`);
   };
   m.customProgramCacheKey = () => 'pindi-city'; m.userData.uniforms = u; return m;

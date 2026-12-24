@@ -87,7 +87,7 @@ function side(F, e, h, S) {
   const { R, lod, lv } = S, W = e.len, fh = h / lv, raw = m(S.skin.l === L.BRICK ? L.BRICK : L.PLASTER, S.skin.l === L.BRICK ? S.wall : R.is(.4) ? 0xb9b0a2 : S.wall);
   F.wall(0, W, -1.5, .5, 0, m(L.CONCRETE, 0x9a9186), .45, .62); const st = m(raw.l === L.BRICK ? L.BRICK : L.STAIN, raw.c);
   F.wall(0, W, .5, h - fh, 0, raw, .68, .98); F.wall(0, W, h - fh, h, 0, st, .98, 1, st.l === L.STAIN ? [W / 4, 1] : undefined); if (W < 3) return;
-  if (S.shopish && W > 6 && S.b.dist < 55 && e.k > -.5 && lv > 2 && R.is(S.zone === 'north' ? .22 : .38)) { // corner walls stacked with hoardings, as at Liaquat Bagh Chowk
+  if (S.shopish && W > 6 && S.b.dist < 55 && e.k > -.5 && lv > 2 && R.is(S.zone === 'north' ? .25 : .7)) { // corner walls stacked with hoardings, as at Liaquat Bagh Chowk
     let v = 3.3, last = -1; while (v < h - 1.5) { let id = R.of(S.c.signs.boards); if (id === last) id = S.c.signs.boards[(S.c.signs.boards.indexOf(id) + 3) % 8]; last = id; const w = Math.min(W - .5, (h - v - .2) * 2, R.of([5, 6.4, 8])), u = (W - w) * R.of([0, .5, 1]) * .9 + .2; board(F, u, u + w, v, v + w / 2, .02, .2, id, S, R.of([0, 45, 60])); v += w / 2 + .25; } return; }
   if (W > 7 && S.b.dist < 50 && e.k > -.6 && e.k < .55 && R.is(.45)) { const r = S.c.signs.rects[R.of(S.c.signs.boards)], w = Math.min(W * .8, 9), v = Math.max(3.2, h - w / 2 - 1.4); F.sign((W - w) / 2, (W + w) / 2, v, v + w / 2, .03, r, S.c.signs.size, 0); return; }
   const n = Math.max(1, Math.round(W / 5)), bw = W / n;
