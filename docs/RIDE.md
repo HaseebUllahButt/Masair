@@ -29,5 +29,11 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - `node tools/traffic_test.mjs --level=rush --min=5 --seed=1 --from=100`: a rider weaves through; fails on overlaps, kerbs, sudden appearances, long jams, a push into the rider, or when nobody changes lane or stops. About 10 s. Run levels and seeds side by side.
 - `flock /tmp/pindi-gpu.lock node tools/traffic_live.mjs --level=rush --secs=45 [--dir=south] [--night]`: the real game with frame times, draws and pictures in `shots/traffic/`.
 
+## Measured (laptop, high, 1280 x 720, 78 km/h)
+- Worst frame 16.8 ms on quiet, normal and rush, and in falls. Traffic takes 9 draws and 57,000 to 99,000 triangles, mirrors and shadows included.
+- The whole frame has up to 235 draws and 1.18 to 1.28 million triangles.
+- In view within 160 m: about 7 on quiet, 15 on normal, 22 on rush.
+- 12 rides of 5 minutes and 9 runs of 5 minutes with the bike standing at the kerb: no overlap, no jam, always a way through.
+
 ## Guessed
 The mix of vehicles, their speeds, the share that stops, and all sounds are set by eye and ear, not counted on the real road.
