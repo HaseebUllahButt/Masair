@@ -44,7 +44,7 @@ export async function groundMaterials(ctx) {
         float oil = exp( - pow( lc / 0.34, 2.0 ) ) * smoothstep( 0.25, 0.8, w0.b );
         float edge = smoothstep( 1.5, 0.05, hw - abs( lat ) ), dust = edge * ( 0.35 + 0.65 * w0.b ) * mix( 1.0, 0.55, route );
         float age = w0.b * 0.6 + w1.b * 0.4;
-        vec3 tar = a * mix( vec3( 0.40, 0.42, 0.455 ), vec3( 0.60, 0.60, 0.61 ), age );
+        vec3 tar = a * mix( vec3( 0.55, 0.575, 0.62 ), vec3( 0.80, 0.80, 0.81 ), age );
         tar *= 1.0 - 0.30 * w0.r; tar *= 1.0 - 0.42 * w0.g * mix( 0.5, 1.0, w1.b ); tar *= 1.0 - 0.16 * track; tar *= 1.0 - 0.34 * oil;
         tar = mix( tar, vec3( 0.150, 0.118, 0.088 ) * ( 0.7 + a * 2.0 ), clamp( dust * 0.62 + ( 1.0 - route ) * 0.10 * age, 0.0, 0.8 ) );
         float rough = mix( 0.60, 0.72, age ); rough = mix( rough, 0.385, track * 0.85 ); rough = mix( rough, 0.42, w0.r * 0.55 ); rough = mix( rough, 0.30, oil * 0.55 ); rough = mix( rough, 0.92, clamp( dust * 1.2, 0.0, 1.0 ) ); rough += w0.g * 0.2;
@@ -62,6 +62,7 @@ export async function groundMaterials(ctx) {
         float worn = smoothstep( 0.12, 0.62, a.g * 2.6 + w0.b * 0.55 - track * 0.35 ) * ( 1.0 - w0.g * 0.75 ); paint *= mix( 0.42, 1.0, worn );
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         gN = n; gR = rough;`)
+      .replace('#include <emissivemap_fragment>', `if ( vType > 1.12 && vType < 1.6 ) totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.80, 0.60, 0.38 );`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR, 0.2, 1.0 );`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * vec2( 0.62, -0.62 ) * ( 1.0 - smoothstep( 18.0, 70.0, vViewPosition.z ) * 0.75 );
         b += ( texture2D( tW, vXZ / 21.0 + 0.5 ).b - 0.5 ) * vec2( 0.016, 0.022 ); // the slight waves of a real road break up the shine
@@ -84,11 +85,12 @@ export async function groundMaterials(ctx) {
         if ( la != lb && vMix.x > 0.004 ) { vec3 cb = texture( tL, vec3( ub, float( lb ) ) ).rgb, nb = texture( tLN, vec3( ub, float( lb ) ) ).rgb;
           float m = smoothstep( 0.30, 0.70, vMix.x + ( w0.b - 0.5 ) * 0.75 * ( 1.0 - abs( vMix.x * 2.0 - 1.0 ) ) + ( ca.g - 0.4 ) * 0.25 ); if ( vMix.x > 0.995 ) m = 1.0; ca = mix( ca, cb, m ); na = mix( na, nb, m ); }
         ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
-        if ( vMix.y > 0.5 ) { // painted kerb: black and yellow blocks, chipped
+        if ( vMix.y > 0.8 ) { // painted kerb: black and yellow blocks, chipped
           float f = fract( vU.x / 2.0 ), aa = fwidth( vU.x ) * 0.5; float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
           vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), 0.86 * chip + 0.10 ); }
         // dirt gathers low on walls and in patches everywhere
         ca *= 1.0 - 0.22 * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;`)
+      .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ); else if ( vMix.y > 0.02 && vMix.y < 0.25 ) totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.62, 0.47, 0.30 ) * vMix.y / 0.18 * ( 0.75 + 0.25 * cos( vU.x * 1.047 ) );`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR * 0.55 + 0.42, 0.45, 1.0 );`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * 0.85; vec3 wn = normalize( vWN ), t = abs( wn.y ) > 0.7 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( wn.z, 0.0, -wn.x ) ), bt = abs( wn.y ) > 0.7 ? vec3( 0.0, 0.0, -1.0 ) : vec3( 0.0, 1.0, 0.0 );
         normal = normalize( normal + ( viewMatrix * vec4( t * b.x + bt * b.y, 0.0 ) ).xyz ); }`)

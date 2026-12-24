@@ -184,7 +184,7 @@ export function makeAmbience(context, output, noise, random) {
   noiseBand(context, buses.lookout, noise, { low: 65, high: 530, level: 0.26, offset: 1.8, gust: 0.23 });
   noiseBand(context, buses.lookout, noise, { low: 440, high: 1550, level: 0.10, offset: 5.9, gust: 0.39 });
 
-  const cityCalls = [crow, farHorn, rickshaw];
+  const cityCalls = [(c, o, at, r) => birds(c, o, at, r, true), crow, rickshaw, (c, o, at, r) => birds(c, o, at, r), farHorn, (c, o, at, r) => birds(c, o, at, r, true)];
   let cityCall = 0;
   let current;
   let next = Infinity;

@@ -5,8 +5,8 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 // surface layers in the shared texture stack (see look/ground.js)
 export const LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 };
-const KERB = 255;
-const COL = { white: [1, 1, 1], kerb: [1, 1, 1], paver: [0.86, 0.80, 0.76], conc: [0.86, 0.82, 0.77], wall: [0.80, 0.76, 0.71], under: [0.62, 0.61, 0.60], soil: [0.72, 0.56, 0.42], dust: [0.80, 0.70, 0.60], land: [0.78, 0.68, 0.56], turf: [0.62, 0.78, 0.45] };
+const KERB = 255, LIGHT = 128, LIT = 45; // painted kerb, lamp, wall lit by lamps
+const COL = { white: [1, 1, 1], kerb: [1, 1, 1], paver: [0.86, 0.80, 0.76], conc: [0.86, 0.82, 0.77], wall: [0.80, 0.76, 0.71], tile: [1.0, 0.93, 0.80], band: [0.16, 0.42, 0.36], under: [0.62, 0.61, 0.60], soil: [0.72, 0.56, 0.42], dust: [0.80, 0.70, 0.60], land: [0.78, 0.68, 0.56], turf: [0.62, 0.78, 0.45] };
 
 class Mesh {
   constructor(road) { this.road = road; this.p = []; this.n = []; this.u = []; this.c = []; this.l = []; this.i = []; }
@@ -38,7 +38,7 @@ export function buildChunk(id, net, near, route) {
   const blocks = new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings)), T = net.terrain;
   const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], planter: [] };
   const sky = (x, y, z) => { const m = net.metroNear(x, z); return blocks.sky(x, y + 0.3, z) * (m.y > y + 3 ? 1 - 0.34 * Math.exp(-((m.d / 8.5) ** 2)) : 1); };
-  const minorTest = r => !r.route && r.cls !== 'uturn';
+  const lidAt = o => o.e < -4 && net.covers(o.rib.route === 1 ? route.north : route.south).some(c => o.s >= c[0] - 2 && o.s <= c[1] + 2);
   let hasRoute = false;
 
   // ---------- the two ridable carriageways ----------
@@ -73,14 +73,15 @@ export function buildChunk(id, net, near, route) {
     o.L = side(-1); o.R = side(1);
     // asphalt row
     const lats = [-hw, -hw + 0.7, -hw / 3, hw / 3, hw - 0.7, hw], sk = [sky(o.L.x, p.y, o.L.z), sky(p.x, p.y, p.z), sky(o.R.x, p.y, o.R.z)];
-    o.sk = sk; o.row = lats.map(l => { const t = l / hw, k = t < 0 ? sk[1] + (sk[0] - sk[1]) * -t : sk[1] + (sk[2] - sk[1]) * t, y = p.y + 0.05 * (1 - t * t); return road.r(p.x + p.rx * l, y, p.z + p.rz * l, nx + p.rx * t * 0.018, ny, nz + p.rz * t * 0.018, l, s, hw, p.lanes, o.L.open > 0.4 ? 1 : 0, o.R.open > 0.4 ? 1 : 0, k, rib.route === 1 ? 1 : 1); });
+    if (e < -4) for (let i = 0; i < 3; i++) sk[i] = Math.max(sk[i], 0.5);
+    o.sk = sk; o.row = lats.map(l => { const t = l / hw, k = t < 0 ? sk[1] + (sk[0] - sk[1]) * -t : sk[1] + (sk[2] - sk[1]) * t, y = p.y + 0.05 * (1 - t * t); return road.r(p.x + p.rx * l, y, p.z + p.rz * l, nx + p.rx * t * 0.018, ny, nz + p.rz * t * 0.018, l, s, hw, p.lanes, o.L.open > 0.4 ? 1 : 0, o.R.open > 0.4 ? 1 : 0, k, lidAt(o) ? 1.3 : 1); });
     return o;
   }
 
   function link(a, b) {
     for (let i = 0; i < 5; i++) road.q(a.row[i], a.row[i + 1], b.row[i + 1], b.row[i]);
     edge(a, b, a.L, b.L, a.sk[0], b.sk[0]); edge(a, b, a.R, b.R, a.sk[2], b.sk[2]);
-    const ra = a.e > 1.0 || b.e > 1.0; if (ra) under(a, b);
+    if (a.e > 1.0 || b.e > 1.0) under(a, b); else if (a.e < -4) lid(a, b);
   }
 
   // a strip between two rows of [offset outwards, height above the road] profile points
@@ -105,10 +106,11 @@ export function buildChunk(id, net, near, route) {
     }
     if (m === 'sunk') { // underpass: tiled wall up to street level, a parapet and a walkway on top
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
-      const v = (o, E, d, h, nx, ny, nz, c, sk, lay = 0) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, nx, ny, nz, o.s, h + d, c, sk, lay, lay, 0, 0);
-      hard.q(v(a, A, 0, -0.1, -A.ox, 0, -A.oz, COL.wall, sa * 0.7), v(b, B, 0, -0.1, -B.ox, 0, -B.oz, COL.wall, sb * 0.7), v(b, B, 0, hb + 0.9, -B.ox, 0, -B.oz, COL.conc, sb), v(a, A, 0, ha + 0.9, -A.ox, 0, -A.oz, COL.conc, sa));
+      const v = (o, E, d, h, nx, ny, nz, c, sk, lay = 0) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, nx, ny, nz, o.s, h + d, c, sk, lay, lay, 0, nx * E.ox + nz * E.oz < -0.5 && lidAt(o) ? LIT : 0);
+      const wl = (h0, h1, c, k) => hard.q(v(a, A, 0, Math.min(h0, ha + 0.9), -A.ox, 0, -A.oz, c, Math.max(0.42, sa) * k), v(b, B, 0, Math.min(h0, hb + 0.9), -B.ox, 0, -B.oz, c, Math.max(0.42, sb) * k), v(b, B, 0, Math.min(h1, hb + 0.9), -B.ox, 0, -B.oz, c, Math.max(0.42, sb)), v(a, A, 0, Math.min(h1, ha + 0.9), -A.ox, 0, -A.oz, c, Math.max(0.42, sa)));
+      wl(-0.1, 0.55, COL.wall, 0.7); wl(0.55, 1.5, COL.tile, 0.95); wl(1.5, 1.95, COL.band, 1); wl(1.95, 3.6, COL.tile, 1); wl(3.6, 40, COL.conc, 1);
       const atop = (d0, h0, d1, h1, nx, ny, nz, lay, c) => hard.q(v(a, A, d0, ha + h0, nx, ny, nz, c, sa, lay), v(a, A, d1, ha + h1, nx, ny, nz, c, sa, lay), v(b, B, d1, hb + h1, nx, ny, nz, c, sb, lay), v(b, B, d0, hb + h0, nx, ny, nz, c, sb, lay));
-      const w = A.gap < 6 && B.gap < 6 ? Math.min(A.gap, B.gap) / 2 : 4.9;
+      const w = A.gap < 9 && B.gap < 9 ? Math.min(A.gap, B.gap) / 2 : 6.4;
       atop(0, 0.9, 0.25, 0.9, 0, 1, 0, 0, COL.conc); if (w > 0.4) { atop(0.25, 0.9, 0.25, 0, A.ox, 0, A.oz, 0, COL.conc); atop(0.25, 0, w, 0, 0, 1, 0, LAY.paver, COL.paver); } return;
     }
     // plain street edge: kerb, pavement
@@ -146,6 +148,17 @@ export function buildChunk(id, net, near, route) {
       if (step % 5 === 2 && A.gap > 2.4 && !tight) slots.planter.push(mx, my, mz, rot, 0); }
   }
 
+  /** the street above an underpass: closed from the first crossing road to the last one */
+  function lid(a, b) {
+    const P = a.rib.route === 1 ? route.north : route.south, c = net.covers(P).find(c => a.s >= c[0] - 0.01 && b.s <= c[1] + 2.01); if (!c) return;
+    const half = (E) => a.hw + (E.gap < 9 ? E.gap / 2 + 0.05 : 0.4), wl = half(a.L), wr = half(a.R), ya = T.height(a.p.x, a.p.z), yb = T.height(b.p.x, b.p.z), X = (o, l, y) => [o.p.x + o.p.rx * l, y, o.p.z + o.p.rz * l];
+    const top = (o, l, y) => road.r(...X(o, l, y), 0, 1, 0, l, o.s, 30, 1, 0, 0, 0.8, 4 * 1); road.q(top(a, -wl, ya + 0.035), top(a, wr, ya + 0.035), top(b, wr, yb + 0.035), top(b, -wl, yb + 0.035));
+    const v = (o, l, y, nx, ny, nz, c, sk) => hard.v(...X(o, l, y), nx, ny, nz, Math.abs(ny) > 0.5 ? o.s : l, Math.abs(ny) > 0.5 ? l : y, c, sk, 0, 0, 0, 0); hard.q(v(a, -wl, ya - 0.95, 0, -1, 0, COL.conc, 0.62), v(a, wr, ya - 0.95, 0, -1, 0, COL.conc, 0.62), v(b, wr, yb - 0.95, 0, -1, 0, COL.conc, 0.62), v(b, -wl, yb - 0.95, 0, -1, 0, COL.conc, 0.62));
+    if (Math.round(a.s / 2) % 3 === 0) for (const l of [-a.hw * 0.45, a.hw * 0.45]) { const k = (o, d, t) => { const e = X(o, l + d, (o === a ? ya : yb) - 0.99); return hard.v(...e, 0, -1, 0, t, d, COL.white, 1, 0, 0, 0, LIGHT); }; hard.q(k(a, -0.11, 0), k(a, 0.11, 0), k(b, 0.11, 1), k(b, -0.11, 1)); } // lamps
+    for (const [o, sg, y, end] of [[a, -1, ya, a.s - 2 < c[0] - 0.01], [b, 1, yb, b.s + 2 > c[1] + 2.01]]) if (end) { // the face you ride towards, with a parapet
+      const n = [o.p.dx * sg, 0, o.p.dz * sg], q = (d, h0, h1, m, cc, sk) => { const u = (l, h) => { const e = X(o, l, y + h); return hard.v(e[0] + o.p.dx * sg * d, e[1], e[2] + o.p.dz * sg * d, n[0] * m, 0, n[2] * m, l, h, cc, sk, 0, 0, 0, 0); }; hard.q(u(-wl, h0), u(wr, h0), u(wr, h1), u(-wl, h1)); };
+      q(0.02, -0.96, 0.95, 1, COL.conc, 0.9); q(-0.24, 0, 0.95, -1, COL.conc, 0.9); const t = (l, d) => { const e = X(o, l, y + 0.95); return hard.v(e[0] + o.p.dx * sg * d, e[1], e[2] + o.p.dz * sg * d, 0, 1, 0, l, d, COL.conc, 0.95, 0, 0, 0, 0); }; hard.q(t(-wl, 0.02), t(wr, 0.02), t(wr, -0.24), t(-wl, -0.24)); }
+  }
   /** underside of a raised road, and the piers that hold it */
   function under(a, b) {
     if (Math.max(a.e, b.e) < 4.6) return; const w = a.hw + 0.42, v = (o, l, h, nx, ny, nz) => hard.v(o.p.x + o.p.rx * l, o.p.y + h, o.p.z + o.p.rz * l, nx, ny, nz, o.s, l, COL.under, 0.5, 0, 0, 0, 0);
@@ -184,7 +197,7 @@ export function buildChunk(id, net, near, route) {
   function slab(a, b) {
     for (let i = 0; i < 3; i++) road.q(a.row[i], a.row[i + 1], b.row[i + 1], b.row[i]);
     if (!a.high && !b.high) { // over an underpass the street needs a thickness
-      const q = net.near(a.c[0], a.c[2], r => r.route); if (!q || q.e > 0.4 || a.c[1] - q.y < 3) return;
+      return;
     } else if (a.e < -1 || b.e < -1) { // walls of a side underpass
       for (const [k, sg] of [[0, -1], [3, 1]]) { const v = (o, y, h) => hard.v(o.c[0] + o.rx * o.hw * sg, y, o.c[2] + o.rz * o.hw * sg, -o.rx * sg, 0, -o.rz * sg, o.s, h, COL.wall, 0.6, 0, 0, 0, 0), ga = T.height(a.c[0], a.c[2]) + 0.7, gb = T.height(b.c[0], b.c[2]) + 0.7; hard.q(v(a, a.ys[k] - 0.1, 0), v(b, b.ys[k] - 0.1, 0), v(b, gb, 5), v(a, ga, 5)); } return;
     }
@@ -199,17 +212,18 @@ export function buildChunk(id, net, near, route) {
   }
 
   // ---------- the land ----------
-  const N = hasRoute ? 64 : 24, st = S / N, idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
+  const N = hasRoute ? 64 : 24, st = S / N, cutAt = new Uint8Array((N + 1) * (N + 1)), idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
   for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) Y[(j + 1) * (N + 3) + i + 1] = net.floor(x0 + i * st, z0 + j * st);
   const parks = near.flatMap(c => c.areas).filter(a => a.poly && /park|garden|grass|cemet|grave|pitch|playground|recreation|wood|forest|golf|scrub/.test(a.kind));
   const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
     const x = x0 + i * st, z = z0 + j * st, g = (a, b) => Y[(b + 1) * (N + 3) + a + 1], y = g(i, j);
     let nx = g(i - 1, j) - g(i + 1, j), nz = g(i, j - 1) - g(i, j + 1); const steep = Math.hypot(nx, nz) > st; if (steep) { nx = nz = 0; } const l = Math.hypot(nx, 2 * st, nz);
+    if (hasRoute && net.cut(x, z)) cutAt[j * (N + 1) + i] = 1;
     const q = net.near(x, z), d = q ? q.e : 40, built = blocks.sky(x, y + 0.3, z), park = parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
     const m = park ? 1 : 0.15 + 0.6 * wild, sk = sky(x, y, z);
     idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, park ? COL.turf : COL.land, sk, LAY.dirt, park ? LAY.grass : wild > 0.3 ? LAY.grass : LAY.concrete, park ? 0.92 : clamp(m, 0, 1), 0);
   }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = idx[j * (N + 1) + i], b = a + 1, c = a + N + 1, d = c + 1; hard.t(a, c, b); hard.t(b, c, d); }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = idx[j * (N + 1) + i], b = a + 1, c = a + N + 1, d = c + 1, o = (u, v) => cutAt[(j + v) * (N + 1) + i + u]; if (hasRoute && (o(0, 0) || o(1, 0) || o(0, 1) || o(1, 1))) continue; hard.t(a, c, b); hard.t(b, c, d); }
   return { id, road: road.out(), hard: hard.out(), slots, hasRoute };
 }

@@ -18,7 +18,7 @@ float fbm( vec2 p, int n ) { float s = 0.0, a = 0.5, w = 0.0; for ( int i = 0; i
 
 vec3 air( vec3 d ) {
   float up = d.y, h = max( up, 0.0 );
-  float side = pow( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) * 0.5 + 0.5, 1.8 );
+  float side = pow( clamp( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) * 0.5 + 0.5, 0.0, 1.0 ), 1.8 );
   vec3 zen = mix( ${glslColor('antiZenith')}, ${glslColor('zenith')}, side );
   vec3 mid = mix( ${glslColor('antiMid')}, ${glslColor('mid')}, side );
   vec3 hor = mix( ${glslColor('antiHorizon')}, ${glslColor('horizon')}, side );
@@ -104,7 +104,7 @@ export function createSky(renderer, scene, quality) {
     gl_FragColor = vec4( c, 1.0 );
   }`, envRT);
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(envRT.texture); pm.dispose(); envRT.dispose();
-  scene.environment = env.texture; scene.environmentIntensity = 1;
+  scene.environment = env.texture; scene.environmentIntensity = 1.28;
 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false, uniforms: { tSky: { value: rt.texture } },

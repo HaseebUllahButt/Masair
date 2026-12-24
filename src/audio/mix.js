@@ -129,9 +129,24 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
     shiftParam.setTargetAtTime(0, time + 0.042, 0.035);
   }
 
+  // a close clean pass: one soft plucked note, a step higher for each pass in a row; and a dull knock for a touch
+  const NOTES = [0, 3, 5, 7, 10, 12, 15, 17];
+  function pluck(hz, level, at, length) {
+    const v = gain(context, exterior, 0); v.gain.setValueAtTime(0, at); v.gain.linearRampToValueAtTime(level, at + 0.006); v.gain.exponentialRampToValueAtTime(0.0001, at + length); v.connect(echoSend);
+    for (const [ratio, part] of [[1, 1], [2.01, 0.32], [3.02, 0.10]]) { const o = context.createOscillator(); o.frequency.value = hz * ratio; o.connect(gain(context, v, part)); o.start(at); o.stop(at + length + 0.05); if (ratio === 1) o.onended = () => v.disconnect(); }
+  }
+  const echoSend = gain(context, echo, 0.35);
+  function pass(strength = 1, streak = 0, time = context.currentTime) {
+    const hz = 392 * 2 ** (NOTES[Math.min(streak, NOTES.length - 1)] / 12); pluck(hz, 0.030 + 0.030 * strength, time + 0.01, 1.1); pluck(hz * 1.4983, 0.016 + 0.014 * strength, time + 0.09, 1.3);
+    const w = gain(context, exterior, 0), b = filter(context, w, 'bandpass', 700, 0.8), n = context.createBufferSource(); n.buffer = noise; n.connect(b); w.gain.setValueAtTime(0, time); w.gain.linearRampToValueAtTime(0.10 * strength + 0.03, time + 0.07); w.gain.exponentialRampToValueAtTime(0.0005, time + 0.45); b.frequency.setValueAtTime(1100, time); b.frequency.exponentialRampToValueAtTime(330, time + 0.4); n.start(time, streak % 5); n.stop(time + 0.5); n.onended = () => { w.disconnect(); };
+  }
+  function bump(time = context.currentTime) { const v = gain(context, nearby, 0), o = context.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(120, time); o.frequency.exponentialRampToValueAtTime(46, time + 0.16); v.gain.setValueAtTime(0.42, time); v.gain.exponentialRampToValueAtTime(0.001, time + 0.24); o.connect(v); o.start(time); o.stop(time + 0.26); o.onended = () => v.disconnect(); }
+
   return {
     update,
     shift,
+    pass,
+    bump,
     horn(on, time = context.currentTime) {
       approach(hornGate, on ? 1 : 0, time, on ? 0.012 : 0.025);
     },

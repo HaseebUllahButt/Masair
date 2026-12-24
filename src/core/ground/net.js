@@ -74,10 +74,18 @@ export class Net {
     let y = this.land(x, z); const q = this.near(x, z, r => r.route || r.cls === 'uturn');
     if (q) {
       const e = q.y - this.terrain.height(q.x, q.z);
-      if (e < -0.7) { if (q.e < 0.9) y = Math.min(y, q.y - 0.5); }
+      if (e < -0.7) { if (q.e < 0.9) y = Math.min(y, q.y - 0.5); } // build.js leaves these cells open
       else if (e < 1.4) { if (q.e < 3.4) y = Math.min(y, q.y - 0.20 + 0.18 * smooth(2.2, 3.4, q.e)); }
     }
     return y;
+  }
+  /** is this point over an underpass cut? */
+  cut(x, z) { const q = this.near(x, z, r => r.route); return !!q && q.e < 0.35 && q.y - this.terrain.height(q.x, q.z) < -0.7; }
+  /** stretches where the streets above close the underpass: [from, to] in metres along one carriageway */
+  covers(P) {
+    if (P.covers) return P.covers; const o = []; let a = null, last = null, rib = this.route.find(r => r.id === P.tag);
+    for (let s = 0; s <= P.length; s += 2) { const p = P.at(s), T = this.terrain.height(p.x, p.z); if (p.y - T > -4.3) { if (a != null) { o.push([a - 1.5, last + 1.5]); a = null; } continue; } let hit = false; for (const l of [-p.w / 2, 0, p.w / 2]) if (this.onOther(p.x + p.rx * l, p.z + p.rz * l, T, rib, 0, 1.6)) hit = true; if (hit) { if (a != null && s - last > 34) { o.push([a - 1.5, last + 1.5]); a = null; } a ??= s; last = s; } }
+    if (a != null) o.push([a - 1.5, last + 1.5]); return (P.covers = o);
   }
   metroNear(x, z) {
     let b = 1e9, y = 0; const i = Math.floor(x / CELL), j = Math.floor(z / CELL);

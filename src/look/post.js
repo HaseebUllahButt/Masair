@@ -58,7 +58,7 @@ export class Post {
         c = mix( c / 12.92 * 12.92 * 12.92, 1.055 * pow( max( c, 0.0 ), vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) );
         // grade: shade is lifted towards a cool blue-grey and never reaches black; lights lean to cream
         float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-        float toe = 1.0 - smoothstep( 0.0, 0.34, l ); c += vec3( 0.040, 0.047, 0.066 ) * toe * toe;
+        float toe = 1.0 - smoothstep( 0.0, 0.34, l ); c += vec3( 0.046, 0.053, 0.070 ) * toe * toe;
         c *= mix( vec3( 0.955, 0.985, 1.035 ), vec3( 1.035, 1.0, 0.945 ), smoothstep( 0.08, 0.62, l ) );
         c = mix( vec3( l ), c, 1.10 );
         c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.16 );

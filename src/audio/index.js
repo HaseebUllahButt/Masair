@@ -49,6 +49,13 @@ export function createAudio() {
     shift() {
       mix?.shift();
     },
+    /** soft reward for a close clean pass */
+    pass(strength, streak) {
+      mix?.pass(strength, streak);
+    },
+    bump() {
+      mix?.bump();
+    },
     horn(on) {
       sounding = Boolean(on);
       mix?.horn(sounding);
