@@ -13,10 +13,18 @@ export function createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phon
     { id: 'falls', name: 'Falls', opts: [['full', 'Real'], ['gentle', 'Gentle']], now: () => get('pindi-falls', 'full'), set: v => { put('pindi-falls', v === 'gentle' ? v : null); if (ride.crash) ride.crash.full = v === 'full'; } },
     { id: 'sound', name: 'Sound', opts: [['on', 'On'], ['off', 'Off']], now: () => get('pindi-sound', 'on'), set: v => { put('pindi-sound', v); api.volume(); } },
     { id: 'picture', name: 'Picture', opts: [['auto', 'Auto'], ['low', 'Light'], ['medium', 'Medium'], ['high', 'Fine'], ['ultra', 'Best']], now: () => get('pindi-quality', 'auto'), set: v => { put('pindi-quality', v === 'auto' ? null : v); put('pindi-at', JSON.stringify([Math.round(ride.s), +ride.lat.toFixed(1)])); location.reload(); } },
+    { id: 'place', name: 'Start', opts: [['city', 'Saddar'], ['lake', 'Rawal Lake']],
+      now: () => ride.pos.z < -8300 ? 'lake' : 'city',
+      set: v => {
+        const lake = v === 'lake';
+        ride.go(ride.route.toLoop(lake ? 'south' : 'north', lake ? 5600 : 160), lake ? -6.2 : -4);
+        ride.v = 0; rig.sync(true); traffic?.reset?.(); lamp(true); n = t = 0;
+      } },
   ];
   $('falls')?.remove(); const lists = [];
   const paint = () => { for (const [row, b, v] of lists) b.setAttribute('aria-checked', String(row.now() === v)); };
   for (const box of document.querySelectorAll('.choices')) for (const row of ROWS) {
+    if (row.id === "place" && !box.closest("#start")) continue;
     const line = document.createElement('div'); line.className = 'choice'; line.setAttribute('role', 'radiogroup'); line.setAttribute('aria-label', row.name); const n = document.createElement('span'); n.textContent = row.name; line.append(n);
     for (const [v, text] of row.opts) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.set = row.id + ':' + v; b.textContent = text; b.onclick = () => { if (row.now() !== v) row.set(v); paint(); }; line.append(b); lists.push([row, b, v]); }
     box.append(line);

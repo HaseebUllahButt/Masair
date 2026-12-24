@@ -28,6 +28,8 @@ export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5
 const STEP = 34; // metres between poles
 
 export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
+  const clearView = (x,z) => (Math.abs(x-4603)<110 && Math.abs(z+12794)<110) ||
+    (Math.abs(x-4098)<110 && Math.abs(z+11197)<110);
   const claims = new Claims(), cells = new Map(), land = (x, z) => net.land(x, z), walks = [], wires = [];
   const cell = (x, z) => { const k = Math.floor(x / CELL) + '_' + Math.floor(z / CELL); return cells.get(k) ?? cells.set(k, { plots: [], items: [], trees: [], people: [], wires: [], floor: [] }).get(k); };
   for (const m of metroSpaces(metro)) { const c = claims.add(m.poly, m.y0, m.y1, m.tag); c.gap = m.gap; }
@@ -82,7 +84,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
   const offRoad = (poly, k) => { for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; for (const t of [0, .5]) { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, q = net.near(x, z); if (q && q.e < k) return false; } } const m = centre(poly), q = net.near(m[0], m[1]); return !q || q.e >= k; };
   /** puts a thing at (x, z) with its right hand along (rx, rz) if its space is free */
   { const m = landmarks.find(l => l.id === 'clock'); if (m) cell(m.x, m.z).items.push({ t: 'clock', x: m.x, y: m.y, z: m.z, rx: Math.cos(m.turn), rz: -Math.sin(m.turn), seed: '6th' }); }
-  const put = (t, x, z, rx, rz, seed, o = {}) => { const f = FOOT[t], poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), ys = poly.map(p => land(...p)), y = o.y ?? land(x, z) + .02; if (Math.max(...ys) - Math.min(...ys) > 1.1 || !offRoad(poly, o.kerb ?? .35)) return null; const id = t + seed;
+  const put = (t, x, z, rx, rz, seed, o = {}) => { if (clearView(x,z)) return null; const f = FOOT[t], poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), ys = poly.map(p => land(...p)), y = o.y ?? land(x, z) + .02; if (Math.max(...ys) - Math.min(...ys) > 1.1 || !offRoad(poly, o.kerb ?? .35)) return null; const id = t + seed;
     // The pole head extends past its base. Its upper arms reach 9.5 m.
     const head=t==='pole'?rect(x,z,rx,rz,-.94,.94,-.18,.18):null;
     if(head && claims.hit(head,y+7.1,y+9.55))return null;
@@ -96,7 +98,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
 
   const sides = [route.north, route.south].map(Q => {
     const at = {}, spot = (s, o) => { const p = Q.at(s, at), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, flat = p.kind !== 'bridge' && p.kind !== 'underpass' && Math.abs(p.y - net.terrain.height(p.x, p.z)) < 1; return { x, z, flat, y: flat && o < 1.9 ? p.y + .165 : land(x, z) + .02, py: p.y, rx: -p.dx, rz: -p.dz, dx: p.dx, dz: p.dz, a: p.a, zone: zoneOf(p.z) }; }; // frame with d towards the road
-    const free = (s, max = 32) => { const p = Q.at(s, {}); for (let o = 2.3; o < max; o += .7) { const k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k; if (claims.at(x, z, c => c.tag === 'plot' || c.tag === 'landmark') || o > 3 && (net.near(x, z)?.e ?? 9) < .2) return o; } return max; };
+    const free = (s, max = 32) => { const p = Q.at(s, {}); if(p.z < -8400) return 0; for (let o = 2.3; o < max; o += .7) { const k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k; if (claims.at(x, z, c => c.tag === 'plot' || c.tag === 'landmark') || o > 3 && (net.near(x, z)?.e ?? 9) < .2) return o; } return max; };
     return { Q, spot, free, tag: Q.tag };
   });
 
@@ -141,12 +143,12 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
     for (let s = 12; s < Q.length - 12; s += 6) { const q = spot(s, 5), w = free(s), e = [spot(s, O[0]), spot(s, (O[0] + O[1]) / 2), spot(s, O[1])]; if (q.flat && w > 13.5 && e.every(p => (net.near(p.x, p.z)?.e ?? 9) > .6 && Math.abs(land(p.x, p.z) - q.y) < .9)) row.push(s); else close(); } close(); }
 
   // ---- trees
-  const tree = (sp, x, z, size, seed) => { if (views.some(v => inside(v, x, z))) return null;
+  const tree = (sp, x, z, size, seed) => { if (clearView(x,z) || views.some(v => inside(v, x, z))) return null;
     // The ground worker puts planters, lamps and fencing in this strip.
     const [a,b]=net.route.map(l=>net.near(x,z,r=>r===l));
     if(a?.side>0 && b?.side>0 && a.e+b.e<14)return null;
     const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = 'tree' + seed, tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.09, z + Math.sin(i * .785 + .39) * r * 1.09]); if (!offRoad(tr, .55) || (net.near(x,z)?.e??99) < r+.12 || claims.hit(tr, y, y + T[2] * size + .5) || claims.hit(oct, y + T[2] * size, y + T[3] * size)) return false; claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, R()); return true; };
-  for (const { Q, spot, tag, free } of sides) for (let k = 0; k * 9 < Q.length - 6; k++) { const R = dice(tag + 'tree' + k), s = k * 9 + 3 + R.in(-2, 2), q0 = spot(s, 3), F = FEEL[q0.zone]; if (!R.is(F.tree)) continue; const w = free(s), sp = R.of(F.mix); for (const [t, z] of [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [3, .62]]) { const o = t === 6 ? 7 : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } }
+  for (const { Q, spot, tag, free } of sides) for (let k = 0; k * 9 < Q.length - 6; k++) { const R = dice(tag + 'tree' + k), s = k * 9 + 3 + R.in(-2, 2), q0 = spot(s, 3), F = FEEL[q0.zone]; if (q0.z > -8400 && !R.is(F.tree)) continue; const w = free(s), sp = R.of(F.mix); for (const [t, z] of [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [3, .62]]) { const o = t === 6 ? 7 : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } }
 
   // ---- in front of the shops, in the shop's own frame: d is measured from the wall
   for (const { p, e } of fronts) {
@@ -185,6 +187,6 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
   for (const { Q, spot, free, tag } of sides) for (let k = 0; k * 5 < Q.length - 12; k++) { const R = dice(tag + 'ground' + k), s = 6 + k * 5 + R.in(-2, 2), w = free(s); if (w < 5 || !R.is(.6)) continue; const r = R.in(.7, 1.9), q = spot(s, R.in(3.6 + r, Math.max(3.7 + r, Math.min(16, w - r)))); if (!q.flat || claims.at(q.x, q.z, c => /plot|landmark|lane/.test(c.tag)) || claims.hit(rect(q.x, q.z, q.dx, q.dz, -r * 1.5, r * 1.5, -r, r), q.y - .5, q.y + .1, c => !/plot|landmark|lane|trunk|metro|retaining wall/.test(c.tag)) || !offRoad(rect(q.x, q.z, q.dx, q.dz, -r * 1.5, r * 1.5, -r, r), .3)) continue; cell(q.x, q.z).floor.push({ patch: r, x: q.x, z: q.z, dx: q.dx, dz: q.dz, seed: tag + k, lift: (k % 5) * .004 }); }
   // ---- greenery wherever the map leaves an open patch, and in the parks
   const areas = data.flatMap(d => d.d.areas).filter(a => a.poly && /park|garden|grass|cemet|wood|forest/.test(a.kind)), want = new Set(); for (const { Q } of sides) for (let s = 0; s < Q.length; s += 20) { const p = Q.at(s, {}); for (const o of [-60, 0, 60]) want.add(Math.floor((p.x + p.rx * o) / CELL) + '_' + Math.floor((p.z + p.rz * o) / CELL)); }
-  for (const id of want) { const [ci, cj] = id.split('_').map(Number); for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const R = dice(`g${id}_${i}_${j}`), x = (ci * CELL) + (i + R() * .9) * CELL / 5, z = (cj * CELL) + (j + R() * .9) * CELL / 5, park = areas.some(a => inside(a.poly, x, z)); if (!R.is(park ? .6 : .26)) continue; const q = net.near(x, z); if (q && q.e < 3) continue; tree(R.of(park ? [0, 0, 2, 5, 3, 1, 6] : [0, 5, 2, 1, 5]), x, z, R.in(.8, 1.2), id + i + j); } }
+  for (const id of want) { const [ci, cj] = id.split('_').map(Number); for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const R = dice(`g${id}_${i}_${j}`), x = (ci * CELL) + (i + R() * .9) * CELL / 5, z = (cj * CELL) + (j + R() * .9) * CELL / 5, park = areas.some(a => inside(a.poly, x, z)); if (!R.is(z < -8400 ? .76 : park ? .6 : .26)) continue; const q = net.near(x, z); if (q && q.e < 3) continue; tree(R.of(park ? [0, 0, 2, 5, 3, 1, 6] : [0, 5, 2, 1, 5]), x, z, R.in(.8, 1.2), id + i + j); } }
   return { claims, cells, walks, wires, plots, landmarks, dropped, homeless: homeless.length };
 }
