@@ -64,6 +64,8 @@ All come from the same dice (the plot id), so a building keeps its look when it 
 | Arid Agriculture University gate | road side of the mapped campus | side yes, exact gate spot no |
 | 6th Road clock tower | west corner of 6th Road, from one 2016 photo with the Metro behind it | which island is a guess, height is a guess |
 
+Guessed (infill) blocks that would hide a landmark from the road are left out, and no tree or bus shelter stands in that view.
+
 ## Notes by section
 
 P = seen in a photo I opened. G = my guess from general knowledge of the city, not checked.
