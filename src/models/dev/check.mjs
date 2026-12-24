@@ -46,6 +46,31 @@ for (const [id, m] of Object.entries(MODELS)) {
   const low = m.lod();
   check(low, id + ' low');
   assert.equal(low.children.length, 1);
+  if (id === 'metrobus') continue;
+  const mid = m.mid();
+  check(mid, id + ' middle');
+  for (const [g, limit, materials] of [
+    [group, 6000, 3],
+    [mid, 900, 1],
+    [low, 150, 1],
+  ]) {
+    const count = g.children.reduce((sum, o) => sum + o.geometry.index.count / 3, 0);
+    assert(count <= limit, id + ' over triangle limit ' + limit);
+    assert(new Set(g.children.map((o) => o.material)).size <= materials, id + ' over material limit');
+    const paint = new T.Color();
+    assert(
+      g.children.some((o) => {
+        const attr = o.geometry.attributes.color;
+        for (let i = 0; i < attr.count; i++)
+          if (paint.fromBufferAttribute(attr, i).getHex() === m.meta.paint) return true;
+        return false;
+      }),
+      id + ' lacks the fleet paint colour',
+    );
+  }
+  const fleet = m.fleet();
+  for (const key of ['headlights', 'taillights', 'indicator_left', 'indicator_right'])
+    assert(fleet.getObjectByName(key), id + ' ' + key);
 }
 const json = JSON.parse(read('metro.json')),
   metro = buildMetro(json, { terrain: { height: ground } });

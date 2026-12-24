@@ -349,7 +349,7 @@ function car(id, [width, h, length, c, r, base, y, f, tf, b, tb], low) {
       const endRoll = Math.min(1, bend) ** 2 * (flat ? 0.027 : alto ? 0.142 : 0.089);
       const round = Math.min(1, Math.max(0, (v - 0.31) / 0.46));
       p.setY(i, v - endRoll * round * (z > 0 ? 1 : 0.42));
-      if (v < 0.459 && new T.Color().fromBufferAttribute(colors, i).getHex() !== c) {
+      if (!low && v < 0.459 && new T.Color().fromBufferAttribute(colors, i).getHex() !== c) {
         const a = 0.16 * (1 - v / 0.46);
         const tint = new T.Color().fromBufferAttribute(colors, i).lerp(dust, a);
         colors.setXYZ(i, tint.r, tint.g, tint.b);

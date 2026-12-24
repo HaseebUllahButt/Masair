@@ -9,7 +9,7 @@ export const tyre = 0x211f20,
   windowTint = 0x455e68;
 
 export function vehicle(low, paint) {
-  const k = kit(paint),
+  const k = kit(paint, 0xc5ceca, 0xa60f1e),
     group = new T.Group();
   function wheel(x, z, r, width, bike = false, pair = 0) {
     const w = low ? k : kit();
@@ -94,7 +94,7 @@ export function vehicle(low, paint) {
       w,
       h,
       0.065,
-      rear ? 0xb21121 : 0xd3dcd8,
+      rear ? 0xa60f1e : 0xc5ceca,
       0,
       low ? 'body' : rear ? 'taillights' : 'headlights',
       rx,
@@ -195,19 +195,25 @@ export function setVehicleLights(group, { head = 0, brake = 0, indicator = 0, ha
   v.set(head, brake, indicator, hazard);
 }
 function distant(width, h, l, color, shape) {
-  const { box, quad, finish } = kit(color),
+  const { box, quad, rod, finish } = kit(color),
     w = width / 2,
     f = l / 2;
   if (shape === 'qingqi' || (width < 1.44 && h > 1.64 && l < 3.2)) {
     const cabin = width > 1;
-    box(0, h * 0.38, 0, width * 0.49, 0.37, l * 0.73, color);
-    box(0, h * 0.63, cabin ? 0.2 : 0, 0.4, 0.57, 0.32, 0x8f806e);
-    box(0, h * 0.85, cabin ? 0.24 : 0.04, 0.26, 0.28, 0.28, trim);
+    const z = cabin ? 0.39 : 0;
+    box(0, 0.633, z, 0.34, 0.257, cabin ? 1.234 : 1.078, color);
+    rod([0, 0.74, z], [0, 1.301, z + 0.093], 0.171, shape === 'cg125' ? 0x455976 : 0xbdac92, 5);
+    rod([0, 1.304, z + 0.092], [0, 1.594, z + 0.138], 0.146, trim, 5);
     if (cabin) {
-      box(0, 0.79, -f * 0.45, width, 0.86, l * 0.52, color);
-      box(0, h - 0.09, -f * 0.45, width, 0.16, l * 0.53, trim);
+      box(0, 0.742, -f * 0.45, width, 0.756, l * 0.511, color);
+      box(0, 1.404, -f * 0.45, width, 0.661, l * 0.501, windowTint);
+      box(0, 1.732, -f * 0.45, width, 0.093, l * 0.546, trim);
     }
-    for (const z of [-1, 1]) box(0, 0.302, z * (f - 0.31), z < 0 && cabin ? width : 0.13, 0.604, 0.57, tyre);
+    for (const d of [-1, 1]) {
+      const x = d < 0 && cabin ? w : 0.071;
+      rod([-x, 0.303, d * (f - 0.339)], [x, 0.303, d * (f - 0.339)], 0.303, tyre, 6);
+    }
+    rod([0, 0.302, f - 0.339], [0, 0.96, f - 0.56], 0.056, trim, 3);
     return finish();
   }
   const van = h > 1.6,
@@ -215,7 +221,7 @@ function distant(width, h, l, color, shape) {
     sedan = l > 4 && !van,
     truck = shape === 'bedford';
   const r = width > 2 ? 0.5 : width * 0.18,
-    y = van ? h * 0.58 : 0.88;
+    y = truck ? 1.61 : van ? h * 0.58 : 0.88;
   const sections = [
     [-f, 0.92, y * 0.93],
     [-f * 0.91, 1, y],
@@ -233,13 +239,14 @@ function distant(width, h, l, color, shape) {
     for (const [z, x, t] of [rows[0], rows.at(-1)])
       quad([-w * x, bottom, z], [w * x, bottom, z], [w * x, t, z], [-w * x, t, z], paint);
   }
-  shell(sections, r * 0.67, color, color);
+  shell(truck ? [sections[0], sections[3]] : sections, r * 0.67, color, color);
+  if (truck) box(0, 2.797, -1.246, width, 2.28, 5.886, 0x126074);
   shell(
     [
       [pick ? 0.19 : -f * (sedan ? 0.74 : 0.96), 0.89, y + 0.02],
       [pick ? 0.25 : -f * (sedan ? 0.46 : 0.84), 0.8, h],
-      [f * (van ? 0.79 : 0.22), 0.8, h],
-      [f * (van ? 0.97 : 0.54), 0.89, y + 0.02],
+      [f * (truck ? 0.49 : van ? 0.79 : 0.22), 0.8, h],
+      [f * (truck ? 0.68 : van ? 0.97 : 0.54), 0.89, y + 0.02],
     ],
     y - 0.055,
     truck ? 0x166568 : windowTint,
@@ -247,7 +254,7 @@ function distant(width, h, l, color, shape) {
   );
   for (const s of [-1, 1]) {
     for (const z of [-1, 1]) {
-      box(s * (w - 0.085), r, z * f * 0.62, 0.18, r * 2, r * 1.94, tyre);
+      rod([s * (w - 0.17), r, z * f * 0.62], [s * (w + 0.015), r, z * f * 0.62], r, tyre, 6);
       const x = s * w * 0.68,
         t = z * (f + 0.002);
       quad(
