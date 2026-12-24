@@ -83,11 +83,11 @@ export function buildBike(ctx) {
   const grips = [];
   for (const s of [-1, 1]) {
     const B = p => [p[0] * s, HEAD.y + p[1], HEAD.z + p[2]], out = V(0.9635 * s, -0.085, 0.254).normalize(), g0 = V(...B([0.235, 0.045, 0.048])), g1 = g0.clone().addScaledVector(out, 0.125);
-    fadd('dark', sweep([B([0, 0.052, 0.012]), B([0.05, 0.052, 0.012]), B([0.11, 0.058, 0.014]), g0.toArray(), g0.clone().addScaledVector(out, 0.02).toArray()], 0.0112, { nu: 30, nv: 14 })); fadd('alloy', box(0.032, 0.034, 0.040, { p: B([0.032, 0.046, 0.012]) }));
+    fadd('dark', sweep([B([0, 0.052, 0.012]), B([0.05, 0.052, 0.012]), B([0.11, 0.058, 0.014]), g0.toArray(), g0.clone().addScaledVector(out, 0.02).toArray()], 0.0112, { nu: 30, nv: 14 })); fadd('clamp', box(0.030, 0.030, 0.036, { p: B([0.032, 0.046, 0.012]) }));
     fadd('rubber', sweep([g0.toArray(), g1.toArray()], t => 0.0168 + (t < 0.04 || t > 0.96 ? 0.004 : 0) , { nu: 24, nv: 14 })); fadd('alloy', aim(lathe([[0, 0.014], [0.012, 0.012], [0.0155, 0.004], [0.0155, -0.004]], 20), g1.toArray(), out.toArray()));
     // lever and its perch
     const pe = V(...B([0.195, 0.050, 0.02])); fadd('dark', box(0.030, 0.026, 0.034, { p: B([0.200, 0.046, 0.030]), r: [0, 0.25 * s, 0] })); fadd('alloy', sweep([pe.toArray(), B([0.225, 0.045, -0.026]), B([0.29, 0.036, -0.030]), B([0.352, 0.026, 0.004])], t => [0.0050 - 0.001 * t, 0.0078 - 0.0015 * t], { nu: 26, nv: 10 }));
-    fadd('dark', box(0.028, 0.030, 0.034, { p: B([0.166, 0.053, 0.030]), r: [0, 0.2 * s, 0] })); if (s > 0) { fadd('dark', box(0.040, 0.022, 0.032, { p: B([0.150, 0.082, 0.020]), r: [0, 0.2, 0] })); fadd('chrome', box(0.037, 0.003, 0.029, { p: B([0.150, 0.0945, 0.020]), r: [0, 0.2, 0] })); }
+    fadd('dark', box(0.028, 0.030, 0.034, { p: B([0.166, 0.053, 0.030]), r: [0, 0.2 * s, 0] })); if (s > 0) { fadd('dark', box(0.040, 0.022, 0.032, { p: B([0.150, 0.082, 0.020]), r: [0, 0.2, 0] })); fadd('clamp', box(0.037, 0.003, 0.029, { p: B([0.150, 0.0945, 0.020]), r: [0, 0.2, 0] })); }
     fadd('cable', sweep([B([0.205, 0.045, 0.0]), B([0.17, 0.075, -0.09]), B([0.07, 0.06, -0.135]), B([0.045, -0.06, -0.09]), B([0.03, -0.16, 0.0])], 0.0036, { nu: 30, nv: 8 }));
     grips.push({ s, g0: g0.clone().sub(HEAD), g1: g1.clone().sub(HEAD), out });
   }
@@ -97,11 +97,12 @@ export function buildBike(ctx) {
   assemble(parts, mats, body); assemble(front, mats, steer);
 
   // ---- round mirrors on the bar ends ----
-  const glass = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.03, metalness: 1, envMapIntensity: 1.0 }), mirrors = [];
+  const live = ctx.quality.mirrors, rear = live ? new THREE.WebGLRenderTarget(384, 192, { type: THREE.HalfFloatType, samples: 4 }) : null, mirrors = [];
+  const glassOf = side => (live ? new THREE.MeshBasicMaterial({ map: rear.texture, color: 0xd8dde2, toneMapped: false, fog: false }) : new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.03, metalness: 1 }));
   for (const g of grips) {
     const st = [], base = g.g1.clone().addScaledVector(g.out, 0.004), c = base.clone().add(V(0.050 * g.s, 0.040, -0.004)); st.push(['dark', sweep([base.toArray(), base.clone().add(V(0.026 * g.s, 0.004, -0.002)).toArray(), c.clone().add(V(-0.012 * g.s, -0.022, -0.012)).toArray()], 0.0052, { nu: 12, nv: 10 })]); const n = V(-0.34 * g.s, 0.30, 1).normalize();
     st.push(['dark', aim(lathe([[0, -0.018], [0.020, -0.016], [0.036, -0.007], [0.0405, 0.002]], 40), c.toArray(), n.toArray())]); st.push(['chrome', aim(lathe([[0.0375, 0.002], [0.0405, 0.0045], [0.0425, 0.001], [0.0415, -0.003]], 44), c.toArray(), n.toArray())]); assemble(st, mats, steer);
-    const m = new THREE.Mesh(new THREE.CircleGeometry(0.0378, 40), glass); m.position.copy(c).addScaledVector(n, 0.002); m.quaternion.setFromUnitVectors(V(0, 0, 1), n); m.userData.side = g.s; steer.add(m); mirrors.push(m);
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.0378, 40), glassOf(g.s)); { const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = uv.getX(i) * 2 - 1, y = uv.getY(i) * 2 - 1; uv.setXY(i, 0.5 - g.s * 0.20 - x * 0.24, 0.56 + y * 0.42); } } m.position.copy(c).addScaledVector(n, 0.002); m.quaternion.setFromUnitVectors(V(0, 0, 1), n); m.userData.side = g.s; steer.add(m); mirrors.push(m);
   }
 
   const rider = buildRider(mats, grips, HEAD), hands = buildHands(mats, grips); body.add(rider); steer.add(hands);
@@ -109,9 +110,15 @@ export function buildBike(ctx) {
   root.traverse(o => { if (o.isMesh) o.castShadow = casts.has(o.name) && (o.geometry.index?.count ?? o.geometry.attributes.position.count) > 4000; });
   root.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
   // a soft contact shade under the bike
+  let tick = 0; const back = new THREE.PerspectiveCamera(38, 2, 0.3, 320); back.layers.enable(ctx.dynamicLayer);
   return {
-    root, body, steer, mirrors, glass, rider, hands, mats,
+    root, body, steer, mirrors, rider, hands, mats,
     setMode(m) { const fp = m === 'fp'; rider.traverse(o => o.layers.set(fp ? ctx.shadowLayer : ctx.dynamicLayer)); },
+    /** what the mirrors show: a small picture of the road behind, renewed every third frame */
+    update(s) {
+      if (!live || (tick++ % 3 && tick > 4)) return; const r = ctx.renderer, sh = r.shadowMap.autoUpdate, fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); back.position.set(s.px - fx * 0.2, s.py + 1.32, s.pz - fz * 0.2); back.lookAt(s.px - fx * 20, s.py + 1.1 - Math.sin(s.pitch) * 20, s.pz - fz * 20); back.updateMatrixWorld();
+      root.visible = false; r.shadowMap.autoUpdate = false; const old = r.getRenderTarget(); r.setRenderTarget(rear); r.clear(); r.render(ctx.scene, back); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; root.visible = true;
+    },
     pose(s, yaw, vib, lean) {
       root.position.set(s.px, s.py + s.bump * 0.03, s.pz); root.rotation.set(s.pitch, yaw, -s.lean * lean); wf.rotation.x = wr.rotation.x = -s.wheel;
       steer.rotation.set(0, 0, 0); steer.rotateOnAxis(ax, -s.bars); steer.rotateX(vib * 0.0035); steer.position.set(HEAD.x, HEAD.y + s.bump * 0.02, HEAD.z);

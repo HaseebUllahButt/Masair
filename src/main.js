@@ -60,7 +60,7 @@ async function start() {
   for (let i = 0; i < 4; i++) frame(0.016, false);
 
   const G = window.__game = { ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part };
-  if (q.has('shot')) { ctx.sunRig.force = 2; traffic?.warp?.(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
+  if (q.has('shot')) { ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else traffic?.warp?.(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
   const input = new Input({ view: () => view(), pause: () => pause(playing), turn: () => playing && turn(), horn: on => { horn = on; audio.horn(on); }, enter: () => !playing && ($('start').classList.contains('off') ? pause(false) : go()) });
   const view = () => { rig.mode = rig.mode === 'fp' ? 'chase' : 'fp'; bike.setMode?.(rig.mode); rig.sync(true); };

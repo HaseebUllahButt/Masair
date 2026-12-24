@@ -32,17 +32,19 @@ export async function createTraffic(ctx, { ride, route }) {
 
   const cars = [], laneAt = (p, i) => -p.w / 2 + 0.25 + (p.w - 0.5) / p.lanes * (Math.min(i, p.lanes - 1) + 0.5), p = {}, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(0, 0, 0, 'YXZ'), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
   const rel = (s, r) => { let d = s - r; d -= L * Math.round(d / L); return d; };
-  function add(side, d) { // side 0 = our carriageway, 1 = the other one
-    const kind = pick(), pr = proto(kind), base = side ? partner[Math.floor(ride.s / 16)] : ride.s, s = ((base + d) % L + L) % L; path.at(s, p); if (p.kind === 'uturn') return null;
-    const lane = clamp(kind[2] + (rnd() < 0.18 ? 1 : 0), 0, p.lanes - 1), v = kind[3] * (0.88 + rnd() * 0.26);
+  function add(side, d, id, ln) { // side 0 = our carriageway, 1 = the other one
+    const kind = KINDS.find(k => k[0] === id) ?? pick(), pr = proto(kind), base = side ? partner[Math.floor(ride.s / 16)] : ride.s, s = ((base + d) % L + L) % L; path.at(s, p); if (p.kind === 'uturn') return null;
+    const lane = ln ?? clamp(kind[2] + (rnd() < 0.18 ? 1 : 0), 0, p.lanes - 1), v = kind[3] * (0.88 + rnd() * 0.26);
     for (const c of cars) if (Math.abs(rel(c.s, s)) < 13 + pr.size[2] && (c.lane === lane)) return null;
     const obj = new THREE.Group(), near = pr.near.clone(); near.visible = false; obj.add(near); let far = null; if (pr.far) { far = pr.far.clone(); obj.add(far); } const wheels = []; near.traverse(o => { if (o.name?.startsWith('wheel')) wheels.push(o); });
     const lat = laneAt(p, lane), c = { kind, size: pr.size, obj, near, far, wheels, s, side, lane, v, v0: v, lat, off: (rnd() - 0.5) * 0.5, latV: 0, spin: 0, ps: s, plat: lat, cd: 2 + rnd() * 8, passed: false, hit: 0, yaw: 0 }; group.add(obj); cars.push(c); return c;
   }
   const max = ctx.quality.traffic; let started = false;
-  function populate(first) { let t = 0; const ours = Math.round(max * 0.58); while (cars.length < max && t++ < 40) { const n0 = cars.filter(c => !c.side).length, side = n0 < ours ? 0 : 1; if (first) add(side, side ? rnd() * 700 - 150 : 24 + rnd() * 520); else if (side) add(1, -(420 + rnd() * 240) + 0); else add(0, ride.v > 9 || rnd() < 0.5 ? 330 + rnd() * 260 : -(90 + rnd() * 80)); } }
+  function populate(first) { let t = 0; const ours = Math.round(max * 0.58); while (cars.length < max && t++ < 40) { const n0 = cars.filter(c => !c.side).length, side = n0 < ours ? 0 : 1; if (first) add(side, n0 === 0 ? 22 + rnd() * 30 : side ? rnd() * 700 - 150 : 24 + rnd() * 520); else if (side) add(1, -(420 + rnd() * 240) + 0); else add(0, ride.v > 9 || rnd() < 0.5 ? 330 + rnd() * 260 : -(90 + rnd() * 80)); } }
   const T = {
     cars, onPass: null, onBump: null,
+    /** pictures and tests: put a chosen vehicle d metres ahead */
+    put(id, d, lane) { if (!T.staged) { T.reset(); T.staged = true; } started = true; const c = add(0, d, id, lane); if (c) c.off = 0; return c; },
     reset() { for (const c of cars) c.obj.removeFromParent(); cars.length = 0; started = false; },
     warp(sec) { T.step(0, ride); for (let i = 0; i < sec * 30; i++) T.step(1 / 30, ride, true); },
     step(dt, ride, frozen) {

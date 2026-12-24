@@ -9,7 +9,7 @@ import { VMAX } from './ride.js';
 export const TICK = 1 / 120;
 const MAX_TICKS = 24, DEG = Math.PI / 180;
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-export const FP = { eye: [0, +(q.get('up') ?? 1.50), +(q.get('back') ?? 0.44)], pitch: +(q.get('pitch') ?? -6) * DEG, vib: 0.0007, buffet: 0.0022, fov: +(q.get('fov') ?? 68), fovSpeed: 9 };
+export const FP = { eye: [0, +(q.get('up') ?? 1.55), +(q.get('back') ?? 0.44)], pitch: +(q.get('pitch') ?? -6) * DEG, vib: 0.0007, buffet: 0.0022, fov: +(q.get('fov') ?? 68), fovSpeed: 9 };
 const LEAN0 = q.has('lean') ? +q.get('lean') * DEG : null;
 
 const names = ['px', 'py', 'pz', 'yaw', 'pitch', 'lean', 'look', 'cpitch', 'croll', 'fov', 'bob', 'jx', 'jy', 'bars', 'wheel', 't', 'vibph', 'viba', 'v', 'cx', 'cy', 'cz', 'lx', 'ly', 'lz', 'revs', 'bump'];

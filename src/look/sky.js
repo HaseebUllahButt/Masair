@@ -48,14 +48,14 @@ vec3 skyFull( vec3 d ) {
   // main deck
   vec2 uv = d.xz / ( h + 0.16 ) * 1.62 + vec2( 41.3, 17.9 );
   vec2 warp = vec2( fbm( uv * 0.72, 3 ), fbm( uv * 0.72 + vec2( 5.2, 1.7 ), 3 ) );
-  float den = deck( uv, warp, 7 ), base = 0.436, edge = 0.17;
-  float a = smoothstep( base, base + edge, den ), thick = clamp( ( den - base ) / ( edge * 1.5 ), 0.0, 1.0 );
+  float den = deck( uv, warp, 8 ) + ( fbm( uv * 5.2 + warp * 2.2, 4 ) - 0.5 ) * 0.085, base = 0.452, edge = 0.105;
+  float a = smoothstep( base, base + edge, den ), thick = clamp( ( den - base ) / 0.20, 0.0, 1.0 );
   // light reaches a cloud from the sun's side: look a little that way and see how much cloud is there
   vec2 ts = normalize( SUN.xz ) * 0.16; float occ = 0.0;
-  for ( int i = 1; i <= 4; i ++ ) occ += clamp( ( deck( uv + ts * float( i ), warp, 4 ) - base ) / edge, 0.0, 1.0 ) * ( 0.36 - 0.06 * float( i ) );
+  for ( int i = 1; i <= 4; i ++ ) occ += clamp( ( deck( uv + ts * float( i ), warp, 6 ) - base ) / 0.16, 0.0, 1.0 ) * ( 0.36 - 0.06 * float( i ) );
   a *= smoothstep( 0.0, 0.10, up ) * 0.93;
-  float shade = clamp( 1.0 - occ * 0.95 - thick * 0.38, 0.0, 1.0 );
-  vec3 cc = mix( dark, lit, clamp( facing * 0.46 + shade * 0.62, 0.0, 1.0 ) );
+  float shade = clamp( 1.08 - occ * 0.92 - thick * 0.42, 0.0, 1.0 ); shade = shade * shade * ( 3.0 - 2.0 * shade );
+  vec3 cc = mix( dark, lit, clamp( facing * 0.34 + shade * 0.74, 0.0, 1.0 ) );
   float rim = pow( 1.0 - thick, 1.7 ) * facing;
   cc += sun * rim * ( 0.95 + halo ) + sun * halo * facing * 0.55;
   cc = mix( cc, air( d ), 0.20 * ( 1.0 - facing ) );
@@ -93,7 +93,7 @@ export function createSky(renderer, scene, quality) {
     float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
     // shade is lit by this: take the violet out, keep it clear and a little cool
     float toSun = pow( max( dot( d, SUN ), 0.0 ), 3.0 );
-    c = mix( c, lum * ${glslColor('shade')} / 0.33, 0.62 * ( 1.0 - toSun ) ) * 1.22;
+    c = mix( c, lum * ${glslColor('shade')} / 0.33, 0.62 * ( 1.0 - toSun ) ) * 1.5;
     float sunFace = 0.5 - 0.5 * dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) );
     vec3 wall = mix( vec3( 0.20, 0.20, 0.235 ), vec3( 0.86, 0.56, 0.36 ), sunFace * 0.62 ) * 0.62;
     float along = pow( abs( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) ), 6.0 );
