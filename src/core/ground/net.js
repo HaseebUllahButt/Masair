@@ -22,7 +22,7 @@ export class Net {
     r.hw = r.w / 2; const p = r.pts; r.s = [0]; for (let i = 1; i < p.length; i++) r.s.push(r.s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
     this.ribs.push(r); const R = r.hw + 26;
     for (let i = 0; i < p.length - 1; i++) {
-      const a = p[i], b = p[i + 1], seg = { r, i, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2] }; seg.l2 = seg.bx * seg.bx + seg.bz * seg.bz || 1e-9;
+      const a = p[i], b = p[i + 1], seg = { r, i, hw: r.hwAt ? Math.min(r.hwAt(r.s[i]), r.hwAt(r.s[i + 1])) : r.hw, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2] }; seg.l2 = seg.bx * seg.bx + seg.bz * seg.bz || 1e-9;
       const x0 = Math.floor((Math.min(a[0], b[0]) - R) / CELL), x1 = Math.floor((Math.max(a[0], b[0]) + R) / CELL), z0 = Math.floor((Math.min(a[2], b[2]) - R) / CELL), z1 = Math.floor((Math.max(a[2], b[2]) + R) / CELL);
       for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = key(x, z); (this.grid.get(k) ?? this.grid.set(k, []).get(k)).push(seg); }
     }
@@ -45,8 +45,8 @@ export class Net {
     let best = null, bd = 1e9;
     for (const g of L) {
       if (test && !test(g.r)) continue;
-      const t = clamp(((x - g.ax) * g.bx + (z - g.az) * g.bz) / g.l2, 0, 1), dx = x - g.ax - g.bx * t, dz = z - g.az - g.bz * t, d = Math.sqrt(dx * dx + dz * dz), e = d - g.r.hw;
-      if (e < bd) { bd = e; best = { r: g.r, d, e, hw: g.r.hw, y: g.ay + g.by * t, x: g.ax + g.bx * t, z: g.az + g.bz * t, i: g.i, t, side: (x - g.ax) * -g.bz + (z - g.az) * g.bx }; }
+      const t = clamp(((x - g.ax) * g.bx + (z - g.az) * g.bz) / g.l2, 0, 1), dx = x - g.ax - g.bx * t, dz = z - g.az - g.bz * t, d = Math.sqrt(dx * dx + dz * dz), e = d - g.hw;
+      if (e < bd) { bd = e; best = { r: g.r, d, e, hw: g.hw, y: g.ay + g.by * t, x: g.ax + g.bx * t, z: g.az + g.bz * t, i: g.i, t, side: (x - g.ax) * -g.bz + (z - g.az) * g.bx }; }
     }
     return best;
   }
@@ -59,7 +59,7 @@ export class Net {
       if (end && (u < -m || u > 1 + m)) continue;
       const t = clamp(u, 0, 1), dx = x - g.ax - g.bx * u, dz = z - g.az - g.bz * u;
       const d = end ? Math.hypot(dx, dz) : Math.hypot(x - g.ax - g.bx * t, z - g.az - g.bz * t);
-      if (d < g.r.hw + margin && Math.abs(g.ay + g.by * t - y) < tol) return true;
+      if (d < g.hw + margin && Math.abs(g.ay + g.by * t - y) < tol) return true;
     }
     return false;
   }

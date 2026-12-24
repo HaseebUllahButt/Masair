@@ -62,8 +62,8 @@ export function buildChunk(id, net, near, route) {
       const ex = p.x + p.rx * hw * sg, ez = p.z + p.rz * hw * sg, q = net.near(ex, ez, r => r === other), raised = e > 0.9, sunk = e < -0.9;
       const E = { sg, x: ex, y: p.y, z: ez, ox: p.rx * sg, oz: p.rz * sg };
       E.gap = q ? q.e : 99; E.dy = q ? q.y - p.y : 99;
-      E.median = E.gap < 14 && Math.abs(E.dy) < 0.7 && q.side !== 0 && (q.x - ex) * E.ox + (q.z - ez) * E.oz > 0;
-      E.open = 0; for (const [m, w] of [[0.5, 0.5], [1.6, 0.5]]) if (net.onOther(ex + E.ox * m, ez + E.oz * m, p.y, rib, 0.7)) E.open += w; if (E.open < 1 && E.open > 0) E.open = 0.5;
+      E.median = E.gap > 0.05 && E.gap < 14 && Math.abs(E.dy) < 0.7 && q.side !== 0 && (q.x - ex) * E.ox + (q.z - ez) * E.oz > 0;
+      E.open = 0; for (const [m, w] of [[0.5, 0.5], [1.6, 0.5]]) if (net.onOther(ex + E.ox * m, ez + E.oz * m, p.y, rib, 0.7)) E.open += w; if (E.open < 1 && E.open > 0) E.open = 0.5; if (E.gap <= 0.4 && Math.abs(E.dy) < 1.2) E.open = 1; // the two carriageways run into each other
       E.mode = E.median ? 'median' : raised ? 'raised' : sunk ? 'sunk' : 'kerb';
       if (E.mode === 'median') { E.q = q; const L = Math.hypot(q.x - ex, q.z - ez) || 1; E.far = [ex + (q.x - ex) / L * E.gap, q.y, ez + (q.z - ez) / L * E.gap]; }
       if (E.mode === 'kerb' || E.mode === 'sunk') E.room = clamp(blocks.room(ex, ez, E.ox, E.oz, 5) - 0.1, 0.9, 3.0);
@@ -95,11 +95,14 @@ export function buildChunk(id, net, near, route) {
   }
 
   function edge(a, b, A, B, sa, sb) {
+    if (A.open > 0 && B.open > 0 && !A.median && !B.median) { // asphalt runs on under the joining road, so no strip of earth shows between them
+      const v = (o, E, d, sk) => road.r(E.x + E.ox * d, o.p.y - 0.03, E.z + E.oz * d, 0, 1, 0, o.hw - 1.6, o.s, o.hw, 1, 0, 0, sk, 4), w = E => (net.onOther(E.x + E.ox * 3, E.z + E.oz * 3, T.height(E.x, E.z), null, 0.5, 3) ? 3 : 1.3); road.q(v(a, A, -0.1, sa), v(a, A, w(A), sa), v(b, B, w(B), sb), v(b, B, -0.1, sb));
+    }
     if (A.mode === 'median' && B.mode === 'median') return median(a, b, A, B, sa, sb);
     const m = A.mode === 'median' ? B.mode : A.mode, ka = A.k, kb = B.k;
     if (m === 'raised') { // ramp or flyover: parapet, then a wall down to the land or the edge of the deck
       if (Math.min(ka, kb) < 0.4) return;
-      strip(a, b, A, B, [[0, 0], [0.02, 0.24], [0.14, 0.42], [0.18, 0.92], [0.42, 0.92], [0.42, -0.05]], COL.conc, LAY.concrete, sa, sb);
+      const f = 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e)); strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], COL.conc, LAY.concrete, sa, sb);
       const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = Math.max(a.e, b.e) < 4.6, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
       const q = [[a, A, 0.42, -0.05, sa], [b, B, 0.42, -0.05, sb], [b, B, 0.42, db, sb], [a, A, 0.42, da, sa]].map(([o, E, d, h, sk]) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, E.ox, 0, E.oz, o.s, h + 8, COL.wall, sk * (h < -1 ? 0.8 : 1), 0, 0, 0, 0));
       hard.q(...q); return;
@@ -174,6 +177,7 @@ export function buildChunk(id, net, near, route) {
     f([[-hl, -hw, y0], [hl, -hw, y0], [hl, hw, y0], [-hl, hw, y0]], 0, -1, 0);
   }
 
+  const r0 = e => e.r;
   // ---------- side roads ----------
   let order = 0;
   for (const r of net.ribs) {
@@ -187,8 +191,9 @@ export function buildChunk(id, net, near, route) {
   function sect(r, i, lift) {
     const p = r.pts, c = p[i], q0 = p[Math.max(0, i - 1)], q1 = p[Math.min(p.length - 1, i + 1)], L = Math.hypot(q1[0] - q0[0], q1[2] - q0[2]) || 1, dx = (q1[0] - q0[0]) / L, dz = (q1[2] - q0[2]) / L, rx = -dz, rz = dx, hw = r.hw;
     const e = c[1] - T.height(c[0], c[2]), high = Math.abs(e) > 1.0 && r.cls !== 'uturn', lats = [-hw, -hw * 0.45, hw * 0.45, hw], ys = [], out = { r, i, c, dx, dz, rx, rz, hw, high, e, s: r.s[i] };
+    const mid = net.near(c[0], c[2], k => k.route);
     out.row = lats.map(l => {
-      const x = c[0] + rx * l, z = c[2] + rz * l; let y;
+      let x = c[0] + rx * l, z = c[2] + rz * l, y; { const q = net.near(x, z, k => k.route); if (q && q.e < 0.02 && mid && mid.e > 0 && c[1] - q.y > 0.12) { const m = Math.hypot(c[0] - q.x, c[2] - q.z) || 1, d = q.hw + 0.03; x = q.x + (c[0] - q.x) / m * d; z = q.z + (c[2] - q.z) / m * d; } }
       if (r.cls === 'uturn') y = c[1] + 0.005; else if (high) y = c[1];
       else { y = net.land(x, z) + lift; const q = net.near(x, z, k => k.route); if (q && Math.abs(q.y - T.height(q.x, q.z)) < 1.3) y = q.y - 0.012 + (y - q.y + 0.012) * smooth(0.0, 5.5, q.e); }
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, 0, 0, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
@@ -199,10 +204,13 @@ export function buildChunk(id, net, near, route) {
     if (!a.high && !b.high) { // over an underpass the street needs a thickness
       return;
     } else if (a.e < -1 || b.e < -1) { // walls of a side underpass
-      for (const [k, sg] of [[0, -1], [3, 1]]) { const v = (o, y, h) => hard.v(o.c[0] + o.rx * o.hw * sg, y, o.c[2] + o.rz * o.hw * sg, -o.rx * sg, 0, -o.rz * sg, o.s, h, COL.wall, 0.6, 0, 0, 0, 0), ga = T.height(a.c[0], a.c[2]) + 0.7, gb = T.height(b.c[0], b.c[2]) + 0.7; hard.q(v(a, a.ys[k] - 0.1, 0), v(b, b.ys[k] - 0.1, 0), v(b, gb, 5), v(a, ga, 5)); } return;
+      for (const [k, sg] of [[0, -1], [3, 1]]) { if (net.onOther(a.c[0] + a.rx * (a.hw + 0.3) * sg, a.c[2] + a.rz * (a.hw + 0.3) * sg, a.ys[k], a.r, 0.4, 3.2) || net.onOther(b.c[0] + b.rx * (b.hw + 0.3) * sg, b.c[2] + b.rz * (b.hw + 0.3) * sg, b.ys[k], b.r, 0.4, 3.2)) continue; const v = (o, y, h) => hard.v(o.c[0] + o.rx * o.hw * sg, y, o.c[2] + o.rz * o.hw * sg, -o.rx * sg, 0, -o.rz * sg, o.s, h, COL.wall, 0.6, 0, 0, 0, 0), ga = T.height(a.c[0], a.c[2]) + 0.7, gb = T.height(b.c[0], b.c[2]) + 0.7; hard.q(v(a, a.ys[k] - 0.1, 0), v(b, b.ys[k] - 0.1, 0), v(b, gb, 5), v(a, ga, 5)); } return;
     }
+    // a wall stops where the road joins or crosses another one
+    const free = (o, k, sg) => { const x = o.c[0] + o.rx * (o.hw + 0.3) * sg, z = o.c[2] + o.rz * (o.hw + 0.3) * sg; return !net.onOther(x, z, o.ys[k], r0(a), 0.45, 3.2) && !net.onOther(o.c[0] + o.rx * o.hw * sg, o.c[2] + o.rz * o.hw * sg, o.ys[k], r0(a), 0.1, 3.2); };
     const solid = a.high && Math.max(a.e, b.e) < 4.6, dep = o => (solid ? T.height(o.c[0], o.c[2]) - 0.4 - o.c[1] : -1.1);
     for (const [k, sg] of [[0, -1], [3, 1]]) {
+      if (!free(a, k, sg) || !free(b, k, sg)) continue;
       const v = (o, d, h, nx, ny, nz, u) => hard.v(o.c[0] + o.rx * (o.hw + d) * sg, o.ys[k] + h, o.c[2] + o.rz * (o.hw + d) * sg, nx, ny, nz, o.s, u, COL.conc, 0.8, 0, 0, 0, 0), X = a.rx * sg, Z = a.rz * sg;
       hard.q(v(a, 0, -0.05, -X, 0, -Z, 0), v(b, 0, -0.05, -X, 0, -Z, 0), v(b, 0.05, 0.85, -X, 0, -Z, 1), v(a, 0.05, 0.85, -X, 0, -Z, 1));
       hard.q(v(a, 0.05, 0.85, 0, 1, 0, 0), v(b, 0.05, 0.85, 0, 1, 0, 0), v(b, 0.3, 0.85, 0, 1, 0, 0.3), v(a, 0.3, 0.85, 0, 1, 0, 0.3));
@@ -225,5 +233,12 @@ export function buildChunk(id, net, near, route) {
     idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, park ? COL.turf : COL.land, sk, LAY.dirt, park ? LAY.grass : wild > 0.3 ? LAY.grass : LAY.concrete, park ? 0.92 : clamp(m, 0, 1), 0);
   }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = idx[j * (N + 1) + i], b = a + 1, c = a + N + 1, d = c + 1, o = (u, v) => cutAt[(j + v) * (N + 1) + i + u]; if (hasRoute && (o(0, 0) || o(1, 0) || o(0, 1) || o(1, 1))) continue; hard.t(a, c, b); hard.t(b, c, d); }
-  return { id, road: road.out(), hard: hard.out(), slots, hasRoute };
+  // last check: nothing solid may stay in the free space above a carriageway
+  const dropped = hasRoute ? clear(hard) + clear(road) : 0;
+  function clear(m) {
+    const P = m.p, I = m.i, keep = []; let n = 0; const bad = (x, y, z) => { const q = net.near(x, z, r => r.route); return q && q.e < -0.10 && y - q.y > 0.11 && y - q.y < 3.0; };
+    for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, W = (u, v, w) => bad(P[a] * u + P[b] * v + P[c] * w, P[a + 1] * u + P[b + 1] * v + P[c + 1] * w, P[a + 2] * u + P[b + 2] * v + P[c + 2] * w); if (W(1, 0, 0) || W(0, 1, 0) || W(0, 0, 1) || W(0.5, 0.5, 0) || W(0, 0.5, 0.5) || W(0.5, 0, 0.5) || W(0.34, 0.33, 0.33)) { n++; if (globalThis.__cut) { const q = net.near(P[a], P[a + 2], r => r.route); globalThis.__cut.push([m === road ? 'road' : 'hard', q?.r.id, Math.round((q?.i ?? 0) * 2 / 10) * 10, +(q?.e ?? 0).toFixed(1), +(P[a + 1] - (q?.y ?? 0)).toFixed(1), m === road ? m.c[a / 3 * 4 + 3] : m.l[a / 3 * 4]]); } continue; } keep.push(I[i], I[i + 1], I[i + 2]); }
+    m.i = keep; return n;
+  }
+  return { id, dropped, road: road.out(), hard: hard.out(), slots, hasRoute };
 }
