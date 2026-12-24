@@ -20,6 +20,21 @@ Liaquat Bagh -> Committee Chowk -> Waris Khan -> Chandni Chowk -> Rehmanabad ->
    Whole frame: under 300 draw calls, under 1.2 M triangles, under 350 MB of GPU memory.
 5. First person is the default view. Pakistan drives on the LEFT.
 
+## Look target (owner, 2026-12-24: "the graphic language of the Godot one was nice")
+docs/look/godot-target.png is the Godot game. It is the bar to beat. Keep its language:
+- Big clean shapes with strong outlines against the sky. Crisp facets are welcome.
+- A dramatic glowing sky with warm clouds, and layered blue hills behind.
+- Low golden sun that draws long bright streaks on dark, smooth asphalt.
+- Rich, few colours: deep green, warm cream lines, one strong red. Strong contrast.
+- A clean, simple view of the bike at the bottom, open road in the middle.
+Add what it lacks: the real Murree Road, more detail in things near the rider, finer
+materials, readable shade, softer haze, real signs and life. So this is rich stylised
+realism, not a photo copy and not plain flat boxes on grey. Where this section and
+"realistic" or "pale" elsewhere in this file or your task disagree, this section wins.
+The Metro runs beside the road in places, not always over the median: follow metro.json.
+First goal for everyone: ONE finished view, looking north from 6th Road / Rehmanabad with the
+Metro on the side, that is better than the Godot picture. Then spread that quality.
+
 ## Technique
 three.js, WebGL2, plain JavaScript modules, Vite. PBR materials with real
 textures (CC0 only: ambientCG, Poly Haven; log each in CREDITS.md). Static city, so
