@@ -121,7 +121,7 @@ try {
           const [a,b,c]=t
           const x0=Math.min(a.x,b.x,c.x),x1=Math.max(a.x,b.x,c.x),z0=Math.min(a.z,b.z,c.z),z1=Math.max(a.z,b.z,c.z)
           const y0=Math.min(a.y,b.y,c.y),y1=Math.max(a.y,b.y,c.y)
-          if(contacts&&x1>pos.x-74&&x0<pos.x+74&&z1>pos.z-74&&z0<pos.z+74&&o.name!=='road'){
+          if(contacts&&x1>pos.x-74&&x0<pos.x+74&&z1>pos.z-74&&z0<pos.z+74){
             contacts.insert(t,id,tag,layer,[x0,x1,y0,y1,z0,z1])
           }
           triangles++;serial++

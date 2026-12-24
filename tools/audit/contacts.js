@@ -1,6 +1,6 @@
 // Cross-layer contacts in world space. Merged meshes retain a layer name only.
 export function contacts(T,terrain,route) {
-  const cells=new Map(), collisions=new Map(), ray=new T.Ray(), point=new T.Vector3()
+  const cells=new Map(), surfaces=new Map(), collisions=new Map(), ray=new T.Ray(), point=new T.Vector3()
   const key=(x,z)=>x*65536+z
   function pierce(a,b) {
     for(let i=0;i<3;i++){
@@ -27,7 +27,16 @@ export function contacts(T,terrain,route) {
   function insert(t,id,name,layer,box) {
     const [x0,x1,y0,y1,z0,z1]=box
     const X=Math.floor(x0/3),Z=Math.floor(z0/3)
-    if(layer==='ground'&&y1-y0<.4)return
+    if(layer==='ground'){
+      // Ground is loaded first. Keep its horizontal faces for vertical tests.
+      const surface=t.map(p=>p.clone())
+      for(let i=X;i<=Math.floor(x1/3);i++)for(let j=Z;j<=Math.floor(z1/3);j++){
+        const k=key(i,j)
+        if(!surfaces.has(k))surfaces.set(k,[])
+        surfaces.get(k).push(surface)
+      }
+      if(y1-y0<.4||name.endsWith('/road'))return
+    }
     const item={id,name,layer,box,tri:t.map(p=>p.clone())}
     for(let i=X;i<=Math.floor(x1/3);i++)for(let j=Z;j<=Math.floor(z1/3);j++){
       const k=key(i,j)
@@ -46,8 +55,17 @@ export function contacts(T,terrain,route) {
     }
   }
   function base(name,x,y,z){
-    const delta=y-terrain.height(x,z)
+    const faces=surfaces.get(key(Math.floor(x/3),Math.floor(z/3)))
+    if(!faces)return
+    ray.origin.set(x,y+12,z)
+    ray.direction.set(0,-1,0)
+    let delta=Infinity
+    for(const face of faces){
+      if(!ray.intersectTriangle(...face,false,point))continue
+      if(Math.abs(y-point.y)<Math.abs(delta))delta=y-point.y
+    }
+    if(!Number.isFinite(delta))delta=y-terrain.height(x,z)
     if(delta>.4||delta<-.6)report(name+(delta>0?' floating':' buried'),x,y,z)
   }
-  return {insert,base,reset:()=>cells.clear(),results:()=>[...collisions.values()]}
+  return {insert,base,reset:()=>{cells.clear();surfaces.clear()},results:()=>[...collisions.values()]}
 }
