@@ -6,7 +6,7 @@ export async function createGround(ctx) {
   const index = await ctx.loadMap('index'), mats = await groundMaterials(ctx), S = index.chunkSize ?? 256, ids = new Set(index.chunks);
   const worker = new Worker(new URL('./ground/worker.js', import.meta.url), { type: 'module' });
   const live = new Map(), queue = [], group = new THREE.Group(); group.name = 'ground'; ctx.scene.add(group);
-  const listeners = { add: [], drop: [] }; let busy = 0;
+  const listeners = { add: [], drop: [] }, parts = []; let busy = 0, rest = 0;
   worker.onmessage = ({ data }) => {
     busy--; if (data.error) { console.error('ground', data.id, data.error); const c = live.get(data.id); if (c) c.done = true; return; }
     queue.push(data);
@@ -21,9 +21,12 @@ export async function createGround(ctx) {
     wanted.sort((a, b) => a[0] - b[0]);
     for (const [, id] of wanted) if (!live.has(id) && busy < 3) { live.set(id, { id, done: false }); busy++; worker.postMessage(id); }
     for (const [id, c] of live) { if (!c.done) continue; const [i, j] = id.split('_').map(Number), d = Math.hypot((i + 0.5) * S - pos.x, (j + 0.5) * S - pos.z) - S * 0.6; if (d > view + 220) { live.delete(id); for (const f of listeners.drop) f(c); if (c.group) { c.group.removeFromParent(); c.group.traverse(o => o.isMesh && o.geometry.dispose()); } } }
-    let n = 0; while (queue.length && (burst || n < 1)) { // one new chunk per frame, so nothing stutters
+    // while riding, one new mesh per frame and a rest between, so nothing stutters
+    if (!burst) { if (parts.length) { parts.shift()(); return true; } if (rest-- > 0) return false; } else while (parts.length) parts.shift()();
+    let n = 0; while (queue.length && (burst || n < 1)) {
       const d = queue.shift(), c = live.get(d.id); n++; if (!c) continue; const g = new THREE.Group(); g.name = 'ground ' + d.id;
-      if (d.road) g.add(groundMesh(d.road, mats.road, true)); if (d.hard) { const m = groundMesh(d.hard, mats.hard, false); m.castShadow = d.hasRoute; g.add(m); } // open land has nothing to cast
+      const jobs = [() => d.road && g.add(groundMesh(d.road, mats.road, true)), () => { if (!d.hard) return; const m = groundMesh(d.hard, mats.hard, false); m.castShadow = d.hasRoute; g.add(m); }]; // open land has nothing to cast
+      jobs[0](); if (burst || !d.road) jobs[1](); else { parts.push(() => {}, jobs[1]); rest = 3; }
       group.add(g); Object.assign(c, { group: g, done: true, slots: d.slots, hasRoute: d.hasRoute }); for (const f of listeners.add) f(c);
     }
     return n > 0;

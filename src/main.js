@@ -30,12 +30,12 @@ async function start() {
   // ---- the rider ----
   const saved = q.size ? null : savedPlace(), s0 = saved ? saved.s : q.has('s') ? route.toLoop(q.get('dir') ?? 'north', +q.get('s')) : route.toLoop('north', 160);
   const ride = new Ride(route, s0), bike = buildBike(ctx); scene.add(bike.root);
-  const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved ? saved.lat : test ? leftLane : 1.1 - P.w / 2; // a new ride begins at the kerb ride.place(); if (q.has('v')) ride.v = +q.get('v');
+  const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
   const rig = new RideRig({ ride, bike, camera, mode: q.get('cam') ?? 'fp', still: q.has('shot') });
   bike.setMode?.(rig.mode);
 
   // ---- the world ----
-  const ground = await createGround(ctx); ctx.ground = ground; ground.on('add', () => { ctx.sunRig.force = Math.max(ctx.sunRig.force, 1); });
+  const ground = await createGround(ctx); ctx.ground = ground; ground.on('add', () => { ctx.sunRig.soon = 6; });
   const [cityMod, modelsMod, metroMod] = q.has('bare') ? [] : await Promise.all([loadCity(), loadModels(), loadMetro()]);
   ctx.models = modelsMod?.MODELS ?? null;
   let city = null, tickN = 0; const metro = []; if (cityMod?.createCity) try { city = await cityMod.createCity(ctx); const c = ctx.materials.city?.userData.uniforms?.uSky; if (c) c.value = 1.75; } catch (e) { console.error('city', e); }
@@ -55,7 +55,7 @@ async function start() {
     if (tickN++ % 20 === 0) cullMetro();
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
-    ctx.sunRig.update(ride.pos, fwd); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
+    ctx.sunRig.update(ride.pos, fwd, camera); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
     return s;
   }
   // load what is near before anything is shown
