@@ -3,6 +3,7 @@
 import { Mesh, L } from './mesh.js';
 
 export const KINDS = ['man', 'vest', 'elder', 'youth', 'woman', 'chadar', 'boy', 'girl'];
+export const STEP = [1, 1, .85, 1, .85, .62, 1, .9]; // length of step: a chadar and old legs take short ones
 export const SIZE_OF = [1, 1, .97, 1, .93, .92, .74, .76]; // height against a 1.72 m man
 // parts of the body the shader can turn, and what an instance may colour
 export const PART = { body: 0, thighL: 1, thighR: 2, shinL: 3, shinR: 4, armL: 5, armR: 6, foreL: 7, foreR: 8, head: 9, skirt: 10, kettle: 11 };
@@ -22,12 +23,12 @@ export function body(k, low = false, colours = null) {
   const M = new Mesh(2048), n = low ? 5 : 9, a = low ? 3 : 6, S = SLOT, P = PART; COL = colours ?? []; const kind = KINDS[k], child = k >= 6, fem = kind === 'woman' || kind === 'chadar' || kind === 'girl', trousers = kind === 'youth' || kind === 'boy';
   // legs: loose shalwar gathered at the ankle, or trousers
   for (const s of [-1, 1]) { const T = s < 0 ? P.thighL : P.thighR, H = s < 0 ? P.shinL : P.shinR, x = J.hx * s, w = trousers ? .072 : .1, e = trousers ? .058 : .092;
-    loft(M, [[J.knee - .02, e, e * 1.05, .01, x * 1.06], [.68, w * .95, w, .005, x * 1.03], [J.hip + .02, w, w * 1.1, 0, x]], a, S.legs, T, null, () => .8);
+    loft(M, [[J.knee - .02, e * (low && !trousers ? .85 : 1), e * (low && !trousers ? .85 : 1.05), .01, x * 1.06], [.68, w * (trousers ? .95 : low ? .72 : .9), w * (trousers ? 1 : low ? .7 : .92), .005, x * 1.03], [J.hip + (trousers ? .02 : 0), w * (trousers ? 1 : .72), w * (trousers ? 1.1 : .72), 0, x]], a, S.legs, T, null, () => .8);
     loft(M, trousers ? [[.05, .056, .066, -.01, x * 1.08], [.3, .055, .062, 0, x * 1.07], [J.knee + .02, .058, .064, .01, x * 1.06]] : [[.075, .046, .056, -.012, x * 1.1], [.13, .078, .088, -.005, x * 1.1], [.3, .092, .098, 0, x * 1.08], [J.knee + .02, .09, .094, .01, x * 1.06]], a, S.legs, H, null, y => .6 + y * .6);
     loft(M, low ? [[0, .042, .11, .045, x * 1.12], [.075, .036, .07, .02, x * 1.12, .01]] : [[0, .042, .118, .05, x * 1.12, .001], [.035, .044, .12, .05, x * 1.12], [.07, .036, .075, .02, x * 1.12], [.1, .036, .045, -.01, x * 1.12, .01]], a, S.shoe, H); }
   // the long shirt: shoulders, chest, waist, then a wide hem that follows the legs
   const long = kind === 'chadar' ? .16 : trousers ? .8 : fem ? .5 : .47, chest = fem ? .155 : .172, flow = kind === 'chadar' ? .285 : .245, hem = (y) => Math.min(1, Math.max(0, (J.hip - y) / .22));
-  if (!trousers) loft(M, kind === 'chadar' ? [[long, flow, .23, 0, 0], [.5, .235, .2, .005, 0], [J.hip + .03, .18, .145, 0, 0]] : [[long, flow, .185, .004, 0], [long + .16, .222, .168, .004, 0], [J.hip - .02, .186, .142, 0, 0], [J.hip + .1, .172, .125, 0, 0]], low ? 6 : 12, S.main, P.skirt, hem, y => .55 + .45 * Math.min(1, y / 1.0));
+  if (!trousers) loft(M, kind === 'chadar' ? [[long, flow, .23, 0, 0], [.32, .262, .216, 0, 0], [.5, .24, .2, .005, 0], [.7, .21, .174, .003, 0], [J.hip + .03, .18, .145, 0, 0]] : [[long, flow, .185, .004, 0], [long + .07, .236, .178, .004, 0], [long + .2, .215, .162, .004, 0], [J.hip - .02, .186, .142, 0, 0], [J.hip + .1, .172, .125, 0, 0]], low ? 6 : 12, S.main, P.skirt, hem, y => .55 + .45 * Math.min(1, y / 1.0));
   loft(M, [[trousers ? .8 : J.hip + .08, trousers ? .172 : .172, .125, 0, 0], [1.1, chest - .004, .112, .008, 0], [1.28, chest + .016, .122, .012, 0], [1.4, chest + .022, .108, .002, 0], [1.462, .128, .078, -.006, 0], [1.5, .058, .054, -.004, 0]], low ? 6 : 12, S.main, P.body, null, y => .72 + .28 * Math.min(1, (y - .8) / .4));
   if (kind === 'vest' && !low) { loft(M, [[.93, .19, .143, .002, 0], [1.1, .178, .13, .008, 0], [1.3, .19, .137, .012, 0], [1.4, .176, .12, .002, 0], [1.468, .118, .084, -.006, 0]], 12, S.second, P.body); loft(M, [[.95, .016, .008, .146, 0], [1.38, .03, .008, .118, 0]], 4, S.main, P.body); } else if (kind === 'vest') loft(M, [[.93, .19, .143, .002, 0], [1.44, .17, .1, 0, 0]], 6, S.second, P.body);
   if (!low && !fem && !trousers && kind !== 'vest') loft(M, [[1.1, .013, .006, .121, 0], [1.47, .02, .008, .085, 0]], 4, S.white, P.body, null, () => .8); // button strip
@@ -60,7 +61,7 @@ export function clothes(kind, r, q) { const k = KINDS[kind]; let main, second, l
 /** somebody behind the counter of a shop: never moves, so it may be part of the shop's own mesh */
 export function keeper(F, u, v, d, R) { const kind = R.of([0, 0, 1, 2, 3]), c = clothes(kind, R(), R()), g = body(kind, true, [c[3], c[0], c[1], c[2], c[4], 0x3a2a20, 0xf2efe6, 0xb9bcbe]), M = F.m, n = g.pos.length / 3, at = M.n; for (let i = 0; i < n; i++) { const p = F.at(u + g.pos[i * 3], v + g.pos[i * 3 + 1], d + g.pos[i * 3 + 2]), nx = g.nor[i * 4] / 127, nz = g.nor[i * 4 + 2] / 127, q = i * 4, col = g.col[q] << 16 | g.col[q + 1] << 8 | g.col[q + 2]; M.v(...p, F.rx * nx + F.nx * nz, g.nor[q + 1] / 127, F.rz * nx + F.nz * nz, 0, 0, col, g.col[q + 3] / 255 * .9, L.PLASTER, 0, 14); } for (let i = 0; i < g.idx.length; i += 3) M.tri(at + g.idx[i], at + g.idx[i + 1], at + g.idx[i + 2]); }
 
-/** the bending, in the graphics card's language. gait = [pose, phase, pace, seat height] */
+/** the bending, in the graphics card's language. gait = [pose, phase, pace, seat height, or length of step while walking] */
 export const BEND = /* glsl */`
   attribute vec4 gait; attribute vec3 wearA, wearB, wearC, wearD, wearE;
   void turnX( inout vec3 p, inout vec3 n, float y, float z, float a ) { float c = cos( a ), s = sin( a ); vec2 q = vec2( p.y - y, p.z - z ); p.y = y + q.x * c - q.y * s; p.z = z + q.x * s + q.y * c; n.yz = vec2( n.y * c - n.z * s, n.y * s + n.z * c ); }
@@ -70,7 +71,7 @@ export const BEND = /* glsl */`
   void bend( inout vec3 p, inout vec3 n, float part, float w, float time ) {
     float pose = floor( gait.x + 0.5 ), ph = gait.y, t = time * gait.z + ph, s = sin( t ), hipL = 0.0, hipR = 0.0, kneeL = 0.03, kneeR = 0.03, armL = -0.05, armR = -0.05, elL = -0.18, elR = -0.18, outL = 0.07, outR = 0.07, drop = 0.0, lean = 0.0, nod = 0.0, look = 0.0;
     float slow = sin( time * 0.37 + ph * 3.0 ), slow2 = sin( time * 0.23 + ph * 5.0 );
-    if ( pose == 1.0 ) { hipL = -0.43 * s - 0.05; hipR = 0.43 * s - 0.05; float c = cos( t ); kneeL = 0.10 + 0.95 * pow( max( 0.0, c ), 1.4 ); kneeR = 0.10 + 0.95 * pow( max( 0.0, - c ), 1.4 ); armL = 0.40 * s; armR = -0.40 * s; elL = -0.32 - 0.16 * max( 0.0, - s ); elR = -0.32 - 0.16 * max( 0.0, s ); drop = -0.040 * s * s; lean = 0.04; look = slow2 * 0.25; }
+    if ( pose == 1.0 ) { hipL = -0.43 * gait.w * s - 0.05; hipR = 0.43 * gait.w * s - 0.05; float c = cos( t ); kneeL = 0.10 + 0.85 * gait.w * pow( max( 0.0, c ), 1.4 ); kneeR = 0.10 + 0.85 * gait.w * pow( max( 0.0, - c ), 1.4 ); armL = 0.40 * s; armR = -0.40 * s; elL = -0.32 - 0.16 * max( 0.0, - s ); elR = -0.32 - 0.16 * max( 0.0, s ); drop = -0.040 * gait.w * s * s; lean = 0.04; look = slow2 * 0.25; }
     else if ( pose == 2.0 ) { hipL = -1.46; hipR = -1.40; kneeL = 1.42 + 0.1 * slow2; kneeR = 1.36; drop = gait.w - 0.80; lean = 0.10; armL = -0.52; armR = -0.62; elL = -0.75; elR = -0.75; float sip = smoothstep( 0.55, 0.95, sin( time * 0.5 + ph * 4.0 ) ); armR = mix( armR, -0.95, sip ); elR = mix( elR, -1.95, sip ); outL = 0.10; outR = -0.06; nod = 0.05 + 0.10 * slow; look = slow2 * 0.6; }
     else if ( pose == 3.0 ) { float g = smoothstep( -0.2, 0.6, slow ); armR = -0.25 - 0.45 * g; elR = -0.4 - g * ( 1.05 + 0.35 * sin( time * 3.1 + ph ) ); outR = 0.12 + 0.10 * g * sin( time * 2.3 + ph ); armL = -0.12; elL = -0.35 - 0.6 * smoothstep( 0.3, 0.9, slow2 ); nod = 0.05 * sin( time * 2.6 + ph ); look = 0.22 * slow2; hipL = 0.02; hipR = -0.06; }
     else if ( pose == 4.0 ) { float h = 0.5 + 0.5 * sin( time * 0.9 + ph ); armR = -1.15 - 0.75 * h; elR = -0.75 + 0.25 * h; outR = 0.12; armL = -0.62; elL = -0.95; outL = -0.12; nod = 0.22; lean = 0.05; }
@@ -78,7 +79,13 @@ export const BEND = /* glsl */`
     else if ( pose == 6.0 ) { armR = -0.75; elR = -2.15; outR = 0.32; armL = -0.10; elL = -0.6 * smoothstep( 0.0, 0.8, slow ) - 0.2; nod = 0.08; look = slow2 * 0.5; hipL = -0.05; }
     else { nod = 0.04 * slow; look = slow2 * 0.55; armL = -0.06 + 0.03 * slow; elL = -0.28; hipL = -0.05; kneeL = 0.10; outL = 0.09; }
     if ( part > 0.5 && part < 4.5 ) { bool left = part == 1.0 || part == 3.0; if ( part > 2.5 ) turnX( p, n, 0.485, 0.01, left ? kneeL : kneeR ); turnX( p, n, 0.90, 0.0, left ? hipL : hipR ); }
-    else if ( part > 9.5 && part < 10.5 ) { float side = smoothstep( -0.10, 0.10, p.x ), a = mix( hipL, hipR, side ) * ( pose == 2.0 ? 1.0 : 0.72 ) * w; float f = p.z; turnX( p, n, 0.90, 0.0, a ); if ( pose == 2.0 ) { p.y += 0.03 * w; p.y = max( p.y, 0.78 ); } else p.z += 0.02 * w * sin( time * 1.1 + ph ) + ( f > 0.0 ? 0.03 : -0.03 ) * w * abs( s ) * step( 0.5, pose ) * step( pose, 1.5 ); }
+    else if ( part > 9.5 && part < 10.5 ) { float side = smoothstep( -0.10, 0.10, p.x ), a = mix( hipL, hipR, side ), f = p.z;
+      if ( pose == 1.0 ) { // cloth lies on the legs: pushed out in front of the leading one and behind the trailing one
+        vec2 h = vec2( hipL, hipR ), low = h + vec2( kneeL, kneeR ), ky = 0.90 - 0.415 * cos( h ), z = mix( ( p.y - 0.90 ) * tan( h ), - 0.415 * sin( h ) + ( p.y - ky ) * tan( min( low, 1.0 ) ), step( p.y, ky ) );
+        vec2 off = 0.3 * vec2( smoothstep( 0.03, 0.13, p.x ), smoothstep( 0.03, 0.13, - p.x ) ); float e = ( abs( p.x ) - 0.10 ) / 0.16, r = 0.128 * sqrt( max( 0.0, 1.0 - e * e ) );
+        p.z += mix( z.x, z.y, side ) * 0.6 * w; if ( f >= 0.0 ) p.z = max( p.z, ( max( z.x - off.x, z.y - off.y ) + r ) * w ); else p.z = min( p.z, ( min( z.x + off.x, z.y + off.y ) - r ) * w );
+        n.yz = vec2( n.y * cos( a ) - n.z * sin( a ), n.y * sin( a ) + n.z * cos( a ) );
+      } else { turnX( p, n, 0.90, 0.0, a * w ); if ( pose == 2.0 ) { p.y += 0.03 * w; p.y = max( p.y, 0.78 ); } else p.z += 0.02 * w * sin( time * 1.1 + ph ); } }
     else if ( part > 4.5 && part < 8.5 || part > 10.5 ) { bool left = part == 5.0 || part == 7.0; if ( part > 10.5 && pose != 4.0 ) { p = vec3( 0.0, 1.2, 0.0 ); return; } if ( part > 6.5 ) turnX( p, n, 1.135, 0.0, left ? elL : elR ); turnX( p, n, 1.425, 0.0, left ? armL : armR ); turnZ( p, n, left ? -0.185 : 0.185, 1.425, left ? - outL : outR ); }
     else if ( part > 8.5 && part < 9.5 ) { turnX( p, n, 1.50, 0.0, nod ); turnY( p, n, look ); }
     if ( part < 0.5 || part > 4.5 && part < 9.5 || part > 10.5 ) turnX( p, n, 0.92, 0.0, lean );

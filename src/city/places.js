@@ -26,5 +26,9 @@ export function findLandmarks({ net, route, claims, buildings, land }) {
   { const lim = [5470, 5960], Q = route.south; along(Q, 'hospital', lim[0], lim[1], [5, 7, 9, 12], 5720, 'road side of the mapped hospital grounds, gate spot guessed'); }
   { const Q = route.south, a = Q.nearest(1450, -5560).s, b = Q.nearest(1290, -5050).s; along(Q, 'arid', Math.min(a, b), Math.max(a, b), [5, 7, 9, 12], (a + b) / 2, 'road side of the mapped campus, gate spot guessed'); }
   { let b = null; const [w, d] = PLACES.clock; for (let x = 1040; x < 1112; x += 3) for (let z = -4690; z < -4590; z += 3) { const p = rect(x, z, 1, 0, -w / 2, w / 2, -d / 2, d / 2), n = net.near(x, z, ROUTE), c = cost(p) + Math.hypot(x - 1082, z + 4640) * .5 + (n && n.e < 7 ? 60 : 0); if (!b || c < b.c) b = { c, x, z }; } const t = look(b.x, b.z); add('clock', b.x + t[0] * d / 2, b.z + t[1] * d / 2, t[0], t[1], 'corner of 6th Road, exact island guessed'); }
+  // riders must see them: blocks that the map only guessed do not stand between a landmark and the road
+  for (const o of out) { const sn = Math.sin(o.turn), cs = Math.cos(o.turn), at = k => [o.x + sn * o.d / 2 + cs * o.w / 2 * k, o.z + cs * o.d / 2 - sn * o.w / 2 * k]; let Q = null, n = null; for (const q of [route.north, route.south]) { const m = q.nearest(o.x, o.z); if (!n || m.d < n.d) { n = m; Q = q; } } const road = ds => { const p = Q.at(Math.max(1, Math.min(Q.length - 1, n.s + ds)), {}); return [p.x, p.z]; };
+    const L = at(-1), R = at(1), A = road(-70), B = road(20), far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]); o.view = far(L, A) + far(R, B) < far(L, B) + far(R, A) ? [L, R, B, A] : [R, L, B, A]; if (area(o.view) < 0) o.view.reverse();
+    for (const b of buildings) if (b.source === 'infill' && Math.hypot(b.x - o.x, b.z - o.z) < 130 && meet(o.view, b.poly)) b.gone = true; }
   return out;
 }

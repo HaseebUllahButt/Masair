@@ -9,6 +9,7 @@ finished pieces to the graphics card, one per frame.
 | worker.js | places the whole city once, then builds one 64 m cell (near or mid detail) or one 256 m chunk of far blocks |
 | claims.js | the shared placement grid: footprint and height range of everything |
 | layout.js | puts things in the grid in this order: Metro, landmarks, buildings, shop fronts, walking strip, poles and wires, bus stops, service lane, trees, parked vehicles and stalls, people |
+| roads.js | the road lookup from src/core/ground/net.js with a cache; the check fails if the two ever differ |
 | plots.js | map outlines to building plots that keep clear of roads, Metro and neighbours |
 | places.js, landmarks.js | the known places: where they stand, and the models from src/models |
 | building.js | the facade kit: ten front styles, shops, side walls, roofs |
@@ -26,7 +27,7 @@ Each thing claims its space before it may exist. If the space is taken it moves,
 The Metro columns, stairs, beams and landings come from `metro.zones`. Shop fronts only reach out as far as their claim.
 A strip beside the kerb stays empty for walkers. They go up one line and back on the other at one pace, so they never meet.
 
-    node src/city/dev/check.mjs [--show]    # about 20 s, fails on any overlap
+    node src/city/dev/check.mjs [--show]    # about 15 s, fails on any overlap
 
 The check does not trust the grid. It draws every building, object and wire of every cell and tests each corner point
 against everything else. It also tests roads, people, walkers and tree sizes. Not tested: traffic and the median (CORE).
@@ -45,6 +46,7 @@ All come from the same dice (the plot id), so a building keeps its look when it 
 
     python3 -I src/city/dev/make_textures.py ../.pindi-data/city-tex public/tex/city
     flock /tmp/pindi-gpu.lock node src/city/dev/make_signs.mjs   # run again when MAP adds or renames shops
+    node src/city/dev/clothes.mjs                                # legs of walkers stay inside their shirts
     node src/city/dev/smoke.mjs                                  # builds the whole city, checks every real name is shown
     flock /tmp/pindi-gpu.lock node src/city/dev/look.mjs --at=north:5690,south:6470:-65:3:1.4 --out=shots/city
     flock /tmp/pindi-gpu.lock node src/city/dev/ride.mjs --s=5400   # main thread time, memory, frame time
