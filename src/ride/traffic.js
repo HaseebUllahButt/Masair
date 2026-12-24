@@ -12,7 +12,17 @@ import { Flow } from './flow.js';
 const H = 1 / 40, KEY = 'pindi-traffic';
 
 export async function createTraffic(ctx, { ride, route }) {
-  const M = ctx.models ?? {}, group = new THREE.Group(); group.name = 'traffic'; ctx.scene.add(group); const roads = [route.north, route.south], ids = Object.keys(KINDS).filter(id => M[id]);
+  const M = ctx.models ?? {}, group = new THREE.Group(); group.name = 'traffic'; ctx.scene.add(group); // Traffic follows the through lanes, even where the left shoulder widens.
+  const through = Object.create(route.south);
+  through.at = (s, out) => {
+    const p = route.south.at(s, out);
+    if (p.w > 10.2) {
+      const inset = (p.w - 10.2) / 2;
+      p.x += p.rx * inset; p.z += p.rz * inset; p.w = 10.2;
+    }
+    return p;
+  };
+  const roads = [route.north, through], ids = Object.keys(KINDS).filter(id => M[id]);
   const fleet = new Fleet(ctx, ids); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
   const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.kinds = D.kinds.filter(k => ids.includes(k.id)); D.total = D.kinds.reduce((a, k) => a + k.share, 0); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
   const crash = new Crash(ctx, ride, null), flow = new Flow(ride), solidOf = id => crash.world.shapeOf('car ' + id, () => M[id].build(), { floor: true }); for (const id of ids) solidOf(id);

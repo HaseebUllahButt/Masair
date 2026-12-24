@@ -327,7 +327,7 @@ export function buildChunk(id, net, near, route) {
     const x = x0 + i * st, z = z0 + j * st, g = (a, b) => Y[(b + 1) * (N + 3) + a + 1], y = g(i, j);
     let nx = g(i - 1, j) - g(i + 1, j), nz = g(i, j - 1) - g(i, j + 1); const steep = Math.hypot(nx, nz) > st; if (steep) { nx = nz = 0; } const l = Math.hypot(nx, 2 * st, nz);
     if (hasRoute && net.cut(x, z)) cutAt[j * (N + 1) + i] = 1;
-    const q = net.near(x, z), d = q ? q.e : 40, built = blocks.sky(x, y + 0.3, z), park = parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
+    const q = net.near(x, z), d = q ? q.e : 40, built = blocks.sky(x, y + 0.3, z), park = z < -8400 || parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
     const m = park ? 1 : 0.15 + 0.6 * wild, sk = sky(x, y, z);
     idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, park ? COL.turf : COL.land, sk, LAY.dirt, park ? LAY.grass : wild > 0.3 ? LAY.grass : LAY.concrete, park ? 0.92 : clamp(m, 0, 1), 0);
   }

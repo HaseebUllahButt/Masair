@@ -41,7 +41,7 @@ async function start() {
   let city = null, tickN = 0; const metro = []; if (cityMod?.createCity) try { city = await cityMod.createCity(ctx); const c = ctx.materials.city?.userData.uniforms?.uSky; if (c) c.value = 1.75; } catch (e) { console.error('city', e); }
   if (metroMod?.buildMetro && !city?.hasMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
   const cullMetro = () => { for (const [o, c, r] of metro) o.visible = Math.hypot(c.x - ride.pos.x, c.z - ride.pos.z) - r < (o.name === 'concrete' ? quality.view * 1.25 : quality.view * 0.7); };
-  const extras = []; for (const [f, path] of [['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
+  const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
     const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route })]); } catch (e) { console.error(f, e); }
   }
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
@@ -95,5 +95,5 @@ async function start() {
     void s; void horn; void G; void test;
   });
 }
-const EXTRAS = import.meta.glob(['./look/hills.js', './look/night.js', './core/street.js', './ride/traffic.js']);
+const EXTRAS = import.meta.glob(['./look/lake.js', './look/hills.js', './look/night.js', './core/street.js', './ride/traffic.js']);
 start().catch(e => { console.error(e); window.__failed = String(e.stack ?? e); const d = document.createElement('div'); d.id = 'fail'; d.textContent = 'The ride could not start. Please reload, or try another browser.'; document.body.append(d); });

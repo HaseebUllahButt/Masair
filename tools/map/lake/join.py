@@ -86,3 +86,9 @@ for k,c in data.items():
     if int(k.split('_')[1])>-30:continue
     c['buildings']=[o for o in c['buildings'] if free(o)]
     write('chunks/'+k,c)
+# Ease a low ridge under the view at the northern lay-by. Keep the road grid fixed.
+across=(x-4603)*.591+(z+12794)*.807
+along=(x-4603)*.807-(z+12794)*.591
+weight=np.clip((across-24)/44,0,1)*np.clip((455-across)/65,0,1)*np.clip((across*.58+40-abs(along))/50,0,1)
+h-=weight*np.maximum(h-np.maximum(27,41.95-.048*across),0)
+h.astype('<f4').tofile(A/'terrain.bin')
