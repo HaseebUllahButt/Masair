@@ -44,6 +44,10 @@ export class Net {
       const samples=densify(o.pts,2);
       // A service lane alongside a rising deck must pass outside its retaining wall.
       const pts=samples.map(([x,y,z],i)=>{
+        // Lift the two bypass decks so their 1.1 m soffits clear both lanes.
+        if (x>8150 && x<8470 && o.kind==='bridge' && z < -14650) {
+          y+=1.4*smooth(0,1,(135-Math.abs(z+14822))/100);
+        }
         const main=this.near(x,z,r=>r.route);
         if(!main||main.e>width/2+1.2||main.d<.1)return [x,y,z];
         const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)];
@@ -103,7 +107,12 @@ export class Net {
       if(other?.side>0 && other.e+q.e<15 && Math.abs(other.y-q.y)<.7)y=Math.min(y,Math.min(q.y,other.y)-.16);
     }
     // The four-metre ground grid must pass below the sloping side asphalt.
-    if(z < -8400 && q && q.e<5 && Math.abs(q.y-y)<1.6) y=Math.min(y,q.y-.22);
+    if(z < -8400 && q && q.e<6){
+      for(const rib of this.route){
+        const edge=this.near(x,z,r=>r===rib);
+        if(edge && edge.e<6 && Math.abs(edge.y-y)<1.6)y=Math.min(y,edge.y-.24);
+      }
+    }
     const side=this.near(x,z,r=>!r.route);
     if(side&&side.e<2.5&&Math.abs(side.y-y)<1.5)y-=.12*(1-smooth(1,2.5,side.e));
     return y;

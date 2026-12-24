@@ -79,6 +79,20 @@ function stop(ctx,p,id){
   const wood=0x985231, iron=0x243e42, roof=0xa83225, cream=0xffda94;
   // Local x follows the road, z goes towards the water.
   box(0,-.58,12,36,1.45,6,0xaa8d6c);
+  for(let i=-35;i<=35;i++){
+    box(i*.50,.153,12,.49,.022,5.94,i%3===0?0xa97c55:0xb58c64);
+  }
+  // Yellow grass and low shrubs below the viewing platform.
+  for(let j=0;j<130;j++){
+    const x=Math.sin(j*49.46)*24,z=16+Math.abs(Math.sin(j*7.82))*19;
+    const y=ctx.terrain.height(p.x-p.dx*x-p.rx*z,p.z-p.dz*x-p.rz*z)-p.y;
+    if(y+p.y<level+.1) continue;
+    const size=.32+.28*Math.sin(j*1.47);
+    for(let i=-1;i<=1;i++){
+      add(new T.ConeGeometry(.12+size*.28,.66+size,4).rotateZ(i*.45),
+        x+i*.35,y+.18,z,j%4===0?0xb99e3b:0x82832b);
+    }
+  }
   for(let i=-18;i<=18;i+=2)box(i,.63,14.75,.09,1,.09,iron);
   for(const y of [.46,.81,1.14])box(0,y,14.75,36,.065,.07,iron);
   for(const i of [-6,5]){

@@ -143,7 +143,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
     for (let s = 12; s < Q.length - 12; s += 6) { const q = spot(s, 5), w = free(s), e = [spot(s, O[0]), spot(s, (O[0] + O[1]) / 2), spot(s, O[1])]; if (q.flat && w > 13.5 && e.every(p => (net.near(p.x, p.z)?.e ?? 9) > .6 && Math.abs(land(p.x, p.z) - q.y) < .9)) row.push(s); else close(); } close(); }
 
   // ---- trees
-  const tree = (sp, x, z, size, seed) => { if (clearView(x,z) || views.some(v => inside(v, x, z))) return null;
+  const tree = (sp, x, z, size, seed) => { if ((z < -10000 && z > -13200 && x > 4000 && x < 7400 && land(x,z)<27.6) || clearView(x,z) || views.some(v => inside(v, x, z))) return null;
     // The ground worker puts planters, lamps and fencing in this strip.
     const [a,b]=net.route.map(l=>net.near(x,z,r=>r===l));
     if(a?.side>0 && b?.side>0 && a.e+b.e<14)return null;
