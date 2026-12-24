@@ -91,6 +91,8 @@ where it does not belong. Light must be right everywhere. Collisions need a prop
 - RIDE (chat e70abbb9bbe1): src/ride/, src/audio/. LOOK (the CORE helper): src/look/, src/main.js, quality, time of day.
 - CITY (chat 5e36d550a21c): src/city/. MODELS (chat 56f784f3f822): vehicles, hero, street furniture shapes.
 - Time of day: ctx.time = { id: "golden" | "night", lamps: 0..1 }, set by LOOK. Everything that glows reads lamps.
+  In shaders: ctx.uniforms.lamps and ctx.uniforms.night. Soft pools of light cost nothing per light:
+  ctx.pools.set("shops 3_4", [x, y, z, r, g, b, radius, ...]), null removes (see src/look/time.js). Try with ?time=night.
 - Nobody leaves the main branch broken, even for a minute: others test on the same files.
 
 ## Working together

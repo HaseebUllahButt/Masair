@@ -1,0 +1,30 @@
+// Time of day. ctx.time = { id: 'golden' | 'night', lamps: 0..1 } is for everyone to read; everything that
+// glows follows lamps. Shaders can use ctx.uniforms.lamps and ctx.uniforms.night (the same fade, 0 to 1).
+//
+// ctx.pools takes soft pools of light on the ground (and on whatever stands in them), at no cost per light:
+//   ctx.pools.set('any name', [x, y, z, r, g, b, radius,  x, y, z, ...])   replaces what that name had before
+//   ctx.pools.set('any name', null)                                        removes it
+// Colours are linear light, about 1 for a street lamp. They fade with lamps by themselves.
+const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+export const SECONDS = 4.5; // from one time of day to the other
+
+export function firstTime() { const id = q.get('time') ?? (typeof localStorage !== 'undefined' ? localStorage.getItem('pindi-time') : null); return id === 'night' ? 'night' : 'golden'; }
+
+export class TimeOfDay {
+  constructor(uniforms, id = firstTime()) {
+    this.id = id; this.fade = this.lamps = id === 'night' ? 1 : 0; this.uniforms = uniforms; uniforms.lamps = { value: this.lamps }; uniforms.night = { value: this.fade }; this.onChange = [];
+  }
+  /** Starts the slow change. now = true jumps. */
+  set(id, now = false) { if (id === this.id && !now) return; this.id = id; if (now) this.fade = id === 'night' ? 1 : 0; for (const f of this.onChange) f(id); }
+  toggle() { this.set(this.id === 'night' ? 'golden' : 'night'); }
+  update(dt) {
+    const to = this.id === 'night' ? 1 : 0; if (this.fade !== to) this.fade = to > this.fade ? Math.min(to, this.fade + dt / SECONDS) : Math.max(to, this.fade - dt / SECONDS);
+    // lamps come on while there is still light in the sky
+    const f = Math.min(1, Math.max(0, (this.fade - 0.25) / 0.45)); this.lamps = f * f * (3 - 2 * f); this.uniforms.night.value = this.fade; this.uniforms.lamps.value = this.lamps;
+  }
+}
+
+export class Pools {
+  constructor() { this.lists = new Map(); this.changed = true; }
+  set(name, list) { if (list?.length) this.lists.set(name, list); else this.lists.delete(name); this.changed = true; }
+}

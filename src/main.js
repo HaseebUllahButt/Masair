@@ -48,7 +48,7 @@ async function start() {
   let playing = false, last = performance.now(), horn = false;
 
   function frame(dt, moving) {
-    ctx.uniforms.time.value += dt; const s = rig.render(); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp') fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
+    ctx.uniforms.time.value += dt; ctx.time.update(dt); const s = rig.render(); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp') fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
     if (tickN++ % 20 === 0) cullMetro();
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
