@@ -7,6 +7,10 @@ const key = (i, j) => i * 100003 + j;
 
 export class Net {
   constructor(route, terrain, metro) {
+    this.footings=(metro.zones??[]).filter(z=>['stairs','pier'].includes(z.kind)).map(({poly})=>{
+      const X=poly.map(p=>p[0]),Z=poly.map(p=>p[1]);
+      return [Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z)];
+    });
     this.terrain = terrain; this.grid = new Map(); this.ids = new Set(); this.metro = [];
     this.lines = [route.north, route.south]; this.ribs = [];
     route.north.tag = 'north'; route.south.tag = 'south';
@@ -22,7 +26,7 @@ export class Net {
     r.hw = r.w / 2; const p = r.pts; r.s = [0]; for (let i = 1; i < p.length; i++) r.s.push(r.s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
     this.ribs.push(r); const R = r.hw + 26;
     for (let i = 0; i < p.length - 1; i++) {
-      const a = p[i], b = p[i + 1], seg = { r, i, hw: r.hwAt ? Math.min(r.hwAt(r.s[i]), r.hwAt(r.s[i + 1])) : r.hw, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2] }; seg.l2 = seg.bx * seg.bx + seg.bz * seg.bz || 1e-9;
+      const a = p[i], b = p[i + 1], seg = { r, i, hw: r.hwAt ? Math.max(r.hwAt(r.s[i]), r.hwAt(r.s[i + 1])) : r.hw, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2] }; seg.l2 = seg.bx * seg.bx + seg.bz * seg.bz || 1e-9;
       const x0 = Math.floor((Math.min(a[0], b[0]) - R) / CELL), x1 = Math.floor((Math.max(a[0], b[0]) + R) / CELL), z0 = Math.floor((Math.min(a[2], b[2]) - R) / CELL), z1 = Math.floor((Math.max(a[2], b[2]) + R) / CELL);
       for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = key(x, z); (this.grid.get(k) ?? this.grid.set(k, []).get(k)).push(seg); }
     }
@@ -36,7 +40,24 @@ export class Net {
       if (/Metro/i.test(o.name ?? '') && /bus/i.test(o.name)) continue;
       let on = 0, n = 0; for (let i = 0; i < o.pts.length; i++) { const p = o.pts[i], q = this.near(p[0], p[2], r => r.route); n++; if (q && q.d < q.hw * 0.55 && Math.abs(q.y - p[1]) < 1.6) on++; }
       if (n > 2 && on / n > 0.6) continue;
-      this.add({ id: o.id, route: 0, w: clamp(o.width || 4, 3, 24), pts: densify(o.pts, 5), cls: o.class, lanes: o.lanes || 1, oneway: o.oneway, kind: o.kind, chunk: id, name: o.name });
+      const width=clamp(o.width || 4,3,24);
+      const samples=densify(o.pts,2);
+      // A service lane alongside a rising deck must pass outside its retaining wall.
+      const pts=samples.map(([x,y,z],i)=>{
+        const main=this.near(x,z,r=>r.route);
+        if(!main||main.e>width/2+1.2||main.d<.1)return [x,y,z];
+        const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)];
+        const k=main.r.pts[main.i],l=main.r.pts[main.i+1];
+        const dx=b[0]-a[0],dz=b[2]-a[2],u=l[0]-k[0],v=l[2]-k[2];
+        const parallel=Math.abs(dx*u+dz*v)>.78*Math.hypot(dx,dz)*Math.hypot(u,v);
+        const rise=Math.abs(main.y-y);
+        if(parallel&&rise>.3&&rise<6.6&&main.d>main.hw*.6){
+          const gap=(width/2+1.2-main.e)*smooth(.3,.85,rise)/main.d;
+          x+=(x-main.x)*gap;z+=(z-main.z)*gap;
+        }
+        return [x,y,z];
+      });
+      this.add({ id: o.id, route: 0, w: width, pts, cls: o.class, lanes: o.lanes || 1, oneway: o.oneway, kind: o.kind, chunk: id, name: o.name });
     }
   }
   /** nearest road (by distance to its centre line, less its half width) that passes the test */
@@ -84,7 +105,7 @@ export class Net {
   /** stretches where the streets above close the underpass: [from, to] in metres along one carriageway */
   covers(P) {
     if (P.covers) return P.covers; const o = []; let a = null, last = null, rib = this.route.find(r => r.id === P.tag);
-    for (let s = 0; s <= P.length; s += 2) { const p = P.at(s), T = this.terrain.height(p.x, p.z); if (p.y - T > -4.3) { if (a != null) { o.push([a - 1.5, last + 1.5]); a = null; } continue; } let hit = false; for (const l of [-p.w / 2, 0, p.w / 2]) if (this.onOther(p.x + p.rx * l, p.z + p.rz * l, T, rib, 0, 1.6)) hit = true; if (hit) { if (a != null && s - last > 34) { o.push([a - 1.5, last + 1.5]); a = null; } a ??= s; last = s; } }
+    for (let s = 0; s <= P.length; s += 2) { const p = P.at(s), T = this.terrain.height(p.x, p.z); if (p.y - T > -5.8) { if (a != null) { o.push([a - 1.5, last + 1.5]); a = null; } continue; } let hit = false; for (const l of [-p.w / 2, 0, p.w / 2]) if (this.onOther(p.x + p.rx * l, p.z + p.rz * l, T, rib, 0, 1.6)) hit = true; if (hit) { if (a != null && s - last > 34) { o.push([a - 1.5, last + 1.5]); a = null; } a ??= s; last = s; } }
     if (a != null) o.push([a - 1.5, last + 1.5]); return (P.covers = o);
   }
   metroNear(x, z) {

@@ -29,6 +29,18 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
   const claims = new Claims(), cells = new Map(), land = (x, z) => net.land(x, z), walks = [], wires = [];
   const cell = (x, z) => { const k = Math.floor(x / CELL) + '_' + Math.floor(z / CELL); return cells.get(k) ?? cells.set(k, { plots: [], items: [], trees: [], people: [], wires: [], floor: [] }).get(k); };
   for (const m of metroSpaces(metro)) { const c = claims.add(m.poly, m.y0, m.y1, m.tag); c.gap = m.gap; }
+  // Reserve both faces and the ledge of every retaining wall, even below road level.
+  for(const rib of net.ribs){
+    for(let i=1;i<rib.pts.length;i++){
+      const [x,y,z]=rib.pts[i-1], [u,v,w]=rib.pts[i], h=net.terrain.height(x,z);
+      if(Math.abs(y-h)<.65 && Math.abs(v-net.terrain.height(u,w))<.65)continue;
+      const d=Math.hypot(u-x,w-z);
+      if(!d)continue;
+      const width=rib.hwAt?.(rib.s[i-1])??rib.hw;
+      const extent=width+(y<h?2.3:1.25);
+      claims.add(rect(x,z,(u-x)/d,(w-z)/d,-.5,d+.5,-extent,extent),Math.min(y,v,h)-2,Math.max(y,v,h)+2,'retaining wall');
+    }
+  }
   const buildings = data.flatMap(d => d.d.buildings), landmarks = findLandmarks({ net, route, claims, buildings, land, toRoad }), views = landmarks.map(l => l.view);
 
   // ---- buildings: the best known outlines first, then the guessed ones round them
