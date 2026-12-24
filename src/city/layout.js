@@ -123,7 +123,16 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
   stops.forEach((p, i) => { for (const S of sides) { const n = S.Q.nearest(p.x, p.z); if (n.d > 45 || seen.some(q => q[0] === S.tag && Math.abs(q[1] - n.s) < 220)) continue; for (const ds of [30, -40, 55, -65, 80, -95, 110]) { const s = n.s + ds; if (s < 30 || s > S.Q.length - 30) continue; const q = S.spot(s, 3.6); if (!q.flat || views.some(v => inside(v, q.x, q.z))) continue; const it = put('shelter', q.x, q.z, q.rx, q.rz, S.tag + i, { y: q.y - .02 }); if (!it) continue; seen.push([S.tag, n.s]); const R = dice('wait' + S.tag + i), W = { x: q.x, z: q.z }; const loc = (u, d) => [W.x + q.rx * u - q.rz * d, W.z + q.rz * u + q.rx * d], look = Math.atan2(-q.rz, q.rx); for (const [u, d, sit] of [[-1.6, -.42, 1], [-.8, -.42, 1], [.9, -.42, 1], [-2.4, .5, 0], [1.9, .55, 0], [2.6, .1, 0], [.2, .75, 0]]) if (R.is(.68)) { const [x, z] = loc(u, d); person(R.of(WHO[q.zone]), x, z, look + (sit ? 0 : R.in(-.9, .9)), sit ? POSE.sit : R.of([0, 0, 3, 6]), it.t + it.seed + u, { with: it.t + it.seed, y: it.y + (sit ? 0 : .02), seat: .46 }); } break; } } });
 
   // ---- the service lane: where the shops stand far back, old Murree Road has a second small road beside the pavement
-  for (const { Q, spot, tag, free } of sides) { let row = []; const O = [6.0, 9.9], close = () => { if (row.length > 6) row.forEach((s, i) => { if (i + 1 >= row.length) return; const a = spot(s, O[0]), b = spot(row[i + 1], O[0]), c = spot(row[i + 1], O[1]), d = spot(s, O[1]), poly = [[a.x, a.z], [b.x, b.z], [c.x, c.z], [d.x, d.z]]; if (claims.hit(poly, a.y - .3, a.y + 2, q => q.tag === 'lane')) return; claims.add(poly, a.y - .3, a.y + 2, 'lane', 'lane' + tag); cell((a.x + c.x) / 2, (a.z + c.z) / 2).floor.push({ lane: poly, k: i });
+  for (const { Q, spot, tag, free } of sides) { let row = []; const O = [6.0, 9.9], close = () => { if (row.length > 6) row.forEach((s, i) => { if (i + 1 >= row.length) return; const a = spot(s, O[0]), b = spot(row[i + 1], O[0]), c = spot(row[i + 1], O[1]), d = spot(s, O[1]), poly = [[a.x, a.z], [b.x, b.z], [c.x, c.z], [d.x, d.z]]; // A six-metre panel can cross a narrow side road between its two ends.
+      // Check both kerbs and the centre every half metre before adding the panel.
+      for(let j=0;j<=12;j++){
+        const u=j/12;
+        for(const v of [0,.5,1]){
+          const at=k=>((1-u)*a[k]+u*b[k])*(1-v)+((1-u)*d[k]+u*c[k])*v;
+          if((net.near(at('x'),at('z'))?.e??99)<.6)return;
+        }
+      }
+      if (claims.hit(poly, a.y - .3, a.y + 2, q => q.tag === 'lane')) return; claims.add(poly, a.y - .3, a.y + 2, 'lane', 'lane' + tag); cell((a.x + c.x) / 2, (a.z + c.z) / 2).floor.push({ lane: poly, k: i });
       const R = dice(tag + 'lane' + s); if (R.is(FEEL[a.zone].park * .5)) { const p = spot(s + 3, 8.95), kind = R.of(['car', 'car', 'van', 'rickshaw']); put(kind, p.x, p.z, -p.rx, -p.rz, tag + 'lane' + s, { skip: 'lane', y: land(p.x, p.z) + .06 }); } }); row = []; };
     for (let s = 12; s < Q.length - 12; s += 6) { const q = spot(s, 5), w = free(s), e = [spot(s, O[0]), spot(s, (O[0] + O[1]) / 2), spot(s, O[1])]; if (q.flat && w > 13.5 && e.every(p => (net.near(p.x, p.z)?.e ?? 9) > .6 && Math.abs(land(p.x, p.z) - q.y) < .9)) row.push(s); else close(); } close(); }
 
