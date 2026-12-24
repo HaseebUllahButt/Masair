@@ -76,6 +76,16 @@ Change this format only after telling the other owners.
 - CITY: src/city/, public/tex/city/, city.html, docs/CITY.md
 - MODELS: src/models/, public/tex/models/, models.html, docs/MODELS.md
 
+## Round 2 (2026-12-24): owner rules
+The owner gave full creative freedom. The one hard rule: nothing overlaps and nothing stands
+where it does not belong. Light must be right everywhere. Collisions need a proper animation.
+- src/ride/crash.js, src/ride/rider_body.js: CRASH (hooks in ride.js, camera.js, traffic.js by CRASH too)
+- tools/audit/: PLACEMENT, who may also fix faults in tools/map/, public/map/, src/models/metro.js
+- src/look/, src/core/, src/main.js, index.html: CORE. src/city/: CITY.
+- A fault in a file you do not own: tell its owner with place (direction, s, lat) and a picture.
+- Fault pictures of round 1: shots/lead/r1n/*.png and shots/lead/r1s/*.png (name = direction_s).
+- Keep the frame limits. Pictures for approval: `node tools/shot.mjs`, eye height, both directions.
+
 ## Working together
 One folder, one branch (main). Commit often with `git add <your paths>` and
 `git commit -- <your paths>`; never `git add -A`, stash, reset or switch branch.

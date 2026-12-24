@@ -8,3 +8,6 @@ City (src/city, public/tex/city):
 - PaintedPlaster017, Concrete034, Bark014 by ambientCG (ambientcg.com), CC0. Shrunk, calmed and packed into walls_c.webp and walls_n.webp. All other layers are drawn by src/city/dev/make_textures.py.
 - Noto Nastaliq Urdu and Noto Sans by Google, SIL Open Font License 1.1. Used to draw the lettering in signs.webp; the font files are not included.
 - Shop names from OpenStreetMap contributors, ODbL.
+
+Models (src/models, public/tex/models):
+- Concrete Wall 004 by Poly Haven, CC0, https://polyhaven.com/a/concrete_wall_004. 512 px WebP colour, roughness and normals.
