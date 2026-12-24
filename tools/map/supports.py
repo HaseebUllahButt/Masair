@@ -33,6 +33,9 @@ for st in metro['stations']:
                 if free(poly):
                     reserved.append(poly)
                     zone('stairs',poly,st['y'])
+                    landing=Polygon([world(u,v) for u,v in [(sign*7.7,start-1.5),(sign*offset,start-1.5),(sign*offset,start+1.5),(sign*7.7,start+1.5)]])
+                    zone('landing',landing,st['y'])
+                    zones[-1].update(y0=st['y']-.1,y1=st['y']+1.7)
                     land.append([sign*offset,start,w])
                     break
             else:continue
@@ -61,6 +64,12 @@ for p,q in zip(track,track[1:]):
                 if legs:break
             supports.append([along,*legs[:1]] if legs and abs(legs[0])<=3 else [along,*legs])
         along,*legs=supports[-1]
+        assert legs
+        span=7 if any(math.hypot(x+along*math.sin(angle)-st['x'],z+along*math.cos(angle)-st['z'])<50 for st in metro['stations']) else 2.7
+        lo,hi=min(-span,*legs)-.85,max(span,*legs)+.85
+        beam=Polygon([(x+u*math.cos(angle)+(along+v)*math.sin(angle),z-u*math.sin(angle)+(along+v)*math.cos(angle)) for u,v in [(lo,-1.1),(hi,-1.1),(hi,1.1),(lo,1.1)]])
+        zone('beam',beam,y)
+        zones[-1].update(y0=round(y-3.9,2),y1=round(y-1.45,2))
         for t in legs:
             r=1.2
             poly=Polygon([(x+(t+u)*math.cos(angle)+(along+v)*math.sin(angle),z-(t+u)*math.sin(angle)+(along+v)*math.cos(angle)) for u,v in [(-r,-r),(r,-r),(r,r),(-r,r)]])

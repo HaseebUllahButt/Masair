@@ -6,10 +6,13 @@ const from=+(args.from||0), to=+(args.to||from+1024)
 const {browser,page,errors}=await open({w:480,h:270})
 try {
   await page.route("**/src/city/material.js*",async r=>{const response=await r.fetch();await r.fulfill({response,body:(await response.text()).replace("this.array = null;","")})})
+  // Keep a single version of the page throughout each run, even on a live dev server.
+  await page.route('**/@vite/client*',r=>r.fulfill({contentType:'application/javascript',body:'export function createHotContext(){return {accept(){},dispose(){},on(){}}} export function updateStyle(){} export function removeStyle(){} export function injectQuery(s){return s}'}))
   await visit(page,'shot=1&q=high&s='+from)
-  const result=await page.evaluate(async ([from,to])=>{
+  const result=await page.evaluate(async ([from,to,pairs])=>{
     const {route,ctx,ground,city,ride,rig,THREE:T,part}=window.__game
     if(!city||!ctx.metro)throw Error('missing scenery')
+    const contacts=pairs?(await import('/tools/audit/contacts.js')).contacts(T,ctx.terrain,route):null
     const grid=new Map(), hits=new Map(), visits=[]
     const key=(x,z)=>x*65536+z
     function index(x,z,r,obj){
@@ -89,7 +92,7 @@ try {
     function scan(o,name,pos){
       const g=o.geometry
       if(!o.isMesh||!g?.attributes.position)return
-      if(!o.isInstancedMesh&&checked.has(o))return
+      if(!contacts&&!o.isInstancedMesh&&checked.has(o))return
       const attr=g.attributes.position,idx=g.index
       g.boundingSphere||g.computeBoundingSphere()
       for(let instance=0;instance<(o.isInstancedMesh?o.count:1);instance++){
@@ -99,11 +102,17 @@ try {
         if(Math.hypot(pos.x-sphere.center.x,pos.z-sphere.center.z)>sphere.radius+110)continue
         if(!o.isInstancedMesh)checked.add(o)
         const tag=name+'/'+(o.parent.name||'')+'/'+(o.name||o.material?.name||'mesh')
+        const layer=o.name.startsWith('trees ')?'trees':name
+        const id=o.id+'-'+instance
+        if(contacts && layer==='trees')contacts.base(tag,matrix.elements[12],matrix.elements[13],matrix.elements[14])
         for(let i=0;i<(idx?.count??attr.count);i+=3){
           for(let j=0;j<3;j++)t[j].fromBufferAttribute(attr,idx?idx.getX(i+j):i+j).applyMatrix4(matrix)
           const [a,b,c]=t
           const x0=Math.min(a.x,b.x,c.x),x1=Math.max(a.x,b.x,c.x),z0=Math.min(a.z,b.z,c.z),z1=Math.max(a.z,b.z,c.z)
           const y0=Math.min(a.y,b.y,c.y),y1=Math.max(a.y,b.y,c.y)
+          if(contacts&&x1>pos.x-74&&x0<pos.x+74&&z1>pos.z-74&&z0<pos.z+74&&o.name!=='road'){
+            contacts.insert(t,id,tag,layer,[x0,x1,y0,y1,z0,z1])
+          }
           triangles++;serial++
           for(let X=Math.floor(x0/8);X<=Math.floor(x1/8);X++)for(let Z=Math.floor(z0/8);Z<=Math.floor(z1/8);Z++){
             const bucket=grid.get(key(X,Z))
@@ -119,6 +128,7 @@ try {
     }
     for(let s=from;s<Math.min(to,route.north.length+90);s+=100){
       ride.go(route.toLoop('north',s),0);rig.sync(true)
+      contacts?.reset()
       const pos=ride.pos
       const start=performance.now()
       do {
@@ -135,9 +145,9 @@ try {
       }
       visits.push(s)
     }
-    return {visits,triangles,hits:[...hits.values()]}
-  },[from,to])
+    return {visits,triangles,contacts:contacts?.results(),hits:[...hits.values()]}
+  },[from,to,!!args.pairs])
   writeFileSync(args.out||'/tmp/sweep-'+from+'.json',JSON.stringify(result))
   console.log(from,result.visits.length,result.triangles,result.hits.length)
-  if(errors.length||result.hits.length)process.exitCode=1
+  if(errors.length||result.hits.length||result.contacts?.length)process.exitCode=1
 } finally {await browser.close()}
