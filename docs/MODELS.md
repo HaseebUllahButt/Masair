@@ -25,3 +25,14 @@ I used [Dawn's bus photographs](https://www.dawn.com/news/1189458) and
 The shared concrete uses [Poly Haven Concrete Wall 004](https://polyhaven.com/a/concrete_wall_004)
 under CC0. I reduced the colour, OpenGL normal and roughness maps to 512 px WebP.
 Reference photos stay outside the game in ../.pindi-data/ref/models/.
+## Traffic and the median
+
+Use mehran, alto, corolla, city, bolan, ravi, hiace, cd70, cg125, qingqi, auto, bedford, coach or metrobus.
+The cars share construction details. Wheelbase, size and trim approximate common versions.
+These are original shapes. The truck paint and plates are invented. No vehicle has a maker logo.
+Near versions have wheel_* parts. Turn each around local X. Bus wheels turn in axle pairs.
+Light materials are headlights and taillights. Far versions combine everything in one draw.
+The bikes have fixed riders. Seats, windscreens and trim suggest the inside. The buses have dark window backing.
+Use lamp, fence, kerb and planter for the median. Both fence and kerb repeat every 4 m along Z.
+I used the Murree Road street photograph in the city references for the shape of the pier, lamp and fence.
+The double arm lamp stands about 11 m tall. I estimated the sizes of these objects.

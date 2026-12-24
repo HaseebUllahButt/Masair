@@ -49,6 +49,10 @@ export function bus(low,coach=false){
  const f=l/2
  for(const [back,front] of coach?[[-6,6]]:[[-9,-2.26],[-1.12,9]]){
   const z=(back+front)/2,d=front-back
+  if(coach){
+   box(0,.692,z,2.478,.859,d-.018,0x1386b8,low?0:.116)
+   for(const s of [-1,1])box(s*1.236,1.329,z,.035,.377,d-.27,0x50b5d9,0,"body",-.061)
+  }
   box(0,h/2+.13,z,2.46,h-.32,d-.04,c,low?0:.16)
   box(0,h-.11,z,2.49,.22,d,c,low?0:.1)
   box(0,h-1.02,z,2.49,1.54,d,trim,low?0:.09)
