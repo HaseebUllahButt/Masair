@@ -18,7 +18,7 @@ The deck uses one mesh per roughly 256 m of track. Pier spacing comes from the m
 The 9.44 m deck, 9 m rise, pier feet, station access and roof profile are estimates.
 Supports follow the track centre. They do not check the ground or roads below.
 Stations include stairs and a fixed escalator. The bus joint is fixed.
-The viewer shows the station without the running deck and uses a sample bend for the viaduct.
+The viewer uses a sample bend for the viaduct. The station contains a parked bus.
 
 I used [Dawn's bus photographs](https://www.dawn.com/news/1189458) and
 [a station view](https://i.dawn.com/large/2023/09/6511fc272f1e7.jpg) for shape and colour.

@@ -10,12 +10,12 @@ document.body.append(canvas)
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,.015,1000)
-scene.background=new T.Color(0xd6e1e6)
-const sun=new T.DirectionalLight(0xffedcf,2.25)
+scene.background=new T.Color(0xffddad)
+const sun=new T.DirectionalLight(0xffd18c,3.57)
 sun.castShadow=true
 sun.shadow.mapSize.set(1536,1536)
-scene.add(sun,new T.HemisphereLight(0xfffcfa,0xcfcac4,1.68))
-const plane=new T.Mesh(new T.PlaneGeometry(800,800),new T.MeshStandardMaterial({color:0xb6b4af}))
+scene.add(sun,new T.HemisphereLight(0xdbeaff,0xeacdb3,1.95))
+const plane=new T.Mesh(new T.PlaneGeometry(800,800),new T.MeshStandardMaterial({color:0x575354}))
 plane.rotation.x=-Math.PI/2;plane.position.y=-.025;plane.receiveShadow=true;scene.add(plane)
 const controls=new OrbitControls(camera,canvas)
 const sel=document.querySelector('select')
@@ -38,7 +38,7 @@ window.show=async (id,v=0,low=false)=>{
  const bounds=new T.Box3().setFromObject(current)
  const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3())
  const radius=size.length()/2
- sun.position.set(1,1.4,1.4).multiplyScalar(radius*2)
+ sun.position.set(1.85,.79,.68).multiplyScalar(radius*2)
  Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:radius*8})
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=radius*.002
  controls.target.copy(center)

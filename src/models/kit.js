@@ -7,6 +7,7 @@ export const pending=[]
 function material(name){
  if(materials.has(name))return materials.get(name)
  const opts={name,vertexColors:true,roughness:.49,metalness:.13,side:T.DoubleSide}
+ if(name==='stationGlass')Object.assign(opts,{transparent:true,opacity:.26,depthWrite:false,roughness:.14,forceSinglePass:true})
  if(name==='glass')Object.assign(opts,{transparent:true,opacity:.64,depthWrite:false,roughness:.16,metalness:.18,forceSinglePass:true})
  if(name==='concrete'){
   Object.assign(opts,{metalness:0,roughness:1,normalScale:new T.Vector2(.48,.48)})
@@ -17,6 +18,7 @@ function material(name){
    const tex=loader.load('/tex/models/'+file+'.webp',done,undefined,()=>done(false))
    if(key==='map')tex.colorSpace=T.LinearSRGBColorSpace
    tex.wrapS=tex.wrapT=T.RepeatWrapping
+   if(key==='map')opts.color=new T.Color(1.47,1.52,1.72)
    opts[key]=tex
   }
  }
@@ -44,7 +46,8 @@ export function kit(){
  const tint=new T.Color()
  function vertex(b,x,y,z,nx,ny,nz,u,v,col,key){
   b.position.push(x,y,z);b.normal.push(nx,ny,nz)
-  tint.set(col).multiplyScalar((.86+.14*ny)*(y<.42?.76+.24*Math.max(0,y)/.42:1))
+  if(col?.isBufferAttribute)tint.fromBufferAttribute(col,b.position.length/3-1)
+  else tint.set(col).multiplyScalar((.86+.14*ny)*(y<.42?.76+.24*Math.max(0,y)/.42:1))
   b.color.push(tint.r,tint.g,tint.b)
   if(key==='concrete')b.uv.push((Math.abs(nx)>.65?z:x)/5,(Math.abs(ny)>.65?z:y)/5)
   else b.uv.push(u,v)
@@ -80,7 +83,7 @@ export function kit(){
    const g=new T.BufferGeometry()
    for(const k of ['position','normal','color','uv'])g.setAttribute(k,new T.Float32BufferAttribute(b[k],k==='uv'?2:3))
    g.setIndex(b.index)
-   const mesh=new T.Mesh(g,material(key));mesh.name=key;mesh.castShadow=key!=='glass';mesh.receiveShadow=true;group.add(mesh)
+   const mesh=new T.Mesh(g,material(key));mesh.name=key;mesh.castShadow=key!=='glass'&&key!=='stationGlass';mesh.receiveShadow=true;group.add(mesh)
   }
   batches.clear();return group
  }
