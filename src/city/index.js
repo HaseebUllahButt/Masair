@@ -21,7 +21,7 @@ export async function createCity(ctx) {
 
   function wants(p) { // the most useful missing piece first
     if (busy > 1) return; let best = null, bs = 1e9; const fwd = (c) => { const dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz) || 1; return 1.25 - .35 * (dx * dir.x + dz * dir.z) / l; };
-    for (const c of cells) { const d = box(c, CELL / 2, p), k = d * fwd(c); if (d < NEAR + 26 && !c.lod[0] && !c.busy[0] && k < bs) { bs = k; best = [c, 0]; } if (d < view && !c.lod[1] && !c.busy[1] && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
+    for (const c of cells) { const d = box(c, CELL / 2, p), k = d * fwd(c); if (d < NEAR + 22 && !c.lod[0] && !c.busy[0] && k < bs) { bs = k; best = [c, 0]; } if (d < view && !c.lod[1] && !c.busy[1] && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
     for (const c of chunks) { const d = box(c, S / 2, p), k = d * fwd(c) * 1.1 + 90; if (d < view * 1.25 && !c.mesh && !c.busy && k < bs) { bs = k; best = [c, 2]; } }
     if (!best) return; const [c, l] = best;
     if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; group.add(c.mesh); }); }
@@ -29,7 +29,7 @@ export async function createCity(ctx) {
   }
   function sort(p) {
     for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const s = near && c.lod[0] ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; for (const l of [0, 1]) if (c.lod[l]) c.lod[l].visible = s === l;
-      if (c.lod[0] && d > NEAR + 60) { drop(c.lod[0]); c.lod[0] = null; } if (c.lod[1] && d > view + 180) { drop(c.lod[1]); c.lod[1] = null; c.trees = null; trees.set(c.id, null); } }
+      if (c.lod[0] && d > NEAR + 42) { drop(c.lod[0]); c.lod[0] = null; } if (c.lod[1] && d > view + 180) { drop(c.lod[1]); c.lod[1] = null; c.trees = null; trees.set(c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }
   const api = {

@@ -63,7 +63,8 @@ function one(mesh, b, c, lod) {
   }
   if (!E.length) return; if (!Number.isFinite(b.base)) b.base = low; const top = Math.max(b.base, low) + H;
   // each real shop goes to the street edge nearest to its place on the map
-  const main = E.filter(e => e.street).sort((x, y) => y.len - x.len)[0];
+  let main = E.filter(e => e.street).sort((x, y) => y.len - x.len)[0];
+  if (!main && b.shops.some(s => s.kind !== 'bus_stop')) { main = E.slice().sort((x, y) => y.len * (1 + y.k) - x.len * (1 + x.k))[0]; main.street = true; }
   if (main) for (const s of b.shops) { if (s.kind === 'bus_stop') continue; let w = main, t = .5, bd = 1e9; if (s.at) for (const e of E) { if (!e.street || e.len < 3) continue; const x = s.at[0] - e.a[0], z = s.at[1] - e.a[1], u = Math.min(e.len, Math.max(0, x * e.rx + z * e.rz)), d = Math.hypot(x - e.rx * u, z - e.rz * u); if (d < bd) { bd = d; w = e; t = u / e.len; } } w.shops.push({ ...s, t }); }
   S.top = top; S.name = b.name && c.signs.names[signKey(b.name)];
   for (const e of E) {
@@ -177,6 +178,8 @@ function front(F, e, h, S, main) {
       board(F, u, u + w, y, y + sh, D, D + .12, id, S, R.is(.4) ? 70 : 0); hang++;
     }
   }
+  // real shops that found no room below get a board on the parapet: no real name is dropped
+  for (let i = 0; spare.length; i++) { const r = spare.shift(), id = G.names[signKey(r.name)]; if (id == null) continue; const w = Math.min(3.4, W - .3), a = Math.max(1, Math.floor(W / 3.7)), u = .15 + (i % a) * 3.7, v = h + .12 + Math.floor(i / a) * .95; board(F, u, u + w, v, v + w / 4, .1, .3, id, S, 60); }
   // a big printed banner across an upper floor
   if (S.shopish && lv > 2 && W > 6 && R.is(.34)) { const w = Math.min(W - 1.2, R.of([4.4, 5.6, 7])), f = lv > 3 ? R.of([1, 2]) : 1, v = gh + f * fh + .25, u = R.in(.5, W - w - .5), sh = Math.min(w / 2, fh * 1.25); board(F, u, u + sh * 2, v, v + sh, S.style === 'gallery' ? 1.42 : .36, S.style === 'gallery' ? 1.5 : .44, R.of(G.boards), S, 40); }
   // the cornice, then one big thing on it
@@ -227,7 +230,12 @@ function shops(F, e, W, n, bw, gh, S) {
 function houseBase(F, W, n, bw, gh, S) {
   const { R, lod } = S; F.wall(0, W, 0, gh, 0, S.skin, .55, .9); F.box(0, W, 0, .6, 0, .06, m(L.STONE, 0x8f857a), 'bu', .8, .5); const door = R() * n | 0;
   for (let i = 0; i < n; i++) { const u = i * bw, w = Math.min(1.6, bw * .5); if (i === door) { F.wall(u + bw / 2 - .8, u + bw / 2 + .8, 0, 2.4, .03, m(L.PANEL, R.of([0x2f4a3f, 0x5a2a22, 0x33404a])), .7, .9); F.box(u + bw / 2 - 1.1, u + bw / 2 + 1.1, 2.5, 2.65, 0, .9, m(L.PLASTER, S.trim), 'b'); } else opening(F, u + (bw - w) / 2, u + (bw + w) / 2, 1, 2.3, S, 1); }
-  void lod;
+  if (S.space > 6 && W > 7) { // boundary wall, painted gate and flowers over the top
+    const D = 1.6, t = m(L.PLASTER, S.R.of([S.wall, 0xe6d5b0, S.trim])), g0 = W * R.in(.25, .6), g1 = g0 + 3.2, g = m(L.PANEL, R.of([0x1f4a3c, 0x5a1f22, 0x24405c, 0x3a3a3e])), cap = m(L.STONE, 0xb0a695);
+    for (const [a, z] of [[0, g0], [g1, W]]) if (z - a > .3) { F.box(a, z, -1, 1.75, D - .14, D + .06, t, '', 1, .6); F.box(a - .03, z + .03, 1.75, 1.86, D - .2, D + .12, cap, 'u', 1); if (!lod && R.is(.6)) for (let i = 0; i < (z - a) * 2.2; i++) P.leafy(F, R.in(a + .2, z - .2), R.in(1.45, 1.8), D + R.in(-.05, .12), .34, R, R.is(.6) ? 0xc8326e : 0x3f7a35); }
+    for (const u of [g0 - .4, g1]) { F.box(u, u + .4, -1, 2.3, D - .22, D + .16, t, '', 1, .6); F.box(u - .06, u + .46, 2.3, 2.42, D - .28, D + .22, cap, '', 1); if (!lod) P.ball(F, u + .2, 2.56, D - .03, .13, m(L.METAL, 0xfff0cc, 110)); }
+    F.box(g0, g1, .08, 2.0, D - .06, D, g, '', 1, .7); if (!lod) { F.box(g0 + 1.58, g0 + 1.62, .08, 2, D, D + .03, m(L.METAL, 0x1c1c1e), 'b'); for (let i = 0; i < 12; i++) F.bar([g0 + .14 + i * .265, 2.0, D - .03], [g0 + .14 + i * .265, 2.18, D - .03], .014, g); }
+  }
 }
 
 function roof(mesh, poly, E, main, S) {

@@ -87,5 +87,6 @@ const ART = {
 for (const [en, ur, bg, fg, art] of BOARDS) { const r = slot(512, 256), [x, y, w, h] = r; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, bg); gr.addColorStop(1, '#1b1016'); g.fillStyle = bg; g.fillRect(x, y, w, h); g.globalAlpha = .45; g.fillStyle = gr; g.fillRect(x, y, w, h); g.globalAlpha = .18; g.fillStyle = fg; g.beginPath(); g.arc(x + 110, y + 128, 150, 0, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = g.strokeStyle = fg; ART[art](x + 112, y + 128);
   g.fillStyle = fg; fit(ur, urd, 270, 118, x + w - 20, y + 96, 'right', true); fit(en, latC, 270, 40, x + w - 20, y + 204, 'right', false); g.restore(); out.rects.push([...r, bg]); out.boards.push(out.rects.length - 1); }
 out.used = Y + RH; out.count = out.rects.length;
-window.__out = out; window.__png = () => c.toDataURL('image/webp', .9); window.__ready = true;
+out.height = Math.ceil(out.used / 256) * 256; const cut = document.createElement('canvas'); cut.width = W; cut.height = out.height; cut.getContext('2d').drawImage(c, 0, 0);
+window.__out = out; window.__png = () => cut.toDataURL('image/webp', .9); window.__ready = true;
 </script>

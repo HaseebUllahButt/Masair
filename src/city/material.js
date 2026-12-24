@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const url = (import.meta.env?.BASE_URL ?? '/') + 'tex/city/';
 export const LAYERS = 28, ACROSS = 6, TILE = 512;
 
-async function bitmap(name, w) { const b = await (await fetch(url + name)).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(w ? { resizeWidth: w, resizeHeight: w, resizeQuality: 'high' } : {}) }); }
+async function bitmap(name, w) { const b = await (await fetch(url + name)).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(w ? { resizeWidth: w, resizeQuality: 'high' } : {}) }); }
 /** cuts a sheet into a texture stack, one layer per task so that nothing hangs */
 async function stack(name, size, srgb, renderer) {
   const im = await bitmap(name), c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(size * size * 4 * LAYERS);
@@ -13,9 +13,9 @@ async function stack(name, size, srgb, renderer) {
 }
 
 export async function cityMaterial(ctx) {
-  const low = (ctx.quality?.level ?? 2) === 0, size = low ? 256 : 512, [walls, bumps, sheet] = await Promise.all([stack('walls_c.webp', size, true, ctx.renderer), stack('walls_n.webp', size, false, ctx.renderer), bitmap('signs.webp', low ? 2048 : 0)]);
+  const low = (ctx.quality?.level ?? 2) === 0, size = low ? 256 : 512, [walls, bumps, sheet] = await Promise.all([stack('walls_c.webp', size, true, ctx.renderer), stack('walls_n.webp', 256, false, ctx.renderer), bitmap('signs.webp', low ? 2048 : 0)]);
   const signs = new THREE.Texture(sheet); signs.flipY = false; signs.colorSpace = THREE.SRGBColorSpace; signs.minFilter = THREE.LinearMipmapLinearFilter; signs.anisotropy = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy()); signs.needsUpdate = true; ctx.renderer.initTexture(signs);
-  const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uSigns: { value: signs }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 } };
+  const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uSigns: { value: signs }, uTall: { value: sheet.width / sheet.height }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -29,10 +29,10 @@ export async function cityMaterial(ctx) {
         #endif
         float sw = sin( uTime * 1.3 + wp.x * 0.35 + wp.z * 0.27 ) + 0.5 * sin( uTime * 3.1 + wp.x * 1.7 + wp.y ); transformed += vec3( 0.6, 0.25, 0.5 ) * sw * aux.w * 0.0005; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uSigns; uniform float uLit, uSky; varying vec3 vTint; varying float vShade; varying vec2 vWuv; varying float vGlow; flat varying float vLayer; flat varying float vSign; vec3 bumpN; vec3 baseC;`)
+      precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uSigns; uniform float uLit, uSky, uTall; varying vec3 vTint; varying float vShade; varying vec2 vWuv; varying float vGlow; flat varying float vLayer; flat varying float vSign; vec3 bumpN; vec3 baseC;`)
       .replace('#include <map_fragment>', `
         vec3 wuvl = vec3( vWuv, floor( vLayer + 0.5 ) ); vec2 gx = dFdx( vWuv ), gy = dFdy( vWuv ); float farOff = length( vViewPosition );
-        if ( vSign > 0.5 ) { baseC = textureGrad( uSigns, vWuv, gx, gy ).rgb; bumpN = vec3( 0.5, 0.5, 0.42 ); } // only the picture that is needed is read
+        if ( vSign > 0.5 ) { baseC = textureGrad( uSigns, vWuv * vec2( 1.0, uTall ), gx * vec2( 1.0, uTall ), gy * vec2( 1.0, uTall ) ).rgb; bumpN = vec3( 0.5, 0.5, 0.42 ); } // only the picture that is needed is read
         else { baseC = textureGrad( uWalls, wuvl, gx, gy ).rgb * vTint; bumpN = farOff < 70.0 ? textureGrad( uBumps, wuvl, gx, gy ).xyz : vec3( 0.5, 0.5, abs( vLayer - 22.0 ) < 0.5 ? 0.12 : 0.75 ); }
         diffuseColor.rgb *= baseC;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( bumpN.z, 0.06, 1.0 );')

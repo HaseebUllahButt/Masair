@@ -4,3 +4,7 @@
 - ambientCG (CC0): Asphalt025C (road), Concrete034 (kerbs, walls), Ground037 (grass), Leather026 (gloves, seat).
 - Poly Haven (CC0): sandy_gravel_02 (earth). Files in public/tex/core are made from these by tools/core/textures.py.
 - Pavement tiles and road wear are drawn by the same script. The sky follows the shader of the owner's Godot game.
+City (src/city, public/tex/city):
+- PaintedPlaster017, Concrete034, Bark014 by ambientCG (ambientcg.com), CC0. Shrunk, calmed and packed into walls_c.webp and walls_n.webp. All other layers are drawn by src/city/dev/make_textures.py.
+- Noto Nastaliq Urdu and Noto Sans by Google, SIL Open Font License 1.1. Used to draw the lettering in signs.webp; the font files are not included.
+- Shop names from OpenStreetMap contributors, ODbL.
