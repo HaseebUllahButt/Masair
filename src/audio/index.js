@@ -56,6 +56,12 @@ export function createAudio() {
     bump() {
       mix?.bump();
     },
+    // touches and falls (src/ride/crash.js); silent until the sound has started
+    touch(power, kind) { mix?.falls.touch(power, kind); },
+    crash(type, power) { mix?.falls.crash(type, power); },
+    thud(power, what) { mix?.falls.thud(power, what); },
+    scrape(metal, body) { mix?.falls.scrape(metal, body); },
+    hush(on) { mix?.falls.hush(on); },
     horn(on) {
       sounding = Boolean(on);
       mix?.horn(sounding);

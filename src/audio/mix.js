@@ -1,4 +1,5 @@
 import { makeAmbience } from './ambience.js';
+import { makeCrashSounds } from './crash.js';
 import { approach, clamp, filter, gain, modulate, noiseBuffer, noiseLoop, randomGenerator } from './nodes.js';
 
 function tunnelImpulse(context, random) {
@@ -96,6 +97,8 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
   noiseLoop(context, filter(context, tyreColor, 'highpass', 46), noise, 6.2);
   noiseLoop(context, filter(context, gain(context, tyreLevel, 0.057), 'bandpass', 1370, 1.5), noise, 0.8);
 
+  const falls = makeCrashSounds(context, output, noise, { nearby, exterior, wind: windLevel, ambience: ambienceLevel });
+
   const rpmParam = engine.parameters.get('rpm');
   const throttleParam = engine.parameters.get('throttle');
   const loadParam = engine.parameters.get('load');
@@ -121,6 +124,7 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
     approach(wet.gain, inTunnel ? 0.14 : 0, time, 0.23);
     approach(ambienceLevel.gain, inTunnel ? 0.29 : 1, time, 0.28);
     ambience.update(time);
+    falls.keep(time);
   }
 
   function shift(time = context.currentTime) {
@@ -147,6 +151,7 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
     shift,
     pass,
     bump,
+    falls,
     horn(on, time = context.currentTime) {
       approach(hornGate, on ? 1 : 0, time, on ? 0.012 : 0.025);
     },
