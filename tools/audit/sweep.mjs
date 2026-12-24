@@ -108,7 +108,10 @@ try {
         const tag=name+'/'+(o.parent.name||'')+'/'+(o.name||o.material?.name||'mesh')+(o.isInstancedMesh?'#'+instance:'')
         const layer=o.name.startsWith('trees ')?'trees':name
         const id=o.id+'-'+instance
-        if(contacts && (layer==='trees'||layer==='street'))contacts.base(tag,matrix.elements[12],matrix.elements[13],matrix.elements[14])
+        if(contacts && (layer==='trees'||layer==='street')){
+          const x=matrix.elements[12],y=matrix.elements[13],z=matrix.elements[14]
+          contacts.base(tag,x,y,z)
+        }
         for(let i=0;i<(idx?.count??attr.count);i+=3){
           for(let j=0;j<3;j++)t[j].fromBufferAttribute(attr,idx?idx.getX(i+j):i+j).applyMatrix4(matrix)
           const [a,b,c]=t
@@ -163,6 +166,17 @@ try {
       }
       visits.push(s)
       if(metroOnly)break
+    }
+    // A mouth also needs a reproducible camera position on the main road.
+    for(const hit of hits.values()){
+      if(hit.dir==='north'||hit.dir==='south')continue
+      const a=route.north.nearest(hit.x,hit.z),b=route.south.nearest(hit.x,hit.z)
+      hit.feature=hit.dir
+      hit.localLat=hit.lat
+      hit.dir=a.d<b.d?'north':'south'
+      hit.s=hit.dir==='north'?a.s:b.s
+      const p=route[hit.dir].at(hit.s)
+      hit.lat=(hit.x-p.x)*p.rx+(hit.z-p.z)*p.rz
     }
     return {visits,triangles,contacts:contacts?.results(),hits:[...hits.values()]}
   },[from,to,!!args.pairs,!!args.metro])
