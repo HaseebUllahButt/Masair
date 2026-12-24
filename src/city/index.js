@@ -25,8 +25,8 @@ export async function createCity(ctx) {
     for (const c of cells) { const d = box(c, CELL / 2, p), k = d * fwd(c); if (d < NEAR + 22 && !c.lod[0] && !c.busy[0] && k < bs) { bs = k; best = [c, 0]; } if (d < view && !c.lod[1] && !c.busy[1] && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
     for (const c of chunks) { const d = box(c, S / 2, p), k = d * fwd(c) * 1.1 + 90; if (d < view * 1.25 && !c.mesh && !c.busy && k < bs) { bs = k; best = [c, 2]; } }
     if (!best) return; const [c, l] = best;
-    if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; group.add(c.mesh); }); }
-    else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); } stats.build = Math.max(stats.build, d.ms); }); }
+    if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; c.mesh.userData.kind = 'far'; group.add(c.mesh); }); }
+    else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); } stats.build = Math.max(stats.build, d.ms); }); }
   }
   function sort(p) {
     for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const s = near && c.lod[0] ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; for (const l of [0, 1]) if (c.lod[l]) c.lod[l].visible = s === l; if (s === 0) c.lod[0].userData.detail?.(d < FINE);

@@ -6,6 +6,7 @@ export const args = Object.fromEntries(process.argv.slice(2).filter(a => a.start
 export async function open({ w = 1280, h = 720, mobile = false } = {}) {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME ?? '/usr/bin/chromium', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--mute-audio'] });
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(mobile ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) }), page = await ctx.newPage(), errors = [];
+  await page.routeWebSocket(u => u.host === new URL(base).host, () => {}); // other helpers save files while a test runs: the page must not reload
   page.on('console', m => { if (m.type() === 'error' || (args.verbose && m.type() !== 'debug')) { errors.push(m.text()); console.error('[page]', m.text().slice(0, 900)); } }); page.on('pageerror', e => { errors.push(e.message); console.error('[pageerror]', e.stack?.slice(0, 600)); });
   return { browser, page, errors };
 }
