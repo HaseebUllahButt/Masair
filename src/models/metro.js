@@ -103,7 +103,7 @@ function sweep(k, p, q, platform) {
     k.quad(p(s * 4.725, 0.06), q(s * 4.725, 0.06), q(s * 4.725, 0.12), p(s * 4.725, 0.12), 0xc4bcae, 'concrete');
   }
 }
-export function buildMetro({ track, supports, access, pierSpacing = 28, stations = [], rise = 15 }, ctx) {
+export function buildMetro({ track, supports, access, pierSpacing = 28, stations = [], rise = 9.9 }, ctx) {
   // The map exports heights of the running surface. Sink the base into the terrain.
   const riseAt = (x, y, z) => (ctx?.terrain?.height ? Math.max(6, y - ctx.terrain.height(x, z)) : rise);
   const group = new T.Group();
@@ -151,9 +151,10 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
       const [along,...legs] = supports?.[pierIndex++] ?? [0,0];
       const xx = x + along * Math.sin(angle), zz = z + along * Math.cos(angle);
       const top = y + along * (q.y-p.y)/len;
-      if (legs.length === 1 && !legs[0] && !stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50)) {
-        const h = riseAt(xx, top, zz) + 0.55;
-        addPier(k, xx, top - h, zz, angle, h);
+      if (legs.length === 1 && Math.abs(legs[0]) <= 1.5 && !stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50)) {
+        const px=xx+legs[0]*Math.cos(angle), pz=zz-legs[0]*Math.sin(angle);
+        const h = riseAt(px, top, pz) + 0.55;
+        addPier(k, px, top - h, pz, angle, h);
       } else {
         const span = stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50) ? 7 : 2.7;
         const lo = Math.min(-span,...legs)-.85, hi = Math.max(span,...legs)+.85;

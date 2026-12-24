@@ -5,6 +5,44 @@ from shapely import LineString, Polygon, Point, STRtree
 root=Path('public/map')
 load=lambda f:json.loads((root/f).read_text())
 metro=json.load(sys.stdin) if '--stdin' in sys.argv else load('metro.json')
+# Input to the support planner is the original sampled track.
+import numpy as np
+axes=load('route.json')['lines']
+roads=[np.array([r[:4] for r in l['pts']]) for l in axes]
+if '--stdin' in sys.argv:
+    raw=np.array(metro['track'])
+    points=raw[:,::2]
+    move=[]
+    heights=[]
+    for pt,(_,y,_) in zip(points,raw):
+        a,b=[line[np.argmin(np.linalg.norm(line[:,::2][:,:2]-pt,axis=1))] for line in roads]
+        centre=(a[:3:2]+b[:3:2])/2
+        shift=centre-pt
+        move.append(shift if np.linalg.norm(shift)<=3 and math.dist(a[:3:2],b[:3:2])<23 else np.zeros(2))
+        heights.append(y-15+9.9)
+    def blur(x):
+        return np.convolve(np.pad(x,3,mode='edge'),np.array([1,3,6,8,6,3,1])/28,'valid')
+    points=points+np.column_stack([blur(c) for c in np.array(move).T])
+    samples=[a[:,:3] for a in roads]
+    for key in load('index.json')['chunks']:
+        for r in load(f'chunks/{key}.json')['roads']:
+            samples.append(np.array(r['pts']))
+    pts=np.concatenate(samples)
+    spatial=STRtree([Point(x,z) for x,y,z in pts])
+    for i,pt in enumerate(points):
+        ids=spatial.query(Point(pt),predicate='dwithin',distance=34)
+        if len(ids):heights[i]=max(heights[i],max(pts[ids,1])+9.75)
+    for order in [range(1,len(points)),range(len(points)-2,-1,-1)]:
+        for i in order:
+            j=i-order.step
+            heights[i]=max(heights[i],heights[j]-.047*math.dist(points[i],points[j]))
+    track=np.column_stack((points[:,0],blur(heights),points[:,1])).round(2)
+    for st in metro['stations']:
+        idx=np.argmin(np.linalg.norm(raw[:,::2]-[st['x'],st['z']],axis=1))
+        st['x'],st['y'],st['z']=track[idx].tolist()
+        dx,dz=points[min(idx+3,len(points)-1)]-points[max(0,idx-3)]
+        st['heading']=round(math.atan2(dx,-dz),4)
+    metro['track']=track.tolist()
 obs=[]
 zones=metro['zones']=[]
 def zone(kind,poly,y):
@@ -57,7 +95,9 @@ for p,q in zip(track,track[1:]):
         def clear(t,along=0,radius=1.73):
             foot=Point(x+t*math.cos(angle)+along*math.sin(angle),z-t*math.sin(angle)+along*math.cos(angle)).buffer(radius)
             return not tree.query(foot,predicate='intersects').size and not stairs.query(foot,predicate='intersects').size
-        if clear(0):supports.append([0,0])
+        # A small shift along the beam allows a flared column in a narrow median.
+        single=next(((along,t) for along in (0,-3,3,-6,6) for t in (0,-.5,.5,-1,1,-1.5,1.5) if clear(t,along,1.48)),None)
+        if single:supports.append(list(single))
         else:
             best=math.inf
             for along in (0,-4,4,-8,8,-11,11):
@@ -81,7 +121,7 @@ for p,q in zip(track,track[1:]):
         zone('beam',beam,y)
         zones[-1].update(y0=round(y-3.9,2),y1=round(y-1.45,2))
         for t in legs:
-            r=1.2 if legs==[0] else .95
+            r=1.2 if len(legs)==1 and abs(legs[0])<=1.5 else .95
             poly=Polygon([(x+(t+u)*math.cos(angle)+(along+v)*math.sin(angle),z-(t+u)*math.sin(angle)+(along+v)*math.cos(angle)) for u,v in [(-r,-r),(r,-r),(r,r),(-r,r)]])
             zone('pier',poly,y)
     s+=d
