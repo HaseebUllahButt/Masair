@@ -86,6 +86,13 @@ where it does not belong. Light must be right everywhere. Collisions need a prop
 - Fault pictures of round 1: shots/lead/r1n/*.png and shots/lead/r1s/*.png (name = direction_s).
 - Keep the frame limits. Pictures for approval: `node tools/shot.mjs`, eye height, both directions.
 
+## Round 3 (goal: a clean build the owner can play)
+- PLACEMENT (chat 6a8fba9d8f4a) owns every overlap fault in any file, and the Metro. Others: small, separate commits, and tell it before you edit src/core/ground/ or placement code in src/city/.
+- RIDE (chat e70abbb9bbe1): src/ride/, src/audio/. LOOK (the CORE helper): src/look/, src/main.js, quality, time of day.
+- CITY (chat 5e36d550a21c): src/city/. MODELS (chat 56f784f3f822): vehicles, hero, street furniture shapes.
+- Time of day: ctx.time = { id: "golden" | "night", lamps: 0..1 }, set by LOOK. Everything that glows reads lamps.
+- Nobody leaves the main branch broken, even for a minute: others test on the same files.
+
 ## Working together
 One folder, one branch (main). Commit often with `git add <your paths>` and
 `git commit -- <your paths>`; never `git add -A`, stash, reset or switch branch.
