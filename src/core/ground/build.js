@@ -1,0 +1,215 @@
+// Builds the ground of one 256 m map chunk: asphalt, lane marks data, kerbs, pavements, median, ramps
+// with walls and parapets, flyover undersides and piers, underpass walls, and the land in between.
+import { smooth, Blocks } from './net.js';
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+
+// surface layers in the shared texture stack (see look/ground.js)
+export const LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 };
+const KERB = 255;
+const COL = { white: [1, 1, 1], kerb: [1, 1, 1], paver: [0.86, 0.80, 0.76], conc: [0.86, 0.82, 0.77], wall: [0.80, 0.76, 0.71], under: [0.62, 0.61, 0.60], soil: [0.72, 0.56, 0.42], dust: [0.80, 0.70, 0.60], land: [0.78, 0.68, 0.56], turf: [0.62, 0.78, 0.45] };
+
+class Mesh {
+  constructor(road) { this.road = road; this.p = []; this.n = []; this.u = []; this.c = []; this.l = []; this.i = []; }
+  v(x, y, z, nx, ny, nz, u, v, c, sky, a = 0, b = 0, m = 0, f = 0) {
+    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(c[0] * 255, c[1] * 255, c[2] * 255, clamp(sky, 0, 1) * 255); this.l.push(a, b, m * 255, f);
+    return this.p.length / 3 - 1;
+  }
+  r(x, y, z, nx, ny, nz, lat, s, hw, lanes, openL, openR, sky, type) {
+    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(lat, s, hw, lanes); this.c.push(openL * 255, openR * 255, clamp(sky, 0, 1) * 255, type * 32); return this.p.length / 3 - 1;
+  }
+  /** two triangles, turned to face the way their normals point */
+  q(a, b, c, d) { this.t(a, b, c); this.t(a, c, d); }
+  t(a, b, c) {
+    const p = this.p, n = this.n, ax = p[a * 3], ay = p[a * 3 + 1], az = p[a * 3 + 2], ux = p[b * 3] - ax, uy = p[b * 3 + 1] - ay, uz = p[b * 3 + 2] - az, vx = p[c * 3] - ax, vy = p[c * 3 + 1] - ay, vz = p[c * 3 + 2] - az;
+    const d = (uy * vz - uz * vy) * n[a * 3] + (uz * vx - ux * vz) * n[a * 3 + 1] + (ux * vy - uy * vx) * n[a * 3 + 2];
+    if (d >= 0) this.i.push(a, b, c); else this.i.push(a, c, b);
+  }
+  out() {
+    if (!this.i.length) return null; const N = this.p.length / 3, p = new Float32Array(this.p); let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < p.length; i++) { const k = i % 3; if (p[i] < a[k]) a[k] = p[i]; if (p[i] > b[k]) b[k] = p[i]; }
+    const o = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; for (let i = 0; i < p.length; i++) p[i] -= o[i % 3];
+    const n = new Int8Array(N * 4); for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) n[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127);
+    return { pos: p, nor: n, uv: new Float32Array(this.u), col: new Uint8Array(this.c.map(x => clamp(Math.round(x), 0, 255))), lay: this.road ? null : new Uint8Array(this.l), idx: N < 65536 ? new Uint16Array(this.i) : new Uint32Array(this.i), at: o, radius: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 };
+  }
+}
+
+export function buildChunk(id, net, near, route) {
+  const [cx, cz] = id.split('_').map(Number), S = 256, x0 = cx * S, z0 = cz * S, inside = (x, z) => x >= x0 && x < x0 + S && z >= z0 && z < z0 + S;
+  const blocks = new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings)), T = net.terrain;
+  const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], planter: [] };
+  const sky = (x, y, z) => { const m = net.metroNear(x, z); return blocks.sky(x, y + 0.3, z) * (m.y > y + 3 ? 1 - 0.34 * Math.exp(-((m.d / 8.5) ** 2)) : 1); };
+  const minorTest = r => !r.route && r.cls !== 'uturn';
+  let hasRoute = false;
+
+  // ---------- the two ridable carriageways ----------
+  for (const rib of net.route) {
+    const P = rib.route === 1 ? route.north : route.south, O = rib.route === 1 ? route.south : route.north, other = rib.route === 1 ? net.route[1] : net.route[0], n = Math.floor(P.length / 2);
+    let prev = null;
+    for (let i = 0; i <= n; i++) {
+      const s = i * 2, p = P.at(s); if (!inside(p.x, p.z)) { // keep one sample past the border so neighbours meet
+        if (prev && prev.in) { const e = section(P, rib, other, s, p); link(prev, e); prev = null; } else prev = null; continue;
+      }
+      hasRoute = true; const e = section(P, rib, other, s, p); e.in = true;
+      if (!prev && s > 0) prev = null; if (prev) link(prev, e); prev = e;
+    }
+  }
+
+  function section(P, rib, other, s, p) {
+    const hw = p.w / 2, ground = T.height(p.x, p.z), e = p.y - ground, up = Math.hypot(1, p.grade), nx = -p.dx * p.grade / up, nz = -p.dz * p.grade / up, ny = 1 / up;
+    const o = { s, p, hw, e, ground, nx, ny, nz, rib };
+    // edges: which side is open to another road, which side has the other carriageway next to it
+    const side = sg => {
+      const ex = p.x + p.rx * hw * sg, ez = p.z + p.rz * hw * sg, q = net.near(ex, ez, r => r === other), raised = e > 0.9, sunk = e < -0.9;
+      const E = { sg, x: ex, y: p.y, z: ez, ox: p.rx * sg, oz: p.rz * sg };
+      E.gap = q ? q.e : 99; E.dy = q ? q.y - p.y : 99;
+      E.median = E.gap < 14 && Math.abs(E.dy) < 0.7 && q.side !== 0 && (q.x - ex) * E.ox + (q.z - ez) * E.oz > 0;
+      E.open = 0; for (const [m, w] of [[0.5, 0.5], [1.6, 0.5]]) if (net.onOther(ex + E.ox * m, ez + E.oz * m, p.y, rib, 0.7)) E.open += w; if (E.open < 1 && E.open > 0) E.open = 0.5;
+      E.mode = E.median ? 'median' : raised ? 'raised' : sunk ? 'sunk' : 'kerb';
+      if (E.mode === 'median') { E.q = q; const L = Math.hypot(q.x - ex, q.z - ez) || 1; E.far = [ex + (q.x - ex) / L * E.gap, q.y, ez + (q.z - ez) / L * E.gap]; }
+      if (E.mode === 'kerb' || E.mode === 'sunk') E.room = clamp(blocks.room(ex, ez, E.ox, E.oz, 5) - 0.1, 0.9, 3.0);
+      E.k = E.mode === 'median' && E.gap < 0.7 ? 0 : 1 - Math.min(1, E.open * 1.01);
+      return E;
+    };
+    o.L = side(-1); o.R = side(1);
+    // asphalt row
+    const lats = [-hw, -hw + 0.7, -hw / 3, hw / 3, hw - 0.7, hw], sk = [sky(o.L.x, p.y, o.L.z), sky(p.x, p.y, p.z), sky(o.R.x, p.y, o.R.z)];
+    o.sk = sk; o.row = lats.map(l => { const t = l / hw, k = t < 0 ? sk[1] + (sk[0] - sk[1]) * -t : sk[1] + (sk[2] - sk[1]) * t, y = p.y + 0.05 * (1 - t * t); return road.r(p.x + p.rx * l, y, p.z + p.rz * l, nx + p.rx * t * 0.018, ny, nz + p.rz * t * 0.018, l, s, hw, p.lanes, o.L.open > 0.4 ? 1 : 0, o.R.open > 0.4 ? 1 : 0, k, rib.route === 1 ? 1 : 1); });
+    return o;
+  }
+
+  function link(a, b) {
+    for (let i = 0; i < 5; i++) road.q(a.row[i], a.row[i + 1], b.row[i + 1], b.row[i]);
+    edge(a, b, a.L, b.L, a.sk[0], b.sk[0]); edge(a, b, a.R, b.R, a.sk[2], b.sk[2]);
+    const ra = a.e > 1.0 || b.e > 1.0; if (ra) under(a, b);
+  }
+
+  // a strip between two rows of [offset outwards, height above the road] profile points
+  function strip(a, b, A, B, prof, col, lay, sa, sb, opt = {}) {
+    for (let i = 0; i + 1 < prof.length; i++) {
+      const [d0, h0] = prof[i], [d1, h1] = prof[i + 1], len = Math.hypot(d1 - d0, h1 - h0); if (len < 1e-4) continue;
+      const f = opt.flip ? -1 : 1, no = -(h1 - h0) / len * f, ny = (d1 - d0) / len * f, nx = A.ox * no, nz = A.oz * no, base = opt.uv0 ?? 0;
+      const mk = (o, E, d, h, sk, u) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, nx, ny, nz, o.s, base + u, col, sk * (opt.ao?.[i] ?? 1), lay, opt.lay2 ?? lay, opt.mix ?? 0, opt.kerb && opt.kerb.includes(i) ? KERB : 0);
+      const u0 = d0 + h0, u1 = u0 + len; hard.q(mk(a, A, d0, h0, sa, u0), mk(a, A, d1, h1, sa, u1), mk(b, B, d1, h1, sb, u1), mk(b, B, d0, h0, sb, u0));
+    }
+  }
+
+  function edge(a, b, A, B, sa, sb) {
+    if (A.mode === 'median' && B.mode === 'median') return median(a, b, A, B, sa, sb);
+    const m = A.mode === 'median' ? B.mode : A.mode, ka = A.k, kb = B.k;
+    if (m === 'raised') { // ramp or flyover: parapet, then a wall down to the land or the edge of the deck
+      if (Math.min(ka, kb) < 0.4) return;
+      strip(a, b, A, B, [[0, 0], [0.02, 0.24], [0.14, 0.42], [0.18, 0.92], [0.42, 0.92], [0.42, -0.05]], COL.conc, LAY.concrete, sa, sb);
+      const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = Math.max(a.e, b.e) < 4.6, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
+      const q = [[a, A, 0.42, -0.05, sa], [b, B, 0.42, -0.05, sb], [b, B, 0.42, db, sb], [a, A, 0.42, da, sa]].map(([o, E, d, h, sk]) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, E.ox, 0, E.oz, o.s, h + 8, COL.wall, sk * (h < -1 ? 0.8 : 1), 0, 0, 0, 0));
+      hard.q(...q); return;
+    }
+    if (m === 'sunk') { // underpass: tiled wall up to street level, a parapet and a walkway on top
+      const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
+      const v = (o, E, d, h, nx, ny, nz, c, sk, lay = 0) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, nx, ny, nz, o.s, h + d, c, sk, lay, lay, 0, 0);
+      hard.q(v(a, A, 0, -0.1, -A.ox, 0, -A.oz, COL.wall, sa * 0.7), v(b, B, 0, -0.1, -B.ox, 0, -B.oz, COL.wall, sb * 0.7), v(b, B, 0, hb + 0.9, -B.ox, 0, -B.oz, COL.conc, sb), v(a, A, 0, ha + 0.9, -A.ox, 0, -A.oz, COL.conc, sa));
+      const atop = (d0, h0, d1, h1, nx, ny, nz, lay, c) => hard.q(v(a, A, d0, ha + h0, nx, ny, nz, c, sa, lay), v(a, A, d1, ha + h1, nx, ny, nz, c, sa, lay), v(b, B, d1, hb + h1, nx, ny, nz, c, sb, lay), v(b, B, d0, hb + h0, nx, ny, nz, c, sb, lay));
+      const w = A.gap < 6 && B.gap < 6 ? Math.min(A.gap, B.gap) / 2 : 4.9;
+      atop(0, 0.9, 0.25, 0.9, 0, 1, 0, 0, COL.conc); if (w > 0.4) { atop(0.25, 0.9, 0.25, 0, A.ox, 0, A.oz, 0, COL.conc); atop(0.25, 0, w, 0, 0, 1, 0, LAY.paver, COL.paver); } return;
+    }
+    // plain street edge: kerb, pavement
+    if (ka <= 0 && kb <= 0) return;
+    const h = k => 0.165 * smooth(0, 1, k), wa = A.room ?? 1.6, wb = B.room ?? 1.6, mk = (o, E, d, y, nx, ny, nz, lay, c, sk, f = 0, l2 = lay, mx = 0) => hard.v(E.x + E.ox * d, o.p.y + y, E.z + E.oz * d, nx, ny, nz, o.s, d + y, c, sk, lay, l2, mx, f), HA = h(ka), HB = h(kb);
+    hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, 0.03, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, 0.03, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
+    hard.q(mk(a, A, 0.03, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, 0.03, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));
+    const ed = o => o.p.y; void ed;
+    const oa = net.land(A.x + A.ox * (wa + 0.3), A.z + A.oz * (wa + 0.3)) + 0.03 - a.p.y, ob = net.land(B.x + B.ox * (wb + 0.3), B.z + B.oz * (wb + 0.3)) + 0.03 - b.p.y;
+    hard.q(mk(a, A, 0.24, HA, 0, 1, 0, LAY.paver, COL.paver, sa), mk(a, A, wa, HA, 0, 1, 0, LAY.paver, COL.paver, sa * 0.95), mk(b, B, wb, HB, 0, 1, 0, LAY.paver, COL.paver, sb * 0.95), mk(b, B, 0.24, HB, 0, 1, 0, LAY.paver, COL.paver, sb));
+    hard.q(mk(a, A, wa, HA, 0, 1, 0, LAY.paver, COL.dust, sa * 0.95, 0, LAY.dirt, 0), mk(a, A, wa + 0.9, Math.min(HA, oa) - 0.02, 0, 1, 0, LAY.paver, COL.dust, sa * 0.9, 0, LAY.dirt, 1), mk(b, B, wb + 0.9, Math.min(HB, ob) - 0.02, 0, 1, 0, LAY.paver, COL.dust, sb * 0.9, 0, LAY.dirt, 1), mk(b, B, wb, HB, 0, 1, 0, LAY.paver, COL.dust, sb * 0.95, 0, LAY.dirt, 0));
+  }
+
+  function median(a, b, A, B, sa, sb) {
+    const h = k => 0.20 * smooth(0, 1, k), HA = h(A.k), HB = h(B.k); if (HA <= 0 && HB <= 0) return;
+    const v = (o, x, y, z, nx, ny, nz, c, sk, u, w, lay, f = 0, l2 = lay, mx = 0) => hard.v(x, y, z, nx, ny, nz, u, w, c, sk, lay, l2, mx, f);
+    const pt = (o, E, d, y) => [E.x + E.ox * d, o.p.y + y, E.z + E.oz * d];
+    const k = (o, E, d, y, nx, ny, nz, sk) => v(o, ...pt(o, E, d, y), nx, ny, nz, COL.kerb, sk, o.s, d + y, 0, KERB);
+    hard.q(k(a, A, 0, -0.04, -A.ox, 0, -A.oz, sa * 0.8), k(a, A, 0.03, HA, -A.ox, 0.3, -A.oz, sa), k(b, B, 0.03, HB, -B.ox, 0.3, -B.oz, sb), k(b, B, 0, -0.04, -B.ox, 0, -B.oz, sb * 0.8));
+    const kw = Math.min(0.26, A.gap / 2), kv = Math.min(0.26, B.gap / 2);
+    hard.q(k(a, A, 0.03, HA, 0, 1, 0, sa), k(a, A, kw, HA, 0, 1, 0, sa), k(b, B, kv, HB, 0, 1, 0, sb), k(b, B, 0.03, HB, 0, 1, 0, sb));
+    if (a.rib.route !== 1) return; // the northbound side fills the middle
+    const mid = (o, E, t, y) => { const d = E.gap * t, x = E.x + (E.far[0] - E.x) * t, z = E.z + (E.far[2] - E.z) * t; void d; return [x, o.p.y + (E.far[1] - o.p.y) * t + y, z]; };
+    const soil = a.e < 1 && a.e > -1 && A.gap > 1.6, ts = [0.24 / Math.max(A.gap, 0.5), 0.3, 0.7, 1 - 0.24 / Math.max(A.gap, 0.5)], tb = [0.24 / Math.max(B.gap, 0.5), 0.3, 0.7, 1 - 0.24 / Math.max(B.gap, 0.5)];
+    for (let i = 0; i < 3; i++) {
+      const c = soil ? COL.soil : COL.conc, l = soil ? LAY.dirt : LAY.concrete, g = soil ? LAY.grass : l, y = j => (soil && (j === 1 || j === 2) ? 0.05 : -0.01), mx = soil ? 0.35 : 0;
+      const f = (o, E, j, H, tt, sk) => { const p = mid(o, E, tt[j], H + y(j) * Math.min(1, H * 6)); return v(o, ...p, 0, 1, 0, c, sk, p[0], p[2], l, 0, g, mx); };
+      hard.q(f(a, A, i, HA, ts, sa), f(a, A, i + 1, HA, ts, sa), f(b, B, i + 1, HB, tb, sb), f(b, B, i, HB, tb, sb));
+    }
+    // things standing on the median
+    const step = Math.round(a.s / 2), [mx, my, mz] = mid(a, A, 0.5, HA), rot = Math.atan2(a.p.dx, a.p.dz), clear = A.k > 0.9 && B.k > 0.9 && A.gap > 1.0;
+    if (clear) { const met = net.metroNear(mx, mz), tight = met.d < 2.6;
+      if (step % 2 === 0) slots.fence.push(mx, my, mz, rot, tight ? 1 : 0);
+      if (step % 15 === 7 && met.d > 3.2) slots.lamp.push(mx, my, mz, rot, 0);
+      if (step % 5 === 2 && A.gap > 2.4 && !tight) slots.planter.push(mx, my, mz, rot, 0); }
+  }
+
+  /** underside of a raised road, and the piers that hold it */
+  function under(a, b) {
+    if (Math.max(a.e, b.e) < 4.6) return; const w = a.hw + 0.42, v = (o, l, h, nx, ny, nz) => hard.v(o.p.x + o.p.rx * l, o.p.y + h, o.p.z + o.p.rz * l, nx, ny, nz, o.s, l, COL.under, 0.5, 0, 0, 0, 0);
+    hard.q(v(a, -w, -1.55, 0, -1, 0), v(a, w, -1.55, 0, -1, 0), v(b, w, -1.55, 0, -1, 0), v(b, -w, -1.55, 0, -1, 0));
+    if (Math.round(a.s / 2) % 13 !== 0) return;
+    for (const d of [0, 2, -2, 4, -4]) { const P = a.rib.route === 1 ? route.north : route.south, p = P.at(a.s + d), g = T.height(p.x, p.z); if (net.onOther(p.x, p.z, g, a.rib, 1.2)) continue;
+      box(p.x, g - 0.3, p.z, p.y - 2.5, 1.0, 1.7, p, COL.wall); box(p.x, p.y - 2.6, p.z, p.y - 1.5, 0.9, a.hw * 0.86, p, COL.wall); break; }
+  }
+  function box(x, y0, z, y1, hl, hw, p, c) {
+    const C = (l, w, y) => [x + p.dx * l + p.rx * w, y, z + p.dz * l + p.rz * w], sk = sky(x, y0, z) * 0.7 + 0.1;
+    const f = (pts, nx, ny, nz) => hard.q(...pts.map(([l, w, y]) => hard.v(...C(l, w, y), nx, ny, nz, l + w, y, c, y === y0 ? sk * 0.7 : sk, 0, 0, 0, 0)));
+    for (const s of [-1, 1]) { f([[s * hl, -hw, y0], [s * hl, hw, y0], [s * hl, hw, y1], [s * hl, -hw, y1]], p.dx * s, 0, p.dz * s); f([[-hl, s * hw, y0], [hl, s * hw, y0], [hl, s * hw, y1], [-hl, s * hw, y1]], p.rx * s, 0, p.rz * s); }
+    f([[-hl, -hw, y0], [hl, -hw, y0], [hl, hw, y0], [-hl, hw, y0]], 0, -1, 0);
+  }
+
+  // ---------- side roads ----------
+  let order = 0;
+  for (const r of net.ribs) {
+    if (r.route) continue; const p = r.pts; let prev = null; order = (order + 1) % 5;
+    const lift = 0.055 - 0.004 * order - (r.cls === 'uturn' ? 0.03 : 0);
+    for (let i = 0; i < p.length; i++) {
+      const c = p[i]; if (!inside(c[0], c[2])) { if (prev && prev.in) { slab(prev, sect(r, i, lift)); } prev = null; continue; }
+      const e = sect(r, i, lift); e.in = true; if (prev) slab(prev, e); prev = e;
+    }
+  }
+  function sect(r, i, lift) {
+    const p = r.pts, c = p[i], q0 = p[Math.max(0, i - 1)], q1 = p[Math.min(p.length - 1, i + 1)], L = Math.hypot(q1[0] - q0[0], q1[2] - q0[2]) || 1, dx = (q1[0] - q0[0]) / L, dz = (q1[2] - q0[2]) / L, rx = -dz, rz = dx, hw = r.hw;
+    const e = c[1] - T.height(c[0], c[2]), high = Math.abs(e) > 1.0 && r.cls !== 'uturn', lats = [-hw, -hw * 0.45, hw * 0.45, hw], ys = [], out = { r, i, c, dx, dz, rx, rz, hw, high, e, s: r.s[i] };
+    out.row = lats.map(l => {
+      const x = c[0] + rx * l, z = c[2] + rz * l; let y;
+      if (r.cls === 'uturn') y = c[1] + 0.005; else if (high) y = c[1];
+      else { y = net.land(x, z) + lift; const q = net.near(x, z, k => k.route); if (q && Math.abs(q.y - T.height(q.x, q.z)) < 1.3) y = q.y - 0.012 + (y - q.y + 0.012) * smooth(0.0, 5.5, q.e); }
+      ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, 0, 0, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
+    }); out.ys = ys; return out;
+  }
+  function slab(a, b) {
+    for (let i = 0; i < 3; i++) road.q(a.row[i], a.row[i + 1], b.row[i + 1], b.row[i]);
+    if (!a.high && !b.high) { // over an underpass the street needs a thickness
+      const q = net.near(a.c[0], a.c[2], r => r.route); if (!q || q.e > 0.4 || a.c[1] - q.y < 3) return;
+    } else if (a.e < -1 || b.e < -1) { // walls of a side underpass
+      for (const [k, sg] of [[0, -1], [3, 1]]) { const v = (o, y, h) => hard.v(o.c[0] + o.rx * o.hw * sg, y, o.c[2] + o.rz * o.hw * sg, -o.rx * sg, 0, -o.rz * sg, o.s, h, COL.wall, 0.6, 0, 0, 0, 0), ga = T.height(a.c[0], a.c[2]) + 0.7, gb = T.height(b.c[0], b.c[2]) + 0.7; hard.q(v(a, a.ys[k] - 0.1, 0), v(b, b.ys[k] - 0.1, 0), v(b, gb, 5), v(a, ga, 5)); } return;
+    }
+    const solid = a.high && Math.max(a.e, b.e) < 4.6, dep = o => (solid ? T.height(o.c[0], o.c[2]) - 0.4 - o.c[1] : -1.1);
+    for (const [k, sg] of [[0, -1], [3, 1]]) {
+      const v = (o, d, h, nx, ny, nz, u) => hard.v(o.c[0] + o.rx * (o.hw + d) * sg, o.ys[k] + h, o.c[2] + o.rz * (o.hw + d) * sg, nx, ny, nz, o.s, u, COL.conc, 0.8, 0, 0, 0, 0), X = a.rx * sg, Z = a.rz * sg;
+      hard.q(v(a, 0, -0.05, -X, 0, -Z, 0), v(b, 0, -0.05, -X, 0, -Z, 0), v(b, 0.05, 0.85, -X, 0, -Z, 1), v(a, 0.05, 0.85, -X, 0, -Z, 1));
+      hard.q(v(a, 0.05, 0.85, 0, 1, 0, 0), v(b, 0.05, 0.85, 0, 1, 0, 0), v(b, 0.3, 0.85, 0, 1, 0, 0.3), v(a, 0.3, 0.85, 0, 1, 0, 0.3));
+      hard.q(v(a, 0.3, 0.85, X, 0, Z, 1), v(b, 0.3, 0.85, X, 0, Z, 1), v(b, 0.3, dep(b), X, 0, Z, -1), v(a, 0.3, dep(a), X, 0, Z, -1));
+    }
+    if (!solid) { const v = (o, l) => hard.v(o.c[0] + o.rx * l, o.c[1] - 1.1, o.c[2] + o.rz * l, 0, -1, 0, o.s, l, COL.under, 0.45, 0, 0, 0, 0), w = a.hw + 0.3; hard.q(v(a, -w), v(a, w), v(b, w), v(b, -w)); }
+  }
+
+  // ---------- the land ----------
+  const N = hasRoute ? 64 : 24, st = S / N, idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
+  for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) Y[(j + 1) * (N + 3) + i + 1] = net.floor(x0 + i * st, z0 + j * st);
+  const parks = near.flatMap(c => c.areas).filter(a => a.poly && /park|garden|grass|cemet|grave|pitch|playground|recreation|wood|forest|golf|scrub/.test(a.kind));
+  const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+    const x = x0 + i * st, z = z0 + j * st, g = (a, b) => Y[(b + 1) * (N + 3) + a + 1], y = g(i, j);
+    let nx = g(i - 1, j) - g(i + 1, j), nz = g(i, j - 1) - g(i, j + 1); const steep = Math.hypot(nx, nz) > st; if (steep) { nx = nz = 0; } const l = Math.hypot(nx, 2 * st, nz);
+    const q = net.near(x, z), d = q ? q.e : 40, built = blocks.sky(x, y + 0.3, z), park = parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
+    const m = park ? 1 : 0.15 + 0.6 * wild, sk = sky(x, y, z);
+    idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, park ? COL.turf : COL.land, sk, LAY.dirt, park ? LAY.grass : wild > 0.3 ? LAY.grass : LAY.concrete, park ? 0.92 : clamp(m, 0, 1), 0);
+  }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = idx[j * (N + 1) + i], b = a + 1, c = a + N + 1, d = c + 1; hard.t(a, c, b); hard.t(b, c, d); }
+  return { id, road: road.out(), hard: hard.out(), slots, hasRoute };
+}

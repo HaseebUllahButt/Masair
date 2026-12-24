@@ -1,0 +1,47 @@
+// Loads files from public/map/ once each. A stand-in road is used only if the map is missing.
+const cache = new Map();
+const root = import.meta.env?.BASE_URL ?? '/';
+
+async function get(path, kind = 'json') {
+  const r = await fetch(root + 'map/' + path);
+  const type = r.headers.get('content-type') ?? '';
+  if (!r.ok || (kind === 'json' && type.includes('html'))) throw new Error('no map file ' + path);
+  return kind === 'json' ? r.json() : r.arrayBuffer();
+}
+
+/** loadMap('index' | 'route' | 'metro' | 'terrain' | 'chunks/cx_cz'). terrain comes with .data and .height(x, z). */
+export function loadMap(name) {
+  if (!cache.has(name)) cache.set(name, (name === 'terrain' ? terrain() : get(name + '.json')).catch(e => {
+    if (name.startsWith('chunks/')) return { roads: [], buildings: [], areas: [], points: [] };
+    const s = standIn(name); if (s) { console.warn('stand-in map used for', name); return s; }
+    throw e;
+  }));
+  return cache.get(name);
+}
+
+async function terrain() {
+  const [meta, buf] = await Promise.all([get('terrain.json'), get('terrain.bin', 'bin')]);
+  return withHeight({ ...meta, data: new Float32Array(buf) });
+}
+export function withHeight(t) {
+  const { x0, z0, step, nx, nz, data } = t;
+  t.height = (x, z) => {
+    const u = Math.min(nx - 1.001, Math.max(0, (x - x0) / step)), v = Math.min(nz - 1.001, Math.max(0, (z - z0) / step));
+    const i = u | 0, j = v | 0, f = u - i, g = v - j, a = j * nx + i, b = a + nx;
+    return (data[a] * (1 - f) + data[a + 1] * f) * (1 - g) + (data[b] * (1 - f) + data[b + 1] * f) * g;
+  };
+  return t;
+}
+
+function standIn(name) {
+  if (name === 'index') return { version: -1, chunkSize: 256, chunks: [], bounds: { minX: -500, maxX: 500, minZ: -3000, maxZ: 200 } };
+  if (name === 'metro') return { track: [], pierSpacing: 28, stations: [] };
+  if (name === 'terrain') return withHeight({ x0: -4000, z0: -4000, step: 4000, nx: 3, nz: 3, data: new Float32Array(9) });
+  if (name !== 'route') return null;
+  const line = (dir) => {
+    const pts = [];
+    for (let i = 0; i <= 700; i++) { const t = dir === 'north' ? i : 700 - i, z = -t * 4, c = Math.sin(z / 260) * 40; pts.push([c + (dir === 'north' ? -7 : 7), 0.2, z, 10.2, 3, 'road']); }
+    return { id: dir, name: 'Murree Road', dir, pts };
+  };
+  return { lines: [line('north'), line('south')] };
+}

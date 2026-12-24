@@ -1,0 +1,108 @@
+// Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
+// textures for kerbs, pavements, concrete and earth.
+import * as THREE from 'three';
+
+const base = (import.meta.env?.BASE_URL ?? '/') + 'tex/core/';
+async function bitmap(name) { const r = await fetch(base + name + '.webp'); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'none' }); }
+async function tex(name, srgb, aniso) {
+  const t = new THREE.Texture(await bitmap(name)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
+}
+async function stack(names, size, srgb, aniso) {
+  const cv = new OffscreenCanvas(size, size), g = cv.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(size * size * 4 * names.length);
+  const maps = await Promise.all(names.map(bitmap)); maps.forEach((b, i) => { g.drawImage(b, 0, 0, size, size); data.set(g.getImageData(0, 0, size, size).data, i * size * size * 4); b.close(); });
+  const t = new THREE.DataArrayTexture(data, size, size, names.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
+}
+
+const NOISE = /* glsl */`float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`;
+// sky light reaches a spot only where it can see the sky
+const AO = /* glsl */`
+  reflectedLight.indirectDiffuse *= mix( vSky * vSky * 0.45 + vSky * 0.55, 1.0, 0.10 );
+  reflectedLight.indirectSpecular *= smoothstep( 0.10, 0.85, vSky ) * 0.85 + 0.15;`;
+
+export async function groundMaterials(ctx) {
+  const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [2, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
+  const [asp, aspN, wear, lay, layN] = await Promise.all([tex('asphalt', true, an), tex('asphalt_nr', false, an), tex('wear', false, an), stack(['lay0', 'lay1', 'lay2', 'lay3'], sz, true, an), stack(['lay0_nr', 'lay1_nr', 'lay2_nr', 'lay3_nr'], sz, false, an)]);
+
+  const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
+  road.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { tA: { value: asp }, tN: { value: aspN }, tW: { value: wear } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vInfo = vec3( aInfo.xy, 0.0 ); vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
+      uniform sampler2D tA, tN, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE}
+      float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
+      vec3 gN; float gR;`)
+      .replace('#include <map_fragment>', /* glsl */`
+        float lat = vRoad.x, along = vRoad.y, hw = vRoad.z, lanes = vRoad.w, route = 1.0 - step( 1.5, vType );
+        vec2 dl = vec2( fwidth( lat ), fwidth( along ) );
+        // two looks at the same texture, turned and scaled, mixed by a slow stain map: no visible tiling
+        vec4 w0 = texture2D( tW, vXZ / 32.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 71.0 + 0.37 );
+        vec2 u1 = vXZ / 2.6, u2 = mat2( 0.82, 0.57, -0.57, 0.82 ) * vXZ / 4.7 + 0.21; float k = smoothstep( 0.35, 0.65, w1.b );
+        vec3 a = mix( texture2D( tA, u1 ).rgb, texture2D( tA, u2 ).rgb, k ), n = mix( texture2D( tN, u1 ).rgb, texture2D( tN, u2 ).rgb, k );
+        float lw = ( hw * 2.0 - 0.5 ) / max( lanes, 1.0 ), lp = ( lat + hw - 0.25 ) / lw, lc = abs( fract( lp ) - 0.5 ) * lw; // distance from the lane's middle
+        float track = exp( - pow( ( lc - 0.78 ) / 0.34, 2.0 ) ) * ( 0.55 + 0.45 * w1.b ); // tyres polish two strips in each lane
+        float oil = exp( - pow( lc / 0.34, 2.0 ) ) * smoothstep( 0.25, 0.8, w0.b );
+        float edge = smoothstep( 1.5, 0.05, hw - abs( lat ) ), dust = edge * ( 0.35 + 0.65 * w0.b ) * mix( 1.0, 0.55, route );
+        float age = w0.b * 0.6 + w1.b * 0.4;
+        vec3 tar = a * mix( vec3( 0.40, 0.42, 0.455 ), vec3( 0.60, 0.60, 0.61 ), age );
+        tar *= 1.0 - 0.30 * w0.r; tar *= 1.0 - 0.42 * w0.g * mix( 0.5, 1.0, w1.b ); tar *= 1.0 - 0.16 * track; tar *= 1.0 - 0.34 * oil;
+        tar = mix( tar, vec3( 0.150, 0.118, 0.088 ) * ( 0.7 + a * 2.0 ), clamp( dust * 0.62 + ( 1.0 - route ) * 0.10 * age, 0.0, 0.8 ) );
+        float rough = mix( 0.60, 0.72, age ); rough = mix( rough, 0.385, track * 0.85 ); rough = mix( rough, 0.42, w0.r * 0.55 ); rough = mix( rough, 0.30, oil * 0.55 ); rough = mix( rough, 0.92, clamp( dust * 1.2, 0.0, 1.0 ) ); rough += w0.g * 0.2;
+        // paint: warm cream lines, a little worn
+        float paint = 0.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
+        if ( vType < 1.5 ) {
+          for ( float i = 1.0; i < 5.0; i += 1.0 ) if ( i < lanes ) { float x = i * lw - hw + 0.25; float d = mod( along, 9.0 ); paint = max( paint, band( lat, x, 0.075, aa.x ) * smoothstep( 0.0, aa.y * 2.0, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y * 2.0, d ) ) ); }
+          float eL = band( lat, -hw + 0.34, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.x ) ), eR = band( lat, hw - 0.30, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.y ) );
+          paint = max( paint, eL ); pc = mix( pc, vec3( 0.88, 0.60, 0.16 ), step( paint, eR ) * step( 0.001, eR ) ); paint = max( paint, eR );
+          float open = max( vInfo.x, vInfo.y ); // cat's eyes sit between the dashes
+          float ce = mod( along + 3.0, 9.0 ) - 4.5; for ( float i = 1.0; i < 5.0; i += 1.0 ) if ( i < lanes ) paint = max( paint, band( lat, i * lw - hw + 0.25, 0.06, aa.x ) * band( ce, 0.0, 0.055, aa.y ) );
+        } else if ( vType > 2.5 && vType < 3.5 && hw > 3.0 ) {
+          float d = mod( along, 9.0 ); paint = band( lat, 0.0, 0.06, aa.x ) * smoothstep( 0.0, aa.y, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y, d ) );
+        }
+        float worn = smoothstep( 0.12, 0.62, a.g * 2.6 + w0.b * 0.55 - track * 0.35 ) * ( 1.0 - w0.g * 0.75 ); paint *= mix( 0.42, 1.0, worn );
+        diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
+        gN = n; gR = rough;`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR, 0.2, 1.0 );`)
+      .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * vec2( 0.62, -0.62 ) * ( 1.0 - smoothstep( 18.0, 70.0, vViewPosition.z ) * 0.75 );
+        b += ( texture2D( tW, vXZ / 21.0 + 0.5 ).b - 0.5 ) * vec2( 0.016, 0.022 ); // the slight waves of a real road break up the shine
+        normal = normalize( normal + ( viewMatrix * vec4( b.x, 0.0, b.y, 0.0 ) ).xyz ); }`)
+      .replace('#include <aomap_fragment>', AO);
+  };
+
+  const hard = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }); hard.name = 'hard';
+  hard.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { tL: { value: lay }, tLN: { value: layN }, tW: { value: wear } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0; vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
+      uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
+      const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 );`)
+      .replace('#include <map_fragment>', /* glsl */`
+        int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
+        vec4 w0 = texture2D( tW, vXZ / 27.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 83.0 + 0.2 );
+        vec3 ca = texture( tL, vec3( ua, float( la ) ) ).rgb, na = texture( tLN, vec3( ua, float( la ) ) ).rgb;
+        if ( la != lb && vMix.x > 0.004 ) { vec3 cb = texture( tL, vec3( ub, float( lb ) ) ).rgb, nb = texture( tLN, vec3( ub, float( lb ) ) ).rgb;
+          float m = smoothstep( 0.30, 0.70, vMix.x + ( w0.b - 0.5 ) * 0.75 * ( 1.0 - abs( vMix.x * 2.0 - 1.0 ) ) + ( ca.g - 0.4 ) * 0.25 ); if ( vMix.x > 0.995 ) m = 1.0; ca = mix( ca, cb, m ); na = mix( na, nb, m ); }
+        ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
+        if ( vMix.y > 0.5 ) { // painted kerb: black and yellow blocks, chipped
+          float f = fract( vU.x / 2.0 ), aa = fwidth( vU.x ) * 0.5; float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
+          vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), 0.86 * chip + 0.10 ); }
+        // dirt gathers low on walls and in patches everywhere
+        ca *= 1.0 - 0.22 * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR * 0.55 + 0.42, 0.45, 1.0 );`)
+      .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * 0.85; vec3 wn = normalize( vWN ), t = abs( wn.y ) > 0.7 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( wn.z, 0.0, -wn.x ) ), bt = abs( wn.y ) > 0.7 ? vec3( 0.0, 0.0, -1.0 ) : vec3( 0.0, 1.0, 0.0 );
+        normal = normalize( normal + ( viewMatrix * vec4( t * b.x + bt * b.y, 0.0 ) ).xyz ); }`)
+      .replace('#include <aomap_fragment>', AO);
+  };
+  ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.wear = wear;
+  return { road, hard };
+}
+
+const attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm);
+/** worker data -> mesh */
+export function groundMesh(d, mat, isRoad) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(d.pos, 3)); g.setAttribute('normal', attr(d.nor, 4, true));
+  if (isRoad) { g.setAttribute('aRoad', attr(d.uv, 4)); g.setAttribute('aInfo', attr(d.col, 4, true)); } else { g.setAttribute('aUV', attr(d.uv, 2)); g.setAttribute('aCol', attr(d.col, 4, true)); g.setAttribute('aLay', attr(d.lay, 4)); }
+  g.setIndex(attr(d.idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), d.radius);
+  const m = new THREE.Mesh(g, mat); m.position.set(...d.at); m.receiveShadow = true; m.castShadow = !isRoad; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); return m;
+}

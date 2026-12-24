@@ -1,0 +1,118 @@
+// Everything the ground needs to know about a place: which road surface is here, how high the land
+// lies, what stands around it. Pure numbers, runs in the worker.
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const CELL = 24;
+const key = (i, j) => i * 100003 + j;
+
+export class Net {
+  constructor(route, terrain, metro) {
+    this.terrain = terrain; this.grid = new Map(); this.ids = new Set(); this.metro = [];
+    this.lines = [route.north, route.south]; this.ribs = [];
+    route.north.tag = 'north'; route.south.tag = 'south';
+    this.route = this.lines.map((P, i) => {
+      const pts = []; for (let s = 0; s <= P.length; s += 2) { const p = P.at(s); pts.push([p.x, p.y, p.z]); }
+      return this.add({ id: P.tag, route: i + 1, w: P.w[0], hwAt: s => P.at(s).w / 2, pts, cls: 'route', step: 2 });
+    });
+    route.uturns.forEach((u, i) => this.add({ id: 'uturn' + i, route: 0, w: 8.4, pts: u.raw.map(p => [p[0], p[1], p[2]]), cls: 'uturn' }));
+    this.mgrid = new Map();
+    for (let i = 0; i < metro.track.length; i++) { const t = metro.track[i], k = key(Math.floor(t[0] / CELL), Math.floor(t[2] / CELL)); (this.mgrid.get(k) ?? this.mgrid.set(k, []).get(k)).push(t); }
+  }
+  add(r) {
+    r.hw = r.w / 2; const p = r.pts; r.s = [0]; for (let i = 1; i < p.length; i++) r.s.push(r.s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
+    this.ribs.push(r); const R = r.hw + 26;
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[i], b = p[i + 1], seg = { r, i, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2] }; seg.l2 = seg.bx * seg.bx + seg.bz * seg.bz || 1e-9;
+      const x0 = Math.floor((Math.min(a[0], b[0]) - R) / CELL), x1 = Math.floor((Math.max(a[0], b[0]) + R) / CELL), z0 = Math.floor((Math.min(a[2], b[2]) - R) / CELL), z1 = Math.floor((Math.max(a[2], b[2]) + R) / CELL);
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = key(x, z); (this.grid.get(k) ?? this.grid.set(k, []).get(k)).push(seg); }
+    }
+    return r;
+  }
+  /** Adds the side roads of one map chunk (once). Copies of the ridable carriageways are left out. */
+  addChunk(id, roads) {
+    if (this.ids.has(id)) return; this.ids.add(id);
+    for (const o of roads) {
+      if (!o.pts || o.pts.length < 2 || /foot|path|steps|cycle|busway|track|pedestrian/.test(o.class)) continue;
+      if (/Metro/i.test(o.name ?? '') && /bus/i.test(o.name)) continue;
+      let on = 0, n = 0; for (let i = 0; i < o.pts.length; i++) { const p = o.pts[i], q = this.near(p[0], p[2], r => r.route); n++; if (q && q.d < q.hw * 0.55 && Math.abs(q.y - p[1]) < 1.6) on++; }
+      if (n > 2 && on / n > 0.6) continue;
+      this.add({ id: o.id, route: 0, w: clamp(o.width || 4, 3, 24), pts: densify(o.pts, 5), cls: o.class, lanes: o.lanes || 1, oneway: o.oneway, kind: o.kind, chunk: id, name: o.name });
+    }
+  }
+  /** nearest road (by distance to its centre line, less its half width) that passes the test */
+  near(x, z, test) {
+    const L = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!L) return null;
+    let best = null, bd = 1e9;
+    for (const g of L) {
+      if (test && !test(g.r)) continue;
+      const t = clamp(((x - g.ax) * g.bx + (z - g.az) * g.bz) / g.l2, 0, 1), dx = x - g.ax - g.bx * t, dz = z - g.az - g.bz * t, d = Math.sqrt(dx * dx + dz * dz), e = d - g.r.hw;
+      if (e < bd) { bd = e; best = { r: g.r, d, e, hw: g.r.hw, y: g.ay + g.by * t, x: g.ax + g.bx * t, z: g.az + g.bz * t, i: g.i, t, side: (x - g.ax) * -g.bz + (z - g.az) * g.bx }; }
+    }
+    return best;
+  }
+  /** is this point on another road surface at about height y? */
+  onOther(x, z, y, self, margin = 0, tol = 1.3) {
+    const L = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!L) return false;
+    for (const g of L) {
+      if (g.r === self || g.r.cls === 'route' && self?.cls === 'route') continue;
+      const u = ((x - g.ax) * g.bx + (z - g.az) * g.bz) / g.l2, m = 1.2 / Math.sqrt(g.l2), end = (g.i === 0 && u < 0) || (g.i === g.r.pts.length - 2 && u > 1);
+      if (end && (u < -m || u > 1 + m)) continue;
+      const t = clamp(u, 0, 1), dx = x - g.ax - g.bx * u, dz = z - g.az - g.bz * u;
+      const d = end ? Math.hypot(dx, dz) : Math.hypot(x - g.ax - g.bx * t, z - g.az - g.bz * t);
+      if (d < g.r.hw + margin && Math.abs(g.ay + g.by * t - y) < tol) return true;
+    }
+    return false;
+  }
+  /** the land without cuts: terrain, drawn up or down to meet the ridable road where that lies on the ground */
+  land(x, z) {
+    const T = this.terrain.height(x, z), q = this.near(x, z, r => r.route); if (!q) return T;
+    const e = q.y - this.terrain.height(q.x, q.z), g = 1 - smooth(0.5, 1.3, Math.abs(e)); if (g <= 0) return T;
+    return T + (q.y + 0.10 - T) * g * (1 - smooth(6, 24, q.e));
+  }
+  /** the ground mesh: as land(), but tucked under road and pavement and cut away in an underpass */
+  floor(x, z) {
+    let y = this.land(x, z); const q = this.near(x, z, r => r.route || r.cls === 'uturn');
+    if (q) {
+      const e = q.y - this.terrain.height(q.x, q.z);
+      if (e < -0.7) { if (q.e < 0.9) y = Math.min(y, q.y - 0.5); }
+      else if (e < 1.4) { if (q.e < 3.4) y = Math.min(y, q.y - 0.20 + 0.18 * smooth(2.2, 3.4, q.e)); }
+    }
+    return y;
+  }
+  metroNear(x, z) {
+    let b = 1e9, y = 0; const i = Math.floor(x / CELL), j = Math.floor(z / CELL);
+    for (let a = i - 1; a <= i + 1; a++) for (let c = j - 1; c <= j + 1; c++) for (const t of this.mgrid.get(key(a, c)) ?? []) { const d = Math.hypot(t[0] - x, t[2] - z); if (d < b) { b = d; y = t[1]; } }
+    return { d: b, y };
+  }
+}
+
+export function densify(p, step) {
+  const o = [p[0]]; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], d = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(d / step)); if (d < 0.05) continue; for (let k = 1; k <= n; k++) { const t = k / n; o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } }
+  return o;
+}
+
+/** Heights of buildings on a 2 m raster round one chunk: used for how much sky a spot sees and for shop fronts. */
+export class Blocks {
+  constructor(x0, z0, size, pad, buildings) {
+    this.r = 2; this.x0 = x0 - pad; this.z0 = z0 - pad; this.n = Math.ceil((size + pad * 2) / this.r); this.h = new Float32Array(this.n * this.n).fill(-1e3);
+    for (const b of buildings) this.fill(b.poly, b.base + b.h);
+  }
+  fill(poly, top) {
+    const { r, n, h } = this; let a = 1e9, b = -1e9; for (const p of poly) { a = Math.min(a, p[1]); b = Math.max(b, p[1]); }
+    for (let j = Math.max(0, Math.floor((a - this.z0) / r)); j <= Math.min(n - 1, Math.floor((b - this.z0) / r)); j++) {
+      const z = this.z0 + (j + 0.5) * r, xs = [];
+      for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; if ((p[1] > z) !== (q[1] > z)) xs.push(p[0] + (z - p[1]) / (q[1] - p[1]) * (q[0] - p[0])); }
+      xs.sort((u, v) => u - v);
+      for (let k = 0; k + 1 < xs.length; k += 2) for (let i = Math.max(0, Math.ceil((xs[k] - this.x0) / r - 0.5)); i <= Math.min(n - 1, Math.floor((xs[k + 1] - this.x0) / r - 0.5)); i++) if (h[j * n + i] < top) h[j * n + i] = top;
+    }
+  }
+  at(x, z) { const i = Math.floor((x - this.x0) / this.r), j = Math.floor((z - this.z0) / this.r); return i < 0 || j < 0 || i >= this.n || j >= this.n ? -1e3 : this.h[j * this.n + i]; }
+  /** share of the sky seen from here, 0..1 */
+  sky(x, y, z) {
+    let v = 0; for (let a = 0; a < 10; a++) { const c = COS[a], s = SIN[a]; let t = 0; for (const d of STEPS) { const h = (this.at(x + c * d, z + s * d) - y) / d; if (h > t) t = h; } v += 1 / (1 + t * t); }
+    return v / 10;
+  }
+  /** free width from a point outwards, up to max */
+  room(x, z, nx, nz, max) { for (let d = 0.5; d < max; d += 1) if (this.at(x + nx * d, z + nz * d) > -900) return Math.max(0, d - 0.6); return max; }
+}
+const STEPS = [2.5, 5, 8, 12, 18, 27, 40], COS = [], SIN = []; for (let a = 0; a < 10; a++) { COS.push(Math.cos(a * Math.PI / 5 + 0.2)); SIN.push(Math.sin(a * Math.PI / 5 + 0.2)); }

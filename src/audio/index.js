@@ -1,0 +1,67 @@
+import { ZONES } from './ambience.js';
+import { createMix, DEFAULT_RIDE } from './mix.js';
+import { clamp } from './nodes.js';
+
+// Speed is in metres per second, matching Ride.v. Call start from a user gesture.
+export function createAudio() {
+  const ride = { ...DEFAULT_RIDE };
+  let context;
+  let mix;
+  let starting;
+  let master = 1;
+  let sounding = false;
+  let area = 'city';
+
+  function start() {
+    if (starting) return starting;
+    if (mix) return context.resume();
+
+    context = new AudioContext({ latencyHint: 'interactive' });
+    starting = Promise.all([context.resume(), createMix(context)])
+      .then(([, ready]) => {
+        mix = ready;
+        mix.setMaster(master);
+        mix.zone(area);
+        mix.horn(sounding);
+        mix.update(ride);
+      })
+      .catch(async error => {
+        await context.close();
+        context = undefined;
+        throw error;
+      })
+      .finally(() => { starting = undefined; });
+    return starting;
+  }
+
+  return {
+    start,
+    // The audio clock controls smoothing, independent of the game's frame time.
+    update(state, dt) {
+      for (const key of ['rpm', 'throttle', 'speed', 'gear', 'altitude01']) {
+        if (Number.isFinite(state[key])) ride[key] = state[key];
+      }
+      for (const key of ['onRoadEdge', 'inTunnel']) {
+        if (state[key] !== undefined) ride[key] = Boolean(state[key]);
+      }
+      mix?.update(ride);
+    },
+    shift() {
+      mix?.shift();
+    },
+    horn(on) {
+      sounding = Boolean(on);
+      mix?.horn(sounding);
+    },
+    setMaster(volume) {
+      if (!Number.isFinite(volume)) return;
+      master = clamp(volume, 0, 1);
+      mix?.setMaster(master);
+    },
+    zone(name) {
+      if (!ZONES.includes(name)) return;
+      area = name;
+      mix?.zone(area);
+    },
+  };
+}

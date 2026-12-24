@@ -1,0 +1,21 @@
+// The one object every part of the game shares.
+import * as THREE from 'three';
+import { loadMap } from './maps.js';
+import { pickQuality } from './quality.js';
+import { patchShaders } from '../look/chunks.js';
+import { createSky } from '../look/sky.js';
+import { Sun, DYNAMIC_LAYER } from '../look/sun.js';
+import { P } from '../look/palette.js';
+
+export async function createCtx(canvas) {
+  patchShaders();
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, alpha: false });
+  const quality = pickQuality(renderer.getContext());
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.info.autoReset = false;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.08, 6000);
+  camera.layers.enable(DYNAMIC_LAYER);
+  scene.fog = new THREE.FogExp2(P.fogAway, P.fogDensity); // the real haze lives in look/chunks.js
+  const sky = createSky(renderer, scene, quality), sun = new Sun(scene, quality);
+  return { scene, camera, renderer, quality, sun: sun.near, sunRig: sun, sky, materials: {}, loadMap, uniforms: { time: { value: 0 } }, dynamicLayer: DYNAMIC_LAYER };
+}

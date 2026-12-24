@@ -1,0 +1,124 @@
+// The sky: the Godot game's dusk (Masair/shaders/sky.gdshader, DUSK row) redone at a higher quality.
+// It is painted once into a panorama, so rich clouds cost nothing while riding. The sun itself is
+// drawn live and stays sharp. A small second painting lights the scene.
+import * as THREE from 'three';
+import { P, sunDir, glslColor, glslVec, HAZE_GLSL } from './palette.js';
+
+const FULL = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
+
+const SKY_GLSL = /* glsl */`
+precision highp float;
+#define PI 3.14159265359
+const vec3 SUN = ${glslVec(sunDir)};
+${HAZE_GLSL}
+float hash12( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+float vnoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ), u = f * f * f * ( f * ( f * 6.0 - 15.0 ) + 10.0 );
+  return mix( mix( hash12( i ), hash12( i + vec2( 1, 0 ) ), u.x ), mix( hash12( i + vec2( 0, 1 ) ), hash12( i + vec2( 1, 1 ) ), u.x ), u.y ); }
+float fbm( vec2 p, int n ) { float s = 0.0, a = 0.5, w = 0.0; for ( int i = 0; i < n; i ++ ) { s += a * vnoise( p ); w += a; p = mat2( 0.8, 0.6, -0.6, 0.8 ) * p * 2.04; a *= 0.5; } return s / w; }
+
+vec3 air( vec3 d ) {
+  float up = d.y, h = max( up, 0.0 );
+  float side = pow( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) * 0.5 + 0.5, 1.8 );
+  vec3 zen = mix( ${glslColor('antiZenith')}, ${glslColor('zenith')}, side );
+  vec3 mid = mix( ${glslColor('antiMid')}, ${glslColor('mid')}, side );
+  vec3 hor = mix( ${glslColor('antiHorizon')}, ${glslColor('horizon')}, side );
+  vec3 col = mix( hor, mid, smoothstep( 0.0, 0.24, h ) );
+  col = mix( col, zen, smoothstep( 0.05, 0.62, h ) );
+  col += hor * pow( 1.0 - min( abs( up ) * 3.4, 1.0 ), 2.2 ) * mix( 0.10, 0.34, side );
+  return col;
+}
+// two cloud decks, warped so they pile up instead of lying as one sheet
+float deck( vec2 uv, vec2 warp, int oct ) {
+  float d = fbm( uv + warp * 1.42, oct );
+  d = mix( d, fbm( uv * 0.38 + 3.1, 2 ), 0.30 );
+  return d - fbm( uv * 2.15 + warp * 0.6, 3 ) * 0.15;
+}
+vec3 skyFull( vec3 d ) {
+  float up = d.y, h = max( up, 0.0 );
+  vec3 col = air( d );
+  float ang = acos( clamp( dot( d, SUN ), -1.0, 1.0 ) );
+  float halo = exp( -ang * 7.0 ) * 0.62 + exp( -ang * 2.2 ) * 0.20;
+  float facing = pow( max( dot( d, SUN ) * 0.5 + 0.5, 0.0 ), 3.0 );
+  vec3 lit = ${glslColor('cloudLit')}, dark = ${glslColor('cloudDark')}, sun = ${glslColor('sun')};
+  dark = mix( mix( dark, vec3( 0.16, 0.19, 0.31 ), 0.55 ), dark, facing );
+  // high streaks
+  vec2 cu = d.xz / ( h + 0.22 ) * 0.62; cu = mat2( 0.94, 0.34, -0.34, 0.94 ) * cu; cu.x *= 3.1;
+  float cir = smoothstep( 0.50, 0.86, fbm( cu + fbm( cu * 0.7, 2 ), 5 ) ) * smoothstep( 0.05, 0.30, h );
+  col = mix( col, lit * ( 0.55 + 0.75 * facing ), cir * 0.42 );
+  // main deck
+  vec2 uv = d.xz / ( h + 0.16 ) * 2.05 + vec2( 41.3, 17.9 );
+  vec2 warp = vec2( fbm( uv * 0.72, 3 ), fbm( uv * 0.72 + vec2( 5.2, 1.7 ), 3 ) );
+  float den = deck( uv, warp, 7 ), base = 0.462, edge = 0.17;
+  float a = smoothstep( base, base + edge, den ), thick = clamp( ( den - base ) / ( edge * 1.5 ), 0.0, 1.0 );
+  // light reaches a cloud from the sun's side: look a little that way and see how much cloud is there
+  vec2 ts = normalize( SUN.xz ) * 0.16; float occ = 0.0;
+  for ( int i = 1; i <= 4; i ++ ) occ += clamp( ( deck( uv + ts * float( i ), warp, 4 ) - base ) / edge, 0.0, 1.0 ) * ( 0.36 - 0.06 * float( i ) );
+  a *= smoothstep( 0.0, 0.10, up ) * 0.93;
+  float shade = clamp( 1.0 - occ * 0.95 - thick * 0.38, 0.0, 1.0 );
+  vec3 cc = mix( dark, lit, clamp( facing * 0.46 + shade * 0.62, 0.0, 1.0 ) );
+  float rim = pow( 1.0 - thick, 1.7 ) * facing;
+  cc += sun * rim * ( 0.95 + halo ) + sun * halo * facing * 0.55;
+  cc = mix( cc, air( d ), 0.20 * ( 1.0 - facing ) );
+  // far bank, low over the hills
+  vec2 bu = d.xz / ( h + 0.045 ) * vec2( 1.5, 0.8 ); float bd = fbm( bu + 9.0, 6 );
+  float ba = smoothstep( 0.47, 0.70, bd ) * smoothstep( 0.0, 0.03, up ) * ( 1.0 - smoothstep( 0.06, 0.17, up ) ) * 0.62;
+  vec3 bc = mix( dark, lit, clamp( facing * 0.5 + ( 1.0 - smoothstep( 0.5, 0.8, bd ) ) * 0.6, 0.0, 1.0 ) ) + sun * facing * 0.25;
+  col += sun * ( halo + pow( max( dot( d, SUN ), 0.0 ), 8.0 ) * 0.16 ) * ( 1.0 - a * 0.72 );
+  col = mix( col, bc, ba ); col = mix( col, cc, a );
+  // the foot of the sky is the same haze that covers the far road
+  col = mix( hazeColor( d ), col, smoothstep( -0.005, 0.075, up ) );
+  return col;
+}`;
+
+// panorama rows are packed towards the horizon: v = 0 at -2 deg, 1 straight up
+const PACK = /* glsl */`const float V0 = -0.035; float elev( float v ) { return V0 + ( 1.5707963 - V0 ) * pow( v, 1.6 ); } float vOf( float e ) { return pow( clamp( ( e - V0 ) / ( 1.5707963 - V0 ), 0.0, 1.0 ), 0.625 ); }`;
+
+export function createSky(renderer, scene, quality) {
+  const W = quality.level >= 2 ? 4096 : 2048, H = W / 4;
+  const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, wrapS: THREE.RepeatWrapping });
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  const paint = (frag, target, uniforms = {}) => {
+    quad.material = new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
+    const old = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.render(quad, cam); renderer.setRenderTarget(old); quad.material.dispose();
+  };
+  paint(`varying vec2 vUv; ${SKY_GLSL} ${PACK} void main() { float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = elev( vUv.y ); gl_FragColor = vec4( skyFull( vec3( sin( az ) * cos( el ), sin( el ), -cos( az ) * cos( el ) ) ), 1.0 ); }`, rt);
+
+  // what lights the scene: the same sky, with streets and roofs round the horizon and warm ground below
+  const envRT = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+  envRT.texture.mapping = THREE.EquirectangularReflectionMapping;
+  paint(/* glsl */`varying vec2 vUv; ${SKY_GLSL} void main() {
+    // three.js panorama layout: u = atan( z, x ), v = asin( y )
+    float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = ( vUv.y - 0.5 ) * PI; vec3 d = vec3( cos( az ) * cos( el ), sin( el ), sin( az ) * cos( el ) );
+    vec3 c = skyFull( normalize( vec3( d.x, max( d.y, 0.0 ), d.z ) ) );
+    float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    // shade is lit by this: take the violet out, keep it clear and a little cool
+    float toSun = pow( max( dot( d, SUN ), 0.0 ), 3.0 );
+    c = mix( c, lum * ${glslColor('shade')} / 0.33, 0.62 * ( 1.0 - toSun ) ) * 1.22;
+    float sunFace = 0.5 - 0.5 * dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) );
+    vec3 wall = mix( vec3( 0.20, 0.20, 0.235 ), vec3( 0.86, 0.56, 0.36 ), sunFace * 0.62 ) * 0.62;
+    float along = pow( abs( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) ), 6.0 );
+    float roof = mix( 0.23, 0.02, along ) + 0.05 * vnoise( vec2( az * 9.0, 1.0 ) );
+    c = mix( wall, c, smoothstep( roof - 0.03, roof + 0.03, d.y ) );
+    vec3 ground = vec3( 0.20, 0.165, 0.145 );
+    c = mix( c, ground, smoothstep( 0.0, -0.10, d.y ) );
+    gl_FragColor = vec4( c, 1.0 );
+  }`, envRT);
+  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(envRT.texture); pm.dispose(); envRT.dispose();
+  scene.environment = env.texture; scene.environmentIntensity = 1;
+
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false, uniforms: { tSky: { value: rt.texture } },
+    vertexShader: /* glsl */`varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 ); gl_Position = p.xyww; }`,
+    fragmentShader: /* glsl */`precision highp float; uniform sampler2D tSky; varying vec3 vD; ${PACK} ${HAZE_GLSL}
+      void main() { vec3 d = normalize( vD ); float az = atan( d.x, -d.z ), el = asin( clamp( d.y, -1.0, 1.0 ) );
+        vec3 c = textureLod( tSky, vec2( az / 6.2831853 + 0.5, vOf( el ) ), 0.0 ).rgb;
+        float a = acos( clamp( dot( d, ${glslVec(sunDir)} ), -1.0, 1.0 ) );
+        // the disc: hot, partly behind the cloud that is painted there
+        c += vec3( 1.0, 0.72, 0.42 ) * ( 1.0 - smoothstep( 0.0125, 0.0150, a ) ) * 9.0;
+        if ( d.y < 0.0 ) c = mix( c, hazeColor( d ), smoothstep( 0.0, -0.02, d.y ) );
+        gl_FragColor = vec4( c, 1.0 ); }`,
+  }));
+  dome.frustumCulled = false; dome.renderOrder = 1000; dome.name = 'sky'; dome.matrixAutoUpdate = false; dome.castShadow = false; dome.layers.enableAll();
+  scene.add(dome);
+  return { dome, texture: rt.texture, environment: env.texture };
+}

@@ -1,0 +1,12 @@
+// Shared by the test tools: headless Chromium on the real GPU. Run every tool through
+//   flock /tmp/pindi-gpu.lock node tools/<tool>.mjs ...
+import { chromium } from 'playwright';
+export const base = process.env.BASE ?? 'http://127.0.0.1:5200';
+export const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || '1']; }));
+export async function open({ w = 1280, h = 720, mobile = false } = {}) {
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME ?? '/usr/bin/chromium', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--mute-audio'] });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(mobile ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) }), page = await ctx.newPage(), errors = [];
+  page.on('console', m => { if (m.type() === 'error' || (args.verbose && m.type() !== 'debug')) { errors.push(m.text()); console.error('[page]', m.text().slice(0, 900)); } }); page.on('pageerror', e => { errors.push(e.message); console.error('[pageerror]', e.stack?.slice(0, 600)); });
+  return { browser, page, errors };
+}
+export async function visit(page, query) { await page.goto(base + '/index.html?' + query); await page.waitForFunction(() => window.__ready || window.__failed, null, { timeout: 55000, polling: 50 }); const f = await page.evaluate(() => window.__failed); if (f) throw new Error(f); }
