@@ -59,7 +59,7 @@ export function buildChunk(id, net, near, route) {
     const o = { s, p, hw, e, ground, nx, ny, nz, rib };
     // edges: which side is open to another road, which side has the other carriageway next to it
     const side = sg => {
-      const ex = p.x + p.rx * hw * sg, ez = p.z + p.rz * hw * sg, q = net.near(ex, ez, r => r === other), raised = e > 0.9, sunk = e < -0.9;
+      const ex = p.x + p.rx * hw * sg, ez = p.z + p.rz * hw * sg, q = net.near(ex, ez, r => r === other), raised = e > 0.9, sunk = e < -0.9 || (p.kind === "underpass" && e < -.30);
       const E = { sg, x: ex, y: p.y, z: ez, ox: p.rx * sg, oz: p.rz * sg };
       E.gap = q ? q.e : 99; E.dy = q ? q.y - p.y : 99;
       E.median = E.gap > 0.05 && E.gap < 14 && Math.abs(E.dy) < 0.7 && q.side !== 0 && (q.x - ex) * E.ox + (q.z - ez) * E.oz > 0;
@@ -119,13 +119,13 @@ export function buildChunk(id, net, near, route) {
       hard.q(...q); return;
     }
     if (m === 'sunk') {
-      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,1.4,1.45))) return; // underpass: tiled wall up to street level, a parapet and a walkway on top
+      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,.26,1.45))) return; // underpass: tiled wall up to street level, a parapet and a walkway on top
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
       const v = (o, E, d, h, nx, ny, nz, c, sk, lay = 0) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, nx, ny, nz, o.s, h + d, c, sk, lay, lay, 0, nx * E.ox + nz * E.oz < -0.5 && lidAt(o) ? LIT : 0);
       const wl = (h0, h1, c, k) => hard.q(v(a, A, 0, Math.min(h0, ha + 0.9), -A.ox, 0, -A.oz, c, Math.max(0.42, sa) * k), v(b, B, 0, Math.min(h0, hb + 0.9), -B.ox, 0, -B.oz, c, Math.max(0.42, sb) * k), v(b, B, 0, Math.min(h1, hb + 0.9), -B.ox, 0, -B.oz, c, Math.max(0.42, sb)), v(a, A, 0, Math.min(h1, ha + 0.9), -A.ox, 0, -A.oz, c, Math.max(0.42, sa)));
       wl(-0.1, 0.55, COL.wall, 0.7); wl(0.55, 1.5, COL.tile, 0.95); wl(1.5, 1.95, COL.band, 1); wl(1.95, 3.6, COL.tile, 1); wl(3.6, 40, COL.conc, 1);
       const atop = (d0, h0, d1, h1, nx, ny, nz, lay, c) => hard.q(v(a, A, d0, ha + h0, nx, ny, nz, c, sa, lay), v(a, A, d1, ha + h1, nx, ny, nz, c, sa, lay), v(b, B, d1, hb + h1, nx, ny, nz, c, sb, lay), v(b, B, d0, hb + h0, nx, ny, nz, c, sb, lay));
-      const w = Math.min(.85, A.gap / 2, B.gap / 2);
+      const w = Math.min(...[A,B].map(E=>(net.near(E.x,E.z,r=>!r.route)?.e??1)-.15),.85, A.gap / 2, B.gap / 2);
       atop(0, 0.9, 0.25, 0.9, 0, 1, 0, 0, COL.conc); if (w > 0.4) { atop(0.25, 0.9, 0.25, 0, A.ox, 0, A.oz, 0, COL.conc); atop(0.25, 0, w, 0, 0, 1, 0, LAY.paver, COL.paver); } return;
     }
     // plain street edge: kerb, pavement
@@ -221,14 +221,14 @@ export function buildChunk(id, net, near, route) {
     const mid = net.near(c[0], c[2], k => k.route);
     out.row = lats.map(l => {
       let x = c[0] + rx * l, z = c[2] + rz * l, y; { const q = net.near(x, z, k => k.route); if (q && q.e < 0.02 && mid && mid.e > 0 && c[1] - q.y > 0.12) { const m = Math.hypot(c[0] - q.x, c[2] - q.z) || 1, d = q.hw + 0.03; x = q.x + (c[0] - q.x) / m * d; z = q.z + (c[2] - q.z) / m * d; } }
-      if (r.cls === 'uturn') y = c[1] + 0.005; else if (high) y = c[1];
+      if (r.cls === 'uturn') y = c[1] + .05 * (1 - (l / hw) ** 2); else if (high) y = c[1];
       else { y = net.land(x, z) + lift; const q = net.near(x, z, k => k.route); if (q && Math.abs(q.y - T.height(q.x, q.z)) < 1.3) y = q.y - 0.012 + (y - q.y + 0.012) * smooth(0.0, 5.5, q.e); }
       // Bring the entire join to the crowned surface, including the U-turn.
       const join=net.near(x,z,k=>k.route);
       if(join && join.e<5 && Math.abs(join.y-c[1])<1.5){
         const cross=Math.min(1,join.d/join.hw);
         const crown=join.y+.05*(1-cross*cross);
-        const blend=(1-smooth(0,5,join.e))*(1-smooth(.9,1.5,Math.abs(join.y-c[1])));
+        const blend=(1-smooth(0,r.cls==='uturn'?1:5,join.e))*(1-smooth(.9,1.5,Math.abs(join.y-c[1])));
         y+=(crown-.003-y)*blend;
       }
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, 0, 0, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
