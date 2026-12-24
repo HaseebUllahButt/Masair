@@ -1,0 +1,91 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222">
+<script type="module">
+import { URDU, EVERYDAY, TALL, BOARDS } from './sign-names.js';
+import { groupOf, signKey } from '../kinds.js';
+// Draws every sign once onto one 4096 sheet. make_signs.mjs saves the result into public/tex/city.
+const W = 4096, c = document.createElement('canvas'); c.width = c.height = W; document.body.append(c); c.style.width = '100vw';
+const g = c.getContext('2d'); g.fillStyle = '#777'; g.fillRect(0, 0, W, W);
+await Promise.all(['700 40px "Noto Nastaliq Urdu"', '900 40px "Noto Sans"', '800 condensed 40px "Noto Sans"'].map(f => document.fonts.load(f, 'اردو Aa')));
+let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[R() * a.length | 0];
+const LOOK = { // background, letters, second colour
+  food: [['#c4231f', '#fff3d2', '#ffd23f'], ['#f2b21b', '#7d1410', '#c4231f'], ['#7d1410', '#ffd98a', '#f2b21b'], ['#0e5a3c', '#fff3d2', '#ffd23f']],
+  tea: [['#0e5a3c', '#ffe9b8', '#e8a33a'], ['#5b2a18', '#ffe2ad', '#e8a33a'], ['#b3202a', '#fff3d2', '#ffd23f']],
+  grocery: [['#0f7a43', '#ffffff', '#ffd23f'], ['#d3321f', '#ffffff', '#ffd23f'], ['#1c56a3', '#ffffff', '#ffd23f'], ['#fff1cf', '#b3202a', '#0f7a43']],
+  cloth: [['#6b1740', '#ffe6bf', '#e4a952'], ['#1f1a24', '#f3d9a2', '#c89a4c'], ['#c2276a', '#ffffff', '#ffd9e8'], ['#fbf1dc', '#6b1740', '#c2276a']],
+  shoes: [['#c4231f', '#ffffff', '#ffffff'], ['#fbf1dc', '#a3181d', '#a3181d']],
+  jewel: [['#5a0f1d', '#ffd98a', '#e7b64f'], ['#17211c', '#f6cf7a', '#d8a63f'], ['#fbeecb', '#6d1420', '#c08a2c']],
+  health: [['#0b7a6d', '#ffffff', '#bff2e6'], ['#ffffff', '#c4231f', '#0b7a6d'], ['#1767a6', '#ffffff', '#ffe27a'], ['#ffffff', '#1767a6', '#c4231f']],
+  phone: [['#12305e', '#ffffff', '#35c0f0'], ['#f36a1d', '#ffffff', '#2a1206'], ['#ffd21f', '#16243f', '#c4231f'], ['#0c8a4f', '#ffffff', '#ffd21f']],
+  auto: [['#ffd21f', '#201a14', '#c4231f'], ['#c4231f', '#ffffff', '#ffd21f'], ['#1b3c78', '#ffffff', '#ffd21f']],
+  home: [['#1b4f6e', '#fff1cf', '#ffb84a'], ['#e9dcc0', '#5a2314', '#b0452a'], ['#3d2a63', '#fff1cf', '#ffb84a']],
+  office: [['#0f5e4b', '#ffffff', '#ffd98a'], ['#173a6a', '#ffffff', '#ffd98a'], ['#f6ead0', '#173a6a', '#c4231f'], ['#7b1e2b', '#ffffff', '#ffd98a']],
+  bank: [['#0d6b45', '#ffffff', '#c6f0d6'], ['#123e7c', '#ffffff', '#9fd0ff'], ['#f3ecdc', '#0d6b45', '#0d6b45'], ['#b3202a', '#ffffff', '#ffe0c0']],
+  hotel: [['#15211c', '#ffd98a', '#d8a63f'], ['#6d1420', '#ffe6bf', '#e7b64f'], ['#fbeecb', '#6d1420', '#6d1420']],
+};
+const out = { size: W, rects: [], names: {}, group: {}, tall: [], boards: [], road: [] };
+let X = 0, Y = 0, RH = 0;
+function slot(w, h) { if (X + w > W) { X = 0; Y += RH; RH = 0; } RH = Math.max(RH, h); const r = [X, Y, w, h]; X += w; if (Y + h > W) throw new Error('sign sheet is full'); return r; }
+function row() { if (X) { X = 0; Y += RH; RH = 0; } }
+function fit(text, font, maxW, maxH, x, y, align, ur, squash = .62) {
+  let s = maxH; g.direction = ur ? 'rtl' : 'ltr'; g.textAlign = align; g.textBaseline = 'alphabetic'; g.font = font(s); let m = g.measureText(text);
+  const hh = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 1; s = Math.min(maxH * maxH / hh, maxH * 1.5); g.font = font(s); m = g.measureText(text);
+  if (m.width * squash > maxW) { s *= maxW / (m.width * squash); g.font = font(s); m = g.measureText(text); }
+  const k = Math.min(1, maxW / m.width), a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent;
+  g.save(); g.translate(x, y + (a - d) / 2); g.scale(k, 1); g.fillText(text, 0, 0); g.restore(); return m.width * k;
+}
+const lat = s => `900 ${s}px "Noto Sans"`, latC = s => `800 condensed ${s}px "Noto Sans"`, urd = s => `700 ${s}px "Noto Nastaliq Urdu"`;
+const ICON = {
+  food(x, y, r) { g.beginPath(); g.ellipse(x, y + r * .25, r * .9, r * .42, 0, 0, 7); g.fill(); g.fillRect(x - r * .5, y - r * .3, r, r * .34); g.beginPath(); g.arc(x, y - r * .3, r * .5, Math.PI, 0); g.fill(); },
+  tea(x, y, r) { g.beginPath(); g.moveTo(x - r * .7, y - r * .35); g.lineTo(x + r * .5, y - r * .35); g.lineTo(x + r * .3, y + r * .7); g.lineTo(x - r * .5, y + r * .7); g.fill(); g.lineWidth = r * .16; g.beginPath(); g.arc(x + r * .5, y + r * .05, r * .28, -1.5, 1.6); g.stroke(); },
+  jewel(x, y, r) { g.lineWidth = r * .2; g.beginPath(); g.arc(x, y + r * .2, r * .6, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y - r * .95); g.lineTo(x + r * .34, y - r * .6); g.lineTo(x, y - r * .2); g.lineTo(x - r * .34, y - r * .6); g.fill(); },
+  health(x, y, r) { g.fillRect(x - r * .25, y - r * .8, r * .5, r * 1.6); g.fillRect(x - r * .8, y - r * .25, r * 1.6, r * .5); },
+  auto(x, y, r) { g.lineWidth = r * .3; g.beginPath(); g.arc(x, y, r * .72, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, r * .25, 0, 7); g.fill(); },
+  bank(x, y, r) { g.beginPath(); g.moveTo(x - r, y - r * .3); g.lineTo(x, y - r * .9); g.lineTo(x + r, y - r * .3); g.fill(); for (const i of [-.7, -.1, .5]) g.fillRect(x + i * r, y - r * .2, r * .24, r * .8); g.fillRect(x - r, y + r * .7, r * 2, r * .2); },
+  phone(x, y, r) { g.lineWidth = r * .16; g.strokeRect(x - r * .42, y - r * .85, r * .84, r * 1.7); g.fillRect(x - r * .15, y + r * .5, r * .3, r * .16); },
+  star(x, y, r) { g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, q = i % 2 ? r * .6 : r * .95; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); },
+};
+const phoneNo = () => `051-5${100 + R() * 899 | 0}${10 + R() * 89 | 0}00`;
+function sign(en, ur, grp, style, w = 512, h = 128) {
+  const K = .875, r = slot(w * K, h * K), x = 0, y = 0, L = pick(LOOK[grp] ?? LOOK.office), [bg, fg, ac] = L; g.save(); g.translate(r[0], r[1]); g.scale(K, K); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h);
+  const p = 10, icon = ICON[grp] ?? ICON.star; en = en.replace(/\s*\(.*?\)|\bLtd\.?.*$/gi, '').trim();
+  const E = /^[A-Z0-9 &'.-]+$/.test(en) || style === 1 ? en.toUpperCase() : en.replace(/^[a-z]/, m => m.toUpperCase());
+  if (style === 0) { // printed banner: icon roundel, big Urdu, English strip
+    g.fillStyle = ac; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 118, y); g.lineTo(x + 88, y + h); g.lineTo(x, y + h); g.fill(); g.fillStyle = g.strokeStyle = bg; icon(x + 50, y + h / 2, 34);
+    g.fillStyle = fg; if (ur) { fit(ur, urd, w - 140, 76, x + w - 14, y + 42, 'right', true); g.fillStyle = ac; g.fillRect(x + 100, y + 86, w, 42); g.fillStyle = bg; fit(E, latC, w - 130, 30, x + w - 14, y + 108, 'right', false); }
+    else fit(E, lat, w - 140, 60, x + w - 14, y + h / 2, 'right', false);
+  } else if (style === 1) { // clean lit box: one language each side
+    g.fillStyle = fg; if (ur) { fit(E, latC, w * .5 - p, 44, x + 16, y + h / 2 - 2, 'left', false); fit(ur, urd, w * .43, 82, x + w - 16, y + h / 2, 'right', true); } else fit(E, lat, w - 40, 56, x + w / 2, y + h / 2, 'center', false);
+    g.fillStyle = ac; g.fillRect(x, y + h - 9, w, 9);
+  } else if (style === 2) { // painted board with a border and a phone number
+    g.strokeStyle = ac; g.lineWidth = 6; g.strokeRect(x + 7, y + 7, w - 14, h - 14); g.fillStyle = fg;
+    if (ur) { fit(ur, urd, w - 60, 72, x + w / 2, y + 45, 'center', true); fit(E + '   ' + phoneNo(), latC, w - 60, 25, x + w / 2, y + 100, 'center', false); } else fit(E, lat, w - 60, 54, x + w / 2, y + h / 2, 'center', false);
+  } else { // English over Urdu, stripe on the side
+    g.fillStyle = ac; g.fillRect(x + w - 26, y, 26, h); g.fillStyle = fg; fit(E, lat, w - 60, ur ? 40 : 58, x + 18, y + (ur ? 34 : h / 2), 'left', false); if (ur) fit(ur, urd, w - 60, 56, x + w - 40, y + 88, 'right', true);
+  }
+  g.restore(); out.rects.push([...r, bg]); return out.rects.length - 1;
+}
+// real names
+const idx = await (await fetch('/map/index.json')).json(), seen = new Map();
+for (const id of idx.chunks) { const d = await (await fetch(`/map/chunks/${id}.json`)).json();
+  for (const b of d.buildings) { for (const s of b.shops) if (s.kind !== 'bus_stop' && b.dist < 125) seen.set(signKey(s.name), seen.get(signKey(s.name)) ?? { n: s.name, ur: s.nameUr, g: groupOf(s.kind) }); if (b.name && b.dist < 100) seen.set(signKey(b.name), seen.get(signKey(b.name)) ?? { n: b.name, ur: '', g: 'office' }); } }
+for (const [k, s] of [...seen].sort((a, b) => a[0] < b[0] ? -1 : 1)) { const ur = /[A-Za-z]/.test(s.ur) ? '' : s.ur; out.names[k] = sign(s.n, ur || URDU[k] || '', s.g, s.g === 'bank' || s.g === 'jewel' ? 1 : pick([0, 0, 1, 2, 3])); }
+for (const [grp, list] of Object.entries(EVERYDAY)) out.group[grp] = list.map((n, i) => sign(n[0], n[1], grp, i % 4));
+row();
+for (const [en, ur] of TALL) { const r = slot(128, 384), [x, y, w, h] = r, [bg, fg, ac] = pick(LOOK[pick(['food', 'hotel', 'phone', 'health', 'grocery', 'cloth'])]); g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = ac; g.fillRect(x, y, w, 104); g.fillStyle = bg; fit(ur, urd, 112, 84, x + 64, y + 52, 'center', true);
+  g.fillStyle = fg; g.save(); g.translate(x + 64, y + 246); g.rotate(-Math.PI / 2); fit(en, lat, 250, 72, 0, 0, 'center', false); g.restore(); out.rects.push([...r, bg]); out.tall.push(out.rects.length - 1); }
+row();
+const ART = {
+  cup(x, y) { g.beginPath(); g.moveTo(x - 80, y - 50); g.lineTo(x + 60, y - 50); g.lineTo(x + 36, y + 80); g.lineTo(x - 56, y + 80); g.fill(); g.lineWidth = 18; g.beginPath(); g.arc(x + 62, y, 32, -1.6, 1.8); g.stroke(); },
+  cloth(x, y) { for (let i = 0; i < 6; i++) { g.globalAlpha = .4 + i * .12; g.beginPath(); g.ellipse(x - 70 + i * 28, y + 10, 24, 100 - i * 6, .3, 0, 7); g.fill(); } g.globalAlpha = 1; },
+  milk(x, y) { g.fillRect(x - 46, y - 30, 92, 120); g.beginPath(); g.moveTo(x - 46, y - 30); g.lineTo(x - 20, y - 86); g.lineTo(x + 20, y - 86); g.lineTo(x + 46, y - 30); g.fill(); },
+  rice(x, y) { for (let i = 0; i < 60; i++) { g.beginPath(); g.ellipse(x + (R() - .5) * 190, y + 70 - R() * R() * 130, 14, 5, R() * 3, 0, 7); g.fill(); } },
+  sun(x, y) { g.beginPath(); g.arc(x, y, 58, 0, 7); g.fill(); g.lineWidth = 12; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(x + Math.cos(i * .5236) * 72, y + Math.sin(i * .5236) * 72); g.lineTo(x + Math.cos(i * .5236) * 100, y + Math.sin(i * .5236) * 100); g.stroke(); } },
+  mango(x, y) { g.fillStyle = '#ffd84a'; g.beginPath(); g.ellipse(x, y + 10, 84, 62, -.5, 0, 7); g.fill(); g.fillStyle = '#1c6b38'; g.beginPath(); g.ellipse(x + 64, y - 66, 44, 15, -.6, 0, 7); g.fill(); },
+  house(x, y) { g.fillRect(x - 70, y - 10, 140, 96); g.beginPath(); g.moveTo(x - 100, y - 6); g.lineTo(x, y - 92); g.lineTo(x + 100, y - 6); g.fill(); g.fillStyle = '#5a1a3a'; g.fillRect(x - 18, y + 26, 36, 60); },
+  fire(x, y) { g.beginPath(); g.moveTo(x, y - 100); g.quadraticCurveTo(x + 100, y + 10, x + 46, y + 90); g.lineTo(x - 46, y + 90); g.quadraticCurveTo(x - 96, y + 10, x, y - 100); g.fill(); g.fillStyle = '#f2b21b'; g.beginPath(); g.ellipse(x, y + 46, 30, 44, 0, 0, 7); g.fill(); },
+};
+for (const [en, ur, bg, fg, art] of BOARDS) { const r = slot(512, 256), [x, y, w, h] = r; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, bg); gr.addColorStop(1, '#1b1016'); g.fillStyle = bg; g.fillRect(x, y, w, h); g.globalAlpha = .45; g.fillStyle = gr; g.fillRect(x, y, w, h); g.globalAlpha = .18; g.fillStyle = fg; g.beginPath(); g.arc(x + 110, y + 128, 150, 0, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = g.strokeStyle = fg; ART[art](x + 112, y + 128);
+  g.fillStyle = fg; fit(ur, urd, 270, 118, x + w - 20, y + 96, 'right', true); fit(en, latC, 270, 40, x + w - 20, y + 204, 'right', false); g.restore(); out.rects.push([...r, bg]); out.boards.push(out.rects.length - 1); }
+out.used = Y + RH; out.count = out.rects.length;
+window.__out = out; window.__png = () => c.toDataURL('image/webp', .9); window.__ready = true;
+</script>
