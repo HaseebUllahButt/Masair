@@ -103,12 +103,12 @@ function sweep(k, p, q, platform) {
     k.quad(p(s * 4.725, 0.06), q(s * 4.725, 0.06), q(s * 4.725, 0.12), p(s * 4.725, 0.12), 0xc4bcae, 'concrete');
   }
 }
-export function buildMetro({ track, pierSpacing = 28, stations = [], rise = 15 }, ctx) {
+export function buildMetro({ track, supports, access, pierSpacing = 28, stations = [], rise = 15 }, ctx) {
   // The map exports heights of the running surface. Sink the base into the terrain.
   const riseAt = (x, y, z) => (ctx?.terrain?.height ? Math.max(6, y - ctx.terrain.height(x, z)) : rise);
   const group = new T.Group();
   group.name = 'metro';
-  let k = kit(),
+  let pierIndex = 0, k = kit(),
     length = 0,
     nextPier = 0,
     chunk = 0;
@@ -148,8 +148,23 @@ export function buildMetro({ track, pierSpacing = 28, stations = [], rise = 15 }
     while (nextPier < length + len + (i === points.length - 1 ? 0.001 : 0)) {
       const { x, y, z } = p.clone().lerp(q, (nextPier - length) / len);
       const angle = Math.atan2(q.x - p.x, q.z - p.z);
-      const h = riseAt(x, y, z) + 0.55;
-      addPier(k, x, y - h, z, angle, h);
+      const [along,...legs] = supports?.[pierIndex++] ?? [0,0];
+      const xx = x + along * Math.sin(angle), zz = z + along * Math.cos(angle);
+      const top = y + along * (q.y-p.y)/len;
+      if (legs.length === 1 && !legs[0] && !stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50)) {
+        const h = riseAt(xx, top, zz) + 0.55;
+        addPier(k, xx, top - h, zz, angle, h);
+      } else {
+        const span = stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50) ? 7 : 2.7;
+        const lo = Math.min(-span,...legs)-.85, hi = Math.max(span,...legs)+.85;
+        const beam = (offset,y,w,h,d) => k.box(xx+offset*Math.cos(angle),y,zz-offset*Math.sin(angle),w,h,d,warm,.06,'concrete',0,angle);
+        beam((lo+hi)/2,top-2.55,hi-lo,1.7,2.1);
+        for(const t of legs) {
+          const base = top-riseAt(xx+t*Math.cos(angle),top,zz-t*Math.sin(angle))-.45;
+          beam(t,(base+top-3.35)/2,1.72,top-3.35-base,1.95);
+          beam(t,top-3.62,2.3,.52,2.05);
+        }
+      }
       if (!stations.some((st) => Math.hypot(st.x - x, st.z - z) < st.length / 2 + 3)) {
         const px = x + 4.54 * Math.cos(angle),
           pz = z - 4.54 * Math.sin(angle);
@@ -168,12 +183,16 @@ export function buildMetro({ track, pierSpacing = 28, stations = [], rise = 15 }
       group.add(g);
     }
   }
-  for (const { x, y, z, heading, name, length } of stations) {
+  for (const [i,{ x, y, z, heading, name, length }] of stations.entries()) {
     const g = buildStation(
       length || 62,
       name.replace(/^Metro (Bus )?(Terminal|station) (\- )?| Metro Bus Stop$/i, ''),
       false,
       riseAt(x, y, z),
+      access?.[i]?.map(([u,v,w])=>{
+        const a=Math.PI-heading, end=v+(w<2?17:26);
+        return [u,v,w,riseAt(x+u*Math.cos(a)+end*Math.sin(a),y,z-u*Math.sin(a)+end*Math.cos(a))];
+      }),
     );
     g.position.set(x, y - 9, z);
     g.rotation.y = Math.PI - heading;
@@ -182,7 +201,7 @@ export function buildMetro({ track, pierSpacing = 28, stations = [], rise = 15 }
   return group;
 }
 
-export function buildStation(length = 62, name = 'Saddar', includeDeck = true, rise = 9) {
+export function buildStation(length = 62, name = 'Saddar', includeDeck = true, rise = 9, access) {
   const k = kit(),
     { box, rod, quad, sign } = k;
   const n = Math.ceil(length / 2.5),
@@ -239,17 +258,20 @@ export function buildStation(length = 62, name = 'Saddar', includeDeck = true, r
     }
     sign(s * 7.76, 13.6, 0, 8, 1.52, name, 'میٹرو بس', '#b42430', (s * Math.PI) / 2);
     // Stair and moving stair, with a shared landing.
-    const z0 = -length / 2 + 3;
-    box(s * 9.6, 9.3, z0, 3.8, 0.56, 3, 0xe1ded0, 0.05, 'concrete');
-    for (const x of [8.77, 10.46]) {
-      const floor = 9 - rise,
-        count = Math.ceil((rise + 0.6) / 0.2),
-        dz = 0.3125,
+    const entrance = access?.find(([u])=>Math.sign(u)===s);
+    if(access && !entrance) continue;
+    const [offset,z0,width,riseHere] = entrance ?? [s*9.6,-length/2+3,2,rise];
+    box((offset+s*(width-7.7))/2, 9.3, z0, Math.abs(offset)+width-7.7, 0.56, 3, 0xe1ded0, 0.05, 'concrete');
+    for(const side of [-1,1]) rod([s*7.7,10.6,z0+side*1.45],[offset+s*width,10.6,z0+side*1.45],.07,steel);
+    for (const x of width<2?[Math.abs(offset)]:[Math.abs(offset)-.84, Math.abs(offset)+.84]) {
+      const floor = 9 - riseHere,
+        count = Math.ceil((riseHere + 0.6) / 0.2),
+        dz = (width<2?15.5:24.5)/count,
         end = z0 + 1.5 + dz * count;
       for (let i = 0; i < count; i++)
         box(
           x * s,
-          floor + ((i + 1) * (rise + 0.6)) / count - 0.12,
+          floor + ((i + 1) * (riseHere + 0.6)) / count - 0.12,
           end - (i + 0.5) * dz,
           1.55,
           0.24,
@@ -262,7 +284,7 @@ export function buildStation(length = 62, name = 'Saddar', includeDeck = true, r
         quad([px, floor, end], [px, 9.6, z0 + 1.5], [px, 10.6, z0 + 1.5], [px, floor + 1, end], 0x728f9a, 'glass');
       }
     }
-    for (let z = -length / 2 + 3; z < length / 2; z += 17)
+    if (!access) for (let z = -length / 2 + 3; z < length / 2; z += 17)
       box(6.3 * s, 4 + (9 - rise) * 0.5, z, 1.65, rise + 0.05, 1.75, warm, 0.08, 'concrete');
   }
   return k.finish();
