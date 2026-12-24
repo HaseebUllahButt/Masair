@@ -51,7 +51,10 @@ export class Path {
 function uturn(A, sa, B, sb) {
   const a = A.at(sa), b = B.at(sb), D = Math.hypot(b.x - a.x, b.z - a.z), h = Math.max(D * 0.68, 7), out = [], N = 40;
   const p0 = [a.x, a.z], p1 = [a.x + a.dx * h, a.z + a.dz * h], p2 = [b.x - b.dx * h, b.z - b.dz * h], p3 = [b.x, b.z];
-  for (let i = 1; i < N; i++) { const t = i / N, u = 1 - t, m = k => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]; const e = t * t * (3 - 2 * t); out.push([m(0), a.y + (b.y - a.y) * e, m(1), 7.4, 1, 'uturn']); }
+  for (let i = 1; i < N; i++) { const t = i / N, u = 1 - t, m = k => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]; const e = t * t * (3 - 2 * t), x = m(0), z = m(1); let y = a.y + (b.y - a.y) * e;
+    // while the turn still crosses one of the carriageways it lies on that road, whatever its slope
+    for (const P of [A, B]) { const s = P.nearest(x, z).s, p = P.at(s), k = Math.min(1, Math.max(0, (Math.hypot(p.x - x, p.z - z) - p.w / 2) / 5)); y = p.y + (y - p.y) * k * k * (3 - 2 * k); }
+    out.push([x, y, z, 7.4, 1, 'uturn']); }
   return out;
 }
 /** Where to turn: as close to the end as possible, where both sides are level and near each other. */

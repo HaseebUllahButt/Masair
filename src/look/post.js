@@ -64,7 +64,7 @@ export class Post {
         float toe = 1.0 - smoothstep( 0.0, 0.34, l ); c += vec3( 0.040, 0.046, 0.056 ) * toe * toe;
         c *= mix( vec3( 0.975, 0.995, 1.025 ), vec3( 1.035, 1.0, 0.945 ), smoothstep( 0.08, 0.62, l ) );
         c = mix( vec3( l ), c, 1.10 );
-        c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.14 );
+        c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.24 );
         vec2 p = ( vUv - 0.5 ) * vec2( 1.0, 0.82 ); c *= 1.0 - 0.07 * smoothstep( 0.5, 1.08, length( p ) * 2.0 );
         c += ( hash( gl_FragCoord.xy + time ) - 0.5 ) / 200.0;
         gl_FragColor = vec4( c * fade, 1.0 ); }`, { t: u(null), tGlow: u(null), tRays: u(null), rpx: u(new THREE.Vector2()), px: u(new THREE.Vector2()), lim: u(new THREE.Vector2(1, 1)), glow: u(0.55), sharp: u(0.3), fade: u(1), time: u(0), aspect: u(1.7) });

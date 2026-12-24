@@ -25,8 +25,8 @@ export async function createHills(ctx) {
         rock = mix( rock, vec3( 0.045, 0.078, 0.085 ), smoothstep( 0.55, 0.95, up ) * 0.55 * ( 1.0 - smoothstep( 14000.0, 30000.0, d ) ) );
         rock += vec3( 0.42, 0.20, 0.09 ) * pow( max( dot( N, S ), 0.0 ), 1.5 ) * 0.9;
         float far = 1.0 - exp( - pow( d / 34000.0, 1.35 ) ), low = exp( - max( vP.y, 0.0 ) / 260.0 );
-        vec3 air = mix( vec3( 0.20, 0.235, 0.42 ), hazeColor( V ), 0.30 + 0.45 * pow( max( dot( V, S ), 0.0 ), 10.0 ) );
-        vec3 c = mix( rock, air, clamp( far * 0.86 + low * 0.34, 0.0, 0.93 ) );
+        vec3 air = mix( vec3( 0.24, 0.29, 0.44 ), hazeColor( V ), 0.16 + 0.30 * pow( max( dot( V, S ), 0.0 ), 10.0 ) );
+        vec3 c = mix( rock, air, clamp( far * 0.80 + low * 0.34, 0.0, 0.93 ) );
         gl_FragColor = vec4( c, 1.0 ); }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 1001; mesh.name = 'hills'; mesh.matrixAutoUpdate = false; mesh.layers.enableAll(); ctx.scene.add(mesh); return {};
 }
