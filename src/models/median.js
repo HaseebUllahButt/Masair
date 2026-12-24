@@ -8,7 +8,12 @@ function lamp() {
   box(0, 0.34, 0, 0.53, 0.68, 0.53, 0xeaebeb, 0.036, 'concrete');
   rod([0, 0.67, 0], [0, 10.42, 0], 0.116, metal, 10, 'body', 0.058);
   rod([0, 0.67, 0], [0, 1.82, 0], 0.149, iron);
+  for (let i = 0; i < 3; i++) rod([0, 1.05 + i * 0.21, 0], [0, 1.133 + i * 0.21, 0], 0.154, gold, 10);
+  box(0, 2.078, 0.093, 0.135, 0.311, 0.051, 0x585e5a, 0.017);
   for (const s of [-1, 1]) {
+    for (const d of [-1, 1]) rod([s * 0.187, 0.671, d * 0.187], [s * 0.187, 0.807, d * 0.187], 0.036, iron, 6);
+    for (let j = 0; j < 6; j++) box(s * (2.236 + j * 0.076), 11.102, 0, 0.033, 0.018, 0.221, metal);
+
     for (const y of [9.04, 9.93]) {
       let a = [0, y, 0];
       for (let i = 1; i <= 7; i++) {
@@ -62,7 +67,22 @@ function fence() {
   return finish();
 }
 function planter() {
-  const { rod, geo, finish } = kit();
+  const { rod, geo, quad, finish } = kit();
+  for (let i = 0; i < 4; i++)
+    rod([0, 0.093 + i * 0.099, 0], [0, 0.109 + i * 0.099, 0], 0.293 + i * 0.021, 0x994222, 14);
+  for (let i = 0; i < 29; i++) {
+    const a = i * 2.4,
+      x = 0.291 * Math.cos(a),
+      z = 0.291 * Math.sin(a);
+    const y = 0.736 + 0.074 * Math.sin(a * 3);
+    quad(
+      [x * 0.52, 0.591, z * 0.52],
+      [x - z * 0.16, y, z + x * 0.16],
+      [x * 1.247, y + 0.074, z * 1.247],
+      [x + z * 0.16, y, z - x * 0.16],
+      i % 2 ? 0x387122 : 0x588831,
+    );
+  }
   rod([0, 0, 0], [0, 0.54, 0], 0.26, 0xb24927, 14, 'body', 0.383);
   rod([0, 0.482, 0], [0, 0.58, 0], 0.397, 0xc86539, 14);
   rod([0, 0.571, 0], [0, 0.592, 0], 0.359, 0x503824, 14);
@@ -75,6 +95,8 @@ function planter() {
       new T.IcosahedronGeometry(0.122).scale(0.97, 1.67, 1).translate(x, y - 0.143, z),
       [0x356424, 0x54852d, 0x244a1a][i % 3],
     );
+    rod([x, 0.577, z], [x, y + 0.039, z], 0.008, 0x50712d, 4);
+    geo(new T.IcosahedronGeometry(0.025).translate(x, y + 0.097, z), 0xffdd43);
     geo(new T.IcosahedronGeometry(0.061).translate(x, y + 0.053, z), i % 2 ? 0xf8ad18 : 0xf17814);
   }
   return finish();
