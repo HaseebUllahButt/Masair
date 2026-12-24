@@ -3,7 +3,9 @@
 Open /models.html?m=metrobus on the development server. Drag to orbit. Use the menu for other models.
 Add &low for distant vehicles. Run this from the project root to check all four views per model.
 
+    node src/models/dev/check.mjs
     flock /tmp/pindi-gpu.lock node src/models/dev/sheet.mjs /tmp/models.png
+    flock /tmp/pindi-gpu.lock node src/models/dev/sheet.mjs /tmp/distant.png --low
 
 Append space-separated model IDs for smaller sheets. Counts cover the model colour pass. Shadows cost extra.
 MODELS entries have meta.width, height and length in metres, build(), and lod() for vehicles.
@@ -14,9 +16,9 @@ Reuse geometry and materials when placing copies. Clone a light material before 
 
 Add the group returned by buildMetro(metroJson, ctx) in src/models/metro.js to the scene once.
 Track points and station positions give the deck height. Station headings run clockwise from north.
-The deck uses one mesh per roughly 256 m of track. Pier spacing comes from the map.
-The 9.44 m deck, 9 m rise, pier feet, station access and roof profile are estimates.
-Supports follow the track centre. They do not check the ground or roads below.
+The deck uses one mesh per roughly 256 m of track. The map gives the target pier spacing. The builder adjusts it evenly so both ends have support.
+The 9.44 m deck, 9 m sample rise, pier feet, station access and roof profile are estimates.
+Supports follow the track centre. By default they use the map rise of 15 m. Set metroJson.rise or supply ctx.terrain.height(x,z) for other heights. They do not check the roads below.
 Stations include stairs and a fixed escalator. The bus joint is fixed.
 The viewer uses a sample bend for the viaduct. The station contains a parked bus.
 
@@ -25,6 +27,7 @@ I used [Dawn's bus photographs](https://www.dawn.com/news/1189458) and
 The shared concrete uses [Poly Haven Concrete Wall 004](https://polyhaven.com/a/concrete_wall_004)
 under CC0. I reduced the colour, OpenGL normal and roughness maps to 512 px WebP.
 Reference photos stay outside the game in ../.pindi-data/ref/models/.
+
 ## Traffic and the median
 
 Use mehran, alto, corolla, city, bolan, ravi, hiace, cd70, cg125, qingqi, auto, bedford, coach or metrobus.
@@ -36,6 +39,7 @@ The bikes have fixed riders. Seats, windscreens and trim suggest the inside. The
 Use lamp, fence, kerb and planter for the median. Both fence and kerb repeat every 4 m along Z.
 I used the Murree Road street photograph in the city references for the shape of the pier, lamp and fence.
 The double arm lamp stands about 11 m tall. I estimated the sizes of these objects.
+
 ## Landmarks and furniture
 
 The map owner controls positions. These are reusable models. The viewer does not place anything on the route.
@@ -56,3 +60,46 @@ I estimated dimensions and used simple side and rear walls where only the front 
 
 Use buildGantry([English, Urdu], [English, Urdu]) from street.js to change both destinations.
 Labels use the browser's Arabic font. The viewer uses a low warm sun and a plain sky to check silhouettes.
+
+## Viewer counts
+
+I checked four views in Chromium on Intel Iris Xe. The viewer counts exclude shadows and the ground plane.
+The map check also tests the origin, tyres, lights and mesh data.
+It checks that some concrete reaches the terrain in each section. It does not test every stair or road crossing.
+
+| Model | Draws | Triangles | Distant triangles |
+| --- | ---: | ---: | ---: |
+| faizabad | 4 | 1620 |  |
+| gantry | 4 | 1620 |  |
+| signal | 3 | 2368 |  |
+| shelter | 3 | 1130 |  |
+| transformer | 2 | 6036 |  |
+| flashmans | 4 | 5812 |  |
+| stpauls | 2 | 4974 |  |
+| liaquat | 4 | 6176 |  |
+| committee | 2 | 1668 |  |
+| hospital | 3 | 3110 |  |
+| mall | 3 | 4994 |  |
+| chandni | 2 | 2776 |  |
+| arid | 3 | 2930 |  |
+| bedford | 8 | 8524 | 920 |
+| coach | 6 | 4128 | 500 |
+| lamp | 2 | 1324 |  |
+| kerb | 1 | 864 |  |
+| fence | 2 | 2404 |  |
+| planter | 1 | 1048 |  |
+| mehran | 8 | 6408 | 656 |
+| alto | 8 | 6688 | 656 |
+| corolla | 8 | 6688 | 656 |
+| city | 8 | 6688 | 656 |
+| bolan | 8 | 6472 | 656 |
+| ravi | 8 | 5720 | 776 |
+| hiace | 8 | 6496 | 656 |
+| cd70 | 5 | 6996 | 1160 |
+| cg125 | 5 | 7056 | 1248 |
+| qingqi | 6 | 7182 | 1364 |
+| auto | 7 | 5280 | 1564 |
+| pier | 1 | 640 |  |
+| viaduct | 1 | 2912 |  |
+| station | 6 | 10976 |  |
+| metrobus | 7 | 6084 | 684 |
