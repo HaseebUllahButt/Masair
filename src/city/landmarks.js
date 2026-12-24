@@ -1,6 +1,19 @@
 // Puts the finished landmark models (src/models) on the ground that layout.js kept for them. They are built
 // while the game loads, so nothing stutters when one comes into view.
+import * as THREE from 'three';
+import { Mesh as Shape, Frame, L, atNight } from './mesh.js';
+import { toGeometry } from './material.js';
+
+/** after dark: [height of the lamps, metres between them, colour, power, radius] along the front of each place */
+const LIT = { flashmans: [3.35, 5.2, 0xffbe78, 1.5, 9], stpauls: [.35, 7, 0xffd9a8, 2.2, 12], liaquat: [.35, 6, 0xfff0d0, 1.7, 10], hospital: [3.2, 6, 0xe2efff, 1.5, 9], mall: [.4, 5.5, 0x9fe8d8, 1.7, 10], arid: [.4, 6, 0xffe0b0, 1.6, 10] };
+/** wall lamps or ground lights of all places, one small mesh, and their light on the walls and the ground */
+function lamps(ctx, group, list) {
+  const S = new Shape(1024), pools = []; for (const l of list) { const q = LIT[l.id]; if (!q) continue; const n = Math.max(2, Math.round(l.w / q[1])), F = new Frame(S, l.x, l.y, l.z, Math.cos(l.turn), -Math.sin(l.turn)); for (let i = 0; i < n; i++) { const u = (i + .5) / n * l.w - l.w / 2, d = l.d / 2 + (q[0] > 1 ? .12 : 1.1); F.box(u - .1, u + .1, q[0] - .14, q[0] + .14, d - .08, d + .1, { l: L.METAL, c: q[2], g: atNight(1) }, ''); S.light(...F.at(u, 0, l.d / 2 + 1.2), q[2], q[3], q[4]); } }
+  ctx.pools?.set('landmarks', S.lights); const g = S.done(0, 0, 0); if (!g) return null; const m = new THREE.Mesh(toGeometry(g), ctx.materials.city); m.name = 'landmark lamps'; m.frustumCulled = true; m.matrixAutoUpdate = false; group.add(m); return m;
+}
+
 export async function createLandmarks(ctx, group, list, view) {
   const all = []; for (const l of list) { const M = ctx.models?.[l.id]; if (!M) continue; let g; try { g = M.build(); } catch (e) { console.warn('landmark', l.id, e); continue; } g.name = 'landmark ' + l.id; g.position.set(l.x, l.y, l.z); g.rotation.y = l.turn; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.visible = false; group.add(g); g.updateMatrixWorld(true); all.push({ ...l, g }); await new Promise(r => setTimeout(r)); }
-  let n = 0, x = 1e9, z = 1e9; return { list, update(p) { if (n++ % 10 && Math.hypot(p.x - x, p.z - z) < 20) return; x = p.x; z = p.z; for (const l of all) l.g.visible = Math.hypot(l.x - p.x, l.z - p.z) < view; }, dispose() { for (const l of all) l.g.removeFromParent(); } };
+  const bulbs = lamps(ctx, group, list); if (bulbs) bulbs.visible = false;
+  let n = 0, x = 1e9, z = 1e9; return { list, update(p) { if (n++ % 10 && Math.hypot(p.x - x, p.z - z) < 20) return; x = p.x; z = p.z; for (const l of all) l.g.visible = Math.hypot(l.x - p.x, l.z - p.z) < view; if (bulbs) bulbs.visible = (ctx.time?.lamps ?? 0) > 0; }, dispose() { ctx.pools?.set('landmarks', null); if (bulbs) { bulbs.removeFromParent(); bulbs.geometry.dispose(); } for (const l of all) l.g.removeFromParent(); } };
 }

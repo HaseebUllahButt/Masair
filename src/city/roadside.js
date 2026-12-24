@@ -16,7 +16,7 @@ export function drawItem(mesh, it, lod, signs) {
   if (!lod) DRAW[it.t]?.(F, R, false, signs); else if (it.t === 'clock') DRAW.clock(F, R, true); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
 }
 /** light round a stall after dark: colour, power, radius, height of its bulb */
-const LAMPED = { chai: [0xffb060, .8, 6, 1.95], cart: [0xffc080, .55, 4.5, 1.85], juice: [0xe6f0ff, .7, 5.5, 2.2], fruit: [0xffd8a0, .7, 5.5, 2.1], tikka: [0xff8a40, .65, 5, 1.0], shelter: [0xdfeaff, .55, 6, 2.75], barber: [0xffd8a8, .4, 4, 1.9], cooler: [0xcfe4ff, .22, 3, 1.2] };
+const LAMPED = { chai: [0xffb060, .8, 6, 1.95], cart: [0xffc080, .55, 4.5, 1.85], juice: [0xe6f0ff, .7, 5.5, 2.2], fruit: [0xffd8a0, .7, 5.5, 2.1], tikka: [0xff8a40, .65, 5, 1.0], shelter: [0xdfeaff, .55, 6, 2.75], barber: [0xffd8a8, .4, 4, 1.9], clock: [0xffc890, 1.6, 10, 1], cooler: [0xcfe4ff, .22, 3, 1.2] };
 /** a few boxes in the right colours for things 60 m and more away */
 function rough(F, t, R) {
   const M = c => m(L.METAL, c), k = M(0x26262a); if (t === 'car' || t === 'van') { const c = M(R.of([0xf0ece2, 0xb9bcbe, 0x8a8f92, 0xf0ece2, 0x5a1a22])), v = t === 'van'; F.box(v ? -1.6 : -2.1, v ? 1.6 : 2.1, .3, v ? 1 : .92, -.78, .78, c, 'u', 1, .6); F.box(v ? -1.55 : -1.3, v ? 1.3 : .9, v ? 1 : .92, v ? 1.8 : 1.42, -.68, .68, m(L.OFFICE, 0x5a6a72), 'ut'); F.box(v ? -1.5 : -1.1, v ? 1.1 : .5, v ? 1.8 : 1.42, v ? 1.83 : 1.45, -.66, .66, c, 'u'); return; }

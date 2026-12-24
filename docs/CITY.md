@@ -14,6 +14,7 @@ finished pieces to the graphics card, one per frame.
 | places.js, landmarks.js | the known places: where they stand, and the models from src/models |
 | building.js | the facade kit: ten front styles, shops, side walls, roofs |
 | props.js, roadside.js | street objects, and the drawing of one cell |
+| clear.js | people keep clear of a lying rider |
 | people.js, life.js | eight kinds of people, joints bent on the graphics card, walkers and crows |
 | trees.js | seven species: trunk and limbs, then ragged leaf sprays on uneven masses |
 | material.js, mesh.js | the one shared material, and the mesh builder with three tiers (solid, soft, fine) |
@@ -42,11 +43,34 @@ Run it again after every change of the map or of the Metro.
 
 All come from the same dice (the plot id), so a building keeps its look when it changes level.
 
+## Night
+
+Everything follows `ctx.time.lamps` (0 to 1). There are no real lights in the city part.
+
+- Things that also shine by day (shop rooms, sign boxes) get stronger. Things made with `atNight(level, kind)` from mesh.js shine only with the lamps: windows of flats, coloured tubes, bulbs, strings of small lights.
+- About 4 in 10 flat windows are lit. The place of the window decides it, so it stays the same at every distance.
+- Light on the pavement goes through `ctx.pools`: `mesh.light()` while a cell is built, one or two pools for each shop, stall and blade sign. src/look/night.js draws them.
+- Landmarks have lamps and light at the front (landmarks.js, `LIT`).
+
+## Wires
+
+`cables()` draws all wires into their own meshes, about 500 m each. They always face the eye and are never thinner than a pixel; what is thinner than that turns see-through, so it does not break into dots.
+
+## A lying rider
+
+RIDE sets `group.userData.keepClear = { x, z, r }`. Walkers stop before the circle, people inside step out along the pavement (clear.js).
+
+## Graphics cost
+
+Near walls are drawn into the depth buffer first, so rooms and walls behind them are never painted (saves 1 to 2 ms).
+`gpu.mjs` measures each part right beside the full picture with the card's own clock. `fixedLoad` in its answer says how fast the card ran just then: about 7.5 is normal on this laptop, more means a slower card and higher numbers for everything.
+
 ## Tools
 
     python3 -I src/city/dev/make_textures.py ../.pindi-data/city-tex public/tex/city
     flock /tmp/pindi-gpu.lock node src/city/dev/make_signs.mjs   # run again when MAP adds or renames shops
     node src/city/dev/clothes.mjs                                # legs of walkers stay inside their shirts
+    node src/city/dev/clear.mjs                                  # people round a lying rider
     node src/city/dev/smoke.mjs                                  # builds the whole city, checks every real name is shown
     flock /tmp/pindi-gpu.lock node src/city/dev/look.mjs --at=north:5690,south:6470:-65:3:1.4 --out=shots/city
     flock /tmp/pindi-gpu.lock node src/city/dev/ride.mjs --s=5400   # main thread time, memory, frame time
