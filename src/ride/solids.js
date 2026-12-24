@@ -83,6 +83,7 @@ export class World {
     for (const g of ctx.scene.children) if (g.name === 'city') hear(g); ctx.scene.addEventListener('childadded', e => { if (e.child.name === 'city') hear(e.child); });
     const gr = ctx.ground; if (gr) { for (const c of gr.live.values()) if (c.group) this.add(c.group); gr.on('add', c => this.add(c.group)); gr.on('drop', c => this.drop(c.group)); }
     if (ctx.metro) this.add(ctx.metro);
+    for (const stop of ctx.lakeStops ?? []) this.add(stop);
   }
   /** near: only take it when it is close now (the city sends a finer piece when the rider comes near) */
   add(root, near = false) { root.updateMatrixWorld?.(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position?.array ) return; const ix = o.geometry.index; if (ix && !ix.array) return; if (/glass/i.test(o.material.name ?? '')) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), job = { mesh: o, x: c.x, z: c.z, r: o.geometry.boundingSphere.radius, pos: o.geometry.attributes.position.array, ix: ix?.array ?? null, len: ix ? ix.count : o.geometry.attributes.position.count, e: o.matrixWorld.elements.slice(), i: 0, out: [], cells: new Map() }; if (!near || this.away(job) < REACH) this.jobs.push(job); }); }

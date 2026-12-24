@@ -261,15 +261,15 @@ try {
       ctx.scene.updateMatrixWorld(true)
       decks.clear()
       if(!metroOnly)ground.group.traverse(o=>{if(o.isMesh&&o.geometry.attributes.aRoad)scan(o,'ground',pos,true)})
-      for(const root of ctx.scene.children)if(['ground','city','street','metro'].includes(root.name)){
+      for(const root of ctx.scene.children)if(['ground','city','street','metro','lake'].includes(root.name)){
         if(metroOnly&&root.name!=='metro')continue
-        const inspect=o=>scan(o,root.name,pos)
+        const inspect=o=>{if(!o.userData.background)scan(o,root.name,pos)}
         if(root.name==='metro')root.traverse(inspect)
         else root.traverseVisible(inspect)
       }
       if(window.saveRoadPicture){
         for(const dir of ['north','south']){
-          const m=dir==='north'?s:10400-s
+          const m=dir==='north'?s:route.south.length-s
           if(m>route[dir].length)continue
           ride.go(route.toLoop(dir,m),-2);rig.sync(true)
           // Metro visibility normally refreshes every twentieth frame.

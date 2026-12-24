@@ -41,7 +41,8 @@ export async function groundMaterials(ctx) {
         vec4 w0 = texture2D( tW, vXZ / 32.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 71.0 + 0.37 );
         vec2 u1 = vXZ / 2.6, u2 = mat2( 0.82, 0.57, -0.57, 0.82 ) * vXZ / 4.7 + 0.21; float k = smoothstep( 0.35, 0.65, w1.b );
         vec3 a = mix( texture2D( tA, u1 ).rgb, texture2D( tA, u2 ).rgb, k ), n = mix( texture2D( tN, u1 ).rgb, texture2D( tN, u2 ).rgb, k );
-        float lw = ( hw * 2.0 - 0.5 ) / max( lanes, 1.0 ), lp = ( lat + hw - 0.25 ) / lw, lc = abs( fract( lp ) - 0.5 ) * lw; // distance from the lane's middle
+        float bay = route * max(0., hw * 2. - 10.2);
+        float lw = ( hw * 2.0 - bay - 0.5 ) / max( lanes, 1.0 ), lp = ( lat + hw - bay - 0.25 ) / lw, lc = abs( fract( lp ) - 0.5 ) * lw; // distance from the lane's middle
         float track = exp( - pow( ( lc - 0.78 ) / 0.34, 2.0 ) ) * ( 0.55 + 0.45 * w1.b ); // tyres polish two strips in each lane
         float oil = exp( - pow( lc / 0.34, 2.0 ) ) * smoothstep( 0.25, 0.8, w0.b );
         float edge = smoothstep( 1.5, 0.05, hw - abs( lat ) ), dust = edge * ( 0.35 + 0.65 * w0.b ) * mix( 1.0, 0.55, route );
@@ -53,11 +54,12 @@ export async function groundMaterials(ctx) {
         // paint: warm cream lines, a little worn
         float paint = 0.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
         if ( vType < 1.5 ) {
-          for ( float i = 1.0; i < 5.0; i += 1.0 ) if ( i < lanes ) { float x = i * lw - hw + 0.25; float d = mod( along, 9.0 ); paint = max( paint, band( lat, x, 0.075, aa.x ) * smoothstep( 0.0, aa.y * 2.0, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y * 2.0, d ) ) ); }
+          if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
+          for ( float i = 1.0; i < 5.0; i += 1.0 ) if ( i < lanes ) { float x = i * lw - hw + bay + 0.25; float d = mod( along, 9.0 ); paint = max( paint, band( lat, x, 0.075, aa.x ) * smoothstep( 0.0, aa.y * 2.0, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y * 2.0, d ) ) ); }
           float eL = band( lat, -hw + 0.34, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.x ) ), eR = band( lat, hw - 0.30, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.y ) );
           paint = max( paint, eL ); pc = mix( pc, vec3( 0.88, 0.60, 0.16 ), step( paint, eR ) * step( 0.001, eR ) ); paint = max( paint, eR );
           float open = max( vInfo.x, vInfo.y ); // cat's eyes sit between the dashes
-          float ce = mod( along + 3.0, 9.0 ) - 4.5; for ( float i = 1.0; i < 5.0; i += 1.0 ) if ( i < lanes ) paint = max( paint, band( lat, i * lw - hw + 0.25, 0.06, aa.x ) * band( ce, 0.0, 0.055, aa.y ) );
+          float ce = mod( along + 3.0, 9.0 ) - 4.5; for ( float i = 1.0; i < 5.0; i += 1.0 ) if ( i < lanes ) paint = max( paint, band( lat, i * lw - hw + bay + 0.25, 0.06, aa.x ) * band( ce, 0.0, 0.055, aa.y ) );
         } else if ( vType > 2.5 && vType < 3.5 && hw > 3.0 ) {
           float d = mod( along, 9.0 ); paint = band( lat, 0.0, 0.06, aa.x ) * smoothstep( 0.0, aa.y, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y, d ) );
         }

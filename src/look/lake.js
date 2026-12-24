@@ -42,7 +42,7 @@ function reservoir(ctx, rings) {
       }`
   });
   const group=new T.Group();
-  group.add(new T.Mesh(g,mat));
+  const surface=new T.Mesh(g,mat); surface.userData.background=true; group.add(surface);
   const horizon=new T.Mesh(new T.SphereGeometry(2230,64,12),new T.ShaderMaterial({
     side:T.BackSide, uniforms:{night},depthWrite:false,
     vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*ray,1.);}`,
@@ -50,7 +50,7 @@ function reservoir(ctx, rings) {
       void main(){vec3 d=normalize(ray);float a=atan(d.x,-d.z),h=asin(d.y);
       if(h>ridge(a)) discard;gl_FragColor=vec4(slope(a,h,night,vec3(.2,.25,.31)),1.);}`
   }));
-  horizon.frustumCulled=false; horizon.renderOrder=1002;
+  horizon.userData.background=true; horizon.frustumCulled=false; horizon.renderOrder=1002;
   group.add(horizon);
   return group;
 }
@@ -149,8 +149,9 @@ export async function createLake(ctx,{ride,route}){
   const shore=banks(rings); lake.add(shore);
   const stops=[5600,7660].map((s,i)=>{
     const mesh=stop(ctx,route.south.at(s),i);
-    ctx.scene.add(mesh);return mesh;
+    lake.add(mesh);return mesh;
   });
+  ctx.lakeStops=stops;
   let pan=0;
   return {update(dt){
     const {x,z}=ride.pos;

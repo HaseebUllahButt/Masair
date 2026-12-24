@@ -2,7 +2,22 @@
 
 The extension follows [Murree Road and N-75](https://www.openstreetmap.org/#map=13/33.707/73.127) for 11.20 km from Faizabad. The return lane runs 11.17 km. It stops at the bridge approach before Bhara Kahu. This keeps the long wooded bends and the park turn. It leaves out the town and the bypass junction. The main road carries fast traffic. The calm sections are the wooded stretches and the stops off the road.
 
-## Join at Faizabad
+## Ride the lake branch
+
+Choose **Rawal Lake** on the start screen. It starts the bike in the first lay-by. Slow below 2 m/s on the far left of a widened section. The camera turns towards the water. Ride forward to return to the road. The other traffic keeps to the original lanes.
+
+The stops are game locations. I moved them to the west side of the reservoir so the bike can reach both on the return ride.
+
+| Original view | New southbound distance | Road centre x, z | View |
+| --- | ---: | --- | --- |
+| Lake View Park pier | 5,600 m | 4,603, -12,794 | Southeast from the wooded bend |
+| Lake View and access | 7,660 m | 4,098, -11,197 | East from the west bank |
+
+Each shoulder opens over 42 m and stays wide for 48 m. The stall, benches and shelter stand behind the kerb. I lowered the ground between the first stop and the nearest inlet to open the view. The rails, stalls, boats, reeds and dam details are estimates. The water uses the sky panorama and a matching low ridge profile. It does not mirror passing vehicles. The distant mountains use the existing Margalla mesh.
+
+On branch lake the two routes and the terrain are joined. The northern turn is at 21,450 m. The Metro uses the city track. The terrain extends to x 10,112 and z -15,744. It uses the same elevation tiles for both missing corners. Run `tools/map/lake/join.py` only on the original city map after staging the lake files. It needs additional zoom 14 tiles for columns 11516 to 11523 and rows 6557 to 6567. Restart Vite after adding public map files.
+
+## Source map join at Faizabad
 
 Keep the current start and Metro. Use the extension from `../.pindi-data/lake/out/` only after the map owner combines the data.
 
@@ -20,7 +35,7 @@ Distances start at the northbound join. Photo names refer to the 14 local refere
 
 - **0 to 1.9 km, Faizabad to Rawal Chowk.** Wide divided lanes leave loops of grass and concrete ramps. The road bends right, then left. Trees close in beyond the open interchange. See `faizabad0` and `faizabad2`.
 - **1.9 to 4.3 km, west bank.** Pale concrete walls and a raised road cross the junction. The two Rawal Chowk photos show construction and the finished deck. Use `rawal0` for tree cover and `rawal2` for the road. The reservoir lies to the right behind trees. It has narrow inlets. Keep the water view intermittent.
-- **Dam side trip from Rawal Chowk.** Park Road leads east to Rawal Dam Road. The long concrete crest has repeated gate bays and a narrow rail. The paved overlook sits above the spillway. The photos show high flow. White water depends on gate operation. See `dam0` through `dam2`. The map marks the spillway footprint only.
+- **Dam side trip from Rawal Chowk.** Park Road leads east to Rawal Dam Road. The long concrete crest has repeated gate bays and a narrow rail. The paved overlook sits above the spillway. The photos show high flow. White water depends on gate operation. See `dam0` through `dam2`. The map marks the spillway footprint. The game adds a concrete crest and gates.
 - **4.3 to 7.6 km, north bank.** The road turns east through woods. The park has tall trunks, grass in shade, open lawns, metal rails and small pitched shelters. The water looks grey-blue in haze. Small boats stand out against the far bank. See `road1`, `road2` and `park0` through `park2`. The blue dusk photo is useful for the pier shape only.
 - **7.6 to 11.2 km, Bhara Kahu approach.** The road climbs away from the lake. Low fields and tree belts lead to dark green ridges. Use `bhara2` for the wider setting. Use `bhara1` only for regional hill colour and haze. I could not confirm its exact location. The grid includes the nearer slopes. Distant Margalla peaks lie beyond it.
 
@@ -31,7 +46,7 @@ Both are off-road viewing points. The map does not establish bike access to the 
 - [Lake View Park pier](https://www.openstreetmap.org/node/5360938859) at 33.711293, 73.130434 looks southwest at 210°. Use the park road and the [mapped car park](https://www.openstreetmap.org/way/238431940). The last section is a footpath.
 - [Lake View and access](https://www.openstreetmap.org/node/9689868249) at 33.694359, 73.133642 looks north at 350°. Take Park Road and Jinnah Road. The point is about 36 m from the street. Parking is unconfirmed. The car park near the dam is marked private.
 
-The directions are estimates. From eye height at 1.6 m, the terrain test finds 1,490 m and 1,200 m of visible water within 1.5 km. It excludes trees, fences and buildings. The game still needs to connect the stops to the ride.
+The directions are estimates. From eye height at 1.6 m, the terrain test finds 1,490 m and 1,200 m of visible water within 1.5 km. It excludes trees, fences and buildings. The two original stops remain reference points only.
 
 ## Sources and limits
 

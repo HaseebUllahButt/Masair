@@ -31,10 +31,10 @@ for x in [73.085,73.115,73.145]:
         fetch(x,z,round(x+.03,3),round(z+.026,3))
 
 (root/'dem').mkdir(exist_ok=True)
-for x in range(11517,11526):
-    for y in range(6557,6564):
+for x in range(11516,11526):
+    for y in range(6557,6568):
         path = root/'dem'/f'{x}_{y}.png'
-        if path.exists(): continue
+        if path.exists() or (root.parent/"dem"/f"14_{x}_{y}.png").exists() and (x<11517 or y>6563): continue
         r = client.get(f'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/{x}/{y}.png',timeout=30)
         r.raise_for_status()
         path.write_bytes(r.content)
