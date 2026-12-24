@@ -130,16 +130,25 @@ try {
           if(points.every(([s,l])=>sign*((v.z+s*v.dz+l*v.dx-az)*dx-(v.x+s*v.dx-l*v.dz-ax)*dz)>=-.001*Math.hypot(dx,dz)))return
         }
       }
-      if(!metroOnly&&v.dir.startsWith('mouth')){
+      if(!metroOnly&&(v.dir.startsWith('mouth')||v.dir.startsWith('turn')||name.endsWith('/road'))){
         const x=v.x+p[0]*v.dx-p[1]*v.dz,z=v.z+p[0]*v.dz+p[1]*v.dx,y=v.y+p[0]*v.g
         const surface=roadAt(x,y,z)
         // A rectangle at a curved junction can extend beyond the asphalt.
         // A road triangle that is the underlying surface cannot obstruct itself.
-        if(!Number.isFinite(surface))return
-        if(Math.abs(surface-y)<1.5){
-          if(name.endsWith('/road')&&Math.abs(y+p[2]-surface)<.002)return
-          if(y+p[2]<=surface+.002)return
-        }
+        // Only a lower tunnel may lie under a point outside a curved mouth.
+        if(v.dir.startsWith('mouth')&&Math.abs(surface-y)>=1.5)return
+        if(name.endsWith('/road')&&p[2]<1.5){
+          // A second asphalt sheet is visible only where it ends above a lower one.
+          // Probe across all three edges. A continuous crown has no vertical drop.
+          const top=y+p[2]
+          if(surface>top+.002)return
+          let step=false
+          for(const [dx,dz] of [[.02,0],[-.02,0],[0,.02],[0,-.02]]){
+            const next=roadAt(x+dx,y,z+dz)
+            if(Number.isFinite(next)&&top-next>.051&&top-next<1.5){step=true;break}
+          }
+          if(!step)return
+        }else if(Math.abs(surface-y)<1.5&&y+p[2]<=surface+.002)return
       }
       const id=name+'/'+v.dir+'/'+v.s+'/'+Math.round(v.x)+'/'+Math.round(v.z)
       if((hits.get(id)?.height??0)<p[2])hits.set(id,{name,dir:v.dir,s:v.s+p[0],lat:p[1],height:p[2],x:v.x+p[0]*v.dx-p[1]*v.dz,z:v.z+p[0]*v.dz+p[1]*v.dx})
@@ -154,7 +163,12 @@ try {
       ray.origin.set(x,y+12,z);ray.direction.set(0,-1,0)
       let best=Infinity
       for(const tri of decks.get(key(Math.floor(x/8),Math.floor(z/8)))||[]){
-        if(ray.intersectTriangle(...tri,false,point)&&Math.abs(point.y-y)<Math.abs(best-y))best=point.y
+        if(!ray.intersectTriangle(...tri,false,point))continue
+        // The rider travels on the highest continuous surface at this junction.
+        // Keep a distinct crossing above or below the junction separate.
+        if(Math.abs(point.y-y)<1.5){
+          if(Math.abs(best-y)>=1.5||point.y>best)best=point.y
+        }else if(Math.abs(point.y-y)<Math.abs(best-y))best=point.y
       }
       return best
     }
@@ -194,7 +208,13 @@ try {
             continue
           }
           if(contacts&&x1>pos.x-74&&x0<pos.x+74&&z1>pos.z-74&&z0<pos.z+74){
-            contacts.insert(t,id,tag,layer,[x0,x1,y0,y1,z0,z1])
+            // Terrain vertices lie on the 4 m grid with world x,z stored as UVs.
+            const uv=g.attributes.aUV
+            const land=layer==='ground'&&uv&&t.every(({x,z},j)=>{
+              const k=idx?idx.getX(i+j):i+j
+              return !(uv.getX(k)%4)&&!(uv.getY(k)%4)&&Math.abs(x-uv.getX(k))+Math.abs(z-uv.getY(k))<.002
+            })
+            contacts.insert(t,id,tag,layer,[x0,x1,y0,y1,z0,z1],land)
           }
           triangles++;serial++
           for(let X=Math.floor(x0/8);X<=Math.floor(x1/8);X++)for(let Z=Math.floor(z0/8);Z<=Math.floor(z1/8);Z++){

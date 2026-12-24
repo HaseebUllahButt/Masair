@@ -66,10 +66,10 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
   for (const { p, e } of fronts) {
     e.space = Math.min(...[0, .25, .5, .75, 1].map(t => roadRoom(e.a[0] + e.rx * e.len * t, e.a[1] + e.rz * e.len * t)));
     for (const d of [2.1, 1.7, 1.3, .95, .4]) if (d <= e.space && claims.take(box(e, 0, e.len, .02, d), e.g - .5, e.g + 3.3, 'front', p.id, own(p))) { e.dg = d; break; }
-    for (const d of [1.56, .8, .5, .2]) if (d <= e.space + 1.2 && claims.take(box(e, 0, e.len, .02, d), e.g + 2.9, e.g + p.h + 1.2, 'front', p.id, own(p))) { e.du = d; break; }
-    const R = dice(p.id + 'blade' + e.a[0]); if (p.lv > 1 && p.shopish && e.du >= .5 && R.is(p.zone === 'old' ? .62 : .42)) { const fh = (p.h - 4) / Math.max(1, p.lv - 1), hh = Math.min((p.lv - 1) * fh - .5, R.of([2.4, 3, 3.6, 4.2])), w = hh / 3, u = R.is(.5) ? .12 : e.len - .3, v = 4.6; if (hh > 1.7 && claims.take(box(e, u - .1, u + .3, e.du, e.du + w + .15), e.g + v - .1, e.g + v + hh + .1, 'blade', p.id, own(p))) e.blade = { u, v, hh, w, d: e.du }; }
+    for (const d of [1.56, .8, .5, .2]) if (d <= e.space && claims.take(box(e, 0, e.len, .02, d), e.g + 2.9, e.g + p.h + 1.2, 'front', p.id, own(p))) { e.du = d; break; }
+    const R = dice(p.id + 'blade' + e.a[0]); if (p.lv > 1 && p.shopish && e.du >= .5 && R.is(p.zone === 'old' ? .62 : .42)) { const fh = (p.h - 4) / Math.max(1, p.lv - 1), hh = Math.min((p.lv - 1) * fh - .5, R.of([2.4, 3, 3.6, 4.2])), w = hh / 3, u = R.is(.5) ? .12 : e.len - .3, v = 4.6; if (hh > 1.7 && e.du + w + .15 <= e.space && claims.take(box(e, u - .1, u + .3, e.du, e.du + w + .15), e.g + v - .1, e.g + v + hh + .1, 'blade', p.id, own(p))) e.blade = { u, v, hh, w, d: e.du }; }
   }
-  for (const p of plots) for (const e of p.E) if (!e.street && e.len > 2.5 && e.hide < p.h - 1.5) for (const d of [.62, .26]) if (d < roadRoom(e.a[0] + e.rx * e.len / 2, e.a[1] + e.rz * e.len / 2) + 1.2 && claims.take(box(e, .02, e.len - .02, .02, d), e.g + Math.max(e.hide, .1), e.g + p.h + 1, 'wall', p.id, own(p))) { e.ds = d; break; }
+  for (const p of plots) for (const e of p.E) if (!e.street && e.len > 2.5 && e.hide < p.h - 1.5) for (const d of [.62, .26]) if (d < roadRoom(e.a[0] + e.rx * e.len / 2, e.a[1] + e.rz * e.len / 2) && claims.take(box(e, .02, e.len - .02, .02, d), e.g + Math.max(e.hide, .1), e.g + p.h + 1, 'wall', p.id, own(p))) { e.ds = d; break; }
   for (const p of plots) { const m = centre(p.poly); cell(m[0], m[1]).plots.push(p); }
 
   // ---- helpers for everything loose

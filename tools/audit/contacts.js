@@ -24,7 +24,7 @@ export function contacts(T,terrain,route) {
     const p=route[dir].at(s)
     collisions.set(id,{name,detail,x,y,z,dir,s,lat:(x-p.x)*p.rx+(z-p.z)*p.rz,height:y-p.y})
   }
-  function insert(t,id,name,layer,box) {
+  function insert(t,id,name,layer,box,land) {
     const [x0,x1,y0,y1,z0,z1]=box
     const X=Math.floor(x0/3),Z=Math.floor(z0/3)
     if(layer==='ground'){
@@ -35,7 +35,9 @@ export function contacts(T,terrain,route) {
         if(!surfaces.has(k))surfaces.set(k,[])
         surfaces.get(k).push(surface)
       }
-      if(y1-y0<.4||name.endsWith('/road'))return
+      // A foundation goes into soil. Keep that terrain for the base ray,
+      // but never classify a sloping grid cell as a retaining wall.
+      if(land||y1-y0<.4||name.endsWith('/road'))return
     }
     const item={id,name,layer,box,tri:t.map(p=>p.clone())}
     for(let i=X;i<=Math.floor(x1/3);i++)for(let j=Z;j<=Math.floor(z1/3);j++){
