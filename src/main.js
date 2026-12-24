@@ -50,8 +50,9 @@ async function start() {
   function frame(dt, moving) {
     ctx.uniforms.time.value += dt; const s = rig.render(); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp') fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
     if (tickN++ % 20 === 0) cullMetro();
+    renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
-    ctx.sunRig.update(ride.pos, fwd); renderer.info.reset(); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
+    ctx.sunRig.update(ride.pos, fwd); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
     return s;
   }
   // load what is near before anything is shown

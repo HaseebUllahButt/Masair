@@ -108,5 +108,7 @@ export function groundMesh(d, mat, isRoad) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(d.pos, 3)); g.setAttribute('normal', attr(d.nor, 4, true));
   if (isRoad) { g.setAttribute('aRoad', attr(d.uv, 4)); g.setAttribute('aInfo', attr(d.col, 4, true)); } else { g.setAttribute('aUV', attr(d.uv, 2)); g.setAttribute('aCol', attr(d.col, 4, true)); g.setAttribute('aLay', attr(d.lay, 4)); }
   g.setIndex(attr(d.idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), d.radius);
-  const m = new THREE.Mesh(g, mat); m.position.set(...d.at); m.receiveShadow = true; m.castShadow = !isRoad; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); return m;
+  const m = new THREE.Mesh(g, mat); m.position.set(...d.at); m.receiveShadow = true; m.castShadow = !isRoad;
+  if (!isRoad) { m.onBeforeShadow = () => g.setDrawRange(0, d.walls); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } // flat land casts nothing
+  m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); return m;
 }
