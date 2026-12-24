@@ -1,6 +1,6 @@
 // The city round the rider: near cells in full detail, further cells without the small parts, far blocks behind.
 import * as THREE from 'three';
-import { cityMaterial, wireMaterial, toGeometry } from './material.js';
+import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.js';
 import { Trees } from './trees.js';
 import { CELL } from './layout.js';
 import { createLandmarks } from './landmarks.js';
@@ -16,7 +16,10 @@ export async function createCity(ctx) {
   const cells = plan.cells.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }; }), chunks = plan.chunks.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }; });
   const box = (c, half, p) => Math.hypot(Math.max(0, Math.abs(p.x - c.x) - half), Math.max(0, Math.abs(p.z - c.z) - half));
   const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(toGeometry(d.g), mat); m.position.set(...d.at); m.castShadow = m.receiveShadow = true; const { cast, mid } = d.g; m.userData.fine = true; m.onBeforeShadow = () => { m.geometry.setDrawRange(0, cast); }; m.onAfterShadow = () => { m.geometry.setDrawRange(0, m.userData.fine ? Infinity : mid); }; m.userData.detail = on => { if (m.userData.fine !== on) { m.userData.fine = on; m.geometry.setDrawRange(0, on ? Infinity : mid); } }; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.visible = false; return m; };
-  const drop = m => { if (!m) return; m.removeFromParent(); m.geometry?.dispose(); };
+  // near cells: the solid parts once more, before everything else, depth only
+  const first = depthFirst(mat), FIRST = 6; ctx.camera.layers.enable(FIRST);
+  const early = (m, n) => { const a = m.geometry, g = new THREE.BufferGeometry(); g.setAttribute('position', a.attributes.position); g.setAttribute('aux', a.attributes.aux); g.setIndex(a.index); g.boundingBox = a.boundingBox; g.boundingSphere = a.boundingSphere; g.setDrawRange(0, n); const e = new THREE.Mesh(g, first); e.name = 'depth first'; e.renderOrder = -10; e.layers.set(FIRST); e.matrixAutoUpdate = false; m.add(e); m.updateMatrixWorld(true); };
+  const drop = m => { if (!m) return; m.removeFromParent(); for (const c of m.children) c.geometry?.dispose(); m.geometry?.dispose(); };
   const send = (q, then) => { busy++; ask(q).then(d => { busy--; if (!gone) done.push([d, then]); }, e => { busy--; console.error(e); }); };
   let last = new THREE.Vector3(1e9, 0, 0), tick = 0, changed = true; const ahead = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, -1), prev = new THREE.Vector3(1e9, 0, 0);
 
@@ -26,7 +29,7 @@ export async function createCity(ctx) {
     for (const c of chunks) { const d = box(c, S / 2, p), k = d * fwd(c) * 1.1 + 90; if (d < view * 1.25 && !c.mesh && !c.busy && k < bs) { bs = k; best = [c, 2]; } }
     if (!best) return; const [c, l] = best;
     if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; c.mesh.userData.kind = 'far'; group.add(c.mesh); }); }
-    else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); } stats.build = Math.max(stats.build, d.ms); }); }
+    else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (!l && d.g) early(c.lod[l], d.g.cast); if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); } stats.build = Math.max(stats.build, d.ms); }); }
   }
   function sort(p) {
     for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const s = near && c.lod[0] ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; for (const l of [0, 1]) if (c.lod[l]) c.lod[l].visible = s === l; if (s === 0) c.lod[0].userData.detail?.(d < FINE);
@@ -46,7 +49,7 @@ export async function createCity(ctx) {
     },
     /** true when everything near and the view in front is there */
     ready(pos) { return !done.length && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > Math.min(view, 420) || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > 380 || c.mesh); },
-    dispose() { gone = true; worker.terminate(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); for (const m of lines) drop(m); cable.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
+    dispose() { gone = true; worker.terminate(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
   };
   let life = null; try { const { createLife } = await import('./life.js'); if (!ctx.route) { const { buildRoute } = await import('../core/route.js'); ctx.route = buildRoute(await ctx.loadMap('route')); } life = await createLife(ctx, group, mat, toGeometry, plan.walks); api.life = life; group.userData.peopleNear = life.near; } catch (e) { console.error('city life', e); }
   return api;

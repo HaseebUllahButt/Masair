@@ -28,11 +28,7 @@ export async function cityMaterial(ctx) {
       vA = vec4( wuv, tint.a, 0.0 ); vB = vec4( key.x, key.y, 0.0, 0.0 );
       if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; }
       else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( 5.0, key.y > 0.5 ? 5.2 : 7.0, uLamps ) + key.y * uLamps * 0.22; } // signs without tubes get a little light from the street
-      if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
-        #ifdef USE_INSTANCING
-          wp = ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xyz;
-        #endif
-        float sw = sin( uTime * 1.3 + wp.x * 0.35 + wp.z * 0.27 ) + 0.5 * sin( uTime * 3.1 + wp.x * 1.7 + wp.y ); transformed += vec3( 0.6, 0.25, 0.5 ) * sw * key.w * 0.0005; }`);
+      ${SWAY}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uSigns; uniform float uSky, uTall; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; vec3 bumpN; vec3 baseC;
       vec3 bulb( float k ) { return k < 3.5 ? mix( vec3( 1.0, 0.44, 0.13 ), vec3( 1.0, 0.72, 0.40 ), k / 3.0 ) : k < 5.5 ? vec3( 0.72, 0.90, 1.0 ) : k < 6.5 ? vec3( 1.0, 0.62, 0.22 ) : vec3( 0.30, 0.48, 1.0 ); }
@@ -73,6 +69,17 @@ export async function cityMaterial(ctx) {
   m.customProgramCacheKey = () => 'pindi-city'; m.userData.uniforms = u; return m;
 }
 
+const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
+        #ifdef USE_INSTANCING
+          wp = ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xyz;
+        #endif
+        float sw = sin( uTime * 1.3 + wp.x * 0.35 + wp.z * 0.27 ) + 0.5 * sin( uTime * 3.1 + wp.x * 1.7 + wp.y ); transformed += vec3( 0.6, 0.25, 0.5 ) * sw * key.w * 0.0005; }`;
+/** draws nothing but depth: near walls go first, so that rooms and walls behind them are never painted */
+export function depthFirst(city) {
+  const m = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); m.name = 'city depth'; m.customProgramCacheKey = () => 'pindi-city-first';
+  m.onBeforeCompile = s => { s.uniforms.uTime = city.userData.uniforms.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n attribute vec4 aux; uniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 key = aux; ' + SWAY); };
+  return m;
+}
 /** all wires: bands that always face the eye and are never thinner than a pixel. What is too thin for that turns see-through instead */
 export function wireMaterial(ctx) {
   const u = { uPx: { value: 1 / 500 } }, w = new THREE.MeshBasicMaterial({ color: 0x15130f, transparent: true, depthWrite: false }); w.name = 'city wires'; w.userData.uniforms = u; w.customProgramCacheKey = () => 'pindi-wires';
