@@ -12,10 +12,14 @@ try {
     mkdirSync(args.pictures,{recursive:true})
     await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+Number(s)+'.jpg',Buffer.from(data.split(',')[1],'base64')))
   }
-  await visit(page,'shot=1&q=high&s='+from)
+  await visit(page,'shot=1&q=high&s='+from+(args.metro?'&bare=1':''))
   const result=await page.evaluate(async ([from,to,pairs,metroOnly])=>{
     const {route,ctx,ground,city,ride,rig,THREE:T,part}=window.__game
-    if(!city||!ctx.metro)throw Error('missing scenery')
+    if(metroOnly){
+      const {buildMetro}=await import('/src/models/metro.js')
+      ctx.metro=buildMetro(await ctx.loadMap('metro'),ctx)
+      ctx.scene.add(ctx.metro)
+    }else if(!city||!ctx.metro)throw Error('missing scenery')
     const contacts=pairs?(await import('/tools/audit/contacts.js')).contacts(T,ctx.terrain,route):null
     const grid=new Map(), hits=new Map(), visits=[]
     const key=(x,z)=>x*65536+z
@@ -139,10 +143,10 @@ try {
       const pos=ride.pos
       const start=performance.now()
       do {
-        ground.update(pos,300,true);city.update(pos,.016)
+        ground.update(pos,300,true);city?.update(pos,.016)
         await new Promise(r=>setTimeout(r,1))
         if(performance.now()-start>9000)throw Error('loading '+s)
-      }while(!city.ready(pos)||!ground.ready())
+      }while((city&&!city.ready(pos))||!ground.ready())
       part('createStreet')?.update(.016,false,rig.render())
       ctx.scene.updateMatrixWorld(true)
       for(const root of ctx.scene.children)if(['ground','city','street','metro'].includes(root.name)){
@@ -165,7 +169,7 @@ try {
         }
       }
       visits.push(s)
-      if(metroOnly)break
+      if(metroOnly&&!window.saveRoadPicture)break
     }
     // A mouth also needs a reproducible camera position on the main road.
     for(const hit of hits.values()){

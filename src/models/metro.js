@@ -191,7 +191,8 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
       riseAt(x, y, z),
       access?.[i]?.map(([u,v,w])=>{
         const a=Math.PI-heading, end=v+(w<2?17:26);
-        return [u,v,w,riseAt(x+u*Math.cos(a)+end*Math.sin(a),y,z-u*Math.sin(a)+end*Math.cos(a))];
+        const heightAt = d => riseAt(x+u*Math.cos(a)+d*Math.sin(a),y,z-u*Math.sin(a)+d*Math.cos(a));
+        return [u,v,w,heightAt(end),heightAt(v)];
       }),
     );
     g.position.set(x, y - 9, z);
@@ -260,9 +261,23 @@ export function buildStation(length = 62, name = 'Saddar', includeDeck = true, r
     // Stair and moving stair, with a shared landing.
     const entrance = access?.find(([u])=>Math.sign(u)===s);
     if(access && !entrance) continue;
-    const [offset,z0,width,riseHere] = entrance ?? [s*9.6,-length/2+3,2,rise];
+    const [offset,z0,width,riseHere,landingRise] = entrance ?? [s*9.6,-length/2+3,2,rise];
     box((offset+s*(width-7.7))/2, 9.3, z0, Math.abs(offset)+width-7.7, 0.56, 3, 0xe1ded0, 0.05, 'concrete');
-    for(const side of [-1,1]) rod([s*7.7,10.6,z0+side*1.45],[offset+s*width,10.6,z0+side*1.45],.07,steel);
+    if (landingRise) {
+      const foot = 9 - landingRise - .4;
+      box(offset,(9.05+foot)/2,z0,1.2,9.05-foot,1.4,warm,.05,'concrete');
+    }
+    // Leave the exit into the stairs open. Anchor the landing rails to the slab.
+    for (const side of [-1,1]) {
+      const end = offset + s*(side<0 ? width : -width);
+      const z = z0 + side*1.45;
+      rod([s*7.7,10.6,z],[end,10.6,z],.07,steel);
+      const count = Math.max(1,Math.ceil(Math.abs(end-s*7.7)/2.4));
+      for (let j=0;j<=count;j++) {
+        const x = s*7.7+(end-s*7.7)*j/count;
+        rod([x,9.56,z],[x,10.6,z],.048,steel);
+      }
+    }
     for (const x of width<2?[Math.abs(offset)]:[Math.abs(offset)-.84, Math.abs(offset)+.84]) {
       const floor = 9 - riseHere,
         count = Math.ceil((riseHere + 0.6) / 0.2),
