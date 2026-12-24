@@ -1,0 +1,49 @@
+// The city round the rider: near cells in full detail, further cells without the small parts, far blocks behind.
+import * as THREE from 'three';
+import { cityMaterial, toGeometry } from './material.js';
+import { Trees } from './trees.js';
+import { CELL } from './roadside.js';
+
+export async function createCity(ctx) {
+  const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [62, 80, 96, 120][level], TREE = [28, 40, 52, 70][level];
+  const group = new THREE.Group(); group.name = 'city'; ctx.scene.add(group);
+  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), wait = new Map(); let serial = 0, busy = 0, gone = false;
+  const ask = q => new Promise((ok, no) => { q.key = ++serial; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => console.error('city worker', e.message);
+  const [mat, plan, index] = await Promise.all([cityMaterial(ctx), ask({ kind: 'plan' }), ctx.loadMap('index')]); (ctx.materials ??= {}).city = mat; const S = index.chunkSize ?? 256;
+  const trees = new Trees(group, mat, toGeometry, TREE), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
+  // what may be shown, and what is
+  const cells = plan.cells.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }; }), chunks = plan.chunks.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }; });
+  const box = (c, half, p) => Math.hypot(Math.max(0, Math.abs(p.x - c.x) - half), Math.max(0, Math.abs(p.z - c.z) - half));
+  const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(toGeometry(d.g), mat); m.position.set(...d.at); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.visible = false; return m; };
+  const drop = m => { if (!m) return; m.removeFromParent(); m.geometry?.dispose(); };
+  const send = (q, then) => { busy++; ask(q).then(d => { busy--; if (!gone) done.push([d, then]); }, e => { busy--; console.error(e); }); };
+  let last = new THREE.Vector3(1e9, 0, 0), tick = 0, changed = true; const ahead = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, -1), prev = new THREE.Vector3(1e9, 0, 0);
+
+  function wants(p) { // the most useful missing piece first
+    if (busy > 1) return; let best = null, bs = 1e9; const fwd = (c) => { const dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz) || 1; return 1.25 - .35 * (dx * dir.x + dz * dir.z) / l; };
+    for (const c of cells) { const d = box(c, CELL / 2, p), k = d * fwd(c); if (d < NEAR + 26 && !c.lod[0] && !c.busy[0] && k < bs) { bs = k; best = [c, 0]; } if (d < view && !c.lod[1] && !c.busy[1] && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
+    for (const c of chunks) { const d = box(c, S / 2, p), k = d * fwd(c) * 1.1 + 90; if (d < view * 1.25 && !c.mesh && !c.busy && k < bs) { bs = k; best = [c, 2]; } }
+    if (!best) return; const [c, l] = best;
+    if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; group.add(c.mesh); }); }
+    else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); } stats.build = Math.max(stats.build, d.ms); }); }
+  }
+  function sort(p) {
+    for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const s = near && c.lod[0] ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; for (const l of [0, 1]) if (c.lod[l]) c.lod[l].visible = s === l;
+      if (c.lod[0] && d > NEAR + 60) { drop(c.lod[0]); c.lod[0] = null; } if (c.lod[1] && d > view + 180) { drop(c.lod[1]); c.lod[1] = null; c.trees = null; trees.set(c.id, null); } }
+    for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
+  }
+  const api = {
+    group, stats, material: mat, trees,
+    update(pos, dt = .016) {
+      const t0 = performance.now(); if (prev.x < 1e8) { ahead.subVectors(pos, prev); ahead.y = 0; if (ahead.lengthSq() > 1e-4 && ahead.lengthSq() < 100) dir.lerp(ahead.normalize(), .1).normalize(); } prev.copy(pos); if (!ctx.uniforms?.time) mat.userData.uniforms.uTime.value += dt;
+      if (done.length) { const [d, then] = done.shift(); then(d); changed = true; sort(pos); } // one new piece per frame
+      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); } wants(pos); trees.update(pos, view); life?.update(pos, dt);
+      const t = performance.now() - t0; stats.upload = t; stats.worst = Math.max(stats.worst, t); const c = changed; changed = false; return c;
+    },
+    /** true when everything near and the view in front is there */
+    ready(pos) { return !done.length && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > Math.min(view, 420) || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > 380 || c.mesh); },
+    dispose() { gone = true; worker.terminate(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); life?.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
+  };
+  let life = null; try { const { createLife } = await import('./life.js'); life = await createLife(ctx, group, mat, toGeometry); api.life = life; } catch (e) { console.error('city life', e); }
+  return api;
+}

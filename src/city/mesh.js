@@ -1,0 +1,103 @@
+// Plain number crunching: collects flat-shaded quads for the one shared city material. Runs in the worker.
+// One vertex = position, normal, uv, colour (sRGB) + shade, and [layer, sign?, glow, sway].
+export const L = { PLASTER: 0, CONCRETE: 1, BRICK: 2, TILE: 3, SHUTTER: 4, WINDOW: 5, SHEET: 6, STONE: 7, WOOD: 8, CLOTH: 9, PAVE: 10, GROCERY: 11, CLOTHES: 12, MEDS: 13, KITCHEN: 14, METAL: 15, PHONES: 16, GOLD: 17, POSTERS: 18, PANEL: 19, BARK: 20, LEAF: 21, OFFICE: 22, STAIN: 23, FARWALL: 24, FARSHOP: 25, GRILLE: 26, ARCH: 27 };
+// metres covered by one repeat of each layer
+export const SIZE = [3, 3, 1.5, 1.1, 1.1, 1, 1.2, 1.6, 1.2, 1.5, 1.6, 2.4, 2.4, 2.4, 2.4, 2, 2, 2, 3, 2.4, 1.2, 1.6, 1, 3, 1, 1, 1, 1];
+
+export class Mesh {
+  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); }
+  room(n) {
+    const g = (T, k, o) => { const a = new T(n * k); if (o) a.set(o); return a; };
+    this.pos = g(Float32Array, 3, this.pos); this.nor = g(Int8Array, 4, this.nor); this.uv = g(Float32Array, 2, this.uv); this.col = g(Uint8Array, 4, this.col); this.aux = g(Uint8Array, 4, this.aux); this.cap = n;
+  }
+  v(x, y, z, nx, ny, nz, u, v, c, ao, layer, sign = 0, glow = 0, sway = 0) {
+    if (this.n === this.cap) this.room(this.cap * 2);
+    const i = this.n++, p = i * 3, q = i * 4;
+    this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z; this.nor[q] = nx * 127; this.nor[q + 1] = ny * 127; this.nor[q + 2] = nz * 127; this.uv[i * 2] = u; this.uv[i * 2 + 1] = v;
+    this.col[q] = c >> 16; this.col[q + 1] = c >> 8 & 255; this.col[q + 2] = c & 255; this.col[q + 3] = ao < 0 ? 0 : ao > 1 ? 255 : ao * 255;
+    this.aux[q] = layer; this.aux[q + 1] = sign; this.aux[q + 2] = glow; this.aux[q + 3] = sway; return i;
+  }
+  tri(a, b, c) { if (this.t + 3 > this.idx.length) { const o = this.idx; this.idx = new Uint32Array(o.length * 2); this.idx.set(o); } this.idx[this.t++] = a; this.idx[this.t++] = b; this.idx[this.t++] = c; }
+  quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
+  /** four corners, counter-clockwise from outside, uvs [u,v] each, shade per corner */
+  face(P, UV, c, ao, layer, sign = 0, glow = 0, sway = 0) {
+    const [a, b, d] = [P[0], P[1], P[P.length - 1]], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const i = this.n; for (let k = 0; k < P.length; k++) this.v(P[k][0], P[k][1], P[k][2], nx, ny, nz, UV[k][0], UV[k][1], c, ao.length ? ao[k] : ao, layer, sign, glow, sway);
+    for (let k = 1; k + 1 < P.length; k++) this.tri(i, i + k, i + k + 1);
+  }
+  done(ox, oy, oz) {
+    const n = this.n, big = n > 65535, pos = this.pos.slice(0, n * 3); let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < n * 3; i += 3) { const x = pos[i] -= ox, y = pos[i + 1] -= oy, z = pos[i + 2] -= oz; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    return n ? { pos, nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), aux: this.aux.slice(0, n * 4), idx: big ? this.idx.slice(0, this.t) : Uint16Array.from(this.idx.subarray(0, this.t)), box: [x0, y0, z0, x1, y1, z1] } : null;
+  }
+}
+
+/** A local frame standing on the ground: u to the right, v up, d outwards (towards the viewer). */
+export class Frame {
+  constructor(mesh, x, y, z, rx, rz) { this.m = mesh; this.o = [x, y, z]; this.rx = rx; this.rz = rz; this.nx = -rz; this.nz = rx; }
+  at(u, v, d) { return [this.o[0] + this.rx * u + this.nx * d, this.o[1] + v, this.o[2] + this.rz * u + this.nz * d]; }
+  sub(u, v, d, turn = 0) { const p = this.at(u, v, d), c = Math.cos(turn), s = Math.sin(turn); return new Frame(this.m, p[0], p[1], p[2], this.rx * c + this.nx * s, this.rz * c + this.nz * s); }
+  uv(mat, u, v) { const s = SIZE[mat.l]; return [u / s, -v / s]; }
+  /** upright wall piece facing out. ao = shade at the bottom and at the top */
+  wall(u0, u1, v0, v1, d, mat, a0 = 1, a1 = a0, fit) {
+    if (u1 - u0 < .01 || v1 - v0 < .01) return;
+    const t = fit ? [[0, fit[1]], [fit[0], fit[1]], [fit[0], 0], [0, 0]] : [this.uv(mat, u0, v0), this.uv(mat, u1, v0), this.uv(mat, u1, v1), this.uv(mat, u0, v1)];
+    this.m.face([this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)], t, mat.c, [a0, a0, a1, a1], mat.l, 0, mat.g ?? 0);
+  }
+  /** a sign picture: r = [x, y, w, h] in the sheet */
+  sign(u0, u1, v0, v1, d, r, size, glow, back = false) {
+    const e = 1.5, a = (r[0] + e) / size, b = (r[0] + r[2] - e) / size, c = (r[1] + e) / size, f = (r[1] + r[3] - e) / size;
+    const P = [this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)]; if (back) P.reverse();
+    this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0xffffff, 1, L.METAL, 1, glow);
+  }
+  /** box between two corners. skip = letters of faces to leave out: f(ront) b(ack) l r t(op) u(nderside) */
+  box(u0, u1, v0, v1, d0, d1, mat, skip = 'b', ao = 1, aoLow = ao) {
+    const P = (u, v, d) => this.at(u, v, d), T = (a, b) => this.uv(mat, a, b), m = this.m, c = mat.c, l = mat.l, g = mat.g ?? 0, s = [aoLow, aoLow, ao, ao];
+    if (!skip.includes('f')) m.face([P(u0, v0, d1), P(u1, v0, d1), P(u1, v1, d1), P(u0, v1, d1)], [T(u0, v0), T(u1, v0), T(u1, v1), T(u0, v1)], c, s, l, 0, g);
+    if (!skip.includes('b')) m.face([P(u1, v0, d0), P(u0, v0, d0), P(u0, v1, d0), P(u1, v1, d0)], [T(u1, v0), T(u0, v0), T(u0, v1), T(u1, v1)], c, s, l, 0, g);
+    if (!skip.includes('l')) m.face([P(u0, v0, d0), P(u0, v0, d1), P(u0, v1, d1), P(u0, v1, d0)], [T(d0, v0), T(d1, v0), T(d1, v1), T(d0, v1)], c, s, l, 0, g);
+    if (!skip.includes('r')) m.face([P(u1, v0, d1), P(u1, v0, d0), P(u1, v1, d0), P(u1, v1, d1)], [T(-d1, v0), T(-d0, v0), T(-d0, v1), T(-d1, v1)], c, s, l, 0, g);
+    if (!skip.includes('t')) m.face([P(u0, v1, d1), P(u1, v1, d1), P(u1, v1, d0), P(u0, v1, d0)], [T(u0, d1), T(u1, d1), T(u1, d0), T(u0, d0)], c, ao, l, 0, g);
+    if (!skip.includes('u')) m.face([P(u0, v0, d0), P(u1, v0, d0), P(u1, v0, d1), P(u0, v0, d1)], [T(u0, d0), T(u1, d0), T(u1, d1), T(u0, d1)], c, aoLow * .62, l, 0, g);
+  }
+  /** upright round thing with n sides; r1 = top radius */
+  tube(u, d, v0, v1, r0, r1, n, mat, cap = true, ao0 = 1, ao1 = 1) {
+    const P = (a, r, v) => this.at(u + Math.cos(a) * r, v, d + Math.sin(a) * r), w = 6.283 / n;
+    for (let i = 0; i < n; i++) { const a = -i * w, b = -(i + 1) * w; this.m.face([P(b, r1, v1), P(a, r1, v1), P(a, r0, v0), P(b, r0, v0)], [this.uv(mat, i * w * r1, v1), this.uv(mat, (i + 1) * w * r1, v1), this.uv(mat, (i + 1) * w * r0, v0), this.uv(mat, i * w * r0, v0)], mat.c, [ao1, ao1, ao0, ao0], mat.l, 0, mat.g ?? 0); }
+    if (cap) { const p = [], t = []; for (let i = 0; i < n; i++) { p.push(P(-i * w, r1, v1)); t.push([Math.cos(i * w) * r1 / SIZE[mat.l], Math.sin(i * w) * r1 / SIZE[mat.l]]); } this.m.face(p, t, mat.c, ao1, mat.l, 0, mat.g ?? 0); }
+  }
+  /** thin bar from a to b ([u, v, d]) with 4 sides */
+  bar(a, b, r, mat, ao = 1, sway = 0) { bar(this.m, this.at(...a), this.at(...b), r, mat, ao, sway); }
+}
+export function bar(m, a, b, r, mat, ao = 1, sway = 0, n = 4) {
+  let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; const l = Math.hypot(dx, dy, dz); if (l < 1e-4) return; dx /= l; dy /= l; dz /= l;
+  let ux, uy, uz; if (Math.abs(dy) > .95) { ux = 1; uy = 0; uz = 0; } else { ux = dz; uy = 0; uz = -dx; } let k = ux * dx + uy * dy + uz * dz; ux -= dx * k; uy -= dy * k; uz -= dz * k; k = Math.hypot(ux, uy, uz); ux /= k; uy /= k; uz /= k;
+  const vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux, s = SIZE[mat.l], r1 = mat.r1 ?? r;
+  for (let i = 0; i < n; i++) {
+    const p = (i + .5) * 6.2832 / n, q = (i + 1.5) * 6.2832 / n, c0 = Math.cos(p), s0 = Math.sin(p), c1 = Math.cos(q), s1 = Math.sin(q);
+    const A = [ux * c0 + vx * s0, uy * c0 + vy * s0, uz * c0 + vz * s0], B = [ux * c1 + vx * s1, uy * c1 + vy * s1, uz * c1 + vz * s1], w = r * 6.28 / n / s;
+    m.face([[a[0] + A[0] * r, a[1] + A[1] * r, a[2] + A[2] * r], [a[0] + B[0] * r, a[1] + B[1] * r, a[2] + B[2] * r], [b[0] + B[0] * r1, b[1] + B[1] * r1, b[2] + B[2] * r1], [b[0] + A[0] * r1, b[1] + A[1] * r1, b[2] + A[2] * r1]], [[i * w, 0], [i * w + w, 0], [i * w + w, -l / s], [i * w, -l / s]], mat.c, ao, mat.l, 0, mat.g ?? 0, sway);
+  }
+}
+
+/** Repeatable random numbers from any id. */
+export function dice(id) {
+  let h = 2166136261; for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const f = () => { h = Math.imul(h ^ h >>> 15, 2246822519); h = Math.imul(h ^ h >>> 13, 3266489917); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  f.of = a => a[f() * a.length | 0]; f.in = (a, b) => a + (b - a) * f(); f.is = p => f() < p; f(); return f;
+}
+/** Ear clipping for roofs. poly = [[x, z]...]; returns triangles as index triples, facing up. */
+export function clip(poly) {
+  let A = 0; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; A += p[0] * q[1] - q[0] * p[1]; }
+  const id = poly.map((_, i) => i); if (A > 0) id.reverse(); const out = []; // now clockwise in x,z = counter-clockwise from above
+  const cr = (a, b, c) => (poly[b][0] - poly[a][0]) * (poly[c][1] - poly[a][1]) - (poly[b][1] - poly[a][1]) * (poly[c][0] - poly[a][0]);
+  let guard = 0; while (id.length > 3 && guard++ < 4000) {
+    let hit = false; for (let i = 0; i < id.length; i++) {
+      const a = id[(i + id.length - 1) % id.length], b = id[i], c = id[(i + 1) % id.length]; if (cr(a, b, c) >= 0) continue;
+      let ok = true; for (const p of id) if (p !== a && p !== b && p !== c && cr(a, b, p) < 0 && cr(b, c, p) < 0 && cr(c, a, p) < 0) { ok = false; break; }
+      if (ok) { out.push(a, b, c); id.splice(i, 1); hit = true; break; }
+    } if (!hit) break;
+  }
+  if (id.length === 3) out.push(...id); return out;
+}

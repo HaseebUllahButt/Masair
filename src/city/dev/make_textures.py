@@ -160,6 +160,37 @@ for _ in range(46):
     dx = np.abs(xx * S - x0); dx = np.minimum(dx, S - dx); st = np.maximum(st, a * np.exp(-(dx / w) ** 2) * np.clip(1 - yy / ln, 0, 1))
 st += .16 * np.clip(1 - yy / .10, 0, 1); add(c * (1 - st[..., None] * [.9, 1.0, 1.08]), n, r)
 
+# 24 one bay of a far wall: window, frame and ledge on a white wall that the building colour tints
+im, d = canvas('#dcdcdc'); D = S * 2
+d.rectangle([250, 300, 774, 760], fill='#f4f1ea'); d.rectangle([276, 326, 748, 734], fill='#34444c'); d.rectangle([276, 326, 748, 420], fill='#22303a'); d.rectangle([500, 326, 524, 734], fill='#d9d5cb')
+d.rectangle([210, 262, 814, 300], fill='#ffffff'); d.rectangle([250, 300, 774, 340], fill='#4a4a4c'); d.rectangle([230, 760, 794, 790], fill='#f2f2f2'); d.rectangle([250, 790, 774, 812], fill='#a9a9a9'); d.rectangle([0, 0, D, 40], fill='#bdbdbd'); d.rectangle([0, 40, D, 62], fill='#8f8f8f')
+add(done(im), None, .7)
+# 25 one far shop: sign band, shutter, dark gap
+im, d = canvas('#d0ccc4'); d.rectangle([20, 60, D - 20, 330], fill='#e9e4d8'); d.rectangle([70, 130, 560, 250], fill='#b9553f'); d.rectangle([620, 150, 940, 230], fill='#4f7a72'); d.rectangle([0, 330, D, 400], fill='#5a5754')
+d.rectangle([60, 400, D - 60, D - 30], fill='#9aa0a0')
+for y in range(420, D - 40, 44): d.rectangle([60, y, D - 60, y + 12], fill='#757c7d')
+d.rectangle([0, D - 30, D, D], fill='#7a7670'); add(done(im), None, .6)
+# 26 window with steel bars and a curtain
+im, d = canvas('#2b373c'); d.rectangle([0, 0, D, D], fill='#3c4a4e'); d.rectangle([60, 0, 460, D], fill='#a89a80'); d.rectangle([120, 0, 180, D], fill='#94866d'); d.rectangle([260, 0, 330, D], fill='#94866d'); d.rectangle([0, 0, D, 110], fill='#232c31')
+bar = np.zeros((D, D), np.float32)
+b = Image.new('L', (D, D), 0); bd = ImageDraw.Draw(b)
+for x in range(64, D, 128): bd.rectangle([x - 9, 0, x + 9, D], fill=255)
+for y in (256, 512, 768): bd.rectangle([0, y - 9, D, y + 9], fill=255)
+for x in range(128, D, 256): bd.ellipse([x - 62, 450, x + 62, 574], outline=255, width=16)
+for x in (0, D - 40): bd.rectangle([x, 0, x + 40, D], fill=255)
+bd.rectangle([0, 0, D, 36], fill=255); bd.rectangle([0, D - 40, D, D], fill=255); bd.rectangle([D // 2 - 20, 0, D // 2 + 20, D], fill=255)
+sh = b.transform(b.size, Image.AFFINE, (1, 0, -14, 0, 1, -22)); im.paste('#1e272b', (0, 0), sh.point(lambda v: v // 2)); im.paste('#e7e2d6', (0, 0), b); h = done(b.convert('RGB'))[..., 0]
+add(done(im), h2n(h, 1.0), .35)
+# 27 arched window with wooden leaves, on a white wall
+im, d = canvas('#dedede'); d.pieslice([170, 60, 854, 744], 180, 360, fill='#ffffff'); d.rectangle([170, 400, 854, D], fill='#ffffff'); d.pieslice([232, 122, 792, 682], 180, 360, fill='#5b4a3a'); d.rectangle([232, 402, 792, D - 40], fill='#6f5238')
+for a in range(198, 360, 36): d.line([512, 402, 512 + 270 * np.cos(np.radians(a)), 402 + 270 * np.sin(np.radians(a))], fill='#e8dcc4', width=12)
+d.rectangle([232, 392, 792, 420], fill='#e8dcc4')
+for x0 in (246, 520):
+    d.rectangle([x0, 430, x0 + 258, D - 50], fill='#7d5d3f')
+    for y in range(450, D - 70, 30): d.rectangle([x0 + 26, y, x0 + 232, y + 14], fill='#4c3726')
+d.rectangle([505, 420, 519, D - 40], fill='#33251a'); d.rectangle([130, D - 40, D - 130, D], fill='#ffffff')
+add(done(im), None, .7)
+
 N = len(L); W = 6; HH = (N + W - 1) // W
 C = Image.new('RGB', (W * S, HH * S)); NN = Image.new('RGB', (W * S, HH * S))
 for i, (c, n, r) in enumerate(L):
