@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Pindi Ride: city</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#1a1620;color:#f6e6cb;font:14px system-ui}canvas{width:100%;height:100%;display:block}#n{position:fixed;left:12px;top:10px;text-shadow:0 1px 4px #000}a{color:inherit;margin-right:10px}</style>
+<canvas id="c"></canvas><div id="n"></div>
+<script type="module">
+// The city on the real road without bike or traffic. Drag to look, W A S D to walk, links jump to a place.
+import * as THREE from 'three';
+import { createCtx } from './src/core/ctx.js'; import { buildRoute } from './src/core/route.js'; import { createGround } from './src/core/chunks.js'; import { Post } from './src/look/post.js'; import { createCity } from './src/city/index.js'; import { buildMetro } from './src/models/metro.js';
+const q = new URLSearchParams(location.search), PLACES = { Saddar: 260, Marrir: 1420, 'Liaquat Bagh': 2150, 'Committee Chowk': 2780, 'Waris Khan': 3850, 'Chandni Chowk': 4650, Rehmanabad: 5700, '6th Road': 6700, Shamsabad: 7500, Faizabad: 8300 };
+const ctx = await createCtx(document.getElementById('c')), { renderer, scene, camera, quality } = ctx; ctx.route = buildRoute(await ctx.loadMap('route')); ctx.terrain = await ctx.loadMap('terrain'); const post = new Post(renderer, quality);
+const fit = () => { renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); post.resize(innerWidth, innerHeight); }; addEventListener('resize', fit); fit();
+const ground = await createGround(ctx), city = await createCity(ctx); scene.add(buildMetro(await ctx.loadMap('metro'), ctx));
+const at = new THREE.Vector3(), f = new THREE.Vector3(); let yaw = 0, pitch = 0; const go = s => { const p = ctx.route.north.at(s); at.set(p.x - p.rx * 3, p.y, p.z - p.rz * 3); yaw = Math.atan2(p.dx, -p.dz); ctx.sunRig.force = 3; }; go(+(q.get('s') ?? 5700));
+const n = document.getElementById('n'), info = document.createElement('div'); for (const [k, s] of Object.entries(PLACES)) { const a = document.createElement('a'); a.textContent = k; a.href = '#'; a.onclick = e => { e.preventDefault(); go(s); }; n.append(a); } n.append(info);
+const keys = {}; onkeydown = e => keys[e.key.toLowerCase()] = 1; onkeyup = e => keys[e.key.toLowerCase()] = 0; onpointermove = e => { if (e.buttons) { yaw -= e.movementX * .003; pitch += e.movementY * .003; } };
+let last = performance.now(), k = 0; renderer.setAnimationLoop(now => { const dt = Math.min(.1, (now - last) / 1000); last = now; f.set(Math.sin(yaw), 0, -Math.cos(yaw)); const v = (keys.shift ? 24 : 7) * dt; if (keys.w) at.addScaledVector(f, v); if (keys.s) at.addScaledVector(f, -v); if (keys.a) { at.x += f.z * v; at.z -= f.x * v; } if (keys.d) { at.x -= f.z * v; at.z += f.x * v; }
+  camera.position.set(at.x, at.y + 1.3, at.z); camera.lookAt(at.x + f.x, at.y + 1.3 + Math.sin(pitch), at.z + f.z); camera.updateMatrixWorld(); ctx.uniforms.time.value += dt; ground.update(at); city.update(at, dt); ctx.sunRig.update(at, f); renderer.info.reset(); post.render(scene, camera); if (++k % 20 === 0) info.textContent = `${renderer.info.render.calls} draws, ${(renderer.info.render.triangles / 1e3 | 0)}k triangles, city step at worst ${city.stats.worst.toFixed(1)} ms`; if (city.ready(at)) window.__ready = true; });
+window.__city = city;
+</script></html>

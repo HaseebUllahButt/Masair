@@ -5,7 +5,9 @@ export const L = { PLASTER: 0, CONCRETE: 1, BRICK: 2, TILE: 3, SHUTTER: 4, WINDO
 export const SIZE = [3, 3, 1.5, 1.1, 1.1, 1, 1.2, 1.6, 1.2, 1.5, 1.6, 2.4, 2.4, 2.4, 2.4, 2, 2, 2, 3, 2.4, 1.2, 1.6, 1, 3, 1, 1, 1, 1];
 
 export class Mesh {
-  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); }
+  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; }
+  /** what fn draws throws no shadow: flat pictures, room insides, thin rails */
+  hush(fn) { this.quiet++; fn(); this.quiet--; }
   room(n) {
     const g = (T, k, o) => { const a = new T(n * k); if (o) a.set(o); return a; };
     this.pos = g(Float32Array, 3, this.pos); this.nor = g(Int8Array, 4, this.nor); this.uv = g(Float32Array, 2, this.uv); this.col = g(Uint8Array, 4, this.col); this.aux = g(Uint8Array, 4, this.aux); this.cap = n;
@@ -17,7 +19,7 @@ export class Mesh {
     this.col[q] = c >> 16; this.col[q + 1] = c >> 8 & 255; this.col[q + 2] = c & 255; this.col[q + 3] = ao < 0 ? 0 : ao > 1 ? 255 : ao * 255;
     this.aux[q] = layer; this.aux[q + 1] = sign; this.aux[q + 2] = glow; this.aux[q + 3] = sway; return i;
   }
-  tri(a, b, c) { if (this.t + 3 > this.idx.length) { const o = this.idx; this.idx = new Uint32Array(o.length * 2); this.idx.set(o); } this.idx[this.t++] = a; this.idx[this.t++] = b; this.idx[this.t++] = c; }
+  tri(a, b, c) { if (this.quiet) { this.soft.push(a, b, c); return; } if (this.t + 3 > this.idx.length) { const o = this.idx; this.idx = new Uint32Array(o.length * 2); this.idx.set(o); } this.idx[this.t++] = a; this.idx[this.t++] = b; this.idx[this.t++] = c; }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   /** four corners, counter-clockwise from outside, uvs [u,v] each, shade per corner */
   face(P, UV, c, ao, layer, sign = 0, glow = 0, sway = 0) {
@@ -27,9 +29,9 @@ export class Mesh {
     for (let k = 1; k + 1 < P.length; k++) this.tri(i, i + k, i + k + 1);
   }
   done(ox, oy, oz) {
-    const n = this.n, big = n > 65535, pos = this.pos.slice(0, n * 3); let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    const n = this.n, big = n > 65535, hard = this.t, all = new (big ? Uint32Array : Uint16Array)(hard + this.soft.length); all.set(this.idx.subarray(0, hard)); all.set(this.soft, hard); const pos = this.pos.slice(0, n * 3); let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < n * 3; i += 3) { const x = pos[i] -= ox, y = pos[i + 1] -= oy, z = pos[i + 2] -= oz; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    return n ? { pos, nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), aux: this.aux.slice(0, n * 4), idx: big ? this.idx.slice(0, this.t) : Uint16Array.from(this.idx.subarray(0, this.t)), box: [x0, y0, z0, x1, y1, z1] } : null;
+    return n ? { pos, nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), aux: this.aux.slice(0, n * 4), idx: all, cast: hard, box: [x0, y0, z0, x1, y1, z1] } : null;
   }
 }
 
@@ -46,7 +48,8 @@ export class Frame {
     this.m.face([this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)], t, mat.c, [a0, a0, a1, a1], mat.l, 0, mat.g ?? 0);
   }
   /** a sign picture: r = [x, y, w, h] in the sheet */
-  sign(u0, u1, v0, v1, d, r, size, glow, back = false) {
+  sign(...a) { this.m.hush(() => this.picture(...a)); }
+  picture(u0, u1, v0, v1, d, r, size, glow, back = false) {
     const e = 1.5, a = (r[0] + e) / size, b = (r[0] + r[2] - e) / size, c = (r[1] + e) / size, f = (r[1] + r[3] - e) / size;
     const P = [this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)]; if (back) P.reverse();
     this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0xffffff, 1, L.METAL, 1, glow);

@@ -89,7 +89,7 @@ function side(F, e, h, S) {
   if (W > 7 && S.b.dist < 50 && e.k > -.6 && e.k < .55 && R.is(.45)) { const r = S.c.signs.rects[R.of(S.c.signs.boards)], w = Math.min(W * .8, 9), v = Math.max(3.2, h - w / 2 - 1.4); F.sign((W - w) / 2, (W + w) / 2, v, v + w / 2, .03, r, S.c.signs.size, 0); return; }
   const n = Math.max(1, Math.round(W / 5)), bw = W / n;
   if (S.b.dist < 75 && R.is(.42)) { // bare brick between a concrete frame, as many side walls are left
-    F.wall(0, W, fh * (R.is(.5) ? 1 : 0) + .5, h - .1, .015, m(L.BRICK, R.of([0xb0603f, 0xa65a40, 0xb96c4a])), .8, .95); const k = m(L.CONCRETE, 0xaaa195);
+    F.wall(0, W, fh * (R.is(.5) ? 1 : 0) + .5, h - .1, .015, m(L.BRICK, R.of([0xa56048, 0x9c5c46, 0xac6c50])), .8, .95); const k = m(L.CONCRETE, 0xaaa195);
     for (let f = 1; f <= lv; f++) F.box(0, W, f * fh - .28, f * fh, 0, .05, k, lod ? 'bltu' : 'b', 1); const q = Math.max(1, Math.round(W / 4)); for (let i = 0; i <= q; i++) { const u = Math.min(W - .3, i * W / q); F.box(u, u + .3, 0, h, 0, .05, k, 'btu', .95, .6); }
   }
   const col = Array.from({ length: n }, () => R.of([0, 1, 1, 2])); if (n > 1 && !col.some(Boolean)) col[0] = 1;
@@ -99,7 +99,8 @@ function side(F, e, h, S) {
 }
 
 /** a window or door set into the wall. kind 0 plain glass, 1 steel grille, 2 arched wood */
-function opening(F, u0, u1, v0, v1, S, kind = 0, hood = true) {
+function opening(F, ...a) { F.m.hush(() => pane(F, ...a)); }
+function pane(F, u0, u1, v0, v1, S, kind = 0, hood = true) {
   const d = S.lod ? .05 : .03, tr = m(L.PLASTER, S.trim);
   if (kind === 2) { F.wall(u0, u1, v0, v1, d, m(L.ARCH, S.skin.l === L.BRICK ? 0xe6cfa4 : shade(S.wall, 1.12)), .9, .8, [1, 1]); if (!S.lod) F.box(u0 - .08, u1 + .08, v0 - .1, v0, 0, .16, tr); return; }
   const nn = Math.max(1, Math.round((u1 - u0) / 1.5));
@@ -110,14 +111,16 @@ function opening(F, u0, u1, v0, v1, S, kind = 0, hood = true) {
   if (!kind) for (let i = 1; i < nn * 2; i++) { const u = u0 + (u1 - u0) * i / (nn * 2); F.box(u - .025, u + .025, v0, v1, .02, .08, fr, 'btu', .9); }
   if (hood) { F.box(u0 - .22, u1 + .22, v1 + .1, v1 + .2, 0, .55, tr, 'b', 1); }
 }
-function ac(F, u, v, S) {
+function ac(F, u, v, S) { F.m.hush(() => acUnit(F, u, v, S)); }
+function acUnit(F, u, v, S) {
   const w = .82, h = .56; if (S.lod) { F.box(u, u + w, v, v + h, .05, .4, m(L.METAL, 0xe4e0d4), 'blu'); return; }
   F.box(u, u + w, v, v + h, .1, .42, m(L.METAL, 0xe9e5da), '', .95); F.tube(u + .3, .425, v + h / 2 - .001, v + h / 2, .01, .01, 3, m(L.METAL, DARK), false);
   const c = F.sub(u + .32, v + h / 2, .43), k = 8, pts = [], t = []; for (let i = 0; i < k; i++) { const a = i / k * 6.283; pts.push(c.at(Math.cos(a) * .22, Math.sin(a) * .22, 0)); t.push([0, 0]); } F.m.face(pts, t, 0x34383a, .8, L.METAL); F.box(u + .6, u + .78, v + .08, v + h - .08, .42, .43, m(L.SHUTTER, 0xb8b4aa), 'b');
   for (const x of [u + .1, u + w - .1]) F.bar([x, v - .02, 0], [x, v - .02, .42], .02, m(L.METAL, 0x5a4a40)); F.bar([u + .7, v, .06], [u + .7, v - 1.1, .04], .018, m(L.METAL, 0xd8d2c4));
   F.m.face([F.at(u + .62, v - 1.7, .012), F.at(u + .74, v - 1.7, .012), F.at(u + .86, v - .05, .012), F.at(u + .5, v - .05, .012)], [[0, 0], [0, 0], [0, 0], [0, 0]], shade(S.wall, .74), 1, L.PLASTER); // drip stain
 }
-function railing(F, u0, u1, v, d, S, kind, h = .95) {
+function railing(F, u0, u1, v, d, S, kind, h) { if (kind === 'solid') rail(F, u0, u1, v, d, S, kind, h); else F.m.hush(() => rail(F, u0, u1, v, d, S, kind, h)); }
+function rail(F, u0, u1, v, d, S, kind, h = .95) {
   const col = m(L.METAL, S.rail ??= S.R.of([0x2f3a38, 0xe9e2cf, 0x6d1a2a, 0x1e4f86, 0x3d3a3c])), lo = S.lod;
   if (kind === 'solid') { F.box(u0, u1, v, v + h, d - .12, d, S.par ??= m(S.R.is(.5) ? L.TILE : L.PLASTER, S.R.of([S.trim, S.accent, S.wall, 0xd9cdb4])), lo ? 'bu' : 'u', 1); return; }
   if (lo) { F.box(u0, u1, v + h - .1, v + h, d - .04, d, col, 'bu'); F.box(u0, u1, v + h * .4, v + h * .5, d - .04, d, col, 'bu'); return; }
@@ -147,7 +150,7 @@ function front(F, e, h, S, main) {
       for (let i = 0; i <= n * 2; i++) { const u = Math.min(W - .05, i * bw / 2); if (!lod) F.box(u, u + .06, v + sp, vt, 0, .1, m(L.METAL, 0xc9ccca), 'btu'); } if (!lod) F.box(0, W, v + sp + (fh - sp) * .62, v + sp + (fh - sp) * .62 + .05, 0, .09, m(L.METAL, 0xc9ccca), 'b'); F.box(0, W, v - .02, v + .1, 0, .16, m(L.PANEL, S.trim), 'bu');
       if (!lod) for (let i = 0; i < n * 2; i++) if (R.is(.12)) F.wall(i * bw / 2 + .06, (i + 1) * bw / 2, v + sp, vt, .012, m(L.OFFICE, 0xffe2b0, 60), 1);
     } else {
-      F.wall(0, W, v, vt, 0, bare ? m(L.BRICK, 0xb5603f) : last && S.skin.l === L.PLASTER ? m(L.STAIN, S.wall) : S.skin, .96, .78, last && !bare && S.skin.l === L.PLASTER ? [W / 4, 1] : undefined);
+      F.wall(0, W, v, vt, 0, bare ? m(L.BRICK, 0xa86048) : last && S.skin.l === L.PLASTER ? m(L.STAIN, S.wall) : S.skin, .96, .78, last && !bare && S.skin.l === L.PLASTER ? [W / 4, 1] : undefined);
       F.box(0, W, v - .14, v + .1, 0, S.style === 'house' ? .14 : .32, m(bandL === L.TILE ? L.PLASTER : bandL, S.style === 'frame' ? 0xa79f94 : S.trim), 'b', 1);
       if (S.style === 'old' && !lod) { F.box(0, W, v - .26, v - .14, 0, .18, m(L.PLASTER, shade(S.trim, .92)), 'b', .9); const k = Math.round(W / .4); for (let i = 0; i < k; i++) F.box((i + .3) * W / k, (i + .6) * W / k, v - .38, v - .26, 0, .15, m(L.PLASTER, S.trim), 'bt', .9); }
       const bal = S.style !== 'frame' && R.is(S.style === 'old' ? .6 : .55), from = R.of([0, 0, 1]), to = Math.min(n, from + R.of([1, 2, n]));
@@ -168,7 +171,7 @@ function front(F, e, h, S, main) {
     // office signs over the first floors: the dense part of Pindi
     if (S.shopish && S.style !== 'old' || S.shopish && f === 1) for (let i = 0; i < n; i++) {
       const real = spare.shift(), p = (f === 1 ? .8 : f === 2 ? .46 : .2) * (zone === 'north' ? .85 : 1); if (!real && !R.is(p)) continue;
-      const g = real ? groupOf(real.kind) : R.of(['office', 'office', 'health', 'phone', 'cloth', 'home']), id = real ? G.names[signKey(real.name)] ?? R.of(G.group[g]) : R.of(G.group[g]), w = Math.min(bw - .25, R.of([2.4, 3, 3.3])), sh = w / 4, D = S.style === 'gallery' ? 1.38 : S.style === 'glass' ? .12 : .34, u = i * bw + (bw - w) / 2, y = S.style === 'gallery' ? v + .08 : v - sh * .3;
+      const g = real ? groupOf(real.kind) : R.of(['office', 'office', 'health', 'phone', 'cloth', 'home']), id = real ? G.names[signKey(real.name)] ?? R.of(G.group[g]) : R.of(G.group[g]), w = Math.min(bw - .25, R.of([2.4, 3, 3.3])), sh = w / 4, D = S.style === 'gallery' ? 1.38 : S.style === 'glass' ? .12 : .34, u = i * bw + (bw - w) / 2, y = S.style === 'gallery' ? v + .1 : v + .12;
       board(F, u, u + w, y, y + sh, D, D + .12, id, S, R.is(.4) ? 70 : 0); hang++;
     }
   }
@@ -203,7 +206,7 @@ function shops(F, e, W, n, bw, gh, S) {
     // sign band: the board's own colour fills the whole bay
     const bg = parseInt(G.rects[id][4].slice(1), 16); F.box(a - .1, z + .1, head + .02, gh - .13, .02, D, m(L.PANEL, shade(bg, .92)), lod ? 'blu' : 'b', 1); F.sign((a + z - sw) / 2, (a + z + sw) / 2, head + .06, head + .06 + sh, D + (lod ? .03 : .012), G.rects[id], G.size, q.is(.62) ? 120 : 20);
     if (!lod && q.is(.5)) for (let k = 0; k < 3; k++) { const x = a + w * (k + .5) / 3; F.bar([x, gh - .1, D], [x, gh + .02, D + .4], .014, m(L.METAL, DARK)); F.box(x - .07, x + .07, gh - .02, gh + .05, D + .34, D + .46, m(L.METAL, 0xffe0a8, 200), 'b'); }
-    if (!open) { const sc = q.of(SHUT), half = q.is(.16) ? 1.0 : 0; F.wall(a, z, step + half, head, -.2, m(L.SHUTTER, sc), .72, .6); if (half) F.wall(a, z, step, step + half, -.6, m(INSIDE[grp], 0xffffff, 40), .5, .4, [w / 2.4, .4]); if (!lod) { F.box(a, z, step + half, step + half + .09, -.2, -.12, m(L.METAL, shade(sc, .6)), 'b'); F.box(a, z, head - .28, head, -.2, .02, m(L.METAL, shade(sc, .8)), 'bt', .8); for (const x of [a + .3, z - .4]) F.box(x, x + .1, step + .12, step + .2, -.16, -.1, m(L.METAL, 0xd8b24a), 'b'); if (q.is(.3)) F.wall(a + w * .1, a + w * .1 + 1, step + .7, step + 1.7, -.17, m(L.POSTERS, 0xffffff), .8, .8, [.4, .4]); } continue; }
+    F.m.quiet++; if (!open) { const sc = q.of(SHUT), half = q.is(.16) ? 1.0 : 0; F.wall(a, z, step + half, head, -.2, m(L.SHUTTER, sc), .72, .6); if (half) F.wall(a, z, step, step + half, -.6, m(INSIDE[grp], 0xffffff, 40), .5, .4, [w / 2.4, .4]); if (!lod) { F.box(a, z, step + half, step + half + .09, -.2, -.12, m(L.METAL, shade(sc, .6)), 'b'); F.box(a, z, head - .28, head, -.2, .02, m(L.METAL, shade(sc, .8)), 'bt', .8); for (const x of [a + .3, z - .4]) F.box(x, x + .1, step + .12, step + .2, -.16, -.1, m(L.METAL, 0xd8b24a), 'b'); if (q.is(.3)) F.wall(a + w * .1, a + w * .1 + 1, step + .7, step + 1.7, -.17, m(L.POSTERS, 0xffffff), .8, .8, [.4, .4]); } F.m.quiet--; continue; }
     const il = INSIDE[grp], glow = q.of([60, 80, 100]), dep = lod ? .5 : q.in(1.8, 2.6), warm = grp === 'health' || grp === 'phone' || bank ? 0xf4f8ff : 0xffe6bd;
     F.wall(a, z, step, head, -dep, m(il, bank ? 0xe8dcc4 : warm, glow), .8, 1, [Math.max(1, Math.round(w / 2.4)), 1]);
     if (!lod) { // room: floor, ceiling, sides, a lamp, a counter
@@ -214,8 +217,8 @@ function shops(F, e, W, n, bw, gh, S) {
       else { F.box(a + .15, z - 1, step, step + .95, -.95, -.35, m(q.is(.5) ? L.TILE : L.WOOD, q.of([0xd9cdb4, WOOD, accent])), 'b', .9, .6); F.box(a + .1, z - .95, step + .95, step + 1, -1, -.3, m(L.STONE, 0x8d8a86), 'b', 1); }
       if (q.is(.34)) P.person(F, a + w * q.in(.3, .7), step, -dep * .6, q, 'stand', 0);
     } else F.wall(a, z, head - .5, head, -.2, m(L.PLASTER, 0x3a342e), .6);
-    if (q.is(/food|tea|grocery|cloth/.test(grp) ? .55 : .22)) P.awning(F, a, z, head + .02, D, q, lod, Math.min(2.1, S.space - .7));
-    if (!lod && S.space > 2.4) P.goods(F, a, z, .95, grp, q);
+    F.m.quiet--; if (q.is(/food|tea|grocery|cloth/.test(grp) ? .55 : .22)) P.awning(F, a, z, head + .02, D, q, lod, Math.min(2.1, S.space - .7));
+    if (!lod && S.space > 2.4) F.m.hush(() => P.goods(F, a, z, .95, grp, q));
   }
 }
 

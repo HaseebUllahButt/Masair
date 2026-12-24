@@ -60,7 +60,7 @@ function sign(en, ur, grp, style, w = 512, h = 128) {
     g.strokeStyle = ac; g.lineWidth = 6; g.strokeRect(x + 7, y + 7, w - 14, h - 14); g.fillStyle = fg;
     if (ur) { fit(ur, urd, w - 60, 72, x + w / 2, y + 45, 'center', true); fit(E + '   ' + phoneNo(), latC, w - 60, 25, x + w / 2, y + 100, 'center', false); } else fit(E, lat, w - 60, 54, x + w / 2, y + h / 2, 'center', false);
   } else { // English over Urdu, stripe on the side
-    g.fillStyle = ac; g.fillRect(x + w - 26, y, 26, h); g.fillStyle = fg; fit(E, lat, w - 60, ur ? 40 : 58, x + 18, y + (ur ? 34 : h / 2), 'left', false); if (ur) fit(ur, urd, w - 60, 56, x + w - 40, y + 88, 'right', true);
+    g.fillStyle = ac; g.fillRect(x + w - 26, y, 26, h); g.fillStyle = fg; fit(E, lat, w - 60, ur ? 34 : 58, x + 18, y + (ur ? 36 : h / 2), 'left', false); if (ur) fit(ur, urd, w - 60, 56, x + w - 40, y + 88, 'right', true);
   }
   g.restore(); out.rects.push([...r, bg]); return out.rects.length - 1;
 }

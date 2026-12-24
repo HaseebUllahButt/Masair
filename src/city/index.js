@@ -14,7 +14,7 @@ export async function createCity(ctx) {
   // what may be shown, and what is
   const cells = plan.cells.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }; }), chunks = plan.chunks.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }; });
   const box = (c, half, p) => Math.hypot(Math.max(0, Math.abs(p.x - c.x) - half), Math.max(0, Math.abs(p.z - c.z) - half));
-  const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(toGeometry(d.g), mat); m.position.set(...d.at); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.visible = false; return m; };
+  const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(toGeometry(d.g), mat); m.position.set(...d.at); m.castShadow = m.receiveShadow = true; const cast = d.g.cast; m.onBeforeShadow = () => { m.geometry.setDrawRange(0, cast); }; m.onAfterShadow = () => { m.geometry.setDrawRange(0, Infinity); }; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.visible = false; return m; };
   const drop = m => { if (!m) return; m.removeFromParent(); m.geometry?.dispose(); };
   const send = (q, then) => { busy++; ask(q).then(d => { busy--; if (!gone) done.push([d, then]); }, e => { busy--; console.error(e); }); };
   let last = new THREE.Vector3(1e9, 0, 0), tick = 0, changed = true; const ahead = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, -1), prev = new THREE.Vector3(1e9, 0, 0);

@@ -9,7 +9,7 @@ async function bitmap(name, w) { const b = await (await fetch(url + name)).blob(
 async function stack(name, size, srgb, renderer) {
   const im = await bitmap(name), c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(size * size * 4 * LAYERS);
   for (let i = 0; i < LAYERS; i++) { g.drawImage(im, i % ACROSS * TILE, Math.floor(i / ACROSS) * TILE, TILE, TILE, 0, 0, size, size); data.set(g.getImageData(0, 0, size, size).data, i * size * size * 4); if (i % 3 === 2) await new Promise(r => setTimeout(r)); }
-  im.close(); const t = new THREE.DataArrayTexture(data, size, size, LAYERS); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); t.image.data = null; return t;
+  im.close(); const t = new THREE.DataArrayTexture(data, size, size, LAYERS); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); t.image.data = null; return t;
 }
 
 export async function cityMaterial(ctx) {
@@ -31,13 +31,14 @@ export async function cityMaterial(ctx) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uSigns; uniform float uLit, uSky; varying vec3 vTint; varying float vShade; varying vec2 vWuv; varying float vGlow; flat varying float vLayer; flat varying float vSign; vec3 bumpN; vec3 baseC;`)
       .replace('#include <map_fragment>', `
-        vec3 wuvl = vec3( vWuv, floor( vLayer + 0.5 ) ); vec4 wallT = texture( uWalls, wuvl ); bumpN = texture( uBumps, wuvl ).xyz; vec3 signT = texture( uSigns, vWuv ).rgb;
-        baseC = vSign > 0.5 ? signT : wallT.rgb * vTint; if ( vSign > 0.5 ) bumpN = vec3( 0.5, 0.5, 0.42 );
+        vec3 wuvl = vec3( vWuv, floor( vLayer + 0.5 ) ); vec2 gx = dFdx( vWuv ), gy = dFdy( vWuv ); float farOff = length( vViewPosition );
+        if ( vSign > 0.5 ) { baseC = textureGrad( uSigns, vWuv, gx, gy ).rgb; bumpN = vec3( 0.5, 0.5, 0.42 ); } // only the picture that is needed is read
+        else { baseC = textureGrad( uWalls, wuvl, gx, gy ).rgb * vTint; bumpN = farOff < 70.0 ? textureGrad( uBumps, wuvl, gx, gy ).xyz : vec3( 0.5, 0.5, abs( vLayer - 22.0 ) < 0.5 ? 0.12 : 0.75 ); }
         diffuseColor.rgb *= baseC;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( bumpN.z, 0.06, 1.0 );')
       .replace('#include <normal_fragment_maps>', `
         { vec3 e0 = dFdx( vViewPosition ), e1 = dFdy( vViewPosition ); vec2 t0 = dFdx( vWuv ), t1 = dFdy( vWuv ); vec3 q0 = cross( e1, normal ), q1 = cross( normal, e0 ); vec3 T = - ( q0 * t0.x + q1 * t1.x ), B = - ( q0 * t0.y + q1 * t1.y ); float dt = max( dot( T, T ), dot( B, B ) ), sc = dt > 0.0 ? inversesqrt( dt ) : 0.0;
-          vec2 bn = ( bumpN.xy * 2.0 - 1.0 ) * smoothstep( 90.0, 20.0, length( vViewPosition ) ); normal = normalize( normal + ( T * bn.x - B * bn.y ) * sc * faceDirection ); }`)
+          vec2 bn = ( bumpN.xy * 2.0 - 1.0 ) * smoothstep( 65.0, 20.0, farOff ); normal = normalize( normal + ( T * bn.x - B * bn.y ) * sc * faceDirection ); }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         if ( vSign < 0.5 && ( abs( vLayer - 22.0 ) < 0.5 || abs( vLayer - 5.0 ) < 0.5 ) ) material.specularColor = vec3( 0.20 );`)
       .replace('#include <aomap_fragment>', `
@@ -50,7 +51,7 @@ export async function cityMaterial(ctx) {
           #endif
           reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.28, 0.25, 0.07 ); }
         #endif
-        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= mix( 0.5, 0.82, vShade ); reflectedLight.directSpecular *= mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) );`)
+        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= mix( 0.42, 0.70, vShade ); reflectedLight.directSpecular *= mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) );`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vGlow * vGlow * 5.0 * uLit;`);
   };
   m.customProgramCacheKey = () => 'pindi-city'; m.userData.uniforms = u; return m;
