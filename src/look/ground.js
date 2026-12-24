@@ -16,8 +16,10 @@ async function stack(names, size, srgb, aniso) {
 const NOISE = /* glsl */`float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`;
 // sky light reaches a spot only where it can see the sky
 const AO = /* glsl */`
-  reflectedLight.indirectDiffuse *= mix( vSky * vSky * 0.45 + vSky * 0.55, 1.0, 0.10 );
-  reflectedLight.indirectSpecular *= smoothstep( 0.10, 0.85, vSky ) * 0.85 + 0.15;`;
+  // the open sky and the sunlit walls across the street both light the shade
+  reflectedLight.indirectDiffuse *= mix( vSky * vSky * 0.45 + vSky * 0.55, 1.0, 0.12 ) * vec3( 2.20, 2.08, 1.98 );
+  reflectedLight.indirectSpecular *= smoothstep( 0.10, 0.85, vSky ) * 0.85 + 0.15;
+  reflectedLight.directDiffuse *= mix( 1.25, 2.5, smoothstep( 0.3, 0.9, inverseTransformDirection( normal, viewMatrix ).y ) ); // a low sun still warms the ground, as the eye remembers it`;
 
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [2, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
@@ -44,10 +46,10 @@ export async function groundMaterials(ctx) {
         float oil = exp( - pow( lc / 0.34, 2.0 ) ) * smoothstep( 0.25, 0.8, w0.b );
         float edge = smoothstep( 1.5, 0.05, hw - abs( lat ) ), dust = edge * ( 0.35 + 0.65 * w0.b ) * mix( 1.0, 0.55, route );
         float age = w0.b * 0.6 + w1.b * 0.4;
-        vec3 tar = a * mix( vec3( 0.55, 0.575, 0.62 ), vec3( 0.80, 0.80, 0.81 ), age );
-        tar *= 1.0 - 0.30 * w0.r; tar *= 1.0 - 0.42 * w0.g * mix( 0.5, 1.0, w1.b ); tar *= 1.0 - 0.16 * track; tar *= 1.0 - 0.34 * oil;
+        vec3 tar = a * mix( vec3( 1.12, 1.08, 1.04 ), vec3( 1.50, 1.42, 1.32 ), age );
+        tar *= 1.0 - 0.30 * w0.r; tar *= 1.0 - 0.42 * w0.g * mix( 0.5, 1.0, w1.b ); tar *= 1.0 - 0.13 * track; tar *= 1.0 - 0.30 * oil;
         tar = mix( tar, vec3( 0.150, 0.118, 0.088 ) * ( 0.7 + a * 2.0 ), clamp( dust * 0.62 + ( 1.0 - route ) * 0.10 * age, 0.0, 0.8 ) );
-        float rough = mix( 0.60, 0.72, age ); rough = mix( rough, 0.385, track * 0.85 ); rough = mix( rough, 0.42, w0.r * 0.55 ); rough = mix( rough, 0.30, oil * 0.55 ); rough = mix( rough, 0.92, clamp( dust * 1.2, 0.0, 1.0 ) ); rough += w0.g * 0.2;
+        float rough = mix( 0.64, 0.76, age ); rough = mix( rough, 0.47, track * 0.75 ); rough = mix( rough, 0.50, w0.r * 0.55 ); rough = mix( rough, 0.42, oil * 0.5 ); rough = mix( rough, 0.92, clamp( dust * 1.2, 0.0, 1.0 ) ); rough += w0.g * 0.2;
         // paint: warm cream lines, a little worn
         float paint = 0.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
         if ( vType < 1.5 ) {

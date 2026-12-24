@@ -220,7 +220,7 @@ export function buildChunk(id, net, near, route) {
   }
 
   // ---------- the land ----------
-  const N = hasRoute ? 64 : 24, st = S / N, cutAt = new Uint8Array((N + 1) * (N + 1)), idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
+  const N = hasRoute ? 64 : 16, st = S / N, cutAt = new Uint8Array((N + 1) * (N + 1)), idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
   for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) Y[(j + 1) * (N + 3) + i + 1] = net.floor(x0 + i * st, z0 + j * st);
   const parks = near.flatMap(c => c.areas).filter(a => a.poly && /park|garden|grass|cemet|grave|pitch|playground|recreation|wood|forest|golf|scrub/.test(a.kind));
   const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };

@@ -23,7 +23,7 @@ export async function createGround(ctx) {
     for (const [id, c] of live) { if (!c.done) continue; const [i, j] = id.split('_').map(Number), d = Math.hypot((i + 0.5) * S - pos.x, (j + 0.5) * S - pos.z) - S * 0.6; if (d > view + 220) { live.delete(id); for (const f of listeners.drop) f(c); if (c.group) { c.group.removeFromParent(); c.group.traverse(o => o.isMesh && o.geometry.dispose()); } } }
     let n = 0; while (queue.length && (burst || n < 1)) { // one new chunk per frame, so nothing stutters
       const d = queue.shift(), c = live.get(d.id); n++; if (!c) continue; const g = new THREE.Group(); g.name = 'ground ' + d.id;
-      if (d.road) g.add(groundMesh(d.road, mats.road, true)); if (d.hard) g.add(groundMesh(d.hard, mats.hard, false));
+      if (d.road) g.add(groundMesh(d.road, mats.road, true)); if (d.hard) { const m = groundMesh(d.hard, mats.hard, false); m.castShadow = d.hasRoute; g.add(m); } // open land has nothing to cast
       group.add(g); Object.assign(c, { group: g, done: true, slots: d.slots, hasRoute: d.hasRoute }); for (const f of listeners.add) f(c);
     }
     return n > 0;

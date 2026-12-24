@@ -9,7 +9,7 @@ export const SHADOW_ONLY = 3; // casts a shadow but is not drawn (the rider in f
 
 export class Sun {
   constructor(scene, quality) {
-    this.near = this.make(scene, quality.shadow, quality.shadowNear, 15, 170, 60); this.near.color.copy(P.sunLight); this.near.intensity = P.sunPower;
+    this.near = this.make(scene, quality.shadow, quality.shadowNear, 11, 170, 60); this.near.color.copy(P.sunLight); this.near.intensity = P.sunPower;
     this.far = this.make(scene, quality.shadowFarSize, quality.shadowFar, quality.shadowFar * 0.34, 330, 420); this.far.color.setRGB(0, 0, 0); this.far.intensity = 1e-6;
     // three lets a shadow camera choose its layers only when one above 0 is set: 5 is an unused one
     this.far.shadow.camera.layers.enable(5); this.near.shadow.camera.layers.enable(DYNAMIC_LAYER); this.near.shadow.camera.layers.enable(SHADOW_ONLY);

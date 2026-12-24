@@ -13,8 +13,8 @@ export function patchShaders() {
   ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity;\n varying vec3 vHaze;\n ${HAZE_GLSL}\n#endif`;
   ShaderChunk.fog_fragment = /* glsl */`#ifdef USE_FOG
     float hazeD = length( vHaze ); vec3 hazeV = vHaze / max( hazeD, 1e-4 );
-    float hazeF = 1.0 - exp( - pow( hazeD * ${P.fogDensity.toFixed(6)}, 1.25 ) );
-    gl_FragColor.rgb = mix( gl_FragColor.rgb, hazeColor( hazeV ), hazeF * 0.94 );
+    float hazeF = 1.0 - exp( - pow( hazeD * ${P.fogDensity.toFixed(6)}, ${P.fogPower.toFixed(3)} ) );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, hazeColor( hazeV ), hazeF * 0.92 );
   #endif`;
 
   // --- sun shadow: a sharp map round the rider (light 0) and a wide one behind it (light 1) ---
@@ -33,7 +33,10 @@ export function patchShaders() {
         a.z += directionalLightShadows[ 0 ].shadowBias; b.z += directionalLightShadows[ 1 ].shadowBias;
         float wa = edgeIn( a.xy ), wb = edgeIn( b.xy ), s = 1.0;
         if ( wb > 0.0 && wa < 1.0 && b.z < 1.0 ) s = mix( 1.0, tent3( directionalShadowMap[ 1 ], b, directionalLightShadows[ 1 ].shadowMapSize ), wb );
-        if ( wa > 0.0 && a.z < 1.0 ) s = mix( s, tent3( directionalShadowMap[ 0 ], a, directionalLightShadows[ 0 ].shadowMapSize ), wa );
+        if ( wa > 0.0 && a.z < 1.0 ) {
+          // the low sun stretches this map's rows along the road: two looks, a row apart, keep long edges straight
+          vec2 z = directionalLightShadows[ 0 ].shadowMapSize; vec3 o = vec3( 0.0, 1.1 / z.y, 0.0 );
+          s = mix( s, 0.5 * ( tent3( directionalShadowMap[ 0 ], a - o, z ) + tent3( directionalShadowMap[ 0 ], a + o, z ) ), wa ); }
         return s;
       }
     #endif

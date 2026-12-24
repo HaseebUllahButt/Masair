@@ -16,6 +16,6 @@ export async function createCtx(canvas) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.1, 2600);
   camera.layers.enable(DYNAMIC_LAYER);
   scene.fog = new THREE.FogExp2(P.fogAway, P.fogDensity); // the real haze lives in look/chunks.js
-  const sky = createSky(renderer, scene, quality), sun = new Sun(scene, quality);
-  return { scene, camera, renderer, quality, sun: sun.near, sunRig: sun, sky, materials: {}, loadMap, uniforms: { time: { value: 0 } }, dynamicLayer: DYNAMIC_LAYER, shadowLayer: SHADOW_ONLY };
+  const time = { value: 0 }, sky = createSky(renderer, scene, quality, time), sun = new Sun(scene, quality);
+  return { scene, camera, renderer, quality, sun: sun.near, sunRig: sun, sky, materials: {}, loadMap, uniforms: { time }, dynamicLayer: DYNAMIC_LAYER, shadowLayer: SHADOW_ONLY };
 }

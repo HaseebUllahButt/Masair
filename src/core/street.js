@@ -1,7 +1,7 @@
 // Things on the median: fence, lamps, flower pots. The real models stand near the rider; further away
 // light copies take over, so a kilometre of fence costs almost nothing.
 import * as THREE from 'three';
-const NEAR = 38;
+const NEAR = 30;
 
 function cheapFence() {
   const p = [], c = [], n = []; const b = (x0, y0, z0, x1, y1, z1, col) => { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).toNonIndexed(); p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) c.push(...col); };
@@ -18,7 +18,9 @@ export async function createStreet(ctx, { ground, ride }) {
   const inst = (g, m, n, shadow = true) => { const i = new THREE.InstancedMesh(g, m, n); i.count = 0; i.frustumCulled = false; i.castShadow = shadow; i.receiveShadow = true; group.add(i); return i; };
   const sets = {}; // name -> { near: [InstancedMesh], far, radius }
   const def = (name, farG, nNear, nFar, radius) => { const near = []; if (M[name]) try { M[name].build().traverse(o => { if (o.isMesh) near.push(inst(o.geometry, o.material, nNear)); }); } catch (e) { console.warn('street model', name, e); } sets[name] = { near, far: farG ? inst(farG, mat, nFar, false) : null, radius: near.length ? radius : 0 }; };
-  def('fence', cheapFence(), 28, 900, NEAR); def('lamp', cheapLamp(), 10, 160, 130); def('planter', null, 60, 0, 90);
+  // the fine model does not draw its own shadow: the light copy, seen only by the sun, casts it
+  const lend = (name, farG, n) => { const s = sets[name]; if (!s.near.length) return; for (const i of s.near) i.castShadow = false; const i = inst(farG, mat, n); i.layers.set(ctx.shadowLayer); s.near.push(i); };
+  def('fence', cheapFence(), 28, 900, NEAR); def('lamp', cheapLamp(), 10, 160, 130); def('planter', null, 60, 0, 70); lend('fence', cheapFence(), 28);
   const last = new THREE.Vector3(1e9, 0, 0); let dirty = true; ground.on('add', () => { dirty = true; }); ground.on('drop', () => { dirty = true; });
   function refresh() {
     last.copy(ride.pos); dirty = false; for (const k in sets) for (const i of [...sets[k].near, sets[k].far]) if (i) i.count = 0;

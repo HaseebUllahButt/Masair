@@ -1,4 +1,4 @@
-// The sky: the Godot game's dusk (Masair/shaders/sky.gdshader, DUSK row) redone at a higher quality.
+// The sky: a clear golden hour, gold round the sun and soft blue above.
 // It is painted once into a panorama, so rich clouds cost nothing while riding. The sun itself is
 // drawn live and stays sharp. A small second painting lights the scene.
 import * as THREE from 'three';
@@ -18,12 +18,12 @@ float fbm( vec2 p, int n ) { float s = 0.0, a = 0.5, w = 0.0; for ( int i = 0; i
 
 vec3 air( vec3 d ) {
   float up = d.y, h = max( up, 0.0 );
-  float side = pow( clamp( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) * 0.5 + 0.5, 0.0, 1.0 ), 1.8 );
+  float side = pow( clamp( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) * 0.5 + 0.5, 0.0, 1.0 ), 2.6 );
   vec3 zen = mix( ${glslColor('antiZenith')}, ${glslColor('zenith')}, side );
   vec3 mid = mix( ${glslColor('antiMid')}, ${glslColor('mid')}, side );
   vec3 hor = mix( ${glslColor('antiHorizon')}, ${glslColor('horizon')}, side );
-  vec3 col = mix( hor, mid, smoothstep( 0.0, 0.24, h ) );
-  col = mix( col, zen, smoothstep( 0.05, 0.62, h ) );
+  vec3 col = mix( hor, mid, smoothstep( 0.0, 0.26, h ) );
+  col = mix( col, zen, smoothstep( 0.10, 0.52, h ) );
   col += hor * pow( 1.0 - min( abs( up ) * 3.4, 1.0 ), 2.2 ) * mix( 0.10, 0.34, side );
   return col;
 }
@@ -40,15 +40,15 @@ vec3 skyFull( vec3 d ) {
   float halo = exp( -ang * 7.0 ) * 0.62 + exp( -ang * 2.2 ) * 0.20;
   float facing = pow( max( dot( d, SUN ) * 0.5 + 0.5, 0.0 ), 3.0 );
   vec3 lit = ${glslColor('cloudLit')}, dark = ${glslColor('cloudDark')}, sun = ${glslColor('sun')};
-  dark = mix( mix( dark, vec3( 0.16, 0.19, 0.31 ), 0.55 ), dark, facing );
+  dark = mix( dark, vec3( 0.44, 0.34, 0.34 ), facing * 0.7 );
   // high streaks
   vec2 cu = d.xz / ( h + 0.22 ) * 0.62; cu = mat2( 0.94, 0.34, -0.34, 0.94 ) * cu; cu.x *= 3.1;
   float cir = smoothstep( 0.50, 0.86, fbm( cu + fbm( cu * 0.7, 2 ), 5 ) ) * smoothstep( 0.05, 0.30, h );
   col = mix( col, lit * ( 0.55 + 0.75 * facing ), cir * 0.42 );
   // main deck
-  vec2 uv = d.xz / ( h + 0.16 ) * 1.62 + vec2( 41.3, 17.9 );
+  vec2 uv = d.xz / ( h + 0.16 ) * 2.05 + vec2( 41.3, 17.9 );
   vec2 warp = vec2( fbm( uv * 0.72, 3 ), fbm( uv * 0.72 + vec2( 5.2, 1.7 ), 3 ) );
-  float den = deck( uv, warp, 8 ) + ( fbm( uv * 5.2 + warp * 2.2, 4 ) - 0.5 ) * 0.085, base = 0.452, edge = 0.105;
+  float den = deck( uv, warp, 8 ) + ( fbm( uv * 5.2 + warp * 2.2, 4 ) - 0.5 ) * 0.085, base = 0.500, edge = 0.090;
   float a = smoothstep( base, base + edge, den ), thick = clamp( ( den - base ) / 0.20, 0.0, 1.0 );
   // light reaches a cloud from the sun's side: look a little that way and see how much cloud is there
   vec2 ts = normalize( SUN.xz ) * 0.16; float occ = 0.0;
@@ -57,7 +57,7 @@ vec3 skyFull( vec3 d ) {
   float shade = clamp( 1.08 - occ * 0.92 - thick * 0.42, 0.0, 1.0 ); shade = shade * shade * ( 3.0 - 2.0 * shade );
   vec3 cc = mix( dark, lit, clamp( facing * 0.34 + shade * 0.74, 0.0, 1.0 ) );
   float rim = pow( 1.0 - thick, 1.7 ) * facing;
-  cc += sun * rim * ( 0.95 + halo ) + sun * halo * facing * 0.55;
+  cc += sun * rim * ( 0.55 + halo ) + sun * halo * facing * 0.40;
   cc = mix( cc, air( d ), 0.20 * ( 1.0 - facing ) );
   // far bank, low over the hills
   vec2 bu = d.xz / ( h + 0.045 ) * vec2( 1.5, 0.8 ); float bd = fbm( bu + 9.0, 6 );
@@ -73,7 +73,7 @@ vec3 skyFull( vec3 d ) {
 // panorama rows are packed towards the horizon: v = 0 at -2 deg, 1 straight up
 const PACK = /* glsl */`const float V0 = -0.035; float elev( float v ) { return V0 + ( 1.5707963 - V0 ) * pow( v, 1.6 ); } float vOf( float e ) { return pow( clamp( ( e - V0 ) / ( 1.5707963 - V0 ), 0.0, 1.0 ), 0.625 ); }`;
 
-export function createSky(renderer, scene, quality) {
+export function createSky(renderer, scene, quality, time) {
   const W = quality.level >= 2 ? 4096 : 2048, H = W / 4;
   const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, wrapS: THREE.RepeatWrapping });
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -97,7 +97,7 @@ export function createSky(renderer, scene, quality) {
     float sunFace = 0.5 - 0.5 * dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) );
     vec3 wall = mix( vec3( 0.20, 0.20, 0.235 ), vec3( 0.86, 0.56, 0.36 ), sunFace * 0.62 ) * 0.62;
     float along = pow( abs( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) ), 6.0 );
-    float roof = mix( 0.23, 0.02, along ) + 0.05 * vnoise( vec2( az * 9.0, 1.0 ) );
+    float roof = mix( 0.24, 0.03, along );
     c = mix( wall, c, smoothstep( roof - 0.03, roof + 0.03, d.y ) );
     vec3 ground = vec3( 0.20, 0.165, 0.145 );
     c = mix( c, ground, smoothstep( 0.0, -0.10, d.y ) );
@@ -107,11 +107,16 @@ export function createSky(renderer, scene, quality) {
   scene.environment = env.texture; scene.environmentIntensity = 1.28;
 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false, uniforms: { tSky: { value: rt.texture } },
+    side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false, uniforms: { tSky: { value: rt.texture }, time },
     vertexShader: /* glsl */`varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 ); gl_Position = p.xyww; }`,
-    fragmentShader: /* glsl */`precision highp float; uniform sampler2D tSky; varying vec3 vD; ${PACK} ${HAZE_GLSL}
-      void main() { vec3 d = normalize( vD ); float az = atan( d.x, -d.z ), el = asin( clamp( d.y, -1.0, 1.0 ) );
-        vec3 c = textureLod( tSky, vec2( az / 6.2831853 + 0.5, vOf( el ) ), 0.0 ).rgb;
+    fragmentShader: /* glsl */`precision highp float; uniform sampler2D tSky; uniform float time; varying vec3 vD; ${PACK} ${HAZE_GLSL}
+      void main() { vec3 d = normalize( vD ); 
+        // the clouds drift: two looks at the painting, each carried along by the wind and faded out before it stretches
+        vec3 c = vec3( 0.0 ); float ph = time / 70.0; vec2 q0 = d.xz / ( max( d.y, 0.0 ) + 0.16 );
+        for ( int i = 0; i < 2; i ++ ) { float f = fract( ph + float( i ) * 0.5 ), wgt = 1.0 - abs( f * 2.0 - 1.0 ); vec2 q = q0 + vec2( 0.86, 0.5 ) * ( f - 0.5 ) * 0.17;
+          float n = dot( q, q ), A = n + 1.0, B = 0.16 * n, h = ( -B + sqrt( max( B * B - A * ( 0.0256 * n - 1.0 ), 0.0 ) ) ) / A; // height, back from the cloud plane
+          vec3 e = d.y > 0.0 ? normalize( vec3( q.x * ( h + 0.16 ), h, q.y * ( h + 0.16 ) ) ) : d;
+          c += wgt * textureLod( tSky, vec2( atan( e.x, -e.z ) / 6.2831853 + 0.5, vOf( asin( clamp( e.y, -1.0, 1.0 ) ) ) ), 0.0 ).rgb; }
         float a = acos( clamp( dot( d, ${glslVec(sunDir)} ), -1.0, 1.0 ) );
         // the disc: hot, partly behind the cloud that is painted there
         c += vec3( 1.0, 0.72, 0.42 ) * ( 1.0 - smoothstep( 0.0125, 0.0150, a ) ) * 9.0;

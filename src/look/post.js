@@ -1,22 +1,24 @@
 // The last step of every frame: soft glow, film curve, colour grade, sharpening. The 3D picture is
 // drawn into its own buffer, so its resolution can follow the measured frame time.
 import * as THREE from 'three';
+import { Shafts } from './shafts.js';
 
 const VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
 const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float; varying vec2 vUv;\n' + frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
 
 export class Post {
-  constructor(renderer, quality) {
+  constructor(renderer, quality, sunRig) {
     this.r = renderer; this.q = quality; this.scale = 1; this.w = 0; this.h = 0;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
     const small = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
     this.main = new THREE.WebGLRenderTarget(4, 4, { ...small, depthBuffer: true, samples: quality.msaa });
+    if (quality.shafts) { this.main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); this.rays = new THREE.WebGLRenderTarget(4, 4, small); this.shafts = new Shafts(sunRig, quality.shafts); }
     this.mips = []; for (let i = 0; i < 5; i++) this.mips.push(new THREE.WebGLRenderTarget(4, 4, small));
     const u = v => ({ value: v });
     this.down = mat(/* glsl */`uniform sampler2D t; uniform vec2 px, lim; uniform float first;
       vec3 g( vec2 o ) { vec3 c = textureLod( t, min( vUv * lim + o * px, lim - px ), 0.0 ).rgb; return min( c, vec3( 12.0 ) ); }
       void main() { vec3 c = ( g( vec2( -1.0 ) ) + g( vec2( 1.0, -1.0 ) ) + g( vec2( -1.0, 1.0 ) ) + g( vec2( 1.0 ) ) ) * 0.25;
-        if ( first > 0.5 ) { float l = max( c.r, max( c.g, c.b ) ); c *= smoothstep( 0.75, 2.4, l ) * 0.9 + 0.035; }
+        if ( first > 0.5 ) { float l = max( c.r, max( c.g, c.b ) ); c *= smoothstep( 0.9, 2.6, l ) * 0.8 + 0.03; }
         gl_FragColor = vec4( c, 1.0 ); }`, { t: u(null), px: u(new THREE.Vector2()), lim: u(new THREE.Vector2(1, 1)), first: u(0) });
     this.up = mat(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float k;
       vec3 g( float x, float y ) { return texture2D( t, vUv + vec2( x, y ) * px ).rgb; }
@@ -39,7 +41,7 @@ export class Post {
         float A = hz ? vUv.x - a.x : vUv.y - a.y, B = hz ? b.x - vUv.x : b.y - vUv.y, dn = min( A, B ); bool ok = ( A < B ? da : db ) < 0.0 != M - av < 0.0; float off = ok ? 0.5 - dn / ( A + B ) : 0.0;
         float sub = clamp( abs( ( 2.0 * ( N + S + E + W ) + NE + NW + SE + SW ) / 12.0 - M ) / rg, 0.0, 1.0 ); sub = sub * sub * ( 3.0 - 2.0 * sub ); off = max( off, sub * sub * 0.55 );
         gl_FragColor = vec4( textureLod( t, vUv + ( hz ? vec2( 0.0, off * st ) : vec2( off * st, 0.0 ) ), 0.0 ).rgb, 1.0 ); }`, { t: u(null), px: u(new THREE.Vector2()) });
-    this.final = mat(/* glsl */`uniform sampler2D t, tGlow; uniform vec2 px, lim; uniform float glow, sharp, fade, time, aspect;
+    this.final = mat(/* glsl */`uniform sampler2D t, tGlow, tRays; uniform vec2 px, lim, rpx; uniform float glow, sharp, fade, time, aspect;
       vec3 at( vec2 o ) { return textureLod( t, min( vUv * lim + o * px, lim - px * 0.5 ), 0.0 ).rgb; }
       vec3 film( vec3 c ) { // ACES film curve (Hill fit): the deep, warm contrast of the Godot picture
         c = mat3( 0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777 ) * c;
@@ -53,18 +55,19 @@ export class Post {
           vec3 mn = min( c, min( min( a, b ), min( l, r ) ) ), mx = max( c, max( max( a, b ), max( l, r ) ) );
           c = clamp( c + ( c * 4.0 - a - b - l - r ) * 0.25 * sharp, mn, mx );
         }
+        if ( rpx.x > 0.0 ) c += ( textureLod( tRays, vUv + rpx * vec2( -1.0 ), 0.0 ).rgb + textureLod( tRays, vUv + rpx * vec2( 1.0, -1.0 ), 0.0 ).rgb + textureLod( tRays, vUv + rpx * vec2( -1.0, 1.0 ), 0.0 ).rgb + textureLod( tRays, vUv + rpx, 0.0 ).rgb ) * 0.25;
         c += texture2D( tGlow, vUv ).rgb * glow;
-        c = film( c * 1.18 );
+        c = film( c * 1.25 );
         c = mix( c / 12.92 * 12.92 * 12.92, 1.055 * pow( max( c, 0.0 ), vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) );
         // grade: shade is lifted towards a cool blue-grey and never reaches black; lights lean to cream
         float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-        float toe = 1.0 - smoothstep( 0.0, 0.34, l ); c += vec3( 0.046, 0.053, 0.070 ) * toe * toe;
-        c *= mix( vec3( 0.955, 0.985, 1.035 ), vec3( 1.035, 1.0, 0.945 ), smoothstep( 0.08, 0.62, l ) );
+        float toe = 1.0 - smoothstep( 0.0, 0.34, l ); c += vec3( 0.040, 0.046, 0.056 ) * toe * toe;
+        c *= mix( vec3( 0.975, 0.995, 1.025 ), vec3( 1.035, 1.0, 0.945 ), smoothstep( 0.08, 0.62, l ) );
         c = mix( vec3( l ), c, 1.10 );
-        c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.16 );
-        vec2 p = ( vUv - 0.5 ) * vec2( 1.0, 0.82 ); c *= 1.0 - 0.20 * smoothstep( 0.5, 1.08, length( p ) * 2.0 );
+        c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.14 );
+        vec2 p = ( vUv - 0.5 ) * vec2( 1.0, 0.82 ); c *= 1.0 - 0.07 * smoothstep( 0.5, 1.08, length( p ) * 2.0 );
         c += ( hash( gl_FragCoord.xy + time ) - 0.5 ) / 200.0;
-        gl_FragColor = vec4( c * fade, 1.0 ); }`, { t: u(null), tGlow: u(null), px: u(new THREE.Vector2()), lim: u(new THREE.Vector2(1, 1)), glow: u(0.55), sharp: u(0.3), fade: u(1), time: u(0), aspect: u(1.7) });
+        gl_FragColor = vec4( c * fade, 1.0 ); }`, { t: u(null), tGlow: u(null), tRays: u(null), rpx: u(new THREE.Vector2()), px: u(new THREE.Vector2()), lim: u(new THREE.Vector2(1, 1)), glow: u(0.55), sharp: u(0.3), fade: u(1), time: u(0), aspect: u(1.7) });
   }
   /** w, h = the biggest size the 3D picture may have; scale (0..1) makes it smaller when frames are late */
   resize(w, h, samples = this.q.msaa) {
@@ -72,6 +75,7 @@ export class Post {
     if (this.main.samples !== samples) { this.main.dispose(); this.main.samples = samples; }
     this.main.setSize(this.w, this.h); this.ldr.setSize(this.w, this.h); this.vw = this.w; this.vh = this.h;
     let mw = this.w, mh = this.h; for (const m of this.mips) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); m.setSize(mw, mh); }
+    this.rays?.setSize(Math.max(8, this.w >> 2), Math.max(8, this.h >> 2));
   }
   setScale(s) { this.scale = s; if (this.full) this.resize(...this.full, this.main.samples); }
   pass(m, target) { this.quad.material = m; this.r.setRenderTarget(target); this.r.render(this.quad, this.cam); }
@@ -87,7 +91,9 @@ export class Post {
       const up = this.up.uniforms, w = [0.55, 0.8, 0.95, 1.05];
       for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]; up.t.value = m.texture; up.px.value.set(1 / m.width, 1 / m.height); up.k.value = w[i - 1]; this.pass(this.up, this.mips[i - 1]); }
     }
-    const f = this.final.uniforms; f.t.value = this.main.texture; f.tGlow.value = this.mips[0].texture; f.glow.value = this.q.glow ? 0.34 : 0; f.px.value.set(1 / this.w, 1 / this.h); f.lim.value.set(...lim); f.time.value = (f.time.value + 1.37) % 61;
+    const f = this.final.uniforms, rays = this.shafts?.ready(camera, this.main.depthTexture); if (rays) this.pass(this.shafts.mat, this.rays);
+    f.tRays.value = this.rays?.texture ?? null; if (rays) f.rpx.value.set(1 / this.rays.width, 1 / this.rays.height); else f.rpx.value.set(0, 0);
+    f.t.value = this.main.texture; f.tGlow.value = this.mips[0].texture; f.glow.value = this.q.glow ? 0.34 : 0; f.px.value.set(1 / this.w, 1 / this.h); f.lim.value.set(...lim); f.time.value = (f.time.value + 1.37) % 61;
     if (this.main.samples > 0) this.pass(this.final, null);
     else { this.pass(this.final, this.ldr); this.edges.uniforms.t.value = this.ldr.texture; this.edges.uniforms.px.value.set(1 / this.w, 1 / this.h); this.pass(this.edges, null); } r.autoClear = ac; r.shadowMap.enabled = sm;
     return info;

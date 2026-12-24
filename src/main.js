@@ -18,7 +18,7 @@ const test = q.has('shot') || q.has('bench') || q.has('auto');
 async function start() {
   const canvas = $('view'), ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx;
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route; ctx.terrain = await ctx.loadMap('terrain');
-  const post = new Post(renderer, quality), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-scale', s); });
+  const post = new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-scale', s); });
   pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-scale') ?? quality.scale ?? 0.85);
   const fit = () => {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
@@ -37,7 +37,7 @@ async function start() {
   const ground = await createGround(ctx); ctx.ground = ground; ground.on('add', () => { ctx.sunRig.force = Math.max(ctx.sunRig.force, 1); });
   const [cityMod, modelsMod, metroMod] = q.has('bare') ? [] : await Promise.all([loadCity(), loadModels(), loadMetro()]);
   ctx.models = modelsMod?.MODELS ?? null;
-  let city = null, tickN = 0; const metro = []; if (cityMod?.createCity) try { city = await cityMod.createCity(ctx); } catch (e) { console.error('city', e); }
+  let city = null, tickN = 0; const metro = []; if (cityMod?.createCity) try { city = await cityMod.createCity(ctx); const c = ctx.materials.city?.userData.uniforms?.uSky; if (c) c.value = 1.75; } catch (e) { console.error('city', e); }
   if (metroMod?.buildMetro && !city?.hasMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
   const cullMetro = () => { for (const [o, c, r] of metro) o.visible = Math.hypot(c.x - ride.pos.x, c.z - ride.pos.z) - r < (o.name === 'concrete' ? quality.view * 1.25 : quality.view * 0.7); };
   const extras = []; for (const [f, path] of [['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createTraffic', './ride/traffic.js']]) {
