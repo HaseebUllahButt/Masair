@@ -113,7 +113,7 @@ export function buildBike(ctx) {
   let tick = 0, shown = 0, skip = null; const back = new THREE.PerspectiveCamera(38, 2, 0.3, 190); back.layers.enable(ctx.dynamicLayer);
   return {
     root, body, steer, mirrors, rider, hands, mats,
-    setMode(m) { const fp = m === 'fp'; rider.traverse(o => o.layers.set(fp ? ctx.shadowLayer : ctx.dynamicLayer)); },
+    setMode(m) { const fp = m === 'fp'; rider.traverse(o => o.layers.set(fp ? ctx.shadowLayer : ctx.dynamicLayer)); for (const o of hands.children) if (o.name === 'jacket') o.visible = fp; },
     /** what the mirrors show: a small picture of the road behind, renewed every third frame */
     update(s) {
       if (!live) return; tick++; if (tick > 4 && (ctx.sunRig.frame % 2 === 1 || tick - shown < 4)) return; shown = tick; const r = ctx.renderer, sh = r.shadowMap.autoUpdate, fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); back.position.set(s.px - fx * 0.2, s.py + 1.32, s.pz - fz * 0.2); back.lookAt(s.px - fx * 20, s.py + 1.1 - Math.sin(s.pitch) * 20, s.pz - fz * 20); back.updateMatrixWorld();

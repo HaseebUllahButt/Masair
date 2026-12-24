@@ -22,10 +22,11 @@ export class Ride {
   update(dt, input) {
     const st = this.st, p = this.path.at(this.s, this.p), hw = p.w / 2;
     this.steer = input.steer; this.throttle = input.throttle; this.brake = input.brake;
-    tick(st, input, { pitch: Math.atan(p.grade), k: p.k, left: -hw, right: hw }, dt);
     // the U-turn at each end of the road is taken gently, whatever the rider's hand does
-    const q = this.path.at(this.s + 6 + st.v * 1.5, this.ahead);
-    if (q.kind === 'uturn' || p.kind === 'uturn') { if (st.v > TURN_SPEED) st.v = Math.max(TURN_SPEED, st.v - Math.min(9, 2 + (st.v - TURN_SPEED) * 1.4) * dt); st.lat += (0 - st.lat) * 0.5 * dt; }
+    const q = this.path.at(this.s + 6 + st.v * 2.2, this.ahead), turning = q.kind === 'uturn' || p.kind === 'uturn';
+    if (turning && st.v > TURN_SPEED - 0.5) input = { ...input, throttle: 0 };
+    tick(st, input, { pitch: Math.atan(p.grade), k: p.k, left: -hw, right: hw }, dt);
+    if (turning) { if (st.v > TURN_SPEED) st.v = Math.max(TURN_SPEED, st.v - Math.min(8, 1 + (st.v - TURN_SPEED) * 1.2) * dt); if (p.kind === 'uturn') st.lat += (0 - st.lat) * 0.9 * dt; }
     this.s += (st.v / Math.max(0.3, 1 - p.k * st.lat)) * dt;
     if (this.s >= this.path.length) this.s -= this.path.length; if (this.s < 0) this.s += this.path.length;
     const cl = clamp(Math.atan(st.v * st.v * p.k / G) * CORNER_LEAN, -CORNER_LEAN_MAX, CORNER_LEAN_MAX);
