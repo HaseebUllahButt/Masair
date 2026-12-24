@@ -10,7 +10,9 @@ import { findLandmarks } from './places.js';
 
 export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem', 'banyan'];
 // at size 1: trunk radius, crown radius, height where the crown starts, full height
-export const TREE = [[.3, 3.4, 3.1, 8.6], [.25, 2.8, 2.0, 5.5], [.3, 2.45, 3.2, 13], [.3, 1.05, .7, 9.6], [.5, 1.5, .15, 2.65], [.33, 3.55, 2.85, 7.6], [.95, 5.5, 3.0, 9.7]];
+// Envelope of all vertices at both detail levels. Include the shortest vertical
+// scale (0.92) and circumscribe the crown with an octagon.
+export const TREE = [[.55,3.86,2.90,8.6],[.55,3.60,1.88,5.6],[.55,3.19,2.04,13],[.55,1.33,.38,9.6],[.55,1.71,.15,2.72],[.55,4.27,2.68,7.6],[.95,6.79,-.05,10]];
 /** footprint of every loose thing in its own frame: u from, to, d from, to, height */
 export const FOOT = {
   clock: [-3.8, 3.8, -3.8, 3.8, 19], pole: [-.36, .36, -.36, .42, 7.2], transformer: [-.75, .75, -1.6, 1.6, 9], bike: [-.42, .42, -.98, .98, 1.3], car: [-2.32, 2.32, -.93, .93, 1.95], van: [-1.72, 1.72, -.78, .78, 1.95], rickshaw: [-1.4, 1.4, -.72, .72, 1.8],
@@ -126,7 +128,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
     for (let s = 12; s < Q.length - 12; s += 6) { const q = spot(s, 5), w = free(s), e = [spot(s, O[0]), spot(s, (O[0] + O[1]) / 2), spot(s, O[1])]; if (q.flat && w > 13.5 && e.every(p => (net.near(p.x, p.z)?.e ?? 9) > .6 && Math.abs(land(p.x, p.z) - q.y) < .9)) row.push(s); else close(); } close(); }
 
   // ---- trees
-  const tree = (sp, x, z, size, seed) => { if (views.some(v => inside(v, x, z))) return null; const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = 'tree' + seed, tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.03, z + Math.sin(i * .785 + .39) * r * 1.03]); if (!offRoad(tr, .55) || T[2] * size < 4.3 && !offRoad(oct, -.4) || claims.hit(tr, y, y + T[2] * size + .5) || claims.hit(oct, y + T[2] * size, y + T[3] * size)) return false; claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, R()); return true; };
+  const tree = (sp, x, z, size, seed) => { if (views.some(v => inside(v, x, z))) return null; const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = 'tree' + seed, tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.09, z + Math.sin(i * .785 + .39) * r * 1.09]); if (!offRoad(tr, .55) || (net.near(x,z)?.e??99) < r+.12 || claims.hit(tr, y, y + T[2] * size + .5) || claims.hit(oct, y + T[2] * size, y + T[3] * size)) return false; claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, R()); return true; };
   for (const { Q, spot, tag, free } of sides) for (let k = 0; k * 9 < Q.length - 6; k++) { const R = dice(tag + 'tree' + k), s = k * 9 + 3 + R.in(-2, 2), q0 = spot(s, 3), F = FEEL[q0.zone]; if (!R.is(F.tree)) continue; const w = free(s), sp = R.of(F.mix); for (const [t, z] of [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [3, .62]]) { const o = t === 6 ? 7 : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } }
 
   // ---- in front of the shops, in the shop's own frame: d is measured from the wall
