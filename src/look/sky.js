@@ -2,14 +2,15 @@
 // It is painted once into a panorama, so rich clouds cost nothing while riding. The sun itself is
 // drawn live and stays sharp. A small second painting lights the scene.
 import * as THREE from 'three';
-import { P, sunDir, glslColor, glslVec, HAZE_GLSL } from './palette.js';
+import { shared } from './shared.js';
+import { P, sunDir, moonDir, glslColor, glslVec, HAZE_GLSL } from './palette.js';
 
 const FULL = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
 
 const SKY_GLSL = /* glsl */`
 precision highp float;
 #define PI 3.14159265359
-const vec3 SUN = ${glslVec(sunDir)};
+const vec3 SUN = ${glslVec(sunDir)}, MOON = ${glslVec(moonDir)};
 ${HAZE_GLSL}
 float hash12( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 float vnoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ), u = f * f * f * ( f * ( f * 6.0 - 15.0 ) + 10.0 );
@@ -68,62 +69,86 @@ vec3 skyFull( vec3 d ) {
   // the foot of the sky is the same haze that covers the far road
   col = mix( hazeColor( d ), col, smoothstep( -0.005, 0.075, up ) );
   return col;
+}
+// the night: deep blue, a few stars where the city glow lets them through, thin clouds edged by the moon
+vec3 skyNight( vec3 d ) {
+  float up = d.y, h = max( up, 0.0 ); vec3 col = nightAir( d );
+  float mo = max( dot( d, MOON ), 0.0 ), halo = pow( mo, 60.0 ) * 0.16 + pow( mo, 900.0 ) * 0.5; col += vec3( 0.42, 0.55, 0.80 ) * halo;
+  float az = atan( d.x, -d.z ), el = asin( clamp( up, -1.0, 1.0 ) ); vec2 g = vec2( az * 46.0 * max( cos( el ), 0.2 ), el * 46.0 ), id = floor( g ), q = fract( g ) - 0.5; float r = hash12( id + 7.7 );
+  vec2 o = ( vec2( hash12( id + 1.3 ), hash12( id + 9.1 ) ) - 0.5 ) * 0.7; float st = r > 0.72 ? ( 1.0 - smoothstep( 0.010, 0.062, length( q - o ) ) ) * ( 0.12 + 1.1 * pow( ( r - 0.72 ) / 0.28, 5.0 ) ) : 0.0;
+  vec2 uv = d.xz / ( h + 0.16 ) * 1.75 + vec2( 12.1, 57.3 ); vec2 warp = vec2( fbm( uv * 0.72, 3 ), fbm( uv * 0.72 + vec2( 5.2, 1.7 ), 3 ) );
+  float den = deck( uv, warp, 7 ), a = smoothstep( 0.50, 0.66, den ) * smoothstep( 0.01, 0.14, up ), thick = clamp( ( den - 0.50 ) / 0.24, 0.0, 1.0 );
+  col += vec3( 0.80, 0.88, 1.0 ) * st * smoothstep( 0.10, 0.45, up ) * ( 1.0 - a );
+  vec3 cloud = mix( vec3( 0.032, 0.044, 0.082 ), vec3( 0.020, 0.028, 0.056 ), thick ) + vec3( 0.070, 0.044, 0.028 ) * exp( - h * 4.0 ) + vec3( 0.20, 0.26, 0.38 ) * pow( mo, 14.0 ) * ( 1.0 - thick * 0.75 );
+  return mix( col, cloud, a * 0.80 );
 }`;
 
 // panorama rows are packed towards the horizon: v = 0 at -2 deg, 1 straight up
 const PACK = /* glsl */`const float V0 = -0.035; float elev( float v ) { return V0 + ( 1.5707963 - V0 ) * pow( v, 1.6 ); } float vOf( float e ) { return pow( clamp( ( e - V0 ) / ( 1.5707963 - V0 ), 0.0, 1.0 ), 0.625 ); }`;
 
-export function createSky(renderer, scene, quality, time) {
+export function createSky(renderer, scene, quality, time, first) {
   const W = quality.level >= 2 ? 4096 : 2048, H = W / 4;
-  const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, wrapS: THREE.RepeatWrapping });
+  const canvas = () => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, wrapS: THREE.RepeatWrapping });
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
-  const paint = (frag, target, uniforms = {}) => {
+  const paint = (frag, target, uniforms = {}, part = null) => {
     quad.material = new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
-    const old = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.render(quad, cam); renderer.setRenderTarget(old); quad.material.dispose();
+    const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; if (part) { target.scissorTest = true; target.scissor.set(...part); } renderer.setRenderTarget(target); renderer.render(quad, cam); if (part) { target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height); } renderer.autoClear = ac; renderer.setRenderTarget(old); quad.material.dispose();
   };
-  paint(`varying vec2 vUv; ${SKY_GLSL} ${PACK} void main() { float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = elev( vUv.y ); gl_FragColor = vec4( skyFull( vec3( sin( az ) * cos( el ), sin( el ), -cos( az ) * cos( el ) ) ), 1.0 ); }`, rt);
+  // each time of day has its own painting. The one that is not needed yet is painted later, a strip per frame.
+  const strips = 24, skies = { golden: { fn: 'skyFull', rt: null, n: 0 }, night: { fn: 'skyNight', rt: null, n: 0 } };
+  function strip(id, count) { const s = skies[id]; s.rt ??= canvas(); for (; count > 0 && s.n < strips; count--, s.n++) paint(PANO(s.fn), s.rt, { night: { value: s.fn === 'skyNight' ? 1 : 0 } }, [Math.floor(W * s.n / strips), 0, Math.ceil(W / strips) + 1, H]); }
+  const PANO = fn => (`varying vec2 vUv; ${SKY_GLSL} ${PACK} void main() { float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = elev( vUv.y ); gl_FragColor = vec4( ${fn}( vec3( sin( az ) * cos( el ), sin( el ), -cos( az ) * cos( el ) ) ), 1.0 ); }`);
+  strip(first, strips);
 
   // what lights the scene: the same sky, with streets and roofs round the horizon and warm ground below
-  const envRT = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
-  envRT.texture.mapping = THREE.EquirectangularReflectionMapping;
-  paint(/* glsl */`varying vec2 vUv; ${SKY_GLSL} void main() {
+  const pm = new THREE.PMREMGenerator(renderer), light = body => {
+    const envRT = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); envRT.texture.mapping = THREE.EquirectangularReflectionMapping;
+    paint(/* glsl */`varying vec2 vUv; ${SKY_GLSL} void main() {
     // three.js panorama layout: u = atan( z, x ), v = asin( y )
-    float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = ( vUv.y - 0.5 ) * PI; vec3 d = vec3( cos( az ) * cos( el ), sin( el ), sin( az ) * cos( el ) );
-    vec3 c = skyFull( normalize( vec3( d.x, max( d.y, 0.0 ), d.z ) ) );
-    float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = ( vUv.y - 0.5 ) * PI; vec3 d = vec3( cos( az ) * cos( el ), sin( el ), sin( az ) * cos( el ) ), f = normalize( vec3( d.x, max( d.y, 0.0 ), d.z ) );
+    vec3 c, wall, ground; float along = pow( abs( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) ), 6.0 );
+    ${body}
+    float roof = mix( 0.24, 0.03, along ); c = mix( wall, c, smoothstep( roof - 0.03, roof + 0.03, d.y ) );
+    gl_FragColor = vec4( mix( c, ground, smoothstep( 0.0, -0.10, d.y ) ), 1.0 );
+  }`, envRT, { night: { value: body.includes('skyNight') ? 1 : 0 } }); const e = pm.fromEquirectangular(envRT.texture); envRT.dispose(); return e.texture;
+  };
+  const envs = { golden: light(/* glsl */`c = skyFull( f ); float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
     // shade is lit by this: take the violet out, keep it clear and a little cool
-    float toSun = pow( max( dot( d, SUN ), 0.0 ), 3.0 );
-    c = mix( c, lum * ${glslColor('shade')} / 0.33, 0.62 * ( 1.0 - toSun ) ) * 1.5;
+    float toSun = pow( max( dot( d, SUN ), 0.0 ), 3.0 ); c = mix( c, lum * ${glslColor('shade')} / 0.33, 0.62 * ( 1.0 - toSun ) ) * 1.5;
     float sunFace = 0.5 - 0.5 * dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) );
-    vec3 wall = mix( vec3( 0.20, 0.20, 0.235 ), vec3( 0.86, 0.56, 0.36 ), sunFace * 0.62 ) * 0.62;
-    float along = pow( abs( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) ), 6.0 );
-    float roof = mix( 0.24, 0.03, along );
-    c = mix( wall, c, smoothstep( roof - 0.03, roof + 0.03, d.y ) );
-    vec3 ground = vec3( 0.20, 0.165, 0.145 );
-    c = mix( c, ground, smoothstep( 0.0, -0.10, d.y ) );
-    gl_FragColor = vec4( c, 1.0 );
-  }`, envRT);
-  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(envRT.texture); pm.dispose(); envRT.dispose();
-  scene.environment = env.texture; scene.environmentIntensity = 1.28;
+    wall = mix( vec3( 0.20, 0.20, 0.235 ), vec3( 0.86, 0.56, 0.36 ), sunFace * 0.62 ) * 0.62; ground = vec3( 0.20, 0.165, 0.145 );`),
+  // the street itself lights the night: a clear blue from above, a warm shine from shop fronts and lamps
+  night: light(/* glsl */`c = skyNight( f ) * vec3( 1.5, 1.7, 1.75 ) + vec3( 0.022, 0.036, 0.070 ); wall = vec3( 0.105, 0.080, 0.066 ); ground = vec3( 0.050, 0.038, 0.030 );`) }; pm.dispose();
+  const POWER = { golden: 1.28, night: 1.45 }; scene.environment = envs[first]; scene.environmentIntensity = POWER[first];
 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false, uniforms: { tSky: { value: rt.texture }, time },
+    side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false, uniforms: { tSky: { value: skies.golden.rt?.texture ?? null }, tNight: { value: skies.night.rt?.texture ?? null }, time, night: shared.night },
     vertexShader: /* glsl */`varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 ); gl_Position = p.xyww; }`,
-    fragmentShader: /* glsl */`precision highp float; uniform sampler2D tSky; uniform float time; varying vec3 vD; ${PACK} ${HAZE_GLSL}
+    fragmentShader: /* glsl */`precision highp float; uniform sampler2D tSky, tNight; uniform float time; varying vec3 vD; ${PACK} ${HAZE_GLSL}
       void main() { vec3 d = normalize( vD ); 
         // the clouds drift: two looks at the painting, each carried along by the wind and faded out before it stretches
         vec3 c = vec3( 0.0 ); float ph = time / 70.0; vec2 q0 = d.xz / ( max( d.y, 0.0 ) + 0.16 );
         for ( int i = 0; i < 2; i ++ ) { float f = fract( ph + float( i ) * 0.5 ), wgt = 1.0 - abs( f * 2.0 - 1.0 ); vec2 q = q0 + vec2( 0.86, 0.5 ) * ( f - 0.5 ) * 0.17;
           float n = dot( q, q ), A = n + 1.0, B = 0.16 * n, h = ( -B + sqrt( max( B * B - A * ( 0.0256 * n - 1.0 ), 0.0 ) ) ) / A; // height, back from the cloud plane
           vec3 e = d.y > 0.0 ? normalize( vec3( q.x * ( h + 0.16 ), h, q.y * ( h + 0.16 ) ) ) : d;
-          c += wgt * textureLod( tSky, vec2( atan( e.x, -e.z ) / 6.2831853 + 0.5, vOf( asin( clamp( e.y, -1.0, 1.0 ) ) ) ), 0.0 ).rgb; }
+          vec2 at = vec2( atan( e.x, -e.z ) / 6.2831853 + 0.5, vOf( asin( clamp( e.y, -1.0, 1.0 ) ) ) ); vec3 k = vec3( 0.0 );
+          if ( night < 1.0 ) k += ( 1.0 - night ) * textureLod( tSky, at, 0.0 ).rgb; if ( night > 0.0 ) k += night * textureLod( tNight, at, 0.0 ).rgb; c += wgt * k; }
         float a = acos( clamp( dot( d, ${glslVec(sunDir)} ), -1.0, 1.0 ) );
         // the disc: hot, partly behind the cloud that is painted there
-        c += vec3( 1.0, 0.72, 0.42 ) * ( 1.0 - smoothstep( 0.0125, 0.0150, a ) ) * 9.0;
+        c += vec3( 1.0, 0.72, 0.42 ) * ( 1.0 - smoothstep( 0.0125, 0.0150, a ) ) * 9.0 * ( 1.0 - night );
+        if ( night > 0.0 ) { vec3 m = ${glslVec(moonDir)}; float b = acos( clamp( dot( d, m ), -1.0, 1.0 ) ); vec2 u = vec2( dot( d, normalize( cross( vec3( 0.0, 1.0, 0.0 ), m ) ) ), d.y - m.y ) / 0.0175; float sea = sin( u.x * 3.1 + 1.0 ) * sin( u.y * 2.6 + u.x * 1.7 + 0.4 );
+          c = mix( c, vec3( 0.92, 0.96, 1.0 ) * ( 2.3 - 0.75 * smoothstep( 0.1, 0.7, sea ) ), ( 1.0 - smoothstep( 0.0165, 0.0180, b ) ) * night ); }
         if ( d.y < 0.0 ) c = mix( c, hazeColor( d ), smoothstep( 0.0, -0.02, d.y ) );
         gl_FragColor = vec4( c, 1.0 ); }`,
   }));
   dome.frustumCulled = false; dome.renderOrder = 1000; dome.name = 'sky'; dome.matrixAutoUpdate = false; dome.castShadow = false; dome.layers.enableAll();
   scene.add(dome);
-  return { dome, texture: rt.texture, environment: env.texture };
+  const U = dome.material.uniforms; let now = first;
+  return {
+    dome, ready: id => skies[id].n >= strips,
+    /** paints a little more of a sky that will be needed; true when it is finished */
+    prepare(id, count = 1) { if (skies[id].n >= strips) return true; strip(id, count); U.tSky.value = skies.golden.rt?.texture ?? null; U.tNight.value = skies.night.rt?.texture ?? null; return skies[id].n >= strips; },
+    /** f = 0 golden, 1 night: the light from the sky sinks, changes and comes back */
+    fade(f) { const id = f > 0.5 ? 'night' : 'golden', e = Math.abs(f * 2 - 1); if (id !== now) { now = id; scene.environment = envs[id]; } scene.environmentIntensity = POWER[id] * (0.12 + 0.88 * e); },
+  };
 }

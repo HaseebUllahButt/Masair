@@ -23,11 +23,12 @@ export async function createStreet(ctx, { ground, ride }) {
   def('fence', cheapFence(), 28, 900, NEAR); def('lamp', cheapLamp(), 10, 160, 130); def('planter', null, 60, 0, 70); lend('fence', cheapFence(), 28);
   const last = new THREE.Vector3(1e9, 0, 0); let dirty = true; ground.on('add', () => { dirty = true; }); ground.on('drop', () => { dirty = true; });
   function refresh() {
-    last.copy(ride.pos); dirty = false; for (const k in sets) for (const i of [...sets[k].near, sets[k].far]) if (i) i.count = 0;
+    last.copy(ride.pos); dirty = false; const poles = []; for (const k in sets) for (const i of [...sets[k].near, sets[k].far]) if (i) i.count = 0;
     for (const c of ground.live.values()) for (const k in sets) { const a = c.slots?.[k]; if (!a) continue; const s = sets[k]; for (let i = 0; i < a.length; i += 5) {
-      const d = Math.hypot(a[i] - last.x, a[i + 2] - last.z), near = d < s.radius; if (!near && !s.far) continue; if (d > 760) continue; m4.compose(pos.set(a[i], a[i + 1], a[i + 2]), q.setFromAxisAngle(up, a[i + 3]), one);
+      const d = Math.hypot(a[i] - last.x, a[i + 2] - last.z), near = d < s.radius; if (!near && !s.far) continue; if (d > 760) continue; if (k === 'lamp') poles.push(a[i], a[i + 1], a[i + 2], a[i + 3]); m4.compose(pos.set(a[i], a[i + 1], a[i + 2]), q.setFromAxisAngle(up, a[i + 3]), one);
       for (const im of near ? s.near : [s.far]) if (im.count < im.instanceMatrix.count) im.setMatrixAt(im.count++, m4);
     } }
+    ctx.lampSlots = poles;
     for (const k in sets) for (const i of [...sets[k].near, sets[k].far]) if (i) { i.instanceMatrix.needsUpdate = true; i.visible = i.count > 0; }
   }
   return { update() { if (dirty || last.distanceToSquared(ride.pos) > 36) refresh(); } };

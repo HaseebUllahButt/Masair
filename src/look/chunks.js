@@ -2,10 +2,11 @@
 // the game (city, models, road) gets the same haze and the same two-part sun shadow without extra work.
 import { ShaderChunk } from 'three';
 import { P, HAZE_GLSL } from './palette.js';
+import { shareUniforms } from './shared.js';
 
 let done = false;
 export function patchShaders() {
-  if (done) return; done = true;
+  if (done) return; done = true; shareUniforms();
 
   // --- haze: thin near, deeper with distance, warm towards the sun and blue away from it ---
   ShaderChunk.fog_pars_vertex = `#ifdef USE_FOG\n varying vec3 vHaze;\n#endif`;
@@ -51,5 +52,25 @@ export function patchShaders() {
     #endif
     RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
   #else
-  ` + L.slice(i, j) + `\n#endif\n` + L.slice(j);
+  ` + L.slice(i, j) + `\n#endif\n` + /* glsl */`
+  #ifdef LAMPS_IN
+  if ( lamps > 0.001 ) totalEmissiveRadiance += lampLight( cameraPosition - vViewPosition * mat3( viewMatrix ), geometryNormal * mat3( viewMatrix ) ) * diffuseColor.rgb;
+  #endif
+  ` + L.slice(j);
+  // pools of light from the picture in look/night.js, and the rider's headlight
+  ShaderChunk.lights_pars_begin += /* glsl */`
+  #ifndef LAMPS_IN
+  #define LAMPS_IN
+  uniform float lamps; uniform sampler2D poolT; uniform vec4 poolBox; uniform vec3 headP, headD, headC;
+  vec3 lampLight( vec3 p, vec3 n ) {
+    vec2 uv = ( p.xz + n.xz * 2.2 - poolBox.xy ) * poolBox.z, e = abs( uv - 0.5 ); float h = p.y - poolBox.w;
+    vec3 c = mix( vec3( 0.34, 0.21, 0.105 ), textureLod( poolT, uv, 0.0 ).rgb, 1.0 - smoothstep( 0.42, 0.495, max( e.x, e.y ) ) );
+    c *= mix( 0.34, n.y > 0.0 ? 1.0 : 0.15, abs( n.y ) ) * ( 1.0 - 0.94 * smoothstep( 3.5, 13.0, h ) );
+    vec3 l = headP - p; float d2 = dot( l, l ), d = sqrt( d2 ); l /= max( d, 0.01 ); float s = dot( - l, headD );
+    if ( s > 0.8 ) c += headC * ( smoothstep( 0.86, 0.985, s ) * 0.75 + smoothstep( 0.975, 0.999, s ) * 0.7 ) * ( 0.30 + 0.22 * max( dot( n, l ), 0.0 ) ) * smoothstep( 0.6, 3.0, d ) * 66.0 / ( 14.0 + d2 * 0.085 );
+    c += headC * 0.30 * exp( - d2 * 0.9 ); // the clocks and the hands catch a little of it
+    return c / ( 1.0 + 0.16 * max( c.r, c.g ) ) * lamps;
+  }
+  #endif
+  `;
 }

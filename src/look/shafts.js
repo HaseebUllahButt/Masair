@@ -10,9 +10,9 @@ export class Shafts {
   constructor(sunRig, steps) {
     this.sun = sunRig; const u = v => ({ value: v });
     this.mat = new THREE.ShaderMaterial({ vertexShader: VS, depthTest: false, depthWrite: false, toneMapped: false,
-      uniforms: { tDepth: u(null), tSun: u(null), sunM: u(new THREE.Matrix4()), inv: u(new THREE.Matrix4()), eye: u(new THREE.Vector3()), nf: u(new THREE.Vector2()) },
+      uniforms: { tDepth: u(null), tSun: u(null), sunM: u(new THREE.Matrix4()), inv: u(new THREE.Matrix4()), eye: u(new THREE.Vector3()), k: u(1), nf: u(new THREE.Vector2()) },
       fragmentShader: /* glsl */`precision highp float; precision highp sampler2DShadow; varying vec2 vUv;
-      uniform sampler2D tDepth; uniform sampler2DShadow tSun; uniform mat4 sunM, inv; uniform vec3 eye; uniform vec2 nf;
+      uniform sampler2D tDepth; uniform sampler2DShadow tSun; uniform mat4 sunM, inv; uniform vec3 eye; uniform vec2 nf; uniform float k;
       void main() {
         float z = textureLod( tDepth, vUv, 0.0 ).r; vec4 w = inv * vec4( vUv * 2.0 - 1.0, 1.0, 1.0 ); vec3 ray = w.xyz / w.w - eye; // the far plane point
         float far = length( ray ), zv = nf.x * nf.y / ( nf.y - z * ( nf.y - nf.x ) ), len = min( far * zv / nf.y, ${REACH.toFixed(1)} ); ray /= far;
@@ -26,13 +26,13 @@ export class Shafts {
           sum += lit * ( t - prev ) * exp( - t * 0.004 ); prev = t;
         }
         float c = max( dot( ray, ${glslVec(sunDir)} ), 0.0 ), phase = 0.05 + 0.18 * pow( c, 6.0 ) + 0.80 * pow( c, 24.0 );
-        gl_FragColor = vec4( vec3( 1.0, 0.60, 0.28 ) * sum * phase * ${(P.shaft).toFixed(5)}, 1.0 );
+        gl_FragColor = vec4( vec3( 1.0, 0.60, 0.28 ) * sum * phase * k * ${(P.shaft).toFixed(5)}, 1.0 );
       }` });
   }
   /** Fills in this frame's numbers. False when there is no shadow picture yet. */
-  ready(camera, depth) {
+  ready(camera, depth, k = 1) {
     const s = this.sun.far.shadow, t = s.map?.depthTexture; if (!t || !depth) return false;
-    const u = this.mat.uniforms; u.tDepth.value = depth; u.tSun.value = t; u.sunM.value.copy(s.matrix); u.eye.value.setFromMatrixPosition(camera.matrixWorld); u.nf.value.set(camera.near, camera.far);
+    const u = this.mat.uniforms; u.k.value = k; u.tDepth.value = depth; u.tSun.value = t; u.sunM.value.copy(s.matrix); u.eye.value.setFromMatrixPosition(camera.matrixWorld); u.nf.value.set(camera.near, camera.far);
     u.inv.value.copy(camera.projectionMatrixInverse).premultiply(camera.matrixWorld); return true;
   }
 }

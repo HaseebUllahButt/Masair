@@ -1,7 +1,7 @@
 // The sun and its shadow. Light 0 holds a sharp map round the rider, light 1 a wide one that is only
 // redrawn when the rider has moved on, so the long street shadows are cheap and never crawl.
 import * as THREE from 'three';
-import { P, sunDir } from './palette.js';
+import { P, sunDir, moonDir } from './palette.js';
 
 export const DYNAMIC_LAYER = 2; // things that move: they skip the wide, remembered shadow map
 
@@ -15,8 +15,14 @@ export class Sun {
     this.far.shadow.camera.layers.enable(5); this.near.shadow.camera.layers.enable(DYNAMIC_LAYER); this.near.shadow.camera.layers.enable(SHADOW_ONLY);
     this.near.shadow.bias = -0.00064; this.near.shadow.normalBias = 0.03; this.far.shadow.bias = -0.0012; this.far.shadow.normalBias = 0.14;
     this.farAt = new THREE.Vector3(1e9, 0, 0); this.force = 3; this.count = 0; this.frame = 0; this.t = new THREE.Vector3();
-    // light axes, for snapping the maps to their own pixels
-    this.m = new THREE.Matrix4().lookAt(sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.mi = this.m.clone().invert();
+    this.m = new THREE.Matrix4(); this.mi = new THREE.Matrix4(); this.aim(sunDir);
+  }
+  /** the light comes from here now (sun or moon) */
+  aim(dir) { this.dir = dir; this.m.lookAt(dir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.mi.copy(this.m).invert(); this.force = Math.max(this.force ?? 0, 2); } // light axes, for snapping the maps to their own pixels
+  /** f = 0 golden, 1 night */
+  fade(f) {
+    const moon = f > 0.5, d = moon ? moonDir : sunDir; if (d !== this.dir) this.aim(d); const k = Math.min(1, Math.abs(f * 2 - 1) * 1.15);
+    this.near.color.copy(moon ? P.moonLight : P.sunLight); this.near.intensity = (moon ? P.moonPower : P.sunPower) * k * k + 1e-5;
   }
   // The sun is low, so a map that is wide but not tall already covers a long stretch of ground.
   // The tallest roofs throw shadows about 110 m long: nothing further up the light needs drawing.
@@ -30,7 +36,7 @@ export class Sun {
   place(l, p) {
     const u = l.userData, tex = u.half * 2 / l.shadow.mapSize.x, tey = u.tall * 2 / l.shadow.mapSize.y, v = this.t.copy(p).applyMatrix4(this.mi);
     v.x = Math.round(v.x / tex) * tex; v.y = Math.round(v.y / tey) * tey; v.applyMatrix4(this.m);
-    l.target.position.copy(v); l.position.copy(v).addScaledVector(sunDir, u.up); l.updateMatrixWorld(); l.target.updateMatrixWorld(); l.shadow.needsUpdate = true;
+    l.target.position.copy(v); l.position.copy(v).addScaledVector(this.dir, u.up); l.updateMatrixWorld(); l.target.updateMatrixWorld(); l.shadow.needsUpdate = true;
   }
   /** pos = the rider, fwd = where they look */
   update(pos, fwd, loaded = false) {

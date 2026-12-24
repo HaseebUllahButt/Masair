@@ -27,6 +27,7 @@ export async function createHills(ctx) {
         float far = 1.0 - exp( - pow( d / 34000.0, 1.35 ) ), low = exp( - max( vP.y, 0.0 ) / 260.0 );
         vec3 air = mix( vec3( 0.24, 0.29, 0.44 ), hazeColor( V ), 0.16 + 0.30 * pow( max( dot( V, S ), 0.0 ), 10.0 ) );
         vec3 c = mix( rock, air, clamp( far * 0.80 + low * 0.34, 0.0, 0.93 ) );
-        gl_FragColor = vec4( c, 1.0 ); }` });
+        vec3 dark = mix( vec3( 0.0075, 0.0125, 0.030 ), nightAir( V ), clamp( far * 0.45 + low * 0.45, 0.0, 0.8 ) );
+        gl_FragColor = vec4( mix( c, dark, night ), 1.0 ); }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 1001; mesh.name = 'hills'; mesh.matrixAutoUpdate = false; mesh.layers.enableAll(); ctx.scene.add(mesh); return {};
 }

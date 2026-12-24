@@ -10,9 +10,10 @@ export const SECONDS = 4.5; // from one time of day to the other
 
 export function firstTime() { const id = q.get('time') ?? (typeof localStorage !== 'undefined' ? localStorage.getItem('pindi-time') : null); return id === 'night' ? 'night' : 'golden'; }
 
+import { shared } from './shared.js';
 export class TimeOfDay {
   constructor(uniforms, id = firstTime()) {
-    this.id = id; this.fade = this.lamps = id === 'night' ? 1 : 0; this.uniforms = uniforms; uniforms.lamps = { value: this.lamps }; uniforms.night = { value: this.fade }; this.onChange = [];
+    this.id = id; this.fade = this.lamps = id === 'night' ? 1 : 0; this.uniforms = uniforms; uniforms.lamps = shared.lamps; uniforms.night = shared.night; uniforms.lamps.value = this.lamps; uniforms.night.value = this.fade; this.onChange = [];
   }
   /** Starts the slow change. now = true jumps. */
   set(id, now = false) { if (id === this.id && !now) return; this.id = id; if (now) this.fade = id === 'night' ? 1 : 0; for (const f of this.onChange) f(id); }

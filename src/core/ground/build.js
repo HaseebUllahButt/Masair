@@ -67,6 +67,15 @@ export function buildChunk(id, net, near, route) {
       E.mode = E.median ? 'median' : raised ? 'raised' : sunk ? 'sunk' : 'kerb';
       if (E.mode === 'median') { E.q = q; const L = Math.hypot(q.x - ex, q.z - ez) || 1; E.far = [ex + (q.x - ex) / L * E.gap, q.y, ez + (q.z - ez) / L * E.gap]; }
       if (E.mode === 'kerb' || E.mode === 'sunk') E.room = clamp(blocks.room(ex, ez, E.ox, E.oz, 5) - 0.1, 0.9, 3.0);
+      // End the entire pavement before a mouth, including the sloping dirt lip.
+      if(E.mode==='kerb'){
+        for(let d=.25;d<E.room+1.4;d+=.35){
+          if(!net.onOther(ex+E.ox*d,ez+E.oz*d,p.y,rib,1.2))continue;
+          if(d<1.5)E.open=1;
+          E.room=Math.max(.25,d-1.25);
+          break;
+        }
+      }
       E.k = E.mode === 'median' && E.gap < 0.7 ? 0 : 1 - Math.min(1, E.open * 1.01);
       return E;
     };
@@ -95,8 +104,8 @@ export function buildChunk(id, net, near, route) {
   }
 
   function edge(a, b, A, B, sa, sb) {
-    if (A.open > 0 && B.open > 0 && !A.median && !B.median) { // asphalt runs on under the joining road, so no strip of earth shows between them
-      const v = (o, E, d, sk) => road.r(E.x + E.ox * d, o.p.y - 0.03, E.z + E.oz * d, 0, 1, 0, o.hw - 1.6, o.s, o.hw, 1, 0, 0, sk, 4), w = E => (net.onOther(E.x + E.ox * 3, E.z + E.oz * 3, T.height(E.x, E.z), null, 0.5, 3) ? 3 : 1.3); road.q(v(a, A, -0.1, sa), v(a, A, w(A), sa), v(b, B, w(B), sb), v(b, B, -0.1, sb));
+    if (A.open > 0 && B.open > 0 && A.mode === "kerb" && B.mode === "kerb") { // asphalt runs on under the joining road, so no strip of earth shows between them
+      const v = (o, E, d, sk) => road.r(E.x + E.ox * d, Math.min(o.p.y,net.land(E.x+E.ox*d,E.z+E.oz*d)) - 0.03, E.z + E.oz * d, 0, 1, 0, o.hw - 1.6, o.s, o.hw, 1, 0, 0, sk, 4), w = E => (net.onOther(E.x + E.ox * 3, E.z + E.oz * 3, T.height(E.x, E.z), null, 0.5, 3) ? 3 : 1.3); road.q(v(a, A, -0.1, sa), v(a, A, w(A), sa), v(b, B, w(B), sb), v(b, B, -0.1, sb));
     }
     if (A.mode === 'median' && B.mode === 'median') return median(a, b, A, B, sa, sb);
     const m = A.mode === 'median' ? B.mode : A.mode, ka = A.k, kb = B.k;

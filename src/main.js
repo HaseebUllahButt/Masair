@@ -18,7 +18,7 @@ const test = q.has('shot') || q.has('bench') || q.has('auto');
 async function start() {
   const canvas = $('view'), ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx;
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route; ctx.terrain = await ctx.loadMap('terrain');
-  const post = new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-scale', s); });
+  const post = ctx.post = new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-scale', s); });
   pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-scale') ?? quality.scale ?? 0.85);
   const fit = () => {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
@@ -40,15 +40,17 @@ async function start() {
   let city = null, tickN = 0; const metro = []; if (cityMod?.createCity) try { city = await cityMod.createCity(ctx); const c = ctx.materials.city?.userData.uniforms?.uSky; if (c) c.value = 1.75; } catch (e) { console.error('city', e); }
   if (metroMod?.buildMetro && !city?.hasMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
   const cullMetro = () => { for (const [o, c, r] of metro) o.visible = Math.hypot(c.x - ride.pos.x, c.z - ride.pos.z) - r < (o.name === 'concrete' ? quality.view * 1.25 : quality.view * 0.7); };
-  const extras = []; for (const [f, path] of [['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createTraffic', './ride/traffic.js']]) {
+  const extras = []; for (const [f, path] of [['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
     const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route })]); } catch (e) { console.error(f, e); }
   }
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
   const fwd = new THREE.Vector3(), eye = new THREE.Vector3(), audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio;
   let playing = false, last = performance.now(), horn = false;
 
+  // the slow change between golden and night: sky, sun or moon, film
+  let lit = -1; const daylight = () => { const f = ctx.time.fade; if (f === lit) return; if ((f > 0 && !ctx.sky.prepare('night', 24)) || (f < 1 && !ctx.sky.prepare('golden', 24))) return; lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; };
   function frame(dt, moving) {
-    ctx.uniforms.time.value += dt; ctx.time.update(dt); const s = rig.render(); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp') fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
+    ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); const s = rig.render(); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp') fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
     if (tickN++ % 20 === 0) cullMetro();
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
@@ -91,5 +93,5 @@ async function start() {
     void s; void horn; void G; void test;
   });
 }
-const EXTRAS = import.meta.glob(['./look/hills.js', './core/street.js', './ride/traffic.js']);
+const EXTRAS = import.meta.glob(['./look/hills.js', './look/night.js', './core/street.js', './ride/traffic.js']);
 start().catch(e => { console.error(e); window.__failed = String(e.stack ?? e); const d = document.createElement('div'); d.id = 'fail'; d.textContent = 'The ride could not start. Please reload, or try another browser.'; document.body.append(d); });
