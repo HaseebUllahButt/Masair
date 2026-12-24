@@ -126,7 +126,7 @@ export function buildChunk(id, net, near, route) {
       atop(0, 0.9, 0.25, 0.9, 0, 1, 0, 0, COL.conc); if (w > 0.4) { atop(0.25, 0.9, 0.25, 0, A.ox, 0, A.oz, 0, COL.conc); atop(0.25, 0, w, 0, 0, 1, 0, LAY.paver, COL.paver); } return;
     }
     // plain street edge: kerb, pavement
-    if (ka <= 0 && kb <= 0) return;
+    if (ka <= 0 || kb <= 0) return;
     const h = k => 0.165 * smooth(0, 1, k), wa = A.room ?? 1.6, wb = B.room ?? 1.6, mk = (o, E, d, y, nx, ny, nz, lay, c, sk, f = 0, l2 = lay, mx = 0) => hard.v(E.x + E.ox * d, o.p.y + y, E.z + E.oz * d, nx, ny, nz, o.s, d + y, c, sk, lay, l2, mx, f), HA = h(ka), HB = h(kb);
     hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, 0.03, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, 0.03, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
     hard.q(mk(a, A, 0.03, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, 0.03, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));

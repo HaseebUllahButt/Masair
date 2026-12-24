@@ -16,13 +16,13 @@ export function contacts(T,terrain,route) {
     }
     return false
   }
-  function report(name,x,y,z){
+  function report(name,x,y,z,detail){
     const id=name+'/'+Math.round(x/2)+'/'+Math.round(z/2)
     if(collisions.has(id))return
     const a=route.north.nearest(x,z), b=route.south.nearest(x,z)
     const dir=a.d<b.d?'north':'south', s=Math.min(a.d,b.d)===a.d?a.s:b.s
     const p=route[dir].at(s)
-    collisions.set(id,{name,x,y,z,dir,s,lat:(x-p.x)*p.rx+(z-p.z)*p.rz,height:y-p.y})
+    collisions.set(id,{name,detail,x,y,z,dir,s,lat:(x-p.x)*p.rx+(z-p.z)*p.rz,height:y-p.y})
   }
   function insert(t,id,name,layer,box) {
     const [x0,x1,y0,y1,z0,z1]=box
@@ -65,7 +65,7 @@ export function contacts(T,terrain,route) {
       if(Math.abs(y-point.y)<Math.abs(delta))delta=y-point.y
     }
     if(!Number.isFinite(delta))delta=y-terrain.height(x,z)
-    if(delta>.4||delta<-.6)report(name+(delta>0?' floating':' buried'),x,y,z)
+    if(delta>.4||delta<-.6)report(name+(delta>0?' floating':' buried'),x,y,z,{delta,faces:faces.length})
   }
   return {insert,base,reset:()=>{cells.clear();surfaces.clear()},results:()=>[...collisions.values()]}
 }

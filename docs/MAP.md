@@ -1,7 +1,7 @@
 # Murree Road map
 
 The two rides start or end in Saddar. They continue through Faizabad to the north end of the mapped road.
-The north ride covers 10,336 m. The south ride covers 10,364 m. The 230 map sections and shared files total 2,921,611 bytes before compression.
+The north ride covers 10,336 m. The south ride covers 10,364 m. The 230 map sections and shared files total 2,920,788 bytes before compression.
 
 ## Credit and data use
 
@@ -43,7 +43,7 @@ Unmapped open plots can still look built up. Thin coverage remains near the high
 
 - Main road width varies from 7 to 10.2 m with the gap between the carriageways. The map assumes two lanes below 8.7 m and three above. The tagged three-lane trunk sections have three lanes. Side roads use tagged widths and lane counts when present. Defaults range from 3.5 m for service roads to 3.25 m per lane on larger roads, with a minimum of 4 m on larger roads.
 - The terrain grid uses 16 m spacing and a 144 m smoothing radius to reduce roof and tree effects. Heights are relative to 500 m above sea level. Bridge and tunnel tags determine the crossings. The main road rises or falls up to 6 m with smooth approaches over 190 m. The steepest main road grade is 5.52%. Side roads share heights at mapped joins. Their steepest grade is 5.99%.
-- The Metro deck top sits 15 m above smoothed ground. Station length is 85 m. Pier spacing is 28 m. The file keeps this raised deck even beyond the ride where some busway sections have no bridge tag.
+- The Metro deck top starts 9.9 m above smoothed ground and rises over flyovers. Station length is 85 m. Pier spacing is 28 m. The file keeps this raised deck even beyond the ride where some busway sections have no bridge tag.
 - Eight retained outlines have mapped floor counts. The rest use building type, size and road frontage. Typical buildings have two to five floors. A plaza can reach eight. Each floor adds 3.5 m.
 - Names and Urdu spellings come from the map. A nearby building within 22 m receives the label. The front usually faces Murree Road. Clear side entrances use the closer edge. Labels can share one wall. Stops also keep their mapped point. Individual entrances, current occupancy and shop widths need a field check.
 
@@ -71,10 +71,10 @@ Blue lines show the rides. Pink shows the Metro. Gold marks estimated buildings.
 
 ## Metro placement
 
-The deck follows the mapped track. Its 450 support positions use the track length, including height changes.
+The deck follows the mapped track with shifts of up to 3 m toward the median. Its 450 support positions use the track length, including height changes.
 Each entry of `supports` gives the shift along the track followed by one or two offsets across it, in metres.
-The generator searches both sides for clear foundations. It prefers a short beam or two columns that span the road.
-The present map has 532 columns. The model uses a horizontal beam at each shifted support.
+The generator searches both sides for clear foundations. It prefers one flared column in the median. Two columns span the road at crossings.
+The present map has 529 columns. The model uses a horizontal beam at each shifted support.
 These are estimated sites, not surveyed foundations.
 
 Each station has an `access` list of entries with a signed offset, a start along the platform and half the stair width.
@@ -82,7 +82,7 @@ The 22 stairs have estimated lengths and a landing that connects to the platform
 The `zones` list gives each foundation, beam, stair and landing a plan outline and height limits for city placement.
 
 Run the checks below with the game on port 5200. Each normal run visits a section every 100 metres.
-Use `--pairs` for contact checks across layers. Use `--pictures=/tmp/views` for a view every 25 metres.
+Use `--pairs` for contact checks across layers. Use `--pictures=/tmp/views` for views in both directions every 100 metres.
 A positive result needs inspection. Merged meshes share names. A tree crown or road crossing can generate several reports.
 The contact test cannot tell individual parts inside one merged mesh apart. Ground offsets are estimates.
 

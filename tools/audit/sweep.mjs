@@ -10,7 +10,7 @@ try {
   await page.route('**/@vite/client*',r=>r.fulfill({contentType:'application/javascript',body:'export function createHotContext(){return {accept(){},dispose(){},on(){}}} export function updateStyle(){} export function removeStyle(){} export function injectQuery(s){return s}'}))
   if(args.pictures){
     mkdirSync(args.pictures,{recursive:true})
-    await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+Number(s)+'.jpg',Buffer.from(data.split(',')[1],'base64')))
+    await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+s+'.jpg',Buffer.from(data.split(',')[1],'base64')))
   }
   await visit(page,'shot=1&q=high&s='+from+(args.metro?'&bare=1':''))
   const result=await page.evaluate(async ([from,to,pairs,metroOnly])=>{
@@ -20,7 +20,7 @@ try {
       ctx.metro=buildMetro(await ctx.loadMap('metro'),ctx)
       ctx.scene.add(ctx.metro)
     }else if(!city||!ctx.metro)throw Error('missing scenery')
-    const contacts=pairs?(await import('/tools/audit/contacts.js')).contacts(T,ctx.terrain,route):null
+    const contacts=pairs?(await import('/tools/audit/contacts.js?run='+Date.now())).contacts(T,ctx.terrain,route):null
     const grid=new Map(), hits=new Map(), visits=[]
     const key=(x,z)=>x*65536+z
     function index(x,z,r,obj){
@@ -49,19 +49,48 @@ try {
       for(let j=1;j<a.length;j++)prism(a[j-1],a[j],4.2,'turn'+n,j,false)
     }
     const ix=await ctx.loadMap('index')
+    const {Net}=await import('/src/core/ground/net.js')
+    const roads=new Net(route,ctx.terrain,await ctx.loadMap('metro'))
     const centre=route.north.at((from+to)/2)
     for(const id of ix.chunks){
       const [i,j]=id.split('_').map(Number)
       if(Math.hypot(i*256+128-centre.x,j*256+128-centre.z)>(to-from)/2+420)continue
-      for(const r of (await ctx.loadMap('chunks/'+id)).roads){
+      // Audit the same densified and laterally separated road as the ground worker.
+      const first=roads.ribs.length
+      roads.addChunk(id,(await ctx.loadMap('chunks/'+id)).roads)
+      for(const r of roads.ribs.slice(first)){
         for(let j=1;j<r.pts.length;j++){
           const a=r.pts[j-1],b=r.pts[j]
           const count=Math.ceil(Math.hypot(a[0]-b[0],a[2]-b[2])/3)
           const at=t=>({x:a[0]+t*(b[0]-a[0]),y:a[1]+t*(b[1]-a[1]),z:a[2]+t*(b[2]-a[2])})
           for(let k=0;k<count;k++){
             const p=at((k+.5)/count)
-            const nearest=(grid.get(key(Math.floor(p.x/8),Math.floor(p.z/8)))||[]).find(v=>v.dir==='north'||v.dir==='south')
-            if(nearest)prism(at(k/count),at((k+1)/count),r.width/2,'mouth'+r.id,k,r.kind==='underpass')
+            // A shared spatial bucket is not a junction. A parallel service road or
+            // overpass can occupy it without ever joining the carriageway.
+            const near=roads.near(p.x,p.z,l=>l.route)
+            if(!near||near.e>7+r.hw||Math.abs(near.y-p.y)>1.5)continue
+            const link=(a,b)=>Math.hypot(b[0]-a[0],b[2]-a[2])
+            if(!r.pts.some((v,i)=>{
+              const q=roads.near(v[0],v[2],l=>l.route)
+              if(q&&q.e<.6&&Math.abs(q.y-v[1])<1.5)return true
+              const w=r.pts[i+1]
+              if(!w)return false
+              for(let u=1;u<link(v,w);u+=2){
+                const t=u/link(v,w),p=roads.near(v[0]+t*(w[0]-v[0]),v[2]+t*(w[2]-v[2]),l=>l.route)
+                if(p&&p.e<.6&&Math.abs(p.y-v[1]-t*(w[1]-v[1]))<1.5)return true
+              }
+              return false
+            }))continue
+            const surface=t=>{
+              const a=at(t),q=roads.near(a.x,a.z,l=>l.route)
+              if(Math.abs(a.y-ctx.terrain.height(a.x,a.z))<=1)a.y=roads.land(a.x,a.z)+.045
+              if(q&&q.e<5&&Math.abs(q.y-a.y)<1.5){
+                const u=Math.max(0,q.e/5),v=Math.max(0,Math.min(1,(Math.abs(q.y-at(t).y)-.35)/1.15))
+                a.y+=(q.y-.003-a.y)*(1-u*u*(3-2*u))*(1-v*v*(3-2*v))
+              }
+              return a
+            }
+            prism(surface(k/count),surface((k+1)/count),r.hw,'mouth'+r.id,k,false)
           }
         }
       }
@@ -91,16 +120,48 @@ try {
         if(!points.length)return
       }
       const p=points.reduce((a,b)=>a[2]>b[2]?a:b)
+      // A straight rectangle extends beyond the real kerb on a bend or taper.
+      // Reproject the clipped polygon onto the two rendered kerb edges.
+      if(v.dir==='north'||v.dir==='south'){
+        const P=route[v.dir],a=P.at(v.s-1),b=P.at(v.s+1)
+        for(const sign of [-1,1]){
+          const ax=a.x+sign*a.rx*a.w/2,az=a.z+sign*a.rz*a.w/2
+          const dx=b.x+sign*b.rx*b.w/2-ax,dz=b.z+sign*b.rz*b.w/2-az
+          if(points.every(([s,l])=>sign*((v.z+s*v.dz+l*v.dx-az)*dx-(v.x+s*v.dx-l*v.dz-ax)*dz)>=-.001*Math.hypot(dx,dz)))return
+        }
+      }
+      if(!metroOnly&&v.dir.startsWith('mouth')){
+        const x=v.x+p[0]*v.dx-p[1]*v.dz,z=v.z+p[0]*v.dz+p[1]*v.dx,y=v.y+p[0]*v.g
+        const surface=roadAt(x,y,z)
+        // A rectangle at a curved junction can extend beyond the asphalt.
+        // A road triangle that is the underlying surface cannot obstruct itself.
+        if(!Number.isFinite(surface))return
+        if(Math.abs(surface-y)<1.5){
+          if(name.endsWith('/road')&&Math.abs(y+p[2]-surface)<.002)return
+          if(y+p[2]<=surface+.002)return
+        }
+      }
       const id=name+'/'+v.dir+'/'+v.s+'/'+Math.round(v.x)+'/'+Math.round(v.z)
       if((hits.get(id)?.height??0)<p[2])hits.set(id,{name,dir:v.dir,s:v.s+p[0],lat:p[1],height:p[2],x:v.x+p[0]*v.dx-p[1]*v.dz,z:v.z+p[0]*v.dz+p[1]*v.dx})
     }
     const matrix=new T.Matrix4(),t=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
     let triangles=0,serial=0
     const checked=new WeakSet()
-    function scan(o,name,pos){
+    // Index the actual road triangles. A cambered side road is not a flat
+    // extrusion of its centre line. Ray hits must start at its drawn surface.
+    const decks=new Map(),ray=new T.Ray(),point=new T.Vector3()
+    function roadAt(x,y,z){
+      ray.origin.set(x,y+12,z);ray.direction.set(0,-1,0)
+      let best=Infinity
+      for(const tri of decks.get(key(Math.floor(x/8),Math.floor(z/8)))||[]){
+        if(ray.intersectTriangle(...tri,false,point)&&Math.abs(point.y-y)<Math.abs(best-y))best=point.y
+      }
+      return best
+    }
+    function scan(o,name,pos,indexDeck=false){
       const g=o.geometry
       if(!o.isMesh||!g?.attributes.position)return
-      if(!contacts&&!o.isInstancedMesh&&checked.has(o))return
+      if(!indexDeck&&!contacts&&!o.isInstancedMesh&&checked.has(o))return
       const attr=g.attributes.position,idx=g.index
       g.boundingSphere||g.computeBoundingSphere()
       for(let instance=0;instance<(o.isInstancedMesh?o.count:1);instance++){
@@ -108,19 +169,30 @@ try {
         else matrix.copy(o.matrixWorld)
         const sphere=g.boundingSphere.clone().applyMatrix4(matrix)
         if(!metroOnly&&Math.hypot(pos.x-sphere.center.x,pos.z-sphere.center.z)>sphere.radius+110)continue
-        if(!o.isInstancedMesh)checked.add(o)
+        if(!indexDeck&&!o.isInstancedMesh)checked.add(o)
         const tag=name+'/'+(o.parent.name||'')+'/'+(o.name||o.material?.name||'mesh')+(o.isInstancedMesh?'#'+instance:'')
         const layer=o.name.startsWith('trees ')?'trees':name
         const id=o.id+'-'+instance
         if(contacts && (layer==='trees'||layer==='street')){
           const x=matrix.elements[12],y=matrix.elements[13],z=matrix.elements[14]
-          contacts.base(tag,x,y,z)
+          // The 74 m tile edge can contain terrain but omit the supporting
+          // pavement triangle. Only test bases inside the fully loaded core.
+          if(Math.abs(x-pos.x)<68&&Math.abs(z-pos.z)<68)contacts.base(tag,x,y,z)
         }
         for(let i=0;i<(idx?.count??attr.count);i+=3){
           for(let j=0;j<3;j++)t[j].fromBufferAttribute(attr,idx?idx.getX(i+j):i+j).applyMatrix4(matrix)
           const [a,b,c]=t
           const x0=Math.min(a.x,b.x,c.x),x1=Math.max(a.x,b.x,c.x),z0=Math.min(a.z,b.z,c.z),z1=Math.max(a.z,b.z,c.z)
           const y0=Math.min(a.y,b.y,c.y),y1=Math.max(a.y,b.y,c.y)
+          if(indexDeck){
+            const tri=t.map(p=>p.clone())
+            for(let i=Math.floor(x0/8);i<=Math.floor(x1/8);i++)for(let j=Math.floor(z0/8);j<=Math.floor(z1/8);j++){
+              const k=key(i,j)
+              if(!decks.has(k))decks.set(k,[])
+              decks.get(k).push(tri)
+            }
+            continue
+          }
           if(contacts&&x1>pos.x-74&&x0<pos.x+74&&z1>pos.z-74&&z0<pos.z+74){
             contacts.insert(t,id,tag,layer,[x0,x1,y0,y1,z0,z1])
           }
@@ -149,6 +221,8 @@ try {
       }while((city&&!city.ready(pos))||!ground.ready())
       part('createStreet')?.update(.016,false,rig.render())
       ctx.scene.updateMatrixWorld(true)
+      decks.clear()
+      if(!metroOnly)ground.group.traverse(o=>{if(o.isMesh&&o.geometry.attributes.aRoad)scan(o,'ground',pos,true)})
       for(const root of ctx.scene.children)if(['ground','city','street','metro'].includes(root.name)){
         if(metroOnly&&root.name!=='metro')continue
         const inspect=o=>scan(o,root.name,pos)
@@ -156,8 +230,10 @@ try {
         else root.traverseVisible(inspect)
       }
       if(window.saveRoadPicture){
-        for(let m=s;m<s+100&&m<route.north.length;m+=25){
-          ride.go(route.toLoop('north',m),-2);rig.sync(true)
+        for(const dir of ['north','south']){
+          const m=dir==='north'?s:10400-s
+          if(m>route[dir].length)continue
+          ride.go(route.toLoop(dir,m),-2);rig.sync(true)
           // Metro visibility normally refreshes every twentieth frame.
           ctx.metro.traverse(o=>{
             if(!o.isMesh)return
@@ -165,7 +241,7 @@ try {
             o.visible=b.center.clone().applyMatrix4(o.matrixWorld).distanceTo(ride.pos)-b.radius<ctx.quality.view
           })
           window.__game.frame(.016,false)
-          await window.saveRoadPicture(m,ctx.renderer.domElement.toDataURL('image/jpeg',.83))
+          await window.saveRoadPicture(dir+m,ctx.renderer.domElement.toDataURL('image/jpeg',.83))
         }
       }
       visits.push(s)

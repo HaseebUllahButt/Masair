@@ -54,6 +54,9 @@ for key in load('index.json')['chunks']:
     c=load(f'chunks/{key}.json')
     obs.extend(Polygon(b['poly']).buffer(.55) for b in c['buildings'])
     obs.extend(LineString([(x,z) for x,y,z in r['pts']]).buffer(r['width']/2+.3) for r in c['roads'])
+import subprocess
+for width,path in json.loads(subprocess.check_output(["node","tools/map/services.mjs"])):
+    obs.append(LineString([(x,z) for x,y,z in path]).buffer(width/2+.3))
 tree=STRtree(obs)
 reserved=[]
 def free(shape):
@@ -64,7 +67,7 @@ for st in metro['stations']:
     def world(u,v):
         return (st['x']+u*math.cos(angle)+v*math.sin(angle),st['z']-u*math.sin(angle)+v*math.cos(angle))
     land=[]
-    w=1.1 if 'Waris' in st['name'] else 2
+    w=1.1 if any(key in st['name'] for key in ('Waris','Sixth')) else 2
     for sign in (-1,1):
         for offset in range(10,39):
             for start in range(-39,17,3):
