@@ -1,15 +1,19 @@
 // flock /tmp/pindi-gpu.lock node tools/audit/sweep.mjs --from=0 --to=1024
 // Distances follow the north line. Each visit checks both sides and connecting roads.
 import { open,visit,args } from '../browser.mjs'
-import { writeFileSync } from 'node:fs'
+import { writeFileSync,mkdirSync } from 'node:fs'
 const from=+(args.from||0), to=+(args.to||from+1024)
 const {browser,page,errors}=await open({w:480,h:270})
 try {
   await page.route("**/src/city/material.js*",async r=>{const response=await r.fetch();await r.fulfill({response,body:(await response.text()).replace("this.array = null;","")})})
   // Keep a single version of the page throughout each run, even on a live dev server.
   await page.route('**/@vite/client*',r=>r.fulfill({contentType:'application/javascript',body:'export function createHotContext(){return {accept(){},dispose(){},on(){}}} export function updateStyle(){} export function removeStyle(){} export function injectQuery(s){return s}'}))
+  if(args.pictures){
+    mkdirSync(args.pictures,{recursive:true})
+    await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+Number(s)+'.jpg',Buffer.from(data.split(',')[1],'base64')))
+  }
   await visit(page,'shot=1&q=high&s='+from)
-  const result=await page.evaluate(async ([from,to,pairs])=>{
+  const result=await page.evaluate(async ([from,to,pairs,metroOnly])=>{
     const {route,ctx,ground,city,ride,rig,THREE:T,part}=window.__game
     if(!city||!ctx.metro)throw Error('missing scenery')
     const contacts=pairs?(await import('/tools/audit/contacts.js')).contacts(T,ctx.terrain,route):null
@@ -83,7 +87,7 @@ try {
         if(!points.length)return
       }
       const p=points.reduce((a,b)=>a[2]>b[2]?a:b)
-      const id=name+'/'+v.dir+'/'+v.s
+      const id=name+'/'+v.dir+'/'+v.s+'/'+Math.round(v.x)+'/'+Math.round(v.z)
       if((hits.get(id)?.height??0)<p[2])hits.set(id,{name,dir:v.dir,s:v.s+p[0],lat:p[1],height:p[2],x:v.x+p[0]*v.dx-p[1]*v.dz,z:v.z+p[0]*v.dz+p[1]*v.dx})
     }
     const matrix=new T.Matrix4(),t=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
@@ -99,12 +103,12 @@ try {
         if(o.isInstancedMesh){o.getMatrixAt(instance,matrix);matrix.premultiply(o.matrixWorld)}
         else matrix.copy(o.matrixWorld)
         const sphere=g.boundingSphere.clone().applyMatrix4(matrix)
-        if(Math.hypot(pos.x-sphere.center.x,pos.z-sphere.center.z)>sphere.radius+110)continue
+        if(!metroOnly&&Math.hypot(pos.x-sphere.center.x,pos.z-sphere.center.z)>sphere.radius+110)continue
         if(!o.isInstancedMesh)checked.add(o)
-        const tag=name+'/'+(o.parent.name||'')+'/'+(o.name||o.material?.name||'mesh')
+        const tag=name+'/'+(o.parent.name||'')+'/'+(o.name||o.material?.name||'mesh')+(o.isInstancedMesh?'#'+instance:'')
         const layer=o.name.startsWith('trees ')?'trees':name
         const id=o.id+'-'+instance
-        if(contacts && layer==='trees')contacts.base(tag,matrix.elements[12],matrix.elements[13],matrix.elements[14])
+        if(contacts && (layer==='trees'||layer==='street'))contacts.base(tag,matrix.elements[12],matrix.elements[13],matrix.elements[14])
         for(let i=0;i<(idx?.count??attr.count);i+=3){
           for(let j=0;j<3;j++)t[j].fromBufferAttribute(attr,idx?idx.getX(i+j):i+j).applyMatrix4(matrix)
           const [a,b,c]=t
@@ -139,14 +143,29 @@ try {
       part('createStreet')?.update(.016,false,rig.render())
       ctx.scene.updateMatrixWorld(true)
       for(const root of ctx.scene.children)if(['ground','city','street','metro'].includes(root.name)){
+        if(metroOnly&&root.name!=='metro')continue
         const inspect=o=>scan(o,root.name,pos)
         if(root.name==='metro')root.traverse(inspect)
         else root.traverseVisible(inspect)
       }
+      if(window.saveRoadPicture){
+        for(let m=s;m<s+100&&m<route.north.length;m+=25){
+          ride.go(route.toLoop('north',m),-2);rig.sync(true)
+          // Metro visibility normally refreshes every twentieth frame.
+          ctx.metro.traverse(o=>{
+            if(!o.isMesh)return
+            const b=o.geometry.boundingSphere
+            o.visible=b.center.clone().applyMatrix4(o.matrixWorld).distanceTo(ride.pos)-b.radius<ctx.quality.view
+          })
+          window.__game.frame(.016,false)
+          await window.saveRoadPicture(m,ctx.renderer.domElement.toDataURL('image/jpeg',.83))
+        }
+      }
       visits.push(s)
+      if(metroOnly)break
     }
     return {visits,triangles,contacts:contacts?.results(),hits:[...hits.values()]}
-  },[from,to,!!args.pairs])
+  },[from,to,!!args.pairs,!!args.metro])
   writeFileSync(args.out||'/tmp/sweep-'+from+'.json',JSON.stringify(result))
   console.log(from,result.visits.length,result.triangles,result.hits.length)
   if(errors.length||result.hits.length||result.contacts?.length)process.exitCode=1

@@ -1,7 +1,7 @@
 # Murree Road map
 
 The two rides start or end in Saddar. They continue through Faizabad to the north end of the mapped road.
-The north ride covers 10,336 m. The south ride covers 10,364 m. The 230 map sections and shared files total 2,796,865 bytes before compression.
+The north ride covers 10,336 m. The south ride covers 10,364 m. The 230 map sections and shared files total 2,921,611 bytes before compression.
 
 ## Credit and data use
 
@@ -59,6 +59,7 @@ The cache uses a local cut of the tile. Some coordinates arrived rounded to six 
 python3 -I tools/map/prepare.py tile.gz
 
 python3 -I tools/map/build.py
+python3 -I tools/map/supports.py
 node tools/map/check.mjs
 python3 -I tools/map/check.py
 python3 -I tools/map/preview.py
@@ -67,6 +68,28 @@ python3 -I tools/map/preview.py
 The Node check reads the saved files. It checks coverage, spacing, bends, slopes, junctions, polygons, buildings, deck clearance and file size.
 The Python check also checks building overlaps. The preview writes `/tmp/pindi-plan.png` and `/tmp/pindi-sixth.png`.
 Blue lines show the rides. Pink shows the Metro. Gold marks estimated buildings. Red marks buildings with labels.
+
+## Metro placement
+
+The deck follows the mapped track. Its 450 support positions use the track length, including height changes.
+Each entry of `supports` gives the shift along the track followed by one or two offsets across it, in metres.
+The generator searches both sides for clear foundations. It prefers a short beam or two columns that span the road.
+The present map has 532 columns. The model uses a horizontal beam at each shifted support.
+These are estimated sites, not surveyed foundations.
+
+Each station has an `access` list of entries with a signed offset, a start along the platform and half the stair width.
+The 22 stairs have estimated lengths and a landing that connects to the platform.
+The `zones` list gives each foundation, beam, stair and landing a plan outline and height limits for city placement.
+
+Run the checks below with the game on port 5200. Each normal run visits a section every 100 metres.
+Use `--pairs` for contact checks across layers. Use `--pictures=/tmp/views` for a view every 25 metres.
+A positive result needs inspection. Merged meshes share names. A tree crown or road crossing can generate several reports.
+The contact test cannot tell individual parts inside one merged mesh apart. Ground offsets are estimates.
+
+```sh
+flock /tmp/pindi-gpu.lock timeout 57 node tools/audit/sweep.mjs --metro --from=0 --to=10400
+flock /tmp/pindi-gpu.lock timeout 57 node tools/audit/sweep.mjs --from=0 --to=600 --pairs
+```
 
 ## Microsoft data agreement
 

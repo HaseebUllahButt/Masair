@@ -10,7 +10,8 @@ zones=metro['zones']=[]
 def zone(kind,poly,y):
     zones.append(dict(kind=kind,poly=[[round(x,2),round(z,2)] for x,z in list(poly.exterior.coords)[:-1]],y0=round(y-16,2),y1=round(y+1,2)))
 for l in load('route.json')['lines']:
-    obs.append(LineString([(x,z) for x,y,z,*_ in l['pts']]).buffer(5.5))
+    for a,b in zip(l['pts'],l['pts'][1:]):
+        obs.append(LineString([(a[0],a[2]),(b[0],b[2])]).buffer(max(a[3],b[3])/2+.22))
 for key in load('index.json')['chunks']:
     c=load(f'chunks/{key}.json')
     obs.extend(Polygon(b['poly']).buffer(.55) for b in c['buildings'])
@@ -27,7 +28,7 @@ for st in metro['stations']:
     land=[]
     w=1.1 if 'Waris' in st['name'] else 2
     for sign in (-1,1):
-        for offset in range(10,49):
+        for offset in range(10,39):
             for start in range(-39,17,3):
                 poly=Polygon([world(sign*offset+dx,start+dz) for dx,dz in [(-w,-2),(w,-2),(w,18 if w<2 else 27),(-w,18 if w<2 else 27)]])
                 if free(poly):
@@ -53,16 +54,25 @@ for p,q in zip(track,track[1:]):
     while len(supports)*pitch<s+d+.00001:
         x,y,z=[a+(b-a)*(len(supports)*pitch-s)/d for a,b in zip(p,q)]
         angle=math.atan2(q[0]-p[0],q[2]-p[2])
-        def clear(t,along=0):
-            foot=Point(x+t*math.cos(angle)+along*math.sin(angle),z-t*math.sin(angle)+along*math.cos(angle)).buffer(1.73)
+        def clear(t,along=0,radius=1.73):
+            foot=Point(x+t*math.cos(angle)+along*math.sin(angle),z-t*math.sin(angle)+along*math.cos(angle)).buffer(radius)
             return not tree.query(foot,predicate='intersects').size and not stairs.query(foot,predicate='intersects').size
         if clear(0):supports.append([0,0])
         else:
+            best=math.inf
             for along in (0,-4,4,-8,8,-11,11):
-                legs=[next((sign*i*.5 for i in range(1,81) if clear(sign*i*.5,along)),None) for sign in (-1,1)]
+                legs=[next((sign*i*.5 for i in range(1,81) if clear(sign*i*.5,along,1.32)),None) for sign in (-1,1)]
                 legs=sorted([t for t in legs if t is not None],key=abs)
-                if legs:break
-            supports.append([along,*legs[:1]] if legs and abs(legs[0])<=3 else [along,*legs])
+                if not legs:continue
+                if abs(legs[0])<=3:legs=legs[:1]
+                cost=max(map(abs,legs))+.38*abs(along)
+                if len(legs)==1 and cost>6:cost+=25
+                if cost<best:
+                    best=cost
+                    placement=[along,*legs]
+                if best<7:break
+            assert best<math.inf
+            supports.append(placement)
         along,*legs=supports[-1]
         assert legs
         span=7 if any(math.hypot(x+along*math.sin(angle)-st['x'],z+along*math.cos(angle)-st['z'])<50 for st in metro['stations']) else 2.7
@@ -71,7 +81,7 @@ for p,q in zip(track,track[1:]):
         zone('beam',beam,y)
         zones[-1].update(y0=round(y-3.9,2),y1=round(y-1.45,2))
         for t in legs:
-            r=1.2
+            r=1.2 if legs==[0] else .95
             poly=Polygon([(x+(t+u)*math.cos(angle)+(along+v)*math.sin(angle),z-(t+u)*math.sin(angle)+(along+v)*math.cos(angle)) for u,v in [(-r,-r),(r,-r),(r,r),(-r,r)]])
             zone('pier',poly,y)
     s+=d
