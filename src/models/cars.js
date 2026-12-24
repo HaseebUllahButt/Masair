@@ -30,15 +30,16 @@ function car(id, [width, h, length, c, r, base, y, f, tf, b, tb], low) {
     rear = front - base;
   const sides = [-1, 1],
     segments = low ? 2 : 8;
+  // Share vertices within a curved panel so the final bend gives a continuous
+  // highlight. Separate grids keep hard edges around trim, lamps and seams.
   function panel(fn, u, v, paint, key) {
-    for (let a = 0; a < u; a++)
-      for (let d = 0; d < v; d++) {
-        const left = a / u,
-          right = (a + 1) / u,
-          bot = d / v,
-          top = (d + 1) / v;
-        quad(fn(left, bot), fn(right, bot), fn(right, top), fn(left, top), paint, key);
-      }
+    const grid = new T.PlaneGeometry(1, 1, u, v);
+    const { position, uv } = grid.attributes;
+    for (let i = 0; i < position.count; i++) {
+      position.setXYZ(i, ...fn(uv.getX(i), uv.getY(i)));
+    }
+    grid.computeVertexNormals();
+    geo(grid, paint, key);
   }
   const tint = low ? windowTint : 0x495d65,
     glazing = low ? 'body' : 'glass';
