@@ -1,1 +1,1 @@
-{"roads":[],"buildings":[{"id":365485831,"poly":[[-311.1,-914.9],[-282.0,-939.2],[-299.6,-957.2],[-326.0,-931.5]],"base":-1.1,"h":10.5,"levels":3,"use":"yes","name":"Jubli Hall","source":"osm","front":-1,"dist":344,"shops":[]}],"areas":[],"points":[]}
+{"roads":[],"buildings":[{"id":365485831,"poly":[[-326.0,-931.5],[-311.1,-914.9],[-282.0,-939.2],[-299.6,-957.2]],"base":-1.1,"h":14.0,"levels":4,"use":"residential","name":"Jubli Hall","source":"osm","front":2,"dist":343,"shops":[]}],"areas":[],"points":[]}
