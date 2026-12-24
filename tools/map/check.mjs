@@ -55,7 +55,7 @@ function road({id,pts,width},kind='road'){
       heights.set(key,y)
     }
     assert(d>0&&Math.abs(a[1]-b[1])<.061*d,'height jump '+id+' '+i)
-    put(xz(a),xz(b),width/2,a[1],b[1],kind,id)
+    put(xz(a),xz(b),(width??Math.max(a[3],b[3]))/2,a[1],b[1],kind,id)
   }
 }
 function cross(a,b,c){
@@ -91,7 +91,11 @@ for(const k of chunks){
   data.areas.forEach(polygon)
   buildings.push(...data.buildings)
 }
-for(const line of lines)road({...line,width:10.2})
+// Use the larger kerb distance at each end, including the median taper.
+for(const line of lines){
+  for(const p of line.pts)assert(p[3]>=(p[4]===3?9.3:7),'narrow lane')
+  road(line)
+}
 for(const station of stations){
   assert(track.some(([x,y,z])=>x===station.x&&y===station.y&&z===station.z),'station off deck '+station.name)
 }

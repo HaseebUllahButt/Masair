@@ -1,7 +1,7 @@
 # Murree Road map
 
 The two rides start or end in Saddar. They continue through Faizabad to the north end of the mapped road.
-The north ride covers 10,336 m. The south ride covers 10,364 m. The 230 map sections and shared files total 2,920,788 bytes before compression.
+The north ride covers 10,336 m. The south ride covers 10,364 m. The 230 map sections and shared files total 2,914,903 bytes before compression.
 
 ## Credit and data use
 
@@ -41,7 +41,7 @@ Unmapped open plots can still look built up. Thin coverage remains near the high
 
 ## What is estimated
 
-- Main road width varies from 7 to 10.2 m with the gap between the carriageways. The map assumes two lanes below 8.7 m and three above. The tagged three-lane trunk sections have three lanes. Side roads use tagged widths and lane counts when present. Defaults range from 3.5 m for service roads to 3.25 m per lane on larger roads, with a minimum of 4 m on larger roads.
+- Main road width varies from 7 to 10.2 m with the gap between the carriageways. The map assumes two lanes below 9.3 m and three above. The tagged three-lane trunk sections have three lanes. Side roads use tagged widths and lane counts when present. Defaults range from 3.5 m for service roads to 3.25 m per lane on larger roads, with a minimum of 4 m on larger roads.
 - The terrain grid uses 16 m spacing and a 144 m smoothing radius to reduce roof and tree effects. Heights are relative to 500 m above sea level. Bridge and tunnel tags determine the crossings. The main road rises or falls up to 6 m with smooth approaches over 190 m. The steepest main road grade is 5.52%. Side roads share heights at mapped joins. Their steepest grade is 5.99%.
 - The Metro deck top starts 9.9 m above smoothed ground and rises over flyovers. Station length is 85 m. Pier spacing is 28 m. The file keeps this raised deck even beyond the ride where some busway sections have no bridge tag.
 - Eight retained outlines have mapped floor counts. The rest use building type, size and road frontage. Typical buildings have two to five floors. A plaza can reach eight. Each floor adds 3.5 m.
@@ -74,7 +74,7 @@ Blue lines show the rides. Pink shows the Metro. Gold marks estimated buildings.
 The deck follows the mapped track with shifts of up to 3 m toward the median. Its 450 support positions use the track length, including height changes.
 Each entry of `supports` gives the shift along the track followed by one or two offsets across it, in metres.
 The generator searches both sides for clear foundations. It prefers one flared column in the median. Two columns span the road at crossings.
-The present map has 529 columns. The model uses a horizontal beam at each shifted support.
+The present map has 488 columns. There are 412 single supports and 38 two-column frames. The narrow flared shaft is 1.26 m wide. The map widens narrow medians over 72 m. Each carriageway gives up at most 0.7 m at its inner kerb.
 These are estimated sites, not surveyed foundations.
 
 Each station has an `access` list of entries with a signed offset, a start along the platform and half the stair width.

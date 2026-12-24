@@ -99,7 +99,12 @@ for p,q in zip(track,track[1:]):
             foot=Point(x+t*math.cos(angle)+along*math.sin(angle),z-t*math.sin(angle)+along*math.cos(angle)).buffer(radius)
             return not tree.query(foot,predicate='intersects').size and not stairs.query(foot,predicate='intersects').size
         # A small shift along the beam allows a flared column in a narrow median.
-        single=next(((along,t) for along in (0,-3,3,-6,6) for t in (0,-.5,.5,-1,1,-1.5,1.5) if clear(t,along,1.48)),None)
+        def slim(t,along):
+            # A rectangular column is narrower across the road than along it.
+            foot=Polygon([(x+(t+u)*math.cos(angle)+(along+v)*math.sin(angle),z-(t+u)*math.sin(angle)+(along+v)*math.cos(angle)) for u,v in [(-.70,-1.18),(.70,-1.18),(.70,1.18),(-.70,1.18)]])
+            return not tree.query(foot,predicate='intersects').size and not stairs.query(foot,predicate='intersects').size
+        offsets=[0]+[sign*j/10 for j in range(1,16) for sign in (-1,1)]
+        single=next(((along,t) for along in (0,-3,3,-6,6,-9,9) for t in offsets if slim(t,along)),None)
         if single:supports.append(list(single))
         else:
             best=math.inf
@@ -124,8 +129,10 @@ for p,q in zip(track,track[1:]):
         zone('beam',beam,y)
         zones[-1].update(y0=round(y-3.9,2),y1=round(y-1.45,2))
         for t in legs:
-            r=1.2 if len(legs)==1 and abs(legs[0])<=1.5 else .95
-            poly=Polygon([(x+(t+u)*math.cos(angle)+(along+v)*math.sin(angle),z-(t+u)*math.sin(angle)+(along+v)*math.cos(angle)) for u,v in [(-r,-r),(r,-r),(r,r),(-r,r)]])
+            thin=len(legs)==1 and abs(legs[0])<=1.5
+            r=.70 if thin else .95
+            depth=1.18 if thin else .99
+            poly=Polygon([(x+(t+u)*math.cos(angle)+(along+v)*math.sin(angle),z-(t+u)*math.sin(angle)+(along+v)*math.cos(angle)) for u,v in [(-r,-depth),(r,-depth),(r,depth),(-r,depth)]])
             zone('pier',poly,y)
     s+=d
 print('supports',len(supports),'no site',sum(len(s)==1 for s in supports))

@@ -394,6 +394,7 @@ for poly,obj in buildings:
 export()
 # Publish only a complete Metro. A live preview must never load unplaced supports.
 import subprocess,sys
+subprocess.run([sys.executable,'-I','tools/map/median.py'],check=True)
 subprocess.run([sys.executable,'-I','tools/map/supports.py','--stdin'],
                input=json.dumps(metro_data),text=True,check=True)
 print(collections.Counter(b['source'] for p,b in buildings),sum(len(b['shops']) for p,b in buildings))

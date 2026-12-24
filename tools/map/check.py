@@ -18,7 +18,8 @@ for key in load('index')['chunks']:
             assert 0<=b['front']<len(b['poly']) and b['levels']>0,b
             buildings.append(poly)
 for item in load('route')['lines']:
-    roads.append(dict(width=10.2,pts=item['pts']))
+    for a,b in zip(item['pts'],item['pts'][1:]):
+        roads.append(dict(id=item['id'],width=max(a[3],b[3]),pts=[a,b]))
 paths=[line(r['pts']) for r in roads]
 tree=STRtree(paths)
 track=load('metro')['track']

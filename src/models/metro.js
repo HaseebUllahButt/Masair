@@ -21,15 +21,15 @@ function addPier(k, x, y, z, a, height) {
       a,
     );
   const shaft = height - 4.7;
-  b(0, shaft / 2, 0, 2.22, shaft, 2.19, warm, 0.13);
-  b(0, 0.36, 0, 2.37, 0.72, 2.32, 0xb5b0a3, 0.06);
+  b(0, shaft / 2, 0, 1.26, shaft, 2.19, warm, 0.13);
+  b(0, 0.36, 0, 1.36, 0.72, 2.32, 0xb5b0a3, 0.06);
   for (const s of [-1, 1]) {
     b(0, shaft * 0.49, 1.104 * s, 0.48, shaft * 0.94, 0.024, 0xc3bbae);
     b(0, shaft * 0.49, 1.121 * s, 0.4, shaft * 0.91, 0.02, 0xf1e8d6);
     const shape = new T.Shape();
     shape.moveTo(0, -0.04);
-    shape.lineTo(1.11, -0.04);
-    shape.bezierCurveTo(1.27, 1.32, 2.54, 2.39, 3.14, 2.77);
+    shape.lineTo(.63, -0.04);
+    shape.bezierCurveTo(.78, 1.32, 2.54, 2.39, 3.14, 2.77);
     shape.lineTo(2.88, 2.77);
     shape.bezierCurveTo(1.55, 2.55, 0.28, 2.51, 0, 2.51);
     shape.closePath();
@@ -50,7 +50,7 @@ function addPier(k, x, y, z, a, height) {
     );
     b(s * 1.67, height - 1.54, 0, 0.79, 0.24, 0.89, 0x696765);
   }
-  b(0, shaft + 1.23, 0, 1.99, 2.54, 2.08, warm);
+  b(0, shaft + 1.23, 0, 1.26, 2.54, 2.08, warm);
   b(0, height - 1.91, 0, 6.57, 0.57, 2.42, warm, 0.055);
 }
 export function buildPier(height = 9) {
@@ -151,7 +151,7 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
       const [along,...legs] = supports?.[pierIndex++] ?? [0,0];
       const xx = x + along * Math.sin(angle), zz = z + along * Math.cos(angle);
       const top = y + along * (q.y-p.y)/len;
-      if (legs.length === 1 && Math.abs(legs[0]) <= 1.5 && !stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50)) {
+      if (legs.length === 1 && Math.abs(legs[0]) <= 1.5) {
         const px=xx+legs[0]*Math.cos(angle), pz=zz-legs[0]*Math.sin(angle);
         const h = riseAt(px, top, pz) + 0.55;
         addPier(k, px, top - h, pz, angle, h);
