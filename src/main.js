@@ -18,7 +18,8 @@ const test = q.has('shot') || q.has('bench') || q.has('auto');
 async function start() {
   const canvas = $('view'), ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx;
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route; ctx.terrain = await ctx.loadMap('terrain');
-  const post = new Post(renderer, quality), pace = new Pace(quality, s => post.setScale(s));
+  const post = new Post(renderer, quality), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-scale', s); });
+  pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-scale') ?? quality.scale ?? 0.85);
   const fit = () => {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
     renderer.setPixelRatio(quality.level ? dpr : Math.min(dpr, 1.5)); renderer.setSize(w, h, false); camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;
@@ -74,16 +75,17 @@ async function start() {
   if (Input.isPhone()) { $('keys').textContent = 'Left thumb steers. Right thumb rides. Turn the phone sideways.'; $('tilt').hidden = false; $('tilt').onclick = async () => { await input.useTilt(); go(); }; }
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(true); });
 
-  const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); playing = true; } const speed = +(q.get('speed') ?? 14); let t0 = null;
+  const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); playing = true; } const speed = +(q.get('speed') ?? 14); let t0 = null, jsPrev = 0, notes = '';
   const idle = { steer: 0, throttle: 0, brake: 0.2 };
   window.__ready = true;
   renderer.setAnimationLoop(now => {
     const ms = now - last; last = now; const dt = Math.min(ms / 1000, 0.1);
     const inp = bench ? () => autopilot(ride, speed, leftLane) : playing ? input.read(dt) : idle;
     if (playing) rig.step(dt, inp, d => traffic?.step?.(d, ride)); else rig.pause();
-    const s = frame(dt, playing); pace.add(ms); hud.update(dt, playing);
+    const j0 = performance.now(), g0 = renderer.info.memory.geometries, n0 = renderer.info.programs.length, far0 = ctx.sunRig.count, s = frame(dt, playing); if (!q.has('fixed')) pace.add(ms); hud.update(dt, playing);
+    if (bench) { jsPrev = +(performance.now() - j0).toFixed(1); notes = [renderer.info.memory.geometries !== g0 ? 'new shapes' : '', renderer.info.programs.length !== n0 ? 'new shader' : '', ctx.sunRig.count !== far0 ? 'wide shadow' : ''].filter(Boolean).join('+'); }
     if (playing && !bench) audio.update({ rpm: 1300 + rig.revs * 7200, throttle: ride.throttle, speed: ride.v, gear: rig.gear, onRoadEdge: ride.edge > 0, inTunnel: ride.road.kind === 'underpass' }, dt);
-    if (bench) { t0 ??= now; if (now - t0 > 1500) log.push([ms, window.__stats.calls, window.__stats.triangles, window.__stats.all]); if (now - t0 > +(q.get('secs') ?? 20) * 1000 + 1500 && !window.__bench) { const m = log.map(l => l[0]).sort((a, b) => a - b), at = f => +m[Math.min(m.length - 1, Math.floor(m.length * f))].toFixed(1); window.__bench = { frames: m.length, median: at(0.5), p95: at(0.95), p99: at(0.99), worst: at(1), calls: Math.max(...log.map(l => l[1])), triangles: Math.max(...log.map(l => l[2])), withShadows: Math.max(...log.map(l => l[3])), scale: +pace.scale.toFixed(2), size: [post.vw, post.vh], quality: quality.name, metres: Math.round(ride.s - s0) }; } }
+    if (bench) { t0 ??= now; if (now - t0 > 4000) log.push([ms, window.__stats.calls, window.__stats.triangles, window.__stats.all, jsPrev, notes, Math.round(ride.s), pace.scale]); if (now - t0 > +(q.get('secs') ?? 20) * 1000 + 4000 && !window.__bench) { const m = log.map(l => l[0]).sort((a, b) => a - b), at = f => +m[Math.min(m.length - 1, Math.floor(m.length * f))].toFixed(1); window.__bench = { frames: m.length, median: at(0.5), p95: at(0.95), p99: at(0.99), worst: at(1), calls: Math.max(...log.map(l => l[1])), triangles: Math.max(...log.map(l => l[2])), withShadows: Math.max(...log.map(l => l[3])), scale: +pace.scale.toFixed(2), size: [post.vw, post.vh], quality: quality.name, metres: Math.round(ride.s - s0), late: log.filter(l => l[0] > 25).length, perSecond: (() => { const o = []; let t = 0, n = 0; for (const l of log) { t += l[0]; if (l[0] > 25) n++; if (t > 1000) { o.push(n + '@' + l[7]); t = 0; n = 0; } } return o.join(' '); })(), script: +(log.reduce((a, l) => a + l[4], 0) / log.length).toFixed(1), why: log.filter(l => l[0] > 25).slice(0, 40).map(l => `${l[0].toFixed(0)}ms script ${l[4]} ${l[5]} @${l[6]}`) }; } }
     void s; void horn; void G; void test;
   });
 }

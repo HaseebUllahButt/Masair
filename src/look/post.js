@@ -1,5 +1,5 @@
 // The last step of every frame: soft glow, film curve, colour grade, sharpening. The 3D picture is
-// drawn into its own buffer, so its resolution can change from one frame to the next without a hitch.
+// drawn into its own buffer, so its resolution can follow the measured frame time.
 import * as THREE from 'three';
 
 const VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
@@ -22,6 +22,23 @@ export class Post {
       vec3 g( float x, float y ) { return texture2D( t, vUv + vec2( x, y ) * px ).rgb; }
       void main() { gl_FragColor = vec4( ( g( -1.0, 0.0 ) + g( 1.0, 0.0 ) + g( 0.0, 1.0 ) + g( 0.0, -1.0 ) + 2.0 * ( g( -0.5, 0.5 ) + g( 0.5, 0.5 ) + g( -0.5, -0.5 ) + g( 0.5, -0.5 ) ) ) / 12.0 * k, 1.0 ); }`, { t: u(null), px: u(new THREE.Vector2()), k: u(1) });
     this.up.blending = THREE.AdditiveBlending; this.up.transparent = true;
+    this.ldr = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    // edge smoothing on the finished picture (after FXAA 3.11 by T. Lottes): far cheaper here than hardware samples
+    this.edges = mat(/* glsl */`uniform sampler2D t; uniform vec2 px;
+      float L( vec3 c ) { return dot( c, vec3( 0.299, 0.587, 0.114 ) ); }
+      float at( vec2 p ) { return L( textureLod( t, p, 0.0 ).rgb ); }
+      void main() {
+        vec3 cM = textureLod( t, vUv, 0.0 ).rgb; float M = L( cM ), N = at( vUv + vec2( 0.0, px.y ) ), S = at( vUv - vec2( 0.0, px.y ) ), E = at( vUv + vec2( px.x, 0.0 ) ), W = at( vUv - vec2( px.x, 0.0 ) );
+        float hi = max( M, max( max( N, S ), max( E, W ) ) ), lo = min( M, min( min( N, S ), min( E, W ) ) ), rg = hi - lo;
+        if ( rg < max( 0.040, hi * 0.115 ) ) { gl_FragColor = vec4( cM, 1.0 ); return; }
+        float NE = at( vUv + px ), NW = at( vUv + vec2( -px.x, px.y ) ), SE = at( vUv + vec2( px.x, -px.y ) ), SW = at( vUv - px );
+        float eH = abs( NW + SW - 2.0 * W ) + 2.0 * abs( N + S - 2.0 * M ) + abs( NE + SE - 2.0 * E ), eV = abs( NW + NE - 2.0 * N ) + 2.0 * abs( W + E - 2.0 * M ) + abs( SW + SE - 2.0 * S ); bool hz = eH >= eV;
+        float l1 = hz ? S : W, l2 = hz ? N : E, g1 = abs( l1 - M ), g2 = abs( l2 - M ); bool one = g1 >= g2; float st = ( hz ? px.y : px.x ) * ( one ? -1.0 : 1.0 ), av = 0.5 * ( ( one ? l1 : l2 ) + M ), gs = 0.25 * max( g1, g2 );
+        vec2 p = vUv + ( hz ? vec2( 0.0, st * 0.5 ) : vec2( st * 0.5, 0.0 ) ), o = hz ? vec2( px.x, 0.0 ) : vec2( 0.0, px.y ), a = p - o, b = p + o; float da = at( a ) - av, db = at( b ) - av; bool ra = abs( da ) >= gs, rb = abs( db ) >= gs;
+        float k = 1.0; for ( int i = 0; i < 7; i ++ ) { if ( ra && rb ) break; k = i < 3 ? 1.5 : i < 5 ? 2.0 : 5.0; if ( ! ra ) { a -= o * k; da = at( a ) - av; ra = abs( da ) >= gs; } if ( ! rb ) { b += o * k; db = at( b ) - av; rb = abs( db ) >= gs; } }
+        float A = hz ? vUv.x - a.x : vUv.y - a.y, B = hz ? b.x - vUv.x : b.y - vUv.y, dn = min( A, B ); bool ok = ( A < B ? da : db ) < 0.0 != M - av < 0.0; float off = ok ? 0.5 - dn / ( A + B ) : 0.0;
+        float sub = clamp( abs( ( 2.0 * ( N + S + E + W ) + NE + NW + SE + SW ) / 12.0 - M ) / rg, 0.0, 1.0 ); sub = sub * sub * ( 3.0 - 2.0 * sub ); off = max( off, sub * sub * 0.55 );
+        gl_FragColor = vec4( textureLod( t, vUv + ( hz ? vec2( 0.0, off * st ) : vec2( off * st, 0.0 ) ), 0.0 ).rgb, 1.0 ); }`, { t: u(null), px: u(new THREE.Vector2()) });
     this.final = mat(/* glsl */`uniform sampler2D t, tGlow; uniform vec2 px, lim; uniform float glow, sharp, fade, time, aspect;
       vec3 at( vec2 o ) { return textureLod( t, min( vUv * lim + o * px, lim - px * 0.5 ), 0.0 ).rgb; }
       vec3 film( vec3 c ) { // ACES film curve (Hill fit): the deep, warm contrast of the Godot picture
@@ -49,14 +66,14 @@ export class Post {
         c += ( hash( gl_FragCoord.xy + time ) - 0.5 ) / 200.0;
         gl_FragColor = vec4( c * fade, 1.0 ); }`, { t: u(null), tGlow: u(null), px: u(new THREE.Vector2()), lim: u(new THREE.Vector2(1, 1)), glow: u(0.55), sharp: u(0.3), fade: u(1), time: u(0), aspect: u(1.7) });
   }
-  /** full = the biggest size the 3D picture may have; scale (0..1) then uses part of it. */
+  /** w, h = the biggest size the 3D picture may have; scale (0..1) makes it smaller when frames are late */
   resize(w, h, samples = this.q.msaa) {
-    this.w = Math.max(8, Math.round(w)); this.h = Math.max(8, Math.round(h));
+    this.full = [w, h]; this.w = Math.max(8, Math.round(w * this.scale)); this.h = Math.max(8, Math.round(h * this.scale));
     if (this.main.samples !== samples) { this.main.dispose(); this.main.samples = samples; }
-    this.main.setSize(this.w, this.h); this.setScale(this.scale);
+    this.main.setSize(this.w, this.h); this.ldr.setSize(this.w, this.h); this.vw = this.w; this.vh = this.h;
     let mw = this.w, mh = this.h; for (const m of this.mips) { mw = Math.max(2, mw >> 1); mh = Math.max(2, mh >> 1); m.setSize(mw, mh); }
   }
-  setScale(s) { this.scale = s; this.vw = Math.max(8, Math.round(this.w * s)); this.vh = Math.max(8, Math.round(this.h * s)); this.main.viewport.set(0, 0, this.vw, this.vh); this.main.scissor.set(0, 0, this.vw, this.vh); this.main.scissorTest = s < 1; }
+  setScale(s) { this.scale = s; if (this.full) this.resize(...this.full, this.main.samples); }
   pass(m, target) { this.quad.material = m; this.r.setRenderTarget(target); this.r.render(this.quad, this.cam); }
   render(scene, camera) {
     const r = this.r, ac = r.autoClear;
@@ -71,7 +88,8 @@ export class Post {
       for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]; up.t.value = m.texture; up.px.value.set(1 / m.width, 1 / m.height); up.k.value = w[i - 1]; this.pass(this.up, this.mips[i - 1]); }
     }
     const f = this.final.uniforms; f.t.value = this.main.texture; f.tGlow.value = this.mips[0].texture; f.glow.value = this.q.glow ? 0.34 : 0; f.px.value.set(1 / this.w, 1 / this.h); f.lim.value.set(...lim); f.time.value = (f.time.value + 1.37) % 61;
-    this.pass(this.final, null); r.autoClear = ac; r.shadowMap.enabled = sm;
+    if (this.main.samples > 0) this.pass(this.final, null);
+    else { this.pass(this.final, this.ldr); this.edges.uniforms.t.value = this.ldr.texture; this.edges.uniforms.px.value.set(1 / this.w, 1 / this.h); this.pass(this.edges, null); } r.autoClear = ac; r.shadowMap.enabled = sm;
     return info;
   }
 }

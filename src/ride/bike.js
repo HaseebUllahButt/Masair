@@ -97,7 +97,7 @@ export function buildBike(ctx) {
   assemble(parts, mats, body); assemble(front, mats, steer);
 
   // ---- round mirrors on the bar ends ----
-  const live = ctx.quality.mirrors, rear = live ? new THREE.WebGLRenderTarget(384, 192, { type: THREE.HalfFloatType, samples: 4 }) : null, mirrors = [];
+  const live = ctx.quality.mirrors, rear = live ? new THREE.WebGLRenderTarget(384, 192, { type: THREE.HalfFloatType, samples: 2 }) : null, mirrors = [];
   const glassOf = side => (live ? new THREE.MeshBasicMaterial({ map: rear.texture, color: 0xd8dde2, toneMapped: false, fog: false }) : new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.03, metalness: 1 }));
   for (const g of grips) {
     const st = [], base = g.g1.clone().addScaledVector(g.out, 0.004), c = base.clone().add(V(0.050 * g.s, 0.040, -0.004)); st.push(['dark', sweep([base.toArray(), base.clone().add(V(0.026 * g.s, 0.004, -0.002)).toArray(), c.clone().add(V(-0.012 * g.s, -0.022, -0.012)).toArray()], 0.0052, { nu: 12, nv: 10 })]); const n = V(-0.34 * g.s, 0.30, 1).normalize();
@@ -110,14 +110,14 @@ export function buildBike(ctx) {
   root.traverse(o => { if (o.isMesh) o.castShadow = casts.has(o.name) && (o.geometry.index?.count ?? o.geometry.attributes.position.count) > 4000; });
   root.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
   // a soft contact shade under the bike
-  let tick = 0; const back = new THREE.PerspectiveCamera(38, 2, 0.3, 320); back.layers.enable(ctx.dynamicLayer);
+  let tick = 0, shown = 0, skip = null; const back = new THREE.PerspectiveCamera(38, 2, 0.3, 190); back.layers.enable(ctx.dynamicLayer);
   return {
     root, body, steer, mirrors, rider, hands, mats,
     setMode(m) { const fp = m === 'fp'; rider.traverse(o => o.layers.set(fp ? ctx.shadowLayer : ctx.dynamicLayer)); },
     /** what the mirrors show: a small picture of the road behind, renewed every third frame */
     update(s) {
-      if (!live || (tick++ % 3 && tick > 4)) return; const r = ctx.renderer, sh = r.shadowMap.autoUpdate, fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); back.position.set(s.px - fx * 0.2, s.py + 1.32, s.pz - fz * 0.2); back.lookAt(s.px - fx * 20, s.py + 1.1 - Math.sin(s.pitch) * 20, s.pz - fz * 20); back.updateMatrixWorld();
-      root.visible = false; r.shadowMap.autoUpdate = false; const old = r.getRenderTarget(); r.setRenderTarget(rear); r.clear(); r.render(ctx.scene, back); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; root.visible = true;
+      if (!live) return; tick++; if (tick > 4 && (ctx.sunRig.frame % 2 === 1 || tick - shown < 4)) return; shown = tick; const r = ctx.renderer, sh = r.shadowMap.autoUpdate, fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); back.position.set(s.px - fx * 0.2, s.py + 1.32, s.pz - fz * 0.2); back.lookAt(s.px - fx * 20, s.py + 1.1 - Math.sin(s.pitch) * 20, s.pz - fz * 20); back.updateMatrixWorld();
+      root.visible = false; skip ??= ctx.scene.children.filter(c => ['street', 'hills'].includes(c.name)); for (const o of skip) o.visible = false; r.shadowMap.autoUpdate = false; const old = r.getRenderTarget(); r.setRenderTarget(rear); r.clear(); r.render(ctx.scene, back); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; root.visible = true; for (const o of skip) o.visible = true;
     },
     pose(s, yaw, vib, lean) {
       root.position.set(s.px, s.py + s.bump * 0.03, s.pz); root.rotation.set(s.pitch, yaw, -s.lean * lean); wf.rotation.x = wr.rotation.x = -s.wheel;
