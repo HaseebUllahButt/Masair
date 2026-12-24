@@ -30,7 +30,7 @@ function push(a, ra, b, rb, nx, ny, nz, C, soft = 0) {
 function twist(a, b, x, y, z, angle, soft = 0) { const s = angle / (a.ii + b.ii + soft), k = s * a.ii, j = -s * b.ii; a.spin(x * k, y * k, z * k); b.spin(x * j, y * j, z * j); }
 
 export class Sim {
-  constructor(world) { this.world = world; this.bodies = []; this.joints = []; this.grips = []; this.pairs = []; this.hits = []; this.contacts = []; this.nc = 0; this.solids = []; this.t = 0; this.quiet = 0; this.asleep = false; this.floor = null; this.tone = 1; this.slip = 0; }
+  constructor(world) { this.world = world; this.bodies = []; this.joints = []; this.grips = []; this.pairs = []; this.hits = []; this.contacts = []; this.nc = 0; this.solids = []; this.t = 0; this.quiet = 0; this.asleep = false; this.floor = null; this.rail = null; this.tone = 1; this.slip = 0; }
   /** one game step of dt seconds; the solids stand where they are at its start and move on at their own speed */
   step(dt) {
     for (const b of this.bodies) b.save(b.old); this.hits.length = 0; if (this.asleep) return; const n = Math.max(1, Math.ceil(dt * 480)), h = dt / n;
@@ -48,9 +48,10 @@ export class Sim {
       b.ux = b.vx; b.uy = b.vy; b.uz = b.vz; b.sx = b.wx; b.sy = b.wy; b.sz = b.wz; b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h; b.spin(b.wx * h, b.wy * h, b.wz * h);
     }
     if (this.bikeSolid) this.moveBike();
-    for (const j of this.joints) this.joint(j, h); for (const g of this.grips) if (g.on) this.grip(g, h); this.bump(); for (const b of B) this.touchAll(b, h, late); for (const j of this.joints) this.pin(j, 0.6);
+    for (const j of this.joints) this.joint(j, h); for (const g of this.grips) if (g.on) this.grip(g, h); this.bump(); for (const j of this.joints) this.pin(j, 0.6); for (const b of B) this.touchAll(b, h, late);
     for (const b of B) { b.vx = (b.x - b.px) / h; b.vy = (b.y - b.py) / h; b.vz = (b.z - b.pz) / h; const s = 2 / h; let x = (b.qw * -b.rx + b.qx * b.rw - b.qy * b.rz + b.qz * b.ry) * s, y = (b.qw * -b.ry + b.qx * b.rz + b.qy * b.rw - b.qz * b.rx) * s, z = (b.qw * -b.rz - b.qx * b.ry + b.qy * b.rx + b.qz * b.rw) * s; if (b.qw * b.rw + b.qx * b.rx + b.qy * b.ry + b.qz * b.rz < 0) { x = -x; y = -y; z = -z; } b.wx = x; b.wy = y; b.wz = z; }
     this.rub(h);
+    if (this.t > 0.3) { const cap = this.t < 0.7 ? 2.6 : 1.7; for (const b of B) if (b.vy > cap && (b === this.bike || b.im < 0.2)) b.vy = cap; } // heavy things do not leap off a kerb
     // joints take the swing out of the limbs, as muscles do
     for (const j of this.joints) { const { a, b } = j, k = Math.min(1, (j.damp + tired * 12) * h), s = k / (a.ii + b.ii), x = (a.wx - b.wx) * s, y = (a.wy - b.wy) * s, z = (a.wz - b.wz) * s; a.wx -= x * a.ii; a.wy -= y * a.ii; a.wz -= z * a.ii; b.wx += x * b.ii; b.wy += y * b.ii; b.wz += z * b.ii; }
   }
@@ -84,6 +85,7 @@ export class Sim {
         }
         if (d < r && d > 1e-6) out(nx / d, ny / d, nz / d, r - d, null);
       }
+      if (this.rail) { const { p, L, R, at } = this.rail, l = (x - p.x) * p.rx + (z - p.z) * p.rz, e = Math.abs(l) + r - at; if (e > 0 && e < 1.2 && y > p.y - 0.5 && (l < 0 ? L : R)) { const g = l < 0 ? 1 : -1; out(p.rx * g, 0, p.rz * g, e, null); } }
       if (this.floor) { const f = this.floor(x, z); if (y - r < f) out(0, 1, 0, f - y + r, null); }
     }
   }

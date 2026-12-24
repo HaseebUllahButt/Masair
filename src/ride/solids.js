@@ -84,25 +84,25 @@ export class World {
     const gr = ctx.ground; if (gr) { for (const c of gr.live.values()) if (c.group) this.add(c.group); gr.on('add', c => this.add(c.group)); gr.on('drop', c => this.drop(c.group)); }
     if (ctx.metro) this.add(ctx.metro);
   }
-  add(root) { root.updateMatrixWorld?.(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position?.array || !o.geometry.index?.array) return; if (/glass/i.test(o.material.name ?? '')) return; this.jobs.push({ mesh: o, pos: o.geometry.attributes.position.array, ix: o.geometry.index.array, e: o.matrixWorld.elements.slice(), i: 0, out: [], cells: new Map() }); }); }
+  add(root) { root.updateMatrixWorld?.(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position?.array ) return; const ix = o.geometry.index; if (ix && !ix.array) return; if (/glass/i.test(o.material.name ?? '')) return; this.jobs.push({ mesh: o, pos: o.geometry.attributes.position.array, ix: ix?.array ?? null, len: ix ? ix.count : o.geometry.attributes.position.count, e: o.matrixWorld.elements.slice(), i: 0, out: [], cells: new Map() }); }); }
   drop(root) { root.traverse(o => { this.parts.delete(o); this.jobs = this.jobs.filter(j => j.mesh !== o); }); }
   /** sorts waiting shapes into the grid, a little at a time */
   work(ms = 0.6) {
     if (!this.jobs.length) return; const t0 = performance.now(), Z = this.zone, v = new Float64Array(9);
     while (this.jobs.length) {
-      const j = this.jobs[0], { pos, ix, e, out, cells } = j, end = Math.min(ix.length, j.i + 1500);
+      const j = this.jobs[0], { pos, ix, e, out, cells } = j, end = Math.min(j.len, j.i + 1500);
       for (; j.i < end; j.i += 3) {
-        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < 3; k++) { const o = ix[j.i + k] * 3, x = pos[o], y = pos[o + 1], z = pos[o + 2], X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], W = e[2] * x + e[6] * y + e[10] * z + e[14]; v[k * 3] = X; v[k * 3 + 1] = Y; v[k * 3 + 2] = W; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (W < z0) z0 = W; if (W > z1) z1 = W; }
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (let k = 0; k < 3; k++) { const o = (ix ? ix[j.i + k] : j.i + k) * 3, x = pos[o], y = pos[o + 1], z = pos[o + 2], X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], W = e[2] * x + e[6] * y + e[10] * z + e[14]; v[k * 3] = X; v[k * 3 + 1] = Y; v[k * 3 + 2] = W; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (W < z0) z0 = W; if (W > z1) z1 = W; }
         let near = false; for (let a = Math.floor(x0 / 4); a <= Math.floor(x1 / 4) && !near; a++) for (let b = Math.floor(z0 / 4); b <= Math.floor(z1 / 4); b++) { const q = Z.get(key(a, b)); if (q && y1 > q[0] - 1.5 && y0 < q[1] + 5) { near = true; break; } } if (!near) continue;
         const id = out.length / 9; for (let k = 0; k < 9; k++) out.push(v[k]); for (let a = Math.floor(x0 / C); a <= Math.floor(x1 / C); a++) for (let b = Math.floor(z0 / C); b <= Math.floor(z1 / C); b++) { const k = key(a, b), l = cells.get(k); if (l) l.push(id); else cells.set(k, [id]); }
       }
-      if (j.i >= ix.length) { this.jobs.shift(); if (out.length) this.finish(j); }
+      if (j.i >= j.len) { this.jobs.shift(); if (out.length) this.finish(j); }
       if (performance.now() - t0 > ms) break;
     }
     this.worst = Math.max(this.worst, performance.now() - t0);
   }
   finish(j) { // two detail levels of one place: keep the finer one
-    const at = j.e[12] + ',' + j.e[14], size = j.ix.length; let b = null; if (j.e[12] || j.e[14]) for (const [m, p] of this.parts) if (p.at === at) b = [m, p]; if (b) { if (b[1].size > size) return; this.parts.delete(b[0]); }
+    const at = j.e[12] + ',' + j.e[14], size = j.len; let b = null; if (j.e[12] || j.e[14]) for (const [m, p] of this.parts) if (p.at === at) b = [m, p]; if (b) { if (b[1].size > size) return; this.parts.delete(b[0]); }
     const tri = new Float32Array(j.out), box = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < tri.length; i += 3) { box[0] = Math.min(box[0], tri[i]); box[1] = Math.min(box[1], tri[i + 2]); box[2] = Math.max(box[2], tri[i]); box[3] = Math.max(box[3], tri[i + 2]); } this.parts.set(j.mesh, { tri, box, cells: j.cells, seen: new Int32Array(tri.length / 9), at, size });
   }
   /** all triangles in a box; out = { t: [arrays], i: [offsets], n } */
@@ -117,12 +117,16 @@ export class World {
     if (solids) for (const s of this.solids) { const L = Math.hypot(dx, dy, dz) || 1; for (let u = 0; u < t;) { const d = s.at(a.x + dx * u, a.y + dy * u, a.z + dz * u); if (d < 0.02) { t = u; break; } u += Math.max(0.05, Math.min(d, 0.5)) / L; } } return t;
   }
   shapeOf(name, make, opt) { let s = this.shapes.get(name); if (s === undefined) { try { s = new Shape(make(), opt); } catch (e) { console.warn('shape', name, e); s = null; } this.shapes.set(name, s); } return s; }
+  /** on bridges and ramps the rail also holds what flies over it, so nobody drops off the road: { p, L, R } or null */
+  rail(s) { const T = this.ctx.terrain, p = this.path.at(s, this.rp ??= {}), w = p.w / 2 + 2.2; if (!T || p.kind === 'uturn') return null; const drop = l => p.kind !== 'underpass' && p.y - T.height(p.x + p.rx * l, p.z + p.rz * l) > 0.9; const L = drop(-w), R = drop(w); return L || R ? { p, L, R, at: p.w / 2 + 0.3 } : null; }
   known(k) { const M = this.ctx.models ?? {}; return M[k] ? this.shapeOf(k, () => M[k].build(), { cell: 0.06, top: 3 }) : null; }
+  /** who stands or walks near a place right now */
+  people(pos, R) { this.city ??= this.ctx.scene.children.find(c => c.name === 'city'); return (this.city?.userData.peopleNear?.(pos.x, pos.z, R) ?? []).map(([x, y, z]) => new Post(x, y, z, 0.26, 1.75)); }
   /** lamps, fences, pots, trees and people standing near a place; vehicles are added by the traffic */
   standing(pos, R = 32) {
     const out = [], m = new THREE.Matrix4(), M = this.ctx.models ?? {}, at = this.ctx.ground?.live;
     if (at) for (const c of at.values()) for (const k of ['fence', 'lamp', 'planter']) { const a = c.slots?.[k]; if (!a || !M[k]) continue; for (let i = 0; i < a.length; i += 5) { if (Math.abs(a[i] - pos.x) > R || Math.abs(a[i + 2] - pos.z) > R) continue; const s = this.known(k); if (s) out.push(new Solid(s, m.makeRotationY(a[i + 3]).setPosition(a[i], a[i + 1], a[i + 2]), k)); } }
-    const city = this.city ??= this.ctx.scene.children.find(c => c.name === 'city'), done = new Set(); for (const [x, y, z] of city?.userData.peopleNear?.(pos.x, pos.z, R) ?? []) out.push(new Post(x, y, z, 0.24, 1.7)); if (city) for (const t of city.children) { if (!t.isInstancedMesh || !/^trees/.test(t.name)) continue; const e = t.instanceMatrix.array; for (let i = 0; i < t.count; i++) { const o = i * 16, x = e[o + 12], z = e[o + 14], id = x.toFixed(1) + z.toFixed(1); if (Math.abs(x - pos.x) > R || Math.abs(z - pos.z) > R || done.has(id)) continue; done.add(id); out.push(new Post(x, e[o + 13], z, (/bougain/.test(t.name) ? 0.1 : 0.2) * Math.hypot(e[o], e[o + 2]), 3)); } }
+    const city = this.city ??= this.ctx.scene.children.find(c => c.name === 'city'), done = new Set(); out.push(...this.people(pos, R)); if (city) for (const t of city.children) { if (!t.isInstancedMesh || !/^trees/.test(t.name)) continue; const e = t.instanceMatrix.array; for (let i = 0; i < t.count; i++) { const o = i * 16, x = e[o + 12], z = e[o + 14], id = x.toFixed(1) + z.toFixed(1); if (Math.abs(x - pos.x) > R || Math.abs(z - pos.z) > R || done.has(id)) continue; done.add(id); out.push(new Post(x, e[o + 13], z, (/bougain/.test(t.name) ? 0.1 : 0.2) * Math.hypot(e[o], e[o + 2]), 3)); } }
     return out;
   }
 }

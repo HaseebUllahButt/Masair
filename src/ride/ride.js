@@ -6,7 +6,7 @@ import { H, tick, newState, clamp, follow, latSpeedLimit } from './handling.js';
 export const VMAX = H.topSpeed;
 const G = 9.81, CORNER_LEAN = 0.7, CORNER_LEAN_MAX = 26 * Math.PI / 180, TURN_SPEED = 6.4;
 // at a drawn kerb or wall the limit is exact; where the road is open the old soft edge stays, without a bang
-const EDGE = { ...H, halfWidth: 0, roadEdgeMargin: 0, edgeRecoveryZone: 0.8, edgeRecoveryForce: 24, edgeSpeedBleed: 5 }, OPEN = { ...EDGE, edgeRecoveryZone: 1.2, edgeRecoveryForce: 28, edgeSpeedBleed: 0 };
+const EDGE = { ...H, halfWidth: 0, roadEdgeMargin: 0, edgeRecoveryZone: 0.8, edgeRecoveryForce: 24, edgeSpeedBleed: 5 }, OPEN = { ...EDGE, edgeRecoveryZone: 1.8, edgeRecoveryForce: 52, edgeSpeedBleed: 0 };
 
 export class Ride {
   constructor(route, s0 = 0) {
@@ -29,7 +29,8 @@ export class Ride {
     const q = this.path.at(this.s + 6 + st.v * 2.2, this.ahead), turning = q.kind === 'uturn' || p.kind === 'uturn';
     if (turning && st.v > TURN_SPEED - 0.5) input = { ...input, throttle: 0 };
     // how far the bike can go sideways is measured on the kerbs and walls that are drawn (crash.js)
-    const E = this.crash?.edges(), was = st.latVel; let left = -hw, right = hw, h = H; if (E) { left = -E.L.at; right = E.R.at; h = st.lat < 0 ? (E.L.kind === 'open' ? OPEN : EDGE) : E.R.kind === 'open' ? OPEN : EDGE; }
+    const E = this.crash?.edges(), was = st.latVel; let left = -hw, right = hw, h = H; if (E) { const tip = this.leanTotal * 0.8; left = -E.L.at + (E.L.kind === 'wall' ? Math.max(0, -tip) : 0); right = E.R.at - (E.R.kind === 'wall' ? Math.max(0, tip) : 0); // a leaning rider reaches further than the bars
+      h = st.lat < 0 ? (E.L.kind === 'open' ? OPEN : EDGE) : E.R.kind === 'open' ? OPEN : EDGE; }
     if (this.crash?.lift > 0) input = this.crash.rise(dt, input); this.wobble(dt, input);
     tick(st, input, { pitch: Math.atan(p.grade), k: p.k, left, right }, dt, h);
     if (E && st.edgeHit) { const sd = st.lat < 0 ? -1 : 1, e = sd < 0 ? E.L : E.R, vn = Math.max(0, was * sd); if (e.kind === 'open') { st.edgeHit = false; st.shake = Math.max(0, st.shake - 0.35); } else { st.shake = Math.min(st.shake, 0.12 + vn * 0.1); st.latVel = -sd * vn * 0.3; this.crash.edge(sd, e, vn, dt); if (this.crash.falling) return; } }

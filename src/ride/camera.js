@@ -31,7 +31,7 @@ export class RideRig {
     const r = this.ride, L = r.leanTotal, v01 = clamp(r.v / VMAX, 0, 1), f = (x, to, rate) => (snap ? to : follow(x, to, rate, dt));
     this.look = f(this.look, L * V.lookIntoLean, V.lookRate); this.cpitch = f(this.cpitch, -r.pitch * V.roadPitchCounter, V.pitchRate);
     this.croll = f(this.croll, L * (1 - V.HEAD_UPRIGHT), V.rollRate); this.fov = f(this.fov, FP.fov + v01 * FP.fovSpeed, V.fovRate);
-    this.bars = f(this.bars, r.steer * V.barMax * (1 - 0.6 * v01) + L * V.barLean, V.barRate) + r.wobV * 0.006 * dt * 12;
+    this.bars = f(this.bars, r.steer * V.barMax * (1 - 0.6 * v01) + L * V.barLean, V.barRate);
     // five gears: revs rise through each one
     let g = this.gear; if (r.v > GEARS[g] && g < 5) g++; else if (g > 1 && r.v < GEARS[g - 1] * 0.80) g--; if (g !== this.gear) { this.gear = g; if (!snap) this.onShift?.(); }
     const lo = g === 1 ? 0 : GEARS[g - 1] * 0.62, hi = g === 5 ? VMAX : GEARS[g]; this.revs = f(this.revs, 0.13 + 0.80 * clamp((r.v - lo) / (hi - lo), 0, 1) + (r.v < 1 ? r.throttle * 0.25 : 0), 7);
@@ -42,7 +42,7 @@ export class RideRig {
   }
   capture(o) {
     const r = this.ride, v01 = clamp(r.v / VMAX, 0, 1); let i = 0;
-    for (const x of [r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal + r.lift, this.look, this.cpitch + r.lift * 0.32, this.croll + r.lift * 0.2, this.fov, Math.sin(this.bob) * V.bobAmp * (0.3 + v01), this.jx, this.jy, this.bars, r.wheelAngle, this.t, this.vib,
+    for (const x of [r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal + r.lift, this.look, this.cpitch + r.lift * 0.32, this.croll + r.lift * 0.2, this.fov, Math.sin(this.bob) * V.bobAmp * (0.3 + v01), this.jx, this.jy, this.bars + r.wob * 0.85, r.wheelAngle, this.t, this.vib,
       (0.35 + this.revs) * (0.55 + 0.45 * r.throttle) * Math.min(1, r.v / 3 + 0.4), r.v, this.chase.x, this.chase.y, this.chase.z, this.chaseLook.x, this.chaseLook.y, this.chaseLook.z, this.revs, r.bump]) o[i++] = x;
   }
   sync(snap = false) { this.tick(0, snap); this.capture(this.b); this.a.set(this.b); this.alpha = 1; this.acc = 0; }
