@@ -6,7 +6,7 @@ const blue = 0x007584,
   pink = 0xd82e65;
 const motifs = [green, pink, amber, red, white, blue];
 function truck(low) {
-  const { box, rod, geo, wheel, lights, finish } = vehicle(low);
+  const { box, quad, rod, geo, wheel, lights, finish } = vehicle(low, red);
   const b = (x, y, z, w, h, d, c, r = 0, key) => box(x, y, z, w, h, d, c, low ? 0 : r, key);
   b(0, 0.79, 0, 1.74, 0.33, 7.72, trim);
   for (const z of [-2.43, 2.87]) for (const s of [-1, 1]) wheel(s * 1.013, z, 0.529, 0.396);
@@ -25,8 +25,13 @@ function truck(low) {
     for (let i = -3; i <= 3; i++) b(i * 0.34, 3.86, 3.19, 0.349, 0.99 - 0.055 * i * i, 0.085, i % 2 ? green : red);
     for (let i = 0; i < 3; i++) b(0, 1.56 + 0.74 * i, -4.219, 2.34, 0.103, 0.032, motifs[i]);
   } else {
+    rod([-0.51, 1.94, 2.133], [-0.51, 2.372, 2.15], 0.166, 0x48636c);
+    rod([-0.51, 2.354, 2.153], [-0.51, 2.557, 2.15], 0.117, 0x945632);
+    b(0, 0.812, 4.215, 0.477, 0.188, 0.034, white);
+    b(0, 1.003, -4.229, 0.446, 0.177, 0.033, amber);
+    for (let i = -2; i < 3; i++) b(i * 0.062, 0.813, 4.235, 0.038, 0.093, 0.017, trim);
     b(0, 2.038, 2.535, 1.97, 0.184, 0.458, trim);
-    for (const s of [-1, 1]) b(s * 0.497, 2.14, 1.869, 0.596, 0.819, 0.219, tyre, 0.097);
+    for (const s of [-1, 1]) b(s * 0.497, 2.14, 1.869, 0.596, 0.819, 0.219, tyre);
   }
   for (const s of [-1, 1]) {
     if (low) {
@@ -41,7 +46,7 @@ function truck(low) {
     lights(s * 0.948, 0.946, -4.201, 0.218, 0.133, true);
     if (!low) {
       rod([s * 1.018, 2.47, 2.6], [s * 1.37, 2.539, 2.47], 0.022, silver);
-      b(s * 1.373, 2.442, 2.461, 0.117, 0.334, 0.174, trim, 0.042);
+      b(s * 1.373, 2.442, 2.461, 0.117, 0.334, 0.174, trim);
       rod([s * 0.827, 1.332, 3.925], [s * 0.827, 1.332, 3.963], 0.198, silver, 16);
       b(s * 1.174, 2.3, -1.35, 0.056, 2.016, 5.69, amber);
       for (let i = 0; i < 7; i++) {
@@ -50,27 +55,19 @@ function truck(low) {
         for (let j = 0; j < 2; j++) {
           const y = 1.89 + 0.788 * j;
           b(s * 1.241, y, z, 0.026, 0.707, 0.679, red);
-          for (let a = 0; a < 3; a++)
-            box(
-              s * (1.26 + 0.011 * a),
-              y,
-              z,
-              0.018,
-              0.465 - 0.147 * a,
-              0.465 - 0.147 * a,
-              [amber, green, white][a],
-              0,
-              'body',
-              0.785,
-            );
+          for (let a = 0; a < 4; a++) {
+            const x = s * (1.255 + 0.006 * a),
+              r = 0.328 - 0.085 * a;
+            quad([x, y, z + r], [x, y + r, z], [x, y, z - r], [x, y - r, z], [amber, green, white, pink][a]);
+          }
         }
       }
       b(s * 1.205, 3.523, -0.44, 0.081, 0.731, 7.561, blue);
       for (let i = 0; i < 5; i++) b(s * 1.254, 3.214 + 0.152 * i, -0.44, 0.039, 0.079, 7.561, motifs[i]);
-      for (let i = 0; i < 12; i++)
+      for (let i = 0; i < 8; i++)
         rod(
-          [s * 1.145, 1.193, -4.156 + 0.154 * i],
-          [s * 1.145, 0.77, -4.156 + 0.154 * i],
+          [s * 1.145, 1.193, -4.156 + 0.231 * i],
+          [s * 1.145, 0.77, -4.156 + 0.231 * i],
           0.016,
           i % 2 ? amber : silver,
           5,
@@ -84,7 +81,16 @@ function truck(low) {
       const x = i * 0.14,
         top = 4.395 - 0.386 * x * x;
       b(x, (top + 3.18) / 2, 3.164, 0.14, top - 3.18, 0.125, red);
-      for (let j = 0; j < 4; j++) b(x, top - 0.152 * j, 3.249, 0.139, 0.098, 0.051, motifs[(j + Math.abs(i)) % 6]);
+      for (let j = 0; j < 4; j++) {
+        const h = top - 0.152 * j;
+        quad(
+          [x - 0.069, h, 3.249],
+          [x, h + 0.076, 3.249],
+          [x + 0.069, h, 3.249],
+          [x, h - 0.076, 3.249],
+          motifs[(j + Math.abs(i)) % 6],
+        );
+      }
       b(x, 0.823, 4.168, 0.092, 0.093, 0.038, i % 2 ? white : green);
       rod([x, 0.692, 4.069], [x, 0.468 + 0.105 * x * x, 4.069], 0.019, i % 2 ? amber : silver, 5);
     }
@@ -106,9 +112,7 @@ function truck(low) {
           0.785,
         );
         geo(
-          new T.CylinderGeometry(radius, radius, 0.042, 12)
-            .rotateX(Math.PI / 2)
-            .translate(0.641 * i, 3.524, 3.285 + j * 0.038),
+          new T.CircleGeometry(radius, 12).translate(0.641 * i, 3.524, 3.285 + j * 0.038),
           [green, amber, pink][j],
         );
       }
@@ -116,6 +120,6 @@ function truck(low) {
   return finish();
 }
 export const large = {
-  bedford: transport(2.54, 4.43, 8.43, truck),
-  coach: transport(2.56, 3.93, 12, (low) => bus(low, true)),
+  bedford: transport(2.54, 4.43, 8.43, truck, red, 'bedford'),
+  coach: transport(2.56, 3.93, 12, (low) => bus(low, true), 0xe5e6e0, 'coach'),
 };
