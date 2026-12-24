@@ -18,16 +18,16 @@ export function buildHands(mats, grips) {
     // four fingers: over the top, down the front, back underneath
     for (let i = 0; i < 4; i++) {
       const a = 0.012 + i * 0.0205, r = [0.0098, 0.0102, 0.0098, 0.0086][i], d = 0.0275, k = i === 3 ? 0.92 : 1; // i = 0 is the pointing finger, nearest the middle of the bike
-      parts.push(['glove', sweep([P(a + 0.001, -0.030, 0.026), P(a, -0.006, 0.0325 * k), P(a, 0.017, 0.0265 * k), P(a, d, 0.006), P(a, 0.0245, -0.014), P(a, 0.008, -0.0235)], t => r * (1.10 - 0.18 * t + 0.07 * Math.exp(-(((t - 0.36) / 0.07) ** 2)) + 0.05 * Math.exp(-(((t - 0.66) / 0.07) ** 2))), { nu: 30, nv: 14, bump: (t, w) => -0.035 * Math.exp(-(((t - 0.44) / 0.02) ** 2)) - 0.035 * Math.exp(-(((t - 0.58) / 0.02) ** 2)) + 0.004 * Math.sin(w * 3 + t * 20) })]);
-      parts.push(['gloveDark', sweep([P(a, -0.024, 0.0365), P(a, -0.010, 0.0400 * k), P(a, 0.003, 0.0385 * k)], [0.0072, 0.0046].length ? () => [0.0050, 0.0072] : 0.006, { nu: 8, nv: 10 })]); // knuckle pads
+      parts.push(['glove', sweep([P(a + 0.001, -0.030, 0.026), P(a, -0.006, 0.0325 * k), P(a, 0.017, 0.0265 * k), P(a, d, 0.006), P(a, 0.0245, -0.014), P(a, 0.008, -0.0235)], t => r * (1.10 - 0.18 * t + 0.07 * Math.exp(-(((t - 0.36) / 0.07) ** 2)) + 0.05 * Math.exp(-(((t - 0.66) / 0.07) ** 2))), { nu: 22, nv: 12, bump: (t, w) => -0.02 * Math.exp(-(((t - 0.44) / 0.02) ** 2)) - 0.02 * Math.exp(-(((t - 0.58) / 0.02) ** 2)) + 0.004 * Math.sin(w * 3 + t * 20) })]);
+      parts.push(['gloveDark', sweep([P(a, -0.024, 0.0365), P(a, -0.010, 0.0400 * k), P(a, 0.003, 0.0385 * k)], () => [0.0030, 0.0080], { nu: 8, nv: 10 })]); // knuckle pads
     }
     // back of the hand and palm
     parts.push(['glove', sweep([P(0.043, -0.006, 0.0235), P(0.042, -0.030, 0.0205), P(0.039, -0.058, 0.012), P(0.035, -0.086, 0.000), P(0.033, -0.104, -0.008)], t => [0.0150 + 0.004 * Math.sin(t * Math.PI), 0.0455 - 0.0135 * t ** 1.4], { nu: 24, nv: 24, bump: (t, w) => 0.012 * Math.sin(w * 4) * (1 - t) })]);
     parts.push(['glove', sweep([P(0.024, -0.060, -0.004), P(0.004, -0.036, -0.012), P(-0.004, -0.010, -0.0225), P(0.004, 0.012, -0.0245), P(0.014, 0.022, -0.018)], t => 0.0150 - 0.0048 * t, { nu: 22, nv: 14 })]); // thumb
     // strap, cuff, then the sleeve that runs back to the elbow
     const el = V(0.36 * s, 0.045, 0.40), w0 = P(0.033, -0.100, -0.007), dir = el.clone().sub(w0), W = t => w0.clone().addScaledVector(dir, t);
-    parts.push(['gloveDark', sweep([P(0.034, -0.092, -0.004), W(0.02), W(0.055)], t => [0.0245 + 0.0035 * t, 0.0305 + 0.003 * t], { nu: 10, nv: 22 })]); parts.push(['cuff', sweep([W(0.045), W(0.062)], [0.031, 0.036].length ? () => [0.0310, 0.0365] : 0.03, { nu: 6, nv: 22 })]);
-    parts.push(['jacket', sweep([W(0.058), W(0.2), W(0.5).add(V(0.012 * s, 0.004, 0)), W(1), el.clone().add(V(-0.08 * s, 0.14, 0.12))], t => { const r = 0.0355 + 0.020 * Math.min(1, t * 1.7); return [r, r * 1.04]; }, { nu: 70, nv: 30, bump: (t, w) => 0.028 * Math.sin(t * 46 + Math.sin(w * 2 + 1) * 1.5) * Math.sin(w + t * 5) + 0.018 * Math.sin(t * 90 + w * 2) * Math.max(0, 1 - t * 4) })]);
+    parts.push(['gloveDark', sweep([P(0.034, -0.092, -0.004), W(0.02), W(0.055)], t => [0.0245 + 0.0035 * t, 0.0305 + 0.003 * t], { nu: 10, nv: 22 })]); parts.push(['cuff', sweep([W(0.045), W(0.062)], () => [0.0310, 0.0365], { nu: 6, nv: 22 })]);
+    parts.push(['jacket', sweep([W(0.058), W(0.2), W(0.5).add(V(0.012 * s, 0.004, 0)), W(1), el.clone().add(V(-0.08 * s, 0.14, 0.12))], t => { const r = 0.0355 + 0.020 * Math.min(1, t * 1.7); return [r, r * 1.04]; }, { nu: 44, nv: 22, bump: (t, w) => 0.028 * Math.sin(t * 46 + Math.sin(w * 2 + 1) * 1.5) * Math.sin(w + t * 5) + 0.018 * Math.sin(t * 90 + w * 2) * Math.max(0, 1 - t * 4) })]);
   }
   return assemble(parts, L);
 }

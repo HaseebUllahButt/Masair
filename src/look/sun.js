@@ -5,10 +5,14 @@ import { P, sunDir } from './palette.js';
 
 export const DYNAMIC_LAYER = 2; // things that move: they skip the wide, remembered shadow map
 
+export const SHADOW_ONLY = 3; // casts a shadow but is not drawn (the rider in first person)
+
 export class Sun {
   constructor(scene, quality) {
     this.near = this.make(scene, quality.shadow, quality.shadowNear); this.near.color.copy(P.sunLight); this.near.intensity = P.sunPower;
     this.far = this.make(scene, quality.shadowFarSize, quality.shadowFar); this.far.color.setRGB(0, 0, 0); this.far.intensity = 1e-6;
+    // three lets a shadow camera choose its layers only when one above 0 is set: 5 is an unused one
+    this.far.shadow.camera.layers.enable(5); this.near.shadow.camera.layers.enable(DYNAMIC_LAYER); this.near.shadow.camera.layers.enable(SHADOW_ONLY);
     this.near.shadow.bias = -0.0006; this.near.shadow.normalBias = 0.03; this.far.shadow.bias = -0.0010; this.far.shadow.normalBias = 0.16;
     this.farAt = new THREE.Vector3(1e9, 0, 0); this.force = 3; this.t = new THREE.Vector3();
     // light axes, for snapping the maps to their own pixels

@@ -36,8 +36,9 @@ async function start() {
   const ground = await createGround(ctx); ctx.ground = ground; ground.on('add', () => { ctx.sunRig.force = Math.max(ctx.sunRig.force, 1); });
   const [cityMod, modelsMod, metroMod] = q.has('bare') ? [] : await Promise.all([loadCity(), loadModels(), loadMetro()]);
   ctx.models = modelsMod?.MODELS ?? null;
-  let city = null; if (cityMod?.createCity) try { city = await cityMod.createCity(ctx); } catch (e) { console.error('city', e); }
-  if (metroMod?.buildMetro && !city?.hasMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; } catch (e) { console.error('metro', e); }
+  let city = null, tickN = 0; const metro = []; if (cityMod?.createCity) try { city = await cityMod.createCity(ctx); } catch (e) { console.error('city', e); }
+  if (metroMod?.buildMetro && !city?.hasMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
+  const cullMetro = () => { for (const [o, c, r] of metro) o.visible = Math.hypot(c.x - ride.pos.x, c.z - ride.pos.z) - r < (o.name === 'concrete' ? quality.view * 1.25 : quality.view * 0.7); };
   const extras = []; for (const [f, path] of [['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createTraffic', './ride/traffic.js']]) {
     const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route })]); } catch (e) { console.error(f, e); }
   }
@@ -47,6 +48,7 @@ async function start() {
 
   function frame(dt, moving) {
     ctx.uniforms.time.value += dt; const s = rig.render(); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp') fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
+    if (tickN++ % 20 === 0) cullMetro();
     ground.update(ride.pos); city?.update?.(ride.pos, dt); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
     ctx.sunRig.update(ride.pos, fwd); renderer.info.reset(); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
     return s;

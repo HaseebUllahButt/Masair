@@ -46,9 +46,9 @@ vec3 skyFull( vec3 d ) {
   float cir = smoothstep( 0.50, 0.86, fbm( cu + fbm( cu * 0.7, 2 ), 5 ) ) * smoothstep( 0.05, 0.30, h );
   col = mix( col, lit * ( 0.55 + 0.75 * facing ), cir * 0.42 );
   // main deck
-  vec2 uv = d.xz / ( h + 0.16 ) * 2.05 + vec2( 41.3, 17.9 );
+  vec2 uv = d.xz / ( h + 0.16 ) * 1.62 + vec2( 41.3, 17.9 );
   vec2 warp = vec2( fbm( uv * 0.72, 3 ), fbm( uv * 0.72 + vec2( 5.2, 1.7 ), 3 ) );
-  float den = deck( uv, warp, 7 ), base = 0.462, edge = 0.17;
+  float den = deck( uv, warp, 7 ), base = 0.436, edge = 0.17;
   float a = smoothstep( base, base + edge, den ), thick = clamp( ( den - base ) / ( edge * 1.5 ), 0.0, 1.0 );
   // light reaches a cloud from the sun's side: look a little that way and see how much cloud is there
   vec2 ts = normalize( SUN.xz ) * 0.16; float occ = 0.0;

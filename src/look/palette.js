@@ -11,7 +11,7 @@ export const SUN_AZ = +(q.get('az') ?? 11) * DEG, SUN_EL = +(q.get('el') ?? 9.5)
 export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
 
 export const P = {
-  zenith: c('#363a63'), mid: c('#c9717c'), horizon: c('#ffbf7d'),
+  zenith: c('#39406b'), mid: c('#c97b72'), horizon: c('#ffbf7d'),
   antiZenith: c('#4a5c8c'), antiMid: c('#8f8fb4'), antiHorizon: c('#c9a9ae'),
   ground: c('#3a3430'),
   cloudLit: c('#ffcb90'), cloudDark: c('#5d4467'),

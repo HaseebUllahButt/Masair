@@ -34,8 +34,17 @@ export const place = (g, { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = {}) => g.appl
 /** point the +Y axis of a shape along dir and move it to p */
 export const aim = (g, p, dir) => g.applyMatrix4(new THREE.Matrix4().compose(V(...p), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), V(...dir).normalize()), V(1, 1, 1)));
 export const box = (w, h, d, o) => place(new THREE.BoxGeometry(w, h, d), o);
-/** parts: [material name, geometry]. One mesh per material. */
-export function assemble(parts, mats, group = new THREE.Group()) {
-  const by = new Map(); for (const [m, g] of parts) { let k = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(k.attributes)) if (!['position', 'normal', 'uv'].includes(a)) k.deleteAttribute(a); if (!k.attributes.uv) k.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(k.attributes.position.count * 2), 2)); (by.get(m) ?? by.set(m, []).get(m)).push(k); }
-  for (const [m, gs] of by) { const mesh = new THREE.Mesh(mergeGeometries(gs), mats[m]); mesh.name = m; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); } return group;
+/** parts: [material name, geometry]. Plain materials share one mesh (colour, roughness and metal per point); special ones get their own. */
+export function assemble(parts, mats, group = new THREE.Group(), special = SPECIAL) {
+  const by = new Map(); for (const [m, g] of parts) {
+    let k = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(k.attributes)) if (!['position', 'normal', 'uv'].includes(a)) k.deleteAttribute(a); const n = k.attributes.position.count; if (!k.attributes.uv) k.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+    const own = special.has(m), key = own ? m : 'plain'; if (!own) { const c = mats[m].color, col = new Float32Array(n * 3), rm = new Float32Array(n * 2); for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; rm[i * 2] = mats[m].roughness; rm[i * 2 + 1] = mats[m].metalness; } k.setAttribute('color', new THREE.BufferAttribute(col, 3)); k.setAttribute('aRM', new THREE.BufferAttribute(rm, 2)); }
+    (by.get(key) ?? by.set(key, []).get(key)).push(k);
+  }
+  for (const [m, gs] of by) { const mesh = new THREE.Mesh(mergeGeometries(gs), m === 'plain' ? PLAIN : mats[m]); mesh.name = m; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); } return group;
 }
+const SPECIAL = new Set(['paint', 'copper', 'lamp', 'tail', 'glove', 'gloveDark', 'jacket', 'boot', 'helmet']);
+const PLAIN = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }); PLAIN.onBeforeCompile = s => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRM; varying vec2 vRM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = aRM;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;');
+};
