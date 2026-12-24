@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const url = (import.meta.env?.BASE_URL ?? '/') + 'tex/city/';
-export const LAYERS = 28, ACROSS = 6, TILE = 512;
+export const LAYERS = 36, ACROSS = 6, TILE = 512;
 
 async function bitmap(name, w) { const b = await (await fetch(url + name)).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(w ? { resizeWidth: w, resizeQuality: 'high' } : {}) }); }
 /** cuts a sheet into a texture stack, one layer per task so that nothing hangs */
@@ -13,7 +13,7 @@ async function stack(name, size, srgb, renderer) {
 }
 
 export async function cityMaterial(ctx) {
-  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 400, 512][level], // 400 keeps the city under 200 MB on high
+  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], // 384 keeps the city under 200 MB on high
     [walls, bumps, sheet] = await Promise.all([stack('walls_c.webp', size, true, ctx.renderer), stack('walls_n.webp', 256, false, ctx.renderer), bitmap('signs.webp', low ? 2048 : 0)]);
   const signs = new THREE.Texture(sheet); signs.flipY = false; signs.colorSpace = THREE.SRGBColorSpace; signs.minFilter = THREE.LinearMipmapLinearFilter; signs.anisotropy = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy()); signs.needsUpdate = true; ctx.renderer.initTexture(signs);
   const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uSigns: { value: signs }, uTall: { value: sheet.width / sheet.height }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 } };

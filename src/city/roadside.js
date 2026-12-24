@@ -1,59 +1,46 @@
-// What stands between the carriageway and the shops: poles and wires, trees, stalls, parked bikes, people.
-// Places come from distance along the road, so neighbouring cells agree without talking to each other.
-export const CELL = 64;
-export const SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem'];
-// how green and how busy each part is (see docs/CITY.md for which of this comes from photos)
-const FEEL = {
-  saddar: { tree: .42, mix: [0, 0, 5, 3, 1], life: .7, park: .5 }, old: { tree: .16, mix: [0, 1, 5, 5], life: 1, park: .35 },
-  mid: { tree: .2, mix: [1, 0, 5, 4], life: .95, park: .45 }, north: { tree: .62, mix: [0, 0, 1, 2, 5, 3, 0], life: .85, park: .6 },
+// Draws what layout.js has placed in one cell: loose things, wires, and the floor in front of the shops.
+import { Frame, L, dice } from './mesh.js';
+import * as P from './props.js';
+const m = (l, c, g = 0) => ({ l, c, g });
+
+const DRAW = {
+  bike: (F, R) => P.bike(F, 0, 0, -Math.PI / 2, R), car: (F, R) => P.car(F, 0, 0, 0, R, [0, 1, 1]), van: (F, R) => P.car(F, 0, 0, 0, R, [2, 0]), rickshaw: (F, R) => P.rickshaw(F, 0, 0, 0, R),
+  chai: P.chaiStall, cart: P.cart, juice: P.juice, fruit: P.fruitStall, tikka: P.tikka, shelter: (F, R, lo, g) => P.shelter(F, R, g.rects[R.of(g.boards)], g.size), crates: (F, R) => { P.crate(F, -.65, 0, 0, R, true); P.crate(F, .0, 0, .05, R, true); P.crate(F, -.35, .32, 0, R, true); }, sacks: (F, R) => P.sacks(F, 0, 0, 0, R), bench: (F, R) => P.bench(F, 0, 0, 0, R), drum: P.drum, bricks: P.bricks, tyres: P.tyrePile,
+  cooler: P.cooler, plants: P.plants, barber: P.barber, cobbler: P.cobbler, cat: P.cat, dustbin: P.dustbin, bollard: P.bollard, board: (F, R, lo, g) => P.shopBoard(F, R, g.rects[R.of(g.boards)], g.size), clock: (F, R, lo) => P.clockTower(F, lo),
 };
-const POLE = 34;
+const SEEN_FAR = /car|van|rickshaw|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
 
-export function roadside(c) {
-  const { mesh, lod, x0, z0, net, route, zone, free, dice, Frame, P, extra, signs } = c, trees = [], mine = (x, z) => x >= x0 && x < x0 + CELL && z >= z0 && z < z0 + CELL, feel = FEEL[zone];
-  const clear = (x, z, r, own = .4) => { const q = net.near(x, z, () => true); return (!q || q.e > own) && free(x, z, r) && !onStation(x, z); };
-  const onStation = (x, z) => c.stations.some(s => { const dx = x - s.x, dz = z - s.z, a = s.heading, f = dx * Math.sin(a) - dz * Math.cos(a), o = dx * Math.cos(a) + dz * Math.sin(a); return Math.abs(f) < 46 && Math.abs(o) < 13; });
-  const tree = (k, x, y, z, s, R) => trees.push(k, x, y, z, s, R() * 6.28, R());
+export function drawItem(mesh, it, lod, signs) {
+  const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') return P.pole(F, dice('p' + it.seed), 9.5, lod > 0); if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
+  if (!lod) DRAW[it.t]?.(F, R, false, signs); else if (it.t === 'clock') DRAW.clock(F, R, true); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
+}
+/** a few boxes in the right colours for things 60 m and more away */
+function rough(F, t, R) {
+  const M = c => m(L.METAL, c), k = M(0x26262a); if (t === 'car' || t === 'van') { const c = M(R.of([0xf0ece2, 0xb9bcbe, 0x8a8f92, 0xf0ece2, 0x5a1a22])), v = t === 'van'; F.box(v ? -1.6 : -2.1, v ? 1.6 : 2.1, .3, v ? 1 : .92, -.78, .78, c, 'u', 1, .6); F.box(v ? -1.55 : -1.3, v ? 1.3 : .9, v ? 1 : .92, v ? 1.8 : 1.42, -.68, .68, m(L.OFFICE, 0x5a6a72), 'ut'); F.box(v ? -1.5 : -1.1, v ? 1.1 : .5, v ? 1.8 : 1.42, v ? 1.83 : 1.45, -.66, .66, c, 'u'); return; }
+  if (t === 'rickshaw') { F.box(-1.2, 1, .3, .95, -.6, .6, M(0x1c7a4a), 'u', 1, .6); F.box(-1.1, .9, .95, 1.7, -.58, .58, k, 'u'); return; }
+  if (t === 'shelter') { F.box(-3.2, 3.2, 2.8, 3.1, -1.2, 1.3, M(0xb3202a), ''); F.box(-3, 3, .3, 2.3, -.98, -.94, m(L.OFFICE, 0x9fc0c0), ''); return; }
+  const c = R.of([0x0e6a48, 0xb3202a, 0x2a5f96, 0xe0a030]); F.box(-1.1, 1.1, 0, .92, -.45, .4, m(L.PLASTER, 0xb9a48c), 'u', 1, .6); const top = [[-1.4, 2.05, .9], [1.4, 2.05, .9], [1.4, 2.5, -.8], [-1.4, 2.5, -.8]]; F.m.face(top.map(p => F.at(...p)), [[0, 0], [2, 0], [2, 1], [0, 1]], c, 1, L.CLOTH); F.m.face(top.map(p => F.at(...p)).reverse(), [[0, 0], [2, 0], [2, 1], [0, 1]], c, .5, L.CLOTH);
+}
+/** where the wires leave a pole: worked out without drawing it */
+const hooks = (mesh, it, lod) => { const n = mesh.n, t = mesh.t, s = mesh.soft.length, y = mesh.tiny.length, p = drawItem(mesh, it, 1); mesh.n = n; mesh.t = t; mesh.soft.length = s; mesh.tiny.length = y; void lod; return p; };
 
-  for (const Q of [route.north, route.south]) {
-    const near = []; for (let s = 0; s < Q.length; s += 24) { const p = Q.at(s); if (p.x > x0 - 60 && p.x < x0 + CELL + 60 && p.z > z0 - 60 && p.z < z0 + CELL + 60) near.push(s); } if (!near.length) continue;
-    const a = Math.max(0, near[0] - 48), b = Math.min(Q.length, near[near.length - 1] + 48);
-    // a point o metres outside the left edge of the carriageway
-    const spot = (s, o) => { const p = Q.at(s), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, T = net.terrain.height(p.x, p.z), flat = Math.abs(p.y - T) < 1.1; return { x, z, flat, y: flat && o < 1.6 ? p.y + .165 : net.land(x, z) + .02, rx: -p.dx, rz: -p.dz, p }; }; // frame faces the road
-    const wallAt = s => { const p = spot(s, 0).p; for (let o = 2.5; o < 34; o += .75) { const k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k; if (!free(x, z, .1)) return o; } return 0; };
-    const frame = q => new Frame(mesh, q.x, q.y, q.z, q.rx, q.rz);
+export function roadside(mesh, cell, lod, signs, net) {
+  for (const it of cell.items) drawItem(mesh, it, lod, signs);
+  mesh.hush(() => { for (const w of cell.wires) { const R = dice('wire' + w.seed), A = hooks(mesh, w.a, lod); if (w.to) { if (!lod) mesh.fine(() => P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5)); continue; }
+    const B = hooks(mesh, w.b, lod), n = lod ? 3 : 6; for (let i = 0; i < A.length; i++) { const thick = i >= 6; if (lod && !thick && i > 2) continue; if (!lod && !thick && i > 2) { mesh.fine(() => P.wire(mesh, A[i], B[i], .45, .013, 0x1d1c1f, n)); continue; } P.wire(mesh, A[i], B[i], thick ? R.in(.5, 1.3) : .45, (thick ? R.in(.022, .042) : .014) * (lod ? 1.5 : 1), 0x1d1c1f, n); } } });
+  mesh.hush(() => { for (const f of cell.floor) if (f.lane) laneFloor(mesh, f, net); else if (f.patch) patch(mesh, f, net); else forecourt(mesh, f, lod, net); });
+}
 
-    const pole = k => { const s = k * POLE + 9; if (s < 4 || s > Q.length - 4) return null; const R = dice(Q.tag + 'pole' + k); for (const o of [1.9, 2.8, 4.4, 6.5, 9]) { const q = spot(s, o); if ((q.flat || o > 5) && clear(q.x, q.z, .5, .5) && net.metroNear(q.x, q.z).d > 6.2) return { q, R, s }; } return null; };
-    const top = (e, m) => P.pole(new Frame(m, e.q.x, e.q.y, e.q.z, e.q.p.rx, e.q.p.rz), dice(Q.tag + 'p' + e.s), 9.5, lod > 0);
-    for (let k = Math.floor(a / POLE) - 1; k <= Math.ceil(b / POLE); k++) {
-      const e = pole(k); if (!e || !mine(e.q.x, e.q.z)) continue; const pts = top(e, mesh), nx = pole(k + 1);
-      if (nx) { const n0 = mesh.n, t0 = mesh.t, qts = top(nx, mesh); mesh.n = n0; mesh.t = t0; const nn = lod ? 3 : 7; for (let i = 0; i < pts.length; i++) { const thick = i >= 6; if (lod && !thick && i > 2) continue; P.wire(mesh, pts[i], qts[i], thick ? e.R.in(.5, 1.3) : .45, (thick ? e.R.in(.022, .045) : .014) * (lod ? 1.5 : 1), 0x1d1c1f, nn); } }
-      const w = wallAt(e.s); if (w && w < 24 && !lod) for (let i = 0; i < e.R.of([2, 3, 5]); i++) { const f = spot(e.s + e.R.in(-7, 7), w); P.wire(mesh, pts[6 + i % 4], [f.x, f.y + e.R.in(3.6, 6.5), f.z], e.R.in(.3, .8), .012, 0x1d1c1f, 5); }
-    }
-
-    // trees in the strip beside the road
-    for (let k = Math.floor(a / 8.5); k <= b / 8.5; k++) { const R = dice(Q.tag + 'tree' + k); if (!R.is(feel.tree)) continue; const s = k * 8.5 + R.in(-2, 2); if (s < 2 || s > Q.length - 2) continue; const q = spot(s, R.in(2.6, 5.4)); if (!mine(q.x, q.z)) continue; const sp = R.of(feel.mix), r = sp === 3 ? .6 : 1; if (!q.flat && q.p.kind !== 'bridge') continue; if (clear(q.x, q.z, r + .6, .7) && net.metroNear(q.x, q.z).d > (sp === 3 ? 6 : 8.5)) tree(sp, q.x, q.y - .05, q.z, R.in(.72, 1.12), R); }
-    if (lod) continue;
-
-    // cars, vans and rickshaws nosed in towards the shops, as the 6th Road photo shows
-    for (let k = Math.floor(a / 3.1); k <= b / 3.1; k++) { const R = dice(Q.tag + 'park' + k), run = dice(Q.tag + 'run' + Math.floor(k / 6)); if (!run.is(feel.park) || !R.is(.72)) continue; const s = k * 3.1; if (s < 6 || s > Q.length - 6) continue; const w = wallAt(s); if (w < 10) continue; const o = w - 4.4, q = spot(s, o), slant = run.of([Math.PI / 2, Math.PI / 2 + .35, Math.PI / 2 - .3]); if (!mine(q.x, q.z) || !clear(q.x, q.z, 1.7, 1.35)) continue; const F = frame(q); if (R.is(.14)) P.rickshaw(F, 0, 0, slant, R); else P.car(F, 0, 0, slant + (R.is(.25) ? Math.PI : 0) + R.in(-.06, .06), R); }
-
-    // life in front of the shops
-    for (let k = Math.floor(a / 6); k <= b / 6; k++) {
-      const R = dice(Q.tag + 'life' + k); if (!R.is(feel.life)) continue; const s = k * 6 + R.in(-1, 1); if (s < 6 || s > Q.length - 6) continue; const w = wallAt(s), q0 = spot(s, 1.4), r = R();
-      const put = (o, rad, fn, turn = 0) => { const q = spot(s, o); if (mine(q.x, q.z) && (q.flat || o > 5) && clear(q.x, q.z, rad, .35)) { const F = frame(q); fn(turn ? F.sub(0, 0, 0, turn) : F); return true; } return false; };
-      if (w > 5) { // things close to the shop fronts
-        if (r < .30) { const n = R.of([2, 3, 5, 6]); put(w - 2.7, 1.2, F => { for (let i = 0; i < n; i++) P.bike(F, i * .72 - n * .36, R.in(-.1, .1), Math.PI / 2 + R.in(-.12, .12), R); }); }
-        else if (r < .42) put(w - 3.1, 1.9, F => P.chaiStall(F, R)); else if (r < .56) put(w - 3.2, 1.2, F => P.cart(F, R));
-        else if (r < .74) put(w - R.in(1.8, 3), .6, F => { P.person(F, 0, 0, 0, R, 'stand', R() * 6.28); if (R.is(.6)) P.person(F, .75, 0, .25, R, R.is(.5) ? 'stand' : 'lean', 3.6 + R()); });
-        else if (r < .8) put(w - 2.2, .6, F => { P.crate(F, 0, 0, 0, R, true); P.crate(F, .6, 0, .05, R, true); P.crate(F, .25, .32, 0, R, true); }); else if (r < .86) put(w - 2, .5, F => { P.stool(F, 0, 0, 0, R); P.stool(F, .6, 0, .2, R); P.person(F, 0, 0, -.02, R, 'sit', 0, .42); });
-      }
-      if (R.is(.2) && q0.flat && mine(q0.x, q0.z) && clear(q0.x, q0.z, .4, .2)) { const F = frame(q0), n = R.of([3, 5, 7]), crow = R.is(.5); for (let i = 0; i < n; i++) P.bird(F.sub(R.in(-1.4, 1.4), 0, R.in(-.7, .5), R() * 6.28), R, crow); }
-      if (R.is(.06)) put(3, .4, F => P.cat(F, R), R() * 6);
-      if (R.is(.13)) put(1.0, .5, F => P.person(F, 0, 0, 0, R, 'stand', R.in(-.7, .7)));
-    }
-  }
-  // greenery wherever the map leaves an open patch, and in the parks
-  const areas = c.areas ?? [], G = 13; for (let i = 0; i < CELL / G; i++) for (let j = 0; j < CELL / G; j++) { const R = dice(`g${x0}_${z0}_${i}_${j}`), x = x0 + (i + R()) * G, z = z0 + (j + R()) * G; if (!mine(x, z)) continue; const park = areas.some(a => c.inside(a.poly, x, z)), q = net.near(x, z, () => true); if (!R.is(park ? .62 : .3) || q && q.e < 3.2 || !free(x, z, 2.2) || onStation(x, z) || net.metroNear(x, z).d < 9) continue; tree(R.of(park ? [0, 0, 2, 5, 3, 1] : [0, 5, 2, 1, 5]), x, net.land(x, z) - .05, z, R.in(.8, 1.25), R); }
-  extra.trees = new Float32Array(trees); void signs;
+/** one piece of the service lane behind the pavement: old asphalt between two rows of kerb stones */
+function laneFloor(mesh, f, net) { const up = (p, k) => [p[0], net.land(p[0], p[1]) + k, p[1]], [a, b, c, d] = f.lane, q = [a, b, c, d].map(p => up(p, .055)), s = p => [p[0] / 3, p[1] / 3]; mesh.face(q, [a, b, c, d].map(s), 0x7a7470, .95, L.ROAD); for (const [p, r] of [[a, b], [d, c]]) { const dx = r[0] - p[0], dz = r[1] - p[1], l = Math.hypot(dx, dz), F = new Frame(mesh, p[0], net.land(...p), p[1], dx / l, dz / l), h1 = net.land(...r) - net.land(...p), k = m(L.CONCRETE, f.k % 2 ? 0xc9b46a : 0xb9b0a2); if (Math.abs(h1) < .5) F.box(0, l, Math.min(0, h1) - .1, Math.max(0, h1) + .13, -.09, .09, k, 'ulr', 1, .7); } }
+/** a worn or mended place in the bare ground */
+function patch(mesh, f, net) { const R = dice('patch' + f.seed), n = 7, P = []; for (let i = 0; i < n; i++) { const a = -i / n * 6.283, r = f.patch * R.in(.62, 1), x = f.x + Math.cos(a) * r * 1.5 * f.dx - Math.sin(a) * r * f.dz, z = f.z + Math.cos(a) * r * 1.5 * f.dz + Math.sin(a) * r * f.dx; P.push([x, net.land(x, z) + .035 + f.lift, z]); } const t = R.of([m(L.CONCRETE, 0x9c9184), m(L.ROAD, 0x7d756e), m(L.PAVE, 0x9f8f7c), m(L.CONCRETE, 0x857a6d), m(L.PAVE, 0x94705c)]), s = t.l === L.PAVE ? 1.6 : 3; const A = P.reduce((q, p, i) => { const r = P[(i + 1) % n]; return q + p[0] * r[2] - r[0] * p[2]; }, 0); if (A > 0) P.reverse(); mesh.face(P, P.map(p => [p[0] / s, p[2] / s]), t.c, .92, t.l); }
+/** Every owner pays for the ground before the own shop, so the floor changes from plot to plot: tiles, slabs,
+ *  brick, bare concrete, broken patches and a drain with loose covers. Lies on the land as a thin skin. */
+function forecourt(mesh, { e, p, to }, lod, net) {
+  const R = dice(p.id + 'floor' + e.a[0]), y = (x, z) => net.land(x, z) + .05, X = (u, d) => { const x = e.a[0] + e.rx * u + e.nx * d, z = e.a[1] + e.rz * u + e.nz * d; return [x, y(x, z), z]; }, S = { [L.PAVE]: 1.6, [L.STONE]: 1.6, [L.CONCRETE]: 3, [L.TILE]: 1.1, [L.BRICK]: 1.5, [L.ROAD]: 3 };
+  const sheet = (u0, u1, d0, d1, t, lift = 0, a = 1) => { const nu = Math.max(1, Math.ceil((u1 - u0) / 4)), nd = Math.max(1, Math.ceil((d1 - d0) / 3)), s = S[t.l] ?? 2; for (let i = 0; i < nu; i++) for (let j = 0; j < nd; j++) { const a0 = u0 + (u1 - u0) * i / nu, a1 = u0 + (u1 - u0) * (i + 1) / nu, b0 = d0 + (d1 - d0) * j / nd, b1 = d0 + (d1 - d0) * (j + 1) / nd, q = [[a0, b1], [a1, b1], [a1, b0], [a0, b0]].map(([u, d]) => { const v = X(u, d); v[1] += lift; return v; }); mesh.face(q, [[a0 / s, b1 / s], [a1 / s, b1 / s], [a1 / s, b0 / s], [a0 / s, b0 / s]], t.c, [a, a, b0 < .8 ? .55 : a, b0 < .8 ? .55 : a], t.l); } };
+  const kinds = [m(L.PAVE, 0xb0a08c), m(L.STONE, 0xa89c8a), m(L.CONCRETE, 0x9b9286), m(L.PAVE, 0x9a6a54), m(L.TILE, 0xa8957c), m(L.CONCRETE, 0x877e74), m(L.STONE, 0xb8a486)], own = Math.min(to, R.in(2.6, 4.2)), t = R.of(kinds), W = e.len; sheet(0, W, .3, own, t, 0, .92); if (to > own + .4) sheet(0, W, own, to, R.is(.6) ? m(L.ROAD, 0x6c6763) : R.of(kinds), -.012, .95);
+  if (lod) return; for (let i = 0, k = Math.round(W * to / 9); i < k; i++) { const w = R.in(.4, 1.5), d = R.in(.4, 1.3), u = R.in(0, Math.max(.05, W - w)), v = R.in(.9, Math.max(1, to - d)); if (v + d > to) continue; sheet(u, u + w, v, v + d, R.of([m(L.CONCRETE, 0x7d746a), m(L.CONCRETE, 0xb0a594), m(L.ROAD, 0x5a5552), m(L.PAVE, 0x7a6a5a)]), .008, .9); } // mended and broken places
+  if (own < to && to > 3) { const n = Math.floor(W / .62); for (let i = 0; i < n; i++) if (R.is(.93)) sheet(i * .62 + .02, i * .62 + .6, own - .12, own + .34, m(L.CONCRETE, R.of([0xb4aa9a, 0xa79d8e, 0xc0b6a6])), .02 + R.in(0, .012), 1); } // covers of the drain
 }

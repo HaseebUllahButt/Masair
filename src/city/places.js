@@ -1,0 +1,29 @@
+// The known places of Murree Road at their real spots. Each takes its ground before any building does.
+// size = [width along the front, depth, height] of the model in src/models (tower and yard: made here).
+import { rect, meet, area, centre, cut } from './claims.js';
+
+export const PLACES = { flashmans: [42.5, 15, 9.7], stpauls: [30, 16, 29.2], liaquat: [30, 28, 9.3], hospital: [30, 5, 7], mall: [34.8, 17.4, 19.3], arid: [30, 6, 8], clock: [7.6, 7.6, 19] };
+
+export function findLandmarks({ net, route, claims, buildings, land }) {
+  const out = [], by = id => buildings.find(b => String(b.id).includes(id));
+  const share = (b, poly) => { let p = b.poly; const s = Math.sign(area(poly)); for (let i = 0; i < 4; i++) { const a = poly[i], q = poly[(i + 1) % 4], l = Math.hypot(q[0] - a[0], q[1] - a[1]); p = cut(p, a[0], a[1], -(q[1] - a[1]) / l * s, (q[0] - a[0]) / l * s); if (p.length < 3) return 0; } return Math.abs(area(p)) / Math.abs(area(b.poly)); };
+  /** what a spot would cost: real buildings and the Metro must stay */
+  const cost = poly => { let k = 0; const m = centre(poly); for (const c of claims.all) if (Math.abs(c.poly[0][0] - m[0]) < 60 && Math.abs(c.poly[0][1] - m[1]) < 60 && c.y0 < land(...m) + 8 && meet(poly, c.poly)) k += 400; for (const b of buildings) if (Math.abs(b.x - m[0]) < 90 && Math.abs(b.z - m[1]) < 90 && meet(poly, b.poly)) k += share(b, poly) * (b.source === 'osm' ? 300 : b.source === 'ml' ? 40 : 12) + (b.source === 'osm' ? 60 : 3); for (const p of [...poly, m, ...poly.map((q, i) => { const r = poly[(i + 1) % poly.length]; return [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2]; })]) { const q = net.near(...p); if (q && q.e < 2.4) k += 90; } return k; };
+  /** (x, z) = middle of the front, (nx, nz) = the way it looks */
+  const box = (id, x, z, nx, nz) => { const [w, d] = PLACES[id]; return rect(x, z, nz, -nx, -w / 2 - .4, w / 2 + .4, -d - .4, .4); };
+  const add = (id, x, z, nx, nz, how) => { const [w, d, h] = PLACES[id], poly = box(id, x, z, nx, nz), cx = x - nx * d / 2, cz = z - nz * d / 2, y = Math.min(land(x, z), land(cx, cz)) + .03; claims.add(poly, y - 3, y + h, 'landmark', id).gap = .6; for (const b of buildings) if (Math.abs(b.x - cx) < 90 && Math.abs(b.z - cz) < 90) { if (share(b, poly) > .45) b.gone = true; } out.push({ id, x: cx, y, z: cz, turn: Math.atan2(nx, nz), poly, h, w, d, how }); };
+  /** best spot along one carriageway: s from .. to, front o metres from the kerb */
+  const along = (Q, id, s0, s1, offs, want, how) => { let b = null; for (let s = s0; s <= s1; s += 4) for (const o of offs) { const p = Q.at(s, {}), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, c = cost(box(id, x, z, p.rx, p.rz)) + Math.abs(s - want) * .06 + o * .8; if (!b || c < b.c) b = { c, x, z, nx: p.rx, nz: p.rz }; } if (b) add(id, b.x, b.z, b.nx, b.nz, how); };
+  const look = (x, z) => { let b = null; for (const Q of [route.north, route.south]) { const n = Q.nearest(x, z); if (!b || n.d < b.d) { const p = Q.at(n.s, {}); b = { d: n.d, x: p.x, z: p.z }; } } const l = Math.hypot(b.x - x, b.z - z); return [(b.x - x) / l, (b.z - z) / l]; };
+
+  { const b = by('128511709'); if (b) { // the church stands on its mapped outline, long side to the road
+    let e = null; for (let i = 0; i < b.poly.length; i++) { const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!e || l > e.l) e = { l, r: [(q[0] - p[0]) / l, (q[1] - p[1]) / l] }; }
+    const xs = b.poly.map(p => p[0]), zs = b.poly.map(p => p[1]), m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], t = look(...m); let n = [-e.r[1], e.r[0]]; if (n[0] * t[0] + n[1] * t[1] < 0) n = [-n[0], -n[1]]; b.gone = true; add('stpauls', m[0] + n[0] * 8, m[1] + n[1] * 8, n[0], n[1], 'map outline'); } }
+  { const b = by('498798721'); if (b) { const m = centre(b.poly), t = look(...m); let f = -1e9, lo = 1e9, hi = -1e9; for (const p of b.poly) { f = Math.max(f, p[0] * t[0] + p[1] * t[1]); const u = p[0] * -t[1] + p[1] * t[0]; lo = Math.min(lo, u); hi = Math.max(hi, u); } const u = (lo + hi) / 2, x = t[0] * f - t[1] * u, z = t[1] * f + t[0] * u; b.name = ''; b.shops = b.shops.filter(s => !/shopping mall/i.test(s.name)); add('mall', x, z, t[0], t[1], 'front of the map outline'); } }
+  along(route.north, 'flashmans', 95, 165, [5, 7, 10, 14, 18], 125, 'mapped hotel grounds, spot by the hotel point');
+  along(route.north, 'liaquat', 2030, 2120, [5, 6, 8, 11], 2080, 'road side of the mapped park');
+  { const lim = [5470, 5960], Q = route.south; along(Q, 'hospital', lim[0], lim[1], [5, 7, 9, 12], 5720, 'road side of the mapped hospital grounds, gate spot guessed'); }
+  { const Q = route.south, a = Q.nearest(1450, -5560).s, b = Q.nearest(1290, -5050).s; along(Q, 'arid', Math.min(a, b), Math.max(a, b), [5, 7, 9, 12], (a + b) / 2, 'road side of the mapped campus, gate spot guessed'); }
+  { let b = null; const [w, d] = PLACES.clock; for (let x = 1040; x < 1112; x += 3) for (let z = -4690; z < -4590; z += 3) { const p = rect(x, z, 1, 0, -w / 2, w / 2, -d / 2, d / 2), n = net.near(x, z, r => r.route), c = cost(p) + Math.hypot(x - 1082, z + 4640) * .5 + (n && n.e < 7 ? 60 : 0); if (!b || c < b.c) b = { c, x, z }; } const t = look(b.x, b.z); add('clock', b.x + t[0] * d / 2, b.z + t[1] * d / 2, t[0], t[1], 'corner of 6th Road, exact island guessed'); }
+  return out;
+}

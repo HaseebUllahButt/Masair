@@ -1,19 +1,19 @@
 // Builds the city off the main thread. Asked for a cell (64 m square) at a detail level, or a far chunk.
-import { Mesh, Frame, dice } from './mesh.js';
-import { building, inside } from './building.js';
-import * as P from './props.js';
-import { roadside, CELL } from './roadside.js';
+import { Mesh } from './mesh.js';
+import { farBuilding, drawPlot } from './building.js';
+import { roadside, drawItem } from './roadside.js';
+import { makeLayout, CELL, FOOT, SPECIES } from './layout.js';
 import { loadMap } from '../core/maps.js';
 import { buildRoute } from '../core/route.js';
 import { Net } from '../core/ground/net.js';
 
-let net, route, ids, signs, chunkSize; const chunks = new Map(), metroPts = [];
+let net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
 let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base), o);
 const ready = (async () => {
   await placed;
   const [r, t, k, ix] = await Promise.all(['route', 'terrain', 'metro', 'index'].map(loadMap));
-  route = buildRoute(r); net = new Net(route, t, k); ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metroPts.push(...k.stations);
+  route = buildRoute(r); net = new Net(route, t, k); ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k;
   signs = await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/city/signs.json')).json();
 })();
 const zoneOf = z => z > 250 ? 'saddar' : z > -2500 ? 'old' : z > -3650 ? 'mid' : 'north';
@@ -26,31 +26,27 @@ function edge(x, z) { const q = net.near(x, z, r => r.route); if (!q) return nul
 /** buildings of a chunk with the centre and cell of each */
 async function chunk(id) {
   if (!ids.has(id)) return null; if (chunks.has(id)) return chunks.get(id);
-  const p = loadMap('chunks/' + id).then(d => { net.addChunk(id, d.roads); for (const b of d.buildings) { let x = 0, z = 0; for (const q of b.poly) { x += q[0]; z += q[1]; } b.x = x / b.poly.length; b.z = z / b.poly.length; b.shops ??= []; const cl = (v, c) => Math.min((+c + 1) * chunkSize - .01, Math.max(+c * chunkSize, v)), [cx, cz] = id.split('_'); b.cell = Math.floor(cl(b.x, cx) / CELL) + '_' + Math.floor(cl(b.z, cz) / CELL); } return d; });
+  const p = loadMap('chunks/' + id).then(d => { net.addChunk(id, d.roads); for (const b of d.buildings) { let x = 0, z = 0; for (const q of b.poly) { x += q[0]; z += q[1]; } b.x = x / b.poly.length; b.z = z / b.poly.length; b.shops ??= []; } return d; });
   chunks.set(id, p); return p;
 }
-const around = async (x, z) => { const cx = Math.floor(x / chunkSize), cz = Math.floor(z / chunkSize), out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(chunk(`${cx + i}_${cz + j}`)); return (await Promise.all(out)).filter(Boolean); };
-const env = z => ({ signs, land: (x, y) => net.land(x, y), toRoad, edge, zone: zoneOf(z) });
+const env = z => ({ signs, land: (x, y) => net.land(x, y), toRoad, zone: zoneOf(z) });
+/** everything in the city, placed once for the whole road so that no two things meet */
+async function layout() { if (world) return world; await ready; const data = []; for (const id of ids) data.push({ id, d: await chunk(id) }); return (world = makeLayout({ net, route, metro, data, zoneOf, toRoad, edge })); }
 
 async function cell(id, lod) {
-  const [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, near = await around(x0 + CELL / 2, z0 + CELL / 2), mesh = new Mesh(lod ? 8192 : 65536), c = env(z0 + CELL / 2), extra = {};
-  const own = `${Math.floor((x0 + 1) / chunkSize)}_${Math.floor((z0 + 1) / chunkSize)}`, d = await chunk(own); let n = 0;
-  if (d) for (const b of d.buildings) if (b.cell === id && b.dist < 75) { building(mesh, b, c, lod); n++; }
-  const blocks = near.flatMap(q => q.buildings).filter(b => Math.abs(b.x - x0 - CELL / 2) < 90 && Math.abs(b.z - z0 - CELL / 2) < 90), free = (x, z, r = .6) => { for (const b of blocks) for (const [a, e] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (inside(b.poly, x + a, z + e)) return false; return true; };
-  roadside({ mesh, lod, x0, z0, net, route, zone: c.zone, free, stations: metroPts, points: near.flatMap(q => q.points), dice, Frame, P, extra, signs, inside, areas: near.flatMap(q => q.areas).filter(a => a.poly && /park|garden|grass|cemet|wood|forest/.test(a.kind)) });
-  return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], n, ...extra };
+  const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, c = w.cells.get(id), mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
+  for (const p of c.plots) drawPlot(mesh, p, { ...e, zone: p.zone }, lod); roadside(mesh, c, lod, signs, net);
+  return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people) };
 }
 async function far(id) {
-  const d = await chunk(id); if (!d) return { g: null }; const [i, j] = id.split('_').map(Number), x0 = i * chunkSize, z0 = j * chunkSize, mesh = new Mesh(16384), c = env(z0 + chunkSize / 2);
-  await around(x0 + 1, z0 + 1); for (const b of d.buildings) if (b.dist >= 75) building(mesh, b, c, 2); return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0] };
+  await layout(); const d = await chunk(id); if (!d) return { g: null }; const [i, j] = id.split('_').map(Number), x0 = i * chunkSize, z0 = j * chunkSize, mesh = new Mesh(16384), c = env(z0 + chunkSize / 2);
+  for (const b of d.buildings) if (b.dist >= 75 && !b.gone) farBuilding(mesh, b, c); return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0] };
 }
-/** all cells that hold a front row building or part of the road */
-async function plan() {
-  await ready; const set = new Set(); for (const P of [route.north, route.south]) for (let s = 0; s < P.length; s += 12) { const p = P.at(s); for (const o of [-14, 0, 14]) set.add(Math.floor((p.x + p.rx * o) / CELL) + '_' + Math.floor((p.z + p.rz * o) / CELL)); }
-  await Promise.all([...ids].map(async id => { for (const b of (await chunk(id)).buildings) if (b.dist < 75) set.add(b.cell); })); return { cells: [...set], chunks: [...ids] };
-}
+async function plan() { const t = performance.now(), w = await layout(); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, landmarks: w.landmarks.map(({ poly, ...l }) => { void poly; return l; }), took: performance.now() - t }; }
+/** for the overlap check: the layout itself, with the tools to draw one thing at a time */
+export const inspect = async () => ({ ...(await layout()), net, route, signs, env, drawItem, drawPlot, Mesh, FOOT, SPECIES });
 let line = Promise.resolve();
 globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } line = line.then(async () => {
   await ready; const t = performance.now(), o = q.kind === 'plan' ? await plan() : q.kind === 'far' ? await far(q.id) : await cell(q.id, q.lod); const move = [];
-  if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer); postMessage({ key: q.key, ms: performance.now() - t, ...o }, move);
+  if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer, o.people.buffer); postMessage({ key: q.key, ms: performance.now() - t, ...o }, move);
 }).catch(e => postMessage({ key: q.key, error: String(e.stack ?? e) })); };

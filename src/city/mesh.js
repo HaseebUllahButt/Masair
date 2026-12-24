@@ -1,13 +1,15 @@
 // Plain number crunching: collects flat-shaded quads for the one shared city material. Runs in the worker.
 // One vertex = position, normal, uv, colour (sRGB) + shade, and [layer, sign?, glow, sway].
-export const L = { PLASTER: 0, CONCRETE: 1, BRICK: 2, TILE: 3, SHUTTER: 4, WINDOW: 5, SHEET: 6, STONE: 7, WOOD: 8, CLOTH: 9, PAVE: 10, GROCERY: 11, CLOTHES: 12, MEDS: 13, KITCHEN: 14, METAL: 15, PHONES: 16, GOLD: 17, POSTERS: 18, PANEL: 19, BARK: 20, LEAF: 21, OFFICE: 22, STAIN: 23, FARWALL: 24, FARSHOP: 25, GRILLE: 26, ARCH: 27 };
+export const L = { PLASTER: 0, CONCRETE: 1, BRICK: 2, TILE: 3, SHUTTER: 4, WINDOW: 5, SHEET: 6, STONE: 7, WOOD: 8, CLOTH: 9, PAVE: 10, GROCERY: 11, CLOTHES: 12, MEDS: 13, KITCHEN: 14, METAL: 15, PHONES: 16, GOLD: 17, POSTERS: 18, PANEL: 19, BARK: 20, LEAF: 21, OFFICE: 22, STAIN: 23, FARWALL: 24, FARSHOP: 25, GRILLE: 26, ARCH: 27, SWEETS: 28, ROLLS: 29, SHOES: 30, TOOLS: 31, BOOKS: 32, BARBER: 33, JALI: 34, ROAD: 35 };
 // metres covered by one repeat of each layer
-export const SIZE = [3, 3, 1.5, 1.1, 1.1, 1, 1.2, 1.6, 1.2, 1.5, 1.6, 2.4, 2.4, 2.4, 2.4, 2, 2, 2, 3, 2.4, 1.2, 1.6, 1, 3, 1, 1, 1, 1];
+export const SIZE = [3, 3, 1.5, 1.1, 1.1, 1, 1.2, 1.6, 1.2, 1.5, 1.6, 2.4, 2.4, 2.4, 2.4, 2, 2, 2, 3, 2.4, 1.2, 1.6, 1, 3, 1, 1, 1, 1, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, .8, 3];
 
 export class Mesh {
-  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; }
+  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.small = 0; this.tiny = []; }
   /** what fn draws throws no shadow: flat pictures, room insides, thin rails */
   hush(fn) { this.quiet++; fn(); this.quiet--; }
+  /** small parts that only matter within some 35 m: they are left out of the draw further away */
+  fine(fn) { this.small++; fn(); this.small--; }
   room(n) {
     const g = (T, k, o) => { const a = new T(n * k); if (o) a.set(o); return a; };
     this.pos = g(Float32Array, 3, this.pos); this.nor = g(Int8Array, 4, this.nor); this.uv = g(Float32Array, 2, this.uv); this.col = g(Uint8Array, 4, this.col); this.aux = g(Uint8Array, 4, this.aux); this.cap = n;
@@ -19,7 +21,7 @@ export class Mesh {
     this.col[q] = c >> 16; this.col[q + 1] = c >> 8 & 255; this.col[q + 2] = c & 255; this.col[q + 3] = ao < 0 ? 0 : ao > 1 ? 255 : ao * 255;
     this.aux[q] = layer; this.aux[q + 1] = sign; this.aux[q + 2] = glow; this.aux[q + 3] = sway; return i;
   }
-  tri(a, b, c) { if (this.quiet) { this.soft.push(a, b, c); return; } if (this.t + 3 > this.idx.length) { const o = this.idx; this.idx = new Uint32Array(o.length * 2); this.idx.set(o); } this.idx[this.t++] = a; this.idx[this.t++] = b; this.idx[this.t++] = c; }
+  tri(a, b, c) { if (this.small) { this.tiny.push(a, b, c); return; } if (this.quiet) { this.soft.push(a, b, c); return; } if (this.t + 3 > this.idx.length) { const o = this.idx; this.idx = new Uint32Array(o.length * 2); this.idx.set(o); } this.idx[this.t++] = a; this.idx[this.t++] = b; this.idx[this.t++] = c; }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   /** four corners, counter-clockwise from outside, uvs [u,v] each, shade per corner */
   face(P, UV, c, ao, layer, sign = 0, glow = 0, sway = 0) {
@@ -29,16 +31,17 @@ export class Mesh {
     for (let k = 1; k + 1 < P.length; k++) this.tri(i, i + k, i + k + 1);
   }
   done(ox, oy, oz) {
-    const n = this.n, big = n > 65535, hard = this.t, all = new (big ? Uint32Array : Uint16Array)(hard + this.soft.length); all.set(this.idx.subarray(0, hard)); all.set(this.soft, hard); const pos = this.pos.slice(0, n * 3); let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    const n = this.n, big = n > 65535, hard = this.t, all = new (big ? Uint32Array : Uint16Array)(hard + this.soft.length + this.tiny.length); all.set(this.idx.subarray(0, hard)); all.set(this.soft, hard); all.set(this.tiny, hard + this.soft.length); const pos = this.pos.slice(0, n * 3); let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < n * 3; i += 3) { const x = pos[i] -= ox, y = pos[i + 1] -= oy, z = pos[i + 2] -= oz; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    return n ? { pos, nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), aux: this.aux.slice(0, n * 4), idx: all, cast: hard, box: [x0, y0, z0, x1, y1, z1] } : null;
+    return n ? { pos, nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), aux: this.aux.slice(0, n * 4), idx: all, cast: hard, mid: hard + this.soft.length, box: [x0, y0, z0, x1, y1, z1] } : null;
   }
 }
 
 /** A local frame standing on the ground: u to the right, v up, d outwards (towards the viewer). */
 export class Frame {
   constructor(mesh, x, y, z, rx, rz) { this.m = mesh; this.o = [x, y, z]; this.rx = rx; this.rz = rz; this.nx = -rz; this.nz = rx; }
-  at(u, v, d) { return [this.o[0] + this.rx * u + this.nx * d, this.o[1] + v, this.o[2] + this.rz * u + this.nz * d]; }
+  /** w = the length of a wall: nothing drawn on it may pass its two ends */
+  at(u, v, d) { if (this.w !== undefined) u = u < 0 ? 0 : u > this.w ? this.w : u; return [this.o[0] + this.rx * u + this.nx * d, this.o[1] + v, this.o[2] + this.rz * u + this.nz * d]; }
   sub(u, v, d, turn = 0) { const p = this.at(u, v, d), c = Math.cos(turn), s = Math.sin(turn); return new Frame(this.m, p[0], p[1], p[2], this.rx * c + this.nx * s, this.rz * c + this.nz * s); }
   uv(mat, u, v) { const s = SIZE[mat.l]; return [u / s, -v / s]; }
   /** upright wall piece facing out. ao = shade at the bottom and at the top */

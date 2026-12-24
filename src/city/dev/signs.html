@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><body style="margin:0;background:#222">
 <script type="module">
-import { URDU, EVERYDAY, TALL, BOARDS } from './sign-names.js';
+import { URDU, EVERYDAY, TALL, BOARDS, MURALS } from './sign-names.js';
 import { groupOf, signKey } from '../kinds.js';
 // Draws every sign once onto one 4096 sheet. make_signs.mjs saves the result into public/tex/city.
 const W = 4096, c = document.createElement('canvas'); c.width = c.height = W; document.body.append(c); c.style.width = '100vw';
@@ -22,7 +22,7 @@ const LOOK = { // background, letters, second colour
   bank: [['#0d6b45', '#ffffff', '#c6f0d6'], ['#123e7c', '#ffffff', '#9fd0ff'], ['#f3ecdc', '#0d6b45', '#0d6b45'], ['#b3202a', '#ffffff', '#ffe0c0']],
   hotel: [['#15211c', '#ffd98a', '#d8a63f'], ['#6d1420', '#ffe6bf', '#e7b64f'], ['#fbeecb', '#6d1420', '#6d1420']],
 };
-const out = { size: W, rects: [], names: {}, group: {}, tall: [], boards: [], road: [] };
+const out = { size: W, rects: [], names: {}, group: {}, tall: [], boards: [], murals: [], road: [] };
 let X = 0, Y = 0, RH = 0;
 function slot(w, h) { if (X + w > W) { X = 0; Y += RH; RH = 0; } RH = Math.max(RH, h); const r = [X, Y, w, h]; X += w; if (Y + h > W) throw new Error('sign sheet is full'); return r; }
 function row() { if (X) { X = 0; Y += RH; RH = 0; } }
@@ -82,10 +82,24 @@ const ART = {
   sun(x, y) { g.beginPath(); g.arc(x, y, 58, 0, 7); g.fill(); g.lineWidth = 12; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(x + Math.cos(i * .5236) * 72, y + Math.sin(i * .5236) * 72); g.lineTo(x + Math.cos(i * .5236) * 100, y + Math.sin(i * .5236) * 100); g.stroke(); } },
   mango(x, y) { g.fillStyle = '#ffd84a'; g.beginPath(); g.ellipse(x, y + 10, 84, 62, -.5, 0, 7); g.fill(); g.fillStyle = '#1c6b38'; g.beginPath(); g.ellipse(x + 64, y - 66, 44, 15, -.6, 0, 7); g.fill(); },
   house(x, y) { g.fillRect(x - 70, y - 10, 140, 96); g.beginPath(); g.moveTo(x - 100, y - 6); g.lineTo(x, y - 92); g.lineTo(x + 100, y - 6); g.fill(); g.fillStyle = '#5a1a3a'; g.fillRect(x - 18, y + 26, 36, 60); },
+  pan(x, y) { g.beginPath(); g.arc(x, y + 10, 84, 0, Math.PI); g.fill(); g.fillRect(x - 100, y, 200, 16); for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(x - 60 + i * 20, y - 10 - (i % 2) * 12, 15, 0, 7); g.fill(); } },
+  bag(x, y) { g.fillRect(x - 62, y - 84, 124, 170); g.fillStyle = '#c8342c'; g.fillRect(x - 62, y - 30, 124, 50); },
+  wheel(x, y) { g.lineWidth = 20; g.beginPath(); g.arc(x, y, 76, 0, 7); g.stroke(); g.lineWidth = 14; for (const a of [0, 2.1, 4.2]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * 74, y + Math.cos(a) * 74); g.stroke(); } },
+  cap(x, y) { g.beginPath(); g.moveTo(x - 100, y - 24); g.lineTo(x, y - 72); g.lineTo(x + 100, y - 24); g.lineTo(x, y + 24); g.fill(); g.fillRect(x - 54, y + 6, 108, 54); g.fillRect(x + 84, y - 22, 8, 84); },
+  drop(x, y) { g.fillStyle = '#f2c531'; g.beginPath(); g.moveTo(x, y - 96); g.quadraticCurveTo(x + 112, y + 40, x, y + 88); g.quadraticCurveTo(x - 112, y + 40, x, y - 96); g.fill(); },
+  waves(x, y) { g.lineWidth = 18; for (let i = 1; i < 4; i++) { g.beginPath(); g.arc(x, y + 60, i * 40, -2.4, -.74); g.stroke(); } g.beginPath(); g.arc(x, y + 56, 16, 0, 7); g.fill(); },
+  lamp(x, y) { for (let i = 0; i < 3; i++) { const q = x - 66 + i * 66, h = i === 1 ? 20 : -14; g.fillRect(q - 3, y - 120, 6, 60 + h); g.beginPath(); g.ellipse(q, y - 20 + h, 26, 42, 0, 0, 7); g.fill(); } },
   fire(x, y) { g.beginPath(); g.moveTo(x, y - 100); g.quadraticCurveTo(x + 100, y + 10, x + 46, y + 90); g.lineTo(x - 46, y + 90); g.quadraticCurveTo(x - 96, y + 10, x, y - 100); g.fill(); g.fillStyle = '#f2b21b'; g.beginPath(); g.ellipse(x, y + 46, 30, 44, 0, 0, 7); g.fill(); },
 };
-for (const [en, ur, bg, fg, art] of BOARDS) { const r = slot(512, 256), [x, y, w, h] = r; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, bg); gr.addColorStop(1, '#1b1016'); g.fillStyle = bg; g.fillRect(x, y, w, h); g.globalAlpha = .45; g.fillStyle = gr; g.fillRect(x, y, w, h); g.globalAlpha = .18; g.fillStyle = fg; g.beginPath(); g.arc(x + 110, y + 128, 150, 0, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = g.strokeStyle = fg; ART[art](x + 112, y + 128);
-  g.fillStyle = fg; fit(ur, urd, 270, 118, x + w - 20, y + 96, 'right', true); fit(en, latC, 270, 40, x + w - 20, y + 204, 'right', false); g.restore(); out.rects.push([...r, bg]); out.boards.push(out.rects.length - 1); }
+BOARDS.forEach(([en, ur, bg, fg, art], n) => { const r = slot(512, 256), [x, y, w, h] = r, lay = n < 8 ? 0 : 1 + n % 3; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = g.strokeStyle = fg;
+  if (lay === 0) { const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, bg); gr.addColorStop(1, '#1b1016'); g.globalAlpha = .45; g.fillStyle = gr; g.fillRect(x, y, w, h); g.globalAlpha = .18; g.fillStyle = fg; g.beginPath(); g.arc(x + 110, y + 128, 150, 0, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = g.strokeStyle = fg; ART[art](x + 112, y + 128); g.fillStyle = fg; fit(ur, urd, 270, 118, x + w - 20, y + 96, 'right', true); fit(en, latC, 270, 40, x + w - 20, y + 204, 'right', false); }
+  else if (lay === 1) { ART[art](x + w - 112, y + 128); g.fillStyle = fg; fit(en.toUpperCase(), latC, 280, 62, x + 22, y + 70, 'left', false); fit(ur, urd, 280, 100, x + 300, y + 172, 'right', true); } // English on top, picture on the right
+  else if (lay === 2) { g.fillRect(x, y + 176, w, 80); g.fillStyle = bg; fit(en, lat, 460, 44, x + w / 2, y + 216, 'center', false); g.fillStyle = g.strokeStyle = fg; g.save(); g.translate(x + 92, y + 92); g.scale(.72, .72); ART[art](0, 0); g.restore(); g.fillStyle = fg; fit(ur, urd, 300, 116, x + w - 24, y + 88, 'right', true); } // strip along the foot
+  else { g.lineWidth = 8; g.strokeRect(x + 12, y + 12, w - 24, h - 24); fit(ur, urd, 440, 112, x + w / 2, y + 92, 'center', true); fit(en, latC, 420, 46, x + w / 2, y + 196, 'center', false); } // only words
+  g.restore(); out.rects.push([...r, bg]); out.boards.push(out.rects.length - 1); });
+row();
+for (const [en, ur, bg, fg, ac] of MURALS) { const r = slot(512, 256), [x, y, w, h] = r; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = ac; g.fillRect(x, y + h - 34, w, 34); g.fillStyle = fg; fit(ur, urd, 470, 128, x + w / 2, y + 78, 'center', true); fit(en, latC, 450, 50, x + w / 2, y + 180, 'center', false); g.fillStyle = bg; fit(phoneNo(), latC, 300, 24, x + w / 2, y + h - 17, 'center', false);
+  for (let i = 0; i < 260; i++) { g.globalAlpha = R() * .16; g.fillStyle = R() < .6 ? '#d8cdb8' : '#5a5044'; const q = 2 + R() * 26; g.fillRect(x + R() * w, y + R() * h, q, q * (.3 + R() * 2.2)); } g.globalAlpha = 1; g.restore(); out.rects.push([...r, bg]); out.murals.push(out.rects.length - 1); } // worn paint
 out.used = Y + RH; out.count = out.rects.length;
 out.height = Math.ceil(out.used / 256) * 256; const cut = document.createElement('canvas'); cut.width = W; cut.height = out.height; cut.getContext('2d').drawImage(c, 0, 0);
 window.__out = out; window.__png = () => cut.toDataURL('image/webp', .9); window.__ready = true;

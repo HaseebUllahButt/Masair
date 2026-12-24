@@ -191,6 +191,69 @@ for x0 in (246, 520):
 d.rectangle([505, 420, 519, D - 40], fill='#33251a'); d.rectangle([130, D - 40, D - 130, D], fill='#ffffff')
 add(done(im), None, .7)
 
+rng2 = random.Random(21); PA = ['#c8342c', '#e8a92c', '#1f7a6a', '#2a5f96', '#f0e6d0', '#7d2a4a', '#d9702c', '#4f8a4a', '#e6c9a0', '#3a3f52']
+def tray(d, x0, y0, x1, y1, cols, r=17):
+    for j, y in enumerate(range(int(y0) + r, int(y1), r * 2 - 4)):
+        for i, x in enumerate(range(int(x0) + r + (j % 2) * r, int(x1) - r // 2, r * 2)): c = cols[(i // 3 + j) % len(cols)]; d.ellipse([x - r, y - r, x + r, y + r], fill=c); d.ellipse([x - r + 5, y - r + 4, x - 1, y - 2], fill='#ffffff55' if False else '#f7ead0')
+# 28 sweets and bakery: glass trays with rows of mithai, jars above
+im, d = canvas('#5a2f22'); d.rectangle([0, 0, D, 120], fill='#f2e2c0')
+for i in range(9): x = 30 + i * 112; d.rounded_rectangle([x, 20, x + 84, 112], 14, fill=PA[i % 9]); d.rectangle([x + 12, 6, x + 72, 24], fill='#b98a3a')
+for r in range(4): y = 150 + r * 220; d.rectangle([16, y, D - 16, y + 176], fill='#fbf3e2'); tray(d, 30, y + 34, 330, y + 170, ['#f0b03a', '#e88a2a']); tray(d, 360, y + 34, 660, y + 170, ['#f6efe0', '#d9e0b0']); tray(d, 690, y + 34, 990, y + 170, [['#a8482a', '#c86a34'], ['#e06a8a', '#f2b0b8']][r % 2]); d.rectangle([0, y + 176, D, y + 198], fill='#c9a24a')
+add(done(im), None, .4)
+# 29 rolls of cloth standing in rows
+im, d = canvas('#3a2a22')
+for r in range(3):
+    y = 20 + r * 336; x = 6
+    while x < D - 20:
+        w = rng2.randint(34, 62); c = PA[rng2.randrange(10)]; h = rng2.randint(0, 46); d.rounded_rectangle([x, y + h, x + w, y + 292], 12, fill=c); d.rectangle([x + w * .62, y + h + 14, x + w * .74, y + 292], fill='#00000000' if False else '#2a1f1a'); d.ellipse([x + 5, y + h - 9, x + w - 5, y + h + 15], fill='#efe3cc')
+        if rng2.random() < .45:
+            for k in range(5): d.rectangle([x + 3, y + h + 50 + k * 46, x + w * .58, y + h + 62 + k * 46], fill=PA[rng2.randrange(10)])
+        x += w + 5
+    d.rectangle([0, y + 292, D, y + 318], fill='#8a6a45')
+add(done(im), None, .8)
+# 30 shoes on slanted shelves
+im, d = canvas('#e9dfcc')
+for r in range(6):
+    y = 40 + r * 166; d.rectangle([0, y + 104, D, y + 122], fill='#a8885e'); d.rectangle([0, y + 122, D, y + 150], fill='#cbbd9f')
+    for i in range(7):
+        c = ['#2a2226', '#6a3a22', '#b3402f', '#e8e2d6', '#2f4a72', '#8a5a34'][rng2.randrange(6)]; x = 22 + i * 143
+        for q in (0, 56): d.pieslice([x + q, y + 40, x + q + 62, y + 130], 180, 360, fill=c); d.rectangle([x + q + 2, y + 84, x + q + 60, y + 104], fill=c); d.rectangle([x + q, y + 98, x + q + 62, y + 106], fill='#1c1a1c'); d.ellipse([x + q + 18, y + 48, x + q + 44, y + 72], fill='#d8cbb0')
+add(done(im), None, .7)
+# 31 hardware and spare parts: a peg wall over drawers
+im, d = canvas('#5c6a6c')
+for x in range(30, D, 64):
+    for y in range(30, 640, 64): d.ellipse([x - 4, y - 4, x + 4, y + 4], fill='#3c484a')
+for i in range(24): x, y, c = 60 + (i % 6) * 160, 40 + (i // 6) * 150, ['#d9a02a', '#c4342a', '#c9ccce', '#2a2a2e', '#2f6a9a'][rng2.randrange(5)]; k = i % 4; (d.ellipse([x, y, x + 96, y + 96], outline=c, width=20) if k == 0 else d.rectangle([x + 34, y, x + 62, y + 118], fill=c) if k == 1 else d.polygon([(x, y + 20), (x + 100, y), (x + 100, y + 40), (x + 50, y + 110)], fill=c) if k == 2 else d.rounded_rectangle([x, y + 10, x + 100, y + 90], 16, fill=c))
+for r in range(5):
+    for i in range(10): x, y = 10 + i * 101, 664 + r * 72; d.rectangle([x, y, x + 92, y + 62], fill=['#c9a24a', '#a8482a', '#3f6f7a', '#8f9a94'][(i * 3 + r) % 4]); d.rectangle([x + 28, y + 24, x + 64, y + 38], fill='#ece4d2')
+add(done(im), None, .5)
+# 32 books and stationery
+im, d = canvas('#6a4a34')
+for r in range(6):
+    y = 14 + r * 168; x = 10
+    while x < D - 16:
+        w = rng2.randint(16, 40); h = rng2.randint(96, 138); c = PA[rng2.randrange(10)]; d.rectangle([x, y + 142 - h, x + w, y + 142], fill=c); d.rectangle([x + 3, y + 142 - h * .75, x + w - 3, y + 142 - h * .62], fill='#f0e4c4'); x += w + 3 + (46 if rng2.random() < .06 else 0)
+    d.rectangle([0, y + 142, D, y + 166], fill='#9a7450')
+add(done(im), None, .8)
+# 33 barber: tiled wall, mirrors, bottles, a poster of hair styles
+im, d = canvas('#cfe0dc')
+for x in range(0, D, 64): d.line([x, 0, x, D], fill='#a9c0bc', width=4)
+for y in range(0, D, 64): d.line([0, y, D, y], fill='#a9c0bc', width=4)
+for x in (70, 560): d.rectangle([x, 150, x + 390, 610], fill='#7a4a30'); d.rectangle([x + 20, 170, x + 370, 590], fill='#8fb0b8'); d.polygon([(x + 60, 590), (x + 210, 170), (x + 290, 170), (x + 140, 590)], fill='#b4ccd0')
+d.rectangle([0, 660, D, 700], fill='#8a5a38')
+for i in range(17): x = 40 + i * 58; h = rng2.randint(44, 84); d.rectangle([x, 660 - h, x + 28, 660], fill=PA[rng2.randrange(10)]); d.rectangle([x + 8, 646 - h, x + 20, 660 - h], fill='#2a2a2e')
+d.rectangle([0, 700, D, D], fill='#5f7f82')
+for x in (150, 640): d.rounded_rectangle([x, 760, x + 230, D], 30, fill='#8a2a2a')
+d.rectangle([330, 20, 700, 120], fill='#c8342c'); d.rectangle([350, 44, 680, 96], fill='#f7ead0'); add(done(im), None, .3)
+# 34 cement lattice (jali): two leaves and a ring in each square
+im, d = canvas('#e6ddca'); dk = '#4a443e'
+for (x, y) in [(0, 0), (512, 0), (0, 512), (512, 512)]:
+    for (a, b, c1, d1) in [(80, 80, 236, 236), (276, 80, 432, 236), (80, 276, 236, 432), (276, 276, 432, 432)]: d.ellipse([x + a, y + b, x + c1, y + d1], fill=dk)
+    d.rectangle([x + 236, y + 36, x + 276, y + 476], fill='#e6ddca'); d.rectangle([x + 36, y + 236, x + 476, y + 276], fill='#e6ddca'); d.ellipse([x + 186, y + 186, x + 326, y + 326], fill='#e6ddca'); d.ellipse([x + 220, y + 220, x + 292, y + 292], fill=dk); d.rectangle([x, y, x + 512, y + 30], fill='#d6ccb6'); d.rectangle([x, y, x + 30, y + 512], fill='#d6ccb6')
+j = done(im); add(j, h2n(j.mean(2), 2.0), .85)
+# 35 old asphalt of a service lane: patched, dusty, with fine stones
+g = .80 + noise(6, .22) + noise(24, .12) + rng.random((S, S)).astype(np.float32) * .13; g = np.clip(g, .3, 1); add(np.dstack([g, g * .985, g * .96]), h2n(noise(64, .5) + noise(128, .3), 1.2), .9)
+
 N = len(L); W = 6; HH = (N + W - 1) // W
 C = Image.new('RGB', (W * S, HH * S)); NN = Image.new('RGB', (W * S, HH * S))
 for i, (c, n, r) in enumerate(L):
