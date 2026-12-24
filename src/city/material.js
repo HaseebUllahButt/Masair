@@ -15,7 +15,7 @@ async function stack(name, size, srgb, renderer) {
 export async function cityMaterial(ctx) {
   const low = (ctx.quality?.level ?? 2) === 0, size = low ? 256 : 512, [walls, bumps, sheet] = await Promise.all([stack('walls_c.webp', size, true, ctx.renderer), stack('walls_n.webp', size, false, ctx.renderer), bitmap('signs.webp', low ? 2048 : 0)]);
   const signs = new THREE.Texture(sheet); signs.flipY = false; signs.colorSpace = THREE.SRGBColorSpace; signs.minFilter = THREE.LinearMipmapLinearFilter; signs.anisotropy = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy()); signs.needsUpdate = true; ctx.renderer.initTexture(signs);
-  const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uSigns: { value: signs }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 } };
+  const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uSigns: { value: signs }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 1.9 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -29,7 +29,7 @@ export async function cityMaterial(ctx) {
         #endif
         float sw = sin( uTime * 1.3 + wp.x * 0.35 + wp.z * 0.27 ) + 0.5 * sin( uTime * 3.1 + wp.x * 1.7 + wp.y ); transformed += vec3( 0.6, 0.25, 0.5 ) * sw * aux.w * 0.0005; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uSigns; uniform float uLit; varying vec3 vTint; varying float vShade; varying vec2 vWuv; varying float vGlow; flat varying float vLayer; flat varying float vSign; vec3 bumpN; vec3 baseC;`)
+      precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uSigns; uniform float uLit, uSky; varying vec3 vTint; varying float vShade; varying vec2 vWuv; varying float vGlow; flat varying float vLayer; flat varying float vSign; vec3 bumpN; vec3 baseC;`)
       .replace('#include <map_fragment>', `
         vec3 wuvl = vec3( vWuv, floor( vLayer + 0.5 ) ); vec4 wallT = texture( uWalls, wuvl ); bumpN = texture( uBumps, wuvl ).xyz; vec3 signT = texture( uSigns, vWuv ).rgb;
         baseC = vSign > 0.5 ? signT : wallT.rgb * vTint; if ( vSign > 0.5 ) bumpN = vec3( 0.5, 0.5, 0.42 );
@@ -39,7 +39,16 @@ export async function cityMaterial(ctx) {
         { vec3 e0 = dFdx( vViewPosition ), e1 = dFdy( vViewPosition ); vec2 t0 = dFdx( vWuv ), t1 = dFdy( vWuv ); vec3 q0 = cross( e1, normal ), q1 = cross( normal, e0 ); vec3 T = - ( q0 * t0.x + q1 * t1.x ), B = - ( q0 * t0.y + q1 * t1.y ); float dt = max( dot( T, T ), dot( B, B ) ), sc = dt > 0.0 ? inversesqrt( dt ) : 0.0;
           vec2 bn = ( bumpN.xy * 2.0 - 1.0 ) * smoothstep( 90.0, 20.0, length( vViewPosition ) ); normal = normalize( normal + ( T * bn.x - B * bn.y ) * sc * faceDirection ); }`)
       .replace('#include <aomap_fragment>', `
-        float amb = mix( 0.16, 1.0, vShade * vShade ); reflectedLight.indirectDiffuse *= amb; reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= mix( 0.6, 1.0, vShade );`)
+        float amb = mix( 0.16, 1.0, vShade * vShade ); reflectedLight.indirectDiffuse *= amb * uSky;
+        #if NUM_DIR_LIGHTS > 0
+        if ( vSign < 0.5 && abs( vLayer - 21.0 ) < 0.5 ) { // low sun shining through leaves
+          vec3 sd = directionalLights[ 0 ].direction; float th = 0.7 * pow( max( dot( - normalize( vViewPosition ), sd ), 0.0 ), 3.0 ) + 0.3 * max( dot( - normal, sd ), 0.0 ), sh = 1.0;
+          #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2 && defined( SHADOWMAP_TYPE_PCF )
+            sh = 0.3 + 0.7 * sunShadow();
+          #endif
+          reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.55, 0.6, 0.18 ); }
+        #endif
+        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= mix( 0.6, 1.0, vShade );`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vGlow * vGlow * 5.0 * uLit;`);
   };
   m.customProgramCacheKey = () => 'pindi-city'; m.userData.uniforms = u; return m;

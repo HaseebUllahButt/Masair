@@ -15,8 +15,28 @@ const MIX = { saddar: ['cloth', 'phone', 'office', 'shoes', 'food', 'bank', 'hea
 const DARK = 0x2c2a2c, FRAME = 0xd9d4c8, CONC = 0xb4aca0, WOOD = 0x7a4f30, STEEL = 0x8b8f92;
 const shade = (c, k) => { const f = i => Math.min(255, Math.max(0, (c >> i & 255) * k)) | 0; return f(16) << 16 | f(8) << 8 | f(0); };
 
-/** c = { signs, land(x, z), toRoad(x, z) -> {x, z, d}, zone } */
+const centre = p => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+/** the part of a footprint between two lines across the front */
+function strip(poly, o, r, u0, u1) {
+  const cut = (P, lim, sgn) => { const out = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], ua = ((a[0] - o[0]) * r[0] + (a[1] - o[1]) * r[1] - lim) * sgn, ub = ((b[0] - o[0]) * r[0] + (b[1] - o[1]) * r[1] - lim) * sgn; if (ua >= 0) out.push(a); if ((ua >= 0) !== (ub >= 0)) { const t = ua / (ua - ub); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return out; };
+  const q = cut(cut(poly, u0, 1), u1, -1), o2 = []; for (const p of q) { const l = o2[o2.length - 1]; if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > .08) o2.push(p); } if (o2.length > 2 && Math.hypot(o2[0][0] - o2[o2.length - 1][0], o2[0][1] - o2[o2.length - 1][1]) < .08) o2.pop(); return o2;
+}
+/** c = { signs, land(x, z), toRoad(x, z) -> {x, z, d}, zone }
+ *  A long front in Pindi is a row of narrow plots, each with its own owner and colours, so long unnamed blocks are cut. */
 export function building(mesh, b, c, lod) {
+  const P = b.poly, n = P.length, R = dice(b.id + 'plots'); for (const s of b.shops) if (!s.at && s.edge >= 0 && s.edge < n) { const a = P[s.edge], q = P[(s.edge + 1) % n]; s.at = [a[0] + (q[0] - a[0]) * s.t, a[1] + (q[1] - a[1]) * s.t]; }
+  if (!b.name && b.dist < 160 && !/school|college|hospital|government|mosque|stadium|train|station|warehouse/.test(b.use)) {
+    // the long axis that faces the road
+    const m0 = centre(P), to = c.toRoad(m0[0], m0[1]); let best = null; for (let i = 0; i < n; i++) { const a = P[i], q = P[(i + 1) % n], l = Math.hypot(q[0] - a[0], q[1] - a[1]); if (l < 3) continue; const face = Math.abs(-(q[1] - a[1]) / l * to.x + (q[0] - a[0]) / l * to.z), k = l * (to.d < 90 ? .2 + face : 1) * (i === b.front ? 1.3 : 1); if (!best || k > best.k) best = { k, a, r: [(q[0] - a[0]) / l, (q[1] - a[1]) / l] }; }
+    if (best) { let u0 = 1e9, u1 = -1e9; for (const p of P) { const u = (p[0] - best.a[0]) * best.r[0] + (p[1] - best.a[1]) * best.r[1]; u0 = Math.min(u0, u); u1 = Math.max(u1, u); }
+      const big = b.dist < 75 ? 15 : 26; if (u1 - u0 > big) { const cuts = [u0]; let u = u0; while (u1 - u > big * .95) { u += b.dist < 75 ? R.of([7, 7.5, 10.5, 11, 14]) : R.in(12, 22); cuts.push(u); } if (u1 - u < 4 && cuts.length > 1) cuts.pop(); cuts.push(u1);
+        const parts = cuts.slice(1).map((e, i) => ({ poly: strip(P, best.a, best.r, cuts[i], e), shops: [] })).filter(p => p.poly.length > 2);
+        for (const s of b.shops) { let w = 0, bd = 1e9; parts.forEach((p, i) => { const q = centre(p.poly), d = Math.abs((q[0] - (s.at?.[0] ?? q[0])) * best.r[0] + (q[1] - (s.at?.[1] ?? q[1])) * best.r[1]); if (d < bd) { bd = d; w = i; } }); parts[w]?.shops.push(s); }
+        const free = b.source !== 'osm'; parts.forEach((p, i) => { const lv = Math.max(1, b.levels + (free && b.levels > 1 ? R.of([-1, 0, 0, 0, 1]) : 0)); one(mesh, { ...b, id: b.id + '/' + i, poly: p.poly, shops: p.shops, front: -1, levels: lv, h: b.h * lv / Math.max(1, b.levels) + R.in(-.25, .25) }, c, lod); }); return; } }
+  }
+  one(mesh, b, c, lod);
+}
+function one(mesh, b, c, lod) {
   let poly = b.poly, A = 0, f0 = b.front; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; A += p[0] * q[1] - q[0] * p[1]; }
   if (poly.length < 3 || Math.abs(A) < 8) return;
   const flip = A > 0, n = poly.length; if (flip) { poly = poly.slice().reverse(); f0 = f0 < 0 ? f0 : (n - 2 - f0 + n) % n; } // counter-clockwise seen from above
@@ -29,14 +49,14 @@ export function building(mesh, b, c, lod) {
   let low = 1e9; const E = [];
   for (let i = 0; i < n; i++) {
     const a = poly[i], q = poly[(i + 1) % n], dx = q[0] - a[0], dz = q[1] - a[1], len = Math.hypot(dx, dz); if (len < .05) continue;
-    const rx = dx / len, rz = dz / len, nx = -rz, nz = rx, mx = (a[0] + q[0]) / 2, mz = (a[1] + q[1]) / 2, to = c.toRoad(mx, mz), k = nx * to.x + nz * to.z, old = flip ? (n - 2 - i + n) % n : i;
-    const shops = b.shops.filter(s => s.edge === old && s.kind !== 'bus_stop').map(s => ({ ...s, t: flip ? 1 - s.t : s.t }));
+    const rx = dx / len, rz = dz / len, nx = -rz, nz = rx, mx = (a[0] + q[0]) / 2, mz = (a[1] + q[1]) / 2, to = c.toRoad(mx, mz), k = nx * to.x + nz * to.z, shops = [];
     const g = lod < 2 ? c.land(mx + nx * 1.5, mz + nz * 1.5) : b.base; low = Math.min(low, g);
-    E.push({ a, len, rx, rz, nx, nz, g, k, shops, street: b.dist < 80 && (i === f0 || shops.length > 0 || (k > .5 && to.d < 80)) && len > 2.2, d: to.d });
+    E.push({ a, len, rx, rz, nx, nz, g, k, shops, street: b.dist < 80 && (i === f0 || (k > .5 && to.d < 80)) && len > 2.2, d: to.d });
   }
   if (!E.length) return; if (!Number.isFinite(b.base)) b.base = low; const top = Math.max(b.base, low) + H;
-  // the rarest names win: anything on an edge that cannot show a shop moves to the longest street edge
-  const main = E.filter(e => e.street).sort((x, y) => y.len - x.len)[0]; if (main) for (const e of E) if (e.shops.length && !e.street) { main.shops.push(...e.shops); e.shops = []; }
+  // each real shop goes to the street edge nearest to its place on the map
+  const main = E.filter(e => e.street).sort((x, y) => y.len - x.len)[0];
+  if (main) for (const s of b.shops) { if (s.kind === 'bus_stop') continue; let w = main, t = .5, bd = 1e9; if (s.at) for (const e of E) { if (!e.street || e.len < 3) continue; const x = s.at[0] - e.a[0], z = s.at[1] - e.a[1], u = Math.min(e.len, Math.max(0, x * e.rx + z * e.rz)), d = Math.hypot(x - e.rx * u, z - e.rz * u); if (d < bd) { bd = d; w = e; t = u / e.len; } } w.shops.push({ ...s, t }); }
   S.top = top; S.name = b.name && c.signs.names[signKey(b.name)];
   for (const e of E) {
     const F = new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), h = top - e.g; S.h = h;
@@ -132,11 +152,13 @@ function front(F, e, h, S, main) {
     }
     // office signs over the first floors: the dense part of Pindi
     if (S.shopish && S.style !== 'old' || S.shopish && f === 1) for (let i = 0; i < n; i++) {
-      const real = spare.shift(), p = (f === 1 ? .62 : f === 2 ? .34 : .14) * (zone === 'north' ? .85 : 1); if (!real && !R.is(p)) continue;
+      const real = spare.shift(), p = (f === 1 ? .8 : f === 2 ? .46 : .2) * (zone === 'north' ? .85 : 1); if (!real && !R.is(p)) continue;
       const g = real ? groupOf(real.kind) : R.of(['office', 'office', 'health', 'phone', 'cloth', 'home']), id = real ? G.names[signKey(real.name)] ?? R.of(G.group[g]) : R.of(G.group[g]), w = Math.min(bw - .25, R.of([2.4, 3, 3.3])), sh = w / 4, D = S.style === 'gallery' ? 1.38 : S.style === 'glass' ? .12 : .34, u = i * bw + (bw - w) / 2, y = S.style === 'gallery' ? v + .08 : v - sh * .3;
       board(F, u, u + w, y, y + sh, D, D + .12, id, S, R.is(.4) ? 70 : 0); hang++;
     }
   }
+  // a big printed banner across an upper floor
+  if (S.shopish && lv > 2 && W > 6 && R.is(.34)) { const w = Math.min(W - 1.2, R.of([4.4, 5.6, 7])), f = lv > 3 ? R.of([1, 2]) : 1, v = gh + f * fh + .25, u = R.in(.5, W - w - .5), sh = Math.min(w / 2, fh * 1.25); board(F, u, u + sh * 2, v, v + sh, S.style === 'gallery' ? 1.42 : .36, S.style === 'gallery' ? 1.5 : .44, R.of(G.boards), S, 40); }
   // the cornice, then one big thing on it
   F.box(-.02, W + .02, h - .14, h + .06, 0, S.style === 'old' ? .5 : S.style === 'gallery' ? 1.5 : .3, m(S.style === 'glass' ? L.PANEL : L.PLASTER, S.trim), 'b', 1);
   if (S.shopish && lv > 1 && R.is(zone === 'old' ? .7 : .5)) { // blade sign seen by riders along the road

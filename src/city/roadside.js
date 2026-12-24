@@ -4,8 +4,8 @@ export const CELL = 64;
 export const SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem'];
 // how green and how busy each part is (see docs/CITY.md for which of this comes from photos)
 const FEEL = {
-  saddar: { tree: .42, mix: [0, 0, 5, 3, 1], life: .5 }, old: { tree: .16, mix: [0, 1, 5, 5], life: .85 },
-  mid: { tree: .2, mix: [1, 0, 5, 4], life: .75 }, north: { tree: .62, mix: [0, 0, 1, 2, 5, 3, 0], life: .55 },
+  saddar: { tree: .42, mix: [0, 0, 5, 3, 1], life: .7, park: .5 }, old: { tree: .16, mix: [0, 1, 5, 5], life: 1, park: .35 },
+  mid: { tree: .2, mix: [1, 0, 5, 4], life: .95, park: .45 }, north: { tree: .62, mix: [0, 0, 1, 2, 5, 3, 0], life: .85, park: .6 },
 };
 const POLE = 34;
 
@@ -34,6 +34,9 @@ export function roadside(c) {
     // trees in the strip beside the road
     for (let k = Math.floor(a / 8.5); k <= b / 8.5; k++) { const R = dice(Q.tag + 'tree' + k); if (!R.is(feel.tree)) continue; const s = k * 8.5 + R.in(-2, 2); if (s < 2 || s > Q.length - 2) continue; const q = spot(s, R.in(2.6, 5.4)); if (!mine(q.x, q.z)) continue; const sp = R.of(feel.mix), r = sp === 3 ? .6 : 1; if (!q.flat && q.p.kind !== 'bridge') continue; if (clear(q.x, q.z, r + .6, .7) && net.metroNear(q.x, q.z).d > (sp === 3 ? 6 : 8.5)) tree(sp, q.x, q.y - .05, q.z, R.in(.72, 1.12), R); }
     if (lod) continue;
+
+    // cars, vans and rickshaws nosed in towards the shops, as the 6th Road photo shows
+    for (let k = Math.floor(a / 3.1); k <= b / 3.1; k++) { const R = dice(Q.tag + 'park' + k), run = dice(Q.tag + 'run' + Math.floor(k / 6)); if (!run.is(feel.park) || !R.is(.72)) continue; const s = k * 3.1; if (s < 6 || s > Q.length - 6) continue; const w = wallAt(s); if (w < 10) continue; const o = w - 4.4, q = spot(s, o), slant = run.of([Math.PI / 2, Math.PI / 2 + .35, Math.PI / 2 - .3]); if (!mine(q.x, q.z) || !clear(q.x, q.z, 1.7, 1.35)) continue; const F = frame(q); if (R.is(.14)) P.rickshaw(F, 0, 0, slant, R); else P.car(F, 0, 0, slant + (R.is(.25) ? Math.PI : 0) + R.in(-.06, .06), R); }
 
     // life in front of the shops
     for (let k = Math.floor(a / 6); k <= b / 6; k++) {
