@@ -252,7 +252,14 @@ def limit_side_grades():
                     heapq.heappush(heap,(h+limit,q))
         return values
     ground_y={p:round(pts[0][1]*100) for p,pts in samples.items()}
-    lower=propagate({p:-h for p,h in ground_y.items() if p in anchors})
+    # Faizabad has a stacked crossing. Keep 5 m below the 1.1 m deck
+    # above the rising southbound road, then blend along every connected ramp.
+    floors={p:-h for p,h in ground_y.items() if p in anchors}
+    for c in chunks.values():
+        for r in c['roads']:
+            if r['id']=='8043558-0':
+                for x,y,z in r['pts'][:3]:floors[x,z]=-2130
+    lower=propagate(floors)
     upper=propagate(ground_y.copy())
     for p,pts in samples.items():
         h=max(upper[p],-lower.get(p,math.inf))
