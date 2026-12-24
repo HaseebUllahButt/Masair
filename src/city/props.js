@@ -32,8 +32,8 @@ export function cableSwag(F, u0, u1, v, d, R, n = 3) { for (let k = 0; k < n; k+
 /** wire between two world points with sag. Triangular, so three faces */
 export function wire(mesh, a, b, sag, r = .016, c = 0x1d1c1f, n = 6) { let p = a; for (let i = 1; i <= n; i++) { const t = i / n, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; bar(mesh, p, q, r, M(c), 1, 0, 3); p = q; } }
 
-export function awning(F, a, z, v, d, R, lod) {
-  const D = R.in(1.3, 2.1), drop = R.in(.35, .7), c = R.of([0xb3202a, 0x0e6a48, 0x2a5f96, 0xd98a24, 0xf0e2c4, 0x7a2438]), sheet = R.is(.3), mt = sheet ? m(L.SHEET, R.of([0x9aa0a0, 0xa0684a, 0x5f7f78])) : C(c), y0 = v, y1 = v - drop, u = (z - a) / 1.5, w = D / 1.5;
+export function awning(F, a, z, v, d, R, lod, max = 2.1) {
+  const D = Math.min(max, R.in(1.3, 2.1)), drop = R.in(.35, .7), c = R.of([0xb3202a, 0x0e6a48, 0x2a5f96, 0xd98a24, 0xf0e2c4, 0x7a2438]), sheet = R.is(.3), mt = sheet ? m(L.SHEET, R.of([0x9aa0a0, 0xa0684a, 0x5f7f78])) : C(c), y0 = v, y1 = v - drop, u = (z - a) / 1.5, w = D / 1.5;
   F.m.face([F.at(a, y1, d + D), F.at(z, y1, d + D), F.at(z, y0, d), F.at(a, y0, d)], [[0, w], [u, w], [u, 0], [0, 0]], mt.c, 1, mt.l, 0, 0, sheet ? 0 : 8); F.m.face([F.at(a, y0 - .02, d), F.at(z, y0 - .02, d), F.at(z, y1 - .02, d + D), F.at(a, y1 - .02, d + D)], [[0, 0], [u, 0], [u, w], [0, w]], mt.c, .5, mt.l, 0, sheet ? 0 : 14, sheet ? 0 : 8);
   if (!sheet) { const n = lod ? 1 : Math.max(3, Math.round((z - a) / .38)), s = (z - a) / n; for (let i = 0; i < n; i++) F.m.face([F.at(a + i * s, y1 - .1, d + D + .005), F.at(a + (i + .5) * s, y1 - .24, d + D + .005), F.at(a + (i + 1) * s, y1 - .1, d + D + .005), F.at(a + (i + 1) * s, y1, d + D + .005), F.at(a + i * s, y1, d + D + .005)], [[0, .1], [.1, .2], [.2, .1], [.2, 0], [0, 0]], i % 2 ? c : 0xf4ead2, 1, L.CLOTH, 0, 0, 20); }
   if (!lod) for (const x of [a + .04, z - .04]) if (R.is(.6)) F.bar([x, y1, d + D - .05], [x, -.05, d + D - .05], .022, M(0x6a6460)); else F.bar([x, y1, d + D - .05], [x, y1 - .5, d], .018, M(0x4a4644));

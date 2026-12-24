@@ -36,7 +36,15 @@ export function building(mesh, b, c, lod) {
   }
   one(mesh, b, c, lod);
 }
+const GAP = 3.1; // the map cuts footprints right at the asphalt; a street needs a pavement, so fronts step back
+function setBack(poly, c) {
+  let w = null; for (let i = 0; i < poly.length; i++) { const a = poly[i], q = poly[(i + 1) % poly.length]; for (const t of [0, .5]) { const x = a[0] + (q[0] - a[0]) * t, z = a[1] + (q[1] - a[1]) * t, e = c.edge(x, z); if (e && (!w || e.e < w.e)) w = { ...e, px: x, pz: z }; } }
+  if (!w || w.e >= GAP - .05 || w.e < -6) return poly; const n = [-w.x, -w.z], at = GAP - w.e, out = []; // keep what is further than GAP from the asphalt
+  for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], ka = (a[0] - w.px) * n[0] + (a[1] - w.pz) * n[1] - at, kb = (b[0] - w.px) * n[0] + (b[1] - w.pz) * n[1] - at; if (ka >= 0) out.push(a); if ((ka >= 0) !== (kb >= 0)) { const t = ka / (ka - kb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }
+  return out;
+}
 function one(mesh, b, c, lod) {
+  if (b.dist < 40) { const p = setBack(b.poly, c); if (p !== b.poly) { b = { ...b, poly: p, front: -1 }; if (p.length < 3) return; } }
   let poly = b.poly, A = 0, f0 = b.front; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; A += p[0] * q[1] - q[0] * p[1]; }
   if (poly.length < 3 || Math.abs(A) < 8) return;
   const flip = A > 0, n = poly.length; if (flip) { poly = poly.slice().reverse(); f0 = f0 < 0 ? f0 : (n - 2 - f0 + n) % n; } // counter-clockwise seen from above
@@ -80,7 +88,13 @@ function side(F, e, h, S) {
   F.wall(0, W, .5, h - fh, 0, raw, .68, .98); F.wall(0, W, h - fh, h, 0, st, .98, 1, st.l === L.STAIN ? [W / 4, 1] : undefined); if (W < 3) return;
   if (W > 7 && S.b.dist < 50 && e.k > -.6 && e.k < .55 && R.is(.45)) { const r = S.c.signs.rects[R.of(S.c.signs.boards)], w = Math.min(W * .8, 9), v = Math.max(3.2, h - w / 2 - 1.4); F.sign((W - w) / 2, (W + w) / 2, v, v + w / 2, .03, r, S.c.signs.size, 0); return; }
   const n = Math.max(1, Math.round(W / 5)), bw = W / n;
-  for (let f = 0; f < lv; f++) for (let i = 0; i < n; i++) if (R.is(.55)) { const w = R.of([.9, 1.2, .6]), hh = w < .8 ? .6 : 1.2, u = (i + .5) * bw - w / 2, v = f * fh + 1.2; opening(F, u, u + w, v, v + hh, S, 1); if (lod === 0 && R.is(.25)) ac(F, u + w + .3, v, S); }
+  if (S.b.dist < 75 && R.is(.42)) { // bare brick between a concrete frame, as many side walls are left
+    F.wall(0, W, fh * (R.is(.5) ? 1 : 0) + .5, h - .1, .015, m(L.BRICK, R.of([0xb0603f, 0xa65a40, 0xb96c4a])), .8, .95); const k = m(L.CONCRETE, 0xaaa195);
+    for (let f = 1; f <= lv; f++) F.box(0, W, f * fh - .28, f * fh, 0, .05, k, lod ? 'bltu' : 'b', 1); const q = Math.max(1, Math.round(W / 4)); for (let i = 0; i <= q; i++) { const u = Math.min(W - .3, i * W / q); F.box(u, u + .3, 0, h, 0, .05, k, 'btu', .95, .6); }
+  }
+  const col = Array.from({ length: n }, () => R.of([0, 1, 1, 2])); if (n > 1 && !col.some(Boolean)) col[0] = 1;
+  if (S.b.dist < 75) { for (let i = 0; i < n; i++) if (col[i]) for (let f = 0; f < lv; f++) { const w = col[i] === 1 ? 1.15 : .6, hh = col[i] === 1 ? 1.15 : .55, u = (i + .5) * bw - w / 2, v = f * fh + (col[i] === 1 ? 1.1 : 1.75); if (R.is(.12)) continue; opening(F, u, u + w, v, v + hh, S, 1); if (R.is(.22)) ac(F, u + w + .3, v, S); } }
+  else for (let f = 0; f < lv; f++) for (let i = 0; i < n; i++) if (R.is(.55)) { const w = R.of([.9, 1.2, .6]), hh = w < .8 ? .6 : 1.2, u = (i + .5) * bw - w / 2, v = f * fh + 1.2; opening(F, u, u + w, v, v + hh, S, 1); if (lod === 0 && R.is(.25)) ac(F, u + w + .3, v, S); }
   if (lod === 0) { const u = R.in(.4, W - .4); F.bar([u, 0, .1], [u, h, .1], .05, m(L.METAL, R.of([0x8b8f92, 0xb9b0a0, 0x7a4a36]))); }
 }
 
@@ -114,6 +128,7 @@ function railing(F, u0, u1, v, d, S, kind, h = .95) {
 
 /** The road face. */
 function front(F, e, h, S, main) {
+  { const p = F.at(e.len / 2, 0, 0), q = S.c.edge(p[0], p[2]); S.space = q ? q.e : 99; }
   const { R, lod, lv, c, zone } = S, W = e.len, n = Math.max(1, Math.round(W / (S.style === 'glass' ? 4 : 3.5))), bw = W / n, gh = S.shopish ? Math.min(4.2, lv > 1 ? Math.max(3.3, h / lv * 1.12) : h - .3) : h / lv, fh = lv > 1 ? (h - gh) / (lv - 1) : 0;
   F.wall(0, W, -1.5, .02, 0, m(L.CONCRETE, 0x8d857b), .5);
   if (S.shopish) shops(F, e, W, n, bw, gh, S); else houseBase(F, W, n, bw, gh, S);
@@ -179,7 +194,7 @@ function shops(F, e, W, n, bw, gh, S) {
   for (const s of e.shops.slice().sort((a, b) => a.t - b.t)) { let i = Math.min(n - 1, Math.max(0, Math.floor(s.t * n))), k = 0; while (slot[i] && k++ < n) i = (i + 1) % n; if (slot[i]) (e.spare ??= []).push(s); else slot[i] = s; }
   // wall over the openings
   F.wall(0, W, head, gh, 0, m(L.PLASTER, shade(S.wall, .9)), .75, .6); const ledge = R.is(.5) ? 1.3 : .75, step = .24;
-  F.box(0, W, 0, step, 0, .95, m(L.STONE, 0xa59c8e), 'bu', .85, .5); if (!lod) F.box(0, W, 0, step * .5, .95, 1.25, m(L.CONCRETE, 0x9b9286), 'bu', .85, .5);
+  F.box(0, W, 0, step, 0, .95, m(L.STONE, 0xa59c8e), 'bu', .85, .5); if (!lod && S.space > 2.6) F.box(0, W, 0, step * .5, .95, 1.25, m(L.CONCRETE, 0x9b9286), 'bu', .85, .5);
   F.box(0, W, gh - .12, gh + .06, 0, ledge, m(L.PLASTER, S.trim), 'b', 1);
   for (let i = 0; i <= n; i++) { const u = Math.min(W - .34, Math.max(0, i * bw - .17)); F.box(u, u + .34, step, head, -.3, .1, col, 'btu', .8, .55); }
   for (let i = 0; i < n; i++) {
@@ -199,8 +214,8 @@ function shops(F, e, W, n, bw, gh, S) {
       else { F.box(a + .15, z - 1, step, step + .95, -.95, -.35, m(q.is(.5) ? L.TILE : L.WOOD, q.of([0xd9cdb4, WOOD, accent])), 'b', .9, .6); F.box(a + .1, z - .95, step + .95, step + 1, -1, -.3, m(L.STONE, 0x8d8a86), 'b', 1); }
       if (q.is(.34)) P.person(F, a + w * q.in(.3, .7), step, -dep * .6, q, 'stand', 0);
     } else F.wall(a, z, head - .5, head, -.2, m(L.PLASTER, 0x3a342e), .6);
-    if (q.is(/food|tea|grocery|cloth/.test(grp) ? .55 : .22)) P.awning(F, a, z, head + .02, D, q, lod);
-    if (!lod) P.goods(F, a, z, .95, grp, q);
+    if (q.is(/food|tea|grocery|cloth/.test(grp) ? .55 : .22)) P.awning(F, a, z, head + .02, D, q, lod, Math.min(2.1, S.space - .7));
+    if (!lod && S.space > 2.4) P.goods(F, a, z, .95, grp, q);
   }
 }
 

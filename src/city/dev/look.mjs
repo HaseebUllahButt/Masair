@@ -9,7 +9,7 @@ try {
   await visit(page, `shot=1&clean=1&q=${args.q ?? 'high'}&dir=${list[0][0]}&s=${list[0][1]}${args.query ? '&' + args.query : ''}`);
   for (const [d, s, yaw = 0, tilt = 0, left = 0, eye = 1.3] of list) {
     const r = await page.evaluate(async ([d, s, yaw, tilt, left, eye]) => {
-      const G = window.__game, { ctx, ride, route, city, post, THREE } = G; ride.go(route.toLoop(d, s), ride.lat); ride.place(); await G.settle(); ctx.sunRig.force = 2; for (let i = 0; i < 4; i++) { G.frame(.016, false); await new Promise(requestAnimationFrame); }
+      const G = window.__game, { ctx, ride, route, city, post, THREE } = G; ride.go(route.toLoop(d, s), ride.lat); ride.place(); G.rig.sync(true); await G.settle(); G.rig.sync(true); ctx.sunRig.force = 2; for (let i = 0; i < 4; i++) { G.frame(.016, false); await new Promise(requestAnimationFrame); }
       const cam = ctx.camera, f = new THREE.Vector3(); ride.fwd(f); let sp = null;
       if (yaw || tilt || left || eye !== 1.3) { cam.position.copy(ride.pos); cam.position.y += eye; cam.position.x += f.z * left; cam.position.z -= f.x * left; const a = Math.atan2(f.x, -f.z) + yaw * Math.PI / 180, t = tilt * Math.PI / 180; cam.up.set(0, 1, 0); cam.lookAt(cam.position.x + Math.sin(a) * Math.cos(t), cam.position.y + Math.sin(t), cam.position.z - Math.cos(a) * Math.cos(t)); cam.updateMatrixWorld(); const bike = G.rig.bike?.root; if (bike) bike.visible = false; ctx.renderer.info.reset(); post.render(ctx.scene, cam); sp = bike; }
       // the city alone: colour pass only

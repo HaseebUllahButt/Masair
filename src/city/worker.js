@@ -17,6 +17,9 @@ const zoneOf = z => z > 250 ? 'saddar' : z > -2500 ? 'old' : z > -3650 ? 'mid' :
 function toRoad(x, z) { let b = 1e9, o = null; for (const l of net.route) { const q = near(l, x, z); if (q && q.d < b) { b = q.d; o = q; } } return o ?? { x: 0, z: 1, d: 1e9 }; }
 function near(l, x, z) { const q = net.near(x, z, r => r === l); if (!q) return null; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, d, y: q.y }; }
 
+/** nearest ridable carriageway edge and the way to it */
+function edge(x, z) { const q = net.near(x, z, r => r.route); if (!q) return null; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) || 1; return { e: q.e, x: dx / d, z: dz / d }; }
+
 /** buildings of a chunk with the centre and cell of each */
 async function chunk(id) {
   if (!ids.has(id)) return null; if (chunks.has(id)) return chunks.get(id);
@@ -24,7 +27,7 @@ async function chunk(id) {
   chunks.set(id, p); return p;
 }
 const around = async (x, z) => { const cx = Math.floor(x / chunkSize), cz = Math.floor(z / chunkSize), out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(chunk(`${cx + i}_${cz + j}`)); return (await Promise.all(out)).filter(Boolean); };
-const env = z => ({ signs, land: (x, y) => net.land(x, y), toRoad, zone: zoneOf(z) });
+const env = z => ({ signs, land: (x, y) => net.land(x, y), toRoad, edge, zone: zoneOf(z) });
 
 async function cell(id, lod) {
   const [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, near = await around(x0 + CELL / 2, z0 + CELL / 2), mesh = new Mesh(lod ? 8192 : 65536), c = env(z0 + CELL / 2), extra = {};

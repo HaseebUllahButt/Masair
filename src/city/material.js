@@ -15,7 +15,7 @@ async function stack(name, size, srgb, renderer) {
 export async function cityMaterial(ctx) {
   const low = (ctx.quality?.level ?? 2) === 0, size = low ? 256 : 512, [walls, bumps, sheet] = await Promise.all([stack('walls_c.webp', size, true, ctx.renderer), stack('walls_n.webp', size, false, ctx.renderer), bitmap('signs.webp', low ? 2048 : 0)]);
   const signs = new THREE.Texture(sheet); signs.flipY = false; signs.colorSpace = THREE.SRGBColorSpace; signs.minFilter = THREE.LinearMipmapLinearFilter; signs.anisotropy = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy()); signs.needsUpdate = true; ctx.renderer.initTexture(signs);
-  const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uSigns: { value: signs }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 1.9 } };
+  const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uSigns: { value: signs }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -38,6 +38,8 @@ export async function cityMaterial(ctx) {
       .replace('#include <normal_fragment_maps>', `
         { vec3 e0 = dFdx( vViewPosition ), e1 = dFdy( vViewPosition ); vec2 t0 = dFdx( vWuv ), t1 = dFdy( vWuv ); vec3 q0 = cross( e1, normal ), q1 = cross( normal, e0 ); vec3 T = - ( q0 * t0.x + q1 * t1.x ), B = - ( q0 * t0.y + q1 * t1.y ); float dt = max( dot( T, T ), dot( B, B ) ), sc = dt > 0.0 ? inversesqrt( dt ) : 0.0;
           vec2 bn = ( bumpN.xy * 2.0 - 1.0 ) * smoothstep( 90.0, 20.0, length( vViewPosition ) ); normal = normalize( normal + ( T * bn.x - B * bn.y ) * sc * faceDirection ); }`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        if ( vSign < 0.5 && ( abs( vLayer - 22.0 ) < 0.5 || abs( vLayer - 5.0 ) < 0.5 ) ) material.specularColor = vec3( 0.20 );`)
       .replace('#include <aomap_fragment>', `
         float amb = mix( 0.16, 1.0, vShade * vShade ); reflectedLight.indirectDiffuse *= amb * uSky;
         #if NUM_DIR_LIGHTS > 0
@@ -46,9 +48,9 @@ export async function cityMaterial(ctx) {
           #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2 && defined( SHADOWMAP_TYPE_PCF )
             sh = 0.3 + 0.7 * sunShadow();
           #endif
-          reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.55, 0.6, 0.18 ); }
+          reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.28, 0.25, 0.07 ); }
         #endif
-        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= mix( 0.6, 1.0, vShade );`)
+        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= mix( 0.5, 0.82, vShade ); reflectedLight.directSpecular *= mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) );`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vGlow * vGlow * 5.0 * uLit;`);
   };
   m.customProgramCacheKey = () => 'pindi-city'; m.userData.uniforms = u; return m;
