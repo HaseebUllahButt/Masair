@@ -68,7 +68,7 @@ function material(name) {
 }
 
 // Merge parts as we build. Each finish() creates one mesh per surface type.
-export function kit() {
+export function kit(paint) {
   const batches = new Map();
   function batch(key) {
     if (!batches.has(key)) batches.set(key, { position: [], normal: [], color: [], uv: [], index: [] });
@@ -79,6 +79,7 @@ export function kit() {
     b.position.push(x, y, z);
     b.normal.push(nx, ny, nz);
     if (col?.isBufferAttribute) tint.fromBufferAttribute(col, b.position.length / 3 - 1);
+    else if (col === paint) tint.set(col);
     else tint.set(col).multiplyScalar((0.86 + 0.14 * ny) * (y < 0.42 ? 0.76 + (0.24 * Math.max(0, y)) / 0.42 : 1));
     b.color.push(tint.r, tint.g, tint.b);
     if (key === 'concrete') b.uv.push((Math.abs(nx) > 0.65 ? z : x) / 5, (Math.abs(ny) > 0.65 ? z : y) / 5);

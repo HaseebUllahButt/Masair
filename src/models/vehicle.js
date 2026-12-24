@@ -8,8 +8,8 @@ export const tyre = 0x211f20,
   white = 0xeeeae3,
   windowTint = 0x455e68;
 
-export function vehicle(low) {
-  const k = kit(),
+export function vehicle(low, paint) {
+  const k = kit(paint),
     group = new T.Group();
   function wheel(x, z, r, width, bike = false, pair = 0) {
     const w = low ? k : kit();
@@ -195,7 +195,7 @@ export function setVehicleLights(group, { head = 0, brake = 0, indicator = 0, ha
   v.set(head, brake, indicator, hazard);
 }
 function distant(width, h, l, color, shape) {
-  const { box, quad, finish } = kit(),
+  const { box, quad, finish } = kit(color),
     w = width / 2,
     f = l / 2;
   if (shape === 'qingqi' || (width < 1.44 && h > 1.64 && l < 3.2)) {
@@ -271,11 +271,52 @@ export function transport(width, height, length, make, color = white, shape = ''
     () => distant(width, height, length, color, shape),
   );
   model.mid = entry(width, height, length, () => make(true)).build;
+  model.meta.paint = color;
+  // The traffic renderer repacks these separate surfaces into its own shared batch.
+  model.fleet = () => {
+    const group = model.build();
+    for (const mesh of [...group.children]) {
+      if (!mesh.geometry.attributes.lampMask) continue;
+      const g = mesh.geometry.toNonIndexed(),
+        { lampMask: mask } = g.attributes;
+      const split = new Map();
+      for (let i = 0; i < mask.count; i += 3) {
+        const name = mask.getX(i)
+          ? 'headlights'
+          : mask.getY(i)
+            ? 'taillights'
+            : mask.getZ(i) > 0
+              ? 'indicator_left'
+              : mask.getZ(i) < 0
+                ? 'indicator_right'
+                : 'glass';
+        if (!split.has(name)) split.set(name, { position: [], color: [], normal: [], uv: [] });
+        for (const [key, out] of Object.entries(split.get(name))) {
+          const a = g.attributes[key];
+          for (let j = i; j < i + 3; j++) {
+            out.push(a.getX(j), a.getY(j));
+            if (key !== 'uv') out.push(a.getZ(j));
+          }
+        }
+      }
+      group.remove(mesh);
+      for (const [key, data] of split) {
+        const geo = new T.BufferGeometry();
+        for (const [k, a] of Object.entries(data))
+          geo.setAttribute(k, new T.Float32BufferAttribute(a, k === 'uv' ? 2 : 3));
+        const m = new T.Mesh(geo, mesh.material);
+        m.name = key;
+        m.position.copy(mesh.position);
+        group.add(m);
+      }
+    }
+    return group;
+  };
   return model;
 }
 
 export function bus(low, coach = false) {
-  const { box, wheel, lights, finish } = vehicle(low);
+  const { box, wheel, lights, finish } = vehicle(low, coach ? 0xe5e6e0 : red);
   const l = coach ? 12 : 18,
     h = coach ? 3.72 : 3.22,
     c = coach ? 0xe5e6e0 : red;
