@@ -289,6 +289,13 @@ export function buildChunk(id, net, near, route) {
         const blend=(1-smooth(0,r.cls==='uturn'?1:5,join.e))*(1-smooth(.9,1.5,Math.abs(join.y-c[1])));
         y+=(crown-.003-y)*blend;
       }
+      // Between two kerbs a crossing follows the asphalt across the gap.
+      // Terrain here can stand above both roads and leave a step at each edge.
+      if(join?.side>0 && join.e>0 && join.e<7 && r.cls!=='uturn' && Math.abs(join.y-c[1])<.9){
+        const far=net.near(x,z,k=>k.route && k!==join.r);
+        if(far?.side>0 && join.e+far.e<14 && Math.abs(far.y-join.y)<.7)
+          y=join.y+(far.y-join.y)*join.e/(join.e+far.e)-.003;
+      }
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, 0, 0, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
     }); out.ys = ys; return out;
   }
