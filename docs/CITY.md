@@ -19,7 +19,7 @@ Test page: /city.html (links jump to each section, W A S D to walk, drag to look
 
 ## Detail by distance
 
-- Near: 62 to 120 m by quality level (96 m on high). Room depth, rails, goods, people, thin wires.
+- Near: 62 to 120 m by quality level (86 m on high). Room depth, rails, goods, people, thin wires.
 - Mid: to the view distance (900 m on high). Same building, colours and signs, flat windows, no small parts.
 - Far: rows behind the first one, 75 m or more from the road. Blocks with a window picture.
 

@@ -1,7 +1,7 @@
 // Builds every cell and far chunk without a browser: finds errors, counts triangles. node src/city/dev/smoke.mjs [cells to try]
 import { readFileSync } from 'node:fs';
 const root = new URL('../../../public/', import.meta.url); globalThis.fetch = async p => { const b = readFileSync(new URL('.' + p.replace(/^.*?(?=\/(map|tex)\/)/, ''), root)); return { ok: true, headers: { get: () => 'application/json' }, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
-const wait = new Map(); let k = 0; globalThis.postMessage = d => wait.get(d.key)(d); await import('../worker.js'); const ask = q => new Promise(r => { q.key = ++k; wait.set(q.key, r); globalThis.onmessage({ data: q }); });
+const wait = new Map(); let k = 0; globalThis.postMessage = d => wait.get(d.key)(d); await import('../worker.js'); globalThis.onmessage({ data: { base: '' } }); const ask = q => new Promise(r => { q.key = ++k; wait.set(q.key, r); globalThis.onmessage({ data: q }); });
 const plan = await ask({ kind: 'plan' }); if (plan.error) throw new Error(plan.error); console.log(plan.cells.length, 'cells', plan.chunks.length, 'chunks');
 const sum = [[], [], []], ms = [[], [], []], errs = new Set(); let trees = 0, far = 0, bytes = [0, 0, 0]; const step = Math.max(1, Math.round(plan.cells.length / (+process.argv[2] || 1e9)));
 const take = (o, l) => { if (o.error) { errs.add(o.error.split('\n').slice(0, 3).join(' | ')); return; } sum[l].push(o.g ? o.g.idx.length / 3 : 0); ms[l].push(o.ms); if (o.g) { for (const a in o.g) bytes[l] += o.g[a].byteLength ?? 0; for (const v of o.g.pos) if (!Number.isFinite(v)) { errs.add('NaN position'); break; } } };

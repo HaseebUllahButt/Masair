@@ -5,10 +5,10 @@ import { Trees } from './trees.js';
 import { CELL } from './roadside.js';
 
 export async function createCity(ctx) {
-  const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [62, 80, 96, 120][level], TREE = [28, 40, 52, 70][level];
+  const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [62, 76, 86, 120][level], TREE = [28, 40, 52, 70][level];
   const group = new THREE.Group(); group.name = 'city'; ctx.scene.add(group);
   const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), wait = new Map(); let serial = 0, busy = 0, gone = false;
-  const ask = q => new Promise((ok, no) => { q.key = ++serial; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => console.error('city worker', e.message);
+  const ask = q => new Promise((ok, no) => { q.key = ++serial; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.postMessage({ base: document.baseURI }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => console.error('city worker', e.message);
   const [mat, plan, index] = await Promise.all([cityMaterial(ctx), ask({ kind: 'plan' }), ctx.loadMap('index')]); (ctx.materials ??= {}).city = mat; const S = index.chunkSize ?? 256;
   const trees = new Trees(group, mat, toGeometry, TREE), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
   // what may be shown, and what is
@@ -29,7 +29,7 @@ export async function createCity(ctx) {
   }
   function sort(p) {
     for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const s = near && c.lod[0] ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; for (const l of [0, 1]) if (c.lod[l]) c.lod[l].visible = s === l;
-      if (c.lod[0] && d > NEAR + 42) { drop(c.lod[0]); c.lod[0] = null; } if (c.lod[1] && d > view + 180) { drop(c.lod[1]); c.lod[1] = null; c.trees = null; trees.set(c.id, null); } }
+      if (c.lod[0] && d > NEAR + 34) { drop(c.lod[0]); c.lod[0] = null; } if (c.lod[1] && d > view + 180) { drop(c.lod[1]); c.lod[1] = null; c.trees = null; trees.set(c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }
   const api = {

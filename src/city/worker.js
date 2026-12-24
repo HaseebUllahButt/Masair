@@ -8,7 +8,10 @@ import { buildRoute } from '../core/route.js';
 import { Net } from '../core/ground/net.js';
 
 let net, route, ids, signs, chunkSize; const chunks = new Map(), metroPts = [];
+// Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
+let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base), o);
 const ready = (async () => {
+  await placed;
   const [r, t, k, ix] = await Promise.all(['route', 'terrain', 'metro', 'index'].map(loadMap));
   route = buildRoute(r); net = new Net(route, t, k); ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metroPts.push(...k.stations);
   signs = await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/city/signs.json')).json();
@@ -47,7 +50,7 @@ async function plan() {
   await Promise.all([...ids].map(async id => { for (const b of (await chunk(id)).buildings) if (b.dist < 75) set.add(b.cell); })); return { cells: [...set], chunks: [...ids] };
 }
 let line = Promise.resolve();
-globalThis.onmessage = ({ data: q }) => { line = line.then(async () => {
+globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } line = line.then(async () => {
   await ready; const t = performance.now(), o = q.kind === 'plan' ? await plan() : q.kind === 'far' ? await far(q.id) : await cell(q.id, q.lod); const move = [];
   if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer); postMessage({ key: q.key, ms: performance.now() - t, ...o }, move);
 }).catch(e => postMessage({ key: q.key, error: String(e.stack ?? e) })); };
