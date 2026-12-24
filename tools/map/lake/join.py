@@ -92,3 +92,55 @@ along=(x-4603)*.807-(z+12794)*.591
 weight=np.clip((across-24)/44,0,1)*np.clip((455-across)/65,0,1)*np.clip((across*.58+40-abs(along))/50,0,1)
 h-=weight*np.maximum(h-np.maximum(27,41.95-.048*across),0)
 h.astype('<f4').tofile(A/'terrain.bin')
+# At Club Road a short mapped bridge links to a ground-level U-turn.
+# Use a single grade for the open junction and the U-turn.
+def match(p):
+    x,y,z=p[:3]
+    f=max(0,min(1,(550-abs(z+11920))/200,(390-abs(x-3800))/160))
+    if not f:return
+    u,v=(x+1792)/16,(z+15744)/16
+    i,j=int(u),int(v)
+    u-=i;v-=j
+    land=(1-v)*((1-u)*h[j,i]+u*h[j,i+1])+v*((1-u)*h[j+1,i]+u*h[j+1,i+1])
+    p[1]=round(float(y+f*(land-y)),4)
+    if len(p)>3 and f==1:p[-1]='road'
+for l in route['lines']:
+    for p in l['pts']:match(p)
+write('route',route)
+for k,c in data.items():
+    if not -50<=int(k.split('_')[1])<=-44:continue
+    for r in c['roads']:
+        for p in r['pts']:match(p)
+    write('chunks/'+k,c)
+# Carry the grade limit through shared link nodes after matching.
+import heapq
+links={}
+def node(p):return (p[0],p[2])
+ys={}
+for c in data.values():
+    for road in c['roads']:
+        if not str(road['id']).startswith('lake-'):continue
+        for p,q in zip(road['pts'],road['pts'][1:]):
+            a0,b0=node(p),node(q)
+            d=.056*math.dist(a0,b0)
+            ys[a0],ys[b0]=p[1],q[1]
+            links.setdefault(a0,{})[b0]=d
+            links.setdefault(b0,{})[a0]=d
+heap=[(y,k) for k,y in ys.items()]
+heapq.heapify(heap)
+while heap:
+    y,k=heapq.heappop(heap)
+    if ys[k]<y:continue
+    for q,d in links[k].items():
+        if ys[q]>y+d:
+            ys[q]=y+d
+            heapq.heappush(heap,(ys[q],q))
+for k,c in data.items():
+    changed=False
+    for road in c['roads']:
+        if not str(road['id']).startswith('lake-'):continue
+        for p in road['pts']:
+            if p[1]>ys[node(p)]:
+                p[1]=round(ys[node(p)],5)
+                changed=True
+    if changed:write('chunks/'+k,c)

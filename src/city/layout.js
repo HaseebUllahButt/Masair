@@ -150,6 +150,20 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
     const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = 'tree' + seed, tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.09, z + Math.sin(i * .785 + .39) * r * 1.09]); if (!offRoad(tr, .55) || (net.near(x,z)?.e??99) < r+.12 || claims.hit(tr, y, y + T[2] * size + .5) || claims.hit(oct, y + T[2] * size, y + T[3] * size)) return false; claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, R()); return true; };
   for (const { Q, spot, tag, free } of sides) for (let k = 0; k * 9 < Q.length - 6; k++) { const R = dice(tag + 'tree' + k), s = k * 9 + 3 + R.in(-2, 2), q0 = spot(s, 3), F = FEEL[q0.zone]; if (q0.z > -8400 && !R.is(F.tree)) continue; const w = free(s), sp = R.of(F.mix); for (const [t, z] of [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [3, .62]]) { const o = t === 6 ? 7 : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } }
 
+  // A staggered belt of taller trees behind the first line of street trees.
+  // Use the same clearance tests as every other tree. Keep both views open.
+  for (const { Q, spot, tag } of sides) {
+    for (let s = 8; s < Q.length - 8; s += 7) {
+      const p = Q.at(s);
+      if (p.z > -8450 || p.w > 10.3) continue;
+      const R = dice('bank' + tag + s);
+      for (let row = 0; row < 6; row++) {
+        const q = spot(s + R.in(-2, 2), 10 + row * 8 + R.in(-2, 2));
+        if (q.y < 27.5 && q.x > 4000 && q.z > -13180) continue;
+        tree(R.of([0, 0, 2, 3, 5]), q.x, q.z, R.in(1.05, 1.55), 'bank' + tag + s + '/' + row);
+      }
+    }
+  }
   // ---- in front of the shops, in the shop's own frame: d is measured from the wall
   for (const { p, e } of fronts) {
     if (!p.shopish || e.len < 3.4 || e.dg < .4) continue; const R = dice(p.id + 'fr' + e.a[0]), F = FEEL[p.zone], X = (u, d) => [e.a[0] + e.rx * u + e.nx * d, e.a[1] + e.rz * u + e.nz * d]; let room = 0; // open ground before the wall

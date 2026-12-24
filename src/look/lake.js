@@ -4,7 +4,7 @@ import * as T from 'three';
 import { glslVec, moonDir, sunDir } from './palette.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const level = 27.16;
+const level = 27.32;
 const relief = `
 float ridge(float a) {
   return .028 + .055*max(0.,cos(a)) + .024*sin(6.*a)+.012*sin(19.*a)+.006*sin(46.*a);
@@ -36,7 +36,7 @@ function reservoir(ctx, rings) {
         vec3 c=slope(a,h,night,sky);
         vec3 light=mix(${glslVec(sunDir)},${glslVec(moonDir)},night);
         float gleam=pow(max(0.,dot(normalize(d.xz),normalize(light.xz))),180.);
-        c=mix(c*vec3(.54,.76,.88),mix(vec3(.026,.16,.19),vec3(.002,.012,.025),night),.27+.45*abs(d.y));
+        c=mix(c*vec3(.54,.76,.88),mix(vec3(.026,.16,.19),vec3(.009,.031,.06),night),.27+.45*abs(d.y));
         c+=mix(vec3(1.,.56,.22),vec3(.24,.42,.65),night)*gleam*(.24+smoothstep(.007,.014,ripple))*exp(-5.*abs(h-light.y));
         gl_FragColor=vec4(c,1.);
       }`
@@ -107,8 +107,8 @@ function stop(ctx,p,id){
     add(new T.CylinderGeometry(.045,.08,.3,6).rotateZ(.95),x-.22,1.64,10.2,0xafab93);
   }
   const mesh=finish();
-  mesh.rotation.y=-p.a; mesh.position.set(p.x,p.y,p.z);
-  const x=p.x+p.dx*11-p.rx*10,z=p.z+p.dz*11-p.rz*10;
+  mesh.rotation.y=Math.PI-p.a; mesh.position.set(p.x,p.y,p.z);
+  const x=p.x-p.dx*11-p.rx*10,z=p.z-p.dz*11-p.rz*10;
   ctx.pools.set('tea'+id,[x,p.y,z,2,1.12,.46,9]);
   const lamp=new T.Mesh(new T.SphereGeometry(.14,8,6),new T.MeshBasicMaterial({color:0xffdb89}));
   lamp.position.set(11,2.43,10); mesh.add(lamp);
@@ -160,7 +160,12 @@ export async function createLake(ctx,{ride,route}){
     const parked=ride.lat<-5 && ride.v<2 && ride.road.w>13 && !window.__game?.menu?.open;
     pan=T.MathUtils.damp(pan,parked?1:0,4,dt);
     if(pan>.001){
-      ctx.camera.rotateY(1.42*pan);
+      ctx.camera.rotateY(1.55*pan);
+      ctx.camera.position.x-=ride.road.rx*4.6*pan;
+      ctx.camera.position.z-=ride.road.rz*4.6*pan;
+      ctx.camera.position.y+=.48*pan;
+      const e=new T.Euler().setFromQuaternion(ctx.camera.quaternion,"YXZ");
+      e.z*=1-pan; e.x=T.MathUtils.lerp(e.x,-.06,pan); ctx.camera.quaternion.setFromEuler(e);
       ctx.camera.updateMatrixWorld();
     }
   }};

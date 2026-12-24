@@ -103,6 +103,7 @@ export class Net {
       if(other?.side>0 && other.e+q.e<15 && Math.abs(other.y-q.y)<.7)y=Math.min(y,Math.min(q.y,other.y)-.16);
     }
     // The four-metre ground grid must pass below the sloping side asphalt.
+    if(z < -8400 && q && q.e<5 && Math.abs(q.y-y)<1.6) y=Math.min(y,q.y-.22);
     const side=this.near(x,z,r=>!r.route);
     if(side&&side.e<2.5&&Math.abs(side.y-y)<1.5)y-=.12*(1-smooth(1,2.5,side.e));
     return y;
