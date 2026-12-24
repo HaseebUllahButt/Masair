@@ -18,6 +18,8 @@ export class TimeOfDay {
   /** Starts the slow change. now = true jumps. */
   set(id, now = false) { if (id === this.id && !now) return; this.id = id; if (now) this.fade = id === 'night' ? 1 : 0; for (const f of this.onChange) f(id); }
   toggle() { this.set(this.id === 'night' ? 'golden' : 'night'); }
+  /** the other sky is not painted yet: wait where we are */
+  hold(f) { if (f >= 0) this.fade = f; }
   update(dt) {
     const to = this.id === 'night' ? 1 : 0; if (this.fade !== to) this.fade = to > this.fade ? Math.min(to, this.fade + dt / SECONDS) : Math.max(to, this.fade - dt / SECONDS);
     // lamps come on while there is still light in the sky

@@ -49,10 +49,10 @@ async function start() {
   let menu = null, playing = false, last = performance.now(), horn = false;
 
   // the slow change between golden and night: sky, sun or moon, film
-  let lit = -1; const daylight = () => { const f = ctx.time.fade; if (f === lit) return; if ((f > 0 && !ctx.sky.prepare('night', 24)) || (f < 1 && !ctx.sky.prepare('golden', 24))) return; lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; };
+  let lit = -1; const daylight = () => { const f = ctx.time.fade; if (f === lit) return; if ((f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; };
   function frame(dt, moving) {
     ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); const s = rig.render(); menu?.update(dt); menu?.settle(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || menu?.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
-    if (tickN++ % 20 === 0) cullMetro();
+    if (tickN++ % 20 === 0) cullMetro(); if (!test && tickN > 90 && tickN % 5 === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', 1); // the other sky is painted bit by bit, ready for the N key
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
     ctx.sunRig.update(ride.pos, fwd, camera); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };

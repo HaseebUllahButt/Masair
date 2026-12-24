@@ -90,13 +90,13 @@ export function createSky(renderer, scene, quality, time, first) {
   const W = quality.level >= 2 ? 4096 : 2048, H = W / 4;
   const canvas = () => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, wrapS: THREE.RepeatWrapping });
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
-  const paint = (frag, target, uniforms = {}, part = null) => {
-    quad.material = new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
-    const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; if (part) { target.scissorTest = true; target.scissor.set(...part); } renderer.setRenderTarget(target); renderer.render(quad, cam); if (part) { target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height); } renderer.autoClear = ac; renderer.setRenderTarget(old); quad.material.dispose();
+  const paint = (frag, target, uniforms = {}, part = null, keep = null) => {
+    quad.material = keep?.mat ?? new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
+    const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; if (part) { target.scissorTest = true; target.scissor.set(...part); } renderer.setRenderTarget(target); renderer.render(quad, cam); if (part) { target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height); } renderer.autoClear = ac; renderer.setRenderTarget(old); if (keep) keep.mat = quad.material; else quad.material.dispose();
   };
   // each time of day has its own painting. The one that is not needed yet is painted later, a strip per frame.
-  const strips = 24, skies = { golden: { fn: 'skyFull', rt: null, n: 0 }, night: { fn: 'skyNight', rt: null, n: 0 } };
-  function strip(id, count) { const s = skies[id]; s.rt ??= canvas(); for (; count > 0 && s.n < strips; count--, s.n++) paint(PANO(s.fn), s.rt, { night: { value: s.fn === 'skyNight' ? 1 : 0 } }, [Math.floor(W * s.n / strips), 0, Math.ceil(W / strips) + 1, H]); }
+  const strips = 48, skies = { golden: { fn: 'skyFull', rt: null, n: 0 }, night: { fn: 'skyNight', rt: null, n: 0 } };
+  function strip(id, count) { const s = skies[id]; s.rt ??= canvas(); for (; count > 0 && s.n < strips; count--, s.n++) paint(PANO(s.fn), s.rt, { night: { value: s.fn === 'skyNight' ? 1 : 0 } }, [Math.floor(W * s.n / strips), 0, Math.ceil(W / strips) + 1, H], s); if (s.n >= strips) { s.mat?.dispose(); s.mat = null; } }
   const PANO = fn => (`varying vec2 vUv; ${SKY_GLSL} ${PACK} void main() { float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = elev( vUv.y ); gl_FragColor = vec4( ${fn}( vec3( sin( az ) * cos( el ), sin( el ), -cos( az ) * cos( el ) ) ), 1.0 ); }`);
   strip(first, strips);
 
