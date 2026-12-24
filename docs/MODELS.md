@@ -103,3 +103,24 @@ It checks that some concrete reaches the terrain in each section. It does not te
 | viaduct | 1 | 2912 |  |
 | station | 6 | 10976 |  |
 | metrobus | 7 | 6084 | 684 |
+
+## Player bike and rider
+
+Use buildHeroBike() and buildHeroRider() from src/models/hero.js.
+These two groups face -Z to match the ride camera. Put both at the same ground point.
+The tyres have a 0.305 m radius. Spin wheel_front and wheel_rear around local X.
+Steer fork around Y. It carries the front wheel, lamp, both clocks, mirror_left and mirror_right.
+The lamp has its own movable joint. Each mirror face can take a rear view material.
+Turn needle_speed and needle_rev around local Z from +135 to -135 degrees.
+The scales end at 140 km/h and 10,000 rpm.
+
+JOINTS lists the 15 rigid parts. RIDING_POSE indexes them by name.
+Each part has a parent, start and end coordinates, length, radius and estimated mass in kg.
+The joint positions use metres in bike space. The rotations start at identity.
+Each joint is a direct child of the rider. Move its start with the parent before applying its own rotation.
+Hide suit for the saddle camera. Keep gloves visible for the forearms and fingers.
+Build a fresh pair for each independent pose so the joint references stay separate.
+
+I checked the side, front, rear and saddle views in warm light and bent the limbs in a separate pose.
+The bike uses 8 draws and 18,984 triangles. The rider uses 2 draws and 14,904 triangles.
+These counts exclude shadows. The test used the camera at [0, 1.55, 0.44] with a 68 degree view and 6 degrees down.
