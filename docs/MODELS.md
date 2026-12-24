@@ -36,3 +36,23 @@ The bikes have fixed riders. Seats, windscreens and trim suggest the inside. The
 Use lamp, fence, kerb and planter for the median. Both fence and kerb repeat every 4 m along Z.
 I used the Murree Road street photograph in the city references for the shape of the pier, lamp and fence.
 The double arm lamp stands about 11 m tall. I estimated the sizes of these objects.
+## Landmarks and furniture
+
+The map owner controls positions. These are reusable models. The viewer does not place anything on the route.
+I estimated dimensions and used simple side and rear walls where only the front was visible.
+
+| ID | What the photos support | What I estimated |
+| --- | --- | --- |
+| flashmans | Ochre hotel front, triangular detail and green awnings in [Dawn](https://i.dawn.com/primary/2018/06/5b1c36bbaf1a2.jpg) | Door spacing and sign lettering |
+| stpauls | Red roof, grey tower, pointed windows in [this view](https://farm6.static.flickr.com/5090/5365189778_2c0e92e285_b.jpg) | Side chapel and entrance details |
+| liaquat | Park entrance, iron fence and planted edge | I found no reliable exterior photo of Liaquat Hall. Its plain block and position are illustrative. |
+| committee | [Tiled wall](https://i.dawn.com/large/2017/02/5894f1387b50a.jpg) and divided approach | I could not verify the portal face or opening size. Place it at the bottom of the ramp. |
+| hospital | Blue bilingual entrance board, globe lamps and fence | This shows the public entrance only. The ward buildings are outside this model. |
+| mall | Curved teal glazing in [two](https://media.zameen.com/thumbnails/18015269-800x600.jpeg) [property listings](https://media.zameen.com/thumbnails/32135270-800x600.jpeg) | I could not confirm the current signage or full footprint. |
+| chandni | Pink flowers along the flyover edge | Use this repeating 8 m section on the mapped structure. |
+| arid | [Gate photo](https://2.bp.blogspot.com/-YjqncA5TT2E/Usjhu5ahj3I/AAAAAAAABzI/0nlGlDUfFTQ/s1600/Arid%2BUnivercity%2Bpindi.jpg) shows two masonry piers and a red roof. | Bilingual board and wall widths |
+| faizabad, gantry | Regional green direction signs | I found no clear recent view of the exact panels. The arrows and wording are examples. |
+| signal, transformer, shelter | Photos of local road equipment and bus stops | Fixed green phase, wire paths and seat layout |
+
+Use buildGantry([English, Urdu], [English, Urdu]) from street.js to change both destinations.
+Labels use the browser's Arabic font. The viewer uses a low warm sun and a plain sky to check silhouettes.
