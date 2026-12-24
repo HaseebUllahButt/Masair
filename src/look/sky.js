@@ -149,6 +149,6 @@ export function createSky(renderer, scene, quality, time, first) {
     /** paints a little more of a sky that will be needed; true when it is finished */
     prepare(id, count = 1) { if (skies[id].n >= strips) return true; strip(id, count); U.tSky.value = skies.golden.rt?.texture ?? null; U.tNight.value = skies.night.rt?.texture ?? null; return skies[id].n >= strips; },
     /** f = 0 golden, 1 night: the light from the sky sinks, changes and comes back */
-    fade(f) { const id = f > 0.5 ? 'night' : 'golden', e = Math.abs(f * 2 - 1); if (id !== now) { now = id; scene.environment = envs[id]; } scene.environmentIntensity = POWER[id] * (0.12 + 0.88 * e); },
+    fade(f) { const id = f > 0.5 ? 'night' : 'golden', e = Math.abs(f * 2 - 1); if (id !== now) { now = id; scene.environment = envs[id]; } scene.environmentIntensity = POWER[id] * (0.5 + 0.5 * e); },
   };
 }
