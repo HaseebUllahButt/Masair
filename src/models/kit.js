@@ -75,10 +75,10 @@ export function kit(paint, flatHead, flatTail) {
     return batches.get(key);
   }
   const tint = new T.Color();
-  function vertex(b, x, y, z, nx, ny, nz, u, v, col, key) {
+  function vertex(b, x, y, z, nx, ny, nz, u, v, col, key, sourceIndex) {
     b.position.push(x, y, z);
     b.normal.push(nx, ny, nz);
-    if (col?.isBufferAttribute) tint.fromBufferAttribute(col, b.position.length / 3 - 1);
+    if (col?.isBufferAttribute) tint.fromBufferAttribute(col, sourceIndex);
     else if (col === paint || col === flatHead || col === flatTail) tint.set(col);
     else tint.set(col).multiplyScalar((0.86 + 0.14 * ny) * (y < 0.42 ? 0.76 + (0.24 * Math.max(0, y)) / 0.42 : 1));
     b.color.push(tint.r, tint.g, tint.b);
@@ -90,7 +90,7 @@ export function kit(paint, flatHead, flatTail) {
       start = b.position.length / 3,
       { position: p, normal: n, uv } = g.attributes;
     for (let i = 0; i < p.count; i++)
-      vertex(b, p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), uv.getX(i), uv.getY(i), col, key);
+      vertex(b, p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), uv.getX(i), uv.getY(i), col, key, i);
     for (let i = 0; i < (g.index?.count ?? p.count); i++) b.index.push(start + (g.index ? g.index.getX(i) : i));
   }
   function box(x, y, z, w, h, d, col, r = 0, key, rx = 0, ry = 0, rz = 0) {

@@ -1,3 +1,4 @@
+import { faizabad } from './faizabad.js';
 import { street } from './street.js';
 import { landmarks } from './landmarks.js';
 import { large } from './large.js';
@@ -8,6 +9,7 @@ import { entry } from './kit.js';
 import { buildPier, buildMetro, buildStation } from './metro.js';
 import { transport, bus } from './vehicle.js';
 export const MODELS = {
+  ...faizabad,
   ...street,
   ...landmarks,
   ...large,
