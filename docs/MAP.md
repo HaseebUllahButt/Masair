@@ -59,7 +59,6 @@ The cache uses a local cut of the tile. Some coordinates arrived rounded to six 
 python3 -I tools/map/prepare.py tile.gz
 
 python3 -I tools/map/build.py
-python3 -I tools/map/supports.py
 node tools/map/check.mjs
 python3 -I tools/map/check.py
 python3 -I tools/map/check_supports.py

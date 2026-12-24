@@ -1,10 +1,10 @@
 """Reserve the Metro foundations after generating the roads and buildings."""
 from pathlib import Path
-import math,json
+import math,json,sys
 from shapely import LineString, Polygon, Point, STRtree
 root=Path('public/map')
 load=lambda f:json.loads((root/f).read_text())
-metro=load('metro.json')
+metro=json.load(sys.stdin) if '--stdin' in sys.argv else load('metro.json')
 obs=[]
 zones=metro['zones']=[]
 def zone(kind,poly,y):
@@ -86,4 +86,6 @@ for p,q in zip(track,track[1:]):
             zone('pier',poly,y)
     s+=d
 print('supports',len(supports),'no site',sum(len(s)==1 for s in supports))
-(root/'metro.json').write_text(json.dumps(metro,separators=(',',':'),ensure_ascii=False))
+staged=root/'metro.tmp'
+staged.write_text(json.dumps(metro,separators=(',',':'),ensure_ascii=False))
+staged.replace(root/'metro.json')

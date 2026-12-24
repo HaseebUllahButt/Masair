@@ -133,7 +133,7 @@ for e in poi:
     dx,dz=a[min(i+3,len(a)-1)]-a[max(i-3,0)]
     label=t['name'] if e['id'] in (9160141497,9160142166) else name(t)
     stations.append(dict(name=label,x=x,y=y,z=z,heading=round(math.atan2(dx,-dz),4),length=85))
-save('metro',dict(track=track,pierSpacing=28,stations=stations))
+metro_data=dict(track=track,pierSpacing=28,stations=stations)
 # Split long ways for streaming. Carry bridge heights through shared approach nodes.
 route_cache=[]
 for line in lines:
@@ -385,5 +385,9 @@ for poly,obj in buildings:
         if len(group)>1:
             for j,s in enumerate(group):s['t']=round((j+.5)/len(group),3)
 export()
+# Publish only a complete Metro. A live preview must never load unplaced supports.
+import subprocess,sys
+subprocess.run([sys.executable,'-I','tools/map/supports.py','--stdin'],
+               input=json.dumps(metro_data),text=True,check=True)
 print(collections.Counter(b['source'] for p,b in buildings),sum(len(b['shops']) for p,b in buildings))
 print('stretch',sum(-5600<p.centroid.y<-3900 for p,b in buildings),sum(len(b['shops']) for p,b in buildings if -5600<p.centroid.y<-3900))
