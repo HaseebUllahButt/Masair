@@ -1,4 +1,3 @@
-import {spawnSync} from 'node:child_process'
 import {readFileSync, statSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const dir='public/map/'
@@ -30,5 +29,91 @@ for(const {id,pts} of [...lines,{id:'metro',pts:track}]){
   assert(length>9500 && grade<.061 && kink<(id==='metro'?.55:.21),id)
 }
 assert(Number.isFinite(start.heading)&&stations.length>=10)
-const result=spawnSync('python3',['-I','tools/map/check.py'],{stdio:'inherit'})
-process.exitCode=result.status??1
+// Keep this independent from the generator. Check the saved, rounded geometry.
+const grid=new Map(), cell=32, buildings=[]
+function cells(a,b,pad,visit) {
+  for(let i=Math.floor((Math.min(a[0],b[0])-pad)/cell);i<=Math.floor((Math.max(a[0],b[0])+pad)/cell);++i)
+    for(let j=Math.floor((Math.min(a[1],b[1])-pad)/cell);j<=Math.floor((Math.max(a[1],b[1])+pad)/cell);++j)
+      visit(i+','+j)
+}
+function put(a,b,r,y,h,kind,id) {
+  const s={a,b,r,y,h,kind,id}
+  cells(a,b,r,key=>{
+    if(!grid.has(key))grid.set(key,[])
+    grid.get(key).push(s)
+  })
+}
+const xz=([x,y,z])=>[x,z]
+function road({id,pts,width},kind='road'){
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1],b=pts[i]
+    const d=Math.hypot(b[0]-a[0],b[2]-a[2])
+    assert(d>0&&Math.abs(a[1]-b[1])<.14*d+.05,'height jump '+id+' '+i)
+    put(xz(a),xz(b),width/2,a[1],b[1],kind,id)
+  }
+}
+function cross(a,b,c){
+  return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+}
+function dist(p,a,b){
+  const dx=b[0]-a[0],dz=b[1]-a[1]
+  const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz)))
+  return Math.hypot(a[0]+t*dx-p[0],a[1]+t*dz-p[1])
+}
+function gap(a,b,c,d){
+  if(cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0)return 0
+  return Math.min(dist(a,c,d),dist(b,c,d),dist(c,a,b),dist(d,a,b))
+}
+function polygon({poly:p,id,name}){
+  let sum=0
+  for(let i=0;i<p.length;i++){
+    const a=p[i],b=p[(i+1)%p.length]
+    sum+=a[0]*b[1]-a[1]*b[0]
+    assert(a[0]!==b[0]||a[1]!==b[1],id||name)
+    for(let j=i+2;j<p.length;j++){
+      if(!i&&j===p.length-1)continue
+      assert(gap(a,b,p[j],p[(j+1)%p.length])>1e-7,'invalid polygon '+(id||name))
+    }
+  }
+  assert(sum<0,'winding '+(id||name))
+}
+let size=['index.json','route.json','metro.json','terrain.json','terrain.bin'].reduce((s,f)=>s+statSync(dir+f).size,0)
+for(const k of chunks){
+  const data=json('chunks/'+k)
+  size+=statSync(dir+'chunks/'+k+'.json').size
+  data.roads.forEach(r=>road(r))
+  data.areas.forEach(polygon)
+  buildings.push(...data.buildings)
+}
+for(const line of lines)road({...line,width:10.2})
+for(let i=1;i<track.length;i++){
+  const a=track[i-1],b=track[i],p=xz(a),q=xz(b)
+  cells(p,q,5,key=>{
+    for(const s of grid.get(key)||[])
+      if(gap(p,q,s.a,s.b)<5+s.r)assert(Math.min(a[1],b[1])-Math.max(s.y,s.h)>6,'metro clearance '+s.id)
+  })
+}
+road({id:'metro',pts:track,width:7.8},'metro')
+for(const b of buildings){
+  polygon(b)
+  const p=b.poly
+  assert(b.front>=0&&b.front<p.length&&b.levels>0,b.id)
+  for(const shop of b.shops)assert(shop.edge>=0&&shop.edge<p.length&&shop.t>=0&&shop.t<=1,b.id)
+  const xs=p.map(v=>v[0]),zs=p.map(v=>v[1])
+  const seen=new Set()
+  cells([Math.min(...xs),Math.min(...zs)],[Math.max(...xs),Math.max(...zs)],0,key=>{
+    for(const s of grid.get(key)||[]){
+      if(seen.has(s))continue
+      seen.add(s)
+      let inside=false
+      for(let i=0;i<p.length;i++){
+        const a=p[i],c=p[(i+1)%p.length]
+        assert(gap(s.a,s.b,a,c)>=s.r,'building '+b.id+' on '+s.id)
+        if((a[1]>s.a[1])!==(c[1]>s.a[1])&&s.a[0]<a[0]+(s.a[1]-a[1])*(c[0]-a[0])/(c[1]-a[1]))inside=!inside
+      }
+      assert(!inside,'building '+b.id+' contains '+s.id)
+    }
+  })
+}
+console.log(buildings.length,'buildings',size,'bytes')
+assert(size<6000000)

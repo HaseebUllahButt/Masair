@@ -115,7 +115,7 @@ def export():
     for key,c in chunks.items():save('chunks/'+key,c)
     x,y,z,*_=lines[0]['pts'][12]
     u,_,v,*_=lines[0]['pts'][13]
-    save('index',dict(version=0,chunkSize=256,chunks=list(chunks),bounds=dict(minX=-1792,minZ=-9216,maxX=3584,maxZ=1792),start=dict(x=x,y=y,z=z,heading=math.atan2(u-x,z-v))))
+    save('index',dict(version=1,chunkSize=256,chunks=list(chunks),bounds=dict(minX=-1792,minZ=-9216,maxX=3584,maxZ=1792),start=dict(x=x,y=y,z=z,heading=math.atan2(u-x,z-v))))
 poi=read('poi')
 track=xyz(a,ground(a)+15)
 stations=[]
@@ -181,6 +181,18 @@ while heap:
         if q not in seeds and delta>abs(heights.get(q,0)):
             heights[q]=sign*delta
             heapq.heappush(heap,(-delta,q,sign))
+# At closely spaced stacked crossings, keep the common junction fixed and
+# reduce the neighbouring side-road rise rather than adding a vertical step.
+for sign in (-1,1,-1):
+    heap=[(sign*heights.get(p,0),p) for p in network]
+    heapq.heapify(heap)
+    while heap:
+        h,p=heapq.heappop(heap)
+        for q in network[p]:
+            bound=h+.05*math.dist(p,q)
+            if q not in route_nodes and sign*heights.get(q,0)>bound:
+                heights[q]=sign*bound
+                heapq.heappush(heap,(bound,q))
 pavement=[a.buffer(5.15) for a in axes]+[LineString(a).buffer(4)]
 for key,c,label,g,width,lanes,oneway,layer in streets:
     street=LineString(g)
@@ -241,8 +253,8 @@ def footprints():
         for line in gzip.open(folder/'subset.gz'):
             yield [xy(x,y) for x,y in json.loads(line)['geometry']['coordinates'][0]]
     else:
-        for k in range(6):
-            for p in json.loads(gzip.decompress(base64.b64decode((folder/f'full{k}.txt').read_bytes()))):
+        for k in range(28):
+            for p in json.loads(gzip.decompress(base64.b64decode((folder/f'rects/{k}.txt').read_bytes()))):
                 yield [xy(73.065+x/1e7,33.6+y/1e7) for x,y in p]
 lots=collections.defaultdict(list)
 buildings=[]
@@ -252,7 +264,17 @@ def add(poly,key,t,source):
     pos=center.coords[0]
     dist,idx=near(pos)
     if dist>600 or (dist>250 and poly.area<700):return
-    if barriers.query(poly,predicate='intersects').size:return
+    crossings=barriers.query(poly,predicate='intersects')
+    if crossings.size:
+        if source=='infill':return
+        rem=poly.difference(sh.union_all(barriers.geometries.take(crossings)).buffer(.45))
+        if rem.is_empty:return
+        part=max(sh.get_parts(rem),key=lambda p:p.area)
+        if part.area<poly.area*.64 or part.geom_type!='Polygon' or part.interiors:return
+        poly=clean(part,.22)
+        if poly is None or barriers.query(poly,predicate='intersects').size:return
+        pos=poly.centroid.coords[0]
+        dist,idx=near(pos)
     x,z=pos
     u,v,w,h=poly.bounds
     cells=[(i,j) for i in range(int(u//50),int(w//50)+1) for j in range(int(v//50),int(h//50)+1)]
@@ -279,6 +301,25 @@ for e in read('bld'):
         add(clean(Polygon(geom(e))),e['id'],e['tags'],'osm')
 for i,p in enumerate(footprints()):
     if near(p[0])[0]<700:add(clean(Polygon(p)),f'm{i}',{},'ml')
+# Place a frontage only in a built-up gap, beyond the outer service lane.
+existing=STRtree([p for p,b in buildings])
+places=STRtree([p for p,t,k in shops if k!='bus_stop'])
+for side,road in enumerate(axes):
+    for m in range(105,int(road.length)-65,14):
+        center=np.array(road.interpolate(m).coords[0])
+        fwd=np.array(road.interpolate(m+5).coords[0])-road.interpolate(m-5).coords[0]
+        fwd/=np.linalg.norm(fwd)
+        left=np.array([fwd[1],-fwd[0]])
+        for setback in (22,30,38,46):
+            q=center+setback*left
+            lot=Polygon([q+u*fwd+v*left for u,v in ((-6,-7),(6,-7),(6,7),(-6,7))])
+            if existing.query(lot,predicate='dwithin',distance=2).size:break
+            if open_land.query(lot,predicate='intersects').size:break
+            if barriers.query(lot,predicate='intersects').size:continue
+            if not places.query(lot,predicate='dwithin',distance=22).size:
+                if not all(existing.query(Point(q+k*fwd),predicate='dwithin',distance=36).size for k in (-37,37)):break
+            add(clean(lot),f'i{side}-{m}',{},'infill')
+            break
 tree=STRtree([p for p,b in buildings])
 for point,t,kind in shops:
     i=tree.nearest(point)
