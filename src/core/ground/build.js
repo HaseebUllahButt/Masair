@@ -41,6 +41,38 @@ export function buildChunk(id, net, near, route) {
   const lidAt = o => o.e < -4 && net.covers(o.rib.route === 1 ? route.north : route.south).some(c => o.s >= c[0] - 2 && o.s <= c[1] + 2);
   let hasRoute = false;
 
+  // Both carriageways use the same median. Look beyond the chunk boundary
+  // for a continuous run of six two-metre panels before placing either kerb.
+  const passing=new Map(), runs=new Map();
+  function clearRow(s){
+    if(s<0||s>route.north.length)return false;
+    if(passing.has(s))return passing.get(s);
+    const p=route.north.at(s),x=p.x+p.rx*p.w/2,z=p.z+p.rz*p.w/2;
+    const q=net.near(x,z,r=>r===net.route[1]);
+    let ok=q && q.e>=.85 && q.e<14 && Math.abs(q.y-p.y)<.7 && q.side>0 &&
+      (q.x-x)*p.rx+(q.z-z)*p.rz>0;
+    if(ok){
+      const count=Math.ceil(q.e);
+      for(let j=0;j<=count;j++){
+        const f=j/count*q.e/q.d;
+        if(net.onOther(x+(q.x-x)*f,z+(q.z-z)*f,p.y,net.route[0],1.45)){ok=false;break;}
+      }
+    }
+    passing.set(s,!!ok);
+    return !!ok;
+  }
+  function raisedPanel(s){
+    if(runs.has(s))return runs.get(s);
+    let length=0;
+    if(clearRow(s)&&clearRow(s+2)){
+      length=2;
+      for(let j=s-2;length<12&&clearRow(j);j-=2)length+=2;
+      for(let j=s+4;length<12&&clearRow(j);j+=2)length+=2;
+    }
+    runs.set(s,length>=12);
+    return length>=12;
+  }
+
   // ---------- the two ridable carriageways ----------
   for (const rib of net.route) {
     const P = rib.route === 1 ? route.north : route.south, O = rib.route === 1 ? route.south : route.north, other = rib.route === 1 ? net.route[1] : net.route[0], n = Math.floor(P.length / 2);
@@ -75,6 +107,10 @@ export function buildChunk(id, net, near, route) {
           E.room=Math.max(.25,d-1.25);
           break;
         }
+      }
+      if(E.median){
+        const station=rib.route===1?s:2*Math.round(q.i+q.t);
+        E.open=raisedPanel(station-2)&&raisedPanel(station)?0:1;
       }
       E.k = E.mode === 'median' && E.gap < 0.7 ? 0 : 1 - Math.min(1, E.open * 1.01);
       return E;
@@ -151,27 +187,35 @@ export function buildChunk(id, net, near, route) {
   }
 
   function median(a, b, A, B, sa, sb) {
-    const h = k => 0.20 * smooth(0, 1, k), HA = h(A.k), HB = h(B.k); if (HA <= 0 || HB <= 0) return;
-    for(const E of [A,B]){
-      for(let j=0;j<=Math.ceil(E.gap);j++){
-        const f=j/Math.ceil(E.gap);
-        if(net.onOther(E.x+(E.far[0]-E.x)*f,E.z+(E.far[2]-E.z)*f,E.y,a.rib,1.25))return;
-      }
+    if(a.rib.route!==1)return;
+    // Where the island stops, cover the entire gap with plain, unmarked asphalt.
+    if(!raisedPanel(a.s)){
+      const fill=(o,E,t,sk)=>road.r(E.x+(E.far[0]-E.x)*t,o.p.y+E.dy*t-.012,E.z+(E.far[2]-E.z)*t,0,1,0,t,o.s,1,1,1,1,sk,4);
+      road.q(fill(a,A,0,sa),fill(a,A,1,sa),fill(b,B,1,sb),fill(b,B,0,sb));
+      return;
     }
+    const HA=.20,HB=.20,first=hard.p.length/3;
     const v = (o, x, y, z, nx, ny, nz, c, sk, u, w, lay, f = 0, l2 = lay, mx = 0) => hard.v(x, y, z, nx, ny, nz, u, w, c, sk, lay, l2, mx, f);
-    const pt = (o, E, d, y) => [E.x + E.ox * d, o.p.y + y, E.z + E.oz * d];
-    const k = (o, E, d, y, nx, ny, nz, sk) => v(o, ...pt(o, E, d, y), nx, ny, nz, COL.kerb, sk, o.s, d + y, 0, KERB);
-    hard.q(k(a, A, 0, -0.04, -A.ox, 0, -A.oz, sa * 0.8), k(a, A, 0.03, HA, -A.ox, 0.3, -A.oz, sa), k(b, B, 0.03, HB, -B.ox, 0.3, -B.oz, sb), k(b, B, 0, -0.04, -B.ox, 0, -B.oz, sb * 0.8));
-    const kw = Math.min(0.26, A.gap / 2), kv = Math.min(0.26, B.gap / 2);
-    hard.q(k(a, A, 0.03, HA, 0, 1, 0, sa), k(a, A, kw, HA, 0, 1, 0, sa), k(b, B, kv, HB, 0, 1, 0, sb), k(b, B, 0.03, HB, 0, 1, 0, sb));
-    if (a.rib.route !== 1) return; // the northbound side fills the middle
-    const mid = (o, E, t, y) => { const d = E.gap * t, x = E.x + (E.far[0] - E.x) * t, z = E.z + (E.far[2] - E.z) * t; void d; return [x, o.p.y + (E.far[1] - o.p.y) * t + y, z]; };
+    const mid=(o,E,t,h)=>[E.x+(E.far[0]-E.x)*t,o.p.y+E.dy*t+h,E.z+(E.far[2]-E.z)*t];
+    for(const sign of [1,-1]){
+      const k=(o,E,d,h,top,sk)=>v(o,...mid(o,E,sign>0?d/E.gap:1-d/E.gap,h),
+        top?0:-sign*E.ox,top?1:0,top?0:-sign*E.oz,COL.kerb,sk,o.s,d+h,0,KERB);
+      for(const [d0,h0,d1,h1,top] of [[.025,-.04,.05,.20,false],[.05,.20,.25,.20,true]])
+        hard.q(k(a,A,d0,h0,top,sa),k(a,A,d1,h1,top,sa),k(b,B,d1,h1,top,sb),k(b,B,d0,h0,top,sb));
+    }
+    for(const [o,E,sign,sk] of [[a,A,-1,sa],[b,B,1,sb]]){
+      if(raisedPanel(a.s+sign*2))continue;
+      const end=(t,h)=>v(o,...mid(o,E,t,h),sign*o.p.dx,0,sign*o.p.dz,COL.kerb,sk,E.gap*t,h,0,KERB);
+      const inset=.04/E.gap;
+      hard.q(end(inset,-.04),end(1-inset,-.04),end(1-inset,.20),end(inset,.20));
+    }
     const soil = a.e < 1 && a.e > -1 && A.gap > 1.6, ts = [0.24 / Math.max(A.gap, 0.5), 0.3, 0.7, 1 - 0.24 / Math.max(A.gap, 0.5)], tb = [0.24 / Math.max(B.gap, 0.5), 0.3, 0.7, 1 - 0.24 / Math.max(B.gap, 0.5)];
     for (let i = 0; i < 3; i++) {
       const c = soil ? COL.soil : COL.conc, l = soil ? LAY.dirt : LAY.concrete, g = soil ? LAY.grass : l, y = j => (soil && (j === 1 || j === 2) ? 0.05 : -0.01), mx = soil ? 0.35 : 0;
       const f = (o, E, j, H, tt, sk) => { const p = mid(o, E, tt[j], H + y(j) * Math.min(1, H * 6)); return v(o, ...p, 0, 1, 0, c, sk, p[0], p[2], l, 0, g, mx); };
       hard.q(f(a, A, i, HA, ts, sa), f(a, A, i + 1, HA, ts, sa), f(b, B, i + 1, HB, tb, sb), f(b, B, i, HB, tb, sb));
     }
+    net.inspectMedian?.(a.s,first,hard.p.length/3);
     // things standing on the median
     const start=mid(a,A,.5,HA),end=mid(b,B,.5,HB);
     const step = Math.round(a.s / 2), [mx,my,mz]=start.map((v,i)=>(v+end[i])/2), rot = Math.atan2(a.p.dx, a.p.dz), clear = A.k > 0.9 && B.k > 0.9 && A.gap > 1.0;
@@ -241,7 +285,7 @@ export function buildChunk(id, net, near, route) {
         // The main crown is flat between its two inner vertices. Keep the
         // crossing sheet below the paint there, with no step at the kerb.
         const crown=join.y+.05*(1-Math.max(1/9,cross*cross))
-          -(r.cls==='uturn'?0:.01*(1-smooth(.65,1,cross)));
+          -.012*(1-smooth(.65,1,cross));
         const blend=(1-smooth(0,r.cls==='uturn'?1:5,join.e))*(1-smooth(.9,1.5,Math.abs(join.y-c[1])));
         y+=(crown-.003-y)*blend;
       }

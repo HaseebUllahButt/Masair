@@ -98,6 +98,10 @@ export class Net {
       if (e < -0.7) { if (q.e < 0.9) y = Math.min(y, q.y - 0.5); } // build.js leaves these cells open
       else if (e < 1.4) { if (q.e < 3.4) y = Math.min(y, q.y - 0.20 + 0.18 * smooth(2.2, 3.4, q.e)); }
     }
+    if(q?.r.route && q.side>0 && q.e>0 && q.e<9){
+      const other=this.near(x,z,r=>r.route && r!==q.r);
+      if(other?.side>0 && other.e+q.e<15 && Math.abs(other.y-q.y)<.7)y=Math.min(y,Math.min(q.y,other.y)-.16);
+    }
     // The four-metre ground grid must pass below the sloping side asphalt.
     const side=this.near(x,z,r=>!r.route);
     if(side&&side.e<2.5&&Math.abs(side.y-y)<1.5)y-=.12*(1-smooth(1,2.5,side.e));
