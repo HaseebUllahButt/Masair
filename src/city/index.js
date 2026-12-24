@@ -33,7 +33,7 @@ export async function createCity(ctx) {
       if (c.lod[0] && d > NEAR + 34) { drop(c.lod[0]); c.lod[0] = null; } if (c.lod[1] && d > view + 180) { drop(c.lod[1]); c.lod[1] = null; c.trees = null; trees.set(c.id, null); life?.set(c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }
-  const marks = createLandmarks(ctx, group, plan.landmarks, view);
+  const marks = await createLandmarks(ctx, group, plan.landmarks, view);
   const api = {
     landmarks: plan.landmarks,
     group, stats, material: mat, trees,

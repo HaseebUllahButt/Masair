@@ -1,6 +1,7 @@
 // From map outlines to building plots that may really be built: long blocks cut into narrow owners, fronts
 // behind the pavement, nothing under the Metro, in a road, in a landmark or in a neighbour.
 import { dice } from './mesh.js';
+import { ROUTE, SIDE } from './roads.js';
 import { area, centre, cut, carve, rect, whole } from './claims.js';
 
 /** the part of a footprint between two lines across the front */
@@ -23,7 +24,7 @@ export function split(b, c) {
 export const GAP = 3.1; // the map cuts outlines right at the asphalt; a street needs a pavement, so fronts step back
 /** steps an outline back from every road it touches */
 export function offRoads(poly, net, base) {
-  for (let k = 0; k < 5; k++) { let w = null; for (let i = 0; i < poly.length; i++) { const a = poly[i], q = poly[(i + 1) % poly.length], l = Math.hypot(q[0] - a[0], q[1] - a[1]), N = Math.max(1, Math.ceil(l / 3)); for (let j = 0; j < N; j++) { const x = a[0] + (q[0] - a[0]) * j / N, z = a[1] + (q[1] - a[1]) * j / N; for (const main of [true, false]) { const e = net.near(x, z, r => !!r.route === main); if (!e || !main && Math.abs(e.y - base) > 4) continue; const need = main ? GAP : .7, miss = need - e.e; if (miss > .05 && (!w || miss > w.miss)) { const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz) || 1; w = { miss, need, e, dx: dx / d, dz: dz / d }; } } } }
+  for (let k = 0; k < 5; k++) { let w = null; for (let i = 0; i < poly.length; i++) { const a = poly[i], q = poly[(i + 1) % poly.length], l = Math.hypot(q[0] - a[0], q[1] - a[1]), N = Math.max(1, Math.ceil(l / 3)); for (let j = 0; j < N; j++) { const x = a[0] + (q[0] - a[0]) * j / N, z = a[1] + (q[1] - a[1]) * j / N; for (const main of [true, false]) { const e = net.near(x, z, main ? ROUTE : SIDE); if (!e || !main && Math.abs(e.y - base) > 4) continue; const need = main ? GAP : .7, miss = need - e.e; if (miss > .05 && (!w || miss > w.miss)) { const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz) || 1; w = { miss, need, e, dx: dx / d, dz: dz / d }; } } } }
     if (!w) return poly; const m = centre(poly); let nx = w.dx, nz = w.dz; if ((m[0] - w.e.x) * nx + (m[1] - w.e.z) * nz < 0) { nx = -nx; nz = -nz; } // keep the side its middle is on
     const at = w.e.hw + w.need; poly = cut(poly, w.e.x + nx * at, w.e.z + nz * at, nx, nz); if (poly.length < 3 || Math.abs(area(poly)) < 14) return []; } return poly;
 }

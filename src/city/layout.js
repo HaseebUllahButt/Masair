@@ -5,6 +5,7 @@ import { dice } from './mesh.js';
 import { Claims, rect, inside, centre } from './claims.js';
 import { split, fit, metroSpaces } from './plots.js';
 import { prep } from './building.js';
+import { ROUTE, SIDE } from './roads.js';
 import { findLandmarks } from './places.js';
 
 export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem', 'banyan'];
@@ -47,7 +48,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
     let hide = 1e9; for (const t of [.06, .3, .5, .7, .94]) { const x = e.a[0] + e.rx * e.len * t + e.nx * .4, z = e.a[1] + e.rz * e.len * t + e.nz * .4, c = claims.at(x, z, c => c.tag === 'plot' && c.own !== p.id); hide = Math.min(hide, c ? c.y1 - 5.5 : -1e9); if (hide < -1e8) break; } e.hide = Math.max(0, Math.min(p.h, hide - e.g)); e.dg = e.du = e.ds = 0;
   }
   for (const p of plots) for (const e of p.E) if (e.shops.length && e.hide > 2) { const o = p.E.filter(q => q.street && q.hide <= 2 && q.len > 3).sort((a, b) => b.len - a.len)[0]; if (o) { o.shops.push(...e.shops); e.shops = []; if (p.main === e) p.main = o; continue; } const m = centre(p.poly); for (const s of e.shops) { let b = null, bd = 1e9; for (const q of plots) if (q !== p && q.main && q.shopish && q.main.hide <= 2) { const n = centre(q.poly), d = Math.hypot(n[0] - m[0], n[1] - m[1]) + q.main.shops.length * 6; if (d < bd) { bd = d; b = q; } } if (b) b.main.shops.push({ ...s, t: .5 }); } e.shops = []; } // a name on a hidden wall moves to one that can be seen
-  const roadRoom = (x, z) => { const q = net.near(x, z, r => r.route), o = net.near(x, z, r => !r.route); return Math.min(q ? q.e - 1.8 : 99, o ? o.e - .35 : 99); };
+  const roadRoom = (x, z) => { const q = net.near(x, z, ROUTE), o = net.near(x, z, SIDE); return Math.min(q ? q.e - 1.8 : 99, o ? o.e - .35 : 99); };
   const box = (e, u0, u1, d0, d1) => rect(e.a[0], e.a[1], e.rx, e.rz, u0, u1, d0, d1);
   const fronts = plots.flatMap(p => p.E.filter(e => e.street && e.hide < p.h - 2.5).map(e => ({ p, e }))).sort((a, b) => (b.e === b.p.main) - (a.e === a.p.main) || b.e.len - a.e.len);
   for (const { p, e } of fronts) {
@@ -68,7 +69,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
   const WHO = { saddar: [0, 0, 1, 2, 3, 3, 4, 4, 5, 6, 7], old: [0, 0, 0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 7], mid: [0, 0, 1, 2, 3, 4, 4, 4, 5, 5, 6, 7], north: [0, 0, 1, 1, 2, 3, 3, 4, 5, 6, 7] }, MEN = [0, 0, 0, 1, 1, 2, 3, 3], WOMEN = [4, 4, 5];
   const facing = (x, z, tx, tz) => Math.atan2(tx - x, tz - z); // turn round y that looks at a point, 0 = +z
   /** a few people round a middle point, looking at each other */
-  const group = (x, z, n, R, seed, zone, o = {}) => { const a0 = R() * 6.28, sort = R.is(.72) ? MEN : R.is(.6) ? WOMEN : [6, 6, 7]; let k = 0; for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28 + R.in(-.2, .2), r = n === 2 ? .48 : .55 + n * .06, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (person(R.of(sort), px, pz, facing(px, pz, x, z), i === 0 || R.is(.45) ? POSE.talk : POSE.stand, seed + '_' + i, o)) k++; } void zone; return k; };
+  const group = (x, z, n, R, seed, o = {}) => { const a0 = R() * 6.28, sort = R.is(.72) ? MEN : R.is(.6) ? WOMEN : [6, 6, 7]; let k = 0; for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28 + R.in(-.2, .2), r = n === 2 ? .48 : .55 + n * .06, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (person(R.of(sort), px, pz, facing(px, pz, x, z), i === 0 || R.is(.45) ? POSE.talk : POSE.stand, seed + '_' + i, o)) k++; } return k; };
 
   const sides = [route.north, route.south].map(Q => {
     const at = {}, spot = (s, o) => { const p = Q.at(s, at), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, flat = p.kind !== 'bridge' && p.kind !== 'underpass' && Math.abs(p.y - net.terrain.height(p.x, p.z)) < 1; return { x, z, flat, y: flat && o < 1.9 ? p.y + .165 : land(x, z) + .02, py: p.y, rx: -p.dx, rz: -p.dz, dx: p.dx, dz: p.dz, a: p.a, zone: zoneOf(p.z) }; }; // frame with d towards the road
@@ -78,15 +79,15 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
 
   // ---- the walking strip next to the kerb: nothing may ever stand on it
   for (const { Q, spot, tag } of sides) { let from = null; const end = s => { if (from != null && s - from > 17) walks.push({ side: tag, s0: from + 1, s1: s - 3 }); from = null; };
-    for (let s = 6; s < Q.length - 6; s += 2) { const q = spot(s, 1.1), poly = rect(q.x, q.z, q.rx, q.rz, -1.05, 1.05, -.68, .68), o = net.near(q.x, q.z, r => !r.route), g = net.near(q.x, q.z), ok = q.flat && g.e > .95 && (!o || o.e > 1.1 || Math.abs(o.y - q.y) > 3) && claims.take(poly, q.y - .1, q.y + 2, 'walk', 'walk' + tag, c => c.tag === 'walk' && c.own === 'walk' + tag); if (ok) from ??= s; else end(s); } end(Q.length - 6); }
+    for (let s = 6; s < Q.length - 6; s += 2) { const q = spot(s, 1.1), poly = rect(q.x, q.z, q.rx, q.rz, -1.05, 1.05, -.68, .68), o = net.near(q.x, q.z, SIDE), g = net.near(q.x, q.z), ok = q.flat && g.e > .95 && (!o || o.e > 1.1 || Math.abs(o.y - q.y) > 3) && claims.take(poly, q.y - .1, q.y + 2, 'walk', 'walk' + tag, c => c.tag === 'walk' && c.own === 'walk' + tag); if (ok) from ??= s; else end(s); } end(Q.length - 6); }
 
   // ---- poles and wires
-  for (const { Q, spot, tag, free } of sides) { let last = null;
+  for (const { Q, spot, tag } of sides) { let last = null;
     for (let k = 0; k * STEP + 9 < Q.length - 4; k++) { let e = null; const R = dice(tag + 'pole' + k); for (const ds of [0, 5, -5, 10, -10]) { const s = k * STEP + 9 + ds; if (s < 4 || s > Q.length - 5) continue; for (const o of [2.25, 3.1, 4.6, 7]) { const q = spot(s, o); if (!q.flat && o < 4) continue; const it = put(k % 9 === 4 && o > 2.2 ? 'transformer' : 'pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }) ?? put('pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }); if (it) { e = { it, q, s, R }; break; } } if (e) break; }
       if (e && last && e.s - last.s < STEP * 1.7) { const a = last.it, b = e.it, l = Math.hypot(b.x - a.x, b.z - a.z), rx = (b.x - a.x) / l, rz = (b.z - a.z) / l, N = 4, ps = []; let ok = true; // the bundle hangs in four boxes between two poles
         for (let i = 0; i < N && ok; i++) { const t0 = i / N, t1 = (i + 1) / N, h = t => a.y + (b.y - a.y) * t, sag = t => 1.35 * 4 * t * (1 - t), lo = Math.min(h(t0) + 6.5 - Math.max(sag(t0), sag(t1), i === 1 || i === 2 ? 1.35 : 0), h(t1) + 6.5 - Math.max(sag(t0), sag(t1), i === 1 || i === 2 ? 1.35 : 0)), P = rect(a.x + rx * l * t0, a.z + rz * l * t0, rx, rz, i ? 0 : .45, l / N - (i === N - 1 ? .45 : 0), -.95, .95); if (claims.hit(P, lo, Math.max(h(t0), h(t1)) + 9.5, c => c.tag === 'pole' || c.tag === 'transformer' || c.tag === 'wire')) ok = false; else ps.push([P, lo, Math.max(h(t0), h(t1)) + 9.5]); }
         if (ok) { for (const p of ps) claims.add(...p, 'wire', 'wire' + tag); const w = { a, b, seed: tag + k }; wires.push(w); cell(a.x, a.z).wires.push(w); } }
-      last = e; if (!e) continue; void free; // service cables from the pole to the houses
+      last = e; if (!e) continue; // service cables from the pole to the houses
       const near = fronts.filter(f => f.e.g != null && Math.abs(f.e.a[0] - e.it.x) < 26 && Math.abs(f.e.a[1] - e.it.z) < 26); for (let i = 0, n = R.of([1, 2, 3, 4]); i < n && near.length; i++) { const { p, e: w } = R.of(near), u = w.len * R.in(.1, .9), x = w.a[0] + w.rx * u + w.nx * .03, z = w.a[1] + w.rz * u + w.nz * .03, dx = x - e.it.x, dz = z - e.it.z, l = Math.hypot(dx, dz), v = w.g + Math.min(p.h - .4, R.in(3.7, 6.2)); if (l < 2 || l > 24 || (dx * w.nx + dz * w.nz) / l > -.25) continue; const y0 = e.it.y + 6.6, P = rect(e.it.x + dx / l * .5, e.it.z + dz / l * .5, dx / l, dz / l, 0, l - .6, -.32, .32); if (claims.hit(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, c => c.tag === 'wire' || c.own === p.id && c.tag !== 'plot')) continue; claims.add(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, 'wire', 'wire' + tag).to = p.id; cell(e.it.x, e.it.z).wires.push({ a: e.it, to: [x, v, z], seed: tag + k + 'd' + i }); } } }
 
   // ---- shelters with people waiting: one near every stop on the map, on its own side
@@ -114,7 +115,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
       else if (r < .28) P('crates', u, D0 + .3, 0, k); else if (r < .35) P(R.of(['cooler', 'board', 'drum']), u, D0 + .45, 0, k); else if (r < .41) P(R.of(['plants', 'tyres', 'sacks', 'bricks']), u, D0 + .5, 0, k);
       else if (r < .5) { const it = P('bench', u, D0 + .35, 0, k); if (it) { const w = { with: 'bench' + it.seed, seat: .46, y: it.y }; person1(u + .42, D0 + .5, R.of(MEN), out, POSE.sit, w); if (R.is(.6)) person1(u + 1.25, D0 + .5, R.of(MEN), out, POSE.sit, w); } }
       else if (r < .57 && room > 2.4) { const it = P(R.of(['barber', 'cobbler']), u, D0 + .95, 0, k); if (it) vendor(it, R); }
-      else if (r < .8) { const [x, z] = X(u, D0 + R.in(.6, Math.max(.7, Math.min(2.4, room - .6)))); group(x, z, R.of([2, 2, 3, 4]), R, p.id + k, p.zone); }
+      else if (r < .8) { const [x, z] = X(u, D0 + R.in(.6, Math.max(.7, Math.min(2.4, room - .6)))); group(x, z, R.of([2, 2, 3, 4]), R, p.id + k); }
       else if (r < .93) person1(u, D0 + R.in(.3, 1), R.of(WHO[p.zone]), out + (R.is(.5) ? Math.PI : 0) + R.in(-.5, .5), R.of([0, 0, 6])); }
   }
   function loc(it, u, d) { return [it.x + it.rx * u - it.rz * d, it.z + it.rz * u + it.rx * d]; }
@@ -129,7 +130,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
     else if (r < .42 && w > 8) { const n = R.of([1, 2, 3, 4]), kind = R.of(['rickshaw', 'car', 'car', 'van']); for (let i = 0; i < n; i++) { const p = spot(s + i * 5.1, 3.5); put(kind === 'van' && R.is(.4) ? 'car' : kind, p.x, p.z, -p.rx, -p.rz, id + 'v' + i); } } // waiting in a row along the strip
     else if (r < .56) for (let i = 0, n = R.of([3, 4, 5]); i < n; i++) { const p = spot(s + i * .8, 3.1); put('bike', p.x, p.z, p.rx, p.rz, id + 'b' + i); }
     else if (r < .66) at(R.of(['dustbin', 'bricks', 'drum', 'plants', 'sacks', 'crates']), 2.7); else if (r < .7) at('cat', 2.4, R() * 6);
-    else if (r < .84) { const p = spot(s, R.in(2.7, Math.min(5, w - 1.8))); group(p.x, p.z, R.of([2, 2, 3]), R, id, q.zone); } else { const p = spot(s, 2.35); person(R.of(WHO[q.zone]), p.x, p.z, Math.atan2(-q.rz, q.rx) + R.in(-.8, .8), R.of([0, 0, 6]), id); }
+    else if (r < .84) { const p = spot(s, R.in(2.7, Math.min(5, w - 1.8))); group(p.x, p.z, R.of([2, 2, 3]), R, id); } else { const p = spot(s, 2.35); person(R.of(WHO[q.zone]), p.x, p.z, Math.atan2(-q.rz, q.rx) + R.in(-.8, .8), R.of([0, 0, 6]), id); }
   }
   // ---- floor in front of the shops and the lane behind the strip
   for (const { p, e } of fronts) if (p.shopish && e.room > 1) { const m = [e.a[0] + e.rx * e.len / 2, e.a[1] + e.rz * e.len / 2]; cell(...m).floor.push({ e, p, to: Math.min(e.room - .1, 9.5) }); }

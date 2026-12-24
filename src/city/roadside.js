@@ -22,12 +22,12 @@ function rough(F, t, R) {
   const c = R.of([0x0e6a48, 0xb3202a, 0x2a5f96, 0xe0a030]); F.box(-1.1, 1.1, 0, .92, -.45, .4, m(L.PLASTER, 0xb9a48c), 'u', 1, .6); const top = [[-1.4, 2.05, .9], [1.4, 2.05, .9], [1.4, 2.5, -.8], [-1.4, 2.5, -.8]]; F.m.face(top.map(p => F.at(...p)), [[0, 0], [2, 0], [2, 1], [0, 1]], c, 1, L.CLOTH); F.m.face(top.map(p => F.at(...p)).reverse(), [[0, 0], [2, 0], [2, 1], [0, 1]], c, .5, L.CLOTH);
 }
 /** where the wires leave a pole: worked out without drawing it */
-const hooks = (mesh, it, lod) => { const n = mesh.n, t = mesh.t, s = mesh.soft.length, y = mesh.tiny.length, p = drawItem(mesh, it, 1); mesh.n = n; mesh.t = t; mesh.soft.length = s; mesh.tiny.length = y; void lod; return p; };
+const hooks = (mesh, it) => { const n = mesh.n, t = mesh.t, s = mesh.soft.length, y = mesh.tiny.length, p = drawItem(mesh, it, 1); mesh.n = n; mesh.t = t; mesh.soft.length = s; mesh.tiny.length = y; return p; };
 
 export function roadside(mesh, cell, lod, signs, net) {
   for (const it of cell.items) drawItem(mesh, it, lod, signs);
-  mesh.hush(() => { for (const w of cell.wires) { const R = dice('wire' + w.seed), A = hooks(mesh, w.a, lod); if (w.to) { if (!lod) mesh.fine(() => P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5)); continue; }
-    const B = hooks(mesh, w.b, lod), n = lod ? 3 : 6; for (let i = 0; i < A.length; i++) { const thick = i >= 6; if (lod && !thick && i > 2) continue; if (!lod && !thick && i > 2) { mesh.fine(() => P.wire(mesh, A[i], B[i], .45, .013, 0x1d1c1f, n)); continue; } P.wire(mesh, A[i], B[i], thick ? R.in(.5, 1.3) : .45, (thick ? R.in(.022, .042) : .014) * (lod ? 1.5 : 1), 0x1d1c1f, n); } } });
+  mesh.hush(() => { for (const w of cell.wires) { const R = dice('wire' + w.seed), A = hooks(mesh, w.a); if (w.to) { if (!lod) mesh.fine(() => P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5)); continue; }
+    const B = hooks(mesh, w.b), n = lod ? 3 : 6; for (let i = 0; i < A.length; i++) { const thick = i >= 6; if (lod && !thick && i > 2) continue; if (!lod && !thick && i > 2) { mesh.fine(() => P.wire(mesh, A[i], B[i], .45, .013, 0x1d1c1f, n)); continue; } P.wire(mesh, A[i], B[i], thick ? R.in(.5, 1.3) : .45, (thick ? R.in(.022, .042) : .014) * (lod ? 1.5 : 1), 0x1d1c1f, n); } } });
   mesh.hush(() => { for (const f of cell.floor) if (f.lane) laneFloor(mesh, f, net); else if (f.patch) patch(mesh, f, net); else forecourt(mesh, f, lod, net); });
 }
 

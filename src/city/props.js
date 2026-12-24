@@ -39,7 +39,7 @@ export function tyre(F, u, v, d) { const n = 9, k = M(0x2a292b); F.tube(u, d, v,
 function mannequin(F, u, v, d, R) { const c = C(R.of(BRIGHT)); F.tube(u, d, v, v + .5, .16, .05, 6, M(0x8b8f92), false); F.tube(u, d, v + .5, v + 1.0, .24, .14, 7, c, false, .8, 1); F.tube(u, d, v + 1, v + 1.35, .14, .19, 7, c, true); F.tube(u, d, v + 1.35, v + 1.6, .05, .08, 6, M(0xe0c4a0), true); }
 export function bench(F, u, v, d, R) { const c = W(R.of([0x8a5a38, 0x3f7a9a, 0x6a4630])); F.box(u, u + 1.7, v + .4, v + .46, d, d + .32, c, '', 1); for (const x of [u + .1, u + 1.52]) F.box(x, x + .08, v, v + .4, d + .02, d + .3, c, 'ut', .7); }
 export function stool(F, u, v, d, R) { const c = M(R.of([0xb3202a, 0x2a5f96, 0x0e6a48, 0xe9e2d2])); F.tube(u, d, v, v + .42, .19, .14, 6, c, true, .7, 1); }
-function kettle(F, u, v, d, R) { const s = M(0xc9ccce); F.box(u - .3, u + .4, v, v + .8, d - .25, d + .25, M(0x6a6460), '', 1, .6); F.tube(u, d, v + .82, v + 1.05, .16, .13, 8, s, false); F.tube(u, d, v + 1.05, v + 1.13, .13, .04, 8, s, true); F.bar([u + .14, v + .9, d], [u + .3, v + 1.06, d], .025, s); F.tube(u + .28, d + .1, v + .8, v + .94, .06, .08, 6, s, true); void R; }
+function kettle(F, u, v, d, R) { const s = M(0xc9ccce); F.box(u - .3, u + .4, v, v + .8, d - .25, d + .25, M(0x6a6460), '', 1, .6); F.tube(u, d, v + .82, v + 1.05, .16, .13, 8, s, false); F.tube(u, d, v + 1.05, v + 1.13, .13, .04, 8, s, true); F.bar([u + .14, v + .9, d], [u + .3, v + 1.06, d], .025, s); F.tube(u + .28, d + .1, v + .8, v + .94, .06, .08, 6, s, true); }
 
 /** Roadside chai stall: hut, roof cloth, kettle, benches and people drinking tea. About 4 x 3 m. */
 export function chaiStall(F, R) {

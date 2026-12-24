@@ -5,7 +5,7 @@ import { roadside, drawItem } from './roadside.js';
 import { makeLayout, CELL, FOOT, SPECIES } from './layout.js';
 import { loadMap } from '../core/maps.js';
 import { buildRoute } from '../core/route.js';
-import { Net } from '../core/ground/net.js';
+import { Roads, ROUTE } from './roads.js';
 
 let net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
@@ -13,7 +13,7 @@ let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch
 const ready = (async () => {
   await placed;
   const [r, t, k, ix] = await Promise.all(['route', 'terrain', 'metro', 'index'].map(loadMap));
-  route = buildRoute(r); net = new Net(route, t, k); ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k;
+  route = buildRoute(r); net = new Roads(route, t, k); ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k;
   signs = await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/city/signs.json')).json();
 })();
 const zoneOf = z => z > 250 ? 'saddar' : z > -2500 ? 'old' : z > -3650 ? 'mid' : 'north';
@@ -21,7 +21,7 @@ function toRoad(x, z) { let b = 1e9, o = null; for (const l of net.route) { cons
 function near(l, x, z) { const q = net.near(x, z, r => r === l); if (!q) return null; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, d, y: q.y }; }
 
 /** nearest ridable carriageway edge and the way to it */
-function edge(x, z) { const q = net.near(x, z, r => r.route); if (!q) return null; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) || 1; return { e: q.e, x: dx / d, z: dz / d }; }
+function edge(x, z) { const q = net.near(x, z, ROUTE); if (!q) return null; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) || 1; return { e: q.e, x: dx / d, z: dz / d }; }
 
 /** buildings of a chunk with the centre and cell of each */
 async function chunk(id) {
@@ -31,7 +31,7 @@ async function chunk(id) {
 }
 const env = z => ({ signs, land: (x, y) => net.land(x, y), toRoad, zone: zoneOf(z) });
 /** everything in the city, placed once for the whole road so that no two things meet */
-async function layout() { if (world) return world; await ready; const data = []; for (const id of ids) data.push({ id, d: await chunk(id) }); return (world = makeLayout({ net, route, metro, data, zoneOf, toRoad, edge })); }
+async function layout() { if (world) return world; await ready; const data = []; for (const id of ids) data.push({ id, d: await chunk(id) }); net.seal(); return (world = makeLayout({ net, route, metro, data, zoneOf, toRoad, edge })); }
 
 async function cell(id, lod) {
   const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, c = w.cells.get(id), mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
@@ -42,7 +42,7 @@ async function far(id) {
   await layout(); const d = await chunk(id); if (!d) return { g: null }; const [i, j] = id.split('_').map(Number), x0 = i * chunkSize, z0 = j * chunkSize, mesh = new Mesh(16384), c = env(z0 + chunkSize / 2);
   for (const b of d.buildings) if (b.dist >= 75 && !b.gone) farBuilding(mesh, b, c); return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0] };
 }
-async function plan() { const t = performance.now(), w = await layout(); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, landmarks: w.landmarks.map(({ poly, ...l }) => { void poly; return l; }), took: performance.now() - t }; }
+async function plan() { const t = performance.now(), w = await layout(); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, landmarks: w.landmarks, took: performance.now() - t }; }
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
 export const inspect = async () => ({ ...(await layout()), net, route, signs, env, drawItem, drawPlot, Mesh, FOOT, SPECIES });
 let line = Promise.resolve();

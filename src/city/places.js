@@ -1,5 +1,6 @@
 // The known places of Murree Road at their real spots. Each takes its ground before any building does.
 // size = [width along the front, depth, height] of the model in src/models (tower and yard: made here).
+import { ROUTE } from './roads.js';
 import { rect, meet, area, centre, cut } from './claims.js';
 
 export const PLACES = { flashmans: [42.5, 15, 9.7], stpauls: [30, 16, 29.2], liaquat: [30, 28, 9.3], hospital: [30, 5, 7], mall: [34.8, 17.4, 19.3], arid: [30, 6, 8], clock: [7.6, 7.6, 19] };
@@ -24,6 +25,6 @@ export function findLandmarks({ net, route, claims, buildings, land }) {
   along(route.north, 'liaquat', 2030, 2120, [5, 6, 8, 11], 2080, 'road side of the mapped park');
   { const lim = [5470, 5960], Q = route.south; along(Q, 'hospital', lim[0], lim[1], [5, 7, 9, 12], 5720, 'road side of the mapped hospital grounds, gate spot guessed'); }
   { const Q = route.south, a = Q.nearest(1450, -5560).s, b = Q.nearest(1290, -5050).s; along(Q, 'arid', Math.min(a, b), Math.max(a, b), [5, 7, 9, 12], (a + b) / 2, 'road side of the mapped campus, gate spot guessed'); }
-  { let b = null; const [w, d] = PLACES.clock; for (let x = 1040; x < 1112; x += 3) for (let z = -4690; z < -4590; z += 3) { const p = rect(x, z, 1, 0, -w / 2, w / 2, -d / 2, d / 2), n = net.near(x, z, r => r.route), c = cost(p) + Math.hypot(x - 1082, z + 4640) * .5 + (n && n.e < 7 ? 60 : 0); if (!b || c < b.c) b = { c, x, z }; } const t = look(b.x, b.z); add('clock', b.x + t[0] * d / 2, b.z + t[1] * d / 2, t[0], t[1], 'corner of 6th Road, exact island guessed'); }
+  { let b = null; const [w, d] = PLACES.clock; for (let x = 1040; x < 1112; x += 3) for (let z = -4690; z < -4590; z += 3) { const p = rect(x, z, 1, 0, -w / 2, w / 2, -d / 2, d / 2), n = net.near(x, z, ROUTE), c = cost(p) + Math.hypot(x - 1082, z + 4640) * .5 + (n && n.e < 7 ? 60 : 0); if (!b || c < b.c) b = { c, x, z }; } const t = look(b.x, b.z); add('clock', b.x + t[0] * d / 2, b.z + t[1] * d / 2, t[0], t[1], 'corner of 6th Road, exact island guessed'); }
   return out;
 }

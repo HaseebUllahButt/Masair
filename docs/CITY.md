@@ -6,24 +6,40 @@ finished pieces to the graphics card, one per frame.
 | File (src/city/) | Does |
 | --- | --- |
 | index.js | `createCity(ctx)`: decides what to load, show and drop |
-| worker.js | builds one 64 m cell (near or mid detail) or one 256 m chunk of far blocks |
-| building.js | the facade kit: plots, shops, floors, signs, side walls, roofs |
-| props.js | people, bikes, cars, carts, chai stall, goods, awnings, tanks, wires, birds |
-| roadside.js | what stands between road and shops: poles, wires, trees, parking, stalls |
-| trees.js | six species as big clean facets, with loose leaves when close |
-| life.js | walkers and crows, two poses blended on the graphics card |
-| material.js | the one shared material: wall stack, sign sheet, baked shade, glow, light through leaves |
+| worker.js | places the whole city once, then builds one 64 m cell (near or mid detail) or one 256 m chunk of far blocks |
+| claims.js | the shared placement grid: footprint and height range of everything |
+| layout.js | puts things in the grid in this order: Metro, landmarks, buildings, shop fronts, walking strip, poles and wires, bus stops, service lane, trees, parked vehicles and stalls, people |
+| plots.js | map outlines to building plots that keep clear of roads, Metro and neighbours |
+| places.js, landmarks.js | the known places: where they stand, and the models from src/models |
+| building.js | the facade kit: ten front styles, shops, side walls, roofs |
+| props.js, roadside.js | street objects, and the drawing of one cell |
+| people.js, life.js | eight kinds of people, joints bent on the graphics card, walkers and crows |
+| trees.js | seven species: trunk and limbs, then ragged leaf sprays on uneven masses |
+| material.js, mesh.js | the one shared material, and the mesh builder with three tiers (solid, soft, fine) |
 | kinds.js | shop kind on the map -> goods, colours and fitting made-up names |
 
 Test page: /city.html (links jump to each section, W A S D to walk, drag to look).
 
+## Nothing overlaps
+
+Each thing claims its space before it may exist. If the space is taken it moves, gets smaller or is left out.
+The Metro columns, stairs, beams and landings come from `metro.zones`. Shop fronts only reach out as far as their claim.
+A strip beside the kerb stays empty for walkers. They go up one line and back on the other at one pace, so they never meet.
+
+    node src/city/dev/check.mjs [--show]    # about 20 s, fails on any overlap
+
+The check does not trust the grid. It draws every building, object and wire of every cell and tests each corner point
+against everything else. It also tests roads, people, walkers and tree sizes. Not tested: traffic and the median (CORE).
+Run it again after every change of the map or of the Metro.
+
 ## Detail by distance
 
-- Near: 62 to 120 m by quality level (86 m on high). Room depth, rails, goods, people, thin wires.
+- Near: 62 to 120 m by quality level (86 m on high). Fine parts (rails, goods, small wires) only within 22 to 60 m (34 m on high).
 - Mid: to the view distance (900 m on high). Same building, colours and signs, flat windows, no small parts.
 - Far: rows behind the first one, 75 m or more from the road. Blocks with a window picture.
+- People: full bodies within 32 m on high, light ones to 135 m. Trees: full within 40 m on high.
 
-All three come from the same dice (the building id), so a building keeps its look when it changes level.
+All come from the same dice (the plot id), so a building keeps its look when it changes level.
 
 ## Tools
 
@@ -33,6 +49,18 @@ All three come from the same dice (the building id), so a building keeps its loo
     flock /tmp/pindi-gpu.lock node src/city/dev/look.mjs --at=north:5690,south:6470:-65:3:1.4 --out=shots/city
     flock /tmp/pindi-gpu.lock node src/city/dev/ride.mjs --s=5400   # main thread time, memory, frame time
     flock /tmp/pindi-gpu.lock node src/city/dev/gpu.mjs --s=3850    # graphics time with and without the city
+
+## Landmarks
+
+| Place | Where it stands | Sure? |
+| --- | --- | --- |
+| St Paul's Church | on its mapped outline, long side to the road | place yes, which end holds the tower no |
+| Flashman's Hotel | road side of the mapped hotel grounds, near the mapped hotel point | block yes, exact spot no |
+| Liaquat Bagh gate | road side of the mapped park | side yes, exact gate spot no |
+| Benazir Bhutto Hospital gate | road side of the mapped hospital grounds | side yes, exact gate spot no |
+| Rawalpindi Shopping Mall | front of the mapped outline | yes |
+| Arid Agriculture University gate | road side of the mapped campus | side yes, exact gate spot no |
+| 6th Road clock tower | west corner of 6th Road, from one 2016 photo with the Metro behind it | which island is a guess, height is a guess |
 
 ## Notes by section
 
@@ -59,8 +87,9 @@ I found no usable street-level photo for Saddar, Marrir Chowk, Waris Khan, Chand
 ## What is measured, what is guessed
 
 Real: footprints, building places, the 119 mapped shop names within 75 m of the road and where they stand.
+A few names moved to the next front, because their own wall is hidden, or their building had to go for a road, the Metro or a landmark.
 Urdu for names without an Urdu spelling on the map is my own phonetic spelling and needs a native reader's check.
 Guessed: every wall colour and style, floor counts that the map did not know, which shops are open, all other shop
-names, all adverts, trees, poles, parked vehicles, people. Phone numbers on signs have a digit too many on purpose.
+names, all adverts, trees, poles, parked vehicles, people, the service lane and its length. Phone numbers on signs have a digit too many on purpose.
 Changed from the map: fronts closer than 3.1 m to the asphalt step back to leave a pavement, and long unnamed blocks are
 cut into plots of 7 to 14 m, each of which may gain or lose a floor when the map did not come from OpenStreetMap.
