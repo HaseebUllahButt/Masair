@@ -12,18 +12,29 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1620; color: var(--cream);
     font: 500 15px/1.5 "Avenir Next", "Segoe UI", Inter, system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  .veil { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 8vh 7vw; transition: opacity .9s; z-index: 5;
-    background: linear-gradient(to top, rgba(18,13,22,.82), rgba(18,13,22,.12) 55%, transparent); }
-  .veil.off { opacity: 0; pointer-events: none; }
-  h1 { font-size: clamp(38px, 7vw, 84px); font-weight: 600; letter-spacing: -.02em; line-height: 1; margin: 0 0 .25em; }
-  .veil p { margin: 0 0 1.4em; color: var(--soft); max-width: 34em; }
-  button { font: inherit; color: #231a16; background: var(--cream); border: 0; border-radius: 999px; padding: .75em 1.7em; cursor: pointer; font-weight: 600; }
-  button.ghost { background: rgba(246,230,203,.14); color: var(--cream); }
-  button:focus-visible { outline: 3px solid #e2452f; outline-offset: 3px; }
-  .row { display: flex; gap: .7em; flex-wrap: wrap; align-items: center; }
-  .keys { font-size: 13px; color: var(--soft); margin-top: 1.5em; }
+  .veil { position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4vh 6vw; transition: opacity .45s;
+    padding: max(5vh, 22px) max(5vw, env(safe-area-inset-right), 22px) max(8vh, 34px) max(5vw, env(safe-area-inset-left), 22px);
+    background: linear-gradient(to top, rgba(14,11,18,.80), rgba(14,11,18,.46) 32%, rgba(14,11,18,0) 72%); }
+  .veil.off { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .45s, visibility 0s .45s; }
+  #start::before { content: ""; position: absolute; inset: 0; background: #16121a; transition: opacity 1.4s; z-index: -1; }
+  #start.ready::before { opacity: 0; }
+  h1 { font: 500 clamp(30px, 3.6vw, 54px)/1.05 "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif; letter-spacing: .01em; margin: 0; display: flex; align-items: baseline; gap: .5em; flex-wrap: wrap; }
+  h1 span { font: 400 .5em/1.6 "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Serif", serif; color: var(--soft); }
+  .veil p { margin: .55em 0 1.5em; color: var(--soft); max-width: 30em; }
+  button { font: inherit; color: #231a16; background: var(--cream); border: 0; border-radius: 999px; padding: .7em 1.9em; min-height: 44px; cursor: pointer; font-weight: 600; transition: background .2s, color .2s; }
+  button:disabled { opacity: .6; cursor: default; }
+  button.ghost { background: rgba(246,230,203,.13); color: var(--cream); padding: .7em 1.3em; } button.ghost:hover { background: rgba(246,230,203,.22); }
+  button:focus-visible { outline: 2px solid #ffb46b; outline-offset: 3px; }
+  .row { display: flex; gap: .6em; flex-wrap: wrap; align-items: center; }
+  .keys { font-size: 13px; color: var(--soft); margin-top: 1.3em; }
+  .choices { display: grid; gap: 2px; text-shadow: 0 1px 8px rgba(10,8,14,.6); }
+  .choice { display: flex; align-items: baseline; } .choice > span { width: 5.2em; color: rgba(246,230,203,.82); font-size: 13px; }
+  .choice button { background: none; color: rgba(246,230,203,.78); font-weight: 500; padding: .3em .7em; min-height: 38px; border-radius: 8px; position: relative; } .choice button:hover { color: var(--cream); }
+  .choice button[aria-checked=true] { color: var(--cream); font-weight: 600; } .choice button[aria-checked=true]::after { content: ""; position: absolute; left: .7em; right: .7em; bottom: 5px; height: 2px; border-radius: 2px; background: #ffb46b; }
+  @media (max-width: 760px) and (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.90), rgba(14,11,18,.66) 48%, rgba(14,11,18,0) 82%); grid-template-columns: 1fr; align-content: end; gap: 22px; } .choice button { padding: .3em .55em; } }
+  @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.60) 60%, rgba(14,11,18,.12)); padding-bottom: 26px; padding-top: 14px; } .veil p { margin: .35em 0 .8em; font-size: 14px; } .keys { margin-top: .8em; font-size: 12px; } .choice button { min-height: 38px; padding: .2em .6em; font-size: 14px; } .choice > span { width: 4.4em; } }
   #place { position: fixed; left: 0; right: 0; top: 13vh; text-align: center; opacity: 0; transition: opacity 1.4s; pointer-events: none; text-shadow: 0 2px 18px rgba(20,10,20,.55); z-index: 3; }
-  #place.on { opacity: 1; }
+  #place.on { opacity: 1; } #place.small b { font-size: clamp(18px, 2vw, 26px); }
   #place b { display: block; font-size: clamp(24px, 3.6vw, 44px); font-weight: 600; letter-spacing: -.01em; }
   #place span { font-size: clamp(18px, 2.4vw, 28px); color: var(--soft); }
   #osm { position: fixed; right: 10px; bottom: 6px; font-size: 11px; color: rgba(246,230,203,.6); z-index: 6; text-shadow: 0 1px 3px #000; }
@@ -45,15 +56,21 @@
 <div id="touch"><div id="stick"><i></i></div><div id="stop">Slow</div><div id="go">Go</div></div>
 <button id="pauseBtn" class="ghost" aria-label="Pause">Pause</button>
 <div id="start" class="veil">
-  <h1>Pindi Ride</h1>
-  <p id="intro">Murree Road, from Saddar to Faizabad. No score, no hurry.</p>
-  <div class="row"><button id="ride" disabled>Loading</button><button id="tilt" class="ghost" hidden>Ride by tilting</button></div>
-  <div class="keys" id="keys">Arrow keys or WASD to ride. C changes the view, H is the horn, Esc pauses.</div>
+  <div>
+    <h1>Pindi Ride <span lang="ur" dir="rtl">پنڈی رائیڈ</span></h1>
+    <p id="intro">Murree Road, from Saddar to Faizabad. No score, no hurry.</p>
+    <div class="row"><button id="ride" disabled>Loading</button><button id="tilt" class="ghost" hidden>Ride by tilting</button></div>
+    <div class="keys" id="keys">Arrow keys or WASD to ride. C view, N night, T turn round, H horn, Esc pause.</div>
+  </div>
+  <div class="choices"></div>
 </div>
 <div id="pause" class="veil off">
-  <h1>Paused</h1>
-  <p id="pauseText">Take your time.</p>
-  <div class="row"><button id="resume">Keep riding</button><button id="turn" class="ghost">Turn around</button><button id="view2" class="ghost">Change view</button><button id="look" class="ghost">Picture: auto</button><button id="sound" class="ghost">Sound: on</button></div>
+  <div>
+    <h1>Paused</h1>
+    <p id="pauseText">Take your time.</p>
+    <div class="row"><button id="resume">Keep riding</button><button id="turn" class="ghost">Turn around</button><button id="view2" class="ghost">Change view</button></div>
+  </div>
+  <div class="choices"></div>
 </div>
 <div id="osm">Map &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 <script type="module" src="/src/main.js"></script>
