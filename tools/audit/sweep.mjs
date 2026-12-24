@@ -172,11 +172,29 @@ try {
       }
       return best
     }
+    // City meshes can keep only a graphics card copy after the first draw.
+    // Read that same buffer once, including for shared meshes without CPU data.
+    const buffers=new WeakMap()
+    function readable(a){
+      if(!a?.isGLBufferAttribute)return a
+      if(buffers.has(a.buffer))return buffers.get(a.buffer)
+      const gl=ctx.renderer.getContext()
+      const Type=({[gl.FLOAT]:Float32Array,[gl.UNSIGNED_INT]:Uint32Array,[gl.UNSIGNED_SHORT]:Uint16Array})[a.type]
+      const data=new Type(a.count*a.itemSize)
+      const old=gl.getParameter(gl.COPY_READ_BUFFER_BINDING)
+      gl.bindBuffer(gl.COPY_READ_BUFFER,a.buffer)
+      gl.getBufferSubData(gl.COPY_READ_BUFFER,0,data)
+      gl.bindBuffer(gl.COPY_READ_BUFFER,old)
+      if(gl.getError()!==gl.NO_ERROR)throw Error('Cannot read city geometry')
+      const attr=new T.BufferAttribute(data,a.itemSize,a.normalized)
+      buffers.set(a.buffer,attr)
+      return attr
+    }
     function scan(o,name,pos,indexDeck=false){
       const g=o.geometry
       if(!o.isMesh||!g?.attributes.position)return
       if(!indexDeck&&!contacts&&!o.isInstancedMesh&&checked.has(o))return
-      const attr=g.attributes.position,idx=g.index
+      const attr=readable(g.attributes.position),idx=readable(g.index)
       g.boundingSphere||g.computeBoundingSphere()
       for(let instance=0;instance<(o.isInstancedMesh?o.count:1);instance++){
         if(o.isInstancedMesh){o.getMatrixAt(instance,matrix);matrix.premultiply(o.matrixWorld)}
