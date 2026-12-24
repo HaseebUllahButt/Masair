@@ -1,3 +1,4 @@
+// Phone: --mobile --size=844x390 --slow=4 (touch screen, processor four times slower).
 // A 20 second ride by the scripted rider: frame times and draw calls.
 //   flock /tmp/pindi-gpu.lock node tools/bench.mjs [--s=5600 --dir=north --size=1920x1080 --q=high --speed=14 --secs=20]
 import { open, visit, args } from './browser.mjs';

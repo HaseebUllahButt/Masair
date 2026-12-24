@@ -5,7 +5,8 @@ export const base = process.env.BASE ?? 'http://127.0.0.1:5200';
 export const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || '1']; }));
 export async function open({ w = 1280, h = 720, mobile = false } = {}) {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME ?? '/usr/bin/chromium', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--mute-audio'] });
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(mobile ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) }), page = await ctx.newPage(), errors = [];
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(mobile ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2.6, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' } : {}) }), page = await ctx.newPage(), errors = [];
+  if (args.slow) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +args.slow }); // a slower processor, like a phone's
   await page.routeWebSocket(u => u.host === new URL(base).host, () => {}); // other helpers save files while a test runs: the page must not reload
   page.on('console', m => { if (m.type() === 'error' || (args.verbose && m.type() !== 'debug')) { errors.push(m.text()); console.error('[page]', m.text().slice(0, 900)); } }); page.on('pageerror', e => { errors.push(e.message); console.error('[pageerror]', e.stack?.slice(0, 600)); });
   return { browser, page, errors };

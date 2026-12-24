@@ -54,7 +54,11 @@ export function patchShaders() {
   #else
   ` + L.slice(i, j) + `\n#endif\n` + /* glsl */`
   #ifdef LAMPS_IN
-  if ( lamps > 0.001 ) totalEmissiveRadiance += lampLight( cameraPosition - vViewPosition * mat3( viewMatrix ), geometryNormal * mat3( viewMatrix ) ) * diffuseColor.rgb;
+  if ( lamps > 0.001 ) totalEmissiveRadiance += lampLight( cameraPosition - vViewPosition * mat3( viewMatrix ), geometryNormal * mat3( viewMatrix ) ) * diffuseColor.rgb
+  #ifdef STANDARD
+    * ( 1.0 - 0.9 * metalnessFactor )
+  #endif
+    ;
   #endif
   ` + L.slice(j);
   // pools of light from the picture in look/night.js, and the rider's headlight

@@ -1,6 +1,6 @@
 // Picture quality. The level sets what is built; the resolution then follows the measured frame time.
 const LEVELS = [
-  { name: 'low', msaa: 0, shadow: 1024, shadowNear: 22, shadowFar: 110, shadowFarSize: 1024, glow: false, maxPixels: 0.95e6, traffic: 8, mirrors: false, view: 520, detail: 0, shafts: 0, minScale: 0.5 },
+  { name: 'low', msaa: 0, shadow: 1024, shadowNear: 22, shadowFar: 110, shadowFarSize: 1024, glow: false, maxPixels: 0.95e6, traffic: 8, mirrors: false, view: 480, detail: 0, shafts: 0, minScale: 0.5 },
   { name: 'medium', msaa: 0, shadow: 1536, shadowNear: 28, shadowFar: 150, shadowFarSize: 1536, glow: true, maxPixels: 2.1e6, traffic: 11, mirrors: true, view: 700, detail: 1, shafts: 10, minScale: 0.55 },
   { name: 'high', msaa: 0, shadow: 2048, shadowNear: 34, shadowFar: 190, shadowFarSize: 2048, glow: true, maxPixels: 2.1e6, traffic: 14, mirrors: true, view: 900, detail: 2, shafts: 14, minScale: 0.6 },
   { name: 'ultra', msaa: 4, shadow: 3072, shadowNear: 40, shadowFar: 240, shadowFarSize: 3072, glow: true, maxPixels: 4.2e6, traffic: 18, scale: 1, mirrors: true, view: 1200, detail: 3, shafts: 20, minScale: 0.7 },
@@ -13,7 +13,8 @@ export function pickQuality(gl) {
     const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820);
     level = phone ? (/Adreno.*[67]\d\d|Apple/i.test(name) ? 1 : 0) : /RTX|Radeon (RX|Pro)|Apple M|GTX 1[06]/i.test(name) ? 3 : /Arc|GTX|Radeon/i.test(name) ? 2 : /SwiftShader|llvmpipe|HD Graphics [2-5]/i.test(name) ? 0 : 1;
   }
-  return { ...LEVELS[level], level, auto: !q };
+  const phoneNow = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches; // a phone starts with a lighter drawing and earns a finer one
+  return { ...LEVELS[level], level, auto: !q, scale: LEVELS[level].scale ?? (phoneNow ? 0.7 : 0.85), ...(phoneNow ? { maxPixels: Math.min(LEVELS[level].maxPixels, 0.95e6), msaa: 0, mirrors: false } : {}) };
 }
 export const levelNames = LEVELS.map(l => l.name);
 
