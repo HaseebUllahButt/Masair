@@ -21,7 +21,7 @@ try {
   await page.goto('http://127.0.0.1:5200/models.html?shot');
   await page.waitForFunction(() => window.__ready);
   const { url, stats, gpu } = await page.evaluate(async (selected) => {
-    const low = selected[0] === '--low';
+    const low = selected[0] === '--mid' ? 'mid' : selected[0] === '--low';
     if (low) selected.shift();
     const list = selected.length ? selected : low ? window.lods : window.ids;
     const sheet = document.createElement('canvas'),

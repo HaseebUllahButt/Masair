@@ -48,7 +48,7 @@ for (const [id, m] of Object.entries(MODELS)) {
   assert.equal(low.children.length, 1);
 }
 const json = JSON.parse(read('metro.json')),
-  metro = buildMetro(json, {});
+  metro = buildMetro(json, { terrain: { height: ground } });
 let gaps = 0;
 for (const section of metro.children) {
   check(section, section.name || 'station');

@@ -1,3 +1,4 @@
+import * as T from 'three';
 import { vehicle, transport, tyre, trim, windowTint, silver, white } from './vehicle.js';
 
 // Width, height, length, paint, tyre radius, wheelbase, belt line,
@@ -12,238 +13,347 @@ const types = {
   hiace: [1.88, 2.285, 5.38, 0xd4d4ce, 0.35, 3.11, 1.24, 2.62, 2.03, -2.61, -2.52],
 };
 export const cars = Object.fromEntries(
-  Object.entries(types).map(([id, d]) => [id, transport(...d.slice(0, 3), (low) => car(id, d, low))]),
+  Object.entries(types).map(([id, d]) => [id, transport(...d.slice(0, 3), (low) => car(id, d, low), d[3], id)]),
 );
 
 function car(id, [width, h, length, c, r, base, y, f, tf, b, tb], low) {
-  const { wheel, lights, box, quad, rod, finish } = vehicle(low);
-  const van = ['ravi', 'bolan', 'hiace'].includes(id),
-    flat = id === 'mehran' || van;
-  const pickup = id === 'ravi',
-    sedan = id === 'city' || id === 'corolla';
+  const { wheel, lights, box, quad, rod, geo, finish } = vehicle(low);
+  const van = h > 1.6,
+    pickup = id === 'ravi',
+    sedan = length > 4 && !van,
+    alto = id === 'alto',
+    flat = van || id === 'mehran';
   const w = width / 2,
     l = length / 2,
-    t = w * (van ? 0.93 : flat ? 0.87 : 0.807);
+    sill = r * 2 + 0.069;
   const front = base / 2 + (van ? 0.12 : sedan ? 0.08 : 0),
     rear = front - base;
-  const roof = h - (van ? 0.116 : flat ? 0.054 : 0.09);
-  function ring(x, y, z0, z1, ch) {
-    return [
-      [-x + ch, y, z1],
-      [x - ch, y, z1],
-      [x, y, z1 - ch],
-      [x, y, z0 + ch],
-      [x - ch, y, z0],
-      [-x + ch, y, z0],
-      [-x, y, z0 + ch],
-      [-x, y, z1 - ch],
-    ];
-  }
-  function join(a, b, c, key) {
-    a.forEach((p, i) => quad(p, a[(i + 1) % 8], b[(i + 1) % 8], b[i], c, key));
-  }
-  function lid(a, col) {
-    for (const [i, j, k, m] of [
-      [0, 1, 2, 7],
-      [7, 2, 3, 6],
-      [6, 3, 4, 5],
-    ])
-      quad(a[i], a[j], a[k], a[m], col);
-  }
-  const ch = flat ? 0.068 : 0.153;
-  const sill = r * 2 + 0.044;
-  const middle = ring(w, sill, -l + 0.045, l - 0.048, ch);
-  const edge = ring(w * 0.972, y - (van ? 0.035 : 0.135), -l + 0.063, l - 0.09, ch);
-  const shoulder = ring(w * 0.956, y, -l + 0.103, l - 0.111, ch);
-  if (!van)
-    for (const p of [...edge, ...shoulder]) {
-      if (p[2] > 0) p[1] -= id === 'alto' ? 0.095 : 0.068;
-      if (p[2] < 0 && sedan) p[1] += 0.038;
-    }
-  join(shoulder, ring(w * 0.955, y, b, f, 0.064), c);
-  join(middle, edge, c);
-  join(edge, shoulder, c);
-  const belt = ring(w * 0.955, y, b, f, 0.064),
-    rim = ring(t, roof, tb, tf, 0.073);
-  join(belt, rim, low ? windowTint : 0x456977, low ? 'body' : 'glass');
-  lid(belt, trim);
-  const top = ring(t * 0.94, h, tb + 0.057, tf - 0.064, 0.08);
-  join(rim, top, c);
-  lid(top, c);
-  box(0, 0.38, 0, width - 0.37, 0.36, length - 0.26, trim);
-  for (const s of [-1, 1]) {
-    const x = s * w;
-    const end = s > 0 ? l - 0.048 : -l + 0.045;
-    box(0, 0.393, end * 0.963, width - 0.07, 0.33, 0.18, flat && id !== 'hiace' ? trim : c, low ? 0 : 0.069);
-    box(0, 0.4, end + s * 0.048, 0.383, 0.133, 0.023, 0xe2dfc6);
-    if (!low) {
-      box(-0.15, 0.4, end + s * 0.062, 0.072, 0.13, 0.009, 0x336947);
-      for (let i = 0; i < 5; i++) box(0.019 + i * 0.039 - 0.098, 0.404, end + s * 0.062, 0.021, 0.061, 0.01, trim);
-    }
-    const lightH = id === 'alto' ? 0.239 : flat ? 0.156 : 0.122;
-    lights(s * w * 0.694, van ? y - 0.235 : sill + 0.059, l - 0.073, w * 0.432, lightH, false, -0.087);
-    const tall = van && !pickup;
-    lights(
-      s * w * 0.72,
-      pickup ? 0.39 : tall ? 1 : y - 0.133,
-      -l + 0.067,
-      tall ? 0.14 : w * 0.426,
-      tall ? 0.49 : 0.152,
-      true,
-    );
-    if (!low) {
-      box(s * w * 0.85, van ? y - 0.23 : sill + 0.061, l - 0.047, 0.066, 0.089, 0.04, 0xe89128, 0.013);
-      box(
-        s * w * 0.72,
-        pickup ? 0.42 : tall ? 1 : y - 0.129,
-        -l + 0.029,
-        tall ? 0.125 : w * 0.39,
-        0.038,
-        0.016,
-        0xd3c3a7,
-      );
-      box(s * (w + 0.066), y + 0.054, f - 0.17, 0.176, 0.095, 0.13, flat ? trim : c, 0.041);
-      box(s * (w + 0.066), y + 0.054, f - 0.233, 0.125, 0.059, 0.012, silver);
-      for (const [z, q] of [
-        [b, tb],
-        [f, tf],
-      ])
-        rod(
-          [s * (w * 0.955 - 0.031), y, z - 0.032 * Math.sign(z)],
-          [s * (t - 0.034), roof, q - 0.03 * Math.sign(q)],
-          sedan && z < 0 ? 0.073 : 0.048,
-          c,
-          6,
-        );
-      const count = pickup ? 1 : van ? 3 : 2;
-      for (let i = 0; i < count; i++) {
-        const u = i / count,
-          v = (i + 1) / count;
-        const z = f + (b - f) * v,
-          q = tf + (tb - tf) * v;
-        if (i < count - 1) rod([s * w * 0.958, y, z], [s * t, roof, q], 0.044, trim, 5);
-        if (i < 2) {
-          const door = (z + q) * 0.5;
-          box(s * w, y - 0.166, door + 0.166, 0.032, 0.037, 0.15, flat ? trim : silver, 0.012);
-          if (door > rear + 0.33) box(s * w, 0.5 * y + 0.29, door, 0.009, y - 0.58, 0.013, trim);
-          const seat = tf + (tb - tf) * (u + 0.34 / count);
-          box(x * 0.47, y - 0.028, seat, w * 0.62, 0.55, 0.142, trim, 0.065, 'body', -0.11);
-          box(x * 0.47, y + 0.286, seat - 0.028, 0.25, 0.17, 0.133, trim, 0.05);
-        }
+  const sides = [-1, 1],
+    segments = low ? 2 : 8;
+  function panel(fn, u, v, paint, key) {
+    for (let a = 0; a < u; a++)
+      for (let d = 0; d < v; d++) {
+        const left = a / u,
+          right = (a + 1) / u,
+          bot = d / v,
+          top = (d + 1) / v;
+        quad(fn(left, bot), fn(right, bot), fn(right, top), fn(left, top), paint, key);
       }
-      rod([x * 0.958, y, b], [x * 0.958, y, f], 0.018, trim, 5);
-      box(x, sill + 0.022, 0, 0.012, 0.027, length - 0.36, flat ? trim : silver);
-    }
-    let start = -l + 0.045 + ch;
+  }
+  const tint = low ? windowTint : 0x495d65,
+    glazing = low ? 'body' : 'glass';
+  const slope = sedan ? (id === 'city' ? 0.054 : 0.032) : alto ? 0.048 : 0;
+  const belt = (z) => y - slope * z;
+  const glassWidth = (v) => w * (0.954 - (van ? 0.038 : flat ? 0.094 : 0.165) * v ** 1.4);
+  const edgeHeight = (z, v) =>
+    belt(z) * (1 - v) +
+    (h - (van ? 0.126 : flat ? 0.071 : 0.113)) * v +
+    (flat ? 0.006 : 0.029) * Math.sin(v * Math.PI);
+  const corner = flat ? 0.081 : 0.145;
+  const lampHeight = van ? y - 0.234 : alto ? 0.699 : sill + 0.068;
+  // Separate belt, wheel openings and wraparound bumpers.
+  for (const s of sides) {
+    const x = w * s;
+    let start = -l + corner;
+    const skirt = (a, b) =>
+      panel((u, v) => [x, 0.201 + (sill - 0.201) * v, a + (b - a) * u], low ? 1 : 4, low ? 1 : 3, c);
     for (const z of [rear, front]) {
-      wheel(x - s * 0.065, z, r, 0.17);
-      const rad = r + 0.025;
-      box(
-        x * 0.909,
-        (sill + 0.213) / 2,
-        (start + z - rad) / 2,
-        0.18,
-        sill - 0.21,
-        z - rad - start,
-        c,
-        low ? 0 : 0.022,
-      );
+      const rad = r + 0.031;
+      wheel(x - s * 0.078, z, r, 0.172);
+      skirt(start, z - rad);
       start = z + rad;
-      {
-        const segments = low ? 5 : 10;
-        for (let i = 0; i < segments; i++) {
-          const point = (j) => [
-            x,
-            r + rad * Math.sin((j * Math.PI) / segments),
-            z + rad * Math.cos((j * Math.PI) / segments),
-          ];
-          const a = point(i),
-            b = point(i + 1);
-          quad(a, b, [x, sill, b[2]], [x, sill, a[2]], c);
-          if (!low) rod(a, b, 0.013, flat ? trim : c, 5);
+      const arc = (u, d) => [
+        x + s * d * 0.23,
+        r + (rad + d) * Math.sin(u * Math.PI),
+        z - (rad + d) * Math.cos(u * Math.PI),
+      ];
+      panel((u, v) => (v ? [x, sill, arc(u, 0)[2]] : arc(u, 0)), low ? 5 : 14, 1, c);
+      if (!low) {
+        panel((u, v) => arc(u, 0.017 * v), 14, 1, flat ? 0x62615e : 0x727274);
+        panel(
+          (u, v) => {
+            let p = arc(u, 0);
+            p[0] -= s * v * 0.18;
+            return p;
+          },
+          14,
+          1,
+          tyre,
+        );
+      }
+    }
+    skirt(start, l - corner);
+    const side = (u, v) => {
+      const z = (2 * u - 1) * (l - corner);
+      return [x * (1 - 0.046 * v ** 3), sill + (belt(z) - sill) * v, z];
+    };
+    panel(side, low ? 1 : 4, low ? 1 : 4, c);
+    const bumper = (u, v) => [
+      w * (2 * u - 1),
+      0.201 + (belt(s * (l - corner)) - 0.201) * v,
+      s * (l - corner * (2 * u - 1) ** 8),
+    ];
+    panel(bumper, segments, low ? 1 : 3, c);
+    if (!low) {
+      panel(
+        (u, v) => [
+          w * (2 * u - 1),
+          0.207 + v * (flat ? 0.233 : 0.173),
+          s * (l + 0.028 * Math.sin(v * Math.PI) - corner * (2 * u - 1) ** 8),
+        ],
+        10,
+        4,
+        flat && id !== 'hiace' ? trim : c,
+      );
+      panel(
+        (u, v) => [w * (2 * u - 1), 0.241 + v * 0.034, s * (l + 0.026 - corner * (2 * u - 1) ** 8)],
+        10,
+        1,
+        trim,
+      );
+    }
+    const z0 = s > 0 ? f : b,
+      z1 = s > 0 ? tf : tb;
+    const pane = (u, v) => {
+      const a = 2 * u - 1;
+      return [
+        glassWidth(v) * a,
+        edgeHeight(z0, v) + v * 0.034 * (1 - a * a),
+        z0 + (z1 - z0) * v + s * (1 - a * a) * (flat ? 0.028 : 0.075) * Math.sin(v * Math.PI),
+      ];
+    };
+    panel(pane, segments, low ? 1 : 5, tint, glazing);
+    // Bonnet and boot run from the outer shell to the windscreen.
+    panel(
+      (u, v) => {
+        const a = 2 * u - 1;
+        return [
+          a * w * (1 - 0.046 * v),
+          belt(s * (l - corner)) * (1 - v) + belt(z0) * v + (1 - a * a) * 0.033 * Math.sin(v * Math.PI),
+          s * (l - corner * a ** 8) * (1 - v) + z0 * v,
+        ];
+      },
+      segments,
+      low ? 1 : 3,
+      c,
+    );
+    const window = (u, v) => {
+      const z = f + (b - f) * u;
+      return [
+        s * glassWidth(v),
+        edgeHeight(z, v) + v * Math.sin(Math.PI * u) * (h - edgeHeight(z, 1) - 0.034) * 0.33,
+        z * (1 - v) + (tf + (tb - tf) * u) * v,
+      ];
+    };
+    if (!low) {
+      for (const u of [0, 1])
+        panel(
+          (a, v) => {
+            const p = window(u, v);
+            p[0] += s * 0.005;
+            p[2] += (u ? 1 : -1) * a * (u && sedan ? 0.17 : 0.056);
+            return p;
+          },
+          1,
+          5,
+          c,
+        );
+      for (const v of [0, 1])
+        panel(
+          (a, b) => {
+            const p = window(a, v);
+            p[0] += s * 0.006;
+            p[1] += (v ? -1 : 1) * b * 0.013;
+            return p;
+          },
+          6,
+          1,
+          trim,
+        );
+      panel(
+        (u, v) => {
+          const p = pane(u, 1);
+          p[1] -= 0.027 * v;
+          p[2] += s * 0.025 * v;
+          return p;
+        },
+        8,
+        1,
+        c,
+      );
+    }
+    panel(window, low ? 1 : 4, low ? 1 : 4, tint, glazing);
+    for (const u of [0, 1]) {
+      panel(
+        (a, v) => {
+          const p = window(u, v);
+          p[0] += s * 0.004;
+          p[2] += (u ? -1 : 1) * (a - 0.5) * (u && sedan ? 0.197 : 0.087);
+          return p;
+        },
+        1,
+        low ? 1 : 5,
+        c,
+      );
+    }
+    const count = pickup ? 1 : van ? 3 : 2;
+    for (let i = 1; i < count; i++)
+      panel(
+        (u, v) => {
+          const p = window(i / count, v);
+          p[0] += s * 0.007;
+          p[2] += (u - 0.5) * 0.077;
+          return p;
+        },
+        1,
+        low ? 1 : 4,
+        trim,
+      );
+    if (!low) {
+      for (let i = 0; i < count; i++) {
+        const z = f + ((b - f) * (i + 1)) / count;
+        const seam = Math.max(z, rear + 0.345);
+        if (i < 2) {
+          box(x, belt(seam) - 0.123, seam + 0.13, 0.033, 0.026, 0.144, flat ? trim : silver);
+          panel(
+            (u, v) => [x * (1.004 - 0.046 * v ** 3), sill + v * (belt(seam) - sill), seam + 0.007 * u],
+            1,
+            4,
+            0x595858,
+          );
+          if (seam > rear + 0.36) box(x, 0.5 * (sill + 0.231), seam, 0.008, sill - 0.231, 0.007, 0x595858);
+        }
+        const seat = tf + ((tb - tf) * (i + 0.49)) / count;
+        box(x * 0.48, y + 0.032, seat, w * 0.604, 0.41, 0.136, trim);
+        box(x * 0.48, y + 0.273, seat, 0.224, 0.158, 0.117, trim);
+        if (i === 0 && s < 0) {
+          rod([x * 0.48, y - 0.018, seat + 0.118], [x * 0.48, y + 0.186, seat + 0.148], 0.146, 0x586980, 9);
+          rod([x * 0.48, y + 0.183, seat + 0.144], [x * 0.48, y + 0.335, seat + 0.152], 0.088, 0x985e41, 9);
+          rod([x * 0.48, y + 0.297, seat + 0.144], [x * 0.48, y + 0.359, seat + 0.147], 0.093, tyre, 9);
+        }
+      }
+      box(x + s * 0.055, belt(f) + 0.026, f - 0.134, 0.192, 0.102, 0.139, flat ? trim : c, 0.042);
+      box(x + s * 0.055, belt(f) + 0.026, f - 0.207, 0.131, 0.061, 0.014, silver);
+      box(x, 0.228, (rear + front) / 2, 0.013, 0.038, base - 2 * r - 0.062, trim);
+      rod([s * w * 0.82, belt(f) + 0.019, f], [s * w * 0.09, belt(f) + 0.052, f - 0.026], 0.009, tyre, 5);
+      if (van && !pickup) {
+        box(s * w * 0.77, h + 0.06, -0.197, 0.028, 0.036, length * 0.65, trim);
+        for (let j = 0; j < 4; j++) {
+          const z = (j / 3 - 0.5) * length * 0.61 - 0.197;
+          box(s * w * 0.77, h, z, 0.034, 0.156, 0.045, trim);
+          if (s > 0) box(0, h + 0.081, z, width * 0.81, 0.03, 0.034, silver);
         }
       }
     }
-    box(
-      x * 0.909,
-      (sill + 0.213) / 2,
-      (start + l - 0.048 - ch) / 2,
-      0.18,
-      sill - 0.21,
-      l - 0.048 - ch - start,
-      c,
-      low ? 0 : 0.025,
-    );
-  }
-  if (!low) {
-    if (!pickup) box(0, van ? 0.82 : y - 0.141, -l + 0.043, 0.41, 0.156, 0.034, 0xe2dfc6, 0.015);
-    if (!pickup) box(0, van ? 0.938 : y - 0.04, -l + 0.043, width * 0.59, 0.028, 0.037, silver);
-    for (const side of [-1, 1]) {
-      if (sedan || id === 'alto') {
-        const z = l - 0.067;
-        quad(
-          [side * w * 0.55, sill, z],
-          [side * w * 0.918, sill, z + 0.012],
-          [side * w * 0.98, sill + 0.147, z - 0.26],
-          [side * w * 0.74, sill + 0.124, z - 0.053],
-          0xf5edcc,
-          'headlights',
-        );
-        quad(
-          [side * w * 0.57, y - 0.2, -z],
-          [side * w * 0.935, y - 0.2, -z],
-          [side * w * 0.99, y - 0.077, -z + 0.31],
-          [side * w * 0.57, y - 0.057, -z],
-          0xd82a2b,
-          'taillights',
-        );
-        box(side * w * 0.746, 0.364, l - 0.006, 0.21, 0.081, 0.031, tyre, 0.014);
-        box(side * w * 0.746, 0.363, l + 0.011, 0.081, 0.032, 0.016, silver);
+    const tall = van && !pickup,
+      high = alto ? 0.214 : sedan ? 0.104 : 0.145;
+    const rearY = pickup ? 0.342 : tall ? y - 0.09 : alto ? 0.411 : belt(b) - 0.143;
+    for (const d of sides) {
+      const lx = s * w * (d < 0 && tall ? 0.841 : 0.69),
+        ly = d < 0 ? rearY : lampHeight;
+      const lw = d < 0 && tall ? 0.124 : w * (sedan ? 0.514 : 0.426),
+        lh = d < 0 && tall ? 0.461 : d < 0 ? 0.127 : high;
+      if (!low) box(lx, ly, d * (l - 0.027), lw + 0.024, lh + 0.021, 0.064, trim);
+      lights(lx, ly, d * (l - 0.003), lw, lh, d < 0);
+      if (!low) {
+        box(lx, ly - 0.019, d * (l + 0.031), lw * 0.8, 0.017, 0.007, d < 0 ? 0xe1b9ad : silver);
+        if (sedan || alto) {
+          const key = d < 0 ? 'taillights' : 'headlights';
+          panel(
+            (u, v) => [
+              s * (w * (0.887 + 0.116 * Math.sin((u * Math.PI) / 2))),
+              ly + lh * (v - 0.5) * (1 - u * 0.62) + u * (sedan ? 0.077 : 0.048),
+              d * (l - 0.014 - u * 0.309),
+            ],
+            5,
+            1,
+            d < 0 ? 0xb71022 : 0xeddbac,
+            key,
+          );
+        }
       }
-      if (id === 'hiace' || id === 'bolan') box(w * side, y - 0.22, -0.64, 0.028, 0.036, 0.97, silver);
-      rod([side * w * 0.85, y + 0.03, f - 0.054], [side * w * 0.064, y + 0.068, f - 0.078], 0.012, tyre, 5);
-      if (!flat) rod([side * w * 0.56, sill + 0.076, l - 0.122], [side * w * 0.674, y, f], 0.009, silver, 4);
+    }
+    const py = s < 0 && !pickup && !alto ? y - 0.202 : 0.366;
+    box(0, py, s * (l + 0.03), 0.382, 0.139, 0.023, 0xebe4cd);
+    if (!low) {
+      box(-0.153, py, s * (l + 0.043), 0.066, 0.121, 0.006, 0x297458);
+      for (let j = 0; j < 6; j++) box(-0.092 + j * 0.045, py, s * (l + 0.044), 0.022, 0.065, 0.006, trim);
+      if (s < 0 && !pickup) box(0, py + 0.103, -l - 0.012, width * 0.478, 0.025, 0.041, flat ? trim : silver);
     }
   }
-  const grilleY = van ? y - 0.238 : sill + 0.066;
-  box(0, grilleY, l - 0.045, w * 0.907, 0.165, 0.052, trim);
-  box(0, 0.324, l + 0.003, w * 0.93, 0.11, 0.023, tyre);
-  if (!low)
+  panel(
+    (u, v) => {
+      const a = 2 * u - 1,
+        z = tb + v * (tf - tb);
+      return [
+        a * glassWidth(1),
+        edgeHeight(z, 1) +
+          (1 - a * a) * 0.034 +
+          (h - edgeHeight(z, 1) - 0.034) * Math.sin(v * Math.PI) * (1 - 0.67 * a * a),
+        z,
+      ];
+    },
+    segments,
+    low ? 2 : 8,
+    c,
+  );
+  box(0, 0.341, 0, width - 0.41, 0.311, length - 0.214, trim);
+  box(0, y - 0.03, (f + b) / 2, width * 0.86, 0.059, f - b, trim);
+  box(0, lampHeight, l + 0.005, w * 0.911, 0.133, 0.028, trim);
+  box(0, 0.321, l + 0.014, w * 0.93, 0.137, 0.038, tyre);
+  if (!low) {
     for (let i = 0; i < 4; i++)
       box(
         0,
-        grilleY + 0.066 - i * 0.043,
-        l - 0.016,
-        w * 0.887,
-        i === 0 ? 0.024 : 0.009,
-        0.009,
-        sedan || i === 0 ? silver : 0x616360,
+        lampHeight + 0.058 - i * 0.035,
+        l + 0.021,
+        w * 0.882,
+        i === 0 ? 0.022 : 0.007,
+        0.011,
+        i === 0 ? silver : 0x666666,
       );
+    if (!pickup) box(0, h - 0.098, tb - 0.039, 0.284, 0.029, 0.048, 0xa80713, 0, 'taillights');
+  }
   if (pickup) {
-    box(0, y + 0.02, -0.682, width - 0.15, 0.038, 1.69, 0x87898a);
-    for (const s of [-1, 1]) box(s * (w - 0.042), y + 0.105, -0.7, 0.064, 0.215, 1.8, c);
-    box(0, y + 0.105, -l + 0.042, width, 0.215, 0.074, c);
-    for (let j = 0; j < 6; j++) box(0, 1.12 + j * 0.085, 0.16, width - 0.1, 0.031, 0.031, trim);
+    box(0, y + 0.017, -0.686, width - 0.151, 0.033, 1.703, 0x888987);
+    for (const s of sides) box(s * (w - 0.04), y + 0.086, -0.696, 0.069, 0.172, 1.78, c);
+    box(0, y + 0.089, -l + 0.04, width, 0.178, 0.073, c);
+    if (!low) for (let j = 0; j < 6; j++) box(0, 1.111 + j * 0.081, 0.171, width - 0.12, 0.022, 0.033, trim);
+  }
+  if (!low) {
+    // Windshield seal, boot lip, recessed plate surround and lower air opening.
+    box(0, 0.403, l + 0.009, width * 0.71, 0.078, 0.044, trim);
+    box(0, 0.395, l + 0.023, 0.387, 0.135, 0.006, 0xeee6cd);
+    if (!pickup) box(0, h - 0.076, tb - 0.037, width * 0.737, 0.032, 0.092, c, 0.012);
+    if (sedan) {
+      box(0, belt(b) - 0.035, -l + 0.035, width * 0.788, 0.042, 0.087, c, 0.019);
+      box(0, lampHeight + 0.086, l - 0.004, w * 1.152, id === 'city' ? 0.047 : 0.019, 0.053, silver);
+    }
+    if (alto) for (let i = 0; i < 4; i++) box(0.143 + i * 0.043, lampHeight, l + 0.04, 0.024, 0.124, 0.027, tyre);
+    if (van) for (let i = -2; i <= 2; i++) box(i * 0.186, 0.535, l + 0.017, 0.16, 0.028, 0.02, trim);
   }
   const group = finish();
-  // Pull back the corners and crown the roof. Leave wheels circular.
   for (const mesh of group.children) {
     if (mesh.name.startsWith('wheel')) continue;
     const g = mesh.geometry,
-      p = g.attributes.position;
+      { position: p, color: colors } = g.attributes;
+    const dust = new T.Color(0xa58b6e);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),
-        u = Math.min(1, Math.abs(x / w)),
+        z = p.getZ(i),
         v = p.getY(i),
-        z = p.getZ(i);
-      const nearEnd = Math.max(0, 1 - (l - Math.abs(z)) / (van ? 0.24 : 0.52));
-      const roofBlend = Math.max(0, (v - y) / (h - y));
-      const push = Math.min(0.98, nearEnd) * u * u * (flat ? 0.043 : id === 'alto' ? 0.119 : sedan ? 0.14 : 0.087);
-      p.setZ(i, z - Math.sign(z) * push);
-      p.setX(i, x * (1 - (flat ? 0.012 : 0.049) * nearEnd));
-      const slope = sedan ? (id === 'city' ? 0.052 : 0.032) : id === 'alto' ? 0.048 : 0;
-      const beltBlend = Math.min(1, Math.max(0, (v - sill + 0.135) / 0.32));
-      p.setY(i, v - (flat ? 0.027 : 0.067) * u * u * roofBlend - slope * z * beltBlend * (1 - roofBlend));
+        u = Math.abs(x / w);
+      const bend = Math.max(0, 1 - (l - Math.abs(z)) / (van ? 0.28 : 0.539));
+      p.setZ(i, z - Math.sign(z) * bend * u * u * (flat ? 0.041 : alto ? 0.115 : 0.144));
+      p.setX(i, x * (1 - (flat ? 0.015 : 0.047) * bend) * (1 - 0.041 * Math.max(0, 1 - v / 0.388) ** 2));
+      const endRoll = Math.min(1, bend) ** 2 * (flat ? 0.027 : alto ? 0.142 : 0.089);
+      const round = Math.min(1, Math.max(0, (v - 0.31) / 0.46));
+      p.setY(i, v - endRoll * round * (z > 0 ? 1 : 0.42));
+      if (v < 0.459) {
+        const a = 0.16 * (1 - v / 0.46);
+        const tint = new T.Color().fromBufferAttribute(colors, i).lerp(dust, a);
+        colors.setXYZ(i, tint.r, tint.g, tint.b);
+      }
     }
     g.computeVertexNormals();
   }

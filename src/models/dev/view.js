@@ -44,7 +44,7 @@ window.show = async (id, v = 0, low = false) => {
   }
   const model = MODELS[id];
   if (loaded !== key) {
-    current = (low && model.lod ? model.lod : model.build)();
+    current = (low === 'mid' ? model.mid : low && model.lod ? model.lod : model.build)();
     scene.add(current);
     loaded = key;
   }
@@ -85,5 +85,9 @@ sel.onchange = () => window.show(sel.value);
 if (query.has('shot')) document.querySelector('aside').hidden = true;
 window.ids = Object.keys(MODELS);
 window.lods = window.ids.filter((id) => MODELS[id].lod);
-await window.show(query.get('m') || 'pier', Number(query.get('view') || 0), query.has('low'));
+await window.show(
+  query.get('m') || 'pier',
+  Number(query.get('view') || 0),
+  query.has('mid') ? 'mid' : query.has('low'),
+);
 window.__ready = true;

@@ -1,3 +1,4 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from 'three';
 import { kit, entry } from './kit.js';
 export const tyre = 0x211f20,
@@ -16,7 +17,7 @@ export function vehicle(low) {
       const a = (low ? x : 0) + offset,
         b = low ? r : 0,
         c = low ? z : 0;
-      function disc(rad, d, color, n = low ? 10 : 24) {
+      function disc(rad, d, color, n = low ? 8 : 16) {
         w.rod([a - d / 2, b, c], [a + d / 2, b, c], rad, color, n);
       }
       if (bike && low) {
@@ -28,12 +29,12 @@ export function vehicle(low) {
           w.box(a, b, c, 0.019, 0.019, 2 * r - width, silver, 0, 'body', (i * Math.PI) / 3);
       } else if (bike) {
         w.geo(
-          new T.TorusGeometry(r - width * 0.47, width * 0.47, 8, 24).rotateY(Math.PI / 2).translate(a, b, c),
+          new T.TorusGeometry(r - width * 0.47, width * 0.47, 5, 16).rotateY(Math.PI / 2).translate(a, b, c),
           tyre,
         );
-        w.geo(new T.TorusGeometry(r - width, 0.014, 5, 24).rotateY(Math.PI / 2).translate(a, b, c), silver);
-        for (let i = 0; i < 20; i++) {
-          const t = (i * Math.PI) / 10;
+        w.geo(new T.TorusGeometry(r - width, 0.014, 4, 16).rotateY(Math.PI / 2).translate(a, b, c), silver);
+        for (let i = 0; i < 12; i++) {
+          const t = (i * Math.PI) / 6;
           w.rod(
             [a + 0.027 * (i % 2 ? 1 : -1), b, c],
             [a, b + (r - width) * Math.sin(t), c + (r - width) * Math.cos(t)],
@@ -72,6 +73,20 @@ export function vehicle(low) {
     }
   }
   function lights(x, y, z, w, h, rear = false, rx = 0) {
+    if (!low) {
+      for (const s of x === 0 ? [-1, 1] : [Math.sign(x)])
+        k.box(
+          x + s * w * 0.49,
+          y,
+          z + (rear ? -0.014 : 0.014),
+          Math.min(0.071, w * 0.23),
+          h * 0.72,
+          0.058,
+          0xcb5710,
+          0,
+          'indicator',
+        );
+    }
     k.box(
       x,
       y,
@@ -79,25 +94,184 @@ export function vehicle(low) {
       w,
       h,
       0.065,
-      rear ? 0xdb2424 : 0xfff6cf,
-      low ? 0 : h * 0.2,
+      rear ? 0xb21121 : 0xd3dcd8,
+      0,
       low ? 'body' : rear ? 'taillights' : 'headlights',
       rx,
     );
   }
   function finish() {
-    return k.finish(group);
+    k.finish(group);
+    if (!low) wireLamps(group);
+    return group;
   }
   return { ...k, wheel, lights, finish, low };
 }
-export function transport(width, height, length, make) {
-  return entry(
+// Lamp channels share two draws. Alpha distinguishes clear glass from the headlamp lenses.
+const lightCache = new WeakMap();
+// Named controls drive the shared shader without splitting lenses into extra draw calls.
+export function lampMaterials(group) {
+  if (!lightCache.has(group)) setVehicleLights(group);
+  const value = lightCache.get(group);
+  if (!value.controls)
+    value.controls = Object.fromEntries(
+      ['head', 'brake', 'indicator', 'hazard'].map((name, i) => {
+        const material = new T.MeshStandardMaterial({ name });
+        Object.defineProperty(material, 'emissiveIntensity', {
+          get: () => value.getComponent(i),
+          set: (n) => value.setComponent(i, n),
+        });
+        return [name, material];
+      }),
+    );
+  return value.controls;
+}
+function lightMaterial(name, values) {
+  const front = name === 'headlights';
+  const material = new T.MeshStandardMaterial({
+    name,
+    vertexColors: true,
+    roughness: 0.21,
+    side: T.DoubleSide,
+    transparent: front,
+    depthWrite: !front,
+    forceSinglePass: true,
+  });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.vehicleLights = { value: values };
+    shader.vertexShader =
+      'attribute vec4 lampMask; varying vec4 vLamp;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLamp=lampMask;');
+    shader.fragmentShader =
+      'uniform vec4 vehicleLights; varying vec4 vLamp;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `
+    float signal=max(vehicleLights.w,max(0.,vehicleLights.z*sign(vLamp.z)));
+    totalEmissiveRadiance+=vColor.rgb*(vehicleLights.x*(vLamp.x*2.+vLamp.y*.52)+vehicleLights.y*vLamp.y*3.+signal*abs(vLamp.z)*4.);
+  `,
+      );
+  };
+  return material;
+}
+function wireLamps(group) {
+  const values = new T.Vector4();
+  for (const name of ['headlights', 'taillights']) {
+    const front = name === 'headlights';
+    const parts = group.children.filter((m) => m.name === name || m.name === (front ? 'glass' : 'indicator'));
+    if (!parts.length) continue;
+    const geometries = parts.map((m) => {
+      const g = m.geometry,
+        { position: p, color: c } = g.attributes;
+      const rgba = [],
+        mask = [];
+      for (let i = 0; i < p.count; i++) {
+        rgba.push(c.getX(i), c.getY(i), c.getZ(i), m.name === 'glass' ? 0.62 : 1);
+        mask.push(
+          +(m.name === 'headlights'),
+          +(m.name === 'taillights'),
+          m.name === 'indicator' ? Math.sign(p.getX(i)) : 0,
+          0,
+        );
+      }
+      g.setAttribute('color', new T.Float32BufferAttribute(rgba, 4));
+      g.setAttribute('lampMask', new T.Float32BufferAttribute(mask, 4));
+      group.remove(m);
+      return g;
+    });
+    const mesh = new T.Mesh(mergeGeometries(geometries), lightMaterial(name, values));
+    mesh.name = name;
+    group.add(mesh);
+  }
+}
+// A cloned vehicle starts with shared materials. Allocate its private controls only once.
+export function setVehicleLights(group, { head = 0, brake = 0, indicator = 0, hazard = 0 } = {}) {
+  let v = lightCache.get(group);
+  if (!v) {
+    v = new T.Vector4();
+    lightCache.set(group, v);
+    for (const m of group.children) if (m.geometry?.attributes.lampMask) m.material = lightMaterial(m.name, v);
+  }
+  v.set(head, brake, indicator, hazard);
+}
+function distant(width, h, l, color, shape) {
+  const { box, quad, finish } = kit(),
+    w = width / 2,
+    f = l / 2;
+  if (shape === 'qingqi' || (width < 1.44 && h > 1.64 && l < 3.2)) {
+    const cabin = width > 1;
+    box(0, h * 0.38, 0, width * 0.49, 0.37, l * 0.73, color);
+    box(0, h * 0.63, cabin ? 0.2 : 0, 0.4, 0.57, 0.32, 0x8f806e);
+    box(0, h * 0.85, cabin ? 0.24 : 0.04, 0.26, 0.28, 0.28, trim);
+    if (cabin) {
+      box(0, 0.79, -f * 0.45, width, 0.86, l * 0.52, color);
+      box(0, h - 0.09, -f * 0.45, width, 0.16, l * 0.53, trim);
+    }
+    for (const z of [-1, 1]) box(0, 0.302, z * (f - 0.31), z < 0 && cabin ? width : 0.13, 0.604, 0.57, tyre);
+    return finish();
+  }
+  const van = h > 1.6,
+    pick = shape === 'ravi',
+    sedan = l > 4 && !van,
+    truck = shape === 'bedford';
+  const r = width > 2 ? 0.5 : width * 0.18,
+    y = van ? h * 0.58 : 0.88;
+  const sections = [
+    [-f, 0.92, y * 0.93],
+    [-f * 0.91, 1, y],
+    [f * 0.89, 1, y],
+    [f, 0.91, y * 0.82],
+  ];
+  function shell(rows, bottom, paint, roof) {
+    for (let i = 1; i < rows.length; i++) {
+      const [a, b, c] = rows[i - 1],
+        [d, e, g] = rows[i];
+      for (const s of [-1, 1])
+        quad([s * w * b, bottom, a], [s * w * e, bottom, d], [s * w * e, g, d], [s * w * b, c, a], paint);
+      quad([-w * b, c, a], [w * b, c, a], [w * e, g, d], [-w * e, g, d], roof);
+    }
+    for (const [z, x, t] of [rows[0], rows.at(-1)])
+      quad([-w * x, bottom, z], [w * x, bottom, z], [w * x, t, z], [-w * x, t, z], paint);
+  }
+  shell(sections, r * 0.67, color, color);
+  shell(
+    [
+      [pick ? 0.19 : -f * (sedan ? 0.74 : 0.96), 0.89, y + 0.02],
+      [pick ? 0.25 : -f * (sedan ? 0.46 : 0.84), 0.8, h],
+      [f * (van ? 0.79 : 0.22), 0.8, h],
+      [f * (van ? 0.97 : 0.54), 0.89, y + 0.02],
+    ],
+    y - 0.055,
+    truck ? 0x166568 : windowTint,
+    color,
+  );
+  for (const s of [-1, 1]) {
+    for (const z of [-1, 1]) {
+      box(s * (w - 0.085), r, z * f * 0.62, 0.18, r * 2, r * 1.94, tyre);
+      const x = s * w * 0.68,
+        t = z * (f + 0.002);
+      quad(
+        [x - 0.106, y * 0.66, t],
+        [x + 0.106, y * 0.66, t],
+        [x + 0.106, y * 0.79, t],
+        [x - 0.106, y * 0.79, t],
+        z < 0 ? red : white,
+      );
+    }
+  }
+  return finish();
+}
+
+export function transport(width, height, length, make, color = white, shape = '') {
+  const model = entry(
     width,
     height,
     length,
     () => make(false),
-    () => make(true),
+    () => distant(width, height, length, color, shape),
   );
+  model.mid = entry(width, height, length, () => make(true)).build;
+  return model;
 }
 
 export function bus(low, coach = false) {
