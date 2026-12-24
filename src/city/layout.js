@@ -64,6 +64,10 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
   const box = (e, u0, u1, d0, d1) => rect(e.a[0], e.a[1], e.rx, e.rz, u0, u1, d0, d1);
   const fronts = plots.flatMap(p => p.E.filter(e => e.street && e.hide < p.h - 2.5).map(e => ({ p, e }))).sort((a, b) => (b.e === b.p.main) - (a.e === a.p.main) || b.e.len - a.e.len);
   for (const { p, e } of fronts) {
+    // The last shop can be much closer to the corner than 1% of a long wall.
+    for(const u of [.17,e.len-.17])for(let d=.15;d<e.inner;d+=.15){
+      if(!inside(p.poly,e.a[0]+e.rx*u-e.nx*d,e.a[1]+e.rz*u-e.nz*d)){e.inner=Math.max(.16,d-.15);break;}
+    }
     e.space = Math.min(...[0, .25, .5, .75, 1].map(t => roadRoom(e.a[0] + e.rx * e.len * t, e.a[1] + e.rz * e.len * t)));
     for (const d of [2.1, 1.7, 1.3, .95, .4]) if (d <= e.space && claims.take(box(e, 0, e.len, .02, d), e.g - .5, e.g + 3.3, 'front', p.id, own(p))) { e.dg = d; break; }
     for (const d of [1.56, .8, .5, .2]) if (d <= e.space && claims.take(box(e, 0, e.len, .02, d), e.g + 2.9, e.g + p.h + 1.2, 'front', p.id, own(p))) { e.du = d; break; }
@@ -94,14 +98,23 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
   for (const { Q, spot, tag } of sides) { let from = null; const end = s => { if (from != null && s - from > 17) walks.push({ side: tag, s0: from + 1, s1: s - 3 }); from = null; };
     for (let s = 6; s < Q.length - 6; s += 2) { const q = spot(s, 1.1), poly = rect(q.x, q.z, q.rx, q.rz, -1.05, 1.05, -.68, .68), o = net.near(q.x, q.z, SIDE), g = net.near(q.x, q.z), ok = q.flat && g.e > .95 && (!o || o.e > 1.1 || Math.abs(o.y - q.y) > 3) && claims.take(poly, q.y - .1, q.y + 2, 'walk', 'walk' + tag, c => c.tag === 'walk' && c.own === 'walk' + tag); if (ok) from ??= s; else end(s); } end(Q.length - 6); }
 
+  // Keep the lowest strand above the full width of every junction.
+  const lowCable=(a,b,lo,margin)=>{
+    const steps=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1]));
+    for(let j=0;j<=steps;j++){
+      const t=j/(steps||1);
+      if(net.onOther(a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),lo,null,margin,5.35))return true;
+    }
+    return false;
+  };
   // ---- poles and wires
   for (const { Q, spot, tag } of sides) { let last = null;
     for (let k = 0; k * STEP + 9 < Q.length - 4; k++) { let e = null; const R = dice(tag + 'pole' + k); for (const ds of [0, 5, -5, 10, -10]) { const s = k * STEP + 9 + ds; if (s < 4 || s > Q.length - 5) continue; for (const o of [2.25, 3.1, 4.6, 7]) { const q = spot(s, o); if (!q.flat && o < 4) continue; const it = put(k % 9 === 4 && o > 2.2 ? 'transformer' : 'pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }) ?? put('pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }); if (it) { e = { it, q, s, R }; break; } } if (e) break; }
       if (e && last && e.s - last.s < STEP * 1.7) { const a = last.it, b = e.it, l = Math.hypot(b.x - a.x, b.z - a.z), rx = (b.x - a.x) / l, rz = (b.z - a.z) / l, N = 4, ps = []; let ok = true; // the bundle hangs in four boxes between two poles
-        for (let i = 0; i < N && ok; i++) { const t0 = i / N, t1 = (i + 1) / N, h = t => a.y + (b.y - a.y) * t, sag = t => 1.35 * 4 * t * (1 - t), lo = Math.min(h(t0) + 6.5 - Math.max(sag(t0), sag(t1), i === 1 || i === 2 ? 1.35 : 0), h(t1) + 6.5 - Math.max(sag(t0), sag(t1), i === 1 || i === 2 ? 1.35 : 0)), P = rect(a.x + rx * l * t0, a.z + rz * l * t0, rx, rz, i ? 0 : .45, l / N - (i === N - 1 ? .45 : 0), -.95, .95); if (claims.hit(P, lo, Math.max(h(t0), h(t1)) + 9.5, c => c.tag === 'pole' || c.tag === 'transformer' || c.tag === 'wire')) ok = false; else ps.push([P, lo, Math.max(h(t0), h(t1)) + 9.5]); }
+        for (let i = 0; i < N && ok; i++) { const t0 = i / N, t1 = (i + 1) / N, h = t => a.y + (b.y - a.y) * t, sag = t => 1.35 * 4 * t * (1 - t), lo = Math.min(h(t0) + 6.5 - Math.max(sag(t0), sag(t1), i === 1 || i === 2 ? 1.35 : 0), h(t1) + 6.5 - Math.max(sag(t0), sag(t1), i === 1 || i === 2 ? 1.35 : 0)), P = rect(a.x + rx * l * t0, a.z + rz * l * t0, rx, rz, i ? 0 : .45, l / N - (i === N - 1 ? .45 : 0), -1.2, 1.2); if (lowCable([a.x+rx*l*t0,a.z+rz*l*t0],[a.x+rx*l*t1,a.z+rz*l*t1],lo,1.25)||claims.hit(P, lo, Math.max(h(t0), h(t1)) + 9.5, c => c.tag === 'pole' || c.tag === 'transformer' || c.tag === 'wire')) ok = false; else ps.push([P, lo, Math.max(h(t0), h(t1)) + 9.5]); }
         if (ok) { for (const p of ps) claims.add(...p, 'wire', 'wire' + tag); const w = { a, b, seed: tag + k }; wires.push(w); cell(a.x, a.z).wires.push(w); } }
       last = e; if (!e) continue; // service cables from the pole to the houses
-      const near = fronts.filter(f => f.e.g != null && Math.abs(f.e.a[0] - e.it.x) < 26 && Math.abs(f.e.a[1] - e.it.z) < 26); for (let i = 0, n = R.of([1, 2, 3, 4]); i < n && near.length; i++) { const { p, e: w } = R.of(near), u = w.len * R.in(.1, .9), x = w.a[0] + w.rx * u + w.nx * .03, z = w.a[1] + w.rz * u + w.nz * .03, dx = x - e.it.x, dz = z - e.it.z, l = Math.hypot(dx, dz), v = w.g + Math.min(p.h - .4, R.in(3.7, 6.2)); if (l < 2 || l > 24 || (dx * w.nx + dz * w.nz) / l > -.25) continue; const y0 = e.it.y + 6.6, P = rect(e.it.x + dx / l * .5, e.it.z + dz / l * .5, dx / l, dz / l, 0, l - .6, -.32, .32); if (claims.hit(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, c => c.tag === 'wire' || c.own === p.id && c.tag !== 'plot')) continue; claims.add(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, 'wire', 'wire' + tag).to = p.id; cell(e.it.x, e.it.z).wires.push({ a: e.it, to: [x, v, z], seed: tag + k + 'd' + i }); } } }
+      const near = fronts.filter(f => f.e.g != null && Math.abs(f.e.a[0] - e.it.x) < 26 && Math.abs(f.e.a[1] - e.it.z) < 26); for (let i = 0, n = R.of([1, 2, 3, 4]); i < n && near.length; i++) { const { p, e: w } = R.of(near), u = w.len * R.in(.1, .9), x = w.a[0] + w.rx * u + w.nx * .03, z = w.a[1] + w.rz * u + w.nz * .03, dx = x - e.it.x, dz = z - e.it.z, l = Math.hypot(dx, dz), v = w.g + Math.min(p.h - .4, R.in(3.7, 6.2)); if (l < 2 || l > 24 || (dx * w.nx + dz * w.nz) / l > -.25) continue; const y0 = e.it.y + 6.6, P = rect(e.it.x + dx / l * .5, e.it.z + dz / l * .5, dx / l, dz / l, 0, l - .6, -.65, .65); if (lowCable([e.it.x,e.it.z],[x,z],Math.min(v,y0)-.6,.55)||claims.hit(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, c => c.tag === 'wire' || c.own === p.id && c.tag !== 'plot')) continue; claims.add(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, 'wire', 'wire' + tag).to = p.id; cell(e.it.x, e.it.z).wires.push({ a: e.it, to: [x, v, z], seed: tag + k + 'd' + i }); } } }
 
   // ---- shelters with people waiting: one near every stop on the map, on its own side
   const stops = data.flatMap(d => d.d.points).filter(p => p.kind === 'bus_stop'), seen = [];
