@@ -37,7 +37,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
       const d=Math.hypot(u-x,w-z);
       if(!d)continue;
       const width=rib.hwAt?.(rib.s[i-1])??rib.hw;
-      const extent=width+(y<h?2.3:1.25);
+      const extent=width+(Math.abs(y-h)<1.15?4.1:y<h?2.3:1.25);
       claims.add(rect(x,z,(u-x)/d,(w-z)/d,-.5,d+.5,-extent,extent),Math.min(y,v,h)-2,Math.max(y,v,h)+2,'retaining wall');
     }
   }
@@ -148,7 +148,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge }) {
   // ---- floor in front of the shops and the lane behind the strip
   for (const { p, e } of fronts) if (p.shopish && e.room > 1) { const m = [e.a[0] + e.rx * e.len / 2, e.a[1] + e.rz * e.len / 2]; let to=Math.min(e.room-.1,9.5);
     // Stop the paving before station stairs, piers and retaining walls.
-    while(to>.5 && claims.hit(box(e,0,e.len,0,to),e.g-2,e.g+2,c=>!/metro|retaining wall/.test(c.tag)))to-=.5;
+    while(to>.5 && (!offRoad(box(e,0,e.len,0,to),.35)||claims.hit(box(e,0,e.len,0,to),e.g-2,e.g+2,c=>!/metro|retaining wall/.test(c.tag))))to-=.5;
     if(to>.5)cell(...m).floor.push({e,p,to}); }
   for (const { Q, spot, free, tag } of sides) for (let k = 0; k * 5 < Q.length - 12; k++) { const R = dice(tag + 'ground' + k), s = 6 + k * 5 + R.in(-2, 2), w = free(s); if (w < 5 || !R.is(.6)) continue; const r = R.in(.7, 1.9), q = spot(s, R.in(3.6 + r, Math.max(3.7 + r, Math.min(16, w - r)))); if (!q.flat || claims.at(q.x, q.z, c => /plot|landmark|lane/.test(c.tag)) || claims.hit(rect(q.x, q.z, q.dx, q.dz, -r * 1.5, r * 1.5, -r, r), q.y - .5, q.y + .1, c => !/plot|landmark|lane|metro|retaining wall/.test(c.tag)) || !offRoad(rect(q.x, q.z, q.dx, q.dz, -r * 1.5, r * 1.5, -r, r), .3)) continue; cell(q.x, q.z).floor.push({ patch: r, x: q.x, z: q.z, dx: q.dx, dz: q.dz, seed: tag + k, lift: (k % 5) * .004 }); }
   // ---- greenery wherever the map leaves an open patch, and in the parks

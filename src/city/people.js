@@ -20,7 +20,7 @@ function loft(M, rings, sides, slot, part, weigh, shadeAt) {
 let COL = [];
 /** the shape of one kind. low = for the distance. colours = fixed colours instead of colour slots */
 export function body(k, low = false, colours = null) {
-  const M = new Mesh(2048), n = low ? 5 : 9, a = low ? 3 : 6, S = SLOT, P = PART; COL = colours ?? []; const kind = KINDS[k], child = k >= 6, fem = kind === 'woman' || kind === 'chadar' || kind === 'girl', trousers = kind === 'youth' || kind === 'boy';
+  const M = new Mesh(2048); M.raw = true; const n = low ? 5 : 9, a = low ? 3 : 6, S = SLOT, P = PART; COL = colours ?? []; const kind = KINDS[k], child = k >= 6, fem = kind === 'woman' || kind === 'chadar' || kind === 'girl', trousers = kind === 'youth' || kind === 'boy';
   // legs: loose shalwar gathered at the ankle, or trousers
   for (const s of [-1, 1]) { const T = s < 0 ? P.thighL : P.thighR, H = s < 0 ? P.shinL : P.shinR, x = J.hx * s, w = trousers ? .072 : .1, e = trousers ? .058 : .092;
     loft(M, [[J.knee - .02, e * (low && !trousers ? .85 : 1), e * (low && !trousers ? .85 : 1.05), .01, x * 1.06], [.68, w * (trousers ? .95 : low ? .72 : .9), w * (trousers ? 1 : low ? .7 : .92), .005, x * 1.03], [J.hip + (trousers ? .02 : 0), w * (trousers ? 1 : .72), w * (trousers ? 1.1 : .72), 0, x]], a, S.legs, T, null, () => .8);

@@ -1,7 +1,7 @@
 // The facade kit. Turns one plot into a Pindi building. lod 0 = near the rider, 1 = same building without the
 // small parts, 2 = far block. Every choice comes from the plot id, so all three agree. How far a wall may
 // reach out (e.dg at shop height, e.du above, e.ds on side walls) comes from layout.js.
-import { L, Frame, dice, clip } from './mesh.js';
+import { L, Frame, dice, clip, atNight, chance } from './mesh.js';
 import { groupOf, signKey } from './kinds.js';
 import { split, CIVIC } from './plots.js';
 import { area, inside } from './claims.js';
@@ -16,6 +16,7 @@ const WALL = { // wall colours per part of the road
 const ACCENT = [0xb3202a, 0x0e5a3c, 0x1e4f86, 0xd98a24, 0x6d1a2a, 0x157a78], SHUT = [0x9aa4a6, 0x3f7a5c, 0x3d6a8c, 0x8c3a34, 0xb0a890, 0x6f8f8a, 0x7d8287], GLASSY = [0x9fd0d8, 0x7fb8c8, 0x8fc4a8, 0xa8b8c8, 0xc8b89a];
 const INSIDE = { food: [L.KITCHEN, L.KITCHEN, L.SWEETS], tea: [L.KITCHEN, L.SWEETS], grocery: [L.GROCERY, L.SWEETS, L.GROCERY], cloth: [L.CLOTHES, L.ROLLS, L.ROLLS], shoes: [L.SHOES], jewel: [L.GOLD], health: [L.MEDS], phone: [L.PHONES, L.POSTERS], auto: [L.TOOLS], home: [L.TOOLS, L.ROLLS, L.GROCERY], office: [L.BOOKS, L.POSTERS, L.BARBER], bank: [L.STONE], hotel: [L.STONE, L.WOOD] };
 const MIX = { saddar: ['cloth', 'phone', 'office', 'shoes', 'food', 'bank', 'health', 'office', 'home'], old: ['cloth', 'jewel', 'food', 'tea', 'grocery', 'auto', 'home', 'health', 'shoes', 'office'], mid: ['jewel', 'cloth', 'home', 'health', 'food', 'phone', 'shoes', 'grocery', 'office'], north: ['auto', 'phone', 'home', 'health', 'food', 'office', 'tea', 'grocery', 'bank', 'cloth'] };
+const NEON = [0xff3fa0, 0x37c8ff, 0x49ff9a, 0xff4a3a, 0xffc23a, 0xb06aff, 0xffffff]; // tubes and strips: dull by day, bright with the lamps
 const DARK = 0x2c2a2c, FRAME = 0xd9d4c8, CONC = 0xb4aca0, WOOD = 0x7a4f30;
 const shade = (c, k) => { const f = i => Math.min(255, Math.max(0, (c >> i & 255) * k)) | 0; return f(16) << 16 | f(8) << 8 | f(0); };
 
@@ -99,6 +100,7 @@ function pane(F, u0, u1, v0, v1, S, kind = 0, hood = true) {
   F.wall(u0, u1, v0, v1, .02, pic, .85, .5, [nn, 1]); const fr = m(L.METAL, kind ? S.trim : FRAME), t = .07;
   F.box(u0 - t, u0, v0, v1, 0, .12, fr, 'btu', .95); F.box(u1, u1 + t, v0, v1, 0, .12, fr, 'btu', .95); F.box(u0 - t, u1 + t, v1, v1 + t, 0, .12, fr, 'b', .8); F.box(u0 - .14, u1 + .14, v0 - .1, v0, 0, .19, tr, 'b', 1);
   if (!kind) F.m.fine(() => { for (let i = 1; i < nn * 2; i++) { const u = u0 + (u1 - u0) * i / (nn * 2); F.box(u - .025, u + .025, v0, v1, .02, .08, fr, 'btu', .9); } });
+  if (S.skin && S.skin.l !== L.TILE && kind !== 2 && u1 - u0 < 2.6) { const k = chance(...F.at(u0, v1, 0)); if (k < .5) F.m.fine(() => F.wall(u0 + .06, u1 - .04, v0 - .1 - .5 - k * 1.1, v0 - .1, .007, m(L.STAIN, shade(S.wall, .72)), .95, .8, [.35 + k * .4, .55])); } // rain has run down from the sill
   if (hood) F.box(u0 - .22, u1 + .22, v1 + .1, v1 + .2, 0, .55, tr, 'b', 1);
 }
 function ac(F, u, v, S) { if ((S.D ?? 1) > .45) F.m.hush(() => acUnit(F, u, v, S)); }
@@ -183,11 +185,19 @@ function front(F, e, h, S, main) {
   for (let i = 0; spare.length; i++) { const r = spare.shift(), id = G.names[signKey(r.name)]; if (id == null) continue; const w = Math.min(3.4, W - .3), a = Math.max(1, Math.floor(W / 3.7)), u = .15 + (i % a) * 3.7, v = h + .12 + Math.floor(i / a) * .95; board(F, u, u + w, v, v + w / 4, -.1, .05, id, S, 60); }
   // a big printed banner across an upper floor
   if (S.shopish && lv > 2 && W > 6 && Du > .45 && !/fins|plaza/.test(style) && R.is(.24)) { const w = Math.min(W - 1.2, R.of([4.4, 5.6, 7])), f = lv > 3 ? R.of([1, 2]) : 1, v = gh + f * fh + .25, u = R.in(.5, W - w - .5), sh = Math.min(w / 2, fh * 1.25), d = style === 'gallery' ? 1.42 : Math.min(.46, Du) - .06; board(F, u, u + sh * 2, v, v + sh, d - .06, d, pickSign(S, G.boards), S, 40); }
+  festive(F, e, W, h, gh, S, Du, style);
   F.box(0, W, h - .14, h + .06, 0, Math.min(Du, style === 'old' ? .5 : style === 'gallery' ? 1.5 : .3), m(style === 'glass' ? L.PANEL : L.PLASTER, S.trim), 'b', 1); // the cornice
   if (e.blade) { const q = e.blade, t = G.rects[pickSign(S, G.tall)], B = F.sub(q.u + .14, q.v, q.d, Math.PI / 2); // blade sign seen by riders along the road
-    B.box(0, q.w, 0, q.hh, 0, .16, m(L.METAL, 0x4a3b34), 'fb', .9); B.sign(0, q.w, 0, q.hh, .162, t, G.size, 95); B.sign(0, q.w, 0, q.hh, -.002, t, G.size, 95, true); }
+    B.box(0, q.w, 0, q.hh, 0, .16, m(L.METAL, 0x4a3b34), 'fb', .9); B.sign(0, q.w, 0, q.hh, .162, t, G.size, 95); B.sign(0, q.w, 0, q.hh, -.002, t, G.size, 95, true); F.m.light(...F.at(q.u, 0, q.d + 1.2), shade(parseInt((t[4] ?? '#ffc890').slice(1), 16), 1.3), .6, 7.5);
+    const z = dice('blade' + S.b.id); if (z.is(.5)) { const k = m(L.METAL, z.of(NEON), atNight(1)); B.m.hush(() => { for (const x of [0, q.w - .05]) B.box(x, x + .05, 0, q.hh, -.03, .19, k, 'ut'); for (const y of [0, q.hh - .05]) B.box(0, q.w, y, y + .05, -.03, .19, k, 'lr'); }); } }
   if (Number.isInteger(S.name) && main && Du > .2) { const w = Math.min(W * .8, 9), sh = w / 4; board(F, (W - w) / 2, (W + w) / 2, h - sh * .2, h + sh * .8, Math.min(.34, Du - .17), Math.min(.5, Du - .01), S.name, S, 60); }
   if (!lod) F.m.fine(() => { for (const u of [.18, W - .18]) if (R.is(.7) && Du > .3) F.bar([u, gh, .25], [u, h, .12], .045, m(L.METAL, R.of([0x9a938a, 0x7a4a36]))); if (R.is(.7) && lv > 1 && Du > .45 && S.dg > .5) P.cableSwag(F, .2, W - .2, gh + .45, style === 'gallery' ? 1.4 : .4, R, 2); });
+}
+/** what an owner hangs on a front for the night: a line of light along the roof edge, or strings of small lamps for a wedding */
+function festive(F, e, W, h, gh, S, Du, style) {
+  const z = dice('night' + S.b.id + e.a[0]); if (!S.shopish || W < 5 || S.lv < 2) return; const out = Math.min(Du, style === 'gallery' ? 1.5 : .32) + .02;
+  if (z.is(.16)) F.m.hush(() => { const k = m(L.METAL, z.of(NEON), atNight(1)); F.box(0, W, h - .05, h, out, out + .04, k, 'blr'); if (z.is(.5)) for (const u of [0, W - .05]) F.box(u, u + .05, gh + .1, h, out, out + .04, k, 'btu'); });
+  else if (S.lv > 2 && z.is(.09)) F.m.hush(() => { const n = Math.round(W / (S.lod ? .9 : .45)), w = S.lod ? .05 : .028, c = z.of([0xffd98a, 0xffd98a, 0xfff2d8, 0xa8d8ff]); for (let i = 0; i <= n; i++) { const u = Math.min(W - w, i * W / n), len = (h - gh) * (.72 + .28 * Math.abs(Math.sin(i * .55))); F.wall(u, u + w, h - len, h, out + .03, m(L.PANEL, c, atNight(1, 6)), 1); } F.m.light(...F.at(W / 2, 0, 2.4), c, .8, 9); });
 }
 /** no advert twice on one building, and neighbours start at different places of the list */
 function pickSign(S, list) { const used = S.used ??= new Set(); let i = S.R() * list.length | 0; for (let k = 0; k < list.length && used.has(list[i]); k++) i = (i + 1) % list.length; used.add(list[i]); return list[i]; }
@@ -204,14 +214,17 @@ function shops(F, e, W, n, bw, gh, S) {
   F.wall(0, W, head, gh, 0, m(L.PLASTER, shade(S.wall, .9)), .75, .6); const Dg = S.dg, ledge = Math.min(S.D, gh < 3.5 ? Dg : 9, R.is(.5) ? 1.3 : .75), step = Dg < .3 ? .04 : .24, sd = Math.min(.95, Dg);
   if (Dg > .3) F.box(0, W, 0, step, 0, sd, m(L.STONE, 0xa59c8e), 'bu', .85, .5); if (!lod && Dg > 1.28) F.box(0, W, 0, step * .5, .95, 1.25, m(L.CONCRETE, 0x9b9286), 'bu', .85, .5);
   if (ledge > .1) F.box(0, W, gh - .12, gh + .06, 0, ledge, m(L.PLASTER, S.trim), 'b', 1);
-  for (let i = 0; i <= n; i++) { const u = Math.min(W - .34, Math.max(0, i * bw - .17)); F.box(u, u + .34, step, head, -Math.min(.3, (e.inner ?? 9) * .5), Math.min(.1, S.dg), col, 'btu', .8, .55); }
+  for (let i = 0; i <= n; i++) { const u = Math.min(W - .34, Math.max(0, i * bw - .17)); F.box(u, u + .34, step, head, -Math.min(.3, (e.inner ?? 9) * .5), Math.min(.1, S.dg), col, 'btu', .8, .55); if (!lod) { const k = chance(e.a[0] + i, gh, e.a[1]), y = Math.min(.1, S.dg) + .006; F.m.fine(() => { F.wall(u, u + .34, step, step + .3 + k * .35, y, m(L.CONCRETE, 0x5d5248), .6, .85); if (k < .42) F.wall(u + .03, u + .31, step + .95, step + 1.4 + k, y + .004, m(L.POSTERS, 0xe9e2d2), .9, .9, [.12, .3 + k * .3]); if (k > .72) F.wall(u + .04, u + .3, step + 1.3, step + 1.62, y + .004, m(L.PANEL, [0xe0b030, 0xd8d0c0, 0x3f7a9a][k * 90 % 3 | 0]), .95); }); } } // dirt at the foot, a poster, a painted number
   for (let i = 0; i < n; i++) {
     const real = slot[i], q = dice(S.b.id + ':' + e.a[0] + i), grp = real ? groupOf(real.kind) : pickKind(S, q, MIX[zone]), id = real ? G.names[signKey(real.name)] ?? pickSign(S, G.group[grp]) : pickSign(S, G.group[grp]), a = i * bw + .17, z = (i + 1) * bw - .17, bank = grp === 'bank' || grp === 'hotel';
     const open = (e.inner ?? 9) < .6 ? false : real || /food|tea|grocery|health/.test(grp) ? q.is(.72) : q.is(.4), w = z - a, sh = Math.min(gh - head - .16, w / 4), sw = sh * 4, D = Math.max(.04, Math.min(S.D - .02, Dg, q.of([.16, .24, .34])));
     // sign band: the board's own colour fills the whole bay
-    const bg = parseInt(G.rects[id][4].slice(1), 16); F.box(a - .1, z + .1, head + .02, gh - .13, .02, D, m(L.PANEL, shade(bg, .92)), lod ? 'blu' : 'b', 1); F.sign((a + z - sw) / 2, (a + z + sw) / 2, head + .06, head + .06 + sh, D + (lod ? .03 : .012), G.rects[id], G.size, q.is(.62) ? 120 : 20);
+    const bg = parseInt(G.rects[id][4].slice(1), 16); const lit = q.is(.62); F.box(a - .1, z + .1, head + .02, gh - .13, .02, D, m(L.PANEL, shade(bg, .92)), lod ? 'blu' : 'b', 1); F.sign((a + z - sw) / 2, (a + z + sw) / 2, head + .06, head + .06 + sh, D + (lod ? .03 : .012), G.rects[id], G.size, lit ? 120 : 20);
+    const strip = dice('strip' + S.b.id + i + e.a[0]), sc_ = shade(bg, 1.25); if (strip.is(.34) && S.D > .3) { const k = m(L.METAL, strip.of(NEON), atNight(.85)); F.m.hush(() => { F.box(a - .1, z + .1, gh - .16, gh - .12, D, D + .03, k, lod ? 'bulrt' : 'bu'); if (strip.is(.5)) F.box(a - .1, z + .1, head + .01, head + .045, D, D + .03, k, lod ? 'bulrt' : 'bt'); }); }
+    if (!open) F.m.light(...F.at((a + z) / 2, 0, 1.6), strip.is(.5) ? sc_ : 0xffc890, lit ? .4 : .12, 6); // the board alone
     if (!lod && S.D > .85 && q.is(.5)) F.m.fine(() => { for (let k = 0; k < 3; k++) { const x = a + w * (k + .5) / 3; F.bar([x, gh - .1, D], [x, gh + .02, D + .4], .014, m(L.METAL, DARK)); F.box(x - .07, x + .07, gh - .02, gh + .05, D + .34, D + .46, m(L.METAL, 0xffe0a8, 200), 'b'); } });
     F.m.quiet++; if (!open) { const sc = q.of(SHUT), sh_ = -Math.min(.2, (e.inner ?? 9) * .6), half = q.is(.16) ? 1.0 : 0; F.wall(a, z, step + half, head, sh_, m(L.SHUTTER, sc), .72, .6); if (half) F.wall(a, z, step, step + half, -Math.min(.6, e.inner ?? 9), m(q.of(INSIDE[grp]), 0xffffff, 40), .5, .4, [w / 2.4, .4]); if (!lod) { F.box(a, z, step + half, step + half + .09, -.2, -.12, m(L.METAL, shade(sc, .6)), 'b'); F.box(a, z, head - .28, head, -.2, .02, m(L.METAL, shade(sc, .8)), 'bt', .8); for (const x of [a + .3, z - .4]) F.box(x, x + .1, step + .12, step + .2, -.16, -.1, m(L.METAL, 0xd8b24a), 'b'); if (q.is(.3)) F.wall(a + w * .1, a + w * .1 + 1, step + .7, step + 1.7, -.17, m(L.POSTERS, 0xffffff), .8, .8, [.4, .4]); } F.m.quiet--; continue; }
+    F.m.light(...F.at((a + z) / 2, 0, 1.9), warmth(grp, bank), 1.05, 8); F.m.light(...F.at((a + z) / 2, 0, 3.4), sc_, .5, 7);
     const il = q.of(INSIDE[grp]), glow = q.of([60, 80, 100]), dep = Math.min(e.inner ?? 9, lod ? .5 : q.in(1.8, 2.6)), warm = grp === 'health' || grp === 'phone' || bank ? 0xf4f8ff : 0xffe6bd;
     F.wall(a, z, step, head, -dep, m(il, bank ? 0xe8dcc4 : warm, glow), .8, 1, [Math.max(1, Math.round(w / 2.4)), 1]);
     if (!lod) { // room: floor, ceiling, sides, a lamp, a counter
@@ -223,10 +236,12 @@ function shops(F, e, W, n, bw, gh, S) {
       if (q.is(.4)) keeper(F, a + w * q.in(.25, .6), step, -dep * .72, q); });
     } else F.wall(a, z, head - .5, head, -.2, m(L.PLASTER, 0x3a342e), .6);
     F.m.quiet--; if (Dg - D > .85 && q.is(/food|tea|grocery|cloth/.test(grp) ? .55 : .22)) P.awning(F, a, z, head + .02, D, q, lod, Dg - D - .02);
+    if (!lod && Dg > .35) F.m.fine(() => P.hanging(F, a, z, head - .02, Math.min(.12, Dg - .2), grp, strip));
     if (!lod && Dg > .9) F.m.fine(() => P.goods(F, a, z, .95, grp, q, Dg));
   }
 }
 
+const warmth = (g, bank) => g === 'health' || g === 'phone' || bank ? 0xd8e8ff : g === 'food' || g === 'tea' || g === 'jewel' ? 0xffb868 : 0xffd2a0;
 /** neighbouring shops sell different things */
 function pickKind(S, q, list) { const seen = S.sells ??= []; let k = q.of(list); for (let i = 0; i < 5 && seen.slice(-3).includes(k); i++) k = q.of(list); seen.push(k); return k; }
 

@@ -1,11 +1,19 @@
 // Plain number crunching: collects flat-shaded quads for the one shared city material. Runs in the worker.
 // One vertex = position, normal, uv, colour (sRGB) + shade, and [layer, sign?, glow, sway].
+// glow 0..255 shines by day too (and more at night). atNight(level 0..1, kind 0..7) shines only with the lamps:
+// kind 0 to 3 warm bulbs, 4 and 5 white tubes, 6 a string of small lights, 7 a television; on plain layers the own colour shines.
 export const L = { PLASTER: 0, CONCRETE: 1, BRICK: 2, TILE: 3, SHUTTER: 4, WINDOW: 5, SHEET: 6, STONE: 7, WOOD: 8, CLOTH: 9, PAVE: 10, GROCERY: 11, CLOTHES: 12, MEDS: 13, KITCHEN: 14, METAL: 15, PHONES: 16, GOLD: 17, POSTERS: 18, PANEL: 19, BARK: 20, LEAF: 21, OFFICE: 22, STAIN: 23, FARWALL: 24, FARSHOP: 25, GRILLE: 26, ARCH: 27, SWEETS: 28, ROLLS: 29, SHOES: 30, TOOLS: 31, BOOKS: 32, BARBER: 33, JALI: 34, ROAD: 35 };
 // metres covered by one repeat of each layer
 export const SIZE = [3, 3, 1.5, 1.1, 1.1, 1, 1.2, 1.6, 1.2, 1.5, 1.6, 2.4, 2.4, 2.4, 2.4, 2, 2, 2, 3, 2.4, 1.2, 1.6, 1, 3, 1, 1, 1, 1, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, .8, 3];
 
+export const atNight = (level, kind = 0) => 256 + (Math.max(1, Math.min(15, Math.round(level * 15))) << 3 | kind & 7);
+/** the same answer at every distance: windows are lit or dark by where they are. 0..1 */
+export const chance = (x, y, z) => { const s = Math.sin(Math.round(x * 2) * 12.99 + Math.round(y * 2) * 78.23 + Math.round(z * 2) * 37.72) * 43758.55; return s - Math.floor(s); };
+
 export class Mesh {
-  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.small = 0; this.tiny = []; }
+  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; }
+  /** a soft pool of light on the ground: colour as 0xrrggbb, power about 0.5 for a shop, radius in metres */
+  light(x, y, z, c, power, radius) { const f = i => ((c >> i & 255) / 255) ** 2.2 * power; this.lights.push(x, y, z, f(16), f(8), f(0), radius); }
   /** what fn draws throws no shadow: flat pictures, room insides, thin rails */
   hush(fn) { this.quiet++; fn(); this.quiet--; }
   /** small parts that only matter within some 35 m: they are left out of the draw further away */
@@ -19,7 +27,7 @@ export class Mesh {
     const i = this.n++, p = i * 3, q = i * 4;
     this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z; this.nor[q] = nx * 127; this.nor[q + 1] = ny * 127; this.nor[q + 2] = nz * 127; this.uv[i * 2] = u; this.uv[i * 2 + 1] = v;
     this.col[q] = c >> 16; this.col[q + 1] = c >> 8 & 255; this.col[q + 2] = c & 255; this.col[q + 3] = ao < 0 ? 0 : ao > 1 ? 255 : ao * 255;
-    this.aux[q] = layer; this.aux[q + 1] = sign; this.aux[q + 2] = glow; this.aux[q + 3] = sway; return i;
+    this.aux[q] = layer; this.aux[q + 1] = sign; this.aux[q + 2] = this.raw ? glow : glow < 256 ? glow >> 1 : glow - 128; this.aux[q + 3] = sway; return i;
   }
   tri(a, b, c) { if (this.small) { this.tiny.push(a, b, c); return; } if (this.quiet) { this.soft.push(a, b, c); return; } if (this.t + 3 > this.idx.length) { const o = this.idx; this.idx = new Uint32Array(o.length * 2); this.idx.set(o); } this.idx[this.t++] = a; this.idx[this.t++] = b; this.idx[this.t++] = c; }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
@@ -37,6 +45,7 @@ export class Mesh {
   }
 }
 
+const GLASS = new Set([L.WINDOW, L.GRILLE, L.OFFICE, L.FARWALL]), KINDS = [0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 7];
 /** A local frame standing on the ground: u to the right, v up, d outwards (towards the viewer). */
 export class Frame {
   constructor(mesh, x, y, z, rx, rz) { this.m = mesh; this.o = [x, y, z]; this.rx = rx; this.rz = rz; this.nx = -rz; this.nz = rx; }
@@ -47,8 +56,9 @@ export class Frame {
   /** upright wall piece facing out. ao = shade at the bottom and at the top */
   wall(u0, u1, v0, v1, d, mat, a0 = 1, a1 = a0, fit) {
     if (u1 - u0 < .01 || v1 - v0 < .01) return;
+    let g = mat.g ?? 0; if (!g && GLASS.has(mat.l)) { const q = this.at((u0 + u1) / 2, (v0 + v1) / 2, 0), k = chance(...q), wide = mat.l === L.OFFICE || mat.l === L.FARWALL; if (wide || k < .42) g = atNight(wide ? .8 : .45 + k * 1.3, wide ? k * 8 | 0 : KINDS[k * 97 % 1 * KINDS.length | 0]); } // who is at home
     const t = fit ? [[0, fit[1]], [fit[0], fit[1]], [fit[0], 0], [0, 0]] : [this.uv(mat, u0, v0), this.uv(mat, u1, v0), this.uv(mat, u1, v1), this.uv(mat, u0, v1)];
-    this.m.face([this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)], t, mat.c, [a0, a0, a1, a1], mat.l, 0, mat.g ?? 0);
+    this.m.face([this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)], t, mat.c, [a0, a0, a1, a1], mat.l, 0, g);
   }
   /** a sign picture: r = [x, y, w, h] in the sheet */
   sign(...a) { this.m.hush(() => this.picture(...a)); }

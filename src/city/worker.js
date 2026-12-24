@@ -1,7 +1,7 @@
 // Builds the city off the main thread. Asked for a cell (64 m square) at a detail level, or a far chunk.
 import { Mesh } from './mesh.js';
 import { farBuilding, drawPlot } from './building.js';
-import { roadside, drawItem } from './roadside.js';
+import { roadside, cables, drawItem } from './roadside.js';
 import { makeLayout, CELL, FOOT, SPECIES } from './layout.js';
 import { loadMap } from '../core/maps.js';
 import { buildRoute } from '../core/route.js';
@@ -36,17 +36,19 @@ async function layout() { if (world) return world; await ready; const data = [];
 async function cell(id, lod) {
   const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, c = w.cells.get(id), mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
   for (const p of c.plots) drawPlot(mesh, p, { ...e, zone: p.zone }, lod); roadside(mesh, c, lod, signs, net);
-  return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people) };
+  return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people) };
 }
 async function far(id) {
   await layout(); const d = await chunk(id); if (!d) return { g: null }; const [i, j] = id.split('_').map(Number), x0 = i * chunkSize, z0 = j * chunkSize, mesh = new Mesh(16384), c = env(z0 + chunkSize / 2);
   for (const b of d.buildings) if (b.dist >= 75 && !b.gone) farBuilding(mesh, b, c); return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0] };
 }
+/** the wires of the whole road, in pieces of about 500 m */
+async function wires() { const w = await layout(), by = new Map(); for (const [id, c] of w.cells) { if (!c.wires.length) continue; const k = Math.floor(+id.split('_')[1] / 8); if (!by.has(k)) by.set(k, new Mesh(8192)); cables(by.get(k), c); } return { list: [...by].map(([k, m]) => ({ g: m.done(0, 0, k * 512), at: [0, 0, k * 512] })) }; }
 async function plan() { const t = performance.now(), w = await layout(); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, landmarks: w.landmarks, took: performance.now() - t }; }
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
-export const inspect = async () => ({ ...(await layout()), net, route, signs, env, drawItem, drawPlot, Mesh, FOOT, SPECIES });
+export const inspect = async () => ({ ...(await layout()), net, route, signs, env, cables, drawItem, drawPlot, Mesh, FOOT, SPECIES });
 let line = Promise.resolve();
 globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } line = line.then(async () => {
-  await ready; const t = performance.now(), o = q.kind === 'plan' ? await plan() : q.kind === 'far' ? await far(q.id) : await cell(q.id, q.lod); const move = [];
+  await ready; const t = performance.now(), o = q.kind === 'plan' ? await plan() : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : await cell(q.id, q.lod); const move = [];
   if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer, o.people.buffer); postMessage({ key: q.key, ms: performance.now() - t, ...o }, move);
 }).catch(e => postMessage({ key: q.key, error: String(e.stack ?? e) })); };

@@ -1,5 +1,5 @@
 // Draws what layout.js has placed in one cell: loose things, wires, and the floor in front of the shops.
-import { Frame, L, dice } from './mesh.js';
+import { Frame, L, dice, atNight } from './mesh.js';
 import * as P from './props.js';
 const m = (l, c, g = 0) => ({ l, c, g });
 
@@ -12,8 +12,11 @@ const SEEN_FAR = /car|van|rickshaw|chai|cart|juice|fruit|tikka|shelter|clock|bar
 
 export function drawItem(mesh, it, lod, signs) {
   const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') return P.pole(F, dice('p' + it.seed), 9.5, lod > 0); if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
+  const q = LAMPED[it.t]; if (q) { if (lod) mesh.light(...F.at(0, 0, .8), q[0], q[1], q[2]); if (lod || /fruit|barber|shelter/.test(it.t)) mesh.hush(() => { const w = /shelter|juice|fruit/.test(it.t) ? .7 : .07; F.box(-w, w, q[3] - .05, q[3] + .04, -.05, .03, m(L.METAL, q[0], atNight(1)), lod ? 'b' : ''); }); }
   if (!lod) DRAW[it.t]?.(F, R, false, signs); else if (it.t === 'clock') DRAW.clock(F, R, true); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
 }
+/** light round a stall after dark: colour, power, radius, height of its bulb */
+const LAMPED = { chai: [0xffb060, .8, 6, 1.95], cart: [0xffc080, .55, 4.5, 1.85], juice: [0xe6f0ff, .7, 5.5, 2.2], fruit: [0xffd8a0, .7, 5.5, 2.1], tikka: [0xff8a40, .65, 5, 1.0], shelter: [0xdfeaff, .55, 6, 2.75], barber: [0xffd8a8, .4, 4, 1.9], cooler: [0xcfe4ff, .22, 3, 1.2] };
 /** a few boxes in the right colours for things 60 m and more away */
 function rough(F, t, R) {
   const M = c => m(L.METAL, c), k = M(0x26262a); if (t === 'car' || t === 'van') { const c = M(R.of([0xf0ece2, 0xb9bcbe, 0x8a8f92, 0xf0ece2, 0x5a1a22])), v = t === 'van'; F.box(v ? -1.6 : -2.1, v ? 1.6 : 2.1, .3, v ? 1 : .92, -.78, .78, c, 'u', 1, .6); F.box(v ? -1.55 : -1.3, v ? 1.3 : .9, v ? 1 : .92, v ? 1.8 : 1.42, -.68, .68, m(L.OFFICE, 0x5a6a72), 'ut'); F.box(v ? -1.5 : -1.1, v ? 1.1 : .5, v ? 1.8 : 1.42, v ? 1.83 : 1.45, -.66, .66, c, 'u'); return; }
@@ -24,11 +27,15 @@ function rough(F, t, R) {
 /** where the wires leave a pole: worked out without drawing it */
 const hooks = (mesh, it) => { const n = mesh.n, t = mesh.t, s = mesh.soft.length, y = mesh.tiny.length, p = drawItem(mesh, it, 1); mesh.n = n; mesh.t = t; mesh.soft.length = s; mesh.tiny.length = y; return p; };
 
-export function roadside(mesh, cell, lod, signs, net) {
+export function roadside(mesh, cell, lod, signs, net) { // wires: see cables()
   for (const it of cell.items) drawItem(mesh, it, lod, signs);
-  mesh.hush(() => { for (const w of cell.wires) { const R = dice('wire' + w.seed), A = hooks(mesh, w.a); if (w.to) { if (!lod) mesh.fine(() => P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5)); continue; }
-    const B = hooks(mesh, w.b), n = lod ? 3 : 6; for (let i = 0; i < A.length; i++) { const thick = i >= 6; if (lod && !thick && i > 2) continue; if (!lod && !thick && i > 2) { mesh.fine(() => P.wire(mesh, A[i], B[i], .45, .013, 0x1d1c1f, n)); continue; } P.wire(mesh, A[i], B[i], thick ? R.in(.5, 1.3) : .45, (thick ? R.in(.022, .042) : .014) * (lod ? 1.5 : 1), 0x1d1c1f, n); } } });
   mesh.hush(() => { for (const f of cell.floor) if (f.lane) laneFloor(mesh, f, net); else if (f.patch) patch(mesh, f, net); else forecourt(mesh, f, lod, net); });
+}
+
+/** all wires of one cell, into a mesh of their own (thin things need see-through edges) */
+export function cables(mesh, cell) {
+  for (const w of cell.wires) { const R = dice('wire' + w.seed), A = hooks(mesh, w.a); if (w.to) { P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5); continue; }
+    const B = hooks(mesh, w.b); for (let i = 0; i < A.length; i++) P.wire(mesh, A[i], B[i], i >= 6 ? R.in(.5, 1.3) : .45, i >= 6 ? R.in(.022, .042) : .014, 0x1d1c1f, 7); }
 }
 
 /** one piece of the service lane behind the pavement: old asphalt between two rows of kerb stones */
@@ -42,5 +49,6 @@ function forecourt(mesh, { e, p, to }, lod, net) {
   const sheet = (u0, u1, d0, d1, t, lift = 0, a = 1) => { const nu = Math.max(1, Math.ceil((u1 - u0) / 4)), nd = Math.max(1, Math.ceil((d1 - d0) / 3)), s = S[t.l] ?? 2; for (let i = 0; i < nu; i++) for (let j = 0; j < nd; j++) { const a0 = u0 + (u1 - u0) * i / nu, a1 = u0 + (u1 - u0) * (i + 1) / nu, b0 = d0 + (d1 - d0) * j / nd, b1 = d0 + (d1 - d0) * (j + 1) / nd, q = [[a0, b1], [a1, b1], [a1, b0], [a0, b0]].map(([u, d]) => { const v = X(u, d); v[1] += lift; return v; }); mesh.face(q, [[a0 / s, b1 / s], [a1 / s, b1 / s], [a1 / s, b0 / s], [a0 / s, b0 / s]], t.c, [a, a, b0 < .8 ? .55 : a, b0 < .8 ? .55 : a], t.l); } };
   const kinds = [m(L.PAVE, 0xb0a08c), m(L.STONE, 0xa89c8a), m(L.CONCRETE, 0x9b9286), m(L.PAVE, 0x9a6a54), m(L.TILE, 0xa8957c), m(L.CONCRETE, 0x877e74), m(L.STONE, 0xb8a486)], own = Math.min(to, R.in(2.6, 4.2)), t = R.of(kinds), W = e.len; sheet(0, W, .3, own, t, 0, .92); if (to > own + .4) sheet(0, W, own, to, R.is(.6) ? m(L.ROAD, 0x6c6763) : R.of(kinds), -.012, .95);
   if (lod) return; for (let i = 0, k = Math.round(W * to / 9); i < k; i++) { const w = R.in(.4, 1.5), d = R.in(.4, 1.3), u = R.in(0, Math.max(.05, W - w)), v = R.in(.9, Math.max(1, to - d)); if (v + d > to) continue; sheet(u, u + w, v, v + d, R.of([m(L.CONCRETE, 0x7d746a), m(L.CONCRETE, 0xb0a594), m(L.ROAD, 0x5a5552), m(L.PAVE, 0x7a6a5a)]), .008, .9); } // mended and broken places
+  mesh.fine(() => { for (let i = 0, k = Math.round(W * to / 5); i < k; i++) { const u = R.in(.1, W - .3), v = R.in(1, to), s = R.in(.03, .11), a = R() * 6.28, p = X(u, v), y0 = p[1] + .028, q = [0, 1, 2, 3].map(j => { const t = a - j * 1.571, r = s * (j % 2 ? 1 : .6); return [p[0] + Math.cos(t) * r, y0, p[2] - Math.sin(t) * r]; }); mesh.face(q[0] && ((q[1][0] - q[0][0]) * (q[3][2] - q[0][2]) - (q[1][2] - q[0][2]) * (q[3][0] - q[0][0]) > 0 ? q.reverse() : q), q.map(() => [.5, .5]), R.of([0xe9e2d2, 0xd8d0c0, 0xb9a070, 0xb3402a, 0x5f7a3a, 0x3a6a8a]), .95, L.METAL); } }); // paper and leaves
   if (own < to && to > 3) { const n = Math.floor(W / .62); for (let i = 0; i < n; i++) if (R.is(.93)) sheet(i * .62 + .02, i * .62 + .6, own - .12, own + .34, m(L.CONCRETE, R.of([0xb4aa9a, 0xa79d8e, 0xc0b6a6])), .02 + R.in(0, .012), 1); } // covers of the drain
 }
