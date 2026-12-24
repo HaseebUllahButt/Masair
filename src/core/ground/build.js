@@ -121,12 +121,23 @@ export function buildChunk(id, net, near, route) {
     if (m === 'sunk') {
       if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,.26,1.45))) return; // underpass: tiled wall up to street level, a parapet and a walkway on top
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
-      const v = (o, E, d, h, nx, ny, nz, c, sk, lay = 0) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, nx, ny, nz, o.s, h + d, c, sk, lay, lay, 0, nx * E.ox + nz * E.oz < -0.5 && lidAt(o) ? LIT : 0);
+      // Start at kerb height and raise the parapet as the road descends.
+      const cap=(o,h)=>Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
+      const v = (o, E, d, h, nx, ny, nz, c, sk, lay = 0) => hard.v(E.x + E.ox * d, o.p.y + cap(o,h), E.z + E.oz * d, nx, ny, nz, o.s, h + d, c, sk, lay, lay, 0, nx * E.ox + nz * E.oz < -0.5 && lidAt(o) ? LIT : 0);
       const wl = (h0, h1, c, k) => hard.q(v(a, A, 0, Math.min(h0, ha + 0.9), -A.ox, 0, -A.oz, c, Math.max(0.42, sa) * k), v(b, B, 0, Math.min(h0, hb + 0.9), -B.ox, 0, -B.oz, c, Math.max(0.42, sb) * k), v(b, B, 0, Math.min(h1, hb + 0.9), -B.ox, 0, -B.oz, c, Math.max(0.42, sb)), v(a, A, 0, Math.min(h1, ha + 0.9), -A.ox, 0, -A.oz, c, Math.max(0.42, sa)));
       wl(-0.1, 0.55, COL.wall, 0.7); wl(0.55, 1.5, COL.tile, 0.95); wl(1.5, 1.95, COL.band, 1); wl(1.95, 3.6, COL.tile, 1); wl(3.6, 40, COL.conc, 1);
       const atop = (d0, h0, d1, h1, nx, ny, nz, lay, c) => hard.q(v(a, A, d0, ha + h0, nx, ny, nz, c, sa, lay), v(a, A, d1, ha + h1, nx, ny, nz, c, sa, lay), v(b, B, d1, hb + h1, nx, ny, nz, c, sb, lay), v(b, B, d0, hb + h0, nx, ny, nz, c, sb, lay));
       const w = Math.min(...[A,B].map(E=>(net.near(E.x,E.z,r=>!r.route)?.e??1)-.15),.85, A.gap / 2, B.gap / 2);
-      atop(0, 0.9, 0.25, 0.9, 0, 1, 0, 0, COL.conc); if (w > 0.4) { atop(0.25, 0.9, 0.25, 0, A.ox, 0, A.oz, 0, COL.conc); atop(0.25, 0, w, 0, 0, 1, 0, LAY.paver, COL.paver); } return;
+      atop(0, 0.9, 0.25, 0.9, 0, 1, 0, 0, COL.conc);
+      // Close the exposed end and the back beside the lower service lane.
+      if (!A.wall && -a.e < 1.15) {
+        const end=(d,h)=>v(a,A,d,h,-a.p.dx,0,-a.p.dz,COL.conc,sa);
+        hard.q(end(0,-.1),end(.25,-.1),end(.25,ha+.9),end(0,ha+.9));
+      }
+      B.wall=true;
+      atop(.25,.9,.25,-1.65,A.ox,0,A.oz,0,COL.conc);
+      if(w>.4 && Math.min(-a.e,-b.e)>1.15)atop(.25,0,w,0,0,1,0,LAY.paver,COL.paver);
+      return;
     }
     // plain street edge: kerb, pavement
     if (ka <= 0 || kb <= 0) return;
@@ -227,7 +238,10 @@ export function buildChunk(id, net, near, route) {
       const join=net.near(x,z,k=>k.route);
       if(join && join.e<5 && Math.abs(join.y-c[1])<1.5){
         const cross=Math.min(1,join.d/join.hw);
-        const crown=join.y+.05*(1-cross*cross);
+        // The main crown is flat between its two inner vertices. Keep the
+        // crossing sheet below the paint there, with no step at the kerb.
+        const crown=join.y+.05*(1-Math.max(1/9,cross*cross))
+          -(r.cls==='uturn'?0:.01*(1-smooth(.65,1,cross)));
         const blend=(1-smooth(0,r.cls==='uturn'?1:5,join.e))*(1-smooth(.9,1.5,Math.abs(join.y-c[1])));
         y+=(crown-.003-y)*blend;
       }
