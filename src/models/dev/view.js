@@ -7,7 +7,7 @@ const query = new URLSearchParams(location.search);
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 const canvas = renderer.domElement;
 document.body.append(canvas);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !query.has('distant');
 renderer.shadowMap.type = T.PCFShadowMap;
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(33, 1, 0.015, 1000);

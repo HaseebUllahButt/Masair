@@ -18,7 +18,10 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') console.error(m.text());
   });
-  await page.goto('http://127.0.0.1:5200/models.html?shot');
+  await page.route('**/@vite/client', (route) =>
+    route.fulfill({ contentType: 'application/javascript', body: 'export const createHotContext=()=>null' }),
+  );
+  await page.goto('http://127.0.0.1:5200/models.html?shot' + (process.argv.includes('--low') ? '&distant' : ''));
   await page.waitForFunction(() => window.__ready);
   const { url, stats, gpu } = await page.evaluate(async (selected) => {
     const low = selected[0] === '--mid' ? 'mid' : selected[0] === '--low';

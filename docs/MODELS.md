@@ -1,16 +1,17 @@
 # Road models
 
 Open /models.html?m=metrobus on the development server. Drag to orbit. Use the menu for other models.
-Add &low for distant vehicles. Run this from the project root to check all four views per model.
+Add &mid for middle distance or &low for distant vehicles. Run this from the project root to check all four views per model.
 
     node src/models/dev/check.mjs
     flock /tmp/pindi-gpu.lock node src/models/dev/sheet.mjs /tmp/models.png
+    flock /tmp/pindi-gpu.lock node src/models/dev/sheet.mjs /tmp/middle.png --mid
     flock /tmp/pindi-gpu.lock node src/models/dev/sheet.mjs /tmp/distant.png --low
 
-Append space-separated model IDs for smaller sheets. Counts cover the model colour pass. Shadows cost extra.
-MODELS entries have meta.width, height and length in metres, build(), and lod() for vehicles.
+Append space-separated model IDs for smaller sheets. Distant sheets omit shadows. Counts cover the model colour pass. Shadows cost extra.
+MODELS entries have meta.width, height and length in metres, build(), and mid() and lod() for vehicles.
 Sizes are estimates. The origin is on the ground. The front points along +Z.
-Reuse geometry and materials when placing copies. Clone a light material before changing one vehicle.
+Reuse geometry and materials when placing copies. Use the lamp controls below when changing one vehicle.
 
 ## Metro
 
@@ -34,7 +35,12 @@ Use mehran, alto, corolla, city, bolan, ravi, hiace, cd70, cg125, qingqi, auto, 
 The cars share construction details. Wheelbase, size and trim approximate common versions.
 These are original shapes. The truck paint and plates are invented. No vehicle has a maker logo.
 Near versions have wheel_* parts. Turn each around local X. Bus wheels turn in axle pairs.
-Light materials are headlights and taillights. Far versions combine everything in one draw.
+The viewer combines clear glass with headlights and turn lights with taillights. All wheels share the body material.
+Use setVehicleLights(group, {head, brake, indicator, hazard}) from vehicle.js for a standalone model.
+Use ctx.time.lamps for head. Use 0 to 1 for brake and hazard. Set indicator to -1 for right or 1 for left.
+For direct control, lampMaterials(group) exposes the same four named controls through emissiveIntensity.
+The ride uses fleet() to separate glass, headlights, taillights, indicator_left and indicator_right before batching.
+The fleet matches the base paint number in meta.paint. Both simpler versions use one draw.
 The bikes have fixed riders. Seats, windscreens and trim suggest the inside. The buses have dark window backing.
 Use lamp, fence, kerb and planter for the median. Both fence and kerb repeat every 4 m along Z.
 I used the Murree Road street photograph in the city references for the shape of the pier, lamp and fence.
@@ -67,42 +73,42 @@ I checked four views in Chromium on Intel Iris Xe. The viewer counts exclude sha
 The map check also tests the origin, tyres, lights and mesh data.
 It checks that some concrete reaches the terrain in each section. It does not test every stair or road crossing.
 
-| Model | Draws | Triangles | Distant triangles |
-| --- | ---: | ---: | ---: |
-| faizabad | 4 | 1620 |  |
-| gantry | 4 | 1620 |  |
-| signal | 3 | 2368 |  |
-| shelter | 3 | 1130 |  |
-| transformer | 2 | 6036 |  |
-| flashmans | 4 | 5812 |  |
-| stpauls | 2 | 4974 |  |
-| liaquat | 4 | 6176 |  |
-| committee | 2 | 1668 |  |
-| hospital | 3 | 3110 |  |
-| mall | 3 | 4994 |  |
-| chandni | 2 | 2776 |  |
-| arid | 3 | 2930 |  |
-| bedford | 8 | 8524 | 920 |
-| coach | 6 | 4128 | 500 |
-| lamp | 2 | 1324 |  |
-| kerb | 1 | 864 |  |
-| fence | 2 | 2404 |  |
-| planter | 1 | 1048 |  |
-| mehran | 8 | 6408 | 656 |
-| alto | 8 | 6688 | 656 |
-| corolla | 8 | 6688 | 656 |
-| city | 8 | 6688 | 656 |
-| bolan | 8 | 6472 | 656 |
-| ravi | 8 | 5720 | 776 |
-| hiace | 8 | 6496 | 656 |
-| cd70 | 5 | 6996 | 1160 |
-| cg125 | 5 | 7056 | 1248 |
-| qingqi | 6 | 7182 | 1364 |
-| auto | 7 | 5280 | 1564 |
-| pier | 1 | 640 |  |
-| viaduct | 1 | 2912 |  |
-| station | 6 | 10976 |  |
-| metrobus | 7 | 6084 | 684 |
+| Model | Draws | Near triangles | Middle | Far |
+| --- | ---: | ---: | ---: | ---: |
+| faizabad | 4 | 2732 |  |  |
+| gantry | 4 | 2732 |  |  |
+| signal | 3 | 3832 |  |  |
+| shelter | 3 | 2522 |  |  |
+| transformer | 2 | 5684 |  |  |
+| flashmans | 4 | 5812 |  |  |
+| stpauls | 2 | 4974 |  |  |
+| liaquat | 4 | 6176 |  |  |
+| committee | 2 | 1668 |  |  |
+| hospital | 3 | 3110 |  |  |
+| mall | 3 | 4994 |  |  |
+| chandni | 2 | 2776 |  |  |
+| arid | 3 | 2930 |  |  |
+| bedford | 7 | 5620 | 856 | 148 |
+| coach | 5 | 4252 | 436 | 148 |
+| lamp | 2 | 1792 |  |  |
+| kerb | 1 | 864 |  |  |
+| fence | 2 | 2404 |  |  |
+| planter | 1 | 2122 |  |  |
+| mehran | 7 | 4056 | 480 | 148 |
+| alto | 7 | 4144 | 480 | 148 |
+| corolla | 7 | 4216 | 480 | 148 |
+| city | 7 | 4216 | 480 | 148 |
+| bolan | 7 | 4348 | 484 | 148 |
+| ravi | 7 | 4000 | 524 | 148 |
+| hiace | 7 | 4372 | 484 | 148 |
+| cd70 | 5 | 5212 | 836 | 112 |
+| cg125 | 5 | 5272 | 836 | 112 |
+| qingqi | 6 | 5822 | 888 | 148 |
+| auto | 6 | 4436 | 772 | 148 |
+| pier | 1 | 640 |  |  |
+| viaduct | 1 | 2912 |  |  |
+| station | 6 | 11328 |  |  |
+| metrobus | 6 | 5172 | 588 | 148 |
 
 ## Player bike and rider
 
