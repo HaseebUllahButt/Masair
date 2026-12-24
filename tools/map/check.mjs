@@ -1,4 +1,4 @@
-import {readFileSync, statSync} from 'node:fs'
+import {readFileSync, statSync, readdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const dir='public/map/'
 const json=file=>JSON.parse(readFileSync(dir+file+'.json','utf8'))
@@ -9,7 +9,8 @@ const {nx,nz}=json('terrain')
 assert.equal(nx*nz*4,statSync(dir+'terrain.bin').size)
 const files=new Set(chunks)
 assert.equal(files.size,chunks.length)
-for(const key of chunks) json('chunks/'+key)
+assert.deepEqual(new Set(readdirSync(dir+'chunks')),new Set(chunks.map(k=>k+'.json')))
+const heights=new Map()
 assert.equal(lines.length,2)
 for(const {id,pts} of [...lines,{id:'metro',pts:track}]){
   let angle,grade=0,kink=0,length=0
@@ -48,7 +49,12 @@ function road({id,pts,width},kind='road'){
   for(let i=1;i<pts.length;i++){
     const a=pts[i-1],b=pts[i]
     const d=Math.hypot(b[0]-a[0],b[2]-a[2])
-    assert(d>0&&Math.abs(a[1]-b[1])<.14*d+.05,'height jump '+id+' '+i)
+    if(kind==='road')for(const [x,y,z] of [a,b]){
+      const key=x+','+z
+      assert(Math.abs((heights.get(key)??y)-y)<.05,'junction height '+id)
+      heights.set(key,y)
+    }
+    assert(d>0&&Math.abs(a[1]-b[1])<.061*d,'height jump '+id+' '+i)
     put(xz(a),xz(b),width/2,a[1],b[1],kind,id)
   }
 }
@@ -86,6 +92,9 @@ for(const k of chunks){
   buildings.push(...data.buildings)
 }
 for(const line of lines)road({...line,width:10.2})
+for(const station of stations){
+  assert(track.some(([x,y,z])=>x===station.x&&y===station.y&&z===station.z),'station off deck '+station.name)
+}
 for(let i=1;i<track.length;i++){
   const a=track[i-1],b=track[i],p=xz(a),q=xz(b)
   cells(p,q,5,key=>{

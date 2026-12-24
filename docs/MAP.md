@@ -1,0 +1,109 @@
+# Murree Road map
+
+The two rides start or end in Saddar. They continue through Faizabad to the north end of the mapped road.
+The north ride covers 10,336 m. The south ride covers 10,364 m. The 230 map sections and shared files total 2,796,865 bytes before compression.
+
+## Credit and data use
+
+Keep **© OpenStreetMap contributors** visible in the game. Link it to [OpenStreetMap copyright](https://www.openstreetmap.org/copyright).
+The combined map database is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Include the map and these notices with any distribution.
+
+- OpenStreetMap supplied 8,394 roads, 1,079 building outlines and 2,397 places through Overpass on 24 December 2026.
+- [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) supplied Pakistan tile 123102313. The file list gives 23 February 2026 as its upload date. Microsoft licenses the data under [CDLA Permissive 2.0](https://cdla.dev/permissive-2-0/). The agreement appears below.
+- [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) supplied 18 Terrarium tiles at zoom 14. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. See the [terrain source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+## What comes from the map
+
+| Source | Saved items |
+| --- | ---: |
+| OpenStreetMap carriageways | 2 |
+| OpenStreetMap side roads | 1,093 ways in 1,595 parts |
+| OpenStreetMap Metro | 1 track and 13 stations |
+| OpenStreetMap public spaces and land use | 60 areas |
+| OpenStreetMap stops, signals and landmarks | 123 points |
+| OpenStreetMap buildings | 181 |
+| Microsoft building outlines | 3,851 |
+| Estimated buildings in gaps | 193 |
+| Shop, business and stop labels | 206, including 30 with Urdu text |
+
+The main lines follow connected one-way roads. They include the Chandni Chowk flyover and the short IJP Road link at Faizabad.
+Each sample follows travel order at about 4 m intervals. The map smooths turns over about 9 m.
+The Metro follows the mapped busway, including its turn west at Faizabad. At split platforms one mapped branch represents the deck.
+The local station names resolve conflicting English labels at Waris Khan and Faizabad.
+The map uses the closest track point for each station. Heading is clockwise from north in radians.
+
+The map keeps buildings within 250 m of either carriageway. Larger outlines of at least 700 square metres can extend to 600 m.
+OpenStreetMap takes priority. Duplicate and overlapping outlines drop out. A road can trim an outline if at least 64% remains.
+The generator rounds corners to decimetres and simplifies small bends. Some Microsoft outlines join several buildings.
+The map fills small frontage gaps near existing buildings or shops. It excludes mapped open land, graveyards, parks and station grounds from this step.
+Unmapped open plots can still look built up. Thin coverage remains near the highway.
+
+## What is estimated
+
+- Main road width varies from 7 to 10.2 m with the gap between the carriageways. The map assumes two lanes below 8.7 m and three above. The tagged three-lane trunk sections have three lanes. Side roads use tagged widths and lane counts when present. Defaults range from 3.5 m for service roads to 3.25 m per lane on larger roads, with a minimum of 4 m on larger roads.
+- The terrain grid uses 16 m spacing and a 144 m smoothing radius to reduce roof and tree effects. Heights are relative to 500 m above sea level. Bridge and tunnel tags determine the crossings. The main road rises or falls up to 6 m with smooth approaches over 190 m. The steepest main road grade is 5.52%. Side roads share heights at mapped joins. Their steepest grade is 5.99%.
+- The Metro deck top sits 15 m above smoothed ground. Station length is 85 m. Pier spacing is 28 m. The file keeps this raised deck even beyond the ride where some busway sections have no bridge tag.
+- Eight retained outlines have mapped floor counts. The rest use building type, size and road frontage. Typical buildings have two to five floors. A plaza can reach eight. Each floor adds 3.5 m.
+- Names and Urdu spellings come from the map. A nearby building within 22 m receives the label. The front usually faces Murree Road. Clear side entrances use the closer edge. Labels can share one wall. Stops also keep their mapped point. Individual entrances, current occupancy and shop widths need a field check.
+
+## Rebuild and check
+
+Use Python 3 with NumPy, Pillow and Shapely 2. Run from the repository root.
+Keep the Overpass files in `../.pindi-data/osm/` and the terrain PNG files in `../.pindi-data/dem/`.
+Use the cached `../.pindi-data/bldgs/window.gz` or regenerate it from the Microsoft tile in that folder.
+The cache uses a local cut of the tile. Some coordinates arrived rounded to six decimal places.
+
+```sh
+# Only for a new source tile
+python3 -I tools/map/prepare.py tile.gz
+
+python3 -I tools/map/build.py
+node tools/map/check.mjs
+python3 -I tools/map/check.py
+python3 -I tools/map/preview.py
+```
+
+The Node check reads the saved files. It checks coverage, spacing, bends, slopes, junctions, polygons, buildings, deck clearance and file size.
+The Python check also checks building overlaps. The preview writes `/tmp/pindi-plan.png` and `/tmp/pindi-sixth.png`.
+Blue lines show the rides. Pink shows the Metro. Gold marks estimated buildings. Red marks buildings with labels.
+
+## Microsoft data agreement
+
+~~~text
+Community Data License Agreement - Permissive - Version 2.0
+
+This is the Community Data License Agreement - Permissive, Version 2.0 (the "agreement"). Data Provider(s) and Data Recipient(s) agree as follows:
+
+1. Provision of the Data
+
+1.1. A Data Recipient may use, modify, and share the Data made available by Data Provider(s) under this agreement if that Data Recipient follows the terms of this agreement.
+
+1.2. This agreement does not impose any restriction on a Data Recipient's use, modification, or sharing of any portions of the Data that are in the public domain or that may be used, modified, or shared under any other legal exception or limitation.
+
+2. Conditions for Sharing Data
+
+2.1. A Data Recipient may share Data, with or without modifications, so long as the Data Recipient makes available the text of this agreement with the shared Data.
+
+3. No Restrictions on Results
+
+3.1. This agreement does not impose any restriction or obligations with respect to the use, modification, or sharing of Results.
+
+4. No Warranty; Limitation of Liability
+
+4.1. All Data Recipients receive the Data subject to the following terms:
+
+THE DATA IS PROVIDED ON AN "AS IS" BASIS, WITHOUT REPRESENTATIONS, WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF TITLE, NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+NO DATA PROVIDER SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING WITHOUT LIMITATION LOST PROFITS), HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE DATA OR RESULTS, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+5. Definitions
+
+5.1. "Data" means the material received by a Data Recipient under this agreement.
+
+5.2. "Data Provider" means any person who is the source of Data provided under this agreement and in reliance on a Data Recipient's agreement to its terms.
+
+5.3. "Data Recipient" means any person who receives Data directly or indirectly from a Data Provider and agrees to the terms of this agreement.
+
+5.4. "Results" means any outcome obtained by computational analysis of Data, including for example machine learning models and models' insights.
+~~~

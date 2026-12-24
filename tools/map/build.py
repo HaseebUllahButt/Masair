@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 D=Path('../.pindi-data')
 O=Path('public/map')
+(O/'chunks').mkdir(parents=True,exist_ok=True)
 def read(name):
     return json.loads((D/'osm'/f'{name}.json').read_text())['elements']
 def save(path,data):
@@ -192,7 +193,7 @@ while heap:
             heapq.heappush(heap,(-delta,q,sign))
 # At closely spaced stacked crossings, keep the common junction fixed and
 # reduce the neighbouring side-road rise rather than adding a vertical step.
-for sign in (-1,1,-1):
+for sign in (-1,1):
     heap=[(sign*heights.get(p,0),p) for p in network]
     heapq.heapify(heap)
     while heap:
@@ -222,6 +223,42 @@ for key,c,label,g,width,lanes,oneway,layer in streets:
         kind='bridge' if layer>0 else 'underpass' if layer<0 else 'road'
         item={'id':f'{key}-{k}','class':c,'name':label,'width':width,'lanes':lanes,'oneway':oneway,'kind':kind,'pts':xyz(pts,ground(pts)+lift)}
         chunk(*center)['roads'].append(item)
+# Limit the final grade, including the ground slope. Preserve shared heights
+# where links join the ride. Work in centimetres as the saved points do.
+def limit_side_grades():
+    anchors={(round(x,2),round(z,2)) for x,z in route_nodes}
+    edges=collections.defaultdict(list)
+    samples=collections.defaultdict(list)
+    for c in chunks.values():
+        for r in c['roads']:
+            last=None
+            for pt in r['pts']:
+                key=(pt[0],pt[2])
+                samples[key].append(pt)
+                if last:
+                    limit=math.floor(math.dist(key,last)*5.99)
+                    edges[key].append((last,limit))
+                    edges[last].append((key,limit))
+                last=key
+    def propagate(values):
+        heap=[(h,p) for p,h in values.items()]
+        heapq.heapify(heap)
+        while heap:
+            h,p=heapq.heappop(heap)
+            if values[p]!=h:continue
+            for q,limit in edges[p]:
+                if h+limit<values.get(q,math.inf):
+                    values[q]=h+limit
+                    heapq.heappush(heap,(h+limit,q))
+        return values
+    ground_y={p:round(pts[0][1]*100) for p,pts in samples.items()}
+    lower=propagate({p:-h for p,h in ground_y.items() if p in anchors})
+    upper=propagate(ground_y.copy())
+    for p,pts in samples.items():
+        h=max(upper[p],-lower.get(p,math.inf))
+        if p in anchors:assert h==ground_y[p],p
+        for pt in pts:pt[1]=h/100
+limit_side_grades()
 barriers=STRtree(pavement)
 def ring(poly):
     return [list(v) for v in orient(poly,sign=-1).exterior.coords[:-1]]
