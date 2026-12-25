@@ -287,6 +287,7 @@ Later corrections, from the list of rough edges:
 
 - The goods fit the name on the board (`wares.js`). A new name in sign-names.js needs a line there too, at the same place in the list; check.mjs compares both.
 - Kinds without a picture of goods get real shapes in the room (`stock`): plates, sofas, tins, wash basins, desks, screens, tyres and more.
+- Rooms with plain or white walls (ATM, bank, clinic, pharmacy, phones, shoes) get less light at night (`bare`, `PALE`), or they burn out to white.
 - At a house corner the rooms of two fronts would cross. `shopDepth` makes the second one less deep.
 
 ## Steam
