@@ -3,5 +3,5 @@ import clock from './clock.js'; import malikabad from './malikabad.js'; import m
 import midCity from './midcity.js'; import goldPoint from './goldpoint.js'; import midway from './midway.js'; import masjid6th from './masjid6th.js'; import plaza from './plaza.js'; import liaquat from './liaquat.js'; import arid from './arid.js';
 import hospital from './hospital.js'; import japan from './japan.js';
 import crown from './crowncity.js'; import nargis from './nargis.js';
-import blueHotel from './bluehotel.js';
-export default [clock, malikabad, motiMahal, footbridge, faiz, castle, plaza, midCity, goldPoint, midway, masjid6th, liaquat, arid, hospital, japan, crown, nargis, blueHotel];
+import blueHotel from './bluehotel.js'; import horse from './horse.js'; import premier from './premier.js';
+export default [clock, malikabad, motiMahal, footbridge, faiz, castle, plaza, midCity, goldPoint, midway, masjid6th, liaquat, arid, hospital, japan, crown, nargis, blueHotel, horse, premier];

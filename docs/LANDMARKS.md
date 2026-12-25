@@ -30,6 +30,8 @@ The pictures are not in the project. Their list, with addresses and dates, is in
 | 16 | Japan Electronics (`japanElectronics`) | 4309 right | 27 x 14 x 17.6 | great white board with the red name, wall with gold pyramids | Aug 2026 | read | read |
 | 17 | Bare concrete shop plaza (`sparesPlaza`) | 2393 left | 25 x 18 x 14.5 | open frame, green boards, outside stair | Aug 2026 | read | read; south end is a guess |
 | 18 | Block with six blue windows (`blueWindows`) | 2973 right | 36 x 15 x 20.8 | tan walls, six tall blue windows above the tiled underpass wall | Aug 2026 | read | read; name not readable, so it has none |
+| 19 | Green horse before Rawal Chowk (`greenHorse`) | 12538 left | 6.8 x 1.4 x 3.7 | green body, side to the rider, head low to the left, long tail | Sep 2026 | read from two pictures | read; body thickness is a guess |
+| 20 | Hotel before Rawal Chowk (`premierHotel`) | 12100 left | 50 x 50 x 18.4 | white grid front, tall net on poles over the left part, flags, hedge at the road | Apr 2026 | read, good to about 10 m | read |
 
 All shop and board texts in the game are our own lettering. Small shop names are invented. No phone numbers and no faces are shown.
 
@@ -55,7 +57,8 @@ All shop and board texts in the game are our own lettering. Small shop names are
 | Nawaz Sharif Park, Rawalpindi Medical University | not looked at closely |
 | Block with the green pattern at Committee Chowk, beam "Let's keep the city clean" near the hospital, Rescue 1122, green and white minaret at Faizabad | seen in pictures, next in line |
 | Old cinemas | not looked for closely |
-| Rawal Chowk to the lake | not looked at yet |
+| Faizabad to Rawal Chowk | street pictures of February and April 2026 at north 9500, 10300, 10900 and 11500 show open land and rows of trees, no landmark building |
+| Rawal Chowk to the lake | one picture (north 13000, September 2026) shows trees only. The rest was not looked at |
 
 ## Checks
 
