@@ -43,6 +43,7 @@ Drivers see a rider who comes the wrong way from 70 m. They flash, tap the horn,
 `flow.js`: a pass closer than 0.95 m, at least 8 km/h faster than the other, gives wind on that side, a small opening of the view and a soft note. The count and the note both come from here. Each further pass within 9 s raises the note and shows one line, "3 clean passes". A touch ends the chain. Nothing else is counted.
 
 ## Riding feel
+25 December 2026, the owner on the quick version: "too fast, this isn't real, it is sort of like jerking". So the lean now starts softly and ends softly (a heavy thing on a soft spring), the turn is close to a real one (32 degrees a second at 50 km/h, before 80), a key counts in full after 0.14 s, and the bike leans to the other side a little while it comes straight. `tools/feel.mjs` fails when a turn or a lean changes too suddenly ("no jerk").
 The owner wants the touch of the old game (Masair): quick and simple, like other bike games. All numbers stand in the table `FEEL` at the top of `handling.js`, with the numbers of the old game beside them. Change one and ride.
 - The ride runs at 120 fixed steps a second. The picture is drawn between two steps.
 - The hand tips the bike, the tip pushes it to that side, and it runs straight again by itself. Lean and line come from one number. The bar turns with the hand; there is no counter steering.
@@ -50,7 +51,7 @@ The owner wants the touch of the old game (Masair): quick and simple, like other
 - The edge of the road holds the bike: with the key held into a kerb it rides on beside it, 0.2 to 0.3 m away. A knock or a hit can still throw it there.
 - The engine pulls at once and falls away toward the top speed. Each gear change is a dip of 0.13 s and then a small extra push. Brakes bite at once, with a clear dive.
 - Both wheels read the road under them: patches, joints of bridges, rough edges. The springs, the bar, the view and the sound follow.
-- One curve for thumbs, tilt and gamepad: a small dead zone, fine near the middle. A key counts in full after 0.06 s.
+- One curve for thumbs, tilt and gamepad: a small dead zone, fine near the middle. A key counts in full after 0.14 s.
 - The bar and the tank move first, the eyes follow a moment later. The head stays nearly level: a sixth of the lean, 5 degrees at most, and 6 cm to the side at most.
 - `rig.glance(x, y)` turns the head: 100 degrees to each side, 15 up or down, starting softly and arriving softly: half of the way after 0.25 s, 90 percent after 0.54 s, and 90 percent of the way back after 0.66 s. A tap of 0.1 s looks about 30 degrees to the side. The one head turn seen in Cafe Racer videos (to the road, at the start of a ride) has half after 0.24 s and 90 percent after 0.70 s. The bike keeps its line. It works in the saddle view only.
 - The view tips up 1.5 degrees under full throttle, nods half a degree at a gear change and dips 2.5 degrees under full brake. The neck gives way a little to joints. `pindi-motion` = `less` in the page memory, or the setting of the phone, makes it calmer.
@@ -62,14 +63,14 @@ What other bike games do in a lane change, from 30 s of video of each:
 - RIDE 5 (console, cockpit view; the video shows a track, so bends and not lanes): the bike leans first and the horizon tips a lot, the dash stays readable, and the sides of the picture blur.
 We take the level horizon and the quick lane of Traffic Rider, and the lean of the bike under the eyes.
 
-| | old game | simulation (till 25 December) | now |
-|---|---|---|---|
-| key to the first movement | same picture | same picture | same picture |
-| two thirds of the lean, 50 km/h | 0.10 s | 0.32 s | 0.11 s |
-| place to the side 1 s after a key of 0.35 s, 50 km/h | 2.9 m | 0.8 m | 2.4 m |
-| one lane over at 40 to 60 km/h | | 2.5 to 3 s | 0.8 s |
-| 0 to 50 km/h | | about 10 s | 3.8 s |
-| stop from 50 km/h | | 19 m | 8.6 m |
+| | old game | simulation (till 25 December) | quick version (25 December) | now |
+|---|---|---|---|---|
+| key to the first movement | same picture | same picture | same picture | 0.04 s |
+| two thirds of the lean, 50 km/h | 0.10 s | 0.32 s | 0.11 s | 0.29 s |
+| place to the side 1 s after a key of 0.35 s, 50 km/h | 2.9 m | 0.8 m | 2.4 m | 1.4 m |
+| one lane over at 40 to 60 km/h | | 2.5 to 3 s | 0.8 s | 1.25 s |
+| 0 to 50 km/h | | about 10 s | 3.8 s | 3.8 s |
+| stop from 50 km/h | | 19 m | 8.6 m | 8.6 m |
 | top speed | 200 km/h | 76 km/h | 79 km/h |
 | view in a lane change at 50 km/h: roll, eye | 14 degrees | 2.5 degrees, 4 cm | 2.6 degrees, 4 cm |
 
