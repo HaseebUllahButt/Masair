@@ -76,8 +76,9 @@ function crown(k,x,y,z,r,h,n){
   for(let j=0;j<n;j++){
     const a=j*2.4, dx=Math.sin(a), dz=Math.cos(a), t=(j+.5)/n;
     const point=(d,v,w)=>[x+r*(dx*d+dz*w),y+h*v,z+r*(dz*d-dx*w)];
-    const tip=point(.94-.67*t,1.35*t-.48,0),base=point(0,0,0);
-    const l=point(.48-.31*t,.24+.44*t,-.115),right=point(.48-.31*t,.24+.44*t,.115);
+    const palm=n>30, width=palm?.046:.115;
+    const tip=point(.94-.67*t,palm?1.07*t-.13:1.35*t-.48,0),base=point(0,0,0);
+    const l=point(.48-.31*t,.24+.44*t,-width),right=point(.48-.31*t,.24+.44*t,width);
     const mid=point(.5-.31*t,.3+.44*t,0);
     k.quad(base,l,tip,mid,[0x536039,0x818145,0x606731][j%3]);
     k.quad(base,mid,tip,right,[0x38462a,0x595e36,0x354329][j%3]);
@@ -104,9 +105,9 @@ function planter(){
     const x=Math.sin(i*Math.PI/12),z=Math.cos(i*Math.PI/12);
     k.rod([x*.39,.04,z*.39],[x*.46,.73,z*.46],.027,0xd3a790,5);
   }
-  for(const [x,y,z] of [[-.12,1.62,.04],[.08,1.26,-.12],[.14,1.91,.09]]){
+  for(const [x,y,z] of [[-.12,1.91,.04],[.08,1.45,-.12],[.14,2.22,.09]]){
     k.rod([0,.81,0],[x,y,z],.043,0x765237,6,'body',.028);
-    crown(k,x,y,z,.39,.54,25);
+    crown(k,x,y,z,.39,.69,53);
   }
   return k.finish();
 }
@@ -115,5 +116,5 @@ export const median = {
   lamp: entry(5.76, 11.12, 0.53, lamp),
   kerb: entry(0.27, 0.226, 4, kerb),
   fence: entry(0.98, 1.94, 4, fence),
-  planter: entry(1.04, 2.4, 1.04, planter),
+  planter: entry(1.04, 2.88, 1.04, planter),
 };

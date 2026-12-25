@@ -65,7 +65,7 @@ These frame ranges identify sections. Traffic hides some feet. I found no clear 
 
 The two Sixth Road repair photos show a crest, a lower central roof with white frames above it, and a high end. I used that profile on the common station model. The roof rises about 4.5 to 11 m above the running surface. The lift cap reaches about 8.7 m above it. The heights are estimates. The Saddar side view supports its own flatter profile. The November film shows other stations mainly from below. I could not verify the full side profile of each one.
 
-The March 2025 Shamsabad photo shows closely spaced bars, a diagonal rail pattern and painted supports. I used gold and green diamonds with small plants. The model does not reproduce portraits. The 350 m treatment radius is an estimate.
+The March 2025 Shamsabad photo shows closely spaced bars, a diagonal rail pattern and painted supports. Gold and green diamonds cover the shafts, arms and heads. Small plants sit on the shafts. The model does not reproduce portraits. The 350 m treatment radius is an estimate.
 
 ## City median
 
@@ -75,7 +75,7 @@ The [November 2026 ride](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=400s) sho
 - I checked the 75 full views in `../.pindi-data/ref/shops/north/q*.jpg`. The samples start at 6:40 and cover 12 seconds each. The station roofs, underpass and shops give approximate positions. Frames 1, 8, 9, 15, 18 to 22, 28, 29, 33 and 53 show clipped planting.
 - I checked the dated street views in `../.pindi-data/ref/landmarks/vm/` against that ride. Examples include [Committee Chowk, August 2026](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.613512,73.064981&heading=359), [Sixth Road in May 2026](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.643772,73.077602&heading=18) and the approaches to [Shamsabad](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.650051,73.080086&heading=319) and [Faizabad](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.661430,73.084641&heading=320) in September 2026. The local index records each view and date.
 
-The 16 short ranges in `src/models/median-placement.js` are estimates. They allow planting only where the road has space. Openings, piers and narrow sections still take priority. Each hedge covers up to 4 m. The short dusty shrubs and sword leaves share a model. Their heights are estimates. The Saddar pots have fluted sides and long leaves. The ground worker allows four pots near north 395, 415, 435 and 455.
+The 16 short ranges in `src/models/median-placement.js` are estimates. They allow planting only where the road has space. Openings, piers and narrow sections still take priority. Each hedge covers up to 4 m. The short dusty shrubs and sword leaves share a model. Their heights are estimates. The Saddar pots have fluted sides and long leaves. The model places a pot every 6 m where the piers, signs, lamps and openings allow it. Nine fit between north 383 and 455. Grey paving covers the median from north 250 to 560. Elsewhere along the city route the median has grey dust with small earth patches.
 
 ## Rendering and checks
 

@@ -255,6 +255,7 @@ export function buildChunk(id, net, near, route) {
       return;
     }
     const HA=.20,HB=.20,first=hard.p.length/3;
+    const saddar=a.s>=250 && a.s<560, city=a.s<10336;
     const v = (o, x, y, z, nx, ny, nz, c, sk, u, w, lay, f = 0, l2 = lay, mx = 0) => hard.v(x, y, z, nx, ny, nz, u, w, c, sk, lay, l2, mx, f);
     const mid=(o,E,t,h)=>[E.x+(E.far[0]-E.x)*t,o.p.y+E.dy*t+h,E.z+(E.far[2]-E.z)*t];
     for(const sign of [1,-1]){
@@ -279,16 +280,23 @@ export function buildChunk(id, net, near, route) {
         hard.t(centre,cap(i,.20,true),cap(i+1,.20,true));
       }
     }
-    const soil = a.e < 1 && a.e > -1 && A.gap > 1.6;
+    const soil = !city && a.e < 1 && a.e > -1 && A.gap > 1.6;
+    const surface=saddar ? [.76,.82,.91] : city ? [.68,.66,.62] : soil ? COL.soil : COL.conc;
+    const layer=saddar ? LAY.paver : soil ? LAY.dirt : LAY.concrete;
+    const blend=city && !saddar ? LAY.dirt : soil ? LAY.grass : layer;
     // Leave the two concrete strips in order even on the 76 cm Club Road island.
     const topRow=gap=>{
-      const edge=.24/gap, inner=Math.max(.3,edge+.03);
+      const edge=(city?.25:.24)/gap, inner=Math.max(.3,edge+.03);
       return [edge,inner,1-inner,1-edge];
     };
     const ts=topRow(A.gap),tb=topRow(B.gap);
     for (let i = 0; i < 3; i++) {
-      const c = soil ? COL.soil : COL.conc, l = soil ? LAY.dirt : LAY.concrete, g = soil ? LAY.grass : l, y = j => (soil && (j === 1 || j === 2) ? 0.05 : -0.01), mx = soil ? 0.35 : 0;
-      const f = (o, E, j, H, tt, sk) => { const p = mid(o, E, tt[j], H + y(j) * Math.min(1, H * 6)); return v(o, ...p, 0, 1, 0, c, sk, p[0], p[2], l, 0, g, mx); };
+      const f = (o,E,j,H,tt,sk) => {
+        const h=soil && (j===1 || j===2) ? .05 : city ? 0 : -.01;
+        const p=mid(o,E,tt[j],H+h);
+        const mix=city && !saddar ? .19+.16*Math.sin(o.s*.64+j*2) : soil ? .35 : 0;
+        return v(o,...p,0,1,0,surface,sk,p[0],p[2],layer,0,blend,mix);
+      };
       hard.q(f(a, A, i, HA, ts, sa), f(a, A, i + 1, HA, ts, sa), f(b, B, i + 1, HB, tb, sb), f(b, B, i, HB, tb, sb));
     }
     net.inspectMedian?.(a.s,first,hard.p.length/3);
@@ -318,9 +326,9 @@ export function buildChunk(id, net, near, route) {
         row?.push(mx,my,mz,rot,tight?1:0);
       }
       if (step % 30 === 22 && met.d > 12) slots.lamp.push(mx, my, mz, rot, 0);
-      // Check every 10 m for a pot at Saddar. Keep 20 m spacing by the lake.
-      const potStep=a.s+1<=10336?5:10;
-      if (style.planter && step % potStep === 2 && step%30!==22 && A.gap > 2.4 && !tight)
+      // Six metres between pots at Saddar. Keep the lake spacing.
+      const potBay=saddar ? step%3===2 : step%10===2;
+      if (style.planter && potBay && step%30!==22 && A.gap > 2.4 && !tight)
         slots.planter.push(mx, my, mz, rot, 0);
     }
   }
