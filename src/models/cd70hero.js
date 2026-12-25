@@ -320,7 +320,7 @@ export function buildHeroBike({ colour = 'red' } = {}) {
 }
 
 // ---- the rider: kameez, waistcoat, shalwar, chappal and a helmet ----
-const CLOTH = 0xcfc9ba, FOLD = 0xb9b2a2, COAT = 0x574231, SKIN = 0xa06a45, SOLE = 0x1c1512, SHELL = 0xd9d8d2, TRIM = 0x1a1c20, VISOR = 0x10171d;
+const CLOTH = 0xcfc9ba, FOLD = 0xb9b2a2, COAT = 0x574231, SKIN = 0xb47f58, SOLE = 0x1c1512, SHELL = 0xd9d8d2, TRIM = 0x1a1c20, VISOR = 0x10171d;
 /** a limb with a fixed side: points, the side it is wide to, size(t) -> [half width, half height], and folds */
 function limb(pts, side, size, { nu = 12, nv = 10, fold = 0, waves = 26 } = {}) {
   const c = new T.CatmullRomCurve3(pts.map((p) => V(...p)), false, 'centripetal'), P = [], idx = [], S = V(...side).normalize(), m = nv + 1, row = nu + 5;
@@ -335,16 +335,16 @@ function dress(add, j) {
   const { name, start: a, end: b } = j, s = name.endsWith('left') ? -1 : 1, mid = (t) => V(...a).lerp(V(...b), t).toArray(), ball = (p, r, c, n = 12) => add(new T.SphereGeometry(1, n, Math.ceil(n * 0.7)).scale(...(Array.isArray(r) ? r : [r, r, r])).translate(...p), c);
   if (name.startsWith('hand')) return hand(add, s);
   if (name === 'pelvis') {
-    add(limb([[0, 1.0, 0.214], [0, 0.91, 0.23], [0, 0.835, 0.245]], [1, 0, 0], (t) => [0.17 + 0.02 * t, 0.128 + 0.026 * t], { nu: 7, nv: 20, fold: 0.02, waves: 6 }), CLOTH);
-    add(limb([[0, 0.86, 0.32], [0, 0.826, 0.375], [0, 0.808, 0.43], [0, 0.808, 0.5]], [1, 0, 0], (t) => [0.142 + 0.014 * t, 0.034 - 0.024 * t], { nu: 8, nv: 10, fold: 0.03 }), CLOTH); // the tail of the shirt lies on the seat
+    add(limb([[0, 1.0, 0.214], [0, 0.91, 0.23], [0, 0.835, 0.255]], [1, 0, 0], (t) => [0.17 + 0.02 * t, 0.128 + 0.036 * t], { nu: 7, nv: 20, fold: 0.02, waves: 6 }), CLOTH);
   } else if (name === 'chest') {
     const lean = (x, y, z) => [x, y, z + 0.216 - (y - 0.992) * 0.383];
     add(loft([[-0.12, 0, 1.12, 1.13, 2], [-0.108, 0.1, 0.955, 1.3, 2.6], [-0.055, 0.166, 0.925, 1.345, 3], [0.02, 0.186, 0.92, 1.35, 3], [0.092, 0.156, 0.935, 1.335, 2.8], [0.124, 0.095, 0.97, 1.28, 2.4], [0.132, 0, 1.12, 1.13, 2]], { nu: 14, nv: 22, shape: lean }), COAT);
     add(limb([[-0.186, 1.296, 0.105], [-0.09, 1.338, 0.09], [0, 1.35, 0.08], [0.09, 1.338, 0.09], [0.186, 1.296, 0.105]], [0, 0, 1], (t) => [0.066 - 0.012 * Math.abs(t * 2 - 1), 0.05], { nu: 12, nv: 12 }), CLOTH); // shoulders and collar
     add(limb([[0, 1.34, 0.08], [0, 1.392, 0.064]], [1, 0, 0], () => [0.06, 0.06], { nu: 2, nv: 12 }), FOLD); add(limb([[0, 1.37, 0.07], [0, 1.44, 0.05]], [1, 0, 0], () => [0.05, 0.052], { nu: 2, nv: 10 }), SKIN);
   } else if (name === 'head') {
-    const c = [0, 1.51, 0.03]; ball(c, [0.128, 0.142, 0.15], SHELL, 18); add(new T.SphereGeometry(1, 18, 5, 1.5 * Math.PI - 1.12, 2.24, 1.2, 0.56).scale(0.1305, 0.145, 0.153).translate(...c), VISOR); ball([0, 1.432, 0.004], [0.108, 0.062, 0.128], SHELL, 14);
-    for (const d of [-1, 1]) { add(new T.CylinderGeometry(0.02, 0.022, 0.012, 14).rotateZ(Math.PI / 2).translate(d * 0.122, 1.512, 0.0), TRIM); }
+    // one smooth shell with a chin bar, and a wide dark visor that follows it
+    const shell = (g, k) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), chin = T.MathUtils.smoothstep(-z, 0.1, 0.8) * T.MathUtils.smoothstep(-y, -0.1, 0.6), low = Math.max(0, -y - 0.72); p.setXYZ(i, x * k * (0.126 - 0.012 * chin), 1.508 + y * k * 0.144 + low * 0.1, 0.03 + z * k * 0.148 - 0.03 * chin); } g.computeVertexNormals(); return g; };
+    add(shell(new T.SphereGeometry(1, 24, 18), 1), SHELL); add(shell(new T.SphereGeometry(1, 20, 6, 1.5 * Math.PI - 1.32, 2.64, 1.16, 0.62), 1.018), VISOR); add(shell(new T.SphereGeometry(1, 20, 1, 1.5 * Math.PI - 1.36, 2.72, 1.77, 0.05), 1.022), TRIM);
     add(limb([[0.0, 1.652, -0.02], [0, 1.656, 0.06], [0, 1.6, 0.155], [0, 1.5, 0.182]], [1, 0, 0], () => [0.02, 0.0025], { nu: 10, nv: 6 }), 0x9c1a1c);
   } else if (name.startsWith('foot')) { // chappal: a sole, two crossed bands, bare toes
     const x = s * 0.177, f = (y, z) => [x, y, z]; add(limb([f(0.216, 0.185), f(0.213, 0.09), f(0.214, 0.0), f(0.222, -0.062)], [1, 0, 0], (t) => [0.034 + 0.012 * Math.sin(t * 2.6), 0.0095], { nu: 8, nv: 8 }), SOLE);
@@ -352,10 +352,10 @@ function dress(add, j) {
     for (const d of [-1, 1]) add(limb([[x + d * 0.04, 0.222, 0.055], [x, 0.268, 0.03], [x - d * 0.043, 0.222, -0.012]], [0, 0, 1], () => [0.013, 0.005], { nu: 8, nv: 6 }), SOLE); add(limb([[x - 0.036, 0.24, 0.16], [x, 0.27, 0.205], [x + 0.036, 0.24, 0.16]], [0, 1, 0], () => [0.009, 0.004], { nu: 8, nv: 6 }), SOLE);
   } else if (name.startsWith('upper')) add(limb([a, mid(0.5), b], [0, 0, 1], (t) => [0.06 - 0.01 * t, 0.056 - 0.007 * t], { nu: 10, nv: 10, fold: 0.03, waves: 15 }), CLOTH);
   else if (name.startsWith('lower')) { // the sleeve is rolled up, the forearm is bare
-    const side = [0, 1, 0]; add(limb([a, mid(0.2), mid(0.36)], side, (t) => [0.046 - 0.006 * t, 0.048 - 0.006 * t], { nu: 6, nv: 12, fold: 0.03, waves: 9 }), CLOTH); add(limb([mid(0.32), mid(0.42)], side, () => [0.0435, 0.046], { nu: 2, nv: 14 }), FOLD);
-    add(limb([mid(0.3), mid(0.55), mid(0.82), mid(1.05)], side, (t) => [0.0345 - 0.0145 * Math.min(1, t * 1.15), 0.0365 - 0.0095 * Math.min(1, t * 1.15)], { nu: 12, nv: 12 }), SKIN);
-  } else if (name.startsWith('thigh')) add(limb([a, mid(0.5), b], [1, 0, 0], (t) => [0.098 - 0.012 * t, 0.092 - 0.012 * t + 0.012 * Math.sin(t * 3.1)], { nu: 10, nv: 10, fold: 0.02, waves: 11 }), FOLD), add(limb([a, mid(0.3), mid(0.62)], [1, 0, 0], (t) => [0.107 - 0.004 * t, 0.104 + 0.004 * t], { nu: 8, nv: 12, fold: 0.022, waves: 8 }), CLOTH); // the shirt lies over the legs
-  else if (name.startsWith('shin')) add(limb([a, mid(0.35), mid(0.75), mid(0.95)], [1, 0, 0], (t) => [0.084 - 0.024 * t, 0.082 + 0.016 * Math.sin(t * 3.1) - 0.03 * t], { nu: 12, nv: 10, fold: 0.03, waves: 13 }), FOLD);
+    const side = [0, 1, 0]; add(limb([a, mid(0.25), mid(0.5)], side, (t) => [0.046 - 0.006 * t, 0.048 - 0.006 * t], { nu: 6, nv: 12, fold: 0.03, waves: 9 }), CLOTH); add(limb([mid(0.46), mid(0.56)], side, () => [0.0415, 0.044], { nu: 2, nv: 14 }), FOLD);
+    add(limb([mid(0.42), mid(0.6), mid(0.82), mid(1.05)], side, (t) => [0.031 - 0.0135 * Math.min(1, t * 1.15), 0.033 - 0.008 * Math.min(1, t * 1.15)], { nu: 12, nv: 12 }), SKIN);
+  } else if (name.startsWith('thigh')) add(limb([a, mid(0.5), b], [1, 0, 0], (t) => [0.098 - 0.012 * t, 0.092 - 0.012 * t + 0.012 * Math.sin(t * 3.1)], { nu: 10, nv: 10, fold: 0.02, waves: 11 }), CLOTH), add(limb([a, mid(0.3), mid(0.62)], [1, 0, 0], (t) => [0.112, 0.112 + 0.004 * t], { nu: 8, nv: 12, fold: 0.022, waves: 8 }), CLOTH); // the shirt lies over the legs
+  else if (name.startsWith('shin')) add(limb([a, mid(0.35), mid(0.75), mid(0.95)], [1, 0, 0], (t) => [0.084 - 0.024 * t, 0.082 + 0.016 * Math.sin(t * 3.1) - 0.03 * t], { nu: 12, nv: 10, fold: 0.03, waves: 13 }), CLOTH);
 }
 /** a bare hand closed round the grip. a = along the grip to its end, back = towards the rider, up = up */
 function hand(add, s) {
