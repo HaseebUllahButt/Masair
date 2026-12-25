@@ -21,6 +21,7 @@ finished pieces to the graphics card, one per frame.
 | parked.js | parked cars, vans, coaches and rickshaws, with the models of the traffic |
 | trees.js | seven species: trunk and limbs, then ragged leaf sprays on uneven masses |
 | sides.js | back houses, boundary walls, open plots, side streets and far roofs (owner: SIDES) |
+| steam.js | steam above the pans of the kitchens (owner: LANDMARKS) |
 | material.js, mesh.js | the one shared material, and the mesh builder with three tiers (solid, soft, fine) |
 | kinds.js | shop kind on the map -> goods, colours and fitting made-up names |
 
@@ -273,6 +274,17 @@ Later corrections, from the list of rough edges:
 - No washing line and no banner in front of another board.
 - The colour of a wall is laid over the brick picture, so its mortar must be lighter than its bricks.
 - Scarves, shawls and straps follow the shape of the shirt (`drape` in people.js).
+
+## Steam
+
+A landmark gives only the places: `steam: [{ u, v, d, size }]`, in its own frame like `lights`, `v` = metres above its ground.
+`spots.js` turns them into map points, and `index.js` makes one `Steam` for the whole road from them.
+
+- One draw for all kitchens, and `visible = false` when none is within 60 m: an empty draw also costs time.
+- It never moves its matrices: the city group is fixed. Movement comes from `ctx.uniforms.time` in the shader.
+- One triangle without size goes through the first pictures, so that the first kitchen of a ride brings no late frame.
+- `userData.lod = 1`, so that a falling bike does not hit it. No shadow. On low: one card for each pan.
+- It is grey in shade and at night: no own light, and never white against the sky.
 
 ## The sign sheets
 

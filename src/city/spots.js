@@ -18,7 +18,7 @@ export function placeSpots({ spots, claims, buildings, land }) {
     for (const s of solids) claims.add(make(s.box), s.y0 ? y + s.y0 : Math.min(lo, y) - 3, y + s.y1, 'landmark', m.id).gap = .6;
     for (const b of m.room ?? []) claims.add(make(b), front - 3, front + 12, 'landmark room', m.id).gap = .2;
     const c = centre(all), at = (u, d) => [x + f.rx * u + f.nx * d, z + f.rz * u + f.nz * d];
-    out.push({ id: m.id, x, y, z, ...f, w, d, h, hi, base: lo < y - .12 ? y - lo + .1 : 0, solids: solids.filter(s => !s.y0).map(s => s.box), cx: c[0], cz: c[1], r: Math.hypot(w, d) / 2, poly: all, turn: Math.atan2(f.nx, f.nz), things: m.things ?? [], people: m.people ?? [], trees: m.trees ?? [], room: m.room ?? [], problems: [], replaces: m.replaces ?? [], cleared: [...cleared],
+    out.push({ id: m.id, x, y, z, ...f, w, d, h, hi, base: lo < y - .12 ? y - lo + .1 : 0, solids: solids.filter(s => !s.y0).map(s => s.box), cx: c[0], cz: c[1], r: Math.hypot(w, d) / 2, poly: all, turn: Math.atan2(f.nx, f.nz), things: m.things ?? [], people: m.people ?? [], trees: m.trees ?? [], room: m.room ?? [], problems: [], replaces: m.replaces ?? [], cleared: [...cleared], steam: (m.steam ?? []).map(q => { const [a, b] = at(q.u, q.d); return [a, y + q.v, b, q.size ?? 1]; }),
       lights: (m.lights ?? []).flatMap(l => { const [a, b] = at(l.u, l.d), k = i => ((l.colour >> i & 255) / 255) ** 2.2 * l.power; return [a, y + (l.v ?? 0), b, k(16), k(8), k(0), l.radius]; }) });
   } return out;
 }
