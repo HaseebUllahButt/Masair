@@ -31,8 +31,6 @@ The pictures are not in the project. Their list, with addresses and dates, is in
 | 17 | Bare concrete shop plaza (`sparesPlaza`) | 2393 left | 25 x 18 x 14.5 | open frame, green boards, outside stair | Aug 2026 | read | read; south end is a guess |
 | 18 | Block with six blue windows (`blueWindows`) | 2973 right | 36 x 15 x 20.8 | tan walls, six tall blue windows above the tiled underpass wall | Aug 2026 | read | read; name not readable, so it has none |
 
-`blueWindows` is **not in the game yet**. A Metro frame of the map stands inside the building. The pictures show single piers in the middle of the road there. The place goes live when the Metro frame is moved.
-
 All shop and board texts in the game are our own lettering. Small shop names are invented. No phone numbers and no faces are shown.
 
 ## The older landmarks, judged against pictures

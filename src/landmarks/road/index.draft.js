@@ -1,3 +1,3 @@
 // The finished places and the ones that are still being built. Tests with --draft=1 see this list.
-import done from './done.js'; import blueHotel from './bluehotel.js';
-export default [...done, blueHotel];
+import done from './done.js';
+export default [...done];
