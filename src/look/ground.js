@@ -187,7 +187,7 @@ export async function groundMaterials(ctx) {
         if ( vType < 1.5 ) {
           if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
           if ( lanes > 1.0 ) { float d = mod( along, 9.0 ); paint = max( paint, band( lat, line, 0.075, aa.x ) * smoothstep( 0.0, aa.y * 2.0, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y * 2.0, d ) ) ); if ( paint > 0.0 ) rim = min( 0.075 - abs( lat - line ), 0.16 * min( d, 3.0 - d ) ); }
-          float eL = band( lat, -hw + 0.34, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.x ) ), eR = band( lat, hw - 0.30, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.y ) );
+          float eL = band( lat, -hw + 0.34, 0.075, aa.x ) * max( 1.0 - smoothstep( 0.1, 0.9, vInfo.x ), 0.62 * city * smoothstep( 0.0, aa.y * 2.0, mod( along, 2.0 ) ) * ( 1.0 - smoothstep( 1.1, 1.1 + aa.y * 2.0, mod( along, 2.0 ) ) ) ), eR = band( lat, hw - 0.30, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.y ) );
           paint = max( paint, eL ); if ( eR > paint ) pc = vec3( 0.88, 0.60, 0.16 ); paint = max( paint, eR ); if ( max( eL, eR ) > 0.0 ) rim = 0.075 - min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) );
           // cat's eyes sit between the dashes
           float ce = mod( along + 3.0, 9.0 ) - 4.5; if ( lanes > 1.0 ) paint = max( paint, band( lat, line, 0.06, aa.x ) * band( ce, 0.0, 0.055, aa.y ) );
