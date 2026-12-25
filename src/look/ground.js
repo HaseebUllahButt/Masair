@@ -40,11 +40,40 @@ const TILES = /* glsl */`
           // dark at the foot, a loose mix of clay, grey and black half way, cream at the top
           vec3 w = vec3( 1.0 - smoothstep( 0.02, 0.62, up ) * 0.92, 0.42 * smoothstep( 0.05, 0.30, up ) * ( 1.0 - smoothstep( 0.45, 0.95, up ) * 0.8 ), 0.16 * smoothstep( 0.1, 0.4, up ) ); w.y = min( w.y, ( 1.0 - w.x ) * 0.6 ); w.z = min( w.z, ( 1.0 - w.x ) * 0.3 );
           if ( tileH( vec2( floor( p.x / 24.0 ), 3.0 ) ) < 0.55 ) w = vec3( ( 1.0 - smoothstep( 0.0, 0.42, up ) ) * 0.88 + 0.03, 0.03, 0.07 ); // the pale parts: cream, with dark dots only near the foot
-          c = r < w.x ? T_BLUE : r < w.x + w.y ? T_CLAY : r < w.x + w.y + w.z ? T_GREY : T_CREAM; mean = T_BLUE * w.x + T_CLAY * w.y + T_GREY * w.z + T_CREAM * ( 1.0 - w.x - w.y - w.z ); }
+          c = r < w.x ? T_BLUE : r < w.x + w.y ? T_CLAY : r < w.x + w.y + w.z ? T_GREY : T_CREAM; mean = T_BLUE * w.x + T_CLAY * w.y + T_GREY * w.z + T_CREAM * ( 1.0 - w.x - w.y - w.z );
+          vec2 big = vec2( 0.60, 0.45 ); float r2 = tileH( floor( p / big ) + 53.0 ); // from far, groups of tiles still show as larger dots
+          mean = mix( mean, r2 < w.x ? T_BLUE : r2 < w.x + w.y ? T_CLAY : r2 < w.x + w.y + w.z ? T_GREY : T_CREAM, 0.38 * ( 1.0 - smoothstep( 0.4, 1.0, max( px.x / big.x, px.y / big.y ) ) ) ); }
         c *= 0.86 + 0.28 * tileH( id + 7.0 ); aa = px / size; q = abs( fract( p / size ) - 0.5 );
         float line = max( smoothstep( 0.5 - 0.012 / size.x - aa.x, 0.5 - 0.006 / size.x, q.x ), smoothstep( 0.5 - 0.012 / size.y - aa.y, 0.5 - 0.006 / size.y, q.y ) ) * ( 1.0 - smoothstep( 0.25, 0.7, max( aa.x, aa.y ) ) );
         return mix( mix( c, vec3( 0.20, 0.18, 0.15 ), line * 0.8 ), mean, smoothstep( 0.45, 1.1, max( aa.x, aa.y ) ) );
-      }`;
+      }
+      // Walls and roof of the box below Iqbal Road, and its two faces. The codes are listed in landmarks/underpass/shell.js.
+      // ca comes in as plain concrete. slow = two values of the wear map, run = the same map drawn out downwards, for rain marks.
+      vec3 box( int code, vec2 p, vec2 px, vec3 ca, vec2 slow, float run, bool roof, inout float sheen ) {
+        if ( code == 40 ) { ca = tiles( p, px, sheen ); // the ramps: some plates have come off, rain runs down from the coping, road dust sits at the foot
+          vec2 id = floor( p / 0.45 ), at = vec2( mod( id.x, 53.0 ), floor( id.x / 53.0 ) ); float w = floor( 18.0 + 22.0 * tileH( vec2( at.y, 5.0 ) ) );
+          if ( p.y < 1.35 && tileH( vec2( at.y, 9.0 ) ) < 0.5 && at.x >= w && at.x < w + 2.0 + step( 1.0, id.y ) * step( id.y, 1.0 ) ) { ca = vec3( 0.23, 0.21, 0.185 ) * ( 0.8 + 0.4 * slow.x ); sheen = 0.9; }
+          ca *= 1.0 - 0.10 * smoothstep( 0.55, 0.9, run ); return mix( ca, vec3( 0.27, 0.22, 0.165 ), 0.55 * smoothstep( 0.55, 0.0, p.y ) * ( 0.5 + 0.8 * slow.x ) ); }
+        if ( code == 43 ) { // stars and flowers in small stones, one to a panel
+          vec2 q = vec2( p.x / 1.12, ( p.y - 0.10 ) / 1.20 ), id = vec2( floor( q.x ), 0.0 ), g = vec2( fract( q.x ), q.y ) - 0.5; float a = atan( g.y, g.x ), r = length( g ), w = max( px.x, px.y ), odd = mod( id.x, 2.0 );
+          float star = abs( r - 0.30 * ( 0.80 + 0.20 * cos( a * 8.0 ) ) ), petal = abs( r - 0.36 * abs( cos( a * 2.0 + 0.785 * odd ) ) ), rim = max( abs( g.x ), abs( g.y ) );
+          float on_ = max( 1.0 - smoothstep( 0.030, 0.045 + w, star ), max( 1.0 - smoothstep( 0.022, 0.040 + w, petal ), 1.0 - smoothstep( 0.05, 0.065 + w, r ) ) ); on_ = max( on_, smoothstep( 0.445 - w, 0.455, rim ) * ( 1.0 - smoothstep( 0.475, 0.485 + w, rim ) ) );
+          vec3 dark = mix( vec3( 0.055, 0.068, 0.088 ), vec3( 0.085, 0.088, 0.092 ), odd ), pale = vec3( 0.25, 0.27, 0.285 ); float grit = tileH( floor( p / 0.05 ) );
+          ca = mix( dark, pale, mix( on_, 0.30, smoothstep( 0.10, 0.35, w ) ) ) * mix( 0.72 + 0.56 * grit, 1.0, smoothstep( 0.02, 0.07, w ) ); sheen = 0.55; return ca * ( 1.0 - 0.45 * smoothstep( 0.5, 0.85, run ) ); }
+        if ( code == 44 ) { sheen = 0.9; return mix( ca, vec3( dot( ca, vec3( 0.33 ) ) ) * vec3( 1.02, 1.0, 0.95 ), 0.5 ) * 1.75 * ( 1.0 - 0.26 * smoothstep( 0.6, 0.95, run ) * smoothstep( 0.1, 1.6, p.y ) ) * ( 1.0 - 0.3 * smoothstep( 0.35, 0.0, p.y ) ); }
+        float joint = 1.0 - smoothstep( 0.012, 0.03 + px.x, abs( mod( p.x, 6.0 ) - 0.06 ) );
+        if ( code == 42 ) { // the same plates as at the foot of the ramps, all the way up
+          vec2 id = floor( p / 0.45 ), aa = px / 0.45, q = abs( fract( p / 0.45 ) - 0.5 ); float r = tileH( id + 3.0 ), far = smoothstep( 0.45, 1.1, max( aa.x, aa.y ) ), up = step( 6.5, id.y );
+          vec3 c = r < 0.50 - 0.22 * up ? T_CREAM : r < 0.74 - 0.10 * up ? T_SAND * 1.15 : r < 0.92 ? T_BROWN * 1.2 : T_BLACK; c *= 0.86 + 0.28 * tileH( id + 7.0 );
+          float line = max( smoothstep( 0.485 - aa.x, 0.49, q.x ), smoothstep( 0.485 - aa.y, 0.49, q.y ) ) * ( 1.0 - smoothstep( 0.25, 0.7, max( aa.x, aa.y ) ) );
+          ca = mix( mix( c, vec3( 0.16, 0.14, 0.12 ), line * 0.8 ), T_CREAM * 0.42 + T_SAND * 0.26 + T_BROWN * 0.22, far ); sheen = 0.40; ca *= 1.0 - 0.42 * smoothstep( 1.6, 4.8, p.y ); }
+        else { sheen = 0.9; ca *= roof ? 0.62 : mix( 0.88, 0.60, smoothstep( 1.2, 4.6, p.y ) );
+          if ( ! roof ) { float torn = smoothstep( 0.60, 0.66, slow.x * 0.75 + slow.y * 0.35 ) * smoothstep( 0.25, 0.6, p.y ) * smoothstep( 2.4, 1.7, p.y ); ca = mix( ca, vec3( 0.42, 0.41, 0.38 ), torn * 0.7 ); } }
+        ca *= 1.0 - 0.55 * joint; ca *= 1.0 - 0.38 * smoothstep( 0.5, 0.86, run ); ca *= mix( 1.0, 0.72, slow.y ); // soot of forty years of exhaust
+        return roof ? ca : mix( ca, vec3( 0.21, 0.175, 0.135 ), 0.5 * smoothstep( 0.6, 0.0, p.y ) );
+      }
+      // the lamps stand in two rows, one lamp every six metres: how much of their light falls on this spot of wall or roof
+      float boxGlow( vec2 p, bool roof ) { float x = mod( p.x, 6.0 ) - 3.0, y = roof ? p.y * 0.9 : p.y - 4.45; return 0.95 * exp( - x * x * 0.34 - y * y * ( roof ? 0.30 : 0.16 ) ) + 0.55 * exp( - x * x * 1.6 - y * y * 1.1 ) + 0.13; }`;
 
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
@@ -94,7 +123,7 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         float worn = smoothstep( 0.12, 0.62, a.g * 2.6 + w0.b * 0.55 - track * 0.35 ) * ( 1.0 - w0.g * 0.75 ); paint *= mix( 0.42, 1.0, worn );
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );`)
-      .replace('#include <emissivemap_fragment>', `if ( vType > 1.12 && vType < 1.6 ) totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.80, 0.60, 0.38 );${direct.on ? `
+      .replace('#include <emissivemap_fragment>', `if ( vType > 1.01 && vType < 1.6 ) { float z6 = mod( - 1444.5 - vXZ.y, 6.0 ) - 3.0, side = hw - abs( lat ); totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - 0.85 * paint ) * vec3( 1.0, 0.66, 0.36 ) * ( 0.22 + 1.3 * exp( - z6 * z6 * 0.16 ) * ( 0.3 + 0.7 * exp( - side * side * 0.10 ) ) ) * mix( 0.4, 0.78, lamps ) * smoothstep( 1.02, 1.28, vType ); } // pools below the lamps of the underpass${direct.on ? `
         if ( lamps > 0.01 ) { // the asphalt is a dull mirror: small waves draw each lamp out into a long streak towards the eye
           vec3 V = vViewPosition * mat3( viewMatrix ), P = cameraPosition - V; float far = length( V ); V /= far; vec2 dir = normalize( V.xz ), wob = ( gN.xy * 2.0 - 1.0 ) * 0.055; vec3 sum = vec3( 0.0 );
           float thin = 1700.0 * clamp( far / 26.0, 0.16, 1.0 ), soft = pow( thin / 1700.0, 0.3 ); wob += ( vec2( w0.b, w1.b ) - 0.5 ) * 0.05; // wide and soft near the rider, bent a little by the worn places
@@ -122,8 +151,9 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
       }
       const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 ); ${TILES}`)
       .replace('#include <map_fragment>', /* glsl */`
-        int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); bool tiled = la == 40; if ( tiled ) la = lb = 0; vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
+        int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); int code = la; bool tiled = la >= 40, roof = vWN.y < -0.5; if ( tiled ) la = lb = 0; vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
         vec4 w0 = texture2D( tW, vXZ / 27.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 83.0 + 0.2 );
+        if ( tiled ) { w0 = texture2D( tW, vU / 11.0 ); w1 = texture2D( tW, vU / 37.0 + 0.2 ); } // stains spread over a wall, not in stripes from top to foot
         vec3 ca = texture( tL, vec3( ua, float( la ) ) ).rgb, na = texture( tLN, vec3( ua, float( la ) ) ).rgb;
         // Murree Road has dusty grey tiles and bare patches. Reuse both
         // scales of the road wear map, including its small oil spots.
@@ -152,10 +182,11 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
             ca *= vec3( 1.0, 0.94, 0.85 );
           }
           ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), paint ); }
-        if ( tiled ) { float sheen; ca = tiles( vU, fwidth( vU ), sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( 0.5, 0.5, sheen ); }
+        if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }
         // dirt gathers low on walls and in patches everywhere
         ca *= 1.0 - 0.22 * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;`)
-      .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ); else if ( vMix.y > 0.02 && vMix.y < 0.25 ) totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.62, 0.47, 0.30 ) * vMix.y / 0.18 * ( 0.75 + 0.25 * cos( vU.x * 1.047 ) );`)
+      .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );
+        if ( code == 41 || code == 42 ) totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 1.0, 0.64, 0.33 ) * boxGlow( vU, roof ) * mix( 0.45, 1.5, lamps ) + vec3( 0.050, 0.052, 0.056 ) );`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR * 0.55 + 0.42, 0.45, 1.0 );`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * 0.85; vec3 wn = normalize( vWN ), t = abs( wn.y ) > 0.7 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( wn.z, 0.0, -wn.x ) ), bt = abs( wn.y ) > 0.7 ? vec3( 0.0, 0.0, -1.0 ) : vec3( 0.0, 1.0, 0.0 );
         normal = normalize( normal + ( viewMatrix * vec4( t * b.x + bt * b.y, 0.0 ) ).xyz ); }`)

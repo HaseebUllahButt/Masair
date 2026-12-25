@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { finish } from './film.js';
 export const shared = {
-  night: { value: 0 }, lamps: { value: 0 },
+  night: { value: 0 }, lamps: { value: 0 }, eye: { value: 1 }, // eye: how far the eyes have opened in the dark, see landmarks/underpass/eyes.js
   poolT: { value: null }, poolBox: { value: new THREE.Vector4(0, 0, 1 / 320, 0) }, // corner x, corner z, 1 / size, ground height
   headP: { value: new THREE.Vector3() }, headD: { value: new THREE.Vector3(0, 0, -1) }, headC: { value: new THREE.Color(0, 0, 0) },
 };

@@ -1,0 +1,13 @@
+// Builds the chunks of the underpass in node and reports triangles, dropped pieces, time, and the clear height in every lane.
+import { readFileSync } from 'fs';
+import { readTerrain } from '../../../../tools/terrain.mjs';
+const R = new URL('../../../../', import.meta.url).pathname, J = f => JSON.parse(readFileSync(R + 'public/map/' + f));
+const { buildRoute } = await import(R + 'src/core/route.js'), { Net } = await import(R + 'src/core/ground/net.js'), { buildChunk } = await import(R + 'src/core/ground/build.js');
+const route = buildRoute(J('route.json')), net = new Net(route, readTerrain(R), J('metro.json')), ids = new Set(J('index.json').chunks); globalThis.__cut = [];
+const low = {}; for (const id of ['0_-6', '-1_-6', '0_-7', '0_-5']) { const [cx, cz] = id.split('_').map(Number), near = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const m = `${cx + i}_${cz + j}`; if (ids.has(m)) { const c = J(`chunks/${m}.json`); net.addChunk(m, c.roads); near.push(c); } }
+  __cut.length = 0; const t0 = performance.now(), o = buildChunk(id, net, near, route), g = o.hard, k = new Map(); for (let i = 0; i < g.idx.length; i += 3) { const l = g.lay[g.idx[i] * 4]; k.set(l, (k.get(l) ?? 0) + 1); }
+  let nan = 0; for (const v of g.pos) if (!Number.isFinite(v)) nan++;
+  console.log(id, 'hard', g.idx.length / 3, 'road', o.road ? o.road.idx.length / 3 : 0, 'dropped', o.dropped, JSON.stringify(__cut.slice(0, 6)), 'by code', JSON.stringify([...k]), 'bad numbers', nan, Math.round(performance.now() - t0) + ' ms');
+  if (!/_-6/.test(id)) continue; const X = k => g.pos[k * 3] + g.at[0], Y = k => g.pos[k * 3 + 1] + g.at[1], Z = k => g.pos[k * 3 + 2] + g.at[2]; // straight up from the road: the first thing overhead
+  for (const P of [route.north, route.south]) for (const [name, f] of [['left', -.75], ['middle', 0], ['right', .75]]) { let min = 99, at = 0; for (let s = 0; s < P.length; s += 1.3) { const p = P.at(s); if (p.z > -1440 || p.z < -1474 || Math.floor(p.x / 256) !== cx) continue; const x = p.x + p.rx * p.w / 2 * f, z = p.z + p.rz * p.w / 2 * f; for (let i = 0; i < g.idx.length; i += 3) { const [a, b, c] = [g.idx[i], g.idx[i + 1], g.idx[i + 2]], d = (Z(b) - Z(c)) * (X(a) - X(c)) + (X(c) - X(b)) * (Z(a) - Z(c)); if (Math.abs(d) < 1e-6) continue; const u = ((Z(b) - Z(c)) * (x - X(c)) + (X(c) - X(b)) * (z - Z(c))) / d, v = ((Z(c) - Z(a)) * (x - X(c)) + (X(a) - X(c)) * (z - Z(c))) / d; if (u < 0 || v < 0 || u + v > 1) continue; const h = Y(a) * u + Y(b) * v + Y(c) * (1 - u - v) - p.y; if (h > .3 && h < min) { min = h; at = s; } } } if (min < 99) console.log(P.tag, name, 'lowest thing overhead', min.toFixed(2), 'm at', Math.round(at)); }
+}

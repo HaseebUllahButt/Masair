@@ -1,5 +1,6 @@
 // Everything the ground needs to know about a place: which road surface is here, how high the land
 // lies, what stands around it. Pure numbers, runs in the worker.
+import { covered } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const CELL = 24;
@@ -123,7 +124,8 @@ export class Net {
   covers(P) {
     if (P.covers) return P.covers; const o = []; let a = null, last = null, rib = this.route.find(r => r.id === P.tag);
     for (let s = 0; s <= P.length; s += 2) { const p = P.at(s), T = this.terrain.height(p.x, p.z); if (p.y - T > -5.8) { if (a != null) { o.push([a - 1.5, last + 1.5]); a = null; } continue; } let hit = false; for (const l of [-p.w / 2, 0, p.w / 2]) if (this.onOther(p.x + p.rx * l, p.z + p.rz * l, T, rib, 0, 1.6)) hit = true; if (hit) { if (a != null && s - last > 34) { o.push([a - 1.5, last + 1.5]); a = null; } a ??= s; last = s; } }
-    if (a != null) o.push([a - 1.5, last + 1.5]); return (P.covers = o);
+    if (a != null) o.push([a - 1.5, last + 1.5]);
+    const box = covered(P); return (P.covers = box ? o.map(c => (c[0] < box[1] && c[1] > box[0] ? box : c)) : o); // Committee Chowk: the whole concrete box, not only the two lanes on it
   }
   metroNear(x, z) {
     let b = 1e9, y = 0; const i = Math.floor(x / CELL), j = Math.floor(z / CELL);

@@ -1,3 +1,4 @@
+import { footAt } from '../landmarks/underpass/shell.js';
 import { bus } from './vehicle.js';
 import * as T from 'three';
 import { kit, V, registerStationLamps } from './kit.js';
@@ -253,7 +254,7 @@ function splitUpload(section,mesh){
 
 function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], rise = 9.9 }, ctx, lod) {
   // The map exports heights of the running surface. Sink the base into the terrain.
-  const riseAt = (x, y, z) => (ctx?.terrain?.height ? Math.max(6, y - ctx.terrain.height(x, z)) : rise);
+  const riseAt = (x, y, z) => (ctx?.terrain?.height ? Math.max(6, y - footAt(x, z, ctx.terrain.height(x, z))) : rise);
   const group = new T.Group();
   group.name = 'metro';
   let pierIndex = 0, k = kit(),

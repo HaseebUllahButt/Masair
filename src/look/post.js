@@ -45,7 +45,7 @@ export class Post {
         float A = hz ? vUv.x - a.x : vUv.y - a.y, B = hz ? b.x - vUv.x : b.y - vUv.y, dn = min( A, B ); bool ok = ( A < B ? da : db ) < 0.0 != M - av < 0.0; float off = ok ? 0.5 - dn / ( A + B ) : 0.0;
         float sub = clamp( abs( ( 2.0 * ( N + S + E + W ) + NE + NW + SE + SW ) / 12.0 - M ) / rg, 0.0, 1.0 ); sub = sub * sub * ( 3.0 - 2.0 * sub ); off = max( off, sub * sub * 0.55 );
         gl_FragColor = vec4( textureLod( t, vUv + ( hz ? vec2( 0.0, off * st ) : vec2( off * st, 0.0 ) ), 0.0 ).rgb, 1.0 ); }`, { t: u(null), px: u(new THREE.Vector2()) });
-    this.final = mat(/* glsl */`uniform sampler2D t, tGlow, tRays; uniform vec2 px, lim, rpx; uniform float glow, sharp, fade, time, aspect, dark;
+    this.final = mat(/* glsl */`uniform sampler2D t, tGlow, tRays; uniform vec2 px, lim, rpx; uniform float glow, sharp, fade, time, aspect, dark, eye;
       vec3 at( vec2 o ) { return textureLod( t, min( vUv * lim + o * px, lim - px * 0.5 ), 0.0 ).rgb; }
       ${FILM_GLSL}
       float hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
@@ -58,9 +58,9 @@ export class Post {
         }
         if ( rpx.x > 0.0 ) c += ( textureLod( tRays, vUv + rpx * vec2( -1.0 ), 0.0 ).rgb + textureLod( tRays, vUv + rpx * vec2( 1.0, -1.0 ), 0.0 ).rgb + textureLod( tRays, vUv + rpx * vec2( -1.0, 1.0 ), 0.0 ).rgb + textureLod( tRays, vUv + rpx, 0.0 ).rgb ) * 0.25;
         c += texture2D( tGlow, vUv ).rgb * glow;
-        c = film( c * mix( 1.25, 1.65, dark ) ) * corners( vUv );
+        c = film( c * mix( 1.25, 1.65, dark ) * eye ) * corners( vUv );
         c += ( hash( gl_FragCoord.xy + time ) - 0.5 ) / 200.0;
-        gl_FragColor = vec4( c * fade, 1.0 ); }`, { t: u(null), tGlow: u(null), tRays: u(null), rpx: u(new THREE.Vector2()), px: u(new THREE.Vector2()), lim: u(new THREE.Vector2(1, 1)), glow: u(0.55), sharp: u(0.3), fade: u(1), time: u(0), aspect: u(1.7), dark: u(0) });
+        gl_FragColor = vec4( c * fade, 1.0 ); }`, { t: u(null), tGlow: u(null), tRays: u(null), rpx: u(new THREE.Vector2()), px: u(new THREE.Vector2()), lim: u(new THREE.Vector2(1, 1)), glow: u(0.55), sharp: u(0.3), fade: u(1), time: u(0), aspect: u(1.7), dark: u(0), eye: shared.eye });
   }
   /** w, h = the biggest size the 3D picture may have; scale (0..1) makes it smaller when frames are late */
   resize(w, h, samples = this.q.msaa) {
@@ -111,7 +111,7 @@ export class Direct {
   setScale(s) { this.scale = s; if (this.full) this.resize(...this.full); }
   sleep(on) { if (on) { this.w = this.h = 0; this.r.setSize(8, 8, false); } else if (this.full) this.resize(...this.full); }
   render(scene, camera) {
-    const r = this.r, L = shared.lens.value; L.set(1 / this.w, 1 / this.h, 1.25 + 0.4 * this.night, 1); r.setRenderTarget(null); r.render(scene, camera); L.w = 0;
+    const r = this.r, L = shared.lens.value; L.set(1 / this.w, 1 / this.h, (1.25 + 0.4 * this.night) * shared.eye.value, 1); r.setRenderTarget(null); r.render(scene, camera); L.w = 0;
     return { calls: r.info.render.calls, triangles: r.info.render.triangles };
   }
 }

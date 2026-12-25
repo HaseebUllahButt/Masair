@@ -12,7 +12,9 @@ const net=new Net(route,readTerrain(new URL('../../',import.meta.url).pathname),
 const chunks=new Map(load('index').chunks.map(id=>[id,load('chunks/'+id)]))
 for(const [id,c] of chunks)net.addChunk(id,c.roads)
 const panels=new Set(),ids=new Set()
-for(let s=0;s<route.north.length;s+=2){
+// --from=2400 --to=3300: only the map pieces of this stretch (north metres), for a quick check of one place
+const opt=(k,d)=>+(process.argv.find(a=>a.startsWith('--'+k+'='))?.split('=')[1]??d)
+for(let s=opt('from',0);s<Math.min(opt('to',1e9),route.north.length);s+=2){
   const {x,z}=route.north.at(s)
   ids.add(Math.floor(x/256)+'_'+Math.floor(z/256))
 }

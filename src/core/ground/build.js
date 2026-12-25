@@ -4,11 +4,12 @@ import { smooth, Blocks } from './net.js';
 import { turns, openingAt } from './turns.js';
 import { laneArrow, turnSign } from './turn-marks.js';
 import { medianAt } from '../../models/median-placement.js';
+import { covered, shell, hanging } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 // surface layers in the shared texture stack (see look/ground.js)
 export const LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 };
-const KERB = 255, LIGHT = 128, LIT = 45; // painted kerb, lamp, wall lit by lamps
+const KERB = 255; // painted kerb
 const COL = { white: [1, 1, 1], kerb: [1, 1, 1], paver: [0.86, 0.80, 0.76], conc: [0.86, 0.82, 0.77], wall: [0.80, 0.76, 0.71], tile: [1.0, 0.93, 0.80], band: [0.16, 0.42, 0.36], under: [0.62, 0.61, 0.60], soil: [0.72, 0.56, 0.42], dust: [0.80, 0.70, 0.60], land: [0.78, 0.68, 0.56], turf: [0.62, 0.78, 0.45] };
 
 class Mesh {
@@ -221,19 +222,28 @@ export function buildChunk(id, net, near, route) {
       hard.q(...q); return;
     }
     if (m === 'sunk') {
+      const P = a.rib.route === 1 ? route.north : route.south, box = covered(P);
+      if (box && b.s > box[0] && a.s < box[1]) { // the box at Committee Chowk has its own walls: end this one exactly at its face
+        const [c0, c1] = box; if (a.s >= c0 && b.s <= c1) return; const s = a.s < c0 ? c0 : c1, t = (s - a.s) / (b.s - a.s), mid = (u, w) => u + (w - u) * t;
+        const o = { ...a, s, e: mid(a.e, b.e), p: { ...P.at(s) } }, E = { ...A, x: mid(A.x, B.x), y: mid(A.y, B.y), z: mid(A.z, B.z), face: 1 }; if (Math.abs(b.s - s) < 0.05 || Math.abs(a.s - s) < 0.05) { if (a.s < c0) { B.face = 1; } else A.face = 1; } else return a.s < c0 ? edge(a, o, A, E, sa, sa + (sb - sa) * t) : edge(o, b, E, B, sa + (sb - sa) * t, sb);
+      }
       if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,.26,1.45))) return; // underpass: tiled wall up to street level, a parapet and a walkway on top
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
       // Start at kerb height and raise the parapet as the road descends.
       const cap=(o,h)=>Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
       // The front of the Committee Chowk wall uses tile coordinates in metres.
       const tiled = a.p.z < -1140 && a.p.z > -1800;
-      const v = (o, E, d, h, nx, ny, nz, c, sk, lay = tiled ? 40 : 0) => hard.v(E.x + E.ox * d, o.p.y + cap(o,h), E.z + E.oz * d, nx, ny, nz, o.s, lay === 40 ? cap(o,h) : h + d, c, sk, lay, lay, 0, nx * E.ox + nz * E.oz < -0.5 && lidAt(o) ? LIT : 0);
+      const v = (o, E, d, h, nx, ny, nz, c, sk, lay = tiled ? 40 : 0) => hard.v(E.x + E.ox * d, o.p.y + cap(o,h), E.z + E.oz * d, nx, ny, nz, o.s, lay === 40 ? cap(o,h) : h + d, c, sk, lay, lay, 0, 0);
       const wl = (h0, h1, c, k) => hard.q(v(a, A, 0, Math.min(h0, ha + 0.9), -A.ox, 0, -A.oz, c, Math.max(0.42, sa) * k), v(b, B, 0, Math.min(h0, hb + 0.9), -B.ox, 0, -B.oz, c, Math.max(0.42, sb) * k), v(b, B, 0, Math.min(h1, hb + 0.9), -B.ox, 0, -B.oz, c, Math.max(0.42, sb)), v(a, A, 0, Math.min(h1, ha + 0.9), -A.ox, 0, -A.oz, c, Math.max(0.42, sa)));
       if (tiled) wl(-0.1,40,COL.white,.82);
       else { wl(-0.1, 0.55, COL.wall, 0.7); wl(0.55, 1.5, COL.tile, 0.95); wl(1.5, 1.95, COL.band, 1); wl(1.95, 3.6, COL.tile, 1); wl(3.6, 40, COL.conc, 1); }
       const atop = (d0, h0, d1, h1, nx, ny, nz, lay, c) => hard.q(v(a, A, d0, ha + h0, nx, ny, nz, c, sa, lay), v(a, A, d1, ha + h1, nx, ny, nz, c, sa, lay), v(b, B, d1, hb + h1, nx, ny, nz, c, sb, lay), v(b, B, d0, hb + h0, nx, ny, nz, c, sb, lay));
       const w = Math.min(...[A,B].map(E=>(net.near(E.x,E.z,r=>!r.route)?.e??1)-.15),.85, A.gap / 2, B.gap / 2);
-      atop(0, 0.9, 0.25, 0.9, 0, 1, 0, 0, COL.conc);
+      if (tiled) { // a coping that stands a little over the tiles, with a shadow line below it
+        atop(-.05, 1, .31, 1, 0, 1, 0, 0, COL.conc); atop(-.05, .88, -.05, 1, -A.ox, 0, -A.oz, 0, COL.conc); atop(-.05, .88, 0, .88, 0, -1, 0, 0, COL.wall); atop(.31, .88, .31, 1, A.ox, 0, A.oz, 0, COL.conc);
+        if (A.sg < 0) hanging(hard, a, b, A, sa, o => cap(o, ha + 1), a.rib.route === 1 ? 'north' : 'south');
+        for (const [o, E, h, g] of [[a, A, ha, -1], [b, B, hb, 1]]) if (E.face) { const f = (d, y) => hard.v(E.x + E.ox * d, o.p.y + cap(o, y), E.z + E.oz * d, o.p.dx * g, 0, o.p.dz * g, d, y, COL.conc, .8, 0, 0, 0, 0); hard.q(f(-.05, -.1), f(.31, -.1), f(.31, h + 1), f(-.05, h + 1)); }
+      } else atop(0, 0.9, 0.25, 0.9, 0, 1, 0, 0, COL.conc);
       // Close the exposed end and the back beside the lower service lane.
       if (!A.wall && -a.e < 1.15) {
         const end=(d,h)=>v(a,A,d,h,-a.p.dx,0,-a.p.dz,COL.conc,sa);
@@ -300,10 +310,11 @@ export function buildChunk(id, net, near, route) {
         hard.t(centre,cap(i,.20,true),cap(i+1,.20,true));
       }
     }
+    const cutting = covered(route.north) && a.p.kind === 'underpass' && a.e < .6; // Committee Chowk: a strip of earth with bushes between the two ways
     const soil = !city && a.e < 1 && a.e > -1 && A.gap > 1.6;
-    const surface=saddar ? [.76,.82,.91] : city ? [.68,.66,.62] : soil ? COL.soil : COL.conc;
-    const layer=saddar ? LAY.paver : soil ? LAY.dirt : LAY.concrete;
-    const blend=city && !saddar ? LAY.dirt : soil ? LAY.grass : layer;
+    const surface=saddar ? [.76,.82,.91] : cutting ? [.68,.68,.55] : city ? [.68,.66,.62] : soil ? COL.soil : COL.conc;
+    const layer=saddar ? LAY.paver : cutting ? LAY.grass : soil ? LAY.dirt : LAY.concrete;
+    const blend=cutting ? LAY.dirt : city && !saddar ? LAY.dirt : soil ? LAY.grass : layer;
     // Leave the two concrete strips in order even on the 76 cm Club Road island.
     const topRow=gap=>{
       const edge=(city?.25:.24)/gap, inner=Math.max(.3,edge+.03);
@@ -314,7 +325,7 @@ export function buildChunk(id, net, near, route) {
       const f = (o,E,j,H,tt,sk) => {
         const h=soil && (j===1 || j===2) ? .05 : city ? 0 : -.01;
         const p=mid(o,E,tt[j],H+h);
-        const mix=city && !saddar ? .19+.16*Math.sin(o.s*.64+j*2) : soil ? .35 : 0;
+        const mix=cutting ? .58+.30*Math.sin(o.s*.31+j*1.7) : city && !saddar ? .19+.16*Math.sin(o.s*.64+j*2) : soil ? .35 : 0;
         return v(o,...p,0,1,0,surface,sk,p[0],p[2],layer,0,blend,mix);
       };
       hard.q(f(a, A, i, HA, ts, sa), f(a, A, i + 1, HA, ts, sa), f(b, B, i + 1, HB, tb, sb), f(b, B, i, HB, tb, sb));
@@ -323,6 +334,7 @@ export function buildChunk(id, net, near, route) {
     // things standing on the median
     const start=mid(a,A,.5,HA),end=mid(b,B,.5,HB);
     const step = Math.round(a.s / 2), [mx,my,mz]=start.map((v,i)=>(v+end[i])/2), rot = Math.atan2(a.p.dx, a.p.dz), clear = A.k > 0.9 && B.k > 0.9 && A.gap > 1.0;
+    if(lidAt(a)||lidAt(b))return; // no plants in the dark strip between the two boxes
     if(localTurns.length && openingAt('north',a.s+1,-2.6))return;
     // Test the whole four-metre panel, including leaves and both ends.
     if (clear && Math.min(A.gap,B.gap)>1.65 && Math.abs(A.dy)<.32 && Math.abs(B.dy)<.32 && Math.abs(a.p.k)<.035) {
@@ -353,16 +365,10 @@ export function buildChunk(id, net, near, route) {
     }
   }
 
-  /** the street above an underpass: closed from the first crossing road to the last one */
+  /** the street above the underpass at Committee Chowk, drawn as one piece: landmarks/underpass/shell.js */
   function lid(a, b) {
-    const P = a.rib.route === 1 ? route.north : route.south, c = net.covers(P).find(c => a.s >= c[0] - 0.01 && b.s <= c[1] + 2.01); if (!c) return;
-    const half = (E) => a.hw + (E.gap < 9 ? E.gap / 2 + 0.05 : 0.4), wl = half(a.L), wr = half(a.R), ya = T.height(a.p.x, a.p.z), yb = T.height(b.p.x, b.p.z), X = (o, l, y) => [o.p.x + o.p.rx * l, y, o.p.z + o.p.rz * l];
-    const top = (o, l, y) => road.r(...X(o, l, y), 0, 1, 0, l, o.s, 30, 1, 0, 0, 0.8, 4 * 1); road.q(top(a, -wl, ya + 0.035), top(a, wr, ya + 0.035), top(b, wr, yb + 0.035), top(b, -wl, yb + 0.035));
-    const v = (o, l, y, nx, ny, nz, c, sk) => hard.v(...X(o, l, y), nx, ny, nz, Math.abs(ny) > 0.5 ? o.s : l, Math.abs(ny) > 0.5 ? l : y, c, sk, 0, 0, 0, 0); hard.q(v(a, -wl, ya - 0.95, 0, -1, 0, COL.conc, 0.62), v(a, wr, ya - 0.95, 0, -1, 0, COL.conc, 0.62), v(b, wr, yb - 0.95, 0, -1, 0, COL.conc, 0.62), v(b, -wl, yb - 0.95, 0, -1, 0, COL.conc, 0.62));
-    if (Math.round(a.s / 2) % 3 === 0) for (const l of [-a.hw * 0.45, a.hw * 0.45]) { const k = (o, d, t) => { const e = X(o, l + d, (o === a ? ya : yb) - 0.99); return hard.v(...e, 0, -1, 0, t, d, COL.white, 1, 0, 0, 0, LIGHT); }; hard.q(k(a, -0.11, 0), k(a, 0.11, 0), k(b, 0.11, 1), k(b, -0.11, 1)); } // lamps
-    for (const [o, sg, y, end] of [[a, -1, ya, a.s - 2 < c[0] - 0.01], [b, 1, yb, b.s + 2 > c[1] + 2.01]]) if (end) { // the face you ride towards, with a parapet
-      const n = [o.p.dx * sg, 0, o.p.dz * sg], q = (d, h0, h1, m, cc, sk) => { const u = (l, h) => { const e = X(o, l, y + h); return hard.v(e[0] + o.p.dx * sg * d, e[1], e[2] + o.p.dz * sg * d, n[0] * m, 0, n[2] * m, l, h, cc, sk, 0, 0, 0, 0); }; hard.q(u(-wl, h0), u(wr, h0), u(wr, h1), u(-wl, h1)); };
-      q(0.02, -0.96, 0.95, 1, COL.conc, 0.9); q(-0.24, 0, 0.95, -1, COL.conc, 0.9); const t = (l, d) => { const e = X(o, l, y + 0.95); return hard.v(e[0] + o.p.dx * sg * d, e[1], e[2] + o.p.dz * sg * d, 0, 1, 0, l, d, COL.conc, 0.95, 0, 0, 0, 0); }; hard.q(t(-wl, 0.02), t(wr, 0.02), t(wr, -0.24), t(-wl, -0.24)); }
+    const P = a.rib.route === 1 ? route.north : route.south, c = covered(P); if (!c || a.s > c[0] || b.s <= c[0]) return;
+    shell({ hard, road, P, T, gap: s => { const p = P.at(s), q = net.near(p.x + p.rx * p.w / 2, p.z + p.rz * p.w / 2, r => r.route && r !== a.rib); return q ? q.e : 4.3; } });
   }
   /** underside of a raised road, and the piers that hold it */
   function under(a, b) {
