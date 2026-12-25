@@ -39,7 +39,7 @@ class Mesh {
   }
 }
 
-/** the lanes of a second way as painted: their number changes only in the gap between two dashes (3 m paint, 6 m gap), so no dash is bent */
+/** the lanes of a road as painted: their number changes only in the gap between two dashes (3 m paint, 6 m gap), so no dash is bent */
 export const paintedLanes = (P, s) => P.at(Math.min(P.length - 1, Math.max(0, Math.floor((s + 3) / 9) * 9 - 3)), {}).lanes;
 
 export function buildChunk(id, net, near, route) {
@@ -164,9 +164,9 @@ export function buildChunk(id, net, near, route) {
     o.L = side(-1); o.R = side(1);
     if (rib.way) return wayRow(o);
     // asphalt row
-    const lats = [-hw, -hw + 0.7, -hw / 3, hw / 3, hw - 0.7, hw], sk = [sky(o.L.x, p.y, o.L.z), sky(p.x, p.y, p.z), sky(o.R.x, p.y, o.R.z)];
+    const lanes = paintedLanes(rib.P, s), lats = [-hw, -hw + 0.7, -hw / 3, hw / 3, hw - 0.7, hw], sk = [sky(o.L.x, p.y, o.L.z), sky(p.x, p.y, p.z), sky(o.R.x, p.y, o.R.z)];
     if (e < -4) for (let i = 0; i < 3; i++) sk[i] = Math.max(sk[i], 0.5);
-    o.sk = sk; o.row = lats.map(l => { const t = l / hw, k = t < 0 ? sk[1] + (sk[0] - sk[1]) * -t : sk[1] + (sk[2] - sk[1]) * t, y = p.y + 0.05 * (1 - t * t); return road.r(p.x + p.rx * l, y, p.z + p.rz * l, nx + p.rx * t * 0.018, ny, nz + p.rz * t * 0.018, l, s, hw, p.lanes, o.L.open > 0.4 ? 1 : 0, o.R.open > 0.4 ? 1 : 0, k, lidAt(o) ? 1.3 : 1); });
+    o.sk = sk; o.row = lats.map(l => { const t = l / hw, k = t < 0 ? sk[1] + (sk[0] - sk[1]) * -t : sk[1] + (sk[2] - sk[1]) * t, y = p.y + 0.05 * (1 - t * t); return road.r(p.x + p.rx * l, y, p.z + p.rz * l, nx + p.rx * t * 0.018, ny, nz + p.rz * t * 0.018, l, s, hw, lanes, o.L.open > 0.4 ? 1 : 0, o.R.open > 0.4 ? 1 : 0, k, lidAt(o) ? 1.3 : 1); });
     return o;
   }
 
