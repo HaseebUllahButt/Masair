@@ -9,6 +9,7 @@
 // bikes      how much of the free edge is full of parked motorbikes, 0 to 1. rows: how many rows deep at most
 // stalls     how often a stall or a cart stands at the edge. things: what else stands there
 // cars       how often a car, van or rickshaw is parked where the edge is wide enough
+// angled     cars stand side by side at an angle, where the edge is wide enough. median: how full of flower bushes the strip between two roads is
 // people     how often a group stands or sits at the edge
 export const KINDS = {
   bikes: { trade: ['bikes', 'bikes', 'bikes', 'auto'], back: 3.3, share: .9, look: 'bikes', floors: [2, 2, 3, 3, 4], bikes: .95, rows: 2, stalls: .1, cars: .3, people: .5, things: ['tyres', 'tyres', 'drum', 'board'] },
@@ -20,7 +21,7 @@ export const KINDS = {
   // Saidpur Road near Banni: carts with vegetables, food shops, repair shops
   carts: { trade: ['food', 'food', 'grocery', 'auto', 'home', 'health'], back: 3.2, share: .85, look: 'cream', floors: [2, 2, 3, 3], bikes: .35, rows: 1, stalls: .75, cars: .5, people: .65, things: ['crates', 'sacks', 'bricks', 'dustbin', 'drum'] },
   // the wide part of Saidpur Road: plazas set back, cars parked before them
-  avenue: { trade: ['health', 'food', 'office', 'home', 'phone', 'modern'], back: 5.6, share: .8, look: 'market', floors: [2, 3, 3, 4], bikes: .3, rows: 1, stalls: .15, cars: .85, people: .35, things: ['plants', 'plants', 'board', 'dustbin'] },
+  avenue: { trade: ['health', 'food', 'office', 'home', 'phone', 'modern'], back: 6.7, median: .85, angled: true, share: .8, look: 'market', floors: [2, 3, 3, 4], bikes: .3, rows: 1, stalls: .15, cars: .85, people: .35, things: ['plants', 'plants', 'board', 'dustbin'] },
   // Asghar Mall Road: old brown houses, vans and loader rickshaws, later schools and clinics
   asghar: { trade: ['food', 'health', 'grocery', 'phone', 'cloth', 'home'], back: 3.4, share: .85, look: 'brown', floors: [2, 3, 3, 4], bikes: .4, rows: 1, stalls: .45, cars: .6, people: .6, things: ['sacks', 'cooler', 'board', 'dustbin'] },
   chowk: { trade: ['food', 'grocery', 'health', 'tea', 'cloth'], share: .8, look: 'bikes', floors: [2, 2, 3, 3], bikes: .4, rows: 1, stalls: .8, cars: .25, people: .8, things: ['crates', 'sacks', 'cooler', 'bench'] },
