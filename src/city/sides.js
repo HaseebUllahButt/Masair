@@ -22,7 +22,7 @@ const BARE = [
   { pts: [[1430, -6310], [1465, -6270]], w: 42, trees: .6 }, { pts: [[1755, -6310], [1760, -6275]], w: 38, trees: .6 }, // yards full of trees at north 8010, both sides
   { pts: [[2010, -6490], [2010, -6660]], w: 55, trees: .7 }, { pts: [[1990, -6890], [2170, -6780]], w: 45, trees: .7 }, // the wood behind the houses at north 8460 and 8700, right
   { pts: [[1815, -6930], [1850, -6945]], w: 32, trees: .5 }, // bushes between the two roads at Faizabad
-  { pts: [[-307, 157], [-279, 199]], w: 26, trees: 1.6, wild: 1 }, { pts: [[-206, 95], [-202, 185], [-181, 234]], w: 18, trees: 1.6, wild: 1 }, // wild: trees also on railway ground; the trees round the green roofs and along the side road at north 1260, right
+  { pts: [[-307, 157], [-279, 199]], w: 26, trees: 2.4, wild: 1 }, { pts: [[-206, 95], [-202, 185], [-181, 234]], w: 18, trees: 2.4, wild: 1 }, // wild: trees also on railway ground; the trees round the green roofs and along the side road at north 1260, right
   { pts: [[-460, 405], [-430, 395]], w: 45, trees: .8 }, { pts: [[-325, 255], [-305, 240]], w: 28, trees: .4 }, // the wood and the gardens at north 950, right
   { pts: [[-10, 25], [70, 45]], w: 38, trees: .1 }, { pts: [[-320, -165], [-250, -150]], w: 45, trees: .05 }, { pts: [[-180, -124], [-160, -124]], w: 30, trees: .5 }, { pts: [[-325, 25], [-305, 25]], w: 28, trees: .1 }, // dust fields and the round garden at the railway, north 1300 to 1500
   { pts: [[162, -436], [214, -436]], w: 20, trees: .9 }, { pts: [[-125, -525], [-75, -495]], w: 32, trees: .1 }, { pts: [[22, -335], [22, -330]], w: 34, trees: .9 }, // woods and a dust yard at the Leh, north 1700 to 1900
@@ -146,7 +146,7 @@ export function planSides(w) {
     for (let u = -4; u <= 4; u++) for (let v = -4; v <= 4; v++) { const x = cx + dx * u * 14 - dz * v * 14, z = cz + dz * u * 14 + dx * v * 14; if (Math.floor(x / TILE) !== i || Math.floor(z / TILE) !== j || !here(x, z)) continue; const q = main(x, z); if (q.d > REACH) continue;
       const own = `t${id}:${u}_${v}`, R = dice('back' + own), sd = (x - q.p[0]) * -dz + (z - q.p[1]) * dx > 0 ? -1 : 1, b = bare(x, z); // sd: the house looks at the road
       if (!b && q.d > 60 && R.is(.74) && house(own, x + R.in(-.8, .8), z + R.in(-.8, .8), dx * sd, dz * sd, R.in(9, 12), R.in(9, 12), R.of([1, 2, 2, 2, 3, 3, 4]), 1.2)) continue;
-      if (!b?.wild && open(x, z) || q.d < (b?.wild ? 26 : 48) || !R.is(b ? b.trees * .3 : .05)) continue; yard.push([0, x + R.in(-2, 2), z + R.in(-2, 2), R.in(.75, 1.15), 'back' + own]);
+      if (!b?.wild && open(x, z) || q.d < (b?.wild ? 26 : 48) || !R.is(b ? b.trees * .2 : .04)) continue; yard.push([0, x + R.in(-2, 2), z + R.in(-2, 2), R.in(.75, 1.15), 'back' + own]);
     }
   }
   // ---- 4. the wide bare ground before the shops: vehicles in rows, noses to the shops, with gaps
