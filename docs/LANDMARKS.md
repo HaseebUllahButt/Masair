@@ -57,6 +57,19 @@ The pictures are not in the project. Their list, with addresses and dates, is in
 
 All shop and board texts in the game are our own lettering. Small shop names are invented. No phone numbers and no faces are shown.
 
+## Town streets (`src/landmarks/town/`)
+
+`done.js` = live, `waiting.js` = the street is not open yet. x, z = middle of the front line in map metres. The town map (`tools/map/town`) keeps their ground free; build it again after a place is added.
+
+| Place | x, z, heading | Size | What a rider knows it by | Photos | Good to |
+|---|---|---|---|---|---|
+| Bala Tikka House, Saidpur Road (`balaTikka`) | -286, -2515.6, 263 | 20.4 x 14.5 x 9.8 | pink and white panels, red Urdu letters, striped awning, open kitchens | May, June 2026 | about 3 m, 10 percent; back and sides are a guess |
+| Corner house with Lahore 0 Kilometer, mouth of Kartarpura Road (`lahoreZero`) | -281.4, -2485, 192.8 | 16.4 x 14 x 12.1 | round corner, bowed balconies, ochre part at the right, red awning | Aug 2025, June 2024 | read from one photo; stands in the gap of the town map |
+| Kala Khan nihari row, Kartarpura Road (`kalaKhan`) | -216.9, -2569.9, 300.7 | 20.6 x 11.4 x 10.8 | long blue board, breakfast stall, yellow Sikandar Kala Khan boards | June, Dec 2024 | map pin, about 5 m; upper floors are a guess |
+| North side of Banni Chowk with Haq Bahoo (`haqBahoo`) | -245.6, -2403.2, 169 | 22.6 x 13.4 x 15.8 | great red-framed board, printing tower, iron gate, yellow phone shop | July 2026, Oct 2025 | view from above, about 3 m |
+| Kababish, Circular Road (`kababish`) | -237.1, -2372.9, 208.1 | 14.4 x 8 x 9 | long red board with yellow letters, striped awning, open fire | May 2022, Aug 2024 | about 4 m |
+| Al Sheikh Tikka House, Saidpur Road (`alSheikh`) | -288.4, -3034.2, 268.9 | 17.4 x 13 x 11.3 | blue panels in a red frame, red letters, row of red fans | July 2026 | map pin, about 4 m; right half of the ground floor is a guess |
+
 ## Islamabad (`src/landmarks/isb/`)
 
 Read from street pictures of February to September 2026. Sizes are good to about 10 to 20 percent.

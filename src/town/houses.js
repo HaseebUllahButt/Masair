@@ -4,7 +4,9 @@
 import { dice } from '../city/mesh.js';
 import { prep } from '../city/building.js';
 import { split } from '../city/plots.js';
-import { inside, centre } from '../city/claims.js';
+import { inside, centre, meet, tuck } from '../city/claims.js';
+import PLACES from '../landmarks/town/index.js';
+import { facing, solidsOf } from '../city/spots.js';
 import { CELL as BLOCK } from '../city/sizes.js';
 import { CM } from './net.js';
 const USE = { shop: 'retail', house: 'house' }, WALK = 1;
@@ -12,6 +14,9 @@ const USE = { shop: 'retail', house: 'house' }, WALK = 1;
 const BESIDE = 15, MARKET = /tertiary|secondary/; // metres to a street where a house of the old plan gets its full form; streets full of shops
 const rect = (x, z, rx, rz, a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]].map(([u, v]) => [x + rx * u - rz * v, z + rz * u + rx * v]);
 
+/** the ground of the real places on the town streets: no guessed house may stand there */
+const TAKEN = PLACES.flatMap(m => { const f = facing(m.at.heading); return [...solidsOf(m).map(b => b.box), ...m.room ?? []].map(([a, b, c, d]) => tuck(rect(m.at.x, m.at.z, f.rx, f.rz, a, b, c, d), .3)); });
+const onPlace = poly => TAKEN.some(q => meet(poly, q));
 /** w: a plan of the city ({ cells, behind, data }), round: { x, z, r }, town: Town, land(x, z): the ground without the streets */
 export async function addHouses(w, { x, z, r }, town, land, zoneOf) {
   const names = town.within(x - r, z - r, x + r, z + r); await town.need(names); const all = [], level = (x, z) => town.land(x, z, land(x, z)), nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b; };
@@ -19,7 +24,7 @@ export async function addHouses(w, { x, z, r }, town, land, zoneOf) {
   const gone = new Set(town.index.replaceBacks); for (const c of w.cells.values()) if (c.back?.length) c.back = c.back.filter(o => !gone.has(o.own)); for (const id in w.behind ?? {}) w.behind[id] = w.behind[id].filter(o => !gone.has(o.own));
   const inReach = (a, b, m = 0) => Math.hypot(a - x, b - z) < r + BLOCK * 2 - m;
   /** a house beside a street, from its outline */
-  const add = (id, poly, S, from, to, o) => { const m = centre(poly); if (!inReach(...m)) return false; all.push({ id, poly, m, S, from, to, ...o }); return true; };
+  const add = (id, poly, S, from, to, o) => { const m = centre(poly); if (!inReach(...m)) return false; if (onPlace(poly)) return true; all.push({ id, poly, m, S, from, to, ...o }); return true; };
   for (const n of names) town.cells.get(n).plots.forEach((p, i) => add(`town${n}:${i}`, p[0].map(([x, z]) => [x * CM, z * CM]), town.by[p[1]], town.along(p[1]) - 60, town.along(p[1]) + town.length(p[1]) + 60, { use: p[6], source: p[7], levels: p[5], h: p[5] * 3.25, whole: p[7] === 'estimate' }));
   // Behind Murree Road the city shows plain forms. Beside a town street they become full houses with shops
   const old = (id, poly, o) => { let q = null; for (const [a, b] of poly) { const n = nearest(a, b); if (n && (!q || n.e < q.e)) q = { ...n }; } return !!q && q.e < BESIDE && q.e > 0 && add(id, poly, q.S, q.s - 60, q.s + 60, o); };
@@ -47,7 +52,7 @@ export async function addHouses(w, { x, z, r }, town, land, zoneOf) {
   }
   // ---- a few parked bikes and people, between the asphalt and the walls ----
   const taken = []; for (const c of w.cells.values()) for (const i of c.items) taken.push([i.x, i.z, i.t === 'bike' ? .9 : 1.6]);
-  const stands = (x, z, r) => { if (town.outside(x, z) < r - .15 || !inReach(x, z, BLOCK) || other(x, z, null)) return false; for (let k = 0; k < 6; k++) if (other(x + Math.cos(k * 1.05) * r, z + Math.sin(k * 1.05) * r, null)) return false; for (const t of taken) if (Math.abs(t[0] - x) < t[2] + r && Math.abs(t[1] - z) < t[2] + r) return false; return true; }, p = {};
+  const stands = (x, z, r) => { if (TAKEN.some(q => inside(q, x, z)) || town.outside(x, z) < r - .15 || !inReach(x, z, BLOCK) || other(x, z, null)) return false; for (let k = 0; k < 6; k++) if (other(x + Math.cos(k * 1.05) * r, z + Math.sin(k * 1.05) * r, null)) return false; for (const t of taken) if (Math.abs(t[0] - x) < t[2] + r && Math.abs(t[1] - z) < t[2] + r) return false; return true; }, p = {};
   for (const n of new Set(names.flatMap(n => town.of.get(n) ?? []))) { const P = n.path, busy = MARKET.test(n.cls); if (!P || P.length < 30) continue;
     for (const sg of [-1, 1]) { const R = dice('street' + n.id + sg); for (let s = R.in(6, 14); s < P.length - 6; s += R.in(4, busy ? 13 : 26)) {
       P.at(s, p); if (!inReach(p.x, p.z, BLOCK)) { R(); continue; } const top = n.walk ? .15 : .02, spot = (u, e) => { const l = (p.w / 2 + e) * sg; return [p.x + p.dx * u + p.rx * l, p.z + p.dz * u + p.rz * l]; }, y = (x, z) => { const e = town.outside(x, z); return e < 1.05 ? town.height(x, z) + top : level(x, z) + .02; };
