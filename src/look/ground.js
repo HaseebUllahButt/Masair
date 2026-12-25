@@ -116,8 +116,8 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
           sand = smoothstep( 0.45 + 2.9 * drift, 0.0, side ) * smoothstep( 0.05, 0.42, drift ) * mix( 1.0, 0.8, route );
           pale = mix( pale, vec3( 0.245, 0.198, 0.145 ) * ( 0.62 + 0.38 * grain ), sand * 0.86 );
           // side roads are dustier than the main road, and end in dust instead of a straight cut
-          if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.30, 0.25, 0.19 ), vec3( 0.205, 0.205, 0.195 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); }
-          pale *= mix( 1.0, 0.62, lamps );
+          float dim = 0.62; if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.30, 0.25, 0.19 ), vec3( 0.205, 0.205, 0.195 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); dim = mix( 1.0, 0.78, e ); }
+          pale *= mix( 1.0, dim, lamps );
           tar = mix( tar, pale, city );
         }
         float rough = mix( 0.64, 0.76, age ); rough = mix( rough, 0.47, track * 0.75 ); rough = mix( rough, 0.50, w0.r * 0.55 ); rough = mix( rough, 0.42, oil * 0.5 ); rough = mix( rough, 0.92, clamp( dust * 1.2, 0.0, 1.0 ) ); rough += w0.g * 0.2;
