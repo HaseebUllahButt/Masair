@@ -1,20 +1,18 @@
 // The one material that draws the whole city: a stack of wall textures, the sign sheet, baked shade, soft glow.
 import * as THREE from 'three';
+import { picture, stack } from '../core/pictures.js';
 import { twoVersions } from '../look/shared.js';
 
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
-export const LAYERS = 36, ACROSS = 6, TILE = 512;
+export const LAYERS = 36, ACROSS = 6;
 
-async function bitmap(name, w) { const b = await (await fetch(root + name)).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(w ? { resizeWidth: w, resizeQuality: 'high' } : {}) }); }
-/** cuts a sheet into a texture stack, one layer per task so that nothing hangs */
-async function stack(name, size, srgb, renderer, tile = TILE) {
-  const im = await bitmap(name), c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; const data = new Uint8Array(size * size * 4 * LAYERS);
-  for (let i = 0; i < LAYERS; i++) { g.drawImage(im, i % ACROSS * tile, Math.floor(i / ACROSS) * tile, tile, tile, 0, 0, size, size); data.set(g.getImageData(0, 0, size, size).data, i * size * size * 4); if (i % 3 === 2) await new Promise(r => setTimeout(r)); }
-  im.close(); const t = new THREE.DataArrayTexture(data, size, size, LAYERS); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); t.image.data = null; return t;
+/** cuts a sheet of 6 x 6 pictures into a stack */
+async function cut(name, size, srgb, renderer) {
+  const im = await picture(name), tile = im.width / ACROSS, t = await stack(size, LAYERS, renderer, srgb, Math.min(4, renderer.capabilities.getMaxAnisotropy()), (i, g) => g.drawImage(im, i % ACROSS * tile, Math.floor(i / ACROSS) * tile, tile, tile, 0, 0, size, size)); im.close(); return t;
 }
 
 /** a sheet of signs. Letters and marks hold one number for each point: how far it is from an edge */
-async function flat(name, renderer, colour) { const t = new THREE.Texture(await bitmap(name)); t.flipY = false; if (colour) t.colorSpace = THREE.SRGBColorSpace; else t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); return t; }
+async function flat(name, renderer, colour) { const t = new THREE.Texture(await picture(name)); t.flipY = false; if (colour) t.colorSpace = THREE.SRGBColorSpace; else t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); return t; }
 /** the three colours of every sign: ground, writing, second colour */
 function inks(rects) {
   const w = 2048, d = new Uint8Array(w * 3 * 4).fill(255); rects.forEach((r, i) => { for (let k = 0; k < 3; k++) { const c = parseInt(r[4 + k].slice(1), 16), o = (k * w + i) * 4; d[o] = c >> 16; d[o + 1] = c >> 8 & 255; d[o + 2] = c & 255; } });
@@ -23,7 +21,7 @@ function inks(rects) {
 
 export async function cityMaterial(ctx) {
   const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], dir = low ? 'low/' : 'city/'; // 384 keeps the city under 200 MB on high; phones load small sheets
-  const [walls, bumps, letters, marks, boards, sheet] = await Promise.all([stack(dir + 'walls_c.webp', low ? 256 : size, true, ctx.renderer, low ? 256 : TILE), stack(dir + 'walls_n.webp', 256, false, ctx.renderer, low ? 256 : TILE), flat(dir + 'letters.webp', ctx.renderer), flat(dir + 'marks.webp', ctx.renderer), flat(dir + 'boards.webp', ctx.renderer, true), fetch(root + 'city/sheet.json').then(r => r.json())]);
+  const [walls, bumps, letters, marks, boards, sheet] = await Promise.all([cut(dir + 'walls_c', size, true, ctx.renderer), cut(dir + 'walls_n', 256, false, ctx.renderer), flat(dir + 'letters', ctx.renderer), flat(dir + 'marks', ctx.renderer), flat(dir + 'boards', ctx.renderer, true), fetch(root + 'city/sheet.json').then(r => r.json())]);
   const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uLetters: { value: letters }, uMarks: { value: marks }, uBoards: { value: boards }, uInks: { value: inks(sheet.rects) }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   m.onBeforeCompile = s => {
