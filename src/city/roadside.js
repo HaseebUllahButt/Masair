@@ -11,7 +11,7 @@ const DRAW = {
 const SEEN_FAR = /bike|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
 
 export function drawItem(mesh, it, lod, signs) {
-  const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') { streetLamp(mesh, F, 'street' + it.seed, lod); return P.pole(F, dice('p' + it.seed), 9.5, lod > 0); } if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
+  const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') { if (!it.dark) streetLamp(mesh, F, 'street' + it.seed, lod); return P.pole(F, dice('p' + it.seed), 9.5, lod > 0); } if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
   const q = LAMPED[it.t]; if (q) { if (lod) mesh.light(...F.at(0, 0, .8), q[0], q[1], q[2]); if (lod || /fruit|barber|shelter/.test(it.t)) mesh.hush(() => { const w = /shelter|juice|fruit/.test(it.t) ? .7 : .07; F.box(-w, w, q[3] - .05, q[3] + .04, -.05, .03, m(L.METAL, q[0], atNight(1)), lod ? 'b' : ''); }); }
   if (!lod) DRAW[it.t]?.(F, R, false, signs); else if (it.t === 'clock') DRAW.clock(F, R, true); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
 }

@@ -34,6 +34,9 @@ Each thing claims its space before it may exist. If the space is taken it moves,
 The Metro columns, stairs, beams and landings come from `metro.zones`. Shop fronts only reach out as far as their claim.
 A strip beside the kerb stays empty for walkers. They go up one line and back on the other at one pace, so they never meet.
 The number of walkers follows the shop fronts beside the strip: a crowd in the bazaar, one here and there where no shop stands.
+Beside each line of walkers lies `walk room`: nothing placed later (pole, crate, board, parked bike) comes nearer than half a metre.
+Fruit crates stand by stalls and shops, never at the kerb, and 0.9 m from any vehicle.
+The arm of a street lamp claims its space too. A pole without room for the arm has no lamp (`it.dark`).
 
     pq cpu node src/city/dev/check.mjs [--show]    # about a minute, fails on any overlap
 
