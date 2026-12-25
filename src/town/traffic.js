@@ -22,7 +22,7 @@ export class Locals {
     for (const S of T.streets) if (S.path) for (let s = 6; s < S.path.length - 6; s += 10) { const p = S.path.at(s, this.p); this.spots.push({ S, s, x: p.x, z: p.z, w: p.w }); }
   }
   /** is the street wide enough for this vehicle, and for one that comes towards it? */
-  fits(k, S, s) { const z = this.sizes[k.id]; if (!z) return false; const w = S.path.at(clamp(s, 0, S.path.length - 1), this.p).w; return S.oneway ? w > z[0] + 1.2 : w > z[0] * 2 + 1.3; }
+  fits(k, S, s) { const z = this.sizes[k.id]; if (!z) return false; const w = S.path.at(clamp(s, 0, S.path.length - 1), this.p).w; return S.oneway ? w > z[0] + 1.2 : w > z[0] * 2 + .95 || this.any === true; }
   /** metres left (-) or right of the middle, seen in the direction of travel */
   lane(c, S, w) { const most = w / 2 - c.hw - .35; return S.oneway ? -most + 2 * most * clamp(c.like * .8, 0, .85) * (w > 5.4 ? 1 : .3) : -clamp(w / 4 + .1, Math.min(c.hw + .25, most), most); }
   /** the ways out of a crossing for c, which comes along street S in direction d */
@@ -79,7 +79,7 @@ export class Locals {
     const A = L.arm, far = Math.abs(L.at.s - L.s); if (!A) return .5; let m = Math.abs(A.bend) < .7 ? 9 : 7; if (A.road != null) for (; m < 20; m++) { const [x, z] = this.spot(c, L.S, L.at.s - L.d * m, L.d); if (this.town.main(L.at.N, x, z).e > c.hw + .5) break; } // the line to wait at lies beside the big road, not on it
     return Math.min(m, far);
   }
-  choose(c, N, S, d) { let l = this.arms(c, N, S, d); if (!l.length) l = this.arms(c, N, S, d, true, 2.9); let r = this.rnd() * l.reduce((a, o) => a + o.like, 0); for (const o of l) if ((r -= o.like) <= 0) return o; return l[0] ?? null; }
+  choose(c, N, S, d) { let l = this.arms(c, N, S, d); if (!l.length) l = this.arms(c, N, S, d, true, 2.9); if (!l.length) { this.any = true; l = this.arms(c, N, S, d, true, 2.9); this.any = false; } /* never without a way out */ let r = this.rnd() * l.reduce((a, o) => a + o.like, 0); for (const o of l) if ((r -= o.like) <= 0) return o; return l[0] ?? null; }
 
   // ---- coming and going ----
   pick() { let sum = 0; const l = this.list ??= Object.entries(KINDS).map(([id, k]) => [this.D.kinds.find(q => q.id === id) ?? { id, ...k }, k.share * (LIKES[id] ?? 1) + (EXTRA[id] ?? 0)]); for (const e of l) if (this.sizes[e[0].id]) sum += e[1]; let r = this.rnd() * sum; for (const e of l) if (this.sizes[e[0].id] && (r -= e[1]) < 0) return e[0]; return null; }
@@ -189,7 +189,7 @@ export class Locals {
   nearS(S, c) { const q = this.town.near(c.x, c.z).find(q => q.S === S); return q ? q.s : 0; }
   /** the place of c at u metres of its line */
   set(c, u, side) {
-    const T = c.line, n = T.x.length - 1, at = (k, v) => { const q = clamp(v, 0, n - .001), i = Math.floor(q); return T[k][i] + (T[k][i + 1] - T[k][i]) * (q - i); }, e = Math.min(1.6, c.hl), bx = at('x', u - e), bz = at('z', u - e), fx = at('x', u + e), fz = at('z', u + e), l = Math.hypot(fx - bx, fz - bz) || 1, ch = (fx - bx) / l, sh = (fz - bz) / l; c.x = at('x', u) - sh * side; c.z = at('z', u) + ch * side; c.y = at('y', u); const rise = (at('y', u + e) - at('y', u - e)) / l; c.ch = ch; c.sh = sh; c.h = Math.atan2(sh, ch); c.cp = 1 / Math.sqrt(1 + rise * rise); c.sp = -rise * c.cp; c.vx = ch * c.v; c.vz = sh * c.v; if (c.latV) { const a = Math.atan2(c.latV, Math.max(1.6, c.v)) * .8, x = Math.cos(a), y = Math.sin(a); c.ch = ch * x - sh * y; c.sh = sh * x + ch * y; c.h += a; }
+    const T = c.line, n = T.x.length - 1, at = (k, v) => { const q = clamp(v, 0, n - .001), i = Math.floor(q); return T[k][i] + (T[k][i + 1] - T[k][i]) * (q - i); }, e = Math.max(1.35, Math.min(1.6, c.hl)), bx = at('x', u - e), bz = at('z', u - e), fx = at('x', u + e), fz = at('z', u + e), l = Math.hypot(fx - bx, fz - bz) || 1, ch = (fx - bx) / l, sh = (fz - bz) / l; c.x = at('x', u) - sh * side; c.z = at('z', u) + ch * side; c.y = at('y', u); const rise = (at('y', u + e) - at('y', u - e)) / l; c.ch = ch; c.sh = sh; c.h = Math.atan2(sh, ch); c.cp = 1 / Math.sqrt(1 + rise * rise); c.sp = -rise * c.cp; c.vx = ch * c.v; c.vz = sh * c.v; if (c.latV) { const a = Math.atan2(c.latV, Math.max(1.6, c.v)) * .8, x = Math.cos(a), y = Math.sin(a); c.ch = ch * x - sh * y; c.sh = sh * x + ch * y; c.h += a; }
   }
   /** place and lean of c between two steps, f = 0..1, as a matrix */
   pose(c, f, m) {
