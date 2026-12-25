@@ -78,7 +78,8 @@ Before, a circle at 60 km/h pulled 1.7 g with a lean that holds only 0.65 g. The
 Real values: GPS runs and clock pictures of a CD 70 (docs/BIKE.md), the lean from tan(lean) = speed x yaw rate / g, stopping distances and circles calculated for drum brakes, 1.206 m between the axles and a grip of 0.75. No measured stopping distance or turning circle of a CD 70 was found.
 
 ## On one wheel
-`wheelie.js`, called from `ride.js`. Input: hold Shift, a gamepad button, or the quick thumb pull (UI).
+`wheelie.js`, called from `ride.js`. Input: hold Space or Shift, a gamepad button, or the quick thumb pull (UI).
+- Keyboard (`input.keys`): the bike keeps the balance itself. Space alone lifts the wheel at 12 to 36 km/h and it floats at 25 degrees; with the up arrow it floats at 34. It never throws the rider. Letting go or the down arrow brings it down softly. Space held too early lifts as soon as the speed is there; after a landing it needs a new press.
 - The 72 cc engine lifts the wheel only from 12 to 36 km/h, in first or second gear, with a kick of the clutch and some throttle. The gear stays in while the wheel is up.
 - The bike is a slow pendulum over its rear wheel. More throttle lifts, the brake and a closed throttle lower. Round 25 degrees everything is slower, so it floats. Full throttle all the time goes past it and falls backwards after about 2.5 s.
 - The bike wants to tip to one side a little; a light touch holds it.
