@@ -1,0 +1,87 @@
+# Saddar, the start of the ride
+
+The goal: a person from Pindi knows the first 1100 m at once. All pictures are for looking only. They stay in `../.pindi-data/ref/saddar/` with their dates in `sources.md`.
+
+## What stands there today
+
+| Fact | Source and date |
+| --- | --- |
+| Bank Road is a walking street. Cables and poles went underground. New paving, benches, lamps, food cabins, equal shop boards | Tribune, 25 and 27 February 2025. Opened 26 February 2025 |
+| Four blocks with a gate at each end. Kashmir Road and Canning Road still cross it with traffic | Tribune, 25 February 2025 |
+| Still closed to cars | walks filmed 4 May 2026 and uploaded 5 November and 19 December 2026; ProPakistani, 8 August 2026 |
+| Haider Road, Kashmir Road, Adamjee Road (phase two) | No proof that they are finished. In March 2025 phase two waited for 1.5 billion rupees (Tribune). I found nothing newer |
+| The road from the Mall to Marrir Chowk | motorbike film uploaded 6 November 2026 |
+| Flashman's Hotel | Closed in July 2020. I found no news on its state after 2023. The film shows only its garden wall and trees |
+
+The picture on rawalpindiguide.pk (February 2026) looks machine-made. It is not used.
+
+## The way, in words
+
+Metres are along the northbound side. Left is north-west, right is south-east.
+
+| North | Left | Right |
+| --- | --- | --- |
+| 60 to 100 | corner at the Mall, white wall with a painted flag, big trees | St Paul's Church, low wall |
+| 100 to 215 | grey garden wall with ivy and trees, the low hotel behind | wall, then two sheds with red tin roofs |
+| 215 to 232 | Haider Road | |
+| 236 to 300 | Metro Control Office from 246: red and grey, blue glass on top, a verse over the car gate. A brown sign for Bank Road at 241 | cream garden wall, two long sheds behind it |
+| 317 to 343 | **mouth of Bank Road**, open, with gate and steel posts | |
+| 342 | covered footbridge below the Metro deck: white crosses, red roof | its stairs |
+| 335 to 429 | Riaz Exchange and Zong at the corner, then Zarkon Plaza: ECS, ChenOne, Metro, KFC, the big blue Little People board | bare concrete frame from 408 to 434 |
+| 444 | Adamjee Road | Adamjee Road |
+| 458 to 548 | trees, walls | long salmon Defence building, a row of paintings on its wall |
+| 547 to 559 | Jamia Masjid Awaisia: stone, green cornice, one minaret | |
+| 589 to 612 | Health Ways: cream wall, white board with red letters, a big screen | |
+| 613 to 626 | cream block with coolers and a roof frame, long teal HBL board, yellow container | |
+| 654 to 698 | low shops on two levels with a white gallery and stairs | |
+| 717 to 741 | white block of seven floors, blue windows, coolers, blue bank board | |
+| 743 to 799 | long grey row of two floors, part of it under a teal board | |
+| 812 to 846 | fuel stop: white, thick yellow roof edge. A grey block of slats behind it | |
+| 858 to 958 | high grey garden wall with big trees | |
+| 962 to 1000 | rough high wall: stone below, peeled plaster above | |
+| 1010 to 1053 | **bare concrete building**, four floors with slanting fins | |
+| 1064 to 1099 | block hut, orange container, white wall | |
+| 1109 to 1123 | white building with fat green edges and round corners | |
+
+## Places
+
+Origin 33.6000, 73.0650. The list with sizes is in `src/landmarks/saddar/`. City draws them (docs/CITY.md, "New landmarks").
+
+| Place | Lat, lon | Game x, z | Size, metres | Position |
+| --- | --- | --- | --- | --- |
+| Bank Road, start of the straight | 33.59337, 73.05560 | -871, 733 | 27 between fronts, heading 313.5, 221 long to Canning Road | map |
+| Metro Control Office | 33.59302, 73.05508 | -920, 772 | 44 x 17 x 21 | map, height from pictures |
+| Singapore Plaza | 33.59409, 73.05492 | -934, 653 | 14 x 26 x 24.5 | map |
+| Blue glass block | 33.59390, 73.05515 | -913, 675 | 25 x 25 x 20 | map, height from pictures |
+| Emporium and next fronts | 33.59422, 73.05475 | -951, 639 | 26 x 20 x 14 | map, height from pictures |
+| Red corner with the station poster | 33.59348, 73.05526 | -903, 721 | 36 x 14 x 14.6 | map, height from pictures |
+| Zarkon Plaza | 33.59382, 73.05597 | -837, 684 | 82 x 17 x 14 | map |
+| Defence building | 33.59434, 73.05707 | -735, 625 | 90 x 21 x 11.6 | map, height from pictures |
+| Jamia Masjid Awaisia | 33.59491, 73.05716 | -727, 563 | 12 x 11 x 25 | map, minaret height is a guess |
+
+## Features that make a local say "that is it"
+
+1. **Bank Road:** small grey paving blocks with two dull red strips, white food cabins with pitched metal roofs, dark benches with a wooden seat, steel posts with two red bands, black gate with white rings.
+2. **Book tables** in a line before Singapore Plaza.
+3. **"I (heart) SADDAR"** in coloured letters on the Metro edge, seen from inside the street. METRO builds it.
+4. **The red Metro office** behind the round ramp, with the verse over its gate.
+5. **The white and red footbridge** under the deck, the red corner with the poster of the old railway station.
+6. **The painted wall** of the Defence building.
+7. **The bare concrete building** with slanting fins, just before Marrir Chowk.
+
+Colours, read from pictures: paving `b3aa9c`, red strips `ae7a6a`, office red `cf1f2c`, salmon `cb7a5e`, lamp posts copper `8a5638`, cabin walls `f0eee8`.
+
+## The stop
+
+A brown board stands at north 240. Slow below 5 m/s on the far left at north 299 to 333 and let go of the throttle. The bike rolls through the open gate and stands 27 m inside. The view settles on the street in about four seconds. Any key or touch rides on. Code: `stop.js`. Numbers: `STOP`.
+
+## Guessed or changed
+
+- Which shops stand next to each other in detail, all interiors, and the Urdu on the food cabins. Names come from the films or the map, except Kids Zone, Fresh Juice, Mobiles, Mobile Point, Fries Point and Pindi Chaat, which are ours. Nobody checked the shop order on the spot.
+- North 589 to 1123: the order, shapes and colours come from the film of November 2026, the footprints from the map. The north value of a front can be 15 m off. Heights are read from pictures. On the low shops only the board colours are real, the names are ours (Fashion House, Camera Centre, Shoe Point, Book Corner, Boutique, Zone One, Tyres & Batteries, Tyre Shop, Medical).
+- The right side north of 550 is still the city's own work.
+- The hotel behind the wall: its look and exact spot. Its low wings also take the place of one guessed 17 m block.
+- One gate leaf is always open, so that the bike can roll in. In reality the gate stops vehicles.
+- The poster shows the railway station, drawn by us in flat shapes. The real poster changes often.
+- The west stair of Saddar station moved from north 315 to 347. It stood across the mouth of Bank Road.
+- Trees stand where a crown has room. Kind and size are our choice.
