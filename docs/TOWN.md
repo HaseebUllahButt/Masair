@@ -32,7 +32,7 @@ Widths and distances along a road use metres.
 ## Circular Road
 
 The first section follows OpenStreetMap way 23013908 to the shared Banni Chowk point.
-The line uses the same projection as the main map. The existing 6.5 m mouth sets the width.
+The line uses the same projection as the main map. The existing 6.5 m mouth sets the first section’s width.
 The 0.9 m pavements, speed, lane count, surface and smooth ground heights are estimates.
 The join uses the ground worker's road and the route's two metre kerb sections.
 The tool saves data only. It does not change what the game draws.
@@ -100,3 +100,18 @@ Frontage distances use the local road direction at the house. They describe a sp
 The builder checks the ground polygons for invalid rings and shared area after rounding.
 The Node check reads the exported cells, checks the route joins against the original chunks and checks plot intersections across cell boundaries.
 Run these checks again after changing the street list or existing city plan.
+
+## Top views
+
+Use Pillow and the Liberation Sans fonts.
+Run the command below after the build with the same city file.
+
+```sh
+python3 tools/map/town/preview.py --city /tmp/pindi-town-existing.json
+```
+
+Open `shots/lead/r10/town/maps.html` beside `town.png`, `banni.png` and `commercial.png`.
+Tap a map for full size. The full plan labels named streets. The close views also label widths on unnamed lanes.
+The background comes from the existing city claims. Empty space can mean missing outlines.
+The city reserves open approaches to landmarks as well as the walls themselves.
+The builder keeps new houses out of both. It allows an existing street to cross the open approach.

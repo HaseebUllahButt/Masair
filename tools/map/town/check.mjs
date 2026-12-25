@@ -9,7 +9,7 @@ const route = buildRoute(JSON.parse(load('route')));
 const {cells, nodes, edges, markets} = JSON.parse(load('town/index'));
 const faults = [], errors = (where, message) => faults.push(where+' '+message);
 const chunks = new Map(), points = edges.map(() => []), graph = nodes.map(() => []);
-const seen = new Set(), widths = {}, sources = {};
+const seen = new Set(), widths = {}, sources = {}, outlines = {};
 const mouths = new Map(nodes.filter(n=>n[5]).map(n=>[n[5][2],null]));
 for (const id of JSON.parse(load('index')).chunks) {
   for (const r of JSON.parse(load('chunks/'+id)).roads) if (mouths.has(r.id)) mouths.set(r.id,r);
@@ -35,6 +35,7 @@ for (const id of cells) {
     });
   }
   plots+=c.plots.length;
+  for (const p of c.plots) outlines[p[7]]=(outlines[p[7]]||0)+1;
 }
 for (const [i,x,z,y,kind,join] of nodes) {
   if (kind!=='join') continue;
@@ -76,9 +77,9 @@ for (const [i,a,b,en,,cls,w,lanes,one,speed,surface,l,r,keys,source] of edges) {
 }
 for (const i of seen) for (const j of graph[i]) seen.add(j);
 for (const [i,x,z] of nodes) if (!seen.has(i)) errors('node '+i,'no route at '+[x,z]);
-if (!joins || !edges.length) errors('town','empty');
+if (!plots || !joins || !edges.length) errors('town','missing plots, joins or streets');
 checkHouses();
-console.log({metres:Math.round(distance),edges:edges.length,nodes:nodes.length,joins,plots,
+console.log({metres:Math.round(distance),edges:edges.length,nodes:nodes.length,joins,plots,outlines,
   gradePercent:+(grade*100).toFixed(2),minWidth:Math.min(...Object.keys(widths)),maxWidth:Math.max(...Object.keys(widths)),sources,cells:cells.length,peak,packed,faults:faults.length});
 if (faults.length) {
   console.error(faults.join('\n'));
