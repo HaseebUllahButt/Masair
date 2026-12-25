@@ -18,9 +18,10 @@ import { eyes } from './landmarks/underpass/eyes.js';
 import { Ride, autopilot } from './ride/ride.js';
 import { RideRig } from './ride/camera.js';
 import { createHud } from './ride/hud.js';
-import { buildBike } from './ride/bike.js';
+import { buildBike, bikeShaders } from './ride/bike.js';
 import { createUi } from './ui/index.js';
 import { Room } from './core/room.js';
+import { sendShapes } from './core/shapes-first.js';
 import { fetchMap, shareRoad } from './core/maps.js';
 import { Desk } from './city/desk.js';
 import { createKeeper, savedPlace } from './core/lost.js';
@@ -48,6 +49,8 @@ async function start() {
   ctx.startReach = test && !q.has('quick') ? 0 : +(q.get('reach') ?? 300); // Ride can be pressed when all within so many metres is there, round the bike and round a place at least 40 m ahead (more on a slow computer). The far part follows at once, the nearest first
   ctx.startScreen = !test; // work that can wait until the rider looks at the start screen (ride/crash.js)
   ctx.sky.begun.then(() => { mark('sky'); ctx.shaders.begin(); }); // from here on every shader is made on the side, as soon as something needs it
+  // the large ones are asked for before their things are built: the card has time in the first second, and none at the end
+  bikeShaders(ctx.shaders); modules[1]?.then(m => m?.modelShaders?.(ctx.shaders)); EXTRAS['./ride/traffic.js']().then(m => m.fleetShaders(ctx.shaders)).catch(() => {}); // whoever needs the file handles the failure
   let started;
   ctx.started = new Promise(resolve => { started = resolve; });
   const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
@@ -154,7 +157,7 @@ async function start() {
     const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route, rig })]); } catch (e) { console.error(f, e); }
   }
   for (const c of scene.children) if (['street', 'hills'].includes(c.name)) still(c);
-  const flat = ctx.flat = new Flat(ctx); ctx.sunRig.wipe.join(flat);
+  const flat = ctx.flat = new Flat(ctx); ctx.sunRig.wipe.join(flat); ctx.shaders.want(ctx.sunRig.wipe.quad);
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
   const fwd = new THREE.Vector3(), eye = new THREE.Vector3(), audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
   // Switching the start from Saddar to the lake jumps beyond the loaded map.
@@ -184,7 +187,7 @@ async function start() {
   let ui = null, last = performance.now();
 
   // the slow change between golden and night: sky, sun or moon, film
-  let lit = -1; const daylight = () => { const f = ctx.time.fade; ctx.versions.rest(ctx.time); if (!test) ctx.versions.ahead(!!ui?.menu.open); if (f === lit) return; const dark = !f || ctx.versions.dark(); /* the shaders with the lamps */ if (!dark || (f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; if (phoneLike && (f === 0 || f === 1)) ctx.sky.keep(f ? 'night' : 'golden'); };
+  let lit = -1; const daylight = () => { const f = ctx.time.fade; ctx.versions.rest(ctx.time); if (!test) ctx.versions.ahead(!!ui?.menu.open || ride.v < 0.3); if (f === lit) return; const dark = !f || ctx.versions.dark(); /* the shaders with the lamps */ if (!dark || (f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; if (phoneLike && (f === 0 || f === 1)) ctx.sky.keep(f ? 'night' : 'golden'); };
   function frame(dt, moving) {
     ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); eyes(ride.pos, dt, q.has('shot')); const s = rig.render(); ui?.update(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || ui?.menu.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
     if (window.__ready) line?.update(ride.pos, o => {
@@ -245,6 +248,8 @@ async function start() {
   if (!test) await new Promise(requestAnimationFrame);
   await Promise.all([ctx.sky.begun, ground.whole]); // the pictures of the road too
   const shaders = ctx.shaders.done(test, bike.root), left = ctx.shaders.left, count = setInterval(() => progress(90 + Math.round(40 * (1 - ctx.shaders.left / Math.max(left, ctx.shaders.left, 1))) / 10, 'Last touches'), 100);
+  // what the first picture would have to do besides, while the last shaders are made
+  if (!test) { if (ride.crash && !ride.crash.rig) { await new Promise(ok => setTimeout(ok)); ride.crash.attach(rig); } await sendShapes(renderer, scene, camera); }
   await shaders; clearInterval(count);
   progress(94);
   if (!test) await new Promise(requestAnimationFrame);
@@ -254,9 +259,9 @@ async function start() {
   const G = window.__game = { get rider() { return rider; }, get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
   if (q.has('shot')) { started(); ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else if (traffic?.drivers?.kinds.length) traffic.warp(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
-  ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }); ctx.shaders.ride(() => ui.playing && !choosing);
+  ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }); ctx.shaders.ride(() => !choosing); // Ride is shown: from now on they are made one after the other, softly
   rig.onShift = () => audio.shift();
-  if (!window.rideLoad.finish()) throw Error('Incomplete download'); city?.allSigns();
+  if (!window.rideLoad.finish()) throw Error('Incomplete download'); mark('ready'); city?.allSigns();
   keep.onStop = () => audio.setMaster(0);
   started(); ctx.shaders.rest();
 

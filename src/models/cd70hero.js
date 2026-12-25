@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loft, sweep } from '../ride/shapes.js';
+import { plainWhite } from '../core/white.js';
 import { art, mirrorArt, RECT } from './cd70art.js';
 import { ELBOW, LEVER, fingerBones, gripPoint, leverAxis, skin, wristPoint } from './hands.js';
 
@@ -130,6 +131,9 @@ export function parts(paint, lift = 0) {
 }
 const inRect = ([x, y, w, h], u, v) => [(x + u * w) / 1024, 1 - (y + (1 - v) * h) / 1024]; // u right, v up inside one part of the picture
 
+/** the shaders of the bike and of its rider, asked for before the shapes are made */
+export const heroLooks = () => [[finish(plainWhite(), false)], [finish(plainWhite(), true)], [glove(), 'skin']];
+const glove = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.82 });
 /** each point has its own roughness, metal, clear coat and night glow, so the whole bike needs few draws */
 function finish(map, coat) {
   const o = { vertexColors: true, side: T.DoubleSide, roughness: 1, metalness: 1, map };
@@ -410,7 +414,7 @@ export function buildHeroRider() {
       for (let i = at; i < P.length / 3; i++) { const u = V(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).sub(a).dot(d), m = T.MathUtils.smoothstep(u, -0.055, 0.055); SI[i * 4 + 1] = JOINTS.length + k; SW[i * 4] = 1 - m; SW[i * 4 + 1] = m; }
     });
     const g = new T.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['skinWeight', SW, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, k)); if (suit) g.setAttribute('aFin', new T.Float32BufferAttribute(F, 4)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setIndex(I);
-    const m = new T.SkinnedMesh(g, suit ? finish(null, false) : new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.82 })); m.name = part; root.add(m); m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
+    const m = new T.SkinnedMesh(g, suit ? finish(plainWhite(), false) : glove()); m.name = part; root.add(m); m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
   }
   return root;
 }

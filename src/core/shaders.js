@@ -3,6 +3,7 @@
 // the usual Linux path of Chrome). A shader is ready when the card has it and the page knows its numbers: then its
 // first picture costs nothing more. The shadow shaders come along; three.js would make them in the first picture.
 import { forPieces, withPieces } from './pool.js';
+import { ownDepth } from './kinds.js';
 import { BufferAttribute, BufferGeometry, FrontSide, BackSide, DoubleSide, InstancedBufferAttribute, InstancedMesh, Mesh, MeshDepthMaterial } from 'three';
 
 const AT_ONCE = globalThis.__once ?? 4, SLICE = 8; // shaders in the works (one where the card cannot say that it is ready); ms of one turn
@@ -41,13 +42,14 @@ export function shaderMaker(renderer, scene, camera) {
     try { renderer.compile({ traverse: f => f(object), traverseVisible() {} }, camera, target); } finally { object.material = was; }
     const program = renderer.properties.get(material).currentProgram; if (program && !busy.includes(program)) busy.push(program); if (call) program ? calls.set(program, call) : call(); return program;
   }
-  // One question to the card about a finished shader waits for all others in the line. So the page sends a small
-  // group, looks from time to time (that look does not wait), and asks for the numbers when the whole group is there.
-  let asking = false; // a shader without a program was thrown away in the meantime
+  // One question to the card about a finished shader waits for all others in the line. So the page only looks from time to
+  // time which ones are done (that look does not wait) and sends the next, so that the card always has some to make. It asks
+  // for the numbers when nothing is in the works any more: at the end, or when somebody waits for one shader.
+  let asking = false; const ripe = []; // done, but the page does not know its numbers yet. A shader without a program was thrown away in the meantime
   // While we ride: one after another, and no question that could wait
   let quiet = false, riding = () => false; const known = new WeakSet();
   async function quietly() {
-    quiet = true;
+    quiet = true; busy.unshift(...ripe.splice(0));
     try {
       while ((line.length || busy.length) && riding() && !gl.isContextLost()) {
         const p = busy.length ? busy[0] : make(line.shift()), old = known.has(p) || p?.usedTimes > 1; busy.shift(); if (!p || old) { told(p); continue; } known.add(p); await softly(renderer, p, 300); told(p);
@@ -55,21 +57,26 @@ export function shaderMaker(renderer, scene, camera) {
     } finally { quiet = false; go(); }
   }
   function turn() {
-    timer = 0; if (quiet) return; if (gl.isContextLost()) for (const p of [...calls.keys()]) told(p); if (open && !asking && line.length + busy.length && riding()) { quietly(); return; }
-    if (gl.isContextLost()) line.length = busy.length = 0; const until = performance.now() + SLICE;
-    if (!asking && busy.length && busy.every(p => !p.program || p.isReady())) asking = true;
-    if (asking) { while (busy.length && performance.now() < until) { const p = busy.pop(); if (p.program) { p.getUniforms(); p.getAttributes(); known.add(p); } told(p); } if (!busy.length) asking = false; }
-    if (!asking && !busy.length) while (open && line.length && busy.length < group) make(line.shift());
-    if (busy.length || open && line.length) go(); else if (open) for (const ok of waiting.splice(0)) ok();
+    timer = 0; if (quiet) return; if (gl.isContextLost()) for (const p of [...calls.keys()]) told(p); if (open && !asking && line.length + busy.length + ripe.length && riding()) { quietly(); return; }
+    if (gl.isContextLost()) line.length = busy.length = ripe.length = 0; const until = performance.now() + SLICE;
+    if (!asking) {
+      for (let i = busy.length - 1; i >= 0; i--) if (!busy[i].program || busy[i].isReady()) ripe.push(...busy.splice(i, 1));
+      const wanted = ripe.length > 0 && (group === 1 || calls.size > 0 && ripe.some(p => calls.has(p))); if (!wanted) while (open && line.length && busy.length < group) make(line.shift());
+      asking = ripe.length > 0 && !busy.length;
+    }
+    if (asking) { while (ripe.length && performance.now() < until) { const p = ripe.pop(); if (p.program) { p.getUniforms(); p.getAttributes(); known.add(p); } told(p); } if (!ripe.length) asking = false; }
+    if (busy.length || ripe.length || open && line.length) go(); else if (open) for (const ok of waiting.splice(0)) ok();
   }
   const go = () => { timer ||= setTimeout(turn, 3); };
   const calls = new Map(); /* who waits for one shader */ function told(p) { const f = calls.get(p); if (f) { calls.delete(p); f(); } }
   return {
     /** the shaders of this object and of all that hangs on it */
     want,
-    /** a material that will be on large things soon: its shaders are made before the first of them is there. many: for trees */
-    soon(material, many) {
-      const g = new BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new BufferAttribute(new Float32Array(9), 3)); const o = many ? new InstancedMesh(g, material, 1) : new Mesh(g, material); if (many) o.instanceColor = new InstancedBufferAttribute(new Float32Array(3), 3);
+    /** a material that will be on large things soon: its shaders are made before the first of them is there. A twin with the same switches does
+     *  too: three.js finds the shader by its switches. kind: 'many' (instanced, with a colour for each), 'skin' or 'batch' */
+    soon(material, kind) {
+      const g = new BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new BufferAttribute(new Float32Array(9), 3)); const o = kind === 'many' ? new InstancedMesh(g, material, 1) : new Mesh(g, material);
+      if (kind === 'many') o.instanceColor = new InstancedBufferAttribute(new Float32Array(3), 3); if (kind === 'skin') o.isSkinnedMesh = true; if (kind === 'batch') { o.isBatchedMesh = true; o._colorsTexture = null; } if (kind) ownDepth(o);
       o.castShadow = o.receiveShadow = true; want(o);
     },
     /** the shader of one object, before all others. For a thing that is drawn once, as soon as it can be */
@@ -77,13 +84,13 @@ export function shaderMaker(renderer, scene, camera) {
     /** the light of the sky is part of a shader's name too: nothing is made before it is there */
     begin() { open = true; watched = setInterval(() => want(scene), 60); want(scene); },
     /** all that is shown in the scene now is ready. all: the hidden things too. own: hidden now, but in the first picture (the mirrors) */
-    async done(all, own) { clearInterval(watched); look(own, false, true); want(scene); if (all) rest(); if (line.length || busy.length) await new Promise(ok => { waiting.push(ok); go(); }); },
+    async done(all, own) { clearInterval(watched); look(own, false, true); want(scene); if (all) rest(); if (line.length || busy.length || ripe.length) await new Promise(ok => { waiting.push(ok); go(); }); },
     /** a thing that comes later: want it, and wait until its shaders are there. Then its first picture costs nothing more */
-    async have(root) { want(root); rest(); if (line.length || busy.length) await new Promise(ok => { waiting.push(ok); go(); }); },
+    async have(root) { want(root); rest(); if (line.length || busy.length || ripe.length) await new Promise(ok => { waiting.push(ok); go(); }); },
     /** the shaders of what is still hidden: after Ride can be pressed */
     rest,
     /** f says whether the rider rides now: then every shader is made softly */
     ride(f) { riding = f; },
-    get left() { return line.length + busy.length; },
+    get left() { return line.length + busy.length + ripe.length / 9; },
   };
 }

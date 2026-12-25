@@ -2,7 +2,7 @@
 // moving clocks, steering and hands. Forward is -Z, the origin is on the ground between the wheels.
 import * as THREE from 'three';
 import { gripPoint, turnAxis } from '../models/hands.js';
-import { buildHeroBike, buildHeroRider, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
+import { buildHeroBike, buildHeroRider, heroLooks, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
 
 const AXLE = WHEEL.rear[2]; // from the middle of the bike to the ground under its rear wheel
 const HEAD = new THREE.Vector3(...STEM); // a point on the steering axis
@@ -20,6 +20,9 @@ function leather(from) {
   };
   m.customProgramCacheKey = () => 'gloves'; return m;
 }
+
+/** its shaders can be made long before the bike is built */
+export function bikeShaders(shaders) { for (const [m, kind] of heroLooks()) shaders.soon(kind ? leather(m) : m, kind); }
 
 export function buildBike(ctx) {
   const root = buildHeroBike(), rider = buildHeroRider(), get = n => root.getObjectByName(n), fork = get('fork'), wf = get('wheel_front'), wr = get('wheel_rear'), needles = [get('needle_speed')], neutral = get('lamp_neutral'), mirrors = [get('mirror_left'), get('mirror_right')]; root.name = 'rider bike';

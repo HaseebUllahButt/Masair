@@ -141,6 +141,8 @@ function tinyLight() {
     float tNL = max( dot( normal, directLight.direction ), 0.0 ), tNV = clamp( dot( normal, tV ), 0.0, 1.0 ), tR = roughnessFactor;
     #ifdef TINY_ROUND
       vec3 tG3 = max( abs( dFdx( nonPerturbedNormal ) ), abs( dFdy( nonPerturbedNormal ) ) ); float tG = max( max( tG3.x, tG3.y ), tG3.z ); tR = min( max( tR, 0.0525 ) + tG, 1.0 ); // a small round thing shines softly, or it would glitter
+    #elif defined( TINY_ROUND_IF ) // only some things of this material are small and round
+      if ( TINY_ROUND_IF ) { vec3 tG3 = max( abs( dFdx( nonPerturbedNormal ) ), abs( dFdy( nonPerturbedNormal ) ) ); tR = min( max( tR, 0.0525 ) + max( max( tG3.x, tG3.y ), tG3.z ), 1.0 ); }
     #endif
     vec2 tT = texture2D( dfgLUT, vec2( tR, tNV ) ).rg; float tA1 = tR * tR, tA2 = tA1 * tA1, tK = 1.0 - tT.x - tT.y; vec3 tS = tF * tT.x + tT.y;
     reflectedLight.indirectDiffuse = tA * tDiff * ( 1.0 - material.specularColor.r * tT.x - tT.y ); reflectedLight.directDiffuse = directLight.color * tDiff * ( tNL * 0.303 );
@@ -155,7 +157,11 @@ function tinyLight() {
       vec3 rv = ( vec4( mix( reflect( - tV, normal ), normal, tA2 ), 0.0 ) * viewMatrix ).xyz;
       vec3 tM = tA;
       #ifdef TINY_GLASS
+      #ifdef TINY_ROUND_IF
+      if ( tR < 0.62 || TINY_ROUND_IF )
+      #else
       if ( tR < 0.62 ) // a rough wall mirrors nothing but the plain sky light
+      #endif
       #endif
       tM = textureLod( envMap, rv, roughnessToMip( tR ) ).rgb * envMapIntensity;
       #ifdef TINY_METAL

@@ -4,14 +4,13 @@ import * as THREE from 'three';
 import { picture, stack, coming } from '../core/pictures.js';
 import { twoVersions } from '../look/shared.js';
 import { signSheets } from './sheets.js';
+import { leafMaterial } from './trees.js';
 
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
-export const LAYERS = 36, ACROSS = 6;
+export const ACROSS = 6; // pictures in one row of a sheet
 
-/** cuts a sheet of 6 x 6 pictures into a stack */
-async function cut(name, size, srgb, renderer) {
-  const im = await picture(name), tile = im.width / ACROSS, t = await stack(size, LAYERS, renderer, srgb, Math.min(4, renderer.capabilities.getMaxAnisotropy()), (i, g) => g.drawImage(im, i % ACROSS * tile, Math.floor(i / ACROSS) * tile, tile, tile, 0, 0, size, size)); im.close(); return t;
-}
+/** a sheet of 6 x 6 pictures as a stack */
+const cut = (name, size, srgb, renderer) => stack(size, renderer, srgb, Math.min(4, renderer.capabilities.getMaxAnisotropy()), [name], ACROSS);
 
 /** the sheet of painted boards */
 async function flat(name, renderer) { const t = new THREE.Texture(await picture(name)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); return t; }
@@ -38,6 +37,7 @@ export async function cityMaterial(ctx) {
       else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( pale > 0.5 ? 2.2 : 4.4, pale > 0.5 ? 1.5 : sg > 0.5 ? 5.2 : 7.0, uLamps ) + ( pale > 0.5 ? 0.10 : sg * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
       ${SWAY}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      #define TINY_ROUND_IF vB.y < -0.5 // people, see life.js
       #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0 || ! sign_ && vB.x == 21.0
       precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uLetters, uMarks, uBoards, uInks; uniform float uSky; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; vec3 bumpN; vec3 baseC;
       vec3 bulb( float k ) { return k < 3.5 ? mix( vec3( 1.0, 0.44, 0.13 ), vec3( 1.0, 0.72, 0.40 ), k / 3.0 ) : k < 5.5 ? vec3( 0.72, 0.90, 1.0 ) : k < 6.5 ? vec3( 1.0, 0.62, 0.22 ) : vec3( 0.30, 0.48, 1.0 ); }
@@ -88,7 +88,7 @@ export async function cityMaterial(ctx) {
   // Material.clone JSON-encodes enumerable userData, including texture
   // pixels. Trees, people and birds explicitly share this object instead.
   Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true }); Object.defineProperty(m.userData, 'sheets', { value: sheets });
-  m.tiny = 'SKY GLASS'; twoVersions(m); ctx.shaders?.soon(m); await Promise.all([sheet, ...maps.map(u => u.ready)]); return m; // the shader is made while the pictures come
+  m.tiny = 'SKY GLASS'; twoVersions(m); const leaf = leafMaterial(m); Object.defineProperty(m.userData, 'leaf', { value: leaf }); ctx.shaders?.soon(m); ctx.shaders?.soon(leaf, 'many'); await Promise.all([sheet, ...maps.map(u => u.ready)]); return m; // the shader is made while the pictures come
 }
 
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;

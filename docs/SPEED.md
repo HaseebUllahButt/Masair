@@ -173,7 +173,9 @@ What was done, the largest first. Every step has a proof that the picture or the
 numbers when the card has nothing to do. The first question to a fresh shader waits for the driver and for all that is in
 the card's line: 40 to 280 ms. Many browsers cannot say when a shader is ready (no KHR_parallel_shader_compile), so the
 rest is needed. The night versions of road, paving, city, trees and people are made this way from the first second on
-(src/look/versions.js), and so are the other sky and the lamp pools.
+(src/look/versions.js), and so are the other sky and the lamp pools. Many drivers finish a shader only at its first draw
+(100 to 280 ms on a first visit). So each one is drawn once with nothing painted while a menu is open or the bike stands
+(`draw` in versions.js). `tools/beat.mjs --first --menu=4` rides like a computer that never saw the game.
 
 Tests: `tools/beat.mjs` (a real ride under load: every late picture with its cause), `tools/mini.mjs` (a small scene, seconds), `tools/same.mjs` (the real game, both ways, point for point, also
 `--fade` from day to night), `tools/solids_same.mjs` and `tools/crowd.mjs` (old against new code, no browser),

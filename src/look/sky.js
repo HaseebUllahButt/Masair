@@ -98,7 +98,7 @@ export function createSky(renderer, scene, quality, time, first) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   // A sky shader takes up to a second to make on a busy PC. It is made on the side: the page paints with it when the card has it
   const brush = (frag, uniforms) => { const mat = new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false }), b = { mat, ok: false }; b.made = made(mat).then(() => { b.ok = true; }); return b; };
-  const made = async mat => { renderer.compile(new THREE.Mesh(quad.geometry, mat), cam); const p = renderer.properties.get(mat).currentProgram; if (globalThis.__ready) return softly(renderer, p); while (!p.isReady() && !renderer.getContext().isContextLost()) await new Promise(ok => setTimeout(ok, 4)); };
+  const made = async mat => { renderer.compile(new THREE.Mesh(quad.geometry, mat), cam); const p = renderer.properties.get(mat).currentProgram; if (globalThis.__ready) return softly(renderer, p, 2500); while (!p.isReady() && !renderer.getContext().isContextLost()) await new Promise(ok => setTimeout(ok, 4)); };
   const paint = (mat, target, part = null) => {
     quad.material = mat;
     const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; if (part) { target.scissorTest = true; target.scissor.set(...part); } renderer.setRenderTarget(target); renderer.render(quad, cam); if (part) { target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height); } renderer.autoClear = ac; renderer.setRenderTarget(old);

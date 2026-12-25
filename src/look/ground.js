@@ -3,7 +3,7 @@
 import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
-import { packed, picture, repeated, stack, coming } from '../core/pictures.js';
+import { packed, repeated, stack, coming } from '../core/pictures.js';
 import { twoVersions } from './shared.js';
 
 const NOISE = /* glsl */`float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`;
@@ -127,7 +127,7 @@ const TILES = /* glsl */`
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
   const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
-  const one = (name, srgb) => coming(repeated(path(name), ctx.renderer, srgb, an)), four = (end, srgb, looks = an) => coming((async () => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, looks, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; })());
+  const one = (name, srgb) => coming(repeated(path(name), ctx.renderer, srgb, an)), four = (end, srgb, looks = an) => coming(stack(sz, ctx.renderer, srgb, looks, [0, 1, 2, 3].map(i => path('lay' + i + end))));
   const tar = coming(Promise.all([['asphalt', true], ['asphalt_nr']].map(([n, srgb]) => repeated(path(n), ctx.renderer, srgb, 1))).then(l => packed(ctx.renderer, ...l, an, ctx.shaders))), maps = [tar, one('wear'), four('', true), four('_nr', false, Math.min(an, 2))], [, wear, lay, layN] = maps;
 
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
@@ -174,6 +174,22 @@ export async function groundMaterials(ctx) {
           pale = mix( pale, vec3( 0.245, 0.198, 0.145 ) * ( 0.62 + 0.38 * grain ), sand * 0.86 );
           // side roads are dustier than the main road, and end in dust instead of a straight cut
           float dim = 0.62; if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.30, 0.25, 0.19 ), vec3( 0.205, 0.205, 0.195 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); dim = mix( 1.0, 0.78, e ); }
+          // Use one patch of worn tar across each street mouth. The wear map
+          // moves the dusty edge and leaves uneven streaks between tyre tracks.
+          float across = route > 0.5 ? side : vInfo.x * 8.0;
+          float mouth = route > 0.5 ? ( lat < 0.0 ? vInfo.x : vInfo.y )
+            : float( vType > 2.5 && abs( vInfo.y - 0.5 ) < 0.01 );
+          if ( mouth > 0.0 && across < 6.0 ) {
+            float worn = smoothstep( 0.18, 0.79, drift + 0.26 * ( w0.g - w0.r ) );
+            float reach = mix( 4.35, 1.08, route ) + 1.4 * ( drift - 0.5 );
+            float fade = mouth * ( 1.0 - smoothstep( 0.15, reach, across ) );
+            vec3 lip = mix( vec3( 0.104, 0.104, 0.102 ) * ( 1.0 - 0.32 * w0.r ),
+              vec3( 0.221, 0.181, 0.139 ), worn ) * ( 0.58 + 0.42 * grain );
+            pale = mix( pale, lip, fade );
+            dim = mix( dim, 0.66, fade );
+            sand = mix( sand, worn, fade );
+            dust = mix( dust, worn, fade );
+          }
           pale *= mix( 1.0, dim, lamps );
           tar = mix( tar, pale, city );
         }
