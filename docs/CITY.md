@@ -237,7 +237,8 @@ The loop garden (north 9511) is guessed. `lot()` in places.js looks for level gr
 - There are no street poles with many wires, no mast ashoka and no eucalyptus here. The middle strip has grass and lamps every 20 m, no iron fence and no pots (`green` in `src/models/median-placement.js`).
 - Read from street pictures of February to September 2026, north 9600 to 14650. The lengths of belts and fences are good to about 20 m. Single trees are not copied.
 - North of 14750 there are no street pictures. The old trees stay there, without ashoka and eucalyptus.
-- The game road differs from the pictures in two places. At north 10200 to 10600 both directions are level in the pictures, but the lanes to Pindi are on a bridge in the game. At Rawal Chowk (north 12300) the real lanes go down between dark walls.
+- Rawal Chowk (north 12190 to 12800) is `src/core/ground/rawal.js`: the lanes to Park Road go down between a light and a dark wall and pass under the crossing, the grass is cut open along them, and the ramp of the lanes to Pindi has a tall dark wall. Read from street pictures; the depth and the two ends of the trench are guesses. `node tools/map/rawal.mjs` writes the width and the height of these lanes into the map tiles 15_-38 and 16_-39.
+- `tools/audit/surface.mjs --wide` names two "eye" places at north 12497 and 12500. They are not gaps: the test looks 72 m far and the wall behind them stands at 74 m.
 
 ## New landmarks (round 4)
 

@@ -1,15 +1,21 @@
 // From Rawal Chowk to the Islamabad Club: the hotels on the left, the police hut, the empty hoardings and the club house.
 // Shape, colours and heights are read from street pictures of September 2026, good to about one floor and 10 m along the road.
 import { L, mat, night } from '../../city/placekit.js';
-const WHITE = mat(L.PLASTER, 0xf0ede6), CREAM = mat(L.PLASTER, 0xe6d9bc), SOFT = mat(L.PLASTER, 0xd9d2c4), RED = mat(L.PLASTER, 0xb4483c), TILE = mat(L.SHEET, 0xa8392f), PINK = mat(L.PLASTER, 0xc7776a), STEEL = mat(L.METAL, 0xc3c7c8), WOOD = mat(L.WOOD, 0x8c2f27), CLOTH = mat(L.CLOTH, 0xb9a77f);
+const WHITE = mat(L.PLASTER, 0xf0ede6), CREAM = mat(L.PLASTER, 0xe6d9bc), SOFT = mat(L.PLASTER, 0xd9d2c4), RED = mat(L.PLASTER, 0xb4483c), TILE = mat(L.SHEET, 0xa8392f), PINK = mat(L.PLASTER, 0xc7776a), STEEL = mat(L.METAL, 0xc3c7c8), CORAL = mat(L.PLASTER, 0xc87460), TAN = mat(L.PLASTER, 0xb08a66), SLATE = mat(L.SHEET, 0x4c4a4c), WOOD = mat(L.WOOD, 0x8c2f27), CLOTH = mat(L.CLOTH, 0xb9a77f);
 const lit = i => mat(L.OFFICE, 0x74858c, night(i % 3 ? .55 : .15, 1));
 /** n floors of windows between u0 and u1 */
 function floors(F, u0, u1, d, n, h, step, lod) { for (let k = 0; k < n; k++) for (let u = u0 + step / 2, i = k; u < u1; u += step, i++) { F.wall(u - step * .3, u + step * .3, .9 + k * h, 2.5 + k * h, d + .03, lit(i)); if (!lod) F.box(u - step * .34, u + step * .34, .78 + k * h, .9 + k * h, d, d + .16, SOFT, 'b'); } }
-/** white and red, two floors with arches and a round red roof over the door */
+/** white and coral, two floors with green arched windows and a round red roof over the door. The map calls this place DreamLand hotel; the board of 2026 reads Legend Palace */
 function legend(F, lod) {
-  F.box(-17, 17, 0, 7.6, -16, 0, WHITE, 'u', 1, .85); F.box(-17.3, 17.3, 7.6, 8.5, -16.2, .3, RED, ''); F.box(-17.2, 17.2, 3.7, 4.1, 0, .35, RED, 'b'); F.lathe(0, .5, [[5.2, 7.7], [5.5, 8.2], [4.4, 9.6], [2.2, 10.7], [0, 11.1]], lod ? 8 : 16, TILE); F.tube(0, .5, 0, 7.8, 4.6, 4.6, lod ? 8 : 16, WHITE, false);
-  if (lod > 1) return; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const u = s * (6.6 + i * 2.9); F.wall(u - .95, u + .95, .3, 2.9, .04, mat(L.GRILLE, 0x7c5a4a, night(.6, 1))); F.wall(u - .8, u + .8, 4.6, 6.6, .04, lit(i)); F.box(u - 1.3, u - 1.1, 0, 7.6, 0, .22, RED, 'bu'); }
-  F.board('legend', -3.6, 5.4, 7.2, 5.15, 70);
+  F.box(-17, 17, 0, 7.4, -16, 0, WHITE, 'u', 1, .85); F.box(-17.3, 17.3, 7.4, 7.9, -16.2, .4, CORAL, ''); F.box(-9, 9, 0, 7.4, 0, 1.6, WHITE, 'b', 1, .85); F.box(-9.6, 9.6, 6.9, 8.9, -.2, 2, CORAL, '');
+  // the roof goes back in three low steps, with a dark cap
+  for (const [w, v, d] of [[11, 8.9, 1], [8, 9.7, -.6], [5, 10.4, -2.4]]) { F.box(-w, w, v - .8, v, -14 + (11 - w), d, CORAL, ''); } F.lathe(0, -7.5, [[4.2, 10.4], [3.4, 11], [1.6, 11.5], [0, 11.7]], lod ? 8 : 16, SLATE);
+  if (lod > 1) return; F.board('legend', -6.4, 7.02, 12.8, 2.04, 70);
+  const arch = (u, w, v0, v1, d, m) => { const r = w * .5, k = lod ? 4 : 8, P = [[u - r, v0, d], [u + r, v0, d]]; for (let i = 0; i <= k; i++) { const a = i / k * Math.PI; P.push([u + Math.cos(a) * r, v1 - r * .7 + Math.sin(a) * r * .7, d]); } F.face(P, m); };
+  for (const [us, d] of [[[-15, -12.6, -10.4, 10.4, 12.6, 15], 0], [[-7, -4.2, -1.4, 1.4, 4.2, 7], 1.6]]) us.forEach((u, i) => { for (const [v0, v1] of d ? [[4.1, 6.5]] : [[.7, 3.1], [4.1, 6.5]]) { arch(u, 2.15, v0 - .12, v1 + .16, d + .03, TAN); arch(u, 1.7, v0, v1, d + .06, mat(L.OFFICE, 0x5f8b78, night(i % 3 ? .6 : .2, 1))); } });
+  // the coral awning over the door, on white posts
+  const up = [[-8.6, 3.5, 1.6], [8.6, 3.5, 1.6], [8.6, 2.75, 5], [-8.6, 2.75, 5]]; F.face(up, CORAL); F.face(up.slice().reverse(), CORAL, .6); F.box(-8.6, 8.6, 2.45, 2.76, 4.94, 5, CORAL, ''); for (let i = 0; i < 5; i++) F.box(-8.4 + i * 4.15, -8.2 + i * 4.15, 0, 2.6, 4.7, 4.9, WHITE, 'tu');
+  F.wall(-7.6, 7.6, .1, 2.9, 1.64, mat(L.OFFICE, 0x5c6f6a, night(.8, 1)));
 }
 /** a long low white hall with a row of posts, for weddings */
 function marquee(F, lod) {
@@ -45,7 +51,7 @@ function club(F, lod) {
 const place = (id, at, size, out, fn, more = {}) => ({ id, at, size, signs: {}, near(F) { fn(F.sub(0, 0, -out), 0); }, middle(F) { fn(F.sub(0, 0, -out), 1); }, far(F) { fn(F.sub(0, 0, -out), 2); }, ...more });
 const sign = (en, ur, bg, fg) => ({ en, ur, bg, fg, c2: fg, shape: 4 }), glow = (u, d, power = .9) => ({ u, v: 0, d, colour: 0xffe4b8, power, radius: 10 });
 export default [
-  place('isbLegend', { x: 4127.1, z: -10022.3, heading: 91 }, [34.8, 22.6, 11.2], 6.1, legend, { signs: { legend: sign('Legend Hotel', 'لیجنڈ ہوٹل', '#a8392f', '#fff6e6') }, lights: [glow(-9, 1), glow(9, 1)] }),
+  place('isbLegend', { x: 4127.1, z: -10022.3, heading: 91 }, [34.8, 22.6, 12], 6.1, legend, { signs: { legend: sign('Legend Palace', 'لیجنڈ پیلس', '#c4533f', '#f3d9a4') }, lights: [glow(-9, 1), glow(9, 1)] }),
   place('isbMarquee', { x: 4132.0, z: -10070.8, heading: 92 }, [39, 18.6, 5.8], .3, marquee, { lights: [glow(-10, 1), glow(10, 1)] }),
   place('isbWhiteHotel', { x: 4116.4, z: -10190.9, heading: 94 }, [26.8, 18.5, 16.8], 3.1, block, { lights: [glow(0, 1)] }),
   place('isbRamada', { x: 4123.8, z: -10302.0, heading: 91 }, [48.8, 23, 14.8], 5.7, ramada, { signs: { ramada: sign('Ramada', 'رمادا', '#b3202c', '#ffffff') }, lights: [glow(-6, 0), glow(6, 0)] }),
