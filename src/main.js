@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createCtx } from './core/ctx.js';
 import { buildRoute } from './core/route.js';
 import { createGround } from './core/chunks.js';
-import { Pace } from './core/quality.js';
+import { Pace, Gauge } from './core/quality.js';
 import { loadCity, loadModels, loadMetro } from './core/optional.js';
 import { Post } from './look/post.js';
 import { Ride, autopilot } from './ride/ride.js';
@@ -46,8 +46,8 @@ async function start() {
   const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => { window.rideLoad.fail(); console.error('hills',e); });
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
   progress(20);
-  const post = ctx.post = new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-scale', s); });
-  pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-scale') ?? quality.scale ?? 0.85);
+  const post = ctx.post = new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()));
+  pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9); pace.scale = post.scale = Math.max(pace.scale, test ? 0 : quality.minScale);
   const fit = () => {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;
@@ -208,7 +208,7 @@ async function start() {
     const w0 = performance.now(), ms = now - last; last = now; const dt = Math.min(ms / 1000, 0.1);
     const inp = rider ? () => rider.input() : bench ? () => autopilot(ride, speed, leftLane) : ui.playing ? ui.read(dt) : idle;
     if (ui.playing) rig.step(dt, inp, d => traffic?.step?.(d, ride)); else rig.pause(); if (ui.menu.open === 'start') { lifeAcc = Math.min(lifeAcc + dt, 0.1); while (lifeAcc >= 1 / 120) { traffic?.step?.(1 / 120, ride); lifeAcc -= 1 / 120; } } // the street lives behind the start screen
-    const j0 = performance.now(), g0 = renderer.info.memory.geometries, n0 = renderer.info.programs.length, far0 = ctx.sunRig.count, s = frame(dt, ui.playing); if (!q.has('fixed')) pace.add(ms); report?.add(now, ms, performance.now() - w0); hud.update(dt, ui.playing);
+    const j0 = performance.now(), g0 = renderer.info.memory.geometries, n0 = renderer.info.programs.length, far0 = ctx.sunRig.count, s = (pace.gauge.begin(), frame(dt, ui.playing)); pace.gauge.end(); const took = performance.now() - w0; if (!q.has('fixed')) pace.add(ms, took, ui.playing && !document.hidden); report?.add(now, ms, took); hud.update(dt, ui.playing);
     if (ui.playing && !bench) audio.update({ rpm: 1300 + rig.revs * 7200, throttle: ride.throttle, speed: ride.v, gear: rig.gear, onRoadEdge: ride.edge > 0, inTunnel: ride.road.kind === 'underpass', engineOff: !!ctx.lake?.visit.resting }, dt);
     if (bench) { const between = window.__between?.() ?? ''; t0 ??= now; if (now - t0 > 4000) log.push([ms, window.__stats.calls, window.__stats.triangles, window.__stats.all, jsPrev, notes + between, Math.round(ride.s), pace.scale, ride.v]); if (now - t0 > +(q.get('secs') ?? 20) * 1000 + 4000 && !window.__bench) { const m = log.map(l => l[0]).sort((a, b) => a - b), at = f => +m[Math.min(m.length - 1, Math.floor(m.length * f))].toFixed(1); window.__bench = { frames: m.length, median: at(0.5), p95: at(0.95), p99: at(0.99), worst: at(1), calls: Math.max(...log.map(l => l[1])), triangles: Math.max(...log.map(l => l[2])), withShadows: Math.max(...log.map(l => l[3])), scale: +pace.scale.toFixed(2), size: [post.vw, post.vh], quality: quality.name, metres: Math.round(log.reduce((a, l) => a + l[8] * l[0] / 1000, 0)), kmh: { asked: Math.round(speed * 3.6), average: Math.round(log.reduce((a, l) => a + l[8] * l[0], 0) / log.reduce((a, l) => a + l[0], 0) * 3.6), top: Math.round(Math.max(...log.map(l => l[8])) * 3.6), low: Math.round(Math.min(...log.map(l => l[8])) * 3.6) }, ...traffic?.crash.count, late: log.filter(l => l[0] > 25).length, perSecond: (() => { const o = []; let t = 0, n = 0; for (const l of log) { t += l[0]; if (l[0] > 25) n++; if (t > 1000) { o.push(n + '@' + l[7]); t = 0; n = 0; } } return o.join(' '); })(), script: +(log.reduce((a, l) => a + l[4], 0) / log.length).toFixed(1), why: log.filter(l => l[0] > 25).slice(0, 40).map(l => `${l[0].toFixed(0)}ms script ${l[4]} ${l[5]} @${l[6]}`) }; } }
     if (bench) { jsPrev = +(performance.now() - j0).toFixed(1); notes = [renderer.info.memory.geometries !== g0 ? 'new shapes' : '', renderer.info.programs.length !== n0 ? 'new shader' : '', ctx.sunRig.count !== far0 ? 'wide shadow' : '', window.__cost?.() ?? ''].filter(Boolean).join(' '); } // of this frame: it explains the time until the next one
