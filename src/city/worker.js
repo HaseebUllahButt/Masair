@@ -1,4 +1,5 @@
 // Builds the city off the main thread. Asked for a cell (64 m square) at a detail level, or a far chunk.
+import '../core/steady.js';
 import { strips } from './strips.js';
 import { Mesh, openSheet } from './mesh.js';
 import { farBuilding, drawPlot } from './building.js';

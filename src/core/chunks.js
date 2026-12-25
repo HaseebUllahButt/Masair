@@ -13,7 +13,7 @@ export async function createGround(ctx) {
     busy--; if (data.error) { console.error('ground', data.id, data.error); const c = live.get(data.id); if (c) c.done = true; return; }
     queue.push(data);
   };
-  worker.onerror = e => console.error('ground worker', e.message);
+  worker.onerror = e => { console.error('ground worker', e.message); globalThis.rideLoad?.fail(); }; // during the start: load again
   const wanted = [];
   let lastX, lastZ, lastView, next = 0;
   function update(pos, view = ctx.quality.view, burst = false) {

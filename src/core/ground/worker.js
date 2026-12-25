@@ -1,3 +1,4 @@
+import '../steady.js';
 import { loadMap } from '../maps.js';
 import { buildRoute } from '../route.js';
 import { Net } from './net.js';

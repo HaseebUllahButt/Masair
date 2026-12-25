@@ -112,17 +112,30 @@
   let value = 0, bytes = 0, busy = true, failed = false, place = false;
   let current = 0, timer, label, full = false, lastTick = 0;
   // Cover the first script, image decoding, workers, and the last frame.
-  // Count only visible time. Retry once per tab, even across a page reload.
+  // Count only visible time. The number of new starts is kept across a page reload.
   const retryKey = 'ride-start-retry';
   // Automated shots and benchmarks build the entire city. Their browser
   // driver owns the timeout and must see the original failure.
   const params = new URLSearchParams(location.search);
   const wholeRoute = ['shot', 'bench', 'auto'].some(key => params.has(key));
-  let watchdog;
+  // Slow internet is not a failure. After 20 quiet seconds, offer a retry but keep
+  // loading. Reload by itself only after 90 quiet seconds. A finished file
+  // counts as progress. Finished files stay in the browser's store.
+  let watchdog, slow = false;
   function arm() {
     clearTimeout(watchdog);
-    if (busy && !failed && !document.hidden && !wholeRoute)
-      watchdog = setTimeout(fail, 20000);
+    if (slow) { slow = false; el('retry').hidden = true; if (busy && !failed) draw(current, label); }
+    if (busy && !failed && !document.hidden && !wholeRoute) watchdog = setTimeout(() => {
+      slow = true; draw(current, label); offer();
+      watchdog = setTimeout(fail, 70000);
+    }, 20000);
+  }
+  function offer() {
+    el('retry').hidden = false;
+    el('retry').onclick = () => {
+      try { sessionStorage.removeItem(retryKey); } catch {}
+      location.reload();
+    };
   }
   document.addEventListener('visibilitychange', arm);
   arm();
@@ -154,27 +167,25 @@
   function draw(n, stage) {
     if (busy) fill();
     bar.setAttribute('aria-valuenow', n);
-    message.textContent = (stage || (n < 20 ? 'Loading the map' : n < 55 ? 'Loading the road' : n < 70 ? 'Loading shops' : n < 85 ? 'Loading traffic' : 'Last touches')) + ' ' + n + '%';
+    message.textContent = (stage || (n < 20 ? 'Loading the map' : n < 55 ? 'Loading the road' : n < 70 ? 'Loading shops' : n < 85 ? 'Loading traffic' : 'Last touches')) + ' ' + n + '%' + (slow && busy ? '. Slow connection, still loading.' : '');
   }
   function fail() {
     if (!busy || failed) return;
     if (window.__ready && !place) return;
     failed = true; clearInterval(timer); clearTimeout(watchdog);
     try {
-      if (!wholeRoute && !sessionStorage.getItem(retryKey)) {
-        sessionStorage.setItem(retryKey, '1');
-        message.textContent = 'Trying again';
-        location.reload();
+      // Finished files stay in the browser's store, so each new start needs less.
+      const tries = +sessionStorage.getItem(retryKey) || 0;
+      if (!wholeRoute && tries < 4) {
+        sessionStorage.setItem(retryKey, tries + 1);
+        message.textContent = 'The connection dropped. Trying again.';
+        setTimeout(() => location.reload(), [400, 1500, 4000, 8000][tries]);
         return;
       }
     } catch { /* Without tab storage, avoid a reload loop. */ }
     el('start').className = 'veil failed';
     message.textContent = 'The ride could not load. Check your connection and try again.';
-    el('retry').hidden = false;
-    el('retry').onclick = () => {
-      try { sessionStorage.removeItem(retryKey); } catch {}
-      location.reload();
-    };
+    offer();
   }
   window.rideLoad = { show, fail, quality(level) { full = level > 0; },
     reset() { busy = place = true; value = current = bytes = 0;
@@ -183,7 +194,7 @@
       requestAnimationFrame(() => { bar.firstChild.style.transition = ''; });
       draw(0); arm(); },
     finish() {
-      clearTimeout(watchdog); clearInterval(timer); timer = null; busy = false;
+      clearTimeout(watchdog); clearInterval(timer); timer = null; busy = false; if (!failed) el('retry').hidden = true;
       if (!failed) { try { sessionStorage.removeItem(retryKey); } catch {} }
       if (!failed) { bar.firstChild.style.transform = 'scaleX(1)'; draw(100); }
       return !failed;
@@ -195,6 +206,7 @@
       if (r.responseStatus >= 400 && /\/(assets|map|tex)\//.test(r.name)) fail();
       bytes += r.encodedBodySize || 0;
     }
+    arm();
     // Weighted download progress. Only count completed resource bodies.
     const portion = bytes / (place ? 400000 : full ? 7700000 : 2500000);
     show(Math.floor(Math.min(1, full && !place ? Math.sqrt(portion) : portion) * (place ? 48 : 36)));

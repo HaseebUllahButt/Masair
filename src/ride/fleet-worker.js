@@ -1,4 +1,5 @@
 // Build all collision grids before the first vehicle enters the scene.
+import '../core/steady.js';
 import { MODELS } from '../models/index.js'
 import { KINDS } from './drivers.js'
 import { Shape } from './solids.js'

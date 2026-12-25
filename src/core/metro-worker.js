@@ -1,4 +1,5 @@
 // Produce only spans and stations near the rider. Never send a section twice.
+import './steady.js';
 import {buildMetro} from '../models/metro.js'
 import {loadMap} from './maps.js'
 import {landmarks} from '../models/landmarks.js'
