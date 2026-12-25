@@ -43,7 +43,7 @@ export class Gauge {
 const part = (list, f) => [...list].sort((a, b) => a - b)[Math.floor(list.length * f)];
 /** The browser's own rhythm, in ms: empty pictures, counted while the game still loads. A power saver gives a page only
  *  30 a second, a fine phone screen 90 or 120. Work on the page makes some gaps longer, never shorter. */
-export function pulse(count = 24) { return new Promise(done => { const gaps = [], t0 = performance.now(); let last = 0; const f = now => { if (last) gaps.push(now - last); last = now; if (gaps.length < count && performance.now() - t0 < 1800) requestAnimationFrame(f); else done(gaps.length > 7 ? part(gaps, 0.2) : 0); }; requestAnimationFrame(f); }); }
+export function pulse(count = 40) { return new Promise(done => { const gaps = [], t0 = performance.now(); let last = 0; const f = now => { if (last) gaps.push(now - last); last = now; if (gaps.length < count && performance.now() - t0 < 1800) requestAnimationFrame(f); else done(gaps.length > 7 ? part(gaps, 0.06) : 0); }; requestAnimationFrame(f); }); }
 
 /**
  * Keeps the ride smooth without needless blur.
