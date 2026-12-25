@@ -51,7 +51,7 @@ export async function createTraffic(ctx, { ride, route }) {
 
   const T = {
     cars, drivers: D, fleet, flow, crash, onPass: null, onBump: null, get staged() { return D.staged; }, set staged(v) { D.staged = v; }, get level() { return D.level; },
-    /** quiet, normal or rush (look/menu.js asks); what is close stays, the rest is laid out anew */
+    /** quiet, normal or rush (ui/menu.js asks); what is close stays, the rest is laid out anew */
     setLevel(l) { if (!LEVELS[l] || l === D.level) return; D.level = l; if (started && !D.staged) { D.refill(110); D.flow(); for (const c of cars) if (!c.m) dress(c); } },
     /** pictures and tests: put a chosen vehicle d metres ahead */
     put(id, d, lane = 0) { if (!D.staged) { T.reset(); D.staged = true; } started = true; D.locate(ride.pos.x, ride.pos.z, ride.v, ride.heading, true); at.x = ride.pos.x; at.z = ride.pos.z; const k = D.kinds.find(k => k.id === id), r = D.main, s = D.me[r].s + d; if (!k) return null; const c = D.add(r, s, k, Drivers.lane(roads[r].at(s, {}), lane), k.v * 0.85); if (c) { c.off = 0; dress(c); } return c; },
