@@ -49,7 +49,12 @@ export function patchShaders(light = false) {
   #if ( NUM_DIR_LIGHTS == 2 ) && defined( RE_Direct )
     getDirectionalLightInfo( directionalLights[ 0 ], directLight );
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2 && defined( SHADOWMAP_TYPE_PCF )
+      // a surface that looks away from the sun gets no light from it: no look at the shadow then
+      #ifdef USE_CLEARCOAT
       directLight.color *= ( directLight.visible && receiveShadow ) ? sunShadow() : 1.0;
+      #else
+      directLight.color *= ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? sunShadow() : 1.0;
+      #endif
     #endif
     RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
   #else
