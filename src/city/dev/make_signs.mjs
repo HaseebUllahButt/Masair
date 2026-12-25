@@ -1,8 +1,11 @@
-// Saves the sign sheet: flock /tmp/pindi-gpu.lock node src/city/dev/make_signs.mjs   (dev server must run on 5200)
-import { chromium } from 'playwright'; import { writeFileSync } from 'node:fs';
-const b = await chromium.launch({ headless: true, executablePath: '/usr/bin/chromium' }), p = await b.newPage();
-p.on('pageerror', e => console.error(e.message));
-await p.goto((process.env.BASE ?? 'http://127.0.0.1:5200') + '/src/city/dev/signs.html'); await p.waitForFunction(() => window.__ready, null, { timeout: 40000 });
-const o = await p.evaluate(() => ({ o: window.__out, p: window.__png() }));
-writeFileSync('public/tex/city/signs.webp', Buffer.from(o.p.split(',')[1], 'base64')); writeFileSync('public/tex/city/signs.json', JSON.stringify(o.o));
-console.log(o.o.count, 'signs, rows used', o.o.used, 'of 4096, bytes', o.p.length * .75 | 0); await b.close();
+// Saves the sign sheets: pq cpu node src/city/dev/make_signs.mjs [--draft=1]
+// Run it again when shops.json, sign-names.js or the signs of a landmark change. Needs the dev server on 5200.
+import { writeFileSync } from 'node:fs';
+import { open } from '../../../tools/browser.mjs';
+const { browser, page, errors } = await open({ width: 800, height: 600 });
+try {
+  await page.goto((process.env.BASE ?? 'http://127.0.0.1:5200') + '/src/city/dev/signs.html'); await page.waitForFunction(() => window.__ready || window.__wrong, null, { timeout: 180000 }); const wrong = await page.evaluate(() => window.__wrong); if (wrong) throw new Error(wrong);
+  const o = await page.evaluate(() => ({ o: window.__out, p: Object.fromEntries(Object.entries(window.__png()).map(([k, c]) => [k, c.toDataURL('image/webp', /boards/.test(k) ? .86 : .9)])) }));
+  let bytes = 0; for (const [k, v] of Object.entries(o.p)) { const b = Buffer.from(v.split(',')[1], 'base64'); bytes += b.length; writeFileSync(`public/tex/${k}.webp`, b); } writeFileSync('public/tex/city/sheet.json', JSON.stringify(o.o));
+  console.log(o.o.count, 'signs,', Object.keys(o.o.shops).length, 'real shops,', Object.keys(o.o.places).length, 'on landmarks, rows used', o.o.used, 'of 4096, KB', bytes >> 10);
+} catch (e) { console.log('FAILED', String(e).slice(0, 300), errors.slice(0, 3)); process.exitCode = 1; } finally { await browser.close(); }

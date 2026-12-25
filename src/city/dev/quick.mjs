@@ -1,6 +1,6 @@
 // The quick start on a real ride: the road is planned in windows while the test rider goes on. Fails when a block within
 // 300 m stays empty for more than a second, or when the windows do not keep up.
-//   flock /tmp/pindi-gpu.lock node src/city/dev/quick.mjs [--dir=north --s=4300 --kmh=80 --secs=20 --q=low --mobile --slow=4 --night]
+//   pq pic node src/city/dev/quick.mjs [--dir=north --s=4300 --kmh=80 --secs=20 --q=low --mobile --slow=4 --night]
 import { open, visit, args } from '../../../tools/browser.mjs';
 const { browser, page, errors } = await open(args.mobile ? { w: 844, h: 390, mobile: true } : { w: 1280, h: 720 }), secs = +(args.secs ?? 20); let forced = false;
 // tests get the whole road at once (no startPos), so this one asks for what a real ride gets

@@ -1,4 +1,4 @@
-// Where the graphics time of the city goes: flock /tmp/pindi-gpu.lock node src/city/dev/gpu.mjs [--at=north:4300,south:6000] [--night=1]
+// Where the graphics time of the city goes: pq pic node src/city/dev/gpu.mjs [--at=north:4300,south:6000] [--night=1]
 // Every variant is timed in turn, round after round, so that a warm or busy card changes all of them alike.
 import { open, visit, args } from '../../../tools/browser.mjs';
 const list = (args.at ?? 'north:4300').split(',').map(a => a.split(':')), { browser, page } = await open({ w: +(args.w ?? 1920), h: +(args.h ?? 1080) });

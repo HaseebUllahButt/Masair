@@ -9,8 +9,8 @@ const hex = c => parseInt(c.slice(1), 16), dark = c => ((c >> 16 & 255) * .7 << 
 
 /** u to the right as you stand before the front, v up, d towards you. 0, 0, 0 = middle of the front line, on the ground */
 export class PlaceFrame extends Frame {
-  constructor(mesh, x, y, z, rx, rz, signs = {}, size = 4096) { super(mesh, x, y, z, rx, rz); this.signs = signs; this.sheet = size; }
-  sub(u, v, d, turn = 0) { const f = super.sub(u, v, d, turn); return new PlaceFrame(this.m, ...f.o, f.rx, f.rz, this.signs, this.sheet); }
+  constructor(mesh, x, y, z, rx, rz, signs = {}) { super(mesh, x, y, z, rx, rz); this.signs = signs; }
+  sub(u, v, d, turn = 0) { const f = super.sub(u, v, d, turn); return new PlaceFrame(this.m, ...f.o, f.rx, f.rz, this.signs); }
   /** height of the ground at u, d in this frame. Only the frame that near, middle and far are given knows it, not its sub frames */
   ground(u, d) { const p = this.at(u, 0, d); return this.land ? this.land(p[0], p[2]) - this.o[1] : 0; }
   /** paving that follows the ground, lift metres above it, in pieces of about step metres */
@@ -40,7 +40,7 @@ export class PlaceFrame extends Frame {
   /** a sign of this place by its key: left edge u, foot v, width w. It stands d in front of the wall. glow 0 = painted, 60 to 120 = lit box */
   board(key, u, v, w, d, glow = 0) {
     const s = this.signs[key]; if (!s) throw new Error('no sign ' + key); const h = w / (s.shape ?? 4), bg = hex(s.bg);
-    this.box(u - .05, u + w + .05, v - .05, v + h + .05, d, d + .1, mat(L.METAL, dark(bg)), ''); if (s.rect) this.sign(u, u + w, v, v + h, d + .115, s.rect, this.sheet, glow); else this.plain(() => this.box(u, u + w, v, v + h, d + .1, d + .115, mat(L.METAL, bg, glow), 'b'));
+    this.box(u - .05, u + w + .05, v - .05, v + h + .05, d, d + .1, mat(L.METAL, dark(bg)), ''); if (s.rect) this.sign(u, u + w, v, v + h, d + .115, s.rect, glow); else this.plain(() => this.box(u, u + w, v, v + h, d + .1, d + .115, mat(L.METAL, bg, glow), 'b'));
   }
 }
 function normal(P) { let x = 0, y = 0, z = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; x += (a[1] - b[1]) * (a[2] + b[2]); y += (a[2] - b[2]) * (a[0] + b[0]); z += (a[0] - b[0]) * (a[1] + b[1]); } const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }

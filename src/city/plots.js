@@ -10,15 +10,14 @@ export const CIVIC = /school|college|hospital|government|mosque|stadium|train|st
 
 /** A long front in Pindi is a row of narrow plots, each with its own owner and colours, so long unnamed blocks are cut. */
 export function split(b, c) {
-  const P = b.poly, n = P.length, R = dice(b.id + 'plots'); for (const s of b.shops) if (!s.at && s.edge >= 0 && s.edge < n) { const a = P[s.edge], q = P[(s.edge + 1) % n]; s.at = [a[0] + (q[0] - a[0]) * s.t, a[1] + (q[1] - a[1]) * s.t]; }
+  const P = b.poly, n = P.length, R = dice(b.id + 'plots');
   if (b.name || b.dist >= 160 || CIVIC.test(b.use) || /warehouse/.test(b.use)) return [b];
   const m0 = centre(P), to = c.toRoad(m0[0], m0[1]); let best = null; // the long axis that faces the road
   for (let i = 0; i < n; i++) { const a = P[i], q = P[(i + 1) % n], l = Math.hypot(q[0] - a[0], q[1] - a[1]); if (l < 3) continue; const face = Math.abs(-(q[1] - a[1]) / l * to.x + (q[0] - a[0]) / l * to.z), k = l * (to.d < 90 ? .2 + face : 1) * (i === b.front ? 1.3 : 1); if (!best || k > best.k) best = { k, a, r: [(q[0] - a[0]) / l, (q[1] - a[1]) / l] }; }
   if (!best) return [b]; let u0 = 1e9, u1 = -1e9; for (const p of P) { const u = (p[0] - best.a[0]) * best.r[0] + (p[1] - best.a[1]) * best.r[1]; u0 = Math.min(u0, u); u1 = Math.max(u1, u); }
   const big = b.dist < 75 ? 15 : 26; if (u1 - u0 <= big) return [b]; const cuts = [u0]; let u = u0; while (u1 - u > big * .95) { u += b.dist < 75 ? R.of([6.6, 7.5, 9.5, 11, 14, 17]) : R.in(12, 22); cuts.push(u); } if (u1 - u < 4 && cuts.length > 1) cuts.pop(); cuts.push(u1);
-  const parts = cuts.slice(1).map((e, i) => ({ poly: whole(strip(P, best.a, best.r, cuts[i], e)), shops: [] })).filter(p => p.poly.length > 2);
-  for (const s of b.shops) { let w = 0, bd = 1e9; parts.forEach((p, i) => { const q = centre(p.poly), d = Math.abs((q[0] - (s.at?.[0] ?? q[0])) * best.r[0] + (q[1] - (s.at?.[1] ?? q[1])) * best.r[1]); if (d < bd) { bd = d; w = i; } }); parts[w]?.shops.push(s); }
-  const free = b.source !== 'osm'; return parts.map((p, i) => { const lv = Math.max(1, b.levels + (free && b.levels > 1 ? R.of([-2, -1, 0, 0, 0, 1]) : 0)); return { ...b, id: b.id + '/' + i, poly: p.poly, shops: p.shops, front: -1, levels: lv, h: b.h * lv / Math.max(1, b.levels) + R.in(-.25, .25) }; });
+  const parts = cuts.slice(1).map((e, i) => ({ poly: whole(strip(P, best.a, best.r, cuts[i], e)) })).filter(p => p.poly.length > 2);
+  const free = b.source !== 'osm'; return parts.map((p, i) => { const lv = Math.max(1, b.levels + (free && b.levels > 1 ? R.of([-2, -1, 0, 0, 0, 1]) : 0)); return { ...b, id: b.id + '/' + i, poly: p.poly, front: -1, levels: lv, h: b.h * lv / Math.max(1, b.levels) + R.in(-.25, .25) }; });
 }
 
 export const GAP = 3.1; // the map cuts outlines right at the asphalt; a street needs a pavement, so fronts step back

@@ -1,5 +1,5 @@
 // City pictures from the rider's eye, and what the city alone costs.
-//   flock /tmp/pindi-gpu.lock node src/city/dev/look.mjs --at=north:5700,north:5700:-70:3 --out=shots/city [--q=high]
+//   pq pic node src/city/dev/look.mjs --at=north:5700,north:5700:-70:3 --out=shots/city [--q=high]
 //   dir:distance[:look turn in degrees, minus = left[:tilt[:metres to the left[:eye height]]]]
 import { open, visit, args } from '../../../tools/browser.mjs';
 import { mkdirSync } from 'node:fs';

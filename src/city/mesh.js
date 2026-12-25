@@ -47,6 +47,8 @@ export class Mesh {
   }
 }
 
+/** gives every sign its number: the shader finds the colours by it */
+export const openSheet = s => { s.rects.forEach((r, i) => { r.id = i; }); return s; };
 const GLASS = new Set([L.WINDOW, L.GRILLE, L.OFFICE, L.FARWALL]), KINDS = [0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 7];
 /** white and cream signs shine less after dark, or their text drowns in the light. Yellow is a colour, not pale */
 const pale = c => !!c && [1, 3, 5].every(i => parseInt(c.slice(i, i + 2), 16) > 153);
@@ -64,12 +66,13 @@ export class Frame {
     const t = fit ? [[0, fit[1]], [fit[0], fit[1]], [fit[0], 0], [0, 0]] : [this.uv(mat, u0, v0), this.uv(mat, u1, v0), this.uv(mat, u1, v1), this.uv(mat, u0, v1)];
     this.m.face([this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)], t, mat.c, [a0, a0, a1, a1], mat.l, 0, g);
   }
-  /** a sign picture: r = [x, y, w, h] in the sheet */
+  /** a sign picture: r = [x, y, w, h, colours] from sheet.json, opened with openSheet() */
   sign(...a) { this.m.hush(() => this.picture(...a)); }
-  picture(u0, u1, v0, v1, d, r, size, glow, back = false) {
-    const e = 1.5, a = (r[0] + e) / size, b = (r[0] + r[2] - e) / size, c = (r[1] + e) / size, f = (r[1] + r[3] - e) / size;
-    const P = [this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)]; if (back) P.reverse();
-    this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0xffffff, 1, L.METAL, pale(r[4]) ? 2 : 1, glow);
+  picture(u0, u1, v0, v1, d, r, glow, back = false) { const P = [this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)]; this.stamp(back ? P.reverse() : P, r, glow, back); }
+  /** a sign on any four corners: low left, low right, high right, high left. r[7] = a painted advert from the other sheet */
+  stamp(P, r, glow, back = false) {
+    const e = r[7] ? 1.5 : 0, W = r[7] ? 2048 : 4096, H = r[7] ? 1536 : 4096, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
+    this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0xffffff, 1, r.id & 255, 1 | (pale(r[4]) ? 2 : 0) | (r[7] ? 4 : 0) | r.id >> 8 << 3, glow);
   }
   /** box between two corners. skip = letters of faces to leave out: f(ront) b(ack) l r t(op) u(nderside) */
   box(u0, u1, v0, v1, d0, d1, mat, skip = 'b', ao = 1, aoLow = ao) {

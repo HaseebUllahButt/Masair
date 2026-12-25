@@ -31,7 +31,7 @@ The Metro columns, stairs, beams and landings come from `metro.zones`. Shop fron
 A strip beside the kerb stays empty for walkers. They go up one line and back on the other at one pace, so they never meet.
 The number of walkers follows the shop fronts beside the strip: a crowd in the bazaar, one here and there where no shop stands.
 
-    node src/city/dev/check.mjs [--show]    # about 15 s, fails on any overlap
+    pq cpu node src/city/dev/check.mjs [--show]    # about a minute, fails on any overlap
 
 The check does not trust the grid. It draws every building, object and wire of every cell and tests each corner point
 against everything else. It also tests roads, people, walkers and tree sizes. Not tested: traffic and the median (CORE).
@@ -51,7 +51,7 @@ All come from the same dice (the plot id), so a building keeps its look when it 
 - A real ride sets `ctx.startPos`. The worker then plans the road in round windows: 480 m round the start first, wider ones (view * 1.25 + 100 m) as the rider goes on, up to 3 km ahead. Tests (shot, bench, auto) set no startPos and get the whole road at once.
 - A window plans 220 m more than it keeps (MARGIN in layout.js). What it keeps is exactly what the plan of the whole road has: `node src/city/dev/windows.mjs` compares every cell. So a dice seed must come from the thing's own place or id, never from its number in a list.
 - `src/city/known.js` holds the known places and the walking strips of the whole road, so no start has to look for them. Run `node src/city/dev/known.mjs` after a change of map or placement; check.mjs fails when the file is old.
-- `flock /tmp/pindi-gpu.lock node src/city/dev/quick.mjs` rides with windows and fails when a block near the rider is missing for more than a second.
+- `pq pic node src/city/dev/quick.mjs` rides with windows and fails when a block near the rider is missing for more than a second.
 - Low quality loads the small sheets from public/tex/low (tools/map/low.sh makes them).
 
 ## Night
@@ -96,8 +96,8 @@ The index list must go to the card through its own slot (ELEMENT_ARRAY_BUFFER) f
 
 ## Before every commit of the city
 
-    flock /tmp/pindi-gpu.lock node src/city/dev/start.mjs --time=golden
-    flock /tmp/pindi-gpu.lock node src/city/dev/start.mjs --time=night
+    pq pic node src/city/dev/start.mjs --time=golden
+    pq pic node src/city/dev/start.mjs --time=night
 
 Both must say BUILDINGS STAND EVERYWHERE: the blocks near the rider are drawn within 3 seconds of a start, at 14 places.
 Never try unfinished work in the live files. Write it to `name.draft.js` beside `name.js` and add `--draft=1` to any test tool:
@@ -105,15 +105,17 @@ only that test browser then loads the draft.
 
 ## Tools
 
+pq = the one queue for all test jobs: /home/haseeb/dev/me/hehe/misc/.pindi-play/tools/pq
+
     python3 -I src/city/dev/make_textures.py ../.pindi-data/city-tex public/tex/city
-    flock /tmp/pindi-gpu.lock node src/city/dev/make_signs.mjs   # run again when MAP adds or renames shops
+    pq cpu node src/city/dev/make_signs.mjs                      # run again when shops.json or the signs of a landmark change
     node src/city/dev/clothes.mjs                                # legs of walkers stay inside their shirts
     node src/city/dev/clear.mjs                                  # people round a lying rider
     node src/city/dev/smoke.mjs                                  # builds the whole city, checks every real name is shown
-    flock /tmp/pindi-gpu.lock node src/city/dev/look.mjs --at=north:5690,south:6470:-65:3:1.4 --out=shots/city
-    flock /tmp/pindi-gpu.lock node src/city/dev/ride.mjs --s=5400   # main thread time, memory, frame time
-    flock /tmp/pindi-gpu.lock node src/city/dev/pieces.mjs --at=north:900  # what each new piece costs in the frame of its first draw
-    flock /tmp/pindi-gpu.lock node src/city/dev/gpu.mjs --s=3850    # graphics time with and without the city
+    pq pic node src/city/dev/look.mjs --at=north:5690,south:6470:-65:3:1.4 --out=shots/city
+    pq pic node src/city/dev/ride.mjs --s=5400   # main thread time, memory, frame time
+    pq pic node src/city/dev/pieces.mjs --at=north:900  # what each new piece costs in the frame of its first draw
+    pq pic node src/city/dev/gpu.mjs --s=3850    # graphics time with and without the city
 
 ## Landmarks
 
@@ -127,11 +129,75 @@ only that test browser then loads the draft.
 | Arid Agriculture University gate | road side of the mapped campus | side yes, exact gate spot no |
 | 6th Road clock tower | west corner of 6th Road, from one 2016 photo with the Metro behind it | which island is a guess, height is a guess |
 
+**Trees:** the city has almost none, like the real road. Trees stand only at the places of `SEEN_TREES` in layout.js (seen in pictures), where a landmark lists them, and along the lake road south of the city. Elsewhere bikes, carts, bricks, boards and people fill the ground.
+**Old places:** a modelled landmark lists the older ones it takes over in `replaces`. Those are no longer drawn.
 Guessed (infill) blocks that would hide a landmark from the road are left out, and no tree or bus shelter stands in that view.
 
 Faizabad lots (models by MODELS): the coach terminal and the guest house stand by the mapped bus stand and hotels (north 8626 and 8567), the workshops by the mapped alignment workshop (south 1648).
 The loop garden (north 9511) and the truck stop (north 10020) are guessed. `lot()` in places.js looks for level ground at road height, one metre clear of every road. A low concrete base fills the slope.
 The coach stand on the left, north 9600 to 10330 (layout.js, 'Faizabad: the coach stand'), is guessed: rows of coaches and vans on worn ground behind the service lane, stalls that face the road, seats, travellers, shade trees. It stays 1.2 m clear of every road and ends before the lake join.
+
+## New landmarks (round 4)
+
+A new landmark is one file in `src/landmarks/saddar/` or `src/landmarks/road/`. The city builds it in its worker with the
+one city material, so it costs one draw, needs no texture, and gets shade, night light and slow sending for free.
+City places it, clears the plots under it and chooses the form by distance.
+
+```js
+import { L, mat, night } from '../../city/placekit.js';
+export default {
+  id: 'liaquatBagh',
+  at: { x: 55.7, z: -661.2, heading: 90 },  // middle of the front line, game metres. heading = the way the front looks: 0 north, 90 east, 180 south, 270 west
+  size: [30, 28, 9.3],                      // width along the front, depth behind it, height, in metres. All that you draw stays inside
+  signs: { gate: { en: 'Liaquat Bagh', ur: 'لیاقت باغ', bg: '#0e5a3c', fg: '#fff3d2', c2: '#ffd23f', shape: 4 } },
+  near(F) {                                 // at most 25,000 triangles, drawn to about 90 m
+    F.box(-15, 15, 0, .6, -28, 0, mat(L.STONE, 0xb9b2a6));
+    F.arch(-6, 6, 0, 8, -1.2, 0, { a0: -3, a1: 3, spring: 4, top: 6, pointed: true }, mat(L.PLASTER, 0xe8dcc4));
+    F.board('gate', -3, 6.4, 6, 0, 90);
+    F.box(-3, 3, 5.9, 5.95, -.6, -.5, mat(L.METAL, 0xffd090, night(.9)));   // shines only after dark
+  },
+  middle(F) {},                             // at most 4,000, to about 300 m
+  far(F) {},                                // at most 400, beyond that. The outline against the sky counts
+  // all below may be left out
+  solid: [{ box: [-6, -3, -1.2, 0], y0: 0, y1: 8 }],   // the parts that fill space, [u0, u1, d0, d1]. Default: the whole size. An arch over a road needs this
+  room: [[-15, 15, 0, 6]],                  // free ground round it: no building, tree, stall, parked car, pole or wire of the city. Walkers may cross it
+  lights: [{ u: 0, v: 0, d: 2, colour: 0xffc890, power: .8, radius: 9 }],   // light on the ground after dark. No real lamps
+  things: [{ t: 'bench', u: 4, d: 2, turn: 0 }],        // from FOOT in layout.js: bench, chai, fruit, car, bike, coach, rickshaw ...
+  people: [{ kind: 'man', pose: 'sit', u: 4.4, d: 2.1, look: 0, seat: .46 }],  // look in degrees, 0 = to the viewer
+  trees: [{ kind: 'shisham', u: 4, d: -6, size: 1.2 }],  // our street trees: names or numbers of SPECIES in layout.js, size about .7 to 1.6
+  replaces: ['liaquat'],                    // old place that goes away: ids in src/city/known.js
+};
+```
+
+- **Directions:** stand before the front and look at it. u goes right, v goes up, d comes towards you. The body lies at d 0 to -depth. F has `box(u0,u1,v0,v1,d0,d1,mat,skip)`
+  (skip = letters of hidden faces: f b l r t u, default b), `wall`, `tube(u,d,v0,v1,r0,r1,sides,mat)`, `bar(a,b,r,mat)`, `face(points,mat)`, `prism(outline,v0,v1,mat)`, `lathe`, `dome`, `arch`, `board(key,u,v,width,d,glow)`,
+  `sub(u,v,d,turn)`, `fine(fn)` for parts that matter only within 35 m, `plain(fn)` for parts without shadow. Skip faces that nobody sees.
+- **Surfaces:** `L` in src/city/mesh.js. Windows (`L.WINDOW`, `L.OFFICE`, `L.GRILLE`) light up at night by themselves when drawn with `wall`.
+- **Signs:** City draws all `signs` on the one sign sheet with our lettering. Before that, `board` shows the plain colour. shape = width / height: 4, 2 or .33.
+- **Paving:** `F.paving(u0, u1, d0, d1, mat, lift)` follows the ground, also on a slope. It may lie outside `size`, inside a `room`, and over the end of a side lane. `F.ground(u, d)` gives the height of the ground there.
+- **Ground:** v 0 is the ground at the front. If the land falls away, City adds a plain base below. Keep 2.2 m from the kerb free for walkers, or ask.
+- **Unfinished work:** list it in `index.draft.js` of your folder, not in `index.js`. Tests with `--draft=1` see it, the live game does not.
+- **Position:** `node src/city/dev/place.mjs --lat=33.6 --lon=73.06` or `--dir=north --s=2080 --off=8` prints x, z, heading and the kerb distance.
+- **Check:** `node src/city/dev/place.mjs <id> [--draft=1]` counts triangles, tests size, roads, Metro and other landmarks, and lists the plots that make way. No graphics card.
+- **Look:** `pq pic node src/city/dev/look.mjs --draft=1 --at=north:2040,north:2060:-60 --out=shots/lead/r4/<part>`.
+- **Deliver:** move it to `index.js` when place.mjs and `node src/city/dev/check.mjs --draft=1` pass, commit your folder, and tell City the id.
+
+## Real shops
+
+`public/map/shops.json` = `{ done: [[s0, s1], ...], shops: [{ id, name, ur, kind, x, z, s, side, floor, w, bg, fg, c2, front, sure }] }`, made by SHOPS (docs/SHOPS.md).
+The city uses only these names. `hangNames` in layout.js gives each shop the nearest front with room, up to 62 m away, in true order along the front.
+check.mjs prints the shops that found no front. A shop inside a modelled landmark is not drawn again: the landmark has a sign with the same English name within 90 m, or lists the id in `owns: ['id']`.
+- **front:** glass = glazed and always open, stall = open with goods, shutter and arcade = the usual bay, plaza = the name on top of the whole building, which gets a modern front.
+- **big:** the shop takes two bays.
+- **Trade:** shops within 70 m of a real one mostly sell the same (car parts, jewellers, furniture, phones, cloth, food). Round car part shops the everyday signs are the green Urdu boards of the auto market (pictures of August 2026).
+- **Fuel:** the six stations are in src/landmarks/fuel.js, made like any other landmark.
+
+## The sign sheets
+
+`make_signs.mjs` draws every sign once and saves public/tex/city (and low/): letters.webp, marks.webp, boards.webp, sheet.json.
+- letters = the writing, marks = the second colour (bands, borders, corners). Each point holds its distance to the nearest edge, not a colour, so letters stay sharp from close by, also on phones, at half the memory of the old coloured sheet.
+- sheet.json holds `rects: [x, y, w, h, ground, writing, second]`. The colours are not in the pictures: the same drawing can hang in many colours. The number of a sign travels in `aux` of each corner (Frame.stamp in mesh.js).
+- boards = painted adverts and murals in full colour. No sign carries a phone number.
 
 ## Notes by section
 
@@ -161,6 +227,6 @@ Real: footprints, building places, the 119 mapped shop names within 75 m of the 
 A few names moved to the next front, because their own wall is hidden, or their building had to go for a road, the Metro or a landmark.
 Urdu for names without an Urdu spelling on the map is my own phonetic spelling and needs a native reader's check.
 Guessed: every wall colour and style, floor counts that the map did not know, which shops are open, all other shop
-names, all adverts, trees, poles, parked vehicles, people, the service lane and its length. Phone numbers on signs have a digit too many on purpose.
+names, all adverts, trees, poles, parked vehicles, people, the service lane and its length. No sign carries a phone number.
 Changed from the map: fronts closer than 3.1 m to the asphalt step back to leave a pavement, and long unnamed blocks are
 cut into plots of 7 to 14 m, each of which may gain or lose a floor when the map did not come from OpenStreetMap.

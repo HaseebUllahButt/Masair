@@ -2,7 +2,7 @@
 // small parts, 2 = far block. Every choice comes from the plot id, so all three agree. How far a wall may
 // reach out (e.dg at shop height, e.du above, e.ds on side walls) comes from layout.js.
 import { L, Frame, dice, clip, atNight, chance } from './mesh.js';
-import { groupOf, signKey } from './kinds.js';
+import { groupOf } from './kinds.js';
 import { split, CIVIC } from './plots.js';
 import { area, inside } from './claims.js';
 import { keeper } from './people.js';
@@ -23,7 +23,7 @@ const shade = (c, k) => { const f = i => Math.min(255, Math.max(0, (c >> i & 255
 /** walls of a plot: which face the road, how high the land is there, which real shop hangs where */
 export function prep(b, c) {
   let poly = b.poly, f0 = b.front ?? -1; const n0 = poly.length; if (area(poly) > 0) { poly = poly.slice().reverse(); f0 = f0 < 0 ? f0 : (n0 - 2 - f0 + n0) % n0; } // counter-clockwise seen from above
-  const n = poly.length, civic = CIVIC.test(b.use), shopish = !civic && b.dist < 75 && (b.use !== 'residential' && b.use !== 'house' && b.use !== 'apartments' || b.dist < 42 || b.shops.length > 0), E = []; let low = 1e9;
+  const n = poly.length, civic = CIVIC.test(b.use), shopish = !civic && b.dist < 75 && (b.use !== 'residential' && b.use !== 'house' && b.use !== 'apartments' || b.dist < 42), E = []; let low = 1e9;
   for (let i = 0; i < n; i++) {
     const a = poly[i], q = poly[(i + 1) % n], dx = q[0] - a[0], dz = q[1] - a[1], len = Math.hypot(dx, dz); if (len < .05) continue;
     const rx = dx / len, rz = dz / len, nx = -rz, nz = rx, mx = (a[0] + q[0]) / 2, mz = (a[1] + q[1]) / 2, to = c.toRoad(mx, mz), k = nx * to.x + nz * to.z, g = c.land ? c.land(mx + nx * 1.5, mz + nz * 1.5) : b.base; low = Math.min(low, g);
@@ -31,21 +31,21 @@ export function prep(b, c) {
   }
   b.poly = poly; b.E = E; b.civic = civic; b.shopish = shopish; b.zone = c.zone; b.lv = Math.max(1, b.levels || Math.round(b.h / 3.4)); if (!Number.isFinite(b.base)) b.base = low; b.top = Math.max(b.base, low) + b.h;
   for (const e of E) if (e.street) { e.inner = 3; for (const t of [.01, .12, .3, .5, .7, .88, .99]) for (let d = .15; d < e.inner; d += .15) if (!inside(poly, e.a[0] + e.rx * e.len * t - e.nx * (d + .15), e.a[1] + e.rz * e.len * t - e.nz * (d + .15))) { e.inner = Math.max(.16, d - .3); break; } } // how deep a shop may go
-  // each real shop goes to the street edge nearest to its place on the map
-  const real = b.shops.filter(s => s.kind !== 'bus_stop'); let main = E.filter(e => e.street).sort((x, y) => y.len - x.len)[0]; if (!main && real.length) { main = E.slice().sort((x, y) => y.len * (1 + y.k) - x.len * (1 + x.k))[0]; main.street = true; } b.main = main;
-  if (main) for (const s of real) { let w = main, t = .5, bd = 1e9; if (s.at) for (const e of E) { if (!e.street || e.len < 3) continue; const x = s.at[0] - e.a[0], z = s.at[1] - e.a[1], u = Math.min(e.len, Math.max(0, x * e.rx + z * e.rz)), d = Math.hypot(x - e.rx * u, z - e.rz * u); if (d < bd) { bd = d; w = e; t = u / e.len; } } w.shops.push({ ...s, t }); }
+  b.main = E.filter(e => e.street).sort((x, y) => y.len - x.len)[0]; b.shops = []; // layout.js hangs the real names
   return b;
 }
 /** rows behind the first one: straight from the map outline */
-export function farBuilding(mesh, b, c) { for (const p of split(b, c)) { if (p.poly.length < 3 || Math.abs(area(p.poly)) < 8) continue; const q = prep({ ...p, shops: [] }, c); if (q.E.length) drawPlot(mesh, q, c, 2); } }
+export function farBuilding(mesh, b, c) { for (const p of split(b, c)) { if (p.poly.length < 3 || Math.abs(area(p.poly)) < 8) continue; const q = prep({ ...p }, c); if (q.E.length) drawPlot(mesh, q, c, 2); } }
 
+const MODERN = ['glass', 'glass', 'plaza', 'plaza', 'ribbon', 'fins'];
 const STYLES = { old: ['old', 'old', 'gallery', 'house', 'boxed', 'frame', 'jali'], saddar: ['old', 'gallery', 'glass', 'fins', 'ribbon', 'house', 'plaza'], tall: ['gallery', 'glass', 'frame', 'house', 'fins', 'ribbon', 'boxed', 'plaza', 'jali'], low: ['gallery', 'frame', 'house', 'house', 'boxed', 'jali', 'ribbon', 'glass'] };
 export function drawPlot(mesh, b, c, lod) {
   const R = dice(b.id), { zone, civic, shopish, lv, top, E, main, poly } = b, S = { b, R, zone, lod, lv, H: b.h, shopish, civic, c, wall: R.of(WALL[zone]), accent: R.of(ACCENT) };
   S.style = civic ? 'house' : !shopish ? (R.is(.8) ? 'house' : 'frame') : R.of(zone === 'old' ? STYLES.old : zone === 'saddar' ? STYLES.saddar : lv >= 4 ? STYLES.tall : STYLES.low);
-  if (S.style === 'frame') S.wall = R.of([0xb4aca0, 0xa9a298, 0xbdb3a2]); S.skin = m(S.style === 'old' && R.is(.4) ? L.BRICK : R.is(.2) && S.style !== 'frame' ? L.TILE : S.style === 'frame' ? L.CONCRETE : L.PLASTER, S.wall);
+  if (b.board) S.style = R.of(MODERN); else if (b.row && !civic && shopish) S.style = R.of(['old', 'old', 'house', 'boxed', 'gallery']);
+  if (S.style === 'frame') S.wall = R.of([0xb4aca0, 0xa9a298, 0xbdb3a2]); S.skin = m(S.style === 'old' && R.is(.55) ? L.BRICK : R.is(.2) && S.style !== 'frame' ? L.TILE : S.style === 'frame' ? L.CONCRETE : L.PLASTER, S.wall);
   if (S.skin.l === L.BRICK) { S.wall = R.of([0xb35a3c, 0xa84f36, 0xb96a48]); S.skin.c = S.wall; } S.trim = R.is(.55) ? 0xf0e6d0 : shade(S.wall, .72);
-  S.top = top; S.name = b.name && c.signs.names[signKey(b.name)];
+  S.top = top; S.name = b.board && c.signs.shops[b.board.id];
   for (const e of E) {
     const F = new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), h = top - e.g; S.h = h; F.w = e.len;
     if (lod === 2) { far(F, e, h, S); continue; } if ((e.hide ?? 0) > h - .25) continue; // a neighbour covers it
@@ -75,7 +75,7 @@ function side(F, e, h, S) {
   if (kind === 'brick') { F.wall(0, W, Math.max(v0, fh * (R.is(.5) ? 1 : 0) + .5), h - .1, .012, m(L.BRICK, R.of([0xa56048, 0x9c5c46, 0xac6c50, 0xb87a58])), .8, .95); const k = m(L.CONCRETE, 0xaaa195), q = Math.max(1, Math.round(W / R.of([3.2, 4, 5]))); for (let f = Math.max(1, first); f <= lv; f++) F.box(0, W, f * fh - .28, f * fh, 0, .045, k, lod ? 'bltu' : 'b', 1); for (let i = 0; i <= q; i++) { const u = Math.min(W - .3, i * W / q); F.box(u, u + .3, lo, h, 0, .045, k, 'btu', .95, .6); } }
   if (kind === 'hoard' && base && D >= .2) { let v = 3.3, last = -1; while (v < h - 1.5) { let id = R.of(G.boards); if (id === last) id = G.boards[(G.boards.indexOf(id) + 5) % G.boards.length]; last = id; const w = Math.min(W - .5, (h - v - .2) * 2, R.of([5, 6.4, 8])), u = Math.min(W - w - .06, (W - w) * R.of([0, .5, 1]) * .9 + .2); board(F, u, u + w, v, v + w / 2, .02, .18, id, S, R.of([0, 45, 60])); v += w / 2 + R.of([.25, .25, 2.2]); } from = 99; }
   if (kind === 'paint' && h - lo > 4.5) { // whole field painted by hand, straight on the plaster
-    const id = R.of(G.murals ?? G.boards), r = G.rects[id], w = Math.min(W * .92, 11, (h - lo - 1.4) * 2), v = Math.max(lo + .4, base ? R.of([.6, 2.4, Math.max(2.4, h - w / 2 - 1.2)]) : lo + .4), u = (W - w) * R.of([.1, .5, .9]); F.wall(u - .12, u + w + .12, v - .12, v + w / 2 + .12, .012, m(L.PLASTER, 0xe9e2d2), .95); F.sign(u, u + w, v, v + w / 2, .022, r, G.size, 0); m0 = v - .3; m1 = v + w / 2 + .3; a0 = u - .3; a1 = u + w + .3; }
+    const id = R.of(G.murals ?? G.boards), r = G.rects[id], w = Math.min(W * .92, 11, (h - lo - 1.4) * 2), v = Math.max(lo + .4, base ? R.of([.6, 2.4, Math.max(2.4, h - w / 2 - 1.2)]) : lo + .4), u = (W - w) * R.of([.1, .5, .9]); F.wall(u - .12, u + w + .12, v - .12, v + w / 2 + .12, .012, m(L.PLASTER, 0xe9e2d2), .95); F.sign(u, u + w, v, v + w / 2, .022, r, 0); m0 = v - .3; m1 = v + w / 2 + .3; a0 = u - .3; a1 = u + w + .3; }
   if (kind === 'stair' && W > 6) { // stair tower with a lattice from top to bottom and slits beside it
     const w = 2.2, u = R.in(.5, W - w - .5), d = Math.max(.05, Math.min(.5, D - .06)), tw = m(L.PLASTER, S.trim); F.box(u, u + w, lo + .15, h + .9, 0, d, tw, 'bu', .95, .7); F.m.hush(() => { for (let f = first; f < lv; f++) F.wall(u + .5, u + w - .5, f * fh + .7, (f + 1) * fh - .25, d + .012, m(L.JALI, 0xffffff), .9, .8, [1, Math.max(1, Math.round((fh - .9) / 1.2))]); }); for (let f = from; f < lv; f++) for (let i = 0; i < n; i++) { const a = (i + .5) * bw - .55; if (a + 1.3 < u || a > u + w + .2) opening(F, a, a + 1.1, f * fh + 1.1, f * fh + 2.2, S, R.is(.5) ? 1 : 0); } from = 99; }
   // ordinary windows, never the same grid twice; walls close to the rider have no empty rows
@@ -143,6 +143,7 @@ function front(F, e, h, S, main) {
       for (let i = 0; i < n; i++) { const u = i * bw + bw * .18; if (R.is(.5)) { F.wall(u, u + .95, v + .06, v + 2.2, .03, m(L.WOOD, R.of([0x6a4630, 0x8a5a38, 0x3f6a5c])), .6, .5); if (bw > 2.8) opening(F, u + 1.25, Math.min(i * bw + bw - .25, u + 2.4), v + 1, v + 2.2, S, 0, false); } else { const on = R.is(.35); F.wall(u, i * bw + bw * .85, v + .1, v + 2.45, .03, m(on ? L.OFFICE : L.WINDOW, 0xffffff, on ? 26 : 0), .8, .6, [1, 1]); } nearOnly(F, S, () => { if (R.is(.25)) F.box(i * bw + .5, i * bw + 1.6, v + .06, v + .7, .3, .75, m(L.WOOD, WOOD), 'b', .6); if (R.is(.14)) P.laundry(F, i * bw + .3, i * bw + bw - .3, v + 2.1, D - .5, R); }); }
     } else if (style === 'glass') {
       const gl = S.gl ??= R.of(GLASSY), sp = S.gs ??= R.of([.55, .8, 1.1]); F.wall(0, W, v, v + sp, .06, S.pan ??= m(L.PANEL, R.of([0xb3202a, 0xe8e2d4, 0x9aa1a4, 0x2f3438, 0x1e4f86, 0xd9d3c4])), 1); F.wall(0, W, v + sp, vt, 0, m(L.OFFICE, gl), .9, 1);
+      if (Du > .3 && W > 4) for (const u of [0, W - .5]) F.box(u, u + .5, v, last ? h + .5 : vt, 0, .28, S.pan, last ? 'bu' : 'btu', 1); // coloured pillars hold the glass
       nearOnly(F, S, () => { for (let i = 0; i <= n * 2; i++) { const u = Math.min(W - .05, i * bw / 2); F.box(u, u + .06, v + sp, vt, 0, .1, m(L.METAL, 0xc9ccca), 'btu'); } F.box(0, W, v + sp + (fh - sp) * .62, v + sp + (fh - sp) * .62 + .05, 0, .09, m(L.METAL, 0xc9ccca), 'b'); for (let i = 0; i < n * 2; i++) if (R.is(.12)) F.wall(i * bw / 2 + .06, (i + 1) * bw / 2, v + sp, vt, .012, m(L.OFFICE, 0xffe2b0, 60), 1); }); F.box(0, W, v - .02, v + .1, 0, Math.min(.16, Du), m(L.PANEL, S.trim), 'bu');
     } else if (style === 'fins') { // windows deep between upright concrete blades
       F.wall(0, W, v, v + .95, 0, m(L.PLASTER, S.wall), .8); F.wall(0, W, v + .95, vt, 0, m(L.OFFICE, 0x8fa4aa), .7, .5); nearOnly(F, S, () => { if (R.is(.4)) { const i = R() * n | 0; F.wall(i * bw, i * bw + bw, v + .95, vt - .3, .012, m(L.OFFICE, 0xffe2b0, 50), .9); } }); F.box(0, W, vt - .3, vt, 0, fin * .55, m(L.PLASTER, S.trim), 'b', 1);
@@ -173,27 +174,30 @@ function front(F, e, h, S, main) {
         nearOnly(F, S, () => { const r = m(L.METAL, S.rail ?? DARK); F.m.fine(() => { for (const x of [a, z - .04]) { F.box(x, x + .04, v + .98, v + 1.03, 0, D, r, 'b'); F.box(x, x + .04, v + .1, v + .16, 0, D, r, 'b'); for (let q = 1; q < 6; q++) F.box(x + .01, x + .03, v + .1, v + 1, D * q / 6 - .01, D * q / 6 + .01, r, 'btu'); } }); if (R.is(.4)) P.laundry(F, a + .2, z - .2, v + 1.9, D - .1, R); if (R.is(.5)) F.m.fine(() => { for (let q = 0; q < 3; q++) P.pot(F, a + .3 + q * .45, v + .08, D - .28, R); }); });
         if (last && style === 'old') F.box(a, z, vt - .3, vt - .2, 0, D, m(L.SHEET, 0x9a6a48), 'b', 1);
       }
+      if (style === 'old' && f === 1 && Du > .9 && !bal && bw > 2.6) { const i = S.jh ??= R() * n | 0, a = i * bw + .35, z = (i + 1) * bw - .35, d = .78, k = m(L.WOOD, S.jw ??= R.of([0x7a4f30, 0x4f6a5a, 0x8a5a38, 0x5a3a2a])), y0 = v + .35, y1 = vt - .35, q = Math.max(2, Math.round((z - a) / .8)); // a wooden bay window over the street
+        F.box(a, z, y0, y1, 0, d, k, 'bf', 1, .8); F.box(a - .06, z + .06, y0 - .12, y0, 0, d + .06, k, 'b', .9); F.wall(a, z, y0, y0 + .75, d, k, .8, .95, [q * .7, .6]); F.wall(a, z, y0 + .75, y1, d, m(L.ARCH, shade(k.c, 1.5)), .95, 1, [q, 1]); F.box(a - .16, z + .16, y1, y1 + .1, 0, d + .1, m(L.SHEET, 0x9a6a48), 'b', 1); if (!lod) for (const x of [a + .1, z - .2]) F.m.face([F.at(x, y0 - .75, .02), F.at(x, y0 - .12, d - .1), F.at(x, y0 - .12, .02)], [[0, 0], [.3, 0], [.3, .3]], k.c, .7, k.l); }
       if (pilaster) for (let i = 0; i <= n; i++) { const u = Math.min(W - .36, Math.max(0, i * bw - .18)); F.box(u, u + .36, v - .1, vt, 0, Math.min(.24, Du), style === 'frame' ? m(L.CONCRETE, 0xa79f94) : m(L.PLASTER, S.trim), 'btu', .95); }
     }
     // office signs over the first floors: the dense part of Pindi
     const D = style === 'gallery' ? 1.38 : Math.max(.03, Math.min(style === 'glass' || style === 'plaza' ? .12 : .34, Du - .14)); if (S.shopish && Du > .15 && (style !== 'old' || f === 1)) for (let i = 0; i < n; i++) {
-      const real = spare.shift(), p = (f === 1 ? .62 : f === 2 ? .3 : .12) * (zone === 'north' ? .8 : 1); if (!real && !R.is(p)) continue;
-      const g = real ? groupOf(real.kind) : R.of(['office', 'office', 'health', 'phone', 'cloth', 'home', 'food', 'hotel']), id = real ? G.names[signKey(real.name)] ?? pickSign(S, G.group[g]) : pickSign(S, G.group[g]), w = Math.min(bw - .25, R.of([2.0, 2.6, 3.3])), sh = w / 4, u = i * bw + (bw - w) * R.of([.5, .5, .1, .9]), y = v + .1 + (real ? 0 : R.of([0, 0, .12]));
-      board(F, u, u + w, y, y + sh, D, D + .12, id, S, R.is(.4) ? 70 : 0);
+      const real = spare.shift(), odds = (f === 1 ? .62 : f === 2 ? .3 : .12) * (zone === 'north' ? .8 : 1); if (!real && !R.is(odds)) continue;
+      const g = real ? groupOf(real.kind) : R.of(['office', 'office', 'health', 'phone', 'cloth', 'home', 'food', 'hotel']), id = real ? G.shops[real.id] : pickSign(S, G.group[g]), w = Math.min(bw - .12, R.of([2.4, 3.2, 3.9, 4.6])), sh = w / 4, u = i * bw + (bw - w) * R.of([.5, .5, .1, .9]), y = v + .1 + (real ? 0 : R.of([0, 0, .12]));
+      const glow = R.is(.4) ? 70 : 0, hits = tower >= 0 && u < tower + 2.65 && u + w > tower - .05; if (hits && !real) continue; const d = hits ? Math.min(.47, Du - .13) : D; board(F, u, u + w, y, y + sh, d, d + .12, id, S, glow); // not through the stair tower
     }
   }
   if (style === 'fins' && lv > 1) for (let i = 0, k = Math.max(2, Math.round(W / 1.15)); i <= k; i++) { const u = Math.min(W - .14, i * W / k); if (lod && i % 2) continue; F.box(u, u + .14, gh, h + .35, 0, fin, m(L.PLASTER, S.trim), 'bu', 1, .9); }
   if (tower >= 0) { const a = tower, z = tower + 2.6, d = Math.min(.46, Du); F.box(a, z, gh - .1, h + 1.7, 0, d, m(L.PLASTER, S.rb), 'b', 1, .9); F.m.hush(() => F.wall(a + .9, z - .9, gh + .5, h + 1.1, d + .012, m(L.JALI, 0xffffff), .9, .9, [1, Math.round((h - gh) / 1.1)])); }
   // real shops that found no room below get a board on the parapet: no real name is dropped
-  for (let i = 0; spare.length; i++) { const r = spare.shift(), id = G.names[signKey(r.name)]; if (id == null) continue; const w = Math.min(3.4, W - .3), a = Math.max(1, Math.floor(W / 3.7)), u = .15 + (i % a) * 3.7, v = h + .12 + Math.floor(i / a) * .95; board(F, u, u + w, v, v + w / 4, -.1, .05, id, S, 60); }
-  // a big printed banner across an upper floor
-  if (S.shopish && lv > 2 && W > 6 && Du > .45 && !/fins|plaza/.test(style) && R.is(.24)) { const w = Math.min(W - 1.2, R.of([4.4, 5.6, 7])), f = lv > 3 ? R.of([1, 2]) : 1, v = gh + f * fh + .25, u = R.in(.5, W - w - .5), sh = Math.min(w / 2, fh * 1.25), d = style === 'gallery' ? 1.42 : Math.min(.46, Du) - .06; board(F, u, u + sh * 2, v, v + sh, d - .06, d, pickSign(S, G.boards), S, 40); }
+  for (let i = 0; spare.length; i++) { const id = G.shops[spare.shift().id], w = Math.min(3.4, W - .3), a = Math.max(1, Math.floor(W / 3.7)), u = .15 + (i % a) * 3.7, v = h + .12 + Math.floor(i / a) * .95; board(F, u, u + w, v, v + w / 4, -.1, .05, id, S, 60); }
+  // a big shop repeats its name on a large board over the first floor; other fronts now and then carry a printed banner
+  { const big = e.shops.find(s => s.big), id = big ? G.shops[big.id] : pickSign(S, G.boards), some = R.is(.24), wide = R.of([4.4, 5.6, 7]), up = R.of([1, 2]), a = R(), glow = big ? 80 : 40;
+    if (S.shopish && lv > (big ? 1 : 2) && W > (big ? 4 : 6) && Du > .45 && (big || some && !/fins|plaza/.test(style))) { const k = big ? 4 : 2, sh = Math.min(fh * (big ? .8 : 1.25), Math.min(W - .6, big ? 9 : wide) / k), w = sh * k, v = gh + (big || lv < 4 ? 0 : up - 1) * fh + (big ? fh * .55 - sh / 2 : fh + .25), u = big ? Math.min(W - w - .2, Math.max(.2, big.t * W - w / 2)) : .5 + (W - w - 1) * a, d = style === 'gallery' ? 1.42 : Math.min(.46, Du) - .06; if (v + sh < h + .6) board(F, u, u + w, v, v + sh, Math.min(d, Du - .02) - .06, Math.min(d, Du - .02), id, S, glow); } }
   festive(F, e, W, h, gh, S, Du, style);
   F.box(0, W, h - .14, h + .06, 0, Math.min(Du, style === 'old' ? .5 : style === 'gallery' ? 1.5 : .3), m(style === 'glass' ? L.PANEL : L.PLASTER, S.trim), 'b', 1); // the cornice
   if (e.blade) { const q = e.blade, t = G.rects[pickSign(S, G.tall)], B = F.sub(q.u + .14, q.v, q.d, Math.PI / 2); // blade sign seen by riders along the road
-    B.box(0, q.w, 0, q.hh, 0, .16, m(L.METAL, 0x4a3b34), 'fb', .9); B.sign(0, q.w, 0, q.hh, .162, t, G.size, 95); B.sign(0, q.w, 0, q.hh, -.002, t, G.size, 95, true); F.m.light(...F.at(q.u, 0, q.d + 1.2), shade(parseInt((t[4] ?? '#ffc890').slice(1), 16), 1.3), .6, 7.5);
+    B.box(0, q.w, 0, q.hh, 0, .16, m(L.METAL, 0x4a3b34), 'fb', .9); B.sign(0, q.w, 0, q.hh, .162, t, 95); B.sign(0, q.w, 0, q.hh, -.002, t, 95, true); F.m.light(...F.at(q.u, 0, q.d + 1.2), shade(parseInt((t[4] ?? '#ffc890').slice(1), 16), 1.3), .6, 7.5);
     const z = dice('blade' + S.b.id); if (z.is(.5)) { const k = m(L.METAL, z.of(NEON), atNight(1)); B.m.hush(() => { for (const x of [0, q.w - .05]) B.box(x, x + .05, 0, q.hh, -.03, .19, k, 'ut'); for (const y of [0, q.hh - .05]) B.box(0, q.w, y, y + .05, -.03, .19, k, 'lr'); }); } }
-  if (Number.isInteger(S.name) && main && Du > .2) { const w = Math.min(W * .8, 9), sh = w / 4; board(F, (W - w) / 2, (W + w) / 2, h - sh * .2, h + sh * .8, Math.min(.34, Du - .17), Math.min(.5, Du - .01), S.name, S, 60); }
+  if (Number.isInteger(S.name) && main) { const w = Math.min(W * .86, 11, Math.max(4.4, h * .9)), sh = w / 4, out = Du > .2; board(F, (W - w) / 2, (W + w) / 2, h + (out ? -sh * .3 : .12), h + (out ? sh * .7 : sh + .12), out ? Math.min(.34, Du - .17) : -.1, out ? Math.min(.5, Du - .01) : .05, S.name, S, 70); } // the name of a plaza on top of the whole front
   nearOnly(F, S, () => F.m.fine(() => { for (const u of [.18, W - .18]) if (R.is(.7) && Du > .3) F.bar([u, gh, .25], [u, h, .12], .045, m(L.METAL, R.of([0x9a938a, 0x7a4a36]))); if (R.is(.7) && lv > 1 && Du > .45 && S.dg > .5) P.cableSwag(F, .2, W - .2, gh + .45, style === 'gallery' ? 1.4 : .4, R, 2); }));
 }
 /** what an owner hangs on a front for the night: a line of light along the roof edge, or strings of small lamps for a wedding */
@@ -203,30 +207,32 @@ function festive(F, e, W, h, gh, S, Du, style) {
   else if (S.lv > 2 && z.is(.09)) F.m.hush(() => { const n = Math.round(W / (S.lod ? .9 : .45)), w = S.lod ? .05 : .028, c = z.of([0xffd98a, 0xffd98a, 0xfff2d8, 0xa8d8ff]); for (let i = 0; i <= n; i++) { const u = Math.min(W - w, i * W / n), len = (h - gh) * (.72 + .28 * Math.abs(Math.sin(i * .55))); F.wall(u, u + w, h - len, h, out + .03, m(L.PANEL, c, atNight(1, 6)), 1); } F.m.light(...F.at(W / 2, 0, 2.4), c, .8, 9); });
 }
 /** no advert twice on one building, and neighbours start at different places of the list */
-function pickSign(S, list) { const used = S.used ??= new Set(); let i = S.R() * list.length | 0; for (let k = 0; k < list.length && used.has(list[i]); k++) i = (i + 1) % list.length; used.add(list[i]); return list[i]; }
+function pickSign(S, list) { const G = S.c.signs.rects, used = S.used ??= new Set(), word = i => G[i][0] + '_' + G[i][1]; let i = S.R() * list.length | 0; for (let k = 0; k < list.length && used.has(word(list[i])); k++) i = (i + 1) % list.length; used.add(word(list[i])); return list[i]; }
 /** one sign on a box, with edges in the sign's own colour */
 function board(F, u0, u1, v0, v1, d0, d1, id, S, glow) {
-  const r = S.c.signs.rects[id], c = parseInt((r[4] ?? '#888888').slice(1), 16); F.box(u0 - .04, u1 + .04, v0 - .04, v1 + .04, d0, d1, m(L.METAL, shade(c, .7)), S.lod ? 'fblu' : 'fb', 1); F.wall(u0 - .04, u1 + .04, v0 - .04, v1 + .04, d1, m(L.METAL, shade(c, .7))); F.sign(u0, u1, v0, v1, d1 + (S.lod ? .03 : .012), r, S.c.signs.size, glow);
+  const r = S.c.signs.rects[id], c = parseInt((r[4] ?? '#888888').slice(1), 16); F.box(u0 - .04, u1 + .04, v0 - .04, v1 + .04, d0, d1, m(L.METAL, shade(c, .7)), S.lod ? 'fblu' : 'fb', 1); F.wall(u0 - .04, u1 + .04, v0 - .04, v1 + .04, d1, m(L.METAL, shade(c, .7))); F.sign(u0, u1, v0, v1, d1 + (S.lod ? .03 : .012), r, glow);
 }
 
-/** ground floor: a row of shops under one long band of signs */
+/** ground floor: a row of shops under one long band of signs. The band stands out over the pavement on a slab, so the
+ *  shops lie in its shade. A row of the old auto market has one deep green band from end to end */
 function shops(F, e, W, n, bw, gh, S) {
   const { R, lod, c, zone, accent } = S, G = c.signs, head = Math.min(2.85, gh - .85), col = m(R.is(.4) ? L.STONE : L.PLASTER, R.of([S.trim, 0x6f6a66, S.wall])); const slot = Array(n).fill(null);
-  for (const s of e.shops.slice().sort((a, b) => a.t - b.t)) { let i = Math.min(n - 1, Math.max(0, Math.floor(s.t * n))), k = 0; while (slot[i] && k++ < n) i = (i + 1) % n; if (slot[i]) (e.spare ??= []).push(s); else slot[i] = s; }
+  for (const s of e.shops.slice().sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1))) { let i = Math.min(n - 1, Math.max(0, Math.floor(s.t * n))), k = 0; while (slot[i] && k++ < n) i = (i + 1) % n; if (slot[i]) (e.spare ??= []).push(s); else slot[i] = s; }
+  const units = []; for (let i = 0; i < n; i++) { const real = slot[i], u = { i, k: 1, real }; if (real?.big && bw < 5) { if (i + 1 < n && !slot[i + 1]) { u.k = 2; i++; } else if (units.length && !units.at(-1).real && units.at(-1).k === 1) { units.pop(); u.i--; u.k = 2; } } units.push(u); } // a big shop takes two bays
   // wall over the openings
-  F.wall(0, W, head, gh, 0, m(L.PLASTER, shade(S.wall, .9)), .75, .6); const Dg = S.dg, ledge = Math.min(S.D, gh < 3.5 ? Dg : 9, R.is(.5) ? 1.3 : .75), step = Dg < .3 ? .04 : .24, sd = Math.min(.95, Dg);
+  F.wall(0, W, head, gh, 0, m(L.PLASTER, shade(S.wall, .9)), .75, .6); const Dg = S.dg, most = Math.max(.04, Math.min(S.D - .06, Dg - .06, 1.3)), stand = Math.min(most, S.b.row ? 1.05 : R.of([.24, .34, .55, .8, 1.05])), ledge = Math.min(S.D, gh < 3.5 ? Dg : 9, Math.max(stand + .12, R.is(.5) ? 1.3 : .75)), step = Dg < .3 ? .04 : .24, sd = Math.min(.95, Dg);
   if (Dg > .3) F.box(0, W, 0, step, 0, sd, m(L.STONE, 0xa59c8e), 'bu', .85, .5); if (!lod && Dg > 1.28) F.box(0, W, 0, step * .5, .95, 1.25, m(L.CONCRETE, 0x9b9286), 'bu', .85, .5);
-  if (ledge > .1) F.box(0, W, gh - .12, gh + .06, 0, ledge, m(L.PLASTER, S.trim), 'b', 1);
-  for (let i = 0; i <= n; i++) { const u = Math.min(W - .34, Math.max(0, i * bw - .17)); F.box(u, u + .34, step, head, -Math.min(.3, (e.inner ?? 9) * .5), Math.min(.1, S.dg), col, 'btu', .8, .55); if (!lod) { const k = chance(e.a[0] + i, gh, e.a[1]), y = Math.min(.1, S.dg) + .006; F.m.fine(() => { F.wall(u, u + .34, step, step + .3 + k * .35, y, m(L.CONCRETE, 0x5d5248), .6, .85); if (k < .42) F.wall(u + .03, u + .31, step + .95, step + 1.4 + k, y + .004, m(L.POSTERS, 0xe9e2d2), .9, .9, [.12, .3 + k * .3]); if (k > .72) F.wall(u + .04, u + .3, step + 1.3, step + 1.62, y + .004, m(L.PANEL, [0xe0b030, 0xd8d0c0, 0x3f7a9a][k * 90 % 3 | 0]), .95); }); } } // dirt at the foot, a poster, a painted number
-  for (let i = 0; i < n; i++) {
-    const real = slot[i], q = dice(S.b.id + ':' + e.a[0] + i), grp = real ? groupOf(real.kind) : pickKind(S, q, MIX[zone]), id = real ? G.names[signKey(real.name)] ?? pickSign(S, G.group[grp]) : pickSign(S, G.group[grp]), a = i * bw + .17, z = (i + 1) * bw - .17, bank = grp === 'bank' || grp === 'hotel';
-    const open = (e.inner ?? 9) < .6 ? false : real || /food|tea|grocery|health/.test(grp) ? q.is(.72) : q.is(.4), w = z - a, sh = Math.min(gh - head - .16, w / 4), sw = sh * 4, D = Math.max(.04, Math.min(S.D - .02, Dg, q.of([.16, .24, .34])));
+  if (ledge > .1) F.box(0, W, gh - .12, gh + .06, 0, ledge, m(L.PLASTER, S.trim), 'b', 1); if (stand > .5) F.box(0, W, head - .06, head + .02, 0, stand + .05, m(L.CONCRETE, 0x8f877c), 'b', .8); // the slab that carries the signs
+  const piers = new Set([0, n]); for (const u of units) piers.add(u.i); for (const i of piers) { const u = Math.min(W - .34, Math.max(0, i * bw - .17)); F.box(u, u + .34, step, head, -Math.min(.3, (e.inner ?? 9) * .5), Math.min(.1, S.dg), col, 'btu', .8, .55); if (!lod) { const k = chance(e.a[0] + i, gh, e.a[1]), y = Math.min(.1, S.dg) + .006; F.m.fine(() => { F.wall(u, u + .34, step, step + .3 + k * .35, y, m(L.CONCRETE, 0x5d5248), .6, .85); if (k < .42) F.wall(u + .03, u + .31, step + .95, step + 1.4 + k, y + .004, m(L.POSTERS, 0xe9e2d2), .9, .9, [.12, .3 + k * .3]); if (k > .72) F.wall(u + .04, u + .3, step + 1.3, step + 1.62, y + .004, m(L.PANEL, [0xe0b030, 0xd8d0c0, 0x3f7a9a][k * 90 % 3 | 0]), .95); }); } } // dirt at the foot, a poster, a painted number
+  for (const { i, k: bays, real } of units) {
+    const q = dice(S.b.id + ':' + e.a[0] + i), grp = real ? groupOf(real.kind) : pickKind(S, q, MIX[zone]), id = real ? G.shops[real.id] : pickSign(S, S.b.row && grp === 'auto' ? G.group.row : G.group[grp]), a = i * bw + .17, z = (i + bays) * bw - .17, bank = grp === 'bank' || grp === 'hotel', type = real?.front;
+    const open = (e.inner ?? 9) < .6 ? false : type === 'glass' || type === 'stall' ? true : type === 'shutter' ? q.is(.6) : real || /food|tea|grocery|health/.test(grp) ? q.is(.72) : q.is(S.b.row ? .7 : .4), w = z - a, room = gh - head - .18, full = w + .26, sh = Math.min(room, full / 3.4), sw = Math.min(full, sh * 4.4), D = Math.max(.04, stand > .5 ? stand : Math.min(most, q.of([.16, .24, .34])));
     // sign band: the board's own colour fills the whole bay
-    const bg = parseInt(G.rects[id][4].slice(1), 16); const lit = q.is(.62); F.box(a - .1, z + .1, head + .02, gh - .13, .02, D, m(L.PANEL, shade(bg, .92)), lod ? 'blu' : 'b', 1); F.sign((a + z - sw) / 2, (a + z + sw) / 2, head + .06, head + .06 + sh, D + (lod ? .03 : .012), G.rects[id], G.size, lit ? 120 : 20);
+    const bg = parseInt(G.rects[id][4].slice(1), 16); const lit = real ? q.is(.8) : q.is(.62), y0 = head + .04 + (room - sh) / 2; F.box(a - .15, z + .15, head + .02, gh - .13, .02, D, m(L.PANEL, shade(bg, .92)), lod ? 'blu' : 'b', 1); F.sign((a + z - sw) / 2, (a + z + sw) / 2, y0, y0 + sh, D + (lod ? .03 : .012), G.rects[id], lit ? 120 : 20);
     const strip = dice('strip' + S.b.id + i + e.a[0]), sc_ = shade(bg, 1.25); if (strip.is(.34) && S.D > .3) { const k = m(L.METAL, strip.of(NEON), atNight(.85)); F.m.hush(() => { F.box(a - .1, z + .1, gh - .16, gh - .12, D, D + .03, k, lod ? 'bulrt' : 'bu'); if (strip.is(.5)) F.box(a - .1, z + .1, head + .01, head + .045, D, D + .03, k, lod ? 'bulrt' : 'bt'); }); }
     if (!open) F.m.light(...F.at((a + z) / 2, 0, 1.6), strip.is(.5) ? sc_ : 0xffc890, lit ? .4 : .12, 6); // the board alone
-    if (S.D > .85 && q.is(.5)) nearOnly(F, S, () => F.m.fine(() => { for (let k = 0; k < 3; k++) { const x = a + w * (k + .5) / 3; F.bar([x, gh - .1, D], [x, gh + .02, D + .4], .014, m(L.METAL, DARK)); F.box(x - .07, x + .07, gh - .02, gh + .05, D + .34, D + .46, m(L.METAL, 0xffe0a8, 200), 'b'); } }));
-    F.m.quiet++; if (!open) { const sc = q.of(SHUT), sh_ = -Math.min(.2, (e.inner ?? 9) * .6), half = q.is(.16) ? 1.0 : 0; F.wall(a, z, step + half, head, sh_, m(L.SHUTTER, sc), .72, .6); if (half) F.wall(a, z, step, step + half, -Math.min(.6, e.inner ?? 9), m(q.of(INSIDE[grp]), 0xffffff, 40), .5, .4, [w / 2.4, .4]); if (!lod) { F.box(a, z, step + half, step + half + .09, -.2, -.12, m(L.METAL, shade(sc, .6)), 'b'); F.box(a, z, head - .28, head, -.2, .02, m(L.METAL, shade(sc, .8)), 'bt', .8); for (const x of [a + .3, z - .4]) F.box(x, x + .1, step + .12, step + .2, -.16, -.1, m(L.METAL, 0xd8b24a), 'b'); if (q.is(.3)) F.wall(a + w * .1, a + w * .1 + 1, step + .7, step + 1.7, -.17, m(L.POSTERS, 0xffffff), .8, .8, [.4, .4]); } F.m.quiet--; continue; }
+    if (S.D > D + .45 && q.is(.5)) nearOnly(F, S, () => F.m.fine(() => { for (let k = 0; k < 3; k++) { const x = a + w * (k + .5) / 3; F.bar([x, gh - .1, D], [x, gh + .02, D + .4], .014, m(L.METAL, DARK)); F.box(x - .07, x + .07, gh - .02, gh + .05, D + .34, D + .46, m(L.METAL, 0xffe0a8, 200), 'b'); } }));
+    F.m.quiet++; if (!open) { const sc = q.of(SHUT), sh_ = -Math.min(.2, (e.inner ?? 9) * .6), half = q.is(.16) ? 1.0 : 0; F.wall(a, z, step + half, head, sh_, m(L.SHUTTER, sc), .72, .6); if (half) F.wall(a, z, step, step + half, -Math.min(.6, e.inner ?? 9), m(q.of(INSIDE[grp]), 0xffffff, 40), .5, .4, [w / 2.4, .4]); if (!lod) { F.box(a, z, step + half, step + half + .09, sh_, sh_ + .08, m(L.METAL, shade(sc, .6)), 'b'); F.box(a, z, head - .28, head, sh_, .02, m(L.METAL, shade(sc, .8)), 'bt', .8); for (const x of [a + .3, z - .4]) F.box(x, x + .1, step + .12, step + .2, -.16, -.1, m(L.METAL, 0xd8b24a), 'b'); if (q.is(.3)) F.wall(a + w * .1, a + w * .1 + 1, step + .7, step + 1.7, -.17, m(L.POSTERS, 0xffffff), .8, .8, [.4, .4]); } F.m.quiet--; continue; }
     F.m.light(...F.at((a + z) / 2, 0, 1.9), warmth(grp, bank), 1.05, 8); F.m.light(...F.at((a + z) / 2, 0, 3.4), sc_, .5, 7);
     const il = q.of(INSIDE[grp]), glow = q.of([60, 80, 100]), deep = Math.min(e.inner ?? 9, q.in(1.8, 2.6)), dep = lod ? Math.min(deep, .5) : deep, warm = grp === 'health' || grp === 'phone' || bank ? 0xf4f8ff : 0xffe6bd;
     F.wall(a, z, step, head, -dep, m(il, bank ? 0xe8dcc4 : warm, glow), .8, 1, [Math.max(1, Math.round(w / 2.4)), 1]);
@@ -234,7 +240,7 @@ function shops(F, e, W, n, bw, gh, S) {
       const I = F, rm = m(L.PLASTER, warm, glow * .35 | 0), Q = (p, l) => F.m.face(p.map(k => I.at(...k)), [[0, 0], [1, 0], [1, 1], [0, 1]], l.c, .8, l.l, 0, l.g);
       Q([[a, step, 0], [z, step, 0], [z, step, -dep], [a, step, -dep]], m(L.STONE, 0xcbbfa8, 16)); Q([[a, head, -dep], [z, head, -dep], [z, head, 0], [a, head, 0]], rm); Q([[a, step, 0], [a, step, -dep], [a, head, -dep], [a, head, 0]], grp === 'office' || bank ? rm : m(il, warm, glow * .6 | 0)); Q([[z, step, -dep], [z, step, 0], [z, head, 0], [z, head, -dep]], grp === 'office' || bank ? rm : m(il, warm, glow * .6 | 0));
       F.m.fine(() => { F.box(a + w * .2, z - w * .2, head - .1, head - .05, -dep * .55, -dep * .45, m(L.METAL, warm, 255), 'bt');
-      if (!/food|tea|grocery/.test(grp) && q.is(.75)) { const g = m(L.METAL, bank ? 0xd9dcdc : q.of([0x2f3438, 0xd9dcdc, 0xb08a4a])), dr = a + w * q.of([.12, .55]); for (const x of [a, z - .06, dr, dr + .95]) F.box(x, x + .06, step, head, -.16, -.08, g, 'tu', .9); for (const y of [step, step + 2.15, head - .06]) F.box(a, z, y, y + .06, -.15, -.09, g, 'b', .9); F.bar([dr + .82, step + .8, -.04], [dr + .82, step + 1.4, -.04], .02, m(L.METAL, 0xe8d9a8)); }
+      if (type !== 'stall' && !S.b.row && !/food|tea|grocery/.test(grp) && q.is(.75) || type === 'glass') { const g = m(L.METAL, bank ? 0xd9dcdc : q.of([0x2f3438, 0xd9dcdc, 0xb08a4a])), dr = a + w * q.of([.12, .55]); for (const x of [a, z - .06, dr, dr + .95]) F.box(x, x + .06, step, head, -.16, -.08, g, 'tu', .9); for (const y of [step, step + 2.15, head - .06]) F.box(a, z, y, y + .06, -.15, -.09, g, 'b', .9); F.bar([dr + .82, step + .8, -.04], [dr + .82, step + 1.4, -.04], .02, m(L.METAL, 0xe8d9a8)); }
       else if (dep > 1.15) { F.box(a + .15, z - 1, step, step + .95, -.95, -.35, m(q.is(.5) ? L.TILE : L.WOOD, q.of([0xd9cdb4, WOOD, accent])), 'b', .9, .6); F.box(a + .1, z - .95, step + .95, step + 1, -1, -.3, m(L.STONE, 0x8d8a86), 'b', 1); }
       if (q.is(.4)) keeper(F, a + w * q.in(.25, .6), step, -dep * .72, q); });
     }); if (lod) F.wall(a, z, head - .5, head, -.2, m(L.PLASTER, 0x3a342e), .6);
@@ -246,7 +252,7 @@ function shops(F, e, W, n, bw, gh, S) {
 
 const warmth = (g, bank) => g === 'health' || g === 'phone' || bank ? 0xd8e8ff : g === 'food' || g === 'tea' || g === 'jewel' ? 0xffb868 : 0xffd2a0;
 /** neighbouring shops sell different things */
-function pickKind(S, q, list) { const seen = S.sells ??= []; let k = q.of(list); for (let i = 0; i < 5 && seen.slice(-3).includes(k); i++) k = q.of(list); seen.push(k); return k; }
+function pickKind(S, q, list) { if (S.b.trade && q.is(S.b.row ? .85 : .55)) return S.b.trade; const seen = S.sells ??= []; let k = q.of(list); for (let i = 0; i < 5 && seen.slice(-3).includes(k); i++) k = q.of(list); seen.push(k); return k; }
 
 function houseBase(F, W, n, bw, gh, S) {
   const { R, lod } = S; F.wall(0, W, 0, gh, 0, S.skin, .55, .9); F.box(0, W, 0, .6, 0, .06, m(L.STONE, 0x8f857a), 'bu', .8, .5); const door = R() * n | 0;
@@ -280,7 +286,7 @@ function roof(mesh, poly, E, main, S) {
   const tanks = R.of([1, 1, 2, 3]); for (let i = 0; i < tanks; i++) if (q = at(1.05)) P.tank(F.sub(q[0], 0, q[1]), R, lo);
   if (lod === 2) return;
   if (S.style === 'frame' && main) for (let i = 0; i <= Math.round(e.len / 3.5); i++) { const g = new Frame(mesh, e.a[0], y, e.a[1], e.rx, e.rz), u = Math.min(e.len - .5, i * 3.5 + .5); g.box(u - .16, u + .16, 0, ph + .7, -.36, -.04, m(L.CONCRETE, 0xa79f94), 'u'); nearOnly(F, S, () => { for (const [a, d] of [[-.1, -.3], [.1, -.3], [-.1, -.1], [.1, -.1]]) g.bar([u + a, ph + .7, d], [u + a * 1.5 + R.in(-.06, .06), ph + .7 + R.in(.7, 1.3), d], .014, m(L.METAL, 0x7a3f28)); }); }
-  if (main && S.shopish && S.lv > 1 && main.len > 6.5 && R.is(zone(S))) { const w = Math.min(main.len * .85, R.of([5, 6, 8, 10])), g = new Frame(mesh, main.a[0], y, main.a[1], main.rx, main.rz), u0 = (main.len - w) / 2; if ([[u0, -.3], [u0 + w, -.3], [u0, -3.8], [u0 + w, -3.8]].every(([a, c]) => { const p = g.at(a, 0, c); return inside(poly, p[0], p[2]); })) P.billboard(g.sub((main.len - w) / 2, ph, -2.2, R.in(-.1, .1)), w, w / 2, S.c.signs.rects[pickSign(S, S.c.signs.boards)], S.c.signs.size, lo); }
+  if (main && S.shopish && S.lv > 1 && main.len > 6.5 && R.is(zone(S))) { const w = Math.min(main.len * .85, R.of([5, 6, 8, 10])), g = new Frame(mesh, main.a[0], y, main.a[1], main.rx, main.rz), u0 = (main.len - w) / 2; if ([[u0, -.3], [u0 + w, -.3], [u0, -3.8], [u0 + w, -3.8]].every(([a, c]) => { const p = g.at(a, 0, c); return inside(poly, p[0], p[2]); })) P.billboard(g.sub((main.len - w) / 2, ph, -2.2, R.in(-.1, .1)), w, w / 2, S.c.signs.rects[pickSign(S, S.c.signs.boards)], lo); }
   if (!lo) { if (R.is(.4) && (q = at(.95))) F.m.hush(() => P.dish(F.sub(q[0], 0, q[1], R() * 6), R)); if (R.is(.22) && small > 8 && (q = at(2.3, 1.1))) P.solar(F.sub(q[0], 0, q[1]), R); if (R.is(.3) && main) P.flags(new Frame(mesh, main.a[0] + main.rx * .2 - main.nx * .2, y, main.a[1] + main.rz * .2 - main.nz * .2, main.rx, main.rz), main.len - .4, ph, R); }
 }
 const zone = S => ({ saddar: .4, old: .5, mid: .5, north: .5 })[S.zone];

@@ -12,31 +12,42 @@ async function stack(name, size, srgb, renderer, tile = TILE) {
   im.close(); const t = new THREE.DataArrayTexture(data, size, size, LAYERS); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); t.image.data = null; return t;
 }
 
+/** a sheet of signs. Letters and marks hold one number for each point: how far it is from an edge */
+async function flat(name, renderer, colour) { const t = new THREE.Texture(await bitmap(name)); t.flipY = false; if (colour) t.colorSpace = THREE.SRGBColorSpace; else t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); return t; }
+/** the three colours of every sign: ground, writing, second colour */
+function inks(rects) {
+  const w = 2048, d = new Uint8Array(w * 3 * 4).fill(255); rects.forEach((r, i) => { for (let k = 0; k < 3; k++) { const c = parseInt(r[4 + k].slice(1), 16), o = (k * w + i) * 4; d[o] = c >> 16; d[o + 1] = c >> 8 & 255; d[o + 2] = c & 255; } });
+  const t = new THREE.DataTexture(d, w, 3); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+}
+
 export async function cityMaterial(ctx) {
-  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], // 384 keeps the city under 200 MB on high
-    [walls, bumps, sheet] = await Promise.all(low ? [stack('low/walls_c.webp', 256, true, ctx.renderer, 256), stack('low/walls_n.webp', 256, false, ctx.renderer, 256), bitmap('low/signs.webp')] : [stack('city/walls_c.webp', size, true, ctx.renderer), stack('city/walls_n.webp', 256, false, ctx.renderer), bitmap('city/signs.webp')]); // phones load small sheets
-  const signs = new THREE.Texture(sheet); signs.flipY = false; signs.colorSpace = THREE.SRGBColorSpace; signs.minFilter = THREE.LinearMipmapLinearFilter; signs.anisotropy = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy()); signs.needsUpdate = true; ctx.renderer.initTexture(signs);
-  const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uSigns: { value: signs }, uTall: { value: sheet.width / sheet.height }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
+  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], dir = low ? 'low/' : 'city/'; // 384 keeps the city under 200 MB on high; phones load small sheets
+  const [walls, bumps, letters, marks, boards, sheet] = await Promise.all([stack(dir + 'walls_c.webp', low ? 256 : size, true, ctx.renderer, low ? 256 : TILE), stack(dir + 'walls_n.webp', 256, false, ctx.renderer, low ? 256 : TILE), flat(dir + 'letters.webp', ctx.renderer), flat(dir + 'marks.webp', ctx.renderer), flat(dir + 'boards.webp', ctx.renderer, true), fetch(root + 'city/sheet.json').then(r => r.json())]);
+  const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uLetters: { value: letters }, uMarks: { value: marks }, uBoards: { value: boards }, uInks: { value: inks(sheet.rects) }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    // vA = [texture place, shade, own light]   vB = [layer, sign? (2 = a pale one), light at night, kind of that light]
+    // vA = [texture place, shade, own light]   vB = [layer or number of the sign, 0 wall 1 sign 2 painted advert, light at night, kind of that light]
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 tint; attribute vec4 aux; attribute vec2 wuv; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; uniform float uTime, uLit, uLamps;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 own = tint.rgb; vec4 key = aux; vTint = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 );
-      vA = vec4( wuv, tint.a, 0.0 ); vB = vec4( key.x, key.y, 0.0, 0.0 );
+      vA = vec4( wuv, tint.a, 0.0 ); float sg = step( 0.5, key.y ), pale = mod( floor( key.y * 0.5 ), 2.0 ), pic = mod( floor( key.y * 0.25 ), 2.0 ); vB = vec4( key.x + 256.0 * floor( key.y * 0.125 ), sg + pic, 0.0, 0.0 ); // Frame.picture packs these
       if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; }
-      else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( 5.0, key.y > 1.5 ? 1.5 : key.y > 0.5 ? 5.2 : 7.0, uLamps ) + ( key.y > 1.5 ? 0.10 : key.y * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
+      else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( pale > 0.5 ? 2.2 : 4.4, pale > 0.5 ? 1.5 : sg > 0.5 ? 5.2 : 7.0, uLamps ) + ( pale > 0.5 ? 0.10 : sg * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
       ${SWAY}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uSigns; uniform float uSky, uTall; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; vec3 bumpN; vec3 baseC;
+      precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uLetters, uMarks, uBoards, uInks; uniform float uSky; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; vec3 bumpN; vec3 baseC;
       vec3 bulb( float k ) { return k < 3.5 ? mix( vec3( 1.0, 0.44, 0.13 ), vec3( 1.0, 0.72, 0.40 ), k / 3.0 ) : k < 5.5 ? vec3( 0.72, 0.90, 1.0 ) : k < 6.5 ? vec3( 1.0, 0.62, 0.22 ) : vec3( 0.30, 0.48, 1.0 ); }
       float roll( vec2 p ) { return fract( sin( dot( p, vec2( 12.99, 78.23 ) ) ) * 43758.55 ); }`)
       .replace('#include <map_fragment>', `
         bool sign_ = vB.y > 0.5; vec3 wuvl = vec3( vA.xy, vB.x ); float farOff = length( vViewPosition );
         // all four pixels of a group belong to one triangle, so the branch does not disturb the choice of sharpness
-        if ( sign_ ) { baseC = texture( uSigns, vA.xy * vec2( 1.0, uTall ) ).rgb; bumpN = vec3( 0.5, 0.5, 0.42 ); } // only the picture that is needed is read
+        if ( sign_ ) { bumpN = vec3( 0.5, 0.5, 0.42 ); // only the picture that is needed is read
+          if ( vB.y > 1.5 ) baseC = texture( uBoards, vA.xy ).rgb;
+          else { // half a pixel of softness on each side of an edge, at any distance. The sheet is 4096 wide and counts 8 texels from out to in
+            float soft = clamp( 320.0 * sqrt( length( dFdx( vA.xy ) ) * length( dFdy( vA.xy ) ) ), 0.03, 0.5 ), f = smoothstep( 0.5 - soft, 0.5 + soft, texture( uLetters, vA.xy ).r ), g = smoothstep( 0.5 - soft * 0.5, 0.5 + soft * 0.5, texture( uMarks, vA.xy ).r ); int id = int( vB.x + 0.5 );
+            vec3 ground = texelFetch( uInks, ivec2( id, 0 ), 0 ).rgb; baseC = mix( mix( ground, texelFetch( uInks, ivec2( id, 2 ), 0 ).rgb, g ), mix( texelFetch( uInks, ivec2( id, 1 ), 0 ).rgb, ground, g ), f ); } }
         else { baseC = texture( uWalls, wuvl ).rgb * vTint; bumpN = farOff < 42.0 ? texture( uBumps, wuvl ).xyz : vec3( 0.5, 0.5, vB.x == 22.0 ? 0.12 : 0.75 ); }
         diffuseColor.rgb *= baseC;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( bumpN.z, 0.06, 1.0 );')
@@ -58,7 +69,7 @@ export async function cityMaterial(ctx) {
           #endif
           reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.28, 0.25, 0.07 ); }
         #endif
-        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.40 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) );`)
+        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) );`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vA.w;
         if ( vB.z > 0.0 ) { float lum = dot( baseC, vec3( 0.34 ) ), k = vB.w, y = fract( vA.y ); // windows: the glass shines, bars and curtains stand before it
           if ( vB.x == 5.0 || vB.x == 26.0 ) totalEmissiveRadiance += bulb( k ) * vB.z * mix( 1.25, 0.45, y ) * mix( min( lum * 3.0, 0.7 ), 1.0, smoothstep( 0.10, 0.045, lum ) );

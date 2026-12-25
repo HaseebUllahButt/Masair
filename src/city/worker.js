@@ -1,6 +1,6 @@
 // Builds the city off the main thread. Asked for a cell (64 m square) at a detail level, or a far chunk.
 import { strips } from './strips.js';
-import { Mesh } from './mesh.js';
+import { Mesh, openSheet } from './mesh.js';
 import { farBuilding, drawPlot } from './building.js';
 import { roadside, cables, drawItem } from './roadside.js';
 import { makeLayout, CELL, FOOT, SPECIES, MARGIN } from './layout.js';
@@ -11,14 +11,14 @@ import { PlaceFrame, mat, L } from './placekit.js';
 import { buildRoute } from '../core/route.js';
 import { Roads, ROUTE } from './roads.js';
 
-let stops, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
+let stops, shops, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
 let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base), o);
 const ready = (async () => {
   await placed;
   const [r, t, k, ix] = await Promise.all(['route', 'terrain', 'metro', 'index'].map(loadMap));
-  stops = await loadMap('stops').catch(() => []); route = buildRoute(r); net = new Roads(route, t, k); ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k;
-  signs = await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/city/signs.json')).json();
+  stops = await loadMap('stops').catch(() => []); shops = (await loadMap('shops')).shops; route = buildRoute(r); net = new Roads(route, t, k); ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k;
+  signs = openSheet(await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/city/sheet.json')).json());
 })();
 const zoneOf = z => z > 250 ? 'saddar' : z > -2500 ? 'old' : z > -3650 ? 'mid' : 'north';
 function toRoad(x, z) { let b = 1e9, o = null; for (const l of net.route) { const q = near(l, x, z); if (q && q.d < b) { b = q.d; o = q; } } return o ?? { x: 0, z: 1, d: 1e9 }; }
@@ -40,7 +40,7 @@ async function planned(win, known) {
   const list = [...ids].filter(id => !win || dist(id, win) < win.r), data = (await Promise.all(list.map(id => loadMap('chunks/' + id)))).map((d, i) => ({ id: list[i], d })); for (const { id, d } of data) await chunk(id, d); net.seal();
   // planning writes into the buildings, and the next window needs them untouched
   if (win) for (const q of data) q.d = { ...q.d, buildings: q.d.buildings.map(b => ({ ...b, shops: b.shops.map(s => ({ ...s })) })) };
-  return { ...makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops, win, known, spots: SPOTS }), data };
+  return { ...makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops, win, known, spots: SPOTS, shops }), data };
 }
 const middle = (id, S) => id.split('_').map(v => (+v + .5) * S), dist = (id, p) => { const [x, z] = middle(id, chunkSize); return Math.hypot(Math.max(0, Math.abs(x - p.x) - chunkSize / 2), Math.max(0, Math.abs(z - p.z) - chunkSize / 2)); };
 /** plans the road round one place and adds the inner part to the city. What already stands there stays */
@@ -59,7 +59,7 @@ async function cell(id, lod) {
 }
 /** one modelled landmark in one of its three forms, on a plain base where the ground falls away */
 export function drawPlace(m, l, lod, signs) {
-  const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own, signs.size); F.land = (x, z) => net.land(x, z);
+  const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own); F.land = (x, z) => net.land(x, z);
   if (l.base && lod < 2) for (const [a, b, c, d] of l.solids) F.box(a, b, -l.base, .01, c, d, mat(L.CONCRETE, 0xb0a798), 'u', .9, .6); m[['near', 'middle', 'far'][lod]](F); return mesh;
 }
 async function place(id, lod) { if (!parts) await layout(PLACED); const l = (parts ?? world).spots.find(q => q.id === id), m = SPOTS.find(q => q.id === id); return { g: drawPlace(m, l, lod, signs).done(l.x, 0, l.z), at: [l.x, 0, l.z] }; }

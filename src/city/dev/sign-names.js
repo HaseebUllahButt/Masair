@@ -1,29 +1,4 @@
-// Real shop names from the map with Urdu spellings, and made-up everyday names for shops the map does not name.
-// Urdu for real names is a plain phonetic spelling unless the map gave one.
-export const URDU = {
-  'hotel neelam valley': 'ہوٹل نیلم ویلی', 'blue sky larosh': 'بلیو سکائی لاروش', 'bambino hotel & restaurant': 'بمبینو ہوٹل اینڈ ریسٹورنٹ', 'usmania restaurant': 'عثمانیہ ریسٹورنٹ',
-  'larosh restaurant': 'لاروش ریسٹورنٹ', 'mall of pindi': 'مال آف پنڈی', 'taste corner': 'ٹیسٹ کارنر', 'lahore restaurant': 'لاہور ریسٹورنٹ', 'al-baddar hotel': 'البدر ہوٹل',
-  'new rocky music centre': 'نیو راکی میوزک سینٹر', 'national saving bank': 'قومی بچت بینک', 'grace continental hotel': 'گریس کانٹینینٹل ہوٹل', 'babar gul hotel': 'بابر گل ہوٹل',
-  'quetta zam zam hotel': 'کوئٹہ زم زم ہوٹل', 'sain gee murg pulao and fish center': 'سائیں جی مرغ پلاؤ اینڈ فش سینٹر', 'bashir foods': 'بشیر فوڈز', 'qasr-e-namkeen': 'قصرِ نمکین', 'ishaq hotel': 'اسحاق ہوٹل',
-  'qasar-e-shirin': 'قصرِ شیریں', 'moonlight bakers': 'مون لائٹ بیکرز', 'zeeshan bakery': 'ذیشان بیکری', 'malik general store': 'ملک جنرل سٹور', 'tariq khota tikka house & restaurant': 'طارق تکہ ہاؤس اینڈ ریسٹورنٹ',
-  'potohar': 'پوٹھوہار ہوٹل', 'servis factory outlet': 'سروس فیکٹری آؤٹ لیٹ', 'servis': 'سروس شوز', 'bismillah autos': 'بسم اللہ آٹوز', 'bata': 'باٹا', 'haleem ghar': 'حلیم گھر', 'pak tea house': 'پاک ٹی ہاؤس',
-  'gold point shopping mall': 'گولڈ پوائنٹ شاپنگ مال', 'samsung': 'سام سنگ', 'japan electronics': 'جاپان الیکٹرونکس', 'usman jewellers': 'عثمان جیولرز', 'patiala jewellers': 'پٹیالہ جیولرز', 'golden jewellers': 'گولڈن جیولرز',
-  'ar- rahim jewellers': 'الرحیم جیولرز', 'madras jewellers': 'مدراس جیولرز', 'cafe zaheer': 'کیفے ظہیر', 'mehboob food centre': 'محبوب فوڈ سینٹر', 'iris optics': 'آئرس آپٹکس', 'karachi restaurant': 'کراچی ریسٹورنٹ',
-  'mashallah hotel': 'ماشاءاللہ ہوٹل', 'abbasi restaurant': 'عباسی ریسٹورنٹ', 'al-madina restaurant': 'المدینہ ریسٹورنٹ', 'pak al-madina restaurant': 'پاک المدینہ ریسٹورنٹ', 'apple pharmacy': 'ایپل فارمیسی', 'citi lab': 'سٹی لیب', 'city lab': 'سٹی لیب',
-  'baba jee burger': 'بابا جی برگر', 'gulf hotel': 'گلف ہوٹل', 'honda centre rwp': 'ہونڈا سینٹر راولپنڈی', 'bamboo fast food': 'بیمبو فاسٹ فوڈ', 'baoo jee murgh palao': 'باؤ جی مرغ پلاؤ', 'dewan chicken broast': 'دیوان چکن بروسٹ',
-  'meezan bank ltd': 'میزان بینک', 'mid city mall': 'مڈ سٹی مال', 'heart care centre': 'ہارٹ کیئر سینٹر', 'lasania restaurant': 'لاثانیہ ریسٹورنٹ', 'khan bar b.q': 'خان بار بی کیو', 'malik abad shopping centre': 'ملک آباد شاپنگ سینٹر',
-  'alnefouth laptop shop': 'النفوذ لیپ ٹاپ شاپ', 'midway shopping centre': 'مڈوے شاپنگ سینٹر', 'sultania restaurant': 'سلطانیہ ریسٹورنٹ', 'allah din restaurant & fast food': 'اللہ دین ریسٹورنٹ اینڈ فاسٹ فوڈ', 'sufi bakers': 'صوفی بیکرز',
-  'national bank': 'نیشنل بینک', "salt 'n' chili": 'سالٹ اینڈ چلی', 'taj mahal plaza': 'تاج محل پلازہ', 'milk & yogurt shop': 'دودھ دہی کی دکان', 'nan shop': 'نان شاپ', 'pearl interior': 'پرل انٹیریئر', 'zaiqa restaurant': 'ذائقہ ریسٹورنٹ',
-  'master moltyfoam': 'ماسٹر مولٹی فوم', "kiani's (architectural hardware display)": 'کیانی ہارڈویئر', 'khan karyana store': 'خان کریانہ سٹور', "cafe d arshad": 'کیفے ڈی ارشد', 'saeen jee murgh pulao': 'سائیں جی مرغ پلاؤ', 'friends home store': 'فرینڈز ہوم سٹور',
-  'ali homeopathic clinic': 'علی ہومیوپیتھک کلینک', 'royal city hotel': 'رائل سٹی ہوٹل', 'hotel crown city': 'ہوٹل کراؤن سٹی', 'sanitory and furniture market faizabad': 'سینٹری و فرنیچر مارکیٹ فیض آباد', 'delicia restaurant': 'ڈیلیشیا ریسٹورنٹ',
-  "dawood's cafe & restaurant": 'داؤد کیفے اینڈ ریسٹورنٹ', 'city view hotel': 'سٹی ویو ہوٹل', 'pearl hotel': 'پرل ہوٹل', 'shahenshah hotel': 'شہنشاہ ہوٹل', 'shaheen burger & refreshment center': 'شاہین برگر', 'hotel travel lodge': 'ہوٹل ٹریول لاج',
-  'al waqqas hotel': 'الوقاص ہوٹل', 'ghosia alignment and workshop': 'غوثیہ الائنمنٹ ورکشاپ', 'mehria restaurant': 'مہریہ ریسٹورنٹ', 'park hotel': 'پارک ہوٹل', 'al-hayat restaurant': 'الحیات ریسٹورنٹ', 'rehmat toys shop wholesaler': 'رحمت ٹوائز ہول سیل',
-  'burj al-hateem hotel': 'برج الحاتم ہوٹل', 'humdard dawakhana': 'ہمدرد دواخانہ', 'utility store': 'یوٹیلیٹی سٹور', 'waseela microfinance bank': 'وسیلہ مائیکرو فنانس بینک', 'xs mobile': 'ایکس ایس موبائل', 'city store': 'سٹی سٹور', 'car showrooms': 'کار شو رومز',
-  'chenone': 'چین ون', 'ecs': 'ای سی ایس', 'zarkon plaza': 'زرکون پلازہ', 'metro shoes': 'میٹرو شوز', 'hayat furnishers': 'حیات فرنشرز', 'monal': 'مونال', 'askari bank': 'عسکری بینک', 'summit bank': 'سمٹ بینک', 'auto repairing market': 'آٹو ریپئرنگ مارکیٹ',
-  'shenchez denting': 'ڈینٹنگ پینٹنگ', 'telenor microfinance bank (formerly tameer bank)': 'مائیکرو فنانس بینک', 'first women bank ltd. (fwbl) - murree road branch': 'فرسٹ ویمن بینک', 'burj bank chandni chowk': 'برج بینک', 'nib bank': 'این آئی بی بینک',
-  'picic commercial bank': 'پی آئی سی آئی سی بینک', 'bank of punjab (uaar branch)': 'بینک آف پنجاب', 'united bank - ubl': 'یونائیٹڈ بینک', 'habib bank ltd faizabad branch': 'حبیب بینک فیض آباد', 'nike': 'نائکی', 'protecht auto detailing': 'آٹو ڈیٹیلنگ',
-  'shalimar club': 'شالیمار کلب', 'dubai plaza': 'دبئی پلازہ', 'afzal marriage hall': 'افضل میرج ہال', 'al-haq honda service centre': 'الحق سروس سینٹر', 'pioneer labs &  clinic for pets': 'پائنیر لیبز',
-};
+// Made-up everyday names for the shops that public/map/shops.json does not name, and the words on adverts.
 // [English, Urdu]
 export const EVERYDAY = {
   food: [['Madina Tikka House', 'مدینہ تکہ ہاؤس'], ['Pindi Karahi', 'پنڈی کڑاہی'], ['Shan Biryani', 'شان بریانی'], ['Butt Paye House', 'بٹ پائے ہاؤس'], ['Chapli Kabab', 'چپلی کباب'], ['Fresh Juice Corner', 'فریش جوس کارنر'], ['Naan Chanay', 'نان چنے'], ['Broast & Burger', 'بروسٹ اینڈ برگر']],
@@ -40,6 +15,8 @@ export const EVERYDAY = {
   bank: [['Money Exchange', 'منی ایکسچینج'], ['ATM 24 Hours', 'اے ٹی ایم'], ['Savings Centre', 'قومی بچت']],
   hotel: [['Al-Noor Guest House', 'النور گیسٹ ہاؤس'], ['Margalla View Hotel', 'مارگلہ ویو ہوٹل'], ['Marriage Hall', 'میرج ہال']],
 };
+/** the auto market: Urdu boards of one kind, side by side */
+export const ROW = ['راجہ آٹوز', 'بٹ آٹوز', 'پنجاب آٹوز', 'نیو پنڈی آٹوز', 'مدینہ آٹوز', 'خان سیٹ میکر', 'شاہین آٹوز', 'اعوان ٹائر ہاؤس', 'پاک سپیئر پارٹس', 'ستی موٹر سائیکل پارٹس', 'چوہدری آئل ہاؤس', 'کشمیر آٹوز', 'ماڈرن ڈیکوریشن', 'سپر بیٹری ہاؤس'];
 export const TALL = [['HOTEL', 'ہوٹل'], ['TEA', 'چائے'], ['CLOTH', 'کپڑا'], ['PHARMACY', 'فارمیسی'], ['TIKKA', 'تکہ'], ['OPTICS', 'عینک'], ['TAILORS', 'درزی'], ['BAKERY', 'بیکری'], ['MOBILE', 'موبائل'], ['GOLD', 'زیور'], ['SHOES', 'شوز'], ['DENTAL', 'دانت'], ['HOTEL', 'ہوٹل'], ['JUICE', 'جوس'], ['TYRES', 'ٹائر'], ['BOOKS', 'کتابیں'], ['LAWN', 'لان'], ['CAFE', 'کیفے'], ['ROOMS', 'کمرے'], ['LAB', 'لیب'], ['BANK', 'بینک'], ['PAINTS', 'پینٹ'], ['SOLAR', 'سولر'], ['GYM', 'جم'], ['FISH', 'مچھلی'], ['SWEETS', 'مٹھائی'], ['TOYS', 'کھلونے'], ['UMRAH', 'عمرہ'], ['PLAZA', 'پلازہ'], ['NAAN', 'نان'], ['LASSI', 'لسی'], ['CLINIC', 'کلینک']];
 export const BOARDS = [['Chai for the road', 'سفر میں چائے', '#b3202a', '#ffe9c4', 'cup'], ['Summer Lawn', 'گرمیوں کی لان', '#0f6b53', '#fff1cf', 'cloth'], ['Pure Milk', 'خالص دودھ', '#1e5fa8', '#ffffff', 'milk'], ['Basmati Rice', 'باسمتی چاول', '#e0a020', '#3a1408', 'rice'], ['Solar for every roof', 'ہر چھت پر سولر', '#17324f', '#ffd166', 'sun'], ['Mango season', 'آموں کا موسم', '#f08a24', '#3c1206', 'mango'], ['Plots & Homes', 'پلاٹ اور مکان', '#5a1a3a', '#ffe0b0', 'house'], ['Crispy Broast', 'کرسپی بروسٹ', '#d3321f', '#fff3d6', 'fire']];
 

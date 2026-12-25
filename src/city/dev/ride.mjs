@@ -1,4 +1,4 @@
-// Rides for a while and measures what the city takes on the main thread: flock /tmp/pindi-gpu.lock node src/city/dev/ride.mjs [--s=5400 --speed=17 --secs=20 --q=high --time=night]
+// Rides for a while and measures what the city takes on the main thread: pq pic node src/city/dev/ride.mjs [--s=5400 --speed=17 --secs=20 --q=high --time=night]
 import { open, visit, args } from '../../../tools/browser.mjs';
 const { browser, page } = await open({ w: +(args.w ?? 1280), h: +(args.h ?? 720) });
 try {

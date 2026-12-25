@@ -6,6 +6,7 @@ import { Claims, rect, inside, centre } from './claims.js';
 import { split, fit, metroSpaces } from './plots.js';
 import { prep } from './building.js';
 import { ROUTE, SIDE } from './roads.js';
+import { groupOf, signKey } from './kinds.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
 import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
@@ -31,10 +32,25 @@ const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], [
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6 };
 const STEP = 34; // metres between poles
 
+const TRADES = new Set(['auto', 'jewel', 'home', 'phone', 'cloth', 'food']); // trades that keep together in Pindi
+/** gives every real shop of shops.json a front: the nearest one with room. A plaza gets the name on top of the whole
+ *  building. The buildings round a shop take up its trade. Returns the shops that found no front */
+function hangNames({ shops, plots, modelled }) {
+  const lost = [], own = s => modelled.some(m => m.owns?.includes(s.id) || Math.hypot(m.at.x - s.x, m.at.z - s.z) < 90 && Object.values(m.signs ?? {}).some(q => signKey(q.en) === signKey(s.name)));
+  const list = shops.map(s => ({ ...s, own: own(s) })), mids = plots.map(p => centre(p.poly));
+  for (const s of list.filter(s => !s.own).sort((a, b) => !!b.big - !!a.big || (a.id < b.id ? -1 : 1))) {
+    let to = null, bd = 62; plots.forEach((p, i) => { if (p.civic || Math.hypot(mids[i][0] - s.x, mids[i][1] - s.z) > 110) return; const plaza = s.front === 'plaza' && p.lv > 1 && !p.board;
+      for (const e of p.E) { if (!e.street || e.hide > 2 || e.len < 3) continue; const x = s.x - e.a[0], z = s.z - e.a[1], u = Math.min(e.len, Math.max(0, x * e.rx + z * e.rz)), d = Math.hypot(x - e.rx * u, z - e.rz * u) + (plaza ? e.len > 6 ? 0 : 5 : Math.max(0, e.shops.length + 1 - Math.floor(e.len / 3.4)) * 9 + (p.board ? 2 : 0)) + (s.front === 'plaza' && !plaza ? 14 : 0) + (e === p.main ? 0 : 4); if (d < bd) { bd = d; to = { p, e, t: u / e.len, plaza }; } } });
+    if (!to) { lost.push(s); continue; } to.p.shopish = true; if (to.plaza) { to.p.board = s; to.p.main = to.e; } else to.e.shops.push({ ...s, t: to.t });
+  }
+  plots.forEach((p, i) => { let bd = 70; for (const s of list) { if (!TRADES.has(groupOf(s.kind))) continue; const d = Math.hypot(mids[i][0] - s.x, mids[i][1] - s.z); if (d < bd) { bd = d; p.trade = groupOf(s.kind); p.row = groupOf(s.kind) === 'auto' && s.s < 3650; } } });
+  return lost;
+}
+
 /** win = { x, z, r }: only what stands within r of that place is planned, for a quick start. Every seed is tied to its own
  *  spot, so that the inner part (r less MARGIN) is the same as in the plan of the whole road: dev/windows.mjs proves it. */
 export const MARGIN = 220;
-export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops: lakeside = [], win = null, known = null, spots: modelled = [] }) {
+export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops: lakeside = [], win = null, known = null, spots: modelled = [], shops = [] }) {
   const here = (x, z, more = 0) => !win || Math.hypot(x - win.x, z - win.z) < win.r + more; // more = how far a thing reaches round its middle
   const lakeStops = placeStops(lakeside);
   const clearView = (x,z) => lakeStops.some(s => s.keep(x, z));
@@ -56,22 +72,18 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   const buildings = data.flatMap(d => d.d.buildings), spots = placeSpots({ spots: modelled, claims, buildings, land }), landmarks = findLandmarks({ net, route, claims, buildings, land, toRoad, known, replaced: spots.flatMap(s => s.replaces) }), views = landmarks.map(l => l.view);
 
   // ---- buildings: the best known outlines first, then the guessed ones round them
-  const rank = b => (b.shops.length ? 0 : 1) + ({ osm: 0, ml: 2, infill: 4 }[b.source] ?? 2), near = buildings.filter(b => b.dist < 75 && !b.gone).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1)), plots = [], homeless = buildings.filter(b => b.gone && b.dist < 75).flatMap(b => b.shops.filter(s => s.kind !== 'bus_stop' && !/shopping mall|church/i.test(s.name))); let dropped = 0;
-  for (const b of near) { const c = { toRoad }, parts = split(b, c); for (const p0 of parts) { const p = fit(p0, claims, net); if (!p) { dropped++; homeless.push(...p0.shops.filter(s => s.kind !== 'bus_stop')); continue; } claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); } }
+  for (const b of buildings) { b.name = ''; b.shops = b.shops.filter(s => s.kind === 'bus_stop'); } // the names come from shops.json
+  const rank = b => ({ osm: 0, ml: 2, infill: 4 }[b.source] ?? 2), near = buildings.filter(b => b.dist < 75 && !b.gone).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1)), plots = []; let dropped = 0;
+  for (const b of near) for (const p0 of split(b, { toRoad })) { const p = fit(p0, claims, net); if (!p) { dropped++; continue; } claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); }
   for (const b of buildings) if (b.dist >= 75 && !b.gone && b.dist < 260) { const base = Number.isFinite(b.base) ? b.base : land(b.x, b.z); if (claims.hit(b.poly, base, base + b.h + 3)) { b.gone = true; continue; } claims.add(b.poly, base - 2, base + b.h + 3, 'plot', b.id); }
-  for (const p of plots) prep(p, { land, toRoad, zone: zoneOf(centre(p.poly)[1]) }); // walls, which of them face the road, where each real shop goes
-  // a shop whose own building could not stay moves to the nearest front, so no real name is lost
-  for (const s of homeless) { let b = null, bd = 1e9; const at = s.at ?? [0, 0]; for (const p of plots) { if (!p.main) continue; const m = centre(p.poly), d = Math.hypot(m[0] - at[0], m[1] - at[1]) + p.shops.length * 6; if (d < bd) { bd = d; b = p; } } if (b) { b.shops.push(s); (b.main.shops).push({ ...s, t: .5 }); } }
-
-  // a front with more names than room gives some to the fronts beside it
-  for (const p of plots) { const e = p.main; if (!e) continue; const cap = Math.max(1, Math.round(e.len / 3.5)) * Math.max(1, Math.min(3, p.lv)); while (p.E.reduce((n, q) => n + q.shops.length, 0) > cap) { const w = p.E.find(q => q.shops.length), s = w.shops.pop(), m = centre(p.poly); let b = null, bd = 1e9; for (const o of plots) if (o !== p && o.main && o.shopish && o.shops.filter(x => x.kind !== 'bus_stop').length < Math.round(o.main.len / 3.5) * Math.min(3, o.lv)) { const n = centre(o.poly), d = Math.hypot(n[0] - m[0], n[1] - m[1]); if (d < bd) { bd = d; b = o; } } if (!b) { w.shops.push(s); break; } b.shops.push(s); b.main.shops.push({ ...s, t: .5 }); p.shops = p.shops.filter(x => x.name !== s.name); } }
+  for (const p of plots) prep(p, { land, toRoad, zone: zoneOf(centre(p.poly)[1]) }); // walls, and which of them face the road
 
   // ---- walls: hidden by a neighbour, or with room for things that stick out
   const own = p => c => c.own === p.id || c.tag === 'walk';
   for (const p of plots) for (const e of p.E) {
     let hide = 1e9; for (const t of [.06, .3, .5, .7, .94]) { const x = e.a[0] + e.rx * e.len * t + e.nx * .4, z = e.a[1] + e.rz * e.len * t + e.nz * .4, c = claims.at(x, z, c => c.tag === 'plot' && c.own !== p.id); hide = Math.min(hide, c ? c.y1 - 5.5 : -1e9); if (hide < -1e8) break; } e.hide = Math.max(0, Math.min(p.h, hide - e.g)); e.dg = e.du = e.ds = 0;
   }
-  for (const p of plots) for (const e of p.E) if (e.shops.length && e.hide > 2) { const o = p.E.filter(q => q.street && q.hide <= 2 && q.len > 3).sort((a, b) => b.len - a.len)[0]; if (o) { o.shops.push(...e.shops); e.shops = []; if (p.main === e) p.main = o; continue; } const m = centre(p.poly); for (const s of e.shops) { let b = null, bd = 1e9; for (const q of plots) if (q !== p && q.main && q.shopish && q.main.hide <= 2) { const n = centre(q.poly), d = Math.hypot(n[0] - m[0], n[1] - m[1]) + q.main.shops.length * 6; if (d < bd) { bd = d; b = q; } } if (b) b.main.shops.push({ ...s, t: .5 }); } e.shops = []; } // a name on a hidden wall moves to one that can be seen
+  const lost = hangNames({ shops: shops.filter(s => here(s.x, s.z)), plots, modelled });
   const roadRoom = (x, z) => { const q = net.near(x, z, ROUTE), o = net.near(x, z, SIDE); return Math.min(q ? q.e - 1.8 : 99, o ? o.e - .35 : 99); };
   const box = (e, u0, u1, d0, d1) => rect(e.a[0], e.a[1], e.rx, e.rz, u0, u1, d0, d1);
   const fronts = plots.flatMap(p => p.E.filter(e => e.street && e.hide < p.h - 2.5).map(e => ({ p, e }))).sort((a, b) => (b.e === b.p.main) - (a.e === a.p.main) || b.e.len - a.e.len);
@@ -116,7 +128,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
 
   for (const s of lakeStops) FOLK[s.id].forEach(([kind, u, v, look, pose, up, seat], i) => { const [x, z] = s.at(u, v), a = look * Math.PI / 180, dx = s.rx * Math.cos(a) + s.fx * Math.sin(a), dz = s.rz * Math.cos(a) + s.fz * Math.sin(a), R = dice('folk' + s.id + i); cell(x, z).people.push(kind, x, s.top + up + .005, z, Math.atan2(dx, dz), pose, R(), R(), seat ?? .45); });
   const sides = [route.north, route.south].map(Q => {
-    const at = {}, spot = (s, o) => { const p = Q.at(s, at), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, flat = p.kind !== 'bridge' && p.kind !== 'underpass' && Math.abs(p.y - net.terrain.height(p.x, p.z)) < 1; return { x, z, flat, y: flat && o < 1.9 ? p.y + .165 : land(x, z) + .02, py: p.y, rx: -p.dx, rz: -p.dz, dx: p.dx, dz: p.dz, a: p.a, zone: zoneOf(p.z) }; }; // frame with d towards the road
+    const at = {}, spot = (s, o) => { const p = Q.at(s, at), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, flat = p.kind !== 'bridge' && p.kind !== 'underpass' && Math.abs(p.y - net.terrain.height(p.x, p.z)) < 1; return { x, z, flat, y: flat && o < 1.9 ? p.y + .165 : land(x, z) + .02, py: p.y, rx: -p.dx, rz: -p.dz, dx: p.dx, dz: p.dz, a: p.a, zone: zoneOf(p.z) }; }; // the frame looks away from the road: turn a stall by Math.PI
     const free = (s, max = 32) => { const p = Q.at(s, {}); if(p.z < -8400) return 0; for (let o = 2.3; o < max; o += .7) { const k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k; if (claims.at(x, z, c => c.tag === 'plot' || c.tag === 'landmark') || o > 3 && (net.near(x, z)?.e ?? 9) < .2) return o; } return max; };
     const near = win && Uint8Array.from({ length: Math.ceil(Q.length / 4) + 2 }, (_, i) => { const p = Q.at(Math.min(Q.length, i * 4), {}); return here(p.x, p.z) ? 1 : 0; }), on = s => !win || near[Math.max(0, Math.min(near.length - 1, Math.round(s / 4)))] === 1; // is this place of the road in the window?
     return { Q, spot, free, on, tag: Q.tag };
@@ -156,7 +168,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
 
   // ---- shelters with people waiting: one near every stop on the map, on its own side
   const stops = data.flatMap(d => d.d.points).filter(p => p.kind === 'bus_stop'), seen = [];
-  stops.forEach(p => { if (!here(p.x, p.z)) return; const i = Math.round(p.x) + '_' + Math.round(p.z); for (const S of sides) { const n = S.Q.nearest(p.x, p.z); if (n.d > 45 || seen.some(q => q[0] === S.tag && Math.abs(q[1] - n.s) < 220)) continue; for (const ds of [30, -40, 55, -65, 80, -95, 110]) { const s = n.s + ds; if (s < 30 || s > S.Q.length - 30) continue; const q = S.spot(s, 3.6); if (!q.flat || views.some(v => inside(v, q.x, q.z))) continue; const it = put('shelter', q.x, q.z, q.rx, q.rz, S.tag + i, { y: q.y - .02 }); if (!it) continue; seen.push([S.tag, n.s]); const R = dice('wait' + S.tag + i), W = { x: q.x, z: q.z }; const loc = (u, d) => [W.x + q.rx * u - q.rz * d, W.z + q.rz * u + q.rx * d], look = Math.atan2(-q.rz, q.rx); for (const [u, d, sit] of [[-1.6, -.42, 1], [-.8, -.42, 1], [.9, -.42, 1], [-2.4, .5, 0], [1.9, .55, 0], [2.6, .1, 0], [.2, .75, 0]]) if (R.is(.68)) { const [x, z] = loc(u, d); person(R.of(WHO[q.zone]), x, z, look + (sit ? 0 : R.in(-.9, .9)), sit ? POSE.sit : R.of([0, 0, 3, 6]), it.t + it.seed + u, { with: it.t + it.seed, y: it.y + (sit ? 0 : .02), seat: .46 }); } break; } } });
+  stops.forEach(p => { if (!here(p.x, p.z)) return; const i = Math.round(p.x) + '_' + Math.round(p.z); for (const S of sides) { const n = S.Q.nearest(p.x, p.z); if (n.d > 45 || seen.some(q => q[0] === S.tag && Math.abs(q[1] - n.s) < 220)) continue; for (const ds of [30, -40, 55, -65, 80, -95, 110]) { const s = n.s + ds; if (s < 30 || s > S.Q.length - 30) continue; const q = S.spot(s, 3.6); q.rx = -q.rx; q.rz = -q.rz; /* open to the road */ if (!q.flat || views.some(v => inside(v, q.x, q.z))) continue; const it = put('shelter', q.x, q.z, q.rx, q.rz, S.tag + i, { y: q.y - .02 }); if (!it) continue; seen.push([S.tag, n.s]); const R = dice('wait' + S.tag + i), W = { x: q.x, z: q.z }; const loc = (u, d) => [W.x + q.rx * u - q.rz * d, W.z + q.rz * u + q.rx * d], look = Math.atan2(-q.rz, q.rx); for (const [u, d, sit] of [[-1.6, -.42, 1], [-.8, -.42, 1], [.9, -.42, 1], [-2.4, .5, 0], [1.9, .55, 0], [2.6, .1, 0], [.2, .75, 0]]) if (R.is(.68)) { const [x, z] = loc(u, d); person(R.of(WHO[q.zone]), x, z, look + (sit ? 0 : R.in(-.9, .9)), sit ? POSE.sit : R.of([0, 0, 3, 6]), it.t + it.seed + u, { with: it.t + it.seed, y: it.y + (sit ? 0 : .02), seat: .46 }); } break; } } });
 
   // ---- the service lane: where the shops stand far back, old Murree Road has a second small road beside the pavement
   for (const { Q, spot, tag, free, on } of sides) { let row = []; const O = [6.0, 9.9], close = () => { if (row.length > 6) row.forEach((s, i) => { if (i + 1 >= row.length) return; const a = spot(s, O[0]), b = spot(row[i + 1], O[0]), c = spot(row[i + 1], O[1]), d = spot(s, O[1]), poly = [[a.x, a.z], [b.x, b.z], [c.x, c.z], [d.x, d.z]]; // A six-metre panel can cross a narrow side road between its two ends.
@@ -233,7 +245,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   // ---- the strip between the pavement and the shops: stalls, waiting vehicles, small things, people
   for (const { Q, spot, tag, free, on } of sides) for (let k = 0; k * 7 < Q.length - 8; k++) { if (!on(k * 7)) continue;
     const R = dice(tag + 'strip' + k), s = k * 7 + 6 + R.in(-1, 1), w = free(s), q = spot(s, 2.9), F = FEEL[q.zone]; if (!q.flat || w < 4.6) continue; const r = R(), busy = w < 30 ? F.life : F.life * .25, id = tag + 's' + k; if (!R.is(busy)) continue; const at = (t, o, turn = 0) => { const p = spot(s, o), c = Math.cos(turn), n = Math.sin(turn); return put(t, p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, id); };
-    if (r < .17) { const it = at(R.of(['fruit', 'cart', 'cart', 'juice', 'tikka']), 3.6); if (it) vendor(it, R); } else if (r < .23 && w > 9) { const it = at('chai', 5.2); if (it) teaPeople(it); }
+    if (r < .17) { const it = at(R.of(['fruit', 'cart', 'cart', 'juice', 'tikka']), 3.6, Math.PI); if (it) vendor(it, R); } else if (r < .23 && w > 9) { const it = at('chai', 5.2, Math.PI); if (it) teaPeople(it); }
     else if (r < .42 && w > 8) { const n = R.of([1, 2, 3, 4]), kind = R.of(['rickshaw', 'car', 'car', 'van']); for (let i = 0; i < n; i++) { const p = spot(s + i * 5.1, 3.5); put(kind === 'van' && R.is(.4) ? 'car' : kind, p.x, p.z, -p.rx, -p.rz, id + 'v' + i); } } // waiting in a row along the strip
     else if (r < .56) for (let i = 0, n = R.of([3, 4, 5]); i < n; i++) { const p = spot(s + i * .8, 3.1); put('bike', p.x, p.z, p.rx, p.rz, id + 'b' + i); }
     else if (r < .66) at(R.of(['dustbin', 'bricks', 'drum', 'plants', 'sacks', 'crates']), 2.7); else if (r < .7) at('cat', 2.4, R() * 6);
@@ -255,5 +267,5 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     const p = Q.at(s); if (p.z > -8450) continue; const R = dice(tag + 'verge' + Math.round(s * 100)), o = 3.75 + Math.pow(R(), 2.1) * 19, q = spot(s + R() * .6, o), x = q.x, z = q.z, y = land(x, z); if (y < LEVEL + .45) continue;
     const n = net.near(x, z); if (n && n.e < (n.r.route ? 3.55 : .5) || claims.at(x, z, c => c.y0 < y + .4 && c.y1 > y && !/crown|wire/.test(c.tag))) continue; if (Math.abs(net.terrain.height(x, z) - y) > 1.2) continue;
     const w = wave(x, z), k = R(), shade = !!claims.at(x, z, c => c.tag === 'crown'), kind = shade && k < .42 ? 4 : w > 1.15 && k < .62 ? 3 : w < -1.3 && k < .30 && o > 5 ? 1 : k > .93 ? 3 : 2; const c = cell(x, z); (c.verge ??= []).push(kind, x, y - .02, z, (kind === 2 ? .85 : .8) + R() * .75, R() * 6.283, R()); }
-  return { claims, cells, walks, wires, plots, landmarks, spots, dropped, homeless: homeless.length };
+  return { claims, cells, walks, wires, plots, landmarks, spots, dropped, lost };
 }

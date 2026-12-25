@@ -5,8 +5,8 @@ const m = (l, c, g = 0) => ({ l, c, g });
 
 const DRAW = {
   bike: (F, R) => P.bike(F, 0, 0, -Math.PI / 2, R), car: (F, R) => P.car(F, 0, 0, 0, R, [0, 1, 1]), van: (F, R) => P.car(F, 0, 0, 0, R, [2, 0]), rickshaw: (F, R) => P.rickshaw(F, 0, 0, 0, R), coach: (F, R) => P.coach(F, R),
-  chai: P.chaiStall, cart: P.cart, juice: P.juice, fruit: P.fruitStall, tikka: P.tikka, shelter: (F, R, lo, g) => P.shelter(F, R, g.rects[R.of(g.boards)], g.size), crates: (F, R) => { P.crate(F, -.65, 0, 0, R, true); P.crate(F, .0, 0, .05, R, true); P.crate(F, -.35, .32, 0, R, true); }, sacks: (F, R) => P.sacks(F, 0, 0, 0, R), bench: (F, R) => P.bench(F, 0, 0, 0, R), drum: P.drum, bricks: P.bricks, tyres: P.tyrePile,
-  cooler: P.cooler, plants: P.plants, barber: P.barber, cobbler: P.cobbler, cat: P.cat, dustbin: P.dustbin, bollard: P.bollard, board: (F, R, lo, g) => P.shopBoard(F, R, g.rects[R.of(g.boards)], g.size), clock: (F, R, lo) => P.clockTower(F, lo),
+  chai: P.chaiStall, cart: P.cart, juice: P.juice, fruit: P.fruitStall, tikka: P.tikka, shelter: (F, R, lo, g) => P.shelter(F, R, g.rects[R.of(g.boards)]), crates: (F, R) => { P.crate(F, -.65, 0, 0, R, true); P.crate(F, .0, 0, .05, R, true); P.crate(F, -.35, .32, 0, R, true); }, sacks: (F, R) => P.sacks(F, 0, 0, 0, R), bench: (F, R) => P.bench(F, 0, 0, 0, R), drum: P.drum, bricks: P.bricks, tyres: P.tyrePile,
+  cooler: P.cooler, plants: P.plants, barber: P.barber, cobbler: P.cobbler, cat: P.cat, dustbin: P.dustbin, bollard: P.bollard, board: (F, R, lo, g) => P.shopBoard(F, R, g.rects[R.of(g.boards)]), clock: (F, R, lo) => P.clockTower(F, lo),
 };
 const SEEN_FAR = /car|van|coach|rickshaw|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
 

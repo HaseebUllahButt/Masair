@@ -1,5 +1,5 @@
 // What a new piece of the city costs when it arrives: rides in fixed steps and waits for the card in every frame, so nothing hides behind the screen's rhythm.
-//   flock /tmp/pindi-gpu.lock node src/city/dev/pieces.mjs [--at=north:900] [--metres=230] [--time=night]
+//   pq pic node src/city/dev/pieces.mjs [--at=north:900] [--metres=230] [--time=night]
 import { open, visit, args } from '../../../tools/browser.mjs';
 const [dir, s0] = (args.at ?? 'north:900').split(':'), { browser, page } = await open({ w: 1920, h: 1080 });
 try { await visit(page, `shot=1&clean=1&q=high&dir=${dir}&s=${s0}&time=${args.time ?? 'golden'}`);
