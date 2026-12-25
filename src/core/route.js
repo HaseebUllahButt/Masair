@@ -7,7 +7,10 @@ function smooth(a, sigma, wrap = false) {
   const r = Math.ceil(sigma * 2.6), w = []; let sum = 0;
   for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sigma * sigma)); w.push(v); sum += v; }
   const o = new Float64Array(a.length), n = a.length;
-  for (let i = 0; i < n; i++) { let s = 0; for (let k = -r; k <= r; k++) s += w[k + r] * a[wrap ? (i + k + n) % n : clamp(i + k, 0, n - 1)]; o[i] = s / sum; }
+  for (let i = 0; i < n; i++) { let s = 0;
+    if (i >= r && i+r < n) {
+      for (let k=0; k<w.length; k++) s += w[k] * a[i-r+k];
+    } else for (let k = -r; k <= r; k++) s += w[k + r] * a[wrap ? (i + k + n) % n : clamp(i + k, 0, n - 1)]; o[i] = s / sum; }
   return o;
 }
 const KINDS = ['road', 'bridge', 'underpass', 'uturn'];
@@ -61,6 +64,7 @@ function uturn(A, sa, B, sb) {
 function pair(A, fromEnd, B) {
   let best = null;
   for (let d = 90; d < 900; d += 3) {
+    if (best && d * .5 >= best.cost) break; // all other terms in the cost are nonnegative
     const sa = fromEnd ? A.length - d : d, p = A.at(sa), q = B.nearest(p.x, p.z), y = B.at(q.s).y, cost = Math.abs(y - p.y) * 60 + Math.max(0, q.d - 18) * 12 + d * 0.5;
     if (q.d < 60 && (!best || cost < best.cost)) best = { cost, sa, sb: q.s, gap: q.d, dy: y - p.y };
   }
