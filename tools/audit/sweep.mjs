@@ -1,8 +1,15 @@
-// flock /tmp/pindi-gpu.lock node tools/audit/sweep.mjs --from=0 --to=1024
+// pq pic node tools/audit/sweep.mjs --ranges=0-1800,5400-7200 --pairs
 // Distances follow the north line. Each visit checks both sides and connecting roads.
 import { open,visit,args } from '../browser.mjs'
 import { readFileSync,writeFileSync,mkdirSync } from 'node:fs'
-const from=+(args.from||0), to=+(args.to||from+1024)
+const start=Number(args.from??0)
+const ranges=(args.ranges??(start+'-'+(args.to??start+1024))).split(',').map(r=>{
+  if(!/^\d+-\d+$/.test(r))throw Error('Expected start-end in metres: '+r)
+  const [a,b]=r.split('-').map(Number)
+  if(!Number.isSafeInteger(b)||b<=a)throw Error('Invalid range: '+r)
+  return [a,b]
+})
+const from=ranges[0][0]
 const {browser,page,errors}=await open({w:480,h:270})
 try {
   // The built copy puts the city material in the shared tree module.
@@ -11,8 +18,8 @@ try {
     const response=await r.fetch()
     await r.fulfill({response,body:(await response.text()).replace(/this\.array\s*=\s*null;?/,'')})
   })
-  // A static build omits these two test imports. Both are plain ES modules.
-  if(args.built)for(const path of ['tools/audit/contacts.js','src/core/ground/net.js']){
+  // A static build omits these test imports. Both are plain ES modules.
+  if(args.built)for(const path of ['tools/audit/contacts.js','src/core/ground/net.js','src/landmarks/underpass/shell.js']){
     await page.route('**/'+path+'*',r=>r.fulfill({contentType:'application/javascript',body:readFileSync(path)}))
   }
   // Keep a single version of the page throughout each run, even on a live dev server.
@@ -22,7 +29,7 @@ try {
     await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+s+'.jpg',Buffer.from(data.split(',')[1],'base64')))
   }
   await visit(page,'shot=1&q=high&s='+from+(args.metro?'&bare=1':''))
-  const result=await page.evaluate(async ([from,to,pairs,metroOnly])=>{
+  const result=await page.evaluate(async ([ranges,pairs,metroOnly])=>{
     const {route,ctx,ground,city,ride,rig,THREE:T,part}=window.__game
     if(metroOnly){
       const {buildMetro}=await import('/src/models/metro.js')
@@ -60,10 +67,14 @@ try {
     const ix=await ctx.loadMap('index')
     const {Net}=await import('/src/core/ground/net.js')
     const roads=new Net(route,ctx.terrain,await ctx.loadMap('metro'))
-    const centre=route.north.at((from+to)/2)
+    const areas=ranges.map(([from,to])=>{
+      if(from>=route.north.length+90)throw Error('Outside the route: '+from)
+      const {x,z}=route.north.at((from+to)/2)
+      return {x,z,r:(to-from)/2+420}
+    })
     for(const id of ix.chunks){
       const [i,j]=id.split('_').map(Number)
-      if(Math.hypot(i*256+128-centre.x,j*256+128-centre.z)>(to-from)/2+420)continue
+      if(!areas.some(c=>Math.hypot(i*256+128-c.x,j*256+128-c.z)<=c.r))continue
       // Audit the same densified and laterally separated road as the ground worker.
       const first=roads.ribs.length
       roads.addChunk(id,(await ctx.loadMap('chunks/'+id)).roads)
@@ -256,15 +267,19 @@ try {
         }
       }
     }
-    for(let s=from;s<Math.min(to,route.north.length+90);s+=100){
+    const stops=new Set()
+    for(const [from,to] of ranges)
+      for(let s=from;s<Math.min(to,route.north.length+90);s+=100)stops.add(s)
+    for(const s of stops){
       ride.go(route.toLoop('north',s),0);rig.sync(true)
       contacts?.reset()
       const pos=ride.pos
-      const start=performance.now()
+      let last=performance.now()
       do {
-        ground.update(pos,300,true);city?.update(pos,.016)
+        const added=ground.update(pos,300,true), changed=city?.update(pos,.016)
+        if(added||changed)last=performance.now()
         await new Promise(r=>setTimeout(r,1))
-        if(performance.now()-start>9000)throw Error('loading '+s)
+        if(performance.now()-last>60000)throw Error('loading '+s)
       }while((city&&!city.ready(pos))||!ground.ready())
       part('createStreet')?.update(.016,false,rig.render())
       ctx.scene.updateMatrixWorld(true)
@@ -292,7 +307,7 @@ try {
         }
       }
       visits.push(s)
-      if(metroOnly&&!window.saveRoadPicture)break
+      if(metroOnly&&!pairs&&!window.saveRoadPicture)break // One scan covers the full Metro.
     }
     // A mouth also needs a reproducible camera position on the main road.
     for(const hit of hits.values()){
@@ -305,9 +320,9 @@ try {
       const p=route[hit.dir].at(hit.s)
       hit.lat=(hit.x-p.x)*p.rx+(hit.z-p.z)*p.rz
     }
-    return {visits,triangles,contacts:contacts?.results(),hits:[...hits.values()]}
-  },[from,to,!!args.pairs,!!args.metro])
+    return {ranges,visits,triangles,contacts:contacts?.results(),hits:[...hits.values()]}
+  },[ranges,!!args.pairs,!!args.metro])
   writeFileSync(args.out||'/tmp/sweep-'+from+'.json',JSON.stringify(result))
-  console.log(from,result.visits.length,result.triangles,result.hits.length)
+  console.log(args.ranges??from,result.visits.length,result.triangles,result.hits.length,result.contacts?.length??0,errors.length)
   if(errors.length||result.hits.length||result.contacts?.length)process.exitCode=1
 } finally {await browser.close()}
