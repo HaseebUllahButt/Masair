@@ -1,5 +1,6 @@
 // The thumb logic of src/ui/thumbs.js with the real handling, without a browser: node tools/ui/thumbs.mjs
 import { Thumbs, T } from '../../src/ui/thumbs.js';
+import { Look } from '../../src/ui/look.js';
 import { newState, drive } from '../../src/ride/handling.js';
 let bad = 0; const ok = (name, yes, note = '') => { if (!yes) bad++; console.log(yes ? 'ok   ' : 'FAULT', name, note); };
 const W = 844, DT = 1 / 60; let th, st, now;
@@ -22,4 +23,13 @@ fresh(12); th.down(2, 600, 200, 0, W); slide(2, 600, 200, 600, 235, 0.12); slide
 fresh(12); th.down(2, 600, 200, 0, W); slide(2, 600, 200, 600, 235, 0.5); slide(2, 600, 235, 600, 185, 0.4); ok('a slow down and up is no wheelie', !th.wheelie);
 fresh(12); th.down(2, 600, 200, 0, W); slide(2, 600, 200, 600, 120, 0.15); ok('a fast start is no wheelie', !th.wheelie);
 fresh(12); th.down(1, 200, 200, 0, W); th.down(2, 600, 200, 0, W); th.move(1, 240, 200, 9); slide(2, 600, 200, 600, 160, 0.2); ok('two thumbs at once', th.steer > 0.3 && th.throttle > 0.3); th.up(2); ok('one lets go, the other steers on', th.steer > 0.3 && !th.right); th.reset(); ok('reset drops both', !th.left && !th.steer);
+
+// looking with the right thumb: the same finger goes to both, as in src/ride/input.js
+let eye; const land = v => { fresh(v); eye = new Look(); th.down(2, 600, 250, 0, W); eye.down(2, 600, 250, W); }, go = (x0, y0, x1, y1, s) => { const n = Math.max(1, Math.round(s / DT)); for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n + Math.sin(i) * 2; th.move(2, x, eye.move(2, x, y, th), now); run(DT); } }, wish = () => eye.read(null)[0];
+land(12); go(600, 250, 510, 250, .25); ok('90 px to the left: a full look left', wish() < -.95, wish().toFixed(2)); run(1.5); ok('the speed stays', Math.abs(st.v - 12) < .5, st.v.toFixed(1)); go(510, 250, 600, 250, .25); ok('back in the middle: the road ahead', wish() === 0); go(600, 250, 690, 250, .25); ok('and to the right', wish() > .95);
+land(12); go(600, 250, 510, 268, .3); run(1); ok('a look that sinks 18 px does not brake', wish() < -.9 && Math.abs(st.v - 12) < .6, st.v.toFixed(1)); const v0 = st.v; go(510, 268, 510, 330, .2); run(.6); ok('a clear pull down brakes, still looking', st.v < v0 - 2 && wish() < -.9, st.v.toFixed(1));
+land(8); go(600, 250, 640, 130, .3); ok('a thumb that goes up in a bow does not look', wish() === 0 && th.right.want > 20, wish()); land(8); go(600, 250, 660, 190, .3); ok('a slide at 45 degrees does not look', wish() === 0);
+land(12); go(600, 250, 620, 250, .15); ok('20 px is inside the dead zone', wish() === 0);
+land(12); go(600, 250, 585, 285, .1); go(585, 285, 605, 235, .12); ok('the wheelie pull still works, no look', th.wheelie === 1 && wish() === 0); go(605, 235, 520, 235, .2); ok('no look while the wheel is up', wish() === 0 && th.wheelie === 1);
+land(12); go(600, 250, 510, 250, .1); go(510, 250, 600, 250, .1); go(600, 250, 510, 250, .1); ok('fast looks to and fro are no wheelie', !th.wheelie); land(0); go(600, 250, 510, 250, .3); run(2); ok('looking from a standing bike does not set off', st.v < .05 && wish() < -.9, st.v.toFixed(1)); eye.up(2); ok('let go: the road ahead', wish() === 0);
 process.exitCode = bad ? 1 : 0;

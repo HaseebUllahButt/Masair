@@ -8,7 +8,7 @@ import { get, put } from './store.js';
 const $ = id => document.getElementById(id);
 
 export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }) {
-  const phone = Input.isPhone(), camera = createCamera(ctx, { ride, rig, bike }), hints = createHints(phone), root = document.documentElement;
+  const phone = Input.isPhone(), camera = createCamera(ctx, { ride, rig, bike }), hints = createHints(phone, !!rig.glance), root = document.documentElement;
   let playing = false, busy = false, label = 'Ride';
 
   // ---- sound: soft behind a screen, silent when the page is away, for example in a call ----
@@ -17,7 +17,7 @@ export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, change
 
   const view = () => { rig.mode = rig.mode === 'fp' ? 'chase' : 'fp'; bike.setMode?.(rig.mode); rig.sync(true); };
   const night = () => { ctx.time.toggle(); put('pindi-time', ctx.time.id); menu.paint(); };
-  const input = new Input({ view, night, pause: () => pause(), horn: on => audio.horn(on), used: what => hints.used(what) });
+  const input = new Input({ view, night, pause: () => pause(), horn: on => audio.horn(on), look: (x, y) => rig.glance?.(x, y), used: what => hints.used(what) });
   const tilt = on => input.useTilt(on);
   const loading = () => { busy = true; $('start').classList.remove('ready'); $('ride').disabled = true; $('ride').textContent = 'Loading'; changeStart?.(); };
   const menu = createMenu(ctx, { ride, rig, camera, traffic, quality, phone, loading, api: { volume, tilt } });

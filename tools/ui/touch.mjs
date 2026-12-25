@@ -1,5 +1,5 @@
 // The screens and controls on an empty road (tools/ui/stub.js), with real touches and keys. Needs no graphics card.
-//   node tools/ui/touch.mjs [--page=ui.draft.html] [--only=thumbs|keys|small|large]        pictures in shots/lead/r4/ui/plain
+//   node tools/ui/touch.mjs [--page=ui.draft.html] [--only=thumbs|keys|look|small|large]        pictures in shots/lead/r4/ui/plain
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('='))), base = process.env.BASE ?? 'http://127.0.0.1:5200', out = 'shots/lead/r4/ui/plain'; mkdirSync(out, { recursive: true });
@@ -51,6 +51,21 @@ async function thumbs() {
   const again = await open(844, 390, { init: () => localStorage.setItem('pindi-hints', 'seen') }); await again.page.tap('#ride'); await again.wait(1900); ok(at, 'no hints the second time', await again.page.evaluate(() => document.querySelectorAll('.hint.on').length) === 0); await again.close();
 }
 
+async function eyes() {
+  const at = 'look', g = await open(844, 390, { init: () => localStorage.setItem('pindi-hints', 'seen') }), { page, touch, wait, state } = g, look = p => (p ?? page).evaluate(() => __game.rig.eyes), on = (p, s) => p.evaluate(s => document.querySelector(s).classList.contains('on'), s); let e, s;
+  await page.tap('#ride'); await wait(3600); ok(at, 'the look hint shows', await on(page, '#hintLook')); await page.screenshot({ path: `${out}/844x390-look.png` });
+  const L = [200, 250, 1], R = [640, 250, 2], to = async (a, b, n = 12) => { for (let i = 1; i <= n; i++) { await touch('touchMove', [L, [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, 2]]); await wait(14); } };
+  await touch('touchStart', [L]); await touch('touchStart', [L, R]); await to([640, 250], [640, 200]); await wait(3500); const v = (await state()).v; await to([640, 200], [550, 206]); await wait(900); e = await look(); s = await state(); ok(at, 'right thumb sideways looks left, speed stays', e[0] < -.95 && Math.abs(s.v - v) < .8, JSON.stringify([e, v, s.v])); ok(at, 'the look does not steer', s.steer === 0);
+  await to([550, 206], [730, 206]); await wait(40); e = await look(); ok(at, 'and right', e[0] > .95, e); await touch('touchEnd', [L]); await touch('touchEnd'); await wait(80); e = await look(); ok(at, 'let go: the road ahead', !e[0] && !e[1], e);
+  await touch('touchStart', [R]); await touch('touchMove', [[600, 250, 2]]); await touch('touchMove', [[540, 250, 2]]); await wait(60); ok(at, 'looks again', (await look())[0] < -.5); await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await wait(40); ok(at, 'another window: the road ahead', !(await look())[0]); await touch('touchCancel'); await wait(1500); ok(at, 'the used hint is gone', !await on(page, '#hintLook')); await g.close();
+
+  const d = await open(1280, 720, { mobile: false, init: () => { if (!localStorage.getItem('pindi-look')) localStorage.setItem('pindi-keys', 'seen'); } }), p = d.page, m = p.mouse; await p.keyboard.press('Enter'); await d.wait(4200); ok(at, 'Q E hint shows', await on(p, '#hintLookKeys')); await p.screenshot({ path: `${out}/1280x720-look.png` });
+  await p.keyboard.down('KeyQ'); await d.wait(60); ok(at, 'Q left', (await look(p))[0] === -1); await p.keyboard.down('KeyE'); await d.wait(60); ok(at, 'both: ahead', (await look(p))[0] === 0); await p.keyboard.up('KeyQ'); await d.wait(60); ok(at, 'E right', (await look(p))[0] === 1); await p.keyboard.up('KeyE'); await d.wait(60); ok(at, 'released: ahead', (await look(p))[0] === 0);
+  for (const button of ['left', 'right']) { await m.move(600, 400); await m.down({ button }); await m.move(730, 315, { steps: 6 }); await d.wait(60); e = await look(p); ok(at, `${button} mouse drag looks right and up`, Math.abs(e[0] - .5) < .02 && Math.abs(e[1] - .5) < .02, e); await m.up({ button }); await d.wait(60); e = await look(p); ok(at, `${button} released: ahead`, !e[0] && !e[1], e); }
+  await p.keyboard.down('KeyQ'); await d.wait(50); await p.keyboard.press('Escape'); await d.wait(60); e = await look(p); ok(at, 'a pause ends the look', !e[0], e); await p.keyboard.up('KeyQ'); await p.keyboard.press('Escape'); await d.wait(500); s = await d.state(); ok(at, 'rides on, mouse still works', s.playing); ok(at, 'the used hint is stored', await p.evaluate(() => localStorage.getItem('pindi-look')) === 'seen');
+  await p.evaluate(() => { const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })); navigator.getGamepads = () => [{ connected: true, axes: [0, 0, .9, -.6], buttons: b }]; }); await d.wait(60); e = await look(p); ok(at, 'right stick looks right and up', e[0] > .8 && e[1] > .4, e); await d.close();
+}
+
 async function keys() {
   const at = 'keys', g = await open(1280, 720, { mobile: false, reduced: true }), { page, wait, state } = g, K = page.keyboard, focus = () => page.evaluate(() => document.activeElement?.textContent.trim().slice(0, 30)); let s;
   ok(at, 'Ride has the focus', await focus() === 'Ride'); await K.press('Tab'); ok(at, 'then the place', await focus() === 'Saddar,', await focus()); await K.press('Enter'); await wait(60); ok(at, 'its choices open', (await state()).page === 'place' && await focus() === 'Saddar'); await K.press('ArrowRight'); await K.press('Enter'); await wait(60); ok(at, 'then the time by itself', (await state()).page === 'time' && await focus() === 'Golden hour', await focus()); await K.press('Enter'); await wait(800); s = await state(); ok(at, 'the lake is chosen', s.place > 20000 && await page.textContent('#start .now') === 'Rawal Lake,', JSON.stringify(s)); ok(at, 'loading is over, Ride has the focus', await focus() === 'Ride', await focus());
@@ -60,7 +75,7 @@ async function keys() {
   await K.press('Escape'); await wait(80); s = await state(); ok(at, 'Esc pauses', s.open === 'pause' && await focus() === 'Ride on', await focus()); await K.up('KeyW'); await K.press('Escape'); await wait(400); s = await state(); ok(at, 'Esc rides on', s.playing && !s.throttle, JSON.stringify(s)); await g.close();
   const l = await open(390, 844, { slow: true }); await l.page.screenshot({ path: `${out}/390x844-0-loading.png` }); await l.close();
 }
-const sizes = [[360, 718], [718, 360], [844, 390], [390, 844], [768, 1024], [1280, 720]], jobs = [() => thumbs(), () => keys(), ...sizes.map(s => () => layout(...s)), () => layout(844, 390, '-notch'), () => layout(390, 844, '-notch'), () => layout(360, 718, '-big'), () => layout(718, 360, '-big')];
-if (arg.only) { const all = jobs.splice(0); jobs.push(...{ thumbs: all.slice(0, 1), keys: all.slice(1, 2), small: all.slice(2, 6), large: all.slice(6) }[arg.only]); }
+const sizes = [[360, 718], [718, 360], [844, 390], [390, 844], [768, 1024], [1280, 720]], jobs = [() => thumbs(), () => keys(), () => eyes(), ...sizes.map(s => () => layout(...s)), () => layout(844, 390, '-notch'), () => layout(390, 844, '-notch'), () => layout(360, 718, '-big'), () => layout(718, 360, '-big')];
+if (arg.only) { const all = jobs.splice(0); jobs.push(...{ thumbs: all.slice(0, 1), keys: all.slice(1, 2), look: all.slice(2, 3), small: all.slice(3, 7), large: all.slice(7) }[arg.only]); }
 const run = async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok('test', 'ran', false, e.message.slice(0, 300))); }; await Promise.all([run(), run()]);
 await browser.close(); console.log(bad ? `${bad} faults` : 'all good'); process.exitCode = bad ? 1 : 0;
