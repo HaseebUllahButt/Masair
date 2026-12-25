@@ -13,13 +13,13 @@ const cooler = (F, u, v, d = 0) => F.box(u, u + .8, v, v + .55, d, d + .34, AC, 
 
 /** Health Ways: a cream wall, a white frame with black fins, a big white board with red letters, a screen, a brown gate */
 function health(F, lod) {
-  const H = 12.2; F.box(-11.5, -4, 0, H, -22, 0, CREAM, 'u', 1, .85); F.box(-4, 1.6, 0, H - 1.4, -22, -.9, P(L.PLASTER, 0x55534f), 'u'); F.box(1.6, 11.4, 0, 7, -22, -8.4, WHITE, 'u');
+  const H = 12.2; F.box(-11.5, -4, 0, H, -22, 0, CREAM, 'u', 1, .85); F.box(-4, 1.6, 0, H - 1.4, -22, -.9, P(L.PLASTER, 0x55534f), 'u');
   F.box(-4, 1.6, 7.7, 10.8, -.9, .06, WHITE, 'b'); F.box(1.1, 1.6, 0, 7.7, -.9, 0, WHITE, 'bt'); if (lod > 1) return;
   for (let i = 0; i < 6; i++) F.box(-3.7 + i * .8, -3.42 + i * .8, 4.4, 7.7, -.9, -.2, WHITE, 'bt'); F.wall(-4, 1.1, 4.4, 7.7, -.88, P(L.OFFICE, 0xffffff));
-  F.board('name', -5.9, 7.9, 7.4, .08, 90); F.box(-6, 1.6, 7.8, 9.8, -.1, .05, WHITE, 'b'); F.box(-3.8, .6, 1.9, 4.2, .1, .4, DARK, ''); F.plain(() => F.wall(-3.6, .4, 2.05, 4.05, .42, P(L.POSTERS, 0x9fc6ff, night(1, 4))));
-  F.box(-4, 1.1, 0, 1.9, -.9, -.7, P(L.SHEET, 0x5a3a2a), 'b'); F.box(1.6, 11.4, 0, 2.6, -.5, -.2, WHITE, 'u'); if (lod) return;
-  for (const f of [0, 1]) for (let i = 0; i < 4; i++) pane(F, 2.6 + i * 2.2, 1 + f * 3.3, 1.3, 1.4, -8.38); const E = near(F, -11.5); for (let f = 0; f < 3; f++) for (let i = 0; i < 4; i++) { pane(E, -20 + i * 5, 2 + f * 3.4, 1.3, 1.5, .02); cooler(E, -18.4 + i * 5, 2 + f * 3.4); }
-  farSide(F, 1.6, 21, H, 3, 0xe0d5be, lod, { seed: 2, foot: 7 }); F.box(-11.6, 1.7, H, H + .25, -22, .1, CONC, 'b'); F.paving(-11.5, 11.5, -.2, 6.5, P(L.CONCRETE, 0xb6ae9f), .04, 4);
+  F.board('name', -5.9, 7.9, 7.4, .08, 90); F.box(-6, 1.6, 7.8, 9.8, -.1, .05, WHITE, 'b'); F.box(-3.8, .6, 1.9, 4.2, .1, .4, DARK, ''); F.plain(() => F.wall(-3.6, .4, 2.05, 4.05, .42, P(L.POSTERS, 0x9fc6ff, night(.22, 4))));
+  F.box(-4, 1.1, 0, 1.9, -.9, -.7, P(L.SHEET, 0x5a3a2a), 'b'); if (lod) return;
+  const E = near(F, -11.5); for (let f = 0; f < 3; f++) for (let i = 0; i < 4; i++) { pane(E, -20 + i * 5, 2 + f * 3.4, 1.3, 1.5, .02); cooler(E, -18.4 + i * 5, 2 + f * 3.4); }
+  farSide(F, 1.6, 21, H, 3, 0xe0d5be, lod, { seed: 2, foot: 0 }); F.box(-11.6, 1.7, H, H + .25, -22, .1, CONC, 'b'); F.paving(-11.5, 1.6, -.2, 6.5, P(L.CONCRETE, 0xb6ae9f), .04, 4);
 }
 /** the cream block with four floors and a steel frame on the roof. The bank with its long teal board is at the foot */
 function teal(F, lod) {
@@ -107,7 +107,7 @@ function green(F, lod) {
 
 const T = (kind, u, d, size) => ({ kind, u, d, size }), lamp = (u, d = 1.5, power = .9, colour = 0xffe0b0) => ({ u, d, colour, power, radius: 8 });
 export default [
-  { id: 'healthWays', at: { x: -696.5, z: 526.1, heading: 135 }, size: [23.8, 22.6, 12.6], signs: { name: sg('Health Ways', '#f2f0ea', '#c3203a') }, ...forms(health, .45), solid: [{ box: [-11.6, 1.7, -22.5, 0], y0: 0, y1: 12.4 }, { box: [1.6, 11.4, -22.5, -8.8], y0: 0, y1: 7 }, { box: [1.6, 11.4, -.95, -.6], y0: 0, y1: 2.6 }, { box: [1.6, 2.1, -22.5, 0], y0: 6.8, y1: 12.4 }], room: [[-11.5, 11.5, 0, 6.5]], lights: [lamp(-1.5, 2, 1, 0xc8dcff)] },
+  { id: 'healthWays', at: { x: -696.5, z: 526.1, heading: 135 }, size: [23.8, 22.6, 12.6], signs: { name: sg('Health Ways', '#f2f0ea', '#c3203a') }, ...forms(health, .45), solid: [{ box: [-11.6, 1.7, -22.5, 0], y0: 0, y1: 12.4 }, { box: [1.6, 2.1, -22.5, 0], y0: .1, y1: 12.4 }], room: [[-11.5, 1.6, 0, 6.5]], lights: [lamp(-1.5, 2, 1, 0xc8dcff)] },
   { id: 'bankTeal', at: { x: -679.7, z: 515.8, heading: 134.7 }, size: [13, 28.2, 16.2], signs: { bank: sg('HBL', '#128a80', '#ffffff', '#ffffff', 'ایچ بی ایل') }, ...forms(teal, 4.2), solid: [{ box: [-6.4, 6.3, -28.2, -3.9], y0: 0, y1: 16.1 }, { box: [-6, -1.3, -2.5, 0], y0: 0, y1: 2.1 }], room: [[-6.4, 6.3, -4, 2]], lights: [lamp(0, -2.2, 1, 0xd8f4ff)] },
   { id: 'galleryShops', at: { x: -646.4, z: 470.2, heading: 133.5 }, size: [40.2, 15.2, 8.4], signs: { a: sg('Fashion House', '#9c2a2c'), n: sg('Camera Centre', '#f2c91f', '#1b1a1c'), b: sg('Shoe Point', '#4d4f55'), c: sg('Book Corner', '#226b4c'), e: sg('Boutique', '#8a2c50') }, ...forms(gallery, 1.2), solid: [{ box: [-20, 20, -15.2, 0], y0: 0, y1: 8.2 }], room: [[-20, 20, 0, 2.4], [20, 39, -18, 2.4]], lights: [-14, -5, 5, 14].map(u => lamp(u)) },
   { id: 'whiteTower', at: { x: -614.3, z: 427.9, heading: 133.4 }, size: [24.9, 24.6, 24.8], signs: { bank: sg('Bank', '#1c4f9c', '#ffffff', '#ffd84a', 'بینک') }, ...forms(tower, .45), room: [[-12, 12, 0, 5]], lights: [lamp(-6, 2, 1, 0xd8e8ff), lamp(6, 2, 1, 0xd8e8ff)] },
