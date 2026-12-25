@@ -39,15 +39,26 @@ export function shaderMaker(renderer, scene, camera) {
   function make({ object, material, target, how }) {
     const was = object.material; object.material = material; Object.assign(material, how); // one shadow material serves many looks, as in three.js. compile() asks the object for its material
     try { renderer.compile({ traverse: f => f(object), traverseVisible() {} }, camera, target); } finally { object.material = was; }
-    const program = renderer.properties.get(material).currentProgram; if (program && !busy.includes(program)) busy.push(program);
+    const program = renderer.properties.get(material).currentProgram; if (program && !busy.includes(program)) busy.push(program); return program;
   }
   // One question to the card about a finished shader waits for all others in the line. So the page sends a small
   // group, looks from time to time (that look does not wait), and asks for the numbers when the whole group is there.
   let asking = false; // a shader without a program was thrown away in the meantime
+  // While we ride: one after another, and no question that could wait
+  let quiet = false, riding = () => false; const known = new WeakSet();
+  async function quietly() {
+    quiet = true;
+    try {
+      while ((line.length || busy.length) && riding() && !gl.isContextLost()) {
+        const p = busy.length ? busy[0] : make(line.shift()), old = known.has(p) || p?.usedTimes > 1; busy.shift(); if (!p || old) continue; known.add(p); await softly(renderer, p, 300);
+      }
+    } finally { quiet = false; go(); }
+  }
   function turn() {
-    timer = 0; if (gl.isContextLost()) line.length = busy.length = 0; const until = performance.now() + SLICE;
+    timer = 0; if (quiet) return; if (open && !asking && line.length + busy.length && riding()) { quietly(); return; }
+    if (gl.isContextLost()) line.length = busy.length = 0; const until = performance.now() + SLICE;
     if (!asking && busy.length && busy.every(p => !p.program || p.isReady())) asking = true;
-    if (asking) { while (busy.length && performance.now() < until) { const p = busy.pop(); if (p.program) { p.getUniforms(); p.getAttributes(); } } if (!busy.length) asking = false; }
+    if (asking) { while (busy.length && performance.now() < until) { const p = busy.pop(); if (p.program) { p.getUniforms(); p.getAttributes(); known.add(p); } } if (!busy.length) asking = false; }
     if (!asking && !busy.length) while (open && line.length && busy.length < group) make(line.shift());
     if (busy.length || open && line.length) go(); else if (open) for (const ok of waiting.splice(0)) ok();
   }
@@ -68,6 +79,8 @@ export function shaderMaker(renderer, scene, camera) {
     async have(root) { want(root); rest(); if (line.length || busy.length) await new Promise(ok => { waiting.push(ok); go(); }); },
     /** the shaders of what is still hidden: after Ride can be pressed */
     rest,
+    /** f says whether the rider rides now: then every shader is made softly */
+    ride(f) { riding = f; },
     get left() { return line.length + busy.length; },
   };
 }

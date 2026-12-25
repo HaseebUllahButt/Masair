@@ -18,6 +18,7 @@ export function shareMaps(worker) {
   const {port1,port2}=new MessageChannel()
   port1.onmessage=async ({data:name,ports:[reply]})=>{
     try {
+      if(name.startsWith('chunks/')){ const text=(await pieceText(name)).slice(0); reply.postMessage({text},[text]); return }
       const value=await loadMap(name)
       if(name==='terrain'){
         const {height,fine,...grid}=value
@@ -35,16 +36,24 @@ function shared(name){
     port1.onmessage=({data})=>{
       port1.close()
       if(data.mapError) reject(Error(data.mapError))
-      else resolve(name==='terrain'?withHeight(data):data)
+      else resolve(name==='terrain'?withHeight(data):data.text?read(data.text):data)
     }
     remote.postMessage(name,[port2])
   })
 }
 
+// The text of a map piece as it came. The page only hands it on. Before, it read the text and copied the result for each
+// worker: some 10 ms (30 on a slow computer) when a new stretch of the city is planned, as 50 to 90 pieces come at once.
+const texts = new Map(), read = text => JSON.parse(new TextDecoder().decode(text));
+export function pieceText(name) {
+  if (!texts.has(name)) texts.set(name, get(name + '.json', 'bin').catch(e => { texts.delete(name); globalThis.rideLoad?.fail(); throw e; }));
+  return texts.get(name);
+}
+
 async function get(path, kind = 'json') {
   const r = await fetch(root + 'map/' + path);
   const type = r.headers.get('content-type') ?? '';
-  if (!r.ok || (kind === 'json' && type.includes('html'))) throw new Error('no map file ' + path);
+  if (!r.ok || type.includes('html')) throw new Error('no map file ' + path);
   return kind === 'json' ? r.json() : r.arrayBuffer();
 }
 
@@ -53,7 +62,7 @@ const list = name => typeof __FILES__ !== 'undefined' && SMALL.includes(name) ? 
 
 /** loadMap('index' | 'route' | 'metro' | 'terrain' | 'chunks/cx_cz'). terrain comes with .data and .height(x, z). */
 export function loadMap(name) {
-  if (!cache.has(name)) cache.set(name, (remote ? shared(name) : name === 'terrain' ? terrain() : list(name)).catch(e => {
+  if (!cache.has(name)) cache.set(name, (remote ? shared(name) : name === 'terrain' ? terrain() : name.startsWith('chunks/') ? pieceText(name).then(read) : list(name)).catch(e => {
     globalThis.rideLoad?.fail();
     if (name.startsWith('chunks/')) { cache.delete(name); throw e; } // steady.js asked for 15 s. Not an empty piece for ever: the road and the city ask again later
     const s = standIn(name); if (s) { console.warn('stand-in map used for', name); return s; }

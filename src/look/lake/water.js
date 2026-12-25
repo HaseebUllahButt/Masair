@@ -80,7 +80,7 @@ export async function createWater(ctx, run) {
     /** strength 0..1; every = draw the mirrored picture on each n-th frame */
     reflect(camera, strength, every = 1) {
       uniforms.mirror.value = low ? 0 : strength; if (low || strength <= 0 || tick++ % every) return;
-      const h = Math.max(8, Math.round(ctx.post.h * .5)), w = Math.max(8, Math.round(ctx.post.w * .5)); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+      const h = Math.max(8, Math.round(ctx.post.h * .5)), w = Math.max(8, Math.round(ctx.post.w * .5)); if ((rt.width !== w || rt.height !== h) && (rt.width < 8 || ctx.post.want === ctx.post.scale)) rt.setSize(w, h); // not in each picture while the size of the main picture glides
       pos.setFromMatrixPosition(camera.matrixWorld); if (pos.y < LEVEL + .1) return; rot.extractRotation(camera.matrixWorld); look.set(0, 0, -1).applyMatrix4(rot); up.set(0, 1, 0).applyMatrix4(rot); look.y = -look.y; up.y = -up.y; pos.y = 2 * LEVEL - pos.y;
       eye.position.copy(pos); eye.up.set(-up.x, -up.y, -up.z); eye.lookAt(look.add(pos)); eye.near = camera.near; eye.far = camera.far; eye.updateMatrixWorld(); eye.projectionMatrix.copy(camera.projectionMatrix); eye.matrixWorldInverse.copy(eye.matrixWorld).invert();
       m4.copy(bias).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse); uniforms.fov.value.set(2 * Math.atan(1 / camera.projectionMatrix.elements[5]), 2 * Math.atan(1 / camera.projectionMatrix.elements[0]));
