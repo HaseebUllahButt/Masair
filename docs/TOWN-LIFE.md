@@ -1,0 +1,52 @@
+# Houses, shops and life beside the town streets
+
+Owner: CITY. The streets themselves: [TOWN.md](TOWN.md) (map) and "Streets off Murree Road" in [RIDE.md](RIDE.md).
+
+## How it works
+The place of every house, bike, stall, pole, wire and person is worked out before the game is made, for the whole town at once.
+The game only reads the result, so nothing is decided while somebody rides, and one check covers all of it.
+
+| File | Work |
+| --- | --- |
+| src/town/street-kinds.js | what each street sells and how it looks, with parts from 0 to 1 along the street |
+| src/town/street-plan.js | places everything in the space grid of the city (city/claims.js) |
+| src/town/street-plan-file.js | writes and reads the plan as a small file |
+| src/town/houses.js | puts the plan into the 64 m blocks of the city, in the city worker |
+| tools/map/town/life.mjs | makes public/map/town/life (one file for each 200 m cell) |
+| tools/map/town/check_life.mjs | fails on any overlap |
+
+    node tools/map/town/life.mjs                          # after a change of the map, of the plan or of the city beside it
+    node tools/map/town/check_life.mjs --show --part=1/2  # and 2/2, each about 20 s
+
+Order of the plan: houses of the map, houses that stood behind Murree Road and now stand at a street, houses and walls in the
+gaps, steps, awnings and boards, poles and wires, rows of bikes before the shops, then stalls, cars, things and people at the edge, trees last.
+Asphalt stays free. Wires hang at least 5 m above it. A gap longer than 2.6 m gets a house, or a wall where a house has no room.
+
+House forms: `LOOKS` in src/city/building.js (`bikes` = grey plaster and balconies, `lane` = old brick, `market` = modern).
+Shop trades: groups in src/city/dev/sign-names.js, goods in src/city/wares.js. All names are general; no real shop.
+
+## What was seen, and where
+Single frames of street films, looked at on 25 December 2026. The frames are not in the game and not in git.
+
+- **Circular Road** (film GrGy3WJ6Aic "Market View", 6vLalxe4Hiw): motorcycle market. Two to four joined floors, grey plaster, bare concrete, little
+  brick, a balcony on every floor. Dark open shops, pillars painted blue below and white above, one wide board over the front and often a second one,
+  awnings with a waved edge. One or two rows of motorbikes before nearly every shop. Steel lattice poles and concrete poles, thick bundles of wire.
+  Towards Banni: printers, wedding cards, sports goods, a pharmacy.
+- **Banni Chowk** (6vLalxe4Hiw, _Q4QXtnsSo4, 2025): round island with a tower of eight brick pillars, lattice between them, a steel mast with a green and yellow board.
+- **Saidpur Road** north of Banni (_Q4QXtnsSo4, 2025): two or three floors, 10 to 12 m between the houses, bright food shops, handcarts, rubble, a long yard wall.
+- **Kohati Bazaar** (uZ-BjU6WA_I, 2022): shoes and used goods, cream and brown houses of three floors, steps of tile, a red and white radio mast.
+- **Jamia Masjid Road** (mVHYnd3e-dg, 2023): three and four brown floors with long wooden and iron balconies, rickshaws, umbrellas, the white mosque with minarets at the end.
+
+- **Saidpur Road, wide part** (euoOVKo0HQc, day): plazas of 2 to 5 floors set back, cars parked at an angle, orange flower bushes and palms between the two roads. Old part: big trees, carts with vegetables.
+- **Asghar Mall Road** (vGko6HkGtbk, day): brown houses of 3 floors, wooden balconies, white vans, loader rickshaws, carts with blue and red covers.
+
+Guessed: which shop stands where, heights that the map does not know, the houses in the gaps, every pole, bike, stall and person.
+
+## Good to know
+- The second row of Murree Road (38 m and more behind the kerb, no real shop name) belongs to the town plan where a street passes it: its shops look to that street.
+- The old map holds some town streets once more under an older number. The plan treats such a road as the street itself, not as a crossing.
+- A wall that a neighbour covers in part is cut in two. A front with a neighbour directly before it is a plain wall.
+- Far away (the middle form), side walls and houses in lanes are one picture each. This keeps a normal frame on medium below 1.15 M triangles.
+- The game plans houses near the rider along Murree Road and in every square of the town map (src/city/index.js, `NEARBY`).
+- Real places: the plan reads src/landmarks/town/waiting.js and the live list. After a change there, run life.mjs again.
+- Frame times on the "why" PC: `wq <commit> node tools/with_server.mjs tools/town_live.mjs --q=medium --w=1920 --h=1080`.

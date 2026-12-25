@@ -1,5 +1,6 @@
 // The city round the rider: near cells in full detail, further cells without the small parts, far blocks behind.
 import { retryImport } from '../core/retry-import.js';
+import { CELL as TOWN } from '../town/net.js';
 import { Desk, FIRST_R, NEAR as NEARS, NEXT } from './desk.js';
 import * as THREE from 'three';
 import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.js';
@@ -61,12 +62,12 @@ export async function createCity(ctx) {
   }
   const cable = wireMaterial(ctx), hang = d => { const m = new THREE.Mesh(toGeometry(d.g), cable); m.position.set(...d.at); m.name = 'wires'; m.userData.kind = 'wires'; m.renderOrder = 2; m.geometry.boundingSphere.radius += 2; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; }, lines = (plan.wires ?? (await ask({ kind: 'wires' })).list).map(hang), size = new THREE.Vector2();
   // the windows still to come: places of the road that no window holds yet. Only what lies within AHEAD of the rider is planned
-  const AHEAD = 3000, FAST = .03, open = []; /* FAST: metres in a millisecond, 108 km/h */ let planning = false, failed = 0, short = false, started = !ctx.started, cost = (plan.cost ?? 0) * 2.5; /* ms for one more plan on this computer: a later window is wider than the first */ ctx.started?.then(() => { started = true; full.x = 1e9; });
+  const AHEAD = 3000, NEARBY = view + 300, FAST = .03, open = []; /* FAST: metres in a millisecond, 108 km/h */ let planning = false, failed = 0, short = false, started = !ctx.started, cost = (plan.cost ?? 0) * 2.5; /* ms for one more plan on this computer: a later window is wider than the first */ ctx.started?.then(() => { started = true; full.x = 1e9; });
   const cover = w => { for (let i = open.length - 1; i >= 0; i--) if (Math.hypot(open[i][0] - w.x, open[i][1] - w.z) < w.r * .9) open.splice(i, 1); };
-  if (windows) { const q = {}; for (const Q of [ctx.route.north, ctx.route.south]) for (let s = 0; s < Q.length; s += 60) { Q.at(s, q); open.push([q.x, q.z]); } cover(windows[0]); }
+  if (windows) { const q = {}; for (const Q of [ctx.route.north, ctx.route.south]) for (let s = 0; s < Q.length; s += 60) { Q.at(s, q); open.push([q.x, q.z]); } for (const n of ctx.town?.net.index.cells ?? []) { const [i, j] = n.split('_'); open.push([(+i + .5) * TOWN, (+j + .5) * TOWN, NEARBY]); } cover(windows[0]); } // the squares of the town streets, planned only when the rider comes near
   const gap = p => { let b = 1e9; for (const o of open) b = Math.min(b, Math.hypot(o[0] - p.x, o[1] - p.z)); return b; }; // metres to the nearest place without a plan
   function more(p, now = false) {
-    if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < (started || now ? AHEAD : 300 + ctx.startAhead) && k < bs) { bs = k; bd = d; best = o; } }
+    if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < Math.min(o[2] ?? AHEAD, started || now ? AHEAD : 300 + ctx.startAhead) && k < bs) { bs = k; bd = d; best = o; } }
     const safe = Math.min(view - 20, 300 + cost * FAST); if (best && bd > safe && !now) for (const c of cells) if (!c.lod[0] && !c.lod[1] && box(c, CELL / 2, p) < safe) return; // while the worker plans, it builds no houses: those the rider reaches in that time come first
     if (!best || bd > view + 250 && !now && (busy || done.length)) return; // blocks for the view come first, unless the plan itself is close to its end
     planning = true; const w = { x: best[0], z: best[1], r: NEXT_R }; ask({ kind: 'window', ...w }).then(d => { planning = short = false; if (gone) return; cost = w.cost = d.cost; windows.push(w); cover(w); known(d); full.x = 1e9; lines.push(...d.wires.map(hang)); changed = true; }, e => { console.error(e); setTimeout(() => { planning = false; if (++failed > 20) cover(w); }, 2000); }); // a lost download: the same plan again in 2 s

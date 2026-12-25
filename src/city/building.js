@@ -37,6 +37,14 @@ export function prep(b, c) {
 /** rows behind the first one: straight from the map outline */
 export function farBuilding(mesh, b, c) { for (const p of split(b, c)) { if (p.poly.length < 3 || Math.abs(area(p.poly)) < 8) continue; const q = prep({ ...p }, c); if (q.E.length) drawPlot(mesh, q, c, 2); } }
 
+/** house forms of the town streets, read from street films (src/town/street-kinds.js): walls, brick, forms */
+const LOOKS = {
+  bikes: { walls: [0xb7b1a5, 0xc4bcab, 0xa9a79f, 0xcfc8b8, 0xb3a690, 0xd6d0c2, 0xa39a8c, 0xbfae92], brick: [0xa8907c, 0x9c8672, 0xb09a86], bricks: .16, forms: ['gallery', 'gallery', 'gallery', 'house', 'boxed', 'frame', 'jali', 'old'], feet: [0x2f6aa8, 0x2f6aa8, 0x3a7f8c, 0x9c4038, 0x6f7a80], mix: ['food', 'tea', 'grocery', 'phone', 'office', 'home'] },
+  lane: { walls: [0xb39a7c, 0xc2ab88, 0xa8a297, 0xbf9a80, 0xcdbd9c, 0x9d9488], brick: [0xa27a64, 0x94705c, 0xae8670, 0x8a6e5e], bricks: .5, forms: ['old', 'old', 'gallery', 'jali', 'house'], feet: [0x7d3a30, 0x2f5a4a, 0x6b7a80], mix: ['grocery', 'tea', 'cloth', 'home', 'food'] },
+  cream: { walls: [0xd9c9a6, 0xcdb88e, 0xc9bda6, 0xb79f7e, 0xd6cfbf, 0xb8a894, 0xd2b27c, 0x9fb4bb], brick: [0xa98a70, 0x9c7a62, 0xb5967a], bricks: .24, forms: ['gallery', 'gallery', 'house', 'boxed', 'jali', 'old', 'frame'], feet: [0x7d3a30, 0x2f6aa8, 0xb03a34, 0x6f7a80], mix: ['shoes', 'food', 'home', 'grocery', 'cloth', 'phone'] },
+  brown: { walls: [0xa08a72, 0x8f7c68, 0xb39c80, 0x9a8f82, 0xbfae92, 0x86786a, 0xc4b69c], brick: [0x9a735a, 0x8c6852, 0xa67e64, 0x846450], bricks: .42, forms: ['old', 'old', 'gallery', 'gallery', 'jali', 'house'], feet: [0x5f3a2c, 0x2f5a4a, 0x7d3a30, 0x55606a], mix: ['cloth', 'food', 'jewel', 'grocery', 'home', 'tea'] },
+  market: { walls: [0xcfc8bb, 0xdad3c4, 0xb9b4aa, 0xc7b79c, 0xe0dbd0], brick: [0xa88a78], bricks: .06, forms: ['glass', 'plaza', 'ribbon', 'fins', 'boxed', 'gallery', 'house'], feet: [0x4a4f55, 0x7d3a30], mix: ['cloth', 'shoes', 'food', 'phone', 'health', 'modern'] },
+};
 const MODERN = ['glass', 'glass', 'plaza', 'plaza', 'ribbon', 'fins'];
 const STYLES = { old: ['old', 'old', 'gallery', 'house', 'boxed', 'frame', 'jali'], saddar: ['old', 'gallery', 'glass', 'fins', 'ribbon', 'house', 'plaza'], tall: ['gallery', 'glass', 'frame', 'house', 'fins', 'ribbon', 'boxed', 'plaza', 'jali'], low: ['gallery', 'frame', 'house', 'house', 'boxed', 'jali', 'ribbon', 'glass'] };
 export function drawPlot(mesh, b, c, lod) {
@@ -44,12 +52,16 @@ export function drawPlot(mesh, b, c, lod) {
   S.style = civic ? 'house' : !shopish ? (R.is(.8) ? 'house' : 'frame') : R.of(zone === 'old' ? STYLES.old : zone === 'saddar' ? STYLES.saddar : lv >= 4 ? STYLES.tall : STYLES.low);
   if (zone === 'mid' && shopish && lv > 1 && dice(b.id + 'glass').is(.34)) S.style = R.of(['glass', 'plaza', 'ribbon']); // Chandni Chowk: dark glass over the shops
   if (b.board) S.style = R.of(MODERN); else if (b.row && !civic && shopish) S.style = R.of(['old', 'old', 'house', 'boxed', 'gallery']);
+  const lk = S.look = LOOKS[b.look]; if (lk) { const q = dice(b.id + 'look'); S.wall = q.of(lk.walls); if (!civic && shopish) S.style = lv < 2 ? 'house' : q.of(lk.forms); }
   if (S.style === 'frame') S.wall = R.of([0xb4aca0, 0xa9a298, 0xbdb3a2]); S.skin = m(S.style === 'old' && R.is(.55) ? L.BRICK : R.is(.12) && S.style !== 'frame' ? L.TILE : S.style === 'frame' ? L.CONCRETE : R.is(.5) ? L.STAIN : L.PLASTER, S.wall);
-  if (S.skin.l === L.BRICK) { S.wall = R.of([0xb07c5e, 0xa66f54, 0xb88f6c, 0x9d6f5a]); S.skin.c = S.wall; } S.trim = R.is(.5) ? R.of([0xd8ccb2, 0xcbbfa8, 0xe0d6c0]) : shade(S.wall, .72);
+  if (lk) { const q = dice(b.id + 'skin'); S.skin = q.is(lk.bricks) ? m(L.BRICK, 0) : m(S.style === 'frame' ? L.CONCRETE : q.is(.6) ? L.STAIN : L.PLASTER, S.wall); }
+  if (S.skin.l === L.BRICK) { S.wall = lk ? dice(b.id + 'brick').of(lk.brick) : R.of([0xb07c5e, 0xa66f54, 0xb88f6c, 0x9d6f5a]); S.skin.c = S.wall; } S.trim = R.is(.5) ? R.of([0xd8ccb2, 0xcbbfa8, 0xe0d6c0]) : shade(S.wall, .72);
   S.top = top; S.name = b.board && c.signs.shops[b.board.id];
   for (const e of E) {
     const F = new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), h = top - e.g; S.h = h; F.w = e.len;
     if (lod === 2) { if (!c.front || e.k > -.35) far(F, e, h, S); continue; } if ((e.hide ?? 0) > h - .25) continue; // a neighbour covers it
+    if (lod && b.look === 'lane' && e.street) { far(F, e, h, S); continue; } // far away, a front in a lane is seen only from its side
+    if (lod && lk && !e.street) { const lo = Math.max(0, (e.hide ?? 0) - .3); F.wall(0, e.len, lo, h, 0, m(e.len < 2.5 ? L.PLASTER : L.FARWALL, S.wall), .66, 1, e.len < 2.5 ? undefined : [Math.max(1, Math.round(e.len / 3.6)), Math.max(1, Math.round((h - lo) / h * lv))]); if (!lo) F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6); continue; } // in the town the back and side walls are seen only between two houses
     if (e.street && !(e.hide > 2)) front(F, e, h, S, e === main); else side(F, e, h, S);
   }
   roof(mesh, poly, E, main, S);
@@ -73,7 +85,7 @@ function side(F, e, h, S) {
   // plaster mended in another shade, and the lines of the floors
   if (!brick && near && kind !== 'brick') for (let i = 0, k = Math.min(9, Math.round(W * h / 34)); i < k; i++) { const w = R.in(.5, 1.9), q = R.in(.4, 1.5), u = R.in(0, Math.max(.05, W - w)), v = R.in(v0, Math.max(v0 + .1, h - q - .3)), bare = R.is(.18), t = m(bare ? L.BRICK : L.PLASTER, bare ? 0xa06a54 : shade(col, R.of([.9, .95, 1.06]))); if (v + q < h) F.m.hush(() => F.wall(u, Math.min(W, u + w), v, v + q, .008, t, .86, .92)); }
   let from = first, m0 = 1e9, m1 = -1e9, a0 = 0, a1 = 0; // first floor with ordinary windows, and the field of a mural
-  if (kind === 'brick') { F.wall(0, W, Math.max(v0, fh * (R.is(.5) ? 1 : 0) + .5), h - .1, .012, m(L.BRICK, R.of([0xa56048, 0x9c5c46, 0xac6c50, 0xb87a58])), .8, .95); const k = m(L.CONCRETE, 0xaaa195), q = Math.max(1, Math.round(W / R.of([3.2, 4, 5]))); for (let f = Math.max(1, first); f <= lv; f++) F.box(0, W, f * fh - .28, f * fh, 0, .045, k, lod ? 'bltu' : 'b', 1); for (let i = 0; i <= q; i++) { const u = Math.min(W - .3, i * W / q); F.box(u, u + .3, lo, h, 0, .045, k, 'btu', .95, .6); } }
+  if (kind === 'brick') { F.wall(0, W, Math.max(v0, fh * (R.is(.5) ? 1 : 0) + .5), h - .1, .012, m(L.BRICK, S.look ? (R(), dice(S.b.id + 'side').of(S.look.brick)) : R.of([0xa56048, 0x9c5c46, 0xac6c50, 0xb87a58])), .8, .95); const k = m(L.CONCRETE, 0xaaa195), q = Math.max(1, Math.round(W / R.of([3.2, 4, 5]))); for (let f = Math.max(1, first); f <= lv; f++) F.box(0, W, f * fh - .28, f * fh, 0, .045, k, lod ? 'bltu' : 'b', 1); for (let i = 0; i <= q; i++) { const u = Math.min(W - .3, i * W / q); F.box(u, u + .3, lo, h, 0, .045, k, 'btu', .95, .6); } }
   const paintAd = kind === 'paint' && h - lo > 4.5 ? advert(S, 'wall') : null;
   if (kind === 'hoard' && base && D >= .2) { let v = 3.3, last = -1; while (v < h - 1.5) { const ad = advert(S, 'wall'), k = ad == null ? 4 : 2, id = ad ?? pickSign(S, G.group[pickKind(S, R, MIX[S.zone])], F, W / 2, last += 2), w = Math.min(W - .5, (h - v - .2) * k, k > 2 ? R.of([3.2, 4, 4.8]) : R.of([5, 6.4, 8])), u = Math.min(W - w - .06, (W - w) * R.of([0, .5, 1]) * .9 + .2); board(F, u, u + w, v, v + w / k, .02, .18, id, S, R.of([0, 45, 60])); v += w / k + R.of([.25, .25, 1.4]); } from = 99; }
   if (kind === 'paint' && h - lo > 4.5 && paintAd == null) { // the name of a shop painted on the plaster, most walls without one
@@ -92,7 +104,7 @@ function side(F, e, h, S) {
   if (R.is(close ? .85 : .55)) F.wall(0, W, .5, R.of([1.2, 1.5, 2.1]), .006, m(R.is(.3) ? L.TILE : L.PLASTER, R.of([S.accent, shade(S.wall, .7), 0x7d3a30, 0x2f5a4a, 0xd9cdb4])), .7, .9);
   F.m.hush(() => { for (let i = 0, k = Math.min(4, W / 3 | 0); i < k; i++) if (R.is(close ? .8 : .55)) { const w = R.in(.8, 2.4), u = R.in(.1, Math.max(.2, W - w - .1)); F.wall(u, u + w, 1.1, 1.1 + R.in(.6, 1.1), .016, m(L.POSTERS, 0xe9e2d2), .85, .9, [w / 1.3, .75]); } });
   if (W > 4.4 && D > .2 && kind !== 'paint' && lv > 1) for (let i = 0, k = Math.min(3, W / 3.6 | 0); i < k; i++) if (R.is(.5)) { const u = .4 + i * 3.6, g = R.of(MIX[S.zone]), id = R.of(G.group[g]); F.wall(u, u + 2.5, .1, 2.6, .03, m(L.SHUTTER, R.of(SHUT)), .7, .7); F.box(u - .14, u, 0, 2.75, 0, .1, m(L.PLASTER, S.trim), 'b', .9, .6); F.box(u + 2.5, u + 2.64, 0, 2.75, 0, .1, m(L.PLASTER, S.trim), 'b', .9, .6); board(F, u - .1, u + 2.6, 2.8, 3.475, .02, .16, id, S, R.is(.4) ? 80 : 0); }
-  nearOnly(F, S, () => F.m.fine(() => { const pc = m(L.METAL, R.of([0x8b8f92, 0xb9b0a0, 0x7a4a36])); if (D > .2) for (let i = 0, k = R.of([1, 2, 3]); i < k; i++) { const u = R.in(.3, W - .3); F.bar([u, 0, .06], [u, h, .06], .04, pc); if (R.is(.5) && D > .2) F.bar([u, h * .6, .08], [Math.min(W - .1, u + R.in(.6, 2)), h * .6 - .1, .08], .035, pc); } if (D > .2) { const u = R.in(.4, Math.max(.5, W - 1.6)); for (let i = 0; i < 4; i++) F.box(u + i * .3, u + i * .3 + .24, 1.7, 2.1, .02, .14, m(L.METAL, 0xb9b6ac), 'b'); P.cableSwag(F, u + .5, Math.min(W, u + 5), 3.1, .06, R, 2); } }));
+  nearOnly(F, S, () => F.m.fine(() => { const pc = m(L.METAL, R.of([0x8b8f92, 0xb9b0a0, 0x7a4a36])); if (D > .2) for (let i = 0, k = R.of([1, 2, 3]); i < k; i++) { const u = R.in(.3, W - .3); F.bar([u, 0, .06], [u, h, .06], .04, pc); if (R.is(.5) && D > .2) F.bar([u, h * .6, .08], [Math.min(W - .1, u + R.in(.6, 2)), h * .6 - .1, .08], .035, pc); } if (D > .2) { const u = R.in(.4, Math.max(.5, W - 1.6)); if (!(m1 > 1.6 && m0 < 2.2 && u < a1 && u + 1.2 > a0)) for (let i = 0; i < 4; i++) F.box(u + i * .3, u + i * .3 + .24, 1.7, 2.1, .02, .14, m(L.METAL, 0xb9b6ac), 'b'); P.cableSwag(F, u + .5, Math.min(W, u + 5), 3.1, .06, R, 2); } }));
 }
 
 /** a window or door set into the wall. kind 0 plain glass, 1 steel grille, 2 arched wood. S.D = how far it may reach out */
@@ -249,12 +261,13 @@ function shops(F, e, W, n, bw, gh, S) {
   if (!S.b.board && n > 1 && n < 4 && W < 9.5 && units.filter(u => u.real).length < 2 && dice(S.b.id + 'one').is(S.b.row ? .15 : .5)) { const real = units.find(u => u.real)?.real; units.length = 0; units.push({ i: 0, k: n, real }); } // one owner, one board over the whole front
   // wall over the openings
   F.wall(0, W, head, gh, 0, m(L.PLASTER, shade(S.wall, .9)), .75, .6); const Dg = S.dg, most = Math.max(.04, Math.min(S.D - .06, Dg - .06, 1.3)), stand = Math.min(most, S.b.row ? 1.05 : R.of([.24, .34, .55, .8, 1.05])), ledge = Math.min(S.D, gh < 3.5 ? Dg : 9, Math.max(stand + .12, R.is(.5) ? 1.3 : .75)), step = Dg < .3 ? .04 : .24, sd = Math.min(.95, Dg);
-  if (Dg > .3) F.box(0, W, 0, step, 0, sd, m(L.STONE, 0xa59c8e), 'bu', .85, .5); if (!lod && Dg > 1.28) F.box(0, W, 0, step * .5, .95, 1.25, m(L.CONCRETE, 0x9b9286), 'bu', .85, .5);
+  if (Dg > .3) F.box(0, W, 0, step, 0, sd, m(L.STONE, 0xa59c8e), 'bu', .85, .5); if (!lod && Dg > 1.28 && !(e.low < 1.28)) F.box(0, W, 0, step * .5, .95, 1.25, m(L.CONCRETE, 0x9b9286), 'bu', .85, .5);
   if (ledge > .1) F.box(0, W, gh - .12, gh + .06, 0, ledge, m(L.PLASTER, S.trim), 'b', 1); if (stand > .5) F.box(0, W, head - .06, head + .02, 0, stand + .05, m(L.CONCRETE, 0x8f877c), 'b', .8); // the slab that carries the signs
   for (let i = 0; i <= n; i++) { const u = Math.min(W - .34, Math.max(0, i * bw - .17)); F.box(u, u + .34, step, head, -Math.min(.3, (e.inner ?? 9) * .5), Math.min(.1, S.dg), col, 'btu', .8, .55); if (!lod) { const k = chance(e.a[0] + i, gh, e.a[1]), y = Math.min(.1, S.dg) + .006; F.m.fine(() => { F.wall(u, u + .34, step, step + .3 + k * .35, y, m(L.CONCRETE, 0x5d5248), .6, .85); if (k < .42) F.wall(u + .03, u + .31, step + .95, step + 1.4 + k, y + .004, m(L.POSTERS, 0xe9e2d2), .9, .9, [.12, .3 + k * .3]); if (k > .72) F.wall(u + .04, u + .3, step + 1.3, step + 1.62, y + .004, m(L.PANEL, [0xe0b030, 0xd8d0c0, 0x3f7a9a][k * 90 % 3 | 0]), .95); }); } } // dirt at the foot, a poster, a painted number
+  if (S.look && dice(S.b.id + 'feet').is(.6)) { const k = dice(S.b.id + 'foot').of(S.look.feet), y = Math.min(.1, S.dg) + .004; for (let i = 0; i <= n; i++) { const u = Math.min(W - .34, Math.max(0, i * bw - .17)); F.m.hush(() => { F.wall(u, u + .34, step, step + 1.05, y, m(L.PLASTER, k), .8, .95); F.wall(u, u + .34, step + 1.05, head, y, m(L.PLASTER, 0xe6e2d6), .95, .9); }); } } // blue feet and white above, as before many shops of the bike market
   for (const { i, k: bays, real } of units) {
     const q = dice(S.b.id + ':' + e.a[0] + i), grp = real ? groupOf(real.kind) : pickKind(S, q, MIX[zone]), id = real ? G.shops[real.id] : pickSign(S, S.b.row && grp === 'auto' ? G.group.row : G.group[grp], F, (i + bays / 2) * bw, 0), a = i * bw + .17, z = (i + bays) * bw - .17, bank = grp === 'bank' || grp === 'hotel', type = real?.front, first_ = S.own ??= id, ware = waresOf(grp, G.group[grp], id, real);
-    const open = (e.inner ?? 9) < .6 ? false : ware[2] === 'atm' ? true : type === 'glass' || type === 'stall' ? true : type === 'shutter' ? q.is(.6) : real || /food|tea|grocery|health/.test(grp) ? q.is(.72) : q.is(S.b.row ? .86 : .42), w = z - a, room = gh - head - .18, full = w + .26, sh = Math.min(room, full / 3.4), sw = Math.min(full, sh * 4.4), D = Math.max(.04, stand > .5 ? stand : Math.min(most, q.of([.16, .24, .34])));
+    const open = (e.inner ?? 9) < .6 ? false : ware[2] === 'atm' ? true : type === 'glass' || type === 'stall' ? true : type === 'shutter' ? q.is(.6) : real || /food|tea|grocery|health/.test(grp) ? q.is(.72) : q.is(S.b.row ? .86 : S.look ? .66 : .42), w = z - a, room = gh - head - .18, full = w + .26, sh = Math.min(room, full / 3.4), sw = Math.min(full, sh * 4.4), D = Math.max(.04, stand > .5 ? stand : Math.min(most, q.of([.16, .24, .34])));
     // sign band: the board's own colour fills the whole bay
     const bg = parseInt(G.rects[id][4].slice(1), 16); const lit = real ? q.is(.8) : q.is(.62), y0 = head + .04 + (room - sh) / 2; F.box(a - .15, z + .15, head + .02, gh - .13, .02, D, m(L.PANEL, shade(bg, .92)), lod ? 'blu' : 'b', 1); { const wide = Math.min(full, sh * 5.2), mid = (a + z) / 2, r = G.rects[id], g = lit ? 90 : 14, dd = D + (lod ? .03 : .012), end = k => Object.assign(r.slice(), { 0: r[0] + k, 2: 1, id: r.id }); F.sign(mid - wide / 2, mid + wide / 2, y0, y0 + sh, dd, r, g); if (full - wide > .1) { F.sign(mid - full / 2, mid - wide / 2, y0, y0 + sh, dd, end(1), g); F.sign(mid + wide / 2, mid + full / 2, y0, y0 + sh, dd, end(r[2] - 2), g); } }
     const strip = dice('strip' + S.b.id + i + e.a[0]), sc_ = shade(bg, 1.25); if (strip.is(.34) && S.D > .3) { const k = m(L.METAL, strip.of(NEON), atNight(.85)); F.m.hush(() => { F.box(a - .1, z + .1, gh - .16, gh - .12, D, D + .03, k, lod ? 'bulrt' : 'bu'); if (strip.is(.5)) F.box(a - .1, z + .1, head + .01, head + .045, D, D + .03, k, lod ? 'bulrt' : 'bt'); }); }
@@ -274,9 +287,9 @@ function shops(F, e, W, n, bw, gh, S) {
       else if (dep > 1.15 && !ware[2]) { F.box(a + .15, z - 1, step, step + .95, -.95, -.35, m(q.is(.5) ? L.TILE : L.WOOD, q.of([0xd9cdb4, WOOD, accent])), 'b', .9, .6); F.box(a + .1, z - .95, step + .95, step + 1, -1, -.3, m(L.STONE, 0x8d8a86), 'b', 1); }
       if (q.is(.4)) keeper(F, a + w * q.in(.25, .6), step, -dep * (ware[2] && ware[2] !== 'desk' ? .3 : .72), q); });
     }); if (lod) F.wall(a, z, head - .5, head, -.2, m(L.PLASTER, 0x3a342e), .6);
-    F.m.quiet--; if (Dg - D > .85 && q.is(/food|tea|grocery|cloth|auto/.test(grp) ? .7 : .45)) P.awning(F, a, z, head + .02, D, q, lod, Dg - D - .02);
+    F.m.quiet--; if (Dg - D > .85 && q.is(S.look ? .8 : /food|tea|grocery|cloth|auto/.test(grp) ? .7 : .45)) P.awning(F, a, z, head + .02, D, q, lod, Dg - D - .02, !(e.low < Dg));
     if (!lod && Dg > .35 && !(ware[2] && ware[2] !== 'plates' && /home|office|health|phone/.test(grp))) F.m.fine(() => P.hanging(F, a, z, head - .02, Math.min(.12, Dg - .2), grp, strip));
-    if (!lod && Dg > .9) F.m.fine(() => P.goods(F, a, z, .95, grp, q, Dg, ware[2]));
+    if (!lod && Dg > .9) F.m.fine(() => P.goods(F, a, z, .95, grp, q, Math.min(Dg, e.low ?? 9), ware[2]));
   }
 }
 
@@ -288,7 +301,7 @@ function shopDepth(F, a, z, deep, rooms) {
 }
 const warmth = (g, bank) => bank ? 0x8f8c80 : g === 'health' || g === 'phone' ? 0xaab8c8 : g === 'food' || g === 'tea' || g === 'jewel' ? 0xffb868 : 0xffd2a0;
 /** neighbouring shops sell different things */
-function pickKind(S, q, list) { if (S.b.trade && q.is(S.b.row ? .85 : .55)) return S.b.trade; const seen = S.sells ??= []; let k = q.of(list); for (let i = 0; i < 5 && seen.slice(-3).includes(k); i++) k = q.of(list); seen.push(k); return k; }
+function pickKind(S, q, list) { if (S.look) return q.is(.84) && S.b.trade ? S.b.trade : q.of(S.look.mix); if (S.b.trade && q.is(S.b.row ? .85 : .55)) return S.b.trade; const seen = S.sells ??= []; let k = q.of(list); for (let i = 0; i < 5 && seen.slice(-3).includes(k); i++) k = q.of(list); seen.push(k); return k; }
 
 function houseBase(F, W, n, bw, gh, S) {
   const { R, lod } = S; F.wall(0, W, 0, gh, 0, S.skin, .55, .9); F.box(0, W, 0, .6, 0, .06, m(L.STONE, 0x8f857a), 'bu', .8, .5); const door = R() * n | 0;
@@ -307,7 +320,7 @@ function roof(mesh, poly, E, main, S) {
   const kind = lod === 2 || b.civic || b.low ? 'solid' : R.of(['solid', 'solid', 'jali', 'rail', main?.len > 6.5 ? 'solid' : 'steps', 'broken', 'broken']);
   if (lod < 2) for (const e of E) { const h = top - e.g; if ((e.hide ?? 0) > h + ph) continue; const F = new Frame(mesh, e.a[0], y, e.a[1], e.rx, e.rz), cap = m(L.PLASTER, S.trim), solid = kind === 'solid' || kind === 'steps' || !e.street;
     if (kind === 'broken' && e.street) { const q = dice(b.id + 'top' + e.a[0]); for (let u = 0; u < e.len - .02;) { let w = q.in(.8, 2.8); if (e.len - u - w < .5) w = e.len - u; F.box(u, u + w, 0, q.of(b.low ? [.18, .4, .6] : [.18, .4, .65, .85, 1, 1.05]), u < .3 || u + w > e.len - .3 ? -.04 : -.16, 0, q.is(.45) ? pm : m(L.BRICK, shade(S.wall, .82)), 'u', 1); u += w; } continue; } // bricks have fallen out
-    F.wall(0, e.len, 0, solid ? ph : .3, 0, pm, .9, 1); if (e.len < 1) continue; F.box(0, e.len, solid ? ph : .3, (solid ? ph : .3) + .08, -.08, .06, cap, 'u', 1); if (lod === 0 && solid) F.m.hush(() => F.m.face([F.at(e.len, 0, -.08), F.at(0, 0, -.08), F.at(0, ph, -.08), F.at(e.len, ph, -.08)], [[0, 0], [1, 0], [1, -.3], [0, -.3]], pm.c, .8, L.PLASTER)); if (solid && kind !== 'steps' || !e.street) continue;
+    F.wall(0, e.len, 0, solid ? ph : .3, 0, pm, .9, 1); if (e.len < 1 || lod && S.look && !e.street) continue; F.box(0, e.len, solid ? ph : .3, (solid ? ph : .3) + .08, -.08, .06, cap, 'u', 1); if (lod === 0 && solid) F.m.hush(() => F.m.face([F.at(e.len, 0, -.08), F.at(0, 0, -.08), F.at(0, ph, -.08), F.at(e.len, ph, -.08)], [[0, 0], [1, 0], [1, -.3], [0, -.3]], pm.c, .8, L.PLASTER)); if (solid && kind !== 'steps' || !e.street) continue;
     if (kind === 'steps') { const q = Math.min(3.4, e.len * .5), u = (e.len - q) / 2; F.box(u, u + q, ph, ph + .55, -.08, .04, pm, 'u', 1); F.box(u + q * .22, u + q * .78, ph + .55, ph + 1.05, -.08, .04, pm, 'u', 1); F.box(u + q * .2, u + q * .8, ph + 1.05, ph + 1.13, -.1, .06, cap, '', 1); }
     else if (kind === 'jali') { F.m.hush(() => { F.wall(0, e.len, .38, ph, -.02, m(L.JALI, 0xffffff), 1, 1, [Math.max(1, Math.round(e.len / .8)), 1]); F.m.face([F.at(e.len, .38, -.1), F.at(0, .38, -.1), F.at(0, ph, -.1), F.at(e.len, ph, -.1)], [[0, 1], [e.len / .8, 1], [e.len / .8, 0], [0, 0]], 0xffffff, .8, L.JALI); }); F.box(0, e.len, ph, ph + .09, -.1, .05, cap, '', 1); }
     else railing(F, 0, e.len, .38, -.02, S, 'bars', ph - .3);
@@ -318,7 +331,7 @@ function roof(mesh, poly, E, main, S) {
   const e = main ?? E.slice().sort((x, z) => z.len - x.len)[0], cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cz = poly.reduce((s, p) => s + p[1], 0) / poly.length, F = new Frame(mesh, cx, y, cz, e.rx, e.rz), small = Math.min(e.len, Math.abs(area(poly)) / e.len);
   if (small < 3) return;
   const at = (hw, hd = hw) => { for (let k = 0; k < 9; k++) { const u = R.in(-.4, .4) * e.len, d = R.in(-.4, .34) * small; if ([[0, 0], [hw, hd], [-hw, hd], [hw, -hd], [-hw, -hd], [hw, 0], [-hw, 0], [0, hd], [0, -hd], [hw * .5, hd], [-hw * .5, hd], [hw * .5, -hd], [-hw * .5, -hd]].every(([a, c]) => { const p = F.at(u + a, 0, d + c); return inside(poly, p[0], p[2]); }) && !poly.some(p => { const x = p[0] - cx, z = p[1] - cz; return Math.abs(x * e.rx + z * e.rz - u) < hw && Math.abs(z * e.rx - x * e.rz - d) < hd; })) return [u, d]; } return null; }; // the whole thing must stand on the roof
-  let q; const lo = lod > 0;
+  let q; const lo = lod > 0 || !!S.look; // roofs of the narrow town streets are hardly seen from the saddle
   if (R.is(.62) && small > 6 && (q = at(1.9, 1.8))) { const w = R.in(2.2, 3.2), g = F.sub(q[0], 0, q[1]), h = 2.5; g.box(-w / 2, w / 2, 0, h, -1.5, 1.5, m(L.PLASTER, shade(S.wall, .93)), 'u', 1, .75); g.box(-w / 2 - .2, w / 2 + .2, h, h + .14, -1.7, 1.7, m(L.CONCRETE, 0xa39a8e), '', 1); if (!lo) g.wall(-.4, .5, 0, 2, 1.52, m(L.WOOD, 0x5f7a6c)); if (R.is(.6)) P.tank(g.sub(R.in(-.2, .2), h + .14, 0), R, lo); }
   const tanks = R.of([1, 1, 2, 3]); for (let i = 0; i < tanks; i++) if (q = at(1.05)) P.tank(F.sub(q[0], 0, q[1]), R, lo);
   if (lod === 2) return;

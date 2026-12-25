@@ -90,9 +90,10 @@ Read from street pictures of February to September 2026. Sizes are good to about
 | Traffic light, height limit gate | 11345, 12196 | places | exact height |
 | Green footbridge (`bridge.js`) | 11300 | place, colour | stairs |
 | NDMA gate, long white halls, Tulip hall (`halls.js`) | 11120, 11790, 12026 | places, colours | the sides away from the road |
-| Legend Hotel, white wedding hall, white hotel, Ramada (`chowk.js`) | 12655, 12703, 12820, 12935 | places, fronts | name of the white hotel, not shown |
+| Legend Palace (the map still says DreamLand hotel), white wedding hall, white hotel, Ramada (`chowk.js`) | 12655, 12703, 12820, 12935 | places, fronts | name of the white hotel, not shown |
 | Police hut, hoardings | 12988, 12850 | places | backs |
 | Club house behind the hedge | 14385 | place | shape |
+| Shell at Rawal Chowk (`fuel.js`), seen from the ramp | 12421 right, 154 m | place on the map | all sizes |
 | Shell at Club Road (`fuel.js`) | 14735 | place on the map | all sizes |
 
 Not built: the "Kashmir" letters at 14638, the towers of One Constitution Avenue (plain blocks), the entrance of Ankara Park, bus stops, mosques. No clear picture was found.
