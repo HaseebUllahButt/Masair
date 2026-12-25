@@ -66,7 +66,11 @@ export async function cityMaterial(ctx) {
           else if ( vB.x == 24.0 ) { float r = roll( floor( vA.xy ) + k * 3.0 ); if ( r < 0.30 ) totalEmissiveRadiance += bulb( floor( r * 19.0 ) ) * vB.z * 0.8 * smoothstep( 0.055, 0.03, lum ); }
           else totalEmissiveRadiance += baseC * vB.z * ( k > 5.5 && k < 6.5 ? mix( 9.0 * smoothstep( 0.34, 0.16, abs( fract( vA.y * 9.0 ) - 0.5 ) ), 3.0, smoothstep( 8.0, 30.0, farOff ) ) : 4.5 ); }`);
   };
-  m.customProgramCacheKey = () => 'pindi-city'; m.userData.uniforms = u; return m;
+  m.customProgramCacheKey = () => 'pindi-city';
+  // Material.clone JSON-encodes enumerable userData, including texture
+  // pixels. Trees, people and birds explicitly share this object instead.
+  Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true });
+  return m;
 }
 
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
