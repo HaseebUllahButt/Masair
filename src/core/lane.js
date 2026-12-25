@@ -42,12 +42,13 @@ export function shortLane(renderer) {
   const extra = g => (g.attributes.color?.itemSize === 4 ? 1 : 0) + (g.attributes.tangent ? 2 : 0);
   const forget = e => { const t = e.target; stats.dead++; for (const q of t.lane ?? []) { q.dead = true; for (const a of q.lists) buffers.delete(own(a)); if (q.im) buffers.delete(own(q.im)); if (q.ic) buffers.delete(own(q.ic)); } t.lane = undefined; };
 
+  const MAY_MISS = new Set(['aSlot', 'uv', 'color']); // a shader of a whole family (share.js) has lists that this shape may not have
   /** remember how this shape was set up by three.js, right after its first draw */
   function learn(holder, object, g) {
     const m = g.morphAttributes; if (m.position || m.normal || m.color || g.isInstancedBufferGeometry || !theirs) return;
     const ix = g.index; let type = 0, size = 1;
     if (ix) { if (ix.isGLBufferAttribute) { type = ix.type; size = ix.elementSize; } else { size = ix.array?.BYTES_PER_ELEMENT ?? ix.bytes; /* freed after the upload: city/material.js noted it */ type = size === 4 ? gl.UNSIGNED_INT : size === 2 ? gl.UNSIGNED_SHORT : 0; if (!type) return; } }
-    const names = [], lists = [], used = prog.getAttributes(); for (const n in used) if (used[n].location >= 0) { const a = g.attributes[n]; if (a) { names.push(n); lists.push(a); } else if (n !== 'instanceMatrix' && n !== 'instanceColor' && n !== 'aSlot') return; }
+    const names = [], lists = [], used = prog.getAttributes(); for (const n in used) if (used[n].location >= 0) { const a = g.attributes[n]; if (a) { names.push(n); lists.push(a); } else if (!MAY_MISS.has(n)) return; }
     if (!holder.lane) { holder.lane = []; if (!holder.laneOut) { holder.laneOut = true; holder.addEventListener('dispose', forget); } }
     const e = { prog, vao: theirs, g, ix, type, size, names, lists, im: object.instanceMatrix, ic: object.instanceColor, extra: extra(g), dead: false }, i = holder.lane.findIndex(q => q.prog === prog); sources(object, g); if (i < 0) holder.lane.push(e); else { holder.lane[i].dead = true; holder.lane[i] = e; }
   }
@@ -137,12 +138,17 @@ export function shortLane(renderer) {
     map.receiveShadow?.setValue(gl, object.receiveShadow); R.p.receiveShadow = object.receiveShadow; theirsOld = true; stats.cooked++;
   }
 
+  /** many at once. A shader that plain things use too gets their places from a small picture (share.js) */
+  function crowd(e, o, from, n) {
+    if (!o.count) return; const own = prog.many !== null; if (own) { mine = true; renderer.many(prog, o); mine = false; }
+    if (e.ix) gl.drawElementsInstanced(gl.TRIANGLES, n, e.type, from * e.size, o.count); else gl.drawArraysInstanced(gl.TRIANGLES, from, n, o.count); if (own) renderer.many(prog, null); info.update(n, gl.TRIANGLES, o.count);
+  }
   function emit(e, object, g, k, from, n) {
     if (k > 2) { const u = prog.getUniforms().map, T = slots.textures; if (k === 3) { u.batchingTexture.setValue(gl, object._matricesTexture, T); u.batchingIdTexture.setValue(gl, object._indirectTexture, T); } else { u.bindMatrix.setValue(gl, object.bindMatrix); u.bindMatrixInverse.setValue(gl, object.bindMatrixInverse); u.boneTexture.setValue(gl, object.skeleton.boneTexture, T); } }
     if (view) place(view, object.modelViewMatrix); if (normal) normal.setValue(gl, object.normalMatrix); if (model) place(model, object.matrixWorld);
     if (bound !== e.vao) { bind(e.vao); bound = e.vao; }
     if (k === 3) { const c = object._multiDrawCount; if (!c) return; multi.multiDrawElementsWEBGL(gl.TRIANGLES, object._multiDrawCounts, 0, e.type, object._multiDrawStarts, 0, c); let all = 0; for (let i = 0; i < c; i++) all += object._multiDrawCounts[i]; info.update(all, gl.TRIANGLES, 1); return; }
-    if (k === 1 || k === 2) { if (!object.count) return; if (e.ix) gl.drawElementsInstanced(gl.TRIANGLES, n, e.type, from * e.size, object.count); else gl.drawArraysInstanced(gl.TRIANGLES, from, n, object.count); info.update(n, gl.TRIANGLES, object.count); }
+    if (k === 1 || k === 2) crowd(e, object, from, n);
     else { if (e.ix) gl.drawElements(gl.TRIANGLES, n, e.type, from * e.size); else gl.drawArrays(gl.TRIANGLES, from, n); info.update(n, gl.TRIANGLES, 1); }
   }
 
@@ -181,7 +187,7 @@ export function shortLane(renderer) {
     if (shifted) { const w = o.matrixWorld.elements, x = w[12], y = w[13], z = w[14]; if (view) { near[12] = v[0] * x + v[4] * y + v[8] * z + v[12]; near[13] = v[1] * x + v[5] * y + v[9] * z + v[13]; near[14] = v[2] * x + v[6] * y + v[10] * z + v[14]; view.cache[0] = NaN; gl.uniformMatrix4fv(view.addr, false, near); } if (model) { far[12] = x; far[13] = y; far[14] = z; model.cache[0] = NaN; gl.uniformMatrix4fv(model.addr, false, far); } if (normal && sentN !== normal) { normal.setValue(gl, N); sentN = normal; } }
     else { if (view || normal) o.modelViewMatrix.multiplyMatrices(V, o.matrixWorld); if (view) place(view, o.modelViewMatrix); if (normal) { normal.setValue(gl, o.normalMatrix.getNormalMatrix(o.modelViewMatrix)); sentN = null; } if (model) place(model, o.matrixWorld); }
     if (bound !== rec.vao) { bind(rec.vao); bound = rec.vao; }
-    if (k !== 0) { if (!o.count) return; if (rec.ix) gl.drawElementsInstanced(gl.TRIANGLES, n, rec.type, from * rec.size, o.count); else gl.drawArraysInstanced(gl.TRIANGLES, from, n, o.count); info.update(n, gl.TRIANGLES, o.count); }
+    if (k !== 0) crowd(rec, o, from, n);
     else { if (rec.ix) gl.drawElements(gl.TRIANGLES, n, rec.type, from * rec.size); else gl.drawArrays(gl.TRIANGLES, from, n); info.update(n, gl.TRIANGLES, 1); }
   }
   const ready = (R, m, scene) => R.live && R.version === m.version && R.epoch === stats.epoch && R.uniforms === R.p.uniforms && !m.uniformsNeedUpdate && (!slots || slots.moved === R.moved) && (scene === null || (R.fog === scene.fog || !m.fog) && (R.sky === scene.environment || m.isShaderMaterial)) && same(R) && pictures(R);

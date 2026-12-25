@@ -1,7 +1,6 @@
 import * as T from 'three';
-import { shared } from '../look/shared.js';
+import { solid } from '../look/solid.js';
 import { numbered } from '../core/steady.js';
-import { plainWhite } from '../core/white.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const V = (...a) => new T.Vector3(...a);
@@ -50,24 +49,8 @@ export function material(name) {
       }
   }
   if (name.startsWith('sign|') && painting) { const [, title, urdu, bg] = name.split('|'); opts.map = painting('sign', { title, urdu, bg }); }
-  const m = new T.MeshStandardMaterial(opts); if (name === 'concrete') m.tiny = ''; else if (name === 'body') m.tiny = 'SKY ROUND';
-  const stationSign = name.endsWith('|#103960');
-  if (stationSign || name === 'stationGlass' || name === 'tintedStationGlass') {
-    // Emission uses the shop lamp fade. The small white atlas corner is for tubes.
-    // Signs and windows have the same fragment shader, to the letter: the card makes the second one in 10 ms, not 120.
-    const glow = { value: stationSign ? new T.Vector4(0, 0, 0, 1) : new T.Vector4(.47, .245, .093, 0) };
-    m.tiny = 'SKY ROUND';
-    m.map ??= plainWhite();
-    m.onBeforeCompile = shader => {
-      shader.uniforms.metroLamps = shared.lamps;
-      shader.uniforms.metroGlow = glow;
-      shader.fragmentShader = '#undef OPAQUE\nuniform float metroLamps; uniform vec4 metroGlow;\n' + shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n totalEmissiveRadiance += metroLamps * (metroGlow.rgb + metroGlow.w * diffuseColor.rgb * (vMapUv.x < .03 && vMapUv.y < .05 ? 5.0 : 1.35));'
-      );
-    };
-    m.customProgramCacheKey = () => 'metroLit';
-  }
+  // At night the glass of a station shines warm, and its signs shine in their own colours, the tubes in the white corner of the picture most
+  const m = solid(new T.MeshStandardMaterial(opts), name === 'concrete' ? { sky: false } : name.endsWith('|#103960') ? { glow: [0, 0, 0, 1.35, 5] } : name === 'stationGlass' || name === 'tintedStationGlass' ? { glow: [.47, .245, .093, 0, 0] } : {});
   materials.set(name, m);
   return m;
 }

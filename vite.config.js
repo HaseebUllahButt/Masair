@@ -58,6 +58,19 @@ const numbered = {
     try { execFileSync(process.execPath, [new URL('tools/still.mjs', import.meta.url).pathname, numbered.out], { stdio: 'inherit', timeout: 300000 }); } catch (e) { console.warn('The street picture was not made anew, the saved one stays:', e.message); } },
 };
 
+// Two lines for three.js, so that several materials can share one shader (src/core/share.js). The files of the package stay as they are.
+const sharing = {
+  name: 'shared-shaders', transform: { filter: { id: /three[\\/]build[\\/]three\.module\.js/ }, handler(code) {
+    for (const [a, b] of [
+      ['customProgramCacheKey: material.customProgramCacheKey()\n\n\t\t};', "$&\n\t\tif ( typeof material.tune === 'function' ) { const was = { ...parameters }; material.tune( parameters, object ); parameters.was = was; }"],
+      ['const program = setProgram( camera, scene, geometry, material, object );', '$&\n\t\t\t_this.many?.( program, object.isInstancedMesh ? object : null, textures );'],
+      ['renderer.renderInstances( drawStart, drawCount, object.count );', '$& _this.many?.( program, null );'],
+      ['function updateCommonMaterialProperties( material, parameters ) {', '$&\n\t\t\tparameters = parameters.was ?? parameters;'],
+    ]) { if (code.split(a).length !== 2) throw new Error('three.js changed, look at the plugin shared-shaders: ' + a); code = code.replace(a, () => b.replace('$&', a)); }
+    return { code, map: null };
+  } },
+};
+
 // three.js itself: the page and the workers read the same file. Before, each kind of worker carried its own copy.
 const core = {
   name: 'one-three', apply: 'build', enforce: 'pre',
@@ -98,8 +111,9 @@ const firstPlan = {
 
 export default defineConfig({
   base: './',
-  plugins: [freshMap, numbered, core, coreFile, early, firstPlan],
+  plugins: [freshMap, numbered, sharing, core, coreFile, early, firstPlan],
   define: { __AVIF__: JSON.stringify(packed()) },
+  optimizeDeps: { rolldownOptions: { plugins: [sharing] } }, // the dev server packs three.js by itself
   // the map helpers rewrite many files in public/: do not reload riders' pages for that
   server: { port: 5200, strictPort: true, watch: { ignored: ['**/public/map/**', '**/shots/**', '**/tools/**', '**/docs/**'] } },
   worker: { format: 'es', plugins: () => [workerBase, core, firstPlan] },

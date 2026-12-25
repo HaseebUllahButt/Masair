@@ -3,20 +3,24 @@
 // big pages on the graphics card. Each point carries the number of its piece (the unused fourth byte of its normal),
 // and the shader looks up the place of that piece. So flat.js draws all pieces of a page with one call.
 // For three.js a piece stays a normal shape: its lists are those of the page, and its draw range is its own part.
+import { MANY } from './share.js';
 import { BufferGeometry, GLBufferAttribute, Mesh, MeshBasicMaterial, Sphere } from 'three';
 
 export const SLOTS = 64; // places in one page: small enough for old phones, which have room for 256 rows of numbers in a shader
 const POINTS = 131072, INDICES = 393216, good = new WeakSet();
-const HEAD = `#if ! defined( USE_INSTANCING ) && ! defined( USE_BATCHING )
-attribute vec4 aSlot; uniform float pieces; uniform vec4 pieceV[ ${SLOTS} ]; uniform vec4 pieceW[ ${SLOTS} ];
-mat4 pieceView() { return pieces > 0.5 ? mat4( viewMatrix[ 0 ], viewMatrix[ 1 ], viewMatrix[ 2 ], pieceV[ int( aSlot.w + 0.5 ) ] ) : modelViewMatrix; }
-mat4 pieceWorld() { return pieces > 0.5 ? mat4( vec4( 1.0, 0.0, 0.0, 0.0 ), vec4( 0.0, 1.0, 0.0, 0.0 ), vec4( 0.0, 0.0, 1.0, 0.0 ), pieceW[ int( aSlot.w + 0.5 ) ] ) : modelMatrix; }
+const HEAD = `#if defined( MANY_WAYS ) || ! defined( USE_INSTANCING ) && ! defined( USE_BATCHING )
+#ifndef MANY_WAYS
+uniform float pieces;
+#endif
+attribute vec4 aSlot; uniform vec4 pieceV[ ${SLOTS} ]; uniform vec4 pieceW[ ${SLOTS} ];
+mat4 pieceView() { return pieces == 1.0 ? mat4( viewMatrix[ 0 ], viewMatrix[ 1 ], viewMatrix[ 2 ], pieceV[ int( aSlot.w + 0.5 ) ] ) : modelViewMatrix; }
+mat4 pieceWorld() { return pieces == 1.0 ? mat4( vec4( 1.0, 0.0, 0.0, 0.0 ), vec4( 0.0, 1.0, 0.0, 0.0 ), vec4( 0.0, 0.0, 1.0, 0.0 ), pieceW[ int( aSlot.w + 0.5 ) ] ) : modelMatrix; }
 #define modelViewMatrix pieceView()
 #define modelMatrix pieceWorld()
 #endif
 `;
 /** for onBeforeCompile: this shader can draw pieces of a page */
-export const withPieces = s => { s.vertexShader = HEAD + s.vertexShader; };
+export const withPieces = s => { s.vertexShader = (s.all ? MANY : '') + HEAD + s.vertexShader; }; // all: core/share.js
 /** says so for the material */
 export const forPieces = m => { good.add(m); return m; };
 export const knowsPieces = m => good.has(m);

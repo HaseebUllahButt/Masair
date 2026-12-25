@@ -76,7 +76,7 @@ Keep the main city plots. The builder checks those plots against the new roads.
 
 `src/landmarks/town/waiting.js` lists the modelled places whose street is not open yet.
 `city.mjs` adds their walls and free ground to the claims, so the builder cuts or leaves out every guessed house there.
-Build again after a place is added or moved. A place goes to `src/landmarks/town/index.js` when its street opens.
+Build again after a place is added or moved. A place goes to `src/landmarks/town/done.js` when its street opens.
 
 ## Fronts and places
 

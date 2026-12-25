@@ -1,2 +1,2 @@
-// Real places on the town streets that the live game shows. A place moves here from waiting.js when its street opens.
-export default [];
+// The live list. Tests with --draft=1 take index.draft.js instead.
+export { default } from './done.js';

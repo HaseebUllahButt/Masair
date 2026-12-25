@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { entry, kit } from './kit.js';
 import { large } from './large.js';
-import { shared } from '../look/shared.js';
+import { solid } from '../look/solid.js';
 
 const ivory = 0xeee1bf, red = 0xb12c24, teal = 0x116565, iron = 0x364039, ochre = 0xe6a033;
 const glass = 0x264453, shade = 0x232528, steel = 0x9ba19b, wood = 0x90572c;
@@ -26,16 +26,8 @@ export function lightYard(group) {
   for (const m of group.children) {
     if (m.name !== glow && !m.name.startsWith('sign|')) continue;
     // Keep the kit's cached daylight materials unchanged for other models.
-    m.material = m.material.clone();
     const power = m.name === glow ? 1.45 : .68;
-    m.material.onBeforeCompile = shader => {
-      shader.uniforms.faizLamps = shared.lamps;
-      shader.fragmentShader = 'uniform float faizLamps;\n' + shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * faizLamps * ' + power + ';',
-      );
-    };
-    m.material.customProgramCacheKey = () => 'faiz' + power;
+    m.material = solid(m.material.clone(), { glow: [0, 0, 0, power] });
   }
   return group;
 }

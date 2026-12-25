@@ -8,4 +8,4 @@ export function ownDepth(o) {
   o.customDepthMaterial ??= m; return o;
 }
 /** the same material for instanced objects */
-export function forMany(material) { let m = twins.get(material); if (!m) { m = material.clone(); m.name = material.name; if (material.tiny !== undefined) m.tiny = material.tiny; /* clone() leaves it out, and that makes a second, longer shader */ twins.set(material, m); } return m; }
+export function forMany(material) { let m = twins.get(material); if (!m) { m = material.again?.() ?? material.clone(); m.name = material.name; m.tiny ??= material.tiny; /* clone() leaves it out, and that makes a second, longer shader */ twins.set(material, m); } return m; }
