@@ -15,14 +15,24 @@ export async function createGround(ctx) {
   };
   worker.onerror = e => console.error('ground worker', e.message);
   const wanted = [];
+  let lastX, lastZ, lastView, next = 0;
   function update(pos, view = ctx.quality.view, burst = false) {
-    const cx = Math.floor(pos.x / S), cz = Math.floor(pos.z / S), R = Math.ceil(view / S); wanted.length = 0;
-    for (let i = cx - R; i <= cx + R; i++) for (let j = cz - R; j <= cz + R; j++) {
-      const id = `${i}_${j}`; if (!ids.has(id) && ids.size) continue; const d = Math.hypot((i + 0.5) * S - pos.x, (j + 0.5) * S - pos.z) - S * 0.6; if (d < view) wanted.push([d, id]);
+    // Keep draining the queue even at a stop. Rebuild the sorted list only
+    // after eight metres or a change of draw distance.
+    if (lastView !== view || (pos.x-lastX)**2 + (pos.z-lastZ)**2 >= 64) {
+      lastX = pos.x; lastZ = pos.z; lastView = view; next = 0;
+      const cx = Math.floor(pos.x / S), cz = Math.floor(pos.z / S), R = Math.ceil(view / S); wanted.length = 0;
+      for (let i = cx - R; i <= cx + R; i++) for (let j = cz - R; j <= cz + R; j++) {
+        const id = `${i}_${j}`; if (!ids.has(id) && ids.size) continue; const d = Math.hypot((i + 0.5) * S - pos.x, (j + 0.5) * S - pos.z) - S * 0.6; if (d < view) wanted.push([d, id]);
+      }
+      wanted.sort((a, b) => a[0] - b[0]);
+      for (const [id, c] of live) { if (!c.done) continue; const [i, j] = id.split('_').map(Number), d = Math.hypot((i + 0.5) * S - pos.x, (j + 0.5) * S - pos.z) - S * 0.6; if (d > view + 220) { live.delete(id); for (const f of listeners.drop) f(c); if (c.group) { c.group.removeFromParent(); c.group.traverse(o => o.isMesh && o.geometry.dispose()); } } }
     }
-    wanted.sort((a, b) => a[0] - b[0]);
-    for (const [, id] of wanted) if (!live.has(id) && busy < 3) { live.set(id, { id, done: false }); busy++; worker.postMessage(id); }
-    for (const [id, c] of live) { if (!c.done) continue; const [i, j] = id.split('_').map(Number), d = Math.hypot((i + 0.5) * S - pos.x, (j + 0.5) * S - pos.z) - S * 0.6; if (d > view + 220) { live.delete(id); for (const f of listeners.drop) f(c); if (c.group) { c.group.removeFromParent(); c.group.traverse(o => o.isMesh && o.geometry.dispose()); } } }
+    while (next < wanted.length && busy < 3) {
+      const id = wanted[next++][1];
+      if (live.has(id)) continue;
+      live.set(id, {id, done:false}); busy++; worker.postMessage(id);
+    }
     // while riding, one new mesh per frame and a rest between, so nothing stutters
     if (!burst) { if (parts.length) { parts.shift()(); return true; } if (rest-- > 0) return false; } else while (parts.length) parts.shift()();
     let n = 0; while (queue.length && (burst || n < 1)) {
