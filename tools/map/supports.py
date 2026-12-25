@@ -123,15 +123,26 @@ for p,q in zip(track,track[1:]):
                 if best<7:break
             assert best<math.inf
             supports.append(placement)
+        # Saddar video and the Committee Chowk shop frontage show a
+        # single west pier here. Keep its surveyed side and along-track shift.
+        index=len(supports)-1
+        saddar=2<=index<=9
+        if saddar or index==98:
+            along,*legs=supports[-1]
+            west=next(t for t in legs if t>0)
+            supports[-1]=[along,west]
         along,*legs=supports[-1]
         assert legs
         span=7 if any(math.hypot(x+along*math.sin(angle)-st['x'],z+along*math.cos(angle)-st['z'])<50 for st in metro['stations']) else 2.7
         lo,hi=min(-span,*legs)-.85,max(span,*legs)+.85
-        beam=Polygon([(x+u*math.cos(angle)+(along+v)*math.sin(angle),z-u*math.sin(angle)+(along+v)*math.cos(angle)) for u,v in [(lo,-1.1),(hi,-1.1),(hi,1.1),(lo,1.1)]])
+        depth=1.1
+        if saddar:
+            lo,hi,depth=-4.51,11.11,1.24
+        beam=Polygon([(x+u*math.cos(angle)+(along+v)*math.sin(angle),z-u*math.sin(angle)+(along+v)*math.cos(angle)) for u,v in [(lo,-depth),(hi,-depth),(hi,depth),(lo,depth)]])
         zone('beam',beam,y)
         zones[-1].update(y0=round(y-3.9,2),y1=round(y-1.45,2))
         for t in legs:
-            thin=len(legs)==1 and abs(legs[0])<=1.5
+            thin=saddar or (len(legs)==1 and abs(legs[0])<=1.5)
             r=.70 if thin else .95
             depth=1.18 if thin else .99
             poly=Polygon([(x+(t+u)*math.cos(angle)+(along+v)*math.sin(angle),z-(t+u)*math.sin(angle)+(along+v)*math.cos(angle)) for u,v in [(-r,-depth),(r,-depth),(r,depth),(-r,depth)]])
