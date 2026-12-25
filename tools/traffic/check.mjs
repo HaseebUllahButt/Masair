@@ -1,5 +1,6 @@
 // Run with node tools/traffic/check.mjs. Test the data before asking the ride to place vehicles.
 import assert from 'node:assert/strict';
+import { Raycaster, Vector3 } from 'three';
 import { KINDS, WAIT, mixFor, paintFor, CLOTH, dayDensity } from '../../src/ride/mix.js';
 import { MODELS } from '../../src/models/index.js';
 import { cars } from '../../src/models/cars.js';
@@ -53,6 +54,20 @@ console.table(totals);
 // small margin for the 7 cm cells in the distance grid.
 for (const [id, model] of Object.entries(cars)) {
   const group = model.build();
+  // Inward normals push the shadow lookup inside the door. Test the
+  // first surface a ray reaches, including the trim over the paint.
+  for (const g of [group, model.mid()]) {
+    g.updateMatrixWorld();
+    const body = g.getObjectByName('body');
+    for (const s of [-1, 1]) {
+      const ray = new Raycaster(new Vector3(), new Vector3(-s, 0, 0));
+      for (const z of [-0.4, 0, 0.4]) for (const y of [0.45, 0.565, 0.63]) {
+        ray.ray.origin.set(s * 2, y, z);
+        const [hit] = ray.intersectObject(body);
+        assert(hit && hit.face.normal.x * s > 0.8, `${id} inward door at ${s},${y},${z}`);
+      }
+    }
+  }
   const shape = new Shape(group, { floor: true });
   const { min, max } = shape.box;
   assert(shape.at(0, 0.515, 0) < 0, id + ' missing body');

@@ -10,13 +10,24 @@ const grid = (n, a = 0, b = 1) => Array.from({ length: n + 1 }, (_, i) => mix(a,
 const shift = ([x, y, z], dx, dy, dz) => [x + dx, y + dy, z + dz];
 
 // Each strip shares normals across its own bends. Keep hard edges between stamped panels.
-function surface(k, us, vs, point, color, key = 'body', edgeNormal) {
+function surface(k, us, vs, point, color, key = 'body', edgeNormal, reverse = false) {
   if (typeof us === 'number') us = grid(us);
   if (typeof vs === 'number') vs = grid(vs);
   const cols = us.length, g = new T.PlaneGeometry(1, 1, cols - 1, vs.length - 1);
   const p = g.attributes.position;
   for (let j = 0; j < vs.length; j++)
     for (let i = 0; i < cols; i++) p.setXYZ(j * cols + i, ...point(us[i], vs[j]));
+  // A double-sided material turns the visible normal towards the eye.
+  // The shadow lookup uses the original normal. Wind mirrored panels
+  // outwards so the shadow offset clears the paint on both sides.
+  if (reverse) {
+    const a = g.index.array;
+    for (let i = 0; i < a.length; i += 3) {
+      const t = a[i];
+      a[i] = a[i + 1];
+      a[i + 1] = t;
+    }
+  }
   g.computeVertexNormals();
   if (edgeNormal) {
     const normals = g.attributes.normal, original = new T.Vector3();
@@ -198,6 +209,10 @@ const heads = {
 function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
   const k = vehicle(low, paint), { box, rod } = k;
   const panel = (...a) => surface(k, ...a);
+  const reversed = (u, v, point, color, key, normal) => surface(k, u, v, point, color, key, normal, true);
+  // The default grid faces +X on a flank and -Z on an end.
+  const flank = s => s < 0 ? reversed : panel;
+  const endPanel = d => d > 0 ? reversed : panel;
   const mehran = id === 'mehran', old = id === 'oldcorolla', alto = id === 'alto';
   const city = id === 'city', corolla = id === 'corolla', wagon = id === 'wagonr';
   const civic = id === 'civic', bolan = id === 'bolan', every = id === 'every', hiace = id === 'hiace';
@@ -268,6 +283,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
     [-1, -0.945, -0.872, -0.774, -0.657, -0.427, -0.309, 0, 0.309, 0.427, 0.657, 0.774, 0.872, 0.945, 1];
   for (const d of sides) {
     if (pickup && d < 0) continue;
+    const panel = endPanel(d);
     const top = belt(zEnd(d));
     const levels = low ? [sill, 0.32, 0.493, ledgeY - 0.018, ledgeY + 0.018, top] : [
       sill, sill + 0.041, 0.292, 0.475, 0.524, ledgeY - 0.018, ledgeY + 0.018, ledge,
@@ -288,7 +304,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
         panel(stations, 1, (q, v) => nose(d, q, edge - 0.043 + 0.013 * v, 0.043), 0x4b4b50);
         for (const sign of sides) {
           const length = Math.min(d < 0 ? 0.245 : 0.106, Math.abs(zEnd(d) - (d < 0 ? back : front)) - lip - 0.018);
-          panel(
+          flank(-sign * d)(
             2, 5,
             (u, v) => side(
               sign, zEnd(d) - d * u * length, mix(sill, edge, v), 0.021 + 0.018 * Math.sin(pi * v) - 0.017 * u ** 3),
@@ -302,6 +318,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
   }
   // Arch lip, recessed well, then the rolled outer surface of each wing.
   for (const s of sides) {
+    const panel = flank(s);
     let start = pickup ? -l + 0.08 : zEnd(-1);
     const solid = (a, b) => panel(
       low ? 1 : 2, low ? 1 : 4, (u, v) => side(s, mix(a, b, u), mix(sill, ledge, v)), paint, 'body',
@@ -338,7 +355,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
       }, paint);
       for (const d of sides) {
         const at = z + d * (lip + end);
-        panel(1, 2, (u, v) => side(s, at - d * (end + 0.019 * (1 - v)) * u, mix(sill, r, v), 0.022 * u * v), paint);
+        flank(-d * s)(1, 2, (u, v) => side(s, at - d * (end + 0.019 * (1 - v)) * u, mix(sill, r, v), 0.022 * u * v), paint);
         if (!low)
           panel(
             1, 2, (u, v) => side(s, at - d * (end + 0.019 * (1 - v)), mix(sill, r, v), 0.022 * v - 0.17 * u), rubber);
@@ -409,6 +426,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
   // lift the glass 3 mm above it. No separate strips at the corners.
   function pane(fn, axis, width, height) {
     const lateral = axis[0] !== 0;
+    const face = sign => lateral ? flank(sign * axis[0]) : endPanel(sign * axis[2]);
     const rows = low ? [0, 0.5, 1] : [0, 0.056, 0.217, 0.5, 0.783, 0.944, 1];
     const span = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));
     const dx = 0.02 / span(fn(0, 0.5), fn(1, 0.5)), dy = 0.02 / span(fn(0.5, 0), fn(0.5, 1));
@@ -425,13 +443,13 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
     if (!low) {
       // Keep the two meshes on identical grid lines. Rescaling the whole
       // backing can make it cross the glass on a tightly curved corner.
-      panel(n, rows, (u, v) => at(u, v), black);
+      face(1)(n, rows, (u, v) => at(u, v), black);
       for (const edge of [0, 1]) {
-        panel(1, rows, (u, v) => at(edge, v, u), black);
-        panel(n, 1, (u, v) => at(u, edge, v), black);
+        face(2 * edge - 1)(1, rows, (u, v) => at(edge, v, u), black);
+        face(2 * edge - 1)(n, 1, (u, v) => at(u, edge, v), black);
       }
     }
-    panel(n, rows, (u, v) => {
+    face(1)(n, rows, (u, v) => {
       const p = at(u, v);
       return low ? p : p.map((value, i) => value + 0.003 * axis[i]);
     }, 0x293e49, low ? 'body' : 'glass');
@@ -439,9 +457,9 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
       const ex = v => edge(v, i) + (2 * i - 1) * pad * dx;
       const ey = v => mix(height - pad * dy, 1 - height + pad * dy, v);
       const color = swift && (lateral && i === 0 || axis[2] === -1) ? black : paint;
-      panel(1, rows, (u, v) => fn(mix(ex(v), i, u), ey(v)), color);
-      panel(n, 1, (u, v) => fn(mix(edge(i, 0) - pad * dx, edge(i, 1) + pad * dx, u), mix(ey(i), i, v)), paint);
-      for (const j of [0, 1]) panel(1, 1, (u, v) => fn(mix(ex(j), i, u), mix(ey(j), j, v)), color);
+      face(2 * i - 1)(1, rows, (u, v) => fn(mix(ex(v), i, u), ey(v)), color);
+      face(2 * i - 1)(n, 1, (u, v) => fn(mix(edge(i, 0) - pad * dx, edge(i, 1) + pad * dx, u), mix(ey(i), i, v)), paint);
+      for (const j of [0, 1]) face(i === j ? 1 : -1)(1, 1, (u, v) => fn(mix(ex(j), i, u), mix(ey(j), j, v)), color);
     }
   }
   for (const d of sides) {
@@ -475,7 +493,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
         box(0, deck + board - 0.012, tail - 0.006, outer * 2, 0.017, 0.016, silver);
       }
     } else if (!van)
-      panel(stations, low ? 1 : 2, (q, v) => {
+      endPanel(d)(stations, low ? 1 : 2, (q, v) => {
         const a = crown(d, q), end = screen(d, q, 0);
         return [
           mix(a[0], end[0], v), mix(a[1], end[1], v) + 0.016 * (1 - q * q) * Math.sin(v * pi), mix(a[2], end[2], v)
@@ -489,6 +507,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
       van ? 0.149 : 0.079);
   }
   for (const s of sides) {
+    const panel = flank(s);
     const begin = van || pickup ? 0.047 : mehran ? 0.136 : sedan ? 0.17 : 0.111;
     const frame = (t, v, off = 0.009) => shift(rail(s, t, v), s * (off + (low ? 0.017 : 0)), 0, 0);
     pane((t, v) => rail(s, t, v), [s, 0, 0], begin, 0.069);
@@ -504,7 +523,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
       const handle = (z) => {
         const y = belt(z) - 0.097;
         const at = (u, v, offset) => side(s, z + u * 0.094, y + v * 0.043, offset);
-        panel(8, 1, (u, v) => at(0.59 * v * Math.cos(2 * pi * u), v * Math.sin(2 * pi * u), 0.007), 0x444850);
+        flank(-s)(8, 1, (u, v) => at(0.59 * v * Math.cos(2 * pi * u), v * Math.sin(2 * pi * u), 0.007), 0x444850);
         panel(
           3, 2,
           (u, v) => at(
@@ -553,7 +572,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
       }
       const mirrorZ = f - 0.176, my = belt(mirrorZ) + 0.069;
       box(s * w, my - 0.031, mirrorZ, 0.168, 0.032, 0.075, black);
-      panel(grid(8, 0, 2 * pi), [-1, -0.74, 0.48, 1], (a, t) => {
+      flank(-s)(grid(8, 0, 2 * pi), [-1, -0.74, 0.48, 1], (a, t) => {
         const radius = 1 - 0.32 * t ** 4;
         return [
           s * (w + 0.076 + 0.093 * Math.cos(a) * radius), my + 0.062 * Math.sin(a) * radius, mirrorZ + 0.066 * t
