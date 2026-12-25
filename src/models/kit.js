@@ -70,7 +70,7 @@ export function material(name) {
     opts.map = new T.CanvasTexture(canvas);
     opts.map.colorSpace = T.SRGBColorSpace;
   }
-  const m = new T.MeshStandardMaterial(opts);
+  const m = new T.MeshStandardMaterial(opts); if (name === 'concrete') m.tiny = ''; else if (name === 'body') m.tiny = 'SKY ROUND';
   const stationSign = name.endsWith('|#103960');
   if (stationSign || name === 'stationGlass' || name === 'tintedStationGlass') {
     // Emission uses the shop lamp fade. The small white atlas corner is for tubes.

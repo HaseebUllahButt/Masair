@@ -7,6 +7,7 @@ import { split, CIVIC } from './plots.js';
 import { area, inside } from './claims.js';
 import { keeper } from './people.js';
 import * as P from './props.js';
+import { waresOf, stock } from './wares.js';
 
 export const m = (l, c, g = 0) => ({ l, c, g });
 const WALL = { // wall colours per part of the road
@@ -14,7 +15,6 @@ const WALL = { // wall colours per part of the road
   north: [0xcfcabf, 0xbdb6ab, 0xd4c5a4, 0xb08a72, 0xadb0aa, 0xc3ab86, 0xb5aea2, 0xdad4c8],
 };
 const ACCENT = [0x94443c, 0x3f5f4e, 0x47617c, 0xb98c52, 0x744446, 0x5a7a74], SHUT = [0x9a9f9e, 0xa8463c, 0xbf7c42, 0x4a6c92, 0x8d9294, 0x8e3f3a, 0x5f7d6c, 0xb0875a, 0x5b7688, 0xa5a59c], GLASSY = [0x7fb4c0, 0x5f8f9c, 0x4f6670, 0x445660, 0x6f8f8a, 0x8a8474];
-const INSIDE = { food: [L.KITCHEN, L.KITCHEN, L.SWEETS], tea: [L.KITCHEN, L.SWEETS], grocery: [L.GROCERY, L.SWEETS, L.GROCERY], cloth: [L.CLOTHES, L.ROLLS, L.ROLLS], shoes: [L.SHOES], jewel: [L.GOLD], health: [L.MEDS], phone: [L.PHONES, L.POSTERS], auto: [L.TOOLS], home: [L.TOOLS, L.ROLLS, L.GROCERY], office: [L.BOOKS, L.POSTERS, L.BARBER], bank: [L.STONE], hotel: [L.STONE, L.WOOD] };
 const MIX = { saddar: ['cloth', 'phone', 'office', 'shoes', 'food', 'bank', 'health', 'office', 'home'], old: ['cloth', 'jewel', 'food', 'tea', 'grocery', 'auto', 'home', 'health', 'shoes', 'office'], mid: ['jewel', 'cloth', 'home', 'health', 'food', 'phone', 'shoes', 'grocery', 'office'], north: ['auto', 'phone', 'home', 'health', 'food', 'office', 'tea', 'grocery', 'bank', 'cloth'] };
 const NEON = [0xff3fa0, 0x37c8ff, 0x49ff9a, 0xff4a3a, 0xffc23a, 0xb06aff, 0xffffff]; // tubes and strips: dull by day, bright with the lamps
 const DARK = 0x2c2a2c, FRAME = 0xd9d4c8, CONC = 0xb4aca0, WOOD = 0x7a4f30;
@@ -241,31 +241,38 @@ function shops(F, e, W, n, bw, gh, S) {
   if (ledge > .1) F.box(0, W, gh - .12, gh + .06, 0, ledge, m(L.PLASTER, S.trim), 'b', 1); if (stand > .5) F.box(0, W, head - .06, head + .02, 0, stand + .05, m(L.CONCRETE, 0x8f877c), 'b', .8); // the slab that carries the signs
   for (let i = 0; i <= n; i++) { const u = Math.min(W - .34, Math.max(0, i * bw - .17)); F.box(u, u + .34, step, head, -Math.min(.3, (e.inner ?? 9) * .5), Math.min(.1, S.dg), col, 'btu', .8, .55); if (!lod) { const k = chance(e.a[0] + i, gh, e.a[1]), y = Math.min(.1, S.dg) + .006; F.m.fine(() => { F.wall(u, u + .34, step, step + .3 + k * .35, y, m(L.CONCRETE, 0x5d5248), .6, .85); if (k < .42) F.wall(u + .03, u + .31, step + .95, step + 1.4 + k, y + .004, m(L.POSTERS, 0xe9e2d2), .9, .9, [.12, .3 + k * .3]); if (k > .72) F.wall(u + .04, u + .3, step + 1.3, step + 1.62, y + .004, m(L.PANEL, [0xe0b030, 0xd8d0c0, 0x3f7a9a][k * 90 % 3 | 0]), .95); }); } } // dirt at the foot, a poster, a painted number
   for (const { i, k: bays, real } of units) {
-    const q = dice(S.b.id + ':' + e.a[0] + i), grp = real ? groupOf(real.kind) : pickKind(S, q, MIX[zone]), id = real ? G.shops[real.id] : pickSign(S, S.b.row && grp === 'auto' ? G.group.row : G.group[grp], F, (i + bays / 2) * bw, 0), a = i * bw + .17, z = (i + bays) * bw - .17, bank = grp === 'bank' || grp === 'hotel', type = real?.front;
+    const q = dice(S.b.id + ':' + e.a[0] + i), grp = real ? groupOf(real.kind) : pickKind(S, q, MIX[zone]), id = real ? G.shops[real.id] : pickSign(S, S.b.row && grp === 'auto' ? G.group.row : G.group[grp], F, (i + bays / 2) * bw, 0), a = i * bw + .17, z = (i + bays) * bw - .17, bank = grp === 'bank' || grp === 'hotel', type = real?.front, ware = waresOf(grp, G.group[grp], id, real);
     const open = (e.inner ?? 9) < .6 ? false : type === 'glass' || type === 'stall' ? true : type === 'shutter' ? q.is(.6) : real || /food|tea|grocery|health/.test(grp) ? q.is(.72) : q.is(S.b.row ? .86 : .42), w = z - a, room = gh - head - .18, full = w + .26, sh = Math.min(room, full / 3.4), sw = Math.min(full, sh * 4.4), D = Math.max(.04, stand > .5 ? stand : Math.min(most, q.of([.16, .24, .34])));
     // sign band: the board's own colour fills the whole bay
     const bg = parseInt(G.rects[id][4].slice(1), 16); const lit = real ? q.is(.8) : q.is(.62), y0 = head + .04 + (room - sh) / 2; F.box(a - .15, z + .15, head + .02, gh - .13, .02, D, m(L.PANEL, shade(bg, .92)), lod ? 'blu' : 'b', 1); { const wide = Math.min(full, sh * 5.2), mid = (a + z) / 2, r = G.rects[id], g = lit ? 90 : 14, dd = D + (lod ? .03 : .012), end = k => Object.assign(r.slice(), { 0: r[0] + k, 2: 1, id: r.id }); F.sign(mid - wide / 2, mid + wide / 2, y0, y0 + sh, dd, r, g); if (full - wide > .1) { F.sign(mid - full / 2, mid - wide / 2, y0, y0 + sh, dd, end(1), g); F.sign(mid + wide / 2, mid + full / 2, y0, y0 + sh, dd, end(r[2] - 2), g); } }
     const strip = dice('strip' + S.b.id + i + e.a[0]), sc_ = shade(bg, 1.25); if (strip.is(.34) && S.D > .3) { const k = m(L.METAL, strip.of(NEON), atNight(.85)); F.m.hush(() => { F.box(a - .1, z + .1, gh - .16, gh - .12, D, D + .03, k, lod ? 'bulrt' : 'bu'); if (strip.is(.5)) F.box(a - .1, z + .1, head + .01, head + .045, D, D + .03, k, lod ? 'bulrt' : 'bt'); }); }
     if (!open) F.m.light(...F.at((a + z) / 2, 0, 1.6), strip.is(.5) ? sc_ : 0xffc890, lit ? .4 : .12, 6); // the board alone
     if (S.D > D + .45 && q.is(.5)) nearOnly(F, S, () => F.m.fine(() => { for (let k = 0; k < 3; k++) { const x = a + w * (k + .5) / 3; F.bar([x, gh - .1, D], [x, gh + .02, D + .4], .014, m(L.METAL, DARK)); F.box(x - .07, x + .07, gh - .02, gh + .05, D + .34, D + .46, m(L.METAL, 0xffe0a8, 200), 'b'); } }));
-    F.m.quiet++; if (!open) { const sc = q.of(SHUT), sh_ = -Math.min(.2, (e.inner ?? 9) * .6), half = q.is(.34) ? q.of([.7, 1, 1.35]) : 0; F.wall(a, z, step + half, head, sh_, m(L.SHUTTER, sc), .72, .6); if (half) F.wall(a, z, step, step + half, -Math.min(.6, e.inner ?? 9), m(q.of(INSIDE[grp]), 0xffffff, 40), .5, .4, [w / 2.4, .4]); if (!lod) { F.box(a, z, step + half, step + half + .09, sh_, sh_ + .08, m(L.METAL, shade(sc, .6)), 'b'); F.box(a, z, head - .28, head, sh_, .02, m(L.METAL, shade(sc, .8)), 'bt', .8); for (const x of [a + .3, z - .4]) F.box(x, x + .1, step + .12, step + .2, -.16, -.1, m(L.METAL, 0xd8b24a), 'b'); if (q.is(.3)) F.wall(a + w * .1, a + w * .1 + 1, step + .7, step + 1.7, -.17, m(L.POSTERS, 0xffffff), .8, .8, [.4, .4]); } F.m.quiet--; continue; }
+    F.m.quiet++; if (!open) { const sc = q.of(SHUT), sh_ = -Math.min(.2, (e.inner ?? 9) * .6), half = q.is(.34) ? q.of([.7, 1, 1.35]) : 0; F.wall(a, z, step + half, head, sh_, m(L.SHUTTER, sc), .72, .6); if (half) F.wall(a, z, step, step + half, -Math.min(.6, e.inner ?? 9), (q(), m(ware[0], ware[1] ?? 0xffffff, 40)), .5, .4, [w / 2.4, .4]); if (!lod) { F.box(a, z, step + half, step + half + .09, sh_, sh_ + .08, m(L.METAL, shade(sc, .6)), 'b'); F.box(a, z, head - .28, head, sh_, .02, m(L.METAL, shade(sc, .8)), 'bt', .8); for (const x of [a + .3, z - .4]) F.box(x, x + .1, step + .12, step + .2, -.16, -.1, m(L.METAL, 0xd8b24a), 'b'); if (q.is(.3)) F.wall(a + w * .1, a + w * .1 + 1, step + .7, step + 1.7, -.17, m(L.POSTERS, 0xffffff), .8, .8, [.4, .4]); } F.m.quiet--; continue; }
     F.m.light(...F.at((a + z) / 2, 0, 1.9), warmth(grp, bank), 1.05, 8); F.m.light(...F.at((a + z) / 2, 0, 3.4), sc_, .5, 7);
-    const il = q.of(INSIDE[grp]), glow = q.of([70, 90, 110]), dim = grp === 'jewel' || grp === 'phone' || grp === 'health' ? .9 : q.in(.52, .72), deep = Math.min(e.inner ?? 9, q.in(1.8, 2.6)), dep = lod ? Math.min(deep, .5) : deep, warm = grp === 'health' || grp === 'phone' || bank ? 0xf4f8ff : 0xffe6bd;
-    F.wall(a, z, step, head, -dep, m(il, bank ? 0xe8dcc4 : shade(warm, dim), glow), .8, 1, [Math.max(1, Math.round(w / 2.4)), 1]);
+    const il = (q(), ware[0]), glow = q.of([70, 90, 110]), dim = grp === 'jewel' || grp === 'phone' || grp === 'health' ? .9 : q.in(.52, .72), deep = shopDepth(F, a, z, Math.min(e.inner ?? 9, q.in(1.8, 2.6)), S.rooms ??= []), dep = lod ? Math.min(deep, .5) : deep, warm = grp === 'health' || grp === 'phone' || bank ? 0xf4f8ff : 0xffe6bd;
+    F.wall(a, z, step, head, -dep, m(il, ware[1] ?? shade(warm, dim), ware[1] ? glow * .55 | 0 : glow), .8, 1, [Math.max(1, Math.round(w / 2.4)), 1]);
     nearOnly(F, S, () => { const dep = deep; // room: floor, ceiling, sides, a lamp, a counter
       const I = F, rm = m(L.PLASTER, warm, glow * .35 | 0), Q = (p, l) => F.m.face(p.map(k => I.at(...k)), [[0, 0], [1, 0], [1, 1], [0, 1]], l.c, .8, l.l, 0, l.g);
-      Q([[a, step, 0], [z, step, 0], [z, step, -dep], [a, step, -dep]], m(L.STONE, 0xcbbfa8, 16)); Q([[a, head, -dep], [z, head, -dep], [z, head, 0], [a, head, 0]], rm); Q([[a, step, 0], [a, step, -dep], [a, head, -dep], [a, head, 0]], grp === 'office' || bank ? rm : m(il, shade(warm, dim * .85), glow * .6 | 0)); Q([[z, step, -dep], [z, step, 0], [z, head, 0], [z, head, -dep]], grp === 'office' || bank ? rm : m(il, shade(warm, dim * .85), glow * .6 | 0));
+      Q([[a, step, 0], [z, step, 0], [z, step, -dep], [a, step, -dep]], m(L.STONE, 0xcbbfa8, 16)); Q([[a, head, -dep], [z, head, -dep], [z, head, 0], [a, head, 0]], rm); Q([[a, step, 0], [a, step, -dep], [a, head, -dep], [a, head, 0]], ware[1] || ware[2] ? rm : m(il, shade(warm, dim * .85), glow * .6 | 0)); Q([[z, step, -dep], [z, step, 0], [z, head, 0], [z, head, -dep]], ware[1] || ware[2] ? rm : m(il, shade(warm, dim * .85), glow * .6 | 0));
+      if (ware[2]) stock(F, ware[2], a, z, step, head - .12, -dep, dice('ware' + S.b.id + i + e.a[0]), glow);
       F.m.fine(() => { F.box(a + w * .2, z - w * .2, head - .1, head - .05, -dep * .55, -dep * .45, m(L.METAL, warm, 255), 'bt');
       if (type !== 'stall' && !S.b.row && !/food|tea|grocery/.test(grp) && q.is(.75) || type === 'glass') { const g = m(L.METAL, bank ? 0xd9dcdc : q.of([0x2f3438, 0xd9dcdc, 0xb08a4a])), dr = a + w * q.of([.12, .55]); for (const x of [a, z - .06, dr, dr + .95]) F.box(x, x + .06, step, head, -.16, -.08, g, 'tu', .9); for (const y of [step, step + 2.15, head - .06]) F.box(a, z, y, y + .06, -.15, -.09, g, 'b', .9); F.bar([dr + .82, step + .8, -.04], [dr + .82, step + 1.4, -.04], .02, m(L.METAL, 0xe8d9a8)); }
-      else if (dep > 1.15) { F.box(a + .15, z - 1, step, step + .95, -.95, -.35, m(q.is(.5) ? L.TILE : L.WOOD, q.of([0xd9cdb4, WOOD, accent])), 'b', .9, .6); F.box(a + .1, z - .95, step + .95, step + 1, -1, -.3, m(L.STONE, 0x8d8a86), 'b', 1); }
-      if (q.is(.4)) keeper(F, a + w * q.in(.25, .6), step, -dep * .72, q); });
+      else if (dep > 1.15 && !ware[2]) { F.box(a + .15, z - 1, step, step + .95, -.95, -.35, m(q.is(.5) ? L.TILE : L.WOOD, q.of([0xd9cdb4, WOOD, accent])), 'b', .9, .6); F.box(a + .1, z - .95, step + .95, step + 1, -1, -.3, m(L.STONE, 0x8d8a86), 'b', 1); }
+      if (q.is(.4)) keeper(F, a + w * q.in(.25, .6), step, -dep * (ware[2] && ware[2] !== 'desk' ? .3 : .72), q); });
     }); if (lod) F.wall(a, z, head - .5, head, -.2, m(L.PLASTER, 0x3a342e), .6);
     F.m.quiet--; if (Dg - D > .85 && q.is(/food|tea|grocery|cloth|auto/.test(grp) ? .7 : .45)) P.awning(F, a, z, head + .02, D, q, lod, Dg - D - .02);
-    if (!lod && Dg > .35) F.m.fine(() => P.hanging(F, a, z, head - .02, Math.min(.12, Dg - .2), grp, strip));
-    if (!lod && Dg > .9) F.m.fine(() => P.goods(F, a, z, .95, grp, q, Dg));
+    if (!lod && Dg > .35 && !(ware[2] && ware[2] !== 'plates' && /home|office|health|phone/.test(grp))) F.m.fine(() => P.hanging(F, a, z, head - .02, Math.min(.12, Dg - .2), grp, strip));
+    if (!lod && Dg > .9) F.m.fine(() => P.goods(F, a, z, .95, grp, q, Dg, ware[2]));
   }
 }
 
+/** how deep a shop may be: at a corner its room must not run into the room of the front round the corner */
+function shopDepth(F, a, z, deep, rooms) {
+  const box = d => [[a, 0], [z, 0], [z, -d], [a, -d]].map(([u, k]) => { const p = F.at(u, 0, k); return [p[0], p[2]]; });
+  const apart = (A, B) => [A, B].some(P => P.some((p, i) => { const q = P[(i + 1) % 4], l = Math.hypot(q[0] - p[0], q[1] - p[1]), side = X => X.map(c => ((c[0] - p[0]) * (q[1] - p[1]) - (c[1] - p[1]) * (q[0] - p[0])) / l), m1 = side(A), m2 = side(B); return Math.max(...m1) < Math.min(...m2) + .02 || Math.max(...m2) < Math.min(...m1) + .02; }));
+  while (deep > .4 && rooms.some(b => !apart(box(deep), b))) deep -= .15; rooms.push(box(deep)); return deep;
+}
 const warmth = (g, bank) => g === 'health' || g === 'phone' || bank ? 0xd8e8ff : g === 'food' || g === 'tea' || g === 'jewel' ? 0xffb868 : 0xffd2a0;
 /** neighbouring shops sell different things */
 function pickKind(S, q, list) { if (S.b.trade && q.is(S.b.row ? .85 : .55)) return S.b.trade; const seen = S.sells ??= []; let k = q.of(list); for (let i = 0; i < 5 && seen.slice(-3).includes(k); i++) k = q.of(list); seen.push(k); return k; }

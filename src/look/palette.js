@@ -45,7 +45,8 @@ vec3 nightAir( vec3 d ) {
 }
 vec3 hazeColor( vec3 d ) {
   float a = clamp( dot( normalize( d.xz + 1e-5 ), normalize( ${glslVec(sunDir)}.xz ) ) * 0.5 + 0.5, 0.0, 1.0 );
-  float s = max( dot( d, ${glslVec(sunDir)} ), 0.0 );
-  vec3 day = mix( ${glslColor('fogAway')} * 0.86, ${glslColor('fogSun')} * 0.90, a * a ) + ${glslColor('sun')} * ( 0.22 * pow( s, 12.0 ) );
+  float s = max( dot( d, ${glslVec(sunDir)} ), 0.0 ); s *= s; s *= s; // to the power of 12 below
+  float s2 = s * s, s4 = s2 * s2, s12 = s4 * s4 * s4;
+  vec3 day = mix( ${glslColor('fogAway')} * 0.86, ${glslColor('fogSun')} * 0.90, a * a ) + ${glslColor('sun')} * ( 0.22 * s12 );
   return night > 0.0 ? mix( day, nightAir( d ), night ) : day;
 }`;

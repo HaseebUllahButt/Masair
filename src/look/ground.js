@@ -276,7 +276,7 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
   };
     return twoVersions(hard); };
   const hard = ground(false), tiled = hard.tiled = ground(true); road.last = 0.5; // land and road are drawn after the houses and the traffic that hide most of them
-  twoVersions(road); ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled; ctx.materials.wear = wear;
+  road.tiny = hard.tiny = tiled.tiny = 'SKY'; twoVersions(road); ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled; ctx.materials.wear = wear;
   { const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const m = new THREE.Mesh(g, tiled); m.name = 'tiles to come'; m.visible = false; ctx.scene.add(m); } // so that versions.js makes the shader of the tiles before the rider gets there
   return { road, hard };
 }
