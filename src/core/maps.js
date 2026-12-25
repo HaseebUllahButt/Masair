@@ -2,6 +2,42 @@
 const cache = new Map();
 const root = import.meta.env?.BASE_URL ?? '/';
 
+// Workers request the page's cached map. Each gets a private copy because
+// the city annotates buildings and the ground worker indexes roads.
+let remote
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
+  self.addEventListener('message', e => {
+    if (!e.data?.mapPort) return
+    e.stopImmediatePropagation()
+    remote = e.data.mapPort
+  })
+}
+export function shareMaps(worker) {
+  const {port1,port2}=new MessageChannel()
+  port1.onmessage=async ({data:name,ports:[reply]})=>{
+    try {
+      const value=await loadMap(name)
+      if(name==='terrain'){
+        const {height,fine,...grid}=value
+        reply.postMessage({...grid,fine:fine?.map(({height,...p})=>p)})
+      } else reply.postMessage(value)
+    } catch(e){reply.postMessage({mapError:String(e)})}
+    finally {reply.close()}
+  }
+  worker.postMessage({mapPort:port2},[port2])
+}
+function shared(name){
+  return new Promise((resolve,reject)=>{
+    const {port1,port2}=new MessageChannel()
+    port1.onmessage=({data})=>{
+      port1.close()
+      if(data.mapError) reject(Error(data.mapError))
+      else resolve(name==='terrain'?withHeight(data):data)
+    }
+    remote.postMessage(name,[port2])
+  })
+}
+
 async function get(path, kind = 'json') {
   const r = await fetch(root + 'map/' + path);
   const type = r.headers.get('content-type') ?? '';
@@ -11,7 +47,7 @@ async function get(path, kind = 'json') {
 
 /** loadMap('index' | 'route' | 'metro' | 'terrain' | 'chunks/cx_cz'). terrain comes with .data and .height(x, z). */
 export function loadMap(name) {
-  if (!cache.has(name)) cache.set(name, (name === 'terrain' ? terrain() : get(name + '.json')).catch(e => {
+  if (!cache.has(name)) cache.set(name, (remote ? shared(name) : name === 'terrain' ? terrain() : get(name + '.json')).catch(e => {
     if (name.startsWith('chunks/')) return { roads: [], buildings: [], areas: [], points: [] };
     const s = standIn(name); if (s) { console.warn('stand-in map used for', name); return s; }
     throw e;
@@ -19,10 +55,21 @@ export function loadMap(name) {
   return cache.get(name);
 }
 
+export function unpack(meta, buf) {
+  const n=meta.nx*meta.nz, bytes=new Uint8Array(buf,4), data=new Float32Array(n)
+  if(bytes.length!==2*n) throw Error('terrain size')
+  const base=new DataView(buf).getInt32(0,true)
+  let h=0
+  for(let i=0;i<n;i++){
+    h=((i%meta.nx?h:0)+bytes[i]+256*bytes[n+i])&65535
+    data[i]=(base+h)/200
+  }
+  return data
+}
 async function terrain() {
-  const [meta, buf] = await Promise.all([get('terrain.json'), get('terrain.bin', 'bin')]);
-  if (meta.fine?.length) { const f = await get('terrain_fine.bin', 'bin'); meta.fine = meta.fine.map(p => ({ ...p, data: new Float32Array(f, p.at * 4, p.nx * p.nz) })); }
-  return withHeight({ ...meta, data: new Float32Array(buf) });
+  const [meta, buf, f] = await Promise.all([get('terrain.json'),get('height.bin','bin'),get('terrain_fine.bin','bin')])
+  meta.fine=meta.fine?.map(p=>({...p,data:new Float32Array(f,p.at*4,p.nx*p.nz)}))
+  return withHeight({...meta,data:unpack(meta,buf)})
 }
 export function withHeight(t) {
   const { x0, z0, step, nx, nz, data } = t, fine = (t.fine ?? []).map(withHeight); // small pieces with more detail lie over the wide grid
