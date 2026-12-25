@@ -79,7 +79,7 @@ const AWAY = 700; // ms: nobody draws so slowly. The page was covered, or all st
 export class Pace {
   constructor(quality, set, gauge = null, load = null) {
     Object.assign(this, { q: quality, set, gauge, load, scale: 1, beat: 1, why: '', limit: 1000 / 60, told: () => {} }); // told: hears of a new beat
-    this.ms = []; this.js = []; this.gaps = []; this.empty = []; this.called = this.drawn = this.peek = this.peekAt = this.blind = this.heavy = this.clock = 0; this.still = false; this.sound = 1;
+    this.ms = []; this.js = []; this.gaps = []; this.empty = []; this.called = this.drawn = this.peek = this.peekAt = this.blind = this.heavy = this.clock = this.busy = 0; this.still = false; this.sound = 1;
     this.patience = quality.minScale > 0.75 ? 4000 : 2e4; /* a computer tries 60 soon, a phone may be hot */ this.begin();
   }
   /** the beat of the last ride: this one starts with it, evenly */
@@ -111,13 +111,13 @@ export class Pace {
   /** ms = time since the last frame, js = the part of it that our script took, riding = false in menus and on a hidden page */
   add(ms, js = 0, riding = true) {
     if (riding && ms > AWAY) return this.away();
-    const G = this.goal, now = G * this.beat, min = this.q.minScale; this.load?.add(ms, js, now, riding && !(this.settle > 0), this.time < 6000);
+    const G = this.goal, now = G * this.beat, min = this.q.minScale; this.load?.add(ms, js, this.busy < G * 1.5 ? G : now, riding && !(this.settle > 0), this.time < 6000); // at 30 the far work stays away while 60 is within reach: with all of it back the page would always look too busy for 60
     if (!riding) { this.begin(); if (this.heavy && this.scale < 0.995) { const s = this.fit(this.heavy * work(min) < G * 0.92 ? G : now, this.heavy, 0.72); if (s > this.scale + 0.04) this.go(s, true); } return; } // a sharper picture is best taken where nobody rides. Only the ride itself tells if there is room, not the menu
     if (this.settle > 0) { this.settle -= Math.min(ms, 100); this.gaps.length = this.calls = this.missed = 0; return; } if (ms > 250) return;
     this.time += ms; this.clock += ms; this.ms.push(ms); this.js.push(js); const n = this.ms.length; if (n < (this.time < 6000 ? WINDOW * 0.6 : WINDOW)) return;
     const a = this.ms.sort((x, y) => x - y), most = n - (n / 10 | 0); let sum = 0, late = 0; for (let i = 0; i < most; i++) sum += a[i]; for (const v of a) if (v > now * 1.4) late++; // the slowest tenth are hitches, not the picture's fault
     const gpu = this.gpu, script = part(this.js, 0.5), busy = part(this.js, 0.8), mean = Math.max(sum / most, gpu), span = a.reduce((x, y) => x + y, 0), missed = this.calls ? this.missed / this.calls : 0; // a card that needs longer than a frame falls behind, even if most frames still look good
-    this.ms.length = this.js.length = this.calls = this.missed = 0; if (this.rest > 0) { this.rest--; this.gauge?.clear(); return; }
+    this.busy = busy; this.ms.length = this.js.length = this.calls = this.missed = 0; if (this.rest > 0) { this.rest--; this.gauge?.clear(); return; }
     if (this.gauge && this.gauge.x !== null && !gpu && this.blind++ < 4) return; if (gpu) { this.blind = 0; this.heavy = Math.max(gpu / work(this.scale), this.heavy * (1 - span / 4e5)); } // the card's time comes a little later. heavy: the hardest places of the last minutes, at full size
     const slow = mean > now * 1.1 || late > n * 0.16, even = this.gaps.length > 30 ? part(this.gaps, 0.2) : 0, free = script < G * 0.8 && !(gpu > G * 0.92), trial = this.trial; this.trial = null;
     if (trial && (trial.up ? slow : mean > trial.mean * 0.95)) { // no time from the card: only a try shows if the size matters. It does not, or finer was too much
@@ -137,7 +137,7 @@ export class Pace {
   turn(beat) { this.beat = beat; this.fresh(); this.rest = 1; this.told(beat); }
   /** all is in time: is there room for more? */
   better(busy, gpu, span, missed) {
-    const G = this.goal, now = G * this.beat, min = this.q.minScale, room = this.beat > 1 && busy < G * 0.75 && missed < 0.1 && !(gpu && this.at(min) > G * 0.92);
+    const G = this.goal, now = G * this.beat, min = this.q.minScale, room = this.beat > 1 && busy < G * 0.85 && missed < 0.1 && !(gpu && this.at(min) > G * 0.92);
     if (this.beat > 1) { this.sure = room ? this.sure + span : 0;
       if (this.sure >= this.patience && this.clock >= this.next) { const s = this.heavy ? this.fit(G, this.heavy) : 1; if (s < this.scale - 0.02) this.go(s); this.up = this.clock; return this.turn(1); } if (room) return; } // the size stays while a try is near
     if (this.scale > 0.99 || this.clock - this.sized < 3e4) return;

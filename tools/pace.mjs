@@ -15,11 +15,12 @@ const Hz = n => 1000 / n, full = s => s === 1, cases = {
   'busy computer, less work is enough': { gpu: 9, js: 16, eases: true, want: s => s >= 0.9, fps: 57, load: [1, 2] }, 'busy computer, 60 is out of reach': { gpu: 9, js: 38, eases: true, want: s => s >= 0.9, fps: 30, even: true, load: [3, 3] },
   // other programs hold the card or the browser: the page and the card's own time are fine, and still every third picture is late
   'jam in the first 5 s': { gpu: 8, js: 7, jam: [0, 5e3], want: full, fps: 60, even: true }, 'jam all the time': { gpu: 8, js: 7, jam: [0, 1e9], want: s => s >= 0.9, fps: 28, beats: 3 },
+  'page 9 ms, one picture in five 14 ms': { gpu: 9, js: 9, hitch: 0.2, long: 5, eases: true, start: 2, want: s => s >= 0.9, fps: 57 },
   'busy computer for 30 s': { gpu: 9, js: 7, eases: true, stall: [30e3, 60e3], stalled: 26, want: s => s >= 0.9, fps: 58, even: true, load: [0, 0] },
 };
 const work = s => 0.4 + 0.6 * s * s; let bad = 0; for (const [name, c] of Object.entries(cases)) for (const told of [true, false]) for (const queue of [0, 1]) { // queue: the card may be one picture behind. Without its time a few late frames then look like hitches, so a little is allowed there
   let changes = 0, beats = 0, when = 0, t = 0, g0 = 0, free = 0, last = 0, seed = 7; const load = new Load(), p = new Pace({ minScale: 0.72 }, () => changes++, told ? { get ms() { return g0; }, clear() {} } : null, c.eases || c.js > 12 ? load : null), hz = c.hz ?? (() => 60), rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, end = 240e3, tail = [], gaps = [];
-  p.told = () => { beats++; when ||= t; }; p.scale = 0.9; if (!c.blind) p.rhythm(Hz(hz(0)));
+  p.told = () => { beats++; when ||= t; }; p.scale = 0.9; if (c.start) p.recall(c.start); if (!c.blind) p.rhythm(Hz(hz(0)));
   while (t < end) {
     const L = Hz(hz(t)), menu = !!c.menus && t % 60e3 > 50e3, tick = x => Math.max(1, Math.ceil((x - t) / L - 0.02)) * L; if (!p.due(t, !menu, menu, c.phone)) { t += L + (c.jam && t >= c.jam[0] && t < c.jam[1] && rnd() < 0.35 ? L : 0); continue; }
     const ms = t - last, g = c.gpu * (c.hot && t > c.hot * 1000 ? 1.8 : 1) * (0.4 + 0.6 * p.scale ** 2) * (0.95 + rnd() * 0.1), j = (c.stall && t > c.stall[0] && t < c.stall[1] ? c.stalled ?? 70 : c.js) * (c.eases ? [1, .85, .72, .62][load.level] : 1) * (0.9 + rnd() * 0.2) + (rnd() < (c.hitch ?? 0) ? c.long ?? 30 : 0); last = t; g0 = g; p.add(ms, j, !menu); if (t > end * 0.6 && !menu && ms < 200) { gaps.push(ms); tail.push(p.scale); }
