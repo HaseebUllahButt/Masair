@@ -9,7 +9,7 @@ const files = new Map(); let index = null;
 export async function addHouses(w, { x, z, r }, load, zoneOf) {
   index ??= load('town/life/index').then(o => ({ names: new Set(o.cells), drop: new Set(o.drop), far: new Set(o.far) }), e => { index = null; throw e; }); const { names, drop, far } = await index;
   // the plain houses behind Murree Road that a street now shows in full, or that stood in its way
-  for (const c of w.cells.values()) if (c.back?.length) c.back = c.back.filter(o => !drop.has(o.own)); for (const id in w.behind ?? {}) w.behind[id] = w.behind[id].filter(o => !drop.has(o.own));
+  for (const c of w.cells.values()) { if (c.back?.length) c.back = c.back.filter(o => !drop.has(o.own)); if (c.plots.some(p => !c.town && drop.has(p.id))) c.plots = c.plots.filter(p => !drop.has(p.id)); } for (const id in w.behind ?? {}) w.behind[id] = w.behind[id].filter(o => !drop.has(o.own));
   for (const { d } of w.data ?? []) for (const b of d.buildings) if (far.has(b.id)) b.gone = true;
   const want = new Map(), near = v => [Math.floor((v - r) / BLOCK), Math.floor((v + r) / BLOCK)];
   if (r > 5000) for (const n of names) want.set(n, null); else { const [i0, i1] = near(x), [j0, j1] = near(z); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const n = cellOf((i + .5) * BLOCK, (j + .5) * BLOCK); if (names.has(n)) want.set(n, null); } }
