@@ -34,9 +34,16 @@ class Mesh {
   out() {
     if (!this.i.length) return null; const N = this.p.length / 3, p = new Float32Array(this.p); let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
     for (let i = 0; i < p.length; i++) { const k = i % 3; if (p[i] < a[k]) a[k] = p[i]; if (p[i] > b[k]) b[k] = p[i]; }
-    const o = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; for (let i = 0; i < p.length; i++) p[i] -= o[i % 3];
+    // Keep identical world vertices identical after the two neighbouring
+    // chunks subtract their different origins. The grid step is < 0.07 mm.
+    // Keep the distinct centres of the road and land for the collision grid.
+    const o = a.map((v,k)=>(v+b[k])/2);
+    if(this.road){
+      for(let k=0;k<3;k++)o[k]=Math.round(o[k]*16384)/16384;
+      for(let i=0;i<p.length;i++)p[i]=Math.round(this.p[i]*16384)/16384-o[i%3];
+    } else for(let i=0;i<p.length;i++)p[i]-=o[i%3];
     const n = new Int8Array(N * 4); for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) n[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127);
-    return { pos: p, nor: n, uv: new Float32Array(this.u), col: new Uint8Array(this.c.map(x => clamp(Math.round(x), 0, 255))), lay: this.road ? null : new Uint8Array(this.l), idx: N < 65536 ? new Uint16Array(this.i) : new Uint32Array(this.i), at: o, radius: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 };
+    return { pos: p, nor: n, uv: new Float32Array(this.u), col: new Uint8Array(this.c.map(x => clamp(Math.round(x), 0, 255))), lay: this.road ? null : new Uint8Array(this.l), idx: N < 65536 ? new Uint16Array(this.i) : new Uint32Array(this.i), at: o, radius: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + .001 };
   }
 }
 
@@ -120,6 +127,8 @@ export function buildChunk(id, net, near, route) {
     return length>=12;
   }
 
+  const slip=r=>!r.route && !mouths[r.id] && /^(primary|trunk)_link$/.test(r.cls);
+
   // ---------- the two ridable carriageways ----------
   for (const rib of [...net.route, ...net.ways]) {
     const P = rib.P, other = rib.way ? null : rib.route === 1 ? net.route[1] : net.route[0], n = Math.floor(P.length / 2);
@@ -134,6 +143,11 @@ export function buildChunk(id, net, near, route) {
   }
 
   function section(P, rib, other, s, p) {
+    // Include the terminal cross sections even after coordinates are rounded.
+    if(!rib.way && (s===0 || s===P.length)){
+      const ext=s===0?-.025:.025;
+      p={...p,x:p.x+ext*p.dx,z:p.z+ext*p.dz};
+    }
     const hw = p.w / 2, ground = T.height(p.x, p.z), e = p.y - ground, up = Math.hypot(1, p.grade), nx = -p.dx * p.grade / up, nz = -p.dz * p.grade / up, ny = 1 / up;
     const o = { s, p, hw, e, ground, nx, ny, nz, rib };
     // edges: which side is open to another road, which side has the other carriageway next to it
@@ -173,7 +187,12 @@ export function buildChunk(id, net, near, route) {
     // asphalt row
     const lanes = paintedLanes(rib.P, s), lats = [-hw, -hw + 0.7, -hw / 3, hw / 3, hw - 0.7, hw], sk = [sky(o.L.x, p.y, o.L.z), sky(p.x, p.y, p.z), sky(o.R.x, p.y, o.R.z)];
     if (e < -4) for (let i = 0; i < 3; i++) sk[i] = Math.max(sk[i], 0.5);
-    o.sk = sk; o.row = lats.map(l => { const t = l / hw, k = t < 0 ? sk[1] + (sk[0] - sk[1]) * -t : sk[1] + (sk[2] - sk[1]) * t, y = p.y + 0.05 * (1 - t * t); return road.r(p.x + p.rx * l, y, p.z + p.rz * l, nx + p.rx * t * 0.018, ny, nz + p.rz * t * 0.018, l, s, hw, lanes, o.L.open > 0.4 ? 1 : 0, o.R.open > 0.4 ? 1 : 0, k, lidAt(o) ? 1.3 : 1); });
+    o.sk = sk; o.row = lats.map(l => { const t = l / hw, k = t < 0 ? sk[1] + (sk[0] - sk[1]) * -t : sk[1] + (sk[2] - sk[1]) * t; let y = p.y + 0.05 * (1 - t * t);
+      // The two directions share the same asphalt at a crossover. Avoid
+      // adding the whole crown of the second road at the first road's edge.
+      if((o.R.gap<0 || o.L.gap<0) && Math.abs(o.R.dy)<.1)y-=.004*(1-t*t);
+      if(o.L.shared && t<0)y+=.009*t*t;
+      return road.r(p.x + p.rx * l, y, p.z + p.rz * l, nx + p.rx * t * 0.018, ny, nz + p.rz * t * 0.018, l, s, hw, lanes, o.L.open > 0.4 ? 1 : 0, o.R.open > 0.4 ? 1 : 0, k, lidAt(o) ? 1.3 : 1); });
     return o;
   }
 
@@ -193,7 +212,7 @@ export function buildChunk(id, net, near, route) {
   function wayRow(o) {
     const lanes = paintedLanes(o.rib.P, o.s);
     const { p, hw, s, rib, L, R } = o, at = l => { const t = l / hw; let x = p.x + p.rx * l, z = p.z + p.rz * l, y = p.y + .05 * (1 - t * t), k = l; const q = net.near(x, z, r => r === rib.main);
-      if (q && q.e < 0) { const m = rib.main.P.at((q.i + q.t) * 2), h = m.w / 2; x = m.x - m.rx * h; z = m.z - m.rz * h; y = m.y; k = (x - p.x) * p.rx + (z - p.z) * p.rz; } return [x, y, z, k, q && q.e < 0]; };
+      if (q && q.e < 0) { const m = rib.main.P.at((q.i + q.t) * 2), h = m.w / 2; x = m.x - m.rx * h; z = m.z - m.rz * h; y = m.y+.009; k = (x - p.x) * p.rx + (z - p.z) * p.rz; } return [x, y, z, k, q && q.e < 0]; };
     const pts = [-hw, -hw + .7, -hw / 3, hw / 3, hw - .7, hw].map(at); o.gone = pts.every(q => q[4]); o.sk = [sky(L.x, p.y, L.z), sky(p.x, p.y, p.z), sky(R.x, p.y, R.z)];
     o.row = pts.map(([x, y, z, l]) => { const t = l / hw, k = t < 0 ? o.sk[1] + (o.sk[0] - o.sk[1]) * -t : o.sk[1] + (o.sk[2] - o.sk[1]) * t; return road.r(x, y, z, o.nx + p.rx * t * .018, o.ny, o.nz + p.rz * t * .018, l, s, hw, lanes, L.open > .4 || L.hide ? 1 : 0, R.open > .4 || R.hide ? 1 : 0, k, 1); });
     return o;
@@ -239,6 +258,24 @@ export function buildChunk(id, net, near, route) {
     const dx=p.x+p.rx*(p.w/2-.09)-E.x,dz=p.z+p.rz*(p.w/2-.09)-E.z;
     const f=Math.min(1,reach/Math.hypot(dx,dz));
     return [row(E.x,o.p.y,E.z,0),row(E.x+dx*f,o.p.y+(p.y-.002-o.p.y)*f,E.z+dz*f,f)];
+  }
+  // At a merge the parapets stop before the two paved edges touch. Span
+  // that wedge from the carriageway rows, including where the link changes
+  // map id. Stop under the ramp asphalt, never on a street below the deck.
+  function mergeShoulder(a,b,A,B,sa,sb){
+    const row=(o,E,sk)=>{
+      const q=net.near(E.x,E.z,slip);
+      if(!q || q.e>3.5 || q.side<=0 || Math.abs(q.y-E.y)>.45)return;
+      const [x,,z]=q.r.pts[q.i], [X,,Z]=q.r.pts[q.i+1];
+      const alignment=((X-x)*o.p.dx+(Z-z)*o.p.dz)/Math.hypot(X-x,Z-z);
+      if(alignment<.8)return;
+      const d=Math.max(.12,q.e/alignment+.22);
+      const y=E.y+(q.y-E.y)*smooth(0,5,q.e);
+      const v=(l,h)=>road.r(E.x+E.ox*l,h,E.z+E.oz*l,0,1,0,0,o.s,1,1,1,1,sk,4);
+      return [v(-.04,E.y-.004),v(d,y-.014)];
+    };
+    const u=row(a,A,sa),v=row(b,B,sb);
+    if(u && v)road.q(u[0],u[1],v[1],v[0]);
   }
   function edge(a, b, A, B, sa, sb) {
     if (A.shared || B.shared) return; // the way draws this strip
@@ -295,6 +332,7 @@ export function buildChunk(id, net, near, route) {
       } : null;
       // beside a second way it starts flat behind the painted nose and rises in one line, and falls again before the merge
       const way = A.beside || B.beside ? net.ways.find(r => r.main === a.rib && a.s >= r.way.from - 2 && a.s <= r.way.to + 2)?.way : null, rise = way && (s => .02 + .98 * smooth(way.nose[0] + 5, way.nose[0] + 15, s) * (1 - smooth(way.nose[1] - 15, way.nose[1] - 5, s)));
+      if(A.sg<0 && !way && !moti && (A.open || B.open))mergeShoulder(a,b,A,B,sa,sb);
       // Stop the parapet one complete panel before either road merges.
       if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,fork ? .52 : way ? -.4 : 1.75,1.6,way ? 'way' : null))) return;
       if (!fork && Math.min(ka, kb) < 0.4) return;
@@ -485,8 +523,26 @@ export function buildChunk(id, net, near, route) {
     }
   }
   function sect(r, i, lift) {
-    const p = r.pts, c = p[i], q0 = p[Math.max(0, i - 1)], q1 = p[Math.min(p.length - 1, i + 1)], L = Math.hypot(q1[0] - q0[0], q1[2] - q0[2]) || 1, dx = (q1[0] - q0[0]) / L, dz = (q1[2] - q0[2]) / L, rx = -dz, rz = dx, hw = r.hw;
-    const e = c[1] - T.height(c[0], c[2]), high = Math.abs(e) > 1.0 && r.cls !== 'uturn', lats = [-hw, -hw * 0.45, hw * 0.45, hw], ys = [], out = { r, i, c, dx, dz, rx, rz, hw, high, e, s: r.s[i] };
+    const p = r.pts, c = p[i];
+    let q0 = p[Math.max(0,i-1)], q1 = p[Math.min(p.length-1,i+1)], mate;
+    // A ramp may change map id at a bend. Use both neighbours on each
+    // side of the cut so the two end rows and the outer rail coincide.
+    if((i===0 || i===p.length-1) && slip(r) && c[1]-T.height(c[0],c[2])>1.5){
+      const next=net.near(c[0],c[2],v=>{
+        if(v===r || v.cls!==r.cls || v.hw!==r.hw || !slip(v))return false;
+        const end=i===0?v.pts.at(-1):v.pts[0];
+        return end[0]===c[0] && end[1]===c[1] && end[2]===c[2];
+      })?.r;
+      if(next){
+        const a=i===0?next.pts.at(-2):q0, b=i===0?q1:next.pts[1];
+        const u=c[0]-a[0],v=c[2]-a[2],w=b[0]-c[0],h=b[2]-c[2];
+        if(u*w+v*h>.8*Math.hypot(u,v)*Math.hypot(w,h)){
+          q0=a; q1=b; mate=next;
+        }
+      }
+    }
+    const L = Math.hypot(q1[0] - q0[0], q1[2] - q0[2]) || 1, dx = (q1[0] - q0[0]) / L, dz = (q1[2] - q0[2]) / L, rx = -dz, rz = dx, hw = r.hw;
+    const e = c[1] - T.height(c[0], c[2]), high = Math.abs(e) > 1.0 && r.cls !== 'uturn', lats = [-hw, -hw * 0.45, hw * 0.45, hw], ys = [], out = { r, i, c, dx, dz, rx, rz, hw, high, e, mate, s: r.s[i] };
     const mid = net.nearMain(c[0], c[2]);
     const motiRamp = r.id === '1302809155-0';
     out.row = lats.map(l => {
@@ -519,7 +575,7 @@ export function buildChunk(id, net, near, route) {
         if(way && way.e<4)y=Math.min(y,way.y-.045*(1-smooth(3,4,way.e)));
       }
       // Keep the outer edge of the long lake slip lane under the main crown.
-      if (r.id.startsWith?.("lake-844101753-") && join && join.e < 1.8 && Math.abs(y-join.y)<1.5) y=Math.min(y,join.y-.015);
+      if (r.id.startsWith?.("lake-844101753-") && join && join.e < 3.8 && Math.abs(y-join.y)<1.5) y=Math.min(y,join.y-.015);
       if(localTurns.length && join?.side>0 && Math.abs(join.y-y)<1.5)y=underTurn(x,z,y,1.5,.018);
       const distance=join && Math.abs(y-join.y)<1.5 ? clamp(join.e/8,0,1) : 1;
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, distance, .5, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
@@ -668,8 +724,21 @@ export function buildChunk(id, net, near, route) {
     for (const [k, sg] of [[0, -1], [3, 1]]) {
       const motiRamp = a.r.id === '1302809155-0';
       if (motiRamp && sg === 1) continue;
+      // Stop the facing ramp rail at the same clearance as the main
+      // parapet. Otherwise its vertical face sticks up through the join.
+      if(sg>0 && slip(a.r) && [a,b].some(o=>{
+        const q=net.nearMain(o.c[0]+o.rx*o.hw,o.c[2]+o.rz*o.hw);
+        if(!q || q.e>=1.75 || q.side>=0 || Math.abs(q.y-o.c[1])>.45)return false;
+        const main=q.r.P.at(2*(q.i+q.t));
+        return o.dx*main.dx+o.dz*main.dz>.8;
+      }))continue;
       // At the seam these two map ways describe one continuous ramp.
-      const seam = a.r.id==='5191353-2' && a.i>=66 || a.r.id==='5191353-3' && a.i===0;
+      const mate=a.mate || b.mate;
+      const outer=sg<0 && mate && [a,b].every(o=>{
+        const q=net.near(o.c[0]-o.rx*o.hw,o.c[2]-o.rz*o.hw,r=>r!==a.r && r!==mate);
+        return !q || q.e>1.1 || Math.abs(q.y-o.ys[k])>3.2;
+      });
+      const seam = outer || a.r.id==='5191353-2' && a.i>=66 || a.r.id==='5191353-3' && a.i===0;
       if (!seam && (!free(a, k, sg) || !free(b, k, sg))) continue;
       if(!seam && [a,b].some(o=>net.onOther(o.c[0]+o.rx*o.hw*sg,o.c[2]+o.rz*o.hw*sg,o.ys[k],a.r,1.1,3.2)))continue;
       // The two edges of the service road meet the bridge at different angles.
