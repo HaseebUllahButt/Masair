@@ -61,7 +61,10 @@ export class Branches {
   }
   /** before the merge: who still rides in the left lane of the main road goes first, the one from below waits */
   yields(c, v0) {
-    for (const f of this.list) { if (f.road !== c.road) continue; const s = f.a + c.s / f.R.length * (f.b - f.a); if (s < f.n1 - 25) return v0; const l = c.size[2] / 2;
+    for (const f of this.list) { if (f.road !== c.road) continue;
+      // two lanes become one: whoever is behind lets the other one in
+      const room = f.R.at(Math.min(c.s + 14 + c.v * 2.5, f.R.length - 1), this.D.q).w - 0.7; if (room < 5.4) for (const o of this.D.lists[c.road]) { if (o === c || o.size[0] + c.size[0] < room - 0.4) continue; const d = o.s - c.s; if ((d > 0 || d === 0 && o.id < c.id) && d < (o.size[2] + c.size[2]) / 2 + 2.5 && Math.abs(o.lat - c.lat) > 0.5) v0 = Math.min(v0, Math.max(1.2, o.v - 2.5)); }
+      const s = f.a + c.s / f.R.length * (f.b - f.a); if (s < f.n1 - 25) return v0; const l = c.size[2] / 2;
       for (const o of this.D.lists[f.main]) { if (o.lat - o.size[0] / 2 > this.line(f, Math.max(f.n1, o.s + 20)) + 0.15) continue; const d = o.s - s, r = l + o.size[2] / 2 + 3; if (d > -r - o.v * 0.8 && d < r) return Math.min(v0, d > 0 ? o.v * 0.8 : 2.5); } }
     return v0;
   }
