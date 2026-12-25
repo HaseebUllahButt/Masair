@@ -179,16 +179,16 @@ export async function groundMaterials(ctx) {
         }
         float rough = mix( 0.64, 0.76, age ); rough = mix( rough, 0.47, track * 0.75 ); rough = mix( rough, 0.50, w0.r * 0.55 ); rough = mix( rough, 0.42, oil * 0.5 ); rough = mix( rough, 0.92, clamp( dust * 1.2, 0.0, 1.0 ) ); rough += w0.g * 0.2;
         // paint: warm cream lines, a little worn
-        float paint = 0.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
+        float paint = 0.0, rim = 1.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
         // how far is the nearest line? Nine points in ten have none near them and leave all this out
         float line = ( clamp( floor( lp + 0.5 ), 1.0, max( min( ceil( lanes ) - 1.0, 4.0 ), 1.0 ) ) ) * lw - hw + bay + 0.25, toLine = 9.0;
         if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( vType > 2.5 && vType < 3.5 && hw > 3.0 ) toLine = abs( lat );
         if ( toLine < 0.08 + aa.x ) {
         if ( vType < 1.5 ) {
           if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
-          if ( lanes > 1.0 ) { float d = mod( along, 9.0 ); paint = max( paint, band( lat, line, 0.075, aa.x ) * smoothstep( 0.0, aa.y * 2.0, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y * 2.0, d ) ) ); }
+          if ( lanes > 1.0 ) { float d = mod( along, 9.0 ); paint = max( paint, band( lat, line, 0.075, aa.x ) * smoothstep( 0.0, aa.y * 2.0, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y * 2.0, d ) ) ); if ( paint > 0.0 ) rim = min( 0.075 - abs( lat - line ), 0.16 * min( d, 3.0 - d ) ); }
           float eL = band( lat, -hw + 0.34, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.x ) ), eR = band( lat, hw - 0.30, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.y ) );
-          paint = max( paint, eL ); if ( eR > paint ) pc = vec3( 0.88, 0.60, 0.16 ); paint = max( paint, eR );
+          paint = max( paint, eL ); if ( eR > paint ) pc = vec3( 0.88, 0.60, 0.16 ); paint = max( paint, eR ); if ( max( eL, eR ) > 0.0 ) rim = 0.075 - min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) );
           // cat's eyes sit between the dashes
           float ce = mod( along + 3.0, 9.0 ) - 4.5; if ( lanes > 1.0 ) paint = max( paint, band( lat, line, 0.06, aa.x ) * band( ce, 0.0, 0.055, aa.y ) );
         } else {
@@ -198,7 +198,9 @@ export async function groundMaterials(ctx) {
         if ( city > 0.0 && paint > 0.0 ) { // old paint: about two thirds is left. Fresh and bad dashes take turns, the edge lines fade for a stretch, all of it is chipped and dusty
           float each = h21( vec2( floor( along / 9.0 ), floor( lp + 0.5 ) ) ), odd = mod( floor( along / 9.0 ), 2.0 ), side = min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) );
           float left = side < 0.3 ? 0.54 + 0.42 * smoothstep( 0.30, 0.66, lump( vec2( along / 13.0, floor( lat ) ) ) ) : mix( 0.80 + 0.20 * each, 0.48 + 0.40 * each, odd );
-          float chip = lump( vXZ * 6.0 ) * 0.42 + lump( vXZ * 23.0 ) * 0.58; chip = mix( smoothstep( 0.60 - 0.46 * left, 0.84 - 0.46 * left, chip ), 0.55 + 0.45 * left, smoothstep( 0.03, 0.16, dl.x ) );
+          // tyres eat a line from its sides and its ends: it gets thinner and shorter, uneven, and the middle fades. No holes, they look like letters
+          float bits = lump( vXZ * 6.0 ), eaten = 0.070 * ( 0.92 - left ) + 0.075 * ( bits * 0.55 + lump( vXZ * 23.0 ) * 0.45 - 0.5 );
+          float chip = mix( smoothstep( eaten - aa.x, eaten + 0.014 + aa.x, rim ) * ( 0.70 + 0.30 * smoothstep( 0.25, 0.7, bits ) ), 0.55 + 0.45 * left, smoothstep( 0.03, 0.16, dl.x ) );
           paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
         }
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
