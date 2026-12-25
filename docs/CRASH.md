@@ -36,3 +36,6 @@ Ours keeps the first moment in the eyes, then shows the whole fall from outside 
 
 ## Guessed
 Weights and strength of the rider's joints, friction, the first push of each fall and all sounds are set by eye and ear.
+
+## Turning by hand
+Below 20 km/h into a kerb, wall, fence or person is a bump and a stop, not a fall. The bike is then a row of balls (`FEET` in ride.js) that are pushed out of everything drawn. After a fall the rider stands at the left kerb of the nearest carriageway and looks the way the traffic goes.

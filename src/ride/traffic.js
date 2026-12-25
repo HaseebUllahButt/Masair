@@ -8,6 +8,7 @@ import { Shape, Solid } from './solids.js';
 import { Drivers, KINDS, LEVELS, busStops, lanesOf } from './drivers.js';
 import { Fleet, unpackCars } from './fleet.js';
 import { Flow } from './flow.js';
+import { buildEnds } from './ends.js';
 
 const H = 1 / 40, KEY = 'pindi-traffic';
 
@@ -17,7 +18,7 @@ export async function createTraffic(ctx, { ride, route }) {
   const sourceCars=await ctx.cars;
   if(sourceCars)ctx.prepared=unpackCars(sourceCars);
   const fleet = new Fleet(ctx, ids); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
-  const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.kinds = D.kinds.filter(k => ids.includes(k.id)); D.total = D.kinds.reduce((a, k) => a + k.share, 0); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
+  const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.use(ids, ctx.time?.id === 'night'); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
   const crash = new Crash(ctx, ride, null), flow = new Flow(ride), solidOf = id => crash.world.shapeOf('car ' + id, () => M[id].build(), { floor: true }); for (const id of ids) {
     const prepared=ctx.prepared?.get(id);
     if(prepared)crash.world.shapes.set('car '+id,Object.setPrototypeOf(prepared.shape,Shape.prototype));
@@ -44,10 +45,11 @@ export async function createTraffic(ctx, { ride, route }) {
   }
   function rock(c, dt) { if (!(c.rx || c.rxV || c.rz || c.rzV)) return; c.rxV += (-c.rx * 95 - c.rxV * 4.2) * dt; c.rzV += (-c.rz * 80 - c.rzV * 3.8) * dt; c.rx = clamp(c.rx + c.rxV * dt, -0.12, 0.12); c.rz = clamp(c.rz + c.rzV * dt, -0.12, 0.12); if (Math.abs(c.rx) + Math.abs(c.rz) + Math.abs(c.rxV) * 0.1 + Math.abs(c.rzV) * 0.1 < 2e-4) c.rx = c.rz = c.rxV = c.rzV = 0; }
   function think() {
+    const night = ctx.time?.id === 'night'; if (night !== D.night) D.use(ids, night); // other vehicles at night
     const far = Math.hypot(ride.pos.x - at.x, ride.pos.z - at.z) > 30; at.x = ride.pos.x; at.z = ride.pos.z; D.locate(at.x, at.z, ride.v, ride.heading, far); D.blocks.length = 0;
     if (crash.falling) { for (const m of D.me) m.on = false; for (const b of crash.blocks) for (const i of [0, 1]) { const w = D.where(i, b.x, b.z, D.me[i].s); if (Math.abs(w.lat) < w.w / 2 + 1) D.blocks.push({ road: i, s: w.s, lat: w.lat }); } } D.step(H); for (const c of cars) if (!c.m) dress(c);
   }
-  D.onTap = c => { const d = Math.sqrt(c.d2 ?? 1e9); if (d > 90) return; const a = Math.atan2(c.z - ride.pos.z, c.x - ride.pos.x) - ride.heading; ride.audio?.tap?.(Math.sin(a), clamp(1 - d / 95, 0.05, 1), c.bike ? 'bike' : c.kind.big ? 'big' : 'car'); };
+  D.onTap = (c, warn) => { const d = Math.sqrt(c.d2 ?? 1e9); if (d > 90) return; const a = Math.atan2(c.z - ride.pos.z, c.x - ride.pos.x) - ride.heading; ride.audio?.tap?.(Math.sin(a), clamp(1 - d / 95, 0.05, 1), c.bike ? 'bike' : c.kind.big ? 'big' : 'car'); };
 
   const T = {
     cars, drivers: D, fleet, flow, crash, onPass: null, onBump: null, get staged() { return D.staged; }, set staged(v) { D.staged = v; }, get level() { return D.level; },
@@ -55,7 +57,7 @@ export async function createTraffic(ctx, { ride, route }) {
     setLevel(l) { if (!LEVELS[l] || l === D.level) return; D.level = l; if (started && !D.staged) { D.refill(110); D.flow(); for (const c of cars) if (!c.m) dress(c); } },
     /** pictures and tests: put a chosen vehicle d metres ahead */
     put(id, d, lane = 0) { if (!D.staged) { T.reset(); D.staged = true; } started = true; D.locate(ride.pos.x, ride.pos.z, ride.v, ride.heading, true); at.x = ride.pos.x; at.z = ride.pos.z; const k = D.kinds.find(k => k.id === id), r = D.main, s = D.me[r].s + d; if (!k) return null; const c = D.add(r, s, k, Drivers.lane(roads[r].at(s, {}), lane), k.v * 0.85); if (c) { c.off = 0; dress(c); } return c; },
-    reset() { crash.cancel(); flow.bump(); D.reset(); started = false; acc = 0; at.x = 1e9; },
+    reset() { crash.cancel(); crash.lift = ride.lift = 0; flow.bump(); D.reset(); started = false; acc = 0; at.x = 1e9; },
     /** a hit car: pushed a little, rocks on its springs; after a fall it brakes and puts on its hazard lights */
     struck(c, n, power, stop) { const fx = Math.cos(c.h), fz = Math.sin(c.h), f = -(n.x * fx + n.z * fz), l = -(n.x * -fz + n.z * fx), k = Math.min(1, 1100 / (300 * c.size[2] * c.size[1])); c.rxV += -f * 1.1 * power * k; c.rzV += l * 1.5 * power * k; c.v = Math.max(0, c.v + f * power * 1.6 * k); c.latV += l * power * 0.7 * k; c.hit = 0.8; c.passed = true; if (stop) { c.halt = true; c.hazard = 14; } },
     /** after a fall: a free lane for the rider */
@@ -68,7 +70,7 @@ export async function createTraffic(ctx, { ride, route }) {
         rock(c, dt); c.spin += (c.flip ? -c.v : c.v) * dt / 0.29; c.grow = Math.min(1, c.grow + dt / 1.2); const dx = c.x - ride.pos.x, dz = c.z - ride.pos.z; c.d2 = dx * dx + dz * dz; if (c.d2 > 3600) continue;
         pose(c, f); c.vx = Math.cos(c.h) * c.v; c.vz = Math.sin(c.h) * c.v; if (c.solid) { c.solid.set(c.m); c.solid.vx = c.vx; c.solid.vz = c.vz; }
         const m = D.me[c.road]; if (still || !m.on) continue; const ds = m.s - (c.ps + (c.s - c.ps) * f);
-        if (!c.passed && ds > 0 && ds < 4 && ride.v > c.v + 2.2) { c.passed = true; const g = c.lat - m.lat, air = Math.abs(g) - c.size[0] / 2 - 0.36; if (air < 0.95 && ride.v > 8 && !(ride.touching > 0)) { const k = clamp(1 - air / 0.95, 0, 1); flow.pass(k, Math.sign(g)); T.onPass?.(k, c); } } else if (ds < -14) c.passed = false;
+        if (!c.passed && m.face > 0 && ds > 0 && ds < 4 && ride.v > c.v + 2.2) { c.passed = true; const g = c.lat - m.lat, air = Math.abs(g) - c.size[0] / 2 - 0.36; if (air < 0.95 && ride.v > 8 && !(ride.touching > 0)) { const k = clamp(1 - air / 0.95, 0, 1); flow.pass(k, Math.sign(g)); T.onPass?.(k, c); } } else if (ds < -14) c.passed = false;
       }
       if (!frozen) crash.meet(dt);
     },
@@ -79,9 +81,9 @@ export async function createTraffic(ctx, { ride, route }) {
       if (crash.falling) crash.shade(lay); else if (s) lay(s.px, s.py, s.pz, s.pitch, -s.yaw - Math.PI / 2, 0.62, 2.0);
       for (const c of cars) { pose(c, f); c.d2 = (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2; } fleet.choose(cars);
       for (const c of cars) {
-        const { x, y, z, h } = c, yaw = Math.PI / 2 - h, wink = (D.t + c.id * 0.13) % 0.76 < 0.4, haz = c.hazard > 0, turn = haz ? 2 : -c.ind, on = turn && wink ? turn : 0, brake = c.braking || c.halt || c.hit > 0 ? 1 : 0; c.glow += clamp(brake - c.glow, -dt * 7, dt * 14); if (c.grow < 1) c.m.scale(s3.setScalar(Math.max(0.01, c.grow))); fleet.set(c, c.m, c.spin % 6.2832, c.glow, on, 0.25 + 0.75 * lamps);
+        const { x, y, z, h } = c, yaw = Math.PI / 2 - h, wink = (D.t + c.id * 0.13) % 0.76 < 0.4, haz = c.hazard > 0, turn = haz ? 2 : -c.ind, on = turn && wink ? turn : 0, brake = c.braking || c.halt || c.hit > 0 ? 1 : 0; c.glow += clamp(brake - c.glow, -dt * 7, dt * 14); if (c.grow < 1) c.m.scale(s3.setScalar(Math.max(0.01, c.grow))); fleet.set(c, c.m, c.spin % 6.2832, c.glow, on, 0.25 + 0.75 * lamps + (c.flash > 0 && c.flash % 0.42 < 0.22 ? 2.2 : 0));
         if (c.d2 < 8100) lay(x, y, z, c.pitch, yaw, c.size[0] * 1.22, c.size[2] * 1.12); if (c.d2 > 420 * 420) continue; const fx = Math.cos(h), fz = Math.sin(h), to = (eye.x - x) * fx + (eye.z - z) * fz;
-        for (const end of [1, -1]) { if (to * end < 1) continue; const lamp = c.fleet?.lamps[end > 0 ? 0 : 1]; if (!lamp) continue; for (const sd of lamp[0] ? [-1, 1] : [0]) { if (g >= NG) break; const lit = on === 2 || (on && (!sd || sd === -on)), ew = (lit && !sd ? 0.12 * -on : lamp[0] * sd), el = lamp[2] + 0.03 * end, hh = lamp[1]; m4.makeScale(lit ? 0.6 : end > 0 ? 0.5 + 0.35 * lamps : 0.36 + 0.14 * c.glow, 1, 1).setPosition(x + fx * el - fz * ew, y + hh, z + fz * el + fx * ew); glow.setMatrixAt(g, m4); if (lit) col.setRGB(3.4, 1.25, 0.12); else if (end > 0) col.setRGB(2.2 + 1.6 * lamps, 1.6 + 1.3 * lamps, 0.88 + 0.9 * lamps); else col.setRGB(0.75 + 0.5 * lamps + 2 * c.glow, 0.06 + 0.16 * c.glow, 0.02 + 0.05 * c.glow); glow.setColorAt(g++, col); } }
+        for (const end of [1, -1]) { if (to * end < 1) continue; const lamp = c.fleet?.lamps[end > 0 ? 0 : 1]; if (!lamp) continue; for (const sd of lamp[0] ? [-1, 1] : [0]) { if (g >= NG) break; const lit = on === 2 || (on && (!sd || sd === -on)), ew = (lit && !sd ? 0.12 * -on : lamp[0] * sd), el = lamp[2] + 0.03 * end, hh = lamp[1]; m4.makeScale(lit ? 0.6 : end > 0 ? 0.5 + 0.35 * lamps : 0.36 + 0.14 * c.glow, 1, 1).setPosition(x + fx * el - fz * ew, y + hh, z + fz * el + fx * ew); glow.setMatrixAt(g, m4); if (lit) col.setRGB(3.4, 1.25, 0.12); else if (end > 0 && c.flash > 0 && c.flash % 0.42 < 0.22) col.setRGB(7, 6.4, 5.2); else if (end > 0) col.setRGB(2.2 + 1.6 * lamps, 1.6 + 1.3 * lamps, 0.88 + 0.9 * lamps); else col.setRGB(0.75 + 0.5 * lamps + 2 * c.glow, 0.06 + 0.16 * c.glow, 0.02 + 0.05 * c.glow); glow.setColorAt(g++, col); } }
         // at night the lamps light the road
         if (lamps > 0.02 && c.d2 < 26000) { const r = c.bike ? 0.6 : 1; pool[w++] = x + fx * (c.size[2] / 2 + 6.5); pool[w++] = y; pool[w++] = z + fz * (c.size[2] / 2 + 6.5); pool[w++] = 0.62 * lamps * r; pool[w++] = 0.5 * lamps * r; pool[w++] = 0.31 * lamps * r; pool[w++] = 6.5; pool[w++] = x - fx * (c.size[2] / 2 + 0.9); pool[w++] = y; pool[w++] = z - fz * (c.size[2] / 2 + 0.9); pool[w++] = (0.16 + 0.5 * c.glow) * lamps; pool[w++] = 0.012 * lamps; pool[w++] = 0.006 * lamps; pool[w++] = 2.6; }
       }
@@ -89,5 +91,5 @@ export async function createTraffic(ctx, { ride, route }) {
       fleet.done(); blobs.count = n; blobs.instanceMatrix.needsUpdate = true; glow.count = g; glow.instanceMatrix.needsUpdate = true; if (glow.instanceColor) glow.instanceColor.needsUpdate = true; flow.draw(); crash.update(moving ? dt : 0);
     },
   };
-  crash.traffic = T; T.bump = () => flow.bump(); return T;
+  const ends = buildEnds(route); ctx.scene.add(ends); crash.world.add(ends); crash.traffic = T; T.bump = () => flow.bump(); return T;
 }

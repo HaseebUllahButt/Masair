@@ -5,12 +5,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import { paintFor, CLOTH } from './mix.js'; // colours of the vehicles seen here
+
 const NEAR = 40, NEARS = 9, MID = 135, ROW = 3;
-const PAINT = { // what one sees on the road here: mostly white and silver, a few colours
-  mehran: [0xb4bfbe, 0xe9e6dc, 0xe9e6dc, 0x7d868b, 0x6f1f23, 0x2d4a5c, 0x8f9a78], alto: [0xeeeae3, 0xeeeae3, 0xaab2b6, 0x5b6469, 0x27415f, 0x8e2126], corolla: [0xb4bbc1, 0xe8e6e0, 0xe8e6e0, 0x23262b, 0x5f666b, 0x4c3a33, 0x8a8375], city: [0x94212c, 0xe8e6e0, 0x23262b, 0x9aa2a7, 0x33485d],
-  bolan: [0xf2e9d9, 0xf2e9d9, 0xc9d0cc, 0x9fb0b4, 0xd8cba8], ravi: [0xdadfdc, 0xe9e3d2, 0x3f6a8a, 0xb8bdb9], hiace: [0xe8e7e2, 0xd4d4ce, 0xf0ead8, 0xb7bcbd], coach: [0xe5e6e0, 0xd9cfae, 0xc7d3da], bedford: [0xc52026, 0xc52026, 0x1d6a4b, 0x1f4f86, 0xd08a1c], cd70: [0x16171b, 0x16171b, 0xa3161c, 0xa3161c, 0x1f3557], cg125: [0xc52026, 0xc52026, 0x16171b, 0x16171b, 0x24466e], auto: [0xe9a730], qingqi: [0x187771, 0x9c2a26, 0x2f5f94, 0x3d7a3a],
-};
-const CLOTH = { cd70: 0xd1d0bb, cg125: 0x5e788e, auto: 0xd0b391, qingqi: 0xd0b391 }, SHIRTS = [0xd1d0bb, 0xe4e0d4, 0x8f9aa0, 0x5e788e, 0x3d4a5a, 0x7a6a52, 0xb29a72, 0x54614d, 0x2e3036, 0x8a5a48, 0xc9c4b4];
+const SHIRTS = [0xd1d0bb, 0xe4e0d4, 0x8f9aa0, 0x5e788e, 0x3d4a5a, 0x7a6a52, 0xb29a72, 0x54614d, 0x2e3036, 0x8a5a48, 0xc9c4b4];
 const TYPE = { headlights: 1, taillights: 2, indicator_left: 3, indicator_right: 4, glass: 6 };
 
 /** one model as one shape; part = (kind of part, wheel height, wheel place, share of paint, or minus the share of cloth) */
@@ -75,7 +73,7 @@ export class Fleet {
     const first = this.kinds.values().next().value, anyClear = [...this.kinds.values()].find(k => k.clear >= 0); for (let i = 0; i < max; i++) { this.body.addInstance(first.ids[2]); this.body.setVisibleAt(i, false); if (anyClear) { this.glass.addInstance(anyClear.clear); this.glass.setVisibleAt(i, false); } this.free.push(max - 1 - i); }
   }
   material(clear) {
-    const m = new THREE.MeshStandardMaterial({ name: clear ? 'glass' : 'body', vertexColors: true, roughness: clear ? 0.16 : 0.42, metalness: clear ? 0.18 : 0.13, side: THREE.DoubleSide, ...(clear ? { transparent: true, opacity: 0.64, depthWrite: false, forceSinglePass: true } : {}) });
+    const m = new THREE.MeshStandardMaterial({ name: clear ? 'glass' : 'body', vertexColors: true, roughness: clear ? 0.15 : 0.42, metalness: clear ? 0.18 : 0.13, side: THREE.DoubleSide, ...(clear ? { transparent: true, opacity: 0.64, depthWrite: false, forceSinglePass: true } : {}) });
     m.onBeforeCompile = sh => {
       sh.uniforms.fleet = { value: this.data }; sh.uniforms.fleetLamps = this.lamps;
       sh.vertexShader = `attribute vec4 part; uniform highp sampler2D fleet; varying vec4 vPart; varying vec4 vLamp;\n` + sh.vertexShader
@@ -88,7 +86,7 @@ export class Fleet {
           { ivec2 at = ivec2( 0, int( getIndirectIndex( gl_DrawID ) ) ); if ( part.w > 0.0 ) vColor.rgb = texelFetch( fleet, at + ivec2( 1, 0 ), 0 ).rgb * part.w; else if ( part.w < 0.0 ) vColor.rgb = texelFetch( fleet, at + ivec2( 2, 0 ), 0 ).rgb * -part.w; }`);
       sh.fragmentShader = `uniform float fleetLamps; varying vec4 vPart; varying vec4 vLamp;\n` + sh.fragmentShader
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          if ( vPart.x < 0.5 ) roughnessFactor = vPart.w > 0.0 ? 0.33 : vPart.w < 0.0 ? 0.95 : roughnessFactor; else if ( vPart.x < 4.5 ) roughnessFactor = 0.21;`)
+          if ( vPart.x < 0.5 ) roughnessFactor = vPart.w > 0.0 ? 0.24 : vPart.w < 0.0 ? 0.95 : roughnessFactor; else if ( vPart.x < 4.5 ) roughnessFactor = 0.21;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           { float t = vPart.x, e = 0.0; if ( t > 0.5 && t < 1.5 ) e = vLamp.w * 2.6; else if ( t > 1.5 && t < 2.5 ) e = fleetLamps * 0.6 + vLamp.y * 3.4; else if ( t > 2.5 && t < 3.5 ) e = max( vLamp.z, 0.0 ) * 4.5; else if ( t > 3.5 && t < 4.5 ) e = ( vLamp.z > 1.5 ? 1.0 : max( -vLamp.z, 0.0 ) ) * 4.5; totalEmissiveRadiance += vColor.rgb * e; }`);
     };
@@ -96,7 +94,7 @@ export class Fleet {
   }
   /** a place in the batch for vehicle c, with its own paint */
   take(c, rnd) {
-    const k = this.kinds.get(c.kind.id); if (!k || !this.free.length) return false; c.slot = this.free.pop(); c.level = 2; c.fleet = k; const P = PAINT[k.id] ?? [0xffffff], a = this.data.image.data, o = c.slot * ROW * 4, col = this.col ??= new THREE.Color(); col.set(P[rnd() * P.length | 0]); a[o + 4] = col.r; a[o + 5] = col.g; a[o + 6] = col.b; col.set(SHIRTS[rnd() * SHIRTS.length | 0]); a[o + 8] = col.r; a[o + 9] = col.g; a[o + 10] = col.b; this.body.setGeometryIdAt(c.slot, k.ids[2]); this.body.setVisibleAt(c.slot, true); return true;
+    const k = this.kinds.get(c.kind.id); if (!k || !this.free.length) return false; c.slot = this.free.pop(); c.level = 2; c.fleet = k; const a = this.data.image.data, o = c.slot * ROW * 4, col = this.col ??= new THREE.Color(); col.set(paintFor(k.id, rnd, c.kind.age)); a[o + 4] = col.r; a[o + 5] = col.g; a[o + 6] = col.b; col.set(SHIRTS[rnd() * SHIRTS.length | 0]); a[o + 8] = col.r; a[o + 9] = col.g; a[o + 10] = col.b; this.body.setGeometryIdAt(c.slot, k.ids[2]); this.body.setVisibleAt(c.slot, true); return true;
   }
   drop(c) { if (c.slot == null) return; this.body.setVisibleAt(c.slot, false); this.glass.setVisibleAt(c.slot, false); this.free.push(c.slot); c.slot = null; }
   /** which form each vehicle has, from its distance d2 to the eye; the nearest few are drawn in full */

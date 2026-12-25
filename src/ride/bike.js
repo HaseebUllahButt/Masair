@@ -35,12 +35,18 @@ export function buildBike(ctx) {
     // hands stay on the grips; the forearm turns with them round the elbow end
     for (const [j, b] of arms) { b.position.set(...j.start); if (/hand/.test(j.name)) { b.position.sub(HEAD).applyQuaternion(q).add(HEAD); b.quaternion.copy(q); } else { v.set(...j.end); if (mode === 'fp') { low.set(...j.start); low.x *= 0.9; low.y -= 0.17; low.z -= 0.02; const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position), len = d.length(), to = e.clone().sub(low).normalize(); b.quaternion.setFromUnitVectors(d.normalize(), to); b.position.copy(e).addScaledVector(to, -len); continue; } /* from the saddle: elbows low and close, so the road stays free */ const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position).normalize(); b.quaternion.setFromUnitVectors(d, e.sub(b.position).normalize()); } }
   };
+  // a foot on the ground at walking speed: hip, knee and ankle of one leg, f = -1 left .. 1 right
+  const legs = [-1, 1].map(sd => { const n = sd < 0 ? '_left' : '_right', at = k => JOINTS.findIndex(j => j.name === k + n), [a, b, c] = ['thigh', 'shin', 'foot'].map(at), hip = at0[a], knee = new THREE.Vector3(...JOINTS[a].end), ankle = new THREE.Vector3(...JOINTS[b].end); return { sd, a: bones[a], b: bones[b], c: bones[c], hip, knee, ankle, l1: hip.distanceTo(knee), l2: knee.distanceTo(ankle), d1: knee.clone().sub(hip).normalize(), d2: ankle.clone().sub(knee).normalize(), down: false }; }), to = new THREE.Vector3(), k0 = new THREE.Vector3(), out = new THREE.Vector3(), dir = new THREE.Vector3();
+  const stand = f => { if (loose) return; for (const L of legs) {
+    const w = Math.max(0, f * L.sd), e = w * w * (3 - 2 * w); if (!e) { if (L.down) { L.down = false; for (const [b, p] of [[L.a, L.hip], [L.b, L.knee], [L.c, L.ankle]]) { b.position.copy(p); b.quaternion.identity(); } } continue; } L.down = true;
+    to.set(L.sd * 0.33, 0.115, 0.05).sub(L.ankle).multiplyScalar(e).add(L.ankle); to.x += L.sd * 0.1 * Math.sin(e * Math.PI); /* round the peg */ out.set(L.sd * 0.45, 0, -1).normalize(); dir.copy(to).sub(L.hip); const len = Math.min(dir.length(), (L.l1 + L.l2) * 0.998); dir.normalize(); const x = (L.l1 * L.l1 - L.l2 * L.l2 + len * len) / (2 * len), h = Math.sqrt(Math.max(0, L.l1 * L.l1 - x * x)); out.addScaledVector(dir, -out.dot(dir)).normalize(); k0.copy(L.hip).addScaledVector(dir, x).addScaledVector(out, h); to.copy(L.hip).addScaledVector(dir, len);
+    L.a.position.copy(L.hip); L.a.quaternion.setFromUnitVectors(L.d1, v.copy(k0).sub(L.hip).normalize()); L.b.position.copy(k0); L.b.quaternion.setFromUnitVectors(L.d2, v.copy(to).sub(k0).normalize()); L.c.position.copy(to); L.c.quaternion.identity(); } };
   const see = () => { suit.layers.set(mode === 'fp' && !loose ? ctx.shadowLayer : ctx.dynamicLayer); };
   return {
     root, rider, bones, suit, gloves, mirrors, fork, steer,
     setMode(m) { mode = m; see(); },
     /** in a fall the rider leaves the bike: the parts are then placed by crash.js */
-    loosen(on) { loose = on; if (on) ctx.scene.add(rider); else { root.add(rider); bones.forEach((b, i) => { b.position.copy(at0[i]); b.quaternion.identity(); }); } see(); },
+    loosen(on) { loose = on; if (on) ctx.scene.add(rider); else { root.add(rider); bones.forEach((b, i) => { b.position.copy(at0[i]); b.quaternion.identity(); }); for (const L of legs) L.down = false; } see(); },
     /** what the mirrors show: the road behind. They take turns, each is renewed every sixth frame or so: half the work in one frame */
     update(s) {
       if (!live || loose) return; tick++; if (tick > 4 && (ctx.sunRig.frame % 2 === 1 || tick - shown < (turn ? 2 : 4))) return; if (ctx.lake?.drew && tick - shown < 14) { ctx.rearWaits = true; return; } ctx.rearWaits = false; shown = tick; // the lake's reflection and these never come in one frame
@@ -51,7 +57,7 @@ export function buildBike(ctx) {
     warm(on) { if (on) for (const o of [suit, gloves]) { o.visible = true; o.layers.enable(ctx.dynamicLayer); } else see(); },
     spin(a) { if (wf) wf.rotation.x = -a; if (wr) wr.rotation.x = -a; },
     pose(s, yaw, vib, lean) {
-      root.position.set(s.px, s.py + s.bump * 0.03, s.pz); root.rotation.set(s.pitch, yaw, -s.lean * lean); this.spin(s.wheel); steer(s.bars + vib * 0.001); fork.position.y = HEAD.y + s.bump * 0.02;
+      root.position.set(s.px, s.py + s.bump * 0.03, s.pz); root.rotation.set(s.pitch, yaw, -s.lean * lean); this.spin(s.wheel); steer(s.bars + vib * 0.001); stand(s.foot); fork.position.y = HEAD.y + s.bump * 0.02;
       if (needles[0]) needles[0].rotation.z = DIAL(Math.min(1, s.v * 3.6 / 140)) + vib * 0.008; if (needles[1]) needles[1].rotation.z = DIAL(Math.min(1, s.revs * 0.92)) + vib * 0.012;
     },
   };

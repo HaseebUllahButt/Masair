@@ -1,6 +1,7 @@
 // The rider of the tests: looks well ahead, weaves through the gaps like a good player and holds the speed it
 // is asked for. Used by ?bench=1 in main.js and by tools/traffic_test.mjs and traffic_live.mjs; not part of the game.
 import { H, clamp, latSpeedLimit } from './handling.js';
+import { TURN } from './ride.js';
 
 const NX = 25, NK = 45; // places across the road, steps ahead
 export class Tester {
@@ -28,4 +29,20 @@ export class Tester {
     let k = 0; for (let d = 0; d <= 60; d += 6) k = Math.max(k, Math.abs(P.at(r.s + d, this.p).k)); const go = Math.min(this.want, Math.sqrt(11 / Math.max(k, 1e-4))), dv = go - r.v, hold = (H.rollDrag * v + 9.81 * Math.sin(r.pitch) * H.gradeFactor) / (H.engineAccel * Math.max(0.05, 1 - (v / H.topSpeed) ** 2));
     return { steer, throttle: dv > -0.3 ? clamp(hold + dv * 1.5, 0.01, 1) : 0, brake: dv < -0.8 ? Math.min(1, -dv * 0.3) : 0 };
   }
+}
+
+/** A hand that follows a line of points on the ground [[x, z], ...] at low speed, by steering only. */
+export class Hand {
+  constructor(ride, points, { speed = 4.2, reach = 2.8 } = {}) { Object.assign(this, { ride, pts: points, speed, reach, i: 0, done: false }); }
+  input() {
+    const { ride, pts, reach } = this, { x, z } = ride.pos; while (this.i < pts.length - 1 && Math.hypot(pts[this.i][0] - x, pts[this.i][1] - z) < reach) this.i++; const p = pts[this.i], d = Math.hypot(p[0] - x, p[1] - z); if (this.i === pts.length - 1 && d < reach) this.done = true;
+    let a = Math.atan2(p[1] - z, p[0] - x) - ride.heading; a -= 2 * Math.PI * Math.round(a / (2 * Math.PI)); const v = ride.v, kmax = Math.min(1 / TURN.radius, TURN.grip / Math.max(v * v, 0.1)), k = Math.abs(a) > 1.5 ? Math.sign(a) * kmax : 2 * Math.sin(a) / Math.max(d, 1); let steer = Math.sign(k) * Math.min(1, Math.abs(k) / kmax) ** 0.8; if (!ride.loose && Math.abs(a) > 0.3) steer = Math.sign(a);
+    const go = Math.abs(a) > 0.5 ? Math.min(this.speed, 3.6) : this.speed, dv = go - v; return { steer, throttle: dv > 0 ? Math.min(1, 0.25 + dv * 0.5) : 0, brake: dv < -0.6 ? Math.min(1, -dv * 0.3) : 0 };
+  }
+}
+/** the line through a median opening (src/core/ground/turns.js) from one carriageway to the other one, coming from side 'north' or 'south' */
+export function through(route, turn, from) {
+  const to = from === 'north' ? 'south' : 'north', A = route[from], B = route[to], a = turn[from], b = turn[to], p = A.at(a.s, {}), q = B.at(b.s, {}), gap = Math.hypot(b.x - a.x, b.z - a.z), in_ = Math.min(2.6, Math.max(1.2, (6.6 - gap) / 2)), out = []; const lane = (P, s) => { const r = P.at(Math.max(0, Math.min(P.length - 1, s)), {}), l = r.w / 2 - in_; return [r.x + r.rx * l, r.z + r.rz * l]; }; void p; void q;
+  const cut = gap + in_ * 2 > 11 ? 0 : -Math.min(turn.width / 2 - 1.2, 2.75); for (let s = -24; s <= cut; s += 1.5) out.push(lane(A, a.s + s)); if (cut === 0) { const u = lane(A, a.s), w = lane(B, b.s), n = Math.max(2, Math.round(Math.hypot(w[0] - u[0], w[1] - u[1]) / 1.5)); for (let i = 1; i < n; i++) out.push([u[0] + (w[0] - u[0]) * i / n, u[1] + (w[1] - u[1]) * i / n]); }
+  for (let s = 1; s <= 40; s += 1.5) out.push(lane(B, b.s + s)); return out;
 }
