@@ -25,7 +25,7 @@ function karachi(F0, lod) { const F = F0.sub(-3.8, 0, 0);
   const [N, n] = sideOf(F, [E, D], [E, -8.8]); sideWall(N, n, 5.2, 1, 0xb0a492, lod, { seed: 6 });
 }
 export default {
-  id: 'karachiRow', at: { x: 390.3, z: -2911.3, heading: 118 }, size: [28, 9.2, 13.8], solid: [{ box: [-13.8, 9.75, -8.9, 0], y1: 13.8 }], room: [[-13.8, 9.7, 0, 2]],
+  id: 'karachiRow', at: { x: 390.3, z: -2911.3, heading: 118 }, size: [28.4, 9.2, 13.8], solid: [{ box: [-14, 9.75, -8.9, -1.2], y1: 13.8 }, { box: [-12.5, 9.75, -1.3, 0], y1: 6 }], room: [[-13.8, 9.7, 0, 2]],
   signs: { altaf: { en: 'ALTAF JEWELLERY', ur: 'الطاف جیولری سینٹر', bg: '#24437e', fg: '#e8dcb4', c2: '#e8dcb4', shape: 4 }, ramzan: { en: 'RAMZAN SONS', ur: 'رمضان جیولرز', bg: '#cfc6ae', fg: '#2f4a6a', c2: '#2f4a6a', shape: 4 }, qadir: { en: 'ABDUL QADIR & SONS', ur: '', bg: '#5f2b28', fg: '#ecd9a8', c2: '#ecd9a8', shape: 4 }, kulfi: { en: '', ur: 'میاں جی قلفی', bg: '#1f9a5a', fg: '#ffffff', c2: '#ffffff', shape: 4 }, mian: { en: '', ur: 'سرگودھا قلفی', bg: '#1f9a5a', fg: '#ffffff', c2: '#ffe23a', shape: 2 }, karachi: { en: 'KARACHI RESTAURANT', ur: 'کراچی ریسٹورنٹ', bg: '#8f3f2c', fg: '#ffe9b8', c2: '#ffd23f', shape: 4 } },
   near(F) { corner(F, 0); jewellers(F, 0); kulfi(F, 0); karachi(F, 0); }, middle(F) { corner(F, 1); jewellers(F, 1); kulfi(F, 1); karachi(F, 1); }, far(F) { corner(F, 2); jewellers(F, 2); kulfi(F, 2); karachi(F, 2); },
   steam: [{ u: 8, v: 1.4, d: -.8, size: .8 }], things: [{ t: 'bike', u: 5.8, d: 1.2, turn: 70 }, { t: 'bench', u: 1.6, d: .9, turn: 0 }],

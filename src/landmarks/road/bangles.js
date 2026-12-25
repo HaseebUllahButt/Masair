@@ -10,7 +10,7 @@ function build(F, lod) {
   const [L1, w] = sideOf(F, [S, -9], [S, D]); sideWall(L1, w, 7.9, 2, 0xa09a8e, lod, { seed: 5 }); const [N, n] = sideOf(F, [E, D - R], [E, -9]); N.wall(-n + .2, n - .3, 5.4, 7, .02, GLASS); if (!lod) F.box(S, E - 1, 0, .14, D, 0, CONC, 'b');
 }
 export default {
-  id: 'banglesCorner', at: { x: 369, z: -2882.9, heading: 117 }, size: [11, 9.2, 8.2], solid: [{ box: [-5.4, 4.7, -9.1, -.3], y1: 8.2 }],
+  id: 'banglesCorner', at: { x: 369, z: -2882.9, heading: 117 }, size: [11, 9.2, 8.2], solid: [{ box: [-5.4, 4.7, -9.1, -.1], y1: 8.2 }],
   signs: { bangles: { en: 'Bangles 22K', ur: '', bg: '#2b2a2c', fg: '#e8bf5a', c2: '#e8bf5a', shape: 4 }, pearl: { en: 'PEARL JEWELLERS', ur: 'پرل جیولرز', bg: '#3a3b42', fg: '#ffffff', c2: '#ffffff', shape: 4 }, sons: { en: 'BANGLES JEWELLERS', ur: '', bg: '#3a3b42', fg: '#ffffff', c2: '#ffffff', shape: 4 }, siraj: { en: 'SIRAJ SONS', ur: '', bg: '#5d5f62', fg: '#f0e6d0', c2: '#f0e6d0', shape: 4 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, things: [{ t: 'bike', u: -2, d: 1, turn: 75 }], people: [{ kind: 'chadar', pose: 'stand', u: 0, d: .5, look: 180 }], lights: [{ u: -1.6, v: 0, d: .2, colour: 0xfff0d8, power: .8, radius: 8 }],
 };
