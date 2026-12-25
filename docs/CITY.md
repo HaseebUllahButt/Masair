@@ -68,6 +68,10 @@ Everything follows `ctx.time.lamps` (0 to 1). There are no real lights in the ci
 
 `cables()` draws all wires into their own meshes, about 500 m each. They always face the eye and are never thinner than a pixel; what is thinner than that turns see-through, so it does not break into dots.
 
+## A rider on one wheel
+
+The ride sets `city.userData.cheer = { x, z }` while its front wheel is up, and null after. People within 25 m turn head and body to it. At most two boys, girls or young men who stand there wave, each with a chance of 4 in 10 (life.js, pose 7 in people.js).
+
 ## A lying rider
 
 RIDE sets `group.userData.keepClear = { x, z, r }`. Walkers stop before the circle, people inside step out along the pavement (clear.js).

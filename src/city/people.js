@@ -61,7 +61,7 @@ export function clothes(kind, r, q) { const k = KINDS[kind]; let main, second, l
 /** somebody behind the counter of a shop: never moves, so it may be part of the shop's own mesh */
 export function keeper(F, u, v, d, R) { const kind = R.of([0, 0, 1, 2, 3]), c = clothes(kind, R(), R()), g = body(kind, true, [c[3], c[0], c[1], c[2], c[4], 0x3a2a20, 0xf2efe6, 0xb9bcbe]), M = F.m, n = g.pos.length / 3, at = M.n; for (let i = 0; i < n; i++) { const p = F.at(u + g.pos[i * 3], v + g.pos[i * 3 + 1], d + g.pos[i * 3 + 2]), nx = g.nor[i * 4] / 127, nz = g.nor[i * 4 + 2] / 127, q = i * 4, col = g.col[q] << 16 | g.col[q + 1] << 8 | g.col[q + 2]; M.v(...p, F.rx * nx + F.nx * nz, g.nor[q + 1] / 127, F.rz * nx + F.nz * nz, 0, 0, col, g.col[q + 3] / 255 * .9, L.PLASTER, 0, 14); } for (let i = 0; i < g.idx.length; i += 3) M.tri(at + g.idx[i], at + g.idx[i + 1], at + g.idx[i + 2]); }
 
-/** the bending, in the graphics card's language. gait = [pose, phase, pace, seat height, or length of step while walking] */
+/** the bending, in the graphics card's language. gait = [pose plus a third of the turn of the head, phase, pace, seat height, or length of step while walking] */
 export const BEND = /* glsl */`
   attribute vec4 gait; attribute vec3 wearA, wearB, wearC, wearD, wearE;
   void turnX( inout vec3 p, inout vec3 n, float y, float z, float a ) { float c = cos( a ), s = sin( a ); vec2 q = vec2( p.y - y, p.z - z ); p.y = y + q.x * c - q.y * s; p.z = z + q.x * s + q.y * c; n.yz = vec2( n.y * c - n.z * s, n.y * s + n.z * c ); }
@@ -69,7 +69,7 @@ export const BEND = /* glsl */`
   void turnY( inout vec3 p, inout vec3 n, float a ) { float c = cos( a ), s = sin( a ); p.xz = vec2( p.x * c + p.z * s, - p.x * s + p.z * c ); n.xz = vec2( n.x * c + n.z * s, - n.x * s + n.z * c ); }
   // minus turns a hanging limb forwards
   void bend( inout vec3 p, inout vec3 n, float part, float w, float time ) {
-    float pose = floor( gait.x + 0.5 ), ph = gait.y, t = time * gait.z + ph, s = sin( t ), hipL = 0.0, hipR = 0.0, kneeL = 0.03, kneeR = 0.03, armL = -0.05, armR = -0.05, elL = -0.18, elR = -0.18, outL = 0.07, outR = 0.07, drop = 0.0, lean = 0.0, nod = 0.0, look = 0.0;
+    float pose = floor( gait.x + 0.5 ), eyes = ( gait.x - pose ) * 3.0, ph = gait.y, t = time * gait.z + ph, s = sin( t ), hipL = 0.0, hipR = 0.0, kneeL = 0.03, kneeR = 0.03, armL = -0.05, armR = -0.05, elL = -0.18, elR = -0.18, outL = 0.07, outR = 0.07, drop = 0.0, lean = 0.0, nod = 0.0, look = 0.0;
     float slow = sin( time * 0.37 + ph * 3.0 ), slow2 = sin( time * 0.23 + ph * 5.0 );
     if ( pose == 1.0 ) { hipL = -0.43 * gait.w * s - 0.05; hipR = 0.43 * gait.w * s - 0.05; float c = cos( t ); kneeL = 0.10 + 0.85 * gait.w * pow( max( 0.0, c ), 1.4 ); kneeR = 0.10 + 0.85 * gait.w * pow( max( 0.0, - c ), 1.4 ); armL = 0.40 * s; armR = -0.40 * s; elL = -0.32 - 0.16 * max( 0.0, - s ); elR = -0.32 - 0.16 * max( 0.0, s ); drop = -0.040 * gait.w * s * s; lean = 0.04; look = slow2 * 0.25; }
     else if ( pose == 2.0 ) { hipL = -1.46; hipR = -1.40; kneeL = 1.42 + 0.1 * slow2; kneeR = 1.36; drop = gait.w - 0.80; lean = 0.10; armL = -0.52; armR = -0.62; elL = -0.75; elR = -0.75; float sip = smoothstep( 0.55, 0.95, sin( time * 0.5 + ph * 4.0 ) ); armR = mix( armR, -0.95, sip ); elR = mix( elR, -1.95, sip ); outL = 0.10; outR = -0.06; nod = 0.05 + 0.10 * slow; look = slow2 * 0.6; }
@@ -77,7 +77,9 @@ export const BEND = /* glsl */`
     else if ( pose == 4.0 ) { float h = 0.5 + 0.5 * sin( time * 0.9 + ph ); armR = -1.15 - 0.75 * h; elR = -0.75 + 0.25 * h; outR = 0.12; armL = -0.62; elL = -0.95; outL = -0.12; nod = 0.22; lean = 0.05; }
     else if ( pose == 5.0 ) { armL = -0.62 + 0.10 * s; armR = -0.72 - 0.16 * sin( time * 1.7 + ph ); elL = -0.95; elR = -0.90 + 0.22 * sin( time * 2.1 + ph ); outL = -0.05; outR = -0.08; nod = 0.24; look = slow * 0.3; lean = 0.10; }
     else if ( pose == 6.0 ) { armR = -0.75; elR = -2.15; outR = 0.32; armL = -0.10; elL = -0.6 * smoothstep( 0.0, 0.8, slow ) - 0.2; nod = 0.08; look = slow2 * 0.5; hipL = -0.05; }
+    else if ( pose == 7.0 ) { armR = -2.75; elR = -0.35; outR = 0.30 + 0.20 * sin( time * 5.2 + ph ); armL = -0.06; elL = -0.28; look = 0.0; hipL = -0.05; kneeL = 0.10; outL = 0.09; } // waves
     else { nod = 0.04 * slow; look = slow2 * 0.55; armL = -0.06 + 0.03 * slow; elL = -0.28; hipL = -0.05; kneeL = 0.10; outL = 0.09; }
+    look = mix( look, eyes, min( 1.0, abs( eyes ) * 4.0 ) );
     if ( part > 0.5 && part < 4.5 ) { bool left = part == 1.0 || part == 3.0; if ( part > 2.5 ) turnX( p, n, 0.485, 0.01, left ? kneeL : kneeR ); turnX( p, n, 0.90, 0.0, left ? hipL : hipR ); }
     else if ( part > 9.5 && part < 10.5 ) { float side = smoothstep( -0.10, 0.10, p.x ), a = mix( hipL, hipR, side ), f = p.z;
       if ( pose == 1.0 ) { // cloth lies on the legs: pushed out in front of the leading one and behind the trailing one
