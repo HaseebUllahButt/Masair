@@ -13,6 +13,7 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - The speeds in `mix.js` are averages in traffic. `pace()` turns them into free speeds: cars 1.65 times in the city and 1.2 on the lake road, fast motorbikes 1.2. So cars go past a rider at 40 to 50 km/h. In a full city street a rider at 60 still passes some of them. Slow vehicles keep left and leave the lane beside the median open.
 - Drivers from behind keep clear of a rider who crawls, brakes hard, stands in a lane, or crosses the road: the strip the bike will cover in the next 1.4 s counts as taken (`m.lo`, `m.hi`), also while it still comes out of an opening.
 - At the two closed ends, vehicles turn round through the last opening while the rider is within 200 m of it (`arc()`, `canTurn()`, `around()`). Before a driver starts, the whole way round is played forward against everybody near. Farther away they come and go at the end of the road, out of sight.
+- In ordinary openings of the median one vehicle at a time turns round now and then (`openings()`, `choose()`), no buses or trucks. It goes to the lane beside the median, indicates, waits for a gap and turns. After 14 s without a gap it drives on. It never starts when the rider comes along the other road within 7 seconds. Both roads see the whole body of a vehicle that lies across them (`across()`). Slip roads are left out, and openings where the two roads differ by more than 25 cm in height; that leaves ten: nine in the city and Bhara Kahu west.
 - `move()` has the last word: no step into a taken place. A row of vehicles must leave 1.9 m free (`WAY`).
 
 ## Turning and riding anywhere
@@ -91,6 +92,7 @@ Real values: GPS runs and clock pictures of a CD 70 (docs/BIKE.md), the lean fro
 - `node tools/traffic_test.mjs --wrong`: the rider turns round by hand every 30 s and rides against the traffic.
 - `node tools/traffic_test.mjs --behind`: the rider goes 40, 60 and 76 km/h, crawls, stops in the lane, brakes hard and turns through openings. No vehicle may run into the bike. `--only=40,60` keeps to some speeds; it prints who passed whom.
 - `node tools/ends_test.mjs 0 rush`: the rider stands near a closed end. Fails when a vehicle appears or vanishes within 180 m, jumps, touches another one, or waits longer than 45 s.
+- `node tools/openings_test.mjs waris rush`: vehicles turn round in the ordinary openings, with the rider at the kerb, or passing with `--ride`. Fails on overlaps, a wheel off the asphalt, a jump, a touch of the rider, a wait over 45 s, or when nobody turns.
 - `node tools/wheelie_test.mjs`: a good hand, keys only, full throttle, three ways down, a crooked landing, gentle mode.
 - `node tools/view_test.mjs`: how calm the view is in lane changes and a turn round, and the look to the side.
 - `node tools/feel.mjs`: the numbers of the table above against the real bike. `node tools/delay.mjs`: time from a key to the picture.
