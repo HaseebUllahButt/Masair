@@ -26,14 +26,5 @@ export async function stack(size, layers, renderer, srgb, aniso, draw) {
   t.image.data = null; return t; // the card has it now
 }
 
-/** On a first visit a computer starts with the small pictures of the phone, a third of the bytes. The sharp ones take
- *  their place right after Ride can be pressed (sharpen). From the next visit on the browser has them, so it starts sharp.
- *  make(small) builds the texture, the answer is a uniform */
-const KEY = 'pindi-pictures', NOW = typeof __FILES__ === 'undefined' ? 'dev' : JSON.stringify(Object.entries(__FILES__).filter(e => e[0].startsWith('tex/')).map(e => e[1]));
-export const firstVisit = () => { try { return localStorage.getItem(KEY) !== NOW; } catch { return false; } };
-export async function twice(ctx, make) {
-  const u = { value: await make(!!ctx.smallFirst) }; if (ctx.smallFirst) ctx.smallFirst.push(async () => { const old = u.value; u.value = await make(false); old.dispose(); }); return u;
-}
-export async function sharpen(ctx) {
-  const jobs = ctx.smallFirst; ctx.smallFirst = null; try { for (const job of jobs ?? []) await job(); localStorage.setItem(KEY, NOW); } catch (e) { console.warn('the small pictures stay', e.message); }
-}
+/** the uniform comes back at once, so that its shader can be made during the download; the picture is there after await u.ready */
+export function coming(picture) { const u = { value: null }; u.ready = picture.then(t => { u.value = t; }); return u; }

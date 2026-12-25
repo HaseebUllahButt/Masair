@@ -20,14 +20,14 @@ export async function createCity(ctx) {
   const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [28, 62, 86, 120][level], TREE = [24, 32, 40, 60][level], FINE = [18, 28, 34, 60][level], WALLS = [0, 1, 34, 60][level];
   const group = new THREE.Group(); group.name = 'city'; ctx.scene.add(group); still(group);
   const worker = startWorker(() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), shareMaps); const wait = new Map(); let serial = 0, busy = 0, gone = false;
-  let begun = !ctx.startReach; ctx.started?.then(() => setTimeout(() => { begun = true; }, 4000)); // blocks asked for until then belong to the start
-  const ask = q => new Promise((ok, no) => { q.key = ++serial; q.keep = !begun && q.kind !== 'trees'; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.postMessage({ base: document.baseURI, low: level === 0 }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => { console.error('city worker', e.message); globalThis.rideLoad?.fail(); };
-  // A ride plans the road in round windows: a small one at the start, wider ones on the way. Tests (no startPos) get the whole road at once
+  let begun = false; ctx.started?.then(() => setTimeout(() => { begun = true; }, 4000)); // blocks asked for until then belong to the start
+  const ask = q => new Promise((ok, no) => { q.key = ++serial; q.keep = !begun && q.kind !== 'trees' && ctx.keepFirst; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.postMessage({ base: document.baseURI, low: level === 0 }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => { console.error('city worker', e.message); globalThis.rideLoad?.fail(); };
+  // A ride plans the road in round windows: a small one at the start, wider ones on the way. A test with ?whole (no startPos) gets the whole road at once
   const P0 = ctx.startPos, FIRST_R = 480, NEXT_R = view * 1.25 + 100, windows = P0 && [{ x: P0.x, z: P0.z, r: FIRST_R }];
   const [mat, { shapes }, plan, index] = await Promise.all([cityMaterial(ctx), ask({ kind: 'trees' }), ask(P0 ? { kind: 'window', ...windows[0] } : { kind: 'plan' }), ctx.loadMap('index')]); (ctx.materials ??= {}).city = mat; const S = index.chunkSize ?? 256;
   const trees = new Trees(group, mat, toGeometry, TREE, shapes), parked = new Parked(ctx, group, level), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
   // what may be shown, and what is
-  const cells = [], chunks = [], known = p => { for (const id of p.cells) { const [i, j] = id.split('_').map(Number); cells.push({ id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }); } for (const id of p.chunks) { const [i, j] = id.split('_').map(Number); chunks.push({ id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }); } }; known(plan);
+  const cells = [], chunks = [], unplanned = new Map(windows ? index.chunks.map(id => { const [i, j] = id.split('_').map(Number); return [id, { x: (i + .5) * S, z: (j + .5) * S }]; }) : []), known = p => { for (const id of p.cells) { const [i, j] = id.split('_').map(Number); cells.push({ id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }); } for (const id of p.chunks) { const [i, j] = id.split('_').map(Number); unplanned.delete(id); chunks.push({ id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }); } }; known(plan);
   const box = (c, half, p) => Math.hypot(Math.max(0, Math.abs(p.x - c.x) - half), Math.max(0, Math.abs(p.z - c.z) - half));
   const feed = new Feed(ctx.renderer), MOVING = 320e3, STANDING = 3e6; // bytes for the card in one frame
   const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(feed.geometry(d.g), mat);  m.position.set(...d.at); m.castShadow = m.receiveShadow = true; const { cast, mid } = d.g; m.userData.fine = true; boxed(m, m.geometry, m.position); m.onBeforeShadow = () => { m.geometry.setDrawRange(0, cast); }; m.onAfterShadow = () => { m.geometry.setDrawRange(0, m.userData.fine ? Infinity : mid); };
@@ -58,31 +58,40 @@ export async function createCity(ctx) {
   }
   const cable = wireMaterial(ctx), hang = d => { const m = new THREE.Mesh(toGeometry(d.g), cable); m.position.set(...d.at); m.name = 'wires'; m.userData.kind = 'wires'; m.renderOrder = 2; m.geometry.boundingSphere.radius += 2; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; }, lines = (plan.wires ?? (await ask({ kind: 'wires' })).list).map(hang), size = new THREE.Vector2();
   // the windows still to come: places of the road that no window holds yet. Only what lies within AHEAD of the rider is planned
-  const AHEAD = 3000, open = []; let planning = false, started = !ctx.started; ctx.started?.then(() => { started = true; });
+  const AHEAD = 3000, FAST = .03, open = []; /* FAST: metres in a millisecond, 108 km/h */ let planning = false, short = false, started = !ctx.started, cost = (plan.cost ?? 0) * 2.5; /* ms for one more plan on this computer: a later window is wider than the first */ ctx.started?.then(() => { started = true; });
   const cover = w => { for (let i = open.length - 1; i >= 0; i--) if (Math.hypot(open[i][0] - w.x, open[i][1] - w.z) < w.r * .9) open.splice(i, 1); };
   if (windows) { const q = {}; for (const Q of [ctx.route.north, ctx.route.south]) for (let s = 0; s < Q.length; s += 60) { Q.at(s, q); open.push([q.x, q.z]); } cover(windows[0]); }
   const gap = p => { let b = 1e9; for (const o of open) b = Math.min(b, Math.hypot(o[0] - p.x, o[1] - p.z)); return b; }; // metres to the nearest place without a plan
-  function more(p) {
-    if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < (started ? AHEAD : 420) && k < bs) { bs = k; bd = d; best = o; } }
-    if (!best || bd > view + 250 && (busy || done.length)) return; // blocks for the view come first, unless the plan itself is close to its end
-    planning = true; const w = { x: best[0], z: best[1], r: NEXT_R }; ask({ kind: 'window', ...w }).then(d => { planning = false; if (gone) return; windows.push(w); cover(w); known(d); full.x = 1e9; lines.push(...d.wires.map(hang)); changed = true; }, e => { planning = false; cover(w); console.error(e); });
+  function more(p, now = false) {
+    if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < (started || now ? AHEAD : 300 + ctx.startAhead) && k < bs) { bs = k; bd = d; best = o; } }
+    const safe = Math.min(view - 20, 300 + cost * FAST); if (best && bd > safe && !now) for (const c of cells) if (!c.lod[0] && !c.lod[1] && box(c, CELL / 2, p) < safe) return; // while the worker plans, it builds no houses: those the rider reaches in that time come first
+    if (!best || bd > view + 250 && !now && (busy || done.length)) return; // blocks for the view come first, unless the plan itself is close to its end
+    planning = true; const w = { x: best[0], z: best[1], r: NEXT_R }; ask({ kind: 'window', ...w }).then(d => { planning = short = false; if (gone) return; cost = w.cost = d.cost; windows.push(w); cover(w); known(d); full.x = 1e9; lines.push(...d.wires.map(hang)); changed = true; }, e => { planning = false; cover(w); console.error(e); });
   }
+  ctx.startAhead = Math.max(40, Math.min(view - 310, 10 + 2.5 * (cost / 1000) ** 2, 10 + 24 * cost / 1000)); // metres that a rider at full throttle covers before the next plan is there. So far in front of the bike all must stand too before Ride
   const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);
   const api = {
     windows,
+    /** the first place stands. While the last shaders are made the worker has time: it plans the next stretch, before Ride is there */
+    goOn(p) { if (windows) more(p, true); },
     landmarks: plan.landmarks, spots,
     group, stats, material: mat, trees,
     update(pos, dt = .016, fwd) {
       const t0 = performance.now(), moving = prev.distanceToSquared(pos) > 1e-5; if (fwd) { ahead.set(fwd.x, 0, fwd.z).normalize(); if (prev.distanceToSquared(pos) > 100) dir.copy(ahead); else dir.lerp(ahead, .2).normalize(); } else if (prev.x < 1e8) { ahead.subVectors(pos, prev); ahead.y = 0; if (ahead.lengthSq() > 1e-4 && ahead.lengthSq() < 100) dir.lerp(ahead.normalize(), .1).normalize(); } prev.copy(pos); if (!ctx.uniforms?.time) mat.userData.uniforms.uTime.value += dt;
       const next = done[0], there = next && (!next[0].g || feed.step(next[0].g, moving ? MOVING : STANDING)); if (there) { done.shift(); next[1](next[0]); changed = true; sort(pos); } // at most one new piece per frame
-      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); if (windows) more(pos); } wants(pos); if (parked.update(pos)) changed = true; steam.update(pos, dt); trees.update(pos, view, api.look ?? dir, api.look ? null : ctx.sunRig); life?.update(pos, dt, api.look ?? dir); marks.update(pos, next ? 0 : moving ? MOVING : STANDING); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); if (api.wired !== lines.length || tick % 6 === 1) { api.wired = lines.length; for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); } }
+      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); if (windows) more(pos, short); } wants(pos); if (parked.update(pos)) changed = true; steam.update(pos, dt); trees.update(pos, view, api.look ?? dir, api.look ? null : ctx.sunRig); life?.update(pos, dt, api.look ?? dir); marks.update(pos, next ? 0 : moving ? MOVING : STANDING); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); if (api.wired !== lines.length || tick % 6 === 1) { api.wired = lines.length; for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); } }
       const t = performance.now() - t0; stats.upload = t; stats.worst = Math.max(stats.worst, t); const c = changed; changed = false; return c;
     },
     /** while a mirror of the bike is drawn: all blocks but the one the rider is in, in their simpler form */
     rear(on) { for (const c of cells) if (c.show === 0 && c.lod[0] && c.lod[1] && (!on || box(c, CELL / 2, prev) > 0)) { c.lod[0].visible = !on; c.lod[1].visible = on; } },
-    /** is there a plan, and a block in some form, everywhere within r metres? */
-    whole(pos, r) { return !(windows && gap(pos) < r) && cells.every(c => c.lod[0] || c.lod[1] || box(c, CELL / 2, pos) > r); },
+    /** is there a plan, and every house in some form, everywhere within r metres? */
+    lacks(pos, r) { // the first thing that is missing within r metres, by name
+      if (windows && gap(pos) < r) return `plan at ${gap(pos) | 0} m`; for (const c of unplanned.values()) if (box(c, S / 2, pos) <= r) { short = true; return `a block without a plan at ${box(c, S / 2, pos) | 0} m`; } const c = cells.find(c => !c.lod[0] && !c.lod[1] && box(c, CELL / 2, pos) <= r) ?? chunks.find(c => !c.mesh && box(c, S / 2, pos) <= r);
+      return c ? `${c.lod ? 'houses' : 'far houses'} at ${box(c, (c.lod ? CELL : S) / 2, pos) | 0} m` : !marks.ready(pos, r) ? 'landmark ' + marks.lacks(pos, r) : spots && !spots.whole(pos, r) ? 'a place' : ''; },
+    whole(pos, r) { return !api.lacks(pos, r); },
     /** true when everything near and the view in front is there */
+    /** is the plan of this place still to come? A test that jumps far waits for it */
+    planned: pos => !windows || gap(pos) >= Math.min(view, 420),
     ready(pos, reach = 0) { // reach: only this many metres count (the start). Without it: all that a picture of this place needs
       const R = reach || Math.min(view, 420); return !(windows && gap(pos) < R) && (reach || !done.length) && marks.ready(pos, reach || view) && (spots?.ready(pos, R) ?? true) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > R || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > (reach || 380) || c.mesh); },
     dispose() { gone = true; worker.terminate(); feed.dispose(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); parked.dispose(); steam.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); spots?.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },

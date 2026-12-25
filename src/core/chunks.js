@@ -18,7 +18,7 @@ export async function createGround(ctx) {
   worker.onerror = e => { console.error('ground worker', e.message); globalThis.rideLoad?.fail(); }; // during the start: load again
   // Build the grid once. Sort references to cells, never split ids or
   // allocate candidate pairs in the ride. The map has signed grid indices.
-  const grid = new Map(), wanted = []; let begun = !ctx.startReach; ctx.started?.then(() => setTimeout(() => { begun = true; }, 4000)); // what is asked for until then belongs to the start
+  const grid = new Map(), wanted = []; let begun = false; ctx.started?.then(() => setTimeout(() => { begun = true; }, 4000)); // what is asked for until then belongs to the start
   function cell(id) {
     const [i,j] = id.split('_').map(Number);
     const tile = { id, x: (i + .5) * S, z: (j + .5) * S, d: 0 };
@@ -53,7 +53,7 @@ export async function createGround(ctx) {
     while (next < wanted.length && busy < 3) {
       const tile = wanted[next++], id = tile.id;
       if (live.has(id)) continue;
-      live.set(id, {id, tile, done:false}); busy++; worker.postMessage([id, !begun]);
+      live.set(id, {id, tile, done:false}); busy++; worker.postMessage([id, !begun && ctx.keepFirst]);
     }
     let added = false;
     while (pending || queue.length) {

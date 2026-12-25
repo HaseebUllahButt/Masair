@@ -34,11 +34,18 @@ const lake=meta.lake={i:at(2500,x0,nx-1,'floor'),j:at(-15000,z0,nz-1,'floor')};l
 const L=new Int32Array(lake.nx*lake.nz);for(let j=0;j<lake.nz;j++)for(let i=0;i<lake.nx;i++)L[j*lake.nx+i]=H[(lake.j+j)*nx+lake.i+i]
 const coarse=withHeight({...meta,fine:[],data}),fine=new Float32Array(read('terrain_fine.bin').buffer)
 for(const p of meta.fine)for(let j=0;j<p.nz;j++)for(let i=0;i<p.nx;i++){
-  if(i&&j&&i<p.nx-1&&j<p.nz-1)continue
+  if(i&&j&&i<p.nx-1&&j<p.nz-1){fine[p.at+j*p.nx+i]=Math.round(fine[p.at+j*p.nx+i]*200)/200;continue}
   fine[p.at+j*p.nx+i]=coarse.height(p.x0+i*p.step,p.z0+j*p.step)
 }
 writeFileSync(dir+'terrain.bin',Buffer.from(data.buffer))
 writeFileSync(dir+'terrain_fine.bin',Buffer.from(fine.buffer))
+// the fine pieces, one after the other. The game puts their edges on the wide grid itself, so the file repeats the inner points there
+const small=meta.fine.map(p=>{
+  const h=new Int32Array(p.nx*p.nz), in_=(v,n)=>Math.min(n-2,Math.max(1,v))
+  for(let j=0;j<p.nz;j++)for(let i=0;i<p.nx;i++)h[j*p.nx+i]=Math.round(fine[p.at+in_(j,p.nz)*p.nx+in_(i,p.nx)]*200)
+  return pack(h,p.nx)
+})
+writeFileSync(dir+'fine.bin',Buffer.concat(small))
 writeFileSync(dir+'height.bin',pack(E,nx))
 writeFileSync(dir+'height_lake.bin',pack(L,lake.nx))
 writeFileSync(dir+'terrain.json',JSON.stringify(meta))

@@ -2,10 +2,12 @@ import {readFileSync, statSync, readdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const dir='public/map/'
 const json=file=>JSON.parse(readFileSync(dir+file+'.json','utf8'))
+import * as small from '../../src/core/small.js'
+const {SMALL}=small
 const {chunks,start}=json('index')
 const {lines}=json('route')
 const {track,stations}=json('metro')
-import {unpack,withHeight} from '../../src/core/maps.js'
+import {unpack,unpackFine,withHeight} from '../../src/core/maps.js'
 const meta=json('terrain'), {nx,nz}=meta
 // height.bin holds the land under the pieces of the map, height_lake.bin the wide view at the lake: both exact
 const bytes=f=>{const b=readFileSync(dir+f);return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}
@@ -16,6 +18,9 @@ for(const id of chunks){
     for(let i=Math.max(0,Math.ceil((a*S-m-meta.x0)/meta.step));i<nx&&meta.x0+i*meta.step<=(a+1)*S+m;i++)assert.equal(sent[j*nx+i],data[j*nx+i],'run node tools/map/pack.mjs')
 }
 for(let j=0;j<lake.nz;j++)for(let i=0;i<lake.nx;i++)assert.equal(far[j*lake.nx+i],data[(lake.j+j)*nx+lake.i+i],'run node tools/map/pack.mjs')
+const near=unpackFine(meta,bytes('fine.bin'),sent), whole=new Float32Array(bytes('terrain_fine.bin'))
+for(const p of near)assert.deepEqual(p.data,whole.slice(p.at,p.at+p.nx*p.nz),'run node tools/map/pack.mjs')
+for(const n of SMALL)assert.deepEqual(small.unpack(small.pack(json(n)).buffer),json(n),'src/core/small.js changes '+n)
 const wide=withHeight({...meta,fine:[],data}),fine=new Float32Array(readFileSync(dir+'terrain_fine.bin').buffer)
 for(const p of meta.fine)for(let j=0;j<p.nz;j++)for(let i=0;i<p.nx;i++){
   if(i&&j&&i<p.nx-1&&j<p.nz-1)continue
@@ -99,7 +104,7 @@ function polygon({poly:p,id,name}){
   }
   assert(sum<0,'winding '+(id||name))
 }
-let size=['index.json','route.json','metro.json','terrain.json','height.bin','terrain_fine.bin','stops.json','bus.json'].reduce((s,f)=>s+statSync(dir+f).size,0)
+let size=['index.json','route.json','metro.json','terrain.json','height.bin','fine.bin','stops.json','bus.json'].reduce((s,f)=>s+statSync(dir+f).size,0)
 for(const k of chunks){
   const data=json('chunks/'+k)
   size+=statSync(dir+'chunks/'+k+'.json').size

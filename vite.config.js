@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
+import { build } from 'rolldown';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createHash } from 'crypto';
 import { join } from 'path';
+import { FORMAT, SMALL, pack, packHills } from './src/core/small.js';
 
 const pages = { main: 'index.html' };
 for (const p of ['models.html', 'city.html']) if (existsSync(new URL(p, import.meta.url))) pages[p.split('.')[0]] = p;
@@ -29,7 +31,7 @@ const freshMap = {
 // Files in public/ keep their names, so a browser could use an old map with a new game. Each folder gets a number
 // made from its contents. The game asks for map/route.json?v=<number> (core/steady.js), so the browser can keep a
 // file for a year and still never uses an old one. versions.json tells the server which numbers are right.
-const OFFLINE = ['map/terrain.bin']; // only the map tools and checks read it
+const OFFLINE = ['map/terrain.bin', 'map/terrain_fine.bin']; // only the map tools and checks read it
 function versions(dir = new URL('public/', import.meta.url).pathname, folder = '', out = {}) {
   const sum = createHash('sha256'); let files = 0;
   for (const f of readdirSync(dir + folder, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
@@ -47,16 +49,31 @@ const numbered = {
   name: 'numbered-files', apply: 'build',
   config: () => ({ define: { __FILES__: JSON.stringify(numbered.list ??= versions()) } }),
   configResolved(c) { numbered.out = c.build.outDir; },
-  transformIndexHtml: html => html.replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
-  closeBundle() { for (const f of OFFLINE) rmSync(join(numbered.out, f), { force: true }); writeFileSync(join(numbered.out, 'versions.json'), JSON.stringify(numbered.list)); },
+  transformIndexHtml: html => html.replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
+  closeBundle() { for (const n of SMALL) writeFileSync(join(numbered.out, `map/${n}.${FORMAT}.bin`), pack(JSON.parse(readFileSync(join(numbered.out, `map/${n}.json`))))); // the long lists as small files
+    { const f = readFileSync(join(numbered.out, 'tex/core/hills.bin')); writeFileSync(join(numbered.out, `tex/core/hills.${FORMAT}.bin`), packHills(f.buffer.slice(f.byteOffset, f.byteOffset + f.length))); }
+    for (const f of OFFLINE) rmSync(join(numbered.out, f), { force: true }); writeFileSync(join(numbered.out, 'versions.json'), JSON.stringify(numbered.list)); },
+};
+
+// three.js itself: the page and the workers read the same file. Before, each kind of worker carried its own copy.
+const core = {
+  name: 'one-three', apply: 'build', enforce: 'pre',
+  async buildStart() { if (core.file) return; const { output } = await build({ input: new URL('node_modules/three/build/three.core.js', import.meta.url).pathname, write: false, treeshake: false, output: { format: 'es', minify: true } }); core.code = output[0].code; core.file = `three.core-${createHash('sha256').update(core.code).digest('hex').slice(0, 8)}.js`; },
+  resolveId: id => /three\.core\.js$/.test(id) ? { id: 'pindi-three-core', external: true } : null,
+  renderChunk: code => code.includes('pindi-three-core') ? { code: code.replaceAll('pindi-three-core', './' + core.file), map: null } : null,
+};
+const coreFile = {
+  name: 'one-three-file', apply: 'build',
+  generateBundle() { this.emitFile({ type: 'asset', fileName: 'assets/' + core.file, source: core.code }); },
+  transformIndexHtml: () => [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: './assets/' + core.file }, injectTo: 'head-prepend' }],
 };
 
 export default defineConfig({
   base: './',
-  plugins: [freshMap, numbered],
+  plugins: [freshMap, numbered, core, coreFile],
   define: { __AVIF__: JSON.stringify(packed()) },
   // the map helpers rewrite many files in public/: do not reload riders' pages for that
   server: { port: 5200, strictPort: true, watch: { ignored: ['**/public/map/**', '**/shots/**', '**/tools/**', '**/docs/**'] } },
-  worker: { format: 'es', plugins: () => [workerBase] },
+  worker: { format: 'es', plugins: () => [workerBase, core] },
   build: { target: 'es2022', rollupOptions: { input: pages } },
 });

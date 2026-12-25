@@ -1,7 +1,7 @@
 // The one material that draws the whole city: a stack of wall textures, the sign sheet, baked shade, soft glow.
 import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
-import { picture, stack, twice } from '../core/pictures.js';
+import { picture, stack, coming } from '../core/pictures.js';
 import { twoVersions } from '../look/shared.js';
 
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
@@ -21,9 +21,9 @@ function inks(rects) {
 }
 
 export async function cityMaterial(ctx) {
-  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], dir = small => low || small ? 'low/' : 'city/', R = ctx.renderer; // 384 keeps the city under 200 MB on high; phones load small sheets
-  const [walls, bumps, letters, marks, boards, sheet] = await Promise.all([twice(ctx, s => cut(dir(s) + 'walls_c', s ? 256 : size, true, R)), twice(ctx, s => cut(dir(s) + 'walls_n', 256, false, R)), twice(ctx, s => flat(dir(s) + 'letters', R)), twice(ctx, s => flat(dir(s) + 'marks', R)), twice(ctx, s => flat(dir(s) + 'boards', R, true)), fetch(root + 'city/sheet.json').then(r => r.json())]);
-  const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: { value: inks(sheet.rects) }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
+  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], dir = low ? 'low/' : 'city/', R = ctx.renderer; // 384 keeps the city under 200 MB on high; phones load small sheets
+  const maps = [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'letters', R), flat(dir + 'marks', R), flat(dir + 'boards', R, true)].map(coming), [walls, bumps, letters, marks, boards] = maps, colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(s.rects); });
+  const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: colours, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   forPieces(m).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, u);
@@ -84,7 +84,7 @@ export async function cityMaterial(ctx) {
   // Material.clone JSON-encodes enumerable userData, including texture
   // pixels. Trees, people and birds explicitly share this object instead.
   Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true });
-  m.tiny = 'SKY GLASS'; return twoVersions(m);
+  m.tiny = 'SKY GLASS'; twoVersions(m); ctx.shaders?.soon(m); await Promise.all([sheet, ...maps.map(u => u.ready)]); return m; // the shader is made while the pictures come
 }
 
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;

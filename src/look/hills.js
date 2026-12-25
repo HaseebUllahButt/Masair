@@ -1,13 +1,18 @@
 // The Margalla hills beyond Faizabad: the real ridges, cut into crisp facets, blue with distance, one
 // layer behind the other. Painted far to near on the edge of the sky, so they never fight for depth.
 import * as THREE from 'three';
+import { FORMAT, hillLists, unpack } from '../core/small.js';
 import { HAZE_GLSL, glslVec, sunDir } from './palette.js';
 import { direct, GLOW_GLSL } from './film.js';
 
+/** corners in steps of 2 m, and which three make a facet. A built game has the same lists in a smaller file (core/small.js) */
+async function ridges() {
+  const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/core/hills.', file = async end => (await fetch(root + end)).arrayBuffer();
+  if (typeof __FILES__ !== 'undefined') try { const { xyz, facets } = unpack(await file(FORMAT + '.bin')); return { pos: Float32Array.from(xyz.flat(), v => v * 2), index: Uint16Array.from(facets.flatMap(([a, b, c]) => [a, a + b, a + c])) }; } catch { /* the plain file */ }
+  return hillLists(await file('bin'));
+}
 export async function createHills(ctx) {
-  const buf = await (await fetch((import.meta.env.BASE_URL ?? '/') + 'tex/core/hills.bin')).arrayBuffer(), [n, m] = new Uint32Array(buf, 0, 2), pos = new Float32Array(n * 3), raw = new Int16Array(buf, 8, n * 3);
-  for (let i = 0; i < pos.length; i++) pos[i] = raw[i] * 2;
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(8 + n * 6 + (n % 2 ? 2 : 0), 8 + n * 6 + (n % 2 ? 2 : 0) + m * 2)), 1));
+  const { pos, index } = await ridges(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(index, 1));
   const mat = new THREE.ShaderMaterial({ depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide,
     vertexShader: /* glsl */`varying vec3 vP, vR; void main() { vP = position; vec3 r = position - cameraPosition; vR = r; vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * ( r * 0.05 ), 1.0 );
       #ifdef USE_REVERSED_DEPTH_BUFFER

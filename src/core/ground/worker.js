@@ -15,7 +15,7 @@ let line = Promise.resolve();
 onmessage = ({ data: [id, keep] }) => { line = line.then(() => answer(id, keep)).catch(e => postMessage({ id, error: String(e.stack ?? e) })); };
 /** keep: a piece of the first place of the ride. It stays in the browser for the next start */
 async function answer(id, keep) {
-  let o = keep ? await kept.get(id) : null; if (!o) { o = await make(id); if (keep) await kept.put(id, o); }
+  let o = keep ? await kept.get(id, keep) : null; if (!o) { o = await make(id); if (keep) await kept.put(id, o, keep); }
   const move = []; for (const g of [o.road, o.hard]) if (g) for (const k in g) if (g[k]?.buffer) move.push(g[k].buffer);
   postMessage(o, move);
 }

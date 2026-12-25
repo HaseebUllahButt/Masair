@@ -20,7 +20,6 @@ import { RideRig } from './ride/camera.js';
 import { createHud } from './ride/hud.js';
 import { buildBike } from './ride/bike.js';
 import { createUi } from './ui/index.js';
-import { firstVisit, sharpen } from './core/pictures.js';
 import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
 
@@ -42,8 +41,8 @@ async function start() {
   const streamed = !q.has('shot') && !q.has('bare');
   const line = streamed ? metroStream(ctx) : null;
   if (cars) { ctx.cars = cars; if (!test) ctx.carsLater = fleet.rest; }
-  if (!test && quality.level && firstVisit()) ctx.smallFirst = []; // small pictures first: core/pictures.js
-  ctx.startReach = test ? 0 : 170; // Ride can be pressed when all within so many metres is there. The far part follows at once, the nearest first
+  ctx.keepFirst = q.has('whole') ? 0 : test ? 3000 : 400; // the pieces of the first place stay in the browser: core/kept.js
+  ctx.startReach = test && !q.has('quick') ? 0 : +(q.get('reach') ?? 300); // Ride can be pressed when all within so many metres is there, round the bike and round a place at least 40 m ahead (more on a slow computer). The far part follows at once, the nearest first
   ctx.startScreen = !test; // work that can wait until the rider looks at the start screen (ride/crash.js)
   ctx.sky.begun.then(() => { mark('sky'); ctx.shaders.begin(); }); // from here on every shader is made on the side, as soon as something needs it
   let started;
@@ -69,7 +68,7 @@ async function start() {
   const ride = new Ride(route, s0);
   const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved && Math.abs(saved.lat) < P.w / 2 - 0.4 ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
   const metroJob = line?.initial(P);
-  if (!test || q.has('near')) ctx.startPos = { x: P.x, z: P.z };
+  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z };
   if (!test && !q.has('s')) keep.where = () => ({ s: ride.s, lat: ride.lat }); // any reload goes on from here
   const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
@@ -162,9 +161,14 @@ async function start() {
     choosing = true;
     window.rideLoad.reset();
   }
+  /** are the road and the streets there? reach: round the bike and round a place at least 40 m ahead. Without it: all that belongs to the view */
+  const ahead = new THREE.Vector3(); function there(reach) {
+    if (reach) ride.fwd(ahead).multiplyScalar(ctx.startAhead ?? 40).add(ride.pos);
+    return [ground.ready(reach ? reach + (ctx.startAhead ?? 40) : undefined), !city || city.ready(ride.pos, reach) && (!reach || city.whole(ahead, reach))];
+  }
   function checkStart() {
     const water = ride.pos.z > -8550 || !!ctx.lake;
-    const road = ground.ready(ctx.startReach || undefined), streets = !city || city.ready(ride.pos, ctx.startReach);
+    const [road, streets] = there(ctx.startReach);
     if (!road || !streets || !water) {
       const n = (road ? 40 : 0) + (streets ? 35 : 0) + (water ? 20 : 0);
       progress(n, !road ? 'Loading the road' : !streets ? 'Loading shops' : 'Last touches');
@@ -196,10 +200,10 @@ async function start() {
   const settle = async (ms = 240000, loading = false, reach = 0) => {
     const limit = Math.min(ms, 240000);
     let elapsed = 0, last = performance.now(), hidden = document.hidden;
-    let received = 0, pieces = 0, still = 0, shown = 80;
+    let unplanned = 0, received = 0, pieces = 0, still = 0, shown = 80;
     function tick() {
       const now = performance.now();
-      if (!hidden) elapsed += now - last;
+      if (!hidden && (loading || !city?.planned || city.planned(ride.pos))) elapsed += now - last; else if (!hidden) unplanned += now - last;
       last = now;
       hidden = document.hidden;
     }
@@ -207,7 +211,7 @@ async function start() {
     try {
       while (true) {
         tick();
-        if (elapsed >= limit || elapsed - received >= 60000) return false;
+        if (elapsed >= limit || elapsed - received >= 60000 || unplanned >= 120000) return false; // the time of a plan does not count, up to two minutes
         const added = ground.update(ride.pos, quality.view, true);
         const changed = city?.update?.(ride.pos, 0.016); // completed cell or worker plan
         if (added || changed) {
@@ -221,7 +225,7 @@ async function start() {
             progress(n, ground.ready() ? 'Loading shops' : 'Loading the road');
           }
         }
-        const ready = (reach || !added) && ground.ready(reach || undefined) && (city?.ready?.(ride.pos, reach) ?? true);
+        const ready = (reach || !added) && there(reach).every(Boolean);
         still = ready ? still + (reach ? 4 : 1) : 0;
         if (still > 3) return true;
         await new Promise(r => setTimeout(r, 1));
@@ -233,10 +237,11 @@ async function start() {
   progress(80);
   window.__settled = await settle(240000, true, ctx.startReach);
   if (!window.__settled) throw Error('Scenery timeout');
+  if (ctx.startReach) city?.goOn(ride.pos);
   progress(90);
   if (!test) await new Promise(requestAnimationFrame);
   await ctx.sky.begun;
-  const shaders = ctx.shaders.done(), left = ctx.shaders.left, count = setInterval(() => progress(90 + Math.round(40 * (1 - ctx.shaders.left / Math.max(left, ctx.shaders.left, 1))) / 10, 'Last touches'), 100);
+  const shaders = ctx.shaders.done(test, bike.root), left = ctx.shaders.left, count = setInterval(() => progress(90 + Math.round(40 * (1 - ctx.shaders.left / Math.max(left, ctx.shaders.left, 1))) / 10, 'Last touches'), 100);
   await shaders; clearInterval(count);
   progress(94);
   if (!test) await new Promise(requestAnimationFrame);
@@ -244,13 +249,13 @@ async function start() {
 
   mark("drawn");
   const G = window.__game = { get rider() { return rider; }, get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
-  if (q.has('shot')) { ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else if (traffic?.drivers?.kinds.length) traffic.warp(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
+  if (q.has('shot')) { started(); ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else if (traffic?.drivers?.kinds.length) traffic.warp(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
   ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart });
   rig.onShift = () => audio.shift();
   if (!window.rideLoad.finish()) throw Error('Incomplete download');
   keep.onStop = () => audio.setMaster(0);
-  started(); sharpen(ctx);
+  started(); ctx.shaders.rest();
 
   const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await retryImport(() => import('./ride/tester.js'))).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
   let lifeAcc = 0; const idle = { steer: 0, throttle: 0, brake: 0.2 };
