@@ -27,10 +27,10 @@ Ours keeps the first moment in the eyes, then shows the whole fall from outside 
 - Vehicles, fences, lamps and pots: a grid of distances made from the model, right to about 4 cm.
   The gap under a vehicle counts as solid, so nobody is pushed under a bumper.
 - Trees and people are round posts.
-- One helper that is not drawn: on bridges and ramps the rail also holds what would fly over it.
+- One helper that is not drawn: beside a drop of a metre, or a gap in the ground, bodies stop at the last solid ground (`rail()` in solids.js). It is found on the drawn shapes, and it also looks 2 m ahead and behind.
 
 ## Checks
-- `node tools/crash_fuzz.mjs --n=50 --seed=1`: random falls on the real road, no browser needed.
+- `node tools/crash_fuzz.mjs --n=50 --seed=1`: random falls on the real road, no browser needed. `--road=lake` stays on the lake road, `--at=1839` near one place (metres along the loop).
 - `flock /tmp/pindi-gpu.lock node tools/crash.mjs --fast`: planned hits. `--strip` saves 8 pictures of each.
 - `flock /tmp/pindi-gpu.lock node tools/crash.mjs --live`: frame times of falls in the running game.
 

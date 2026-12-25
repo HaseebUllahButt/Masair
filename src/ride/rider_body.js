@@ -85,7 +85,7 @@ export class Sim {
         }
         if (d < r && d > 1e-6) out(nx / d, ny / d, nz / d, r - d, null);
       }
-      if (this.rail) { const { p, L, R, at } = this.rail, l = (x - p.x) * p.rx + (z - p.z) * p.rz, e = Math.abs(l) + r - at; if (e > 0 && e < 1.2 && y > p.y - 0.5 && (l < 0 ? L : R)) { const g = l < 0 ? 1 : -1; out(p.rx * g, 0, p.rz * g, e, null); } }
+      if (this.rail) { const { p, L, R } = this.rail, l = (x - p.x) * p.rx + (z - p.z) * p.rz, at = l < 0 ? L : R, e = Math.abs(l) + r - at; if (at && e > 0 && e < 1.2 && y > p.y - 0.5) { const g = l < 0 ? 1 : -1; out(p.rx * g, 0, p.rz * g, Math.min(e, 0.03), null); } }
       if (this.floor) { const f = this.floor(x, z); if (y - r < f) out(0, 1, 0, f - y + r, null); }
     }
   }
@@ -138,7 +138,7 @@ export function makeRider(sim) {
     if (n === 'hand') b.ball(at(0.8), 0.046, mu, skin);
     if (n === 'thigh') { b.ball(at(0.4), 0.09, mu, skin); b.ball(at(0.72), 0.078, mu, skin); b.ball(at(1), 0.068, mu, skin); }
     if (n === 'shin') { b.ball(at(0.45), 0.062, mu, skin); b.ball(at(0.95), 0.06, mu, skin); }
-    if (n === 'foot') { b.ball([s * 0.176, 0.235, 0.17], 0.056, mu, skin); b.ball([s * 0.176, 0.232, 0.01], 0.05, mu, skin); }
+    if (n === 'foot') { b.ball([s * 0.176, 0.235, 0.17], 0.056, mu, skin); b.ball([s * 0.176, 0.232, 0.01], 0.05, mu, skin); b.ball([s * 0.176, 0.234, 0.09], 0.053, mu, skin); /* a kerb's edge must not slip in between heel and toe */ }
     if (!j.parent) continue;
     const p = parts[j.parent], pj = J[j.parent], dir = dirOf(j), o = { a: p, b, la: j.start.map((v, i) => v - p.com[i]), lb: b.start };
     if (/lower_arm|shin/.test(n)) { const u = dirOf(pj), ax = u.clone().cross(dir).normalize(), now = u.angleTo(dir), knee = n === 'shin', q = new THREE.Quaternion().setFromAxisAngle(ax, (knee ? 24 : 38) * D - now); Object.assign(o, { hinge: true, axis: ax.toArray(), lo: 6 * D - now, hi: (knee ? 140 : 142) * D - now, rest: q, hold: knee ? 90 : 26, loose: knee ? 9 : 2.5, damp: 6 }); }

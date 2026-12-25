@@ -5,7 +5,7 @@ import { H, clamp, latSpeedLimit } from './handling.js';
 const NX = 25, NK = 45; // places across the road, steps ahead
 export class Tester {
   /** clear: traffic leaves the lane beside the median free, and the rider stays in it */
-  constructor(ride, drivers, speed, { clear = false } = {}) { Object.assign(this, { ride, D: drivers, speed, clear, line: ride.lat, want: speed, n: 0, cost: new Float64Array(NX), next: new Float64Array(NX), from: Array.from({ length: NK }, () => new Int8Array(NX)), p: {} }); drivers.free = clear; if (clear) { this.line = ride.lat = ride.path.at(ride.s, this.p).w / 2 - 1.5; ride.place(); } }
+  constructor(ride, drivers, speed, { clear = false } = {}) { Object.assign(this, { ride, D: drivers, speed, clear, line: ride.lat, want: speed, n: 0, cost: new Float64Array(NX), next: new Float64Array(NX), from: Array.from({ length: NK }, () => new Int8Array(NX)), p: {} }); drivers.free = clear; this.a = {}; this.b = {}; if (clear) { this.line = ride.path.at(ride.s, this.p).w / 2 - 1.5; ride.lat = this.line; ride.place(); } }
   /** the line to ride and the speed the road ahead allows */
   plan() {
     const { D, cost, next, from, speed } = this, m = D.me[D.main], R = D.roads[D.main], v = Math.max(speed, 6), w = R.at(m.s, this.p).w; if (this.clear || !m.on) { this.line = m.on ? Math.min(w, R.at(m.s + v * 0.8, this.p).w) / 2 - 1.5 : 0; this.want = speed; return; }
@@ -21,7 +21,10 @@ export class Tester {
   }
   /** steering, throttle and brake for one step of the bike */
   input() {
-    if (this.n++ % 3 === 0) this.plan(); const r = this.ride, P = r.path, p = P.at(r.s + 4, this.p), v = Math.max(r.v, 1), need = p.k * v * v * H.cornerLoad / H.leanGrip, top = latSpeedLimit(v) * 0.6; const want = clamp(1.2 * (this.line - r.lat) - 0.4 * r.st.latVel, -top, top), steer = clamp(Math.atan(need) / H.maxLean + (want - r.st.latVel) * 0.35, -1, 1);
+    if (this.n++ % 3 === 0) this.plan(); const r = this.ride, P = r.path, p = P.at(r.s + 4, this.p), v = Math.max(r.v, 1), m = this.D.me[this.D.main], top = latSpeedLimit(v) * 0.6; let lat = r.lat, side = r.st.latVel, k0 = 0;
+    // the line is one of the traffic lanes: beside a lay-by they do not follow the middle of the road, as the bike does by itself
+    if (m.on) { const R = this.D.roads[this.D.main], o = R.at(m.s, this.a), h = P.at(r.s, this.b); lat = (r.pos.x - o.x) * o.rx + (r.pos.z - o.z) * o.rz; side += v * Math.sin(h.a - o.a); k0 = R.at(m.s + 4, this.a).k - p.k; }
+    const need = (p.k * H.cornerLoad + k0) * v * v / H.leanGrip, want = clamp(1.2 * (this.line - lat) - 0.4 * side, -top, top), steer = clamp(Math.atan(need) / H.maxLean + (want - side) * 0.35, -1, 1);
     let k = 0; for (let d = 0; d <= 60; d += 6) k = Math.max(k, Math.abs(P.at(r.s + d, this.p).k)); const go = Math.min(this.want, Math.sqrt(11 / Math.max(k, 1e-4))), dv = go - r.v, hold = (H.rollDrag * v + 9.81 * Math.sin(r.pitch) * H.gradeFactor) / (H.engineAccel * Math.max(0.05, 1 - (v / H.topSpeed) ** 2));
     return { steer, throttle: dv > -0.3 ? clamp(hold + dv * 1.5, 0.01, 1) : 0, brake: dv < -0.8 ? Math.min(1, -dv * 0.3) : 0 };
   }

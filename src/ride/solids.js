@@ -85,7 +85,6 @@ export class World {
     for (const g of ctx.scene.children) if (g.name === 'city') hear(g); ctx.scene.addEventListener('childadded', e => { if (e.child.name === 'city') hear(e.child); });
     const gr = ctx.ground; if (gr) { for (const c of gr.live.values()) if (c.group) this.add(c.group); gr.on('add', c => this.add(c.group)); gr.on('drop', c => this.drop(c.group)); }
     if (ctx.metro) this.add(ctx.metro);
-    void 0;
   }
   /** near: only take it when it is close now (the city sends a finer piece when the rider comes near) */
   add(root, near = false) { root.updateMatrixWorld?.(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position?.array ) return; const ix = o.geometry.index; if (ix && !ix.array) return; if (/glass/i.test(o.material.name ?? '')) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), job = { mesh: o, x: c.x, z: c.z, r: o.geometry.boundingSphere.radius, pos: o.geometry.attributes.position.array, ix: ix?.array ?? null, len: ix ? ix.count : o.geometry.attributes.position.count, e: o.matrixWorld.elements.slice(), i: 0, out: [], cells: new Map() }; if (!near || this.away(job) < REACH) this.jobs.push(job); }); }
@@ -112,6 +111,7 @@ export class World {
     this.worst = Math.max(this.worst, performance.now() - t0);
   }
   finish(j) { // two detail levels of one place: keep the finer one
+    this.brinks?.clear();
     const at = j.e[12] + ',' + j.e[14], size = j.len; let b = null; if (j.e[12] || j.e[14]) for (const [m, p] of this.parts) if (p.at === at) b = [m, p]; if (b) { if (b[1].size > size) return; this.parts.delete(b[0]); }
     const tri = new Float32Array(j.out), box = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < tri.length; i += 3) { box[0] = Math.min(box[0], tri[i]); box[1] = Math.min(box[1], tri[i + 2]); box[2] = Math.max(box[2], tri[i]); box[3] = Math.max(box[3], tri[i + 2]); } this.parts.set(j.mesh, { tri, box, cells: j.cells, seen: new Int32Array(tri.length / 9), at, size });
   }
@@ -127,8 +127,14 @@ export class World {
     if (solids) for (const s of this.solids) { const L = Math.hypot(dx, dy, dz) || 1; for (let u = 0; u < t;) { const d = s.at(a.x + dx * u, a.y + dy * u, a.z + dz * u); if (d < 0.02) { t = u; break; } u += Math.max(0.05, Math.min(d, 0.5)) / L; } } return t;
   }
   shapeOf(name, make, opt) { let s = this.shapes.get(name); if (s === undefined) { try { s = new Shape(make(), opt); } catch (e) { console.warn('shape', name, e); s = null; } this.shapes.set(name, s); } return s; }
-  /** on bridges and ramps the rail also holds what flies over it, so nobody drops off the road: { p, L, R } or null */
-  rail(s) { const T = this.ctx.terrain, p = this.path.at(s, this.rp ??= {}), w = p.w / 2 + 2.2; if (!T || p.kind === 'uturn') return null; const drop = l => p.kind !== 'underpass' && p.y - T.height(p.x + p.rx * l, p.z + p.rz * l) > 0.9; const L = drop(-w), R = drop(w); return L || R ? { p, L, R, at: p.w / 2 + 0.3 } : null; }
+  /** the end of solid ground on side sd (-1 left, 1 right) of the road at s, seen on the drawn shapes: metres from the middle, or 0 when
+      the ground goes on. Beyond it is a drop of a metre or a gap at least half a metre wide. undefined: no road is known here yet */
+  brink(s, p, sd) {
+    const K = (this.brinks ??= new Map()), k = Math.round(s) * sd; if (K.has(k)) return K.get(k); const a = (this.ba ??= new THREE.Vector3()), b = (this.bb ??= new THREE.Vector3()), hw = p.w / 2, at = l => { a.set(p.x + p.rx * l * sd, p.y + 2.4, p.z + p.rz * l * sd); b.copy(a); b.y -= 3.4; const t = this.cast(a, b, false); return t >= 1 ? null : 2.4 - 3.4 * t; };
+    if (at(hw - 0.5) === null) return undefined; let last = hw - 0.1, flat = true, open = 0, out = 0; for (let l = hw; l < hw + 3; l += 0.25) { const y = at(l); if (y === null) { if (++open === 2) { out = last + 0.1; break; } } else { open = 0; if (flat && Math.abs(y) < 0.45) last = l; else flat = false; } } K.set(k, out); return out;
+  }
+  /** beside a drop or a gap in the ground the edge of the road also holds what flies over it, so nobody drops off: { p, L, R } = metres from the middle, 0 for none */
+  rail(s) { const T = this.ctx.terrain, p = this.path.at(s, this.rp ??= {}), w = p.w / 2 + 2.2; if (!T || p.kind === 'uturn') return null; const near = (this.rq ??= {}), side = sd => { let at = this.brink(s, p, sd); if (at === undefined) return (p.kind !== 'underpass' && p.y - T.height(p.x + p.rx * w * sd, p.z + p.rz * w * sd) > 0.9 ? p.w / 2 + 0.3 : 0); for (const d of [-2, -1, 1, 2]) { const k = Math.round(s + d), q = this.brinks.get(k * sd) ?? this.brink(k, this.path.at(k, near), sd); if (q && (!at || q < at)) at = q; } /* an arm reaches further than the hips, and the end of a gap may run at a slant */ return at; }, L = side(-1), R = side(1); return L || R ? { p, L, R } : null; }
   known(k) { const M = this.ctx.models ?? {}; return M[k] ? this.shapeOf(k, () => M[k].build(), { cell: 0.06, top: 3 }) : null; }
   /** who stands or walks near a place right now */
   people(pos, R) { this.city ??= this.ctx.scene.children.find(c => c.name === 'city'); return (this.city?.userData.peopleNear?.(pos.x, pos.z, R) ?? []).map(([x, y, z]) => new Post(x, y, z, 0.26, 1.75)); }

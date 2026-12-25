@@ -147,5 +147,15 @@ export class Drivers {
     c.v = v; c.s += (c.flip ? -ds : ds) / Math.max(0.3, 1 - p.k * c.lat); c.lat += dl; const last = p.w / 2 - w - 0.12; if (!c.flip && Math.abs(c.lat) > last) c.lat = Math.sign(c.lat) * last;
   }
 }
+/** The roads as traffic uses them. At a lay-by the carriageway grows to the left and its middle swings out with it;
+    the three lanes go straight on beside the median. Everything a driver sees (place, direction, bend, width) is of these lanes. */
+export const LANES = 10.2;
+export function lanesOf(route) {
+  return [route.north, route.south].map(R => {
+    const T = Object.create(R), q = {}, inset = s => Math.max(0, (R.at(clamp(s, 0, R.length - 1), q).w - LANES) / 2), turn = s => Math.atan((inset(s + 3) - inset(s - 3)) / 6);
+    T.at = (s, out = {}) => { const p = R.at(s, out), i = Math.max(0, (p.w - LANES) / 2), a = turn(s); if (!i && !a) return p; p.x += p.rx * i; p.z += p.rz * i; p.w = Math.min(p.w, LANES); p.k += (turn(s + 3) - turn(s - 3)) / 6; p.a += a; p.dx = Math.cos(p.a); p.dz = Math.sin(p.a); p.rx = -p.dz; p.rz = p.dx; return p; };
+    return T;
+  });
+}
 /** the bus stops of the map, for each road, where the kerb is a plain one */
 export function busStops(route, points) { return [route.north, route.south].map(P => { const out = []; for (const q of points) { const n = P.nearest(q.x, q.z), p = P.at(n.s, {}); if (n.d > 45 || p.kind !== 'road' || P.at(n.s + 25, {}).kind !== 'road' || P.at(n.s - 25, {}).kind !== 'road' || n.s < 150 || n.s > P.length - 200 || out.some(s => Math.abs(s - n.s) < 220)) continue; out.push(n.s); } return out.sort((a, b) => a - b); }); }

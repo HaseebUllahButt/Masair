@@ -9,6 +9,7 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - They come in groups with gaps between them. `LEVELS` holds the group size, distances and pace for quiet, normal and rush. `KINDS` holds the mix.
 - Each driver follows the one in front, looks for a freer line, shows the indicator, checks the space and moves one lane at a time. A driver who cannot get across gives up after a second.
 - Vans, coaches and HiAces stop at the bus stops of the map. Rickshaws stop at the kerb for passengers. Nobody stops in the middle of the road.
+- At a lay-by the road grows to the left. Traffic keeps to the three through lanes, 10.2 m wide (`lanesOf()` in drivers.js). All driver places are measured on these lanes, so `ride.lat` and `drivers.me[].lat` differ by up to 2.3 m there.
 - `move()` has the last word: no step into a taken place. A row of vehicles must leave 1.9 m free (`WAY`).
 
 ## Drawing
@@ -26,7 +27,7 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - The view opens from 68 to 82 degrees with speed. The wind is matched to the same top speed.
 
 ## Checks
-- `node tools/traffic_test.mjs --level=rush --min=5 --seed=1 --from=100`: a rider weaves through; fails on overlaps, kerbs, sudden appearances, long jams, a push into the rider, or when nobody changes lane or stops. About 10 s. Run levels and seeds side by side.
+- `node tools/traffic_test.mjs --level=rush --min=5 --seed=1 --from=100`: a rider weaves through; fails on overlaps, kerbs, sudden appearances, long jams, a push into the rider, or when nobody changes lane or stops. About 10 s. Run levels and seeds side by side. `--park` keeps the bike standing at the kerb. The lay-bys are at `--from=25808` and `--from=29324`.
 - `flock /tmp/pindi-gpu.lock node tools/traffic_live.mjs --level=rush --secs=45 [--dir=south] [--night]`: the real game with frame times, draws and pictures in `shots/traffic/`.
 
 - `flock /tmp/pindi-gpu.lock node tools/bench.mjs --kmh=130 --clear [--night] [--dir=south --s=6800]`: true average and top speed, frame times, time of the graphics card, and for each late frame what ran in it. `--clear` keeps the lane beside the median free. Without it the rider weaves.
