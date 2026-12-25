@@ -18,9 +18,15 @@ const WAYS = [
     [4560, -3.3, 3.3, 1], [4626, .55, 4.3, 1], [4644, .7, 4.4, 1], [4680, 1.9, 6.6, 2], [4720, 2.4, 9, 3], [4942, 2.4, 9, 3], [4984, 1.9, 6.6, 2], [5080, 1.9, 6.6, 2], [5098, 1.7, 6.0, 2], [5130, 1.9, 6.6, 2], [5235, 1.8, 6.6, 2], [5268, 1.0, 5.2, 1], [5284, .55, 4.4, 1], [5350, -3.4, 3.4, 1]] },
   { id: 'chandni-s', name: 'Chandni Chowk', dir: 'south', replaces: ['264419810'], nose: [16258, 16916], rows: [
     [16192, -3.4, 3.4, 1], [16258, .55, 4.4, 1], [16300, 1.4, 5.6, 2], [16340, 1.1, 5.4, 2], [16440, 1.1, 5.4, 2], [16480, 1.6, 6.6, 2], [16516, 1.9, 7.4, 2], [16560, 2.4, 9, 3], [16740, 2.4, 9, 3], [16790, 2.0, 7.2, 2], [16845, 1.5, 6, 2], [16868, .95, 4.7, 1], [16916, .5, 4.1, 1], [16986, -3.2, 3.2, 1]] },
+  // OpenStreetMap ways 192219200 and 318323101. Pictures of May 2026 at north 6370 and 6440: three lanes, right beside the ramp wall
+  { id: 'sixth-n', name: 'Sixth Road', dir: 'north', replaces: ['192219200'], nose: [5998, 6550], rows: [
+    [5932, -3.3, 3.3, 1], [5998, .55, 4.3, 1], [6016, .8, 4.6, 1], [6064, 1.7, 6.6, 2], [6110, 1.9, 9, 3], [6440, 1.7, 9, 3], [6486, 1.6, 6.6, 2], [6530, 1.0, 5.2, 1], [6550, .55, 4.4, 1], [6616, -3.4, 3.4, 1]] },
+  { id: 'sixth-s', name: 'Sixth Road', dir: 'south', replaces: ['318323101'], nose: [14996, 15548], rows: [
+    [14930, -3.4, 3.4, 1], [14996, .55, 4.4, 1], [15034, 1.2, 5.6, 2], [15110, 1.2, 5.8, 2], [15160, 1.8, 8.4, 3], [15400, 1.8, 8.4, 3], [15480, 1.5, 6, 2], [15520, .95, 4.7, 1], [15548, .5, 4.1, 1], [15614, -3.2, 3.2, 1]] },
 ];
 // Short roads below the deck from one way to the other, where people turn round. Seen on Google's 2026 picture south of the crossing.
-const LINKS = [{ id: 'chandni-turn', from: 'chandni-n', to: 'chandni-s', s: 4840, w: 10 }];
+const LINKS = [{ id: 'chandni-turn', from: 'chandni-n', to: 'chandni-s', s: 4840, w: 10 },
+  { id: 'sixth-turn', from: 'sixth-n', to: 'sixth-s', s: 6222, w: 8 }]; // OpenStreetMap way 1302809174
 const at = (rows, s) => { let i = 0; while (i < rows.length - 2 && s > rows[i + 1][0]) i++; const a = rows[i], b = rows[i + 1], t = smooth(a[0], b[0], s); return { gap: a[1] + (b[1] - a[1]) * t, w: a[2] + (b[2] - a[2]) * t, lanes: s < (a[0] + b[0]) / 2 ? a[3] : b[3] }; };
 
 const ways = WAYS.map(d => {
