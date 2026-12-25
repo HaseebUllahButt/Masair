@@ -1,4 +1,5 @@
 // The city round the rider: near cells in full detail, further cells without the small parts, far blocks behind.
+import { startWorker } from '../core/start-worker.js';
 import * as THREE from 'three';
 import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.js';
 import { Feed } from './feed.js';
@@ -19,7 +20,7 @@ const M4 = new THREE.Matrix4(); function outside(b, at, camera) {
 export async function createCity(ctx) {
   const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [62, 62, 86, 120][level], TREE = [24, 32, 40, 60][level], FINE = [22, 28, 34, 60][level], WALLS = [1, 1, 34, 60][level];
   const group = new THREE.Group(); group.name = 'city'; ctx.scene.add(group);
-  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); shareMaps(worker); const wait = new Map(); let serial = 0, busy = 0, gone = false;
+  const worker = startWorker(() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), shareMaps); const wait = new Map(); let serial = 0, busy = 0, gone = false;
   const ask = q => new Promise((ok, no) => { q.key = ++serial; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.postMessage({ base: document.baseURI }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => { console.error('city worker', e.message); globalThis.rideLoad?.fail(); };
   // A ride plans the road in round windows: a small one at the start, wider ones on the way. Tests (no startPos) get the whole road at once
   const P0 = ctx.startPos, FIRST_R = 480, NEXT_R = view * 1.25 + 100, windows = P0 && [{ x: P0.x, z: P0.z, r: FIRST_R }];

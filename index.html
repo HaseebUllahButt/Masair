@@ -203,7 +203,8 @@
   if (window.PerformanceObserver) new PerformanceObserver(list => {
     if (!busy) return;
     for (const r of list.getEntries()) {
-      if (r.responseStatus >= 400 && /\/(assets|map|tex)\//.test(r.name)) fail();
+      // Resource failures can still recover in fetch, worker or module retries.
+      // Only the owner of a request knows when its attempts are exhausted.
       bytes += r.encodedBodySize || 0;
     }
     arm();

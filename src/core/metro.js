@@ -1,11 +1,11 @@
 import * as T from 'three'
+import { startWorker } from './start-worker.js';
 import {shareMaps} from './maps.js'
 import {faizabad,lightYard} from '../models/faizabad.js'
 import {material} from '../models/kit.js'
 
 export function metroStream(ctx){
-  const worker=new Worker(new URL('./metro-worker.js',import.meta.url),{type:'module'})
-  shareMaps(worker)
+  const worker=startWorker(() => new Worker(new URL('./metro-worker.js',import.meta.url),{type:'module'}), shareMaps)
   const group=new T.Group(), queue=[]
   group.name='metro'
   let busy=false, last, resolve, reject

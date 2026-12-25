@@ -1,4 +1,5 @@
 import './core/steady.js';
+import { startWorker } from './core/start-worker.js';
 import { metroStream } from './core/metro.js';
 import * as THREE from 'three';
 import { createCtx } from './core/ctx.js';
@@ -29,7 +30,7 @@ async function start() {
   const streamed = !q.has('shot') && !q.has('bare');
   const line = streamed ? metroStream(ctx) : null;
   if (!q.has('bare')) ctx.cars = new Promise(resolve => {
-    const worker = new Worker(new URL('./ride/fleet-worker.js',import.meta.url),{type:'module'});
+    const worker = startWorker(() => new Worker(new URL('./ride/fleet-worker.js',import.meta.url),{type:'module'}));
     worker.onmessage = ({data}) => {
       if (data.count) window.rideLoad.show(28+Math.round(22*data.count/data.total));
       if (data.cars) { worker.terminate(); mark('cars'); resolve(data.cars); }
