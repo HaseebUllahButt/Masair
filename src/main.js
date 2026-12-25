@@ -7,7 +7,7 @@ import { createCtx } from './core/ctx.js';
 import { buildRoute } from './core/route.js';
 import { createGround } from './core/chunks.js';
 import { still } from './core/still.js';
-import { Packs } from './core/pack.js';
+import { Flat } from './core/flat.js';
 import { ownDepth } from './core/kinds.js';
 import { material } from './models/kit.js';
 import { Load, Pace, Gauge, isPhone, pulse } from './core/quality.js';
@@ -149,7 +149,7 @@ async function start() {
     const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route, rig })]); } catch (e) { console.error(f, e); }
   }
   for (const c of scene.children) if (['street', 'hills'].includes(c.name)) still(c);
-  const packs = ctx.packs = new Packs(ctx, [ctx.materials.city, ctx.materials.road, ctx.materials.hard, ctx.materials.tiled, material('concrete')]), fixed = () => packs.update([city?.group, ground.group, ctx.metro], camera.position);
+  const flat = ctx.flat = new Flat(ctx);
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
   const fwd = new THREE.Vector3(), eye = new THREE.Vector3(), audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
   // Switching the start from Saddar to the lake jumps beyond the loaded map.
@@ -183,7 +183,7 @@ async function start() {
     if (tickN++ % 10 === 0) cullMetro(); if (!test && !phoneLike && tickN > 90 && tickN % 5 === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', 1); // the other sky is painted bit by bit, ready for the N key
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
-    if (choosing) checkStart(); fixed();
+    if (choosing) checkStart();
     ctx.sunRig.update(ride.pos, fwd, camera); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
     return s;
   }
@@ -240,7 +240,7 @@ async function start() {
   for (let i = 0; i < (test ? 4 : 2); i++) { frame(0.016, false); mark("draw"+i); if (!test && !i) { progress(98); await new Promise(requestAnimationFrame); } }
 
   mark("drawn");
-  const G = window.__game = { fixed, get rider() { return rider; }, get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
+  const G = window.__game = { get rider() { return rider; }, get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
   if (q.has('shot')) { ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else if (traffic?.drivers?.kinds.length) traffic.warp(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
   ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart });
