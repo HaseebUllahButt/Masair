@@ -6,12 +6,13 @@
 // switches, and tune sets those of the family. From the sources without that line (tests in node) all works as before, with more shaders.
 import { MeshDepthMaterial } from 'three';
 
-// pieces (many.js, pool.js): 0 a plain thing, 1 pieces of a page, 2 many at once
+// pieces (many.js, pool.js): 0 a plain thing, 1 pieces of a page, 2 many at once, 3 vehicles (BatchedMesh), 4 a thing with bones
 export const MANY = `#define MANY_WAYS
 uniform float pieces; uniform highp sampler2D manyT; mat4 many_; vec3 manyC = vec3( 1.0 );
+mat4 manyAt( ivec2 at ) { return mat4( texelFetch( manyT, at, 0 ), texelFetch( manyT, at + ivec2( 1, 0 ), 0 ), texelFetch( manyT, at + ivec2( 2, 0 ), 0 ), texelFetch( manyT, at + ivec2( 3, 0 ), 0 ) ); }
 `;
-/** plain things, pieces of a page (pool.js) and many at once: one vertex shader for all three */
-export function oneWay(p) { if (p.skinning || p.batching) return; p.instancing = p.instancingColor = false; p.all = true; }
+/** plain things, pieces of a page (pool.js) and many at once: one vertex shader for all three. more: vehicles and things with bones too */
+export function oneWay(p, more) { if (more) p.skinning = p.batching = p.batchingColor = false; else if (p.skinning || p.batching) return; p.instancing = p.instancingColor = false; p.all = true; }
 
 // Shadows: only the shape counts. A picture matters only where it cuts holes
 MeshDepthMaterial.prototype.tune = function (p) {

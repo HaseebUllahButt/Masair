@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { ownDepth } from '../core/kinds.js';
+import { solid } from '../look/solid.js';
 import { autoCanvas, paintFor, CLOTH } from './mix.js'; // colours of the vehicles seen here
 
 const NEAR = 40, NEARS = 9, MID = 135, ROW = 3;
@@ -13,7 +14,7 @@ const NEAR = 40, NEARS = 9, MID = 135, ROW = 3;
 const SHIRTS = [0xc7d6df, 0xe4e6e4, 0x90ada7, 0x618cae, 0xcbd1d9, 0x5d8d85, 0xa6c7e2, 0x7f93b6, 0xadcfc2, 0x879ba5, 0xe1e3df];
 const TYPE = { headlights: 1, taillights: 2, indicator_left: 3, indicator_right: 4, glass: 6 };
 
-/** one model as one shape; part = (kind of part, wheel height, wheel place, share of paint, or minus the share of cloth) */
+/** one model as one shape; its list uv = (kind of part, wheel height, wheel place, share of paint, or minus the share of cloth) */
 function pack(group, id, paint, level) {
   const body = [], glass = [], P = new THREE.Color(paint ?? 0), C = CLOTH[id] ? new THREE.Color(level === 'far' && id !== 'auto' ? 0x857766 : CLOTH[id]) : null, like = (r, g, b, c) => { const k = (r + g + b) / (c.r + c.g + c.b); return k > 0.55 && k < 1.12 && Math.abs(r - c.r * k) + Math.abs(g - c.g * k) + Math.abs(b - c.b * k) < 0.03 * (r + g + b) + 0.0015 ? k : 0; };
   group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert(), m = new THREE.Matrix4();
@@ -25,14 +26,14 @@ function pack(group, id, paint, level) {
       part[i * 4] = t; part[i * 4 + 1] = wheel ? o.position.y : 0; part[i * 4 + 2] = wheel ? o.position.z : 0; part[i * 4 + 3] = tint;
     }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(a.count * 3), 3)); for (let i = 0; i < n; i++) g.attributes.position.setXYZ(i, a.getX(i), a.getY(i), a.getZ(i)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const nn = src.attributes.normal; for (let i = 0; i < n; i++) g.attributes.normal.setXYZ(i, nn.getX(i), nn.getY(i), nn.getZ(i));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('part', new THREE.BufferAttribute(part, 4)); g.setIndex(src.index ? Array.from(src.index.array) : Array.from({ length: n }, (_, i) => i)); g.applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld)); (type === 6 ? glass : body).push(g);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(part, 4)); g.setIndex(src.index ? Array.from(src.index.array) : Array.from({ length: n }, (_, i) => i)); g.applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld)); (type === 6 ? glass : body).push(g);
   });
   return { body: mergeGeometries(body), glass: glass.length ? mergeGeometries(glass) : null };
 }
 
 /** the middle of the right-hand lamp (type 1 head, 2 tail), for the glow round it; x = 0 when there is one lamp only */
 function lampAt(g, type) {
-  const p = g.attributes.position, q = g.attributes.part; let w = 0; for (let i = 0; i < p.count; i++) if (q.getX(i) === type) w = Math.max(w, Math.abs(p.getX(i))); const o = [0, 0, 0]; let n = 0; const pair = w > 0.3; for (let i = 0; i < p.count; i++) if (q.getX(i) === type && (!pair || p.getX(i) > w * 0.45)) { o[0] += p.getX(i); o[1] += p.getY(i); o[2] += p.getZ(i); n++; } if (!n) return null; for (let k = 0; k < 3; k++) o[k] /= n; if (!pair) o[0] = 0; return o;
+  const p = g.attributes.position, q = g.attributes.uv; let w = 0; for (let i = 0; i < p.count; i++) if (q.getX(i) === type) w = Math.max(w, Math.abs(p.getX(i))); const o = [0, 0, 0]; let n = 0; const pair = w > 0.3; for (let i = 0; i < p.count; i++) if (q.getX(i) === type && (!pair || p.getX(i) > w * 0.45)) { o[0] += p.getX(i); o[1] += p.getY(i); o[2] += p.getZ(i); n++; } if (!n) return null; for (let k = 0; k < 3; k++) o[k] /= n; if (!pair) o[0] = 0; return o;
 }
 
 // Shape keys are separate from the traffic kind. The driver still sees
@@ -89,28 +90,9 @@ export function unpackCars(cars){
 const ROOM = [208000, 480000, 15000, 15000];
 
 /** paint or glass of all vehicles. data = the picture with one row for each of them */
-function look(clear, data, lamps) {
-  const m = new THREE.MeshStandardMaterial({ name: clear ? 'glass' : 'body', vertexColors: true, roughness: clear ? 0.15 : 0.42, metalness: clear ? 0.18 : 0.13, side: THREE.DoubleSide, ...(clear ? { transparent: true, opacity: 0.64, depthWrite: false, forceSinglePass: true } : {}) });
-  m.onBeforeCompile = sh => {
-    sh.uniforms.fleet = { value: data }; sh.uniforms.fleetLamps = lamps;
-    sh.vertexShader = `attribute vec4 part; uniform highp sampler2D fleet; varying vec4 vPart; varying vec4 vLamp;\n` + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-        int fi = int( getIndirectIndex( gl_DrawID ) ); vec4 f0 = texelFetch( fleet, ivec2( 0, fi ), 0 ), f1 = texelFetch( fleet, ivec2( 1, fi ), 0 ), f2 = texelFetch( fleet, ivec2( 2, fi ), 0 );
-        vPart = part; vLamp = f0; float cw = cos( f0.x ), sw = sin( f0.x ); if ( part.x > 4.5 && part.x < 5.5 ) objectNormal.yz = vec2( cw * objectNormal.y - sw * objectNormal.z, sw * objectNormal.y + cw * objectNormal.z );`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        if ( part.x > 4.5 && part.x < 5.5 ) { vec2 q = transformed.yz - part.yz; transformed.yz = part.yz + vec2( cw * q.x - sw * q.y, sw * q.x + cw * q.y ); }`)
-      .replace('#include <color_vertex>', `#include <color_vertex>
-        { ivec2 at = ivec2( 0, int( getIndirectIndex( gl_DrawID ) ) ); if ( part.w > 0.0 ) vColor.rgb = texelFetch( fleet, at + ivec2( 1, 0 ), 0 ).rgb * part.w; else if ( part.w < 0.0 ) vColor.rgb = texelFetch( fleet, at + ivec2( 2, 0 ), 0 ).rgb * -part.w; }`);
-    sh.fragmentShader = `#undef OPAQUE\nuniform float fleetLamps; varying vec4 vPart; varying vec4 vLamp;\n` + sh.fragmentShader
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        if ( vPart.x < 0.5 ) roughnessFactor = vPart.w > 0.0 ? 0.24 : vPart.w < 0.0 ? 0.95 : roughnessFactor; else if ( vPart.x < 4.5 ) roughnessFactor = 0.21;`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { float t = vPart.x, e = 0.0; if ( t > 0.5 && t < 1.5 ) e = vLamp.w * 2.6; else if ( t > 1.5 && t < 2.5 ) e = fleetLamps * 0.6 + vLamp.y * 3.4; else if ( t > 2.5 && t < 3.5 ) e = max( vLamp.z, 0.0 ) * 4.5; else if ( t > 3.5 && t < 4.5 ) e = ( vLamp.z > 1.5 ? 1.0 : max( -vLamp.z, 0.0 ) ) * 4.5; totalEmissiveRadiance += vColor.rgb * e; }`);
-  };
-  m.tiny = 'SKY ROUND'; m.tune = p => { p.opaque = false; }; m.customProgramCacheKey = () => 'fleet'; return m; // paint and glass: one shader (core/share.js)
+function look(clear, notes, lit) { // paint and glass: the shader of all solid things
+  return solid(new THREE.MeshStandardMaterial({ name: clear ? 'glass' : 'body', vertexColors: true, roughness: clear ? 0.15 : 0.42, metalness: clear ? 0.18 : 0.13, side: THREE.DoubleSide, ...(clear ? { transparent: true, opacity: 0.64, depthWrite: false, forceSinglePass: true } : {}) }), { vehicle: { notes, lit } });
 }
-/** the shaders of the vehicles, asked for before the first of them is there */
-export function fleetShaders(shaders) { for (const clear of [false, true]) shaders.soon(look(clear, null, { value: 0 }), 'batch'); }
 
 export class Fleet {
   constructor(ctx, ids, max = 110) {
@@ -123,7 +105,7 @@ export class Fleet {
       all.push(k.near.body, k.mid.body, k.far.body);
     }
     if (!all.length) return; const sum = (L, f) => L.reduce((a, g) => a + (g ? f(g) : 0), 0), G = [...this.kinds.values()].map(k => k.near.glass);
-    this.data = new THREE.DataTexture(new Float32Array(ROW * max * 4), ROW, max, THREE.RGBAFormat, THREE.FloatType); this.data.needsUpdate = true; this.lamps = ctx.uniforms?.lamps ?? { value: 0 };
+    this.data = new THREE.DataTexture(new Float32Array(ROW * max * 4), ROW, max, THREE.RGBAFormat, THREE.FloatType); this.data.needsUpdate = true; this.lit = true;
     const mat = this.material(false), clear = this.material(true);
     const size = [sum(all, g => g.attributes.position.count), sum(all, g => g.index.count), Math.max(3, sum(G, g => g.attributes.position.count)), Math.max(3, sum(G, g => g.index.count))].map((n, i) => ctx.later ? Math.max(n, ROOM[i]) : n);
     this.body = new THREE.BatchedMesh(max, size[0], size[1], mat); this.glass = new THREE.BatchedMesh(max, size[2], size[3], clear); this.news = 0;
@@ -133,7 +115,7 @@ export class Fleet {
     ctx.fleet = this; // the parked cars of the city (city/parked.js) use the same shapes
   }
   /** also for the parked ones (city/parked.js), with their own data and lamps */
-  material(clear) { return look(clear, this.data, this.lamps); }
+  material(clear) { return look(clear, this.data, this.lit); }
   /** puts the three forms of one kind into the batch */
   shape(k) {
     for (const [b, l] of [[this.body, [k.near.body, k.mid.body, k.far.body]], [this.glass, k.near.glass ? [k.near.glass] : []]]) { let v = b._nextVertexStart, i = b._nextIndexStart; for (const g of l) { v += g.attributes.position.count; i += g.index.count; } if (v > b._maxVertexCount || i > b._maxIndexCount) b.setGeometrySize(Math.max(v, b._maxVertexCount), Math.max(i, b._maxIndexCount)); } // ROOM was too small: works, but costs a stop

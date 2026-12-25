@@ -95,8 +95,9 @@ Read from street pictures of February to September 2026. Sizes are good to about
 | Club house behind the hedge | 14385 | place | shape |
 | Shell at Rawal Chowk (`fuel.js`), seen from the ramp | 12421 right, 154 m | place on the map | all sizes |
 | Shell at Club Road (`fuel.js`) | 14735 | place on the map | all sizes |
+| Gate of Ankara Park, gate of the Islamabad Club, "Kashmir" letters (`park.js`) | 13205 right, 14417 left, 14650 middle strip | places on the map, the club drive | all shapes and colours: no picture shows them |
 
-Not built: the "Kashmir" letters at 14638, the towers of One Constitution Avenue (plain blocks), the entrance of Ankara Park, bus stops, mosques. No clear picture was found.
+Not built: the towers of One Constitution Avenue (plain blocks), bus stops, mosques.
 
 ## The older landmarks, judged against pictures
 

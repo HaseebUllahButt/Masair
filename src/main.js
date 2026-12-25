@@ -18,7 +18,7 @@ import { eyes } from './landmarks/underpass/eyes.js';
 import { Ride, autopilot } from './ride/ride.js';
 import { RideRig } from './ride/camera.js';
 import { createHud } from './ride/hud.js';
-import { buildBike, bikeShaders } from './ride/bike.js';
+import { buildBike } from './ride/bike.js';
 import { createUi } from './ui/index.js';
 import { Room } from './core/room.js';
 import { sendShapes } from './core/shapes-first.js';
@@ -58,7 +58,7 @@ async function start() {
   ctx.startScreen = !test; // work that can wait until the rider looks at the start screen (ride/crash.js)
   ctx.sky.begun.then(() => mark('sky')); ctx.shaders.begin(); // from here on every shader is made on the side, as soon as something needs it
   // the large ones are asked for before their things are built: the card has time in the first second, and none at the end
-  bikeShaders(ctx.shaders); modules[0]?.then(m => m?.wallPictures?.(ctx, true)); modules[1]?.then(m => m?.modelShaders?.(ctx.shaders)); EXTRAS['./ride/traffic.js']().then(m => m.fleetShaders(ctx.shaders)).catch(() => {}); // whoever needs the file handles the failure
+  modules[0]?.then(m => m?.wallPictures?.(ctx, true)); modules[1]?.then(m => m?.modelShaders?.(ctx.shaders)); // vehicles, bike and rider use the same one (look/solid.js)
   let started;
   ctx.started = new Promise(resolve => { started = resolve; });
   const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
