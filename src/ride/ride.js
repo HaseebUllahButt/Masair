@@ -48,7 +48,7 @@ export class Ride {
   stand() { const st = this.st; this.wheelie.reset(); this.loose = false; this.dir = 1; Object.assign(st, newState()); this.hand.x = 0; this.wob = this.wobV = this.slip = this.st.bend = this.back = this.urge = this.gaze = this.foot = this.rest = this.cornerLean = this.nose = 0; this.place(); }
 
   update(dt, input) {
-    this.throttle = input.throttle; this.brake = input.brake; if (this.crash?.lift > 0) input = this.crash.rise(dt, input); this.time += dt; const st = this.st, h = this.hand.step(input.steer, st.v, dt); input = { ...input, steer: h }; this.steer = h;
+    this.throttle = input.throttle; this.brake = input.brake; if (this.crash?.lift > 0) input = this.crash.rise(dt, input); this.time += dt; const st = this.st, h = this.hand.step(input.steer, st.v, dt); input = { ...input, steer: h, bare: input.steer }; this.steer = h;
     this.wobble(dt, input); if (!this.loose) { input = this.wheelie.step(dt, input); if (this.crash?.falling) return; } if (this.loose) this.roam(dt, input); else this.along(dt, input); if (this.crash?.falling) return; this.ground2(dt);
     this.wheelAngle += (st.v - this.back) * dt / WHEEL.radius; this.slip *= Math.exp(-6 * dt); st.shake = Math.max(0, st.shake - dt * 2.5);
     // a foot goes down on the inside of the turn, else on the left, where the kerb is
@@ -156,9 +156,9 @@ export class Ride {
 
   /** a knock from one side (+1 = right): the bars kick, the bike shakes its head and you ride it out */
   kick(side, power) { this.wobV -= side * (1.2 + 3.6 * power); this.st.shake = Math.max(this.st.shake, 0.18 + 0.42 * power); this.bumpV -= 0.25 + 0.5 * power; this.rough = 0; }
-  /** the shake dies down by itself under a calm hand; fighting it makes it grow until the front goes */
+  /** the shake dies down by itself under a calm hand. Fighting it, which is the bar thrown from side to side, makes it grow until the front goes; one side held is calm */
   wobble(dt, input) {
-    if (this.touching > 0) this.touching -= dt; if (!this.wob && !this.wobV) return; const jerk = Math.abs(input.steer - (this.lastSteer ?? 0)) / dt; this.lastSteer = input.steer; const hard = this.st.v > 8 && (Math.abs(input.steer) > 0.85 || jerk > 40); this.rough = clamp(this.rough + (hard ? 1.6 : -2.5) * dt, 0, 1);
+    if (this.touching > 0) this.touching -= dt; if (!this.wob && !this.wobV) return; const b = input.bare ?? input.steer; if (Math.abs(b) > 0.5) { if (b * (this.lastSide ?? 0) < 0) this.fight = 0.5; this.lastSide = Math.sign(b); } this.fight = Math.max(0, (this.fight ?? 0) - dt); const hard = this.st.v > 8 && this.fight > 0; this.rough = clamp(this.rough + (hard ? 1.6 : -2.5) * dt, 0, 1);
     this.wobV += (-this.wob * 270 - this.wobV * (4.6 - 6.2 * this.rough)) * dt; this.wob += this.wobV * dt; this.slip += this.wob * Math.min(this.st.v, 14) * 0.9 * dt; if (Math.abs(this.wob) > 0.5 && this.rough > 0.8) this.crash?.washout(Math.sign(this.wob)); this.wob = clamp(this.wob, -0.55, 0.55); if (Math.abs(this.wob) + Math.abs(this.wobV) * 0.06 < 0.002) this.wob = this.wobV = 0;
   }
   fwd(o = new THREE.Vector3()) { return o.set(Math.cos(this.heading), 0, Math.sin(this.heading)); }
