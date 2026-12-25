@@ -1,6 +1,7 @@
 // The facade kit. Turns one plot into a Pindi building. lod 0 = near the rider, 1 = same building without the
 // small parts, 2 = far block. Every choice comes from the plot id, so all three agree. How far a wall may
 // reach out (e.dg at shop height, e.du above, e.ds on side walls) comes from layout.js.
+import { GREEN_Z, villaFront } from './isb.js';
 import { L, Frame, dice, clip, atNight, chance } from './mesh.js';
 import { groupOf } from './kinds.js';
 import { split, CIVIC } from './plots.js';
@@ -35,7 +36,8 @@ export function prep(b, c) {
   return b;
 }
 /** rows behind the first one: straight from the map outline */
-export function farBuilding(mesh, b, c) { for (const p of split(b, c)) { if (p.poly.length < 3 || Math.abs(area(p.poly)) < 8) continue; const q = prep({ ...p }, c); if (q.E.length) drawPlot(mesh, q, c, 2); } }
+export function farBuilding(mesh, b, c) { for (const p of split(b, c)) { if (p.poly.length < 3 || Math.abs(area(p.poly)) < 8) continue; const q = prep({ ...p }, c); if (!q.E.length) continue; drawPlot(mesh, q, c, 2);
+  if (p.poly[0][1] < GREEN_Z && !c.front) { const e = q.E.filter(e => e.len > 6.5 && e.k > .2).sort((a, b) => b.k - a.k)[0]; if (e) villaFront(new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), e.len, q.top - e.g, q.lv, dice('villa' + q.id)); } } }
 
 /** house forms of the town streets, read from street films (src/town/street-kinds.js): walls, brick, forms */
 const LOOKS = {

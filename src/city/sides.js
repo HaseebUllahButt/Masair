@@ -8,7 +8,7 @@ import { ROUTE, SIDE } from './roads.js';
 import { prep, drawPlot } from './building.js';
 import { drawItem } from './roadside.js';
 import { PARKED } from './sizes.js';
-import { shrub, hem } from './isb.js';
+import { GREEN_Z, shrub, hem, villa, villaFront } from './isb.js';
 
 /** stretches of Murree Road that are finished and looked at, in metres going north. Outside them nothing of this file is planned */
 export const DONE = [[0, 9400]];
@@ -226,8 +226,9 @@ const around = (F, w, d) => [[F.sub(-w / 2, 0, d / 2, 0), w], [F.sub(w / 2, 0, d
 const roofOf = (F, w, d, h, t) => F.m.face([F.at(-w / 2, h, d / 2), F.at(w / 2, h, d / 2), F.at(w / 2, h, -d / 2), F.at(-w / 2, h, -d / 2)], [[0, 0], [w / 3, 0], [w / 3, d / 3], [0, d / 3]], t.c, .95, t.l);
 
 function house(mesh, b, lod, e) {
+  const v = b.to && b.z < GREEN_Z && !e.low && villa(b); if (v) b = v;
   const F = new Frame(mesh, b.x, b.y, b.z, b.rx, b.rz), R = dice('house' + b.own), brick = R.is(.42), c = R.of(brick ? BRICKS : WALLS), { w, d, h, lv } = b, trim = m(L.PLASTER, brick ? 0xb9ae9e : shade(c, .82)), body = m(brick ? L.BRICK : R.is(.3) ? L.STAIN : L.PLASTER, c), W = around(F, w, d), coat = R.of(WALLS), glazed = m(L.FARWALL, brick ? coat : c), n = 3.6;
-  if (b.to) return plain(F, b, W, R, brick, glazed, body, trim, n);
+  if (b.to) { plain(F, b, W, R, brick, glazed, body, trim, n); if (v) villaFront(...W[v.side], h, lv, dice('villa' + b.own)); return; }
   W.forEach(([f, l], i) => {
     if (e.low && i === 2 || b.to && f.nx * b.to[0] + f.nz * b.to[1] < -.35) return; f.wall(0, l, -b.dig, .5, .0, m(L.CONCRETE, 0x9c9388), .5, .7);
     const blank = brick && i !== 0 && R.is(.2), nb = Math.max(1, Math.round(l / n)); // many side walls are bare brick
