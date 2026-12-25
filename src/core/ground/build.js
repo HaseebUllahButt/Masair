@@ -196,7 +196,7 @@ export function buildChunk(id, net, near, route) {
       for (const [o, E, g, sk] of [[a, A, 1, sa], [b, B, -1, sb]]) if (E.isl) { const f = (d, h) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, o.p.dx * g, 0, o.p.dz * g, d, h, COL.kerb, sk, 0, 0, 0, KERB); hard.q(f(0, -.05), f(E.wide, -.05), f(E.wide, .2), f(0, .2)); } return;
     }
     const v = (o, E, d, h, nx, ny, lay, c, sk, f = 0, l2 = lay, mx = 0) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, E.ox * nx, ny, E.oz * nx, o.s, d + h, c, sk, lay, l2, mx, f), quad = (d0, h0, d1, h1, nx, ny, lay, c, f, l2, mx) => hard.q(v(a, A, d0(A), h0, nx, ny, lay, c, sa, f, l2, mx), v(a, A, d1(A), h1, nx, ny, lay, c, sa, f, l2, mx), v(b, B, d1(B), h1, nx, ny, lay, c, sb, f, l2, mx), v(b, B, d0(B), h0, nx, ny, lay, c, sb, f, l2, mx));
-    const lip = E => Math.min(.25, E.wide * .4), far = E => E.wide, back = E => E.wide - lip(E); quad(() => 0, -.05, () => .03, .2, -1, .3, 0, COL.kerb, KERB); quad(() => .03, .2, lip, .2, 0, 1, 0, COL.kerb, KERB);
+    const lip = E => Math.min(.25, E.wide * .4), far = E => E.wide, back = E => E.wide - lip(E); quad(() => 0, -.05, () => .06, .2, -1, .3, 0, COL.kerb, KERB); quad(() => .06, .2, lip, .2, 0, 1, 0, COL.kerb, KERB);
     quad(lip, .2, back, .2, 0, 1, LAY.dirt, COL.soil, 0, LAY.grass, .3); quad(back, .2, far, .2, 0, 1, 0, COL.kerb, KERB); quad(far, .2, far, -.4, 1, 0, 0, COL.kerb, KERB);
   }
 
