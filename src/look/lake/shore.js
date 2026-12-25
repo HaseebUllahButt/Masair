@@ -9,9 +9,7 @@ const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.54
 const value = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 
 /** metres to the shore, below zero in the water; answers only within 32 m, then it stays there */
-export function* shoreGauge(image) {
-  const c = document.createElement('canvas'), n = image.width, H = 64, d = new Uint8Array(n * n); c.width = n; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.globalCompositeOperation = 'copy';
-  for (let y = 0; y < n; y += H) { const h = Math.min(H, n - y); g.drawImage(image, 0, y, n, h, 0, 0, n, h); const px = g.getImageData(0, 0, n, h).data; for (let i = 0, o = y * n; i < n * h; i++) d[o + i] = px[i * 4]; yield; }
+export function shoreGauge({ data: d, width: n }) {
   return (x, z) => { const u = (x - BOX[0]) / BOX[2] * n - .5, v = (z - BOX[1]) / BOX[2] * n - .5; if (u < 0 || v < 0 || u >= n - 1 || v >= n - 1) return 32; const i = u | 0, j = v | 0, f = u - i, h = v - j, k = j * n + i; return ((d[k] * (1 - f) + d[k + 1] * f) * (1 - h) + (d[k + n] * (1 - f) + d[k + n + 1] * f) * h - 128) / 4; };
 }
 

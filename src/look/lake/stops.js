@@ -7,6 +7,7 @@ import { growCrown, spray } from '../../city/trees.js';
 import { chaiStall } from '../../city/props.js';
 import { PILLARS, TREE_AT, LEVEL, SIGN } from './plan.js';
 import { MIRROR } from './water.js';
+import { painting } from '../../core/pictures.js';
 
 const m = (l, c, g = 0) => ({ l, c, g }), STONE = m(L.STONE, 0xb9a88f), CAP = m(L.CONCRETE, 0xd9cdb8), IRON = m(L.METAL, 0x24423f), WOOD = [0x8a6a4c, 0x7d5e42, 0x94745a, 0x846349, 0x8e6c50], WHITE = m(L.PLASTER, 0xe9e2d3), PAVE = m(L.PAVE, 0xc7b59b), RED = m(L.TILE, 0xa94432);
 const plank = i => m(L.WOOD, WOOD[(i * 7 + (i * i >> 2)) % WOOD.length]);
@@ -97,11 +98,8 @@ export function* createStop(ctx, s, group, trees) {
 
 /** a brown board by the road with the name of the place in both languages */
 export function* createSign(ctx, s, route, group, height) {
-  const p = route.south.at(s.bay - SIGN.before), k = p.w / 2 + SIGN.off, x = p.x - p.rx * k, z = p.z - p.rz * k, cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d');
-  g.fillStyle = '#5b3420'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#efe6d2'; g.lineWidth = 7; g.beginPath(); g.roundRect(12, 12, 488, 232, 22); g.stroke(); g.fillStyle = '#efe6d2'; g.textBaseline = 'middle';
-  g.beginPath(); g.moveTo(44, 128); g.lineTo(84, 88); g.lineTo(84, 114); g.lineTo(122, 114); g.lineTo(122, 142); g.lineTo(84, 142); g.lineTo(84, 168); g.closePath(); g.fill(); // the arrow: to the left
-  g.textAlign = 'center'; const fit = (t, y, size, fam) => { g.font = `600 ${size}px ${fam}`; const w = g.measureText(t).width; if (w > 340) g.font = `600 ${size * 340 / w}px ${fam}`; g.fillText(t, 312, y); }; fit(s.ur, 84, 74, '"Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif'); fit(s.name, 184, 56, '"Inter", "Segoe UI", "Noto Sans", sans-serif');
-  yield; const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const M = new Mesh(512), F = new Frame(M, 0, 0, 0, 1, 0), steel = m(L.METAL, 0x8c9092); for (const u of [-.8, .8]) F.tube(u, -.06, -.4, 2.95, .04, .04, 6, steel, true); F.box(-1.12, 1.12, 1.78, 2.92, -.045, -.012, m(L.METAL, 0x4a2c1c), 'f');
+  const p = route.south.at(s.bay - SIGN.before), k = p.w / 2 + SIGN.off, x = p.x - p.rx * k, z = p.z - p.rz * k;
+  yield; const map = painting('board', { ur: s.ur, name: s.name }); map.anisotropy = 8; const M = new Mesh(512), F = new Frame(M, 0, 0, 0, 1, 0), steel = m(L.METAL, 0x8c9092); for (const u of [-.8, .8]) F.tube(u, -.06, -.4, 2.95, .04, .04, 6, steel, true); F.box(-1.12, 1.12, 1.78, 2.92, -.045, -.012, m(L.METAL, 0x4a2c1c), 'f');
   const root = new THREE.Group(), post = new THREE.Mesh(toGeometry(M.done(0, 0, 0)), ctx.materials.city), face = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 1.14), new THREE.MeshStandardMaterial({ map, roughness: .55, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 })); face.position.set(0, 2.35, 0); root.add(post, face); for (const o of [post, face]) { o.castShadow = true; o.receiveShadow = true; }
   root.position.set(x, height(x, z) + .02, z); root.rotation.y = Math.atan2(-p.dx, -p.dz) + .10; root.name = 'lake sign'; group.add(root); root.updateMatrixWorld(true); return { root, map, glow: f => { face.material.emissiveIntensity = .20 * f; } };
 }

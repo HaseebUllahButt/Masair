@@ -5,7 +5,9 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loft, sweep } from '../ride/shapes.js';
 import { plainWhite } from '../core/white.js';
-import { art, mirrorArt, RECT } from './cd70art.js';
+import { RECT } from './cd70art.js';
+import { painting } from '../core/pictures.js';
+const art = typeof document === 'undefined' ? () => null : painting; // the checks in node have no pictures
 import { ELBOW, LEVER, fingerBones, gripPoint, leverAxis, skin, wristPoint } from './hands.js';
 
 const V = (...a) => new T.Vector3(...a);
@@ -318,7 +320,7 @@ function mirrorShape(scale = 1, depth = 0) {
 }
 
 export function buildHeroBike({ colour = 'red' } = {}) {
-  const root = new T.Group(), fork = new T.Group(), paint = COATS[colour] ?? COATS.red, map = art(colour, paint), metal = finish(map, false), coat = finish(map, true);
+  const root = new T.Group(), fork = new T.Group(), paint = COATS[colour] ?? COATS.red, map = art('bike', { colour, coat: paint }), metal = finish(map, false), coat = finish(map, true);
   fork.name = 'fork'; fork.position.set(...HEAD); root.add(fork);
   const front = wheel('wheel_front', WHEEL.front, WHEEL.front[1], 0.0285, true, metal), rear = wheel('wheel_rear', WHEEL.rear, WHEEL.rear[1], 0.0315, false, metal); front.position.sub(fork.position); fork.add(front); root.add(rear);
   const frame = parts(paint); body(frame); root.add(frame.mesh('frame', coat));
@@ -334,7 +336,7 @@ export function buildHeroBike({ colour = 'red' } = {}) {
   const n = parts(0xff6a10); n.box([0, 0.0185, 0.0042], [0.0022, 0.043, 0.0012], 'paint'); n.rod([0, 0, 0.002], [0, 0, 0.007], 0.0062, 'pod', 14); const needle = n.mesh('needle_speed', metal); needle.position.set(...HUB, 0); needle.rotation.z = DIAL_ANGLE(0); needle.castShadow = false; dial.add(needle);
   const [x, y, w, h] = RECT.neutral, U = (v) => (v - RECT.dial[0]) / RECT.dial[2] - 0.5, W = (v) => 0.5 - (v - RECT.dial[1]) / RECT.dial[3], N = new T.PlaneGeometry((w / RECT.dial[2]) * (FACE.w - 0.012), (h / RECT.dial[3]) * (FACE.h - 0.01)), nuv = N.attributes.uv; for (let i = 0; i < 4; i++) nuv.setXY(i, ...inRect(RECT.green, nuv.getX(i), nuv.getY(i)));
   const lamp = new T.Mesh(N, new T.MeshBasicMaterial({ map })); lamp.name = 'lamp_neutral'; lamp.position.set(U(x + w / 2) * (FACE.w - 0.012), W(y + h / 2) * (FACE.h - 0.01), 0.0014); lamp.visible = false; dial.add(lamp); // the ride turns it on in neutral
-  const still = mirrorArt();
+  const still = art('mirror'); if (map) map.anisotropy = 4;
   for (const s of [-1, 1]) {
     const m = new T.Mesh(mirrorShape(), new T.MeshStandardMaterial({ map: still, roughness: 0.5, metalness: 0 }));
     m.name = s < 0 ? 'mirror_left' : 'mirror_right'; m.position.copy(mirrorAt(s)).sub(fork.position); m.quaternion.copy(mirrorTurn(s)); m.position.add(V(0, 0, 0.0025).applyQuaternion(m.quaternion)); m.userData.side = s; fork.add(m);

@@ -2,29 +2,13 @@
 // a street picture of August 2026: one pole, two boards with arrows down to the left, two with arrows up to the right.
 // The words of the other three are a guess. Pictures: ../.pindi-data/ref/below/sources.md
 import * as THREE from 'three';
-const SIGNS = {
-  'chandni-n': [[['Commercial Market', 'کمرشل مارکیٹ'], ['Rawal Road', 'راول روڈ']], [['Murree', 'مری'], ['Islamabad', 'اسلام آباد']]],
-  'sixth-n': [[['Sixth Road', 'سکستھ روڈ'], ['Satellite Town', 'سیٹلائٹ ٹاؤن']], [['Murree', 'مری'], ['Islamabad', 'اسلام آباد']]],
-  'sixth-s': [[['Sixth Road', 'سکستھ روڈ'], ['Satellite Town', 'سیٹلائٹ ٹاؤن']], [['Chandni Chowk', 'چاندنی چوک'], ['Saddar', 'صدر']]],
-  'chandni-s': [[['Commercial Market', 'کمرشل مارکیٹ'], ['Rawal Road', 'راول روڈ']], [['Liaquat Bagh', 'لیاقت باغ'], ['Saddar', 'صدر']]],
-};
-const AFTER = 9, LOW = 5.3, W = 2.5, H = 1.0, SEEN = 420, ROW = 124; // metres behind the nose of the island; lower edge of the boards; size of one board
-
-function paint(ids) {
-  const cv = document.createElement('canvas'), h = ROW, w = 512; cv.width = 1024; cv.height = THREE.MathUtils.ceilPowerOfTwo(ids.length * 2 * h + 32); const g = cv.getContext('2d'); g.fillStyle = '#8d9395'; g.fillRect(0, 0, cv.width, cv.height); g.textAlign = 'center'; g.textBaseline = 'middle';
-  ids.forEach((id, k) => SIGNS[id].forEach((col, c) => col.forEach(([en, ur], r) => {
-    const x = c * w, y = (k * 2 + r) * h; g.fillStyle = '#17417f'; g.fillRect(x, y, w, h); g.strokeStyle = g.fillStyle = '#eef2f4'; g.lineWidth = 4; g.strokeRect(x + 7, y + 7, w - 14, h - 14);
-    const ax = x + (c ? w - 58 : 58), ay = y + h / 2; g.save(); g.translate(ax, ay); g.rotate(c ? Math.PI / 4 : -Math.PI * .75); g.beginPath(); g.moveTo(0, -36); g.lineTo(21, -10); g.lineTo(7, -10); g.lineTo(7, 34); g.lineTo(-7, 34); g.lineTo(-7, -10); g.lineTo(-21, -10); g.closePath(); g.fill(); g.restore();
-    const mid = x + (c ? 205 : w - 205), fit = (t, ty, size, fam) => { g.font = `600 ${size}px ${fam}`; const m = g.measureText(t).width; if (m > 340) g.font = `600 ${size * 340 / m}px ${fam}`; g.fillText(t, mid, ty); };
-    fit(ur, y + 38, 42, '"Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif'); fit(en, y + 92, 40, '"Inter", "Segoe UI", "Noto Sans", sans-serif');
-  })));
-  ['#e8b41c', '#17171a', '#d8d8d2', '#c2261c'].forEach((c, i) => { g.fillStyle = c; g.fillRect(40 + i * 40, cv.height - 30, 36, 28); });
-  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map;
-}
+import { painting } from '../../core/pictures.js';
+import { SIGNS, ROW, high } from './paint.js';
+const AFTER = 9, LOW = 5.3, W = 2.5, H = 1.0, SEEN = 420; // metres behind the nose of the island; lower edge of the boards; size of one board
 
 export async function createForks(ctx, { route, ride }) {
   const ways = route.ways.filter(w => SIGNS[w.id]); if (!ways.length) return { update() {} };
-  const map = paint(ways.map(w => w.id)), TH = map.image.height, mat = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .1, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 }), all = [];
+  const ids = ways.map(w => w.id), map = painting('forks', { ids }), TH = high(ids), mat = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .1, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 }), all = []; map.anisotropy = 8;
   ways.forEach((way, k) => {
     const M = route[way.dir], p = M.at(way.nose[0] + AFTER, {}), n = way.path.nearest(p.x - p.rx * p.w / 2, p.z - p.rz * p.w / 2), q = way.path.at(n.s, {}), ax = q.x + q.rx * q.w / 2, az = q.z + q.rz * q.w / 2, bx = p.x - p.rx * p.w / 2, bz = p.z - p.rz * p.w / 2, x = (ax + bx) / 2, z = (az + bz) / 2, y = q.y + .18;
     const pos = [], nor = [], uv = [], idx = [], quad = (P, N, U) => { const i = pos.length / 3; for (let j = 0; j < 4; j++) { pos.push(...P[j]); nor.push(...N); uv.push(...U[j]); } idx.push(i, i + 1, i + 2, i, i + 2, i + 3); }, grey = [.5, .5 / TH], plain = [grey, grey, grey, grey], top = LOW + 2 * H + .12;

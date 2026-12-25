@@ -9,7 +9,7 @@ import { createGround } from './core/chunks.js';
 import { still } from './core/still.js';
 import { Flat } from './core/flat.js';
 import { ownDepth } from './core/kinds.js';
-import { material } from './models/kit.js';
+import { material, signsFrom } from './models/kit.js';
 import { Load, Pace, Gauge, isPhone, pulse } from './core/quality.js';
 import { loadCity, loadModels, loadMetro } from './core/optional.js';
 import { Post, Direct } from './look/post.js';
@@ -22,6 +22,7 @@ import { buildBike, bikeShaders } from './ride/bike.js';
 import { createUi } from './ui/index.js';
 import { Room } from './core/room.js';
 import { sendShapes } from './core/shapes-first.js';
+import { painted, painting } from './core/pictures.js';
 import { fetchMap, shareRoad } from './core/maps.js';
 import { Desk } from './city/desk.js';
 import { createKeeper, savedPlace } from './core/lost.js';
@@ -31,7 +32,7 @@ const q = new URLSearchParams(location.search), $ = id => document.getElementByI
 const phoneLike = isPhone(), test = q.has('shot') || q.has('bench') || q.has('auto');
 
 async function start() {
-  const rhythm = pulse(); // before the work begins
+  const rhythm = pulse(); signsFrom(painting); // before the work begins
   const mark = name => performance.mark('ride-'+name);
   // Workers and downloads first: they go on while the page makes the picture ready
   const fleet = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))), cars = fleet && (test ? Promise.all([fleet.first, fleet.rest]).then(([a, b]) => a && b && [...a, ...b]) : fleet.first).then(list => { mark('cars'); return list; });
@@ -250,6 +251,7 @@ async function start() {
   const shaders = ctx.shaders.done(test, bike.root), left = ctx.shaders.left, count = setInterval(() => progress(90 + Math.round(40 * (1 - ctx.shaders.left / Math.max(left, ctx.shaders.left, 1))) / 10, 'Last touches'), 100);
   // what the first picture would have to do besides, while the last shaders are made
   if (!test) { if (ride.crash && !ride.crash.rig) { await new Promise(ok => setTimeout(ok)); ride.crash.attach(rig); } await sendShapes(renderer, scene, camera); }
+  for (const t of await painted()) { renderer.initTexture(t); await new Promise(ok => setTimeout(ok)); }
   await shaders; clearInterval(count);
   progress(94);
   if (!test) await new Promise(requestAnimationFrame);

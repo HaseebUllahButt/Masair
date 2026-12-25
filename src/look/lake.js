@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { lakeLand } from '../core/maps.js';
 import { parts } from '../core/parts.js';
+import { painted } from '../core/pictures.js';
 import { placeStops, inGlimpse, BOXES, LEVEL } from './lake/plan.js';
 import { createWater, MIRROR } from './lake/water.js';
 import { shoreGauge, createFarLand, createWoods } from './lake/shore.js';
@@ -29,7 +30,7 @@ const SHOW = -8450; // the lake is drawn from here on (z of the bike)
 export async function createLake(ctx, { ride, route, rig, ground, background = false }) {
   const { run, rest } = parts(background && (() => { const way = ride.pos.z - SHOW; return way > 1500 ? 3 : way > 500 ? 6 : 24; }));
   const stops = placeStops(await ctx.loadMap('stops')), group = new THREE.Group(), T = ctx.terrain, height = (x, z) => T.height(x, z); group.visible = false; group.name = 'lake'; ctx.scene.getObjectByName('lake')?.removeFromParent(); /* a build that a lost connection stopped */ ctx.scene.add(group);
-  const water = await createWater(ctx, run), gauge = await run(shoreGauge(water.uniforms.tShore.value.image)); group.add(water.sheet);
+  const water = await createWater(ctx, run), gauge = shoreGauge(water.uniforms.tShore.value.image); group.add(water.sheet);
   await lakeLand(T, run); ctx.sky.dome.layers.enable(MIRROR); await run(createFarLand(ctx, group, gauge));
   // the street's own trees reach some 95 m from the road: the woods begin behind them
   const roads = new Points(98); await run((function* () { for (const dir of ['north', 'south']) { const P = route[dir]; for (let s = 0; s < P.length; s += 12) { if (s % 768 === 0) yield; const p = P.at(s); if (p.z < -9000) roads.put(p.x, p.z, 0); } } })());
@@ -45,7 +46,7 @@ export async function createLake(ctx, { ride, route, rig, ground, background = f
   }
   await run(shorePlants((n, a) => plants.set(n, a), [4125, -11300, 4470, -10540], gauge, height, (x, z) => !stops.some(s => inBox(s, x, z, .4) || Math.hypot(s.ex - x, s.ez - z) < 44) && offLanes(x, z, 1)));
   const signs = []; for (const s of stops) signs.push(await run(createSign(ctx, s, route, group, height)));
-  const life = await run(createLife(ctx, group, stops, gauge, glow, height));
+  await painted(); const life = await run(createLife(ctx, group, stops, gauge, glow, height));
   const later = []; if (background) { // its shaders and pictures are ready before the rider sees it, and its parts come one in a picture
     for (const t of [water.uniforms.tShore.value, water.uniforms.tWave.value, ...signs.map(o => o.map)]) { await rest(); ctx.renderer.initTexture(t); }
     await ctx.shaders.have(group); if (ride.pos.z > SHOW) { later.push(...group.children); group.clear(); }

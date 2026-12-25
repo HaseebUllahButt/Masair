@@ -7,6 +7,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 export const V = (...a) => new T.Vector3(...a);
 const materials = new Map();
 export const pending = [];
+let painting = null;
+/** f = painting() of core/pictures.js. Only the page has it, a worker sends its shapes with the name of the sign */
+export function signsFrom(f) { painting = f; }
 export function material(name) {
   if (materials.has(name)) return materials.get(name);
   const opts = { name, vertexColors: true, roughness: 0.49, metalness: 0.13, side: T.DoubleSide };
@@ -46,31 +49,7 @@ export function material(name) {
         opts[key] = tex;
       }
   }
-  if (name.startsWith('sign|') && typeof document !== 'undefined') {
-    const [, title, urdu, bg] = name.split('|');
-    const canvas = document.createElement('canvas');
-    canvas.width = 1024;
-    canvas.height = 256;
-    const c = canvas.getContext('2d');
-    c.fillStyle = bg;
-    c.fillRect(0, 0, 1024, 256);
-    c.fillStyle = c.strokeStyle = 'white';
-    c.lineWidth = 6;
-    c.strokeRect(10, 10, 1004, 236);
-    c.textAlign = 'center';
-    c.font = 'bold 92px sans-serif';
-    c.fillText(urdu, 512, 112, 935);
-    c.font = 'bold ' + (urdu ? 84 : 119) + 'px sans-serif';
-    c.fillText(title, 512, urdu ? 216 : 169, 935);
-    if (bg === '#103960') {
-      c.fillStyle='#c72436';
-      c.fillRect(16,219,992,23);
-      c.fillStyle='#fff';
-      c.fillRect(0,230,32,26);
-    }
-    opts.map = new T.CanvasTexture(canvas);
-    opts.map.colorSpace = T.SRGBColorSpace;
-  }
+  if (name.startsWith('sign|') && painting) { const [, title, urdu, bg] = name.split('|'); opts.map = painting('sign', { title, urdu, bg }); }
   const m = new T.MeshStandardMaterial(opts); if (name === 'concrete') m.tiny = ''; else if (name === 'body') m.tiny = 'SKY ROUND';
   const stationSign = name.endsWith('|#103960');
   if (stationSign || name === 'stationGlass' || name === 'tintedStationGlass') {

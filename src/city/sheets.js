@@ -3,7 +3,7 @@
 // places on an empty sheet. The whole sheets come after Ride is shown, a strip in each picture, and take the place of the first.
 import * as THREE from 'three';
 import { FIRST } from './first-signs.js';
-import { picture, points, pointsDone, coming } from '../core/pictures.js';
+import { picture, points, coming } from '../core/pictures.js';
 const NAMES = ['letters', 'marks'], known = new Set(FIRST.ids), STRIP = 256e3; // bytes for the card in one picture
 
 const look = (t, R) => { t.format = THREE.RedFormat; t.flipY = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); return t; };
@@ -33,13 +33,13 @@ export function signSheets(ctx, dir) {
       try { for (let y = 0; y < W; y += rows) { const { list } = await ahead.shift(); ahead.push(get(y + 4 * rows)); await turn(); put(R, t, list, 0, y, W, list.length / W); } } catch (e) { t.dispose(); throw e; }
       await turn(); smaller(R, t); await turn(); await turn(); const old = maps[i].value; maps[i].value = t; t.whole = true; old.dispose();
     }
-    full = true; pointsDone(); done();
+    full = true; done();
   }
   let next = null; const turn = () => new Promise(ok => { next = ok; });
   return {
     maps, get full() { return full; },
     /** the whole sheets may come now: Ride is shown, or a sign near the start is not on the small ones */
-    load() { if (full) pointsDone(); else job ??= (async () => { await Promise.all(maps.map(u => u.ready)); for (let n = 0; ; n++) try { return await rest(); } catch (e) { console.warn('the sign sheets come later', e.message); await new Promise(ok => setTimeout(ok, 2000 + 1000 * Math.min(n, 8))); } })(); return all; },
+    load() { if (!full) job ??= (async () => { await Promise.all(maps.map(u => u.ready)); for (let n = 0; ; n++) try { return await rest(); } catch (e) { console.warn('the sign sheets come later', e.message); await new Promise(ok => setTimeout(ok, 2000 + 1000 * Math.min(n, 8))); } })(); return all; },
     /** true when all these signs are on the sheets that are there */
     has: ids => full || !ids?.length || ids.every(i => known.has(i)),
     /** once in each picture: the next piece may go to the card */

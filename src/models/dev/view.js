@@ -1,7 +1,9 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MODELS } from '../index.js';
-import { pending } from '../kit.js';
+import { pending, signsFrom } from '../kit.js';
+import { painted, painting } from '../../core/pictures.js';
+signsFrom(painting);
 
 const query = new URLSearchParams(location.search);
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -48,7 +50,7 @@ window.show = async (id, v = 0, low = false) => {
     scene.add(current);
     loaded = key;
   }
-  if ((await Promise.all(pending)).includes(false)) throw Error('Texture load failed');
+  if ((await Promise.all(pending)).includes(false)) throw Error('Texture load failed'); await painted();
   const bounds = new T.Box3().setFromObject(current);
   const center = bounds.getCenter(new T.Vector3()),
     size = bounds.getSize(new T.Vector3());

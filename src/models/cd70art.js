@@ -1,6 +1,5 @@
-// The one picture of the CD 70: tank and side cover stickers, speedometer, lamp glass and number plate.
+// The one picture of the CD 70: tank and side cover stickers, speedometer, lamp glass and number plate. core/picture-worker.js paints it.
 // All of it is drawn here, letters too: no logo art and no font of the device.
-import * as T from 'three';
 
 /** x, y, width, height in a picture of 1024 x 1024 */
 export const RECT = {
@@ -54,18 +53,16 @@ function dial(c, [x, y, w, h]) { // 640 x 402 for a face of 140 x 88 mm: 4.57 do
 function lens(c, [x, y, w, h]) { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#dfe3e2'); g.addColorStop(0.5, '#fff6df'); g.addColorStop(1, '#cfd2d0'); c.fillStyle = g; c.fillRect(x, y, w, h); for (let i = 0; i < 22; i++) { c.fillStyle = i % 2 ? '#ffffff55' : '#7c828455'; c.fillRect(x + (i * w) / 22, y, w / 44, h); } c.fillStyle = '#80868a66'; c.fillRect(x, y + h * 0.42, w, 4); c.fillRect(x, y + h * 0.64, w, 4); }
 function numberPlate(c, [x, y, w, h]) { c.fillStyle = '#e8e6dc'; c.fillRect(x, y, w, h); c.strokeStyle = '#1b1b1b'; c.lineWidth = 6; c.strokeRect(x + 8, y + 8, w - 16, h - 16); letters(c, 'PINDI', x + w / 2, y + 60, 52, { fill: '#171717', weight: 0.17 }); letters(c, '70', x + w / 2, y + 136, 62, { fill: '#171717', weight: 0.18 }); }
 
-export function art(colour, paint) {
-  if (typeof document === 'undefined') return null;
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1024; const c = canvas.getContext('2d'), k = SCHEME[colour] ?? SCHEME.red, p = css(paint); c.fillStyle = '#fff'; c.fillRect(0, 0, 1024, 1024);
+export function paintBike(pen, { colour, coat }) {
+  const c = pen(1024, 1024), k = SCHEME[colour] ?? SCHEME.red, p = css(coat); c.fillStyle = '#fff'; c.fillRect(0, 0, 1024, 1024);
   tank(c, RECT.tankR, p, k, false); tank(c, RECT.tankL, p, k, true); panel(c, RECT.panelR, p, k, false); panel(c, RECT.panelL, p, k, true); dial(c, RECT.dial); lens(c, RECT.lens); numberPlate(c, RECT.plate); c.fillStyle = '#fff'; c.fillRect(...RECT.white);
   const [gx, gy, gw, gh] = RECT.green; c.fillStyle = '#0f2a18'; c.fillRect(gx, gy, gw, gh); letters(c, 'N', gx + gw / 2, gy + gh / 2, 48, { fill: '#57f08c', weight: 0.2 });
-  const t = new T.CanvasTexture(canvas); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+  return c;
 }
 
 /** what a mirror shows on a phone that draws no live mirrors: soft sky, far houses and the road behind */
-export function mirrorArt() {
-  if (typeof document === 'undefined') return null;
-  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 96; const c = canvas.getContext('2d'), sky = c.createLinearGradient(0, 0, 0, 54); sky.addColorStop(0, '#7f8fa8'); sky.addColorStop(1, '#d9c3a2'); c.fillStyle = sky; c.fillRect(0, 0, 128, 54); c.fillStyle = '#55504d'; c.fillRect(0, 52, 128, 44);
+export function paintMirror(pen) {
+  const c = pen(128, 96), sky = c.createLinearGradient(0, 0, 0, 54); sky.addColorStop(0, '#7f8fa8'); sky.addColorStop(1, '#d9c3a2'); c.fillStyle = sky; c.fillRect(0, 0, 128, 54); c.fillStyle = '#55504d'; c.fillRect(0, 52, 128, 44);
   c.fillStyle = '#8d7a68'; for (const [x, w, h] of [[0, 22, 26], [22, 14, 17], [36, 10, 10], [82, 12, 11], [94, 15, 19], [109, 19, 29]]) c.fillRect(x, 53 - h, w, h); c.fillStyle = '#6f675f'; c.beginPath(); c.moveTo(0, 96); c.lineTo(58, 53); c.lineTo(0, 53); c.fill(); c.beginPath(); c.moveTo(128, 96); c.lineTo(70, 53); c.lineTo(128, 53); c.fill();
-  c.strokeStyle = '#d8d3c8'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(64, 58); c.lineTo(64, 96); c.stroke(); const t = new T.CanvasTexture(canvas); t.colorSpace = T.SRGBColorSpace; return t;
+  c.strokeStyle = '#d8d3c8'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(64, 58); c.lineTo(64, 96); c.stroke(); return c;
 }

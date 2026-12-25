@@ -98,7 +98,7 @@ export function createSky(renderer, scene, quality, time, first) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   // A sky shader takes up to a second to make on a busy PC. It is made on the side: the page paints with it when the card has it
   const brush = (frag, uniforms) => { const mat = new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false }), b = { mat, ok: false }; b.made = made(mat).then(() => { b.ok = true; }); return b; };
-  const made = async mat => { renderer.compile(new THREE.Mesh(quad.geometry, mat), cam); const p = renderer.properties.get(mat).currentProgram; if (globalThis.__ready) return softly(renderer, p, 2500); while (!p.isReady() && !renderer.getContext().isContextLost()) await new Promise(ok => setTimeout(ok, 4)); };
+  const made = async (mat, begin = () => renderer.compile(new THREE.Mesh(quad.geometry, mat), cam)) => { begin(); const p = renderer.properties.get(mat).currentProgram; if (globalThis.__ready) return softly(renderer, p, 2500); while (!p.isReady() && !renderer.getContext().isContextLost()) await new Promise(ok => setTimeout(ok, 4)); };
   const paint = (mat, target, part = null) => {
     quad.material = mat;
     const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; if (part) { target.scissorTest = true; target.scissor.set(...part); } renderer.setRenderTarget(target); renderer.render(quad, cam); if (part) { target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height); } renderer.autoClear = ac; renderer.setRenderTarget(old);
@@ -162,7 +162,10 @@ export function createSky(renderer, scene, quality, time, first) {
   const U = dome.material.uniforms; let now = first;
   const show = () => { U.tSky.value = skies.golden.rt?.texture ?? null; U.tNight.value = skies.night.rt?.texture ?? null; };
   // the first sky and its light, for the start. Nothing can be drawn, and no other shader made, before they are there
-  const begun = (async () => { lamp[first] = LIGHTS[first](); pm.compileEquirectangularShader(); await Promise.all([own(first).made, lamp[first].made]); strip(first, strips); lights(first); useFit(first); scene.environment = envs[first]; show(); })();
+  // three.js makes the shaders that soften the light at the moment it draws with them, and the page stands still. A target without
+  // sizes makes it build them and draw nothing: then they are made on the side too
+  const soft = () => { pm.compileEquirectangularShader(); pm._setSize(256); pm._getSourceTarget(); pm._applyPMREM({ texture: { mipmaps: [] } }); return [pm._equirectMaterial, pm._ggxMaterial, pm._integrationMaterial].map(m => made(m, () => pm._compileMaterial(m))); };
+  const begun = (async () => { lamp[first] = LIGHTS[first](); await Promise.all([own(first).made, lamp[first].made, ...soft()]); strip(first, strips); lights(first); useFit(first); scene.environment = envs[first]; show(); })();
   return {
     dome, begun, ready: id => skies[id].n >= strips && !!envs[id],
     /** paints a little more of a sky that will be needed; true when it is finished */

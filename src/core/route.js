@@ -4,13 +4,10 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const wrapPi = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
 function smooth(a, sigma, wrap = false) {
-  const r = Math.ceil(sigma * 2.6), w = []; let sum = 0;
-  for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sigma * sigma)); w.push(v); sum += v; }
-  const o = new Float64Array(a.length), n = a.length;
-  for (let i = 0; i < n; i++) { let s = 0;
-    if (i >= r && i+r < n) {
-      for (let k=0; k<w.length; k++) s += w[k] * a[i-r+k];
-    } else for (let k = -r; k <= r; k++) s += w[k + r] * a[wrap ? (i + k + n) % n : clamp(i + k, 0, n - 1)]; o[i] = s / sum; }
+  const r = Math.ceil(sigma * 2.6), m = 2 * r + 1, w = new Float64Array(m), n = a.length, o = new Float64Array(n); let sum = 0;
+  for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sigma * sigma)); w[i + r] = v; sum += v; }
+  for (let i = r; i < n - r; i++) { let s = 0; for (let k = 0, j = i - r; k < m; k++, j++) s += w[k] * a[j]; o[i] = s / sum; }
+  for (let i = 0; i < n; i++) { if (i === r && n - r > r) i = n - r; let s = 0; for (let k = -r; k <= r; k++) s += w[k + r] * a[wrap ? (i + k + n) % n : clamp(i + k, 0, n - 1)]; o[i] = s / sum; } // the two ends
   return o;
 }
 const KINDS = ['road', 'bridge', 'underpass', 'uturn'];
@@ -19,20 +16,20 @@ const KINDS = ['road', 'bridge', 'underpass', 'uturn'];
 export class Path {
   constructor(pts, closed = false) {
     // resample to exactly 1 m
-    const X = [], Y = [], Z = [], W = [], L = [], K = [];
-    let carry = 0, step = 1;
+    let carry = 0, step = 1, room = 4; for (let i = 0; i < pts.length - 1; i++) room += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][2] - pts[i][2]); room = Math.ceil(room * 1.001) + 4;
+    let X = new Float64Array(room), Y = new Float64Array(room), Z = new Float64Array(room), W = new Float64Array(room), L = new Uint8Array(room), K = new Int8Array(room), m = 0;
     if (closed) { let P = 0; for (let i = 0; i < pts.length - 1; i++) P += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][2] - pts[i][2]); step = P / Math.round(P) * 1.0000001; }
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1], d = Math.hypot(b[0] - a[0], b[2] - a[2]); if (d < 1e-6) continue;
-      let t = carry;
-      for (; t < d; t += step) { const f = t / d; X.push(a[0] + (b[0] - a[0]) * f); Y.push(a[1] + (b[1] - a[1]) * f); Z.push(a[2] + (b[2] - a[2]) * f); W.push(a[3] + (b[3] - a[3]) * f); L.push(a[4]); K.push(KINDS.indexOf(a[5])); }
+      let t = carry; const kind = KINDS.indexOf(a[5]);
+      for (; t < d; t += step) { const f = t / d; X[m] = a[0] + (b[0] - a[0]) * f; Y[m] = a[1] + (b[1] - a[1]) * f; Z[m] = a[2] + (b[2] - a[2]) * f; W[m] = a[3] + (b[3] - a[3]) * f; L[m] = a[4]; K[m++] = kind; }
       carry = t - d;
     }
-    this.n = X.length; this.length = closed ? this.n : this.n - 1; this.closed = closed;
+    [X, Y, Z, W, L, K] = [X, Y, Z, W, L, K].map(q => q.slice(0, m)); this.n = m; this.length = closed ? this.n : this.n - 1; this.closed = closed;
     const nx = i => closed ? (i + 1) % this.n : Math.min(this.n - 1, i + 1), pv = i => closed ? (i - 1 + this.n) % this.n : Math.max(0, i - 1), wr = closed;
     // a light smoothing keeps the 4 m corners out of the ride without cutting real bends
     this.x = smooth(X, 2.2, wr); this.y = smooth(Y, 4, wr); this.z = smooth(Z, 2.2, wr); this.w = smooth(W, 5, wr);
-    this.lanes = Uint8Array.from(L); this.kind = Int8Array.from(K);
+    this.lanes = L; this.kind = K;
     const a = new Float64Array(this.n);
     for (let i = 0; i < this.n; i++) { const p = pv(i), q = nx(i); a[i] = Math.atan2(this.z[q] - this.z[p], this.x[q] - this.x[p]); if (i) a[i] = a[i - 1] + wrapPi(a[i] - a[i - 1]); }
     this.a = a; const k = new Float64Array(this.n), g = new Float64Array(this.n);
@@ -117,7 +114,7 @@ export function buildRoute(route) {
   const raw = d => route.lines.find(l => l.dir === d);
   const north = new Path(raw('north').pts), south = new Path(raw('south').pts);
   const top = pair(north, true, south), bottom = pair(south, true, north);
-  const cut = (P, s0, s1) => { const o = []; for (let s = Math.ceil(s0); s <= s1; s++) { const p = P.at(s); o.push([p.x, p.y, p.z, p.w, p.lanes, p.kind]); } return o; };
+  const cut = (P, s0, s1) => { const o = []; for (let s = Math.ceil(s0); s <= s1; s++) { if (s >= 0 && s < P.n - 1) { o.push([P.x[s], P.y[s], P.z[s], P.w[s], P.lanes[s], KINDS[P.kind[s]]]); continue; } const p = P.at(s); o.push([p.x, p.y, p.z, p.w, p.lanes, p.kind]); } return o; };
   const n0 = bottom.sb + 1, n1 = top.sa, s0 = top.sb, s1 = bottom.sa;
   const u1 = uturn(north, n1, south, s0), u2 = uturn(south, s1, north, n0);
   const pts = [...cut(north, n0, n1), ...u1, ...cut(south, s0, s1), ...u2]; pts.push(pts[0]);

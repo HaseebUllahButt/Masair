@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { glslVec, sunDir, moonDir, HAZE_GLSL, P } from '../palette.js';
 import { LEVEL } from './plan.js';
+import { points } from '../../core/pictures.js';
 
 export const MIRROR = 8; // the layer of all that the water mirrors
 export const BOX = [3990, -13230, 3400];
@@ -22,8 +23,8 @@ function* waves(renderer) {
 
 export async function createWater(ctx, run) {
   const { renderer, scene } = ctx, U = ctx.sky.dome.material.uniforms, low = ctx.quality.level === 0;
-  const img = await createImageBitmap(await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/core/lake.png')).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const shore = new THREE.Texture(img); shore.flipY = false; shore.format = THREE.RedFormat; shore.generateMipmaps = false; shore.minFilter = shore.magFilter = THREE.LinearFilter; shore.colorSpace = THREE.NoColorSpace; shore.needsUpdate = true;
+  const { list, wide } = await points({ url: new URL((import.meta.env?.BASE_URL ?? '/') + 'tex/core/lake.png', document.baseURI).href });
+  const shore = new THREE.DataTexture(list, wide, wide, THREE.RedFormat); shore.minFilter = shore.magFilter = THREE.LinearFilter; shore.needsUpdate = true;
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
   const tWave = await run(waves(renderer)), m4 = new THREE.Matrix4(), uniforms = { tShore: { value: shore }, tWave: { value: tWave }, tSky: U.tSky, tNight: U.tNight, tMirror: { value: rt.texture }, mirrorM: { value: m4 }, mirror: { value: 0 }, fov: { value: new THREE.Vector2(1.2, 1.9) }, time: ctx.uniforms.time, night: ctx.uniforms.night, lamps: ctx.uniforms.lamps };
   const mat = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: true, toneMapped: false, fog: false,

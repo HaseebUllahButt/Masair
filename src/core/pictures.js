@@ -20,11 +20,24 @@ let worker = null, n = 0; const wait = new Map(), address = async name => new UR
 /** the points of a picture: see picture-worker.js. name or names have no ending */
 export async function points({ name, names, ...q }) {
   if (name) q.url = await address(name); if (names) q.urls = await Promise.all(names.map(address));
-  if (!worker) { const w = worker = startWorker(() => new Worker(new URL('./picture-worker.js', import.meta.url), { type: 'module' })), all = e => { if (worker === w) worker = null; w.terminate(); for (const [, no] of wait.values()) no(Error(e.message || 'no picture worker')); wait.clear(); }; w.onmessage = ({ data: d }) => { const j = wait.get(d.key); wait.delete(d.key); d.error ? j[1](Error(d.error)) : j[0](d); }; w.onerror = all; }
-  return new Promise((ok, no) => { wait.set(++n, [ok, no]); worker.postMessage({ ...q, key: n }); });
+  if (!worker) { const w = worker = startWorker(() => new Worker(new URL('./picture-worker.js', import.meta.url), { type: 'module' })), all = e => { if (worker === w) worker = null; w.terminate(); for (const [, no] of wait.values()) no(Error(e.message || 'no picture worker')); wait.clear(); }; w.onmessage = ({ data: d }) => { const j = wait.get(d.key); wait.delete(d.key); d.error ? j[1](Error(d.error)) : j[0](d); idle(); }; w.onerror = all; }
+  clearTimeout(bored); return new Promise((ok, no) => { wait.set(++n, [ok, no]); worker.postMessage({ ...q, key: n }); });
 }
-/** no more pictures for now: the worker goes. The next question brings a new one */
-export function pointsDone() { if (wait.size) return; worker?.terminate(); worker = null; }
+/** a picture that the worker paints (PAINT in picture-worker.js): empty now, its points come later.
+ *  Never paint on a canvas of the page: the first one opens a second line to the card, and the page stood 140 ms for it in a first start */
+const jobs = new Set(), fresh = []; export function painting(paint, q) {
+  const t = new THREE.DataTexture(); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = t.flipY = true; t.colorSpace = THREE.SRGBColorSpace;
+  const job = points({ paint, ...q }).then(({ list, wide, high }) => { t.image = { data: list, width: wide, height: high }; t.needsUpdate = true; fresh.push(t); jobs.delete(job); }); jobs.add(job); job.catch(() => {}); return t;
+}
+/** when all have their points: the new ones, not yet on the card */
+export const painted = () => Promise.all(jobs).then(() => fresh.splice(0));
+/** the soft dark patch under a vehicle: a square of 64 points that fades at its edge */
+export function patch() {
+  const d = new Uint8Array(64 * 64 * 4); for (let i = 0; i < 4096; i++) { const e = Math.max(0, 1 - Math.max(Math.abs((i % 64) / 31.5 - 1), Math.abs((i >> 6) / 31.5 - 1))), f = Math.min(1, e / 0.34); d[i * 4 + 3] = Math.round(255 * f * f * (3 - 2 * f)); }
+  const t = new THREE.DataTexture(d, 64, 64); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+/** nothing asked for 5 seconds: the worker goes. The next question brings a new one */
+let bored = 0; const idle = () => { clearTimeout(bored); if (!wait.size) bored = setTimeout(() => { worker?.terminate(); worker = null; }, 5000); };
 
 /** a stack of square pictures: one from each file, or one sheet of across x across pictures */
 export async function stack(size, renderer, srgb, aniso, names, across) {

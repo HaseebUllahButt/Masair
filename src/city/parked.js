@@ -3,6 +3,7 @@
 // one for the glass, however many there are; a third for the dark patch under the near ones. layout.js says what stands where; the footprints there stay the limit.
 import * as THREE from 'three';
 import { ownDepth } from '../core/kinds.js';
+import { patch } from '../core/pictures.js';
 import { paintFor } from '../ride/mix.js';
 import { dice } from './mesh.js';
 import { PARKED } from './layout.js';
@@ -39,8 +40,7 @@ export class Parked {
     this.body = twin(fleet.body, false); this.glass = twin(fleet.glass, true); this.glass._matricesTexture.dispose(); this.glass._matricesTexture = this.body._matricesTexture; const any = [...fleet.kinds.values()], g = any.find(k => k.clear >= 0);
     this.slots = []; for (let i = 0; i < max; i++) { this.body.addInstance(any[0].ids[2]); this.body.setVisibleAt(i, false); this.glass.addInstance(g.clear); this.glass.setVisibleAt(i, false); this.slots.push(max - 1 - i); } this.body.visible = this.glass.visible = false; this.group.add(this.body, this.glass);
     // the soft dark patch under each one, as under the moving ones
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), im = x.createImageData(64, 64); for (let i = 0; i < 4096; i++) { const e = Math.max(0, 1 - Math.max(Math.abs((i % 64) / 31.5 - 1), Math.abs((i >> 6) / 31.5 - 1))), f = Math.min(1, e / .34); im.data[i * 4 + 3] = 255 * f * f * (3 - 2 * f); } x.putImageData(im, 0, 0);
-    const b = this.shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x05060a, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 64); b.name = 'parked shade'; b.frustumCulled = false; b.renderOrder = 2; b.count = 0; b.visible = false; this.group.add(b);
+    const b = this.shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: patch(), color: 0x05060a, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 64); b.name = 'parked shade'; b.frustumCulled = false; b.renderOrder = 2; b.count = 0; b.visible = false; this.group.add(b);
   }
   /** more kinds came into the batch of the traffic: the same lists, only the counts are copied */
   follow() { const f = this.fleet; this.news = f.news; this.dirty = true; for (const [b, of] of [[this.body, f.body], [this.glass, f.glass]]) { b.geometry = of.geometry; for (const k of ['_geometryInfo', '_geometryCount', '_nextVertexStart', '_nextIndexStart', '_maxVertexCount', '_maxIndexCount']) b[k] = of[k]; } }
