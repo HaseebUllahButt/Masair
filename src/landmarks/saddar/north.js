@@ -1,6 +1,6 @@
 // From Bank Road to the mosque, north 346 to 575. From the ride film of November 2026, footprints from the map.
 import { L, mat, night } from '../../city/placekit.js';
-import { phones, shop } from './parts.js';
+import { phones, shop } from './parts.js'; import { disc, round } from '../road/parts.js';
 const P = (l, c, g) => mat(l, c, g), sg = (en, bg, fg = '#ffffff', c2 = fg, ur = '', shape = 4) => ({ en, ur, bg, fg, c2, shape }), forms = fn => ({ near: F => fn(F, 0), middle: F => fn(F, 1), far: F => fn(F, 2) });
 
 /** Zarkon Plaza: a low row with tall boards on top. The first part stands back behind the Metro stairs */
@@ -30,7 +30,21 @@ const bare = { id: 'bareFrame', at: { x: -791.1, z: 684.2, heading: 313.2 }, siz
 
 /** a row of n painted pictures on a wall with its face at d = -.05, from u = from */
 export function pictures(F, from, n, lod) {
-  F.plain(() => { for (let i = 0; i < n; i++) { const a = from + i * 1.93, c = ART[(i * 5) % 8], e = ART[(i * 3 + 2) % 8], z = a + 1.35; F.wall(a, z, 1.0, 2.0, -.045, P(L.PLASTER, 0xe9e2d0)); if (lod) { F.wall(a + .06, z - .06, 1.06, 1.94, -.035, P(L.PLASTER, c)); continue; } F.wall(a + .06, z - .06, 1.45, 1.94, -.035, P(L.PLASTER, i % 3 ? 0x9cc3da : 0xf0c890)); F.wall(a + .06, z - .06, 1.06, 1.47, -.035, P(L.PLASTER, c)); const m = a + .3 + (i * 7 % 10) * .07; F.face([[m, 1.25, -.028], [m + .42, 1.25, -.028], [m + .21, 1.25 + .3 + (i % 4) * .08, -.028]], P(L.PLASTER, e)); } });
+  const col = c => P(L.PLASTER, c), W = 0xf0ead8, K = 0x3a332c, one = (k, a, z, e, c) => { // nine different things to paint
+    const m = (a + z) / 2, D = -.028, tri = (x, y, w, h, m2, d = D) => F.face([[x - w, y, d], [x + w, y, d], [x, y + h, d]], col(m2)), sq = (x, y, w, h, m2, d = D) => F.wall(x, x + w, y, y + h, d, col(m2));
+    if (k === 0) { tri(m - .25, 1.4, .34, .36, 0x6d7f8c); tri(m - .25, 1.62, .13, .14, W, -.022); tri(m + .28, 1.4, .3, .25, 0x566a78, -.025); }
+    else if (k === 1) { disc(F, m + .2, 1.62, D, .19, col(0xe8983a), 12); for (const y of [1.14, 1.26, 1.37]) sq(a + .16 + (y * 7 % .3), y, .62, .035, W); }
+    else if (k === 2) { sq(m - .04, 1.2, .08, .35, 0x6b4a30); for (const [x, y, r] of [[-.16, 1.62, .17], [.16, 1.6, .16], [0, 1.74, .17]]) disc(F, m + x, y, D + x * .01, r, col(0x3f7a3c), 9); }
+    else if (k === 3) { sq(m - .3, 1.24, .6, .24, W); disc(F, m, 1.5, D - .003, .2, col(0x3f8f86), 12); for (const x of [-.44, .38]) { sq(m + x, 1.24, .07, .5, W); tri(m + x + .035, 1.74, .05, .1, 0x3f8f86); } sq(m - .07, 1.24, .14, .16, K, -.022); }
+    else if (k === 4) { F.face([[m, 1.36, D], [m + .2, 1.62, D], [m, 1.88, D], [m - .2, 1.62, D]], col(e)); F.face([[m, 1.62, -.022], [m + .2, 1.62, -.022], [m, 1.88, -.022]], col(W)); for (let i = 0; i < 4; i++) sq(m - .06 + (i & 1) * .08, 1.12 + i * .06, .05, .05, e); }
+    else if (k === 5) { sq(m - .02, 1.12, .04, .4, 0x3f7a3c); for (let i = 0; i < 6; i++) disc(F, m + Math.cos(i * 1.047) * .13, 1.6 + Math.sin(i * 1.047) * .13, D, .085, col(e), 8); disc(F, m, 1.6, -.02, .08, col(0xe8c23a), 8); }
+    else if (k === 6) { F.face([[m - .26, 1.26, D], [m + .26, 1.26, D], [m + .38, 1.42, D], [m - .38, 1.42, D]], col(0x7a4a2c)); F.face([[m - .02, 1.45, D], [m + .32, 1.45, D], [m - .02, 1.88, D]], col(W)); F.face([[m - .26, 1.45, D], [m - .06, 1.45, D], [m - .06, 1.76, D]], col(e)); }
+    else if (k === 7) { disc(F, m - .06, 1.58, D, .24, col(W), 14); disc(F, m + .03, 1.62, -.022, .2, col(c), 14); disc(F, m + .16, 1.7, -.016, .045, col(W), 5); }
+    else { sq(m - .32, 1.2, .5, .32, 0xd8b48a); F.face([[m - .4, 1.52, D], [m + .26, 1.52, D], [m + .1, 1.76, D], [m - .24, 1.76, D]], col(0x9c4632)); sq(m - .14, 1.2, .13, .22, K, -.022); disc(F, m + .42, 1.42, D, .14, col(0x4f8a44), 9); }
+  };
+  const shift = Math.abs(Math.round(F.o[0] * 3.1)) % 9; // each wall starts with another picture
+  F.plain(() => { for (let i = 0; i < n; i++) { const a = from + i * 1.93, k = (i * 5 + shift) % 9, c = ART[(i * 5) % 8], e = [0xb8503c, 0xd8b45a, 0x6f5a8c, 0xc9854a][(i * 3 + 1) % 4], z = a + 1.35, sky = k === 7 ? 0x2f4a78 : k === 1 ? 0xf0c890 : [0x9cc3da, 0xb9d3cf, 0xe6cfa6][i % 3];
+    F.wall(a, z, 1.0, 2.0, -.045, P(L.PLASTER, 0xe9e2d0)); F.wall(a + .06, z - .06, 1.06, 1.94, -.035, col(sky)); if (k !== 7) F.wall(a + .06, z - .06, 1.06, k === 1 || k === 6 ? 1.42 : 1.3, -.032, col(k === 1 || k === 6 ? 0x4f86b0 : k === 0 || k === 2 ? 0x7f9a58 : c)); if (!lod) one(k, a, z, e, sky); } });
 }
 /** the long salmon building behind a wall that carries a row of paintings */
 const SAL = P(L.PLASTER, 0xcb7a5e), DEEP = P(L.PLASTER, 0xa85a44), SAND = P(L.PLASTER, 0xc7ad85), ART = [0x4f86b0, 0xc9854a, 0x5f8f56, 0xb8503c, 0xd8b45a, 0x6f5a8c, 0x3f7f86, 0xa86a3a];
@@ -43,9 +57,11 @@ function defence(F, lod) {
     F.box(a - .18, a + .18 + (i ? 0 : .18), 0, 11.2, d1, d1 + .16, DEEP, 'btu'); F.fine(() => F.box(m - 1.4, m + 1.4, 8.45, 8.52, d1 + .05, d1 + .12, P(L.METAL, 0x2c2422), '')); }
   // paintings: sky, land, one bright thing. All drawn by us
   pictures(F, -W + .5, 23, lod);
-  F.plain(() => { const n = lod ? 11 : 30; for (let i = 0; i < n; i++) { const u = -W + (i + .5) * 2 * W / n, h = 2.9 + Math.sin(i * 5.3) * .3, r = W / n * 1.25; F.face([[Math.max(-W, u - r), 2.4, -.9], [Math.min(W, u + r), 2.4, -.9], [Math.min(W, u + r * .7), h + .3, -1.1], [Math.max(-W, u - r * .7), h + .15, -1.1]], P(L.LEAF, i & 1 ? 0x58773c : 0x6c8c46)); } });
+  // the hedge behind the wall: round bushes of different size, with loose twigs on top
+  for (let i = 0, u = -W + .7; u < W - .6; i++) { const q = Math.sin(i * 5.3 + W) * .5 + .5, r = .62 + q * .42, h = .75 + (Math.sin(i * 2.9) * .5 + .5) * .75, m = P(L.LEAF, [0x58773c, 0x6c8c46, 0x4c6c38, 0x7a9250][i * 3 % 4]), x = Math.min(u, W - r); round(F, x, -1.2 - q * .3, [[r * .8, 2.2], [r, 2.2 + h * .45], [r * .72, 2.2 + h * .85], [.03, 2.2 + h]], lod ? 5 : 8, m);
+    if (!lod) F.fine(() => { for (let k = 0; k < 9; k++) { const g = k * 2.4 + i, s = r * (.25 + k % 3 * .25), px = x + Math.cos(g) * s, pd = -1.2 - q * .3 + Math.sin(g) * s, y = 2.2 + h * (1.02 - s / r * .28); F.face([[px - .1, y - .12, pd], [px + .1, y - .12, pd], [px + .07 + Math.cos(g) * .1, y + .06, pd + .06], [px - .05 + Math.cos(g) * .1, y + .1 + k % 2 * .05, pd + .03]], m); } }); u += r * (lod ? 1.7 : 1.25); }
 }
-const wing = (id, x, z, tree) => ({ id, at: { x, z, heading: 314.7 }, size: [45.6, 21.2, 12], ...forms(defence), solid: [{ box: [-22.55, 22.55, -1.5, 0], y0: 0, y1: 3.6 }, { box: [-22.55, 22.55, -21.2, -7.5], y0: 0, y1: 12 }], room: [[-22.5, 22.5, -7.5, -1.5]], lights: [-15, 0, 15].map(u => ({ u, d: 1, colour: 0xffd9a0, power: .8, radius: 8 })), trees: [{ kind: 5, u: tree, d: -4.6, size: .62 }] });
+const wing = (id, x, z, tree) => ({ id, at: { x, z, heading: 314.7 }, size: [45.6, 21.2, 12], ...forms(defence), solid: [{ box: [-22.55, 22.55, -2.7, 0], y0: 0, y1: 4 }, { box: [-22.55, 22.55, -21.2, -7.5], y0: 0, y1: 12 }], room: [[-22.5, 22.5, -7.5, -2.7]], lights: [-15, 0, 15].map(u => ({ u, d: 1, colour: 0xffd9a0, power: .8, radius: 8 })), trees: [{ kind: 5, u: tree, d: -4.6, size: .62 }] });
 // 90 m long in the map. Two halves, so that each floor follows the falling road
 const mod = wing('defenceSouth', -750.8, 641.3, -6), mod2 = wing('defenceNorth', -718.9, 609.1, 8);
 

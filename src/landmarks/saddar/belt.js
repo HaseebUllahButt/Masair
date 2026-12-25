@@ -1,7 +1,7 @@
 // The right side after the Defence building, north 552 to 846: painted wall, the green belt of the cantonment behind a cream
 // wall with wire, the brick restaurant block, the long yellow and blue block. Film of November 2026 and the outlines of the map.
 import { L, mat, night } from '../../city/placekit.js';
-import { pictures } from './north.js'; import { row } from './parts.js';
+import { pictures } from './north.js'; import { row } from './parts.js'; import { shops } from '../road/parts.js';
 const P = (l, c, g) => mat(l, c, g), sg = (en, bg, fg = '#ffffff', c2 = fg, ur = '', shape = 4) => ({ en, ur, bg, fg, c2, shape });
 const forms = (fn, back = 0) => { const at = F => { const f = F.sub(0, 0, -back); f.land = F.land; return f; }; return { near: F => fn(at(F), 0), middle: F => fn(at(F), 1), far: F => fn(at(F), 2) }; };
 const CREAM = P(L.STAIN, 0xd8c8a2), CONC = P(L.CONCRETE, 0xb5b0a5), GLASS = P(L.WINDOW, 0xffffff), T = (kind, u, d, size) => ({ kind, u, d, size });
@@ -34,12 +34,23 @@ function brick(F, lod) {
   if (lod) return; F.board('grill', 2.6, 4.55, 4.4, .08, 100); E.box(.3, 1, 4.6, 11.8, .01, .16, RED, 'b'); F.box(13.3, 14.2, 4.6, 11.8, .01, .16, RED, 'b'); F.board('cars', -11, 3.52, 3.8, .32, 90); F.paving(-W, W, 0, 5, P(L.CONCRETE, 0xb0a899), .04, 4);
   for (const [u, k] of [[-12, 0], [-6, 1], [4, 0], [10, 1]]) F.tube(u, -1.2, H, H + .9, .3, .5, 6, P(L.LEAF, k ? 0x6f8f42 : 0x5d7f3c));
 }
+/** what stands below the bands of the long block: car dealers, the doors of the banquet hall, shops, the steak house with its glass front */
+function front(F, lod) {
+  const b = -2.25, WOOD = P(L.WOOD, 0x6a4630), STEEL = P(L.METAL, 0x8d9295), warm = night(.32, 1), S = (u0, u1, k, c, seed) => shops(F, u0, u1, 0, 2.95, 3.6, b, 0, k, c, { lod, seed });
+  S(-27.2, -13.75, [L.POSTERS, L.TOOLS, 0], [0x1d3f7f, 0xb3202a, 0x5b5f66], 1); S(4.55, 9.1, [L.SWEETS, 0], [0x8a2c50, 0x3b7a55], 4); S(18.3, 27.2, [L.MEDS, 0, L.PHONES, L.CLOTHES], [0x2f7a4c, 0xd9d6cc, 0x26282c, 0x9c2a2c], 6);
+  F.wall(-13.65, 4.55, 0, 3.6, -.5, P(L.TILE, 0xc9c3b6), .75, 1); F.box(-13.65, 4.55, 3.4, 3.6, -.5, 0, P(L.PANEL, 0x1d57a5), 'bt'); // the banquet hall: two pairs of doors, lit boards, tall windows
+  for (const u of [-6.8, -2.25]) { F.box(u - 1.5, u + 1.5, 0, 3, -.5, -.38, P(L.PANEL, 0xc9a24a), 'bu'); for (const s of [-1.3, .05]) F.box(u + s, u + s + 1.25, .08, 2.8, -.38, -.33, WOOD, 'bu'); if (!lod) F.plain(() => { for (const s of [-.14, .08]) F.box(u + s, u + s + .06, 1, 1.7, -.33, -.27, P(L.METAL, 0xd9b45a), 'b'); }); F.box(u - 1.9, u + 1.9, 0, .14, -.5, .5, P(L.STONE, 0xa9a296), 'bu'); }
+  for (const u of [-12.9, -11.2, .9, 2.6]) { F.plain(() => F.wall(u, u + 1.1, 1, 2.6, -.46, P(L.POSTERS, 0xffffff, warm))); if (!lod) F.box(u - .06, u + 1.16, .94, 2.66, -.5, -.47, STEEL, 'b'); }
+  const a = 9.2, z = 18.2, n = 5, w = (z - a) / n; F.wall(a, z, 0, 3.6, b + .02, P(L.KITCHEN, 0xd9c2a4, warm)); F.box(a, z, 0, .1, b, .5, P(L.TILE, 0x8d5a44), 'bu'); F.box(a, z, 3, 3.6, -.3, .02, P(L.PANEL, 0x3a2a24), 'bt'); for (const u of [a, z - .25]) F.box(u, u + .25, 0, 3.6, b, 0, P(L.BRICK, 0x8d4a38), 'btu'); // the steak house: brick ends, one dark door, tables behind glass
+  F.box(a + 2 * w + .1, a + 3 * w - .1, .1, 3, -.32, -.2, WOOD, 'bu'); for (const i of [0, 1, 3, 4]) { const c = a + (i + .5) * w; F.box(c - w / 2 + .2, c + w / 2 - .1, .1, .8, -.3, -.2, P(L.BRICK, 0x8d4a38), 'bu'); F.box(c - .5, c + .5, .82, .88, -1.5, -.9, WOOD, ''); F.box(c - .05, c + .05, .1, .82, -1.25, -1.15, STEEL, 'tu'); F.plain(() => F.box(c - .14, c + .14, 2.3, 2.5, -1.35, -1.05, P(L.METAL, 0xffd9a0, night(1, 1)), '')); if (!lod) F.box(c + w / 2 - .06, c + w / 2, .1, 3, -.28, -.2, STEEL, 'btu'); }
+  { const q = [[a, 3.05, 0], [a, 2.8, .46], [z, 2.8, .46], [z, 3.05, 0]]; F.face(q, P(L.CLOTH, 0x9c2a2c)); F.face(q.slice().reverse(), P(L.CLOTH, 0x6e2022), .7); } if (!lod) F.box(a, z, 2.6, 2.81, .42, .46, P(L.CLOTH, 0xe8dcc0), 'u');
+}
 /** the long block: white boards of car dealers below, yellow bands and louvres above, a blue end */
 function yellow(F, lod) {
-  const W = 27.3, H = 12, D = 12, Y = P(L.PANEL, 0xf2c21a), B = P(L.PANEL, 0x1d57a5); F.box(-W, W, 0, H, -D, 0, P(L.PLASTER, 0xd6d3c8), 'u', 1, .85); F.box(2, W, 4.6, 6.4, 0, .3, Y, 'b'); F.box(2, W, 9.4, H + .5, 0, .3, Y, 'b'); F.box(-14, 2, 4.6, H + .5, 0, .3, B, 'b'); F.box(-W, -14, 3.6, 4.7, 0, .3, P(L.PANEL, 0xf0eee8), 'b');
+  const W = 27.3, H = 12, D = 12, Y = P(L.PANEL, 0xf2c21a), B = P(L.PANEL, 0x1d57a5); F.box(-W, W, lod > 1 ? 0 : 3.6, H, -D, 0, P(L.PLASTER, 0xd6d3c8), lod > 1 ? 'u' : '', 1, .85); if (lod < 2) F.box(-W, W, 0, 3.6, -D, -2.3, P(L.PLASTER, 0xb9b4a8), 'ut', 1, .8); F.box(2, W, 4.6, 6.4, 0, .3, Y, 'b'); F.box(2, W, 9.4, H + .5, 0, .3, Y, 'b'); F.box(-14, 2, 4.6, H + .5, 0, .3, B, 'b'); F.box(-W, -14, 3.6, 4.7, 0, .3, P(L.PANEL, 0xf0eee8), 'b');
   const E = F.sub(W, 0, 0, -Math.PI / 2); E.wall(0, D, 4.6, 6.4, .03, Y); E.wall(0, D, 9.4, H, .03, Y); if (lod > 1) return;
-  for (let i = 0; i < 12; i++) { const a = -W + i * 4.55; F.wall(a + .2, a + 4.35, .1, 3.5, .02, i % 4 === 2 ? P(L.SHUTTER, 0x959b9c) : P(L.OFFICE, 0xffffff, night(.9, 4))); if (!lod) F.box(a - .1, a + .2, 0, 4.6, 0, .2, P(L.PLASTER, 0xe4e1d6), 'bu'); if (a < -15) F.wall(a + .8, a + 3.6, 5.6, 7.6, .02, GLASS, 1, 1, [1, 1]); if (a < -15) F.wall(a + .8, a + 3.6, 8.8, 10.8, .02, GLASS, 1, 1, [1, 1]); }
-  for (let k = 0; k < (lod ? 3 : 8); k++) { const v = 6.55 + k * (lod ? .95 : .36); F.box(2.2, W - .2, v, v + .16, .02, .2, P(L.METAL, 0xd9dbdc), 'b'); } F.box(-13, 1, 6, 10.4, .3, .33, P(L.WINDOW, 0x8fb4e0), 'b');
+  for (let i = 0; i < 12; i++) { const a = -W + i * 4.55; if (!lod && i !== 9) F.box(a - .1, a + .2, i > 2 && i < 7 ? 0 : 3.6, 4.6, 0, .2, P(L.PLASTER, 0xe4e1d6), 'bu'); if (a < -15) F.wall(a + .8, a + 3.6, 5.6, 7.6, .02, GLASS, 1, 1, [1, 1]); if (a < -15) F.wall(a + .8, a + 3.6, 8.8, 10.8, .02, GLASS, 1, 1, [1, 1]); }
+  front(F, lod); for (let k = 0; k < (lod ? 3 : 8); k++) { const v = 6.55 + k * (lod ? .95 : .36); F.box(2.2, W - .2, v, v + .16, .02, .2, P(L.METAL, 0xd9dbdc), 'b'); } F.box(-13, 1, 6, 10.4, .3, .33, P(L.WINDOW, 0x8fb4e0), 'b');
   if (lod) return; F.board('steak', 9, 4.65, 6.8, .32, 100); F.board('car1', -25.5, 3.64, 4, .32, 90); F.board('car2', -19.5, 3.64, 4, .32, 90); F.board('bank', -9, 10.75, 5.6, .32, 90); F.paving(-W, W, 0, 6, P(L.CONCRETE, 0xb0a899), .04, 4);
 }
 const lamp = (u, colour = 0xffe0b0, power = .9) => ({ u, d: 1.6, colour, power, radius: 8 });
