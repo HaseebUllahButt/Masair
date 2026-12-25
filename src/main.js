@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { createCtx } from './core/ctx.js';
 import { buildRoute } from './core/route.js';
 import { createGround } from './core/chunks.js';
+import { still } from './core/still.js';
 import { Pace, Gauge, isPhone, pulse } from './core/quality.js';
 import { loadCity, loadModels, loadMetro } from './core/optional.js';
 import { Post, Direct } from './look/post.js';
@@ -65,7 +66,7 @@ async function start() {
   const ride = new Ride(route, s0);
   const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved && Math.abs(saved.lat) < P.w / 2 - 0.4 ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
   const metroJob = line?.initial(P);
-  if (!test) ctx.startPos = { x: P.x, z: P.z };
+  if (!test || q.has('near')) ctx.startPos = { x: P.x, z: P.z };
   if (!test && !q.has('s')) keep.where = () => ({ s: ride.s, lat: ride.lat }); // any reload goes on from here
   const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
@@ -105,7 +106,7 @@ async function start() {
   }
   if (metroMod?.buildMetro) {
     const g = metroJob ? await metroJob : metroMod.buildMetro(await ctx.loadMap('metro'),ctx);
-    scene.add(g); ctx.metro=g; g.updateMatrixWorld(true); g.traverse(register);
+    scene.add(g); ctx.metro=still(g); g.traverse(register);
   }
   mark('metro-built');
   const cullMetro = () => {
@@ -147,6 +148,7 @@ async function start() {
     }
     const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route, rig })]); } catch (e) { console.error(f, e); }
   }
+  for (const c of scene.children) if (['street', 'hills'].includes(c.name)) still(c);
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
   const fwd = new THREE.Vector3(), eye = new THREE.Vector3(), audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
   // Switching the start from Saddar to the lake jumps beyond the loaded map.
@@ -198,7 +200,7 @@ async function start() {
   for (let i = 0; i < (test ? 4 : 2); i++) { frame(0.016, false); mark("draw"+i); if (!test && !i) { progress(98); await new Promise(requestAnimationFrame); } }
 
   mark("drawn");
-  const G = window.__game = { get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
+  const G = window.__game = { get rider() { return rider; }, get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
   if (q.has('shot')) { ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else if (traffic?.drivers?.kinds.length) traffic.warp(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
   ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart });

@@ -2,12 +2,13 @@ import { shareMaps } from './maps.js';
 import { startWorker } from './start-worker.js';
 // Loads the ground round the rider and drops what is far behind. All the heavy work is in a worker.
 import * as THREE from 'three';
+import { still } from './still.js';
 import { groundMaterials, groundMesh } from '../look/ground.js';
 
 export async function createGround(ctx) {
   const index = await ctx.loadMap('index'), mats = await groundMaterials(ctx), S = index.chunkSize ?? 256, ids = new Set(index.chunks);
   const worker = startWorker(() => new Worker(new URL('./ground/worker.js', import.meta.url), { type: 'module' }), shareMaps);
-  const live = new Map(), queue = [], group = new THREE.Group(); group.name = 'ground'; ctx.scene.add(group);
+  const live = new Map(), queue = [], group = new THREE.Group(); group.name = 'ground'; ctx.scene.add(group); still(group);
   const listeners = { add: [], drop: [] }, parts = []; let busy = 0, rest = 0;
   worker.onmessage = ({ data }) => {
     busy--; if (data.error) { console.error('ground', data.id, data.error); const c = live.get(data.id); if (c) c.done = true; return; }
