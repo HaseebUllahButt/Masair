@@ -2,7 +2,7 @@
 // Read from street pictures of February to September 2026 and from OpenStreetMap (docs/CITY.md, "Islamabad").
 // All distances along the road are north metres, also for the lanes to Pindi. Called by layout.js, drawn by roadside.js.
 import { rect } from './claims.js';
-import { dice, Frame, L } from './mesh.js';
+import { atNight, dice, Frame, L } from './mesh.js';
 import { TREE } from './sizes.js';
 import { wire } from './props.js';
 
@@ -37,7 +37,9 @@ const FENCES = [
   ['L', 9800, 9898, 4.6, 'screen', 2.4], ['L', 9902, 9925, 4.4, 'agave', .9], ['L', 9962, 9990, 4.4, 'agave', .9], // the traffic police behind black cloth, agaves before it
   ['L', 10120, 10480, 21, 'stone', .7], // low wall of the graveyard
   ['L', 11485, 11690, 12, 'mesh', 1.9], ['L', 12062, 12200, 9, 'cloth', 1.7], // green cloth behind the trees
-  ['R', 11610, 11900, 6.5, 'dark', 2.3], ['R', 11906, 12180, 26, 'dark', 1.6], ['R', 10440, 10600, 11, 'dark', 1.1],
+  ['R', 11610, 11900, 6.5, 'dark', 2.3], ['R', 11906, 12180, 26, 'dark', 1.6], ['R', 10440, 10600, 11, 'lot', 1.1],
+  // garden walls with gates before the houses that a rider can see
+  ['L', 9450, 9500, 54, 'yard', 1.9], ['L', 9930, 9972, 46, 'yard', 1.9], ['R', 9545, 9600, 44, 'yard', 1.9], ['R', 9855, 9905, 48, 'yard', 1.9], ['R', 10015, 10062, 48, 'yard', 1.9], ['R', 10218, 10268, 50, 'yard', 1.9], ['R', 10540, 10625, 58, 'yard', 1.9], ['L', 14425, 14545, 92, 'yard', 1.9],
   ['L', 13010, 13140, 11, 'hedge', 1], ['L', 13140, 13782, 5.2, 'mesh', 2], ['L', 13180, 13782, 3.9, 'agave', .75], ['L', 13796, 14120, 4.1, 'agave', .7], ['L', 13792, 14120, 8.6, 'net', 8.5], ['L', 13790, 14125, 5.4, 'cloth', 1.5], ['L', 14130, 14415, 5, 'hedge', 2.3], ['L', 14420, 14550, 6.4, 'hedge', 2.3], ['L', 14430, 14550, 4.6, 'agave', .8],
   ['W', 12592, 12768, 2, 'climber', 2.4], // young plants on sticks at the foot of the dark wall of the ramp, on the side of the lanes to the lake
   ['M', 14440, 14620, 2.6, 'stone', .55], // low stone wall in the wide middle strip
@@ -127,11 +129,30 @@ const FENCE = {
   cloth(F, b, lod) { F.box(0, b.w, .15, b.h, -.02, .02, { l: L.CLOTH, c: 0x1d3b2a, g: 0 }, ''); for (const u of lod ? [0] : [0, 3]) F.box(u - .04, u + .04, 0, b.h + .25, -.05, .05, IRON, 'u'); },
   mesh(F, b, lod) { for (const u of lod ? [0] : [0, 3]) F.box(u - .06, u + .06, 0, b.h, -.06, .06, CEMENT, 'u'); if (!lod) for (let v = .3; v < b.h; v += .38) F.box(0, b.w, v, v + .018, -.01, .01, IRON, 'lr'); else F.box(0, b.w, b.h - .15, b.h - .1, -.02, .02, IRON, 'lr'); },
   dark(F, b, lod) { F.box(0, b.w, -.3, b.h, -.1, .1, { l: L.CONCRETE, c: 0x6d6b66, g: 0 }, 'u', 1, .7); if (!lod) for (const u of [.12, 3]) F.box(u - .1, u + .1, -.3, b.h + .08, -.14, .14, { l: L.CONCRETE, c: 0x7a7872, g: 0 }, 'u', 1, .7); },
+  /** the low dark wall with a steel gate now and then */
+  lot(F, b, lod, R) { if (b.i % 9 === 4) gate(F, b, .9, 5.1, 1.9, R); else FENCE.dark(F, b, lod); },
+  /** a plastered garden wall with a cap; every sixth piece is a gate between two posts */
+  yard(F, b, lod, R) { const c = { l: L.PLASTER, c: [0xd9d2c2, 0xcfc4ae, 0xe2ddd2][b.i / 6 % 3 | 0], g: 0 }, open = b.i % 6 === 2; for (const [u0, u1] of open ? [[0, 1], [5, b.w]] : [[0, b.w]]) { F.box(u0, u1, -.6, b.h, -.1, .1, c, 'u', 1, .7); F.box(u0, u1, b.h, b.h + .1, -.15, .15, CEMENT, 'lr'); } if (open) gate(F, b, 1, 5, b.h, R); },
   stone(F, b) { F.box(0, b.w, -.3, b.h, -.13, .13, { l: L.STONE, c: 0xa9a093, g: 0 }, 'u', 1, .7); },
   hedge(F, b, lod, R) { const n = lod ? 1 : 4, c = R.of([0x35552a, 0x3b5c2c, 0x30502b]); for (let i = 0; i < n; i++) F.box(b.w * i / n, b.w * (i + 1) / n, 0, b.h * R.in(.95, 1), -R.in(.46, .55), R.in(.46, .55), { l: L.LEAF, c, g: 0 }, lod ? 'lr' : '', 1, .6); },
   agave(F, b, lod, R) { for (let k = 0, n = lod ? 3 : 5; k < n; k++) { const u0 = (k + .5) * b.w / n, m = lod ? 5 : 9; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + R(), c = Math.cos(a), s = Math.sin(a), l = b.h * R.in(.55, .72), P = [[u0 - s * .05, 0, c * .05], [u0 + c * l * .5 - s * .07, b.h * .55, s * l * .5 + c * .07], [u0 + c * l, b.h * R.in(.75, 1), s * l * .9], [u0 + c * l * .5 + s * .07, b.h * .55, s * l * .5 - c * .07]].map(p => F.at(...p)), t = P.map((_, j) => [0, j / 3]); F.m.face(P, t, 0x5f8045, .9, L.LEAF); F.m.face(P.slice().reverse(), t, 0x4c6c3a, .7, L.LEAF); } } },
 };
 const IRON = { l: L.METAL, c: 0x8d9192, g: 0 }, CEMENT = { l: L.CONCRETE, c: 0xb4aea2, g: 0 };
+/** a steel gate of two leaves between two posts with a lamp on each */
+function gate(F, b, u0, u1, h, R) { const g = { l: L.METAL, c: R.of([0x2d3b36, 0x5b2f26, 0x3a3d42]), g: 0 }, m = (u0 + u1) / 2; for (const u of [u0, u1]) { F.box(u - .22, u + .22, -.6, h + .35, -.22, .22, CEMENT, 'u', 1, .7); F.box(u - .1, u + .1, h + .35, h + .58, -.1, .1, { l: L.OFFICE, c: 0xffe9c4, g: atNight(1, 1) }, 'u'); } for (const [a, c] of [[u0 + .24, m - .02], [m + .02, u1 - .24]]) { F.box(a, c, .12, h, -.03, .03, g, 'u'); F.box(a, c, h * .5, h * .5 + .08, -.05, .05, CEMENT, 'lr'); } }
+
+/** houses of Islamabad beside the road: the side that looks to the road steps back 1.1 m and gets a door, balconies and a tall stone fin */
+export function villa(b) {
+  const n = [[-b.rz, b.rx], [b.rx, b.rz], [b.rz, -b.rx], [-b.rx, -b.rz]], dot = n.map(q => q[0] * b.to[0] + q[1] * b.to[1]), side = dot.indexOf(Math.max(...dot)), k = 1.1; if ((side % 2 ? b.d : b.w) < 5 || Math.min(b.w, b.d) < 6) return null;
+  return { ...b, x: b.x - n[side][0] * k / 2, z: b.z - n[side][1] * k / 2, w: b.w - (side % 2 ? k : 0), d: b.d - (side % 2 ? 0 : k), side };
+}
+export function villaFront(F, l, h, lv, R) {
+  const fh = (h - .5) / lv, w = Math.min(l * .55, 6), left = R.is(.5), a = left ? .9 : l - w - .9, white = { l: L.PLASTER, c: R.of([0xefece4, 0xe6e0d2, 0xdadcdc]), g: 0 }, fin = { l: R.is(.5) ? L.STONE : L.BRICK, c: R.of([0xa89880, 0x9c6a52, 0x8b8d90]), g: 0 }, u = left ? a + w + .15 : a - .75;
+  F.box(u, u + .6, -.4, h + 1.2, 0, .55, fin, 'bu', 1, .8); // the fin beside the balconies
+  for (let v = 1; v <= lv; v++) { const y = .5 + v * fh - .1; F.box(a, a + w, y - .1, y + .1, 0, 1.05, white, 'b'); if (v < lv) { F.box(a, a + w, y + .1, y + .95, .97, 1.05, white, 'u'); F.wall(a + .3, a + w - .3, y + .2, y + fh - .45, .02, R.is(.4) ? { l: L.OFFICE, c: 0x5e6f78, g: atNight(.75, 1) } : { l: L.METAL, c: 0x5f7886, g: 0 }); } }
+  const p = [a + .06, a + w - .24]; for (const q of p) F.box(q, q + .18, -.4, .4 + fh, .84, 1.02, white, 'tu'); // posts of the porch
+  F.wall(a + w / 2 - .65, a + w / 2 + .65, .3, 2.6, .03, { l: L.WOOD, c: 0x7a4a2c, g: 0 }); F.box(a + w / 2 - 1.1, a + w / 2 + 1.1, -.3, .3, 0, .8, CEMENT, 'bu');
+}
 /** one piece of 6 m of a fence, hedge or screen */
 export function hem(mesh, b, lod) { const F = new Frame(mesh, b.x, b.y + b.dy * .5, b.z, b.rx, b.rz); FENCE[b.kind](F, b, lod, dice(b.kind + b.x.toFixed(1))); }
 /** is this place beside the road in the part that this file plants? */

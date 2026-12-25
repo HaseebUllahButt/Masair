@@ -268,6 +268,7 @@ export default {
   things: [{ t: 'bench', u: 4, d: 2, turn: 0 }],        // from FOOT in layout.js: bench, chai, fruit, car, bike, coach, rickshaw ...
   people: [{ kind: 'man', pose: 'sit', u: 4.4, d: 2.1, look: 0, seat: .46 }],  // look in degrees, 0 = to the viewer
   trees: [{ kind: 'shisham', u: 4, d: -6, size: 1.2 }],  // our street trees: names or numbers of SPECIES in layout.js, size about .7 to 1.6
+  up: 1.5,                                  // how far the floor may rise above the ground at the front when the land behind is higher. Default .4
   replaces: ['liaquat'],                    // old place that goes away: ids in src/city/known.js
 };
 ```
