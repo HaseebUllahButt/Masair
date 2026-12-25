@@ -278,6 +278,7 @@ Later corrections, from the list of rough edges:
   so two neighbours never have the same one. Pictures and tall boards change every 8 m, the others every 2.6 m.
 - A narrow plot carries no tower: at most 2.1 times its width plus 2.4 m, when the map gives no height.
 - No washing line and no banner in front of another board.
+- A folding board on the pavement has a leaf on each side. With one leaf the rider saw only legs from behind.
 - The colour of a wall is laid over the brick picture, so its mortar must be lighter than its bricks.
 - Scarves, shawls and straps follow the shape of the shirt (`drape` in people.js).
 
