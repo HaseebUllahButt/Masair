@@ -20,7 +20,7 @@ export default {
   solid: [{ box: [-31.2, 7.5, -.7, -.01], y0: 0, y1: 4 }, { box: [14.5, 32.2, -.7, -.01], y0: 0, y1: 4 }, { box: [5.6, 7.5, -2.8, -.01], y0: 0, y1: 3.6 }, { box: [14.5, 16.4, -2.8, -.01], y0: 0, y1: 3.6 }, { box: [7.3, 33.5, -37.1, -19.9], y0: 0, y1: 10.4 }],
   room: [[-30, 6, -9, -.7], [-81, -11, -40, -18.4]],
   // a dense green row in the picture; the kinds and the back row behind the campus lane are a guess
-  trees: [...[-27, -19.5, -12, -4.6].map((u, i) => ({ kind: 'mulberry', u, d: -5.6, size: .85 + i % 2 * .08 })), ...[-23, -34, -44.5, -55, -65.5, -76].map((u, i) => ({ kind: ['neem', 'shisham', 'mulberry'][i % 3], u, d: i > 2 ? -21.5 : -24, size: 1 }))],
+  trees: [...[-28.8, -20.3, -11.8].map(u => ({ kind: 'shisham', u, d: -5.6, size: 1 })), { kind: 'mulberry', u: -4.1, d: -5.6, size: .85 }, ...[-23, -34, -44.5, -55, -65.5, -76].map((u, i) => ({ kind: ['neem', 'shisham', 'mulberry'][i % 3], u, d: i > 2 ? -21.5 : -24, size: 1 }))],
   lights: [{ u: 11, v: 0, d: -1, colour: 0xf0f6ff, power: 1, radius: 8 }, { u: 13, v: 0, d: -19, colour: 0xf0f6ff, power: 1, radius: 9 }], things: [{ t: 'rickshaw', u: -11, d: 1.6, turn: 90 }],
   replaces: ['hospital'],
 };

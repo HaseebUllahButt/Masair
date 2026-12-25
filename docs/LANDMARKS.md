@@ -63,4 +63,6 @@ All shop and board texts in the game are our own lettering. Small shop names are
 ## Checks
 
 - `node src/city/dev/place.mjs` tests each place: no solid on a road, nothing outside its box, trees with room, triangle limits.
-- Largest near form: Moti Mahal with 6274 triangles (limit 25,000). Largest middle form: 1513 (limit 4000). Largest far form: 304 (limit 400).
+- Looked at from the saddle on 25 December 2026: nearly all places going north by day, eight going south by day, six at night. Picture pairs, photo left and game right, are in `shots/lead/r4/landmarks/` (not in git).
+- Not measured: frame times with the new places.
+- Largest near form: Moti Mahal with 6274 triangles (limit 25,000). Largest middle form: 1530 (limit 4000). Largest far form: 304 (limit 400).
