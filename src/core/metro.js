@@ -53,6 +53,7 @@ export function metroStream(ctx){
     m.castShadow=m.receiveShadow=true
     target.add(m)
     m.updateMatrixWorld(true)
+    if (target === group) m.matrixWorldAutoUpdate = false // landmarks can move with their parent
     return m
   }
   return {
