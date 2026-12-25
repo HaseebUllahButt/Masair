@@ -31,7 +31,7 @@ export function createSpots(ctx, group, list, view, level, { make, send, drop })
     list: all,
     /** the most useful missing form: { k: its rank among all wishes, go } */
     want(p, rank) { let b = null; for (const l of all) { const d = off(l, p); for (let i = 2; i >= 0; i--) if (d < limit[i] && !l.form[i] && !l.busy[i]) { const k = d * rank({ x: l.cx, z: l.cz }) + [0, 25, 10][i]; if (!b || k < b.k) b = { k, l, i }; } }
-      return b && { k: b.k, go() { const { l, i } = b; l.busy[i] = 1; send({ kind: 'place', id: l.id, lod: i }, d => { l.busy[i] = 0; const m = l.form[i] = make(d); m.name = 'place ' + l.id; m.userData.kind = 'place'; if (m.isMesh && i === 2) m.castShadow = false; group.add(m); }); } }; },
+      return b && { k: b.k, go() { const { l, i } = b; l.busy[i] = 1; send({ kind: 'place', id: l.id, lod: i }, d => { l.busy[i] = 0; const m = l.form[i] = make(d); m.name = 'place ' + l.id; m.userData.kind = 'place'; if (m.isMesh && i === 2) m.castShadow = false; group.add(m); }, () => { l.busy[i] = 0; }); } }; },
     sort(p) { for (const l of all) { const d = off(l, p), keep = l.show >= 0 ? 8 : 0, w = d < NEAR + (l.show === 0 ? keep : 0) ? 0 : d < MID + (l.show === 1 ? keep : 0) ? 1 : 2, s = d > reach + 40 ? -1 : [w, ...(w === 0 ? [1, 2] : w === 1 ? [2, 0] : [1, 0])].find(i => l.form[i]) ?? -1; l.show = s;
       for (let i = 0; i < 3; i++) if (l.form[i]) { l.form[i].visible = i === s; if (d > limit[i] + [70, 120, 260][i]) { drop(l.form[i]); l.form[i] = null; } } if (s === 0) l.form[0].userData.detail?.(d < FINE); const lit = d < view; if (lit !== l.lit) { l.lit = lit; ctx.pools?.set('place ' + l.id, lit && l.lights.length ? l.lights : null); } } },
     /** some form of every place within r metres */

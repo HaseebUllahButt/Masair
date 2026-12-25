@@ -36,7 +36,7 @@ function edge(x, z) { const q = net.near(x, z, ROUTE); if (!q) return null; cons
 async function chunk(id) {
   if (!ids.has(id)) return null; if (chunks.has(id)) return chunks.get(id);
   const p = loadMap('chunks/' + id).then(d => { net.addChunk(id, d.roads); for (const b of d.buildings) { let x = 0, z = 0; for (const q of b.poly) { x += q[0]; z += q[1]; } b.x = x / b.poly.length; b.z = z / b.poly.length; b.shops ??= []; } return d; });
-  chunks.set(id, p); return p;
+  chunks.set(id, p); p.catch(() => chunks.delete(id)); return p;
 }
 const env = z => ({ signs, land: (x, y) => net.land(x, y), toRoad, zone: zoneOf(z) });
 /** everything in the city, placed once for the whole road so that no two things meet */
@@ -88,6 +88,6 @@ globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.b
   if (q.kind === 'trees') { const shapes = allTrees(); postMessage({ key: q.key, shapes }, shapes.flat().flatMap(g => Object.values(g).filter(a => a?.buffer).map(a => a.buffer))); return; } // needs no map: done while the map is on its way
   line = line.then(async () => {
   const t = performance.now(); let o = q.keep ? await kept.get(named(q), q.keep) : null; if (o && q.kind === 'window') owed = q;
-  if (!o) { await ready; if (owed) { const w = owed; owed = null; await window_(w); } o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); if (q.keep) await kept.put(named(q), o, q.keep); } const move = [];
+  if (!o) { await ready; if (owed) { await window_(owed); owed = null; } /* still owed when the connection breaks here */ o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); if (q.keep) await kept.put(named(q), o, q.keep); } const move = [];
   if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer, o.people.buffer); postMessage({ ...o, key: q.key, ms: performance.now() - t }, move);
 }).catch(e => postMessage({ key: q.key, error: String(e.stack ?? e) })); };

@@ -55,7 +55,7 @@ const list = name => typeof __FILES__ !== 'undefined' && SMALL.includes(name) ? 
 export function loadMap(name) {
   if (!cache.has(name)) cache.set(name, (remote ? shared(name) : name === 'terrain' ? terrain() : list(name)).catch(e => {
     globalThis.rideLoad?.fail();
-    if (name.startsWith('chunks/')) return { roads: [], buildings: [], areas: [], points: [] };
+    if (name.startsWith('chunks/')) { cache.delete(name); throw e; } // steady.js asked for 15 s. Not an empty piece for ever: the road and the city ask again later
     const s = standIn(name); if (s) { console.warn('stand-in map used for', name); return s; }
     throw e;
   }));

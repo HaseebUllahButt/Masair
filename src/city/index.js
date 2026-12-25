@@ -37,7 +37,7 @@ export async function createCity(ctx) {
   const first = depthFirst(mat), FIRST = 6; ctx.camera.layers.enable(FIRST);
   const early = (m, n) => { const g = feed.share(m.geometry, ['position', 'aux']); g.setDrawRange(0, n); const e = new THREE.Mesh(g, first); e.name = 'depth first'; e.renderOrder = -10; e.layers.set(FIRST); e.matrixAutoUpdate = false; boxed(e, g, m.position); m.add(e); m.updateMatrixWorld(true); };
   const drop = m => { if (!m) return; m.removeFromParent(); for (const c of m.children) c.geometry?.dispose(); if (m.geometry) feed.drop(m.geometry); };
-  const send = (q, then) => { busy++; ask(q).then(d => { busy--; if (!gone) done.push([d, then]); }, e => { busy--; console.error(e); }); };
+  const lost = new Map(), send = (q, then, again) => { busy++; ask(q).then(d => { busy--; if (!gone) done.push([d, then]); }, e => { busy--; console.error(e); const k = q.kind + q.id + q.lod, n = (lost.get(k) ?? 0) + 1; lost.set(k, n); if (n < 20) setTimeout(() => { again?.(); full.x = 1e9; }, 2000); }); }; // a lost download: again in 2 s
   const spots = plan.spots?.length ? createSpots(ctx, group, plan.spots, view, level, { make, send, drop }) : null, steam = new Steam(ctx, group, (plan.spots ?? []).flatMap(l => l.steam ?? []));
   let last = new THREE.Vector3(1e9, 0, 0), tick = 0, changed = true; const ahead = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, -1), prev = new THREE.Vector3(1e9, 0, 0);
 
@@ -47,8 +47,8 @@ export async function createCity(ctx) {
     for (const c of cells) { const d = box(c, CELL / 2, p); if (d >= view) continue; const fine = d < NEAR + 22 && !c.lod[0] && !c.busy[0], plain = !c.lod[1] && !c.busy[1]; if (!fine && !plain) continue; const k = d * fwd(c); if (fine && k < bs) { bs = k; best = [c, 0]; } if (plain && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
     for (const c of chunks) { if (c.mesh || c.busy) continue; const d = box(c, S / 2, p); if (d >= view * 1.25) continue; const k = d * fwd(c) * 1.1 + 90; if (k < bs) { bs = k; best = [c, 2]; } }
     const s = spots?.want(p, fwd); if (s && s.k < bs) return s.go(); if (!best) { if (!busy) full.copy(p); return; } const [c, l] = best;
-    if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; c.mesh.userData.kind = 'far'; group.add(c.mesh); }); }
-    else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (!l && d.g && WALLS) early(c.lod[l], d.g.cast); if (d.verge?.length) ctx.lake?.plants.set('verge ' + c.id, d.verge); if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); parked.set(c.id, d.parked); } if (!l && d.parked?.length) group.add(c.walls = parked.walls(d.parked)); stats.build = Math.max(stats.build, d.ms); }); }
+    if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; c.mesh.userData.kind = 'far'; group.add(c.mesh); }, () => { c.busy = 0; }); }
+    else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (!l && d.g && WALLS) early(c.lod[l], d.g.cast); if (d.verge?.length) ctx.lake?.plants.set('verge ' + c.id, d.verge); if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); parked.set(c.id, d.parked); } if (!l && d.parked?.length) group.add(c.walls = parked.walls(d.parked)); stats.build = Math.max(stats.build, d.ms); }, () => { c.busy[l] = 0; }); }
   }
   function sort(p) {
     spots?.sort(p);
@@ -58,7 +58,7 @@ export async function createCity(ctx) {
   }
   const cable = wireMaterial(ctx), hang = d => { const m = new THREE.Mesh(toGeometry(d.g), cable); m.position.set(...d.at); m.name = 'wires'; m.userData.kind = 'wires'; m.renderOrder = 2; m.geometry.boundingSphere.radius += 2; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; }, lines = (plan.wires ?? (await ask({ kind: 'wires' })).list).map(hang), size = new THREE.Vector2();
   // the windows still to come: places of the road that no window holds yet. Only what lies within AHEAD of the rider is planned
-  const AHEAD = 3000, FAST = .03, open = []; /* FAST: metres in a millisecond, 108 km/h */ let planning = false, short = false, started = !ctx.started, cost = (plan.cost ?? 0) * 2.5; /* ms for one more plan on this computer: a later window is wider than the first */ ctx.started?.then(() => { started = true; });
+  const AHEAD = 3000, FAST = .03, open = []; /* FAST: metres in a millisecond, 108 km/h */ let planning = false, failed = 0, short = false, started = !ctx.started, cost = (plan.cost ?? 0) * 2.5; /* ms for one more plan on this computer: a later window is wider than the first */ ctx.started?.then(() => { started = true; });
   const cover = w => { for (let i = open.length - 1; i >= 0; i--) if (Math.hypot(open[i][0] - w.x, open[i][1] - w.z) < w.r * .9) open.splice(i, 1); };
   if (windows) { const q = {}; for (const Q of [ctx.route.north, ctx.route.south]) for (let s = 0; s < Q.length; s += 60) { Q.at(s, q); open.push([q.x, q.z]); } cover(windows[0]); }
   const gap = p => { let b = 1e9; for (const o of open) b = Math.min(b, Math.hypot(o[0] - p.x, o[1] - p.z)); return b; }; // metres to the nearest place without a plan
@@ -66,7 +66,7 @@ export async function createCity(ctx) {
     if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < (started || now ? AHEAD : 300 + ctx.startAhead) && k < bs) { bs = k; bd = d; best = o; } }
     const safe = Math.min(view - 20, 300 + cost * FAST); if (best && bd > safe && !now) for (const c of cells) if (!c.lod[0] && !c.lod[1] && box(c, CELL / 2, p) < safe) return; // while the worker plans, it builds no houses: those the rider reaches in that time come first
     if (!best || bd > view + 250 && !now && (busy || done.length)) return; // blocks for the view come first, unless the plan itself is close to its end
-    planning = true; const w = { x: best[0], z: best[1], r: NEXT_R }; ask({ kind: 'window', ...w }).then(d => { planning = short = false; if (gone) return; cost = w.cost = d.cost; windows.push(w); cover(w); known(d); full.x = 1e9; lines.push(...d.wires.map(hang)); changed = true; }, e => { planning = false; cover(w); console.error(e); });
+    planning = true; const w = { x: best[0], z: best[1], r: NEXT_R }; ask({ kind: 'window', ...w }).then(d => { planning = short = false; if (gone) return; cost = w.cost = d.cost; windows.push(w); cover(w); known(d); full.x = 1e9; lines.push(...d.wires.map(hang)); changed = true; }, e => { console.error(e); setTimeout(() => { planning = false; if (++failed > 20) cover(w); }, 2000); }); // a lost download: the same plan again in 2 s
   }
   ctx.startAhead = Math.max(40, Math.min(view - 310, 10 + 2.5 * (cost / 1000) ** 2, 10 + 24 * cost / 1000)); // metres that a rider at full throttle covers before the next plan is there. So far in front of the bike all must stand too before Ride
   const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);

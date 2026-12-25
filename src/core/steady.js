@@ -18,6 +18,6 @@ globalThis.fetch = async (what, how) => {
     try {
       const r = await plain(what, how); if (r.status >= 500 && n < WAITS.length) throw Error('server ' + r.status);
       const body = await r.arrayBuffer(); return new Response(r.status === 204 || r.status === 304 ? null : body, { status: r.status, statusText: r.statusText, headers: { 'content-type': r.headers.get('content-type') ?? '' } });
-    } catch (e) { if (how?.signal?.aborted || n >= WAITS.length) throw e; await new Promise(ok => setTimeout(ok, WAITS[n])); }
+    } catch (e) { if (how?.signal?.aborted || n >= WAITS.length) throw e; await new Promise(ok => { const go = () => { clearTimeout(t); globalThis.removeEventListener?.('online', go); ok(); }, t = setTimeout(go, WAITS[n]); globalThis.addEventListener?.('online', go); }); } // or at once when the browser is online again
   }
 };

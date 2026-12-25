@@ -21,7 +21,7 @@ export async function retryImport(load) {
 export function modules(files) {
   for (const [key, load] of Object.entries(files)) {
     let pending;
-    files[key] = () => pending ??= retryImport(load);
+    files[key] = () => pending ??= retryImport(load).catch(e => { pending = undefined; throw e; }); // the next one who asks tries again
   }
   return files;
 }

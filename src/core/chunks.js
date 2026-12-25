@@ -12,7 +12,7 @@ export async function createGround(ctx) {
   const live = new Map(), queue = [], group = new THREE.Group(); group.name = 'ground'; ctx.scene.add(group); still(group);
   const listeners = { add: [], drop: [] }, feed = stream(ctx); let busy = 0, pending = null;
   worker.onmessage = ({ data }) => {
-    busy--; if (data.error) { console.error('ground', data.id, data.error); const c = live.get(data.id); if (c) c.done = true; return; }
+    busy--; if (data.error) { console.error('ground', data.id, data.error); const c = live.get(data.id); if (c) { c.done = true; if ((c.tile.lost = (c.tile.lost ?? 0) + 1) < 20) setTimeout(() => { if (live.get(c.id) === c) { live.delete(c.id); lastView = null; } }, 2000); } return; } // a lost download: again in 2 s
     queue.push(data);
   };
   worker.onerror = e => { console.error('ground worker', e.message); globalThis.rideLoad?.fail(); }; // during the start: load again

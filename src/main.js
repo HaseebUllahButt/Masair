@@ -144,7 +144,7 @@ async function start() {
         if (pending || ride.pos.z > -6000) return;
         pending = true;
         EXTRAS[path]().then(m => m[f](ctx,{ride,ground,route,rig,background:true}))
-          .then(lake => extras.push([f,lake])).catch(e => { window.rideLoad.fail(); console.error(f,e); });
+          .then(lake => extras.push([f,lake])).catch(e => { window.rideLoad.fail(); console.error(f,e); setTimeout(() => { pending = false; }, 5000); }); // no connection: again a little later
       }}]);
       continue;
     }
