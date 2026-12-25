@@ -318,7 +318,11 @@ export function buildChunk(id, net, near, route) {
         row?.push(mx,my,mz,rot,tight?1:0);
       }
       if (step % 30 === 22 && met.d > 12) slots.lamp.push(mx, my, mz, rot, 0);
-      if (style.planter && step % 10 === 2 && step%30!==22 && A.gap > 2.4 && !tight) slots.planter.push(mx, my, mz, rot, 0); }
+      // Check every 10 m for a pot at Saddar. Keep 20 m spacing by the lake.
+      const potStep=a.s+1<=10336?5:10;
+      if (style.planter && step % potStep === 2 && step%30!==22 && A.gap > 2.4 && !tight)
+        slots.planter.push(mx, my, mz, rot, 0);
+    }
   }
 
   /** the street above an underpass: closed from the first crossing road to the last one */
