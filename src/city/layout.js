@@ -55,6 +55,7 @@ function hangNames({ shops, plots, modelled }) {
 /** win = { x, z, r }: only what stands within r of that place is planned, for a quick start. Every seed is tied to its own
  *  spot, so that the inner part (r less MARGIN) is the same as in the plan of the whole road: dev/windows.mjs proves it. */
 export const MARGIN = 220;
+export const ADS = { n: 72, step: 22 }; // 72 different adverts, 22 m of road for each: 1.56 km until one comes again
 export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops: lakeside = [], win = null, known = null, spots: modelled = [], shops = [] }) {
   const here = (x, z, more = 0) => !win || Math.hypot(x - win.x, z - win.z) < win.r + more; // more = how far a thing reaches round its middle
   const lakeStops = placeStops(lakeside);
@@ -105,6 +106,8 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   }
   for (const p of plots) for (const e of p.E) if (!e.street && e.len > 2.5 && e.hide < p.h - 1.5) for (const d of [.62, .26]) if (d < roadRoom(e.a[0] + e.rx * e.len / 2, e.a[1] + e.rz * e.len / 2) && claims.take(box(e, .02, e.len - .02, .02, d), e.g + Math.max(e.hide, .1), e.g + p.h + 1, 'wall', p.id, own(p))) { e.ds = d; break; }
   for (const p of plots) { const m = centre(p.poly); cell(m[0], m[1]).plots.push(p); }
+  // ---- large adverts: at most one house in each ADS.step metres of the road carries one, and the picture comes from the place, so the same one is never nearer than 1.5 km
+  { const best = new Map(); for (const p of plots) { p.ad = null; if (!p.shopish || p.civic || p.low || p.lv < 2 || !(p.main?.len > 6.6) || dice(p.id + 'bare').is(.32)) continue; const m = centre(p.poly), q = route.north.nearest(m[0], m[1]); if (q.d > 62) continue; const k = Math.floor(q.s / ADS.step), v = dice(p.id + 'ad')(), b = best.get(k); if (!b || v < b.v) best.set(k, { v, p }); } for (const [k, b] of best) b.p.ad = k % ADS.n; }
 
   // ---- the two stops at the lake: all that stands there claims its place first
   const clash = []; for (const s of lakeStops) { if (!here(s.ex, s.ez, 100)) continue; const box = (u0, u1, v0, v1) => { const [x, z] = s.at(0, 0); return rect(x, z, s.fx, s.fz, u0, u1, v0, v1); }; for (const b of BOXES[s.id]) { const poly = box(...b.slice(1, 5)), hit = claims.hit(poly, s.top + b[5], s.top + b[6]); if (hit) clash.push([s.id, b[0], hit.tag, hit.own]); claims.add(poly, s.top + b[5], s.top + b[6], 'lake ' + b[0], 'lake' + s.id); } const [u, v] = TREE_AT[s.id]; claims.add(box(u - 6.6, u + 6.6, v - 4.6, v + 6.4), s.top + 4.2, s.top + 10, 'crown', 'lake tree'); claims.add(box(s.wall.from, s.wall.to, -s.wall.deep, 0), s.top - 3, s.top + .01, 'lake floor', 'lake' + s.id); }

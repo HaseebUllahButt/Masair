@@ -279,6 +279,8 @@ Later corrections, from the list of rough edges:
 
 - The place on the road picks the name on a guessed sign (`pickSign`). A name comes back only after the others of its list,
   so two neighbours never have the same one. Pictures and tall boards change every 8 m, the others every 2.6 m.
+- Large adverts: layout.js gives at most one house in each 22 m of road a number (`ADS`, `p.ad`), so one advert comes again only after about 1.56 km.
+  ADS.n must be the number of adverts (boards, murals and ads in sheet.json). All other board places carry the shop's own name, a narrow upright board, a painted name or torn paper.
 - A narrow plot carries no tower: at most 2.1 times its width plus 2.4 m, when the map gives no height.
 - No washing line and no banner in front of another board.
 - A folding board on the pavement has a leaf on each side. With one leaf the rider saw only legs from behind.
