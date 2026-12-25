@@ -84,7 +84,7 @@ export async function cityMaterial(ctx) {
   // Material.clone JSON-encodes enumerable userData, including texture
   // pixels. Trees, people and birds explicitly share this object instead.
   Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true });
-  return twoVersions(m);
+  m.tiny = 'SKY GLASS'; return twoVersions(m);
 }
 
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;

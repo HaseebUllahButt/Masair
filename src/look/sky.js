@@ -3,6 +3,7 @@
 // drawn live and stays sharp. A small second painting lights the scene.
 import * as THREE from 'three';
 import { shared } from './shared.js';
+import { tiny } from './tiny.js';
 import { direct, GLOW_GLSL } from './film.js';
 import { P, sunDir, moonDir, glslColor, glslVec, HAZE_GLSL } from './palette.js';
 
@@ -124,9 +125,10 @@ export function createSky(renderer, scene, quality, time, first) {
   function lights(id) {
     if (envs[id]) return true; const b = lamp[id] ??= LIGHTS[id](); if (!b.ok) return false;
     const rt = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); rt.texture.mapping = THREE.EquirectangularReflectionMapping;
-    paint(b.mat, rt); envs[id] = pm.fromEquirectangular(rt.texture).texture; rt.dispose(); b.mat.dispose(); if (envs.golden && envs.night) pm.dispose(); return true;
+    paint(b.mat, rt); envs[id] = pm.fromEquirectangular(rt.texture).texture; rt.dispose(); b.mat.dispose(); if (/[?&]fit=1/.test(globalThis.location?.search ?? '')) console.warn('sky fit ' + id + ' ' + JSON.stringify(fitSky(renderer, envs[id]).map(v => v.toArray().map(x => +x.toFixed(5))))); if (envs.golden && envs.night) pm.dispose(); return true;
   }
   const POWER = { golden: 1.28, night: 1.45 }; scene.environmentIntensity = POWER[first];
+  const useFit = id => SKY_FIT[id].forEach((v, i) => shared.skyK.value[i].fromArray(v));
 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false, uniforms: { tSky: { value: skies.golden.rt?.texture ?? null }, tNight: { value: skies.night.rt?.texture ?? null }, time, night: shared.night },
@@ -154,7 +156,7 @@ export function createSky(renderer, scene, quality, time, first) {
   const U = dome.material.uniforms; let now = first;
   const show = () => { U.tSky.value = skies.golden.rt?.texture ?? null; U.tNight.value = skies.night.rt?.texture ?? null; };
   // the first sky and its light, for the start. Nothing can be drawn, and no other shader made, before they are there
-  const begun = (async () => { lamp[first] = LIGHTS[first](); pm.compileEquirectangularShader(); await Promise.all([own(first).made, lamp[first].made]); strip(first, strips); lights(first); scene.environment = envs[first]; show(); })();
+  const begun = (async () => { lamp[first] = LIGHTS[first](); pm.compileEquirectangularShader(); await Promise.all([own(first).made, lamp[first].made]); strip(first, strips); lights(first); useFit(first); scene.environment = envs[first]; show(); })();
   return {
     dome, begun, ready: id => skies[id].n >= strips && !!envs[id],
     /** paints a little more of a sky that will be needed; true when it is finished */
@@ -162,6 +164,26 @@ export function createSky(renderer, scene, quality, time, first) {
     /** a phone keeps only the sky it shows: the other one is 8 MB and is painted again in under a second */
     keep(id) { const o = skies[id === 'night' ? 'golden' : 'night']; if (!o.rt) return; o.rt.dispose(); o.rt = null; o.n = 0; o.brush?.mat.dispose(); o.brush = null; (id === 'night' ? U.tSky : U.tNight).value = null; },
     /** f = 0 golden, 1 night: the light from the sky sinks, changes and comes back */
-    fade(f) { const id = f > 0.5 ? 'night' : 'golden', e = Math.abs(f * 2 - 1); if (id !== now) { now = id; scene.environment = envs[id]; } scene.environmentIntensity = POWER[id] * (0.5 + 0.5 * e); },
+    fade(f) { const id = f > 0.5 ? 'night' : 'golden', e = Math.abs(f * 2 - 1); if (id !== now) { now = id; scene.environment = envs[id]; useFit(id); } scene.environmentIntensity = POWER[id] * (0.5 + 0.5 * e); },
   };
+}
+
+/** The soft light of each sky for a rough surface, as nine numbers for each colour: straight, twisted and square parts of the
+ *  direction (chunks.js, skyFit). After a change of a sky, open the game with ?fit=1 and copy the numbers from the console. */
+const SKY_FIT = {
+  golden: [[0.02648, 0.10088, -0.06587, 0.3068], [0.01648, 0.136, -0.03385, 0.29538], [0.00882, 0.20724, -0.01869, 0.33318], [0.02502, -0.04893, 0.07818, -0.04643], [0.01799, -0.03485, 0.04472, -0.03193], [0.01235, -0.03149, 0.02213, -0.02121], [0.00666, -0.00176, -0.01185, 0]],
+  night: [[0.0001, -0.0014, -0.00454, 0.05446], [-0.00007, 0.01992, -0.00683, 0.05958], [-0.00038, 0.06868, -0.01061, 0.09322], [0.00013, -0.00331, 0.0067, 0.00113], [-0.00002, -0.00501, 0.00743, 0.00057], [-0.0003, -0.00781, 0.00935, -0.00081], [0.00407, 0.0011, -0.00408, 0]],
+};
+/** only for ?fit=1: finds those numbers (least squares over the picture itself) */
+function fitSky(renderer, tex) {
+  const W = 32, H = 16, rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { t: { value: tex }, lod: { value: tex.mipmaps.length - 1 } }, depthTest: false, depthWrite: false, vertexShader: 'in vec3 position; void main() { gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+    fragmentShader: `precision highp float; uniform samplerCube t; uniform float lod; out vec4 c; void main() { vec2 q = gl_FragCoord.xy / vec2( ${W}.0, ${H}.0 ); float a = q.x * 6.2831853, y = q.y * 2.0 - 1.0, r = sqrt( 1.0 - y * y ); c = textureLod( t, vec3( cos( a ) * r, y, sin( a ) * r ), lod ); }` });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); const q = new THREE.Mesh(g, m); q.frustumCulled = false; const old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(q, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); const px = new Float32Array(W * H * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, H, px); renderer.setRenderTarget(old); rt.dispose(); m.dispose(); g.dispose();
+  const N = 9, A = Array.from({ length: N }, () => new Float64Array(N + 3)); let err = 0;
+  const row = i => { const a = ((i % W) + .5) / W * 2 * Math.PI, y = (Math.floor(i / W) + .5) / H * 2 - 1, r = Math.sqrt(1 - y * y), x = Math.cos(a) * r, z = Math.sin(a) * r; return [x, y, z, 1, x * y, y * z, z * z, x * z, x * x - y * y]; };
+  for (let i = 0; i < W * H; i++) { const b = row(i); for (let j = 0; j < N; j++) { for (let k = 0; k < N; k++) A[j][k] += b[j] * b[k]; for (let c = 0; c < 3; c++) A[j][N + c] += b[j] * px[i * 4 + c]; } }
+  for (let p = 0; p < N; p++) { let s = p; for (let r = p + 1; r < N; r++) if (Math.abs(A[r][p]) > Math.abs(A[s][p])) s = r; [A[p], A[s]] = [A[s], A[p]]; for (let r = 0; r < N; r++) if (r !== p) { const f = A[r][p] / A[p][p]; for (let k = p; k < N + 3; k++) A[r][k] -= f * A[p][k]; } }
+  const K = (j, c) => A[j][N + c] / A[j][j], out = []; for (let c = 0; c < 3; c++) out.push(new THREE.Vector4(K(0, c), K(1, c), K(2, c), K(3, c))); for (let c = 0; c < 3; c++) out.push(new THREE.Vector4(K(4, c), K(5, c), K(6, c), K(7, c))); out.push(new THREE.Vector4(K(8, 0), K(8, 1), K(8, 2), 0));
+  let top = 0; for (let i = 0; i < W * H; i++) { const b = row(i); for (let c = 0; c < 3; c++) { let v = 0; for (let j = 0; j < N; j++) v += b[j] * K(j, c); err = Math.max(err, Math.abs(v - px[i * 4 + c])); top = Math.max(top, px[i * 4 + c]); } } console.log(`sky fit: worst ${err.toFixed(4)} of ${top.toFixed(3)}`); return out;
 }

@@ -121,7 +121,7 @@ export class Fleet {
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           { float t = vPart.x, e = 0.0; if ( t > 0.5 && t < 1.5 ) e = vLamp.w * 2.6; else if ( t > 1.5 && t < 2.5 ) e = fleetLamps * 0.6 + vLamp.y * 3.4; else if ( t > 2.5 && t < 3.5 ) e = max( vLamp.z, 0.0 ) * 4.5; else if ( t > 3.5 && t < 4.5 ) e = ( vLamp.z > 1.5 ? 1.0 : max( -vLamp.z, 0.0 ) ) * 4.5; totalEmissiveRadiance += vColor.rgb * e; }`);
     };
-    m.customProgramCacheKey = () => 'fleet' + clear; return m;
+    if (!clear) m.tiny = 'SKY ROUND'; m.customProgramCacheKey = () => 'fleet' + clear; return m;
   }
   /** a place in the batch for vehicle c, with its own paint */
   take(c, rnd) {
