@@ -1,0 +1,65 @@
+# Landmarks of Murree Road, north 1200 to Rawal Lake
+
+What a local uses to say where he is, what the game shows, and how sure each fact is.
+The models are in `src/landmarks/road/`, one file each. The finished list is `done.js`. The format is in [CITY.md](CITY.md), "New landmarks".
+
+"North 5829" means 5829 m along the north ride. Left is the west side, right is the east side behind the lanes that go to Saddar.
+The pictures are not in the project. Their list, with addresses and dates, is in `../.pindi-data/ref/landmarks/sources.md`.
+
+**How sure:** *map* = outline or point from OpenStreetMap or Google Maps. *read* = worked out from pictures, good to about one metre in width and half a floor in height. *guess* = no source.
+
+## The list, by how much a local would miss them
+
+| No. | Place | North, side | Size (wide x deep x high, m) | What must match | Pictures | Position | Height and shape |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Liaquat Bagh (`liaquatBagh`) | 2065 left | 92 x 45 x 7 | water office gate with the blue ring, green and red kiosk roof, two swan pots, brick lattice, arched park gate, pink wall | Jul, Sep 2026; park gate Mar 2023 | read; main park gate is a guess | read; the hall behind the kiosks is a guess |
+| 2 | Rehmanabad clock tower (`rehmanabadClock`) | 5829 left | 6.4 x 6.4 x 16.6 | red brick, long dark slot, white faces, small roof | 2016, Feb 2023 | map | read |
+| 3 | Moti Mahal Plaza (`motiMahal`) | 1694 right | 105 x 55 x 27 | five floors of open galleries, green edges, red walls, washing on the rails, big board on the roof | Aug, Sep 2026 | map | read |
+| 4 | Benazir Bhutto Hospital (`benazirHospital`) | 4553 right | 67 x 37 x 10.6 | dark wall, round trees, red crosses, long grey block with the green name band | Aug 2026 | read | read from one picture; depth is a guess |
+| 5 | Arid Agriculture University gate (`aridGate`) | 7100 right | 54 x 17 x 7.7 | brick piers, wide tiled roof, white name board, purple flower pot in a yellow frame, trees cut in steps | Apr, Sep 2026 | read | read |
+| 6 | Goodbye footbridge at Faizabad (`goodbyeBridge`) | 8664 across | 46.6 x 13 x 10.7 | green roof ends, stairs, "Good Bye Rawalpindi" one way and "Welcome" the other | Sep 2026 | read | read |
+| 7 | Malikabad Shopping Mall (`malikabad`) | 6081 left | 67 x 62 x 25 | round glass corner towers, curved glass, yellow arched canopy | about 2015, Jan 2021 | map | read; old pictures |
+| 8 | Midway Centrum, 6th Road (`midwayCentrum`) | 6225 left | 64 x 98 x 17.5 | white panels, great half round window | 2016, Aug 2021 | map | read; old pictures |
+| 9 | Faiz-ul-Islam (`faizUlIslam`) | 8624 right | 48 x 12 x 9.3 | long terracotta front, white scalloped windows, big gate | Apr, Sep 2026 | read | read |
+| 10 | Mosque and white tower after 6th Road (`masjid6th`) | 6552 left | 33 x 26 x 34 | small green dome, white tower with blue glass, ringed minaret | Apr, May 2026 | read | read |
+| 11 | Gold Point (`goldPoint`) | 4105 right | 113 x 26 x 17 | silver panels, dark glass bands, wavy roof edge | Aug 2026 | map | read |
+| 12 | Mid City Mall (`midCity`) | 5485 left | 35 x 30 x 21 | tall teal glass, white round corner, red roof line, green shop front | Feb, Apr 2022 | map | read; old pictures |
+| 13 | District education office (`educationOffice`) | 2437 left | 44 x 53 x 10.6 | peach walls, round front with balcony, small brick turret | Aug 2026 | map | read |
+| 14 | Hotel Crown City (`hotelCrownCity`) | 8276 right | 22 x 17 x 17.8 | cream balconies, stepped red lines, long white banner | Sep 2026 | read | read; both ends partly hidden |
+| 15 | Nargis Plaza, Royal City Hotel (`nargisPlaza`) | 7852 right | 17 x 16 x 17.2 | red brick front that bulges, tall arched windows in grey frames | Jan 2021 | map point | read; old picture |
+| 16 | Japan Electronics (`japanElectronics`) | 4309 right | 27 x 14 x 17.6 | great white board with the red name, wall with gold pyramids | Aug 2026 | read | read |
+| 17 | Bare concrete shop plaza (`sparesPlaza`) | 2393 left | 25 x 18 x 14.5 | open frame, green boards, outside stair | Aug 2026 | read | read; south end is a guess |
+| 18 | Block with six blue windows (`blueWindows`) | 2973 right | 36 x 15 x 20.8 | tan walls, six tall blue windows above the tiled underpass wall | Aug 2026 | read | read; name not readable, so it has none |
+
+`blueWindows` is **not in the game yet**. A Metro frame of the map stands inside the building. The pictures show single piers in the middle of the road there. The place goes live when the Metro frame is moved.
+
+All shop and board texts in the game are our own lettering. Small shop names are invented. No phone numbers and no faces are shown.
+
+## The older landmarks, judged against pictures
+
+| Old one | Result |
+| --- | --- |
+| Clock at 6th Road | wrong place. The real one is at Rehmanabad, corner of 5th Road. Replaced |
+| Teal mall "Rawalpindi Shopping Mall" | wrong name and shape for this spot. Replaced by Malikabad |
+| Liaquat Bagh front | replaced by one that follows the pictures |
+| Hospital gate | replaced by one that follows the pictures |
+| Arid university gate | replaced by one that follows the pictures |
+| Faizabad: coach terminal, row of hotels, workshop, loop garden, truck stop | kept. Not compared with pictures |
+| Saddar: St. Paul's, Flashman's | not in this part of the road, see [SADDAR.md](SADDAR.md) |
+
+## Known, but not built
+
+| Place | Why |
+| --- | --- |
+| Committee Chowk underpass walls (north 2693 to 3089) | the tiled pattern is part of the road, see `TILES` in `src/look/ground.js` |
+| Rawalpindi cricket stadium | stands behind other blocks. Only the light masts could show. Not checked from the road |
+| Rawalpindi Arts Council | off the road. Not checked from the road |
+| Nawaz Sharif Park, Rawalpindi Medical University | not looked at closely |
+| Block with the green pattern at Committee Chowk, beam "Let's keep the city clean" near the hospital, Rescue 1122, green and white minaret at Faizabad | seen in pictures, next in line |
+| Old cinemas | not looked for closely |
+| Rawal Chowk to the lake | not looked at yet |
+
+## Checks
+
+- `node src/city/dev/place.mjs` tests each place: no solid on a road, nothing outside its box, trees with room, triangle limits.
+- Largest near form: Moti Mahal with 6274 triangles (limit 25,000). Largest middle form: 1513 (limit 4000). Largest far form: 304 (limit 400).
