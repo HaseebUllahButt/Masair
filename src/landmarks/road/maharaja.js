@@ -20,7 +20,7 @@ function build(F, lod) {
   F.box(W + .02, W + .3, 5.5, 9.5, D + .2, D + 1.1, mat(L.METAL, 0x9c2430, 80), 'l'); const [N, n] = sideOf(F, [W, D], [W, -13]); sideWall(N, n, TOP, 5, 0xc09468, lod, { seed: 3, foot: 0 });
 }
 export default {
-  id: 'maharajaHotel', at: { x: -8.4, z: -1638.6, heading: 96 }, size: [21.2, 14.4, 18.6],
+  id: 'maharajaHotel', at: { x: -8.4, z: -1638.6, heading: 96 }, size: [21.4, 14.6, 18.6],
   signs: { raja: { en: 'RAJA HOTEL', ur: '', bg: '#b3222c', fg: '#ffffff', c2: '#ffffff', shape: 4 }, auto: { en: 'AUTO TRADERS', ur: 'آٹو ٹریڈرز', bg: '#2f8a56', fg: '#ffffff', c2: '#ffffff', shape: 4 }, mian: { en: 'MIAN FURNITURE', ur: 'میاں فرنیچر', bg: '#2c9a70', fg: '#ffffff', c2: '#ffffff', shape: 4 }, maharaja: { en: 'HOTEL MAHARAJA', ur: '', bg: '#e6dfe0', fg: '#c42a66', c2: '#c42a66', shape: 2 }, verse: { en: '', ur: 'خوش آمدید راولپنڈی', bg: '#3a9ca0', fg: '#ffffff', c2: '#ffffff', shape: 4 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
   things: [{ t: 'bike', u: -2, d: .5, turn: 80 }], people: [{ kind: 'man', pose: 'stand', u: 4, d: .4, look: 0 }], lights: [{ u: 0, v: 0, d: 0, colour: 0xfff0d8, power: .7, radius: 9 }],

@@ -5,7 +5,7 @@ const WALL = mat(L.PLASTER, 0xeceae4), GREY = mat(L.STAIN, 0xb9b8b0), BLUE = 0x3
 /** white minaret with three balconies on brackets, blue-grey rings, a small dome */
 function minaret(F, u, d, lod) {
   const n = lod > 1 ? 4 : lod ? 6 : 12, T = (v0, v1, r0, r1, m) => round(F, u, d, [[r0, v0], [r1, v1]], n, m); F.box(u - 1.25, u + 1.25, 0, 7, d - 1.25, d + 1.25, WALL, 'u'); T(7, 19.6, .95, .72, WALL);
-  for (const [v, r] of [[10.6, 1.5], [14.4, 1.38], [18, 1.26]]) { if (lod > 1) { T(v - .5, v + .7, r, r, WALL); continue; } T(v - .8, v, .84, r, mat(L.PLASTER, 0xdfe0dc)); F.tube(u, d, v, v + .14, r, r, n, SLATE); T(v + .14, v + .95, r - .06, r - .06, lod ? WALL : mat(L.JALI, 0xffffff)); if (!lod) { T(v + .95, v + 1.05, r, r, SLATE); T(v - 1.05, v - .85, .92, .92, SLATE); F.plain(() => F.tube(u, d, v + .16, v + .24, r + .03, r + .03, n, mat(L.METAL, 0xeaf4ff, night(.7, 4)), false)); } }
+  for (const [v, r] of [[10.6, 1.5], [14.4, 1.38], [18, 1.26]]) { if (lod > 1) { T(v - .5, v + .7, r, r, WALL); continue; } T(v - .8, v, .84, r, mat(L.PLASTER, 0xdfe0dc)); F.tube(u, d, v, v + .14, r, r, n, SLATE); T(v + .14, v + .95, r - .06, r - .06, lod ? WALL : mat(L.JALI, 0xffffff)); if (!lod) { T(v + .95, v + 1.05, r, r, SLATE); T(v - 1.05, v - .85, .92, .92, SLATE); F.plain(() => F.tube(u, d, v + .16, v + .24, r + .03, r + .03, n, mat(L.METAL, 0xeaf4ff, night(.4, 4)), false)); } }
   if (lod < 2) for (let i = 0; i < 6; i++) { const a = i * 1.047; F.box(u + Math.cos(a) * .62 - .07, u + Math.cos(a) * .62 + .07, 18.95, 20.6, d + Math.sin(a) * .62 - .07, d + Math.sin(a) * .62 + .07, WALL, 'tu'); } T(18.95, 20.6, .36, .36, SLATE); F.tube(u, d, 20.6, 20.8, .95, .95, n, WALL); dome(F, u, d, 20.8, .74, 1.5, WALL, { n, rings: lod ? 3 : 6, bulge: .18 }); if (lod < 2) { F.lathe(u, d, [[.05, 22.2], [.16, 22.45], [.04, 22.65], [.1, 22.85], [.01, 23.2]], 6, GOLD); }
 }
 function tower(F, lod) {
@@ -21,13 +21,13 @@ function tower(F, lod) {
 function mosque(F, lod) {
   const a = 3.4, b = 15.4, d0 = -20, d1 = -4.2, H = 7.6; F.box(a, b, 0, H, d0, d1, lod > 1 ? WALL : GREY, 'u', 1, .8); if (lod > 1) return;
   windows(F, a + .6, b - 3, 4.6, 6.2, d1 + .02, 4, mat(L.WINDOW, 0xffffff), { sill: WALL, gap: .5 }); F.box(a, b, H, H + .5, d1 - .2, d1 + .1, WALL, 'bu'); F.box(a - .1, b + .2, 3.2, 3.45, d1, d1 + 1.7, WALL, 'b');
-  for (let i = 0; i < 4; i++) { const u = a + .2 + i * 2.3; if (lod) { F.wall(u + .3, u + 2, 0, 2.9, d1 + .03, mat(L.ARCH, 0xffffff)); continue; } F.arch(u, u + 2.3, 0, 3.2, d1 + 1.2, d1 + 1.45, { a0: u + .35, a1: u + 1.95, spring: 1.8, top: 2.75, pointed: true, seg: 6 }, WALL); F.wall(u + .2, u + 2.1, 0, 3.1, d1 + .03, mat(L.TILE, 0xcfe0dc, night(.45, 4)), .7); }
+  for (let i = 0; i < 4; i++) { const u = a + .2 + i * 2.3; if (lod) { F.wall(u + .3, u + 2, 0, 2.9, d1 + .03, mat(L.ARCH, 0xffffff)); continue; } F.arch(u, u + 2.3, 0, 3.2, d1 + 1.2, d1 + 1.45, { a0: u + .35, a1: u + 1.95, spring: 1.8, top: 2.75, pointed: true, seg: 6 }, WALL); F.wall(u + .2, u + 2.1, 0, 3.1, d1 + .03, mat(L.TILE, 0xcfe0dc, night(.12, 1)), .7); }
   F.board('masjid', a + 2.4, 3.55, 5, d1 + .1, 60); F.box(a, b - 4, H, H + 2.6, d0, d0 + 7, mat(L.PLASTER, 0xd9d6cc), 'u'); dome(F, a + 5.5, d1 - 7.5, H + .02, 2.3, 2.8, GREEN, { n: lod ? 8 : 14, rings: lod ? 3 : 6, bulge: .15 });
 }
 /** the low green prayer house with the dark green dome */
 function shrine(F, lod) {
   const u = -12.7, d = -5.2; F.box(u - 2.9, u + 2.9, 0, 4.4, d - 3, d + 2.6, MINT, 'u', 1, .8); round(F, u, d, [[2, 4.4], [2, 6.4]], lod ? 8 : 16, MINT); F.tube(u, d, 6.4, 6.65, 2.25, 2.25, 8, WALL); dome(F, u, d, 6.65, 2.0, 2.3, GREEN, { n: lod ? 8 : 16, rings: lod ? 3 : 7, bulge: .16 }); if (lod > 1) return;
-  F.lathe(u, d, [[.08, 8.8], [.2, 9.1], [.05, 9.35], [.12, 9.55], [.01, 10]], 6, GOLD); F.box(u - 3, u + 3, 4.2, 4.5, d + 2.5, d + 2.75, WALL, 'b'); if (lod) return; for (let i = 0; i < 8; i++) { const G = F.sub(u, 0, d, i * Math.PI / 4); G.wall(-.42, .42, 4.9, 5.9, 1.87, mat(L.ARCH, 0xffffff, night(.5, 1))); } for (const x of [-1.9, 0, 1.9]) F.wall(u + x - .65, u + x + .65, 0, 2.9, d + 2.63, mat(L.ARCH, 0xffffff, night(.4, 1)));
+  F.lathe(u, d, [[.08, 8.8], [.2, 9.1], [.05, 9.35], [.12, 9.55], [.01, 10]], 6, GOLD); F.box(u - 3, u + 3, 4.2, 4.5, d + 2.5, d + 2.75, WALL, 'b'); if (lod) return; for (let i = 0; i < 8; i++) { const G = F.sub(u, 0, d, i * Math.PI / 4); G.wall(-.42, .42, 4.9, 5.9, 1.87, mat(L.ARCH, 0xd8dcd4, night(.14, 1))); } for (const x of [-1.9, 0, 1.9]) F.wall(u + x - .65, u + x + .65, 0, 2.9, d + 2.63, mat(L.ARCH, 0xd8dcd4, night(.12, 1)));
 }
 function build(F, lod) { tower(F, lod); mosque(F, lod); minaret(F, 14.2, -2.9, lod); shrine(F, lod); }
 export default {
