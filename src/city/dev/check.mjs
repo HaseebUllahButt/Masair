@@ -2,12 +2,12 @@
 // draws every building, thing, wire and tree and tests the real corner points.
 //   pq cpu node src/city/dev/check.mjs            everything, about a minute
 //   node src/city/dev/check.mjs --part=2/4 one part, --show lists every fault
-import { drafts } from './drafts.mjs'; import { testPlace } from './placetest.mjs'; import { readFileSync } from 'node:fs';
+import { drafts } from './drafts.mjs'; import { readFileSync } from 'node:fs';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('=')).map(([k, v]) => [k, v ?? '1']));
 arg.part ??= '1/1'; // one process, one core: the computer is shared. --part=2/4 does a quarter
 const root = new URL('../../../public/', import.meta.url); globalThis.fetch = async p => { const b = readFileSync(new URL('.' + String(p).replace(/^.*?(?=\/(map|tex)\/)/, ''), root)); return { ok: true, headers: { get: () => 'application/json' }, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
 globalThis.postMessage = d => { if (d.error) throw new Error(d.error); }; const W = await import('../worker.js'); globalThis.onmessage({ data: { base: '' } });
-const { cables } = await import('../roadside.js'), w = await W.inspect(), { claims, net, route, signs, env, drawItem, drawPlot, Mesh, FOOT } = w, { TREE } = await import('../layout.js'), { treeGeometry } = await import('../trees.js'), { PLACES } = await import('../places.js'), { Net } = await import('../../core/ground/net.js');
+const { testPlace } = await import('./placetest.mjs'), { cables } = await import('../roadside.js'), w = await W.inspect(), { claims, net, route, signs, env, drawItem, drawPlot, Mesh, FOOT } = w, { TREE } = await import('../layout.js'), { treeGeometry } = await import('../trees.js'), { PLACES } = await import('../places.js'), { Net } = await import('../../core/ground/net.js');
 // the people of the lake stops: seated ones belong on their bench, one behind the stall, two in the pavilion. Only at their own places.
 const { placeStops, FOLK } = await import('../../look/lake/plan.js'), folk = placeStops(JSON.parse(readFileSync(new URL('map/stops.json', root)))).flatMap(s => FOLK[s.id].map(f => ({ at: s.at(f[1], f[2]), ok: f[6] ? /^lake bench/ : /^lake (stall|pavilion)$/ }))), meant = (x, z, tag) => folk.some(f => f.ok.test(tag) && Math.hypot(f.at[0] - x, f.at[1] - z) < .02);
 const [part, parts] = arg.part.split('/').map(Number), faults = new Map(), fault = (k, t) => { (faults.get(k) ?? faults.set(k, []).get(k)).push(t); };

@@ -21,11 +21,13 @@ export const FOOT = {
   chai: [-3.1, 3.1, -1.35, 2.75, 2.8], cart: [-1.5, 1.5, -1.5, 1.1, 2.5], juice: [-1.35, 1.35, -1.15, 1.2, 2.6], fruit: [-1.6, 1.6, -1.5, .95, 2.7], shelter: [-3.3, 3.3, -1.35, 1.35, 3.3], crates: [-.75, .95, -.2, .75, 1.0], sacks: [-.3, 1.3, -.3, .35, .7],
   bench: [-.1, 1.85, -.25, .55, .95], drum: [-.36, .36, -.36, .36, 1.2], bricks: [-.75, .75, -.5, .5, .8], tyres: [-.4, .4, -.4, .4, 1.2], cooler: [-.5, .5, -.42, .42, 1.95], plants: [-1.05, 1.05, -.4, .4, 1.4], barber: [-1.0, 1.0, -.85, 1.05, 2.35], cobbler: [-.9, .9, -.75, .75, 1.7], tikka: [-1.35, 1.35, -1.25, .85, 2.4], cat: [-.14, .3, -.18, .2, .45], board: [-.4, .4, -.28, .28, 1.25], sweep: [-.2, .2, -.2, .2, 1.8], bollard: [-.16, .16, -.16, .16, .9], swings: [-.6, .6, -.6, .6, 1.9], dustbin: [-.32, .32, -.32, .32, 1.15],
 };
-// how green, how busy and how full of parked vehicles each part is (docs/CITY.md says which of this comes from photos)
-const FEEL = {
-  saddar: { tree: .5, mix: [0, 5, 3, 1, 2, 6], life: .75, park: .75 }, old: { tree: .22, mix: [0, 1, 5, 6, 1], life: 1, park: .6 },
-  mid: { tree: .26, mix: [1, 0, 5, 4, 1], life: .95, park: .7 }, north: { tree: .62, mix: [0, 0, 1, 2, 5, 3, 6], life: .8, park: .85 },
-};
+// how busy and how full of parked vehicles each part is (docs/CITY.md says which of this comes from photos)
+const FEEL = { saddar: { life: .75, park: .75 }, old: { life: 1, park: .6 }, mid: { life: .95, park: .7 }, north: { life: .8, park: .85 } };
+/** south of this line lies the city, north of it the green road to the lake */
+const CITY = -8400;
+/** trees beside Murree Road that pictures of 2026 show, outside the parks of the map: side, from, to in north metres, distance from the kerb.
+ *  The first three are read from a ride film, so their places are good to about 40 m */
+const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['north', 7000, 7270, [3.4, 7]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6 };
 const STEP = 34; // metres between poles
 
@@ -127,7 +129,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     const [a,b]=net.route.map(l=>net.near(x,z,r=>r===l));
     if(a?.side>0 && b?.side>0 && a.e+b.e<14)return null;
     if (z < -8400 && [[4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, 3], [3, -3], [-3, -3]].some(d => net.floor(x + d[0], z + d[1]) < land(x, z) - 1.3)) return false; // the bank falls away to a lower road here
-    const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = place ?? 'tree' + seed, own = place && (c => c.own === place && !/trunk|crown/.test(c.tag)), tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.09, z + Math.sin(i * .785 + .39) * r * 1.09]); if (!offRoad(tr, .55) || (net.near(x,z)?.e??99) < r+.12) { why = `its crown (${r.toFixed(1)} m) reaches a road ${(net.near(x, z)?.e ?? 99).toFixed(1)} m away`; return false; } const bar = claims.hit(tr, y, y + T[2] * size + .5, own) ?? claims.hit(oct, y + T[2] * size, y + T[3] * size, own); if (bar) { why = `it meets ${bar.tag} ${bar.own ?? ''}`; return false; } claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, R()); return true; };
+    const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = place ?? 'tree' + seed, own = place && (c => c.own === place && !/trunk|crown/.test(c.tag)), tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.09, z + Math.sin(i * .785 + .39) * r * 1.09]); if (!offRoad(tr, .55) || (net.near(x,z)?.e??99) < r+.12) { why = `its crown (${r.toFixed(1)} m) reaches a road ${(net.near(x, z)?.e ?? 99).toFixed(1)} m away`; return false; } const bar = claims.hit(tr, y, y + T[2] * size + .5, own) ?? claims.hit(oct, y + T[2] * size, y + T[3] * size, own); if (bar) { why = `it meets ${bar.tag} ${bar.own ?? ''}`; return false; } claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, z > CITY ? R() - 2 : R()); return true; }; // a tone below 0 = grey with the dust of the road
   for (const s of spots) if (here(s.x, s.z, 100)) s.trees.forEach((o, i) => { const sp = typeof o.kind === 'number' ? o.kind : SPECIES.indexOf(o.kind); if (!TREE[sp]) return s.problems.push('unknown tree ' + o.kind); if (!tree(sp, s.x + s.rx * o.u + s.nx * o.d, s.z + s.rz * o.u + s.nz * o.d, o.size ?? 1, s.id + i, true, s.id)) s.problems.push(`no room for tree ${i} at u ${o.u} d ${o.d}: ${why}`); });
 
   // ---- the walking strip next to the kerb: nothing may ever stand on it
@@ -183,11 +185,11 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     coaches(10052, 10118, 27); stalls(10050, 10116, 13); coaches(10246, 10322, 30); stalls(10242, 10330, 13, 11);
   }
 
-  // ---- trees
-  for (const { Q, spot, tag, free, on } of sides) for (let k = 0; k * 9 < Q.length - 6; k++) { if (!on(k * 9)) continue; const R = dice(tag + 'tree' + k), s = k * 9 + 3 + R.in(-2, 2), q0 = spot(s, 3), F = FEEL[q0.zone]; if (q0.z > -8400 && !R.is(F.tree)) continue; const w = free(s), sp = R.of(F.mix); for (const [t, z] of [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [3, .62]]) { const o = t === 6 ? 7 : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } }
-
-  // shade trees round the coach stand at Faizabad: between the rows and behind them
-  if (here(2440, -7950, 450)) for (let k = 0; k * 8 < 810; k++) for (const [i, o] of [15, 40, 47, 56].entries()) { const R = dice('yardtree' + k + '/' + i), q = sides[0].spot(9596 + k * 8 + R.in(-3, 3), o + R.in(-2.5, 2.5)); if (R.is(i ? .55 : .3)) tree(R.of(i ? [0, 0, 5, 2, 2, 1] : [5, 0, 1]), q.x, q.z, R.in(.85, 1.3), 'yard' + k + '/' + i); }
+  // ---- trees. The lake road has them everywhere. In the city only where a picture shows them; parks come further down
+  for (const { Q, spot, tag, free, on } of sides) for (let k = 0; k * 9 < Q.length - 6; k++) { if (!on(k * 9)) continue; const R = dice(tag + 'tree' + k), s = k * 9 + 3 + R.in(-2, 2), q0 = spot(s, 3), w = free(s), city = q0.z > CITY, north = city ? route.north.nearest(q0.x, q0.z).s : 0, seen = city && SEEN_TREES.find(t => route[t[0]] === Q && north > t[1] && north < t[2]);
+    if (!city || seen) { const sp = R.of(seen ? [0, 5, 0, 1] : [0, 0, 1, 2, 5, 3, 6]); for (const [t, z] of [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [seen ? 0 : 3, .62]]) { const o = t === 6 ? 7 : seen ? R.in(...seen[3]) : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } continue; }
+    if (!q0.flat || w < 4.2 || !R.is(.42)) continue; const id = tag + 'k' + k, set = (t, o, turn = 0, ds = 0) => { const p = spot(s + ds, o), c = Math.cos(turn), n = Math.sin(turn); return put(t, p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, id + ds); }, r = R(); // the rest of the kerb: what really stands there
+    if (r < .36) for (let i = 0, n = R.of([2, 3, 4, 6]); i < n; i++) set('bike', 3.1, R.in(-.12, .12), i * .8); else if (r < .5) { const it = set('cart', 3.6, Math.PI); if (it) vendor(it, R); } else if (r < .8) set(R.of(q0.zone === 'old' ? ['tyres', 'drum', 'bricks', 'crates', 'sacks', 'board'] : ['board', 'bricks', 'bricks', 'crates', 'dustbin', 'drum']), R.in(2.6, 3)); else { const p = spot(s, R.in(2.7, Math.min(4, w - 1.5))); group(p.x, p.z, R.of([2, 3]), R, id); } }
 
   // A staggered belt of taller trees behind the first line of street trees.
   // Use the same clearance tests as every other tree. Keep both views open.
@@ -243,9 +245,9 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     while(to>.5 && (!offRoad(box(e,0,e.len,0,to),.35)||claims.hit(box(e,0,e.len,0,to),e.g-2,e.g+2,c=>!/trunk|metro|retaining wall/.test(c.tag))))to-=.5;
     if(to>.5)cell(...m).floor.push({e,p,to}); }
   for (const { Q, spot, free, tag, on } of sides) for (let k = 0; k * 5 < Q.length - 12; k++) { if (!on(k * 5)) continue; const R = dice(tag + 'ground' + k), s = 6 + k * 5 + R.in(-2, 2), w = free(s); if (w < 5 || !R.is(.6)) continue; const r = R.in(.7, 1.9), q = spot(s, R.in(3.6 + r, Math.max(3.7 + r, Math.min(16, w - r)))); if (!q.flat || claims.at(q.x, q.z, c => /plot|landmark|lane/.test(c.tag)) || claims.hit(rect(q.x, q.z, q.dx, q.dz, -r * 1.5, r * 1.5, -r, r), q.y - .5, q.y + .1, c => !/plot|landmark|lane|trunk|metro|retaining wall/.test(c.tag)) || !offRoad(rect(q.x, q.z, q.dx, q.dz, -r * 1.5, r * 1.5, -r, r), .3)) continue; cell(q.x, q.z).floor.push({ patch: r, x: q.x, z: q.z, dx: q.dx, dz: q.dz, seed: tag + k, lift: (k % 5) * .004 }); }
-  // ---- greenery wherever the map leaves an open patch, and in the parks
-  const areas = data.flatMap(d => d.d.areas).filter(a => a.poly && /park|garden|grass|cemet|wood|forest/.test(a.kind)), want = new Set(); for (const { Q, on } of sides) for (let s = 0; s < Q.length; s += 20) { if (!on(s)) continue; const p = Q.at(s, {}); for (const o of [-60, 0, 60]) want.add(Math.floor((p.x + p.rx * o) / CELL) + '_' + Math.floor((p.z + p.rz * o) / CELL)); }
-  for (const id of want) { const [ci, cj] = id.split('_').map(Number); for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const R = dice(`g${id}_${i}_${j}`), x = (ci * CELL) + (i + R() * .9) * CELL / 5, z = (cj * CELL) + (j + R() * .9) * CELL / 5, park = areas.some(a => inside(a.poly, x, z)); if (!R.is(z < -8400 ? .76 : park ? .6 : .26)) continue; const q = net.near(x, z); if (q && q.e < 3) continue; tree(R.of(park ? [0, 0, 2, 5, 3, 1, 6] : [0, 5, 2, 1, 5]), x, z, R.in(.8, 1.2), id + i + j); } }
+  // ---- greenery: in the parks, cemeteries and woods of the map, and by the lake wherever there is an open patch
+  const areas = data.flatMap(d => d.d.areas).filter(a => a.poly && /park|garden|cemet|wood|forest/.test(a.kind)), want = new Set(); for (const { Q, on } of sides) for (let s = 0; s < Q.length; s += 20) { if (!on(s)) continue; const p = Q.at(s, {}); for (const o of [-60, 0, 60]) want.add(Math.floor((p.x + p.rx * o) / CELL) + '_' + Math.floor((p.z + p.rz * o) / CELL)); }
+  for (const id of want) { const [ci, cj] = id.split('_').map(Number); for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const R = dice(`g${id}_${i}_${j}`), x = (ci * CELL) + (i + R() * .9) * CELL / 5, z = (cj * CELL) + (j + R() * .9) * CELL / 5, park = areas.some(a => inside(a.poly, x, z)); if (z > CITY && !park || !R.is(z > CITY ? .5 : .76)) continue; const q = net.near(x, z); if (q && q.e < 3) continue; tree(R.of(z > CITY ? [0, 0, 5, 1, 5, 6] : park ? [0, 0, 2, 5, 3, 1, 6] : [0, 5, 2, 1, 5]), x, z, R.in(.8, 1.2), id + i + j); } }
   // ---- the verges along the lake road: tufts, silver grass, wild flowers and fallen leaves, thick by the path and
   // thinner under the trees. Each has looked for a free spot. [kind, x, y, z, size, turn, tone], drawn by look/lake/plants.js
   const wave = (x, z) => Math.sin(x * .13 + z * .05) + Math.sin(z * .17 - x * .04 + 2) + Math.sin((x + z) * .061);
