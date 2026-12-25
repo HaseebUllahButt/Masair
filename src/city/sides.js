@@ -11,7 +11,7 @@ import { PARKED } from './layout.js';
 
 /** stretches of Murree Road that are finished and looked at, in metres going north. Outside them nothing of this file is planned */
 export const DONE = [[0, 4400], [5200, 9400]];
-const REAL = 72, REACH = 262, SLOT = 12, TILE = 98, NEAR_MAIN = 20; // metres: houses nearer than REAL come from the house builder of the city; how far behind the road, one house along a side road, one square of free ground, kept free beside Murree Road
+const REAL = 58, REACH = 262, SLOT = 12, TILE = 98, NEAR_MAIN = 20; // metres: houses nearer than REAL come from the house builder of the city; how far behind the road, one house along a side road, one square of free ground, kept free beside Murree Road
 const OPEN = /park|garden|cemet|pitch|grass|wood|forest|scrub|water|dam|parking|fuel|station|railway|stadium/; // ground of the map that stays as it is
 /** ground without houses that pictures from above show, as a line and its half width. Read by eye, good to about 15 m */
 const BARE = [
@@ -97,15 +97,14 @@ export function planSides(w) {
     if (!claims.take(poly, a - 1, b + 2.7, 'back', own)) return false; return note(x + rx * len / 2, z + rz * len / 2, { own, k: 'w', x, y: a, z, rx, rz, w: len, h: b - a + 2.1, sort }); };
 
   // ---- 0. the real outlines first
-  const group = {}; for (const id in far) for (const b of far[id]) { if (main(b.x, b.z).d < REACH + 8) { close.push(b); continue; } if (!done(b.x, b.z)) continue; const p = main(b.x, b.z).p, k = Math.floor(p[6] / 1000) + ((b.x - p[0]) * -p[3] + (b.z - p[1]) * p[2] > 0 ? 'r' : 'l'), g = group[k] ??= { at: [], list: [] }; g.at.push([b.x, b.z]); if (here(b.x, b.z)) { const y = land(b.x, b.z), q = farPoly(b); if (claims.hit(q, y - 2, y + 14) || !clearOf(q, .5)) continue; claims.add(q, y - 2, y + b.lv * 3.2 + 3, 'back', b.own); } g.list.push(b); }
-  for (const k in group) for (const b of group[k].list) (behind[home(b.x, b.z)] ??= []).push(b); // all far boxes of one kilometre and one side in one piece: more pieces would be more draws
+   for (const id in far) for (const b of far[id]) { if (main(b.x, b.z).d < REACH + 8) { close.push(b); continue; } if (!done(b.x, b.z)) continue; if (here(b.x, b.z)) { const y = land(b.x, b.z), q = farPoly(b); if (claims.hit(q, y - 2, y + 14) || !clearOf(q, .5)) continue; claims.add(q, y - 2, y + b.lv * 3.2 + 3, 'back', b.own); } (behind[home(b.x, b.z)] ??= []).push(b); }
   for (const b of close) if (here(b.x, b.z)) { const c = Math.cos(b.t), n = Math.sin(b.t), q = main(b.x, b.z).p, turn = (q[0] - b.x) * -n + (q[1] - b.z) * c < 0 ? -1 : 1; house(b.own, b.x, b.z, c * turn, n * turn, b.w, b.d, b.lv, 1.2); }
   // ---- the map guesses 2, 3 or 4 floors for every far house: let some be lower, so that the roofs make no straight line
   for (const b of w.buildings) if (b.source === 'ml' && b.dist >= 75 && done(b.x, b.z)) { const R = dice('floors' + b.id), lv = Math.min(b.levels, R.of([1, 2, 2, 3, 3, 4, 4])); if (lv < b.levels) { b.levels = lv; b.h = lv * 3.2 + R.in(0, .9); } }
   // ---- 1. a boundary wall beside Murree Road where nothing stands within 34 m
   for (const { Q, spot, tag, on } of sides) for (let k = 0; k * 8 + 14 < Q.length; k++) {
     const s = k * 8 + 6; if (!on(s) || !on(s + 8)) continue; const p = spot(s, 13.5), q = spot(s + 8, 13.5); if (p.z < -8400 || !p.flat || !q.flat) continue;
-    const m0 = spot(s + 4, 0); let free = true; for (let o = 13; o < 34 && free; o += 2.5) { const c = spot(s + 4, o); if (claims.at(c.x, c.z, c => /^(plot|landmark|metro)/.test(c.tag))) free = false; } if (!free) continue; void m0;
+    let free = true; for (let o = 13; o < 34 && free; o += 2.5) { const c = spot(s + 4, o); if (claims.at(c.x, c.z, c => /^(plot|landmark|metro)/.test(c.tag))) free = false; } if (!free) continue;
     const dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz); if (l < 4 || l > 12) continue; const block = dice('back' + tag + 'wall' + Math.floor(k / 6)); wall(`${tag}w${k}`, p.x, p.z, dx / l, dz / l, l - .02, .8, block.of([0, 0, 1, 2]), 12);
   }
   // ---- 1b. minarets and water towers: at their real place, or on the nearest free ground
@@ -145,12 +144,12 @@ export function planSides(w) {
     for (let u = -4; u <= 4; u++) for (let v = -4; v <= 4; v++) { const x = cx + dx * u * 14 - dz * v * 14, z = cz + dz * u * 14 + dx * v * 14; if (Math.floor(x / TILE) !== i || Math.floor(z / TILE) !== j || !here(x, z)) continue; const q = main(x, z); if (q.d > REACH) continue;
       const own = `t${id}:${u}_${v}`, R = dice('back' + own), sd = (x - q.p[0]) * -dz + (z - q.p[1]) * dx > 0 ? -1 : 1, b = bare(x, z); // sd: the house looks at the road
       if (!b && q.d > 60 && R.is(.74) && house(own, x + R.in(-.8, .8), z + R.in(-.8, .8), dx * sd, dz * sd, R.in(9, 12), R.in(9, 12), R.of([1, 2, 2, 2, 3, 3, 4]), 1.2)) continue;
-      if (open(x, z) || q.d < 48 || !R.is(b ? b.trees * .4 : .06)) continue; yard.push([0, x + R.in(-2, 2), z + R.in(-2, 2), R.in(.75, 1.15), 'back' + own]);
+      if (open(x, z) || q.d < 48 || !R.is(b ? b.trees * .3 : .05)) continue; yard.push([0, x + R.in(-2, 2), z + R.in(-2, 2), R.in(.75, 1.15), 'back' + own]);
     }
   }
   // ---- 4. the wide bare ground before the shops: vehicles in rows, noses to the shops, with gaps
   for (const { Q, spot, tag, on, free } of sides) for (let k = 0; k * 2.7 < Q.length - 20; k++) { const s = k * 2.7 + 9; if (!on(s)) continue; const block = dice('back' + tag + 'park' + Math.floor(k / 9)), full_ = block.of([0, .35, .6, .8]); if (!full_) continue; const q = spot(s, 14); if (q.z < -8400 || !q.flat || !here64(q.x, q.z) || seen(q.x, q.z) || open(q.x, q.z)) continue; const room = free(s, 44); if (room < 19) continue;
-    for (const o of [13.4, 19.6, 25.8]) { if (o + 4.6 > room) break; const R = dice('back' + tag + 'park' + k + '_' + o); if (!R.is(full_ * (o > 14 ? .5 : .85))) continue; const p = spot(s, o), t = R.of(['car', 'car', 'car', 'van', 'van', 'rickshaw', 'bike', 'cart']), turn = R.is(.75) ? 1 : -1; if (t === 'bike') { for (const j of [-.8, 0, .8]) { const b = spot(s + j, o); loose('bike', b.x, b.z, b.rx, b.rz, 'back' + tag + k + '_' + o + j, {}); } continue; }
+    for (const o of [13.4, 19.6, 25.8]) { if (o + 4.6 > room) break; const R = dice('back' + tag + 'park' + k + '_' + o); if (!R.is(full_ * (o > 14 ? .15 : .4))) continue; const p = spot(s, o), t = R.of(['car', 'car', 'car', 'van', 'van', 'rickshaw', 'bike', 'cart']), turn = R.is(.75) ? 1 : -1; if (t === 'bike') { for (const j of [-.8, 0, .8]) { const b = spot(s + j, o); loose('bike', b.x, b.z, b.rx, b.rz, 'back' + tag + k + '_' + o + j, {}); } continue; }
       if (t === 'cart') { loose(R.of(['bricks', 'bricks', 'drum', 'tyres']), p.x, p.z, -p.rx, -p.rz, 'back' + tag + k + '_' + o, {}); continue; } loose(t, p.x, p.z, -p.rz * turn, p.rx * turn, 'back' + tag + k + '_' + o, { kerb: .6 }); } }
   // ---- 5. beside Murree Road: heaps, a drain, tyre tracks, and dust on every square that is still a bare plate
   for (const { Q, spot, tag, on, free } of sides) for (let k = 0; k * 4 + 12 < Q.length; k++) {
@@ -163,6 +162,7 @@ export function planSides(w) {
     for (let j = 0; j < 9; j++) { const o = 2.3 + j * 4; if (o + 1 > ground) break; const at = (i, m) => { const g = dice('node' + tag + (k + i) + '_' + (j + m)), c = spot(s + i * 4 + g.in(-.9, .9), o + m * 4 + (j + m ? g.in(-.9, .9) : g.in(0, .7))); return [c.x, c.z]; }; const q = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], g = soil(q); if (g) { squares.push(g); for (const p of q) met.set(p[0] + '_' + p[1], (met.get(p[0] + '_' + p[1]) ?? 0) + 1); continue; }
       const h = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [a, b, c, d] = q, m = h(a, c), ab = h(a, b), bc = h(b, c), cd = h(c, d), da = h(d, a); for (const t of [[a, ab, m, da], [ab, b, bc, m], [m, bc, c, cd], [da, m, cd, d]]) { const g = soil(t); if (g) squares.push(g); } }
   }
+  const lone = g => { const n = g.q.map(p => met.get(p[0] + '_' + p[1]) ?? 0).sort((a, b) => b - a); return n[0] < 2 || n[0] >= 4 && n[1] <= 2; }; for (let i = squares.length; i--;) if (lone(squares[i])) squares[i].gone = true; // a single square, or the corner of a field, looks like a stamp
   for (const g of squares) g.k4 = g.q.map(p => met.get(p[0] + '_' + p[1]) >= 4 ? 1 : .5); // full dust inside, thin at the rim
   // ---- 6. what no place of Murree Road can see keeps its ground, but is not drawn. A picture of heights in squares of 5 m, and lines from the road over it
   { const C = 5; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const tall_ = claims.all.filter(c => c.tag === 'plot' || c.tag === 'back' && c.y1 - c.y0 > 6); if (!tall_.length) x0 = x1 = z0 = z1 = 0; for (const c of tall_) for (const p of c.poly) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
@@ -227,7 +227,7 @@ const wave = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, 
 const EARTH = [[136, 119, 95], [164, 145, 117], [150, 133, 109], [176, 160, 135], [126, 116, 101]], PLATE = [180, 171, 160];
 /** the tone of the ground at a place: dust, packed earth, gravel. The same for neighbours, so no square shows */
 const tone = (x, z) => { const a = wave(x / 13 + 7, z / 13) * .62 + wave(x / 4.3, z / 4.3 + 3) * .38, k = Math.min(3.999, Math.max(0, a * 5.4 - .7)), i = k | 0, f = k - i; return EARTH[i].map((c, n) => c + (EARTH[i + 1][n] - c) * f | 0); };
-function soil(mesh, b, lod, e) {
+function soil(mesh, b, lod, e) { if (b.gone) return;
   const up = (p, k) => [p[0], e.land(p[0], p[1]) + k, p[1]], q = b.q.map(p => up(p, .03)), A = (b.q[1][0] - b.q[0][0]) * (b.q[3][1] - b.q[0][1]) - (b.q[1][1] - b.q[0][1]) * (b.q[3][0] - b.q[0][0]); const K = b.k4?.slice(); if (A > 0) { q.reverse(); K?.reverse(); } // seen from above
   mesh.hush(() => { const i = q.map((p, n) => { const [r, g, c] = tone(p[0], p[2]).map((v, j) => PLATE[j] + (v - PLATE[j]) * (K ? K[n] : .85) | 0); return mesh.v(p[0], p[1], p[2], 0, 1, 0, p[0] / 3, p[2] / 3, r << 16 | g << 8 | c, .95, L.ROAD); }); mesh.quad(...i); });
   if (lod) return; const R = dice('soil' + b.x.toFixed(1) + b.z.toFixed(1)), at = () => { const u = R.in(.12, .88), v = R.in(.12, .88), p = b.q; return [0, 1].map(k => (p[0][k] * (1 - u) + p[1][k] * u) * (1 - v) + (p[3][k] * (1 - u) + p[2][k] * u) * v); };
