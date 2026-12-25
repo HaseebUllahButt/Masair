@@ -33,15 +33,22 @@ export async function createTraffic(ctx, { ride, route }) {
   const N = 64, NG = 320, blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobT, color: 0x05060a, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), N); blobs.frustumCulled = false; blobs.renderOrder = 2; group.add(blobs);
   const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, vertexShader: `varying vec2 vU; varying vec3 vC; void main() { vU = uv * 2.0 - 1.0; vC = instanceColor; vec4 p = modelViewMatrix * vec4( instanceMatrix[3].xyz, 1.0 ); float s = length( instanceMatrix[0].xyz ), d = -p.z; p.xy += position.xy * s * ( 0.7 + d * 0.010 ); p.xyz *= 1.0 - 0.3 / max( d, 0.6 ); gl_Position = projectionMatrix * p; }`, fragmentShader: `varying vec2 vU; varying vec3 vC; void main() { float r = length( vU ); float a = pow( max( 1.0 - r, 0.0 ), 3.0 ); gl_FragColor = vec4( vC * a, 1.0 ); }` }), NG); glow.frustumCulled = false; glow.setColorAt(0, new THREE.Color()); group.add(glow); for (const o of [blobs, glow]) o.layers.set(ctx.dynamicLayer);
 
-  const p = {}, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(0, 0, 0, 'YXZ'), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color(), one = new THREE.Vector3(1, 1, 1), cars = D.cars, pool = [];
+  const p = {}, m4 = new THREE.Matrix4(), s3 = new THREE.Vector3(), col = new THREE.Color(), cars = D.cars, pool = [];
   let started = false, acc = 0, lastD = H, seed = 5, at = { x: 1e9, z: 0 }; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   /** what a new vehicle needs beside its driver */
   function dress(c) { Object.assign(c, { spin: rnd() * 6, passed: false, x: 0, y: 0, z: 0, h: 0, vx: 0, vz: 0, rx: 0, rz: 0, rxV: 0, rzV: 0, m: new THREE.Matrix4(), solid: null, d2: 1e9, glow: 0, grow: c.age > 5 ? 1 : 0 }); fleet.take(c, rnd); const sh = solidOf(c.kind.id); if (sh) c.solid = new Solid(sh, null, c); pose(c, 1); }
   D.gone = c => { fleet.drop(c); c.solid = null; };
+  /** a matrix from three turns (first yaw, then pitch, then roll) and a place; the same as Euler 'YXZ' */
+  function turned(e, pitch, yaw, roll, x, y, z) {
+    const a = Math.cos(pitch), b = Math.sin(pitch), c = Math.cos(yaw), d = Math.sin(yaw), g = roll ? Math.cos(roll) : 1, f = roll ? Math.sin(roll) : 0;
+    e[0] = c * g + d * f * b; e[1] = a * f; e[2] = c * f * b - d * g; e[3] = 0; e[4] = d * g * b - c * f; e[5] = a * g; e[6] = d * f + c * g * b; e[7] = 0; e[8] = a * d; e[9] = -b; e[10] = a * c; e[11] = 0; e[12] = x; e[13] = y; e[14] = z; e[15] = 1;
+  }
+  /** only the first n entries go to the graphics card */
+  const part = (a, n) => { a.clearUpdateRanges(); if (n) { a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } };
   /** where a vehicle stands and how it leans, f = how far between its last two steps */
   function pose(c, f) {
     const s = c.ps + (c.s - c.ps) * f, l = c.plat + (c.lat - c.plat) * f, o = roads[c.road].at(s, p), t = l / (o.w / 2); c.x = o.x + o.rx * l; c.z = o.z + o.rz * l; c.y = o.y + 0.05 * (1 - Math.min(1, t * t)); c.h = o.a + c.yaw + (c.flip ? Math.PI : 0); c.pitch = -Math.atan(o.grade) * (c.flip ? -1 : 1);
-    e3.set(c.pitch + c.rx, Math.PI / 2 - c.h, (c.bike ? clamp(c.latV * 0.12 + o.k * c.v * c.v / 9.8, -0.4, 0.4) : 0) + c.rz); c.m.compose(v3.set(c.x, c.y, c.z), q4.setFromEuler(e3), one);
+    turned(c.m.elements, c.pitch + c.rx, Math.PI / 2 - c.h, (c.bike ? clamp(c.latV * 0.12 + o.k * c.v * c.v / 9.8, -0.4, 0.4) : 0) + c.rz, c.x, c.y, c.z);
   }
   function rock(c, dt) { if (!(c.rx || c.rxV || c.rz || c.rzV)) return; c.rxV += (-c.rx * 95 - c.rxV * 4.2) * dt; c.rzV += (-c.rz * 80 - c.rzV * 3.8) * dt; c.rx = clamp(c.rx + c.rxV * dt, -0.12, 0.12); c.rz = clamp(c.rz + c.rzV * dt, -0.12, 0.12); if (Math.abs(c.rx) + Math.abs(c.rz) + Math.abs(c.rxV) * 0.1 + Math.abs(c.rzV) * 0.1 < 2e-4) c.rx = c.rz = c.rxV = c.rzV = 0; }
   function think() {
@@ -77,7 +84,7 @@ export async function createTraffic(ctx, { ride, route }) {
     /** place everything between the last two steps */
     update(dt, moving, s) {
       if (!started) T.step(0, ride, true); const a = moving ? window.__game?.rig.alpha ?? 1 : 1, f = (acc - lastD * (1 - a)) / H, lamps = ctx.time?.lamps ?? 0, eye = ctx.camera?.position ?? ride.pos; let n = 0, g = 0, w = 0;
-      const lay = (x, y, z, pitch, yaw, wd, l) => { if (n < N) { m4.compose(v3.set(x, y + 0.02, z), q4.setFromEuler(e3.set(pitch, yaw, 0)), s3.set(wd, 1, l)); blobs.setMatrixAt(n++, m4); } };
+      const lay = (x, y, z, pitch, yaw, wd, l) => { if (n < N) { const e = m4.elements; turned(e, pitch, yaw, 0, x, y + 0.02, z); e[0] *= wd; e[1] *= wd; e[2] *= wd; e[8] *= l; e[9] *= l; e[10] *= l; blobs.setMatrixAt(n++, m4); } };
       if (crash.falling) crash.shade(lay); else if (s) lay(s.px, s.py, s.pz, s.pitch, -s.yaw - Math.PI / 2, 0.62, 2.0);
       for (const c of cars) { pose(c, f); c.d2 = (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2; } fleet.choose(cars);
       for (const c of cars) {
@@ -88,7 +95,7 @@ export async function createTraffic(ctx, { ride, route }) {
         if (lamps > 0.02 && c.d2 < 26000) { const r = c.bike ? 0.6 : 1; pool[w++] = x + fx * (c.size[2] / 2 + 6.5); pool[w++] = y; pool[w++] = z + fz * (c.size[2] / 2 + 6.5); pool[w++] = 0.62 * lamps * r; pool[w++] = 0.5 * lamps * r; pool[w++] = 0.31 * lamps * r; pool[w++] = 6.5; pool[w++] = x - fx * (c.size[2] / 2 + 0.9); pool[w++] = y; pool[w++] = z - fz * (c.size[2] / 2 + 0.9); pool[w++] = (0.16 + 0.5 * c.glow) * lamps; pool[w++] = 0.012 * lamps; pool[w++] = 0.006 * lamps; pool[w++] = 2.6; }
       }
       pool.length = w; if (w) ctx.pools?.set('traffic', pool); else if (T.pooled) ctx.pools?.set('traffic', null); T.pooled = w > 0;
-      fleet.done(); blobs.count = n; blobs.instanceMatrix.needsUpdate = true; glow.count = g; glow.instanceMatrix.needsUpdate = true; if (glow.instanceColor) glow.instanceColor.needsUpdate = true; flow.draw(); crash.update(moving ? dt : 0); crash.cheer(ride.wheelUp);
+      fleet.done(); blobs.count = n; part(blobs.instanceMatrix, n); glow.count = g; part(glow.instanceMatrix, g); part(glow.instanceColor, g); flow.draw(); crash.update(moving ? dt : 0); crash.cheer(ride.wheelUp);
     },
   };
   const ends = buildEnds(route); ctx.scene.add(ends); crash.world.add(ends); crash.traffic = T; T.bump = () => flow.bump(); return T;

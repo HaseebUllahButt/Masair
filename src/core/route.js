@@ -41,8 +41,8 @@ export class Path {
   }
   at(s, o = {}) {
     if (this.closed) { s %= this.length; if (s < 0) s += this.length; }
-    s = clamp(s, 0, this.length - 1e-6); const i = s | 0, f = s - i, j = this.closed ? (i + 1) % this.n : Math.min(this.n - 1, i + 1), m = (A) => A[i] + (A[j] - A[i]) * f;
-    o.s = s; o.x = m(this.x); o.y = m(this.y); o.z = m(this.z); o.w = m(this.w); o.a = this.a[i] + wrapPi(this.a[j] - this.a[i]) * f; o.k = m(this.k); o.grade = m(this.g);
+    s = clamp(s, 0, this.length - 1e-6); const i = s | 0, f = s - i, j = i + 1 < this.n ? i + 1 : this.closed ? 0 : i, { x, y, z, w, a, k, g } = this;
+    o.s = s; o.x = x[i] + (x[j] - x[i]) * f; o.y = y[i] + (y[j] - y[i]) * f; o.z = z[i] + (z[j] - z[i]) * f; o.w = w[i] + (w[j] - w[i]) * f; o.a = a[i] + wrapPi(a[j] - a[i]) * f; o.k = k[i] + (k[j] - k[i]) * f; o.grade = g[i] + (g[j] - g[i]) * f;
     o.lanes = this.lanes[i]; o.kind = KINDS[this.kind[i]];
     o.dx = Math.cos(o.a); o.dz = Math.sin(o.a); o.rx = -o.dz; o.rz = o.dx; return o;
   }

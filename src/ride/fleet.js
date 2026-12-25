@@ -69,7 +69,7 @@ export class Fleet {
     this.data = new THREE.DataTexture(new Float32Array(ROW * max * 4), ROW, max, THREE.RGBAFormat, THREE.FloatType); this.data.needsUpdate = true; this.lamps = ctx.uniforms?.lamps ?? { value: 0 };
     const mat = this.material(false), clear = this.material(true);
     this.body = new THREE.BatchedMesh(max, sum(all, g => g.attributes.position.count), sum(all, g => g.index.count), mat); this.glass = new THREE.BatchedMesh(max, Math.max(3, sum(G, g => g.attributes.position.count)), Math.max(3, sum(G, g => g.index.count)), clear);
-    for (const b of [this.body, this.glass]) { b.sortObjects = b === this.glass; b.perObjectFrustumCulled = true; b.frustumCulled = false; b.layers.set(ctx.dynamicLayer); b.receiveShadow = b === this.body; b.castShadow = b === this.body; this.group.add(ownDepth(b)); } this.body.name = 'vehicles'; this.glass.name = 'vehicle glass';
+    for (const b of [this.body, this.glass]) { b.sortObjects = b === this.glass; b.perObjectFrustumCulled = true; b.frustumCulled = false; b.layers.set(ctx.dynamicLayer); b.receiveShadow = b === this.body; b.castShadow = b === this.body; this.group.add(ownDepth(b)); } this.body.name = 'vehicles'; this.glass.name = 'vehicle glass'; this.glass._matricesTexture.dispose(); this.glass._matricesTexture = this.body._matricesTexture; /* the same vehicles at the same places: sent once */
     for (const k of this.kinds.values()) { k.ids = [this.body.addGeometry(k.near.body), this.body.addGeometry(k.mid.body), this.body.addGeometry(k.far.body)]; k.clear = k.near.glass ? this.glass.addGeometry(k.near.glass) : -1; k.tris = [k.near.body, k.mid.body, k.far.body].map(g => g.index.count / 3); k.near = k.mid = k.far = null; }
     const first = this.kinds.values().next().value, anyClear = [...this.kinds.values()].find(k => k.clear >= 0); for (let i = 0; i < max; i++) { this.body.addInstance(first.ids[2]); this.body.setVisibleAt(i, false); if (anyClear) { this.glass.addInstance(anyClear.clear); this.glass.setVisibleAt(i, false); } this.free.push(max - 1 - i); }
   }
@@ -104,6 +104,6 @@ export class Fleet {
     for (let i = 0; i < S.length; i++) { const c = S[i], near = c.level === 0 ? NEAR + 4 : NEAR, mid = c.level === 1 ? MID + 8 : MID, L = i < NEARS && c.d2 < near * near ? 0 : c.d2 < mid * mid ? 1 : 2; if (L === c.level) continue; c.level = L; this.body.setGeometryIdAt(c.slot, c.fleet.ids[L]); if (c.fleet.clear >= 0) { if (L === 0) this.glass.setGeometryIdAt(c.slot, c.fleet.clear); this.glass.setVisibleAt(c.slot, L === 0); } }
   }
   /** m: where it stands; ind: -1 right, 1 left, 2 both, 0 none */
-  set(c, m, spin, brake, ind, head) { if (c.slot == null) return; this.body.setMatrixAt(c.slot, m); if (c.level === 0 && c.fleet.clear >= 0) this.glass.setMatrixAt(c.slot, m); const a = this.data.image.data, o = c.slot * ROW * 4; a[o] = spin; a[o + 1] = brake; a[o + 2] = ind; a[o + 3] = head; }
+  set(c, m, spin, brake, ind, head) { if (c.slot == null) return; this.body.setMatrixAt(c.slot, m); const a = this.data.image.data, o = c.slot * ROW * 4; a[o] = spin; a[o + 1] = brake; a[o + 2] = ind; a[o + 3] = head; }
   done() { if (this.data) this.data.needsUpdate = true; }
 }

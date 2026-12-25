@@ -12,6 +12,8 @@ export const LEVELS = { // vehicles in a group, metres between them, metres betw
 const LINE = 11; // metres before the middle of the last opening where a vehicle waits for its turn round
 export const AHEAD = 460, BEHIND = 200, WAY = 1.9; // the stretch that is alive, and the free width a row must leave
 
+const NEXT = 17; // metres: half the longest vehicle, the 6 m that move() looks at, and some more, because a few have moved in this step already
+
 export class Drivers {
   constructor(roads, { stops = [[], []], sizes = {}, seed = 9, thin = 1 } = {}) {
     this.roads = roads; this.stops = stops; this.thin = thin; this.cars = []; this.lists = [[], []]; this.level = 'normal'; this.seed = seed; this.id = 1; this.t = 0; this.blocks = []; this.staged = false; this.edge = [{}, {}]; this.p = {}; this.q = {}; this.onTap = null; this.gone = null; this.free = false; /* tests: the lane beside the median stays empty on the rider's road */ this.lastTap = -9;
@@ -52,7 +54,7 @@ export class Drivers {
   /** a new vehicle; null when there is no safe place for it */
   add(road, s, kind = this.pick(this.lake(road, s)), lat = null, v = null) {
     const R = this.roads[road]; if (!kind || s < this.lim[road][0] || s > this.lim[road][1]) return null; const p = R.at(s, this.p), k = kind, v0 = this.pace(k, this.lake(road, s)) * this.rnd(0.88, 1.16), pref = k.like + this.rnd(-0.3, 0.3), like = v0 < 15 ? clamp(pref, 0, 0.45) : clamp(pref, k.bike ? 0.2 : 0.5, 1); /* slow ones keep left, so the lane beside the median stays open for cars */
-    const c = { id: this.id++, kind: k, bike: !!k.bike, size: k.size, road, s, ps: s, lat: 0, plat: 0, aim: 0, latV: 0, yaw: 0, v0, v: 0, acc: 0, like, off: this.rnd(-0.22, 0.22) * (k.big ? 0.3 : 1), phase: this.rnd(0, 6.28), think: this.rnd(0.2, 1), ind: 0, turnT: 0, want: null, still: 0, slow: 0, stopAt: null, dwell: 0, age: 0, hazard: 0, halt: false, hit: 0, braking: false, trip: this.rnd(150, 900), yieldT: 0, cd: 0, fixed: false, flip: false };
+    const c = { id: this.id++, kind: k, bike: !!k.bike, size: k.size, road, s, ps: s, lat: 0, plat: 0, aim: 0, latV: 0, yaw: 0, li: 0, hf: k.size[0] / 2, v0, v: 0, acc: 0, like, off: this.rnd(-0.22, 0.22) * (k.big ? 0.3 : 1), phase: this.rnd(0, 6.28), think: this.rnd(0.2, 1), ind: 0, turnT: 0, want: null, still: 0, slow: 0, stopAt: null, dwell: 0, age: 0, hazard: 0, halt: false, hit: 0, braking: false, trip: this.rnd(150, 900), yieldT: 0, cd: 0, fixed: false, flip: false };
     const L = this.lists[road], places = lat != null ? [lat] : [this.home(c, p) + c.off, ...[0, 1, 2].slice(0, p.lanes).map(i => Drivers.lane(p, i) + c.off)]; let ok = false;
     for (const l of places) { c.lat = clamp(l, -p.w / 2 + k.size[0] / 2 + 0.3, p.w / 2 - k.size[0] / 2 - (this.free && road === this.main ? 3 : 0.3)); if (lat != null || (!L.some(o => Math.abs(o.s - s) < (o.size[2] + k.size[2]) / 2 + 5 && Math.abs(o.lat - c.lat) < (o.size[0] + k.size[0]) / 2 + 0.4) && this.open(c, c.lat))) { ok = true; break; } } if (!ok) return null;
     c.plat = c.aim = c.lat; let lead = null; for (const o of L) if (o.s > s && o.s - s < 60 && Math.abs(o.lat - c.lat) < (o.size[0] + k.size[0]) / 2 + 0.3 && (!lead || o.s < lead.s)) lead = o; c.v = v ?? Math.min(c.v0, lead ? lead.v : 99);
@@ -93,7 +95,7 @@ export class Drivers {
   // ---- one step ----
   step(dt) {
     this.t += dt; this.flow();
-    for (const road of [0, 1]) { const L = this.lists[road]; L.sort((a, b) => a.s - b.s); for (let i = L.length - 1; i >= 0; i--) if (!L[i].loop) this.drive(L[i], i, L, dt); }
+    for (const road of [0, 1]) { const L = this.lists[road]; L.sort((a, b) => a.s - b.s); for (let i = 0; i < L.length; i++) { const c = L[i]; c.li = i; c.hf = this.half(c); } for (let i = L.length - 1; i >= 0; i--) if (!L[i].loop) this.drive(L[i], i, L, dt); }
     for (const c of this.cars) if (!c.loop) this.move(c, dt); for (const c of this.cars) if (c.loop) this.around(c, dt);
   }
   // ---- round through the opening at a closed end ----
@@ -136,7 +138,7 @@ export class Drivers {
     const T = c.bike ? 0.65 : 1.0, s0 = c.bike ? 1.1 : 1.9, B = 2.4, A = c.kind.big ? 0.9 : c.bike ? 2.0 : 1.5; let v0 = c.v0; const bend = Math.abs(R.at(c.s + 8 + c.v, this.q).k); if (bend > 1e-3) v0 = Math.min(v0, Math.sqrt(2.6 / bend)); if (c.yieldT > 0) v0 = Math.min(v0, Math.max(c.v0 * 0.3, c.yieldV));
     let a = A * (1 - (c.v / Math.max(v0, 0.5)) ** 4), room = 1e9, lead = null; const out = Math.abs(c.aim - c.lat) > 0.12 && !c.barred, far = c.bike ? 2.2 : c.kind.big ? 7.5 : 4.4; // behind something that stands: room to steer out
     const follow = (gap, v, s1 = s0) => { const want = s1 + Math.max(0, c.v * T + c.v * (c.v - v) / (2 * Math.sqrt(A * B))), k = A * (1 - (c.v / Math.max(v0, 0.5)) ** 4 - (want / Math.max(gap, 0.3)) ** 2); if (k < a) a = k; if (gap < room) room = gap; };
-    for (let j = i + 1; j < L.length; j++) { const o = L[j], gap = o.s - c.s - l - o.size[2] / 2; if (gap > 85) break; if (gap < -0.2 && o.s - c.s < l) { /* beside */ } const reach = w + this.half(o) + sd; if (Math.abs(o.lat - c.lat) < reach || (Math.abs(c.aim - c.lat) > 0.3 && Math.abs(o.lat - c.aim) < reach && gap < 14)) { if (gap > -l) { follow(gap, o.v, out ? 0.7 : o.dwell > 0 || o.halt ? far : s0); if (!lead || gap < lead.gap) lead = { gap, v: o.v, o }; } } }
+    for (let j = i + 1; j < L.length; j++) { const o = L[j], gap = o.s - c.s - l - o.size[2] / 2; if (gap > 85) break; if (gap < -0.2 && o.s - c.s < l) { /* beside */ } const reach = w + o.hf + sd; if (Math.abs(o.lat - c.lat) < reach || (Math.abs(c.aim - c.lat) > 0.3 && Math.abs(o.lat - c.aim) < reach && gap < 14)) { if (gap > -l) { follow(gap, o.v, out ? 0.7 : o.dwell > 0 || o.halt ? far : s0); if (!lead || gap < lead.gap) lead = { gap, v: o.v, o }; } } }
     if (m.seen && m.s > c.s) { const gap = m.s - c.s - l - m.hl, side = Math.max(m.lo - c.lat, c.lat - m.hi) - w; if (c.still > 2.5 && side > 0.12 && gap < 6) c.creep = 5; c.creep = Math.max(0, (c.creep ?? 0) - dt); if (c.creep > 0) v0 = Math.min(v0, 1.6); /* both stand and there is just room: past the rider at walking pace */ if (gap < 85 && gap > -1.5 && side < (c.creep > 0 ? 0.12 : 0.4)) { follow(m.v < -1 ? gap + m.v * 0.6 : gap, m.v, out ? 0.7 : m.face < 0 ? 5 : m.v < 1 ? far : s0); if (!lead || gap < lead.gap) lead = { gap, v: m.v, me: true }; }
       // somebody comes the wrong way: lights, horn, slower, and over to the free side
       if (m.face < 0 && gap < 70 && gap > -2 && side < 1.6) { if (gap < 40) { const top = side < 0.5 ? 3 : 6.5; if (c.v > top) a = Math.min(a, clamp((top - c.v) * 0.9, -4.5, 0)); } if (!c.warned && gap < 58) { c.warned = true; c.flash = 1.3; c.think = Math.min(c.think, 0.15); if (this.t - this.lastTap > 1.1) { this.lastTap = this.t; this.onTap?.(c, true); } } } }
@@ -186,7 +188,9 @@ export class Drivers {
     const top = Math.min((c.bike ? 2.1 : c.kind.big ? 0.8 : 1.25) * Math.min(1, c.v / 4), swing), low = c.v * (c.kind.big ? 0.22 : c.bike ? 0.4 : 0.32), side0 = c.v < 4 ? Math.max(top, Math.min(low, 0.9, swing), c.still > 1 && Math.abs(c.aim - c.lat) > 0.05 ? (c.bike ? 0.35 : 0.13) : 0) : top, k = c.bike ? 4 : 1.9, wv = clamp((aim - c.lat) * 1.1, -side0, side0); c.latV += clamp(wv - c.latV, -k * dt, k * dt); if (Math.abs(c.latV) > Math.max(side0, 0.02) * 1.05) c.latV *= 1 - Math.min(1, 6 * dt);
     let v = Math.max(0, c.v + c.acc * dt), ds = v * dt, dl = c.latV * dt;
     // the last word: no step into a taken place
-    for (const o of L) { if (o === c || c.flip || o.flip) continue; const d = o.s - c.s, reach = l + o.size[2] / 2, side = o.lat - c.lat, wide = w + o.size[0] / 2; if (Math.abs(d) > reach + 6) continue; const sideGap = Math.abs(side) - wide;
+    // the list is in order along the road: only those within NEXT can matter
+    let from = Math.min(c.li, L.length - 1); while (from > 0 && L[from - 1].s > c.s - l - NEXT) from--;
+    for (let j = from; j < L.length; j++) { const o = L[j]; if (o.s > c.s + l + NEXT) break; if (o === c || c.flip || o.flip) continue; const d = o.s - c.s, reach = l + o.size[2] / 2, side = o.lat - c.lat, wide = w + o.size[0] / 2; if (Math.abs(d) > reach + 6) continue; const sideGap = Math.abs(side) - wide;
       if (d > 0 && sideGap < 0.12) { const gap = d - reach; if (gap > -0.3 && gap - 0.55 < ds) { ds = Math.max(0, gap - 0.55); v = Math.min(v, Math.max(ds / dt, 0)); } }
       if (Math.abs(d) < reach + 0.7 && dl * side > 0 && sideGap - Math.abs(dl) < 0.12 + l * Math.abs(c.yaw) + o.size[2] / 2 * Math.abs(o.yaw)) { dl = 0; c.latV = 0; c.barred = true; }
       if (c.v > 1 && Math.abs(d) < reach + 0.4 && sideGap < 0.1) { dl = -Math.sign(side || 1) * 0.6 * dt; } } // squeezed where the road narrows: drift apart
@@ -201,8 +205,10 @@ export class Drivers {
 export const LANES = 10.2;
 export function lanesOf(route) {
   return [route.north, route.south].map(R => {
-    const T = Object.create(R), q = {}, inset = s => Math.max(0, (R.at(clamp(s, 0, R.length - 1), q).w - LANES) / 2), turn = s => Math.atan((inset(s + 3) - inset(s - 3)) / 6);
-    T.at = (s, out = {}) => { const p = R.at(s, out), i = Math.max(0, (p.w - LANES) / 2), a = turn(s); if (!i && !a) return p; p.x += p.rx * i; p.z += p.rz * i; p.w = Math.min(p.w, LANES); p.k += (turn(s + 3) - turn(s - 3)) / 6; p.a += a; p.dx = Math.cos(p.a); p.dz = Math.sin(p.a); p.rx = -p.dz; p.rz = p.dx; return p; };
+    const T = Object.create(R), q = {}, inset = s => Math.max(0, (R.at(clamp(s, 0, R.length - 1), q).w - LANES) / 2);
+    // worked out once for each metre: how the lanes turn against the middle of the road, and how fast that changes. Most metres have neither
+    const n = Math.floor(R.length) + 2, A = new Float32Array(n), K = new Float32Array(n), I = new Float32Array(n + 12); for (let s = -6; s < n + 6; s++) I[s + 6] = inset(s); for (let s = 0; s < n; s++) { const t = u => Math.atan((I[u + 9] - I[u + 3]) / 6); A[s] = t(s); K[s] = (t(Math.min(n - 1, s + 3)) - t(Math.max(0, s - 3))) / 6; }
+    T.at = (s, out = {}) => { const p = R.at(s, out), i = Math.max(0, (p.w - LANES) / 2), u = p.s | 0, f = p.s - u, a = A[u] + (A[u + 1] - A[u]) * f; if (!i && !a) return p; p.x += p.rx * i; p.z += p.rz * i; p.w = Math.min(p.w, LANES); p.k += K[u] + (K[u + 1] - K[u]) * f; p.a += a; p.dx = Math.cos(p.a); p.dz = Math.sin(p.a); p.rx = -p.dz; p.rz = p.dx; return p; };
     return T;
   });
 }
