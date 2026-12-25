@@ -28,6 +28,10 @@ function frame(F, lod) {
 }
 const bare = { id: 'bareFrame', at: { x: -791.1, z: 684.2, heading: 313.2 }, size: [25.6, 17.2, 25.8], signs: { soon: sg('Coming Soon', '#232c4a', '#f1d48a'), rent: sg('Space for Rent', '#e9e4d6', '#1f3f6f') }, ...forms(frame) };
 
+/** a row of n painted pictures on a wall with its face at d = -.05, from u = from */
+export function pictures(F, from, n, lod) {
+  F.plain(() => { for (let i = 0; i < n; i++) { const a = from + i * 1.93, c = ART[(i * 5) % 8], e = ART[(i * 3 + 2) % 8], z = a + 1.35; F.wall(a, z, 1.0, 2.0, -.045, P(L.PLASTER, 0xe9e2d0)); if (lod) { F.wall(a + .06, z - .06, 1.06, 1.94, -.035, P(L.PLASTER, c)); continue; } F.wall(a + .06, z - .06, 1.45, 1.94, -.035, P(L.PLASTER, i % 3 ? 0x9cc3da : 0xf0c890)); F.wall(a + .06, z - .06, 1.06, 1.47, -.035, P(L.PLASTER, c)); const m = a + .3 + (i * 7 % 10) * .07; F.face([[m, 1.25, -.028], [m + .42, 1.25, -.028], [m + .21, 1.25 + .3 + (i % 4) * .08, -.028]], P(L.PLASTER, e)); } });
+}
 /** the long salmon building behind a wall that carries a row of paintings */
 const SAL = P(L.PLASTER, 0xcb7a5e), DEEP = P(L.PLASTER, 0xa85a44), SAND = P(L.PLASTER, 0xc7ad85), ART = [0x4f86b0, 0xc9854a, 0x5f8f56, 0xb8503c, 0xd8b45a, 0x6f5a8c, 0x3f7f86, 0xa86a3a];
 function defence(F, lod) {
@@ -38,7 +42,7 @@ function defence(F, lod) {
     const c = [], r = 1.4; for (let k = 0; k <= 8; k++) { const t = Math.PI * k / 8; c.push([m + Math.cos(t) * r, 9.3 + Math.sin(t) * 1.15, d1 + .03]); } F.plain(() => F.face([[m - r, 8, d1 + .03], [m + r, 8, d1 + .03], ...c], P(L.METAL, 0x3d2826, night(.3, 1)))); F.plain(() => { for (let k = 0; k < 8; k++) F.bar(c[k], c[k + 1], .1, P(L.PLASTER, 0xe09a7a)); F.wall(m - 1.1, m + 1.1, 4.4, 6.4, d1 + .02, P(L.WINDOW, 0xffffff), 1, 1, [2, 1]); });
     F.box(a - .18, a + .18 + (i ? 0 : .18), 0, 11.2, d1, d1 + .16, DEEP, 'btu'); F.fine(() => F.box(m - 1.4, m + 1.4, 8.45, 8.52, d1 + .05, d1 + .12, P(L.METAL, 0x2c2422), '')); }
   // paintings: sky, land, one bright thing. All drawn by us
-  F.plain(() => { for (let i = 0; i < 23; i++) { const a = -W + .5 + i * 1.93, c = ART[(i * 5) % 8], e = ART[(i * 3 + 2) % 8], z = a + 1.35; F.wall(a, z, 1.0, 2.0, -.045, P(L.PLASTER, 0xe9e2d0)); if (lod) { F.wall(a + .06, z - .06, 1.06, 1.94, -.035, P(L.PLASTER, c)); continue; } F.wall(a + .06, z - .06, 1.45, 1.94, -.035, P(L.PLASTER, i % 3 ? 0x9cc3da : 0xf0c890)); F.wall(a + .06, z - .06, 1.06, 1.47, -.035, P(L.PLASTER, c)); const m = a + .3 + (i * 7 % 10) * .07; F.face([[m, 1.25, -.028], [m + .42, 1.25, -.028], [m + .21, 1.25 + .3 + (i % 4) * .08, -.028]], P(L.PLASTER, e)); } });
+  pictures(F, -W + .5, 23, lod);
   F.plain(() => { const n = lod ? 11 : 30; for (let i = 0; i < n; i++) { const u = -W + (i + .5) * 2 * W / n, h = 2.9 + Math.sin(i * 5.3) * .3, r = W / n * 1.25; F.face([[Math.max(-W, u - r), 2.4, -.9], [Math.min(W, u + r), 2.4, -.9], [Math.min(W, u + r * .7), h + .3, -1.1], [Math.max(-W, u - r * .7), h + .15, -1.1]], P(L.LEAF, i & 1 ? 0x58773c : 0x6c8c46)); } });
 }
 const wing = (id, x, z, tree) => ({ id, at: { x, z, heading: 314.7 }, size: [45.6, 21.2, 12], ...forms(defence), solid: [{ box: [-22.55, 22.55, -1.5, 0], y0: 0, y1: 3.6 }, { box: [-22.55, 22.55, -21.2, -7.5], y0: 0, y1: 12 }], room: [[-22.5, 22.5, -7.5, -1.5]], lights: [-15, 0, 15].map(u => ({ u, d: 1, colour: 0xffd9a0, power: .8, radius: 8 })), trees: [{ kind: 5, u: tree, d: -4.6, size: .62 }] });

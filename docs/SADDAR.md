@@ -31,12 +31,12 @@ Metres are along the northbound side. Left is north-west, right is south-east.
 | 444 | Adamjee Road | Adamjee Road |
 | 458 to 548 | trees, walls | long salmon Defence building, a row of paintings on its wall |
 | 547 to 559 | Jamia Masjid Awaisia: stone, green cornice, one minaret | |
-| 589 to 612 | Health Ways: cream wall, white board with red letters, a big screen | |
+| 589 to 612 | Health Ways: cream wall, white board with red letters, a big screen | 552 to 626: cream wall with painted pictures and wire, trees behind |
 | 613 to 626 | cream block with coolers and a roof frame, long teal HBL board, yellow container | |
-| 654 to 698 | low shops on two levels with a white gallery and stairs | |
+| 654 to 698 | low shops on two levels with a white gallery and stairs | 643 to 747: cream wall with wire, a thick green belt behind |
 | 717 to 741 | white block of seven floors, blue windows, coolers, blue bank board | |
-| 743 to 799 | long grey row of two floors, part of it under a teal board | |
-| 812 to 846 | fuel stop: white, thick yellow roof edge. A grey block of slats behind it | |
+| 743 to 799 | long grey row of two floors, part of it under a teal board | 752 to 782: brick block, three floors, red Lasania letters on the corner |
+| 812 to 846 | fuel stop: white, thick yellow roof edge. A grey block of slats behind it | 791 to 846: long block with yellow bands, louvres and a blue part, car dealers below |
 | 858 to 958 | high grey garden wall with big trees | |
 | 962 to 1000 | rough high wall: stone below, peeled plaster above | |
 | 1010 to 1053 | **bare concrete building**, four floors with slanting fins | |
@@ -79,7 +79,7 @@ A brown board stands at north 240. Slow below 5 m/s on the far left at north 299
 
 - Which shops stand next to each other in detail, all interiors, and the Urdu on the food cabins. Names come from the films or the map, except Kids Zone, Fresh Juice, Mobiles, Mobile Point, Fries Point and Pindi Chaat, which are ours. Nobody checked the shop order on the spot.
 - North 589 to 1123: the order, shapes and colours come from the film of November 2026, the footprints from the map. The north value of a front can be 15 m off. Heights are read from pictures. On the low shops only the board colours are real, the names are ours (Fashion House, Camera Centre, Shoe Point, Book Corner, Boutique, Zone One, Tyres & Batteries, Tyre Shop, Medical).
-- The right side north of 550 is still the city's own work.
+- On the right side Royal Motors, Pindi Motors, City Motors and Banquet Hall are our names. The right side north of 846 is the city's own work.
 - The hotel behind the wall: its look and exact spot. Its low wings also take the place of one guessed 17 m block.
 - One gate leaf is always open, so that the bike can roll in. In reality the gate stops vehicles.
 - The poster shows the railway station, drawn by us in flat shapes. The real poster changes often.
