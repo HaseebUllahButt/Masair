@@ -1,7 +1,7 @@
 // The right side after the Defence building, north 552 to 846: painted wall, the green belt of the cantonment behind a cream
 // wall with wire, the brick restaurant block, the long yellow and blue block. Film of November 2026 and the outlines of the map.
 import { L, mat, night } from '../../city/placekit.js';
-import { pictures } from './north.js'; import { hedge } from './parts.js';
+import { pictures } from './north.js'; import { row } from './parts.js';
 const P = (l, c, g) => mat(l, c, g), sg = (en, bg, fg = '#ffffff', c2 = fg, ur = '', shape = 4) => ({ en, ur, bg, fg, c2, shape });
 const forms = (fn, back = 0) => { const at = F => { const f = F.sub(0, 0, -back); f.land = F.land; return f; }; return { near: F => fn(at(F), 0), middle: F => fn(at(F), 1), far: F => fn(at(F), 2) }; };
 const CREAM = P(L.STAIN, 0xd8c8a2), CONC = P(L.CONCRETE, 0xb5b0a5), GLASS = P(L.WINDOW, 0xffffff), T = (kind, u, d, size) => ({ kind, u, d, size });
@@ -9,20 +9,20 @@ const CREAM = P(L.STAIN, 0xd8c8a2), CONC = P(L.CONCRETE, 0xb5b0a5), GLASS = P(L.
 function wall(F, lod, W, art) {
   const h = 2.7; F.box(-W, W, 0, h, -.45, -.12, CREAM, 'u', 1, .72); if (lod > 1) return; F.box(-W, W, h, h + .12, -.5, -.06, CONC, 'b');
   if (art) pictures(F.sub(0, 0, -.07), -W + .5, Math.floor((2 * W - 1) / 1.93), lod);
-  if (lod) return; if (!art) for (let u = -W; u < W - .3; u += 3.5) F.box(u, u + .34, 0, h, -.14, -.04, P(L.PLASTER, 0xc7b68e), 'but');
+  if (lod) return; for (let u = -W; u < W - .3; u += 3.5) F.box(u, u + .34, 0, h, -.14, -.04, P(L.PLASTER, 0xc7b68e), 'but');
   F.fine(() => { const n = Math.round(W * 1.5); for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { const s = 2 * W / n, a = -W + i * s, p = k / 6 * 6.283, q = p + 1.047; F.bar([a + k * s / 6, h + .4 + Math.sin(p) * .24, -.27 + Math.cos(p) * .18], [a + (k + 1) * s / 6, h + .4 + Math.sin(q) * .24, -.27 + Math.cos(q) * .18], .012, P(L.METAL, 0xa9a8a4)); } });
 }
-const belt = (id, at, w, trees, art) => ({ id, at, size: [w, art ? .8 : 6.9, art ? 3.5 : 8.4], signs: {}, ...forms((F, lod) => { wall(F, lod, w / 2, art); if (!art) hedge(F, lod, -w / 2, w / 2, 2.8); }), solid: [{ box: [-w / 2, w / 2, -.6, 0], y0: 0, y1: 3.4 }, ...art ? [] : [{ box: [-w / 2, w / 2, -6.9, -.6], y0: 0, y1: 8.4 }]], room: [[-w / 2, w / 2, -16, 3]], trees });
+const belt = (id, at, w, trees, art) => ({ id, at, size: [w, .8, 3.5], signs: {}, ...forms((F, lod) => { wall(F, lod, w / 2, art); }), solid: [{ box: [-w / 2, w / 2, -.6, 0], y0: 0, y1: 3.4 }], room: [[-w / 2, w / 2, -18, 3]], trees });
 
 /** the old quarter on the left after Adamjee Road: a stained cream wall, low flat houses with wooden shutters, trees between them */
 const OLD = P(L.STAIN, 0xd9cdb0), house = (F, u0, u1, h, d, lod) => { F.box(u0, u1, 0, h, d - 8, d, OLD, 'u', 1, .85); F.box(u0 - .25, u1 + .25, h, h + .28, d - 8.2, d + .4, CONC, ''); if (lod > 1) return; for (let u = u0 + 1.2; u < u1 - 2; u += 3.6) for (let v = 1; v < h - 2; v += 3) F.wall(u, u + 1.4, v, v + 1.7, d + .02, P(L.WOOD, 0x7a5a3e)); };
 function quarter(F, lod) {
   const W = 20.4, h = 2.4; F.box(-W, W, 0, h, -.45, -.12, OLD, 'u', 1, .7); if (lod < 2) F.box(-W, W, h, h + .12, -.5, -.06, CONC, 'b'); if (!lod) for (let u = -W; u < W - .4; u += 3.6) F.box(u, u + .4, 0, h + .3, -.5, -.04, P(L.PLASTER, 0xcbbd9c), 'u');
-  house(F, -12, 1, 6.2, -7.5, lod); house(F, 6, 17, 5, -7.5, lod); hedge(F, lod, -20.2, -11, 2.2); hedge(F, lod, 0, 7, 2.2); hedge(F, lod, 15.5, 20.2, 2.2);
+  house(F, -12, 1, 6.2, -7.5, lod); house(F, 6, 17, 5, -7.5, lod);
 }
 /** then a gate with a small grey guard house, a low hall behind */
 function guard(F, lod) {
-  const G = P(L.STONE, 0x8d8f90), W = 14.3; F.box(-W, -6.2, 0, 2.5, -.45, -.12, OLD, 'u', 1, .7); F.box(2.6, W, 0, 2.5, -.45, -.12, OLD, 'u', 1, .7); F.box(-1.6, 2.6, 0, 3.1, -4.6, -.3, G, 'u'); F.box(-2, 3, 3.1, 3.4, -5, 0, P(L.CONCRETE, 0x6f7173), ''); house(F, 1, 13.4, 4.2, -7.5, lod); hedge(F, lod, -14.1, -6.8, 2.2); hedge(F, lod, 4, 14.1, 2.2); if (lod > 1) return;
+  const G = P(L.STONE, 0x8d8f90), W = 14.3; F.box(-W, -6.2, 0, 2.5, -.45, -.12, OLD, 'u', 1, .7); F.box(2.6, W, 0, 2.5, -.45, -.12, OLD, 'u', 1, .7); F.box(-1.6, 2.6, 0, 3.1, -4.6, -.3, G, 'u'); F.box(-2, 3, 3.1, 3.4, -5, 0, P(L.CONCRETE, 0x6f7173), ''); house(F, 1, 13.4, 4.2, -7.5, lod); if (lod > 1) return;
   F.wall(-.3, 1.4, 1.1, 2.3, -.28, GLASS, 1, 1, [1, 1]); if (lod) return; for (const v of [.15, 1.2, 2.2]) F.box(-6.2, -1.6, v, v + .07, -.36, -.3, P(L.METAL, 0x23262a), ''); F.fine(() => { for (let u = -6.1; u < -1.6; u += .2) F.box(u, u + .035, .15, 2.35, -.35, -.31, P(L.METAL, 0x23262a), 'tu'); }); for (const u of [-6.6, -1.6]) F.box(u, u + .45, 0, 2.7, -.6, -.1, P(L.CONCRETE, 0x9a9c9c), 'u');
 }
 /** the brick block with three floors, white window frames, a railing on the roof and red letters down the corner */
@@ -44,14 +44,14 @@ function yellow(F, lod) {
 }
 const lamp = (u, colour = 0xffe0b0, power = .9) => ({ u, d: 1.6, colour, power, radius: 8 });
 export default [
-  { id: 'oldQuarter', at: { x: -779.3, z: 620.2, heading: 134.3 }, size: [40.9, 15.8, 8], signs: {}, ...forms(quarter), solid: [{ box: [-20.4, 20.4, -15.7, 0], y0: 0, y1: 8 }], room: [[-20.4, 20.4, -20, 3]] },
-  { id: 'guardGate', at: { x: -754.2, z: 594.4, heading: 134.2 }, size: [28.7, 15.8, 8], signs: {}, ...forms(guard), solid: [{ box: [-14.3, 14.3, -15.7, 0], y0: 0, y1: 8 }], room: [[-14.3, 14.3, -20, 3]], lights: [{ u: .5, d: 1, colour: 0xeaf2ff, power: .8, radius: 6 }] },
+  { id: 'oldQuarter', at: { x: -779.3, z: 620.2, heading: 134.3 }, size: [40.9, 15.8, 8], signs: {}, ...forms(quarter), solid: [{ box: [-20.4, 20.4, -.6, 0], y0: 0, y1: 2.8 }, { box: [-12.3, 1.3, -15.7, -7.1], y0: 0, y1: 6.6 }, { box: [5.7, 17.3, -15.7, -7.1], y0: 0, y1: 5.4 }], room: [[-20.4, 20.4, -22, 3]], trees: [{ kind: 0, u: -16.4, d: -5, size: 1 }, { kind: 1, u: 3.5, d: -4.2, size: .85 }, { kind: 1, u: -5.5, d: -4, size: .75 }, { kind: 1, u: 11.5, d: -4, size: .75 }, { kind: 5, u: -16, d: -13.5, size: 1 }] },
+  { id: 'guardGate', at: { x: -754.2, z: 594.4, heading: 134.2 }, size: [28.7, 15.8, 8], signs: {}, ...forms(guard), solid: [{ box: [-14.3, 14.3, -.7, 0], y0: 0, y1: 2.8 }, { box: [-2, 3, -5, 0], y0: 0, y1: 3.5 }, { box: [.7, 13.7, -15.7, -7.1], y0: 0, y1: 4.6 }], room: [[-14.3, 14.3, -22, 3]], trees: [{ kind: 0, u: -10, d: -5, size: 1 }, { kind: 5, u: -5, d: -13, size: 1 }, { kind: 1, u: 9, d: -4, size: .8 }], lights: [{ u: .5, d: 1, colour: 0xeaf2ff, power: .8, radius: 6 }] },
   belt('paintedWallA', { x: -692.1, z: 581.6, heading: 314.0 }, 23.8, [T('shisham', -6, -6, 1), T('eucalyptus', 4, -7, 1)], true),
   belt('paintedWallB', { x: -675.3, z: 564.2, heading: 314.0 }, 23.8, [T('neem', -8.5, -6.5, 1), T('eucalyptus', 1.5, -7, .95), T('neem', 8.1, -7, .75)], true),
   belt('greenBeltA', { x: -656.6, z: 544.9, heading: 314.0 }, 21.8, [T('eucalyptus', -7, -5.5, 1), T('neem', 3, -6, 1.1)], true),
-  belt('greenBeltB', { x: -625.0, z: 512.1, heading: 314.0 }, 35, [T('eucalyptus', -11, -10.5, 1.1), T('neem', 0, -11, 1.3), T('eucalyptus', 12, -10.5, 1)]),
-  belt('greenBeltC', { x: -600.0, z: 486.2, heading: 313.9 }, 35, [T('neem', -11, -11, 1.25), T('eucalyptus', 1, -10.5, 1.15), T('neem', 11, -11, 1.3)]),
-  belt('greenBeltD', { x: -572.2, z: 456.1, heading: 311.0 }, 21.2, [T('neem', -4, -11.2, 1.2)]),
+  belt('greenBeltB', { x: -625.0, z: 512.1, heading: 314.0 }, 35, [...row(-14.1, 14.1, -5.2, [0, 1]), ...row(-10.2, 10.2, -13.2, [2, 5])]),
+  belt('greenBeltC', { x: -600.0, z: 486.2, heading: 313.9 }, 35, [...row(-14.1, 14.1, -5.2, [0, 1]), ...row(-10.2, 10.2, -13.2, [2, 5])]),
+  belt('greenBeltD', { x: -572.2, z: 456.1, heading: 311.0 }, 21.2, [...row(-7.2, 7.2, -5.2, [0, 1]), ...row(-3.3, 3.3, -13.2, [2, 5])]),
   { id: 'brickGrill', at: { x: -549.3, z: 435.3, heading: 310.8 }, size: [29, 19.6, 13.8], signs: { grill: sg('Lasania', '#c4281f'), cars: sg('City Motors', '#e8e6e0', '#24262a', '#b3202a') }, ...forms(brick, .5), room: [[-14.4, 14.4, 0, 5]], lights: [-9, 0, 9].map(u => lamp(u)) },
   { id: 'yellowBlock', at: { x: -514.7, z: 397.7, heading: 312.3 }, size: [54.9, 12.6, 12.7], signs: { steak: sg('Steak House', '#f2c21a', '#b3202a'), car1: sg('Royal Motors', '#f0eee8', '#1d3f7f'), car2: sg('Pindi Motors', '#f0eee8', '#b3202a'), bank: sg('Banquet Hall', '#1d57a5') }, ...forms(yellow, .5), room: [[-27.4, 27.4, 0, 6]], lights: [-20, -8, 6, 18].map(u => lamp(u, 0xffeed0)) },
 ];

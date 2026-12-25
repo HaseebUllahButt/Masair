@@ -1,13 +1,19 @@
 // Bank Road itself, rebuilt in 2024 and 2025: paving, kerbs, gate, steel posts, lamps, young trees, benches, book tables, food cabins.
 import { L, mat, dice } from '../../city/placekit.js';
 import { C, onBank, tallLamp, lantern, bollard, planter, bench, bed, kiosk, ringGate } from './parts.js';
-const GREY = mat(L.TILE, C.paver), RED = mat(L.TILE, C.paverRed), WALK = mat(L.TILE, 0xa89f92), YELLOW = mat(L.ROAD, 0xd9b23c);
+// Dull paving stone, not the glossy wall tile: that one mirrored the moon on every block and shimmered at night
+const GREY = mat(L.PAVE, 0xaaa296), RED = mat(L.PAVE, 0xa4776a), WALK = mat(L.PAVE, 0x9f978b), YELLOW = mat(L.ROAD, 0xd9b23c);
+/** like F.paving, with small blocks of some 20 cm: one picture covers .85 m */
+function pave(F, u0, u1, d0, d1, mt, lift, step) {
+  const nu = Math.max(1, Math.ceil((u1 - u0) / step)), nd = Math.max(1, Math.ceil((d1 - d0) / step)), S = .85, at = (i, j) => [u0 + (u1 - u0) * i / nu, d0 + (d1 - d0) * j / nd];
+  F.plain(() => { for (let i = 0; i < nu; i++) for (let j = 0; j < nd; j++) { const q = [at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j)]; F.m.face(q.map(([u, d]) => F.at(u, F.ground(u, d) + lift, d)), q.map(([u, d]) => [u / S, -d / S]), mt.c, 1, mt.l, 0, mt.g); } });
+}
 
 /** the floor of one stretch, from d1 (towards Murree Road) back to d0 */
 function floor(F, d0, d1, lod) {
-  const step = [3, 9, 27][lod], up = [.05, .06, .09][lod], M = 7.6, E = 12.85; F.paving(-M, M, d0, d1, GREY, up, step);
-  if (lod < 2) for (const s of [-1, 1]) { const a = s * 4.4, b = s * 5.6; F.paving(Math.min(a, b), Math.max(a, b), d0, d1, RED, up + .012, step); }
-  for (const s of [-1, 1]) F.paving(s < 0 ? -E : M, s < 0 ? -M : E, d0, d1, WALK, up + .1, step);
+  const step = [3, 9, 27][lod], up = [.05, .06, .09][lod], M = 7.6, E = 12.85; pave(F, -M, M, d0, d1, GREY, up, step);
+  if (lod < 2) for (const s of [-1, 1]) { const a = s * 4.4, b = s * 5.6; pave(F, Math.min(a, b), Math.max(a, b), d0, d1, RED, up + .012, step); }
+  for (const s of [-1, 1]) pave(F, s < 0 ? -E : M, s < 0 ? -M : E, d0, d1, WALK, up + .1, step);
   if (lod > 1) return; const n = Math.ceil((d1 - d0) / step), w = (d1 - d0) / n; F.plain(() => { for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const a = d0 + i * w, m = F.ground(s * M, a + w / 2); F.box(s * M - .14, s * M + .14, m - .05, m + up + .12, a, a + w, mat(L.CONCRETE, C.kerb), 'ufb'); } });
 }
 /** a folding table full of second-hand books. It runs along the street */
