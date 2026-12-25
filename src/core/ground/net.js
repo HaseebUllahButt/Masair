@@ -12,7 +12,7 @@ export class Net {
       const X=poly.map(p=>p[0]),Z=poly.map(p=>p[1]);
       return [Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z)];
     });
-    this.terrain = terrain; this.grid = new Map(); this.ids = new Set(); this.metro = [];
+    this.terrain = terrain; this.grid = new Map(); this.main = new Map(); /* the two ridable carriageways alone, in the same cells */ this.ids = new Set(); this.metro = [];
     this.lines = [route.north, route.south]; this.ribs = [];
     route.north.tag = 'north'; route.south.tag = 'south';
     this.route = this.lines.map((P, i) => {
@@ -29,7 +29,7 @@ export class Net {
     for (let i = 0; i < p.length - 1; i++) {
       const a = p[i], b = p[i + 1], seg = { r, i, hw: r.hwAt ? Math.max(r.hwAt(r.s[i]), r.hwAt(r.s[i + 1])) : r.hw, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2] }; seg.l2 = seg.bx * seg.bx + seg.bz * seg.bz || 1e-9;
       const x0 = Math.floor((Math.min(a[0], b[0]) - R) / CELL), x1 = Math.floor((Math.max(a[0], b[0]) + R) / CELL), z0 = Math.floor((Math.min(a[2], b[2]) - R) / CELL), z1 = Math.floor((Math.max(a[2], b[2]) + R) / CELL);
-      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = key(x, z); (this.grid.get(k) ?? this.grid.set(k, []).get(k)).push(seg); }
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = key(x, z); (this.grid.get(k) ?? this.grid.set(k, []).get(k)).push(seg); if (r.route) (this.main.get(k) ?? this.main.set(k, []).get(k)).push(seg); }
     }
     return r;
   }
@@ -39,7 +39,7 @@ export class Net {
     for (const o of roads) {
       if (!o.pts || o.pts.length < 2 || /foot|path|steps|cycle|busway|track|pedestrian/.test(o.class)) continue;
       if (/Metro/i.test(o.name ?? '') && /bus/i.test(o.name)) continue;
-      let on = 0, n = 0; for (let i = 0; i < o.pts.length; i++) { const p = o.pts[i], q = this.near(p[0], p[2], r => r.route); n++; if (q && q.d < q.hw * 0.55 && Math.abs(q.y - p[1]) < 1.6) on++; }
+      let on = 0, n = 0; for (let i = 0; i < o.pts.length; i++) { const p = o.pts[i], q = this.nearMain(p[0], p[2]); n++; if (q && q.d < q.hw * 0.55 && Math.abs(q.y - p[1]) < 1.6) on++; }
       if (n > 2 && on / n > 0.6) continue;
       const width=clamp(o.width || 4,3,24);
       const samples=densify(o.pts,2);
@@ -49,7 +49,7 @@ export class Net {
         if (x>8150 && x<8470 && o.kind==='bridge' && z < -14650) {
           y+=1.4*smooth(0,1,(135-Math.abs(z+14822))/100);
         }
-        const main=this.near(x,z,r=>r.route);
+        const main=this.nearMain(x,z);
         if(!main||main.e>width/2+1.2||main.d<.1)return [x,y,z];
         const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)];
         const k=main.r.pts[main.i],l=main.r.pts[main.i+1];
@@ -66,15 +66,26 @@ export class Net {
     }
   }
   /** nearest road (by distance to its centre line, less its half width) that passes the test */
-  near(x, z, test) {
-    const L = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!L) return null;
-    let best = null, bd = 1e9;
-    for (const g of L) {
-      if (test && !test(g.r)) continue;
-      const t = clamp(((x - g.ax) * g.bx + (z - g.az) * g.bz) / g.l2, 0, 1), dx = x - g.ax - g.bx * t, dz = z - g.az - g.bz * t, d = Math.sqrt(dx * dx + dz * dz), e = d - g.hw;
-      if (e < bd) { bd = e; best = { r: g.r, d, e, hw: g.hw, y: g.ay + g.by * t, x: g.ax + g.bx * t, z: g.az + g.bz * t, i: g.i, t, side: (x - g.ax) * -g.bz + (z - g.az) * g.bx }; }
+  near(x, z, test) { return this.best(this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))), x, z, test); }
+  /** the same for the ridable carriageways only: most questions are about them, and in a town the other list is ten times longer */
+  nearMain(x, z, test) { return this.best(this.main.get(key(Math.floor(x / CELL), Math.floor(z / CELL))), x, z, test); }
+  best(L, x, z, test) {
+    if (!L) return null; let g = null, d = 0, t = 0, bd = 1e9;
+    for (let i = 0; i < L.length; i++) {
+      const q = L[i]; if (test && !test(q.r)) continue;
+      const u = clamp(((x - q.ax) * q.bx + (z - q.az) * q.bz) / q.l2, 0, 1), dx = x - q.ax - q.bx * u, dz = z - q.az - q.bz * u, l = Math.sqrt(dx * dx + dz * dz), e = l - q.hw;
+      if (e < bd) { bd = e; g = q; d = l; t = u; }
     }
-    return best;
+    return g && { r: g.r, d, e: bd, hw: g.hw, y: g.ay + g.by * t, x: g.ax + g.bx * t, z: g.az + g.bz * t, i: g.i, t, side: (x - g.ax) * -g.bz + (z - g.az) * g.bx };
+  }
+  /** how far outside the ridable carriageways (below 0: on one). at.y is its height there. No new object: for checks of every triangle */
+  outside(x, z, at) {
+    const L = this.main.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); let bd = 1e9; if (!L) return bd;
+    for (let i = 0; i < L.length; i++) {
+      const q = L[i], u = clamp(((x - q.ax) * q.bx + (z - q.az) * q.bz) / q.l2, 0, 1), dx = x - q.ax - q.bx * u, dz = z - q.az - q.bz * u, e = Math.sqrt(dx * dx + dz * dz) - q.hw;
+      if (e < bd) { bd = e; at.y = q.ay + q.by * u; }
+    }
+    return bd;
   }
   /** is this point on another road surface at about height y? */
   onOther(x, z, y, self, margin = 0, tol = 1.3) {
@@ -91,7 +102,7 @@ export class Net {
   }
   /** the land without cuts: terrain, drawn up or down to meet the ridable road where that lies on the ground */
   land(x, z) {
-    const T = this.terrain.height(x, z), q = this.near(x, z, r => r.route); if (!q) return T;
+    const T = this.terrain.height(x, z), q = this.nearMain(x, z); if (!q) return T;
     const e = q.y - this.terrain.height(q.x, q.z), g = 1 - smooth(0.5, 1.3, Math.abs(e)); if (g <= 0) return T;
     return T + (q.y + 0.10 - T) * g * (1 - smooth(6, 24, q.e));
   }
@@ -104,13 +115,13 @@ export class Net {
       else if (e < 1.4) { if (q.e < 3.4) y = Math.min(y, q.y - 0.20 + 0.18 * smooth(2.2, 3.4, q.e)); }
     }
     if(q?.r.route && q.side>0 && q.e>0 && q.e<9){
-      const other=this.near(x,z,r=>r.route && r!==q.r);
+      const other=this.nearMain(x,z,r=>r!==q.r);
       if(other?.side>0 && other.e+q.e<15 && Math.abs(other.y-q.y)<.7)y=Math.min(y,Math.min(q.y,other.y)-.16);
     }
     // The four-metre ground grid must pass below the sloping side asphalt.
     if(z < -8400 && q && q.e<6){
       for(const rib of this.route){
-        const edge=this.near(x,z,r=>r===rib);
+        const edge=this.nearMain(x,z,r=>r===rib);
         if(edge && edge.e<6 && Math.abs(edge.y-y)<1.6)y=Math.min(y,edge.y-.24);
       }
     }
@@ -119,7 +130,7 @@ export class Net {
     return y;
   }
   /** is this point over an underpass cut? */
-  cut(x, z) { const q = this.near(x, z, r => r.route); return !!q && q.e < 0.35 && q.y - this.terrain.height(q.x, q.z) < -0.7; }
+  cut(x, z) { const q = this.nearMain(x, z); return !!q && q.e < 0.35 && q.y - this.terrain.height(q.x, q.z) < -0.7; }
   /** stretches where the streets above close the underpass: [from, to] in metres along one carriageway */
   covers(P) {
     if (P.covers) return P.covers; const o = []; let a = null, last = null, rib = this.route.find(r => r.id === P.tag);

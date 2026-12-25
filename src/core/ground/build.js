@@ -475,8 +475,15 @@ export function buildChunk(id, net, near, route) {
   // last check: nothing solid may stay in the free space above a carriageway
   const dropped = hasRoute ? clear(hard) + clear(road) : 0;
   function clear(m) {
-    const P = m.p, I = m.i, keep = [], end = walls; let n = 0; const bad = (x, y, z) => { const q = net.near(x, z, r => r.route); return q && q.e < -0.10 && y - q.y > 0.11 && y - q.y < 3.0; };
-    for (let i = 0; i < I.length; i += 3) { if (m === hard && i === end) walls = keep.length; const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, W = (u, v, w) => bad(P[a] * u + P[b] * v + P[c] * w, P[a + 1] * u + P[b + 1] * v + P[c + 1] * w, P[a + 2] * u + P[b + 2] * v + P[c + 2] * w); if (W(1, 0, 0) || W(0, 1, 0) || W(0, 0, 1) || W(0.5, 0.5, 0) || W(0, 0.5, 0.5) || W(0.5, 0, 0.5) || W(0.34, 0.33, 0.33)) { n++; if (globalThis.__cut) { const q = net.near(P[a], P[a + 2], r => r.route); globalThis.__cut.push([m === road ? 'road' : 'hard', q?.r.id, Math.round((q?.i ?? 0) * 2 / 10) * 10, +(q?.e ?? 0).toFixed(1), +(P[a + 1] - (q?.y ?? 0)).toFixed(1), m === road ? m.c[a / 3 * 4 + 3] : m.l[a / 3 * 4]]); } continue; } keep.push(I[i], I[i + 1], I[i + 2]); }
+    const P = m.p, I = m.i, keep = [], end = walls, at = { y: 0 }, count = P.length / 3, far = new Float64Array(count), over = new Uint8Array(count); let n = 0;
+    const bad = (x, y, z) => net.outside(x, z, at) < -0.10 && y - at.y > 0.11 && y - at.y < 3.0;
+    // each corner once: is it bad, and how far is it from the carriageway? A cell knows the roads within 26 m of it, so an answer from further away says only "more than 20"
+    for (let k = 0; k < count; k++) { const e = net.outside(P[k * 3], P[k * 3 + 2], at), h = P[k * 3 + 1] - at.y; far[k] = Math.min(20, e); if (e < -0.10 && h > 0.11 && h < 3.0) over[k] = 1; }
+    for (let i = 0; i < I.length; i += 3) {
+      if (m === hard && i === end) walls = keep.length; const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, W = (u, v, w) => bad(P[a] * u + P[b] * v + P[c] * w, P[a + 1] * u + P[b + 1] * v + P[c + 1] * w, P[a + 2] * u + P[b + 2] * v + P[c + 2] * w);
+      // a triangle that is further from the carriageway than its own size cannot reach over it
+      if (over[I[i]] || over[I[i + 1]] || over[I[i + 2]] || far[I[i]] < Math.max(Math.hypot(P[b] - P[a], P[b + 2] - P[a + 2]), Math.hypot(P[c] - P[a], P[c + 2] - P[a + 2])) - 0.09 && (W(0.5, 0.5, 0) || W(0, 0.5, 0.5) || W(0.5, 0, 0.5) || W(0.34, 0.33, 0.33))) { n++; if (globalThis.__cut) { const q = net.nearMain(P[a], P[a + 2]); globalThis.__cut.push([m === road ? 'road' : 'hard', q?.r.id, Math.round((q?.i ?? 0) * 2 / 10) * 10, +(q?.e ?? 0).toFixed(1), +(P[a + 1] - (q?.y ?? 0)).toFixed(1), m === road ? m.c[a / 3 * 4 + 3] : m.l[a / 3 * 4]]); } continue; } keep.push(I[i], I[i + 1], I[i + 2]);
+    }
     m.i = keep; return n;
   }
   const H = hard.out(); if (H) H.walls = Math.min(walls, H.idx.length);

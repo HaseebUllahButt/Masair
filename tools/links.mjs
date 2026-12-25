@@ -1,0 +1,29 @@
+// Which shaders does the start make, when, and which ones does the first picture still wait for?
+//   pq pic node tools/links.mjs <address of a built copy> [--size=1688x883] [--gl] [--n=40]
+// Each row: made at (ms), first drawn with at (ms), stage of the bar at both, ms the page stood still for it, name.
+import { chromium } from 'playwright';
+const url = process.argv[2], args = Object.fromEntries(process.argv.slice(3).map(a => a.replace(/^--/, '').split('='))), [w, h] = (args.size ?? '1688x883').split('x').map(Number), phone = w < 1000;
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME ?? '/usr/bin/chromium', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio', ...('gl' in args ? ['--use-angle=gl'] : ['--use-angle=vulkan', '--enable-features=Vulkan'])] });
+try {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(phone ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2.6, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' } : {}) }), page = await ctx.newPage();
+  page.on('pageerror', e => console.error(e.stack?.slice(0, 400))); page.on('console', m => m.type() === 'error' && console.error(m.text().slice(0, 300)));
+  await page.addInitScript(() => {
+    const G = WebGL2RenderingContext.prototype, now = () => performance.now(), stage = () => +(document.getElementById('meter')?.getAttribute('aria-valuenow') ?? 0), all = window.__links = [], of = new WeakMap(), src = new WeakMap(), slow = window.__slow = [];
+    const wrap = (n, f) => { const was = G[n]; G[n] = function (...a) { return f.call(this, was, a); }; };
+    wrap('shaderSource', function (was, a) { src.set(a[0], a[1]); return was.apply(this, a); });
+    wrap('attachShader', function (was, a) { const p = of.get(a[0]) ?? { src: '', wait: 0 }; of.set(a[0], p); p.src += src.get(a[1]) ?? ''; return was.apply(this, a); });
+    wrap('linkProgram', function (was, a) { const p = of.get(a[0]); p.made = now(); p.at = stage(); all.push(p); const r = was.apply(this, a); p.wait += now() - p.made; return r; });
+    for (const n of ['getProgramParameter', 'getProgramInfoLog', 'getActiveUniform', 'getActiveAttrib', 'getUniformLocation', 'getAttribLocation']) wrap(n, function (was, a) { const t = now(), r = was.apply(this, a), p = of.get(a[0]); if (p) { p.wait += now() - t; if (a[1] === 0x91B1 && r) p.done ??= now(); } return r; });
+    let cur = null; wrap('useProgram', function (was, a) { cur = of.get(a[0]); return was.apply(this, a); });
+    for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) wrap(n, function (was, a) { const t = now(), r = was.apply(this, a); if (cur && cur.first == null) { cur.first = t; cur.firstAt = stage(); cur.draw = now() - t; } return r; });
+    // every call that keeps the page waiting, and who made it
+    for (const n of Object.getOwnPropertyNames(G)) { const d = Object.getOwnPropertyDescriptor(G, n); if (typeof d.value !== 'function' || n === 'constructor') continue; const was = d.value; G[n] = function (...a) { const t = now(), r = was.apply(this, a), took = now() - t; if (took > 8) slow.push([Math.round(t), n, Math.round(took), (new Error().stack ?? '').split('\n').slice(2, 7).map(l => l.trim().replace(/^at /, '').replace(/\(?https?:.*\/([^/]+)\)?$/, '$1')).join(' < ')]); return r; }; }
+    window.__long = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) __long.push([Math.round(e.startTime), Math.round(e.duration), stage()]); }).observe({ type: 'longtask', buffered: true }); } catch {}
+  });
+  await page.goto(url, { waitUntil: 'commit' }); await page.waitForFunction(() => document.querySelector('#ride')?.textContent === 'Ride', null, { timeout: 150000, polling: 50 }); await page.waitForTimeout(3000);
+  const o = await page.evaluate(() => ({ parallel: !!document.createElement('canvas').getContext('webgl2').getExtension('KHR_parallel_shader_compile'), marks: Object.fromEntries(performance.getEntriesByType('mark').filter(m => m.name.startsWith('ride-')).map(m => [m.name.slice(5), Math.round(m.startTime)])), slow: __slow, long: __long.filter(l => l[1] > 150),
+    rows: __links.map(p => ({ made: Math.round(p.made), at: p.at, done: Math.round(p.done ?? 0), first: Math.round(p.first ?? 0), firstAt: p.firstAt ?? '-', wait: Math.round(p.wait), draw: Math.round(p.draw ?? 0), size: p.src.length, sum: [...p.src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36), name: [...p.src.matchAll(/#define SHADER_NAME (.*)/g)].map(m => m[1])[0] ?? '?', flags: [...p.src.matchAll(/#define (USE_\w+|DOUBLE_SIDED|NUM_\w+ [1-9]\w*|DEPTH_PACKING \d+)/g)].map(m => m[1].replace('USE_', '').toLowerCase()).filter((v, i, a) => a.indexOf(v) === i).join(' ') })) }));
+  console.log('parallel', o.parallel, 'marks', JSON.stringify(o.marks)); console.log('long tasks [start, ms, bar]', JSON.stringify(o.long)); console.log('slow calls [at, call, ms, from]'); for (const l of o.slow.sort((a, b) => b[2] - a[2]).slice(0, 40).sort((a, b) => a[0] - b[0])) console.log(' ', l.join(' '));
+  console.log('  made  bar   done  first  bar  wait  draw  size  sum      name | flags'); for (const r of o.rows) console.log([r.made, r.at, r.done, r.first, r.firstAt, r.wait, r.draw, r.size].map(v => String(v).padStart(5)).join(' '), r.sum.padEnd(8), r.name, '|', r.flags.slice(0, 150));
+  const late = o.rows.filter(r => r.at >= 94), never = o.rows.filter(r => !r.first); console.log({ shaders: o.rows.length, waited: o.rows.reduce((a, r) => a + r.wait + r.draw, 0), madeAt94: late.length, waitedAt94: late.reduce((a, r) => a + r.wait + r.draw, 0), notDrawnYet: never.length, twice: o.rows.length - new Set(o.rows.map(r => r.sum)).size });
+} finally { await browser.close(); }
