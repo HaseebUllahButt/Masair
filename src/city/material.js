@@ -111,4 +111,5 @@ export function toGeometry(d) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 4, true)); g.setAttribute('wuv', new THREE.BufferAttribute(d.uv, 2)); g.setAttribute('tint', new THREE.BufferAttribute(d.col, 4, true)); g.setAttribute('aux', new THREE.BufferAttribute(d.aux, 4)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
   const [a, b, c, e, f, h] = d.box; g.boundingBox = new THREE.Box3(new THREE.Vector3(a, b, c), new THREE.Vector3(e, f, h)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); for (const k in g.attributes) g.attributes[k].onUpload(free); g.index.onUpload(free); return g;
 }
-function free() { this.bytes = this.array.BYTES_PER_ELEMENT; this.array = null; } // the graphics card has its own copy now
+const SORT = { Int8Array: 5120, Uint8Array: 5121, Int16Array: 5122, Uint16Array: 5123, Uint32Array: 5125, Float32Array: 5126 }; // the graphics card's numbers for them: core/pack.js asks
+function free() { this.bytes = this.array.BYTES_PER_ELEMENT; this.type = SORT[this.array.constructor.name]; this.array = null; } // the graphics card has its own copy now
