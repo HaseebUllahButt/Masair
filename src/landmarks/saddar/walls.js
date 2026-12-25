@@ -4,7 +4,7 @@ import { gardenWall, row } from './parts.js';
 const IVY = [0x4f7034, 0x638541, 0x44622f];
 /** ivy that hangs over a wall from u0 to u1 */
 function ivy(F, u0, u1, h, lod) {
-  const step = lod ? 1.1 : .34, n = Math.round((u1 - u0) / step), w = (u1 - u0) / n, q = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233 + u0) * 43758.5453; return s - Math.floor(s); };
+  const step = lod ? .5 : .34, n = Math.round((u1 - u0) / step), w = (u1 - u0) / n, q = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233 + u0) * 43758.5453; return s - Math.floor(s); };
   for (let i = 0; i < n; i++) { const u = u0 + (i + .5) * w + (q(i, 1) - .5) * w * .8, long = q(i, 2), drop = h * (.12 + .5 * long * long + .1 * q(i, 3)), r = w * (.62 + .4 * q(i, 4)), top = h + .1 + .22 * q(i, 5), d = .01 + .045 * q(i, 6), c = mat(L.LEAF, IVY[i % 3]), a = Math.max(u0, u - r), z = Math.min(u1, u + r);
     F.face([[a, h, d], [a + r * .25, h - drop * .7, d], [u - r * .1, h - drop, d + .02], [z - r * .35, h - drop * .75, d], [z, h - .05, d], [z - r * .3, top, d - .04], [a + r * .4, top + .05, d - .04]], c); if (!(lod && i % 2)) F.face([[a, h + .02, d - .05], [z, h + .02, d - .05], [z - r * .3, top + .1, -.42], [a + r * .3, top + .16, -.42]], c); }
 }
@@ -28,7 +28,7 @@ const wallA = wide('flashmanWallA', { x: -1054.3, z: 897.3, heading: 183.6 }, 42
   near(F) { gardenWall(F, -20, 6, -.1, 2.5, { panel: 0xe3dfd4, post: 0xcfcabd }); gardenWall(F, 6, 21, -.1, 2.3); flag(F, -15, .45, 3.2, 1.75, -.02); ivy(F, -8, -1, 2.5); },
   middle(F) { gardenWall(F, -20, 6, -.1, 2.5, { panel: 0xe3dfd4, lod: 1 }); gardenWall(F, 6, 21, -.1, 2.3, { lod: 1 }); flag(F, -15, .45, 3.2, 1.75, -.02); },
   far(F) { F.box(-20, 20, 0, 2.4, -.3, -.1, mat(L.PLASTER, 0xb9b8a6), 'u'); },
-  trees: row(-14, 6, -5) });
+  trees: row(-13, 5, -5.8, [0, 1], 1.25) });
 
 const wallB = wide('flashmans', { x: -1012.9, z: 875.7, heading: 132.1 }, 59.4, 31, 8.4, { replaces: ['flashmans'],
   signs: { name: { en: "Flashman's Hotel", ur: 'فلیش مینز ہوٹل', bg: '#1f4a3c', fg: '#f3e6c4', c2: '#d9b45a', shape: 4 } }, solid: [{ box: [-22, 20, -30.6, -17.8], y0: 0, y1: 7.4 }, ],
@@ -37,12 +37,12 @@ const wallB = wide('flashmans', { x: -1012.9, z: 875.7, heading: 132.1 }, 59.4, 
     ivy(F, 12, 20, 2.3); hotel(F, -21, 19, -18.5, 0); },
   middle(F) { gardenWall(F, -29.6, -4, -.1, 2.3, { lod: 1 }); gardenWall(F, 2.7, 28, -.1, 2.3, { lod: 1 }); hotel(F, -21, 19, -18.5, 1); },
   far(F) { F.box(-28, 28, 0, 2.4, -.3, -.1, mat(L.PLASTER, 0x8f9a78), 'u'); F.box(-21, 19, 0, 4, -29, -19, mat(L.PLASTER, 0xefe9dc), 'ut'); F.face([[-21.5, 4, -18], [19.5, 4, -18], [17, 6.9, -24], [-19, 6.9, -24]], mat(L.SHEET, 0x9a4a3c)); },
-  lights: [{ u: -1, d: 1, colour: 0xffd9a0, power: 1, radius: 7 }], trees: [T(1, -19, -5, 1), T(0, -11, -5, 1), T(1, 8, -5, 1), T(0, 16, -5, 1), T(1, 24, -5, 1), T(5, -15, -12.8, .9), T(5, -6.5, -12.8, .9), T(5, 2, -12.8, .9), T(5, 12, -12.8, .9)] });
+  lights: [{ u: -1, d: 1, colour: 0xffd9a0, power: 1, radius: 7 }], trees: [T(0, -17, -5.8, 1.25), T(1, -7.4, -5.8, 1.1), T(0, 9, -5.8, 1.25), T(1, 18.6, -5.8, 1.2)] });
 
 const wallC = wide('flashmanWallC', { x: -978, z: 836.8, heading: 131.7 }, 44, 58, 8.4, { size: [62, 58, 8.4], solid: [{ box: [-30, 10, -57, -11], y0: 0, y1: 7.4 }], room: [[-22, 22, -11, -.9], [-22, 22, 0, 3.6]], // the wings of the hotel stand low behind the trees
   near(F) { gardenWall(F, -22, 22, -.1, 2.4, { panel: 0xcfccc4 }); ivy(F, -2, 5, 2.4); hotel(F, -28.5, 8.5, -12, 0); hotel(F, -28.5, 8.5, -40, 1); },
   middle(F) { gardenWall(F, -22, 22, -.1, 2.4, { panel: 0xcfccc4, lod: 1 }); hotel(F, -28.5, 8.5, -12, 1); },
-  far(F) { F.box(-22, 22, 0, 2.4, -.3, -.1, mat(L.PLASTER, 0xa3a58e), 'u'); F.box(-28, 8, 0, 5.6, -21, -13, mat(L.PLASTER, 0xc99a86), 'u'); }, trees: row(-18, 18, -5.2) });
+  far(F) { F.box(-22, 22, 0, 2.4, -.3, -.1, mat(L.PLASTER, 0xa3a58e), 'u'); F.box(-28, 8, 0, 5.6, -21, -13, mat(L.PLASTER, 0xc99a86), 'u'); }, trees: row(-17, 17, -5.8, [0, 1], 1.2) });
 
 const CHURCH = { x: -997.7, z: 900, heading: 312.4 };
 const church = wide('churchWall', CHURCH, 50, 8, 7.4, { solid: [], // seen from the road the church stands behind it

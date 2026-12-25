@@ -12,7 +12,7 @@ function wall(F, lod, W, art) {
   if (lod) return; for (let u = -W; u < W - .3; u += 3.5) F.box(u, u + .34, 0, h, -.14, -.04, P(L.PLASTER, 0xc7b68e), 'but');
   F.fine(() => { const n = Math.round(W * 1.5); for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { const s = 2 * W / n, a = -W + i * s, p = k / 6 * 6.283, q = p + 1.047; F.bar([a + k * s / 6, h + .4 + Math.sin(p) * .24, -.27 + Math.cos(p) * .18], [a + (k + 1) * s / 6, h + .4 + Math.sin(q) * .24, -.27 + Math.cos(q) * .18], .012, P(L.METAL, 0xa9a8a4)); } });
 }
-const belt = (id, at, w, trees, art) => ({ id, at, size: [w, .8, 3.5], signs: {}, ...forms((F, lod) => { wall(F, lod, w / 2, art); }), solid: [{ box: [-w / 2, w / 2, -.6, 0], y0: 0, y1: 3.4 }], room: [[-w / 2, w / 2, -18, 3]], trees });
+const belt = (id, at, w, trees, art) => ({ id, at, size: [w, .8, 3.5], signs: {}, ...forms((F, lod) => { wall(F, lod, w / 2, art); }), solid: [{ box: [-w / 2, w / 2, -.6, 0], y0: 0, y1: 3.4 }], room: [[-w / 2, w / 2, -23, 3]], trees });
 
 /** the old quarter on the left after Adamjee Road: a stained cream wall, low flat houses with wooden shutters, trees between them */
 const OLD = P(L.STAIN, 0xd9cdb0), house = (F, u0, u1, h, d, lod) => { F.box(u0, u1, 0, h, d - 8, d, OLD, 'u', 1, .85); F.box(u0 - .25, u1 + .25, h, h + .28, d - 8.2, d + .4, CONC, ''); if (lod > 1) return; for (let u = u0 + 1.2; u < u1 - 2; u += 3.6) for (let v = 1; v < h - 2; v += 3) F.wall(u, u + 1.4, v, v + 1.7, d + .02, P(L.WOOD, 0x7a5a3e)); };
@@ -49,9 +49,9 @@ export default [
   belt('paintedWallA', { x: -692.1, z: 581.6, heading: 314.0 }, 23.8, [T('shisham', -6, -6, 1), T('eucalyptus', 4, -7, 1)], true),
   belt('paintedWallB', { x: -675.3, z: 564.2, heading: 314.0 }, 23.8, [T('neem', -8.5, -6.5, 1), T('eucalyptus', 1.5, -7, .95), T('neem', 8.1, -7, .75)], true),
   belt('greenBeltA', { x: -656.6, z: 544.9, heading: 314.0 }, 21.8, [T('eucalyptus', -7, -5.5, 1), T('neem', 3, -6, 1.1)], true),
-  belt('greenBeltB', { x: -625.0, z: 512.1, heading: 314.0 }, 35, [...row(-14.1, 14.1, -5.2, [0, 1]), ...row(-10.2, 10.2, -13.2, [2, 5])]),
-  belt('greenBeltC', { x: -600.0, z: 486.2, heading: 313.9 }, 35, [...row(-14.1, 14.1, -5.2, [0, 1]), ...row(-10.2, 10.2, -13.2, [2, 5])]),
-  belt('greenBeltD', { x: -572.2, z: 456.1, heading: 311.0 }, 21.2, [...row(-7.2, 7.2, -5.2, [0, 1]), ...row(-3.3, 3.3, -13.2, [2, 5])]),
+  belt('greenBeltB', { x: -625.0, z: 512.1, heading: 314.0 }, 35, [...row(-10.5, 10.5, -6, [0, 1], 1.32), ...row(-11, 11, -16.6, [2, 5], 1.2)]),
+  belt('greenBeltC', { x: -600.0, z: 486.2, heading: 313.9 }, 35, [...row(-10.5, 10.5, -6, [0, 1], 1.32), ...row(-11, 11, -16.6, [2, 5], 1.2)]),
+  belt('greenBeltD', { x: -572.2, z: 456.1, heading: 311.0 }, 21.2, [...row(-5, 5, -6, [0, 1], 1.25)]),
   { id: 'brickGrill', at: { x: -549.3, z: 435.3, heading: 310.8 }, size: [29, 19.6, 13.8], signs: { grill: sg('Lasania', '#c4281f'), cars: sg('City Motors', '#e8e6e0', '#24262a', '#b3202a') }, ...forms(brick, .5), room: [[-14.4, 14.4, 0, 5]], lights: [-9, 0, 9].map(u => lamp(u)) },
   { id: 'yellowBlock', at: { x: -514.7, z: 397.7, heading: 312.3 }, size: [54.9, 12.6, 12.7], signs: { steak: sg('Steak House', '#f2c21a', '#b3202a'), car1: sg('Royal Motors', '#f0eee8', '#1d3f7f'), car2: sg('Pindi Motors', '#f0eee8', '#b3202a'), bank: sg('Banquet Hall', '#1d57a5') }, ...forms(yellow, .5), room: [[-27.4, 27.4, 0, 6]], lights: [-20, -8, 6, 18].map(u => lamp(u, 0xffeed0)) },
 ];
