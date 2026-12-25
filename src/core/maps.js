@@ -62,18 +62,24 @@ export function loadMap(name) {
   return cache.get(name);
 }
 
-export function unpack(meta, buf) {
+export function unpack(meta, buf) { for (const w = unpacking(meta, buf); ;) { const r = w.next(); if (r.done) return r.value } }
+/** the same in parts, see parts.js */
+export function* unpacking(meta, buf) {
   const n=meta.nx*meta.nz, bytes=new Uint8Array(buf,4), data=new Float32Array(n)
   if(bytes.length!==2*n) throw Error('terrain size')
   const base=new DataView(buf).getInt32(0,true)
   // each height is stored as the step away from the slope of its three neighbours before it, low bytes first
   const nx=meta.nx, h=new Int32Array(n)
-  for(let i=0;i<n;i++){
+  for(let i=0;i<n;i+=16384){ heights(data,h,bytes,base,nx,i,Math.min(n,i+16384)); yield }
+  return data
+}
+function heights(data, h, bytes, base, nx, from, to) {
+  const n=h.length
+  for(let i=from;i<to;i++){
     const x=i%nx, z=i>=nx, v=bytes[i]+256*bytes[n+i]
     h[i]=(x&&z?h[i-1]+h[i-nx]-h[i-nx-1]:x?h[i-1]:z?h[i-nx]:0)+(v>>>1^-(v&1))
     data[i]=(base+h[i])/200
   }
-  return data
 }
 /** the small pieces with a point every 2 m. Their edge is not in the file: it lies exactly on the wide grid */
 export function unpackFine(meta,buf,data) {
@@ -89,9 +95,9 @@ async function terrain() {
   return withHeight({...meta,data,fine:unpackFine(meta,f,data)})
 }
 /** the lake shows hills far from the road: their heights come with it, and only on the page */
-let lake; export const lakeLand = T => lake ??= (async () => {
-  if (!T.lake) return; const { i, j, nx, nz } = T.lake, d = unpack({ nx, nz }, await get('height_lake.bin', 'bin')); for (let z = 0; z < nz; z++) T.data.set(d.subarray(z * nx, z * nx + nx), (j + z) * T.nx + i);
-})();
+let lake; export const lakeLand = (T, run) => lake ??= (async () => {
+  if (!T.lake) return; const { i, j, nx, nz } = T.lake, d = await run(unpacking({ nx, nz }, await get('height_lake.bin', 'bin'))); for (let z = 0; z < nz; z++) T.data.set(d.subarray(z * nx, z * nx + nx), (j + z) * T.nx + i);
+})().catch(e => { lake = null; throw e; });
 export function withHeight(t) {
   const { x0, z0, step, nx, nz, data } = t, fine = (t.fine ?? []).map(withHeight); // small pieces with more detail lie over the wide grid
   t.height = (x, z) => {

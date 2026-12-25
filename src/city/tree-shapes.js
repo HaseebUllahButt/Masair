@@ -17,11 +17,13 @@ export function spray(M, b, d, n, len, wide, col, ao, near, droop, roll) {
   const l = E.map(([t, w]) => P(t, w)), r = E.slice(1, -1).map(([t, w]) => P(t, -w * .92)); r.unshift(l[0]); r.push(l[l.length - 1]); for (let i = 0; i + 1 < E.length; i++) { M.tri(l[i], r[i + 1], l[i + 1]); if (i) M.tri(l[i], r[i], r[i + 1]); }
 }
 /** leaves of a whole crown. masses = [[x, y, z, rx, ry, rz], ...] */
-export function crown(M, R, masses, o, near) {
+export function crown(...a) { for (const w = growCrown(...a); !w.next().done;); }
+/** the same in parts, see core/parts.js */
+export function* growCrown(M, R, masses, o, near) {
   const { col, count, size, droop = .25, wide = 1, up = .35, core = .7, flat = .55 } = o; let y0 = 1e9, y1 = -1e9; for (const m of masses) { y0 = Math.min(y0, m[1] - m[4]); y1 = Math.max(y1, m[1] + m[4]); } const mid = [0, 1, 2].map(i => masses.reduce((s, m) => s + m[i], 0) / masses.length), tot = masses.reduce((s, m) => s + m[3] * m[5] + m[4] * (m[3] + m[5]) * .5, 0);
   const depth = (p, self) => { let k = 0; for (const m of masses) if (m !== self) { const e = Math.hypot((p[0] - m[0]) / m[3], (p[1] - m[1]) / m[4], (p[2] - m[2]) / m[5]); if (e < 1) k = Math.max(k, 1 - e); } return k; };
   if (core) for (const m of masses) { const s = R() * 9; for (const f of ICO) { const P = f.map(p => { const k = core * (1 + .2 * Math.sin(p[0] * 4 + s) * Math.cos(p[2] * 5 + s)); return [m[0] + p[0] * m[3] * k, m[1] + (p[1] < 0 ? p[1] * flat : p[1]) * m[4] * k, m[2] + p[2] * m[5] * k]; }), h = (f[0][1] + f[1][1] + f[2][1]) / 3; M.face(P, P.map(p => [p[0] * .5 + p[2] * .3, p[1] * .5]), mix(col[0], col[1], sat(.12 + h * .22)), [.34, .34, .34].map((a, i) => a + .3 * sat(f[i][1])), L.LEAF, 0, 0, 16); } }
-  const all = near ? count : Math.round(count * .2); for (const m of masses) { const n = Math.max(4, Math.round(all * (m[3] * m[5] + m[4] * (m[3] + m[5]) * .5) / tot)); for (let i = 0; i < n; i++) {
+  const all = near ? count : Math.round(count * .2); for (const m of masses) { const n = Math.max(4, Math.round(all * (m[3] * m[5] + m[4] * (m[3] + m[5]) * .5) / tot)); for (let i = 0; i < n; i++) { if (!(i & 15)) yield;
     const h = 1 - (i + .5) / n * 2, a = i * 2.39996 + R.in(-.35, .35), q = Math.sqrt(1 - h * h), u = [Math.cos(a) * q, h, Math.sin(a) * q], k = R.in(.74, 1.0), b = [m[0] + u[0] * m[3] * k, m[1] + (h < 0 ? h * flat : h) * m[4] * k, m[2] + u[2] * m[5] * k], in_ = depth(b, m); if (in_ > .34) continue;
     const out = norm([b[0] - mid[0], (b[1] - mid[1]) * .8 + .35, b[2] - mid[2]]), nr = norm([u[0] * .75 + out[0] * .6, u[1] * .7 + out[1] * .5 + .28, u[2] * .75 + out[2] * .6]), d = norm([u[0] + R.in(-.6, .6), u[1] * .5 + up + R.in(-.35, .3), u[2] + R.in(-.6, .6)]), t = sat((b[1] - y0) / (y1 - y0) * .62 + nr[1] * .3 + R.in(-.16, .16)), ao = sat(.46 + .54 * sat((b[1] - y0) / (y1 - y0) * 1.1 + .12) - in_ * .7);
     spray(M, b, d, nr, size * R.in(.75, 1.25) * (near ? 1 : 2.0), wide * (near ? 1 : 1.25), mix(col[0], col[1], t), ao, near, droop, R.in(-.5, .5)); } }

@@ -24,17 +24,18 @@ class Shape {
   leaf(x, y, z, r, a, tilt, c) { const N = [0, 1, 0], P = (u, v) => [x + Math.cos(a) * u - Math.sin(a) * v, y + tilt * (u + r) * .5, z + Math.sin(a) * u + Math.cos(a) * v], b = [this.v(P(-r, 0), N, c, 0), this.v(P(0, r * .5), N, c, 0), this.v(P(r, 0), N, c, 0), this.v(P(0, -r * .5), N, c, 0)]; this.i.push(b[0], b[1], b[2], b[0], b[2], b[3]); }
   geometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('sway', new THREE.Float32BufferAttribute(this.s, 1)); g.setIndex(this.i); return g; }
 }
-function shapes() {
+/** the shape of each kind, in parts (core/parts.js) */
+export function* shapes() {
   const a = new Shape(11), b = new Shape(12), c = new Shape(13), d = new Shape(14), e = new Shape(15), f = new Shape(16), T = 6.283;
-  for (let i = 0; i < 17; i++) { const R = a.R, r = .42 * Math.sqrt(R()), q = R() * T, h = 1.25 + R() * 1.0, k = R(), tip = a.blade(Math.cos(q) * r, Math.sin(q) * r, h, q + (R() - .5) * 1.4, .10 + R() * .34, .034 + R() * .02, [.035, .055, .020], k < .3 ? [.42, .33, .13] : [.17 + .1 * k, .25 + .06 * k, .055], 3, .85 + .3 * R()); if (i % 4 === 1) a.plume(tip, q, .26, .028, [.20, .105, .045], .2, 0); }
-  for (let i = 0; i < 15; i++) { const R = b.R, r = .3 * Math.sqrt(R()), q = R() * T; b.blade(Math.cos(q) * r, Math.sin(q) * r, .75 + R() * .75, q + (R() - .5), .45 + R() * .4, .022, [.050, .062, .022], [.36, .31, .13], 3, .85 + .3 * R()); }
-  for (let i = 0; i < 6; i++) { const R = b.R, r = .2 * Math.sqrt(R()), q = R() * T, tip = b.blade(Math.cos(q) * r, Math.sin(q) * r, 1.45 + R() * .5, q, .12 + R() * .12, .026, [.10, .11, .04], [.27, .23, .12], 2, 1, .25); b.feather(tip, q, .34 + R() * .12, .034, [.33, .26, .175], .45); }
-  for (let i = 0; i < 24; i++) { const R = c.R, r = .52 * Math.pow(R(), .7), q = R() * T, k = R(); c.blade(Math.cos(q) * r, Math.sin(q) * r, (.20 + R() * .32) * (1.15 - r * .7), q + (R() - .5), .4 + R() * .5, .020 + R() * .01, [.032, .055, .016], [.13 + .14 * k, .24 + .03 * k, .055], 2, .85 + .3 * R()); }
-  for (let i = 0; i < 12; i++) { const R = d.R, q = R() * T, r = .42 * Math.sqrt(R()); d.blade(Math.cos(q) * r, Math.sin(q) * r, .16 + R() * .16, q, .6, .024, [.032, .058, .018], [.10, .20, .05], 2); }
-  for (let i = 0; i < 11; i++) { const R = d.R, q = R() * T, r = .46 * Math.sqrt(R()), h = .20 + R() * .24, x = Math.cos(q) * r, z = Math.sin(q) * r, tip = d.blade(x, z, h, q, .2, .010, [.05, .09, .03], [.08, .15, .04], 1), N = [0, 1, 0], s = .038 + R() * .022; for (let k = 0; k < 5; k++) { const w = k / 5 * T + q, w2 = w + .55, P = (g, l, y) => [tip[0] + Math.cos(g) * l, tip[1] + y, tip[2] + Math.sin(g) * l], v0 = d.v([tip[0], tip[1] + .004, tip[2]], N, [2.0, 1.55, .25], h), v1 = d.v(P(w - .5, s, .016), N, [-1, -1, -1], h), v2 = d.v(P(w + .5, s, .016), N, [-1, -1, -1], h); void w2; d.i.push(v0, v1, v2); } }
-  for (let i = 0; i < 11; i++) { const R = e.R, k = R(); e.leaf((R() - .5) * 1.7, .012 + R() * .012, (R() - .5) * 1.7, .045 + R() * .035, R() * T, (R() - .4) * .5, k < .5 ? [.26, .13, .040] : k < .8 ? [.34, .21, .055] : [.16, .072, .030]); }
-  for (let i = 0; i < 9; i++) { const R = f.R, x = (R() - .5) * 2.2, z = (R() - .5) * 2.2, r = .12 + R() * .13, q = R() * T, N = [0, 1, 0], g = [.045 + .03 * R(), .115 + .04 * R(), .035], m = f.v([x, .012, z], N, g.map(v => v * .8), 0); let last = null; for (let k = 0; k <= 7; k++) { const w = q + .25 + k / 7 * 5.8, n = f.v([x + Math.cos(w) * r, .018, z + Math.sin(w) * r], N, g, 0); if (last != null) f.i.push(m, n, last); last = n; } if (i % 4 === 0) f.plume([x, .02, z], q, .10, .05, [.85, .42, .55], .1); }
-  return [a, b, c, d, e, f].map(s => s.geometry());
+  yield; for (let i = 0; i < 17; i++) { const R = a.R, r = .42 * Math.sqrt(R()), q = R() * T, h = 1.25 + R() * 1.0, k = R(), tip = a.blade(Math.cos(q) * r, Math.sin(q) * r, h, q + (R() - .5) * 1.4, .10 + R() * .34, .034 + R() * .02, [.035, .055, .020], k < .3 ? [.42, .33, .13] : [.17 + .1 * k, .25 + .06 * k, .055], 3, .85 + .3 * R()); if (i % 4 === 1) a.plume(tip, q, .26, .028, [.20, .105, .045], .2, 0); }
+  yield; for (let i = 0; i < 15; i++) { const R = b.R, r = .3 * Math.sqrt(R()), q = R() * T; b.blade(Math.cos(q) * r, Math.sin(q) * r, .75 + R() * .75, q + (R() - .5), .45 + R() * .4, .022, [.050, .062, .022], [.36, .31, .13], 3, .85 + .3 * R()); }
+  yield; for (let i = 0; i < 6; i++) { const R = b.R, r = .2 * Math.sqrt(R()), q = R() * T, tip = b.blade(Math.cos(q) * r, Math.sin(q) * r, 1.45 + R() * .5, q, .12 + R() * .12, .026, [.10, .11, .04], [.27, .23, .12], 2, 1, .25); b.feather(tip, q, .34 + R() * .12, .034, [.33, .26, .175], .45); }
+  yield; for (let i = 0; i < 24; i++) { const R = c.R, r = .52 * Math.pow(R(), .7), q = R() * T, k = R(); c.blade(Math.cos(q) * r, Math.sin(q) * r, (.20 + R() * .32) * (1.15 - r * .7), q + (R() - .5), .4 + R() * .5, .020 + R() * .01, [.032, .055, .016], [.13 + .14 * k, .24 + .03 * k, .055], 2, .85 + .3 * R()); }
+  yield; for (let i = 0; i < 12; i++) { const R = d.R, q = R() * T, r = .42 * Math.sqrt(R()); d.blade(Math.cos(q) * r, Math.sin(q) * r, .16 + R() * .16, q, .6, .024, [.032, .058, .018], [.10, .20, .05], 2); }
+  yield; for (let i = 0; i < 11; i++) { const R = d.R, q = R() * T, r = .46 * Math.sqrt(R()), h = .20 + R() * .24, x = Math.cos(q) * r, z = Math.sin(q) * r, tip = d.blade(x, z, h, q, .2, .010, [.05, .09, .03], [.08, .15, .04], 1), N = [0, 1, 0], s = .038 + R() * .022; for (let k = 0; k < 5; k++) { const w = k / 5 * T + q, w2 = w + .55, P = (g, l, y) => [tip[0] + Math.cos(g) * l, tip[1] + y, tip[2] + Math.sin(g) * l], v0 = d.v([tip[0], tip[1] + .004, tip[2]], N, [2.0, 1.55, .25], h), v1 = d.v(P(w - .5, s, .016), N, [-1, -1, -1], h), v2 = d.v(P(w + .5, s, .016), N, [-1, -1, -1], h); void w2; d.i.push(v0, v1, v2); } }
+  yield; for (let i = 0; i < 11; i++) { const R = e.R, k = R(); e.leaf((R() - .5) * 1.7, .012 + R() * .012, (R() - .5) * 1.7, .045 + R() * .035, R() * T, (R() - .4) * .5, k < .5 ? [.26, .13, .040] : k < .8 ? [.34, .21, .055] : [.16, .072, .030]); }
+  yield; for (let i = 0; i < 9; i++) { const R = f.R, x = (R() - .5) * 2.2, z = (R() - .5) * 2.2, r = .12 + R() * .13, q = R() * T, N = [0, 1, 0], g = [.045 + .03 * R(), .115 + .04 * R(), .035], m = f.v([x, .012, z], N, g.map(v => v * .8), 0); let last = null; for (let k = 0; k <= 7; k++) { const w = q + .25 + k / 7 * 5.8, n = f.v([x + Math.cos(w) * r, .018, z + Math.sin(w) * r], N, g, 0); if (last != null) f.i.push(m, n, last); last = n; } if (i % 4 === 0) f.plume([x, .02, z], q, .10, .05, [.85, .42, .55], .1); }
+  const all = []; for (const s of [a, b, c, d, e, f]) { yield; all.push(s.geometry()); } return all;
 }
 const BLOOM = [[.90, .84, .72], [.86, .62, .10], [.62, .16, .30], [.46, .30, .66], [.86, .33, .10]];
 
@@ -61,9 +62,9 @@ function material(ctx) {
 
 /** sets of plants by name: Float32Array [kind, x, y, z, size, turn, tone, ...]. Only what is near is drawn. */
 export class Plants {
-  constructor(ctx, group, caps = [520, 620, 5200, 1500, 900, 60]) {
+  constructor(ctx, group, shapes, caps = [520, 620, 5200, 1500, 900, 60]) {
     this.sets = new Map(); this.at = new THREE.Vector3(1e9, 0, 0); this.look = new THREE.Vector3(); this.dirty = true; const mat = material(ctx), k = [.45, .7, 1, 1][ctx.quality.level]; this.far = [150, 125, 38 + 14 * k, 42 + 14 * k, 30, 60];
-    this.mesh = shapes().map((g, i) => { const m = new THREE.InstancedMesh(g, mat, Math.round(caps[i] * k)); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = i < 2; m.name = 'plants ' + Object.keys(KIND)[i]; m.userData.background = true; if (i < 2) m.layers.enable(MIRROR); group.add(m); return m; });
+    this.mesh = shapes.map((g, i) => { const m = new THREE.InstancedMesh(g, mat, Math.round(caps[i] * k)); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = i < 2; m.name = 'plants ' + Object.keys(KIND)[i]; m.userData.background = true; if (i < 2) m.layers.enable(MIRROR); group.add(m); return m; });
   }
   set(name, a) { if (a?.length) this.sets.set(name, a); else if (!this.sets.delete(name)) return; this.dirty = true; }
   update(p, dir) {
@@ -77,14 +78,14 @@ export class Plants {
 }
 
 /** clumps of reeds, grass and flowers for the bank round a stop. free(x, z) = nothing stands there */
-export function bankPlants(stop, gauge, height, free, seed) {
+export function* bankPlants(stop, gauge, height, free, seed) {
   const R = rnd(seed), out = [], put = (k, x, z, s, y) => out.push(k, x, y ?? height(x, z), z, s, R() * 6.283, R());
   const beds = []; // reeds grow in beds of very different size, with open water between them
-  for (let i = 0; i < 5000 && beds.length < 60; i++) { const a = R() * 6.283, d = 9 + R() * 105, x = stop.ex + Math.cos(a) * d, z = stop.ez + Math.sin(a) * d, sd = gauge(x, z); if (sd > .5 || sd < -5 || beds.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 5.5)) continue; const f = (x - stop.ex) * stop.lx + (z - stop.ez) * stop.lz; if (!free(x, z)) continue; beds.push([x, z, (f > 0 && d < 24 ? .9 : 1.3) + R() * R() * 5]); }
+  for (let i = 0; i < 5000 && beds.length < 60; i++) { if (!(i & 63)) yield; const a = R() * 6.283, d = 9 + R() * 105, x = stop.ex + Math.cos(a) * d, z = stop.ez + Math.sin(a) * d, sd = gauge(x, z); if (sd > .5 || sd < -5 || beds.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 5.5)) continue; const f = (x - stop.ex) * stop.lx + (z - stop.ez) * stop.lz; if (!free(x, z)) continue; beds.push([x, z, (f > 0 && d < 24 ? .9 : 1.3) + R() * R() * 5]); }
   for (const [u, v, r] of BEDS[stop.id]) beds.push([...stop.at(u, v), r]);
-  for (const [x, z, r] of beds) for (let i = 0, n = Math.round(4 + r * r * 1.5); i < n; i++) { const a = R() * 6.283, q = Math.sqrt(R()) * r, px = x + Math.cos(a) * q * 1.3, pz = z + Math.sin(a) * q, sd = gauge(px, pz); if (sd > 1.4 || sd < -6.5 || !free(px, pz)) continue; put(KIND.reed, px, pz, (.75 + R() * .5) * (1.12 - q / r * .35), Math.max(height(px, pz), 26.5)); }
+  for (const [x, z, r] of beds) for (let i = (yield, 0), n = Math.round(4 + r * r * 1.5); i < n; i++) { const a = R() * 6.283, q = Math.sqrt(R()) * r, px = x + Math.cos(a) * q * 1.3, pz = z + Math.sin(a) * q, sd = gauge(px, pz); if (sd > 1.4 || sd < -6.5 || !free(px, pz)) continue; put(KIND.reed, px, pz, (.75 + R() * .5) * (1.12 - q / r * .35), Math.max(height(px, pz), 26.5)); }
   for (const [x, z, r] of beds) if (R() < .5) for (let i = 0; i < 3; i++) { const a = R() * 6.283, px = x + Math.cos(a) * (r + 1.4), pz = z + Math.sin(a) * (r + 1.4); if (gauge(px, pz) < -2.2 && free(px, pz)) put(KIND.pads, px, pz, .8 + R() * .5, 27.32); }
-  for (let i = 0; i < 12000; i++) { const a = R() * 6.283, d = 5 + Math.pow(R(), .8) * 80, x = stop.ex + Math.cos(a) * d, z = stop.ez + Math.sin(a) * d, sd = gauge(x, z); if (sd < 1.2 || !free(x, z)) continue; const patch = Math.sin(x * .21) + Math.sin(z * .17 + 2) + Math.sin((x + z) * .09), k = R();
+  for (let i = 0; i < 12000; i++) { if (!(i & 63)) yield; const a = R() * 6.283, d = 5 + Math.pow(R(), .8) * 80, x = stop.ex + Math.cos(a) * d, z = stop.ez + Math.sin(a) * d, sd = gauge(x, z); if (sd < 1.2 || !free(x, z)) continue; const patch = Math.sin(x * .21) + Math.sin(z * .17 + 2) + Math.sin((x + z) * .09), k = R();
     if (sd < 9 && patch > .2 && k < .22) put(KIND.kans, x, z, .75 + R() * .5); else if (patch > 1.0 && k < .5) put(KIND.flower, x, z, .8 + R() * .6); else if (k < .9) put(KIND.tuft, x, z, (.7 + R() * .8) * (sd < 6 ? 1.25 : 1)); else put(KIND.litter, x, z, .9 + R() * .4); }
   // leaves under the old tree and along the foot of the wall
   for (let i = 0; i < 46; i++) { const w = stop.wall, [tu, tv] = TREE_AT[stop.id], u = i < 30 ? tu + (R() - .5) * 11 : w.from + R() * (w.to - w.from), v = i < 30 ? tv + (R() - .3) * 5.4 : -.95 - R() * .4; if (u < w.from + 1 || u > w.to - 1 || v > -.95 || v < -w.deep + 1) continue; const [x, z] = stop.at(u, v); put(KIND.litter, x, z, .55 + R() * .5, stop.top + .004); }
@@ -92,9 +93,9 @@ export function bankPlants(stop, gauge, height, free, seed) {
 }
 
 /** reeds and silver grass along a stretch of shore, in pieces: calls set(name, list) */
-export function shorePlants(set, box, gauge, height, free) {
+export function* shorePlants(set, box, gauge, height, free) {
   const R = rnd(977), cells = new Map(), [x0, z0, x1, z1] = box, put = (k, x, z, s) => { const id = Math.floor(x / 48) + '_' + Math.floor(z / 48); (cells.get(id) ?? cells.set(id, []).get(id)).push(k, x, Math.max(height(x, z), 26.5), z, s, R() * 6.283, R()); };
-  for (let i = 0; i < 26000; i++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), sd = gauge(x, z); if (sd < -5 || sd > 11 || !free(x, z)) continue; const bed = Math.sin(x * .11 + z * .07) + Math.sin(z * .23 - x * .05 + 1) + Math.sin((x - z) * .043);
+  for (let i = 0; i < 26000; i++) { if (!(i & 63)) yield; const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), sd = gauge(x, z); if (sd < -5 || sd > 11 || !free(x, z)) continue; const bed = Math.sin(x * .11 + z * .07) + Math.sin(z * .23 - x * .05 + 1) + Math.sin((x - z) * .043);
     if (sd < 1.2) { if (bed > .7 && sd > -4.4) put(KIND.reed, x, z, .8 + R() * .5); } else if (bed > .1 && R() < .5) put(KIND.kans, x, z, .75 + R() * .55); else if (R() < .5) put(KIND.tuft, x, z, .9 + R() * .8); }
   for (const [id, a] of cells) set('shore ' + id, new Float32Array(a));
 }

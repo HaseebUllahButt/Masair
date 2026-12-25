@@ -138,10 +138,10 @@ async function start() {
     if (f === 'createTraffic') { extras.push([f,await trafficJob]); continue; }
     if (f === 'createHills') { extras.push([f,await hills]); continue; }
     if (f === 'createLake' && streamed && P.z > -7600) {
-      // The lake is invisible until z=-8550. Avoid building its woods at the start.
-      let pending = false;
+      // The lake is invisible until z=-8450. Avoid building its woods at the start.
+      let pending = true; ctx.started.then(() => { pending = false; }); // never beside the start itself
       extras.push(['approach', { update() {
-        if (pending || ride.pos.z > -6000) return;
+        if (pending || ride.pos.z > -4500) return; // some 4 km before it: it is made in very small parts
         pending = true;
         EXTRAS[path]().then(m => m[f](ctx,{ride,ground,route,rig,background:true}))
           .then(lake => extras.push([f,lake])).catch(e => { window.rideLoad.fail(); console.error(f,e); setTimeout(() => { pending = false; }, 5000); }); // no connection: again a little later
@@ -167,7 +167,7 @@ async function start() {
     return [ground.ready(reach ? reach + (ctx.startAhead ?? 40) : undefined), !city || city.ready(ride.pos, reach) && (!reach || city.whole(ahead, reach))];
   }
   function checkStart() {
-    const water = ride.pos.z > -8550 || !!ctx.lake;
+    const water = ride.pos.z > -8450 || !!ctx.lake;
     const [road, streets] = there(ctx.startReach);
     if (!road || !streets || !water) {
       const n = (road ? 40 : 0) + (streets ? 35 : 0) + (water ? 20 : 0);

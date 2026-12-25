@@ -9,23 +9,23 @@ export const MIRROR = 8; // the layer of all that the water mirrors
 export const BOX = [3990, -13230, 3400];
 
 /** wave slopes (red, green) and slow patches (blue), one tile that repeats without a seam */
-function waves(renderer) {
+function* waves(renderer) {
   const N = 256, d = new Uint8Array(N * N * 4), H = new Float32Array(N * N), B = new Float32Array(N * N); let s = 71; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
-  const add = (F, n, lo, hi, pow, ax) => { for (let i = 0; i < n; i++) { const k = lo + (hi - lo) * R(), a = (ax ?? 0) + (R() - .5) * (ax == null ? 6.283 : 2.0), kx = Math.round(Math.cos(a) * k), ky = Math.round(Math.sin(a) * k), l = Math.hypot(kx, ky) || 1, m = Math.pow(l, -pow), ph = R() * 6.283; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) F[y * N + x] += m * Math.sin((kx * x + ky * y) / N * 6.2832 + ph); } };
-  add(H, 46, 2, 22, 1.25, .7); add(B, 14, 1, 5, 1);
+  const wave = new Float64Array(N), add = function* (F, n, lo, hi, pow, ax) { for (let i = 0; i < n; i++) { const k = lo + (hi - lo) * R(), a = (ax ?? 0) + (R() - .5) * (ax == null ? 6.283 : 2.0), kx = Math.round(Math.cos(a) * k), ky = Math.round(Math.sin(a) * k), l = Math.hypot(kx, ky) || 1, m = Math.pow(l, -pow), ph = R() * 6.283; for (let k = 0; k < N; k++) wave[k] = m * Math.sin(k / N * 6.283185307 + ph); /* the wave repeats: N steps are all it has */ yield; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) F[y * N + x] += wave[kx * x + ky * y & N - 1]; } };
+  yield* add(H, 46, 2, 22, 1.25, .7); yield* add(B, 14, 1, 5, 1); yield;
   let big = 0; for (const h of B) big = Math.max(big, Math.abs(h)); const g = []; let sum = 0;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N], b = H[(y + 1) % N * N + x] - H[(y + N - 1) % N * N + x]; g.push(a, b); sum += a * a + b * b; }
-  const k = 1 / Math.sqrt(sum / (N * N)); // the mean square slope is now one: shaders scale it
-  for (let i = 0; i < N * N; i++) { d[i * 4] = Math.max(0, Math.min(255, 127.5 + g[i * 2] * k * 42)); d[i * 4 + 1] = Math.max(0, Math.min(255, 127.5 + g[i * 2 + 1] * k * 42)); d[i * 4 + 2] = 127.5 + B[i] / big * 127; d[i * 4 + 3] = 255; }
+  for (let y = 0; y < N; y++) for (let x = (y & 31 || (yield), 0); x < N; x++) { const a = H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N], b = H[(y + 1) % N * N + x] - H[(y + N - 1) % N * N + x]; g.push(a, b); sum += a * a + b * b; }
+  yield; const k = 1 / Math.sqrt(sum / (N * N)); // the mean square slope is now one: shaders scale it
+  for (let i = 0; i < N * N; i++) { if (!(i & 8191)) yield; d[i * 4] = Math.max(0, Math.min(255, 127.5 + g[i * 2] * k * 42)); d[i * 4 + 1] = Math.max(0, Math.min(255, 127.5 + g[i * 2 + 1] * k * 42)); d[i * 4 + 2] = 127.5 + B[i] / big * 127; d[i * 4 + 3] = 255; }
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
 }
 
-export async function createWater(ctx) {
+export async function createWater(ctx, run) {
   const { renderer, scene } = ctx, U = ctx.sky.dome.material.uniforms, low = ctx.quality.level === 0;
   const img = await createImageBitmap(await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/core/lake.png')).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const shore = new THREE.Texture(img); shore.flipY = false; shore.format = THREE.RedFormat; shore.generateMipmaps = false; shore.minFilter = shore.magFilter = THREE.LinearFilter; shore.colorSpace = THREE.NoColorSpace; shore.needsUpdate = true;
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
-  const m4 = new THREE.Matrix4(), uniforms = { tShore: { value: shore }, tWave: { value: waves(renderer) }, tSky: U.tSky, tNight: U.tNight, tMirror: { value: rt.texture }, mirrorM: { value: m4 }, mirror: { value: 0 }, fov: { value: new THREE.Vector2(1.2, 1.9) }, time: ctx.uniforms.time, night: ctx.uniforms.night, lamps: ctx.uniforms.lamps };
+  const tWave = await run(waves(renderer)), m4 = new THREE.Matrix4(), uniforms = { tShore: { value: shore }, tWave: { value: tWave }, tSky: U.tSky, tNight: U.tNight, tMirror: { value: rt.texture }, mirrorM: { value: m4 }, mirror: { value: 0 }, fov: { value: new THREE.Vector2(1.2, 1.9) }, time: ctx.uniforms.time, night: ctx.uniforms.night, lamps: ctx.uniforms.lamps };
   const mat = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: true, toneMapped: false, fog: false,
     vertexShader: `varying vec3 W; void main() { W = position; gl_Position = projectionMatrix * viewMatrix * vec4( W, 1.0 ); }`,
     fragmentShader: /* glsl */`precision highp float; varying vec3 W; uniform sampler2D tShore, tWave, tSky, tNight, tMirror; uniform mat4 mirrorM; uniform float mirror, time, lamps; uniform vec2 fov;

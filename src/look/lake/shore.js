@@ -9,17 +9,26 @@ const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.54
 const value = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 
 /** metres to the shore, below zero in the water; answers only within 32 m, then it stays there */
-export function shoreGauge(image) {
-  const c = document.createElement('canvas'), n = c.width = c.height = image.width; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(image, 0, 0); const px = g.getImageData(0, 0, n, n).data, d = new Uint8Array(n * n); for (let i = 0; i < d.length; i++) d[i] = px[i * 4];
+export function* shoreGauge(image) {
+  const c = document.createElement('canvas'), n = image.width, H = 64, d = new Uint8Array(n * n); c.width = n; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.globalCompositeOperation = 'copy';
+  for (let y = 0; y < n; y += H) { const h = Math.min(H, n - y); g.drawImage(image, 0, y, n, h, 0, 0, n, h); const px = g.getImageData(0, 0, n, h).data; for (let i = 0, o = y * n; i < n * h; i++) d[o + i] = px[i * 4]; yield; }
   return (x, z) => { const u = (x - BOX[0]) / BOX[2] * n - .5, v = (z - BOX[1]) / BOX[2] * n - .5; if (u < 0 || v < 0 || u >= n - 1 || v >= n - 1) return 32; const i = u | 0, j = v | 0, f = u - i, h = v - j, k = j * n + i; return ((d[k] * (1 - f) + d[k + 1] * f) * (1 - h) + (d[k + n] * (1 - f) + d[k + n + 1] * f) * h - 128) / 4; };
 }
 
-export function createFarLand(ctx, group, gauge) {
+/** computeVertexNormals() of three.js in parts, with the same numbers */
+function* normals(g) {
+  const p = g.attributes.position.array, I = g.index.array, n = new Float32Array(p.length);
+  for (let t = 0; t < I.length; t += 3) { if (t % 6144 === 0) yield; const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = p[c] - p[b], uy = p[c + 1] - p[b + 1], uz = p[c + 2] - p[b + 2], vx = p[a] - p[b], vy = p[a + 1] - p[b + 1], vz = p[a + 2] - p[b + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [a, b, c]) { n[k] += x; n[k + 1] += y; n[k + 2] += z; } }
+  for (let i = 0; i < n.length; i += 3) { if (i % 12288 === 0) yield; const k = 1 / (Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1); n[i] *= k; n[i + 1] *= k; n[i + 2] *= k; }
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); yield;
+}
+
+export function* createFarLand(ctx, group, gauge) {
   const T = ctx.terrain, st = 48, x0 = 2600, z0 = -14900, nx = 146, nz = 118, view = ctx.quality.view, pos = [], col = [], idx = [], c = new THREE.Color(), at = new Int32Array(nx * nz).fill(-1);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * st, z = z0 + j * st, y = T.height(x, z); at[j * nx + i] = pos.length / 3; pos.push(x, y < LEVEL - .5 && gauge(x, z) < 6 ? LEVEL - 4 : y - 1.4, z);
+  for (let j = 0; j < nz; j++, yield) for (let i = 0; i < nx; i++) { const x = x0 + i * st, z = z0 + j * st, y = T.height(x, z); at[j * nx + i] = pos.length / 3; pos.push(x, y < LEVEL - .5 && gauge(x, z) < 6 ? LEVEL - 4 : y - 1.4, z);
     const a = value(x / 210, z / 210), b = value(x / 90 + 9, z / 90); c.setRGB(.075 + .05 * a + .03 * b, .115 + .035 * b, .040 + .012 * a); col.push(c.r, c.g, c.b); }
-  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = at[j * nx + i], b = a + 1, d = a + nx, e = d + 1; if ([a, b, d, e].every(k => pos[k * 3 + 1] < LEVEL - 3)) continue; idx.push(a, d, b, b, d, e); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  for (let j = 0; j < nz - 1; j++, yield) for (let i = 0; i < nx - 1; i++) { const a = at[j * nx + i], b = a + 1, d = a + nx, e = d + 1; if ([a, b, d, e].every(k => pos[k * 3 + 1] < LEVEL - 3)) continue; idx.push(a, d, b, b, d, e); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); yield* normals(g);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = s => { s.uniforms.rimAt = { value: view * .86 };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform float rimAt;').replace('#include <clipping_planes_fragment>', 'if ( distance( vAt.xz, cameraPosition.xz ) < rimAt ) discard;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= 1.9;'); };
@@ -38,11 +47,11 @@ function treeShape(masses, trunk, seed, spire) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('shade', new THREE.Float32BufferAttribute(c.filter((_, i) => i % 3 === 0), 1)); g.computeVertexNormals(); return g;
 }
 // each kind twice: as seen from near, and one lump for the far bank
-const SHAPES = () => [
-  [treeShape([[-1.7, 4.6, .3, 2.1, 1.7, 2.0], [1.7, 5.0, -.4, 2.1, 1.8, 2.0], [.1, 6.5, .2, 2.4, 1.9, 2.3], [.3, 4.2, 1.7, 1.8, 1.3, 1.6]], [.3, 4], 3), treeShape([[0, 5.3, 0, 3.4, 2.9, 3.2]], [.3, 4], 4)],
-  [treeShape([[-.7, 6.2, .3, 1.5, 2.0, 1.5], [.8, 8.0, -.3, 1.5, 2.1, 1.4], [-.1, 10.0, .1, 1.2, 1.9, 1.2]], [.25, 7], 5), treeShape([[0, 8, 0, 1.7, 3.9, 1.6]], [.25, 7], 6)],
-  [treeShape([], [.2, 2], 7, 9.5), treeShape([[0, 4.2, 0, 1.6, 5.4, 1.6]], [.2, 2], 8)],
-  [treeShape([[0, 1.1, 0, 1.7, 1.2, 1.5], [1.6, .9, .7, 1.2, .95, 1.1]], [.05, .3], 9), treeShape([[.5, 1.0, .3, 2.1, 1.2, 1.7]], [.05, .3], 10)],
+const SHAPES = [
+  [[[[-1.7, 4.6, .3, 2.1, 1.7, 2.0], [1.7, 5.0, -.4, 2.1, 1.8, 2.0], [.1, 6.5, .2, 2.4, 1.9, 2.3], [.3, 4.2, 1.7, 1.8, 1.3, 1.6]], [.3, 4], 3], [[[0, 5.3, 0, 3.4, 2.9, 3.2]], [.3, 4], 4]],
+  [[[[-.7, 6.2, .3, 1.5, 2.0, 1.5], [.8, 8.0, -.3, 1.5, 2.1, 1.4], [-.1, 10.0, .1, 1.2, 1.9, 1.2]], [.25, 7], 5], [[[0, 8, 0, 1.7, 3.9, 1.6]], [.25, 7], 6]],
+  [[[], [.2, 2], 7, 9.5], [[[0, 4.2, 0, 1.6, 5.4, 1.6]], [.2, 2], 8]],
+  [[[[0, 1.1, 0, 1.7, 1.2, 1.5], [1.6, .9, .7, 1.2, .95, 1.1]], [.05, .3], 9], [[[.5, 1.0, .3, 2.1, 1.2, 1.7]], [.05, .3], 10]],
 ];
 export function woodMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, metalness: 0, flatShading: false }); m.name = 'woods';
@@ -60,21 +69,21 @@ export function woodMaterial() {
 }
 
 /** free(x, z) = nothing else claims this spot. Every tree is [shape, x, y, z, size, turn, tone] */
-export async function createWoods(ctx, group, gauge, pause, free) {
+export function* createWoods(ctx, group, gauge, free) {
   const T = ctx.terrain, R = rnd(816), list = [];
   const put = (k, x, z, s) => { const y = T.height(x, z); if (y >= LEVEL + .25) list.push([k, x, y - .15, z, s, R() * 6.283, R()]); };
   // denser in some places than in others: groves, open meadows between them
   for (let x = BOX[0] - 260; x < BOX[0] + BOX[2] + 500; x += 13) {
-    if (pause && (x - BOX[0] + 260) % (13*8) === 0) await pause();
-    for (let z = BOX[1] - 200; z < BOX[1] + BOX[2] + 160; z += 13) {
+    for (let z = BOX[1] - 200, i = 0; z < BOX[1] + BOX[2] + 160; z += 13) { if (!(++i & 15)) yield;
     const a = x + (R() - .5) * 11, b = z + (R() - .5) * 11, sd = gauge(a, b); if (sd < 4) continue; const near = sd < 31.5, grove = value(a / 95, b / 95) * .65 + value(a / 38 + 5, b / 38) * .35;
     if (a > 4275 && a < 4350 && b > -11275 && b < -11015) continue; const want = near ? (grove > .34 ? .92 : .34) : grove > .55 ? .30 : .02; if (R() > want || !free(a, b)) continue;
     const kind = value(a / 60 + 31, b / 60), r = R(); put(sd < 7.5 || r < .16 ? 3 : kind > .62 ? (r < .75 ? 1 : 0) : kind < .3 ? (r < .5 ? 2 : 0) : r < .8 ? 0 : 1, a, b, .95 + R() * .85);
   }
   }
-  for (let x = 4280; x < 4346; x += 6.5) for (let z = -11265; z < -11025; z += 6.5) { const a = x + (R() - .5) * 5, b = z + (R() - .5) * 5, sd = gauge(a, b); if (sd < 1.6) continue; const r = R(); put(sd < 4 ? 3 : r < .22 ? 2 : r < .40 ? 1 : 0, a, b, 1.0 + R() * .75); } // the narrow point north of the west stop is all wood
-  const mat = woodMaterial(), n = list.length, kinds = SHAPES(), sets = kinds.map((g, k) => g.map((geo, far) => { const m = new THREE.InstancedMesh(geo, mat, list.filter(t => t[0] === k).length); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 3), 3); m.count = 0; m.name = 'woods'; m.userData.background = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.layers.enable(MIRROR); group.add(m); return m; }));
-  const M = new Float32Array(n * 16), C = new Float32Array(n * 3); list.forEach((t, i) => { const [k, x, y, z, s, a, h] = t, c = Math.cos(a) * s, q = Math.sin(a) * s, o = i * 16; M[o] = c; M[o + 2] = -q; M[o + 5] = s * (.88 + h * .3); M[o + 8] = q; M[o + 10] = c; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1; C.set(k === 1 ? [.125 + .06 * h, .170 + .05 * h, .085] : k === 2 ? [.050 + .03 * h, .115 + .04 * h, .045] : [.095 + .085 * h, .165 + .06 * h, .050 + .02 * (1 - h)], i * 3); });
+  for (let x = 4280; x < 4346; x += 6.5, yield) for (let z = -11265; z < -11025; z += 6.5) { const a = x + (R() - .5) * 5, b = z + (R() - .5) * 5, sd = gauge(a, b); if (sd < 1.6) continue; const r = R(); put(sd < 4 ? 3 : r < .22 ? 2 : r < .40 ? 1 : 0, a, b, 1.0 + R() * .75); } // the narrow point north of the west stop is all wood
+  yield; const mat = woodMaterial(), n = list.length, counts = [0, 0, 0, 0], sets = []; for (const t of list) counts[t[0]]++;
+  for (let k = 0; k < SHAPES.length; k++) { const pair = []; for (const form of SHAPES[k]) { yield; const m = new THREE.InstancedMesh(treeShape(...form), mat, counts[k]); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 3), 3); m.count = 0; m.name = 'woods'; m.userData.background = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.layers.enable(MIRROR); group.add(m); pair.push(m); } sets.push(pair); }
+  const M = new Float32Array(n * 16), C = new Float32Array(n * 3); for (let i = 0; i < n; i++) { if (!(i & 511)) yield; const [k, x, y, z, s, a, h] = list[i], c = Math.cos(a) * s, q = Math.sin(a) * s, o = i * 16; M[o] = c; M[o + 2] = -q; M[o + 5] = s * (.88 + h * .3); M[o + 8] = q; M[o + 10] = c; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1; C.set(k === 1 ? [.125 + .06 * h, .170 + .05 * h, .085] : k === 2 ? [.050 + .03 * h, .115 + .04 * h, .045] : [.095 + .085 * h, .165 + .06 * h, .050 + .02 * (1 - h)], i * 3); }
   const at = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), near = [240, 330, 420, 600][ctx.quality.level];
   return { sets, list, count: n,
     /** only what stands in the wide field of view is handed to the graphics card, far trees as one lump each */
