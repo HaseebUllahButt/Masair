@@ -23,13 +23,13 @@ export function buildBike(ctx) {
   const root = buildHeroBike(), rider = buildHeroRider(), get = n => root.getObjectByName(n), fork = get('fork'), wf = get('wheel_front'), wr = get('wheel_rear'), needles = [get('needle_speed'), get('needle_rev')], mirrors = [get('mirror_left'), get('mirror_right')]; root.name = 'rider bike';
   const suit = rider.getObjectByName('suit'), gloves = rider.getObjectByName('gloves'), bones = JOINTS.map(j => rider.getObjectByName(j.name)), arms = JOINTS.map((j, i) => [j, bones[i]]).filter(([j]) => /hand|lower_arm/.test(j.name)), at0 = JOINTS.map(j => new THREE.Vector3(...j.start)); root.add(rider);
   gloves.material = leather(gloves.material);
-  const live = ctx.quality.mirrors, rear = live ? new THREE.WebGLRenderTarget(384, 192, { type: THREE.HalfFloatType, samples: 2 }) : null;
+  const live = ctx.quality.mirrors, WIDE = 384, TALL = 192, rears = live ? [1, -1].map(() => new THREE.WebGLRenderTarget(WIDE / 2, TALL, { type: THREE.HalfFloatType, samples: 2 })) : null; // one small picture for each mirror
   for (const m of mirrors) {
-    if (!m) continue; const s = m.userData.side; m.material = live ? new THREE.MeshBasicMaterial({ map: rear.texture, color: 0xd8dde2, toneMapped: false, fog: false }) : new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.03, metalness: 1 }); m.userData.ghost = true;
-    m.geometry = m.geometry.clone(); const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = uv.getX(i) * 2 - 1, y = uv.getY(i) * 2 - 1; uv.setXY(i, 0.5 - s * 0.20 - x * 0.24, 0.56 + y * 0.42); }
+    if (!m) continue; const s = m.userData.side; m.material = live ? new THREE.MeshBasicMaterial({ map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, toneMapped: false, fog: false }) : new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.03, metalness: 1 }); m.userData.ghost = true;
+    m.geometry = m.geometry.clone(); const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = uv.getX(i) * 2 - 1, y = uv.getY(i) * 2 - 1; uv.setXY(i, 0.5 - x * 0.48, 0.56 + y * 0.42); }
   }
   root.traverse(o => { if (o.isMesh) { o.castShadow = !mirrors.includes(o) && !/needle/.test(o.name); o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
-  const back = new THREE.PerspectiveCamera(38, 2, 0.3, 130); back.layers.enable(ctx.dynamicLayer); const ax = new THREE.Vector3(0, Math.cos(RAKE), Math.sin(RAKE)), q = new THREE.Quaternion(), v = new THREE.Vector3(), low = new THREE.Vector3(); let tick = 0, shown = 0, skip = null, mode = 'fp', loose = false;
+  const back = new THREE.PerspectiveCamera(38, 2, 0.3, 130); back.layers.enable(ctx.dynamicLayer); back.name = 'rear'; const ax = new THREE.Vector3(0, Math.cos(RAKE), Math.sin(RAKE)), q = new THREE.Quaternion(), v = new THREE.Vector3(), low = new THREE.Vector3(); let tick = 0, shown = 0, turn = 0, skip = null, mode = 'fp', loose = false;
   const steer = angle => {
     fork.quaternion.setFromAxisAngle(ax, -angle); if (loose) return; q.setFromAxisAngle(ax, -angle);
     // hands stay on the grips; the forearm turns with them round the elbow end
@@ -41,11 +41,11 @@ export function buildBike(ctx) {
     setMode(m) { mode = m; see(); },
     /** in a fall the rider leaves the bike: the parts are then placed by crash.js */
     loosen(on) { loose = on; if (on) ctx.scene.add(rider); else { root.add(rider); bones.forEach((b, i) => { b.position.copy(at0[i]); b.quaternion.identity(); }); } see(); },
-    /** what the mirrors show: a small picture of the road behind, renewed every third frame */
+    /** what the mirrors show: the road behind. They take turns, each is renewed every sixth frame or so: half the work in one frame */
     update(s) {
-      if (!live || loose) return; tick++; if (tick > 4 && (ctx.sunRig.frame % 2 === 1 || tick - shown < 6)) return; if (ctx.lake?.drew && tick - shown < 14) { ctx.rearWaits = true; return; } ctx.rearWaits = false; shown = tick; // the lake's reflection and these never come in one frame
-      const r = ctx.renderer, sh = r.shadowMap.autoUpdate, fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); back.position.set(s.px - fx * 0.2, s.py + 1.32, s.pz - fz * 0.2); back.lookAt(s.px - fx * 20, s.py + 1.1 - Math.sin(s.pitch) * 20, s.pz - fz * 20); back.updateMatrixWorld();
-      root.visible = false; skip ??= ctx.scene.children.filter(c => ['street', 'hills'].includes(c.name)); if (ctx.lake && skip.length < 3) skip.push(...ctx.lake.group.children.filter(c => /^(woods|plants|boats|egrets|stop)/.test(c.name))); const seen = skip.map(o => o.visible); for (const o of skip) o.visible = false; r.shadowMap.autoUpdate = false; const old = r.getRenderTarget(); r.setRenderTarget(rear); r.clear(); r.render(ctx.scene, back); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; root.visible = true; skip.forEach((o, i) => { o.visible = seen[i]; });
+      if (!live || loose) return; tick++; if (tick > 4 && (ctx.sunRig.frame % 2 === 1 || tick - shown < (turn ? 2 : 4))) return; if (ctx.lake?.drew && tick - shown < 14) { ctx.rearWaits = true; return; } ctx.rearWaits = false; shown = tick; // the lake's reflection and these never come in one frame
+      const r = ctx.renderer, sh = r.shadowMap.autoUpdate, fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); back.position.set(s.px - fx * 0.2, s.py + 1.32, s.pz - fz * 0.2); back.lookAt(s.px - fx * 20, s.py + 1.1 - Math.sin(s.pitch) * 20, s.pz - fz * 20); back.updateMatrixWorld(); back.setViewOffset(WIDE, TALL, WIDE * (turn ? 0.45 : 0.05), 0, WIDE / 2, TALL); // the right mirror sees the left part of what a wide eye would see
+      root.visible = false; skip ??= [...ctx.scene.children.filter(c => ['street', 'hills'].includes(c.name)), ...(ctx.scene.getObjectByName('city')?.children ?? []).filter(c => /^people far/.test(c.name)), ...(ctx.lake?.group.children ?? []).filter(c => /^(woods|plants|boats|egrets|stop)/.test(c.name))]; const seen = skip.map(o => o.visible); for (const o of skip) o.visible = false; r.shadowMap.autoUpdate = false; const old = r.getRenderTarget(); r.setRenderTarget(rears[turn]); turn = 1 - turn; r.clear(); r.render(ctx.scene, back); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; root.visible = true; skip.forEach((o, i) => { o.visible = seen[i]; });
     },
     /** draws everything once while loading, so the first fall has nothing new for the graphics card */
     warm(on) { if (on) for (const o of [suit, gloves]) { o.visible = true; o.layers.enable(ctx.dynamicLayer); } else see(); },

@@ -54,7 +54,7 @@ async function start() {
     ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); const s = rig.render(); menu?.update(dt); menu?.settle(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || menu?.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
     if (tickN++ % 20 === 0) cullMetro(); if (!test && tickN > 90 && tickN % 5 === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', 1); // the other sky is painted bit by bit, ready for the N key
     renderer.info.reset(); // from here on everything is counted, the mirrors too
-    ground.update(ride.pos); city?.update?.(ride.pos, dt); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
+    ground.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
     ctx.sunRig.update(ride.pos, fwd, camera); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
     return s;
   }

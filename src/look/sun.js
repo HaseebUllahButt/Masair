@@ -52,6 +52,11 @@ export class Sun {
     v.x = Math.round(v.x / tex) * tex; v.y = Math.round(v.y / tey) * tey; v.applyMatrix4(this.m);
     l.target.position.copy(v); l.position.copy(v).addScaledVector(this.dir, u.up); l.updateMatrixWorld(); l.target.updateMatrixWorld(); l.shadow.needsUpdate = true;
   }
+  /** may a thing of radius r, from height y to top, throw a shadow into the wide map of a rider at p who looks along dir? With room for the way until the next look */
+  reach(p, dir) {
+    const { half: H, tall: V } = this.far.userData, e = this.mi.elements, cx = p.x + dir.x * H * 0.55, cy = p.y + 14, cz = p.z + dir.z * H * 0.55;
+    return (x, y, z, top, r) => { const dx = x - cx, dz = z - cz, up = e[1] * dx + e[9] * dz, a = up + e[5] * (y - cy), b = up + e[5] * (top - cy); return Math.abs(e[0] * dx + e[4] * (y - cy) + e[8] * dz) < H + 34 + r && Math.min(a, b) < V + 12 + r && Math.max(a, b) > -V - 12 - r; };
+  }
   /** pos = the rider, fwd = where they look, eye = the camera */
   update(pos, fwd, eye) {
     const h = this.near.userData.half, H = this.far.userData.half, all = this.force > 1, turn = this.frame++ % 2 !== 0; if (this.soon > 0 && --this.soon === 0) this.force = Math.max(this.force, 1); this.eye = eye ?? this.eye; if (this.frame % 150 === 1) this.again = true; this.busy = false; // the maps and the mirrors take turns
