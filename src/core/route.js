@@ -135,6 +135,7 @@ export function buildRoute(route) {
 }
 function join(data) {
   const {top,bottom,loop,range}=data, n0=bottom.sb+1, n1=top.sa, s0=top.sb, s1=bottom.sa, at=range.south[0];
+  for (const w of data.ways) { w.path.tag = w.id; data[w.id] = w.path; } // a way can be asked for by its name, like north and south
   return {
     ...data,
     /** distance along one side of the real route -> distance along the loop */

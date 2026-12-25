@@ -105,5 +105,5 @@ export async function createTraffic(ctx, { ride, route }) {
       fleet.done(); blobs.count = n; part(blobs.instanceMatrix, n); glow.count = g; part(glow.instanceMatrix, g); part(glow.instanceColor, g); flow.draw(); crash.update(moving ? dt : 0); crash.cheer(ride.wheelUp);
     },
   };
-  const ends = buildEnds(route); ctx.scene.add(ends); crash.world.add(ends); crash.traffic = T; T.bump = () => flow.bump(); return T;
+  ctx.solids = crash.world; const ends = buildEnds(route); ctx.scene.add(ends); crash.world.add(ends); crash.traffic = T; T.bump = () => flow.bump(); return T;
 }

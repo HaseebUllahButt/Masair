@@ -1,7 +1,7 @@
 // Chandni Chowk, August 2026 street views. Dimensions in metres along each
 // carriageway. The pier bays are fitted to road openings, not survey points.
 const seats = [4824,4856,4880,4906,4930,4958,4986,5014,5042,5070,5090,5118];
-const bridges = [
+export const bridges = [
   { road:1, first:4560, last:5350, start:4808, end:5136, seats },
   { road:2, first:16192, last:16986, start:16410, end:16738, seats:seats.map(s=>21546-s) }
 ];
