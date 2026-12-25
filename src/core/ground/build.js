@@ -310,6 +310,10 @@ export function buildChunk(id, net, near, route) {
         const end=(d,h)=>v(a,A,d,h,-a.p.dx,0,-a.p.dz,COL.conc,sa);
         hard.q(end(0,-.1),end(.25,-.1),end(.25,ha+.9),end(0,ha+.9));
       }
+      if (tiled && -b.e < 1.15) { // the far end too: where a side road opens, the wall stops, and there it was hollow
+        const f = (d, h) => hard.v(B.x + B.ox * d, b.p.y + cap(b, h), B.z + B.oz * d, b.p.dx, 0, b.p.dz, d, h, COL.conc, Math.max(.6, sb), 0, 0, 0, 0);
+        hard.q(f(0, -.1), f(0, hb + 1), f(.31, hb + 1), f(.31, -.1));
+      }
       B.wall=true;
       atop(.25,.9,.25,-1.65,A.ox,0,A.oz,0,COL.conc);
       if(w>.4 && Math.min(-a.e,-b.e)>1.15)atop(.25,0,w,0,0,1,0,LAY.paver,COL.paver);
