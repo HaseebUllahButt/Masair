@@ -1,0 +1,58 @@
+// The second ways of the ride: real roads beside or below the main one, from a fork to a merge.
+// Reads route.json, terrain and metro.json, writes route.json ("ways") and moves the Metro columns that would stand on a way.
+//   node tools/map/ways.mjs            write
+//   node tools/map/ways.mjs --check    only measure: room to houses and columns, slopes, gaps
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { buildRoute } from '../../src/core/route.js';
+import { unpack, withHeight } from '../../src/core/maps.js';
+const J = f => JSON.parse(readFileSync('public/map/' + f)), check = process.argv.includes('--check');
+const file = J('route.json'), route = buildRoute({ lines: file.lines }), metro = J('metro.json');
+const meta = J('terrain.json'), bin = readFileSync('public/map/height.bin'), T = withHeight({ ...meta, fine: [], data: unpack(meta, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length)) });
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// Each row: metres along the main road, gap from its left edge to the way (below 0: they share the asphalt), width, lanes.
+// The line follows OpenStreetMap ways 230837985 and 264419810. Widths are read from Google pictures of 2026 (three lanes at the
+// crossing) and cut to the room between the drawn ramp, the houses and the Metro columns.
+const WAYS = [
+  { id: 'chandni-n', name: 'Chandni Chowk', dir: 'north', replaces: ['230837985'], nose: [4626, 5284], rows: [
+    [4560, -3.3, 3.3, 1], [4626, .55, 4.3, 1], [4644, .7, 4.4, 1], [4674, 1.9, 6.6, 2], [4720, 2.4, 9, 3], [4960, 2.4, 9, 3], [4984, 1.9, 6.6, 2], [5080, 1.9, 6.6, 2], [5098, 1.7, 6.0, 2], [5130, 1.9, 6.6, 2], [5235, 1.8, 6.6, 2], [5268, 1.0, 5.2, 1], [5284, .55, 4.4, 1], [5350, -3.4, 3.4, 1]] },
+  { id: 'chandni-s', name: 'Chandni Chowk', dir: 'south', replaces: ['264419810'], nose: [16258, 16916], rows: [
+    [16192, -3.4, 3.4, 1], [16258, .55, 4.4, 1], [16300, 1.4, 5.6, 2], [16340, 1.1, 5.4, 2], [16440, 1.1, 5.4, 2], [16480, 1.6, 6.6, 2], [16516, 1.9, 7.4, 2], [16560, 2.4, 9, 3], [16740, 2.4, 9, 3], [16790, 2.0, 7.2, 2], [16845, 1.5, 6, 2], [16868, .95, 4.7, 1], [16916, .5, 4.1, 1], [16986, -3.2, 3.2, 1]] },
+];
+const at = (rows, s) => { let i = 0; while (i < rows.length - 2 && s > rows[i + 1][0]) i++; const a = rows[i], b = rows[i + 1], t = smooth(a[0], b[0], s); return { gap: a[1] + (b[1] - a[1]) * t, w: a[2] + (b[2] - a[2]) * t, lanes: s < (a[0] + b[0]) / 2 ? a[3] : b[3] }; };
+
+const ways = WAYS.map(d => {
+  const P = route[d.dir], s0 = d.rows[0][0], s1 = d.rows.at(-1)[0], raw = [];
+  for (let s = s0; s <= s1; s += 2) {
+    const p = P.at(s, {}), q = at(d.rows, s), lat = -(p.w / 2 + q.gap + q.w / 2), x = p.x + p.rx * lat, z = p.z + p.rz * lat, land = T.height(x, z);
+    // the way leaves the ramp at its height, then comes down to the street within 50 m
+    const low = smooth(d.nose[0] - 14, d.nose[0] + 48, s) * (1 - smooth(d.nose[1] - 48, d.nose[1] + 14, s)); raw.push({ s, x, z, y: p.y, land, low, ...q });
+  }
+  const g = raw.map(r => r.land); for (let i = 0; i < raw.length; i++) { let a = 0, n = 0; for (let k = -12; k <= 12; k++) { const j = i + k; if (j < 0 || j >= g.length) continue; const w = Math.exp(-k * k / 60); a += g[j] * w; n += w; } raw[i].y += (a / n + .06 - raw[i].y) * raw[i].low; }
+  const r2 = v => Math.round(v * 100) / 100, pts = raw.filter((_, i) => i % 2 === 0 || i === raw.length - 1).map(r => [r2(r.x), r2(r.y), r2(r.z), r2(r.w), r.lanes, 'road']);
+  return { id: d.id, name: d.name, dir: d.dir, from: s0, to: s1, nose: d.nose, replaces: d.replaces, pts };
+});
+
+// Metro columns: a frame over the road becomes one column when the way leaves room for it
+const built = buildRoute({ lines: file.lines, ways }).ways, roads = [...built.map(w => w.path), route.north, route.south], hits = (poly, pad, list = roads) => list.some(P => poly.some(p => { const n = P.nearest(p[0], p[1]); return n.d < P.w[n.s] / 2 + pad; })), inside = (z, pad) => hits(z.poly, pad, built.map(w => w.path));
+let L = 0; const seg = metro.track.slice(1).map((q, i) => { const p = metro.track[i], d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), o = { p, q, d, s: L }; L += d; return o; }), pitch = L / Math.round(L / metro.pierSpacing);
+const legs = i => { const g = seg.find(g => i * pitch < g.s + g.d + 1e-5), t = (i * pitch - g.s) / g.d, x = g.p[0] + (g.q[0] - g.p[0]) * t, z = g.p[2] + (g.q[2] - g.p[2]) * t, a = Math.atan2(g.q[0] - g.p[0], g.q[2] - g.p[2]), c = Math.cos(a), n = Math.sin(a); return { rect: (u0, u1, along, h) => [[u0, -h], [u1, -h], [u1, h], [u0, h]].map(([u, v]) => [x + u * c + (along + v) * n, z - u * n + (along + v) * c].map(k => Math.round(k * 100) / 100)), x, z }; };
+let moved = 0; metro.supports.forEach((sup, i) => {
+  const near = metro.zones.filter(z => z.kind === 'pier' && !z.stair), f = legs(i); if (!built.some(w => w.path.nearest(f.x, f.z).d < 30)) return;
+  const own = near.filter(z => { const cx = z.poly.reduce((a, p) => a + p[0], 0) / 4, cz = z.poly.reduce((a, p) => a + p[1], 0) / 4; return sup.slice(1).some(t => { const q = f.rect(t, t, sup[0], 0)[0]; return Math.hypot(q[0] - cx, q[1] - cz) < .4; }); });
+  if (own.length !== sup.length - 1) throw Error('support ' + i + ' does not match its zones'); if (!own.some(z => inside(z, .45))) return;
+  const free = (t, along, r, h, pad = .45) => { const poly = f.rect(t - r, t + r, along, h); return hits(poly, pad) ? null : poly; }; let done = null;
+  for (const along of [0, -2, 2, -4, 4, -6, 6]) for (let k = 0; k <= 15 && !done; k++) for (const sg of [1, -1]) { const t = sg * k / 10, poly = free(t, along, .7, 1.18); if (poly && !done) done = [[along, t], [poly]]; }
+  // no room for one column under the deck: the frame stays, and the leg in the way steps aside
+  for (const d of [0, -2, 2, -4, 4, -6, 6, -9, 9]) { if (done) break; const along = sup[0] + d, L = sup.slice(1).map(t => { for (let k = 40; k <= 300; k++) { const u = Math.sign(t) * k / 10, poly = free(u, along, .95, .99, .33); if (poly) return [u, poly]; } return null; /* the nearest free place, so the beam stays short */ }); if (L.every(Boolean)) done = [[along, ...L.map(l => l[0])], L.map(l => l[1])]; }
+  if (!done) throw Error('no place for Metro support ' + i); console.log(`Metro support ${i}: ${JSON.stringify(sup)} -> ${JSON.stringify(done[0])}`); metro.supports[i] = done[0]; own.forEach((z, k) => { if (done[1][k]) z.poly = done[1][k]; else metro.zones.splice(metro.zones.indexOf(z), 1); }); moved++;
+});
+
+// measure
+const cross = (x, z, dx, dz, p) => { let b = 60; for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length], ex = c[0] - a[0], ez = c[1] - a[1], D = dx * ez - dz * ex; if (Math.abs(D) < 1e-9) continue; const t = ((a[0] - x) * ez - (a[1] - z) * ex) / D, u = ((a[0] - x) * dz - (a[1] - z) * dx) / D; if (t > 0 && u >= 0 && u <= 1) b = Math.min(b, t); } return b; };
+const chunks = readdirSync('public/map/chunks'); let bad = 0;
+for (const w of built) { const P = w.path, near = chunks.filter(f => { const [a, b] = f.split(/[_.]/).map(Number); return P.nearest(a * 256 + 128, b * 256 + 128).d < 330; }).map(f => J('chunks/' + f)), B = near.flatMap(c => c.buildings), Z = metro.zones.filter(z => /pier|stairs/.test(z.kind)); let house = 99, hs = 0, col = 99, cs = 0, grade = 0, k = 0;
+  for (let s = 0; s <= P.length; s += 1) { const p = P.at(s, {}), f = (list, r, sg) => Math.min(...list.map(b => cross(p.x, p.z, sg * p.rx, sg * p.rz, b.poly))) - p.w / 2, a = f(B, 0, -1), c = Math.min(f(Z, 0, -1), f(Z, 0, 1)); if (a < house) { house = a; hs = s; } if (c < col) { col = c; cs = s; } grade = Math.max(grade, Math.abs(p.grade)); k = Math.max(k, Math.abs(p.k)); }
+  console.log(`${w.id}: ${P.length} m, house ${house.toFixed(2)} m at ${hs}, column ${col.toFixed(2)} m at ${cs}, slope ${(grade * 100).toFixed(1)}%, tightest bend ${(1 / k).toFixed(0)} m`); if (house < .5 || col < .4 || grade > .06) bad++; }
+if (!check) { file.ways = ways; writeFileSync('public/map/route.json', JSON.stringify(file)); if (moved) writeFileSync('public/map/metro.json', JSON.stringify(metro)); console.log('written'); }
+process.exit(bad ? 1 : 0);
