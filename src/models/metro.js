@@ -785,7 +785,7 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
         rod([s*5.2,h+.85,z],[s*7.91,h-.07,z],.056,steel,4);
       }
     }
-    if(!access||/Sixth Road|Saddar|Marir Chowk|Liaquat Bagh/i.test(name)){
+    if(!access||/Sixth Road|Saddar|Marir Chowk|Liaquat Bagh|Committee Chowk|Waris Khan|Chandni Chowk/i.test(name)){
       if(lod<2)sign(s*7.86,12.72,Math.abs(z0)<6?9:0,8,1.36,...board,s*Math.PI/2);
       if(entrance)accessHall(k,entrance,s,G,board,lod);
     }else{
