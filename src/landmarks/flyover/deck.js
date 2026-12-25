@@ -20,10 +20,10 @@ export function deckWall(hard,T,a,b,A,B,sa,sb){
   const green=!open && Math.min(a.e,b.e)>2.35;
   function v(o,E,sk,y,t,c,offset=0){
     const x=E.x+E.ox*(.42+offset), z=E.z+E.oz*(.42+offset);
-    return hard.v(x,y,z,E.ox,0,E.oz,o.s,t,c,sk);
+    return hard.v(x,y,z,E.ox,0,E.oz,o.s,t,c,sk,45);
   }
   const panel=(top,bottom,col,light)=>{
-    const vert=(o,E,sk,h)=>v(o,E,sk*light,h===null?T.height(E.x,E.z)-.47:o.p.y-h,h??o.e,col);
+    const vert=(o,E,sk,h)=>v(o,E,sk*light,h===null?T.height(E.x,E.z)-.47:o.p.y-h,h??(o.p.y-T.height(E.x,E.z)+.47),col);
     hard.q(vert(a,A,sa,top),vert(b,B,sb,top),vert(b,B,sb,bottom),vert(a,A,sa,bottom));
   };
   panel(.05,.54,mid===0?concrete:cap,.93);
@@ -38,29 +38,32 @@ export function deckWall(hard,T,a,b,A,B,sa,sb){
   }
   panel(.54,null,green?paint:concrete,.81);
   if(!green)return true;
-  // Faded mural bands above a dirty splash line. Leave a concrete pilaster
-  // at each joint. The lettering and emblems are original geometric motifs.
+  // Dust strip, concrete uprights and the remains of old notices.
   const ground=o=>T.height(o.L.x,o.L.z);
-  const patch=(l,y,r,h,c)=>{
+  const patch=(l,y,r,h,c,lift=.015)=>{
     const p=(t,H)=>{
       const x=A.x+(B.x-A.x)*t,z=A.z+(B.z-A.z)*t;
-      return hard.v(x+A.ox*.435,ground(a)+(ground(b)-ground(a))*t+H,z+A.oz*.435,
-        A.ox,0,A.oz,a.s+t*2,H,c,.7);
+      return hard.v(x+(A.ox+(B.ox-A.ox)*t)*(.42+lift),ground(a)+(ground(b)-ground(a))*t+H,z+(A.oz+(B.oz-A.oz)*t)*(.42+lift),
+        A.ox,0,A.oz,a.s+t*2,H,c,.7,46);
     };
     hard.q(p(l,y),p(r,y),p(r,h),p(l,h));
   };
   if(mid===0)panelJoint();
   else {
     patch(0,.18,1,.41,shade);
-    if(mid%4===2){
-      patch(.17,.81,.83,1.12,ivory);
-      patch(.41,1.13,.59,1.48,ivory);
-      patch(.41,.46,.59,.80,ivory);
+    if(a.e>2.9 && (a.s%26===4 || a.s%34===6)){
+      const y=.86+.1*(mid%4);
+      patch(.23,y,.66,y+1.21,ivory);
+      patch(.23,y+1.20,.48,y+1.25,ivory);
+      patch(.25,y+.84,.64,y+1.14,colours[mid%3],.023);
+      patch(.27,y+.63,.58,y+.7,shade,.024);
+      patch(.33,y+.46,.61,y+.52,shade,.024);
+      patch(.24,y+.08,.48,y+.33,colours[(mid+1)%3],.024);
     }
   }
   function panelJoint(){
     const low=ground(a)-.12, high=a.p.y-.55;
-    const p=(E,y)=>v(a,E,sa*.76,y,y,concrete,.021);
+    const p=(E,y)=>v(a,E,sa*.76,y,a.p.y-y,concrete,.021);
     const end={...A,x:A.x+(B.x-A.x)*.13,z:A.z+(B.z-A.z)*.13};
     hard.q(p(A,low),p(end,low),p(end,high),p(A,high));
   }
@@ -90,7 +93,7 @@ export function underside(hard,net,T,a,b){
   const inner=o=>o.R.median?o.hw+o.R.gap*.5+.025:o.hw+.42;
   hard.q(v(a,3.76,.54,0,-1,concrete),v(b,3.76,.54,0,-1,concrete),
     v(b,inner(b),.54,0,-1,concrete),v(a,inner(a),.54,0,-1,concrete));
-  if(a.s%10===0){
+  if(a.s%20===0){
     for(const l of [-2.92,-2.71]){
       const rim=(o,h)=>v(o,l,h,l< -2.8?-1:1,0,shade);
       hard.q(rim(a,depth),rim(b,depth),rim(b,1.11),rim(a,1.11));
