@@ -19,7 +19,8 @@ const test = q.has('shot') || q.has('bench') || q.has('auto');
 async function start() {
   const canvas = $('view'), ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx;
   // Count completed work, including the scene and shader stages after download.
-  const progress = n => { $('ride').textContent = 'Loading ' + n + '%'; };
+  const progress = window.rideLoad.show;
+  window.rideLoad.quality(quality.level);
   progress(10);
   let started;
   ctx.started = new Promise(resolve => { started = resolve; });
@@ -29,7 +30,7 @@ async function start() {
   ctx.loadMap('metro');
   ctx.loadMap('stops').catch(() => {});
   const groundJob = createGround(ctx);
-  const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => console.error('hills', e));
+  const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => { window.rideLoad.fail(); console.error('hills',e); });
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
   progress(20);
   const post = ctx.post = new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-scale', s); });
@@ -46,8 +47,9 @@ async function start() {
   const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
   if (!test) ctx.startPos = { x: P.x, z: P.z };
   const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
+  if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
   ctx.models = modelsMod?.MODELS ?? null;
-  const cityJob = cityMod?.createCity?.(ctx).catch(e => { console.error('city', e.stack ?? e); });
+  const cityJob = cityMod?.createCity?.(ctx).catch(e => { window.rideLoad.fail(); console.error('city', e.stack ?? e); });
   const ix = await index, S = ix.chunkSize;
   const first = ix.chunks.map(id => {
     const [i,j] = id.split('_').map(Number);
@@ -67,6 +69,7 @@ async function start() {
   const ground = await groundJob; ctx.ground = ground; ground.on('add', () => { ctx.sunRig.soon = 6; });
   ground.update(ride.pos, 300, true);
   progress(55);
+  if (!test) await new Promise(requestAnimationFrame);
   // The city worker can lay out the streets while the page builds the Metro.
   let city = null, tickN = 0; const metro = [];
   if (metroMod?.buildMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
@@ -74,7 +77,7 @@ async function start() {
   // Traffic only needs the ground and Metro. Build its collision shapes while
   // the city worker plans nearby blocks and the ground worker fills the view.
   const trafficJob = EXTRAS['./ride/traffic.js']().then(m => m.createTraffic(ctx,{ride,ground,route,rig}))
-    .catch(e => console.error('traffic',e));
+    .catch(e => { window.rideLoad.fail(); console.error('traffic',e); });
   const fill = setInterval(() => ground.update(ride.pos, 300, true), 16);
   progress(60);
   city = await cityJob;
@@ -93,7 +96,7 @@ async function start() {
         if (pending || ride.pos.z > -6000) return;
         pending = true;
         EXTRAS[path]().then(m => m[f](ctx,{ride,ground,route,rig,background:true}))
-          .then(lake => extras.push([f,lake])).catch(e => { pending = false; console.error(f,e); });
+          .then(lake => extras.push([f,lake])).catch(e => { window.rideLoad.fail(); console.error(f,e); });
       }}]);
       continue;
     }
@@ -108,16 +111,18 @@ async function start() {
     choosing = true;
     $('start').classList.remove('ready');
     $('ride').disabled = $('tilt').disabled = true;
-    progress(0);
+    $('ride').textContent = 'Loading';
+    window.rideLoad.reset();
   }
   function checkStart() {
     const water = ride.pos.z > -8550 || !!ctx.lake;
     const road = ground.ready(), streets = !city || city.ready(ride.pos);
     if (!road || !streets || !water) {
-      const n = (road ? 40 : 0) + (streets ? 40 : 0) + (water ? 20 : 0);
-      if ($('ride').textContent !== 'Loading ' + n + '%') progress(n);
+      const n = (road ? 40 : 0) + (streets ? 35 : 0) + (water ? 20 : 0);
+      progress(n, !road ? 'Loading the road' : !streets ? 'Loading shops' : 'Last touches');
       return;
     }
+    if (!window.rideLoad.finish()) return;
     choosing = false;
     $('start').classList.add('ready');
     $('ride').textContent = 'Ride';
@@ -141,7 +146,9 @@ async function start() {
   progress(80);
   const shaders = renderer.compileAsync?.(scene, camera).catch(() => {});
   window.__settled = await settle();
+  if (!window.__settled) throw Error('Scenery timeout');
   progress(90);
+  if (!test) await new Promise(requestAnimationFrame);
   await shaders;
   progress(95);
   for (let i = 0; i < (test ? 4 : 2); i++) frame(0.016, false);
@@ -158,6 +165,7 @@ async function start() {
   function pause(on, then) { if (menu.open === 'start' || on === (menu.open === 'pause')) return; if (on) { playing = false; rig.pause(); pauseBtn(false); menu.pause(); } else menu.close(() => { playing = true; rig.pause(); pauseBtn(true); then?.(); }); }
   const night = () => { ctx.time.toggle(); localStorage.setItem('pindi-time', ctx.time.id); menu.paint(); }; addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.repeat) night(); });
   rig.onShift = () => audio.shift();
+  if (!window.rideLoad.finish()) throw Error('Incomplete download');
   const rb = $('ride'); rb.disabled = false; rb.textContent = 'Ride'; started(); rb.onclick = go; $('resume').onclick = () => pause(false); $('pauseBtn').onclick = () => pause(true); $('turn').onclick = () => pause(false, turn); $('view2').onclick = () => pause(false, view);
   if (phone) { $('keys').textContent = 'Left thumb steers. Right thumb rides. Best with the phone sideways.'; $('tilt').hidden = false; $('tilt').onclick = async () => { await input.useTilt(); go(); }; }
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(true); });
@@ -177,4 +185,4 @@ async function start() {
   });
 }
 const EXTRAS = import.meta.glob(['./look/lake.js', './look/hills.js', './look/night.js', './core/street.js', './ride/traffic.js']);
-start().catch(e => { console.error(e); window.__failed = String(e.stack ?? e); const d = document.createElement('div'); d.id = 'fail'; d.textContent = 'The ride could not start. Please reload, or try another browser.'; document.body.append(d); });
+start().catch(e => { console.error(e); window.__failed = String(e.stack ?? e); window.rideLoad.fail(); });

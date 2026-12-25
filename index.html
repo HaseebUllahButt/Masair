@@ -53,7 +53,18 @@
   #go, #stop { width: 84px; height: 84px; display: grid; place-items: center; font-weight: 600; color: var(--soft); }
   #go { right: 5vw; } #stop { right: calc(5vw + 98px); }
   #pauseBtn { position: fixed; right: 14px; top: 12px; z-index: 4; padding: .45em .9em; display: none; }
-  #fail { position: fixed; inset: auto 0 40%; text-align: center; z-index: 9; }
+  #loader { max-width: 30em; transition: opacity .25s; }
+  #meter { height: 6px; background: rgba(246,230,203,.18); border-radius: 6px; overflow: hidden; }
+  #meter i { display: block; height: 100%; background: #ffb46b; border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform 1.25s ease-out; will-change: transform; }
+  #status { margin-top: .65em; color: var(--cream); font-size: 14px; font-variant-numeric: tabular-nums; }
+  #retry { margin-top: .7em; }
+  #start.ready #loader { opacity: 0; pointer-events: none; }
+  #start .row, #keys { transition: opacity .35s; }
+  #start:not(.ready) .row, #start:not(.ready) #keys { opacity: 0; visibility: hidden; }
+  #start:not(.ready) .choices:empty { display: none; }
+  #start.ready #intro { margin-bottom: .3em; }
+  #start.ready .row { margin-top: -1.8em; }
+  #start.failed .choices { display: none; }
 </style>
 </head>
 <body>
@@ -65,7 +76,12 @@
   <div>
     <h1>Pindi Ride <span lang="ur" dir="rtl">پنڈی رائیڈ</span></h1>
     <p id="intro">Murree Road, from Saddar past Rawal Lake. No score, no hurry.</p>
-    <div class="row"><button id="ride" disabled>Loading 0%</button><button id="tilt" class="ghost" hidden>Ride by tilting</button></div>
+    <div id="loader">
+      <div id="meter" role="progressbar" aria-label="Loading the ride" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <div id="status">Loading the map 0%</div>
+      <button id="retry" hidden>Try again</button>
+    </div>
+    <div class="row"><button id="ride" disabled>Loading</button><button id="tilt" class="ghost" hidden>Ride by tilting</button></div>
     <div class="keys" id="keys">Arrow keys or WASD to ride. C view, N night, T turn round, H horn, Esc pause.</div>
   </div>
   <div class="choices"></div>
@@ -79,6 +95,61 @@
   <div class="choices"></div>
 </div>
 <div id="osm">Map &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+<script>
+(() => {
+  const el = id => document.getElementById(id), bar = el('meter'), message = el('status');
+  let value = 0, bytes = 0, busy = true, failed = false, place = false;
+  let current = 0, timer, label, full = false;
+  function show(n, stage) {
+    if (!busy || failed || n < value) return;
+    value = n; label = stage;
+    // The compositor keeps the fill moving while the page builds meshes.
+    bar.firstChild.style.transform = 'scaleX(' + n / 100 + ')';
+    if (n >= 85) {
+      clearInterval(timer); timer = null;
+      current = n; draw(n, stage); return;
+    }
+    if (!timer && current < value) timer = setInterval(() => {
+      if (++current >= value) { clearInterval(timer); timer = null; }
+      draw(current, label);
+    }, 55);
+  }
+  function draw(n, stage) {
+    bar.setAttribute('aria-valuenow', n);
+    message.textContent = (stage || (n < 20 ? 'Loading the map' : n < 55 ? 'Loading the road' : n < 70 ? 'Loading shops' : n < 85 ? 'Loading traffic' : 'Last touches')) + ' ' + n + '%';
+  }
+  function fail() {
+    if (!busy || failed) return;
+    failed = true; clearInterval(timer);
+    el('start').className = 'veil failed';
+    message.textContent = 'The ride could not load. Check your connection and try again.';
+    el('retry').hidden = false;
+    el('retry').onclick = () => location.reload();
+  }
+  window.rideLoad = { show, fail, quality(level) { full = level > 0; },
+    reset() { busy = place = true; value = current = bytes = 0;
+      bar.firstChild.style.transition = 'none';
+      bar.firstChild.style.transform = 'scaleX(0)';
+      requestAnimationFrame(() => { bar.firstChild.style.transition = ''; });
+      draw(0); },
+    finish() {
+      clearInterval(timer); timer = null; busy = false;
+      if (!failed) { bar.firstChild.style.transform = 'scaleX(1)'; draw(100); }
+      return !failed;
+    } };
+  addEventListener('error', e => { if (e.target instanceof HTMLScriptElement) fail(); }, true);
+  if (window.PerformanceObserver) new PerformanceObserver(list => {
+    if (!busy) return;
+    for (const r of list.getEntries()) {
+      if (r.responseStatus >= 400 && /\/(assets|map|tex)\//.test(r.name)) fail();
+      bytes += r.encodedBodySize || 0;
+    }
+    // Weighted download progress. Only count completed resource bodies.
+    const portion = bytes / (place ? 400000 : full ? 7700000 : 2500000);
+    show(Math.floor(Math.min(1, full && !place ? Math.sqrt(portion) : portion) * (place ? 48 : 69)));
+  }).observe({type:'resource', buffered:true});
+})();
+</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

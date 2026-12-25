@@ -48,6 +48,7 @@ async function get(path, kind = 'json') {
 /** loadMap('index' | 'route' | 'metro' | 'terrain' | 'chunks/cx_cz'). terrain comes with .data and .height(x, z). */
 export function loadMap(name) {
   if (!cache.has(name)) cache.set(name, (remote ? shared(name) : name === 'terrain' ? terrain() : get(name + '.json')).catch(e => {
+    globalThis.rideLoad?.fail();
     if (name.startsWith('chunks/')) return { roads: [], buildings: [], areas: [], points: [] };
     const s = standIn(name); if (s) { console.warn('stand-in map used for', name); return s; }
     throw e;

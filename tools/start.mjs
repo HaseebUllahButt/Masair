@@ -1,5 +1,7 @@
 import {open,base,args} from './browser.mjs'
-const {browser,page,errors}=await open({w:844,h:390,mobile:true})
+const [w,h]=(args.size||'844x390').split('x').map(Number)
+const {browser,page,errors}=await open({w,h,mobile:w<1000})
+const snap=stage=>page.screenshot({path:args.bar+'/'+w+'x'+h+'-'+stage+'.png',scale:'css'})
 try{
  const c=await page.context().newCDPSession(page)
  await c.send('Network.enable')
@@ -9,7 +11,7 @@ try{
  await page.addInitScript(()=>{
    window.stages=[]
    new MutationObserver(()=>{
-     const label=document.getElementById('ride')?.textContent
+     const label=document.getElementById('ride')?.textContent==='Ride'?'Ride':document.getElementById('status')?.textContent
      if(label && label!==stages.at(-1)?.[0])stages.push([label,Math.round(performance.now())])
    }).observe(document,{childList:true,subtree:true})
  })
@@ -23,6 +25,10 @@ try{
   }))
  })
  await page.goto(base+'/',{waitUntil:'commit'})
+ if(args.bar){
+   await page.waitForFunction(()=>+document.querySelector('#meter')?.getAttribute('aria-valuenow')>=37,null,{polling:20})
+   await snap('loading')
+ }
  const ready=await page.waitForFunction(()=>document.querySelector('#ride')?.textContent==='Ride',null,{timeout:52000,polling:30}).catch(()=>null)
  const stages=await page.evaluate(()=>window.stages)
  const ms=stages.find(s=>s[0]==='Ride')?.[1]??52000
@@ -32,12 +38,13 @@ try{
  await Promise.all(jobs)
  console.log({ms,count,unique:seen.size,bytes:Object.values(sizes).reduce((a,b)=>a+b,0),sizes})
  if(!ready) throw Error('Ride did not appear within 52 seconds')
+ if(args.bar){await page.waitForTimeout(1700);await snap('ready')}
  if(args.lake){
    await page.click('[data-set="place:lake"]')
    await page.waitForFunction(()=>window.__game.ctx.lake && !document.querySelector('#ride').disabled,null,{timeout:28000})
    console.log('Lake ready',await page.evaluate(()=>Math.round(performance.now())))
  }
  if(args.photo){await page.click('#ride');await page.waitForTimeout(800);await page.screenshot({path:args.photo})}
- if(!args.fast && (ms>15000 || Object.values(sizes).reduce((a,b)=>a+b,0)>3500000))process.exitCode=1
+ if(w<1000 && !args.fast && (ms>15000 || Object.values(sizes).reduce((a,b)=>a+b,0)>3500000))process.exitCode=1
  if(errors.length)process.exitCode=1
 }finally{await browser.close()}
