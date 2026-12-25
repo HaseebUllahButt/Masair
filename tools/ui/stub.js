@@ -9,5 +9,5 @@ ui = createUi(ctx, { ride, rig, bike: {}, traffic: { setLevel(l) { this.level = 
 document.getElementById('view').style.background = 'linear-gradient(#3a4a72,#c98a56 45%,#3b3638 46%,#201d22)';
 window.rideLoad.finish(); window.__game = { ui, ride, ctx, audio, rig, sound, get menu() { return ui.menu; }, get in() { return last; } }; let last = {};
 if (new URLSearchParams(location.search).has('slow')) await new Promise(r => setTimeout(r, 1e9)); ui.start();
-requestAnimationFrame(function loop(now) { const dt = Math.min(.05, (now - t) / 1000 || .016); t = now; if (ui.playing) { last = { ...ui.read(dt) }; drive(st, last.throttle, last.brake, 0, dt); steer(st, last.steer, last.brake, 0, -6, 6, dt); ride.s += st.v * dt; } ui.update(dt); requestAnimationFrame(loop); });
+requestAnimationFrame(function loop(now) { const dt = Math.min(.05, (now - t) / 1000 || .016); t = now; if (ui.playing) { last = { ...ui.read(dt) }; drive(st, last.throttle, last.brake, 0, dt); steer(st, last.steer, dt); ride.s += st.v * dt; } ui.update(dt); requestAnimationFrame(loop); });
 window.__ready = true;

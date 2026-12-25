@@ -1,5 +1,5 @@
 // The screens and controls on an empty road (tools/ui/stub.js), with real touches and keys. Needs no graphics card.
-//   node tools/ui/touch.mjs [--page=ui.draft.html] [--only=thumbs|keys|look|small|large]        pictures in shots/lead/r4/ui/plain
+//   node tools/ui/touch.mjs [--page=ui.draft.html] [--only=thumbs|keys|look|hints|small|large]        pictures in shots/lead/r4/ui/plain
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('='))), base = process.env.BASE ?? 'http://127.0.0.1:5200', out = 'shots/lead/r4/ui/plain'; mkdirSync(out, { recursive: true });
@@ -26,6 +26,15 @@ async function layout(w, h, kind = '') {
   await tap('#ride'); await wait(2400); await page.screenshot({ path: `${out}/${at}-6-hints.png` }); ok(at, 'rides', (await g.state()).playing);
   const over = await page.evaluate(() => [...document.querySelectorAll('.hint.on')].filter(e => { const b = e.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight; }).length); ok(at, 'hints inside the screen', !over);
   if (mobile) await page.touchscreen.tap(w - 60, 34); else await page.keyboard.press('Escape'); await wait(300); ok(at, 'pause', (await g.state()).open === 'pause'); await look('8-pause'); await tap('#pause [data-open=settings]'); await look('9-pause-settings'); await g.close();
+}
+
+// the CD 70 from the saddle, measured on a 1562x817 picture and carried to other shapes with the lens of src/ride/camera.js: mirrors, and dial with bars
+const onBike = page => page.evaluate(() => { const W = innerWidth, H = innerHeight, a = W / H, lens = Math.tan(32 * Math.PI / 180) / Math.tan(Math.min(92, a < 1.2 ? 64 * (1.2 / a) ** .45 : 64) * Math.PI / 360), y = v => H / 2 + (v - .5) * H * lens, x = v => W / 2 + v * H * lens;
+    const parts = { 'left mirror': [x(-.47), y(.65), x(-.34), y(.74)], 'right mirror': [x(.32), y(.63), x(.455), y(.715)], 'dial and bars': [x(-.42), y(.675), x(.42), H] };
+    return ['hintSteer', 'hintSpeed', 'hintLook', 'hintKeys', 'hintLookKeys'].flatMap(id => { const r = document.createRange(); r.selectNodeContents(document.getElementById(id)); const b = r.getBoundingClientRect(); return [...Object.entries(parts).filter(([, p]) => Math.min(b.right, p[2]) > Math.max(b.left, p[0]) && Math.min(b.bottom, p[3]) > Math.max(b.top, p[1])).map(([n]) => `${id} lies on the ${n}`), ...(b.left < 0 || b.right > W || b.top < 0 || b.bottom > H ? [`${id} is cut off`] : [])]; }); });
+/** all hints at all sizes, on one page */
+async function hints() {
+  const g = await open(844, 390); for (const [w, h] of [...sizes, [1562, 817], [1920, 1080], [820, 1180]]) { await g.page.setViewportSize({ width: w, height: h }); await g.wait(60); const lies = await onBike(g.page); ok(`${w}x${h}`, 'hints clear of the bike', !lies.length, lies.join(', ')); } await g.close();
 }
 
 async function thumbs() {
@@ -75,7 +84,7 @@ async function keys() {
   await K.press('Escape'); await wait(80); s = await state(); ok(at, 'Esc pauses', s.open === 'pause' && await focus() === 'Ride on', await focus()); await K.up('KeyW'); await K.press('Escape'); await wait(400); s = await state(); ok(at, 'Esc rides on', s.playing && !s.throttle, JSON.stringify(s)); await g.close();
   const l = await open(390, 844, { slow: true }); await l.page.screenshot({ path: `${out}/390x844-0-loading.png` }); await l.close();
 }
-const sizes = [[360, 718], [718, 360], [844, 390], [390, 844], [768, 1024], [1280, 720]], jobs = [() => thumbs(), () => keys(), () => eyes(), ...sizes.map(s => () => layout(...s)), () => layout(844, 390, '-notch'), () => layout(390, 844, '-notch'), () => layout(360, 718, '-big'), () => layout(718, 360, '-big')];
-if (arg.only) { const all = jobs.splice(0); jobs.push(...{ thumbs: all.slice(0, 1), keys: all.slice(1, 2), look: all.slice(2, 3), small: all.slice(3, 7), large: all.slice(7) }[arg.only]); }
+const sizes = [[360, 718], [718, 360], [844, 390], [390, 844], [768, 1024], [1280, 720]], jobs = [() => thumbs(), () => keys(), () => eyes(), () => hints(), ...sizes.map(s => () => layout(...s)), () => layout(844, 390, '-notch'), () => layout(390, 844, '-notch'), () => layout(360, 718, '-big'), () => layout(718, 360, '-big')];
+if (arg.only) { const all = jobs.splice(0); jobs.push(...{ thumbs: all.slice(0, 1), keys: all.slice(1, 2), look: all.slice(2, 3), hints: all.slice(3, 4), small: all.slice(4, 8), large: all.slice(8) }[arg.only]); }
 const run = async () => { for (let j; (j = jobs.shift());) await j().catch(e => ok('test', 'ran', false, e.message.slice(0, 300))); }; await Promise.all([run(), run()]);
 await browser.close(); console.log(bad ? `${bad} faults` : 'all good'); process.exitCode = bad ? 1 : 0;

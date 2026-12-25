@@ -66,9 +66,11 @@
   .hint.on { opacity: .92; } .hint svg { display: block; margin: 5px auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(10,8,14,.8)); }
   .hint circle { animation: 2.8s ease-in-out infinite alternate; } #hintSteer circle, #hintLook circle { animation-name: side; } #hintSpeed circle { animation-name: up; }
   @keyframes side { from { transform: translateX(-26px); } to { transform: translateX(26px); } } @keyframes up { from { transform: translateY(22px); } to { transform: translateY(-26px); } }
-  #hintSteer { left: 25%; top: 60%; translate: -50% -50%; } #hintSpeed, #hintLook { left: 75%; top: 68%; translate: -50% -50%; }
-  #hintKeys, #hintLookKeys { left: 50%; bottom: 27vh; translate: -50% 0; width: max-content; max-width: 90vw; font-size: 1rem; }
-  @media (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.88), rgba(14,11,18,.58) 34%, rgba(14,11,18,0) 70%); } h1 { font-size: 2.4rem; } #hintSteer { top: 58%; } #hintSpeed, #hintLook { top: 62%; } }
+  /* Clear of the bike: sideways its mirrors begin at 63% of the height and end 45vh from the middle, upright they begin at 58% */
+  #hintSteer, #hintLook { left: 25%; bottom: 38vh; translate: -50% 0; } #hintLook { left: 75%; }
+  #hintSpeed { left: max(75%, 50% + 45vh + 45px); top: 68%; translate: -50% -50%; }
+  #hintKeys, #hintLookKeys { left: 50%; bottom: 40vh; translate: -50% 0; width: max-content; max-width: 90vw; font-size: 1rem; }
+  @media (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.88), rgba(14,11,18,.58) 34%, rgba(14,11,18,0) 70%); } h1 { font-size: 2.4rem; } #hintSteer, #hintLook, #hintSpeed, #hintKeys, #hintLookKeys { top: auto; bottom: 42vh; translate: -50% 0; } #hintSpeed { left: 75%; } }
   @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.52) 55%, rgba(14,11,18,.06)); } .foot { margin-top: .2em; } .set { min-height: 45px; } }
   .dark h1 { display: none; }
   .veil.dark { background: linear-gradient(to top, rgba(14,11,18,.94), rgba(14,11,18,.86) 70%, rgba(14,11,18,.62)); }
