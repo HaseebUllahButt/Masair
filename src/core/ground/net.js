@@ -37,7 +37,7 @@ export class Net {
     };
     this.route = this.lines.map((P, i) => carriageway(P, { id: P.tag, route: i + 1, cls: 'route' }));
     // second ways, beside or below the main road (route.js). They count as ride roads for everybody who keeps clear of the traffic
-    this.ways = (route.ways ?? []).map((w, i) => carriageway(w.path, { id: w.id, route: 3 + i, cls: 'way', way: w, main: this.route[w.side] }));
+    this.ways = (route.ways ?? []).map((w, i) => carriageway(w.path, { id: w.id, route: 3 + i, cls: 'way', way: w, main: this.route[w.side], deep: this.lines[w.side].at((w.nose[0] + w.nose[1]) / 2, {}).kind === 'underpass' /* it runs beside an open cut, not below a deck */ }));
     for (const l of route.links ?? []) this.add({ id: l.id, route: 0, w: l.w, pts: densify(l.pts, 2), cls: 'service', lanes: 2, oneway: false, kind: 'road' });
     this.replaced = new Set((route.ways ?? []).flatMap(w => w.replaces ?? []));
     route.uturns.forEach((u, i) => this.add({ id: 'uturn' + i, route: 0, w: 8.4, pts: u.raw.map(p => [p[0], p[1], p[2]]), cls: 'uturn' }));

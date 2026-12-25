@@ -9,7 +9,7 @@ import { Shape, Solid } from './solids.js';
 import { Drivers, KINDS, LEVELS, busStops, lanesOf } from './drivers.js';
 import { Fleet, fleetModels, prepareKind, unpackCars } from './fleet.js';
 export { fleetShaders } from './fleet.js';
-import { crossingCount, iqbalTraffic } from './iqbal.js';
+import { crossingCount, Crossing } from './iqbal.js';
 import { Flow } from './flow.js';
 import { buildEnds } from './ends.js';
 
@@ -22,7 +22,6 @@ export async function createTraffic(ctx, { ride, route }) {
   if(sourceCars)ctx.prepared=unpackCars(sourceCars);
   const ids = rest ? all.filter(id => ctx.prepared.has(id)) : all; // the others follow: more()
   const fleet = new Fleet(ctx, ids, 110 + crossingCount); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
-  const drawCrossing = ids.length ? iqbalTraffic(fleet) : null;
   const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.use(ids, ctx.time?.id === 'night'); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
   const crash = new Crash(ctx, ride, null), flow = new Flow(ride);
   const solid = ({id,key,model,sameShape}, prepared) => {
@@ -44,7 +43,9 @@ export async function createTraffic(ctx, { ride, route }) {
   const N = 64, NG = 320, blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobT, color: 0x05060a, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), N); blobs.frustumCulled = false; blobs.renderOrder = 2; group.add(blobs);
   const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, vertexShader: `varying vec2 vU; varying vec3 vC; void main() { vU = uv * 2.0 - 1.0; vC = instanceColor; vec4 p = modelViewMatrix * vec4( instanceMatrix[3].xyz, 1.0 ); float s = length( instanceMatrix[0].xyz ), d = -p.z; p.xy += position.xy * s * ( 0.7 + d * 0.010 ); p.xyz *= 1.0 - 0.3 / max( d, 0.6 ); gl_Position = projectionMatrix * p; }`, fragmentShader: `varying vec2 vU; varying vec3 vC; void main() { float r = length( vU ); float a = pow( max( 1.0 - r, 0.0 ), 3.0 ); gl_FragColor = vec4( vC * a, 1.0 ); }` }), NG); glow.frustumCulled = false; glow.setColorAt(0, new THREE.Color()); group.add(glow); for (const o of [blobs, glow]) o.layers.set(ctx.dynamicLayer);
 
-  const p = {}, m4 = new THREE.Matrix4(), s3 = new THREE.Vector3(), cars = D.cars, pool = [];
+  const p = {}, m4 = new THREE.Matrix4(), s3 = new THREE.Vector3(), cars = D.cars, pool = [], bodies = [], side = D.crossing = new Crossing(D, sizes); // side: the vehicles on Iqbal Road, which cross the streets at Committee Chowk. bodies: they and the others
+  /** all that is drawn and can be hit */
+  function gather() { if (!side.seen) { if (side.shown) { side.shown = false; for (const c of side.cars) D.gone(c); } return cars; } bodies.length = 0; for (const c of cars) bodies.push(c); for (const c of side.cars) { if (c.slot == null) { fleet.take(c, c.paint); if (c.slot == null) continue; c.m ??= new THREE.Matrix4(); if (c.fleet?.shape) c.solid = new Solid(c.fleet.shape, null, c); side.pose(c, 1, ctx.terrain, c.m); } bodies.push(c); } side.shown = true; return bodies; }
   let started = false, acc = 0, lastD = H, seed = 5, at = { x: 1e9, z: 0 }; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   /** what a new vehicle needs beside its driver */
   function dress(c) { c.spin = rnd() * 6; c.m = new THREE.Matrix4(); c.grow = c.age > 5 ? 1 : 0; fleet.take(c, rnd); if (c.fleet?.shape) c.solid = new Solid(c.fleet.shape, null, c); pose(c, 1); }
@@ -74,12 +75,12 @@ export async function createTraffic(ctx, { ride, route }) {
   function think() {
     const night = ctx.time?.id === 'night'; if (night !== D.night) D.use(D.ids, night); // other vehicles at night
     const far = Math.hypot(ride.pos.x - at.x, ride.pos.z - at.z) > 30; at.x = ride.pos.x; at.z = ride.pos.z; D.locate(at.x, at.z, ride.pace, ride.heading, far, ride.pos.y); D.blocks.length = 0;
-    if (crash.falling) { for (const m of D.me) m.on = false; for (const b of crash.blocks) for (let i = 0; i < D.roads.length; i++) { const w = D.where(i, b.x, b.z, D.me[i].s); if (Math.abs(w.lat) < w.w / 2 + 1) D.blocks.push({ road: i, s: w.s, lat: w.lat }); } } D.step(H); for (const c of cars) if (!c.m) dress(c);
+    if (crash.falling) { for (const m of D.me) m.on = false; for (const b of crash.blocks) for (let i = 0; i < D.roads.length; i++) { const w = D.where(i, b.x, b.z, D.me[i].s); if (Math.abs(w.lat) < w.w / 2 + 1) D.blocks.push({ road: i, s: w.s, lat: w.lat }); } } if (ctx.terrain) side.step(H); D.step(H); for (const c of cars) if (!c.m) dress(c);
   }
   D.onTap = (c, warn) => { const d = Math.sqrt(c.d2 ?? 1e9); if (d > 90) return; const a = Math.atan2(c.z - ride.pos.z, c.x - ride.pos.x) - ride.heading; ride.audio?.tap?.(Math.sin(a), clamp(1 - d / 95, 0.05, 1), c.bike ? 'bike' : c.kind.big ? 'big' : 'car'); };
 
   const T = {
-    cars, drivers: D, fleet, flow, crash, onPass: null, onBump: null, get staged() { return D.staged; }, set staged(v) { D.staged = v; }, get level() { return D.level; },
+    cars, drivers: D, fleet, flow, crash, get bodies() { return side.shown ? bodies : cars; }, onPass: null, onBump: null, get staged() { return D.staged; }, set staged(v) { D.staged = v; }, get level() { return D.level; },
     /** quiet, normal or rush (ui/menu.js asks); what is close stays, the rest is laid out anew */
     setLevel(l) { if (!LEVELS[l] || l === D.level) return; D.level = l; if (started && !D.staged) { D.refill(110); D.flow(); for (const c of cars) if (!c.m) dress(c); } },
     /** pictures and tests: put a chosen vehicle d metres ahead */
@@ -99,6 +100,7 @@ export async function createTraffic(ctx, { ride, route }) {
         const m = D.me[c.road]; if (still || !m.on) continue; const ds = m.s - (c.ps + (c.s - c.ps) * f);
         if (!c.passed && m.face > 0 && ds > 0 && ds < 4 && ride.v > c.v + 2.2) { c.passed = true; const g = c.lat - m.lat, air = Math.abs(g) - c.size[0] / 2 - 0.36; if (air < 0.95 && ride.v > 8 && !(ride.touching > 0)) { const k = clamp(1 - air / 0.95, 0, 1); flow.pass(k, Math.sign(g)); T.onPass?.(k, c); } } else if (ds < -14) c.passed = false;
       }
+      if (side.seen || side.shown) { gather(); for (const c of side.cars) if (c.slot != null) { rock(c, dt); c.spin += c.v * dt / .29; side.pose(c, f, ctx.terrain, c.m); const dx = c.x - ride.pos.x, dz = c.z - ride.pos.z; c.d2 = dx * dx + dz * dz; if (c.solid) { c.solid.set(c.m); c.solid.vx = c.vx; c.solid.vz = c.vz; } } }
       if (!frozen) crash.meet(dt);
     },
     /** place everything between the last two steps */
@@ -107,10 +109,9 @@ export async function createTraffic(ctx, { ride, route }) {
       const lay = (x, y, z, pitch, yaw, wd, l) => { if (n < N) { const e = m4.elements; turned(e, pitch, yaw, 0, x, y + 0.02, z); e[0] *= wd; e[1] *= wd; e[2] *= wd; e[8] *= l; e[9] *= l; e[10] *= l; blobs.setMatrixAt(n++, m4); } };
       if (crash.falling) crash.shade(lay); else if (s) lay(s.px, s.py, s.pz, s.pitch, -s.yaw - Math.PI / 2, 0.62, 2.0);
       for (const c of cars) { pose(c, f); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; }
-      if (drawCrossing) drawCrossing(cars, ctx.terrain, ride.pos, eye, D.t + f * H, lamps, D.staged);
-      else fleet.choose(cars);
+      const seen = gather(); if (seen !== cars) for (const c of side.cars) if (c.slot != null) { side.pose(c, f, ctx.terrain, c.m); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; } fleet.choose(seen);
       const shades = blobs.instanceMatrix.array;
-      for (const c of cars) {
+      for (const c of seen) {
         const { x, y, z } = c, turn = c.hazard > 0 ? 2 : -c.ind, on = turn && (D.t + c.id * 0.13) % 0.76 < 0.4 ? turn : 0, brake = c.braking || c.halt || c.hit > 0 ? 1 : 0, flash = c.flash > 0 && c.flash % 0.42 < 0.22; c.glow += clamp(brake - c.glow, -dt * 7, dt * 14); if (c.grow < 1) c.m.scale(s3.setScalar(Math.max(0.01, c.grow))); fleet.set(c, c.m, c.spin % 6.2832, c.glow, on, 0.25 + 0.75 * lamps + (flash ? 2.2 : 0));
         if (c.d2 < 8100 && n < N) under(c, shades, n++); if (c.d2 > 420 * 420) continue; const fx = c.ch, fz = c.sh, to = (eye.x - x) * fx + (eye.z - z) * fz;
         for (let end = 1; end > -2; end -= 2) {

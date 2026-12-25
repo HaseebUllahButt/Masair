@@ -1,6 +1,6 @@
 // The blue road sign on the island where a second way leaves the main road (core/route.js, ways). The northbound one is drawn after
 // a street picture of August 2026: one pole, two boards with arrows down to the left, two with arrows up to the right.
-// The words of the other three are a guess. Pictures: ../.pindi-data/ref/below/sources.md
+// The words of the others are a guess. Pictures: ../.pindi-data/ref/below/sources.md
 import * as THREE from 'three';
 import { painting } from '../../core/pictures.js';
 import { SIGNS, ROW, high } from './paint.js';

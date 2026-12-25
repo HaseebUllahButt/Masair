@@ -22,7 +22,7 @@ export function covered(P) {
   const a = at(SPOT.z0), b = at(SPOT.z1); return (P.box = a == null || b == null ? null : [Math.min(a, b), Math.max(a, b)]);
 }
 
-export function shell({ hard, road, P, T, gap }) {
+export function shell({ hard, road, P, T, gap, street = () => null }) {
   const [c0, c1] = covered(P), len = c1 - c0, frames = new Map(), F = s => { let p = frames.get(s); if (!p) frames.set(s, p = { ...P.at(s) }); return p; };
   const land = s => { const p = F(s); return T.height(p.x, p.z); }, y0 = land(c0), y1 = land(c1), top = s => y0 + (y1 - y0) * (s - c0) / len, soffit = s => top(s) - SPOT.slab;
   const south = P.tag === 'north' ? c0 : c1, u = s => Math.abs(s - south); // metres from the south end
@@ -54,7 +54,9 @@ export function shell({ hard, road, P, T, gap }) {
     q((s, k) => V(s, k ? half(s) : R(s) + SPOT.thick, soffit(s), [0, -1, 0], u(s), 2, CONC, day(s) * 0.5, BOX));
     q((s, k) => V(s, L(s) + 0.3 * k, F(s).y + 0.15, [0, 1, 0], u(s), 0.3 * k, DUST, day(s), 0)); q((s, k) => V(s, L(s) + 0.3, F(s).y - 0.04 + 0.19 * k, [1, 0, 0], u(s), 0.1 * k, CONC, day(s) * 0.8, 0));
     // the street on top, out to the walkways on the open side
-    const t = (s, l) => { const p = F(s); return road.r(p.x + p.rx * l, top(s) + 0.035, p.z + p.rz * l, 0, 1, 0, l, s, 30, 1, 0, 0, 0.85, 4); }; road.q(t(a, L(a) - 2.4), t(a, half(a)), t(b, half(b)), t(b, L(b) - 2.4));
+    // or up to the asphalt of the street beside the cut
+    const t = (s, l, y = top(s) + 0.035) => { const p = F(s); return road.r(p.x + p.rx * l, y, p.z + p.rz * l, 0, 1, 0, l, s, 30, 1, 0, 0, 0.85, 4); }, side = s => { const w = street(s); return w ? t(s, w.l, w.y) : t(s, L(s) - 2.4); };
+    road.q(side(a), t(a, half(a)), t(b, half(b)), side(b));
   }
   for (const s of [c0, c1]) { const n = s === c0 ? -1 : 1, e = s - n * 0.01; block(Math.min(s, e), Math.max(s, e), L(s), L(s) + 0.3, () => F(s).y - 0.1, () => F(s).y + 0.15, DUST, 0.8, 0, { faces: n < 0 ? 's' : 'e' }); }
 

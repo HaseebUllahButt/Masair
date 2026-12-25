@@ -51,7 +51,7 @@ export class Crash {
   /** vehicles against the riding bike, once per step */
   meet(dt) {
     const r = this.ride; this.scrape = Math.max(0, this.scrape - dt * 6); if (this.falling || !this.sim) return; if (this.behind > 0 && (this.behind -= dt) <= 0) this.room(null); let m = null; const n = (this.n ??= V()), w = (this.w ??= V()), o = [0, 0, 0], P = r.road, own = r.flow3(this.own ??= V());
-    for (const c of this.traffic.cars) {
+    for (const c of this.traffic.bodies ?? this.traffic.cars) {
       if (!c.solid || Math.hypot(c.x - r.pos.x, c.z - r.pos.z) > c.solid.shape.r + 1.6) continue; m ??= this.matrix(); let pen = 0, best = null;
       for (const q of PROBES) { w.set(q[0], q[1], q[2]).applyMatrix4(m); const d = q[3] - c.solid.at(w.x, w.y, w.z, o); if (d > pen) { pen = d; best = q; n.set(...o); (this.at ??= V()).copy(w); } }
       if (!best) continue; if (Math.abs(n.y) > 0.6 || Math.hypot(n.x, n.z) < 0.3) n.set(r.pos.x - c.x, 0, r.pos.z - c.z); n.y = 0; n.normalize(); pen = Math.min(pen, 0.4);
@@ -62,7 +62,7 @@ export class Crash {
     }
   }
   /** the eyes stay a hand's width outside of every vehicle, also when the rider leans over a low roof */
-  keepEye(cam) { const o = (this.eo ??= [0, 0, 0]), p = cam.position; for (const c of this.traffic.cars) { if (!c.solid || c.d2 > 100) continue; const d = c.solid.at(p.x, p.y, p.z, o); if (d < 0.3) { p.x += o[0] * (0.3 - d); p.y += Math.max(0, o[1]) * (0.3 - d); p.z += o[2] * (0.3 - d); } } }
+  keepEye(cam) { const o = (this.eo ??= [0, 0, 0]), p = cam.position; for (const c of this.traffic.bodies ?? this.traffic.cars) { if (!c.solid || c.d2 > 100) continue; const d = c.solid.at(p.x, p.y, p.z, o); if (d < 0.3) { p.x += o[0] * (0.3 - d); p.y += Math.max(0, o[1]) * (0.3 - d); p.z += o[2] * (0.3 - d); } } }
   hard(h) { if (!this.full || this.lift > 0) return false; if (this.ride.loose) return h.vn > (h.kind !== 'car' ? FALL.slow : h.front > 0.6 ? 4.6 : 3.6); /* a slow bike bumps and stops */ return h.vn > (h.kind === 'wall' ? FALL.wall : h.kind === 'kerb' ? FALL.kerb : h.front > 0.6 ? FALL.front : FALL.side); }
   /** a knock you can ride out */
   touch(h, dt) {
@@ -129,7 +129,7 @@ export class Crash {
   /** where to look from: the free side with the best view of the road ahead of the fall */
   film(vel, h) {
     const c = this.cam, cam = this.rig.camera, head = this.sim.rider.head, bike = this.sim.bike, go = Math.hypot(vel.x, vel.z) > 1 ? Math.atan2(vel.z, vel.x) : this.ride.heading; c.eye.copy(cam.position); c.off = V(0, 0.07, 0.52).applyQuaternion(this.tq ? this.tq.set(bike.qx, bike.qy, bike.qz, bike.qw) : new THREE.Quaternion()); c.ev.set(vel.x * 0.45, 0.9, vel.z * 0.45); void head; c.q0.copy(cam.quaternion); c.fov0 = cam.fov; c.pull = 1; c.a.set(bike.x, bike.y + 0.2, bike.z); c.p.copy(cam.position); c.look.copy(c.a);
-    this.folk = this.world.people(bike, 40); this.sim.solids = this.stand.concat(this.folk, this.traffic.cars.filter(c => c.solid && Math.hypot(c.x - bike.x, c.z - bike.z) < 40).map(c => c.solid)); this.people = this.world.people(bike, 14); this.peopleT = 0; this.world.solids = this.sim.solids.concat(this.people); c.go = go; c.not = h.car && this.type !== 'over' ? h.side : 0; c.vel = vel.clone(); c.ang = c.goal = go + Math.PI * 0.8; c.turn = 0; c.blind = 0; c.plan = 3; // the best view is worked out a frame or two later, while we still look through the rider's eyes
+    this.folk = this.world.people(bike, 40); this.sim.solids = this.stand.concat(this.folk, (this.traffic.bodies ?? this.traffic.cars).filter(c => c.solid && Math.hypot(c.x - bike.x, c.z - bike.z) < 40).map(c => c.solid)); this.people = this.world.people(bike, 14); this.peopleT = 0; this.world.solids = this.sim.solids.concat(this.people); c.go = go; c.not = h.car && this.type !== 'over' ? h.side : 0; c.vel = vel.clone(); c.ang = c.goal = go + Math.PI * 0.8; c.turn = 0; c.blind = 0; c.plan = 3; // the best view is worked out a frame or two later, while we still look through the rider's eyes
   }
   /** tries views round the fall and takes the one that sees it best, now and a moment later */
   angle(vel, times) {
@@ -159,7 +159,7 @@ export class Crash {
 
   tick(dt) {
     const S = this.sim, r = this.ride, t = this.traffic; this.simT += dt; S.tone = 1 - smoothstep(0.12, 0.6, S.t); if (Math.hypot(S.bike.x - this.standAt.x, S.bike.z - this.standAt.z) > 25) { this.standAt.set(S.bike.x, 0, S.bike.z); this.stand = this.world.standing(this.standAt, 45); }
-    S.solids = this.stand.concat(this.folk, t.cars.filter(c => c.solid && Math.hypot(c.x - S.bike.x, c.z - S.bike.z) < 40).map(c => c.solid)); if (this.T - this.peopleT > 0.3) { this.peopleT = this.T; this.people = this.world.people(S.bike, 14); } this.world.solids = S.solids.concat(this.people); const p = r.here(this.pp ??= {}); S.floor = (x, z) => p.y + ((x - p.x) * p.dx + (z - p.z) * p.dz) * p.grade - 0.6;
+    S.solids = this.stand.concat(this.folk, (t.bodies ?? t.cars).filter(c => c.solid && Math.hypot(c.x - S.bike.x, c.z - S.bike.z) < 40).map(c => c.solid)); if (this.T - this.peopleT > 0.3) { this.peopleT = this.T; this.people = this.world.people(S.bike, 14); } this.world.solids = S.solids.concat(this.people); const p = r.here(this.pp ??= {}); S.floor = (x, z) => p.y + ((x - p.x) * p.dx + (z - p.z) * p.dz) * p.grade - 0.6;
     S.rail = r.loose ? null : this.world.rail(r.at, r.frame.P); S.step(dt); this.spinV *= 1 - dt * 0.35; this.spin += this.spinV * dt; this.fork += (this.forkTo - this.fork) * Math.min(1, dt * 5);
     // the ride's own place follows the rider, so ground, shadows and traffic stay with the fall
     const c = S.rider.pelvis; Object.assign(p, r.trail(c.x, c.z)); r.st.v = Math.min(H_MAX, Math.hypot(S.bike.vx, S.bike.vz)); r.pos.set(c.x, p.y, c.z); r.st.lean = r.st.latVel = 0; r.cornerLean = 0; r.st.shake = Math.max(0, r.st.shake - dt * 2);

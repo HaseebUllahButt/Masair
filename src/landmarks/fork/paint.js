@@ -3,6 +3,8 @@ export const SIGNS = {
   'chandni-n': [[['Commercial Market', 'کمرشل مارکیٹ'], ['Rawal Road', 'راول روڈ']], [['Murree', 'مری'], ['Islamabad', 'اسلام آباد']]],
   'sixth-n': [[['Sixth Road', 'سکستھ روڈ'], ['Satellite Town', 'سیٹلائٹ ٹاؤن']], [['Murree', 'مری'], ['Islamabad', 'اسلام آباد']]],
   'sixth-s': [[['Sixth Road', 'سکستھ روڈ'], ['Satellite Town', 'سیٹلائٹ ٹاؤن']], [['Chandni Chowk', 'چاندنی چوک'], ['Saddar', 'صدر']]],
+  'committee-n': [[['Committee Chowk', 'کمیٹی چوک'], ['Iqbal Road', 'اقبال روڈ']], [['Murree', 'مری'], ['Islamabad', 'اسلام آباد']]],
+  'committee-s': [[['Committee Chowk', 'کمیٹی چوک'], ['Iqbal Road', 'اقبال روڈ']], [['Liaquat Bagh', 'لیاقت باغ'], ['Saddar', 'صدر']]],
   'chandni-s': [[['Commercial Market', 'کمرشل مارکیٹ'], ['Rawal Road', 'راول روڈ']], [['Liaquat Bagh', 'لیاقت باغ'], ['Saddar', 'صدر']]],
 };
 export const ROW = 124, high = ids => 2 ** Math.ceil(Math.log2(ids.length * 2 * ROW + 32)); // points

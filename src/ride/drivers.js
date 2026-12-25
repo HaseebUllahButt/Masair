@@ -60,7 +60,7 @@ export class Drivers {
       for (const road of [o.from, o.to]) { const P = this.where(road, b.x, b.z, road === o.from ? o.a : o.b), p = this.roads[road].at(P.s, this.q), al = Math.abs(b.c * p.dx + b.s * p.dz), cr = Math.abs(b.c * p.rx + b.s * p.rz), hw = l * cr + w * al, lo = road === o.to ? Math.min(P.lat - hw, c.arc.y - w) : P.lat - hw, hi = P.lat + hw, hl = l * al + w * cr, top = P.s + hl, low = Math.min(P.s - hl, road === o.to && c.u < 1.7 ? o.b - w - 0.8 : 1e9); /* on its way it still swings back to the middle of the opening */ if (lo < p.w / 2) G.push({ road, c, s: (top + low) / 2, hl: (top - low) / 2, lo, hi, rear: P.s - hl, side: P.lat - hw, v: road === o.to && b.c * p.dx + b.s * p.dz > 0.7 ? c.v : 0 }); } }
   }
   /** metres from vehicle c to the one that lies across; 1e9 when it is not in the way. Who is already past the start of the free space goes on, and minds only the body itself */
-  gapTo(c, g, pad) { if (g.road !== c.road || g.c === c || g.s <= c.s) return 1e9; const w = c.hw + pad, front = c.s + c.hl, inside = front > g.s - g.hl + 0.1; if (c.lat - w >= g.hi || c.lat + w <= (inside ? g.side : g.lo)) return 1e9; return (inside ? g.rear : g.s - g.hl) - front; }
+  gapTo(c, g, pad) { if (g.road !== c.road || g.c === c || g.s <= c.s) return 1e9; const w = c.hw + pad, front = c.s + c.hl, inside = front > g.s - g.hl + 0.1; if (c.lat - w >= (inside ? g.past ?? g.hi : g.hi) || c.lat + w <= (inside ? g.side : g.lo)) return 1e9; return (inside ? g.rear : g.s - g.hl) - front; }
   /** now and then somebody on the way to an opening near the rider decides to turn round there */
   choose() {
     for (const o of this.gaps) {
@@ -98,7 +98,7 @@ export class Drivers {
   home(c, p) { return Drivers.lane(p, Math.round(c.like * (p.lanes - 1))); }
   /** where on each road the rider is; found again from scratch after a jump */
   locate(x, z, v, heading, jump = false, y = null) {
-    this.rider.x = x; this.rider.z = z; this.rider.v = Math.abs(v); this.rider.gx = v * Math.cos(heading); this.rider.gz = v * Math.sin(heading);
+    this.rider.x = x; this.rider.z = z; this.rider.y = y; this.rider.v = Math.abs(v); this.rider.gx = v * Math.cos(heading); this.rider.gz = v * Math.sin(heading);
     for (let i = 0; i < this.roads.length; i++) { const R = this.roads[i], m = this.me[i], p = this.p; if (jump) m.s = R.nearest(x, z).s; for (let k = 0; ; k++) { R.at(m.s, p); if (k === 3) break; const s = clamp(m.s + (x - p.x) * p.dx + (z - p.z) * p.dz, 0, R.length - 1); if (s === m.s) break; m.s = s; } m.lat = (x - p.x) * p.rx + (z - p.z) * p.rz; m.along = Math.cos(heading) * p.dx + Math.sin(heading) * p.dz; m.v = v * m.along; if (jump) m.face = m.along < 0 ? -1 : 1; else if (Math.abs(m.along) > 0.3) m.face = Math.sign(m.along); { const a = Math.min(1, Math.abs(m.along)), q = Math.sqrt(1 - a * a); m.hl = 1.05 * a + 0.43 * q; m.hw = 0.43 * a + 1.05 * q; } /* a bike across the road takes more of its width */ const near = Math.hypot(x - p.x, z - p.z); m.on = Math.abs(m.lat) < p.w / 2 + 0.8 && near < p.w && (y === null || Math.abs(p.y - y) < 2.4); /* not from the road above or below */
       // a bike that goes across: the strip it covers in the next moment is taken already, also while it still comes out of an opening
       const side = v * (Math.cos(heading) * p.rx + Math.sin(heading) * p.rz), go = Math.abs(m.along) < 0.9 ? side * 1.4 : 0; m.lo = m.lat - m.hw + Math.min(0, go); m.hi = m.lat + m.hw + Math.max(0, go); m.seen = m.on || (go !== 0 && near < 14 && (y === null || Math.abs(p.y - y) < 2.4) && m.hi > -p.w / 2 && m.lo < p.w / 2); }
@@ -158,7 +158,7 @@ export class Drivers {
 
   // ---- one step ----
   step(dt) {
-    this.t += dt; this.flow(); this.company(dt); this.stand(dt); if (!this.staged && !this.free && (this.pickT = (this.pickT ?? 0) - dt) < 0) { this.pickT = 1; this.choose(); } this.fork.step(); this.across(); this.fork.ghosts(this.ghosts);
+    this.t += dt; this.flow(); this.company(dt); this.stand(dt); if (!this.staged && !this.free && (this.pickT = (this.pickT ?? 0) - dt) < 0) { this.pickT = 1; this.choose(); } this.fork.step(); this.across(); this.fork.ghosts(this.ghosts); this.crossing?.ghosts(this.ghosts);
     for (let road = 0; road < this.roads.length; road++) { const L = this.lists[road]; for (let i = 1; i < L.length; i++) { const c = L[i], at = c.s; let j = i - 1; while (j >= 0 && L[j].s > at) { L[j + 1] = L[j]; j--; } L[j + 1] = c; } /* nearly in order already */ for (let i = 0; i < L.length; i++) { const c = L[i]; c.li = i; c.hf = this.half(c); } for (let i = L.length - 1; i >= 0; i--) if (!L[i].loop) this.drive(L[i], i, L, dt); }
     for (const c of this.cars) if (!c.loop) this.move(c, dt); for (const c of this.cars) if (c.loop) this.around(c, dt);
   }
