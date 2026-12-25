@@ -144,6 +144,10 @@ export function buildChunk(id, net, near, route) {
       }
       if(sg===1 && localTurns.length && openingAt(P.tag,s,-1))E.open=1;
       E.k = E.mode === 'median' && E.gap < 0.7 ? 0 : 1 - Math.min(1, E.open * 1.01);
+      // Bank Road has a pedestrian entrance. Keep the adjoining kerbs
+      // intact and stop the painted edge exactly at the opening.
+      E.bank = rib.route === 1 && sg === -1 && s >= 322 && s <= 338;
+      if (E.bank) E.open = 1;
       return E;
     };
     o.L = side(-1); o.R = side(1);
@@ -178,6 +182,13 @@ export function buildChunk(id, net, near, route) {
     return [row(E.x,o.p.y,E.z,0),row(p.x+p.rx*(p.w/2-.09),p.y-.002,p.z+p.rz*(p.w/2-.09),1)];
   }
   function edge(a, b, A, B, sa, sb) {
+    if (A.bank && B.bank) {
+      // The market paving starts six metres from the carriageway axis.
+      const apron = (o, offset, sk) => road.r(o.p.x - o.p.rx * offset, o.p.y,
+        o.p.z - o.p.rz * offset, 0, 1, 0, 0, o.s, 1, 1, 1, 1, sk, 4);
+      road.q(apron(a,a.hw,sa), apron(a,6,sa), apron(b,6,sb), apron(b,b.hw,sb));
+      return;
+    }
     if(A.sg===1 && localTurns.length && openingAt(a.rib.id,a.s+1,a.rib.route===1?0:-1)){
       if(a.rib.route===1){
         const [u,v]=crossing(a,A,sa),[w,x]=crossing(b,B,sb);
