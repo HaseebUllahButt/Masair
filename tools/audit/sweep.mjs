@@ -219,6 +219,7 @@ try {
     }
     function scan(o,name,pos,indexDeck=false){
       const g=o.geometry
+      if(g?.drawRange.count===0)return
       if(!o.isMesh||!g?.attributes.position||o.isBatchedMesh)return // a batch holds shapes, not places: 'parked walls' stand for the parked cars
       if(!indexDeck&&!contacts&&!o.isInstancedMesh&&checked.has(o))return
       const attr=readable(g.attributes.position),idx=readable(g.index)
@@ -238,7 +239,9 @@ try {
           // pavement triangle. Only test bases inside the fully loaded core.
           if(Math.abs(x-pos.x)<68&&Math.abs(z-pos.z)<68)contacts.base(tag,x,y,z)
         }
-        for(let i=0;i<(idx?.count??attr.count);i+=3){
+        // Pieces share one page of lists (core/pool.js): only its own part belongs to this one
+        const all=idx?.count??attr.count,first=g.drawRange.start,end=Math.min(all,first+g.drawRange.count)
+        for(let i=first;i<end;i+=3){
           for(let j=0;j<3;j++)t[j].fromBufferAttribute(attr,idx?idx.getX(i+j):i+j).applyMatrix4(matrix)
           const [a,b,c]=t
           const x0=Math.min(a.x,b.x,c.x),x1=Math.max(a.x,b.x,c.x),z0=Math.min(a.z,b.z,c.z),z1=Math.max(a.z,b.z,c.z)
@@ -314,6 +317,7 @@ try {
         }
       }
       visits.push(s)
+      buffers.clear() // new pieces take the places of old ones in the shared pages
       if(metroOnly&&!pairs&&!window.saveRoadPicture)break // One scan covers the full Metro.
     }
     // A mouth also needs a reproducible camera position on the main road.
