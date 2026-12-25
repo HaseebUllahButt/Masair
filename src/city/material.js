@@ -72,7 +72,7 @@ export async function cityMaterial(ctx) {
         #endif
         reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= sign_ ? 0.12 : mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) ); // a board stays readable along the sun
         #ifndef DAY
-        { float lit = vB.x == 21.0 ? 0.0 : lamps * smoothstep( 0.90, 0.98, dot( normal, viewMatrix[ 1 ].xyz ) ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit; } // floors before the shops get the same night as the road: no moon (NIGHT in look/ground.js)
+        { float lit = vB.x == 21.0 ? 0.0 : lamps * smoothstep( 0.90, 0.98, dot( normal, viewMatrix[ 1 ].xyz ) ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit; reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); } // floors before the shops get the same night as the road: no moon, no blue (NIGHT in look/ground.js)
         #endif`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vA.w;
         #ifndef DAY

@@ -11,11 +11,17 @@ const DRAW = {
 const SEEN_FAR = /bike|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
 
 export function drawItem(mesh, it, lod, signs) {
-  const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') return P.pole(F, dice('p' + it.seed), 9.5, lod > 0); if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
+  const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') { streetLamp(mesh, F, 'street' + it.seed, lod); return P.pole(F, dice('p' + it.seed), 9.5, lod > 0); } if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
   const q = LAMPED[it.t]; if (q) { if (lod) mesh.light(...F.at(0, 0, .8), q[0], q[1], q[2]); if (lod || /fruit|barber|shelter/.test(it.t)) mesh.hush(() => { const w = /shelter|juice|fruit/.test(it.t) ? .7 : .07; F.box(-w, w, q[3] - .05, q[3] + .04, -.05, .03, m(L.METAL, q[0], atNight(1)), lod ? 'b' : ''); }); }
   if (!lod) DRAW[it.t]?.(F, R, false, signs); else if (it.t === 'clock') DRAW.clock(F, R, true); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
 }
 /** light round a stall after dark: colour, power, radius, height of its bulb */
+/** four of five poles carry a street lamp on an arm towards the road: old warm ones and new white ones; the fifth has none */
+function streetLamp(mesh, F, seed, lod) {
+  const R = dice(seed), kind = R(), c = kind < .4 ? 0xffb765 : 0xfff2e0; if (kind > .8) return; const y = 6.35 + R() * .3, u = 1.35 + R() * .5;
+  mesh.hush(() => { F.bar([.1, y - .5, 0], [u, y, 0], .035, m(L.METAL, 0x6d7072)); F.box(u - .12, u + .42, y - .03, y + .07, -.11, .11, m(L.METAL, 0x5c5f62), ''); F.box(u - .08, u + .38, y - .07, y - .03, -.08, .08, m(L.METAL, c, atNight(1)), 't'); });
+  if (lod) mesh.light(...F.at(u + .6, y - 2.9, 0), c, R.in(.9, 1.6), R.in(16, 22)); // the halo stands 2.9 m above the point of light
+}
 const LAMPED = { chai: [0xffb060, .8, 6, 1.95], cart: [0xffc080, .55, 4.5, 1.85], juice: [0xe6f0ff, .7, 5.5, 2.2], fruit: [0xffd8a0, .7, 5.5, 2.1], tikka: [0xff8a40, .65, 5, 1.0], shelter: [0xdfeaff, .55, 6, 2.75], barber: [0xffd8a8, .4, 4, 1.9], clock: [0xffc890, 1.6, 10, 1], cooler: [0xcfe4ff, .22, 3, 1.2] };
 /** a few boxes in the right colours for things 60 m and more away */
 function rough(F, t, R) {

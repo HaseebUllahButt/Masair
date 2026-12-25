@@ -32,14 +32,15 @@ const BELOW = /* glsl */`
   }
 `;
 // Between the houses the street lamps are far stronger than the moon: its light and its hard shadows are gone from the ground of the
-// lit city (and the card saves the look at the shadow). The lake keeps its moon.
+// lit city (and the card saves the look at the shadow), and the sky above the lamps is a dull warm grey, not deep blue. The lake keeps its moon.
 const MOONLESS = /* glsl */`
   #ifndef DAY
   #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0 && ( lamps < 0.999 || vXZ.y < -7300.0 )
   #endif`;
 const NIGHT = /* glsl */`
   #ifndef DAY
-  { float lit = lamps * smoothstep( -8300.0, -7300.0, vXZ.y ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit; }
+  { float lit = lamps * smoothstep( -8300.0, -7300.0, vXZ.y ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit;
+    reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); }
   #endif`;
 const AO = /* glsl */`
   // the open sky and the sunlit walls across the street both light the shade

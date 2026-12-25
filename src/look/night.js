@@ -65,7 +65,7 @@ export async function createNight(ctx, { ride }) {
   let lampsAt = [], own = 0, shops = [], turn = 0; const best = [];
   function gatherShops(p) {
     shops = []; let n = own; for (const [name, l] of ctx.pools.lists) { if (!/^(city|place|landmarks|lake)/.test(name)) continue; for (let i = 0; i + 6 < l.length; i += 7) {
-      const d = Math.hypot(l[i] - p.x, l[i + 2] - p.z), power = Math.max(l[i + 3], l[i + 4], l[i + 5]); if (d > 190 || power < 0.2) continue; const k = Math.min(1, power) * Math.min(1, (190 - d) / 60); let twin = false; for (let q = 0; q < shops.length && !twin; q += 7) twin = Math.abs(shops[q] - l[i]) + Math.abs(shops[q + 2] - l[i + 2]) < 4; if (twin) continue; /* one light for each shop */ shops.push(l[i], l[i + 1] + 2.9, l[i + 2], l[i + 3], l[i + 4], l[i + 5], 0.6);
+      const d = Math.hypot(l[i] - p.x, l[i + 2] - p.z), power = Math.max(l[i + 3], l[i + 4], l[i + 5]); if (d > 190 || power < 0.2 || l[i + 1] < p.y - 60) continue; const k = Math.min(1, power) * Math.min(1, (190 - d) / 60); let twin = false; for (let q = 0; q < shops.length && !twin; q += 7) twin = Math.abs(shops[q] - l[i]) + Math.abs(shops[q + 2] - l[i + 2]) < 4; if (twin) continue; /* one light for each shop */ shops.push(l[i], l[i + 1] + 2.9, l[i + 2], l[i + 3], l[i + 4], l[i + 5], 0.6);
       if (n < NG) { gp[n * 3] = l[i]; gp[n * 3 + 1] = l[i + 1] + 2.9; gp[n * 3 + 2] = l[i + 2]; for (let c = 0; c < 3; c++) gc[n * 4 + c] = l[i + 3 + c] / power * 0.75 * k; gc[n * 4 + 3] = -2.8; n++; } } }
     gg.setDrawRange(0, n); gg.attributes.position.needsUpdate = true; gg.attributes.col.needsUpdate = true;
   }
