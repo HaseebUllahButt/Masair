@@ -62,8 +62,8 @@ export async function createCity(ctx) {
   if (windows) { const q = {}; for (const Q of [ctx.route.north, ctx.route.south]) for (let s = 0; s < Q.length; s += 60) { Q.at(s, q); open.push([q.x, q.z]); } cover(windows[0]); }
   const gap = p => { let b = 1e9; for (const o of open) b = Math.min(b, Math.hypot(o[0] - p.x, o[1] - p.z)); return b; }; // metres to the nearest place without a plan
   function more(p) {
-    if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < AHEAD && k < bs) { bs = k; bd = d; best = o; } }
-    if (!best || bd > view + 250 && (busy || done.length) || !started && bd > 420) return; // blocks for the view come first, unless the plan itself is close to its end
+    if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < (started ? AHEAD : 420) && k < bs) { bs = k; bd = d; best = o; } }
+    if (!best || bd > view + 250 && (busy || done.length)) return; // blocks for the view come first, unless the plan itself is close to its end
     planning = true; const w = { x: best[0], z: best[1], r: NEXT_R }; ask({ kind: 'window', ...w }).then(d => { planning = false; if (gone) return; windows.push(w); cover(w); known(d); full.x = 1e9; lines.push(...d.wires.map(hang)); changed = true; }, e => { planning = false; cover(w); console.error(e); });
   }
   const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);
