@@ -41,7 +41,11 @@ async function start() {
   const fleet = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))), cars = fleet && (test ? Promise.all([fleet.first, fleet.rest]).then(([a, b]) => a && b && [...a, ...b]) : fleet.first).then(list => { mark('cars'); return list; });
   const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()], desk = q.has('bare') ? null : new Desk();
   for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
-  const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas, true), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
+  // The size of the picture: the best sharpness that this screen and this computer allow, and how much of it the last ride kept
+  const sharp = quality => test && !q.has('auto') && !q.has('bench') ? 1 : Math.max(+(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9), test ? 0 : quality.minScale);
+  const wide = quality => { const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, phoneLike ? 3 : 2); return { w, h, dpr, k: Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr }; };
+  let post = null; const size = (renderer, quality) => { const { w, h, dpr, k } = wide(quality); if (direct.on) { post = new Direct(renderer, quality); post.scale = post.want = sharp(quality); post.resize(w * k, h * k); } else { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); } };
+  const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas, true, size), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
   // Count completed work, including the scene and shader stages after download.
   const progress = (n, stage) => { if (stage == null) mark(n); window.rideLoad.show(n, stage); };
   window.rideLoad.quality(quality.level);
@@ -52,7 +56,7 @@ async function start() {
   ctx.keepFirst = q.has('whole') ? 0 : test ? 3000 : 400; // the pieces of the first place stay in the browser: core/kept.js
   ctx.startReach = test && !q.has('quick') ? 0 : +(q.get('reach') ?? 300); // Ride can be pressed when all within so many metres is there, round the bike and round a place at least 40 m ahead (more on a slow computer). The far part follows at once, the nearest first
   ctx.startScreen = !test; // work that can wait until the rider looks at the start screen (ride/crash.js)
-  ctx.sky.begun.then(() => { mark('sky'); ctx.shaders.begin(); }); // from here on every shader is made on the side, as soon as something needs it
+  ctx.sky.begun.then(() => mark('sky')); ctx.shaders.begin(); // from here on every shader is made on the side, as soon as something needs it
   // the large ones are asked for before their things are built: the card has time in the first second, and none at the end
   bikeShaders(ctx.shaders); modules[0]?.then(m => m?.wallPictures?.(ctx, true)); modules[1]?.then(m => m?.modelShaders?.(ctx.shaders)); EXTRAS['./ride/traffic.js']().then(m => m.fleetShaders(ctx.shaders)).catch(() => {}); // whoever needs the file handles the failure
   let started;
@@ -65,12 +69,11 @@ async function start() {
   const lines = await ctx.loadMap('route'), route = buildRoute(lines); ctx.route = route; shareRoad(lines); ctx.desk = desk;
   const town = q.has('notown') ? null : await createTown(ctx, route).catch(e => { console.error('town', e); return null; }); ctx.town = town;
   progress(20);
-  const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.glide(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()), new Load(n => { ctx.load = n; })), room = ctx.room = new Room(() => pace.goal * pace.beat);
+  post = ctx.post = post ?? new Post(renderer, quality, ctx.sunRig); const pace = new Pace(quality, s => { post.glide(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()), new Load(n => { ctx.load = n; })), room = ctx.room = new Room(() => pace.goal * pace.beat);
   rhythm.then(ms => pace.rhythm(ms)); if (!test) { pace.recall(+localStorage.getItem('pindi-beat')); pace.told = n => localStorage.setItem('pindi-beat', n); } // the beat of the last ride: this one starts evenly
-  pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9); pace.scale = Math.max(pace.scale, test ? 0 : quality.minScale); post.setScale(pace.scale);
+  pace.scale = sharp(quality); post.setScale(pace.scale);
   const fit = () => {
-    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, phoneLike ? 3 : 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
-    if (!direct.on) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); } camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;
+    const { w, h, dpr, k } = wide(quality); if (!direct.on) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); } camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;
   };
   addEventListener('resize', fit); fit(); document.addEventListener('visibilitychange', () => post.sleep(document.hidden)); // the big pictures are not kept while nobody looks
 
