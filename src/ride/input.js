@@ -10,7 +10,7 @@ export class Input {
     this.on = on; this.live = false; this.k = NONE(); this.thumbs = new Thumbs(); this.tilt = null; this.zero = null; this.pad = {}; this.wasUp = false;
     addEventListener('keydown', e => {
       if (!this.live || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (KEYS[e.code]) { e.preventDefault(); if (!e.repeat) { this.k[KEYS[e.code]] = 1; on.used?.('keys'); } return; }
+      if (KEYS[e.code]) { e.preventDefault(); if (!this.k[KEYS[e.code]]) { this.k[KEYS[e.code]] = 1; on.used?.('keys'); } return; } // also from a repeat: a key held since before the ride began counts
       if (e.repeat) return;
       if (e.code === 'KeyC') on.view?.(); if (e.code === 'KeyH') on.horn?.(true); if (e.code === 'KeyN') on.night?.();
     });
