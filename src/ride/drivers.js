@@ -157,7 +157,7 @@ export class Drivers {
   half(o) { return o.size[0] / 2 + o.size[2] / 2 * (o.loop ? Math.abs(Math.sin(o.yaw)) : Math.abs(o.yaw)); }
   drive(c, i, L, dt) {
     const R = this.roads[c.road], p = R.at(c.s, this.p), hw = p.w / 2, m = this.me[c.road], w = c.size[0] / 2, l = c.size[2] / 2, sd = this.side(c); c.age += dt; c.think -= dt; c.yieldT -= dt; c.hit -= dt; if (c.hazard > 0) c.hazard -= dt;
-    if (c.flip) { c.acc = 0; return; }
+    if (c.flip) { c.acc = c.halt ? -7 : 0; c.braking = !!c.halt; return; }
     // the way ahead
     const T = c.bike ? 0.65 : 1.0, s0 = c.bike ? 1.1 : 1.9, B = 2.4, A = c.kind.big ? 0.9 : c.bike ? 2.0 : 1.5; let v0 = c.v0; const bend = Math.abs(R.at(c.s + 8 + c.v, this.q).k); if (bend > 1e-3) v0 = Math.min(v0, Math.sqrt(2.6 / bend)); if (c.yieldT > 0) v0 = Math.min(v0, Math.max(c.v0 * 0.3, c.yieldV));
     let a = A * (1 - (c.v / Math.max(v0, 0.5)) ** 4), room = 1e9, lead = null; const out = Math.abs(c.aim - c.lat) > 0.12 && !c.barred, far = c.bike ? 2.2 : c.kind.big ? 7.5 : 4.4; // behind something that stands: room to steer out
