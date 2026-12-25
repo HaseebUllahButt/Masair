@@ -42,7 +42,7 @@ export class Crash {
       E[k] = { at: old && old.kind !== 'open' && Math.abs(d) < 3 ? clamp(at, old.at - 0.25, old.at + 0.25) : at, kind, y: p.y };
     } return E;
   }
-  matrix(lean = 0.72) { const r = this.ride, a = r.wheelie.a, [bk, up] = r.wheelie.shift(a), at = (this.ma ??= V()).copy(r.pos); at.x -= Math.cos(r.heading) * bk; at.z -= Math.sin(r.heading) * bk; at.y += up; this.e.set(r.pitch + a, -r.heading - Math.PI / 2, -(r.leanTotal + (r.lift ?? 0)) * lean); return this.m.compose(at, this.q.setFromEuler(this.e), this.one ??= V(1, 1, 1)); }
+  matrix(lean = 0.72) { const r = this.ride, a = r.wheelie.a, [bk, up] = r.wheelie.shift(a), at = (this.bikeAtPoint ??= V()).copy(r.pos); at.x -= Math.cos(r.heading) * bk; at.z -= Math.sin(r.heading) * bk; at.y += up; this.e.set(r.pitch + a, -r.heading - Math.PI / 2, -(r.leanTotal + (r.lift ?? 0)) * lean); return this.m.compose(at, this.q.setFromEuler(this.e), this.one ??= V(1, 1, 1)); }
   /** vehicles against the riding bike, once per step */
   meet(dt) {
     const r = this.ride; this.scrape = Math.max(0, this.scrape - dt * 6); if (this.falling || !this.sim) return; let m = null; const n = (this.n ??= V()), w = (this.w ??= V()), o = [0, 0, 0], P = r.road, own = r.flow3(this.own ??= V());
