@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { shared } from './shared.js';
 import { direct, shine, SHINE } from './film.js';
+import { softly } from '../core/shaders.js';
 
 const SIZE = 320, TEX = 256, AHEAD = 105, MAX = 1400, LAMP = [1.75, 1.02, 0.45], TUBE = [1.75, 1.30, 0.80];
 
@@ -18,7 +19,8 @@ export async function createNight(ctx, { ride }) {
   const quad = new THREE.Mesh(all.g, new THREE.ShaderMaterial({ blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide,
     vertexShader: `uniform vec4 poolBox; attribute vec4 at; attribute vec3 col; varying vec2 vP; varying vec3 vC; void main() { vP = position.xy; vC = col; vec2 p = ( at.xy + position.xy * at.z - poolBox.xy ) * poolBox.z; gl_Position = vec4( p * 2.0 - 1.0, 0.0, 1.0 ); }`,
     fragmentShader: `varying vec2 vP; varying vec3 vC; void main() { float r = dot( vP, vP ); if ( r > 1.0 ) discard; float e = 1.0 - r; gl_FragColor = vec4( vC * e * e / ( 1.0 + 2.6 * r ), 1.0 ); }` })); quad.frustumCulled = false;
-  const cam = new THREE.Camera(), box = shared.poolBox.value; shared.poolT.value = rt.texture; let last = 1e9;
+  const cam = new THREE.Camera(), box = shared.poolBox.value; { const was = renderer.getRenderTarget(); renderer.setRenderTarget(kept); renderer.compile(quad, cam); renderer.setRenderTarget(was); const p = renderer.properties.get(quad.material).currentProgram; if (p) softly(renderer, p); } // the first evening finds it ready
+  shared.poolT.value = rt.texture; let last = 1e9;
   /** the pools near x, z go into one shape: the traffic's alone, or all others */
   function gather(S, traffic, x, z) {
     let count = 0; const A = S.at.array, C = S.col.array; for (const [name, l] of ctx.pools.lists) { if ((name === 'traffic') !== traffic) continue; for (let i = 0; i + 6 < l.length && count < S.max; i += 7) {

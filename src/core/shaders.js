@@ -8,6 +8,15 @@ import { BufferAttribute, BufferGeometry, FrontSide, BackSide, DoubleSide, Insta
 const AT_ONCE = globalThis.__once ?? 4, SLICE = 8; // shaders in the works (one where the card cannot say that it is ready); ms of one turn
 const CAST = { [FrontSide]: BackSide, [BackSide]: FrontSide, [DoubleSide]: DoubleSide }; // the side that three.js draws into a shadow map
 
+/** For a shader made while we ride. Many browsers cannot say when it is ready, and the first question to a fresh one waits
+ *  until the driver is done and the card has painted all that is in its line: 40 to 280 ms. So it rests first (ms), then we
+ *  wait for a moment when the card has nothing to do, and ask then: 5 to 10 ms */
+export async function softly(renderer, program, rest = 900) {
+  const gl = renderer.getContext(), wait = ms => new Promise(ok => setTimeout(ok, ms)), lost = () => gl.isContextLost() || !program.program; await wait(rest); for (let i = 0; i < 400 && !lost() && !program.isReady(); i++) await wait(8); if (lost()) return;
+  const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); for (let i = 0; i < 100 && s && !gl.isContextLost() && gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED; i++) await wait(1); if (s) gl.deleteSync(s); if (lost()) return;
+  program.getUniforms(); program.getAttributes();
+}
+
 export function shaderMaker(renderer, scene, camera) {
   const gl = renderer.getContext(), seen = new Set(), line = [], late = new Map(), busy = [], waiting = [], shadows = new Map(); let timer = 0, watched = 0, open = false; const group = renderer.extensions.has('KHR_parallel_shader_compile') ? AT_ONCE : 1;
   // Shadow maps are drawn without the haze of the scene, but with its lights: the lights are part of a shader's name
