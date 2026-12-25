@@ -20,6 +20,8 @@ export class Sieve {
     this.zone = zone; const wide = this.wide = new Map(); // for pieces spread over kilometres (one mesh with all landmark lamps): their fine squares are millions
     for (const [k, [lo, hi]] of zone) { const a = Math.floor(k / 40000) - 20000 >> 4, b = k % 40000 - 20000 >> 4, q = key(a, b), e = wide.get(q); if (!e) wide.set(q, [lo, hi, a * 64, b * 64]); else { if (lo < e[0]) e[0] = lo; if (hi > e[1]) e[1] = hi; } }
   }
+  /** one more square near a road: the streets of the town come while the bike rides */
+  more(k, lo, hi) { const e = this.zone.get(k), a = Math.floor(k / 40000) - 20000 >> 4, b = k % 40000 - 20000 >> 4, q = key(a, b), w = this.wide.get(q); if (!e) this.zone.set(k, [lo, hi]); else { e[0] = Math.min(e[0], lo); e[1] = Math.max(e[1], hi); } if (!w) this.wide.set(q, [lo, hi, a * 64, b * 64]); else { w[0] = Math.min(w[0], lo); w[1] = Math.max(w[1], hi); } }
   /** the levels of the road under a piece, so that high floors are skipped at once */
   levels(j) { let lo = 1e9, hi = -1e9; if (j.r > 300) { for (const q of this.wide.values()) if (q[2] < j.x + j.r && q[2] + 64 > j.x - j.r && q[3] < j.z + j.r && q[3] + 64 > j.z - j.r) { if (q[0] < lo) lo = q[0]; if (q[1] > hi) hi = q[1]; } } else if (this.nearRoad(j)) {
       const a0 = j.a0 = Math.floor((j.x - j.r) / 4), b0 = j.b0 = Math.floor((j.z - j.r) / 4), na = j.na = Math.floor((j.x + j.r) / 4) - a0 + 1, nb = j.nb = Math.floor((j.z + j.r) / 4) - b0 + 1, G = j.grid = new Float64Array(na * nb * 2); // lowest and highest road level of each square, for a quick look by number

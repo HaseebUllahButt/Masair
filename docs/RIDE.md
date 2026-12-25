@@ -36,6 +36,17 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - The road is closed 5 m before each end of the map (`ends.js`). The bike rolls out in front of the barriers. The last opening before them is 24 m wide.
 - Openings come from `src/core/ground/turns.js`.
 
+## Streets off Murree Road
+The rider can leave Murree Road at Waris Khan (north 3387, on the left) and ride Circular Road to Banni Chowk and back. The other town streets of MAP open in the same way, but only this slice is built with care.
+- **Data:** `src/town/net.js` makes streets from the edges in `public/map/town`. Each street gives the same frame as a road: place, side, heading, width. `src/town/index.js` loads the cells within 440 m of the bike and drops them beyond 640 m.
+- **Ground:** `src/town/ground.js`, built in a worker. One smooth sheet of height joins the streets to Murree Road. The kerb is 15 cm.
+- **Steering:** `src/ride/streets.js`. At a mouth the rider holds left or right and the bike follows that street. With still hands it stays on its road. Nothing pulls it back to Murree Road. An early press waits for the mouth.
+- **Houses:** `src/town/houses.js` puts the house kinds of the city on the plots of MAP, with parked bikes and people between asphalt and wall. It takes away the old background houses in `replaceBacks`.
+- **Place:** the name on the screen, the saved place, a fall and getting up all work there. The rider gets up at the left kerb of the way he goes.
+- **To start somewhere:** `?street=x,z,heading`. `?notown` gives the game without the streets.
+- **Checks:** `node tools/town_test.mjs` (`--part=there,joins,round,wild,ground,same`, `--all` for the whole town), `tools/town_live.mjs` with real keys, `tools/town_shot.mjs` for pictures. All Node ride tests include the streets; `--notown` leaves them out.
+- **Not there yet:** traffic in the streets, a map screen.
+
 ## Riding against the traffic
 Drivers see a rider who comes the wrong way from 70 m. They flash, tap the horn, slow down, move over and stop with 5 m of room. If both stand and there is just room, they creep past. The stretch that lives ahead is always 460 m long on the side the rider looks to.
 

@@ -655,10 +655,12 @@ export function buildChunk(id, net, near, route) {
     if (r.route) continue; const p = r.pts; let prev = null; order = (order + 1) % 5;
     const lift = 0.055 - 0.004 * order - (r.cls === 'uturn' ? 0.03 : 0);
     for (let i = 0; i < p.length; i++) {
-      const c = p[i]; if (!inside(c[0], c[2])) { if (prev && prev.in) { slab(prev, sect(r, i, lift)); } prev = null; continue; }
-      const e = sect(r, i, lift); e.in = true; if (prev) slab(prev, e); prev = e;
+      const c = p[i]; if (!inside(c[0], c[2])) { if (prev && prev.in && !(prev.town && onTown(r, c))) { slab(prev, sect(r, i, lift)); } prev = null; continue; }
+      const e = sect(r, i, lift); e.in = true; e.town = onTown(r, c); if (prev && !(e.town && prev.town)) slab(prev, e); prev = e;
     }
   }
+  /** the town has its own asphalt here (src/town/ground.js) */
+  function onTown(r, c) { return !!net.town && r.cls !== 'uturn' && net.town.line(c[0], c[2]) < 1.2; }
   function sect(r, i, lift) {
     const p = r.pts, c = p[i];
     let q0 = p[Math.max(0,i-1)], q1 = p[Math.min(p.length-1,i+1)], mate;
@@ -722,6 +724,7 @@ export function buildChunk(id, net, near, route) {
       if (r.id.startsWith?.("lake-844101753-") && join && join.e < 3.8 && Math.abs(y-join.y)<1.5) y=Math.min(y,join.y-.015);
       if(localTurns.length && join?.side>0 && Math.abs(join.y-y)<1.5)y=underTurn(x,z,y,1.5,.018);
       const distance=join && Math.abs(y-join.y)<1.5 ? clamp(join.e/8,0,1) : 1;
+      if (net.town && !high && r.cls !== 'uturn') { const e = net.town.outside(x, z); if (e < 4) { const h = net.town.height(x, z); if (Math.abs(h - y) < 1.5) y += (h - .015 - y) * (1 - smooth(0, 4, e)); } } // an old side road ends just below a town street
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, distance, .5, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
     });
     // At Moti Mahal the ramp splits off. At Faizabad it merges from the
@@ -942,7 +945,7 @@ export function buildChunk(id, net, near, route) {
 
   // ---------- the land ----------
   let walls = hard.marks; // everything before this casts a shadow, the flat land after it does not
-  const fine = (T.fine ?? []).some(f => x0 < f.x0 + (f.nx - 1) * f.step && x0 + S > f.x0 && z0 < f.z0 + (f.nz - 1) * f.step && z0 + S > f.z0), N = fine ? 128 : hasRoute ? 64 : 16, st = S / N, idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
+  const fine = (T.fine ?? []).some(f => x0 < f.x0 + (f.nx - 1) * f.step && x0 + S > f.x0 && z0 < f.z0 + (f.nz - 1) * f.step && z0 + S > f.z0), N = fine ? 128 : hasRoute || net.town?.touches(x0, z0, x0 + S, z0 + S) ? 64 : 16, st = S / N, idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
   // Keep the earth continuous under a cut. Lower the corners of every
   // four metre cell that can cross the lane, including the neighbouring
   // tile. The wall conceals the slope behind it.

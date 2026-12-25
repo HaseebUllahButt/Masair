@@ -14,6 +14,7 @@ const route=buildRoute(load('route'))
 const net=new Net(route,readTerrain(root.pathname),load('metro'))
 const chunks=new Map(load('index').chunks.map(id=>[id,load('chunks/'+id)]))
 for(const [id,c] of chunks)net.addChunk(id,c.roads)
+if(!process.argv.includes('--notown'))await (await import('./town.mjs')).withTown(net,route,load)
 
 // Group the half-metre stations by map piece. Neighbouring pieces can
 // carry either half of a road across a boundary.
@@ -89,6 +90,7 @@ for(const id of groups.keys()){
   }
   const g=buildChunk(id,net,near,route)
   index(g.road,true); index(g.hard,false)
+  for(const [m,isRoad] of net.townShapes?.(...id.split('_').map(Number))??[])index(m,isRoad)
 }
 for(const rows of groups.values())for(const {id,s,p} of rows){
   // Also test the exposed strip to a raised slip road. It is outside

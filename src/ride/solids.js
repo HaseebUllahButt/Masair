@@ -100,8 +100,15 @@ export class World {
     this.sieve = new Sieve(zone); this.sent = new Map(); this.number = 0; this.helper = ctx.startPos ? this.helped() : null; // a real ride has a worker for it. Tests want the answer at once
     const hear = g => { for (const c of g.children) this.add(c, true); g.addEventListener('childadded', e => this.add(e.child, true)); g.addEventListener('childremoved', e => this.drop(e.child)); };
     for (const g of ctx.scene.children) if (g.name === 'city') hear(g); ctx.scene.addEventListener('childadded', e => { if (e.child.name === 'city') hear(e.child); });
-    const gr = ctx.ground; if (gr) { for (const c of gr.live.values()) if (c.group) this.add(c.group); gr.on('add', c => this.add(c.group)); gr.on('drop', c => this.drop(c.group)); }
+    ctx.town?.join(this); const gr = ctx.ground; if (gr) { for (const c of gr.live.values()) if (c.group) this.add(c.group); gr.on('add', c => this.add(c.group)); gr.on('drop', c => this.drop(c.group)); }
     if (ctx.metro) this.add(ctx.metro);
+  }
+  /** a street of the town (src/town): what stands beside it can be hit too. Ground that was sorted before is looked at again */
+  extend(P) {
+    const add = new Map(), p = {}; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let s = -18; s <= P.length + 18; s += 2) { P.at(s, p); const out = s < 0 ? s : Math.max(0, s - P.length); p.x += p.dx * out; p.z += p.dz * out; /* also behind both ends */ const w = p.w / 2 + 17; x0 = Math.min(x0, p.x - w); x1 = Math.max(x1, p.x + w); z0 = Math.min(z0, p.z - w); z1 = Math.max(z1, p.z + w); for (let l = -w; l <= w; l += 2) { const k = key(Math.floor((p.x + p.rx * l) / 4), Math.floor((p.z + p.rz * l) / 4)), e = add.get(k); if (!e) add.set(k, [p.y, p.y]); else { e[0] = Math.min(e[0], p.y); e[1] = Math.max(e[1], p.y); } } }
+    const keys = new Float64Array(add.size), levels = new Float64Array(add.size * 2); let i = 0; for (const [k, [lo, hi]] of add) { this.sieve.more(k, lo, hi); keys[i] = k; levels[i * 2] = lo; levels[i++ * 2 + 1] = hi; } this.helper?.postMessage({ more: { keys, levels } });
+    for (const [m, o] of [...this.parts]) if (m.geometry.attributes.position?.array && m.geometry.index?.array && m.parent) { const c = m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld), r = m.geometry.boundingSphere.radius; if (r < 300 && c.x + r > x0 && c.x - r < x1 && c.z + r > z0 && c.z - r < z1) { this.again ??= new Set(); this.again.add(m); void o; } }
+    if (this.again?.size) { const list = [...this.again]; this.again.clear(); for (const m of list) if (!this.jobs.some(j => j.mesh === m)) this.add(m); } this.brinks?.clear();
   }
   /** near: only take it when it is close now (the city sends a finer piece when the rider comes near) */
   // The Metro sends three views of each span. Only its full shape can stop the rider.

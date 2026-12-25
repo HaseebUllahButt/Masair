@@ -15,15 +15,17 @@ import { PlaceFrame, mat, L } from './placekit.js';
 import { buildRoute } from '../core/route.js';
 import { keeper } from '../core/kept.js';
 import { Roads, ROUTE } from './roads.js';
+import { Town } from '../town/net.js';
+import { addHouses } from '../town/houses.js';
 
-let stops, shops, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
+let town, stops, shops, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
 let low = false; // low = a phone: the far houses have no backs
 let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base), o);
 const ready = (async () => {
   await placed;
   const [r, t, k, ix] = await Promise.all([...['route', 'terrain', 'metro', 'index'].map(loadMap), loadBacks(loadMap).catch(e => console.warn('no far roofs', e.message))]);
-  stops = await loadMap('stops').catch(() => []); shops = (await loadMap('shops')).shops; const t0 = performance.now(); route = buildRoute(r); net = new Roads(route, t, k); netTime = performance.now() - t0; ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k;
+  stops = await loadMap('stops').catch(() => []); shops = (await loadMap('shops')).shops; const t0 = performance.now(); route = buildRoute(r); net = new Roads(route, t, k); netTime = performance.now() - t0; ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k; town = await loadMap('town/index').then(i => new Town(i, route, n => loadMap('town/' + n))).catch(e => { console.warn('no town streets', e.message); return null; });
   signs = openSheet(await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/city/sheet.json')).json());
 })();
 /** all that only a new plan needs. The first start has its plan ready (first-plan.js), so this loads after Ride */
@@ -43,9 +45,9 @@ async function chunk(id) {
   const p = loadMap('chunks/' + id).then(d => { net.addChunk(id, d.roads); for (const b of d.buildings) { let x = 0, z = 0; for (const q of b.poly) { x += q[0]; z += q[1]; } b.x = x / b.poly.length; b.z = z / b.poly.length; b.shops ??= []; } return d; });
   chunks.set(id, p); p.catch(() => chunks.delete(id)); return p;
 }
-const env = z => ({ signs, land: (x, y) => net.land(x, y), toRoad, zone: zoneOf(z) });
+const env = z => ({ signs, land: (x, y) => town ? town.land(x, y, net.land(x, y)) : net.land(x, y), toRoad, zone: zoneOf(z) });
 /** everything in the city, placed once for the whole road so that no two things meet */
-async function layout(known = true) { if (world) return world; await ready; return (world = await planned(null, known)); }
+async function layout(known = true) { if (world) return world; await ready; const w = await planned(null, known); if (town && known) await addHouses(w, { x: 0, z: 0, r: 1e5 }, town, (a, b) => net.land(a, b), zoneOf); return (world = w); }
 /** the pieces of the map in a window. Their lanes go to the net */
 async function pieces(win) {
   const list = [...ids].filter(id => !win || dist(id, win) < win.r), data = (await Promise.all(list.map(id => loadMap('chunks/' + id)))).map((d, i) => ({ id: list[i], d })); for (const { id, d } of data) await chunk(id, d); net.seal(); return data;
@@ -67,7 +69,7 @@ async function given({ x, z, r, first }) {
 }
 export let lastPlan = null; // for tools/core/first_plan.mjs
 async function window_({ x, z, r, first }) {
-  await ready; const t = performance.now(); parts ??= { cells: new Map() }; world = parts; const w = lastPlan = await given({ x, z, r, first }) ?? await planned({ x, z, r: r + MARGIN }, true); parts.spots ??= w.spots; if (!w.strips) w.strips = (await planner()).STRIPS; const cells = [], chunks_ = [], fresh = new Map();
+  await ready; const t = performance.now(); parts ??= { cells: new Map() }; world = parts; const w = lastPlan = await given({ x, z, r, first }) ?? await planned({ x, z, r: r + MARGIN }, true); parts.spots ??= w.spots; if (town) await addHouses(w, { x, z, r: r + CELL }, town, (a, b) => net.land(a, b), zoneOf).catch(e => console.error('town houses', e)); if (!w.strips) w.strips = (await planner()).STRIPS; const cells = [], chunks_ = [], fresh = new Map();
   for (const [id, c] of w.cells) { const [a, b] = middle(id, CELL); if (Math.hypot(a - x, b - z) > r || parts.cells.has(id)) continue; parts.cells.set(id, c); fresh.set(id, c); cells.push(id); }
   for (const { id, d } of w.data) { const [a, b] = middle(id, chunkSize); if (blocks.has(id) || Math.hypot(Math.abs(a - x) + chunkSize / 2, Math.abs(b - z) + chunkSize / 2) > r + MARGIN - 40) continue; blocks.set(id, d.buildings); if (w.behind[id]) (parts.behind ??= {})[id] = w.behind[id]; chunks_.push(id); }
   return { cells, chunks: chunks_, strips: w.strips, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh), given: w.given, cost: Math.max(performance.now() - t, w.given ? PLAN * netTime : 0) }; 

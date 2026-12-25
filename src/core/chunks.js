@@ -26,6 +26,7 @@ export async function createGround(ctx) {
     grid.set(i * 65536 + j, tile);
     return tile;
   }
+  await ctx.loadMap('town/index').then(({ cells }) => { for (const c of cells) { const [i, j] = c.split('_').map(v => v * 200); for (const x of [i, i + 199]) for (const z of [j, j + 199]) ids.add(Math.floor(x / S) + '_' + Math.floor(z / S)); } }, () => {}); // the land under the town streets, also where the map has no piece
   for (const id of ids) cell(id);
   let lastX, lastZ, lastView, next = 0, aheadX = 0, aheadZ = 0;
   /** early: only asks the worker for the pieces; they are taken up later */

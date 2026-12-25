@@ -1,0 +1,94 @@
+// The town streets as numbers: which streets there are, where each one runs, how high the ground is on them. The page, the
+// workers and the tests all use this file. Data: public/map/town (docs/TOWN.md).
+//
+// A street here is one mapped way with all its pieces between two crossings, as one Path like the main road has
+// (core/route.js): place s, side lat, heading, width, height. It exists as soon as all its cells are loaded, so the numbers never
+// depend on the order in which cells come in.
+import { Path } from '../core/route.js';
+export const CELL = 200, CM = .01;
+const BOX = 16, REACH = 30, RUN = 16; // metres: squares of the search, how far a street counts for the ground, pieces in one search block
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const key = (i, j) => (i + 4096) * 8192 + j + 4096;
+export const cellOf = (x, z) => `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}`;
+
+export class Town {
+  /** index: public/map/town/index.json. route: core/route.js. load(name) gives one cell */
+  constructor(index, route, load) {
+    this.index = index; this.route = route; this.load = load; this.names = new Set(index.cells); this.cells = new Map(); this.waits = new Map(); this.grid = new Map(); this.version = 0;
+    this.nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] }));
+    this.joins = this.nodes.filter(n => n.join && route[n.join.road]); this.streets = []; this.of = new Map(); this.by = []; // by: edge -> its street
+    const E = index.edges, first = new Map(); for (const e of E) first.set(e[15] + ' ' + e[1], [...(first.get(e[15] + ' ' + e[1]) ?? []), e]);
+    const used = new Set(), start = e => !E.some(o => o[15] === e[15] && o[2] === e[1] && o !== e);
+    const run = e => {
+      const list = [e]; used.add(e[0]); let n; while ((n = (first.get(e[15] + ' ' + e[2]) ?? []).find(o => !used.has(o[0])))) { used.add(n[0]); list.push(n); e = n; }
+      const S = { id: this.streets.length, edges: list, name: list[0][3], urdu: list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) };
+      this.streets.push(S); for (const o of list) this.by[o[0]] = S; for (const c of S.cells) this.of.set(c, [...(this.of.get(c) ?? []), S]);
+    };
+    for (const e of E) if (!used.has(e[0]) && start(e)) run(e); for (const e of E) if (!used.has(e[0])) run(e); // a ring has no start
+  }
+  /** the cells that touch a box */
+  within(x0, z0, x1, z1) { if (x1 - x0 > 5000) return [...this.names]; const o = []; for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) if (this.names.has(`${i}_${j}`)) o.push(`${i}_${j}`); return o; }
+  /** loads cells with every street that touches them */
+  async need(names) {
+    const all = new Set(); for (const n of names) if (this.names.has(n)) { all.add(n); for (const S of this.of.get(n) ?? []) if (!S.path) for (const c of S.cells) all.add(c); }
+    await Promise.all([...all].map(n => this.cell(n))); const more = new Set(); // some plots belong to a street that runs in the next cell only
+    for (const n of names) for (const p of this.cells.get(n)?.plots ?? []) { const S = this.by[p[1]]; if (S && !S.path) for (const c of S.cells) if (!this.cells.has(c)) more.add(c); }
+    if (more.size) await Promise.all([...more].map(n => this.cell(n))); this.build(); return this;
+  }
+  cell(n) {
+    if (this.cells.has(n)) return this.cells.get(n); let w = this.waits.get(n);
+    if (!w) this.waits.set(n, w = this.load(n).then(c => { this.cells.set(n, c); this.waits.delete(n); return c; }, e => { this.waits.delete(n); throw e; })); return w;
+  }
+  /** makes the paths of all streets whose cells are there */
+  build() { for (const S of this.streets) if (!S.path && S.cells.every(c => this.cells.has(c))) this.make(S); }
+  make(S) {
+    const pts = []; S.at = []; // at: metres along the street where each edge starts
+    for (const e of S.edges) {
+      const row = []; for (const c of e[13]) for (const [id, from, list] of this.cells.get(c).edges) if (id === e[0]) list.forEach((p, i) => { row[from + i] = p; });
+      row.forEach((p, i) => { if (pts.length && !i) { pts.at(-1)[3] = Math.min(pts.at(-1)[3], e[6]); return; } pts.push([p[0] * CM, p[2] * CM, p[1] * CM, e[6], e[7], 'road']); });
+    }
+    const P = S.path = new Path(pts); P.flat = true; P.tag = 'town ' + S.id; S.box = [Math.min(...P.x), Math.max(...P.x), Math.min(...P.z), Math.max(...P.z)];
+    for (const e of S.edges) { const n = this.nodes[e[1]], q = P.nearest(n.x, n.z); S.at.push(q.s); n.ends.push({ S, s: q.s }); } S.at.push(P.length); S.b.ends.push({ S, s: P.length });
+    for (let i = 0; i < P.n - 1; i += RUN) { // the search: each square knows the pieces that can matter there
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const to = Math.min(P.n - 1, i + RUN); for (let k = i; k <= to; k++) { x0 = Math.min(x0, P.x[k]); x1 = Math.max(x1, P.x[k]); z0 = Math.min(z0, P.z[k]); z1 = Math.max(z1, P.z[k]); }
+      const b = { S, P, i, to, x0, x1, z0, z1 }; for (let u = Math.floor((x0 - REACH) / BOX); u <= Math.floor((x1 + REACH) / BOX); u++) for (let v = Math.floor((z0 - REACH) / BOX); v <= Math.floor((z1 + REACH) / BOX); v++) { const k = key(u, v); let L = this.grid.get(k); if (!L) this.grid.set(k, L = []); L.push(b); }
+    }
+    this.version++;
+  }
+  /** the streets within 30 m of a place: [{ S, s, d, e, lat, y, w }], e = metres outside the asphalt. The list is used again by the next question */
+  near(x, z) {
+    const out = (this.found ??= []); if (this.fx === x && this.fz === z && this.fv === this.version) return out; this.fx = x; this.fz = z; this.fv = this.version; out.length = 0;
+    const L = this.grid.get(key(Math.floor(x / BOX), Math.floor(z / BOX))); if (!L) return out;
+    for (const b of L) {
+      const dx = Math.max(b.x0 - x, 0, x - b.x1), dz = Math.max(b.z0 - z, 0, z - b.z1); let o = null; for (const q of out) if (q.S === b.S) { o = q; break; } const cap = o ? o.d2 : REACH * REACH; if (dx * dx + dz * dz >= cap) continue;
+      const { P } = b; let d2 = cap, i = -1, t = 0; for (let k = b.i; k < b.to; k++) { const ax = P.x[k], az = P.z[k], bx = P.x[k + 1] - ax, bz = P.z[k + 1] - az; let u = ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1e-9); u = u < 0 ? 0 : u > 1 ? 1 : u; const p = x - ax - bx * u, q = z - az - bz * u, d = p * p + q * q; if (d < d2) { d2 = d; i = k; t = u; } }
+      if (i < 0) continue; if (!o) out.push(o = { S: b.S }); const ax = P.x[i], az = P.z[i], bx = P.x[i + 1] - ax, bz = P.z[i + 1] - az;
+      o.d2 = d2; o.d = Math.sqrt(d2); o.s = i + t; o.y = P.y[i] + (P.y[i + 1] - P.y[i]) * t; o.w = P.w[i] + (P.w[i + 1] - P.w[i]) * t; o.e = o.d - o.w / 2; o.lat = (bx * (z - az) - bz * (x - ax) >= 0 ? 1 : -1) * o.d;
+    }
+    return out;
+  }
+  /** height of the street surface at a place, or null more than 30 m from every street. One smooth sheet: on the middle of a street
+   *  its own height, between streets a mix, and at Murree Road the height of its edge */
+  height(x, z) {
+    let W = 0, Y = 0; for (const q of this.near(x, z)) { const f = 1 - q.d / REACH, w = f * f / (q.d2 * q.d2 + .3); W += w; Y += w * q.y; } if (!W) return null; let y = Y / W;
+    for (const n of this.joins) { const dx = x - n.x, dz = z - n.z; if (dx * dx + dz * dz > 900) continue; const m = this.main(n, x, z); y = m.y + (y - m.y) * smooth(0, 6, m.e) * 1; } return y;
+  }
+  /** the ride road at a join: { y, e } = height of its edge, metres outside of it */
+  main(n, x, z) {
+    const P = this.route[n.join.road], o = (this.mo ??= {}); let s = n.join.s; for (let i = 0; i < 3; i++) { P.at(s, o); s = clamp(s + (x - o.x) * o.dx + (z - o.z) * o.dz, 0, P.length - 1); } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, t = clamp(Math.abs(lat) / (o.w / 2), 0, 1);
+    return { y: o.y + .05 * (1 - t * t), e: Math.max(0, Math.abs(lat) - o.w / 2) };
+  }
+  /** the angle of a street at an answer of near() */
+  dir(q) { const { a } = q.S.path, i = q.s | 0; return a[Math.min(a.length - 1, i)]; }
+  /** the land beside the streets is level with them: y is its height without a street */
+  land(x, z, y) { const e = this.outside(x, z); if (e > 24) return y; const h = this.height(x, z) + .03; return Math.abs(h - y) > 3 ? y : h + (y - h) * smooth(6, 24, e); }
+  /** metres outside the asphalt of the nearest street (below 0: on it), 99 when none is near */
+  outside(x, z) { let e = 99; for (const q of this.near(x, z)) if (q.e < e) e = q.e; return e; }
+  /** where an edge of the map starts on its street, and how long it is */
+  along(e) { const S = this.by[e], i = S.edges.findIndex(o => o[0] === e); return S.at[i]; }
+  length(e) { const S = this.by[e], i = S.edges.findIndex(o => o[0] === e); return S.at[i + 1] - S.at[i]; }
+  /** is there a street in this box? */
+  touches(x0, z0, x1, z1) { return this.streets.some(S => S.box && S.box[0] < x1 + 8 && S.box[1] > x0 - 8 && S.box[2] < z1 + 8 && S.box[3] > z0 - 8); }
+  /** metres to the middle line of the nearest street */
+  line(x, z) { let d = 99; for (const q of this.near(x, z)) if (q.d < d) d = q.d; return d; }
+}

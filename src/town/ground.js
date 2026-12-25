@@ -1,0 +1,102 @@
+// The ground of one town cell: asphalt, crossings, pavements and kerbs from the shapes in public/map/town, in the same materials
+// as the rest (look/ground.js). Runs in the worker. All shapes are cut on one grid of 4 m, so two shapes that share an edge
+// share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
+import { ShapeUtils, Vector2 } from 'three';
+import { CELL, CM } from './net.js';
+export const KERB = .15; // height of the pavement
+const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60];
+const byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+
+/** points in the form of core/ground/build.js: road = 4 numbers of place and 4 of kind, else 2 and 4 and the layers */
+class Mesh {
+  constructor(road) { this.road = road; this.p = []; this.n = []; this.u = []; this.c = []; this.l = []; this.i = []; }
+  get count() { return this.p.length / 3; }
+  r(x, y, z, n, lat, s, hw, lanes, a, b, sky, type) { const k = this.count; this.p.push(x, y, z); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); this.u.push(lat, s, hw, lanes); this.c.push(byte(a * 255), byte(b * 255), byte(clamp(sky, 0, 1) * 255), byte(type * 32)); return k; }
+  v(x, y, z, n, u, v, c, sky, a = 0, b = a, m = 0, f = 0) { const k = this.count; this.p.push(x, y, z); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127, 0); this.u.push(u, v); this.c.push(byte(c[0] * 255), byte(c[1] * 255), byte(c[2] * 255), byte(clamp(sky, 0, 1) * 255)); this.l.push(a, b, byte(m * 255), f); return k; }
+  /** a triangle that faces the way its first normal points */
+  t(a, b, c) {
+    const p = this.p, n = this.n, ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2], vx = p[c * 3] - p[a * 3], vy = p[c * 3 + 1] - p[a * 3 + 1], vz = p[c * 3 + 2] - p[a * 3 + 2];
+    const X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; if (X * X + Y * Y + Z * Z < 1e-10) return; if (X * n[a * 4] + Y * n[a * 4 + 1] + Z * n[a * 4 + 2] >= 0) this.i.push(a, b, c); else this.i.push(a, c, b);
+  }
+  q(a, b, c, d) { this.t(a, b, c); this.t(a, c, d); }
+  out(walls) {
+    if (!this.i.length) return null; const p = new Float32Array(this.p), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i++) { const k = i % 3; if (this.p[i] < lo[k]) lo[k] = this.p[i]; if (this.p[i] > hi[k]) hi[k] = this.p[i]; }
+    const snap = v => Math.round(v * 16384) / 16384, at = lo.map((v, k) => snap((v + hi[k]) / 2)); for (let i = 0; i < p.length; i++) p[i] = snap(this.p[i]) - at[i % 3];
+    return { pos: p, nor: new Int8Array(this.n), uv: new Float32Array(this.u), col: new Uint8Array(this.c), lay: this.road ? null : new Uint8Array(this.l), idx: this.count < 65536 ? new Uint16Array(this.i) : new Uint32Array(this.i), at, radius: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + .001, box: { min: lo.map(v => v - .01), max: hi.map(v => v + .01) }, walls };
+  }
+}
+
+const inRing = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+/** a set of shapes that can be asked "which of you is here?" */
+export class Shapes {
+  constructor() { this.grid = new Map(); }
+  add(rings, kind) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of rings[0]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } const o = { rings, kind, x0, x1, z0, z1 }; for (let i = Math.floor(x0 / 10); i <= Math.floor(x1 / 10); i++) for (let j = Math.floor(z0 / 10); j <= Math.floor(z1 / 10); j++) { const k = i * 1e5 + j; (this.grid.get(k) ?? this.grid.set(k, []).get(k)).push(o); } return o; }
+  at(x, z, test) { for (const o of this.grid.get(Math.floor(x / 10) * 1e5 + Math.floor(z / 10)) ?? []) { if (x < o.x0 || x > o.x1 || z < o.z0 || z > o.z1 || test && !test(o)) continue; if (inRing(o.rings[0], x, z) && !o.rings.slice(1).some(r => inRing(r, x, z))) return o; } return null; }
+}
+const metres = rings => rings.map(r => r.map(([x, z]) => [x * CM, z * CM]));
+/** all ground shapes of some cells */
+export function shapesOf(cells) {
+  const S = new Shapes(), lists = cells.map(c => ({ asphalt: c.asphalt.map(p => S.add(metres(p), 'road')), junctions: c.junctions.flatMap(([node, rings]) => rings.length ? [Object.assign(S.add(metres(rings), 'cross'), { node })] : []), walks: c.walks.map(p => S.add(metres(p), 'walk')) })); return { S, lists };
+}
+/** cuts a convex shape along the lines x = 4k or z = 4k (axis 0 or 1) */
+function* slabs(poly, axis) {
+  let lo = 1e9, hi = -1e9; for (const p of poly) { lo = Math.min(lo, p[axis]); hi = Math.max(hi, p[axis]); }
+  for (let k = Math.floor(lo / STEP + 1e-9); k * STEP < hi - 1e-9; k++) { let q = poly; if (lo < k * STEP - 1e-9) q = half(q, axis, k * STEP, 1); if (hi > (k + 1) * STEP + 1e-9) q = half(q, axis, (k + 1) * STEP, -1); if (q.length > 2) yield q; }
+}
+function half(poly, axis, at, sg) {
+  const o = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], u = (a[axis] - at) * sg, v = (b[axis] - at) * sg; if (u >= 0) o.push(a); if (u > 0 && v < 0 || u < 0 && v > 0) { const f = lerpAt(a, b, axis, at); o.push(f); } } return o;
+}
+/** the crossing of a line, worked out the same way from both sides */
+const lerpAt = (a, b, axis, at) => { if (a[0] > b[0] || a[0] === b[0] && a[1] > b[1]) [a, b] = [b, a]; const t = (at - a[axis]) / (b[axis] - a[axis]), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; p[axis] = at; return p; };
+/** the corners of an edge and all grid crossings on it, in order */
+function along(a, b) {
+  const cuts = [[0, a], [1, b]]; for (const k of [0, 1]) { const lo = Math.min(a[k], b[k]), hi = Math.max(a[k], b[k]); for (let g = Math.ceil(lo / STEP) * STEP; g < hi; g += STEP) if (g > lo) cuts.push([(g - a[k]) / (b[k] - a[k]), lerpAt(a, b, k, g)]); } return cuts.sort((p, q) => p[0] - q[0]).map(c => c[1]);
+}
+
+/** town: Town with every street of this cell and its neighbours. cell: the data. near: all cells round it with this one first. sky(x, y, z): 0..1 */
+export function buildCell(town, near, sky) {
+  const { S, lists } = shapesOf(near), own = lists[0], road = new Mesh(true), hard = new Mesh(false), H = new Map(), key = (x, z) => Math.round(x * 1000) * 1e8 + Math.round(z * 1000);
+  const h = (x, z) => { const k = key(x, z); let y = H.get(k); if (y === undefined) H.set(k, y = town.height(x, z) ?? 0); return y; };
+  const N = new Map(), slope = (x, z) => { const k = key(x, z); let n = N.get(k); if (!n) { const a = (town.height(x - 1, z) ?? 0) - (town.height(x + 1, z) ?? 0), b = (town.height(x, z - 1) ?? 0) - (town.height(x, z + 1) ?? 0), l = Math.hypot(a, 2, b); N.set(k, n = [a / l, 2 / l, b / l]); } return n; };
+  const light = new Map(), shade = (x, z, y) => { const k = key(x, z); let v = light.get(k); if (v === undefined) light.set(k, v = sky(x, y + .3, z)); return v; };
+  const pieces = function* (shape) { const [outer, ...holes] = shape.rings.map(r => r.map(p => new Vector2(p[0], p[1]))), all = shape.rings.flat(); for (const t of ShapeUtils.triangulateShape(outer, holes)) for (const a of slabs(t.map(i => all[i]), 0)) for (const b of slabs(a, 1)) yield b; };
+  const fan = (m, list) => { for (let i = 1; i + 1 < list.length; i++) m.t(list[0], list[i], list[i + 1]); };
+
+  // ---- asphalt: each piece takes its place from the street it lies on ----
+  for (const shape of own.asphalt) {
+    const pts = new Map(); for (const poly of pieces(shape)) {
+      let cx = 0, cz = 0; for (const p of poly) { cx += p[0]; cz += p[1]; } let q = null; for (const o of town.near(cx / poly.length, cz / poly.length)) if (!q || o.e < q.e) q = o; if (!q) continue; const st = q.S, P = st.path, s0 = q.s, o = {};
+      fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
+        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, st.oneway ? 1 : st.lanes, 1, 0, shade(x, z, y), st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4)); } return i; }));
+    }
+  }
+  // ---- crossings: plain asphalt without lines, dusty along the kerb ----
+  for (const shape of own.junctions) { const pts = new Map(), rim = new Set(); for (const r of shape.rings) for (const p of r) if (S.at(p[0], p[1], o => o.kind === 'walk')) rim.add(key(...p));
+    for (const poly of pieces(shape)) fan(road, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), rim.has(k) ? 5.6 : 2, x + z, 6, 1, 1, 0, shade(x, z, y), 4)); } return i; })); }
+  // ---- pavements ----
+  for (const shape of own.walks) { const pts = new Map(); for (const poly of pieces(shape)) fan(hard, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = hard.v(x, y + KERB, z, slope(x, z), x, z, PAVER, shade(x, z, y), LAY.paver)); } return i; })); }
+  // ---- the edges: a kerb between asphalt and pavement, and where a shape ends a slope that goes into the land ----
+  const ride = (x, z, m) => town.joins.some(j => Math.abs(j.x - x) < 25 && Math.abs(j.z - z) < 25 && town.main(j, x, z).e < m); // on Murree Road, or nearer to it than m
+  const rim = (shape, walk) => {
+    for (let r = 0; r < shape.rings.length; r++) {
+      const ring = shape.rings[r]; let area = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; area += a[0] * b[1] - b[0] * a[1]; } const sg = (area > 0 ? 1 : -1) * (r ? -1 : 1); // the way out of the shape
+      const line = [], at = []; let L = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], c = along(a, b); for (let k = 0; k < c.length - 1; k++) { line.push(c[k]); at.push(L); L += Math.hypot(c[k + 1][0] - c[k][0], c[k + 1][1] - c[k][1]); } } const n = line.length; if (n < 3 || L < .05) continue;
+      const point = m => { m = ((m % L) + L) % L; let a = 0, b = n - 1; while (a < b) { const c = (a + b + 1) >> 1; if (at[c] <= m) a = c; else b = c - 1; } const p = line[a], q = line[(a + 1) % n], l = (a + 1 < n ? at[a + 1] : L) - at[a]; const f = l > 1e-9 ? (m - at[a]) / l : 0; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
+      const outward = m => { const a = point(m - .3), b = point(m + .3), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l * sg, -(b[0] - a[0]) / l * sg]; };
+      const what = i => { const a = line[i], b = line[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-4) return null; const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, ox = (b[1] - a[1]) / l * sg, oz = -(b[0] - a[0]) / l * sg;
+        for (const d of [.03, .09]) { const o = S.at(x + ox * d, z + oz * d, o => o !== shape); if (o) return walk && o.kind !== 'walk' ? ['kerb', ox, oz] : null; } if (ride(x + ox * .1, z + oz * .1, .12)) return ['ride', ox, oz]; return ['end', ox, oz]; };
+      for (let i = 0; i < n; i++) {
+        const w = what(i); if (!w) continue; const [kind, ox, oz] = w, a = line[i], b = line[(i + 1) % n], ya = h(...a), yb = h(...b), sa = shade(...a, ya), sb = shade(...b, yb), la = at[i], lb = i + 1 < n ? at[i + 1] : L;
+        if (kind === 'kerb') { const v = (p, y, up, s, l) => hard.v(p[0], y + up, p[1], [ox, 0, oz], l, up, WHITE, up > 0 ? s : s * .8, 0, 0, 0, PAINT); hard.q(v(a, ya, -.06, sa, la), v(b, yb, -.06, sb, lb), v(b, yb, KERB, sb, lb), v(a, ya, KERB, sa, la)); continue; }
+        if (kind === 'ride') { const up = walk ? KERB : 0; // under the edge of Murree Road
+          if (walk) { const v = (p, y, u, s, l) => hard.v(p[0], y + u, p[1], [ox, 0, oz], l, u, WHITE, s, 0, 0, 0, PAINT); hard.q(v(a, ya, -.06, sa, la), v(b, yb, -.06, sb, lb), v(b, yb, up, sb, lb), v(a, ya, up, sa, la)); continue; }
+          const v = (p, y, d, s) => road.r(p[0] + ox * d, y - (d ? .03 : 0), p[1] + oz * d, [0, 1, 0], 2, p[0] + p[1], 6, 1, 1, 0, s, 4); road.q(v(a, ya, 0, sa), v(b, yb, 0, sb), v(b, yb, .5, sb), v(a, ya, .5, sa)); continue; }
+        // the end of a shape: down into the land, shorter where something else is near
+        const down = (p, m) => { const [x, z] = outward(m); let d = 1; for (; d > .15; d *= .5) if (!ride(p[0] + x * d, p[1] + z * d, .04) && !S.at(p[0] + x * d, p[1] + z * d, o => o !== shape) && !S.at(p[0] + x * d * .5, p[1] + z * d * .5, o => o !== shape)) break; return [p[0] + x * d, p[1] + z * d]; }, c = down(a, la), d = down(b, lb), top = walk ? KERB : 0;
+        const v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], DUST, s, walk ? LAY.paver : LAY.dirt, LAY.dirt, m); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - .22, sb, 1), v(c, ya - .22, sa, 1));
+      }
+    }
+  };
+  for (const s of own.walks) rim(s, true); const walls = hard.i.length; for (const s of [...own.asphalt, ...own.junctions]) rim(s, false);
+  return { road: road.out(), hard: hard.out(walls) };
+}

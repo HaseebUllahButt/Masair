@@ -182,7 +182,12 @@ export class Net {
     }
     const side=this.near(x,z,BESIDE);
     if(side&&side.e<2.5&&Math.abs(side.y-y)<1.5)y-=.12*(1-smooth(1,2.5,side.e));
-    return y;
+    return this.town ? this.townFloor(x,z,y) : y;
+  }
+  /** beside the town streets (src/town) the land is level with them, and below them it lies 14 cm lower */
+  townFloor(x, z, y) {
+    const e = this.town.outside(x, z); if (e > 24) return y; const h = this.town.height(x, z), m = this.nearMain(x, z), far = m && Math.abs(m.y - h) < 3 ? smooth(3, 10, m.e) : 1; if (Math.abs(h - y) > 3) return y;
+    const t = h + .03, level = t + (y - t) * smooth(6, 24, e); return Math.min(y + (level - y) * far, h - .14 + .17 * smooth(1.8, 5.5, e) + 9 * smooth(5.5, 7, e));
   }
   /** the open crossing on the roof of an underpass, between the two streets beside it: one plain surface (landmarks/underpass/shell.js) */
   roof(x, z) {

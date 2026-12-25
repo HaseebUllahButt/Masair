@@ -24,7 +24,7 @@ export function createMenu(ctx, { ride, rig, camera, traffic, quality, phone, ap
     steer: { name: 'Steer', opts: [['thumb', 'Thumb'], ['tilt', 'Tilt']], now: () => get('pindi-steer', 'thumb'), set: async v => { put('pindi-steer', v === 'tilt' ? v : null); if (!await api.tilt(v === 'tilt')) { put('pindi-steer', null); say('This phone does not allow tilt.'); } paint(); } },
     screen: { name: 'Screen', opts: [['side', 'Sideways'], ['free', 'Any way']], now: () => get('pindi-screen', 'side'), set: v => put('pindi-screen', v === 'free' ? v : null) },
     picture: { name: 'Picture', opts: [['auto', 'Auto'], ['low', 'Light'], ['medium', 'Medium'], ['high', 'Fine'], ['ultra', 'Best']], now: () => get('pindi-quality', 'auto'),
-      set: v => { put('pindi-quality', v === 'auto' ? null : v); savePlace(ride.s, ride.lat); location.reload(); } },
+      set: v => { put('pindi-quality', v === 'auto' ? null : v); savePlace(ride.s, ride.lat, ride.frame.street ? [ride.pos.x, ride.pos.z, ride.heading] : null); location.reload(); } },
   };
   const text = g => G[g].opts.find(o => o[0] === G[g].now())?.[1] ?? nearest(ride);
   const settings = at => [...(at === 'pause' ? ['time'] : []), 'sound', 'traffic', 'falls', 'view', 'motion', ...(phone && navigator.vibrate ? ['buzz'] : []), ...(phone ? ['steer'] : []), ...(phone && screen.orientation?.lock ? ['screen'] : []), 'picture'];

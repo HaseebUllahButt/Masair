@@ -4,12 +4,13 @@ import { buildRoute } from '../route.js';
 import { Net } from './net.js';
 import { buildChunk } from './build.js';
 import { keeper } from '../kept.js';
+import { Town } from '../../town/net.js';
 
 let net, route, ids; const kept = keeper('ground');
 let ready;
 async function init() {
   const [r, t, m, ix] = await Promise.all(['route', 'terrain', 'metro', 'index'].map(loadMap));
-  route = buildRoute(r); net = new Net(route, t, m); ids = new Set(ix.chunks);
+  route = buildRoute(r); net = new Net(route, t, m); ids = new Set(ix.chunks); net.town = new Town(await loadMap('town/index'), route, n => loadMap('town/' + n));
 }
 let line = Promise.resolve();
 onmessage = ({ data: [id, keep] }) => { line = line.then(() => answer(id, keep)).catch(e => postMessage({ id, error: String(e.stack ?? e) })); };
@@ -23,6 +24,7 @@ async function make(id) {
   await (ready ??= init()); const [cx, cz] = id.split('_').map(Number), near = [];
   for (let r = 0; r <= 1; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (Math.max(Math.abs(i), Math.abs(j)) === r) near.push(`${cx + i}_${cz + j}`);
   const got = await Promise.all(near.filter(n => ids.has(n)).map(async n => { const c = await loadMap('chunks/' + n); net.addChunk(n, c.roads); return c; }));
+  const M = 40, x = cx * 256, z = cz * 256; await net.town.need(net.town.within(x - M, z - M, x + 256 + M, z + 256 + M)); // the streets of the town that lie on this piece
   const o = buildChunk(id, net, got, route);
   for (const g of [o.road, o.hard]) if (g) {
     // Positions are local. Include a small margin for rounding.
