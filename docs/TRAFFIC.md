@@ -171,8 +171,8 @@ The hospital point is an estimate beside [the mapped grounds](https://www.openst
 and the pictures support the colour order. All percentages below are estimates before fading.
 The model shares above change the total colour mix by place and time.
 
-- Regular cars use 40% white, 20% silver and 10% each grey, black, blue and red.
-- Civic and H6 use 40% white, 10% silver, 20% grey, 20% black and 10% blue.
+- Regular cars use 50% white, 20% silver, 15% grey, 10% black, 2.5% blue and 2.5% red.
+- Civic and H6 use 50% white, 20% silver, 15% grey, 10% black and 5% blue.
 - Vans and Ravi use 60% white, 20% warm grey and 20% blue grey.
 - Bikes use 40% black, 40% red and 20% blue. Auto bodies use 50% saffron, 25% green and 25% cream.
 - Coaches use equal shares of white, sand and blue grey. Trucks use equal shares of red, green, blue and ochre.
@@ -224,7 +224,7 @@ The body colour can change with each car. Lamps, window frames, tyres, trim and 
 | City | 1.748 × 1.49 × 4.44 | Short boot, narrow chrome brow, pointed rear lenses, sloping roof, low bumper trim |
 | Bolan | 1.395 × 1.845 × 3.255 | Short nose, sliding door, roof rack, narrow stacked tails, black bumper |
 | HiAce | 1.88 × 2.285 × 5.38 | Long side panes, tall tail lamps, sliding track, flat nose, high roof |
-| Ravi | 1.395 × 1.65 × 3.23 | Single cab, open bed, cab guard bars, low lamps, flip-down sides |
+| Ravi | 1.395 × 1.65 × 3.23 | Separate cab, dark open bed, guard rail, low lamps on a black bar, drop tailgate |
 
 For the Cultus, I matched the rear wheel, roof and glass corners against the photograph.
 The visible rear tyre spans about 330 pixels on a 1,050-pixel photograph.
@@ -245,21 +245,22 @@ These are viewer counts. The ride groups the models together.
 | Model | Near triangles | Middle | Far |
 | --- | ---: | ---: | ---: |
 | delivery | 5,576 | 884 | 124 |
-| mehran | 5,718 | 860 | 148 |
-| alto | 5,206 | 808 | 148 |
+| mehran | 5,706 | 860 | 148 |
+| alto | 5,282 | 808 | 148 |
 | corolla | 5,484 | 812 | 148 |
 | oldcorolla | 5,550 | 812 | 148 |
 | city | 5,488 | 812 | 148 |
-| cultus | 5,574 | 812 | 148 |
+| cultus | 5,650 | 812 | 148 |
 | civic | 5,532 | 812 | 148 |
 | wagonr | 5,544 | 812 | 148 |
-| swift | 5,370 | 872 | 148 |
+| swift | 5,446 | 872 | 148 |
 | haval | 5,954 | 820 | 148 |
-| bolan | 5,796 | 852 | 148 |
+| bolan | 5,784 | 852 | 148 |
 | every | 5,274 | 796 | 148 |
+| ravi | 5,008 | 816 | 148 |
 | hiace | 5,792 | 844 | 148 |
 
 The fleet preparation check found both lamps and repaintable surfaces on all 21 vehicles.
-The eight additions use 3,570,932 bytes of prepared vertex and index data across the three distances.
-The game prepares these data once.
+The eight additions use 3,595,556 bytes of prepared vertex and index data across the three distances.
+The full set uses 10,059,920 bytes before collision shapes. The game prepares these data once.
 The new models use no pictures or extra light sources.

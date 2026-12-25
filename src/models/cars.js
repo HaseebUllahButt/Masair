@@ -165,9 +165,13 @@ const heads = {
     [0.942, 0.85, 0.916]
  ],
   swift: [
-    [0.539, 0.507, 0.668], [0.602, 0.476, 0.814], [0.707, 0.605, 0.974], [0.821, 0.798, 0.981],
-    [0.853, 0.909, 0.953]
- ],
+    [0.554, 0.536, 0.625], [0.569, 0.486, 0.719], [0.612, 0.475, 0.812], [0.667, 0.518, 0.917],
+    [0.737, 0.641, 0.97], [0.804, 0.763, 0.972], [0.843, 0.853, 0.951], [0.853, 0.906, 0.927]
+  ],
+  alto: [
+    [0.557, 0.502, 0.691], [0.572, 0.449, 0.806], [0.604, 0.42, 0.911], [0.671, 0.417, 0.964],
+    [0.745, 0.467, 0.953], [0.796, 0.565, 0.892], [0.827, 0.701, 0.829], [0.834, 0.743, 0.786]
+  ],
   van: [
     [0.598, 0.532, 0.927], [0.677, 0.515, 0.968], [0.802, 0.531, 0.955], [0.912, 0.576, 0.919],
     [0.937, 0.692, 0.861]
@@ -180,15 +184,15 @@ const heads = {
     [0.617, 0.425, 0.639], [0.672, 0.381, 0.871], [0.731, 0.391, 0.981], [0.757, 0.521, 1],
     [0.809, 0.897, 0.962]
  ],
-  mehran: [[0.588, 0.48, 0.866], [0.612, 0.458, 0.881], [0.706, 0.459, 0.875], [0.75, 0.512, 0.843]],
+  mehran: [[0.586, 0.502, 0.774], [0.601, 0.493, 0.802], [0.734, 0.493, 0.802], [0.749, 0.502, 0.774]],
   oldcorolla: [
     [0.55, 0.413, 0.631], [0.629, 0.367, 0.793], [0.711, 0.408, 0.95], [0.773, 0.599, 0.962],
     [0.79, 0.672, 0.884]
  ],
   cultus: [
-    [0.594, 0.47, 0.664], [0.64, 0.45, 0.779], [0.752, 0.482, 0.913], [0.834, 0.72, 0.927],
-    [0.864, 0.827, 0.881]
- ],
+    [0.591, 0.553, 0.641], [0.605, 0.486, 0.714], [0.641, 0.448, 0.824], [0.704, 0.457, 0.937],
+    [0.777, 0.566, 0.966], [0.822, 0.695, 0.948], [0.854, 0.788, 0.904], [0.86, 0.822, 0.86]
+  ],
 };
 
 function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
@@ -263,6 +267,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
     [-1, -0.82, -0.58, 0, 0.58, 0.82, 1] :
     [-1, -0.945, -0.872, -0.774, -0.657, -0.427, -0.309, 0, 0.309, 0.427, 0.657, 0.774, 0.872, 0.945, 1];
   for (const d of sides) {
+    if (pickup && d < 0) continue;
     const top = belt(zEnd(d));
     const levels = low ? [sill, 0.32, 0.493, ledgeY - 0.018, ledgeY + 0.018, top] : [
       sill, sill + 0.041, 0.292, 0.475, 0.524, ledgeY - 0.018, ledgeY + 0.018, ledge,
@@ -297,7 +302,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
   }
   // Arch lip, recessed well, then the rolled outer surface of each wing.
   for (const s of sides) {
-    let start = zEnd(-1);
+    let start = pickup ? -l + 0.08 : zEnd(-1);
     const solid = (a, b) => panel(
       low ? 1 : 2, low ? 1 : 4, (u, v) => side(s, mix(a, b, u), mix(sill, ledge, v)), paint, 'body',
       (u, v) => sideNormal(s, mix(sill, ledge, v), mix(a, b, u)));
@@ -321,6 +326,10 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
           s, zz, y, 0.022 - 0.006 * (off > 0) - 0.016 * (off > 0) * (1 - Math.min(1, 10 * u, 10 * (1 - u))));
       };
       const end = low ? 0 : suv ? 0.039 : hiace ? 0.028 : 0.016;
+      if (pickup && z === front) {
+        solid(start, b - 0.094);
+        start = b;
+      }
       solid(start, z - lip - end);
       start = z + lip + end;
       panel(angles, low ? 1 : 2, (u, v) => {
@@ -344,20 +353,20 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
     panel(
       low ? 3 : 7, low ? [0, 0.65, 1] : band,
       (u, v) => {
-        const z = mix(zEnd(-1), zEnd(1), u);
+        const z = mix(pickup ? b : zEnd(-1), zEnd(1), u);
         return side(s, z, mix(ledge, belt(z), v));
       },
       paint, 'body',
       (u, v) => {
-        const z = mix(zEnd(-1), zEnd(1), u);
+        const z = mix(pickup ? b : zEnd(-1), zEnd(1), u);
         return sideNormal(s, mix(ledge, belt(z), v), z);
       });
     if (!low) {
       panel(
-        6, 2, (u, v) => side(s, mix(back + lip, front - lip, u), sill + (suv ? 0.14 : 0.047) * v, 0.008),
+        6, 2, (u, v) => side(s, mix(pickup ? b : back + lip, front - lip, u), sill + (suv ? 0.14 : 0.047) * v, 0.008),
         suv ? tyre : trim);
       panel(
-        6, 1, (u, v) => side(s, mix(back + lip, front - lip, u), sill + (suv ? 0.108 : 0.051) + 0.013 * v, 0.004),
+        6, 1, (u, v) => side(s, mix(pickup ? b : back + lip, front - lip, u), sill + (suv ? 0.108 : 0.051) + 0.013 * v, 0.004),
         silver);
     }
   }
@@ -438,10 +447,33 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
   for (const d of sides) {
     // Bonnet or hatch top. Match the body edge to the lower screen seal.
     if (pickup && d < 0) {
-      box(0, waist + 0.017, -0.686, width - 0.151, 0.033, 1.703, 0x888987);
-      for (const s of sides) box(s * (w - 0.04), waist + 0.086, -0.696, 0.069, 0.172, 1.78, paint);
-      box(0, waist + 0.089, -l + 0.04, width, 0.178, 0.073, paint);
-      if (!low) for (let j = 0; j < 6; j++) box(0, 1.111 + j * 0.081, 0.171, width - 0.12, 0.022, 0.033, trim);
+      // The cab ends at b. The bed and its guard sit behind a gap.
+      const tail = -l + 0.08, head = b - 0.094, span = head - tail, mid = (tail + head) / 2;
+      const deck = ledge + 0.031, board = 0.323, outer = w - 0.022;
+      panel(low ? 2 : 8, low ? 1 : 4, (u, v) => {
+        const y = mix(sill, belt(b), v), x = 2 * u - 1;
+        return [x * sideX(y, b), y, b - 0.028 * (1 - x * x) * v];
+      }, paint);
+      box(0, ledge, mid, outer * 2, 0.062, span, trim);
+      box(0, deck + board / 2, tail + 0.017, outer * 2, board, 0.034, paint);
+      box(0, deck + board / 2, head - 0.017, outer * 2, board, 0.034, paint);
+      box(0, 0.417, tail + 0.04, width - 0.145, 0.382, 0.094, black);
+      box(0, 0.372, -l + 0.047, width - 0.038, 0.191, 0.094, tyre);
+      for (const s of sides) {
+        box(s * (outer - 0.018), deck + board / 2, mid, 0.036, board, span - 0.068, paint);
+        if (!low) {
+          box(s * (outer - 0.049), 1.123, head - 0.033, 0.033, 0.94, 0.034, trim);
+          box(s * 0.435, deck, tail - 0.014, 0.097, 0.036, 0.03, silver);
+          box(s * 0.577, deck + 0.231, tail - 0.009, 0.036, 0.103, 0.017, trim);
+          box(s * (outer - 0.016), deck + board, mid, 0.043, 0.021, span, silver);
+        }
+      }
+      if (!low) {
+        for (let j = 0; j < 4; j++)
+          box(0, 1.061 + j * 0.172, head - 0.033, 2 * outer - 0.091, 0.024, 0.033, trim);
+        for (let j = -4; j <= 4; j++) box(j * 0.13, deck + 0.005, mid, 0.025, 0.01, span - 0.076, 0x4d4e50);
+        box(0, deck + board - 0.012, tail - 0.006, outer * 2, 0.017, 0.016, silver);
+      }
     } else if (!van)
       panel(stations, low ? 1 : 2, (q, v) => {
         const a = crown(d, q), end = screen(d, q, 0);
@@ -536,6 +568,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
   const rearRows = tails[id];
   const headRows = heads[id] ?? (van || pickup ? heads.van : sedan ? heads.saloon : heads.cultus);
   const wrap = (d, s, q, y, offset) => {
+    if (pickup && d < 0) return [s * q * w, y, -l - offset];
     const top = belt(zEnd(-1));
     if (d > 0 || y <= top || !(wagon || hiace)) return nose(d, s * q, y, offset);
     if (hiace) return shift(screen(-1, s * q, (y - top) / (h - top)), 0, 0, -offset);
@@ -561,7 +594,19 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
           }, color, low ? 'body' : key);
       };
       const key = d < 0 ? 'taillights' : 'headlights', color = d < 0 ? 0xa60f1e : 0xc5ceca;
-      if (d < 0 && (corolla || city) && !low) {
+      if (d > 0 && !low && (bolan || mehran || alto || swift || id === 'cultus')) {
+        // Form the face and the turn lamp on one curve. A second sheet
+        // above the face would leave a gap in the view from the side.
+        const lamp = (u, [y, a, b]) => {
+          const depth = (bolan ? 0.022 : 0.014) + 0.012 * Math.sin(pi * u);
+          return wrap(1, s, mix(a, b, u), y, depth);
+        };
+        const edge = (u, row) => lamp(u * 0.035, row);
+        panel(1, rows, edge, trim);
+        panel([0.035, 0.247, 0.49, 0.68, 0.815], rows, lamp, 0xd8e1e1, key);
+        panel(1, rows, (u, row) => lamp(0.815 + u * 0.15, row), 0xc97a21, 'indicator');
+        panel(1, rows, (u, row) => lamp(0.965 + u * 0.035, row), trim);
+      } else if (d < 0 && (corolla || city) && !low) {
         // Split the lens along shared edges. The clear band ends exactly
         // where the red face begins, even at the tight outside bend.
         const cols = [0, 0.17, 0.32, 0.48, 0.65, 0.78, 0.9, 1];
@@ -584,7 +629,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
           }
         }
       } else if (low)
-        light(color, key, 0, rows.length, 0, 1, 0.017);
+        light(color, key, 0, rows.length, 0, 1, d > 0 && bolan ? 0.031 : 0.017);
       else {
         light(black, 'body', 0, rows.length, -0.04, 1.04, 0.005);
         light(d < 0 ? 0xaa061c : 0xd3dfdf, key, 0, rows.length, 0, 1, 0.014);
@@ -634,7 +679,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
     [0, 0.5, 1, 0.5]
  ];
   for (const d of sides) {
-    const y = d < 0 ? plateY : 0.392, z = nose(d, 0, y, d > 0 ? 0.051 : 0.025)[2];
+    const y = d < 0 ? plateY : 0.392, z = pickup && d < 0 ? -l - 0.011 : nose(d, 0, y, d > 0 ? 0.051 : 0.025)[2];
     box(0, y, z, 0.39, 0.14, 0.02, worn ? 0xdddacf : 0xe8e7de);
     if (!low) {
       box(-d * 0.154, y, z + d * 0.011, 0.063, 0.132, 0.006, worn ? 0x40784b : 0x4385ab);
@@ -673,6 +718,10 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
         panel(8, 1, (u, v) => nose(1, u - 0.5, 0.51 + 0.083 * i + 0.013 * v, 0.03), 0x676b72);
   } else if (swift) {
     panel(8, 4, (u, v) => nose(1, (u - 0.5) * (0.83 + 0.203 * Math.sin(v * pi)), 0.365 + v * 0.355, 0.018), black);
+  } else if (mehran) {
+    grille(0.578, 0.751, 0.99);
+    if (!low) for (let i = 0; i < 5; i++)
+      panel(6, 1, (u, v) => nose(1, (u - 0.5) * 0.974, 0.589 + i * 0.034 + v * 0.008, 0.024), 0x3e4447);
   } else if (bolan) {
     panel(low ? 6 : 16, low ? 1 : 3, (u, v) => nose(1, (u - 0.5) * (1.682 - 0.071 * (2*v-1)**2), 0.541 + v * 0.314, 0.007), black);
   } else if (hiace) {
@@ -717,12 +766,12 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
     } else if (old) {
       for (let i = -4; i <= 4; i++)
         panel(1, 2, (u, v) => nose(1, i * 0.079 + u * 0.014, 0.58 + 0.133 * v, 0.024), silver);
-    } else if (!suv && !swift && !alto && !bolan && !hiace)
+    } else if (!suv && !swift && !alto && !bolan && !hiace && !mehran)
       for (let i = 0; i < 3; i++)
         panel(10, 1, (u, v) => nose(1, u - 0.5, 0.618 + i * 0.055 + v * 0.012, 0.024), silver);
-    panel(
+    if (!pickup) panel(
       stations.filter(q => Math.abs(q) <= 0.657), 1, (q, v) => nose(-1, q, ledgeY + 0.02 + 0.009 * v, 0.012), seam);
-    for (const s of sides) {
+    if (!pickup) for (const s of sides) {
       panel(
         1, 8, (u, v) => nose(-1, s * (0.651 + 0.023 * v + 0.008 * u), mix(ledgeY + 0.023, belt(zEnd(-1)), v), 0.005),
         seam);

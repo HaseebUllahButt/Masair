@@ -58,8 +58,11 @@ export const WAIT = [
 // The fleet finds the shirt by its original colour.
 export const CLOTH = { cd70: 0xd1d0bb, delivery: 0xd1d0bb, cg125: 0x5e788e, auto: 0xd0b391, qingqi: 0xd0b391 };
 const white = 0xeeeae3, silver = 0xb4bbc1, dark = 0x23262b, grey = 0x656d74;
-const cars = [white, white, white, white, silver, silver, grey, dark, 0x29405e, 0x962631];
-const premium = [white, white, white, white, silver, grey, grey, dark, dark, 0x274058];
+// Estimated car colours before fading. Each entry represents 2.5 percent.
+const repeat = (paint, count) => Array(count).fill(paint);
+const neutral = [...repeat(white, 20), ...repeat(silver, 8), ...repeat(grey, 6), ...repeat(dark, 4)];
+const cars = [...neutral, 0x29405e, 0x962631];
+const premium = [...neutral, 0x274058, 0x274058];
 const vans = [white, white, white, 0xd4d4ce, 0x9fb0b4];
 const bikes = [0x16171b, 0x16171b, 0xa3161c, 0xa3161c, 0x1f3557];
 const paints = {
