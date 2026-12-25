@@ -19,6 +19,8 @@ Murree Road goes down between tiled walls, below Iqbal Road, and up again. The M
 | North face | the same mosaic beam and rail on both ways | guess, no picture found |
 | Writing on the beam, height bar | none seen | video |
 
+The streets on both sides of the cut can be ridden too: [WAYS.md](WAYS.md).
+
 ## Where it is
 
 - `src/landmarks/underpass/shell.js`: the box. It is written into the ground mesh of its chunk, so it adds no draw. `covered(path)` gives its start and end.

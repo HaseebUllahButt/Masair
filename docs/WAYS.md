@@ -1,6 +1,6 @@
-# Second ways: the road below a flyover
+# Second ways: the road below a flyover or above an underpass
 
-A second way is a real road that leaves the main one on the left, runs beside or below it, and joins it again. There are two: Chandni Chowk and the Sixth Road, each in both directions. The rider chooses by riding: keep left before the ramp and you go below, stay right and you go over. There is no menu and no switch.
+A second way is a real road that leaves the main one on the left, runs beside or below it, and joins it again. There are three places, each in both directions: Chandni Chowk, the Sixth Road and Committee Chowk. The rider chooses by riding. At the two flyovers, keep left before the ramp to go below, or stay right to go over. At Committee Chowk, keep left to stay on the street, or stay right to go through the underpass. There is no menu and no switch.
 
 ## Where the parts are
 | Part | File |
@@ -13,12 +13,19 @@ A second way is a real road that leaves the main one on the left, runs beside or
 | Which road the bike follows | `src/ride/ways.js` |
 | Traffic that goes below | `src/ride/branches.js`, used by `drivers.js` |
 | Street people, stalls, parked rickshaws | `src/city/below.js` |
+| Cars on Iqbal Road that cross both streets | `src/ride/iqbal.js` |
 
 ## How the choice works
 - At the fork both roads share the asphalt. A line runs between them. 0.6 m left of it the bike follows the way. 0.4 m right of it the bike follows the main road again.
 - Only the road that is followed changes. The place, the heading and the height of the bike stay.
 - After the nose the island parts the two roads. At the merge the same line works the other way round.
 - The kerb is open where the asphalt is shared, so there is no invisible wall.
+
+## Beside an open cut (Committee Chowk)
+- `net.js` marks such a way as `deep`. The wall of the ramp starts at the yellow block, one metre above the street. A plain ledge lies behind it.
+- Above the covered box both halves of the street are one plain surface (`shell.js`). A rider can turn round there. Side streets end at the street and do not hang over the wall (`addChunk`).
+- Cars on Iqbal Road wait at the edge until nobody comes. After 7 seconds one of them pushes in, and the street traffic lets it over. They always wait for a rider who comes.
+- The stairs of the Metro station moved 2.4 m to the west, and the outer legs of five Metro frames moved up to 1.3 m. `tools/map/ways.mjs` does this. A side street there is now 3.4 m wide, not 4.8 m.
 
 ## Add a way
 1. Find the numbers of the map roads that it replaces.
@@ -36,6 +43,7 @@ A second way is a real road that leaves the main one on the left, runs beside or
 | `tools/ways_check.mjs --part=ride` | jumps, wrong choices, late changes that fail, a turn below the deck that gets stuck |
 | `tools/ways_people.mjs` | people, things, trees and houses on the lanes |
 | `tools/ways_traffic.mjs` | overlaps and jumps of vehicles |
+| `tools/crossing_test.mjs` | cars on Iqbal Road that touch others, or wait longer than a minute |
 
 `tools/way_shot.mjs` takes pictures along a way with one page start.
 
@@ -44,4 +52,6 @@ A second way is a real road that leaves the main one on the left, runs beside or
 - Read from Google pictures of 2026: three lanes at the crossing, the turn south of it, the text of the northbound sign, stalls and parked rickshaws below the deck.
 - Sixth Road, read from pictures of May 2026: three lanes right beside a ribbed grey ramp wall, parking below the deck. The turn below the deck is OpenStreetMap way 1302809174.
 - Fitted: widths are cut to the room between the drawn ramp, the houses and the Metro columns. The Metro columns 158, 181 and 209 to 215 moved so that they do not stand on a lane.
+- Committee Chowk, read from pictures of August 2026: two lanes, a grey ledge and the plain back of the tiled wall on the right, shops on the left. The lines are OpenStreetMap ways 230837989 and 230837988. The street has one lane at south 18700, because a house leaves 5.5 m.
+- Guess at Committee Chowk: both blue signs, the yellow block, and how the cars at the crossing give way. No picture of 2026 shows the crossing on the street.
 - Guess: the text of the southbound sign at Chandni Chowk and of both signs at the Sixth Road, the exact places of the stalls, the share of traffic that goes below (about 4 of 10).

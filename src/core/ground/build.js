@@ -611,7 +611,7 @@ export function buildChunk(id, net, near, route) {
   /** the street above the underpass at Committee Chowk, drawn as one piece: landmarks/underpass/shell.js */
   function lid(a, b) {
     const P = a.rib.P, c = covered(P); if (!c || a.s > c[0] || b.s <= c[0]) return;
-    shell({ hard, road, P, T, gap: s => { const p = P.at(s), q = net.near(p.x + p.rx * p.w / 2, p.z + p.rz * p.w / 2, r => r.route && r !== a.rib); return q ? q.e : 4.3; }, street: s => { const p = P.at(s), x = p.x - p.rx * p.w / 2, z = p.z - p.rz * p.w / 2, q = net.nearMain(x, z, r => r.main === a.rib); return q && q.e < 4 ? { l: -p.w / 2 - q.e - .06, y: q.y - .012 } : null; } });
+    shell({ hard, road, P, T, gap: s => { const p = P.at(s), q = net.near(p.x + p.rx * p.w / 2, p.z + p.rz * p.w / 2, r => r.route && !r.way && r !== a.rib); return q ? q.e : 4.3; }, middle: s => { const p = P.at(s), q = net.near(p.x + p.rx * p.w / 2, p.z + p.rz * p.w / 2, r => r.route && !r.way && r !== a.rib), y = T.height(p.x, p.z); return q ? (y + T.height(q.x, q.z)) / 2 : y; }, street: s => { const p = P.at(s), x = p.x - p.rx * p.w / 2, z = p.z - p.rz * p.w / 2, q = net.nearMain(x, z, r => r.main === a.rib); return q && q.e < 4 ? { l: -p.w / 2 - q.e - .06, y: q.y - .012 } : null; } });
   }
   /** underside of a raised road, and the piers that hold it */
   function under(a, b) {

@@ -22,7 +22,7 @@ export function covered(P) {
   const a = at(SPOT.z0), b = at(SPOT.z1); return (P.box = a == null || b == null ? null : [Math.min(a, b), Math.max(a, b)]);
 }
 
-export function shell({ hard, road, P, T, gap, street = () => null }) {
+export function shell({ hard, road, P, T, gap, street = () => null, middle = null }) {
   const [c0, c1] = covered(P), len = c1 - c0, frames = new Map(), F = s => { let p = frames.get(s); if (!p) frames.set(s, p = { ...P.at(s) }); return p; };
   const land = s => { const p = F(s); return T.height(p.x, p.z); }, y0 = land(c0), y1 = land(c1), top = s => y0 + (y1 - y0) * (s - c0) / len, soffit = s => top(s) - SPOT.slab;
   const south = P.tag === 'north' ? c0 : c1, u = s => Math.abs(s - south); // metres from the south end
@@ -56,7 +56,7 @@ export function shell({ hard, road, P, T, gap, street = () => null }) {
     // the street on top, out to the walkways on the open side
     // or up to the asphalt of the street beside the cut
     const t = (s, l, y = top(s) + 0.035) => { const p = F(s); return road.r(p.x + p.rx * l, y, p.z + p.rz * l, 0, 1, 0, l, s, 30, 1, 0, 0, 0.85, 4); }, side = s => { const w = street(s); return w ? t(s, w.l, w.y) : t(s, L(s) - 2.4); };
-    road.q(side(a), t(a, half(a)), t(b, half(b)), side(b));
+    const mid = s => t(s, half(s), middle ? middle(s) + 0.035 : undefined); road.q(side(a), mid(a), mid(b), side(b)); // both halves meet at one height
   }
   for (const s of [c0, c1]) { const n = s === c0 ? -1 : 1, e = s - n * 0.01; block(Math.min(s, e), Math.max(s, e), L(s), L(s) + 0.3, () => F(s).y - 0.1, () => F(s).y + 0.15, DUST, 0.8, 0, { faces: n < 0 ? 's' : 'e' }); }
 
