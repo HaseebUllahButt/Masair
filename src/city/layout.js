@@ -9,6 +9,7 @@ import { ROUTE, SIDE } from './roads.js';
 import { groupOf, signKey } from './kinds.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
+import { planSides } from './sides.js';
 import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
 
 export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem', 'banyan'];
@@ -273,5 +274,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     const p = Q.at(s); if (p.z > -8450) continue; const R = dice(tag + 'verge' + Math.round(s * 100)), o = 3.75 + Math.pow(R(), 2.1) * 19, q = spot(s + R() * .6, o), x = q.x, z = q.z, y = land(x, z); if (y < LEVEL + .45) continue;
     const n = net.near(x, z); if (n && n.e < (n.r.route ? 3.55 : .5) || claims.at(x, z, c => c.y0 < y + .4 && c.y1 > y && !/crown|wire/.test(c.tag))) continue; if (Math.abs(net.terrain.height(x, z) - y) > 1.2) continue;
     const w = wave(x, z), k = R(), shade = !!claims.at(x, z, c => c.tag === 'crown'), kind = shade && k < .42 ? 4 : w > 1.15 && k < .62 ? 3 : w < -1.3 && k < .30 && o > 5 ? 1 : k > .93 ? 3 : 2; const c = cell(x, z); (c.verge ??= []).push(kind, x, y - .02, z, (kind === 2 ? .85 : .8) + R() * .75, R() * 6.283, R()); }
-  return { claims, cells, walks, wires, plots, landmarks, spots, dropped, lost };
+  // ---- behind the front row: last, so that it can move nothing of the street itself
+  const behind = planSides({ net, route, sides, claims, cells, cell, buildings, plots, areas: data.flatMap(d => d.d.areas ?? []), views, land, here, toRoad, zoneOf, offRoad, put, tree }) ?? {};
+  return { claims, cells, walks, wires, plots, landmarks, spots, dropped, lost, behind };
 }

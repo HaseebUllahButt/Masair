@@ -20,6 +20,7 @@ finished pieces to the graphics card, one per frame.
 | people.js, life.js | eight kinds of people, joints bent on the graphics card, walkers and crows |
 | parked.js | parked cars, vans, coaches and rickshaws, with the models of the traffic |
 | trees.js | seven species: trunk and limbs, then ragged leaf sprays on uneven masses |
+| sides.js | back houses, boundary walls, open plots, side streets and far roofs (owner: SIDES) |
 | material.js, mesh.js | the one shared material, and the mesh builder with three tiers (solid, soft, fine) |
 | kinds.js | shop kind on the map -> goods, colours and fitting made-up names |
 
@@ -70,6 +71,41 @@ Everything follows `ctx.time.lamps` (0 to 1). There are no real lights in the ci
 ## Wires
 
 `cables()` draws all wires into their own meshes, about 500 m each. They always face the eye and are never thinner than a pixel; what is thinner than that turns see-through, so it does not break into dots.
+
+## Behind the front row
+
+`sides.js` belongs to SIDES. CITY owns all other files in `src/city/`. All three functions run in the city worker, and
+what they draw goes into the pieces that are there already. So nothing here costs another draw.
+
+| Function | When | What to do |
+| --- | --- | --- |
+| `planSides(w)` | once for each plan, after the street has claimed all its places | look for free ground, claim it, note what stands there |
+| `drawSides(mesh, c, lod, e)` | for each 64 m cell that has `c.back`; lod 0 = near, 1 = middle | draw every entry of `c.back` |
+| `drawFar(mesh, list, e)` | for each 256 m far chunk that has a list | draw plain boxes |
+
+`w` holds: `net` (`near(x, z)` gives the nearest road: `e` = metres to its edge, minus = on it), `route`, `sides` (for
+each direction: `Q` the road, `spot(s, o)` a point o metres outside the edge, `tag`, `on(s)`), `claims`, `cell(x, z)`,
+`buildings` (from the map; `dist` = metres to the road), `plots`, `areas`, `views` (keep these outlines free),
+`land(x, z)`, `here(x, z)`, `toRoad`, `zoneOf`, `offRoad(poly, metres)`, `put(type, x, z, rx, rz, seed, { y })` for a
+thing of `FOOT` (car, van, cart, bench, bricks, drum ...) and `tree(...)`.
+
+1. Take the ground first: `if (!w.claims.take(poly, y0, y1, 'back', own)) return;`. `own` is a name that nobody else has.
+2. Then note it in its cell: `(w.cell(x, z).back ??= []).push({ own, ... })`. Numbers and short words only.
+3. Answer far things as `{ 'i_j': [...] }`. The name of a chunk is `Math.floor(x / 256) + '_' + Math.floor(z / 256)`. Only chunks of
+   the map (`public/map/index.json`) are ever drawn. A far thing must also claim its ground.
+
+Rules that keep a quick start right:
+- Skip what is not `w.here(x, z)`.
+- All dice come from the place: `dice('back' + own)`. Never count, never use the order of a list.
+- So the plan of a small window is the same as the plan of the whole road. `windows.mjs` checks it.
+
+Drawing: `new Frame(mesh, x, y, z, rx, rz)` with `box`, `wall`, `bar` (mesh.js); surfaces are `{ l: L.BRICK, c: 0xb0523f }`.
+Small parts go in `mesh.fine(() => ...)`. `e.low` is true on a phone. `farBuilding` in building.js shows a plain far house.
+Buildings of the map from 75 to 260 m stand already as far blocks. A second row that needs doors and windows can be a
+plot: ask CITY.
+
+Before a commit: `check.mjs` (part 3b tests each entry alone: in its own space, in nobody else's, not in a road),
+`windows.mjs --part=1/4`, `known.mjs` when a place of `known.js` can move, then `start.mjs`.
 
 ## Parked cars, vans, coaches and rickshaws
 
