@@ -18,7 +18,9 @@ export function createAudio() {
     if (starting) return starting;
     if (mix) { clearTimeout(sleep); return context.resume().then(doze); } // a phone wakes the sound only inside a touch
 
-    context = new AudioContext({ latencyHint: 'interactive' });
+    const load = globalThis.rideLoad, early = load?.audio;
+    if (load) load.audio = null;
+    context = early && early.state !== 'closed' ? early : new AudioContext({ latencyHint: 'interactive' });
     starting = Promise.all([context.resume(), createMix(context)])
       .then(([, ready]) => {
         mix = ready;

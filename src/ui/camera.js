@@ -18,9 +18,9 @@ export function createCamera(ctx, { ride, rig, bike }) {
     get leaving() { return !!leave; },
     show(list) { lamp(true); on = true; less = get('pindi-motion') === 'less'; order = list; n = 0; t = 0; rise = 0; bike.setMode?.('chase'); fade().value = 0; },
     /** the bike stands somewhere else now */
-    moved() { lamp(true); n = t = 0; },
+    moved() { if (on) lamp(true); n = t = 0; },
     /** back to the rider's eyes; then() runs in the short dark moment */
-    close(then) { if (!on || leave) return; leave = then ?? (() => {}); out = 0.22; },
+    close(then) { if (!on) return then?.(); if (leave) return; leave = then ?? (() => {}); out = 0.22; },
     /** after the rider's own camera, every frame */
     update(dt) {
       if (!on) { if (rise > 0) { rise += dt; fade().value = Math.min(1, rise / 0.35); if (rise >= 0.35) rise = 0; } return; }

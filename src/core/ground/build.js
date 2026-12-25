@@ -176,7 +176,9 @@ export function buildChunk(id, net, near, route) {
       if (E.mode === 'median') { E.q = q; const L = Math.hypot(q.x - ex, q.z - ez) || 1; E.far = [ex + (q.x - ex) / L * E.gap, q.y, ez + (q.z - ez) / L * E.gap]; }
       if (E.mode === 'kerb' || E.mode === 'sunk') E.room = clamp(blocks.room(ex, ez, E.ox, E.oz, 5) - 0.1, 0.9, 3.0);
       // End the entire pavement before a mouth, including the sloping dirt lip.
-      if(E.mode==='kerb'){
+      // Bank Road is a walking street: the kerb runs on across its mouth (landmarks/saddar/street.js has the posts and the gate).
+      const walking = rib.route === 1 && sg === -1 && s >= 312 && s <= 344;
+      if(E.mode==='kerb' && !walking){
         for(let d=.25;d<E.room+1.4;d+=.35){
           if(!net.onOther(ex+E.ox*d,ez+E.oz*d,p.y,rib,1.2))continue;
           if(d<1.5)E.open=1;
@@ -191,10 +193,6 @@ export function buildChunk(id, net, near, route) {
       if(sg===1 && localTurns.length && openingAt(P.tag,s,-1))E.open=1;
       if (rib.way) forkEdge(rib, E, sg); else if (sg === -1) beside(rib, E, s);
       E.k = E.mode === 'median' && E.gap < 0.7 ? 0 : 1 - Math.min(1, E.open * 1.01);
-      // Bank Road has a pedestrian entrance. Keep the adjoining kerbs
-      // intact and stop the painted edge exactly at the opening.
-      E.bank = rib.route === 1 && sg === -1 && s >= 322 && s <= 338;
-      if (E.bank) E.open = 1;
       return E;
     };
     o.L = side(-1); o.R = side(1);
@@ -378,13 +376,6 @@ export function buildChunk(id, net, near, route) {
     const joint=join || closeWay || turnEdge;
     if(joint)lip(closeWay ? .52 : .85);
     if (shared) return; // the way draws the rest of this strip
-    if (A.bank && B.bank) {
-      // The market paving starts six metres from the carriageway axis.
-      const apron = (o, offset, sk) => road.r(o.p.x - o.p.rx * offset, o.p.y,
-        o.p.z - o.p.rz * offset, 0, 1, 0, 0, o.s, 1, 1, 1, 1, sk, 4);
-      road.q(apron(a,a.hw,sa), apron(a,6,sa), apron(b,6,sb), apron(b,b.hw,sb));
-      return;
-    }
     if(A.sg===1 && a.rib.route===1)verge(a,b,A,B,sa,sb);
     if(A.sg===1 && localTurns.length){
       const turn=openingAt(a.rib.id,a.s+1,a.rib.route===1?0:-1) ||

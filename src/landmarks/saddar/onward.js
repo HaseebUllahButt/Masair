@@ -86,10 +86,15 @@ function rough(F, lod) {
     if (!lod && [1, 2, 4, 6].includes(i)) F.plain(() => { const m = u + 1.4 + (i * 37 % 10) * .14, v = 3.9 + (i * 23 % 10) * .16, s = .45 + (i * 13 % 7) * .11, ring = (g, d, mt) => F.face(Array.from({ length: 11 }, (_, k) => { const t = k / 11 * 6.283, w = s * g * (.72 + .28 * Math.sin(k * 4.7 + i * 2.1)); return [m + Math.cos(t) * w * 1.5, v + Math.sin(t) * w, d]; }), mt); ring(1.12, -.48, P(L.PLASTER, 0xa59c8c)); ring(1, -.475, P(L.BRICK, 0x93877a)); }); } // plaster has come off, brick shows
   if (!lod) F.fine(() => { for (let i = 0; i < 50; i++) { const a = -W + .3 + i * .73, r = .22; for (let k = 0; k < 6; k++) { const p = k / 6 * 6.283, q = (k + 1) / 6 * 6.283; F.bar([a + k * .12, 3.42 + Math.sin(p) * r, -.25 + Math.cos(p) * r * .8], [a + (k + 1) * .12, 3.42 + Math.sin(q) * r, -.25 + Math.cos(q) * r * .8], .012, P(L.METAL, 0x8c8a86)); } } });
 }
+/** at night: bare bulbs that the workers and the watchman leave on. Each one lights the wall behind it, strongest near the bulb */
+function siteLamps(F, E, W, h) {
+  const Q = F.sub(W, 0, 0, -TURN), bulb = P(L.METAL, 0xffe2b0, night(1, 1)), on = [[F, -2.57, -15.5, 0], [F, -2.57, -10.3, 0], [F, -2.57, 7.8, 1], [F, -2.57, -5, 2], [F, -2.57, 13, 2], [E, -1.77, -4.5, 1], [E, -1.77, -14.5, 0], [E, -1.77, -9.5, 2], [Q, -1.77, 5, 0], [Q, -1.77, 15.5, 0], [Q, -1.77, 10.5, 1], [Q, -1.77, 18.5, 2]], SLAB = P(L.CONCRETE, 0xb39a78, night(.2, 1));
+  F.plain(() => { for (const [G, d, u, f] of on) { const v = f ? f * h : .5, t = (f + 1) * h - .95; for (const [r, low, k] of [[2.3, 0, .14], [1.5, .7, .27], [.8, 1.5, .47]]) G.wall(u - r, u + r, v + low, t, d + k * .06, P(L.CONCRETE, 0xb39a78, night(k, 1))); G.box(u - 1.9, u + 1.9, t - .06, t - .02, d, d + 1.6, SLAB, 'b'); G.box(u - .1, u + .1, t - .5, t - .26, d + 1, d + 1.2, bulb, ''); } });
+}
 /** the great bare concrete building: four open floors, slanting fins, deep shadow */
 function raw(F, lod) {
   const W = 21, D = 24, H = 16.4, h = 4.1, SHADE = P(L.CONCRETE, 0x55524e); F.box(-W + 1.8, W - 1.8, 0, H - .5, -D + 1.8, -2.6, SHADE, 'u'); const E = near(F, -W), S = [[F, -W, W, 0], [E, -D, 0, 0]];
-  for (let f = 0; f <= 4; f++) F.box(-W, W, f ? f * h - .95 : 0, f ? f * h : .5, -D, 0, CONC, f ? 'b' : 'bu', 1); if (lod > 1) return;
+  for (let f = 0; f <= 4; f++) F.box(-W, W, f ? f * h - .95 : 0, f ? f * h : .5, -D, 0, CONC, f ? 'b' : 'bu', 1); siteLamps(F, E, W, h); if (lod > 1) return;
   for (const [G, a, z] of S) { const n = Math.round((z - a) / 5.2), w = (z - a) / n; for (let f = 0; f < 4; f++) { const v = f ? f * h : .5, t = (f + 1) * h - .95; for (let i = 0; i <= n; i++) { const u = Math.min(z - .55, Math.max(a, a + i * w - .28)), s = f % 2 ? .7 : -.7, b = Math.max(a, Math.min(z - .55, u + (i && i < n ? s : 0))); if (lod) G.box(u, u + .55, v, t, -.9, -.05, CONC, 'btu'); else { G.face([[u, v, -.05], [u + .55, v, -.05], [b + .55, t, -.05], [b, t, -.05]], CONC); G.face([[u + .55, v, -.05], [u + .55, v, -1.6], [b + .55, t, -1.6], [b + .55, t, -.05]], CONC, .85); G.face([[u, v, -1.6], [u, v, -.05], [b, t, -.05], [b, t, -1.6]], CONC, .85); } } if (!lod && f) for (let i = 0; i < n; i++) if ((i * 3 + f) % 4 < 2) G.box(a + i * w + .3, a + (i + 1) * w - .3, v, v + .9, -1.5, -1.3, P(L.CONCRETE, 0xa39d91), 'u'); } }
   F.box(-W, W, H, H + .55, -.35, 0, CONC, 'u'); E.box(-D, 0, H, H + .55, -.35, 0, CONC, 'u'); F.box(-6, 2, H, H + 2.4, -14, -6, CONC, 'u'); if (!lod) F.paving(-W, W, 0, 3.5, P(L.CONCRETE, 0xaaa294), .04, 4);
 }
@@ -117,7 +122,7 @@ export default [
   garden('gardenBankA', { x: -499.1, z: 324.7, heading: 133 }, 49.8, 2.5, [T('neem', -19, -5.6, 1.25), T('shisham', -8, -5.4, 1.35), T('neem', 4, -5.8, 1.4), T('shisham', 15, -5.4, 1.25)], [[-37, -25, -17, 3.4]]),
   garden('gardenBankB', { x: -464.8, z: 287.7, heading: 132.7 }, 48.6, 2.9, [T('shisham', -17, -5.6, 1.3), T('neem', -5, -5.8, 1.45), T('ashok', 6, -4.6, 1.2), T('neem', 16, -5.8, 1.35)]),
   { id: 'roughWall', at: { x: -433.4, z: 252.3, heading: 132.8 }, size: [37.4, 5.1, 7.5], signs: {}, ...forms(rough), room: [[-18.6, 18.6, 0, 3]] },
-  { id: 'rawConcrete', at: { x: -398.3, z: 215.4, heading: 134.2 }, size: [42.1, 24.1, 18.9], signs: {}, ...forms(raw), room: [[-21, 21, 0, 3.5]] },
+  { id: 'rawConcrete', at: { x: -398.3, z: 215.4, heading: 134.2 }, size: [42.1, 24.1, 18.9], signs: {}, ...forms(raw), room: [[-21, 21, 0, 3.5]], lights: [lamp(-13, 1.5, 1), lamp(8, 1.5, .7)] },
   { id: 'whiteWall', at: { x: -362.9, z: 180.4, heading: 134.2 }, size: [34.8, 5, 3], signs: {}, ...forms(whiteWall), room: [[-17.2, 17.2, -11, 3]], trees: [T('neem', 1.5, -5.4, 1.1), T('shisham', 11, -5.4, 1)] },
   { id: 'greenEdges', at: { x: -342.0, z: 152.5, heading: 134.4 }, size: [14.6, 30.7, 14.3], signs: { name: sg('Medical', '#7fb83c') }, ...forms(green, 2.5), solid: [{ box: [-7.2, 7.2, -30.6, -2.4], y0: 0, y1: 14.2 }, { box: [-7.2, 7.2, -.4, 0], y0: 0, y1: 1.9 }], room: [[-7.2, 7.2, -2.4, 2]] },
 ];

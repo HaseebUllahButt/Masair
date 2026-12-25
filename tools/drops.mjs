@@ -30,7 +30,7 @@ try {
     return route.continue();
   });
   await page.goto(url, { waitUntil: 'commit' });
-  await page.waitForFunction(() => document.getElementById('ride')?.innerText.trim() === 'Ride'
+  await page.waitForFunction(() => window.__ready && document.getElementById('ride')?.innerText.trim() === 'Ride'
     && document.getElementById('retry')?.hidden && !document.getElementById('ride').disabled, null, { timeout: 80000 });
   console.log('Ride', { starts, random, cut: [...cut], missing: [...cut].filter(p => !recovered.has(p)) });
   if (!rate) assert.equal(starts, 1, 'unexpected page reload');
