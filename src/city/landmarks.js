@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Mesh as Shape, Frame, L, atNight } from './mesh.js';
 import { toGeometry } from './material.js';
+import { yardSample } from '../models/faizabad.js';
 
 /** after dark: [height of the lamps, metres between them, colour, power, radius] along the front of each place */
 const LIT = { flashmans: [3.35, 5.2, 0xffbe78, 1.5, 9], stpauls: [.35, 7, 0xffd9a8, 2.2, 12], liaquat: [.35, 6, 0xfff0d0, 1.7, 10], hospital: [3.2, 6, 0xe2efff, 1.5, 9], mall: [.4, 5.5, 0x9fe8d8, 1.7, 10], arid: [.4, 6, 0xffe0b0, 1.6, 10],
@@ -28,7 +29,7 @@ function warm(ctx, all) {
 }
 
 export async function createLandmarks(ctx, group, list, view, feed) {
-  const all = [], pending = [], warming = [];
+  const all = [], pending = [], warming = []; ctx.shaders?.later(yardSample);
   const far = (l,p) => Math.hypot(l.x-p.x,l.z-p.z);
   let started = !ctx.startPos;
   ctx.started?.then(()=>{ started=true; });

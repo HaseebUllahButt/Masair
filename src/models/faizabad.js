@@ -18,6 +18,9 @@ function finish(k) {
   return lightYard(k.finish());
 }
 
+/** one small thing of each material of a yard, for the shaders */
+export function yardSample() { const k = kit(); for (const m of ['concrete', 'body', glow]) k.box(0, 0, 0, .01, .01, .01, 0xffffff, 0, m); k.sign(0, 0, 0, .01, .01, 'PINDI'); return finish(k).children.map(o => { o.castShadow = o.receiveShadow = true; return o; }); }
+
 export function lightYard(group) {
   for (const m of group.children) {
     if (m.name !== glow && !m.name.startsWith('sign|')) continue;

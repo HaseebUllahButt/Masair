@@ -23,7 +23,7 @@ export function shaderMaker(renderer, scene, camera) {
   // Shadow maps are drawn without the haze of the scene, but with its lights: the lights are part of a shader's name
   const dark = { traverseVisible: f => scene.traverseVisible(f) };
   const first = new MeshDepthMaterial({ side: DoubleSide }); // three.js draws the first shadow of each new thing itself, and gives its own material the picture of the thing
-  const kind = (o, m) => { const g = o.geometry, a = g?.attributes ?? {}; return `${m.id} ${o.isSkinnedMesh ? 's' : o.isBatchedMesh ? 'b' + !!o._colorsTexture : o.isInstancedMesh ? 'i' + !!o.instanceColor + !!o.morphTexture : 'p'} ${a.color?.itemSize === 4} ${!!a.tangent} ${!!a.uv1} ${!!m.map} ${m.side}`; };
+  const kind = (o, m) => { const g = o.geometry, a = g?.attributes ?? {}; return `${m.id} ${o.isSkinnedMesh ? 's' : o.isBatchedMesh ? 'b' + !!o._colorsTexture : o.isInstancedMesh ? 'i' + !!o.instanceColor + !!o.morphTexture : 'p'} ${a.color?.itemSize === 4} ${!!a.tangent} ${!!a.uv1} ${!!m.map} ${m.side} ${m.byDay}`; }; // byDay: a thing that comes at night needs the shader of the night
   // late: only hidden things use it so far. Ride does not wait for those; rest() makes them right after
   function add(object, material, target, hidden) { const k = kind(object, material) + (target === dark); if (seen.has(k)) { if (!hidden && late.has(k)) { line.push(late.get(k)); late.delete(k); } return; } seen.add(k); const job = { object, material, target, how: target === dark && { side: material.side, map: material.map, alphaMap: material.alphaMap } }; if (hidden) late.set(k, job); else line.push(job); }
   function caster(o, m) { // the same choice as depth() in flat.js: plain things need their picture only when it cuts holes, and their shader knows the pieces of the big lists
@@ -40,19 +40,22 @@ export function shaderMaker(renderer, scene, camera) {
   function make({ object, material, target, how, call }) {
     const was = object.material; object.material = material; Object.assign(material, how); // one shadow material serves many looks, as in three.js. compile() asks the object for its material
     try { renderer.compile({ traverse: f => f(object), traverseVisible() {} }, camera, target); } finally { object.material = was; }
-    const program = renderer.properties.get(material).currentProgram; if (program && !busy.includes(program)) busy.push(program); if (call) program ? calls.set(program, call) : call(); return program;
+    const program = renderer.properties.get(material).currentProgram; if (program && !busy.includes(program)) busy.push(program);
+    if (program && material !== first && !object.userData.empty) { const { blending, side, depthWrite, depthTest, transparent } = material, k = [program.id, target === dark, blending, side, depthWrite, depthTest, transparent, object.isPoints, object.isLine].join(); if (!met.has(k)) { met.add(k); const e = { o: object, t: material, dark: target === dark, gone: false }; cold.push(e); object.geometry.addEventListener('dispose', () => { e.gone = true; }); } }
+    if (call) program ? calls.set(program, call) : call(); return program;
   }
   // One question to the card about a finished shader waits for all others in the line. So the page only looks from time to
   // time which ones are done (that look does not wait) and sends the next, so that the card always has some to make. It asks
   // for the numbers when nothing is in the works any more: at the end, or when somebody waits for one shader.
   let asking = false; const ripe = []; // done, but the page does not know its numbers yet. A shader without a program was thrown away in the meantime
+  const samples = [], cold = [], met = new Set(); // made, but never drawn: look/versions.js draws them unseen while a menu is open. One of each way to draw
   // While we ride: one after another, and no question that could wait
   let quiet = false, riding = () => false; const known = new WeakSet();
   async function quietly() {
     quiet = true; busy.unshift(...ripe.splice(0));
     try {
       while ((line.length || busy.length) && riding() && !gl.isContextLost()) {
-        const p = busy.length ? busy[0] : make(line.shift()), old = known.has(p) || p?.usedTimes > 1; busy.shift(); if (!p || old) { told(p); continue; } known.add(p); await softly(renderer, p, 300); told(p);
+        const p = busy.length ? busy[0] : make(line.shift()), old = known.has(p) || p?.usedTimes > 1; busy.shift(); if (!p || old) { told(p); continue; } known.add(p); await softly(renderer, p, 1500); told(p);
       }
     } finally { quiet = false; go(); }
   }
@@ -77,7 +80,7 @@ export function shaderMaker(renderer, scene, camera) {
     soon(material, kind) {
       const g = new BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new BufferAttribute(new Float32Array(9), 3)); const o = kind === 'many' ? new InstancedMesh(g, material, 1) : new Mesh(g, material);
       if (kind === 'many') o.instanceColor = new InstancedBufferAttribute(new Float32Array(3), 3); if (kind === 'skin') o.isSkinnedMesh = true; if (kind === 'batch') { o.isBatchedMesh = true; o._colorsTexture = null; } if (kind) ownDepth(o);
-      o.castShadow = o.receiveShadow = true; want(o);
+      o.castShadow = o.receiveShadow = true; o.userData.empty = kind === 'skin' || kind === 'batch'; want(o); // empty: has no bones or list, so it can never be drawn
     },
     /** the shader of one object, before all others. For a thing that is drawn once, as soon as it can be */
     one(object) { return new Promise(call => { line.unshift({ object, material: object.material, target: scene, call }); go(); }); },
@@ -91,6 +94,8 @@ export function shaderMaker(renderer, scene, camera) {
     rest,
     /** f says whether the rider rides now: then every shader is made softly */
     ride(f) { riding = f; },
-    get left() { return line.length + busy.length + ripe.length / 9; },
+    get left() { return line.length + busy.length + ripe.length / 9; }, cold,
+    /** f makes small samples of things that come later in the ride. Their shaders are made last, while a menu is open */
+    later(f) { samples.push(f); }, more() { const f = samples.shift(); if (!f) return false; f().forEach(want); return true; },
   };
 }

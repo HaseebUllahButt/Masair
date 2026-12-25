@@ -11,8 +11,9 @@ import { softly } from '../core/shaders.js';
 
 const kindOf = o => { const g = o.geometry; return [o.isInstancedMesh, !!o.instanceColor, o.isBatchedMesh, !!o._colorsTexture, o.isSkinnedMesh, g.attributes.color?.itemSize, !!g.attributes.tangent].join(); };
 
+const NONE = new Vector4();
 export class Versions {
-  constructor(ctx) { this.ctx = ctx; this.made = new Map(); this.left = null; this.cold = []; this.n = this.job = 0; this.done = false; this.off = !way.day && ctx.time.id !== 'night'; /* ?day=0 */ }
+  constructor(ctx) { this.ctx = ctx; this.made = new Map(); this.left = null; this.cold = []; this.n = this.job = this.age = 0; this.done = false; this.off = !way.day && ctx.time.id !== 'night'; /* ?day=0 */ }
   /** all pairs of a heavy material and a kind of object that stand in the scene and have no shader of this version yet */
   missing(day) {
     const out = []; this.ctx.scene.traverse(o => { const m = o.material; if (!m || !heavy.has(m) || !o.geometry) return; const k = `${m.uuid} ${day} ${kindOf(o)}`; if (this.made.has(k)) return; if (m.byDay === day && this.ctx.renderer.properties.has(m)) { this.made.set(k, null); return; } this.made.set(k, undefined); out.push({ k, m, o, day }); });
@@ -26,16 +27,31 @@ export class Versions {
   soft(e, rest) { this.make(e); const p = this.made.get(e.k); this.job++; (p ? softly(this.ctx.renderer, p, rest) : Promise.resolve()).finally(() => { this.job--; if (p) this.cold.push(e); }); }
   /** Draws it once where nobody sees it: many drivers finish a shader only then, and stop the picture for 100 to 280 ms. On the
    *  canvas and into a picture like the mirrors'. Must run before the picture of the ride is painted */
-  draw({ o, t }) {
-    const { renderer: r, camera, scene } = this.ctx, none = { value() {} }, one = Object.create(o, { material: { value: t }, children: { value: [] }, visible: { value: true }, frustumCulled: { value: false }, onBeforeRender: none, onAfterRender: none }), kids = scene.children, auto = r.shadowMap.autoUpdate, old = r.getRenderTarget(), test = r.getScissorTest(), box = r.getScissor(new Vector4());
-    if (!o.geometry?.index && !o.geometry?.attributes.position || o.isInstancedMesh && !o.count) return; const side = this.side ??= Object.assign(new WebGLRenderTarget(8, 8, { type: HalfFloatType, samples: 2 }), { scissorTest: true }); side.scissor.set(0, 0, 0, 0);
+  draw({ o, t, dark = false }) {
+    const { renderer: r, camera, scene } = this.ctx, none = { value() {} }, cast = { value: () => this.cast(o, t) }, one = Object.create(o, { material: { value: dark ? [o.material].flat()[0] : t }, count: { value: o.isInstancedMesh ? Math.max(1, o.count) : o.count }, layers: { value: camera.layers }, children: { value: [] }, visible: { value: true }, frustumCulled: { value: false }, onBeforeRender: dark ? cast : none, onAfterRender: none }), kids = scene.children, auto = r.shadowMap.autoUpdate, old = r.getRenderTarget(), test = r.getScissorTest(), box = r.getScissor(new Vector4());
+    if (!o.geometry?.index && !o.geometry?.attributes.position) return; const side = this.side ??= Object.assign(new WebGLRenderTarget(8, 8, { type: HalfFloatType, samples: 2 }), { scissorTest: true }); side.scissor.set(0, 0, 0, 0);
     scene.children = [...kids.filter(c => c.isLight), one]; r.shadowMap.autoUpdate = false; r.setScissorTest(true); r.setScissor(0, 0, 0, 0);
-    try { for (const to of [this.ctx.post?.main ?? null, side]) { const was = to?.scissorTest; if (to) { to.scissorTest = true; to.scissor.set(0, 0, 0, 0); } r.setRenderTarget(to); (r.wholeWay ?? r.render).call(r, scene, camera); if (to && to !== side) { to.scissorTest = was; to.scissor.set(0, 0, to.width, to.height); } } }
+    try { for (const to of dark ? [side] : [this.ctx.post?.main ?? null, side]) { const was = to?.scissorTest; if (to) { to.scissorTest = true; to.scissor.set(0, 0, 0, 0); } r.setRenderTarget(to); (r.wholeWay ?? r.render).call(r, scene, camera); if (to && to !== side) { to.scissorTest = was; to.scissor.set(0, 0, to.width, to.height); } } }
     finally { scene.children = kids; r.shadowMap.autoUpdate = auto; r.setScissorTest(test); r.setScissor(box); r.setRenderTarget(old); }
+  }
+  /** the same for the shader of its shadow, in each shadow map. Runs inside a picture: only there three.js can draw a single thing */
+  cast(o, m) {
+    const { renderer: r, sunRig: S } = this.ctx, was = r.getRenderTarget(); m.colorWrite = false;
+    for (const { shadow: { map, camera } } of [S.near, S.far, S.still]) if (map) { r.setRenderTarget(map); r.state.setScissorTest(true); r.state.scissor(NONE); S.wipe.draw(camera, null, o.geometry, m, o, null); r.state.setScissorTest(false); }
+    r.setRenderTarget(was);
+  }
+  /** has the card finished what was drawn unseen before? */
+  free() { const gl = this.ctx.renderer.getContext(), s = this.sent; if (!s) return true; if (gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED) return false; gl.deleteSync(s); this.sent = null; return true; }
+  /** one shader that was made and never drawn, whatever made it (core/shaders.js) */
+  first() {
+    const { shaders, renderer: r } = this.ctx, l = shaders.cold; let j; if (!this.free()) return;
+    while (j = l.shift()) { if (j.gone || !r.properties.get(j.t).currentProgram) continue; this.draw(j); const gl = r.getContext(); this.sent = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return; }
   }
   /** every picture. quiet = the rider looks at a menu. First the shaders of this version (things not seen yet, like the tiles of the
    *  underpass), then those of the other one */
   ahead(quiet) {
+    if (!globalThis.__ready) return; const S = this.ctx.shaders; /* nothing beside the start itself */ if (++this.age % 120 === 0) { S.want(this.ctx.scene); this.done = false; } // what came with the streets since then
+    if (quiet && !S.left && this.age % 2) { if (S.cold.length) this.first(); else if (this.done && !this.job && !this.cold.length) S.more(); }
     if (this.off || this.left || this.done && !this.cold.length || !quiet && this.job || ++this.n % (quiet ? 8 : 30)) return; if (quiet && this.cold.length) { this.draw(this.cold.shift()); return; } if (this.done) return;
     const l = [...this.missing(way.day), ...this.missing(!way.day)]; if (l.length) this.soft(l[0], quiet ? 900 : 3000); else if (!this.job) this.done = true; // on a busy computer the driver needs its time, and in a ride nothing hurries. In a menu all of them rest side by side
   }
