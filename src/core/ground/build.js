@@ -491,13 +491,14 @@ export function buildChunk(id, net, near, route) {
       if(localTurns.length && join?.side>0 && Math.abs(join.y-y)<1.5)y=underTurn(x,z,y,1.5,.018);
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, 0, 0, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
     });
-    if (motiRamp) {
-      // Carry the inner shoulder under the shared wall, closing the wedge
-      // between the two surveyed edges. Leave the lane itself untouched.
+    // At Moti Mahal the ramp splits off. At Faizabad it merges from the
+    // left. Start the shoulder between the two walls before they end.
+    const faizabadJoin = r.id === '5191353-3' && i >= 13;
+    if (motiRamp || faizabadJoin) {
       const x=c[0]+rx*hw, z=c[2]+rz*hw, q=net.nearMain(x,z,r=>r===net.route[1]);
       if (q.e > 0) {
         const p=route.south.at((q.i+q.t)*2), d=p.w/2-.04;
-        const y=p.y-.012+(ys[3]-p.y)*smooth(19830,19834,p.s);
+        const y=motiRamp ? p.y-.012+(ys[3]-p.y)*smooth(19830,19834,p.s) : p.y-.003;
         out.shoulder=road.r(p.x-p.rx*d,y,p.z-p.rz*d,0,1,0,0,out.s,1,1,1,1,.7,4);
       }
     }
@@ -585,12 +586,39 @@ export function buildChunk(id, net, near, route) {
       sg*(z-Z)/len,0,sg*(X-x)/len,u*len,h,COL.wall,.74,0);
     hard.q(face(0,0),face(1,0),face(1,-1.1),face(0,-1.55));
   }
+  // The outside of the Faizabad link disappears into the main deck at an
+  // angle. Join the last free ramp rail to the first clear bridge rail.
+  function faizabadEdge(a,b) {
+    if (a.i < 23 || a.i > 25) return;
+    const p=route.south.at(12528), w=p.w/2;
+    const corner=road.r(p.x-p.rx*(w-.04),p.y-.003,p.z-p.rz*(w-.04),0,1,0,0,p.s,1,1,1,1,.8,4);
+    road.t(a.row[0],b.row[0],corner);
+    if (a.i !== 23) return;
+    // Match both concrete profiles, including the underside of the deck.
+    const ramp=[[0,-.05],[.015,.22],[.025,.4],[.05,.85],[.3,.85],[.3,-a.e-.4]];
+    const bridge=[[0,0],[.02,.24],[.14,.42],[.18,.92],[.42,.92],[.42,-1.55]];
+    for (let i=0;i<bridge.length-1;i++) {
+      const [d0,h0]=bridge[i], [d1,h1]=bridge[i+1], len=Math.hypot(h1-h0,d1-d0);
+      const n=(h0-h1)/len, up=(d1-d0)/len;
+      const v=(end,j)=>{
+        const [d,h]=(end?bridge:ramp)[j];
+        const x=end?p.x-p.rx*(w+d):a.c[0]-a.rx*(a.hw+d);
+        const z=end?p.z-p.rz*(w+d):a.c[2]-a.rz*(a.hw+d);
+        return hard.v(x,(end?p.y:a.ys[0])+h,z,-p.rx*n,up,-p.rz*n,end?10:0,h+d,COL.conc,.8,0);
+      };
+      hard.q(v(0,i),v(1,i),v(1,i+1),v(0,i+1));
+    }
+  }
   function slab(a, b) {
     for (let i = 0; i < 3; i++) road.q(a.row[i], a.row[i + 1], b.row[i + 1], b.row[i]);
     if (b.shoulder !== undefined) {
       if (a.shoulder === undefined) road.t(a.row[3],b.shoulder,b.row[3]);
       else road.q(a.row[3],a.shoulder,b.shoulder,b.row[3]);
+    } else if (a.shoulder !== undefined) {
+      // Close the tip where the ramp edge runs under the carriageway.
+      road.t(a.row[3],a.shoulder,b.row[3]);
     }
+    if (a.r.id === '5191353-3') faizabadEdge(a,b);
     if (a.r.id === '23628044-0') {
       serviceJoint(a,b,-1,0,6,19882);
       serviceJoint(a,b,1,3,4,19892);

@@ -1,7 +1,7 @@
 // The rider's bike in the ride: the Honda CD 70 and its rider from src/models/hero.js, with live mirrors,
 // moving clocks, steering and hands. Forward is -Z, the origin is on the ground between the wheels.
 import * as THREE from 'three';
-import { GRIP, LEVER, gripPoint, turnAxis } from '../models/hands.js';
+import { gripPoint, turnAxis } from '../models/hands.js';
 import { buildHeroBike, buildHeroRider, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
 
 const AXLE = WHEEL.rear[2]; // from the middle of the bike to the ground under its rear wheel
@@ -30,14 +30,14 @@ export function buildBike(ctx) {
     if (!m) continue; const s = m.userData.side; m.userData.ghost = true; if (!live) continue; /* the model has a still picture in its mirrors */ m.material = new THREE.MeshBasicMaterial({ map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, toneMapped: false, fog: false });
     m.geometry = m.geometry.clone(); const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = uv.getX(i) * 2 - 1, y = uv.getY(i) * 2 - 1; uv.setXY(i, 0.5 - x * 0.48, 0.56 + y * 0.42); }
   }
-  root.traverse(o => { if (o.isMesh) { o.castShadow = !mirrors.includes(o) && !/needle|lever/.test(o.name); o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
+  root.traverse(o => { if (o.isMesh) { o.castShadow = !mirrors.includes(o) && !/needle/.test(o.name); o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
   const back = new THREE.PerspectiveCamera(38, 2, 0.3, 130); back.layers.enable(ctx.dynamicLayer); back.name = 'rear'; const ax = new THREE.Vector3(0, Math.cos(RAKE), Math.sin(RAKE)), q = new THREE.Quaternion(), v = new THREE.Vector3(), low = new THREE.Vector3(); let tick = 0, shown = 0, turn = 0, skip = null, mode = 'fp', loose = false, tilt = 0;
   // from the saddle the upper arms run from the elbows to the shoulders beside the eye, so no sleeve ends in the picture
   const reach = ['reach_left', 'reach_right'].map(n => rider.getObjectByName(n)), along = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   const sleeve = (i, elbow) => { const c = Math.cos(tilt), n = Math.sin(tilt), x = i ? 0.2 : -0.2, y = 0.35; draw(i, elbow, along.set(x * c - y * n, 0.7 + x * n + y * c, 0.6)); }, draw = (i, elbow, to) => { along.copy(to).sub(elbow); const len = along.length(); reach[i].position.copy(elbow); reach[i].quaternion.setFromUnitVectors(Z, along.divideScalar(len)); reach[i].scale.set(1, 1, len / 0.5); };
   // the hands: the right one turns with the throttle, two fingers of each pull a lever (left clutch, right brake)
-  const grab = [-1, 1].map((s, i) => ({ at: gripPoint(s, 0, 0, 0), axis: turnAxis(s), q: new THREE.Quaternion(), turn: 0, use: 0, was: -1, pull: rider.userData.fingers[i], lever: get(s < 0 ? 'lever_left' : 'lever_right') })); let clock = 0;
-  const hold = (s, dt) => { const k = dt > 0 && dt < 0.25 ? 1 - Math.exp(-14 * dt) : 1, goal = [0, 0.12 - 0.50 * Math.min(1, s.throttle ?? 0)], use = [s.clutch ?? 0, Math.min(1, (s.brake ?? 0) * 1.3)]; grab.forEach((g, i) => { g.turn += (goal[i] - g.turn) * k; g.use = use[i]; g.q.setFromAxisAngle(g.axis, g.turn); if (Math.abs(g.use - g.was) < 0.002) return; g.was = g.use; const p = g.pull(g.use); g.lever.quaternion.setFromAxisAngle(g.lever.userData.axis, LEVER.swing * p); }); };
+  const grab = [-1, 1].map((s, i) => ({ at: gripPoint(s, 0, 0, 0), axis: turnAxis(s), q: new THREE.Quaternion(), turn: 0, use: 0, was: -1, pull: rider.userData.fingers[i], lever: root.userData.levers[i] })); let clock = 0;
+  const hold = (s, dt) => { const k = dt > 0 && dt < 0.25 ? 1 - Math.exp(-40 * dt) : 1, goal = [0, 0.12 - 0.50 * Math.min(1, s.throttle ?? 0)], use = [s.clutch ?? 0, Math.min(1, (s.brake ?? 0) * 1.3)]; grab.forEach((g, i) => { g.turn += (goal[i] - g.turn) * k; g.use = use[i]; g.q.setFromAxisAngle(g.axis, g.turn); if (Math.abs(g.use - g.was) < 0.002) return; g.was = g.use; g.lever(g.pull(g.use)); }); };
   const onGrip = (p, i) => p.sub(grab[i].at).applyQuaternion(grab[i].q).add(grab[i].at); // where the turned grip takes a point of the hand
   // seen from outside the end of the sleeve lies inside the upper arm of the suit
   const uppers = [0, 1].map(i => JOINTS.findIndex(j => j.name === (i ? 'upper_arm_right' : 'upper_arm_left'))), lowers = uppers.map(i => i + 1), inSuit = i => draw(i, bones[lowers[i]].position, along.copy(bones[uppers[i]].position).sub(bones[lowers[i]].position).multiplyScalar(0.7).add(bones[lowers[i]].position));

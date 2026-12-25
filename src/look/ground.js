@@ -101,8 +101,8 @@ const TILES = /* glsl */`
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
   const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
-  const one = (name, srgb) => repeated(path(name), ctx.renderer, srgb, an), four = async (end, srgb) => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, an, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; };
-  const [asp, aspN, wear, lay, layN] = await Promise.all([one('asphalt', true), one('asphalt_nr'), one('wear'), four('', true), four('_nr')]);
+  const one = (name, srgb) => repeated(path(name), ctx.renderer, srgb, an), four = async (end, srgb, looks = an) => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, looks, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; };
+  const [asp, aspN, wear, lay, layN] = await Promise.all([one('asphalt', true), one('asphalt_nr'), one('wear'), four('', true), four('_nr', false, Math.min(an, 2))]);
 
   const lite = false; // to try on phones: one look at the asphalt. Not looked at yet
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
@@ -142,10 +142,12 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         if ( city > 0.0 ) {
           float grain = dot( a, vec3( 8.0 ) );
           vec3 pale = mix( vec3( 0.093, 0.095, 0.098 ), vec3( 0.143, 0.142, 0.139 ), age ) * mix( 1.0, grain, 0.62 );
-          pale *= ( 1.0 - 0.36 * w0.r ) * ( 1.0 - 0.45 * w0.g ) * ( 1.0 - 0.24 * track ) * ( 1.0 - 0.24 * oil );
+          pale *= ( 1.0 - 0.36 * w0.r ) * ( 1.0 - 0.34 * w0.g * smoothstep( 0.35, 0.75, w1.b ) ) * ( 1.0 - 0.24 * track ) * ( 1.0 - 0.24 * oil );
           float side = hw - abs( lat ), drift = 0.55 * w0.b + 0.45 * w1.b + wavy;
           sand = smoothstep( 0.45 + 2.9 * drift, 0.0, side ) * smoothstep( 0.05, 0.42, drift ) * mix( 1.0, 0.8, route );
           pale = mix( pale, vec3( 0.245, 0.198, 0.145 ) * ( 0.62 + 0.38 * grain ), sand * 0.86 );
+          // side roads are dustier than the main road, and end in dust instead of a straight cut
+          if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.30, 0.25, 0.19 ), vec3( 0.205, 0.205, 0.195 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); }
           pale *= mix( 1.0, 0.62, lamps );
           tar = mix( tar, pale, city );
         }
@@ -163,11 +165,11 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
           float d = mod( along, 9.0 ); paint = band( lat, 0.0, 0.06, aa.x ) * smoothstep( 0.0, aa.y, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y, d ) );
         }
         float worn = smoothstep( 0.12, 0.62, a.g * 2.6 + w0.b * 0.55 - track * 0.35 ) * ( 1.0 - w0.g * 0.75 ); paint *= mix( 0.42, 1.0, worn );
-        if ( city > 0.0 && paint > 0.0 ) { // old paint: every second dash is nearly gone, the edge lines fade for long stretches, all of it is chipped and dusty
+        if ( city > 0.0 && paint > 0.0 ) { // old paint: about two thirds is left. Fresh and bad dashes take turns, the edge lines fade for a stretch, all of it is chipped and dusty
           float each = h21( vec2( floor( along / 9.0 ), floor( lp + 0.5 ) ) ), odd = mod( floor( along / 9.0 ), 2.0 ), side = min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) );
-          float left = side < 0.3 ? 0.24 + 0.52 * smoothstep( 0.38, 0.72, lump( vec2( along / 13.0, floor( lat ) ) ) ) : mix( 0.58 + 0.30 * each, 0.10 + 0.42 * each, odd );
-          float chip = lump( vXZ * 5.0 ) * 0.34 + lump( vXZ * 14.0 ) * 0.33 + lump( vXZ * 37.0 ) * 0.33; chip = mix( smoothstep( 0.60 - 0.46 * left, 0.84 - 0.46 * left, chip ), 0.45 + 0.4 * left, smoothstep( 0.03, 0.16, dl.x ) );
-          paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.74, 0.73, 0.72 ), city ); }
+          float left = side < 0.3 ? 0.54 + 0.42 * smoothstep( 0.30, 0.66, lump( vec2( along / 13.0, floor( lat ) ) ) ) : mix( 0.80 + 0.20 * each, 0.48 + 0.40 * each, odd );
+          float chip = lump( vXZ * 6.0 ) * 0.42 + lump( vXZ * 23.0 ) * 0.58; chip = mix( smoothstep( 0.60 - 0.46 * left, 0.84 - 0.46 * left, chip ), 0.55 + 0.45 * left, smoothstep( 0.03, 0.16, dl.x ) );
+          paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)
@@ -200,7 +202,7 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
       vec3 cityDust( vec3 ca ) {
         // Pale dust on the city verge. Keep the grain and the normal map.
         float grain = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
-        return vec3( 0.84, 0.96, 0.98 ) * ( 1.06 * grain + 0.11 );
+        return vec3( 0.89, 0.935, 0.93 ) * ( 1.02 * grain + 0.10 );
       }
       const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 ); ${tiles ? TILES : ''}`)
       .replace('#include <map_fragment>', /* glsl */`
@@ -208,6 +210,10 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         vec4 w0 = texture2D( tW, vXZ / 27.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 83.0 + 0.2 );
         ${tiles ? 'if ( tiled ) { w0 = texture2D( tW, vU / 11.0 ); w1 = texture2D( tW, vU / 37.0 + 0.2 ); }' : ''} // stains spread over a wall, not in stripes from top to foot
         vec3 ca = texture( tL, vec3( ua, float( la ) ) ).rgb, na = texture( tLN, vec3( ua, float( la ) ) ).rgb;
+        // A paving block is 0.1 m. From ten dots high to two it fades to the mean of all blocks: else light and dark blocks join to zigzag rows that swim.
+        vec2 fx = dFdx( vU ), fy = dFdy( vU ); float calm = smoothstep( 0.10, 0.60, 10.0 * sqrt( max( dot( fx, fx ), dot( fy, fy ) ) ) );
+        const vec3 BLOCKS = vec3( 0.193, 0.152, 0.123 ), FLAT = vec3( 0.5, 0.5, 0.795 );
+        if ( la == 1 ) { ca = mix( ca, BLOCKS, calm * 0.9 ); na = mix( na, FLAT, calm ); }
         // Murree Road has dusty grey tiles and bare patches. Reuse both
         // scales of the road wear map, including its small oil spots.
         bool urban = vXZ.y > -8400.0;
@@ -215,14 +221,17 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         if ( urban && la == 1 ) {
           float earth = smoothstep( 0.62, 0.91, w1.b * 0.8 + w0.b * 0.28 );
           float grey = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
-          float stain = smoothstep( 0.16, 0.82, max( w0.r, w0.g ) );
-          vec3 dust = vec3( 0.32, 0.253, 0.19 ) * ( 0.67 + 0.44*w0.b );
+          float stain = 0.75 * smoothstep( 0.16, 0.82, w0.r ); // patches only: bricks do not crack in long curls
+          // sand fills the joints first, then the low bricks: its edge follows the bricks, and some still show in the middle
+          vec3 dust = vec3( 0.32, 0.253, 0.19 ) * ( 0.67 + 0.44*w0.b ) * ( 0.80 + 1.2 * grey );
+          earth = 0.92 * smoothstep( -0.06, 0.16, earth * 0.92 - 0.22 - 1.5 * grey );
           ca = mix( vec3( 1.03, 1.05, 1.06 ) * ( grey * 0.91 + 0.10 ), dust, earth );
           ca *= 1.0 - 0.47 * stain;
-          na.xy = mix( na.xy, vec2( 0.5 ), 0.26 + 0.63 * earth );
+          na.xy = mix( na.xy, vec2( 0.5 ), 0.26 + 0.55 * earth );
           na.b = mix( na.b, 0.15, stain );
         }
         if ( la != lb && vMix.x > 0.004 ) { vec3 cb = texture( tL, vec3( ub, float( lb ) ) ).rgb, nb = texture( tLN, vec3( ub, float( lb ) ) ).rgb;
+          if ( lb == 1 ) { cb = mix( cb, BLOCKS, calm * 0.9 ); nb = mix( nb, FLAT, calm ); }
           if ( urban && lb == 2 && la == 1 ) cb = cityDust( cb );
           float m = smoothstep( 0.30, 0.70, vMix.x + ( w0.b - 0.5 ) * 0.75 * ( 1.0 - abs( vMix.x * 2.0 - 1.0 ) ) + ( ca.g - 0.4 ) * 0.25 ); if ( vMix.x > 0.995 ) m = 1.0; ca = mix( ca, cb, m ); na = mix( na, nb, m ); }
         ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
@@ -238,7 +247,7 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
           ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), paint ); }
         ${tiles ? 'if ( code == 45 || code == 46 ) { ca = rampPanel(vU,fwidth(vU),vC,ca,w1.b,code==46); na = vec3(mix(vec2(.5),na.xy,.055),.87); } else if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
         // dirt gathers low on walls and in patches everywhere
-        ca *= 1.0 - 0.22 * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
+        ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
         ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );
         ${tiles ? 'if ( code == 41 || code == 42 ) totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 1.0, 0.64, 0.33 ) * boxGlow( vU, roof ) * mix( 0.45, 1.5, lamps ) + vec3( 0.050, 0.052, 0.056 ) );' : ''}`)
