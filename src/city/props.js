@@ -132,6 +132,21 @@ export function car(F0, u, d, turn, R, of = [0, 1, 2]) {
   } F.box(K.L - .02, K.L + .014, .56, .66, -W * .5, W * .5, dk, 'l');
   F.box(-.05, K.L + .05, .3, .42, -W * .96, W * .96, dk, 'tu', .7); F.box(-.02, .0, .5, .62, -.24, .24, M(0xf2efe4), 'r'); F.box(K.L, K.L + .06, .44, .55, -.24, .24, M(0xf2efe4), 'l');
 }
+export const COACH = [0xf0ece2, 0xf0ece2, 0xe4dccb, 0x1f6f8a, 0xb3202a, 0x2f6a4c];
+/** A parked intercity coach, nose towards +u, centred: tall glass, two stripes, luggage under a sheet on the roof. */
+export function coach(F0, R, lo) {
+  const c = R.of(COACH), F = F0.sub(-5.6, 0, 0), W = 1.23, L_ = 11.2, paint = m(L.METAL, c), dk = M(DARK), lit = R.is(.35), gl = m(L.OFFICE, 0x4c5a62, lit ? atNight(.35) : 0), t1 = M(R.of([0xe0a030, 0xc4241c, 0x1e4f86, 0x0e6a48])), t2 = M(R.of([0x26272b, 0x2a5f96, 0xb3202a]));
+  F.box(0, L_, .42, 1.72, -W, W, paint, 't', 1, .62); F.box(.05, L_ - .05, 1.72, 2.62, -W + .03, W - .03, gl, 'tu'); F.box(0, L_ - .1, 2.62, 3.16, -W, W, paint, '', 1);
+  F.box(L_, L_ + .025, 1.3, 2.72, -1.08, 1.08, gl, 'l'); F.box(-.01, L_ + .01, 1.02, 1.22, -W - .008, W + .008, t1, 'tu'); if (lo) return;
+  F.box(-.01, L_ * .62, .76, .94, -W - .008, W + .008, t2, 'tu');
+  for (const s of [-1, 1]) { const a = s > 0 ? W - .05 : -W - .004, b = s > 0 ? W + .004 : -W + .05, skip = s > 0 ? 'btu' : 'ftu';
+    for (const x of [0, 1.5, 3, 4.5, 6, 7.5, 9, 10.35]) F.box(x, x + (x === 9 ? .16 : .09), 1.72, 2.62, a, b, paint, skip);
+    for (const x of [2.5, 9]) { const p = [], r = .6; for (let i = 0; i <= 8; i++) { const t = i / 8 * 3.1416, q = [x + Math.cos(t) * r, .48 + Math.sin(t) * r, s * (W + .012)]; p.push(F.at(...q)); } if (s < 0) p.reverse(); F.m.face(p, p.map(() => [0, 0]), DARK, .6, L.METAL); wheel(F.sub(x, .48, s > 0 ? W - .1 : -W - .05), .48, .17, true); }
+    F.box(L_ - .02, L_ + .02, .72, .94, s * .92 - .2, s * .92 + .2, M(0xf6f0dc), 'l'); F.box(-.02, .02, .8, 1.3, s * 1.06 - .09, s * 1.06 + .09, M(0xc4201c), 'r'); F.bar([L_ - .05, 2.6, s * (W - .02)], [L_ + .12, 2.35, s * (W + .16)], .018, dk); F.box(L_ + .08, L_ + .14, 1.98, 2.36, s * (W + .16) - .06, s * (W + .16) + .06, dk, '');
+  }
+  F.box(9.55, 10.25, .5, 2.55, W, W + .012, gl, 'b'); F.box(9.87, 9.93, .5, 2.55, W + .012, W + .02, dk, 'btu'); F.box(L_ - .02, L_ + .07, .36, .6, -W * .98, W * .98, dk, 'l'); F.box(L_ + .07, L_ + .08, .42, .55, -.26, .26, M(0xf2efe4), 'l'); F.box(-.07, .02, .36, .6, -W * .98, W * .98, dk, 'r'); F.box(-.025, 0, 1.8, 2.55, -.95, .95, gl, 'r');
+  if (R.is(.7)) { const e = R.in(4.6, 7.4); for (const s of [-.95, .95]) F.bar([1.2, 3.3, s], [e + .4, 3.3, s], .02, dk); for (let x = 1.4; x < e; x += .9) F.box(x, x + R.in(.55, .85), 3.16, 3.3 + R.in(.1, .4), -R.in(.4, .85), R.in(.4, .85), m(L.CLOTH, R.of([0x7a4a34, 0x2a5f96, 0x8a7a5a, 0x3f5a48, 0xa8553a])), 'u', 1); }
+}
 /** Parked auto rickshaw, green and yellow with a black hood. */
 export function rickshaw(F0, u, d, turn, R) {
   const F = F0.sub(u, 0, d, turn).sub(-1.3, 0, 0), g = M(R.of([0x1c7a4a, 0x1c7a4a, 0x2a5f96])), y = M(0xf0c020), k = C(0x2a282a), W = .64; F.box(.05, 1.35, .36, .95, -W, W, g, 'u', 1, .65); F.box(.04, 1.36, .82, .9, -W - .01, W + .01, y, 'ut'); F.box(.9, 2.15, .34, .44, -W * .85, W * .85, M(DARK), '', .7);

@@ -46,12 +46,21 @@ Run it again after every change of the map or of the Metro.
 
 All come from the same dice (the plot id), so a building keeps its look when it changes level.
 
+## Quick start
+
+- A real ride sets `ctx.startPos`. The worker then plans the road in round windows: 480 m round the start first, wider ones (view * 1.25 + 100 m) as the rider goes on, up to 3 km ahead. Tests (shot, bench, auto) set no startPos and get the whole road at once.
+- A window plans 220 m more than it keeps (MARGIN in layout.js). What it keeps is exactly what the plan of the whole road has: `node src/city/dev/windows.mjs` compares every cell. So a dice seed must come from the thing's own place or id, never from its number in a list.
+- `src/city/known.js` holds the known places and the walking strips of the whole road, so no start has to look for them. Run `node src/city/dev/known.mjs` after a change of map or placement; check.mjs fails when the file is old.
+- `flock /tmp/pindi-gpu.lock node src/city/dev/quick.mjs` rides with windows and fails when a block near the rider is missing for more than a second.
+- Low quality loads the small sheets from public/tex/low (tools/map/low.sh makes them).
+
 ## Night
 
 Everything follows `ctx.time.lamps` (0 to 1). There are no real lights in the city part.
 
 - Things that also shine by day (shop rooms, sign boxes) get stronger. Things made with `atNight(level, kind)` from mesh.js shine only with the lamps: windows of flats, coloured tubes, bulbs, strings of small lights.
 - About 4 in 10 flat windows are lit. The place of the window decides it, so it stays the same at every distance.
+- White and cream signs (every part of the sign's own background colour above 60 %) glow about a third as strong as the others at night, or their text drowns in the light. `Frame.picture` in mesh.js marks them with sign = 2. By day nothing changes. Yellow counts as a colour.
 - Light on the pavement goes through `ctx.pools`: `mesh.light()` while a cell is built, one or two pools for each shop, stall and blade sign. src/look/night.js draws them.
 - Landmarks have lamps and light at the front (landmarks.js, `LIT`).
 
@@ -122,6 +131,7 @@ Guessed (infill) blocks that would hide a landmark from the road are left out, a
 
 Faizabad lots (models by MODELS): the coach terminal and the guest house stand by the mapped bus stand and hotels (north 8626 and 8567), the workshops by the mapped alignment workshop (south 1648).
 The loop garden (north 9511) and the truck stop (north 10020) are guessed. `lot()` in places.js looks for level ground at road height, one metre clear of every road. A low concrete base fills the slope.
+The coach stand on the left, north 9600 to 10330 (layout.js, 'Faizabad: the coach stand'), is guessed: rows of coaches and vans on worn ground behind the service lane, stalls that face the road, seats, travellers, shade trees. It stays 1.2 m clear of every road and ends before the lake join.
 
 ## Notes by section
 

@@ -5,6 +5,7 @@ import { Feed } from './feed.js';
 import { Trees } from './trees.js';
 import { CELL } from './layout.js';
 import { createLandmarks } from './landmarks.js';
+import { shareMaps } from '../core/maps.js';
 
 /** is a block wholly outside what this camera sees? Tighter than the ball three.js tests: every corner beyond the same side. Works for shadow maps too */
 const M4 = new THREE.Matrix4(); function outside(b, at, camera) {
@@ -17,12 +18,14 @@ const M4 = new THREE.Matrix4(); function outside(b, at, camera) {
 export async function createCity(ctx) {
   const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [62, 62, 86, 120][level], TREE = [24, 32, 40, 60][level], FINE = [22, 28, 34, 60][level], WALLS = [1, 1, 34, 60][level];
   const group = new THREE.Group(); group.name = 'city'; ctx.scene.add(group);
-  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), wait = new Map(); let serial = 0, busy = 0, gone = false;
+  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); shareMaps(worker); const wait = new Map(); let serial = 0, busy = 0, gone = false;
   const ask = q => new Promise((ok, no) => { q.key = ++serial; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.postMessage({ base: document.baseURI }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => console.error('city worker', e.message);
-  const [mat, plan, index] = await Promise.all([cityMaterial(ctx), ask({ kind: 'plan' }), ctx.loadMap('index')]); (ctx.materials ??= {}).city = mat; const S = index.chunkSize ?? 256;
+  // A ride plans the road in round windows: a small one at the start, wider ones on the way. Tests (no startPos) get the whole road at once
+  const P0 = ctx.startPos, FIRST_R = 480, NEXT_R = view * 1.25 + 100, windows = P0 && [{ x: P0.x, z: P0.z, r: FIRST_R }];
+  const [mat, plan, index] = await Promise.all([cityMaterial(ctx), ask(P0 ? { kind: 'window', ...windows[0] } : { kind: 'plan' }), ctx.loadMap('index')]); (ctx.materials ??= {}).city = mat; const S = index.chunkSize ?? 256;
   const trees = new Trees(group, mat, toGeometry, TREE), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
   // what may be shown, and what is
-  const cells = plan.cells.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }; }), chunks = plan.chunks.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }; });
+  const cells = [], chunks = [], known = p => { for (const id of p.cells) { const [i, j] = id.split('_').map(Number); cells.push({ id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }); } for (const id of p.chunks) { const [i, j] = id.split('_').map(Number); chunks.push({ id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }); } }; known(plan);
   const box = (c, half, p) => Math.hypot(Math.max(0, Math.abs(p.x - c.x) - half), Math.max(0, Math.abs(p.z - c.z) - half));
   const feed = new Feed(ctx.renderer), MOVING = 320e3, STANDING = 3e6; // bytes for the card in one frame
   const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(feed.geometry(d.g), mat);  m.position.set(...d.at); m.castShadow = m.receiveShadow = true; const { cast, mid } = d.g; m.userData.fine = true; m.onBeforeShadow = (r, o, c, light) => { m.geometry.setDrawRange(0, outside(m.geometry.boundingBox, m.position, light) ? 0 : cast); }; m.onAfterShadow = () => { m.geometry.setDrawRange(0, m.userData.fine ? Infinity : mid); };
@@ -48,21 +51,34 @@ export async function createCity(ctx) {
       if (c.lod[0] && d > NEAR + 34) { drop(c.lod[0]); c.lod[0] = null; } if (c.lod[1] && d > view + 180) { drop(c.lod[1]); c.lod[1] = null; c.trees = null; ctx.pools?.set('city ' + c.id, null); trees.set(c.id, null); life?.set(c.id, null); ctx.lake?.plants.set('verge ' + c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }
-  const cable = wireMaterial(ctx), lines = (await ask({ kind: 'wires' })).list.map(d => { const m = new THREE.Mesh(toGeometry(d.g), cable); m.position.set(...d.at); m.name = 'wires'; m.userData.kind = 'wires'; m.renderOrder = 2; m.geometry.boundingSphere.radius += 2; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; }), size = new THREE.Vector2();
+  const cable = wireMaterial(ctx), hang = d => { const m = new THREE.Mesh(toGeometry(d.g), cable); m.position.set(...d.at); m.name = 'wires'; m.userData.kind = 'wires'; m.renderOrder = 2; m.geometry.boundingSphere.radius += 2; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; }, lines = (plan.wires ?? (await ask({ kind: 'wires' })).list).map(hang), size = new THREE.Vector2();
+  // the windows still to come: places of the road that no window holds yet. Only what lies within AHEAD of the rider is planned
+  const AHEAD = 3000, open = []; let planning = false, started = !ctx.started; ctx.started?.then(() => { started = true; });
+  const cover = w => { for (let i = open.length - 1; i >= 0; i--) if (Math.hypot(open[i][0] - w.x, open[i][1] - w.z) < w.r * .9) open.splice(i, 1); };
+  if (windows) { const q = {}; for (const Q of [ctx.route.north, ctx.route.south]) for (let s = 0; s < Q.length; s += 60) { Q.at(s, q); open.push([q.x, q.z]); } cover(windows[0]); }
+  const gap = p => { let b = 1e9; for (const o of open) b = Math.min(b, Math.hypot(o[0] - p.x, o[1] - p.z)); return b; }; // metres to the nearest place without a plan
+  function more(p) {
+    if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < AHEAD && k < bs) { bs = k; bd = d; best = o; } }
+    if (!best || bd > view + 250 && (busy || done.length) || !started && bd > 420) return; // blocks for the view come first, unless the plan itself is close to its end
+    planning = true; const w = { x: best[0], z: best[1], r: NEXT_R }; ask({ kind: 'window', ...w }).then(d => { planning = false; if (gone) return; windows.push(w); cover(w); known(d); lines.push(...d.wires.map(hang)); changed = true; }, e => { planning = false; cover(w); console.error(e); });
+  }
   const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);
   const api = {
+    windows,
     landmarks: plan.landmarks,
     group, stats, material: mat, trees,
     update(pos, dt = .016, fwd) {
       const t0 = performance.now(), moving = prev.distanceToSquared(pos) > 1e-5; if (fwd) { ahead.set(fwd.x, 0, fwd.z).normalize(); if (prev.distanceToSquared(pos) > 100) dir.copy(ahead); else dir.lerp(ahead, .2).normalize(); } else if (prev.x < 1e8) { ahead.subVectors(pos, prev); ahead.y = 0; if (ahead.lengthSq() > 1e-4 && ahead.lengthSq() < 100) dir.lerp(ahead.normalize(), .1).normalize(); } prev.copy(pos); if (!ctx.uniforms?.time) mat.userData.uniforms.uTime.value += dt;
       const next = done[0], there = next && (!next[0].g || feed.step(next[0].g, moving ? MOVING : STANDING)); if (there) { done.shift(); next[1](next[0]); changed = true; sort(pos); } // at most one new piece per frame
-      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); } wants(pos); trees.update(pos, view, api.look ?? dir, api.look ? null : ctx.sunRig); life?.update(pos, dt, api.look ?? dir); marks.update(pos, next ? 0 : moving ? MOVING : STANDING); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); }
+      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); if (windows) more(pos); } wants(pos); trees.update(pos, view, api.look ?? dir, api.look ? null : ctx.sunRig); life?.update(pos, dt, api.look ?? dir); marks.update(pos, next ? 0 : moving ? MOVING : STANDING); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); }
       const t = performance.now() - t0; stats.upload = t; stats.worst = Math.max(stats.worst, t); const c = changed; changed = false; return c;
     },
     /** while a mirror of the bike is drawn: all blocks but the one the rider is in, in their simpler form */
     rear(on) { for (const c of cells) if (c.show === 0 && c.lod[0] && c.lod[1] && (!on || box(c, CELL / 2, prev) > 0)) { c.lod[0].visible = !on; c.lod[1].visible = on; } },
+    /** is there a plan, and a block in some form, everywhere within r metres? */
+    whole(pos, r) { return !(windows && gap(pos) < r) && cells.every(c => c.lod[0] || c.lod[1] || box(c, CELL / 2, pos) > r); },
     /** true when everything near and the view in front is there */
-    ready(pos) { return !done.length && marks.ready(pos) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > Math.min(view, 420) || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > 380 || c.mesh); },
+    ready(pos) { return !(windows && gap(pos) < 420) && !done.length && marks.ready(pos) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > Math.min(view, 420) || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > 380 || c.mesh); },
     dispose() { gone = true; worker.terminate(); feed.dispose(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
   };
   let life = null; try { const { createLife } = await import('./life.js'); if (!ctx.route) { const { buildRoute } = await import('../core/route.js'); ctx.route = buildRoute(await ctx.loadMap('route')); } life = await createLife(ctx, group, mat, toGeometry, plan.strips); api.life = life; group.userData.peopleNear = life.near; } catch (e) { console.error('city life', e); }

@@ -1,33 +1,33 @@
 // The one material that draws the whole city: a stack of wall textures, the sign sheet, baked shade, soft glow.
 import * as THREE from 'three';
 
-const url = (import.meta.env?.BASE_URL ?? '/') + 'tex/city/';
+const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
 export const LAYERS = 36, ACROSS = 6, TILE = 512;
 
-async function bitmap(name, w) { const b = await (await fetch(url + name)).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(w ? { resizeWidth: w, resizeQuality: 'high' } : {}) }); }
+async function bitmap(name, w) { const b = await (await fetch(root + name)).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(w ? { resizeWidth: w, resizeQuality: 'high' } : {}) }); }
 /** cuts a sheet into a texture stack, one layer per task so that nothing hangs */
-async function stack(name, size, srgb, renderer) {
+async function stack(name, size, srgb, renderer, tile = TILE) {
   const im = await bitmap(name), c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; const data = new Uint8Array(size * size * 4 * LAYERS);
-  for (let i = 0; i < LAYERS; i++) { g.drawImage(im, i % ACROSS * TILE, Math.floor(i / ACROSS) * TILE, TILE, TILE, 0, 0, size, size); data.set(g.getImageData(0, 0, size, size).data, i * size * size * 4); if (i % 3 === 2) await new Promise(r => setTimeout(r)); }
+  for (let i = 0; i < LAYERS; i++) { g.drawImage(im, i % ACROSS * tile, Math.floor(i / ACROSS) * tile, tile, tile, 0, 0, size, size); data.set(g.getImageData(0, 0, size, size).data, i * size * size * 4); if (i % 3 === 2) await new Promise(r => setTimeout(r)); }
   im.close(); const t = new THREE.DataArrayTexture(data, size, size, LAYERS); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); t.image.data = null; return t;
 }
 
 export async function cityMaterial(ctx) {
   const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], // 384 keeps the city under 200 MB on high
-    [walls, bumps, sheet] = await Promise.all([stack('walls_c.webp', size, true, ctx.renderer), stack('walls_n.webp', 256, false, ctx.renderer), bitmap('signs.webp', low ? 2048 : 0)]);
+    [walls, bumps, sheet] = await Promise.all(low ? [stack('low/walls_c.webp', 256, true, ctx.renderer, 256), stack('low/walls_n.webp', 256, false, ctx.renderer, 256), bitmap('low/signs.webp')] : [stack('city/walls_c.webp', size, true, ctx.renderer), stack('city/walls_n.webp', 256, false, ctx.renderer), bitmap('city/signs.webp')]); // phones load small sheets
   const signs = new THREE.Texture(sheet); signs.flipY = false; signs.colorSpace = THREE.SRGBColorSpace; signs.minFilter = THREE.LinearMipmapLinearFilter; signs.anisotropy = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy()); signs.needsUpdate = true; ctx.renderer.initTexture(signs);
   const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uSigns: { value: signs }, uTall: { value: sheet.width / sheet.height }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    // vA = [texture place, shade, own light]   vB = [layer, sign?, light at night, kind of that light]
+    // vA = [texture place, shade, own light]   vB = [layer, sign? (2 = a pale one), light at night, kind of that light]
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 tint; attribute vec4 aux; attribute vec2 wuv; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; uniform float uTime, uLit, uLamps;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 own = tint.rgb; vec4 key = aux; vTint = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 );
       vA = vec4( wuv, tint.a, 0.0 ); vB = vec4( key.x, key.y, 0.0, 0.0 );
       if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; }
-      else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( 5.0, key.y > 0.5 ? 5.2 : 7.0, uLamps ) + key.y * uLamps * 0.22; } // signs without tubes get a little light from the street
+      else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( 5.0, key.y > 1.5 ? 1.5 : key.y > 0.5 ? 5.2 : 7.0, uLamps ) + ( key.y > 1.5 ? 0.10 : key.y * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
       ${SWAY}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uSigns; uniform float uSky, uTall; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; vec3 bumpN; vec3 baseC;

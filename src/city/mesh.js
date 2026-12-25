@@ -48,6 +48,8 @@ export class Mesh {
 }
 
 const GLASS = new Set([L.WINDOW, L.GRILLE, L.OFFICE, L.FARWALL]), KINDS = [0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 7];
+/** white and cream signs shine less after dark, or their text drowns in the light. Yellow is a colour, not pale */
+const pale = c => !!c && [1, 3, 5].every(i => parseInt(c.slice(i, i + 2), 16) > 153);
 /** A local frame standing on the ground: u to the right, v up, d outwards (towards the viewer). */
 export class Frame {
   constructor(mesh, x, y, z, rx, rz) { this.m = mesh; this.o = [x, y, z]; this.rx = rx; this.rz = rz; this.nx = -rz; this.nz = rx; }
@@ -67,7 +69,7 @@ export class Frame {
   picture(u0, u1, v0, v1, d, r, size, glow, back = false) {
     const e = 1.5, a = (r[0] + e) / size, b = (r[0] + r[2] - e) / size, c = (r[1] + e) / size, f = (r[1] + r[3] - e) / size;
     const P = [this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)]; if (back) P.reverse();
-    this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0xffffff, 1, L.METAL, 1, glow);
+    this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0xffffff, 1, L.METAL, pale(r[4]) ? 2 : 1, glow);
   }
   /** box between two corners. skip = letters of faces to leave out: f(ront) b(ack) l r t(op) u(nderside) */
   box(u0, u1, v0, v1, d0, d1, mat, skip = 'b', ao = 1, aoLow = ao) {

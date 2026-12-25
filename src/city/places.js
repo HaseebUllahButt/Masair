@@ -6,18 +6,20 @@ import { rect, meet, area, centre, cut } from './claims.js';
 export const PLACES = { flashmans: [42.5, 15, 9.7], stpauls: [30, 16, 29.2], liaquat: [30, 28, 9.3], hospital: [30, 5, 7], mall: [34.8, 17.4, 19.3], arid: [30, 6, 8], clock: [7.6, 7.6, 19],
   coachTerminal: [36, 24, 6.9], roadsideHotel: [18, 12, 15.9], workshops: [24, 10, 4.8], truckStop: [28, 18, 4.7], loopGarden: [13.8, 13.8, 1.4] };
 
-export function findLandmarks({ net, route, claims, buildings, land }) {
+/** known = the answers of an earlier search (known.js), so that a start does not have to look for them again */
+export function findLandmarks({ net, route, claims, buildings, land, known }) {
   const out = [], by = id => buildings.find(b => String(b.id).includes(id));
   const share = (b, poly) => { let p = b.poly; const s = Math.sign(area(poly)); for (let i = 0; i < 4; i++) { const a = poly[i], q = poly[(i + 1) % 4], l = Math.hypot(q[0] - a[0], q[1] - a[1]); p = cut(p, a[0], a[1], -(q[1] - a[1]) / l * s, (q[0] - a[0]) / l * s); if (p.length < 3) return 0; } return Math.abs(area(p)) / Math.abs(area(b.poly)); };
   /** what a spot would cost: real buildings and the Metro must stay */
   const cost = poly => { let k = 0; const m = centre(poly); for (const c of claims.all) if (Math.abs(c.poly[0][0] - m[0]) < 60 && Math.abs(c.poly[0][1] - m[1]) < 60 && c.y0 < land(...m) + 8 && meet(poly, c.poly)) k += 400; for (const b of buildings) if (Math.abs(b.x - m[0]) < 90 && Math.abs(b.z - m[1]) < 90 && meet(poly, b.poly)) k += share(b, poly) * (b.source === 'osm' ? 300 : b.source === 'ml' ? 40 : 12) + (b.source === 'osm' ? 60 : 3); for (const p of [...poly, m, ...poly.map((q, i) => { const r = poly[(i + 1) % poly.length]; return [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2]; })]) { const q = net.near(...p); if (q && q.e < 2.4) k += 90; } return k; };
   /** (x, z) = middle of the front, (nx, nz) = the way it looks */
   const box = (id, x, z, nx, nz) => { const [w, d] = PLACES[id]; return rect(x, z, nz, -nx, -w / 2 - .4, w / 2 + .4, -d - .4, .4); };
-  const add = (id, x, z, nx, nz, how) => { const [w, d, h] = PLACES[id], poly = box(id, x, z, nx, nz), cx = x - nx * d / 2, cz = z - nz * d / 2, y = Math.min(land(x, z), land(cx, cz)) + .03; claims.add(poly, y - 3, y + h, 'landmark', id).gap = .6; for (const b of buildings) if (Math.abs(b.x - cx) < 90 && Math.abs(b.z - cz) < 90) { if (share(b, poly) > .45) b.gone = true; } out.push({ id, x: cx, y, z: cz, turn: Math.atan2(nx, nz), poly, h, w, d, how }); };
+  const add = (id, x, z, nx, nz, how) => { const [w, d, h] = PLACES[id], poly = box(id, x, z, nx, nz), cx = x - nx * d / 2, cz = z - nz * d / 2, y = Math.min(land(x, z), land(cx, cz)) + .03; claims.add(poly, y - 3, y + h, 'landmark', id).gap = .6; for (const b of buildings) if (Math.abs(b.x - cx) < 90 && Math.abs(b.z - cz) < 90) { if (share(b, poly) > .45) b.gone = true; } out.push({ id, x: cx, y, z: cz, turn: Math.atan2(nx, nz), poly, h, w, d, how, front: [x, z, nx, nz] }); };
   /** best spot along one carriageway: s from .. to, front o metres from the kerb */
   const along = (Q, id, s0, s1, offs, want, how) => { let b = null; for (let s = s0; s <= s1; s += 4) for (const o of offs) { const p = Q.at(s, {}), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, c = cost(box(id, x, z, p.rx, p.rz)) + Math.abs(s - want) * .06 + o * .8; if (!b || c < b.c) b = { c, x, z, nx: p.rx, nz: p.rz }; } if (b) add(id, b.x, b.z, b.nx, b.nz, how); };
   const look = (x, z) => { let b = null; for (const Q of [route.north, route.south]) { const n = Q.nearest(x, z); if (!b || n.d < b.d) { const p = Q.at(n.s, {}); b = { d: n.d, x: p.x, z: p.z }; } } const l = Math.hypot(b.x - x, b.z - z); return [(b.x - x) / l, (b.z - z) / l]; };
 
+  if (known) { const c = by('128511709'), m = by('498798721'); if (c) c.gone = true; if (m) { m.name = ''; m.shops = m.shops.filter(s => !/shopping mall/i.test(s.name)); } for (const k of known) { add(k.id, ...k.front, k.how); Object.assign(out.at(-1), k.more); } } else {
   { const b = by('128511709'); if (b) { // the church stands on its mapped outline, long side to the road
     let e = null; for (let i = 0; i < b.poly.length; i++) { const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!e || l > e.l) e = { l, r: [(q[0] - p[0]) / l, (q[1] - p[1]) / l] }; }
     const xs = b.poly.map(p => p[0]), zs = b.poly.map(p => p[1]), m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], t = look(...m); let n = [-e.r[1], e.r[0]]; if (n[0] * t[0] + n[1] * t[1] < 0) n = [-n[0], -n[1]]; b.gone = true; add('stpauls', m[0] + n[0] * 8, m[1] + n[1] * 8, n[0], n[1], 'map outline'); } }
@@ -37,6 +39,7 @@ export function findLandmarks({ net, route, claims, buildings, land }) {
   lot('workshops', 1947, -6918, 160, [5, 7, 10, 14, 18, 24], 'the mapped alignment workshop, moved to the road');
   lot('loopGarden', 2220, -7420, 260, [4, 7, 10, 14], 'grass inside the interchange, exact bed guessed');
   lot('truckStop', 2600, -7960, 130, [7, 10, 14, 18], 'open ground north of the interchange, guessed');
+  }
   // riders must see them: blocks that the map only guessed do not stand between a landmark and the road
   for (const o of out) { const sn = Math.sin(o.turn), cs = Math.cos(o.turn), at = k => [o.x + sn * o.d / 2 + cs * o.w / 2 * k, o.z + cs * o.d / 2 - sn * o.w / 2 * k]; let Q = null, n = null; for (const q of [route.north, route.south]) { const m = q.nearest(o.x, o.z); if (!n || m.d < n.d) { n = m; Q = q; } } const road = ds => { const p = Q.at(Math.max(1, Math.min(Q.length - 1, n.s + ds)), {}); return [p.x, p.z]; };
     const L = at(-1), R = at(1), A = road(-70), B = road(20), far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]); o.view = far(L, A) + far(R, B) < far(L, B) + far(R, A) ? [L, R, B, A] : [R, L, B, A]; if (area(o.view) < 0) o.view.reverse();
