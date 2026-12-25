@@ -308,7 +308,11 @@ export function buildChunk(id, net, near, route) {
       const asphalt=(d,y=o.p.y-.008)=>road.r(x0+E.ox*d,y,z0+E.oz*d,0,1,0,
         o.hw-(end-d)*(E.open<1?.2:1),o.s,o.hw,1,Math.max(0,d)/8,.5,sk,4);
       const outer=end+3,ground=net.floor(x0+E.ox*outer,z0+E.oz*outer);
-      return [asphalt(-.06),asphalt(end),asphalt(outer,ground-.06)];
+      // At an underpass entrance the side street stays on the surface.
+      // Start the rise on the wide apron, clear of the carriageway.
+      const rise=E.mode==='sunk' && wide ?
+        clamp(net.land(x0+E.ox*end,z0+E.oz*end)-o.p.y,0,.04*end) : 0;
+      return [asphalt(-.06),asphalt(end,o.p.y-.008+rise),asphalt(outer,ground-.06)];
     };
     const u=row(a,A,sa),v=row(b,B,sb);
     road.q(u[0],u[1],v[1],v[0]);
@@ -369,7 +373,16 @@ export function buildChunk(id, net, near, route) {
     function lip(width){
       const v=(o,E,sk,d)=>{
         const f=o===a?-.025:.025;
-        return road.r(E.x+o.p.dx*f+E.ox*d,o.p.y-.023,E.z+o.p.dz*f+E.oz*d,0,1,0,0,o.s,1,1,1,1,sk,4);
+        // Stay on this side of the island. The lower lane has its own grade.
+        let y=o.p.y-.023;
+        if(d>0 && E.beside){
+          const q=net.nearMain(E.x,E.z,r=>r.main===o.rib);
+          if(q && q.e>0){
+            d=Math.min(d,q.e+.02);
+            y+=(q.y-o.p.y)*Math.min(1,d/q.e);
+          }
+        }
+        return road.r(E.x+o.p.dx*f+E.ox*d,y,E.z+o.p.dz*f+E.oz*d,0,1,0,0,o.s,1,1,1,1,sk,4);
       };
       road.q(v(a,A,sa,-.04),v(a,A,sa,width),v(b,B,sb,width),v(b,B,sb,-.04));
     }
@@ -417,12 +430,20 @@ export function buildChunk(id, net, near, route) {
       // shoulder under its end, even where the ramp is already lower.
       const stop=[A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,fork ? .52 : way ? -.4 : 1.75,1.6,way ? 'way' : null));
       if(stop || (!fork && Math.min(ka,kb)<.4)){
-        if(!way && Math.max(a.e,b.e)<1.4)streetApron(a,b,A,B,sa,sb);
-        else if(!joint)lip(.85);
+        if(!way && Math.max(a.e,b.e)<.9)streetApron(a,b,A,B,sa,sb);
+        else if(!joint && !way)lip(.65);
         return;
       }
-      if(!joint && taper && Math.min(taper(a.s),taper(b.s))<.4)lip(.85);
-      const f = 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e)); strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], COL.conc, way ? 45 : LAY.concrete, sa, sb, {taper: rise ?? taper});
+      if(!joint && taper && Math.min(taper(a.s),taper(b.s))<.4)lip(.65);
+      // Once the lower lane drops away, the nose needs a continuous
+      // kerb on the high side, even before the parapet reaches full height.
+      const f = 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e));
+      const nose=rise && (s=>{
+        const E=s===a.s?A:B;
+        const lower=net.nearMain(E.x,E.z,r=>r.main===a.rib);
+        return Math.max(rise(s),lower ? .16/f*smooth(.09,.13,E.y-lower.y) : 0);
+      });
+      strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], COL.conc, way ? 45 : LAY.concrete, sa, sb, {taper: nose ?? taper});
       if (deckWall(hard,T,a,b,A,B,sa,sb)) return;
       const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = fork || Math.max(a.e, b.e) < 4.6, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
       const q = [[a, A, 0.42, -0.05, sa], [b, B, 0.42, -0.05, sb], [b, B, 0.42, db, sb], [a, A, 0.42, da, sa]].map(([o, E, d, h, sk]) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, E.ox, 0, E.oz, o.s, h + 8, COL.wall, sk * (h < -1 ? 0.8 : 1), 0, 0, 0, 0));
@@ -668,7 +689,11 @@ export function buildChunk(id, net, near, route) {
           -.012*(1-smooth(.65,1,cross));
         const blend=(1-smooth(0,r.cls==='uturn'?1:5,join.e))*(1-smooth(.9,1.5,Math.abs(join.y-c[1])));
         // Let the ramp descend on its own grade once it leaves the bridge.
-        y+=(crown-.003-y)*blend*(motiRamp ? 1-smooth(.45,1.65,join.e) : 1);
+        const ramp=join.y-T.height(join.x,join.z)>.85 && !r.route && join.side<0;
+        const grade=ramp && Math.abs(join.y-c[1])<1.1;
+        if(grade && !high)y=c[1];
+        const weight=grade ? 1-smooth(.7,motiRamp?2.6:5,join.e) : blend;
+        y+=(crown-.003-y)*weight;
       }
       // Between two kerbs a crossing follows the asphalt across the gap.
       // Terrain here can stand above both roads and leave a step at each edge.
@@ -802,6 +827,21 @@ export function buildChunk(id, net, near, route) {
       hard.q(v(0,i),v(1,i),v(1,i+1),v(0,i+1));
     }
   }
+  // Carry the edge of the side street down into the bank beside the
+  // opening. A flat sheet ending over a low shoulder leaves a step.
+  function streetBank(a,b,k,sg){
+    const edge=o=>{
+      const x=o.c[0]+o.rx*o.hw*sg,z=o.c[2]+o.rz*o.hw*sg;
+      const q=net.nearMain(x,z);
+      if(!q || q.e>13 || q.e<-.5 || Math.abs(q.y-o.ys[k])>1.3)return;
+      const d=Math.min(2,Math.max(0,q.e-.08));
+      const X=x+o.rx*d*sg,Z=z+o.rz*d*sg;
+      const y=clamp(net.floor(X,Z)-.05,o.ys[k]-.16*d,o.ys[k]);
+      return road.r(X,y,Z,0,1,0,(o.hw+d)*sg,o.s,o.hw,1,clamp(q.e/8,0,1),.5,sky(X,y,Z),4);
+    };
+    const u=edge(a),v=edge(b);
+    if(u!==undefined && v!==undefined)road.q(a.row[k],u,v,b.row[k]);
+  }
   function slab(a, b) {
     if (net.roof(a.c[0], a.c[2]) && net.roof(b.c[0], b.c[2])) return;
     for (let i = 0; i < 3; i++) road.q(a.row[i], a.row[i + 1], b.row[i + 1], b.row[i]);
@@ -817,7 +857,11 @@ export function buildChunk(id, net, near, route) {
       serviceJoint(a,b,-1,0,6,19882);
       serviceJoint(a,b,1,3,4,19892);
     }
-    if (!a.high && !b.high) { // over an underpass the street needs a thickness
+    if (!a.high && !b.high) { // over an underpass
+      if(a.r.cls!=='uturn'){
+        streetBank(a,b,0,-1);
+        streetBank(a,b,3,1);
+      }
       return;
     } else if (a.e < -1 || b.e < -1) { // walls of a side underpass
       // Once the slip lane runs down the middle of the underpass,
