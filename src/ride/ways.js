@@ -14,17 +14,19 @@ export class Ways {
   home(f) {
     const r = this.ride, w = f.way, P = r.route[w.dir], n = P.nearest(r.pos.x, r.pos.z, Math.max(0, w.from - 60), w.to + 60); this.take(r.pieces[w.side][1], r.route.toLoop(w.dir, n.s));
   }
+  /** where the bike is now, between two steps: along() has moved it on, place() has not run yet */
+  spot() { const r = this.ride, p = r.here(this.w), l = r.lat; r.pos.x = p.x + p.rx * l; r.pos.z = p.z + p.rz * l; }
   take(frame, at) {
     const r = this.ride, { x, z } = r.pos, a = r.here(this.w).a, y = r.pos.y; r.frame = frame; r.at = at; const lat = r.project(x, z, this.q); if (r.loose) { r.latNow = lat; return; }
-    let turn = a - this.q.a; turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI)); r.lat = lat; r.st.heading += turn; r.place(); r.rest = y - r.pos.y; r.pos.y = y;
+    let turn = a - this.q.a; turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI)); r.lat = lat; r.st.heading += turn; r.place(); r.rest = y - r.pos.y; r.pos.y = y; // the height changes softly
   }
   /** once per step, while the bike follows a road. Gives true when the road has changed */
   step() {
     const r = this.ride, f = r.frame; if (!f.loop && !f.way) return false;
-    if (f.way) { if (r.at > f.hi - 1 || r.at < 1) { r.place(); this.home(f); return true; } const s = this.main(f, r.at); if (s > f.way.nose[0] + 12 && s < f.way.nose[1] - 12) return false; r.place(); if (this.left(f) < SLACK[1]) { this.home(f); return true; } return false; }
+    if (f.way) { if (r.at > f.hi - 1 || r.at < 1) { this.spot(); this.home(f); return true; } const s = this.main(f, r.at); if (s > f.way.nose[0] + 12 && s < f.way.nose[1] - 12) return false; this.spot(); if (this.left(f) < SLACK[1]) { this.home(f); return true; } return false; }
     for (const g of this.list) {
       if (g.side !== f.side) continue; const s = r.route.side(r.at).s, w = g.way, fork = r.dir > 0 ? s > w.from && s < w.nose[0] + 8 : s < w.to && s > w.nose[1] - 8; if (!fork) continue;
-      r.place(); g.m = g.P.nearest(r.pos.x, r.pos.z).s; if (g.m < 2 || g.m > g.hi - 2 || this.left(g) < SLACK[0]) continue; this.take(g, g.m); return true;
+      this.spot(); g.m = g.P.nearest(r.pos.x, r.pos.z).s; if (g.m < 2 || g.m > g.hi - 2 || this.left(g) < SLACK[0]) continue; this.take(g, g.m); return true;
     }
     return false;
   }

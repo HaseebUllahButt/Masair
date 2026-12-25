@@ -10,6 +10,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 // surface layers in the shared texture stack (see look/ground.js)
 export const LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 };
 const KERB = 255; // painted kerb
+const NOSE = .45; // metres between a second way and the main road where the island starts
 const COL = { white: [1, 1, 1], kerb: [1, 1, 1], paver: [0.86, 0.80, 0.76], conc: [0.86, 0.82, 0.77], wall: [0.80, 0.76, 0.71], tile: [1.0, 0.93, 0.80], band: [0.16, 0.42, 0.36], under: [0.62, 0.61, 0.60], soil: [0.72, 0.56, 0.42], dust: [0.80, 0.70, 0.60], land: [0.78, 0.68, 0.56], turf: [0.62, 0.78, 0.45] };
 
 class Mesh {
@@ -163,7 +164,6 @@ export function buildChunk(id, net, near, route) {
   }
 
   // ---------- second ways: the road below, from the fork to the merge ----------
-  const NOSE = .45; // metres between the two roads where the island starts
   /** the main road beside a way: open while the way still lies against it, a parapet from the nose of the island on */
   function beside(rib, E, s) {
     const w = net.ways.find(r => r.main === rib && s >= r.way.from - 2 && s <= r.way.to + 2); if (!w) return;
