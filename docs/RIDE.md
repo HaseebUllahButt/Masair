@@ -6,7 +6,12 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - `drivers.js` decides who drives where. It uses numbers only, 40 times a second, on the full north and south roads. It has no drawing, so it can be tested without a browser.
 - Below the Chandni Chowk and Sixth Road flyovers there is a second road in each direction. `branches.js` sends part of the traffic there, more rickshaws and bikes than cars ([WAYS.md](WAYS.md)).
 - A place on a road is `s` (metres along it) and `lat` (metres right of the middle).
-- The living stretch is 460 m ahead of the rider and 200 m behind. The other carriageway is the same, turned round. Vehicles come and go only at its ends.
+- The living stretch is 460 m ahead of the rider and 200 m behind. The other carriageway is the same, turned round. Vehicles come and go only at its ends. A rider faster than 32 km/h leaves slower ones behind for good after 100 to 200 m.
+- **Company** (`company()`): the vehicles just ahead of the rider go at about the rider's own speed, those further ahead a little slower, never below 72% of their own pace. So the rider always comes up to somebody and rides through. Each level has a number to aim for (`near`: 3, 6, 9 vehicles within 40 m). Nobody is added for it. Vehicles from behind pass and go on.
+- **Stops near the rider** (`stand()`): a rickshaw, Bolan, Every or HiAce 60 to 240 m ahead stops at the kerb and pulls out again about when the rider is there: at most 1, 4 or 6 at a time.
+- Measured on 25 December 2026, Saddar to Faizabad and back, vehicles on the rider's side within 40 m (before, now): normal at 45 km/h 1.2 to 2.0, now 5.1 to 5.5; normal at 70 km/h 1.2 to 1.5, now 3.2 to 3.3; rush 2.2 to 2.4, now 6.5; rush at 70 km/h 1.7 to 2.0, now 3.7. The street photos in TRAFFIC.md show 16 in one view, but in a standing queue.
+- Bikes often come in twos and threes (`next()`). The shares of `mix.js` stay the same over time. There is no slow cart: no model and no count exist for one.
+- Two side by side: only the one at the back drops back (`decide()`), after about 2 seconds when both are slow with a free road ahead. Before, both braked and stayed a slow pair for half a minute.
 - They come in groups with gaps between them. `LEVELS` holds the group size, distances and pace for quiet, normal and rush. `mix.js` holds the vehicles, their shares by day, night, city and lake road, speeds, ages and colours ([TRAFFIC.md](TRAFFIC.md)).
 - Each driver follows the one in front, looks for a freer line, shows the indicator, checks the space and moves one lane at a time. A driver who cannot get across gives up after a second.
 - Vans, coaches and HiAces stop at the bus stops of the map. Rickshaws stop at the kerb for passengers. Nobody stops in the middle of the road.
@@ -21,7 +26,7 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - `ride.js` holds a true place, direction and speed on the ground. There is one steering for everything, in `handling.js`: along the road, across it and round.
 - Hold the steering at low speed (up to about 30 km/h) and the pull back to the road fades within half a second, so the same steering takes the bike round. Let go, and it runs straight along the road again, in the direction that is nearest.
 - While it comes round, the throttle hand holds about 17 km/h. A rider who comes faster brakes into the turn.
-- The turn fits the room there is (`swing()`): with little room to the kerb or median it is smaller and slower, round one foot, and the bike swings away from the kerb by itself. From right beside the median it takes about 1.5 s, without a stop. Just before an opening it waits up to a second and then goes through it.
+- The turn fits the room there is (`swing()`): with little room to the kerb or median it is smaller and slower, round one foot, and the bike swings away from the kerb by itself. From right beside the median it takes about 1.5 s, without a stop. Just before an opening it waits up to a second and then goes through it. Near the far end of an opening the circle gets smaller. When the front wheel meets something thin, the bike turns on the spot and goes on.
 - Caught in a corner with the throttle on, the feet push the bike toward the road.
 - Inside, `ride.loose` says how the bike meets the world: beside measured kerbs, or free on the drawn ground. The rider does not feel it: steering, engine and brakes are the same code.
 - By hand the bike reads its height from the drawn ground. Kerbs, walls, fences, lamps, trees, people and vehicles are solid (`crash.solid()`). Up to 20 km/h into a wall or kerb is a soft bump and a stop, faster is a fall.
@@ -85,6 +90,7 @@ We take the level horizon and the quick lane of Traffic Rider, and the lean of t
 
 ## Checks
 - `node tools/traffic_test.mjs --level=rush --min=5 --seed=1 --from=100`: a rider weaves through; fails on overlaps, kerbs, sudden appearances, long jams, a push into the rider, or when nobody changes lane or stops. About 10 s. Run levels and seeds side by side. `--park` keeps the bike standing at the kerb. The lay-bys are at `--from=25808` and `--from=29324`.
+- `node tools/near_test.mjs --level=normal,rush --kmh=45,70`: counts the vehicles within 40 m of the rider once a second, from Saddar to Faizabad and back, and finds pairs that drive slowly side by side. Fails on a pair over 12 s. `--root=/another/copy/` measures another version.
 - `node tools/traffic_test.mjs --wrong`: the rider turns round by hand every 30 s and rides against the traffic.
 - `node tools/traffic_test.mjs --behind`: the rider goes 40, 60 and 76 km/h, crawls, stops in the lane, brakes hard, darts from lane to lane with full key presses every two seconds and turns through openings. No vehicle may run into the bike. `--only=40,60` keeps to some speeds; it prints who passed whom.
 - `node tools/ends_test.mjs 0 rush`: the rider stands near a closed end. Fails when a vehicle appears or vanishes within 180 m, jumps, touches another one, or waits longer than 45 s.

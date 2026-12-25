@@ -25,7 +25,7 @@ try {
     const r = await page.evaluate(async ([name, hit, strip, K, fast]) => {
       const G = __game, { ride, rig, traffic: t, route, THREE } = G, c = t.crash, gl = G.ctx.renderer.getContext(), px = new Uint8Array(4), V = THREE.Vector3; G.still ??= ride.s; if (c.falling) return { bad: ['still falling'] };
       // a place with the thing to hit
-      let s = G.still, lat = null; const p = {}, W = c.world; const go = async (at, l) => { ride.go(at, l); rig.sync(true); if (Math.abs(at - (G.was ?? G.still)) > 60) await G.settle(12000); G.was = at; for (let i = 0; W.waiting(120) && i < 400; i++) W.work(20); c.edgeAt.s = -99; };
+      let s = G.still, lat = null; const p = {}, W = c.world; const go = async (at, l) => { ride.go(at, l); rig.sync(true); if (Math.abs(at - (G.was ?? G.still)) > 60) await G.settle(12000); G.was = at; for (let i = 0; W.waiting(120) && i < 400; i++) { W.work(20); await new Promise(r => setTimeout(r, 10)); } /* a worker sorts the walls: it needs the pause to answer */ c.edgeAt.s = -99; };
       t.reset(); t.staged = true; let aim = null;
       if (hit.edge === 'wall') { // the first long underpass wall on the left
         let k = G.wallAt; if (!k) for (k = 0; k < ride.path.length; k += 5) if (ride.path.at(k, p).kind === 'underpass' && ride.path.at(k + 60).kind === 'underpass') break; await go(k + 20, 0); while (c.edges().L.kind !== 'wall' && k < ride.path.length) { k += 4; ride.go(k, 0); } G.wallAt = k; s = k + 40; /* the first metres of the wall are still low */ }

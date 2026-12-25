@@ -5,12 +5,11 @@ import { open, visit, args } from './browser.mjs';
 const level = args.level ?? 'normal', secs = +(args.secs ?? 60), out = args.out ?? 'shots/traffic', name = `${out}/${args.name ?? level + (args.night ? '_night' : '') + '_' + (args.dir ?? 'north')}`; mkdirSync(out, { recursive: true });
 const { browser, page, errors } = await open({ w: +(args.w ?? 1280), h: +(args.h ?? 720) });
 try {
-  await page.addInitScript(l => localStorage.setItem('pindi-traffic', l), level); await visit(page, `quality=${args.q ?? 'high'}&s=${args.s ?? 3000}&dir=${args.dir ?? 'north'}${args.night ? '&time=night' : ''}`);
-  await page.evaluate(() => new Promise(r => { const m = __game.menu; if (!m?.open) return r(); m.close(r); setTimeout(r, 2500); }));
+  await page.addInitScript(l => localStorage.setItem('pindi-traffic', l), level); await visit(page, `bench=1&secs=600&speed=${args.speed ?? 20}${args.clear ? '&clear=1' : ''}&q=${args.q ?? 'high'}&s=${args.s ?? 3000}&dir=${args.dir ?? 'north'}${args.night ? '&time=night' : ''}`);
   await page.evaluate(async ([cruise, clear]) => {
-    const G = __game, { ride, rig, traffic: t, ctx } = G, D = t.drivers, log = G.log = { ms: [], calls: 0, tris: 0, passes: 0, view: [], js: 0, eye: 9 }; let last = 0, stop = false; ride.v = 12; const op = t.flow.pass; t.flow.pass = function (...a) { log.passes++; return op.apply(this, a); };
-    const rider = new (await import('/src/ride/tester.js')).Tester(ride, D, cruise, { clear }), steer = () => rider.input();
-    const tick = now => { if (stop) return; const ms = last ? now - last : 16.7; last = now; const j = performance.now(); rig.step(Math.min(ms, 100) / 1000, steer, d => t.step(d, ride)); log.js = Math.max(log.js, performance.now() - j); log.ms.push(ms); requestAnimationFrame(tick); }; G.end = () => { stop = true; }; requestAnimationFrame(tick);
+    const G = __game, { ride, rig, traffic: t, ctx } = G, D = t.drivers, log = G.log = { ms: [], calls: 0, tris: 0, passes: 0, view: [], js: 0, eye: 9 }; let last = 0, stop = false; const op = t.flow.pass; t.flow.pass = function (...a) { log.passes++; return op.apply(this, a); };
+    const step = rig.step; rig.step = function (...a) { const j = performance.now(), q = step.apply(this, a); log.js = Math.max(log.js, performance.now() - j); return q; };
+    const tick = now => { if (stop) return; log.ms.push(last ? now - last : 16.7); last = now; requestAnimationFrame(tick); }; G.end = () => { stop = true; G.ctx.renderer.setAnimationLoop(null); }; requestAnimationFrame(tick); void cruise; void clear; // the game itself rides, with the test rider (bench=1)
     setInterval(() => { const s = __stats, q = ctx.camera.position; for (const c of t.cars) if (c.solid && c.d2 < 60) log.eye = Math.min(log.eye, c.solid.at(q.x, q.y, q.z)); log.calls = Math.max(log.calls, s.all); log.tris = Math.max(log.tris, s.triangles); const fx = Math.cos(ride.heading), fz = Math.sin(ride.heading); log.view.push(t.cars.filter(c => c.d2 < 25600 && (c.x - ride.pos.x) * fx + (c.z - ride.pos.z) * fz > 0).length); }, 60);
   }, [+(args.speed ?? 20), !!args.clear]);
   const shots = Math.min(4, Math.max(1, Math.floor(secs / 12))); for (let i = 0; i < shots; i++) { await page.waitForTimeout(secs * 1000 / shots - 300); await page.screenshot({ path: `${name}_${i}.jpg`, type: 'jpeg', quality: 86 }); }
