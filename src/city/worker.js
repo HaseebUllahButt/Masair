@@ -1,4 +1,5 @@
 // Builds the city off the main thread. Asked for a cell (64 m square) at a detail level, or a far chunk.
+import { strips } from './strips.js';
 import { Mesh } from './mesh.js';
 import { farBuilding, drawPlot } from './building.js';
 import { roadside, cables, drawItem } from './roadside.js';
@@ -44,7 +45,7 @@ async function far(id) {
 }
 /** the wires of the whole road, in pieces of about 500 m */
 async function wires() { const w = await layout(), by = new Map(); for (const [id, c] of w.cells) { if (!c.wires.length) continue; const k = Math.floor(+id.split('_')[1] / 8); if (!by.has(k)) by.set(k, new Mesh(8192)); cables(by.get(k), c); } return { list: [...by].map(([k, m]) => ({ g: m.done(0, 0, k * 512), at: [0, 0, k * 512] })) }; }
-async function plan() { const t = performance.now(), w = await layout(); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, landmarks: w.landmarks, took: performance.now() - t }; }
+async function plan() { const t = performance.now(), w = await layout(); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, strips: strips(w.walks, w.plots, route), landmarks: w.landmarks, took: performance.now() - t }; }
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
 export const inspect = async () => ({ ...(await layout()), net, route, signs, env, cables, drawItem, drawPlot, Mesh, FOOT, SPECIES });
 let line = Promise.resolve();

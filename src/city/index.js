@@ -1,6 +1,7 @@
 // The city round the rider: near cells in full detail, further cells without the small parts, far blocks behind.
 import * as THREE from 'three';
 import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.js';
+import { Feed } from './feed.js';
 import { Trees } from './trees.js';
 import { CELL } from './layout.js';
 import { createLandmarks } from './landmarks.js';
@@ -15,16 +16,17 @@ export async function createCity(ctx) {
   // what may be shown, and what is
   const cells = plan.cells.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }; }), chunks = plan.chunks.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }; });
   const box = (c, half, p) => Math.hypot(Math.max(0, Math.abs(p.x - c.x) - half), Math.max(0, Math.abs(p.z - c.z) - half));
-  const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(toGeometry(d.g), mat); m.position.set(...d.at); m.castShadow = m.receiveShadow = true; const { cast, mid } = d.g; m.userData.fine = true; m.onBeforeShadow = () => { m.geometry.setDrawRange(0, cast); }; m.onAfterShadow = () => { m.geometry.setDrawRange(0, m.userData.fine ? Infinity : mid); }; m.userData.detail = on => { if (m.userData.fine !== on) { m.userData.fine = on; m.geometry.setDrawRange(0, on ? Infinity : mid); } }; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.visible = false; return m; };
+  const feed = new Feed(ctx.renderer), MOVING = 320e3, STANDING = 3e6; // bytes for the card in one frame
+  const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(feed.geometry(d.g), mat); m.onBeforeRender = () => { feed.free(m.geometry); m.onBeforeRender = () => {}; }; m.position.set(...d.at); m.castShadow = m.receiveShadow = true; const { cast, mid } = d.g; m.userData.fine = true; m.onBeforeShadow = () => { m.geometry.setDrawRange(0, cast); }; m.onAfterShadow = () => { m.geometry.setDrawRange(0, m.userData.fine ? Infinity : mid); }; m.userData.detail = on => { if (m.userData.fine !== on) { m.userData.fine = on; m.geometry.setDrawRange(0, on ? Infinity : mid); } }; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.visible = false; return m; };
   // near cells: the solid parts once more, before everything else, depth only
   const first = depthFirst(mat), FIRST = 6; ctx.camera.layers.enable(FIRST);
-  const early = (m, n) => { const a = m.geometry, g = new THREE.BufferGeometry(); g.setAttribute('position', a.attributes.position); g.setAttribute('aux', a.attributes.aux); g.setIndex(a.index); g.boundingBox = a.boundingBox; g.boundingSphere = a.boundingSphere; g.setDrawRange(0, n); const e = new THREE.Mesh(g, first); e.name = 'depth first'; e.renderOrder = -10; e.layers.set(FIRST); e.matrixAutoUpdate = false; m.add(e); m.updateMatrixWorld(true); };
-  const drop = m => { if (!m) return; m.removeFromParent(); for (const c of m.children) c.geometry?.dispose(); m.geometry?.dispose(); };
+  const early = (m, n) => { const g = feed.share(m.geometry, ['position', 'aux']); g.setDrawRange(0, n); const e = new THREE.Mesh(g, first); e.name = 'depth first'; e.renderOrder = -10; e.layers.set(FIRST); e.matrixAutoUpdate = false; m.add(e); m.updateMatrixWorld(true); };
+  const drop = m => { if (!m) return; m.removeFromParent(); for (const c of m.children) c.geometry?.dispose(); if (m.geometry) feed.drop(m.geometry); };
   const send = (q, then) => { busy++; ask(q).then(d => { busy--; if (!gone) done.push([d, then]); }, e => { busy--; console.error(e); }); };
   let last = new THREE.Vector3(1e9, 0, 0), tick = 0, changed = true; const ahead = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, -1), prev = new THREE.Vector3(1e9, 0, 0);
 
   function wants(p) { // the most useful missing piece first
-    if (busy > 1) return; let best = null, bs = 1e9; const fwd = (c) => { const dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz) || 1; return 1.25 - .35 * (dx * dir.x + dz * dir.z) / l; };
+    if (busy > 1 || done.length > 3) return; let best = null, bs = 1e9; const fwd = (c) => { const dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz) || 1; return 1.25 - .35 * (dx * dir.x + dz * dir.z) / l; };
     for (const c of cells) { const d = box(c, CELL / 2, p), k = d * fwd(c); if (d < NEAR + 22 && !c.lod[0] && !c.busy[0] && k < bs) { bs = k; best = [c, 0]; } if (d < view && !c.lod[1] && !c.busy[1] && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
     for (const c of chunks) { const d = box(c, S / 2, p), k = d * fwd(c) * 1.1 + 90; if (d < view * 1.25 && !c.mesh && !c.busy && k < bs) { bs = k; best = [c, 2]; } }
     if (!best) return; const [c, l] = best;
@@ -42,15 +44,15 @@ export async function createCity(ctx) {
     landmarks: plan.landmarks,
     group, stats, material: mat, trees,
     update(pos, dt = .016) {
-      const t0 = performance.now(); if (prev.x < 1e8) { ahead.subVectors(pos, prev); ahead.y = 0; if (ahead.lengthSq() > 1e-4 && ahead.lengthSq() < 100) dir.lerp(ahead.normalize(), .1).normalize(); } prev.copy(pos); if (!ctx.uniforms?.time) mat.userData.uniforms.uTime.value += dt;
-      if (done.length) { const [d, then] = done.shift(); then(d); changed = true; sort(pos); } // one new piece per frame
+      const t0 = performance.now(), moving = prev.distanceToSquared(pos) > 1e-5; if (prev.x < 1e8) { ahead.subVectors(pos, prev); ahead.y = 0; if (ahead.lengthSq() > 1e-4 && ahead.lengthSq() < 100) dir.lerp(ahead.normalize(), .1).normalize(); } prev.copy(pos); if (!ctx.uniforms?.time) mat.userData.uniforms.uTime.value += dt;
+      const next = done[0], there = next && (!next[0].g || feed.step(next[0].g, moving ? MOVING : STANDING)); if (there) { done.shift(); next[1](next[0]); changed = true; sort(pos); } // at most one new piece per frame
       else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); } wants(pos); trees.update(pos, view, dir); life?.update(pos, dt, dir); marks.update(pos); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); }
       const t = performance.now() - t0; stats.upload = t; stats.worst = Math.max(stats.worst, t); const c = changed; changed = false; return c;
     },
     /** true when everything near and the view in front is there */
     ready(pos) { return !done.length && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > Math.min(view, 420) || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > 380 || c.mesh); },
-    dispose() { gone = true; worker.terminate(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
+    dispose() { gone = true; worker.terminate(); feed.dispose(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
   };
-  let life = null; try { const { createLife } = await import('./life.js'); if (!ctx.route) { const { buildRoute } = await import('../core/route.js'); ctx.route = buildRoute(await ctx.loadMap('route')); } life = await createLife(ctx, group, mat, toGeometry, plan.walks); api.life = life; group.userData.peopleNear = life.near; } catch (e) { console.error('city life', e); }
+  let life = null; try { const { createLife } = await import('./life.js'); if (!ctx.route) { const { buildRoute } = await import('../core/route.js'); ctx.route = buildRoute(await ctx.loadMap('route')); } life = await createLife(ctx, group, mat, toGeometry, plan.strips); api.life = life; group.userData.peopleNear = life.near; } catch (e) { console.error('city life', e); }
   return api;
 }
