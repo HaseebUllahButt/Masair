@@ -1,5 +1,6 @@
 // Rawal Lake: the water, the land and woods round it, the two stops on its bank and the way there and back.
 import * as THREE from 'three';
+import { lakeLand } from '../core/maps.js';
 import { placeStops, inGlimpse, BOXES, LEVEL } from './lake/plan.js';
 import { createWater, MIRROR } from './lake/water.js';
 import { shoreGauge, createFarLand, createWoods } from './lake/shore.js';
@@ -12,7 +13,7 @@ export async function createLake(ctx, { ride, route, rig, ground, background = f
   const pause = () => background ? new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0))) : null;
   const stops = placeStops(await ctx.loadMap('stops')), group = new THREE.Group(), T = ctx.terrain; group.visible = false; group.name = 'lake'; ctx.scene.add(group);
   const water = await createWater(ctx), gauge = shoreGauge(water.uniforms.tShore.value.image); group.add(water.sheet);
-  await pause();
+  await Promise.all([pause(), lakeLand(T)]);
   ctx.sky.dome.layers.enable(MIRROR); createFarLand(ctx, group, gauge);
   // the street's own trees reach some 95 m from the road: the woods begin behind them
   const roads = []; for (const dir of ['north', 'south']) { const P = route[dir]; for (let s = 0; s < P.length; s += 12) { const p = P.at(s); if (p.z < -9000) roads.push([p.x, p.z]); } }

@@ -76,6 +76,10 @@ async function terrain() {
   meta.fine=meta.fine?.map(p=>({...p,data:new Float32Array(f,p.at*4,p.nx*p.nz)}))
   return withHeight({...meta,data:unpack(meta,buf)})
 }
+/** the lake shows hills far from the road: their heights come with it, and only on the page */
+let lake; export const lakeLand = T => lake ??= (async () => {
+  if (!T.lake) return; const { i, j, nx, nz } = T.lake, d = unpack({ nx, nz }, await get('height_lake.bin', 'bin')); for (let z = 0; z < nz; z++) T.data.set(d.subarray(z * nx, z * nx + nx), (j + z) * T.nx + i);
+})();
 export function withHeight(t) {
   const { x0, z0, step, nx, nz, data } = t, fine = (t.fine ?? []).map(withHeight); // small pieces with more detail lie over the wide grid
   t.height = (x, z) => {

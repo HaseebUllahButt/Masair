@@ -7,8 +7,15 @@ const {lines}=json('route')
 const {track,stations}=json('metro')
 import {unpack,withHeight} from '../../src/core/maps.js'
 const meta=json('terrain'), {nx,nz}=meta
-const data=unpack(meta,readFileSync(dir+'height.bin').buffer)
-assert(Buffer.from(data.buffer).equals(readFileSync(dir+'terrain.bin')),'run node tools/map/pack.mjs')
+// height.bin holds the land under the pieces of the map, height_lake.bin the wide view at the lake: both exact
+const bytes=f=>{const b=readFileSync(dir+f);return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}
+const data=new Float32Array(bytes('terrain.bin')), sent=unpack(meta,bytes('height.bin')), lake=meta.lake, far=unpack(lake,bytes('height_lake.bin'))
+for(const id of chunks){
+  const [a,b]=id.split('_').map(Number), S=json('index').chunkSize, m=48
+  for(let j=Math.max(0,Math.ceil((b*S-m-meta.z0)/meta.step));j<nz&&meta.z0+j*meta.step<=(b+1)*S+m;j++)
+    for(let i=Math.max(0,Math.ceil((a*S-m-meta.x0)/meta.step));i<nx&&meta.x0+i*meta.step<=(a+1)*S+m;i++)assert.equal(sent[j*nx+i],data[j*nx+i],'run node tools/map/pack.mjs')
+}
+for(let j=0;j<lake.nz;j++)for(let i=0;i<lake.nx;i++)assert.equal(far[j*lake.nx+i],data[(lake.j+j)*nx+lake.i+i],'run node tools/map/pack.mjs')
 const wide=withHeight({...meta,fine:[],data}),fine=new Float32Array(readFileSync(dir+'terrain_fine.bin').buffer)
 for(const p of meta.fine)for(let j=0;j<p.nz;j++)for(let i=0;i<p.nx;i++){
   if(i&&j&&i<p.nx-1&&j<p.nz-1)continue
