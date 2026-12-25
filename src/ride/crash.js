@@ -19,13 +19,18 @@ export class Crash {
     this.world = new World(ctx, ride.path); this.world.at = ride.pos; this.fx = new Effects(ctx); this.full = typeof localStorage === 'undefined' || localStorage.getItem(KEY) !== 'gentle'; this.m = new THREE.Matrix4(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.q = new THREE.Quaternion(); this.edgeAt = { s: -99, L: null, R: null };
     this.cam = { p: V(), look: V(), a: V(), eye: V(), ev: V(), q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), pull: 1, fov: 60, ang: 0, h: 1.5, d: 4.8 }; this.skip = this.skip.bind(this); if (typeof addEventListener !== 'undefined') { addEventListener('keydown', e => { if (!e.repeat && !/Escape|KeyP/.test(e.code)) this.skip(); }); addEventListener('pointerdown', this.skip); }
   }
-  attach(rig) { this.rig = rig; const b = rig.bike; b.rider.removeFromParent(); this.sim = makeFall(this.world, b.root); b.root.add(b.rider); this.world.standing(this.ride.pos, 1); for (const k of ['fence', 'hedge', 'lamp', 'planter']) this.world.known(k); this.world.at = this.ride.pos; this.world.work(400); this.practise(); }
-  /** a few falls nobody sees, while the game loads: the first real one is then as quick as the rest */
+  attach(rig) { this.rig = rig; const b = rig.bike; b.rider.removeFromParent(); this.sim = makeFall(this.world, b.root); b.root.add(b.rider); this.world.standing(this.ride.pos, 1); for (const k of ['fence', 'hedge', 'lamp', 'planter']) this.world.known(k); this.world.at = this.ride.pos; this.world.work(400); if (!this.ctx.startScreen) while (!this.practise()); }
+  /** Falls nobody sees, so that the first real one is as quick as the rest. The start screen asks for one short piece
+   *  in each picture; a test without that screen takes them all at once. True when nothing is left */
   practise() {
-    // On phones, exercise both seats and the impacts without running 400
-    // invisible physics steps before the first frame.
-    const phone = this.ctx.quality?.level === 0, runs = phone ? 2 : 8, steps = phone ? 25 : 50;
-    const S = this.sim, r = this.ride, at = r.pos.clone(), m = this.matrix().clone(), cam = this.rig.camera; for (let k = 0; k < runs; k++) { seat(S, m, V(Math.cos(r.heading), 0, Math.sin(r.heading)).multiplyScalar(4 + k * 2), V(k - 2, 0, 3), V(Math.cos(r.heading), 0.1, Math.sin(r.heading)).multiplyScalar(5 + k * 2)); S.solids = this.world.standing(at, 20); { const f = V(Math.cos(r.heading), 0, Math.sin(r.heading)), sh = this.world.shapes.get('car mehran'); if (sh) { const car = new Solid(sh, new THREE.Matrix4().makeRotationY(Math.PI / 2 - r.heading).setPosition(at.x + f.x * 2.9, at.y, at.z + f.z * 2.9)); car.vx = f.x; car.vz = f.z; S.solids.push(car); } } S.floor = () => at.y; for (let i = 0; i < steps; i++) { S.tone = 1 - i / steps; S.rail = this.world.rail(r.at, r.frame.P); S.step(1 / 120); this.noise = 1; const say = r.audio; r.audio = null; this.slide = 0; this.effects(1 / 120); r.audio = say; this.fx.clear(); } }
+    const phone = this.ctx.quality?.level === 0, pieces = phone ? 4 : 32, k = (this.practised ??= 0); if (k > pieces || this.falling) return true; this.practised++; if (k === pieces) { this.practiseFilm(); return true; }
+    const S = this.sim, r = this.ride, at = r.pos.clone(), m = this.matrix().clone(), f = V(Math.cos(r.heading), 0, Math.sin(r.heading)), run = k % 8, steps = 12, from = (k >> 3) * steps, kept = this.bikeAt;
+    seat(S, m, f.clone().multiplyScalar(4 + run * 2), V(run - 2, 0, 3), V(f.x, 0.1, f.z).multiplyScalar(5 + run * 2)); S.solids = this.world.standing(at, 20); const sh = this.world.shapes.get('car mehran');
+    if (sh) { const car = new Solid(sh, new THREE.Matrix4().makeRotationY(Math.PI / 2 - r.heading).setPosition(at.x + f.x * 2.9, at.y, at.z + f.z * 2.9)); car.vx = f.x; car.vz = f.z; S.solids.push(car); }
+    S.floor = () => at.y; const say = r.audio; r.audio = null; for (let i = 0; i < steps; i++) { S.tone = 1 - (from + i) / 48; S.rail = this.world.rail(r.at, r.frame.P); S.step(1 / 120); this.noise = 1; this.slide = 0; this.effects(1 / 120); this.fx.clear(); } r.audio = say; this.bikeAt = kept; S.solids = []; return false;
+  }
+  practiseFilm() {
+    const r = this.ride, at = r.pos.clone(), cam = this.rig.camera;
     const p = cam.position.clone(), q = cam.quaternion.clone(), h = r.heading, f = cam.fov; this.bikeAt = at.clone(); this.T = 0; for (let k = 0; k < 4; k++) this.film(V(8, 0, k - 2), { side: 1 }); this.falling = true; for (let k = 0; k < 12; k++) { this.T = k * 0.1; this.shot(0.016, at, at); } this.falling = false; cam.position.copy(p); cam.quaternion.copy(q); cam.fov = f; r.heading = h; this.rig.bike.suit.visible = this.rig.bike.gloves.visible = true; this.world.solids = [];
   }
   get sound() { return this.ride.audio; }

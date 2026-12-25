@@ -1,6 +1,6 @@
 import './core/steady.js';
 import { retryImport, modules } from './core/retry-import.js';
-import { startWorker } from './core/start-worker.js';
+import { buildVehicles } from './ride/fleet-start.js';
 import { metroStream } from './core/metro.js';
 import * as THREE from 'three';
 import { createCtx } from './core/ctx.js';
@@ -10,7 +10,7 @@ import { still } from './core/still.js';
 import { Packs } from './core/pack.js';
 import { ownDepth } from './core/kinds.js';
 import { material } from './models/kit.js';
-import { Pace, Gauge, isPhone, pulse } from './core/quality.js';
+import { Load, Pace, Gauge, isPhone, pulse } from './core/quality.js';
 import { loadCity, loadModels, loadMetro } from './core/optional.js';
 import { Post, Direct } from './look/post.js';
 import { direct } from './look/film.js';
@@ -28,27 +28,23 @@ const phoneLike = isPhone(), test = q.has('shot') || q.has('bench') || q.has('au
 
 async function start() {
   const rhythm = pulse(); // before the work begins
-  const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
-  // Count completed work, including the scene and shader stages after download.
   const mark = name => performance.mark('ride-'+name);
+  // Workers and downloads first: they go on while the page makes the picture ready
+  const cars = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))).then(list => { mark('cars'); return list; }).catch(() => null);
+  const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()];
+  for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
+  const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas, true), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
+  // Count completed work, including the scene and shader stages after download.
   const progress = (n, stage) => { if (stage == null) mark(n); window.rideLoad.show(n, stage); };
   window.rideLoad.quality(quality.level);
   progress(10);
   const streamed = !q.has('shot') && !q.has('bare');
   const line = streamed ? metroStream(ctx) : null;
-  if (!q.has('bare')) ctx.cars = new Promise(resolve => {
-    const worker = startWorker(() => new Worker(new URL('./ride/fleet-worker.js',import.meta.url),{type:'module'}));
-    worker.onmessage = ({data}) => {
-      if (data.count) window.rideLoad.show(28+Math.round(22*data.count/data.total));
-      if (data.cars) { worker.terminate(); mark('cars'); resolve(data.cars); }
-    };
-    worker.onerror = e => { console.warn('Local vehicle build', e.message); worker.terminate(); resolve(null); };
-    worker.postMessage(null);
-  }).catch(() => null);
+  if (cars) ctx.cars = cars;
+  ctx.startScreen = !test; // work that can wait until the rider looks at the start screen (ride/crash.js)
+  ctx.sky.begun.then(() => { mark('sky'); ctx.shaders.begin(); }); // from here on every shader is made on the side, as soon as something needs it
   let started;
   ctx.started = new Promise(resolve => { started = resolve; });
-  const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()];
-  for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
   const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
   ctx.loadMap('metro');
   ctx.loadMap('stops').catch(() => {});
@@ -56,7 +52,7 @@ async function start() {
   const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => { window.rideLoad.fail(); console.error('hills',e); });
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
   progress(20);
-  const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()));
+  const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()), new Load(n => { ctx.load = n; }));
   rhythm.then(ms => pace.rhythm(ms));
   pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9); pace.scale = post.scale = Math.max(pace.scale, test ? 0 : quality.minScale);
   const fit = () => {
@@ -232,12 +228,13 @@ async function start() {
     }
   };
   progress(80);
-  const shaders = renderer.compileAsync?.(scene, camera).catch(() => {});
   window.__settled = await settle(240000, true);
   if (!window.__settled) throw Error('Scenery timeout');
   progress(90);
   if (!test) await new Promise(requestAnimationFrame);
-  await shaders;
+  await ctx.sky.begun;
+  const shaders = ctx.shaders.done(), left = ctx.shaders.left, count = setInterval(() => progress(90 + Math.round(40 * (1 - ctx.shaders.left / Math.max(left, ctx.shaders.left, 1))) / 10, 'Last touches'), 100);
+  await shaders; clearInterval(count);
   progress(94);
   if (!test) await new Promise(requestAnimationFrame);
   for (let i = 0; i < (test ? 4 : 2); i++) { frame(0.016, false); mark("draw"+i); if (!test && !i) { progress(98); await new Promise(requestAnimationFrame); } }
@@ -254,12 +251,12 @@ async function start() {
 
   const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await retryImport(() => import('./ride/tester.js'))).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
   let lifeAcc = 0; const idle = { steer: 0, throttle: 0, brake: 0.2 };
-  window.__ready = true;
+  window.__ready = true; last = performance.now(); // the first picture is not as long as the whole start
   renderer.setAnimationLoop(keep.guard(now => {
     if (!q.has('fixed') && !pace.due(now, ui.playing && !document.hidden, !ui.playing && ui.menu.open !== 'start', phoneLike, post.final.uniforms.fade.value < 0.05)) return; // the pace to hold: core/quality.js. A phone with a 120 Hz screen draws 60 pictures a second and stays cool
     const w0 = performance.now(), ms = now - last; last = now; const dt = Math.min(ms / 1000, 0.1);
     const inp = rider ? () => rider.input() : bench ? () => autopilot(ride, speed, leftLane) : ui.playing ? ui.read(dt) : idle;
-    if (ui.playing) rig.step(dt, inp, d => traffic?.step?.(d, ride)); else rig.pause(); if (ui.menu.open === 'start') { lifeAcc = Math.min(lifeAcc + dt, 0.1); while (lifeAcc >= 1 / 120) { traffic?.step?.(1 / 120, ride); lifeAcc -= 1 / 120; } } // the street lives behind the start screen
+    if (ui.playing) rig.step(dt, inp, d => traffic?.step?.(d, ride)); else rig.pause(); if (ui.menu.open === 'start') { traffic?.crash.practise(); lifeAcc = Math.min(lifeAcc + dt, 0.1); while (lifeAcc >= 1 / 120) { traffic?.step?.(1 / 120, ride); lifeAcc -= 1 / 120; } } // the street lives behind the start screen
     const j0 = performance.now(), g0 = renderer.info.memory.geometries, n0 = renderer.info.programs.length, far0 = ctx.sunRig.count, s = (pace.gauge.begin(), frame(dt, ui.playing)); pace.gauge.end(); const took = performance.now() - w0; if (!q.has('fixed')) pace.add(ms, took, ui.playing && !document.hidden); report?.add(now, ms, took); hud.update(dt, ui.playing);
     if (ui.playing && !bench) audio.update({ rpm: rig.rpm ?? 1300 + rig.revs * 7200, route, pos: ride.pos, path: ride.s, edges: ride.crash?.edgeAt, throttle: ride.throttle, speed: ride.v, gear: rig.gear, onRoadEdge: ride.edge > 0, engineOff: !!ctx.lake?.visit.resting || !!ctx.bankStop?.resting }, dt);
     if (bench) { const between = window.__between?.() ?? ''; t0 ??= now; if (now - t0 > 4000) log.push([ms, window.__stats.calls, window.__stats.triangles, window.__stats.all, jsPrev, notes + between, Math.round(ride.s), pace.scale, ride.v]); if (now - t0 > +(q.get('secs') ?? 20) * 1000 + 4000 && !window.__bench) { const m = log.map(l => l[0]).sort((a, b) => a - b), at = f => +m[Math.min(m.length - 1, Math.floor(m.length * f))].toFixed(1); window.__bench = { frames: m.length, median: at(0.5), p95: at(0.95), p99: at(0.99), worst: at(1), calls: Math.max(...log.map(l => l[1])), triangles: Math.max(...log.map(l => l[2])), withShadows: Math.max(...log.map(l => l[3])), scale: +pace.scale.toFixed(2), size: [post.vw, post.vh], quality: quality.name, metres: Math.round(log.reduce((a, l) => a + l[8] * l[0] / 1000, 0)), kmh: { asked: Math.round(speed * 3.6), average: Math.round(log.reduce((a, l) => a + l[8] * l[0], 0) / log.reduce((a, l) => a + l[0], 0) * 3.6), top: Math.round(Math.max(...log.map(l => l[8])) * 3.6), low: Math.round(Math.min(...log.map(l => l[8])) * 3.6) }, ...traffic?.crash.count, late: log.filter(l => l[0] > 25).length, perSecond: (() => { const o = []; let t = 0, n = 0; for (const l of log) { t += l[0]; if (l[0] > 25) n++; if (t > 1000) { o.push(n + '@' + l[7]); t = 0; n = 0; } } return o.join(' '); })(), script: +(log.reduce((a, l) => a + l[4], 0) / log.length).toFixed(1), why: log.filter(l => l[0] > 25).slice(0, 40).map(l => `${l[0].toFixed(0)}ms script ${l[4]} ${l[5]} @${l[6]}`) }; } }

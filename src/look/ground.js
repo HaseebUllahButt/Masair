@@ -2,18 +2,8 @@
 // textures for kerbs, pavements, concrete and earth.
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
+import { picture, repeated, stack } from '../core/pictures.js';
 import { twoVersions } from './shared.js';
-
-const base = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
-async function bitmap(name) { const r = await fetch(base + name + '.webp'); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'none' }); }
-async function tex(name, srgb, aniso) {
-  const t = new THREE.Texture(await bitmap(name)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
-}
-async function stack(names, size, srgb, aniso) {
-  const cv = new OffscreenCanvas(size, size), g = cv.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(size * size * 4 * names.length);
-  const maps = await Promise.all(names.map(bitmap)); maps.forEach((b, i) => { g.drawImage(b, 0, 0, size, size); data.set(g.getImageData(0, 0, size, size).data, i * size * size * 4); b.close(); });
-  const t = new THREE.DataArrayTexture(data, size, size, names.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
-}
 
 const NOISE = /* glsl */`float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`;
 // sky light reaches a spot only where it can see the sky
@@ -79,7 +69,8 @@ const TILES = /* glsl */`
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
   const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
-  const [asp, aspN, wear, lay, layN] = await Promise.all([tex(path('asphalt'), true, an), tex(path('asphalt_nr'), false, an), tex(path('wear'), false, an), stack(['lay0', 'lay1', 'lay2', 'lay3'].map(path), sz, true, an), stack(['lay0_nr', 'lay1_nr', 'lay2_nr', 'lay3_nr'].map(path), sz, false, an)]);
+  const one = (name, srgb) => repeated(path(name), ctx.renderer, srgb, an), four = async (end, srgb) => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, an, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; };
+  const [asp, aspN, wear, lay, layN] = await Promise.all([one('asphalt', true), one('asphalt_nr'), one('wear'), four('', true), four('_nr')]);
 
   const lite = false; // to try on phones: one look at the asphalt. Not looked at yet
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';

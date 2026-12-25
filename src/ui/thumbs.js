@@ -6,8 +6,8 @@
 // holding still keeps what was asked for. A change of direction counts from the speed the bike has now, so a
 // small pull down always slows the bike, also when it is still gathering speed. Letting go rolls off softly.
 // A quick pull down and up of the right thumb asks for a wheelie. While the wheel is up the thumb is the throttle
-// itself: held still where the pull ended the front floats, a little up lifts, a little down lowers. Far down or
-// letting go ends it. If the bike is too slow or too fast for it, the thumb is the speed again after a moment.
+// itself: half open where the pull ended, up is more, down is less; the bike keeps the balance. Far down or letting
+// go ends it. If the wheel does not come up, the thumb is the speed again after a moment.
 import { cruise, clamp } from '../ride/handling.js';
 
 export const T = {
@@ -73,13 +73,12 @@ export class Thumbs {
     if (this.right?.id === id) { this.right = null; this.wheelie = 0; }
   }
 
-  /** v m/s and pitch (rad, + uphill) of the bike now; up: its front wheel is in the air; float: the throttle that
-   *  brings the front to where it floats. Sets steer, throttle, brake. */
-  read(dt, v, pitch = 0, up = false, float = 0.5) {
+  /** v m/s and pitch (rad, + uphill) of the bike now; up: its front wheel is in the air. Sets steer, throttle, brake. */
+  read(dt, v, pitch = 0, up = false) {
     this.v = v; const b = this.right;
     if (!b) { this.brake = 0; this.throttle = Math.max(0, this.throttle - dt / T.rollOff); return this; }
     if (this.wheelie) { if (up) b.flew = true; else if (b.flew) this.land(b); else if ((b.wait += dt) > T.wait) { this.wheelie = 0; b.dir = 0; b.back = b.run = 0; } }
-    if (this.wheelie) { this.throttle = clamp((up ? float : 0.6) + (b.top - b.y) / T.lift / 2, 0, 1); this.brake = 0; return this; }
+    if (this.wheelie) { this.throttle = clamp(0.5 + (b.top - b.y) / T.lift / 2, 0, 1); this.brake = 0; return this; }
     if (b.still && (b.held += dt) > T.press) { b.want = T.walk; b.still = false; }
     const dv = b.want - v;
     if (b.want < 0.3 || dv < -0.4) { this.throttle = 0; this.brake = b.want < 0.3 && v < 0.5 ? (b.dir < 0 ? 1 : 0.4) : clamp(-dv * 0.17, 0, 1); return this; } // a pull down on a standing bike is the full brake: held, it walks the bike back from a kerb
