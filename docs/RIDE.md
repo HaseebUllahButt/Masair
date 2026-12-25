@@ -17,11 +17,10 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - `move()` has the last word: no step into a taken place. A row of vehicles must leave 1.9 m free (`WAY`).
 
 ## Turning and riding anywhere
-- `ride.js` holds a true place, direction and speed on the ground. Two states share them:
-  - With the help (`loose` false): calm riding along one carriageway, with the traffic (`dir` 1) or against it (`dir` -1).
-  - By hand (`loose` true): steering bends the way of the bike itself. A full circle is 3.6 m across at 10 km/h and 5 m at 15 km/h.
-- The help lets go when the hand steers over 0.75 for 0.1 to 0.4 s below 29 km/h. The engine waits in that moment, so full throttle does not push the bike out of the turn.
-- The help takes over again when the hand is still and the bike points along a road, either way. Crossing a road stays straight.
+- `ride.js` holds a true place, direction and speed on the ground. There is one steering for everything, in `handling.js`: along the road, across it and round.
+- Hold the steering at low speed (up to about 30 km/h) and the pull back to the road fades within half a second, so the same steering takes the bike round. Let go, and it runs straight along the road again, in the direction that is nearest.
+- While it comes round, the throttle hand holds about 17 km/h.
+- Inside, `ride.loose` says how the bike meets the world: beside measured kerbs, or free on the drawn ground. The rider does not feel it: steering, engine and brakes are the same code.
 - By hand the bike reads its height from the drawn ground. Kerbs, walls, fences, lamps, trees, people and vehicles are solid (`crash.solid()`). Up to 20 km/h into a wall or kerb is a soft bump and a stop, faster is a fall.
 - With the nose at a kerb, keep the throttle on and the feet walk the bike back and round. Holding the brake at a standstill walks it straight back.
 - `ride.s` and `ride.lat` stay for the map, the menu and the tests: metres along the loop, and metres right of the middle seen along the road. `ride.here(o, d)` gives the present carriageway, `ride.flow3(v)` the speed in the world.
@@ -41,52 +40,37 @@ Drivers see a rider who comes the wrong way from 70 m. They flash, tap the horn,
 `flow.js`: a pass closer than 0.95 m, at least 8 km/h faster than the other, gives wind on that side, a small opening of the view and a soft note. The count and the note both come from here. Each further pass within 9 s raises the note and shows one line, "3 clean passes". A touch ends the chain. Nothing else is counted.
 
 ## Riding feel
-The bike is a Honda CD 70: 72 cc, four gears, about 90 kg with fuel. `handling.js` holds its numbers and the maths, `ride.js` puts it on the road, `hand.js` shapes the hand, `road.js` gives the bumps, `camera.js` moves the view.
+The owner wants the touch of the old game (Masair): quick and simple, like other bike games. All numbers stand in the table `FEEL` at the top of `handling.js`, with the numbers of the old game beside them. Change one and ride.
 - The ride runs at 120 fixed steps a second. The picture is drawn between two steps.
-- The hand asks for a lean. The lean follows like a mass on a damped spring, slower at speed. The turn comes from the lean: yaw rate = g x tan(lean) / speed. Below 16 km/h the bar steers instead: speed x tan(bar) / 1.206 m. So line, lean and view always agree.
-- The bar first turns a little the other way, then into the turn. A bike with a still hand stands up by itself.
-- Braking and turning share one circle of grip (0.75 dry). With this grip the lean stops at 37 degrees; the footrest scrapes from 34.
-- Speed comes from engine, gears, air, slope and weak drum brakes. Each gear change is a short dip. Full throttle gives 76 km/h on the flat; 60 is an easy cruise.
-- Both wheels read the road under them: patches, joints of bridges, rough edges. The springs, the bar, the view and the sound follow. Nothing shakes at random.
-- One curve for thumbs, tilt, keys and gamepad: a small dead zone, fine near the middle, quick to let go. Keys grow over a quarter of a second.
-- The head stays nearly level and the bike leans under it: a sixth of the lean, 5 degrees at most. The eye moves 6 cm to the side at most, and looks at most 5 degrees into the turn, all without overshoot. From the saddle the bike is drawn tipping round a line just below the bars, so the hands stay under the eye.
+- The hand tips the bike, the tip pushes it to that side, and it runs straight again by itself. Lean and line come from one number. The bar turns with the hand; there is no counter steering.
+- The bike follows a bend by itself; about 0.4 of it is left for the rider while the hand steers. A bend leans the bike a little.
+- The edge of the road holds the bike: with the key held into a kerb it rides on beside it, 0.2 to 0.3 m away. A knock or a hit can still throw it there.
+- The engine pulls at once and falls away toward the top speed. Each gear change is a dip of 0.13 s and then a small extra push. Brakes bite at once, with a clear dive.
+- Both wheels read the road under them: patches, joints of bridges, rough edges. The springs, the bar, the view and the sound follow.
+- One curve for thumbs, tilt and gamepad: a small dead zone, fine near the middle. A key counts in full after 0.06 s.
+- The bar and the tank move first, the eyes follow a moment later. The head stays nearly level: a sixth of the lean, 5 degrees at most, and 6 cm to the side at most.
 - `rig.glance(x, y)` turns the head: 100 degrees to each side, 15 up or down, starting softly and arriving softly: half of the way after 0.25 s, 90 percent after 0.54 s, and 90 percent of the way back after 0.66 s. A tap of 0.1 s looks about 30 degrees to the side. The one head turn seen in Cafe Racer videos (to the road, at the start of a ride) has half after 0.24 s and 90 percent after 0.70 s. The bike keeps its line. It works in the saddle view only.
-- The neck gives way a little to pull, brake and joints. `pindi-motion` = `less` in the page memory, or the setting of the phone, makes it calmer. `pindi-buzz` = `off` stops the vibration of a phone.
-- Hidden help: a soft pull along the road only with a still hand, a little brake before a hard hit at low speed, a little room at the kerb. It never works against the hand.
-- Cars go past the bike. Motorbikes and rickshaws keep it company.
+- The neck gives way a little to pull, brake and joints. `pindi-motion` = `less` in the page memory, or the setting of the phone, makes it calmer.
+- A bike that crosses a road at low speed brakes a little before a wall right ahead.
 
-### Numbers (`node tools/feel.mjs`)
-| | before | now | real |
+| | old game | simulation (till 25 December) | now |
 |---|---|---|---|
-| lean, quick hand at 50 km/h | 210 degrees/s, no counter turn of the bar | 48 degrees/s, two thirds of the lean after 0.32 s, bar first 3.8 degrees the other way | 0.3 to 0.5 s, bar the other way first |
-| 0 to 60 km/h | 2.2 s | 14.4 s | 13 to 17 s |
-| top speed | 130 km/h | 76 km/h | 74 by GPS, 85 on the clock |
-| stop from 40 km/h | 3 m | 12 m | 12 to 15 m |
-| stop from 50 km/h | 5 m | 19 m | 19 to 23 m, drums |
-| stop from 60 km/h | 7 m | 27 m | 26 to 32 m, drums |
-| circle radius at 10, 20 km/h | 2.8 m, 2.6 m | 1.8 m, 4.3 m | 1.9 m, 4 to 5 m |
-| circle radius at 40, 60 km/h | 7 m, 16 m | 18 m, 49 m | 17 to 22 m, 45 to 60 m |
-| lean in these circles | 15, 30, 33, 33 degrees | 25, 36, 35, 30 degrees | 24, 36, 34, 29 for the new circles |
-| view in a lane change at 30, 50, 70 km/h: roll | 3.7, 3.6, 3.6 degrees | 2.4, 2.5, 3.4 degrees | |
-| the same: how fast the view turns | 106, 76, 59 degrees/s | 26, 16, 17 degrees/s | |
-| the same: eye to the side | 42 cm | 4 to 5 cm | |
-| view in a turn round: roll, eye | 12.8 degrees, 57 cm | 4.1 degrees, 6 cm | |
-| one lane over at 30, 50, 70 km/h | 4.9 s at each | 3.6, 2.6, 2.4 s | 2 to 4 s |
-
-Before, a circle at 60 km/h pulled 1.7 g with a lean that holds only 0.65 g. The line and the lean did not belong together.
-
-Real values: GPS runs and clock pictures of a CD 70 (docs/BIKE.md), the lean from tan(lean) = speed x yaw rate / g, stopping distances and circles calculated for drum brakes, 1.206 m between the axles and a grip of 0.75. No measured stopping distance or turning circle of a CD 70 was found.
+| key to the first movement | same picture | same picture | same picture |
+| two thirds of the lean, 50 km/h | 0.10 s | 0.32 s | 0.11 s |
+| place to the side 1 s after a key of 0.35 s, 50 km/h | 2.9 m | 0.8 m | 2.4 m |
+| one lane over at 40 to 60 km/h | | 2.5 to 3 s | 0.8 s |
+| 0 to 50 km/h | | about 10 s | 3.8 s |
+| stop from 50 km/h | | 19 m | 8.6 m |
+| top speed | 200 km/h | 76 km/h | 79 km/h |
+| view in a lane change at 50 km/h: roll, eye | 14 degrees | 2.5 degrees, 4 cm | 2.6 degrees, 4 cm |
 
 ## On one wheel
-`wheelie.js`, called from `ride.js`. Input: hold Space or Shift, a gamepad button, or the quick thumb pull (UI).
-- Keyboard (`input.keys`): the bike keeps the balance itself. Space alone lifts the wheel at 12 to 50 km/h and it floats at 25 degrees; with the up arrow it floats at 34. It never throws the rider. Letting go or the down arrow brings it down softly. Space held too early lifts as soon as the speed is there; after a landing it needs a new press.
-- The wheel lifts from 12 to 50 km/h: the rider drops to the gear that pulls, kicks the clutch and the note jumps. A true 72 cc bike does this only in first or second gear, to about 36; riders press the key at 45, so the game allows it. The gear stays in while the wheel is up.
-- Slower or faster, every press still gives one short pull: the front comes up 2 to 3 degrees below 12 km/h, 4.5 above 50, and drops with a small nod. Below 12 a held key lifts the wheel as soon as the speed is there; above 50 it needs a new press.
-- The bike is a slow pendulum over its rear wheel. More throttle lifts, the brake and a closed throttle lower. Round 25 degrees everything is slower, so it floats. Full throttle all the time goes past it and falls backwards after about 2.5 s.
-- The bike wants to tip to one side a little; a light touch holds it.
-- The view takes about half of the tip, so the road stays in the picture. The fork hangs out and the engine note rises.
-- Landing: a chirp, a dive of the fork, a small shake. Landing crooked shakes the bars. Falls set to gentle: too far back comes down hard, without a fall.
-- One line shows the distance and the longest one for 3 seconds, from 12 m on. A fall does not count. `pindi-wheelie` keeps the longest.
+`wheelie.js`, called from `ride.js`. Hold Space or Shift, a gamepad button, or the quick thumb pull (UI).
+- The front comes up at any time and speed, also from a stop with the throttle: 20 degrees after 0.2 s, then 25, or 30 with the throttle open. It stays up as long as the key is held, and the engine never dies: it gets at least 0.45 of the throttle.
+- Half of the steering is left. Nobody is thrown. Let go or brake: down in 0.7 s, with a chirp and a dive of the fork.
+- A standing bike without throttle only bobs.
+- The view takes about half of the tip, so the road stays in the picture.
+- One line shows the distance and the longest one for 3 seconds, from 12 m on. `pindi-wheelie` keeps the longest.
 - People on the pavement look, and a child or a young man may wave (`crash.cheer()`, city/life.js).
 
 ## Checks
@@ -95,9 +79,9 @@ Real values: GPS runs and clock pictures of a CD 70 (docs/BIKE.md), the lean fro
 - `node tools/traffic_test.mjs --behind`: the rider goes 40, 60 and 76 km/h, crawls, stops in the lane, brakes hard and turns through openings. No vehicle may run into the bike. `--only=40,60` keeps to some speeds; it prints who passed whom.
 - `node tools/ends_test.mjs 0 rush`: the rider stands near a closed end. Fails when a vehicle appears or vanishes within 180 m, jumps, touches another one, or waits longer than 45 s.
 - `node tools/openings_test.mjs waris rush`: vehicles turn round in the ordinary openings, with the rider at the kerb, or passing with `--ride`. Fails on overlaps, a wheel off the asphalt, a jump, a touch of the rider, a wait over 45 s, or when nobody turns.
-- `node tools/wheelie_test.mjs`: a good hand, keys only, full throttle, three ways down, a crooked landing, gentle mode.
+- `node tools/wheelie_test.mjs`: up at every speed from 0 to 76 km/h, held, let go, braked, pressed again and again, and steered.
 - `node tools/view_test.mjs`: how calm the view is in lane changes and a turn round, and the look to the side.
-- `node tools/feel.mjs`: the numbers of the table above against the real bike. `node tools/delay.mjs`: time from a key to the picture.
+- `node tools/feel.mjs`: engine, brakes, one key, one lane over, a held key at the edge, a knock. `node tools/delay.mjs`: time from a key to the picture.
 - `node tools/turn_test.mjs`: circles, held keys, against the traffic, every opening, wild low-speed riding, on the drawn ground without a browser. `tools/turn_live.mjs` does it with real keys and takes pictures. `tools/ride.mjs` rides all 43 km and turns by hand at both ends.
 - `flock /tmp/pindi-gpu.lock node tools/traffic_live.mjs --level=rush --secs=45 [--dir=south] [--night]`: the real game with frame times, draws and pictures in `shots/traffic/`.
 

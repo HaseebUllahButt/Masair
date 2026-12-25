@@ -40,7 +40,7 @@ export async function createStreet(ctx, { ground, ride }) {
         if ((seed & 15) === 0) continue;
         const flip = seed < 0 ? -1 : 1;
         m4.scale(one.set(flip * (.77 + ((seed>>>5)&15)*.014),
-          .63 + ((seed>>>11)&31)*.018, flip * (.74 + ((seed>>>18)&15)*.016)));
+          .84 + ((seed>>>11)&31)*.005, flip * (.84 + ((seed>>>18)&15)*.01)));
         one.set(1,1,1);
       }
       for (const im of near ? s.near : [s.far]) if (im.count < im.instanceMatrix.count) im.setMatrixAt(im.count++, m4);

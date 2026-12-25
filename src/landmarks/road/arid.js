@@ -1,7 +1,7 @@
 // The gate of Arid Agriculture University, north 7110, right: brick piers, a wide tiled roof with the white name board, the brick wall, the second gate,
 // the great purple flower pot in its yellow frame and the trees cut into steps. Shape from street pictures of April and September 2026 and an older photo of the gate.
 import { L, mat, night, fence, windows, round, WARM } from './parts.js';
-const BRICK = mat(L.BRICK, 0xb4604a), CAP = mat(L.CONCRETE, 0xcfc6b6), TILE = mat(L.SHEET, 0xb0503f), CREAM = mat(L.PLASTER, 0xece7da), IRON = mat(L.METAL, 0x23282a), GREEN = mat(L.LEAF, 0x5c8a3c), YEL = mat(L.METAL, 0xd9a92c), VIOLET = mat(L.LEAF, 0xa45fb0);
+const BRICK = mat(L.BRICK, 0xac604a), CAP = mat(L.CONCRETE, 0xcfc6b6), TILE = mat(L.SHEET, 0xb0503f), CREAM = mat(L.PLASTER, 0xece7da), IRON = mat(L.METAL, 0x23282a), GREEN = mat(L.LEAF, 0x5c8a3c), YEL = mat(L.METAL, 0xd9a92c), VIOLET = mat(L.LEAF, 0xa45fb0);
 const G = -9.4; // front of the gate; the service lane runs before it
 /** hipped roof: eaves a wide and b deep, flat ridge */
 function hip(F, u0, u1, v, d0, d1, h, m, inset = 1.7) { const m0 = (d0 + d1) / 2, a = u0 + inset, b = u1 - inset; F.face([[u0, v, d1], [u1, v, d1], [b, v + h, m0], [a, v + h, m0]], m); F.face([[u1, v, d0], [u0, v, d0], [a, v + h, m0], [b, v + h, m0]], m); F.face([[u1, v, d1], [u1, v, d0], [b, v + h, m0]], m); F.face([[u0, v, d0], [u0, v, d1], [a, v + h, m0]], m); F.box(u0, u1, v - .3, v, d0, d1, CREAM, ''); }
@@ -21,7 +21,7 @@ function second(F, lod) { // the smaller way in with its low red roof behind
 function build(F, lod) {
   main(F, lod); wall(F, -60, -26, lod); wall(F, -26, -6.8, lod); campus(F, lod); wall(F, 6.8, 15.9, lod); wall(F, 22.7, 27, lod); second(F, lod); if (lod > 1) return; pot(F, -11.5, -.7, lod); for (const u of [-6.4, 6.4, 17.5]) steps(F, u, -.65, lod);
   F.paving(-26, 27, G, -5.4, mat(L.PAVE, 0xb7a994), .04, 5); F.paving(-3.8, 3.8, -16.6, G, mat(L.PAVE, 0xa79c8d), .04, 5); if (lod) return;
-  F.fine(() => { for (const u of [-24, -21, -18, -15, 9, 12, 25]) round(F, u, G + .8, [[.35, 0], [.62, .35], [.55, .8], [.05, 1.05]], 12, u % 2 ? GREEN : mat(L.LEAF, 0xb7a83a)); });
+  F.fine(() => { for (const u of [-24, -21, -18, -15, 9, 12, 25]) round(F, u, G + .8, [[.35, 0], [.52, .14], [.62, .38], [.61, .62], [.48, .84], [.27, .98], [.02, 1.04]], 14, u % 2 ? GREEN : mat(L.LEAF, 0xb7a83a)); });
 }
 /** the college block that stands among the trees. Place and width from OpenStreetMap; its look is a guess, the pictures show only roofs between crowns */
 function campus(F, lod) {

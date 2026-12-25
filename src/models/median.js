@@ -86,27 +86,31 @@ function crown(k,x,y,z,r,h,n){
 }
 function hedge(){
   const k=kit();
-  // Unequal clumps with a dusty crown and a dark skirt. Leave earth between roots.
-  const shades=[0x797849,0x5a612f,0x999061,0x687038,0x777044];
-  for(const [i,[x,z,r,h]] of [[-.03,-1.47,.27,.51],[.12,-1.14,.17,.33],
-    [-.08,-.38,.24,.39],[.04,.67,.27,.61],[-.11,1.28,.19,.32]].entries()){
-    for(const j of [-1,1]){
-      const g=new T.IcosahedronGeometry(1), p=g.attributes.position;
-      for(let n=0;n<p.count;n++){
-        const u=p.getX(n),v=p.getY(n),w=p.getZ(n);
-        const rough=1+.14*Math.sin(u*4+w*7+v*6+i*11+j);
-        g.attributes.normal.setXYZ(n,u,v,w);
-        p.setXYZ(n,x+j*.063+r*.84*u*rough, h*(.42+.53*v)*rough*(j>0?.78:1),
-          z+j*.13+w*r*1.13*rough);
+  // Broad sprays share a root. Overlapping leaves hide the inner stems.
+  const leaves=[0x5d653b,0x76794a,0x999058,0x697044,0x85804f];
+  const roots=[[-.02,-1.53,.44,.39],[.03,-.92,.53,.55],[-.03,-.29,.38,.30],
+    [.02,.74,.56,.45],[-.02,1.37,.50,.60]];
+  for(const [i,[x,z,r,h]] of roots.entries()){
+    for(let j=0;j<11;j++){
+      const a=2.4*j+i*4.1, dx=Math.cos(a), dz=Math.sin(a);
+      const spread=.61+.37*Math.sin(j*4.3+i), reach=h*(.95-.43*spread);
+      const point=(d,t,w)=>[x+.3*dx*d-dz*w,t,z+r*dz*d+dx*w];
+      const stem=(d,t,D,T,w)=>k.quad(point(d,t,-w),point(d,t,w),
+        point(D,T,w*.35),point(D,T,-w*.35),0x80674a);
+      if(j>=9){
+        stem(0,0,.71*spread,h*.70,.013);
+        stem(.71*spread,h*.70,spread,h*(j===9?1:.8),.007);
+        continue;
       }
-      k.geo(g,shades[(i+(j>0?2:0))%5]);
+      stem(0,0,spread*.76,reach*.87,.022);
+      for(const side of [-1,0,1]){
+        const d=spread*(side?.86:1), y=reach*(side?.82:1);
+        const w=side*.105;
+        k.quad(point(d*.29,y*.26,0),point(d*.70,y*.84,w-.085),
+          point(d,y,w),point(d*.74,y*.64,w+.086),leaves[(i+j+side+1)%5]);
+      }
     }
   }
-  for(const [x,y,z] of [[0,.23,.08],[.04,.24,1.67],[-.02,.16,-1.28]])
-    k.rod([x,0,z],[x,y,z],.027,0x705940,4);
-  crown(k,0,.23,.08,.34,.44,15);
-  crown(k,.04,.24,1.67,.25,.52,12);
-  crown(k,-.02,.16,-1.28,.32,.51,11);
   return k.finish();
 }
 function planter(){
