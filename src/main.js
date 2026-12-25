@@ -1,3 +1,4 @@
+import { metroStream } from './core/metro.js';
 import * as THREE from 'three';
 import { createCtx } from './core/ctx.js';
 import { buildRoute } from './core/route.js';
@@ -23,6 +24,17 @@ async function start() {
   const progress = (n, stage) => { if (stage == null) mark(n); window.rideLoad.show(n, stage); };
   window.rideLoad.quality(quality.level);
   progress(10);
+  const streamed = !q.has('shot') && !q.has('bare');
+  const line = streamed ? metroStream(ctx) : null;
+  if (!q.has('bare')) ctx.cars = new Promise(resolve => {
+    const worker = new Worker(new URL('./ride/fleet-worker.js',import.meta.url),{type:'module'});
+    worker.onmessage = ({data}) => {
+      if (data.count) window.rideLoad.show(28+Math.round(22*data.count/data.total));
+      if (data.cars) { worker.terminate(); mark('cars'); resolve(data.cars); }
+    };
+    worker.onerror = e => { console.warn('Local vehicle build', e.message); worker.terminate(); resolve(null); };
+    worker.postMessage(null);
+  }).catch(() => null);
   let started;
   ctx.started = new Promise(resolve => { started = resolve; });
   const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()];
@@ -44,14 +56,16 @@ async function start() {
 
   // ---- the rider ----
   const saved = test || q.has('s') ? null : savedPlace(), s0 = saved ? saved.s : q.has('s') ? route.toLoop(q.get('dir') ?? 'north', +q.get('s')) : route.toLoop('north', 160);
-  const ride = new Ride(route, s0), bike = buildBike(ctx); scene.add(bike.root);
+  const ride = new Ride(route, s0);
   const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved && Math.abs(saved.lat) < P.w / 2 - 0.4 ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
+  const metroJob = line?.initial(P);
   if (!test) ctx.startPos = { x: P.x, z: P.z };
   if (!test && !q.has('s')) keep.where = () => ({ s: ride.s, lat: ride.lat }); // any reload goes on from here
   const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
   ctx.models = modelsMod?.MODELS ?? null;
   const cityJob = cityMod?.createCity?.(ctx).catch(e => { window.rideLoad.fail(); console.error('city', e.stack ?? e); });
+  const bike = buildBike(ctx); scene.add(bike.root);
   const ix = await index, S = ix.chunkSize;
   const first = ix.chunks.map(id => {
     const [i,j] = id.split('_').map(Number);
@@ -70,20 +84,41 @@ async function start() {
   // ---- the world ----
   const ground = await groundJob; ctx.ground = ground; ground.on('add', () => { ctx.sunRig.soon = 6; });
   ground.update(ride.pos, 300, true);
-  progress(55);
+  progress(48);
   if (!test) await new Promise(requestAnimationFrame);
   // The city worker can lay out the streets while the page builds the Metro.
   let city = null, tickN = 0; const metro = [];
   mark("metro");
-  if (metroMod?.buildMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
-  mark("metro-built");
-  const cullMetro = () => { for (const [o, c, r] of metro) o.visible = Math.hypot(c.x - ride.pos.x, c.z - ride.pos.z) - r < (o.name === 'concrete' ? quality.view * 1.25 : quality.view * 0.7); };
+  function register(o) {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    if (o.isInstancedMesh) o.boundingSphere ?? o.computeBoundingSphere();
+    else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const sphere = (o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).clone().applyMatrix4(o.matrixWorld);
+    metro.push([o, sphere.center, sphere.radius]);
+  }
+  if (metroMod?.buildMetro) {
+    const g = metroJob ? await metroJob : metroMod.buildMetro(await ctx.loadMap('metro'),ctx);
+    scene.add(g); ctx.metro=g; g.updateMatrixWorld(true); g.traverse(register);
+  }
+  mark('metro-built');
+  const cullMetro = () => {
+    for (const [o,c,r] of metro) {
+      const d = Math.hypot(c.x-ride.pos.x,c.z-ride.pos.z)-r, lod=o.userData.lod;
+      o.visible = d < (o.name==='concrete'?quality.view*1.25:quality.view*.7)
+        && (lod == null || lod === (d<130?0:d<370?1:2));
+    }
+  };
   // Traffic only needs the ground and Metro. Build its collision shapes while
   // the city worker plans nearby blocks and the ground worker fills the view.
-  const trafficJob = EXTRAS['./ride/traffic.js']().then(m => { mark("traffic"); return m.createTraffic(ctx,{ride,ground,route,rig}); }).then(t => { mark("traffic-built"); return t; })
+  const trafficJob = EXTRAS['./ride/traffic.js']().then(m => { mark("traffic"); return m.createTraffic(ctx,{ride,ground,route,rig}); }).then(t => { mark("traffic-built"); progress(64); return t; })
     .catch(e => { window.rideLoad.fail(); console.error('traffic',e); });
-  const fill = setInterval(() => ground.update(ride.pos, 300, true), 16);
-  progress(60);
+  const fill = setInterval(() => {
+    ground.update(ride.pos, 300, true);
+    const ready = first.reduce((sum,[,id]) => sum + Number(!!ground.live.get(id)?.done),0);
+    if(first.length) window.rideLoad.show(52 + Math.floor(10*ready/first.length));
+  }, 16);
+  progress(52);
   city = await cityJob;
   ctx.city = city;
   const sky = ctx.materials.city?.userData.uniforms?.uSky;
@@ -93,7 +128,7 @@ async function start() {
   const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
     if (f === 'createTraffic') { extras.push([f,await trafficJob]); continue; }
     if (f === 'createHills') { extras.push([f,await hills]); continue; }
-    if (f === 'createLake' && !test && P.z > -7600) {
+    if (f === 'createLake' && streamed && P.z > -7600) {
       // The lake is invisible until z=-8550. Avoid building its woods at the start.
       let pending = false;
       extras.push(['approach', { update() {
@@ -133,7 +168,10 @@ async function start() {
   let lit = -1; const daylight = () => { const f = ctx.time.fade; if (f === lit) return; if ((f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; };
   function frame(dt, moving) {
     ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); const s = rig.render(); ui?.update(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || ui?.menu.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
-    if (tickN++ % 20 === 0) cullMetro(); if (!test && tickN > 90 && tickN % 5 === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', 1); // the other sky is painted bit by bit, ready for the N key
+    if (window.__ready) line?.update(ride.pos, o => {
+      register(o); traffic?.crash.world.add(o); cullMetro();
+    });
+    if (tickN++ % 10 === 0) cullMetro(); if (!test && tickN > 90 && tickN % 5 === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', 1); // the other sky is painted bit by bit, ready for the N key
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
     if (choosing) checkStart();
@@ -149,8 +187,9 @@ async function start() {
   progress(90);
   if (!test) await new Promise(requestAnimationFrame);
   await shaders;
-  progress(95);
-  for (let i = 0; i < (test ? 4 : 2); i++) frame(0.016, false);
+  progress(94);
+  if (!test) await new Promise(requestAnimationFrame);
+  for (let i = 0; i < (test ? 4 : 2); i++) { frame(0.016, false); mark("draw"+i); if (!test && !i) { progress(98); await new Promise(requestAnimationFrame); } }
 
   mark("drawn");
   const G = window.__game = { get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
