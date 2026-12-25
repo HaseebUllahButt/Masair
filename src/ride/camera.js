@@ -55,7 +55,7 @@ export class RideRig {
   capture(o) {
     const r = this.ride, v01 = clamp(r.v / VMAX, 0, 1); let i = 0;
     for (const x of [r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal + r.lift, this.look, this.cpitch + r.lift * 0.32, this.croll + r.lift * 0.2 + (r.flow?.roll ?? 0) * 0.005, this.fov, 0, this.jx, this.jy, this.bars + r.wob * 0.85, r.wheelAngle, this.t, this.vib,
-      (0.35 + this.revs) * (0.6 + 0.4 * r.throttle) * (this.calm ? 0.4 : 1), r.v, this.chase.x, this.chase.y, this.chase.z, this.chaseLook.x, this.chaseLook.y, this.chaseLook.z, this.revs, r.bump, r.foot, r.wheelie.a, r.wheelie.fork, r.dive, r.heave ?? 0, this.neck, -(r.sus.f - r.sus.yf) * 0.7, r.throttle, this.eye, this.gx, this.gy, st.squeeze, this.lever]) o[i++] = x;
+      (0.35 + this.revs) * (0.6 + 0.4 * r.throttle) * (this.calm ? 0.4 : 1), r.v, this.chase.x, this.chase.y, this.chase.z, this.chaseLook.x, this.chaseLook.y, this.chaseLook.z, this.revs, r.bump, r.foot, r.wheelie.a, r.wheelie.fork, r.dive, r.heave ?? 0, this.neck, -(r.sus.f - r.sus.yf) * 0.7, r.throttle, this.eye, this.gx, this.gy, r.st.squeeze, this.lever]) o[i++] = x;
   }
   sync(snap = false) { this.tick(0, snap); this.capture(this.b); this.a.set(this.b); this.alpha = 1; this.acc = 0; }
   /** input = { steer, throttle, brake } or a function called every step */
