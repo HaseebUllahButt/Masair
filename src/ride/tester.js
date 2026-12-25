@@ -1,7 +1,7 @@
 // The rider of the tests: looks well ahead, weaves through the gaps like a good player and holds the speed it
 // is asked for. Used by ?bench=1 in main.js and by tools/traffic_test.mjs and traffic_live.mjs; not part of the game.
-import { H, clamp, latSpeedLimit } from './handling.js';
-import { TURN } from './ride.js';
+import { clamp } from './handling.js';
+import { handFor } from './ride.js';
 
 const NX = 25, NK = 45; // places across the road, steps ahead
 export class Tester {
@@ -22,12 +22,11 @@ export class Tester {
   }
   /** steering, throttle and brake for one step of the bike */
   input() {
-    if (this.n++ % 3 === 0) this.plan(); const r = this.ride, P = r.path, p = P.at(r.s + 4, this.p), v = Math.max(r.v, 1), m = this.D.me[this.D.main], top = latSpeedLimit(v) * 0.6; let lat = r.lat, side = r.st.latVel, k0 = 0;
+    if (this.n++ % 3 === 0) this.plan(); const r = this.ride, v = Math.max(r.v, 1), m = this.D.me[this.D.main], R = m.on ? this.D.roads[this.D.main] : r.path, s = m.on ? m.s : r.s; r.hand.raw = true;
     // the line is one of the traffic lanes: beside a lay-by they do not follow the middle of the road, as the bike does by itself
-    if (m.on) { const R = this.D.roads[this.D.main], o = R.at(m.s, this.a), h = P.at(r.s, this.b); lat = (r.pos.x - o.x) * o.rx + (r.pos.z - o.z) * o.rz; side += v * Math.sin(h.a - o.a); k0 = R.at(m.s + 4, this.a).k - p.k; }
-    const need = (p.k * H.cornerLoad + k0) * v * v / H.leanGrip, want = clamp(1.2 * (this.line - lat) - 0.4 * side, -top, top), steer = clamp(Math.atan(need) / H.maxLean + (want - side) * 0.35, -1, 1);
-    let k = 0; for (let d = 0; d <= 60; d += 6) k = Math.max(k, Math.abs(P.at(r.s + d, this.p).k)); const go = Math.min(this.want, Math.sqrt(11 / Math.max(k, 1e-4))), dv = go - r.v, hold = (H.rollDrag * v + 9.81 * Math.sin(r.pitch) * H.gradeFactor) / (H.engineAccel * Math.max(0.05, 1 - (v / H.topSpeed) ** 2));
-    return { steer, throttle: dv > -0.3 ? clamp(hold + dv * 1.5, 0.01, 1) : 0, brake: dv < -0.8 ? Math.min(1, -dv * 0.3) : 0 };
+    const o = R.at(s, this.a), lat = (r.pos.x - o.x) * o.rx + (r.pos.z - o.z) * o.rz; let h = r.heading - o.a; h -= 2 * Math.PI * Math.round(h / (2 * Math.PI)); const want = clamp((this.line - lat) * 0.9 / Math.max(v, 4), -0.3, 0.3), k0 = R.at(s + v * 0.35, this.b).k;
+    let k = 0; for (let d = 0; d <= 60; d += 6) k = Math.max(k, Math.abs(R.at(s + d, this.p).k)); const go = Math.min(this.want, Math.sqrt(4 / Math.max(k, 1e-4))), dv = go - r.v;
+    return { steer: r.loose ? 0 : handFor(k0 + (want - h) / (0.6 * v), v), throttle: dv > -0.4 ? clamp(0.3 + dv, 0, 1) : 0, brake: dv < -0.9 ? Math.min(1, -dv * 0.4) : 0 };
   }
 }
 
@@ -36,7 +35,7 @@ export class Hand {
   constructor(ride, points, { speed = 4.2, reach = 2.8 } = {}) { Object.assign(this, { ride, pts: points, speed, reach, i: 0, done: false }); }
   input() {
     const { ride, pts, reach } = this, { x, z } = ride.pos; const far = i => Math.hypot(pts[i][0] - x, pts[i][1] - z); for (let i = this.i + 1; i < Math.min(pts.length, this.i + 7); i++) if (far(i) < far(this.i)) this.i = i; /* never back to a point that already lies behind */ while (this.i < pts.length - 1 && far(this.i) < reach) this.i++; const p = pts[this.i], d = Math.hypot(p[0] - x, p[1] - z); if (this.i === pts.length - 1 && d < reach) this.done = true;
-    let a = Math.atan2(p[1] - z, p[0] - x) - ride.heading; a -= 2 * Math.PI * Math.round(a / (2 * Math.PI)); const v = ride.v, kmax = Math.min(1 / TURN.radius, TURN.grip / Math.max(v * v, 0.1)), k = Math.abs(a) > 1.5 ? Math.sign(a) * kmax : 2 * Math.sin(a) / Math.max(d, 1); let steer = Math.sign(k) * Math.min(1, Math.abs(k) / kmax) ** 0.8; if (!ride.loose && Math.abs(a) > 0.3) steer = Math.sign(a);
+    let a = Math.atan2(p[1] - z, p[0] - x) - ride.heading; a -= 2 * Math.PI * Math.round(a / (2 * Math.PI)); const v = ride.v, k = Math.abs(a) > 1.5 ? Math.sign(a) * 0.5 : 2 * Math.sin(a) / Math.max(d, 1), steer = handFor(k, v); ride.hand.raw = true;
     const go = Math.abs(a) > 0.5 ? Math.min(this.speed, 3.6) : this.speed, dv = go - v; return { steer, throttle: dv > 0 ? Math.min(1, 0.25 + dv * 0.5) : 0, brake: dv < -0.6 ? Math.min(1, -dv * 0.3) : 0 };
   }
 }

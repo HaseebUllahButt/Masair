@@ -1,0 +1,36 @@
+// The front wheel in the air. The bike is a slow pendulum over its rear wheel: the throttle lifts, the brake lowers, and
+// the higher it stands the less throttle it needs. Round the sweet spot everything goes slower, so it floats and stays calm.
+// Come down straight and it is only a chirp of the tyre; come down crooked and the bars shake; lean too far back and you fall.
+import { WHEEL } from '../models/hero.js';
+import { clamp, follow } from './handling.js';
+
+// A 72 cc bike lifts its wheel only in first or second gear, with a kick of the clutch and a pull at the bars.
+export const LIFT = { on: false, from: 3.3, to: 10, sweet: 0.44, over: 1.12 }; // speeds in m/s, angles in radians
+const KEY = 'pindi-wheelie', AX = WHEEL.rear[2]; // the rear wheel stands this far behind the middle of the bike
+export class Wheelie {
+  constructor(ride) { Object.assign(this, { ride, a: 0, w: 0, power: 0, up: false, was: 0, length: 0, time: 0, top: 0, roll: 0, phase: 0, best: +(typeof localStorage === 'undefined' ? 0 : localStorage.getItem(KEY)) || 0, show: 0, last: null, fork: 0 }); }
+  reset() { this.a = this.w = this.power = this.roll = this.fork = 0; this.up = false; this.ride.wheelUp = false; }
+  /** one step; gives back the hand that is left for the road */
+  step(dt, input) {
+    if (!LIFT.on) return input; this.kick = Math.max(0, (this.kick ?? 0) - dt * 2.4); this.ride.st.hold = this.up; // the gear stays in while the wheel is up
+    const r = this.ride, ask = !!input.wheelie, fresh = ask && !this.was; this.was = ask; this.fork = follow(this.fork, this.up ? 1 : 0, 9, dt); this.show -= dt;
+    if (!this.up) { if (!(fresh || (ask && this.wish > 0)) || r.v > LIFT.to) { this.wish = 0; return input; } // a pull just before the speed is there still counts for a moment
+      this.wish = fresh ? 1.2 : this.wish - dt; if (r.v < LIFT.from || input.throttle < 0.3 || Math.abs(r.leanTotal) > 0.3 || r.touching > 0) return input; this.up = r.wheelUp = true; this.kick = 1; r.st.clutch = 0; this.a = 0.004; this.w = 0.85; this.power = 0.8; this.length = this.time = this.top = this.roll = 0; this.wish = 0; this.phase = r.at; }
+    this.power = follow(this.power, input.throttle, 5, dt); const calm = Math.exp(-(((this.a - LIFT.sweet) / 0.15) ** 2)), fast = 1 - 0.25 * clamp((r.v - 14) / 13, 0, 1);
+    // lift by the engine, weight of the bike (less the further it stands over its wheel), the sweet spot, the brake, the air
+    let f = ask ? 5.2 * fast * this.power - 4.1 * (1 - this.a / 0.98) - (LIFT.sweet - this.a) * -2.6 * calm : -4.6 - this.a * 2; f -= input.brake * 9; this.w += (f - this.w * (2.0 + 6 * calm)) * dt; this.w = clamp(this.w, -2.6, 1.6); this.a += this.w * dt;
+    this.time += dt; this.length += r.v * dt; this.top = Math.max(this.top, this.a);
+    // a little work for the hands: the bike wants to tip to one side, slowly, and a light touch holds it
+    this.phase += dt; const sway = 0.07 * Math.sin(this.phase * 1.3) + 0.05 * Math.sin(this.phase * 0.71 + 2); this.roll += (this.roll * 1.1 + sway + input.steer * 0.95 - this.rollV() * 0.2) * dt; if (Math.abs(input.steer) < 0.05) this.roll *= Math.exp(-dt * 1.5); this.roll = clamp(this.roll, -0.45, 0.45);
+    if (this.a > LIFT.over && this.w > -0.2) { const n = this.length; this.end(n); r.crash?.looped(this.a, this.w); return input; }
+    if (this.a <= 0) { this.land(); return input; }
+    return { ...input, steer: clamp(input.steer * 0.3 + this.roll * 0.35, -0.6, 0.6), throttle: Math.min(input.throttle, 1) * 0.95, brake: input.brake * 0.45, coast: 0.15 };
+  }
+  rollV() { return this.roll; }
+  land() {
+    const r = this.ride, hit = clamp(-this.w / 2.4, 0.1, 1), skew = Math.abs(this.roll) + Math.abs(r.st.lean) * 0.6; this.end(this.length); r.bumpV -= 0.5 + 1.5 * hit; r.st.shake = Math.max(r.st.shake, 0.08 + 0.26 * hit); r.audio?.land?.(hit); if (skew > 0.2 && this.ride.v > 4) r.kick(Math.sign(this.roll || r.st.lean || 1), clamp((skew - 0.12) * 2.2, 0.25, 0.95)); this.roll = 0;
+  }
+  end(length) { const best = length > this.best; this.up = this.ride.wheelUp = false; this.a = this.w = 0; this.last = { length, time: this.time, top: this.top }; if (length < 12) return; this.record = best; if (best) { this.best = length; try { localStorage.setItem(KEY, length.toFixed(1)); } catch { /* no memory: only for this ride */ } } this.show = 3.2; this.ride.flow?.say(`${Math.round(length)} m on one wheel` + (best ? ', your longest' : `, longest ${Math.round(this.best)} m`)); }
+  /** the bike turns round the ground under its rear wheel: how far its middle moves back and up */
+  shift(a) { return [AX * (1 - Math.cos(a)), AX * Math.sin(a)]; }
+}

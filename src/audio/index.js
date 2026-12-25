@@ -60,6 +60,8 @@ export function createAudio() {
     },
     // touches and falls (src/ride/crash.js); silent until the sound has started
     touch(power, kind) { mix?.falls.touch(power, kind); },
+    /** the front wheel lands after a wheelie */
+    land(power) { mix?.falls.land(power); },
     crash(type, power) { mix?.falls.crash(type, power); },
     thud(power, what) { mix?.falls.thud(power, what); },
     scrape(metal, body) { mix?.falls.scrape(metal, body); },

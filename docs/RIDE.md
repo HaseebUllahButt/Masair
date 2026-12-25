@@ -10,12 +10,15 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - Each driver follows the one in front, looks for a freer line, shows the indicator, checks the space and moves one lane at a time. A driver who cannot get across gives up after a second.
 - Vans, coaches and HiAces stop at the bus stops of the map. Rickshaws stop at the kerb for passengers. Nobody stops in the middle of the road.
 - At a lay-by the road grows to the left. Traffic keeps to the three through lanes, 10.2 m wide (`lanesOf()` in drivers.js). All driver places are measured on these lanes, so `ride.lat` and `drivers.me[].lat` differ by up to 2.3 m there.
+- The speeds in `mix.js` are averages in traffic. `pace()` turns them into free speeds: cars 1.65 times in the city and 1.2 on the lake road, fast motorbikes 1.2. So cars go past a rider at 40 to 50 km/h. In a full city street a rider at 60 still passes some of them. Slow vehicles keep left and leave the lane beside the median open.
+- Drivers from behind keep clear of a rider who crawls, brakes hard, stands in a lane, or crosses the road: the strip the bike will cover in the next 1.4 s counts as taken (`m.lo`, `m.hi`), also while it still comes out of an opening.
+- At the two closed ends, vehicles turn round through the last opening while the rider is within 200 m of it (`arc()`, `canTurn()`, `around()`). Before a driver starts, the whole way round is played forward against everybody near. Farther away they come and go at the end of the road, out of sight.
 - `move()` has the last word: no step into a taken place. A row of vehicles must leave 1.9 m free (`WAY`).
 
 ## Turning and riding anywhere
 - `ride.js` holds a true place, direction and speed on the ground. Two states share them:
-  - With the help (`loose` false): the old calm feel along one carriageway, with the traffic (`dir` 1) or against it (`dir` -1). The numbers are the same as before; a scripted hand gives the same path to the millimetre.
-  - By hand (`loose` true): steering bends the way of the bike itself. The smallest circle is 5.5 m across, at 14 km/h and 31 degrees of lean.
+  - With the help (`loose` false): calm riding along one carriageway, with the traffic (`dir` 1) or against it (`dir` -1).
+  - By hand (`loose` true): steering bends the way of the bike itself. A full circle is 3.6 m across at 10 km/h and 5 m at 15 km/h.
 - The help lets go when the hand steers over 0.75 for 0.1 to 0.4 s below 29 km/h. The engine waits in that moment, so full throttle does not push the bike out of the turn.
 - The help takes over again when the hand is still and the bike points along a road, either way. Crossing a road stays straight.
 - By hand the bike reads its height from the drawn ground. Kerbs, walls, fences, lamps, trees, people and vehicles are solid (`crash.solid()`). Up to 20 km/h into a wall or kerb is a soft bump and a stop, faster is a fall.
@@ -37,20 +40,56 @@ Drivers see a rider who comes the wrong way from 70 m. They flash, tap the horn,
 `flow.js`: a pass closer than 0.95 m, at least 8 km/h faster than the other, gives wind on that side, a small opening of the view and a soft note. The count and the note both come from here. Each further pass within 9 s raises the note and shows one line, "3 clean passes". A touch ends the chain. Nothing else is counted.
 
 ## Riding feel
-- Top speed is 130 km/h. `H.topSpeed` is 38.6 m/s, and the drag holds the bike at 36. The rest of the handling is unchanged.
-- Five gears. Each change gives a dip in the sound and a small nod.
-- The view opens from 68 to 82 degrees with speed. The wind is matched to the same top speed.
+The bike is a Honda CD 70: 72 cc, four gears, about 90 kg with fuel. `handling.js` holds its numbers and the maths, `ride.js` puts it on the road, `hand.js` shapes the hand, `road.js` gives the bumps, `camera.js` moves the view.
+- The ride runs at 120 fixed steps a second. The picture is drawn between two steps.
+- The hand asks for a lean. The lean follows like a mass on a damped spring, slower at speed. The turn comes from the lean: yaw rate = g x tan(lean) / speed. Below 16 km/h the bar steers instead: speed x tan(bar) / 1.206 m. So line, lean and view always agree.
+- The bar first turns a little the other way, then into the turn. A bike with a still hand stands up by itself.
+- Braking and turning share one circle of grip (0.75 dry). With this grip the lean stops at 37 degrees; the footrest scrapes from 34.
+- Speed comes from engine, gears, air, slope and weak drum brakes. Each gear change is a short dip. Full throttle gives 76 km/h on the flat; 60 is an easy cruise.
+- Both wheels read the road under them: patches, joints of bridges, rough edges. The springs, the bar, the view and the sound follow. Nothing shakes at random.
+- One curve for thumbs, tilt, keys and gamepad: a small dead zone, fine near the middle, quick to let go. Keys grow over a quarter of a second.
+- The head stays nearly level and the bike leans under it: a sixth of the lean, 5 degrees at most. The eye moves 6 cm to the side at most, and looks at most 5 degrees into the turn, all without overshoot. From the saddle the bike is drawn tipping round a line just below the bars, so the hands stay under the eye.
+- `rig.glance(x, y)` turns the head: 100 degrees to each side, 15 up or down, in a quarter of a second. The bike keeps its line. It works in the saddle view only.
+- The neck gives way a little to pull, brake and joints. `pindi-motion` = `less` in the page memory, or the setting of the phone, makes it calmer. `pindi-buzz` = `off` stops the vibration of a phone.
+- Hidden help: a soft pull along the road only with a still hand, a little brake before a hard hit at low speed, a little room at the kerb. It never works against the hand.
+- Cars go past the bike. Motorbikes and rickshaws keep it company.
+
+### Numbers (`node tools/feel.mjs`)
+| | before | now | real |
+|---|---|---|---|
+| lean, quick hand at 50 km/h | 210 degrees/s, no counter turn of the bar | 48 degrees/s, two thirds of the lean after 0.32 s, bar first 3.8 degrees the other way | 0.3 to 0.5 s, bar the other way first |
+| 0 to 60 km/h | 2.2 s | 14.4 s | 13 to 17 s |
+| top speed | 130 km/h | 76 km/h | 74 by GPS, 85 on the clock |
+| stop from 40 km/h | 3 m | 12 m | 12 to 15 m |
+| stop from 50 km/h | 5 m | 19 m | 19 to 23 m, drums |
+| stop from 60 km/h | 7 m | 27 m | 26 to 32 m, drums |
+| circle radius at 10, 20 km/h | 2.8 m, 2.6 m | 1.8 m, 4.3 m | 1.9 m, 4 to 5 m |
+| circle radius at 40, 60 km/h | 7 m, 16 m | 18 m, 49 m | 17 to 22 m, 45 to 60 m |
+| lean in these circles | 15, 30, 33, 33 degrees | 25, 36, 35, 30 degrees | 24, 36, 34, 29 for the new circles |
+| view in a lane change at 30, 50, 70 km/h: roll | 3.7, 3.6, 3.6 degrees | 2.4, 2.5, 3.4 degrees | |
+| the same: how fast the view turns | 106, 76, 59 degrees/s | 26, 16, 17 degrees/s | |
+| the same: eye to the side | 42 cm | 4 to 5 cm | |
+| view in a turn round: roll, eye | 12.8 degrees, 57 cm | 4.1 degrees, 6 cm | |
+| one lane over at 30, 50, 70 km/h | 4.9 s at each | 3.6, 2.6, 2.4 s | 2 to 4 s |
+
+Before, a circle at 60 km/h pulled 1.7 g with a lean that holds only 0.65 g. The line and the lean did not belong together.
+
+Real values: GPS runs and clock pictures of a CD 70 (docs/BIKE.md), the lean from tan(lean) = speed x yaw rate / g, stopping distances and circles calculated for drum brakes, 1.206 m between the axles and a grip of 0.75. No measured stopping distance or turning circle of a CD 70 was found.
 
 ## Checks
 - `node tools/traffic_test.mjs --level=rush --min=5 --seed=1 --from=100`: a rider weaves through; fails on overlaps, kerbs, sudden appearances, long jams, a push into the rider, or when nobody changes lane or stops. About 10 s. Run levels and seeds side by side. `--park` keeps the bike standing at the kerb. The lay-bys are at `--from=25808` and `--from=29324`.
 - `node tools/traffic_test.mjs --wrong`: the rider turns round by hand every 30 s and rides against the traffic.
+- `node tools/traffic_test.mjs --behind`: the rider goes 40, 60 and 76 km/h, crawls, stops in the lane, brakes hard and turns through openings. No vehicle may run into the bike. `--only=40,60` keeps to some speeds; it prints who passed whom.
+- `node tools/ends_test.mjs 0 rush`: the rider stands near a closed end. Fails when a vehicle appears or vanishes within 180 m, jumps, touches another one, or waits longer than 45 s.
+- `node tools/view_test.mjs`: how calm the view is in lane changes and a turn round, and the look to the side.
+- `node tools/feel.mjs`: the numbers of the table above against the real bike. `node tools/delay.mjs`: time from a key to the picture.
 - `node tools/turn_test.mjs`: circles, held keys, against the traffic, every opening, wild low-speed riding, on the drawn ground without a browser. `tools/turn_live.mjs` does it with real keys and takes pictures. `tools/ride.mjs` rides all 43 km and turns by hand at both ends.
 - `flock /tmp/pindi-gpu.lock node tools/traffic_live.mjs --level=rush --secs=45 [--dir=south] [--night]`: the real game with frame times, draws and pictures in `shots/traffic/`.
 
 - `flock /tmp/pindi-gpu.lock node tools/bench.mjs --kmh=130 --clear [--night] [--dir=south --s=6800]`: true average and top speed, frame times, time of the graphics card, and for each late frame what ran in it. `--clear` keeps the lane beside the median free. Without it the rider weaves.
 - `src/ride/tester.js` is the rider of all these tests. It looks 4 seconds ahead and holds the asked speed where the road allows it. It is loaded only by the tests.
 
-## Measured at a true 80, 110 and 130 km/h (laptop, high, 1920 x 1080, clear lane)
+## Measured with the older, faster bike at a true 80, 110 and 130 km/h (laptop, high, 1920 x 1080, clear lane)
 - North 900, north 5600 and south 6800, by day and night: 18 runs, 10,800 frames, 4 late ones of 33 ms. All 4 came from the first Urdu place name on the screen; `hud.js` now prepares the names while loading. After that: 0 late in 2,644 frames.
 - The graphics card needs 10 to 12 ms a frame, at worst 16 ms. The limit is 16.7.
 

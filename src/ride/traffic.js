@@ -88,7 +88,7 @@ export async function createTraffic(ctx, { ride, route }) {
         if (lamps > 0.02 && c.d2 < 26000) { const r = c.bike ? 0.6 : 1; pool[w++] = x + fx * (c.size[2] / 2 + 6.5); pool[w++] = y; pool[w++] = z + fz * (c.size[2] / 2 + 6.5); pool[w++] = 0.62 * lamps * r; pool[w++] = 0.5 * lamps * r; pool[w++] = 0.31 * lamps * r; pool[w++] = 6.5; pool[w++] = x - fx * (c.size[2] / 2 + 0.9); pool[w++] = y; pool[w++] = z - fz * (c.size[2] / 2 + 0.9); pool[w++] = (0.16 + 0.5 * c.glow) * lamps; pool[w++] = 0.012 * lamps; pool[w++] = 0.006 * lamps; pool[w++] = 2.6; }
       }
       pool.length = w; if (w) ctx.pools?.set('traffic', pool); else if (T.pooled) ctx.pools?.set('traffic', null); T.pooled = w > 0;
-      fleet.done(); blobs.count = n; blobs.instanceMatrix.needsUpdate = true; glow.count = g; glow.instanceMatrix.needsUpdate = true; if (glow.instanceColor) glow.instanceColor.needsUpdate = true; flow.draw(); crash.update(moving ? dt : 0);
+      fleet.done(); blobs.count = n; blobs.instanceMatrix.needsUpdate = true; glow.count = g; glow.instanceMatrix.needsUpdate = true; if (glow.instanceColor) glow.instanceColor.needsUpdate = true; flow.draw(); crash.update(moving ? dt : 0); crash.cheer(ride.wheelUp);
     },
   };
   const ends = buildEnds(route); ctx.scene.add(ends); crash.world.add(ends); crash.traffic = T; T.bump = () => flow.bump(); return T;

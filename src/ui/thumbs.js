@@ -7,14 +7,14 @@
 // small pull down always slows the bike, also when it is still gathering speed. Letting go rolls off softly.
 // A quick pull down and up of the right thumb asks for a wheelie. While the wheel is up the thumb is the throttle
 // itself, half open where the pull ended: a little up lifts, a little down lowers. Far down or letting go ends it.
-import { H, clamp } from '../ride/handling.js';
+import { cruise, clamp } from '../ride/handling.js';
 
 export const T = {
   reach: 58, // CSS pixels from the middle to full steer, about 9 mm. Tight turns need full steer, so it must be easy
-  dead: 3, curve: 1.35,
+  dead: 3, curve: 1, // src/ride/hand.js shapes the hand for all inputs
   up: 0.2, down: 0.22, // m/s asked for per pixel
   turnBack: 5, // pixels the other way before it counts as a change of direction
-  top: 37, // m/s
+  top: 21.5, // m/s, a little over the top speed of the CD 70
   press: 0.35, walk: 5, // a still press on a standing bike sets off gently: after s, to m/s
   rollOff: 0.6, // seconds from full throttle to none after letting go
   flick: { ms: 380, down: 22, up: 32, settle: 130 }, // settle: ms in which the end of the pull is still found
@@ -80,7 +80,6 @@ export class Thumbs {
     if (b.still && (b.held += dt) > T.press) { b.want = T.walk; b.still = false; }
     const dv = b.want - v;
     if (b.want < 0.3 || dv < -0.4) { this.throttle = 0; this.brake = b.want < 0.3 && v < 0.5 ? (b.dir < 0 ? 1 : 0.4) : clamp(-dv * 0.17, 0, 1); return this; } // a pull down on a standing bike is the full brake: held, it walks the bike back from a kerb
-    const hold = (H.rollDrag * v + 9.81 * Math.sin(pitch) * H.gradeFactor) / (H.engineAccel * Math.max(0.05, 1 - (v / H.topSpeed) ** 2));
-    this.throttle = clamp(hold + dv * 0.5, 0.01, 1); this.brake = 0; return this;
+    this.throttle = clamp(cruise(v, pitch) + dv * 0.5, 0.01, 1); this.brake = 0; return this;
   }
 }

@@ -1,8 +1,9 @@
 // The rider's bike in the ride: the Honda CD 70 and its rider from src/models/hero.js, with live mirrors,
 // moving clocks, steering and hands. Forward is -Z, the origin is on the ground between the wheels.
 import * as THREE from 'three';
-import { buildHeroBike, buildHeroRider, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE } from '../models/hero.js';
+import { buildHeroBike, buildHeroRider, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
 
+const AXLE = WHEEL.rear[2]; // from the middle of the bike to the ground under its rear wheel
 const HEAD = new THREE.Vector3(...STEM); // a point on the steering axis
 
 /** at night the hands take only soft light from the lamps they pass and a faint glow from the clocks, not the bike's own headlight */
@@ -20,20 +21,20 @@ function leather(from) {
 }
 
 export function buildBike(ctx) {
-  const root = buildHeroBike(), rider = buildHeroRider(), get = n => root.getObjectByName(n), fork = get('fork'), wf = get('wheel_front'), wr = get('wheel_rear'), needles = [get('needle_speed')], mirrors = [get('mirror_left'), get('mirror_right')]; root.name = 'rider bike';
+  const root = buildHeroBike(), rider = buildHeroRider(), get = n => root.getObjectByName(n), fork = get('fork'), wf = get('wheel_front'), wr = get('wheel_rear'), needles = [get('needle_speed')], neutral = get('lamp_neutral'), mirrors = [get('mirror_left'), get('mirror_right')]; root.name = 'rider bike';
   const suit = rider.getObjectByName('suit'), gloves = rider.getObjectByName('gloves'), bones = JOINTS.map(j => rider.getObjectByName(j.name)), arms = JOINTS.map((j, i) => [j, bones[i]]).filter(([j]) => /hand|lower_arm/.test(j.name)), at0 = JOINTS.map(j => new THREE.Vector3(...j.start)); root.add(rider);
   gloves.material = leather(gloves.material);
   const live = ctx.quality.mirrors, WIDE = 384, TALL = 192, rears = live ? [1, -1].map(() => new THREE.WebGLRenderTarget(WIDE / 2, TALL, { type: THREE.HalfFloatType, samples: 2 })) : null; // one small picture for each mirror
   for (const m of mirrors) {
-    if (!m) continue; const s = m.userData.side; m.material = live ? new THREE.MeshBasicMaterial({ map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, toneMapped: false, fog: false }) : new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.03, metalness: 1 }); m.userData.ghost = true;
+    if (!m) continue; const s = m.userData.side; m.userData.ghost = true; if (!live) continue; /* the model has a still picture in its mirrors */ m.material = new THREE.MeshBasicMaterial({ map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, toneMapped: false, fog: false });
     m.geometry = m.geometry.clone(); const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = uv.getX(i) * 2 - 1, y = uv.getY(i) * 2 - 1; uv.setXY(i, 0.5 - x * 0.48, 0.56 + y * 0.42); }
   }
   root.traverse(o => { if (o.isMesh) { o.castShadow = !mirrors.includes(o) && !/needle/.test(o.name); o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
-  const back = new THREE.PerspectiveCamera(38, 2, 0.3, 130); back.layers.enable(ctx.dynamicLayer); back.name = 'rear'; const ax = new THREE.Vector3(0, Math.cos(RAKE), Math.sin(RAKE)), q = new THREE.Quaternion(), v = new THREE.Vector3(), low = new THREE.Vector3(); let tick = 0, shown = 0, turn = 0, skip = null, mode = 'fp', loose = false;
+  const back = new THREE.PerspectiveCamera(38, 2, 0.3, 130); back.layers.enable(ctx.dynamicLayer); back.name = 'rear'; const ax = new THREE.Vector3(0, Math.cos(RAKE), Math.sin(RAKE)), q = new THREE.Quaternion(), v = new THREE.Vector3(), low = new THREE.Vector3(); let tick = 0, shown = 0, turn = 0, skip = null, mode = 'fp', loose = false, tilt = 0;
   const steer = angle => {
     fork.quaternion.setFromAxisAngle(ax, -angle); if (loose) return; q.setFromAxisAngle(ax, -angle);
     // hands stay on the grips; the forearm turns with them round the elbow end
-    for (const [j, b] of arms) { b.position.set(...j.start); if (/hand/.test(j.name)) { b.position.sub(HEAD).applyQuaternion(q).add(HEAD); b.quaternion.copy(q); } else { v.set(...j.end); if (mode === 'fp') { low.set(...j.start); low.x *= 1.22; low.y -= 0.17; low.z -= 0.02; const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position), len = d.length(), to = e.clone().sub(low).normalize(); b.quaternion.setFromUnitVectors(d.normalize(), to); b.position.copy(e).addScaledVector(to, -len); continue; } /* from the saddle: elbows low and close, so the road stays free */ const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position).normalize(); b.quaternion.setFromUnitVectors(d, e.sub(b.position).normalize()); } }
+    for (const [j, b] of arms) { b.position.set(...j.start); if (/hand/.test(j.name)) { b.position.sub(HEAD).applyQuaternion(q).add(HEAD); b.quaternion.copy(q); } else { v.set(...j.end); if (mode === 'fp') { low.set(...j.start); low.x *= 1.22; low.y -= 0.17; low.z -= 0.02; { const c = Math.cos(tilt), n = Math.sin(tilt), x = low.x, y = low.y - 0.7; low.x = x * c - y * n; low.y = 0.7 + x * n + y * c - 0.3 * Math.abs(n); } /* the body stays upright when the bike leans: so do its elbows */ const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position), len = d.length(), to = e.clone().sub(low).normalize(); b.quaternion.setFromUnitVectors(d.normalize(), to); b.position.copy(e).addScaledVector(to, -len); continue; } /* from the saddle: elbows low and close, so the road stays free */ const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position).normalize(); b.quaternion.setFromUnitVectors(d, e.sub(b.position).normalize()); } }
   };
   // a foot on the ground at walking speed: hip, knee and ankle of one leg, f = -1 left .. 1 right
   const legs = [-1, 1].map(sd => { const n = sd < 0 ? '_left' : '_right', at = k => JOINTS.findIndex(j => j.name === k + n), [a, b, c] = ['thigh', 'shin', 'foot'].map(at), hip = at0[a], knee = new THREE.Vector3(...JOINTS[a].end), ankle = new THREE.Vector3(...JOINTS[b].end); return { sd, a: bones[a], b: bones[b], c: bones[c], hip, knee, ankle, l1: hip.distanceTo(knee), l2: knee.distanceTo(ankle), d1: knee.clone().sub(hip).normalize(), d2: ankle.clone().sub(knee).normalize(), down: false }; }), to = new THREE.Vector3(), k0 = new THREE.Vector3(), out = new THREE.Vector3(), dir = new THREE.Vector3();
@@ -57,8 +58,8 @@ export function buildBike(ctx) {
     warm(on) { if (on) for (const o of [suit, gloves]) { o.visible = true; o.layers.enable(ctx.dynamicLayer); } else see(); },
     spin(a) { if (wf) wf.rotation.x = -a; if (wr) wr.rotation.x = -a; },
     pose(s, yaw, vib, lean) {
-      root.position.set(s.px, s.py + s.bump * 0.03, s.pz); root.rotation.set(s.pitch, yaw, -s.lean * lean); this.spin(s.wheel); steer(s.bars + vib * 0.001); stand(s.foot); fork.position.y = HEAD.y + s.bump * 0.02;
-      if (needles[0]) needles[0].rotation.z = DIAL_ANGLE(s.v * 3.6) + vib * 0.008;
+      const bk = AXLE * (1 - Math.cos(s.tip)), up = AXLE * Math.sin(s.tip); root.position.set(s.px - Math.cos(s.yaw) * bk, s.py + up + s.bump * 0.03 + s.heave, s.pz - Math.sin(s.yaw) * bk); if (mode === 'fp') { const m = -0.7 * Math.sin(s.lean); root.position.x -= Math.sin(s.yaw) * m; root.position.z += Math.cos(s.yaw) * m; } /* from the saddle the bike tips under the eye, round a line just below the bars, and not away from it */ root.rotation.set(s.pitch + s.tip + s.dive, yaw, -s.lean * lean); this.spin(s.wheel); tilt = s.lean * lean; steer(s.bars + vib * 0.001); stand(s.foot); fork.position.set(HEAD.x, HEAD.y + s.bump * 0.02, HEAD.z).addScaledVector(ax, -0.045 * s.fork + s.forkz); // the free wheel hangs down in its fork
+      if (needles[0]) needles[0].rotation.z = DIAL_ANGLE(s.v * 3.6 * 1.08) + vib * 0.008; /* the clock of a real 70 shows 8 % too much */ if (neutral) neutral.visible = s.v < 0.4 && !(s.throttle > 0.02);
     },
   };
 }

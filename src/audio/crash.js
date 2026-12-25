@@ -37,6 +37,8 @@ export function makeCrashSounds(context, output, noise, { nearby, exterior, wind
       tone('triangle', kind === 'kerb' ? 96 : 135, 48, 0.16 + 0.26 * p, 0.16, time);
       if (kind !== 'kerb') ring(0.05 + 0.07 * p, time);
     },
+    /** the front wheel comes back to the road: a chirp and a soft thump, no metal */
+    land(power, time = context.currentTime) { const p = clamp(power, 0, 1); burst('bandpass', 1500, 6, 0.07 + 0.13 * p, 0.008, 0.1 + 0.09 * p, time, 0.68); tone('sine', 92, 44, 0.12 + 0.22 * p, 0.15, time); },
     /** the hit that throws the rider */
     crash(type, power, time = context.currentTime) {
       const p = clamp(power, 0, 1);
