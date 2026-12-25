@@ -1,9 +1,9 @@
 // Keyboard, gamepad and phone. Everything ends up as steer (-1..1, right is +), throttle and brake (0..1) and
-// wheelie (0 or 1). The two thumbs are in src/ui/thumbs.js; the glass they touch is #touch, with nothing drawn on it.
+// wheelie (0 or 1). keys: the wheelie comes from the keyboard, so wheelie.js keeps the balance. The two thumbs are in src/ui/thumbs.js; the glass they touch is #touch, with nothing drawn on it.
 import { Thumbs } from '../ui/thumbs.js';
 import { Look } from '../ui/look.js';
 import { LIFT } from './wheelie.js';
-const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'd', ShiftLeft: 'w', ShiftRight: 'w' };
+const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'w', ShiftLeft: 'w', ShiftRight: 'w' };
 const NONE = () => ({ l: 0, r: 0, u: 0, d: 0, w: 0 });
 
 /** the throttle of a calm hand that brings the front to its balance point and keeps it there; w: the wheelie of the ride */
@@ -14,6 +14,10 @@ export class Input {
   constructor(on = {}) {
     this.on = on; this.live = this.open = false; this.k = NONE(); this.held = NONE(); // held: also counted while no ride is on
     this.thumbs = new Thumbs(); this.eyes = new Look(); this.q = this.e = 0; this.seen = [0, 0]; this.tilt = null; this.zero = null; this.pad = {};
+    // A press of Space that began in the ride belongs to the bike until it ends: it presses no button and scrolls nothing,
+    // also when a pause puts the focus on a button in between.
+    this.mine = false; const space = e => { if (e.code !== 'Space') return; if (e.type === 'keydown' && !e.repeat) this.mine = this.live; if (this.mine || this.live || !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)) e.preventDefault(); };
+    addEventListener('keydown', space, true); addEventListener('keyup', space, true);
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return; if (KEYS[e.code]) this.held[KEYS[e.code]] = 1; if (!this.live) return;
       if (KEYS[e.code]) { e.preventDefault(); if (!this.k[KEYS[e.code]]) { this.k[KEYS[e.code]] = 1; on.used?.('keys'); } return; } // also from a repeat: a key held since before the ride began counts
@@ -74,6 +78,6 @@ export class Input {
       this.press(g, 3, this.on.view); this.press(g, 9, this.on.pause); this.press(g, 2, () => this.on.horn?.(true), () => this.on.horn?.(false));
     }
     this.eyes.key = this.e - this.q; this.glance(this.eyes.read(g));
-    return { steer, throttle, brake, wheelie };
+    return { steer, throttle, brake, wheelie, keys: !!k.w };
   }
 }
