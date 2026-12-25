@@ -7,6 +7,7 @@ import { Crash } from './crash.js';
 import { Shape, Solid } from './solids.js';
 import { Drivers, KINDS, LEVELS, busStops, lanesOf } from './drivers.js';
 import { Fleet, fleetModels, prepareKind, unpackCars } from './fleet.js';
+export { fleetShaders } from './fleet.js';
 import { crossingCount, iqbalTraffic } from './iqbal.js';
 import { Flow } from './flow.js';
 import { buildEnds } from './ends.js';

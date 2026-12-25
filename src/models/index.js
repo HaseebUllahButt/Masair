@@ -5,7 +5,7 @@ import { large } from './large.js';
 import { median } from './median.js';
 import { bikes } from './bikes.js';
 import { cars } from './cars.js';
-import { entry } from './kit.js';
+import { entry, material } from './kit.js';
 import { buildPier, buildMetro, buildStation } from './metro.js';
 import { transport, bus } from './vehicle.js';
 export const MODELS = {
@@ -23,3 +23,5 @@ export const MODELS = {
   station: entry(22.6, 20, 62, () => buildStation()),
   metrobus: transport(2.55, 3.43, 18, (low) => bus(low)),
 };
+/** the shaders of the Metro and of the street, asked for before the first of their parts is there */
+export function modelShaders(shaders) { for (const n of ['concrete', 'body', 'stationGlass']) shaders.soon(material(n)); }

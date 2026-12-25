@@ -3,7 +3,7 @@
 import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
-import { packed, picture, repeated, stack, coming } from '../core/pictures.js';
+import { packed, repeated, stack, coming } from '../core/pictures.js';
 import { twoVersions } from './shared.js';
 
 const NOISE = /* glsl */`float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`;
@@ -127,7 +127,7 @@ const TILES = /* glsl */`
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
   const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
-  const one = (name, srgb) => coming(repeated(path(name), ctx.renderer, srgb, an)), four = (end, srgb, looks = an) => coming((async () => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, looks, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; })());
+  const one = (name, srgb) => coming(repeated(path(name), ctx.renderer, srgb, an)), four = (end, srgb, looks = an) => coming(stack(sz, ctx.renderer, srgb, looks, [0, 1, 2, 3].map(i => path('lay' + i + end))));
   const tar = coming(Promise.all([['asphalt', true], ['asphalt_nr']].map(([n, srgb]) => repeated(path(n), ctx.renderer, srgb, 1))).then(l => packed(ctx.renderer, ...l, an, ctx.shaders))), maps = [tar, one('wear'), four('', true), four('_nr', false, Math.min(an, 2))], [, wear, lay, layN] = maps;
 
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';

@@ -4,14 +4,13 @@ import * as THREE from 'three';
 import { picture, stack, coming } from '../core/pictures.js';
 import { twoVersions } from '../look/shared.js';
 import { signSheets } from './sheets.js';
+import { leafMaterial } from './trees.js';
 
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
-export const LAYERS = 36, ACROSS = 6;
+export const ACROSS = 6; // pictures in one row of a sheet
 
-/** cuts a sheet of 6 x 6 pictures into a stack */
-async function cut(name, size, srgb, renderer) {
-  const im = await picture(name), tile = im.width / ACROSS, t = await stack(size, LAYERS, renderer, srgb, Math.min(4, renderer.capabilities.getMaxAnisotropy()), (i, g) => g.drawImage(im, i % ACROSS * tile, Math.floor(i / ACROSS) * tile, tile, tile, 0, 0, size, size)); im.close(); return t;
-}
+/** a sheet of 6 x 6 pictures as a stack */
+const cut = (name, size, srgb, renderer) => stack(size, renderer, srgb, Math.min(4, renderer.capabilities.getMaxAnisotropy()), [name], ACROSS);
 
 /** the sheet of painted boards */
 async function flat(name, renderer) { const t = new THREE.Texture(await picture(name)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); return t; }
@@ -89,7 +88,7 @@ export async function cityMaterial(ctx) {
   // Material.clone JSON-encodes enumerable userData, including texture
   // pixels. Trees, people and birds explicitly share this object instead.
   Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true }); Object.defineProperty(m.userData, 'sheets', { value: sheets });
-  m.tiny = 'SKY GLASS'; twoVersions(m); ctx.shaders?.soon(m); await Promise.all([sheet, ...maps.map(u => u.ready)]); return m; // the shader is made while the pictures come
+  m.tiny = 'SKY GLASS'; twoVersions(m); const leaf = leafMaterial(m); Object.defineProperty(m.userData, 'leaf', { value: leaf }); ctx.shaders?.soon(m); ctx.shaders?.soon(leaf, 'many'); await Promise.all([sheet, ...maps.map(u => u.ready)]); return m; // the shader is made while the pictures come
 }
 
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;

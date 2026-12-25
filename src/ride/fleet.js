@@ -88,6 +88,31 @@ export function unpackCars(cars){
 // room for all kinds: points and corners of the bodies, then of the glass. The first kinds open the batch, the others come later into the same lists
 const ROOM = [208000, 480000, 15000, 15000];
 
+/** paint or glass of all vehicles. data = the picture with one row for each of them */
+function look(clear, data, lamps) {
+  const m = new THREE.MeshStandardMaterial({ name: clear ? 'glass' : 'body', vertexColors: true, roughness: clear ? 0.15 : 0.42, metalness: clear ? 0.18 : 0.13, side: THREE.DoubleSide, ...(clear ? { transparent: true, opacity: 0.64, depthWrite: false, forceSinglePass: true } : {}) });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.fleet = { value: data }; sh.uniforms.fleetLamps = lamps;
+    sh.vertexShader = `attribute vec4 part; uniform highp sampler2D fleet; varying vec4 vPart; varying vec4 vLamp;\n` + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+        int fi = int( getIndirectIndex( gl_DrawID ) ); vec4 f0 = texelFetch( fleet, ivec2( 0, fi ), 0 ), f1 = texelFetch( fleet, ivec2( 1, fi ), 0 ), f2 = texelFetch( fleet, ivec2( 2, fi ), 0 );
+        vPart = part; vLamp = f0; float cw = cos( f0.x ), sw = sin( f0.x ); if ( part.x > 4.5 && part.x < 5.5 ) objectNormal.yz = vec2( cw * objectNormal.y - sw * objectNormal.z, sw * objectNormal.y + cw * objectNormal.z );`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        if ( part.x > 4.5 && part.x < 5.5 ) { vec2 q = transformed.yz - part.yz; transformed.yz = part.yz + vec2( cw * q.x - sw * q.y, sw * q.x + cw * q.y ); }`)
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        { ivec2 at = ivec2( 0, int( getIndirectIndex( gl_DrawID ) ) ); if ( part.w > 0.0 ) vColor.rgb = texelFetch( fleet, at + ivec2( 1, 0 ), 0 ).rgb * part.w; else if ( part.w < 0.0 ) vColor.rgb = texelFetch( fleet, at + ivec2( 2, 0 ), 0 ).rgb * -part.w; }`);
+    // paint and glass have the same fragment shader, to the letter: the card makes the second one in 10 ms, not 100
+    sh.fragmentShader = `#undef OPAQUE\nuniform float fleetLamps; varying vec4 vPart; varying vec4 vLamp;\n` + sh.fragmentShader
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        if ( vPart.x < 0.5 ) roughnessFactor = vPart.w > 0.0 ? 0.24 : vPart.w < 0.0 ? 0.95 : roughnessFactor; else if ( vPart.x < 4.5 ) roughnessFactor = 0.21;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float t = vPart.x, e = 0.0; if ( t > 0.5 && t < 1.5 ) e = vLamp.w * 2.6; else if ( t > 1.5 && t < 2.5 ) e = fleetLamps * 0.6 + vLamp.y * 3.4; else if ( t > 2.5 && t < 3.5 ) e = max( vLamp.z, 0.0 ) * 4.5; else if ( t > 3.5 && t < 4.5 ) e = ( vLamp.z > 1.5 ? 1.0 : max( -vLamp.z, 0.0 ) ) * 4.5; totalEmissiveRadiance += vColor.rgb * e; }`);
+  };
+  m.tiny = 'SKY ROUND'; m.customProgramCacheKey = () => 'fleet' + clear; return m;
+}
+/** the shaders of the vehicles, asked for before the first of them is there */
+export function fleetShaders(shaders) { for (const clear of [false, true]) shaders.soon(look(clear, null, { value: 0 }), 'batch'); }
+
 export class Fleet {
   constructor(ctx, ids, max = 110) {
     this.ctx = ctx; this.group = new THREE.Group(); this.group.name = 'vehicles'; this.kinds = new Map(); this.free = []; this.max = max; this.sort = [];
@@ -108,6 +133,8 @@ export class Fleet {
     const first = this.kinds.values().next().value, anyClear = [...this.kinds.values()].find(k => k.clear >= 0); for (let i = 0; i < max; i++) { this.body.addInstance(first.ids[2]); this.body.setVisibleAt(i, false); if (anyClear) { this.glass.addInstance(anyClear.clear); this.glass.setVisibleAt(i, false); } this.free.push(max - 1 - i); }
     ctx.fleet = this; // the parked cars of the city (city/parked.js) use the same shapes
   }
+  /** also for the parked ones (city/parked.js), with their own data and lamps */
+  material(clear) { return look(clear, this.data, this.lamps); }
   /** puts the three forms of one kind into the batch */
   shape(k) {
     for (const [b, l] of [[this.body, [k.near.body, k.mid.body, k.far.body]], [this.glass, k.near.glass ? [k.near.glass] : []]]) { let v = b._nextVertexStart, i = b._nextIndexStart; for (const g of l) { v += g.attributes.position.count; i += g.index.count; } if (v > b._maxVertexCount || i > b._maxIndexCount) b.setGeometrySize(Math.max(v, b._maxVertexCount), Math.max(i, b._maxIndexCount)); } // ROOM was too small: works, but costs a stop
@@ -115,27 +142,6 @@ export class Fleet {
   }
   /** one more kind, after the start. news tells the parked ones (city/parked.js) */
   more(k) { this.shape(k); this.kinds.set(k.key ?? k.id, k); this.news++; }
-  material(clear) {
-    const m = new THREE.MeshStandardMaterial({ name: clear ? 'glass' : 'body', vertexColors: true, roughness: clear ? 0.15 : 0.42, metalness: clear ? 0.18 : 0.13, side: THREE.DoubleSide, ...(clear ? { transparent: true, opacity: 0.64, depthWrite: false, forceSinglePass: true } : {}) });
-    m.onBeforeCompile = sh => {
-      sh.uniforms.fleet = { value: this.data }; sh.uniforms.fleetLamps = this.lamps;
-      sh.vertexShader = `attribute vec4 part; uniform highp sampler2D fleet; varying vec4 vPart; varying vec4 vLamp;\n` + sh.vertexShader
-        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-          int fi = int( getIndirectIndex( gl_DrawID ) ); vec4 f0 = texelFetch( fleet, ivec2( 0, fi ), 0 ), f1 = texelFetch( fleet, ivec2( 1, fi ), 0 ), f2 = texelFetch( fleet, ivec2( 2, fi ), 0 );
-          vPart = part; vLamp = f0; float cw = cos( f0.x ), sw = sin( f0.x ); if ( part.x > 4.5 && part.x < 5.5 ) objectNormal.yz = vec2( cw * objectNormal.y - sw * objectNormal.z, sw * objectNormal.y + cw * objectNormal.z );`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
-          if ( part.x > 4.5 && part.x < 5.5 ) { vec2 q = transformed.yz - part.yz; transformed.yz = part.yz + vec2( cw * q.x - sw * q.y, sw * q.x + cw * q.y ); }`)
-        .replace('#include <color_vertex>', `#include <color_vertex>
-          { ivec2 at = ivec2( 0, int( getIndirectIndex( gl_DrawID ) ) ); if ( part.w > 0.0 ) vColor.rgb = texelFetch( fleet, at + ivec2( 1, 0 ), 0 ).rgb * part.w; else if ( part.w < 0.0 ) vColor.rgb = texelFetch( fleet, at + ivec2( 2, 0 ), 0 ).rgb * -part.w; }`);
-      // paint and glass have the same fragment shader, to the letter: the card makes the second one in 10 ms, not 100
-      sh.fragmentShader = `#undef OPAQUE\nuniform float fleetLamps; varying vec4 vPart; varying vec4 vLamp;\n` + sh.fragmentShader
-        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          if ( vPart.x < 0.5 ) roughnessFactor = vPart.w > 0.0 ? 0.24 : vPart.w < 0.0 ? 0.95 : roughnessFactor; else if ( vPart.x < 4.5 ) roughnessFactor = 0.21;`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          { float t = vPart.x, e = 0.0; if ( t > 0.5 && t < 1.5 ) e = vLamp.w * 2.6; else if ( t > 1.5 && t < 2.5 ) e = fleetLamps * 0.6 + vLamp.y * 3.4; else if ( t > 2.5 && t < 3.5 ) e = max( vLamp.z, 0.0 ) * 4.5; else if ( t > 3.5 && t < 4.5 ) e = ( vLamp.z > 1.5 ? 1.0 : max( -vLamp.z, 0.0 ) ) * 4.5; totalEmissiveRadiance += vColor.rgb * e; }`);
-    };
-    m.tiny = 'SKY ROUND'; m.customProgramCacheKey = () => 'fleet' + clear; return m;
-  }
   /** a place in the batch for vehicle c, with its own paint */
   take(c, rnd) {
     const id = c.kind.id;
