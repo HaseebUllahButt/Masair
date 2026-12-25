@@ -35,7 +35,7 @@ export class Tester {
 export class Hand {
   constructor(ride, points, { speed = 4.2, reach = 2.8 } = {}) { Object.assign(this, { ride, pts: points, speed, reach, i: 0, done: false }); }
   input() {
-    const { ride, pts, reach } = this, { x, z } = ride.pos; while (this.i < pts.length - 1 && Math.hypot(pts[this.i][0] - x, pts[this.i][1] - z) < reach) this.i++; const p = pts[this.i], d = Math.hypot(p[0] - x, p[1] - z); if (this.i === pts.length - 1 && d < reach) this.done = true;
+    const { ride, pts, reach } = this, { x, z } = ride.pos; const far = i => Math.hypot(pts[i][0] - x, pts[i][1] - z); for (let i = this.i + 1; i < Math.min(pts.length, this.i + 7); i++) if (far(i) < far(this.i)) this.i = i; /* never back to a point that already lies behind */ while (this.i < pts.length - 1 && far(this.i) < reach) this.i++; const p = pts[this.i], d = Math.hypot(p[0] - x, p[1] - z); if (this.i === pts.length - 1 && d < reach) this.done = true;
     let a = Math.atan2(p[1] - z, p[0] - x) - ride.heading; a -= 2 * Math.PI * Math.round(a / (2 * Math.PI)); const v = ride.v, kmax = Math.min(1 / TURN.radius, TURN.grip / Math.max(v * v, 0.1)), k = Math.abs(a) > 1.5 ? Math.sign(a) * kmax : 2 * Math.sin(a) / Math.max(d, 1); let steer = Math.sign(k) * Math.min(1, Math.abs(k) / kmax) ** 0.8; if (!ride.loose && Math.abs(a) > 0.3) steer = Math.sign(a);
     const go = Math.abs(a) > 0.5 ? Math.min(this.speed, 3.6) : this.speed, dv = go - v; return { steer, throttle: dv > 0 ? Math.min(1, 0.25 + dv * 0.5) : 0, brake: dv < -0.6 ? Math.min(1, -dv * 0.3) : 0 };
   }
