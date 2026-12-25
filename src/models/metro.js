@@ -65,6 +65,21 @@ function shaft(k,x,y,z,a,h,lod,index=0,painted=false) {
   }
 }
 
+// Continue the column diamonds up both arms and across the crosshead.
+function paintedHead(k, matrix){
+  const point=(x,y,z)=>V(x,y,z).applyMatrix4(matrix).toArray();
+  function diamond(x,y,z,w,h,col){
+    k.quad(point(x-w,y,z),point(x,y+h,z),point(x+w,y,z),point(x,y-h,z),col,'concrete');
+  }
+  for(const side of [-1,1]){
+    for(const sign of [-1,1]){
+      const arm=[[.29,-4.49],[.39,-4.08],[.57,-3.69],[.89,-3.34],[1.24,-3],[1.64,-2.68],[2.09,-2.41]];
+      arm.forEach(([x,y],i)=>diamond(x*sign,y,side*1.085,.22,.18,i%2?0xb59336:0x217550));
+    }
+    for(let i=-8;i<=8;i++)
+      diamond(i*.35,-1.94,side*1.225,.17,.19,i%2?0x22634b:0xa39136);
+  }
+}
 function head(k,lod){
   const box=(x,y,w,h,d,col)=>k.box(x,y,0,w,h,d,col,0,'concrete');
   if(lod===2){
@@ -123,7 +138,7 @@ function sweep(k,p,q,platform,lod,painted) {
     if(!lod){
       stripe(4.46,1.54,.048,zinc);
       stripe(4.46,1.12,.034,zinc);
-      const bars=painted?18:5;
+      const bars=painted?15:5;
       for(let j=0;j<bars;j++){
         const t=j/bars;
         const at=(f,y)=>p(4.46*side,y).map((v,i)=>v+(q(4.46*side,y)[i]-v)*f);
@@ -333,7 +348,9 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
         const px=xx+legs[0]*Math.cos(angle), pz=zz-legs[0]*Math.sin(angle);
         const h = riseAt(px, top, pz) + 0.55;
         shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,shamsabad(p));
-        heads.push(new T.Matrix4().makeRotationY(angle).setPosition(px,top,pz));
+        const matrix=new T.Matrix4().makeRotationY(angle).setPosition(px,top,pz);
+        heads.push(matrix);
+        if(!lod && shamsabad(p))paintedHead(k,matrix);
       } else {
         const span = stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50) ? 7 : 2.7;
         const lo = Math.min(-span,...legs)-.85, hi = Math.max(span,...legs)+.85;
@@ -450,7 +467,8 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
   const n=[36,18,10][lod], step=length/n, saddar=/Saddar/i.test(name);
   const roof=z=>saddar ? 14.85+1.65*Math.cos(Math.PI*2*z/length) :
     16.45-2.85*Math.cos(2.85*Math.PI*(z/length-.015))-2*z/length;
-  const C='concrete', G='stationGlass';
+  const C='concrete', sixth=/Sixth Road/i.test(name), G=sixth?'glass':'stationGlass';
+  const edge=sixth?0x930f29:ruby;
   if(saddar && access && !lod)saddarLetters(k);
   if(includeDeck)box(0,8.275,0,8.38,1.45,length,warm,0,C);
   if(lod===0){
@@ -468,20 +486,27 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
         box(s*7.83,8.94,z,.05,.89,.045,soot);
       }
     }
+    if(sixth && lod<2){
+      const z=s*length/2,h=roof(z);
+      quad([-7.64,9.54,z],[7.64,9.54,z],[7.64,h-.28,z],[-7.64,h-.28,z],0x386071,'glass');
+      box(0,h-.34,z,16.16,.68,.15,edge);
+    }
     const entrance=access?.find(([u])=>Math.sign(u)===s);
     const [offset,z0,width,riseHere,landingRise]=entrance??[s*9.6,-length/2+3,2,rise];
     for(let i=0;i<n;i++){
       const z=i*step-length/2,end=z+step,h=roof(z),j=roof(end);
       const face=(x,y,b,u,v,col,key)=>quad([x*s,y,z],[x*s,b,end],[x*s,v,end],[x*s,u,z],col,key);
       if(!entrance||Math.abs(z+step/2-z0)>step*.8)
-        face(7.64,9.54,9.54,h,j,lod===2?0x415b68:0x1e4053,lod===2?'body':G);
-      face(8,h-.68,j-.68,h,j,0xd92b34);
-      if(!lod && !saddar){
+        face(7.64,9.54,9.54,h,j,lod===2?0x415b68:sixth?0x386071:0x1e4053,lod===2?'body':G);
+      face(sixth?8.08:8,h-.68,j-.68,h,j,sixth?edge:0xd92b34);
+      if(!lod && !saddar && !sixth){
         // Recessed dark glass above eye level. Leave a clear band round the bus.
         face(7.56,12.85,12.85,h-.45,j-.45,0x15333d,G);
         face(8.01,h-.68,j-.68,h-.58,j-.58,0x76242c);
       }
-      quad([0,h,z],[s*8,h,z],[s*8,j,end],[0,j,end],ruby);
+      const e=sixth?8.08:8;
+      quad([0,h,z],[s*e,h,z],[s*e,j,end],[0,j,end],edge);
+      if(sixth && lod<2)quad([s*7.6,h-.68,z],[s*e,h-.68,z],[s*e,j-.68,end],[s*7.6,j-.68,end],edge);
       if(lod===2)continue;
       quad([0,h-.26,z],[s*8,h-.26,z],[s*8,j-.26,end],[0,j-.26,end],0xccc8c0);
       face(7.68,9.52,9.52,10.14,10.14,steel);
