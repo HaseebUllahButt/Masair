@@ -30,7 +30,7 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - Caught in a corner with the throttle on, the feet push the bike toward the road.
 - Inside, `ride.loose` says how the bike meets the world: beside measured kerbs, or free on the drawn ground. The rider does not feel it: steering, engine and brakes are the same code.
 - By hand the bike reads its height from the drawn ground. Kerbs, walls, fences, lamps, trees, people and vehicles are solid (`crash.solid()`). Up to 20 km/h into a wall or kerb is a soft bump and a stop, faster is a fall.
-- With the nose at a kerb, keep the throttle on and the feet walk the bike back and round. Holding the brake at a standstill walks it straight back.
+- With the nose at a kerb, keep the throttle on and the feet walk the bike back and round. Holding the brake at a standstill rolls the bike back anywhere, also on the open road: 8 km/h, and the bar steers it. After a stop with the brake still held it starts after half a second, a new press starts it at once. Something behind stops it until the next press.
 - `ride.s` and `ride.lat` stay for the map, the menu and the tests: metres along the loop, and metres right of the middle seen along the road. `ride.here(o, d)` gives the present carriageway, `ride.flow3(v)` the speed in the world.
 - The road is closed 5 m before each end of the map (`ends.js`). The bike rolls out in front of the barriers. The last opening before them is 24 m wide.
 - Openings come from `src/core/ground/turns.js`.

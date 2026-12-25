@@ -13,6 +13,7 @@ import { Ways } from './ways.js';
 export const VMAX = 21.4; // what the bike really reaches on the flat, 77 km/h
 const G = 9.81, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 export { handFor };
+const REVERSE = 2.2; // m/s backwards
 export const TURN = { across: 0.66, along: 0.42 }; // the angles to the road where the bike gets loose and where the road has it again
 // where the riding bike touches things: metres ahead of the middle, height, radius
 const FEET = [[0.66, 0.13, 0.085], [-0.64, 0.13, 0.085], [0, 0.13, 0.085], [0.6, 0.5, 0.2], [0, 0.5, 0.26], [-0.7, 0.5, 0.2], [0.32, 1.0, 0.4], [0, 1.0, 0.3]];
@@ -48,7 +49,7 @@ export class Ride {
   /** after a fall: beside the bike on this carriageway, looking the way the traffic goes */
   stand() { const st = this.st; this.wheelie.reset(); this.loose = false; this.dir = 1; Object.assign(st, newState()); this.hand.x = 0; this.wob = this.wobV = this.slip = this.st.bend = this.back = this.urge = this.gaze = this.foot = this.rest = this.cornerLean = this.nose = 0; this.fresh(); this.place(); }
   /** nothing is left of the ride before */
-  fresh() { this.out = this.caught = this.freeing = 0; this.rough = this.fight = this.lastSide = 0; }
+  fresh() { this.stuck = this.anew = false; this.went = 0; this.out = this.caught = this.freeing = 0; this.rough = this.fight = this.lastSide = 0; }
 
   update(dt, input) {
     this.throttle = input.throttle; this.brake = input.brake; if (this.crash?.lift > 0) input = this.crash.rise(dt, input); this.time += dt; const st = this.st, h = this.hand.step(input.steer, st.v, dt); input = { ...input, steer: h, bare: input.steer }; this.steer = h;
@@ -139,7 +140,7 @@ export class Ride {
     if (Math.abs(off) > 0.6) throttle *= clamp(1 - (st.v - 6) * 1.5, 0, 1); if (st.free < 0.5 && st.v > 2 && st.v < 12 && this.ahead2(dt) < 0.45 + st.v * 0.42 && !brake) { throttle = 0; brake = 0.55; }
     drive(st, throttle, brake, this.pitch, dt); this.backing(dt, input);
     let road = smoothstep(-1.5, 0, side); if (this.walk > 0) { road = 0; input = { ...input, steer: this.back > 0.05 ? -this.round : 0 }; }
-    this.curve(0, dt); steer(st, input.steer, dt, off, p.k * d, 99, 99, road); const go = st.v - this.back; this.heading += (this.back > 0.02 ? Math.tan(input.steer * B.bar) / B.wheelbase : st.bend) * go * dt;
+    this.curve(0, dt); steer(st, input.steer, dt, off, p.k * d, 99, 99, road); const go = st.v - this.back; this.heading += (this.back > 0.02 ? Math.tan(input.steer * B.bar) / B.wheelbase * (this.walk > 0 ? 1 : 0.6) : st.bend) * go * dt;
     const fx = Math.cos(this.heading), fz = Math.sin(this.heading), pos = this.pos; this.old.copy(pos); const u = this.out * this.outTo; pos.x += (fx * go - fz * this.slip - p.rx * u) * dt; pos.z += (fz * go + fx * this.slip - p.rz * u) * dt; st.latVel = 0; st.edgeHit = false; this.edge = 0; this.nose = Math.max(0, this.nose - dt);
     this.touchGround(dt); if (this.crash?.falling) return;
     // caught in a corner: the feet push the bike toward the road and along it
@@ -148,11 +149,11 @@ export class Ride {
   }
   /** free metres straight ahead, looked at ten times a second */
   ahead2(dt) { if ((this.lookT = (this.lookT ?? 0) - dt) > 0) return this.seen ?? 99; this.lookT = 0.1; const W = this.crash?.world; if (!W) return 99; const a = (this.la ??= new THREE.Vector3()), b = (this.lb ??= new THREE.Vector3()), c = Math.cos(this.heading), s = Math.sin(this.heading), y = this.pos.y; let m = 99; for (const h of [0.12, 0.6]) { a.set(this.pos.x + c * 0.7, y + h, this.pos.z + s * 0.7); b.set(a.x + c * 5, y + h, a.z + s * 5); m = Math.min(m, W.cast(a, b, false) * 5); } return (this.seen = m >= 5 ? 99 : m); }
-  /** nose at a kerb: hold the brake and walk the bike back */
-  backing(dt, input) { const ask = this.st.v < 0.05 && input.brake > 0.5 && (this.loose || this.nose > 0); this.hold = ask ? this.hold + dt : 0;
+  /** hold the brake at a standstill and the bike rolls back, everywhere: 8 km/h, the bar steers it. A new press starts it at once, a brake still held from the stop after a moment */
+  backing(dt, input) { const press = input.brake > 0.5, ask = this.st.v < 0.05 && press && !this.wheelUp && !(input.throttle > 0.15); if (!press) { this.anew = this.st.v < 0.3; this.stuck = false; } else if (this.hold > 0.45 && this.went > 0.5 && this.back < this.went * 0.6) this.stuck = true; if (this.stuck) this.st.v = this.hold = this.back = 0; /* something stands behind: the bike stays there until the next press */ this.hold = ask ? this.hold + (this.anew ? 6 : 1) * dt : 0;
     // the nose is stuck and the rider still wants to go: the feet walk the bike back and round, then it goes on
     this.wedge = this.loose && this.nose > 3.5 && input.throttle > 0.15 && this.st.v < 0.5 ? this.wedge + dt : Math.max(0, this.wedge - dt); if (this.wedge > 0.4 && !(this.walk > 0)) { this.walk = 1.5; this.wedge = 0; this.round = Math.abs(input.steer) > 0.3 ? Math.sign(input.steer) : -(this.crash?.last?.side ?? -1); } if (this.walk > 0) { this.walk -= dt; this.st.v = 0; }
-    this.back = follow(this.back, this.hold > 0.55 || this.walk > 0.2 ? 0.9 : 0, 5, dt); if (this.back < 0.01) this.back = 0; }
+    this.back = follow(this.back, this.walk > 0.2 ? 0.9 : this.hold > 0.45 ? REVERSE : 0, this.hold > 0.45 ? 3 : 8, dt); if (this.back < 0.01) this.back = 0; this.went = this.back; }
   /** height of the drawn ground under a point, or null */
   ground(x, z) { const W = this.crash?.world; if (!W || !W.parts.size) return undefined; const a = (this.ga ??= new THREE.Vector3()).set(x, this.level + 0.5, z), b = (this.gb ??= new THREE.Vector3()).set(x, this.level - 0.9, z), t = W.cast(a, b, false); return t >= 1 ? null : a.y - 1.4 * t; }
   /** solid things and the height of the ground */
