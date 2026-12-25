@@ -1,9 +1,11 @@
 // Hours of traffic without a browser: a scripted rider weaves through it on each level.
 //   node tools/traffic_test.mjs --level=normal [--min=5] [--seed=1] [--speed=22] [--from=0] [--clear: our lane stays empty] [--park: the bike only stands at the kerb]
-import { readFileSync, readdirSync } from 'fs';
+import { existsSync, readFileSync, readdirSync } from 'fs';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => (a.replace(/^--/, '') + (a.includes('=') ? '' : '=1')).split('='))), R = new URL('..', import.meta.url).pathname, J = f => JSON.parse(readFileSync(R + 'public/map/' + f));
 const [{ buildRoute }, { Drivers, busStops, lanesOf, WAY }, { Ride }, { Tester }] = await Promise.all(['src/core/route.js', 'src/ride/drivers.js', 'src/ride/ride.js', 'src/ride/tester.js'].map(f => import(R + f)));
 const route = buildRoute(J('route.json')), points = readdirSync(R + 'public/map/chunks').flatMap(f => J('chunks/' + f).points.filter(p => p.kind === 'bus_stop')), stops = busStops(route, points), roads = lanesOf(route), D = new Drivers(roads, { stops, seed: +(arg.seed ?? 1) * 77 }); D.level = arg.level ?? 'normal';
+// the game reads the stops from one small file: it must give the same stops as the map pieces
+if (existsSync(R + 'public/map/bus.json') && JSON.stringify(busStops(route, J('bus.json'))) !== JSON.stringify(stops)) { console.log('FAULTS: bus.json does not match the map pieces'); process.exitCode = 1; }
 const ride = new Ride(route, +(arg.from ?? 100)); ride.v = arg.park ? 0 : 10; if (arg.park) { ride.lat = 1.1 - ride.path.at(ride.s).w / 2; ride.place(); } D.locate(ride.pos.x, ride.pos.z, ride.v, ride.heading, true); const N = Math.round(+(arg.min ?? 5) * 60 * 40), dt = 1 / 40, cruise = +(arg.speed ?? 22);
 // corners of a vehicle in the world, and whether two of them meet
 const box = c => { const p = roads[c.road].at(c.s, {}), h = p.a + c.yaw, x = p.x + p.rx * c.lat, z = p.z + p.rz * c.lat; return { x, z, c: Math.cos(h), s: Math.sin(h), l: c.size[2] / 2, w: c.size[0] / 2, y: p.y }; };
