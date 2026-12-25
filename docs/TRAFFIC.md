@@ -123,6 +123,8 @@ The younger percentage is the remainder. The same model uses the same age and co
 
 Golden represents early morning before school traffic. Night represents the quieter hours after the evening peak.
 Density 1 means the previous normal setting. A factor sets the intended traffic level before checks for a free lane.
+For a CD 70, the assumed city cruising pace is around 40 km/h. Autos and smaller motorcycles stay close to that pace.
+The faster lake saloons aim for 74 to 80 km/h. Individual pace differences let some pass even near the rider's top speed.
 The city bike weight falls between the crowded photo sample and the much higher registration share.
 Fewer rickshaws, more large vehicles and wider gaps distinguish the open road.
 There are no reliable counts for these exact windows. The values give a repeatable starting point.
@@ -132,18 +134,18 @@ There are no reliable counts for these exact windows. The values give a repeatab
 | cd70 | 28 | 21 | 18 | 14 | 40 / 49 | 34 |
 | cg125 | 12 | 10 | 12 | 10 | 47 / 58 | 28 |
 | delivery | 2 | 5 | 1 | 2 | 42 / 50 | 19 |
-| auto | 8 | 6 | 0 | 0 | 31 / 31 | 39 |
+| auto | 8 | 6 | 0 | 0 | 35 / 35 | 39 |
 | qingqi | 0 | 0 | 0 | 0 | 28 / 28 | 40 |
 | mehran | 4 | 4 | 3 | 3 | 41 / 52 | 84 |
 | alto | 8 | 9 | 9 | 9 | 45 / 58 | 0 |
-| corolla | 5 | 7 | 9 | 9 | 50 / 67 | 12 |
-| oldcorolla | 3 | 3 | 3 | 3 | 46 / 60 | 100 |
-| city | 4 | 5 | 5 | 6 | 49 / 65 | 25 |
+| corolla | 5 | 7 | 9 | 9 | 52 / 78 | 12 |
+| oldcorolla | 3 | 3 | 3 | 3 | 47 / 64 | 100 |
+| city | 4 | 5 | 5 | 6 | 51 / 74 | 25 |
 | cultus | 3 | 3 | 3 | 3 | 44 / 56 | 0 |
-| civic | 3 | 4 | 5 | 6 | 50 / 68 | 6 |
+| civic | 3 | 4 | 5 | 6 | 53 / 80 | 6 |
 | wagonr | 2 | 2 | 2 | 2 | 42 / 55 | 18 |
-| swift | 2 | 3 | 5 | 6 | 48 / 64 | 0 |
-| haval | 3 | 5 | 9 | 11 | 49 / 66 | 0 |
+| swift | 2 | 3 | 5 | 6 | 49 / 70 | 0 |
+| haval | 3 | 5 | 9 | 11 | 52 / 78 | 0 |
 | bolan | 4 | 3 | 3 | 2 | 37 / 47 | 57 |
 | every | 2 | 2 | 3 | 3 | 39 / 51 | 0 |
 | ravi | 2 | 2 | 3 | 3 | 36 / 45 | 50 |
