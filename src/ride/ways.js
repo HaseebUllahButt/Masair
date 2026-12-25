@@ -6,10 +6,10 @@ const SLACK = [0.6, 0.4], HIGH = 2.4; // metres left of the line where the way t
 export class Ways {
   constructor(ride) {
     this.ride = ride; const { route } = ride, self = this; this.q = {}; this.w = {};
-    this.list = (route.ways ?? []).map(way => ({ P: way.path, side: way.side, lo: 0, hi: way.path.length, loop: false, way, prev: ride.pieces[way.side][1], next: ride.pieces[way.side][1], m: 0, /** the same place along the main road, for the map and the menu */ get edge() { return route.toLoop(way.dir, self.main(this, ride.frame === this ? ride.at : 0)); } }));
+    this.list = (route.ways ?? []).map(way => ({ P: way.path, side: way.side, lo: 0, hi: way.path.length - 2, loop: false, way, prev: ride.pieces[way.side][1], next: ride.pieces[way.side][1], m: 0, /** the same place along the main road, for the map and the menu */ get edge() { return route.toLoop(way.dir, self.main(this, ride.frame === this ? ride.at : 0)); } }));
   }
   /** metres along the main carriageway beside a place on the way */
-  main(f, at) { const w = f.way; return w.from + (w.to - w.from) * Math.min(1, Math.max(0, at / f.hi)); }
+  main(f, at) { const w = f.way; return w.from + (w.to - w.from) * Math.min(1, Math.max(0, at / f.way.path.length)); }
   /** follow the main road again, beside the place where the bike is */
   home(f) {
     const r = this.ride, w = f.way, P = r.route[w.dir], n = P.nearest(r.pos.x, r.pos.z, Math.max(0, w.from - 60), w.to + 60); this.take(r.pieces[w.side][1], r.route.toLoop(w.dir, n.s));
@@ -23,12 +23,18 @@ export class Ways {
   /** once per step, while the bike follows a road. Gives true when the road has changed */
   step() {
     const r = this.ride, f = r.frame; if (!f.loop && !f.way) return false;
-    if (f.way) { if (r.at > f.hi - 1 || r.at < 1) { this.spot(); this.home(f); return true; } const s = this.main(f, r.at); if (s > f.way.nose[0] + 12 && s < f.way.nose[1] - 12) return false; this.spot(); if (this.left(f) < SLACK[1]) { this.home(f); return true; } return false; }
+    if (f.way) { if (r.at > f.hi || r.at < 1.5) { this.spot(); this.home(f); return true; } const s = this.main(f, r.at); if (s > f.way.nose[0] + 12 && s < f.way.nose[1] - 12) return false; this.spot(); if (this.left(f) < SLACK[1]) { this.home(f); return true; } return false; }
     for (const g of this.list) {
       if (g.side !== f.side) continue; const s = r.route.side(r.at).s, w = g.way, fork = r.dir > 0 ? s > w.from && s < w.nose[0] + 8 : s < w.to && s > w.nose[1] - 8; if (!fork) continue;
-      this.spot(); g.m = g.P.nearest(r.pos.x, r.pos.z).s; if (g.m < 2 || g.m > g.hi - 2 || this.left(g) < SLACK[0]) continue; this.take(g, g.m); return true;
+      this.spot(); g.m = g.P.nearest(r.pos.x, r.pos.z).s; if (g.m < 3 || g.m > g.hi - 3 || this.left(g) < SLACK[0]) continue; this.take(g, g.m); return true;
     }
     return false;
+  }
+  /** where both roads share the asphalt the edge between them is no edge: the bike may cross it, up to the island (crash.js, edges) */
+  open(E) {
+    const r = this.ride, f = r.frame, far = (o, w) => { if (o.kind === 'open') o.at = Math.max(o.at, w / 2 + 1); };
+    if (f.way) { const s = this.main(f, r.at); if (s < f.way.nose[0] - 4 || s > f.way.nose[1] + 4) far(E.R, r.here(this.q).w); return; }
+    if (f.loop) for (const g of this.list) if (g.side === f.side) { const s = r.route.side(r.at).s, w = g.way; if (s > w.from && s < w.nose[0] - 4 || s > w.nose[1] + 4 && s < w.to) far(E.L, r.here(this.q).w); }
   }
   /** metres left of the right edge of the way */
   left(g) { const r = this.ride, { x, z } = r.pos; let m = g === r.frame ? r.at : g.m; const p = g.P.at(m, this.q); m += (x - p.x) * p.dx + (z - p.z) * p.dz; g.P.at(m, p); return p.w / 2 - ((x - p.x) * p.rx + (z - p.z) * p.rz); }

@@ -110,7 +110,7 @@ const sampled = new WeakMap();
 export function routeSamples(raw) { return sampled.get(raw); }
 export function buildRoute(route) {
   if (route.samples) {
-    const {north,south,loop,ways} = route.samples;
+    const {north,south,loop,ways} = route.samples; // links: plain numbers, no methods
     for (const path of [north,south,loop,...ways.map(w=>w.path)]) Object.setPrototypeOf(path,Path.prototype);
     return join(route.samples);
   }
@@ -128,7 +128,7 @@ export function buildRoute(route) {
   // second ways (tools/map/ways.mjs): from a fork to a merge, left of the main road. from and to are metres along the main road
   const ways = (route.ways ?? []).map(({ pts, ...w }) => ({ ...w, side: w.dir === 'south' ? 1 : 0, path: new Path(pts) }));
   const data = {
-    north, south, loop, ways, uturns: [{ pts: [north.at(n1), ...u1, south.at(s0)], raw: u1 }, { raw: u2 }], range, top, bottom,
+    north, south, loop, ways, links: route.links ?? [], uturns: [{ pts: [north.at(n1), ...u1, south.at(s0)], raw: u1 }, { raw: u2 }], range, top, bottom,
   };
   sampled.set(route,data);
   return join(data);

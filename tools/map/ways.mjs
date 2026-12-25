@@ -19,6 +19,8 @@ const WAYS = [
   { id: 'chandni-s', name: 'Chandni Chowk', dir: 'south', replaces: ['264419810'], nose: [16258, 16916], rows: [
     [16192, -3.4, 3.4, 1], [16258, .55, 4.4, 1], [16300, 1.4, 5.6, 2], [16340, 1.1, 5.4, 2], [16440, 1.1, 5.4, 2], [16480, 1.6, 6.6, 2], [16516, 1.9, 7.4, 2], [16560, 2.4, 9, 3], [16740, 2.4, 9, 3], [16790, 2.0, 7.2, 2], [16845, 1.5, 6, 2], [16868, .95, 4.7, 1], [16916, .5, 4.1, 1], [16986, -3.2, 3.2, 1]] },
 ];
+// Short roads below the deck from one way to the other, where people turn round. Seen on Google's 2026 picture south of the crossing.
+const LINKS = [{ id: 'chandni-turn', from: 'chandni-n', to: 'chandni-s', s: 4840, w: 10 }];
 const at = (rows, s) => { let i = 0; while (i < rows.length - 2 && s > rows[i + 1][0]) i++; const a = rows[i], b = rows[i + 1], t = smooth(a[0], b[0], s); return { gap: a[1] + (b[1] - a[1]) * t, w: a[2] + (b[2] - a[2]) * t, lanes: s < (a[0] + b[0]) / 2 ? a[3] : b[3] }; };
 
 const ways = WAYS.map(d => {
@@ -32,6 +34,10 @@ const ways = WAYS.map(d => {
   const r2 = v => Math.round(v * 100) / 100, pts = raw.filter((_, i) => i % 2 === 0 || i === raw.length - 1).map(r => [r2(r.x), r2(r.y), r2(r.z), r2(r.w), r.lanes, 'road']);
   return { id: d.id, name: d.name, dir: d.dir, from: s0, to: s1, nose: d.nose, replaces: d.replaces, pts };
 });
+
+const links = LINKS.map(l => { const b = buildRoute({ lines: file.lines, ways }).ways, A = b.find(w => w.id === l.from), B = b.find(w => w.id === l.to), m = route[A.dir].at(l.s, {}), p = A.path.at(A.path.nearest(m.x, m.z).s, {}), n = B.path.nearest(p.x + p.rx * 34, p.z + p.rz * 34), q = B.path.at(n.s, {}), r = v => Math.round(v * 100) / 100;
+  // it starts and ends in the lane beside the island, so that no asphalt lies twice
+  const a = [p.x + p.rx * (p.w / 2 - .4), p.y, p.z + p.rz * (p.w / 2 - .4)], c = [q.x + q.rx * (q.w / 2 - .4), q.y, q.z + q.rz * (q.w / 2 - .4)], N = 12, pts = []; for (let i = 0; i <= N; i++) pts.push(a.map((v, k) => r(v + (c[k] - v) * i / N))); return { id: l.id, w: l.w, pts }; });
 
 // Metro columns: a frame over the road becomes one column when the way leaves room for it
 const built = buildRoute({ lines: file.lines, ways }).ways, roads = [...built.map(w => w.path), route.north, route.south], hits = (poly, pad, list = roads) => list.some(P => poly.some(p => { const n = P.nearest(p[0], p[1]); return n.d < P.w[n.s] / 2 + pad; })), inside = (z, pad) => hits(z.poly, pad, built.map(w => w.path));
@@ -54,5 +60,5 @@ const chunks = readdirSync('public/map/chunks'); let bad = 0;
 for (const w of built) { const P = w.path, near = chunks.filter(f => { const [a, b] = f.split(/[_.]/).map(Number); return P.nearest(a * 256 + 128, b * 256 + 128).d < 330; }).map(f => J('chunks/' + f)), B = near.flatMap(c => c.buildings), Z = metro.zones.filter(z => /pier|stairs/.test(z.kind)); let house = 99, hs = 0, col = 99, cs = 0, grade = 0, k = 0;
   for (let s = 0; s <= P.length; s += 1) { const p = P.at(s, {}), f = (list, r, sg) => Math.min(...list.map(b => cross(p.x, p.z, sg * p.rx, sg * p.rz, b.poly))) - p.w / 2, a = f(B, 0, -1), c = Math.min(f(Z, 0, -1), f(Z, 0, 1)); if (a < house) { house = a; hs = s; } if (c < col) { col = c; cs = s; } grade = Math.max(grade, Math.abs(p.grade)); k = Math.max(k, Math.abs(p.k)); }
   console.log(`${w.id}: ${P.length} m, house ${house.toFixed(2)} m at ${hs}, column ${col.toFixed(2)} m at ${cs}, slope ${(grade * 100).toFixed(1)}%, tightest bend ${(1 / k).toFixed(0)} m`); if (house < .5 || col < .4 || grade > .06) bad++; }
-if (!check) { file.ways = ways; writeFileSync('public/map/route.json', JSON.stringify(file)); if (moved) writeFileSync('public/map/metro.json', JSON.stringify(metro)); console.log('written'); }
+if (!check) { file.ways = ways; file.links = links; writeFileSync('public/map/route.json', JSON.stringify(file)); if (moved) writeFileSync('public/map/metro.json', JSON.stringify(metro)); console.log('written'); }
 process.exit(bad ? 1 : 0);

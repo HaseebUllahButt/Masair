@@ -40,7 +40,7 @@ export class Crash {
         const from = Math.max(0, hw - 3) * sg, to = (hw + 0.9) * sg; a.set(p.x + p.rx * from, p.y + h, p.z + p.rz * from); b.set(p.x + p.rx * to, p.y + h, p.z + p.rz * to); const t = this.world.cast(a, b, false); if (t >= 1) continue; const lim = Math.abs(from + (to - from) * t) - half; if (kind === 'open' ? lim < at + 0.45 : lim < at) { at = lim; kind = name; }
       }
       E[k] = { at: old && old.kind !== 'open' && Math.abs(d) < 3 ? clamp(at, old.at - 0.25, old.at + 0.25) : at, kind, y: p.y };
-    } return E;
+    } r.ways?.open(E); return E;
   }
   matrix(lean = 0.72) { const r = this.ride, a = r.wheelie.a, [bk, up] = r.wheelie.shift(a), at = (this.bikeAtPoint ??= V()).copy(r.pos); at.x -= Math.cos(r.heading) * bk; at.z -= Math.sin(r.heading) * bk; at.y += up; this.e.set(r.pitch + a, -r.heading - Math.PI / 2, -(r.leanTotal + (r.lift ?? 0)) * lean); return this.m.compose(at, this.q.setFromEuler(this.e), this.one ??= V(1, 1, 1)); }
   /** vehicles against the riding bike, once per step */
