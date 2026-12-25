@@ -1,7 +1,7 @@
 // Writes public/map/backs.json: the real houses behind the ones of the map, out to 1000 m from Murree Road.
 // Source: Microsoft building outlines in ../.pindi-data/bldgs/window.gz (see docs/MAP.md). Kept are only houses that a rider
 // on the road can see over or between the others. One house = 8 bytes: x, z (half metres), width, depth (half metres),
-// turn (half circle / 256), floors (guessed).
+// turn (half circle / 256), floors (guessed). Also the places of mosques and water towers.
 //   node tools/map/backs.mjs [--data=../.pindi-data]
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -40,5 +40,8 @@ all.forEach((b, i) => fill(corners(b.q), ground(b.q[0], b.q[1]) + b.lv * 3.2 + .
 for (const pts of lines) for (let k = 0; k < pts.length; k += 3) { const [x, y, z] = pts[k], eye = y + 1.5; for (let a = 0; a < 900; a++) { const c = Math.cos(a / 900 * 6.28318), s = Math.sin(a / 900 * 6.28318); let hi = -1; for (let d = 12; d < REACH; d += C) { const i = (x + c * d - X0) / C | 0, j = (z + s * d - Z0) / C | 0; if (i < 0 || j < 0 || i >= NX || j >= NZ) break; const h = top[j * NX + i]; if (h < -9e3) continue; const e = (h - eye) / d; if (e > hi + .0012) { const w = who[j * NX + i]; if (w >= 0) all[w].seen++; } if (e > hi) hi = e; } } }
 const seen = all.filter(b => b.seen >= 3).sort((a, b) => a.q[1] - b.q[1] || a.q[0] - b.q[0]), buf = Buffer.alloc(seen.length * 8);
 seen.forEach(({ q: [x, z, w, d, t], lv }, i) => { buf.writeInt16LE(Math.round(x * 2), i * 8); buf.writeInt16LE(Math.round(z * 2), i * 8 + 2); buf[i * 8 + 4] = Math.min(255, Math.floor(w * 2)); buf[i * 8 + 5] = Math.min(255, Math.floor(d * 2)); buf[i * 8 + 6] = Math.round(((t / Math.PI) % 1 + 1) % 1 * 256) & 255; buf[i * 8 + 7] = lv; });
-writeFileSync(M + 'backs.json', JSON.stringify({ n: seen.length, step: .5, b: buf.toString('base64') }));
-console.log(`${all.length} houses within ${REACH} m, ${seen.length} can be seen from the road, ${(seen.length * 8 / 1024).toFixed(0)} KB, ${Date.now() - t0} ms`);
+// real mosques of the map (a minaret shows over the roofs) and water towers: one of the map, two seen from above in a picture of September 2025
+const poi = JSON.parse(readFileSync((arg.data ?? '../.pindi-data') + '/osm/poi.json')).elements.map(e => ({ t: e.tags ?? {}, p: xy([e.lon ?? e.center?.lon, e.lat ?? e.center?.lat]) })).filter(e => Number.isFinite(e.p[0]) && away(...e.p) < 900 && away(...e.p) > 60).map(e => ({ t: e.t, p: e.p.map(Math.round) }));
+const mosques = poi.filter(e => e.t.amenity === 'place_of_worship' && e.t.religion !== 'christian').map(e => e.p).sort((a, b) => a[1] - b[1] || a[0] - b[0]).filter((p, i, L) => !L.slice(0, i).some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 45)), towers = [...poi.filter(e => e.t.man_made === 'water_tower').map(e => e.p), [1008, -5282], [1545, -5646]];
+writeFileSync(M + 'backs.json', JSON.stringify({ n: seen.length, step: .5, mosques, towers, b: buf.toString('base64') }));
+console.log(`${mosques.length} mosques, ${towers.length} water towers, ${all.length} houses within ${REACH} m, ${seen.length} can be seen from the road, ${(seen.length * 8 / 1024).toFixed(0)} KB, ${Date.now() - t0} ms`);

@@ -17,9 +17,10 @@ const WALLS = [0xc9b394, 0xb9ad9a, 0xd3c7ae, 0xa8a196, 0xb58f74, 0xc4a88a, 0xb3a
 const shade = (c, k) => { const f = i => Math.min(255, (c >> i & 255) * k) | 0; return f(16) << 16 | f(8) << 8 | f(0); };
 
 // ---- the far houses
-let far = {}, last = null;
+let far = {}, last = null, high = [];
 export async function loadBacks(loadMap) {
   const [q, index] = await Promise.all([loadMap('backs'), loadMap('index')]), S = index.chunkSize ?? 256, b = Uint8Array.from(atob(q.b), c => c.charCodeAt(0)), v = new DataView(b.buffer), mid = index.chunks.map(id => [id, ...id.split('_').map(k => (+k + .5) * S)]); far = {};
+  high = [...(q.mosques ?? []).map(p => ['m', ...p]), ...(q.towers ?? []).map(p => ['t', ...p])];
   for (let i = 0; i < q.n; i++) { const x = v.getInt16(i * 8, true) * q.step, z = v.getInt16(i * 8 + 2, true) * q.step; let to = null, bd = 1e9; for (const [id, a, c] of mid) { const d = Math.hypot(a - x, c - z); if (d < bd) { bd = d; to = id; } } // the piece of the map it is drawn with
     (far[to] ??= []).push({ x, z, w: b[i * 8 + 4] * q.step, d: b[i * 8 + 5] * q.step, t: b[i * 8 + 6] / 256 * Math.PI, lv: b[i * 8 + 7] }); }
 }
@@ -69,6 +70,9 @@ export function planSides(w) {
     const m0 = spot(s + 4, 0); let free = true; for (let o = 13; o < 34 && free; o += 2.5) { const c = spot(s + 4, o); if (claims.at(c.x, c.z, c => /^(plot|landmark|metro)/.test(c.tag))) free = false; } if (!free) continue; void m0;
     const dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz); if (l < 4 || l > 12) continue; const block = dice('back' + tag + 'wall' + Math.floor(k / 6)); wall(`${tag}w${k}`, p.x, p.z, dx / l, dz / l, l - .02, .8, block.of([0, 0, 1, 2]));
   }
+  // ---- 1b. minarets and water towers: at their real place, or on the nearest free ground
+  for (const [k, x0, z0] of high) { if (!here(x0, z0)) continue; const own = `high${x0}_${z0}`, R = dice('back' + own), r = k === 'm' ? 1.5 : 5.2, h = k === 'm' ? R.in(17, 25) : R.in(19, 23);
+    for (const [a, b] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7], [13, 0], [-13, 0], [0, 13], [0, -13], [14, 14], [-14, -14], [14, -14], [-14, 14], [24, 0], [-24, 0], [0, 24], [0, -24]]) { const x = x0 + a, z = z0 + b, poly = rect(x, z, 1, 0, -r, r, -r, r); if (claims.at(x, z, full) || !may(poly, 1, false)) continue; const [y, y1] = level(poly); if (y1 - y > 2 || !claims.take(poly, y - 1, y + h + 5, 'back', own)) continue; note(x, z, { own, k, x, y, z, rx: 1, rz: 0, w: r, h }); break; } }
   // ---- 2. both sides of every side road: a row of houses, and a wall where no house fits
   for (const r of net.ribs) {
     if (r.route || r.cls === 'uturn' || r.kind !== 'road') continue; const long = r.s[r.s.length - 1]; let i = 0;
@@ -124,8 +128,16 @@ function wall(mesh, b, lod) {
   if (!lod) { F.box(0, .32, -.6, h + .02, -.17, .17, m(L.CONCRETE, 0xa79f92), 'u', 1, .7); if (b.sort !== 1 && R.is(.3)) mesh.hush(() => { const u = R.in(.8, Math.max(.9, l - 3)); F.wall(u, Math.min(l - .1, u + 2.2), .8, 1.65, .112, m(L.POSTERS, 0xe9e2d2), .85, .9, [1.7, .75]); }); }
 }
 
+/** a minaret (m) or a water tower (t) */
+function tall(mesh, b, lod) {
+  const F = new Frame(mesh, b.x, b.y, b.z, 1, 0), R = dice('tall' + b.own), h = b.h, n = lod ? 6 : 10;
+  if (b.k === 't') { const c = m(L.CONCRETE, 0xb9b1a4), q = h - 6; for (let i = 0; i < 6; i++) { const a = i * 1.047; F.bar([Math.cos(a) * 3.2, -1, Math.sin(a) * 3.2], [Math.cos(a) * 3.2, q, Math.sin(a) * 3.2], .3, c); } F.tube(0, 0, -1, q, .9, .9, 6, c, false); F.tube(0, 0, q, q + 1.4, 3.4, 4.8, n + 2, c, false, .55, .8); F.tube(0, 0, q + 1.4, h, 4.8, 4.8, n + 2, c, false); F.tube(0, 0, h, h + 1.3, 4.9, .6, n + 2, m(L.CONCRETE, 0xa89f92)); return; }
+  const c = m(L.PLASTER, R.of([0xe4dfd2, 0xe4dfd2, 0xd8cfba, 0xcfe0d2])), g = m(L.PLASTER, R.of([0x2f7a55, 0x2f7a55, 0xb98c42, 0x3a7f86])); F.box(-1.3, 1.3, -1, 4, -1.3, 1.3, c, 'u', 1, .7); F.tube(0, 0, 4, h * .72, .95, .8, n, c, false);
+  for (const v of [h * .45, h * .72]) F.tube(0, 0, v, v + .7, 1.35, 1.45, n, v > h * .5 ? g : c); F.tube(0, 0, h * .72 + .7, h, .7, .7, n, c, false); F.tube(0, 0, h, h + .4, 1.05, 1.05, n, g); F.tube(0, 0, h + .4, h + 1.4, .85, .7, n, g, false); F.tube(0, 0, h + 1.4, h + 2.6, .7, .05, n, g, false); if (!lod) F.tube(0, 0, h + 2.6, h + 3.6, .05, .03, 4, m(L.METAL, 0xd9b45a), false);
+}
+
 /** draws c.back of one 64 m cell; lod 0 = near, 1 = middle; low = a phone */
-export function drawSides(mesh, c, lod, e) { for (const b of c.back) b.k === 'h' ? house(mesh, b, lod, e) : wall(mesh, b, lod); }
+export function drawSides(mesh, c, lod, e) { for (const b of c.back) b.k === 'h' ? house(mesh, b, lod, e) : b.k === 'w' ? wall(mesh, b, lod) : tall(mesh, b, lod); }
 
 /** draws the far houses of one 256 m chunk: only the walls that look towards the road */
 export function drawFar(mesh, list, e) {
