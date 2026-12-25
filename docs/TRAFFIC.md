@@ -1,0 +1,232 @@
+# Murree Road and Rawal Lake traffic
+
+The morning ride has more small motorcycles, vans and rickshaws in the city.
+At night, more riders carry food boxes. More saloons and crossovers use the lake road.
+The aim is a quiet ride with room to pass. A congested street photograph would give a very different density.
+
+**Count** means my count from pictures. **Report** means a figure from the linked source.
+**Estimate** covers every game weight, speed, age, size, colour and driving choice below.
+Only the marked map points come from the road data. I checked sources on 25 December 2026.
+
+## Count from street photos
+
+I picked 16 distinguishable vehicles near the camera in each frame.
+I counted a motorcycle and its rider once. Goods includes pickups. A police bus counts as a bus.
+Each photo shows a queue in daylight. None gives the hour in the caption or image data.
+All three show Murree Road, Rawalpindi. The exact camera positions are unknown.
+
+| Photo and date | Bikes | Three wheels | Cars and SUVs | Vans | Goods | Buses | Unclear |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [1 March 2025, published 2 March](https://www.dawn.com/news/1895177) | 3 | 0 | 6 | 4 | 2 | 1 | 0 |
+| [28 October 2025, match day](https://www.dawn.com/news/1951867) | 5 | 1 | 6 | 2 | 2 | 0 | 0 |
+| [27 November 2025 publication, Kutchery works, capture date unknown](https://www.dawn.com/news/1957570) | 4 | 3 | 6 | 1 | 1 | 1 | 1 |
+
+The 48 vehicles include 12 bikes, 18 cars and 7 vans. White and silver cars stand out.
+The October photo shows a Qingqi. Some covered vehicles are hard to classify.
+Cars hide bikes. The sample favours larger vehicles and unusual delays. It cannot measure hourly flow or model shares.
+The private reference index lists the selected vehicles by horizontal position in each frame.
+I found no matching night or lake count.
+
+## Reports used for scale
+
+- [Punjab Excise, 30 September 2024, Rawalpindi row](https://excise.punjab.gov.pk/system/files/STOOD%20REGISTERED%20VEHICLES%20IN%20PUNJAB%20AS%20OF%2030-SEP-2024%20web_0.pdf).
+  Of 1,268,011 registrations, 1,026,943 were motorcycles (81.0%), 109,621 cars (8.6%), 61,827 pickups or delivery vans (4.9%) and 33,259 rickshaws (2.6%).
+  The row also lists 13,971 buses, 9,354 trucks, 7,890 taxis, 4,243 tractors, 374 double cabs, 370 ambulances and 159 earth movers.
+  Registrations include idle vehicles and miss commuters registered elsewhere.
+- [Traffic police survey reported 25 April 2021](https://tribune.com.pk/story/2296581/rawalpindi-sees-300-rise-in-traffic-in-five-years).
+  The paper reported 275,000 daily entries from Mureer Chowk in 2017 and 600,000 in 2021.
+  The count excluded bikes, rickshaws, animal carts and handcarts. I cannot verify how the survey combined approaches.
+  I did not use these numbers as the flow through one road section.
+- [Punjab C&W traffic summary, 2024, Rawalpindi station 211-402](https://cnw.punjab.gov.pk/system/files/traffic-summary-book-2024.pdf#page=11).
+  Murree to Tret at Bansragali had 10,020 motor vehicles per day in both directions.
+  The counts include 6,308 cars or pickups, 1,857 bikes or rickshaws and 1,184 minibuses or wagons.
+  That station is outside the game. It supports a higher car share away from central Rawalpindi only as a comparison.
+- [Rawalpindi Metro study, 2013](https://www.researchgate.net/publication/343968537_Social_Cost_benefit_Analysis_of_Metro_train_for_City_of_Rawalpindi)
+  gives 17 km/h for local transport on Murree Road before the Metro.
+  [Dawn, November 2020](https://www.dawn.com/news/1592234/murree-road-traffic) describes the evening peak.
+  [The RDA study announcement, December 2025](https://tribune.com.pk/story/2581908/study-afoot-to-resolve-traffic-gridlocks-on-murree-road)
+  identifies Liaquat Bagh to Chandni Chowk as a bottleneck. There is no hourly series here.
+  The game uses desired speeds on an open road. Queues and stops reduce the actual speeds.
+
+### Sales and age
+
+**Report.** [PAMA, May 2026, sales rows on pages 1, 2 and 4](https://pama.org.pk/wp-content/uploads/2026/06/Production-Sales-May-2026.pdf).
+These are national member sales for equal 11-month periods. Combined rows do not give the share of each model.
+
+| Make or group | July 2024 to May 2025 | July 2025 to May 2026 |
+| --- | ---: | ---: |
+| Honda motorcycles | 1,163,138 | 1,537,319 |
+| Sazgar three-wheelers | 23,351 | 23,578 |
+| Qingqi three-wheelers | 9,642 | 11,223 |
+| Suzuki Alto | 36,969 | 54,796 |
+| Corolla, Yaris and Corolla Cross | 22,310 | 33,181 |
+| Civic and City | 14,904 | 21,822 |
+| Suzuki Swift | 7,354 | 15,408 |
+| Suzuki Cultus | 2,382 | 4,461 |
+| Suzuki Wagon R | 2,013 | 53 |
+| Suzuki Every | 2,709 | 7,090 |
+| Suzuki Bolan | 3,168 | none listed |
+| Suzuki Ravi | 4,873 | 3,214 |
+| Haval | 9,446 | 16,021 |
+| Hyundai Tucson | 2,892 | 4,266 |
+| Fortuner and IMV | 7,396 | 7,958 |
+
+[PakWheels searches for 2025, published 2 January 2026](https://www.pakwheels.com/blog/market-trends-most-searched-used-cars-on-pakwheels-in-2025/)
+put Corolla first and also show interest in Civic, City, Cultus, Alto and Mehran.
+[PakWheels used sales, May to August 2026](https://www.pakwheels.com/blog/most-sold-used-cars-pakwheels-2026/?noamp=mobile)
+span 2012 Corolla to 2025 Alto in the top 20. Eight entries are Corolla years.
+That supports a mix of generations. The older body chosen here predates that table.
+I found no local inspection sample that establishes the age distribution.
+
+[Dawn, 29 September 2025](https://www.dawn.com/news/1945062/shifting-gears-towards-suvs)
+reports 41,674 SUV sales in September 2024 to August 2025, including 11,135 Haval vehicles.
+Kia, MG, Changan, Hyundai and BYD also sell to this market.
+One H6-shaped crossover represents that size group. Its percentage covers the group.
+The game does not assign a make to every vehicle sold in Pakistan.
+
+### Who uses the road
+
+- [Rawalpindi, 29 November 2025](https://tribune.com.pk/story/2579725/loader-qingqi-rickshaws-banned-in-six-punjab-districts)
+  reported restrictions on loaders and Qingqis. [Fare coverage in June 2026](https://tribune.com.pk/story/2614319/transport-fares-drop-after-fuel-price-cut)
+  still mentions Qingqis, wagons and minibuses. Keep the Qingqi available for staged scenes. Give it zero regular weight here.
+  [Islamabad police, July 2023](https://www.dawn.com/news/1762633/crackdown-on-rickshaws-entering-capital-launched)
+  reported action against incoming rickshaws. No new rickshaws start in the lake mix.
+- [Heavy traffic, 13 May 2022](https://tribune.com.pk/story/2356365/htvs-flagrantly-flout-city-entry-ban)
+  reports a 23:00 to 06:00 window in parts of the city and cantonment. Give Bedford trucks a small night share only.
+  The game has two light settings and no clock to enforce exact hours. These historical reports are design references.
+- [Dawn, 13 November 2026](https://www.dawn.com/news/2044103/35-more-electric-buses-arrive-in-rawalpindi)
+  reports 35 more electric buses and eight active routes out of ten.
+  [Feeder route descriptions](https://blog.safar.fyi/articles/rawalpindi-green-bus-four-routes/) include Sixth Road and Faizabad.
+  Keep the red Metro on its separate track. A coach represents large street buses. It does not follow a feeder timetable.
+- [State Bank scheme, 2025](https://www.sbp.org.pk/circulars/shsfd-circular-no-04-0f-2025)
+  planned financing for about 116,000 electric bikes and 3,170 electric rickshaws or loaders for 2025–26.
+  Those are targets. I found no reliable local powertrain split. Electric two- and three-wheelers lack separate models.
+  Bicycles and carts also lack a measured through share. Keep them out of moving motor traffic.
+- [Delivery riders, May 2026](https://www.thenews.pk/print/1417562-foodpanda-turns-focus-to-q-commerce-as-it-seeks-to-become-everyday-app)
+  and [the rider programme](https://rider.foodpanda.pk/) show the large rear bag.
+  The higher night share is a guess about dinner orders.
+
+## Estimates used by the game
+
+`src/ride/mix.js` exports the default city morning choices as `KINDS`.
+Call `mixFor(lake, night)` with two true or false values. Treat the four shared tables as read-only.
+Shares give the chance of selecting each vehicle before checking space. Actual sightings also depend on queues, speed and room.
+The two age groups are 10 years or older and under 10. The last column is the older percentage within each model.
+The younger percentage is the remainder. The same model uses the same age and colour split in each setting.
+
+| Setting | Bikes % | Three wheels | Hatches | Saloons | Crossovers | Vans | Goods | Buses | Age 10+ | Density factor |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| City golden | 42 | 8 | 19 | 15 | 3 | 10 | 2 | 1 | 30.2 | 0.93 |
+| City night | 36 | 6 | 21 | 19 | 5 | 9 | 2.5 | 1.5 | 27.6 | 0.76 |
+| Lake golden | 31 | 0 | 22 | 22 | 9 | 12 | 3 | 1 | 24.2 | 0.72 |
+| Lake night | 26 | 0 | 23 | 24 | 11 | 10 | 4 | 2 | 23.1 | 0.55 |
+
+Golden represents early morning before school traffic. Night represents the quieter hours after the evening peak.
+Density 1 means the previous normal setting. A factor sets the intended traffic level before checks for a free lane.
+The city bike weight falls between the crowded photo sample and the much higher registration share.
+Fewer rickshaws, more large vehicles and wider gaps distinguish the open road.
+There are no reliable counts for these exact windows. The values give a repeatable starting point.
+
+| Model | City golden % | City night % | Lake golden % | Lake night % | City / lake km/h | Age 10+ % |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| cd70 | 28 | 21 | 18 | 14 | 40 / 49 | 34 |
+| cg125 | 12 | 10 | 12 | 10 | 47 / 58 | 28 |
+| delivery | 2 | 5 | 1 | 2 | 42 / 50 | 19 |
+| auto | 8 | 6 | 0 | 0 | 31 / 31 | 39 |
+| qingqi | 0 | 0 | 0 | 0 | 28 / 28 | 40 |
+| mehran | 4 | 4 | 3 | 3 | 41 / 52 | 84 |
+| alto | 8 | 9 | 9 | 9 | 45 / 58 | 0 |
+| corolla | 5 | 7 | 9 | 9 | 50 / 67 | 12 |
+| oldcorolla | 3 | 3 | 3 | 3 | 46 / 60 | 100 |
+| city | 4 | 5 | 5 | 6 | 49 / 65 | 25 |
+| cultus | 3 | 3 | 3 | 3 | 44 / 56 | 0 |
+| civic | 3 | 4 | 5 | 6 | 50 / 68 | 6 |
+| wagonr | 2 | 2 | 2 | 2 | 42 / 55 | 18 |
+| swift | 2 | 3 | 5 | 6 | 48 / 64 | 0 |
+| haval | 3 | 5 | 9 | 11 | 49 / 66 | 0 |
+| bolan | 4 | 3 | 3 | 2 | 37 / 47 | 57 |
+| every | 2 | 2 | 3 | 3 | 39 / 51 | 0 |
+| ravi | 2 | 2 | 3 | 3 | 36 / 45 | 50 |
+| hiace | 4 | 4 | 6 | 5 | 42 / 57 | 42 |
+| coach | 1 | 1.5 | 1 | 2 | 38 / 54 | 32 |
+| bedford | 0 | 0.5 | 0 | 1 | 32 / 44 | 95 |
+
+### Kerb stops
+
+The estimates for stop choices are 90% for autos, 13% for delivery bikes, 3% for CD70 and 2% for CG125.
+The bus stop choices are 25% for Bolan, 13% for Every, 60% for HiAce and 70% for coach.
+A choice still needs a clear stopping place. The map point itself can be on a platform or in a junction.
+
+`WAIT` marks demand around 13 stops from `public/map/bus.json` and a fourteenth point near the hospital.
+Saddar, Committee Chowk and Sixth Road get 0.8, Faizabad gets 0.9 and the hospital gets 0.85.
+Marrir, Moti Mehal, Liaquat Bagh, Waris Khan, Naz Cinema, Chandni, Rehmanabad, Double Road and Shamsabad get 0.4 to 0.7.
+These are relative weights for autos, Suzuki vans and HiAces. Omit HiAce at the hospital.
+The hospital point is an estimate beside [the mapped grounds](https://www.openstreetmap.org/way/23013910). No exact taxi rank or gate was verified.
+
+### Colours and age
+
+[PakWheels on white paint, 2024](https://www.pakwheels.com/blog/why-does-everyone-buy-white-colour-car-in-pakistan/amp/)
+and the pictures support the colour order. All percentages below are estimates before fading.
+The model shares above change the total colour mix by place and time.
+
+- Regular cars use 40% white, 20% silver and 10% each grey, black, blue and red.
+- Civic and H6 use 40% white, 10% silver, 20% grey, 20% black and 10% blue.
+- Vans and Ravi use 60% white, 20% warm grey and 20% blue grey.
+- Bikes use 40% black, 40% red and 20% blue. Auto bodies use 50% saffron, 25% green and 25% cream.
+- Coaches use equal shares of white, sand and blue grey. Trucks use equal shares of red, green, blue and ochre.
+  Staged Qingqis use equal shares of teal, red, blue and green.
+
+Draw a colour and age once per vehicle. Fade older paint towards sand by 22%.
+The older Corolla, Mehran and Bolan also have a small door crease, lower paint wear, a dusty plate and a rear sticker.
+Roof racks stay on Bolan and HiAce. Shape details stay fixed for each model so copies can share the same surfaces.
+
+[Punjab's green and white design dates to 2006](https://en.wikipedia.org/wiki/Vehicle_registration_plate#Pakistan).
+[Province-wide serials began in August 2020](https://www.pakwheels.com/blog/punjab-online-auction-for-universal-number-plates-starts-tomorrow/).
+[Islamabad plates had a mosque detail by May 2014](https://www.pakwheels.com/blog/faisal-mosque-belongs-cars-number-plates/).
+The models suggest these plates with a green side strip or a blue accent on white.
+The short marks are invented. Plate region and wear are artistic choices. A plate cannot prove vehicle age.
+
+## Eight additions
+
+The original 13 included two commuter bikes, two three-wheelers, four passenger cars, Bolan, Ravi, HiAce, coach and Bedford.
+The biggest missing groups in these estimates are small newer hatches, other saloons and larger crossovers.
+The delivery bike and Every separate two common uses of the old commuter and van shapes.
+A single Hilux, a dedicated electric feeder bus and separate imported hatchbacks have weaker evidence for a distinct through share here.
+The table gives estimated body dimensions in metres, excluding mirrors and fittings. Paint, metal, plastic and glass use the existing vehicle materials.
+
+| Shape | Width × height × length | Five details from pictures |
+| --- | --- | --- |
+| XLi, around 2007 | 1.695 × 1.48 × 4.53 | Level waist, short rear window, upright grille bars, low side strip, clear rear lenses |
+| Civic X | 1.799 × 1.433 × 4.63 | Long sloping back, rising waist, hooked tails, narrow headlights, dark corner vents |
+| Cultus | 1.60 × 1.54 × 3.60 | Short nose, tall cabin, small rear pane, high two-colour lamps, low plate |
+| Swift | 1.735 × 1.52 × 3.845 | Black rear pillars, raised handles, rounded grille, square tails, bumper plate |
+| Wagon R | 1.475 × 1.67 × 3.60 | Tall narrow body, nearly vertical hatch, roof rails, long corner lamps, upright nose |
+| Every | 1.475 × 1.895 × 3.395 | Flat high roof, three side panes, sliding track, small bumper lamps, stacked nose slots |
+| H6 | 1.886 × 1.724 × 4.653 | Wide crossed grille, roof rails, black wheel trim, slim lamps, full rear light strip |
+| Delivery CD70 | 0.72 × 1.68 × 1.90 | Pink helmet, square insulated bag, lid, dark straps, reflective band |
+
+For the count key and picture sources see `../.pindi-data/ref/traffic/sources.md`.
+Private comparisons stay in `shots/lead/r4/traffic/`. No photos or brand artwork ship with the models.
+Run `node tools/traffic/check.mjs` for the four distributions and `node src/models/dev/check.mjs` for the model limits.
+
+## Checks on the eight additions
+
+**Measured, 25 December 2026.** Chromium on Intel Iris Xe, four views per model.
+A car uses seven draws close up. The bike uses five. Each simpler shape uses one.
+These are viewer counts. The ride groups the models together.
+
+| Model | Near triangles | Middle | Far |
+| --- | ---: | ---: | ---: |
+| oldcorolla | 4,410 | 470 | 148 |
+| cultus | 4,208 | 474 | 148 |
+| swift | 4,180 | 476 | 148 |
+| wagonr | 4,266 | 474 | 148 |
+| every | 4,218 | 486 | 148 |
+| civic | 4,288 | 482 | 148 |
+| haval | 4,424 | 492 | 148 |
+| delivery | 5,576 | 884 | 124 |
+
+The fleet preparation check found both lamps and repaintable surfaces on all 21 vehicles.
+The eight additions use 3,814,568 bytes of prepared vertex and index data across the three distances.
+The full set uses 10,463,992 bytes before collision shapes. These are preparation sizes, not per-frame transfers.
+The new models use no pictures or extra light sources.

@@ -1,0 +1,48 @@
+// Run with node tools/traffic/check.mjs. Test the data before asking the ride to place vehicles.
+import assert from 'node:assert/strict';
+import { KINDS, WAIT, mixFor, paintFor, CLOTH, dayDensity } from '../../src/ride/mix.js';
+import { MODELS } from '../../src/models/index.js';
+
+const groups = {
+  bikes: ['cd70', 'cg125', 'delivery'],
+  rickshaws: ['auto', 'qingqi'],
+  hatches: ['alto', 'mehran', 'cultus', 'wagonr', 'swift'],
+  saloons: ['corolla', 'oldcorolla', 'city', 'civic'],
+  crossovers: ['haval'],
+  vans: ['bolan', 'every', 'hiace'],
+  goods: ['ravi', 'bedford'],
+  buses: ['coach'],
+};
+assert.deepEqual(Object.values(groups).flat().sort(), Object.keys(KINDS).sort());
+assert.equal(mixFor(false, false), KINDS);
+for (const { kinds, share, x, z } of WAIT) {
+  assert(Number.isFinite(x + z) && share > 0 && share <= 1);
+  for (const id of kinds) assert(KINDS[id].stop || KINDS[id].bus, id);
+}
+const totals = {};
+for (const lake of [false, true]) for (const night of [false, true]) {
+  const mix = mixFor(lake, night);
+  const name = lake ? (night ? 'lakeNight' : 'lakeGolden') : night ? 'night' : 'golden';
+  const row = totals[name] = {};
+  assert.deepEqual(Object.keys(mix), Object.keys(KINDS));
+  for (const [group, ids] of Object.entries(groups)) row[group] = ids.reduce((sum, id) => sum + mix[id].share, 0);
+  assert.equal(Object.values(row).reduce((a, b) => a + b), 100);
+  assert.equal(mix.qingqi.share, 0);
+  if (lake) assert.equal(mix.auto.share, 0);
+  if (!night) assert.equal(mix.bedford.share, 0);
+  row.density = dayDensity[name];
+  row.older = 0;
+  for (const [id, k] of Object.entries(mix)) {
+    const { width, height, length } = MODELS[id].meta;
+    assert.deepEqual(k.size, [width, height, length], id);
+    assert(k.share >= 0 && k.v > 0 && k.age >= 0 && k.age <= 1 && k.like >= 0 && k.like <= 1, id);
+    if (k.bike) assert(CLOTH[id], id);
+    row.older += k.age * k.share;
+    for (const sample of [0, 0.5, 0.99999]) {
+      const c = paintFor(id, () => sample, k.age);
+      assert(Number.isInteger(c) && c > 0 && c <= 0xffffff, id);
+    }
+  }
+  row.older = +row.older.toFixed(1);
+}
+console.table(totals);
