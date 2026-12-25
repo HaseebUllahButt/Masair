@@ -44,8 +44,8 @@ function helmets(F, lod) {
   if (!lod) F.fine(() => chairs(F, .95, -.35, 1, [0xc4262a]));
 }
 function boards(F, lod) {
-  for (const [a, b] of [[-3.55, -.2], [-6.6, -3.65]]) { F.box(a, b, 3.86, 5.42, -.72, -.5, GREEN, ''); F.box(a, b, 3.78, 3.86, WALL, -.4, STEEL, ''); F.box(a, b, 3.05, 3.5, WALL, -.74, GREEN, 'b'); F.box(a, b, 3.5, 3.78, WALL, -.72, RUST, 'b'); }
-  F.board('gratto', -3.5, 3.87, 2.75, -.49, 55); F.board('since', -1.2, 5.13, .95, -.48, 55); F.board('small', -2.75, 3.06, 1.72, -.73, 70); F.board('furniture', -6.52, 3.92, 2.8, -.49, 60); F.box(1.1, 6.6, 3.45, 4.75, -.72, -.5, GREEN, ''); F.board('helmet', 1.3, 3.47, 5.05, -.49, 45); F.box(1.1, 6.6, 3.05, 3.4, WALL, -.55, mat(L.CLOTH, 0x7c4a36), 'b');
+  for (const [a, b] of [[-3.55, -.2], [-6.6, -3.65]]) { F.box(a, a > -4 ? .5 : b, 3.86, a > -4 ? 5.56 : 5.42, -.72, -.5, GREEN, ''); F.box(a, b, 3.78, 3.86, WALL, -.4, STEEL, ''); F.box(a, b, 3.05, 3.5, WALL, -.74, GREEN, 'b'); F.box(a, b, 3.5, 3.78, WALL, -.72, RUST, 'b'); }
+  F.board('gratto', -3.5, 3.9, 3.25, -.49, 60); F.board('since', -.52, 5.26, .98, -.48, 55); F.board('small', -2.75, 3.06, 1.72, -.73, 70); F.board('furniture', -6.52, 3.92, 2.8, -.49, 60); F.box(1.1, 6.6, 3.45, 4.75, -.72, -.5, GREEN, ''); F.board('helmet', 1.3, 3.47, 5.05, -.49, 45); F.box(1.1, 6.6, 3.05, 3.4, WALL, -.55, mat(L.CLOTH, 0x7c4a36), 'b');
   const T = mat(L.CLOTH, 0x7d7163); F.face([[-6.6, 3.02, -.02], [-3.7, 3.02, -.02], [-3.7, 3.5, WALL], [-6.6, 3.5, WALL]], T); F.face([[-3.7, 3.0, -.02], [-6.6, 3.0, -.02], [-6.6, 3.48, WALL], [-3.7, 3.48, WALL]], T, .7); if (lod) return;
   F.fine(() => { for (let i = 0; i < 16; i++) { const p = roll(i, 3), q = roll(i, 7); F.bar([.1 + p * .8, 3.1 + q * 2.2, WALL + .14], [.1 + q * .9, 2.2 + p * 2.6, WALL + .16], .012, DARK); } F.box(.1, .55, 2.0, 2.5, WALL, WALL + .16, GREEN, 'b'); for (const v of [5.55, 5.7]) F.bar([X0, v, -.45], [X1, v - .2, -.5], .014, DARK); });
 }

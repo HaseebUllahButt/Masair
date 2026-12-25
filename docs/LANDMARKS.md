@@ -33,6 +33,10 @@ The pictures are not in the project. Their list, with addresses and dates, is in
 | 19 | Green horse before Rawal Chowk (`greenHorse`) | 12538 left | 6.8 x 1.4 x 3.7 | green body, side to the rider, head low to the left, long tail | Sep 2026 | read from two pictures | read; body thickness is a guess |
 | 20 | Hotel before Rawal Chowk (`premierHotel`) | 12100 left | 50 x 50 x 18.4 | white grid front, tall net on poles over the left part, flags, hedge at the road | Apr 2026 | read, good to about 10 m | read |
 | 21 | The Gratto Jalebi (`gratto`) | 3346 left | 13.4 x 13.1 x 10.3 | green board with white Urdu name, "Since 1983", open kitchen with a black pan, sweets in piles, people in a queue, chair shop and Helmet House in the same house | Aug 2026 | map and picture | read; the inside of the kitchen and the upper windows are partly a guess |
+| 22 | Office furniture house beside Gratto (`newStar`) | 3331 left | 17.9 x 14 x 11.2 | three grey floors with wide glass, two long green boards, one shop shut with green shutters, one open with desks and chairs | Aug 2026 | map and picture | read; room, side wall and back are a guess. The boards are lower and paler than the real ones, so that Gratto's name stays free |
+| 23 | Sweet Palace (`sweetPalace`) | 3509 left | 8.4 x 13.1 x 14.3 | white boards with red letters, striped awning with a waved edge, great roof sign on a green frame that looks south | Aug 2026 | map and picture | read; goods and back are a guess |
+| 24 | Fresco Sweets (`frescoSweets`) | 3249 right | 17 x 15.1 x 14.6 | dark ribbed board with light letters, red board beside it, brown cladding, roof frame | Aug 2026 | map and picture | read; the lower part stands behind a hedge in the picture, so doors and goods are a guess |
+| 25 | Front of Allama Iqbal Park (`iqbalPark`) | 6965 to 7015 left | 45 x 6.3 x 14.2 | timber bus stop with the park's name, white flower boxes, two green shelters, pots, a lattice power pole, trees behind | Apr, May 2026 | read from pictures | read; the number of pots and the places of the rear trees are a guess |
 
 All shop and board texts in the game are our own lettering. Small shop names are invented. No phone numbers and no faces are shown.
 
@@ -53,7 +57,7 @@ All shop and board texts in the game are our own lettering. Small shop names are
 | Place | Why |
 | --- | --- |
 | Committee Chowk underpass walls (north 2693 to 3089) | the tiled pattern is part of the road, see `TILES` in `src/look/ground.js` |
-| Rawalpindi cricket stadium | stands behind other blocks. Only the light masts could show. Not checked from the road |
+| Rawalpindi cricket stadium | not to be seen from the road: street pictures of April 2026 at north 7000, 7300 and 7400 look towards it and show trees, no light mast |
 | Rawalpindi Arts Council | off the road. Not checked from the road |
 | Nawaz Sharif Park, Rawalpindi Medical University | not looked at closely |
 | Block with the green pattern at Committee Chowk, beam "Let's keep the city clean" near the hospital, Rescue 1122, green and white minaret at Faizabad | seen in pictures, next in line |

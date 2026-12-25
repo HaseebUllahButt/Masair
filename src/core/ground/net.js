@@ -7,6 +7,7 @@ const CELL = 24;
 const key = (i, j) => i * 100003 + j;
 
 /** questions that are asked for every point of the ground: one function each, so that the city can keep the answers (city/roads.js) */
+const WAY = r => !!r.way;
 export const RIDDEN = r => r.route || r.cls === 'uturn', BESIDE = r => !r.route;
 export class Net {
   constructor(route, terrain, metro) {
@@ -126,6 +127,8 @@ export class Net {
       const other=this.nearMain(x,z,r=>r!==q.r);
       if(other?.side>0 && other.e+q.e<15 && Math.abs(other.y-q.y)<.7)y=Math.min(y,Math.min(q.y,other.y)-.16);
     }
+    // Between a flyover ramp and the road below it, the ground goes under the lower one: no earth through the kerb.
+    if (q?.r.route && !q.r.way && q.e < 6) { const w = this.nearMain(x, z, WAY); if (w && w.e < 3.4) y = Math.min(y, w.y - .20 + .18 * smooth(2.2, 3.4, w.e)); }
     // The four-metre ground grid must pass below the sloping side asphalt.
     if(z < -8400 && q && q.e<6){
       for(const rib of this.route){
