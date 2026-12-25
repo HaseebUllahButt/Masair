@@ -47,7 +47,27 @@ Unmapped open plots can still look built up. Thin coverage remains near the high
 - Eight retained outlines have mapped floor counts. The rest use building type, size and road frontage. Typical buildings have two to five floors. A plaza can reach eight. Each floor adds 3.5 m.
 - Names and Urdu spellings come from the map. A nearby building within 22 m receives the label. The front usually faces Murree Road. Clear side entrances use the closer edge. Labels can share one wall. Stops also keep their mapped point. Individual entrances, current occupancy and shop widths need a field check.
 
-## Rebuild and check
+## Combined road and lake map
+
+The counts above cover the original city. The combined map has 519 pieces. See [the lake notes](LAKE.md) for the extension.
+After changing the combined map, run these commands from the project root.
+
+```sh
+node tools/map/pack.mjs
+node tools/map/check.mjs
+```
+
+The first command rounds the reference heights in `terrain.bin` to 5 mm and fits the edges of both fine grids to them.
+It writes the same heights to `height.bin` as differences along each row, with the low bytes first.
+It also copies the bus stops to `bus.json`. The page shares its map with both workers.
+The check compares every decoded height with the reference. It also checks the grid edges and the list of stops.
+
+Run `bash tools/map/low.sh` after changing the full ground or city pictures. It needs ImageMagick.
+Low quality uses 512 px ground pictures, 256 px wall tiles and a 2048 px sign sheet.
+To test a packed copy, set BASE to the address of that copy. Run `flock /tmp/pindi-gpu.lock node tools/start.mjs`.
+The test counts response body sizes through the Ride button. It uses a fresh phone browser at 4 Mbit/s with 100 ms delay.
+
+## Original city build
 
 Use Python 3 with NumPy, Pillow and Shapely 2. Run from the repository root.
 Keep the Overpass files in `../.pindi-data/osm/` and the terrain PNG files in `../.pindi-data/dem/`.
@@ -59,7 +79,6 @@ The cache uses a local cut of the tile. Some coordinates arrived rounded to six 
 python3 -I tools/map/prepare.py tile.gz
 
 python3 -I tools/map/build.py
-node tools/map/check.mjs
 python3 -I tools/map/check.py
 python3 -I tools/map/check_supports.py
 python3 -I tools/map/preview.py

@@ -38,6 +38,8 @@ Trees open for the lake at four places southbound: 7,605, 7,770, 7,915 and 8,185
 - `water.js`, `shore.js`, `plants.js`, `stops.js`, `life.js`, `visit.js` in the same folder: water, far banks and woods, plants, built things, boats and birds and lamps, and the stop itself. `src/look/lake.js` joins them.
 - `tools/map/lake/stops.json` and `shore.py`: the source of the stops. Run `python3 -I tools/map/lake/shore.py` after a change (3 seconds). It starts from the untouched ground in `../.pindi-data/lake/base/` and writes the ground, the fine patches, the route, the lanes, `stops.json` and the shore picture `public/tex/core/lake.png`. Restart Vite after it.
 
+After running `shore.py`, run `node tools/map/pack.mjs` to update the phone map. Then run `node tools/map/check.mjs`.
+
 The lake reflection, the bike's mirrors and the wide shadows never fall in the same frame. This keeps a frame under 1.2 million triangles.
 
 ## Checks
