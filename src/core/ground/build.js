@@ -2,6 +2,7 @@
 // with walls and parapets, flyover undersides and piers, underpass walls, and the land in between.
 import { smooth, Blocks } from './net.js';
 import { turns, openingAt } from './turns.js';
+import { laneArrow, turnSign } from './turn-marks.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 // surface layers in the shared texture stack (see look/ground.js)
@@ -57,6 +58,13 @@ export function buildChunk(id, net, near, route) {
       y=Math.min(y,a.y+(b.y-a.y)*f-depth);
     }
     return y;
+  }
+
+  // One arrow on the entry lane of each one-way U-turn. Never on the return lane.
+  for(const t of localTurns){
+    if(t.type!=='slip')continue;
+    const dir=t.allowed[0],P=route[dir],s=t[dir].lo-10,p=P.at(s);
+    if(inside(p.x,p.z))laneArrow(hard,P,s,sky(p.x,p.y,p.z));
   }
 
   // Both carriageways use the same median. Look beyond the chunk boundary
@@ -272,6 +280,13 @@ export function buildChunk(id, net, near, route) {
         if(net.footings.some(([l,r,t,b])=>x>l-1&&x<r+1&&z>t-1&&z<b+1))return;
       }
       const met = net.metroNear(mx, mz), tight = met.d < 2.6;
+      // Reserve one bay for a turn board, never share it with a planter or fence.
+      const turn=localTurns.find(t=>t.type==='opening' && t.north.lo-a.s===6);
+      if(turn){
+        turnSign(hard,a.p,mx,my,mz,(sa+sb)/2);
+        return;
+      }
+      if(localTurns.some(t=>t.type==='opening' && Math.abs(t.north.lo-a.s-6)<=2))return;
       // A lamp or planter occupies its own bay.
       if (step % 2 === 0 && step%15!==7 && step%5!==2) slots.fence.push(mx, my, mz, rot, tight ? 1 : 0);
       if (step % 30 === 22 && met.d > 12) slots.lamp.push(mx, my, mz, rot, 0);
