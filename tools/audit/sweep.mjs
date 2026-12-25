@@ -1,11 +1,20 @@
 // flock /tmp/pindi-gpu.lock node tools/audit/sweep.mjs --from=0 --to=1024
 // Distances follow the north line. Each visit checks both sides and connecting roads.
 import { open,visit,args } from '../browser.mjs'
-import { writeFileSync,mkdirSync } from 'node:fs'
+import { readFileSync,writeFileSync,mkdirSync } from 'node:fs'
 const from=+(args.from||0), to=+(args.to||from+1024)
 const {browser,page,errors}=await open({w:480,h:270})
 try {
-  await page.route("**/src/city/material.js*",async r=>{const response=await r.fetch();await r.fulfill({response,body:(await response.text()).replace("this.array = null;","")})})
+  // The built copy puts the city material in the shared tree module.
+  // Retain its geometry after upload so the scan sees the same vertices.
+  await page.route(/\/(src\/city\/material|assets\/trees-[^/]+)\.js(\?|$)/,async r=>{
+    const response=await r.fetch()
+    await r.fulfill({response,body:(await response.text()).replace(/this\.array\s*=\s*null;?/,'')})
+  })
+  // A static build omits these two test imports. Both are plain ES modules.
+  if(args.built)for(const path of ['tools/audit/contacts.js','src/core/ground/net.js']){
+    await page.route('**/'+path+'*',r=>r.fulfill({contentType:'application/javascript',body:readFileSync(path)}))
+  }
   // Keep a single version of the page throughout each run, even on a live dev server.
   await page.route('**/@vite/client*',r=>r.fulfill({contentType:'application/javascript',body:'export function createHotContext(){return {accept(){},dispose(){},on(){}}} export function updateStyle(){} export function removeStyle(){} export function injectQuery(s){return s}'}))
   if(args.pictures){

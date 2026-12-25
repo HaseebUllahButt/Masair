@@ -28,12 +28,7 @@ async function start() {
   const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
   ctx.loadMap('metro');
   const groundJob = createGround(ctx);
-  if (!q.has('bare')) for (const name of ['walls_c', 'walls_n', 'signs']) {
-    const link = document.createElement('link');
-    link.rel = 'preload'; link.as = 'fetch'; link.crossOrigin = 'anonymous';
-    link.href = './tex/' + (quality.level ? 'city/' : 'low/') + name + '.webp';
-    document.head.append(link);
-  }
+  const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx));
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
   progress(20);
   const post = ctx.post = new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-scale', s); });
@@ -49,6 +44,9 @@ async function start() {
   const ride = new Ride(route, s0), bike = buildBike(ctx); scene.add(bike.root);
   const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
   if (!test) ctx.startPos = { x: P.x, z: P.z };
+  const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
+  ctx.models = modelsMod?.MODELS ?? null;
+  const cityJob = cityMod?.createCity?.(ctx).catch(e => { console.error('city', e.stack ?? e); });
   const ix = await index, S = ix.chunkSize;
   const first = ix.chunks.map(id => {
     const [i,j] = id.split('_').map(Number);
@@ -65,16 +63,16 @@ async function start() {
   bike.setMode?.(rig.mode);
 
   // ---- the world ----
-  const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
-  ctx.models = modelsMod?.MODELS ?? null;
-  const cityJob = cityMod?.createCity?.(ctx).catch(e => { console.error('city', e); });
   const ground = await groundJob; ctx.ground = ground; ground.on('add', () => { ctx.sunRig.soon = 6; });
   ground.update(ride.pos, 300, true);
   progress(55);
-  let city = null, tickN = 0; const metro = []; if (cityJob) try { city = await cityJob; const c = ctx.materials.city?.userData.uniforms?.uSky; if (c) c.value = 1.75; } catch (e) { console.error('city', e); } ctx.city = city; progress(70);
-  if (metroMod?.buildMetro && !city?.hasMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
+  // The city worker can lay out the streets while the page builds the Metro.
+  let city = null, tickN = 0; const metro = [];
+  if (metroMod?.buildMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
   const cullMetro = () => { for (const [o, c, r] of metro) o.visible = Math.hypot(c.x - ride.pos.x, c.z - ride.pos.z) - r < (o.name === 'concrete' ? quality.view * 1.25 : quality.view * 0.7); };
+  if (cityJob) try { city = await cityJob; const c = ctx.materials.city?.userData.uniforms?.uSky; if (c) c.value = 1.75; } catch (e) { console.error('city', e); } ctx.city = city; progress(70);
   const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
+    if (f === 'createHills') { extras.push([f,await hills]); continue; }
     if (f === 'createLake' && !test && P.z > -7600) {
       // The lake is invisible until z=-8550. Avoid building its woods at the start.
       let pending = false;
@@ -103,7 +101,7 @@ async function start() {
     return s;
   }
   // load what is near before anything is shown
-  const settle = async (ms = 45000) => { const t0 = performance.now(); let still = 0; while (performance.now() - t0 < ms) { const added = ground.update(ride.pos, quality.view, true); city?.update?.(ride.pos, 0.016); const ok = ground.ready() && !added && (city?.ready?.(ride.pos) ?? true); still = ok ? still + 1 : 0; if (still > 3) return true; await new Promise(r => setTimeout(r, 16)); } return false; };
+  const settle = async (ms = 45000) => { const t0 = performance.now(); let still = 0; while (performance.now() - t0 < ms) { const added = ground.update(ride.pos, quality.view, true); city?.update?.(ride.pos, 0.016); const ok = ground.ready() && !added && (city?.ready?.(ride.pos) ?? true); still = ok ? still + 1 : 0; if (still > 3) return true; await new Promise(r => setTimeout(r, 1)); } return false; };
   progress(80);
   window.__settled = await settle();
   progress(90);

@@ -13,6 +13,7 @@ try{
      if(label && label!==stages.at(-1)?.[0])stages.push([label,Math.round(performance.now())])
    }).observe(document,{childList:true,subtree:true})
  })
+ page.on('requestfailed',r=>console.error(r.url(),r.failure()))
  page.on('response',r=>{
   const p=new URL(r.url()).pathname
   jobs.push(r.headerValue('content-length').then(n=>{
@@ -27,6 +28,7 @@ try{
  const ms=stages.find(s=>s[0]==='Ride')?.[1]??52000
  console.log(stages)
  const count=jobs.length
+ if(ready && !await page.evaluate(()=>!!window.__game.city && window.__settled)) throw Error('Incomplete scenery')
  await Promise.all(jobs)
  console.log({ms,count,unique:seen.size,bytes:Object.values(sizes).reduce((a,b)=>a+b,0),sizes})
  if(!ready) throw Error('Ride did not appear within 52 seconds')
