@@ -7,7 +7,7 @@ import { area, centre, cut, carve, rect, whole } from './claims.js';
 /** the part of a footprint between two lines across the front */
 const strip = (poly, o, r, u0, u1) => cut(cut(poly, o[0] + r[0] * u0, o[1] + r[1] * u0, r[0], r[1]), o[0] + r[0] * u1, o[1] + r[1] * u1, -r[0], -r[1]);
 /** floors of the shop rows, where the map only guesses them. Read from pictures of 2026: two or three, seldom more */
-const FLOORS = { saddar: [2, 3, 3, 3, 4, 4], old: [1, 2, 2, 2, 3, 2, 3], mid: [1, 2, 2, 3, 3, 4], north: [2, 2, 3, 3, 4, 5] };
+const FLOORS = { saddar: [2, 3, 3, 3, 4, 4], old: [1, 2, 2, 2, 2, 2, 3], mid: [1, 2, 2, 3, 3, 4], north: [2, 2, 3, 3, 4, 5] };
 export const rowHeight = (b, zone) => { const R = dice(b.id + 'floors'), lv = R.of(FLOORS[zone]); return { levels: lv, h: lv === 1 ? R.in(3.5, 5.2) : lv * 3.1 + R.in(-.3, 2.1) }; };
 export const CIVIC = /school|college|hospital|government|mosque|stadium|train|station/;
 
