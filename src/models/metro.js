@@ -7,7 +7,7 @@ const soot = 0x867e6f, seam = 0x635f57, zinc = 0x838982;
 
 // Retain the surveyed footprint at road level. The two branches meet only
 // at the cap. The gap between them is visible along the full row of piers.
-function shaft(k,x,y,z,a,h,lod,index=0) {
+function shaft(k,x,y,z,a,h,lod,index=0,painted=false) {
   const c=Math.cos(a),s=Math.sin(a);
   const b=(u,v,w,width,height,depth,col,r=0) =>
     k.box(x+u*c+w*s,y+v,z+w*c-u*s,width,height,depth,col,r,'concrete',0,a);
@@ -26,14 +26,38 @@ function shaft(k,x,y,z,a,h,lod,index=0) {
       b(.631*side,j,0,.01,.016,1.95,0xaea99b);
     b(.633*side,.85,0,.012,.42,1.97,0x8b8878);
     const tint=[0x56816b,0x9c6451,0x57808a,0x7b8351][index%4];
-    if(grey){
+    const face=(u,v)=>[x+side*(u*c+1.126*s),y+v,z+side*(1.126*c-u*s)];
+    const tile=(a,b,c,d,tint)=>k.quad(face(...a),face(...b),face(...c),face(...d),tint,'concrete');
+    if(!grey){
+      b(.633*side,1.41,0,.009,.67,1.99,0xa19682);
+      for(let j=0;j<5;j++){
+        const u=-.54+j*.216,v=1.52+.44*Math.sin(index+j*37);
+        tile([u,.71],[u+.216,.71],[u+.216,v+.12],[u,v],j%2?0x968c7d:0xa39a8a);
+      }
+    }
+    if(painted && h>3.6){
+      b(0,h*.55,side*1.115,1.09,h*.76,.015,0xf4e7bf);
+      for(let j=0;j<7;j++){
+        const v=h*(.23+j*.105);
+        for(const u of [-.33,0,.33])
+          tile([u-.158,v],[u,v+.19],[u+.158,v],[u,v-.19],u===0?0x206c60:j%2?0xb59040:0x408542);
+      }
+      for(const u of [-.38,.38]){
+        b(u,2.12,1.16*side,.29,.22,.18,0x915735);
+        for(let j=-1;j<=1;j++)b(u+j*.088,2.32-.04*Math.abs(j),1.2*side,.09,.24,.08,0x507635);
+      }
+    }else if(grey){
       b(0,1.45,side*1.117,.58,1.47,.015,0x707474);
       b(0,3,side*1.14,.86,1.63,.06,0x383d40);
       b(0,3,side*1.178,.78,1.55,.02,0x525961);
     }else if(index%3!==0 && h>3.2){
-      b(0,2.04,side*1.12,.96,1.5,.018,0xe4d5af);
-      b(0,2.5,side*1.134,.93,.48,.014,tint);
-      for(let j=0;j<4;j++) b(0,2.1-j*.175,side*1.135,.71-j*.09,.063,.016,j%2?tint:seam);
+      b(0,2.04,side*1.146,.96,1.5,.018,0xe4d5af);
+      b(0,2.5,side*1.164,.93,.48,.014,tint);
+      for(let j=0;j<4;j++) b(0,2.1-j*.175,side*1.165,.71-j*.09,.063,.016,j%2?tint:seam);
+    }
+    if(!grey && !painted){
+      b(.38,1.43,side*1.14,.19,.31,.012,0xc7bda3);
+      b(-.14,1.34,side*1.142,.27,.12,.013,0xd9ceb6);
     }
     const X=.518*side;
     b(X,h*.5,1.091*side,.088,h,.106,zinc);
@@ -76,7 +100,7 @@ export function buildPier(height=9){
 // Two beams below the slab. Keep the tube lights at +/-2.3 m, 1.52 m down.
 const slab=[[-4.6,0],[4.6,0],[4.6,-.32],[4.41,-.41],[-4.41,-.41],[-4.6,-.32]];
 const girder=[[.92,-.405],[3.71,-.405],[3.37,-.65],[3.2,-1.36],[3.08,-1.45],[1.45,-1.45],[1.32,-1.36],[1.2,-.65]];
-function sweep(k,p,q,platform,lod) {
+function sweep(k,p,q,platform,lod,painted) {
   function band(section,colors) {
     for(let i=0;i<section.length;i++){
       const j=(i+1)%section.length;
@@ -99,8 +123,14 @@ function sweep(k,p,q,platform,lod) {
     if(!lod){
       stripe(4.46,1.54,.048,zinc);
       stripe(4.46,1.12,.034,zinc);
-      for(const t of [0,.2,.4,.6,.8]){
+      const bars=painted?18:5;
+      for(let j=0;j<bars;j++){
+        const t=j/bars;
         const at=(f,y)=>p(4.46*side,y).map((v,i)=>v+(q(4.46*side,y)[i]-v)*f);
+        if(painted){
+          const y=j%2?1.48:1.18,end=2.66-y;
+          k.quad(at(t,y),at(t+1/bars,end),at(t+1/bars,end+.043),at(t,y+.043),seam,'concrete');
+        }
         k.quad(at(t,.985),at(t+.009,.985),at(t+.009,1.59),at(t,1.59),zinc,'concrete');
       }
     }
@@ -108,16 +138,18 @@ function sweep(k,p,q,platform,lod) {
 }
 function joints(k,at,idx) {
   for(const side of [-1,1]){
-    const patch=(x,y,w,h,col)=>{
+    const patch=(x,y,w,h,col,shift=0)=>{
       const a=at(side*x,y), b=at(side*x,y+h), right=[a[0]-at(0,y)[0],a[2]-at(0,y)[2]];
-      const edge=(p,f)=>[p[0]+right[1]*f/x,p[1],p[2]-right[0]*f/x];
+      const edge=(p,f)=>[p[0]+right[1]*(f+shift)/x,p[1],p[2]-right[0]*(f+shift)/x];
       k.quad(edge(a,0),edge(a,w),edge(b,w),edge(b,0),col,'concrete');
     };
     patch(3.38,-.68,.026,.28,seam);
     patch(4.619,-.315,.026,1.3,soot);
     for(let j=0;j<3;j++){
       const d=Math.sin(idx*39+j*7+side);
-      patch(4.622,.91,.048+.036*d,-.57-.42*d,0xbab3a4);
+      patch(4.623,.97,.05+.034*d,-.79-.49*d,0x867969,j*.11);
+      patch(4.626,.75,.019,-.49-.35*d,0xe2dcca,j*.11+.055);
+      patch(4.621,-.31,.11+.07*d,.27+.04*d,0x867d6e,j*.16);
     }
   }
 }
@@ -211,6 +243,8 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
     return (x, y) => [p.x + x * t.z, p.y + y, p.z - x * t.x];
   });
   let build = true, start = 1, last = 0;
+  const shams=stations.find(st=>/Shamsabad/i.test(st.name));
+  const shamsabad=p=>shams && Math.hypot(p.x-shams.x,p.z-shams.z)<350;
   const heads = [];
   const outline=slab;
   for (let i = 1; i < points.length; i++) {
@@ -233,17 +267,30 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       edges[last],
       edges[i],
       stations.some((st) => Math.hypot(st.x - (p.x + q.x) / 2, st.z - (p.z + q.z) / 2) < st.length / 2),
-      lod,
+      lod,shamsabad(p),
       );
       if(!lod) joints(k,edges[i],i);
-      // The wider terminal slab has longitudinal grooves below the platforms.
-      if(lod<2 && supports && length<190){
+      // The south terminal has a ribbed cantilever over the northbound lane.
+      // Keep the crossing at Bank Road clear below the slab.
+      if(supports && length<280){
+        const extent=d=>4.6+6.6*Math.max(0,Math.min(1,(d-31)/31,(278-d)/30));
+        const a=extent(length+len-points[last].distanceTo(q)),b=extent(length+len);
         const u=edges[last],v=edges[i];
-        k.quad(u(-4.6,-1.46),v(-4.6,-1.46),v(4.6,-1.46),u(4.6,-1.46),warm,'concrete');
+        const strip=(l,r,L,R,h,col)=>k.quad(u(l,h),v(L,h),v(R,h),u(r,h),col,'concrete');
+        strip(-4.6,a,-4.6,b,-1.46,0xcfc8b8);
+        strip(4.6,a,4.6,b,-.19,0xb9b2a1);
         for(const side of [-1,1]){
-          k.quad(u(side*4.6,-1.46),v(side*4.6,-1.46),v(side*4.6,0),u(side*4.6,0),warm,'concrete');
-          if(!lod)for(let j=1;j<=4;j++)
-            k.quad(u(side*j,-1.469),v(side*j,-1.469),v(side*j+.025,-1.469),u(side*j+.025,-1.469),seam,'concrete');
+          const x=side<0?-4.6:a,y=side<0?-4.6:b;
+          k.quad(u(x,-1.46),v(y,-1.46),v(y,-.19),u(x,-.19),warm,'concrete');
+        }
+        if(!lod){
+          for(let j=1;j<14;j++){
+            const x=(a+4.6)*j/14-4.6,y=(b+4.6)*j/14-4.6;
+            strip(x,x+.055,y,y+.055,-1.475,0x655e53);
+            strip(x+.055,x+.093,y+.055,y+.093,-1.475,0xf0e8d7);
+          }
+          const cross=(x,y)=>u(x,-1.48).map((c,n)=>c+.009*(v(y,-1.48)[n]-c));
+          k.quad(u(-4.6,-1.48),cross(-4.6,-4.6),cross(a,b),u(a,-1.48),soot,'concrete');
         }
       }
       last=i;
@@ -266,10 +313,26 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       const [along,...legs] = supports?.[pierIndex++] ?? [0,0];
       const xx = x + along * Math.sin(angle), zz = z + along * Math.cos(angle);
       const top = y + along * (q.y-p.y)/len;
-      if (legs.length === 1 && Math.abs(legs[0]) <= 1.5) {
+      if (supports && pierIndex>=3 && pierIndex<=10 && legs.length===1){
+        const c=Math.cos(angle),s=Math.sin(angle),offset=legs[0];
+        const px=xx+offset*c,pz=zz-offset*s,h=riseAt(px,top,pz)+.55;
+        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,shamsabad(p));
+        const beam=(x,y,w,height,d,col)=>k.box(xx+x*c,top+y,zz-x*s,w,height,d,col,0,'concrete',0,angle);
+        beam(3.3,-2.03,15.55,1.14,2.34,warm);
+        if(lod===2)beam(offset,-3.65,2.4,2.12,2.16,warm);
+        else{
+          const shape=new T.Shape([[-.63,-4.71],[.63,-4.71],[.84,-3.95],[1.45,-3.19],[2.72,-2.59],[-2.72,-2.59],[-1.45,-3.19],[-.84,-3.95]].map(([x,y])=>new T.Vector2(x,y)));
+          k.geo(new T.ExtrudeGeometry(shape,{depth:2.16,bevelEnabled:false}).translate(0,0,-1.08).rotateY(angle).translate(px,top,pz),warm,'concrete');
+          beam(3.3,-1.58,15.62,.21,2.48,seam);
+          if(!lod)for(let j=-3;j<=10;j++){
+            const t=.5+.46*Math.sin(j*53+pierIndex);
+            beam(j,-1.69-t*.4,.03+t*.13,.8*t,2.36,j%3?0xa59b87:0x766e60);
+          }
+        }
+      } else if (legs.length === 1 && Math.abs(legs[0]) <= 1.5) {
         const px=xx+legs[0]*Math.cos(angle), pz=zz-legs[0]*Math.sin(angle);
         const h = riseAt(px, top, pz) + 0.55;
-        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex);
+        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,shamsabad(p));
         heads.push(new T.Matrix4().makeRotationY(angle).setPosition(px,top,pz));
       } else {
         const span = stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50) ? 7 : 2.7;
@@ -386,7 +449,7 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
   const k=kit(),{box,rod,quad,sign}=k;
   const n=[36,18,10][lod], step=length/n, saddar=/Saddar/i.test(name);
   const roof=z=>saddar ? 14.85+1.65*Math.cos(Math.PI*2*z/length) :
-    16.5-2.52*Math.cos(Math.PI*2*z/length)+.33*Math.sin(Math.PI*4*z/length);
+    16.45-2.85*Math.cos(2.85*Math.PI*(z/length-.015))-2*z/length;
   const C='concrete', G='stationGlass';
   if(saddar && access && !lod)saddarLetters(k);
   if(includeDeck)box(0,8.275,0,8.38,1.45,length,warm,0,C);
@@ -411,8 +474,13 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       const z=i*step-length/2,end=z+step,h=roof(z),j=roof(end);
       const face=(x,y,b,u,v,col,key)=>quad([x*s,y,z],[x*s,b,end],[x*s,v,end],[x*s,u,z],col,key);
       if(!entrance||Math.abs(z+step/2-z0)>step*.8)
-        face(7.64,9.54,9.54,h,j,lod===2?0x819da5:0x96c5cf,lod===2?'body':G);
-      face(8,h-.51,j-.51,h,j,ruby);
+        face(7.64,9.54,9.54,h,j,lod===2?0x415b68:0x1e4053,lod===2?'body':G);
+      face(8,h-.68,j-.68,h,j,0xd92b34);
+      if(!lod && !saddar){
+        // Recessed dark glass above eye level. Leave a clear band round the bus.
+        face(7.56,12.85,12.85,h-.45,j-.45,0x15333d,G);
+        face(8.01,h-.68,j-.68,h-.58,j-.58,0x76242c);
+      }
       quad([0,h,z],[s*8,h,z],[s*8,j,end],[0,j,end],ruby);
       if(lod===2)continue;
       quad([0,h-.26,z],[s*8,h-.26,z],[s*8,j-.26,end],[0,j-.26,end],0xccc8c0);
@@ -425,18 +493,18 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
         box(s*4,h-.2,z,8,.22,.19,steel);
       }
       // Straight white portals stand proud of the valley in the red roof.
-      if(!saddar && Math.abs(z)<length*.21 && (lod || i%2===0)){
-        const top=18.46;
+      if(!saddar && Math.abs(z)<length*.18 && (lod || i%2===0)){
+        const top=20.1;
         box(s*5.2,(top+h)/2,z,.27,top-h+.17,.25,steel);
         box(s*2.66,top,z,5.58,.24,.26,steel);
-        if(z<length*.21-step*(lod?1:2))box(s*5.2,top-.85,z+step*(lod?.5:1),.2,.2,step*(lod?1:2),steel);
+        if(z<length*.18-step*(lod?1:2))box(s*5.2,top-.85,z+step*(lod?.5:1),.2,.2,step*(lod?1:2),steel);
       }
       if(lod)continue;
       face(4.35,9.6,9.6,11,11,0x517482,G);
       face(7.68,13.1,13.1,13.18,13.18,steel);
       box(4.35*s,10.27,z,.08,1.4,.08,steel);
       rod([s*7.56,12.1,z],[s*7.56,j-.43,end],.066,steel,4);
-      if(i%3===0 && (saddar || Math.abs(z)>=length*.21)){
+      if(i%3===0 && (saddar || Math.abs(z)>=length*.18)){
         box(5.2*s,h+.37,z,.22,1.29,.22,steel);
         box(4*s,h+.93,z,8,.19,.21,steel);
         rod([s*5.2,h+.85,z],[s*7.91,h-.07,z],.056,steel,4);
@@ -451,10 +519,12 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
     if(lod===2)continue;
     // The lift fits the existing landing support. Do not move its footprint.
     if(landingRise){
-      box(offset,(foot+12.75)/2,z0,1.21,12.75-foot,1.42,saddar?ruby:steel);
+      const tower=saddar?12.75:17.5;
+      box(offset,(foot+tower)/2,z0,1.21,tower-foot,1.42,saddar?ruby:steel);
+      box(offset,tower,z0,1.56,.34,1.74,ruby);
       for(const t of [-1,1]){
-        box(offset,(foot+12.3)/2,z0+t*.72,1.04,12.3-foot,.025,0x42606c);
-        if(!lod)for(let y=foot+1;y<12.4;y+=1.32)box(offset,y,z0+t*.74,1.17,.058,.04,steel);
+        box(offset,(foot+tower-.2)/2,z0+t*.72,1.04,tower-.2-foot,.025,0x42606c);
+        if(!lod)for(let y=foot+1;y<tower-.2;y+=1.32)box(offset,y,z0+t*.74,1.17,.058,.04,steel);
       }
     }
     if(!lod){

@@ -22,7 +22,7 @@ The [Auditor General project report, section 1.1](https://agp.gov.pk/SiteImage/P
 | Station | 85 long, 16 across roof, platform 0.6 above deck | Map length. Width and height estimated. |
 | Stairs | 15.5 or 24.5 horizontal run, about 0.2 per step | Existing landing locations and approximate tread profile. |
 
-The route file sets all support locations. It lists 412 single supports and 38 portal frames. The 12.56 km game track continues beyond Faizabad. [Dawn, December 2023](https://www.dawn.com/news/1795974) covers the actual elevated corridor and its repairs. The game keeps the existing deck line and entry points.
+The route file sets all support locations. It lists 419 single supports and 31 portal frames. The 12.56 km game track continues beyond Faizabad. [Dawn, December 2023](https://www.dawn.com/news/1795974) covers the actual elevated corridor and its repairs. The game keeps the existing deck line and entry points.
 
 ## Picture notes
 
@@ -37,7 +37,35 @@ Publication and capture dates differ. The reference folder is `../.pindi-data/re
 
 The west stairs at Saddar start north of the Bank Road entrance. The map sets the landing at local z = -7 m. The flight ends at z = 19 m.
 
-The map keeps the original centre line and support positions. The model does not add a separate return ramp at Saddar. The number of supports across the road and the width of the terminal differ from the film.
+The map keeps the original centre line and support positions. The model does not add a separate return ramp at Saddar. The width of the terminal remains an estimate.
+
+## Saddar measurements
+
+I used frame t022 from the [6 November ride at 5:14](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=314s). Little People on the left puts the camera near north 393. I measured a 960 by 540 copy.
+
+- The white SUV extends from row 245 to row 310. I used 1.9 m for its height. Road edges and rib lines meet near row 257. The estimated lens height is 1.9 × (310 − 257) / 65 = 1.55 m.
+- The next column foot is partly hidden near row 290. The lower slab seam runs near row 120 there. The estimated clearance is 1.55 × (290 − 120) / (290 − 257) = 8.0 m. Moving the foot by four pixels gives about 7.3 to 8.9 m. The mirrors in the foreground lack a visible tyre contact point, so I did not use them as a second scale.
+- The near edge of the slab is about 125 pixels left of the column centre at the seam. At about 21 pixels per metre, that is roughly 6 m towards the rider. The cantilever now ends at 11.2 m west of the track centre. The shaft at north 389 is 5.5 m west. The previous slab ended at 4.6 m.
+- The map places the running surface about 10.1 m above the road. The slab bottom is about 8.6 m high and the cross beam bottom about 7.5 m. I kept the measured map line. I used 14 rib bays and dark transverse joints.
+
+| Support index | North metres | West offset in metres | Film evidence |
+| --- | --- | --- | --- |
+| 2 | 281 | 5 | Approach, t012 to t014 |
+| 3 | 309 | 5 | Approach, t014 to t016 |
+| 4 | 337 | 4.5 | Near the red crossing, t016 to t018 |
+| 5 | 376 | 5.5 | Round shaft in t020, simplified in game |
+| 6 | 389 | 5.5 | Shop side, t020 to t022 |
+| 7 | 421 | 5.5 | Ribbed deck, t022 to t024 |
+| 8 | 449 | 5 | Stairs, t024 to t026 |
+| 9 | 477 | 4.5 | Stairs, t026 to t030 |
+
+These frame ranges identify sections. Traffic hides some feet. I found no clear paired frame in this stretch. START changed supports 2 to 7 to one leg in 63d5c9f. Supports 8 and 9 already had one leg. The first narrow span resumes near north 505.
+
+## Station evidence
+
+The two Sixth Road repair photos show a crest, a lower central roof with white frames above it, and a high end. I used that profile on the common station model. The roof rises about 4.5 to 11 m above the running surface. The lift cap reaches about 8.7 m above it. The heights are estimates. The Saddar side view supports its own flatter profile. The November film shows other stations mainly from below. I could not verify the full side profile of each one.
+
+The March 2025 Shamsabad photo shows closely spaced bars, a diagonal rail pattern and painted supports. I used gold and green diamonds with small plants. The model does not reproduce portraits. The 350 m treatment radius is an estimate.
 
 ## City median
 
@@ -47,7 +75,7 @@ The [November 2026 ride](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=400s) sho
 - I checked the 75 full views in `../.pindi-data/ref/shops/north/q*.jpg`. The samples start at 6:40 and cover 12 seconds each. The station roofs, underpass and shops give approximate positions. Frames 1, 8, 9, 15, 18 to 22, 28, 29, 33 and 53 show clipped planting.
 - I checked the dated street views in `../.pindi-data/ref/landmarks/vm/` against that ride. Examples include [Committee Chowk, August 2026](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.613512,73.064981&heading=359), [Sixth Road in May 2026](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.643772,73.077602&heading=18) and the approaches to [Shamsabad](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.650051,73.080086&heading=319) and [Faizabad](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.661430,73.084641&heading=320) in September 2026. The local index records each view and date.
 
-The 16 short ranges in `src/models/median-placement.js` are estimates. They allow planting only where the road has space. Openings, piers and narrow sections still take priority. Each hedge covers up to 4 m. The 0.72 m height is an estimate.
+The 16 short ranges in `src/models/median-placement.js` are estimates. They allow planting only where the road has space. Openings, piers and narrow sections still take priority. Each hedge covers up to 4 m. The short dusty shrubs and sword leaves share a model. Their heights are estimates. The Saddar pots have fluted sides and long leaves. The ground worker allows four pots near north 395, 415, 435 and 455.
 
 ## Rendering and checks
 

@@ -71,59 +71,49 @@ function fence() {
   }
   return finish();
 }
-function hedge() {
-  const { geo, box, finish } = kit();
-  box(0,.095,0,.68,.19,3.98,0x73553c);
-  for(let i=0;i<8;i++){
-    const z=i*.49-1.715, h=.22+.045*Math.sin(2.1*i);
-    geo(new T.IcosahedronGeometry(1).scale(.38,h,.33).translate(0,.36,z),0x384d24);
-    for(const side of [-1,1]){
-      const r=.14+.035*Math.cos(i*1.91+side);
-      geo(new T.IcosahedronGeometry(1).rotateY(i).scale(.19,r,.27)
-        .translate(side*.16,.31+h,z+side*.025),[0x61762c,0x54692e,0x485e2a][(i+side+1)%3]);
-    }
+// Folded lance-shaped leaves. Each blade bends down past the central rib.
+function crown(k,x,y,z,r,h,n){
+  for(let j=0;j<n;j++){
+    const a=j*2.4, dx=Math.sin(a), dz=Math.cos(a), t=(j+.5)/n;
+    const point=(d,v,w)=>[x+r*(dx*d+dz*w),y+h*v,z+r*(dz*d-dx*w)];
+    const tip=point(.94-.67*t,1.35*t-.48,0),base=point(0,0,0);
+    const l=point(.48-.31*t,.24+.44*t,-.115),right=point(.48-.31*t,.24+.44*t,.115);
+    const mid=point(.5-.31*t,.3+.44*t,0);
+    k.quad(base,l,tip,mid,[0x536039,0x818145,0x606731][j%3]);
+    k.quad(base,mid,tip,right,[0x38462a,0x595e36,0x354329][j%3]);
   }
-  return finish();
 }
-function planter() {
-  const { rod, geo, quad, finish } = kit();
-  for (let i = 0; i < 4; i++)
-    rod([0, 0.093 + i * 0.099, 0], [0, 0.109 + i * 0.099, 0], 0.293 + i * 0.021, 0xa35c3a, 14);
-  for (let i = 0; i < 29; i++) {
-    const a = i * 2.4,
-      x = 0.291 * Math.cos(a),
-      z = 0.291 * Math.sin(a);
-    const y = 0.736 + 0.074 * Math.sin(a * 3);
-    quad(
-      [x * 0.52, 0.591, z * 0.52],
-      [x - z * 0.16, y, z + x * 0.16],
-      [x * 1.247, y + 0.074, z * 1.247],
-      [x + z * 0.16, y, z - x * 0.16],
-      i % 2 ? 0x387122 : 0x588831,
-    );
+function hedge(){
+  const k=kit();
+  k.box(0,.072,0,.68,.144,3.98,0x88674e);
+  for(const [x,z,r] of [[-.04,-1.57,.3],[.12,-.89,.21],[-.1,-.51,.25],[.02,.86,.32],[-.09,1.45,.23]]){
+    k.geo(new T.IcosahedronGeometry(r).scale(1,.88,1.26).translate(x,.32,z),0x494d27);
+    for(const side of [-1,1])
+      k.geo(new T.IcosahedronGeometry(r*.67).translate(x+side*.095,.41,z+side*.16),side<0?0x77703b:0x626337);
   }
-  rod([0, 0, 0], [0, 0.54, 0], 0.26, 0xb5694e, 14, 'body', 0.383);
-  rod([0, 0.482, 0], [0, 0.58, 0], 0.397, 0xd59b72, 14);
-  rod([0, 0.571, 0], [0, 0.592, 0], 0.359, 0x503824, 14);
-  for (let i = 0; i < 16; i++) {
-    const r = 0.318 * Math.sqrt(i / 16),
-      x = r * Math.sin(2.4 * i),
-      z = r * Math.cos(2.4 * i),
-      y = 0.975 - 0.49 * r + (i % 3) * 0.052;
-    geo(
-      new T.IcosahedronGeometry(0.122).scale(0.97, 1.67, 1).translate(x, y - 0.143, z),
-      [0x356424, 0x54852d, 0x244a1a][i % 3],
-    );
-    rod([x, 0.577, z], [x, y + 0.039, z], 0.008, 0x50712d, 4);
-    geo(new T.IcosahedronGeometry(0.025).translate(x, y + 0.097, z), 0xffdd43);
-    geo(new T.IcosahedronGeometry(0.061).translate(x, y + 0.053, z), i % 2 ? 0xf8ad18 : 0xf17814);
+  crown(k,0,.26,.12,.39,.56,18);
+  crown(k,.04,.24,1.72,.25,.44,14);
+  return k.finish();
+}
+function planter(){
+  const k=kit(),clay=0xc08f79;
+  k.rod([0,0,0],[0,.74,0],.395,clay,24,'body',.466);
+  k.rod([0,.72,0],[0,.82,0],.49,0xd3a48a,24);
+  k.rod([0,.82,0],[0,.83,0],.436,0x544031,24);
+  for(let i=0;i<24;i++){
+    const x=Math.sin(i*Math.PI/12),z=Math.cos(i*Math.PI/12);
+    k.rod([x*.39,.04,z*.39],[x*.46,.73,z*.46],.027,0xd3a790,5);
   }
-  return finish();
+  for(const [x,y,z] of [[-.12,1.62,.04],[.08,1.26,-.12],[.14,1.91,.09]]){
+    k.rod([0,.81,0],[x,y,z],.043,0x765237,6,'body',.028);
+    crown(k,x,y,z,.39,.54,25);
+  }
+  return k.finish();
 }
 export const median = {
-  hedge: entry(.76, .76, 4, hedge),
+  hedge: entry(.8, .8, 4, hedge),
   lamp: entry(5.76, 11.12, 0.53, lamp),
   kerb: entry(0.27, 0.226, 4, kerb),
   fence: entry(0.98, 1.94, 4, fence),
-  planter: entry(0.8, 1.1, 0.8, planter),
+  planter: entry(1.04, 2.4, 1.04, planter),
 };
