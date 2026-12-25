@@ -97,3 +97,17 @@ The local files in `shots/lead/r4/metro/` use the prefixes `second-` for pairs a
 | Shamsabad | 7010 | 1 | 1.6 | 37° |
 
 At the top of the 960-pixel deck view, the left edge lies about 35 pixels to the right of the film edge. The beam seam and first column align more closely. The kerb angle and pot spacing differ. The press views show the same structures from the same side, with larger differences in perspective. The Sixth Road reference shows the station during repairs. The game shows complete glass and a lift.
+
+## Station entrances
+
+The [November 2026 ride](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=310s) shows the red stair roof and white posts at Saddar. The [Faizabad walk](https://www.youtube.com/watch?v=2_R-uyLN4Lc) shows the upper landing and entrance frame. I could not confirm its date. The Sixth Road repair pictures show the hall structure. The stair details behind the glass are estimates.
+
+The map sets the sides, offsets and lengths. The 15.5 m and 24.5 m stair runs include a 1.35 m entrance and a 1.32 m middle landing. The roof follows each flight. The wide stairs have a separate escalator. The narrow ones have steps only. The lift and stair share a landing. The doors, signs, lights, colours, paving and handrail returns use the same design at each entrance. The lifts stand upright. Wide views make the vertical edges converge.
+
+The local comparisons in `shots/lead/r5/metro/` include separate station views without the city, traffic or foreground buildings. The road views use both route lines. The last view in each direction looks back with the image reversed. The film positions are estimates. Each comparison shows the station or its approach. Some views show only the underside.
+
+At Sixth Road the high road passes in front of the stair in a low side view. I sampled the full 2.2 m reservation at metre intervals. The nearest lane edges are 7.39 m away southbound and 20.09 m northbound. The road surface is about 3 to 4 m above the entrance ground. The clearance sweep checks the actual triangles.
+
+The warm hall glass, tube lights and entrance signs follow the shop lamp fade. Each station uses one sign surface for the boards and tubes. The near tubes also feed the shared ground lighting. The three levels use up to six, four and one draw respectively. The largest near model has 15,240 triangles.
+
+The extra rider pictures at Sixth Road use the game camera on the raised road. The other detail sheets isolate the geometry and use fixed light. The light in the sheets differs from the full game.

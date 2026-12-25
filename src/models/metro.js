@@ -785,64 +785,8 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
         rod([s*5.2,h+.85,z],[s*7.91,h-.07,z],.056,steel,4);
       }
     }
-    if(!access||/Sixth Road|Saddar|Marir Chowk|Liaquat Bagh|Committee Chowk|Waris Khan|Chandni Chowk/i.test(name)){
-      if(lod<2)sign(s*7.86,12.72,Math.abs(z0)<6?9:0,8,1.36,...board,s*Math.PI/2);
-      if(entrance)accessHall(k,entrance,s,G,board,lod);
-    }else{
-      const [offset,,width,riseHere,landingRise]=entrance??[];
-      if(lod<2)sign(s*7.86,12.72,0,8,1.36,name,'میٹرو بس','#b42430',s*Math.PI/2);
-      if(access&&!entrance)continue;
-      const size=Math.abs(offset)+width-7.7, center=(offset+s*(width-7.7))/2;
-      box(center,9.3,z0,size,.56,3,0xd3cdbe,0,C);
-      const foot=9-(landingRise??rise)-.4;
-      if(landingRise)box(offset,(9.05+foot)/2,z0,1.2,9.05-foot,1.4,warm,0,C);
-      if(lod===2)continue;
-      // The lift fits the existing landing support. Do not move its footprint.
-      if(landingRise){
-        const tower=saddar?12.75:17.5;
-        box(offset,(foot+tower)/2,z0,1.21,tower-foot,1.42,saddar?ruby:steel);
-        box(offset,tower,z0,1.56,.34,1.74,ruby);
-        for(const t of [-1,1]){
-          box(offset,(foot+tower-.2)/2,z0+t*.72,1.04,tower-.2-foot,.025,0x42606c);
-          if(!lod)for(let y=foot+1;y<tower-.2;y+=1.32)box(offset,y,z0+t*.74,1.17,.058,.04,steel);
-        }
-      }
-      if(!lod){
-        box(center,12.53,z0,size,.22,3.24,saddar?ruby:steel);
-        for(const side of [-1,1]){
-          const z=z0+side*1.46;
-          box(center,12.04,z,size,.89,.14,saddar?ruby:steel);
-          const count=Math.ceil(size/2.3);
-          for(let i=0;i<count;i++){
-            const a=s*(7.7+size*i/count),b=a+s*size/count;
-            rod([a,9.56,z],[b,11.63,z],.063,steel,4);
-            rod([a,11.63,z],[b,9.56,z],.063,steel,4);
-          }
-        }
-      }
-      const run=width<2?15.5:24.5,end=z0+1.5+run,floor=9-riseHere;
-      for(const dx of width<2?[0]:[-.84,.84]){
-        const x=offset+dx*s, escalator=dx>0;
-        const count=lod?1:Math.ceil((riseHere+.6)/.2);
-        for(let i=0;i<count;i++){
-          const z=end-i*run/count,y=floor+i*(9.6-floor)/count;
-          const next=z-run/count,up=y+(9.6-floor)/count;
-          const band=(a,h,b,g,col)=>quad([x-.77,h,a],[x+.77,h,a],[x+.77,g,b],[x-.77,g,b],col);
-          if(lod)band(z,y,next,up,zinc);
-          else{
-            band(z,y,z,up,escalator?seam:soot);
-            band(z,up,next,up,escalator?zinc:warm);
-          }
-        }
-        for(const side of [-1,1]){
-          const u=x+side*.78;
-          rod([u,floor+1,end],[u,10.6,z0+1.5],escalator?.075:.05,escalator?seam:steel,5);
-          quad([u,floor-.24,end],[u,9.36,z0+1.5],[u,10.59,z0+1.5],[u,floor+1,end],0x829fa5,G);
-          if(!lod)rod([u,floor-.2,end],[u,9.4,z0+1.5],.125,steel,5);
-        }
-        quad([x-.8,floor-.21,end],[x+.8,floor-.21,end],[x+.8,9.39,z0+1.5],[x-.8,9.39,z0+1.5],steel);
-      }
-    }
+    if(lod<2)sign(s*7.86,12.72,Math.abs(z0)<6?9:0,8,1.36,...board,s*Math.PI/2);
+    if(entrance)accessHall(k,entrance,s,G,board,lod);
     if(!access)for(let z=-length/2+3;z<length/2;z+=17)
       box(6.3*s,4+(9-rise)*.5,z,1.65,rise+.05,1.75,warm,0,C);
   }
