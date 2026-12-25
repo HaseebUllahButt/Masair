@@ -25,12 +25,21 @@ There are two ways. `pickQuality()` in src/core/quality.js chooses (`quality.sho
 
 **Many passes** (`Post`): the fine and best levels. Glow, sun shafts, reflections at night, sharpening. About 13 passes.
 
-**Picture size** (`Pace` and `Gauge` in quality.js): the size goes down only when the graphics card is the limit. Where
-the browser tells the time of the graphics card, that time decides. Else a step down is a trial: when frames get
-less than 5% faster, the sharp picture comes back and stays, first for 25 looks of 50 frames, then for longer each
-time. Menus, a hidden page, the first 3 seconds after a return and single long frames never count. It is never
-below 0.8 of each side on a computer and 0.72 on a phone. Before, all late frames counted and the size fell to 0.55:
-that gave the steps the owner saw. Test: `node tools/pace.mjs`, no browser needed.
+**Picture size and pace** (`pulse`, `Pace` and `Gauge` in quality.js). Never below 0.8 of each side on a computer, 0.72 on a phone.
+
+- `limit`: the browser's own rhythm. A power saver gives a page only 30 pictures a second, even an empty page. It is
+  measured with empty frames while the game loads, and again when the pause menu opens and when its picture is dark between two views. In a ride a
+  shorter gap proves a faster rhythm. Even slow frames with a card and a script that have time left prove a slower one.
+- `goal`: the limit, but sharpness is never given away for more than 60 a second.
+- A step down needs a proof: the card's measured time says that a smaller size reaches the next pace. If the frames do
+  not get faster, the old size comes back and stays, for longer each time. Without a card time one step down is tried.
+- When no size reaches the goal, every second picture is drawn (`beat` 2), evenly, and the size may go up again.
+  This is never less than 30 a second: with a browser limit of 30 every picture is drawn, late or not.
+- Menus, a hidden page, the first 3 seconds after a return and single long frames never count.
+- Weak spot: with no card time and a card that works one picture behind, 54 a second looks like 60 with hitches.
+
+The RIDE line of `?report=1` shows `limit`, `beat`, `scale` and `held` (what is late: script, graphics, browser).
+Test: `node tools/pace.mjs`, 72 simulated rides in 5 seconds, no browser needed.
 
 ## When the phone takes the graphics card away
 src/core/lost.js. The city frees its shapes once they are on the card, so they cannot be sent again. The page

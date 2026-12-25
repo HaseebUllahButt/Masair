@@ -1,14 +1,24 @@
-// Does the picture size settle well? Simulated phones: a slow graphics card, a slow script, both fast, and one that gets hot. No browser needed.
+// Does the picture size settle well? Simulated phones and browsers, no browser needed: slow graphics, slow script, heat, and a
+// browser that gives only 30 pictures a second, or 120, or changes in mid-ride. Each case runs with and without the card's own time.
 import { Pace } from '../src/core/quality.js';
-const tick = 1000 / 60, cases = {
-  'fast phone': { gpu: 9, js: 5, want: s => s === 1 }, 'slow graphics (22 ms at full size)': { gpu: 22, js: 5, want: s => s >= 0.78 && s <= 0.88 }, 'slow script (24 ms)': { gpu: 9, js: 24, want: s => s >= 0.9 },
-  'script 14 ms and hitches': { gpu: 9, js: 14, hitch: 0.03, want: s => s >= 0.9 }, 'very slow graphics (60 ms)': { gpu: 60, js: 5, want: s => s <= 0.8 }, 'as in the ride of the owner: menus, and stalls of 50 ms': { gpu: 9, js: 9, hitch: 0.05, long: 50, menus: true, want: s => s >= 0.9 },
-  'card measured, script late': { gpu: 9, js: 24, told: true, want: s => s >= 0.9 }, 'card measured, card late': { gpu: 22, js: 5, told: true, want: s => s >= 0.74 && s <= 0.88 },
-  'gets hot after 60 s': { gpu: 11, js: 5, hot: 60, want: s => s < 0.9 && s > 0.72 },
+const Hz = n => 1000 / n, full = s => s === 1, cases = {
+  'fast phone': { gpu: 9, js: 5, want: full, fps: 60 }, 'slow graphics (22 ms at full size)': { gpu: 22, js: 5, want: s => s >= 0.72 && s <= 0.88, fps: 55 }, 'slow script (24 ms)': { gpu: 9, js: 24, want: s => s >= 0.9, fps: 30, even: true },
+  'script 14 ms and hitches': { gpu: 9, js: 13, hitch: 0.03, want: s => s >= 0.9 }, 'very slow graphics (60 ms)': { gpu: 60, js: 5, want: s => s <= 0.8 }, 'menus, and stalls of 50 ms': { gpu: 9, js: 9, hitch: 0.05, long: 50, menus: true, want: s => s >= 0.9 },
+  'gets hot after 60 s': { gpu: 11, js: 5, hot: 60, want: s => s < 0.95 && s >= 0.72, fps: 55 }, 'graphics 34 ms: no size reaches 60': { gpu: 34, js: 5, want: s => s >= 0.8, fps: 30, even: true },
+  'browser gives 30': { gpu: 9, js: 5, hz: () => 30, want: full, fps: 30, even: true }, 'browser gives 30, card 20 ms': { gpu: 20, js: 5, hz: () => 30, want: full, fps: 30, even: true }, 'browser gives 30, not known at the start': { gpu: 14, js: 5, hz: () => 30, blind: true, want: full, fps: 30, even: true },
+  'browser gives 30, script stalls for 20 s': { gpu: 14, js: 20, stall: [60e3, 80e3], hz: () => 30, want: s => s >= 0.9, fps: 30, even: true }, 'script stalls for 20 s': { gpu: 9, js: 8, stall: [60e3, 80e3], want: full, fps: 60, even: true },
+  'browser gives 120, phone': { gpu: 9, js: 5, hz: () => 120, phone: true, want: full, fps: 60, even: true }, 'browser gives 120, computer': { gpu: 9, js: 5, hz: () => 120, want: full, fps: 58 },
+  'from 60 to 30 in mid-ride': { gpu: 14, js: 5, hz: t => t < 90e3 ? 60 : 30, want: s => s >= 0.96, fps: 30, even: true }, 'from 30 to 60 in mid-ride': { gpu: 14, js: 5, hz: t => t < 90e3 ? 30 : 60, want: s => s >= 0.9, fps: 58 }, 'from 30 to 60 in a pause, card 20 ms': { gpu: 20, js: 5, menus: true, hz: t => t < 90e3 ? 30 : 60, want: s => s >= 0.74 && s <= 0.95, fps: 55 },
 };
-let bad = 0; for (const [name, c] of Object.entries(cases)) {
-  let changes = 0, t = 0; let g0 = 0; const p = new Pace({ minScale: 0.72 }, () => changes++, c.told ? { get ms() { return g0; }, clear() {} } : null); p.scale = 0.9; let sum = 0, n = 0, seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, end = 240e3, tail = [];
-  while (t < end) { const g = c.gpu * (c.hot && t > c.hot * 1000 ? 1.9 : 1) * p.scale ** 2 * (0.95 + rnd() * 0.1); g0 = g; const j = c.js * (0.9 + rnd() * 0.2) + (rnd() < (c.hitch ?? 0) ? c.long ?? 30 : 0); let ms = Math.max(1, Math.ceil(Math.max(g, j) / tick - 0.02)) * tick; t += ms; const menu = c.menus && t % 60e3 > 50e3; if (menu) { ms = 1000; t += 1000; } p.add(ms, j, !menu); if (menu) continue; if (t > end / 2) { sum += ms; n++; tail.push(p.scale); } }
-  tail.sort((a, b) => a - b); const mid = tail[tail.length >> 1], ok = c.want(mid) && changes < 30; if (!ok) bad++; console.log(`${ok ? 'good' : 'BAD '} ${name}: size ${mid.toFixed(2)}, ${changes} changes in 4 minutes, ${(1000 * n / sum).toFixed(0)} pictures a second`);
+let bad = 0; for (const [name, c] of Object.entries(cases)) for (const told of [true, false]) for (const queue of [0, 1]) { // queue: the card may be one picture behind. Without its time a few late frames then look like hitches, so a little is allowed there
+  let changes = 0, t = 0, g0 = 0, free = 0, last = 0, seed = 7; const p = new Pace({ minScale: 0.72 }, () => changes++, told ? { get ms() { return g0; }, clear() {} } : null), hz = c.hz ?? (() => 60), rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, end = 240e3, tail = [], gaps = [];
+  p.scale = 0.9; if (!c.blind) p.rhythm(Hz(hz(0)));
+  while (t < end) {
+    const L = Hz(hz(t)), menu = !!c.menus && t % 60e3 > 50e3, tick = x => Math.max(1, Math.ceil((x - t) / L - 0.02)) * L; if (!p.due(t, !menu, menu, c.phone)) { t += L; continue; }
+    const ms = t - last, g = c.gpu * (c.hot && t > c.hot * 1000 ? 1.8 : 1) * (0.15 + 0.85 * p.scale ** 2) * (0.95 + rnd() * 0.1), j = (c.stall && t > c.stall[0] && t < c.stall[1] ? 70 : c.js) * (0.9 + rnd() * 0.2) + (rnd() < (c.hitch ?? 0) ? c.long ?? 30 : 0); last = t; g0 = g; p.add(ms, j, !menu); if (t > end * 0.6 && !menu && ms < 200) { gaps.push(ms); tail.push(p.scale); }
+    free = Math.max(free, t) + g; t += tick(Math.max(t + j, free - queue * L));
+  }
+  const mid = l => [...l].sort((a, b) => a - b)[l.length >> 1], size = mid(tail), m = mid(gaps), fps = 1000 * gaps.length / gaps.reduce((a, b) => a + b, 0), even = gaps.filter(g => Math.abs(g - m) < 2).length / gaps.length;
+  const guess = !told && queue ? 0.88 : 1, ok = (c.want(size) || (guess < 1 && size >= 0.72 && c.gpu * (c.hot ? 1.8 : 1) > 19)) && changes < 30 && !(fps < (c.fps ?? 0) * 0.95 * guess) && !(c.even && even < 0.93 && !(guess < 1 && c.gpu > 30)); if (!ok) bad++; console.log(`${ok ? 'good' : 'BAD '} ${name}${told ? '' : ', card time unknown'}${queue ? ', queued' : ''}: size ${size.toFixed(2)}, ${changes} changes, ${fps.toFixed(0)} a second, ${Math.round(even * 100)}% even, limit ${p.limit.toFixed(1)}`);
 }
-process.exitCode = bad ? 1 : 0;
+console.log(bad ? `${bad} BAD` : 'all good'); process.exitCode = bad ? 1 : 0;

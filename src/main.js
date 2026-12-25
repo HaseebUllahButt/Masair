@@ -1,12 +1,11 @@
 import './core/steady.js';
-import { retryImport, modules } from './core/retry-import.js';
 import { startWorker } from './core/start-worker.js';
 import { metroStream } from './core/metro.js';
 import * as THREE from 'three';
 import { createCtx } from './core/ctx.js';
 import { buildRoute } from './core/route.js';
 import { createGround } from './core/chunks.js';
-import { Pace, Gauge, isPhone } from './core/quality.js';
+import { Pace, Gauge, isPhone, pulse } from './core/quality.js';
 import { loadCity, loadModels, loadMetro } from './core/optional.js';
 import { Post, Direct } from './look/post.js';
 import { direct } from './look/film.js';
@@ -22,7 +21,8 @@ const q = new URLSearchParams(location.search), $ = id => document.getElementByI
 const phoneLike = isPhone(), test = q.has('shot') || q.has('bench') || q.has('auto');
 
 async function start() {
-  const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
+  const rhythm = pulse(); // before the work begins
+  const canvas = $('view'), report = q.has('report') ? (await import('./core/report.js')).createReport(canvas) : null, ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
   // Count completed work, including the scene and shader stages after download.
   const mark = name => performance.mark('ride-'+name);
   const progress = (n, stage) => { if (stage == null) mark(n); window.rideLoad.show(n, stage); };
@@ -42,7 +42,7 @@ async function start() {
   let started;
   ctx.started = new Promise(resolve => { started = resolve; });
   const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()];
-  for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
+  for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load();
   const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
   ctx.loadMap('metro');
   ctx.loadMap('stops').catch(() => {});
@@ -51,6 +51,7 @@ async function start() {
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
   progress(20);
   const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()));
+  rhythm.then(ms => pace.rhythm(ms));
   pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9); pace.scale = post.scale = Math.max(pace.scale, test ? 0 : quality.minScale);
   const fit = () => {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, phoneLike ? 3 : 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
@@ -205,11 +206,11 @@ async function start() {
   keep.onStop = () => audio.setMaster(0);
   started();
 
-  const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await retryImport(() => import('./ride/tester.js'))).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
+  const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await import('./ride/tester.js')).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
   let lifeAcc = 0; const idle = { steer: 0, throttle: 0, brake: 0.2 };
   window.__ready = true;
   renderer.setAnimationLoop(keep.guard(now => {
-    if (phoneLike && now - last < 9.5) return; // a phone with a 120 Hz screen: 60 pictures a second are smooth and keep it cool
+    if (!q.has('fixed') && !pace.due(now, ui.playing && !document.hidden, !ui.playing && ui.menu.open !== 'start', phoneLike, post.final.uniforms.fade.value < 0.05)) return; // the pace to hold: core/quality.js. A phone with a 120 Hz screen draws 60 pictures a second and stays cool
     const w0 = performance.now(), ms = now - last; last = now; const dt = Math.min(ms / 1000, 0.1);
     const inp = rider ? () => rider.input() : bench ? () => autopilot(ride, speed, leftLane) : ui.playing ? ui.read(dt) : idle;
     if (ui.playing) rig.step(dt, inp, d => traffic?.step?.(d, ride)); else rig.pause(); if (ui.menu.open === 'start') { lifeAcc = Math.min(lifeAcc + dt, 0.1); while (lifeAcc >= 1 / 120) { traffic?.step?.(1 / 120, ride); lifeAcc -= 1 / 120; } } // the street lives behind the start screen
@@ -220,5 +221,5 @@ async function start() {
     void s; void G; void test;
   }));
 }
-const EXTRAS = modules(import.meta.glob(['./look/lake.js', './look/hills.js', './look/night.js', './core/street.js', './landmarks/saddar/stop.js', './ride/traffic.js']));
+const EXTRAS = import.meta.glob(['./look/lake.js', './look/hills.js', './look/night.js', './core/street.js', './landmarks/saddar/stop.js', './ride/traffic.js']);
 start().catch(e => { console.error(e); window.__failed = String(e.stack ?? e); window.rideLoad.fail(); });
