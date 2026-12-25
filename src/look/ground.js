@@ -31,6 +31,16 @@ const BELOW = /* glsl */`
     }
   }
 `;
+// Between the houses the street lamps are far stronger than the moon: its light and its hard shadows are gone from the ground of the
+// lit city (and the card saves the look at the shadow). The lake keeps its moon.
+const MOONLESS = /* glsl */`
+  #ifndef DAY
+  #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0 && ( lamps < 0.999 || vXZ.y < -7300.0 )
+  #endif`;
+const NIGHT = /* glsl */`
+  #ifndef DAY
+  { float lit = lamps * smoothstep( -8300.0, -7300.0, vXZ.y ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit; }
+  #endif`;
 const AO = /* glsl */`
   // the open sky and the sunlit walls across the street both light the shade
   reflectedLight.indirectDiffuse *= mix( vSky * vSky * 0.45 + vSky * 0.55, 1.0, 0.12 ) * vec3( 2.20, 2.08, 1.98 );
@@ -123,6 +133,7 @@ export async function groundMaterials(ctx) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vInfo = vec3( aInfo.xy, 0.0 ); vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
+      ${MOONLESS}
       uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
@@ -205,7 +216,7 @@ export async function groundMaterials(ctx) {
       .replace('#include <aomap_fragment>', AO + /* glsl */`
         #if NUM_DIR_LIGHTS > 0
           if ( city > 0.0 ) { float calm = 1.0 - 0.34 * city * ( 1.0 - lamps ) * ( 1.0 - 0.7 * paint ) * clamp( directLight.color.g / max( directionalLights[ 0 ].color.g, 0.0001 ), 0.0, 1.0 ); reflectedLight.directDiffuse *= calm; reflectedLight.indirectDiffuse *= calm; }
-        #endif`);
+        #endif` + NIGHT);
   };
 
   // The tiled walls of the underpass are half of this shader, and few pieces have them: these get a version of their own
@@ -215,6 +226,7 @@ export async function groundMaterials(ctx) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0; vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
+      ${MOONLESS}
       uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
       vec3 cityDust( vec3 ca ) {
         // Pale dust on the city verge. Keep the grain and the normal map.
@@ -271,7 +283,7 @@ export async function groundMaterials(ctx) {
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR * 0.55 + 0.42, 0.45, 1.0 );`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * 0.85; vec3 wn = normalize( vWN ), t = abs( wn.y ) > 0.7 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( wn.z, 0.0, -wn.x ) ), bt = abs( wn.y ) > 0.7 ? vec3( 0.0, 0.0, -1.0 ) : vec3( 0.0, 1.0, 0.0 );
         normal = normalize( normal + ( viewMatrix * vec4( t * b.x + bt * b.y, 0.0 ) ).xyz ); }`)
-      .replace('#include <aomap_fragment>', AO + '\n reflectedLight.directSpecular *= mix( 0.45, 0.08, smoothstep( 20.0, 90.0, vViewPosition.z ) );\n if ( vXZ.y < -8400.0 && int( vL.y + 0.5 ) == 3 && vWN.y > 0.7 ) reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 0.66, 0.70, 0.42 ), vMix.x ); // low sun goes through grass instead of bouncing off it like sand');
+      .replace('#include <aomap_fragment>', AO + '\n reflectedLight.directSpecular *= mix( 0.45, 0.08, smoothstep( 20.0, 90.0, vViewPosition.z ) );\n if ( vXZ.y < -8400.0 && int( vL.y + 0.5 ) == 3 && vWN.y > 0.7 ) reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 0.66, 0.70, 0.42 ), vMix.x ); // low sun goes through grass instead of bouncing off it like sand' + NIGHT);
   };
     return twoVersions(hard); };
   const hard = ground(false), tiled = hard.tiled = ground(true); road.last = 0.5; // land and road are drawn after the houses and the traffic that hide most of them
