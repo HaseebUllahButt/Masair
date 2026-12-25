@@ -258,26 +258,22 @@ export function buildChunk(id, net, near, route) {
     const saddar=a.s>=250 && a.s<560, city=a.s<10336;
     const v = (o, x, y, z, nx, ny, nz, c, sk, u, w, lay, f = 0, l2 = lay, mx = 0) => hard.v(x, y, z, nx, ny, nz, u, w, c, sk, lay, l2, mx, f);
     const mid=(o,E,t,h)=>[E.x+(E.far[0]-E.x)*t,o.p.y+E.dy*t+h,E.z+(E.far[2]-E.z)*t];
-    for(const sign of [1,-1]){
-      // The station kerb has distinct metre-long black and yellow blocks.
-      if(saddar){
-        for(let j=0;j<2;j++){
-          const paint=j ? [.095,.087,.079] : [1,.69,.065];
-          const block=(t,d,h,top)=>{
-            const start=mid(a,A,sign>0?d/A.gap:1-d/A.gap,h);
-            const end=mid(b,B,sign>0?d/B.gap:1-d/B.gap,h);
-            return v(a,...start.map((x,i)=>x+t*(end[i]-x)),
-              top?0:-sign*A.ox,top?1:0,top?0:-sign*A.oz,paint,sa+t*(sb-sa),a.s+2*t,d+h,LAY.concrete);
-          };
-          for(const [d,h,r,top] of [[.025,-.04,.05,false],[.05,.2,.25,true]])
-            hard.q(block(j/2,d,h,top),block(j/2,r,.2,top),block((j+1)/2,r,.2,top),block((j+1)/2,d,h,top));
-        }
-        continue;
+    // Build both painted edges together for each metre of the station kerb.
+    const parts=saddar?2:1;
+    for(let j=0;j<parts;j++){
+      const paint=saddar ? (j ? [.095,.087,.079] : [1,.69,.065]) : COL.kerb;
+      for(const sign of [1,-1]){
+        const block=(t,d,h,top)=>{
+          const start=mid(a,A,sign>0?d/A.gap:1-d/A.gap,h);
+          const end=mid(b,B,sign>0?d/B.gap:1-d/B.gap,h);
+          const x=A.ox+t*(B.ox-A.ox), z=A.oz+t*(B.oz-A.oz);
+          return v(a,...start.map((p,i)=>p+t*(end[i]-p)),
+            top?0:-sign*x,top?1:0,top?0:-sign*z,paint,sa+t*(sb-sa),a.s+t*(b.s-a.s),d+h,LAY.concrete,KERB);
+        };
+        const lo=j/parts,hi=(j+1)/parts;
+        for(const [d,h,r,top] of [[.025,-.04,.05,false],[.05,.2,.25,true]])
+          hard.q(block(lo,d,h,top),block(lo,r,.2,top),block(hi,r,.2,top),block(hi,d,h,top));
       }
-      const k=(o,E,d,h,top,sk)=>v(o,...mid(o,E,sign>0?d/E.gap:1-d/E.gap,h),
-        top?0:-sign*E.ox,top?1:0,top?0:-sign*E.oz,COL.kerb,sk,o.s,d+h,0,KERB);
-      for(const [d0,h0,d1,h1,top] of [[.025,-.04,.05,.20,false],[.05,.20,.25,.20,true]])
-        hard.q(k(a,A,d0,h0,top,sa),k(a,A,d1,h1,top,sa),k(b,B,d1,h1,top,sb),k(b,B,d0,h0,top,sb));
     }
     for(const [o,E,sign,sk] of [[a,A,-1,sa],[b,B,1,sb]]){
       if(raisedPanel(a.s+sign*2))continue;
