@@ -97,9 +97,10 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
       .replace('#include <emissivemap_fragment>', `if ( vType > 1.12 && vType < 1.6 ) totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.80, 0.60, 0.38 );${direct.on ? `
         if ( lamps > 0.01 ) { // the asphalt is a dull mirror: small waves draw each lamp out into a long streak towards the eye
           vec3 V = vViewPosition * mat3( viewMatrix ), P = cameraPosition - V; float far = length( V ); V /= far; vec2 dir = normalize( V.xz ), wob = ( gN.xy * 2.0 - 1.0 ) * 0.055; vec3 sum = vec3( 0.0 );
+          float thin = 1700.0 * clamp( far / 26.0, 0.16, 1.0 ), soft = pow( thin / 1700.0, 0.3 ); wob += ( vec2( w0.b, w1.b ) - 0.5 ) * 0.05; // wide and soft near the rider, bent a little by the worn places
           for ( int i = 0; i < ${SHINE}; i ++ ) { vec3 L = shineP[ i ].xyz - P; float d2 = dot( L, L ); vec3 h = normalize( L * inversesqrt( d2 ) + V ); vec2 t = h.xz / h.y + wob; float a = dot( t, dir ), c = t.y * dir.x - t.x * dir.y;
-            sum += shineC[ i ] * ( shineP[ i ].w * exp( - a * a * 70.0 - c * c * 1700.0 ) / ( 1.0 + d2 * 0.0011 ) ); }
-          totalEmissiveRadiance += sum * gW * lamps * ( 0.045 + 0.95 * pow( 1.0 - max( V.y, 0.0 ), 5.0 ) ) * ( 1.0 - smoothstep( 90.0, 170.0, far ) ); }` : ''}`)
+            sum += shineC[ i ] * ( shineP[ i ].w * exp( - a * a * 70.0 - c * c * thin ) / ( 1.0 + d2 * 0.0011 ) ); }
+          totalEmissiveRadiance += sum * soft * gW * mix( 1.0, 0.55 + 0.9 * w1.b, 0.7 ) * lamps * ( 0.045 + 0.95 * pow( 1.0 - max( V.y, 0.0 ), 5.0 ) ) * ( 1.0 - smoothstep( 90.0, 170.0, far ) ); }` : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR, 0.2, 1.0 );`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * vec2( 0.62, -0.62 ) * ( 1.0 - smoothstep( 18.0, 70.0, vViewPosition.z ) * 0.75 );
         b += ( texture2D( tW, vXZ / 21.0 + 0.5 ).b - 0.5 ) * vec2( 0.016, 0.022 ); // the slight waves of a real road break up the shine

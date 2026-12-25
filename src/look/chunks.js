@@ -71,6 +71,7 @@ export function patchShaders(light = false) {
     vec2 uv = ( p.xz + n.xz * 2.2 - poolBox.xy ) * poolBox.z, e = abs( uv - 0.5 ); float h = p.y - poolBox.w;
     vec3 c = mix( vec3( 0.34, 0.21, 0.105 ), textureLod( poolT, uv, 0.0 ).rgb, 1.0 - smoothstep( 0.42, 0.495, max( e.x, e.y ) ) );
     c *= mix( 0.34, n.y > 0.0 ? 1.0 : 0.15, abs( n.y ) ) * ( 1.0 - 0.94 * smoothstep( 3.5, 13.0, h ) );
+    if ( abs( n.y ) < 0.7 && h < 4.0 ) c += textureLod( poolT, clamp( uv + n.xz * 8.0 * poolBox.z, 0.02, 0.98 ), 0.0 ).rgb * ( 0.7 - abs( n.y ) ) * 0.55 * ( 1.0 - smoothstep( 2.2, 4.0, h ) ); // the side of people and cars that looks at a lamp
     vec3 l = headP - p; float d2 = dot( l, l ), d = sqrt( d2 ); l /= max( d, 0.01 ); float s = dot( - l, headD );
     if ( s > 0.8 ) c += headC * ( smoothstep( 0.86, 0.985, s ) * 0.75 + smoothstep( 0.975, 0.999, s ) * 0.7 ) * ( 0.30 + 0.22 * max( dot( n, l ), 0.0 ) ) * smoothstep( 0.6, 3.0, d ) * 66.0 / ( 14.0 + d2 * 0.085 );
     c += headC * 0.30 * exp( - d2 * 0.9 ); // the clocks and the hands catch a little of it
