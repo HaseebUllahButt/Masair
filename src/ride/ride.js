@@ -35,6 +35,8 @@ export class Ride {
   }
   get v() { return this.st.v; } set v(x) { this.st.v = x; }
   /** metres right of the middle of the carriageway, seen along the road (not along the bike) */
+  /** true speed along the way the bike points: below zero while it rolls back */
+  get pace() { return this.st.v - this.back; }
   get lat() { return this.st.lat * this.dir; } set lat(x) { this.st.lat = x * this.dir; }
   get lean() { return this.st.lean; }
   get leanTotal() { return this.st.lean + this.cornerLean + this.wob * 0.55 + this.foot * 0.035 + this.wheelie.roll * 0.45; }
@@ -162,7 +164,7 @@ export class Ride {
     if (this.crash?.world) this.crash.solid(FEET, dt); if (this.crash?.falling) return;
     let a = this.ground(pos.x + fx * 0.62, pos.z + fz * 0.62), b = this.ground(pos.x - fx * 0.62, pos.z - fz * 0.62); if (a === undefined) { this.level = pos.y = onRoad ? plane : follow(pos.y, plane, 6, dt); this.pitch = follow(this.pitch, Math.atan(p.grade) * (fx * p.dx + fz * p.dz), 9, dt); return; }
     if ((a === null || b === null) && this.ground(pos.x, pos.z) === null) { if (onRoad) a = b = plane; else { pos.x = this.old.x; pos.z = this.old.z; this.st.v = 0; this.back = 0; this.nose = 4; return; } } else { a ??= b; b ??= a; } // no ground: the bike does not go there
-    this.level = (a + b) / 2; pos.y = follow(pos.y, this.level, 22, dt); this.pitch = follow(this.pitch, clamp(Math.atan((a - b) / 1.24), -0.3, 0.3), 12, dt);
+    this.level = (a + b) / 2; if (Math.abs(a - b) > 0.09) { const c = this.ground(pos.x, pos.z); if (c != null) this.level = Math.max(this.level, c - 0.03); } /* one wheel is down a step: the middle rests on the edge and does not sink into it */ pos.y = follow(pos.y, this.level, 22, dt); this.pitch = follow(this.pitch, clamp(Math.atan((a - b) / 1.24), -0.3, 0.3), 12, dt);
   }
 
   // ---- for touches and falls ----

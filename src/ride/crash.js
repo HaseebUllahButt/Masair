@@ -50,7 +50,7 @@ export class Crash {
   matrix(lean = 0.72) { const r = this.ride, a = r.wheelie.a, [bk, up] = r.wheelie.shift(a), at = (this.bikeAtPoint ??= V()).copy(r.pos); at.x -= Math.cos(r.heading) * bk; at.z -= Math.sin(r.heading) * bk; at.y += up; this.e.set(r.pitch + a, -r.heading - Math.PI / 2, -(r.leanTotal + (r.lift ?? 0)) * lean); return this.m.compose(at, this.q.setFromEuler(this.e), this.one ??= V(1, 1, 1)); }
   /** vehicles against the riding bike, once per step */
   meet(dt) {
-    const r = this.ride; this.scrape = Math.max(0, this.scrape - dt * 6); if (this.falling || !this.sim) return; let m = null; const n = (this.n ??= V()), w = (this.w ??= V()), o = [0, 0, 0], P = r.road, own = r.flow3(this.own ??= V());
+    const r = this.ride; this.scrape = Math.max(0, this.scrape - dt * 6); if (this.falling || !this.sim) return; if (this.behind > 0 && (this.behind -= dt) <= 0) this.room(null); let m = null; const n = (this.n ??= V()), w = (this.w ??= V()), o = [0, 0, 0], P = r.road, own = r.flow3(this.own ??= V());
     for (const c of this.traffic.cars) {
       if (!c.solid || Math.hypot(c.x - r.pos.x, c.z - r.pos.z) > c.solid.shape.r + 1.6) continue; m ??= this.matrix(); let pen = 0, best = null;
       for (const q of PROBES) { w.set(q[0], q[1], q[2]).applyMatrix4(m); const d = q[3] - c.solid.at(w.x, w.y, w.z, o); if (d > pen) { pen = d; best = q; n.set(...o); (this.at ??= V()).copy(w); } }
@@ -58,7 +58,7 @@ export class Crash {
       const bx = own.x - c.vx, bz = own.z - c.vz, vn = -(bx * n.x + bz * n.z), tx = bx + n.x * vn, tz = bz + n.z * vn, side = -(n.x * P.rx + n.z * P.rz) * (r.loose ? 0 : r.dir) + (r.loose ? n.x * Math.sin(r.heading) - n.z * Math.cos(r.heading) : 0) >= 0 ? 1 : -1, front = -(n.x * Math.cos(r.heading) + n.z * Math.sin(r.heading));
       const hit = { kind: 'car', car: c, n: n.clone(), at: this.at.clone(), vn, vt: Math.hypot(tx, tz), t: V(tx, 0, tz), side, front, part: best[4], pen }; if (this.hard(hit)) return this.begin(hit);
       // never through: out of the car at once, and the speed into it is gone
-      r.shove(n.x * pen, n.z * pen); if (vn > 0) { r.jolt(n.x * vn * 1.15, n.z * vn * 1.15); r.flow3(own); } if (front > 0.6) r.nose = 4; m = null; this.touch(hit, dt);
+      r.shove(n.x * pen, n.z * pen); if (vn > 0 && r.back > 0.02 && front < 0) { r.back = Math.min(r.back, 0.05); r.flow3(own); } /* rolled back against it: the bike just stops */ else if (vn > 0) { r.jolt(n.x * vn * 1.15, n.z * vn * 1.15); r.flow3(own); } if (front > 0.6) r.nose = 4; m = null; this.touch(hit, dt);
     }
   }
   /** the eyes stay a hand's width outside of every vehicle, also when the rider leans over a low roof */
@@ -78,7 +78,9 @@ export class Crash {
     const push = (nx, nz, d, ahead, h, kind) => { // out of it at once; the speed into it is gone; a push at the nose also turns the bike
       const c = Math.cos(r.heading), s = Math.sin(r.heading), in_ = -(own.x * nx + own.z * nz), side = nx * -s + nz * c; pos.x += nx * d; pos.z += nz * d; r.heading += clamp(side * d * Math.sign(ahead) * (Math.abs(ahead) > 0.3 ? 0.9 : 0), -0.02, 0.02); if (in_ > vn) { vn = in_; n.set(nx, 0, nz); hard = kind; low = h < 0.4; this.sf = -(nx * c + nz * s); this.sa = ahead; } if (in_ > 0) { r.jolt(nx * in_, nz * in_); r.flow3(own); if (r.back) r.back = Math.min(r.back, 0.05); } r.nose = 4; };
     // nothing is jumped over between two steps
-    const a = (this.sa0 ??= V()), b = (this.sb0 ??= V()); for (const h of [0.13, 0.6]) { a.set(r.old.x, y + h, r.old.z); b.set(pos.x, y + h, pos.z); if (a.distanceToSquared(b) > 1e-8 && W.cast(a, b, false) < 1) { pos.x = r.old.x; pos.z = r.old.z; break; } }
+    const a = (this.sa0 ??= V()), b = (this.sb0 ??= V()); for (const h of [0.13, 0.6]) { a.set(r.old.x, y + h, r.old.z); b.set(pos.x, y + h, pos.z); if (a.distanceToSquared(b) > 1e-8 && W.cast(a, b, false) < 1) { pos.x = r.old.x; pos.z = r.old.z;
+      // it stands against a step that the wheels did not feel: the speed is gone too, with a soft bump
+      const g = Math.hypot(own.x, own.z); if (g > 0.05) { vn = Math.min(g, 2.2); n.set(-own.x / g, 0, -own.z / g); hard = 'kerb'; this.sf = r.back > 0.02 ? -1 : 1; this.sa = 0.6 * this.sf; r.st.v = Math.min(r.st.v, 0.3); r.back = Math.min(r.back, 0.05); r.slip = 0; r.nose = 4; r.flow3(own); } break; } }
     for (let round = 0; round < 2; round++) {
       W.find(pos.x - 1.4, y + 0.05, pos.z - 1.4, pos.x + 1.4, y + 1.4, pos.z + 1.4, out);
       for (const [f, h, rad] of feet) for (let i = 0; i < out.n; i++) {
@@ -88,8 +90,11 @@ export class Crash {
         push(dx / l, dz / l, Math.sqrt(rad * rad - dy * dy) - l, f, h, h < 0.4 ? 'kerb' : 'wall');
       }
     }
-    if ((this.crowdT = (this.crowdT ?? 0) - dt) < 0) { this.crowdT = 0.2; this.crowd = W.people(pos, 7); }
+    if ((this.crowdT = (this.crowdT ?? 0) - dt) < 0) { this.crowdT = 0.2; this.crowd = W.people(pos, 7);
+      // people make room for a bike that rolls back, and for one that stands or goes slowly on the pavement, as they do round a rider who lies there
+      const back = r.back > 0.3; if (this.crowd.length && (back || r.v < 4 && Math.abs(r.latNow) > r.road.w / 2 + 0.2)) { this.behind = 0.5; const q = back ? 1.2 : 0; this.room({ x: pos.x - Math.cos(r.heading) * q, z: pos.z - Math.sin(r.heading) * q, r: back ? 2.3 : 1.4 }); } }
     for (const S of [this.stand, this.crowd]) for (const s of S) for (const [f, h, rad] of feet) { if (h < 0.4) continue; const x = pos.x + Math.cos(r.heading) * f, z = pos.z + Math.sin(r.heading) * f, d = s.at(x, y + h, z, o); if (d < rad) { const l = Math.hypot(o[0], o[2]); if (l > 0.2) push(o[0] / l, o[2] / l, Math.min(rad - d, 0.1), f, h, 'wall'); } }
+    a.set(r.old.x, y + 0.13, r.old.z); b.set(pos.x, y + 0.13, pos.z); if (a.distanceToSquared(b) > 1e-8 && W.cast(a, b, false) < 1) { pos.x = r.old.x; pos.z = r.old.z; } // a push out of one thing never goes through another
     if (!hard || vn < 0.25) return; const side = n.x * Math.sin(r.heading) - n.z * Math.cos(r.heading) >= 0 ? 1 : -1, hit = { kind: hard, n: n.clone(), vn, vt: Math.max(0, r.v), t: V(own.x, 0, own.z), side, front: this.sf, part: low ? 'front' : 'bar', at: V(pos.x + Math.cos(r.heading) * this.sa, y + (low ? 0.12 : 0.8), pos.z + Math.sin(r.heading) * this.sa) };
     if (this.hard(hit)) { this.begin(hit); return; } const p = clamp(vn / 4, 0.1, 1), fresh = !(r.touching > 0); r.touching = 0.35; r.bumpV -= 0.5 * p; r.dip = Math.min(1, (r.dip ?? 0) + p * hit.front); if (!fresh) return; this.count.touch++; this.last = { ...hit, type: 'bump' }; r.st.shake = Math.max(r.st.shake, 0.3 * p); this.sound?.touch?.(p * 0.8, hard); this.traffic?.bump?.();
   }
@@ -140,7 +145,7 @@ export class Crash {
   end() { this.phase = 'dark'; this.F = 0; }
   dark(dt) { const u = typeof window !== 'undefined' ? window.__game?.post?.final.uniforms.fade : null; this.F += dt; if (this.phase === 'dark') { if (u) u.value = 1 - smoothstep(0, 0.45, this.F); if (this.F > 0.5) this.recover(); } else { if (u) u.value = smoothstep(0.05, 0.8, this.F); if (this.F > 0.85) { if (u) u.value = 1; this.phase = null; } } }
   /** people on the pavement stop or step back from a rider who lies there (city/life.js) */
-  room(at) { const u = (this.city ??= this.ctx.scene.getObjectByName('city'))?.userData; if (!u) return; if (at) { u.keepClear ??= { x: 0, z: 0, r: 3.5 }; u.keepClear.x = at.x; u.keepClear.z = at.z; } else u.keepClear = null; }
+  room(at) { const u = (this.city ??= this.ctx.scene.getObjectByName('city'))?.userData; if (!u) return; if (at) { u.keepClear ??= { x: 0, z: 0, r: 3.5 }; u.keepClear.x = at.x; u.keepClear.z = at.z; u.keepClear.r = at.r ?? 3.5; } else u.keepClear = null; }
   /** a front wheel in the air: people near by look, a child may wave (city/life.js) */
   cheer(on) { const u = (this.city ??= this.ctx.scene.getObjectByName('city'))?.userData; if (!u) return; const p = this.ride.pos; if (on) { u.cheer ??= { x: 0, z: 0 }; u.cheer.x = p.x; u.cheer.z = p.z; } else if (u.cheer) u.cheer = null; }
   /** back on the bike at the kerb, with a clear lane */
