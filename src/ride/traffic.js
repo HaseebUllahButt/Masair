@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { clamp } from './handling.js';
 import { Crash } from './crash.js';
-import { Solid } from './solids.js';
+import { Shape, Solid } from './solids.js';
 import { Drivers, KINDS, LEVELS, busStops, lanesOf } from './drivers.js';
-import { Fleet } from './fleet.js';
+import { Fleet, unpackCars } from './fleet.js';
 import { Flow } from './flow.js';
 
 const H = 1 / 40, KEY = 'pindi-traffic';
@@ -14,9 +14,16 @@ const H = 1 / 40, KEY = 'pindi-traffic';
 export async function createTraffic(ctx, { ride, route }) {
   const M = ctx.models ?? {}, group = new THREE.Group(); group.name = 'traffic'; ctx.scene.add(group);
   const roads = lanesOf(route), ids = Object.keys(KINDS).filter(id => M[id]);
+  const sourceCars=await ctx.cars;
+  if(sourceCars)ctx.prepared=unpackCars(sourceCars);
   const fleet = new Fleet(ctx, ids); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
   const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.kinds = D.kinds.filter(k => ids.includes(k.id)); D.total = D.kinds.reduce((a, k) => a + k.share, 0); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
-  const crash = new Crash(ctx, ride, null), flow = new Flow(ride), solidOf = id => crash.world.shapeOf('car ' + id, () => M[id].build(), { floor: true }); for (const id of ids) solidOf(id);
+  const crash = new Crash(ctx, ride, null), flow = new Flow(ride), solidOf = id => crash.world.shapeOf('car ' + id, () => M[id].build(), { floor: true }); for (const id of ids) {
+    const prepared=ctx.prepared?.get(id);
+    if(prepared)crash.world.shapes.set('car '+id,Object.setPrototypeOf(prepared.shape,Shape.prototype));
+    else solidOf(id);
+  }
+  delete ctx.prepared; delete ctx.cars;
   // the bus stops come with the map of each place
   ctx.loadMap?.('bus').then(all => { D.stops = busStops(route, all); }).catch(e => console.warn('no bus stops', e.message));
 

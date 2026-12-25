@@ -35,13 +35,36 @@ function lampAt(g, type) {
   const p = g.attributes.position, q = g.attributes.part; let w = 0; for (let i = 0; i < p.count; i++) if (q.getX(i) === type) w = Math.max(w, Math.abs(p.getX(i))); const o = [0, 0, 0]; let n = 0; const pair = w > 0.3; for (let i = 0; i < p.count; i++) if (q.getX(i) === type && (!pair || p.getX(i) > w * 0.45)) { o[0] += p.getX(i); o[1] += p.getY(i); o[2] += p.getZ(i); n++; } if (!n) return null; for (let k = 0; k < 3; k++) o[k] /= n; if (!pair) o[0] = 0; return o;
 }
 
+export function prepareKind(m,id){
+  const near = pack(m.fleet?.() ?? m.build(), id, m.meta?.paint, 'near'), mid = pack(m.mid?.() ?? m.lod(), id, m.meta?.paint, 'mid'), far = pack(m.lod(), id, m.meta?.paint, 'far');
+      return { id, near, mid, far, lamps: [lampAt(near.body, 1), lampAt(near.body, 2)], size: [m.meta.width, m.meta.height, m.meta.length] };
+}
+
+export function unpackCars(cars){
+  const geometry=data=>{
+    if(!data)return null;
+    const g=new THREE.BufferGeometry();
+    g.setIndex(new THREE.BufferAttribute(data.index,1));
+    for(const [name,[a,n]] of Object.entries(data.attrs))g.setAttribute(name,new THREE.BufferAttribute(a,n));
+    return g;
+  };
+  return new Map(cars.map(({kind,shape})=>{
+    for(const form of [kind.near,kind.mid,kind.far]){
+      form.body=geometry(form.body);
+      form.glass=geometry(form.glass);
+    }
+    shape.min=new THREE.Vector3().copy(shape.min);
+    shape.box=new THREE.Box3().copy(shape.box);
+    return [kind.id,{kind,shape}];
+  }));
+}
+
 export class Fleet {
   constructor(ctx, ids, max = 110) {
     this.ctx = ctx; this.group = new THREE.Group(); this.group.name = 'vehicles'; this.kinds = new Map(); this.free = []; this.max = max; this.sort = [];
     const M = ctx.models ?? {}, all = [];
     for (const id of ids) {
-      const m = M[id]; if (!m) continue; const near = pack(m.fleet?.() ?? m.build(), id, m.meta?.paint, 'near'), mid = pack(m.mid?.() ?? m.lod(), id, m.meta?.paint, 'mid'), far = pack(m.lod(), id, m.meta?.paint, 'far');
-      const k = { id, near, mid, far, lamps: [lampAt(near.body, 1), lampAt(near.body, 2)], size: [m.meta.width, m.meta.height, m.meta.length] }; this.kinds.set(id, k); all.push(near.body, mid.body, far.body);
+      const m = M[id]; if (!m) continue; const k = ctx.prepared?.get(id)?.kind ?? prepareKind(m,id); this.kinds.set(id, k); all.push(k.near.body, k.mid.body, k.far.body);
     }
     if (!all.length) return; const sum = (L, f) => L.reduce((a, g) => a + (g ? f(g) : 0), 0), G = [...this.kinds.values()].map(k => k.near.glass);
     this.data = new THREE.DataTexture(new Float32Array(ROW * max * 4), ROW, max, THREE.RGBAFormat, THREE.FloatType); this.data.needsUpdate = true; this.lamps = ctx.uniforms?.lamps ?? { value: 0 };
