@@ -171,7 +171,7 @@ export function buildChunk(id, net, near, route) {
     for (let i = 0; i + 1 < prof.length; i++) {
       const [d0, h0] = prof[i], [d1, h1] = prof[i + 1], len = Math.hypot(d1 - d0, h1 - h0); if (len < 1e-4) continue;
       const f = opt.flip ? -1 : 1, no = -(h1 - h0) / len * f, ny = (d1 - d0) / len * f, nx = A.ox * no, nz = A.oz * no, base = opt.uv0 ?? 0;
-      const mk = (o, E, d, h, sk, u) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, nx, ny, nz, o.s, base + u, col, sk * (opt.ao?.[i] ?? 1), lay, opt.lay2 ?? lay, opt.mix ?? 0, opt.kerb && opt.kerb.includes(i) ? KERB : 0);
+      const mk = (o, E, d, h, sk, u) => hard.v(E.x + E.ox * d, o.p.y + (h > 0 && opt.taper ? h * opt.taper(o.s) : h), E.z + E.oz * d, nx, ny, nz, o.s, base + u, col, sk * (opt.ao?.[i] ?? 1), lay, opt.lay2 ?? lay, opt.mix ?? 0, opt.kerb && opt.kerb.includes(i) ? KERB : 0);
       const u0 = d0 + h0, u1 = u0 + len; hard.q(mk(a, A, d0, h0, sa, u0), mk(a, A, d1, h1, sa, u1), mk(b, B, d1, h1, sb, u1), mk(b, B, d0, h0, sb, u0));
     }
   }
@@ -213,11 +213,20 @@ export function buildChunk(id, net, near, route) {
     if (A.mode === 'median' && B.mode === 'median') return median(a, b, A, B, sa, sb);
     const m = A.mode === 'median' ? B.mode : A.mode, ka = A.k, kb = B.k;
     if (m === 'raised') { // ramp or flyover: parapet, then a wall down to the land or the edge of the deck
+      // At Moti Mahal the bridge and the descending ramp share one wall.
+      // Start it where both edges clear its 42 cm base. Lower the ends at Tipu Road.
+      const moti = a.rib.route === 2 && A.sg === -1 && a.s >= 19802 && a.s < 19900;
+      const fork = moti && a.s >= 19830 && a.s < 19862;
+      const taper = moti ? s => {
+        if (s <= 19820) return 1-smooth(19802,19810,s);
+        if (s < 19874) return smooth(19830,19840,s);
+        return s <= 19887 ? 1-smooth(19874,19882,s) : smooth(19892,19900,s);
+      } : null;
       // Stop the parapet one complete panel before either road merges.
-      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,1.75,1.6))) return;
-      if (Math.min(ka, kb) < 0.4) return;
-      const f = 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e)); strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], COL.conc, LAY.concrete, sa, sb);
-      const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = Math.max(a.e, b.e) < 4.6, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
+      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,fork ? .52 : 1.75,1.6))) return;
+      if (!fork && Math.min(ka, kb) < 0.4) return;
+      const f = 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e)); strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], COL.conc, LAY.concrete, sa, sb, {taper});
+      const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = fork || Math.max(a.e, b.e) < 4.6, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
       const q = [[a, A, 0.42, -0.05, sa], [b, B, 0.42, -0.05, sb], [b, B, 0.42, db, sb], [a, A, 0.42, da, sa]].map(([o, E, d, h, sk]) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, E.ox, 0, E.oz, o.s, h + 8, COL.wall, sk * (h < -1 ? 0.8 : 1), 0, 0, 0, 0));
       hard.q(...q); return;
     }
@@ -400,6 +409,7 @@ export function buildChunk(id, net, near, route) {
     const p = r.pts, c = p[i], q0 = p[Math.max(0, i - 1)], q1 = p[Math.min(p.length - 1, i + 1)], L = Math.hypot(q1[0] - q0[0], q1[2] - q0[2]) || 1, dx = (q1[0] - q0[0]) / L, dz = (q1[2] - q0[2]) / L, rx = -dz, rz = dx, hw = r.hw;
     const e = c[1] - T.height(c[0], c[2]), high = Math.abs(e) > 1.0 && r.cls !== 'uturn', lats = [-hw, -hw * 0.45, hw * 0.45, hw], ys = [], out = { r, i, c, dx, dz, rx, rz, hw, high, e, s: r.s[i] };
     const mid = net.near(c[0], c[2], k => k.route);
+    const motiRamp = r.id === '1302809155-0';
     out.row = lats.map(l => {
       let x = c[0] + rx * l, z = c[2] + rz * l, y; { const q = net.near(x, z, k => k.route); if (q && q.e < 0.02 && mid && mid.e > 0 && c[1] - q.y > 0.12) { const m = Math.hypot(c[0] - q.x, c[2] - q.z) || 1, d = q.hw + 0.03; x = q.x + (c[0] - q.x) / m * d; z = q.z + (c[2] - q.z) / m * d; } }
       if (r.cls === 'uturn') y = c[1] + .05 * (1 - (l / hw) ** 2); else if (high) y = c[1];
@@ -413,7 +423,8 @@ export function buildChunk(id, net, near, route) {
         const crown=join.y+.05*(1-Math.max(1/9,cross*cross))
           -.012*(1-smooth(.65,1,cross));
         const blend=(1-smooth(0,r.cls==='uturn'?1:5,join.e))*(1-smooth(.9,1.5,Math.abs(join.y-c[1])));
-        y+=(crown-.003-y)*blend;
+        // Let the ramp descend on its own grade once it leaves the bridge.
+        y+=(crown-.003-y)*blend*(motiRamp ? 1-smooth(.45,1.65,join.e) : 1);
       }
       // Between two kerbs a crossing follows the asphalt across the gap.
       // Terrain here can stand above both roads and leave a step at each edge.
@@ -426,10 +437,50 @@ export function buildChunk(id, net, near, route) {
       if (r.id.startsWith?.("lake-844101753-") && join && join.e < 1.8 && Math.abs(y-join.y)<1.5) y=Math.min(y,join.y-.015);
       if(localTurns.length && join?.side>0 && Math.abs(join.y-y)<1.5)y=underTurn(x,z,y,1.5,.018);
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, 0, 0, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
-    }); out.ys = ys; return out;
+    });
+    if (motiRamp) {
+      // Carry the inner shoulder under the shared wall, closing the wedge
+      // between the two surveyed edges. Leave the lane itself untouched.
+      const x=c[0]+rx*hw, z=c[2]+rz*hw, q=net.near(x,z,k=>k===net.route[1]);
+      if (q.e > 0) {
+        const p=route.south.at((q.i+q.t)*2), d=p.w/2-.04;
+        const y=p.y-.012+(ys[3]-p.y)*smooth(19830,19834,p.s);
+        out.shoulder=road.r(p.x-p.rx*d,y,p.z-p.rz*d,0,1,0,0,out.s,1,1,1,1,.7,4);
+      }
+    }
+    out.ys = ys; return out;
+  }
+  // Close each end of the Moti Mahal service bridge back to the main deck.
+  // The two sides of this angled junction leave the road on different rows.
+  function serviceJoint(a,b,sg,k,start,station) {
+    if (a.i < start-2 || a.i >= start) return;
+    const p=route.south.at(station), w=p.w/2+.42;
+    const x=p.x-p.rx*w, z=p.z-p.rz*w;
+    const anchor=road.r(x,p.y,z,0,1,0,0,station,1,1,1,1,.8,4);
+    road.t(anchor,a.row[k],b.row[k]);
+    if (b.i !== start) {
+      const edge=road.r(p.x-p.rx*(w-.46),p.y-.01,p.z-p.rz*(w-.46),0,1,0,0,station,1,1,1,1,.8,4);
+      road.t(anchor,a.row[k],edge);
+      return;
+    }
+    const X=b.c[0]+b.rx*(b.hw+.3)*sg, Z=b.c[2]+b.rz*(b.hw+.3)*sg;
+    const cap=road.r(X,b.ys[k],Z,0,1,0,0,b.s,1,1,1,1,.8,4);
+    road.t(anchor,b.row[k],cap);
+    const len=Math.hypot(X-x,Z-z);
+    const face=(u,h)=>hard.v(u?X:x,(u?b.ys[k]:p.y)+h,u?Z:z,
+      sg*(z-Z)/len,0,sg*(X-x)/len,u*len,h,COL.wall,.74,0);
+    hard.q(face(0,0),face(1,0),face(1,-1.1),face(0,-1.55));
   }
   function slab(a, b) {
     for (let i = 0; i < 3; i++) road.q(a.row[i], a.row[i + 1], b.row[i + 1], b.row[i]);
+    if (b.shoulder !== undefined) {
+      if (a.shoulder === undefined) road.t(a.row[3],b.shoulder,b.row[3]);
+      else road.q(a.row[3],a.shoulder,b.shoulder,b.row[3]);
+    }
+    if (a.r.id === '23628044-0') {
+      serviceJoint(a,b,-1,0,6,19882);
+      serviceJoint(a,b,1,3,4,19892);
+    }
     if (!a.high && !b.high) { // over an underpass the street needs a thickness
       return;
     } else if (a.e < -1 || b.e < -1) { // walls of a side underpass
@@ -443,12 +494,17 @@ export function buildChunk(id, net, near, route) {
     const free = (o, k, sg) => { const x = o.c[0] + o.rx * (o.hw + 0.3) * sg, z = o.c[2] + o.rz * (o.hw + 0.3) * sg; return !net.onOther(x, z, o.ys[k], r0(a), 0.45, 3.2) && !net.onOther(o.c[0] + o.rx * o.hw * sg, o.c[2] + o.rz * o.hw * sg, o.ys[k], r0(a), 0.1, 3.2); };
     const solid = a.high && Math.max(a.e, b.e) < 4.6, dep = o => (solid ? T.height(o.c[0], o.c[2]) - 0.4 - o.c[1] : -1.1);
     for (const [k, sg] of [[0, -1], [3, 1]]) {
+      const motiRamp = a.r.id === '1302809155-0';
+      if (motiRamp && sg === 1) continue;
       if (!free(a, k, sg) || !free(b, k, sg)) continue;
       if([a,b].some(o=>net.onOther(o.c[0]+o.rx*o.hw*sg,o.c[2]+o.rz*o.hw*sg,o.ys[k],a.r,1.1,3.2)))continue;
+      // The two edges of the service road meet the bridge at different angles.
+      const start = motiRamp ? 8 : a.r.id === '23628044-0' ? (sg === 1 ? 8 : 12) : null;
+      const top = o => start === null ? .85 : .85*smooth(start,start+8,o.s);
       const v = (o, d, h, nx, ny, nz, u) => hard.v(o.c[0] + o.rx * (o.hw + d) * sg, o.ys[k] + h, o.c[2] + o.rz * (o.hw + d) * sg, nx, ny, nz, o.s, u, COL.conc, 0.8, 0, 0, 0, 0), X = a.rx * sg, Z = a.rz * sg;
-      hard.q(v(a, 0, -0.05, -X, 0, -Z, 0), v(b, 0, -0.05, -X, 0, -Z, 0), v(b, 0.05, 0.85, -X, 0, -Z, 1), v(a, 0.05, 0.85, -X, 0, -Z, 1));
-      hard.q(v(a, 0.05, 0.85, 0, 1, 0, 0), v(b, 0.05, 0.85, 0, 1, 0, 0), v(b, 0.3, 0.85, 0, 1, 0, 0.3), v(a, 0.3, 0.85, 0, 1, 0, 0.3));
-      hard.q(v(a, 0.3, 0.85, X, 0, Z, 1), v(b, 0.3, 0.85, X, 0, Z, 1), v(b, 0.3, dep(b), X, 0, Z, -1), v(a, 0.3, dep(a), X, 0, Z, -1));
+      hard.q(v(a, 0, -0.05, -X, 0, -Z, 0), v(b, 0, -0.05, -X, 0, -Z, 0), v(b, 0.05, top(b), -X, 0, -Z, 1), v(a, 0.05, top(a), -X, 0, -Z, 1));
+      hard.q(v(a, 0.05, top(a), 0, 1, 0, 0), v(b, 0.05, top(b), 0, 1, 0, 0), v(b, 0.3, top(b), 0, 1, 0, 0.3), v(a, 0.3, top(a), 0, 1, 0, 0.3));
+      hard.q(v(a, 0.3, top(a), X, 0, Z, 1), v(b, 0.3, top(b), X, 0, Z, 1), v(b, 0.3, dep(b), X, 0, Z, -1), v(a, 0.3, dep(a), X, 0, Z, -1));
     }
     if (!solid) { const v = (o, l) => hard.v(o.c[0] + o.rx * l, o.c[1] - 1.1, o.c[2] + o.rz * l, 0, -1, 0, o.s, l, COL.under, 0.45, 0, 0, 0, 0), w = a.hw + 0.3; hard.q(v(a, -w), v(a, w), v(b, w), v(b, -w)); }
   }
