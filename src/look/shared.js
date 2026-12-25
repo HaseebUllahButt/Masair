@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { finish } from './film.js';
 import { tiny } from './tiny.js';
+import { withPieces } from '../core/pool.js';
 export const shared = {
   night: { value: 0 }, lamps: { value: 0 }, eye: { value: 1 }, // eye: how far the eyes have opened in the dark, see landmarks/underpass/eyes.js
   skyK: { value: Array.from({ length: 7 }, () => new THREE.Vector4()) },
@@ -17,7 +18,7 @@ export function shareUniforms() {
     configurable: true, set(f) { own.set(this, f); wrapped.delete(this); },
     get() {
       let w = wrapped.get(this); if (w) return w; const f = own.get(this) ?? plain;
-      w = function (shader, renderer) { for (const k in shared) shader.uniforms[k] ??= shared[k]; inside++; try { f.call(this, shader, renderer); } finally { inside--; } finish(this, shader);
+      w = function (shader, renderer) { for (const k in shared) shader.uniforms[k] ??= shared[k]; inside++; try { f.call(this, shader, renderer); if (f === plain && shader.all && this.isMeshDepthMaterial) withPieces(shader); } finally { inside--; } finish(this, shader);
         if (!inside && tiny.on && this.tiny !== undefined) shader.fragmentShader = `#define TINY\n${this.tiny.split(' ').filter(Boolean).map(k => `#define TINY_${k}\n`).join('')}` + shader.fragmentShader;
       };
       w.toString = () => f.toString(); // three tells programs apart by this text

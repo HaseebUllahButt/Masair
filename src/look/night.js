@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { shared } from './shared.js';
 import { direct, shine, SHINE } from './film.js';
 import { softly } from '../core/shaders.js';
+import { solid } from './solid.js';
 
 const SIZE = 320, TEX = 256, AHEAD = 105, MAX = 1400, LAMP = [1.75, 1.02, 0.45], TUBE = [1.75, 1.30, 0.80];
 
@@ -42,8 +43,8 @@ export async function createNight(ctx, { ride }) {
     const { track, pierSpacing = 28, stations = [] } = await ctx.loadMap('metro'), P = track.filter((p, i) => !i || p[0] !== track[i - 1][0] || p[2] !== track[i - 1][2]), D = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1], p[2] - P[i][2])), all = D.reduce((a, b) => a + b, 0), pitch = all / Math.max(1, Math.round(all / pierSpacing));
     let i = 0, s = 0; for (let d = pitch / 4; d < all; d += pitch / 2) { while (i < D.length - 1 && s + D[i] < d) s += D[i++]; const k = (d - s) / D[i], a = P[i], b = P[i + 1], x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k, z = a[2] + (b[2] - a[2]) * k; if (stations.some(q => Math.hypot(q.x - x, q.z - z) < q.length / 2 + 4)) continue; tubes.push([x, y, z, Math.atan2(b[0] - a[0], b[2] - a[2])]); }
   } catch (e) { console.warn('tube lights', e); }
-  const tube = new THREE.BoxGeometry(0.13, 0.07, 1.25); tube.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3)); // white and seen from both sides: then it shares the shader of the vehicle paint
-  const bar = new THREE.InstancedMesh(tube, Object.assign(new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.5, emissive: 0xffd9a0, emissiveIntensity: 0, vertexColors: true, side: THREE.DoubleSide }), { tiny: 'SKY ROUND' }), 90); bar.name = 'tubes'; bar.castShadow = false; bar.frustumCulled = false; bar.count = 0; group.add(bar);
+  const tube = new THREE.BoxGeometry(0.13, 0.07, 1.25); tube.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3));
+  const bar = new THREE.InstancedMesh(tube, solid(new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.5, emissive: 0xffd9a0, emissiveIntensity: 0, vertexColors: true, side: THREE.DoubleSide })), 90); bar.name = 'tubes'; bar.castShadow = false; bar.frustumCulled = false; bar.count = 0; group.add(bar);
 
   // ---- a soft glow at every lamp head, near and far ----
   const NG = 900, gp = new Float32Array(NG * 3), gc = new Float32Array(NG * 4), gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(gp, 3).setUsage(THREE.DynamicDrawUsage)); gg.setAttribute('col', new THREE.BufferAttribute(gc, 4).setUsage(THREE.DynamicDrawUsage));

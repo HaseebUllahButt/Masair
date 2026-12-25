@@ -3,12 +3,13 @@
 // The words of the others are a guess. Pictures: ../.pindi-data/ref/below/sources.md
 import * as THREE from 'three';
 import { painting } from '../../core/pictures.js';
+import { solid as look } from '../../look/solid.js';
 import { SIGNS, ROW, high } from './paint.js';
 const AFTER = 9, LOW = 5.3, W = 2.5, H = 1.0, SEEN = 420; // metres behind the nose of the island; lower edge of the boards; size of one board
 
 export async function createForks(ctx, { route, ride }) {
   const ways = route.ways.filter(w => SIGNS[w.id]); if (!ways.length) return { update() {} };
-  const ids = ways.map(w => w.id), map = painting('forks', { ids }), TH = high(ids), mat = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .1, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 }), all = []; map.anisotropy = 8;
+  const ids = ways.map(w => w.id), map = painting('forks', { ids }), TH = high(ids), mat = look(new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .1, emissive: 0xffffff, emissiveIntensity: 0 }), { lit: true }), all = []; map.anisotropy = 8;
   ways.forEach((way, k) => {
     const M = route[way.dir], p = M.at(way.nose[0] + AFTER, {}), n = way.path.nearest(p.x - p.rx * p.w / 2, p.z - p.rz * p.w / 2), q = way.path.at(n.s, {}), ax = q.x + q.rx * q.w / 2, az = q.z + q.rz * q.w / 2, bx = p.x - p.rx * p.w / 2, bz = p.z - p.rz * p.w / 2, x = (ax + bx) / 2, z = (az + bz) / 2, y = q.y + .18;
     const pos = [], nor = [], uv = [], idx = [], quad = (P, N, U) => { const i = pos.length / 3; for (let j = 0; j < 4; j++) { pos.push(...P[j]); nor.push(...N); uv.push(...U[j]); } idx.push(i, i + 1, i + 2, i, i + 2, i + 3); }, grey = [.5, .5 / TH], plain = [grey, grey, grey, grey], top = LOW + 2 * H + .12;

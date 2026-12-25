@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { SPECIES, TREE } from './sizes.js';
 import { ownDepth } from '../core/kinds.js';
-import { noSigns } from './material.js';
+import { cityLike } from './material.js';
 export { growCrown, spray } from './tree-shapes.js';
 
-/** leaves are seen from both sides and keep their soft light either way */
-export function leafMaterial(mat) { const t = mat.clone(); t.name = 'city trees'; t.side = THREE.DoubleSide; t.shadowSide = THREE.DoubleSide; t.userData = mat.userData; t.onBeforeCompile = s => { mat.onBeforeCompile(s); noSigns(s, false); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0')); }; t.customProgramCacheKey = () => 'pindi-city-trees'; t.tiny = ''; return t; }
+/** leaves are drawn from both sides */
+export function leafMaterial(mat) { return Object.assign(cityLike(mat, 'trees', 'city trees'), { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }); }
 
 /** Draws every tree of the loaded cells with two instanced meshes per species. */
 export class Trees {

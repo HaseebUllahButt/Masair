@@ -150,7 +150,10 @@ function tinyLight() {
       #endif
     }
     #ifdef TINY_SKY
-      vec3 rv = ( vec4( mix( reflect( - tV, normal ), normal, tA2 ), 0.0 ) * viewMatrix ).xyz;
+      #ifdef TINY_SKY_IF // only some things of this material mirror the sky
+      if ( ! ( TINY_SKY_IF ) ) reflectedLight.indirectSpecular = tS * tA; else
+      #endif
+      { vec3 rv = ( vec4( mix( reflect( - tV, normal ), normal, tA2 ), 0.0 ) * viewMatrix ).xyz;
       vec3 tM = tA;
       #ifdef TINY_GLASS
       #ifdef TINY_ROUND_IF
@@ -165,6 +168,7 @@ function tinyLight() {
       #else
       reflectedLight.indirectSpecular = tS * ( tM + tA * tK * 0.09 );
       #endif
+      }
     #else
       reflectedLight.indirectSpecular = tS * tA;
     #endif

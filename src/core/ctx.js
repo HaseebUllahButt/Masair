@@ -12,6 +12,7 @@ import { Sun, DYNAMIC_LAYER, SHADOW_ONLY } from '../look/sun.js';
 import { P } from '../look/palette.js';
 import { TimeOfDay, Pools } from '../look/time.js';
 import { Unseen } from '../look/unseen.js';
+import { fixedPlaces } from './share.js';
 
 /** quick: do not wait for the first sky (ctx.sky.begun). The start of the game uses that time for other work */
 export async function createCtx(canvas, quick = false) {
@@ -21,7 +22,7 @@ export async function createCtx(canvas, quick = false) {
   renderer.capabilities.getMaxAnisotropy(); for (const n of ['WEBGL_clip_cull_distance', 'WEBGL_multi_draw', 'KHR_parallel_shader_compile', 'EXT_disjoint_timer_query_webgl2', 'EXT_texture_filter_anisotropic', 'OVR_multiview2', 'EXT_clip_control', 'WEBGL_render_shared_exponent']) renderer.extensions.has(n);
   renderer.debug.checkShaderErrors = !!import.meta.env?.DEV;
   const quality = pickQuality(renderer.getContext()); patchShaders(!quality.level); if (quality.short) drawDirect(); // before any material is made
-  const lane = shortLane(renderer); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  fixedPlaces(renderer); const lane = shortLane(renderer); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; /* our own film step makes the screen colours; with any other value compileAsync prepares shaders that no picture uses */ renderer.info.autoReset = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.1, 2600);
   camera.layers.enable(DYNAMIC_LAYER); stillRoot(scene);

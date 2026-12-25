@@ -1,5 +1,6 @@
 // The one material that draws the whole city: a stack of wall textures, the sign sheet, baked shade, soft glow.
 import { forPieces, withPieces } from '../core/pool.js';
+import { oneWay } from '../core/share.js';
 import * as THREE from 'three';
 import { picture, stack, coming } from '../core/pictures.js';
 import { signSheets } from './sheets.js';
@@ -25,35 +26,48 @@ export function wallPictures({ quality, renderer: R }, soon = false) {
   const level = quality?.level ?? 2, dir = folder(level), size = [256, 320, 384, 512][level]; // 384 keeps the city under 200 MB on high
   const all = early ?? [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'boards', R)].map(coming); early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
 }
-/** trees, people and birds use the shader of the houses, but they have no signs and no windows. Said in the text, the driver makes it in two
- *  thirds of the time and the card skips those parts. s: the shader. round: people */
-export function noSigns(s, round) {
-  for (const [a, b] of [['bool sign_ = vB.y > 0.5;', 'const bool sign_ = false;'], ['if ( lamps > 0.0 && vB.z > 0.0 )', 'if ( false )'], ['#define TINY_ROUND_IF vB.y < -0.5', `#define TINY_ROUND_IF ${round ? 'true' : 'false'}`]]) { if (!s.fragmentShader.includes(a)) throw new Error('the shader of the houses changed: ' + a); s.fragmentShader = s.fragmentShader.replace(a, b); }
+/** Houses, trees and birds share one shader (core/share.js). x: may have signs, y: smooth parts mirror the sky, z: it flaps its wings */
+const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], birds: [0, 1, 1, 0] };
+function family(p) { oneWay(p); p.opaque = true; p.vertexColors = p.vertexAlphas = p.doubleSided = p.flipSided = false; p.customProgramCacheKey = 'pindi-city'; }
+/** another material with the shader of the houses */
+export function cityLike(mat, kind, name) {
+  const m = mat.clone(); m.name = name; m.userData = mat.userData; m.tiny = mat.tiny; m.tune = family; const uKind = { value: new THREE.Vector4(...KIND[kind]) }; m.onBeforeCompile = s => { mat.onBeforeCompile(s); s.uniforms.uKind = uKind; }; m.customProgramCacheKey = mat.customProgramCacheKey; return m;
+}
+/** people have their own shader, because their joints bend. No signs and no windows: said in the text, the driver makes it in two thirds of the time */
+export function noSigns(s) {
+  for (const [a, b] of [['bool sign_ = uKind.x > 0.5 && vB.y > 0.5;', 'const bool sign_ = false;'], ['if ( lamps > 0.0 && vB.z > 0.0 )', 'if ( false )'], ['#define TINY_ROUND_IF vB.y < -0.5', '#define TINY_ROUND_IF true']]) { if (!s.fragmentShader.includes(a)) throw new Error('the shader of the houses changed: ' + a); s.fragmentShader = s.fragmentShader.replace(a, b); }
 }
 export async function cityMaterial(ctx) {
   const level = ctx.quality?.level ?? 2, low = level === 0, dir = folder(level), R = ctx.renderer;
   const sheets = signSheets(ctx, dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = wallPictures(ctx), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(s.rects); });
   const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: colours, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city'; m.tune = family; m.customProgramCacheKey = () => 'pindi-city'; const uKind = { value: new THREE.Vector4(...KIND.houses) };
   forPieces(m).onBeforeCompile = s => { withPieces(s);
-    Object.assign(s.uniforms, u);
+    Object.assign(s.uniforms, u); s.uniforms.uKind = uKind;
     // vA = [texture place, shade, own light]   vB = [layer or number of the sign, 0 wall 1 sign 2 painted advert, light at night, kind of that light]
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 tint; attribute vec4 aux; attribute vec2 wuv; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; uniform float uTime, uLit, uLamps;`)
+      attribute vec4 tint; attribute vec4 aux; attribute vec2 wuv; uniform vec4 uKind; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; uniform float uTime, uLit, uLamps;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef MANY_WAYS
+      if ( uKind.z > 0.5 ) { transformed.y += wuv.x * ( 0.5 + 0.5 * sin( uTime * manyC.x + manyC.y ) ); manyC = vec3( 1.0 ); } // a bird: how far this corner goes up, and in place of a colour how fast it flaps and since when
+      #endif
       vec3 own = tint.rgb; vec4 key = aux; vTint = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 );
-      vA = vec4( wuv, tint.a, 0.0 ); float sg = step( 0.5, key.y ), pale = mod( floor( key.y * 0.5 ), 2.0 ), pic = mod( floor( key.y * 0.25 ), 2.0 ); vB = vec4( key.x + 256.0 * floor( key.y * 0.125 ), sg + pic, 0.0, 0.0 ); // Frame.picture packs these
+      #ifdef MANY_WAYS
+      vTint *= manyC;
+      #endif
+      vA = vec4( uKind.z > 0.5 ? vec2( 0.0 ) : wuv, tint.a, 0.0 ); float sg = step( 0.5, key.y ), pale = mod( floor( key.y * 0.5 ), 2.0 ), pic = mod( floor( key.y * 0.25 ), 2.0 ); vB = vec4( key.x + 256.0 * floor( key.y * 0.125 ), sg + pic, 0.0, 0.0 ); // Frame.picture packs these
       if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; }
       else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( pale > 0.5 ? 2.2 : 4.4, pale > 0.5 ? 1.5 : sg > 0.5 ? 5.2 : 7.0, uLamps ) + ( pale > 0.5 ? 0.10 : sg * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
       ${SWAY}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       #define TINY_ROUND_IF vB.y < -0.5 // people, see life.js
+      #define TINY_SKY_IF uKind.y > 0.5
       #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0 || ! sign_ && vB.x == 21.0
-      precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uLetters, uMarks, uBoards, uInks; uniform float uSky; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; vec3 bumpN; vec3 baseC;
+      precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uLetters, uMarks, uBoards, uInks; uniform float uSky; uniform vec4 uKind; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; vec3 bumpN; vec3 baseC;
       vec3 bulb( float k ) { return k < 3.5 ? mix( vec3( 1.0, 0.44, 0.13 ), vec3( 1.0, 0.72, 0.40 ), k / 3.0 ) : k < 5.5 ? vec3( 0.72, 0.90, 1.0 ) : k < 6.5 ? vec3( 1.0, 0.62, 0.22 ) : vec3( 0.30, 0.48, 1.0 ); }
       float roll( vec2 p ) { return fract( sin( dot( p, vec2( 12.99, 78.23 ) ) ) * 43758.55 ); }`)
       .replace('#include <map_fragment>', `
-        bool sign_ = vB.y > 0.5; vec3 wuvl = vec3( vA.xy, vB.x ); float farOff = length( vViewPosition );
+        bool sign_ = uKind.x > 0.5 && vB.y > 0.5; vec3 wuvl = vec3( vA.xy, vB.x ); float farOff = length( vViewPosition );
         // all four pixels of a group belong to one triangle, so the branch does not disturb the choice of sharpness
         if ( sign_ ) { bumpN = vec3( 0.5, 0.5, 0.42 ); // only the picture that is needed is read
           if ( vB.y > 1.5 ) baseC = texture( uBoards, vA.xy ).rgb;
@@ -63,6 +77,7 @@ export async function cityMaterial(ctx) {
           baseC = mix( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) * vec3( 0.78, 0.74, 0.66 ) + 0.07, baseC, vTint.x ); } // bleached by the sun
         else { baseC = texture( uWalls, wuvl ).rgb; if ( vB.x > 27.5 && vB.x < 33.5 || vB.x > 10.5 && vB.x < 18.5 && vB.x != 15.0 && vB.x != 17.0 ) baseC = mix( vec3( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) ), baseC, 0.62 ) * vec3( 1.0, 0.97, 0.90 ); baseC *= vTint; bumpN = farOff < 42.0 ? texture( uBumps, wuvl ).xyz : vec3( 0.5, 0.5, vB.x == 22.0 ? 0.12 : 0.75 ); }
         diffuseColor.rgb *= baseC;`)
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0')) // leaves are seen from both sides and keep their soft light either way
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( bumpN.z, 0.06, 1.0 );')
       .replace('#include <normal_fragment_maps>', `
         if ( farOff < 42.0 ) { vec3 e0 = dFdx( vViewPosition ), e1 = dFdy( vViewPosition ); vec2 t0 = dFdx( vA.xy ), t1 = dFdy( vA.xy ); vec3 q0 = cross( e1, normal ), q1 = cross( normal, e0 ); vec3 T = - ( q0 * t0.x + q1 * t1.x ), B = - ( q0 * t0.y + q1 * t1.y ); float dt = max( dot( T, T ), dot( B, B ) ), sc = dt > 0.0 ? inversesqrt( dt ) : 0.0;
@@ -101,6 +116,9 @@ export async function cityMaterial(ctx) {
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
         #ifdef USE_INSTANCING
           wp = ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xyz;
+        #endif
+        #ifdef MANY_WAYS
+          if ( pieces > 1.5 ) wp = ( modelMatrix * many_ * vec4( position, 1.0 ) ).xyz;
         #endif
         float sw = sin( uTime * 1.3 + wp.x * 0.35 + wp.z * 0.27 ) + 0.5 * sin( uTime * 3.1 + wp.x * 1.7 + wp.y ); transformed += vec3( 0.6, 0.25, 0.5 ) * sw * key.w * 0.0005; }`;
 /** draws nothing but depth: near walls go first, so that rooms and walls behind them are never painted */

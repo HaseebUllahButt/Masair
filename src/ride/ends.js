@@ -1,6 +1,7 @@
 // The road is closed at both ends of the ride: a row of concrete barriers, red and white, with boards above them.
 // The rider sees them from far, rolls out in front of them and turns round by hand in the wide opening before.
 import * as THREE from 'three';
+import { solid } from '../look/solid.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BACK = 5; // metres before the last known metre of road
@@ -14,7 +15,7 @@ const box = (w, h, d, x, y, z, hex) => paint(new THREE.BoxGeometry(w, h, d).toNo
 
 /** one mesh for each end; the carriageways come and go side by side there */
 export function buildEnds(route) {
-  const all = new THREE.Group(), mat = Object.assign(new THREE.MeshStandardMaterial({ name: 'road end', vertexColors: true, roughness: 0.82, side: THREE.DoubleSide }), { tiny: 'SKY ROUND' }) /* the shader of the vehicle paint */; let parts = []; const m = new THREE.Matrix4(), p = {}, put = (g, a) => parts.push(g.applyMatrix4(m.makeRotationY(-a).setPosition(p.x, p.y + 0.03, p.z)));
+  const all = new THREE.Group(), mat = solid(new THREE.MeshStandardMaterial({ name: 'road end', vertexColors: true, roughness: 0.82, side: THREE.DoubleSide })); let parts = []; const m = new THREE.Matrix4(), p = {}, put = (g, a) => parts.push(g.applyMatrix4(m.makeRotationY(-a).setPosition(p.x, p.y + 0.03, p.z)));
   for (const far of [0, 1]) { parts = []; for (const R of [route.north, route.south]) {
     R.at((R === route.north) === !!far ? R.length - 1 - BACK : BACK, p); const w = p.w + 0.6, n = Math.ceil(w / 2.02), a = p.a; for (let i = 0; i < n; i++) put(block(i % 2 === 0).translate(0, 0, (i + 0.5 - n / 2) * w / n), a);
     for (const z of [-w * 0.27, w * 0.27]) { for (const e of [-0.95, 0.95]) put(box(0.07, 0.9, 0.07, 0, 1.25, z + e, 0x4b4f52), a); for (let i = 0; i < 6; i++) put(box(0.05, 0.42, 0.4, 0, 1.45, z - 1.0 + 0.4 * i, i % 2 ? 0xe9e4d8 : 0xb3261e), a); }

@@ -7,7 +7,7 @@ import { DataTexture, DataArrayTexture, Data3DTexture } from 'three';
 const FIRST = 16;
 
 export function fixedSlots(renderer) {
-  const gl = renderer.getContext(), end = Math.min(gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS), 64); if (end - FIRST < 32 || typeof location !== 'undefined' && /[?&]slots=0/.test(location.search)) return null;
+  const gl = renderer.getContext(), end = Math.min(gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS), 64) - 1; /* the last one is for share.js */ if (end - FIRST < 31 || typeof location !== 'undefined' && /[?&]slots=0/.test(location.search)) return null;
   const who = new Array(end).fill(null), used = new Float64Array(end), slot = new WeakMap(), S = { draw: 1, on: true, bound: 0, moved: 0 }; let next = FIRST;
   /** the slot of a picture. When all are taken, the one that waited longest gives way, never one of this draw */
   function place(t) {
