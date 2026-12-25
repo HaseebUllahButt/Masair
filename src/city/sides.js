@@ -13,6 +13,11 @@ const OPEN = /park|garden|cemet|pitch|grass|wood|forest|scrub|water|dam|parking|
 const BARE = [
   { pts: [[-240, -480], [-182, -460], [-79, -370], [-27, -306], [-6, -229], [60, -170]], w: 34, trees: .8 }, // the banks of the Leh at north 1710
   { pts: [[-450, -126], [-150, -36], [150, 50]], w: 16, trees: .15 }, // the railway at Marrir
+  { pts: [[1440, -5420], [1475, -5560]], w: 25, trees: .3 }, // lawns of the offices at north 5900, right
+  { pts: [[1040, -4920], [1110, -4870]], w: 45, trees: .8 }, // a small wood at north 6510, left
+  { pts: [[1430, -6310], [1465, -6270]], w: 42, trees: .6 }, { pts: [[1755, -6310], [1760, -6275]], w: 38, trees: .6 }, // yards full of trees at north 8010, both sides
+  { pts: [[2010, -6490], [2010, -6660]], w: 55, trees: .7 }, { pts: [[1990, -6890], [2170, -6780]], w: 45, trees: .7 }, // the wood behind the houses at north 8460 and 8700, right
+  { pts: [[1815, -6930], [1850, -6945]], w: 32, trees: .5 }, // bushes between the two roads at Faizabad
 ];
 const WALLS = [0xc9b394, 0xb9ad9a, 0xd3c7ae, 0xa8a196, 0xb58f74, 0xc4a88a, 0xb3aa9c, 0xd8d0bf, 0x9fa39c], BRICKS = [0xa67a62, 0x9c705a, 0xad836a, 0xa17766], m = (l, c, g = 0) => ({ l, c, g });
 const shade = (c, k) => { const f = i => Math.min(255, (c >> i & 255) * k) | 0; return f(16) << 16 | f(8) << 8 | f(0); };
@@ -147,7 +152,7 @@ export function planSides(w) {
     for (const [x, z, o] of wait) if (visible(x, z, o.y + o.h + (o.k === 'w' ? 0 : 1), o.k === 'w' ? 3 : 6)) put_(x, z, o);
     for (const t of yard) if (visible(t[1], t[2], land(t[1], t[2]) + 7 * t[3], 3)) tree(...t);
     for (const b of w.buildings) if (b.dist >= 75 && b.dist < 260 && !b.gone) { let r = 0; const [x, z] = centre(b.poly); for (const p of b.poly) r = Math.max(r, Math.hypot(p[0] - x, p[1] - z)); if (r < 24 && !visible(x, z, land(x, z) + b.h + 2.5, r)) b.gone = true; } }
-  planSides.ms = performance.now() - t0; planSides.last = behind; planSides.w = w; return behind;
+  planSides.ms = performance.now() - t0; planSides.last = behind; return behind;
 }
 
 // ---- drawing
