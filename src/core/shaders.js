@@ -4,6 +4,7 @@
 // first picture costs nothing more. The shadow shaders come along; three.js would make them in the first picture.
 import { forPieces, withPieces } from './pool.js';
 import { ownDepth } from './kinds.js';
+import { rest as soon } from './soon.js';
 import { BufferAttribute, BufferGeometry, FrontSide, BackSide, DoubleSide, InstancedBufferAttribute, InstancedMesh, Mesh, MeshDepthMaterial } from 'three';
 
 const AT_ONCE = globalThis.__once ?? 4, SLICE = 8; // shaders in the works (one where the card cannot say that it is ready); ms of one turn
@@ -73,7 +74,7 @@ export function shaderMaker(renderer, scene, camera) {
     if (asking) { while (ripe.length && performance.now() < until) { const p = ripe.pop(); if (p.program) { p.getUniforms(); p.getAttributes(); known.add(p); fit.add(p); } told(p); } if (!ripe.length) asking = false; }
     if (busy.length || ripe.length || open && line.length) go(); else if (open) for (const ok of waiting.splice(0)) ok();
   }
-  const go = () => { timer ||= setTimeout(turn, 3); };
+  const go = () => { if (!timer) { timer = 1; soon(3).then(turn); } };
   const calls = new Map(); /* who waits for one shader */ function told(p) { const f = calls.get(p); if (f) { calls.delete(p); f(); } }
   return {
     /** the shaders of this object and of all that hangs on it */

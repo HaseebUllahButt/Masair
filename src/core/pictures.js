@@ -2,7 +2,8 @@
 // turn, and nothing is left for the first picture of the ride (that cost a stop of half a second and more).
 import * as THREE from 'three';
 import { startWorker } from './start-worker.js';
-const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/', turn = () => new Promise(r => setTimeout(r));
+import { turn } from './soon.js';
+const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
 
 // AVIF files: half the bytes of WebP and closer to the source, as they keep the full colour detail of the bump maps.
 // tools/core/avif.py makes them, vite.config.js lists those that fit their WebP file. An old browser gets the WebP.

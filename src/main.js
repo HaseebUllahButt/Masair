@@ -23,6 +23,7 @@ import { createUi } from './ui/index.js';
 import { Room } from './core/room.js';
 import { sendShapes } from './core/shapes-first.js';
 import { painted, painting } from './core/pictures.js';
+import { picture, rest, turn } from './core/soon.js';
 import { fetchMap, shareRoad } from './core/maps.js';
 import { Desk } from './city/desk.js';
 import { createKeeper, savedPlace } from './core/lost.js';
@@ -101,7 +102,7 @@ async function start() {
   const ground = await groundJob; ctx.ground = ground; ground.on('add', () => { ctx.sunRig.soon = 6; });
   ground.update(ride.pos, 300, true);
   progress(48);
-  if (!test) await new Promise(requestAnimationFrame);
+  if (!test) await picture();
   // The city worker can lay out the streets while the page builds the Metro.
   let city = null, tickN = 0; const metro = [];
   mark("metro");
@@ -236,7 +237,7 @@ async function start() {
         const ready = (reach || !added) && there(reach).every(Boolean);
         still = ready ? still + (reach ? 4 : 1) : 0;
         if (still > 3) return true;
-        await new Promise(r => setTimeout(r, 1));
+        await rest(1);
       }
     } finally {
       document.removeEventListener('visibilitychange', tick);
@@ -247,16 +248,16 @@ async function start() {
   if (!window.__settled) throw Error('Scenery timeout');
   if (ctx.startReach) city?.goOn(ride.pos);
   progress(90);
-  if (!test) await new Promise(requestAnimationFrame);
+  if (!test) await picture();
   await Promise.all([ctx.sky.begun, ground.whole]); // the pictures of the road too
   const shaders = ctx.shaders.done(test, bike.root), left = ctx.shaders.left, count = setInterval(() => progress(90 + Math.round(40 * (1 - ctx.shaders.left / Math.max(left, ctx.shaders.left, 1))) / 10, 'Last touches'), 100);
   // what the first picture would have to do besides, while the last shaders are made
-  if (!test) { if (ride.crash && !ride.crash.rig) { await new Promise(ok => setTimeout(ok)); ride.crash.attach(rig); } await sendShapes(renderer, scene, camera); }
-  for (const t of await painted()) { renderer.initTexture(t); await new Promise(ok => setTimeout(ok)); }
+  if (!test) { if (ride.crash && !ride.crash.rig) { await turn(); ride.crash.attach(rig); } await sendShapes(renderer, scene, camera); }
+  for (const t of await painted()) { renderer.initTexture(t); await turn(); }
   await shaders; clearInterval(count);
   progress(94);
-  if (!test) await new Promise(requestAnimationFrame);
-  for (let i = 0; i < (test ? 4 : 2); i++) { frame(0.016, false); mark("draw"+i); if (!test && !i) { progress(98); await new Promise(requestAnimationFrame); } }
+  if (!test) await picture();
+  for (let i = 0; i < (test ? 4 : 2); i++) { frame(0.016, false); mark("draw"+i); if (!test && !i) { progress(98); await picture(); } }
 
   mark("drawn");
   const G = window.__game = { get rider() { return rider; }, get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
