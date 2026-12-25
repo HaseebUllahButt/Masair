@@ -9,14 +9,19 @@ m=load('metro')
 assert all(m['access']) and len(m['access'])==len(m['stations'])
 assert all(len(s) in (2,3) for s in m['supports'])
 items=[]
+route=load('route')
+ways=route.get('ways',[])
+replaced={i for w in ways for i in w['replaces']}
 for key in load('index')['chunks']:
     c=load('chunks/'+key)
     items.extend((b['id'],Polygon(b['poly'])) for b in c['buildings'])
     for r in c['roads']:
+        if r['id'].rsplit('-',1)[0] in replaced: # drawn as a second way, below
+            continue
         items.append((r['id'],LineString([(x,z) for x,y,z in r['pts']]).buffer(r['width']/2)))
-for route in load('route')['lines']:
-    for p,q in zip(route['pts'],route['pts'][1:]):
-        items.append((route['dir'],LineString([(p[0],p[2]),(q[0],q[2])]).buffer(max(p[3],q[3])/2)))
+for line in route['lines']+ways:
+    for p,q in zip(line['pts'],line['pts'][1:]):
+        items.append((line.get('id',line['dir']),LineString([(p[0],p[2]),(q[0],q[2])]).buffer(max(p[3],q[3])/2)))
 grid=STRtree([p for _,p in items])
 zones=[Polygon(z['poly']) for z in m['zones'] if z['kind'] in ('pier','stairs')]
 bases=STRtree(zones)
