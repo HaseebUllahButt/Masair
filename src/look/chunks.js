@@ -3,6 +3,7 @@
 import { ShaderChunk } from 'three';
 import { P, HAZE_GLSL } from './palette.js';
 import { shareUniforms } from './shared.js';
+import { tiny } from './tiny.js';
 import { GLOW_GLSL } from './film.js';
 
 let done = false;
@@ -14,9 +15,10 @@ export function patchShaders(light = false) {
   ShaderChunk.fog_vertex = `#ifdef USE_FOG\n vHaze = mvPosition.xyz * mat3( viewMatrix );\n#endif`;
   ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity;\n varying vec3 vHaze;\n ${HAZE_GLSL}\n${light ? GLOW_GLSL : ''}\n#endif`;
   ShaderChunk.fog_fragment = /* glsl */`#ifdef USE_FOG
-    float hazeD = length( vHaze ); vec3 hazeV = vHaze / max( hazeD, 1e-4 );
-    float hazeF = 1.0 - exp( - pow( hazeD * ${P.fogDensity.toFixed(6)}, ${P.fogPower.toFixed(3)} ) );
-    gl_FragColor.rgb = mix( gl_FragColor.rgb, hazeColor( hazeV ), hazeF * 0.92 );${light ? '\n gl_FragColor.rgb += sunGlow( hazeV, hazeD, 0.62 );' : ''}
+    // 1 - exp( - ( distance * density ) ^ power ), with as few roots and powers as it can be
+    float hazeQ = dot( vHaze, vHaze ) + 1e-8; vec3 hazeV = vHaze * inversesqrt( hazeQ );
+    float hazeF = 1.0 - exp2( - ${(Math.pow(P.fogDensity, P.fogPower) * Math.LOG2E).toExponential(6)} * exp2( ${(P.fogPower / 2).toFixed(4)} * log2( hazeQ ) ) );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, hazeColor( hazeV ), hazeF * 0.92 );${light ? '\n gl_FragColor.rgb += sunGlow( hazeV, sqrt( hazeQ ), 0.62 );' : ''}
   #endif`;
 
   // --- sun shadow: a sharp map round the rider (light 0) and a wide one behind it (light 1) ---
@@ -29,16 +31,18 @@ export function patchShaders(light = false) {
         return ( w0.x * w0.y * texture( m, vec3( b + u0, c.z ) ) + w1.x * w0.y * texture( m, vec3( b + vec2( u1.x, u0.y ), c.z ) )
                + w0.x * w1.y * texture( m, vec3( b + vec2( u0.x, u1.y ), c.z ) ) + w1.x * w1.y * texture( m, vec3( b + u1, c.z ) ) ) / 16.0;
       }
+      // four plain looks: each is a smooth 2x2 already, spread a little wider along the light
+      float four( sampler2DShadow m, vec3 c, vec2 o ) { return 0.25 * ( texture( m, vec3( c.xy + o, c.z ) ) + texture( m, vec3( c.xy - o, c.z ) ) + texture( m, vec3( c.x + o.x, c.y - o.y, c.z ) ) + texture( m, vec3( c.x - o.x, c.y + o.y, c.z ) ) ); }
       float edgeIn( vec2 p ) { vec2 d = abs( p - 0.5 ); return 1.0 - smoothstep( 0.44, 0.495, max( d.x, d.y ) ); }
       float sunShadow() {
         vec3 a = vDirectionalShadowCoord[ 0 ].xyz, b = vDirectionalShadowCoord[ 1 ].xyz;
         a.z += directionalLightShadows[ 0 ].shadowBias; b.z += directionalLightShadows[ 1 ].shadowBias;
         float wa = edgeIn( a.xy ), wb = edgeIn( b.xy ), s = 1.0;
-        if ( wb > 0.0 && wa < 1.0 && b.z < 1.0 ) s = mix( 1.0, tent3( directionalShadowMap[ 1 ], b, directionalLightShadows[ 1 ].shadowMapSize ), wb );
+        if ( wb > 0.0 && wa < 1.0 && b.z < 1.0 ) s = mix( 1.0, ${tiny.soft ? 'four( directionalShadowMap[ 1 ], b, 0.75 / directionalLightShadows[ 1 ].shadowMapSize )' : 'tent3( directionalShadowMap[ 1 ], b, directionalLightShadows[ 1 ].shadowMapSize )'}, wb );
         if ( wa > 0.0 && a.z < 1.0 ) {
           // the low sun stretches this map's rows along the road: two looks, a row apart, keep long edges straight
           vec2 z = directionalLightShadows[ 0 ].shadowMapSize; vec3 o = vec3( 0.0, 1.1 / z.y, 0.0 );
-          s = mix( s, ${light ? 'tent3( directionalShadowMap[ 0 ], a, z )' : '0.5 * ( tent3( directionalShadowMap[ 0 ], a - o, z ) + tent3( directionalShadowMap[ 0 ], a + o, z ) )'}, wa ); }
+          s = mix( s, ${tiny.soft || light ? 'tent3( directionalShadowMap[ 0 ], a, z )' : '0.5 * ( tent3( directionalShadowMap[ 0 ], a - o, z ) + tent3( directionalShadowMap[ 0 ], a + o, z ) )'}, wa ); }
         return s;
       }
     #endif
@@ -104,4 +108,49 @@ export function patchShaders(light = false) {
   }
   #endif
   `;
+  if (tiny.on) tinyLight();
+}
+
+/** The short light. three.js reckons for every dot with clear coats, cloth, metals and light spread twice. Our streets need one sun, one
+ *  sky and one mirror of it: the same formulas without the rest. A material asks for it with material.tiny = '' and these words:
+ *  SKY: it mirrors the sky picture (without: only the mean light of the sky), GLASS: only its smooth parts do, ROUND: small and round, so its shine is softened. */
+function tinyLight() {
+  const C = ShaderChunk, both = (k, t) => { C[k] = `#ifdef TINY\n${t}\n#else\n${C[k]}\n#endif\n`; };
+  C.lights_pars_begin += /* glsl */`
+  #ifdef TINY
+  uniform vec4 skyK[ 7 ];
+  vec3 skyFit( vec3 n ) { vec4 a = vec4( n, 1.0 ), b = vec4( n.x * n.y, n.y * n.z, n.z * n.z, n.x * n.z ); return max( vec3( dot( a, skyK[ 0 ] ), dot( a, skyK[ 1 ] ), dot( a, skyK[ 2 ] ) ) + vec3( dot( b, skyK[ 3 ] ), dot( b, skyK[ 4 ] ), dot( b, skyK[ 5 ] ) ) + skyK[ 6 ].rgb * ( n.x * n.x - n.y * n.y ), 0.0 ); }
+  #endif
+  `;
+  both('lights_physical_fragment', 'PhysicalMaterial material; material.specularColor = vec3( 0.04 );');
+  both('lights_fragment_begin', /* glsl */`
+    vec3 geometryNormal = normal; IncidentLight directLight; directLight.direction = directionalLights[ 0 ].direction; directLight.color = directionalLights[ 0 ].color; directLight.visible = true;
+    #ifdef SUN_EARLY
+      if ( receiveShadow ) directLight.color *= sunS;
+    #endif
+    vec3 tN = ( vec4( normal, 0.0 ) * viewMatrix ).xyz, tA = skyFit( tN ) * envMapIntensity, tDiff = diffuseColor.rgb * ( 1.0 - metalnessFactor ), tV = normalize( vViewPosition ), tF = mix( material.specularColor, diffuseColor.rgb, metalnessFactor );
+    float tNL = max( dot( normal, directLight.direction ), 0.0 ), tNV = clamp( dot( normal, tV ), 0.0, 1.0 ), tR = roughnessFactor;
+    #ifdef TINY_ROUND
+      { vec3 tG = max( abs( dFdx( nonPerturbedNormal ) ), abs( dFdy( nonPerturbedNormal ) ) ); tR = min( max( tR, 0.0525 ) + max( max( tG.x, tG.y ), tG.z ), 1.0 ); } // a small round thing shines softly, or it would glitter
+    #endif
+    vec2 tT = texture2D( dfgLUT, vec2( tR, tNV ) ).rg; float tA1 = tR * tR, tA2 = tA1 * tA1, tK = 1.0 - tT.x - tT.y; vec3 tS = tF * tT.x + tT.y;
+    reflectedLight.indirectDiffuse = tA * tDiff * ( 1.0 - material.specularColor.r * tT.x - tT.y ); reflectedLight.directDiffuse = directLight.color * tDiff * ( tNL * 0.303 );
+    if ( tNL > 0.0 ) { vec3 tH = normalize( directLight.direction + tV ); float tNH = clamp( dot( normal, tH ), 0.0, 1.0 ), k = 1.0 - clamp( dot( tV, tH ), 0.0, 1.0 ), tD = tNH * tNH * ( tA2 - 1.0 ) + 1.0, k5 = k * k; k5 *= k5 * k;
+      float gv = 0.5 / max( mix( 2.0 * tNL * tNV, tNL + tNV, tA1 ), 1e-4 ); // smith joint, simplified
+      reflectedLight.directSpecular = directLight.color * tNL * ( mix( vec3( 0.04 ), diffuseColor.rgb, metalnessFactor ) * ( 1.0 - k5 ) + k5 ) * ( gv * tA2 * 0.3183 / ( tD * tD ) ); }
+    #ifdef TINY_SKY
+      vec3 rv = ( vec4( mix( reflect( - tV, normal ), normal, tA2 ), 0.0 ) * viewMatrix ).xyz;
+      vec3 tM = tA;
+      #ifdef TINY_GLASS
+      if ( tR < 0.62 ) // a rough wall mirrors nothing but the plain sky light
+      #endif
+      tM = textureLod( envMap, rv, roughnessToMip( tR ) ).rgb * envMapIntensity;
+      reflectedLight.indirectSpecular = tS * ( tM + tA * tK * 0.09 );
+    #else
+      reflectedLight.indirectSpecular = tS * tA;
+    #endif
+    #ifdef LAMPS_IN
+      if ( lamps > 0.001 ) totalEmissiveRadiance += 1.0 * lampLight( cameraPosition - vViewPosition * mat3( viewMatrix ), tN ) * diffuseColor.rgb * ( 1.0 - 0.9 * metalnessFactor );
+    #endif`);
+  both('lights_fragment_maps', ''); both('lights_fragment_end', '');
 }
