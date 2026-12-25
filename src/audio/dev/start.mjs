@@ -12,9 +12,11 @@ try { await page.goto(`${base}/?report=1&q=low`, { timeout: 60000 }); await page
   if (args.blocked) { s = await hear(4000); say(s.level > 0.002, `without the files the wind and the city still sound: ${T(s)}`); say(await page.evaluate(() => !/error|wrong/i.test(document.body.innerText)), 'no error on the screen'); }
   else { await page.keyboard.down('ArrowUp'); s = await hear(5000); say(s.level > 0.01, `riding: ${T(s)}`); await page.keyboard.up('ArrowUp');
     await page.keyboard.press('Escape'); s = await hear(1200); say(s.state === 'suspended', `pause: ${T(s)}`);
-    await page.click('#ride'); s = await hear(4500); say(s.state === 'running' && s.level > 0.002, `ride on: ${T(s)}`);
+    await page.click('#resume'); s = await hear(4500); say(s.state === 'running' && s.level > 0.002, `ride on: ${T(s)}`);
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); s = await hear(1200); say(s.state === 'suspended', `hidden tab: ${T(s)}`);
-    await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); }); await page.click('#ride'); s = await hear(4500); say(s.state === 'running' && s.level > 0.002, `back again: ${T(s)}`);
-    const fell = await page.evaluate(async () => { const G = window.__game, n = G.ride.crash.count.fall; for (let k = 0; k < 3 && G.ride.crash.count.fall === n; k++) { G.traffic.put('mehran', 12); G.ride.v = 16; await new Promise(r => setTimeout(r, 2500)); } return G.ride.crash.count.fall - n; }); s = await hear(6000); say(fell > 0 && s.state === 'running' && s.level > 0.002, `after ${fell} fall: ${T(s)}`); }
+    await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); }); await page.click('#resume'); s = await hear(4500); say(s.state === 'running' && s.level > 0.002, `back again: ${T(s)}`);
+    await page.keyboard.down('ArrowUp'); await page.waitForTimeout(3000); await page.keyboard.up('ArrowUp');
+    const fell = await page.evaluate(async () => { const { ride: r, THREE: { Vector3: V } } = window.__game, c = r.crash, n = c.count.fall; c.begin({ kind: 'road', n: new V(0, 1, 0), vn: 0, vt: r.v, t: new V(), side: 1, front: 0, part: 'front', at: r.pos.clone() }); await new Promise(ok => setTimeout(ok, 900)); return c.count.fall - n; });
+    s = await hear(); say(s.state === 'running' && s.level > 0.001, `in the fall: ${T(s)}`); s = await hear(6000); say(fell > 0 && s.state === 'running' && s.level > 0.002, `after ${fell} fall: ${T(s)}`); }
 } catch (e) { say(false, 'stopped: ' + e.message.split('\n')[0]); }
 const real = errors.filter(e => !/Failed to load resource|ERR_FAILED/.test(String(e))); say(!real.length, `page errors ${real.length} ${real.slice(0, 2)}`); await browser.close(); console.log(bad.length ? 'FAULTS ' + bad.length : 'no faults'); process.exitCode = bad.length ? 1 : 0;
