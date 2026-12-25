@@ -126,7 +126,7 @@ export function parts(paint, lift = 0) {
     g.setAttribute('position', f(P, 3)); g.setAttribute('normal', f(N, 3)); g.setAttribute('uv', f(U, 2)); g.setAttribute('color', f(C, 3)); g.setAttribute('aFin', f(F, 4)); g.setIndex(I); g.translate(...from.map((v) => -v));
     const m = new T.Mesh(g, material); m.name = name; m.position.set(...from); m.castShadow = m.receiveShadow = true; return m;
   }
-  return { add, rod, tube, box, ball, mesh };
+  return { add, rod, tube, box, ball, mesh, count: () => P.length / 3 };
 }
 const inRect = ([x, y, w, h], u, v) => [(x + u * w) / 1024, 1 - (y + (1 - v) * h) / 1024]; // u right, v up inside one part of the picture
 
@@ -318,11 +318,14 @@ export function buildHeroBike({ colour = 'red' } = {}) {
   fork.name = 'fork'; fork.position.set(...HEAD); root.add(fork);
   const front = wheel('wheel_front', WHEEL.front, WHEEL.front[1], 0.0285, true, metal), rear = wheel('wheel_rear', WHEEL.rear, WHEEL.rear[1], 0.0315, false, metal); front.position.sub(fork.position); fork.add(front); root.add(rear);
   const frame = parts(paint); body(frame); root.add(frame.mesh('frame', coat));
-  const bars = parts(paint); steering(bars); const b = bars.mesh('bars', metal, HEAD); b.position.set(0, 0, 0); fork.add(b);
-  for (const s of [-1, 1]) { // the clutch lever and the brake lever, ahead of the grips
-    const k = parts(paint), pts = LEVER.line.map((p) => gripPoint(s, ...p).toArray()); k.tube(pts, (t) => [LEVER.r * 0.85, LEVER.r * (1.25 - 0.25 * t)], 'steel', 14, 8, true); k.ball(pts.at(-1), 0.0078, 'steel', 8);
-    const m = k.mesh(s < 0 ? 'lever_left' : 'lever_right', metal, gripPoint(s, ...LEVER.pivot).toArray()); m.position.sub(fork.position); m.userData.axis = leverAxis(s); fork.add(m);
-  }
+  // the bar; the clutch lever and the brake lever ahead of the grips are a part of it: only their few points move, so they need no draw of their own
+  const bars = parts(paint), span = []; steering(bars);
+  for (const s of [-1, 1]) { const from = bars.count(), pts = LEVER.line.map((p) => gripPoint(s, ...p).toArray()); bars.tube(pts, (t) => [LEVER.r * 0.85, LEVER.r * (1.25 - 0.25 * t)], 'steel', 10, 6); bars.ball(pts.at(-1), 0.0078, 'steel', 7); span.push([s, from, bars.count()]); }
+  const b = bars.mesh('bars', metal, HEAD); b.position.set(0, 0, 0); fork.add(b);
+  root.userData.levers = span.map(([s, from, to]) => { // pull(0..1) swings one lever to its grip
+    const at = b.geometry.attributes.position, rest = at.array.slice(from * 3, to * 3), pivot = gripPoint(s, ...LEVER.pivot).sub(fork.position), axis = leverAxis(s), p = V(0, 0, 0);
+    return (k) => { for (let i = 0; i < rest.length; i += 3) { p.fromArray(rest, i).sub(pivot).applyAxisAngle(axis, LEVER.swing * k).add(pivot).toArray(at.array, from * 3 + i); } at.addUpdateRange(from * 3, rest.length); at.needsUpdate = true; };
+  });
   const dial = new T.Group(); dial.name = 'dial'; dial.position.set(...FACE.at).sub(fork.position); dial.rotation.x = FACE.tilt; fork.add(dial);
   const n = parts(0xff6a10); n.box([0, 0.0185, 0.0042], [0.0022, 0.043, 0.0012], 'paint'); n.rod([0, 0, 0.002], [0, 0, 0.007], 0.0062, 'pod', 14); const needle = n.mesh('needle_speed', metal); needle.position.set(...HUB, 0); needle.rotation.z = DIAL_ANGLE(0); needle.castShadow = false; dial.add(needle);
   const [x, y, w, h] = RECT.neutral, U = (v) => (v - RECT.dial[0]) / RECT.dial[2] - 0.5, W = (v) => 0.5 - (v - RECT.dial[1]) / RECT.dial[3], N = new T.PlaneGeometry((w / RECT.dial[2]) * (FACE.w - 0.012), (h / RECT.dial[3]) * (FACE.h - 0.01)), nuv = N.attributes.uv; for (let i = 0; i < 4; i++) nuv.setXY(i, ...inRect(RECT.green, nuv.getX(i), nuv.getY(i)));
