@@ -40,7 +40,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   const clearView = (x,z) => lakeStops.some(s => s.keep(x, z));
   const claims = new Claims(), cells = new Map(), land = (x, z) => net.land(x, z), walks = [], wires = [];
   const cell = (x, z) => { const k = Math.floor(x / CELL) + '_' + Math.floor(z / CELL); return cells.get(k) ?? cells.set(k, { plots: [], items: [], trees: [], people: [], wires: [], floor: [] }).get(k); };
-  for (const m of metroSpaces(metro)) { if (!here(...m.poly[0])) continue; const c = claims.add(m.poly, m.y0, m.y1, m.tag); c.gap = m.gap; }
+  for (const m of metroSpaces(metro)) { if (!here(...m.poly[0])) continue; const c = claims.add(m.poly, m.y0, m.y1, m.tag); c.gap = m.gap; c.low = m.low; }
   // Reserve both faces and the ledge of every retaining wall, even below road level.
   for(const rib of net.ribs){
     for(let i=1;i<rib.pts.length;i++){

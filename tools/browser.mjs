@@ -14,4 +14,4 @@ export async function open({ w = 1280, h = 720, mobile = false } = {}) {
   page.on('console', m => { if (m.type() === 'error' || (args.verbose && m.type() !== 'debug')) { errors.push(m.text()); console.error('[page]', m.text().slice(0, 900)); } }); page.on('pageerror', e => { errors.push(e.message); console.error('[pageerror]', e.stack?.slice(0, 600)); });
   return { browser, page, errors };
 }
-export async function visit(page, query) { await page.goto(base + '/index.html?' + query); await page.waitForFunction(() => window.__ready || window.__failed, null, { timeout: 55000, polling: 50 }); const f = await page.evaluate(() => window.__failed); if (f) throw new Error(f); }
+export async function visit(page, query) { await page.goto(base + '/index.html?' + query); await page.waitForFunction(() => window.__ready || window.__failed, null, { timeout: 80000, polling: 50 }); const f = await page.evaluate(() => window.__failed); if (f) throw new Error(f); }

@@ -28,11 +28,12 @@ export function offRoads(poly, net, base) {
     if (!w) return poly; const m = centre(poly); let nx = w.dx, nz = w.dz; if ((m[0] - w.e.x) * nx + (m[1] - w.e.z) * nz < 0) { nx = -nx; nz = -nz; } // keep the side its middle is on
     const at = w.e.hw + w.need; poly = cut(poly, w.e.x + nx * at, w.e.z + nz * at, nx, nz); if (poly.length < 3 || Math.abs(area(poly)) < 14) return []; } return poly;
 }
-/** the Metro as spaces: columns and stairs from the map, station halls and the track itself */
+/** low = the true underside, which a measured landmark may use; everything else keeps the margin below it.
+ *  The Metro as spaces: columns and stairs from the map, station halls and the track itself */
 export function metroSpaces(metro) {
   const out = (metro.zones ?? []).map(z => ({ poly: z.poly, y0: z.y0, y1: z.y1, tag: 'metro ' + z.kind, gap: .5 }));
-  for (const s of metro.stations) { const rx = Math.sin(s.heading), rz = -Math.cos(s.heading); out.push({ poly: rect(s.x, s.z, rx, rz, -s.length / 2 - .5, s.length / 2 + .5, -8.6, 8.6), y0: s.y - 3.2, y1: s.y + 12, tag: 'metro station', gap: .4 }); }
-  const T = metro.track; for (let i = 0; i + 1 < T.length; i += 3) { const a = T[i], b = T[Math.min(T.length - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); if (l < .1) continue; out.push({ poly: rect(a[0], a[2], (b[0] - a[0]) / l, (b[2] - a[2]) / l, -.4, l + .4, -5.5, 5.5), y0: Math.min(a[1], b[1]) - 3.4, y1: Math.max(a[1], b[1]) + 9, tag: 'metro track', gap: .6 }); } return out;
+  for (const s of metro.stations) { const rx = Math.sin(s.heading), rz = -Math.cos(s.heading); out.push({ poly: rect(s.x, s.z, rx, rz, -s.length / 2 - .5, s.length / 2 + .5, -8.6, 8.6), y0: s.y - 3.2, low: s.y - 1.45, y1: s.y + 12, tag: 'metro station', gap: .4 }); }
+  const T = metro.track; for (let i = 0; i + 1 < T.length; i += 3) { const a = T[i], b = T[Math.min(T.length - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); if (l < .1) continue; out.push({ poly: rect(a[0], a[2], (b[0] - a[0]) / l, (b[2] - a[2]) / l, -.4, l + .4, -5.5, 5.5), y0: Math.min(a[1], b[1]) - 3.4, low: Math.min(a[1], b[1]) - 1.65, y1: Math.max(a[1], b[1]) + 9, tag: 'metro track', gap: .6 }); } return out;
 }
 /** fits one plot between everything already claimed; returns null when too little is left */
 export function fit(p, claims, net) {
