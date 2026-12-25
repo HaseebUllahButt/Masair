@@ -264,8 +264,22 @@ export function buildChunk(id, net, near, route) {
         return;
       }
     }
-    if (A.open > 0 && B.open > 0 && A.mode === "kerb" && B.mode === "kerb") { // asphalt runs on under the joining road, so no strip of earth shows between them. The first road value tells the paint how far the outer edge is: it ends in dust
-      const v = (o, E, d, sk, end = 9) => road.r(E.x + E.ox * d, o.p.y - .008 + (net.land(E.x+E.ox*d,E.z+E.oz*d)-o.p.y)*smooth(2,5,d), E.z + E.oz * d, 0, 1, 0, o.hw - Math.max(0, end - d) * (E.open < 1 ? .2 : 1), o.s, o.hw, 1, 0, 0, sk, 4), w = E => (net.onOther(E.x + E.ox * 3, E.z + E.oz * 3, T.height(E.x, E.z), null, 0.5, 3) ? 3 : 1.3); road.q(v(a, A, -0.1, sa, w(A)), v(a, A, w(A), sa, w(A)), v(b, B, w(B), sb, w(B)), v(b, B, -0.1, sb, w(B)));
+    if (A.open > 0 && B.open > 0 && A.mode === 'kerb' && B.mode === 'kerb') {
+      // Make the buried edge of the apron uneven where it reaches bare ground.
+      // Both pieces of asphalt carry the distance from the carriageway in metres / 8.
+      const row=(o,E,sk)=>{
+        const wide=net.onOther(E.x+E.ox*3,E.z+E.oz*3,T.height(E.x,E.z),null,.5,3);
+        const end=(wide?3:1.3)+.31*Math.sin(o.s*3.87+E.x);
+        const v=d=>{
+          const x=E.x+E.ox*d,z=E.z+E.oz*d;
+          const y=o.p.y-.008+(net.land(x,z)-o.p.y)*smooth(2,5,d);
+          return road.r(x,y,z,0,1,0,o.hw-(end-d)*(E.open<1?.2:1),o.s,o.hw,1,
+            Math.max(0,d)/8,.5,sk,4);
+        };
+        return [v(-.1),v(end)];
+      };
+      const [u,v]=row(a,A,sa),[w,x]=row(b,B,sb);
+      road.q(u,v,x,w);
     }
     if (A.mode === 'median' && B.mode === 'median') return median(a, b, A, B, sa, sb);
     const m = A.mode === 'median' || B.beside ? B.mode : A.mode, ka = A.k, kb = B.k;
@@ -507,7 +521,8 @@ export function buildChunk(id, net, near, route) {
       // Keep the outer edge of the long lake slip lane under the main crown.
       if (r.id.startsWith?.("lake-844101753-") && join && join.e < 1.8 && Math.abs(y-join.y)<1.5) y=Math.min(y,join.y-.015);
       if(localTurns.length && join?.side>0 && Math.abs(join.y-y)<1.5)y=underTurn(x,z,y,1.5,.018);
-      ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, 0, 0, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
+      const distance=join && Math.abs(y-join.y)<1.5 ? clamp(join.e/8,0,1) : 1;
+      ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, distance, .5, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
     });
     // At Moti Mahal the ramp splits off. At Faizabad it merges from the
     // left. Start the shoulder between the two walls before they end.

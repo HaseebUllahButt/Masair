@@ -174,6 +174,22 @@ export async function groundMaterials(ctx) {
           pale = mix( pale, vec3( 0.245, 0.198, 0.145 ) * ( 0.62 + 0.38 * grain ), sand * 0.86 );
           // side roads are dustier than the main road, and end in dust instead of a straight cut
           float dim = 0.62; if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.30, 0.25, 0.19 ), vec3( 0.205, 0.205, 0.195 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); dim = mix( 1.0, 0.78, e ); }
+          // Use one patch of worn tar across each street mouth. The wear map
+          // moves the dusty edge and leaves uneven streaks between tyre tracks.
+          float across = route > 0.5 ? side : vInfo.x * 8.0;
+          float mouth = route > 0.5 ? ( lat < 0.0 ? vInfo.x : vInfo.y )
+            : float( vType > 2.5 && abs( vInfo.y - 0.5 ) < 0.01 );
+          if ( mouth > 0.0 && across < 6.0 ) {
+            float worn = smoothstep( 0.18, 0.79, drift + 0.26 * ( w0.g - w0.r ) );
+            float reach = mix( 4.35, 1.08, route ) + 1.4 * ( drift - 0.5 );
+            float fade = mouth * ( 1.0 - smoothstep( 0.15, reach, across ) );
+            vec3 lip = mix( vec3( 0.104, 0.104, 0.102 ) * ( 1.0 - 0.32 * w0.r ),
+              vec3( 0.221, 0.181, 0.139 ), worn ) * ( 0.58 + 0.42 * grain );
+            pale = mix( pale, lip, fade );
+            dim = mix( dim, 0.66, fade );
+            sand = mix( sand, worn, fade );
+            dust = mix( dust, worn, fade );
+          }
           pale *= mix( 1.0, dim, lamps );
           tar = mix( tar, pale, city );
         }
