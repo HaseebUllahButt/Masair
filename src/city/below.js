@@ -16,14 +16,14 @@ export function belowDeck({ net, route, claims, here, land, dice, put, man, vend
       // the front row looks to the lower road
       if (k % 7 === 2) { const it = at('chai', s, -2.1, 0, id); if (it) teaPeople(it); }
       else if (r < .22) { const it = at(R.of(['fruit', 'cart', 'juice', 'tikka']), s + ds, -2.9, 0, id); if (it) vendor(it, R); }
-      else if (r < .5) for (let i = 0, n = R.of([1, 2]); i < n; i++) at('rickshaw', s + ds + i * 3.1 - 1, -3.5, R.in(-.05, .05), id + i);
+      else if (r < .5) for (let i = 0, n = R.of([1, 1, 2]), t = R.is(.3) ? Math.PI : 0; i < n; i++) at('rickshaw', s + ds + i * R.in(3.3, 4.2) - 1, -3.5 + R.in(-.15, .3), t + R.in(-.22, .22), id + i);
       else if (r < .72) for (let i = 0, n = R.of([4, 5, 6]); i < n; i++) at('bike', s - 2.2 + i * .84, -3.6, R.in(-.1, .1), id + i);
       else if (r < .86) { const b = at('bench', s, -2.6, 0, id); if (b) for (const u of [.42, 1.25]) if (R.is(.8)) man(b, u, .15, 0, POSE.sit, R.of(WHO.mid), .46); }
-      else at(R.of(['crates', 'drum', 'tyres', 'plants', 'sacks']), s + ds, R.in(-3.6, -2.2), R.in(-.3, .3), id);
+      else at(R.of(['plants', 'drum', 'tyres', 'plants', 'bricks']), s + ds, R.in(-3.6, -2.2), R.in(-.3, .3), id);
       // the shade in the middle: rickshaws wait in a slanting row, bikes, small groups
       const q = dice('deckmid' + d.road + k), v = q(), m = 'm' + k;
-      if (v < .42) for (let i = 0; i < 2; i++) at('rickshaw', s + i * 2.6 - 1, 3.0, Math.PI / 2 + .35 + q.in(-.05, .05), m + i); else if (v < .6) for (let i = 0; i < 5; i++) at('bike', s - 2 + i * .84, 2.9, Math.PI + q.in(-.1, .1), m + i);
-      else if (v < .74) { const b = at('bench', s, 2.5, Math.PI, m); if (b) for (const u of [.42, 1.25]) if (q.is(.7)) man(b, u, .15, 0, POSE.sit, q.of(WHO.mid), .46); } else if (v < .86) at(q.of(['plants', 'drum', 'crates', 'tyres']), s, q.in(2, 3.4), q.in(-.4, .4), m);
+      if (v < .42) { const t = q.of([Math.PI / 2 + .35, Math.PI / 2 - .4, -Math.PI / 2 + .3, .15, Math.PI - .12]), n = q.of([1, 2, 2]); for (let i = 0; i < n; i++) at('rickshaw', s + i * q.in(2.7, 3.5) - 1.2, 3.0 + q.in(-.4, .3), t + q.in(-.24, .24), m + i); } else if (v < .6) for (let i = 0; i < 5; i++) at('bike', s - 2 + i * .84, 2.9, Math.PI + q.in(-.1, .1), m + i);
+      else if (v < .74) { const b = at('bench', s, 2.5, Math.PI, m); if (b) for (const u of [.42, 1.25]) if (q.is(.7)) man(b, u, .15, 0, POSE.sit, q.of(WHO.mid), .46); } else if (v < .86) at(q.of(['plants', 'drum', 'bricks', 'tyres']), s, q.in(2, 3.4), q.in(-.4, .4), m);
       else { M.at(s, p); const x = p.x + p.rx * 2.8, z = p.z + p.rz * 2.8; if (here(x, z) && (net.near(x, z, LOW)?.e ?? 9) > 1.5) group(x, z, q.of([2, 3]), q, 'deck' + d.road + m, { y: land(x, z) + .02, roads: LOW }); }
     } }
 }
