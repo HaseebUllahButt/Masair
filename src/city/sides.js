@@ -148,7 +148,9 @@ export function planSides(w) {
     }
   }
   // ---- 4. the wide bare ground before the shops: vehicles in rows, noses to the shops, with gaps
+  const stand = [...w.cells.values()].flatMap(c => c.items.filter(i => PARKED.includes(i.t)));
   for (const { Q, spot, tag, on, free } of sides) for (let k = 0; k * 2.7 < Q.length - 20; k++) { const s = k * 2.7 + 9; if (!on(s)) continue; const block = dice('back' + tag + 'park' + Math.floor(k / 9)), full_ = block.of([0, .35, .6, .8]); if (!full_) continue; const q = spot(s, 14); if (q.z < -8400 || !q.flat || !here64(q.x, q.z) || seen(q.x, q.z) || open(q.x, q.z)) continue; const room = free(s, 44); if (room < 19) continue;
+    if (stand.filter(i => Math.hypot(i.x - q.x, i.z - q.z) < 45).length > 3) continue; // enough vehicles of the city stand here already
     for (const o of [13.4, 19.6, 25.8]) { if (o + 4.6 > room) break; const R = dice('back' + tag + 'park' + k + '_' + o); if (!R.is(full_ * (o > 14 ? .15 : .4))) continue; const p = spot(s, o), t = R.of(['car', 'car', 'car', 'van', 'van', 'rickshaw', 'bike', 'cart']), turn = R.is(.75) ? 1 : -1; if (t === 'bike') { for (const j of [-.8, 0, .8]) { const b = spot(s + j, o); loose('bike', b.x, b.z, b.rx, b.rz, 'back' + tag + k + '_' + o + j, {}); } continue; }
       if (t === 'cart') { loose(R.of(['bricks', 'bricks', 'drum', 'tyres']), p.x, p.z, -p.rx, -p.rz, 'back' + tag + k + '_' + o, {}); continue; } loose(t, p.x, p.z, -p.rz * turn, p.rx * turn, 'back' + tag + k + '_' + o, { kerb: .6 }); } }
   // ---- 5. beside Murree Road: heaps, a drain, tyre tracks, and dust on every square that is still a bare plate
