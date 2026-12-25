@@ -58,8 +58,8 @@ export async function createTraffic(ctx, { ride, route }) {
   function rock(c, dt) { if (!(c.rx || c.rxV || c.rz || c.rzV)) return; c.rxV += (-c.rx * 95 - c.rxV * 4.2) * dt; c.rzV += (-c.rz * 80 - c.rzV * 3.8) * dt; c.rx = clamp(c.rx + c.rxV * dt, -0.12, 0.12); c.rz = clamp(c.rz + c.rzV * dt, -0.12, 0.12); if (Math.abs(c.rx) + Math.abs(c.rz) + Math.abs(c.rxV) * 0.1 + Math.abs(c.rzV) * 0.1 < 2e-4) c.rx = c.rz = c.rxV = c.rzV = 0; }
   function think() {
     const night = ctx.time?.id === 'night'; if (night !== D.night) D.use(ids, night); // other vehicles at night
-    const far = Math.hypot(ride.pos.x - at.x, ride.pos.z - at.z) > 30; at.x = ride.pos.x; at.z = ride.pos.z; D.locate(at.x, at.z, ride.v, ride.heading, far); D.blocks.length = 0;
-    if (crash.falling) { for (const m of D.me) m.on = false; for (const b of crash.blocks) for (const i of [0, 1]) { const w = D.where(i, b.x, b.z, D.me[i].s); if (Math.abs(w.lat) < w.w / 2 + 1) D.blocks.push({ road: i, s: w.s, lat: w.lat }); } } D.step(H); for (const c of cars) if (!c.m) dress(c);
+    const far = Math.hypot(ride.pos.x - at.x, ride.pos.z - at.z) > 30; at.x = ride.pos.x; at.z = ride.pos.z; D.locate(at.x, at.z, ride.v, ride.heading, far, ride.pos.y); D.blocks.length = 0;
+    if (crash.falling) { for (const m of D.me) m.on = false; for (const b of crash.blocks) for (let i = 0; i < D.roads.length; i++) { const w = D.where(i, b.x, b.z, D.me[i].s); if (Math.abs(w.lat) < w.w / 2 + 1) D.blocks.push({ road: i, s: w.s, lat: w.lat }); } } D.step(H); for (const c of cars) if (!c.m) dress(c);
   }
   D.onTap = (c, warn) => { const d = Math.sqrt(c.d2 ?? 1e9); if (d > 90) return; const a = Math.atan2(c.z - ride.pos.z, c.x - ride.pos.x) - ride.heading; ride.audio?.tap?.(Math.sin(a), clamp(1 - d / 95, 0.05, 1), c.bike ? 'bike' : c.kind.big ? 'big' : 'car'); };
 
@@ -68,12 +68,12 @@ export async function createTraffic(ctx, { ride, route }) {
     /** quiet, normal or rush (ui/menu.js asks); what is close stays, the rest is laid out anew */
     setLevel(l) { if (!LEVELS[l] || l === D.level) return; D.level = l; if (started && !D.staged) { D.refill(110); D.flow(); for (const c of cars) if (!c.m) dress(c); } },
     /** pictures and tests: put a chosen vehicle d metres ahead */
-    put(id, d, lane = 0) { if (!D.staged) { T.reset(); D.staged = true; } started = true; D.locate(ride.pos.x, ride.pos.z, ride.v, ride.heading, true); at.x = ride.pos.x; at.z = ride.pos.z; const k = D.kinds.find(k => k.id === id), r = D.main, s = D.me[r].s + d; if (!k) return null; const c = D.add(r, s, k, Drivers.lane(roads[r].at(s, {}), lane), k.v * 0.85); if (c) { c.off = 0; dress(c); } return c; },
+    put(id, d, lane = 0) { if (!D.staged) { T.reset(); D.staged = true; } started = true; D.locate(ride.pos.x, ride.pos.z, ride.v, ride.heading, true, ride.pos.y); at.x = ride.pos.x; at.z = ride.pos.z; const k = D.kinds.find(k => k.id === id), r = D.main, s = D.me[r].s + d; if (!k) return null; const c = D.add(r, s, k, Drivers.lane(roads[r].at(s, {}), lane), k.v * 0.85); if (c) { c.off = 0; dress(c); } return c; },
     reset() { crash.cancel(); crash.lift = ride.lift = 0; flow.bump(); D.reset(); started = false; acc = 0; at.x = 1e9; },
     /** a hit car: pushed a little, rocks on its springs; after a fall it brakes and puts on its hazard lights */
     struck(c, n, power, stop) { const fx = Math.cos(c.h), fz = Math.sin(c.h), f = -(n.x * fx + n.z * fz), l = -(n.x * -fz + n.z * fx), k = Math.min(1, 1100 / (300 * c.size[2] * c.size[1])); c.rxV += -f * 1.1 * power * k; c.rzV += l * 1.5 * power * k; c.v = Math.max(0, c.v + f * power * 1.6 * k); c.latV += l * power * 0.7 * k; c.hit = 0.8; c.passed = true; if (stop) { c.halt = true; c.hazard = 14; } },
     /** after a fall: a free lane for the rider */
-    clear(r) { D.locate(r.pos.x, r.pos.z, 0, r.heading, true); at.x = r.pos.x; at.z = r.pos.z; for (const c of cars.slice()) { c.halt = false; if (c.hazard > 0) c.hazard = 5; const m = D.me[c.road], d = c.s - m.s; if (m.on && d > -40 - c.size[2] && d < 45 + c.size[2] / 2 && Math.abs(c.lat - m.lat) < c.size[0] / 2 + 2.1) D.remove(c); } },
+    clear(r) { D.locate(r.pos.x, r.pos.z, 0, r.heading, true, r.pos.y); at.x = r.pos.x; at.z = r.pos.z; for (const c of cars.slice()) { c.halt = false; if (c.hazard > 0) c.hazard = 5; const m = D.me[c.road], d = c.s - m.s; if (m.on && d > -40 - c.size[2] && d < 45 + c.size[2] / 2 && Math.abs(c.lat - m.lat) < c.size[0] / 2 + 2.1) D.remove(c); } },
     warp(sec) { for (let i = 0; i < sec * 40; i++) think(); started = true; for (const c of cars) { c.grow = 1; c.ps = c.s; c.plat = c.lat; pose(c, 1); } },
     step(dt, _ride, frozen) {
       if (!started) { started = true; think(); for (const c of cars) c.grow = 1; } acc += dt; lastD = dt; while (acc >= H - 1e-6) { acc -= H; think(); }
@@ -105,5 +105,5 @@ export async function createTraffic(ctx, { ride, route }) {
       fleet.done(); blobs.count = n; part(blobs.instanceMatrix, n); glow.count = g; part(glow.instanceMatrix, g); part(glow.instanceColor, g); flow.draw(); crash.update(moving ? dt : 0); crash.cheer(ride.wheelUp);
     },
   };
-  const ends = buildEnds(route); ctx.scene.add(ends); crash.world.add(ends); crash.traffic = T; T.bump = () => flow.bump(); return T;
+  ctx.solids = crash.world; const ends = buildEnds(route); ctx.scene.add(ends); crash.world.add(ends); crash.traffic = T; T.bump = () => flow.bump(); return T;
 }

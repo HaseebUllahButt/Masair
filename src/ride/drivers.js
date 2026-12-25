@@ -4,6 +4,7 @@
 // in every step and not left to luck: nobody moves into a taken place, and a row never closes the whole road.
 import { KINDS, mixFor, dayDensity } from './mix.js'; // which vehicles drive here, how fast and where they stop: docs/TRAFFIC.md
 import { turns } from '../core/ground/turns.js';
+import { Branches } from './branches.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export { KINDS };
 export const LEVELS = { // vehicles in a group, metres between them, metres between groups, speed
@@ -16,10 +17,11 @@ const NEXT = 17; // metres: half the longest vehicle, the 6 m that move() looks 
 
 export class Drivers {
   constructor(roads, { stops = [[], []], sizes = {}, seed = 9, thin = 1 } = {}) {
-    this.roads = roads; this.stops = stops; this.thin = thin; this.cars = []; this.lists = [[], []]; this.level = 'normal'; this.seed = seed; this.id = 1; this.t = 0; this.blocks = []; this.staged = false; this.edge = [{}, {}]; this.p = {}; this.q = {}; this.onTap = null; this.gone = null; this.free = false; /* tests: the lane beside the median stays empty on the rider's road */ this.lastTap = -9;
-    this.me = [0, 1].map(() => ({ s: 0, lat: 0, v: 0, along: 1, face: 1, hl: 1.05, hw: 0.43, on: false })); this.main = 0; this.lim = roads.map((R, i) => this.ends(R, roads[1 - i])); this.sizes = sizes; this.use(null, false);
+    this.roads = roads; this.stops = stops; this.thin = thin; this.cars = []; this.lists = roads.map(() => []); this.level = 'normal'; this.seed = seed; this.id = 1; this.t = 0; this.blocks = []; this.staged = false; this.edge = roads.map(() => ({})); this.p = {}; this.q = {}; this.onTap = null; this.gone = null; this.free = false; /* tests: the lane beside the median stays empty on the rider's road */ this.lastTap = -9;
+    this.me = roads.map(() => ({ s: 0, lat: 0, v: 0, along: 1, face: 1, hl: 1.05, hw: 0.43, on: false })); this.main = 0; this.lim = roads.map((R, i) => R.way ? [4, R.length - 4] : this.ends(R, roads[1 - i])); this.sizes = sizes; this.use(null, false);
     // the closed ends of the road: whoever gets there while the rider can see it turns round through the last opening
-    this.loops = turns.filter(t => t.type === 'end').map(t => { const from = t.allowed[0] === 'north' ? 0 : 1, a = t[['north', 'south'][from]].s + 1, b = t[['south', 'north'][from]].s - 1, A = roads[from].at(a, {}), B = roads[1 - from].at(b, {}); return { from, to: 1 - from, a, b, wide: Math.abs((B.x - A.x) * A.rx + (B.z - A.z) * A.rz), wa: A.w, wb: Math.min(B.w, roads[1 - from].at(b + 13, {}).w), near: false }; }); this.gaps = this.openings(); this.rider = { x: 1e9, z: 1e9, v: 0 };
+    this.loops = turns.filter(t => t.type === 'end').map(t => { const from = t.allowed[0] === 'north' ? 0 : 1, a = t[['north', 'south'][from]].s + 1, b = t[['south', 'north'][from]].s - 1, A = roads[from].at(a, {}), B = roads[1 - from].at(b, {}); return { from, to: 1 - from, a, b, wide: Math.abs((B.x - A.x) * A.rx + (B.z - A.z) * A.rz), wa: A.w, wb: Math.min(B.w, roads[1 - from].at(b + 13, {}).w), near: false }; }); this.gaps = this.openings(); this.fork = new Branches(this); // the roads below the flyovers
+    this.rider = { x: 1e9, z: 1e9, v: 0 };
   }
   /** the two roads run into each other at the turning places: the stretch of R where a vehicle has the road to itself */
   ends(R, O) { const shut = s => { const p = R.at(s, {}), q = O.nearest(p.x, p.z); return q.d < (p.w + O.at(q.s, {}).w) / 2 + 0.5; }; let lo = 6, hi = R.length - 10; for (let s = 0; s < 400; s += 2) { if (shut(s)) lo = s + 8; if (shut(R.length - s)) hi = R.length - s - 8; } return [lo, hi]; }
@@ -49,7 +51,7 @@ export class Drivers {
     this.ids = ids; this.night = night; this.mix = [false, true].map(lake => { const kinds = Object.entries(mixFor(lake, night)).filter(([id]) => !ids || ids.includes(id)).map(([id, k]) => ({ id, ...k, size: this.sizes[id] ?? k.size })); return { kinds, total: kinds.reduce((a, k) => a + k.share, 0), dens: dayDensity[lake ? (night ? 'lakeNight' : 'lakeGolden') : night ? 'night' : 'golden'] / dayDensity.golden }; }); this.kinds = this.mix[0].kinds;
   }
   /** is this place on the lake road, north of Faizabad? */
-  lake(road, s) { return road ? s < 11175 : s > 10363; }
+  lake(road, s) { return road > 1 ? false : road ? s < 11175 : s > 10363; }
   /** free speed of a kind. The numbers of mix.js are averages in traffic; on a free road cars go faster, so they pass the rider's 70, which does 60 with ease. Bikes and rickshaws keep it company */
   pace(k, lake) { return k.v * LEVELS[this.level].pace * (k.bike ? (k.v > 12.5 ? 1.2 : 1.05) : k.big || k.v < 10 ? 1.05 : lake ? 1.2 : 1.65); }
   rnd(a = 0, b = 1) { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return a + this.seed / 4294967296 * (b - a); }
@@ -57,19 +59,20 @@ export class Drivers {
   static lane(p, i) { return -p.w / 2 + 0.25 + (p.w - 0.5) / p.lanes * (clamp(i, 0, p.lanes - 1) + 0.5); }
   home(c, p) { return Drivers.lane(p, Math.round(c.like * (p.lanes - 1))); }
   /** where on each road the rider is; found again from scratch after a jump */
-  locate(x, z, v, heading, jump = false) {
+  locate(x, z, v, heading, jump = false, y = null) {
     this.rider.x = x; this.rider.z = z; this.rider.v = v; this.rider.gx = v * Math.cos(heading); this.rider.gz = v * Math.sin(heading);
-    for (const i of [0, 1]) { const R = this.roads[i], m = this.me[i], p = this.p; if (jump) m.s = R.nearest(x, z).s; for (let k = 0; k < 3; k++) { R.at(m.s, p); m.s = clamp(m.s + (x - p.x) * p.dx + (z - p.z) * p.dz, 0, R.length - 1); } R.at(m.s, p); m.lat = (x - p.x) * p.rx + (z - p.z) * p.rz; m.along = Math.cos(heading) * p.dx + Math.sin(heading) * p.dz; m.v = v * m.along; if (jump) m.face = m.along < 0 ? -1 : 1; else if (Math.abs(m.along) > 0.3) m.face = Math.sign(m.along); { const a = Math.min(1, Math.abs(m.along)), q = Math.sqrt(1 - a * a); m.hl = 1.05 * a + 0.43 * q; m.hw = 0.43 * a + 1.05 * q; } /* a bike across the road takes more of its width */ const near = Math.hypot(x - p.x, z - p.z); m.on = Math.abs(m.lat) < p.w / 2 + 0.8 && near < p.w;
+    for (let i = 0; i < this.roads.length; i++) { const R = this.roads[i], m = this.me[i], p = this.p; if (jump) m.s = R.nearest(x, z).s; for (let k = 0; k < 3; k++) { R.at(m.s, p); m.s = clamp(m.s + (x - p.x) * p.dx + (z - p.z) * p.dz, 0, R.length - 1); } R.at(m.s, p); m.lat = (x - p.x) * p.rx + (z - p.z) * p.rz; m.along = Math.cos(heading) * p.dx + Math.sin(heading) * p.dz; m.v = v * m.along; if (jump) m.face = m.along < 0 ? -1 : 1; else if (Math.abs(m.along) > 0.3) m.face = Math.sign(m.along); { const a = Math.min(1, Math.abs(m.along)), q = Math.sqrt(1 - a * a); m.hl = 1.05 * a + 0.43 * q; m.hw = 0.43 * a + 1.05 * q; } /* a bike across the road takes more of its width */ const near = Math.hypot(x - p.x, z - p.z); m.on = Math.abs(m.lat) < p.w / 2 + 0.8 && near < p.w && (y === null || Math.abs(p.y - y) < 2.4); /* not from the road above or below */
       // a bike that goes across: the strip it covers in the next moment is taken already, also while it still comes out of an opening
-      const side = v * (Math.cos(heading) * p.rx + Math.sin(heading) * p.rz), go = Math.abs(m.along) < 0.9 ? side * 1.4 : 0; m.lo = m.lat - m.hw + Math.min(0, go); m.hi = m.lat + m.hw + Math.max(0, go); m.seen = m.on || (go !== 0 && near < 14 && m.hi > -p.w / 2 && m.lo < p.w / 2); }
-    const a = Math.abs(this.me[0].lat), b = Math.abs(this.me[1].lat); if (a < b - 1.5) this.main = 0; else if (b < a - 1.5) this.main = 1;
+      const side = v * (Math.cos(heading) * p.rx + Math.sin(heading) * p.rz), go = Math.abs(m.along) < 0.9 ? side * 1.4 : 0; m.lo = m.lat - m.hw + Math.min(0, go); m.hi = m.lat + m.hw + Math.max(0, go); m.seen = m.on || (go !== 0 && near < 14 && (y === null || Math.abs(p.y - y) < 2.4) && m.hi > -p.w / 2 && m.lo < p.w / 2); }
+    const a = Math.abs(this.me[0].lat), b = Math.abs(this.me[1].lat); if (a < b - 1.5) this.main = 0; else if (b < a - 1.5) this.main = 1; else if (this.main > 1) this.main = this.roads[this.main].way.side;
+    for (const f of this.fork.list) if (this.me[f.road].on && !this.me[f.main].on) this.main = f.road;
   }
   /** road coordinates of a place in the world, looking from place s on */
   where(road, x, z, s) { const R = this.roads[road], p = this.p; for (let k = 0; k < 3; k++) { R.at(s, p); s = clamp(s + (x - p.x) * p.dx + (z - p.z) * p.dz, 0, R.length - 1); } R.at(s, p); return { s, lat: (x - p.x) * p.rx + (z - p.z) * p.rz, w: p.w }; }
   remove(c) { const L = this.lists[c.road], i = L.indexOf(c), j = this.cars.indexOf(c); if (i >= 0) L.splice(i, 1); if (j >= 0) { this.cars.splice(j, 1); this.gone?.(c); } }
   /** another level: everything further than d from the rider is laid out anew */
-  refill(d) { for (const c of this.cars.slice()) if (Math.abs(c.s - this.me[c.road].s) > d || !this.me[c.road].on && c.road !== this.main) this.remove(c); this.keep = d; this.fresh = true; this.edge = [{}, {}]; }
-  reset() { for (const c of this.cars.slice()) this.remove(c); this.keep = 0; this.lists = [[], []]; this.edge = [{}, {}]; this.fresh = true; }
+  refill(d) { for (const c of this.cars.slice()) if (Math.abs(c.s - this.me[c.road].s) > d || !this.me[c.road].on && c.road !== this.main) this.remove(c); this.keep = d; this.fresh = true; this.edge = this.roads.map(() => ({})); }
+  reset() { for (const c of this.cars.slice()) this.remove(c); this.keep = 0; this.lists = this.roads.map(() => []); this.edge = this.roads.map(() => ({})); this.fresh = true; for (const f of this.fork.list) f.live = false; }
 
   // ---- coming and going, always far from the rider ----
   /** a new vehicle; null when there is no safe place for it */
@@ -83,12 +86,12 @@ export class Drivers {
     this.route(c); L.push(c); this.cars.push(c); return c;
   }
   /** picks the next bus stop, or a passenger at the kerb */
-  route(c) { c.stopAt = null; c.letT ??= 0; if (c.kind.bus && this.rnd() < c.kind.bus) { const S = this.stops[c.road].filter(s => s > c.s + 70); if (S.length) c.stopAt = S[0] + this.rnd(-3, 3) - c.size[2] / 2; } }
+  route(c) { c.stopAt = null; c.letT ??= 0; if (c.kind.bus && this.rnd() < c.kind.bus) { const S = (this.stops[c.road] ?? []).filter(s => s > c.s + 70); if (S.length) c.stopAt = S[0] + this.rnd(-3, 3) - c.size[2] / 2; } }
   between([a, b]) { return this.rnd(a, b) / 1; }
   /** metres to the next vehicle at an edge: short inside a group, long after it */
   gapFor(e) { const L = LEVELS[this.level]; if (!(e.left > 0)) { e.left = Math.round(this.between(L.group)); return (e.gap = this.between(L.gap) / (this.thin * (e.dens ?? 1))); } e.left--; return (e.gap = this.between(L.head)); }
   flow() {
-    if (this.staged || !this.mix[0].kinds.length) return; const first = this.fresh !== false; this.fresh = false;
+    if (this.staged || !this.mix[0].kinds.length) return; const first = this.fresh !== false; this.fresh = false; if (first) this.filled = this.t;
     for (const o of this.loops) o.near = Math.min(Math.abs(this.me[o.from].s - o.a), Math.abs(this.me[o.to].s - o.b)) < 200;
     for (const road of [0, 1]) {
       const m = this.me[road], L = this.lists[road], own = road === this.main, up = m.face > 0, lo = m.s - (up ? BEHIND : AHEAD), hi = m.s + (up ? AHEAD : BEHIND), E = this.edge[road], out = this.loops.find(o => o.near && o.from === road), into = this.loops.find(o => o.near && o.to === road), first0 = into ? into.b + 14 : this.lim[road][0], last0 = out ? out.a - 24 : this.lim[road][1]; E.a ??= {}; E.b ??= {}; E.a.dens = E.b.dens = this.mix[+this.lake(road, m.s)].dens;
@@ -109,15 +112,15 @@ export class Drivers {
   // ---- the free width of the road ----
   /** widest free strip across the road beside place (s, lat, size), when a vehicle stood at lat there */
   open(c, lat, ahead = 0) {
-    const p = this.roads[c.road].at(c.s + ahead, this.q), hw = p.w / 2, T = (this.row ??= []); T.length = 0; T.push(lat - c.size[0] / 2, lat + c.size[0] / 2); for (const o of this.lists[c.road]) if (o !== c && Math.abs(o.s - c.s - ahead) < (o.size[2] + c.size[2]) / 2 + 2.5) T.push(Math.min(o.lat, o.aim) - o.size[0] / 2, Math.max(o.lat, o.aim) + o.size[0] / 2);
+    const p = this.roads[c.road].at(c.s + ahead, this.q); if (p.lanes === 1) return true; const hw = p.w / 2, T = (this.row ??= []); T.length = 0; T.push(lat - c.size[0] / 2, lat + c.size[0] / 2); for (const o of this.lists[c.road]) if (o !== c && Math.abs(o.s - c.s - ahead) < (o.size[2] + c.size[2]) / 2 + 2.5) T.push(Math.min(o.lat, o.aim) - o.size[0] / 2, Math.max(o.lat, o.aim) + o.size[0] / 2);
     return this.widest(T, hw) >= WAY;
   }
   widest(T, hw) { let best = 0, x = -hw + 0.05; for (;;) { let next = hw - 0.05, jump = x; for (let i = 0; i < T.length; i += 2) { if (T[i] <= x + 1e-6 && T[i + 1] > jump) jump = T[i + 1]; } if (jump > x) { x = jump; if (x >= hw - 0.05) break; continue; } for (let i = 0; i < T.length; i += 2) if (T[i] > x && T[i] < next) next = T[i]; if (next - x > best) best = next - x; if (next >= hw - 0.05) break; x = next; } return best; }
 
   // ---- one step ----
   step(dt) {
-    this.t += dt; this.flow(); if (!this.staged && !this.free && (this.pickT = (this.pickT ?? 0) - dt) < 0) { this.pickT = 1; this.choose(); } this.across();
-    for (const road of [0, 1]) { const L = this.lists[road]; L.sort((a, b) => a.s - b.s); for (let i = 0; i < L.length; i++) { const c = L[i]; c.li = i; c.hf = this.half(c); } for (let i = L.length - 1; i >= 0; i--) if (!L[i].loop) this.drive(L[i], i, L, dt); }
+    this.t += dt; this.flow(); if (!this.staged && !this.free && (this.pickT = (this.pickT ?? 0) - dt) < 0) { this.pickT = 1; this.choose(); } this.fork.step(); this.across(); this.fork.ghosts(this.ghosts);
+    for (let road = 0; road < this.roads.length; road++) { const L = this.lists[road]; L.sort((a, b) => a.s - b.s); for (let i = 0; i < L.length; i++) { const c = L[i]; c.li = i; c.hf = this.half(c); } for (let i = L.length - 1; i >= 0; i--) if (!L[i].loop) this.drive(L[i], i, L, dt); }
     for (const c of this.cars) if (!c.loop) this.move(c, dt); for (const c of this.cars) if (c.loop) this.around(c, dt);
   }
   // ---- round through the opening at a closed end ----
@@ -159,7 +162,7 @@ export class Drivers {
     const R = this.roads[c.road], p = R.at(c.s, this.p), hw = p.w / 2, m = this.me[c.road], w = c.size[0] / 2, l = c.size[2] / 2, sd = this.side(c); c.age += dt; c.think -= dt; c.yieldT -= dt; c.hit -= dt; if (c.hazard > 0) c.hazard -= dt;
     if (c.flip) { c.acc = c.halt ? -7 : 0; c.braking = !!c.halt; return; }
     // the way ahead
-    const T = c.bike ? 0.65 : 1.0, s0 = c.bike ? 1.1 : 1.9, B = 2.4, A = c.kind.big ? 0.9 : c.bike ? 2.0 : 1.5; let v0 = c.v0; const bend = Math.abs(R.at(c.s + 8 + c.v, this.q).k); if (bend > 1e-3) v0 = Math.min(v0, Math.sqrt(2.6 / bend)); if (c.yieldT > 0) v0 = Math.min(v0, Math.max(c.v0 * 0.3, c.yieldV));
+    const T = c.bike ? 0.65 : 1.0, s0 = c.bike ? 1.1 : 1.9, B = 2.4, A = c.kind.big ? 0.9 : c.bike ? 2.0 : 1.5; let v0 = c.road > 1 ? this.fork.yields(c, c.v0) : c.v0; const bend = Math.abs(R.at(c.s + 8 + c.v, this.q).k); if (bend > 1e-3) v0 = Math.min(v0, Math.sqrt(2.6 / bend)); if (c.yieldT > 0) v0 = Math.min(v0, Math.max(c.v0 * 0.3, c.yieldV));
     let a = A * (1 - (c.v / Math.max(v0, 0.5)) ** 4), room = 1e9, lead = null; const out = Math.abs(c.aim - c.lat) > 0.12 && !c.barred, far = c.bike ? 2.2 : c.kind.big ? 7.5 : 4.4; // behind something that stands: room to steer out
     const follow = (gap, v, s1 = s0) => { const want = s1 + Math.max(0, c.v * T + c.v * (c.v - v) / (2 * Math.sqrt(A * B))), k = A * (1 - (c.v / Math.max(v0, 0.5)) ** 4 - (want / Math.max(gap, 0.3)) ** 2); if (k < a) a = k; if (gap < room) room = gap; };
     for (let j = i + 1; j < L.length; j++) { const o = L[j], gap = o.s - c.s - l - o.size[2] / 2; if (gap > 85) break; if (gap < -0.2 && o.s - c.s < l) { /* beside */ } const reach = w + o.hf + sd; if (Math.abs(o.lat - c.lat) < reach || (Math.abs(c.aim - c.lat) > 0.3 && Math.abs(o.lat - c.aim) < reach && gap < 14)) { if (gap > -l) { follow(gap, o.v, out ? 0.7 : o.dwell > 0 || o.halt ? far : s0); if (!lead || gap < lead.gap) lead = { gap, v: o.v, o }; } } }
@@ -169,7 +172,7 @@ export class Drivers {
     if (m.s < c.s) c.warned = false; c.flash = Math.max(0, (c.flash ?? 0) - dt); if (lead?.me && c.v < 0.4) { c.wait = (c.wait ?? 0) + dt; if (c.wait > 3.5 && this.t - this.lastTap > 4) { c.wait = 0; this.lastTap = this.t; this.onTap?.(c); } } else c.wait = 0;
     // the road ends: up to the start of the half circle, and round when it is free
     let end = false; for (const o of this.loops) if (o.near && o.from === c.road && c.s > o.a - 90 && c.s < o.a - 3 && !c.fixed) { const d = o.a - (c.past ? LINE - 5.5 : LINE) - c.s; if (d > 20) c.past = false; else if (d < 1 && !c.past && c.still > 2.5 && !this.cars.some(q => q.loop === o && q.u < 1.4) && !L.some(q => q !== c && q.s > c.s - 5 && (q.lat > c.lat && q.lat < c.lat + 2.4 || q.s > c.s + 1 && Math.abs(q.lat - c.lat) < 1.9))) c.past = true; /* shoulder to shoulder: the one nearest to the opening goes on a little and then round */ if (c.stopAt != null && c.dwell <= 0) c.stopAt = null; if (d < 45) { c.ind = 1; end = true; if (d > 6 && c.want == null) c.aim = Drivers.lane(p, Math.round(((c.lat + hw - 0.25) / (p.w - 0.5)) * p.lanes - 0.5)); } if (d < 1 && c.v < 6) { const g = this.arc(o, c.lat, c.s, c); if (this.canTurn(c, o, g)) { c.loop = o; c.arc = g; c.u = 0; c.want = null; return; } } follow(Math.max(0.05, d + 1.5), 0); if (d > 1.5) v0 = Math.min(v0, 4 + d * 0.25); }
-    for (const g of this.ghosts) { const gap = this.gapTo(c, g, sd); if (gap < 85 && gap > -l) { follow(gap, g.v); if (gap < c.v * c.v / 9 + 2) a = Math.min(a, -6); } }
+    for (const g of this.ghosts) { const gap = this.gapTo(c, g, sd); if (gap < 85 && gap > -l) { follow(gap, g.v); if (gap < (g.flow ? Math.max(0, c.v - g.v) ** 2 / 9 + 0.4 : c.v * c.v / 9 + 2)) a = Math.min(a, -6); } }
     // an ordinary opening: over to the median lane with the indicator on, wait for a gap, and round. Nobody waits for ever
     if (c.gap) {
       const o = c.gap, d = o.a - this.line(c, o) - c.s, x = hw - w - 0.35; if (o.from !== c.road || c.halt || c.hit > 0 || d < -1.5 || (d < 14 && c.lat < x - 1.2) || c.waited > 14) { c.gap = null; c.ind = 0; c.think = 0.3; }
@@ -200,13 +203,16 @@ export class Drivers {
   safe(c, x, i, L) {
     const w = c.size[0] / 2, l = c.size[2] / 2, lo = Math.min(c.lat, x) - w - this.side(c), hi = Math.max(c.lat, x) + w + this.side(c), m = this.me[c.road]; const test = (s, lat, ow, ol, v, bike) => { if (lat + ow < lo || lat - ow > hi) return true; if ((x - c.lat) * (lat - c.lat) < 0 && Math.abs(lat - c.lat) > (w + ow) * 0.6) return true; /* away from it */ if (Math.abs(lat - c.lat) < w + ow && Math.abs(lat - x) < w + ow && s > c.s) return true; const d = s - c.s, g = Math.abs(d) - l - ol; if (d < 0 && g > 0.3 && Math.abs(lat - c.lat) < w + ow && v < c.v + 1.5) return true; /* already queues behind us */ return d > 0 ? g > (c.v < 3 ? 0.3 : 1.2) + Math.max(0, c.v - v) * 1.5 : g > (v < 2 || (c.still > 8 && v < 5) ? 0.6 : bike ? 1.4 : 2.4) + Math.max(0, v - c.v) * 2.0; };
     for (let j = i + 1; j < L.length && L[j].s - c.s < 45; j++) { const o = L[j]; if (!test(o.s, o.lat, o.size[0] / 2, o.size[2] / 2, o.v, o.bike) || !test(o.s, o.aim, o.size[0] / 2, o.size[2] / 2, o.v, o.bike)) return false; } for (let j = i - 1; j >= 0 && c.s - L[j].s < 55; j--) { const o = L[j]; if (!test(o.s, o.lat, o.size[0] / 2, o.size[2] / 2, o.v, o.bike) || !test(o.s, o.aim, o.size[0] / 2, o.size[2] / 2, o.v, o.bike)) return false; }
+    for (const g of this.ghosts) if (g.flow && g.road === c.road && g.c !== c && g.lo < hi && g.hi > lo && !test(g.s, (g.lo + g.hi) / 2, (g.hi - g.lo) / 2, g.hl, g.v, false)) return false;
     if (m.on) { const d = m.s - c.s, g = Math.abs(d) - l - m.hl; if (m.lat + m.hw + 0.02 > lo - 0.25 && m.lat - m.hw - 0.02 < hi + 0.25 && !(d > 0 ? (m.face < 0 && Math.abs(m.lat - x) > w + m.hw + 0.4 && Math.abs(m.lat - x) > Math.abs(m.lat - c.lat)) || g > (Math.abs(m.lat - x) > w + m.hw + 0.4 && c.v < 3 ? 0.3 : 2) + Math.max(0, c.v - m.v) * 1.6 : g > 5 + Math.max(0, m.v - c.v) * 2.1)) return false; } return this.open(c, x) && this.open(c, x, 5);
   }
   /** how fast one could go on line x, looking 60 m ahead */
   speedOn(c, x, i, L) { const w = c.size[0] / 2, l = c.size[2] / 2, sd = this.side(c) + 0.14; /* a little more than drive() asks for */ let v = c.v0; const see = (gap, o) => { if (gap < 60) v = Math.min(v, Math.max(o, 0) + Math.max(0, gap - 4) * 0.22); }; for (let j = i + 1; j < L.length; j++) { const o = L[j], gap = o.s - c.s - l - o.size[2] / 2; if (gap > 60) break; if (gap > -l && Math.abs(o.lat - x) < w + o.size[0] / 2 + sd) see(gap, o.dwell > 0 || o.halt ? 0 : o.v); } const m = this.me[c.road]; if (m.on && m.s > c.s && Math.abs(m.lat - x) < w + m.hw + 0.55) see(m.s - c.s - l - 1, m.v); for (const b of this.blocks) if (b.road === c.road && b.s > c.s && Math.abs(b.lat - x) < w + 1.1) see(b.s - c.s - l - 1.6, 0); return v; }
   decide(c, i, L, p, lead, kerb) {
-    const m = this.me[c.road], hw = p.w / 2, w = c.size[0] / 2, edge = hw - w - 0.3, next = this.roads[c.road].at(c.s + 12 + c.v * 1.5, this.q), lanes = Math.min(p.lanes, next.lanes), width = Math.min(p.w, next.w) / 2 - w - 0.3, right = this.free && c.road === this.main ? width - 2.7 : width, put = x => clamp(x, -width, right);
+    const m = this.me[c.road], hw = p.w / 2, w = c.size[0] / 2, edge = hw - w - 0.3, next = this.roads[c.road].at(c.s + 12 + c.v * 1.5, this.q), lanes = Math.min(p.lanes, next.lanes), width = Math.min(p.w, next.w) / 2 - w - 0.3, right = this.free && c.road === this.main ? width - 2.7 : width, Z = this.fork.limits(c, c.s, p), put = x => clamp(clamp(x, -width, right), Math.min(Z.lo + w + 0.2, right), Math.max(Z.hi - w - 0.2, -width));
     if (kerb) { const x = Math.max(-edge, c.lat - (p.w - 0.5) / p.lanes * 1.35); c.ind = -1; if (Math.abs(c.aim - x) > 0.15 && c.want == null) { c.want = x; c.turnT = 0.7; } return; }
+    // at a fork everybody keeps to one side of the line between both roads
+    if (Z.on && Math.abs(put(c.aim) - c.aim) > 0.1) { if (c.want == null || Math.abs(put(c.want) - c.want) > 0.1) { c.want = put(c.aim); c.turnT = 0.25; c.ind = Math.sign(c.want - c.lat); } return; }
     // a row that closes the road opens again: the last one in it falls back
     if (!this.open(c, c.lat)) { let last = true, slow = c.v; for (const o of L) if (o !== c && Math.abs(o.s - c.s) < (o.size[2] + c.size[2]) / 2 + 2.5) { if (o.s < c.s && !o.bike) last = false; slow = Math.min(slow, o.v); } if (last || c.bike) { c.yieldT = 1.4; c.yieldV = slow - 2.2; } }
     const home = put(Drivers.lane({ w: Math.min(p.w, next.w), lanes }, Math.round(c.like * (lanes - 1))) + c.off + 0.12 * Math.sin(c.s * 0.017 + c.phase)), cost = x => c.v0 - this.speedOn(c, x, i, L) + Math.abs(x - home) * (c.bike && c.v0 > 15 ? 0.16 : 0.34) + Math.abs(x - c.aim) * 0.12, tries = [home]; for (let k = 0; k < lanes; k++) { const x = Drivers.lane({ w: Math.min(p.w, next.w), lanes }, k); tries.push(put(x + c.off)); if (c.bike) tries.push(put(x + (p.w - 0.5) / p.lanes / 2), put(x - (p.w - 0.5) / p.lanes / 2)); }
@@ -230,6 +236,7 @@ export class Drivers {
       if (c.v > 1 && Math.abs(d) < reach + 0.4 && sideGap < 0.1) { dl = -Math.sign(side || 1) * 0.6 * dt; } } // squeezed where the road narrows: drift apart
     if (m.on && !c.flip) { const d = m.s - c.s, reach = l + m.hl, side = m.lat - c.lat, sideGap = Math.abs(side) - w - m.hw; if (d > 0 && d < reach + 6 && sideGap < 0.12) { const gap = d - reach; if (gap > -0.6 && gap - 0.5 < ds) { ds = Math.max(0, gap - 0.5); v = Math.min(v, ds / dt); } } if (Math.abs(d) < reach + (c.v < 3 ? 0.3 : 1) && dl * side > 0 && sideGap < 0.5) { dl = 0; c.latV = 0; c.barred = true; } }
     if (!c.flip) for (const g of this.ghosts) { const gap = this.gapTo(c, g, 0.1); if (gap > -1.5 && gap < 6 && gap - 0.4 < ds) { ds = Math.max(0, gap - 0.4); v = Math.min(v, ds / dt); } }
+    if (c.road > 1) for (const g of this.ghosts) if (g.flow && g.road === c.road && g.c !== c && g.v > 0.3) { const side = Math.max(g.lo - c.lat - w, c.lat - w - g.hi); if (Math.abs(g.s - c.s) - l - g.hl < 0.5 && side < 0.3 && side > -0.8) { ds = 0; v = 0; } } // at the merge a long bus of the main road goes first
     for (const b of this.blocks) if (b.road === c.road && !c.flip) { const gap = b.s - c.s - l - 0.7; if (gap > -0.8 && gap < 6 && Math.abs(b.lat - c.lat) < w + 0.6 && gap - 0.3 < ds) { ds = Math.max(0, gap - 0.3); v = Math.min(v, ds / dt); } } // somebody lies there
     const turn = Math.atan2(c.latV, Math.max(c.v, 5)); c.yaw += clamp(turn - c.yaw, -0.6 * dt, 0.6 * dt); // the nose follows the way it goes
     c.v = v; c.s += (c.flip ? -ds : ds) / Math.max(0.3, 1 - p.k * c.lat); c.lat += dl; const last = p.w / 2 - w - 0.12; if (!c.flip && Math.abs(c.lat) > last) c.lat = Math.sign(c.lat) * last;
@@ -239,13 +246,14 @@ export class Drivers {
     the three lanes go straight on beside the median. Everything a driver sees (place, direction, bend, width) is of these lanes. */
 export const LANES = 10.2;
 export function lanesOf(route) {
+  const ways = (route.ways ?? []).map(w => Object.assign(Object.create(w.path), { way: w }));
   return [route.north, route.south].map(R => {
     const T = Object.create(R), q = {}, inset = s => Math.max(0, (R.at(clamp(s, 0, R.length - 1), q).w - LANES) / 2);
     // worked out once for each metre: how the lanes turn against the middle of the road, and how fast that changes. Most metres have neither
     const n = Math.floor(R.length) + 2, A = new Float32Array(n), K = new Float32Array(n), I = new Float32Array(n + 12); for (let s = -6; s < n + 6; s++) I[s + 6] = inset(s); for (let s = 0; s < n; s++) { const t = u => Math.atan((I[u + 9] - I[u + 3]) / 6); A[s] = t(s); K[s] = (t(Math.min(n - 1, s + 3)) - t(Math.max(0, s - 3))) / 6; }
     T.at = (s, out = {}) => { const p = R.at(s, out), i = Math.max(0, (p.w - LANES) / 2), u = p.s | 0, f = p.s - u, a = A[u] + (A[u + 1] - A[u]) * f; if (!i && !a) return p; p.x += p.rx * i; p.z += p.rz * i; p.w = Math.min(p.w, LANES); p.k += K[u] + (K[u + 1] - K[u]) * f; p.a += a; p.dx = Math.cos(p.a); p.dz = Math.sin(p.a); p.rx = -p.dz; p.rz = p.dx; return p; };
     return T;
-  });
+  }).concat(ways);
 }
 /** the bus stops of the map, for each road, where the kerb is a plain one */
 export function busStops(route, points) { return [route.north, route.south].map(P => { const out = []; for (const q of points) { const n = P.nearest(q.x, q.z), p = P.at(n.s, {}); if (n.d > 45 || p.kind !== 'road' || P.at(n.s + 25, {}).kind !== 'road' || P.at(n.s - 25, {}).kind !== 'road' || n.s < 150 || n.s > P.length - 200 || out.some(s => Math.abs(s - n.s) < 220)) continue; out.push(n.s); } return out.sort((a, b) => a - b); }); }

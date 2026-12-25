@@ -110,8 +110,8 @@ const sampled = new WeakMap();
 export function routeSamples(raw) { return sampled.get(raw); }
 export function buildRoute(route) {
   if (route.samples) {
-    const {north,south,loop} = route.samples;
-    for (const path of [north,south,loop]) Object.setPrototypeOf(path,Path.prototype);
+    const {north,south,loop,ways} = route.samples; // links: plain numbers, no methods
+    for (const path of [north,south,loop,...ways.map(w=>w.path)]) Object.setPrototypeOf(path,Path.prototype);
     return join(route.samples);
   }
   const raw = d => route.lines.find(l => l.dir === d);
@@ -125,14 +125,17 @@ export function buildRoute(route) {
   // the arc of a cubic is not evenly spaced: find where the south side starts again on the loop
   const S = south.at(s0 + 40), at = loop.nearest(S.x, S.z, n1 - n0 + 20, n1 - n0 + 200).s - 40;
   const range = { north: [0, n1 - n0], south: [at, at + s1 - s0] };
+  // second ways (tools/map/ways.mjs): from a fork to a merge, left of the main road. from and to are metres along the main road
+  const ways = (route.ways ?? []).map(({ pts, ...w }) => ({ ...w, side: w.dir === 'south' ? 1 : 0, path: new Path(pts) }));
   const data = {
-    north, south, loop, uturns: [{ pts: [north.at(n1), ...u1, south.at(s0)], raw: u1 }, { raw: u2 }], range, top, bottom,
+    north, south, loop, ways, links: route.links ?? [], uturns: [{ pts: [north.at(n1), ...u1, south.at(s0)], raw: u1 }, { raw: u2 }], range, top, bottom,
   };
   sampled.set(route,data);
   return join(data);
 }
 function join(data) {
   const {top,bottom,loop,range}=data, n0=bottom.sb+1, n1=top.sa, s0=top.sb, s1=bottom.sa, at=range.south[0];
+  for (const w of data.ways) { w.path.tag = w.id; data[w.id] = w.path; } // a way can be asked for by its name, like north and south
   return {
     ...data,
     /** distance along one side of the real route -> distance along the loop */

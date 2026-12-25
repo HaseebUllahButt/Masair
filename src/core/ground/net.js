@@ -7,6 +7,7 @@ const CELL = 24;
 const key = (i, j) => i * 100003 + j;
 
 /** questions that are asked for every point of the ground: one function each, so that the city can keep the answers (city/roads.js) */
+const WAY = r => !!r.way;
 export const RIDDEN = r => r.route || r.cls === 'uturn', BESIDE = r => !r.route;
 export class Net {
   constructor(route, terrain, metro) {
@@ -17,10 +18,15 @@ export class Net {
     this.terrain = terrain; this.grid = new Map(); this.main = new Map(); /* the two ridable carriageways alone, in the same cells */ this.ids = new Set(); this.metro = [];
     this.lines = [route.north, route.south]; this.ribs = [];
     route.north.tag = 'north'; route.south.tag = 'south';
-    this.route = this.lines.map((P, i) => {
+    const carriageway = (P, more) => {
       const pts = []; for (let s = 0; s <= P.length; s += 2) { const p = P.at(s); pts.push([p.x, p.y, p.z]); }
-      return this.add({ id: P.tag, route: i + 1, w: P.w[0], hwAt: s => P.at(s).w / 2, pts, cls: 'route', step: 2 });
-    });
+      return this.add({ P, w: P.w[0], hwAt: s => P.at(s).w / 2, pts, step: 2, ...more });
+    };
+    this.route = this.lines.map((P, i) => carriageway(P, { id: P.tag, route: i + 1, cls: 'route' }));
+    // second ways, beside or below the main road (route.js). They count as ride roads for everybody who keeps clear of the traffic
+    this.ways = (route.ways ?? []).map((w, i) => carriageway(w.path, { id: w.id, route: 3 + i, cls: 'way', way: w, main: this.route[w.side] }));
+    for (const l of route.links ?? []) this.add({ id: l.id, route: 0, w: l.w, pts: densify(l.pts, 2), cls: 'service', lanes: 2, oneway: false, kind: 'road' });
+    this.replaced = new Set((route.ways ?? []).flatMap(w => w.replaces ?? []));
     route.uturns.forEach((u, i) => this.add({ id: 'uturn' + i, route: 0, w: 8.4, pts: u.raw.map(p => [p[0], p[1], p[2]]), cls: 'uturn' }));
     this.mgrid = new Map();
     for (let i = 0; i < metro.track.length; i++) { const t = metro.track[i], k = key(Math.floor(t[0] / CELL), Math.floor(t[2] / CELL)); (this.mgrid.get(k) ?? this.mgrid.set(k, []).get(k)).push(t); }
@@ -40,6 +46,7 @@ export class Net {
     if (this.ids.has(id)) return; this.ids.add(id);
     for (const o of roads) {
       if (!o.pts || o.pts.length < 2 || /foot|path|steps|cycle|busway|track|pedestrian/.test(o.class)) continue;
+      if (this.replaced.has(String(o.id).split('-')[0])) continue; // drawn as a second way
       if (/Metro/i.test(o.name ?? '') && /bus/i.test(o.name)) continue;
       let on = 0, n = 0; for (let i = 0; i < o.pts.length; i++) { const p = o.pts[i], q = this.nearMain(p[0], p[2]); n++; if (q && q.d < q.hw * 0.55 && Math.abs(q.y - p[1]) < 1.6) on++; }
       if (n > 2 && on / n > 0.6) continue;
@@ -90,10 +97,10 @@ export class Net {
     return bd;
   }
   /** is this point on another road surface at about height y? */
-  onOther(x, z, y, self, margin = 0, tol = 1.3) {
+  onOther(x, z, y, self, margin = 0, tol = 1.3, skip = null) {
     const L = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!L) return false;
     for (const g of L) {
-      if (g.r === self || g.r.cls === 'route' && self?.cls === 'route') continue;
+      if (g.r === self || skip !== null && g.r.cls === skip || g.r.cls === 'route' && self?.cls === 'route') continue;
       const u = ((x - g.ax) * g.bx + (z - g.az) * g.bz) / g.l2, m = 1.2 / Math.sqrt(g.l2), end = (g.i === 0 && u < 0) || (g.i === g.r.pts.length - 2 && u > 1);
       if (end && (u < -m || u > 1 + m)) continue;
       const t = clamp(u, 0, 1), dx = x - g.ax - g.bx * u, dz = z - g.az - g.bz * u;
@@ -120,6 +127,8 @@ export class Net {
       const other=this.nearMain(x,z,r=>r!==q.r);
       if(other?.side>0 && other.e+q.e<15 && Math.abs(other.y-q.y)<.7)y=Math.min(y,Math.min(q.y,other.y)-.16);
     }
+    // Between a flyover ramp and the road below it, the ground goes under the lower one: no earth through the kerb.
+    if (q?.r.route && !q.r.way && q.e < 6) { const w = this.nearMain(x, z, WAY); if (w && w.e < 3.4) y = Math.min(y, w.y - .20 + .18 * smooth(2.2, 3.4, w.e)); }
     // The four-metre ground grid must pass below the sloping side asphalt.
     if(z < -8400 && q && q.e<6){
       for(const rib of this.route){

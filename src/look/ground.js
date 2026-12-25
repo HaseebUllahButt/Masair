@@ -8,6 +8,29 @@ import { twoVersions } from './shared.js';
 
 const NOISE = /* glsl */`float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`;
 // sky light reaches a spot only where it can see the sky
+// Chandni Chowk and Sixth Road. Project the street below the beams onto the
+// straight decks. Use the existing wear map and the lamp fade on both surfaces.
+const BELOW = /* glsl */`
+  bool sixth = vXZ.y < -4528.0 && vXZ.y > -4708.0 && vXZ.x > 1060.0 && vXZ.x < 1144.0;
+  if ( sixth || ( vXZ.y < -3250.0 && vXZ.y > -3555.0 && vXZ.x > 570.0 && vXZ.x < 754.0 ) ) {
+    vec2 delta = vXZ - (sixth ? vec2(1070.08,-4535.07) : vec2(581.19,-3256.74));
+    vec2 axis = sixth ? vec2(.3071,-.9517) : vec2(.471,-.8821);
+    float run = dot(delta,axis);
+    float across = dot(delta,vec2(-axis.y,axis.x)) + .044 * max(run-288.0,0.0);
+    float elevation = cameraPosition.y - (vViewPosition * mat3(viewMatrix)).y;
+    if ( run > 0.0 && run < (sixth ? 176.0 : 328.0) && across > -5.2 && across < 17.0 && elevation < (sixth ? 12.9 : 6.6+.0047*run) ) {
+      vec2 spill = mod(vec2(run,across)+vec2(1.4,3.0),vec2(7.3,4.8))-vec2(3.65,2.4);
+      float oilPatch = (1.0-smoothstep(.1,.58,length(spill*vec2(.67,1.1)) + .43*(w0.b-.45))) * smoothstep(.35,.63,w1.b);
+      diffuseColor.rgb *= (1.0-.78*oilPatch);
+      gR = mix(gR,.21,oilPatch);
+      // Tube centres lie 1 m past a multiple of 20 m on each carriageway.
+      vec2 phase = sixth ? vec2(1.,3.) : vec2(13.,17.);
+      float spacing = sixth ? 11.10+.0054*run : 11.6;
+      vec2 bulb = vec2(mod(run-(across<5.8?phase.x:phase.y)+10.0,20.0)-10.0,across-(across<5.8?-2.8:spacing+2.8));
+      totalEmissiveRadiance += lamps*vec3(1.0,.73,.41)*diffuseColor.rgb*4.2*exp(-.16*dot(bulb,bulb));
+    }
+  }
+`;
 const AO = /* glsl */`
   // the open sky and the sunlit walls across the street both light the shade
   reflectedLight.indirectDiffuse *= mix( vSky * vSky * 0.45 + vSky * 0.55, 1.0, 0.12 ) * vec3( 2.20, 2.08, 1.98 );
@@ -19,6 +42,27 @@ const AO = /* glsl */`
 // Where a tile gets smaller than a pixel the mean colour of its row takes over, so the wall never flickers.
 const TILES = /* glsl */`
       float tileH( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+      // 45: cast concrete with 3 m panels. 46: paper and the dusty base.
+      vec3 rampPanel(vec2 p, vec2 px, vec3 tint, vec3 grain, float wear, int panelCode) {
+        vec2 cell = vec2(3.,1.35);
+        vec2 dist = abs(fract((p-vec2(0.,.54))/cell+.5)-.5)*cell;
+        vec2 joint = 1.-smoothstep(vec2(.008),vec2(.024)+px,dist);
+        float runs = texture2D(tW,p*vec2(.33,.019)).b;
+        float scratch = texture2D(tW,p*vec2(.11,1.2)).g;
+        vec3 base = tint * (.49+.11*grain.r+.07*wear);
+        base = mix(base,vec3(.41,.357,.30),.5*smoothstep(.5,.8,scratch+.25*grain.r));
+        if (panelCode==46) return base;
+        if (panelCode==47) {
+          // Vertical grooves in the grey Sixth Road retaining wall.
+          float rib = fract(p.x/.29);
+          float relief = smoothstep(.02,.15,rib)-smoothstep(.78,1.,rib);
+          base *= mix(.55+.51*relief,.93,smoothstep(.03,.16,px.x));
+          joint.x *= .3;
+        }
+        float water = smoothstep(.49,.76,runs+.22*exp(-dist.x*6.));
+        float seam = max(joint.x*.026/(.026+px.x),joint.y*.024/(.024+px.y));
+        return base*(.91+.13*tileH(floor((p-vec2(0.,.54))/cell)))*(1.-.56*seam)*(1.-.31*water);
+      }
       const vec3 T_CREAM = vec3( 0.62, 0.55, 0.42 ), T_WHITE = vec3( 0.69, 0.64, 0.54 ), T_SAND = vec3( 0.48, 0.32, 0.17 ), T_BROWN = vec3( 0.156, 0.102, 0.065 ), T_BLACK = vec3( 0.024, 0.023, 0.025 ), T_BLUE = vec3( 0.014, 0.018, 0.030 ), T_CLAY = vec3( 0.39, 0.125, 0.045 ), T_GREY = vec3( 0.26, 0.25, 0.24 );
       vec3 tiles( vec2 p, vec2 px, out float sheen ) {
         vec2 size, id, q, aa; vec3 c, mean; float r, up = clamp( ( p.y - 1.35 ) / 3.0, 0.0, 1.0 ), bay = mod( p.x, 24.0 ); sheen = 0.45;
@@ -145,7 +189,8 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
           paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
         }
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
-        gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );`)
+        gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
+        ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vType > 1.01 && vType < 1.6 ) { float z6 = mod( - 1444.5 - vXZ.y, 6.0 ) - 3.0, side = hw - abs( lat ); totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - 0.85 * paint ) * vec3( 1.0, 0.66, 0.36 ) * ( 0.22 + 1.3 * exp( - z6 * z6 * 0.16 ) * ( 0.3 + 0.7 * exp( - side * side * 0.10 ) ) ) * mix( 0.4, 0.78, lamps ) * smoothstep( 1.02, 1.28, vType ); } // pools below the lamps of the underpass${direct.on ? `
         if ( lamps > 0.01 ) { // the asphalt is a dull mirror: small waves draw each lamp out into a long streak towards the eye
           vec3 V = vViewPosition * mat3( viewMatrix ), P = cameraPosition - V; float far = length( V ); V /= far; vec2 dir = normalize( V.xz ), wob = ( gN.xy * 2.0 - 1.0 ) * 0.055; vec3 sum = vec3( 0.0 );
@@ -218,9 +263,10 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
             ca *= vec3( 1.0, 0.94, 0.85 );
           }
           ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), paint ); }
-        ${tiles ? 'if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
+        ${tiles ? 'if ( code >= 45 && code <= 47 ) { ca = rampPanel(vU,fwidth(vU),vC,ca,w1.b,code); na = vec3(mix(vec2(.5),na.xy,.055),.87); } else if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
         // dirt gathers low on walls and in patches everywhere
-        ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;`)
+        ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
+        ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );
         ${tiles ? 'if ( code == 41 || code == 42 ) totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 1.0, 0.64, 0.33 ) * boxGlow( vU, roof ) * mix( 0.45, 1.5, lamps ) + vec3( 0.050, 0.052, 0.056 ) );' : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR * 0.55 + 0.42, 0.45, 1.0 );`)

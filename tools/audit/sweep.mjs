@@ -61,6 +61,13 @@ try {
         prism(p,q,(p.w+q.w)/4,dir,i+1,p.kind==='underpass')
       }
     }
+    // The second ways: the roads below a flyover. They change width quickly, so a step counts with its narrow end.
+    for(const way of route.ways){
+      for(let i=0;i<way.path.length-2;i+=2){
+        const p=way.path.at(i),q=way.path.at(i+2)
+        prism(p,q,Math.min(p.w,q.w)/2,way.id,i+1,true)
+      }
+    }
     for(const [n,u] of route.uturns.entries()){
       const a=u.raw.map(([x,y,z])=>({x,y,z}))
       for(let j=1;j<a.length;j++)prism(a[j-1],a[j],4.2,'turn'+n,j,false)
