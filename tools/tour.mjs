@@ -1,12 +1,18 @@
 // The real game with the keys of a player on a whole tour: from Murree Road through town streets and back. He keeps left, brakes for bends
 // and behind vehicles. Counts late pictures, touches, falls and stops.
-//   pq pic node tools/tour.mjs --tour=sixth [--q=high] [--night] [--level=normal] [--kmh=40] [--pics=folder --every=10] [--strict]     true frame times: with wq
+//   pq pic node tools/tour.mjs --tour=sixth|circular|saidpur|saidpurback|market|loop|asghar|asgharback [--q=high] [--night] [--level=normal] [--kmh=40] [--pics=folder --every=10] [--strict]     true frame times: with wq
 //   --tour can also be a list of legs: road or street id, from-to in metres, for example "sixth-n:20-330 7:3-812"
 import { mkdirSync } from 'fs';
 import { open, args } from './browser.mjs';
 const TOURS = {
   sixth: 'sixth-n:20-331 7:4-812 147:37-68 6:4-815 sixth-n:356-520',
   circular: 'north:3300-3380 0:4-520',
+  saidpur: '0:470-556 1:711-5 2:5-1680 4:5-384 147:63-67 6:5-160', // from Banni Chowk to Sixth Road
+  saidpurback: '7:690-811 147:33-35 5:5-378 3:14-1679 1:5-600',
+  market: 'chandni-n:380-490 14:4-134 10:35-58 11:5-625 15:225-230 12:5-621 10:3-18 13:4-133 chandni-n:514-620',
+  loop: 'sixth-n:220-331 7:4-811 147:33-35 5:5-378 3:14-1027 9:16-832 10:56-59 11:5-625 15:225-230 12:5-621 10:3-18 13:4-133 chandni-n:514-620',
+  asghar: 'north:4290-4374 21:3-18 20:723-5 19:1020-500',
+  asgharback: '19:500-1020 20:5-723 22:3-17 north:4404-4520',
 };
 const base = process.env.BASE ?? 'http://127.0.0.1:5200', [w, h] = (args.size ?? '1280x720').split('x').map(Number), { browser, page, errors } = await open({ w, h }), legs = (TOURS[args.tour] ?? args.tour ?? TOURS.sixth).split(' ').map(l => { const [id, r] = l.split(':'), [a, b] = r.split('-').map(Number); return [/^\d+$/.test(id) ? +id : id, a, b]; }); let bad = 0; const say = (ok, t) => { console.log(ok ? '  ok ' : 'FAULT', t); if (!ok) bad++; };
 if (args.pics) mkdirSync(args.pics, { recursive: true });
@@ -20,7 +26,7 @@ try {
     const [id, a, b] = legs[0]; await G.ctx.town.near({ x: pts[0][0], z: pts[0][1] }); if (typeof id === 'number') r.streets.put(T.streets[id], a, -way(id).at(a).w / 4 * Math.sign(b - a), Math.sign(b - a)); else { const W = R.ways?.find(w => w.id === id); if (W) r.go(R.toLoop(W.dir, W.from + a), W.id); else r.go(R.toLoop(id, a)); r.lat = -1; } r.v = 0; G.rig.sync(true); await G.settle(40000); return { n: pts.length, at: [r.pos.x - pts[0][0], r.pos.z - pts[0][1]].map(x => +x.toFixed(1)) };
   }, [legs, args.level]); console.log(`  ${total.n} points, starts ${total.at} m beside the line`); await page.waitForTimeout(2500);
   await page.evaluate(vmax => {
-    const G = __game, r = G.ride, L = __tour, P = L.pts, down = {}, press = (k, on) => { if (!!down[k] === !!on) return; down[k] = on; dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k, key: k, bubbles: true })); }, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)); let last = performance.now(), n = 0; L.t0 = last; L.touch = G.traffic.crash.count.touch; const cost = new Map(), timed = (o, k, m) => { const f = o?.[k]; if (typeof f === 'function') o[k] = function (...a) { const t = performance.now(), v = f.apply(this, a); cost.set(m, (cost.get(m) ?? 0) + performance.now() - t); return v; }; }; for (const [o, k, m] of [[G.ground, 'update', 'ground'], [G.ctx.town, 'update', 'town'], [G.city, 'update', 'city'], [G.traffic, 'update', 'traffic draw'], [G.traffic, 'step', 'traffic step'], [G.post, 'render', 'render'], [G.rig.bike, 'update', 'mirrors']]) timed(o, k, m);
+    const G = __game, r = G.ride, L = __tour, P = L.pts, down = {}, press = (k, on) => { if (!!down[k] === !!on && !(on && n % 20 === 0)) return; /* a held key repeats, also after the page had no focus */ down[k] = on; dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k, key: k, bubbles: true })); }, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)); let last = performance.now(), n = 0; L.t0 = last; L.touch = G.traffic.crash.count.touch; const cost = new Map(), timed = (o, k, m) => { const f = o?.[k]; if (typeof f === 'function') o[k] = function (...a) { const t = performance.now(), v = f.apply(this, a); cost.set(m, (cost.get(m) ?? 0) + performance.now() - t); return v; }; }; for (const [o, k, m] of [[G.ground, 'update', 'ground'], [G.ctx.town, 'update', 'town'], [G.city, 'update', 'city'], [G.traffic, 'update', 'traffic draw'], [G.traffic, 'step', 'traffic step'], [G.post, 'render', 'render'], [G.rig.bike, 'update', 'mirrors']]) timed(o, k, m);
     const tick = now => {
       const ms = now - last; last = now; const did = [...cost].filter(e => e[1] > 2).sort((a, b) => b[1] - a[1]).map(e => e[0] + ' ' + e[1].toFixed(0)).join(', '); cost.clear(); const x = r.pos.x, z = r.pos.z, v = r.v; if (n++ > 10) { L.ms.push(ms); if (ms > 25) L.late.push([Math.round(ms), P[L.i][2], Math.round(r.at), did, +((now - L.t0) / 1000).toFixed(1)]); }
       if (!L.run) { for (const k in down) press(k, false); return; } requestAnimationFrame(tick); if (G.traffic.crash.falling) { if (!L.down) { L.fell++; L.falls.push(`${r.frame.street?.name ?? 'Murree Road'} ${r.at.toFixed(0)} at ${x.toFixed(0)}, ${z.toFixed(0)}`); } L.down = true; press('ArrowUp', false); return; } L.down = false;
