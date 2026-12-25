@@ -84,7 +84,7 @@ export const planWindow = window_, world_ = () => parts.cells, inspect = async (
 // it is made later, as soon as a block is asked for that nobody kept.
 const kept = keeper('city'), named = q => `${low ? 'low ' : ''}${q.kind} ${q.id ?? [q.x, q.z, q.r].map(v => v.toFixed(2))} ${q.lod ?? ''}`; let owed = null;
 let line = Promise.resolve();
-globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; low = !!q.low; here(); return; }
+globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } if (q.low !== undefined) { low = q.low; return; }
   if (q.kind === 'trees') { const shapes = allTrees(); postMessage({ key: q.key, shapes }, shapes.flat().flatMap(g => Object.values(g).filter(a => a?.buffer).map(a => a.buffer))); return; } // needs no map: done while the map is on its way
   line = line.then(async () => {
   const t = performance.now(); let o = q.keep ? await kept.get(named(q), q.keep) : null; if (o && q.kind === 'window') owed = q;

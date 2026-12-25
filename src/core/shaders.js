@@ -36,10 +36,10 @@ export function shaderMaker(renderer, scene, camera) {
   }
   function want(root) { look(root, false); go(); }
   function rest() { line.push(...late.values()); late.clear(); go(); }
-  function make({ object, material, target, how }) {
+  function make({ object, material, target, how, call }) {
     const was = object.material; object.material = material; Object.assign(material, how); // one shadow material serves many looks, as in three.js. compile() asks the object for its material
     try { renderer.compile({ traverse: f => f(object), traverseVisible() {} }, camera, target); } finally { object.material = was; }
-    const program = renderer.properties.get(material).currentProgram; if (program && !busy.includes(program)) busy.push(program); return program;
+    const program = renderer.properties.get(material).currentProgram; if (program && !busy.includes(program)) busy.push(program); if (call) program ? calls.set(program, call) : call(); return program;
   }
   // One question to the card about a finished shader waits for all others in the line. So the page sends a small
   // group, looks from time to time (that look does not wait), and asks for the numbers when the whole group is there.
@@ -50,19 +50,20 @@ export function shaderMaker(renderer, scene, camera) {
     quiet = true;
     try {
       while ((line.length || busy.length) && riding() && !gl.isContextLost()) {
-        const p = busy.length ? busy[0] : make(line.shift()), old = known.has(p) || p?.usedTimes > 1; busy.shift(); if (!p || old) continue; known.add(p); await softly(renderer, p, 300);
+        const p = busy.length ? busy[0] : make(line.shift()), old = known.has(p) || p?.usedTimes > 1; busy.shift(); if (!p || old) { told(p); continue; } known.add(p); await softly(renderer, p, 300); told(p);
       }
     } finally { quiet = false; go(); }
   }
   function turn() {
-    timer = 0; if (quiet) return; if (open && !asking && line.length + busy.length && riding()) { quietly(); return; }
+    timer = 0; if (quiet) return; if (gl.isContextLost()) for (const p of [...calls.keys()]) told(p); if (open && !asking && line.length + busy.length && riding()) { quietly(); return; }
     if (gl.isContextLost()) line.length = busy.length = 0; const until = performance.now() + SLICE;
     if (!asking && busy.length && busy.every(p => !p.program || p.isReady())) asking = true;
-    if (asking) { while (busy.length && performance.now() < until) { const p = busy.pop(); if (p.program) { p.getUniforms(); p.getAttributes(); known.add(p); } } if (!busy.length) asking = false; }
+    if (asking) { while (busy.length && performance.now() < until) { const p = busy.pop(); if (p.program) { p.getUniforms(); p.getAttributes(); known.add(p); } told(p); } if (!busy.length) asking = false; }
     if (!asking && !busy.length) while (open && line.length && busy.length < group) make(line.shift());
     if (busy.length || open && line.length) go(); else if (open) for (const ok of waiting.splice(0)) ok();
   }
   const go = () => { timer ||= setTimeout(turn, 3); };
+  const calls = new Map(); /* who waits for one shader */ function told(p) { const f = calls.get(p); if (f) { calls.delete(p); f(); } }
   return {
     /** the shaders of this object and of all that hangs on it */
     want,
@@ -71,6 +72,8 @@ export function shaderMaker(renderer, scene, camera) {
       const g = new BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new BufferAttribute(new Float32Array(9), 3)); const o = many ? new InstancedMesh(g, material, 1) : new Mesh(g, material); if (many) o.instanceColor = new InstancedBufferAttribute(new Float32Array(3), 3);
       o.castShadow = o.receiveShadow = true; want(o);
     },
+    /** the shader of one object, before all others. For a thing that is drawn once, as soon as it can be */
+    one(object) { return new Promise(call => { line.unshift({ object, material: object.material, target: scene, call }); go(); }); },
     /** the light of the sky is part of a shader's name too: nothing is made before it is there */
     begin() { open = true; watched = setInterval(() => want(scene), 60); want(scene); },
     /** all that is shown in the scene now is ready. all: the hidden things too. own: hidden now, but in the first picture (the mirrors) */

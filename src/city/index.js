@@ -1,6 +1,6 @@
 // The city round the rider: near cells in full detail, further cells without the small parts, far blocks behind.
 import { retryImport } from '../core/retry-import.js';
-import { startWorker } from '../core/start-worker.js';
+import { Desk, FIRST_R } from './desk.js';
 import * as THREE from 'three';
 import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.js';
 import { Feed } from './feed.js';
@@ -10,7 +10,6 @@ import { CELL } from './layout.js';
 import { createLandmarks } from './landmarks.js';
 import { createSpots } from './spots.js';
 import { Steam } from './steam.js';
-import { shareMaps } from '../core/maps.js';
 import { still } from '../core/still.js';
 
 /** three.js asks this before each draw, for the eye, the mirrors and the shadow maps. The box is tighter than the ball it tests by itself, and a block that is outside costs nothing more */
@@ -19,12 +18,12 @@ function boxed(m, g, at) { const b = g.boundingBox.clone().translate(at); m.inte
 export async function createCity(ctx) {
   const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [28, 62, 86, 120][level], TREE = [24, 32, 40, 60][level], FINE = [18, 28, 34, 60][level], WALLS = [0, 1, 34, 60][level];
   const group = new THREE.Group(); group.name = 'city'; ctx.scene.add(group); still(group);
-  const worker = startWorker(() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), shareMaps); const wait = new Map(); let serial = 0, busy = 0, gone = false;
+  const desk = ctx.desk ?? new Desk(), { worker } = desk; let busy = 0, gone = false; if (!desk.first) desk.low(level === 0);
   let begun = false; ctx.started?.then(() => setTimeout(() => { begun = true; }, 4000)); // blocks asked for until then belong to the start
-  const ask = q => new Promise((ok, no) => { q.key = ++serial; q.keep = !begun && q.kind !== 'trees' && ctx.keepFirst; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.postMessage({ base: document.baseURI, low: level === 0 }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => { console.error('city worker', e.message); globalThis.rideLoad?.fail(); };
+  const ask = q => { q.keep = !begun && ctx.keepFirst; return desk.ask(q); };
   // A ride plans the road in round windows: a small one at the start, wider ones on the way. A test with ?whole (no startPos) gets the whole road at once
-  const P0 = ctx.startPos, FIRST_R = 480, NEXT_R = view * 1.25 + 100, windows = P0 && [{ x: P0.x, z: P0.z, r: FIRST_R }];
-  const [mat, { shapes }, plan, index] = await Promise.all([cityMaterial(ctx), ask({ kind: 'trees' }), ask(P0 ? { kind: 'window', ...windows[0] } : { kind: 'plan' }), ctx.loadMap('index')]); (ctx.materials ??= {}).city = mat; const S = index.chunkSize ?? 256;
+  const P0 = ctx.startPos, NEXT_R = view * 1.25 + 100, windows = P0 && [desk.window ?? { x: P0.x, z: P0.z, r: FIRST_R }];
+  const [mat, { shapes }, plan, index] = await Promise.all([cityMaterial(ctx), desk.trees, desk.first ?? ask(P0 ? { kind: 'window', ...windows[0] } : { kind: 'plan' }), ctx.loadMap('index')]); (ctx.materials ??= {}).city = mat; const S = index.chunkSize ?? 256;
   const trees = new Trees(group, mat, toGeometry, TREE, shapes), parked = new Parked(ctx, group, level), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
   // what may be shown, and what is
   const cells = [], chunks = [], unplanned = new Map(windows ? index.chunks.map(id => { const [i, j] = id.split('_').map(Number); return [id, { x: (i + .5) * S, z: (j + .5) * S }]; }) : []), known = p => { for (const id of p.cells) { const [i, j] = id.split('_').map(Number); cells.push({ id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }); } for (const id of p.chunks) { const [i, j] = id.split('_').map(Number); unplanned.delete(id); chunks.push({ id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }); } }; known(plan);

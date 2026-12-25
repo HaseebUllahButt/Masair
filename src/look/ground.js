@@ -128,7 +128,7 @@ export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
   const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
   const one = (name, srgb) => coming(repeated(path(name), ctx.renderer, srgb, an)), four = (end, srgb, looks = an) => coming((async () => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, looks, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; })());
-  const tar = coming(Promise.all([['asphalt', true], ['asphalt_nr']].map(([n, srgb]) => repeated(path(n), ctx.renderer, srgb, 1))).then(l => packed(ctx.renderer, ...l, an))), maps = [tar, one('wear'), four('', true), four('_nr', false, Math.min(an, 2))], [, wear, lay, layN] = maps;
+  const tar = coming(Promise.all([['asphalt', true], ['asphalt_nr']].map(([n, srgb]) => repeated(path(n), ctx.renderer, srgb, 1))).then(l => packed(ctx.renderer, ...l, an, ctx.shaders))), maps = [tar, one('wear'), four('', true), four('_nr', false, Math.min(an, 2))], [, wear, lay, layN] = maps;
 
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
   forPieces(road).onBeforeCompile = s => { withPieces(s);
@@ -294,8 +294,8 @@ export async function groundMaterials(ctx) {
   const hard = ground(false), tiled = hard.tiled = ground(true); road.last = 0.5; // land and road are drawn after the houses and the traffic that hide most of them
   road.tiny = hard.tiny = tiled.tiny = 'SKY'; twoVersions(road); ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled;
   { const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const m = new THREE.Mesh(g, tiled); m.name = 'tiles to come'; m.visible = false; ctx.scene.add(m); } // so that versions.js makes the shader of the tiles before the rider gets there
-  for (const m of [road, hard]) ctx.shaders?.soon(m); await Promise.all(maps.map(u => u.ready)); // the shaders are made while the pictures come
-  return { road, hard };
+  for (const m of [road, hard]) ctx.shaders?.soon(m); // the shaders are made while the pictures come
+  const ready = Promise.all(maps.map(u => u.ready)); ready.catch(() => {}); return { road, hard, ready }; // ready: the pictures are there too
 }
 
 const attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm);

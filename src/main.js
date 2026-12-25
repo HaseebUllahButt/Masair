@@ -21,7 +21,8 @@ import { createHud } from './ride/hud.js';
 import { buildBike } from './ride/bike.js';
 import { createUi } from './ui/index.js';
 import { Room } from './core/room.js';
-import { pieceText } from './core/maps.js';
+import { fetchMap, shareRoad } from './core/maps.js';
+import { Desk } from './city/desk.js';
 import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
 
@@ -33,7 +34,7 @@ async function start() {
   const mark = name => performance.mark('ride-'+name);
   // Workers and downloads first: they go on while the page makes the picture ready
   const fleet = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))), cars = fleet && (test ? Promise.all([fleet.first, fleet.rest]).then(([a, b]) => a && b && [...a, ...b]) : fleet.first).then(list => { mark('cars'); return list; });
-  const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()];
+  const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()], desk = q.has('bare') ? null : new Desk();
   for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
   const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas, true), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
   // Count completed work, including the scene and shader stages after download.
@@ -54,7 +55,7 @@ async function start() {
   ctx.loadMap('stops').catch(() => {});
   const groundJob = createGround(ctx);
   const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => { window.rideLoad.fail(); console.error('hills',e); });
-  const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
+  const lines = await ctx.loadMap('route'), route = buildRoute(lines); ctx.route = route; shareRoad(lines); ctx.desk = desk;
   progress(20);
   const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.glide(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()), new Load(n => { ctx.load = n; })), room = ctx.room = new Room(() => pace.goal * pace.beat);
   rhythm.then(ms => pace.rhythm(ms)); if (!test) { pace.recall(+localStorage.getItem('pindi-beat')); pace.told = n => localStorage.setItem('pindi-beat', n); } // the beat of the last ride: this one starts evenly
@@ -70,7 +71,7 @@ async function start() {
   const ride = new Ride(route, s0);
   const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved && Math.abs(saved.lat) < P.w / 2 - 0.4 ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
   const metroJob = line?.initial(P);
-  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z };
+  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z }; if (ctx.startPos) desk?.begin(quality.level === 0, P.x, P.z, ctx.keepFirst); groundJob.then(g => g.update(P, 300, true, true)).catch(() => {}); // the houses and the road round the start
   if (!test && !q.has('s')) keep.where = () => ({ s: ride.s, lat: ride.lat }); // any reload goes on from here
   const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
@@ -84,7 +85,7 @@ async function start() {
   }).filter(([d]) => d < 300 + S*.6).sort((a,b) => a[0]-b[0]);
   let done = 0;
   await Promise.all(first.map(async ([,id]) => {
-    await pieceText('chunks/'+id);
+    await fetchMap('chunks/'+id);
     progress(20 + Math.floor(20 * ++done / first.length));
   }));
   ctx.terrain = await terrain;
@@ -242,7 +243,7 @@ async function start() {
   if (ctx.startReach) city?.goOn(ride.pos);
   progress(90);
   if (!test) await new Promise(requestAnimationFrame);
-  await ctx.sky.begun;
+  await Promise.all([ctx.sky.begun, ground.whole]); // the pictures of the road too
   const shaders = ctx.shaders.done(test, bike.root), left = ctx.shaders.left, count = setInterval(() => progress(90 + Math.round(40 * (1 - ctx.shaders.left / Math.max(left, ctx.shaders.left, 1))) / 10, 'Last touches'), 100);
   await shaders; clearInterval(count);
   progress(94);

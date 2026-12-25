@@ -1,0 +1,18 @@
+// The worker that plans and builds the city. It begins with the page: it reads the map and grows the trees while the page
+// still makes the picture ready. The city (index.js) comes later and takes it over.
+import { startWorker } from '../core/start-worker.js';
+import { shareMaps } from '../core/maps.js';
+
+export const FIRST_R = 480; // metres round the start that are planned first
+export class Desk {
+  constructor() {
+    this.wait = new Map(); this.serial = 0; const w = this.worker = startWorker(() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), shareMaps);
+    w.onmessage = ({ data }) => { const job = this.wait.get(data.key); this.wait.delete(data.key); if (job) data.error ? job[1](new Error(data.error)) : job[0](data); };
+    w.onerror = e => { console.error('city worker', e.message); globalThis.rideLoad?.fail(); };
+    w.postMessage({ base: document.baseURI }); this.trees = this.ask({ kind: 'trees' });
+  }
+  ask(q) { return new Promise((ok, no) => { q.key = ++this.serial; this.wait.set(q.key, [ok, no]); this.worker.postMessage(q); }); }
+  /** the houses round the start. low = a phone. keep: they stay in the browser for the next start (core/kept.js) */
+  begin(low, x, z, keep) { this.low(low); this.window = { x, z, r: FIRST_R }; this.first = this.ask({ kind: 'window', ...this.window, keep }); this.first.catch(() => {}); }
+  low(low) { this.worker.postMessage({ low }); }
+}

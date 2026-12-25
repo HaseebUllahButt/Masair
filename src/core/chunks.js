@@ -7,8 +7,8 @@ import { still } from './still.js';
 import { groundMaterials, groundMesh } from '../look/ground.js';
 
 export async function createGround(ctx) {
+  const worker = startWorker(() => new Worker(new URL('./ground/worker.js', import.meta.url), { type: 'module' }), shareMaps); // it begins at once and does not wait for the page
   const index = await ctx.loadMap('index'), mats = await groundMaterials(ctx), S = index.chunkSize ?? 256, ids = new Set(index.chunks);
-  const worker = startWorker(() => new Worker(new URL('./ground/worker.js', import.meta.url), { type: 'module' }), shareMaps);
   const live = new Map(), queue = [], group = new THREE.Group(); group.name = 'ground'; ctx.scene.add(group); still(group);
   const listeners = { add: [], drop: [] }, feed = stream(ctx); let busy = 0, pending = null;
   worker.onmessage = ({ data }) => {
@@ -27,7 +27,8 @@ export async function createGround(ctx) {
   }
   for (const id of ids) cell(id);
   let lastX, lastZ, lastView, next = 0;
-  function update(pos, view = ctx.quality.view, burst = false) {
+  /** early: only asks the worker for the pieces; they are taken up later */
+  function update(pos, view = ctx.quality.view, burst = false, early = false) {
     if (lastView !== view || (pos.x-lastX)**2 + (pos.z-lastZ)**2 >= 64) {
       lastX = pos.x; lastZ = pos.z; lastView = view; next = 0;
       const cx = Math.floor(pos.x / S), cz = Math.floor(pos.z / S), R = Math.ceil(view / S);
@@ -50,12 +51,12 @@ export async function createGround(ctx) {
         if (c.group) { c.group.removeFromParent(); for (const m of c.group.children) feed.drop(m.geometry); }
       }
     }
-    while (next < wanted.length && busy < 3) {
+    while (next < wanted.length && (busy < 3 || early)) {
       const tile = wanted[next++], id = tile.id;
       if (live.has(id)) continue;
       live.set(id, {id, tile, done:false}); busy++; worker.postMessage([id, !begun && ctx.keepFirst]);
     }
-    let added = false;
+    if (early) return false; let added = false;
     while (pending || queue.length) {
       if (!pending) {
         const d = queue.shift(), c = live.get(d.id);
@@ -91,5 +92,5 @@ export async function createGround(ctx) {
   }
   /** is the ground there? reach: only within so many metres of the last place (the start) */
   const ready = (reach = Infinity) => wanted.length > 0 && wanted.every(t => live.get(t.id)?.done || Math.sqrt(t.d) - S * .71 > reach) || !ids.size;
-  return { group, live, update, ready, on: (k, f) => listeners[k].push(f), mats };
+  return { group, live, update, ready, on: (k, f) => listeners[k].push(f), mats, whole: mats.ready };
 }

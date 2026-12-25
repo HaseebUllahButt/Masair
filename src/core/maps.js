@@ -4,56 +4,38 @@ import { FORMAT, SMALL, unpack as unpackLists } from './small.js';
 const cache = new Map();
 const root = import.meta.env?.BASE_URL ?? '/';
 
-// Workers request the page's cached map. Each gets a private copy because
-// the city annotates buildings and the ground worker indexes roads.
-let remote
+// Workers read the map themselves: during the start the page is busy for a second at a time, and nobody should wait for it.
+// Only the road comes from the page: its points are worked out there anyway, and each worker gets them as soon as they are.
+let remote, here, told; const placed = new Promise(ok => { here = ok; }), road = new Promise(ok => { told = ok; }), listeners = new Set();
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   self.addEventListener('message', e => {
-    if (!e.data?.mapPort) return
+    const d = e.data; if (!d?.mapPort && !d?.mapRoad) return;
     e.stopImmediatePropagation()
-    remote = e.data.mapPort
+    if (d.mapRoad) told({ samples: d.mapRoad }); else { remote = d.mapPort; here(d.mapBase); }
   })
 }
+let samples
+/** the page has built the road from this file: all workers get it, also those that come later */
+export function shareRoad(value) { samples = routeSamples(value); for (const f of listeners) f(); }
 export function shareMaps(worker) {
-  const {port1,port2}=new MessageChannel()
-  port1.onmessage=async ({data:name,ports:[reply]})=>{
-    try {
-      if(name.startsWith('chunks/')){ const text=(await pieceText(name)).slice(0); reply.postMessage({text},[text]); return }
-      const value=await loadMap(name)
-      if(name==='terrain'){
-        const {height,fine,...grid}=value
-        reply.postMessage({...grid,fine:fine?.map(({height,...p})=>p)})
-      } else if(name==='route' && routeSamples(value)) reply.postMessage({samples:routeSamples(value)})
-      else reply.postMessage(value)
-    } catch(e){reply.postMessage({mapError:String(e)})}
-    finally {reply.close()}
+  const { port1, port2 } = new MessageChannel(); let sent = false; const send = () => { sent = true; listeners.delete(send); worker.postMessage({ mapRoad: samples }); };
+  // a page that never shares the road (a tool) still answers the worker that asks for it
+  port1.onmessage = async ({ data: name, ports: [reply] }) => {
+    try { const value = await loadMap(name), s = routeSamples(value); if (!sent) reply.postMessage(s ? { samples: s } : value); } catch (e) { reply.postMessage({ mapError: String(e) }); } finally { reply.close(); }
   }
-  worker.postMessage({mapPort:port2},[port2])
+  worker.postMessage({ mapPort: port2, mapBase: document.baseURI }, [port2]); if (samples) send(); else listeners.add(send);
 }
-function shared(name){
-  return new Promise((resolve,reject)=>{
-    const {port1,port2}=new MessageChannel()
-    port1.onmessage=({data})=>{
-      port1.close()
-      if(data.mapError) reject(Error(data.mapError))
-      else resolve(name==='terrain'?withHeight(data):data.text?read(data.text):data)
-    }
-    remote.postMessage(name,[port2])
-  })
-}
+const theRoad = () => Promise.race([road, new Promise((resolve, reject) => {
+  const { port1, port2 } = new MessageChannel(); port1.onmessage = ({ data }) => { port1.close(); data.mapError ? reject(Error(data.mapError)) : resolve(data); }; remote.postMessage('route', [port2]);
+})]);
 
-// The text of a map piece as it came. The page only hands it on. Before, it read the text and copied the result for each
-// worker: some 10 ms (30 on a slow computer) when a new stretch of the city is planned, as 50 to 90 pieces come at once.
-const texts = new Map(), read = text => JSON.parse(new TextDecoder().decode(text));
-export function pieceText(name) {
-  if (!texts.has(name)) texts.set(name, get(name + '.json', 'bin').catch(e => { texts.delete(name); globalThis.rideLoad?.fail(); throw e; }));
-  return texts.get(name);
-}
+/** a file is on its way: the page asks for the first pieces of the map, so that the bar can move. The workers read them from the store of the browser */
+export const fetchMap = name => get(name + '.json', 'bin').catch(e => { globalThis.rideLoad?.fail(); throw e; });
 
 async function get(path, kind = 'json') {
-  const r = await fetch(root + 'map/' + path);
+  const r = await fetch(remote ? new URL(root + 'map/' + path, await placed) : root + 'map/' + path); // a worker of a built game lives in another folder
   const type = r.headers.get('content-type') ?? '';
-  if (!r.ok || type.includes('html')) throw new Error('no map file ' + path);
+  if (!r.ok || (kind === 'json' && type.includes('html'))) throw new Error('no map file ' + path);
   return kind === 'json' ? r.json() : r.arrayBuffer();
 }
 
@@ -62,7 +44,7 @@ const list = name => typeof __FILES__ !== 'undefined' && SMALL.includes(name) ? 
 
 /** loadMap('index' | 'route' | 'metro' | 'terrain' | 'chunks/cx_cz'). terrain comes with .data and .height(x, z). */
 export function loadMap(name) {
-  if (!cache.has(name)) cache.set(name, (remote ? shared(name) : name === 'terrain' ? terrain() : name.startsWith('chunks/') ? pieceText(name).then(read) : list(name)).catch(e => {
+  if (!cache.has(name)) cache.set(name, (remote && name === 'route' ? theRoad() : name === 'terrain' ? terrain() : list(name)).catch(e => {
     globalThis.rideLoad?.fail();
     if (name.startsWith('chunks/')) { cache.delete(name); throw e; } // steady.js asked for 15 s. Not an empty piece for ever: the road and the city ask again later
     const s = standIn(name); if (s) { console.warn('stand-in map used for', name); return s; }
