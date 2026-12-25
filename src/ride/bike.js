@@ -55,7 +55,7 @@ export function buildBike(ctx) {
     const w = Math.max(0, f * L.sd), e = w * w * (3 - 2 * w); if (!e) { if (L.down) { L.down = false; for (const [b, p] of [[L.a, L.hip], [L.b, L.knee], [L.c, L.ankle]]) { b.position.copy(p); b.quaternion.identity(); } } continue; } L.down = true;
     to.set(L.sd * 0.33, 0.115, 0.05).sub(L.ankle).multiplyScalar(e).add(L.ankle); to.x += L.sd * 0.1 * Math.sin(e * Math.PI); /* round the peg */ out.set(L.sd * 0.45, 0, -1).normalize(); dir.copy(to).sub(L.hip); const len = Math.min(dir.length(), (L.l1 + L.l2) * 0.998); dir.normalize(); const x = (L.l1 * L.l1 - L.l2 * L.l2 + len * len) / (2 * len), h = Math.sqrt(Math.max(0, L.l1 * L.l1 - x * x)); out.addScaledVector(dir, -out.dot(dir)).normalize(); k0.copy(L.hip).addScaledVector(dir, x).addScaledVector(out, h); to.copy(L.hip).addScaledVector(dir, len);
     L.a.position.copy(L.hip); L.a.quaternion.setFromUnitVectors(L.d1, v.copy(k0).sub(L.hip).normalize()); L.b.position.copy(k0); L.b.quaternion.setFromUnitVectors(L.d2, v.copy(to).sub(k0).normalize()); L.c.position.copy(to); L.c.quaternion.identity(); } };
-  const see = () => { suit.layers.set(mode === 'fp' && !loose ? ctx.shadowLayer : ctx.dynamicLayer); };
+  const see = () => { suit.layers.set(mode === 'fp' && !loose ? ctx.shadowLayer : ctx.dynamicLayer); }; see();
   return {
     root, rider, bones, suit, gloves, mirrors, fork, steer,
     setMode(m) { mode = m; see(); },

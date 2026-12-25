@@ -25,7 +25,7 @@ export function shaderMaker(renderer, scene, camera) {
   const dark = { traverseVisible: f => scene.traverseVisible(f) };
   const first = new MeshDepthMaterial({ side: DoubleSide }); // three.js draws the first shadow of each new thing itself, and gives its own material the picture of the thing
   const kind = (o, m) => { const g = o.geometry, a = g?.attributes ?? {}; return `${m.id} ${o.isSkinnedMesh ? 's' : o.isBatchedMesh ? 'b' + !!o._colorsTexture : o.isInstancedMesh ? 'i' + !!o.instanceColor + !!o.morphTexture : 'p'} ${a.color?.itemSize === 4} ${!!a.tangent} ${!!a.uv1} ${!!m.map} ${m.side} ${m.byDay}`; }; // byDay: a thing that comes at night needs the shader of the night
-  // late: only hidden things use it so far. Ride does not wait for those; rest() makes them right after
+  // late: only things that the rider does not see use it so far (hidden, or like the rider's own suit from the saddle only in the shadow map). Ride does not wait for those; rest() makes them right after
   function add(object, material, target, hidden) { const k = kind(object, material) + (target === dark); if (seen.has(k)) { if (!hidden && late.has(k)) { line.push(late.get(k)); late.delete(k); } return; } seen.add(k); const job = { object, material, target, how: target === dark && { side: material.side, map: material.map, alphaMap: material.alphaMap } }; if (hidden) late.set(k, job); else line.push(job); }
   function caster(o, m) { // the same choice as depth() in flat.js: plain things need their picture only when it cuts holes, and their shader knows the pieces of the big lists
     const side = m.shadowSide ?? CAST[m.side], own = o.customDepthMaterial, holes = own || m.alphaTest > 0, map = holes ? m.map ?? null : null, alpha = holes ? m.alphaMap ?? null : null; let d = own;
@@ -33,7 +33,7 @@ export function shaderMaker(renderer, scene, camera) {
     d.side = side; d.map = map; d.alphaMap = alpha; return d;
   }
   function look(o, hidden, all) {
-    hidden ||= !all && !o.visible; if (o.material && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { add(o, m, scene, hidden); if (o.castShadow && o.isMesh) { add(o, caster(o, m), dark, hidden); if (m.map && m.side === DoubleSide && !(m.alphaTest > 0) && !o.customDepthMaterial && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh) { first.map = m.map; add(o, first, dark, hidden); } } }
+    hidden ||= !all && !o.visible; if (o.material && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { add(o, m, scene, hidden || !o.layers.test(camera.layers)); if (o.castShadow && o.isMesh) { add(o, caster(o, m), dark, hidden); if (m.map && m.side === DoubleSide && !(m.alphaTest > 0) && !o.customDepthMaterial && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh) { first.map = m.map; add(o, first, dark, hidden); } } }
     for (const c of o.children) look(c, hidden, all);
   }
   function want(root) { look(root, false); go(); }
