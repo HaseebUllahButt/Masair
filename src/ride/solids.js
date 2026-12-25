@@ -98,10 +98,12 @@ export class World {
   }
   done(j) { this.job = null; for (const l of this.close === this.jobs ? [this.jobs] : [this.jobs, this.close]) { const i = l.indexOf(j); if (i >= 0) l.splice(i, 1); } }
   /** the levels of the road under a piece, so that high floors are skipped at once */
-  levels(j) { let lo = 1e9, hi = -1e9; if (j.r > 300) { for (const q of this.wide.values()) if (q[2] < j.x + j.r && q[2] + 64 > j.x - j.r && q[3] < j.z + j.r && q[3] + 64 > j.z - j.r) { if (q[0] < lo) lo = q[0]; if (q[1] > hi) hi = q[1]; } } else {
+  levels(j) { let lo = 1e9, hi = -1e9; if (j.r > 300) { for (const q of this.wide.values()) if (q[2] < j.x + j.r && q[2] + 64 > j.x - j.r && q[3] < j.z + j.r && q[3] + 64 > j.z - j.r) { if (q[0] < lo) lo = q[0]; if (q[1] > hi) hi = q[1]; } } else if (this.nearRoad(j)) {
       const a0 = j.a0 = Math.floor((j.x - j.r) / 4), b0 = j.b0 = Math.floor((j.z - j.r) / 4), na = j.na = Math.floor((j.x + j.r) / 4) - a0 + 1, nb = j.nb = Math.floor((j.z + j.r) / 4) - b0 + 1, G = j.grid = new Float64Array(na * nb * 2); // lowest and highest road level of each square, for a quick look by number
       for (let a = 0, o = 0; a < na; a++) for (let b = 0; b < nb; b++, o += 2) { const q = this.zone.get(key(a0 + a, b0 + b)); if (q) { G[o] = q[0] - 1.5; G[o + 1] = q[1] + 5; if (q[0] < lo) lo = q[0]; if (q[1] > hi) hi = q[1]; } else { G[o] = 1e9; G[o + 1] = -1e9; } }
     } j.lo = lo - 1.5; j.hi = hi + 5; }
+  /** is there any road in the 64 m squares under the piece? Most pieces stand behind the first row of houses: they are done with this look */
+  nearRoad(j) { for (let a = Math.floor((j.x - j.r) / 64); a <= (j.x + j.r) / 64; a++) for (let b = Math.floor((j.z - j.r) / 64); b <= (j.z + j.r) / 64; b++) if (this.wide.has(key(a, b))) return true; return false; }
   /** does the road come near this square, between these heights? */
   touches(j, a, b, y0, y1) { const G = j.grid, i = a - j.a0, k = b - j.b0; if (G && i >= 0 && k >= 0 && i < j.na && k < j.nb) { const o = (i * j.nb + k) * 2; return y1 > G[o] && y0 < G[o + 1]; } const q = this.zone.get(key(a, b)); return !!q && y1 > q[0] - 1.5 && y0 < q[1] + 5; }
   /** how much is still waiting close to the rider */
