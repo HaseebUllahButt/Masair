@@ -47,7 +47,7 @@ export function shortLane(renderer) {
     const m = g.morphAttributes; if (m.position || m.normal || m.color || g.isInstancedBufferGeometry || !theirs) return;
     const ix = g.index; let type = 0, size = 1;
     if (ix) { if (ix.isGLBufferAttribute) { type = ix.type; size = ix.elementSize; } else { size = ix.array?.BYTES_PER_ELEMENT ?? ix.bytes; /* freed after the upload: city/material.js noted it */ type = size === 4 ? gl.UNSIGNED_INT : size === 2 ? gl.UNSIGNED_SHORT : 0; if (!type) return; } }
-    const names = [], lists = [], used = prog.getAttributes(); for (const n in used) if (used[n].location >= 0) { const a = g.attributes[n]; if (a) { names.push(n); lists.push(a); } else if (n !== 'instanceMatrix' && n !== 'instanceColor') return; }
+    const names = [], lists = [], used = prog.getAttributes(); for (const n in used) if (used[n].location >= 0) { const a = g.attributes[n]; if (a) { names.push(n); lists.push(a); } else if (n !== 'instanceMatrix' && n !== 'instanceColor' && n !== 'aSlot') return; }
     if (!holder.lane) { holder.lane = []; if (!holder.laneOut) { holder.laneOut = true; holder.addEventListener('dispose', forget); } }
     const e = { prog, vao: theirs, g, ix, type, size, names, lists, im: object.instanceMatrix, ic: object.instanceColor, extra: extra(g), dead: false }, i = holder.lane.findIndex(q => q.prog === prog); sources(object, g); if (i < 0) holder.lane.push(e); else { holder.lane[i].dead = true; holder.lane[i] = e; }
   }
@@ -186,6 +186,22 @@ export function shortLane(renderer) {
   }
   const ready = (R, m, scene) => R.live && R.version === m.version && R.epoch === stats.epoch && R.uniforms === R.p.uniforms && !m.uniformsNeedUpdate && (!slots || slots.moved === R.moved) && (scene === null || (R.fog === scene.fog || !m.fog) && (R.sky === scene.environment || m.isShaderMaterial)) && same(R) && pictures(R);
   stats.kindOf = kindOf;
+  // ---- all waiting pieces of one page (pool.js) with one call ----
+  const recipeOf = (m, x, alone) => { const l = recipes.get(m); if (l !== undefined) for (let i = 0; i < l.length; i++) { const R = l[i]; if (R.k === 0 && R.extra === x && R.alone === alone) return R; } return null; };
+  stats.pile = (q, m, camera, scene, shadowed_) => {
+    const { stand, shape, starts, counts, who, n } = q, x = 0; let i = 0; stand.receiveShadow = shadowed_;
+    if (!(m === mat && camera === cam && kind === 0 && more === x && !turned && shadowed_ === lit && m.version === version && m.side === side && info.render.frame === frame && !m.uniformsNeedUpdate && prog !== null && prog.lanePieces)) {
+      let R = null; for (; i <= n; i++) { // until the material has a recipe the pieces go three.js's own way, one by one
+        R = recipeOf(m, x, scene === null); if (R !== null && ready(R, m, scene)) { R.prog.lanePieces ??= (u => u.pieces && u.pieceV ? { on: u.pieces, V: u.pieceV, W: u.pieceW, page: null, news: -1 } : null)(R.map); if (R.prog.lanePieces) break; } R = null; if (i === n) return;
+        const k = who[i] * 4, e = stand.matrixWorld.elements; e[12] = q.at[k]; e[13] = q.at[k + 1]; e[14] = q.at[k + 2]; shape.drawRange.start = starts[i] / 4; shape.drawRange.count = counts[i]; stand.modelViewMatrix.multiplyMatrices(V, stand.matrixWorld); stand.normalMatrix.getNormalMatrix(stand.modelViewMatrix); sentN = null; renderer.renderBufferDirect(camera, scene, shape, m, stand, null); shape.drawRange.count = 0;
+      }
+      if (i === n) return; prog = R.prog; cook(R, camera, scene, m, stand); state.setMaterial(m, false); view = R.map.modelViewMatrix; normal = R.map.normalMatrix; model = R.map.modelMatrix; cam = camera; mat = m; version = m.version; side = m.side; kind = 0; lit = shadowed_; frame = info.render.frame; turned = false; more = x;
+    }
+    const u = prog.lanePieces; let top = 0, all = 0; for (let k = i; k < n; k++) { if (who[k] > top) top = who[k]; all += counts[k]; }
+    gl.uniform1f(u.on.addr, 1); gl.uniform4fv(u.V.addr, q.V, 0, top * 4 + 4); if (u.W && (u.page !== q || u.news !== q.news)) { u.page = q; u.news = q.news; gl.uniform4fv(u.W.addr, q.W); } if (normal && sentN !== normal) { normal.setValue(gl, N); sentN = normal; }
+    const t = q.table(prog, bind); if (bound !== t) { bind(t); bound = t; }
+    if (multi) multi.multiDrawElementsWEBGL(gl.TRIANGLES, counts, i, gl.UNSIGNED_INT, starts, i, n - i); else for (let k = i; k < n; k++) gl.drawElements(gl.TRIANGLES, counts[k], gl.UNSIGNED_INT, starts[k]); info.update(all, gl.TRIANGLES, 1); stats.short += n - i; gl.uniform1f(u.on.addr, 0);
+  };
   /** calm: no shape got other lists since the notes were made */
   stats.draw = (e, s, o, m, camera, scene, shifted, calm) => {
     const g = e.g, range = g.drawRange, rec = s.rec; if (range.count === 0) { stats.empty++; return; }

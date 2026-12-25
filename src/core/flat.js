@@ -6,6 +6,7 @@
 // shape. When three.js comes to a leader, this file draws its lists. ?flat=0 turns it off.
 import { Mesh, BufferGeometry, BufferAttribute, BatchedMesh, DataTexture, Sphere, MeshBasicMaterial, MeshDepthMaterial, Material, Object3D, Frustum, Matrix4, Matrix3, FrontSide, BackSide, DoubleSide } from 'three';
 import { news } from './lane.js';
+import { forPieces, knowsPieces, withPieces } from './pool.js';
 
 // Who came, who left, which shape got another list: told by the objects themselves
 let shapes = 0; const moves = [], other = new Set(); let listen = false;
@@ -15,14 +16,14 @@ const P = Object3D.prototype, SIDE = { [FrontSide]: BackSide, [BackSide]: FrontS
 
 class Item {
   constructor(o, up) {
-    this.o = o; this.up = up; this.g = o.geometry; this.m = o.material; this.many = !!o.isInstancedMesh; this.skin = !!o.isSkinnedMesh; this.batch = !!o.isBatchedMesh; this.z = 0; this.known = false; this.shade = null; this.d = 0; this.k = -1; this.eye = { rec: null, R: null }; this.dark = { rec: null, R: null };
+    this.o = o; this.up = up; this.g = o.geometry; this.m = o.material; this.many = !!o.isInstancedMesh; this.skin = !!o.isSkinnedMesh; this.batch = !!o.isBatchedMesh; this.z = 0; this.known = false; this.h = null; /* its part of a page, pool.js */ this.shade = null; this.d = 0; this.k = -1; this.eye = { rec: null, R: null }; this.dark = { rec: null, R: null };
     this.box = Object.hasOwn(o, 'intersectsFrustum'); this.b = this.box ? o.intersectsFrustum({ intersectsBox: b => b }) : null; if (this.b && !this.b.isBox3) this.b = null; this.own = this.batch && !!o.perObjectFrustumCulled && !o.customSort && o.onBeforeRender === BatchedMesh.prototype.onBeforeRender && o.onBeforeShadow === BatchedMesh.prototype.onBeforeShadow; this.views = null; this.before = !this.own && o.onBeforeRender !== P.onBeforeRender; this.after = o.onAfterRender !== P.onAfterRender; this.shadeIn = !this.own && o.onBeforeShadow !== P.onBeforeShadow; this.shadeOut = o.onAfterShadow !== P.onAfterShadow;
   }
 }
 
 export class Flat {
   constructor(ctx) {
-    const r = this.r = ctx.renderer, scene = this.scene = ctx.scene; this.ctx = ctx; this.lane = ctx.lane; this.on = !!ctx.lane && !/[?&]flat=0/.test(globalThis.location?.search ?? ''); this.again = true; this.seen = this.dead = 0; this.gone = 0; this.at = new Map(); this.where = new Set(); listen = this.on; this.items = []; this.rest = []; this.groups = []; this.ups = []; this.shown = []; this.early = []; this.late = []; this.casters = []; this.stage = []; this.queue = []; this.shapes = new WeakMap(); this.shades = new Map(); this.n = 0; this.busy = false; this.leave = null; this.mark = null; /* look/sun.js: is told each thing that goes into a shadow map */ news.listen = this.on;
+    const r = this.r = ctx.renderer, scene = this.scene = ctx.scene; this.ctx = ctx; this.lane = ctx.lane; this.on = !!ctx.lane && !/[?&]flat=0/.test(globalThis.location?.search ?? ''); this.again = true; this.seen = this.dead = 0; this.gone = 0; this.at = new Map(); this.where = new Set(); listen = this.on; this.items = []; this.rest = []; this.groups = []; this.ups = []; this.shown = []; this.early = []; this.late = []; this.casters = []; this.stage = []; this.queue = []; this.piles = []; this.pm = this.pc = this.ps = null; this.pl = false; this.shapes = new WeakMap(); this.shades = new Map(); this.n = 0; this.busy = false; this.leave = null; this.mark = null; /* look/sun.js: is told each thing that goes into a shadow map */ news.listen = this.on;
     const lead = order => { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(9), 3)); g.setDrawRange(0, 0); const m = new Mesh(g, new MeshBasicMaterial()); m.name = 'leader'; m.frustumCulled = false; m.renderOrder = order; m.layers.mask = -1; m.matrixAutoUpdate = false; return m; };
     this.a = lead(-1e9); this.b = lead(LATE); this.c = lead(-1e9); this.c.material.transparent = true; this.clear = []; this.row = []; this.c.onBeforeRender = (_, s, c) => this.glass(c); this.a.castShadow = true; this.a.onBeforeRender = (_, s, c) => this.pass(this.early, c); this.b.onBeforeRender = (_, s, c) => this.pass(this.late, c); this.a.onBeforeShadow = (_, o, c, light) => this.shade(light, c);
     const render = r.wholeWay ??= r.render; r.render = (s, c) => { if (s !== scene || !this.on || this.busy || s.overrideMaterial) return render.call(r, s, c); this.open(c); const all = scene.children, auto = scene.matrixWorldAutoUpdate; scene.children = this.stage; scene.matrixWorldAutoUpdate = false; this.busy = true; try { render.call(r, s, c); } finally { scene.children = all; scene.matrixWorldAutoUpdate = auto; this.busy = false; } };
@@ -40,7 +41,7 @@ export class Flat {
     for (const c of o.children) this.walk(c, me, fresh, old);
   }
   /** has its shape still the same lists? */
-  look2(i) { const n = Object.values(i.g.attributes); if (n.length !== i.n0 || n.some((q, k) => q !== i.n1[k])) { i.known = false; i.eye.rec = i.dark.rec = null; } }
+  look2(i) { const n = Object.values(i.g.attributes); if (n.length !== i.n0 || n.some((q, k) => q !== i.n1[k])) { i.known = false; i.h = null; i.eye.rec = i.dark.rec = null; } }
   /** after something was added or removed: only these things */
   change() {
     if (other.size) { for (const i of this.items) if (i.known && other.has(i.g)) this.look2(i); other.clear(); } if (!moves.length) return;
@@ -80,12 +81,23 @@ export class Flat {
     for (let i = 0; i < items.length; i++) {
       const e = items[i], o = e.o; if (!o.visible) continue; const same = o.geometry === e.g && o.material === e.m; if (same && e.known && !all && !e.skin && (i & 7) !== part) continue; if (e.up >= 0 && !shown[e.up]) continue;
       if (!same) { this.again = true; e.known = false; stage.push(this.twin(o)); continue; } if (o.castShadow !== e.casts || o.renderOrder !== e.order || e.m.transparent !== e.clear || e.m.side !== e.side) mixed = true;
+      if (e.h !== null || !e.known && (e.h = this.piece(e)) !== null) { e.known = true; e.k = 0; const q = e.h.page; if (!q.known) { q.known = true; stage.push(q.stand); } continue; }
       if ((e.many ? o : e.g).lane === undefined) { e.known = false; stage.push(this.twin(o)); continue; }
       if (!e.known) { e.known = true; e.k = lane.kindOf(o); e.n1 = Object.values(e.g.attributes); e.n0 = e.n1.length; }
       if (e.skin) { const S = o.skeleton; if (S.boneTexture === null) S.computeBoneTexture(); if (S.flat !== this.n) { S.flat = this.n; S.update(); } }
     }
     if (mixed) this.sort();
   }
+  /** does it lie in a page, with a shader that can draw pages? */
+  piece(e) { const h = e.g.userData.pool; return h && !h.gone && !e.many && !e.skin && !e.batch && knowsPieces(e.m) && this.moved(e.o) ? h : null; }
+  /** a piece waits until all of its material are there */
+  pile(e, m, lit, v) {
+    const h = e.h, q = h.page, R = e.g.drawRange; if (R.count === 0) return; if (this.pm !== m || this.pl !== lit) { this.pour(); this.pm = m; this.pl = lit; } if (q.n === 0) this.piles.push(q);
+    const w = e.o.matrixWorld.elements, x = w[12], y = w[13], z = w[14], k = h.slot * 4, { V, W } = q; V[k] = v[0] * x + v[4] * y + v[8] * z + v[12]; V[k + 1] = v[1] * x + v[5] * y + v[9] * z + v[13]; V[k + 2] = v[2] * x + v[6] * y + v[10] * z + v[14];
+    if (h.x !== x || h.y !== y || h.z !== z) { h.x = x; h.y = y; h.z = z; q.at[k] = W[k] = x; q.at[k + 1] = W[k + 1] = y; q.at[k + 2] = W[k + 2] = z; q.news++; } q.starts[q.n] = R.start * 4; q.counts[q.n] = R.count; q.who[q.n++] = h.slot;
+  }
+  /** draws what waits */
+  pour() { const l = this.piles; if (!l.length) return; for (let i = 0; i < l.length; i++) { this.lane.pile(l[i], this.pm, this.pc, this.ps, this.pl); l[i].n = 0; } l.length = 0; }
   /** six planes of what a camera sees, as plain numbers */
   look(camera) { M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); F.setFromProjectionMatrix(M, camera.coordinateSystem, camera.reversedDepth); for (let i = 0; i < 6; i++) { const p = F.planes[i]; W[i * 4] = p.normal.x; W[i * 4 + 1] = p.normal.y; W[i * 4 + 2] = p.normal.z; W[i * 4 + 3] = p.constant; } N.getNormalMatrix(camera.matrixWorldInverse); }
   inside(e) {
@@ -115,24 +127,26 @@ export class Flat {
     row.sort((a, b) => a.o.renderOrder - b.o.renderOrder || b.z - a.z || a.o.id - b.o.id); this.pass(row, camera);
   }
   pass(list, camera) {
-    const { r, scene, shown, lane } = this, mask = camera.layers.mask; this.look(camera); lane.begin(camera, N);
+    const { r, scene, shown, lane } = this, mask = camera.layers.mask, v = camera.matrixWorldInverse.elements; this.look(camera); lane.begin(camera, N); this.pc = camera; this.ps = scene;
     for (let i = 0; i < list.length; i++) {
       const e = list[i], o = e.o; if (!e.known || !o.visible || e.up >= 0 && !shown[e.up] || !(o.layers.mask & mask) || !e.m.visible || e.many && !o.count && !e.before || !this.inside(e)) continue;
-      if (this.leave !== null && this.leave(e, camera)) continue; if (e.own && !this.several(e, camera, camera.name)) continue; if (e.before) o.onBeforeRender(r, scene, camera, e.g, e.m, null); lane.draw(e, e.eye, o, e.m, camera, scene, this.moved(o), this.seen === shapes); if (e.after) o.onAfterRender(r, scene, camera, e.g, e.m, null);
+      if (this.leave !== null && this.leave(e, camera)) continue; if (e.own && !this.several(e, camera, camera.name)) continue; if (e.before) o.onBeforeRender(r, scene, camera, e.g, e.m, null); if (e.h !== null) this.pile(e, e.m, o.receiveShadow, v); else { if (this.piles.length) this.pour(); lane.draw(e, e.eye, o, e.m, camera, scene, this.moved(o), this.seen === shapes); } if (e.after) o.onAfterRender(r, scene, camera, e.g, e.m, null);
     }
+    this.pour();
   }
   /** what is drawn into a shadow map: the same choice as in three.js. Each mix of settings keeps its own material, so none is changed back and forth */
   depth(e) {
     const { o, m } = e, c = o.customDepthMaterial, side = m.shadowSide ?? SIDE[m.side], n = e.shade; if (n !== null && n.c === c && n.side === side && n.map === m.map && n.alpha === m.alphaMap && n.test === m.alphaTest) return n.d;
     const cut = m.alphaTest > 0 && !!(m.map || m.alphaMap), map = cut || c ? m.map ?? null : null, alpha = cut || c ? m.alphaMap ?? null : null, key = [c?.id, side, map?.id, alpha?.id, m.alphaTest].join(); let d = this.shades.get(key);
-    if (!d) { const own = c && (c.onBeforeCompile !== Material.prototype.onBeforeCompile || c.isShaderMaterial); d = !c ? new MeshDepthMaterial() : own || !this.shades.has(c) ? c : c.clone(); if (!c) d.name = 'shade'; else this.shades.set(c, c); d.side = side; d.map = map; d.alphaMap = alpha; d.alphaTest = m.alphaTest; if (own) return d; this.shades.set(key, d); }
+    if (!d) { const own = c && (c.onBeforeCompile !== Material.prototype.onBeforeCompile || c.isShaderMaterial); d = !c ? forPieces(new MeshDepthMaterial()) : own || !this.shades.has(c) ? c : c.clone(); if (!c) { d.name = 'shade'; d.onBeforeCompile = withPieces; } else this.shades.set(c, c); d.side = side; d.map = map; d.alphaMap = alpha; d.alphaTest = m.alphaTest; if (own) return d; this.shades.set(key, d); }
     e.shade = { c, side, map: m.map, alpha: m.alphaMap, test: m.alphaTest, d }; return d;
   }
   shade(light, eye) {
-    const { r, shown, casters, lane } = this, mask = light.layers.mask > 1 ? light.layers.mask : eye.layers.mask; this.look(light); lane.begin(light, N);
+    const { r, shown, casters, lane } = this, mask = light.layers.mask > 1 ? light.layers.mask : eye.layers.mask, v = light.matrixWorldInverse.elements; this.look(light); lane.begin(light, N); this.pc = light; this.ps = null;
     for (let i = 0; i < casters.length; i++) {
       const e = casters[i], o = e.o; if (!e.known || !o.castShadow || !o.visible || e.up >= 0 && !shown[e.up] || !(o.layers.mask & mask) || !e.m.visible || !this.inside(e)) continue; const d = this.depth(e); if (this.mark !== null) this.mark(o, light);
-      if (e.own && !this.several(e, light, 'shade')) continue; if (e.shadeIn) o.onBeforeShadow(r, o, eye, light, e.g, d, null); lane.draw(e, e.dark, o, d, light, null, this.moved(o), this.seen === shapes); if (e.shadeOut) o.onAfterShadow(r, o, eye, light, e.g, d, null);
+      if (e.own && !this.several(e, light, 'shade')) continue; if (e.shadeIn) o.onBeforeShadow(r, o, eye, light, e.g, d, null); if (e.h !== null) this.pile(e, d, o.receiveShadow, v); else { if (this.piles.length) this.pour(); lane.draw(e, e.dark, o, d, light, null, this.moved(o), this.seen === shapes); } if (e.shadeOut) o.onAfterShadow(r, o, eye, light, e.g, d, null);
     }
+    this.pour();
   }
 }

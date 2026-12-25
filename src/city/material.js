@@ -1,4 +1,5 @@
 // The one material that draws the whole city: a stack of wall textures, the sign sheet, baked shade, soft glow.
+import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
 import { picture, stack } from '../core/pictures.js';
 import { twoVersions } from '../look/shared.js';
@@ -24,7 +25,7 @@ export async function cityMaterial(ctx) {
   const [walls, bumps, letters, marks, boards, sheet] = await Promise.all([cut(dir + 'walls_c', size, true, ctx.renderer), cut(dir + 'walls_n', 256, false, ctx.renderer), flat(dir + 'letters', ctx.renderer), flat(dir + 'marks', ctx.renderer), flat(dir + 'boards', ctx.renderer, true), fetch(root + 'city/sheet.json').then(r => r.json())]);
   const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uLetters: { value: letters }, uMarks: { value: marks }, uBoards: { value: boards }, uInks: { value: inks(sheet.rects) }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
-  m.onBeforeCompile = s => {
+  forPieces(m).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, u);
     // vA = [texture place, shade, own light]   vB = [layer or number of the sign, 0 wall 1 sign 2 painted advert, light at night, kind of that light]
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -94,7 +95,7 @@ const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0
 /** draws nothing but depth: near walls go first, so that rooms and walls behind them are never painted */
 export function depthFirst(city) {
   const m = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); m.name = 'city depth'; m.customProgramCacheKey = () => 'pindi-city-first';
-  m.onBeforeCompile = s => { s.uniforms.uTime = city.userData.uniforms.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n attribute vec4 aux; uniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 key = aux; ' + SWAY); };
+  forPieces(m).onBeforeCompile = s => { withPieces(s); s.uniforms.uTime = city.userData.uniforms.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n attribute vec4 aux; uniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 key = aux; ' + SWAY); };
   return m;
 }
 /** all wires: bands that always face the eye and are never thinner than a pixel. What is too thin for that turns see-through instead */

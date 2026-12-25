@@ -8,14 +8,15 @@ export function stream(ctx) {
   const feed = new Feed(ctx.renderer);
   let frame = -1, left;
   return ctx.staticFeed = {
-    send(g, flush = false) {
+    /** together: a standing piece of the ground, it may lie in a page with others (pool.js) */
+    send(g, flush = false, together = false) {
       if (g.userData.buffers) return true;
       const now = ctx.renderer.info.render.frame;
       if (frame !== now) { frame = now; left = 320 * 1024; }
       // A teleport can call settle without rendering another frame.
-      if (flush) return feed.send(g, Infinity) >= 0;
+      if (flush) return feed.send(g, Infinity, together) >= 0;
       if (left <= 0) return false;
-      left = feed.send(g, left);
+      left = feed.send(g, left, together);
       return left >= 0;
     },
     drop(g) { feed.drop(g); },
