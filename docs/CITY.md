@@ -114,6 +114,13 @@ vans, dust, rubble and drains. `BARE` in `sides.js` lists the ground that is ope
 there. `DONE` lists the finished stretches in metres of the north line; nothing is planned outside them.
 A thing that the rider can never see keeps its ground but is not drawn.
 
+Some `BARE` zones say more. `wood` = the part of the places, 7 m apart, that get a simple tree (`big`: 10 m apart, for
+woods far from the road; `small`: bushes; `high`: on a trunk, so that one can look below). `grass` lays soft patches of grass and
+earth. `off` keeps so many metres free beside the ramps and allows no garden walls. A simple tree has about 36 triangles far away and
+220 beside the road; a street tree has many more. `LEH`, `PATHS`, `GRAVES` and `CRICKET` hold the river at Moti Mahal, the
+footpaths, the graveyard at north 2568 and the men on the lawn of Liaquat Bagh. A roof that the rider sees from a bridge
+gets a stair head, a tank, washing or sun panels (`topping`). All places were read by eye from pictures taken from above; heights are guesses.
+
 Before a commit: `check.mjs` (part 3b tests each entry alone: in its own space, in nobody else's, not in a road),
 `windows.mjs --part=1/4`, `known.mjs` when a place of `known.js` can move, then `start.mjs`.
 
