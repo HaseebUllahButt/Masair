@@ -33,10 +33,10 @@ for (const r of net.ribs) {
   } else if (r.chunk) roads[r.id] = [r.w, r.pts.map(([x,y,z]) => [x,z])];
 }
 // Modelled places whose street is not open yet are not in the game's own claims. Keep their ground free too.
-const {default: waiting} = await import('../../../src/landmarks/town/waiting.js'), {solidsOf} = await import('../../../src/city/spots.js');
+const {default: waiting} = await import('../../../src/landmarks/town/waiting.js'), {solidsOf} = await import('../../../src/city/spots.js'), {facing} = await import('../../../src/city/spots.js');
 for (const m of waiting) {
   if (claims.all.some(c => c.own === m.id)) continue;
-  const a = m.at.heading*Math.PI/180, nx = Math.sin(a), nz = -Math.cos(a), rx = -nz, rz = nx;
+  const {rx,rz,nx,nz} = facing(m.at.heading);
   const add = ([u0,u1,d0,d1],tag) => claims.all.push({tag, own: m.id,
     poly: [[u0,d0],[u1,d0],[u1,d1],[u0,d1]].map(([u,d]) => [m.at.x+rx*u+nx*d, m.at.z+rz*u+nz*d])});
   for (const s of solidsOf(m)) add(s.box, 'landmark');
