@@ -13,6 +13,10 @@ export function shortLane(renderer) {
   // Which list of shapes (vertex array) the card has now, and which one three.js believes it has.
   const bind = gl.bindVertexArray.bind(gl); let bound = null, theirs = null;
   gl.bindVertexArray = v => { bound = theirs = v; bind(v); };
+  // a freed shape: the card lets go of its list by itself, so nobody may ask for it again
+  const drop = gl.deleteVertexArray.bind(gl); gl.deleteVertexArray = v => { if (v === bound) bound = null; if (v === theirs) theirs = null; drop(v); };
+  // who asks for the list of now wants to put it back later (city/feed.js): that is the one three.js believes in, not one of this short way
+  const ask = gl.getParameter.bind(gl); gl.getParameter = q => q === gl.VERTEX_ARRAY_BINDING ? theirs : ask(q);
   // a place changes with every draw: send it without three's comparison, and spoil three's memory of it so that its own way sends it again
   const f16 = new Float32Array(16), place = (u, m) => { const e = m.elements; for (let i = 0; i < 16; i++) f16[i] = e[i]; u.cache[0] = NaN; gl.uniformMatrix4fv(u.addr, false, f16); };
   const slots = fixedSlots(renderer), stats = { slots, on: true, short: 0, long: 0, empty: 0 };
