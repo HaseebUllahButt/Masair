@@ -1,6 +1,6 @@
 import { bus } from './vehicle.js';
 import * as T from 'three';
-import { kit, V } from './kit.js';
+import { kit, V, registerStationLamps } from './kit.js';
 
 const warm = 0xe4dfd1, steel = 0xe1e5df, ruby = 0xc52735;
 const soot = 0x867e6f, seam = 0x635f57, zinc = 0x838982;
@@ -173,7 +173,7 @@ function joints(k,at,idx) {
 // without advancing its sent-set three times. Standalone callers use full detail.
 export function buildMetro(map,ctx){
   if(!ctx)return buildLevel(map,ctx,0); // The viewer recentres its sample after construction.
-  if(!ctx?.include)return freezeMetro(buildLevel(map,ctx,0));
+  if(!ctx.include)return freezeMetro(buildLevel(map,ctx,0),ctx);
   const enabled=new Map();
   const include=(key,...a)=>{
     if(!enabled.has(key))enabled.set(key,ctx.include(key,...a));
@@ -204,12 +204,16 @@ export function buildMetro(map,ctx){
       group.add(section);
     }
   }
-  return freezeMetro(group);
+  return freezeMetro(group,ctx);
 }
 
-function freezeMetro(group){
+function freezeMetro(group,ctx){
   group.updateMatrixWorld(true);
-  group.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});
+  group.traverse(o=>{
+    o.matrixAutoUpdate=false;
+    o.matrixWorldAutoUpdate=false;
+    if(o.isMesh)registerStationLamps(ctx,o);
+  });
   return group;
 }
 
@@ -217,7 +221,7 @@ function freezeMetro(group){
 // and remap shared vertices instead of expanding every triangle into three.
 function splitUpload(section,mesh){
   const g=mesh.geometry;
-  if(mesh.name==='body'||mesh.name==='glass'||mesh.name==='stationGlass')g.deleteAttribute('uv');
+  if(mesh.name==='body'||mesh.name==='glass'||mesh.name==='stationGlass'||mesh.name==='tintedStationGlass')g.deleteAttribute('uv');
   const stride=Object.values(g.attributes).reduce((n,a)=>n+a.itemSize*a.array.BYTES_PER_ELEMENT,0);
   if(g.attributes.position.count*stride+g.index.count*2<=315000)return;
   section.remove(mesh);
@@ -474,6 +478,13 @@ function saddarLetters(k) {
 
 // Use the mapped stair reservation from the back of the lift to the last tile.
 // The platform and top landing are 9.60 above the station model's local datum.
+function stationTube(k,board,x,y,z,width){
+  const g=new T.BoxGeometry(width,.087,.16).translate(x,y,z);
+  g.attributes.uv.array.fill(.012);
+  g.attributes.uv.setX(0,.018);
+  k.geo(g,0xffe5a7,['sign',...board].join('|'));
+}
+
 function accessHall(k,entry,s,glass,board,lod){
   const {box,quad,rod,sign}=k;
   const [x,z,width,rise,landingRise,ground]=entry;
@@ -485,11 +496,7 @@ function accessHall(k,entry,s,glass,board,lod){
   const plate=(u,w,a,b,y,h,col,key)=>quad([u-w/2,y,a],[u+w/2,y,a],[u+w/2,h,b],[u-w/2,h,b],col,key);
   const label=(u,y,d,w,h)=>sign(u,y,d,w,h,...board);
   // The white patch in the sign atlas also lights the entrance and bridge.
-  const tube=(u,y,d,w)=>{
-    const g=new T.BoxGeometry(w,.055,.115).translate(u,y,d);
-    g.attributes.uv.array.fill(.012);
-    k.geo(g,0xffebb5,['sign',...board].join('|'));
-  };
+  const tube=(u,y,d,w)=>stationTube(k,board,u,y,d,w);
   const heightAt=(u,d)=>ground?ground(u,d):floor-.09;
   const nose=end-1.35, split=(nose+top)/2;
   const path=[[end,floor],[nose,floor],[split+.66,mid],[split-.66,mid],[top,crest]];
@@ -592,16 +599,27 @@ function accessHall(k,entry,s,glass,board,lod){
         }
       }
     }
-    if(!lod&&j%2===0)tube(x,cross-.14,d,1.28);
+    if(!lod)tube(x,cross-.16,d,2*half-.4);
   }
   // A sunk plinth closes the underside and joins the pedestrian side at grade.
   box(x,floor-.21,end-.65,2*half,.41,1.52,0xb6aea2,0,pier);
   box(x,floor-.16,end+.47,half*2,.28,.83,tile,0,pier);
   box(x,floor+2.91,end,half*2+.15,.38,.29,red,.028);
   if(!lod){
-    for(const t of [-1,1])box(x+t*(half-.085),floor+1.39,end,.169,2.77,.21,red,.017);
+    for(const t of [-1,1]){
+      const u=x+t*(half-.085);
+      const profile=[[-.085,-.105],[-.085,.085],[-.065,.105],[.065,.105],[.085,.085],[.085,-.105]];
+      const p=(i,h)=>[u+profile[i][0],floor+h,end+profile[i][1]];
+      for(let i=0;i<5;i++)quad(p(i,0),p(i,2.77),p(i+1,2.77),p(i+1,0),red);
+    }
     for(let j=0;j<4;j++)box(x,floor+.004,end-.3*j,half*2-.13,.008,.012,soot);
-    for(const t of [-1,1])box(x+t*(half-.085),floor+.04,end+.48,.15,.16,.82,0xd1c7bb,.019,pier);
+    for(const t of [-1,1]){
+      const u=x+t*(half-.085);
+      const rim=[[-.075,-.04],[-.075,.10],[-.055,.12],[.055,.12],[.075,.10],[.075,-.04]];
+      const p=(i,d)=>[u+rim[i][0],floor+rim[i][1],end+d];
+      for(let i=0;i<5;i++)quad(p(i,.07),p(i,.89),p(i+1,.89),p(i+1,.07),warm,pier);
+      for(const d of [.07,.89])for(const i of [1,3])quad(p(0,d),p(i,d),p(i+1,d),p(i+2,d),warm,pier);
+    }
     box(x,floor+.01,end-.12,half*2-.38,.018,.13,trim);
     label(x,floor+2.72,end+.17,2*half-.1,.64);
     tube(x,floor+2.37,end+.08,1.22);
@@ -613,7 +631,7 @@ function accessHall(k,entry,s,glass,board,lod){
   box(center,12.54,z,size,.27,3.12,red);
   const length=Math.abs(x)-7.7;
   for(const t of [-1,1]){
-    const d=z+t*1.46,span=t>0?length-half:size;
+    const d=z+t*1.46,span=t>0?length-half:length-.81;
     const u=7.7+span*.5;
     if(span<=0)continue;
     box(u*s,12.12,d,span,.58,.15,red);
@@ -638,6 +656,7 @@ function accessHall(k,entry,s,glass,board,lod){
   };
   // Glazed return at the outside of the landing, beside the lift.
   face(x+s*half,9.6,z-1.46,top,12.42,0x578499,glass);
+  if(half>.81)box(x+s*(half+.81)/2,11,z-1.46,half-.81,2.85,.14,red);
   box(x+s*half,11,z-.2,.11,2.88,.12,steel);
   box(x,cap,towerZ,1.68,.3,1.7,red);
   if(lod)return;
@@ -672,8 +691,9 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
   const n=[36,18,10][lod], step=length/n, saddar=/Saddar/i.test(name);
   const roof=z=>saddar ? 14.85+1.65*Math.cos(Math.PI*2*z/length) :
     16.45-2.85*Math.cos(2.85*Math.PI*(z/length-.015))-2*z/length;
-  const C=lod===2?'body':'concrete', sixth=/Sixth Road/i.test(name), G=sixth?'glass':'stationGlass';
-  const updated=sixth;
+  const C=lod===2?'body':'concrete', sixth=/Sixth Road/i.test(name), G=sixth?'tintedStationGlass':'stationGlass';
+  // Put the glazed platform screen bases into the less full batch.
+  const screen=access?.length===1 ? C : 'body';
   const board=[name,'میٹرو بس','#103960'];
   const edge=sixth?0x930f29:ruby;
   if(saddar && access && !lod)saddarLetters(k);
@@ -690,10 +710,10 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       box(s*7.86,9.03,0,.08,.14,length,soot);
       for(let z=-length/2+1.8;z<length/2;z+=5.5){
         box(s*6.08,8.18,z,3.43,.60,.49,warm,0,C);
-        box(s*7.83,8.94,z,.05,.89,.045,soot);
+        box(s*7.83,8.94,z,.05,.89,.045,soot,0,screen);
       }
     }
-    if(updated && lod<2){
+    if(lod<2){
       const z=s*length/2,h=roof(z);
       // Leave the two bus lanes clear below the transom.
       const panel=(a,b,y)=>quad([a,y,z],[b,y,z],[b,h-.28,z],[a,h-.28,z],0x386071,G);
@@ -710,18 +730,18 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
         for(const side of [-1,1])box(6*side,9.32,z,3.6,.44,.19,zinc);
       }
     }
-    const entrance=access?.find(([u])=>Math.sign(u)===s);
-    const [offset,z0,width,riseHere,landingRise]=entrance??[s*9.6,-length/2+3,2,rise];
+    const entrance=access ? access.find(([u])=>Math.sign(u)===s) : [s*9.6,-length/2+3,2,rise,rise];
+    const z0=entrance?.[1];
     for(let i=0;i<n;i++){
       const z=i*step-length/2,end=z+step,h=roof(z),j=roof(end);
       const face=(x,y,b,u,v,col,key)=>quad([x*s,y,z],[x*s,b,end],[x*s,v,end],[x*s,u,z],col,key);
-      const door=updated && entrance && lod<2 && z<z0+1.12 && end>z0-1.12;
+      const door=entrance && lod<2 && z<z0+1.12 && end>z0-1.12;
       if(door){
         const a=Math.max(z,z0-1.12),b=Math.min(end,z0+1.12);
         face(7.64,12.34,12.34,h,j,0x46758b,G);
         for(const [l,r] of [[z,a],[b,end]])if(r>l)
           quad([s*7.64,9.54,l],[s*7.64,9.54,r],[s*7.64,12.34,r],[s*7.64,12.34,l],0x386071,G);
-      }else if(updated||lod===2||!entrance||Math.abs(z+step/2-z0)>step*.8)
+      }else
         face(7.64,9.54,9.54,h,j,lod===2?0x415b68:sixth?0x386071:0x1e4053,lod===2?'body':G);
       // Fold the outer lip down over the beam ends. The face slopes away
       // from the low sun, which otherwise puts a gold reflection on each bay.
@@ -740,9 +760,10 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       if(!door)face(7.68,9.52,9.52,10.14,10.14,steel);
       if(!door)face(7.69,11.81,11.81,11.88,11.88,steel);
       face(7.71,h-.87,j-.87,h-.74,j-.74,steel);
-      if(updated)face(8.035,h-.84,j-.84,h-.71,j-.71,0x534b4d);
+      face(8.035,h-.84,j-.84,h-.71,j-.71,0x534b4d);
       if(!door||z<z0-1.12)box(s*7.65,(h+9.45)/2,z,.144,h-9.45,.14,steel);
       if(i%3===0){
+        stationTube(k,board,s*6.18,h-.49,z,2.45);
         box(5.2*s,(h+9.48)/2,z,.24,h-9.48,.24,steel);
         box(s*4,h-.2,z,8,.22,.19,steel);
       }
@@ -756,7 +777,7 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       if(lod)continue;
       face(4.35,9.6,9.6,11,11,0x517482,G);
       face(7.68,13.1,13.1,13.18,13.18,steel);
-      box(4.35*s,10.27,z,.08,1.4,.08,steel);
+      box(4.35*s,10.27,z,.08,1.4,.08,steel,0,screen);
       if(!door)rod([s*7.56,12.1,z],[s*7.56,j-.43,end],.066,steel,4);
       if(i%3===0 && (saddar || Math.abs(z)>=length*.18)){
         box(5.2*s,h+.37,z,.22,1.29,.22,steel);
@@ -764,62 +785,63 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
         rod([s*5.2,h+.85,z],[s*7.91,h-.07,z],.056,steel,4);
       }
     }
-    if(updated){
-      if(lod<2)sign(s*7.86,12.72,0,8,1.36,...board,s*Math.PI/2);
+    if(!access||/Sixth Road|Saddar|Marir Chowk|Liaquat Bagh/i.test(name)){
+      if(lod<2)sign(s*7.86,12.72,Math.abs(z0)<6?9:0,8,1.36,...board,s*Math.PI/2);
       if(entrance)accessHall(k,entrance,s,G,board,lod);
-      continue;
-    }
-    if(lod<2)sign(s*7.86,12.72,0,8,1.36,name,'میٹرو بس','#b42430',s*Math.PI/2);
-    if(access&&!entrance)continue;
-    const size=Math.abs(offset)+width-7.7, center=(offset+s*(width-7.7))/2;
-    box(center,9.3,z0,size,.56,3,0xd3cdbe,0,C);
-    const foot=9-(landingRise??rise)-.4;
-    if(landingRise)box(offset,(9.05+foot)/2,z0,1.2,9.05-foot,1.4,warm,0,C);
-    if(lod===2)continue;
-    // The lift fits the existing landing support. Do not move its footprint.
-    if(landingRise){
-      const tower=saddar?12.75:17.5;
-      box(offset,(foot+tower)/2,z0,1.21,tower-foot,1.42,saddar?ruby:steel);
-      box(offset,tower,z0,1.56,.34,1.74,ruby);
-      for(const t of [-1,1]){
-        box(offset,(foot+tower-.2)/2,z0+t*.72,1.04,tower-.2-foot,.025,0x42606c);
-        if(!lod)for(let y=foot+1;y<tower-.2;y+=1.32)box(offset,y,z0+t*.74,1.17,.058,.04,steel);
+    }else{
+      const [offset,,width,riseHere,landingRise]=entrance??[];
+      if(lod<2)sign(s*7.86,12.72,0,8,1.36,name,'میٹرو بس','#b42430',s*Math.PI/2);
+      if(access&&!entrance)continue;
+      const size=Math.abs(offset)+width-7.7, center=(offset+s*(width-7.7))/2;
+      box(center,9.3,z0,size,.56,3,0xd3cdbe,0,C);
+      const foot=9-(landingRise??rise)-.4;
+      if(landingRise)box(offset,(9.05+foot)/2,z0,1.2,9.05-foot,1.4,warm,0,C);
+      if(lod===2)continue;
+      // The lift fits the existing landing support. Do not move its footprint.
+      if(landingRise){
+        const tower=saddar?12.75:17.5;
+        box(offset,(foot+tower)/2,z0,1.21,tower-foot,1.42,saddar?ruby:steel);
+        box(offset,tower,z0,1.56,.34,1.74,ruby);
+        for(const t of [-1,1]){
+          box(offset,(foot+tower-.2)/2,z0+t*.72,1.04,tower-.2-foot,.025,0x42606c);
+          if(!lod)for(let y=foot+1;y<tower-.2;y+=1.32)box(offset,y,z0+t*.74,1.17,.058,.04,steel);
+        }
       }
-    }
-    if(!lod){
-      box(center,12.53,z0,size,.22,3.24,saddar?ruby:steel);
-      for(const side of [-1,1]){
-        const z=z0+side*1.46;
-        box(center,12.04,z,size,.89,.14,saddar?ruby:steel);
-        const count=Math.ceil(size/2.3);
+      if(!lod){
+        box(center,12.53,z0,size,.22,3.24,saddar?ruby:steel);
+        for(const side of [-1,1]){
+          const z=z0+side*1.46;
+          box(center,12.04,z,size,.89,.14,saddar?ruby:steel);
+          const count=Math.ceil(size/2.3);
+          for(let i=0;i<count;i++){
+            const a=s*(7.7+size*i/count),b=a+s*size/count;
+            rod([a,9.56,z],[b,11.63,z],.063,steel,4);
+            rod([a,11.63,z],[b,9.56,z],.063,steel,4);
+          }
+        }
+      }
+      const run=width<2?15.5:24.5,end=z0+1.5+run,floor=9-riseHere;
+      for(const dx of width<2?[0]:[-.84,.84]){
+        const x=offset+dx*s, escalator=dx>0;
+        const count=lod?1:Math.ceil((riseHere+.6)/.2);
         for(let i=0;i<count;i++){
-          const a=s*(7.7+size*i/count),b=a+s*size/count;
-          rod([a,9.56,z],[b,11.63,z],.063,steel,4);
-          rod([a,11.63,z],[b,9.56,z],.063,steel,4);
+          const z=end-i*run/count,y=floor+i*(9.6-floor)/count;
+          const next=z-run/count,up=y+(9.6-floor)/count;
+          const band=(a,h,b,g,col)=>quad([x-.77,h,a],[x+.77,h,a],[x+.77,g,b],[x-.77,g,b],col);
+          if(lod)band(z,y,next,up,zinc);
+          else{
+            band(z,y,z,up,escalator?seam:soot);
+            band(z,up,next,up,escalator?zinc:warm);
+          }
         }
-      }
-    }
-    const run=width<2?15.5:24.5,end=z0+1.5+run,floor=9-riseHere;
-    for(const dx of width<2?[0]:[-.84,.84]){
-      const x=offset+dx*s, escalator=dx>0;
-      const count=lod?1:Math.ceil((riseHere+.6)/.2);
-      for(let i=0;i<count;i++){
-        const z=end-i*run/count,y=floor+i*(9.6-floor)/count;
-        const next=z-run/count,up=y+(9.6-floor)/count;
-        const band=(a,h,b,g,col)=>quad([x-.77,h,a],[x+.77,h,a],[x+.77,g,b],[x-.77,g,b],col);
-        if(lod)band(z,y,next,up,zinc);
-        else{
-          band(z,y,z,up,escalator?seam:soot);
-          band(z,up,next,up,escalator?zinc:warm);
+        for(const side of [-1,1]){
+          const u=x+side*.78;
+          rod([u,floor+1,end],[u,10.6,z0+1.5],escalator?.075:.05,escalator?seam:steel,5);
+          quad([u,floor-.24,end],[u,9.36,z0+1.5],[u,10.59,z0+1.5],[u,floor+1,end],0x829fa5,G);
+          if(!lod)rod([u,floor-.2,end],[u,9.4,z0+1.5],.125,steel,5);
         }
+        quad([x-.8,floor-.21,end],[x+.8,floor-.21,end],[x+.8,9.39,z0+1.5],[x-.8,9.39,z0+1.5],steel);
       }
-      for(const side of [-1,1]){
-        const u=x+side*.78;
-        rod([u,floor+1,end],[u,10.6,z0+1.5],escalator?.075:.05,escalator?seam:steel,5);
-        quad([u,floor-.24,end],[u,9.36,z0+1.5],[u,10.59,z0+1.5],[u,floor+1,end],0x829fa5,G);
-        if(!lod)rod([u,floor-.2,end],[u,9.4,z0+1.5],.125,steel,5);
-      }
-      quad([x-.8,floor-.21,end],[x+.8,floor-.21,end],[x+.8,9.39,z0+1.5],[x-.8,9.39,z0+1.5],steel);
     }
     if(!access)for(let z=-length/2+3;z<length/2;z+=17)
       box(6.3*s,4+(9-rise)*.5,z,1.65,rise+.05,1.75,warm,0,C);

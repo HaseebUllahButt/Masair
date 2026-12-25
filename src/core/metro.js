@@ -3,7 +3,7 @@ import * as T from 'three'
 import { startWorker } from './start-worker.js';
 import {shareMaps} from './maps.js'
 import {faizabad,lightYard} from '../models/faizabad.js'
-import {material} from '../models/kit.js'
+import {material,registerStationLamps} from '../models/kit.js'
 import {forMany,ownDepth} from './kinds.js'
 
 export function metroStream(ctx){
@@ -57,6 +57,7 @@ export function metroStream(ctx){
     m.castShadow=m.receiveShadow=true
     if(target)target.add(m)
     m.updateMatrixWorld(true)
+    if (!target || target === group) registerStationLamps(ctx,m)
     if (!target || target === group) fixedBounds(m,data.box) // landmarks can move with their parent
     return m
   }

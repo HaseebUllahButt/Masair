@@ -8,10 +8,10 @@ export const pending = [];
 export function material(name) {
   if (materials.has(name)) return materials.get(name);
   const opts = { name, vertexColors: true, roughness: 0.49, metalness: 0.13, side: T.DoubleSide };
-  if (name === 'stationGlass')
+  if (name === 'stationGlass' || name === 'tintedStationGlass')
     Object.assign(opts, {
       transparent: true,
-      opacity: 0.26,
+      opacity: name === 'stationGlass' ? 0.36 : 0.64,
       depthWrite: false,
       roughness: 0.14,
       forceSinglePass: true,
@@ -70,18 +70,37 @@ export function material(name) {
     opts.map.colorSpace = T.SRGBColorSpace;
   }
   const m = new T.MeshStandardMaterial(opts);
-  if (name.endsWith('|#103960')) {
-    m.onBeforeCompile=shader=>{
-      shader.uniforms.metroLamps=shared.lamps;
-      shader.fragmentShader='uniform float metroLamps;\n'+shader.fragmentShader.replace(
+  const stationSign = name.endsWith('|#103960');
+  if (stationSign || name === 'stationGlass' || name === 'tintedStationGlass') {
+    // Emission uses the shop lamp fade. The small white atlas corner is for tubes.
+    const light = stationSign
+      ? 'diffuseColor.rgb * (vMapUv.x < .03 && vMapUv.y < .05 ? 5.0 : 1.35)'
+      : 'vec3(.47, .245, .093)';
+    m.onBeforeCompile = shader => {
+      shader.uniforms.metroLamps = shared.lamps;
+      shader.fragmentShader = 'uniform float metroLamps;\n' + shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * metroLamps * (vMapUv.x < .03 && vMapUv.y < .05 ? 3.2 : .82);'
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance += metroLamps * ' + light + ';'
       );
     };
-    m.customProgramCacheKey=()=> 'metroSigns';
+    m.customProgramCacheKey = () => stationSign ? 'metroSigns' : 'metroWindows';
   }
   materials.set(name, m);
   return m;
+}
+
+// The sign batch carries the lamp locations through the Metro worker.
+// A marked corner on each tube lies in the white part of the sign atlas.
+export function registerStationLamps(ctx, mesh) {
+  if (!ctx.pools || !mesh.name.endsWith('|#103960') || mesh.userData.lod > 0) return;
+  const { position, uv } = mesh.geometry.attributes;
+  const lights = [], p = V();
+  for (let i = 0; i < uv.count; i++) {
+    if (Math.abs(uv.getX(i) - .018) > .0001) continue;
+    p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+    lights.push(p.x, p.y, p.z, 1.45, .83, .39, 5.2);
+  }
+  if (lights.length) ctx.pools.set('metro ' + mesh.name, lights);
 }
 
 // Merge parts as we build. Each finish() creates one mesh per surface type.
@@ -154,7 +173,7 @@ export function kit(paint, flatHead, flatTail) {
       g.setIndex(b.index);
       const mesh = new T.Mesh(g, material(key));
       mesh.name = key;
-      mesh.castShadow = key !== 'glass' && key !== 'stationGlass';
+      mesh.castShadow = key !== 'glass' && key !== 'stationGlass' && key !== 'tintedStationGlass';
       mesh.receiveShadow = true;
       group.add(mesh);
     }
