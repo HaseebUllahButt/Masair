@@ -89,6 +89,8 @@ export async function groundMaterials(ctx) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       uniform sampler2D tA, tN, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
+      // soft noise, one value about every metre of p
+      float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
       vec3 gN; float gR, gW; ${direct.on ? `uniform vec4 shineP[ ${SHINE} ]; uniform vec3 shineC[ ${SHINE} ];` : ''}`)
       .replace('#include <map_fragment>', /* glsl */`
         float lat = vRoad.x, along = vRoad.y, hw = vRoad.z, lanes = vRoad.w, route = 1.0 - step( 1.5, vType );
@@ -107,6 +109,20 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         vec3 tar = a * mix( vec3( 1.12, 1.08, 1.04 ), vec3( 1.50, 1.42, 1.32 ), age );
         tar *= 1.0 - 0.30 * w0.r; tar *= 1.0 - 0.42 * w0.g * mix( 0.5, 1.0, w1.b ); tar *= 1.0 - 0.13 * track; tar *= 1.0 - 0.30 * oil;
         tar = mix( tar, vec3( 0.150, 0.118, 0.088 ) * ( 0.7 + a * 2.0 ), clamp( dust * 0.62 + ( 1.0 - route ) * 0.10 * age, 0.0, 0.8 ) );
+        // Saddar to Faizabad as in the ride film of November 2026: old asphalt bleached to a pale grey, tyre-dark tracks,
+        // dark patches, sand along the kerbs. Only colour changes here: the shine stays. At night the road stays darker,
+        // so that the long lamp reflections keep their contrast. The lake road keeps its smooth dark surface
+        float city = smoothstep( -8300.0, -7300.0, vXZ.y ), sand = 0.0;
+        if ( city > 0.0 ) {
+          float grain = dot( a, vec3( 8.0 ) ), far = 1.0 - smoothstep( 0.05, 0.5, dl.x );
+          vec3 pale = mix( vec3( 0.093, 0.095, 0.098 ), vec3( 0.143, 0.142, 0.139 ), age ) * mix( 1.0, grain, 0.62 );
+          pale *= ( 1.0 - 0.36 * w0.r ) * ( 1.0 - 0.45 * w0.g ) * ( 1.0 - 0.24 * track ) * ( 1.0 - 0.24 * oil );
+          float side = hw - abs( lat ), drift = 0.55 * w0.b + 0.45 * w1.b + 0.35 * ( lump( vXZ * vec2( 0.9, 1.3 ) ) - 0.5 ) * far;
+          sand = smoothstep( 0.45 + 2.9 * drift, 0.0, side ) * smoothstep( 0.05, 0.42, drift ) * mix( 1.0, 0.8, route );
+          pale = mix( pale, vec3( 0.245, 0.198, 0.145 ) * ( 0.62 + 0.38 * grain ), sand * 0.86 );
+          pale *= mix( 1.0, 0.62, lamps );
+          tar = mix( tar, pale, city );
+        }
         float rough = mix( 0.64, 0.76, age ); rough = mix( rough, 0.47, track * 0.75 ); rough = mix( rough, 0.50, w0.r * 0.55 ); rough = mix( rough, 0.42, oil * 0.5 ); rough = mix( rough, 0.92, clamp( dust * 1.2, 0.0, 1.0 ) ); rough += w0.g * 0.2;
         // paint: warm cream lines, a little worn
         float paint = 0.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
@@ -114,13 +130,18 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
           if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
           for ( float i = 1.0; i < 5.0; i += 1.0 ) if ( i < lanes ) { float x = i * lw - hw + bay + 0.25; float d = mod( along, 9.0 ); paint = max( paint, band( lat, x, 0.075, aa.x ) * smoothstep( 0.0, aa.y * 2.0, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y * 2.0, d ) ) ); }
           float eL = band( lat, -hw + 0.34, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.x ) ), eR = band( lat, hw - 0.30, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.y ) );
-          paint = max( paint, eL ); pc = mix( pc, vec3( 0.88, 0.60, 0.16 ), step( paint, eR ) * step( 0.001, eR ) ); paint = max( paint, eR );
+          paint = max( paint, eL ); if ( eR > paint ) pc = vec3( 0.88, 0.60, 0.16 ); paint = max( paint, eR );
           float open = max( vInfo.x, vInfo.y ); // cat's eyes sit between the dashes
           float ce = mod( along + 3.0, 9.0 ) - 4.5; for ( float i = 1.0; i < 5.0; i += 1.0 ) if ( i < lanes ) paint = max( paint, band( lat, i * lw - hw + bay + 0.25, 0.06, aa.x ) * band( ce, 0.0, 0.055, aa.y ) );
         } else if ( vType > 2.5 && vType < 3.5 && hw > 3.0 ) {
           float d = mod( along, 9.0 ); paint = band( lat, 0.0, 0.06, aa.x ) * smoothstep( 0.0, aa.y, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y, d ) );
         }
         float worn = smoothstep( 0.12, 0.62, a.g * 2.6 + w0.b * 0.55 - track * 0.35 ) * ( 1.0 - w0.g * 0.75 ); paint *= mix( 0.42, 1.0, worn );
+        if ( city > 0.0 && paint > 0.0 ) { // old paint: every second dash is nearly gone, the edge lines fade for long stretches, all of it is chipped and dusty
+          float each = h21( vec2( floor( along / 9.0 ), floor( lp + 0.5 ) ) ), odd = mod( floor( along / 9.0 ), 2.0 ), side = min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) );
+          float left = side < 0.3 ? 0.24 + 0.52 * smoothstep( 0.38, 0.72, lump( vec2( along / 13.0, floor( lat ) ) ) ) : mix( 0.58 + 0.30 * each, 0.10 + 0.42 * each, odd );
+          float chip = lump( vXZ * 5.0 ) * 0.34 + lump( vXZ * 14.0 ) * 0.33 + lump( vXZ * 37.0 ) * 0.33; chip = mix( smoothstep( 0.60 - 0.46 * left, 0.84 - 0.46 * left, chip ), 0.45 + 0.4 * left, smoothstep( 0.03, 0.16, dl.x ) );
+          paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.74, 0.73, 0.72 ), city ); }
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );`)
       .replace('#include <emissivemap_fragment>', `if ( vType > 1.01 && vType < 1.6 ) { float z6 = mod( - 1444.5 - vXZ.y, 6.0 ) - 3.0, side = hw - abs( lat ); totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - 0.85 * paint ) * vec3( 1.0, 0.66, 0.36 ) * ( 0.22 + 1.3 * exp( - z6 * z6 * 0.16 ) * ( 0.3 + 0.7 * exp( - side * side * 0.10 ) ) ) * mix( 0.4, 0.78, lamps ) * smoothstep( 1.02, 1.28, vType ); } // pools below the lamps of the underpass${direct.on ? `
@@ -134,7 +155,11 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * vec2( 0.62, -0.62 ) * ( 1.0 - smoothstep( 18.0, 70.0, vViewPosition.z ) * 0.75 );
         b += ( texture2D( tW, vXZ / 21.0 + 0.5 ).b - 0.5 ) * vec2( 0.016, 0.022 ); // the slight waves of a real road break up the shine
         normal = normalize( normal + ( viewMatrix * vec4( b.x, 0.0, b.y, 0.0 ) ).xyz ); }`)
-      .replace('#include <aomap_fragment>', AO);
+      // the pale city road takes less light where the sun falls on it, so that the golden streak stands out. Shade, paint, shine and lamps stay
+      .replace('#include <aomap_fragment>', AO + /* glsl */`
+        #if NUM_DIR_LIGHTS > 0
+          if ( city > 0.0 ) { float calm = 1.0 - 0.34 * city * ( 1.0 - lamps ) * ( 1.0 - 0.7 * paint ) * clamp( directLight.color.g / max( directionalLights[ 0 ].color.g, 0.0001 ), 0.0, 1.0 ); reflectedLight.directDiffuse *= calm; reflectedLight.indirectDiffuse *= calm; }
+        #endif`);
   };
 
   const hard = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }); hard.name = 'hard';
@@ -178,7 +203,8 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
           vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); float paint = 0.86 * chip + 0.10;
           if ( urban ) {
             float worn = smoothstep( 0.27, 0.83, 0.7*w1.b + 0.48*w0.b );
-            paint *= 0.85 - 0.80*worn;
+            paint *= 0.76 - 0.36*worn; // dull and dusty, but the bands still read, as in the ride film
+            pk = mix( pk, vec3( 0.20, 0.17, 0.13 ), 0.22 + 0.25*worn );
             ca *= vec3( 1.0, 0.94, 0.85 );
           }
           ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), paint ); }
