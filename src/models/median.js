@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { entry, kit } from './kit.js';
 const metal = 0x838886,
-  iron = 0x353a38,
+  iron = 0x3d4748,
   gold = 0xdfa639;
 function lamp() {
   const { box, rod, finish } = kit();
@@ -37,7 +37,12 @@ function kerb() {
 }
 function fence() {
   const { rod, box, geo, finish } = kit();
-  box(0, 0.118, 0, 0.98, 0.236, 4, 0xd7bb8a, 0.032, 'concrete');
+  box(0, 0.118, 0, 0.98, 0.236, 4, 0xbeb8a4, 0.032, 'concrete');
+  box(0,.244,0,.89,.027,4,0x654934);
+  for(const side of [-1,1]){
+    box(side*.46,.265,0,.06,.062,4,0xd6c8a3);
+    for(let j=0;j<8;j++)box(side*.491,.105,j*.5-1.75,.012,.197,.493,j%2?0xdba327:0x35332d);
+  }
   rod([0, 0.228, 2], [0, 1.83, 2], 0.035, iron, 6);
   rod([0, 1.79, 2], [0, 1.939, 2], 0.057, gold, 6, 'body', 0.006);
   for (let j = 0; j < 2; j++) {
@@ -45,7 +50,7 @@ function fence() {
     rod([0, 0.228, z], [0, 1.83, z], 0.035, iron, 6);
     rod([0, 1.79, z], [0, 1.939, z], 0.057, gold, 6, 'body', 0.006);
     box(0, 0.356, z + 1, 0.047, 0.048, 2, iron);
-    const height = (t) => 1.49 + 1.05 * (t - 0.5) ** 2;
+    const height = (t) => 1.48 + 1.05 * (t - 0.5) ** 2;
     for (let i = 0; i < 14; i++) {
       const t = i / 14,
         a = z + 2 * t;
@@ -53,8 +58,8 @@ function fence() {
       rod([0, height(t), a], [0, height(t + 1 / 14), a + 1 / 7], 0.024, iron, 5);
     }
     for (let i = 0; i < 14; i++) {
-      const g = new T.DodecahedronGeometry(1, 0);
-      const r = 0.16 + 0.072 * Math.sin(i * 2.31);
+      const g = new T.IcosahedronGeometry(1, 0);
+      const r = 0.184 + 0.048 * Math.sin(i * 2.31);
       geo(
         g
           .scale(r, r * 1.4, r * 1.6)
@@ -69,7 +74,7 @@ function fence() {
 function planter() {
   const { rod, geo, quad, finish } = kit();
   for (let i = 0; i < 4; i++)
-    rod([0, 0.093 + i * 0.099, 0], [0, 0.109 + i * 0.099, 0], 0.293 + i * 0.021, 0x994222, 14);
+    rod([0, 0.093 + i * 0.099, 0], [0, 0.109 + i * 0.099, 0], 0.293 + i * 0.021, 0xa35c3a, 14);
   for (let i = 0; i < 29; i++) {
     const a = i * 2.4,
       x = 0.291 * Math.cos(a),
@@ -83,14 +88,14 @@ function planter() {
       i % 2 ? 0x387122 : 0x588831,
     );
   }
-  rod([0, 0, 0], [0, 0.54, 0], 0.26, 0xb24927, 14, 'body', 0.383);
-  rod([0, 0.482, 0], [0, 0.58, 0], 0.397, 0xc86539, 14);
+  rod([0, 0, 0], [0, 0.54, 0], 0.26, 0xb5694e, 14, 'body', 0.383);
+  rod([0, 0.482, 0], [0, 0.58, 0], 0.397, 0xd59b72, 14);
   rod([0, 0.571, 0], [0, 0.592, 0], 0.359, 0x503824, 14);
-  for (let i = 0; i < 22; i++) {
-    const r = 0.318 * Math.sqrt(i / 22),
+  for (let i = 0; i < 16; i++) {
+    const r = 0.318 * Math.sqrt(i / 16),
       x = r * Math.sin(2.4 * i),
       z = r * Math.cos(2.4 * i),
-      y = 0.975 - 0.68 * r + (i % 3) * 0.052;
+      y = 0.975 - 0.49 * r + (i % 3) * 0.052;
     geo(
       new T.IcosahedronGeometry(0.122).scale(0.97, 1.67, 1).translate(x, y - 0.143, z),
       [0x356424, 0x54852d, 0x244a1a][i % 3],

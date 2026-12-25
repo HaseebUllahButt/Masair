@@ -2,108 +2,185 @@ import { bus } from './vehicle.js';
 import * as T from 'three';
 import { kit, V } from './kit.js';
 
-const warm = 0xf8ffff,
-  steel = 0xf6faf9,
-  ruby = 0xbc2634;
-function addPier(k, x, y, z, a, height) {
-  const b = (dx, dy, dz, w, h, d, c, r = 0) =>
-    k.box(
-      x + dx * Math.cos(a) + dz * Math.sin(a),
-      y + dy,
-      z + dz * Math.cos(a) - dx * Math.sin(a),
-      w,
-      h,
-      d,
-      c,
-      r,
-      'concrete',
-      0,
-      a,
-    );
-  const shaft = height - 4.7;
-  b(0, shaft / 2, 0, 1.26, shaft, 2.19, warm, 0.13);
-  b(0, 0.36, 0, 1.36, 0.72, 2.32, 0xb5b0a3, 0.06);
-  for (const s of [-1, 1]) {
-    b(0, shaft * 0.49, 1.104 * s, 0.48, shaft * 0.94, 0.024, 0xc3bbae);
-    b(0, shaft * 0.49, 1.121 * s, 0.4, shaft * 0.91, 0.02, 0xf1e8d6);
-    const shape = new T.Shape();
-    shape.moveTo(0, -0.04);
-    shape.lineTo(.63, -0.04);
-    shape.bezierCurveTo(.78, 1.32, 2.54, 2.39, 3.14, 2.77);
-    shape.lineTo(2.88, 2.77);
-    shape.bezierCurveTo(1.55, 2.55, 0.28, 2.51, 0, 2.51);
-    shape.closePath();
-    const g = new T.ExtrudeGeometry(shape, {
-      depth: 2.13,
-      bevelSegments: 1,
-      bevelSize: 0.03,
-      bevelThickness: 0.03,
-      curveSegments: 6,
-    });
-    k.geo(
-      g
-        .translate(0, 0, -1.065)
-        .rotateY(a + (s < 0 ? Math.PI : 0))
-        .translate(x, y + shaft, z),
-      warm,
-      'concrete',
-    );
-    b(s * 1.67, height - 1.54, 0, 0.79, 0.24, 0.89, 0x696765);
+const warm = 0xe4dfd1, steel = 0xe1e5df, ruby = 0xc52735;
+const soot = 0x867e6f, seam = 0x635f57, zinc = 0x838982;
+
+// Retain the surveyed footprint at road level. The two branches meet only
+// at the cap. The gap between them is visible along the full row of piers.
+function shaft(k,x,y,z,a,h,lod,index=0) {
+  const c=Math.cos(a),s=Math.sin(a);
+  const b=(u,v,w,width,height,depth,col,r=0) =>
+    k.box(x+u*c+w*s,y+v,z+w*c-u*s,width,height,depth,col,r,'concrete',0,a);
+  b(0,h/2,0,1.26,h,2.19,warm,lod ? 0 : .105);
+  if(lod===2)return;
+  b(0,.36,0,1.36,.72,2.32,0xa09b89);
+  for(const side of [-1,1]){
+    b(0,h*.5,1.097*side,.63,h*.9,.012,soot);
+    b(0,h*.49,1.106*side,.55,h*.89,.012,0xcac5b7);
+    if(lod)continue;
+    // Slender moulded panel, wash marks and local repainting.
+    for(let j=1;j<h-1;j+=1.32)
+      b(.631*side,j,0,.01,.016,1.95,0xaea99b);
+    b(.633*side,.85,0,.012,.42,1.97,0x8b8878);
+    const tint=[0x56816b,0x9c6451,0x57808a,0x7b8351][index%4];
+    if(index%3!==0 && h>3.2){
+      b(0,2.04,side*1.12,.96,1.5,.018,0xe4d5af);
+      b(0,2.5,side*1.134,.93,.48,.014,tint);
+      for(let j=0;j<4;j++) b(0,2.1-j*.175,side*1.135,.71-j*.09,.063,.016,j%2?tint:seam);
+    }
+    const X=.518*side;
+    b(X,h*.5,1.091*side,.088,h,.106,zinc);
+    for(let v=1.25;v<h;v+=1.84)b(X,v,1.095*side,.113,.06,.118,seam);
   }
-  b(0, shaft + 1.23, 0, 1.26, 2.54, 2.08, warm);
-  b(0, height - 1.91, 0, 6.57, 0.57, 2.42, warm, 0.055);
-}
-export function buildPier(height = 9) {
-  const k = kit();
-  addPier(k, 0, 0, 0, 0, height);
-  return k.finish();
 }
 
-// Cross section in metres relative to the running surface.
-const outline = [
-  [-4.7, 0],
-  [4.7, 0],
-  [4.7, -0.33],
-  [4.53, -0.43],
-  [3.32, -0.57],
-  [2.77, -1.45],
-  [-2.77, -1.45],
-  [-3.32, -0.57],
-  [-4.53, -0.43],
-  [-4.7, -0.33],
-];
-function sweep(k, p, q, platform) {
-  function band(section, c) {
-    for (let i = 0; i < section.length; i++) {
-      const j = (i + 1) % section.length;
-      k.quad(
-        p(...section[i]),
-        q(...section[i]),
-        q(...section[j]),
-        p(...section[j]),
-        Array.isArray(c) ? c[i] : c,
-        'concrete',
-      );
+function head(k,lod){
+  const box=(x,y,w,h,d,col)=>k.box(x,y,0,w,h,d,col,0,'concrete');
+  if(lod===2){
+    for(const z of [-1.06,1.06])
+      k.quad([-.63,-4.7,z],[.63,-4.7,z],[3.2,-1.46,z],[-3.2,-1.46,z],warm,'concrete');
+    return;
+  }
+  box(0,-1.96,6.57,.56,2.42,warm);
+  for(const side of [-1,1]){
+    const rim =
+      [[0,-4.71],[.63,-4.71],[.76,-4.23],[1.11,-3.65],[1.84,-2.96],[2.97,-2.23],
+       [1.77,-2.23],[1.11,-2.96],[.66,-3.32],[.28,-3.5],[0,-3.54]];
+    const shape = new T.Shape(rim.map(([u,v])=>new T.Vector2(u*side,v)));
+    k.geo(new T.ExtrudeGeometry(shape,{depth:2.14,bevelEnabled:false}).translate(0,0,-1.07),warm,'concrete');
+    box(side*2.28,-1.565,.87,.23,1.41,seam);
+    box(side*2.28,-1.68,1.06,.08,1.5,soot);
+    if(!lod){
+      box(side*3.04,-2.17,.44,.12,2.45,soot);
+      box(side*3.292,-1.84,.023,.066,2.26,soot);
     }
   }
-  band(outline, [0x999388, warm, warm, 0xd2cbbf, 0xeee5d9, 0xd4cabc, 0xeee5d9, 0xd2cbbf, warm, warm]);
-  if (platform) return;
-  for (const s of [-1, 1]) {
-    band(
-      [
-        [4.19, 0],
-        [4.39, 0.41],
-        [4.43, 1],
-        [4.69, 1],
-        [4.72, 0.95],
-        [4.72, -0.04],
-      ].map(([x, y]) => [s * x, y]),
-      warm,
-    );
-    k.quad(p(s * 4.725, 0.06), q(s * 4.725, 0.06), q(s * 4.725, 0.12), p(s * 4.725, 0.12), 0xc4bcae, 'concrete');
+}
+
+export function buildPier(height=9){
+  const k=kit();
+  shaft(k,0,-height,0,0,height-4.7,0);
+  head(k,0);
+  const g=k.finish();
+  g.children[0].geometry.translate(0,height,0);
+  return g;
+}
+
+// Two beams below the slab. Keep the tube lights at +/-2.3 m, 1.52 m down.
+const slab=[[-4.6,0],[4.6,0],[4.6,-.32],[4.41,-.41],[-4.41,-.41],[-4.6,-.32]];
+const girder=[[.92,-.405],[3.71,-.405],[3.37,-.65],[3.2,-1.36],[3.08,-1.45],[1.45,-1.45],[1.32,-1.36],[1.2,-.65]];
+function sweep(k,p,q,platform,lod) {
+  function band(section,colors) {
+    for(let i=0;i<section.length;i++){
+      const j=(i+1)%section.length;
+      k.quad(p(...section[i]),q(...section[i]),q(...section[j]),p(...section[j]),colors[i]??warm,'concrete');
+    }
+  }
+  if(lod===2){
+    band([[-4.6,1],[4.6,1],[3.8,-1.45],[-3.8,-1.45]],[soot,warm,soot,warm]);
+    return;
+  }
+  band(slab,[0x948f84,warm,0xbeb6a6,0xa19b90,0xbeb6a6,warm]);
+  for(const side of [-1,1]){
+    const mirror=a=>a.map(([x,y])=>[side*x,y]);
+    band(mirror(girder),[soot,0xaaa398,warm,0xc7c2b4,0xbab6aa,soot,0x968f80,soot]);
+    if(platform)continue;
+    band(mirror([[4.12,0],[4.34,.63],[4.37,.99],[4.59,.99],[4.61,-.04]]),[0xbab4a8,warm,warm,0xd5d1c4,soot]);
+    const stripe=(x,y,h,col)=>k.quad(p(side*x,y),q(side*x,y),q(side*x,y+h),p(side*x,y+h),col,'concrete');
+    stripe(4.62,-.06,.075,soot);
+    stripe(4.62,.93,.065,steel);
+    if(!lod){
+      stripe(4.46,1.54,.048,zinc);
+      stripe(4.46,1.12,.034,zinc);
+      for(const t of [0,.2,.4,.6,.8]){
+        const at=(f,y)=>p(4.46*side,y).map((v,i)=>v+(q(4.46*side,y)[i]-v)*f);
+        k.quad(at(t,.985),at(t+.009,.985),at(t+.009,1.59),at(t,1.59),zinc,'concrete');
+      }
+    }
   }
 }
-export function buildMetro({ track, supports, access, pierSpacing = 28, stations = [], rise = 9.9 }, ctx) {
+function joints(k,at,idx) {
+  for(const side of [-1,1]){
+    const patch=(x,y,w,h,col)=>{
+      const a=at(side*x,y), b=at(side*x,y+h), right=[a[0]-at(0,y)[0],a[2]-at(0,y)[2]];
+      const edge=(p,f)=>[p[0]+right[1]*f/x,p[1],p[2]-right[0]*f/x];
+      k.quad(edge(a,0),edge(a,w),edge(b,w),edge(b,0),col,'concrete');
+    };
+    patch(3.38,-.68,.026,.28,seam);
+    patch(4.619,-.315,.026,1.3,soot);
+    for(let j=0;j<3;j++){
+      const d=Math.sin(idx*39+j*7+side);
+      patch(4.622,.91,.048+.036*d,-.57-.42*d,0xbab3a4);
+    }
+  }
+}
+
+// The startup worker asks for each span once. Give it all three resolutions
+// without advancing its sent-set three times. Standalone callers use full detail.
+export function buildMetro(map,ctx){
+  if(!ctx?.include)return buildLevel(map,ctx,0);
+  const enabled=new Map();
+  const include=(key,...a)=>{
+    if(!enabled.has(key))enabled.set(key,ctx.include(key,...a));
+    return enabled.get(key);
+  };
+  const group=new T.Group();
+  group.name='metro';
+  for(const lod of [0,1,2]){
+    const g=buildLevel(map,{...ctx,include},lod);
+    g.traverse(o=>{if(o.isMesh)o.userData.lod=lod;});
+    for(const section of [...g.children]){
+      const bounds=new T.Box3();
+      for (const mesh of section.children) {
+        if (mesh.isInstancedMesh) continue;
+        mesh.geometry.computeBoundingBox();
+        bounds.union(mesh.geometry.boundingBox);
+      }
+      const sphere=bounds.getBoundingSphere(new T.Sphere());
+      for(const mesh of [...section.children]){
+        if(mesh.isInstancedMesh)continue;
+        mesh.geometry.boundingSphere=sphere;
+        splitUpload(section,mesh);
+      }
+      group.add(section);
+    }
+  }
+  return group;
+}
+
+// Each queued mesh is uploaded in one frame. Keep whole triangles together
+// and remap shared vertices instead of expanding every triangle into three.
+function splitUpload(section,mesh){
+  const g=mesh.geometry;
+  if(g.attributes.position.count*44+g.index.count*2<=315000)return;
+  section.remove(mesh);
+  let indices=[],vertices=[],lookup=new Map();
+  function flush(){
+    const packet=new T.BufferGeometry();
+    for(const [key,a] of Object.entries(g.attributes)){
+      const n=a.itemSize, buf=new Float32Array(n*vertices.length);
+      vertices.forEach((j,i)=>{for(let k=0;k<n;k++)buf[i*n+k]=a.array[j*n+k];});
+      packet.setAttribute(key,new T.BufferAttribute(buf,n));
+    }
+    packet.setIndex(indices);
+    packet.boundingSphere=g.boundingSphere;
+    const m=mesh.clone();
+    m.geometry=packet;
+    section.add(m);
+    indices=[];vertices=[];lookup.clear();
+  }
+  for(let i=0;i<g.index.count;i+=3){
+    if(vertices.length*44+indices.length*2>314800)flush();
+    for(let j=i;j<i+3;j++){
+      const v=g.index.getX(j);
+      if(!lookup.has(v)){lookup.set(v,vertices.length);vertices.push(v);}
+      indices.push(lookup.get(v));
+    }
+  }
+  if(indices.length)flush();
+}
+
+function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], rise = 9.9 }, ctx, lod) {
   // The map exports heights of the running surface. Sink the base into the terrain.
   const riseAt = (x, y, z) => (ctx?.terrain?.height ? Math.max(6, y - ctx.terrain.height(x, z)) : rise);
   const group = new T.Group();
@@ -122,7 +199,9 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
     t.normalize();
     return (x, y) => [p.x + x * t.z, p.y + y, p.z - x * t.x];
   });
-  let build = true, start = 1;
+  let build = true, start = 1, last = 0;
+  const heads = [];
+  const outline=slab;
   for (let i = 1; i < points.length; i++) {
     const p = points[i - 1],
       q = points[i],
@@ -136,12 +215,28 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
       if (length >= (chunk + 1)*256) { chunk++; start = i+1; }
       continue;
     }
-    sweep(
+    if(i===start)last=i-1;
+    if(i-last>=[1,2,7][lod] || length+len>=(chunk+1)*256 || i===points.length-1){
+      sweep(
       k,
-      edges[i - 1],
+      edges[last],
       edges[i],
       stations.some((st) => Math.hypot(st.x - (p.x + q.x) / 2, st.z - (p.z + q.z) / 2) < st.length / 2),
-    );
+      lod,
+      );
+      if(!lod) joints(k,edges[i],i);
+      // The wider terminal slab has longitudinal grooves below the platforms.
+      if(lod<2 && supports && length<190){
+        const u=edges[last],v=edges[i];
+        k.quad(u(-4.6,-1.46),v(-4.6,-1.46),v(4.6,-1.46),u(4.6,-1.46),warm,'concrete');
+        for(const side of [-1,1]){
+          k.quad(u(side*4.6,-1.46),v(side*4.6,-1.46),v(side*4.6,0),u(side*4.6,0),warm,'concrete');
+          if(!lod)for(let j=1;j<=4;j++)
+            k.quad(u(side*j,-1.469),v(side*j,-1.469),v(side*j+.025,-1.469),u(side*j+.025,-1.469),seam,'concrete');
+        }
+      }
+      last=i;
+    }
     if (i === 1 || i === points.length - 1) {
       const caps = [];
       if (i === 1) caps.push(edges[0]);
@@ -163,19 +258,36 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
       if (legs.length === 1 && Math.abs(legs[0]) <= 1.5) {
         const px=xx+legs[0]*Math.cos(angle), pz=zz-legs[0]*Math.sin(angle);
         const h = riseAt(px, top, pz) + 0.55;
-        addPier(k, px, top - h, pz, angle, h);
+        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex);
+        heads.push(new T.Matrix4().makeRotationY(angle).setPosition(px,top,pz));
       } else {
         const span = stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50) ? 7 : 2.7;
         const lo = Math.min(-span,...legs)-.85, hi = Math.max(span,...legs)+.85;
-        const beam = (offset,y,w,h,d) => k.box(xx+offset*Math.cos(angle),y,zz-offset*Math.sin(angle),w,h,d,warm,.06,'concrete',0,angle);
-        beam((lo+hi)/2,top-2.55,hi-lo,1.7,2.1);
+        const beam = (offset,y,w,h,d) => {
+          if(lod!==2)return k.box(xx+offset*Math.cos(angle),y,zz-offset*Math.sin(angle),w,h,d,warm,0,'concrete',0,angle);
+          const v=(u,v,t)=>[xx+(offset+u)*Math.cos(angle)+t*Math.sin(angle),y+v,zz-(offset+u)*Math.sin(angle)+t*Math.cos(angle)];
+          for(const sign of [-1,1]){
+            k.quad(v(-w/2,-h/2,sign*d/2),v(w/2,-h/2,sign*d/2),v(w/2,h/2,sign*d/2),v(-w/2,h/2,sign*d/2),warm,'concrete');
+            k.quad(v(sign*w/2,-h/2,-d/2),v(sign*w/2,-h/2,d/2),v(sign*w/2,h/2,d/2),v(sign*w/2,h/2,-d/2),warm,'concrete');
+          }
+        };
+        beam((lo+hi)/2,top-2.46,hi-lo,1.98,2.1);
+        if(!lod){
+          beam((lo+hi)/2,top-1.67,hi-lo+.16,.18,2.25);
+          for(let t=lo+1;t<hi;t+=2.6){
+            for(const side of [-1,1]){
+              k.box(xx+t*Math.cos(angle)+side*1.057*Math.sin(angle),top-2.45,
+                zz-t*Math.sin(angle)+side*1.057*Math.cos(angle),.038,1.9,.02,soot,0,'concrete',0,angle);
+            }
+          }
+        }
         for(const t of legs) {
           const base = top-riseAt(xx+t*Math.cos(angle),top,zz-t*Math.sin(angle))-.45;
           beam(t,(base+top-3.35)/2,1.72,top-3.35-base,1.95);
-          beam(t,top-3.62,2.3,.52,2.05);
+          if(lod<2)beam(t,top-3.62,2.3,.52,2.05);
         }
       }
-      if (!stations.some((st) => Math.hypot(st.x - x, st.z - z) < st.length / 2 + 3)) {
+      if (!lod && !stations.some((st) => Math.hypot(st.x - x, st.z - z) < st.length / 2 + 3)) {
         const px = x + 4.54 * Math.cos(angle),
           pz = z - 4.54 * Math.sin(angle);
         const arm = (t) => [px - t * Math.cos(angle), y + 7.2 + t * 0.46, pz + t * Math.sin(angle)];
@@ -189,6 +301,25 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
     length += len;
     if (length >= (chunk + 1) * 256 || i === points.length - 1) {
       const g = k.finish();
+      if(heads.length){
+        const template=kit();
+        head(template,lod);
+        const m=template.finish().children[0];
+        const instances=new T.InstancedMesh(m.geometry,m.material,heads.length);
+        instances.name='concrete';
+        instances.castShadow=instances.receiveShadow=true;
+        heads.forEach((mat,i)=>instances.setMatrixAt(i,mat));
+        if (ctx?.include)g.add(instances);
+        else {
+          const combined=kit();
+          for(const matrix of heads){
+            const geometry=m.geometry.clone().applyMatrix4(matrix);
+            combined.geo(geometry,geometry.attributes.color,'concrete');
+          }
+          combined.finish(g);
+        }
+        heads.length=0;
+      }
       g.name = 'span_' + chunk++; start = i+1;
       group.add(g);
     }
@@ -204,7 +335,7 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
         const a=Math.PI-heading, end=v+(w<2?17:26);
         const heightAt = d => riseAt(x+u*Math.cos(a)+d*Math.sin(a),y,z-u*Math.sin(a)+d*Math.cos(a));
         return [u,v,w,heightAt(end),heightAt(v)];
-      }),
+      }),lod,
     );
     g.position.set(x, y - 9, z);
     g.rotation.y = Math.PI - heading;
@@ -213,105 +344,110 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
   return group;
 }
 
-export function buildStation(length = 62, name = 'Saddar', includeDeck = true, rise = 9, access) {
-  const k = kit(),
-    { box, rod, quad, sign } = k;
-  const n = Math.ceil(length / 2.5),
-    step = length / n;
-  const roof = (z) => 16.8 + 3.17 * Math.cos((2 * Math.PI * z) / length);
-  if (includeDeck) box(0, 8.275, 0, 8.38, 1.45, length, warm, 0.04, 'concrete');
-  const parked = bus(true).children[0];
-  k.geo(parked.geometry.translate(2.3, 9, 0), parked.geometry.attributes.color, 'bus');
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < n; i++) {
-      const z = i * step - length / 2;
-      rod([s * 7.58, 12.4, z], [s * 7.58, roof(z + step) - 0.34, z + step], 0.054, steel, 5);
-      rod([s * 7.7, roof(z) - 0.69, z], [s * 7.7, roof(z + step) - 0.69, z + step], 0.074, steel, 5);
-    }
+export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,access,lod=0){
+  const k=kit(),{box,rod,quad,sign}=k;
+  const n=[36,18,10][lod], step=length/n, saddar=/Saddar/i.test(name);
+  const roof=z=>saddar ? 14.85+1.65*Math.cos(Math.PI*2*z/length) :
+    16.5-2.52*Math.cos(Math.PI*2*z/length)+.33*Math.sin(Math.PI*4*z/length);
+  const C='concrete', G='stationGlass';
+  if(includeDeck)box(0,8.275,0,8.38,1.45,length,warm,0,C);
+  if(lod===0){
+    const parked=bus(true).children[0];
+    k.geo(parked.geometry.translate(2.3,9,0),parked.geometry.attributes.color);
   }
-  for (const s of [-1, 1]) {
-    box(6 * s, 9, 0, 3.65, 1.05, length, warm, 0.07, 'concrete');
-    box(6 * s, 9.56, 0, 3.64, 0.07, length, 0xa89d8b);
-    for (let i = 0; i <= n; i++) {
-      const z = i * step - length / 2,
-        h = roof(z),
-        j = roof(z + step);
-      box(7.65 * s, (h + 9.4) / 2, z, 0.14, h - 9.4, 0.13, steel);
-      box(4.35 * s, 10.27, z, 0.08, 1.4, 0.08, steel);
-      if (i % 3 === 0) {
-        box(5.2 * s, (h + 9.4) / 2, z, 0.21, h - 9.4, 0.22, 0xe0dcd5);
-        box(4 * s, h - 0.19, z, 8, 0.21, 0.14, steel);
-      }
-      if (i === n) continue;
-      for (const [x, y, h1, h2, col, key] of [
-        [7.64, 9.5, h, j, 0xadd4da, 'stationGlass'],
-        [4.35, 9.6, 11, 11, 0x657e88, 'glass'],
-        [7.66, 9.51, 10.2, 10.2, steel],
-        [8, h - 0.56, h, j, ruby],
-      ]) {
-        if (i === 1 && x === 7.64) continue;
-        const px = s * x;
-        quad(
-          [px, y, z],
-          [px, key || col === steel ? y : j - 0.56, z + step],
-          [px, h2, z + step],
-          [px, h1, z],
-          col,
-          key,
-        );
-      }
-      for (const y of i === 1 ? [13.35] : [10.2, 11.72, 13.35])
-        box(s * 7.66, y, z + step / 2, 0.1, 0.065, step, steel);
-      for (const [dy, col] of [
-        [0, ruby],
-        [-0.27, 0xccc8c0],
-      ])
-        quad([0, h + dy, z], [s * 8, h + dy, z], [s * 8, j + dy, z + step], [0, j + dy, z + step], col);
-    }
-    sign(s * 7.76, 13.6, 0, 8, 1.52, name, 'میٹرو بس', '#b42430', (s * Math.PI) / 2);
-    // Stair and moving stair, with a shared landing.
-    const entrance = access?.find(([u])=>Math.sign(u)===s);
-    if(access && !entrance) continue;
-    const [offset,z0,width,riseHere,landingRise] = entrance ?? [s*9.6,-length/2+3,2,rise];
-    box((offset+s*(width-7.7))/2, 9.3, z0, Math.abs(offset)+width-7.7, 0.56, 3, 0xe1ded0, 0.05, 'concrete');
-    if (landingRise) {
-      const foot = 9 - landingRise - .4;
-      box(offset,(9.05+foot)/2,z0,1.2,9.05-foot,1.4,warm,.05,'concrete');
-    }
-    // Leave the exit into the stairs open. Anchor the landing rails to the slab.
-    for (const side of [-1,1]) {
-      const end = offset + s*(side<0 ? width : -width);
-      const z = z0 + side*1.45;
-      rod([s*7.7,10.6,z],[end,10.6,z],.07,steel);
-      const count = Math.max(1,Math.ceil(Math.abs(end-s*7.7)/2.4));
-      for (let j=0;j<=count;j++) {
-        const x = s*7.7+(end-s*7.7)*j/count;
-        rod([x,9.56,z],[x,10.6,z],.048,steel);
+  for(const s of [-1,1]){
+    box(6*s,9,0,3.65,1.05,length,warm,0,C);
+    if(lod<2)box(6*s,9.56,0,3.64,.07,length,0xbfa986);
+    if(!lod){
+      box(4.56*s,9.605,0,.24,.018,length,0xf0bb41);
+      box(s*7.86,9.03,0,.08,.14,length,soot);
+      for(let z=-length/2+1.8;z<length/2;z+=5.5){
+        box(s*6.12,8.19,z,3.56,.59,.49,warm,0,C);
+        box(s*7.83,8.94,z,.05,.89,.045,soot);
       }
     }
-    for (const x of width<2?[Math.abs(offset)]:[Math.abs(offset)-.84, Math.abs(offset)+.84]) {
-      const floor = 9 - riseHere,
-        count = Math.ceil((riseHere + 0.6) / 0.2),
-        dz = (width<2?15.5:24.5)/count,
-        end = z0 + 1.5 + dz * count;
-      for (let i = 0; i < count; i++)
-        box(
-          x * s,
-          floor + ((i + 1) * (riseHere + 0.6)) / count - 0.12,
-          end - (i + 0.5) * dz,
-          1.55,
-          0.24,
-          dz + 0.01,
-          x > 10 ? 0x666e72 : 0xc4bbb2,
-        );
-      for (const dx of [-0.78, 0.78]) {
-        const px = (x + dx) * s;
-        for (const y of [-0.3, 1]) rod([px, floor + y, end], [px, 9.6 + y, z0 + 1.5], y < 0 ? 0.22 : 0.055, steel);
-        quad([px, floor, end], [px, 9.6, z0 + 1.5], [px, 10.6, z0 + 1.5], [px, floor + 1, end], 0x728f9a, 'glass');
+    const entrance=access?.find(([u])=>Math.sign(u)===s);
+    const [offset,z0,width,riseHere,landingRise]=entrance??[s*9.6,-length/2+3,2,rise];
+    for(let i=0;i<n;i++){
+      const z=i*step-length/2,end=z+step,h=roof(z),j=roof(end);
+      const face=(x,y,b,u,v,col,key)=>quad([x*s,y,z],[x*s,b,end],[x*s,v,end],[x*s,u,z],col,key);
+      if(!entrance||Math.abs(z+step/2-z0)>step*.8)
+        face(7.64,9.54,9.54,h,j,lod===2?0x819da5:0x96c5cf,lod===2?'body':G);
+      face(8,h-.51,j-.51,h,j,ruby);
+      quad([0,h,z],[s*8,h,z],[s*8,j,end],[0,j,end],ruby);
+      if(lod===2)continue;
+      quad([0,h-.26,z],[s*8,h-.26,z],[s*8,j-.26,end],[0,j-.26,end],0xccc8c0);
+      face(7.68,9.52,9.52,10.14,10.14,steel);
+      face(7.69,11.81,11.81,11.88,11.88,steel);
+      face(7.71,h-.87,j-.87,h-.74,j-.74,steel);
+      box(s*7.65,(h+9.45)/2,z,.144,h-9.45,.14,steel);
+      if(i%3===0){
+        box(5.2*s,(h+9.48)/2,z,.24,h-9.48,.24,steel);
+        box(s*4,h-.2,z,8,.22,.19,steel);
+      }
+      if(lod)continue;
+      face(4.35,9.6,9.6,11,11,0x517482,G);
+      face(7.68,13.1,13.1,13.18,13.18,steel);
+      box(4.35*s,10.27,z,.08,1.4,.08,steel);
+      rod([s*7.56,12.1,z],[s*7.56,j-.43,end],.066,steel,4);
+      if(i%3===0){
+        box(5.2*s,h+.37,z,.22,1.29,.22,steel);
+        box(4*s,h+.93,z,8,.19,.21,steel);
+        rod([s*5.2,h+.85,z],[s*7.91,h-.07,z],.056,steel,4);
       }
     }
-    if (!access) for (let z = -length / 2 + 3; z < length / 2; z += 17)
-      box(6.3 * s, 4 + (9 - rise) * 0.5, z, 1.65, rise + 0.05, 1.75, warm, 0.08, 'concrete');
+    if(lod<2)sign(s*7.86,12.72,0,8,1.36,name,'میٹرو بس','#b42430',s*Math.PI/2);
+    if(access&&!entrance)continue;
+    const size=Math.abs(offset)+width-7.7, center=(offset+s*(width-7.7))/2;
+    box(center,9.3,z0,size,.56,3,0xd3cdbe,0,C);
+    const foot=9-(landingRise??rise)-.4;
+    if(landingRise)box(offset,(9.05+foot)/2,z0,1.2,9.05-foot,1.4,warm,0,C);
+    if(lod===2)continue;
+    // The lift fits the existing landing support. Do not move its footprint.
+    if(landingRise){
+      box(offset,(foot+12.75)/2,z0,1.21,12.75-foot,1.42,saddar?ruby:steel);
+      for(const t of [-1,1]){
+        box(offset,(foot+12.3)/2,z0+t*.72,1.04,12.3-foot,.025,0x42606c);
+        if(!lod)for(let y=foot+1;y<12.4;y+=1.32)box(offset,y,z0+t*.74,1.17,.058,.04,steel);
+      }
+    }
+    if(!lod){
+      box(center,12.53,z0,size,.22,3.24,saddar?ruby:steel);
+      for(const side of [-1,1]){
+        const z=z0+side*1.46;
+        box(center,12.04,z,size,.89,.14,saddar?ruby:steel);
+        const count=Math.ceil(size/2.3);
+        for(let i=0;i<count;i++){
+          const a=s*(7.7+size*i/count),b=a+s*size/count;
+          rod([a,9.56,z],[b,11.63,z],.063,steel,4);
+          rod([a,11.63,z],[b,9.56,z],.063,steel,4);
+        }
+      }
+    }
+    const run=width<2?15.5:24.5,end=z0+1.5+run,floor=9-riseHere;
+    for(const dx of width<2?[0]:[-.84,.84]){
+      const x=offset+dx*s, escalator=dx>0;
+      const count=lod?1:Math.ceil((riseHere+.6)/.2);
+      for(let i=0;i<count;i++){
+        const z=end-i*run/count,y=floor+i*(9.6-floor)/count;
+        const next=z-run/count,up=y+(9.6-floor)/count;
+        const band=(a,h,b,g,col)=>quad([x-.77,h,a],[x+.77,h,a],[x+.77,g,b],[x-.77,g,b],col);
+        if(lod)band(z,y,next,up,zinc);
+        else{
+          band(z,y,z,up,escalator?seam:soot);
+          band(z,up,next,up,escalator?zinc:warm);
+        }
+      }
+      for(const side of [-1,1]){
+        const u=x+side*.78;
+        rod([u,floor+1,end],[u,10.6,z0+1.5],escalator?.075:.05,escalator?seam:steel,5);
+        quad([u,floor-.24,end],[u,9.36,z0+1.5],[u,10.59,z0+1.5],[u,floor+1,end],0x829fa5,G);
+        if(!lod)rod([u,floor-.2,end],[u,9.4,z0+1.5],.125,steel,5);
+      }
+      quad([x-.8,floor-.21,end],[x+.8,floor-.21,end],[x+.8,9.39,z0+1.5],[x-.8,9.39,z0+1.5],steel);
+    }
+    if(!access)for(let z=-length/2+3;z<length/2;z+=17)
+      box(6.3*s,4+(9-rise)*.5,z,1.65,rise+.05,1.75,warm,0,C);
   }
   return k.finish();
 }
