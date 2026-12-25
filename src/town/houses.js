@@ -18,7 +18,9 @@ const rect = (x, z, rx, rz, a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]].map(
 const TAKEN = PLACES.flatMap(m => { const f = facing(m.at.heading); return [...solidsOf(m).map(b => b.box), ...m.room ?? []].map(([a, b, c, d]) => tuck(rect(m.at.x, m.at.z, f.rx, f.rz, a, b, c, d), .3)); });
 const onPlace = poly => TAKEN.some(q => meet(poly, q));
 /** w: a plan of the city ({ cells, behind, data }), round: { x, z, r }, town: Town, land(x, z): the ground without the streets */
-export async function addHouses(w, { x, z, r }, town, land, zoneOf) {
+export async function addHouses(w, { x, z, r }, town, land, zoneOf, net) {
+  // how far outside every road: the town streets, Murree Road with the streets beside it, and the older side streets that no town street covers
+  const RIB = q => q.route, OLD = q => !q.route, away = (x, z) => { let e = town.outside(x, z); const m = net.near(x, z, RIB), o = net.near(x, z, OLD); if (m && m.e < e) e = m.e; if (o && o.e < e && town.outside(o.x, o.z) > 0) e = o.e; return e; };
   const names = town.within(x - r, z - r, x + r, z + r); await town.need(names); const all = [], level = (x, z) => town.land(x, z, land(x, z)), nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b; };
   // the plain houses that the map found in the way of a street are gone
   const gone = new Set(town.index.replaceBacks); for (const c of w.cells.values()) if (c.back?.length) c.back = c.back.filter(o => !gone.has(o.own)); for (const id in w.behind ?? {}) w.behind[id] = w.behind[id].filter(o => !gone.has(o.own));
@@ -33,7 +35,9 @@ export async function addHouses(w, { x, z, r }, town, land, zoneOf) {
   for (const { d } of w.data ?? []) for (const b of d.buildings) if (b.dist >= 75 && !b.gone && old('far' + b.id, b.poly, { use: b.use, source: b.source, levels: b.levels || Math.max(1, Math.round(b.h / 3.3)), h: b.h, name: b.name, base: b.base })) b.gone = true;
 
   const plots = [];
+  const onRoad = poly => poly.some(([a, b], i) => { const [c, d] = poly[(i + 1) % poly.length]; for (let t = 0; t < 1; t += .25) { const q = net.near(a + (c - a) * t, b + (d - b) * t, RIB); if (q && q.e < .1) return true; } return false; });
   for (const o of all) {
+    if (onRoad(o.poly)) continue; // the map knows the street beside an underpass only roughly
     const P = o.S.path, toRoad = (x, z) => { const s = P.nearest(x, z, Math.max(0, o.from), o.to).s, dx = P.x[s] - x, dz = P.z[s] - z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, d, y: P.y[s] }; }, c = { toRoad, land: level, zone: zoneOf(o.m[1]) }, R = dice(o.id + 'use');
     let use = USE[o.use] ?? o.use; if ((use === 'house' || use === 'residential' || use === 'yes' || !use) && R.is(MARKET.test(o.S.cls) ? .8 : .25)) use = 'retail';
     const b = { id: o.id, poly: o.poly, front: -1, use, source: 'osm', levels: o.levels, h: o.h, dist: Math.max(0, town.outside(...o.m)), base: NaN, shops: [], name: o.name ?? '' };
@@ -45,14 +49,14 @@ export async function addHouses(w, { x, z, r }, town, land, zoneOf) {
   for (const p of plots) {
     for (const e of p.E) {
       const at = (t, d) => [e.a[0] + e.rx * e.len * t + e.nx * d, e.a[1] + e.rz * e.len * t + e.nz * d]; let hide = 1e9; for (const t of [.06, .3, .5, .7, .94]) { const q = other(...at(t, .4), p); hide = Math.min(hide, q ? q.top : -1e9); } e.hide = Math.max(0, Math.min(p.h, hide - e.g));
-      const free = most => { let d = 0; for (; d < most; d += .2) if ([.02, .25, .5, .75, .98].some(t => { const q = at(t, d + .25); return other(...q, p) || town.outside(...q) < .35; })) break; return d; }, room = free(2.4), clear = Math.min(room, Math.min(...[.02, .5, .98].map(t => town.outside(...at(t, 0)))) - WALK - .2);
+      const free = most => { let d = 0; for (; d < most; d += .2) if ([.02, .25, .5, .75, .98].some(t => { const q = at(t, d + .25); return other(...q, p) || away(...q) < .35; })) break; return d; }, room = free(2.4), clear = Math.min(room, Math.min(...[.02, .5, .98].map(t => away(...at(t, 0)))) - WALK - .2);
       e.dg = e.du = e.ds = 0; if (e.street) { for (const d of [2.1, 1.7, 1.3, .95, .4]) if (d <= clear) { e.dg = d; break; } for (const d of [1.56, .8, .5, .2]) if (d <= room) { e.du = d; break; } } else for (const d of [.62, .26]) if (d <= room) { e.ds = d; break; }
     }
     const c = block(...centre(p.poly)); if (!c.plots.some(q => q.id === p.id)) c.plots.push(p);
   }
   // ---- a few parked bikes and people, between the asphalt and the walls ----
   const taken = []; for (const c of w.cells.values()) for (const i of c.items) taken.push([i.x, i.z, i.t === 'bike' ? .9 : 1.6]);
-  const stands = (x, z, r) => { if (TAKEN.some(q => inside(q, x, z)) || town.outside(x, z) < r - .15 || !inReach(x, z, BLOCK) || other(x, z, null)) return false; for (let k = 0; k < 6; k++) if (other(x + Math.cos(k * 1.05) * r, z + Math.sin(k * 1.05) * r, null)) return false; for (const t of taken) if (Math.abs(t[0] - x) < t[2] + r && Math.abs(t[1] - z) < t[2] + r) return false; return true; }, p = {};
+  const stands = (x, z, r) => { if (TAKEN.some(q => inside(q, x, z)) || away(x, z) < r - .15 || !inReach(x, z, BLOCK) || other(x, z, null)) return false; for (let k = 0; k < 6; k++) if (other(x + Math.cos(k * 1.05) * r, z + Math.sin(k * 1.05) * r, null)) return false; for (const t of taken) if (Math.abs(t[0] - x) < t[2] + r && Math.abs(t[1] - z) < t[2] + r) return false; return true; }, p = {};
   for (const n of new Set(names.flatMap(n => town.of.get(n) ?? []))) { const P = n.path, busy = MARKET.test(n.cls); if (!P || P.length < 30) continue;
     for (const sg of [-1, 1]) { const R = dice('street' + n.id + sg); for (let s = R.in(6, 14); s < P.length - 6; s += R.in(4, busy ? 13 : 26)) {
       P.at(s, p); if (!inReach(p.x, p.z, BLOCK)) { R(); continue; } const top = n.walk ? .15 : .02, spot = (u, e) => { const l = (p.w / 2 + e) * sg; return [p.x + p.dx * u + p.rx * l, p.z + p.dz * u + p.rz * l]; }, y = (x, z) => { const e = town.outside(x, z); return e < 1.05 ? town.height(x, z) + top : level(x, z) + .02; };
