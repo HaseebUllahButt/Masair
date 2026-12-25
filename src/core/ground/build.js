@@ -239,10 +239,10 @@ export function buildChunk(id, net, near, route) {
       else { wl(-0.1, 0.55, COL.wall, 0.7); wl(0.55, 1.5, COL.tile, 0.95); wl(1.5, 1.95, COL.band, 1); wl(1.95, 3.6, COL.tile, 1); wl(3.6, 40, COL.conc, 1); }
       const atop = (d0, h0, d1, h1, nx, ny, nz, lay, c) => hard.q(v(a, A, d0, ha + h0, nx, ny, nz, c, sa, lay), v(a, A, d1, ha + h1, nx, ny, nz, c, sa, lay), v(b, B, d1, hb + h1, nx, ny, nz, c, sb, lay), v(b, B, d0, hb + h0, nx, ny, nz, c, sb, lay));
       const w = Math.min(...[A,B].map(E=>(net.near(E.x,E.z,r=>!r.route)?.e??1)-.15),.85, A.gap / 2, B.gap / 2);
-      if (tiled) { // a coping that stands a little over the tiles, with a shadow line below it
-        atop(-.05, 1, .31, 1, 0, 1, 0, 0, COL.conc); atop(-.05, .88, -.05, 1, -A.ox, 0, -A.oz, 0, COL.conc); atop(-.05, .88, 0, .88, 0, -1, 0, 0, COL.wall); atop(.31, .88, .31, 1, A.ox, 0, A.oz, 0, COL.conc);
+      if (tiled) { // a concrete coping on the tiles. Nothing stands over the lane edge
+        atop(0, 1, .31, 1, 0, 1, 0, 0, COL.conc); atop(0, .9, 0, 1, -A.ox, 0, -A.oz, 0, COL.conc); atop(.31, .88, .31, 1, A.ox, 0, A.oz, 0, COL.conc);
         if (A.sg < 0) hanging(hard, a, b, A, sa, o => cap(o, ha + 1), a.rib.route === 1 ? 'north' : 'south');
-        for (const [o, E, h, g] of [[a, A, ha, -1], [b, B, hb, 1]]) if (E.face) { const f = (d, y) => hard.v(E.x + E.ox * d, o.p.y + cap(o, y), E.z + E.oz * d, o.p.dx * g, 0, o.p.dz * g, d, y, COL.conc, .8, 0, 0, 0, 0); hard.q(f(-.05, -.1), f(.31, -.1), f(.31, h + 1), f(-.05, h + 1)); }
+        for (const [o, E, h, g] of [[a, A, ha, -1], [b, B, hb, 1]]) if (E.face) { const f = (d, y) => hard.v(E.x + E.ox * d, o.p.y + cap(o, y), E.z + E.oz * d, o.p.dx * g, 0, o.p.dz * g, d, y, COL.conc, .8, 0, 0, 0, 0); hard.q(f(0, -.1), f(.31, -.1), f(.31, h + 1), f(0, h + 1)); }
       } else atop(0, 0.9, 0.25, 0.9, 0, 1, 0, 0, COL.conc);
       // Close the exposed end and the back beside the lower service lane.
       if (!A.wall && -a.e < 1.15) {

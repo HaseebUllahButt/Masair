@@ -18,7 +18,7 @@ const PALE = [1, 0.99, 0.96], CONC = [0.86, 0.82, 0.77], RAIL = [0.40, 0.41, 0.4
 
 /** metres along one carriageway where the box begins and ends */
 export function covered(P) {
-  if (P.box !== undefined) return P.box; const at = z => { let b = 1e9, k = 0; for (let s = 0; s < P.length; s += 0.5) { const p = P.at(s), d = Math.abs(p.z - z); if (d < b && Math.abs(p.x) < 60) { b = d; k = s; } } return b < 1 ? k : null; };
+  if (P.box !== undefined) return P.box; const at = z => { let b = 1e9, k = 0; const o = {}, look = (from, to, step) => { for (let s = from; s <= to; s += step) { P.at(s, o); const d = Math.abs(o.z - z); if (d < b && Math.abs(o.x) < 60) { b = d; k = s; } } }; look(0, P.length, 20); if (b > 40) return null; look(Math.max(0, k - 20), Math.min(P.length, k + 20), 0.5); return b < 1 ? k : null; };
   const a = at(SPOT.z0), b = at(SPOT.z1); return (P.box = a == null || b == null ? null : [Math.min(a, b), Math.max(a, b)]);
 }
 
@@ -38,7 +38,7 @@ export function shell({ hard, road, P, T, gap }) {
   }
 
   const steps = []; for (let s = c0; s < c1 - 0.01; s += len / 12) steps.push([s, Math.min(c1, s + len / 12)]);
-  const hw = s => F(s).w / 2, L = s => -hw(s), R = s => hw(s) + SPOT.wall, half = s => hw(s) + gap(s) / 2 + 0.03;
+  const hw = s => F(s).w / 2, L = s => -hw(s) - 0.3 /* room for the ledge, so that it stays out of the lane */, R = s => hw(s) + SPOT.wall, half = s => hw(s) + gap(s) / 2 + 0.03;
   for (const [a, b] of steps) {
     const h = s => soffit(s) - F(s).y, q = (e, lay, c) => hard.q(...[[a, 0], [b, 0], [b, 1], [a, 1]].map(([s, k]) => e(s, k, lay, c)));
     // outer wall: large plates up to the roof, with a chamfer below the slab
@@ -52,20 +52,19 @@ export function shell({ hard, road, P, T, gap }) {
     q((s, k) => V(s, R(s) + SPOT.thick, F(s).y - 0.1 + (h(s) + 0.1) * k, [1, 0, 0], u(s), -0.1 + (h(s) + 0.1) * k, CONC, day(s) * 0.7, BOX));
     // roof above the planted strip, and the narrow ledge at the foot of the plates
     q((s, k) => V(s, k ? half(s) : R(s) + SPOT.thick, soffit(s), [0, -1, 0], u(s), 2, CONC, day(s) * 0.5, BOX));
-    const foot = s => F(s).y + 0.05 * (1 - (1 - 0.3 / hw(s)) ** 2);
-    q((s, k) => V(s, L(s) + 0.3 * k, F(s).y + 0.10, [0, 1, 0], u(s), 0.3 * k, DUST, day(s), 0)); q((s, k) => V(s, L(s) + 0.3, foot(s) - 0.02 + (F(s).y + 0.12 - foot(s)) * k, [1, 0, 0], u(s), 0.1 * k, CONC, day(s) * 0.8, 0));
+    q((s, k) => V(s, L(s) + 0.3 * k, F(s).y + 0.15, [0, 1, 0], u(s), 0.3 * k, DUST, day(s), 0)); q((s, k) => V(s, L(s) + 0.3, F(s).y - 0.04 + 0.19 * k, [1, 0, 0], u(s), 0.1 * k, CONC, day(s) * 0.8, 0));
     // the street on top, out to the walkways on the open side
     const t = (s, l) => { const p = F(s); return road.r(p.x + p.rx * l, top(s) + 0.035, p.z + p.rz * l, 0, 1, 0, l, s, 30, 1, 0, 0, 0.85, 4); }; road.q(t(a, L(a) - 2.4), t(a, half(a)), t(b, half(b)), t(b, L(b) - 2.4));
   }
-  for (const s of [c0, c1]) { const n = s === c0 ? -1 : 1, e = s - n * 0.01; block(Math.min(s, e), Math.max(s, e), L(s), L(s) + 0.3, () => F(s).y - 0.1, () => F(s).y + 0.10, DUST, 0.8, 0, { faces: n < 0 ? 's' : 'e' }); }
+  for (const s of [c0, c1]) { const n = s === c0 ? -1 : 1, e = s - n * 0.01; block(Math.min(s, e), Math.max(s, e), L(s), L(s) + 0.3, () => F(s).y - 0.1, () => F(s).y + 0.15, DUST, 0.8, 0, { faces: n < 0 ? 's' : 'e' }); }
 
   // round ends of the inner wall, a little in front of the beam
   for (const s of [c0, c1]) { const n = s === c0 ? -1 : 1, r = 0.34, p = F(s), l = R(s) + SPOT.thick / 2, N = 12, y = F(s).y, hh = soffit(s) - y, w = (i, k) => { const a = i / N * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), l1 = l + r * ca, d = n * 0.12 + r * sa; return hard.v(p.x + p.rx * l1 + p.dx * d, y - 0.1 + (hh + 0.1) * k, p.z + p.rz * l1 + p.dz * d, p.rx * ca + p.dx * sa, 0, p.rz * ca + p.dz * sa, i * 0.18, (hh + 0.1) * k, CONC, 0.62 + 0.3 * Math.max(0, sa * n), 0, 0, 0, 0); }; for (let i = 0; i < N; i++) hard.q(w(i, 0), w(i + 1, 0), w(i + 1, 1), w(i, 1)); }
 
   // small floodlights in a row on both walls, opposite each other
   for (let k = SPOT.lamp / 2; k < len; k += SPOT.lamp) { const s = P.tag === 'north' ? c0 + k : c1 - k, y = soffit(s) - 0.62; for (const [l, n] of [[L(s), 1], [R(s), -1]]) {
-    const a = l + n * 0.10, b = l + n * 0.30; block(s - 0.17, s + 0.17, Math.min(a, b), Math.max(a, b), y, y + 0.24, DARK, 0.5); block(s - 0.04, s + 0.04, Math.min(l, a), Math.max(l, a), y + 0.06, y + 0.18, DARK, 0.5, 0, { faces: 'tbse' });
-    const e = l + n * 0.31; hard.q(...[[-0.14, 0.03], [0.14, 0.03], [0.14, 0.21], [-0.14, 0.21]].map(([d, h]) => V(s + d, e, y + h, [n, 0, 0], d, h, WHITE, 1, 0, LIGHT))); } }
+    const a = l + n * 0.08, b = l + n * 0.27; block(s - 0.17, s + 0.17, Math.min(a, b), Math.max(a, b), y, y + 0.24, DARK, 0.5); block(s - 0.04, s + 0.04, Math.min(l, a), Math.max(l, a), y + 0.06, y + 0.18, DARK, 0.5, 0, { faces: 'tbse' });
+    const e = l + n * 0.28; hard.q(...[[-0.14, 0.03], [0.14, 0.03], [0.14, 0.21], [-0.14, 0.21]].map(([d, h]) => V(s + d, e, y + h, [n, 0, 0], d, h, WHITE, 1, 0, LIGHT))); } }
 
   // ---------- the two faces ----------
   for (const s of [c0, c1]) {
@@ -89,7 +88,7 @@ export function hanging(hard, a, b, A, sa, topOf, line) {
   for (const [i, [at, long]] of HANG.entries()) {
     const s = line === 'north' ? at : 21540 - at - 7 + (i % 3) * 9; if (s < a.s || s >= b.s) continue; const top = topOf(a), rnd = k => { const x = Math.sin((i * 37.7 + k * 12.9898 + (line === 'north' ? 0 : 91)) * 7.13) * 43758.5453; return x - Math.floor(x); }, N = Math.round(long * 26);
     for (let k = 0; k < N; k++) {
-      const q = rnd(k), along = (rnd(k + 300) - 0.5) * long, edge = 1 - (2 * along / long) ** 2, drop = q * q * 1.15 * edge, out = drop > 0.05 ? -0.08 - 0.12 * rnd(k + 600) : 0.25 * rnd(k + 600), y = top + 0.02 + (drop > 0.05 ? -drop : 0.42 * edge * rnd(k + 900)), r = 0.13 + 0.14 * rnd(k + 1200), t = rnd(k + 1500) * 6.28, tilt = 0.35 + 0.5 * rnd(k + 1800);
+      const q = rnd(k), along = (rnd(k + 300) - 0.5) * long, edge = 1 - (2 * along / long) ** 2, drop = Math.min(q * q * 1.15 * edge, Math.max(0, top - 4.8)) /* never lower than 4.5 m above the lane */, out = drop > 0.05 ? -0.08 - 0.12 * rnd(k + 600) : 0.25 * rnd(k + 600), y = top + 0.02 + (drop > 0.05 ? -drop : 0.42 * edge * rnd(k + 900)), r = 0.13 + 0.14 * rnd(k + 1200), t = rnd(k + 1500) * 6.28, tilt = 0.35 + 0.5 * rnd(k + 1800);
       const C = [a.p.x + a.p.dx * along + A.ox * (a.hw + out), a.p.y + y, a.p.z + a.p.dz * along + A.oz * (a.hw + out)], g = 0.75 + 0.7 * rnd(k + 2100), col = [0.50 * g, 0.72 * g, 0.30 * g], n = [-A.ox * 0.75, 0.66, -A.oz * 0.75];
       const P = (u, v) => { const c = Math.cos(t), w = Math.sin(t), x = u * c - v * w, h = u * w + v * c; return hard.v(C[0] + a.p.dx * x * r - A.ox * h * r * tilt * 0.5, C[1] + h * r, C[2] + a.p.dz * x * r - A.oz * h * r * tilt * 0.5, n[0], n[1], n[2], C[0] + u, C[2] + v, col, Math.max(0.5, sa), 3, 3, 0, 0); };
       hard.q(P(-0.6, 0), P(0, -1), P(0.6, 0), P(0, 1));

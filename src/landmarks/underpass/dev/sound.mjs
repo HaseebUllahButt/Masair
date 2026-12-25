@@ -1,0 +1,7 @@
+// Rides through the underpass both ways and checks that the sound knows the box exactly where the walls stand.
+import { readFileSync } from 'fs';
+const R = new URL('../../../../', import.meta.url).pathname, J = f => JSON.parse(readFileSync(R + 'public/map/' + f)); globalThis.fetch = async u => ({ json: async () => J(u.split('map/')[1]) });
+const { buildRoute } = await import(R + 'src/core/route.js'), { covered } = await import(R + 'src/landmarks/underpass/shell.js'), { openPlace } = await import(R + 'src/audio/place.js'), { SPOT } = await import(R + 'src/landmarks/underpass/shell.js');
+const route = buildRoute(J('route.json')), place = await openPlace(route, '/'); let bad = 0, on = false, from = 0;
+for (let s = 0; s < route.loop.length; s += 0.25) { const p = route.loop.at(s), now = place(p, s, null).inTunnel, real = Math.abs(p.x - 7) < 14 && p.y < 0 && p.z < SPOT.z0 && p.z > SPOT.z1; if (now !== real && Math.min(Math.abs(p.z - SPOT.z0), Math.abs(p.z - SPOT.z1)) > 0.6) bad++; if (now && !on) from = s; if (!now && on) { const a = route.loop.at(from); console.log(`echo on from loop ${from} to ${s}, ${(s - from).toFixed(1)} m, z ${a.z.toFixed(1)} to ${p.z.toFixed(1)}`); } on = now; }
+for (const [way, P] of [['north', route.north], ['south', route.south]]) { const c = covered(P); console.log(way, 'covered(path)', c.join(' to '), '= loop', c.map(s => route.toLoop(way, s)).join(' to ')); } console.log(bad ? bad + ' places where sound and walls differ' : 'sound and walls agree everywhere'); process.exit(bad ? 1 : 0);

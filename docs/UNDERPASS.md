@@ -30,4 +30,7 @@ Murree Road goes down between tiled walls, below Iqbal Road, and up again. The M
 
 - `node src/landmarks/underpass/dev/probe.mjs`: triangles, pieces cut away, clear height.
 - `node src/landmarks/underpass/dev/glsl.mjs`: compiles the ground shaders in a second, without a browser.
+- `node src/landmarks/underpass/dev/edge.mjs`: is anything over a lane between 6 cm and 4.5 m?
+- `node src/landmarks/underpass/dev/sound.mjs`: does the echo start and stop where the walls stand?
+- `pq cpu node src/landmarks/underpass/dev/echo.mjs`: is the echo loud enough to hear?
 - `pq pic node src/landmarks/underpass/dev/shoot.mjs --at=n2820,s2900:-60 --out=shots/x`: many views from one page load.
