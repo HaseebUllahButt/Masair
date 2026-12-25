@@ -265,6 +265,15 @@ Read from pictures of 2026 between north 2040 and 6240, then used on the whole c
 - **Colour:** walls are dust, cream and grey. Street things are sun-bleached; only motorbikes keep clear colours. Goods in shops are toned down in material.js.
 - **Motorbikes:** before nearly every shop with 2.6 m of free ground, at an angle, two rows deep before car part shops with 4.9 m. On narrow pavements they stand along the wall.
 
+Later corrections, from the list of rough edges:
+
+- The place on the road picks the name on a guessed sign (`pickSign`). A name comes back only after the others of its list,
+  so two neighbours never have the same one. Pictures and tall boards change every 8 m, the others every 2.6 m.
+- A narrow plot carries no tower: at most 2.1 times its width plus 2.4 m, when the map gives no height.
+- No washing line and no banner in front of another board.
+- The colour of a wall is laid over the brick picture, so its mortar must be lighter than its bricks.
+- Scarves, shawls and straps follow the shape of the shirt (`drape` in people.js).
+
 ## The sign sheets
 
 `make_signs.mjs` draws every sign once and saves public/tex/city (and low/): letters.webp, marks.webp, boards.webp, sheet.json.

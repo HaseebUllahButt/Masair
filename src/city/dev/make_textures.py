@@ -71,7 +71,8 @@ g3 = lambda a: np.dstack([a] * 3)
 # 0 plaster, 1 concrete, 2 brick
 add(*photo('PaintedPlaster017', .22, .25, .86, 1, .6))
 add(*photo('Concrete034', .38, .2, .80, 1, .9))
-c, n, h = grid(6, 18, .0035, .34, .5); c = c * (1 + noise(64, .10)[..., None] + noise(9, .12)[..., None]); c = np.where(h[..., None] < .5, [.86, .84, .80], c); add(c, n, .9)
+# the wall's own colour is laid over this picture, so the mortar must be much lighter than the bricks or no brick shows
+c, n, h = grid(6, 18, .0030, .24, .5); c = c * (1 + noise(64, .10)[..., None] + noise(9, .08)[..., None]) * [.90, .74, .70]; c = np.where(h[..., None] < .5, [.95, 1, 1], c); add(c, n, .9)
 # 3 small wall tiles
 c, n, h = grid(8, 16, .004, .16, .5); add(c, n, .28 + .5 * (1 - h))
 # 4 rolling shutter, 12 slats per unit
