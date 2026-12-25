@@ -1,17 +1,18 @@
 // Makes the skin of the rider's hand once, so that the start of the game has no work with it.
-//   node tools/models/hands.mjs [--cell=0.005]       writes src/models/hands.data.js
+//   node tools/models/hands.mjs [--cell=0.005] [--faces=3600]       writes src/models/hands.data.js
 import { writeFileSync, existsSync } from 'node:fs';
 import * as T from 'three';
+import { thin } from './thin.mjs';
 const file = new URL('../../src/models/hands.data.js', import.meta.url); if (!existsSync(file)) writeFileSync(file, "export default '';\n");
 const { D, B, U, GRIP, WRIST, ELBOW, FINGERS, POSES, thick, chain, wristPoint } = await import('../../src/models/hands.js'), HOLD = POSES.HOLD, V = (...p) => new T.Vector3(...p);
 const melt = (d, e, k) => { const h = Math.max(k - Math.abs(d - e), 0) / k; return Math.min(d, e) - h * h * k * 0.25; };
 /** distance to a rod that grows from r to s, and how far along it the nearest point is */
 let along = 0;
 const rod = (a, x, y, p, q, r, s) => { const da = q[0] - p[0], dx = q[1] - p[1], dy = q[2] - p[2], t = Math.min(1, Math.max(0, ((a - p[0]) * da + (x - p[1]) * dx + (y - p[2]) * dy) / (da * da + dx * dx + dy * dy))); along = t; return Math.hypot(a - p[0] - da * t, x - p[1] - dx * t, y - p[2] - dy * t) - r - (s - r) * t; };
-const THUMB = [[0.004, 0.066, 0.004], [-0.022, 0.041, -0.011], [-0.0345, 0.0235, -0.0265], [-0.0340, 0.0065, -0.0315]], THUMB_R = [0.0145, 0.0135, 0.0112, 0.0092];
+const THUMB = [[0.012, 0.066, 0.002], [0.0010, 0.0430, -0.0110], [-0.0080, 0.0205, -0.0280], [-0.0150, -0.0010, -0.0440]], THUMB_R = [0.0145, 0.0135, 0.0112, 0.0092]; // it goes under the grip and closes over the tip of the index finger, as in a fist
 
 /** pos, normal, shade (joints, nails), index, bone (0 hand, 1 arm, 2..4 index finger, 5..7 middle finger), weight */
-function build(armDir, cell) {
+function build(armDir, cell, goal) {
   // the arm in the measures of the grip
   const w = WRIST, out = V(...armDir), ad = [out.dot(D), out.dot(B), out.dot(U)], flat = V(ad[1] * 1 - ad[2] * 0, -ad[0], 0).normalize().multiplyScalar(0.0070), side = [flat.x, flat.y, 0], end = w.map((v, i) => v + ad[i] * 0.05), far = w.map((v, i) => v + ad[i] * 0.118), lines = FINGERS.map((f, i) => chain(f, HOLD[i]));
   const palm = (a, x, y, thumb = true) => {
@@ -22,9 +23,9 @@ function build(armDir, cell) {
     return d; };
   const finger = (i, a, x, y) => { let d = 1; for (let k = 0; k < 3; k++) d = melt(d, rod(a, x, y, lines[i][k], lines[i][k + 1], thick(FINGERS[i], k), thick(FINGERS[i], k + 1) + (k === 2 ? 0.0004 : 0)), 0.0025); return d; };
   const carve = (d, x, y) => Math.max(d, GRIP.r + 0.0002 - Math.hypot(x, y)); // the flesh lies flat on the rubber
-  const still = (a, x, y) => { let d = palm(a, x, y); for (const i of [2, 3]) d = melt(d, finger(i, a, x, y), y > 0.012 ? 0.0035 : 0.0012); return carve(d, x, y); };
+  const still = (a, x, y, thumb = true) => { let d = palm(a, x, y, thumb); for (const i of [2, 3]) d = melt(d, finger(i, a, x, y), y > 0.012 ? 0.0035 : 0.0012); return carve(d, x, y); };
   const moving = (a, x, y) => { const f = melt(finger(0, a, x, y), finger(1, a, x, y), 0.0012); return carve(melt(palm(a, x, y, false), f, y > 0.012 ? 0.0035 : 0.0012), x, y); };
-  const lo = [-0.060, -0.056, -0.052].map((v, i) => Math.min(v, far[i] - 0.036)), hi = [0.070, w[1] + 0.05, 0.056].map((v, i) => Math.max(v, far[i] + 0.036)), n = lo.map((v, i) => Math.ceil((hi[i] - v) / cell)), mesh = { pos: [], normal: [], shade: [], index: [], bone: [], weight: [] };
+  const lo = [-0.060, -0.056, -0.058].map((v, i) => Math.min(v, far[i] - 0.036)), hi = [0.070, w[1] + 0.05, 0.056].map((v, i) => Math.max(v, far[i] + 0.036)), n = lo.map((v, i) => Math.ceil((hi[i] - v) / cell)), mesh = { pos: [], normal: [], shade: [], index: [], bone: [], weight: [] };
   const run = (field, keep) => { // surface nets, looked at only near the skin
     const [nx, ny, nz] = n.map((v) => v + 1), F = new Float32Array(nx * ny * nz).fill(9), at = (i, j, k) => (i * ny + j) * nz + k, spot = (i, j, k) => [lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell], big = 4;
     for (let i = 0; i < nx; i += big) for (let j = 0; j < ny; j += big) for (let k = 0; k < nz; k += big) { const m = spot(i + big / 2, j + big / 2, k + big / 2); if (Math.abs(field(...m)) > cell * big * 1.05) { const v = field(...m) > 0 ? 9 : -9; for (let p = i; p < Math.min(nx, i + big); p++) for (let q = j; q < Math.min(ny, j + big); q++) F.fill(v, at(p, q, k), at(p, q, Math.min(nz, k + big) - 1) + 1); continue; }
@@ -43,7 +44,11 @@ function build(armDir, cell) {
       if (o !== F[at(i, j, k + 1)] < 0) { const q = [id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)]]; quad(...(o ? q : q.reverse())); } }
   };
   const seen = (a, x, y) => Math.hypot(x, y) > GRIP.r + 0.0012 && (a - w[0]) * ad[0] + (x - w[1]) * ad[1] + (y - w[2]) * ad[2] < 0.118; // what lies on the rubber or inside the sleeve is never seen
-  run(still, seen); const first = mesh.pos.length / 3; run(moving, (a, x, y) => seen(a, x, y) && still(a, x, y) > 0.0002);
+  run(still, seen); const first = mesh.pos.length / 3; run(moving, (a, x, y) => seen(a, x, y) && still(a, x, y, false) > 0.0002);
+  // fewer triangles, then every point again exactly on the skin with the true direction of the surface
+  const way = (field, p) => { const h = 0.0004, g = [0, 1, 2].map((u) => { const o = p.slice(), l = p.slice(); o[u] += h; l[u] -= h; return (field(...o) - field(...l)) / (2 * h); }), l = Math.hypot(...g) || 1; return g.map((q) => q / l); }, shell = (v) => (v < first ? still : moving);
+  const onto = (p, v) => { const f = shell(v), g = way(f, p), d = f(...p) * 0.9; return p.map((q, u) => q - g[u] * d); }, tag = Array.from({ length: mesh.pos.length / 3 }, (_, v) => +(v >= first)), before = mesh.index.length / 3;
+  Object.assign(mesh, thin(mesh.pos, mesh.index, goal, onto, tag)); for (const v of new Set(mesh.index)) { const g = way(shell(v), mesh.pos.slice(v * 3, v * 3 + 3)); for (let u = 0; u < 3; u++) mesh.normal[v * 3 + u] = g[u]; } console.log(before, 'triangles thinned to', mesh.index.length / 3);
   const S = T.MathUtils.smoothstep; for (let v = 0; v < mesh.pos.length / 3; v++) {
     const p = mesh.pos.slice(v * 3, v * 3 + 3), [a, x, y] = p, arm = S((a - w[0]) * ad[0] + (x - w[1]) * ad[1] + (y - w[2]) * ad[2], -0.014, 0.030); let bone = [0, 1], weight = [1 - arm, arm], near = 1, k = 0, t = 0, who = 0;
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const d = rod(a, x, y, lines[i][j], lines[i][j + 1], thick(FINGERS[i], j), thick(FINGERS[i], j + 1)); if (d < near) { near = d; k = j; t = along; who = i; } }
@@ -56,7 +61,7 @@ const line = lines[who], joint = (n) => 1 - S(Math.hypot(a - line[n][0], x - lin
   return mesh;
 }
 
-const cell = +(process.argv.find((a) => a.startsWith('--cell='))?.slice(7) ?? 0.005), arm = V(...ELBOW).sub(wristPoint(1)).normalize(), m = build(arm.toArray(), cell);
+const cell = +(process.argv.find((a) => a.startsWith('--cell='))?.slice(7) ?? 0.005), arm = V(...ELBOW).sub(wristPoint(1)).normalize(), m = build(arm.toArray(), cell, +(process.argv.find((a) => a.startsWith('--faces='))?.slice(8) ?? 3600));
 // leave out the points that no face uses; then store each kind of number in its own row, as the step from the last one: that packs small
 const use = new Map(), index = m.index.map((i) => use.get(i) ?? (use.set(i, use.size), use.size - 1)), n = use.size, f = index.length / 3, keys = [...use.keys()], rows = [];
 const words = (list) => { let last = 0; const w = list.map((v) => { const d = (v - last) & 0xffff; last = v; return d; }); rows.push(w.map((v) => v & 255), w.map((v) => v >> 8)); }, small = (list) => rows.push(list.map((v) => v & 255));
