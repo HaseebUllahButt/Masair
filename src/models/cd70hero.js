@@ -134,11 +134,11 @@ const inRect = ([x, y, w, h], u, v) => [(x + u * w) / 1024, 1 - (y + (1 - v) * h
 function finish(map, coat) {
   const o = { vertexColors: true, side: T.DoubleSide, roughness: 1, metalness: 1, map };
   const m = coat ? new T.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: 0.035 }) : new T.MeshStandardMaterial(o);
-  m.name = coat ? 'bike paint' : 'bike metal';
+  m.name = coat ? 'bike paint' : 'bike metal'; m.tiny = 'SKY ROUND METAL';
   const lights = T.ShaderChunk.lights_fragment_begin.replace('totalEmissiveRadiance += lampLight(', 'totalEmissiveRadiance += 0.42 * lampLight('); // at night the bike sits behind its own headlamp: it takes less of that light
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFin; varying vec4 vFin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = aFin;');
-    s.fragmentShader = s.fragmentShader
+    s.fragmentShader = '#define LAMP_PART 0.42\n' + s.fragmentShader
       .replace('#include <lights_fragment_begin>', lights)
       .replace('#include <common>', '#include <common>\nvarying vec4 vFin;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFin.x;')
