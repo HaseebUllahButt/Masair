@@ -30,13 +30,15 @@ const TILES = /* glsl */`
       vec3 tiles( vec2 p, vec2 px, out float sheen ) {
         vec2 size, id, q, aa; vec3 c, mean; float r, up = clamp( ( p.y - 1.35 ) / 3.0, 0.0, 1.0 ), bay = mod( p.x, 24.0 ); sheen = 0.45;
         if ( p.y < 1.35 ) { size = vec2( 0.45 ); id = floor( p / size ); r = tileH( id ); c = r < 0.46 ? T_WHITE : r < 0.68 ? T_SAND : r < 0.84 ? T_BROWN : T_BLACK; mean = T_WHITE * 0.46 + T_SAND * 0.22 + T_BROWN * 0.16 + T_BLACK * 0.16; }
-        else if ( bay < 10.0 ) { size = vec2( 0.30, 0.20 ); id = floor( p / size ); float k = mod( id.x + 2.0 * mod( id.y, 2.0 ), 4.0 ); c = k < 1.0 ? T_BLACK : k < 2.0 ? T_SAND : k < 3.0 ? T_GREY : T_BROWN; if ( tileH( id + 31.0 ) < 0.18 ) c = T_CREAM; mean = ( T_BLACK + T_SAND + T_GREY + T_BROWN ) * 0.205 + T_CREAM * 0.18;
-          vec2 e = abs( p - vec2( p.x - bay + 5.0, 2.55 ) ); if ( e.x < 2.0 && e.y < 0.6 ) { // the green panel with its sunk pattern
-            float edge = max( e.x - 1.88, e.y - 0.48 ); vec2 g = fract( vec2( p.x - bay - 3.0, p.y - 1.95 ) / vec2( 1.333, 1.2 ) ) - 0.5; float o = abs( length( g ) - 0.30 ), x = min( abs( g.x ), abs( g.y ) ), w = max( px.x, px.y ); sheen = 0.7;
-            return mix( vec3( 0.040, 0.066, 0.058 ), vec3( 0.085, 0.135, 0.115 ), edge > 0.0 ? 1.0 : ( 1.0 - smoothstep( 0.05, 0.08 + w, min( o, x + 0.02 ) ) ) * ( 1.0 - smoothstep( 0.1, 0.5, w ) * 0.6 ) ); } }
+        else if ( bay < 10.0 ) { size = vec2( 0.42, 0.20 ); id = floor( p / size ); float k = mod( id.x + 2.0 * mod( id.y, 2.0 ), 4.0 ); c = k < 1.0 ? T_BLACK : k < 2.0 ? T_SAND : k < 3.0 ? T_BROWN * 1.5 : T_CREAM * 0.8; if ( tileH( id + 31.0 ) < 0.14 ) c = T_GREY; mean = ( T_BLACK + T_SAND + T_BROWN * 1.5 + T_CREAM * 0.8 ) * 0.215 + T_GREY * 0.14;
+          vec2 e = abs( p - vec2( p.x - bay + 5.0, 2.85 ) ); if ( e.x < 2.5 && e.y < 1.0 ) { // the green panel: rings of ovals, light on dark
+            vec2 cell = vec2( 1.667, 1.0 ), q0 = vec2( bay - 2.5, p.y - 1.85 ) / cell, g = ( fract( q0 + vec2( 0.5 * mod( floor( q0.y ), 2.0 ), 0.0 ) ) - 0.5 ) * vec2( 1.25, 1.0 ); float w = max( px.x, px.y ), o = length( g ), an = atan( g.y, g.x );
+            float ring = abs( o - 0.33 ), leaf = ring / ( 0.55 + 0.45 * abs( sin( an * 4.0 ) ) ), on_ = max( 1.0 - smoothstep( 0.055, 0.075 + w, leaf ), 1.0 - smoothstep( 0.09, 0.11 + w, o ) ), rim = max( e.x - 2.42, e.y - 0.92 ); sheen = 0.7;
+            return mix( vec3( 0.026, 0.050, 0.042 ), vec3( 0.105, 0.185, 0.130 ), rim > 0.0 ? 0.0 : mix( on_, 0.42, smoothstep( 0.12, 0.5, w ) ) ); } }
         else { size = vec2( 0.15 ); id = floor( p / size ); r = tileH( id );
           // dark at the foot, a loose mix of clay, grey and black half way, cream at the top
           vec3 w = vec3( 1.0 - smoothstep( 0.02, 0.62, up ) * 0.92, 0.42 * smoothstep( 0.05, 0.30, up ) * ( 1.0 - smoothstep( 0.45, 0.95, up ) * 0.8 ), 0.16 * smoothstep( 0.1, 0.4, up ) ); w.y = min( w.y, ( 1.0 - w.x ) * 0.6 ); w.z = min( w.z, ( 1.0 - w.x ) * 0.3 );
+          if ( tileH( vec2( floor( p.x / 24.0 ), 3.0 ) ) < 0.55 ) w = vec3( ( 1.0 - smoothstep( 0.0, 0.42, up ) ) * 0.88 + 0.03, 0.03, 0.07 ); // the pale parts: cream, with dark dots only near the foot
           c = r < w.x ? T_BLUE : r < w.x + w.y ? T_CLAY : r < w.x + w.y + w.z ? T_GREY : T_CREAM; mean = T_BLUE * w.x + T_CLAY * w.y + T_GREY * w.z + T_CREAM * ( 1.0 - w.x - w.y - w.z ); }
         c *= 0.86 + 0.28 * tileH( id + 7.0 ); aa = px / size; q = abs( fract( p / size ) - 0.5 );
         float line = max( smoothstep( 0.5 - 0.012 / size.x - aa.x, 0.5 - 0.006 / size.x, q.x ), smoothstep( 0.5 - 0.012 / size.y - aa.y, 0.5 - 0.006 / size.y, q.y ) ) * ( 1.0 - smoothstep( 0.25, 0.7, max( aa.x, aa.y ) ) );
