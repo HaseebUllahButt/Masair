@@ -1,0 +1,72 @@
+// The town streets for the bike (src/town/net.js). Each street is a road like Murree Road: place, side, heading, width. The rider
+// chooses by riding. Beside a mouth the road that he is on lets go of the bike when he steers to that side; as soon as the bike
+// points into the new street, that street has it and the steering runs straight along it. Nothing pulls back to the old road.
+import { FEEL, clamp, follow } from './handling.js';
+const wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), TAKE = .8, HIGH = 2.4; // radians to a street where it takes the bike; metres above or below that do not count
+/** 0 along the road (either way), 90 degrees across */
+const cross = (h, a) => { const d = Math.abs(wrap(h - a)); return d > Math.PI / 2 ? Math.PI - d : d; };
+
+export class Streets {
+  constructor(ride, town) { this.ride = ride; this.town = town; this.frames = new Map(); this.q = {}; this.m = {}; this.leave = 0; this.to = null; this.look = this.side = this.calm = this.on_ = 0; ride.streets = this; }
+  /** a street as a frame of the ride */
+  frame(S) {
+    let f = this.frames.get(S.id); if (f) return f; const self = this; f = { P: S.path, side: 0, lo: 0, hi: S.path.length - 1, loop: false, street: S, prev: null, next: null,
+      /** the place on Murree Road where this street belongs, for all that knows only the main road */ get edge() { return self.beside(); } };
+    f.prev = this.goesOn(S.a, S) ? f : null; f.next = this.goesOn(S.b, S) ? f : null; this.frames.set(S.id, f); return f; // a street that just stops is the end of the road: the bike rolls out there
+  }
+  /** a join counts too: Murree Road begins there */
+  goesOn(n, S) { return !!n.join || this.town.index.edges.some(e => this.town.by[e[0]] !== S && (e[1] === n.id || e[2] === n.id)) || S.edges.some(e => e[1] === n.id && e !== S.edges[0]); }
+  beside() { const { x, z } = this.ride.pos; let b = null, d = 1e18; for (const n of this.town.joins) { const k = (n.x - x) ** 2 + (n.z - z) ** 2; if (k < d) { d = k; b = n; } } if (!b) return 0; const w = this.ride.route.ways?.find(w => w.id === b.join.road), R = this.ride.route; return w ? R.toLoop(w.dir, w.from + (w.to - w.from) * b.join.s / w.path.length) : R.toLoop(b.join.road, b.join.s); }
+  /** the ride road at a join near the bike: { road, s, e, a, y } */
+  main() {
+    const r = this.ride, { x, z } = r.pos; for (const n of this.town.joins) { if ((n.x - x) ** 2 + (n.z - z) ** 2 > 900) continue; const P = r.route[n.join.road], o = this.m; let s = n.join.s; for (let i = 0; i < 4; i++) { P.at(s, o); s = clamp(s + (x - o.x) * o.dx + (z - o.z) * o.dz, 0, P.length - 1); } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz; return { road: n.join.road, s, e: Math.abs(lat) - o.w / 2, lat, a: o.a, y: o.y }; } return null;
+  }
+
+  /** once per step, before the steering: is there a mouth on the side of the hand? leave 0..1 = how much the present road has let go.
+   *  Gives the hand as the bike gets it: a key that goes down a little before the mouth waits for it, and a key that is still down when
+   *  the new street has the bike does not turn it round at once */
+  hand(dt, input, p) {
+    const r = this.ride, st = r.st, h = input.steer, sd = Math.abs(h) > .4 ? Math.sign(h) : 0; let k = 1; this.on_ = 0; if ((this.look -= dt) <= 0 || sd !== this.side) { this.look = .05; if (sd !== this.side) this.calm = 0; this.side = sd; this.to = sd && !this.calm && !r.wheelUp ? this.mouth(sd, p) : null; }
+    const t = this.to; if (t && st.v < 13) { const way = t.d - st.v * (.05 - this.look); if (way < t.from) this.on_ = 1; else if (way < t.from + 1.5 + st.v * .7 && t.room < 3.2) k = .15; }
+    if (this.calm > 0) { this.calm -= dt; k = .15; } this.leave = follow(this.leave, this.on_, this.on_ ? 9 : 5, dt); if (this.leave < .01) this.leave = 0; return k < 1 ? { ...input, steer: h * k } : input;
+  }
+  /** the turn into the street: as wide as the corner lets the bike go, and slow enough for that */
+  shape() { const t = this.to; if (!t || !this.on_) return; const st = this.ride.st, R = clamp(t.R, 2.6, 8); st.circle = R; st.pace = clamp(Math.sqrt(FEEL.push * .62 * R), 4.6, 9); st.pivot = 0; this.ride.out = 0; }
+  /** the nearest street that leaves on side sd within reach: { S, d: metres to its middle line, R: the radius that fits } */
+  mouth(sd, p) {
+    const r = this.ride, T = this.town, { x, z } = r.pos; if (!T.near(x, z).length) return null; const d = r.dir, own = r.frame.street, hw = p.w / 2, lat = r.loose ? r.latNow : r.lat, side = sd * d, far = 4 + r.st.v * 1.1, o = this.q; let best = null;
+    for (let l = -2; l <= far; l += 1) {
+      r.here(o, d * l); const out = (hw + 1.4) * side, u = o.x + o.rx * out, v = o.z + o.rz * out; for (const q of T.near(u, v)) { if (q.S === own || q.e > -.25 || cross(o.a, T.dir(q)) < .2 || Math.abs(q.y - r.pos.y) > HIGH) continue;
+        const a = T.dir(q), P = q.S.path, at = P.at(q.s, (this.a ??= {})), k = -(o.dx * -at.dz + o.dz * at.dx) * d, off = ((x - at.x) * -at.dz + (z - at.z) * at.dx), way = Math.abs(k) > .15 ? off / k : 99; // metres along the present road to the middle line of the street
+        if (way < -(q.w / 2 + 1) / Math.abs(k) || way > far + 3) continue; if (!best || way < best.d) best = { S: q.S, d: way, a, turn: cross(o.a, a) }; } if (best) break; }
+    if (!best) return null; best.room = hw - side * lat; const room = Math.max(.5, best.room) + 1; best.R = best.turn < .8 ? 7 : clamp(Math.max(room * .9, Math.min(best.d + .4, 7)), 2.6, 7); best.from = best.R * Math.tan(best.turn / 2) + .7; return best;
+  }
+
+  /** while the bike is loose: does another road have it now? True when this file has given the place, false when Ride.near should go on */
+  near() {
+    const r = this.ride, T = this.town, { x, y, z } = r.pos, own = r.frame.street, list = T.near(x, z); if (!own && !list.length) return false;
+    const M = this.main(), h = r.heading, score = (e, a) => Math.max(0, e) * .9 + cross(h, a) + (e > 2.5 ? 2 : 0); let mine = 1e9, best = null, bs = 1e9;
+    for (const q of list) { if (Math.abs(q.y - y) > HIGH) continue; const k = score(q.e, T.dir(q)); if (q.S === own) mine = k; else if (k < bs && q.e < 1.2) { bs = k; best = q; } }
+    if (own) {
+      if (M && Math.abs(M.y - y) < HIGH) { const k = score(M.e, M.a) + (M.e < 0 ? 0 : .4); if (k < bs) { bs = k; best = M; } if (M.e < -1.2 && T.outside(x, z) > .8) { bs = -1; best = M; } }
+      if (best && bs < mine - .25 && (bs < TAKE || mine > 1.6 || bs < 0)) { if (best === M) { this.home(M); return false; } this.take(best); }
+    } else { r.latNow = r.project(x, z, r.p); const e = Math.abs(r.latNow) - r.p.w / 2, k = score(e, r.p.a); if (!best || !(bs < k - .25 && (bs < TAKE || e > 1.2)) || e < -2.5) return false; this.take(best); }
+    r.latNow = r.project(x, z, r.p); return true;
+  }
+  /** is the bike beside the street itself, not before its start or behind its end? */
+  on() { const { at, frame: { P } } = this.ride; return at > .7 && at < P.length - 1.05; }
+  take(q) { const r = this.ride; r.other = null; r.frame = this.frame(q.S); r.at = clamp(q.s, 0, q.S.path.length - 1); this.enter(); }
+  /** a new road: it needs a new half second of the hand before the bike turns round on it */
+  enter() { const st = this.ride.st; st.held = 0; st.free = 0; this.to = null; this.leave = 0; this.calm = this.side ? 1 : 0; st.circle = FEEL.circle; st.pace = FEEL.pace; }
+  /** on Murree Road, or on a road beside or below it */
+  home(M) {
+    const r = this.ride, R = r.route; r.other = null; this.enter(); const way = r.ways.list.find(f => f.way.id === M.road); if (way) { r.frame = way; r.at = M.s; return; }
+    const side = M.road === 'south' ? 1 : 0, F = r.pieces[side], l = R.toLoop(M.road, M.s); if (l > F[1].lo && l < F[1].hi) { r.frame = F[1]; r.at = l; } else { r.frame = l <= F[1].lo ? F[0] : F[2]; r.at = M.s; }
+  }
+  /** along a street, once per step: past its end the bike is on its own until the next road has it */
+  step() { const r = this.ride, f = r.frame; if (r.at > .6 && r.at < f.P.length - 1 || !(r.dir > 0 ? r.at > 1 : r.at < 1)) return; r.at = clamp(r.at, 0, f.P.length - 1e-3); r.place(); r.release(); }
+  /** puts the bike on a street: for a saved place and for tests */
+  put(S, s, lat = 0, dir = 1) { const r = this.ride; r.go(r.s); r.frame = this.frame(S); r.at = clamp(s, 1, S.path.length - 2); r.dir = dir; r.lat = lat; r.place(); r.road = r.p; }
+  /** the street at a place in the world, for a saved place */
+  putAt(x, z, heading) { let b = null; for (const q of this.town.near(x, z)) if (q.e < 1 && (!b || cross(heading, this.town.dir(q)) + q.d * .1 < cross(heading, this.town.dir(b)) + b.d * .1)) b = { ...q }; if (!b) return false; const a = this.town.dir(b), d = Math.cos(heading - a) >= 0 ? 1 : -1; this.put(b.S, b.s, clamp(b.lat, -b.w / 2 + .7, b.w / 2 - .7), d); return true; }
+}

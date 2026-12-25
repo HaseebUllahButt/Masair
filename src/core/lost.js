@@ -6,14 +6,15 @@ const AT = 'pindi-at', LOST = 'pindi-lost', store = globalThis.sessionStorage; /
 const get = k => { try { return JSON.parse(store.getItem(k)); } catch { return null; } }, put = (k, v) => { try { store.setItem(k, JSON.stringify(v)); } catch { /* private window */ } };
 
 /** the place this tab was at before the page was loaded again, or null */
-export function savedPlace() { const a = get(AT); return Array.isArray(a) && a.length === 2 && a.every(Number.isFinite) ? { s: a[0], lat: a[1] } : null; }
-export function savePlace(s, lat) { if (Number.isFinite(s) && Number.isFinite(lat)) put(AT, [Math.round(s), +lat.toFixed(1)]); }
+export function savedPlace() { const a = get(AT); return Array.isArray(a) && (a.length === 2 || a.length === 5) && a.every(Number.isFinite) ? { s: a[0], lat: a[1], at: a.length === 5 ? a.slice(2) : null } : null; }
+/** at: [x, z, heading] on a town street, where a place on Murree Road says nothing */
+export function savePlace(s, lat, at) { if (Number.isFinite(s) && Number.isFinite(lat)) put(AT, [Math.round(s), +lat.toFixed(1), ...(at?.every(Number.isFinite) ? at.map(v => +v.toFixed(2)) : [])]); }
 /** how often the graphics card was lost in this tab in the last ten minutes */
 export function losses() { const l = get(LOST); return Array.isArray(l) ? l.filter(t => Date.now() - t < 6e5).length : 0; }
 
 export function createKeeper(canvas, renderer) {
   let over = false, faults = 0, next = 0; const api = { where: null, back: losses() > 0, onStop: null, get over() { return over; } };
-  const save = () => { const w = api.where?.(); if (w) savePlace(w.s, w.lat); };
+  const save = () => { const w = api.where?.(); if (w) savePlace(w.s, w.lat, w.at); };
   function say(title, text, button) {
     let box = document.getElementById('lost'); if (!box) { box = document.createElement('div'); box.id = 'lost'; box.className = 'veil'; box.style.cssText = 'z-index:9;background:#16121a;grid-template-columns:1fr;align-content:center;justify-items:center;text-align:center'; box.setAttribute('role', 'status'); document.body.append(box); }
     const h = document.createElement('h1'), p = document.createElement('p'), d = document.createElement('div'); h.textContent = title; h.style.justifyContent = 'center'; p.textContent = text; d.append(h, p);

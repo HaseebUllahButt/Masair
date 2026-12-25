@@ -28,6 +28,8 @@ import { fetchMap, shareRoad } from './core/maps.js';
 import { Desk } from './city/desk.js';
 import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
+import { createTown } from './town/index.js';
+import { Streets } from './ride/streets.js';
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const phoneLike = isPhone(), test = q.has('shot') || q.has('bench') || q.has('auto');
@@ -61,6 +63,7 @@ async function start() {
   const groundJob = createGround(ctx);
   const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => { window.rideLoad.fail(); console.error('hills',e); });
   const lines = await ctx.loadMap('route'), route = buildRoute(lines); ctx.route = route; shareRoad(lines); ctx.desk = desk;
+  const town = q.has('notown') ? null : await createTown(ctx, route).catch(e => { console.error('town', e); return null; }); ctx.town = town;
   progress(20);
   const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.glide(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()), new Load(n => { ctx.load = n; })), room = ctx.room = new Room(() => pace.goal * pace.beat);
   rhythm.then(ms => pace.rhythm(ms)); if (!test) { pace.recall(+localStorage.getItem('pindi-beat')); pace.told = n => localStorage.setItem('pindi-beat', n); } // the beat of the last ride: this one starts evenly
@@ -73,11 +76,12 @@ async function start() {
 
   // ---- the rider ----
   const saved = test || q.has('s') ? null : savedPlace(), s0 = saved ? saved.s : q.has('s') ? route.toLoop(q.get('dir') ?? 'north', +q.get('s')) : route.toLoop('north', 160);
-  const ride = new Ride(route, s0);
-  const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved && Math.abs(saved.lat) < P.w / 2 - 0.4 ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
+  const ride = new Ride(route, s0), street = q.has('street') ? q.get('street').split(',').map(Number) : saved?.at; if (town) { new Streets(ride, town.net); if (street) await town.near({ x: street[0], z: street[1] }); } // ?street=x,z,heading: a place in the town
+  const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved && Math.abs(saved.lat) < P.w / 2 - 0.4 ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); const inTown = !!(town && street && ride.streets.putAt(...street)); if (town) await town.near(ride.pos); if (q.has('v')) ride.v = +q.get('v');
+  if (inTown) { P.x = ride.pos.x; P.z = ride.pos.z; } // the houses round the bike, not those of Murree Road
   const metroJob = line?.initial(P);
-  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z }; if (ctx.startPos) desk?.begin(quality.level, P.x, P.z, ctx.keepFirst, s0 === route.toLoop('north', 160)); groundJob.then(g => g.update(P, 300, true, true)).catch(() => {}); // the houses and the road round the start
-  if (!test && !q.has('s')) keep.where = () => ({ s: ride.s, lat: ride.lat }); // any reload goes on from here
+  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z }; if (ctx.startPos) desk?.begin(quality.level, P.x, P.z, ctx.keepFirst, !inTown && s0 === route.toLoop('north', 160)); groundJob.then(g => g.update(P, 300, true, true)).catch(() => {}); // the houses and the road round the start
+  if (!test && !q.has('s')) keep.where = () => ({ s: ride.s, lat: ride.lat, at: ride.frame.street ? [ride.pos.x, ride.pos.z, ride.heading] : null }); // any reload goes on from here
   const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
   ctx.models = modelsMod?.MODELS ?? null;
@@ -173,7 +177,7 @@ async function start() {
   /** are the road and the streets there? reach: round the bike and round a place at least 40 m ahead. Without it: all that belongs to the view */
   const ahead = new THREE.Vector3(); function there(reach) {
     if (reach) ride.fwd(ahead).multiplyScalar(ctx.startAhead ?? 40).add(ride.pos);
-    return [ground.ready(reach ? reach + (ctx.startAhead ?? 40) : undefined), !city || city.ready(ride.pos, reach) && (!reach || city.whole(ahead, reach))];
+    return [ground.ready(reach ? reach + (ctx.startAhead ?? 40) : undefined) && (!town || town.ready(ride.pos, reach || undefined)), !city || city.ready(ride.pos, reach) && (!reach || city.whole(ahead, reach))];
   }
   function checkStart() {
     const water = ride.pos.z > -8450 || !!ctx.lake;
@@ -198,7 +202,7 @@ async function start() {
     });
     if (tickN++ % 10 === 0) cullMetro(); if (!test && !phoneLike && window.__ready && tickN % (ui?.menu.open ? 2 : 5) === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', ui?.menu.open ? 2 : 1); // the other sky is painted bit by bit, ready for the N key
     renderer.info.reset(); // from here on everything is counted, the mirrors too
-    ground.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
+    ground.update(ride.pos); town?.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
     if (choosing) checkStart();
     room.main(); ctx.sunRig.update(ride.pos, fwd, camera); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
     return s;
@@ -222,7 +226,7 @@ async function start() {
         tick();
         if (elapsed >= limit || elapsed - received >= 60000 || unplanned >= 120000) return false; // the time of a plan does not count, up to two minutes
         if (loading && !helped && elapsed + unplanned - received > 4000) { helped = true; city?.unstick?.(); } // whatever holds it up: a start must not wait for itself
-        const added = ground.update(ride.pos, quality.view, true);
+        const added = [ground.update(ride.pos, quality.view, true), town?.update(ride.pos, true)].some(Boolean);
         const changed = city?.update?.(ride.pos, 0.016, undefined, 8); // completed cells or worker plan, for up to 8 ms
         if (added || changed) {
           received = elapsed;
