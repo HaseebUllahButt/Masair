@@ -16,7 +16,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 const WAYS = [
   { id: 'chandni-n', name: 'Chandni Chowk', dir: 'north', replaces: ['230837985'], nose: [4626, 5284], rows: [
     [4560, -3.3, 3.3, 1], [4626, .55, 4.3, 1], [4644, .7, 4.4, 1], [4680, 1.9, 6.6, 2], [4720, 2.4, 9, 3], [4942, 2.4, 9, 3], [4984, 1.9, 6.6, 2], [5080, 1.9, 6.6, 2], [5098, 1.7, 6.0, 2], [5130, 1.9, 6.6, 2], [5235, 1.8, 6.6, 2], [5268, 1.0, 5.2, 1], [5284, .55, 4.4, 1], [5350, -3.4, 3.4, 1]] },
-  { id: 'chandni-s', name: 'Chandni Chowk', dir: 'south', replaces: ['264419810'], nose: [16258, 16916], rows: [
+  { id: 'chandni-s', name: 'Chandni Chowk', dir: 'south', replaces: ['264419810', '230847131'], nose: [16258, 16916], rows: [
     [16192, -3.4, 3.4, 1], [16258, .55, 4.4, 1], [16300, 1.4, 5.6, 2], [16340, 1.1, 5.4, 2], [16440, 1.1, 5.4, 2], [16480, 1.6, 6.6, 2], [16516, 1.9, 7.4, 2], [16560, 2.4, 9, 3], [16740, 2.4, 9, 3], [16790, 2.0, 7.2, 2], [16845, 1.5, 6, 2], [16868, .95, 4.7, 1], [16916, .5, 4.1, 1], [16986, -3.2, 3.2, 1]] },
 ];
 // Short roads below the deck from one way to the other, where people turn round. Seen on Google's 2026 picture south of the crossing.
