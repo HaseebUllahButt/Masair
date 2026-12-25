@@ -9,7 +9,7 @@ import { prep, drawPlot } from './building.js';
 
 /** stretches of Murree Road that are finished and looked at, in metres going north. Outside them nothing of this file is planned */
 export const DONE = [[0, 800], [5500, 7200]];
-const REAL = 95, REACH = 262, SLOT = 12, TILE = 98, NEAR_MAIN = 20; // metres: houses nearer than REAL come from the house builder of the city; how far behind the road, one house along a side road, one square of free ground, kept free beside Murree Road
+const REAL = 72, REACH = 262, SLOT = 12, TILE = 98, NEAR_MAIN = 20; // metres: houses nearer than REAL come from the house builder of the city; how far behind the road, one house along a side road, one square of free ground, kept free beside Murree Road
 const OPEN = /park|garden|cemet|pitch|grass|wood|forest|scrub|water|dam|parking|fuel|station|railway|stadium/; // ground of the map that stays as it is
 /** ground without houses that pictures from above show, as a line and its half width. Read by eye, good to about 15 m */
 const BARE = [
@@ -20,6 +20,13 @@ const BARE = [
   { pts: [[1430, -6310], [1465, -6270]], w: 42, trees: .6 }, { pts: [[1755, -6310], [1760, -6275]], w: 38, trees: .6 }, // yards full of trees at north 8010, both sides
   { pts: [[2010, -6490], [2010, -6660]], w: 55, trees: .7 }, { pts: [[1990, -6890], [2170, -6780]], w: 45, trees: .7 }, // the wood behind the houses at north 8460 and 8700, right
   { pts: [[1815, -6930], [1850, -6945]], w: 32, trees: .5 }, // bushes between the two roads at Faizabad
+  { pts: [[-460, 405], [-430, 395]], w: 45, trees: .8 }, { pts: [[-325, 255], [-305, 240]], w: 28, trees: .4 }, // the wood and the gardens at north 950, right
+  { pts: [[-10, 25], [70, 45]], w: 38, trees: .1 }, { pts: [[-320, -165], [-250, -150]], w: 45, trees: .05 }, { pts: [[-180, -124], [-160, -124]], w: 30, trees: .5 }, { pts: [[-325, 25], [-305, 25]], w: 28, trees: .1 }, // dust fields and the round garden at the railway, north 1300 to 1500
+  { pts: [[162, -436], [214, -436]], w: 20, trees: .9 }, { pts: [[-125, -525], [-75, -495]], w: 32, trees: .1 }, { pts: [[22, -335], [22, -330]], w: 34, trees: .9 }, // woods and a dust yard at the Leh, north 1700 to 1900
+  { pts: [[93, -1155], [93, -1130]], w: 34, trees: .9 }, { pts: [[150, -1090], [150, -1000]], w: 16, trees: .4 }, // a wood and graves at north 2400, right
+  { pts: [[73, -1500], [73, -1486]], w: 22, trees: .3 }, { pts: [[-60, -1326], [-46, -1326]], w: 24, trees: .7 }, { pts: [[189, -1980], [189, -1962]], w: 20, trees: .2 }, // small open plots at Committee Chowk and north 3400
+  { pts: [[658, -3690], [658, -3650]], w: 36, trees: .7 }, { pts: [[907, -3870], [907, -3840]], w: 32, trees: .8 }, // the garden and the yards with trees at north 5300
+  { pts: [[1275, -5791], [1424, -5765]], w: 20, trees: .7 }, { pts: [[1620, -5634], [1650, -5634]], w: 36, trees: .1 }, // a row of trees and a pitch at north 7450
 ];
 const WALLS = [0xc9b394, 0xb9ad9a, 0xd3c7ae, 0xa8a196, 0xb58f74, 0xc4a88a, 0xb3aa9c, 0xd8d0bf, 0x9fa39c], BRICKS = [0xa67a62, 0x9c705a, 0xad836a, 0xa17766], m = (l, c, g = 0) => ({ l, c, g });
 const shade = (c, k) => { const f = i => Math.min(255, (c >> i & 255) * k) | 0; return f(16) << 16 | f(8) << 8 | f(0); };
@@ -83,7 +90,8 @@ export function planSides(w) {
     if (!claims.take(poly, a - 1, b + 2.7, 'back', own)) return false; return note(x + rx * len / 2, z + rz * len / 2, { own, k: 'w', x, y: a, z, rx, rz, w: len, h: b - a + 2.1, sort }); };
 
   // ---- 0. the real outlines first
-  for (const id in far) for (const b of far[id]) { if (main(b.x, b.z).d < REACH + 8) { close.push(b); continue; } if (!done(b.x, b.z)) continue; if (here(b.x, b.z)) { const y = land(b.x, b.z), q = farPoly(b); if (claims.hit(q, y - 2, y + 14) || !clearOf(q, .5)) continue; claims.add(q, y - 2, y + b.lv * 3.2 + 3, 'back', b.own); } (behind[id] ??= []).push(b); }
+  const group = {}; for (const id in far) for (const b of far[id]) { if (main(b.x, b.z).d < REACH + 8) { close.push(b); continue; } if (!done(b.x, b.z)) continue; const p = main(b.x, b.z).p, k = Math.floor(p[6] / 1000) + ((b.x - p[0]) * -p[3] + (b.z - p[1]) * p[2] > 0 ? 'r' : 'l'), g = group[k] ??= { at: [], list: [] }; g.at.push([b.x, b.z]); if (here(b.x, b.z)) { const y = land(b.x, b.z), q = farPoly(b); if (claims.hit(q, y - 2, y + 14) || !clearOf(q, .5)) continue; claims.add(q, y - 2, y + b.lv * 3.2 + 3, 'back', b.own); } g.list.push(b); }
+  for (const k in group) (behind[home(...centre(group[k].at))] ??= []).push(...group[k].list); // all far boxes of one kilometre and one side in one piece: more pieces would be more draws
   for (const b of close) if (here(b.x, b.z)) { const c = Math.cos(b.t), n = Math.sin(b.t), q = main(b.x, b.z).p, turn = (q[0] - b.x) * -n + (q[1] - b.z) * c < 0 ? -1 : 1; house(b.own, b.x, b.z, c * turn, n * turn, b.w, b.d, b.lv, 1.2); }
   // ---- the map guesses 2, 3 or 4 floors for every far house: let some be lower, so that the roofs make no straight line
   for (const b of w.buildings) if (b.source === 'ml' && b.dist >= 75 && done(b.x, b.z)) { const R = dice('floors' + b.id), lv = Math.min(b.levels, R.of([1, 2, 2, 3, 3, 4, 4])); if (lv < b.levels) { b.levels = lv; b.h = lv * 3.2 + R.in(0, .9); } }
@@ -130,7 +138,7 @@ export function planSides(w) {
     for (let u = -4; u <= 4; u++) for (let v = -4; v <= 4; v++) { const x = cx + dx * u * 14 - dz * v * 14, z = cz + dz * u * 14 + dx * v * 14; if (Math.floor(x / TILE) !== i || Math.floor(z / TILE) !== j || !here(x, z)) continue; const q = main(x, z); if (q.d > REACH) continue;
       const own = `t${id}:${u}_${v}`, R = dice('back' + own), sd = (x - q.p[0]) * -dz + (z - q.p[1]) * dx > 0 ? -1 : 1, b = bare(x, z); // sd: the house looks at the road
       if (!b && q.d > 60 && R.is(.74) && house(own, x + R.in(-.8, .8), z + R.in(-.8, .8), dx * sd, dz * sd, R.in(9, 12), R.in(9, 12), R.of([1, 2, 2, 2, 3, 3, 4]), 1.2)) continue;
-      if (open(x, z) || q.d < 22 || !R.is(b ? b.trees : .2)) continue; yard.push([R.of([0, 1, 5, 5, 0]), x + R.in(-2, 2), z + R.in(-2, 2), R.in(.75, 1.15), 'back' + own]);
+      if (open(x, z) || q.d < 48 || !R.is(b ? b.trees * .55 : .1)) continue; yard.push([R.of([0, 5]), x + R.in(-2, 2), z + R.in(-2, 2), R.in(.75, 1.15), 'back' + own]);
     }
   }
   // ---- 4. the wide bare ground before the shops: vehicles in rows, noses to the shops, with gaps
@@ -215,8 +223,8 @@ function soil(mesh, b, lod, e) {
   const up = (p, k) => [p[0], e.land(p[0], p[1]) + k, p[1]], q = b.q.map(p => up(p, .03)), A = (b.q[1][0] - b.q[0][0]) * (b.q[3][1] - b.q[0][1]) - (b.q[1][1] - b.q[0][1]) * (b.q[3][0] - b.q[0][0]); const K = b.k4?.slice(); if (A > 0) { q.reverse(); K?.reverse(); } // seen from above
   mesh.hush(() => { const i = q.map((p, n) => { const [r, g, c] = tone(p[0], p[2]).map((v, j) => PLATE[j] + (v - PLATE[j]) * (K ? K[n] : .85) | 0); return mesh.v(p[0], p[1], p[2], 0, 1, 0, p[0] / 3, p[2] / 3, r << 16 | g << 8 | c, .95, L.ROAD); }); mesh.quad(...i); });
   if (lod) return; const R = dice('soil' + b.x.toFixed(1) + b.z.toFixed(1)), at = () => { const u = R.in(.12, .88), v = R.in(.12, .88), p = b.q; return [0, 1].map(k => (p[0][k] * (1 - u) + p[1][k] * u) * (1 - v) + (p[3][k] * (1 - u) + p[2][k] * u) * v); };
-  mesh.fine(() => { for (let k = 0, n = R.of([1, 2, 4]); k < n; k++) { const [x, z] = at(), s = R.in(.03, .1), F = new Frame(mesh, x, e.land(x, z), z, 1, 0).sub(0, 0, 0, R() * 6); if (R.is(.72)) F.box(-s, s, 0, .03 + s * .7, -s * .7, s * .7, m(L.CONCRETE, R.of([0x9c9184, 0x857a6d, 0xb0a594, 0xa0684f])), 'bu'); else F.m.face([F.at(-s, .045, s), F.at(s, .045, s), F.at(s, .05, -s), F.at(-s, .045, -s)], [[.5, .5], [.5, .5], [.5, .5], [.5, .5]], R.of([0xe9e2d2, 0xd8d0c0, 0xb3402a, 0x3a6a8a, 0x5f7a3a]), .95, L.METAL); } // gravel and litter
-    if (R.is(.3)) { const [x, z] = at(), F = new Frame(mesh, x, e.land(x, z), z, 1, 0); for (let k = 0; k < 9; k++) { const a = R() * 6.28, l = R.in(.12, .34), u = R.in(-.3, .3), v = R.in(-.3, .3), c = Math.cos(a), t = Math.sin(a); F.m.face([F.at(u - t * .02, 0, v + c * .02), F.at(u + t * .02, 0, v - c * .02), F.at(u + c * l * .5, l, v + t * l * .5)], [[.5, .5], [.5, .5], [.5, .5]], R.of([0xa8935c, 0x8f8450, 0xb8a46c]), .9, L.METAL, 0, 0, 0); F.m.face([F.at(u + t * .02, 0, v - c * .02), F.at(u - t * .02, 0, v + c * .02), F.at(u + c * l * .5, l, v + t * l * .5)], [[.5, .5], [.5, .5], [.5, .5]], 0x94864f, .9, L.METAL); } } }); // dry grass
+  mesh.fine(() => { for (let k = 0, n = R.of([0, 1, 2]); k < n; k++) { const [x, z] = at(), s = R.in(.03, .1), F = new Frame(mesh, x, e.land(x, z), z, 1, 0).sub(0, 0, 0, R() * 6); if (R.is(.72)) F.box(-s, s, 0, .03 + s * .7, -s * .7, s * .7, m(L.CONCRETE, R.of([0x9c9184, 0x857a6d, 0xb0a594, 0xa0684f])), 'bu'); else F.m.face([F.at(-s, .045, s), F.at(s, .045, s), F.at(s, .05, -s), F.at(-s, .045, -s)], [[.5, .5], [.5, .5], [.5, .5], [.5, .5]], R.of([0xe9e2d2, 0xd8d0c0, 0xb3402a, 0x3a6a8a, 0x5f7a3a]), .95, L.METAL); } // gravel and litter
+    if (R.is(.18)) { const [x, z] = at(), F = new Frame(mesh, x, e.land(x, z), z, 1, 0); for (let k = 0; k < 9; k++) { const a = R() * 6.28, l = R.in(.12, .34), u = R.in(-.3, .3), v = R.in(-.3, .3), c = Math.cos(a), t = Math.sin(a); F.m.face([F.at(u - t * .02, 0, v + c * .02), F.at(u + t * .02, 0, v - c * .02), F.at(u + c * l * .5, l, v + t * l * .5)], [[.5, .5], [.5, .5], [.5, .5]], R.of([0xa8935c, 0x8f8450, 0xb8a46c]), .9, L.METAL, 0, 0, 0); F.m.face([F.at(u + t * .02, 0, v - c * .02), F.at(u - t * .02, 0, v + c * .02), F.at(u + c * l * .5, l, v + t * l * .5)], [[.5, .5], [.5, .5], [.5, .5]], 0x94864f, .9, L.METAL); } } }); // dry grass
 }
 /** two worn tyre tracks from the road to the shops */
 function track(mesh, b, e) { mesh.hush(() => { for (const v of [-.68, .68]) for (let i = 0; i + 1 < b.pts.length; i++) { const p = b.pts[i], q = b.pts[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l, nz = (q[0] - p[0]) / l, P = (o, w) => { const x = o[0] + nx * (v + w), z = o[1] + nz * (v + w); return [x, e.land(x, z) + .042, z]; }, k = [P(p, -.11), P(q, -.11), P(q, .11), P(p, .11)]; if ((k[1][0] - k[0][0]) * (k[3][2] - k[0][2]) - (k[1][2] - k[0][2]) * (k[3][0] - k[0][0]) > 0) k.reverse(); mesh.face(k, k.map(o => [o[0] / 3, o[2] / 3]), 0x6d6050, .85, L.ROAD); } }); }
