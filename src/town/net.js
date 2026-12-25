@@ -31,7 +31,9 @@ export class Town {
   /** loads cells with every street that touches them */
   async need(names) {
     const all = new Set(); for (const n of names) if (this.names.has(n)) { all.add(n); for (const S of this.of.get(n) ?? []) if (!S.path) for (const c of S.cells) all.add(c); }
-    await Promise.all([...all].map(n => this.cell(n))); this.build(); return this;
+    await Promise.all([...all].map(n => this.cell(n))); const more = new Set(); // some plots belong to a street that runs in the next cell only
+    for (const n of names) for (const p of this.cells.get(n)?.plots ?? []) { const S = this.by[p[1]]; if (S && !S.path) for (const c of S.cells) if (!this.cells.has(c)) more.add(c); }
+    if (more.size) await Promise.all([...more].map(n => this.cell(n))); this.build(); return this;
   }
   cell(n) {
     if (this.cells.has(n)) return this.cells.get(n); let w = this.waits.get(n);
