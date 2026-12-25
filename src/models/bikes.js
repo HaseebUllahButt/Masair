@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { vehicle, transport, tyre, trim, windowTint, silver, white, red } from './vehicle.js';
 import { shell, green } from './rickshaw.js';
+import { benches } from './qingqi.js';
 const saffron = 0xe9a730,
   teal = 0x187771;
 export const bikes = {
@@ -187,62 +188,6 @@ function bike(low, id) {
     if (!three) bar(-0.117, 0.718, -0.813, 0.117, 0.718, -0.813, 0.012, silver);
   }
   if (auto) shell(k, low);
-  else if (three) {
-    const back = -1.52,
-      end = 0.14,
-      d = end - back,
-      m = (end + back) / 2;
-    const base = teal;
-    if (!low) {
-      for (const s of [-1, 1]) {
-        const x = 0.689 * s;
-        for (let i = 0; i < 6; i++) {
-          const z = back + 0.079 + i * 0.131;
-          for (let j = 0; j < 3; j++) {
-            const a = 0.059 - j * 0.017;
-            quad(
-              [x + s * j * 0.002, 0.931, z - a],
-              [x + s * j * 0.002, 0.931 + a, z],
-              [x + s * j * 0.002, 0.931, z + a],
-              [x + s * j * 0.002, 0.931 - a, z],
-              [red, white, teal][j],
-            );
-          }
-        }
-        for (let i = 0; i < 9; i++) {
-          const x = s * (0.041 + i * 0.071);
-          bar(x, 1.703, back - 0.054, x, 1.642 + (i % 2) * 0.034, back - 0.054, 0.018, i % 2 ? red : saffron, 4);
-        }
-        bar(0.645 * s, 0.445, back, 0.645 * s, 1.711, back, 0.017, silver);
-      }
-      for (let i = -2; i <= 2; i++)
-        for (let j = 0; j < 4; j++) {
-          const x = i * 0.236,
-            y = 1.053,
-            a = 0.114 - 0.025 * j,
-            z = back - 0.044 - 0.002 * j;
-          quad([x - a, y, z], [x, y + a, z], [x + a, y, z], [x, y - a, z], [saffron, red, white, teal][j]);
-        }
-    }
-    box(0, 0.39, m, 1.32, 0.134, d, base, low ? 0 : 0.042);
-    box(0, 1.767, m, 1.377, 0.137, d + 0.112, saffron, low ? 0 : 0.063);
-    box(0, 1.09, back, 1.33, 1.33, 0.063, teal);
-    box(0, 0.63, back + 0.278, 1.29, 0.22, 0.486, trim, 0.036);
-    box(0, 0.918, back + 0.09, 1.23, 0.48, 0.112, tyre, 0.036);
-    for (const s of [-1, 1]) {
-      wheel(s * 0.615, back + 0.49, 0.247, 0.135);
-      lights(s * 0.519, 0.557, back - 0.045, 0.094, 0.163, true);
-      bar(s * 0.632, 0.401, end, s * 0.632, 1.749, end - 0.1, 0.028, base);
-      box(s * 0.651, 0.754, back + 0.417, 0.055, 0.534, 0.842, base);
-
-      if (!low)
-        for (let j = 0; j < 8; j++) {
-          box(s * 0.676, 0.594 + j * 0.038, back + 0.417, 0.024, 0.022, 0.824, [saffron, red, white, teal][j % 4]);
-          if (s > 0)
-            box(0, 0.472 + j * 0.058, back - 0.041, 1.22, 0.028, 0.021, [red, saffron, white, teal][j % 4]);
-          box(s * 0.646, 1.331, back + j * 0.204, 0.033, 0.783, 0.027, silver);
-        }
-    }
-  }
+  else if (three) benches(k,low,teal);
   return finish();
 }

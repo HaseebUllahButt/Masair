@@ -245,6 +245,12 @@ The design uses original lettering, سلام پنڈی (Hello, Pindi), and two fl
 I used the local front views in `../.pindi-data/ref/models/auto{0,3}.jpg` for the sloping screen, mudguard and central lamp.
 The three colour combinations are estimates. These two frames show only one vehicle.
 
+I compared the Qingqi with `qingqi0.jpg`, `qingqi1.jpg` and `qingqi3.jpg` in the same model reference folder.
+The first two show the same decorated vehicle. The third shows the two bench openings.
+The dates of those pictures and the auto front views are unknown.
+The roof projects over the driver. The smaller rear wheels sit below painted arches.
+The through share remains zero. Use a staged view to see it.
+
 ## Checks on the vehicles
 
 **Measured, 25 December 2026.** I counted triangles in the three forms ready for the ride.
@@ -254,6 +260,7 @@ These are viewer counts. The ride groups the models together.
 | Model | Near triangles | Middle | Far |
 | --- | ---: | ---: | ---: |
 | auto | 4,374 | 770 | 148 |
+| qingqi | 5,630 | 884 | 148 |
 | delivery | 5,576 | 884 | 124 |
 | mehran | 5,706 | 860 | 148 |
 | alto | 5,282 | 808 | 148 |
