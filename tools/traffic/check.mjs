@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { KINDS, WAIT, mixFor, paintFor, CLOTH, dayDensity } from '../../src/ride/mix.js';
 import { MODELS } from '../../src/models/index.js';
+import { cars } from '../../src/models/cars.js';
+import { Shape } from '../../src/ride/solids.js';
 
 const groups = {
   bikes: ['cd70', 'cg125', 'delivery'],
@@ -46,3 +48,23 @@ for (const lake of [false, true]) for (const night of [false, true]) {
   row.older = +row.older.toFixed(1);
 }
 console.table(totals);
+
+// Check the same collision shapes that the fleet worker builds. Leave a
+// small margin for the 7 cm cells in the distance grid.
+for (const [id, model] of Object.entries(cars)) {
+  const group = model.build();
+  const shape = new Shape(group, { floor: true });
+  const { min, max } = shape.box;
+  assert(shape.at(0, 0.515, 0) < 0, id + ' missing body');
+  for (const x of [min.x - 0.13, max.x + 0.13]) assert(shape.at(x, 0.6, 0) > 0.08, id + ' side clearance');
+  for (const z of [min.z - 0.13, max.z + 0.13]) assert(shape.at(0, 0.6, z) > 0.08, id + ' end clearance');
+  const body = group.getObjectByName('body');
+  body.geometry.computeBoundingBox();
+  assert(body.geometry.boundingBox.min.y + body.position.y > 0.14, id + ' ground clearance');
+  if (id === 'mehran') {
+    const axles = group.children.filter(m => m.name.startsWith('wheel_')).map(m => m.position.z);
+    assert.deepEqual(KINDS.mehran.size, [1.405, 1.41, 3.3]);
+    assert(Math.abs(max.z - min.z - 3.3) < 0.005, 'Mehran bumper length');
+    assert(Math.abs(Math.max(...axles) - Math.min(...axles) - 2.175) < 0.001, 'Mehran wheelbase');
+  }
+}

@@ -180,13 +180,13 @@ The model shares above change the total colour mix by place and time.
 
 Draw a colour and age once per vehicle. Fade older paint towards sand by 22%.
 The older Corolla, Mehran and Bolan also have a small door crease, lower paint wear, a dusty plate and a rear sticker.
-Roof racks stay on Bolan and HiAce. Shape details stay fixed for each model so copies can share the same surfaces.
+The Bolan has a roof rack. Shape details stay fixed for each model so copies can share the same surfaces.
 
 [Punjab's green and white design dates to 2006](https://en.wikipedia.org/wiki/Vehicle_registration_plate#Pakistan).
 [Province-wide serials began in August 2020](https://www.pakwheels.com/blog/punjab-online-auction-for-universal-number-plates-starts-tomorrow/).
 [Islamabad plates had a mosque detail by May 2014](https://www.pakwheels.com/blog/faisal-mosque-belongs-cars-number-plates/).
 The models suggest these plates with a green side strip or a blue accent on white.
-The short marks are invented. Plate region and wear are artistic choices. A plate cannot prove vehicle age.
+The 14 body types use different fictional plate numbers. Plate region and wear are artistic choices. A plate cannot prove vehicle age.
 
 ## Eight additions
 
@@ -198,7 +198,7 @@ The table gives estimated body dimensions in metres, excluding mirrors and fitti
 
 | Shape | Width × height × length | Five details from pictures |
 | --- | --- | --- |
-| XLi, around 2007 | 1.695 × 1.48 × 4.53 | Level waist, short rear window, upright grille bars, low side strip, clear rear lenses |
+| XLi, around 2007 | 1.695 × 1.48 × 4.53 | Level waist, short rear window, upright grille bars, low side strip, tapered rear lenses |
 | Civic X | 1.799 × 1.433 × 4.63 | Long sloping back, rising waist, hooked tails, narrow headlights, dark corner vents |
 | Cultus | 1.60 × 1.54 × 3.60 | Short nose, tall cabin, small rear pane, high two-colour lamps, low plate |
 | Swift | 1.735 × 1.52 × 3.845 | Black rear pillars, raised handles, rounded grille, square tails, bumper plate |
@@ -209,26 +209,57 @@ The table gives estimated body dimensions in metres, excluding mirrors and fitti
 
 For the count key and picture sources see `../.pindi-data/ref/traffic/sources.md`.
 Private comparisons stay in `shots/lead/r4/traffic/`. No photos or brand artwork ship with the models.
-Run `node tools/traffic/check.mjs` for the four distributions and `node src/models/dev/check.mjs` for the model limits.
+Run `node tools/traffic/check.mjs` for the four distributions and vehicle clearance. Run `node src/models/dev/check.mjs` for the model limits.
 
-## Checks on the eight additions
+## Earlier bodies and the close view
 
-**Measured, 25 December 2026.** Chromium on Intel Iris Xe, four views per model.
-A car uses seven draws close up. The bike uses five. Each simpler shape uses one.
+The following dimensions in metres are model estimates. Details come from photographs.
+The body colour can change with each car. Lamps, window frames, tyres, trim and wheel covers use the same materials as the newer bodies.
+
+| Shape | Width × height × length | Five details from pictures |
+| --- | --- | --- |
+| Mehran | 1.405 × 1.41 × 3.30 | Narrow hatch, upright glass, black bumpers, split corner lamps, small steel wheels |
+| Alto | 1.475 × 1.49 × 3.395 | Short overhangs, high waist, tall cabin, bumper lamps, narrow grille slots |
+| Corolla | 1.775 × 1.475 × 4.62 | Wide boot lid, chrome strip, tapered tails, raised rear shoulder, low air intake |
+| City | 1.748 × 1.49 × 4.44 | Short boot, narrow chrome brow, pointed rear lenses, sloping roof, low bumper trim |
+| Bolan | 1.395 × 1.845 × 3.255 | Short nose, sliding door, roof rack, narrow stacked tails, black bumper |
+| HiAce | 1.88 × 2.285 × 5.38 | Long side panes, tall tail lamps, sliding track, flat nose, high roof |
+| Ravi | 1.395 × 1.65 × 3.23 | Single cab, open bed, cab guard bars, low lamps, flip-down sides |
+
+For the Cultus, I matched the rear wheel, roof and glass corners against the photograph.
+The visible rear tyre spans about 330 pixels on a 1,050-pixel photograph.
+I estimated a 0.60 m diameter after allowing for perspective. The size and camera lens are approximate.
+The other views also use estimated camera angles and photo outlines.
+The middle distance keeps the window shape, pillars, recessed wheel arches and two working lamp groups.
+The nearest cars also have separate brake, headlight and turn signals, turning wheels and tinted glass.
+The Mehran measures 3.300 m long and 1.409 m high. Its wheelbase is 2.175 m.
+The specified body width is 1.405 m. Its collision shape spans 1.740 m across the mirrors.
+The glass has a blue tint near the top and reflects the sky. The lower paint is darker to suggest road dust.
+
+## Checks on the vehicles
+
+**Measured, 25 December 2026.** I counted triangles in the three forms ready for the ride.
+Each car uses seven draws close up. The bike uses five. Each simpler shape uses one.
 These are viewer counts. The ride groups the models together.
 
 | Model | Near triangles | Middle | Far |
 | --- | ---: | ---: | ---: |
-| oldcorolla | 4,410 | 470 | 148 |
-| cultus | 4,208 | 474 | 148 |
-| swift | 4,180 | 476 | 148 |
-| wagonr | 4,266 | 474 | 148 |
-| every | 4,218 | 486 | 148 |
-| civic | 4,288 | 482 | 148 |
-| haval | 4,424 | 492 | 148 |
 | delivery | 5,576 | 884 | 124 |
+| mehran | 5,718 | 860 | 148 |
+| alto | 5,206 | 808 | 148 |
+| corolla | 5,484 | 812 | 148 |
+| oldcorolla | 5,550 | 812 | 148 |
+| city | 5,488 | 812 | 148 |
+| cultus | 5,574 | 812 | 148 |
+| civic | 5,532 | 812 | 148 |
+| wagonr | 5,544 | 812 | 148 |
+| swift | 5,370 | 872 | 148 |
+| haval | 5,954 | 820 | 148 |
+| bolan | 5,796 | 852 | 148 |
+| every | 5,274 | 796 | 148 |
+| hiace | 5,792 | 844 | 148 |
 
 The fleet preparation check found both lamps and repaintable surfaces on all 21 vehicles.
-The eight additions use 3,814,568 bytes of prepared vertex and index data across the three distances.
-The full set uses 10,463,992 bytes before collision shapes. These are preparation sizes, not per-frame transfers.
+The eight additions use 3,570,932 bytes of prepared vertex and index data across the three distances.
+The game prepares these data once.
 The new models use no pictures or extra light sources.

@@ -1,482 +1,772 @@
 import * as T from 'three';
-import { vehicle, transport, tyre, trim, windowTint, silver, white } from './vehicle.js';
+
+import { kit } from './kit.js';
+import { silver, transport, trim, tyre, vehicle, white } from './vehicle.js';
+
+const pi = Math.PI, sides = [-1, 1], black = 0x151b22, rubber = 0x171d24;
+const mix = (a, b, t) => a + (b - a) * t;
+const clamp = x => Math.max(0, Math.min(1, x));
+const grid = (n, a = 0, b = 1) => Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n));
+const shift = ([x, y, z], dx, dy, dz) => [x + dx, y + dy, z + dz];
+
+// Each strip shares normals across its own bends. Keep hard edges between stamped panels.
+function surface(k, us, vs, point, color, key = 'body', edgeNormal) {
+  if (typeof us === 'number') us = grid(us);
+  if (typeof vs === 'number') vs = grid(vs);
+  const cols = us.length, g = new T.PlaneGeometry(1, 1, cols - 1, vs.length - 1);
+  const p = g.attributes.position;
+  for (let j = 0; j < vs.length; j++)
+    for (let i = 0; i < cols; i++) p.setXYZ(j * cols + i, ...point(us[i], vs[j]));
+  g.computeVertexNormals();
+  if (edgeNormal) {
+    const normals = g.attributes.normal, original = new T.Vector3();
+    for (let j = 0; j < vs.length; j++)
+      for (let i = 0; i < cols; i++) {
+        const normal = edgeNormal(us[i], vs[j]);
+        if (!normal) continue;
+        const index = j * cols + i;
+        if (original.fromBufferAttribute(normals, index).dot(normal) < 0) normal.negate();
+        normals.setXYZ(index, normal.x, normal.y, normal.z);
+      }
+  }
+  if (key === 'glass') {
+    // Keep the environment reflection. Tint the top of the window more
+    // like open sky, and the lower edge more like the shaded interior.
+    const tint = new T.Color(color), haze = new T.Color(0x9ac1d4);
+    const attr = new T.BufferAttribute(new Float32Array(p.count * 3), 3);
+    for (let j = 0; j < vs.length; j++) {
+      const v = vs[j];
+      const c = tint.clone().lerp(haze, 0.075 + 0.65 * v * v);
+      for (let i = 0; i < cols; i++) attr.setXYZ(j * cols + i, c.r, c.g, c.b);
+    }
+    color = attr;
+  }
+  k.geo(g, color, key);
+}
+
+function roadWheel(x, z, r, depth, spokes) {
+  const k = kit(), s = Math.sign(x);
+  const polar = (t, u, v) => [s * depth * v, r * u * Math.cos(t), r * u * Math.sin(t)];
+  const ring = (rows, color, n) => surface(k, grid(n, 0, pi * 2), rows, (t, [u, v]) => polar(t, u, v), color);
+  ring([[0, -0.49], [0.99, -0.49]], tyre, 12);
+  ring([[0.99, -0.49], [1, 0.30], [0.952, 0.5], [0.68, 0.513]], tyre, 24);
+  ring([[0.69, 0.51], [0.58, 0.54]], 0xbfc5c8, 24);
+  ring([[0.59, 0.53], [0, 0.53]], 0x26282c, 24);
+  ring([[0.31, 0.59], [0, 0.61]], 0xbfc5c8, 10);
+  for (let j = 0; j < spokes; j++) {
+    const step = 2 * pi / spokes;
+    const edge = (u, v) =>
+      polar(step * (j + (u - 0.5) * (0.99 - v * 0.32) + 0.19 * v), 0.26 + 0.36 * v, 0.598 - 0.05 * v);
+    surface(k, 1, 1, edge, 0xd1d5d9);
+  }
+  const m = k.finish().children[0];
+  m.name = 'wheel_' + (x < 0 ? 'r' : 'l') + (z < 0 ? 'b' : 'f');
+  m.position.set(x, r, z);
+  return m;
+}
 
 // Width, height, length, paint, tyre radius, wheelbase, belt line,
 // windscreen base, roof front, rear window base and roof back (z).
 const types = {
-  mehran: [1.405, 1.41, 3.3, 0xb4bfbe, 0.267, 2.175, 0.864, 0.79, 0.33, -1.62, -1.36],
-  alto: [1.475, 1.49, 3.395, white, 0.278, 2.46, 0.91, 0.94, 0.32, -1.65, -1.4],
+  mehran: [1.405, 1.41, 3.3, 0xb4bfbe, 0.267, 2.175, 0.899, 0.762, 0.222, -1.479, -1.193],
+  alto: [1.475, 1.49, 3.395, white, 0.278, 2.46, 0.947, 0.94, 0.32, -1.56, -1.306],
   corolla: [1.775, 1.475, 4.62, 0xb4bbc1, 0.313, 2.7, 0.967, 1.12, 0.35, -1.77, -0.97],
   city: [1.748, 1.49, 4.44, 0x94212c, 0.305, 2.6, 0.994, 1.09, 0.32, -1.65, -0.86],
-  bolan: [1.395, 1.845, 3.255, 0xf2e9d9, 0.272, 1.84, 1.05, 1.59, 1.29, -1.6, -1.52],
+  bolan: [1.395, 1.845, 3.255, 0xf2e9d9, 0.272, 1.84, 1.05, 1.549, 1.155, -1.562, -1.464],
   ravi: [1.395, 1.65, 3.23, 0xdadfdc, 0.272, 1.84, 1.018, 1.58, 1.28, 0.21, 0.23],
-  hiace: [1.88, 2.285, 5.38, 0xd4d4ce, 0.35, 3.11, 1.24, 2.62, 2.03, -2.61, -2.52],
-  oldcorolla: [1.695, 1.48, 4.53, 0xe5ddcc, 0.301, 2.6, 0.94, 1.09, 0.45, -1.55, -1.02],
-  civic: [1.799, 1.433, 4.63, 0x2d3c51, 0.326, 2.7, 1.006, 1.22, 0.28, -2.02, -0.81],
-  cultus: [1.6, 1.54, 3.6, 0xa6b2be, 0.286, 2.425, 0.949, 1.02, 0.34, -1.75, -1.38],
-  swift: [1.735, 1.52, 3.845, 0x2263ab, 0.306, 2.45, 0.995, 0.91, 0.24, -1.85, -1.53],
-  wagonr: [1.475, 1.67, 3.6, 0x9faeba, 0.285, 2.4, 0.98, 1.04, 0.53, -1.76, -1.64],
-  every: [1.475, 1.895, 3.395, 0xb2c1c8, 0.271, 2.43, 1.13, 1.49, 1.12, -1.67, -1.61],
-  haval: [1.886, 1.724, 4.653, 0x53615e, 0.361, 2.738, 1.136, 1.15, 0.35, -2.22, -1.81],
+  hiace: [1.88, 2.285, 5.38, 0xd4d4ce, 0.35, 3.11, 1.24, 2.583, 1.876, -2.604, -2.423],
+  oldcorolla: [1.695, 1.48, 4.53, 0xe5ddcc, 0.301, 2.6, 0.953, 1.11, 0.375, -1.568, -0.95],
+  civic: [1.799, 1.433, 4.63, 0x2d3c51, 0.326, 2.7, 0.952, 1.22, 0.28, -1.902, -0.972],
+  cultus: [1.6, 1.54, 3.6, 0x929eac, 0.301, 2.425, 1.023, 0.938, 0.18, -1.590, -1.337],
+  swift: [1.735, 1.52, 3.845, 0x2263ab, 0.306, 2.45, 0.995, 0.91, 0.24, -1.693, -1.458],
+  wagonr: [1.475, 1.67, 3.6, 0x9faeba, 0.285, 2.4, 0.98, 1.04, 0.53, -1.709, -1.516],
+  every: [1.475, 1.895, 3.395, 0xb2c1c8, 0.271, 2.43, 1.13, 1.516, 1.179, -1.614, -1.524],
+  haval: [1.886, 1.724, 4.653, 0x53615e, 0.389, 2.738, 1.183, 1.15, 0.35, -2.09, -1.754],
 };
 export const cars = Object.fromEntries(
   Object.entries(types).map(([id, d]) => [id, transport(...d.slice(0, 3), (low) => car(id, d, low), d[3], id)]),
 );
 
-function car(id, [width, h, length, c, r, base, y, f, tf, b, tb], low) {
-  const { wheel, lights, box, quad, rod, geo, finish } = vehicle(low, c);
-  const wagon = id === 'wagonr',
-    suv = id === 'haval',
-    every = id === 'every',
-    swift = id === 'swift',
-    cultus = id === 'cultus',
-    civic = id === 'civic',
-    old = id === 'oldcorolla',
-    worn = old || id === 'mehran' || id === 'bolan',
-    van = h > 1.6 && !wagon && !suv,
-    pickup = id === 'ravi',
-    sedan = length > 4 && !van && !suv,
-    alto = id === 'alto',
-    flat = van || wagon || id === 'mehran';
-  const w = width / 2,
-    l = length / 2,
-    sill = r * 2 + 0.069;
-  const front = base / 2 + (van ? 0.12 : sedan ? 0.08 : 0),
-    rear = front - base;
-  const sides = [-1, 1],
-    segments = low ? 2 : 8;
-  // Share vertices within a curved panel so the final bend gives a continuous
-  // highlight. Separate grids keep hard edges around trim, lamps and seams.
-  function panel(fn, u, v, paint, key) {
-    const grid = new T.PlaneGeometry(1, 1, u, v);
-    const { position, uv } = grid.attributes;
-    for (let i = 0; i < position.count; i++) {
-      position.setXYZ(i, ...fn(uv.getX(i), uv.getY(i)));
+const plateHeights = {
+  haval: 0.879,
+  bolan: 0.673,
+  every: 0.371,
+  hiace: 0.906,
+  mehran: 0.721,
+  wagonr: 0.796,
+  civic: 0.756
+};
+
+// Each row gives the height and the two edges of a lamp on a body section.
+// Across the bumper, 0 is the centre and 1 is where the side starts.
+const tails = {
+  ravi: [[0.323, 0.408, 0.88], [0.35, 0.399, 0.89], [0.418, 0.4, 0.89], [0.447, 0.423, 0.866]],
+  swift: [
+    [0.713, 0.654, 0.865], [0.74, 0.632, 0.92], [0.817, 0.605, 0.96], [0.886, 0.577, 0.974],
+    [0.943, 0.631, 0.941], [0.982, 0.755, 0.888], [0.989, 0.79, 0.848]
+ ],
+  haval: [
+    [0.829, 0.752, 0.814], [0.903, 0.698, 0.928], [0.993, 0.642, 0.978], [1.043, 0.493, 0.951],
+    [1.084, 0.581, 0.905], [1.094, 0.744, 0.828]
+ ],
+  civic: [
+    [0.714, 0.62, 0.659], [0.738, 0.598, 0.788], [0.787, 0.636, 0.9], [0.868, 0.693, 0.966],
+    [0.935, 0.658, 0.96], [0.967, 0.435, 0.905], [0.981, 0.411, 0.806], [1.009, 0.548, 0.728],
+    [1.027, 0.657, 0.689]
+ ],
+  bolan: [
+    [0.474, 0.743, 0.972], [0.52, 0.742, 0.984], [0.579, 0.75, 0.984], [0.674, 0.75, 0.984],
+    [0.77, 0.751, 0.984], [0.815, 0.758, 0.979]
+ ],
+  every: [
+    [0.317, 0.608, 0.861], [0.341, 0.603, 0.894], [0.449, 0.61, 0.884], [0.471, 0.626, 0.871],
+    [0.483, 0.683, 0.83]
+ ],
+  hiace: [
+    [0.73, 0.776, 0.967], [0.815, 0.769, 0.984], [0.916, 0.762, 0.983], [1.015, 0.756, 0.978],
+    [1.121, 0.75, 0.969], [1.229, 0.761, 0.964], [1.325, 0.796, 0.95], [1.382, 0.844, 0.929]
+ ],
+  wagonr: [
+    [0.621, 0.642, 0.934], [0.65, 0.62, 0.969], [0.722, 0.62, 0.984], [0.773, 0.635, 0.991],
+    [0.862, 0.659, 0.996], [0.934, 0.691, 0.98], [1.002, 0.725, 0.975], [1.079, 0.764, 0.95],
+    [1.133, 0.817, 0.921], [1.159, 0.86, 0.884]
+ ],
+  city: [
+    [0.735, 0.47, 0.637], [0.758, 0.458, 0.779], [0.837, 0.367, 0.938], [0.867, 0.351, 0.958],
+    [0.923, 0.589, 0.908], [0.965, 0.66, 0.82], [0.979, 0.704, 0.771]
+ ],
+  corolla: [
+    [0.768, 0.492, 0.598], [0.796, 0.46, 0.78], [0.835, 0.393, 0.955], [0.873, 0.357, 0.99],
+    [0.915, 0.426, 0.986], [0.957, 0.783, 0.963], [0.975, 0.89, 0.932]
+ ],
+  mehran: [
+    [0.548, 0.635, 0.877], [0.573, 0.628, 0.895], [0.692, 0.628, 0.895], [0.803, 0.628, 0.89],
+    [0.82, 0.657, 0.871]
+ ],
+  oldcorolla: [
+    [0.748, 0.548, 0.61], [0.766, 0.491, 0.733], [0.81, 0.441, 0.864], [0.868, 0.417, 0.964],
+    [0.891, 0.464, 0.956], [0.934, 0.558, 0.885], [0.964, 0.647, 0.801], [0.971, 0.706, 0.747]
+ ],
+  alto: [
+    [0.316, 0.473, 0.852], [0.354, 0.465, 0.872], [0.413, 0.477, 0.859], [0.446, 0.498, 0.839],
+    [0.456, 0.552, 0.77]
+ ],
+  cultus: [
+    [0.755, 0.683, 0.772], [0.765, 0.683, 0.826], [0.775, 0.682, 0.854], [0.836, 0.68, 0.93],
+    [0.874, 0.686, 0.976], [0.926, 0.696, 1.002], [0.982, 0.721, 1.026], [1.011, 0.736, 0.993],
+    [1.039, 0.753, 0.952], [1.077, 0.808, 0.913], [1.093, 0.84, 0.895], [1.095, 0.857, 0.88]
+ ],
+};
+const heads = {
+  bolan: [[0.608, 0.636, 0.722], [0.633, 0.591, 0.757], [0.774, 0.591, 0.757], [0.798, 0.633, 0.735]],
+  hiace: [[0.659, 0.456, 0.772], [0.698, 0.453, 0.869], [0.808, 0.49, 0.924], [0.862, 0.579, 0.909], [0.881, 0.812, 0.874]],
+  haval: [
+    [0.771, 0.591, 0.879], [0.831, 0.477, 0.931], [0.884, 0.463, 0.984], [0.921, 0.684, 0.969],
+    [0.942, 0.85, 0.916]
+ ],
+  swift: [
+    [0.539, 0.507, 0.668], [0.602, 0.476, 0.814], [0.707, 0.605, 0.974], [0.821, 0.798, 0.981],
+    [0.853, 0.909, 0.953]
+ ],
+  van: [
+    [0.598, 0.532, 0.927], [0.677, 0.515, 0.968], [0.802, 0.531, 0.955], [0.912, 0.576, 0.919],
+    [0.937, 0.692, 0.861]
+ ],
+  wagonr: [
+    [0.558, 0.542, 0.854], [0.605, 0.491, 0.948], [0.779, 0.46, 0.943], [0.837, 0.717, 0.895],
+    [0.849, 0.765, 0.818]
+ ],
+  saloon: [
+    [0.617, 0.425, 0.639], [0.672, 0.381, 0.871], [0.731, 0.391, 0.981], [0.757, 0.521, 1],
+    [0.809, 0.897, 0.962]
+ ],
+  mehran: [[0.588, 0.48, 0.866], [0.612, 0.458, 0.881], [0.706, 0.459, 0.875], [0.75, 0.512, 0.843]],
+  oldcorolla: [
+    [0.55, 0.413, 0.631], [0.629, 0.367, 0.793], [0.711, 0.408, 0.95], [0.773, 0.599, 0.962],
+    [0.79, 0.672, 0.884]
+ ],
+  cultus: [
+    [0.594, 0.47, 0.664], [0.64, 0.45, 0.779], [0.752, 0.482, 0.913], [0.834, 0.72, 0.927],
+    [0.864, 0.827, 0.881]
+ ],
+};
+
+function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
+  const k = vehicle(low, paint), { box, rod } = k;
+  const panel = (...a) => surface(k, ...a);
+  const mehran = id === 'mehran', old = id === 'oldcorolla', alto = id === 'alto';
+  const city = id === 'city', corolla = id === 'corolla', wagon = id === 'wagonr';
+  const civic = id === 'civic', bolan = id === 'bolan', every = id === 'every', hiace = id === 'hiace';
+  const pickup = id === 'ravi', swift = id === 'swift', suv = id === 'haval';
+  const sedan = old || city || corolla || civic, van = bolan || every || hiace;
+  const worn = old || mehran || bolan, flat = mehran || van || wagon || pickup;
+  // Leave room for the projecting bumpers at each end of the shell.
+  const w = width / 2, l = length / 2 - (mehran ? 0.04 : van ? 0.033 : 0);
+  const axleOffset = sedan ? 0.086 : every ? 0.025 : van ? 0.11 : 0;
+  const back = -base / 2 + axleOffset, front = back + base;
+  const sill = suv ? 0.254 : mehran ? 0.256 : flat ? 0.195 : 0.217;
+  const lip = r + 0.039, ledge = r + lip + 0.045;
+  const tread = flat ? 0.148 : sedan ? 0.195 : 0.17;
+  const frontTurn = Math.min(van ? 0.344 : 0.256, l - front - lip - 0.021);
+  const rearTurn = Math.min(van ? 0.246 : sedan ? 0.386 : 0.305, l + back - lip - 0.021);
+  const slope = van || pickup ? 0.002 : flat ? 0.012 : civic ? 0.024 : sedan ? 0.036 : 0.068;
+  const belt = z => waist - z * slope;
+  const plateY = plateHeights[id] ?? (sedan ? 0.741 : 0.388);
+  const ledgeY = mehran ? 0.535 : bolan ? 0.425 : suv ? 0.645 : 0.57;
+  const zEnd = d => d * (l - (d < 0 ? rearTurn : frontTurn));
+  // Horizontal sections. The shoulder rolls in under the window. The lower door
+  // is hollow below the crease and full again just above the sill.
+  const band = [0, 0.25, 0.45, 0.6, 0.76, 0.89, 1];
+  const sideX = (y, z) => {
+    if (van) return w - 0.016 - 0.032 * (1 - clamp((y - sill) / (belt(z) - sill))) ** 5;
+    if (y < ledge) {
+      const t = clamp((y - sill) / (ledge - sill));
+      return w - 0.02 - 0.025 * (1 - t) ** 3 - 0.017 * Math.sin(pi * t);
     }
-    grid.computeVertexNormals();
-    geo(grid, paint, key);
-  }
-  const tint = low ? windowTint : 0x495d65,
-    glazing = low ? 'body' : 'glass';
-  const slope = civic ? 0.065 : old ? 0.012 : sedan ? (id === 'city' ? 0.054 : 0.032)
-    : swift || cultus || alto ? 0.048 : suv || wagon ? 0.027 : 0;
-  const belt = (z) => y - slope * z;
-  const glassWidth = (v) => w * (0.954 - (van ? 0.038 : flat ? 0.094 : 0.165) * v ** 1.4);
-  const edgeHeight = (z, v) =>
-    belt(z) * (1 - v) +
-    (h - (van ? 0.126 : flat ? 0.071 : 0.113)) * v +
-    (flat ? 0.006 : 0.029) * Math.sin(v * Math.PI);
-  const corner = flat ? 0.081 : 0.145;
-  const lampHeight = every ? 0.928 : van ? y - 0.234 : suv ? 0.966 : alto ? 0.699 : sill + 0.068;
-  // Separate belt, wheel openings and wraparound bumpers.
-  for (const s of sides) {
-    const x = w * s;
-    let start = -l + corner;
-    const skirt = (a, b) =>
-      panel((u, v) => {
-        const z = a + (b - a) * u;
-        // Shallow crease on the kerb side of older cars, below the rear door.
-        const dent = worn && s > 0 ? 0.032 * Math.max(0, 1 - Math.abs(z + 0.43) * 2.3) * Math.sin(v * Math.PI) : 0;
-        return [x - dent, 0.201 + (sill - 0.201) * v, z];
-      }, low ? 1 : 4, low ? 1 : 3, c);
-    for (const z of [rear, front]) {
-      const rad = r + 0.031;
-      wheel(x - s * 0.078, z, r, 0.172);
-      skirt(start, z - rad);
-      start = z + rad;
-      const arc = (u, d) => [
-        x + s * d * 0.23,
-        r + (rad + d) * Math.sin(u * Math.PI),
-        z - (rad + d) * Math.cos(u * Math.PI),
-      ];
-      panel((u, v) => (v ? [x, sill, arc(u, 0)[2]] : arc(u, 0)), low ? 5 : 14, 1, c);
-      if (!low) {
-        panel((u, v) => arc(u, (suv ? 0.032 : 0.017) * v), 14, 1, suv ? trim : flat ? 0x62615e : 0x727274);
-        panel(
-          (u, v) => {
-            let p = arc(u, 0);
-            p[0] -= s * v * 0.18;
-            return p;
-          },
-          14,
-          1,
-          tyre,
-        );
-      }
-    }
-    skirt(start, l - corner);
-    const side = (u, v) => {
-      const z = (2 * u - 1) * (l - corner);
-      return [x * (1 - 0.046 * v ** 3), sill + (belt(z) - sill) * v, z];
-    };
-    panel(side, low ? 1 : 4, low ? 1 : 4, c);
-    const bumper = (u, v) => [
-      w * (2 * u - 1),
-      0.201 + (belt(s * (l - corner)) - 0.201) * v,
-      s * (l - corner * (2 * u - 1) ** 8),
-    ];
-    panel(bumper, segments, low ? 1 : 3, c);
-    if (!low) {
-      panel(
-        (u, v) => [
-          w * (2 * u - 1),
-          0.207 + v * (flat ? 0.233 : 0.173),
-          s * (l + 0.028 * Math.sin(v * Math.PI) - corner * (2 * u - 1) ** 8),
-        ],
-        10,
-        4,
-        suv || (flat && !wagon && !every && id !== 'hiace') ? trim : c,
-      );
-      panel(
-        (u, v) => [w * (2 * u - 1), 0.241 + v * 0.034, s * (l + 0.026 - corner * (2 * u - 1) ** 8)],
-        10,
-        1,
-        trim,
-      );
-    }
-    const z0 = s > 0 ? f : b,
-      z1 = s > 0 ? tf : tb;
-    const pane = (u, v) => {
-      const a = 2 * u - 1;
-      return [
-        glassWidth(v) * a,
-        edgeHeight(z0, v) + v * 0.034 * (1 - a * a),
-        z0 + (z1 - z0) * v + s * (1 - a * a) * (flat ? 0.028 : 0.075) * Math.sin(v * Math.PI),
-      ];
-    };
-    panel(pane, segments, low ? 1 : 5, tint, glazing);
-    // Bonnet and boot run from the outer shell to the windscreen.
+    const t = clamp((y - ledge) / (belt(z) - ledge));
+    return w - 0.02 +
+      (flat ? 0.56 : 1) *
+      (0.027 * Math.sin(pi * t * 0.89) - 0.073 * t ** 4 + 0.011 * Math.exp(-(((t - 0.615) / 0.153) ** 2)));
+  };
+  const side = (s, z, y, offset = 0) => {
+    const dent = worn && s > 0 ?
+      0.019 * clamp(1 - Math.abs(z + 0.43) * 2) * Math.sin(pi * clamp((y - sill) / (ledge - sill))) :
+      0;
+    return [s * (sideX(y, z) + offset - dent), y, z];
+  };
+  // q starts on the centreline and ends where the bumper meets the flank.
+  const nose = (d, q, y, out = 0) => {
+    const corner = d < 0 ? rearTurn : frontTurn;
+    const a = Math.abs(q), t = clamp((a - 0.58) / 0.42) * pi / 2;
+    const ratio = a < 0.58 ? a : 0.58 + 0.42 * Math.sin(t);
+    const u = clamp((y - sill) / (belt(zEnd(d)) - sill));
+    const tuck = 0.097 * (1 - u) ** 5 + (van ? 0.011 : 0.047) * u ** 4 + 0.011 * Math.sin(pi * 2 * u);
+    // The tailgate sits behind the bumper shelf. Press a well for the plate.
+    const tail = d < 0 ? (van ? 0.019 : flat ? 0.047 : 0.092) * clamp((y - ledgeY + 0.019) / 0.039) + 0.011 : 0;
+    const recess = d < 0 ? 0.053 * clamp((0.427 - a) * 9) * clamp((0.143 - Math.abs(y - plateY)) * 28) : 0;
+    const depth = l - corner + Math.cos(t) * Math.max(0.052, corner + 0.021 * (1 - a * a) - tuck - tail - recess);
+    const lift = mehran && d < 0 ? 0.087 * (1 - clamp((y - sill) / 0.243)) ** 2 : 0;
+    return [
+      Math.sign(q) * (ratio * sideX(y, zEnd(d)) + Math.sin(t) * out), y + lift, d * (depth + out * Math.cos(t))
+   ];
+  };
+  // Join the last column of each bumper to the wing with the normal
+  // of the side panel. Both panels then reflect the same strip of sky.
+  const sideNormal = (s, y, z) => {
+    const m = (sideX(y + 0.003, z) - sideX(y - 0.003, z)) / 0.006;
+    const n = (sideX(y, z + 0.003) - sideX(y, z - 0.003)) / 0.006;
+    return new T.Vector3(s, -m, -n).normalize();
+  };
+  const crown = (d, q) => nose(d, q, belt(zEnd(d)));
+  const seam = 0x363b40;
+  const stations = low ?
+    [-1, -0.82, -0.58, 0, 0.58, 0.82, 1] :
+    [-1, -0.945, -0.872, -0.774, -0.657, -0.427, -0.309, 0, 0.309, 0.427, 0.657, 0.774, 0.872, 0.945, 1];
+  for (const d of sides) {
+    const top = belt(zEnd(d));
+    const levels = low ? [sill, 0.32, 0.493, ledgeY - 0.018, ledgeY + 0.018, top] : [
+      sill, sill + 0.041, 0.292, 0.475, 0.524, ledgeY - 0.018, ledgeY + 0.018, ledge,
+      ...[0.43, 0.73, 0.93, 1].map(t => mix(ledge, top, t))
+   ];
+    if (d < 0 && plateY > 0.6 && !low) levels.push(plateY - 0.142, plateY - 0.09, plateY + 0.085, plateY + 0.126);
     panel(
-      (u, v) => {
-        const a = 2 * u - 1;
-        return [
-          a * w * (1 - 0.046 * v),
-          belt(s * (l - corner)) * (1 - v) + belt(z0) * v + (1 - a * a) * 0.033 * Math.sin(v * Math.PI),
-          s * (l - corner * a ** 8) * (1 - v) + z0 * v,
-        ];
-      },
-      segments,
-      low ? 1 : 3,
-      c,
-    );
-    const window = (u, v) => {
-      const z = f + (b - f) * u;
-      return [
-        s * glassWidth(v),
-        edgeHeight(z, v) + v * Math.sin(Math.PI * u) * (h - edgeHeight(z, 1) - 0.034) * 0.33,
-        z * (1 - v) + (tf + (tb - tf) * u) * v,
-      ];
-    };
+      stations, levels.sort((a, b) => a - b), (q, y) => nose(d, q, y), paint, 'body',
+      (q, y) => Math.abs(q) === 1 ? sideNormal(q, y, zEnd(d)) : null);
+    const edge = bolan ? 0.397 : hiace ? 0.515 : ledgeY - 0.013;
+    if (mehran || bolan || hiace) {
+      panel(
+        stations, low ? 2 : 5, (q, v) => nose(d, q, mix(sill, edge, v), 0.021 + 0.018 * Math.sin(pi * v)), tyre,
+        'body', (q, v) => Math.abs(q) === 1 ? sideNormal(q, mix(sill, edge, v), zEnd(d)) : null);
+    }
     if (!low) {
-      for (const u of [0, 1])
-        panel(
-          (a, v) => {
-            const p = window(u, v);
-            p[0] += s * 0.005;
-            p[2] += (u ? 1 : -1) * a * (u && (sedan || swift || suv) ? 0.17 : 0.056);
-            return p;
-          },
-          1,
-          5,
-          swift && u ? tyre : c,
-        );
-      for (const v of [0, 1])
-        panel(
-          (a, b) => {
-            const p = window(a, v);
-            p[0] += s * 0.006;
-            p[1] += (v ? -1 : 1) * b * 0.013;
-            return p;
-          },
-          6,
-          1,
-          trim,
-        );
-      panel(
-        (u, v) => {
-          const p = pane(u, 1);
-          p[1] -= 0.027 * v;
-          p[2] += s * 0.025 * v;
-          return p;
-        },
-        8,
-        1,
-        c,
-      );
-    }
-    panel(window, low ? 1 : 4, low ? 1 : 4, tint, glazing);
-    for (const u of [0, 1]) {
-      panel(
-        (a, v) => {
-          const p = window(u, v);
-          p[0] += s * 0.004;
-          const widePillar = u && (sedan || cultus || every || suv || swift);
-          p[2] += (u ? -1 : 1) * (a - 0.5) * (widePillar ? 0.197 : 0.087);
-          return p;
-        },
-        1,
-        low ? 1 : 5,
-        swift && u ? tyre : c,
-      );
-    }
-    const count = pickup ? 1 : van ? 3 : 2;
-    if (suv || cultus || wagon || civic) {
-      panel((u, v) => {
-        const p = window(0.78 + 0.06 * v, v);
-        p[0] += s * 0.008;
-        p[2] += 0.046 * u;
-        return p;
-      }, 1, low ? 1 : 4, trim);
-    }
-    for (let i = 1; i < count; i++)
-      panel(
-        (u, v) => {
-          const p = window(i / count, v);
-          p[0] += s * 0.007;
-          p[2] += (u - 0.5) * 0.077;
-          return p;
-        },
-        1,
-        low ? 1 : 4,
-        trim,
-      );
-    if (!low) {
-      for (let i = 0; i < count; i++) {
-        const z = f + ((b - f) * (i + 1)) / count;
-        const seam = Math.max(z, rear + 0.345);
-        if (i < 2) {
-          if (swift && i === 1) box(x * 0.916, y + 0.22, b + 0.225, 0.054, 0.14, 0.044, tyre);
-          else box(x, belt(seam) - 0.123, seam + 0.13, 0.033, 0.026, 0.144, flat ? trim : silver);
+      if (mehran || bolan || hiace) {
+        panel(stations, 1, (q, v) => nose(d, q, edge - 0.043 + 0.013 * v, 0.043), 0x4b4b50);
+        for (const sign of sides) {
+          const length = Math.min(d < 0 ? 0.245 : 0.106, Math.abs(zEnd(d) - (d < 0 ? back : front)) - lip - 0.018);
           panel(
-            (u, v) => [x * (1.004 - 0.046 * v ** 3), sill + v * (belt(seam) - sill), seam + 0.007 * u],
-            1,
-            4,
-            0x595858,
-          );
-          if (seam > rear + 0.36) box(x, 0.5 * (sill + 0.231), seam, 0.008, sill - 0.231, 0.007, 0x595858);
+            2, 5,
+            (u, v) => side(
+              sign, zEnd(d) - d * u * length, mix(sill, edge, v), 0.021 + 0.018 * Math.sin(pi * v) - 0.017 * u ** 3),
+            tyre);
         }
-        const seat = tf + ((tb - tf) * (i + 0.49)) / count;
-        box(x * 0.48, y + 0.032, seat, w * 0.604, 0.41, 0.136, trim);
-        box(x * 0.48, y + 0.273, seat, 0.224, 0.158, 0.117, trim);
-        if (i === 0 && s < 0) {
-          rod([x * 0.48, y - 0.018, seat + 0.118], [x * 0.48, y + 0.186, seat + 0.148], 0.146, 0x586980, 9);
-          rod([x * 0.48, y + 0.183, seat + 0.144], [x * 0.48, y + 0.335, seat + 0.152], 0.088, 0x985e41, 9);
-          rod([x * 0.48, y + 0.297, seat + 0.144], [x * 0.48, y + 0.359, seat + 0.147], 0.093, tyre, 9);
-        }
+      } else if (suv) {
+        panel(stations, 3, (q, v) => nose(d, q, sill + 0.139 * v + 0.029 * (1 - q * q) * v, 0.011), tyre);
+      } else if (d > 0 || !(city || corolla || wagon))
+        panel(stations, 1, (q, v) => nose(d, q, sill + 0.03 * v, 0.003), trim);
+    }
+  }
+  // Arch lip, recessed well, then the rolled outer surface of each wing.
+  for (const s of sides) {
+    let start = zEnd(-1);
+    const solid = (a, b) => panel(
+      low ? 1 : 2, low ? 1 : 4, (u, v) => side(s, mix(a, b, u), mix(sill, ledge, v)), paint, 'body',
+      (u, v) => sideNormal(s, mix(sill, ledge, v), mix(a, b, u)));
+    for (const z of [back, front]) {
+      if (low) {
+        // Only the outer side of a wheel is visible inside a wheel well.
+        const disc = (a, v, depth) => [s * (w - 0.002 - depth), r * (1 + v * Math.cos(a)), z + r * v * Math.sin(a)];
+        const rim = grid(12, 0, pi * 2);
+        panel(rim, 1, (a, v) => disc(a, 1, tread * v), tyre);
+        panel(rim, 1, (a, v) => disc(a, v, 0), tyre);
+        panel(grid(8, 0, pi * 2), 1, (a, v) => disc(a, 0.607 * v, -0.006), silver);
       }
-      box(x + s * 0.055, belt(f) + 0.026, f - 0.134, 0.192, 0.102, 0.139, flat ? trim : c, 0.042);
-      box(x + s * 0.055, belt(f) + 0.026, f - 0.207, 0.131, 0.061, 0.014, silver);
-      box(x, 0.228, (rear + front) / 2, 0.013, 0.038, base - 2 * r - 0.062, trim);
-      rod([s * w * 0.82, belt(f) + 0.019, f], [s * w * 0.09, belt(f) + 0.052, f - 0.026], 0.009, tyre, 5);
-      if (old || wagon || every || suv) {
-        box(x, suv ? 0.297 : every ? 0.928 : 0.545, -0.03, 0.019, suv ? 0.109 : 0.035, base - 2 * r - 0.13, trim);
+      const arc = (u, extra = 0) => {
+        const theta = u * pi, rad = lip + extra;
+        return [z - rad * Math.cos(theta), r + rad * Math.sin(theta)];
+      };
+      const n = low ? 6 : 14, angles = grid(n);
+      const bend = (u, off = 0) => {
+        const [zz, y] = arc(u, off);
+        return side(
+          s, zz, y, 0.022 - 0.006 * (off > 0) - 0.016 * (off > 0) * (1 - Math.min(1, 10 * u, 10 * (1 - u))));
+      };
+      const end = low ? 0 : suv ? 0.039 : hiace ? 0.028 : 0.016;
+      solid(start, z - lip - end);
+      start = z + lip + end;
+      panel(angles, low ? 1 : 2, (u, v) => {
+        const [zz, y] = arc(u, end);
+        return side(s, zz, mix(y, ledge, v), 0.016 * (1 - v) ** 2 * Math.min(1, 10 * u, 10 * (1 - u)));
+      }, paint);
+      for (const d of sides) {
+        const at = z + d * (lip + end);
+        panel(1, 2, (u, v) => side(s, at - d * (end + 0.019 * (1 - v)) * u, mix(sill, r, v), 0.022 * u * v), paint);
+        if (!low)
+          panel(
+            1, 2, (u, v) => side(s, at - d * (end + 0.019 * (1 - v)), mix(sill, r, v), 0.022 * v - 0.17 * u), rubber);
+      }
+      if (!low) {
+        panel(angles, 1, (u, v) => bend(u, v * end), suv ? trim : hiace ? 0xb6b6b3 : paint);
+        panel(angles, 1, (u, v) => shift(bend(u), -s * 0.17 * v, 0, 0), rubber);
+        panel(angles, 1, (u, v) => side(s, arc(u)[0], mix(sill, arc(u)[1], v), -0.168), black);
+      }
+    }
+    solid(start, zEnd(1));
+    panel(
+      low ? 3 : 7, low ? [0, 0.65, 1] : band,
+      (u, v) => {
+        const z = mix(zEnd(-1), zEnd(1), u);
+        return side(s, z, mix(ledge, belt(z), v));
+      },
+      paint, 'body',
+      (u, v) => {
+        const z = mix(zEnd(-1), zEnd(1), u);
+        return sideNormal(s, mix(ledge, belt(z), v), z);
+      });
+    if (!low) {
+      panel(
+        6, 2, (u, v) => side(s, mix(back + lip, front - lip, u), sill + (suv ? 0.14 : 0.047) * v, 0.008),
+        suv ? tyre : trim);
+      panel(
+        6, 1, (u, v) => side(s, mix(back + lip, front - lip, u), sill + (suv ? 0.108 : 0.051) + 0.013 * v, 0.004),
+        silver);
+    }
+  }
+  box(0, mehran ? 0.327 : 0.307, 0, width - 0.404, mehran ? 0.122 : 0.236, length - 0.62, black);
+
+  // A rounded roof and four panes share the same corners. Expand the rear pillar
+  // behind the third window. Roof turns down towards both screens.
+  const rise = van ? 0.021 : flat ? 0.024 : civic ? 0.018 : sedan ? 0.05 : 0.046;
+  const widthRatio = van ? 0.946 : mehran ? 0.818 : flat ? 0.862 : civic ? 0.834 : 0.79;
+  const roofH = (t, x) => h - (flat ? 0.048 : 0.039) * x * x - rise * (2 * t - 1) ** 2;
+  const roofW = t => w * (widthRatio - 0.047 * (2 * t - 1) ** 2);
+  const rearCurve = x => crown(-1, x)[2] - zEnd(-1);
+  const roofZ = (t, x) => van ? mix(zEnd(-1) + 0.081 + 0.82 * rearCurve(x), tf + 0.072 * (1 - x * x), t) :
+                                mix(tb, tf, t) + 0.072 * (2 * t - 1) * (1 - x * x);
+  const roof = (t, x) => [x * roofW(t), roofH(t, x), roofZ(t, x)];
+  panel(low ? 3 : 7, low ? 2 : 6, (u, t) => roof(t, 2 * u - 1), paint);
+  const rail = (s, t, v) => {
+    const z = mix(van ? zEnd(-1) : b, van ? zEnd(1) : f, t), y = belt(z);
+    return [
+      s * (mix(sideX(y, z), roofW(t), v) + (van ? 0.013 : 0.036) * Math.sin(pi * v)), mix(y, roofH(t, 1), v),
+      mix(z, roofZ(t, 1), v)
+   ];
+  };
+  const screen = (d, x, v) => {
+    const t = d > 0 ? 1 : 0, foot = rail(1, t, 0);
+    if (van) {
+      const end = crown(d, x);
+      return [
+        mix(end[0] / foot[0], x, v) * rail(1, t, v)[0],
+        mix(end[1], roofH(t, x), v),
+        mix(end[2], roofZ(t, x), v),
+      ];
+    }
+    return [
+      x * rail(1, t, v)[0], mix(foot[1] - (d < 0 && !flat && !sedan ? 0.092 * (1 - x ** 4) : 0), roofH(t, x), v),
+      mix(foot[2] + d * 0.028 * (1 - x * x), roofZ(t, x), v) + d * 0.027 * (1 - x * x) * Math.sin(v * pi)
+   ];
+  };
+  // The backing follows the window. Extend its outline by 20 mm and
+  // lift the glass 3 mm above it. No separate strips at the corners.
+  function pane(fn, axis, width, height) {
+    const lateral = axis[0] !== 0;
+    const rows = low ? [0, 0.5, 1] : [0, 0.056, 0.217, 0.5, 0.783, 0.944, 1];
+    const span = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));
+    const dx = 0.02 / span(fn(0, 0.5), fn(1, 0.5)), dy = 0.02 / span(fn(0.5, 0), fn(0.5, 1));
+    const edge = (v, i) => {
+      const round = 1 - Math.sqrt(Math.max(0, 1 - clamp((Math.abs(2 * v - 1) - 0.56) / 0.44) ** 2));
+      return i + (i ? -1 : 1) * ((lateral && i ? 0.045 : width) + (lateral ? 0.024 : 0.043) * round);
+    };
+    const at = (u, v, pad = 0) => {
+      const a = mix(edge(v, 0), edge(v, 1), u) + (2 * u - 1) * pad * dx;
+      const b = mix(height, 1 - height, v) + (2 * v - 1) * pad * dy;
+      return fn(a, b);
+    };
+    const n = low ? 4 : 6, pad = low ? 0 : 1;
+    if (!low) {
+      // Keep the two meshes on identical grid lines. Rescaling the whole
+      // backing can make it cross the glass on a tightly curved corner.
+      panel(n, rows, (u, v) => at(u, v), black);
+      for (const edge of [0, 1]) {
+        panel(1, rows, (u, v) => at(edge, v, u), black);
+        panel(n, 1, (u, v) => at(u, edge, v), black);
+      }
+    }
+    panel(n, rows, (u, v) => {
+      const p = at(u, v);
+      return low ? p : p.map((value, i) => value + 0.003 * axis[i]);
+    }, 0x293e49, low ? 'body' : 'glass');
+    for (const i of [0, 1]) {
+      const ex = v => edge(v, i) + (2 * i - 1) * pad * dx;
+      const ey = v => mix(height - pad * dy, 1 - height + pad * dy, v);
+      const color = swift && (lateral && i === 0 || axis[2] === -1) ? black : paint;
+      panel(1, rows, (u, v) => fn(mix(ex(v), i, u), ey(v)), color);
+      panel(n, 1, (u, v) => fn(mix(edge(i, 0) - pad * dx, edge(i, 1) + pad * dx, u), mix(ey(i), i, v)), paint);
+      for (const j of [0, 1]) panel(1, 1, (u, v) => fn(mix(ex(j), i, u), mix(ey(j), j, v)), color);
+    }
+  }
+  for (const d of sides) {
+    // Bonnet or hatch top. Match the body edge to the lower screen seal.
+    if (pickup && d < 0) {
+      box(0, waist + 0.017, -0.686, width - 0.151, 0.033, 1.703, 0x888987);
+      for (const s of sides) box(s * (w - 0.04), waist + 0.086, -0.696, 0.069, 0.172, 1.78, paint);
+      box(0, waist + 0.089, -l + 0.04, width, 0.178, 0.073, paint);
+      if (!low) for (let j = 0; j < 6; j++) box(0, 1.111 + j * 0.081, 0.171, width - 0.12, 0.022, 0.033, trim);
+    } else if (!van)
+      panel(stations, low ? 1 : 2, (q, v) => {
+        const a = crown(d, q), end = screen(d, q, 0);
+        return [
+          mix(a[0], end[0], v), mix(a[1], end[1], v) + 0.016 * (1 - q * q) * Math.sin(v * pi), mix(a[2], end[2], v)
+       ];
+      }, swift && d < 0 ? black : paint);
+    pane(
+      (u, v) => screen(d, 2 * u - 1, v), [0, 0, d],
+      van               ? 0.106 :
+        mehran && d < 0 ? 0.071 :
+                          0.056,
+      van ? 0.149 : 0.079);
+  }
+  for (const s of sides) {
+    const begin = van || pickup ? 0.047 : mehran ? 0.136 : sedan ? 0.17 : 0.111;
+    const frame = (t, v, off = 0.009) => shift(rail(s, t, v), s * (off + (low ? 0.017 : 0)), 0, 0);
+    pane((t, v) => rail(s, t, v), [s, 0, 0], begin, 0.069);
+    for (const [t, span] of (
+           pickup ? [] :
+             van  ? [[0.317, 0.024], [0.639, 0.032], [0.753, 0.015]] :
+                    [[0.254, 0.01], [0.596, 0.039]])) {
+      panel(1, low ? 2 : 6, (u, v) => frame(t + (u - 0.5) * span, 0.035 + 0.89 * v, 0.01), black);
+      if (t > 0.5 && !low && (t < 0.7))
+        panel(1, 6, (u, v) => frame(t + (u - 0.5) * 0.025, 0.031 + 0.91 * v, 0.014), paint);
+    }
+    if (!low) {
+      const handle = (z) => {
+        const y = belt(z) - 0.097;
+        const at = (u, v, offset) => side(s, z + u * 0.094, y + v * 0.043, offset);
+        panel(8, 1, (u, v) => at(0.59 * v * Math.cos(2 * pi * u), v * Math.sin(2 * pi * u), 0.007), 0x444850);
+        panel(
+          3, 2,
+          (u, v) => at(
+            2 * u - 1, (2 * v - 1) * 0.54 * (0.96 - (2 * u - 1) ** 6 * 0.57),
+            0.012 + 0.018 * Math.sin(pi * u) + 0.009 * Math.sin(pi * v)),
+          silver);
+      };
+      for (const z of pickup ? [b + 0.18] :
+             swift           ? [mix(b, f, 0.596) + 0.172] :
+             van             ? [mix(b, f, 0.568), mix(b, f, 0.716)] :
+                               [mix(b, f, begin) + 0.241, mix(b, f, 0.596) + 0.181])
+        handle(z);
+      if (swift) {
+        panel(3, 6, (u, v) => frame(0.21 + u * 0.054, 0.414 + 0.47 * v, 0.024), black);
+        panel(1, 3, (u, v) => frame(0.226 + u * 0.02, 0.501 + 0.276 * v, 0.027), trim);
       }
       if (suv || wagon) {
-        const rail = (tf - tb) * 0.74;
-        box(x * 0.69, h + 0.012, -0.51, 0.049, 0.04, rail, silver);
-        for (const d of sides) box(x * 0.69, h - 0.034, -0.51 + d * rail * 0.45, 0.044, 0.083, 0.09, trim);
+        box(s * w * 0.655, h - 0.003, (tf + tb) * 0.5, 0.04, 0.04, (tf - tb) * 0.91, silver);
+        if (suv) panel(8, 1, (u, v) => side(s, mix(zEnd(-1), zEnd(1), u), 0.941 + v * 0.022, 0.008), silver);
       }
-      if (van && !pickup && !every) {
-        box(s * w * 0.77, h + 0.06, -0.197, 0.028, 0.036, length * 0.65, trim);
-        for (let j = 0; j < 4; j++) {
-          const z = (j / 3 - 0.5) * length * 0.61 - 0.197;
-          box(s * w * 0.77, h, z, 0.034, 0.156, 0.045, trim);
-          if (s > 0) box(0, h + 0.081, z, width * 0.81, 0.03, 0.034, silver);
+      if (van) {
+        panel(4, 1, (u, v) => side(s, mix(b + 0.04, mix(b, f, 0.53), u), waist - 0.153 + 0.042 * v, 0.009), trim);
+        panel(4, 1, (u, v) => side(s, mix(b + 0.04, mix(b, f, 0.53), u), waist - 0.13 + 0.012 * v, 0.012), silver);
+        if (bolan) {
+          const rack = h + 0.056;
+          box(s * w * 0.741, rack, (tf + tb) * 0.5, 0.027, 0.036, tf - tb, trim);
+          for (const t of [0.09, 0.5, 0.91]) {
+            const z = mix(tb, tf, t);
+            box(s * w * 0.741, h - 0.012, z, 0.042, 0.124, 0.063, black);
+            if (s === 1) box(0, rack, z, width * 0.765, 0.021, 0.034, silver);
+          }
         }
       }
-    }
-    const tall = (van && !pickup && !every) || wagon,
-      high = every ? 0.278 : alto || wagon || swift ? 0.214 : civic || suv ? 0.082 : old ? 0.151 : sedan ? 0.104 : 0.145;
-    const rearY = every || pickup ? 0.342 : wagon ? 0.958 : tall ? y - 0.09 : alto ? 0.411 : belt(b) - 0.143;
-    for (const d of sides) {
-      const lx = s * w * (d < 0 && tall ? 0.841 : 0.69),
-        ly = d < 0 ? rearY : lampHeight;
-      const lw = d < 0 && tall ? 0.124 : every ? 0.211 : w * (sedan ? 0.514 : 0.426),
-        lh = d < 0 && tall ? 0.461 : d > 0 ? high : swift || cultus ? 0.243 : civic || suv ? 0.084 : 0.127;
-      if (!low) box(lx, ly, d * (l - 0.027), lw + 0.024, lh + 0.021, 0.064, trim);
-      lights(lx, ly, d * (l - 0.003), lw, lh, d < 0);
-      if (!low) {
-        box(lx, ly - 0.019, d * (l + 0.031), lw * 0.8, 0.017, 0.007, d < 0 ? 0xe1b9ad : silver);
-        if (sedan || alto || swift || cultus || suv) {
-          const key = d < 0 ? 'taillights' : 'headlights';
-          panel(
-            (u, v) => {
-              // Follow the same curve as the bumper so the lens meets the side.
-              const t = 0.864 + 0.136 * Math.min(1, 2 * u);
-              const reach = Math.max(0, u * 2 - 1) * (old ? 0.091 : 0.162);
-              return [
-                s * (w * t + 0.004),
-                ly + lh * (v - 0.5) * (1 - u * 0.62) + u * (sedan ? 0.077 : 0.048),
-                d * (l + 0.009 - corner * t ** 8 - reach),
-              ];
-            },
-            6,
-            1,
-            d < 0 ? 0xb71022 : 0xeddbac,
-            key,
-          );
-        }
+      if (worn && !bolan)
+        panel(10, 1, (u, v) => side(s, mix(back + lip, front - lip, u), 0.478 + v * 0.041, 0.024), trim);
+      for (const z of pickup ? [b] :
+             van             ? [mix(b, f, 0.639), mix(b, f, 0.317)] :
+                               [mix(b, f, 0.596), mix(b, f, begin)]) {
+        const first = !pickup && !van && z < back + lip;
+        panel(1, [-1, -0.66, -0.33, ...band], (u, v) => {
+          const t = v + 1;
+          const a = z + (first ? Math.min(0.574, back + lip - z + 0.06) : 0.031) * (1 - t * 0.5) + u * 0.006;
+          const y = v < 0 ? mix(sill + 0.055, ledge, t) : mix(ledge, belt(a), v);
+          return side(s, a, y, 0.008);
+        }, seam);
       }
-    }
-    const py = s < 0 && !pickup && !alto && !swift && !cultus && !every ? y - 0.202 : 0.366;
-    const capital = civic || suv || swift;
-    box(0, py, s * (l + 0.03), 0.382, 0.139, 0.023, worn ? 0xe1d4b3 : 0xf3f5f2);
-    if (!low) {
-      if (capital) box(0, py + 0.049, s * (l + 0.043), 0.371, 0.024, 0.006, 0x71aaca);
-      else box(-s * 0.153, py, s * (l + 0.043), 0.066, 0.121, 0.006, 0x297458);
-      for (let j = 0; j < 6; j++)
-        box(s * (j * 0.045 - (capital ? 0.12 : 0.095) + (j >= 3 ? 0.016 : 0)), py, s * (l + 0.044), 0.022, 0.065, 0.006, trim);
-      if (s < 0 && !pickup && !every) box(0, py + 0.103, -l - 0.012, width * 0.478, 0.025, 0.041, flat ? trim : silver);
-      if (s < 0 && (cultus || swift || wagon || every || suv || sedan)) {
-        const floor = every ? 0.486 : swift || cultus ? 0.567 : 0.515;
-        const top = belt(b) - 0.049;
-        const span = w * (every || wagon ? 0.718 : 0.547);
-        // Pressed edge around the boot below the glass.
-        for (const side of sides) {
-          panel((u, v) => [side * (span * (0.92 + 0.08 * v) + u * 0.008),
-            floor + (top - floor) * v, -l - 0.009], 1, 2, 0x575858);
-        }
-        panel((u, v) => [(u - 0.5) * span * 1.84, floor + 0.009 * v, -l - 0.009], 6, 1, 0x575858);
-        if (swift || cultus || suv) {
-          box(0, h - 0.097, tb - 0.09, width * 0.697, 0.051, 0.169, c);
-          box(0, h - 0.106, tb - 0.179, 0.297, 0.024, 0.015, 0xa60f1e, 0, 'taillights');
-        }
-      }
+      const mirrorZ = f - 0.176, my = belt(mirrorZ) + 0.069;
+      box(s * w, my - 0.031, mirrorZ, 0.168, 0.032, 0.075, black);
+      panel(grid(8, 0, 2 * pi), [-1, -0.74, 0.48, 1], (a, t) => {
+        const radius = 1 - 0.32 * t ** 4;
+        return [
+          s * (w + 0.076 + 0.093 * Math.cos(a) * radius), my + 0.062 * Math.sin(a) * radius, mirrorZ + 0.066 * t
+       ];
+      }, paint);
+      box(s * (w + 0.076), my, mirrorZ + 0.029, 0.115, 0.069, 0.077, paint);
+      box(s * (w + 0.076), my, mirrorZ - 0.063, 0.143, 0.075, 0.021, black);
+      box(s * (w + 0.076), my, mirrorZ - 0.075, 0.124, 0.059, 0.007, 0x677f8b);
     }
   }
-  panel(
-    (u, v) => {
-      const a = 2 * u - 1,
-        z = tb + v * (tf - tb);
-      return [
-        a * glassWidth(1),
-        edgeHeight(z, 1) +
-          (1 - a * a) * 0.034 +
-          (h - edgeHeight(z, 1) - 0.034) * Math.sin(v * Math.PI) * (1 - 0.67 * a * a),
-        z,
-      ];
-    },
-    segments,
-    low ? 2 : 8,
-    c,
-  );
-  box(0, 0.341, 0, width - 0.41, 0.311, length - 0.214, trim);
-  box(0, y - 0.03, (f + b) / 2, width * 0.86, 0.059, f - b, trim);
-  // Faces follow the same bend as the painted panels below. Keep trim and lenses
-  // in the existing body and lamp draws, including the light bar on the H6.
-  const deepGrille = suv || swift;
-  const grilleY = deepGrille ? lampHeight - 0.163 : lampHeight;
-  const grilleW = (suv ? 1.17 : every ? 1.25 : swift ? 1.012 : 0.911) * w;
-  const grilleH = suv ? 0.437 : swift ? 0.31 : every ? 0.077 : 0.133;
-  panel((u, v) => [
-    (u - 0.5) * grilleW * (deepGrille ? 1 - 0.44 * Math.max(0, Math.abs(v - 0.56) - 0.32) : 1),
-    grilleY + grilleH * (v - 0.5), l + 0.019,
-  ], low ? 1 : 4, deepGrille ? 4 : 1, tyre);
-  box(0, 0.321, l + 0.014, w * 0.93, 0.137, 0.038, tyre);
-  if (suv) box(0, belt(b) - 0.135, -l - 0.011, width * 0.55, 0.043, 0.04, 0xa60f1e, 0, low ? 'body' : 'taillights');
-  if (every) box(0, 0.577, -l - 0.012, 0.169, 0.081, 0.031, tyre);
+
+  const rearRows = tails[id];
+  const headRows = heads[id] ?? (van || pickup ? heads.van : sedan ? heads.saloon : heads.cultus);
+  const wrap = (d, s, q, y, offset) => {
+    const top = belt(zEnd(-1));
+    if (d > 0 || y <= top || !(wagon || hiace)) return nose(d, s * q, y, offset);
+    if (hiace) return shift(screen(-1, s * q, (y - top) / (h - top)), 0, 0, -offset);
+    const p = nose(d, s * q, top, offset);
+    const v = clamp((y - top) / (h - top));
+    return [mix(p[0], s * roofW(0), v), y, mix(p[2], tb, v)];
+  };
+  // Lens outline in coordinates along the rounded corner. Red, clear and
+  // amber sections occupy the same curved shell, above a recessed black seal.
   for (const s of sides) {
-    if (civic) {
-      const tail = belt(b) - 0.143;
-      const key = low ? 'body' : 'taillights';
-      // Open, inward facing hooks.
-      panel((u, v) => [s * w * (0.754 + v * 0.15 + u * 0.082), tail - 0.22 + 0.22 * v, -l - 0.033],
-        1, 1, 0xa60f1e, key);
-      panel((u, v) => [s * w * (0.76 - u * 0.238), tail - 0.222 + v * 0.045 + u * 0.026, -l - 0.033],
-        1, 1, 0xa60f1e, key);
-    }
-    if (!low) {
-      if (old || swift || cultus) {
-        // Clear reversing light set in the red cluster.
-        box(s * w * 0.635, belt(b) - (old ? 0.14 : 0.197), -l - 0.036, 0.135, old ? 0.054 : 0.074, 0.01, white);
-      }
-      if (every || wagon) box(s * w * 0.845, lampHeight + 0.053, l + 0.034, 0.077, 0.049, 0.008, 0xffad58);
-      if (deepGrille || civic || wagon || cultus) {
-        box(s * w * 0.693, 0.433, l + 0.01, w * 0.336, 0.123, 0.038, tyre);
-        box(s * w * 0.727, 0.432, l + 0.035, civic ? 0.165 : 0.065, 0.051, 0.018, silver);
-      }
-      if (civic || suv) box(s * w * 0.691, 0.391, -l - 0.022, 0.224, 0.042, 0.026, 0x982532);
-    }
-  }
-  if (!low) {
-    if (suv) {
-      for (const s of sides) for (let i = -5; i <= 5; i++) {
-        // Crossed diagonal slats. Taper the outside ones away from the corners.
-        const ht = 0.394 - Math.max(0, Math.abs(i) - 3) * 0.089;
-        panel((u, v) => [i * 0.089 + s * ht * 0.42 * (v - 0.5) + u * 0.015,
-          grilleY + ht * (v - 0.5), l + 0.031 + 0.003 * s], 1, 3, silver);
-      }
-    } else if (old) {
-      for (let i = -7; i <= 7; i++) box(i * 0.048, grilleY, l + 0.029, 0.013, 0.127, 0.01, silver);
-    } else if (swift || civic || every) {
-      box(0, grilleY, l + 0.031, grilleW, civic ? 0.064 : 0.027, 0.019, silver);
-    } else for (let i = 0; i < 4; i++)
-      box(
-        0,
-        lampHeight + 0.058 - i * 0.035,
-        l + 0.021,
-        w * 0.882,
-        i === 0 ? 0.022 : 0.007,
-        0.011,
-        i === 0 ? silver : 0x666666,
-      );
-    if (!pickup && !swift && !cultus && !suv) box(0, h - 0.098, tb - 0.039, 0.284, 0.029, 0.048, 0xa80713, 0, 'taillights');
-  }
-  if (pickup) {
-    box(0, y + 0.017, -0.686, width - 0.151, 0.033, 1.703, 0x888987);
-    for (const s of sides) box(s * (w - 0.04), y + 0.086, -0.696, 0.069, 0.172, 1.78, c);
-    box(0, y + 0.089, -l + 0.04, width, 0.178, 0.073, c);
-    if (!low) for (let j = 0; j < 6; j++) box(0, 1.111 + j * 0.081, 0.171, width - 0.12, 0.022, 0.033, trim);
-  }
-  if (!low) {
-    // Windshield seal, boot lip, recessed plate surround and lower air opening.
-    box(0, 0.403, l + 0.009, width * 0.71, 0.078, 0.044, trim);
-    if (!pickup) box(0, h - 0.076, tb - 0.037, width * 0.737, 0.032, 0.092, c, 0.012);
-    if (sedan) {
-      box(0, belt(b) - 0.035, -l + 0.035, width * 0.788, 0.042, 0.087, c, 0.019);
-      box(0, lampHeight + 0.086, l - 0.004, w * 1.152, id === 'city' ? 0.047 : 0.019, 0.053, silver);
-    }
-    if (alto) for (let i = 0; i < 4; i++) box(0.143 + i * 0.043, lampHeight, l + 0.04, 0.024, 0.124, 0.027, tyre);
-    if (every) {
-      for (let i = 0; i < 3; i++) box(0, 0.502 + 0.069 * i, l + 0.019, 0.847, 0.036, 0.025, tyre);
-    } else if (van) for (let i = -2; i <= 2; i++) box(i * 0.186, 0.535, l + 0.017, 0.16, 0.028, 0.02, trim);
-    if (worn || wagon || every) {
-      // Faded rectangular rear-window sticker and a short diagonal wiper.
-      const glassMark = (u, v) => {
-        const a = 0.47 + 0.21 * u, t = 0.12 + v * 0.092;
-        return [a * glassWidth(t), edgeHeight(b, t) + t * 0.034 * (1 - a * a),
-          b + (tb - b) * t - (1 - a * a) * (flat ? 0.028 : 0.075) * Math.sin(t * Math.PI) - 0.008];
+    for (const d of sides) {
+      const rows = d < 0 ? rearRows : headRows;
+      const light = (color, key, start, end, left, right, out) => {
+        const range = rows.slice(start, end);
+        const samples = low ? [rows[0], rows[Math.floor(rows.length / 2)], rows.at(-1)] : range;
+        panel(
+          low                      ? 2 :
+            city || corolla || suv ? 5 :
+                                     3,
+          samples, (u, [y, a, b]) => {
+            const q = mix(a, b, mix(left, right, u));
+            return wrap(d, s, q, y, out + 0.006 * Math.sin(u * pi));
+          }, color, low ? 'body' : key);
       };
-      panel(glassMark, 1, 1, worn ? 0xeac26a : 0x71b6bb);
-      if (!sedan) rod([0, y + 0.015, b - 0.022], [-0.383, y + 0.107, b - 0.014], 0.011, tyre, 5);
-    }
-  }
-  const group = finish();
-  for (const mesh of group.children) {
-    if (mesh.name.startsWith('wheel')) continue;
-    const g = mesh.geometry,
-      { position: p, color: colors } = g.attributes;
-    const dust = new T.Color(0xa58b6e), tone = new T.Color();
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        z = p.getZ(i),
-        v = p.getY(i),
-        u = Math.abs(x / w);
-      const bend = Math.max(0, 1 - (l - Math.abs(z)) / (van ? 0.28 : 0.539));
-      p.setZ(i, z - Math.sign(z) * bend * u * u * (flat ? 0.041 : alto ? 0.115 : 0.144));
-      p.setX(i, x * (1 - (flat ? 0.015 : 0.047) * bend) * (1 - 0.041 * Math.max(0, 1 - v / 0.388) ** 2));
-      const endRoll = Math.min(1, bend) ** 2 * (flat ? 0.027 : alto ? 0.142 : 0.089);
-      const round = Math.min(1, Math.max(0, (v - 0.31) / 0.46));
-      p.setY(i, v - endRoll * round * (z > 0 ? 1 : 0.42));
-      if (!low && v < 0.459) {
-        const a = (worn ? 0.39 : 0.16) * (1 - v / 0.46);
-        tone.fromBufferAttribute(colors, i);
-        if (tone.getHex() === c) tone.multiplyScalar(1 - a); // preserve the fleet's paint match
-        else tone.lerp(dust, a);
-        colors.setXYZ(i, tone.r, tone.g, tone.b);
+      const key = d < 0 ? 'taillights' : 'headlights', color = d < 0 ? 0xa60f1e : 0xc5ceca;
+      if (d < 0 && (corolla || city) && !low) {
+        // Split the lens along shared edges. The clear band ends exactly
+        // where the red face begins, even at the tight outside bend.
+        const cols = [0, 0.17, 0.32, 0.48, 0.65, 0.78, 0.9, 1];
+        for (let j = 0; j < rows.length - 1; j++) {
+          const clear = j === 2;
+          for (let i = 0; i < cols.length - 1; i++) {
+            const orange = clear && i === 5, white = clear && i < (city ? 2 : 5);
+            panel(
+              [cols[i], cols[i + 1]], [rows[j], rows[j + 1]],
+              (u, [y, a, b]) => {
+                const q = mix(a, Math.min(b, 0.923), u);
+                return wrap(d, s, q, y, 0.011 + 0.006 * Math.sin(pi * u));
+              },
+              orange  ? 0xae5e15 :
+                white ? 0xd9d9cd :
+                        0x970c18,
+              orange  ? 'indicator' :
+                white ? 'body' :
+                        key);
+          }
+        }
+      } else if (low)
+        light(color, key, 0, rows.length, 0, 1, 0.017);
+      else {
+        light(black, 'body', 0, rows.length, -0.04, 1.04, 0.005);
+        light(d < 0 ? 0xaa061c : 0xd3dfdf, key, 0, rows.length, 0, 1, 0.014);
+        if (d < 0 && (suv || swift || pickup)) {
+          light(0xe6e4e1, 'body', 1, 3, 0.21, 0.85, 0.022);
+          light(0xb85516, 'indicator', 1, 3, 0.62, 0.916, 0.026);
+          if (swift) light(0xf14931, key, 3, 5, 0.056, 0.957, 0.026);
+        } else if (d < 0 && civic) {
+          light(0xc50e23, key, 0, 4, 0.12, 0.51, 0.024);
+          light(0x75635d, 'body', 2, 5, 0.06, 0.43, 0.026);
+          light(0xb86d26, 'indicator', 3, 5, 0.14, 0.32, 0.032);
+        } else if (d < 0 && (bolan || every || hiace)) {
+          if (every) {
+            light(0xe8e6dc, 'body', 0, 4, 0, 0.32, 0.023);
+            light(0xd39634, 'indicator', 1, 3, 0, 0.26, 0.029);
+          } else {
+            light(0xc5ced1, 'body', 1, 3, 0, 0.92, 0.025);
+            light(0xc57924, 'indicator', 3, 5, 0, 0.94, 0.025);
+          }
+        } else if (d < 0 && wagon) {
+          light(0xc81324, key, 0, 3, 0.05, 0.93, 0.022);
+          light(0xdededa, 'body', 2, 6, 0.034, 0.731, 0.023);
+          light(0xce7b2b, 'indicator', 3, 5, 0.12, 0.49, 0.026);
+        } else if (d < 0 && old) {
+          light(0x850d17, key, 0, 4, 0.13, 0.985, 0.017);
+          light(0xdb2332, key, 3, 7, 0.49, 0.852, 0.02);
+          light(0xd9cfb6, 'body', 2, 5, 0.04, 0.27, 0.021);
+          light(0xbd7223, 'indicator', 2, 4, 0.098, 0.22, 0.025);
+        } else if (d < 0 && mehran) {
+          light(0xe1dfd8, 'body', 2, 5, 0.02, 0.99, 0.023);
+          light(0xc77a30, 'indicator', 2, 4, 0.61, 0.98, 0.028);
+        } else if (d < 0 && alto) {
+          light(0xf1eee2, 'body', 1, 3, 0.09, 0.87, 0.022);
+          light(0xd18c3c, 'indicator', 1, 3, 0.15, 0.38, 0.026);
+        } else if (d < 0) {
+          light(0xe3142b, key, 6, 10, 0.61, 0.92, 0.02);
+          light(0xd5dad7, 'body', 1, 6, 0.04, 0.409, 0.022);
+          light(0xa77b46, 'indicator', 4, 6, 0.16, 0.272, 0.026);
+        } else
+          light(0xed7f1d, 'indicator', 1, 4, 0.81, 0.97, 0.032);
       }
     }
-    g.computeVertexNormals();
   }
+  // Seven short strokes form each character. The plate numbers are fictional.
+  const strokes = [
+    [0, 1, 1, 1], [1, 0.5, 1, 1], [1, 0, 1, 0.5], [0, 0, 1, 0], [0, 0, 0, 0.5], [0, 0.5, 0, 1],
+    [0, 0.5, 1, 0.5]
+ ];
+  for (const d of sides) {
+    const y = d < 0 ? plateY : 0.392, z = nose(d, 0, y, d > 0 ? 0.051 : 0.025)[2];
+    box(0, y, z, 0.39, 0.14, 0.02, worn ? 0xdddacf : 0xe8e7de);
+    if (!low) {
+      box(-d * 0.154, y, z + d * 0.011, 0.063, 0.132, 0.006, worn ? 0x40784b : 0x4385ab);
+      const digits = ['012345', '12', '01346', '01236', '1256', '02356', '023456', '012', '0123456', '012356'];
+      const number = Object.keys(types).indexOf(id) * 53 + 128;
+      const glyphs = ['01456', '012456', '012356', ...String(number).split('').map(n => digits[n])];
+      glyphs.forEach((glyph, j) => {
+        for (const stroke of glyph) {
+          const [a, b, c, e] = strokes[stroke];
+          panel(
+            1, 1,
+            (u, v) =>
+              [d * (j * 0.044 - 0.105 + (j > 2 ? 0.021 : 0) + mix(a, c, u) * 0.026 + 0.008 * u),
+               y - 0.043 + 0.076 * mix(b, e, v) + v * 0.008, z + d * 0.012],
+            black);
+        }
+      });
+    }
+  }
+  const grille = (a, b, width) =>
+    panel(low ? 2 : 10, low ? 1 : 3, (u, v) => nose(1, (u - 0.5) * width, mix(a, b, v), 0.018), black);
+  if (suv) {
+    panel(
+      low ? 4 : 14, 1, (u, v) => nose(-1, (u - 0.5) * 1.18, 1.035 + v * 0.063, 0.028), low ? 0xa60f1e : 0xdd1029,
+      low ? 'body' : 'taillights');
+    grille(0.436, 0.918, 1.023);
+    if (!low)
+      for (const s of sides)
+        for (let j = -3; j <= 3; j++) {
+          panel(
+            1, 4, (u, v) => nose(1, j * 0.124 + s * (0.235 * (v - 0.5) + u * 0.013), 0.46 + 0.436 * v, 0.031),
+            silver);
+        }
+    if (!low)
+      for (let i = 0; i < 5; i++)
+        panel(8, 1, (u, v) => nose(1, u - 0.5, 0.51 + 0.083 * i + 0.013 * v, 0.03), 0x676b72);
+  } else if (swift) {
+    panel(8, 4, (u, v) => nose(1, (u - 0.5) * (0.83 + 0.203 * Math.sin(v * pi)), 0.365 + v * 0.355, 0.018), black);
+  } else if (bolan) {
+    panel(low ? 6 : 16, low ? 1 : 3, (u, v) => nose(1, (u - 0.5) * (1.682 - 0.071 * (2*v-1)**2), 0.541 + v * 0.314, 0.007), black);
+  } else if (hiace) {
+    grille(0.659, 0.866, 0.948);
+    if (!low) {
+      for (const y of [0.673, 0.787, 0.842])
+        panel(9, 1, (u, v) => nose(1, (u - 0.5) * 0.98, y + 0.021 * v, 0.025), 0xdde1e5);
+    }
+  } else if (!alto)
+    grille(0.574, sedan ? 0.717 : 0.761, sedan ? 0.809 : 1.04);
+  grille(0.259, 0.424, 1.12);
+  if (!low) {
+    if (alto) {
+      for (let j = 0; j < 4; j++)
+        panel(1, 2, (u, v) => nose(1, 0.197 + 0.073 * j + 0.031 * u, 0.608 + 0.134 * v, 0.027), black);
+    }
+    if (civic) {
+      for (const s of sides) {
+        panel(6, 2, (u, v) => nose(-1, s * (0.54 + 0.36 * u), 0.339 + v * 0.112 + 0.047 * u, 0.008), black);
+        panel(4, 1, (u, v) => nose(-1, s * (0.706 + 0.109 * u), 0.359 + v * 0.079 + 0.04 * u, 0.017), 0x891022);
+      }
+    }
+    if (van) {
+      for (const sign of sides) {
+        panel(5, 1, (u, v) => shift(screen(1, sign * (0.05 + u * 0.537), 0.193 + 0.017*v + 0.027*u), 0, 0, 0.012), black);
+        panel(4, 1, (u, v) => nose(1, sign * (0.53 + 0.156*u), 0.264 + 0.059*v, 0.054), 0x997543);
+      }
+      panel(6, 1, (u, v) => nose(-1, (u - 0.5) * 1.41, waist - 0.061 + v * 0.017, 0.013), silver);
+      if (bolan) panel(8, 1, (u, v) => nose(-1, (u - 0.5) * 1.11, 0.768 + v * 0.059, 0.056), black);
+    }
+    if (city || corolla || wagon) {
+      panel(
+        12, 1,
+        (u, v) => nose(
+          -1, (u - 0.5) * (wagon ? 1.188 : 0.75),
+          plateY + 0.103 + v * (wagon ? 0.065 : 0.036) + 0.009 * (2 * u - 1) ** 2, 0.027),
+        0xdbe2e3);
+      panel(
+        8, 1, (u, v) => nose(1, (u - 0.5) * 1.34, 0.696 + v * (city ? 0.05 : 0.023) + 0.04 * (2 * u - 1) ** 2, 0.029),
+        silver);
+      panel(14, 3, (u, v) => nose(-1, (u - 0.5) * 1.537, sill + v * (0.09 + 0.047 * (2 * u - 1) ** 4), 0.006), tyre);
+    } else if (old) {
+      for (let i = -4; i <= 4; i++)
+        panel(1, 2, (u, v) => nose(1, i * 0.079 + u * 0.014, 0.58 + 0.133 * v, 0.024), silver);
+    } else if (!suv && !swift && !alto && !bolan && !hiace)
+      for (let i = 0; i < 3; i++)
+        panel(10, 1, (u, v) => nose(1, u - 0.5, 0.618 + i * 0.055 + v * 0.012, 0.024), silver);
+    panel(
+      stations.filter(q => Math.abs(q) <= 0.657), 1, (q, v) => nose(-1, q, ledgeY + 0.02 + 0.009 * v, 0.012), seam);
+    for (const s of sides) {
+      panel(
+        1, 8, (u, v) => nose(-1, s * (0.651 + 0.023 * v + 0.008 * u), mix(ledgeY + 0.023, belt(zEnd(-1)), v), 0.005),
+        seam);
+      panel(1, 5, (u, v) => nose(-1, s * (0.67 + 0.33 * v), ledgeY + 0.02 + 0.009 * u + v * 0.065, 0.005), seam);
+    }
+    if (!city && !corolla && !wagon && !pickup && !bolan && !civic)
+      panel(
+        5, 3,
+        (u, v) => nose(
+          -1, 0.214 * (u - 0.5), (plateY > 0.6 ? plateY + 0.104 : 0.754) + 0.054 * v * (1 - (2 * u - 1) ** 6),
+          0.011 + 0.014 * Math.sin(v * pi)),
+        trim);
+    if (!sedan && !flat)
+      panel(10, 3, (u, v) => {
+        const x = 2 * u - 1;
+        return shift(roof(0, x), 0, -v * (0.061 - 0.024 * x * x), -0.066 * v * (1 - x ** 6));
+      }, paint);
+    if (!mehran && !bolan && !pickup)
+      panel(
+        4, 1, (u, v) => shift(screen(-1, (u - 0.5) * 0.411, (van ? 0.878 : 0.887) + v * 0.045), 0, 0, -0.018),
+        0xb40f21, 'taillights');
+    if (worn) panel(2, 1, (u, v) => shift(screen(-1, 0.41 + 0.218 * u, 0.21 + 0.099 * v), 0, 0, -0.007), 0xd6ac52);
+    if (!sedan && !mehran && !bolan && !pickup)
+      rod(
+        shift(screen(-1, -0.55, 0.157), 0, 0, -0.025), shift(screen(-1, 0.08, 0.189), 0, 0, -0.028), 0.012, black, 6);
+    const exhaustY = mehran ? 0.294 : suv ? 0.259 : 0.221;
+    rod([w * 0.52, exhaustY + 0.044, -l + 0.394], [w * 0.52, exhaustY, -l + 0.164], 0.034, 0x575350, 8);
+    rod([w * 0.52, exhaustY, -l + 0.166], [w * 0.52, exhaustY, -l + 0.161], 0.025, black, 8);
+  }
+  const group = k.finish();
+  const body = group.getObjectByName('body').geometry.attributes;
+  const tone = new T.Color(), sand = new T.Color(0x918275);
+  for (let i = 0; !low && i < body.position.count; i++) {
+    const y = body.position.getY(i);
+    if (y > 0.56) continue;
+    const fade = (worn ? 0.42 : 0.21) * clamp(1 - y / 0.56);
+    tone.fromBufferAttribute(body.color, i);
+    if (tone.getHex() === paint) tone.multiplyScalar(1 - fade);
+    else tone.lerp(sand, fade);
+    body.color.setXYZ(i, tone.r, tone.g, tone.b);
+  }
+  if (!low)
+    for (const s of sides)
+      for (const z of [back, front])
+        group.add(roadWheel(s * (w - tread * 0.5 + 0.001), z, r, tread, mehran ? 6 : old ? 10 : 8));
   return group;
 }

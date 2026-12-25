@@ -155,7 +155,7 @@ function lightMaterial(name, values) {
   return material;
 }
 function wireLamps(group) {
-  const values = new T.Vector4();
+  const values = new T.Vector4(0, 0, 0, 0);
   for (const name of ['headlights', 'taillights']) {
     const front = name === 'headlights';
     const parts = group.children.filter((m) => m.name === name || m.name === (front ? 'glass' : 'indicator'));
