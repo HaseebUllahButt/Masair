@@ -986,7 +986,7 @@ export function buildChunk(id, net, near, route) {
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
     const x = x0 + i * st, z = z0 + j * st, g = (a, b) => Y[(b + 1) * (N + 3) + a + 1], y = g(i, j);
     let nx = g(i - 1, j) - g(i + 1, j), nz = g(i, j - 1) - g(i, j + 1); const steep = Math.hypot(nx, nz) > st; if (steep) { nx = nz = 0; } const l = Math.hypot(nx, 2 * st, nz);
-    const q = net.near(x, z), d = q ? q.e : 40, built = blocks.sky(x, y + 0.3, z), park = z < -7535 || parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
+    const q = net.near(x, z), d = Math.min(q ? q.e : 40, net.town?.outside(x, z) ?? 99) /* no grass beside a street: trodden, dusty ground */, built = blocks.sky(x, y + 0.3, z), park = z < -7535 || parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
     const m = park ? 1 : 0.15 + 0.6 * wild, sk = sky(x, y, z);
     const dark = wayHere && below(x, y, z) < .8; // trodden, oily concrete under the deck
     let colour=park ? COL.turf : dark ? COL.oil : COL.land;
