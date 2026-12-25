@@ -55,7 +55,7 @@
   #pauseBtn { position: fixed; right: 14px; top: 12px; z-index: 4; padding: .45em .9em; display: none; }
   #loader { max-width: 30em; transition: opacity .25s; }
   #meter { height: 6px; background: rgba(246,230,203,.18); border-radius: 6px; overflow: hidden; }
-  #meter i { display: block; height: 100%; background: #ffb46b; border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform 1.25s ease-out; will-change: transform; }
+  #meter i { display: block; height: 100%; background: #ffb46b; border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform .7s ease-out; will-change: transform; }
   #status { margin-top: .65em; color: var(--cream); font-size: 14px; font-variant-numeric: tabular-nums; }
   #retry { margin-top: .7em; }
   #start.ready #loader { opacity: 0; pointer-events: none; }
@@ -104,7 +104,7 @@
     if (!busy || failed || n < value) return;
     value = n; label = stage;
     // The compositor keeps the fill moving while the page builds meshes.
-    bar.firstChild.style.transform = 'scaleX(' + n / 100 + ')';
+    fill();
     if (n >= 85) {
       clearInterval(timer); timer = null;
       current = n; draw(n, stage); return;
@@ -114,7 +114,12 @@
       draw(current, label);
     }, 55);
   }
+  function fill() {
+    // Limit the animation to the next few completed percentage points.
+    bar.firstChild.style.transform = 'scaleX(' + Math.min(value, current + 5) / 100 + ')';
+  }
   function draw(n, stage) {
+    if (busy) fill();
     bar.setAttribute('aria-valuenow', n);
     message.textContent = (stage || (n < 20 ? 'Loading the map' : n < 55 ? 'Loading the road' : n < 70 ? 'Loading shops' : n < 85 ? 'Loading traffic' : 'Last touches')) + ' ' + n + '%';
   }
