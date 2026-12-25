@@ -26,13 +26,16 @@ Each shows one time: steer and speed (or the key line), then the look, then the 
 They stand clear of the bike seen from the saddle. Sideways, the mirrors of the CD 70 begin at 63% of the height and end 0.45 of the height from the middle. Upright they begin at 58%. If the bike or the lens changes, measure again and change `parts` in `tools/ui/touch.mjs` and the `.hint` places in `index.html`.
 
 ## Keys and gamepad
-Arrows or WASD ride, Space (or Shift) wheelie, down arrow or S brake, Q and E look left and right, C view, N night, H horn, Esc or P pause. In the screens: arrows or Tab, Enter, Esc.
+Arrows or WASD ride, Space (or Shift) wheelie, down arrow or S brake, Q and E look left and right, C view, N night, M sound, H horn, Esc or P pause. In the screens: arrows or Tab, Enter, Esc.
 Mouse: hold any button and drag to look; 260 pixels is a full look.
 Gamepad: left stick, right stick to look, triggers (or A and B), right shoulder wheelie, Y view, X horn, Start pause. It also moves through the screens.
 
 A key or thumb that is held before the ride goes on counts as soon as it does.
 
 With the wheel up on Space or Shift the bike keeps the balance by itself (`keys: true`, in `src/ride/wheelie.js`); the up arrow floats it higher, the down arrow lowers it. Space alone lifts a rolling bike at 12 to 50 km/h. During a ride Space presses no button and scrolls nothing.
+
+## Sound
+M, the speaker mark on the start and pause screens (top left, not on the settings page), and Settings all change `pindi-sound`. While it is `off` the sound never starts, so its files do not load. After M in a ride, "Silent" or "Sound on" shows for one second.
 
 ## Pause
 Esc, the corner, the back gesture, leaving full screen, a call or another app. No sound in the pause or while the page is hidden.
