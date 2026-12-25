@@ -30,6 +30,7 @@ try{
    await snap('loading')
  }
  const ready=await page.waitForFunction(()=>document.querySelector('#ride')?.textContent==='Ride',null,{timeout:52000,polling:30}).catch(()=>null)
+ console.log(await page.evaluate(()=>Object.fromEntries(performance.getEntriesByType('mark').filter(m=>m.name.startsWith('ride-')).map(m=>[m.name,Math.round(m.startTime)]))))
  const stages=await page.evaluate(()=>window.stages)
  const ms=stages.find(s=>s[0]==='Ride')?.[1]??52000
  console.log(stages)

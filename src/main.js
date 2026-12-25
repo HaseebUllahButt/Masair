@@ -19,7 +19,8 @@ const test = q.has('shot') || q.has('bench') || q.has('auto');
 async function start() {
   const canvas = $('view'), ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx;
   // Count completed work, including the scene and shader stages after download.
-  const progress = window.rideLoad.show;
+  const mark = name => performance.mark('ride-'+name);
+  const progress = (n, stage) => { if (stage == null) mark(n); window.rideLoad.show(n, stage); };
   window.rideLoad.quality(quality.level);
   progress(10);
   let started;
@@ -72,11 +73,13 @@ async function start() {
   if (!test) await new Promise(requestAnimationFrame);
   // The city worker can lay out the streets while the page builds the Metro.
   let city = null, tickN = 0; const metro = [];
+  mark("metro");
   if (metroMod?.buildMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
+  mark("metro-built");
   const cullMetro = () => { for (const [o, c, r] of metro) o.visible = Math.hypot(c.x - ride.pos.x, c.z - ride.pos.z) - r < (o.name === 'concrete' ? quality.view * 1.25 : quality.view * 0.7); };
   // Traffic only needs the ground and Metro. Build its collision shapes while
   // the city worker plans nearby blocks and the ground worker fills the view.
-  const trafficJob = EXTRAS['./ride/traffic.js']().then(m => m.createTraffic(ctx,{ride,ground,route,rig}))
+  const trafficJob = EXTRAS['./ride/traffic.js']().then(m => { mark("traffic"); return m.createTraffic(ctx,{ride,ground,route,rig}); }).then(t => { mark("traffic-built"); return t; })
     .catch(e => { window.rideLoad.fail(); console.error('traffic',e); });
   const fill = setInterval(() => ground.update(ride.pos, 300, true), 16);
   progress(60);
@@ -153,6 +156,7 @@ async function start() {
   progress(95);
   for (let i = 0; i < (test ? 4 : 2); i++) frame(0.016, false);
 
+  mark("drawn");
   const G = window.__game = { get menu() { return menu; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part };
   if (q.has('shot')) { ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else traffic?.warp?.(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
