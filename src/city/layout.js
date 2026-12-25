@@ -10,7 +10,7 @@ import { ROUTE, SIDE } from './roads.js';
 import { groupOf, signKey } from './kinds.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
-import { planSides } from './sides.js';
+import { planSides } from './sides.js'; import { lines } from './lines.js';
 import { belowDeck, openDeck } from './below.js';
 import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
 
@@ -160,11 +160,10 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     return false;
   };
   // ---- poles and wires
+  const L = lines({ net, claims, cell });
   for (const { Q, spot, tag, on } of sides) { let last = null;
     for (let k = 0; k * STEP + 9 < Q.length - 4; k++) { if (!on(k * STEP + 9)) { last = null; continue; } let e = null; const R = dice(tag + 'pole' + k); for (const ds of [0, 5, -5, 10, -10]) { const s = k * STEP + 9 + ds; if (s < 4 || s > Q.length - 5) continue; for (const o of [2.53, 3.1, 4.6, 7]) { const q = spot(s, o); if (!q.flat && o < 4) continue; const it = put(k % 9 === 4 && o > 2.2 ? 'transformer' : 'pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }) ?? put('pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }); if (it) { e = { it, q, s, R }; break; } } if (e) break; }
-      if (e && last && e.s - last.s < STEP * 1.7) { const a = last.it, b = e.it, l = Math.hypot(b.x - a.x, b.z - a.z), rx = (b.x - a.x) / l, rz = (b.z - a.z) / l, N = 4, ps = []; let ok = true; // the bundle hangs in four boxes between two poles
-        for (let i = 0; i < N && ok; i++) { const t0 = i / N, t1 = (i + 1) / N, h = t => a.y + (b.y - a.y) * t, sag = t => 1.35 * 4 * t * (1 - t), lo = Math.min(h(t0) + 6.5 - Math.max(sag(t0), sag(t1), i === 1 || i === 2 ? 1.35 : 0), h(t1) + 6.5 - Math.max(sag(t0), sag(t1), i === 1 || i === 2 ? 1.35 : 0)), P = rect(a.x + rx * l * t0, a.z + rz * l * t0, rx, rz, i ? 0 : .45, l / N - (i === N - 1 ? .45 : 0), -1.2, 1.2); if (lowCable([a.x+rx*l*t0,a.z+rz*l*t0],[a.x+rx*l*t1,a.z+rz*l*t1],lo,1.25)||claims.hit(P, lo, Math.max(h(t0), h(t1)) + 9.5, c => c.tag === 'pole' || c.tag === 'transformer' || c.tag === 'wire')) ok = false; else ps.push([P, lo, Math.max(h(t0), h(t1)) + 9.5]); }
-        if (ok) { for (const p of ps) claims.add(...p, 'wire', 'wire' + tag); const w = { a, b, seed: tag + k }; wires.push(w); cell(a.x, a.z).wires.push(w); } }
+      if (e && last && e.s - last.s < STEP * 1.7) L.hang(last.it, e.it, tag, tag + k); // the bundle hangs in boxes between two poles (lines.js)
       last = e; if (!e) continue; // service cables from the pole to the houses
       const near = fronts.filter(f => f.e.g != null && Math.abs(f.e.a[0] - e.it.x) < 26 && Math.abs(f.e.a[1] - e.it.z) < 26); for (let i = 0, n = R.of([1, 2, 3, 4]); i < n && near.length; i++) { const { p, e: w } = R.of(near), u = w.len * R.in(.1, .9), x = w.a[0] + w.rx * u + w.nx * .03, z = w.a[1] + w.rz * u + w.nz * .03, dx = x - e.it.x, dz = z - e.it.z, l = Math.hypot(dx, dz), v = w.g + Math.min(p.h - .4, R.in(3.7, 6.2)); if (l < 2 || l > 24 || (dx * w.nx + dz * w.nz) / l > -.25) continue; const y0 = e.it.y + 6.6, P = rect(e.it.x + dx / l * .5, e.it.z + dz / l * .5, dx / l, dz / l, 0, l - .6, -.65, .65); if (lowCable([e.it.x,e.it.z],[x,z],Math.min(v,y0)-.6,.55)||claims.hit(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, c => c.tag === 'wire' || c.own === p.id && c.tag !== 'plot')) continue; claims.add(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, 'wire', 'wire' + tag).to = p.id; cell(e.it.x, e.it.z).wires.push({ a: e.it, to: [x, v, z], seed: tag + k + 'd' + i }); } } }
 
@@ -274,6 +273,6 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     const n = net.near(x, z); if (n && n.e < (n.r.route ? 3.55 : .5) || claims.at(x, z, c => c.y0 < y + .4 && c.y1 > y && !/crown|wire/.test(c.tag))) continue; if (Math.abs(net.terrain.height(x, z) - y) > 1.2) continue;
     const w = wave(x, z), k = R(), shade = !!claims.at(x, z, c => c.tag === 'crown'), kind = shade && k < .42 ? 4 : w > 1.15 && k < .62 ? 3 : w < -1.3 && k < .30 && o > 5 ? 1 : k > .93 ? 3 : 2; const c = cell(x, z); (c.verge ??= []).push(kind, x, y - .02, z, (kind === 2 ? .85 : .8) + R() * .75, R() * 6.283, R()); }
   // ---- behind the front row: last, so that it can move nothing of the street itself
-  const behind = planSides({ net, route, sides, claims, cells, cell, buildings, plots, areas: data.flatMap(d => d.d.areas ?? []), views, land, here, toRoad, zoneOf, offRoad, put, tree }) ?? {};
+  const behind = planSides({ net, route, sides, claims, cells, cell, buildings, plots, areas: data.flatMap(d => d.d.areas ?? []), views, land, here, toRoad, zoneOf, offRoad, put, tree, hang: L.hang }) ?? {}; L.join(cells, fronts);
   return { claims, cells, walks, wires, plots, landmarks, spots, dropped, lost, behind };
 }

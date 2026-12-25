@@ -74,6 +74,8 @@ Everything follows `ctx.time.lamps` (0 to 1). There are no real lights in the ci
 - Landmarks have lamps and light at the front (landmarks.js, `LIT`).
 
 ## Wires
+`lines.js` decides which poles are joined. A line hangs slack, tight (over a side street), or with only its upper strands (over signs and low roofs). Then every loose pole looks for the next one within 56 m, not across Murree Road, and the last pole of a line feeds a house. A pole that finds no line becomes a plain street lamp. `src/city/dev/wires.mjs` fails when a power pole stands without a line.
+
 
 `cables()` draws all wires into their own meshes, about 500 m each. They always face the eye and are never thinner than a pixel; what is thinner than that turns see-through, so it does not break into dots.
 
