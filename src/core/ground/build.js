@@ -65,6 +65,8 @@ export const paintedLanes = (P, s) => P.at(Math.min(P.length - 1, Math.max(0, Ma
 export function buildChunk(id, net, near, route) {
   const [cx, cz] = id.split('_').map(Number), S = 256, x0 = cx * S, z0 = cz * S, inside = (x, z) => x >= x0 && x < x0 + S && z >= z0 && z < z0 + S;
   const blocks = new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings)), T = net.terrain;
+  const lakeRamp=route.north.at(16720);
+  const nearRamp=Math.abs(lakeRamp.x-x0-S/2)<S/2+64 && Math.abs(lakeRamp.z-z0-S/2)<S/2+64;
   const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], hedge: [], planter: [] };
   // below a flyover it is dark: 1 in the open, about .4 in the middle under the deck
   const wayHere = net.ways.some(w => w.P.nearest(x0 + S / 2, z0 + S / 2).d < S), deck = r => r.route === 1 || r.route === 2;
@@ -312,6 +314,49 @@ export function buildChunk(id, net, near, route) {
     road.q(u[1],u[2],v[2],v[1]);
   }
 
+  // The terrain grid is cut back for an underpass and lowered under
+  // crossings. Where a tyre can reach that cut, grade the divider from
+  // one carriageway to the other, beneath the asphalt and kerbs.
+  function verge(a,b,A,B,sa,sb){
+    if(!nearRamp && !localTurns.length)return;
+    const distance=s=>{
+      let d=Infinity;
+      for(const t of localTurns){
+        const {lo,hi}=t.north;
+        d=Math.min(d,Math.max(lo-s,s-hi));
+      }
+      // At the lake ramp the retaining wall ends before the trench does.
+      const lake=Math.abs(s-lakeRamp.s)-12;
+      return Math.min(d,lake);
+    };
+    if(Math.min(distance(a.s),distance(b.s))>=18)return;
+    // Continue the asphalt between the two halves of a paved slip lane.
+    // Other dividers keep their existing grass behind the kerbs.
+    const paved=localTurns.some(t=>t.type==='slip' && b.s>=t.north.lo-18 && a.s<=t.north.hi+18);
+    const surface=paved ? road : hard;
+    const row=(o,E,sk)=>{
+      const q=net.nearMain(E.x,E.z,r=>r===net.route[1]);
+      if(!q || q.side<=0 || q.e<10 || q.e>34 || Math.abs(q.y-o.p.y)>2.1)return;
+      const p=route.south.at((q.i+q.t)*2);
+      const dx=p.x+p.rx*p.w/2-E.x,dz=p.z+p.rz*p.w/2-E.z;
+      const fade=smooth(8,18,distance(o.s));
+      // At the underpass the upper street starts six metres out
+      // from its lane. Meet it before the end of its paved apron.
+      const ramp=nearRamp && Math.abs(o.s-lakeRamp.s)<30;
+      return [0,.06,.25,.5,.75,1].map(t=>{
+        const x=E.x+dx*t,z=E.z+dz*t;
+        const rise=ramp?smooth(.04,.67,t):t;
+        let y=o.p.y+(p.y-o.p.y)*rise-.024;
+        if(fade)y+=Math.min(0,net.floor(x,z)-.12-y)*fade;
+        if(paved)return road.r(x,y,z,0,1,0,t,o.s,1,1,1,1,sk,4);
+        const grass=ramp ? .58 : .92;
+        return hard.v(x,y,z,0,1,0,x,z,COL.turf,sk,LAY.dirt,LAY.grass,grass,0);
+      });
+    };
+    const u=row(a,A,sa),v=row(b,B,sb);
+    if(u && v)for(let i=1;i<u.length;i++)surface.q(u[i-1],u[i],v[i],v[i-1]);
+  }
+
   function edge(a, b, A, B, sa, sb) {
     // The ends of two different edge types do not always meet on the
     // same cross-section. Carry a narrow lip under these joints.
@@ -337,6 +382,7 @@ export function buildChunk(id, net, near, route) {
       road.q(apron(a,a.hw,sa), apron(a,6,sa), apron(b,6,sb), apron(b,b.hw,sb));
       return;
     }
+    if(A.sg===1 && a.rib.route===1)verge(a,b,A,B,sa,sb);
     if(A.sg===1 && localTurns.length){
       const turn=openingAt(a.rib.id,a.s+1,a.rib.route===1?0:-1) ||
         (!a.rib.way && betweenSlips(a.rib.id,a.s+1));
@@ -353,7 +399,13 @@ export function buildChunk(id, net, near, route) {
       }
     }
     if (A.mode === 'median' && B.mode === 'median') return median(a, b, A, B, sa, sb);
-    const m = A.mode === 'median' || B.beside ? B.mode : A.mode, ka = A.k, kb = B.k;
+    // A kerb can become the side of a raised median as the two roads
+    // draw level. Continue the kerb up to the first raised panel.
+    const m = A.mode === 'median' || B.beside ? B.mode : A.mode;
+    const joinsIsland=(E,s)=>E.median && A.sg>0 && (a.rib.route===1 ?
+      raisedPanel(s) : raisedPanel(2*Math.round(E.q.i+E.q.t)-(E===B?2:0)));
+    const ka=A.k || (B.k && m==='kerb' && joinsIsland(A,a.s-2) ? 1 : 0);
+    const kb=B.k || (A.k && m==='kerb' && joinsIsland(B,b.s) ? 1 : 0);
     if (m === 'raised') { // ramp or flyover: parapet, then a wall down to the land or the edge of the deck
       // At Moti Mahal the bridge and the descending ramp share one wall.
       // Start it where both edges clear its 42 cm base. Lower the ends at Tipu Road.
@@ -438,10 +490,17 @@ export function buildChunk(id, net, near, route) {
     const h = k => 0.165 * smooth(0, 1, k), wa = A.room ?? 1.6, wb = B.room ?? 1.6, mk = (o, E, d, y, nx, ny, nz, lay, c, sk, f = 0, l2 = lay, mx = 0) => hard.v(E.x + E.ox * d, o.p.y + y, E.z + E.oz * d, nx, ny, nz, o.s, d + y, c, sk, lay, l2, mx, f), HA = h(ka), HB = h(kb);
     hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, ta, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, tb, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
     hard.q(mk(a, A, ta, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, tb, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));
-    const ed = o => o.p.y; void ed;
-    const oa = net.land(A.x + A.ox * (wa + 0.3), A.z + A.oz * (wa + 0.3)) + 0.03 - a.p.y, ob = net.land(B.x + B.ox * (wb + 0.3), B.z + B.oz * (wb + 0.3)) + 0.03 - b.p.y;
     hard.q(mk(a, A, 0.24, HA, 0, 1, 0, LAY.paver, COL.paver, sa), mk(a, A, wa, HA, 0, 1, 0, LAY.paver, COL.paver, sa * 0.95), mk(b, B, wb, HB, 0, 1, 0, LAY.paver, COL.paver, sb * 0.95), mk(b, B, 0.24, HB, 0, 1, 0, LAY.paver, COL.paver, sb));
-    hard.q(mk(a, A, wa, HA, 0, 1, 0, LAY.paver, COL.dust, sa * 0.95, 0, LAY.dirt, 0), mk(a, A, wa + 0.9, Math.min(HA, oa) - 0.02, 0, 1, 0, LAY.paver, COL.dust, sa * 0.9, 0, LAY.dirt, 1), mk(b, B, wb + 0.9, Math.min(HB, ob) - 0.02, 0, 1, 0, LAY.paver, COL.dust, sb * 0.9, 0, LAY.dirt, 1), mk(b, B, wb, HB, 0, 1, 0, LAY.paver, COL.dust, sb * 0.95, 0, LAY.dirt, 0));
+    // Behind a wide divider pavement the lowered grid may still
+    // be well below the paving. Bury the end of the bank in that grid.
+    const back=(o,E,w,h,sk)=>{
+      const wide=E.sg>0 && E.gap>=10 && E.gap<32 && !o.rib.way;
+      const d=w+(wide?2.8:.9);
+      const y=wide ? net.floor(E.x+E.ox*d,E.z+E.oz*d)-.08 :
+        net.land(E.x+E.ox*(w+.3),E.z+E.oz*(w+.3))+.03;
+      return mk(o,E,d,Math.min(h,y-o.p.y)-.02,0,1,0,LAY.paver,COL.dust,sk*.9,0,LAY.dirt,1);
+    };
+    hard.q(mk(a,A,wa,HA,0,1,0,LAY.paver,COL.dust,sa*.95,0,LAY.dirt,0),back(a,A,wa,HA,sa),back(b,B,wb,HB,sb),mk(b,B,wb,HB,0,1,0,LAY.paver,COL.dust,sb*.95,0,LAY.dirt,0));
   }
 
   function median(a, b, A, B, sa, sb) {
@@ -764,6 +823,13 @@ export function buildChunk(id, net, near, route) {
     if (!a.high && !b.high) { // over an underpass the street needs a thickness
       return;
     } else if (a.e < -1 || b.e < -1) { // walls of a side underpass
+      // Once the slip lane runs down the middle of the underpass,
+      // only the main road owns the walls. The wider slip lane would
+      // otherwise leave a short wall in the opening beside the ramp.
+      if(nearRamp && a.r.id.startsWith('lake-844101753-') && [a,b].every(o=>{
+        const q=net.nearMain(o.c[0],o.c[2]);
+        return q && q.e< -q.hw/2 && Math.abs(q.y-o.c[1])<.5;
+      }))return;
       for (const [k, sg] of [[0, -1], [3, 1]]) { if (net.onOther(a.c[0] + a.rx * (a.hw + 0.3) * sg, a.c[2] + a.rz * (a.hw + 0.3) * sg, a.ys[k], a.r, 0.4, 3.2) || net.onOther(b.c[0] + b.rx * (b.hw + 0.3) * sg, b.c[2] + b.rz * (b.hw + 0.3) * sg, b.ys[k], b.r, 0.4, 3.2)) continue; const v = (o, y, h) => hard.v(o.c[0] + o.rx * o.hw * sg, y, o.c[2] + o.rz * o.hw * sg, -o.rx * sg, 0, -o.rz * sg, o.s, h, COL.wall, 0.6, 0, 0, 0, 0), cap = o => {
         const x=o.c[0]+o.rx*o.hw*sg,z=o.c[2]+o.rz*o.hw*sg,g=T.height(x,z);
         // A tunnel wall under a crossing ends below its surface.
@@ -822,7 +888,19 @@ export function buildChunk(id, net, near, route) {
   const fine = (T.fine ?? []).some(f => x0 < f.x0 + (f.nx - 1) * f.step && x0 + S > f.x0 && z0 < f.z0 + (f.nz - 1) * f.step && z0 + S > f.z0), N = fine ? 128 : hasRoute ? 64 : 16, st = S / N, cutAt = new Uint8Array((N + 1) * (N + 1)), idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
   for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) {
     const x=x0+i*st,z=z0+j*st,y=net.floor(x,z);
-    Y[(j+1)*(N+3)+i+1]=localTurns.length?underTurn(x,z,y,st*1.45,.24):y;
+    let floor=localTurns.length?underTurn(x,z,y,st*1.45,.24):y;
+    if(nearRamp){
+      const a=net.nearMain(x,z,r=>r===net.route[0]);
+      if(a?.side>0){
+        const b=net.nearMain(x,z,r=>r===net.route[1]);
+        if(b?.side>0){
+          const s=2*(a.i+a.t),f=1-smooth(12,28,Math.abs(s-lakeRamp.s));
+          const h=a.y+(b.y-a.y)*clamp(a.e/Math.max(.1,a.e+b.e),0,1);
+          floor+=f*Math.min(0,h-.14-floor);
+        }
+      }
+    }
+    Y[(j+1)*(N+3)+i+1]=floor;
   }
   const parks = near.flatMap(c => c.areas).filter(a => a.poly && /park|garden|grass|cemet|grave|pitch|playground|recreation|wood|forest|golf|scrub/.test(a.kind));
   const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
