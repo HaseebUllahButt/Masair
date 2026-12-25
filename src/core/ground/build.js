@@ -627,6 +627,13 @@ export function buildChunk(id, net, near, route) {
   }
   /** underside of a raised road, and the piers that hold it */
   function under(a, b) {
+    // The underside extends to the outside of each parapet. Cover its
+    // exposed upper rim where the parapet ends or the median widens.
+    if(Math.max(a.e,b.e)>=4.6)for(const side of [-1,1]){
+      const edge=(o,d)=>hard.v(o.p.x+o.p.rx*(o.hw+d)*side,o.p.y-.042,
+        o.p.z+o.p.rz*(o.hw+d)*side,0,1,0,o.s,d,COL.conc,.75,LAY.concrete)
+      hard.q(edge(a,-.02),edge(a,.42),edge(b,.42),edge(b,-.02))
+    }
     if (underside(hard,net,T,a,b)) return;
     if (Math.max(a.e, b.e) < 4.6) return; const w = a.hw + 0.42, v = (o, l, h, nx, ny, nz) => hard.v(o.p.x + o.p.rx * l, o.p.y + h, o.p.z + o.p.rz * l, nx, ny, nz, o.s, l, COL.under, 0.5, 0, 0, 0, 0);
     hard.q(v(a, -w, -1.55, 0, -1, 0), v(a, w, -1.55, 0, -1, 0), v(b, w, -1.55, 0, -1, 0), v(b, -w, -1.55, 0, -1, 0));
@@ -695,7 +702,10 @@ export function buildChunk(id, net, near, route) {
         const grade=ramp && Math.abs(join.y-c[1])<1.1;
         if(grade && !high)y=c[1];
         const weight=grade ? 1-smooth(.7,motiRamp?2.6:5,join.e) : blend;
-        y+=(crown-.003-y)*weight;
+        // Leave the crossing under the main surface, including the
+        // flat centre of the crown, and meet it at the outer edge.
+        const inset=.003+.024*(1-smooth(-.45,0,join.e))
+        y+=(crown-inset-y)*weight;
       }
       // Between two kerbs a crossing follows the asphalt across the gap.
       // Terrain here can stand above both roads and leave a step at each edge.
@@ -922,6 +932,12 @@ export function buildChunk(id, net, near, route) {
       if(ramp && top(a)===.85 && top(b)===.85)finish(hard,a,b,sg,Math.max(dep(a),dep(b))+.24);
       hard.q(v(a, 0.3, top(a), X, 0, Z, 1), v(b, 0.3, top(b), X, 0, Z, 1), v(b, 0.3, dep(b), X, 0, Z, -1), v(a, 0.3, dep(a), X, 0, Z, -1));
     }
+    // A side bridge also needs an upper edge where its rail is absent.
+    if(!solid)for(const [k,sg] of [[0,-1],[3,1]]){
+      const top=(o,d)=>hard.v(o.c[0]+o.rx*(o.hw+d)*sg,o.ys[k]-.045,
+        o.c[2]+o.rz*(o.hw+d)*sg,0,1,0,o.s,d,COL.conc,.75,LAY.concrete)
+      hard.q(top(a,-.015),top(a,.3),top(b,.3),top(b,-.015))
+    }
     if (!solid) { const v = (o, l) => hard.v(o.c[0] + o.rx * l, o.c[1] - 1.1, o.c[2] + o.rz * l, 0, -1, 0, o.s, l, COL.under, 0.45, 0, 0, 0, 0), w = a.hw + 0.3; hard.q(v(a, -w), v(a, w), v(b, w), v(b, -w)); }
   }
 
@@ -929,9 +945,23 @@ export function buildChunk(id, net, near, route) {
 
   // ---------- the land ----------
   let walls = hard.marks; // everything before this casts a shadow, the flat land after it does not
-  const fine = (T.fine ?? []).some(f => x0 < f.x0 + (f.nx - 1) * f.step && x0 + S > f.x0 && z0 < f.z0 + (f.nz - 1) * f.step && z0 + S > f.z0), N = fine ? 128 : hasRoute || net.town?.touches(x0, z0, x0 + S, z0 + S) ? 64 : 16, st = S / N, cutAt = new Uint8Array((N + 1) * (N + 1)), idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
+  const fine = (T.fine ?? []).some(f => x0 < f.x0 + (f.nx - 1) * f.step && x0 + S > f.x0 && z0 < f.z0 + (f.nz - 1) * f.step && z0 + S > f.z0), N = fine ? 128 : hasRoute || net.town?.touches(x0, z0, x0 + S, z0 + S) ? 64 : 16, st = S / N, idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
+  // Keep the earth continuous under a cut. Lower the corners of every
+  // four metre cell that can cross the lane, including the neighbouring
+  // tile. The wall conceals the slope behind it.
+  function landHeight(x,z){
+    let y=net.floor(x,z)
+    const q=net.nearMain(x,z)
+    if(q && q.e<6){
+      for(const rib of net.route){
+        const r=net.nearMain(x,z,v=>v===rib)
+        if(r && r.e<6 && r.y<T.height(r.x,r.z)-.55)y=Math.min(y,r.y-.42)
+      }
+    }
+    return y
+  }
   for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) {
-    const x=x0+i*st,z=z0+j*st,y=net.floor(x,z);
+    const x=x0+i*st,z=z0+j*st,y=landHeight(x,z);
     let floor=localTurns.length?underTurn(x,z,y,st*1.45,.24):y;
     if(nearRamp){
       const a=net.nearMain(x,z,r=>r===net.route[0]);
@@ -951,7 +981,6 @@ export function buildChunk(id, net, near, route) {
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
     const x = x0 + i * st, z = z0 + j * st, g = (a, b) => Y[(b + 1) * (N + 3) + a + 1], y = g(i, j);
     let nx = g(i - 1, j) - g(i + 1, j), nz = g(i, j - 1) - g(i, j + 1); const steep = Math.hypot(nx, nz) > st; if (steep) { nx = nz = 0; } const l = Math.hypot(nx, 2 * st, nz);
-    if (hasRoute && net.cut(x, z)) cutAt[j * (N + 1) + i] = 1;
     const q = net.near(x, z), d = q ? q.e : 40, built = blocks.sky(x, y + 0.3, z), park = z < -8400 || parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
     const m = park ? 1 : 0.15 + 0.6 * wild, sk = sky(x, y, z);
     const dark = wayHere && below(x, y, z) < .8; // trodden, oily concrete under the deck
@@ -968,8 +997,29 @@ export function buildChunk(id, net, near, route) {
     }
     idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, colour, sk, LAY.dirt, dark || !park && wild<=.3 ? LAY.concrete : LAY.grass, mix, 0);
   }
-  const lakeBed = k => { const y = hard.p[k * 3 + 1], z = hard.p[k * 3 + 2]; return y < 26 && hard.p[k * 3] > 3990 && z > -13230 && (z < -10400 || z < -10110 && hard.p[k * 3] < 5150); }; // too deep to be seen
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = idx[j * (N + 1) + i], b = a + 1, c = a + N + 1, d = c + 1, o = (u, v) => cutAt[(j + v) * (N + 1) + i + u]; if (hasRoute && (o(0, 0) || o(1, 0) || o(0, 1) || o(1, 1))) continue; if (lakeBed(a) && lakeBed(b) && lakeBed(c) && lakeBed(d)) continue; hard.t(a, c, b); hard.t(b, c, d); }
+  // Match the two metre grid on shared edges even when the interior
+  // uses four or sixteen metres. Do not leave a straight coarse edge
+  // hanging over a dip in the neighbouring tile.
+  function landPoint(x,z,like){
+    const col=hard.c,lay=hard.l,k=like*4
+    return hard.v(x,landHeight(x,z),z,0,1,0,x,z,[col[k]/255,col[k+1]/255,col[k+2]/255],col[k+3]/255,lay[k],lay[k+1],lay[k+2]/255)
+  }
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const a=idx[j*(N+1)+i],b=a+1,c=a+N+1,d=c+1
+    if(st===2 || i && j && i<N-1 && j<N-1){
+      hard.t(a,c,b); hard.t(b,c,d); continue
+    }
+    const x=x0+i*st,z=z0+j*st,mid=landPoint(x+st/2,z+st/2,a)
+    const join=(u,v,edge)=>{
+      if(edge)for(let h=2;h<st;h+=2){
+        const X=hard.p[u*3],Z=hard.p[u*3+2],t=2/(st-h+2)
+        const w=landPoint(X+(hard.p[v*3]-X)*t,Z+(hard.p[v*3+2]-Z)*t,u)
+        hard.t(mid,u,w);u=w
+      }
+      hard.t(mid,u,v)
+    }
+    join(a,c,i===0);join(c,d,j===N-1);join(d,b,i===N-1);join(b,a,j===0)
+  }
   // last check: nothing solid may stay in the free space above a carriageway
   const dropped = hasRoute ? clear(hard) + clear(road) : 0;
   function clear(m) {

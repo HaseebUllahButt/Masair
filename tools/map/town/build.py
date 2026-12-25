@@ -301,7 +301,10 @@ def build(city):
     y = heights(edges, joins)
     degree = Counter(p for _,_,pts in edges for p in (pts[0],pts[-1]))
     spaces = [Polygon(p).buffer(0) for p in city['spaces']]
-    reserved = STRtree([p for p,(tag,_) in zip(spaces,city['owners']) if tag not in ('back','metro track')])
+    # spots.js distinguishes solid walls from reserved space outside them.
+    # The latter forbids more buildings but can include an existing crossing.
+    open_space = ('metro track','landmark room')
+    reserved = STRtree([p for p,(tag,_) in zip(spaces,city['owners']) if tag not in (*open_space,'back')])
     houses = list(buildings())
     tree = STRtree([a[0] for a in houses])
     circles = {p for _,t,pts in edges if t.get('junction')=='roundabout' for p in [pts[0],pts[-1]]}
@@ -347,7 +350,7 @@ def build(city):
                 cells[name]['edges'].append([i,k,[[*cm(a), y[a]]]])
             cells[name]['edges'][-1][2].append([*cm(b), y[b]])
         index['edges'].append([i,ids[pts[0]],ids[pts[-1]],*names(t),t['highway'],*attrs,keys,source,key])
-    ground_claims = STRtree([p for p,(tag,_) in zip(spaces,city['owners']) if tag!='metro track'])
+    ground_claims = STRtree([p for p,(tag,_) in zip(spaces,city['owners']) if tag not in open_space])
     road, outer = surfaces(cells, ids, asphalt, paved, cuts, junctions, ground_claims)
     # The old city caps some side roads with scenery where its data stops.
     # Only those background pieces must yield to the extended surface.
@@ -355,7 +358,7 @@ def build(city):
     occupied = STRtree(spaces).query(area,predicate='intersects')
     index['replaceBacks'] = sorted({city['owners'][j][1] for j in occupied if city['owners'][j][0]=='back'})
     blockers = [(city['owners'][j],spaces[j].centroid) for j in occupied
-                if city['owners'][j][0] not in ('back','metro track')]
+                if city['owners'][j][0] not in (*open_space,'back')]
     if blockers:
         raise ValueError(blockers)
     areas, campuses = places(cells,edges)
