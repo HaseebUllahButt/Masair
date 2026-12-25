@@ -26,20 +26,24 @@ export class Streets {
    *  Gives the hand as the bike gets it: a key that goes down a little before the mouth waits for it, and a key that is still down when
    *  the new street has the bike does not turn it round at once */
   hand(dt, input, p) {
-    const r = this.ride, st = r.st, h = input.steer, sd = Math.abs(h) > .4 ? Math.sign(h) : 0; let k = 1; this.on_ = 0; if ((this.look -= dt) <= 0 || sd !== this.side) { this.look = .05; if (sd !== this.side) this.calm = 0; this.side = sd; this.to = sd && !this.calm && !r.wheelUp ? this.mouth(sd, p) : null; }
-    const t = this.to; if (t && st.v < 13) { const way = t.d - st.v * (.05 - this.look); if (way < t.from) this.on_ = 1; else if (way < t.from + 1.5 + st.v * .7 && t.room < 3.2) k = .15; }
-    if (this.calm > 0) { this.calm -= dt; k = .15; } this.leave = follow(this.leave, this.on_, this.on_ ? 9 : 5, dt); if (this.leave < .01) this.leave = 0; return k < 1 ? { ...input, steer: h * k } : input;
+    const r = this.ride, st = r.st, h = input.steer, sd = Math.abs(h) > .4 ? Math.sign(h) : 0; let k = 1, slow = 0; this.on_ = 0; if ((this.look -= dt) <= 0 || sd !== this.side) { this.look = .05; if (sd !== this.side) this.calm = 0; this.side = sd; this.to = sd && !this.calm && !r.wheelUp ? this.mouth(sd, p) : null; }
+    const t = this.to; if (t && st.v < 13) { const way = t.d - st.v * (.05 - this.look); if (way < t.from) this.on_ = 1; else if (way < t.from + (t.room < 2.4 && t.turn > .5 ? 3 + st.v * 1.2 : 1.5 + st.v * .7) && t.room < (t.turn > .5 ? 4.4 : 3.2)) k = .15; // beside the kerb the key can only mean that street
+      const pace = clamp(Math.sqrt(FEEL.push * .62 * t.R), 4.6, 9); if (t.turn > .5 && (t.w < 5.8 || t.turn > 1.8) && st.v > pace && way < t.from + (st.v * st.v - pace * pace) / 9 + 1.5) { slow = clamp((st.v - pace) * .5, .25, .8); if (way > t.from) k = .15; } } // the hand waits for a narrow mouth, and the bike is slow enough there
+    if (this.calm > 0) { this.calm -= dt; k = .15; } this.leave = follow(this.leave, this.on_, this.on_ ? 9 : 5, dt); if (this.leave < .01) this.leave = 0; return k < 1 || slow ? { ...input, steer: h * k, brake: Math.max(input.brake, slow), throttle: slow ? 0 : input.throttle } : input;
   }
   /** the turn into the street: as wide as the corner lets the bike go, and slow enough for that */
-  shape() { const t = this.to; if (!t || !this.on_) return; const st = this.ride.st, R = clamp(t.R, 2.6, 8); st.circle = R; st.pace = clamp(Math.sqrt(FEEL.push * .62 * R), 4.6, 9); st.pivot = 0; this.ride.out = 0; }
+  shape() { const t = this.to; if (!t || !this.on_) return; const st = this.ride.st, R = clamp(t.R, 2.4, 8); st.circle = R; st.pace = clamp(Math.sqrt(FEEL.push * .62 * R), 4.6, 9); st.pivot = 0; this.ride.out = 0; }
   /** the nearest street that leaves on side sd within reach: { S, d: metres to its middle line, R: the radius that fits } */
   mouth(sd, p) {
-    const r = this.ride, T = this.town, { x, z } = r.pos; if (!T.near(x, z).length) return null; const d = r.dir, own = r.frame.street, hw = p.w / 2, lat = r.loose ? r.latNow : r.lat, side = sd * d, far = 4 + r.st.v * 1.1, o = this.q; let best = null;
+    const r = this.ride, T = this.town, { x, z } = r.pos; if (!T.near(x, z).length) return null; const d = r.dir, own = r.frame.street, hw = p.w / 2, lat = r.loose ? r.latNow : r.lat, side = sd * d, far = 7 + r.st.v * 1.7, o = this.q; let best = null;
     for (let l = -2; l <= far; l += 1) {
       r.here(o, d * l); const out = (hw + 1.4) * side, u = o.x + o.rx * out, v = o.z + o.rz * out; for (const q of T.near(u, v)) { if (q.S === own || q.e > -.25 || cross(o.a, T.dir(q)) < .2 || Math.abs(q.y - r.pos.y) > HIGH) continue;
         const a = T.dir(q), P = q.S.path, at = P.at(q.s, (this.a ??= {})), k = -(o.dx * -at.dz + o.dz * at.dx) * d, off = ((x - at.x) * -at.dz + (z - at.z) * at.dx), way = Math.abs(k) > .15 ? off / k : 99; // metres along the present road to the middle line of the street
-        if (way < -(q.w / 2 + 1) / Math.abs(k) || way > far + 3) continue; if (!best || way < best.d) best = { S: q.S, d: way, a, turn: cross(o.a, a) }; } if (best) break; }
-    if (!best) return null; best.room = hw - side * lat; const room = Math.max(.5, best.room) + 1; best.R = best.turn < .8 ? 7 : clamp(Math.max(room * .9, Math.min(best.d + .4, 7)), 2.6, 7); best.from = best.R * Math.tan(best.turn / 2) + .7; return best;
+        if (way < -(q.w / 2 + 1) / Math.abs(k) || way > far + 3) continue; if (!best || way < best.d) { const fx = o.dx * d, fz = o.dz * d, e = Math.cos(a) * o.rx + Math.sin(a) * o.rz, g = e * side < 0 ? -1 : 1; best = { S: q.S, d: way, a, w: q.w, turn: Math.acos(clamp((Math.cos(a) * fx + Math.sin(a) * fz) * g, -1, 1)) }; } /* the way out on this side */ } if (best) break; }
+    if (!best) return null; best.room = hw - side * lat; const room = Math.max(.5, best.room) + 1; best.R = best.turn < .8 ? 7 : clamp(Math.max(room * .9, Math.min(best.d + .4, 7)), 2.6, 7); best.from = best.R * Math.tan(best.turn / 2) + .7;
+    // a narrow mouth: the widest turn that still clears the near corner of the kerb (x along the road, y to the side of the hand)
+    if (best.turn > .5 && (best.w < 5.8 || best.turn > 1.8)) { const y = best.room, x = y / Math.tan(best.turn) - best.w / 2 / Math.sin(best.turn), T = Math.tan(best.turn / 2), fits = (R, e) => Math.hypot(x + R * T + e, R - y) < R - .55; let R = best.R, e = .5; while (R > 2.4 && !fits(R, e)) R -= .3; if (R <= 2.4) { R = 2.4; e = 0; } best.R = R; best.from = R * T + e; }
+    return best;
   }
 
   /** while the bike is loose: does another road have it now? True when this file has given the place, false when Ride.near should go on */

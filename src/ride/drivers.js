@@ -15,7 +15,7 @@ export const AHEAD = 460, BEHIND = 200, WAY = 1.9; // the stretch that is alive,
 
 /** One vehicle. Every field is there from the start: a field that comes later gives the object another form, and then the browser throws
  *  the fast version of drive() and move() away and works with the slow one, again and again. traffic.js and fleet.js use the last group */
-class Car {
+export class Car {
   constructor(id, kind, road, s, v0, like, off, phase, think, trip) {
     this.id = id; this.kind = kind; this.bike = !!kind.bike; this.big = !!kind.big; this.size = kind.size; this.hw = kind.size[0] / 2; this.hl = kind.size[2] / 2; this.sd = kind.bike ? 0.24 : 0.32; // half width, half length, the room it keeps beside others
     this.road = road; this.s = s; this.ps = s; this.lat = 0; this.plat = 0; this.aim = 0; this.latV = 0; this.yaw = 0; this.li = 0; this.hf = this.hw; this.v0 = v0; this.v1 = 0; this.v = 0; this.acc = 0; this.like = like; this.off = off; this.phase = phase; this.think = think; this.trip = trip;
@@ -115,7 +115,7 @@ export class Drivers {
   // ---- coming and going, always far from the rider ----
   /** a new vehicle; null when there is no safe place for it */
   add(road, s, kind = this.pick(this.lake(road, s)), lat = null, v = null) {
-    const R = this.roads[road]; if (!kind || s < this.lim[road][0] || s > this.lim[road][1]) return null; for (const q of this.cars) if (q.loop && q.loop.to === road && Math.abs(q.loop.b - s) < 40) return null; /* somebody turns round there */ const p = R.at(s, this.p), k = kind, v0 = this.pace(k, this.lake(road, s)) * this.rnd(0.88, 1.16), pref = k.like + this.rnd(-0.3, 0.3), like = v0 < 15 ? clamp(pref, 0, 0.45) : clamp(pref, k.bike ? 0.2 : 0.5, 1); /* slow ones keep left, so the lane beside the median stays open for cars */
+    const R = this.roads[road]; if (!kind || s < this.lim[road][0] || s > this.lim[road][1]) return null; for (const q of this.cars) if (q.loop && q.loop.to === road && Math.abs(q.loop.b - s) < 40) return null; /* somebody turns round there */ const p = R.at(s, this.p); if (this.locals?.at(p.x, p.z, kind.size[2] / 2 + p.w / 2 + 2)) return null; /* somebody comes out of a street there */ const k = kind, v0 = this.pace(k, this.lake(road, s)) * this.rnd(0.88, 1.16), pref = k.like + this.rnd(-0.3, 0.3), like = v0 < 15 ? clamp(pref, 0, 0.45) : clamp(pref, k.bike ? 0.2 : 0.5, 1); /* slow ones keep left, so the lane beside the median stays open for cars */
     const off = this.rnd(-0.22, 0.22) * (k.big ? 0.3 : 1), phase = this.rnd(0, 6.28), think = this.rnd(0.2, 1), c = new Car(this.id++, k, road, s, v0, like, off, phase, think, this.rnd(150, 900));
     const L = this.lists[road], places = lat != null ? [lat] : [this.home(c, p) + c.off, ...[0, 1, 2].slice(0, p.lanes).map(i => Drivers.lane(p, i) + c.off)]; let ok = false;
     for (const l of places) { c.lat = clamp(l, -p.w / 2 + k.size[0] / 2 + 0.3, p.w / 2 - k.size[0] / 2 - (this.free && road === this.main ? 3 : 0.3)); if (lat != null || (!L.some(o => Math.abs(o.s - s) < (o.size[2] + k.size[2]) / 2 + 5 && Math.abs(o.lat - c.lat) < (o.size[0] + k.size[0]) / 2 + 0.4) && this.open(c, c.lat))) { ok = true; break; } } if (!ok) return null;
@@ -158,7 +158,7 @@ export class Drivers {
 
   // ---- one step ----
   step(dt) {
-    this.t += dt; this.flow(); this.company(dt); this.stand(dt); if (!this.staged && !this.free && (this.pickT = (this.pickT ?? 0) - dt) < 0) { this.pickT = 1; this.choose(); } this.fork.step(); this.across(); this.fork.ghosts(this.ghosts); this.crossing?.ghosts(this.ghosts);
+    this.t += dt; this.flow(); this.company(dt); this.stand(dt); if (!this.staged && !this.free && (this.pickT = (this.pickT ?? 0) - dt) < 0) { this.pickT = 1; this.choose(); } this.fork.step(); this.across(); this.fork.ghosts(this.ghosts); this.crossing?.ghosts(this.ghosts); this.locals?.ghosts(this.ghosts);
     for (let road = 0; road < this.roads.length; road++) { const L = this.lists[road]; for (let i = 1; i < L.length; i++) { const c = L[i], at = c.s; let j = i - 1; while (j >= 0 && L[j].s > at) { L[j + 1] = L[j]; j--; } L[j + 1] = c; } /* nearly in order already */ for (let i = 0; i < L.length; i++) { const c = L[i]; c.li = i; c.hf = this.half(c); } for (let i = L.length - 1; i >= 0; i--) if (!L[i].loop) this.drive(L[i], i, L, dt); }
     for (const c of this.cars) if (!c.loop) this.move(c, dt); for (const c of this.cars) if (c.loop) this.around(c, dt);
   }

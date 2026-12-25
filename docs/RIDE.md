@@ -37,7 +37,7 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - Openings come from `src/core/ground/turns.js`.
 
 ## Streets off Murree Road
-The rider can leave Murree Road at Waris Khan (north 3387, on the left) and ride Circular Road to Banni Chowk and back. The other town streets of MAP open in the same way, but only this slice is built with care.
+The rider can leave Murree Road at Waris Khan (north 3387, on the left) and ride Circular Road to Banni Chowk and back. Sixth Road leads from the side road at Sixth Road, past Siddeeq Public School, to a small roundabout and back on its other side. The other town streets open in the same way.
 - **Data:** `src/town/net.js` makes streets from the edges in `public/map/town`. Each street gives the same frame as a road: place, side, heading, width. `src/town/index.js` loads the cells within 440 m of the bike and drops them beyond 640 m.
 - **Ground:** `src/town/ground.js`, built in a worker. One smooth sheet of height joins the streets to Murree Road. The kerb is 15 cm.
 - **Steering:** `src/ride/streets.js`. At a mouth the rider holds left or right and the bike follows that street. With still hands it stays on its road. Nothing pulls it back to Murree Road. An early press waits for the mouth.
@@ -45,7 +45,14 @@ The rider can leave Murree Road at Waris Khan (north 3387, on the left) and ride
 - **Place:** the name on the screen, the saved place, a fall and getting up all work there. The rider gets up at the left kerb of the way he goes.
 - **To start somewhere:** `?street=x,z,heading`. `?notown` gives the game without the streets.
 - **Checks:** `node tools/town_test.mjs` (`--part=there,joins,round,wild,ground,same`, `--all` for the whole town), `tools/town_live.mjs` with real keys, `tools/town_shot.mjs` for pictures. All Node ride tests include the streets; `--notown` leaves them out.
-- **Not there yet:** traffic in the streets, a map screen.
+- **Traffic:** `src/town/traffic.js`, numbers only; `src/ride/traffic.js` draws these vehicles with the others.
+  - Each vehicle has a line of points, one per metre: along the left side, round the corner, along the next street. It stops for whatever stands on that line: vehicles, the rider, a rider who fell.
+  - Crossings that touch are one passage, a small roundabout too. A vehicle takes the whole passage or waits before it. Two may drive at once when their lines do not meet. The row keeps its order, and the one who came first goes first. The rider goes before all.
+  - At Murree Road a vehicle changes from the list of `src/ride/drivers.js` to this one, or back, without a jump.
+  - No car goes into a lane that is too narrow for it, or towards a dead end.
+  - `LEVEL` holds the number of vehicles for each km of street, and the most at one time: quiet 11, normal 30, rush 40.
+- **Traffic checks:** `node tools/town_traffic.mjs --set=1/2` and `--set=2/2` are twenty scenes (a rider who rides, stands or comes the wrong way); `--more=100` gives other seeds. `node tools/tour.mjs --tour=sixth` rides a whole tour in the real game with real keys. `node tools/late.mjs` tells why a picture is late on a street.
+- **Not there yet:** a map screen, a round island at Banni Chowk.
 
 ## Riding against the traffic
 Drivers see a rider who comes the wrong way from 70 m. They flash, tap the horn, slow down, move over and stop with 5 m of room. If both stand and there is just room, they creep past. The stretch that lives ahead is always 460 m long on the side the rider looks to.
