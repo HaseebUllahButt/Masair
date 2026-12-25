@@ -28,3 +28,14 @@ export async function stack(size, layers, renderer, srgb, aniso, draw) {
 
 /** the uniform comes back at once, so that its shader can be made during the download; the picture is there after await u.ready */
 export function coming(picture) { const u = { value: null }; u.ready = picture.then(t => { u.value = t; }); return u; }
+
+/** Two pictures of the same ground in one: red = how bright the first one is, green and alpha = the two slopes of the bump picture, twice as
+ *  steep for more steps. The card makes it, once. A dot then reads one picture instead of two, and half the memory has to come in. */
+export function packed(renderer, colour, bumps, aniso) {
+  const { width: w, height: h } = colour.image, rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true }); set(rt.texture, true, aniso);
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { a: { value: colour }, b: { value: bumps } }, depthTest: false, depthWrite: false, vertexShader: 'void main() { gl_Position = vec4( gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0 ); }',
+    fragmentShader: `precision highp float; uniform sampler2D a, b; out vec4 o; void main() { vec2 u = gl_FragCoord.xy / vec2( ${w}.0, ${h}.0 ), n = clamp( ( textureLod( b, u, 0.0 ).xy - 0.5 ) * 2.0 + 0.5, 0.0, 1.0 ); o = vec4( dot( textureLod( a, u, 0.0 ).rgb, vec3( 0.30, 0.55, 0.15 ) ), n.x, 0.0, n.y ); }` });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false;
+  const old = renderer.getRenderTarget(), auto = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(rt); renderer.render(m, new THREE.Camera()); renderer.setRenderTarget(old); renderer.autoClear = auto;
+  mat.dispose(); g.dispose(); colour.dispose(); bumps.dispose(); return rt.texture;
+}

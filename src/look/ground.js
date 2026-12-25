@@ -3,7 +3,7 @@
 import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
-import { picture, repeated, stack, coming } from '../core/pictures.js';
+import { packed, picture, repeated, stack, coming } from '../core/pictures.js';
 import { twoVersions } from './shared.js';
 
 const NOISE = /* glsl */`float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`;
@@ -115,16 +115,15 @@ export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
   const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
   const one = (name, srgb) => coming(repeated(path(name), ctx.renderer, srgb, an)), four = (end, srgb, looks = an) => coming((async () => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, looks, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; })());
-  const maps = [one('asphalt', true), one('asphalt_nr'), one('wear'), four('', true), four('_nr', false, Math.min(an, 2))], [asp, aspN, wear, lay, layN] = maps;
+  const tar = coming(Promise.all([['asphalt', true], ['asphalt_nr']].map(([n, srgb]) => repeated(path(n), ctx.renderer, srgb, 1))).then(l => packed(ctx.renderer, ...l, an))), maps = [tar, one('wear'), four('', true), four('_nr', false, Math.min(an, 2))], [, wear, lay, layN] = maps;
 
-  const lite = false; // to try on phones: one look at the asphalt. Not looked at yet
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
   forPieces(road).onBeforeCompile = s => { withPieces(s);
-    Object.assign(s.uniforms, { tA: asp, tN: aspN, tW: wear }, direct.on ? shine : {});
+    Object.assign(s.uniforms, { tA: tar, tW: wear }, direct.on ? shine : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vInfo = vec3( aInfo.xy, 0.0 ); vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-      uniform sampler2D tA, tN, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -136,9 +135,9 @@ export async function groundMaterials(ctx) {
         float city = smoothstep( -8300.0, -7300.0, vXZ.y ), wavy = 0.0; if ( city > 0.0 ) wavy = 0.35 * ( lump( vXZ * vec2( 0.9, 1.3 ) ) - 0.5 ) * ( 1.0 - smoothstep( 0.05, 0.5, dl.x ) );
         // two looks at the same texture, turned and scaled, mixed by a slow stain map: no visible tiling
         vec4 w0 = texture2D( tW, vXZ / 32.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 71.0 + 0.37 );
-${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.12, w1.b ), n = texture2D( tN, u1 ).rgb;' : `
+        // asphalt is grey: one number for its brightness, a fixed tint, and two for its slopes (core/pictures.js, packed)
         vec2 u1 = vXZ / 2.6, u2 = mat2( 0.82, 0.57, -0.57, 0.82 ) * vXZ / 4.7 + 0.21; float k = smoothstep( 0.35, 0.65, w1.b );
-        vec3 a = mix( texture2D( tA, u1 ).rgb, texture2D( tA, u2 ).rgb, k ), n = mix( texture2D( tN, u1 ).rgb, texture2D( tN, u2 ).rgb, k );`}
+        vec4 tar4 = mix( texture2D( tA, u1 ), texture2D( tA, u2 ), k ); vec3 a = tar4.r * vec3( 1.0174, 1.0199, 0.8924 ), n = vec3( tar4.ga * 0.5 + 0.25, 1.0 );
         float bay = route * max(0., hw * 2. - 10.2);
         float lw = ( hw * 2.0 - bay - 0.5 ) / max( lanes, 1.0 ), lp = ( lat + hw - bay - 0.25 ) / lw, lc = abs( fract( lp ) - 0.5 ) * lw; // distance from the lane's middle
         float track = exp( - pow( ( lc - 0.78 ) / 0.34, 2.0 ) ) * ( 0.55 + 0.45 * w1.b ); // tyres polish two strips in each lane
