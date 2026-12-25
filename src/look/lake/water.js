@@ -3,6 +3,7 @@
 // moon glitter on it as they do on real water (more waves = a wider path).
 import * as THREE from 'three';
 import { glslVec, sunDir, moonDir, HAZE_GLSL, P } from '../palette.js';
+import { OPEN } from '../sky.js';
 import { LEVEL } from './plan.js';
 import { points } from '../../core/pictures.js';
 
@@ -24,11 +25,11 @@ function* waves(renderer) {
 export const waterMaterial = uniforms => new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: true, toneMapped: false, fog: false,
     vertexShader: `varying vec3 W; void main() { W = position; gl_Position = projectionMatrix * viewMatrix * vec4( W, 1.0 ); }`,
     fragmentShader: /* glsl */`precision highp float; varying vec3 W; uniform sampler2D tShore, tWave, tSky, tNight, tMirror; uniform mat4 mirrorM; uniform float mirror, time, lamps; uniform vec2 fov;
-      ${HAZE_GLSL}
+      ${HAZE_GLSL} ${OPEN}
       // how strongly the sun or moon shines back: the share of tiny wave faces that stand just right
       float glint( vec3 v, vec3 l, vec2 s, float s2, float f ) { vec3 h = normalize( l - v ); vec2 q = h.xz / h.y + s; float D = exp( - dot( q, q ) / s2 ) / ( 3.14159 * s2 ); return f * D / ( 4.0 * max( - v.y, 0.035 ) * h.y * h.y * h.y * h.y ); }
       vec3 skyAt( vec3 d ) { vec2 uv = vec2( atan( d.x, - d.z ) / 6.2831853 + 0.5, pow( clamp( ( asin( clamp( d.y, 0.0, 1.0 ) ) + 0.035 ) / 1.605796, 0.0, 1.0 ), 0.625 ) );
-        vec3 c = vec3( 0.0 ); if ( night < 1.0 ) c += ( 1.0 - night ) * textureLod( tSky, uv, 0.0 ).rgb; if ( night > 0.0 ) c += night * textureLod( tNight, uv, 0.0 ).rgb;
+        vec3 c = paintedSky( uv, 0.0 );
         return mix( c * mix( vec3( 0.42, 0.52, 0.55 ), vec3( 0.55 ), night ), c, smoothstep( 0.03, 0.13, d.y ) ); }
       void main() {
         float sd = ( texture2D( tShore, ( W.xz - vec2( ${BOX[0].toFixed(1)}, ${BOX[1].toFixed(1)} ) ) / ${BOX[2].toFixed(1)} ).r * 255.0 - 128.0 ) / 4.0; if ( sd > 2.6 ) discard;

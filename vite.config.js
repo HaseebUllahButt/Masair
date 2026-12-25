@@ -46,6 +46,7 @@ function versions(dir = new URL('public/', import.meta.url).pathname, folder = '
 // The pictures that also exist as AVIF. tools/core/avif.json holds a number of the WebP file that each one was made with:
 // a picture that changed since then goes out as WebP until somebody packs it again.
 const packed = () => { const at = f => new URL(f, import.meta.url), was = JSON.parse(readFileSync(at('tools/core/avif.json'))); return Object.keys(was).filter(n => { const same = existsSync(at(`public/tex/${n}.avif`)) && createHash('sha256').update(readFileSync(at(`public/tex/${n}.webp`))).digest('hex').slice(0, 12) === was[n]; if (!same) console.warn(`${n}.webp changed: pack it again with tools/core/avif.py`); return same; }); };
+if (JSON.parse(readFileSync(new URL('tools/core/sky.json', import.meta.url))).sum !== ['tools/core/sky-paint.js', 'tools/core/sky.py', 'src/look/palette.js'].reduce((h, f) => h.update(readFileSync(new URL(f, import.meta.url))), createHash('sha256')).digest('hex').slice(0, 12)) console.warn('the colours of the sky changed: paint it again with tools/core/sky.mjs');
 const numbered = {
   name: 'numbered-files', apply: 'build',
   config: () => ({ define: { __FILES__: JSON.stringify(numbered.list ??= versions()) } }),

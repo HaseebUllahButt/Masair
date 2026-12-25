@@ -15,6 +15,7 @@ const none = Material.prototype.onBeforeRender;
 // Who changed? Instead of asking every list, picture and setting in each picture, these report a change themselves.
 export const news = { lists: new Set(), listen: false, pictures: 0 };
 for (const T of [BufferAttribute, InterleavedBuffer]) Object.defineProperty(T.prototype, 'needsUpdate', { configurable: true, set(v) { if (v === true) { this.version++; if (news.listen) news.lists.add(this); } } });
+for (const T of [BufferAttribute, InterleavedBuffer]) T.prototype.onUploadCallback = function () { this.sent = this.version; }; // three.js calls it when a list has gone to the card
 { const d = Object.getOwnPropertyDescriptor(Texture.prototype, 'needsUpdate'); Object.defineProperty(Texture.prototype, 'needsUpdate', { configurable: true, set(v) { news.pictures++; d.set.call(this, v); } }); }
 /** a number of a material or colour that counts its changes */
 const TURN = Symbol('turn'), held = {}; const hold = (o, k) => { if (!Object.hasOwn(o, k)) return false; const d = Object.getOwnPropertyDescriptor(o, k); let h = held[k]; if (d.get) return d.get === h?.get;
@@ -54,7 +55,7 @@ export function shortLane(renderer) {
   }
   // Lists whose numbers change (people, lights of the traffic): which buffer of the card they went to, and what was sent last
   const buffers = new WeakMap(), missed = new WeakSet(), own = a => a.data ?? a;
-  function sources(object, g) { const used = prog.getAttributes(); for (const n in used) { const at = used[n].location, a = n === 'instanceMatrix' ? object.instanceMatrix : n === 'instanceColor' ? object.instanceColor : g.attributes[n]; if (at < 0 || !a || a.isGLBufferAttribute) continue; const b = gl.getVertexAttrib(at, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING); if (b) { const q = own(a); buffers.set(q, { b, version: q.version }); if (missed.has(q)) { missed.delete(q); q.clearUpdateRanges(); send(q); } } } }
+  function sources(object, g) { const used = prog.getAttributes(); for (const n in used) { const at = used[n].location, a = n === 'instanceMatrix' ? object.instanceMatrix : n === 'instanceColor' ? object.instanceColor : g.attributes[n]; if (at < 0 || !a || a.isGLBufferAttribute) continue; const b = gl.getVertexAttrib(at, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING); if (b) { const q = own(a); buffers.set(q, { b, version: q.version }); if (missed.has(q)) { missed.delete(q); if (q.sent !== q.version) { q.clearUpdateRanges(); send(q); } } } } }
   function send(a) {
     const s = buffers.get(a); if (!s) return; s.version = a.version; gl.bindBuffer(gl.ARRAY_BUFFER, s.b); const l = a.updateRanges, k = a.array.BYTES_PER_ELEMENT; if (!l.length) gl.bufferSubData(gl.ARRAY_BUFFER, 0, a.array); else { for (let i = 0; i < l.length; i++) gl.bufferSubData(gl.ARRAY_BUFFER, l[i].start * k, a.array, l[i].start, l[i].count); a.clearUpdateRanges(); } a.onUploadCallback?.();
   }
