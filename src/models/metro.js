@@ -13,7 +13,10 @@ function shaft(k,x,y,z,a,h,lod,index=0) {
     k.box(x+u*c+w*s,y+v,z+w*c-u*s,width,height,depth,col,r,'concrete',0,a);
   b(0,h/2,0,1.26,h,2.19,warm,lod ? 0 : .105);
   if(lod===2)return;
-  b(0,.36,0,1.36,.72,2.32,0xa09b89);
+  // The approach from Saddar has a grey wash and dark empty sign cases.
+  const grey=index<45 && h>3.5;
+  b(0,.36,0,1.36,.72,2.32,grey?0x777a78:0xa09b89);
+  if(grey)b(0,1.45,0,1.27,1.47,2.2,0x808383);
   for(const side of [-1,1]){
     b(0,h*.5,1.097*side,.63,h*.9,.012,soot);
     b(0,h*.49,1.106*side,.55,h*.89,.012,0xcac5b7);
@@ -23,7 +26,11 @@ function shaft(k,x,y,z,a,h,lod,index=0) {
       b(.631*side,j,0,.01,.016,1.95,0xaea99b);
     b(.633*side,.85,0,.012,.42,1.97,0x8b8878);
     const tint=[0x56816b,0x9c6451,0x57808a,0x7b8351][index%4];
-    if(index%3!==0 && h>3.2){
+    if(grey){
+      b(0,1.45,side*1.117,.58,1.47,.015,0x707474);
+      b(0,3,side*1.14,.86,1.63,.06,0x383d40);
+      b(0,3,side*1.178,.78,1.55,.02,0x525961);
+    }else if(index%3!==0 && h>3.2){
       b(0,2.04,side*1.12,.96,1.5,.018,0xe4d5af);
       b(0,2.5,side*1.134,.93,.48,.014,tint);
       for(let j=0;j<4;j++) b(0,2.1-j*.175,side*1.135,.71-j*.09,.063,.016,j%2?tint:seam);
@@ -126,20 +133,24 @@ export function buildMetro(map,ctx){
   };
   const group=new T.Group();
   group.name='metro';
+  // All resolutions of a section switch at the same distance.
+  const spheres=[];
   for(const lod of [0,1,2]){
     const g=buildLevel(map,{...ctx,include},lod);
     g.traverse(o=>{if(o.isMesh)o.userData.lod=lod;});
-    for(const section of [...g.children]){
-      const bounds=new T.Box3();
-      for (const mesh of section.children) {
-        if (mesh.isInstancedMesh) continue;
-        mesh.geometry.computeBoundingBox();
-        bounds.union(mesh.geometry.boundingBox);
+    for(const [i,section] of [...g.children].entries()){
+      if(!lod){
+        const bounds=new T.Box3();
+        for (const mesh of section.children) {
+          if (mesh.isInstancedMesh) continue;
+          mesh.geometry.computeBoundingBox();
+          bounds.union(mesh.geometry.boundingBox);
+        }
+        spheres[i]=bounds.getBoundingSphere(new T.Sphere());
       }
-      const sphere=bounds.getBoundingSphere(new T.Sphere());
       for(const mesh of [...section.children]){
         if(mesh.isInstancedMesh)continue;
-        mesh.geometry.boundingSphere=sphere;
+        mesh.geometry.boundingSphere=spheres[i];
         splitUpload(section,mesh);
       }
       group.add(section);
@@ -344,12 +355,40 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
   return group;
 }
 
+// Raised letters facing Bank Road. Coordinates run left to right across the sign.
+function saddarLetters(k) {
+  const A=[[0,0],[.36,1],[.68,1],[1.04,0],[.76,0],[.69,.22],[.35,.22],[.28,0]];
+  const D=[[0,0],[0,1],[.53,1],[.8,.92],[.94,.71],[.94,.29],[.8,.08],[.53,0]];
+  const hole=[[.27,.24],[.27,.76],[.49,.76],[.64,.68],[.68,.5],[.64,.32],[.49,.24]];
+  const red=0xce253b;
+  const letters=[
+    [0x238765,[[0,0],[0,1],[.26,1],[.26,0]]],
+    [red,[[.6,0],[.06,.51],[0,.73],[.08,.93],[.25,1],[.44,.99],[.6,.85],[.76,.99],[.95,1],[1.12,.93],[1.2,.73],[1.14,.51]]],
+    [steel,[[.05,.17],[.2,.33],[.42,.22],[.61,.23],[.63,.34],[.16,.48],[.04,.62],[.04,.81],[.18,.96],[.51,1],[.84,.9],[.73,.7],[.48,.79],[.29,.76],[.31,.67],[.76,.54],[.9,.4],[.9,.2],[.75,.04],[.39,0],[.18,.04]]],
+    [0xffda52,A,[[.42,.42],[.52,.76],[.62,.42]]],
+    [red,D,hole],[0x42a6dc,D,hole],[steel,A,[[.42,.42],[.52,.76],[.62,.42]]],
+    [0xe75d37,[[0,0],[0,1],[.64,1],[.86,.9],[.91,.65],[.84,.49],[.68,.39],[.98,0],[.64,0],[.4,.35],[.27,.35],[.27,0]],
+      [[.27,.56],[.27,.78],[.56,.78],[.64,.71],[.61,.6],[.56,.56]]]
+  ];
+  for(const y of [8.47,8.94,9.41])k.box(7.96,y,-24, .14,.08,10.7,seam);
+  let z=-19;
+  const path=a=>a.map(([x,y])=>new T.Vector2(x*1.17,y*1.29));
+  for(const [color,outline,cut] of letters){
+    const shape=new T.Shape(path(outline));
+    if(cut)shape.holes.push(new T.Path(path(cut)));
+    const letter=new T.ExtrudeGeometry(shape,{depth:.125,bevelEnabled:false});
+    k.geo(letter.rotateY(Math.PI/2).translate(8,8.31,z),color);
+    z-=Math.max(...outline.map(p=>p[0]))*1.17+.19;
+  }
+}
+
 export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,access,lod=0){
   const k=kit(),{box,rod,quad,sign}=k;
   const n=[36,18,10][lod], step=length/n, saddar=/Saddar/i.test(name);
   const roof=z=>saddar ? 14.85+1.65*Math.cos(Math.PI*2*z/length) :
     16.5-2.52*Math.cos(Math.PI*2*z/length)+.33*Math.sin(Math.PI*4*z/length);
   const C='concrete', G='stationGlass';
+  if(saddar && access && !lod)saddarLetters(k);
   if(includeDeck)box(0,8.275,0,8.38,1.45,length,warm,0,C);
   if(lod===0){
     const parked=bus(true).children[0];
@@ -385,12 +424,19 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
         box(5.2*s,(h+9.48)/2,z,.24,h-9.48,.24,steel);
         box(s*4,h-.2,z,8,.22,.19,steel);
       }
+      // Straight white portals stand proud of the valley in the red roof.
+      if(!saddar && Math.abs(z)<length*.21 && (lod || i%2===0)){
+        const top=18.46;
+        box(s*5.2,(top+h)/2,z,.27,top-h+.17,.25,steel);
+        box(s*2.66,top,z,5.58,.24,.26,steel);
+        if(z<length*.21-step*(lod?1:2))box(s*5.2,top-.85,z+step*(lod?.5:1),.2,.2,step*(lod?1:2),steel);
+      }
       if(lod)continue;
       face(4.35,9.6,9.6,11,11,0x517482,G);
       face(7.68,13.1,13.1,13.18,13.18,steel);
       box(4.35*s,10.27,z,.08,1.4,.08,steel);
       rod([s*7.56,12.1,z],[s*7.56,j-.43,end],.066,steel,4);
-      if(i%3===0){
+      if(i%3===0 && (saddar || Math.abs(z)>=length*.21)){
         box(5.2*s,h+.37,z,.22,1.29,.22,steel);
         box(4*s,h+.93,z,8,.19,.21,steel);
         rod([s*5.2,h+.85,z],[s*7.91,h-.07,z],.056,steel,4);

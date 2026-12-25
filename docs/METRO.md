@@ -32,7 +32,12 @@ Publication and capture dates differ. The reference folder is `../.pindi-data/re
 - [Dawn, September 2019](https://www.dawn.com/news/1504678) shows dark vertical runoff at the joints, pale concrete and the broad crossing beam.
 - [Sixth Road, August 2023](https://www.dawn.com/news/1768784) and [September 2023](https://www.dawn.com/news/1777851) show the exposed roof structure during repairs. I used the framing and rebuilt the glazing. [December 2024](https://www.dawn.com/news/1876307) shows the upper end of the roof.
 - [Shamsabad, 12 March 2025](https://www.dawn.com/news/1897295) shows a worker painting the railing. [The Express Tribune, August 2025](https://tribune.com.pk/story/2564349/beautification-of-metro-pillars-underway) shows scaffolding, the two arms and a narrow pipe. I used abstract poster blocks without faces or lettering.
-- [Google Maps, Saddar Metro Bus Station](https://www.google.com/maps/search/Saddar+Metro+Bus+Station+Rawalpindi), March 2020 capture, shows the station side. [Northbound motorcycle video](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=272s), uploaded 6 November 2026, shows the underside, access bridge, piers and median. The station approach follows the supplied curve. The separate building beside it belongs to the Saddar model.
+- [Google Maps, Saddar Metro Bus Station](https://www.google.com/maps/search/Saddar+Metro+Bus+Station+Rawalpindi), March 2020 capture, shows the station side. [Northbound motorcycle video](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=272s), uploaded 6 November 2026, shows the underside, access bridge, piers and median. The station approach follows the supplied curve. The Saddar model supplies the separate building and lower crossing. The station includes the upper access bridges.
+- [Bank Road walk, 29 January 2026, 5:00 to 5:33](https://www.youtube.com/watch?v=QSgg4j80in4&t=300s) shows the coloured letters on the deck. I estimated the height at 1.29 m. The letters face Bank Road. The grey paint and empty panels on the first supports follow the November ride.
+
+The west stairs at Saddar start north of the Bank Road entrance. The map sets the landing at local z = -7 m. The flight ends at z = 19 m.
+
+The map keeps the original centre line and support positions. The model does not add a separate return ramp at Saddar. The number of supports across the road and the width of the terminal differ from the film.
 
 ## Rendering and checks
 
