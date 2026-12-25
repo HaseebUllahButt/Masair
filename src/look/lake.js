@@ -10,6 +10,7 @@ import { Plants, shapes, bankPlants, shorePlants } from './lake/plants.js';
 import { createStop, createSign } from './lake/stops.js';
 import { createLife, BOATS } from './lake/life.js';
 import { createVisit } from './lake/visit.js';
+export { samples } from './lake/samples.js';
 
 /** what the woods and plants keep away from: points [x, z, half width] in squares of so many metres. No gap may be larger than a square */
 class Points {

@@ -50,12 +50,15 @@ export function shaderMaker(renderer, scene, camera) {
   let asking = false; const ripe = []; // done, but the page does not know its numbers yet. A shader without a program was thrown away in the meantime
   const samples = [], cold = [], met = new Set(); // made, but never drawn: look/versions.js draws them unseen while a menu is open. One of each way to draw
   // While we ride: one after another, and no question that could wait
-  let quiet = false, riding = () => false; const known = new WeakSet();
+  let quiet = false, riding = () => false, menu = () => false; const known = new WeakSet(), fit = new WeakSet(); // fit: the page knows its numbers, so a draw does not wait for them
   async function quietly() {
     quiet = true; busy.unshift(...ripe.splice(0));
     try {
       while ((line.length || busy.length) && riding() && !gl.isContextLost()) {
-        const p = busy.length ? busy[0] : make(line.shift()), old = known.has(p) || p?.usedTimes > 1; busy.shift(); if (!p || old) { told(p); continue; } known.add(p); await softly(renderer, p, 1500); told(p);
+        const four = []; for (const most = menu() ? 4 : 1; four.length < most && (line.length || busy.length);) { // in a menu four rest side by side
+          const p = busy.length ? busy[0] : make(line.shift()), old = known.has(p) || p?.usedTimes > 1; busy.shift(); if (!p || old) { if (p) fit.add(p); told(p); continue; } known.add(p); four.push(softly(renderer, p, menu() ? 900 : 1500).then(() => { fit.add(p); told(p); })); if (most > 1) await new Promise(ok => setTimeout(ok, 30));
+        }
+        await Promise.all(four);
       }
     } finally { quiet = false; go(); }
   }
@@ -67,7 +70,7 @@ export function shaderMaker(renderer, scene, camera) {
       const wanted = ripe.length > 0 && (group === 1 || calls.size > 0 && ripe.some(p => calls.has(p))); if (!wanted) while (open && line.length && busy.length < group) make(line.shift());
       asking = ripe.length > 0 && !busy.length;
     }
-    if (asking) { while (ripe.length && performance.now() < until) { const p = ripe.pop(); if (p.program) { p.getUniforms(); p.getAttributes(); known.add(p); } told(p); } if (!ripe.length) asking = false; }
+    if (asking) { while (ripe.length && performance.now() < until) { const p = ripe.pop(); if (p.program) { p.getUniforms(); p.getAttributes(); known.add(p); fit.add(p); } told(p); } if (!ripe.length) asking = false; }
     if (busy.length || ripe.length || open && line.length) go(); else if (open) for (const ok of waiting.splice(0)) ok();
   }
   const go = () => { timer ||= setTimeout(turn, 3); };
@@ -93,9 +96,9 @@ export function shaderMaker(renderer, scene, camera) {
     /** the shaders of what is still hidden: after Ride can be pressed */
     rest,
     /** f says whether the rider rides now: then every shader is made softly */
-    ride(f) { riding = f; },
-    get left() { return line.length + busy.length + ripe.length / 9; }, cold,
+    ride(f, m) { riding = f; menu = m; },
+    get samples() { return samples.length; }, get left() { return line.length + busy.length + ripe.length / 9 + (quiet ? 1 : 0); }, cold, fit,
     /** f makes small samples of things that come later in the ride. Their shaders are made last, while a menu is open */
-    later(f) { samples.push(f); }, more() { const f = samples.shift(); if (!f) return false; f().forEach(want); return true; },
+    later(f) { samples.push(f); }, more() { const f = samples.shift(); if (!f) return false; Promise.resolve(f()).then(l => l.forEach(want)); return true; },
   };
 }

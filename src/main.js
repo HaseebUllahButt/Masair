@@ -146,6 +146,7 @@ async function start() {
     if (f === 'createHills') { extras.push([f,await hills]); continue; }
     if (f === 'createLake' && streamed && P.z > -7600) {
       // The lake is invisible until z=-8450. Avoid building its woods at the start.
+      ctx.shaders.later(() => EXTRAS[path]().then(m => m.samples(ctx)).catch(() => [])); // its shaders are made in the menu
       let pending = true; ctx.started.then(() => { pending = false; }); // never beside the start itself
       extras.push(['approach', { update() {
         if (pending || ride.pos.z > -4500) return; // some 4 km before it: it is made in very small parts
@@ -261,7 +262,7 @@ async function start() {
   const G = window.__game = { get rider() { return rider; }, get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
   if (q.has('shot')) { started(); ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else if (traffic?.drivers?.kinds.length) traffic.warp(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
-  ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }); ctx.shaders.ride(() => !choosing); // Ride is shown: from now on they are made one after the other, softly
+  ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }); ctx.shaders.ride(() => !choosing, () => !ui.playing); // Ride is shown: from now on they are made one after the other, softly
   rig.onShift = () => audio.shift();
   if (!window.rideLoad.finish()) throw Error('Incomplete download'); mark('ready'); if (ctx.startReach) city?.goOn(ride.pos, true); city?.allSigns();
   keep.onStop = () => audio.setMaster(0);

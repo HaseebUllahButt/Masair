@@ -21,13 +21,7 @@ function* waves(renderer) {
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
 }
 
-export async function createWater(ctx, run) {
-  const { renderer, scene } = ctx, U = ctx.sky.dome.material.uniforms, low = ctx.quality.level === 0;
-  const { list, wide } = await points({ url: new URL((import.meta.env?.BASE_URL ?? '/') + 'tex/core/lake.png', document.baseURI).href });
-  const shore = new THREE.DataTexture(list, wide, wide, THREE.RedFormat); shore.minFilter = shore.magFilter = THREE.LinearFilter; shore.needsUpdate = true;
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
-  const tWave = await run(waves(renderer)), m4 = new THREE.Matrix4(), uniforms = { tShore: { value: shore }, tWave: { value: tWave }, tSky: U.tSky, tNight: U.tNight, tMirror: { value: rt.texture }, mirrorM: { value: m4 }, mirror: { value: 0 }, fov: { value: new THREE.Vector2(1.2, 1.9) }, time: ctx.uniforms.time, night: ctx.uniforms.night, lamps: ctx.uniforms.lamps };
-  const mat = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: true, toneMapped: false, fog: false,
+export const waterMaterial = uniforms => new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: true, toneMapped: false, fog: false,
     vertexShader: `varying vec3 W; void main() { W = position; gl_Position = projectionMatrix * viewMatrix * vec4( W, 1.0 ); }`,
     fragmentShader: /* glsl */`precision highp float; varying vec3 W; uniform sampler2D tShore, tWave, tSky, tNight, tMirror; uniform mat4 mirrorM; uniform float mirror, time, lamps; uniform vec2 fov;
       ${HAZE_GLSL}
@@ -70,6 +64,14 @@ export async function createWater(ctx, run) {
         float wet = smoothstep( 0.25, 0.75, lap ), alpha = mix( smoothstep( 0.55, -2.6, sd ) * 0.55 + 0.45, 0.42 * smoothstep( 2.5, 0.8, sd ), wet ); alpha = mix( alpha, max( alpha, F * 0.9 ), 1.0 - wet ); col = mix( col, vec3( 0.022, 0.018, 0.012 ) * light, wet );
         float hz = 1.0 - exp( - pow( dist * ${P.fogDensity.toFixed(6)}, ${P.fogPower.toFixed(3)} ) ); col = mix( col, hazeColor( normalize( vec3( v.x, 0.0, v.z ) ) ), hz * 0.55 );
         gl_FragColor = vec4( col, alpha ); }` });
+
+export async function createWater(ctx, run) {
+  const { renderer, scene } = ctx, U = ctx.sky.dome.material.uniforms, low = ctx.quality.level === 0;
+  const { list, wide } = await points({ url: new URL((import.meta.env?.BASE_URL ?? '/') + 'tex/core/lake.png', document.baseURI).href });
+  const shore = new THREE.DataTexture(list, wide, wide, THREE.RedFormat); shore.minFilter = shore.magFilter = THREE.LinearFilter; shore.needsUpdate = true;
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+  const tWave = await run(waves(renderer)), m4 = new THREE.Matrix4(), uniforms = { tShore: { value: shore }, tWave: { value: tWave }, tSky: U.tSky, tNight: U.tNight, tMirror: { value: rt.texture }, mirrorM: { value: m4 }, mirror: { value: 0 }, fov: { value: new THREE.Vector2(1.2, 1.9) }, time: ctx.uniforms.time, night: ctx.uniforms.night, lamps: ctx.uniforms.lamps };
+  const mat = waterMaterial(uniforms);
   const [bx, bz, bs] = BOX, sheet = new THREE.Mesh(new THREE.PlaneGeometry(bs, bs, 24, 24).rotateX(-Math.PI / 2).translate(bx + bs / 2, LEVEL, bz + bs / 2), mat);
   sheet.name = 'water'; sheet.frustumCulled = false; sheet.userData.background = true; sheet.renderOrder = 5; scene.updateMatrixWorld();
 

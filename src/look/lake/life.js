@@ -81,6 +81,9 @@ export const BOATS = [['west', 12.6, 6.0, 82, 0], ['west', 7.4, 11.2, -98, 0], [
   ['park', -39.2, 11.6, -84, 0], ['park', -49.0, 10.4, 95, 1], ['park', -18, 21, 158, 0], ['park', -33, 46, 20, 1], ['park', -70, 60, -120, 0], ['park', -8, 74, 70, 0]];
 const EGRETS = [['west', 23.6, 3.4, 40], ['west', 29.4, 3.6, 150], ['west', 35.6, 3.0, -60], ['west', 12.86, 14.5, 200, 28.70], ['park', -18.9, 4.2, 160], ['park', -25.2, 3.6, 20], ['park', -31.6, 3.4, 70], ['park', -24.1, 4.6, 130]]; // the last number: standing on a post
 
+/** one small thing of each kind, for the shaders */
+export const lifeSamples = ctx => [flockMesh(ctx), mistMesh(ctx, () => -30), lightPoints(ctx, [[0, 0, 0, 1, 1]]), streaks(ctx, [[0, 0, 0, 1, 1]]), sparks(ctx, [[0, 0, 0]])];
+
 export function* createLife(ctx, group, stops, gauge, glow, height) {
   const by = Object.fromEntries(stops.map(s => [s.id, s])), city = ctx.materials.city, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
   const boats = []; for (const k of [0, 1]) { yield; const L = BOATS.filter(b => b[4] === k).map(b => { const s = by[b[0]], [x, z] = s.at(b[1], b[2]); return { x, z, a: s.a + b[3] * Math.PI / 180, free: b[2] > 20, s: Math.abs(x * 7 + z) % 6 }; }), i = new THREE.InstancedMesh(boatShape(k), city, L.length); i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 3).fill(1), 3); L.forEach((b, n) => i.setColorAt(n, c.setHSL((b.s * .37) % 1, .10, .86))); i.userData.list = L; i.name = 'boats'; i.castShadow = i.receiveShadow = true; i.frustumCulled = false; i.layers.enable(MIRROR); group.add(i); boats.push(i); }

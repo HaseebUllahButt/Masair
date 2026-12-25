@@ -181,7 +181,8 @@ rest is needed. The night versions of road, paving, city, trees and people are m
 (src/look/versions.js), and so are the other sky and the lamp pools. Many drivers finish a shader only at its first draw
 (100 to 400 ms on a first visit). So everything that was made is also drawn once with nothing painted, while a menu is open
 or the bike stands: all things and their shadows (`cold` in shaders.js, `first` in versions.js) and the other time of day.
-Things that come later in the ride give small samples of their materials (`shaders.later`, for example `yardSample`).
+Things that come later in the ride give small samples of their materials (`shaders.later`: `yardSample`, lake/samples.js). On a first visit day and night are ready after
+4.5 s of menu, the later things after 10 s. Whoever rides earlier may see single stops of 0.1 to 0.3 s, once.
 `tools/beat.mjs --first --menu=6` rides like a computer that never saw the game, and names each first draw (`--query=draws=1`).
 
 Tests: `tools/beat.mjs` (a real ride under load: every late picture with its cause), `tools/mini.mjs` (a small scene, seconds), `tools/same.mjs` (the real game, both ways, point for point, also

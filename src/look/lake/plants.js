@@ -39,7 +39,7 @@ export function* shapes() {
 }
 const BLOOM = [[.90, .84, .72], [.86, .62, .10], [.62, .16, .30], [.46, .30, .66], [.86, .33, .10]];
 
-function material(ctx) {
+export function material(ctx) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .9, metalness: 0 }); m.name = 'plants';
   m.onBeforeCompile = s => { s.uniforms.time = ctx.uniforms.time;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float sway; uniform float time; varying float vUp;')

@@ -21,15 +21,20 @@ function* normals(g) {
   g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); yield;
 }
 
+export function farMaterial(view) {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = s => { s.uniforms.rimAt = { value: view * .86 };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform float rimAt;').replace('#include <clipping_planes_fragment>', 'if ( distance( vAt.xz, cameraPosition.xz ) < rimAt ) discard;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= 1.9;'); };
+  return mat;
+}
+
 export function* createFarLand(ctx, group, gauge) {
   const T = ctx.terrain, st = 48, x0 = 2600, z0 = -14900, nx = 146, nz = 118, view = ctx.quality.view, pos = [], col = [], idx = [], c = new THREE.Color(), at = new Int32Array(nx * nz).fill(-1);
   for (let j = 0; j < nz; j++, yield) for (let i = 0; i < nx; i++) { const x = x0 + i * st, z = z0 + j * st, y = T.height(x, z); at[j * nx + i] = pos.length / 3; pos.push(x, y < LEVEL - .5 && gauge(x, z) < 6 ? LEVEL - 4 : y - 1.4, z);
     const a = value(x / 210, z / 210), b = value(x / 90 + 9, z / 90); c.setRGB(.075 + .05 * a + .03 * b, .115 + .035 * b, .040 + .012 * a); col.push(c.r, c.g, c.b); }
   for (let j = 0; j < nz - 1; j++, yield) for (let i = 0; i < nx - 1; i++) { const a = at[j * nx + i], b = a + 1, d = a + nx, e = d + 1; if ([a, b, d, e].every(k => pos[k * 3 + 1] < LEVEL - 3)) continue; idx.push(a, d, b, b, d, e); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); yield* normals(g);
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = s => { s.uniforms.rimAt = { value: view * .86 };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform float rimAt;').replace('#include <clipping_planes_fragment>', 'if ( distance( vAt.xz, cameraPosition.xz ) < rimAt ) discard;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= 1.9;'); };
+  const mat = farMaterial(view);
   const m = new THREE.Mesh(g, mat); m.name = 'far land'; m.userData.background = true; m.frustumCulled = false; m.layers.enable(MIRROR); m.receiveShadow = false; group.add(m); return m;
 }
 
