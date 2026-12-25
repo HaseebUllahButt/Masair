@@ -1,6 +1,7 @@
 // Builds the ground of one 256 m map chunk: asphalt, lane marks data, kerbs, pavements, median, ramps
 // with walls and parapets, flyover undersides and piers, underpass walls, and the land in between.
 import { smooth, Blocks } from './net.js';
+import { turns, openingAt } from './turns.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 // surface layers in the shared texture stack (see look/ground.js)
@@ -40,12 +41,29 @@ export function buildChunk(id, net, near, route) {
   const sky = (x, y, z) => { const m = net.metroNear(x, z); return blocks.sky(x, y + 0.3, z) * (m.y > y + 3 ? 1 - 0.34 * Math.exp(-((m.d / 8.5) ** 2)) : 1); };
   const lidAt = o => o.e < -4 && net.covers(o.rib.route === 1 ? route.north : route.south).some(c => o.s >= c[0] - 2 && o.s <= c[1] + 2);
   let hasRoute = false;
+  const localTurns=turns.filter(t=>Math.abs(t.x-x0-S/2)<S/2+48 && Math.abs(t.z-z0-S/2)<S/2+48);
+  // A broad slip lane can span up to 30 m between roads of different heights.
+  // Let the two road edges set the crossfall, even where the land is higher.
+  function underTurn(x,z,y,pad,depth){
+    for(const t of localTurns){
+      const u=x-t.x,v=z-t.z;
+      if(Math.abs(u)>32||Math.abs(v)>32)continue;
+      const dx=t.south.x-t.north.x,dz=t.south.z-t.north.z,L=Math.hypot(dx,dz);
+      const across=(u*dx+v*dz)/L;
+      if(Math.abs(across)>L/2+pad||Math.abs(u*dz-v*dx)>L*(t.width/2+pad))continue;
+      const a=net.near(x,z,r=>r===net.route[0]),b=net.near(x,z,r=>r===net.route[1]);
+      if(!a||!b||Math.abs(b.y-a.y)>1.4)continue;
+      const f=clamp(a.e/Math.max(.1,a.e+b.e),0,1);
+      y=Math.min(y,a.y+(b.y-a.y)*f-depth);
+    }
+    return y;
+  }
 
   // Both carriageways use the same median. Look beyond the chunk boundary
   // for a continuous run of six two-metre panels before placing either kerb.
   const passing=new Map(), runs=new Map();
   function clearRow(s){
-    if(s<0||s>route.north.length)return false;
+    if(s<0||s>route.north.length||openingAt('north',s,.1))return false;
     if(passing.has(s))return passing.get(s);
     const p=route.north.at(s),x=p.x+p.rx*p.w/2,z=p.z+p.rz*p.w/2;
     const q=net.near(x,z,r=>r===net.route[1]);
@@ -63,6 +81,7 @@ export function buildChunk(id, net, near, route) {
   }
   function raisedPanel(s){
     if(runs.has(s))return runs.get(s);
+    if(openingAt('north',s+1))return false;
     let length=0;
     if(clearRow(s)&&clearRow(s+2)){
       length=2;
@@ -112,6 +131,7 @@ export function buildChunk(id, net, near, route) {
         const station=rib.route===1?s:2*Math.round(q.i+q.t);
         E.open=raisedPanel(station-2)&&raisedPanel(station)?0:1;
       }
+      if(sg===1 && localTurns.length && openingAt(P.tag,s,-1))E.open=1;
       E.k = E.mode === 'median' && E.gap < 0.7 ? 0 : 1 - Math.min(1, E.open * 1.01);
       return E;
     };
@@ -139,7 +159,21 @@ export function buildChunk(id, net, near, route) {
     }
   }
 
+  // Extend a few centimetres under the south edge to cover bends between samples.
+  function crossing(o,E,sk){
+    const q=net.near(E.x,E.z,r=>r===net.route[1]);
+    const p=route.south.at((q.i+q.t)*2);
+    const row=(x,y,z,l)=>road.r(x,y,z,0,1,0,l,o.s,1,1,1,1,sk,4);
+    return [row(E.x,o.p.y,E.z,0),row(p.x+p.rx*(p.w/2-.09),p.y-.002,p.z+p.rz*(p.w/2-.09),1)];
+  }
   function edge(a, b, A, B, sa, sb) {
+    if(A.sg===1 && localTurns.length && openingAt(a.rib.id,a.s+1,a.rib.route===1?0:-1)){
+      if(a.rib.route===1){
+        const [u,v]=crossing(a,A,sa),[w,x]=crossing(b,B,sb);
+        road.q(u,v,x,w);
+      }
+      return;
+    }
     if (A.open > 0 && B.open > 0 && A.mode === "kerb" && B.mode === "kerb") { // asphalt runs on under the joining road, so no strip of earth shows between them
       const v = (o, E, d, sk) => road.r(E.x + E.ox * d, o.p.y - .008 + (net.land(E.x+E.ox*d,E.z+E.oz*d)-o.p.y)*smooth(2,5,d), E.z + E.oz * d, 0, 1, 0, o.hw - 1.6, o.s, o.hw, 1, 0, 0, sk, 4), w = E => (net.onOther(E.x + E.ox * 3, E.z + E.oz * 3, T.height(E.x, E.z), null, 0.5, 3) ? 3 : 1.3); road.q(v(a, A, -0.1, sa), v(a, A, w(A), sa), v(b, B, w(B), sb), v(b, B, -0.1, sb));
     }
@@ -205,9 +239,19 @@ export function buildChunk(id, net, near, route) {
     }
     for(const [o,E,sign,sk] of [[a,A,-1,sa],[b,B,1,sb]]){
       if(raisedPanel(a.s+sign*2))continue;
-      const end=(t,h)=>v(o,...mid(o,E,t,h),sign*o.p.dx,0,sign*o.p.dz,COL.kerb,sk,E.gap*t,h,0,KERB);
-      const inset=.04/E.gap;
-      hard.q(end(inset,-.04),end(1-inset,-.04),end(1-inset,.20),end(inset,.20));
+      // Rounded black-and-yellow noses at the ends of the planted island.
+      const radius=Math.min(.55,(E.gap-.10)/2);
+      const cap=(i,h,top)=>{
+        const angle=Math.PI*i/10,t=.5-(.5-.05/E.gap)*Math.cos(angle);
+        const [x,y,z]=mid(o,E,t,h),u=sign*Math.sin(angle),w=-Math.cos(angle);
+        return v(o,x+u*radius*o.p.dx,y,z+u*radius*o.p.dz,top?0:u*o.p.dx+w*E.ox,
+          top?1:0,top?0:u*o.p.dz+w*E.oz,COL.kerb,sk,E.gap*t,h,0,KERB);
+      };
+      const centre=v(o,...mid(o,E,.5,.20),0,1,0,COL.kerb,sk,E.gap/2,.2,0,KERB);
+      for(let i=0;i<10;i++){
+        hard.q(cap(i,-.04),cap(i+1,-.04),cap(i+1,.20),cap(i,.20));
+        hard.t(centre,cap(i,.20,true),cap(i+1,.20,true));
+      }
     }
     const soil = a.e < 1 && a.e > -1 && A.gap > 1.6, ts = [0.24 / Math.max(A.gap, 0.5), 0.3, 0.7, 1 - 0.24 / Math.max(A.gap, 0.5)], tb = [0.24 / Math.max(B.gap, 0.5), 0.3, 0.7, 1 - 0.24 / Math.max(B.gap, 0.5)];
     for (let i = 0; i < 3; i++) {
@@ -219,6 +263,7 @@ export function buildChunk(id, net, near, route) {
     // things standing on the median
     const start=mid(a,A,.5,HA),end=mid(b,B,.5,HB);
     const step = Math.round(a.s / 2), [mx,my,mz]=start.map((v,i)=>(v+end[i])/2), rot = Math.atan2(a.p.dx, a.p.dz), clear = A.k > 0.9 && B.k > 0.9 && A.gap > 1.0;
+    if(localTurns.length && openingAt('north',a.s+1,-2.6))return;
     // Test the whole four-metre panel, including leaves and both ends.
     if (clear && Math.min(A.gap,B.gap)>1.65 && Math.abs(A.dy)<.32 && Math.abs(B.dy)<.32 && Math.abs(a.p.k)<.035) {
       for(const u of [-2.1,-1,0,1,2.1]){
@@ -298,6 +343,7 @@ export function buildChunk(id, net, near, route) {
       }
       // Keep the outer edge of the long lake slip lane under the main crown.
       if (r.id.startsWith?.("lake-844101753-") && join && join.e < 1.8 && Math.abs(y-join.y)<1.5) y=Math.min(y,join.y-.015);
+      if(localTurns.length && join?.side>0 && Math.abs(join.y-y)<1.5)y=underTurn(x,z,y,1.5,.018);
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, 0, 0, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
     }); out.ys = ys; return out;
   }
@@ -329,7 +375,10 @@ export function buildChunk(id, net, near, route) {
   // ---------- the land ----------
   let walls = hard.i.length; // everything before this casts a shadow, the flat land after it does not
   const fine = (T.fine ?? []).some(f => x0 < f.x0 + (f.nx - 1) * f.step && x0 + S > f.x0 && z0 < f.z0 + (f.nz - 1) * f.step && z0 + S > f.z0), N = fine ? 128 : hasRoute ? 64 : 16, st = S / N, cutAt = new Uint8Array((N + 1) * (N + 1)), idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
-  for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) Y[(j + 1) * (N + 3) + i + 1] = net.floor(x0 + i * st, z0 + j * st);
+  for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) {
+    const x=x0+i*st,z=z0+j*st,y=net.floor(x,z);
+    Y[(j+1)*(N+3)+i+1]=localTurns.length?underTurn(x,z,y,st*1.45,.24):y;
+  }
   const parks = near.flatMap(c => c.areas).filter(a => a.poly && /park|garden|grass|cemet|grave|pitch|playground|recreation|wood|forest|golf|scrub/.test(a.kind));
   const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
