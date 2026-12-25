@@ -4,6 +4,8 @@
 // drawn. This file sends just these. Everything else, and the first draw of every material, goes three's own way.
 // The picture is the same, point for point (test: tools/same.mjs). ?lane=0 turns it off.
 
+import { fixedSlots } from './slots.js';
+
 /** renderer: a THREE.WebGLRenderer. Call it once, before the first picture */
 export function shortLane(renderer) {
   if (typeof location !== 'undefined' && /[?&]lane=0/.test(location.search)) return null;
@@ -13,7 +15,7 @@ export function shortLane(renderer) {
   gl.bindVertexArray = v => { bound = theirs = v; bind(v); };
   // a place changes with every draw: send it without three's comparison, and spoil three's memory of it so that its own way sends it again
   const f16 = new Float32Array(16), place = (u, m) => { const e = m.elements; for (let i = 0; i < 16; i++) f16[i] = e[i]; u.cache[0] = NaN; gl.uniformMatrix4fv(u.addr, false, f16); };
-  const stats = { on: true, short: 0, long: 0, empty: 0 };
+  const slots = fixedSlots(renderer), stats = { slots, on: true, short: 0, long: 0, empty: 0 };
   // what the last draw left on the card
   let frame = -1, cam = null, mat = null, version = -1, side = -1, kind = -1, lit = false, turned = false, prog = null, view = null, normal = null, model = null, more = 0;
 
@@ -50,9 +52,9 @@ export function shortLane(renderer) {
         return;
       }
     }
-    if (bound !== theirs) { bind(theirs); bound = theirs; } stats.long++;
+    if (bound !== theirs) { bind(theirs); bound = theirs; } stats.long++; if (slots) slots.draw++;
     slow.call(renderer, camera, scene, g, material, object, group);
-    cam = camera; mat = material; version = material.version; side = material.side; kind = material.wireframe || group !== null ? -1 : k; lit = object.receiveShadow; frame = info.render.frame; if (kind < 0) return;
+    cam = camera; mat = material; version = material.version; side = material.side; kind = material.wireframe || group !== null ? -1 : k; lit = object.receiveShadow; frame = info.render.frame; if (slots) { const p = props.get(material).currentProgram; if (p) slots.take(p); } if (kind < 0) return;
     turned = object.matrixWorld.determinantAffine() < 0; more = extra(g); const p = props.get(material).currentProgram; if (p !== prog || !view) { prog = p; const u = p.getUniforms().map; view = u.modelViewMatrix; normal = u.normalMatrix; model = u.modelMatrix; }
     if (range.start < (g.index ?? g.attributes.position).count && known(holder, object, g) === null) learn(holder, object, g);
   };
