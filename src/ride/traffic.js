@@ -22,7 +22,7 @@ export async function createTraffic(ctx, { ride, route }) {
   const sourceCars=await ctx.cars, rest = sourceCars && ctx.carsLater; ctx.later = !!rest;
   if(sourceCars)ctx.prepared=unpackCars(sourceCars);
   const ids = rest ? all.filter(id => ctx.prepared.has(id)) : all; // the others follow: more()
-  const fleet = new Fleet(ctx, ids, 110 + crossingCount + (ctx.town ? 34 : 0)); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
+  const fleet = new Fleet(ctx, ids, 110 + crossingCount + (ctx.town ? 46 : 0)); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
   const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.use(ids, ctx.time?.id === 'night'); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
   const crash = new Crash(ctx, ride, null), flow = new Flow(ride);
   const solid = ({id,key,model,sameShape}, prepared) => {
