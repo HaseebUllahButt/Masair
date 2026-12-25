@@ -11,25 +11,27 @@ export const atNight = (level, kind = 0) => 256 + (Math.max(1, Math.min(15, Math
 export const chance = (x, y, z) => { const s = Math.sin(Math.round(x * 2) * 12.99 + Math.round(y * 2) * 78.23 + Math.round(z * 2) * 37.72) * 43758.55; return s - Math.floor(s); };
 
 export class Mesh {
-  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; }
+  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; this.off = 0; }
   /** a soft pool of light on the ground: colour as 0xrrggbb, power about 0.5 for a shop, radius in metres */
-  light(x, y, z, c, power, radius) { const f = i => ((c >> i & 255) / 255) ** 2.2 * power; this.lights.push(x, y, z, f(16), f(8), f(0), radius); }
+  light(x, y, z, c, power, radius) { if (this.off) return; const f = i => ((c >> i & 255) / 255) ** 2.2 * power; this.lights.push(x, y, z, f(16), f(8), f(0), radius); }
   /** what fn draws throws no shadow: flat pictures, room insides, thin rails */
   hush(fn) { this.quiet++; fn(); this.quiet--; }
   /** small parts that only matter within some 35 m: they are left out of the draw further away */
   fine(fn) { this.small++; fn(); this.small--; }
+  /** fn makes all its choices but draws nothing: so the simpler form of a building stays the same building */
+  ghost(fn) { this.off++; fn(); this.off--; }
   room(n) {
     const g = (T, k, o) => { const a = new T(n * k); if (o) a.set(o); return a; };
     this.pos = g(Float32Array, 3, this.pos); this.nor = g(Int8Array, 4, this.nor); this.uv = g(Float32Array, 2, this.uv); this.col = g(Uint8Array, 4, this.col); this.aux = g(Uint8Array, 4, this.aux); this.cap = n;
   }
   v(x, y, z, nx, ny, nz, u, v, c, ao, layer, sign = 0, glow = 0, sway = 0) {
-    if (this.n === this.cap) this.room(this.cap * 2);
+    if (this.off) return 0; if (this.n === this.cap) this.room(this.cap * 2);
     const i = this.n++, p = i * 3, q = i * 4;
     this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z; this.nor[q] = nx * 127; this.nor[q + 1] = ny * 127; this.nor[q + 2] = nz * 127; this.uv[i * 2] = u; this.uv[i * 2 + 1] = v;
     this.col[q] = c >> 16; this.col[q + 1] = c >> 8 & 255; this.col[q + 2] = c & 255; this.col[q + 3] = ao < 0 ? 0 : ao > 1 ? 255 : ao * 255;
     this.aux[q] = layer; this.aux[q + 1] = sign; this.aux[q + 2] = this.raw ? glow : glow < 256 ? glow >> 1 : glow - 128; this.aux[q + 3] = sway; return i;
   }
-  tri(a, b, c) { if (this.small) { this.tiny.push(a, b, c); return; } if (this.quiet) { this.soft.push(a, b, c); return; } if (this.t + 3 > this.idx.length) { const o = this.idx; this.idx = new Uint32Array(o.length * 2); this.idx.set(o); } this.idx[this.t++] = a; this.idx[this.t++] = b; this.idx[this.t++] = c; }
+  tri(a, b, c) { if (this.off) return; if (this.small) { this.tiny.push(a, b, c); return; } if (this.quiet) { this.soft.push(a, b, c); return; } if (this.t + 3 > this.idx.length) { const o = this.idx; this.idx = new Uint32Array(o.length * 2); this.idx.set(o); } this.idx[this.t++] = a; this.idx[this.t++] = b; this.idx[this.t++] = c; }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   /** four corners, counter-clockwise from outside, uvs [u,v] each, shade per corner */
   face(P, UV, c, ao, layer, sign = 0, glow = 0, sway = 0) {
