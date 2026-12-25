@@ -10,7 +10,7 @@ import { drawItem } from './roadside.js';
 import { PARKED } from './layout.js';
 
 /** stretches of Murree Road that are finished and looked at, in metres going north. Outside them nothing of this file is planned */
-export const DONE = [[0, 800], [5500, 7200]];
+export const DONE = [[0, 4400], [5200, 9400]];
 const REAL = 72, REACH = 262, SLOT = 12, TILE = 98, NEAR_MAIN = 20; // metres: houses nearer than REAL come from the house builder of the city; how far behind the road, one house along a side road, one square of free ground, kept free beside Murree Road
 const OPEN = /park|garden|cemet|pitch|grass|wood|forest|scrub|water|dam|parking|fuel|station|railway|stadium/; // ground of the map that stays as it is
 /** ground without houses that pictures from above show, as a line and its half width. Read by eye, good to about 15 m */
@@ -75,7 +75,7 @@ export function planSides(w) {
   // a new 64 m piece would be one more draw. So where the street has no piece of its own, a thing goes into the 256 m piece of the far houses
   // And a street piece with shops is dear: if it grows wider, it is drawn also when its shops are out of the picture. So there a thing must stand inside the box that the shops fill already
   const box64 = new Map(); for (const [id, c] of w.cells) { if (!c.plots.length && !c.items.length && !c.floor.length) continue; const b = [1e9, 1e9, -1e9, -1e9], add = (x, z, r) => { b[0] = Math.min(b[0], x - r); b[1] = Math.min(b[1], z - r); b[2] = Math.max(b[2], x + r); b[3] = Math.max(b[3], z + r); }; if (!c.plots.length) add(0, 0, 1e6);
-    for (const p of c.plots) for (const q of p.poly) add(...q, -1.2); for (const i of c.items) if (!PARKED.includes(i.t)) add(i.x, i.z, .3); for (const f of c.floor) { for (const q of f.lane ?? f.yard ?? f.p?.poly ?? []) add(...q, -1.2); if (f.x !== undefined) add(f.x, f.z, 1); } box64.set(id, b); }
+    for (const p of c.plots) for (const q of p.poly) add(...q, 0); for (const i of c.items) if (!PARKED.includes(i.t)) add(i.x, i.z, .3); for (const f of c.floor) { for (const q of f.lane ?? f.yard ?? f.p?.poly ?? []) add(...q, 0); if (f.x !== undefined) add(f.x, f.z, 1); } if (c.plots.length) { b[0]++; b[1]++; b[2]--; b[3]--; } box64.set(id, b); }
   const here64 = (x, z, r = 1) => { const b = box64.get(Math.floor(x / 64) + '_' + Math.floor(z / 64)); return !!b && x - r > b[0] && x + r < b[2] && z - r > b[1] && z + r < b[3]; }, behind = {}, close = []; // outlines near the road become houses of ours, the others stay boxes
   const yard = [], wait = [], put_ = (x, z, o) => { if (here64(x, z, Math.max(o.w ?? 4.4, o.d ?? 0) / 2)) (w.cell(x, z).back ??= []).push(o); else { const q = main(x, z).p; if (q) { const l = Math.hypot(q[0] - x, q[1] - z) || 1; o.to = [(q[0] - x) / l, (q[1] - z) / l]; if (l < 30) o.close = 1; } (behind[home(x, z)] ??= []).push(o); } return true; }, note = (x, z, o) => { if (/[hpw]/.test(o.k)) wait.push([x, z, o]); else put_(x, z, o); return true; }; // houses and walls wait for the test at the end: can anybody see them?
   /** a loose thing of the street. Outside the boxes it goes to the far piece too; parked vehicles have their own drawing */
@@ -169,7 +169,8 @@ export function planSides(w) {
     x0 = Math.floor(x0 / C) * C; z0 = Math.floor(z0 / C) * C; const nx = Math.ceil((x1 - x0) / C) + 1, nz = Math.ceil((z1 - z0) / C) + 1, top = new Float32Array(Math.max(1, nx * nz)).fill(-1e4);
     for (const c of tall_) { let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const p of c.poly) { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); b0 = Math.min(b0, p[1]); b1 = Math.max(b1, p[1]); } for (let i = Math.floor((a0 - x0) / C); i <= (a1 - x0) / C; i++) for (let j = Math.floor((b0 - z0) / C); j <= (b1 - z0) / C; j++) { const k = j * nx + i, h = c.y1 - 5.6; if (h > top[k] && inside(c.poly, x0 + (i + .5) * C, z0 + (j + .5) * C)) top[k] = h; } }
     const visible = (x, z, y, r) => { for (const [px, pz, , , eye] of main.round(x, z)) { const D = Math.hypot(x - px, z - pz); if (D < 34) return true; const ux = (x - px) / D, uz = (z - pz) / D, a = (y - eye) / D; for (const v of [0, r, -r]) { let hid = false; const fx = ux - uz * v / D, fz = uz + ux * v / D; for (let t = Math.max(12, D - 190 + (D % 5)); t < D - r - 5; t += 5) { const i = (px + fx * t - x0) / C | 0, j = (pz + fz * t - z0) / C | 0; if (i >= 0 && j >= 0 && i < nx && j < nz && (top[j * nx + i] - eye) / t > a) { hid = true; break; } } if (!hid) return true; } } return false; };
-    for (const [x, z, o] of wait) if (visible(x, z, o.y + o.h + (o.k === 'w' ? 0 : 1), o.k === 'w' ? 3 : 6)) put_(x, z, o);
+    const alone = o => { const q = c => c.own !== o.own && (c.tag === 'back' || c.tag === 'plot') && c.y1 - c.y0 > 2; for (const u of [-9, -4, -.8, o.w + .8, o.w + 4, o.w + 9]) for (const v of [-4, 0, 4]) if (claims.at(o.x + o.rx * u - o.rz * v, o.z + o.rz * u + o.rx * v, q)) return false; return true; }; // one short wall in open land looks forgotten
+    for (const [x, z, o] of wait) if (!(o.k === 'w' && o.w < 16 && alone(o)) && visible(x, z, o.y + o.h + (o.k === 'w' ? 0 : 1), o.k === 'w' ? 3 : 6)) put_(x, z, o);
     for (const t of yard) if (visible(t[1], t[2], land(t[1], t[2]) + 7 * t[3], 3)) tree(...t);
     for (const b of w.buildings) if (b.dist >= 75 && b.dist < 260 && !b.gone && done(b.x, b.z)) { let r = 0; const [x, z] = centre(b.poly); for (const p of b.poly) r = Math.max(r, Math.hypot(p[0] - x, p[1] - z)); if (r < 24 && !visible(x, z, land(x, z) + b.h + 2.5, r)) b.gone = true; } }
   planSides.ms = performance.now() - t0; planSides.last = behind; return behind;
@@ -185,7 +186,7 @@ function house(mesh, b, lod, e) {
   if (b.to) return plain(F, b, W, R, brick, glazed, body, trim, n);
   W.forEach(([f, l], i) => {
     if (e.low && i === 2 || b.to && f.nx * b.to[0] + f.nz * b.to[1] < -.35) return; f.wall(0, l, -b.dig, .5, .0, m(L.CONCRETE, 0x9c9388), .5, .7);
-    const blank = brick && i !== 0 && R.is(.6), nb = Math.max(1, Math.round(l / n)); // many side walls are bare brick
+    const blank = brick && i !== 0 && R.is(.2), nb = Math.max(1, Math.round(l / n)); // many side walls are bare brick
     if (blank || brick && i) f.wall(0, l, .5, h, 0, body, .75, 1, body.l === L.STAIN ? [l / 4, 1] : undefined); else f.wall(0, l, .5, h, 0, glazed, .75, 1, [nb, lv]);
     if (lod === 0 && brick && !blank && i) mesh.hush(() => { for (let v = 0; v < lv; v++) for (let k = 0; k < nb; k++) { const u = (k + .5) * l / nb; f.wall(u - .62, u + .62, .5 + v * (h - .5) / lv + .95, .5 + v * (h - .5) / lv + 2.15, -.0, m(L.WINDOW, 0xffffff), .9, .95, [1, 1]); } });
   });
@@ -201,14 +202,14 @@ function house(mesh, b, lod, e) {
 const md = b => last?.(b.x, b.z).d ?? 1e9;
 /** the form in the far pieces: the walls that look towards the road, a roof, and one thing on it. About 20 triangles */
 function plain(F, b, W, R, brick, glazed, body, trim, n) {
-  const { w, d, h, lv } = b; W.forEach(([f, l], i) => { if (f.nx * b.to[0] + f.nz * b.to[1] < -.35) return; const raw = brick && i; f.wall(0, l, -b.dig, h, 0, raw ? body : glazed, .7, 1, raw ? undefined : [Math.max(1, Math.round(l / n)), lv]); f.wall(0, l, h, h + .85, 0, trim); });
+  const { w, d, h, lv } = b, far = md(b) > 130; W.forEach(([f, l], i) => { if (f.nx * b.to[0] + f.nz * b.to[1] < -.35) return; const raw = brick && i && far; f.wall(0, l, -b.dig, h, 0, raw ? body : glazed, .7, 1, raw ? undefined : [Math.max(1, Math.round(l / n)), lv]); f.wall(0, l, h, h + .85, 0, trim); });
   roofOf(F, w, d, h, m(L.CONCRETE, 0xa39a8d)); const u = R.in(-w / 2 + 1.6, w / 2 - 1.6), v = R.in(-d / 2 + 1.6, d / 2 - 1.6);
   if (md(b) < 130) { const [f, l] = W[0]; if (f.nx * b.to[0] + f.nz * b.to[1] > -.35) f.wall(l * .1, l * .1 + 2, .05, 2.4, .02, m(L.SHUTTER, R.of([0x3f5f4e, 0x5a4a40, 0x47617c, 0x7d3a30, 0x8d9294])), .8, .8); }
   if (R.is(.45)) F.box(u - 1.4, u + 1.4, h, h + 2.3, v - 1.2, v + 1.2, trim, 'u', 1, .8); else if (R.is(.8)) F.box(u - .55, u + .55, h + .5, h + 2, v - .55, v + .55, m(L.METAL, R.of([0x2f5f9e, 0x1f1f22, 0x1f1f22, 0xb9b2a6])), 'u');
 }
 
 function wall(mesh, b, lod) {
-  const F = new Frame(mesh, b.x, b.y, b.z, b.rx, b.rz), R = dice('wall' + b.own), l = b.w, h = b.h, t = [m(L.PLASTER, 0xc6b89f), m(L.BRICK, 0xa8705a), m(L.CONCRETE, 0xaea698)][b.sort];
+  const F = new Frame(mesh, b.x, b.y, b.z, b.rx, b.rz), R = dice('wall' + b.own), l = b.w, h = b.h, t = [m(L.PLASTER, 0xc6b89f), m(L.BRICK, 0xa8705a), m(L.PLASTER, 0xb1aba0)][b.sort];
   F.box(0, l, -.6, h, -.1, .1, t, 'lru', .98, .62); F.box(0, l, h, h + .1, -.15, .15, m(L.CONCRETE, 0xb4aca0), 'lr');
   if (!lod) { F.box(0, .32, -.6, h + .02, -.17, .17, m(L.CONCRETE, 0xa79f92), 'u', 1, .7); if (b.sort !== 1 && R.is(.3)) mesh.hush(() => { const u = R.in(.8, Math.max(.9, l - 3)); F.wall(u, Math.min(l - .1, u + 2.2), .8, 1.65, .112, m(L.POSTERS, 0xe9e2d2), .85, .9, [1.7, .75]); }); }
 }
