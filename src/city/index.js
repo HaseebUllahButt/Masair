@@ -49,18 +49,18 @@ export async function createCity(ctx) {
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }
   const cable = wireMaterial(ctx), lines = (await ask({ kind: 'wires' })).list.map(d => { const m = new THREE.Mesh(toGeometry(d.g), cable); m.position.set(...d.at); m.name = 'wires'; m.userData.kind = 'wires'; m.renderOrder = 2; m.geometry.boundingSphere.radius += 2; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; }), size = new THREE.Vector2();
-  const marks = await createLandmarks(ctx, group, plan.landmarks, view);
+  const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);
   const api = {
     landmarks: plan.landmarks,
     group, stats, material: mat, trees,
     update(pos, dt = .016, fwd) {
       const t0 = performance.now(), moving = prev.distanceToSquared(pos) > 1e-5; if (fwd) { ahead.set(fwd.x, 0, fwd.z).normalize(); if (prev.distanceToSquared(pos) > 100) dir.copy(ahead); else dir.lerp(ahead, .2).normalize(); } else if (prev.x < 1e8) { ahead.subVectors(pos, prev); ahead.y = 0; if (ahead.lengthSq() > 1e-4 && ahead.lengthSq() < 100) dir.lerp(ahead.normalize(), .1).normalize(); } prev.copy(pos); if (!ctx.uniforms?.time) mat.userData.uniforms.uTime.value += dt;
       const next = done[0], there = next && (!next[0].g || feed.step(next[0].g, moving ? MOVING : STANDING)); if (there) { done.shift(); next[1](next[0]); changed = true; sort(pos); } // at most one new piece per frame
-      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); } wants(pos); trees.update(pos, view, api.look ?? dir, api.look ? null : ctx.sunRig); life?.update(pos, dt, api.look ?? dir); marks.update(pos); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); }
+      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); } wants(pos); trees.update(pos, view, api.look ?? dir, api.look ? null : ctx.sunRig); life?.update(pos, dt, api.look ?? dir); marks.update(pos, next ? 0 : moving ? MOVING : STANDING); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); }
       const t = performance.now() - t0; stats.upload = t; stats.worst = Math.max(stats.worst, t); const c = changed; changed = false; return c;
     },
     /** true when everything near and the view in front is there */
-    ready(pos) { return !done.length && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > Math.min(view, 420) || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > 380 || c.mesh); },
+    ready(pos) { return !done.length && marks.ready(pos) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > Math.min(view, 420) || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > 380 || c.mesh); },
     dispose() { gone = true; worker.terminate(); feed.dispose(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
   };
   let life = null; try { const { createLife } = await import('./life.js'); if (!ctx.route) { const { buildRoute } = await import('../core/route.js'); ctx.route = buildRoute(await ctx.loadMap('route')); } life = await createLife(ctx, group, mat, toGeometry, plan.strips); api.life = life; group.userData.peopleNear = life.near; } catch (e) { console.error('city life', e); }
