@@ -18,7 +18,7 @@ export async function createGround(ctx) {
   worker.onerror = e => { console.error('ground worker', e.message); globalThis.rideLoad?.fail(); }; // during the start: load again
   // Build the grid once. Sort references to cells, never split ids or
   // allocate candidate pairs in the ride. The map has signed grid indices.
-  const grid = new Map(), wanted = [];
+  const grid = new Map(), wanted = []; let begun = !ctx.startReach; ctx.started?.then(() => setTimeout(() => { begun = true; }, 4000)); // what is asked for until then belongs to the start
   function cell(id) {
     const [i,j] = id.split('_').map(Number);
     const tile = { id, x: (i + .5) * S, z: (j + .5) * S, d: 0 };
@@ -53,7 +53,7 @@ export async function createGround(ctx) {
     while (next < wanted.length && busy < 3) {
       const tile = wanted[next++], id = tile.id;
       if (live.has(id)) continue;
-      live.set(id, {id, tile, done:false}); busy++; worker.postMessage(id);
+      live.set(id, {id, tile, done:false}); busy++; worker.postMessage([id, !begun]);
     }
     let added = false;
     while (pending || queue.length) {
@@ -89,6 +89,7 @@ export async function createGround(ctx) {
     }
     return added;
   }
-  const ready = () => wanted.length > 0 && wanted.every(t => live.get(t.id)?.done) || !ids.size;
+  /** is the ground there? reach: only within so many metres of the last place (the start) */
+  const ready = (reach = Infinity) => wanted.length > 0 && wanted.every(t => live.get(t.id)?.done || Math.sqrt(t.d) - S * .71 > reach) || !ids.size;
   return { group, live, update, ready, on: (k, f) => listeners[k].push(f), mats };
 }

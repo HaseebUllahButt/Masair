@@ -9,19 +9,19 @@ async function use(mode, work) {
   const db = await open();
   try { return await new Promise((ok, no) => { const t = db.transaction('parts', mode), q = work(t.objectStore('parts')); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error ?? Error('store')); }); } finally { db.close(); }
 }
-/** all vehicles in their order, or nothing when a part is missing */
-export async function readKept(build) {
-  if (!build) return null;
-  try {
-    const parts = (await use('readonly', s => s.getAll())).filter(p => p.build === build); if (!parts.length || parts.length !== parts[0].of) return null;
-    return parts.flatMap(p => p.cars).sort((a, b) => a.at - b.at);
-  } catch { return null; }
+const own = (build, group) => IDBKeyRange.bound(`${build} ${group} `, `${build} ${group} ~`);
+/** are both groups there, whole? */
+export async function hasKept(build) {
+  if (!build) return false;
+  try { const keys = await use('readonly', s => s.getAllKeys()), of = +(/of(\d+)/.exec(keys[0])?.[1] ?? 0), count = g => keys.filter(k => k.startsWith(`${build} ${g} `)).length; return of > 0 && count('first') === of && count('rest') === of; } catch { return false; }
 }
+/** the vehicles of one group in their order */
+export async function readKept(build, group) { return (await use('readonly', s => s.getAll(own(build, group)))).flat().sort((a, b) => a.at - b.at); }
 /** answers when the browser has its own copy, so that the lists may be sent away. saved: when it is on the disk */
-export async function keep(build, part, of, cars) {
+export async function keep(build, group, part, of, cars) {
   const none = { saved: Promise.resolve() }; if (!build) return none;
   try {
-    const db = await open(), t = db.transaction('parts', 'readwrite'); t.objectStore('parts').put({ build, of, cars }, `${build} ${part}/${of}`);
+    const db = await open(), t = db.transaction('parts', 'readwrite'); t.objectStore('parts').put(cars, `${build} ${group} ${part} of${of}`);
     return { saved: new Promise(ok => { t.oncomplete = t.onerror = t.onabort = () => { db.close(); ok(); }; }) };
   } catch { return none; } // the next start builds them again
 }

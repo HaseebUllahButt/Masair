@@ -45,6 +45,8 @@ export function shaderMaker(renderer, scene, camera) {
     begin() { open = true; watched = setInterval(() => want(scene), 60); want(scene); },
     /** all that stands in the scene now is ready */
     async done() { clearInterval(watched); want(scene); if (line.length || busy.length) await new Promise(ok => { waiting.push(ok); go(); }); },
+    /** a thing that comes later: want it, and wait until its shaders are there. Then its first picture costs nothing more */
+    async have(root) { want(root); if (line.length || busy.length) await new Promise(ok => { waiting.push(ok); go(); }); },
     get left() { return line.length + busy.length; },
   };
 }

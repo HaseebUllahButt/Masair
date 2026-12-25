@@ -40,10 +40,12 @@ export class Parked {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), im = x.createImageData(64, 64); for (let i = 0; i < 4096; i++) { const e = Math.max(0, 1 - Math.max(Math.abs((i % 64) / 31.5 - 1), Math.abs((i >> 6) / 31.5 - 1))), f = Math.min(1, e / .34); im.data[i * 4 + 3] = 255 * f * f * (3 - 2 * f); } x.putImageData(im, 0, 0);
     const b = this.shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x05060a, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 64); b.name = 'parked shade'; b.frustumCulled = false; b.renderOrder = 2; b.count = 0; b.visible = false; this.group.add(b);
   }
+  /** more kinds came into the batch of the traffic: the same lists, only the counts are copied */
+  follow() { const f = this.fleet; this.news = f.news; this.dirty = true; for (const [b, of] of [[this.body, f.body], [this.glass, f.glass]]) { b.geometry = of.geometry; for (const k of ['_geometryInfo', '_geometryCount', '_nextVertexStart', '_nextIndexStart', '_maxVertexCount', '_maxIndexCount']) b[k] = of[k]; } }
   free(c) { if (c.slot < 0) return; this.body.setVisibleAt(c.slot, false); this.glass.setVisibleAt(c.slot, false); this.slots.push(c.slot); c.slot = c.level = -1; }
   /** which form each one has now. True when one came or went, so the shadows are drawn again */
   update(p) {
-    if (!this.fleet) { if (!this.ctx.fleet?.body) return false; this.open(this.ctx.fleet); } if (!this.dirty && this.last.distanceToSquared(p) < 4) return false; this.dirty = false; this.last.copy(p); const { all } = this; all.length = 0; let news = false;
+    if (!this.fleet) { if (!this.ctx.fleet?.body) return false; this.open(this.ctx.fleet); } if (this.news !== this.fleet.news) this.follow(); if (!this.dirty && this.last.distanceToSquared(p) < 4) return false; this.dirty = false; this.last.copy(p); const { all } = this; all.length = 0; let news = false;
     for (const L of this.cells.values()) for (const c of L) { c.d = Math.hypot(c.x - p.x, c.z - p.z); if (c.d < this.end + (c.slot < 0 ? 0 : 15)) all.push(c); else if (c.slot >= 0) { this.free(c); } } all.sort((a, b) => a.d - b.d); while (all.length > this.max) this.free(all.pop());
     for (let i = 0; i < all.length; i++) {
       const c = all[i], k = this.fleet.kinds.get(c.id); if (!k) continue; const l = i < this.most && c.d < this.near + (c.level === 0 ? 2 : 0) ? 0 : c.d < this.mid + (c.level === 1 ? 5 : 0) ? 1 : 2;

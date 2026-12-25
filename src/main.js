@@ -20,6 +20,7 @@ import { RideRig } from './ride/camera.js';
 import { createHud } from './ride/hud.js';
 import { buildBike } from './ride/bike.js';
 import { createUi } from './ui/index.js';
+import { firstVisit, sharpen } from './core/pictures.js';
 import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
 
@@ -30,7 +31,7 @@ async function start() {
   const rhythm = pulse(); // before the work begins
   const mark = name => performance.mark('ride-'+name);
   // Workers and downloads first: they go on while the page makes the picture ready
-  const cars = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))).then(list => { mark('cars'); return list; }).catch(() => null);
+  const fleet = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))), cars = fleet && (test ? Promise.all([fleet.first, fleet.rest]).then(([a, b]) => a && b && [...a, ...b]) : fleet.first).then(list => { mark('cars'); return list; });
   const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()];
   for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
   const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas, true), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
@@ -40,7 +41,9 @@ async function start() {
   progress(10);
   const streamed = !q.has('shot') && !q.has('bare');
   const line = streamed ? metroStream(ctx) : null;
-  if (cars) ctx.cars = cars;
+  if (cars) { ctx.cars = cars; if (!test) ctx.carsLater = fleet.rest; }
+  if (!test && quality.level && firstVisit()) ctx.smallFirst = []; // small pictures first: core/pictures.js
+  ctx.startReach = test ? 0 : 170; // Ride can be pressed when all within so many metres is there. The far part follows at once, the nearest first
   ctx.startScreen = !test; // work that can wait until the rider looks at the start screen (ride/crash.js)
   ctx.sky.begun.then(() => { mark('sky'); ctx.shaders.begin(); }); // from here on every shader is made on the side, as soon as something needs it
   let started;
@@ -161,7 +164,7 @@ async function start() {
   }
   function checkStart() {
     const water = ride.pos.z > -8550 || !!ctx.lake;
-    const road = ground.ready(), streets = !city || city.ready(ride.pos);
+    const road = ground.ready(ctx.startReach || undefined), streets = !city || city.ready(ride.pos, ctx.startReach);
     if (!road || !streets || !water) {
       const n = (road ? 40 : 0) + (streets ? 35 : 0) + (water ? 20 : 0);
       progress(n, !road ? 'Loading the road' : !streets ? 'Loading shops' : 'Last touches');
@@ -190,7 +193,7 @@ async function start() {
   // load what is near before anything is shown
   // Count visible time only. A hidden tab can freeze between two timer ticks.
   // Keep shorter limits supplied by tools that jump to a different place.
-  const settle = async (ms = 240000, loading = false) => {
+  const settle = async (ms = 240000, loading = false, reach = 0) => {
     const limit = Math.min(ms, 240000);
     let elapsed = 0, last = performance.now(), hidden = document.hidden;
     let received = 0, pieces = 0, still = 0, shown = 80;
@@ -218,8 +221,8 @@ async function start() {
             progress(n, ground.ready() ? 'Loading shops' : 'Loading the road');
           }
         }
-        const ready = !added && ground.ready() && (city?.ready?.(ride.pos) ?? true);
-        still = ready ? still + 1 : 0;
+        const ready = (reach || !added) && ground.ready(reach || undefined) && (city?.ready?.(ride.pos, reach) ?? true);
+        still = ready ? still + (reach ? 4 : 1) : 0;
         if (still > 3) return true;
         await new Promise(r => setTimeout(r, 1));
       }
@@ -228,7 +231,7 @@ async function start() {
     }
   };
   progress(80);
-  window.__settled = await settle(240000, true);
+  window.__settled = await settle(240000, true, ctx.startReach);
   if (!window.__settled) throw Error('Scenery timeout');
   progress(90);
   if (!test) await new Promise(requestAnimationFrame);
@@ -247,7 +250,7 @@ async function start() {
   rig.onShift = () => audio.shift();
   if (!window.rideLoad.finish()) throw Error('Incomplete download');
   keep.onStop = () => audio.setMaster(0);
-  started();
+  started(); sharpen(ctx);
 
   const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await retryImport(() => import('./ride/tester.js'))).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
   let lifeAcc = 0; const idle = { steer: 0, throttle: 0, brake: 0.2 };

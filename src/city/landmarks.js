@@ -32,16 +32,16 @@ export async function createLandmarks(ctx, group, list, view, feed) {
   const far = (l,p) => Math.hypot(l.x-p.x,l.z-p.z);
   let started = !ctx.startPos;
   ctx.started?.then(()=>{ started=true; });
-  async function build(l) { const M = ctx.models?.[l.id]; if (!M) return; let g; try { g = ctx.placeModel ? await ctx.placeModel(l.id) : M.build(); } catch (e) { console.warn('landmark', l.id, e); return; } g.name = 'landmark ' + l.id; g.position.set(l.x, l.y, l.z); g.rotation.y = l.turn; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.visible = false; group.add(g); g.updateMatrixWorld(true); const parts = []; g.traverse(o => { if (o.isMesh) parts.push(o.geometry); }); all.push({ ...l, g, parts, sent: false }); }
+  async function build(l) { const M = ctx.models?.[l.id]; if (!M) return; let g; try { g = ctx.placeModel ? await ctx.placeModel(l.id) : M.build(); } catch (e) { console.warn('landmark', l.id, e); return; } g.name = 'landmark ' + l.id; g.position.set(l.x, l.y, l.z); g.rotation.y = l.turn; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.visible = false; group.add(g); g.updateMatrixWorld(true); const parts = []; g.traverse(o => { if (o.isMesh) parts.push(o.geometry); }); if (started) await ctx.shaders?.have(g); all.push({ ...l, g, parts, sent: false }); }
   const initial=[];
   for (const l of list) {
-    if (ctx.startPos && far(l,ctx.startPos)>view) pending.push(l);
+    if (ctx.startPos && far(l,ctx.startPos)>(ctx.startReach||view)) pending.push(l); // those come after the start, the nearest first
     else initial.push(build(l));
   }
   await Promise.all(initial);
   const floor = bases(ctx, group, list), bulbs = lamps(ctx, group, list); if (bulbs) bulbs.visible = false;
   let building=null, n = 0, x = 1e9, z = 1e9, next = null, first = all.length ? warm(ctx,all) : null;
-  return { list, ready: p => (!building || far(building,p)>view) && pending.every(l=>far(l,p)>view) && all.every(l => l.sent || far(l, p) > view), update(p, bytes) {
+  return { list, ready: (p, reach = view) => (!building || far(building,p)>reach) && pending.every(l=>far(l,p)>reach) && all.every(l => l.sent || far(l, p) > reach), update(p, bytes) {
     if (!building && pending.length && n%20===0) {
       pending.sort((a,b)=>far(a,p)-far(b,p));
       if (far(pending[0],p)<(started?view+900:view)) { // before the ride only what is in view: a test page never starts one

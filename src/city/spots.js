@@ -34,7 +34,7 @@ export function createSpots(ctx, group, list, view, level, { make, send, drop })
       return b && { k: b.k, go() { const { l, i } = b; l.busy[i] = 1; send({ kind: 'place', id: l.id, lod: i }, d => { l.busy[i] = 0; const m = l.form[i] = make(d); m.name = 'place ' + l.id; m.userData.kind = 'place'; if (m.isMesh && i === 2) m.castShadow = false; group.add(m); }); } }; },
     sort(p) { for (const l of all) { const d = off(l, p), keep = l.show >= 0 ? 8 : 0, w = d < NEAR + (l.show === 0 ? keep : 0) ? 0 : d < MID + (l.show === 1 ? keep : 0) ? 1 : 2, s = d > reach + 40 ? -1 : [w, ...(w === 0 ? [1, 2] : w === 1 ? [2, 0] : [1, 0])].find(i => l.form[i]) ?? -1; l.show = s;
       for (let i = 0; i < 3; i++) if (l.form[i]) { l.form[i].visible = i === s; if (d > limit[i] + [70, 120, 260][i]) { drop(l.form[i]); l.form[i] = null; } } if (s === 0) l.form[0].userData.detail?.(d < FINE); const lit = d < view; if (lit !== l.lit) { l.lit = lit; ctx.pools?.set('place ' + l.id, lit && l.lights.length ? l.lights : null); } } },
-    ready: p => all.every(l => { const d = off(l, p); return d > Math.min(view, 420) || l.form[d < NEAR ? 0 : d < MID ? 1 : 2]; }),
+    ready: (p, reach) => all.every(l => { const d = off(l, p); return d > reach || l.form[d < NEAR ? 0 : d < MID ? 1 : 2]; }),
     dispose() { for (const l of all) { l.form.forEach(drop); ctx.pools?.set('place ' + l.id, null); } },
   };
 }

@@ -6,7 +6,7 @@ import { clamp } from './handling.js';
 import { Crash } from './crash.js';
 import { Shape, Solid } from './solids.js';
 import { Drivers, KINDS, LEVELS, busStops, lanesOf } from './drivers.js';
-import { Fleet, fleetModels, unpackCars } from './fleet.js';
+import { Fleet, fleetModels, prepareKind, unpackCars } from './fleet.js';
 import { crossingCount, iqbalTraffic } from './iqbal.js';
 import { Flow } from './flow.js';
 import { buildEnds } from './ends.js';
@@ -15,21 +15,25 @@ const H = 1 / 40, KEY = 'pindi-traffic';
 
 export async function createTraffic(ctx, { ride, route }) {
   const M = ctx.models ?? {}, group = new THREE.Group(); group.name = 'traffic'; ctx.scene.add(group);
-  const roads = lanesOf(route), ids = Object.keys(KINDS).filter(id => M[id]);
-  const sourceCars=await ctx.cars;
+  const roads = lanesOf(route), all = Object.keys(KINDS).filter(id => M[id]);
+  const sourceCars=await ctx.cars, rest = sourceCars && ctx.carsLater; ctx.later = !!rest;
   if(sourceCars)ctx.prepared=unpackCars(sourceCars);
+  const ids = rest ? all.filter(id => ctx.prepared.has(id)) : all; // the others follow: more()
   const fleet = new Fleet(ctx, ids, 110 + crossingCount); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
   const drawCrossing = ids.length ? iqbalTraffic(fleet) : null;
   const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.use(ids, ctx.time?.id === 'night'); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
   const crash = new Crash(ctx, ride, null), flow = new Flow(ride);
-  for (const {id,key,model,sameShape} of fleetModels(ids,M)) {
-    const prepared = ctx.prepared?.get(key);
+  const solid = ({id,key,model,sameShape}, prepared) => {
     const name = 'car ' + key;
     if (prepared?.shape) crash.world.shapes.set(name, Object.setPrototypeOf(prepared.shape, Shape.prototype));
     const kind = fleet.kinds.get(key);
     kind.shape = sameShape ? fleet.kinds.get(id).shape : crash.world.shapeOf(name, model.build, { floor:true });
-  }
-  delete ctx.prepared; delete ctx.cars;
+  };
+  const models = fleetModels(all,M), late = []; for (const m of models) if (fleet.kinds.has(m.key)) solid(m, ctx.prepared?.get(m.key));
+  delete ctx.prepared; delete ctx.cars; delete ctx.carsLater; delete ctx.later;
+  rest?.then(cars => { const got = cars && unpackCars(cars); for (const m of models) if (!fleet.kinds.has(m.key)) late.push([m, got?.get(m.key)]); }).catch(e => console.error('more vehicles', e));
+  /** one more kind in each picture, then all of them may come. sizes is the list that drivers.js reads */
+  function more() { const [m, got] = late.shift(), kind = got?.kind ?? prepareKind(m.model, m.id); fleet.more(Object.assign(kind, { key: m.key })); sizes[m.key] = kind.size; solid(m, got); if (!late.length) { D.use(all, D.night); if (started && !D.staged && !globalThis.__game?.ui?.playing) { D.refill(110); D.flow(); for (const c of cars) if (!c.m) dress(c); } } }
   // the bus stops come with the map of each place
   ctx.loadMap?.('bus').then(all => { D.stops = busStops(route, all); }).catch(e => console.warn('no bus stops', e.message));
 
@@ -57,7 +61,7 @@ export async function createTraffic(ctx, { ride, route }) {
   }
   function rock(c, dt) { if (!(c.rx || c.rxV || c.rz || c.rzV)) return; c.rxV += (-c.rx * 95 - c.rxV * 4.2) * dt; c.rzV += (-c.rz * 80 - c.rzV * 3.8) * dt; c.rx = clamp(c.rx + c.rxV * dt, -0.12, 0.12); c.rz = clamp(c.rz + c.rzV * dt, -0.12, 0.12); if (Math.abs(c.rx) + Math.abs(c.rz) + Math.abs(c.rxV) * 0.1 + Math.abs(c.rzV) * 0.1 < 2e-4) c.rx = c.rz = c.rxV = c.rzV = 0; }
   function think() {
-    const night = ctx.time?.id === 'night'; if (night !== D.night) D.use(ids, night); // other vehicles at night
+    const night = ctx.time?.id === 'night'; if (night !== D.night) D.use(D.ids, night); // other vehicles at night
     const far = Math.hypot(ride.pos.x - at.x, ride.pos.z - at.z) > 30; at.x = ride.pos.x; at.z = ride.pos.z; D.locate(at.x, at.z, ride.v, ride.heading, far, ride.pos.y); D.blocks.length = 0;
     if (crash.falling) { for (const m of D.me) m.on = false; for (const b of crash.blocks) for (let i = 0; i < D.roads.length; i++) { const w = D.where(i, b.x, b.z, D.me[i].s); if (Math.abs(w.lat) < w.w / 2 + 1) D.blocks.push({ road: i, s: w.s, lat: w.lat }); } } D.step(H); for (const c of cars) if (!c.m) dress(c);
   }
@@ -88,7 +92,7 @@ export async function createTraffic(ctx, { ride, route }) {
     },
     /** place everything between the last two steps */
     update(dt, moving, s) {
-      if (!started) T.step(0, ride, true); const a = moving ? window.__game?.rig.alpha ?? 1 : 1, f = (acc - lastD * (1 - a)) / H, lamps = ctx.time?.lamps ?? 0, eye = ctx.camera?.position ?? ride.pos; let n = 0, g = 0, w = 0;
+      if (late.length) more(); if (!started) T.step(0, ride, true); const a = moving ? window.__game?.rig.alpha ?? 1 : 1, f = (acc - lastD * (1 - a)) / H, lamps = ctx.time?.lamps ?? 0, eye = ctx.camera?.position ?? ride.pos; let n = 0, g = 0, w = 0;
       const lay = (x, y, z, pitch, yaw, wd, l) => { if (n < N) { const e = m4.elements; turned(e, pitch, yaw, 0, x, y + 0.02, z); e[0] *= wd; e[1] *= wd; e[2] *= wd; e[8] *= l; e[9] *= l; e[10] *= l; blobs.setMatrixAt(n++, m4); } };
       if (crash.falling) crash.shade(lay); else if (s) lay(s.px, s.py, s.pz, s.pitch, -s.yaw - Math.PI / 2, 0.62, 2.0);
       for (const c of cars) { pose(c, f); c.d2 = (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2; }

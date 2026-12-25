@@ -85,11 +85,15 @@ export function unpackCars(cars){
   }));
 }
 
+// room for all kinds: points and corners of the bodies, then of the glass. The first kinds open the batch, the others come later into the same lists
+const ROOM = [208000, 480000, 15000, 15000];
+
 export class Fleet {
   constructor(ctx, ids, max = 110) {
     this.ctx = ctx; this.group = new THREE.Group(); this.group.name = 'vehicles'; this.kinds = new Map(); this.free = []; this.max = max; this.sort = [];
     const M = ctx.models ?? {}, all = [];
     for (const {id,key,model} of fleetModels(ids,M)) {
+      if (ctx.prepared && ctx.later && !ctx.prepared.has(key)) continue; // it comes a moment later: more()
       const k = ctx.prepared?.get(key)?.kind ?? prepareKind(model,id);
       this.kinds.set(key,k);
       all.push(k.near.body, k.mid.body, k.far.body);
@@ -97,12 +101,20 @@ export class Fleet {
     if (!all.length) return; const sum = (L, f) => L.reduce((a, g) => a + (g ? f(g) : 0), 0), G = [...this.kinds.values()].map(k => k.near.glass);
     this.data = new THREE.DataTexture(new Float32Array(ROW * max * 4), ROW, max, THREE.RGBAFormat, THREE.FloatType); this.data.needsUpdate = true; this.lamps = ctx.uniforms?.lamps ?? { value: 0 };
     const mat = this.material(false), clear = this.material(true);
-    this.body = new THREE.BatchedMesh(max, sum(all, g => g.attributes.position.count), sum(all, g => g.index.count), mat); this.glass = new THREE.BatchedMesh(max, Math.max(3, sum(G, g => g.attributes.position.count)), Math.max(3, sum(G, g => g.index.count)), clear);
+    const size = [sum(all, g => g.attributes.position.count), sum(all, g => g.index.count), Math.max(3, sum(G, g => g.attributes.position.count)), Math.max(3, sum(G, g => g.index.count))].map((n, i) => ctx.later ? Math.max(n, ROOM[i]) : n);
+    this.body = new THREE.BatchedMesh(max, size[0], size[1], mat); this.glass = new THREE.BatchedMesh(max, size[2], size[3], clear); this.news = 0;
     for (const b of [this.body, this.glass]) { b.sortObjects = b === this.glass; b.perObjectFrustumCulled = true; b.frustumCulled = false; b.layers.set(ctx.dynamicLayer); b.receiveShadow = b === this.body; b.castShadow = b === this.body; this.group.add(ownDepth(b)); } this.body.name = 'vehicles'; this.glass.name = 'vehicle glass'; this.glass._matricesTexture.dispose(); this.glass._matricesTexture = this.body._matricesTexture; /* the same vehicles at the same places: sent once */
-    for (const k of this.kinds.values()) { k.ids = [this.body.addGeometry(k.near.body), this.body.addGeometry(k.mid.body), this.body.addGeometry(k.far.body)]; k.clear = k.near.glass ? this.glass.addGeometry(k.near.glass) : -1; k.tris = [k.near.body, k.mid.body, k.far.body].map(g => g.index.count / 3); k.near = k.mid = k.far = null; }
+    for (const k of this.kinds.values()) this.shape(k);
     const first = this.kinds.values().next().value, anyClear = [...this.kinds.values()].find(k => k.clear >= 0); for (let i = 0; i < max; i++) { this.body.addInstance(first.ids[2]); this.body.setVisibleAt(i, false); if (anyClear) { this.glass.addInstance(anyClear.clear); this.glass.setVisibleAt(i, false); } this.free.push(max - 1 - i); }
     ctx.fleet = this; // the parked cars of the city (city/parked.js) use the same shapes
   }
+  /** puts the three forms of one kind into the batch */
+  shape(k) {
+    for (const [b, l] of [[this.body, [k.near.body, k.mid.body, k.far.body]], [this.glass, k.near.glass ? [k.near.glass] : []]]) { let v = b._nextVertexStart, i = b._nextIndexStart; for (const g of l) { v += g.attributes.position.count; i += g.index.count; } if (v > b._maxVertexCount || i > b._maxIndexCount) b.setGeometrySize(Math.max(v, b._maxVertexCount), Math.max(i, b._maxIndexCount)); } // ROOM was too small: works, but costs a stop
+    k.ids = [this.body.addGeometry(k.near.body), this.body.addGeometry(k.mid.body), this.body.addGeometry(k.far.body)]; k.clear = k.near.glass ? this.glass.addGeometry(k.near.glass) : -1; k.tris = [k.near.body, k.mid.body, k.far.body].map(g => g.index.count / 3); k.near = k.mid = k.far = null;
+  }
+  /** one more kind, after the start. news tells the parked ones (city/parked.js) */
+  more(k) { this.shape(k); this.kinds.set(k.key ?? k.id, k); this.news++; }
   material(clear) {
     const m = new THREE.MeshStandardMaterial({ name: clear ? 'glass' : 'body', vertexColors: true, roughness: clear ? 0.15 : 0.42, metalness: clear ? 0.18 : 0.13, side: THREE.DoubleSide, ...(clear ? { transparent: true, opacity: 0.64, depthWrite: false, forceSinglePass: true } : {}) });
     m.onBeforeCompile = sh => {
@@ -126,7 +138,7 @@ export class Fleet {
   /** a place in the batch for vehicle c, with its own paint */
   take(c, rnd) {
     const id = c.kind.id;
-    const k = this.kinds.get(rideKey(this.ctx.models?.[id], id, c.id));
+    const k = this.kinds.get(rideKey(this.ctx.models?.[id], id, c.id)) ?? this.kinds.get(id);
     if (!k || !this.free.length) return false;
     c.slot = this.free.pop();
     c.level = 2;

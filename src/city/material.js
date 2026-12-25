@@ -1,7 +1,7 @@
 // The one material that draws the whole city: a stack of wall textures, the sign sheet, baked shade, soft glow.
 import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
-import { picture, stack } from '../core/pictures.js';
+import { picture, stack, twice } from '../core/pictures.js';
 import { twoVersions } from '../look/shared.js';
 
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
@@ -21,9 +21,9 @@ function inks(rects) {
 }
 
 export async function cityMaterial(ctx) {
-  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], dir = low ? 'low/' : 'city/'; // 384 keeps the city under 200 MB on high; phones load small sheets
-  const [walls, bumps, letters, marks, boards, sheet] = await Promise.all([cut(dir + 'walls_c', size, true, ctx.renderer), cut(dir + 'walls_n', 256, false, ctx.renderer), flat(dir + 'letters', ctx.renderer), flat(dir + 'marks', ctx.renderer), flat(dir + 'boards', ctx.renderer, true), fetch(root + 'city/sheet.json').then(r => r.json())]);
-  const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uLetters: { value: letters }, uMarks: { value: marks }, uBoards: { value: boards }, uInks: { value: inks(sheet.rects) }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
+  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], dir = small => low || small ? 'low/' : 'city/', R = ctx.renderer; // 384 keeps the city under 200 MB on high; phones load small sheets
+  const [walls, bumps, letters, marks, boards, sheet] = await Promise.all([twice(ctx, s => cut(dir(s) + 'walls_c', s ? 256 : size, true, R)), twice(ctx, s => cut(dir(s) + 'walls_n', 256, false, R)), twice(ctx, s => flat(dir(s) + 'letters', R)), twice(ctx, s => flat(dir(s) + 'marks', R)), twice(ctx, s => flat(dir(s) + 'boards', R, true)), fetch(root + 'city/sheet.json').then(r => r.json())]);
+  const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: { value: inks(sheet.rects) }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   forPieces(m).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, u);
