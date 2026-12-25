@@ -15,7 +15,10 @@ function yard(width, depth) {
 }
 
 function finish(k) {
-  const group = k.finish();
+  return lightYard(k.finish());
+}
+
+export function lightYard(group) {
   for (const m of group.children) {
     if (m.name !== glow && !m.name.startsWith('sign|')) continue;
     // Keep the kit's cached daylight materials unchanged for other models.

@@ -1,0 +1,56 @@
+// Produce only spans and stations near the rider. Never send a section twice.
+import {buildMetro} from '../models/metro.js'
+import {loadMap} from './maps.js'
+import {landmarks} from '../models/landmarks.js'
+import {faizabad} from '../models/faizabad.js'
+import {PLACED} from '../city/known.js'
+const sent=new Set(), prepared=new Map()
+let first=true
+onmessage=async ({data:{x,z,radius,place}})=>{
+  try {
+    if(place) {
+      const g=prepared.get(place)??(landmarks[place]??faizabad[place]).build()
+      prepared.delete(place)
+      g.position.set(0,0,0)
+      g.rotation.y=0
+      send(g,place)
+      return
+    }
+    const [map,terrain]=await Promise.all(['metro','terrain'].map(loadMap))
+    const include=(key,a,b,pad)=>{
+      if(sent.has(key)||Math.hypot(x-a,z-b)>radius+pad)return false
+      sent.add(key)
+      return true
+    }
+    send(buildMetro(map,{terrain,include}))
+    // The city worker still has to plan the streets. Use this time to build
+    // only the named lots within the initial view on the same map.
+    if(first) {
+      first=false
+      for(const {id,front} of PLACED){
+        const model=landmarks[id]??faizabad[id]
+        if(model && front && Math.hypot(x-front[0],z-front[1])<=radius/1.3)
+          prepared.set(id,model.build())
+      }
+    }
+  }catch(e){postMessage({place,error:String(e.stack??e)})}
+}
+function send(g,place) {
+    const meshes=[], transfer=new Set()
+    g.updateMatrixWorld()
+    g.traverse(o=>{
+      if(!o.isMesh)return
+      const geo=o.geometry, index=geo.index.array, attrs={}
+      transfer.add(index.buffer)
+      for(const [key,a] of Object.entries(geo.attributes)){
+        attrs[key]=[a.array,a.itemSize]
+        transfer.add(a.array.buffer)
+      }
+      if(!geo.boundingSphere)geo.computeBoundingSphere()
+      const instances=o.isInstancedMesh?o.instanceMatrix.array:null
+      if(instances){transfer.add(instances.buffer);o.computeBoundingSphere()}
+      meshes.push({matrix:o.matrixWorld.elements,name:o.name,material:o.material.name,index,attrs,
+        instances,count:o.count,lod:o.userData.lod,sphere:geo.boundingSphere,bounds:o.boundingSphere})
+    })
+    postMessage({place,meshes},[...transfer])
+}

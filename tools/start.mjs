@@ -24,6 +24,7 @@ try{
    seen.add(p)
   }))
  })
+ if(args.profile){await c.send('Profiler.enable');await c.send('Profiler.start')}
  await page.goto(base+'/',{waitUntil:'commit'})
  if(args.bar){
    await page.waitForFunction(()=>+document.querySelector('#meter')?.getAttribute('aria-valuenow')>=37,null,{polling:20})
@@ -31,6 +32,11 @@ try{
  }
  const ready=await page.waitForFunction(()=>document.querySelector('#ride')?.textContent==='Ride',null,{timeout:52000,polling:30}).catch(()=>null)
  console.log(await page.evaluate(()=>Object.fromEntries(performance.getEntriesByType('mark').filter(m=>m.name.startsWith('ride-')).map(m=>[m.name,Math.round(m.startTime)]))))
+ if(args.profile){
+   const {profile}=await c.send('Profiler.stop')
+   const {writeFileSync}=await import('node:fs')
+   writeFileSync(args.profile,JSON.stringify(profile))
+ }
  const stages=await page.evaluate(()=>window.stages)
  const ms=stages.find(s=>s[0]==='Ride')?.[1]??52000
  console.log(stages)
@@ -41,7 +47,7 @@ try{
  if(!ready) throw Error('Ride did not appear within 52 seconds')
  if(args.bar){await page.waitForTimeout(1700);await snap('ready')}
  if(args.lake){
-   await page.click('[data-set="place:lake"]')
+   await page.click('#start [data-open=place]');await page.click('[data-set="place:lake"]');await page.click('[data-id=back]')
    await page.waitForFunction(()=>window.__game.ctx.lake && !document.querySelector('#ride').disabled,null,{timeout:28000})
    console.log('Lake ready',await page.evaluate(()=>Math.round(performance.now())))
  }
