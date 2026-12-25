@@ -1,6 +1,6 @@
 // The gate of Arid Agriculture University, north 7110, right: brick piers, a wide tiled roof with the white name board, the brick wall, the second gate,
 // the great purple flower pot in its yellow frame and the trees cut into steps. Shape from street pictures of April and September 2026 and an older photo of the gate.
-import { L, mat, night, fence, WARM } from './parts.js';
+import { L, mat, night, fence, windows, WARM } from './parts.js';
 const BRICK = mat(L.BRICK, 0xb4604a), CAP = mat(L.CONCRETE, 0xcfc6b6), TILE = mat(L.SHEET, 0xb0503f), CREAM = mat(L.PLASTER, 0xece7da), IRON = mat(L.METAL, 0x23282a), GREEN = mat(L.LEAF, 0x5c8a3c), YEL = mat(L.METAL, 0xd9a92c), VIOLET = mat(L.LEAF, 0xa45fb0);
 const G = -9.4; // front of the gate; the service lane runs before it
 /** hipped roof: eaves a wide and b deep, flat ridge */
@@ -19,17 +19,22 @@ function second(F, lod) { // the smaller way in with its low red roof behind
   for (const u of [16.4, 22.2]) F.box(u - .5, u + .5, 0, 2.5, G - .6, G + .1, BRICK, 'u', 1, .75); F.box(15.4, 23.4, 0, 3, -14.6, -12.6, mat(L.PLASTER, 0x7d6a5e), 'u'); hip(F, 14.6, 24.2, 3.3, -15.1, -11.2, 1.1, TILE, 1.2); if (lod > 1) return; for (const u of [15.4, 18, 20.6, 23.2]) F.box(u - .14, u + .14, 0, 3.0, -11.9, -11.6, CREAM, 'tu'); F.board('info', 17.4, 3.35, 3.6, -11.38, 60); F.wall(18.4, 20.2, 0, 2.4, -12.58, mat(L.GRILLE, 0x8a8f90)); if (!lod) fence(F.sub(16.9, 0, G - .3, -1.3), 0, 2.4, 0, 2.1, IRON, { step: 1.2, bars: .17 });
 }
 function build(F, lod) {
-  main(F, lod); wall(F, -26, -6.8, lod); wall(F, 6.8, 15.9, lod); wall(F, 22.7, 27, lod); second(F, lod); if (lod > 1) return; pot(F, -11.5, -.7, lod); for (const u of [-6.4, 6.4, 17.5]) steps(F, u, -.65, lod);
+  main(F, lod); wall(F, -60, -26, lod); wall(F, -26, -6.8, lod); campus(F, lod); wall(F, 6.8, 15.9, lod); wall(F, 22.7, 27, lod); second(F, lod); if (lod > 1) return; pot(F, -11.5, -.7, lod); for (const u of [-6.4, 6.4, 17.5]) steps(F, u, -.65, lod);
   F.paving(-26, 27, G, -5.4, mat(L.PAVE, 0xb7a994), .04, 5); F.paving(-3.8, 3.8, -16.6, G, mat(L.PAVE, 0xa79c8d), .04, 5); if (lod) return;
   F.fine(() => { for (const u of [-24, -21, -18, -15, 9, 12, 25]) F.lathe(u, G + .8, [[.35, 0], [.62, .35], [.55, .8], [.05, 1.05]], 7, u % 2 ? GREEN : mat(L.LEAF, 0xb7a83a)); });
 }
+/** the college block that stands among the trees. Place and width from OpenStreetMap; its look is a guess, the pictures show only roofs between crowns */
+function campus(F, lod) {
+  const B = mat(L.BRICK, 0xa8553e), C = mat(L.CONCRETE, 0xb9b3a6), W = mat(L.WINDOW, 0xffffff); F.box(9, 45, 0, 10.6, -46, -29, B, 'u', 1, .8); F.box(8.6, 45.4, 10.6, 11.2, -46.4, -28.4, C, ''); if (lod > 1) return; F.board('bank', 11, 3.5, 5, -28.4, 60);
+  for (let k = 0; k < 3; k++) { F.box(9, 45, 3.35 + k * 3.5, 3.6 + k * 3.5, -29, -28.5, C, 'bud'); windows(F, 9.6, 44.4, 1.1 + k * 3.5, 2.8 + k * 3.5, -28.97, lod ? 5 : 11, W, { sill: C }); } if (!lod) for (let i = 0; i <= 11; i++) F.box(9.6 + i * 34.8 / 11 - .16, 9.6 + i * 34.8 / 11 + .16, 0, 10.6, -29, -28.6, C, 'tu');
+}
 export default {
-  id: 'aridGate', at: { x: 1381.8, z: -5404.1, heading: 288.8 }, size: [54.4, 16.8, 7.7],
-  signs: { name: { en: 'Arid Agriculture University', ur: 'پیر مہر علی شاہ یونیورسٹی', bg: '#f0eee6', fg: '#157a94', c2: '#157a94', shape: 4 }, info: { en: 'Facilitation Centre', ur: '', bg: '#f0eee6', fg: '#1f5f3a', c2: '#1f5f3a', shape: 4 } },
+  id: 'aridGate', at: { x: 1381.8, z: -5404.1, heading: 288.8 }, size: [120.6, 46.6, 11.3],
+  signs: { bank: { en: 'Bank of Punjab', ur: 'بینک آف پنجاب', bg: '#e8e4da', fg: '#a8431f', c2: '#a8431f', shape: 4 }, name: { en: 'Arid Agriculture University', ur: 'پیر مہر علی شاہ یونیورسٹی', bg: '#f0eee6', fg: '#157a94', c2: '#157a94', shape: 4 }, info: { en: 'Facilitation Centre', ur: '', bg: '#f0eee6', fg: '#1f5f3a', c2: '#1f5f3a', shape: 4 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-6.95, -3.7, G - 3.8, G + .3], y0: 0, y1: 5.4 }, { box: [3.7, 6.95, G - 3.8, G + .3], y0: 0, y1: 5.4 }, { box: [-8.7, 8.7, G - 4.9, G + 1.5], y0: 5.05, y1: 7.7 }, { box: [-26.2, -6.8, G - .6, G + 1.5], y0: 0, y1: 2.6 }, { box: [6.8, 27.1, G - .9, G + 1.5], y0: 0, y1: 2.6 }, { box: [14.5, 24.3, -15.3, -9.2], y0: 0, y1: 4.6 }, { box: [-12.4, -10.6, -1.3, -.02], y0: 0, y1: 3.6 }, { box: [-3.9, -2.9, -16.2, -12.4], y0: 0, y1: 2.4 }, { box: [2.9, 3.9, -16.2, -12.4], y0: 0, y1: 2.4 }, ...[-6.4, 6.4, 17.5].map(u => ({ box: [u - .65, u + .65, -1.15, -.01], y0: 0, y1: 3.4 }))],
-  room: [[-26, 27, -10, -5.4], [-3.8, 3.8, -16.6, -9]],
-  trees: [{ kind: 'ashok', u: 11.5, d: -12.4, size: .9 }],
+  solid: [{ box: [-6.95, -3.7, G - 3.8, G + .3], y0: 0, y1: 5.4 }, { box: [3.7, 6.95, G - 3.8, G + .3], y0: 0, y1: 5.4 }, { box: [-8.7, 8.7, G - 4.9, G + 1.5], y0: 5.05, y1: 7.7 }, { box: [-60.2, -6.8, G - .6, G + 1.5], y0: 0, y1: 2.6 }, { box: [8.5, 45.5, -46.5, -28.3], y0: 0, y1: 11.3 }, { box: [6.8, 27.1, G - .9, G + 1.5], y0: 0, y1: 2.6 }, { box: [14.5, 24.3, -15.3, -9.2], y0: 0, y1: 4.6 }, { box: [-12.4, -10.6, -1.3, -.02], y0: 0, y1: 3.6 }, { box: [-3.9, -2.9, -16.2, -12.4], y0: 0, y1: 2.4 }, { box: [2.9, 3.9, -16.2, -12.4], y0: 0, y1: 2.4 }, ...[-6.4, 6.4, 17.5].map(u => ({ box: [u - .65, u + .65, -1.15, -.01], y0: 0, y1: 3.4 }))],
+  room: [[-26, 27, -10, -5.4], [-3.8, 3.8, -16.6, -9], [-74, -5, -30, -8], [5, 47, -28.3, -16]],
+  trees: [['ashok', 11.5, -12.4, .9], ['shisham', -13, -12, 1], ['neem', -23, -11.5, 1], ['mulberry', -32, -11, 1.05], ['shisham', -42, -12, 1.1], ['neem', -52, -11.5, 1], ['shisham', -61, -12, 1], ['shisham', -18, -21.5, 1.15], ['neem', -29, -21, 1.1], ['shisham', -40, -22, 1.1], ['eucalyptus', -51, -22, 1], ['mulberry', 32, -11.3, .95], ['shisham', 9, -23.8, 1], ['neem', 19, -24, .9], ['mulberry', 28, -24, .9], ['shisham', 37, -24, .9]].map(([kind, u, d, size]) => ({ kind, u, d, size })),
   lights: [{ u: 0, v: 0, d: -8, colour: 0xffe2b0, power: 1.1, radius: 9 }, { u: 19.3, v: 0, d: -10, colour: 0xffe2b0, power: .7, radius: 7 }, { u: -11.5, v: 0, d: .5, colour: 0xf4e4ff, power: .5, radius: 5 }],
   replaces: ['arid'],
 };

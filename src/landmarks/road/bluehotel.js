@@ -1,7 +1,7 @@
 // The tan block with six tall blue windows above the tiled wall of the Committee Chowk underpass, north 2973, right. Shape from street pictures of August 2026.
 // Its name could not be read, so it carries none.
 import { L, mat, night, lit } from './parts.js';
-const TAN = mat(L.STAIN, 0xb8926a), BLUE = 0x3d8fe0, GREY = mat(L.CONCRETE, 0xa8a49a), DARK = mat(L.METAL, 0x2b2624), PINK = mat(L.METAL, 0xa8485f, 35), RAIL = mat(L.METAL, 0x9aa0a0), H = 17.6;
+const TAN = mat(L.STAIN, 0xb8926a), BLUE = 0x62b4ff, GREY = mat(L.CONCRETE, 0xa8a49a), DARK = mat(L.METAL, 0x2b2624), PINK = mat(L.METAL, 0xa8485f, 35), RAIL = mat(L.METAL, 0x9aa0a0), H = 17.6;
 function build(F, lod) {
   F.box(-17.5, 17.5, 0, H, -15, -.7, TAN, 'u', 1, .85); F.box(-17.9, 17.9, H, H + .5, -15.2, -.2, GREY, 'u'); const w = 35 / 6;
   for (let i = 0; i < 6; i++) { const c = -17.5 + (i + .5) * w; if (lod > 1) { F.wall(c - 1.9, c + 1.9, 7.2, H - .4, -.6, mat(L.OFFICE, BLUE, night(.4, 4))); continue; } for (let k = 0; k < 6; k++) for (let j = 0; j < (lod ? 1 : 4); j++) { const s = lod ? 3.8 : .95; F.wall(c - 1.9 + j * s, c - 1.9 + (j + 1) * s, 7.2 + k * 1.68, 7.2 + (k + 1) * 1.68, -.28, mat(L.OFFICE, BLUE, lit(i * 5 + (lod ? 0 : j), k, .4))); }
