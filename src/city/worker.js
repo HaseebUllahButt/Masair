@@ -97,7 +97,7 @@ const wires = async () => ({ list: hang((await layout()).cells) });
 function hang(cells) { const by = new Map(); for (const [id, c] of cells) { if (!c.wires.length) continue; const k = Math.floor(+id.split('_')[1] / 8); if (!by.has(k)) by.set(k, new Mesh(8192)); cables(by.get(k), c); } return [...by].map(([k, m]) => ({ g: m.done(0, 0, k * 512), at: [0, 0, k * 512] })); }
 async function plan() { const t = performance.now(), w = await layout(); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, strips: (await planner()).STRIPS, landmarks: w.landmarks, spots: w.spots, took: performance.now() - t }; }
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
-export const planWindow = window_, world_ = () => parts.cells, inspect = async () => ({ ...(await layout(false)), strips, net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, SPECIES });
+export const planWindow = window_, world_ = () => parts.cells, whole = () => layout(true), /* with the town houses, as the game shows it */ inspect = async () => ({ ...(await layout(false)), strips, net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, SPECIES });
 // The blocks of the first place stay in the browser for the next start (q.keep). When the plan itself came from there,
 // it is made later, as soon as a block is asked for that nobody kept.
 const kept = keeper('city'), named = q => `${low ? 'low ' : ''}${q.kind} ${q.id ?? [q.x, q.z, q.r].map(v => v?.toFixed(2))} ${q.lod ?? ''}`; let owed = null;
