@@ -1,0 +1,84 @@
+// Small things that several Saddar places share. Sizes in metres, read from the pictures listed in docs/SADDAR.md.
+import { L, mat, night } from '../../city/placekit.js';
+
+/** Bank Road as a straight line: along = metres from the kerb of Murree Road, side = metres to the right (north-east) */
+export const BANK = { x: -871.3, z: 733.3, fx: -.7258, fz: -.6879, heading: 313.5 };
+const r1 = v => Math.round(v * 10) / 10;
+export const onBank = (along, side, turn = 180) => ({ x: r1(BANK.x + BANK.fx * along - BANK.fz * side), z: r1(BANK.z + BANK.fz * along + BANK.fx * side), heading: (BANK.heading + turn) % 360 });
+
+export const C = { red: 0xcf1f2c, deepRed: 0x9c1a22, grey: 0xa9a7a2, paleGrey: 0xc6c3bc, dark: 0x2b2d31, black: 0x1b1a1c, white: 0xf1eee6, copper: 0x8a5638, gold: 0xc9a04a, steel: 0xb4b8ba,
+  salmon: 0xc87357, stone: 0xb9b0a1, paver: 0xb3aa9c, paverRed: 0xae7a6a, kerb: 0xcdc6b8, leaf: 0x5d7f3c };
+const WARM = night(.9, 1), COOL = night(1, 4);
+
+/** a garden wall as at Flashman's: grey panels between darker posts, a low foot, stains below the cap */
+export function gardenWall(F, u0, u1, d, h, { panel = 0xc9c5bc, post = 0x8d8a84, bay = 3.3, lod = 0 } = {}) {
+  const n = Math.max(1, Math.round((u1 - u0) / bay)), w = (u1 - u0) / n;
+  F.box(u0, u1, .0, h, d - .16, d - .04, mat(lod ? L.PLASTER : L.STAIN, panel), 'u', 1, .72);
+  if (lod > 1) return;
+  F.box(u0, u1, h, h + .1, d - .22, d + .02, mat(L.CONCRETE, 0xb3aea3), 'u');
+  if (lod) return;
+  F.box(u0, u1, 0, .35, d - .05, d + .01, mat(L.CONCRETE, 0x99958c), 'bu', .9, .65);
+  for (let i = 0; i <= n; i++) { const u = Math.min(u1 - .32, Math.max(u0, u0 + i * w - .16)); F.box(u, u + .32, 0, h + .02, d - .1, d + .05, mat(L.PLASTER, post), 'bu', 1, .7); }
+}
+
+/** street light of Bank Road: tall grey pole, one short arm, a flat white lamp */
+export function tallLamp(F, u, d, side = 1, h = 8.2) {
+  F.tube(u, d, 0, .5, .16, .13, 6, mat(L.METAL, C.dark), false); F.tube(u, d, .5, h, .075, .05, 5, mat(L.METAL, C.steel), false);
+  F.bar([u, h - .05, d], [u + side * 1.15, h + .22, d], .035, mat(L.METAL, C.steel)); F.plain(() => F.box(u + side * 1.6 - .5, u + side * 1.6 + .1, h + .16, h + .24, d - .13, d + .13, mat(L.METAL, 0xf4f8ff, COOL), ''));
+}
+/** the copper-brown lamp posts with a lantern */
+export function lantern(F, u, d, h = 3.6) {
+  const c = mat(L.METAL, C.copper); F.lathe(u, d, [[.2, 0], [.2, .16], [.11, .3], [.12, .7], [.06, .85], [.045, h - .55], [.09, h - .5], [.05, h - .42]], 7, c);
+  F.fine(() => { F.bar([u - .3, h - .75, d], [u + .3, h - .75, d], .018, c); }); F.plain(() => F.lathe(u, d, [[.09, h - .42], [.16, h - .08], [.15, h - .05]], 6, mat(L.METAL, 0xfff0cc, WARM))); F.lathe(u, d, [[.2, h - .05], [.03, h + .12], [.001, h + .22]], 6, c);
+}
+/** steel post with two red bands: they close the ends of every block */
+export function bollard(F, u, d) { F.tube(u, d, 0, .92, .085, .085, 7, mat(L.METAL, C.steel)); F.plain(() => { for (const v of [.5, .72]) F.tube(u, d, v, v + .12, .09, .09, 7, mat(L.METAL, 0xd42a2a), false); }); }
+/** dark planter with gold lozenges and a leafy plant */
+export function planter(F, u, d, w = .75, h = .62) {
+  F.box(u - w / 2, u + w / 2, 0, h, d - w / 2, d + w / 2, mat(L.METAL, 0x2a211d), 'u', 1, .7); F.box(u - w / 2 - .03, u + w / 2 + .03, h - .07, h, d - w / 2 - .03, d + w / 2 + .03, mat(L.METAL, C.copper), 'u');
+  F.fine(() => { for (let i = 0; i < 3; i++) { const a = u - w / 2 + (i + .5) * w / 3; F.face([[a, .12, d + w / 2 + .012], [a + .09, .29, d + w / 2 + .012], [a, .46, d + w / 2 + .012], [a - .09, .29, d + w / 2 + .012]], mat(L.METAL, C.gold)); } });
+  for (let i = 0; i < 6; i++) { const a = i * 1.047, s = Math.sin(a), c = Math.cos(a); F.face([[u + s * .06, h - .02, d + c * .06], [u + s * .42 - c * .13, h + .38, d + c * .42 + s * .13], [u + s * .5, h + .62, d + c * .5], [u + s * .42 + c * .13, h + .38, d + c * .42 - s * .13]], mat(L.LEAF, i & 1 ? 0x7f9f4a : C.leaf)); }
+}
+/** flat bench: black iron frame, wooden seat, no back. It runs along u */
+export function bench(F, u, d, w = 1.8) { F.box(u, u + w, .4, .47, d - .22, d + .22, mat(L.WOOD, 0xa9713f), ''); F.box(u, u + w, .32, .4, d - .2, d + .2, mat(L.METAL, C.black), 't'); for (const a of [u + .05, u + w - .13]) F.box(a, a + .08, 0, .33, d - .19, d + .19, mat(L.METAL, C.black), 'tu'); }
+/** square bed with a stone rim, for the young trees */
+export function bed(F, u, d, w = 1.5) { const h = .2, s = mat(L.STONE, 0x9f968a); F.box(u - w / 2, u + w / 2, 0, h, d - w / 2, d + w / 2, s, 'ut', 1, .75); F.box(u - w / 2, u + w / 2, h - .03, h, d - w / 2, d + w / 2, mat(L.ROAD, 0x6a5138), 'ulrfb'); F.fine(() => { for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .18 + i * .05, x = u + Math.cos(a) * r, z = d + Math.sin(a) * r; F.face([[x - .1, h, z], [x + .1, h, z], [x + .07, h + .2, z + .05], [x - .07, h + .2, z + .05]], mat(L.LEAF, i % 3 ? 0x7f9f4a : 0xd9b8c8)); } }); }
+
+/** white cabin of the food row: panels, pitched metal roof, a wide hatch with light. It looks towards +d, u = middle */
+export function kiosk(F, u, d, { w = 3.6, deep = 2.6, key, col = C.red, side = 0xe4742c, lod = 0 } = {}) {
+  const a = u - w / 2, z = u + w / 2, b = d - deep, h = 2.55, top = 3.25, white = mat(L.SHEET, 0xf4f2ec), wall = mat(L.PANEL, 0xf0eee8);
+  if (lod) { F.box(a, z, 0, h, b, d, wall, 'utb'); roof(); F.plain(() => F.wall(a + .5, z - .5, 1.02, 2.0, d + .01, mat(L.KITCHEN, 0xffffff, night(.9, 1)))); return; }
+  F.box(a, z, 0, .14, b, d, mat(L.CONCRETE, 0x8a857c), 'ut'); F.box(a, z, .14, 1.0, b, d, wall, 'ut'); F.box(a, a + .5, 1.0, h, b, d, wall, 'ut'); F.box(z - .5, z, 1.0, h, b, d, wall, 'ut'); F.box(a, z, 1.0, h, b, b + .08, wall, 'ut'); F.box(a, z, 2.02, h, d - .08, d, wall, 'ut');
+  F.plain(() => { F.wall(a + .5, z - .5, 1.0, 2.05, b + .5, mat(L.KITCHEN, 0xffffff, night(1, 1)), 1, 1, [1, .6]); F.box(a + .5, z - .5, 2.03, 2.06, b + .4, d - .1, mat(L.METAL, 0xfff2d8, night(1, 1)), 'tflrb'); });
+  F.box(a + .4, z - .4, .96, 1.03, d - .1, d + .3, mat(L.METAL, C.steel), ''); // the counter
+  F.plain(() => { F.wall(a + .04, a + .46, .3, 2.3, d + .012, mat(L.POSTERS, side)); F.wall(z - .46, z - .04, .3, 2.3, d + .012, mat(L.POSTERS, col)); });
+  roof(); if (key) F.board(key, u - 1.15, 2.1, 2.3, d + .03, 90);
+  F.fine(() => { for (let i = 0; i <= 8; i++) { const t = i / 8, x = a - .15 + t * (w + .3), y = i < 4 ? h + (top - h) * t * 2 : top - (top - h) * (t * 2 - 1); F.box(x - .035, x + .035, y - .1, y - .03, d + .33, d + .4, mat(L.METAL, 0xffe0a0, night(1, 1)), ''); } });
+  function roof() { const e = .18, o = .35; // the ridge runs front to back, the gable looks at the street
+    F.face([[a - e, h - .05, b - .1], [a - e, h - .05, d + o], [u, top, d + o], [u, top, b - .1]], white); F.face([[u, top, b - .1], [u, top, d + o], [z + e, h - .05, d + o], [z + e, h - .05, b - .1]], white);
+    F.face([[a - e, h - .11, b - .1], [u, top - .06, b - .1], [u, top - .06, d + o], [a - e, h - .11, d + o]], mat(L.METAL, 0xd9d6cf)); F.face([[u, top - .06, b - .1], [z + e, h - .11, b - .1], [z + e, h - .11, d + o], [u, top - .06, d + o]], mat(L.METAL, 0xd9d6cf));
+    F.face([[a, h - .02, d], [z, h - .02, d], [u, top - .08, d]], wall); F.face([[z, h - .02, b], [a, h - .02, b], [u, top - .08, b]], wall); }
+}
+
+/** the block gates: black posts, black frame, white rings */
+export function ringGate(F, u0, u1, d, h = 1.7) {
+  const k = mat(L.METAL, C.black), w = mat(L.METAL, C.white), n = Math.round((u1 - u0) / .6), s = (u1 - u0) / n;
+  for (const v of [.12, h]) F.box(u0, u1, v, v + .07, d - .03, d + .03, k, ''); for (const u of [u0, (u0 + u1) / 2, u1]) F.box(u - .05, u + .05, 0, h + .07, d - .05, d + .05, k, 'u');
+  F.plain(() => { for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const m = 10, r = .27, x = u0 + (i + .5) * s, y = .46 + j * .5; for (let q = 0; q < m; q++) { const a = q / m * 6.2832, b = (q + 1) / m * 6.2832; F.bar([x + Math.cos(a) * r, y + Math.sin(a) * r, d], [x + Math.cos(b) * r, y + Math.sin(b) * r, d], .018, w); } } });
+}
+
+/** a poster on a steel frame, seen from the front only */
+export function poster(F, u0, u1, v0, v1, d, paint) { F.box(u0 - .12, u1 + .12, v0 - .12, v1 + .12, d - .18, d, mat(L.METAL, 0x55524e), ''); F.plain(() => paint(u0, u1, v0, v1, d + .02)); }
+
+/** one modern shop: a lit room behind glass, posts, a sign band. goods = a picture layer */
+export function shop(F, u0, u1, h, { goods = L.CLOTHES, key, band = C.dark, post = C.dark, light = 1, kind = 1, lod = 0, signH = .95, d = 0 } = {}) {
+  const b = d - 1.6, hh = h - signH - .15;
+  if (lod) { F.wall(u0, u1, 0, hh, d, mat(goods, 0xffffff, night(light, kind))); F.wall(u0, u1, hh, h, d + .02, mat(L.PANEL, band)); return; }
+  F.wall(u0, u1, 0, hh, b, mat(goods, 0xffffff, night(light, kind))); F.box(u0, u1, 0, .06, b, d + .05, mat(L.TILE, 0xd8d2c6), 'ub'); F.box(u0, u1, hh, h, b, d, mat(L.PANEL, band), 'b');
+  F.plain(() => { F.box(u0 + .1, u1 - .1, hh - .04, hh - .005, b + .3, d - .3, mat(L.METAL, 0xfff4e0, night(1, kind)), 'tflrb'); });
+  for (const u of [u0, u1 - .16]) F.box(u, u + .16, 0, hh, b, d, mat(L.PANEL, post), 'b');
+  const n = Math.max(1, Math.round((u1 - u0) / 1.7)); F.fine(() => { for (let i = 1; i < n; i++) { const u = u0 + (u1 - u0) * i / n; F.box(u - .025, u + .025, .06, hh, d - .08, d - .02, mat(L.METAL, C.steel), 'tu'); } F.box(u0, u1, 2.25, 2.3, d - .08, d - .02, mat(L.METAL, C.steel), ''); });
+  if (key) { const w = Math.min(u1 - u0 - .3, signH * 4 - .2), s = w / 4; F.board(key, (u0 + u1) / 2 - w / 2, hh + (h - hh - s) / 2, w, d, 110); }
+}
+/** paving that follows the slope of the street: y0 at the front edge, falling or rising by k per metre of depth and c per metre of u */
+export function slab(F, u0, u1, d0, d1, v, k, c, m) { const y = (u, d) => v - d * k + u * c; F.face([[u0, y(u0, d1), d1], [u1, y(u1, d1), d1], [u1, y(u1, d0), d0], [u0, y(u0, d0), d0]], m); }
