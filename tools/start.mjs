@@ -11,7 +11,7 @@ try{
  await page.addInitScript(()=>{
    window.stages=[]
    new MutationObserver(()=>{
-     const label=document.getElementById('ride')?.textContent==='Ride'?'Ride':document.getElementById('status')?.textContent
+     const label=window.__ready && document.getElementById('ride')?.textContent==='Ride'?'Ride':document.getElementById('status')?.textContent
      if(label && label!==stages.at(-1)?.[0])stages.push([label,Math.round(performance.now())])
    }).observe(document,{childList:true,subtree:true})
  })
@@ -30,7 +30,7 @@ try{
    await page.waitForFunction(()=>+document.querySelector('#meter')?.getAttribute('aria-valuenow')>=37,null,{polling:20})
    await snap('loading')
  }
- const ready=await page.waitForFunction(()=>document.querySelector('#ride')?.textContent==='Ride',null,{timeout:52000,polling:30}).catch(()=>null)
+ const ready=await page.waitForFunction(()=>window.__ready && document.querySelector('#ride')?.textContent==='Ride',null,{timeout:52000,polling:30}).catch(()=>null)
  console.log(await page.evaluate(()=>Object.fromEntries(performance.getEntriesByType('mark').filter(m=>m.name.startsWith('ride-')).map(m=>[m.name,Math.round(m.startTime)]))))
  if(args.profile){
    const {profile}=await c.send('Profiler.stop')

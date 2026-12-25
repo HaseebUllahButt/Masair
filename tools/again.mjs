@@ -13,7 +13,7 @@ try {
   await page.addInitScript(() => { window.__long = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.duration > 200) __long.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch {} });
   for (let i = 1; i <= +(args.starts ?? 2); i++) {
     bytes = 0; await page.goto(`http://127.0.0.1:${between.address().port}${to.pathname}${to.search}`, { waitUntil: 'commit' });
-    await page.waitForFunction(() => document.querySelector('#ride')?.textContent.startsWith('Ride') && !document.querySelector('#ride').disabled, null, { timeout: 110000, polling: 30 }); const got = bytes;
+    await page.waitForFunction(() => window.__ready && document.querySelector('#ride')?.textContent.startsWith('Ride') && !document.querySelector('#ride').disabled, null, { timeout: 110000, polling: 30 }); const got = bytes;
     const o = await page.evaluate(() => ({ ms: Math.round(performance.now()), long: __long, marks: Object.fromEntries(performance.getEntriesByType('mark').filter(m => m.name.startsWith('ride-')).map(m => [m.name.slice(5), Math.round(m.startTime)])), city: !!window.__game.city, cars: window.__game.traffic?.drivers.cars.length }));
     const m = o.marks; console.log(`start ${i}: Ride after ${(o.ms / 1000).toFixed(1)} s, ${(got / 1e6).toFixed(2)} MB. vehicles ${m.cars}, streets ${m['70']}, 80% ${m['80']}, scenery ${m['90']}, 94% ${m['94']}, first picture ${m.draw0}, ${o.cars} vehicles on the road. Stops over 0.2 s [at, ms] ${JSON.stringify(o.long)}`);
     if ('files' in args && i === 1) console.log(files.length + ' files, kB:', files.sort((a, b) => b[0] - a[0]).slice(0, 45).map(([b, n]) => `${n} ${(b / 1000).toFixed(0)}`).join(', '));

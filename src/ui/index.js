@@ -56,7 +56,9 @@ export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, change
   function away(then) { if (camera.leaving) return; menu.leave(); root.classList.remove('still'); input.ready(); $('touch').classList.add('on'); // thumbs may land in the dark moment
     camera.close(() => { ride_(); then?.(); if (document.hidden) pause(); }); }
   function go() {
-    if (busy || menu.open !== 'start') return; wake(); audio.zone('city'); widen(); guard();
+    if (busy || menu.open !== 'start') return;
+    window.rideLoad?.accept?.(ctx.time.id, Math.abs(ride.s - ride.route.toLoop('south', 4395)) < 400 ? 'lake' : 'city');
+    wake(); audio.zone('city'); widen(); guard();
     if (get('pindi-steer') === 'tilt') tilt(true).then(ok => { if (!ok) put('pindi-steer', null); }); away();
   }
   function on() { if (menu.open !== 'pause') return; wake(); widen(); guard(); away(); }
@@ -85,7 +87,11 @@ export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, change
   return {
     menu, input, camera, phone, get playing() { return playing; }, pause, go,
     /** the first screen. name: another word on the button, for example after a restart in mid ride */
-    start(name = 'Ride') { label = name; camera.show(['street', 'bike', 'back']); root.classList.add('still'); this.ready(); menu.enter('start'); },
+    start(name = 'Ride') { label = name; root.classList.add('still'); this.ready(); menu.enter('start');
+      const load = window.rideLoad;
+      load?.firstPicture?.();
+      if (load?.ready?.() && load.pressed) go();
+    },
     ready() { busy = false; menu.paint(); $('start').classList.add('ready'); $('ride').textContent = label; $('ride').disabled = false; if (menu.open === 'start' && !menu.page) $('ride').focus({ preventScroll: true }); },
     /** tests ride without a screen */
     bench() { playing = true; root.classList.add('riding'); },

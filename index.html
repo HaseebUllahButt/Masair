@@ -5,6 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1a1620">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23241a24'/%3E%3Ccircle cx='16' cy='14' r='7' fill='%23ffb46b'/%3E%3Cpath d='M0 26 16 15l16 11v6H0z' fill='%23394067'/%3E%3C/svg%3E">
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (['shot','auto','bench','s','cam','lat'].some(k => q.has(k))) return;
+  let time = q.get('time');
+  try {
+    if (sessionStorage.getItem('pindi-at')) return;
+    time ??= localStorage.getItem('pindi-time');
+  } catch {}
+  const img = window.startView = new Image();
+  img.id = 'streetStill'; img.alt = ''; img.fetchPriority = 'high';
+  img.dataset.time = time === 'night' ? time : 'golden';
+  // A missing picture must never hold up the game.
+  img.onerror = () => {
+    img.onerror = () => { img.hidden = true; };
+    setTimeout(() => { if (window.startView === img) img.src += '&retry=1'; }, 350);
+  };
+  img.src = './still/' + img.dataset.time + '.jpg?still=dev';
+})();
+</script>
 <link rel="preload" as="fetch" crossorigin href="./map/route.json">
 <link rel="preload" as="fetch" crossorigin href="./map/height.bin">
 <link rel="preload" as="fetch" crossorigin href="./map/terrain.json">
@@ -50,6 +70,10 @@
   #start.ready #loader { opacity: 0; pointer-events: none; visibility: hidden; }
   #ride, #start .foot { transition: opacity .35s; }
   #start:not(.ready) #ride, #start:not(.ready) .foot.main { opacity: 0; visibility: hidden; }
+  #streetStill { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 1; transition: opacity .22s; }
+  #start.preview::before { opacity: 0; transition: none; }
+  #start.preview:not(.waiting) #loader { visibility: hidden; opacity: 0; }
+  #start.preview:not(.waiting) #ride { opacity: 1; visibility: visible; transition: none; }
   #place { position: fixed; left: 0; right: 0; top: max(9vh, calc(env(safe-area-inset-top) + 8px)); text-align: center; opacity: 0; transition: opacity 1.4s; pointer-events: none; text-shadow: 0 2px 14px rgba(20,10,20,.6); z-index: 3; }
   #place.on { opacity: .92; }
   #place b { display: block; font-size: clamp(1.15rem, 2vw, 1.7rem); font-weight: 600; line-height: 1.3; }
@@ -85,6 +109,7 @@
 </head>
 <body>
 <canvas id="view"></canvas>
+<script>if (window.startView) document.getElementById('view').after(window.startView);</script>
 <div id="note" role="status"></div>
 <div id="place"><b></b><span></span></div>
 <div id="touch"></div>
@@ -201,7 +226,38 @@
     message.textContent = 'The ride could not load. Check your connection and try again.';
     offer();
   }
-  window.rideLoad = { show, fail, quality(level) { full = level > 0; },
+  const start = el('start'), button = el('ride'), img = window.startView;
+  const held = new Set(), pressedKey = retryKey + '-pressed';
+  let resolvePress, live = false, ready = false;
+  const load = window.rideLoad = {
+    pressed: false, choice: { time: img?.dataset.time ?? 'golden', place: 'city' },
+    press: new Promise(resolve => { resolvePress = resolve; }),
+    accept(time, place) {
+      if (load.pressed) return;
+      if (time) load.choice = { time, place };
+      load.pressed = true;
+      resolvePress(load.choice);
+    },
+    firstPicture() {
+      if (live || !img) return;
+      live = true;
+      img.style.opacity = '0';
+      setTimeout(() => { img.remove(); delete window.startView; }, 260);
+    },
+    ready() {
+      if (ready) return false;
+      ready = true;
+      start.classList.remove('preview', 'waiting');
+      try { sessionStorage.removeItem(pressedKey); } catch {}
+      removeEventListener('keydown', down);
+      removeEventListener('keyup', up);
+      removeEventListener('blur', clear);
+      button.removeEventListener('click', early);
+      for (const code of held) dispatchEvent(new KeyboardEvent('keydown', { code }));
+      held.clear();
+      return true;
+    },
+    show, fail, quality(level) { full = level > 0; },
     reset() { busy = place = true; value = current = bytes = 0;
       bar.firstChild.style.transition = 'none';
       bar.firstChild.style.transform = 'scaleX(0)';
@@ -213,6 +269,41 @@
       if (!failed) { bar.firstChild.style.transform = 'scaleX(1)'; draw(100); }
       return !failed;
     } };
+  function down(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)) held.add(e.code);
+  }
+  function up(e) { held.delete(e.code); }
+  function clear() { held.clear(); }
+  function early(event) {
+    if (ready || load.pressed) return;
+    load.accept();
+    button.disabled = true;
+    button.textContent = 'Starting…';
+    setTimeout(() => { if (!ready) start.classList.add('waiting'); }, 1000);
+    try { sessionStorage.setItem(pressedKey, '1'); } catch {}
+    // Only this tap can unlock sound and full screen on a phone.
+    if (!event?.isTrusted) return;
+    try {
+      if (localStorage.getItem('pindi-sound') !== 'off') {
+        load.audio = new AudioContext({ latencyHint: 'interactive' });
+        load.audio.resume().catch(() => {});
+      }
+    } catch {}
+    if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement)
+      document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+  }
+  if (img) {
+    start.classList.add('preview');
+    button.disabled = false;
+    button.textContent = 'Ride';
+    button.addEventListener('click', early);
+    button.focus({ preventScroll: true });
+    addEventListener('keydown', down);
+    addEventListener('keyup', up);
+    addEventListener('blur', clear);
+    try { if (sessionStorage.getItem(retryKey) && sessionStorage.getItem(pressedKey)) early(); } catch {}
+  }
   addEventListener('error', e => { if (e.target instanceof HTMLScriptElement) fail(); }, true);
   if (window.PerformanceObserver) new PerformanceObserver(list => {
     if (!busy) return;
