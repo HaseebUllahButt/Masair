@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import { ownDepth } from '../core/kinds.js';
 import { paintFor, CLOTH } from './mix.js'; // colours of the vehicles seen here
 
 const NEAR = 40, NEARS = 9, MID = 135, ROW = 3;
@@ -68,7 +69,7 @@ export class Fleet {
     this.data = new THREE.DataTexture(new Float32Array(ROW * max * 4), ROW, max, THREE.RGBAFormat, THREE.FloatType); this.data.needsUpdate = true; this.lamps = ctx.uniforms?.lamps ?? { value: 0 };
     const mat = this.material(false), clear = this.material(true);
     this.body = new THREE.BatchedMesh(max, sum(all, g => g.attributes.position.count), sum(all, g => g.index.count), mat); this.glass = new THREE.BatchedMesh(max, Math.max(3, sum(G, g => g.attributes.position.count)), Math.max(3, sum(G, g => g.index.count)), clear);
-    for (const b of [this.body, this.glass]) { b.sortObjects = b === this.glass; b.perObjectFrustumCulled = true; b.frustumCulled = false; b.layers.set(ctx.dynamicLayer); b.receiveShadow = b === this.body; b.castShadow = b === this.body; this.group.add(b); } this.body.name = 'vehicles'; this.glass.name = 'vehicle glass';
+    for (const b of [this.body, this.glass]) { b.sortObjects = b === this.glass; b.perObjectFrustumCulled = true; b.frustumCulled = false; b.layers.set(ctx.dynamicLayer); b.receiveShadow = b === this.body; b.castShadow = b === this.body; this.group.add(ownDepth(b)); } this.body.name = 'vehicles'; this.glass.name = 'vehicle glass';
     for (const k of this.kinds.values()) { k.ids = [this.body.addGeometry(k.near.body), this.body.addGeometry(k.mid.body), this.body.addGeometry(k.far.body)]; k.clear = k.near.glass ? this.glass.addGeometry(k.near.glass) : -1; k.tris = [k.near.body, k.mid.body, k.far.body].map(g => g.index.count / 3); k.near = k.mid = k.far = null; }
     const first = this.kinds.values().next().value, anyClear = [...this.kinds.values()].find(k => k.clear >= 0); for (let i = 0; i < max; i++) { this.body.addInstance(first.ids[2]); this.body.setVisibleAt(i, false); if (anyClear) { this.glass.addInstance(anyClear.clear); this.glass.setVisibleAt(i, false); } this.free.push(max - 1 - i); }
   }

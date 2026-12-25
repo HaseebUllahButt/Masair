@@ -1,6 +1,7 @@
 // Things on the median: fence, lamps, flower pots. The real models stand near the rider; further away
 // light copies take over, so a kilometre of fence costs almost nothing.
 import * as THREE from 'three';
+import { ownDepth } from './kinds.js';
 const NEAR = 30;
 
 function cheapFence() {
@@ -21,7 +22,7 @@ function cheapLamp() {
 
 export async function createStreet(ctx, { ground, ride }) {
   const group = new THREE.Group(); group.name = 'street'; ctx.scene.add(group); const M = ctx.models ?? {}, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 }), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
-  const inst = (g, m, n, shadow = true) => { const i = new THREE.InstancedMesh(g, m, n); i.count = 0; i.frustumCulled = false; i.castShadow = shadow; i.receiveShadow = true; group.add(i); return i; };
+  const inst = (g, m, n, shadow = true) => { const i = new THREE.InstancedMesh(g, m, n); i.count = 0; i.frustumCulled = false; i.castShadow = shadow; i.receiveShadow = true; group.add(ownDepth(i)); return i; };
   const sets = {}; // name -> { near: [InstancedMesh], far, radius }
   const def = (name, farG, nNear, nFar, radius) => { const near = []; if (M[name]) try { M[name].build().traverse(o => { if (o.isMesh) near.push(inst(o.geometry, o.material, nNear)); }); } catch (e) { console.warn('street model', name, e); } sets[name] = { near, far: farG ? inst(farG, mat, nFar, false) : null, radius: near.length ? radius : 0 }; };
   // the fine model does not draw its own shadow: the light copy, seen only by the sun, casts it

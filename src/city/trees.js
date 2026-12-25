@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Mesh, bar, dice, L } from './mesh.js';
 import { SPECIES, TREE } from './layout.js';
+import { ownDepth } from '../core/kinds.js';
 
 const mix = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * t | 0; return f(16) << 16 | f(8) << 8 | f(0); }, sat = x => Math.min(1, Math.max(0, x));
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };
@@ -47,7 +48,7 @@ function leafMaterial(mat) { const t = mat.clone(); t.name = 'city trees'; t.sid
 /** Draws every tree of the loaded cells with two instanced meshes per species. */
 export class Trees {
   constructor(scene, mat, toGeometry, nearAt) {
-    this.nearAt = nearAt; this.mat = leafMaterial(mat); this.sets = SPECIES.map((_, k) => [true, false].map(near => { const g = toGeometry(treeGeometry(k, near)), cap = near ? 40 : 320, i = new THREE.InstancedMesh(g, this.mat, cap); i.count = 0; i.frustumCulled = false; i.castShadow = true; i.receiveShadow = true; i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); i.name = 'trees ' + SPECIES[k] + (near ? ' near' : ''); scene.add(i);
+    this.nearAt = nearAt; this.mat = leafMaterial(mat); this.sets = SPECIES.map((_, k) => [true, false].map(near => { const g = toGeometry(treeGeometry(k, near)), cap = near ? 40 : 320, i = new THREE.InstancedMesh(g, this.mat, cap); i.count = 0; i.frustumCulled = false; i.castShadow = true; i.receiveShadow = true; i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); i.name = 'trees ' + SPECIES[k] + (near ? ' near' : ''); scene.add(ownDepth(i));
       // the list of trees starts with those behind the rider, then come those near enough to throw a shadow, then the rest: the bike's mirrors and the shadow maps draw only their part
       const u = i.userData; u.all = u.back = u.shade = 0; i.onBeforeShadow = () => { i.count = u.shade; }; i.onBeforeRender = (r, s, camera) => { if (camera.name === 'rear') i.count = u.back; }; i.onAfterShadow = i.onAfterRender = () => { i.count = u.all; }; return i; }));
     this.cells = new Map(); this.at = new THREE.Vector3(1e9, 0, 0); this.look = new THREE.Vector3(0, 0, -1); this.dirty = true;

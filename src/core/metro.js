@@ -3,6 +3,7 @@ import { startWorker } from './start-worker.js';
 import {shareMaps} from './maps.js'
 import {faizabad,lightYard} from '../models/faizabad.js'
 import {material} from '../models/kit.js'
+import {forMany,ownDepth} from './kinds.js'
 
 export function metroStream(ctx){
   const worker=startWorker(() => new Worker(new URL('./metro-worker.js',import.meta.url),{type:'module'}), shareMaps)
@@ -41,10 +42,11 @@ export function metroStream(ctx){
     g.setIndex(new T.BufferAttribute(index,1))
     for(const [key,[a,size]] of Object.entries(attrs))g.setAttribute(key,new T.BufferAttribute(a,size))
     g.boundingSphere=new T.Sphere(new T.Vector3().copy(sphere.center),sphere.radius)
-    const m=instances?new T.InstancedMesh(g,material(key),count):new T.Mesh(g,material(key))
+    const m=instances?new T.InstancedMesh(g,forMany(material(key)),count):new T.Mesh(g,material(key))
     if(instances){
       m.instanceMatrix=new T.InstancedBufferAttribute(instances,16)
       m.boundingSphere=new T.Sphere(new T.Vector3().copy(bounds.center),bounds.radius)
+      ownDepth(m)
     }
     m.userData.lod=lod
     m.name=name
