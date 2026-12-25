@@ -1,15 +1,15 @@
 // From Bank Road to the mosque, north 346 to 575. From the ride film of November 2026, footprints from the map.
 import { L, mat, night } from '../../city/placekit.js';
-import { shop } from './parts.js';
+import { phones, shop } from './parts.js';
 const P = (l, c, g) => mat(l, c, g), sg = (en, bg, fg = '#ffffff', c2 = fg, ur = '', shape = 4) => ({ en, ur, bg, fg, c2, shape }), forms = fn => ({ near: F => fn(F, 0), middle: F => fn(F, 1), far: F => fn(F, 2) });
 
 /** Zarkon Plaza: a low row with tall boards on top. The first part stands back behind the Metro stairs */
 const COAL = P(L.PANEL, 0x35373b), PALE = P(L.PLASTER, 0xd8d2c4);
 function zarkon(F, lod) {
   // each shop stands at the height of the falling footway. The wall above starts lower, so that no gap opens
-  const part = (u0, u1, d, h, list, skin) => { F.box(u0, u1, 3.3, h, -17, d - .04, skin, 'u', 1, .88); F.box(u0, u1, -.8, 3.4, -17, d - 1.65, COAL, 'ut'); if (lod > 1) { F.wall(u0, u1, -.6, 4.4, d, P(L.PANEL, 0x7a6552)); return; } for (const [a, z, o] of list) shop(F.sub(0, Math.min(F.ground(a, d), F.ground(z, d)) + .06, 0), a, z, 4.4, { ...o, d, lod }); if (!lod) F.paving(u0, u1, d, d < -2 ? 0 : d + .7, P(L.TILE, 0xaaa195), .05, 4); };
+  const part = (u0, u1, d, h, list, skin) => { F.box(u0, u1, 3.3, h, -17, d - .04, skin, 'u', 1, .88); F.box(u0, u1, -.8, 3.4, -17, d - 1.65, COAL, 'ut'); if (lod > 1) { F.wall(u0, u1, -.6, 4.4, d, P(L.PANEL, 0x7a6552)); return; } for (const [a, z, o] of list) { const f = F.sub(0, Math.min(F.ground(a, d), F.ground(z, d)) + .06, 0); shop(f, a, z, 4.4, { ...o, d, lod }); if (o.key === 'mob') phones(f, a, z, lod ? d : d - 1.6, lod); } if (!lod) F.paving(u0, u1, d, d < -2 ? 0 : d + .7, P(L.TILE, 0xaaa195), .05, 4); };
   part(-29.4, -11.5, -7.2, 8.2, [[-29.4, -20.5, { goods: L.SHOES, key: 'ecs', band: 0xd9d4c8 }], [-20.5, -11.5, { goods: L.SWEETS, key: 'posh', band: 0xb8242c }]], PALE);
-  part(-11, 41, -.7, 8.6, [[-11, 4, { goods: L.SHOES, key: 'metro', band: 0xf1efe9, kind: 4 }], [4, 16, { goods: L.ROLLS, key: 'chen', band: 0x3a2c28 }], [16, 27, { goods: L.PHONES, key: 'mob', band: 0x26282c, kind: 4 }], [27, 41, { goods: L.KITCHEN, key: 'kfc', band: 0x5b5854 }]], P(L.STAIN, 0xc9c2b2));
+  part(-11, 41, -.7, 8.6, [[-11, 4, { goods: L.SHOES, key: 'metro', band: 0xf1efe9, kind: 4 }], [4, 16, { goods: L.CLOTHES, key: 'chen', band: 0x3a2c28 }], [16, 27, { goods: L.PANEL, key: 'mob', band: 0x26282c, kind: 4 }], [27, 41, { goods: L.KITCHEN, key: 'kfc', band: 0x5b5854 }]], P(L.STAIN, 0xc9c2b2));
   // the boards over the roof
   F.box(-11, 4, 4.6, 11.6, -.75, -.35, P(L.PANEL, 0x1668b8), ''); F.box(29, 38, 5.2, 8.2, -.7, -.45, P(L.PANEL, 0x4c4a48), 'b'); F.box(-28.6, -21.4, 8.2, 12.6, -8.4, -8, P(L.PANEL, 0x8f9296), '');
   if (lod > 1) return; if (!lod) { F.board('kids', -10.6, 6.2, 14.2, -.35, 80); F.fine(() => { for (let u = 1; u < 40; u += 3.1) if (u > 4.5 && u < 27) { F.wall(u, u + 1.7, 5.4, 7.4, -.68, P(L.WINDOW, 0xffffff), 1, 1, [1, 1]); F.box(u + 1.9, u + 2.7, 5.4, 5.95, -.7, -.35, P(L.PANEL, 0xdad8d2), 'b'); } }); for (let i = 0; i < 6; i++) F.bar([-28.4 + i * 1.3, 8.2, -9.6], [-28.4 + i * 1.3, 12.4, -8.4], .05, P(L.METAL, 0x6a5a50)); }

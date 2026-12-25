@@ -93,3 +93,14 @@ export function hedge(F, lod, u0, u1, lo, d1 = 0) {
     for (let k = 0; k < m; k++) { const a = ring(k, .7), b = ring(k + 1, .7), e = ring(k, 1), f = ring(k + 1, 1), g = ring(k, .66), h = ring(k + 1, .66), p = (o, v) => [Math.max(-W, Math.min(W, u + o[0])), v, d + o[1]]; F.face([p(a, low), p(b, low), p(f, wide), p(e, wide)], c, .7); F.face([p(e, wide), p(f, wide), p(h, high), p(g, high)], k & 1 ? c : L2, .92); F.face([p(g, high), p(h, high), [u, top, d]], c); }
   }
 }
+/** the inside of a phone shop: boxed phones with space between them, two big posters, hanging covers, a glass counter. d = the back wall */
+export function phones(F, u0, u1, d, lod) {
+  const S = [0x4fb3e8, 0xf0a23c, 0x57c48f, 0xe8648c, 0xf4f6f8], BODY = mat(L.METAL, 0x17191d), lit = c => mat(L.METAL, c, night(.9, 4)), one = (u, v, w, h, c) => { F.wall(u, u + w, v, v + h, d + .03, BODY); F.wall(u + w * .07, u + w * .93, v + h * .05, v + h * .95, d + .04, lit(c)); F.wall(u + w * .42, u + w * .58, v + h * .9, v + h * .93, d + .05, BODY); };
+  const w = u1 - u0; F.plain(() => {
+    for (const [k, c] of [[.2, 0], [.8, 3]]) one(u0 + w * k - .5, .95, 1, 2.05, S[c]); if (lod) return;
+    for (const v of [1.15, 1.95, 2.72]) { F.box(u0 + w * .29, u0 + w * .71, v - .05, v, d, d + .3, mat(L.METAL, 0xc9ced2), 'b'); for (let i = 0; i < 6; i++) { const u = u0 + w * (.3 + i * .068), c = S[(i * 3 + Math.round(v * 5)) % 5]; F.box(u, u + .34, v, v + .5, d + .02, d + .2, mat(L.METAL, i & 1 ? 0xffffff : 0xe3e7ea), 'b'); F.wall(u + .09, u + .25, v + .08, v + .42, d + .21, BODY); F.wall(u + .105, u + .235, v + .1, v + .4, d + .22, lit(c)); } }
+    for (const a of [.03, .9]) for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) { const u = u0 + w * a + i * .27, v = 1.05 + j * .4; F.wall(u, u + .19, v, v + .32, d + .03, mat(L.METAL, S[(i + j * 2) % 5])); F.wall(u + .05, u + .14, v + .05, v + .2, d + .04, BODY); }
+    F.box(u0 + w * .1, u0 + w * .9, 0, .82, d + .62, d + 1.12, mat(L.PANEL, 0xdfe4e8), 'ub'); F.box(u0 + w * .1, u0 + w * .9, .82, .98, d + .62, d + 1.12, mat(L.METAL, 0xf2f7fa, night(.6, 4)), 'b');
+    for (let i = 0; i < 14; i++) { const u = u0 + w * .12 + i * w * .055; F.face([[u, .99, d + 1.02], [u + .16, .99, d + 1.02], [u + .16, .99, d + .72], [u, .99, d + .72]], i % 3 ? BODY : lit(S[i % 5])); }
+  });
+}
