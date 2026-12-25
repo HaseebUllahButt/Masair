@@ -60,14 +60,17 @@ export function woodMaterial() {
 }
 
 /** free(x, z) = nothing else claims this spot. Every tree is [shape, x, y, z, size, turn, tone] */
-export function createWoods(ctx, group, gauge, free) {
+export async function createWoods(ctx, group, gauge, pause, free) {
   const T = ctx.terrain, R = rnd(816), list = [];
   const put = (k, x, z, s) => { const y = T.height(x, z); if (y >= LEVEL + .25) list.push([k, x, y - .15, z, s, R() * 6.283, R()]); };
   // denser in some places than in others: groves, open meadows between them
-  for (let x = BOX[0] - 260; x < BOX[0] + BOX[2] + 500; x += 13) for (let z = BOX[1] - 200; z < BOX[1] + BOX[2] + 160; z += 13) {
+  for (let x = BOX[0] - 260; x < BOX[0] + BOX[2] + 500; x += 13) {
+    if (pause && (x - BOX[0] + 260) % (13*8) === 0) await pause();
+    for (let z = BOX[1] - 200; z < BOX[1] + BOX[2] + 160; z += 13) {
     const a = x + (R() - .5) * 11, b = z + (R() - .5) * 11, sd = gauge(a, b); if (sd < 4) continue; const near = sd < 31.5, grove = value(a / 95, b / 95) * .65 + value(a / 38 + 5, b / 38) * .35;
     if (a > 4275 && a < 4350 && b > -11275 && b < -11015) continue; const want = near ? (grove > .34 ? .92 : .34) : grove > .55 ? .30 : .02; if (R() > want || !free(a, b)) continue;
     const kind = value(a / 60 + 31, b / 60), r = R(); put(sd < 7.5 || r < .16 ? 3 : kind > .62 ? (r < .75 ? 1 : 0) : kind < .3 ? (r < .5 ? 2 : 0) : r < .8 ? 0 : 1, a, b, .95 + R() * .85);
+  }
   }
   for (let x = 4280; x < 4346; x += 6.5) for (let z = -11265; z < -11025; z += 6.5) { const a = x + (R() - .5) * 5, b = z + (R() - .5) * 5, sd = gauge(a, b); if (sd < 1.6) continue; const r = R(); put(sd < 4 ? 3 : r < .22 ? 2 : r < .40 ? 1 : 0, a, b, 1.0 + R() * .75); } // the narrow point north of the west stop is all wood
   const mat = woodMaterial(), n = list.length, kinds = SHAPES(), sets = kinds.map((g, k) => g.map((geo, far) => { const m = new THREE.InstancedMesh(geo, mat, list.filter(t => t[0] === k).length); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 3), 3); m.count = 0; m.name = 'woods'; m.userData.background = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.layers.enable(MIRROR); group.add(m); return m; }));

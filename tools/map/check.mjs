@@ -5,7 +5,16 @@ const json=file=>JSON.parse(readFileSync(dir+file+'.json','utf8'))
 const {chunks,start}=json('index')
 const {lines}=json('route')
 const {track,stations}=json('metro')
-const {nx,nz}=json('terrain')
+import {unpack,withHeight} from '../../src/core/maps.js'
+const meta=json('terrain'), {nx,nz}=meta
+const data=unpack(meta,readFileSync(dir+'height.bin').buffer)
+assert(Buffer.from(data.buffer).equals(readFileSync(dir+'terrain.bin')),'run node tools/map/pack.mjs')
+const wide=withHeight({...meta,fine:[],data}),fine=new Float32Array(readFileSync(dir+'terrain_fine.bin').buffer)
+for(const p of meta.fine)for(let j=0;j<p.nz;j++)for(let i=0;i<p.nx;i++){
+  if(i&&j&&i<p.nx-1&&j<p.nz-1)continue
+  assert.equal(fine[p.at+j*p.nx+i],Math.fround(wide.height(p.x0+i*p.step,p.z0+j*p.step)))
+}
+assert.deepEqual(json('bus'),chunks.flatMap(id=>json('chunks/'+id).points.filter(p=>p.kind==='bus_stop')))
 assert.equal(nx*nz*4,statSync(dir+'terrain.bin').size)
 const files=new Set(chunks)
 assert.equal(files.size,chunks.length)
@@ -83,7 +92,7 @@ function polygon({poly:p,id,name}){
   }
   assert(sum<0,'winding '+(id||name))
 }
-let size=['index.json','route.json','metro.json','terrain.json','terrain.bin'].reduce((s,f)=>s+statSync(dir+f).size,0)
+let size=['index.json','route.json','metro.json','terrain.json','height.bin','terrain_fine.bin','stops.json','bus.json'].reduce((s,f)=>s+statSync(dir+f).size,0)
 for(const k of chunks){
   const data=json('chunks/'+k)
   size+=statSync(dir+'chunks/'+k+'.json').size

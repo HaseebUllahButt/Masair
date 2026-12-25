@@ -18,7 +18,24 @@ const test = q.has('shot') || q.has('bench') || q.has('auto');
 
 async function start() {
   const canvas = $('view'), ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx;
-  const route = buildRoute(await ctx.loadMap('route')); ctx.route = route; ctx.terrain = await ctx.loadMap('terrain');
+  // Count completed work, including the scene and shader stages after download.
+  const progress = n => { $('ride').textContent = 'Loading ' + n + '%'; };
+  progress(10);
+  let started;
+  ctx.started = new Promise(resolve => { started = resolve; });
+  const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()];
+  for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load();
+  const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
+  ctx.loadMap('metro');
+  const groundJob = createGround(ctx);
+  if (!q.has('bare')) for (const name of ['walls_c', 'walls_n', 'signs']) {
+    const link = document.createElement('link');
+    link.rel = 'preload'; link.as = 'fetch'; link.crossOrigin = 'anonymous';
+    link.href = './tex/' + (quality.level ? 'city/' : 'low/') + name + '.webp';
+    document.head.append(link);
+  }
+  const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
+  progress(20);
   const post = ctx.post = new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-scale', s); });
   pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-scale') ?? quality.scale ?? 0.85);
   const fit = () => {
@@ -31,17 +48,44 @@ async function start() {
   const saved = q.size ? null : savedPlace(), s0 = saved ? saved.s : q.has('s') ? route.toLoop(q.get('dir') ?? 'north', +q.get('s')) : route.toLoop('north', 160);
   const ride = new Ride(route, s0), bike = buildBike(ctx); scene.add(bike.root);
   const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
+  if (!test) ctx.startPos = { x: P.x, z: P.z };
+  const ix = await index, S = ix.chunkSize;
+  const first = ix.chunks.map(id => {
+    const [i,j] = id.split('_').map(Number);
+    return [Math.hypot((i+.5)*S-P.x,(j+.5)*S-P.z),id];
+  }).filter(([d]) => d < 300 + S*.6).sort((a,b) => a[0]-b[0]);
+  let done = 0;
+  await Promise.all(first.map(async ([,id]) => {
+    await ctx.loadMap('chunks/'+id);
+    progress(20 + Math.floor(20 * ++done / first.length));
+  }));
+  ctx.terrain = await terrain;
+  progress(45);
   const rig = new RideRig({ ride, bike, camera, mode: q.get('cam') ?? 'fp', still: q.has('shot') });
   bike.setMode?.(rig.mode);
 
   // ---- the world ----
-  const ground = await createGround(ctx); ctx.ground = ground; ground.on('add', () => { ctx.sunRig.soon = 6; });
-  const [cityMod, modelsMod, metroMod] = q.has('bare') ? [] : await Promise.all([loadCity(), loadModels(), loadMetro()]);
+  const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
   ctx.models = modelsMod?.MODELS ?? null;
-  let city = null, tickN = 0; const metro = []; if (cityMod?.createCity) try { city = await cityMod.createCity(ctx); const c = ctx.materials.city?.userData.uniforms?.uSky; if (c) c.value = 1.75; } catch (e) { console.error('city', e); } ctx.city = city;
+  const cityJob = cityMod?.createCity?.(ctx).catch(e => { console.error('city', e); });
+  const ground = await groundJob; ctx.ground = ground; ground.on('add', () => { ctx.sunRig.soon = 6; });
+  ground.update(ride.pos, 300, true);
+  progress(55);
+  let city = null, tickN = 0; const metro = []; if (cityJob) try { city = await cityJob; const c = ctx.materials.city?.userData.uniforms?.uSky; if (c) c.value = 1.75; } catch (e) { console.error('city', e); } ctx.city = city; progress(70);
   if (metroMod?.buildMetro && !city?.hasMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
   const cullMetro = () => { for (const [o, c, r] of metro) o.visible = Math.hypot(c.x - ride.pos.x, c.z - ride.pos.z) - r < (o.name === 'concrete' ? quality.view * 1.25 : quality.view * 0.7); };
   const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
+    if (f === 'createLake' && !test && P.z > -7600) {
+      // The lake is invisible until z=-8550. Avoid building its woods at the start.
+      let pending = false;
+      extras.push(['approach', { update() {
+        if (pending || ride.pos.z > -6000) return;
+        pending = true;
+        EXTRAS[path]().then(m => m[f](ctx,{ride,ground,route,rig,background:true}))
+          .then(lake => extras.push([f,lake])).catch(e => { pending = false; console.error(f,e); });
+      }}]);
+      continue;
+    }
     const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route, rig })]); } catch (e) { console.error(f, e); }
   }
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
@@ -60,8 +104,11 @@ async function start() {
   }
   // load what is near before anything is shown
   const settle = async (ms = 45000) => { const t0 = performance.now(); let still = 0; while (performance.now() - t0 < ms) { const added = ground.update(ride.pos, quality.view, true); city?.update?.(ride.pos, 0.016); const ok = ground.ready() && !added && (city?.ready?.(ride.pos) ?? true); still = ok ? still + 1 : 0; if (still > 3) return true; await new Promise(r => setTimeout(r, 16)); } return false; };
+  progress(80);
   window.__settled = await settle();
+  progress(90);
   if (renderer.compileAsync) await renderer.compileAsync(scene, camera).catch(() => {});
+  progress(95);
   for (let i = 0; i < 4; i++) frame(0.016, false);
 
   const G = window.__game = { get menu() { return menu; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part };
@@ -76,7 +123,7 @@ async function start() {
   function pause(on, then) { if (menu.open === 'start' || on === (menu.open === 'pause')) return; if (on) { playing = false; rig.pause(); pauseBtn(false); menu.pause(); } else menu.close(() => { playing = true; rig.pause(); pauseBtn(true); then?.(); }); }
   const night = () => { ctx.time.toggle(); localStorage.setItem('pindi-time', ctx.time.id); menu.paint(); }; addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.repeat) night(); });
   rig.onShift = () => audio.shift();
-  const rb = $('ride'); rb.disabled = false; rb.textContent = 'Ride'; rb.onclick = go; $('resume').onclick = () => pause(false); $('pauseBtn').onclick = () => pause(true); $('turn').onclick = () => pause(false, turn); $('view2').onclick = () => pause(false, view);
+  const rb = $('ride'); rb.disabled = false; rb.textContent = 'Ride'; started(); rb.onclick = go; $('resume').onclick = () => pause(false); $('pauseBtn').onclick = () => pause(true); $('turn').onclick = () => pause(false, turn); $('view2').onclick = () => pause(false, view);
   if (phone) { $('keys').textContent = 'Left thumb steers. Right thumb rides. Best with the phone sideways.'; $('tilt').hidden = false; $('tilt').onclick = async () => { await input.useTilt(); go(); }; }
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(true); });
 

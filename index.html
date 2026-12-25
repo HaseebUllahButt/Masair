@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1a1620">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23241a24'/%3E%3Ccircle cx='16' cy='14' r='7' fill='%23ffb46b'/%3E%3Cpath d='M0 26 16 15l16 11v6H0z' fill='%23394067'/%3E%3C/svg%3E">
+<link rel="preload" as="fetch" crossorigin href="./map/route.json">
+<link rel="preload" as="fetch" crossorigin href="./map/height.bin">
+<link rel="preload" as="fetch" crossorigin href="./map/terrain.json">
+<link rel="preload" as="fetch" crossorigin href="./map/terrain_fine.bin">
+<link rel="preload" as="fetch" crossorigin href="./map/metro.json">
+<link rel="preload" as="fetch" crossorigin href="./map/index.json">
 <title>Pindi Ride</title>
 <style>
   :root { --cream: #f6e6cb; --soft: rgba(246,230,203,.72); }
@@ -59,7 +65,7 @@
   <div>
     <h1>Pindi Ride <span lang="ur" dir="rtl">پنڈی رائیڈ</span></h1>
     <p id="intro">Murree Road, from Saddar past Rawal Lake. No score, no hurry.</p>
-    <div class="row"><button id="ride" disabled>Loading</button><button id="tilt" class="ghost" hidden>Ride by tilting</button></div>
+    <div class="row"><button id="ride" disabled>Loading 0%</button><button id="tilt" class="ghost" hidden>Ride by tilting</button></div>
     <div class="keys" id="keys">Arrow keys or WASD to ride. C view, N night, T turn round, H horn, Esc pause.</div>
   </div>
   <div class="choices"></div>

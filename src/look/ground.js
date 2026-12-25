@@ -2,7 +2,7 @@
 // textures for kerbs, pavements, concrete and earth.
 import * as THREE from 'three';
 
-const base = (import.meta.env?.BASE_URL ?? '/') + 'tex/core/';
+const base = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
 async function bitmap(name) { const r = await fetch(base + name + '.webp'); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'none' }); }
 async function tex(name, srgb, aniso) {
   const t = new THREE.Texture(await bitmap(name)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
@@ -23,7 +23,8 @@ const AO = /* glsl */`
 
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [2, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
-  const [asp, aspN, wear, lay, layN] = await Promise.all([tex('asphalt', true, an), tex('asphalt_nr', false, an), tex('wear', false, an), stack(['lay0', 'lay1', 'lay2', 'lay3'], sz, true, an), stack(['lay0_nr', 'lay1_nr', 'lay2_nr', 'lay3_nr'], sz, false, an)]);
+  const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
+  const [asp, aspN, wear, lay, layN] = await Promise.all([tex(path('asphalt'), true, an), tex(path('asphalt_nr'), false, an), tex(path('wear'), false, an), stack(['lay0', 'lay1', 'lay2', 'lay3'].map(path), sz, true, an), stack(['lay0_nr', 'lay1_nr', 'lay2_nr', 'lay3_nr'].map(path), sz, false, an)]);
 
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
   road.onBeforeCompile = s => {
