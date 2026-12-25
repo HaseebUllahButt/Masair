@@ -16,6 +16,7 @@ Ours keeps the first moment in the eyes, then shows the whole fall from outside 
 - Scrape along a wall or car: sparks and a scraping sound, the bike is pushed away.
 - Fall: over the bars (front hit), thrown sideways (side hit) or sliding on the side (kerb, flat wall hit, lost wobble).
   The limits are speeds towards the thing: 3.4 m/s in front, 2.7 at a car's side, 3.2 at a wall, 3.6 at a kerb.
+  Steering alone never gets the bike into a kerb or a wall: it rides on beside it. A knock from a car, or a bar thrown from side to side after a knock, still does.
 - Slow motion for about 1.5 s, then normal speed. After 3 s (at most 5) or any key: fade, the bike comes up
   from its side near the kerb, the lane is free, the ride goes on.
 - The struck car is pushed, rocks, brakes and blinks. Cars behind stop.
@@ -31,7 +32,7 @@ Ours keeps the first moment in the eyes, then shows the whole fall from outside 
 
 ## Checks
 - `node tools/crash_fuzz.mjs --n=50 --seed=1`: random falls on the real road, no browser needed. `--road=lake` stays on the lake road, `--at=1839` near one place (metres along the loop).
-- `flock /tmp/pindi-gpu.lock node tools/crash.mjs --fast`: planned hits. `--strip` saves 8 pictures of each.
+- `flock /tmp/pindi-gpu.lock node tools/crash.mjs --fast`: planned hits. `--only=against,kerb` picks some, `--times=12` repeats each, because falls have chance in them. `--strip` saves 8 pictures of each.
 - `flock /tmp/pindi-gpu.lock node tools/crash.mjs --live`: frame times of falls in the running game.
 
 ## Guessed
