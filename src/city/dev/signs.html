@@ -29,10 +29,16 @@ const LOOK = { // background, letters, second colour
   bank: [['#0d6b45', '#ffffff', '#c6f0d6'], ['#123e7c', '#ffffff', '#9fd0ff'], ['#f3ecdc', '#0d6b45', '#0d6b45'], ['#b3202a', '#ffffff', '#ffe0c0']],
   hotel: [['#15211c', '#ffd98a', '#d8a63f'], ['#6d1420', '#ffe6bf', '#e7b64f'], ['#fbeecb', '#6d1420', '#6d1420']],
 };
-const out = { rects: [], shops: {}, places: {}, group: {}, tall: [], boards: [], murals: [] }, add = (r, bg, fg, c2, pic) => { out.rects.push(pic ? [...r, bg, bg, bg, 1] : [...r, bg, fg, c2]); return out.rects.length - 1; };
-let X = 0, Y = 0, RH = 0;
-function slot(w, h) { w += G * 2; h += G * 2; if (X + w > W) row(); RH = Math.max(RH, h); if (Y + h > H) throw new Error('sign sheet is full'); const r = [X + G, Y + G, w - G * 2, h - G * 2]; X += w; return r; }
-function row() { if (X) { X = 0; Y += RH; RH = 0; } }
+const out = { rects: [], shops: {}, places: {}, group: {}, tall: [], boards: [], murals: [] }, add = (r, bg, fg, c2, pic) => { out.rects.push(pic ? [r, bg, bg, bg, 1] : [r, bg, fg, c2]); return out.rects.length - 1; };
+const waiting = []; // every drawing gets its place only at the end, so that no room is lost between signs of different heights
+/** puts all drawings into the sheet, tall ones first, each as low as it can go; gives the rows in use */
+function pack() { const sky = [[0, 0, W]]; let top = 0; // sky = the lower edge of what is full: [x, y, width]
+  for (const { r } of [...waiting].sort((a, b) => b.r[3] - a.r[3] || b.r[2] - a.r[2])) { const w = r[2] + G * 2, h = r[3] + G * 2; let at = null;
+    for (let i = 0; i < sky.length && sky[i][0] + w <= W; i++) { let y = 0; for (let j = i, left = w; left > 0; left -= sky[j++][2]) y = Math.max(y, sky[j][1]); if (!at || y < at[1]) at = [sky[i][0], y]; }
+    const [x, y] = at, e = x + w; if (y + h > H) throw new Error('sign sheet is full'); r[0] = x + G; r[1] = y + G; top = Math.max(top, y + h);
+    const next = [[x, y + h, w]]; for (const [a, b, c] of sky) { if (a < x) next.push([a, b, Math.min(c, x - a)]); if (a + c > e) { const s = Math.max(a, e); next.push([s, b, a + c - s]); } } sky.length = 0;
+    for (const q of next.sort((a, b) => a[0] - b[0])) { const l = sky.at(-1); if (l && l[1] === q[1]) l[2] += q[2]; else sky.push(q); } }
+  return top; }
 /** distance of every point to the nearest set point (Felzenszwalb), squared */
 const F_ = new Float64Array(8192), V_ = new Int32Array(8192), Z_ = new Float64Array(8193);
 function near(f, w, h) { const line = (o, step, n) => { let k = 0; V_[0] = 0; Z_[0] = -1e20; Z_[1] = 1e20; for (let q = 0; q < n; q++) F_[q] = f[o + q * step]; for (let q = 1; q < n; q++) { let s; do { const r = V_[k]; s = (F_[q] - F_[r] + q * q - r * r) / (2 * (q - r)); } while (s <= Z_[k] && --k > -1); k++; V_[k] = q; Z_[k] = s; Z_[k + 1] = 1e20; } k = 0; for (let q = 0; q < n; q++) { while (Z_[k + 1] < q) k++; const r = V_[k]; f[o + q * step] = (q - r) ** 2 + F_[r]; } };
@@ -41,9 +47,10 @@ function field(q, to, x, y, w, h, ss) { // the finished drawing of one sign -> i
   const cw = w * ss, ch = h * ss, d = q.getImageData(0, 0, cw, ch).data, a = new Float32Array(cw * ch), b = new Float32Array(cw * ch); let any = 0; for (let i = 0; i < a.length; i++) { const on = d[i * 4 + 3] > 127; any |= on; a[i] = on ? 0 : 1e9; b[i] = on ? 1e9 : 0; } if (!any) return;
   near(a, cw, ch); near(b, cw, ch); const im = to.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let s = 0; for (let v = 0; v < ss; v++) for (let u = 0; u < ss; u++) { const k = (j * ss + v) * cw + i * ss + u; s += Math.sqrt(Math.min(b[k], 1e6)) - Math.sqrt(Math.min(a[k], 1e6)); } const c = Math.round(255 * Math.min(1, Math.max(0, .5 + s / (ss * ss) / ss / (SPREAD * 2)))), k = (j * w + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = c; im.data[k + 3] = 255; } to.putImageData(im, x, y); }
 /** draws one sign w x h (in its own units) and stores it at k texels for each unit */
-function make(w, h, k, draw) {
-  const r = slot(Math.round(w * k / 2) * 2, Math.round(h * k / 2) * 2), tw = r[2] + G * 2, th = r[3] + G * 2; for (const [q, s] of [[A, SS], [B, SS]]) { q.canvas.width = tw * s; q.canvas.height = th * s; q.setTransform(s * r[2] / w, 0, 0, s * r[3] / h, G * s, G * s); q.fillStyle = q.strokeStyle = '#fff'; }
-  draw(); field(A, letters, r[0] - G, r[1] - G, tw, th, SS); field(B, marks, (r[0] - G) / 2, (r[1] - G) / 2, tw / 2, th / 2, SS * 2); return r; }
+const make = (w, h, k, draw) => { const r = [0, 0, Math.round(w * k / 2) * 2, Math.round(h * k / 2) * 2]; waiting.push({ w, h, r, draw }); return r; };
+function store({ w, h, r, draw }) {
+  const tw = r[2] + G * 2, th = r[3] + G * 2; for (const [q, s] of [[A, SS], [B, SS]]) { q.canvas.width = tw * s; q.canvas.height = th * s; q.setTransform(s * r[2] / w, 0, 0, s * r[3] / h, G * s, G * s); q.fillStyle = q.strokeStyle = '#fff'; }
+  draw(); field(A, letters, r[0] - G, r[1] - G, tw, th, SS); field(B, marks, (r[0] - G) / 2, (r[1] - G) / 2, tw / 2, th / 2, SS * 2); }
 /** a band of the second colour; at the edge of the sign it runs on */
 const band = (x, y, w, h, bw, bh) => { const a = x <= 0 ? -30 : x, b = y <= 0 ? -30 : y; B.fillRect(a, b, (x + w >= bw ? bw + 30 : x + w) - a, (y + h >= bh ? bh + 30 : y + h) - b); };
 function fit(text, font, maxW, maxH, x, y, align, ur, squash = .62) {
@@ -103,7 +110,7 @@ const poster = (en, ur, st, i) => make(256, 128, .6875, () => { g = A; const ico
   else if (st === 2) { B.lineWidth = 5; B.strokeRect(7, 7, 242, 114); fit(ur, urd, 218, 64, 128, 47, 'center', true); fit(en, lat, 214, 24, 128, 101, 'center', false); }
   else { band(0, 0, 74, 128, 256, 128); icon(37, 64, 26); fit(ur, urd, 166, 66, 248, 44, 'right', true); fit(en, latC, 166, 28, 248, 100, 'right', false); } });
 out.ads = ADS.map(([en, ur, ...look], i) => add(poster(en, ur, i % 4, i >> 2), ...look));
-out.used = Y + RH;
+out.used = pack(); waiting.forEach(store);
 
 // painted adverts in full colour
 g = boards; let bx = 0, by = 0; const picture = () => { const r = [bx, by, 512, 256]; if ((bx += 512) >= 2048) { bx = 0; by += 256; } if (r[1] + 256 > 1536) throw new Error('board sheet is full'); return r; };
@@ -130,9 +137,8 @@ BOARDS.forEach(([en, ur, bg, fg, art], n) => { const r = picture(), [x, y, w, h]
   else if (lay === 2) { g.fillRect(x, y + 176, w, 80); g.fillStyle = bg; fit(en, lat, 460, 44, x + w / 2, y + 216, 'center', false); g.fillStyle = g.strokeStyle = fg; g.save(); g.translate(x + 92, y + 92); g.scale(.72, .72); ART[art](0, 0); g.restore(); g.fillStyle = fg; fit(ur, urd, 300, 116, x + w - 24, y + 88, 'right', true); } // strip along the foot
   else { g.lineWidth = 8; g.strokeRect(x + 12, y + 12, w - 24, h - 24); fit(ur, urd, 440, 112, x + w / 2, y + 92, 'center', true); fit(en, latC, 420, 46, x + w / 2, y + 196, 'center', false); } // only words
   g.restore(); out.boards.push(add(r, bg, 0, 0, 1)); });
-row();
 for (const [en, ur, bg, fg, ac] of MURALS) { const r = picture(), [x, y, w, h] = r; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = ac; g.fillRect(x, y + h - 34, w, 34); g.fillStyle = fg; fit(ur, urd, 470, 128, x + w / 2, y + 78, 'center', true); fit(en, latC, 450, 50, x + w / 2, y + 180, 'center', false);
   for (let i = 0; i < 260; i++) { g.globalAlpha = R() * .16; g.fillStyle = R() < .6 ? '#d8cdb8' : '#5a5044'; const q = 2 + R() * 26; g.fillRect(x + R() * w, y + R() * h, q, q * (.3 + R() * 2.2)); } g.globalAlpha = 1; g.restore(); out.murals.push(add(r, bg, 0, 0, 1)); } // worn paint
-out.count = out.rects.length; const small = (q, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const s = c.getContext('2d'); s.imageSmoothingQuality = 'high'; s.drawImage(q.canvas, 0, 0, w, h); return c; };
+out.rects = out.rects.map(([r, ...look]) => [...r, ...look]); out.count = out.rects.length; const small = (q, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const s = c.getContext('2d'); s.imageSmoothingQuality = 'high'; s.drawImage(q.canvas, 0, 0, w, h); return c; };
 window.__out = out; window.__png = () => ({ 'city/letters': letters.canvas, 'city/marks': marks.canvas, 'city/boards': boards.canvas, 'low/letters': small(letters, W / 2, H / 2), 'low/marks': small(marks, W / 4, H / 4), 'low/boards': small(boards, 1024, 768) }); window.__ready = true;
 </script>

@@ -319,6 +319,7 @@ A landmark gives only the places: `steam: [{ u, v, d, size }]`, in its own frame
 `make_signs.mjs` draws every sign once and saves public/tex/city (and low/): letters.webp, marks.webp, boards.webp, sheet.json.
 - letters = the writing, marks = the second colour (bands, borders, corners). Each point holds its distance to the nearest edge, not a colour, so letters stay sharp from close by, also on phones, at half the memory of the old coloured sheet.
 - sheet.json holds `rects: [x, y, w, h, ground, writing, second]`. The colours are not in the pictures: the same drawing can hang in many colours. The number of a sign travels in `aux` of each corner (Frame.stamp in mesh.js).
+- Every drawing gets its place at the end (`pack`), the tall ones first, so nearly no room is lost. A new sign may move the others on the sheet: always commit all sign files of one run together.
 - boards = painted adverts and murals in full colour. No sign carries a phone number.
 
 ## Notes by section
