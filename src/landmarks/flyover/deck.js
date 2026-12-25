@@ -1,9 +1,15 @@
 // Chandni Chowk, August 2026 street views. Dimensions in metres along each
 // carriageway. The pier bays are fitted to road openings, not survey points.
 const seats = [4824,4856,4880,4906,4930,4958,4986,5014,5042,5070,5090,5118];
+// Sixth Road. May 2026 street views show the car park open at 6340
+// and a fluted wall by 6370. Estimate the other end from the crossing.
+// Leave the two roads between 6258 and 6292 clear of both pier heads.
+const sixth = [6192,6208,6236,6258,6292,6316,6338];
 export const bridges = [
   { road:1, first:4560, last:5350, start:4808, end:5136, seats },
-  { road:2, first:16192, last:16986, start:16410, end:16738, seats:seats.map(s=>21546-s) }
+  { road:2, first:16192, last:16986, start:16410, end:16738, seats:seats.map(s=>21546-s) },
+  { road:1, first:5974, last:6576, start:6180, end:6356, seats:sixth, fluted:true },
+  { road:2, first:14970, last:15570, start:15188, end:15364, seats:sixth.map(s=>21544-s), fluted:true }
 ];
 const plan = a => bridges.find(d => d.road===a.rib.route && a.s>=d.first && a.s<d.last);
 const concrete=[.80,.76,.71], cap=[.88,.84,.78], shade=[.52,.48,.45], soffit=[.59,.55,.50];
@@ -17,13 +23,13 @@ export function deckWall(hard,T,a,b,A,B,sa,sb){
   if(!d || A.sg!==-1)return false;
   const open=a.s>=d.start && a.s<d.end;
   const mid=(a.s/2)%10;
-  const green=!open && Math.min(a.e,b.e)>2.35;
-  function v(o,E,sk,y,t,c,offset=0){
+  const green=!d.fluted && !open && Math.min(a.e,b.e)>2.35;
+  function v(o,E,sk,y,t,c,offset=0,layer=45){
     const x=E.x+E.ox*(.42+offset), z=E.z+E.oz*(.42+offset);
-    return hard.v(x,y,z,E.ox,0,E.oz,o.s,t,c,sk,45);
+    return hard.v(x,y,z,E.ox,0,E.oz,o.s,t,c,sk,layer);
   }
   const panel=(top,bottom,col,light)=>{
-    const vert=(o,E,sk,h)=>v(o,E,sk*light,h===null?T.height(E.x,E.z)-.47:o.p.y-h,h??(o.p.y-T.height(E.x,E.z)+.47),col);
+    const vert=(o,E,sk,h)=>v(o,E,sk*light,h===null?T.height(E.x,E.z)-.47:o.p.y-h,h??(o.p.y-T.height(E.x,E.z)+.47),col,0,d.fluted && bottom===null ? 47 : 45);
     hard.q(vert(a,A,sa,top),vert(b,B,sb,top),vert(b,B,sb,bottom),vert(a,A,sa,bottom));
   };
   panel(.05,.54,mid===0?concrete:cap,.93);
@@ -37,7 +43,7 @@ export function deckWall(hard,T,a,b,A,B,sa,sb){
     return true;
   }
   panel(.54,null,green?paint:concrete,.81);
-  if(!green)return true;
+  if(!green && !d.fluted)return true;
   // Dust strip, concrete uprights and the remains of old notices.
   const ground=o=>T.height(o.L.x,o.L.z);
   const patch=(l,y,r,h,c,lift=.015)=>{
@@ -48,9 +54,9 @@ export function deckWall(hard,T,a,b,A,B,sa,sb){
     };
     hard.q(p(l,y),p(r,y),p(r,h),p(l,h));
   };
-  if(mid===0)panelJoint();
+  if(mid===0 && !d.fluted)panelJoint();
   else {
-    patch(0,.18,1,.41,shade);
+    if(!d.fluted || a.e>1)patch(0,.18,1,.41,shade);
     if(a.e>2.9 && (a.s%26===4 || a.s%34===6)){
       const y=.86+.1*(mid%4);
       patch(.23,y,.66,y+1.21,ivory);
@@ -115,8 +121,10 @@ export function underside(hard,net,T,a,b){
 function support(mesh,net,T,a){
   const {p,rib,s}=a, ground=T.height(p.x,p.z);
   // Check the full head plus a 1.2 m margin against every lower road.
-  for(const l of [-3,-1,1,3]){
-    if(net.onOther(p.x+l*p.rx,p.z+l*p.rz,ground,rib,2.62,3))return;
+  // Sample both edges as well as the centre. Every point of the head
+  // lies within 0.34 m of a sample, even at its corners.
+  for(const d of [-.9,-.45,0,.45,.9])for(let l=-4;l<=4;l+=.5){
+    if(net.onOther(p.x+l*p.rx+d*p.dx,p.z+l*p.rz+d*p.dz,ground,rib,1.54,3))return;
   }
   const point=(d,l,h,n,w,u,col,light)=>mesh.v(p.x+d*p.dx+l*p.rx,p.y-h,p.z+d*p.dz+l*p.rz,
     p.dx*n+p.rx*w,u,p.dz*n+p.rz*w,d+l,h,col,light);
