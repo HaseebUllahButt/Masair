@@ -1,7 +1,7 @@
 // The right side after the Defence building, north 552 to 846: painted wall, the green belt of the cantonment behind a cream
 // wall with wire, the brick restaurant block, the long yellow and blue block. Film of November 2026 and the outlines of the map.
 import { L, mat, night } from '../../city/placekit.js';
-import { pictures } from './north.js';
+import { pictures } from './north.js'; import { hedge } from './parts.js';
 const P = (l, c, g) => mat(l, c, g), sg = (en, bg, fg = '#ffffff', c2 = fg, ur = '', shape = 4) => ({ en, ur, bg, fg, c2, shape });
 const forms = (fn, back = 0) => { const at = F => { const f = F.sub(0, 0, -back); f.land = F.land; return f; }; return { near: F => fn(at(F), 0), middle: F => fn(at(F), 1), far: F => fn(at(F), 2) }; };
 const CREAM = P(L.STAIN, 0xd8c8a2), CONC = P(L.CONCRETE, 0xb5b0a5), GLASS = P(L.WINDOW, 0xffffff), T = (kind, u, d, size) => ({ kind, u, d, size });
@@ -12,15 +12,19 @@ function wall(F, lod, W, art) {
   if (lod) return; if (!art) for (let u = -W; u < W - .3; u += 3.5) F.box(u, u + .34, 0, h, -.14, -.04, P(L.PLASTER, 0xc7b68e), 'but');
   F.fine(() => { const n = Math.round(W * 1.5); for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { const s = 2 * W / n, a = -W + i * s, p = k / 6 * 6.283, q = p + 1.047; F.bar([a + k * s / 6, h + .4 + Math.sin(p) * .24, -.27 + Math.cos(p) * .18], [a + (k + 1) * s / 6, h + .4 + Math.sin(q) * .24, -.27 + Math.cos(q) * .18], .012, P(L.METAL, 0xa9a8a4)); } });
 }
-/** the thick hedge behind the wall: clumps in two rows, each a rough ball of leaves */
-function hedge(F, lod, W, lo) {
-  const n = Math.round(W / (lod > 1 ? 3.4 : lod ? 1.3 : .62)), m = lod > 1 ? 4 : 5, G = [0x4f6d33, 0x5f7f3c, 0x71894a, 0x476230], q = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233 + W) * 43758.5453; return s - Math.floor(s); };
-  for (let i = 0; i < n; i++) { const row = i % 3, w = 2 * W / n, u = -W + (i + .5) * w, r = Math.min((lod ? 1.6 : 1.05) + .75 * q(i, 1), 1.8, W - Math.abs(u) + .3), top = lo + .7 + row * 1.35 + q(i, 2) * 1.9, d = -2.3 - row * 1.05, mid = top * (.66 + .14 * q(i, 3)), c = P(L.LEAF, G[i * 7 % 4]);
-    const ring = (k, s) => { const a = k / m * 6.283 + i, z = s * (1 + .28 * (q(i + k % m, s * 9) - .5) * 1.8); return [Math.cos(a) * r * z, Math.sin(a) * r * z]; };
-    for (let k = 0; k < m; k++) { const a = ring(k, .75), b = ring(k + 1, .75), e = ring(k, 1), f = ring(k + 1, 1), g = ring(k, .6), h = ring(k + 1, .6), y = top * .88, p = (o, v) => [Math.max(-W, Math.min(W, u + o[0])), v, d + o[1]]; F.face([p(b, 1.4), p(a, 1.4), p(e, mid), p(f, mid)].reverse(), c, .72); F.face([p(f, mid), p(e, mid), p(g, y), p(h, y)].reverse(), c, .92); F.face([p(h, y), p(g, y), [u, top, d]].reverse(), c); } }
-}
-const belt = (id, at, w, trees, art) => ({ id, at, size: [w, art ? .8 : 6.9, art ? 3.5 : 8.4], signs: {}, ...forms((F, lod) => { wall(F, lod, w / 2, art); if (!art) hedge(F, lod, w / 2, 2.8); }), solid: [{ box: [-w / 2, w / 2, -.6, 0], y0: 0, y1: 3.4 }, ...art ? [] : [{ box: [-w / 2, w / 2, -6.9, -.6], y0: 0, y1: 8.4 }]], room: [[-w / 2, w / 2, -16, 3]], trees });
+const belt = (id, at, w, trees, art) => ({ id, at, size: [w, art ? .8 : 6.9, art ? 3.5 : 8.4], signs: {}, ...forms((F, lod) => { wall(F, lod, w / 2, art); if (!art) hedge(F, lod, -w / 2, w / 2, 2.8); }), solid: [{ box: [-w / 2, w / 2, -.6, 0], y0: 0, y1: 3.4 }, ...art ? [] : [{ box: [-w / 2, w / 2, -6.9, -.6], y0: 0, y1: 8.4 }]], room: [[-w / 2, w / 2, -16, 3]], trees });
 
+/** the old quarter on the left after Adamjee Road: a stained cream wall, low flat houses with wooden shutters, trees between them */
+const OLD = P(L.STAIN, 0xd9cdb0), house = (F, u0, u1, h, d, lod) => { F.box(u0, u1, 0, h, d - 8, d, OLD, 'u', 1, .85); F.box(u0 - .25, u1 + .25, h, h + .28, d - 8.2, d + .4, CONC, ''); if (lod > 1) return; for (let u = u0 + 1.2; u < u1 - 2; u += 3.6) for (let v = 1; v < h - 2; v += 3) F.wall(u, u + 1.4, v, v + 1.7, d + .02, P(L.WOOD, 0x7a5a3e)); };
+function quarter(F, lod) {
+  const W = 20.4, h = 2.4; F.box(-W, W, 0, h, -.45, -.12, OLD, 'u', 1, .7); if (lod < 2) F.box(-W, W, h, h + .12, -.5, -.06, CONC, 'b'); if (!lod) for (let u = -W; u < W - .4; u += 3.6) F.box(u, u + .4, 0, h + .3, -.5, -.04, P(L.PLASTER, 0xcbbd9c), 'u');
+  house(F, -12, 1, 6.2, -7.5, lod); house(F, 6, 17, 5, -7.5, lod); hedge(F, lod, -20.2, -11, 2.2); hedge(F, lod, 0, 7, 2.2); hedge(F, lod, 15.5, 20.2, 2.2);
+}
+/** then a gate with a small grey guard house, a low hall behind */
+function guard(F, lod) {
+  const G = P(L.STONE, 0x8d8f90), W = 14.3; F.box(-W, -6.2, 0, 2.5, -.45, -.12, OLD, 'u', 1, .7); F.box(2.6, W, 0, 2.5, -.45, -.12, OLD, 'u', 1, .7); F.box(-1.6, 2.6, 0, 3.1, -4.6, -.3, G, 'u'); F.box(-2, 3, 3.1, 3.4, -5, 0, P(L.CONCRETE, 0x6f7173), ''); house(F, 1, 13.4, 4.2, -7.5, lod); hedge(F, lod, -14.1, -6.8, 2.2); hedge(F, lod, 4, 14.1, 2.2); if (lod > 1) return;
+  F.wall(-.3, 1.4, 1.1, 2.3, -.28, GLASS, 1, 1, [1, 1]); if (lod) return; for (const v of [.15, 1.2, 2.2]) F.box(-6.2, -1.6, v, v + .07, -.36, -.3, P(L.METAL, 0x23262a), ''); F.fine(() => { for (let u = -6.1; u < -1.6; u += .2) F.box(u, u + .035, .15, 2.35, -.35, -.31, P(L.METAL, 0x23262a), 'tu'); }); for (const u of [-6.6, -1.6]) F.box(u, u + .45, 0, 2.7, -.6, -.1, P(L.CONCRETE, 0x9a9c9c), 'u');
+}
 /** the brick block with three floors, white window frames, a railing on the roof and red letters down the corner */
 function brick(F, lod) {
   const W = 14.3, H = 12.6, D = 19, B = P(L.BRICK, 0x9c7f6c), WH = P(L.PLASTER, 0xe9e4d8), RED = P(L.PANEL, 0xc4281f), E = F.sub(W, 0, 0, -Math.PI / 2); F.box(-W, W, 0, H, -D, 0, B, 'u', 1, .85); F.box(-W - .1, W + .1, 3.5, 4.5, 0, .3, P(L.PANEL, 0xe8e6e0), 'b'); if (lod > 1) return;
@@ -40,6 +44,8 @@ function yellow(F, lod) {
 }
 const lamp = (u, colour = 0xffe0b0, power = .9) => ({ u, d: 1.6, colour, power, radius: 8 });
 export default [
+  { id: 'oldQuarter', at: { x: -779.3, z: 620.2, heading: 134.3 }, size: [40.9, 15.8, 8], signs: {}, ...forms(quarter), solid: [{ box: [-20.4, 20.4, -15.7, 0], y0: 0, y1: 8 }], room: [[-20.4, 20.4, -20, 3]] },
+  { id: 'guardGate', at: { x: -754.2, z: 594.4, heading: 134.2 }, size: [28.7, 15.8, 8], signs: {}, ...forms(guard), solid: [{ box: [-14.3, 14.3, -15.7, 0], y0: 0, y1: 8 }], room: [[-14.3, 14.3, -20, 3]], lights: [{ u: .5, d: 1, colour: 0xeaf2ff, power: .8, radius: 6 }] },
   belt('paintedWallA', { x: -692.1, z: 581.6, heading: 314.0 }, 23.8, [T('shisham', -6, -6, 1), T('eucalyptus', 4, -7, 1)], true),
   belt('paintedWallB', { x: -675.3, z: 564.2, heading: 314.0 }, 23.8, [T('neem', -8.5, -6.5, 1), T('eucalyptus', 1.5, -7, .95), T('neem', 8.1, -7, .75)], true),
   belt('greenBeltA', { x: -656.6, z: 544.9, heading: 314.0 }, 21.8, [T('eucalyptus', -7, -5.5, 1), T('neem', 3, -6, 1.1)], true),

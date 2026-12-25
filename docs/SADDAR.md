@@ -23,13 +23,13 @@ Metres are along the northbound side. Left is north-west, right is south-east.
 | --- | --- | --- |
 | 60 to 100 | corner at the Mall, white wall with a painted flag, big trees | St Paul's Church, low wall |
 | 100 to 215 | grey garden wall with ivy and trees, the low hotel behind | wall, then two sheds with red tin roofs |
-| 215 to 232 | Haider Road | |
+| 215 to 232 | Haider Road | one more shed on the corner |
 | 236 to 300 | Metro Control Office from 246: red and grey, blue glass on top, a verse over the car gate. A brown sign for Bank Road at 241 | cream garden wall, two long sheds behind it |
 | 317 to 343 | **mouth of Bank Road**, open, with gate and steel posts | |
 | 342 | covered footbridge below the Metro deck: white crosses, red roof | its stairs |
 | 335 to 429 | Riaz Exchange and Zong at the corner, then Zarkon Plaza: ECS, ChenOne, Metro, KFC, the big blue Little People board | bare concrete frame from 408 to 434 |
 | 444 | Adamjee Road | Adamjee Road |
-| 458 to 548 | trees, walls | long salmon Defence building, a row of paintings on its wall |
+| 455 to 548 | stained cream wall, low old houses, trees, then a gate with a grey guard house | long salmon Defence building, a row of paintings on its wall |
 | 547 to 559 | Jamia Masjid Awaisia: stone, green cornice, one minaret | |
 | 589 to 612 | Health Ways: cream wall, white board with red letters, a big screen | 552 to 626: cream wall with painted pictures and wire, trees behind |
 | 613 to 626 | cream block with coolers and a roof frame, long teal HBL board, yellow container | |
@@ -84,4 +84,5 @@ A brown board stands at north 240. Slow below 5 m/s on the far left at north 299
 - One gate leaf is always open, so that the bike can roll in. In reality the gate stops vehicles.
 - The poster shows the railway station, drawn by us in flat shapes. The real poster changes often.
 - The west stair of Saddar station moved from north 315 to 347. It stood across the mouth of Bank Road.
+- Thick green behind a wall is one hedge model, not single trees.
 - Trees stand where a crown has room. Kind and size are our choice.

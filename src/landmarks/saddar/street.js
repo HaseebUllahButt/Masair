@@ -29,7 +29,7 @@ function stretch(k, from, { gate, tables = [], posts, deep = LEN } = {}) {
   const solid = []; const stands = (u0, u1, d0, d1, h) => solid.push({ box: [u0, u1, d0, d1], y0: 0, y1: h });
   for (const s of [-1, 1]) { for (const d of lampsAt(s)) s > 0 ? stands(6.1, 8.4, d - .2, d + .2, 9) : stands(-8.4, -6.1, d - .2, d + .2, 9); for (const d of postsAt(s)) stands(s * 11.4 - .32, s * 11.4 + .32, d - .25, d + .25, 4.2); for (const d of potsAt(s)) stands(s * 8.5 - .55, s * 8.5 + .55, d - .55, d + .55, 1.7); for (const d of bedsAt(s)) stands(s * U - .75, s * U + .75, d - .75, d + .75, .6); for (const d of seats(s)) stands(s * U - .9, s * U + .9, d - .25, d + .25, .8); }
   for (const [u, d, l] of tables) stands(u - .65, u + .65, d - l / 2, d + l / 2, 1.3); if (gate !== undefined) { stands(-12.3, -1.5, gate - .15, gate + .15, 2.1); stands(4.9, 6.4, gate - 5.4, gate + .15, 2.1); stands(7.7, 12.3, gate - .15, gate + .15, 1.3); } for (const d of posts ?? []) stands(-11.8, 11.8, d - .15, d + .15, 1.3);
-  return { id: 'bankRoad' + k, at: onBank(from, 0, 180), size: [26, deep, 9.4], solid, room: [[-12.9, 12.9, -deep, 0]],
+  return { id: 'bankRoad' + k, at: onBank(from, 0, 180), size: [26, deep, 9.4], solid, room: [[-12.9, 12.9, -deep, 0], ...k === 1 ? [[-24, 17, -3, 5]] : []],
     near(F) { const R = dice('bank' + k); floor(F, -deep, 0, 0);
       for (const s of [-1, 1]) { for (const d of bedsAt(s)) bed(on(F, s * U, d), 0, 0); for (const d of seats(s)) bench(on(F, s * U - .9, d), 0, 0);
         for (const d of lampsAt(s)) tallLamp(on(F, s * 8.2, d), 0, 0, -s); for (const d of postsAt(s)) lantern(on(F, s * 11.4, d), 0, 0); for (const d of potsAt(s)) planter(on(F, s * 8.5, d), 0, 0); }
