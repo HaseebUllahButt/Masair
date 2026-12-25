@@ -47,7 +47,7 @@ async function planned(win, known) {
   if (win) for (const q of data) q.d = { ...q.d, buildings: q.d.buildings.map(b => ({ ...b, shops: b.shops.map(s => ({ ...s })) })) };
   return { ...makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops, win, known, spots: SPOTS, shops }), data };
 }
-const middle = (id, S) => id.split('_').map(v => (+v + .5) * S), dist = (id, p) => { const [x, z] = middle(id, chunkSize); return Math.hypot(Math.max(0, Math.abs(x - p.x) - chunkSize / 2), Math.max(0, Math.abs(z - p.z) - chunkSize / 2)); };
+const middle = (id, S) => id.split('_').map(v => (+v + .5) * S), dist = (id, p, S = chunkSize) => { const [x, z] = middle(id, S); return Math.hypot(Math.max(0, Math.abs(x - p.x) - S / 2), Math.max(0, Math.abs(z - p.z) - S / 2)); };
 /** plans the road round one place and adds the inner part to the city. What already stands there stays */
 let parts = null; const blocks = new Map();
 async function window_({ x, z, r }) {
@@ -82,12 +82,28 @@ async function plan() { const t = performance.now(), w = await layout(PLACED); r
 export const planWindow = window_, world_ = () => parts.cells, inspect = async () => ({ ...(await layout()), strips, net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, SPECIES });
 // The blocks of the first place stay in the browser for the next start (q.keep). When the plan itself came from there,
 // it is made later, as soon as a block is asked for that nobody kept.
-const kept = keeper('city'), named = q => `${low ? 'low ' : ''}${q.kind} ${q.id ?? [q.x, q.z, q.r].map(v => v.toFixed(2))} ${q.lod ?? ''}`; let owed = null;
-let line = Promise.resolve();
+const kept = keeper('city'), named = q => `${low ? 'low ' : ''}${q.kind} ${q.id ?? [q.x, q.z, q.r].map(v => v?.toFixed(2))} ${q.lod ?? ''}`; let owed = null;
+/** q is a question of the page; the answer holds lists that are sent away, not copied */
+async function answer(q) {
+  let o = q.keep ? await kept.get(named(q), q.keep) : null; if (o && q.kind === 'window') owed = q; if (o) return o;
+  await ready; if (owed) { await window_(owed); owed = null; } // still owed when the connection breaks here
+  o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); if (q.keep) await kept.put(named(q), o, q.keep); return o;
+}
+// At the start the page is busy for long moments and cannot ask. So the worker goes on by itself after the first plan: it builds the
+// houses round the start in the order in which the page will ask (wants() in index.js), and has the answers ready.
+const made = new Map(), gap = (id, S, p) => { const [x, z] = middle(id, S), dx = x - p.x, dz = z - p.z; return Math.hypot(Math.max(0, Math.abs(dx) - S / 2), Math.max(0, Math.abs(dz) - S / 2)) * (1.25 + .35 * dz / (Math.hypot(dx, dz) || 1)); }; let soon = [], open = 0, bell = null;
+async function foresee(o, q) {
+  const { near, reach } = q.next, list = [], S = (await loadMap('index')).chunkSize ?? 256; // a kept plan comes before the map is read
+  for (const id of o.cells) { const d = dist(id, q, CELL), k = gap(id, CELL, q); if (d < near) list.push([k, { kind: 'cell', id, lod: 0 }]); if (d < reach) list.push([k + 40, { kind: 'cell', id, lod: 1 }]); }
+  for (const id of o.chunks) if (dist(id, q, S) < reach) list.push([gap(id, S, q) * 1.1 + 90, { kind: 'far', id }]);
+  bell ??= new MessageChannel(); bell.port1.onmessage = next; soon = list.sort((a, b) => a[0] - b[0]).map(([, n]) => ({ ...n, keep: q.keep }));
+}
+function next() { if (open || !soon.length) return; const q = soon.shift(); work(async () => { made.set(named(q), await answer(q)); }).catch(() => {}); } // lost: the page asks for it, and again
+let line = Promise.resolve(); const work = f => { open++; const p = line.then(f); line = p.catch(() => {}).then(() => { if (!--open && soon.length) bell.port2.postMessage(0); }); return p; };
 globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } if (q.low !== undefined) { low = q.low; return; }
   if (q.kind === 'trees') { const shapes = allTrees(); postMessage({ key: q.key, shapes }, shapes.flat().flatMap(g => Object.values(g).filter(a => a?.buffer).map(a => a.buffer))); return; } // needs no map: done while the map is on its way
-  line = line.then(async () => {
-  const t = performance.now(); let o = q.keep ? await kept.get(named(q), q.keep) : null; if (o && q.kind === 'window') owed = q;
-  if (!o) { await ready; if (owed) { await window_(owed); owed = null; } /* still owed when the connection breaks here */ o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); if (q.keep) await kept.put(named(q), o, q.keep); } const move = [];
-  if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer, o.people.buffer); postMessage({ ...o, key: q.key, ms: performance.now() - t }, move);
-}).catch(e => postMessage({ key: q.key, error: String(e.stack ?? e) })); };
+  work(async () => {
+    const t = performance.now(), name = named(q); if (q.kind === 'window') { soon = []; made.clear(); } else soon = soon.filter(n => named(n) !== name);
+    const o = made.get(name) ?? await answer(q), move = []; made.delete(name); if (q.next) await foresee(o, q);
+    if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer, o.people.buffer); postMessage({ ...o, key: q.key, ms: performance.now() - t }, move);
+  }).catch(e => postMessage({ key: q.key, error: String(e.stack ?? e) })); };

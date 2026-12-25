@@ -1,6 +1,6 @@
 // The city round the rider: near cells in full detail, further cells without the small parts, far blocks behind.
 import { retryImport } from '../core/retry-import.js';
-import { Desk, FIRST_R } from './desk.js';
+import { Desk, FIRST_R, NEAR as NEARS, NEXT } from './desk.js';
 import * as THREE from 'three';
 import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.js';
 import { Feed } from './feed.js';
@@ -16,7 +16,7 @@ import { still } from '../core/still.js';
 function boxed(m, g, at) { const b = g.boundingBox.clone().translate(at); m.intersectsFrustum = f => f.intersectsBox(b); }
 
 export async function createCity(ctx) {
-  const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [28, 62, 86, 120][level], TREE = [24, 32, 40, 60][level], FINE = [18, 28, 34, 60][level], WALLS = [0, 1, 34, 60][level];
+  const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = NEARS[level], TREE = [24, 32, 40, 60][level], FINE = [18, 28, 34, 60][level], WALLS = [0, 1, 34, 60][level];
   const group = new THREE.Group(); group.name = 'city'; ctx.scene.add(group); still(group);
   const desk = ctx.desk ?? new Desk(), { worker } = desk; let busy = 0, gone = false; if (!desk.first) desk.low(level === 0);
   let begun = false; ctx.started?.then(() => setTimeout(() => { begun = true; }, 4000)); // blocks asked for until then belong to the start
@@ -42,9 +42,9 @@ export async function createCity(ctx) {
   let last = new THREE.Vector3(1e9, 0, 0), tick = 0, changed = true; const ahead = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, -1), prev = new THREE.Vector3(1e9, 0, 0);
 
   const full = new THREE.Vector3(1e9, 0, 0); // nothing was missing when the rider was here. Forgotten when a piece goes, or a return to the very same spot would find no houses
-  function wants(p) { // the most useful missing piece first
-    if (busy > 1 || done.length > 3 || full.distanceToSquared(p) < 9) return; let best = null, bs = 1e9; const fwd = (c) => { const dx = c.x - p.x, dz = c.z - p.z, l = Math.sqrt(dx * dx + dz * dz) || 1; return 1.25 - .35 * (dx * dir.x + dz * dir.z) / l; };
-    for (const c of cells) { const d = box(c, CELL / 2, p); if (d >= view) continue; const fine = d < NEAR + 22 && !c.lod[0] && !c.busy[0], plain = !c.lod[1] && !c.busy[1]; if (!fine && !plain) continue; const k = d * fwd(c); if (fine && k < bs) { bs = k; best = [c, 0]; } if (plain && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
+  function wants(p, most = 1) { // the most useful missing piece first. most: so many questions may be open besides
+    if (busy > most || done.length > most + 2 || full.distanceToSquared(p) < 9) return; let best = null, bs = 1e9; const fwd = (c) => { const dx = c.x - p.x, dz = c.z - p.z, l = Math.sqrt(dx * dx + dz * dz) || 1; return 1.25 - .35 * (dx * dir.x + dz * dir.z) / l; };
+    for (const c of cells) { const d = box(c, CELL / 2, p); if (d >= view) continue; const fine = d < NEAR + NEXT && !c.lod[0] && !c.busy[0], plain = !c.lod[1] && !c.busy[1]; if (!fine && !plain) continue; const k = d * fwd(c); if (fine && k < bs) { bs = k; best = [c, 0]; } if (plain && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
     for (const c of chunks) { if (c.mesh || c.busy) continue; const d = box(c, S / 2, p); if (d >= view * 1.25) continue; const k = d * fwd(c) * 1.1 + 90; if (k < bs) { bs = k; best = [c, 2]; } }
     const s = spots?.want(p, fwd); if (s && s.k < bs) return s.go(); if (!best) { if (!busy) full.copy(p); return; } const [c, l] = best;
     if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; c.mesh.userData.kind = 'far'; group.add(c.mesh); }, () => { c.busy = 0; }); }
@@ -76,10 +76,11 @@ export async function createCity(ctx) {
     goOn(p) { if (windows) more(p, true); },
     landmarks: plan.landmarks, spots,
     group, stats, material: mat, trees,
-    update(pos, dt = .016, fwd) {
+    /** ms: at the start, pieces are taken up for so long at once */
+    update(pos, dt = .016, fwd, ms = 0) {
       const t0 = performance.now(), moving = prev.distanceToSquared(pos) > 1e-5; if (fwd) { ahead.set(fwd.x, 0, fwd.z).normalize(); if (prev.distanceToSquared(pos) > 100) dir.copy(ahead); else dir.lerp(ahead, .2).normalize(); } else if (prev.x < 1e8) { ahead.subVectors(pos, prev); ahead.y = 0; if (ahead.lengthSq() > 1e-4 && ahead.lengthSq() < 100) dir.lerp(ahead.normalize(), .1).normalize(); } prev.copy(pos); if (!ctx.uniforms?.time) mat.userData.uniforms.uTime.value += dt;
-      const next = done[0], there = next && (!next[0].g || feed.step(next[0].g, moving ? ctx.room?.fits(3) === false ? MOVING / 4 : MOVING : STANDING)); if (there) { done.shift(); next[1](next[0]); changed = true; sort(pos); } // at most one new piece per frame
-      else if (last.distanceToSquared(pos) > 4 || ++tick % 60 === 0) { last.copy(pos); sort(pos); if (windows) more(pos, short); } else if (windows && tick % 6 === 0) more(pos, short); wants(pos); if (parked.update(pos)) changed = true; steam.update(pos, dt); trees.update(pos, view, api.look ?? dir, api.look ? null : ctx.sunRig); life?.update(pos, dt, api.look ?? dir); marks.update(pos, next ? 0 : moving ? MOVING : STANDING); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); if (api.wired !== lines.length || tick % 6 === 1) { api.wired = lines.length; for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); } }
+      const next = done[0], there = next && (!next[0].g || feed.step(next[0].g, moving ? ctx.room?.fits(3) === false ? MOVING / 4 : MOVING : STANDING)); if (there) { done.shift(); next[1](next[0]); changed = true; for (let d; ms && (d = done[0]) && performance.now() - t0 < ms && (!d[0].g || feed.step(d[0].g, STANDING)); ) { done.shift(); d[1](d[0]); } sort(pos); } // in the ride at most one new piece per frame
+      else if (last.distanceToSquared(pos) > 4 || ++tick % 60 === 0) { last.copy(pos); sort(pos); if (windows) more(pos, short); } else if (windows && tick % 6 === 0) more(pos, short); if (ms) for (let i = busy; i < 8; i++) wants(pos, 7); else wants(pos); if (parked.update(pos)) changed = true; steam.update(pos, dt); trees.update(pos, view, api.look ?? dir, api.look ? null : ctx.sunRig); life?.update(pos, dt, api.look ?? dir); marks.update(pos, next ? 0 : moving ? MOVING : STANDING); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); if (api.wired !== lines.length || tick % 6 === 1) { api.wired = lines.length; for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); } }
       const t = performance.now() - t0; stats.upload = t; stats.worst = Math.max(stats.worst, t); const c = changed; changed = false; return c;
     },
     /** while a mirror of the bike is drawn: all blocks but the one the rider is in, in their simpler form */

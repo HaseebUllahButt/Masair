@@ -71,7 +71,7 @@ async function start() {
   const ride = new Ride(route, s0);
   const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved && Math.abs(saved.lat) < P.w / 2 - 0.4 ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
   const metroJob = line?.initial(P);
-  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z }; if (ctx.startPos) desk?.begin(quality.level === 0, P.x, P.z, ctx.keepFirst); groundJob.then(g => g.update(P, 300, true, true)).catch(() => {}); // the houses and the road round the start
+  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z }; if (ctx.startPos) desk?.begin(quality.level, P.x, P.z, ctx.keepFirst); groundJob.then(g => g.update(P, 300, true, true)).catch(() => {}); // the houses and the road round the start
   if (!test && !q.has('s')) keep.where = () => ({ s: ride.s, lat: ride.lat }); // any reload goes on from here
   const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
@@ -216,7 +216,7 @@ async function start() {
         tick();
         if (elapsed >= limit || elapsed - received >= 60000 || unplanned >= 120000) return false; // the time of a plan does not count, up to two minutes
         const added = ground.update(ride.pos, quality.view, true);
-        const changed = city?.update?.(ride.pos, 0.016); // completed cell or worker plan
+        const changed = city?.update?.(ride.pos, 0.016, undefined, 8); // completed cells or worker plan, for up to 8 ms
         if (added || changed) {
           received = elapsed;
           // Reserve part of the bar for slow starts. Only advance on real work.
