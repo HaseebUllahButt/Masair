@@ -5,6 +5,8 @@ const PLACES = [ // name, Urdu, where (x, z): measured on the map
 ];
 export function createHud(ctx, ride) {
   const el = document.getElementById('place'), [b, u] = el.children; let now = null, left = 0, wait = 0; const post = () => window.__game?.post.final.uniforms.fade; let fading = 0, act = null;
+  // all names once, unseen, while the game loads: the first look for Urdu letters takes the browser 30 ms
+  const all = el.cloneNode(true); all.style.cssText = 'visibility:hidden;transition:none'; PLACES.forEach(p => { const c = [...el.children].map(x => x.cloneNode()); c[0].textContent = p[0]; c[1].textContent = p[1]; all.append(...c); }); document.body.append(all); void all.offsetHeight; setTimeout(() => all.remove(), 3000);
   return {
     update(dt, playing) {
       if (left > 0 && (left -= dt) <= 0) el.classList.remove('on');
