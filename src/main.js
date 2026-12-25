@@ -142,7 +142,7 @@ async function start() {
   if (sky) sky.value = 1.75;
   clearInterval(fill);
   progress(70);
-  const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createBankStop', './landmarks/saddar/stop.js'], ['createForks', './landmarks/fork/index.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
+  const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createForks', './landmarks/fork/index.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
     if (f === 'createTraffic') { extras.push([f,await trafficJob]); continue; }
     if (f === 'createHills') { extras.push([f,await hills]); continue; }
     if (f === 'createLake' && streamed && P.z > -7600) {
@@ -285,5 +285,5 @@ async function start() {
     void s; void G; void test;
   }));
 }
-const EXTRAS = modules(import.meta.glob(['./look/lake.js', './look/hills.js', './look/night.js', './core/street.js', './landmarks/saddar/stop.js', './landmarks/fork/index.js', './ride/traffic.js']));
+const EXTRAS = modules(import.meta.glob(['./look/lake.js', './look/hills.js', './look/night.js', './core/street.js', './landmarks/fork/index.js', './ride/traffic.js']));
 start().catch(e => { console.error(e); window.__failed = String(e.stack ?? e); window.rideLoad.fail(); });

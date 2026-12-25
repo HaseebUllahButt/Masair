@@ -19,6 +19,15 @@ function floor(F, d0, d1, lod) {
 /** a folding table full of second-hand books. It runs along the street */
 function books(F, u, d, len, R) { const g = F.ground(u, d), Q = F.sub(u, g, d), w = .62; Q.box(-w, w, .74, .8, -len / 2, len / 2, mat(L.WOOD, 0x7a5a3c), ''); for (const s of [-1, 1]) for (const e of [-1, 0, 1]) Q.box(s * (w - .06) - .025, s * (w - .06) + .025, 0, .74, e * (len / 2 - .1) - .025, e * (len / 2 - .1) + .025, mat(L.METAL, 0x3a3432), 'tu');
   Q.plain(() => { const v = .815, s = 1.1; Q.m.face([Q.at(-w + .03, v, len / 2 - .05), Q.at(w - .03, v, len / 2 - .05), Q.at(w - .03, v, -len / 2 + .05), Q.at(-w + .03, v, -len / 2 + .05)], [[0, len / s], [1.1, len / s], [1.1, 0], [0, 0]], 0xffffff, 1, L.POSTERS); }); Q.fine(() => { for (let i = 0; i < len * 1.6; i++) { const a = R.in(-w + .2, w - .2), z = R.in(-len / 2 + .3, len / 2 - .3), h = R.in(.06, .24); Q.box(a - .13, a + .13, .81, .81 + h, z - .1, z + .1, mat(L.PANEL, R.of([0xb8302c, 0x24508c, 0xe8c040, 0x2f7a4c, 0xe9e2d0, 0x6a3a78])), 'u'); } for (let i = 0; i < 3; i++) { const z = R.in(-len / 2 + .5, len / 2 - .5); Q.box(-.3, .3, 0, .34, z - .24, z + .24, mat(L.WOOD, 0xa9855a), 'u'); } }); }
+/** Bank Road is closed for vehicles. Two shut gate leaves, then steel posts up to the walls on both sides, and a row of posts
+ *  behind the kerb (bankPosts). The gaps are 45 cm: people pass, a bike does not */
+const LEAF = 5.8, ROW = [...Array(12)].map((_, i) => 6.2 + i * .62), KERB = [...Array(29)].map((_, i) => -8.7 + i * .62);
+function shut(F, gate, lod) {
+  const G = on(F, 0, gate, .06), k = mat(L.METAL, C.black); if (lod) { for (const s of [-1, 1]) for (const v of [.12, 1.7]) G.box(s < 0 ? -LEAF : .05, s < 0 ? -.05 : LEAF, v, v + .07, -.03, .03, k, 'uf'); return; }
+  ringGate(G, -LEAF, -.05, 0); ringGate(G, .05, LEAF, 0); G.box(-.16, .16, .86, 1.1, .04, .1, mat(L.METAL, C.gold), 'b');
+  for (const s of [-1, 1]) for (const u of ROW) if (s > 0 || u < 12.5) bollard(on(F, s * u, gate, u > 7.6 ? .13 : .05), 0, 0);
+  for (const d of [.6, 1.2]) bollard(on(F, 13.3, gate - d, .13), 0, 0); // back to the corner of the right-hand house
+}
 /** street furniture of a stretch that begins `from` metres along the road. Each entry stands on the sloping ground */
 const on = (F, u, d, lift = .15) => F.sub(u, F.ground(u, d) + lift, d);
 /** letters painted on the paving: strokes in a 4 x 6 grid */
@@ -34,15 +43,15 @@ function stretch(k, from, { gate, tables = [], posts, deep = LEN } = {}) {
   // everything that stands: the city keeps walkers and stalls off it, and the checks test it
   const solid = []; const stands = (u0, u1, d0, d1, h) => solid.push({ box: [u0, u1, d0, d1], y0: 0, y1: h });
   for (const s of [-1, 1]) { for (const d of lampsAt(s)) s > 0 ? stands(6.1, 8.4, d - .2, d + .2, 9) : stands(-8.4, -6.1, d - .2, d + .2, 9); for (const d of postsAt(s)) stands(s * 11.4 - .32, s * 11.4 + .32, d - .25, d + .25, 4.2); for (const d of potsAt(s)) stands(s * 8.5 - .55, s * 8.5 + .55, d - .55, d + .55, 1.7); for (const d of bedsAt(s)) stands(s * U - .75, s * U + .75, d - .75, d + .75, .6); for (const d of seats(s)) stands(s * U - .9, s * U + .9, d - .25, d + .25, .8); }
-  for (const [u, d, l] of tables) stands(u - .65, u + .65, d - l / 2, d + l / 2, 1.3); if (gate !== undefined) { stands(-12.3, -1.5, gate - .15, gate + .15, 2.1); stands(4.9, 6.4, gate - 5.4, gate + .15, 2.1); stands(7.7, 12.3, gate - .15, gate + .15, 1.3); } for (const d of posts ?? []) stands(-11.8, 11.8, d - .15, d + .15, 1.3);
-  return { id: 'bankRoad' + k, at: onBank(from, 0, 180), size: [26, deep, 9.4], solid, room: [[-12.9, 12.9, -deep, 0], ...k === 1 ? [[-24, 17, -3, 5]] : []],
+  for (const [u, d, l] of tables) stands(u - .65, u + .65, d - l / 2, d + l / 2, 1.3); if (gate !== undefined) { stands(-12.6, 13.1, gate - .15, gate + .15, 1.8); stands(13.2, 13.4, gate - 1.3, gate - .5, 1.3); } for (const d of posts ?? []) stands(-11.8, 11.8, d - .15, d + .15, 1.3);
+  return { id: 'bankRoad' + k, at: onBank(from, 0, 180), size: [k === 1 ? 27 : 26, deep, 9.4], solid, room: [[-12.9, 12.9, -deep, 0], ...k === 1 ? [[-24, 17, -3, 5]] : []],
     near(F) { const R = dice('bank' + k); floor(F, -deep, 0, 0);
       for (const s of [-1, 1]) { for (const d of bedsAt(s)) bed(on(F, s * U, d), 0, 0); for (const d of seats(s)) bench(on(F, s * U - .9, d), 0, 0);
         for (const d of lampsAt(s)) tallLamp(on(F, s * 8.2, d), 0, 0, -s); for (const d of postsAt(s)) lantern(on(F, s * 11.4, d), 0, 0); for (const d of potsAt(s)) planter(on(F, s * 8.5, d), 0, 0); }
       for (const [u, d, l] of tables) books(F, u, d, l, R);
-      if (gate !== undefined) { const G = on(F, 0, gate, .06); ringGate(G, -7.3, -1.6, 0); ringGate(G.sub(5.6, 0, 0, -1.45), 0, 5.2, 0); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) bollard(on(F, s * (7.9 + i * .85), gate, .13), 0, 0); paint(F, 'RCB', -2.4, gate - 3.2, 1.9); }
+      if (gate !== undefined) { shut(F, gate, 0); paint(F, 'RCB', -2.4, gate - 3.2, 1.9); }
       for (const d of posts ?? []) for (let i = 0; i < 20; i++) { const u = -11.59 + i * 1.22; bollard(on(F, u, d, Math.abs(u) > 7.6 ? .13 : .05), 0, 0); } },
-    middle(F) { floor(F, -deep, 0, 1); for (const s of [-1, 1]) for (const d of lampsAt(s)) tallLamp(on(F, s * 8.2, d), 0, 0, -s); for (const [u, d, l] of tables) { const Q = on(F, u, d, 0); Q.box(-.6, .6, .7, .85, -l / 2, l / 2, mat(L.POSTERS, 0xffffff), 'u'); } if (gate !== undefined) { const G = on(F, 0, gate, .06); for (const [a, b] of [[-7.3, -1.6]]) G.box(a, b, 1.6, 1.72, -.03, .03, mat(L.METAL, 0x1b1a1c), 'u'); } },
+    middle(F) { floor(F, -deep, 0, 1); for (const s of [-1, 1]) for (const d of lampsAt(s)) tallLamp(on(F, s * 8.2, d), 0, 0, -s); for (const [u, d, l] of tables) { const Q = on(F, u, d, 0); Q.box(-.6, .6, .7, .85, -l / 2, l / 2, mat(L.POSTERS, 0xffffff), 'u'); } if (gate !== undefined) shut(F, gate, 1); },
     far(F) { floor(F, -deep, 0, 2); },
     trees: [-1, 1].flatMap(s => bedsAt(s).map((d, i) => ({ kind: [0, 1][i % 2], u: s * U, d, size: .56 }))),
     lights: [-1, 1].flatMap(s => lampsAt(s).map(d => ({ u: s * 6.6, d, v: .1, colour: 0xeef3ff, power: 1.25, radius: 13 }))) };
@@ -67,4 +76,7 @@ const food = { id: 'bankFood', at: onBank(170, -9.4, 90), size: [56, 8, 4], sign
 const board = { id: 'bankBoard', at: { x: -938.6, z: 794.0, heading: 222.5 }, size: [2.7, .3, 3.3], signs: { name: { en: 'Bank Road', ur: 'بینک روڈ', bg: '#5c3a1e', fg: '#fff6e0', c2: '#ffe2a0', shape: 4 } }, solid: [{ box: [-1.35, 1.35, -.3, 0], y0: 0, y1: 3.3 }],
   near(F) { for (const u of [-1, 1]) F.box(u - .05, u + .05, 0, 3.1, -.24, -.16, mat(L.METAL, 0x8f9396), 'u'); F.board('name', -1.2, 2.5, 2.4, -.13, 90); F.box(-1.25, 1.25, 1.85, 2.45, -.13, -.03, mat(L.METAL, 0x5c3a1e), ''); F.plain(() => { const w = mat(L.METAL, 0xfff6e0, 90); F.face([[-.9, 2.15, -.02], [-.5, 1.92, -.02], [-.5, 2.38, -.02]], w); F.face([[-.5, 2.09, -.02], [.8, 2.09, -.02], [.8, 2.21, -.02], [-.5, 2.21, -.02]], w); }); },
   middle(F) { F.box(-1.2, 1.2, 1.85, 3.1, -.24, -.03, mat(L.METAL, 0x5c3a1e), 'u'); F.box(-.05, .05, 0, 1.85, -.24, -.16, mat(L.METAL, 0x8f9396), 'tu'); }, far(F) { F.box(-1.2, 1.2, 1.85, 3.1, -.24, -.03, mat(L.METAL, 0x5c3a1e), 'u'); } };
-export default [board, s1, s2, s3, s4, food];
+/** the row behind the kerb of Murree Road, across the whole mouth */
+const posts = { id: 'bankPosts', at: onBank(5.7, 0, 180), size: [18, .3, 1.3], signs: {}, solid: [{ box: [-8.8, 8.8, -.3, 0], y0: .1, y1: 1.2 }], // walkers pass behind it, on the wide paving
+  near(F) { for (const u of KERB) bollard(on(F, u, -.15, .14), 0, 0); }, middle(F) { for (const u of KERB) { const g = F.ground(u, -.15); F.box(u - .08, u + .08, g, g + 1.06, -.23, -.07, mat(L.METAL, C.steel), 'uf'); } }, far() {} };
+export default [board, posts, s1, s2, s3, s4, food];

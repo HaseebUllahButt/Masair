@@ -25,7 +25,7 @@ Metres are along the northbound side. Left is north-west, right is south-east.
 | 100 to 215 | grey garden wall with ivy and trees, the low hotel behind | wall, then two sheds with red tin roofs |
 | 215 to 232 | Haider Road | one more shed on the corner |
 | 236 to 300 | Metro Control Office from 246: red and grey, blue glass on top, a verse over the car gate. A brown sign for Bank Road at 241 | cream garden wall, two long sheds behind it |
-| 317 to 343 | **mouth of Bank Road**, open, with gate and steel posts | |
+| 317 to 343 | **mouth of Bank Road**, closed for vehicles: kerb, steel posts and a shut gate | |
 | 342 | covered footbridge below the Metro deck: white crosses, red roof | its stairs |
 | 335 to 429 | Riaz Exchange and Zong at the corner, then Zarkon Plaza: ECS, ChenOne, Metro, KFC, the big blue Little People board | bare concrete frame from 408 to 434 |
 | 444 | Adamjee Road | Adamjee Road |
@@ -71,9 +71,9 @@ Origin 33.6000, 73.0650. The list with sizes is in `src/landmarks/saddar/`. City
 
 Colours, read from pictures: paving `aaa296`, red strips `a4776a`, office red `cf1f2c`, salmon `cb7a5e`, lamp posts copper `8a5638`, cabin walls `f0eee8`.
 
-## The stop
+## Bank Road is closed for the bike
 
-A brown board stands at north 240. Slow below 5 m/s on the far left at north 299 to 333 and let go of the throttle. The bike rolls through the open gate and stands 27 m inside. The view settles on the street in about four seconds. Any key or touch rides on. Code: `stop.js`. Numbers: `STOP`. Test: `pq pic node src/landmarks/saddar/dev/visit.mjs --part=in` and `--part=rest`, also with `--time=night`.
+The rider looks into the street from Murree Road and cannot ride in. The kerb runs on across the mouth. Steel posts stand behind it, 62 cm apart. The two gate leaves are shut, 17 m from the road axis, and posts fill the line up to the walls on both sides. Code: `shut()` and `bankPosts` in `street.js`. Test: `pq pic node src/landmarks/saddar/dev/closed.mjs` rides at the mouth from north 200 to 480 in many ways, forwards, in reverse and turning round.
 
 The paving is dull paving stone in blocks of about 20 cm. Do not use the wall tile (`L.TILE`) on the ground: it is glossy and shimmers in moonlight.
 
