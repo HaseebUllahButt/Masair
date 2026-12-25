@@ -387,15 +387,19 @@ function hand(add, s) {
   add(limb([P(-0.026, 0.066, 0.016), P(-0.043, 0.04, 0.012), P(-0.049, 0.014, -0.006), P(-0.043, -0.006, -0.0235)], along, (t) => [0.0125 - 0.003 * t, 0.0115 - 0.002 * t], { nu: 9, nv: 8 }), SKIN);
 }
 export function buildHeroRider() {
-  const root = new T.Group(), bones = JOINTS.map((j) => { const b = new T.Bone(); b.name = j.name; b.position.set(...j.start); root.add(b); return b; }); root.updateMatrixWorld(); const skeleton = new T.Skeleton(bones), tint = new T.Color();
+  const root = new T.Group(), bones = JOINTS.map((j) => { const b = new T.Bone(); b.name = j.name; b.position.set(...j.start); root.add(b); return b; }); root.updateMatrixWorld();
+  // from the saddle: a sleeve from each elbow to the shoulder beside the eye. It lies along its own z axis, bike.js places and stretches it
+  const reach = ['_left', '_right'].map((n) => { const b = new T.Bone(); b.name = 'reach' + n; b.scale.setScalar(1e-4); b.updateMatrixWorld(); root.add(b); return b; });
+  const skeleton = new T.Skeleton([...bones, ...reach], [...bones, ...reach].map((b, i) => (i < bones.length ? b.matrixWorld.clone().invert() : new T.Matrix4()))), tint = new T.Color();
   for (const part of ['suit', 'gloves']) {
     const P = [], N = [], C = [], F = [], SI = [], SW = [], I = [], suit = part === 'suit';
+    const put = (bone) => (g, color) => { const at = P.length / 3, p = g.attributes.position, n = g.attributes.normal; tint.set(color); for (let i = 0; i < p.count; i++) { const k = 0.86 + 0.14 * n.getY(i); P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(tint.r * k, tint.g * k, tint.b * k); if (suit) F.push(color === SHELL || color === TRIM ? 0.2 : color === VISOR ? 0.06 : 0.84, color === VISOR ? 0.4 : 0, 0, 0); SI.push(bone, 0, 0, 0); SW.push(1, 0, 0, 0); } for (let i = 0; i < (g.index?.count ?? p.count); i++) I.push(at + (g.index ? g.index.getX(i) : i)); };
     JOINTS.forEach((j, bone) => {
       if (/lower_arm|hand/.test(j.name) !== (part === 'gloves')) return;
-      dress((g, color) => { const at = P.length / 3, p = g.attributes.position, n = g.attributes.normal; tint.set(color); for (let i = 0; i < p.count; i++) { const k = 0.86 + 0.14 * n.getY(i); P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(tint.r * k, tint.g * k, tint.b * k); if (suit) F.push(color === SHELL || color === TRIM ? 0.2 : color === VISOR ? 0.06 : 0.84, color === VISOR ? 0.4 : 0, 0, 0); SI.push(bone, 0, 0, 0); SW.push(1, 0, 0, 0); } for (let i = 0; i < (g.index?.count ?? p.count); i++) I.push(at + (g.index ? g.index.getX(i) : i)); }, j);
+      dress(put(bone), j);
     });
-    const g = new T.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['skinWeight', SW, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, k)); if (suit) g.setAttribute('aFin', new T.Float32BufferAttribute(F, 4)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setIndex(I);
-    const m = new T.SkinnedMesh(g, suit ? finish(null, false) : new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.82 })); m.name = part; root.add(m); m.bind(skeleton); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
+    if (!suit) for (const k of [0, 1]) put(JOINTS.length + k)(limb([[0, 0, -0.018], [0, 0, 0.16], [0, 0, 0.36], [0, 0, 0.5]], [1, 0, 0], (t) => [0.049 + 0.012 * t + 0.005 * Math.sin(t * 9), 0.05 + 0.012 * t], { nu: 14, nv: 14, fold: 0.05, waves: 12 }), CLOTH);    const g = new T.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['skinWeight', SW, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, k)); if (suit) g.setAttribute('aFin', new T.Float32BufferAttribute(F, 4)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setIndex(I);
+    const m = new T.SkinnedMesh(g, suit ? finish(null, false) : new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.82 })); m.name = part; root.add(m); m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
   }
   return root;
 }
