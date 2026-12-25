@@ -34,8 +34,8 @@ export default {
   id: 'alJanat', at: { x: 516.5, z: -4089, heading: 253.4 }, size: [31.2, 21.4, 23.6],
   signs: { janat: { en: 'aljanat', ur: 'الجنت', bg: '#b3202a', fg: '#ffffff', c2: '#ffffff', shape: 2 }, urdu: { en: '', ur: 'الجنت', bg: '#cfc9be', fg: '#c4202c', c2: '#c4202c', shape: 4 }, jewel: { en: 'JEWELLERS MEHAL', ur: '', bg: '#3a2a20', fg: '#e8c45a', c2: '#e8c45a', shape: 4 } },
   near(F) { build(F.sub(0, 0, -1.3), 0); }, middle(F) { build(F.sub(0, 0, -1.3), 1); }, far(F) { build(F.sub(0, 0, -1.3), 2); },
-  solid: [{ box: [-15.6, 15.6, -8, 0], y1: 23.6 }, { box: [-15.6, 13, -14, -7.9], y1: 20 }, { box: [-15.6, 11.6, -21.4, -13.9], y1: 20 }], room: [[-15.6, 15.6, 0, 3]],
-  things: [-10, -8.8, -1, .2, 1.4, 2.6, 6.8, 8, 9.2, 10.4].map(u => ({ t: 'bike', u, d: 1.5, turn: 76 + roll(u, 2) * 10 })),
+  solid: [{ box: [-15.6, 15.6, -8, 0], y1: 23.6 }, { box: [-15.6, 13, -14, -7.9], y1: 20 }, { box: [-15.6, 11.6, -21.4, -13.9], y1: 20 }], room: [[-15.6, 15.6, 0, 9.2]],
+  things: [...[-10, -8.8, -1, .2, 1.4, 2.6, 6.8, 8, 9.2, 10.4].map(u => [u, 1.5]), ...[-13.6, -12.6, -11.5, 1.8, 2.8, 3.9, 5, 6.1, 11.2, 12.3].map(u => [u, 5.4])].map(([u, d]) => ({ t: 'bike', u, d, turn: 76 + roll(u, 2) * 10 })),
   people: [{ kind: 'woman', pose: 'stand', u: 3.6, d: -2.4, look: 200 }, { kind: 'chadar', pose: 'talk', u: 4.4, d: -2.3, look: 160 }, { kind: 'man', pose: 'stand', u: -5.6, d: .6, look: 30 }],
   lights: [{ u: -1, v: 0, d: 0, colour: 0xf4f8ff, power: 1.1, radius: 9 }, { u: 9, v: 0, d: 0, colour: 0xf4f8ff, power: 1.1, radius: 9 }, { u: -12.6, v: 0, d: 0, colour: 0xffe6c0, power: .8, radius: 6 }],
 };

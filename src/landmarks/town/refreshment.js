@@ -29,7 +29,7 @@ export default {
   id: 'refreshment', at: { x: 542.9, z: -4241.5, heading: 278.4 }, size: [15, 20.6, 16.4],
   signs: { name: { en: 'The Refreshment', ur: '', bg: '#c06a30', fg: '#2c4f96', c2: '#2c4f96', shape: 4 }, centre: { en: 'Centre', ur: '', bg: '#c06a30', fg: '#3a3330', c2: '#3a3330', shape: 4 }, red: { en: 'THE REFRESHMENT CENTRE', ur: '', bg: '#201f1f', fg: '#c8282c', c2: '#c8282c', shape: 4 } },
   near(F) { build(F.sub(0, 0, -1.3), 0); }, middle(F) { build(F.sub(0, 0, -1.3), 1); }, far(F) { build(F.sub(0, 0, -1.3), 2); },
-  solid: [{ box: [-7.3, 7.3, -20.6, -.85], y1: 16.2 }], room: [[-7.2, 7.2, -.8, 2]],
+  solid: [{ box: [-7.3, 7.3, -20.6, -.85], y1: 16.2 }], room: [[-7.2, 7.2, -.8, 2], [7.4, 13, -20.4, 2.2]],
   things: [-5.6, -4.5, .2, 1.3, 2.5, 5.2].map(u => ({ t: 'bike', u, d: .9, turn: 78 + roll(u, 3) * 10 })),
   people: [{ kind: 'man', pose: 'serve', u: -5.2, d: -3, look: 0 }, { kind: 'man', pose: 'serve', u: 3.1, d: -3.1, look: 0 }, { kind: 'man', pose: 'stand', u: -1.9, d: -.4, look: 20 }, { kind: 'youth', pose: 'talk', u: .8, d: -.4, look: 300 }, { kind: 'chadar', pose: 'talk', u: 1.6, d: -.3, look: 120 }],
   lights: [{ u: -4, v: 0, d: 0, colour: 0xf4f8ff, power: 1, radius: 8 }, { u: 3.6, v: 0, d: 0, colour: 0xf4f8ff, power: 1.1, radius: 8 }], steam: [{ u: 5.5, v: 1.2, d: -2, size: 1 }, { u: 3, v: 1.4, d: -2, size: .8 }],
