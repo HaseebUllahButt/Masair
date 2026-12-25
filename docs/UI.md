@@ -1,0 +1,32 @@
+# Screens and controls
+
+While riding, the screen shows the road. The only words are the names of places, for 4.5 seconds each.
+
+## Files
+- `index.html`: all words, shapes and colours of the screens. The loading script in it belongs to loading, not to the screens.
+- `src/ui/index.js`: riding, pause, full screen, back gesture, calls, sound level. `main.js` calls `ui.playing`, `ui.read(dt)`, `ui.update(dt)`.
+- `src/ui/menu.js`: the start and pause screens, all choices. A new choice is one line in `G`.
+- `src/ui/thumbs.js`: the two thumbs, pure maths. All numbers are in `T`.
+- `src/ui/hints.js`, `camera.js`, `store.js`: first-ride hints, the slow camera behind the screens, saved choices.
+- `src/ride/input.js`: joins thumbs, tilt, keys and gamepad into `{ steer, throttle, brake, wheelie }`.
+
+## Touch
+- Left half: the thumb lands anywhere. 58 pixels (about 9 mm) to a side is full steer. Past that the middle follows the thumb.
+- Right half: landing keeps the speed. Up asks for more (0.2 m/s per pixel), down brakes. Still keeps the speed. Letting go rolls off softly.
+- A change of direction counts from the speed the bike has, so a small pull down slows it at once.
+- A still press on a standing bike sets off at walking speed after 0.35 s.
+- Quick pull down and up of the right thumb: wheelie. The thumb is then the throttle: half open where the pull ended, 60 pixels to full or none.
+- Each thumb keeps its job when it slides over the middle.
+- Top right corner: pause. The faint mark shows for 2 seconds after a touch near the top.
+
+## Keys and gamepad
+Arrows or WASD ride, Shift wheelie, C view, N night, H horn, Esc or P pause. In the screens: arrows or Tab, Enter, Esc.
+Gamepad: left stick, triggers (or A and B), right shoulder wheelie, Y view, X horn, Start pause. It also moves through the screens.
+
+## Pause
+Esc, the corner, the back gesture, leaving full screen, a call or another app. No sound while the page is hidden.
+
+## Tests
+- `node tools/ui/thumbs.mjs`: the thumb maths with the real handling. A second.
+- `node tools/ui/touch.mjs`: real touches, keys and all screens at six sizes, with a notch and with text twice as large, on an empty road. No graphics card, under a minute.
+- `node tools/ui/screens.mjs --size=390x844`: pictures of the real game.

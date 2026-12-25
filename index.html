@@ -13,93 +13,103 @@
 <link rel="preload" as="fetch" crossorigin href="./map/index.json">
 <title>Pindi Ride</title>
 <style>
-  :root { --cream: #f6e6cb; --soft: rgba(246,230,203,.72); }
+  :root { --cream: #f6e6cb; --soft: rgba(246,230,203,.76); --sun: #ffb46b; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1620; color: var(--cream);
-    font: 500 15px/1.5 "Avenir Next", "Segoe UI", Inter, system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #1a1620; color: var(--cream);
+    font: 500 1rem/1.5 "Avenir Next", "Segoe UI", Inter, system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  .veil { position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4vh 6vw; transition: opacity .45s;
-    padding: max(5vh, 22px) max(5vw, env(safe-area-inset-right), 22px) max(8vh, 34px) max(5vw, env(safe-area-inset-left), 22px);
+  .veil { position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; overflow: auto; touch-action: pan-y; transition: opacity .45s;
+    padding: max(22px, env(safe-area-inset-top)) max(5vw, env(safe-area-inset-right), 22px) calc(1.4rem + 12px + env(safe-area-inset-bottom)) max(5vw, env(safe-area-inset-left), 22px);
     background: linear-gradient(to top, rgba(14,11,18,.80), rgba(14,11,18,.46) 32%, rgba(14,11,18,0) 72%); }
   .veil.off { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .45s, visibility 0s .45s; }
   #start::before { content: ""; position: absolute; inset: 0; background: #16121a; transition: opacity 1.4s; z-index: -1; }
   #start.ready::before { opacity: 0; }
-  h1 { font: 500 clamp(30px, 3.6vw, 54px)/1.05 "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif; letter-spacing: .01em; margin: 0; display: flex; align-items: baseline; gap: .5em; flex-wrap: wrap; }
+  h1 { font: 500 clamp(1.9rem, 3.6vw, 3.4rem)/1.05 "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif; letter-spacing: .01em; margin: 0 0 .55em; display: flex; align-items: baseline; gap: .1em .5em; flex-wrap: wrap; }
   h1 span { font: 400 .5em/1.6 "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Serif", serif; color: var(--soft); }
-  .veil p { margin: .55em 0 1.5em; color: var(--soft); max-width: 30em; }
-  button { font: inherit; color: #231a16; background: var(--cream); border: 0; border-radius: 999px; padding: .7em 1.9em; min-height: 44px; cursor: pointer; font-weight: 600; transition: background .2s, color .2s; }
-  button:disabled { opacity: .6; cursor: default; }
-  button.ghost { background: rgba(246,230,203,.13); color: var(--cream); padding: .7em 1.3em; } button.ghost:hover { background: rgba(246,230,203,.22); }
-  button:focus-visible { outline: 2px solid #ffb46b; outline-offset: 3px; }
-  .row { display: flex; gap: .6em; flex-wrap: wrap; align-items: center; }
-  .keys { font-size: 13px; color: var(--soft); margin-top: 1.3em; }
-  .choices { display: grid; gap: 2px; text-shadow: 0 1px 8px rgba(10,8,14,.6); }
-  .choice { display: flex; align-items: baseline; } .choice > span { width: 5.2em; color: rgba(246,230,203,.82); font-size: 13px; }
-  .choice button { background: none; color: rgba(246,230,203,.78); font-weight: 500; padding: .3em .7em; min-height: 38px; border-radius: 8px; position: relative; } .choice button:hover { color: var(--cream); }
-  .choice button[aria-checked=true] { color: var(--cream); font-weight: 600; } .choice button[aria-checked=true]::after { content: ""; position: absolute; left: .7em; right: .7em; bottom: 5px; height: 2px; border-radius: 2px; background: #ffb46b; }
-  @media (max-width: 760px) and (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.90), rgba(14,11,18,.66) 48%, rgba(14,11,18,0) 82%); grid-template-columns: 1fr; align-content: end; gap: 22px; } .choice button { padding: .3em .55em; } }
-  @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.60) 60%, rgba(14,11,18,.12)); padding-bottom: 26px; padding-top: 14px; } .veil p { margin: .35em 0 .8em; font-size: 14px; } .keys { margin-top: .8em; font-size: 12px; } .choice button { min-height: 38px; padding: .2em .6em; font-size: 14px; } .choice > span { width: 4.4em; } }
-  #place { position: fixed; left: 0; right: 0; top: 13vh; text-align: center; opacity: 0; transition: opacity 1.4s; pointer-events: none; text-shadow: 0 2px 18px rgba(20,10,20,.55); z-index: 3; }
-  #place.on { opacity: 1; } #place.small b { font-size: clamp(18px, 2vw, 26px); }
-  #place b { display: block; font-size: clamp(24px, 3.6vw, 44px); font-weight: 600; letter-spacing: -.01em; }
-  #place span { font-size: clamp(18px, 2.4vw, 28px); color: var(--soft); }
-  #osm { position: fixed; right: 10px; bottom: 6px; font-size: 11px; color: rgba(246,230,203,.6); z-index: 6; text-shadow: 0 1px 3px #000; }
-  #osm a { color: inherit; text-decoration: none; }
-  #touch { position: fixed; inset: 0; z-index: 2; display: none; }
-  #touch.on { display: block; }
-  #touch div { position: absolute; bottom: 5vh; border: 2px solid rgba(246,230,203,.3); border-radius: 999px; background: rgba(20,14,20,.16); }
-  #stick { left: 5vw; width: 34vw; max-width: 250px; height: 74px; }
-  #stick i { position: absolute; top: 50%; left: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: rgba(246,230,203,.42); }
-  #go, #stop { width: 84px; height: 84px; display: grid; place-items: center; font-weight: 600; color: var(--soft); }
-  #go { right: 5vw; } #stop { right: calc(5vw + 98px); }
-  #pauseBtn { position: fixed; right: 14px; top: 12px; z-index: 4; padding: .45em .9em; display: none; }
-  #loader { max-width: 30em; transition: opacity .25s; }
+  button { font: inherit; color: #231a16; background: var(--cream); border: 0; border-radius: 999px; padding: .7em 2.2em; min-height: 48px; cursor: pointer; font-weight: 600; touch-action: manipulation; }
+  button:disabled { cursor: default; }
+  button:focus { outline: none; }
+  .keys button:focus { outline: 2px solid var(--sun); outline-offset: 3px; }
+  /* words that can be tapped: the area is larger than the letters */
+  .now, .word, .set, .opt { background: none; color: var(--soft); font-weight: 500; border-radius: 8px; text-align: left; text-shadow: 0 1px 8px rgba(10,8,14,.7); }
+  .now:hover, .word:hover, .set:hover, .opt:hover { color: var(--cream); }
+  .foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 1.5em; margin: .5em 0 0 -8px; min-height: 48px; }
+  .now, .word { padding: .3em 8px; } .now + .now { padding-left: 0; } .line { padding: .3em 8px; color: var(--soft); text-shadow: 0 1px 8px rgba(10,8,14,.7); }
+  .now { text-decoration: underline rgba(246,230,203,.3) 1px; text-underline-offset: .35em; } .foot .now { padding-right: 4px; }
+  .lead { display: grid; justify-items: start; align-items: center; } .lead > * { grid-area: 1 / 1; }
+  .deep .lead, .deep .main { display: none; }
+  .opts { display: flex; flex-wrap: wrap; gap: 0 1.6em; margin-left: -8px; }
+  .opt { font-size: 1.2rem; padding: .3em 8px; } .opt[aria-checked=true] { color: var(--cream); font-weight: 600; text-decoration: underline var(--sun) 2px; text-underline-offset: .4em; }
+  .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 17rem)); gap: 0 2rem; margin: 0 -8px; max-width: 50rem; } .foot { margin-right: -8px; }
+  .set { display: flex; align-items: center; gap: 1.4em; padding: .2em 8px; min-height: 46px; } .set span { width: 4.4em; } .set b { color: var(--cream); font-weight: 600; } .set.more b::after { content: " \203A"; color: var(--soft); font-weight: 500; }
+  #loader { width: min(26rem, 100%); transition: opacity .25s; }
   #meter { height: 6px; background: rgba(246,230,203,.18); border-radius: 6px; overflow: hidden; }
-  #meter i { display: block; height: 100%; background: #ffb46b; border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform .7s ease-out; will-change: transform; }
-  #status { margin-top: .65em; color: var(--cream); font-size: 14px; font-variant-numeric: tabular-nums; }
+  #meter i { display: block; height: 100%; background: var(--sun); border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform .7s ease-out; will-change: transform; }
+  #status { margin-top: .65em; font-size: .94rem; font-variant-numeric: tabular-nums; }
   #retry { margin-top: .7em; }
-  #start.ready #loader { opacity: 0; pointer-events: none; }
-  #start .row, #keys { transition: opacity .35s; }
-  #start:not(.ready) .row, #start:not(.ready) #keys { opacity: 0; visibility: hidden; }
-  #start:not(.ready) .choices:empty { display: none; }
-  #start.ready #intro { margin-bottom: .3em; }
-  #start.ready .row { margin-top: -1.8em; }
-  #start.failed .choices { display: none; }
+  #start.ready #loader { opacity: 0; pointer-events: none; visibility: hidden; }
+  #ride, #start .foot { transition: opacity .35s; }
+  #start:not(.ready) #ride, #start:not(.ready) .foot.main { opacity: 0; visibility: hidden; }
+  #place { position: fixed; left: 0; right: 0; top: max(9vh, calc(env(safe-area-inset-top) + 8px)); text-align: center; opacity: 0; transition: opacity 1.4s; pointer-events: none; text-shadow: 0 2px 14px rgba(20,10,20,.6); z-index: 3; }
+  #place.on { opacity: .92; }
+  #place b { display: block; font-size: clamp(1.15rem, 2vw, 1.7rem); font-weight: 600; line-height: 1.3; }
+  #place span { font-size: clamp(1rem, 1.5vw, 1.3rem); color: var(--soft); }
+  #osm { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); font-size: .69rem; color: rgba(246,230,203,.6); z-index: 6; text-shadow: 0 1px 3px #000; }
+  #osm a { color: inherit; text-decoration: none; }
+  .riding #osm, .deep ~ #osm { display: none; }
+  /* the ride itself: only the road. #touch is the glass for the thumbs, nothing is drawn on it */
+  #touch { position: fixed; inset: 0; z-index: 2; display: none; touch-action: none; } #touch.on { display: block; }
+  #pauseBtn { position: fixed; z-index: 4; top: 0; right: 0; width: calc(84px + env(safe-area-inset-right)); height: calc(72px + env(safe-area-inset-top)); padding: 0; background: none; border-radius: 0; display: none; opacity: 0; transition: opacity .6s; }
+  .riding #pauseBtn { display: block; } #pauseBtn.on, .keys #pauseBtn:focus { opacity: 1; transition-duration: .15s; }
+  #pauseBtn i { position: absolute; right: calc(24px + env(safe-area-inset-right)); top: calc(22px + env(safe-area-inset-top)); width: 12px; height: 16px; border: solid var(--cream); border-width: 0 2.5px; opacity: .75; filter: drop-shadow(0 0 3px rgba(10,8,14,.7)); }
+  .hint { position: fixed; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .9s; color: var(--cream); font-size: .88rem; line-height: 1.2; text-align: center; text-shadow: 0 0 3px rgba(10,8,14,.9), 0 1px 8px rgba(10,8,14,.9); padding: 14px 26px; background: radial-gradient(closest-side, rgba(14,11,18,.5), rgba(14,11,18,.34) 55%, rgba(14,11,18,0)); }
+  .hint.on { opacity: .92; } .hint svg { display: block; margin: 5px auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(10,8,14,.8)); }
+  .hint circle { animation: 2.8s ease-in-out infinite alternate; } #hintSteer circle { animation-name: side; } #hintSpeed circle { animation-name: up; }
+  @keyframes side { from { transform: translateX(-26px); } to { transform: translateX(26px); } } @keyframes up { from { transform: translateY(22px); } to { transform: translateY(-26px); } }
+  #hintSteer { left: 25%; top: 60%; translate: -50% -50%; } #hintSpeed { left: 75%; top: 68%; translate: -50% -50%; }
+  #hintKeys { left: 50%; bottom: 5vh; translate: -50% 0; width: max-content; max-width: 90vw; }
+  @media (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.88), rgba(14,11,18,.58) 34%, rgba(14,11,18,0) 70%); } h1 { font-size: 2.4rem; } #hintSteer { top: 58%; } #hintSpeed { top: 62%; } }
+  @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.52) 55%, rgba(14,11,18,.06)); } .foot { margin-top: .2em; } .set { min-height: 45px; } }
+  .veil.dark { background: linear-gradient(to top, rgba(14,11,18,.94), rgba(14,11,18,.86) 70%, rgba(14,11,18,.62)); }
+  @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
 <div id="place"><b></b><span></span></div>
-<div id="touch"><div id="stick"><i></i></div><div id="stop">Slow</div><div id="go">Go</div></div>
-<button id="pauseBtn" class="ghost" aria-label="Pause">Pause</button>
+<div id="touch"></div>
+<button id="pauseBtn" type="button" tabindex="-1" aria-label="Pause"><i></i></button>
+<div id="hintSteer" class="hint"><svg width="110" height="24" viewBox="-55 -12 110 24"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></svg>Steer</div>
+<div id="hintSpeed" class="hint">Faster<svg width="24" height="110" viewBox="-12 -55 24 110"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></svg>Brake</div>
+<div id="hintKeys" class="hint">Arrow keys ride. C view, N night, H horn, Esc pause.</div>
 <div id="start" class="veil">
-  <div>
+  <div class="card">
     <h1>Pindi Ride <span lang="ur" dir="rtl">پنڈی رائیڈ</span></h1>
-    <p id="intro">Murree Road, from Saddar past Rawal Lake. No score, no hurry.</p>
-    <div id="loader">
-      <div id="meter" role="progressbar" aria-label="Loading the ride" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
-      <div id="status">Loading the map 0%</div>
-      <button id="retry" hidden>Try again</button>
+    <div class="lead">
+      <div id="loader">
+        <div id="meter" role="progressbar" aria-label="Loading the ride" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        <div id="status">Loading the map 0%</div>
+        <button id="retry" hidden>Try again</button>
+      </div>
+      <button id="ride" type="button" disabled>Loading</button>
     </div>
-    <div class="row"><button id="ride" disabled>Loading</button><button id="tilt" class="ghost" hidden>Ride by tilting</button></div>
-    <div class="keys" id="keys">Arrow keys or WASD to ride. C view, N night, T turn round, H horn, Esc pause.</div>
+    <div class="foot main"><div><button type="button" class="now" data-id="place" data-open="place"></button><button type="button" class="now" data-id="time" data-open="time"></button></div><button type="button" class="word" data-id="settings" data-open="settings">Settings</button></div>
+    <div class="panel"></div>
   </div>
-  <div class="choices"></div>
 </div>
-<div id="pause" class="veil off">
-  <div>
-    <h1>Paused</h1>
-    <p id="pauseText">Take your time.</p>
-    <div class="row"><button id="resume">Keep riding</button><button id="turn" class="ghost">Turn around</button><button id="view2" class="ghost">Change view</button></div>
+<div id="pause" class="veil off" role="dialog" aria-label="Paused">
+  <div class="card">
+    <div class="lead"><button id="resume" type="button">Ride on</button></div>
+    <div class="foot main"><button type="button" class="word" data-id="settings" data-open="settings">Settings</button></div>
+    <div class="panel"></div>
   </div>
-  <div class="choices"></div>
 </div>
 <div id="osm">Map &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 <script>
 (() => {
   const el = id => document.getElementById(id), bar = el('meter'), message = el('status');
   let value = 0, bytes = 0, busy = true, failed = false, place = false;
-  let current = 0, timer, label, full = false;
+  let current = 0, timer, label, full = false, lastTick = 0;
   // Cover the first script, image decoding, workers, and the last frame.
   // Count only visible time. Retry once per tab, even across a page reload.
   const retryKey = 'ride-start-retry';
@@ -121,14 +131,20 @@
       clearInterval(timer); timer = null;
       current = n; draw(n, stage); return;
     }
-    if (!timer && current < value) timer = setInterval(() => {
-      if (++current >= value) { clearInterval(timer); timer = null; }
+    if (timer || current >= value) return;
+    lastTick = performance.now();
+    timer = setInterval(() => {
+      // A slow phone may miss timer ticks while the scene builds.
+      const now = performance.now();
+      current = Math.min(value, current + Math.max(1, Math.round((now-lastTick)/65)));
+      lastTick = now;
+      if (current >= value) { clearInterval(timer); timer = null; }
       draw(current, label);
-    }, 55);
+    }, 65);
   }
   function fill() {
     // Limit the animation to the next few completed percentage points.
-    bar.firstChild.style.transform = 'scaleX(' + Math.min(value, current + 5) / 100 + ')';
+    bar.firstChild.style.transform = 'scaleX(' + value / 100 + ')';
   }
   function draw(n, stage) {
     if (busy) fill();
@@ -176,7 +192,7 @@
     }
     // Weighted download progress. Only count completed resource bodies.
     const portion = bytes / (place ? 400000 : full ? 7700000 : 2500000);
-    show(Math.floor(Math.min(1, full && !place ? Math.sqrt(portion) : portion) * (place ? 48 : 69)));
+    show(Math.floor(Math.min(1, full && !place ? Math.sqrt(portion) : portion) * (place ? 48 : 36)));
   }).observe({type:'resource', buffered:true});
 })();
 </script>

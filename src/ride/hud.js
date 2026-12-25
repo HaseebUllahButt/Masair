@@ -4,6 +4,8 @@ const PLACES = [ // name, Urdu, where (x, z): measured on the map
   ['Rehmanabad', 'رحمان آباد', 921, -3987], ['6th Road', 'سکستھ روڈ', 1201, -4820], ['Shamsabad', 'شمس آباد', 1428, -5575], ['Faizabad', 'فیض آباد', 1900, -6980],
   ["Rawal Chowk", "راول چوک", 4180, -9840], ["Rawal Lake", "راول جھیل", 4098, -11197], ["Lake View Park", "لیک ویو پارک", 6340, -13400],
 ];
+/** the English name of the place nearest to the bike */
+export const nearest = ride => PLACES.reduce((a, p) => { const d = Math.hypot(p[2] - ride.pos.x, p[3] - ride.pos.z); return d < a[1] ? [p[0], d] : a; }, ['Murree Road', 1e9])[0];
 export function createHud(ctx, ride) {
   const el = document.getElementById('place'), [b, u] = el.children; let now = null, left = 0, wait = 0; const post = () => window.__game?.post.final.uniforms.fade; let fading = 0, act = null;
   // all names once, unseen, while the game loads: the first look for Urdu letters takes the browser 30 ms

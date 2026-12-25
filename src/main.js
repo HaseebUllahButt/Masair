@@ -7,10 +7,9 @@ import { loadCity, loadModels, loadMetro } from './core/optional.js';
 import { Post } from './look/post.js';
 import { Ride, autopilot } from './ride/ride.js';
 import { RideRig } from './ride/camera.js';
-import { Input } from './ride/input.js';
 import { createHud } from './ride/hud.js';
 import { buildBike } from './ride/bike.js';
-import { createMenu } from './look/menu.js';
+import { createUi } from './ui/index.js';
 import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
 
@@ -114,9 +113,6 @@ async function start() {
   let choosing = false;
   function changeStart() {
     choosing = true;
-    $('start').classList.remove('ready');
-    $('ride').disabled = $('tilt').disabled = true;
-    $('ride').textContent = 'Loading';
     window.rideLoad.reset();
   }
   function checkStart() {
@@ -129,16 +125,14 @@ async function start() {
     }
     if (!window.rideLoad.finish()) return;
     choosing = false;
-    $('start').classList.add('ready');
-    $('ride').textContent = 'Ride';
-    $('ride').disabled = $('tilt').disabled = false;
+    ui.ready();
   }
-  let menu = null, playing = false, last = performance.now(), horn = false;
+  let ui = null, last = performance.now();
 
   // the slow change between golden and night: sky, sun or moon, film
   let lit = -1; const daylight = () => { const f = ctx.time.fade; if (f === lit) return; if ((f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; };
   function frame(dt, moving) {
-    ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); const s = rig.render(); menu?.update(dt); menu?.settle(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || menu?.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
+    ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); const s = rig.render(); ui?.update(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || ui?.menu.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
     if (tickN++ % 20 === 0) cullMetro(); if (!test && tickN > 90 && tickN % 5 === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', 1); // the other sky is painted bit by bit, ready for the N key
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
@@ -159,35 +153,27 @@ async function start() {
   for (let i = 0; i < (test ? 4 : 2); i++) frame(0.016, false);
 
   mark("drawn");
-  const G = window.__game = { get menu() { return menu; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
+  const G = window.__game = { get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
   if (q.has('shot')) { ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else traffic?.warp?.(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
-  const input = new Input({ view: () => view(), pause: () => pause(playing), turn: () => playing && turn(), horn: on => { horn = on; audio.horn(on); }, enter: () => { if (menu.open === 'start') go(); else pause(false); } });
-  const view = () => { rig.mode = rig.mode === 'fp' ? 'chase' : 'fp'; bike.setMode?.(rig.mode); rig.sync(true); };
-  function turn() { hud.fade(async () => { const a = route.side(ride.s), p = ride.path.at(ride.s); if (a.dir === 'turn') return; const to = a.dir === 'north' ? 'south' : 'north', n = route[to].nearest(p.x, p.z); ride.go(route.toLoop(to, n.s), ride.lat); ride.v = 0; rig.sync(true); traffic?.reset?.(); }); }
-  const phone = Input.isPhone(), pauseBtn = on => { $('pauseBtn').style.display = phone && on ? 'block' : 'none'; $('touch').classList.toggle('on', phone && on); };
-  menu = createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phone, changeStart });
-  function go() { if (choosing || menu.open !== 'start') return; audio.start().then(() => audio.zone('city')).catch(e => console.warn('sound', e)); if (phone) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); menu.close(() => { playing = true; rig.pause(); pauseBtn(true); }); }
-  function pause(on, then) { if (menu.open === 'start' || on === (menu.open === 'pause')) return; if (on) { playing = false; rig.pause(); pauseBtn(false); menu.pause(); } else menu.close(() => { playing = true; rig.pause(); pauseBtn(true); then?.(); }); }
-  const night = () => { ctx.time.toggle(); localStorage.setItem('pindi-time', ctx.time.id); menu.paint(); }; addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.repeat) night(); });
+  ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart });
   rig.onShift = () => audio.shift();
   if (!window.rideLoad.finish()) throw Error('Incomplete download');
-  const rb = $('ride'); rb.disabled = false; rb.textContent = keep.back ? 'Ride on' : 'Ride'; if (keep.back) $('intro').textContent = 'You are back where you were.'; keep.onStop = () => audio.setMaster(0); started(); rb.onclick = go; $('resume').onclick = () => pause(false); $('pauseBtn').onclick = () => pause(true); $('turn').onclick = () => pause(false, turn); $('view2').onclick = () => pause(false, view);
-  if (phone) { $('keys').textContent = 'Left thumb steers. Right thumb rides. Best with the phone sideways.'; $('tilt').hidden = false; $('tilt').onclick = async () => { await input.useTilt(); go(); }; }
-  document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(true); });
+  keep.onStop = () => audio.setMaster(0);
+  started();
 
-  const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); playing = true; } else menu.start(); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await import('./ride/tester.js')).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
+  const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await import('./ride/tester.js')).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
   let lifeAcc = 0; const idle = { steer: 0, throttle: 0, brake: 0.2 };
   window.__ready = true;
   renderer.setAnimationLoop(keep.guard(now => {
     const w0 = performance.now(), ms = now - last; last = now; const dt = Math.min(ms / 1000, 0.1);
-    const inp = rider ? () => rider.input() : bench ? () => autopilot(ride, speed, leftLane) : playing ? input.read(dt) : idle;
-    if (playing) rig.step(dt, inp, d => traffic?.step?.(d, ride)); else rig.pause(); if (menu.open === 'start') { lifeAcc = Math.min(lifeAcc + dt, 0.1); while (lifeAcc >= 1 / 120) { traffic?.step?.(1 / 120, ride); lifeAcc -= 1 / 120; } } // the street lives behind the start screen
-    const j0 = performance.now(), g0 = renderer.info.memory.geometries, n0 = renderer.info.programs.length, far0 = ctx.sunRig.count, s = frame(dt, playing); if (!q.has('fixed')) pace.add(ms); report?.add(now, ms, performance.now() - w0); hud.update(dt, playing);
-    if (playing && !bench) audio.update({ rpm: 1300 + rig.revs * 7200, throttle: ride.throttle, speed: ride.v, gear: rig.gear, onRoadEdge: ride.edge > 0, inTunnel: ride.road.kind === 'underpass', engineOff: !!ctx.lake?.visit.resting }, dt);
+    const inp = rider ? () => rider.input() : bench ? () => autopilot(ride, speed, leftLane) : ui.playing ? ui.read(dt) : idle;
+    if (ui.playing) rig.step(dt, inp, d => traffic?.step?.(d, ride)); else rig.pause(); if (ui.menu.open === 'start') { lifeAcc = Math.min(lifeAcc + dt, 0.1); while (lifeAcc >= 1 / 120) { traffic?.step?.(1 / 120, ride); lifeAcc -= 1 / 120; } } // the street lives behind the start screen
+    const j0 = performance.now(), g0 = renderer.info.memory.geometries, n0 = renderer.info.programs.length, far0 = ctx.sunRig.count, s = frame(dt, ui.playing); if (!q.has('fixed')) pace.add(ms); report?.add(now, ms, performance.now() - w0); hud.update(dt, ui.playing);
+    if (ui.playing && !bench) audio.update({ rpm: 1300 + rig.revs * 7200, throttle: ride.throttle, speed: ride.v, gear: rig.gear, onRoadEdge: ride.edge > 0, inTunnel: ride.road.kind === 'underpass', engineOff: !!ctx.lake?.visit.resting }, dt);
     if (bench) { const between = window.__between?.() ?? ''; t0 ??= now; if (now - t0 > 4000) log.push([ms, window.__stats.calls, window.__stats.triangles, window.__stats.all, jsPrev, notes + between, Math.round(ride.s), pace.scale, ride.v]); if (now - t0 > +(q.get('secs') ?? 20) * 1000 + 4000 && !window.__bench) { const m = log.map(l => l[0]).sort((a, b) => a - b), at = f => +m[Math.min(m.length - 1, Math.floor(m.length * f))].toFixed(1); window.__bench = { frames: m.length, median: at(0.5), p95: at(0.95), p99: at(0.99), worst: at(1), calls: Math.max(...log.map(l => l[1])), triangles: Math.max(...log.map(l => l[2])), withShadows: Math.max(...log.map(l => l[3])), scale: +pace.scale.toFixed(2), size: [post.vw, post.vh], quality: quality.name, metres: Math.round(log.reduce((a, l) => a + l[8] * l[0] / 1000, 0)), kmh: { asked: Math.round(speed * 3.6), average: Math.round(log.reduce((a, l) => a + l[8] * l[0], 0) / log.reduce((a, l) => a + l[0], 0) * 3.6), top: Math.round(Math.max(...log.map(l => l[8])) * 3.6), low: Math.round(Math.min(...log.map(l => l[8])) * 3.6) }, ...traffic?.crash.count, late: log.filter(l => l[0] > 25).length, perSecond: (() => { const o = []; let t = 0, n = 0; for (const l of log) { t += l[0]; if (l[0] > 25) n++; if (t > 1000) { o.push(n + '@' + l[7]); t = 0; n = 0; } } return o.join(' '); })(), script: +(log.reduce((a, l) => a + l[4], 0) / log.length).toFixed(1), why: log.filter(l => l[0] > 25).slice(0, 40).map(l => `${l[0].toFixed(0)}ms script ${l[4]} ${l[5]} @${l[6]}`) }; } }
     if (bench) { jsPrev = +(performance.now() - j0).toFixed(1); notes = [renderer.info.memory.geometries !== g0 ? 'new shapes' : '', renderer.info.programs.length !== n0 ? 'new shader' : '', ctx.sunRig.count !== far0 ? 'wide shadow' : '', window.__cost?.() ?? ''].filter(Boolean).join(' '); } // of this frame: it explains the time until the next one
-    void s; void horn; void G; void test;
+    void s; void G; void test;
   }));
 }
 const EXTRAS = import.meta.glob(['./look/lake.js', './look/hills.js', './look/night.js', './core/street.js', './ride/traffic.js']);
