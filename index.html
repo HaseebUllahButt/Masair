@@ -113,10 +113,14 @@
   // Cover the first script, image decoding, workers, and the last frame.
   // Count only visible time. Retry once per tab, even across a page reload.
   const retryKey = 'ride-start-retry';
+  // Automated shots and benchmarks build the entire city. Their browser
+  // driver owns the timeout and must see the original failure.
+  const params = new URLSearchParams(location.search);
+  const wholeRoute = ['shot', 'bench', 'auto'].some(key => params.has(key));
   let watchdog;
   function arm() {
     clearTimeout(watchdog);
-    if (busy && !failed && !document.hidden)
+    if (busy && !failed && !document.hidden && !wholeRoute)
       watchdog = setTimeout(fail, 20000);
   }
   document.addEventListener('visibilitychange', arm);
@@ -156,7 +160,7 @@
     if (window.__ready && !place) return;
     failed = true; clearInterval(timer); clearTimeout(watchdog);
     try {
-      if (!sessionStorage.getItem(retryKey)) {
+      if (!wholeRoute && !sessionStorage.getItem(retryKey)) {
         sessionStorage.setItem(retryKey, '1');
         message.textContent = 'Trying again';
         location.reload();
