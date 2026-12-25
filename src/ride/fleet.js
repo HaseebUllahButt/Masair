@@ -106,5 +106,5 @@ export class Fleet {
   }
   /** m: where it stands; ind: -1 right, 1 left, 2 both, 0 none */
   set(c, m, spin, brake, ind, head) { if (c.slot == null) return; this.body.setMatrixAt(c.slot, m); if (c.level === 0 && c.fleet.clear >= 0) this.glass.setMatrixAt(c.slot, m); const a = this.data.image.data, o = c.slot * ROW * 4; a[o] = spin; a[o + 1] = brake; a[o + 2] = ind; a[o + 3] = head; }
-  done() { this.data.needsUpdate = true; }
+  done() { if (this.data) this.data.needsUpdate = true; }
 }
