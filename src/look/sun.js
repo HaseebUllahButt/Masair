@@ -15,7 +15,8 @@ export class Sun {
     this.far = this.make(scene, quality.shadowFarSize, quality.shadowFar, quality.shadowFar * 0.34, quality.shadowFar + 112, quality.shadowFar + 30); this.far.color.setRGB(0, 0, 0); this.far.intensity = 1e-6;
     // three lets a shadow camera choose its layers only when one above 0 is set: 5 is an unused one
     this.far.shadow.camera.layers.enable(5); this.near.shadow.camera.layers.set(DYNAMIC_LAYER); this.near.shadow.camera.layers.enable(SHADOW_ONLY);
-    this.near.shadow.bias = -0.00064; this.near.shadow.normalBias = 0.03; this.far.shadow.bias = -0.0012; this.far.shadow.normalBias = 0.14;
+    // about 2.75 map pixels: with less, a low sun along the side of a van draws its own shadow in waves on it
+    this.near.shadow.bias = -0.00064; this.near.shadow.normalBias = Math.max(0.1, 5.5 * quality.shadowNear / quality.shadow); this.far.shadow.bias = -0.0012; this.far.shadow.normalBias = 0.14;
     // a third light that never shines: its map is the kept copy of what stands still near the rider
     this.still = this.make(null, quality.shadow, quality.shadowNear, 11, quality.shadowNear + 112, 40); this.still.shadow.camera.layers.enable(5); this.nearAt = new THREE.Vector3(1e9, 0, 0); this.stale = false;
     const clear = renderer.clear.bind(renderer), one = [this.still]; let inside = false; this.draws = 0;
