@@ -71,6 +71,8 @@ Near walls are drawn into the depth buffer first, so rooms and walls behind them
 ## New pieces while riding
 
 A piece can hold 73,000 points (3 MB). feed.js sends at most 320 KB in a frame while the rider moves, and 3 MB while the rider stands.
+The landmark models go the same way, from 250 m before they come into view. While the game loads, one triangle without size in each of their materials
+goes through the first real pictures, so no shader or sign picture is new during the ride (landmarks.js, `warm`). life.js does the same with each kind of person.
 A piece shows only when all of it has arrived. Its numbers stay readable until its first draw, because src/ride/solids.js takes them from there.
 The index list must go to the card through its own slot (ELEMENT_ARRAY_BUFFER) from the start, or the browser refuses to draw it.
 

@@ -7,20 +7,28 @@ const PARTS = [['position', 'pos', 3, false], ['normal', 'nor', 4, true], ['wuv'
 export class Feed {
   constructor(renderer) { this.gl = renderer.getContext(); this.jobs = new Map(); this.desk = this.gl.createVertexArray(); }
   /** sends at most so many bytes of piece d. True when all of it is on the card */
-  step(d, bytes) {
+  step(d, bytes) { return this.put(d, [...PARTS.map(p => d[p[1]]), d.idx], true, bytes) >= 0; }
+  /** a model's shape goes the same way. Its numbers stay readable. Answers the bytes left over, or -1 while more is to come */
+  send(g, bytes) {
+    if (g.userData.buffers) return bytes; const names = Object.keys(g.attributes), all = [...names.map(n => g.attributes[n]), ...(g.index ? [g.index] : [])], left = this.put(g, all.map(a => a.array), !!g.index, bytes); if (left < 0) return -1;
+    if (!g.boundingSphere) g.computeBoundingSphere(); const { buffers } = this.jobs.get(g), own = all.map((a, i) => this.own(a.array, buffers[i], a.itemSize, a.normalized)); this.jobs.delete(g); names.forEach((n, i) => g.setAttribute(n, own[i])); if (g.index) g.setIndex(own.at(-1)); g.userData.buffers = buffers; return left;
+  }
+  /** sends lists one after the other, the index list last. job = whose they are */
+  put(job, lists, indexed, bytes) {
     const gl = this.gl, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING); gl.bindVertexArray(this.desk); // an own table, so that three.js finds its bindings as it left them
-    let j = this.jobs.get(d); if (!j) this.jobs.set(d, j = { k: 0, at: 0, buffers: [] }); const keys = [...PARTS.map(p => p[1]), 'idx'];
-    while (j.k < keys.length && bytes > 0) {
-      const a = d[keys[j.k]], T = keys[j.k] === 'idx' ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER; if (!j.at) { j.buffers[j.k] = gl.createBuffer(); gl.bindBuffer(T, j.buffers[j.k]); gl.bufferData(T, a.byteLength, gl.STATIC_DRAW); } else gl.bindBuffer(T, j.buffers[j.k]);
+    let j = this.jobs.get(job); if (!j) this.jobs.set(job, j = { k: 0, at: 0, buffers: [] });
+    while (j.k < lists.length && bytes > 0) {
+      const a = lists[j.k], T = indexed && j.k === lists.length - 1 ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER; if (!j.at) { j.buffers[j.k] = gl.createBuffer(); gl.bindBuffer(T, j.buffers[j.k]); gl.bufferData(T, a.byteLength, gl.STATIC_DRAW); } else gl.bindBuffer(T, j.buffers[j.k]);
       const n = Math.min(a.length - j.at, Math.max(1, Math.floor(bytes / a.BYTES_PER_ELEMENT))); gl.bufferSubData(T, j.at * a.BYTES_PER_ELEMENT, a, j.at, n); j.at += n; bytes -= n * a.BYTES_PER_ELEMENT; if (j.at >= a.length) { j.k++; j.at = 0; }
     }
-    gl.bindVertexArray(was); gl.bindBuffer(gl.ARRAY_BUFFER, null); return j.k === keys.length;
+    gl.bindVertexArray(was); gl.bindBuffer(gl.ARRAY_BUFFER, null); return j.k === lists.length ? Math.max(0, bytes) : -1;
   }
+  /** a list that is already on the card, in the form that three.js draws from */
+  own(a, b, size, norm) { const gl = this.gl, type = a instanceof Float32Array ? gl.FLOAT : a instanceof Uint32Array ? gl.UNSIGNED_INT : a instanceof Uint16Array ? gl.UNSIGNED_SHORT : a instanceof Int8Array ? gl.BYTE : gl.UNSIGNED_BYTE, q = new THREE.GLBufferAttribute(b, type, size, a.BYTES_PER_ELEMENT, a.length / size, norm); q.array = a; return q; }
   /** the finished shape. The numbers stay readable (attribute.array) until its first draw: src/ride/solids.js takes them from there */
   geometry(d) {
-    const gl = this.gl, { buffers } = this.jobs.get(d), g = new THREE.BufferGeometry(); this.jobs.delete(d); const type = a => a instanceof Float32Array ? gl.FLOAT : a instanceof Uint32Array ? gl.UNSIGNED_INT : a instanceof Uint16Array ? gl.UNSIGNED_SHORT : a instanceof Int8Array ? gl.BYTE : gl.UNSIGNED_BYTE;
-    const make = (a, b, size, norm) => { const q = new THREE.GLBufferAttribute(b, type(a), size, a.BYTES_PER_ELEMENT, a.length / size, norm); q.array = a; return q; };
-    PARTS.forEach(([name, key, size, norm], i) => g.setAttribute(name, make(d[key], buffers[i], size, norm))); g.setIndex(make(d.idx, buffers[PARTS.length], 1, false));
+    const { buffers } = this.jobs.get(d), g = new THREE.BufferGeometry(); this.jobs.delete(d);
+    PARTS.forEach(([name, key, size, norm], i) => g.setAttribute(name, this.own(d[key], buffers[i], size, norm))); g.setIndex(this.own(d.idx, buffers[PARTS.length], 1, false));
     const [a, b, c, e, f, h] = d.box; g.boundingBox = new THREE.Box3(new THREE.Vector3(a, b, c), new THREE.Vector3(e, f, h)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); g.userData.buffers = buffers; return g;
   }
   /** the same shape with only some parts of each point, without readable numbers */

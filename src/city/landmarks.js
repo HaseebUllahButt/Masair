@@ -1,5 +1,5 @@
 // Puts the finished landmark models (src/models) on the ground that layout.js kept for them. They are built
-// while the game loads, so nothing stutters when one comes into view.
+// while the game loads. Their shapes go to the graphics card in small parts before they come into view.
 import * as THREE from 'three';
 import { Mesh as Shape, Frame, L, atNight } from './mesh.js';
 import { toGeometry } from './material.js';
@@ -20,8 +20,18 @@ function bases(ctx, group, list) {
   const g = S.done(0, 0, 0); if (!g) return; const m = new THREE.Mesh(toGeometry(g), ctx.materials.city); m.name = 'landmark bases'; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); return m;
 }
 
-export async function createLandmarks(ctx, group, list, view) {
-  const all = []; for (const l of list) { const M = ctx.models?.[l.id]; if (!M) continue; let g; try { g = M.build(); } catch (e) { console.warn('landmark', l.id, e); continue; } g.name = 'landmark ' + l.id; g.position.set(l.x, l.y, l.z); g.rotation.y = l.turn; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.visible = false; group.add(g); g.updateMatrixWorld(true); all.push({ ...l, g }); await new Promise(r => setTimeout(r)); }
+/** one triangle without size in each material of the places. It goes through the first real pictures, while the game
+ *  loads, so that no shader and no sign picture is new during the ride. (compileAsync prepares them for another target.) */
+function warm(ctx, all) {
+  const W = new THREE.Group(), had = new Set(); let seen = 0; W.name = 'warm places'; for (const l of all) l.g.traverse(o => { if (!o.isMesh || had.has(o.material)) return; had.add(o.material); const q = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(o.geometry.attributes)) q.setAttribute(n, new THREE.BufferAttribute(new a.array.constructor(3 * a.itemSize), a.itemSize, a.normalized)); if (o.geometry.index) q.setIndex([0, 1, 2]); const m = new THREE.Mesh(q, o.material); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if (!W.children.length) m.onAfterRender = () => { seen++; }; W.add(m); });
+  ctx.scene.add(W); const end = () => { W.removeFromParent(); for (const m of W.children) m.geometry.dispose(); }; return { end, done: () => seen > 30 && (end(), true) };
+}
+
+export async function createLandmarks(ctx, group, list, view, feed) {
+  const all = []; for (const l of list) { const M = ctx.models?.[l.id]; if (!M) continue; let g; try { g = M.build(); } catch (e) { console.warn('landmark', l.id, e); continue; } g.name = 'landmark ' + l.id; g.position.set(l.x, l.y, l.z); g.rotation.y = l.turn; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.visible = false; group.add(g); g.updateMatrixWorld(true); const parts = []; g.traverse(o => { if (o.isMesh) parts.push(o.geometry); }); all.push({ ...l, g, parts, sent: false }); await new Promise(r => setTimeout(r)); }
   const floor = bases(ctx, group, list), bulbs = lamps(ctx, group, list); if (bulbs) bulbs.visible = false;
-  let n = 0, x = 1e9, z = 1e9; return { list, update(p) { if (n++ % 10 && Math.hypot(p.x - x, p.z - z) < 20) return; x = p.x; z = p.z; for (const l of all) l.g.visible = Math.hypot(l.x - p.x, l.z - p.z) < view; if (bulbs) bulbs.visible = (ctx.time?.lamps ?? 0) > 0; }, dispose() { ctx.pools?.set('landmarks', null); if (floor) { floor.removeFromParent(); floor.geometry.dispose(); } if (bulbs) { bulbs.removeFromParent(); bulbs.geometry.dispose(); } for (const l of all) l.g.removeFromParent(); } };
+  let n = 0, x = 1e9, z = 1e9, next = null, first = warm(ctx, all); const far = (l, p) => Math.hypot(l.x - p.x, l.z - p.z);
+  return { list, ready: p => all.every(l => l.sent || far(l, p) > view), update(p, bytes) {
+    if (first?.done()) first = null; if (next && bytes > 0) { while (next.parts.length && (bytes = feed.send(next.parts[0], bytes)) >= 0) next.parts.shift(); if (!next.parts.length) { next.sent = true; next = null; x = 1e9; } }
+    if (n++ % 10 && Math.hypot(p.x - x, p.z - z) < 20) return; x = p.x; z = p.z; for (const l of all) l.g.visible = l.sent && far(l, p) < view; next ??= all.filter(l => !l.sent && far(l, p) < view + 250).sort((a, b) => far(a, p) - far(b, p))[0]; if (bulbs) bulbs.visible = (ctx.time?.lamps ?? 0) > 0; }, dispose() { first?.end(); ctx.pools?.set('landmarks', null); if (floor) { floor.removeFromParent(); floor.geometry.dispose(); } if (bulbs) { bulbs.removeFromParent(); bulbs.geometry.dispose(); } for (const l of all) { l.g.removeFromParent(); l.g.traverse(o => { if (o.isMesh) feed.drop(o.geometry); }); } } };
 }
