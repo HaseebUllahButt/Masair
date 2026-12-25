@@ -116,13 +116,22 @@ d.rectangle([80, 90, 460, 330], fill='#a3231f'); d.rectangle([110, 120, 430, 150
 add(done(im), None, .5)
 # 15 plain painted metal
 add(np.clip(g3(.88 + noise(8, .05)), 0, 1), None, .38)
-# 16 phones and electronics
-im, d = canvas('#1d2b45')
-for r in range(4):
-    y = r * 256; d.rectangle([0, y + 226, S * 2, y + 246], fill='#dfe8f2')
-    for x in range(14, S * 2 - 50, 74):
-        d.rounded_rectangle([x, y + 60, x + 58, y + 220], 8, fill='#0c0e14'); d.rectangle([x + 5, y + 70, x + 53, y + 208], fill=random.choice(['#49b3f0', '#f06aa1', '#ffc04a', '#62d39a', '#9a7df0', '#f4f7fb']))
-add(done(im), None, .2)
+# 16 phones: a pale slatted wall with boxed phones, covers on hooks and two posters
+for _ in range(56): random.choice('123456')  # keeps the later pictures as they were
+r6 = random.Random(16); im, d = canvas('#d9dcdc')
+for y in range(0, S * 2, 48): d.rectangle([0, y, S * 2, y + 5], fill='#b4b9ba')
+for x, c in ((30, '#2f6f9a'), (770, '#b0503c')):
+    d.rectangle([x, 24, x + 224, 330], fill=c); d.rounded_rectangle([x + 62, 60, x + 162, 250], 14, fill='#16181c'); d.rectangle([x + 70, 74, x + 154, 236], fill='#a9cfe0'); d.rectangle([x + 30, 272, x + 194, 288], fill='#f1ece0'); d.rectangle([x + 56, 300, x + 168, 312], fill='#f1ece0')
+for r in range(2):  # covers on hooks
+    for i in range(6):
+        x, y = 290 + i * 78, 40 + r * 150; c = r6.choice(['#2c2e33', '#7a4a4c', '#50687c', '#b9b2a4', '#6d7f6c', '#8a6f86']); d.rectangle([x + 22, y - 12, x + 28, y + 8], fill='#777d7f'); d.rounded_rectangle([x, y, x + 50, y + 108], 10, fill=c); d.ellipse([x + 7, y + 8, x + 19, y + 20], fill='#15171a')
+for r in range(3):  # shelves with boxes, wide apart
+    y = 372 + r * 218; d.rectangle([0, y + 172, S * 2, y + 188], fill='#8f979a')
+    for i in range(6):
+        x = 34 + i * 168 + r6.randint(-14, 14)
+        if r6.random() < .14: continue
+        c = r6.choice(['#f3f1ea', '#e8e4da', '#3b4046', '#c8d2d6']); d.rectangle([x, y + 34, x + 104, y + 172], fill=c); d.rectangle([x + 96, y + 34, x + 104, y + 172], fill='#9aa0a0'); d.rounded_rectangle([x + 28, y + 52, x + 66, y + 128], 6, fill='#1b1e24'); d.rectangle([x + 32, y + 59, x + 62, y + 121], fill=r6.choice(['#6fa3bd', '#b9808c', '#c9ad76', '#8fb09c'])); d.rectangle([x + 14, y + 142, x + 80, y + 150], fill='#8a8f92')
+add(done(im), None, .45)
 # 17 jewellery
 im, d = canvas('#5a0f1d')
 for r in range(5):
@@ -219,14 +228,27 @@ for r in range(6):
         c = ['#2a2226', '#6a3a22', '#b3402f', '#e8e2d6', '#2f4a72', '#8a5a34'][rng2.randrange(6)]; x = 22 + i * 143
         for q in (0, 56): d.pieslice([x + q, y + 40, x + q + 62, y + 130], 180, 360, fill=c); d.rectangle([x + q + 2, y + 84, x + q + 60, y + 104], fill=c); d.rectangle([x + q, y + 98, x + q + 62, y + 106], fill='#1c1a1c'); d.ellipse([x + q + 18, y + 48, x + q + 44, y + 72], fill='#d8cbb0')
 add(done(im), None, .7)
-# 31 hardware and spare parts: a peg wall over drawers
-im, d = canvas('#5c6a6c')
-for x in range(30, D, 64):
-    for y in range(30, 640, 64): d.ellipse([x - 4, y - 4, x + 4, y + 4], fill='#3c484a')
-for i in range(24): x, y, c = 60 + (i % 6) * 160, 40 + (i // 6) * 150, ['#d9a02a', '#c4342a', '#c9ccce', '#2a2a2e', '#2f6a9a'][rng2.randrange(5)]; k = i % 4; (d.ellipse([x, y, x + 96, y + 96], outline=c, width=20) if k == 0 else d.rectangle([x + 34, y, x + 62, y + 118], fill=c) if k == 1 else d.polygon([(x, y + 20), (x + 100, y), (x + 100, y + 40), (x + 50, y + 110)], fill=c) if k == 2 else d.rounded_rectangle([x, y + 10, x + 100, y + 90], 16, fill=c))
-for r in range(5):
-    for i in range(10): x, y = 10 + i * 101, 664 + r * 72; d.rectangle([x, y, x + 92, y + 62], fill=['#c9a24a', '#a8482a', '#3f6f7a', '#8f9a94'][(i * 3 + r) % 4]); d.rectangle([x + 28, y + 24, x + 64, y + 38], fill='#ece4d2')
-add(done(im), None, .5)
+# 31 spare parts: a dark wall full of hanging packs, belts and lamps over shelves of worn boxes
+for _ in range(24): rng2.randrange(5)  # keeps the later pictures as they were
+r3 = random.Random(31); im, d = canvas('#34363a'); DULL = ['#8f4a40', '#a8894e', '#5a6f82', '#55705f', '#a9a59a', '#6e6a66', '#c4bda8']
+for y in (26, 236, 440): d.rectangle([0, y, S * 2, y + 6], fill='#6d7274')
+for r in range(3):
+    x = 6
+    while x < S * 2 - 40:
+        y, k, w = 32 + r * 207 + r3.randint(0, 8), r3.random(), r3.randint(40, 74); c = r3.choice(DULL); hh = r3.randint(110, 178)
+        d.line([(x + w / 2, y - 8), (x + w / 2, y + 10)], fill='#8c9092', width=4)
+        if k < .56: d.rectangle([x, y + 8, x + w, y + hh], fill='#cfcabb' if k < .3 else c); d.rectangle([x, y + 8, x + w, y + 34], fill=c if k < .3 else '#d8d2c0'); d.rounded_rectangle([x + 8, y + 48, x + w - 8, y + hh - 14], 8, fill=r3.choice(['#25272a', '#7d8386', '#3b3d42', '#b9babb']))
+        elif k < .74: d.ellipse([x, y + 10, x + w, y + 30 + w], outline='#1c1d20', width=11)
+        elif k < .88: w += 24; d.ellipse([x, y + 10, x + w, y + 10 + w], fill='#9da3a5'); d.ellipse([x + 14, y + 24, x + w - 14, y + w - 4], fill=r3.choice(['#d9d4bf', '#a85a3c', '#dfe4e4']))
+        else: d.rounded_rectangle([x, y + 6, x + w * .6, y + 176], 10, fill=r3.choice(['#1d1e21', '#54423a', '#8f4a40']))
+        x += w + r3.randint(5, 16)
+for r in range(3):
+    y = 652 + r * 124; x = 4; d.rectangle([0, y + 112, S * 2, y + 122], fill='#7a5f44')
+    while x < S * 2 - 50:
+        w = r3.randint(56, 118); h = r3.randint(58, 100)
+        if r3.random() < .1: x += w; continue
+        c = r3.choice(DULL + ['#a5835c', '#a5835c', '#94754f']); d.rectangle([x, y + 112 - h, x + w, y + 112], fill=c); d.rectangle([x + 8, y + 122 - h, x + w * .6, y + 134 - h], fill='#ddd6c4'); d.rectangle([x + w - 4, y + 112 - h, x + w, y + 112], fill='#2a2826'); x += w + r3.randint(2, 7)
+add(done(im), None, .7)
 # 32 books and stationery
 im, d = canvas('#6a4a34')
 for r in range(6):
