@@ -1,4 +1,4 @@
-import { spans, approach, finish, mouths } from './faizabad.js';
+import { spans, approach, finish, mouths, pierIslands } from './faizabad.js';
 import { deckWall, underside } from '../../landmarks/flyover/deck.js';
 // Builds the ground of one 256 m map chunk: asphalt, lane marks data, kerbs, pavements, median, ramps
 // with walls and parapets, flyover undersides and piers, underpass walls, and the land in between.
@@ -691,6 +691,8 @@ export function buildChunk(id, net, near, route) {
     }
     if (!solid) { const v = (o, l) => hard.v(o.c[0] + o.rx * l, o.c[1] - 1.1, o.c[2] + o.rz * l, 0, -1, 0, o.s, l, COL.under, 0.45, 0, 0, 0, 0), w = a.hw + 0.3; hard.q(v(a, -w), v(a, w), v(b, w), v(b, -w)); }
   }
+
+  if(cx===6 && (cz===-25 || cz===-26))pierIslands(hard,net,inside,sky,KERB);
 
   // ---------- the land ----------
   let walls = hard.i.length; // everything before this casts a shadow, the flat land after it does not
