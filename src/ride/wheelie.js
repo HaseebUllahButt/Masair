@@ -15,14 +15,14 @@ export class Wheelie {
     if (!LIFT.on) return input; this.kick = Math.max(0, (this.kick ?? 0) - dt * 2.4); this.ride.st.hold = this.up; // the gear stays in while the wheel is up
     const r = this.ride, ask = !!input.wheelie, fresh = ask && !this.was; this.was = ask; this.fork = follow(this.fork, this.up ? 1 : 0, 9, dt); this.show -= dt;
     if (!this.up) { if (!(fresh || (ask && this.wish > 0)) || r.v > LIFT.to) { this.wish = 0; return input; } // a pull just before the speed is there still counts for a moment
-      this.wish = fresh ? 1.2 : this.wish - dt; if (r.v < LIFT.from || input.throttle < 0.3 || Math.abs(r.leanTotal) > 0.3 || r.touching > 0) return input; this.up = r.wheelUp = true; this.kick = 1; r.st.clutch = 0; this.a = 0.004; this.w = 0.85; this.power = 0.8; this.length = this.time = this.top = this.roll = 0; this.wish = 0; this.phase = r.at; }
+      this.wish = fresh ? 1.2 : this.wish - dt; if (r.v < LIFT.from || input.throttle < 0.3 || Math.abs(r.leanTotal) > 0.3 || r.touching > 0) return input; this.up = r.wheelUp = true; this.saved = false; this.kick = 1; r.st.clutch = 0; this.a = 0.004; this.w = 0.85; this.power = 0.8; this.length = this.time = this.top = this.roll = 0; this.wish = 0; this.phase = r.at; }
     this.power = follow(this.power, input.throttle, 5, dt); const calm = Math.exp(-(((this.a - LIFT.sweet) / 0.15) ** 2)), fast = 1 - 0.25 * clamp((r.v - 14) / 13, 0, 1);
     // lift by the engine, weight of the bike (less the further it stands over its wheel), the sweet spot, the brake, the air
-    let f = ask ? 5.2 * fast * this.power - 4.1 * (1 - this.a / 0.98) - (LIFT.sweet - this.a) * -2.6 * calm : -4.6 - this.a * 2; f -= input.brake * 9; this.w += (f - this.w * (2.0 + (this.w > 0 ? 17 : 6) * calm)) * dt; this.w = clamp(this.w, -2.6, 1.6); this.a += this.w * dt;
+    let f = ask && !this.saved ? 5.2 * fast * this.power - 4.1 * (1 - this.a / 0.98) - (LIFT.sweet - this.a) * -2.6 * calm : -4.6 - this.a * 2; f -= input.brake * 9; this.w += (f - this.w * (2.0 + (this.w > 0 ? 17 : 6) * calm)) * dt; this.w = clamp(this.w, -2.6, 1.6); this.a += this.w * dt;
     this.time += dt; this.length += r.v * dt; this.top = Math.max(this.top, this.a);
     // a little work for the hands: the bike wants to tip to one side, slowly, and a light touch holds it
     this.phase += dt; const sway = 0.07 * Math.sin(this.phase * 1.3) + 0.05 * Math.sin(this.phase * 0.71 + 2); this.roll += (this.roll * 1.1 + sway + input.steer * 0.95 - this.rollV() * 0.2) * dt; if (Math.abs(input.steer) < 0.05) this.roll *= Math.exp(-dt * 1.5); this.roll = clamp(this.roll, -0.45, 0.45);
-    if (this.a > LIFT.over && this.w > -0.2) { const { a, w } = this; this.up = r.wheelUp = false; if (r.crash?.looped(a, w)) return input; this.a = Math.min(a, LIFT.over); this.up = r.wheelUp = true; this.w = -1.2; } // gentle mode: the rider saves it, the wheel comes down hard
+    if (this.a > LIFT.over && this.w > -0.2) { const { a, w } = this; this.up = r.wheelUp = false; if (r.crash?.looped(a, w)) return input; this.a = Math.min(a, LIFT.over); this.up = r.wheelUp = true; this.w = -1.2; this.saved = true; } // gentle mode: the rider saves it, the wheel comes down hard, also with the key still held
     if (this.a <= 0) { this.land(); return input; }
     return { ...input, steer: clamp(input.steer * 0.3 + this.roll * 0.35, -0.6, 0.6), throttle: Math.min(input.throttle, 1) * 0.95, brake: input.brake * 0.45, coast: 0.15 };
   }
