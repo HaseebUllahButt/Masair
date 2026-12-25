@@ -53,7 +53,7 @@ export function metroStream(ctx){
     m.userData.lod=lod
     m.name=name
     m.matrixAutoUpdate=false
-    m.matrix.fromArray(matrix)
+    m.matrix.fromArray(new Float64Array(matrix)) // a list that comes from a worker is of the browser's slow, general kind. One look at it made every matrix of the game slow
     m.castShadow=m.receiveShadow=true
     if(target)target.add(m)
     m.updateMatrixWorld(true)
