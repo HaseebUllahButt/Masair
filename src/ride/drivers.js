@@ -41,7 +41,7 @@ export class Drivers {
   // ---- coming and going, always far from the rider ----
   /** a new vehicle; null when there is no safe place for it */
   add(road, s, kind = this.pick(), lat = null, v = null) {
-    const R = this.roads[road]; if (s < this.lim[road][0] || s > this.lim[road][1]) return null; const p = R.at(s, this.p), k = kind, like = clamp(k.like + this.rnd(-0.3, 0.3), 0, 1), pace = LEVELS[this.level].pace * this.rnd(0.88, 1.16);
+    const R = this.roads[road]; if (!kind || s < this.lim[road][0] || s > this.lim[road][1]) return null; const p = R.at(s, this.p), k = kind, like = clamp(k.like + this.rnd(-0.3, 0.3), 0, 1), pace = LEVELS[this.level].pace * this.rnd(0.88, 1.16);
     const c = { id: this.id++, kind: k, bike: !!k.bike, size: k.size, road, s, ps: s, lat: 0, plat: 0, aim: 0, latV: 0, yaw: 0, v0: k.v * pace, v: 0, acc: 0, like, off: this.rnd(-0.22, 0.22) * (k.big ? 0.3 : 1), phase: this.rnd(0, 6.28), think: this.rnd(0.2, 1), ind: 0, turnT: 0, want: null, still: 0, slow: 0, stopAt: null, dwell: 0, age: 0, hazard: 0, halt: false, hit: 0, braking: false, trip: this.rnd(150, 900), yieldT: 0, cd: 0, fixed: false, flip: false };
     const L = this.lists[road], places = lat != null ? [lat] : [this.home(c, p) + c.off, ...[0, 1, 2].slice(0, p.lanes).map(i => Drivers.lane(p, i) + c.off)]; let ok = false;
     for (const l of places) { c.lat = clamp(l, -p.w / 2 + k.size[0] / 2 + 0.3, p.w / 2 - k.size[0] / 2 - (this.free && road === this.main ? 3 : 0.3)); if (lat != null || (!L.some(o => Math.abs(o.s - s) < (o.size[2] + k.size[2]) / 2 + 5 && Math.abs(o.lat - c.lat) < (o.size[0] + k.size[0]) / 2 + 0.4) && this.open(c, c.lat))) { ok = true; break; } } if (!ok) return null;
