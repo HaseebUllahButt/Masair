@@ -7,6 +7,7 @@ import { Crash } from './crash.js';
 import { Shape, Solid } from './solids.js';
 import { Drivers, KINDS, LEVELS, busStops, lanesOf } from './drivers.js';
 import { Fleet, unpackCars } from './fleet.js';
+import { crossingCount, iqbalTraffic } from './iqbal.js';
 import { Flow } from './flow.js';
 import { buildEnds } from './ends.js';
 
@@ -17,7 +18,8 @@ export async function createTraffic(ctx, { ride, route }) {
   const roads = lanesOf(route), ids = Object.keys(KINDS).filter(id => M[id]);
   const sourceCars=await ctx.cars;
   if(sourceCars)ctx.prepared=unpackCars(sourceCars);
-  const fleet = new Fleet(ctx, ids); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
+  const fleet = new Fleet(ctx, ids, 110 + crossingCount); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
+  const drawCrossing = ids.length ? iqbalTraffic(fleet) : null;
   const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.use(ids, ctx.time?.id === 'night'); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
   const crash = new Crash(ctx, ride, null), flow = new Flow(ride), solidOf = id => crash.world.shapeOf('car ' + id, () => M[id].build(), { floor: true }); for (const id of ids) {
     const prepared=ctx.prepared?.get(id);
@@ -86,7 +88,9 @@ export async function createTraffic(ctx, { ride, route }) {
       if (!started) T.step(0, ride, true); const a = moving ? window.__game?.rig.alpha ?? 1 : 1, f = (acc - lastD * (1 - a)) / H, lamps = ctx.time?.lamps ?? 0, eye = ctx.camera?.position ?? ride.pos; let n = 0, g = 0, w = 0;
       const lay = (x, y, z, pitch, yaw, wd, l) => { if (n < N) { const e = m4.elements; turned(e, pitch, yaw, 0, x, y + 0.02, z); e[0] *= wd; e[1] *= wd; e[2] *= wd; e[8] *= l; e[9] *= l; e[10] *= l; blobs.setMatrixAt(n++, m4); } };
       if (crash.falling) crash.shade(lay); else if (s) lay(s.px, s.py, s.pz, s.pitch, -s.yaw - Math.PI / 2, 0.62, 2.0);
-      for (const c of cars) { pose(c, f); c.d2 = (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2; } fleet.choose(cars);
+      for (const c of cars) { pose(c, f); c.d2 = (c.x - eye.x) ** 2 + (c.z - eye.z) ** 2; }
+      if (drawCrossing) drawCrossing(cars, ctx.terrain, ride.pos, eye, D.t + f * H, lamps, D.staged);
+      else fleet.choose(cars);
       for (const c of cars) {
         const { x, y, z, h } = c, yaw = Math.PI / 2 - h, wink = (D.t + c.id * 0.13) % 0.76 < 0.4, haz = c.hazard > 0, turn = haz ? 2 : -c.ind, on = turn && wink ? turn : 0, brake = c.braking || c.halt || c.hit > 0 ? 1 : 0; c.glow += clamp(brake - c.glow, -dt * 7, dt * 14); if (c.grow < 1) c.m.scale(s3.setScalar(Math.max(0.01, c.grow))); fleet.set(c, c.m, c.spin % 6.2832, c.glow, on, 0.25 + 0.75 * lamps + (c.flash > 0 && c.flash % 0.42 < 0.22 ? 2.2 : 0));
         if (c.d2 < 8100) lay(x, y, z, c.pitch, yaw, c.size[0] * 1.22, c.size[2] * 1.12); if (c.d2 > 420 * 420) continue; const fx = Math.cos(h), fz = Math.sin(h), to = (eye.x - x) * fx + (eye.z - z) * fz;
