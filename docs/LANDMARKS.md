@@ -70,6 +70,16 @@ All shop and board texts in the game are our own lettering. Small shop names are
 | Kababish, Circular Road (`kababish`) | -237.1, -2372.9, 208.1 | 14.4 x 8 x 9 | long red board with yellow letters, striped awning, open fire | May 2022, Aug 2024 | about 4 m |
 | Al Sheikh Tikka House, Saidpur Road (`alSheikh`) | -288.4, -3034.2, 268.9 | 17.4 x 13 x 11.3 | blue panels in a red frame, red letters, row of red fans | July 2026 | map pin, about 4 m; right half of the ground floor is a guess |
 
+Drafts at Commercial Market (`waiting.js`), seen in test pictures by day and night. They go live when their street opens:
+
+| Place | x, z, heading | Size | What a rider knows it by | Photos | Good to |
+|---|---|---|---|---|---|
+| Al Janat Mall (`alJanat`) | 516.5, -4089, 253.4 | 31.2 x 21.4 x 23.6 | stone front with sails of white panels, red signs, advert on the roof | July 2026, Dec 2025 | 10 percent; back, inside and the wall on Al Janat Road partly a guess |
+| Jazeera Foods (`jazeera`) | 498.9, -3969, 85.4 | 30.8 x 14.8 x 17.8 | old low house with red letters and striped awnings; new cream house with a tall arch and sky blue glass | July, Dec 2026 | about 5 m, 10 percent; sides and backs a guess |
+| The Refreshment Centre (`refreshment`) | 542.9, -4241.5, 278.4 | 15 x 20.6 x 16.4 | wall of grey sheets over a long yellow and orange board, open kitchens | Nov, July 2026 | about 4 m, 10 percent; kitchens, shops on the lane and back a guess |
+| Dehli Chaat House (`dehliChaat`) | 323.1, -4186.6, 146.3 | 18.9 x 14.6 x 14.8 | neon name in red and yellow, bright green frame, orange water coolers, dark CRYSTAL board | June 2026 | about 5 m; shop 10 percent; number of floors, left shops, sides and back a guess |
+| Sweet Palace, Commercial Market (`sweetMarket`) | 528.9, -3970.5, 270 | 17.7 x 15.6 x 16.8 | brown house with round glass bays, white board with red Urdu letters, blue ovals below | July 2026, Apr 2023 | about 4 m, 10 percent; sides, back and goods a guess |
+
 ## Islamabad (`src/landmarks/isb/`)
 
 Read from street pictures of February to September 2026. Sizes are good to about 10 to 20 percent.

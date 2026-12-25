@@ -12,7 +12,7 @@ import { Sun, DYNAMIC_LAYER, SHADOW_ONLY } from '../look/sun.js';
 import { P } from '../look/palette.js';
 import { TimeOfDay, Pools } from '../look/time.js';
 import { Unseen } from '../look/unseen.js';
-import { fixedPlaces } from './share.js';
+import { fixedPlaces } from './many.js';
 
 /** quick: do not wait for the first sky (ctx.sky.begun). The start of the game uses that time for other work */
 export async function createCtx(canvas, quick = false) {

@@ -20,9 +20,11 @@ def half(im, size): return im.resize((im.size[0] // 2, im.size[1] // 2), Image.L
 JOBS = []
 # the big ground pictures, which every PC waits for: the smallest that still keeps 80% and more of the grain (bumps 65% and more)
 GROUND = {'asphalt': 58, 'lay2': 58, 'lay3': 54, 'asphalt_nr': 54, 'lay2_nr': 54, 'lay3_nr': 46, 'lay0_nr': 54}
+PHONE = {'asphalt': 58, 'lay2': 58, 'lay3': 58, 'lay0_nr': 50, 'lay2_nr': 54, 'lay3_nr': 54} # for phones: nine tenths of the grain that the closest file keeps. Not the bumps of the asphalt: below 11 kB nothing is left of them
 for n in ['lay0', 'lay1', 'lay2', 'lay3', 'asphalt']:
-    for k in ['', '_nr']: JOBS += [(n + k, f'core/{n}{k}', f'core/{n}{k}', whole, 1024, GROUND.get(n + k, 0)), (n + k, f'low/{n}{k}', f'low/{n}{k}', whole, 512)]
-JOBS += [('wear', 'core/wear', 'core/wear', whole, 2048, 50), ('wear', 'low/wear', 'low/wear', whole, 512)]
+    for k in ['', '_nr']: JOBS += [(n + k, f'core/{n}{k}', f'core/{n}{k}', whole, 1024, GROUND.get(n + k, 0)), (n + k, f'low/{n}{k}', f'low/{n}{k}', whole, 512, PHONE.get(n + k, 0))]
+JOBS += [('models_nor_gl', 'models/nor_gl', 'models/nor_gl', keep, 0, 54), ('models_diff', 'models/diff', 'models/diff', keep, 0, 58)] # the concrete of the Metro, for all: use - as the source
+JOBS += [('wear', 'core/wear', 'core/wear', whole, 2048, 50), ('wear', 'low/wear', 'low/wear', whole, 512, 52)]
 JOBS += [('walls_c', 'city/walls_c', 'city/walls_c', tiles, 512, 54), ('walls_n', 'city/walls_n', 'city/walls_n', tiles, 256), ('walls_c', 'low/walls_c', 'low/walls_c', tiles, 256), ('walls_n', 'low/walls_n', 'low/walls_n', tiles, 256)] # the game shows the bumps at 256 on every computer
 # letters and marks hold a distance to the edge of the letter in 8 texels: a step of 10 moves an edge by a third of a texel, which nobody can see
 JOBS += [(f'letters{a}', f'{d}/letters', f'{d}/letters', whole, n, 52) for a, d, n in (('', 'city', 4096), ('_low', 'low', 2048))] + [(f'marks{a}', f'{d}/marks', f'{d}/marks', whole, n, 70) for a, d, n in (('', 'city', 2048), ('_low', 'low', 1024))]

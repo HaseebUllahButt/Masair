@@ -1,0 +1,41 @@
+// Al Janat Mall in Commercial Market, at the corner of Al Janat Road: a five-floor stone front with sails of white grid panels, a glass lift shaft in a stone frame, a slanting stone wall with small square windows, red signs, a round-pillared open ground floor and a great advert on the roof.
+// Shape and sizes are read from a street picture of July 2026 and a photo of December 2025, good to about 10 percent; the corner follows the view from above. The back, the inside and the wall on Al Janat Road are partly a guess. The advert is our own.
+import { L, mat, night, disc, ribbon, sideOf, sideWall, roll } from '../road/parts.js'; import { letters } from './letters.js';
+const STONE = mat(L.STONE, 0xc6bdae), PALE = mat(L.CONCRETE, 0xc9c4b8), GRID = mat(L.TILE, 0xcdd4d6), LINE = mat(L.METAL, 0x8f989a), GLASS = mat(L.OFFICE, 0x4a5c66, 1), LIFT = mat(L.OFFICE, 0x6f8f9c, night(.5, 4)), DARK = mat(L.METAL, 0x2a2c2e), RED = mat(L.METAL, 0xb3202a, 25), WHITE = mat(L.METAL, 0xe2e0da, 25), CLOTHES = mat(L.CLOTHES, 0xd8d2c6, night(.3, 4)), TUBE = mat(L.METAL, 0xf6f8ff, night(1, 4)), STEEL = mat(L.METAL, 0x5d5f60), ROOF = mat(L.CONCRETE, 0x9f998e);
+const A = -15, LF = -6.6, LT = -4.6, B = 15, BACK = -20, CUT = 5.4, H = 18.2, IN = -4.5, V = 4.1;
+const top = u => 11.6 + (u - LT) * .42; // the slanting edge of the right wall
+function sail(F, C, r0, a0, a1, base, lod) { // white grid panels: a disc round C, cut below by the line base(u)
+  const n = lod ? 7 : 16, P = Array.from({ length: n + 1 }, (_, i) => { const t = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [C[0] + Math.cos(t) * r0, C[1] + Math.sin(t) * r0]; });
+  for (let i = 0; i < n; i++) { const [p, q] = [P[i], P[i + 1]].sort((x, y) => x[0] - y[0]), b0 = base(p[0]), b1 = base(q[0]); if (q[0] - p[0] < .01) continue; F.face([[p[0], Math.min(b0, p[1]), .35], [q[0], Math.min(b1, q[1]), .35], [q[0], q[1], .35], [p[0], p[1], .35]], GRID); F.face([[p[0], p[1], .35], [q[0], q[1], .35], [q[0], q[1], 0], [p[0], p[1], 0]], PALE); F.face([[p[0], b0, 0], [q[0], b1, 0], [q[0], b1, .35], [p[0], b0, .35]], PALE, .7); }
+}
+function upper(F, lod) {
+  const E = B - CUT; // the back is narrower: Al Janat Road runs at a slant
+  F.face([[A, V, 0], [LF, V, 0], [LF, H, 0], [A, H, 0]], STONE); F.face([[LT, V, 0], [B, V, 0], [B, top(B), 0], [LT, top(LT), 0]], STONE); F.face([[LT, top(LT), 0], [5.4, top(5.4), 0], [5.4, H - .6, 0], [LT, H - .6, 0]], GLASS);
+  F.face([[A, H, 0], [B, H, 0], [E, H, BACK], [A, H, BACK]], ROOF); F.face([[B, V, 0], [E, V, BACK], [E, H, BACK], [B, H, 0]], STONE); F.face([[B, H, 0], [10.2, H, -.4], [B, top(B), 0]], STONE); F.face([[E, 0, BACK], [A, 0, BACK], [A, H, BACK], [E, H, BACK]], PALE);
+  F.box(LF, LF + .45, V - .6, H + 1.7, -.5, 1.1, PALE, 'b'); F.box(LT - .45, LT, V - .6, H + 1.7, -.5, 1.1, PALE, 'b'); F.box(LF, LT, H + .9, H + 1.7, -.5, 1.1, PALE, 'b'); F.wall(LF + .45, LT - .45, V - .6, H + .9, .75, LIFT);
+  sail(F, [A + 5.4, 11.8], 5.9, lod > 1 ? 60 : 38, 200, u => 6.6 + (u - A) * .5, lod); sail(F, [LT - .6, 12.4], 5.4, 0, 90, u => top(u) + .05, lod); if (lod > 1) return;
+  if (!lod) F.fine(() => F.plain(() => { for (let i = 0; i < 9; i++) { const u = A + .4 + i * .95, h = Math.sqrt(Math.max(0, 34.8 - (u - A - 5.4) ** 2)); F.box(u - .03, u + .03, Math.max(6.7 + (u - A) * .5, 11.8 - h), 11.8 + h, .35, .4, LINE, 'btu'); } for (let j = 0; j < 9; j++) { const v = 8 + j * 1.1, h = Math.sqrt(Math.max(0, 34.8 - (v - 11.8) ** 2)), a = Math.max(A + 5.4 - h, A + .02), b = Math.min(A + 5.4 + h, LF, A + (v - 6.6) / .5); if (b > a + .3) F.box(a, b, v - .03, v + .03, .35, .4, LINE, 'blr'); } }));
+  for (const [u, v, w, h] of [[-12.2, 5.6, 1.6, 1.3], [-9.3, 6.2, 1.7, 1.5], [-9.6, 9.6, 1.5, 1.4], [-13.8, 5.4, .8, .8], [-2.4, 9.4, 1.1, 1], [.4, 8.3, 1.3, 1.1], [1.7, 11, 1.7, .4], [2.4, 13.2, .7, .6], [2.9, 9, .5, .5], [8.4, 11.4, 1.6, 1.1], [9.6, 14.6, 1, .8], [8.8, 16.2, .5, .5], [12, 7.2, .8, 2.4]]) { F.wall(u - w / 2, u + w / 2, v, v + h, .03, GLASS); if (!lod) F.fine(() => { F.box(u - w / 2 - .12, u + w / 2 + .12, v + h, v + h + .12, 0, .1, PALE, 'b'); F.box(u - w / 2 - .12, u + w / 2 + .12, v - .12, v, 0, .1, PALE, 'b'); }); }
+  F.box(5.6, 6.6, V + .6, top(5.6), -.02, .06, DARK, 'b'); for (let i = 0; i < 4; i++) F.wall(5.7, 6.5, 5.6 + i * 2.7, 7.4 + i * 2.7, .08, GLASS); F.wall(-1.6, 3.6, 5.2, 7.2, .05, mat(L.METAL, 0x4f8d94, 25)); F.box(-1.7, 3.7, 7.2, 7.35, 0, .12, PALE, 'b');
+}
+function ground(F, lod) {
+  F.box(A, B, V, V + .85, -.3, .55, PALE, 'b'); F.face([[A, 0, IN], [B - 1.2, 0, IN], [B - 1.2, V, IN], [A, V, IN]], lod > 1 ? mat(L.FARSHOP, 0xc8c2b4, night(.5, 4)) : CLOTHES, .85); F.face([[B - 1.2, 0, IN], [B - CUT, 0, BACK], [B - CUT, V, BACK], [B - 1.2, V, IN]], STONE, .85); if (lod > 1) return;
+  F.face([[A, V, IN], [B, V, IN], [B, V, 0], [A, V, 0]].reverse(), PALE, .7); for (const u of [-4.2, .4, 5, 9.6, 14.3]) F.tube(u, -.35, 0, V, .34, .34, lod ? 7 : 14, PALE, false); F.box(LF - .2, LT + .2, 0, V - .6, -1.6, -.2, mat(L.OFFICE, 0x55676e, night(.4, 4)), 'bu'); F.box(-15, -14.7, 0, V, IN, 0, STONE, 'bu'); F.box(-11, -10.7, 0, V, IN, 0, STONE, 'bu');
+  for (const u of [-4.2, -1.9, .4, 2.7, 5, 7.3, 9.6, 11.9]) F.box(u - .03, u + .03, 0, 3.2, -2.4, -2.34, LINE, 'btu'); F.box(-4.2, 13.6, 3.15, 3.25, -2.45, -2.3, LINE, 'b'); F.box(-4.2, 13.6, 0, .18, -2.6, -.05, STONE, 'bu'); F.board('jewel', -14.6, 3.05, 3.4, -.15, 40); F.wall(-14.6, -11.1, .1, 3, -1.2, mat(L.GOLD, 0xd8c49a, night(.4, 1))); F.wall(-10.6, -7, .1, 3, -1.4, mat(L.SHOES, 0xc8c0b2, night(.3, 4)));
+  for (const u of [-3, 1.6, 6.2, 10.8]) { F.box(u - .7, u + .7, V - .1, V - .04, -1.8, -1.66, TUBE, 't'); if (!lod) F.box(u - .5, u + .5, 1.2, 3, -2.3, -2.26, mat(L.METAL, 0xc02a34, 40), 'b'); }
+}
+function signs(F, lod) {
+  F.box(9.8, 13.4, 13, 16.4, .02, .22, RED, 'b'); F.box(B - .2, B + .15, 9.5, H + .6, -2.6, -.2, RED, ''); if (lod > 1) { F.box(1, 11, H + .6, H + 4.2, -1.6, -1.4, mat(L.METAL, 0x6d5560), ''); return; }
+  letters(F, 'janat', 10, 13.9, 3.2, .13, 40); letters(F, 'urdu', -3.6, H - .4, 5, .1, 90); for (const u of [-3, 0, .9]) F.bar([u, H - .6, -.1], [u, H + .9, -.1], .04, STEEL);
+  F.box(2, 12.6, H + 1, H + 5, -1.7, -1.5, mat(L.METAL, 0x74586a, 40), ''); F.wall(2.3, 7, H + 1.3, H + 4.7, -1.48, mat(L.METAL, 0x9a7a84, 40)); F.wall(7, 12.3, H + 1.3, H + 4.7, -1.48, mat(L.METAL, 0xc29a9e, 40)); F.wall(8, 9.3, H + 1.3, H + 4, -1.47, mat(L.CLOTH, 0x8a3040, 40)); F.wall(10, 11.3, H + 1.3, H + 4.2, -1.47, mat(L.CLOTH, 0xe0d2c0, 40)); for (const [u, v] of [[8.65, H + 4.25], [10.65, H + 4.42]]) disc(F, u, v, -1.46, .24, mat(L.METAL, 0x7a5a4c, 40), 10); letters(F, 'urdu', 2.6, H + 3, 4, -1.58, 50); for (const u of [3, 7.3, 11.6]) { F.bar([u, H, -1.7], [u, H + 5, -1.7], .07, STEEL); F.bar([u, H, -4.5], [u, H + 4, -1.75], .05, STEEL); }
+}
+function build(F, lod) { upper(F, lod); ground(F, lod); signs(F, lod); const [N, n] = sideOf(F, [A, BACK], [A, 0]); sideWall(N, n, H, 5, 0xb9b2a4, lod, { seed: 6 }); if (lod < 2) F.paving(A, B, IN, 3.6, mat(L.PAVE, 0xaaa294), .05); }
+export default {
+  id: 'alJanat', at: { x: 516.5, z: -4089, heading: 253.4 }, size: [31.2, 21.4, 23.6],
+  signs: { janat: { en: 'aljanat', ur: 'الجنت', bg: '#b3202a', fg: '#ffffff', c2: '#ffffff', shape: 2 }, urdu: { en: '', ur: 'الجنت', bg: '#cfc9be', fg: '#c4202c', c2: '#c4202c', shape: 4 }, jewel: { en: 'JEWELLERS MEHAL', ur: '', bg: '#3a2a20', fg: '#e8c45a', c2: '#e8c45a', shape: 4 } },
+  near(F) { build(F.sub(0, 0, -1.3), 0); }, middle(F) { build(F.sub(0, 0, -1.3), 1); }, far(F) { build(F.sub(0, 0, -1.3), 2); },
+  solid: [{ box: [-15.6, 15.6, -8, 0], y1: 23.6 }, { box: [-15.6, 13, -14, -7.9], y1: 20 }, { box: [-15.6, 11.6, -21.4, -13.9], y1: 20 }], room: [[-15.6, 15.6, 0, 3]],
+  things: [-10, -8.8, -1, .2, 1.4, 2.6, 6.8, 8, 9.2, 10.4].map(u => ({ t: 'bike', u, d: 1.5, turn: 76 + roll(u, 2) * 10 })),
+  people: [{ kind: 'woman', pose: 'stand', u: 3.6, d: -2.4, look: 200 }, { kind: 'chadar', pose: 'talk', u: 4.4, d: -2.3, look: 160 }, { kind: 'man', pose: 'stand', u: -5.6, d: .6, look: 30 }],
+  lights: [{ u: -1, v: 0, d: 0, colour: 0xf4f8ff, power: 1.1, radius: 9 }, { u: 9, v: 0, d: 0, colour: 0xf4f8ff, power: 1.1, radius: 9 }, { u: -12.6, v: 0, d: 0, colour: 0xffe6c0, power: .8, radius: 6 }],
+};
