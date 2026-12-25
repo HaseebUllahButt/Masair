@@ -16,7 +16,7 @@ function tower(F, lod) { // four floors, a red strip under each row of blue glas
 }
 function low(F, p, q, depth, h, lod, o) { // a low house of one or two floors with shops below
   const [G, w] = sideOf(F, p, q); G.box(-w, w, 0, h, -depth, 0, o.wall, '', 1, .85); G.box(-w - .1, w + .1, h, h + .15, -depth, .25, GREY, ''); if (lod > 1) { G.wall(-w + .2, w - .2, .1, 2.6, .02, mat(L.FARSHOP, 0xffffff, 50)); return [G, w]; }
-  const n = o.doors.length, k = 2 * w / n; for (let i = 0; i < n; i++) G.wall(-w + k * i + .15, -w + k * (i + 1) - .15, .08, 2.6, .03, mat(o.doors[i] || L.SHUTTER, o.doors[i] ? 0xffffff : 0xb9b9b4, o.doors[i] ? night(.7, 4) : 0), .8); return [G, w];
+  const n = o.doors.length, k = 2 * w / n; for (let i = 0; i < n; i++) G.wall(-w + k * i + .15, -w + k * (i + 1) - .15, .08, 2.6, .03, mat(o.doors[i] || L.SHUTTER, o.doors[i] ? 0xa8a8a4 : 0xb9b9b4, o.doors[i] ? night(.06, 4) : 0), .8); return [G, w];
 }
 function build(F, lod) {
   tower(F, lod);

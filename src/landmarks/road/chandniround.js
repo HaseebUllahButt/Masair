@@ -27,7 +27,7 @@ export default {
   signs: { juice: { en: 'ICE CREAM & SHAKES', ur: 'فالودہ آئس کریم', bg: '#3a1c2c', fg: '#ffffff', c2: '#ffd23f', shape: 4 }, travel: { en: 'TRAVEL SERVICES', ur: '', bg: '#2a1a20', fg: '#ffffff', c2: '#e8a04a', shape: 4 }, broast: { en: 'BROAST', ur: 'بروسٹ', bg: '#8f2026', fg: '#ffd23f', c2: '#ffffff', shape: 2 }, house: { en: 'TRADING HOUSE', ur: '', bg: '#b9c6c0', fg: '#27484a', c2: '#27484a', shape: 4 }, shampoo: { en: 'SHAMPOO', ur: 'شیمپو', bg: '#d42a8a', fg: '#ffffff', c2: '#ffffff', shape: 2 }, fun: { en: 'FUN HOUSE', ur: 'فن ہاؤس', bg: '#dcc72c', fg: '#b5202c', c2: '#2a6a3a', shape: 2 }, down: { en: 'BASEMENT PLAZA', ur: '', bg: '#b5202c', fg: '#ffffff', c2: '#ffffff', shape: 4 } },
   near(F) { corner(F, 0); fun(F, 0); }, middle(F) { corner(F, 1); fun(F, 1); }, far(F) { corner(F, 2); fun(F, 2); },
   solid: [{ box: [-14.1, 3.5, -9.25, 0], y1: 17.8 }, { box: [3.4, 14.2, -12, -4.4], y1: 10.8 }],
-  room: [[-14, 14, 0, 26]], things: [{ t: 'chai', u: -9.6, d: 1.3, turn: 0 }, { t: 'bike', u: -4, d: 1.1, turn: 70 }, { t: 'bike', u: -3, d: 1.1, turn: 78 }],
+  room: [[-14, 14, 0, 26]], things: [{ t: 'bike', u: -4, d: 1.1, turn: 70 }, { t: 'bike', u: -3, d: 1.1, turn: 78 }],
   people: [{ kind: 'man', pose: 'talk', u: -6.8, d: 1, look: 180 }, { kind: 'girl', pose: 'stand', u: -6, d: .9, look: 200 }],
   lights: [{ u: -5.8, v: 0, d: -.2, colour: 0xfff0d8, power: .85, radius: 9 }],
 };

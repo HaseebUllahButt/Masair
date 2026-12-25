@@ -6,4 +6,5 @@ import crown from './crowncity.js'; import nargis from './nargis.js';
 import blueHotel from './bluehotel.js'; import horse from './horse.js'; import premier from './premier.js';
 import gratto from './gratto.js';
 import newStar from './furniture.js'; import sweetPalace from './sweetpalace.js'; import fresco from './fresco.js'; import iqbalPark from './iqbalpark.js'; import haleem from './haleem.js'; import monal from './monal.js';
-export default [clock, malikabad, motiMahal, footbridge, faiz, castle, plaza, midCity, goldPoint, midway, masjid6th, liaquat, arid, hospital, japan, crown, nargis, blueHotel, horse, premier, gratto, newStar, sweetPalace, fresco, iqbalPark, haleem, monal];
+import babar from './babar.js'; import warisMotor from './warismotor.js'; import roundHouse from './roundhouse.js'; import bank from './chandnibank.js'; import chandniRound from './chandniround.js'; import pink from './pinkhouse.js'; import prince from './prince.js'; import fishPoint from './fishpoint.js';
+export default [clock, malikabad, motiMahal, footbridge, faiz, castle, plaza, midCity, goldPoint, midway, masjid6th, liaquat, arid, hospital, japan, crown, nargis, blueHotel, horse, premier, gratto, newStar, sweetPalace, fresco, iqbalPark, haleem, monal, babar, warisMotor, roundHouse, bank, chandniRound, pink, prince, fishPoint];
