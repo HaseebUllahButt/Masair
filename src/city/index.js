@@ -1,6 +1,7 @@
 // The city round the rider: near cells in full detail, further cells without the small parts, far blocks behind.
 import { retryImport } from '../core/retry-import.js';
 import { CELL as TOWN } from '../town/net.js';
+import { hidden, keyOf, KEEP } from '../town/sees.js';
 import { Desk, FIRST_R, NEAR as NEARS, NEXT } from './desk.js';
 import * as THREE from 'three';
 import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.js';
@@ -54,9 +55,11 @@ export async function createCity(ctx) {
     if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; c.mesh.userData.kind = 'far'; group.add(c.mesh); }, () => { c.busy = 0; }); }
     else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (!l && d.g && WALLS) early(c.lod[l], d.g.cast); if (d.verge?.length) verge(c.id, d.verge); if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); parked.set(c.id, d.parked); } if (!l && d.parked?.length) group.add(c.walls = parked.walls(d.parked)); stats.build = Math.max(stats.build, d.ms); }, () => { c.busy[l] = 0; }); }
   }
+  // blocks that no one can see from this place in the town (town/sees.js) are not drawn
+  let sees = null, asked = false, square = '', hides = null; const lookAt = p => { if (!sees) { if (!asked && ctx.town?.net?.near(p.x, p.z).length) { asked = true; ctx.loadMap('town/life/sees').then(o => { sees = o; square = ''; }, () => { setTimeout(() => { asked = false; }, 5000); }); } return; } const k = keyOf(p.x, p.z); if (k !== square) { square = k; hides = hidden(sees, p.x, p.z); } };
   function sort(p) {
-    spots?.sort(p);
-    for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const s = near && c.lod[0] ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; for (const l of [0, 1]) if (c.lod[l]) c.lod[l].visible = s === l; if (s === 0) { c.lod[0].userData.detail?.(d < FINE); for (const e of c.lod[0].children) e.visible = d < WALLS; }
+    spots?.sort(p); lookAt(p);
+    for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const s = near && c.lod[0] ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; c.hid = !!hides && api.hide && d > KEEP && hides(c.x, c.z); for (const l of [0, 1]) if (c.lod[l]) c.lod[l].visible = s === l && !c.hid; if (s === 0) { c.lod[0].userData.detail?.(d < FINE); for (const e of c.lod[0].children) e.visible = d < WALLS; }
       if (c.lod[0] && d > NEAR + 34 && (c.lod[1] || d > view)) { drop(c.lod[0]); drop(c.walls); c.lod[0] = c.walls = null; } if (c.lod[1] && d > view + 180) { full.x = 1e9; drop(c.lod[1]); c.lod[1] = null; c.trees = null; ctx.pools?.set('city ' + c.id, null); trees.set(c.id, null); life?.set(c.id, null); parked.set(c.id, null); verge(c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }
@@ -75,7 +78,7 @@ export async function createCity(ctx) {
   ctx.startAhead = Math.max(40, Math.min(view - 310, 10 + 2.5 * (cost / 1000) ** 2, 10 + 24 * cost / 1000)); // metres that a rider at full throttle covers before the next plan is there. So far in front of the bike all must stand too before Ride
   const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);
   const api = {
-    windows,
+    windows, hide: true, // hide: a test may show the hidden blocks
     /** the start gets no further: nothing waits for Ride any more */
     unstick() { started = short = true; full.x = 1e9; },
     /** the first place stands. While the last shaders are made the worker has time: it plans the next stretch, before Ride is there.
@@ -93,7 +96,7 @@ export async function createCity(ctx) {
       const t = performance.now() - t0; stats.upload = t; stats.worst = Math.max(stats.worst, t); const c = changed; changed = false; return c;
     },
     /** while a mirror of the bike is drawn: all blocks but the one the rider is in, in their simpler form */
-    rear(on) { for (const c of cells) if (c.show === 0 && c.lod[0] && c.lod[1] && (!on || box(c, CELL / 2, prev) > 0)) { c.lod[0].visible = !on; c.lod[1].visible = on; } },
+    rear(on) { for (const c of cells) if (c.show === 0 && !c.hid && c.lod[0] && c.lod[1] && (!on || box(c, CELL / 2, prev) > 0)) { c.lod[0].visible = !on; c.lod[1].visible = on; } },
     /** is there a plan, and every house in some form, everywhere within r metres? */
     lacks(pos, r) { // the first thing that is missing within r metres, by name
       if (windows && gap(pos) < r) return `plan at ${gap(pos) | 0} m`; for (const c of unplanned.values()) if (box(c, S / 2, pos) <= r) { short = true; return `a block without a plan at ${box(c, S / 2, pos) | 0} m`; } const c = cells.find(c => !c.lod[0] && !c.lod[1] && box(c, CELL / 2, pos) <= r) ?? chunks.find(c => !c.mesh && box(c, S / 2, pos) <= r);
