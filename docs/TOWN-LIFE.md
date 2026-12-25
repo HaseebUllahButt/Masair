@@ -37,4 +37,16 @@ Single frames of street films, looked at on 25 December 2026. The frames are not
 - **Kohati Bazaar** (uZ-BjU6WA_I, 2022): shoes and used goods, cream and brown houses of three floors, steps of tile, a red and white radio mast.
 - **Jamia Masjid Road** (mVHYnd3e-dg, 2023): three and four brown floors with long wooden and iron balconies, rickshaws, umbrellas, the white mosque with minarets at the end.
 
+- **Saidpur Road, wide part** (euoOVKo0HQc, day): plazas of 2 to 5 floors set back, cars parked at an angle, orange flower bushes and palms between the two roads. Old part: big trees, carts with vegetables.
+- **Asghar Mall Road** (vGko6HkGtbk, day): brown houses of 3 floors, wooden balconies, white vans, loader rickshaws, carts with blue and red covers.
+
 Guessed: which shop stands where, heights that the map does not know, the houses in the gaps, every pole, bike, stall and person.
+
+## Good to know
+- The second row of Murree Road (38 m and more behind the kerb, no real shop name) belongs to the town plan where a street passes it: its shops look to that street.
+- The old map holds some town streets once more under an older number. The plan treats such a road as the street itself, not as a crossing.
+- A wall that a neighbour covers in part is cut in two. A front with a neighbour directly before it is a plain wall.
+- Far away (the middle form), side walls and houses in lanes are one picture each. This keeps a normal frame on medium below 1.15 M triangles.
+- The game plans houses near the rider along Murree Road and in every square of the town map (src/city/index.js, `NEARBY`).
+- Real places: the plan reads src/landmarks/town/waiting.js and the live list. After a change there, run life.mjs again.
+- Frame times on the "why" PC: `wq <commit> node tools/with_server.mjs tools/town_live.mjs --q=medium --w=1920 --h=1080`.
