@@ -1,20 +1,22 @@
 import { ZONES } from './ambience.js';
 import { createMix, DEFAULT_RIDE } from './mix.js';
 import { clamp } from './nodes.js';
+import { openPlace } from './place.js';
 
 // Speed is in metres per second, matching Ride.v. Call start from a user gesture.
 export function createAudio() {
   const ride = { ...DEFAULT_RIDE };
-  let context;
+  let context, sleep;
   let mix;
   let starting;
   let master = 1;
   let sounding = false;
   let area = 'city';
+  let place, asked = false, wait = 0; // what stands round the rider: known once the map files are read
 
   function start() {
     if (starting) return starting;
-    if (mix) return context.resume();
+    if (mix) { clearTimeout(sleep); return context.resume().then(doze); } // a phone wakes the sound only inside a touch
 
     context = new AudioContext({ latencyHint: 'interactive' });
     starting = Promise.all([context.resume(), createMix(context)])
@@ -24,6 +26,7 @@ export function createAudio() {
         mix.zone(area);
         mix.horn(sounding);
         mix.update(ride);
+        doze();
       })
       .catch(async error => {
         await context.close();
@@ -32,6 +35,14 @@ export function createAudio() {
       })
       .finally(() => { starting = undefined; });
     return starting;
+  }
+
+  // no sound wanted (a pause, a hidden tab, sound off): fade out, then stop all the work
+  function doze() {
+    clearTimeout(sleep);
+    if (!mix) return;
+    if (master > 0) { if (context.state !== 'running') context.resume().catch(() => {}); }
+    else sleep = setTimeout(() => { if (master === 0) context?.suspend().catch(() => {}); }, 350);
   }
 
   return {
@@ -44,6 +55,8 @@ export function createAudio() {
       for (const key of ['onRoadEdge', 'inTunnel', 'engineOff']) {
         if (state[key] !== undefined) ride[key] = Boolean(state[key]);
       }
+      if (mix && state.route && !asked) { asked = true; openPlace(state.route).then(f => { place = f; }).catch(error => console.warn('The sound does not know the road:', error.message)); }
+      if (place && state.pos && (wait -= dt || 0.02) <= 0) { wait = 0.1; Object.assign(ride, place(state.pos, state.path, state.edges)); }
       mix?.update(ride);
     },
     shift() {
@@ -74,6 +87,7 @@ export function createAudio() {
       if (!Number.isFinite(volume)) return;
       master = clamp(volume, 0, 1);
       mix?.setMaster(master);
+      doze();
     },
     zone(name) {
       if (!ZONES.includes(name)) return;

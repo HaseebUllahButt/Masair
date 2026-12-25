@@ -11,3 +11,9 @@ City (src/city, public/tex/city):
 
 Models (src/models, public/tex/models):
 - Concrete Wall 004 by Poly Haven, CC0, https://polyhaven.com/a/concrete_wall_004. 512 px WebP colour, roughness and normals.
+
+Sound (public/audio). All CC0 1.0 from freesound.org:
+- "Jerry Honda 125 slow follow & ride off" by 3bagbrew, https://freesound.org/s/574325/. Single engine strokes for riding, in strokes.bin.
+- "honda motorcycle engine" by joao44, https://freesound.org/s/715247/. Single engine strokes for the idle, in strokes.bin.
+- "Islamabad soundscapes(1)" by Fatima1_., https://freesound.org/s/786369/. The street in street.mp3.
+- tools/audio/strokes.py and tools/audio/street.py make both files. All other sounds are made in the browser.

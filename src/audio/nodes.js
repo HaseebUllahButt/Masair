@@ -18,6 +18,7 @@ export function gain(context, target, volume = 1) {
 export function filter(context, target, type, frequency, q = 0.7) {
   const node = context.createBiquadFilter();
   node.type = type;
+  try { node.frequency.automationRate = 'k-rate'; } catch { /* an old browser keeps the slow way */ } // moves in small steps: a quarter of the work
   node.frequency.value = frequency;
   node.Q.value = q;
   node.connect(target);

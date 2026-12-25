@@ -12,7 +12,7 @@ export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, change
   let playing = false, busy = false, label = 'Ride';
 
   // ---- sound: soft behind a screen, silent when the page is away, for example in a call ----
-  const volume = () => audio.setMaster(get('pindi-sound', 'on') !== 'on' || document.hidden ? 0 : menu.open ? 0.14 : 1);
+  const volume = () => audio.setMaster(get('pindi-sound', 'on') !== 'on' || document.hidden || menu.open ? 0 : 1);
   const wake = () => audio.start().then(volume).catch(e => console.warn('sound', e));
 
   const view = () => { rig.mode = rig.mode === 'fp' ? 'chase' : 'fp'; bike.setMode?.(rig.mode); rig.sync(true); };

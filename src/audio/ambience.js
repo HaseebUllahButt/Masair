@@ -120,41 +120,20 @@ function farHorn(context, output, at, random) {
   tone(context, pan, 'sine', at, 0.43, 0.008, 0.036, pitch * 1.29, pitch * 1.30, pitch * 1.28, () => pan.disconnect());
 }
 
-function rickshaw(context, output, at, random) {
-  const direction = random() < 0.5 ? -1 : 1;
-  const length = 3.7;
-  const pan = panTo(context, output, -0.85 * direction);
-  pan.pan.setValueAtTime(-0.85 * direction, at);
-  pan.pan.linearRampToValueAtTime(0.80 * direction, at + length);
-  const obstruction = filter(context, pan, 'lowpass', 440);
-  obstruction.frequency.setValueAtTime(440, at);
-  obstruction.frequency.exponentialRampToValueAtTime(1400, at + 1.7);
-  obstruction.frequency.exponentialRampToValueAtTime(310, at + length);
-  const engine = context.createOscillator();
-  engine.type = 'sawtooth';
-  const pitch = 63 + random() * 16;
-  engine.frequency.setValueAtTime(pitch, at);
-  engine.frequency.linearRampToValueAtTime(pitch * 1.39, at + 1.56);
-  engine.frequency.exponentialRampToValueAtTime(pitch * 0.97, at + 2.41);
-  engine.frequency.linearRampToValueAtTime(pitch * 1.11, at + length);
-
-  const volume = gain(context, obstruction, 0);
-  volume.gain.setValueAtTime(0, at);
-  volume.gain.linearRampToValueAtTime(0.005, at + 0.7);
-  volume.gain.exponentialRampToValueAtTime(0.054, at + 1.75);
-  volume.gain.exponentialRampToValueAtTime(0.0001, at + length - 0.06);
-  volume.gain.linearRampToValueAtTime(0, at + length);
-  const exhaust = filter(context, volume, 'highpass', 110);
-  engine.connect(exhaust);
-  engine.start(at);
-  engine.stop(at + length);
-  engine.onended = () => {
-    engine.disconnect();
-    exhaust.disconnect();
-    volume.disconnect();
-    obstruction.disconnect();
-    pan.disconnect();
-  };
+// comes from behind or from ahead, passes on one side: louder, brighter, and the pitch falls as it goes by
+function rickshaw(context, output, at, random, noise, sound) {
+  if (!sound) return;
+  const direction = random() < 0.5 ? -1 : 1, length = 4.6, middle = 2.1 + random() * 0.5, own = 0.80 + random() * 0.16;
+  const pan = panTo(context, output, -0.85 * direction), far = filter(context, pan, 'lowpass', 500), volume = gain(context, far, 0), source = context.createBufferSource();
+  const steps = 48, curve = f => Float32Array.from({ length: steps }, (_, i) => f((i / (steps - 1) * length - middle) * 9)); // metres along the road, at 9 m/s
+  const away = x => Math.hypot(x, 3.4), fade = i => Math.min(1, i * 6, (1 - i) * 6);
+  source.buffer = sound; source.connect(volume);
+  source.playbackRate.setValueCurveAtTime(curve(x => own * (1 - 0.055 * x / away(x))), at, length);
+  pan.pan.setValueCurveAtTime(curve(x => direction * 0.85 * x / away(x)), at, length);
+  far.frequency.setValueCurveAtTime(curve(x => 420 + 7000 / away(x)), at, length);
+  volume.gain.setValueCurveAtTime(curve(x => 1.05 / away(x)).map((v, i) => v * fade(i / (steps - 1))), at, length);
+  source.start(at); source.stop(at + length);
+  source.onended = () => { source.disconnect(); volume.disconnect(); far.disconnect(); pan.disconnect(); };
 }
 
 function bells(context, output, at, random) {
@@ -175,28 +154,53 @@ function bells(context, output, at, random) {
 
 export function makeAmbience(context, output, noise, random) {
   const buses = Object.fromEntries(ZONES.map(name => [name, gain(context, output, 0)]));
-  noiseBand(context, buses.city, noise, { low: 35, high: 230, level: 0.39, offset: 0.5, gust: 0.18 });
-  noiseBand(context, buses.city, noise, { low: 290, high: 1050, level: 0.13, offset: 3.7 });
-  noiseBand(context, buses.climb, noise, { low: 120, high: 820, level: 0.19, offset: 0.6, gust: 0.37 });
-  stream(context, buses.climb, noise);
-  noiseBand(context, buses.murree, noise, { low: 110, high: 660, level: 0.16, offset: 5.1, gust: 0.17 });
-  [115, 151, 188].forEach((hz, i) => voice(context, buses.murree, noise, hz, i));
-  noiseBand(context, buses.lookout, noise, { low: 65, high: 530, level: 0.26, offset: 1.8, gust: 0.23 });
-  noiseBand(context, buses.lookout, noise, { low: 440, high: 1550, level: 0.10, offset: 5.9, gust: 0.39 });
+  // each place starts to sound when the rider first comes there
+  const make = {
+    city() {
+      noiseBand(context, buses.city, noise, { low: 35, high: 230, level: 0.17, offset: 0.5, gust: 0.18 });
+      noiseBand(context, buses.city, noise, { low: 290, high: 1050, level: 0.045, offset: 3.7 });
+    },
+    climb() {
+      noiseBand(context, buses.climb, noise, { low: 120, high: 820, level: 0.19, offset: 0.6, gust: 0.37 });
+      stream(context, buses.climb, noise);
+    },
+    murree() {
+      noiseBand(context, buses.murree, noise, { low: 110, high: 660, level: 0.16, offset: 5.1, gust: 0.17 });
+      [115, 151, 188].forEach((hz, i) => voice(context, buses.murree, noise, hz, i));
+    },
+    lookout() {
+      noiseBand(context, buses.lookout, noise, { low: 65, high: 530, level: 0.26, offset: 1.8, gust: 0.23 });
+      noiseBand(context, buses.lookout, noise, { low: 440, high: 1550, level: 0.10, offset: 5.9, gust: 0.39 });
+    },
+    lake() {
+      // the lake: a low wide hush, small waves on stone that come and go, reeds in the wind
+      noiseBand(context, buses.lake, noise, { low: 60, high: 420, level: 0.20, offset: 2.2, gust: 0.09 });
+      noiseBand(context, buses.lake, noise, { low: 1900, high: 5200, level: 0.016, offset: 4.6, gust: 0.13 });
+      [[640, 0.21, 0.052, -0.45, 1.1], [980, 0.34, 0.034, 0.40, 3.4], [420, 0.13, 0.060, 0.1, 5.7]].forEach(([hz, slow, level, side, offset]) => {
+        const wave = gain(context, panTo(context, buses.lake, side), level * 0.55);
+        const band = filter(context, wave, 'bandpass', hz, 1.3);
+        noiseLoop(context, band, noise, offset);
+        modulate(context, wave.gain, slow, level * 0.5);
+        modulate(context, wave.gain, slow * 2.7, level * 0.24);
+        modulate(context, band.frequency, slow * 1.9, hz * 0.22);
+      });
+    },
+  };
+  const made = new Set(), leave = {};
 
-  // the lake: a low wide hush, small waves on stone that come and go, reeds in the wind
-  noiseBand(context, buses.lake, noise, { low: 60, high: 420, level: 0.20, offset: 2.2, gust: 0.09 });
-  noiseBand(context, buses.lake, noise, { low: 1900, high: 5200, level: 0.016, offset: 4.6, gust: 0.13 });
-  [[640, 0.21, 0.052, -0.45, 1.1], [980, 0.34, 0.034, 0.40, 3.4], [420, 0.13, 0.060, 0.1, 5.7]].forEach(([hz, slow, level, side, offset]) => {
-    const wave = gain(context, panTo(context, buses.lake, side), level * 0.55);
-    const band = filter(context, wave, 'bandpass', hz, 1.3);
-    noiseLoop(context, band, noise, offset);
-    modulate(context, wave.gain, slow, level * 0.5);
-    modulate(context, wave.gain, slow * 2.7, level * 0.24);
-    modulate(context, band.frequency, slow * 1.9, hz * 0.22);
-  });
+  // the real street: one loop, heard twice from two sides at two places of the recording, so it does not seem to repeat
+  const street = gain(context, buses.city, 0), streetColor = filter(context, street, 'lowpass', 4200), stalls = gain(context, buses.city, 0);
+  let rick = null;
+  function startStreet(sound) {
+    const voices = filter(context, filter(context, stalls, 'lowpass', 3200), 'highpass', 320);
+    for (const [side, from, level] of [[-0.65, 0, 0.62], [0.65, 19.3, 0.62]]) {
+      const source = context.createBufferSource(); source.buffer = sound; source.loop = true; source.loopStart = 0.25; source.loopEnd = sound.duration - 0.25;
+      const pan = panTo(context, streetColor, side); source.connect(gain(context, pan, level)); if (side < 0) source.connect(voices); source.start(0, 0.25 + from);
+    }
+    street.gain.setTargetAtTime(0.62, context.currentTime, 1.2);
+  }
 
-  const cityCalls = [(c, o, at, r) => birds(c, o, at, r, true), crow, rickshaw, (c, o, at, r) => birds(c, o, at, r), farHorn, (c, o, at, r) => birds(c, o, at, r, true)];
+  const cityCalls = [(c, o, at, r) => birds(c, o, at, r, true), crow, rickshaw, (c, o, at, r) => birds(c, o, at, r), farHorn, rickshaw, (c, o, at, r) => birds(c, o, at, r, true)];
   let cityCall = 0;
   let current;
   let next = Infinity;
@@ -205,7 +209,14 @@ export function makeAmbience(context, output, noise, random) {
     if (name === current) return;
     current = name;
     next = name === null ? Infinity : time + 0.75 + random() * 1.1;
-    for (const id of ZONES) approach(buses[id].gain, id === name ? 1 : 0, time, 0.56);
+    if (make[name]) {
+      if (!made.has(name)) { made.add(name); make[name](); }
+      buses[name].connect(output); clearTimeout(leave[name]);
+    }
+    for (const id of ZONES) {
+      approach(buses[id].gain, id === name ? 1 : 0, time, 0.56);
+      if (id !== name) { clearTimeout(leave[id]); leave[id] = setTimeout(() => buses[id].disconnect(), made.has(id) ? 4000 : 0); } // a silent place costs nothing
+    }
   }
 
   function update(time) {
@@ -213,7 +224,7 @@ export function makeAmbience(context, output, noise, random) {
     const at = Math.max(next, time + 0.025);
     const bus = buses[current];
     if (current === 'city') {
-      cityCalls[cityCall](context, bus, at, random, noise);
+      cityCalls[cityCall](context, bus, at, random, noise, rick);
       cityCall = (cityCall + 1) % cityCalls.length;
       next = at + 2.6 + random() * 3.7;
     } else if (current === 'murree') {
@@ -226,5 +237,11 @@ export function makeAmbience(context, output, noise, random) {
     }
   }
 
-  return { zone, update };
+  return {
+    zone, update,
+    street: startStreet,
+    rickshaw(sound) { rick = sound; },
+    /** shops 0..1 beside the road: voices come forward; with speed the street falls behind the wind */
+    near(shops, pace, time) { approach(stalls.gain, 0.55 * shops * (1 - 0.6 * pace), time, 0.8); approach(streetColor.frequency, 4200 - 2200 * pace, time, 0.5); },
+  };
 }

@@ -1,6 +1,6 @@
 # The rider's bike: Honda CD 70
 
-Files: `src/models/hero.js` passes on `src/models/cd70hero.js` (bike and rider), `src/models/cd70art.js` (stickers, meter, plate; all drawn by us), `src/audio/engine.js` and the horn in `src/audio/mix.js` (sound), `src/models/dev/bike.*` (studio for pictures).
+Files: `src/models/hero.js` passes on `src/models/cd70hero.js` (bike and rider), `src/models/cd70art.js` (stickers, meter, plate; all drawn by us), `src/audio/strokes.js` and the horn in `src/audio/mix.js` (sound), `src/models/dev/bike.*` (studio for pictures).
 
 ## Facts
 | Thing | Value | From |
@@ -40,15 +40,23 @@ Files: `src/models/hero.js` passes on `src/models/cd70hero.js` (bike and rider),
 - The number plate says PINDI 70. It is not a real number.
 
 ## Sound
-Numbers only, no recordings in the game. Share of the sound in each band, in percent:
+The engine is played stroke by stroke from real recordings (`src/audio/strokes.js`). There is one bang for each two turns, and each one is another real stroke. At the speed of the recording this gives the recording back. At other speeds only the gap between the bangs changes, and the pitch moves by 15 percent at most.
+
+- `public/audio/strokes.bin` (244 KB): 212 strokes in five groups: idle, slow, light, pull, high. `tools/audio/strokes.py` cuts them from two CC0 recordings: a Honda 125 followed closely, and an idling Honda. No free recording of a CD 70 was found.
+- `public/audio/street.mp3` (208 KB): a street in Islamabad, CC0, made by `tools/audio/street.py`.
+- `src/audio/place.js`: where the Metro deck, the shops and the underpass at Committee Chowk are, for the echo and the voices.
+- Both files load after the start. If they do not load, the wind and the simple city sound stay.
+
+Real videos of CD 70s were studied by numbers only. Share of the sound in each band, in percent:
 
 | Hz | 30-100 | 100-200 | 200-400 | 400-800 | 800-1600 | 1600-3200 | 3200-8000 |
 |---|---|---|---|---|---|---|---|
-| Real, 74 km/h | 6 | 24 | 35 | 9 | 15 | 9 | 1 |
-| Game, 8000 a minute | 9 | 27 | 46 | 6 | 9 | 2 | 1 |
-| Old game bike | 91 | 5 | 1 | 2 | 0 | 0 | 0 |
-| Real, idle (two bikes) | 30 to 45 | 29 to 60 | 8 to 12 | 4 to 18 | 5 to 8 | 2 to 7 | 1 to 2 |
-| Game, idle | 22 | 67 | 8 | 1 | 1 | 0 | 0 |
+| Real, idle | 25 | 60 | 9 | 2 | 2 | 1 | 1 |
+| Game, idle | 27 | 52 | 7 | 5 | 7 | 2 | 0 |
+| Real, 74 km/h | 5 | 24 | 34 | 9 | 15 | 11 | 1 |
+| Game, end of the pull | 7 | 31 | 31 | 15 | 9 | 6 | 1 |
+| Real, about 45 km/h | 4 | 6 | 64 | 23 | 2 | 1 | 0 |
+| Game, 45 km/h | 6 | 38 | 41 | 9 | 4 | 2 | 0 |
 
 The real numbers hold the wind and the microphone of the video too. The horn's pitch (418 Hz) is a guess.
 
@@ -62,3 +70,4 @@ Eye 1.42 m high and 0.50 m behind the middle of the bike, looking 12 degrees dow
 - `node src/models/dev/bike.mjs --views=photo::bare,front,cockpit`: studio pictures. Colours: `photo:black`, `photo:blue`.
 - `node src/models/dev/ingame.mjs --live --at=north:900,north:900:side`: the bike in the game. `--bare` leaves the city out.
 - `node tools/crash_fuzz.mjs`: 40 falls with the new contact points, no faults.
+- `node src/audio/dev/render.mjs`: the sound of the game as 20 s files. `node src/audio/dev/start.mjs` (and `--blocked`): one real start with pause, hidden tab and a fall.
