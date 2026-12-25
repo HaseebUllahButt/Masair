@@ -1,8 +1,8 @@
 // Fails when the buildings near the rider are not drawn within 3 seconds of a start. Looks at real pixels: only the city
 // blocks are drawn, on a small picture, and the covered part is counted. Run it before every commit of the city:
-//   flock /tmp/pindi-gpu.lock node src/city/dev/start.mjs --time=golden    and    --time=night
+//   pq pic node src/city/dev/start.mjs --time=golden --part=1/2    and 2/2, and the same with --time=night
 import { open, visit, args } from '../../../tools/browser.mjs';
-const all = [['north', 150], ['north', 1000], ['north', 2040], ['north', 3400], ['north', 4300], ['north', 5650], ['north', 7300], ['north', 8300], ['south', 3100], ['south', 4600], ['south', 6000], ['south', 7000], ['south', 8300], ['south', 9600]], time = args.time ?? 'golden', first = args.first ? args.first.split(':') : all[time === 'night' ? 4 : 3], { browser, page, errors } = await open({ w: 1280, h: 720 }); let bad = 0;
+const [part, of] = (args.part ?? '1/1').split('/').map(Number), all = [['north', 150], ['north', 1000], ['north', 2040], ['north', 3400], ['north', 4300], ['north', 5650], ['north', 7300], ['north', 8300], ['south', 3100], ['south', 4600], ['south', 6000], ['south', 7000], ['south', 8300], ['south', 9600]].filter((_, i) => i % of === part - 1), time = args.time ?? 'golden', first = args.first ? args.first.split(':') : ['north', time === 'night' ? 4300 : 3400], { browser, page, errors } = await open({ w: 1280, h: 720 }); let bad = 0;
 try { await visit(page, `shot=1&clean=1&q=${args.q ?? 'high'}&dir=${first[0]}&s=${first[1]}&time=${time}`);
   const out = await page.evaluate(async ([first, all]) => {
     const G = window.__game, { ctx, ride, route, city, rig, THREE } = G, R = ctx.renderer, gl = R.getContext(), rt = new THREE.WebGLRenderTarget(160, 90), px = new Uint8Array(160 * 90 * 4), out = [];

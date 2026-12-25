@@ -7,6 +7,7 @@ import { split, fit, metroSpaces } from './plots.js';
 import { prep } from './building.js';
 import { ROUTE, SIDE } from './roads.js';
 import { findLandmarks } from './places.js';
+import { placeSpots } from './spots.js';
 import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
 
 export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem', 'banyan'];
@@ -31,7 +32,7 @@ const STEP = 34; // metres between poles
 /** win = { x, z, r }: only what stands within r of that place is planned, for a quick start. Every seed is tied to its own
  *  spot, so that the inner part (r less MARGIN) is the same as in the plan of the whole road: dev/windows.mjs proves it. */
 export const MARGIN = 220;
-export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops: lakeside = [], win = null, known = null }) {
+export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops: lakeside = [], win = null, known = null, spots: modelled = [] }) {
   const here = (x, z, more = 0) => !win || Math.hypot(x - win.x, z - win.z) < win.r + more; // more = how far a thing reaches round its middle
   const lakeStops = placeStops(lakeside);
   const clearView = (x,z) => lakeStops.some(s => s.keep(x, z));
@@ -50,7 +51,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
       claims.add(rect(x,z,(u-x)/d,(w-z)/d,-.5,d+.5,-extent,extent),Math.min(y,v,h)-2,Math.max(y,v,h)+2,'retaining wall');
     }
   }
-  const buildings = data.flatMap(d => d.d.buildings), landmarks = findLandmarks({ net, route, claims, buildings, land, toRoad, known }), views = landmarks.map(l => l.view);
+  const buildings = data.flatMap(d => d.d.buildings), spots = placeSpots({ spots: modelled, claims, buildings, land }), landmarks = findLandmarks({ net, route, claims, buildings, land, toRoad, known, replaced: spots.flatMap(s => s.replaces) }), views = landmarks.map(l => l.view);
 
   // ---- buildings: the best known outlines first, then the guessed ones round them
   const rank = b => (b.shops.length ? 0 : 1) + ({ osm: 0, ml: 2, infill: 4 }[b.source] ?? 2), near = buildings.filter(b => b.dist < 75 && !b.gone).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1)), plots = [], homeless = buildings.filter(b => b.gone && b.dist < 75).flatMap(b => b.shops.filter(s => s.kind !== 'bus_stop' && !/shopping mall|church/i.test(s.name))); let dropped = 0;
@@ -106,6 +107,11 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   /** a few people round a middle point, looking at each other */
   const group = (x, z, n, R, seed, o = {}) => { const a0 = R() * 6.28, sort = R.is(.72) ? MEN : R.is(.6) ? WOMEN : [6, 6, 7]; let k = 0; for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28 + R.in(-.2, .2), r = n === 2 ? .48 : .55 + n * .06, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (person(R.of(sort), px, pz, facing(px, pz, x, z), i === 0 || R.is(.45) ? POSE.talk : POSE.stand, seed + '_' + i, o)) k++; } return k; };
 
+  // what belongs to a modelled landmark: its own benches, stalls and people. They may stand on its ground, but in nothing else
+  for (const s of spots) { const at = (u, d) => [s.x + s.rx * u + s.nx * d, s.z + s.rz * u + s.nz * d], own = c => c.own === s.id; if (!here(s.x, s.z, 100)) continue;
+    s.things.forEach((o, i) => { const [x, z] = at(o.u, o.d), a = (o.turn ?? 0) * Math.PI / 180, rx = s.rx * Math.cos(a) + s.nx * Math.sin(a), rz = s.rz * Math.cos(a) + s.nz * Math.sin(a), f = FOOT[o.t]; if (!f) return s.problems.push('unknown thing ' + o.t); const y = o.v === undefined ? land(x, z) + .02 : s.y + o.v, poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), hit = claims.hit(poly, y, y + f[4], own); if (hit) return s.problems.push(`${o.t} ${i} at u ${o.u} d ${o.d} meets ${hit.tag} ${hit.own ?? ''}`); claims.add(poly, y, y + f[4], o.t, s.id); cell(x, z).items.push({ t: o.t, x, y, z, rx, rz, seed: s.id + i, own: s.id }); });
+    s.people.forEach((o, i) => { const [x, z] = at(o.u, o.d), a = (o.look ?? 0) * Math.PI / 180, R = dice('at' + s.id + i); cell(x, z).people.push(PERSON[o.kind ?? 'man'], x, o.v === undefined ? land(x, z) + .02 : s.y + o.v, z, Math.atan2(s.nx, s.nz) + a, POSE[o.pose ?? 'stand'], R(), R(), o.seat ?? .45); claims.add(rect(x, z, 1, 0, -PR, PR, -PR, PR), s.y - 1, s.y + 3, 'person', s.id); }); }
+
   for (const s of lakeStops) FOLK[s.id].forEach(([kind, u, v, look, pose, up, seat], i) => { const [x, z] = s.at(u, v), a = look * Math.PI / 180, dx = s.rx * Math.cos(a) + s.fx * Math.sin(a), dz = s.rz * Math.cos(a) + s.fz * Math.sin(a), R = dice('folk' + s.id + i); cell(x, z).people.push(kind, x, s.top + up + .005, z, Math.atan2(dx, dz), pose, R(), R(), seat ?? .45); });
   const sides = [route.north, route.south].map(Q => {
     const at = {}, spot = (s, o) => { const p = Q.at(s, at), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, flat = p.kind !== 'bridge' && p.kind !== 'underpass' && Math.abs(p.y - net.terrain.height(p.x, p.z)) < 1; return { x, z, flat, y: flat && o < 1.9 ? p.y + .165 : land(x, z) + .02, py: p.y, rx: -p.dx, rz: -p.dz, dx: p.dx, dz: p.dz, a: p.a, zone: zoneOf(p.z) }; }; // frame with d towards the road
@@ -114,9 +120,19 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     return { Q, spot, free, on, tag: Q.tag };
   });
 
+  // ---- one tree, if its trunk and its crown find room. The trees of modelled landmarks come first, then the walkers, poles and wires
+  let why = '';
+  const tree = (sp, x, z, size, seed, sure, place) => { if (!sure && ((z < -10000 && z > -13200 && x > 4000 && x < 7400 && land(x,z)<27.75) || clearView(x,z) || inGlimpse(route, x, z) || views.some(v => inside(v, x, z)))) return null;
+    // The ground worker puts planters, lamps and fencing in this strip.
+    const [a,b]=net.route.map(l=>net.near(x,z,r=>r===l));
+    if(a?.side>0 && b?.side>0 && a.e+b.e<14)return null;
+    if (z < -8400 && [[4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, 3], [3, -3], [-3, -3]].some(d => net.floor(x + d[0], z + d[1]) < land(x, z) - 1.3)) return false; // the bank falls away to a lower road here
+    const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = place ?? 'tree' + seed, own = place && (c => c.own === place && !/trunk|crown/.test(c.tag)), tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.09, z + Math.sin(i * .785 + .39) * r * 1.09]); if (!offRoad(tr, .55) || (net.near(x,z)?.e??99) < r+.12) { why = `its crown (${r.toFixed(1)} m) reaches a road ${(net.near(x, z)?.e ?? 99).toFixed(1)} m away`; return false; } const bar = claims.hit(tr, y, y + T[2] * size + .5, own) ?? claims.hit(oct, y + T[2] * size, y + T[3] * size, own); if (bar) { why = `it meets ${bar.tag} ${bar.own ?? ''}`; return false; } claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, R()); return true; };
+  for (const s of spots) if (here(s.x, s.z, 100)) s.trees.forEach((o, i) => { const sp = typeof o.kind === 'number' ? o.kind : SPECIES.indexOf(o.kind); if (!TREE[sp]) return s.problems.push('unknown tree ' + o.kind); if (!tree(sp, s.x + s.rx * o.u + s.nx * o.d, s.z + s.rz * o.u + s.nz * o.d, o.size ?? 1, s.id + i, true, s.id)) s.problems.push(`no room for tree ${i} at u ${o.u} d ${o.d}: ${why}`); });
+
   // ---- the walking strip next to the kerb: nothing may ever stand on it
   for (const { Q, spot, tag, on } of sides) { let from = null; const end = s => { if (from != null && s - from > 17) walks.push({ side: tag, s0: from + 1, s1: s - 3 }); from = null; };
-    for (let s = 6; s < Q.length - 6; s += 2) { if (!on(s)) { end(s); continue; } const q = spot(s, 1.1), poly = rect(q.x, q.z, q.rx, q.rz, -1.05, 1.05, -.68, .68), o = net.near(q.x, q.z, SIDE), g = net.near(q.x, q.z), ok = q.flat && g.e > .95 && (!o || o.e > 1.1 || Math.abs(o.y - q.y) > 3) && claims.take(poly, q.y - .1, q.y + 2, 'walk', 'walk' + tag, c => c.tag === 'walk' && c.own === 'walk' + tag); if (ok) from ??= s; else end(s); } end(Q.length - 6); }
+    for (let s = 6; s < Q.length - 6; s += 2) { if (!on(s)) { end(s); continue; } const q = spot(s, 1.1), poly = rect(q.x, q.z, q.rx, q.rz, -1.05, 1.05, -.68, .68), o = net.near(q.x, q.z, SIDE), g = net.near(q.x, q.z), ok = q.flat && g.e > .95 && (!o || o.e > 1.1 || Math.abs(o.y - q.y) > 3) && claims.take(poly, q.y - .1, q.y + 2, 'walk', 'walk' + tag, c => c.tag === 'walk' && c.own === 'walk' + tag || c.tag === 'landmark room'); if (ok) from ??= s; else end(s); } end(Q.length - 6); }
 
   // Keep the lowest strand above the full width of every junction.
   const lowCable=(a,b,lo,margin)=>{
@@ -168,12 +184,6 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   }
 
   // ---- trees
-  const tree = (sp, x, z, size, seed, sure) => { if (!sure && ((z < -10000 && z > -13200 && x > 4000 && x < 7400 && land(x,z)<27.75) || clearView(x,z) || inGlimpse(route, x, z) || views.some(v => inside(v, x, z)))) return null;
-    // The ground worker puts planters, lamps and fencing in this strip.
-    const [a,b]=net.route.map(l=>net.near(x,z,r=>r===l));
-    if(a?.side>0 && b?.side>0 && a.e+b.e<14)return null;
-    if (z < -8400 && [[4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, 3], [3, -3], [-3, -3]].some(d => net.floor(x + d[0], z + d[1]) < land(x, z) - 1.3)) return false; // the bank falls away to a lower road here
-    const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = 'tree' + seed, tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.09, z + Math.sin(i * .785 + .39) * r * 1.09]); if (!offRoad(tr, .55) || (net.near(x,z)?.e??99) < r+.12 || claims.hit(tr, y, y + T[2] * size + .5) || claims.hit(oct, y + T[2] * size, y + T[3] * size)) return false; claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, R()); return true; };
   for (const { Q, spot, tag, free, on } of sides) for (let k = 0; k * 9 < Q.length - 6; k++) { if (!on(k * 9)) continue; const R = dice(tag + 'tree' + k), s = k * 9 + 3 + R.in(-2, 2), q0 = spot(s, 3), F = FEEL[q0.zone]; if (q0.z > -8400 && !R.is(F.tree)) continue; const w = free(s), sp = R.of(F.mix); for (const [t, z] of [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [3, .62]]) { const o = t === 6 ? 7 : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } }
 
   // shade trees round the coach stand at Faizabad: between the rows and behind them
@@ -243,5 +253,5 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     const p = Q.at(s); if (p.z > -8450) continue; const R = dice(tag + 'verge' + Math.round(s * 100)), o = 3.75 + Math.pow(R(), 2.1) * 19, q = spot(s + R() * .6, o), x = q.x, z = q.z, y = land(x, z); if (y < LEVEL + .45) continue;
     const n = net.near(x, z); if (n && n.e < (n.r.route ? 3.55 : .5) || claims.at(x, z, c => c.y0 < y + .4 && c.y1 > y && !/crown|wire/.test(c.tag))) continue; if (Math.abs(net.terrain.height(x, z) - y) > 1.2) continue;
     const w = wave(x, z), k = R(), shade = !!claims.at(x, z, c => c.tag === 'crown'), kind = shade && k < .42 ? 4 : w > 1.15 && k < .62 ? 3 : w < -1.3 && k < .30 && o > 5 ? 1 : k > .93 ? 3 : 2; const c = cell(x, z); (c.verge ??= []).push(kind, x, y - .02, z, (kind === 2 ? .85 : .8) + R() * .75, R() * 6.283, R()); }
-  return { claims, cells, walks, wires, plots, landmarks, dropped, homeless: homeless.length };
+  return { claims, cells, walks, wires, plots, landmarks, spots, dropped, homeless: homeless.length };
 }

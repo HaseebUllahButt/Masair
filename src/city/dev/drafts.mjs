@@ -1,0 +1,4 @@
+// --draft=1 for the node tools: src/x/name.draft.js stands in for src/x/name.js, as in tools/browser.mjs; --draft=city takes only that folder. Import this first.
+import { registerHooks } from 'node:module'; import { existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+const only = process.argv.find(a => a.startsWith('--draft'))?.split('=')[1]?.split(',').filter(d => d !== '1'); export const drafts = process.argv.some(a => a.startsWith('--draft'));
+if (drafts) registerHooks({ resolve(name, ctx, next) { const r = next(name, ctx); if (!/\/src\/.*(?<!\.draft)\.js(\?.*)?$/.test(r.url)) return r; const u = r.url.replace(/\.js(\?.*)?$/, '.draft.js$1'); if (only?.length && !only.some(d => u.includes('/src/' + d))) return r; return existsSync(fileURLToPath(u.split('?')[0])) ? { ...r, url: u } : r; } });

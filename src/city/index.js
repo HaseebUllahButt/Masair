@@ -5,6 +5,7 @@ import { Feed } from './feed.js';
 import { Trees } from './trees.js';
 import { CELL } from './layout.js';
 import { createLandmarks } from './landmarks.js';
+import { createSpots } from './spots.js';
 import { shareMaps } from '../core/maps.js';
 
 /** is a block wholly outside what this camera sees? Tighter than the ball three.js tests: every corner beyond the same side. Works for shadow maps too */
@@ -36,17 +37,19 @@ export async function createCity(ctx) {
   const early = (m, n) => { const g = feed.share(m.geometry, ['position', 'aux']); g.setDrawRange(0, n); const e = new THREE.Mesh(g, first); e.name = 'depth first'; e.renderOrder = -10; e.layers.set(FIRST); e.matrixAutoUpdate = false; e.onBeforeRender = (r, s, camera) => { g.setDrawRange(0, outside(g.boundingBox, m.position, camera) ? 0 : n); }; m.add(e); m.updateMatrixWorld(true); };
   const drop = m => { if (!m) return; m.removeFromParent(); for (const c of m.children) c.geometry?.dispose(); if (m.geometry) feed.drop(m.geometry); };
   const send = (q, then) => { busy++; ask(q).then(d => { busy--; if (!gone) done.push([d, then]); }, e => { busy--; console.error(e); }); };
+  const spots = plan.spots?.length ? createSpots(ctx, group, plan.spots, view, level, { make, send, drop }) : null;
   let last = new THREE.Vector3(1e9, 0, 0), tick = 0, changed = true; const ahead = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, -1), prev = new THREE.Vector3(1e9, 0, 0);
 
   function wants(p) { // the most useful missing piece first
     if (busy > 1 || done.length > 3) return; let best = null, bs = 1e9; const fwd = (c) => { const dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz) || 1; return 1.25 - .35 * (dx * dir.x + dz * dir.z) / l; };
     for (const c of cells) { const d = box(c, CELL / 2, p), k = d * fwd(c); if (d < NEAR + 22 && !c.lod[0] && !c.busy[0] && k < bs) { bs = k; best = [c, 0]; } if (d < view && !c.lod[1] && !c.busy[1] && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
     for (const c of chunks) { const d = box(c, S / 2, p), k = d * fwd(c) * 1.1 + 90; if (d < view * 1.25 && !c.mesh && !c.busy && k < bs) { bs = k; best = [c, 2]; } }
-    if (!best) return; const [c, l] = best;
+    const s = spots?.want(p, fwd); if (s && s.k < bs) return s.go(); if (!best) return; const [c, l] = best;
     if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; c.mesh.userData.kind = 'far'; group.add(c.mesh); }); }
     else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (!l && d.g) early(c.lod[l], d.g.cast); if (d.verge?.length) ctx.lake?.plants.set('verge ' + c.id, d.verge); if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); } stats.build = Math.max(stats.build, d.ms); }); }
   }
   function sort(p) {
+    spots?.sort(p);
     for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const s = near && c.lod[0] ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; for (const l of [0, 1]) if (c.lod[l]) c.lod[l].visible = s === l; if (s === 0) { c.lod[0].userData.detail?.(d < FINE); for (const e of c.lod[0].children) e.visible = d < WALLS; }
       if (c.lod[0] && d > NEAR + 34) { drop(c.lod[0]); c.lod[0] = null; } if (c.lod[1] && d > view + 180) { drop(c.lod[1]); c.lod[1] = null; c.trees = null; ctx.pools?.set('city ' + c.id, null); trees.set(c.id, null); life?.set(c.id, null); ctx.lake?.plants.set('verge ' + c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
@@ -65,7 +68,7 @@ export async function createCity(ctx) {
   const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);
   const api = {
     windows,
-    landmarks: plan.landmarks,
+    landmarks: plan.landmarks, spots,
     group, stats, material: mat, trees,
     update(pos, dt = .016, fwd) {
       const t0 = performance.now(), moving = prev.distanceToSquared(pos) > 1e-5; if (fwd) { ahead.set(fwd.x, 0, fwd.z).normalize(); if (prev.distanceToSquared(pos) > 100) dir.copy(ahead); else dir.lerp(ahead, .2).normalize(); } else if (prev.x < 1e8) { ahead.subVectors(pos, prev); ahead.y = 0; if (ahead.lengthSq() > 1e-4 && ahead.lengthSq() < 100) dir.lerp(ahead.normalize(), .1).normalize(); } prev.copy(pos); if (!ctx.uniforms?.time) mat.userData.uniforms.uTime.value += dt;
@@ -78,8 +81,8 @@ export async function createCity(ctx) {
     /** is there a plan, and a block in some form, everywhere within r metres? */
     whole(pos, r) { return !(windows && gap(pos) < r) && cells.every(c => c.lod[0] || c.lod[1] || box(c, CELL / 2, pos) > r); },
     /** true when everything near and the view in front is there */
-    ready(pos) { return !(windows && gap(pos) < 420) && !done.length && marks.ready(pos) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > Math.min(view, 420) || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > 380 || c.mesh); },
-    dispose() { gone = true; worker.terminate(); feed.dispose(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
+    ready(pos) { return !(windows && gap(pos) < 420) && !done.length && marks.ready(pos) && (spots?.ready(pos) ?? true) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > Math.min(view, 420) || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > 380 || c.mesh); },
+    dispose() { gone = true; worker.terminate(); feed.dispose(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); spots?.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
   };
   let life = null; try { const { createLife } = await import('./life.js'); if (!ctx.route) { const { buildRoute } = await import('../core/route.js'); ctx.route = buildRoute(await ctx.loadMap('route')); } life = await createLife(ctx, group, mat, toGeometry, plan.strips); api.life = life; group.userData.peopleNear = life.near; } catch (e) { console.error('city life', e); }
   return api;

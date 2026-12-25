@@ -6,6 +6,8 @@ import { roadside, cables, drawItem } from './roadside.js';
 import { makeLayout, CELL, FOOT, SPECIES, MARGIN } from './layout.js';
 import { loadMap } from '../core/maps.js';
 import { PLACED, STRIPS } from './known.js';
+import { SPOTS } from '../landmarks/index.js';
+import { PlaceFrame, mat, L } from './placekit.js';
 import { buildRoute } from '../core/route.js';
 import { Roads, ROUTE } from './roads.js';
 
@@ -38,16 +40,16 @@ async function planned(win, known) {
   const list = [...ids].filter(id => !win || dist(id, win) < win.r), data = (await Promise.all(list.map(id => loadMap('chunks/' + id)))).map((d, i) => ({ id: list[i], d })); for (const { id, d } of data) await chunk(id, d); net.seal();
   // planning writes into the buildings, and the next window needs them untouched
   if (win) for (const q of data) q.d = { ...q.d, buildings: q.d.buildings.map(b => ({ ...b, shops: b.shops.map(s => ({ ...s })) })) };
-  return { ...makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops, win, known }), data };
+  return { ...makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops, win, known, spots: SPOTS }), data };
 }
 const middle = (id, S) => id.split('_').map(v => (+v + .5) * S), dist = (id, p) => { const [x, z] = middle(id, chunkSize); return Math.hypot(Math.max(0, Math.abs(x - p.x) - chunkSize / 2), Math.max(0, Math.abs(z - p.z) - chunkSize / 2)); };
 /** plans the road round one place and adds the inner part to the city. What already stands there stays */
 let parts = null; const blocks = new Map();
 async function window_({ x, z, r }) {
-  await ready; parts ??= { cells: new Map() }; world = parts; const w = await planned({ x, z, r: r + MARGIN }, PLACED), cells = [], chunks_ = [], fresh = new Map();
+  await ready; parts ??= { cells: new Map() }; world = parts; const w = await planned({ x, z, r: r + MARGIN }, PLACED); parts.spots ??= w.spots; const cells = [], chunks_ = [], fresh = new Map();
   for (const [id, c] of w.cells) { const [a, b] = middle(id, CELL); if (Math.hypot(a - x, b - z) > r || parts.cells.has(id)) continue; parts.cells.set(id, c); fresh.set(id, c); cells.push(id); }
   for (const { id, d } of w.data) { const [a, b] = middle(id, chunkSize); if (blocks.has(id) || Math.hypot(Math.abs(a - x) + chunkSize / 2, Math.abs(b - z) + chunkSize / 2) > r + MARGIN - 40) continue; blocks.set(id, d.buildings); chunks_.push(id); }
-  return { cells, chunks: chunks_, strips: STRIPS, landmarks: w.landmarks, wires: hang(fresh) };
+  return { cells, chunks: chunks_, strips: STRIPS, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh) }; 
 }
 
 async function cell(id, lod) {
@@ -55,6 +57,12 @@ async function cell(id, lod) {
   for (const p of c.plots) drawPlot(mesh, p, { ...e, zone: p.zone }, lod); roadside(mesh, c, lod, signs, net);
   return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people), verge: new Float32Array(c.verge ?? 0) };
 }
+/** one modelled landmark in one of its three forms, on a plain base where the ground falls away */
+export function drawPlace(m, l, lod, signs) {
+  const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own, signs.size); F.land = (x, z) => net.land(x, z);
+  if (l.base && lod < 2) for (const [a, b, c, d] of l.solids) F.box(a, b, -l.base, .01, c, d, mat(L.CONCRETE, 0xb0a798), 'u', .9, .6); m[['near', 'middle', 'far'][lod]](F); return mesh;
+}
+async function place(id, lod) { if (!parts) await layout(PLACED); const l = (parts ?? world).spots.find(q => q.id === id), m = SPOTS.find(q => q.id === id); return { g: drawPlace(m, l, lod, signs).done(l.x, 0, l.z), at: [l.x, 0, l.z] }; }
 async function far(id) {
   if (!parts) await layout(PLACED); const d = blocks.has(id) ? { buildings: blocks.get(id) } : await chunk(id); if (!d) return { g: null }; const [i, j] = id.split('_').map(Number), x0 = i * chunkSize, z0 = j * chunkSize, mesh = new Mesh(16384), c = env(z0 + chunkSize / 2);
   for (const b of d.buildings) if (b.dist >= 75 && !b.gone) farBuilding(mesh, b, c); return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0] };
@@ -62,11 +70,11 @@ async function far(id) {
 /** the wires of the whole road, in pieces of about 500 m */
 const wires = async () => ({ list: hang((await layout(PLACED)).cells) });
 function hang(cells) { const by = new Map(); for (const [id, c] of cells) { if (!c.wires.length) continue; const k = Math.floor(+id.split('_')[1] / 8); if (!by.has(k)) by.set(k, new Mesh(8192)); cables(by.get(k), c); } return [...by].map(([k, m]) => ({ g: m.done(0, 0, k * 512), at: [0, 0, k * 512] })); }
-async function plan() { const t = performance.now(), w = await layout(PLACED); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, strips: STRIPS, landmarks: w.landmarks, took: performance.now() - t }; }
+async function plan() { const t = performance.now(), w = await layout(PLACED); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, strips: STRIPS, landmarks: w.landmarks, spots: w.spots, took: performance.now() - t }; }
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
 export const planWindow = window_, world_ = () => parts.cells, inspect = async () => ({ ...(await layout()), strips, net, route, signs, env, cables, drawItem, drawPlot, Mesh, FOOT, SPECIES });
 let line = Promise.resolve();
 globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } line = line.then(async () => {
-  await ready; const t = performance.now(), o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : await cell(q.id, q.lod); const move = [];
+  await ready; const t = performance.now(), o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); const move = [];
   if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer, o.people.buffer); postMessage({ key: q.key, ms: performance.now() - t, ...o }, move);
 }).catch(e => postMessage({ key: q.key, error: String(e.stack ?? e) })); };

@@ -1,8 +1,8 @@
 // Fails when the city planned in windows (a quick start, see index.js) differs from the plan of the whole road.
-//   node src/city/dev/windows.mjs [--r=700]      --part=1/3 is one share of the places along the road
-import { readFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('='))), N = 3, r = +(arg.r ?? 700);
-if (!arg.part) { const k = await Promise.all(Array.from({ length: N }, (_, i) => new Promise(ok => spawn(process.execPath, [fileURLToPath(import.meta.url), `--part=${i + 1}/${N}`, `--r=${r}`], { stdio: 'inherit' }).on('close', ok)))); console.log(k.some(Boolean) ? 'A WINDOW DIFFERS FROM THE WHOLE PLAN' : 'EVERY WINDOW IS THE SAME AS THE WHOLE PLAN'); process.exit(k.some(Boolean) ? 1 : 0); }
+//   pq cpu node src/city/dev/windows.mjs [--r=700]      --part=1/3 is one share of the places along the road
+import './drafts.mjs'; import { readFileSync } from 'node:fs';
+const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('='))), r = +(arg.r ?? 700);
+arg.part ??= '1/1';
 const root = new URL('../../../public/', import.meta.url); globalThis.fetch = async p => { const b = readFileSync(new URL('.' + String(p).replace(/^.*?(?=\/(map|tex)\/)/, ''), root)); return { ok: true, headers: { get: () => 'application/json' }, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
 globalThis.postMessage = d => { if (d.error) throw new Error(d.error); };
 const load = async tag => { const W = await import('../worker.js?' + tag); globalThis.onmessage({ data: { base: '' } }); return W; };
@@ -14,4 +14,4 @@ const full = await (await load('full')).inspect(); // last: this plan writes int
 for (const { s, p, W, w } of mine) {
   const got = new Set(w.cells); for (const [id, c] of full.cells) { const [i, j] = id.split('_').map(v => (+v + .5) * 64); if (Math.hypot(i - p.x, j - p.z) > r) continue; seen++; const a = show(c), q = W.world_().get(id), b = q ? show(q) : null, d = b ? Object.keys(a).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])) : ['missing']; got.delete(id); if (d.length && JSON.stringify(a) !== JSON.stringify(show({ items: [], trees: [], people: [], wires: [], floor: [], plots: [] }))) { bad++; const k = d[0]; if (bad < 7) console.log('  north', s, 'cell', id, (Math.hypot(i - p.x, j - p.z) | 0) + ' m off:', d.join(', '), b && Array.isArray(a[k]) ? JSON.stringify([a[k].filter(v => !JSON.stringify(b[k]).includes(JSON.stringify(v))).slice(0, 2), b[k].filter(v => !JSON.stringify(a[k]).includes(JSON.stringify(v))).slice(0, 2)]).slice(0, 260) : ''); } }
   if (got.size) { for (const id of got) { bad++; if (bad < 7) console.log('  north', s, 'cell', id, 'is not in the whole plan'); } } }
-console.log(`part ${part}/${parts}: ${mine.length} windows, ${seen} cells, ${bad} differ, slowest window ${slow | 0} ms`); process.exit(bad ? 1 : 0);
+console.log(`part ${part}/${parts}: ${mine.length} windows, ${seen} cells, ${bad} differ, slowest window ${slow | 0} ms`); console.log(bad ? 'A WINDOW DIFFERS FROM THE WHOLE PLAN' : 'EVERY WINDOW IS THE SAME AS THE WHOLE PLAN'); process.exit(bad ? 1 : 0);
