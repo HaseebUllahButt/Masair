@@ -1,3 +1,4 @@
+import { stream, fixedBounds } from './stream.js';
 import { shareMaps } from './maps.js';
 import { startWorker } from './start-worker.js';
 // Loads the ground round the rider and drops what is far behind. All the heavy work is in a worker.
@@ -9,41 +10,85 @@ export async function createGround(ctx) {
   const index = await ctx.loadMap('index'), mats = await groundMaterials(ctx), S = index.chunkSize ?? 256, ids = new Set(index.chunks);
   const worker = startWorker(() => new Worker(new URL('./ground/worker.js', import.meta.url), { type: 'module' }), shareMaps);
   const live = new Map(), queue = [], group = new THREE.Group(); group.name = 'ground'; ctx.scene.add(group); still(group);
-  const listeners = { add: [], drop: [] }, parts = []; let busy = 0, rest = 0;
+  const listeners = { add: [], drop: [] }, feed = stream(ctx); let busy = 0, pending = null;
   worker.onmessage = ({ data }) => {
     busy--; if (data.error) { console.error('ground', data.id, data.error); const c = live.get(data.id); if (c) c.done = true; return; }
     queue.push(data);
   };
   worker.onerror = e => { console.error('ground worker', e.message); globalThis.rideLoad?.fail(); }; // during the start: load again
-  const wanted = [];
+  // Build the grid once. Sort references to cells, never split ids or
+  // allocate candidate pairs in the ride. The map has signed grid indices.
+  const grid = new Map(), wanted = [];
+  function cell(id) {
+    const [i,j] = id.split('_').map(Number);
+    const tile = { id, x: (i + .5) * S, z: (j + .5) * S, d: 0 };
+    grid.set(i * 65536 + j, tile);
+    return tile;
+  }
+  for (const id of ids) cell(id);
   let lastX, lastZ, lastView, next = 0;
   function update(pos, view = ctx.quality.view, burst = false) {
-    // Keep draining the queue even at a stop. Rebuild the sorted list only
-    // after eight metres or a change of draw distance.
     if (lastView !== view || (pos.x-lastX)**2 + (pos.z-lastZ)**2 >= 64) {
       lastX = pos.x; lastZ = pos.z; lastView = view; next = 0;
-      const cx = Math.floor(pos.x / S), cz = Math.floor(pos.z / S), R = Math.ceil(view / S); wanted.length = 0;
+      const cx = Math.floor(pos.x / S), cz = Math.floor(pos.z / S), R = Math.ceil(view / S);
+      const limit = (view + .6 * S)**2, keep = (view + .6 * S + 220)**2;
+      let n = 0;
       for (let i = cx - R; i <= cx + R; i++) for (let j = cz - R; j <= cz + R; j++) {
-        const id = `${i}_${j}`; if (!ids.has(id) && ids.size) continue; const d = Math.hypot((i + 0.5) * S - pos.x, (j + 0.5) * S - pos.z) - S * 0.6; if (d < view) wanted.push([d, id]);
+        const t = grid.get(i * 65536 + j) ?? (!ids.size && cell(i + '_' + j));
+        if (!t) continue;
+        t.d = (t.x - pos.x)**2 + (t.z - pos.z)**2;
+        if (t.d >= limit) continue;
+        let k = n++;
+        while (k && wanted[k-1].d > t.d) { wanted[k] = wanted[k-1]; k--; }
+        wanted[k] = t;
       }
-      wanted.sort((a, b) => a[0] - b[0]);
-      for (const [id, c] of live) { if (!c.done) continue; const [i, j] = id.split('_').map(Number), d = Math.hypot((i + 0.5) * S - pos.x, (j + 0.5) * S - pos.z) - S * 0.6; if (d > view + 220) { live.delete(id); for (const f of listeners.drop) f(c); if (c.group) { c.group.removeFromParent(); c.group.traverse(o => o.isMesh && o.geometry.dispose()); } } }
+      wanted.length = n;
+      for (const c of live.values()) {
+        if (!c.done || (c.tile.x-pos.x)**2 + (c.tile.z-pos.z)**2 <= keep) continue;
+        live.delete(c.id);
+        for (const f of listeners.drop) f(c);
+        if (c.group) { c.group.removeFromParent(); for (const m of c.group.children) feed.drop(m.geometry); }
+      }
     }
     while (next < wanted.length && busy < 3) {
-      const id = wanted[next++][1];
+      const tile = wanted[next++], id = tile.id;
       if (live.has(id)) continue;
-      live.set(id, {id, done:false}); busy++; worker.postMessage(id);
+      live.set(id, {id, tile, done:false}); busy++; worker.postMessage(id);
     }
-    // while riding, one new mesh per frame and a rest between, so nothing stutters
-    if (!burst) { if (parts.length) { parts.shift()(); return true; } if (rest-- > 0) return false; } else while (parts.length) parts.shift()();
-    let n = 0; while (queue.length && (burst || n < 1)) {
-      const d = queue.shift(), c = live.get(d.id); n++; if (!c) continue; const g = new THREE.Group(); g.name = 'ground ' + d.id;
-      const jobs = [() => d.road && g.add(groundMesh(d.road, mats.road, true)), () => { if (!d.hard) return; const m = groundMesh(d.hard, mats.hard, false); m.castShadow = d.hasRoute; g.add(m); }]; // open land has nothing to cast
-      jobs[0](); if (burst || !d.road) jobs[1](); else { parts.push(() => {}, jobs[1]); rest = 3; }
-      group.add(g); Object.assign(c, { group: g, done: true, slots: d.slots, hasRoute: d.hasRoute }); for (const f of listeners.add) f(c);
+    let added = false;
+    while (pending || queue.length) {
+      if (!pending) {
+        const d = queue.shift(), c = live.get(d.id);
+        if (!c) continue;
+        const g = new THREE.Group();
+        g.name = 'ground ' + d.id;
+        g.matrixAutoUpdate = g.matrixWorldAutoUpdate = false;
+        if (d.road) {
+          const m = groundMesh(d.road, mats.road, true);
+          fixedBounds(m, d.road.box);
+          g.add(m);
+        }
+        if (d.hard) {
+          const m = groundMesh(d.hard, mats.hard, false);
+          m.castShadow = d.hasRoute;
+          fixedBounds(m, d.hard.box);
+          g.add(m);
+        }
+        pending = { c, g, d, upload: !burst && globalThis.__ready };
+      }
+      const { c, g, d, upload } = pending;
+      // Publish road, walls and collision geometry together. During a
+      // start or teleport, let the normal renderer send the initial view.
+      if (upload) for (const m of g.children) if (m.geometry.attributes.position.count > 2000 && !feed.send(m.geometry, burst)) return true;
+      group.add(g);
+      Object.assign(c, { group: g, done: true, slots: d.slots, hasRoute: d.hasRoute });
+      for (const f of listeners.add) f(c);
+      pending = null;
+      added = true;
+      if (!burst) break;
     }
-    return n > 0;
+    return added;
   }
-  const ready = pos => wanted.length > 0 && wanted.every(([, id]) => live.get(id)?.done) || !ids.size;
+  const ready = () => wanted.length > 0 && wanted.every(t => live.get(t.id)?.done) || !ids.size;
   return { group, live, update, ready, on: (k, f) => listeners[k].push(f), mats };
 }
