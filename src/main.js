@@ -209,7 +209,7 @@ async function start() {
   const settle = async (ms = 240000, loading = false, reach = 0) => {
     const limit = Math.min(ms, 240000);
     let elapsed = 0, last = performance.now(), hidden = document.hidden;
-    let unplanned = 0, received = 0, pieces = 0, still = 0, shown = 80;
+    let unplanned = 0, received = 0, pieces = 0, still = 0, shown = 80, helped = false;
     function tick() {
       const now = performance.now();
       if (!hidden && (loading || !city?.planned || city.planned(ride.pos))) elapsed += now - last; else if (!hidden) unplanned += now - last;
@@ -221,6 +221,7 @@ async function start() {
       while (true) {
         tick();
         if (elapsed >= limit || elapsed - received >= 60000 || unplanned >= 120000) return false; // the time of a plan does not count, up to two minutes
+        if (loading && !helped && elapsed + unplanned - received > 4000) { helped = true; city?.unstick?.(); } // whatever holds it up: a start must not wait for itself
         const added = ground.update(ride.pos, quality.view, true);
         const changed = city?.update?.(ride.pos, 0.016, undefined, 8); // completed cells or worker plan, for up to 8 ms
         if (added || changed) {
@@ -245,7 +246,7 @@ async function start() {
   };
   progress(80);
   window.__settled = await settle(240000, true, ctx.startReach);
-  if (!window.__settled) throw Error('Scenery timeout');
+  if (!window.__settled) throw Error(`Scenery timeout: ${there(ctx.startReach)} ${city?.lacks?.(ride.pos, ctx.startReach || 300)}`); // the log of the ride then says what was missing: road, streets, and the first thing by name
   if (ctx.startReach) city?.goOn(ride.pos);
   progress(90);
   if (!test) await picture();

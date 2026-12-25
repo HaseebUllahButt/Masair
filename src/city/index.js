@@ -49,7 +49,7 @@ export async function createCity(ctx) {
     if (busy > most || done.length > most + 2 || full.distanceToSquared(p) < 9) return; let best = null, bs = 1e9; const fwd = (c) => { const dx = c.x - p.x, dz = c.z - p.z, l = Math.sqrt(dx * dx + dz * dz) || 1; return 1.25 - .35 * (dx * dir.x + dz * dir.z) / l; };
     for (const c of cells) { const d = box(c, CELL / 2, p); if (d >= view) continue; const fine = d < NEAR + NEXT && !c.lod[0] && !c.busy[0], plain = !c.lod[1] && !c.busy[1]; if (!fine && !plain) continue; const k = d * fwd(c); if (fine && k < bs) { bs = k; best = [c, 0]; } if (plain && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
     for (const c of chunks) { if (c.mesh || c.busy) continue; const d = box(c, S / 2, p); if (d >= view * 1.25) continue; const k = d * fwd(c) * 1.1 + 90; if (k < bs) { bs = k; best = [c, 2]; } }
-    const s = spots?.want(p, fwd); if (s && s.k < bs && (started || !plan.given || s.k < 420)) return s.go(); /* places far up the road come with the code that plans, after the start */ if (!best) { if (!busy) full.copy(p); return; } const [c, l] = best;
+    const s = spots?.want(p, fwd, started || !plan.given ? 1e9 : ctx.startReach + ctx.startAhead); if (s && s.k < bs) return s.go(); /* places farther than Ride waits for come with the code that plans, after the start */ if (!best) { if (!busy) full.copy(p); return; } const [c, l] = best;
     if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; c.mesh.userData.kind = 'far'; group.add(c.mesh); }, () => { c.busy = 0; }); }
     else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (!l && d.g && WALLS) early(c.lod[l], d.g.cast); if (d.verge?.length) verge(c.id, d.verge); if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); parked.set(c.id, d.parked); } if (!l && d.parked?.length) group.add(c.walls = parked.walls(d.parked)); stats.build = Math.max(stats.build, d.ms); }, () => { c.busy[l] = 0; }); }
   }
@@ -75,6 +75,8 @@ export async function createCity(ctx) {
   const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);
   const api = {
     windows,
+    /** the start gets no further: nothing waits for Ride any more */
+    unstick() { started = short = true; full.x = 1e9; },
     /** the first place stands. While the last shaders are made the worker has time: it plans the next stretch, before Ride is there.
      *  When the first plan came with the game, the code that plans is not here yet: it comes when Ride is shown */
     goOn(p, shown = false) { if (windows && (shown || !plan.given)) more(p, true); },
