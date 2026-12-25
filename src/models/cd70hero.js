@@ -38,8 +38,8 @@ joint('chest', 'pelvis', [0, 0.992, 0.216], [0, 1.36, 0.075], 0.142, 24);
 joint('head', 'chest', [0, 1.36, 0.075], [0, 1.634, 0.01], 0.123, 5.5);
 for (const s of [-1, 1]) {
   const n = s < 0 ? '_left' : '_right';
-  joint('upper_arm' + n, 'chest', [s * 0.18, 1.305, 0.105], [s * 0.305, 1.075, 0.1], 0.054, 2.1);
-  joint('lower_arm' + n, 'upper_arm' + n, [s * 0.305, 1.075, 0.1], [s * 0.272, 1.004, -0.137], 0.04, 1.4);
+  joint('upper_arm' + n, 'chest', [s * 0.16, 1.3, 0.105], [s * 0.288, 1.075, 0.1], 0.05, 2.1);
+  joint('lower_arm' + n, 'upper_arm' + n, [s * 0.288, 1.075, 0.1], [s * 0.272, 1.004, -0.137], 0.04, 1.4);
   joint('hand' + n, 'lower_arm' + n, [s * 0.272, 1.004, -0.137], [s * 0.318, 0.99, -0.212], 0.034, 0.52);
   joint('thigh' + n, 'pelvis', [s * 0.102, 0.863, 0.226], [s * 0.196, 0.622, -0.098], 0.084, 7.4);
   joint('shin' + n, 'thigh' + n, [s * 0.196, 0.622, -0.098], [s * 0.176, 0.306, 0.14], 0.058, 3.62);
@@ -52,8 +52,8 @@ export const BODY_BALLS = {
   chest: [
     [[0, 1.03, 0.2], 0.145],
     [[0, 1.2, 0.135], 0.155],
-    [[-0.155, 1.3, 0.1], 0.08],
-    [[0.155, 1.3, 0.1], 0.08],
+    [[-0.14, 1.295, 0.1], 0.076],
+    [[0.14, 1.295, 0.1], 0.076],
   ],
   head: [
     [[0, 1.51, 0.04], 0.155],
@@ -67,15 +67,16 @@ export const BODY_BALLS = {
 };
 
 // ---- colours. finish = [roughness, metal, glow at night, clear coat] ----
-export const COATS = { red: 0xb80c14, black: 0x0d0e11, blue: 0x16248c };
+export const COATS = { red: 0xd40a14, black: 0x0d0e11, blue: 0x1a2fb0 };
 const M = {
   chrome: [0xe3e5e8, 0.13, 1, 0, 0],
   steel: [0xbfc3c6, 0.34, 0.55, 0, 0],
   alu: [0xb4b8ba, 0.42, 0.42, 0, 0],
-  dull: [0x6c6f72, 0.55, 0.6, 0, 0],
+  dull: [0x85888a, 0.55, 0.45, 0, 0],
   black: [0x131416, 0.46, 0, 0, 0.3],
   pod: [0x18191b, 0.62, 0, 0, 0],
   rubber: [0x101011, 0.86, 0, 0, 0],
+  grip: [0x101011, 0.8, 0, 0, 0],
   vinyl: [0x1c1c1e, 0.58, 0, 0, 0],
   amber: [0xd96a08, 0.25, 0, 0.12, 0.6],
   ruby: [0xb3100c, 0.22, 0, 1.3, 0.8],
@@ -83,7 +84,7 @@ const M = {
   button: [0xc22412, 0.45, 0, 0, 0],
   horn: [0xd99a12, 0.45, 0, 0, 0],
   thread: [0xb3202a, 0.9, 0, 0, 0],
-  art: [0xffffff, 0.27, 0.1, 0, 1],
+  art: [0xffffff, 0.42, 0, 0, 0.42],
   glass: [0xffffff, 0.12, 0.25, 1.6, 0],
   dial: [0xffffff, 0.35, 0, 0.62, 0],
   plate: [0xffffff, 0.45, 0, 0, 0],
@@ -91,15 +92,18 @@ const M = {
 
 // ---- one mesh out of many shapes ----
 const WHITE = [(RECT.white[0] + 0.5 * RECT.white[2]) / 1024, 1 - (RECT.white[1] + 0.5 * RECT.white[3]) / 1024];
-export function parts(paint) {
-  const P = [], N = [], U = [], C = [], F = [], I = [], tint = new T.Color();
-  const look = { ...M, paint: [paint, 0.27, 0.1, 0, 1] };
+const DUST = new T.Color(0x9a8260), WORN = new T.Color(0x4a4744), grain = (x, y, z) => 0.5 + 0.5 * Math.sin(x * 71 + 3 * Math.sin(z * 39)) * Math.sin(y * 83 + 2.2 * Math.sin(x * 47 + z * 61));
+/** paint: the colour of the bike. lift: how high the middle of the part sits, for the dust */
+export function parts(paint, lift = 0) {
+  const P = [], N = [], U = [], C = [], F = [], I = [], tint = new T.Color(), now = new T.Color();
+  const look = { ...M, paint: [paint, 0.42, 0, 0, 0.42] };
   /** uv: a function (x, y, z, i) -> [u, v] in the picture; without it the shape has a plain colour */
   function add(g, mat, uv = null) {
     const [color, ...fin] = look[mat], at = P.length / 3, p = g.attributes.position, n = g.attributes.normal; tint.set(color);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), shade = 0.84 + 0.16 * n.getY(i);
-      P.push(x, y, z); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(tint.r * shade, tint.g * shade, tint.b * shade); F.push(...fin); U.push(...(uv ? uv(x, y, z, i) : WHITE));
+      const low = T.MathUtils.smoothstep(0.52 - y - lift, 0, 0.34), dust = uv || mat === 'ruby' || mat === 'amber' ? 0 : low * (0.12 + 0.34 * grain(x, y, z)) * ({ chrome: 0.4, rubber: 0.25, black: 0.45, steel: 0.6 }[mat] ?? 1), worn = mat === 'grip' ? 0.75 * grain(x * 0.6, y, z * 0.6) : 0; now.copy(tint).lerp(DUST, dust).lerp(WORN, worn);
+      P.push(x, y, z); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(now.r * shade, now.g * shade, now.b * shade); F.push(fin[0] + (0.8 - fin[0]) * dust, fin[1] * (1 - dust), fin[2], fin[3]); U.push(...(uv ? uv(x, y, z, i) : WHITE));
     }
     const id = (i) => (g.index ? g.index.getX(i) : i);
     for (let i = 0; i < (g.index?.count ?? p.count); i += 3) { // every face looks the way its points do
@@ -127,7 +131,7 @@ const inRect = ([x, y, w, h], u, v) => [(x + u * w) / 1024, 1 - (y + (1 - v) * h
 /** each point has its own roughness, metal, clear coat and night glow, so the whole bike needs few draws */
 function finish(map, coat) {
   const o = { vertexColors: true, side: T.DoubleSide, roughness: 1, metalness: 1, map };
-  const m = coat ? new T.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: 0.09 }) : new T.MeshStandardMaterial(o);
+  const m = coat ? new T.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: 0.035 }) : new T.MeshStandardMaterial(o);
   m.name = coat ? 'bike paint' : 'bike metal';
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFin; varying vec4 vFin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = aFin;');
@@ -143,7 +147,7 @@ function finish(map, coat) {
 
 // ---- wheels ----
 function wheel(name, at, r, tyre, front, material) {
-  const k = parts(), rim = 0.216, around = (g) => g.rotateZ(Math.PI / 2); // lathe axis y -> x
+  const k = parts(0, at[1]), rim = 0.216, around = (g) => g.rotateZ(Math.PI / 2); // lathe axis y -> x
   k.add(new T.TorusGeometry(r - tyre, tyre, 8, 40).rotateY(Math.PI / 2), 'rubber');
   k.add(around(new T.LatheGeometry([[0.222, -0.02], [0.213, -0.0195], [0.206, -0.008], [0.206, 0.008], [0.213, 0.0195], [0.222, 0.02]].map((p) => new T.Vector2(...p)), 40)), 'chrome');
   for (let i = 0; i < 36; i++) { // 36 spokes, crossed
@@ -185,8 +189,8 @@ function lampPod(k, p, len, s, back) { // indicator: a black capsule with an amb
 
 // ---- frame, tank, seat, engine ----
 const TANK = [ // z, half width, bottom, top, squareness
-  [-0.347, 0.0, 0.7, 0.71, 2], [-0.338, 0.05, 0.645, 0.768, 2.3], [-0.31, 0.086, 0.61, 0.803, 2.5], [-0.24, 0.112, 0.6, 0.828, 2.6], [-0.14, 0.122, 0.6, 0.836, 2.6],
-  [-0.03, 0.117, 0.612, 0.826, 2.6], [0.05, 0.104, 0.625, 0.802, 2.6], [0.11, 0.09, 0.635, 0.77, 2.5], [0.165, 0.06, 0.65, 0.73, 2.2], [0.18, 0.0, 0.69, 0.695, 2],
+  [-0.347, 0.0, 0.7, 0.71, 2], [-0.338, 0.05, 0.645, 0.768, 2.3], [-0.31, 0.09, 0.61, 0.803, 2.5], [-0.24, 0.12, 0.6, 0.828, 2.6], [-0.14, 0.132, 0.6, 0.836, 2.6],
+  [-0.03, 0.126, 0.612, 0.826, 2.6], [0.05, 0.11, 0.625, 0.802, 2.6], [0.11, 0.09, 0.635, 0.77, 2.5], [0.165, 0.06, 0.65, 0.73, 2.2], [0.18, 0.0, 0.69, 0.695, 2],
 ];
 /** one side of a shape, cut where its triangles change sides */
 function half(g, s) {
@@ -200,7 +204,7 @@ function body(k) {
   // the filler cap: a wide ring and a ribbed chrome lid
   rod([0, 0.824, -0.135], [0, 0.8385, -0.135], 0.04, 'chrome', 22, 0.0385); rod([0, 0.838, -0.135], [0, 0.848, -0.135], 0.034, 'chrome', 12, 0.0315); ball([0, 0.848, -0.135], [0.03, 0.0045, 0.03], 'chrome', 14); rod([0, 0.851, -0.135], [0, 0.8535, -0.135], 0.008, 'dull', 10);
   // seat, long and nearly flat, with the red tail under it
-  add(loft([[0.082, 0, 0.72, 0.74, 2], [0.09, 0.055, 0.69, 0.77, 2.6], [0.125, 0.09, 0.67, 0.786, 3], [0.2, 0.113, 0.66, 0.797, 3.2], [0.32, 0.122, 0.657, 0.794, 3.4], [0.43, 0.125, 0.668, 0.802, 3.4], [0.5, 0.125, 0.69, 0.822, 3.4], [0.6, 0.122, 0.703, 0.838, 3.4], [0.73, 0.114, 0.71, 0.838, 3.2], [0.8, 0.095, 0.715, 0.822, 2.8], [0.832, 0.045, 0.74, 0.8, 2.2], [0.838, 0, 0.765, 0.775, 2]], { nu: 26, nv: 20 }), 'vinyl');
+  add(loft([[0.082, 0, 0.72, 0.74, 2], [0.09, 0.055, 0.69, 0.768, 2.6], [0.13, 0.092, 0.67, 0.784, 3], [0.22, 0.115, 0.66, 0.79, 3.2], [0.33, 0.123, 0.657, 0.785, 3.6], [0.43, 0.125, 0.668, 0.791, 3.8], [0.475, 0.125, 0.68, 0.82, 3.8], [0.53, 0.125, 0.695, 0.847, 3.6], [0.62, 0.122, 0.705, 0.858, 3.4], [0.73, 0.114, 0.71, 0.853, 3.2], [0.8, 0.095, 0.715, 0.832, 2.8], [0.832, 0.045, 0.74, 0.805, 2.2], [0.838, 0, 0.765, 0.775, 2]], { nu: 30, nv: 20 }), 'vinyl');
   add(loft([[0.4, 0.0, 0.67, 0.69, 2], [0.41, 0.1, 0.645, 0.705, 3], [0.52, 0.12, 0.64, 0.712, 3.4], [0.7, 0.116, 0.65, 0.722, 3.4], [0.81, 0.098, 0.672, 0.732, 3], [0.845, 0.05, 0.69, 0.728, 2.4], [0.85, 0, 0.705, 0.71, 2]], { nu: 12, nv: 16 }), 'paint');
   // side covers: painted above, black below
   both((s) => {
@@ -251,21 +255,21 @@ const legAt = (y) => WHEEL.front[2] + (y - WHEEL.front[1]) * Math.tan(RAKE);
 function steering(k) {
   const { rod, tube, box, ball, add } = k, both = (f) => [-1, 1].forEach(f), leg = (s, y, x = 0.079) => [s * x, y, legAt(y)];
   both((s) => {
-    rod(leg(s, 0.262), leg(s, 0.475), 0.0185, 'steel', 14, 0.0175); rod(leg(s, 0.47), leg(s, 0.655), 0.0145, 'chrome', 12); rod(leg(s, 0.468), leg(s, 0.486), 0.02, 'rubber', 12); rod(leg(s, 0.652), leg(s, 0.822), 0.0215, 'paint', 14); rod(leg(s, 0.858), leg(s, 0.876), 0.015, 'chrome', 6);
+    rod(leg(s, 0.262), leg(s, 0.475), 0.0185, 'steel', 14, 0.0175); rod(leg(s, 0.47), leg(s, 0.655), 0.0145, 'chrome', 12); rod(leg(s, 0.468), leg(s, 0.486), 0.02, 'rubber', 12); rod(leg(s, 0.652), leg(s, 0.822), 0.0215, 'paint', 14); rod(leg(s, 0.858), leg(s, 0.868), 0.013, 'dull', 6);
     box([s * 0.107, 0.648, legAt(0.648) - 0.02], [0.012, 0.022, 0.05], 'amber', 0.004); lampPod(k, [s * 0.157, 0.79, -0.43], 0.1, s, false); rod([s * 0.08, 0.79, -0.42], [s * 0.115, 0.79, -0.43], 0.009, 'rubber', 6);
     box([s * 0.088, 0.82, -0.43], [0.006, 0.05, 0.1], 'black', 0.002);
   });
   rod([-0.1, WHEEL.front[1], WHEEL.front[2]], [0.1, WHEEL.front[1], WHEEL.front[2]], 0.008, 'chrome', 6);
   box([0, 0.654, legAt(0.654) + 0.018], [0.2, 0.032, 0.075], 'black', 0.01); box([0, 0.66, legAt(0.66) - 0.03], [0.176, 0.046, 0.02], 'black', 0.008); box([0, 0.848, legAt(0.848) + 0.022], [0.2, 0.02, 0.078], 'steel', 0.008);
-  rod([0, 0.857, -0.318], [0, 0.872, -0.312], 0.017, 'chrome', 6); rod([0, 0.71, -0.455], [0, 0.705, -0.478], 0.036, 'chrome', 18, 0.033); rod([0, 0.705, -0.477], [0, 0.7045, -0.48], 0.02, 'pod', 14);
+  rod([0, 0.857, -0.318], [0, 0.868, -0.313], 0.016, 'dull', 6); rod([0, 0.71, -0.455], [0, 0.705, -0.478], 0.036, 'chrome', 18, 0.033); rod([0, 0.705, -0.477], [0, 0.7045, -0.48], 0.02, 'pod', 14);
   guard(k, WHEEL.front, 0.299, 0.094, 46, 186, 'chrome', 20); box([0, 0.212, -0.283], [0.088, 0.085, 0.005], 'rubber', 0, -0.72);
   // the wide chrome bar with its brace, held by two clamps
   const bar = [[0, 0.888, -0.306], [0.06, 0.888, -0.306], [0.1, 0.9, -0.308], [0.13, 0.938, -0.312], [0.16, 0.975, -0.311], [0.21, 0.985, -0.288], [0.262, 0.984, -0.252], [0.35, 0.981, -0.184]], half = (s) => bar.map(([x, y, z]) => [s * x, y, z]);
   tube([...half(-1).reverse(), ...half(1).slice(1)], 0.0112, 'chrome', 46, 8); rod([-0.148, 0.964, -0.312], [0.148, 0.964, -0.312], 0.0072, 'chrome', 10);
   both((s) => {
-    box([s * 0.042, 0.884, -0.306], [0.026, 0.036, 0.034], 'steel', 0.006); rod([s * 0.042, 0.9, -0.296], [s * 0.042, 0.908, -0.294], 0.005, 'chrome', 6); rod([s * 0.042, 0.9, -0.316], [s * 0.042, 0.908, -0.316], 0.005, 'chrome', 6);
+    box([s * 0.042, 0.884, -0.306], [0.026, 0.036, 0.034], 'steel', 0.006); rod([s * 0.042, 0.9, -0.296], [s * 0.042, 0.908, -0.294], 0.005, 'dull', 6); rod([s * 0.042, 0.9, -0.316], [s * 0.042, 0.908, -0.316], 0.005, 'dull', 6);
     const A = V(s * 0.262, 0.984, -0.252), B = V(s * 0.372, 0.98, -0.167), g = (t, up = 0, out = 0) => { const p = A.clone().lerp(B, t); return [p.x - s * 0.61 * out, p.y + up, p.z - 0.79 * out]; }; // out = towards the road ahead
-    rod(g(0), g(1), 0.0162, 'rubber', 14); for (let i = 0; i < 6; i++) rod(g(0.1 + i * 0.15), g(0.15 + i * 0.15), 0.0177, 'rubber', 12, 0.0177, true); rod(g(-0.05), g(0), 0.023, 'rubber', 14); rod(g(1), g(1.03), 0.019, 'rubber', 12);
+    rod(g(0), g(1), 0.0162, 'grip', 14); for (let i = 0; i < 6; i++) rod(g(0.1 + i * 0.15), g(0.15 + i * 0.15), 0.0177, 'grip', 12, 0.0177, true); rod(g(-0.05), g(0), 0.023, 'rubber', 14); rod(g(1), g(1.03), 0.019, 'rubber', 12);
     rod(g(-0.34), g(-0.05), 0.0205, 'pod', 12); box(g(-0.2, -0.004, 0.012), [0.034, 0.034, 0.036], 'pod', 0.008, 0, -s * 0.66); // switches
     if (s < 0) { box(g(-0.34, 0.012, -0.006), [0.026, 0.024, 0.026], 'button', 0.004, 0, -s * 0.66); box(g(-0.17, 0.02, -0.01), [0.02, 0.008, 0.012], 'steel', 0, 0, -s * 0.66); ball(g(-0.24, -0.012, -0.024), [0.011, 0.008, 0.008], 'horn', 8); } else box(g(-0.36, 0.004, 0), [0.02, 0.034, 0.036], 'pod', 0.006, 0, -s * 0.66);
     tube([g(-0.42, 0.002, 0.012), g(-0.26, 0.0, 0.034), g(0.1, -0.004, 0.056), g(0.6, -0.008, 0.066), g(1.02, -0.012, 0.062)], (t) => [0.0042, 0.006 - 0.0015 * t], 'steel', 16, 7, true); ball(g(1.03, -0.012, 0.062), 0.0078, 'steel', 8); box(g(-0.42, 0, 0.006), [0.02, 0.026, 0.034], 'steel', 0.005, 0, -s * 0.66);
@@ -320,13 +324,13 @@ export function buildHeroBike({ colour = 'red' } = {}) {
 }
 
 // ---- the rider: kameez, waistcoat, shalwar, chappal and a helmet ----
-const CLOTH = 0xcfc9ba, FOLD = 0xb9b2a2, COAT = 0x574231, SKIN = 0xb47f58, SOLE = 0x1c1512, SHELL = 0xd9d8d2, TRIM = 0x1a1c20, VISOR = 0x10171d;
+const CLOTH = 0x9fb0bb, FOLD = 0x8496a3, COAT = 0x3b3029, SKIN = 0xb47f58, SOLE = 0x1c1512, SHELL = 0x141518, TRIM = 0xb3141a, VISOR = 0x0a1118;
 /** a limb with a fixed side: points, the side it is wide to, size(t) -> [half width, half height], and folds */
-function limb(pts, side, size, { nu = 12, nv = 10, fold = 0, waves = 26 } = {}) {
+function limb(pts, side, size, { nu = 12, nv = 10, fold = 0, waves = 26, open = false } = {}) {
   const c = new T.CatmullRomCurve3(pts.map((p) => V(...p)), false, 'centripetal'), P = [], idx = [], S = V(...side).normalize(), m = nv + 1, row = nu + 5;
   for (let i = 0; i < row; i++) {
-    const e = i === 0 || i === row - 1 ? 0.02 : i === 1 || i === row - 2 ? 0.72 : 1, t = Math.min(1, Math.max(0, (i - 2) / nu)), p = c.getPointAt(t), d = c.getTangentAt(t), a = S.clone().addScaledVector(d, -S.dot(d)).normalize(), b = d.clone().cross(a), [w, h] = size(t), cap = (i < 2 ? -1 : i > row - 3 ? 1 : 0) * Math.min(w, h) * (e < 0.1 ? 0.7 : 0.45);
-    p.addScaledVector(d, cap); for (let j = 0; j <= nv; j++) { const q = (j / nv) * 2 * Math.PI, f = e * (1 + fold * (0.6 * Math.sin(t * waves + 3.1 * Math.cos(q + 0.7)) + 0.4 * Math.sin(t * waves * 1.73 + 2.4 * Math.sin(q) + 1.1))); const x = Math.cos(q) * w * f, y = Math.sin(q) * h * f; P.push(p.x + a.x * x + b.x * y, p.y + a.y * x + b.y * y, p.z + a.z * x + b.z * y); if (i < row - 1 && j < nv) { const o = i * m + j; idx.push(o, o + 1, o + m, o + 1, o + m + 1, o + m); } }
+    const e = i === 0 || (i === row - 1 && !open) ? 0.02 : i === 1 || (i === row - 2 && !open) ? 0.72 : 1, t = Math.min(1, Math.max(0, (i - 2) / nu)), p = c.getPointAt(t), d = c.getTangentAt(t), a = S.clone().addScaledVector(d, -S.dot(d)).normalize(), b = d.clone().cross(a), [w, h] = size(t), cap = (i < 2 ? -1 : i > row - 3 && !open ? 1 : 0) * Math.min(w, h) * (e < 0.1 ? 0.7 : 0.45);
+    p.addScaledVector(d, cap); for (let j = 0; j <= nv; j++) { const q = (j / nv) * 2 * Math.PI, f = e * (1 + fold * (1 - 2.6 * Math.abs(Math.sin(t * waves * 0.5 + 1.7 * Math.cos(q + 0.7))) ** 6 - 1.4 * Math.abs(Math.sin(t * waves * 0.83 + 1.3 * Math.sin(q) + 1.1)) ** 8)); const x = Math.cos(q) * w * f, y = Math.sin(q) * h * f; P.push(p.x + a.x * x + b.x * y, p.y + a.y * x + b.y * y, p.z + a.z * x + b.z * y); if (i < row - 1 && j < nv) { const o = i * m + j; idx.push(o, o + 1, o + m, o + 1, o + m + 1, o + m); } }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals();
   const n = g.attributes.normal; for (let i = 0; i < row; i++) { const a = i * m, b = a + nv, v = V(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, ...v); n.setXYZ(b, ...v); } return g;
@@ -335,27 +339,30 @@ function dress(add, j) {
   const { name, start: a, end: b } = j, s = name.endsWith('left') ? -1 : 1, mid = (t) => V(...a).lerp(V(...b), t).toArray(), ball = (p, r, c, n = 12) => add(new T.SphereGeometry(1, n, Math.ceil(n * 0.7)).scale(...(Array.isArray(r) ? r : [r, r, r])).translate(...p), c);
   if (name.startsWith('hand')) return hand(add, s);
   if (name === 'pelvis') {
-    add(limb([[0, 1.0, 0.214], [0, 0.91, 0.23], [0, 0.835, 0.255]], [1, 0, 0], (t) => [0.17 + 0.02 * t, 0.128 + 0.036 * t], { nu: 7, nv: 20, fold: 0.02, waves: 6 }), CLOTH);
+    add(limb([[0, 1.0, 0.214], [0, 0.91, 0.232], [0, 0.815, 0.262]], [1, 0, 0], (t) => [0.158 + 0.046 * t, 0.122 + 0.066 * t], { nu: 10, nv: 26, fold: 0.045, waves: 9, open: true }), CLOTH); // the shirt falls open over the seat
+    ball([0, 0.87, 0.236], [0.15, 0.075, 0.13], FOLD, 12);
   } else if (name === 'chest') {
     const lean = (x, y, z) => [x, y, z + 0.216 - (y - 0.992) * 0.383];
-    add(loft([[-0.12, 0, 1.12, 1.13, 2], [-0.108, 0.1, 0.955, 1.3, 2.6], [-0.055, 0.166, 0.925, 1.345, 3], [0.02, 0.186, 0.92, 1.35, 3], [0.092, 0.156, 0.935, 1.335, 2.8], [0.124, 0.095, 0.97, 1.28, 2.4], [0.132, 0, 1.12, 1.13, 2]], { nu: 14, nv: 22, shape: lean }), COAT);
-    add(limb([[-0.186, 1.296, 0.105], [-0.09, 1.338, 0.09], [0, 1.35, 0.08], [0.09, 1.338, 0.09], [0.186, 1.296, 0.105]], [0, 0, 1], (t) => [0.066 - 0.012 * Math.abs(t * 2 - 1), 0.05], { nu: 12, nv: 12 }), CLOTH); // shoulders and collar
-    add(limb([[0, 1.34, 0.08], [0, 1.392, 0.064]], [1, 0, 0], () => [0.06, 0.06], { nu: 2, nv: 12 }), FOLD); add(limb([[0, 1.37, 0.07], [0, 1.44, 0.05]], [1, 0, 0], () => [0.05, 0.052], { nu: 2, nv: 10 }), SKIN);
+    add(loft([[-0.116, 0, 1.12, 1.13, 2], [-0.104, 0.09, 0.955, 1.3, 2.6], [-0.055, 0.148, 0.925, 1.335, 3], [0.02, 0.166, 0.92, 1.34, 3], [0.092, 0.142, 0.935, 1.328, 2.8], [0.122, 0.088, 0.97, 1.275, 2.4], [0.13, 0, 1.12, 1.13, 2]], { nu: 14, nv: 22, shape: lean }), COAT);
+    add(limb([[-0.162, 1.292, 0.105], [-0.085, 1.332, 0.092], [0, 1.346, 0.082], [0.085, 1.332, 0.092], [0.162, 1.292, 0.105]], [0, 0, 1], (t) => [0.06 - 0.01 * Math.abs(t * 2 - 1), 0.046], { nu: 12, nv: 12 }), CLOTH);
+    // the shirt shows in the open front of the waistcoat, with its buttons, and stands up as a collar
+    const front = (y) => 0.216 - (y - 0.992) * 0.383 - 0.119 + 0.06 * T.MathUtils.smoothstep(y, 1.2, 1.36); add(limb([[0, 0.96, front(0.96)], [0, 1.08, front(1.08)], [0, 1.2, front(1.2)], [0, 1.33, front(1.33) - 0.012]], [1, 0, 0], (t) => [0.012 + 0.046 * t, 0.008], { nu: 8, nv: 8 }), CLOTH); for (const y of [1.04, 1.12, 1.2, 1.27]) ball([0, y, front(y) - 0.01], 0.005, 0xe6e2d6, 6);
+    add(limb([[0, 1.335, 0.082], [0, 1.4, 0.06]], [1, 0, 0], () => [0.057, 0.058], { nu: 2, nv: 14, open: true }), FOLD); add(limb([[0, 1.35, 0.076], [0, 1.44, 0.05]], [1, 0, 0], () => [0.047, 0.05], { nu: 2, nv: 10 }), SKIN);
   } else if (name === 'head') {
     // one smooth shell with a chin bar, and a wide dark visor that follows it
     const shell = (g, k) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), chin = T.MathUtils.smoothstep(-z, 0.1, 0.8) * T.MathUtils.smoothstep(-y, -0.1, 0.6), low = Math.max(0, -y - 0.72); p.setXYZ(i, x * k * (0.126 - 0.012 * chin), 1.508 + y * k * 0.144 + low * 0.1, 0.03 + z * k * 0.148 - 0.03 * chin); } g.computeVertexNormals(); return g; };
     add(shell(new T.SphereGeometry(1, 24, 18), 1), SHELL); add(shell(new T.SphereGeometry(1, 20, 6, 1.5 * Math.PI - 1.32, 2.64, 1.16, 0.62), 1.018), VISOR); add(shell(new T.SphereGeometry(1, 20, 1, 1.5 * Math.PI - 1.36, 2.72, 1.77, 0.05), 1.022), TRIM);
-    add(limb([[0.0, 1.652, -0.02], [0, 1.656, 0.06], [0, 1.6, 0.155], [0, 1.5, 0.182]], [1, 0, 0], () => [0.02, 0.0025], { nu: 10, nv: 6 }), 0x9c1a1c);
+    add(limb([[0.0, 1.652, -0.02], [0, 1.656, 0.06], [0, 1.6, 0.155], [0, 1.5, 0.182]], [1, 0, 0], () => [0.02, 0.0025], { nu: 10, nv: 6 }), TRIM);
   } else if (name.startsWith('foot')) { // chappal: a sole, two crossed bands, bare toes
     const x = s * 0.177, f = (y, z) => [x, y, z]; add(limb([f(0.216, 0.185), f(0.213, 0.09), f(0.214, 0.0), f(0.222, -0.062)], [1, 0, 0], (t) => [0.034 + 0.012 * Math.sin(t * 2.6), 0.0095], { nu: 8, nv: 8 }), SOLE);
     add(limb([f(0.262, 0.172), f(0.258, 0.11), f(0.244, 0.03), f(0.232, -0.045)], [1, 0, 0], (t) => [0.031 + 0.009 * t, 0.034 - 0.022 * t], { nu: 8, nv: 10 }), SKIN); add(limb([[x, 0.305, 0.142], [x, 0.262, 0.15]], [1, 0, 0], () => [0.034, 0.036], { nu: 2, nv: 10 }), SKIN);
     for (const d of [-1, 1]) add(limb([[x + d * 0.04, 0.222, 0.055], [x, 0.268, 0.03], [x - d * 0.043, 0.222, -0.012]], [0, 0, 1], () => [0.013, 0.005], { nu: 8, nv: 6 }), SOLE); add(limb([[x - 0.036, 0.24, 0.16], [x, 0.27, 0.205], [x + 0.036, 0.24, 0.16]], [0, 1, 0], () => [0.009, 0.004], { nu: 8, nv: 6 }), SOLE);
-  } else if (name.startsWith('upper')) add(limb([a, mid(0.5), b], [0, 0, 1], (t) => [0.06 - 0.01 * t, 0.056 - 0.007 * t], { nu: 10, nv: 10, fold: 0.03, waves: 15 }), CLOTH);
+  } else if (name.startsWith('upper')) add(limb([a, mid(0.5), b], [0, 0, 1], (t) => [0.055 - 0.006 * t + 0.006 * Math.sin(t * 3.1), 0.052 - 0.002 * t], { nu: 14, nv: 12, fold: 0.05, waves: 13 }), CLOTH);
   else if (name.startsWith('lower')) { // the sleeve is rolled up, the forearm is bare
-    const side = [0, 1, 0]; add(limb([a, mid(0.25), mid(0.5)], side, (t) => [0.046 - 0.006 * t, 0.048 - 0.006 * t], { nu: 6, nv: 12, fold: 0.03, waves: 9 }), CLOTH); add(limb([mid(0.46), mid(0.56)], side, () => [0.0415, 0.044], { nu: 2, nv: 14 }), FOLD);
+    const side = [0, 1, 0]; add(limb([a, mid(0.25), mid(0.5)], side, (t) => [0.046 - 0.006 * t, 0.048 - 0.006 * t], { nu: 9, nv: 14, fold: 0.05, waves: 11 }), CLOTH); add(limb([mid(0.47), mid(0.53), mid(0.59)], side, () => [0.0405, 0.043], { nu: 3, nv: 14, open: true }), FOLD);
     add(limb([mid(0.42), mid(0.6), mid(0.82), mid(1.05)], side, (t) => [0.031 - 0.0135 * Math.min(1, t * 1.15), 0.033 - 0.008 * Math.min(1, t * 1.15)], { nu: 12, nv: 12 }), SKIN);
-  } else if (name.startsWith('thigh')) add(limb([a, mid(0.5), b], [1, 0, 0], (t) => [0.098 - 0.012 * t, 0.092 - 0.012 * t + 0.012 * Math.sin(t * 3.1)], { nu: 10, nv: 10, fold: 0.02, waves: 11 }), CLOTH), add(limb([a, mid(0.3), mid(0.62)], [1, 0, 0], (t) => [0.112, 0.112 + 0.004 * t], { nu: 8, nv: 12, fold: 0.022, waves: 8 }), CLOTH); // the shirt lies over the legs
-  else if (name.startsWith('shin')) add(limb([a, mid(0.35), mid(0.75), mid(0.95)], [1, 0, 0], (t) => [0.084 - 0.024 * t, 0.082 + 0.016 * Math.sin(t * 3.1) - 0.03 * t], { nu: 12, nv: 10, fold: 0.03, waves: 13 }), CLOTH);
+  } else if (name.startsWith('thigh')) add(limb([a, mid(0.5), b], [1, 0, 0], (t) => [0.098 - 0.012 * t, 0.092 - 0.012 * t + 0.012 * Math.sin(t * 3.1)], { nu: 10, nv: 10, fold: 0.04, waves: 11 }), FOLD), add(limb([a, mid(0.3), mid(0.7)], [1, 0, 0], (t) => [0.104 + 0.022 * t, 0.104 + 0.022 * t], { nu: 12, nv: 18, fold: 0.05, waves: 10, open: true }), CLOTH); // the shirt lies over the legs
+  else if (name.startsWith('shin')) add(limb([a, mid(0.35), mid(0.75), mid(0.95)], [1, 0, 0], (t) => [0.084 - 0.024 * t, 0.082 + 0.016 * Math.sin(t * 3.1) - 0.03 * t], { nu: 12, nv: 10, fold: 0.055, waves: 12 }), FOLD);
 }
 /** a bare hand closed round the grip. a = along the grip to its end, back = towards the rider, up = up */
 function hand(add, s) {
@@ -371,13 +378,13 @@ function hand(add, s) {
 export function buildHeroRider() {
   const root = new T.Group(), bones = JOINTS.map((j) => { const b = new T.Bone(); b.name = j.name; b.position.set(...j.start); root.add(b); return b; }); root.updateMatrixWorld(); const skeleton = new T.Skeleton(bones), tint = new T.Color();
   for (const part of ['suit', 'gloves']) {
-    const P = [], N = [], C = [], SI = [], SW = [], I = [];
+    const P = [], N = [], C = [], F = [], SI = [], SW = [], I = [], suit = part === 'suit';
     JOINTS.forEach((j, bone) => {
       if (/lower_arm|hand/.test(j.name) !== (part === 'gloves')) return;
-      dress((g, color) => { const at = P.length / 3, p = g.attributes.position, n = g.attributes.normal; tint.set(color); for (let i = 0; i < p.count; i++) { const k = 0.86 + 0.14 * n.getY(i); P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(tint.r * k, tint.g * k, tint.b * k); SI.push(bone, 0, 0, 0); SW.push(1, 0, 0, 0); } for (let i = 0; i < (g.index?.count ?? p.count); i++) I.push(at + (g.index ? g.index.getX(i) : i)); }, j);
+      dress((g, color) => { const at = P.length / 3, p = g.attributes.position, n = g.attributes.normal; tint.set(color); for (let i = 0; i < p.count; i++) { const k = 0.86 + 0.14 * n.getY(i); P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(tint.r * k, tint.g * k, tint.b * k); if (suit) F.push(color === SHELL || color === TRIM ? 0.2 : color === VISOR ? 0.06 : 0.84, color === VISOR ? 0.4 : 0, 0, 0); SI.push(bone, 0, 0, 0); SW.push(1, 0, 0, 0); } for (let i = 0; i < (g.index?.count ?? p.count); i++) I.push(at + (g.index ? g.index.getX(i) : i)); }, j);
     });
-    const g = new T.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['skinWeight', SW, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, k)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setIndex(I);
-    const m = new T.SkinnedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.82 })); m.name = part; root.add(m); m.bind(skeleton); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
+    const g = new T.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['skinWeight', SW, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, k)); if (suit) g.setAttribute('aFin', new T.Float32BufferAttribute(F, 4)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setIndex(I);
+    const m = new T.SkinnedMesh(g, suit ? finish(null, false) : new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.82 })); m.name = part; root.add(m); m.bind(skeleton); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
   }
   return root;
 }

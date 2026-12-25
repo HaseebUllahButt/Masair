@@ -1,9 +1,9 @@
-// The rider's bike in the ride: the copper 125 and its rider from src/models/hero.js, with live mirrors,
+// The rider's bike in the ride: the Honda CD 70 and its rider from src/models/hero.js, with live mirrors,
 // moving clocks, steering and hands. Forward is -Z, the origin is on the ground between the wheels.
 import * as THREE from 'three';
-import { buildHeroBike, buildHeroRider, JOINTS } from '../models/hero.js';
+import { buildHeroBike, buildHeroRider, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE } from '../models/hero.js';
 
-const DIAL = v => -(-0.75 + 1.5 * v) * Math.PI, RAKE = 0.44, HEAD = new THREE.Vector3(0, 0.985, -0.40); // needle angle for 0..1; the steering axis
+const HEAD = new THREE.Vector3(...STEM); // a point on the steering axis
 
 /** at night the hands take only soft light from the lamps they pass and a faint glow from the clocks, not the bike's own headlight */
 function leather(from) {
@@ -20,7 +20,7 @@ function leather(from) {
 }
 
 export function buildBike(ctx) {
-  const root = buildHeroBike(), rider = buildHeroRider(), get = n => root.getObjectByName(n), fork = get('fork'), wf = get('wheel_front'), wr = get('wheel_rear'), needles = [get('needle_speed'), get('needle_rev')], mirrors = [get('mirror_left'), get('mirror_right')]; root.name = 'rider bike';
+  const root = buildHeroBike(), rider = buildHeroRider(), get = n => root.getObjectByName(n), fork = get('fork'), wf = get('wheel_front'), wr = get('wheel_rear'), needles = [get('needle_speed')], mirrors = [get('mirror_left'), get('mirror_right')]; root.name = 'rider bike';
   const suit = rider.getObjectByName('suit'), gloves = rider.getObjectByName('gloves'), bones = JOINTS.map(j => rider.getObjectByName(j.name)), arms = JOINTS.map((j, i) => [j, bones[i]]).filter(([j]) => /hand|lower_arm/.test(j.name)), at0 = JOINTS.map(j => new THREE.Vector3(...j.start)); root.add(rider);
   gloves.material = leather(gloves.material);
   const live = ctx.quality.mirrors, WIDE = 384, TALL = 192, rears = live ? [1, -1].map(() => new THREE.WebGLRenderTarget(WIDE / 2, TALL, { type: THREE.HalfFloatType, samples: 2 })) : null; // one small picture for each mirror
@@ -33,7 +33,7 @@ export function buildBike(ctx) {
   const steer = angle => {
     fork.quaternion.setFromAxisAngle(ax, -angle); if (loose) return; q.setFromAxisAngle(ax, -angle);
     // hands stay on the grips; the forearm turns with them round the elbow end
-    for (const [j, b] of arms) { b.position.set(...j.start); if (/hand/.test(j.name)) { b.position.sub(HEAD).applyQuaternion(q).add(HEAD); b.quaternion.copy(q); } else { v.set(...j.end); if (mode === 'fp') { low.set(...j.start); low.x *= 0.9; low.y -= 0.17; low.z -= 0.02; const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position), len = d.length(), to = e.clone().sub(low).normalize(); b.quaternion.setFromUnitVectors(d.normalize(), to); b.position.copy(e).addScaledVector(to, -len); continue; } /* from the saddle: elbows low and close, so the road stays free */ const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position).normalize(); b.quaternion.setFromUnitVectors(d, e.sub(b.position).normalize()); } }
+    for (const [j, b] of arms) { b.position.set(...j.start); if (/hand/.test(j.name)) { b.position.sub(HEAD).applyQuaternion(q).add(HEAD); b.quaternion.copy(q); } else { v.set(...j.end); if (mode === 'fp') { low.set(...j.start); low.x *= 1.22; low.y -= 0.17; low.z -= 0.02; const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position), len = d.length(), to = e.clone().sub(low).normalize(); b.quaternion.setFromUnitVectors(d.normalize(), to); b.position.copy(e).addScaledVector(to, -len); continue; } /* from the saddle: elbows low and close, so the road stays free */ const e = v.clone().sub(HEAD).applyQuaternion(q).add(HEAD), d = v.sub(b.position).normalize(); b.quaternion.setFromUnitVectors(d, e.sub(b.position).normalize()); } }
   };
   // a foot on the ground at walking speed: hip, knee and ankle of one leg, f = -1 left .. 1 right
   const legs = [-1, 1].map(sd => { const n = sd < 0 ? '_left' : '_right', at = k => JOINTS.findIndex(j => j.name === k + n), [a, b, c] = ['thigh', 'shin', 'foot'].map(at), hip = at0[a], knee = new THREE.Vector3(...JOINTS[a].end), ankle = new THREE.Vector3(...JOINTS[b].end); return { sd, a: bones[a], b: bones[b], c: bones[c], hip, knee, ankle, l1: hip.distanceTo(knee), l2: knee.distanceTo(ankle), d1: knee.clone().sub(hip).normalize(), d2: ankle.clone().sub(knee).normalize(), down: false }; }), to = new THREE.Vector3(), k0 = new THREE.Vector3(), out = new THREE.Vector3(), dir = new THREE.Vector3();
@@ -58,7 +58,7 @@ export function buildBike(ctx) {
     spin(a) { if (wf) wf.rotation.x = -a; if (wr) wr.rotation.x = -a; },
     pose(s, yaw, vib, lean) {
       root.position.set(s.px, s.py + s.bump * 0.03, s.pz); root.rotation.set(s.pitch, yaw, -s.lean * lean); this.spin(s.wheel); steer(s.bars + vib * 0.001); stand(s.foot); fork.position.y = HEAD.y + s.bump * 0.02;
-      if (needles[0]) needles[0].rotation.z = DIAL(Math.min(1, s.v * 3.6 / 140)) + vib * 0.008; if (needles[1]) needles[1].rotation.z = DIAL(Math.min(1, s.revs * 0.92)) + vib * 0.012;
+      if (needles[0]) needles[0].rotation.z = DIAL_ANGLE(s.v * 3.6) + vib * 0.008;
     },
   };
 }

@@ -30,6 +30,7 @@ const fade = (c, x0, x1, a, b) => { const g = c.createLinearGradient(x0, 0, x1, 
 /** right side: the front of the bike is on the right. The left side is the same drawing turned round, with its words the right way */
 function tank(c, [x, y, w, h], paint, k, left) {
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); c.fillStyle = paint; c.fillRect(0, 0, w, h); c.save(); if (left) { c.translate(w, 0); c.scale(-1, 1); }
+  c.strokeStyle = '#ffffff2e'; c.lineWidth = 1.6; for (const [a, b, d, e] of [[214, 96, 268, 84], [226, 104, 262, 97], [404, 74, 436, 92], [96, 142, 148, 132], [560, 88, 588, 96]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); } // a few scratches of a used bike
   blade(c, [[30, 262], [128, 176], [262, 158], [196, 262]], fade(c, 30, 262, k.b, k.b2), k.edge); blade(c, [[132, 264], [262, 146], [372, 126], [318, 196], [486, 204], [452, 266]], fade(c, 132, 480, k.a, k.a2), k.edge); blade(c, [[150, 262], [270, 176], [330, 168], [214, 262]], k.edge, null);
   blade(c, [[530, 106], [580, 104], [640, 178], [570, 270], [506, 270], [570, 182]], fade(c, 510, 640, k.b2, k.b), k.edge); blade(c, [[336, 190], [374, 140], [390, 139], [362, 189]], k.b2, null); c.restore();
   const f = (v) => (left ? w - v : v); letters(c, 'HONDA', f(474), 158, 28, { fill: '#e9d9a8', weight: 0.23, wide: 1.08 }); letters(c, 'CASH DEPOSIT', f(372), 238, 17, { fill: k.edge, weight: 0.17, lean: 0.25, wide: 0.9 }); c.restore();

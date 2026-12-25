@@ -2,7 +2,7 @@
 // as one heavy body, and the rider as 15 jointed parts. Units: metres, kilograms, seconds.
 // Everything starts in "bike space": -z is forward, the origin is on the ground between the wheels.
 import * as THREE from 'three';
-import { JOINTS } from '../models/hero.js';
+import { JOINTS, BIKE_BALLS, BODY_BALLS, WHEEL } from '../models/hero.js';
 import { Shape, Solid, nearest, crosses } from './solids.js';
 
 const D = Math.PI / 180, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -108,10 +108,9 @@ export class Sim {
 // ---- the bike ----
 export const BIKE_COM = [0, 0.54, 0.0];
 export function makeBike(sim) {
-  const b = new Body('bike', 122, 21, BIKE_COM); b.axle = [1, 0, 0];
-  for (const z of [-0.66, 0.62]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; b.ball([0, 0.305 + Math.sin(a) * 0.258, z + Math.cos(a) * 0.258], 0.047, 0.85, 'tyre').axle = true; }
-  for (const s of [-1, 1]) { b.ball([s * 0.375, 1.02, -0.32], 0.03, 0.55, 'metal'); b.ball([s * 0.41, 1.06, -0.323], 0.038, 0.55, 'metal'); b.ball([s * 0.215, 0.222, 0.1], 0.024, 0.6, 'metal'); b.ball([s * 0.13, 0.42, 0.02], 0.095, 0.55, 'metal'); b.ball([s * 0.15, 0.25, 0.4], 0.035, 0.55, 'metal'); }
-  b.ball([0, 0.9, -0.52], 0.1, 0.45, 'metal'); b.ball([0, 0.86, -0.12], 0.12, 0.45, 'metal'); b.ball([0, 0.77, 0.4], 0.1, 0.6, 'soft'); b.ball([0, 0.766, 0.75], 0.09, 0.5, 'metal'); b.ball([0, 0.3, -0.05], 0.085, 0.42, 'metal');
+  const b = new Body('bike', 95, 15, BIKE_COM); b.axle = [1, 0, 0];
+  for (const [, , z] of [WHEEL.front, WHEEL.rear]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; b.ball([0, WHEEL.radius + Math.sin(a) * 0.248, z + Math.cos(a) * 0.248], 0.03, 0.85, 'tyre').axle = true; }
+  for (const [p, r, mu, kind] of BIKE_BALLS) b.ball(p, r, mu, kind);
   sim.bodies.push(b); sim.bike = b; return b;
 }
 
@@ -130,15 +129,12 @@ export function makeRider(sim) {
   const parts = {}, mu = 0.78; sim.rider = parts;
   for (const j of JOINTS) {
     const com = j.start.map((v, i) => (v + j.end[i]) / 2), b = new Body(j.name, j.mass, Math.max(0.006, j.mass * (j.length ** 2 / 12 + j.radius ** 2 * 0.5)), com), at = t => j.start.map((v, i) => v + (j.end[i] - v) * t), s = side(j.name), n = j.name.replace(/_(left|right)/, ''), skin = 'cloth'; parts[j.name] = b; sim.bodies.push(b); b.start = j.start.map((v, i) => v - com[i]);
-    if (n === 'pelvis') { b.ball([-0.09, 0.87, 0.24], 0.108, mu, skin); b.ball([0.09, 0.87, 0.24], 0.108, mu, skin); }
-    if (n === 'chest') { b.ball([0, 1.02, 0.17], 0.145, mu, skin); b.ball([0, 1.19, 0.06], 0.16, mu, skin); for (const d of [-1, 1]) b.ball([d * 0.165, 1.285, 0.004], 0.085, mu, skin); }
-    if (n === 'head') { b.ball([0, 1.49, -0.1], 0.16, 0.45, 'helmet'); b.ball([0, 1.4, -0.14], 0.115, 0.45, 'helmet'); }
+    for (const [p, r] of n === 'foot' ? BODY_BALLS.foot(s) : BODY_BALLS[n] ?? []) b.ball(p, r, n === 'head' ? 0.45 : mu, n === 'head' ? 'helmet' : skin); // for the foot: a kerb's edge must not slip in between heel and toe
     if (n === 'upper_arm') { b.ball(at(0.5), 0.062, mu, skin); b.ball(at(1), 0.056, mu, skin); }
     if (n === 'lower_arm') { b.ball(at(0.5), 0.05, mu, skin); b.ball(at(0.95), 0.044, mu, skin); }
     if (n === 'hand') b.ball(at(0.8), 0.046, mu, skin);
     if (n === 'thigh') { b.ball(at(0.4), 0.09, mu, skin); b.ball(at(0.72), 0.078, mu, skin); b.ball(at(1), 0.068, mu, skin); }
     if (n === 'shin') { b.ball(at(0.45), 0.062, mu, skin); b.ball(at(0.95), 0.06, mu, skin); }
-    if (n === 'foot') { b.ball([s * 0.176, 0.235, 0.17], 0.056, mu, skin); b.ball([s * 0.176, 0.232, 0.01], 0.05, mu, skin); b.ball([s * 0.176, 0.234, 0.09], 0.053, mu, skin); /* a kerb's edge must not slip in between heel and toe */ }
     if (!j.parent) continue;
     const p = parts[j.parent], pj = J[j.parent], dir = dirOf(j), o = { a: p, b, la: j.start.map((v, i) => v - p.com[i]), lb: b.start };
     if (/lower_arm|shin/.test(n)) { const u = dirOf(pj), ax = u.clone().cross(dir).normalize(), now = u.angleTo(dir), knee = n === 'shin', q = new THREE.Quaternion().setFromAxisAngle(ax, (knee ? 24 : 38) * D - now); Object.assign(o, { hinge: true, axis: ax.toArray(), lo: 6 * D - now, hi: (knee ? 140 : 142) * D - now, rest: q, hold: knee ? 90 : 26, loose: knee ? 9 : 2.5, damp: 6 }); }

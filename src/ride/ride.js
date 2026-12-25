@@ -3,6 +3,7 @@
 // the Godot game's (handling.js). Steer hard at low speed and the help lets go: the bike then turns as tight as a cafe
 // racer, crosses an opening, or comes round on its own side. When the hand is still and the bike points along a road,
 // the help takes over again. Call update() at a fixed rate (camera.js runs it at 120 Hz).
+import { WHEEL } from '../models/hero.js';
 import * as THREE from 'three';
 import { H, tick, drive, newState, clamp, lerp, follow, latSpeedLimit, smoothstep } from './handling.js';
 
@@ -49,7 +50,7 @@ export class Ride {
   update(dt, input) {
     this.steer = input.steer; this.throttle = input.throttle; this.brake = input.brake; if (this.crash?.lift > 0) input = this.crash.rise(dt, input);
     this.wobble(dt, input); if (this.loose) this.roam(dt, input); else this.along(dt, input); if (this.crash?.falling) return;
-    this.wheelAngle += (this.st.v - this.back) * dt / 0.305; this.bumpV += (-this.bump * 260 - this.bumpV * 16) * dt; this.bump += this.bumpV * dt;
+    this.wheelAngle += (this.st.v - this.back) * dt / WHEEL.radius; this.bumpV += (-this.bump * 260 - this.bumpV * 16) * dt; this.bump += this.bumpV * dt;
     // a foot goes down on the inside of the turn, else on the left, where the kerb is
     const slow = this.st.v < 1.3, s = Math.abs(input.steer) > 0.3 ? Math.sign(input.steer) : this.foot > 0.5 && this.loose ? 1 : -1; this.foot = follow(this.foot, slow ? s : 0, slow ? 5 : 7, dt); if (Math.abs(this.foot) < 1e-4) this.foot = 0;
     this.gaze = follow(this.gaze, this.loose ? clamp(this.bend * TURN.radius * 0.75 + input.steer * 0.25, -1, 1) * 0.5 : 0, 3.2, dt);

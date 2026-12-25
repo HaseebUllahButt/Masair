@@ -1,6 +1,6 @@
 # The rider's bike: Honda CD 70
 
-Files: `src/models/cd70hero.js` (bike and rider), `src/models/cd70art.js` (stickers, meter, plate; all drawn by us), `src/audio/engine.js` and the horn in `src/audio/mix.js` (sound), `src/models/dev/bike.*` (studio for pictures).
+Files: `src/models/hero.js` passes on `src/models/cd70hero.js` (bike and rider), `src/models/cd70art.js` (stickers, meter, plate; all drawn by us), `src/audio/engine.js` and the horn in `src/audio/mix.js` (sound), `src/models/dev/bike.*` (studio for pictures).
 
 ## Facts
 | Thing | Value | From |
@@ -51,3 +51,14 @@ Numbers only, no recordings in the game. Share of the sound in each band, in per
 | Game, idle | 22 | 67 | 8 | 1 | 1 | 0 | 0 |
 
 The real numbers hold the wind and the microphone of the video too. The horn's pitch (418 Hz) is a guess.
+
+## Cost
+Bike and rider: 9 draws and 37,000 triangles (the old bike: 10 draws and 33,900). One picture of 1024 x 1024.
+
+## View from the saddle
+Eye 1.42 m high and 0.50 m behind the middle of the bike, looking 12 degrees down, 64 degrees wide. It copies the ride video: the bar is wide, the tank fills about a seventh of the picture, the road is free. The eye is further back than a real head, so that the whole bar shows.
+
+## Checks
+- `node src/models/dev/bike.mjs --views=photo::bare,front,cockpit`: studio pictures. Colours: `photo:black`, `photo:blue`.
+- `node src/models/dev/ingame.mjs --live --at=north:900,north:900:side`: the bike in the game. `--bare` leaves the city out.
+- `node tools/crash_fuzz.mjs`: 40 falls with the new contact points, no faults.

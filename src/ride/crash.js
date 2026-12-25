@@ -1,6 +1,7 @@
 // Every touch and fall of the ride. Light touches kick the bars and you ride them out. A hard hit throws
 // bike and rider as real bodies (rider_body.js) against the drawn shapes (solids.js), the camera leaves the
 // rider's eyes into slow motion, and after about three seconds the ride goes on from the same place.
+import { WHEEL } from '../models/hero.js';
 import * as THREE from 'three';
 import { clamp, smoothstep } from './handling.js';
 import { World, Solid, nearest } from './solids.js';
@@ -104,7 +105,7 @@ export class Crash {
     if (type === 'thrown') { v.addScaledVector(h.n, h.vn * 1.25 + 0.5); u.addScaledVector(h.n, h.vn * 0.8 + 0.4); u.y += clamp(0.9 + h.vn * 0.14, 1, 2.4); v.y += 0.5; w.addScaledVector(f, away * (2.2 + h.vn * 0.18)); w.y += h.side * (h.part === 'rear' ? -1 : 1) * 1.1; hold = 0.1; }
     if (type === 'lowside') { v.addScaledVector(h.n, h.n.y ? 0 : h.vn * 1.2); u.addScaledVector(h.n, h.n.y ? 0 : h.vn * 1.1); w.addScaledVector(f, away * (3.2 + Math.max(0, -away * r.leanTotal) * 5)); w.y += away * -(1.1 + Math.max(0, -away * r.st.heading) * 3); hold = 0.3; if (h.n.y === 0) { r.st.lean = r.cornerLean = r.wob = 0; if (!r.loose) r.st.heading *= 0.3; r.shove(h.n.x * 0.12, h.n.z * 0.12); /* the kerb has stood the bike up */ } }
     seat(this.sim, this.matrix(), v, w, u); for (const g of this.sim.grips) g.until = hold * (g === this.sim.grips[0] ? 1 : 0.8); this.sim.slip = type === 'lowside' ? 0.75 : type === 'thrown' ? 0.3 : 0; if (Math.hypot(r.pos.x - this.standAt.x, r.pos.z - this.standAt.z) > 12) { this.stand = this.world.standing(r.pos, 45); this.standAt.copy(r.pos); }
-    Object.assign(this, { falling: true, phase: 'fall', type, T: 0, simT: 0, scale: 1, scrape: 0, slide: 0, spin: r.wheelAngle, spinV: r.v / 0.305, fork: 0, forkTo: (Math.random() < 0.5 ? -1 : 1) * 0.5, last: { ...h, type }, shown: false, done: false, noise: 0 }); this.count.fall++;
+    Object.assign(this, { falling: true, phase: 'fall', type, T: 0, simT: 0, scale: 1, scrape: 0, slide: 0, spin: r.wheelAngle, spinV: r.v / WHEEL.radius, fork: 0, forkTo: (Math.random() < 0.5 ? -1 : 1) * 0.5, last: { ...h, type }, shown: false, done: false, noise: 0 }); this.count.fall++;
     this.fx.spark(h.at, h.t.clone().multiplyScalar(0.4), h.n, 24 + h.vn * 2 | 0, 1); for (let i = 0; i < 4; i++) this.fx.puff(h.at, h.t, 0.4, 0.3); this.sound?.crash?.(type, clamp((h.vn + h.vt * 0.2) / 14, 0.3, 1)); this.traffic.bump?.(); this.traffic.onBump?.(h.car); if (h.car) this.traffic.struck(h.car, h.n, clamp(h.vn / 9, 0.35, 1.3), true);
     r.throttle = 0; r.st.shake = 1; this.film(vel, h);
   }
