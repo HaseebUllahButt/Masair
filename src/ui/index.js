@@ -13,15 +13,21 @@ export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, change
   let playing = false, busy = false, label = 'Ride';
 
   // ---- sound: soft behind a screen, silent when the page is away, for example in a call ----
-  const volume = () => audio.setMaster(get('pindi-sound', 'on') !== 'on' || document.hidden || menu.open ? 0 : 1);
-  const wake = () => audio.start().then(volume).catch(e => console.warn('sound', e));
+  const loud = () => get('pindi-sound', 'on') === 'on', volume = () => audio.setMaster(!loud() || document.hidden || menu.open ? 0 : 1);
+  // silent from the start: the sound files stay where they are until the sound is wanted
+  const wake = () => { if (loud()) audio.start().then(volume).catch(e => console.warn('sound', e)); };
+  /** the key M, the speaker mark and the setting all come here */
+  let quiet = 0; function sound(on) {
+    put('pindi-sound', on ? 'on' : 'off'); if (playing) { wake(); $('note').textContent = on ? 'Sound on' : 'Silent'; $('note').classList.add('on'); quiet = 1; } volume(); menu.paint();
+  }
+  $('soundBtn').onclick = () => sound(!loud());
 
   const view = () => { rig.mode = rig.mode === 'fp' ? 'chase' : 'fp'; bike.setMode?.(rig.mode); rig.sync(true); };
   const night = () => { ctx.time.toggle(); put('pindi-time', ctx.time.id); menu.paint(); };
   const input = new Input({ view, night, pause: () => pause(), horn: on => audio.horn(on), look: (x, y) => rig.glance?.(x, y), used: what => hints.used(what) });
   const tilt = on => input.useTilt(on);
   const loading = () => { busy = true; $('start').classList.remove('ready'); $('ride').disabled = true; $('ride').textContent = 'Loading'; changeStart?.(); };
-  const menu = createMenu(ctx, { ride, rig, camera, traffic, quality, phone, loading, api: { volume, tilt } });
+  const menu = createMenu(ctx, { ride, rig, camera, traffic, quality, phone, loading, api: { sound, tilt } });
 
   // ---- full screen and sideways: asked for with the tap on Ride, and fine without ----
   let full = false;
@@ -46,8 +52,8 @@ export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, change
   mark.onclick = () => pause();
 
   // ---- riding and not riding ----
-  function ride_() { playing = true; input.go(); input.zero = null; rig.pause(); root.classList.add('riding'); $('touch').classList.add('on'); hints.start(); near(); menu.gone(); volume(); }
-  function away(then) { if (camera.leaving) return; menu.leave(); input.ready(); $('touch').classList.add('on'); // thumbs may land in the dark moment
+  function ride_() { playing = true; input.go(); input.zero = null; rig.pause(); root.classList.remove('still'); root.classList.add('riding'); $('touch').classList.add('on'); hints.start(); near(); menu.gone(); volume(); }
+  function away(then) { if (camera.leaving) return; menu.leave(); root.classList.remove('still'); input.ready(); $('touch').classList.add('on'); // thumbs may land in the dark moment
     camera.close(() => { ride_(); then?.(); if (document.hidden) pause(); }); }
   function go() {
     if (busy || menu.open !== 'start') return; wake(); audio.zone('city'); widen(); guard();
@@ -55,13 +61,14 @@ export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, change
   }
   function on() { if (menu.open !== 'pause') return; wake(); widen(); guard(); away(); }
   function pause() {
-    if (!playing) return; playing = false; input.stop(); rig.pause(); root.classList.remove('riding'); $('touch').classList.remove('on'); mark.classList.remove('on'); seen = 0; hints.stop(); ctx.hud?.hide?.();
+    if (!playing) return; playing = false; input.stop(); rig.pause(); root.classList.remove('riding'); root.classList.add('still'); $('note').classList.remove('on'); $('touch').classList.remove('on'); mark.classList.remove('on'); seen = 0; hints.stop(); ctx.hud?.hide?.();
     camera.show(['bike', 'street']); menu.enter('pause'); volume();
   }
   $('ride').onclick = go; $('resume').onclick = on;
   addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Escape' || e.code === 'KeyP') { if (playing) pause(); else if (!menu.back() && menu.open === 'pause') on(); }
+    else if (e.code === 'KeyM') sound(!loud());
     else if (!playing && e.code === 'KeyN') night();
     else if (!playing && e.code === 'Enter' && !(e.target instanceof HTMLElement && e.target.closest('button,a'))) { if (menu.open === 'start') go(); else on(); }
   });
@@ -78,11 +85,11 @@ export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, change
   return {
     menu, input, camera, phone, get playing() { return playing; }, pause, go,
     /** the first screen. name: another word on the button, for example after a restart in mid ride */
-    start(name = 'Ride') { label = name; camera.show(['street', 'bike', 'back']); this.ready(); menu.enter('start'); },
+    start(name = 'Ride') { label = name; camera.show(['street', 'bike', 'back']); root.classList.add('still'); this.ready(); menu.enter('start'); },
     ready() { busy = false; menu.paint(); $('start').classList.add('ready'); $('ride').textContent = label; $('ride').disabled = false; if (menu.open === 'start' && !menu.page) $('ride').focus({ preventScroll: true }); },
     /** tests ride without a screen */
     bench() { playing = true; root.classList.add('riding'); },
     read: dt => input.read(dt, ride),
-    update(dt) { camera.update(dt); if (playing) { hints.update(dt, ride.v, ride.v > LIFT.from + 0.2 && ride.v < LIFT.to - 0.6 && Math.abs(ride.leanTotal) < 0.25); if (seen > 0 && (seen -= dt) <= 0) mark.classList.remove('on'); } else if (menu.open) pad(); },
+    update(dt) { camera.update(dt); if (playing) { hints.update(dt, ride.v, ride.v > LIFT.from + 0.2 && ride.v < LIFT.to - 0.6 && Math.abs(ride.leanTotal) < 0.25); if (seen > 0 && (seen -= dt) <= 0) mark.classList.remove('on'); if (quiet > 0 && (quiet -= dt) <= 0) $('note').classList.remove('on'); } else if (menu.open) pad(); },
   };
 }

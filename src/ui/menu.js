@@ -15,7 +15,7 @@ export function createMenu(ctx, { ride, rig, camera, traffic, quality, phone, ap
     place: { name: 'Start', opts: [['city', 'Saddar'], ['lake', 'Rawal Lake']], now: () => near(ride, 'south', 4395) ? 'lake' : near(ride, 'north', 160) ? 'city' : '', // neither, after a reload half way
       set: v => { loading(); const lake = v === 'lake'; ride.go(ride.route.toLoop(lake ? 'south' : 'north', lake ? 4395 : 160), lake ? -3.4 : -4); ride.v = 0; rig.sync(true); traffic?.reset?.(); camera.moved(); } },
     time: { name: 'Time', opts: [['golden', 'Golden hour'], ['night', 'Night']], now: () => ctx.time.id, set: v => { put('pindi-time', v); ctx.time.set(v); } },
-    sound: { name: 'Sound', opts: [['on', 'On'], ['off', 'Off']], now: () => get('pindi-sound', 'on'), set: v => { put('pindi-sound', v); api.volume(); } },
+    sound: { name: 'Sound', opts: [['on', 'On'], ['off', 'Off']], now: () => get('pindi-sound', 'on'), set: v => api.sound(v === 'on') },
     traffic: { name: 'Traffic', opts: [['quiet', 'Quiet'], ['normal', 'Normal'], ['rush', 'Rush']], now: () => get('pindi-traffic', phone ? 'quiet' : 'normal'), set: v => { put('pindi-traffic', v); traffic?.setLevel?.(v); } },
     falls: { name: 'Crashes', opts: [['full', 'Real'], ['gentle', 'Gentle']], now: () => get('pindi-falls', 'full'), set: v => { put('pindi-falls', v === 'gentle' ? v : null); if (ride.crash) ride.crash.full = v === 'full'; } },
     view: { name: 'View', opts: [['fp', 'From the bike'], ['chase', 'From behind']], now: () => rig.mode === 'fp' ? 'fp' : 'chase', set: v => { rig.mode = v; rig.sync(true); } },
@@ -35,7 +35,7 @@ export function createMenu(ctx, { ride, rig, camera, traffic, quality, phone, ap
   const say = t => { note = t; };
   /** page: null, 'settings' or a group. focus: a [data-id] to stand on */
   function show(p, focus) {
-    if (!open) return; const box = panel(), was = page; page = p; veil().classList.toggle('deep', !!p); veil().classList.toggle('dark', p === 'settings'); box.replaceChildren();
+    if (!open) return; const box = panel(), was = page; page = p; veil().classList.toggle('deep', !!p); veil().classList.toggle('dark', p === 'settings'); veil().scrollTop = 0; box.replaceChildren();
     if (p === 'settings') {
       const list = el('div', 'list'); for (const g of settings(open)) {
         const b = el('button', 'set'); b.dataset.id = g; b.append(el('span', '', G[g].name), el('b', '', text(g))); const two = G[g].opts.length === 2;
@@ -59,9 +59,10 @@ export function createMenu(ctx, { ride, rig, camera, traffic, quality, phone, ap
   function paint() {
     for (const b of document.querySelectorAll('.set')) b.lastChild.textContent = text(b.dataset.id);
     for (const b of document.querySelectorAll('.now')) b.textContent = b.dataset.id === 'place' ? text('place') + ',' : text(b.dataset.id).toLowerCase();
+    $('soundBtn').setAttribute('aria-pressed', String(G.sound.now() === 'on'));
     const n = page === 'settings' && panel()?.querySelector('.line'); if (n) n.textContent = note;
   }
-  const buttons = () => [...veil().querySelectorAll('button')].filter(b => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden');
+  const buttons = () => [...veil().querySelectorAll('button'), $('soundBtn')].filter(b => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden');
   /** a quiet focus: the ring shows only for people who use keys (html.keys) */
   function stand(id) { const b = (id && veil().querySelector(`[data-id="${id}"]`)) || (page ? panel().querySelector('button') : $(open === 'start' ? 'ride' : 'resume')); b?.focus({ preventScroll: true }); }
   function step(d) { const all = buttons(), i = all.indexOf(document.activeElement); all[(i + d + all.length) % all.length]?.focus(); }
