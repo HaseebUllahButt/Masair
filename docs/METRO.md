@@ -82,3 +82,18 @@ The 16 short ranges in `src/models/median-placement.js` are estimates. They allo
 The worker selects 256 m sections with `ctx.include`. It receives three levels of detail. The head repeats as instances within each span. Variable height shafts stay in the deck batch so the crash system can read them. The model viewer and the full clearance test use full detail without the worker. The concrete uses the shared Poly Haven material from the model kit. Existing light tubes remain 2.3 m from the centre line. The lifts and escalators are static.
 
 The new poster colours, joint locations, cladding, roof curves, lift boxes and planting are estimates. Keep the source photos and the comparison pairs in `shots/lead/r4/metro/` out of git.
+
+## Second comparison pass
+
+The local files in `shots/lead/r4/metro/` use the prefixes `second-` for pairs and `overlay-` for half-opacity comparisons. I matched the road side, vanishing point and visible edges by eye. I did not find lens metadata. These camera settings are estimates. The screenshots use the low preset and nearby Metro sections. I cropped the wide game frame to the aspect ratio of each press photo.
+
+| Subject | North m | Right of lane group centre m | Eye height m | Vertical angle of view |
+| --- | ---: | ---: | ---: | ---: |
+| Bank Road bridge | 312 | 2.3 | 1.53 | 60° |
+| Pots | 389 | 4.44 | 1.55 | 51° |
+| Deck, frame t022 | 395.5 | 4.1 | 1.55 | 56° |
+| Open head | 542 | 1.4 | 1.56 | 56° |
+| Sixth Road | 6435 | -5 | 1.8 | 24° |
+| Shamsabad | 7010 | 1 | 1.6 | 37° |
+
+At the top of the 960-pixel deck view, the left edge lies about 35 pixels to the right of the film edge. The beam seam and first column align more closely. The kerb angle and pot spacing differ. The press views show the same structures from the same side, with larger differences in perspective. The Sixth Road reference shows the station during repairs. The game shows complete glass and a lift.

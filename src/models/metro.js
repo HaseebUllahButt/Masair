@@ -278,7 +278,7 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
         const u=edges[last],v=edges[i];
         const strip=(l,r,L,R,h,col)=>k.quad(u(l,h),v(L,h),v(R,h),u(r,h),col,'concrete');
         strip(-4.6,a,-4.6,b,-1.46,0xcfc8b8);
-        strip(4.6,a,4.6,b,-.19,0xb9b2a1);
+        if(lod<2)strip(4.6,a,4.6,b,-.19,0xb9b2a1);
         for(const side of [-1,1]){
           const x=side<0?-4.6:a,y=side<0?-4.6:b;
           k.quad(u(x,-1.46),v(y,-1.46),v(y,-.19),u(x,-.19),warm,'concrete');
