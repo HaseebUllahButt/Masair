@@ -63,8 +63,9 @@ const sharing = {
   name: 'shared-shaders', transform: { filter: { id: /three[\\/]build[\\/]three\.module\.js/ }, handler(code) {
     for (const [a, b] of [
       ['customProgramCacheKey: material.customProgramCacheKey()\n\n\t\t};', "$&\n\t\tif ( typeof material.tune === 'function' ) { const was = { ...parameters }; material.tune( parameters, object ); parameters.was = was; }"],
-      ['const program = setProgram( camera, scene, geometry, material, object );', '$&\n\t\t\t_this.many?.( program, object.isInstancedMesh ? object : null, textures );'],
+      ['const program = setProgram( camera, scene, geometry, material, object );', '$&\n\t\t\t_this.many?.( program, object, textures );'],
       ['renderer.renderInstances( drawStart, drawCount, object.count );', '$& _this.many?.( program, null );'],
+      ["'attribute vec2 uv;',", "parameters.wide ? 'attribute vec4 uv;' : 'attribute vec2 uv;',"],
       ['function updateCommonMaterialProperties( material, parameters ) {', '$&\n\t\t\tparameters = parameters.was ?? parameters;'],
     ]) { if (code.split(a).length !== 2) throw new Error('three.js changed, look at the plugin shared-shaders: ' + a); code = code.replace(a, () => b.replace('$&', a)); }
     return { code, map: null };
