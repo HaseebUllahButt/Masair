@@ -59,7 +59,8 @@ node tools/map/check.mjs
 ```
 
 The first command rounds the reference heights in `terrain.bin` to 5 mm and fits the edges of both fine grids to them.
-It writes the same heights to `height.bin` as differences along each row, with the low bytes first.
+It writes these heights to `height.bin` as differences along each row, with the low bytes first.
+Only the land within 64 m of a piece of the map is right in that file. The far hills at the lake come in `height_lake.bin`, together with the lake.
 It also copies the bus stops to `bus.json`. The page shares its map with both workers.
 The check compares every decoded height with the reference. It also checks the grid edges and the list of stops.
 

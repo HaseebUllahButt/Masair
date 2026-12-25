@@ -12,6 +12,7 @@ import { PLACED, STRIPS } from './known.js';
 import { SPOTS } from '../landmarks/index.js';
 import { PlaceFrame, mat, L } from './placekit.js';
 import { buildRoute } from '../core/route.js';
+import { keeper } from '../core/kept.js';
 import { Roads, ROUTE } from './roads.js';
 
 let stops, shops, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
@@ -50,10 +51,10 @@ const middle = (id, S) => id.split('_').map(v => (+v + .5) * S), dist = (id, p) 
 /** plans the road round one place and adds the inner part to the city. What already stands there stays */
 let parts = null; const blocks = new Map();
 async function window_({ x, z, r }) {
-  await ready; parts ??= { cells: new Map() }; world = parts; const w = await planned({ x, z, r: r + MARGIN }, PLACED); parts.spots ??= w.spots; const cells = [], chunks_ = [], fresh = new Map();
+  await ready; const t = performance.now(); parts ??= { cells: new Map() }; world = parts; const w = await planned({ x, z, r: r + MARGIN }, PLACED); parts.spots ??= w.spots; const cells = [], chunks_ = [], fresh = new Map();
   for (const [id, c] of w.cells) { const [a, b] = middle(id, CELL); if (Math.hypot(a - x, b - z) > r || parts.cells.has(id)) continue; parts.cells.set(id, c); fresh.set(id, c); cells.push(id); }
   for (const { id, d } of w.data) { const [a, b] = middle(id, chunkSize); if (blocks.has(id) || Math.hypot(Math.abs(a - x) + chunkSize / 2, Math.abs(b - z) + chunkSize / 2) > r + MARGIN - 40) continue; blocks.set(id, d.buildings); if (w.behind[id]) (parts.behind ??= {})[id] = w.behind[id]; chunks_.push(id); }
-  return { cells, chunks: chunks_, strips: STRIPS, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh) }; 
+  return { cells, chunks: chunks_, strips: STRIPS, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh), cost: performance.now() - t }; 
 }
 
 async function cell(id, lod) {
@@ -79,10 +80,14 @@ function hang(cells) { const by = new Map(); for (const [id, c] of cells) { if (
 async function plan() { const t = performance.now(), w = await layout(PLACED); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, strips: STRIPS, landmarks: w.landmarks, spots: w.spots, took: performance.now() - t }; }
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
 export const planWindow = window_, world_ = () => parts.cells, inspect = async () => ({ ...(await layout()), strips, net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, SPECIES });
+// The blocks of the first place stay in the browser for the next start (q.keep). When the plan itself came from there,
+// it is made later, as soon as a block is asked for that nobody kept.
+const kept = keeper('city'), named = q => `${low ? 'low ' : ''}${q.kind} ${q.id ?? [q.x, q.z, q.r].map(v => v.toFixed(2))} ${q.lod ?? ''}`; let owed = null;
 let line = Promise.resolve();
 globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; low = !!q.low; here(); return; }
   if (q.kind === 'trees') { const shapes = allTrees(); postMessage({ key: q.key, shapes }, shapes.flat().flatMap(g => Object.values(g).filter(a => a?.buffer).map(a => a.buffer))); return; } // needs no map: done while the map is on its way
   line = line.then(async () => {
-  await ready; const t = performance.now(), o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); const move = [];
-  if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer, o.people.buffer); postMessage({ key: q.key, ms: performance.now() - t, ...o }, move);
+  const t = performance.now(); let o = q.keep ? await kept.get(named(q), q.keep) : null; if (o && q.kind === 'window') owed = q;
+  if (!o) { await ready; if (owed) { const w = owed; owed = null; await window_(w); } o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); if (q.keep) await kept.put(named(q), o, q.keep); } const move = [];
+  if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer, o.people.buffer); postMessage({ ...o, key: q.key, ms: performance.now() - t }, move);
 }).catch(e => postMessage({ key: q.key, error: String(e.stack ?? e) })); };

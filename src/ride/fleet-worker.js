@@ -5,7 +5,7 @@ import { MODELS } from '../models/index.js'
 import { KINDS } from './drivers.js'
 import { Shape } from './solids.js'
 import { fleetModels, prepareKind } from './fleet.js'
-import { readKept, keep, clearKept } from './fleet-store.js'
+import { hasKept, readKept, keep, clearKept } from './fleet-store.js'
 
 // The name of a built worker holds a sum of its contents: another build never finds what this one kept.
 const build = /-([\w-]{8})\.js/.exec(self.location?.href ?? '')?.[1]
@@ -31,28 +31,35 @@ function buffers(cars){
   return move
 }
 
+// Half of all vehicles in the city are of these kinds, and most parked ones. The start waits for them only.
+const FIRST=['cd70','cg125','auto','mehran','alto','corolla','cultus','bolan']
+
 /** part 0 looks first for what an earlier start kept. of: how many workers share the list */
 onmessage=async({data})=>{
   const {part=0,of=1}=data??{}
   if(part===0){
-    const kept=await readKept(build)
-    if(kept){ postMessage({kept:true,cars:kept},buffers(kept)); return }
+    if(await hasKept(build)) try{
+      for(const group of ['first','rest']){ const cars=await readKept(build,group); postMessage({kept:true,group,cars},buffers(cars)) }
+      return
+    }catch{ /* build them */ }
     await clearKept(build)
     postMessage({missing:true})
   }
-  const cars=[], models=fleetModels(Object.keys(KINDS),MODELS)
-  for(let at=part;at<models.length;at+=of){
-    const {id,key,model,sameShape}=models[at], kind=prepareKind(model,id), none=[]
-    kind.key=key
-    for(const form of [kind.near,kind.mid,kind.far]){
-      form.body=pack(form.body,none)
-      form.glass=pack(form.glass,none)
+  const all=fleetModels(Object.keys(KINDS),MODELS).map((m,at)=>({...m,at})), early=m=>m.key===m.id&&FIRST.includes(m.id), wait=[]
+  for(const group of ['first','rest']){
+    const cars=[], models=all.filter(m=>early(m)===(group==='first'))
+    for(let i=part;i<models.length;i+=of){
+      const {id,key,model,sameShape,at}=models[i], kind=prepareKind(model,id), none=[]
+      kind.key=key
+      for(const form of [kind.near,kind.mid,kind.far]){
+        form.body=pack(form.body,none)
+        form.glass=pack(form.glass,none)
+      }
+      cars.push({at,kind,shape:sameShape ? null : new Shape(model.build(),{floor:true})})
     }
-    cars.push({at,kind,shape:sameShape ? null : new Shape(model.build(),{floor:true})})
-    postMessage({one:true,total:models.length})
+    wait.push((await keep(build,group,part,of,cars)).saved)
+    postMessage({group,cars},buffers(cars))
   }
-  const {saved}=await keep(build,part,of,cars)
-  postMessage({cars},buffers(cars))
-  await saved
+  await Promise.all(wait)
   postMessage({saved:true})
 }

@@ -1,6 +1,6 @@
 import {open,base,args} from './browser.mjs'
 const [w,h]=(args.size||'844x390').split('x').map(Number)
-const {browser,page,errors}=await open({w,h,mobile:w<1000})
+const {browser,page,errors}=await open({w,h,mobile:w<1000,first:true})
 const snap=stage=>page.screenshot({path:args.bar+'/'+w+'x'+h+'-'+stage+'.png',scale:'css'})
 try{
  const c=await page.context().newCDPSession(page)

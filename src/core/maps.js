@@ -1,4 +1,5 @@
 import {routeSamples} from './route.js';
+import { FORMAT, SMALL, unpack as unpackLists } from './small.js';
 // Loads files from public/map/ once each. A stand-in road is used only if the map is missing.
 const cache = new Map();
 const root = import.meta.env?.BASE_URL ?? '/';
@@ -47,9 +48,12 @@ async function get(path, kind = 'json') {
   return kind === 'json' ? r.json() : r.arrayBuffer();
 }
 
+// a built game has the long lists as small files too (small.js); the text stays beside them for the tools
+const list = name => typeof __FILES__ !== 'undefined' && SMALL.includes(name) ? get(`${name}.${FORMAT}.bin`, 'bin').then(unpackLists).catch(() => get(name + '.json')) : get(name + '.json');
+
 /** loadMap('index' | 'route' | 'metro' | 'terrain' | 'chunks/cx_cz'). terrain comes with .data and .height(x, z). */
 export function loadMap(name) {
-  if (!cache.has(name)) cache.set(name, (remote ? shared(name) : name === 'terrain' ? terrain() : get(name + '.json')).catch(e => {
+  if (!cache.has(name)) cache.set(name, (remote ? shared(name) : name === 'terrain' ? terrain() : list(name)).catch(e => {
     globalThis.rideLoad?.fail();
     if (name.startsWith('chunks/')) return { roads: [], buildings: [], areas: [], points: [] };
     const s = standIn(name); if (s) { console.warn('stand-in map used for', name); return s; }
@@ -71,11 +75,23 @@ export function unpack(meta, buf) {
   }
   return data
 }
-async function terrain() {
-  const [meta, buf, f] = await Promise.all([get('terrain.json'),get('height.bin','bin'),get('terrain_fine.bin','bin')])
-  meta.fine=meta.fine?.map(p=>({...p,data:new Float32Array(f,p.at*4,p.nx*p.nz)}))
-  return withHeight({...meta,data:unpack(meta,buf)})
+/** the small pieces with a point every 2 m. Their edge is not in the file: it lies exactly on the wide grid */
+export function unpackFine(meta,buf,data) {
+  const wide=withHeight({...meta,fine:[],data}); let at=0
+  return meta.fine?.map(p=>{
+    const {x0,z0,step,nx,nz}=p, d=unpack(p,buf.slice(at,at+=4+2*nx*nz))
+    for(let j=0;j<nz;j++)for(let i=0;i<nx;i+=j&&j<nz-1&&!i?nx-1:1)d[j*nx+i]=wide.height(x0+i*step,z0+j*step)
+    return {...p,data:d}
+  })
 }
+async function terrain() {
+  const [meta, buf, f] = await Promise.all([get('terrain.json'),get('height.bin','bin'),get('fine.bin','bin')]), data=unpack(meta,buf)
+  return withHeight({...meta,data,fine:unpackFine(meta,f,data)})
+}
+/** the lake shows hills far from the road: their heights come with it, and only on the page */
+let lake; export const lakeLand = T => lake ??= (async () => {
+  if (!T.lake) return; const { i, j, nx, nz } = T.lake, d = unpack({ nx, nz }, await get('height_lake.bin', 'bin')); for (let z = 0; z < nz; z++) T.data.set(d.subarray(z * nx, z * nx + nx), (j + z) * T.nx + i);
+})();
 export function withHeight(t) {
   const { x0, z0, step, nx, nz, data } = t, fine = (t.fine ?? []).map(withHeight); // small pieces with more detail lie over the wide grid
   t.height = (x, z) => {

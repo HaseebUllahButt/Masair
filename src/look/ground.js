@@ -3,7 +3,7 @@
 import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
-import { picture, repeated, stack } from '../core/pictures.js';
+import { picture, repeated, stack, coming } from '../core/pictures.js';
 import { twoVersions } from './shared.js';
 
 const NOISE = /* glsl */`float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`;
@@ -114,13 +114,13 @@ const TILES = /* glsl */`
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
   const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
-  const one = (name, srgb) => repeated(path(name), ctx.renderer, srgb, an), four = async (end, srgb, looks = an) => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, looks, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; };
-  const [asp, aspN, wear, lay, layN] = await Promise.all([one('asphalt', true), one('asphalt_nr'), one('wear'), four('', true), four('_nr', false, Math.min(an, 2))]);
+  const one = (name, srgb) => coming(repeated(path(name), ctx.renderer, srgb, an)), four = (end, srgb, looks = an) => coming((async () => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, looks, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; })());
+  const maps = [one('asphalt', true), one('asphalt_nr'), one('wear'), four('', true), four('_nr', false, Math.min(an, 2))], [asp, aspN, wear, lay, layN] = maps;
 
   const lite = false; // to try on phones: one look at the asphalt. Not looked at yet
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
   forPieces(road).onBeforeCompile = s => { withPieces(s);
-    Object.assign(s.uniforms, { tA: { value: asp }, tN: { value: aspN }, tW: { value: wear } }, direct.on ? shine : {});
+    Object.assign(s.uniforms, { tA: asp, tN: aspN, tW: wear }, direct.on ? shine : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vInfo = vec3( aInfo.xy, 0.0 ); vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
@@ -212,7 +212,7 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
   // The tiled walls of the underpass are half of this shader, and few pieces have them: these get a version of their own
   const ground = tiles => { const hard = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }); hard.name = 'hard'; hard.customProgramCacheKey = () => tiles ? 'ground tiles' : 'ground'; hard.last = 0.6;
   forPieces(hard).onBeforeCompile = s => { withPieces(s);
-    Object.assign(s.uniforms, { tL: { value: lay }, tLN: { value: layN }, tW: { value: wear } });
+    Object.assign(s.uniforms, { tL: lay, tLN: layN, tW: wear });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0; vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
@@ -276,8 +276,9 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
   };
     return twoVersions(hard); };
   const hard = ground(false), tiled = hard.tiled = ground(true); road.last = 0.5; // land and road are drawn after the houses and the traffic that hide most of them
-  road.tiny = hard.tiny = tiled.tiny = 'SKY'; twoVersions(road); ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled; ctx.materials.wear = wear;
+  road.tiny = hard.tiny = tiled.tiny = 'SKY'; twoVersions(road); ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled;
   { const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const m = new THREE.Mesh(g, tiled); m.name = 'tiles to come'; m.visible = false; ctx.scene.add(m); } // so that versions.js makes the shader of the tiles before the rider gets there
+  for (const m of [road, hard]) ctx.shaders?.soon(m); await Promise.all(maps.map(u => u.ready)); // the shaders are made while the pictures come
   return { road, hard };
 }
 

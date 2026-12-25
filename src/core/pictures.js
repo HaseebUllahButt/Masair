@@ -25,3 +25,6 @@ export async function stack(size, layers, renderer, srgb, aniso, draw) {
   const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); renderer.state.unbindTexture(); // once at the end. A change of three's own two switches would start a new picture
   t.image.data = null; return t; // the card has it now
 }
+
+/** the uniform comes back at once, so that its shader can be made during the download; the picture is there after await u.ready */
+export function coming(picture) { const u = { value: null }; u.ready = picture.then(t => { u.value = t; }); return u; }

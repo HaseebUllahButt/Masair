@@ -18,7 +18,8 @@ export class Steam {
         vAt = position.xy * 2.0; vShift = turn; vA = smoothstep( 0.0, 0.18, life ) * ( 1.0 - life ) * smoothstep( 1.4, 3.0, away ) * ( 1.0 - smoothstep( 46.0, 58.0, away ) );`);
       s.fragmentShader = 'uniform float time; varying vec2 vAt; varying float vA, vShift;\n' + s.fragmentShader.replace('#include <map_fragment>', `
         vec2 q = vAt + 0.22 * vec2( sin( vAt.y * 4.0 + vShift + time * 0.8 ), sin( vAt.x * 5.0 + vShift * 1.7 - time * 0.6 ) );
-        diffuseColor = vec4( mix( vec3( 0.78, 0.77, 0.75 ), vec3( 0.34, 0.33, 0.31 ), night ), 0.5 * vA * ( 1.0 - smoothstep( 0.1, 1.0, length( q ) ) ) );`); };
+        float rim = length( q ), edge = smoothstep( 0.1, 0.6, rim ); // white in the middle, a darker warm edge: so it shows before a pale wall
+        diffuseColor = vec4( mix( mix( vec3( 0.62, 0.60, 0.57 ), vec3( 0.24, 0.195, 0.15 ), edge ), mix( vec3( 0.20, 0.19, 0.18 ), vec3( 0.045, 0.035, 0.025 ), edge ), night ), mix( 0.72, 0.85, night ) * vA * ( 1.0 - smoothstep( 0.42, 1.0, rim ) ) );`); };
     const o = this.mesh = new THREE.Mesh(g, m); o.name = 'steam'; o.frustumCulled = false; o.castShadow = o.receiveShadow = false; o.userData.lod = 1; o.matrixAutoUpdate = false; o.renderOrder = 5; o.visible = at.length > 0; group.add(o);
   }
   /** once in each picture; p = the rider */

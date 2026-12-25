@@ -70,7 +70,7 @@ async function move({dir,s,paired,yaw,lat}) {
     ride.go(metre,lat)
     ride.v = 0
     rig.sync(true)
-    if (!await game.settle()) throw Error('Scenery timeout at '+dir+' '+s)
+    if (!await game.settle()) throw Error('Scenery timeout at '+dir+' '+s+', missing: '+(game.ground.ready()?'':'road or land, ')+(game.city?.lacks?.(ride.pos,420)||'near houses, a landmark or a place in full detail'))
     rig.sync(true)
     if (traffic?.drivers?.kinds.length) traffic.warp(4)
     game.lastMetre = metre

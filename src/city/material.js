@@ -1,7 +1,7 @@
 // The one material that draws the whole city: a stack of wall textures, the sign sheet, baked shade, soft glow.
 import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
-import { picture, stack } from '../core/pictures.js';
+import { picture, stack, coming } from '../core/pictures.js';
 import { twoVersions } from '../look/shared.js';
 
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
@@ -21,9 +21,9 @@ function inks(rects) {
 }
 
 export async function cityMaterial(ctx) {
-  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], dir = low ? 'low/' : 'city/'; // 384 keeps the city under 200 MB on high; phones load small sheets
-  const [walls, bumps, letters, marks, boards, sheet] = await Promise.all([cut(dir + 'walls_c', size, true, ctx.renderer), cut(dir + 'walls_n', 256, false, ctx.renderer), flat(dir + 'letters', ctx.renderer), flat(dir + 'marks', ctx.renderer), flat(dir + 'boards', ctx.renderer, true), fetch(root + 'city/sheet.json').then(r => r.json())]);
-  const u = { uWalls: { value: walls }, uBumps: { value: bumps }, uLetters: { value: letters }, uMarks: { value: marks }, uBoards: { value: boards }, uInks: { value: inks(sheet.rects) }, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
+  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], dir = low ? 'low/' : 'city/', R = ctx.renderer; // 384 keeps the city under 200 MB on high; phones load small sheets
+  const maps = [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'letters', R), flat(dir + 'marks', R), flat(dir + 'boards', R, true)].map(coming), [walls, bumps, letters, marks, boards] = maps, colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(s.rects); });
+  const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: colours, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   forPieces(m).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, u);
@@ -47,7 +47,7 @@ export async function cityMaterial(ctx) {
         if ( sign_ ) { bumpN = vec3( 0.5, 0.5, 0.42 ); // only the picture that is needed is read
           if ( vB.y > 1.5 ) baseC = texture( uBoards, vA.xy ).rgb;
           else { // half a pixel of softness on each side of an edge, at any distance. The sheet is 4096 wide and counts 8 texels from out to in
-            float soft = clamp( 320.0 * sqrt( length( dFdx( vA.xy ) ) * length( dFdy( vA.xy ) ) ), 0.03, 0.5 ), f = smoothstep( 0.5 - soft, 0.5 + soft, texture( uLetters, vA.xy ).r ), g = smoothstep( 0.5 - soft * 0.5, 0.5 + soft * 0.5, texture( uMarks, vA.xy ).r ); int id = int( vB.x + 0.5 );
+            float soft = clamp( 320.0 * sqrt( length( dFdx( vA.xy ) ) * length( dFdy( vA.xy ) ) ), 0.03, 0.5 ), thin = ${low ? '0.455' : '0.5'}, f = smoothstep( thin - soft, thin + soft, texture( uLetters, vA.xy ).r ), g = smoothstep( 0.5 - soft * 0.5, 0.5 + soft * 0.5, texture( uMarks, vA.xy ).r ); int id = int( vB.x + 0.5 );
             vec3 ground = texelFetch( uInks, ivec2( id, 0 ), 0 ).rgb; baseC = mix( mix( ground, texelFetch( uInks, ivec2( id, 2 ), 0 ).rgb, g ), mix( texelFetch( uInks, ivec2( id, 1 ), 0 ).rgb, ground, g ), f ); }
           baseC = mix( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) * vec3( 0.78, 0.74, 0.66 ) + 0.07, baseC, vTint.x ); } // bleached by the sun
         else { baseC = texture( uWalls, wuvl ).rgb; if ( vB.x > 27.5 && vB.x < 33.5 || vB.x > 10.5 && vB.x < 18.5 && vB.x != 15.0 && vB.x != 17.0 ) baseC = mix( vec3( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) ), baseC, 0.62 ) * vec3( 1.0, 0.97, 0.90 ); baseC *= vTint; bumpN = farOff < 42.0 ? texture( uBumps, wuvl ).xyz : vec3( 0.5, 0.5, vB.x == 22.0 ? 0.12 : 0.75 ); }
@@ -84,7 +84,7 @@ export async function cityMaterial(ctx) {
   // Material.clone JSON-encodes enumerable userData, including texture
   // pixels. Trees, people and birds explicitly share this object instead.
   Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true });
-  m.tiny = 'SKY GLASS'; return twoVersions(m);
+  m.tiny = 'SKY GLASS'; twoVersions(m); ctx.shaders?.soon(m); await Promise.all([sheet, ...maps.map(u => u.ready)]); return m; // the shader is made while the pictures come
 }
 
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;

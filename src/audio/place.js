@@ -1,12 +1,13 @@
 // What stands round the rider, for the sound: the Metro deck above, and shops at the road side. Both come from the map files.
 import { clamp } from './nodes.js';
+import { loadMap } from '../core/maps.js';
 import { covered } from '../landmarks/underpass/shell.js';
 const CELL = 32, key = (x, z) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
 function grid(points) { const g = new Map(); for (const p of points) { const k = key(p[0], p[2]), l = g.get(k); if (l) l.push(p); else g.set(k, [p]); } return g; }
 function* round(g, x, z) { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) yield* g.get(key(x + i * CELL, z + j * CELL)) ?? []; }
 
-export async function openPlace(route, root = import.meta.env?.BASE_URL ?? '/') {
-  const [metro, shops] = await Promise.all(['metro', 'shops'].map(n => fetch(`${root}map/${n}.json`).then(r => r.json())));
+export async function openPlace(route, root = '') {
+  const [metro, shops] = await Promise.all(root ? ['metro', 'shops'].map(n => fetch(`${root}map/${n}.json`).then(r => r.json())) : ['metro', 'shops'].map(loadMap)); // the game has them already; tests name a folder
   const deck = grid(metro.track), stalls = grid(shops.shops.map(s => [s.x, 0, s.z]));
   // Committee Chowk: the closed box (roof and two walls), and the open cut round it, where only the outer wall on the left sends sound back
   const box = [], cuts = [];
