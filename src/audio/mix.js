@@ -19,17 +19,17 @@ function tunnelImpulse(context, random) {
   return buffer;
 }
 
+// the thin disc horn of a CD 70: one buzzing plate, weak in the bass and strong between 1.5 and 4 kHz
 function bikeHorn(context, target) {
   const gate = gain(context, target, 0);
-  const color = filter(context, gate, 'lowpass', 2400);
-  const real = new Float32Array(7);
-  const imag = Float32Array.of(0, 0.68, 0.48, 0.39, 0.18, 0.13, 0.06);
-  const wave = context.createPeriodicWave(real, imag);
-  for (const [frequency, level] of [[407, 0.157], [422, 0.053]]) {
+  const color = filter(context, filter(context, gate, 'lowpass', 4600), 'highpass', 520);
+  const imag = Float32Array.of(0, 0.20, 0.24, 0.30, 0.38, 0.46, 0.44, 0.40, 0.30, 0.24, 0.15, 0.10, 0.06);
+  const wave = context.createPeriodicWave(new Float32Array(imag.length), imag);
+  for (const [frequency, level] of [[418, 0.24], [421.5, 0.10]]) {
     const oscillator = context.createOscillator();
     oscillator.setPeriodicWave(wave);
     oscillator.frequency.value = frequency;
-    modulate(context, oscillator.frequency, 19, 1.8);
+    modulate(context, oscillator.frequency, 23, 2.4);
     oscillator.connect(gain(context, color, level));
     oscillator.start();
   }
@@ -51,7 +51,7 @@ function peakGuard(context, target) {
 }
 
 export const DEFAULT_RIDE = {
-  rpm: 1200, throttle: 0, speed: 0, gear: 0, onRoadEdge: false, inTunnel: false, altitude01: 0,
+  rpm: 1500, throttle: 0, speed: 0, gear: 0, onRoadEdge: false, inTunnel: false, altitude01: 0,
 };
 
 export async function createMix(context, { seed = 0xb19382e0 } = {}) {
@@ -77,7 +77,7 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
     numberOfInputs: 0, outputChannelCount: [1],
   });
   const motorLevel = gain(context, nearby, 0.96);
-  const motorColor = filter(context, motorLevel, 'lowpass', 3900);
+  const motorColor = filter(context, motorLevel, 'lowpass', 4600);
   engine.connect(motorColor);
 
   const windLevel = gain(context, exterior, 0);
@@ -104,17 +104,19 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
   const throttleParam = engine.parameters.get('throttle');
   const loadParam = engine.parameters.get('load');
   const shiftParam = engine.parameters.get('shift');
+  const chainParam = engine.parameters.get('chain');
 
   function update(state, time = context.currentTime) {
     const { rpm, throttle, speed, gear, onRoadEdge, inTunnel, altitude01, engineOff } = state;
     approach(motorLevel.gain, engineOff ? 0 : 0.96, time, engineOff ? 0.5 : 0.12); // at the lake the rider switches it off
-    const pace = clamp(speed / 36, 0, 1);
+    const pace = clamp(speed / 25, 0, 1); // the bike ends at about 22 m/s
     const uphill = clamp(altitude01, 0, 1);
     const power = clamp(throttle, 0, 1);
-    approach(rpmParam, clamp(rpm, 1200, 9000), time, 0.059);
+    approach(rpmParam, clamp(rpm, 1500, 9500), time, 0.059);
     approach(throttleParam, power, time, 0.038);
-    approach(loadParam, clamp((gear - 1) / 4, 0, 1) * power, time, 0.09);
-    approach(motorColor.frequency, 2200 + power * 2500, time, 0.12);
+    approach(loadParam, clamp((gear - 1) / 3, 0, 1) * power, time, 0.09);
+    approach(motorColor.frequency, 2600 + power * 2600, time, 0.12);
+    approach(chainParam, clamp(speed / 22, 0, 1), time, 0.1);
 
     approach(windLevel.gain, pace ** 1.53 * (0.42 + uphill * 0.10) * (inTunnel ? 0.57 : 1), time, 0.18);
     approach(windColor.frequency, 430 + 1820 * pace + uphill * 180, time, 0.20);
