@@ -49,7 +49,7 @@ Low means that present access or the location is doubtful. All widths are estima
 - [Signal repairs](https://www.dawn.com/news/1977235), 2 March 2026.
   A signal at a side road does not establish a break in the median. The game keeps the barrier at Fifth Road.
 - [Sixth Road closure](https://www.dawn.com/news/1879381), 18 December 2024.
-  The crossing is below the flyover. Chandni Chowk also crosses below the ride. Committee Chowk crosses above it.
+  The crossing is below the flyover. Chandni Chowk also crosses below the ride. The rider can go down to it and turn there ([WAYS.md](WAYS.md)). Committee Chowk crosses above it.
   The main ride has no turn for about 3.94 km between Waris Khan and the first Faizabad turn.
 - [Islamabad traffic police diversion](https://www.app.com.pk/national/rawal-dam-chowk-kashmir-chowk-road-closed-until-further-orders-itp-issues-diversion-plan/), October 2026.
   This names the Lake View U-turn. The game omits temporary construction closures.
