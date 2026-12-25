@@ -1,7 +1,7 @@
 // Real time in a narrow lane: a rider with the arrow keys goes through the named streets, and each frame is timed. Needs a real graphics card.
 //   node tools/town_lane.mjs [--lanes="Sarafa Bazar,Bazaar Kalan"] [--q=medium] [--w=1920 --h=1080] [--night]     fails when more than 3 of 100 frames are late or the rider falls
-import { args, open } from './browser.mjs';
-const { browser, page, errors, base } = await open({ w: +(args.w ?? 1920), h: +(args.h ?? 1080) }); let bad = 0;
+import { args, open, base } from './browser.mjs';
+const { browser, page, errors } = await open({ w: +(args.w ?? 1920), h: +(args.h ?? 1080) }); let bad = 0;
 try {
   await page.goto(`${base}/index.html?q=${args.q ?? 'medium'}&time=${args.night ? 'night' : 'golden'}&dir=north&s=3300`); await page.waitForFunction(() => window.__ready || window.__failed, null, { timeout: 200000, polling: 100 }); await page.waitForTimeout(400); await page.click('#ride'); await page.waitForFunction(() => __game.ui.playing, null, { timeout: 30000 });
   for (const lane of (args.lanes ?? 'Sarafa Bazar,New Sarafa Bazar,Urdu Bazar,Landa Bazaar').split(',')) {
