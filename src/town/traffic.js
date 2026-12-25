@@ -167,7 +167,7 @@ export class Locals {
   /** metres of free line before the front of c, looking with the sideways shift `side`; this.lead is the speed there, this.who the body */
   room(c, B, n, side, far) {
     const T = c.line, u = c.u, reach = c.hl + far; let best = far; this.lead = 0; this.who = null; for (let k = 0; k < n; k++) {
-      const b = B[k]; if (b.c === c || b.c && b.c === c.skip && c.lets > 0) continue; const dx = b.x - c.x, dz = b.z - c.z, R = reach + b.hl + 2; if (dx * dx + dz * dz > R * R) continue; const pad = c.hw + (b.soft ? (side ? .28 : .4) : .22), last = Math.min(T.x.length - 1, Math.ceil(u + c.hl + best + 1));
+      const b = B[k]; if (b.c === c || b.c && b.c === c.skip && c.lets > 0) continue; const dx = b.x - c.x, dz = b.z - c.z, R = reach + b.hl + 2; if (dx * dx + dz * dz > R * R) continue; const pad = c.hw + (b.soft ? (side ? .28 : .4) : b.c?.road >= 0 ? .42 : .22), last = Math.min(T.x.length - 1, Math.ceil(u + c.hl + best + 1));
       for (let i = Math.ceil(u + Math.min(.6, c.hl * .3)); i < last; i++) { const ex = T.x[i + 1] - T.x[i - 1 < 0 ? 0 : i - 1], ez = T.z[i + 1] - T.z[i - 1 < 0 ? 0 : i - 1], l = Math.hypot(ex, ez) || 1, x = T.x[i] - ez / l * side - b.x, z = T.z[i] + ex / l * side - b.z, p = Math.max(0, Math.abs(x * b.ch + z * b.sh) - b.hl), q = Math.max(0, Math.abs(z * b.ch - x * b.sh) - b.hw); if (p * p + q * q > pad * pad) continue;
         const g = i - u - c.hl - (p > 0 ? 0 : .5); if (g < best) { best = g; const along = (b.ch * ex + b.sh * ez) / l; this.lead = Math.max(0, b.v * along); this.who = b; this.meets = b.v * along; } break; } }
     return best;
