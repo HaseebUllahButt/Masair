@@ -256,7 +256,7 @@ async function start() {
 
   ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }); ctx.shaders.ride(() => ui.playing && !choosing);
   rig.onShift = () => audio.shift();
-  if (!window.rideLoad.finish()) throw Error('Incomplete download');
+  if (!window.rideLoad.finish()) throw Error('Incomplete download'); city?.allSigns();
   keep.onStop = () => audio.setMaster(0);
   started(); ctx.shaders.rest();
 

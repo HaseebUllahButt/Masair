@@ -3,6 +3,7 @@ import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
 import { picture, stack, coming } from '../core/pictures.js';
 import { twoVersions } from '../look/shared.js';
+import { signSheets } from './sheets.js';
 
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
 export const LAYERS = 36, ACROSS = 6;
@@ -12,8 +13,8 @@ async function cut(name, size, srgb, renderer) {
   const im = await picture(name), tile = im.width / ACROSS, t = await stack(size, LAYERS, renderer, srgb, Math.min(4, renderer.capabilities.getMaxAnisotropy()), (i, g) => g.drawImage(im, i % ACROSS * tile, Math.floor(i / ACROSS) * tile, tile, tile, 0, 0, size, size)); im.close(); return t;
 }
 
-/** a sheet of signs. Letters and marks hold one number for each point: how far it is from an edge */
-async function flat(name, renderer, colour) { const t = new THREE.Texture(await picture(name)); t.flipY = false; if (colour) t.colorSpace = THREE.SRGBColorSpace; else t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); return t; }
+/** the sheet of painted boards */
+async function flat(name, renderer) { const t = new THREE.Texture(await picture(name)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); return t; }
 /** the three colours of every sign: ground, writing, second colour */
 function inks(rects) {
   const w = 2048, d = new Uint8Array(w * 3 * 4).fill(255); rects.forEach((r, i) => { for (let k = 0; k < 3; k++) { const c = parseInt(r[4 + k].slice(1), 16), o = (k * w + i) * 4; d[o] = c >> 16; d[o + 1] = c >> 8 & 255; d[o + 2] = c & 255; } });
@@ -22,7 +23,7 @@ function inks(rects) {
 
 export async function cityMaterial(ctx) {
   const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], dir = low ? 'low/' : 'city/', R = ctx.renderer; // 384 keeps the city under 200 MB on high; phones load small sheets
-  const maps = [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'letters', R), flat(dir + 'marks', R), flat(dir + 'boards', R, true)].map(coming), [walls, bumps, letters, marks, boards] = maps, colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(s.rects); });
+  const sheets = signSheets(ctx, dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'boards', R)].map(coming), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(s.rects); });
   const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: colours, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   forPieces(m).onBeforeCompile = s => { withPieces(s);
@@ -86,7 +87,7 @@ export async function cityMaterial(ctx) {
   m.customProgramCacheKey = () => 'pindi-city';
   // Material.clone JSON-encodes enumerable userData, including texture
   // pixels. Trees, people and birds explicitly share this object instead.
-  Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true });
+  Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true }); Object.defineProperty(m.userData, 'sheets', { value: sheets });
   m.tiny = 'SKY GLASS'; twoVersions(m); ctx.shaders?.soon(m); await Promise.all([sheet, ...maps.map(u => u.ready)]); return m; // the shader is made while the pictures come
 }
 

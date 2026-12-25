@@ -10,5 +10,7 @@ try {
   let bytes = 0; for (const [k, v] of Object.entries(o.p)) { const b = Buffer.from(v.split(',')[1], 'base64'); bytes += b.length; writeFileSync(`public/tex/${k}.webp`, b); } writeFileSync('public/tex/city/sheet.json', JSON.stringify(o.o));
   // the smaller copies that the browser takes first: without this step a build falls back to the WebP files
   execFileSync('python3', ['-I', 'tools/core/avif.py', '-', 'public/tex', '/tmp/pindi-signs-avif.txt', ...['city', 'low'].flatMap(d => ['letters', 'marks', 'boards'].map(n => d + '/' + n))]);
+  // and the small sheets with the signs near the first start
+  console.log(String(execFileSync('node', ['tools/core/first_signs.mjs'])).split('\n')[0]);
   console.log(o.o.count, 'signs,', Object.keys(o.o.shops).length, 'real shops,', Object.keys(o.o.places).length, 'on landmarks, rows used', o.o.used, 'of 4096, KB', bytes >> 10);
 } catch (e) { console.log('FAILED', String(e).slice(0, 300), errors.slice(0, 3)); process.exitCode = 1; } finally { await browser.close(); }

@@ -27,6 +27,7 @@ JOBS += [('walls_c', 'city/walls_c', 'city/walls_c', tiles, 512, 54), ('walls_n'
 # letters and marks hold a distance to the edge of the letter in 8 texels: a step of 10 moves an edge by a third of a texel, which nobody can see
 JOBS += [(f'letters{a}', f'{d}/letters', f'{d}/letters', whole, n, 52) for a, d, n in (('', 'city', 4096), ('_low', 'low', 2048))] + [(f'marks{a}', f'{d}/marks', f'{d}/marks', whole, n, 70) for a, d, n in (('', 'city', 2048), ('_low', 'low', 1024))]
 JOBS += [(f'boards{a}', f'{d}/boards', f'{d}/boards', keep, 0, 56) for a, d in (('', 'city'), ('_low', 'low'))]
+JOBS += [(k[0], f'{d}/first_{k[0]}', f'{d}/first_{k[0]}', keep, 0, k[1]) for d in ('city', 'low') for k in (('letters', 52), ('marks', 70))] # the signs near the first start
 def one(job):
     png, old, new, fit, size, fixed = (*job, 0)[:6]; src = f'{SRC}/{png}.png'
     if SRC == '-' and fixed: src = f'{TEX}/{old}.webp'

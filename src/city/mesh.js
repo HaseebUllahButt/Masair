@@ -11,7 +11,7 @@ export const atNight = (level, kind = 0) => 256 + (Math.max(1, Math.min(15, Math
 export const chance = (x, y, z) => { const s = Math.sin(Math.round(x * 2) * 12.99 + Math.round(y * 2) * 78.23 + Math.round(z * 2) * 37.72) * 43758.55; return s - Math.floor(s); };
 
 export class Mesh {
-  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; this.off = 0; }
+  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; this.off = 0; this.ids = new Set(); } // ids: the written signs on it
   /** a soft pool of light on the ground: colour as 0xrrggbb, power about 0.5 for a shop, radius in metres */
   light(x, y, z, c, power, radius) { if (this.off) return; const f = i => ((c >> i & 255) / 255) ** 2.2 * power; this.lights.push(x, y, z, f(16), f(8), f(0), radius); }
   /** what fn draws throws no shadow: flat pictures, room insides, thin rails */
@@ -71,7 +71,7 @@ export class Frame {
   picture(u0, u1, v0, v1, d, r, glow, back = false) { const P = [this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)]; this.stamp(back ? P.reverse() : P, r, glow, back); }
   /** a sign on any four corners: low left, low right, high right, high left. r[7] = a painted advert from the other sheet */
   stamp(P, r, glow, back = false) {
-    const e = r[7] ? 1.5 : 0, W = r[7] ? 2048 : 4096, H = r[7] ? 1536 : 4096, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
+    if (!r[7]) this.m.ids.add(r.id); const e = r[7] ? 1.5 : 0, W = r[7] ? 2048 : 4096, H = r[7] ? 1536 : 4096, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
     this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0x010101 * (r[7] ? 170 + chance(P[0][0], 0, P[0][2]) * 70 | 0 : 200 + chance(P[0][0], 0, P[0][2]) * 55 | 0), 1, r.id & 255, 1 | (pale(r[4]) ? 2 : 0) | (r[7] ? 4 : 0) | r.id >> 8 << 3, glow);
   }
   /** box between two corners. skip = letters of faces to leave out: f(ront) b(ack) l r t(op) u(nderside) */

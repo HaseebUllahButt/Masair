@@ -5,6 +5,7 @@ import { shareMaps } from '../core/maps.js';
 
 export const FIRST_R = 480; // metres round the start that are planned first
 export const NEAR = [28, 62, 86, 120], NEXT = 22; // how near a block shows its small parts, for each picture quality, and how much earlier it is asked for
+export const SIGNS = 345; // metres round the start where every sign must be there before Ride: the 300 m of the start and the way to its place in front of the bike
 export class Desk {
   constructor() {
     this.wait = new Map(); this.serial = 0; const w = this.worker = startWorker(() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), shareMaps);
@@ -14,6 +15,6 @@ export class Desk {
   }
   ask(q) { return new Promise((ok, no) => { q.key = ++this.serial; this.wait.set(q.key, [ok, no]); this.worker.postMessage(q); }); }
   /** the houses round the start. level 0 = a phone. keep: they stay in the browser for the next start (core/kept.js). next: what the worker builds by itself after the plan */
-  begin(level, x, z, keep) { this.low(level === 0); this.window = { x, z, r: FIRST_R }; this.first = this.ask({ kind: 'window', ...this.window, keep, next: { near: NEAR[level] + NEXT, reach: 345 } }); this.first.catch(() => {}); }
+  begin(level, x, z, keep) { this.low(level === 0); this.window = { x, z, r: FIRST_R }; this.first = this.ask({ kind: 'window', ...this.window, keep, next: { near: NEAR[level] + NEXT, reach: SIGNS } }); this.first.catch(() => {}); }
   low(low) { this.worker.postMessage({ low }); }
 }
