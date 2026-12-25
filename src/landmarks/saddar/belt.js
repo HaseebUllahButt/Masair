@@ -12,7 +12,14 @@ function wall(F, lod, W, art) {
   if (lod) return; if (!art) for (let u = -W; u < W - .3; u += 3.5) F.box(u, u + .34, 0, h, -.14, -.04, P(L.PLASTER, 0xc7b68e), 'but');
   F.fine(() => { const n = Math.round(W * 1.5); for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { const s = 2 * W / n, a = -W + i * s, p = k / 6 * 6.283, q = p + 1.047; F.bar([a + k * s / 6, h + .4 + Math.sin(p) * .24, -.27 + Math.cos(p) * .18], [a + (k + 1) * s / 6, h + .4 + Math.sin(q) * .24, -.27 + Math.cos(q) * .18], .012, P(L.METAL, 0xa9a8a4)); } });
 }
-const belt = (id, at, w, trees, art) => ({ id, at, size: [w, .8, 3.5], signs: {}, ...forms((F, lod) => wall(F, lod, w / 2, art)), solid: [{ box: [-w / 2, w / 2, -.6, 0], y0: 0, y1: 3.4 }], room: [[-w / 2, w / 2, -16, 3]], trees });
+/** the thick hedge behind the wall: clumps in two rows, each a rough ball of leaves */
+function hedge(F, lod, W, lo) {
+  const n = Math.round(W / (lod > 1 ? 3.4 : lod ? 1.3 : .62)), m = lod > 1 ? 4 : 5, G = [0x4f6d33, 0x5f7f3c, 0x71894a, 0x476230], q = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233 + W) * 43758.5453; return s - Math.floor(s); };
+  for (let i = 0; i < n; i++) { const row = i % 3, w = 2 * W / n, u = -W + (i + .5) * w, r = Math.min((lod ? 1.6 : 1.05) + .75 * q(i, 1), 1.8, W - Math.abs(u) + .3), top = lo + .7 + row * 1.35 + q(i, 2) * 1.9, d = -2.3 - row * 1.05, mid = top * (.66 + .14 * q(i, 3)), c = P(L.LEAF, G[i * 7 % 4]);
+    const ring = (k, s) => { const a = k / m * 6.283 + i, z = s * (1 + .28 * (q(i + k % m, s * 9) - .5) * 1.8); return [Math.cos(a) * r * z, Math.sin(a) * r * z]; };
+    for (let k = 0; k < m; k++) { const a = ring(k, .75), b = ring(k + 1, .75), e = ring(k, 1), f = ring(k + 1, 1), g = ring(k, .6), h = ring(k + 1, .6), y = top * .88, p = (o, v) => [Math.max(-W, Math.min(W, u + o[0])), v, d + o[1]]; F.face([p(b, 1.4), p(a, 1.4), p(e, mid), p(f, mid)].reverse(), c, .72); F.face([p(f, mid), p(e, mid), p(g, y), p(h, y)].reverse(), c, .92); F.face([p(h, y), p(g, y), [u, top, d]].reverse(), c); } }
+}
+const belt = (id, at, w, trees, art) => ({ id, at, size: [w, art ? .8 : 6.9, art ? 3.5 : 8.4], signs: {}, ...forms((F, lod) => { wall(F, lod, w / 2, art); if (!art) hedge(F, lod, w / 2, 2.8); }), solid: [{ box: [-w / 2, w / 2, -.6, 0], y0: 0, y1: 3.4 }, ...art ? [] : [{ box: [-w / 2, w / 2, -6.9, -.6], y0: 0, y1: 8.4 }]], room: [[-w / 2, w / 2, -16, 3]], trees });
 
 /** the brick block with three floors, white window frames, a railing on the roof and red letters down the corner */
 function brick(F, lod) {
@@ -36,9 +43,9 @@ export default [
   belt('paintedWallA', { x: -692.1, z: 581.6, heading: 314.0 }, 23.8, [T('shisham', -6, -6, 1), T('eucalyptus', 4, -7, 1)], true),
   belt('paintedWallB', { x: -675.3, z: 564.2, heading: 314.0 }, 23.8, [T('neem', -8.5, -6.5, 1), T('eucalyptus', 1.5, -7, .95), T('neem', 8.1, -7, .75)], true),
   belt('greenBeltA', { x: -656.6, z: 544.9, heading: 314.0 }, 21.8, [T('eucalyptus', -7, -5.5, 1), T('neem', 3, -6, 1.1)], true),
-  belt('greenBeltB', { x: -625.0, z: 512.1, heading: 314.0 }, 35, [T('neem', -13, -5.4, 1), T('mulberry', -4.4, -4.8, 1), T('neem', 4.4, -5.4, 1), T('eucalyptus', 13, -5, 1.1)]),
-  belt('greenBeltC', { x: -600.0, z: 486.2, heading: 313.9 }, 35, [T('mulberry', -13, -4.8, 1.1), T('neem', -4.2, -5.6, 1), T('mulberry', 4.5, -4.8, 1), T('neem', 13, -5.4, 1)]),
-  belt('greenBeltD', { x: -572.2, z: 456.1, heading: 311.0 }, 21.2, [T('neem', -5, -5.4, 1.1), T('neem', 5, -5.4, 1.1)]),
+  belt('greenBeltB', { x: -625.0, z: 512.1, heading: 314.0 }, 35, [T('eucalyptus', -11, -10.5, 1.1), T('neem', 0, -11, 1.3), T('eucalyptus', 12, -10.5, 1)]),
+  belt('greenBeltC', { x: -600.0, z: 486.2, heading: 313.9 }, 35, [T('neem', -11, -11, 1.25), T('eucalyptus', 1, -10.5, 1.15), T('neem', 11, -11, 1.3)]),
+  belt('greenBeltD', { x: -572.2, z: 456.1, heading: 311.0 }, 21.2, [T('neem', -4, -11.2, 1.2)]),
   { id: 'brickGrill', at: { x: -549.3, z: 435.3, heading: 310.8 }, size: [29, 19.6, 13.8], signs: { grill: sg('Lasania', '#c4281f'), cars: sg('City Motors', '#e8e6e0', '#24262a', '#b3202a') }, ...forms(brick, .5), room: [[-14.4, 14.4, 0, 5]], lights: [-9, 0, 9].map(u => lamp(u)) },
   { id: 'yellowBlock', at: { x: -514.7, z: 397.7, heading: 312.3 }, size: [54.9, 12.6, 12.7], signs: { steak: sg('Steak House', '#f2c21a', '#b3202a'), car1: sg('Royal Motors', '#f0eee8', '#1d3f7f'), car2: sg('Pindi Motors', '#f0eee8', '#b3202a'), bank: sg('Banquet Hall', '#1d57a5') }, ...forms(yellow, .5), room: [[-27.4, 27.4, 0, 6]], lights: [-20, -8, 6, 18].map(u => lamp(u, 0xffeed0)) },
 ];

@@ -20,4 +20,5 @@ const draw = lod => F0 => { const F = F0.sub(0, 0, B); if (lod > 1) { F.box(UW, 
   span(F, UW + 1.5, UE - 1.5, lod); tower(F, UW, lod); tower(F, UE, lod); stairs(F, UE, -1.6, -17.4, lod); };
 export default [{ id: 'saddarFootbridge', at: { x: -864.8, z: 726.1, heading: 223.4 }, size: [51, 20, 8.2], signs: {},
   solid: [{ box: [UW + 1.5, UE - 1.5, B - 1.45, B + 1.45], y0: 5.05, y1: 7.8 }, ...[UW, UE].map(u => ({ box: [u - 1.55, u + 1.55, B - 1.55, B + 1.55], y0: 0, y1: 8 })), { box: [UE - 1.35, UE + 1.35, B - 9, B - 1.5], y0: 0, y1: 8 }, { box: [UE - 1.35, UE + 1.35, B - 17.8, B - 9], y0: 0, y1: 5.7 }],
+  room: [[UW - 5, UW + 2.6, -16, 5], [UE - 2.6, UE + 4, -18, 2]], // no poles or wires at the towers and stairs
   near: draw(0), middle: draw(1), far: draw(2), lights: [UW, UE].map(u => ({ u, d: B, colour: 0xeaf2ff, power: 1, radius: 7 })) }];
