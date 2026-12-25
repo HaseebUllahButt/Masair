@@ -28,11 +28,15 @@ const HEAD = FILM_GLSL + /* glsl */`
 #ifndef SCREEN_IN
 #define SCREEN_IN
 uniform vec4 lens; uniform float veil; // 1 / width, 1 / height, exposure, 1 on the screen or 0 in a side picture; how far the screen is lit
-vec3 onScreen( vec3 c ) { if ( lens.w < 0.5 ) return c; float n = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ); return ( film( max( c, 0.0 ) * lens.z ) * corners( gl_FragCoord.xy * lens.xy ) + ( n - 0.5 ) / 255.0 ) * veil; }
+// at night a lamp, a tube or a sign is far brighter than the film can show. It would turn white: hold its strength back and keep its colour
+vec3 tame( vec3 c ) { float m = max( c.r, max( c.g, c.b ) ), top = 1.15; return m > top && lens.z > 1.3 ? c * mix( 1.0, ( top + 0.30 * log2( m / top ) ) / m, ( lens.z - 1.25 ) * 2.5 ) : c; }
+vec3 onScreen( vec3 c ) { if ( lens.w < 0.5 ) return c; float n = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ); return ( film( tame( max( c, 0.0 ) * lens.z ) ) * corners( gl_FragCoord.xy * lens.xy ) + ( n - 0.5 ) / 255.0 ) * veil; }
 vec3 addScreen( vec3 c ) { return lens.w < 0.5 ? c : ( film( max( c, 0.0 ) * lens.z ) - film( vec3( 0.0 ) ) ) * veil; }
 #endif
 `;
 export const direct = { on: false };
+/** The lights that shine back from the smooth road at night: place and strength, colour. look/night.js picks them, the road reads them. */
+export const SHINE = 12, shine = { shineP: { value: Array.from({ length: SHINE }, () => new THREE.Vector4()) }, shineC: { value: Array.from({ length: SHINE }, () => new THREE.Vector3()) } };
 /** The warm glow of the thin haze towards the sun. The laptop walks through the shadow map for it (shafts.js); a
  *  phone takes the same light for an open street. v = look direction, d = metres, open = how much sky is over the way */
 export const GLOW_GLSL = /* glsl */`vec3 sunGlow( vec3 v, float d, float open ) { float c = max( dot( v, ${glslVec(sunDir)} ), 0.0 ), c6 = c * c * c; c6 *= c6; float c24 = c6 * c6; c24 *= c24;

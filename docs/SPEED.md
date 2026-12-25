@@ -16,7 +16,11 @@ There are two ways. `pickQuality()` in src/core/quality.js chooses (`quality.sho
   must have `depthTest: false`.
 - Side pictures (mirrors, lake, lamp pools) stay in plain light: `lens.w` is 0 there.
 - The warm glow round the sun is part of the haze formula (`sunGlow`). It does not know what stands before the sun.
-- Missing here: soft glow round bright signs, and the long lamp reflections on the road at night.
+- The night shine without a second picture: the 12 nearest lamps and shops shine back from the road in the road's own
+  shader (`shine` in film.js, picked in look/night.js; the last one is faded out, so none comes or goes suddenly).
+  Lamps, tubes and shop lights get soft halos, all in the one draw that the lamps already had. Bright things keep
+  their colour (`tame` in film.js). The moon has a warm haze in the sky shader.
+- Missing here: the glow round window rows and small tubes, and reflections of moving lamps and of the moon.
 - The browser enlarges the canvas smoothly to the screen. A phone gets at most 1.05 M dots.
 
 **Many passes** (`Post`): the fine and best levels. Glow, sun shafts, reflections at night, sharpening. About 13 passes.
@@ -57,6 +61,8 @@ Laptop, medium level, window of 1920x970, same view, one run (`tools/ways.mjs`):
 | Dots | 1.19 M | 1.51 M |
 | Graphics time | 14.4 ms | 15.7 ms |
 | Edge smoothing | on the finished picture | 4 samples |
+
+At night, both at 0.9 of the size: north 900 11.4 ms with many passes and 11.5 ms with one pass and the night shine; south 17175 18.3 ms and 16.4 ms.
 
 The laptop was in its quiet power mode, which makes these times about 2 times longer. Compare only numbers of one run.
 

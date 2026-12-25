@@ -3,6 +3,7 @@
 // material looks up its light there, so a hundred lamps cost the same as one.
 import * as THREE from 'three';
 import { shared } from './shared.js';
+import { direct, shine, SHINE } from './film.js';
 
 const SIZE = 320, TEX = 256, AHEAD = 105, MAX = 1400, LAMP = [1.75, 1.02, 0.45], TUBE = [1.75, 1.30, 0.80];
 
@@ -38,17 +39,32 @@ export async function createNight(ctx, { ride }) {
   // ---- a soft glow at every lamp head, near and far ----
   const NG = 900, gp = new Float32Array(NG * 3), gc = new Float32Array(NG * 4), gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(gp, 3).setUsage(THREE.DynamicDrawUsage)); gg.setAttribute('col', new THREE.BufferAttribute(gc, 4).setUsage(THREE.DynamicDrawUsage));
   const glows = new THREE.Points(gg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, uniforms: { px: { value: 700 } },
-    vertexShader: `attribute vec4 col; uniform float px, lamps; varying vec3 vC; void main() { vec4 p = modelViewMatrix * vec4( position, 1.0 ); p.xyz *= 1.0 - min( 0.6 / max( -p.z, 1.0 ), 0.5 ); gl_Position = projectionMatrix * p; float s = col.w * px / max( -p.z, 0.5 ), m = clamp( s, 2.5, 110.0 ); gl_PointSize = m; float far = exp( p.z * 0.0011 ); vC = col.rgb * lamps * far * min( s * s / ( m * m ) * 1.6 + 0.35, 1.0 ); }`,
-    fragmentShader: `varying vec3 vC; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot( q, q ); if ( r > 1.0 ) discard; float e = 1.0 - r; gl_FragColor = vec4( vC * ( e * e * e * e * 0.42 + 6.0 * smoothstep( 0.035, 0.0, r ) ), 1.0 ); }` })); glows.frustumCulled = false; glows.renderOrder = 1100; glows.castShadow = false; group.add(glows);
+    vertexShader: `attribute vec4 col; uniform float px, lamps; varying vec4 vC; void main() { float size = abs( col.w ); vec4 p = modelViewMatrix * vec4( position, 1.0 ); p.xyz *= 1.0 - min( ${direct.on ? 'size * 2.4' : '0.6'} / max( -p.z, 1.0 ), ${direct.on ? '0.3' : '0.5'} ); /* nearer to the eye, so that the deck or wall behind a lamp does not cut its glow */ gl_Position = projectionMatrix * p; float s = size * px / max( -p.z, 0.5 ), m = clamp( s, 2.5, 110.0 ); gl_PointSize = m; float far = exp( p.z * 0.0011 ); vC.w = step( 0.0, col.w );${direct.on ? ' if ( col.w < 0.0 ) far *= min( 1.0, 1.3 * abs( p.x ) / max( - p.z, 1.0 ) ); /* a row of shops seen from its end: many halos lie on each other */' : ''} vC.rgb = col.rgb * lamps * far * min( s * s / ( m * m ) * 1.6 + 0.35, 1.0 ); }`,
+    fragmentShader: `varying vec4 vC; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot( q, q ); if ( r > 1.0 ) discard; float e = 1.0 - r; gl_FragColor = vec4( vC.rgb * ( e * e * e * e * 0.42 + 6.0 * vC.w * smoothstep( 0.035, 0.0, r ) ), 1.0 ); }` })); glows.frustumCulled = false; glows.renderOrder = 1100; glows.castShadow = false; group.add(glows);
 
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), old = new THREE.Vector3(1e9, 0, 0), f = new THREE.Vector3();
   let dirty = true; ctx.lampSlots ??= []; let seen = null;
   /** lamps = [x, y, z, turn, ...] of the poles that stand now */
   function place(p) {
-    old.copy(p); dirty = false; seen = ctx.lampSlots; let n = 0; const pool = [], put = (x, y, z, c, s, k) => { if (n >= NG) return; gp[n * 3] = x; gp[n * 3 + 1] = y; gp[n * 3 + 2] = z; gc[n * 4] = c[0] * k; gc[n * 4 + 1] = c[1] * k; gc[n * 4 + 2] = c[2] * k; gc[n * 4 + 3] = s; n++; };
-    const L = ctx.lampSlots; for (let i = 0; i < L.length; i += 4) for (const s of [-1, 1]) { const x = L[i] + Math.cos(L[i + 3]) * 2.49 * s, z = L[i + 2] - Math.sin(L[i + 3]) * 2.49 * s; put(x, L[i + 1] + 10.9, z, LAMP, 1.9, 0.75); pool.push(L[i] + Math.cos(L[i + 3]) * 6.5 * s, L[i + 1], L[i + 2] - Math.sin(L[i + 3]) * 6.5 * s, ...LAMP, 32); }
-    let b = 0; for (const [x, y, z, a] of tubes) { const d = Math.hypot(x - p.x, z - p.z); if (d > 640) continue; const c = Math.cos(a), s = Math.sin(a); for (const k of [-1, 1]) { const tx = x + c * 2.3 * k, tz = z - s * 2.3 * k; put(tx, y - 1.52, tz, TUBE, 1.3, 0.5); if (d < 170 && b < 90) bar.setMatrixAt(b++, m4.compose(v3.set(tx, y - 1.485, tz), q4.setFromEuler(e3.set(0, a, 0)), one)); } if (d < 300) pool.push(x, y - 9, z, ...TUBE, 15.5); }
-    bar.count = b; bar.instanceMatrix.needsUpdate = true; gg.setDrawRange(0, n); gg.attributes.position.needsUpdate = true; gg.attributes.col.needsUpdate = true; ctx.pools.set('street lamps', pool);
+    old.copy(p); dirty = false; seen = ctx.lampSlots; let n = 0; const pool = [], pool0 = [], wide = direct.on ? 1.35 : 1, put = (x, y, z, c, s, k) => { if (n >= NG) return; gp[n * 3] = x; gp[n * 3 + 1] = y; gp[n * 3 + 2] = z; gc[n * 4] = c[0] * k; gc[n * 4 + 1] = c[1] * k; gc[n * 4 + 2] = c[2] * k; gc[n * 4 + 3] = s; n++; };
+    const L = ctx.lampSlots; for (let i = 0; i < L.length; i += 4) for (const s of [-1, 1]) { const x = L[i] + Math.cos(L[i + 3]) * 2.49 * s, z = L[i + 2] - Math.sin(L[i + 3]) * 2.49 * s; put(x, L[i + 1] + 10.9, z, LAMP, 1.9 * wide, 0.75); pool0.push(x, L[i + 1] + 10.9, z, ...LAMP, 1); pool.push(L[i] + Math.cos(L[i + 3]) * 6.5 * s, L[i + 1], L[i + 2] - Math.sin(L[i + 3]) * 6.5 * s, ...LAMP, 32); }
+    let b = 0; for (const [x, y, z, a] of tubes) { const d = Math.hypot(x - p.x, z - p.z); if (d > 640) continue; const c = Math.cos(a), s = Math.sin(a); for (const k of [-1, 1]) { const tx = x + c * 2.3 * k, tz = z - s * 2.3 * k; put(tx, y - 1.52, tz, TUBE, 1.3, 0.5); pool0.push(tx, y - 1.52, tz, ...TUBE, 0.55); if (d < 170 && b < 90) bar.setMatrixAt(b++, m4.compose(v3.set(tx, y - 1.485, tz), q4.setFromEuler(e3.set(0, a, 0)), one)); } if (d < 300) pool.push(x, y - 9, z, ...TUBE, 15.5); }
+    bar.count = b; bar.instanceMatrix.needsUpdate = true; gg.setDrawRange(0, n); gg.attributes.position.needsUpdate = true; gg.attributes.col.needsUpdate = true; ctx.pools.set('street lamps', pool); if (direct.on) { lampsAt = pool0; own = n; turn = 0; }
+  }
+  // ---- the one-pass way has no glow over the whole picture: shop lights get a soft halo of their own, and the nearest
+  // lamps and shops shine back from the road (the streaks are in look/ground.js) ----
+  let lampsAt = [], own = 0, shops = [], turn = 0; const best = [];
+  function gatherShops(p) {
+    shops = []; let n = own; for (const [name, l] of ctx.pools.lists) { if (!/^(city|place|landmarks|lake)/.test(name)) continue; for (let i = 0; i + 6 < l.length; i += 7) {
+      const d = Math.hypot(l[i] - p.x, l[i + 2] - p.z), power = Math.max(l[i + 3], l[i + 4], l[i + 5]); if (d > 190 || power < 0.2) continue; const k = Math.min(1, power) * Math.min(1, (190 - d) / 60); let twin = false; for (let q = 0; q < shops.length && !twin; q += 7) twin = Math.abs(shops[q] - l[i]) + Math.abs(shops[q + 2] - l[i + 2]) < 4; if (twin) continue; /* one light for each shop */ shops.push(l[i], l[i + 1] + 2.9, l[i + 2], l[i + 3], l[i + 4], l[i + 5], 0.6);
+      if (n < NG) { gp[n * 3] = l[i]; gp[n * 3 + 1] = l[i + 1] + 2.9; gp[n * 3 + 2] = l[i + 2]; for (let c = 0; c < 3; c++) gc[n * 4 + c] = l[i + 3 + c] / power * 0.75 * k; gc[n * 4 + 3] = -2.8; n++; } } }
+    gg.setDrawRange(0, n); gg.attributes.position.needsUpdate = true; gg.attributes.col.needsUpdate = true;
+  }
+  /** the nearest ones before the rider; the last of them is faded out, so none appears or goes suddenly */
+  function pick(list, from, count, p) {
+    best.length = 0; for (let i = 0; i < list.length; i += 7) { const x = list[i] - p.x, z = list[i + 2] - p.z, along = x * f.x + z * f.z; if (along > -3 && along < 150) best.push([Math.hypot(x, z) + Math.abs(x * f.z - z * f.x) * 1.5, i, along]); }
+    best.sort((a, b) => a[0] - b[0]); const end = Math.min(150, best[count]?.[0] ?? 150);
+    for (let j = 0; j < count; j++) { const b = best[j], P = shine.shineP.value[from + j], C = shine.shineC.value[from + j]; if (!b) { P.set(0, 1e3, 0, 0); C.set(0, 0, 0); continue; } const i = b[1]; P.set(list[i], list[i + 1], list[i + 2], list[i + 6] * Math.min(1, (end - b[0]) / (end * 0.3)) * Math.min(1, (b[2] + 3) / 6)); C.set(list[i + 3], list[i + 4], list[i + 5]); }
   }
   const head = { x: 0, y: 0, z: 0 };
   return {
@@ -57,6 +73,7 @@ export async function createNight(ctx, { ride }) {
       glows.visible = on; bar.material.emissiveIntensity = k * 5.5; ride.fwd(f); if (!on) { shared.headC.value.setRGB(0, 0, 0); return; }
       glows.material.uniforms.px.value = ctx.post.h * 0.5 * ctx.camera.projectionMatrix.elements[5];
       const cx = p.x + f.x * AHEAD, cz = p.z + f.z * AHEAD, d = Math.hypot(cx - last, cz - (this.lz ?? 0)); if (ctx.pools.changed || d > 6) { last = cx; this.lz = cz; draw(cx, cz, p.y); } box.w = p.y;
+      if (direct.on) { if (turn % 42 === 0) gatherShops(p); if (turn++ % 6 === 0) { pick(lampsAt, 0, 7, p); pick(shops, 7, SHINE - 7, p); } }
       const B = ctx.bikeLight ?? head; shared.headP.value.set(p.x + f.x * 0.7 + (B.x || 0), p.y + 0.92, p.z + f.z * 0.7 + (B.z || 0)); shared.headD.value.set(f.x, -0.075, f.z).normalize(); shared.headC.value.setRGB(1.0, 0.86, 0.66).multiplyScalar(k * (ctx.bikeLight?.off ? 0 : 1));
     },
     refresh() { dirty = true; },

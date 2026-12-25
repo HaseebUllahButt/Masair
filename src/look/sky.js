@@ -138,7 +138,7 @@ export function createSky(renderer, scene, quality, time, first) {
         // the disc: hot, partly behind the cloud that is painted there
         c += vec3( 1.0, 0.72, 0.42 ) * ( 1.0 - smoothstep( 0.0125, 0.0150, a ) ) * 9.0 * ( 1.0 - night );
         if ( night > 0.0 ) { vec3 m = ${glslVec(moonDir)}; float b = acos( clamp( dot( d, m ), -1.0, 1.0 ) ); vec2 u = vec2( dot( d, normalize( cross( vec3( 0.0, 1.0, 0.0 ), m ) ) ), d.y - m.y ) / 0.0175; float sea = sin( u.x * 3.1 + 1.0 ) * sin( u.y * 2.6 + u.x * 1.7 + 0.4 );
-          c = mix( c, vec3( 0.92, 0.96, 1.0 ) * ( 2.3 - 0.75 * smoothstep( 0.1, 0.7, sea ) ), ( 1.0 - smoothstep( 0.0165, 0.0180, b ) ) * night ); }
+          c = mix( c, vec3( 0.92, 0.96, 1.0 ) * ( 2.3 - 0.75 * smoothstep( 0.1, 0.7, sea ) ), ( 1.0 - smoothstep( 0.0165, 0.0180, b ) ) * night ); ${direct.on ? 'c += night * ( vec3( 0.34, 0.29, 0.22 ) * 0.34 * exp( - b * 13.0 ) + vec3( 0.050, 0.029, 0.014 ) * exp( - abs( d.y ) * 7.0 ) );' : ''} }
         if ( d.y < 0.0 ) c = mix( c, hazeColor( d ), smoothstep( 0.0, -0.02, d.y ) );
         ${direct.on ? 'c += sunGlow( d, 150.0, 0.8 ) + vec3( 1.0, 0.70, 0.40 ) * ( 2.0 * exp( - a * 30.0 ) + 0.22 * exp( - a * 7.0 ) ) * ( 1.0 - night );' : ''}
         gl_FragColor = vec4( c, 1.0 ); }`,

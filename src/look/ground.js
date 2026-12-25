@@ -1,6 +1,7 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
 import * as THREE from 'three';
+import { direct, shine, SHINE } from './film.js';
 
 const base = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
 async function bitmap(name) { const r = await fetch(base + name + '.webp'); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'none' }); }
@@ -53,13 +54,13 @@ export async function groundMaterials(ctx) {
   const lite = false; // to try on phones: one look at the asphalt. Not looked at yet
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
   road.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tA: { value: asp }, tN: { value: aspN }, tW: { value: wear } });
+    Object.assign(s.uniforms, { tA: { value: asp }, tN: { value: aspN }, tW: { value: wear } }, direct.on ? shine : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vInfo = vec3( aInfo.xy, 0.0 ); vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       uniform sampler2D tA, tN, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
-      vec3 gN; float gR;`)
+      vec3 gN; float gR, gW; ${direct.on ? `uniform vec4 shineP[ ${SHINE} ]; uniform vec3 shineC[ ${SHINE} ];` : ''}`)
       .replace('#include <map_fragment>', /* glsl */`
         float lat = vRoad.x, along = vRoad.y, hw = vRoad.z, lanes = vRoad.w, route = 1.0 - step( 1.5, vType );
         vec2 dl = vec2( fwidth( lat ), fwidth( along ) );
@@ -92,8 +93,13 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         }
         float worn = smoothstep( 0.12, 0.62, a.g * 2.6 + w0.b * 0.55 - track * 0.35 ) * ( 1.0 - w0.g * 0.75 ); paint *= mix( 0.42, 1.0, worn );
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
-        gN = n; gR = rough;`)
-      .replace('#include <emissivemap_fragment>', `if ( vType > 1.12 && vType < 1.6 ) totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.80, 0.60, 0.38 );`)
+        gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );`)
+      .replace('#include <emissivemap_fragment>', `if ( vType > 1.12 && vType < 1.6 ) totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.80, 0.60, 0.38 );${direct.on ? `
+        if ( lamps > 0.01 ) { // the asphalt is a dull mirror: small waves draw each lamp out into a long streak towards the eye
+          vec3 V = vViewPosition * mat3( viewMatrix ), P = cameraPosition - V; float far = length( V ); V /= far; vec2 dir = normalize( V.xz ), wob = ( gN.xy * 2.0 - 1.0 ) * 0.055; vec3 sum = vec3( 0.0 );
+          for ( int i = 0; i < ${SHINE}; i ++ ) { vec3 L = shineP[ i ].xyz - P; float d2 = dot( L, L ); vec3 h = normalize( L * inversesqrt( d2 ) + V ); vec2 t = h.xz / h.y + wob; float a = dot( t, dir ), c = t.y * dir.x - t.x * dir.y;
+            sum += shineC[ i ] * ( shineP[ i ].w * exp( - a * a * 70.0 - c * c * 1700.0 ) / ( 1.0 + d2 * 0.0011 ) ); }
+          totalEmissiveRadiance += sum * gW * lamps * ( 0.045 + 0.95 * pow( 1.0 - max( V.y, 0.0 ), 5.0 ) ) * ( 1.0 - smoothstep( 90.0, 170.0, far ) ); }` : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR, 0.2, 1.0 );`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * vec2( 0.62, -0.62 ) * ( 1.0 - smoothstep( 18.0, 70.0, vViewPosition.z ) * 0.75 );
         b += ( texture2D( tW, vXZ / 21.0 + 0.5 ).b - 0.5 ) * vec2( 0.016, 0.022 ); // the slight waves of a real road break up the shine
