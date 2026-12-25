@@ -38,6 +38,7 @@ export async function cityMaterial(ctx) {
       else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( pale > 0.5 ? 2.2 : 4.4, pale > 0.5 ? 1.5 : sg > 0.5 ? 5.2 : 7.0, uLamps ) + ( pale > 0.5 ? 0.10 : sg * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
       ${SWAY}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      #define TINY_ROUND_IF vB.y < -0.5 // people, see life.js
       #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0 || ! sign_ && vB.x == 21.0
       precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uLetters, uMarks, uBoards, uInks; uniform float uSky; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; vec3 bumpN; vec3 baseC;
       vec3 bulb( float k ) { return k < 3.5 ? mix( vec3( 1.0, 0.44, 0.13 ), vec3( 1.0, 0.72, 0.40 ), k / 3.0 ) : k < 5.5 ? vec3( 0.72, 0.90, 1.0 ) : k < 6.5 ? vec3( 1.0, 0.62, 0.22 ) : vec3( 0.30, 0.48, 1.0 ); }

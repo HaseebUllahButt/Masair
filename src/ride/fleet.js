@@ -127,13 +127,14 @@ export class Fleet {
           if ( part.x > 4.5 && part.x < 5.5 ) { vec2 q = transformed.yz - part.yz; transformed.yz = part.yz + vec2( cw * q.x - sw * q.y, sw * q.x + cw * q.y ); }`)
         .replace('#include <color_vertex>', `#include <color_vertex>
           { ivec2 at = ivec2( 0, int( getIndirectIndex( gl_DrawID ) ) ); if ( part.w > 0.0 ) vColor.rgb = texelFetch( fleet, at + ivec2( 1, 0 ), 0 ).rgb * part.w; else if ( part.w < 0.0 ) vColor.rgb = texelFetch( fleet, at + ivec2( 2, 0 ), 0 ).rgb * -part.w; }`);
-      sh.fragmentShader = `uniform float fleetLamps; varying vec4 vPart; varying vec4 vLamp;\n` + sh.fragmentShader
+      // paint and glass have the same fragment shader, to the letter: the card makes the second one in 10 ms, not 100
+      sh.fragmentShader = `#undef OPAQUE\nuniform float fleetLamps; varying vec4 vPart; varying vec4 vLamp;\n` + sh.fragmentShader
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           if ( vPart.x < 0.5 ) roughnessFactor = vPart.w > 0.0 ? 0.24 : vPart.w < 0.0 ? 0.95 : roughnessFactor; else if ( vPart.x < 4.5 ) roughnessFactor = 0.21;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           { float t = vPart.x, e = 0.0; if ( t > 0.5 && t < 1.5 ) e = vLamp.w * 2.6; else if ( t > 1.5 && t < 2.5 ) e = fleetLamps * 0.6 + vLamp.y * 3.4; else if ( t > 2.5 && t < 3.5 ) e = max( vLamp.z, 0.0 ) * 4.5; else if ( t > 3.5 && t < 4.5 ) e = ( vLamp.z > 1.5 ? 1.0 : max( -vLamp.z, 0.0 ) ) * 4.5; totalEmissiveRadiance += vColor.rgb * e; }`);
     };
-    if (!clear) m.tiny = 'SKY ROUND'; m.customProgramCacheKey = () => 'fleet' + clear; return m;
+    m.tiny = 'SKY ROUND'; m.customProgramCacheKey = () => 'fleet' + clear; return m;
   }
   /** a place in the batch for vehicle c, with its own paint */
   take(c, rnd) {

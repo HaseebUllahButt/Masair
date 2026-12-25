@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { shared } from '../look/shared.js';
 import { numbered } from '../core/steady.js';
+import { plainWhite } from '../core/white.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const V = (...a) => new T.Vector3(...a);
@@ -74,17 +75,19 @@ export function material(name) {
   const stationSign = name.endsWith('|#103960');
   if (stationSign || name === 'stationGlass' || name === 'tintedStationGlass') {
     // Emission uses the shop lamp fade. The small white atlas corner is for tubes.
-    const light = stationSign
-      ? 'diffuseColor.rgb * (vMapUv.x < .03 && vMapUv.y < .05 ? 5.0 : 1.35)'
-      : 'vec3(.47, .245, .093)';
+    // Signs and windows have the same fragment shader, to the letter: the card makes the second one in 10 ms, not 120.
+    const glow = { value: stationSign ? new T.Vector4(0, 0, 0, 1) : new T.Vector4(.47, .245, .093, 0) };
+    m.tiny = 'SKY ROUND';
+    m.map ??= plainWhite();
     m.onBeforeCompile = shader => {
       shader.uniforms.metroLamps = shared.lamps;
-      shader.fragmentShader = 'uniform float metroLamps;\n' + shader.fragmentShader.replace(
+      shader.uniforms.metroGlow = glow;
+      shader.fragmentShader = '#undef OPAQUE\nuniform float metroLamps; uniform vec4 metroGlow;\n' + shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n totalEmissiveRadiance += metroLamps * ' + light + ';'
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance += metroLamps * (metroGlow.rgb + metroGlow.w * diffuseColor.rgb * (vMapUv.x < .03 && vMapUv.y < .05 ? 5.0 : 1.35));'
       );
     };
-    m.customProgramCacheKey = () => stationSign ? 'metroSigns' : 'metroWindows';
+    m.customProgramCacheKey = () => 'metroLit';
   }
   materials.set(name, m);
   return m;
