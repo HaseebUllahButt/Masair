@@ -69,8 +69,10 @@ for st in metro['stations']:
     land=[]
     w=1.1 if any(key in st['name'] for key in ('Waris','Sixth')) else 2
     for sign in (-1,1):
-        for offset in range(10,39):
-            for start in range(-39,17,3):
+        # Keep the west stair beyond Bank Road and its footbridge at north 342.
+        bank = 'Saddar' in st['name'] and sign > 0
+        for offset in ([20] if bank else range(10,39)):
+            for start in ([-7] if bank else range(-39,17,3)):
                 poly=Polygon([world(sign*offset+dx,start+dz) for dx,dz in [(-w,-2),(w,-2),(w,18 if w<2 else 27),(-w,18 if w<2 else 27)]])
                 if free(poly):
                     reserved.append(poly)

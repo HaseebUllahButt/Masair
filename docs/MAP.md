@@ -22,10 +22,10 @@ Include the map and these notices with any distribution.
 | OpenStreetMap Metro | 1 track and 13 stations |
 | OpenStreetMap public spaces and land use | 60 areas |
 | OpenStreetMap stops, signals and landmarks | 123 points |
-| OpenStreetMap buildings | 181 |
-| Microsoft building outlines | 3,851 |
+| OpenStreetMap buildings | 264 |
+| Microsoft building outlines | 3,849 |
 | Estimated buildings in gaps | 193 |
-| Shop, business and stop labels | 206, including 30 with Urdu text |
+| Shop, business and stop labels | 205, including 30 with Urdu text |
 
 The main lines follow connected one-way roads. They include the Chandni Chowk flyover and the short IJP Road link at Faizabad.
 Each sample follows travel order at about 4 m intervals. The map smooths turns over about 9 m.
@@ -98,6 +98,7 @@ These are estimated sites, not surveyed foundations.
 
 Each station has an `access` list of entries with a signed offset, a start along the platform and half the stair width.
 The 22 stairs have estimated lengths and a landing that connects to the platform.
+The west stair at Saddar starts 7 m south of the station centre to clear Bank Road and its footbridge. I treat the overlapping machine-detected roof as part of that stair.
 The `zones` list gives each foundation, beam, stair and landing a plan outline and height limits for city placement.
 
 Run the checks below with the game on port 5200. Each normal run visits a section every 100 metres.

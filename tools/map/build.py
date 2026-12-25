@@ -113,6 +113,10 @@ def chunk(x,z):
 for line in lines:
     for x,y,z,*_ in line['pts']:chunk(x,z)
 def export():
+    # This ML outline follows the west stair roof at Saddar. Keep the stop
+    # point and draw the station stair once, without a commercial facade.
+    for c in chunks.values():
+        c["buildings"] = [b for b in c["buildings"] if b["id"] != "m691"]
     for key,c in chunks.items():save('chunks/'+key,c)
     for path in (O/'chunks').glob('*.json'):
         if path.stem not in chunks:path.unlink()
