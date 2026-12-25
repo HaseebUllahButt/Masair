@@ -6,7 +6,7 @@ import * as T from 'three';
 export const RECT = {
   tankR: [0, 0, 660, 304], tankL: [0, 304, 660, 304], panelR: [668, 0, 356, 150], panelL: [668, 154, 356, 150],
   dial: [0, 612, 640, 402], lens: [668, 312, 240, 178], plate: [668, 498, 320, 196], white: [960, 960, 64, 64],
-  neutral: [66, 904, 52, 40], green: [668, 720, 104, 80], // the N on the meter, and the same N alight
+  neutral: [174, 948, 52, 40], green: [668, 720, 104, 80], // the N on the meter, and the same N alight
 };
 const SCHEME = {
   red: { edge: '#1b2140', a: '#f58a12', a2: '#ffc02e', b: '#59c3dd', b2: '#d6f1f5' },
@@ -48,7 +48,7 @@ function dial(c, [x, y, w, h]) { // 640 x 402 for a face of 140 x 88 mm: 4.57 do
   for (let v = 0; v <= 120; v += 5) { const a = Math.PI * (1 - v / 120), big = v % 20 === 0, [x0, y0] = P(203, a), [x1, y1] = P(big ? 172 : v % 10 ? 192 : 184, a); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = v % 10 ? '#d3412b' : '#eef0f2'; c.lineWidth = big ? 7 : 4; c.stroke(); if (big) { const [tx, ty] = P(v % 120 ? 148 : 147, a + (v === 0 ? -0.09 : v === 120 ? 0.09 : 0)); letters(c, String(v), tx, ty, 24, { weight: 0.17, wide: v > 99 ? 0.72 : 0.85, gap: 1.8 }); } }
   letters(c, 'km/h', cx, cy - 92, 20, { weight: 0.18, wide: 0.9 }); c.fillStyle = '#0c0d0f'; c.fillRect(cx - 52, cy - 74, 104, 27); letters(c, '010186', cx, cy - 60.5, 17, { weight: 0.15, wide: 0.8, gap: 1.9 }); c.restore();
   c.save(); c.translate(x, y); c.strokeStyle = '#0c0d0e'; c.lineWidth = 5; c.strokeRect(34, 26, 572, 240); for (const v of [214, 426]) { c.beginPath(); c.moveTo(v, 278); c.lineTo(v, 394); c.stroke(); }
-  letters(c, 'N', 92, 312, 24, { fill: '#5d6660', weight: 0.2 }); c.fillStyle = '#d9dadb'; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(92 + d * 34, 362); c.lineTo(92 + d * 14, 350); c.lineTo(92 + d * 14, 374); c.fill(); } c.strokeStyle = '#c9cbcd'; c.lineWidth = 3; c.strokeRect(282, 292, 76, 84); letters(c, '70', 320, 326, 32, { weight: 0.2, wide: 0.9 }); letters(c, 'HONDA', 320, 360, 11, { weight: 0.2, wide: 0.95 });
+  letters(c, 'N', 200, 356, 24, { fill: '#5d6660', weight: 0.2 }); c.fillStyle = '#d9dadb'; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(92 + d * 34, 362); c.lineTo(92 + d * 14, 350); c.lineTo(92 + d * 14, 374); c.fill(); } c.strokeStyle = '#c9cbcd'; c.lineWidth = 3; c.strokeRect(282, 292, 76, 84); letters(c, '70', 320, 326, 32, { weight: 0.2, wide: 0.9 }); letters(c, 'HONDA', 320, 360, 11, { weight: 0.2, wide: 0.95 });
   letters(c, 'OFF', 474, 300, 12, { weight: 0.18 }); letters(c, 'ON', 560, 300, 12, { weight: 0.18 }); letters(c, 'IGNITION', 520, 388, 12, { weight: 0.18 }); c.restore();
 }
 function lens(c, [x, y, w, h]) { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#dfe3e2'); g.addColorStop(0.5, '#fff6df'); g.addColorStop(1, '#cfd2d0'); c.fillStyle = g; c.fillRect(x, y, w, h); for (let i = 0; i < 22; i++) { c.fillStyle = i % 2 ? '#ffffff55' : '#7c828455'; c.fillRect(x + (i * w) / 22, y, w / 44, h); } c.fillStyle = '#80868a66'; c.fillRect(x, y + h * 0.42, w, 4); c.fillRect(x, y + h * 0.64, w, 4); }
