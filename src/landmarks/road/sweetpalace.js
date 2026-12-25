@@ -14,7 +14,7 @@ function awning(F, lod) { // stripes run down; the front edge hangs in waves
   for (const s of [-1, 1]) F.bar([s * W, 2.5, WALL], [s * W, 3.02, -.55], .025, DARK);
 }
 function roof(F, lod) { // the frame stands across the roof and looks south to the riders, and north on its other side
-  const G = F.sub(.6, 0, -5.4, 1.1), h0 = 9.4, h1 = 14, w = 3.6, m = lod > 1 ? 2 : 5; for (const s of [-w, w]) for (const d of [-.35, .35]) G.bar([s, TOP - .1, d], [s, h1, d], .07, FRAME); for (const v of [h0, h1]) for (const d of [-.35, .35]) G.bar([-w, v, d], [w, v, d], .06, FRAME); if (lod < 2) { for (let i = 0; i < m; i++) { const p = -w + 2 * w * i / m, q = -w + 2 * w * (i + 1) / m; G.bar([p, h0, -.35], [q, h1, -.35], .035, FRAME); G.bar([q, h0, .35], [p, h1, .35], .035, FRAME); } for (const s of [-2.4, 0, 2.4]) G.bar([s, TOP, 2.4], [s, h1 - 1, .3], .05, DARK); }
+  const G = F.sub(.6, 0, -5.4, 1.1), h0 = 9.4, h1 = 14, w = 3.6, m = lod > 1 ? 2 : 5; for (const s of [-w, w]) for (const d of [-.35, .35]) G.bar([s, TOP - .1, d], [s, h1, d], .07, FRAME); for (const v of [h0, h1]) for (const d of [-.35, .35]) G.bar([-w, v, d], [w, v, d], .06, FRAME); if (lod < 2) { for (let i = 0; i < m; i++) { const p = -w + 2 * w * i / m, q = -w + 2 * w * (i + 1) / m; G.bar([p, h0, -.35], [q, h1, -.35], .035, FRAME); G.bar([q, h0, .35], [p, h1, .35], .035, FRAME); } for (const s of [-2.4, 0, 2.4]) G.bar([s, TOP, -2.2], [s, h0 + .35, -.35], .05, DARK) /* behind the board and below its letters */; }
   G.board('roof', -w + .1, h0 + .5, 2 * w - .2, .4, 110); const B = G.sub(0, 0, 0, Math.PI); B.board('roof', -w + .1, h0 + .5, 2 * w - .2, .4, 110);
 }
 function build(F, lod) {
