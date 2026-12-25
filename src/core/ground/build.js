@@ -176,11 +176,13 @@ export function buildChunk(id, net, near, route) {
   }
 
   // Extend a few centimetres under the south edge to cover bends between samples.
-  function crossing(o,E,sk){
+  function crossing(o,E,sk,reach){
     const q=net.near(E.x,E.z,r=>r===net.route[1]);
     const p=route.south.at((q.i+q.t)*2);
     const row=(x,y,z,l)=>road.r(x,y,z,0,1,0,l,o.s,1,1,1,1,sk,4);
-    return [row(E.x,o.p.y,E.z,0),row(p.x+p.rx*(p.w/2-.09),p.y-.002,p.z+p.rz*(p.w/2-.09),1)];
+    const dx=p.x+p.rx*(p.w/2-.09)-E.x,dz=p.z+p.rz*(p.w/2-.09)-E.z;
+    const f=Math.min(1,reach/Math.hypot(dx,dz));
+    return [row(E.x,o.p.y,E.z,0),row(E.x+dx*f,o.p.y+(p.y-.002-o.p.y)*f,E.z+dz*f,f)];
   }
   function edge(a, b, A, B, sa, sb) {
     if (A.bank && B.bank) {
@@ -190,12 +192,19 @@ export function buildChunk(id, net, near, route) {
       road.q(apron(a,a.hw,sa), apron(a,6,sa), apron(b,6,sb), apron(b,b.hw,sb));
       return;
     }
-    if(A.sg===1 && localTurns.length && openingAt(a.rib.id,a.s+1,a.rib.route===1?0:-1)){
-      if(a.rib.route===1){
-        const [u,v]=crossing(a,A,sa),[w,x]=crossing(b,B,sb);
+    if(A.sg===1 && localTurns.length){
+      const turn=openingAt(a.rib.id,a.s+1,a.rib.route===1?0:-1);
+      // At a wide slip road the kerb stops one panel short of the crossing.
+      // Continue the same slope across the exposed end of the pavement.
+      const apron=!turn && a.rib.route===1 && A.mode==='kerb' && B.mode==='kerb' &&
+        (A.k===0)!==(B.k===0) && openingAt(a.rib.id,a.s+1,-1)?.type==='slip';
+      if(turn && a.rib.route!==1)return;
+      if(turn || apron){
+        const reach=apron ? (A.k ? A : B).room+.9 : Infinity;
+        const [u,v]=crossing(a,A,sa,reach),[w,x]=crossing(b,B,sb,reach);
         road.q(u,v,x,w);
+        return;
       }
-      return;
     }
     if (A.open > 0 && B.open > 0 && A.mode === "kerb" && B.mode === "kerb") { // asphalt runs on under the joining road, so no strip of earth shows between them
       const v = (o, E, d, sk) => road.r(E.x + E.ox * d, o.p.y - .008 + (net.land(E.x+E.ox*d,E.z+E.oz*d)-o.p.y)*smooth(2,5,d), E.z + E.oz * d, 0, 1, 0, o.hw - 1.6, o.s, o.hw, 1, 0, 0, sk, 4), w = E => (net.onOther(E.x + E.ox * 3, E.z + E.oz * 3, T.height(E.x, E.z), null, 0.5, 3) ? 3 : 1.3); road.q(v(a, A, -0.1, sa), v(a, A, w(A), sa), v(b, B, w(B), sb), v(b, B, -0.1, sb));
