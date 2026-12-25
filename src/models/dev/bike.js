@@ -10,6 +10,6 @@ const VIEW = { photo: [[4.2, 0.75, -0.35], [0.03, 0.5, 0], 19.5], right: [[4.2, 
 let bike, rider, was;
 window.shoot = (view, colour = 'red', withRider = true) => {
   if (was !== colour) { if (bike) scene.remove(bike); bike = buildHeroBike({ colour }); scene.add(bike); was = colour; } if (!rider) { rider = buildHeroRider(); scene.add(rider); } rider.visible = withRider; const fp = view === 'saddle' || view === 'hands' || (view === 'cockpit' && withRider); rider.getObjectByName('suit').visible = !fp;
-  bike.getObjectByName('needle_speed').rotation.z = DIAL_ANGLE(45); const [p, t, f] = VIEW[view]; cam.position.set(...p); cam.fov = f; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.lookAt(...t); r.setSize(innerWidth, innerHeight); r.render(scene, cam); return r.info.render;
+  bike.getObjectByName('needle_speed').rotation.z = DIAL_ANGLE(45); bike.getObjectByName('lamp_neutral').visible = true; const [p, t, f] = VIEW[view]; cam.position.set(...p); cam.fov = f; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.lookAt(...t); r.setSize(innerWidth, innerHeight); r.render(scene, cam); return r.info.render;
 };
 window.__ready = true;

@@ -25,7 +25,7 @@ Files: `src/models/hero.js` passes on `src/models/cd70hero.js` (bike and rider),
 ## What makes a local person say "that is a seventy"
 1. The black square meter box with a half round clock, the small badge and the key in it.
 2. The chrome bar with a straight brace across it, and a red light switch on the left.
-3. The slim tank with a big chrome cap, and loud stickers with "Cash Deposit".
+3. The slim tank with a big chrome cap, and loud stickers.
 4. The square lamp, chrome mudguards and thin spoke wheels.
 5. The long flat black seat with a chrome rail behind, and the flat engine that lies forward.
 
@@ -36,7 +36,7 @@ Files: `src/models/hero.js` passes on `src/models/cd70hero.js` (bike and rider),
 ## Guesses
 - Widths of tank, seat and engine (no photo from straight above). Height of the rider, clothes, and the small red tassel.
 - The meter box leans 5 to 10 degrees more towards the rider than the real one, so the clock is easy to read.
-- The mirrors sit about 5 cm lower than on a new bike, so that they stay out of the road.
+- The mirrors stand above the ends of the grips, about 5 cm lower than on a new bike, so that they stay out of the road.
 - The number plate says PINDI 70. It is not a real number.
 
 ## Sound
@@ -53,7 +53,7 @@ Numbers only, no recordings in the game. Share of the sound in each band, in per
 The real numbers hold the wind and the microphone of the video too. The horn's pitch (418 Hz) is a guess.
 
 ## Cost
-Bike and rider: 9 draws and 37,000 triangles (the old bike: 10 draws and 33,900). One picture of 1024 x 1024.
+Bike and rider: 9 draws and 38,000 triangles, and one more small draw for the N lamp at a stop (the old bike: 10 draws and 33,900). One picture of 1024 x 1024.
 
 ## View from the saddle
 Eye 1.42 m high and 0.50 m behind the middle of the bike, looking 12 degrees down, 64 degrees wide. It copies the ride video: the bar is wide, the tank fills about a seventh of the picture, the road is free. The eye is further back than a real head, so that the whole bar shows.

@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loft, sweep } from '../ride/shapes.js';
-import { art, RECT } from './cd70art.js';
+import { art, mirrorArt, RECT } from './cd70art.js';
 
 const V = (...a) => new T.Vector3(...a);
 
@@ -18,7 +18,7 @@ export const DIAL_ANGLE = (kmh) => Math.PI / 2 - (Math.min(TOP_DIAL, Math.max(0,
 export const BIKE_BALLS = [
   ...[-1, 1].flatMap((s) => [
     [[s * 0.365, 0.98, -0.17], 0.03, 0.55, 'metal'],
-    [[s * 0.325, 1.075, -0.245], 0.036, 0.55, 'metal'],
+    [[s * 0.385, 1.085, -0.225], 0.036, 0.55, 'metal'],
     [[s * 0.205, 0.232, 0.08], 0.024, 0.6, 'metal'],
     [[s * 0.09, 0.32, 0.02], 0.085, 0.55, 'metal'],
     [[s * 0.13, 0.225, 0.45], 0.036, 0.55, 'metal'],
@@ -133,9 +133,11 @@ function finish(map, coat) {
   const o = { vertexColors: true, side: T.DoubleSide, roughness: 1, metalness: 1, map };
   const m = coat ? new T.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: 0.035 }) : new T.MeshStandardMaterial(o);
   m.name = coat ? 'bike paint' : 'bike metal';
+  const lights = T.ShaderChunk.lights_fragment_begin.replace('totalEmissiveRadiance += lampLight(', 'totalEmissiveRadiance += 0.42 * lampLight('); // at night the bike sits behind its own headlamp: it takes less of that light
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFin; varying vec4 vFin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = aFin;');
     s.fragmentShader = s.fragmentShader
+      .replace('#include <lights_fragment_begin>', lights)
       .replace('#include <common>', '#include <common>\nvarying vec4 vFin;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFin.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFin.y;')
@@ -278,14 +280,14 @@ function steering(k) {
     if (s > 0) { tube([g(-0.22, -0.018, 0.02), [0.16, 0.95, -0.36], [0.09, 0.9, -0.372], [0.05, 0.78, -0.33]], 0.0032, 'rubber', 14, 6); tube([[0.08, 0.8, -0.44], [0.098, 0.62, -0.5], [0.1, 0.42, -0.5], [0.07, 0.3, -0.56]], 0.0034, 'rubber', 14, 6); } else tube([[-0.02, 0.9, -0.43], [-0.075, 0.76, -0.47], [-0.095, 0.55, -0.53], [-0.07, 0.3, -0.57]], 0.003, 'rubber', 14, 6);
     for (const y of [0.925]) rod([s * 0.113, y - 0.006, -0.3105], [s * 0.121, y + 0.006, -0.3115], 0.0145, 'rubber', 10);
     // mirror: thin black stem, black shell
-    const c = mirrorAt(s); tube([g(-0.3, 0.012), g(-0.3, 0.045), [s * 0.262, 1.045, -0.282], [c.x - s * 0.02, c.y - 0.018, c.z - 0.012]], 0.0042, 'pod', 12, 7); ball(g(-0.3, 0.018), 0.011, 'pod', 8); add(mirrorShape(1.1, 0.02).applyQuaternion(mirrorTurn(s)).translate(c.x, c.y, c.z), 'pod');
+    const c = mirrorAt(s); tube([g(-0.3, 0.012), g(-0.3, 0.045), [s * 0.268, 1.05, -0.282], [s * 0.325, 1.072, -0.258], [c.x - s * 0.02, c.y - 0.012, c.z - 0.012]], 0.0042, 'pod', 12, 7); ball(g(-0.3, 0.018), 0.011, 'pod', 8); add(mirrorShape(1.1, 0.02).applyQuaternion(mirrorTurn(s)).translate(c.x, c.y, c.z), 'pod');
   });
   // headlamp: a wide box with a chrome lip
   add(loft([[-0.39, 0, 0.8, 0.83, 2], [-0.395, 0.05, 0.775, 0.856, 3], [-0.43, 0.075, 0.762, 0.872, 4.5], [-0.488, 0.084, 0.755, 0.879, 6]], { nu: 6, nv: 24 }), 'pod'); add(loft([[-0.486, 0.087, 0.752, 0.882, 6.5], [-0.506, 0.088, 0.751, 0.883, 6.5], [-0.511, 0.082, 0.757, 0.877, 6.5]], { nu: 4, nv: 28 }), 'chrome');
   add(loft([[-0.507, 0.083, 0.756, 0.878, 6.5], [-0.517, 0.06, 0.776, 0.858, 5], [-0.521, 0.0, 0.816, 0.818, 3]], { nu: 4, nv: 24 }), 'glass', (x, y) => inRect(RECT.lens, 0.5 + x / 0.17, (y - 0.754) / 0.126));
   meter(k);
   // on a thread round the left stem: a small red tassel, as people tie for luck
-  const t = [-0.27, 1.046, -0.279]; rod(t, [t[0], t[1] - 0.012, t[2] + 0.001], 0.0046, 'brass', 7); rod([t[0], t[1] - 0.01, t[2] + 0.001], [t[0], t[1] - 0.042, t[2] + 0.004], 0.0042, 'thread', 8, 0.0075);
+  const t = [-0.285, 1.054, -0.276]; rod(t, [t[0], t[1] - 0.012, t[2] + 0.001], 0.0046, 'brass', 7); rod([t[0], t[1] - 0.01, t[2] + 0.001], [t[0], t[1] - 0.042, t[2] + 0.004], 0.0042, 'thread', 8, 0.0075);
 }
 function meter(k) {
   const place = (g) => g.rotateX(FACE.tilt).translate(...FACE.at), { w, h } = FACE, put = (g, mat, uv) => k.add(place(g), mat, uv);
@@ -298,7 +300,7 @@ function meter(k) {
   put(cyl(0.0105, 0.0098, 0, 0.004, 18), 'steel'); put(rb(kx, ky, 0.013, 0.0032, 0.0085, 0.02, 0.0012), 'steel'); put(rb(kx, ky, 0.027, 0.0055, 0.018, 0.018, 0.0024), 'rubber');
   put(new T.TorusGeometry(0.0115, 0.0009, 5, 20).rotateY(1.2).translate(kx + 0.002, ky - 0.012, 0.034), 'chrome'); put(rb(kx + 0.006, ky - 0.034, 0.027, 0.013, 0.026, 0.003, 0.0014).rotateZ(0.1), 'thread');
 }
-function mirrorAt(s) { return V(s * 0.325, 1.075, -0.245); }
+function mirrorAt(s) { return V(s * 0.385, 1.085, -0.225); }
 function mirrorTurn(s) { return new T.Quaternion().setFromUnitVectors(V(0, 0, 1), V(-0.32 * s, 0.36, 1).normalize()); }
 /** the CD 70 mirror: a soft drop, wider at the outer top. depth > 0 gives the shell behind it */
 function mirrorShape(scale = 1, depth = 0) {
@@ -316,8 +318,11 @@ export function buildHeroBike({ colour = 'red' } = {}) {
   const bars = parts(paint); steering(bars); const b = bars.mesh('bars', metal, HEAD); b.position.set(0, 0, 0); fork.add(b);
   const dial = new T.Group(); dial.name = 'dial'; dial.position.set(...FACE.at).sub(fork.position); dial.rotation.x = FACE.tilt; fork.add(dial);
   const n = parts(0xff6a10); n.box([0, 0.0185, 0.0042], [0.0022, 0.043, 0.0012], 'paint'); n.rod([0, 0, 0.002], [0, 0, 0.007], 0.0062, 'pod', 14); const needle = n.mesh('needle_speed', metal); needle.position.set(...HUB, 0); needle.rotation.z = DIAL_ANGLE(0); needle.castShadow = false; dial.add(needle);
+  const [x, y, w, h] = RECT.neutral, U = (v) => (v - RECT.dial[0]) / RECT.dial[2] - 0.5, W = (v) => 0.5 - (v - RECT.dial[1]) / RECT.dial[3], N = new T.PlaneGeometry((w / RECT.dial[2]) * (FACE.w - 0.012), (h / RECT.dial[3]) * (FACE.h - 0.01)), nuv = N.attributes.uv; for (let i = 0; i < 4; i++) nuv.setXY(i, ...inRect(RECT.green, nuv.getX(i), nuv.getY(i)));
+  const lamp = new T.Mesh(N, new T.MeshBasicMaterial({ map })); lamp.name = 'lamp_neutral'; lamp.position.set(U(x + w / 2) * (FACE.w - 0.012), W(y + h / 2) * (FACE.h - 0.01), 0.0014); lamp.visible = false; dial.add(lamp); // the ride turns it on in neutral
+  const still = mirrorArt();
   for (const s of [-1, 1]) {
-    const m = new T.Mesh(mirrorShape(), new T.MeshStandardMaterial({ color: 0x8dabbc, roughness: 0.085, metalness: 0.72 }));
+    const m = new T.Mesh(mirrorShape(), new T.MeshStandardMaterial({ map: still, roughness: 0.5, metalness: 0 }));
     m.name = s < 0 ? 'mirror_left' : 'mirror_right'; m.position.copy(mirrorAt(s)).sub(fork.position); m.quaternion.copy(mirrorTurn(s)); m.position.add(V(0, 0, 0.0025).applyQuaternion(m.quaternion)); m.userData.side = s; fork.add(m);
   }
   return root;
@@ -326,42 +331,48 @@ export function buildHeroBike({ colour = 'red' } = {}) {
 // ---- the rider: kameez, waistcoat, shalwar, chappal and a helmet ----
 const CLOTH = 0x9fb0bb, FOLD = 0x8496a3, COAT = 0x3b3029, SKIN = 0xb47f58, SOLE = 0x1c1512, SHELL = 0x141518, TRIM = 0xb3141a, VISOR = 0x0a1118;
 /** a limb with a fixed side: points, the side it is wide to, size(t) -> [half width, half height], and folds */
-function limb(pts, side, size, { nu = 12, nv = 10, fold = 0, waves = 26, open = false } = {}) {
+function limb(pts, side, size, { nu = 12, nv = 10, fold = 0, waves = 26, open = false, arc = null, swell = null } = {}) {
   const c = new T.CatmullRomCurve3(pts.map((p) => V(...p)), false, 'centripetal'), P = [], idx = [], S = V(...side).normalize(), m = nv + 1, row = nu + 5;
   for (let i = 0; i < row; i++) {
     const e = i === 0 || (i === row - 1 && !open) ? 0.02 : i === 1 || (i === row - 2 && !open) ? 0.72 : 1, t = Math.min(1, Math.max(0, (i - 2) / nu)), p = c.getPointAt(t), d = c.getTangentAt(t), a = S.clone().addScaledVector(d, -S.dot(d)).normalize(), b = d.clone().cross(a), [w, h] = size(t), cap = (i < 2 ? -1 : i > row - 3 && !open ? 1 : 0) * Math.min(w, h) * (e < 0.1 ? 0.7 : 0.45);
-    p.addScaledVector(d, cap); for (let j = 0; j <= nv; j++) { const q = (j / nv) * 2 * Math.PI, f = e * (1 + fold * (1 - 2.6 * Math.abs(Math.sin(t * waves * 0.5 + 1.7 * Math.cos(q + 0.7))) ** 6 - 1.4 * Math.abs(Math.sin(t * waves * 0.83 + 1.3 * Math.sin(q) + 1.1)) ** 8)); const x = Math.cos(q) * w * f, y = Math.sin(q) * h * f; P.push(p.x + a.x * x + b.x * y, p.y + a.y * x + b.y * y, p.z + a.z * x + b.z * y); if (i < row - 1 && j < nv) { const o = i * m + j; idx.push(o, o + 1, o + m, o + 1, o + m + 1, o + m); } }
+    p.addScaledVector(d, cap); for (let j = 0; j <= nv; j++) { const q = arc ? arc(t)[0] + (j / nv) * (arc(t)[1] - arc(t)[0]) : (j / nv) * 2 * Math.PI, f = e * (swell ? swell(t, q) : 1) * (1 + fold * (1 - 2.6 * Math.abs(Math.sin(t * waves * 0.5 + 1.7 * Math.cos(q + 0.7))) ** 6 - 1.4 * Math.abs(Math.sin(t * waves * 0.83 + 1.3 * Math.sin(q) + 1.1)) ** 8)); const x = Math.cos(q) * w * f, y = Math.sin(q) * h * f; P.push(p.x + a.x * x + b.x * y, p.y + a.y * x + b.y * y, p.z + a.z * x + b.z * y); if (i < row - 1 && j < nv) { const o = i * m + j; idx.push(o, o + 1, o + m, o + 1, o + m + 1, o + m); } }
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const n = g.attributes.normal; for (let i = 0; i < row; i++) { const a = i * m, b = a + nv, v = V(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, ...v); n.setXYZ(b, ...v); } return g;
+  const n = g.attributes.normal; if (!arc) for (let i = 0; i < row; i++) { const a = i * m, b = a + nv, v = V(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, ...v); n.setXYZ(b, ...v); } return g;
 }
+/** a value between the steps of a list, t = 0..1 */
+const step = (list, t) => { const p = t * (list.length - 1), i = Math.min(list.length - 2, Math.floor(p)); return list[i].map((v, k) => v + (list[i + 1][k] - v) * (p - i)); };
+const SPINE = [[0, 0.9, 0.236], [0, 1.0, 0.212], [0, 1.115, 0.168], [0, 1.23, 0.124], [0, 1.335, 0.086]], TRUNK = [[0.16, 0.13], [0.154, 0.118], [0.162, 0.116], [0.16, 0.106], [0.128, 0.07]], VEST = [[0.206, 0.186], [0.176, 0.142], [0.172, 0.126], [0.169, 0.115], [0.136, 0.079]];
 function dress(add, j) {
   const { name, start: a, end: b } = j, s = name.endsWith('left') ? -1 : 1, mid = (t) => V(...a).lerp(V(...b), t).toArray(), ball = (p, r, c, n = 12) => add(new T.SphereGeometry(1, n, Math.ceil(n * 0.7)).scale(...(Array.isArray(r) ? r : [r, r, r])).translate(...p), c);
   if (name.startsWith('hand')) return hand(add, s);
   if (name === 'pelvis') {
-    add(limb([[0, 1.0, 0.214], [0, 0.91, 0.232], [0, 0.815, 0.262]], [1, 0, 0], (t) => [0.158 + 0.046 * t, 0.122 + 0.066 * t], { nu: 10, nv: 26, fold: 0.045, waves: 9, open: true }), CLOTH); // the shirt falls open over the seat
+    add(limb([[0, 1.0, 0.214], [0, 0.91, 0.232], [0, 0.815, 0.262]], [1, 0, 0], (t) => [0.158 + 0.046 * t, 0.122 + 0.066 * t], { nu: 8, nv: 22, fold: 0.045, waves: 9, open: true }), CLOTH); // the shirt falls open over the seat
     ball([0, 0.87, 0.236], [0.15, 0.075, 0.13], FOLD, 12);
   } else if (name === 'chest') {
-    const lean = (x, y, z) => [x, y, z + 0.216 - (y - 0.992) * 0.383];
-    add(loft([[-0.116, 0, 1.12, 1.13, 2], [-0.104, 0.09, 0.955, 1.3, 2.6], [-0.055, 0.148, 0.925, 1.335, 3], [0.02, 0.166, 0.92, 1.34, 3], [0.092, 0.142, 0.935, 1.328, 2.8], [0.122, 0.088, 0.97, 1.275, 2.4], [0.13, 0, 1.12, 1.13, 2]], { nu: 14, nv: 22, shape: lean }), COAT);
+    const bow = T.MathUtils.smoothstep, hole = (t, q) => bow(t, 0.52, 0.66) * bow(Math.abs(Math.cos(q)), 0.7, 0.9), gap = (t) => 0.1 + 0.5 * bow(t, 0.3, 1);
+    add(limb(SPINE, [1, 0, 0], (t) => step(TRUNK, t), { nu: 7, nv: 16, fold: 0.012, waves: 7 }), CLOTH);
+    // the waistcoat: open in front, armholes at the shoulders, a loose hem on the hips
+    add(limb(SPINE, [1, 0, 0], (t) => step(VEST, t), { nu: 16, nv: 34, fold: 0.012, waves: 5, open: true, arc: (t) => [Math.PI / 2 + gap(t), 2.5 * Math.PI - gap(t)], swell: (t, q) => 1.02 - 0.2 * hole(t, q) }), COAT);
+    for (const d of [-1, 1]) add(limb([[d * 0.05, 1.34, 0.086], [d * 0.085, 1.331, 0.092], [d * 0.122, 1.313, 0.099]], [0, 0, 1], () => [0.0645, 0.0505], { nu: 4, nv: 14, open: true }), COAT);
     add(limb([[-0.162, 1.292, 0.105], [-0.085, 1.332, 0.092], [0, 1.346, 0.082], [0.085, 1.332, 0.092], [0.162, 1.292, 0.105]], [0, 0, 1], (t) => [0.06 - 0.01 * Math.abs(t * 2 - 1), 0.046], { nu: 12, nv: 12 }), CLOTH);
-    // the shirt shows in the open front of the waistcoat, with its buttons, and stands up as a collar
-    const front = (y) => 0.216 - (y - 0.992) * 0.383 - 0.119 + 0.06 * T.MathUtils.smoothstep(y, 1.2, 1.36); add(limb([[0, 0.96, front(0.96)], [0, 1.08, front(1.08)], [0, 1.2, front(1.2)], [0, 1.33, front(1.33) - 0.012]], [1, 0, 0], (t) => [0.012 + 0.046 * t, 0.008], { nu: 8, nv: 8 }), CLOTH); for (const y of [1.04, 1.12, 1.2, 1.27]) ball([0, y, front(y) - 0.01], 0.005, 0xe6e2d6, 6);
+    const front = (t) => { const [, y, z] = step(SPINE, t), [, h] = step(TRUNK, t); return [0, y - h * 0.34, z - h * 0.945]; }; // the button strip of the shirt
+    add(limb([front(0.12), front(0.4), front(0.65), front(0.9)], [1, 0, 0], () => [0.013, 0.0045], { nu: 8, nv: 6 }), FOLD); for (const t of [0.35, 0.52, 0.69, 0.86]) { const [x, y, z] = front(t); ball([x, y, z - 0.005], 0.0048, 0xe6e2d6, 6); }
     add(limb([[0, 1.335, 0.082], [0, 1.4, 0.06]], [1, 0, 0], () => [0.057, 0.058], { nu: 2, nv: 14, open: true }), FOLD); add(limb([[0, 1.35, 0.076], [0, 1.44, 0.05]], [1, 0, 0], () => [0.047, 0.05], { nu: 2, nv: 10 }), SKIN);
   } else if (name === 'head') {
     // one smooth shell with a chin bar, and a wide dark visor that follows it
     const shell = (g, k) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), chin = T.MathUtils.smoothstep(-z, 0.1, 0.8) * T.MathUtils.smoothstep(-y, -0.1, 0.6), low = Math.max(0, -y - 0.72); p.setXYZ(i, x * k * (0.126 - 0.012 * chin), 1.508 + y * k * 0.144 + low * 0.1, 0.03 + z * k * 0.148 - 0.03 * chin); } g.computeVertexNormals(); return g; };
-    add(shell(new T.SphereGeometry(1, 24, 18), 1), SHELL); add(shell(new T.SphereGeometry(1, 20, 6, 1.5 * Math.PI - 1.32, 2.64, 1.16, 0.62), 1.018), VISOR); add(shell(new T.SphereGeometry(1, 20, 1, 1.5 * Math.PI - 1.36, 2.72, 1.77, 0.05), 1.022), TRIM);
+    add(shell(new T.SphereGeometry(1, 20, 14), 1), SHELL); add(shell(new T.SphereGeometry(1, 20, 6, 1.5 * Math.PI - 1.32, 2.64, 1.16, 0.62), 1.018), VISOR); add(shell(new T.SphereGeometry(1, 20, 1, 1.5 * Math.PI - 1.36, 2.72, 1.77, 0.05), 1.022), TRIM);
     add(limb([[0.0, 1.652, -0.02], [0, 1.656, 0.06], [0, 1.6, 0.155], [0, 1.5, 0.182]], [1, 0, 0], () => [0.02, 0.0025], { nu: 10, nv: 6 }), TRIM);
   } else if (name.startsWith('foot')) { // chappal: a sole, two crossed bands, bare toes
     const x = s * 0.177, f = (y, z) => [x, y, z]; add(limb([f(0.216, 0.185), f(0.213, 0.09), f(0.214, 0.0), f(0.222, -0.062)], [1, 0, 0], (t) => [0.034 + 0.012 * Math.sin(t * 2.6), 0.0095], { nu: 8, nv: 8 }), SOLE);
     add(limb([f(0.262, 0.172), f(0.258, 0.11), f(0.244, 0.03), f(0.232, -0.045)], [1, 0, 0], (t) => [0.031 + 0.009 * t, 0.034 - 0.022 * t], { nu: 8, nv: 10 }), SKIN); add(limb([[x, 0.305, 0.142], [x, 0.262, 0.15]], [1, 0, 0], () => [0.034, 0.036], { nu: 2, nv: 10 }), SKIN);
     for (const d of [-1, 1]) add(limb([[x + d * 0.04, 0.222, 0.055], [x, 0.268, 0.03], [x - d * 0.043, 0.222, -0.012]], [0, 0, 1], () => [0.013, 0.005], { nu: 8, nv: 6 }), SOLE); add(limb([[x - 0.036, 0.24, 0.16], [x, 0.27, 0.205], [x + 0.036, 0.24, 0.16]], [0, 1, 0], () => [0.009, 0.004], { nu: 8, nv: 6 }), SOLE);
-  } else if (name.startsWith('upper')) add(limb([a, mid(0.5), b], [0, 0, 1], (t) => [0.055 - 0.006 * t + 0.006 * Math.sin(t * 3.1), 0.052 - 0.002 * t], { nu: 14, nv: 12, fold: 0.05, waves: 13 }), CLOTH);
+  } else if (name.startsWith('upper')) add(limb([a, mid(0.5), b], [0, 0, 1], (t) => [0.055 - 0.006 * t + 0.006 * Math.sin(t * 3.1), 0.052 - 0.002 * t], { nu: 11, nv: 10, fold: 0.05, waves: 13 }), CLOTH);
   else if (name.startsWith('lower')) { // the sleeve is rolled up, the forearm is bare
     const side = [0, 1, 0]; add(limb([a, mid(0.25), mid(0.5)], side, (t) => [0.046 - 0.006 * t, 0.048 - 0.006 * t], { nu: 9, nv: 14, fold: 0.05, waves: 11 }), CLOTH); add(limb([mid(0.47), mid(0.53), mid(0.59)], side, () => [0.0405, 0.043], { nu: 3, nv: 14, open: true }), FOLD);
     add(limb([mid(0.42), mid(0.6), mid(0.82), mid(1.05)], side, (t) => [0.031 - 0.0135 * Math.min(1, t * 1.15), 0.033 - 0.008 * Math.min(1, t * 1.15)], { nu: 12, nv: 12 }), SKIN);
-  } else if (name.startsWith('thigh')) add(limb([a, mid(0.5), b], [1, 0, 0], (t) => [0.098 - 0.012 * t, 0.092 - 0.012 * t + 0.012 * Math.sin(t * 3.1)], { nu: 10, nv: 10, fold: 0.04, waves: 11 }), FOLD), add(limb([a, mid(0.3), mid(0.7)], [1, 0, 0], (t) => [0.104 + 0.022 * t, 0.104 + 0.022 * t], { nu: 12, nv: 18, fold: 0.05, waves: 10, open: true }), CLOTH); // the shirt lies over the legs
+  } else if (name.startsWith('thigh')) add(limb([a, mid(0.5), b], [1, 0, 0], (t) => [0.098 - 0.012 * t, 0.092 - 0.012 * t + 0.012 * Math.sin(t * 3.1)], { nu: 10, nv: 10, fold: 0.04, waves: 11 }), FOLD), add(limb([a, mid(0.3), mid(0.7)], [1, 0, 0], (t) => [0.104 + 0.022 * t, 0.104 + 0.022 * t], { nu: 10, nv: 14, fold: 0.05, waves: 10, open: true }), CLOTH); // the shirt lies over the legs
   else if (name.startsWith('shin')) add(limb([a, mid(0.35), mid(0.75), mid(0.95)], [1, 0, 0], (t) => [0.084 - 0.024 * t, 0.082 + 0.016 * Math.sin(t * 3.1) - 0.03 * t], { nu: 12, nv: 10, fold: 0.055, waves: 12 }), FOLD);
 }
 /** a bare hand closed round the grip. a = along the grip to its end, back = towards the rider, up = up */
