@@ -76,11 +76,22 @@ Before, a circle at 60 km/h pulled 1.7 g with a lean that holds only 0.65 g. The
 
 Real values: GPS runs and clock pictures of a CD 70 (docs/BIKE.md), the lean from tan(lean) = speed x yaw rate / g, stopping distances and circles calculated for drum brakes, 1.206 m between the axles and a grip of 0.75. No measured stopping distance or turning circle of a CD 70 was found.
 
+## On one wheel
+`wheelie.js`, called from `ride.js`. Input: hold Shift, a gamepad button, or the quick thumb pull (UI).
+- The 72 cc engine lifts the wheel only from 12 to 36 km/h, in first or second gear, with a kick of the clutch and some throttle. The gear stays in while the wheel is up.
+- The bike is a slow pendulum over its rear wheel. More throttle lifts, the brake and a closed throttle lower. Round 25 degrees everything is slower, so it floats. Full throttle all the time goes past it and falls backwards after about 2.5 s.
+- The bike wants to tip to one side a little; a light touch holds it.
+- The view takes about half of the tip, so the road stays in the picture. The fork hangs out and the engine note rises.
+- Landing: a chirp, a dive of the fork, a small shake. Landing crooked shakes the bars. Falls set to gentle: too far back comes down hard, without a fall.
+- One line shows the distance and the longest one for 3 seconds, from 12 m on. A fall does not count. `pindi-wheelie` keeps the longest.
+- People on the pavement look, and a child or a young man may wave (`crash.cheer()`, city/life.js).
+
 ## Checks
 - `node tools/traffic_test.mjs --level=rush --min=5 --seed=1 --from=100`: a rider weaves through; fails on overlaps, kerbs, sudden appearances, long jams, a push into the rider, or when nobody changes lane or stops. About 10 s. Run levels and seeds side by side. `--park` keeps the bike standing at the kerb. The lay-bys are at `--from=25808` and `--from=29324`.
 - `node tools/traffic_test.mjs --wrong`: the rider turns round by hand every 30 s and rides against the traffic.
 - `node tools/traffic_test.mjs --behind`: the rider goes 40, 60 and 76 km/h, crawls, stops in the lane, brakes hard and turns through openings. No vehicle may run into the bike. `--only=40,60` keeps to some speeds; it prints who passed whom.
 - `node tools/ends_test.mjs 0 rush`: the rider stands near a closed end. Fails when a vehicle appears or vanishes within 180 m, jumps, touches another one, or waits longer than 45 s.
+- `node tools/wheelie_test.mjs`: a good hand, keys only, full throttle, three ways down, a crooked landing, gentle mode.
 - `node tools/view_test.mjs`: how calm the view is in lane changes and a turn round, and the look to the side.
 - `node tools/feel.mjs`: the numbers of the table above against the real bike. `node tools/delay.mjs`: time from a key to the picture.
 - `node tools/turn_test.mjs`: circles, held keys, against the traffic, every opening, wild low-speed riding, on the drawn ground without a browser. `tools/turn_live.mjs` does it with real keys and takes pictures. `tools/ride.mjs` rides all 43 km and turns by hand at both ends.

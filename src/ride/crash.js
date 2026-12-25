@@ -100,7 +100,7 @@ export class Crash {
   washout(side) { if (!this.full || this.lift > 0) return; const r = this.ride; this.begin({ kind: 'road', n: V(0, 1, 0), vn: 0, vt: r.v, t: V(Math.cos(r.heading) * r.v, 0, Math.sin(r.heading) * r.v), side: -side, front: 0, part: 'front', at: r.pos.clone() }); }
 
   /** a wheelie that went too far back: the rider slides off behind and the bike goes over */
-  looped(a, w) { const r = this.ride; if (!this.full || this.lift > 0 || !this.sim) { r.v *= 0.7; r.kick(1, 0.6); return; } r.wheelie.a = a; this.begin({ kind: 'road', back: true, turn: w, n: V(0, 1, 0), vn: 0, vt: r.v, t: r.flow3(V()), side: 1, front: 0, part: 'rear', at: r.pos.clone() }); r.wheelie.reset(); }
+  looped(a, w) { const r = this.ride; if (!this.full || this.lift > 0 || !this.sim) return false; r.wheelie.a = a; this.begin({ kind: 'road', back: true, turn: w, n: V(0, 1, 0), vn: 0, vt: r.v, t: r.flow3(V()), side: 1, front: 0, part: 'rear', at: r.pos.clone() }); r.wheelie.reset(); return true; }
 
   // ---- the fall ----
   begin(h) {
