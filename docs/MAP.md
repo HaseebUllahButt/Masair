@@ -27,7 +27,7 @@ Include the map and these notices with any distribution.
 | Estimated buildings in gaps | 193 |
 | Shop, business and stop labels | 205, including 30 with Urdu text |
 
-The main lines follow connected one-way roads. They include the Chandni Chowk flyover and the short IJP Road link at Faizabad. The road below that flyover is a second way ([WAYS.md](WAYS.md)).
+The main lines follow connected one-way roads. They include the Chandni Chowk flyover and the short IJP Road link at Faizabad. The roads below that flyover and below the Sixth Road flyover are second ways ([WAYS.md](WAYS.md)).
 Each sample follows travel order at about 4 m intervals. The map smooths turns over about 9 m.
 The Metro follows the mapped busway, including its turn west at Faizabad. At split platforms one mapped branch represents the deck.
 The local station names resolve conflicting English labels at Waris Khan and Faizabad.

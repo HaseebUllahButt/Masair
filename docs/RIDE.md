@@ -4,7 +4,7 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 
 ## Traffic
 - `drivers.js` decides who drives where. It uses numbers only, 40 times a second, on the full north and south roads. It has no drawing, so it can be tested without a browser.
-- Below the Chandni Chowk flyover there is a second road in each direction. `branches.js` sends part of the traffic there, more rickshaws and bikes than cars ([WAYS.md](WAYS.md)).
+- Below the Chandni Chowk and Sixth Road flyovers there is a second road in each direction. `branches.js` sends part of the traffic there, more rickshaws and bikes than cars ([WAYS.md](WAYS.md)).
 - A place on a road is `s` (metres along it) and `lat` (metres right of the middle).
 - The living stretch is 460 m ahead of the rider and 200 m behind. The other carriageway is the same, turned round. Vehicles come and go only at its ends.
 - They come in groups with gaps between them. `LEVELS` holds the group size, distances and pace for quiet, normal and rush. `mix.js` holds the vehicles, their shares by day, night, city and lake road, speeds, ages and colours ([TRAFFIC.md](TRAFFIC.md)).

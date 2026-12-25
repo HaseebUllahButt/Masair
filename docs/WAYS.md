@@ -1,6 +1,6 @@
 # Second ways: the road below a flyover
 
-A second way is a real road that leaves the main one on the left, runs beside or below it, and joins it again. The first one is Chandni Chowk, in both directions. The rider chooses by riding: keep left before the ramp and you go below, stay right and you go over. There is no menu and no switch.
+A second way is a real road that leaves the main one on the left, runs beside or below it, and joins it again. There are two: Chandni Chowk and the Sixth Road, each in both directions. The rider chooses by riding: keep left before the ramp and you go below, stay right and you go over. There is no menu and no switch.
 
 ## Where the parts are
 | Part | File |
@@ -42,5 +42,6 @@ A second way is a real road that leaves the main one on the left, runs beside or
 ## What is real and what is a guess
 - Read from the map: the line of both roads and the crossing below the deck.
 - Read from Google pictures of 2026: three lanes at the crossing, the turn south of it, the text of the northbound sign, stalls and parked rickshaws below the deck.
-- Fitted: widths are cut to the room between the drawn ramp, the houses and the Metro columns. The columns 158 and 181 of the Metro moved so that they do not stand on a lane.
-- Guess: the text of the southbound sign, the exact places of the stalls, the share of traffic that goes below (about 4 of 10).
+- Sixth Road, read from pictures of May 2026: three lanes right beside a ribbed grey ramp wall, parking below the deck. The turn below the deck is OpenStreetMap way 1302809174.
+- Fitted: widths are cut to the room between the drawn ramp, the houses and the Metro columns. The Metro columns 158, 181 and 209 to 215 moved so that they do not stand on a lane.
+- Guess: the text of the southbound sign at Chandni Chowk and of both signs at the Sixth Road, the exact places of the stalls, the share of traffic that goes below (about 4 of 10).
