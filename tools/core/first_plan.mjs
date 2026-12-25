@@ -21,7 +21,7 @@ async function make() {
 export const plan = () => new Promise((ok, no) => execFile(process.execPath, [me, '--print'], { maxBuffer: 1e8 }, (e, out) => e ? no(e) : ok(out)));
 /** every answer round the first start */
 async function answers(given) {
-  const { W, ask, first } = await start(), out = {}; if (given) { W.setFirst(JSON.parse(given)); first.first = true; } const o = await ask(first); out.window = { ...o, cost: 0, key: 0, ms: 0 };
+  const { W, ask, first } = await start(), out = {}; if (given) { W.setFirst(JSON.parse(given)); first.first = true; } const o = await ask(first); out.window = { ...o, cost: 0, key: 0, ms: 0, given: 0 };
   for (const low of [false, true]) { globalThis.onmessage({ data: { low } }); const add = async q => { out[`${low} ${q.kind} ${q.id} ${q.lod}`] = { ...await ask(q), key: 0, ms: 0 }; }; for (const id of o.cells) for (const lod of [0, 1]) await add({ kind: 'cell', id, lod }); for (const id of o.chunks) await add({ kind: 'far', id }); for (const s of o.spots) if (Math.hypot(s.cx - first.x, s.cz - first.z) < first.r) for (const lod of [0, 1, 2]) await add({ kind: 'place', id: s.id, lod }); }
   return out;
 }

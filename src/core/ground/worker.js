@@ -26,12 +26,9 @@ async function make(id) {
   const o = buildChunk(id, net, got, route);
   for (const g of [o.road, o.hard]) if (g) {
     // Positions are local. Include a small margin for rounding.
-    const p = g.pos, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) {
-      const v = p[i + k];
-      if (v < min[k]) min[k] = v;
-      if (v > max[k]) max[k] = v;
-    }
+    const p = g.pos; let x0 = Infinity, y0 = x0, z0 = x0, x1 = -x0, y1 = x1, z1 = x1;
+    for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    const min = [x0, y0, z0], max = [x1, y1, z1];
     for (let k = 0; k < 3; k++) { min[k] += g.at[k] - .01; max[k] += g.at[k] + .01; }
     g.box = { min, max };
   }

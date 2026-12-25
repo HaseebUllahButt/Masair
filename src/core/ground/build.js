@@ -7,7 +7,7 @@ import { turns, openingAt } from './turns.js';
 import { laneArrow, turnSign } from './turn-marks.js';
 import { medianAt } from '../../models/median-placement.js';
 import { covered, shell, hanging } from '../../landmarks/underpass/shell.js';
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x);
 
 // surface layers in the shared texture stack (see look/ground.js)
 export const LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 };
@@ -15,35 +15,47 @@ const KERB = 255; // painted kerb
 const NOSE = .45; // metres between a second way and the main road where the island starts
 const COL = { white: [1, 1, 1], kerb: [1, 1, 1], paver: [0.86, 0.80, 0.76], conc: [0.86, 0.82, 0.77], wall: [0.80, 0.76, 0.71], tile: [1.0, 0.93, 0.80], band: [0.16, 0.42, 0.36], under: [0.62, 0.61, 0.60], soil: [0.72, 0.56, 0.42], dust: [0.80, 0.70, 0.60], land: [0.78, 0.68, 0.56], oil: [0.50, 0.47, 0.44], turf: [0.62, 0.78, 0.45] };
 
+// room for the shapes of one piece, one set for the roads and one for the rest. It is used again for each piece, and grows when a piece needs more
+const ROOM = [2, 4].map(uv => ({ uv, corners: 0, marks: 0, p: new Float64Array(0), n: new Float64Array(0), u: new Float32Array(0), c: new Uint8Array(0), l: new Uint8Array(0), i: new Uint32Array(0) }));
+const larger = (a, n) => { const o = new a.constructor(n); o.set(a); return o; };
 class Mesh {
-  constructor(road) { this.road = road; this.p = []; this.n = []; this.u = []; this.c = []; this.l = []; this.i = []; }
+  constructor(road) { this.road = road; this.count = 0; /* corners */ this.marks = 0; /* three for each triangle */ this.take(); }
+  take() { const R = ROOM[+this.road]; this.p = R.p; this.n = R.n; this.u = R.u; this.c = R.c; this.l = R.l; this.i = R.i; this.corners = R.corners; this.most = R.marks; }
+  grow() {
+    const R = ROOM[+this.road], n = this.count, m = this.marks;
+    if (n >= R.corners) { const N = R.corners = Math.max(8192, n * 2); R.p = larger(R.p, N * 3); R.n = larger(R.n, N * 3); R.u = larger(R.u, N * R.uv); R.c = larger(R.c, N * 4); if (!this.road) R.l = larger(R.l, N * 4); }
+    if (m + 3 > R.marks) R.i = larger(R.i, R.marks = Math.max(24576, m * 2));
+    this.take();
+  }
   v(x, y, z, nx, ny, nz, u, v, c, sky, a = 0, b = 0, m = 0, f = 0) {
-    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(c[0] * 255, c[1] * 255, c[2] * 255, clamp(sky, 0, 1) * 255); this.l.push(a, b, m * 255, f);
-    return this.p.length / 3 - 1;
+    if (this.count === this.corners) this.grow(); const k = this.count++, i = k * 3, j = k * 4, { p, n, c: C, l } = this;
+    p[i] = x; p[i + 1] = y; p[i + 2] = z; n[i] = nx; n[i + 1] = ny; n[i + 2] = nz; this.u[k * 2] = u; this.u[k * 2 + 1] = v;
+    C[j] = byte(c[0] * 255); C[j + 1] = byte(c[1] * 255); C[j + 2] = byte(c[2] * 255); C[j + 3] = byte(clamp(sky, 0, 1) * 255); l[j] = a; l[j + 1] = b; l[j + 2] = m * 255; l[j + 3] = f; return k;
   }
   r(x, y, z, nx, ny, nz, lat, s, hw, lanes, openL, openR, sky, type) {
-    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(lat, s, hw, lanes); this.c.push(openL * 255, openR * 255, clamp(sky, 0, 1) * 255, type * 32); return this.p.length / 3 - 1;
+    if (this.count === this.corners) this.grow(); const k = this.count++, i = k * 3, j = k * 4, { p, n, u, c: C } = this;
+    p[i] = x; p[i + 1] = y; p[i + 2] = z; n[i] = nx; n[i + 1] = ny; n[i + 2] = nz; u[j] = lat; u[j + 1] = s; u[j + 2] = hw; u[j + 3] = lanes;
+    C[j] = byte(openL * 255); C[j + 1] = byte(openR * 255); C[j + 2] = byte(clamp(sky, 0, 1) * 255); C[j + 3] = byte(type * 32); return k;
   }
   /** two triangles, turned to face the way their normals point */
   q(a, b, c, d) { this.t(a, b, c); this.t(a, c, d); }
   t(a, b, c) {
+    if (this.marks + 3 > this.most) this.grow();
     const p = this.p, n = this.n, ax = p[a * 3], ay = p[a * 3 + 1], az = p[a * 3 + 2], ux = p[b * 3] - ax, uy = p[b * 3 + 1] - ay, uz = p[b * 3 + 2] - az, vx = p[c * 3] - ax, vy = p[c * 3 + 1] - ay, vz = p[c * 3 + 2] - az;
-    const d = (uy * vz - uz * vy) * n[a * 3] + (uz * vx - ux * vz) * n[a * 3 + 1] + (ux * vy - uy * vx) * n[a * 3 + 2];
-    if (d >= 0) this.i.push(a, b, c); else this.i.push(a, c, b);
+    const d = (uy * vz - uz * vy) * n[a * 3] + (uz * vx - ux * vz) * n[a * 3 + 1] + (ux * vy - uy * vx) * n[a * 3 + 2], i = this.i, m = this.marks;
+    i[m] = a; if (d >= 0) { i[m + 1] = b; i[m + 2] = c; } else { i[m + 1] = c; i[m + 2] = b; } this.marks = m + 3;
   }
   out() {
-    if (!this.i.length) return null; const N = this.p.length / 3, p = new Float32Array(this.p); let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
-    for (let i = 0; i < p.length; i++) { const k = i % 3; if (p[i] < a[k]) a[k] = p[i]; if (p[i] > b[k]) b[k] = p[i]; }
+    if (!this.marks) return null; const N = this.count, p = new Float32Array(this.p.subarray(0, N * 3)); let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+    for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
     // Keep identical world vertices identical after the two neighbouring
     // chunks subtract their different origins. The grid step is < 0.07 mm.
     // Keep the distinct centres of the road and land for the collision grid.
-    const o = a.map((v,k)=>(v+b[k])/2);
-    if(this.road){
-      for(let k=0;k<3;k++)o[k]=Math.round(o[k]*16384)/16384;
-      for(let i=0;i<p.length;i++)p[i]=Math.round(this.p[i]*16384)/16384-o[i%3];
-    } else for(let i=0;i<p.length;i++)p[i]-=o[i%3];
-    const n = new Int8Array(N * 4); for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) n[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127);
-    return { pos: p, nor: n, uv: new Float32Array(this.u), col: new Uint8Array(this.c.map(x => clamp(Math.round(x), 0, 255))), lay: this.road ? null : new Uint8Array(this.l), idx: N < 65536 ? new Uint16Array(this.i) : new Uint32Array(this.i), at: o, radius: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + .001 };
+    let ox = (x0 + x1) / 2, oy = (y0 + y1) / 2, oz = (z0 + z1) / 2; const w = this.p, snap = v => Math.round(v * 16384) / 16384;
+    if (this.road) { ox = snap(ox); oy = snap(oy); oz = snap(oz); for (let i = 0; i < p.length; i += 3) { p[i] = snap(w[i]) - ox; p[i + 1] = snap(w[i + 1]) - oy; p[i + 2] = snap(w[i + 2]) - oz; } }
+    else for (let i = 0; i < p.length; i += 3) { p[i] -= ox; p[i + 1] -= oy; p[i + 2] -= oz; }
+    const n = new Int8Array(N * 4), from = this.n; for (let i = 0, a = 0, b = 0; i < N; i++, a += 4, b += 3) { n[a] = Math.round(from[b] * 127); n[a + 1] = Math.round(from[b + 1] * 127); n[a + 2] = Math.round(from[b + 2] * 127); }
+    const i = this.i.subarray(0, this.marks); return { pos: p, nor: n, uv: this.u.slice(0, N * (this.road ? 4 : 2)), col: this.c.slice(0, N * 4), lay: this.road ? null : this.l.slice(0, N * 4), idx: N < 65536 ? new Uint16Array(i) : new Uint32Array(i), at: [ox, oy, oz], radius: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + .001 };
   }
 }
 
@@ -134,7 +146,8 @@ export function buildChunk(id, net, near, route) {
     const P = rib.P, other = rib.way ? null : rib.route === 1 ? net.route[1] : net.route[0], n = Math.floor(P.length / 2);
     let prev = null;
     for (let i = 0; i <= n; i++) {
-      const s = i * 2, p = P.at(s); if (!inside(p.x, p.z)) { // keep one sample past the border so neighbours meet
+      const s = i * 2; if (!prev && !inside(P.point(P.x, s), P.point(P.z, s))) continue; // the road is 17 km long, and most of it is not here
+      const p = P.at(s); if (!inside(p.x, p.z)) { // keep one sample past the border so neighbours meet
         if (prev && prev.in) { const e = section(P, rib, other, s, p); link(prev, e); prev = null; } else prev = null; continue;
       }
       hasRoute = true; const e = section(P, rib, other, s, p); e.in = true;
@@ -439,7 +452,7 @@ export function buildChunk(id, net, near, route) {
       road.q(fill(a,A,0,sa),fill(a,A,1,sa),fill(b,B,1,sb),fill(b,B,0,sb));
       return;
     }
-    const HA=.20,HB=.20,first=hard.p.length/3;
+    const HA=.20,HB=.20,first=hard.count;
     const saddar=a.s>=250 && a.s<560, city=a.s<10336;
     const v = (o, x, y, z, nx, ny, nz, c, sk, u, w, lay, f = 0, l2 = lay, mx = 0) => hard.v(x, y, z, nx, ny, nz, u, w, c, sk, lay, l2, mx, f);
     const mid=(o,E,t,h)=>[E.x+(E.far[0]-E.x)*t,o.p.y+E.dy*t+h,E.z+(E.far[2]-E.z)*t];
@@ -496,7 +509,7 @@ export function buildChunk(id, net, near, route) {
       };
       hard.q(f(a, A, i, HA, ts, sa), f(a, A, i + 1, HA, ts, sa), f(b, B, i + 1, HB, tb, sb), f(b, B, i, HB, tb, sb));
     }
-    net.inspectMedian?.(a.s,first,hard.p.length/3);
+    net.inspectMedian?.(a.s,first,hard.count);
     // things standing on the median
     const start=mid(a,A,.5,HA),end=mid(b,B,.5,HB);
     const step = Math.round(a.s / 2), [mx,my,mz]=start.map((v,i)=>(v+end[i])/2), rot = Math.atan2(a.p.dx, a.p.dz), clear = A.k > 0.9 && B.k > 0.9 && A.gap > 1.0;
@@ -805,7 +818,7 @@ export function buildChunk(id, net, near, route) {
   if(cx===6 && (cz===-25 || cz===-26))pierIslands(hard,net,inside,sky,KERB);
 
   // ---------- the land ----------
-  let walls = hard.i.length; // everything before this casts a shadow, the flat land after it does not
+  let walls = hard.marks; // everything before this casts a shadow, the flat land after it does not
   const fine = (T.fine ?? []).some(f => x0 < f.x0 + (f.nx - 1) * f.step && x0 + S > f.x0 && z0 < f.z0 + (f.nz - 1) * f.step && z0 + S > f.z0), N = fine ? 128 : hasRoute ? 64 : 16, st = S / N, cutAt = new Uint8Array((N + 1) * (N + 1)), idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
   for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) {
     const x=x0+i*st,z=z0+j*st,y=net.floor(x,z);
@@ -838,16 +851,17 @@ export function buildChunk(id, net, near, route) {
   // last check: nothing solid may stay in the free space above a carriageway
   const dropped = hasRoute ? clear(hard) + clear(road) : 0;
   function clear(m) {
-    const P = m.p, I = m.i, keep = [], end = walls, at = { y: 0 }, count = P.length / 3, far = new Float64Array(count), over = new Uint8Array(count); let n = 0;
-    const bad = (x, y, z) => net.outside(x, z, at) < -0.10 && y - at.y > 0.11 && y - at.y < 3.0;
+    const P = m.p, I = m.i, last = m.marks, end = walls, at = { y: 0 }, count = m.count, far = new Float64Array(count), over = new Uint8Array(count); let n = 0, keep = 0, a, b, c;
+    const bad = (u, v, w) => { const x = P[a] * u + P[b] * v + P[c] * w, y = P[a + 1] * u + P[b + 1] * v + P[c + 1] * w; return net.outside(x, P[a + 2] * u + P[b + 2] * v + P[c + 2] * w, at, 0) < -0.10 && y - at.y > 0.11 && y - at.y < 3.0; };
     // each corner once: is it bad, and how far is it from the carriageway? A cell knows the roads within 26 m of it, so an answer from further away says only "more than 20"
-    for (let k = 0; k < count; k++) { const e = net.outside(P[k * 3], P[k * 3 + 2], at), h = P[k * 3 + 1] - at.y; far[k] = Math.min(20, e); if (e < -0.10 && h > 0.11 && h < 3.0) over[k] = 1; }
-    for (let i = 0; i < I.length; i += 3) {
-      if (m === hard && i === end) walls = keep.length; const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, W = (u, v, w) => bad(P[a] * u + P[b] * v + P[c] * w, P[a + 1] * u + P[b + 1] * v + P[c + 1] * w, P[a + 2] * u + P[b + 2] * v + P[c + 2] * w);
+    for (let k = 0; k < count; k++) { const e = net.outside(P[k * 3], P[k * 3 + 2], at, 20), h = P[k * 3 + 1] - at.y; far[k] = Math.min(20, e); if (e < -0.10 && h > 0.11 && h < 3.0) over[k] = 1; }
+    for (let i = 0; i < last; i += 3) {
+      if (m === hard && i === end) walls = keep; const A = I[i], B = I[i + 1], C = I[i + 2]; a = A * 3; b = B * 3; c = C * 3;
       // a triangle that is further from the carriageway than its own size cannot reach over it
-      if (over[I[i]] || over[I[i + 1]] || over[I[i + 2]] || far[I[i]] < Math.max(Math.hypot(P[b] - P[a], P[b + 2] - P[a + 2]), Math.hypot(P[c] - P[a], P[c + 2] - P[a + 2])) - 0.09 && (W(0.5, 0.5, 0) || W(0, 0.5, 0.5) || W(0.5, 0, 0.5) || W(0.34, 0.33, 0.33))) { n++; if (globalThis.__cut) { const q = net.nearMain(P[a], P[a + 2]); globalThis.__cut.push([m === road ? 'road' : 'hard', q?.r.id, Math.round((q?.i ?? 0) * 2 / 10) * 10, +(q?.e ?? 0).toFixed(1), +(P[a + 1] - (q?.y ?? 0)).toFixed(1), m === road ? m.c[a / 3 * 4 + 3] : m.l[a / 3 * 4]]); } continue; } keep.push(I[i], I[i + 1], I[i + 2]);
+      if (over[A] || over[B] || over[C] || far[A] < Math.sqrt(Math.max((P[b] - P[a]) ** 2 + (P[b + 2] - P[a + 2]) ** 2, (P[c] - P[a]) ** 2 + (P[c + 2] - P[a + 2]) ** 2)) - 0.09 && (bad(0.5, 0.5, 0) || bad(0, 0.5, 0.5) || bad(0.5, 0, 0.5) || bad(0.34, 0.33, 0.33))) { n++; if (globalThis.__cut) { const q = net.nearMain(P[a], P[a + 2]); globalThis.__cut.push([m === road ? 'road' : 'hard', q?.r.id, Math.round((q?.i ?? 0) * 2 / 10) * 10, +(q?.e ?? 0).toFixed(1), +(P[a + 1] - (q?.y ?? 0)).toFixed(1), m === road ? m.c[A * 4 + 3] : m.l[A * 4]]); } continue; }
+      I[keep++] = A; I[keep++] = B; I[keep++] = C;
     }
-    m.i = keep; return n;
+    m.marks = keep; return n;
   }
   const H = hard.out(); if (H) H.walls = Math.min(walls, H.idx.length);
   return { id, dropped, road: road.out(), hard: H, slots, hasRoute };

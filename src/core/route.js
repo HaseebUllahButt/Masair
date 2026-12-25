@@ -43,6 +43,8 @@ export class Path {
     o.lanes = this.lanes[i]; o.kind = KINDS[this.kind[i]];
     o.dx = Math.cos(o.a); o.dz = Math.sin(o.a); o.rx = -o.dz; o.rz = o.dx; return o;
   }
+  /** one row of numbers at s, for a path with two ends: point(P.x, s) is at(s).x */
+  point(row, s) { s = clamp(s, 0, this.length - 1e-6); const i = s | 0, j = i + 1 < this.n ? i + 1 : i; return row[i] + (row[j] - row[i]) * (s - i); }
   /** Exact nearest metre. Skip blocks whose bounding box is already too far. */
   nearest(x,z,from=0,to=this.length) {
     const start=Math.max(0,from|0), end=Math.min(this.n-1,to);
@@ -75,8 +77,9 @@ export class Path {
 function pathBoxes(p) {
   const boxes=[];
   for(let i=0;i<p.n;i+=128) {
-    const x=p.x.subarray(i,i+128),z=p.z.subarray(i,i+128);
-    boxes.push({x0:Math.min(...x),x1:Math.max(...x),z0:Math.min(...z),z1:Math.max(...z)});
+    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
+    for(let j=i,n=Math.min(p.n,i+128);j<n;j++) { const x=p.x[j],z=p.z[j]; if(x<x0)x0=x; if(x>x1)x1=x; if(z<z0)z0=z; if(z>z1)z1=z; }
+    boxes.push({x0,x1,z0,z1});
   }
   return boxes;
 }

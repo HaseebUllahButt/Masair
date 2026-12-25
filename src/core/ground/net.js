@@ -4,7 +4,20 @@ import { covered } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const CELL = 24;
-const key = (i, j) => i * 100003 + j;
+const key = (i, j) => i * 100003 + j, cell = (map, k) => { let L = map.get(k); if (!L) map.set(k, L = []); return L; };
+const kept = () => ({ test: null /* the last answer to one question */, x: NaN, z: NaN, g: null, d: 0, t: 0, e: 0 });
+/** The road pieces of one cell in groups of up to eight that follow each other, each with its box: [x0, x1, z0, z1, widest half]. A town cell has hundreds of pieces, and a question needs only a few */
+function groups(L) {
+  const had = L.groups; if (had && had.count === L.length) return had;
+  const box = [], road = [], from = []; let r = null, n = 8;
+  for (let i = 0; i < L.length; i++) {
+    const g = L[i], b = box.length - 5, x0 = Math.min(g.ax, g.ax + g.bx), x1 = Math.max(g.ax, g.ax + g.bx), z0 = Math.min(g.az, g.az + g.bz), z1 = Math.max(g.az, g.az + g.bz);
+    if (g.r !== r || n === 8) { box.push(x0, x1, z0, z1, g.hw); road.push(r = g.r); from.push(i); n = 1; continue; }
+    n++; if (x0 < box[b]) box[b] = x0; if (x1 > box[b + 1]) box[b + 1] = x1; if (z0 < box[b + 2]) box[b + 2] = z0; if (z1 > box[b + 3]) box[b + 3] = z1; if (g.hw > box[b + 4]) box[b + 4] = g.hw;
+  }
+  from.push(L.length); for (let b = 0; b < box.length; b += 5) { box[b] -= 1e-6; box[b + 1] += 1e-6; box[b + 2] -= 1e-6; box[b + 3] += 1e-6; box[b + 4] += 1e-6; } // no piece is lost to rounding
+  return L.groups = { count: L.length, box: new Float64Array(box), road, from, kept: [kept(), kept(), kept(), kept(), kept()] };
+}
 
 /** questions that are asked for every point of the ground: one function each, so that the city can keep the answers (city/roads.js) */
 const WAY = r => !!r.way;
@@ -19,8 +32,8 @@ export class Net {
     this.lines = [route.north, route.south]; this.ribs = [];
     route.north.tag = 'north'; route.south.tag = 'south';
     const carriageway = (P, more) => {
-      const pts = []; for (let s = 0; s <= P.length; s += 2) { const p = P.at(s); pts.push([p.x, p.y, p.z]); }
-      return this.add({ P, w: P.w[0], hwAt: s => P.at(s).w / 2, pts, step: 2, ...more });
+      const pts = []; for (let s = 0; s <= P.length; s += 2) pts.push([P.point(P.x, s), P.point(P.y, s), P.point(P.z, s)]);
+      return this.add({ P, w: P.w[0], hwAt: s => P.point(P.w, s) / 2, pts, step: 2, ...more });
     };
     this.route = this.lines.map((P, i) => carriageway(P, { id: P.tag, route: i + 1, cls: 'route' }));
     // second ways, beside or below the main road (route.js). They count as ride roads for everybody who keeps clear of the traffic
@@ -28,16 +41,21 @@ export class Net {
     for (const l of route.links ?? []) this.add({ id: l.id, route: 0, w: l.w, pts: densify(l.pts, 2), cls: 'service', lanes: 2, oneway: false, kind: 'road' });
     this.replaced = new Set((route.ways ?? []).flatMap(w => w.replaces ?? []));
     route.uturns.forEach((u, i) => this.add({ id: 'uturn' + i, route: 0, w: 8.4, pts: u.raw.map(p => [p[0], p[1], p[2]]), cls: 'uturn' }));
-    this.mgrid = new Map();
+    this.mgrid = new Map(); this.mnear = new Map();
     for (let i = 0; i < metro.track.length; i++) { const t = metro.track[i], k = key(Math.floor(t[0] / CELL), Math.floor(t[2] / CELL)); (this.mgrid.get(k) ?? this.mgrid.set(k, []).get(k)).push(t); }
   }
   add(r) {
     r.hw = r.w / 2; const p = r.pts; r.s = [0]; for (let i = 1; i < p.length; i++) r.s.push(r.s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
-    this.ribs.push(r); const R = r.hw + 26;
+    this.ribs.push(r); const R = r.hw + 26, wide = r.hwAt && r.s.map(r.hwAt); let X0 = NaN, X1, Z0, Z1, near, main;
     for (let i = 0; i < p.length - 1; i++) {
-      const a = p[i], b = p[i + 1], seg = { r, i, hw: r.hwAt ? Math.max(r.hwAt(r.s[i]), r.hwAt(r.s[i + 1])) : r.hw, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2] }; seg.l2 = seg.bx * seg.bx + seg.bz * seg.bz || 1e-9;
+      const a = p[i], b = p[i + 1], seg = { r, i, hw: wide ? Math.max(wide[i], wide[i + 1]) : r.hw, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2], l2: 0 }; seg.l2 = seg.bx * seg.bx + seg.bz * seg.bz || 1e-9;
       const x0 = Math.floor((Math.min(a[0], b[0]) - R) / CELL), x1 = Math.floor((Math.max(a[0], b[0]) + R) / CELL), z0 = Math.floor((Math.min(a[2], b[2]) - R) / CELL), z1 = Math.floor((Math.max(a[2], b[2]) + R) / CELL);
-      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = key(x, z); (this.grid.get(k) ?? this.grid.set(k, []).get(k)).push(seg); if (r.route) (this.main.get(k) ?? this.main.set(k, []).get(k)).push(seg); }
+      // the next piece mostly lies in the same cells
+      if (x0 !== X0 || x1 !== X1 || z0 !== Z0 || z1 !== Z1) {
+        X0 = x0; X1 = x1; Z0 = z0; Z1 = z1; near = []; main = [];
+        for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = key(x, z); near.push(cell(this.grid, k)); if (r.route) main.push(cell(this.main, k)); }
+      }
+      for (const L of near) L.push(seg); for (const L of main) L.push(seg);
     }
     return r;
   }
@@ -79,33 +97,54 @@ export class Net {
   /** the same for the ridable carriageways only: most questions are about them, and in a town the other list is ten times longer */
   nearMain(x, z, test) { return this.best(this.main.get(key(Math.floor(x / CELL), Math.floor(z / CELL))), x, z, test); }
   best(L, x, z, test) {
-    if (!L) return null; let g = null, d = 0, t = 0, bd = 1e9;
-    for (let i = 0; i < L.length; i++) {
-      const q = L[i]; if (test && !test(q.r)) continue;
-      const u = clamp(((x - q.ax) * q.bx + (z - q.az) * q.bz) / q.l2, 0, 1), dx = x - q.ax - q.bx * u, dz = z - q.az - q.bz * u, l = Math.sqrt(dx * dx + dz * dz), e = l - q.hw;
-      if (e < bd) { bd = e; g = q; d = l; t = u; }
+    if (!L) return null; const R = groups(L), A = R.kept[test === undefined ? 0 : test === RIDDEN ? 1 : test === BESIDE ? 2 : test === WAY ? 3 : 4];
+    // the same place is often asked twice in a row. A place close by cannot be further from a road than this one, plus the way between them: what lies beyond that is not looked at
+    if (A.test !== test || A.x !== x || A.z !== z) {
+      const cap = A.test === test ? A.e + Math.sqrt((x - A.x) * (x - A.x) + (z - A.z) * (z - A.z)) + 1e-6 : 1e9, B = R.box, O = R.road; let g = null, d = 0, t = 0, bd = 1e9;
+      for (let k = 0, b = 0; k < O.length; k++, b += 5) {
+        const m = (bd < cap ? bd : cap) + B[b + 4]; if (!(m > 0)) continue;
+        const X = x < B[b] ? B[b] - x : x > B[b + 1] ? x - B[b + 1] : 0, Z = z < B[b + 2] ? B[b + 2] - z : z > B[b + 3] ? z - B[b + 3] : 0;
+        if (X * X + Z * Z > m * m || test && !test(O[k])) continue;
+        for (let i = R.from[k], n = R.from[k + 1]; i < n; i++) {
+          const q = L[i]; let u = ((x - q.ax) * q.bx + (z - q.az) * q.bz) / q.l2; u = u < 0 ? 0 : u > 1 ? 1 : u;
+          const dx = x - q.ax - q.bx * u, dz = z - q.az - q.bz * u, l = Math.sqrt(dx * dx + dz * dz), e = l - q.hw;
+          if (e < bd) { bd = e; g = q; d = l; t = u; }
+        }
+      }
+      A.test = test; A.x = x; A.z = z; A.g = g; A.d = d; A.t = t; A.e = bd;
     }
-    return g && { r: g.r, d, e: bd, hw: g.hw, y: g.ay + g.by * t, x: g.ax + g.bx * t, z: g.az + g.bz * t, i: g.i, t, side: (x - g.ax) * -g.bz + (z - g.az) * g.bx };
+    const g = A.g, t = A.t;
+    return g && { r: g.r, d: A.d, e: A.e, hw: g.hw, y: g.ay + g.by * t, x: g.ax + g.bx * t, z: g.az + g.bz * t, i: g.i, t, side: (x - g.ax) * -g.bz + (z - g.az) * g.bx };
   }
-  /** how far outside the ridable carriageways (below 0: on one). at.y is its height there. No new object: for checks of every triangle */
-  outside(x, z, at) {
+  /** how far outside the ridable carriageways (below 0: on one), or 1e9 when that is more than far. at.y is its height there. No new object: for checks of every triangle */
+  outside(x, z, at, far = 1e9) {
     const L = this.main.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); let bd = 1e9; if (!L) return bd;
-    for (let i = 0; i < L.length; i++) {
-      const q = L[i], u = clamp(((x - q.ax) * q.bx + (z - q.az) * q.bz) / q.l2, 0, 1), dx = x - q.ax - q.bx * u, dz = z - q.az - q.bz * u, e = Math.sqrt(dx * dx + dz * dz) - q.hw;
-      if (e < bd) { bd = e; at.y = q.ay + q.by * u; }
+    const R = groups(L), B = R.box;
+    for (let k = 0, b = 0; b < B.length; k++, b += 5) {
+      const m = (bd < far ? bd : far) + B[b + 4]; if (!(m > 0)) continue;
+      const X = x < B[b] ? B[b] - x : x > B[b + 1] ? x - B[b + 1] : 0, Z = z < B[b + 2] ? B[b + 2] - z : z > B[b + 3] ? z - B[b + 3] : 0; if (X * X + Z * Z > m * m) continue;
+      for (let i = R.from[k], n = R.from[k + 1]; i < n; i++) {
+        const q = L[i]; let u = ((x - q.ax) * q.bx + (z - q.az) * q.bz) / q.l2; u = u < 0 ? 0 : u > 1 ? 1 : u;
+        const dx = x - q.ax - q.bx * u, dz = z - q.az - q.bz * u, e = Math.sqrt(dx * dx + dz * dz) - q.hw;
+        if (e < bd) { bd = e; at.y = q.ay + q.by * u; }
+      }
     }
     return bd;
   }
   /** is this point on another road surface at about height y? */
   onOther(x, z, y, self, margin = 0, tol = 1.3, skip = null) {
     const L = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!L) return false;
-    for (const g of L) {
-      if (g.r === self || skip !== null && g.r.cls === skip || g.r.cls === 'route' && self?.cls === 'route') continue;
-      const u = ((x - g.ax) * g.bx + (z - g.az) * g.bz) / g.l2, m = 1.2 / Math.sqrt(g.l2), end = (g.i === 0 && u < 0) || (g.i === g.r.pts.length - 2 && u > 1);
-      if (end && (u < -m || u > 1 + m)) continue;
-      const t = clamp(u, 0, 1), dx = x - g.ax - g.bx * u, dz = z - g.az - g.bz * u;
-      const d = end ? Math.hypot(dx, dz) : Math.hypot(x - g.ax - g.bx * t, z - g.az - g.bz * t);
-      if (d < g.hw + margin && Math.abs(g.ay + g.by * t - y) < tol) return true;
+    const R = groups(L), B = R.box, O = R.road, ridden = self?.cls === 'route';
+    for (let k = 0, b = 0; k < O.length; k++, b += 5) {
+      const m = margin + 1.3 + B[b + 4]; if (!(m > 0)) continue; // a road counts up to 1.2 m beyond its end
+      const X = x < B[b] ? B[b] - x : x > B[b + 1] ? x - B[b + 1] : 0, Z = z < B[b + 2] ? B[b + 2] - z : z > B[b + 3] ? z - B[b + 3] : 0; if (X * X + Z * Z > m * m) continue;
+      const r = O[k]; if (r === self || skip !== null && r.cls === skip || ridden && r.cls === 'route') continue;
+      for (let i = R.from[k], n = R.from[k + 1]; i < n; i++) {
+        const g = L[i], u = ((x - g.ax) * g.bx + (z - g.az) * g.bz) / g.l2, end = (g.i === 0 && u < 0) || (g.i === r.pts.length - 2 && u > 1); let t = u < 0 ? 0 : u > 1 ? 1 : u, w = t;
+        if (end) { const m = 1.2 / Math.sqrt(g.l2); if (u < -m || u > 1 + m) continue; w = u; }
+        const dx = x - g.ax - g.bx * w, dz = z - g.az - g.bz * w;
+        if (Math.sqrt(dx * dx + dz * dz) < g.hw + margin && Math.abs(g.ay + g.by * t - y) < tol) return true;
+      }
     }
     return false;
   }
@@ -145,14 +184,15 @@ export class Net {
   /** stretches where the streets above close the underpass: [from, to] in metres along one carriageway */
   covers(P) {
     if (P.covers) return P.covers; const o = []; let a = null, last = null, rib = this.route.find(r => r.id === P.tag);
-    for (let s = 0; s <= P.length; s += 2) { const p = P.at(s), T = this.terrain.height(p.x, p.z); if (p.y - T > -5.8) { if (a != null) { o.push([a - 1.5, last + 1.5]); a = null; } continue; } let hit = false; for (const l of [-p.w / 2, 0, p.w / 2]) if (this.onOther(p.x + p.rx * l, p.z + p.rz * l, T, rib, 0, 1.6)) hit = true; if (hit) { if (a != null && s - last > 34) { o.push([a - 1.5, last + 1.5]); a = null; } a ??= s; last = s; } }
+    for (let s = 0; s <= P.length; s += 2) { const T = this.terrain.height(P.point(P.x, s), P.point(P.z, s)); if (P.point(P.y, s) - T > -5.8) { if (a != null) { o.push([a - 1.5, last + 1.5]); a = null; } continue; } const p = P.at(s); let hit = false; for (const l of [-p.w / 2, 0, p.w / 2]) if (this.onOther(p.x + p.rx * l, p.z + p.rz * l, T, rib, 0, 1.6)) hit = true; if (hit) { if (a != null && s - last > 34) { o.push([a - 1.5, last + 1.5]); a = null; } a ??= s; last = s; } }
     if (a != null) o.push([a - 1.5, last + 1.5]);
     const box = covered(P); return (P.covers = box ? o.map(c => (c[0] < box[1] && c[1] > box[0] ? box : c)) : o); // Committee Chowk: the whole concrete box, not only the two lanes on it
   }
   metroNear(x, z) {
-    let b = 1e9, y = 0; const i = Math.floor(x / CELL), j = Math.floor(z / CELL);
-    for (let a = i - 1; a <= i + 1; a++) for (let c = j - 1; c <= j + 1; c++) for (const t of this.mgrid.get(key(a, c)) ?? []) { const d = Math.hypot(t[0] - x, t[2] - z); if (d < b) { b = d; y = t[1]; } }
-    return { d: b, y };
+    const i = Math.floor(x / CELL), j = Math.floor(z / CELL), k = key(i, j); let L = this.mnear.get(k), b = 1e18, y = 0;
+    if (!L) { L = []; for (let a = i - 1; a <= i + 1; a++) for (let c = j - 1; c <= j + 1; c++) for (const t of this.mgrid.get(key(a, c)) ?? []) L.push(t); this.mnear.set(k, L); }
+    for (let n = 0; n < L.length; n++) { const t = L[n], u = t[0] - x, v = t[2] - z, d = u * u + v * v; if (d < b) { b = d; y = t[1]; } }
+    return { d: Math.sqrt(b), y };
   }
 }
 
@@ -164,10 +204,11 @@ export function densify(p, step) {
 /** Heights of buildings on a 2 m raster round one chunk: used for how much sky a spot sees and for shop fronts. */
 export class Blocks {
   constructor(x0, z0, size, pad, buildings) {
-    this.r = 2; this.x0 = x0 - pad; this.z0 = z0 - pad; this.n = Math.ceil((size + pad * 2) / this.r); this.h = new Float32Array(this.n * this.n).fill(-1e3);
+    this.r = 2; this.top = -1e3; this.last = new Float64Array(4).fill(NaN); this.x0 = x0 - pad; this.z0 = z0 - pad; this.n = Math.ceil((size + pad * 2) / this.r); this.h = new Float32Array(this.n * this.n).fill(-1e3);
     for (const b of buildings) this.fill(b.poly, b.base + b.h);
   }
   fill(poly, top) {
+    if (top > this.top) this.top = Math.fround(top);
     const { r, n, h } = this; let a = 1e9, b = -1e9; for (const p of poly) { a = Math.min(a, p[1]); b = Math.max(b, p[1]); }
     for (let j = Math.max(0, Math.floor((a - this.z0) / r)); j <= Math.min(n - 1, Math.floor((b - this.z0) / r)); j++) {
       const z = this.z0 + (j + 0.5) * r, xs = [];
@@ -179,10 +220,18 @@ export class Blocks {
   at(x, z) { const i = Math.floor((x - this.x0) / this.r), j = Math.floor((z - this.z0) / this.r); return i < 0 || j < 0 || i >= this.n || j >= this.n ? -1e3 : this.h[j * this.n + i]; }
   /** share of the sky seen from here, 0..1 */
   sky(x, y, z) {
-    let v = 0; for (let a = 0; a < 10; a++) { const c = COS[a], s = SIN[a]; let t = 0; for (const d of STEPS) { const h = (this.at(x + c * d, z + s * d) - y) / d; if (h > t) t = h; } v += 1 / (1 + t * t); }
-    return v / 10;
+    if (!(this.top > y)) return 1; const { h: H, n, r, x0, z0, last } = this; if (last[0] === x && last[1] === y && last[2] === z) return last[3]; let v = 0; // the land asks twice for each point
+    for (let a = 0, k = 0; a < 10; a++) {
+      let t = 0; for (let d = 0; d < 7; d++, k++) {
+        const i = Math.floor((x + AX[k] - x0) / r), j = Math.floor((z + AZ[k] - z0) / r); if (i < 0 || j < 0 || i >= n || j >= n) continue;
+        const h = H[j * n + i]; if (h > y) { const q = (h - y) / STEPS[d]; if (q > t) t = q; }
+      }
+      v += 1 / (1 + t * t);
+    }
+    last[0] = x; last[1] = y; last[2] = z; return last[3] = v / 10;
   }
   /** free width from a point outwards, up to max */
   room(x, z, nx, nz, max) { for (let d = 0.5; d < max; d += 1) if (this.at(x + nx * d, z + nz * d) > -900) return Math.max(0, d - 0.6); return max; }
 }
 const STEPS = [2.5, 5, 8, 12, 18, 27, 40], COS = [], SIN = []; for (let a = 0; a < 10; a++) { COS.push(Math.cos(a * Math.PI / 5 + 0.2)); SIN.push(Math.sin(a * Math.PI / 5 + 0.2)); }
+const AX = new Float64Array(70), AZ = new Float64Array(70); for (let k = 0; k < 70; k++) { AX[k] = COS[k / 7 | 0] * STEPS[k % 7]; AZ[k] = SIN[k / 7 | 0] * STEPS[k % 7]; }
