@@ -3,7 +3,7 @@ import '../core/steady.js';
 import { MODELS } from '../models/index.js'
 import { KINDS } from './drivers.js'
 import { Shape } from './solids.js'
-import { prepareKind } from './fleet.js'
+import { fleetModels, prepareKind } from './fleet.js'
 
 onmessage=()=>{
   const move=[], cars=[]
@@ -17,18 +17,18 @@ onmessage=()=>{
     }
     return {index,attrs}
   }
-  for(const id of Object.keys(KINDS)){
-    const m=MODELS[id]
-    if(!m)continue
-    const kind=prepareKind(m,id)
+  const models = fleetModels(Object.keys(KINDS), MODELS)
+  for(const {id,key,model,sameShape} of models){
+    const kind=prepareKind(model,id)
+    kind.key=key
     for(const form of [kind.near,kind.mid,kind.far]){
       form.body=pack(form.body)
       form.glass=pack(form.glass)
     }
-    const shape=new Shape(m.build(),{floor:true})
-    move.push(shape.d.buffer)
+    const shape=sameShape ? null : new Shape(model.build(),{floor:true})
+    if(shape) move.push(shape.d.buffer)
     cars.push({kind,shape})
-    postMessage({count:cars.length,total:Object.keys(KINDS).length})
+    postMessage({count:cars.length,total:models.length})
   }
   postMessage({cars},move)
 }

@@ -9,7 +9,8 @@ import { ownDepth } from '../core/kinds.js';
 import { autoCanvas, paintFor, CLOTH } from './mix.js'; // colours of the vehicles seen here
 
 const NEAR = 40, NEARS = 9, MID = 135, ROW = 3;
-const SHIRTS = [0xd1d0bb, 0xe4e0d4, 0x8f9aa0, 0x5e788e, 0x3d4a5a, 0x7a6a52, 0xb29a72, 0x54614d, 0x2e3036, 0x8a5a48, 0xc9c4b4];
+// A low sun turns tan cloth orange. Keep shirts distinct from faces and dark trousers.
+const SHIRTS = [0xc7d6df, 0xe4e6e4, 0x90ada7, 0x618cae, 0xcbd1d9, 0x5d8d85, 0xa6c7e2, 0x7f93b6, 0xadcfc2, 0x879ba5, 0xe1e3df];
 const TYPE = { headlights: 1, taillights: 2, indicator_left: 3, indicator_right: 4, glass: 6 };
 
 /** one model as one shape; part = (kind of part, wheel height, wheel place, share of paint, or minus the share of cloth) */
@@ -34,6 +35,30 @@ function lampAt(g, type) {
   const p = g.attributes.position, q = g.attributes.part; let w = 0; for (let i = 0; i < p.count; i++) if (q.getX(i) === type) w = Math.max(w, Math.abs(p.getX(i))); const o = [0, 0, 0]; let n = 0; const pair = w > 0.3; for (let i = 0; i < p.count; i++) if (q.getX(i) === type && (!pair || p.getX(i) > w * 0.45)) { o[0] += p.getX(i); o[1] += p.getY(i); o[2] += p.getZ(i); n++; } if (!n) return null; for (let k = 0; k < 3; k++) o[k] /= n; if (!pair) o[0] = 0; return o;
 }
 
+// Shape keys are separate from the traffic kind. The driver still sees
+// each loaded bike as its original model, with the same speed and size.
+export function fleetModels(ids, models) {
+  const list = [];
+  for (const id of ids) {
+    const model = models[id];
+    if (!model) continue;
+    list.push({id, key:id, model});
+    for (const ride of model.rides ?? []) list.push({id, ...ride});
+  }
+  return list;
+}
+
+function rideKey(model, id, number) {
+  if (!model?.rides || !number) return id;
+  // Stable per vehicle. Leave the sequence used for traffic and paint alone.
+  let share = (Math.imul(number, 0x9e3779b1) >>> 0) * 100 / 4294967296;
+  for (const ride of model.rides) {
+    share -= ride.share;
+    if (share < 0) return ride.key;
+  }
+  return id;
+}
+
 export function prepareKind(m,id){
   const near = pack(m.fleet?.() ?? m.build(), id, m.meta?.paint, 'near'), mid = pack(m.mid?.() ?? m.lod(), id, m.meta?.paint, 'mid'), far = pack(m.lod(), id, m.meta?.paint, 'far');
       return { id, near, mid, far, lamps: [lampAt(near.body, 1), lampAt(near.body, 2)], size: [m.meta.width, m.meta.height, m.meta.length] };
@@ -52,9 +77,11 @@ export function unpackCars(cars){
       form.body=geometry(form.body);
       form.glass=geometry(form.glass);
     }
-    shape.min=new THREE.Vector3().copy(shape.min);
-    shape.box=new THREE.Box3().copy(shape.box);
-    return [kind.id,{kind,shape}];
+    if (shape) {
+      shape.min=new THREE.Vector3().copy(shape.min);
+      shape.box=new THREE.Box3().copy(shape.box);
+    }
+    return [kind.key ?? kind.id,{kind,shape}];
   }));
 }
 
@@ -62,8 +89,10 @@ export class Fleet {
   constructor(ctx, ids, max = 110) {
     this.ctx = ctx; this.group = new THREE.Group(); this.group.name = 'vehicles'; this.kinds = new Map(); this.free = []; this.max = max; this.sort = [];
     const M = ctx.models ?? {}, all = [];
-    for (const id of ids) {
-      const m = M[id]; if (!m) continue; const k = ctx.prepared?.get(id)?.kind ?? prepareKind(m,id); this.kinds.set(id, k); all.push(k.near.body, k.mid.body, k.far.body);
+    for (const {id,key,model} of fleetModels(ids,M)) {
+      const k = ctx.prepared?.get(key)?.kind ?? prepareKind(model,id);
+      this.kinds.set(key,k);
+      all.push(k.near.body, k.mid.body, k.far.body);
     }
     if (!all.length) return; const sum = (L, f) => L.reduce((a, g) => a + (g ? f(g) : 0), 0), G = [...this.kinds.values()].map(k => k.near.glass);
     this.data = new THREE.DataTexture(new Float32Array(ROW * max * 4), ROW, max, THREE.RGBAFormat, THREE.FloatType); this.data.needsUpdate = true; this.lamps = ctx.uniforms?.lamps ?? { value: 0 };
@@ -96,7 +125,20 @@ export class Fleet {
   }
   /** a place in the batch for vehicle c, with its own paint */
   take(c, rnd) {
-    const k = this.kinds.get(c.kind.id); if (!k || !this.free.length) return false; c.slot = this.free.pop(); c.level = 2; c.fleet = k; const a = this.data.image.data, o = c.slot * ROW * 4, col = this.col ??= new THREE.Color(); const swatch = rnd(); col.set(paintFor(k.id, rnd, c.kind.age, swatch)); a[o + 4] = col.r; a[o + 5] = col.g; a[o + 6] = col.b; const shirt = SHIRTS[rnd() * SHIRTS.length | 0]; col.set(k.id === 'auto' ? autoCanvas(swatch) : shirt); a[o + 8] = col.r; a[o + 9] = col.g; a[o + 10] = col.b; this.body.setGeometryIdAt(c.slot, k.ids[2]); this.body.setVisibleAt(c.slot, true); return true;
+    const id = c.kind.id;
+    const k = this.kinds.get(rideKey(this.ctx.models?.[id], id, c.id));
+    if (!k || !this.free.length) return false;
+    c.slot = this.free.pop();
+    c.level = 2;
+    c.fleet = k;
+    const a = this.data.image.data, o = c.slot * ROW * 4, col = this.col ??= new THREE.Color();
+    const swatch = rnd();
+    col.set(paintFor(id, rnd, c.kind.age, swatch)).toArray(a, o+4);
+    const shirt = SHIRTS[rnd() * SHIRTS.length | 0];
+    col.set(id === 'auto' ? autoCanvas(swatch) : shirt).toArray(a, o+8);
+    this.body.setGeometryIdAt(c.slot, k.ids[2]);
+    this.body.setVisibleAt(c.slot, true);
+    return true;
   }
   drop(c) { if (c.slot == null) return; this.body.setVisibleAt(c.slot, false); this.glass.setVisibleAt(c.slot, false); this.free.push(c.slot); c.slot = null; }
   /** which form each vehicle has, from its distance d2 to the eye; the nearest few are drawn in full */

@@ -22,11 +22,14 @@ export function vehicle(low, paint) {
       }
       if (bike && low) {
         w.geo(
-          new T.TorusGeometry(r - width * 0.5, width * 0.5, 4, 12).rotateY(Math.PI / 2).translate(a, b, c),
+          new T.TorusGeometry(r - width * 0.5, width * 0.5, 3, 10).rotateY(Math.PI / 2).translate(a, b, c),
           tyre,
         );
-        for (let i = 0; i < 3; i++)
-          w.box(a, b, c, 0.019, 0.019, 2 * r - width, silver, 0, 'body', (i * Math.PI) / 3);
+        for (let i = 0; i < 3; i++) {
+          const t = i * Math.PI / 3;
+          const p = (u,v) => [a, b + u*Math.cos(t) - v*Math.sin(t), c + u*Math.sin(t) + v*Math.cos(t)];
+          w.quad(p(-r,-0.009),p(-r,0.009),p(r,0.009),p(r,-0.009),silver);
+        }
       } else if (bike) {
         w.geo(
           new T.TorusGeometry(r - width * 0.47, width * 0.47, 5, 16).rotateY(Math.PI / 2).translate(a, b, c),
@@ -35,13 +38,13 @@ export function vehicle(low, paint) {
         w.geo(new T.TorusGeometry(r - width, 0.014, 4, 16).rotateY(Math.PI / 2).translate(a, b, c), silver);
         for (let i = 0; i < 12; i++) {
           const t = (i * Math.PI) / 6;
-          w.rod(
-            [a + 0.027 * (i % 2 ? 1 : -1), b, c],
-            [a, b + (r - width) * Math.sin(t), c + (r - width) * Math.cos(t)],
-            0.0035,
-            silver,
-            4,
-          );
+          // Two thin ribbons cross at right angles so spokes stay visible
+          // from either side without 12 tiny closed cylinders per wheel.
+          const spoke = (r,dx,d) => [a + dx + 0.027 * (i % 2 ? 1 : -1) * (1 - r / rad),
+            b + r*Math.sin(t) + d*Math.cos(t), c + r*Math.cos(t) - d*Math.sin(t)];
+          const rad = r - width;
+          for (const [x,y] of [[0.004,0],[0,0.004]])
+            w.quad(spoke(0,x,y),spoke(0,-x,-y),spoke(rad,-x,-y),spoke(rad,x,y),silver);
         }
       } else disc(r, width, tyre);
       disc(r * (bike ? 0.23 : 0.61), width * 1.03, low ? 0x858686 : silver);
@@ -218,13 +221,14 @@ function distant(width, h, l, color, shape) {
     rod([0, 1.304, z + 0.092], [0, 1.594, z + 0.138], 0.146, trim, 5);
     if (shape === 'delivery') box(0, 1.036, -0.596, 0.516, 0.51, 0.464, 0xd11960);
     if (cabin) {
-      box(0, 0.742, -f * 0.45, width, 0.756, l * 0.511, color);
-      box(0, 1.404, -f * 0.45, width, 0.661, l * 0.501, windowTint);
-      box(0, 1.732, -f * 0.45, width, 0.093, l * 0.546, trim);
+      box(0, 0.537, -0.678, width, 0.405, 1.704, color);
+      box(0, 1.238, -0.761, width, 1.109, 0.841, color);
+      box(0, 1.805, -0.357, width, 0.069, 2.328, 0xf5b724);
     }
     for (const d of [-1, 1]) {
-      const x = d < 0 && cabin ? w : 0.071;
-      rod([-x, 0.303, d * (f - 0.339)], [x, 0.303, d * (f - 0.339)], 0.303, tyre, 6);
+      const rear = d < 0 && cabin, x = rear ? w : 0.071;
+      const r = rear ? 0.247 : 0.303, axle = rear ? -1.03 : d * (f - 0.339);
+      rod([-x, r, axle], [x, r, axle], r, tyre, 6);
     }
     rod([0, 0.302, f - 0.339], [0, 0.96, f - 0.56], 0.056, trim, 3);
     return finish();

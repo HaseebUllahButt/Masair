@@ -180,7 +180,7 @@ The model shares above change the total colour mix by place and time.
 
 Draw a colour and age once per vehicle. Fade older paint towards sand by 22%.
 The older Corolla, Mehran and Bolan also have a small door crease, lower paint wear, a dusty plate and a rear sticker.
-The Bolan has a roof rack. Shape details stay fixed for each model so copies can share the same surfaces.
+The Bolan has a roof rack. Bikes with the same load share their shapes.
 
 [Punjab's green and white design dates to 2006](https://en.wikipedia.org/wiki/Vehicle_registration_plate#Pakistan).
 [Province-wide serials began in August 2020](https://www.pakwheels.com/blog/punjab-online-auction-for-universal-number-plates-starts-tomorrow/).
@@ -251,6 +251,20 @@ The dates of those pictures and the auto front views are unknown.
 The roof projects over the driver. The smaller rear wheels sit below painted arches.
 The through share remains zero. Use a staged view to see it.
 
+In the same November film, frames t017, t027 and t037 show loose clothing and helmets.
+The rider at the right in the second rickshaw pair has no helmet. The film does not give reliable shares for these details.
+I used `cd700.jpg` and `cg1250.jpg` for the motorcycles. Both reference photos show an empty seat.
+I chose pale shirts and dark blue trousers to keep the clothing distinct from skin under the low sun.
+The following estimates divide each bike row above without changing its total.
+
+| Model | Solo with helmet | Solo without helmet | Two people | Three people | Solo with milk can |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CD 70 | 60% | 15% | 20% | 5% | 0% |
+| CG 125 | 75% | 0% | 20% | 0% | 5% |
+
+The CD 70 driver wears a helmet with passengers. The CG 125 driver wears one with the milk can.
+Delivery riders keep their helmet and insulated bag. The worker builds separate collision shapes for passengers and the can.
+
 ## Checks on the vehicles
 
 **Measured, 25 December 2026.** I counted triangles in the three forms ready for the ride.
@@ -260,8 +274,15 @@ These are viewer counts. The ride groups the models together.
 | Model | Near triangles | Middle | Far |
 | --- | ---: | ---: | ---: |
 | auto | 4,374 | 770 | 148 |
-| qingqi | 5,630 | 884 | 148 |
-| delivery | 5,576 | 884 | 124 |
+| qingqi | 5,486 | 818 | 148 |
+| cd70 | 4,280 | 624 | 112 |
+| cd70, no helmet | 4,024 | 640 | 112 |
+| cd70, two people | 4,744 | 728 | 112 |
+| cd70, three people | 5,208 | 832 | 112 |
+| cg125 | 4,340 | 624 | 112 |
+| cg125, two people | 4,548 | 744 | 112 |
+| cg125, milk can | 4,784 | 696 | 112 |
+| delivery | 4,644 | 672 | 124 |
 | mehran | 5,706 | 860 | 148 |
 | alto | 5,282 | 808 | 148 |
 | corolla | 5,484 | 812 | 148 |
@@ -279,4 +300,7 @@ These are viewer counts. The ride groups the models together.
 
 The fleet preparation check found both lamps and repaintable surfaces on all 21 vehicles.
 The game prepares the shapes once before the ride.
+Run `node tools/traffic/bike-check.mjs` to check the vehicle limits, lamps, loads and paint.
+With the dev server running, `node tools/traffic/streets.mjs` uses the game sun at north 985.
+The private comparison rows show the reference, a similar angle, 8 m, 15 m, 30 m and the front.
 The new models use no pictures or extra light sources.
