@@ -39,6 +39,8 @@ Single frames of street films, looked at on 25 December 2026. The frames are not
 
 - **Saidpur Road, wide part** (euoOVKo0HQc, day): plazas of 2 to 5 floors set back, cars parked at an angle, orange flower bushes and palms between the two roads. Old part: big trees, carts with vegetables.
 - **Asghar Mall Road** (vGko6HkGtbk, day): brown houses of 3 floors, wooden balconies, white vans, loader rickshaws, carts with blue and red covers.
+- **Commercial Market** (yHsts0tdhkU, November 2026, night; 7OATHLOfSpY, November 2025, night): glass plazas of 3 to 4 floors, long shop rows with steps, clothes, shoes, cosmetics and jewellery, racks of clothes outside, bikes side by side, parked cars, crowds of shoppers.
+- **Sixth Road, Fifth Road, Road 4B:** no film seen. Food shops, clinics, offices and homes there are a guess.
 
 Guessed: which shop stands where, heights that the map does not know, the houses in the gaps, every pole, bike, stall and person.
 
@@ -50,3 +52,8 @@ Guessed: which shop stands where, heights that the map does not know, the houses
 - The game plans houses near the rider along Murree Road and in every square of the town map (src/city/index.js, `NEARBY`).
 - Real places: the plan reads src/landmarks/town/waiting.js and the live list. After a change there, run life.mjs again.
 - Frame times on the "why" PC: `wq <commit> node tools/with_server.mjs tools/town_live.mjs --q=medium --w=1920 --h=1080`.
+- Hidden blocks: life.mjs also looks round from every town street (src/town/sees.js) and saves which 64 m blocks a rider can see from each 16 m square (`life/sees.json`, 56 KB packed, loaded near the town). The city does not draw the others, but keeps all within 40 m. Jamia Masjid Road went from 1.49 to 0.87 M triangles. Test: `node tools/town_sees.mjs` takes each place with and without the hidden blocks and compares the pictures.
+- Ground that sides.js claimed for houses it does not build is free for the town.
+- Wide Saidpur Road: hedges on the strip between its two roads (`median` in street-kinds.js), cars at an angle before the plazas (`angled`).
+- The distance of a house to the road counts from its nearest wall. A long house whose own street is more than 22 m from a wall has a front at the other street too.
+- `crowd` in street-kinds.js: shoppers in twos and threes along a market street.

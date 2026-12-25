@@ -1,6 +1,7 @@
 // The facade kit. Turns one plot into a Pindi building. lod 0 = near the rider, 1 = same building without the
 // small parts, 2 = far block. Every choice comes from the plot id, so all three agree. How far a wall may
 // reach out (e.dg at shop height, e.du above, e.ds on side walls) comes from layout.js.
+import { GREEN_Z, villaFront } from './isb.js';
 import { L, Frame, dice, clip, atNight, chance } from './mesh.js';
 import { groupOf } from './kinds.js';
 import { split, CIVIC } from './plots.js';
@@ -35,7 +36,8 @@ export function prep(b, c) {
   return b;
 }
 /** rows behind the first one: straight from the map outline */
-export function farBuilding(mesh, b, c) { for (const p of split(b, c)) { if (p.poly.length < 3 || Math.abs(area(p.poly)) < 8) continue; const q = prep({ ...p }, c); if (q.E.length) drawPlot(mesh, q, c, 2); } }
+export function farBuilding(mesh, b, c) { for (const p of split(b, c)) { if (p.poly.length < 3 || Math.abs(area(p.poly)) < 8) continue; const q = prep({ ...p }, c); if (!q.E.length) continue; drawPlot(mesh, q, c, 2);
+  if (p.poly[0][1] < GREEN_Z && !c.front) { const e = q.E.filter(e => e.len > 6.5 && e.k > .2).sort((a, b) => b.k - a.k)[0]; if (e) villaFront(new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), e.len, q.top - e.g, q.lv, dice('villa' + q.id)); } } }
 
 /** house forms of the town streets, read from street films (src/town/street-kinds.js): walls, brick, forms */
 const LOOKS = {
@@ -44,6 +46,7 @@ const LOOKS = {
   cream: { walls: [0xd9c9a6, 0xcdb88e, 0xc9bda6, 0xb79f7e, 0xd6cfbf, 0xb8a894, 0xd2b27c, 0x9fb4bb], brick: [0xa98a70, 0x9c7a62, 0xb5967a], bricks: .24, forms: ['gallery', 'gallery', 'house', 'boxed', 'jali', 'old', 'frame'], feet: [0x7d3a30, 0x2f6aa8, 0xb03a34, 0x6f7a80], mix: ['shoes', 'food', 'home', 'grocery', 'cloth', 'phone'] },
   brown: { walls: [0xa08a72, 0x8f7c68, 0xb39c80, 0x9a8f82, 0xbfae92, 0x86786a, 0xc4b69c], brick: [0x9a735a, 0x8c6852, 0xa67e64, 0x846450], bricks: .42, forms: ['old', 'old', 'gallery', 'gallery', 'jali', 'house'], feet: [0x5f3a2c, 0x2f5a4a, 0x7d3a30, 0x55606a], mix: ['cloth', 'food', 'jewel', 'grocery', 'home', 'tea'] },
   market: { walls: [0xcfc8bb, 0xdad3c4, 0xb9b4aa, 0xc7b79c, 0xe0dbd0], brick: [0xa88a78], bricks: .06, forms: ['glass', 'plaza', 'ribbon', 'fins', 'boxed', 'gallery', 'house'], feet: [0x4a4f55, 0x7d3a30], mix: ['cloth', 'shoes', 'food', 'phone', 'health', 'modern'] },
+  mall: { walls: [0xe4e0d6, 0xd2cfc8, 0xc4c1ba, 0xe9e2d2, 0xb7b9ba], brick: [0xb0705a], bricks: .08, forms: ['glass', 'glass', 'plaza', 'plaza', 'ribbon', 'fins', 'boxed', 'gallery'], feet: [0x4a4f55, 0xe0dcd2], mix: ['modern', 'cloth', 'shoes', 'phone', 'food'] },
 };
 const MODERN = ['glass', 'glass', 'plaza', 'plaza', 'ribbon', 'fins'];
 const STYLES = { old: ['old', 'old', 'gallery', 'house', 'boxed', 'frame', 'jali'], saddar: ['old', 'gallery', 'glass', 'fins', 'ribbon', 'house', 'plaza'], tall: ['gallery', 'glass', 'frame', 'house', 'fins', 'ribbon', 'boxed', 'plaza', 'jali'], low: ['gallery', 'frame', 'house', 'house', 'boxed', 'jali', 'ribbon', 'glass'] };

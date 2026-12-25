@@ -15,6 +15,7 @@ const none = Material.prototype.onBeforeRender;
 // Who changed? Instead of asking every list, picture and setting in each picture, these report a change themselves.
 export const news = { lists: new Set(), listen: false, pictures: 0 };
 for (const T of [BufferAttribute, InterleavedBuffer]) Object.defineProperty(T.prototype, 'needsUpdate', { configurable: true, set(v) { if (v === true) { this.version++; if (news.listen) news.lists.add(this); } } });
+for (const T of [BufferAttribute, InterleavedBuffer]) T.prototype.onUploadCallback = function () { this.sent = this.version; }; // three.js calls it when a list has gone to the card
 { const d = Object.getOwnPropertyDescriptor(Texture.prototype, 'needsUpdate'); Object.defineProperty(Texture.prototype, 'needsUpdate', { configurable: true, set(v) { news.pictures++; d.set.call(this, v); } }); }
 /** a number of a material or colour that counts its changes */
 const TURN = Symbol('turn'), held = {}; const hold = (o, k) => { if (!Object.hasOwn(o, k)) return false; const d = Object.getOwnPropertyDescriptor(o, k); let h = held[k]; if (d.get) return d.get === h?.get;
@@ -54,7 +55,7 @@ export function shortLane(renderer) {
   }
   // Lists whose numbers change (people, lights of the traffic): which buffer of the card they went to, and what was sent last
   const buffers = new WeakMap(), missed = new WeakSet(), own = a => a.data ?? a;
-  function sources(object, g) { const used = prog.getAttributes(); for (const n in used) { const at = used[n].location, a = n === 'instanceMatrix' ? object.instanceMatrix : n === 'instanceColor' ? object.instanceColor : g.attributes[n]; if (at < 0 || !a || a.isGLBufferAttribute) continue; const b = gl.getVertexAttrib(at, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING); if (b) { const q = own(a); buffers.set(q, { b, version: q.version }); if (missed.has(q)) { missed.delete(q); q.clearUpdateRanges(); send(q); } } } }
+  function sources(object, g) { const used = prog.getAttributes(); for (const n in used) { const at = used[n].location, a = n === 'instanceMatrix' ? object.instanceMatrix : n === 'instanceColor' ? object.instanceColor : g.attributes[n]; if (at < 0 || !a || a.isGLBufferAttribute) continue; const b = gl.getVertexAttrib(at, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING); if (b) { const q = own(a); buffers.set(q, { b, version: q.version }); if (missed.has(q)) { missed.delete(q); if (q.sent !== q.version) { q.clearUpdateRanges(); send(q); } } } } }
   function send(a) {
     const s = buffers.get(a); if (!s) return; s.version = a.version; gl.bindBuffer(gl.ARRAY_BUFFER, s.b); const l = a.updateRanges, k = a.array.BYTES_PER_ELEMENT; if (!l.length) gl.bufferSubData(gl.ARRAY_BUFFER, 0, a.array); else { for (let i = 0; i < l.length; i++) gl.bufferSubData(gl.ARRAY_BUFFER, l[i].start * k, a.array, l[i].start, l[i].count); a.clearUpdateRanges(); } a.onUploadCallback?.();
   }
@@ -144,12 +145,13 @@ export function shortLane(renderer) {
     if (e.ix) gl.drawElementsInstanced(gl.TRIANGLES, n, e.type, from * e.size, o.count); else gl.drawArraysInstanced(gl.TRIANGLES, from, n, o.count); if (own) renderer.many(prog, null); info.update(n, gl.TRIANGLES, o.count);
   }
   function emit(e, object, g, k, from, n) {
-    if (k > 2) { const u = prog.getUniforms().map, T = slots.textures; if (k === 3) { u.batchingTexture.setValue(gl, object._matricesTexture, T); u.batchingIdTexture.setValue(gl, object._indirectTexture, T); } else { u.bindMatrix.setValue(gl, object.bindMatrix); u.bindMatrixInverse.setValue(gl, object.bindMatrixInverse); u.boneTexture.setValue(gl, object.skeleton.boneTexture, T); } }
+    const own = k > 2 && prog.many !== null; if (own) { mine = true; renderer.many(prog, object); mine = false; } else if (k > 2) { const u = prog.getUniforms().map, T = slots.textures; if (k === 3) { u.batchingTexture.setValue(gl, object._matricesTexture, T); u.batchingIdTexture.setValue(gl, object._indirectTexture, T); } else { u.bindMatrix.setValue(gl, object.bindMatrix); u.bindMatrixInverse.setValue(gl, object.bindMatrixInverse); u.boneTexture.setValue(gl, object.skeleton.boneTexture, T); } }
     if (view) place(view, object.modelViewMatrix); if (normal) normal.setValue(gl, object.normalMatrix); if (model) place(model, object.matrixWorld);
     if (bound !== e.vao) { bind(e.vao); bound = e.vao; }
-    if (k === 3) { const c = object._multiDrawCount; if (!c) return; multi.multiDrawElementsWEBGL(gl.TRIANGLES, object._multiDrawCounts, 0, e.type, object._multiDrawStarts, 0, c); let all = 0; for (let i = 0; i < c; i++) all += object._multiDrawCounts[i]; info.update(all, gl.TRIANGLES, 1); return; }
-    if (k === 1 || k === 2) crowd(e, object, from, n);
+    if (k === 3) { const c = object._multiDrawCount; if (c) multi.multiDrawElementsWEBGL(gl.TRIANGLES, object._multiDrawCounts, 0, e.type, object._multiDrawStarts, 0, c); let all = 0; for (let i = 0; i < c; i++) all += object._multiDrawCounts[i]; info.update(all, gl.TRIANGLES, 1); }
+    else if (k === 1 || k === 2) crowd(e, object, from, n);
     else { if (e.ix) gl.drawElements(gl.TRIANGLES, n, e.type, from * e.size); else gl.drawArrays(gl.TRIANGLES, from, n); info.update(n, gl.TRIANGLES, 1); }
+    if (own) renderer.many(prog, null);
   }
 
   renderer.renderBufferDirect = function (camera, scene, g, material, object, group) {
@@ -172,7 +174,7 @@ export function shortLane(renderer) {
     if (theirsOld) { theirsOld = false; state.useProgram(null); }
     if (bound !== theirs) { bind(theirs); bound = theirs; } stats.long++; if (slots) slots.draw++;
     slow.call(renderer, camera, scene, g, material, object, group);
-    cam = camera; mat = material; version = material.version; side = material.side; kind = material.wireframe || group !== null ? -1 : k; lit = object.receiveShadow; frame = info.render.frame; let settled = false; if (slots) { const p = props.get(material).currentProgram; if (p) settled = slots.take(p); } { const p = props.get(material).currentProgram; if (p) p.laneNew = true; } /* three.js sent its numbers its own way */ if (kind < 0) return;
+    cam = camera; mat = material; version = material.version; side = material.side; kind = material.wireframe || group !== null ? -1 : k; lit = object.receiveShadow; frame = info.render.frame; let settled = false; if (slots) { const p = props.get(material).currentProgram; if (p) settled = slots.take(p); } { const p = props.get(material).currentProgram; if (p) { p.laneNew = true; if (k > 2 && p.many != null) renderer.many(p, null); } } /* three.js sent its numbers its own way */ if (kind < 0) return;
     turned = object.matrixWorld.determinantAffine() < 0; more = extra(g); const p = props.get(material).currentProgram; if (p !== prog || !view) { prog = p; const u = p.getUniforms().map; view = u.modelViewMatrix; normal = u.normalMatrix; model = u.modelMatrix; }
     if (range.start < (g.index ?? g.attributes.position).count && known(holder, object, g) === null) learn(holder, object, g);
     if (stats.recipes && settled && group === null) write(material, scene, k, more);

@@ -46,6 +46,7 @@ function versions(dir = new URL('public/', import.meta.url).pathname, folder = '
 // The pictures that also exist as AVIF. tools/core/avif.json holds a number of the WebP file that each one was made with:
 // a picture that changed since then goes out as WebP until somebody packs it again.
 const packed = () => { const at = f => new URL(f, import.meta.url), was = JSON.parse(readFileSync(at('tools/core/avif.json'))); return Object.keys(was).filter(n => { const same = existsSync(at(`public/tex/${n}.avif`)) && createHash('sha256').update(readFileSync(at(`public/tex/${n}.webp`))).digest('hex').slice(0, 12) === was[n]; if (!same) console.warn(`${n}.webp changed: pack it again with tools/core/avif.py`); return same; }); };
+if (JSON.parse(readFileSync(new URL('tools/core/sky.json', import.meta.url))).sum !== ['tools/core/sky-paint.js', 'tools/core/sky.py', 'src/look/palette.js'].reduce((h, f) => h.update(readFileSync(new URL(f, import.meta.url))), createHash('sha256')).digest('hex').slice(0, 12)) console.warn('the colours of the sky changed: paint it again with tools/core/sky.mjs');
 const numbered = {
   name: 'numbered-files', apply: 'build',
   config: () => ({ define: { __FILES__: JSON.stringify(numbered.list ??= versions()) } }),
@@ -63,8 +64,9 @@ const sharing = {
   name: 'shared-shaders', transform: { filter: { id: /three[\\/]build[\\/]three\.module\.js/ }, handler(code) {
     for (const [a, b] of [
       ['customProgramCacheKey: material.customProgramCacheKey()\n\n\t\t};', "$&\n\t\tif ( typeof material.tune === 'function' ) { const was = { ...parameters }; material.tune( parameters, object ); parameters.was = was; }"],
-      ['const program = setProgram( camera, scene, geometry, material, object );', '$&\n\t\t\t_this.many?.( program, object.isInstancedMesh ? object : null, textures );'],
+      ['const program = setProgram( camera, scene, geometry, material, object );', '$&\n\t\t\t_this.many?.( program, object, textures );'],
       ['renderer.renderInstances( drawStart, drawCount, object.count );', '$& _this.many?.( program, null );'],
+      ["'attribute vec2 uv;',", "parameters.wide ? 'attribute vec4 uv;' : 'attribute vec2 uv;',"],
       ['function updateCommonMaterialProperties( material, parameters ) {', '$&\n\t\t\tparameters = parameters.was ?? parameters;'],
     ]) { if (code.split(a).length !== 2) throw new Error('three.js changed, look at the plugin shared-shaders: ' + a); code = code.replace(a, () => b.replace('$&', a)); }
     return { code, map: null };
