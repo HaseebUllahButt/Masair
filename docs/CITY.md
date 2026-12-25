@@ -286,6 +286,7 @@ Later corrections, from the list of rough edges:
 - A folding board on the pavement has a leaf on each side. With one leaf the rider saw only legs from behind.
 - The colour of a wall is laid over the brick picture, so its mortar must be lighter than its bricks.
 - Scarves, shawls and straps follow the shape of the shirt (`drape` in people.js).
+- Clothes are white, cream, grey, brown, navy and soft green. Women wear at most one printed piece; the rest is quiet (`QUIET`).
 
 - The goods fit the name on the board (`wares.js`). A new name in sign-names.js needs a line there too, at the same place in the list; check.mjs compares both.
 - Kinds without a picture of goods get real shapes in the room (`stock`): plates, sofas, tins, wash basins, desks, screens, tyres and more.
