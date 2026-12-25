@@ -4,7 +4,7 @@
 
 1. Two separate girders leave a deep shadow slot under the deck. A pale slab projects past the beams.
 2. The shaft has a recessed panel. Two spreading arms leave a hole below the crosshead.
-3. The parapet has a dark seam, thin rails, regular joints and rain streaks. The median has dark bars, gold tips, low shrubs and painted kerbs.
+3. The parapet has a dark seam, thin rails, regular joints and rain streaks. The city median has painted kerbs, short rows of low shrubs and many bare sections.
 4. The glass stations have a red roof edge and white frames that rise above it. A red articulated bus stands behind the glass.
 5. Saddar has a flatter arch, a lined underside, red lift housings and white cross braces below the red access roof.
 
@@ -38,6 +38,16 @@ Publication and capture dates differ. The reference folder is `../.pindi-data/re
 The west stairs at Saddar start north of the Bank Road entrance. The map sets the landing at local z = -7 m. The flight ends at z = 19 m.
 
 The map keeps the original centre line and support positions. The model does not add a separate return ramp at Saddar. The number of supports across the road and the width of the terminal differ from the film.
+
+## City median
+
+The [November 2026 ride](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=400s) shows separate areas of trimmed shrubs. The camera often looks across an empty kerb. The views do not support a continuous ornamental fence. The model uses no fence or trees in the median from north 0 to 10336 m. Lake Road keeps its existing rules.
+
+- Saddar frames t022 and t037 show large pots, then low planting. The model allows pots at 382 to 456 m. Pot shape and flowers are estimates.
+- I checked the 75 full views in `../.pindi-data/ref/shops/north/q*.jpg`. The samples start at 6:40 and cover 12 seconds each. The station roofs, underpass and shops give approximate positions. Frames 1, 8, 9, 15, 18 to 22, 28, 29, 33 and 53 show clipped planting.
+- I checked the dated street views in `../.pindi-data/ref/landmarks/vm/` against that ride. Examples include [Committee Chowk, August 2026](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.613512,73.064981&heading=359), [Sixth Road in May 2026](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.643772,73.077602&heading=18) and the approaches to [Shamsabad](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.650051,73.080086&heading=319) and [Faizabad](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.661430,73.084641&heading=320) in September 2026. The local index records each view and date.
+
+The 16 short ranges in `src/models/median-placement.js` are estimates. They allow planting only where the road has space. Openings, piers and narrow sections still take priority. Each hedge covers up to 4 m. The 0.72 m height is an estimate.
 
 ## Rendering and checks
 
