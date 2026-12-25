@@ -1,0 +1,5 @@
+// The finished places from north 1200 to the lake. index.js gives this list to the city; index.draft.js adds the ones that are still being built.
+import clock from './clock.js'; import malikabad from './malikabad.js'; import motiMahal from './motimahal.js'; import footbridge from './footbridge.js'; import faiz from './faiz.js'; import castle from './castle.js';
+import midCity from './midcity.js'; import goldPoint from './goldpoint.js'; import midway from './midway.js'; import masjid6th from './masjid6th.js'; import plaza from './plaza.js'; import liaquat from './liaquat.js'; import arid from './arid.js';
+import hospital from './hospital.js'; import japan from './japan.js';
+export default [clock, malikabad, motiMahal, footbridge, faiz, castle, plaza, midCity, goldPoint, midway, masjid6th, liaquat, arid, hospital, japan];

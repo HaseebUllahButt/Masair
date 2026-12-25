@@ -12,7 +12,7 @@ function build(F, lod) {
   F.fine(() => F.plain(() => { for (let u = -17.5; u <= 17.5; u += 2.5) F.box(u - .03, u + .03, H + .5, H + 1.5, -.4, -.34, RAIL, 'u'); F.box(-17.5, 17.5, H + 1.45, H + 1.5, -.4, -.34, RAIL, ''); F.box(-17.5, 17.5, H + 1, H + 1.03, -.4, -.36, RAIL, ''); })); F.box(8, 14, H + .5, H + 2.9, -11, -6, mat(L.PLASTER, 0xb59a7a), 'u'); F.box(7.4, 14.6, H + 2.9, H + 3.05, -11.6, -5.2, mat(L.SHEET, 0xa9aeac), ''); F.tube(-12, -8, H + .5, H + 2.1, .65, .65, 10, mat(L.METAL, 0x3c6fa8));
 }
 export default {
-  id: 'blueWindows', at: { x: 30.5, z: -1546.2, heading: 272.5 }, size: [36, 15.4, 20.8],
+  id: 'blueWindows', at: { x: 30.4, z: -1543.6, heading: 272.5 }, size: [36, 15.4, 20.8],
   signs: { kitchen: { en: 'Kitchen & Crockery', ur: 'کچن اور برتن', bg: '#a8485f', fg: '#ffffff', c2: '#ffffff', shape: 4 }, auto: { en: 'Committee Chowk', ur: 'کمیٹی چوک', bg: '#a8485f', fg: '#ffffff', c2: '#ffe08a', shape: 4 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
   lights: [-11, 0, 11].map(u => ({ u, v: 0, d: 1.4, colour: 0xffe2b8, power: .7, radius: 8 })),

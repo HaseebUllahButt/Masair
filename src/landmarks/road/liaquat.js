@@ -1,6 +1,6 @@
 // The front of Liaquat Bagh, north 2043 to 2085, left: the water office gate, the kiosks under the green and red roof, the two swan pots, the brick lattice and the park gate.
 // Shape and order from street pictures of July and September 2026 and a park picture of March 2023. The park gate stands here by a guess: its picture has no exact place.
-import { L, mat, night, fence, disc } from './parts.js';
+import { L, mat, fence, disc, windows } from './parts.js';
 const BRICK = mat(L.BRICK, 0xb0523f), OLD = mat(L.STONE, 0xa39886), GREEN = mat(L.SHEET, 0x4a9a45), REDR = mat(L.SHEET, 0xc0564a), GREY = mat(L.STAIN, 0x9aa09c), IRON = mat(L.METAL, 0x25302c), CREAM = mat(L.PLASTER, 0xe4dcc8), LAWN = mat(L.LEAF, 0x6d9446), LEAF = mat(L.LEAF, 0x5e8040);
 /** stone pot in the form of a swan, with grass on its back */
 function swan(F, u, d, lod) {
@@ -27,14 +27,22 @@ function park(F, lod) { // brick lattice, park gate with its name, iron fence, l
   F.box(5.4, g0 - .5, 0, .6, -7.5, -7.1, BRICK, 'u', 1, .75); F.box(g1 + .5, 21.6, 0, .6, -7.5, -7.1, BRICK, 'u', 1, .75); if (lod) { F.box(5.4, 9.7, .6, 2, -7.32, -7.28, IRON, ''); F.box(18, 21.6, .6, 2, -7.32, -7.28, IRON, ''); } else { fence(F.sub(0, 0, -7.3), 5.4, g0 - .5, 0, 2.1, IRON, { foot: .6 }); fence(F.sub(0, 0, -7.3), g1 + .5, 21.6, 0, 2.1, IRON, { foot: .6 }); }
   F.paving(g0 + .5, g1 - .5, -20, -7.2, mat(L.PAVE, 0xc3b49c), .05); F.paving(-1.2, g0 + .4, -21, -7.6, LAWN, .05); F.paving(g1 - .4, 21.6, -21, -7.6, LAWN, .05);
 }
-function build(F, lod) { office(F, lod); kiosks(F, lod); park(F, lod); if (lod < 2) { swan(F, 6.6, -5.2, lod); swan(F, 9.1, -5.2, lod); palmPot(F, .6, -5.2, lod); palmPot(F, 2.6, -5.4, lod); F.paving(-13, 21.6, -7, -4, mat(L.PAVE, 0xc2b5a2), .04); } }
+function iqbal(F, lod) { // the arched gate and the pink wall of Allama Iqbal Park, left of the water office
+  const PINK = mat(L.PLASTER, 0xb9776e), PIER = mat(L.BRICK, 0x7c2f2c), a = -26.2, b = -22.4, c = (a + b) / 2; F.box(-45, -32.5, 0, 1.35, -6.5, -6.2, PINK, 'u', 1, .75); if (lod < 2) for (let u = -45; u < -32; u += 3.05) { F.box(u - .3, u + .3, 0, 1.75, -6.65, -6.05, PIER, 'u', 1, .75); F.box(u - .38, u + .38, 1.75, 1.88, -6.73, -5.97, CREAM, 'u'); }
+  for (const u of [a, b]) { F.box(u - .3, u + .3, 0, 3.1, -6.65, -6.05, PIER, 'u', 1, .75); F.box(u - .38, u + .38, 3.1, 3.25, -6.73, -5.97, CREAM, 'u'); } const n = lod ? 5 : 11, P = (r, i) => { const t = Math.PI * i / n; return [c + Math.cos(t) * r, 2.9 + Math.sin(t) * r * .72, -6.28]; }; for (let i = 0; i < n; i++) F.face([P(2.15, i), P(2.15, i + 1), P(1.6, i + 1), P(1.6, i)], IRON), F.face([P(1.6, i), P(1.6, i + 1), P(2.15, i + 1), P(2.15, i)].map(([u, v, d]) => [u, v, d - .04]), IRON); if (lod > 1) return;
+  F.board('iqbal', c - 1.6, 2.72, 3.2, -6.2, 45); if (!lod) fence(F.sub(0, 0, -6.35), a + .3, b - .3, 0, 2.3, IRON);
+}
+function hall(F, lod) { // the low hall that shows its white roof edge over the kiosks. Its depth and width are a guess
+  F.box(-17, 9, 0, 6.2, -44, -30, mat(L.STAIN, 0xc9bfa8), 'u', 1, .8); F.box(-17.5, 9.5, 6.2, 6.9, -44.5, -29.3, mat(L.PLASTER, 0xeeece4), ''); if (lod > 1) return; windows(F, -16, 8, 1.2, 2.8, -29.98, lod ? 4 : 8, mat(L.WINDOW, 0xffffff), { sill: CREAM }); windows(F, -16, 8, 4.1, 5.6, -29.98, lod ? 4 : 8, mat(L.WINDOW, 0xffffff), { sill: CREAM });
+}
+function build(F, lod) { iqbal(F, lod); hall(F, lod); office(F, lod); kiosks(F, lod); park(F, lod); if (lod < 2) { swan(F, 6.6, -5.2, lod); swan(F, 9.1, -5.2, lod); palmPot(F, .6, -5.2, lod); palmPot(F, 2.6, -5.4, lod); F.paving(-13, 21.6, -7, -4, mat(L.PAVE, 0xc2b5a2), .04); } }
 export default {
-  id: 'liaquatBagh', at: { x: 62.8, z: -639.8, heading: 85.8 }, size: [43.4, 21.2, 7],
-  signs: { bagh: { en: 'Liaquat Bagh', ur: 'لیاقت باغ', bg: '#b3262e', fg: '#ffffff', c2: '#ffe08a', shape: 4 }, wasa: { en: 'WASA Head Office', ur: 'واسا راولپنڈی', bg: '#eeeeea', fg: '#1f4f86', c2: '#2f7fb0', shape: 4 }, kiosk: { en: 'Book Stall', ur: 'کتب', bg: '#2b62a8', fg: '#ffffff', c2: '#ffe08a', shape: 4 }, juice: { en: 'Juice Corner', ur: 'جوس', bg: '#d9b52a', fg: '#7a1f1f', c2: '#7a1f1f', shape: 4 } },
+  id: 'liaquatBagh', at: { x: 62.8, z: -639.8, heading: 85.8 }, size: [92, 45, 7],
+  signs: { iqbal: { en: 'Allama Iqbal Park', ur: 'علامہ اقبال پارک', bg: '#1d2422', fg: '#ffffff', c2: '#ffffff', shape: 4 }, bagh: { en: 'Liaquat Bagh', ur: 'لیاقت باغ', bg: '#b3262e', fg: '#ffffff', c2: '#ffe08a', shape: 4 }, wasa: { en: 'WASA Head Office', ur: 'واسا راولپنڈی', bg: '#eeeeea', fg: '#1f4f86', c2: '#2f7fb0', shape: 4 }, kiosk: { en: 'Book Stall', ur: 'کتب', bg: '#2b62a8', fg: '#ffffff', c2: '#ffe08a', shape: 4 }, juice: { en: 'Juice Corner', ur: 'جوس', bg: '#d9b52a', fg: '#7a1f1f', c2: '#7a1f1f', shape: 4 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-21.3, -13.1, -5.8, -4.3], y0: 0, y1: 5.1 }, { box: [-12.9, -1.3, -9, -4.2], y0: 0, y1: 4.6 }, { box: [-4.4, -1.4, -5, -3], y0: 0, y1: 2.8 }, { box: [-1.3, 5.4, -7.6, -6.9], y0: 0, y1: 2.8 }, { box: [5.4, 21.7, -7.95, -6.6], y0: 0, y1: 6.5 }, { box: [10.6, 17, -10.4, -7.9], y0: 0, y1: 2.4 }, { box: [5.8, 9.9, -6.1, -3.9], y0: 0, y1: 2.6 }, { box: [-.7, 3.9, -6.6, -4], y0: 0, y1: 2.6 }],
-  room: [[-13, 21.6, -7, -3.8], [-1.2, 21.6, -21.1, -7]],
-  trees: [{ kind: 'mulberry', u: 8.4, d: -14.5, size: 1 }],
+  solid: [{ box: [-45.4, -32.4, -6.9, -5.9], y0: 0, y1: 2 }, { box: [-26.6, -22, -6.9, -5.9], y0: 0, y1: 4.8 }, { box: [-17.6, 9.6, -44.6, -29.2], y0: 0, y1: 7 }, { box: [-21.3, -13.1, -5.8, -4.3], y0: 0, y1: 5.1 }, { box: [-12.9, -1.3, -9, -4.2], y0: 0, y1: 4.6 }, { box: [-4.4, -1.4, -5, -3], y0: 0, y1: 2.8 }, { box: [-1.3, 5.4, -7.6, -6.9], y0: 0, y1: 2.8 }, { box: [5.4, 21.7, -7.95, -6.6], y0: 0, y1: 6.5 }, { box: [10.6, 17, -10.4, -7.9], y0: 0, y1: 2.4 }, { box: [5.8, 9.9, -6.1, -3.9], y0: 0, y1: 2.6 }, { box: [-.7, 3.9, -6.6, -4], y0: 0, y1: 2.6 }],
+  room: [[-13, 21.6, -7, -3.8], [-1.2, 21.6, -21.1, -7], [-45.4, -1.2, -29, -9.2], [-1.2, 16, -29, -21.1]],
+  trees: [['shisham', -18.6, -19, 1.1], ['shisham', -38.5, -13, 1], ['neem', -10, -19.5, 1], ['mulberry', 1.2, -12, .85], ['mulberry', 8.8, -12.2, .85], ['mulberry', 19.8, -12, 1], ['shisham', 12.6, -25.5, 1.2], ['neem', 3, -23, 1]].map(([kind, u, d, size]) => ({ kind, u, d, size })),
   lights: [{ u: -10, v: 0, d: -3.6, colour: 0xffe2b0, power: .9, radius: 7 }, { u: -4, v: 0, d: -3.6, colour: 0xffe2b0, power: .9, radius: 7 }, { u: 13.8, v: 0, d: -6, colour: 0xfff0d8, power: .9, radius: 8 }, { u: -17.6, v: 0, d: -4, colour: 0xeaf4ff, power: .6, radius: 6 }],
   replaces: ['liaquat'],
 };

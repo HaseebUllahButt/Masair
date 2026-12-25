@@ -1,5 +1,2 @@
-// The finished places from north 1200 to the lake. City reads this list (docs/CITY.md, "New landmarks"). Try unfinished ones in index.draft.js
-import clock from './clock.js'; import malikabad from './malikabad.js'; import motiMahal from './motimahal.js'; import footbridge from './footbridge.js'; import faiz from './faiz.js'; import castle from './castle.js';
-import midCity from './midcity.js'; import goldPoint from './goldpoint.js'; import midway from './midway.js'; import masjid6th from './masjid6th.js'; import liaquat from './liaquat.js'; import arid from './arid.js';
-import hospital from './hospital.js'; import japan from './japan.js';
-export default [clock, malikabad, motiMahal, footbridge, faiz, castle, midCity, goldPoint, midway, masjid6th, liaquat, arid, hospital, japan];
+// City reads this list (docs/CITY.md, "New landmarks"). Tests swap this file for index.draft.js, so the finished list is in done.js.
+export { default } from './done.js';
