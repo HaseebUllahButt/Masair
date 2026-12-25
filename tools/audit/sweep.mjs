@@ -255,7 +255,7 @@ try {
           }
           if(contacts&&x1>pos.x-74&&x0<pos.x+74&&z1>pos.z-74&&z0<pos.z+74){
             // Terrain vertices lie on the 4 m grid with world x,z stored as UVs.
-            const uv=g.attributes.aUV
+            const uv=g.attributes.aUV&&readable(g.attributes.aUV)
             const land=layer==='ground'&&uv&&t.every(({x,z},j)=>{
               const k=idx?idx.getX(i+j):i+j
               return !(uv.getX(k)%4)&&!(uv.getY(k)%4)&&Math.abs(x-uv.getX(k))+Math.abs(z-uv.getY(k))<.002

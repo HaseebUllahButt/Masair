@@ -23,9 +23,9 @@ const WAYS = [
     [5932, -3.3, 3.3, 1], [5998, .55, 4.3, 1], [6016, .8, 4.6, 1], [6064, 1.7, 6.6, 2], [6110, 1.9, 9, 3], [6262, 1.9, 9, 3], [6340, 1.3, 7.2, 2], [6440, 1.3, 7.2, 2], [6486, 1.3, 6.4, 2], [6530, 1.0, 5.2, 1], [6550, .55, 4.4, 1], [6616, -3.4, 3.4, 1]] },
   // Committee Chowk: the street beside the open cut, OpenStreetMap ways 230837989 and 230837988. Street View of August 2026: two lanes, a grey ledge and the back of the tiled wall on
   // the right, shops and motorbikes on the left. At south 18700 a house leaves 5.5 m.
-  { id: 'committee-n', name: 'Committee Chowk', dir: 'north', replaces: ['230837989'], nose: [2652, 3118], rows: [
+  { id: 'committee-n', name: 'Committee Chowk', lift: .01, dir: 'north', replaces: ['230837989'], nose: [2652, 3118], rows: [
     [2588, -3.3, 3.3, 1], [2652, .55, 4.3, 1], [2694, .6, 4.4, 1], [2722, .95, 6.2, 2], [2842, .95, 6.2, 2], [2862, .95, 6.8, 2], [2912, .95, 6.8, 2], [2940, .95, 6.2, 2], [3074, .95, 6.2, 2], [3102, .75, 4.9, 1], [3118, .55, 4.4, 1], [3182, -3.4, 3.4, 1]] },
-  { id: 'committee-s', name: 'Committee Chowk', dir: 'south', replaces: ['230837988'], nose: [18436, 18852], rows: [
+  { id: 'committee-s', name: 'Committee Chowk', lift: .01, dir: 'south', replaces: ['230837988'], nose: [18436, 18852], rows: [
     [18370, -3.4, 3.4, 1], [18436, .55, 4.4, 1], [18462, .6, 4.5, 1], [18490, .95, 5.8, 2], [18508, .95, 5.8, 2], [18520, .85, 5.4, 2], [18594, .85, 5.4, 2], [18616, .95, 6.4, 2], [18672, .95, 6.2, 2], [18698, .55, 4.35, 1], [18718, .55, 4.35, 1], [18742, .95, 6.0, 2], [18806, .95, 6.0, 2], [18836, .75, 4.8, 1], [18852, .5, 4.1, 1], [18918, -3.2, 3.2, 1]] },
   { id: 'sixth-s', name: 'Sixth Road', dir: 'south', replaces: ['318323101'], nose: [14996, 15548], rows: [
     [14930, -3.4, 3.4, 1], [14996, .55, 4.4, 1], [15034, .95, 5.4, 2], [15470, .95, 5.4, 2], [15500, .95, 5, 1], [15524, .85, 4.5, 1], [15548, .5, 4.1, 1], [15614, -3.2, 3.2, 1]] },
@@ -43,7 +43,7 @@ const ways = WAYS.map(d => {
     // the way leaves the ramp at its height, then comes down to the street within 50 m
     const low = smooth(d.nose[0] - 14, d.nose[0] + 48, s) * (1 - smooth(d.nose[1] - 48, d.nose[1] + 14, s)); raw.push({ s, x, z, y: p.y, land, low, ...q });
   }
-  const g = raw.map(r => r.land); for (let i = 0; i < raw.length; i++) { let a = 0, n = 0; for (let k = -12; k <= 12; k++) { const j = i + k; if (j < 0 || j >= g.length) continue; const w = Math.exp(-k * k / 60); a += g[j] * w; n += w; } raw[i].y += (a / n + .06 - raw[i].y) * raw[i].low; }
+  const g = raw.map(r => r.land); for (let i = 0; i < raw.length; i++) { let a = 0, n = 0; for (let k = -12; k <= 12; k++) { const j = i + k; if (j < 0 || j >= g.length) continue; const w = Math.exp(-k * k / 60); a += g[j] * w; n += w; } raw[i].y += (a / n + (d.lift ?? .06) - raw[i].y) * raw[i].low; }
   const r2 = v => Math.round(v * 100) / 100, pts = raw.filter((_, i) => i % 2 === 0 || i === raw.length - 1).map(r => [r2(r.x), r2(r.y), r2(r.z), r2(r.w), r.lanes, 'road']);
   return { id: d.id, name: d.name, dir: d.dir, from: s0, to: s1, nose: d.nose, replaces: d.replaces, pts };
 });

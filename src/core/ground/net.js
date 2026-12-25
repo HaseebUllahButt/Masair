@@ -89,6 +89,9 @@ export class Net {
         }
         return [x,y,z];
       });
+      // Beside an open cut a side street ends at the street above it. It does not hang over the wall.
+      const over=([x,,z])=>{ const m=this.nearMain(x,z,r=>!r.way); const deep=m?this.terrain.height(m.x,m.z)-m.y:0; if(!m||m.e>width/2+.6||deep<.2||deep>5.2 /* on the roof */)return false; const w=this.nearMain(x,z,WAY); return !!w?.r.deep && w.e<3; }; // seen from its whole width
+      if(this.ways.some(w=>w.deep)){ while(pts.length>2 && over(pts[0]))pts.shift(); while(pts.length>2 && over(pts[pts.length-1]))pts.pop(); }
       this.add({ id: o.id, route: 0, w: width, pts, cls: o.class, lanes: o.lanes || 1, oneway: o.oneway, kind: o.kind, chunk: id, name: o.name });
     }
   }
@@ -152,7 +155,7 @@ export class Net {
   land(x, z) {
     const T = this.terrain.height(x, z), q = this.nearMain(x, z); if (!q) return T;
     const e = q.y - this.terrain.height(q.x, q.z), g = 1 - smooth(0.5, 1.3, Math.abs(e)); if (g <= 0) return T;
-    return T + (q.y + 0.10 - T) * g * (1 - smooth(6, 24, q.e));
+    return T + (q.y + (q.r.deep ? 0.04 : 0.10) - T) * g * (1 - smooth(6, 24, q.e));
   }
   /** the ground mesh: as land(), but tucked under road and pavement and cut away in an underpass */
   floor(x, z) {
@@ -162,6 +165,8 @@ export class Net {
       if (e < -0.7) { if (q.e < 0.9) y = Math.min(y, q.y - 0.5); } // build.js leaves these cells open
       else if (e < 1.4) { if (q.e < 3.4) y = Math.min(y, q.y - 0.20 + 0.18 * smooth(2.2, 3.4, q.e)); }
     }
+    // The street beside an open cut lies nearer to this point than the cut itself: the ground still stays below the ramp and behind its wall.
+    if (q?.r.deep && q.e < 6) { const m = this.nearMain(x, z, r => r === q.r.main); if (m) { if (m.y - this.terrain.height(m.x, m.z) < -0.7) { if (m.e < 0.9) y = Math.min(y, m.y - 0.5); } else if (m.e < 3.4) y = Math.min(y, m.y - 0.20 + 0.18 * smooth(2.2, 3.4, m.e)); } }
     if(q?.r.route && q.side>0 && q.e>0 && q.e<9){
       const other=this.nearMain(x,z,r=>r!==q.r);
       if(other?.side>0 && other.e+q.e<15 && Math.abs(other.y-q.y)<.7)y=Math.min(y,Math.min(q.y,other.y)-.16);
