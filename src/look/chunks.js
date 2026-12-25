@@ -90,11 +90,7 @@ export function patchShaders(light = false) {
   ShaderChunk.lights_pars_begin += /* glsl */`
   #ifndef LAMPS_IN
   #define LAMPS_IN
-  #ifdef DAY
-  const float lamps = 0.0;
-  #else
   uniform float lamps;
-  #endif
   uniform sampler2D poolT; uniform vec4 poolBox; uniform vec3 headP, headD, headC;
   vec3 lampLight( vec3 p, vec3 n ) {
     vec2 uv = ( p.xz + n.xz * 2.2 - poolBox.xy ) * poolBox.z, e = abs( uv - 0.5 ); float h = p.y - poolBox.w;

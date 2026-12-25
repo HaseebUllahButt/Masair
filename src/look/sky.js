@@ -3,7 +3,6 @@
 // drawn live and stays sharp. A small second painting lights the scene.
 import * as THREE from 'three';
 import { shared } from './shared.js';
-import { softly } from '../core/shaders.js';
 import { rest } from '../core/soon.js';
 import { tiny } from './tiny.js';
 import { direct, GLOW_GLSL } from './film.js';
@@ -41,7 +40,7 @@ float deck( vec2 uv, vec2 warp, int oct ) {
   d = mix( d, fbm( uv * 0.38 + 3.1, 2 ), 0.30 );
   return d - fbm( uv * 2.15 + warp * 0.6, 3 ) * 0.15;
 }
-vec3 skyFull( vec3 d ) {
+vec3 skyFull( vec3 d, vec2 uv, vec2 warp, float den0 ) {
   float up = d.y, h = max( up, 0.0 );
   vec3 col = air( d );
   float ang = acos( clamp( dot( d, SUN ), -1.0, 1.0 ) );
@@ -54,9 +53,7 @@ vec3 skyFull( vec3 d ) {
   float cir = smoothstep( 0.50, 0.86, fbm( cu + fbm( cu * 0.7, 2 ), 5 ) ) * smoothstep( 0.05, 0.30, h );
   col = mix( col, lit * ( 0.55 + 0.75 * facing ), cir * 0.42 );
   // main deck
-  vec2 uv = d.xz / ( h + 0.16 ) * 2.05 + vec2( 41.3, 17.9 );
-  vec2 warp = vec2( fbm( uv * 0.72, 3 ), fbm( uv * 0.72 + vec2( 5.2, 1.7 ), 3 ) );
-  float den = deck( uv, warp, 8 ) + ( fbm( uv * 5.2 + warp * 2.2, 4 ) - 0.5 ) * 0.085, base = 0.500, edge = 0.090;
+  float den = den0 + ( fbm( uv * 5.2 + warp * 2.2, 4 ) - 0.5 ) * 0.085, base = 0.500, edge = 0.090;
   float a = smoothstep( base, base + edge, den ), thick = clamp( ( den - base ) / 0.20, 0.0, 1.0 );
   // light reaches a cloud from the sun's side: look a little that way and see how much cloud is there
   vec2 ts = normalize( SUN.xz ) * 0.16; float occ = 0.0;
@@ -78,16 +75,21 @@ vec3 skyFull( vec3 d ) {
   return col;
 }
 // the night: deep blue, a few stars where the city glow lets them through, thin clouds edged by the moon
-vec3 skyNight( vec3 d ) {
+vec3 skyNight( vec3 d, float den ) {
   float up = d.y, h = max( up, 0.0 ); vec3 col = nightAir( d );
   float mo = max( dot( d, MOON ), 0.0 ), halo = pow( mo, 60.0 ) * 0.16 + pow( mo, 900.0 ) * 0.5; col += vec3( 0.42, 0.55, 0.80 ) * halo;
   float az = atan( d.x, -d.z ), el = asin( clamp( up, -1.0, 1.0 ) ); vec2 g = vec2( az * 46.0 * max( cos( el ), 0.2 ), el * 46.0 ), id = floor( g ), q = fract( g ) - 0.5; float r = hash12( id + 7.7 );
   vec2 o = ( vec2( hash12( id + 1.3 ), hash12( id + 9.1 ) ) - 0.5 ) * 0.7; float st = r > 0.72 ? ( 1.0 - smoothstep( 0.010, 0.062, length( q - o ) ) ) * ( 0.12 + 1.1 * pow( ( r - 0.72 ) / 0.28, 5.0 ) ) : 0.0;
-  vec2 uv = d.xz / ( h + 0.16 ) * 1.75 + vec2( 12.1, 57.3 ); vec2 warp = vec2( fbm( uv * 0.72, 3 ), fbm( uv * 0.72 + vec2( 5.2, 1.7 ), 3 ) );
-  float den = deck( uv, warp, 7 ), a = smoothstep( 0.50, 0.66, den ) * smoothstep( 0.01, 0.14, up ), thick = clamp( ( den - 0.50 ) / 0.24, 0.0, 1.0 );
+  float a = smoothstep( 0.50, 0.66, den ) * smoothstep( 0.01, 0.14, up ), thick = clamp( ( den - 0.50 ) / 0.24, 0.0, 1.0 );
   col += vec3( 0.80, 0.88, 1.0 ) * st * smoothstep( 0.10, 0.45, up ) * ( 1.0 - a );
   vec3 cloud = mix( vec3( 0.032, 0.044, 0.082 ), vec3( 0.020, 0.028, 0.056 ), thick ) + vec3( 0.070, 0.044, 0.028 ) * exp( - h * 4.0 ) + vec3( 0.20, 0.26, 0.38 ) * pow( mo, 14.0 ) * ( 1.0 - thick * 0.75 );
   return mix( col, cloud, a * 0.80 );
+}
+// both skies have the same kind of clouds, so the long part is there once: the shader is made in half the time
+vec3 skyAt( vec3 d ) {
+  bool dark = night > 0.5; vec2 uv = d.xz / ( max( d.y, 0.0 ) + 0.16 ) * ( dark ? 1.75 : 2.05 ) + ( dark ? vec2( 12.1, 57.3 ) : vec2( 41.3, 17.9 ) );
+  vec2 warp = vec2( fbm( uv * 0.72, 3 ), fbm( uv * 0.72 + vec2( 5.2, 1.7 ), 3 ) ); float den = deck( uv, warp, dark ? 7 : 8 );
+  if ( dark ) return skyNight( d, den ); return skyFull( d, uv, warp, den );
 }`;
 
 // panorama rows are packed towards the horizon: v = 0 at -2 deg, 1 straight up
@@ -99,40 +101,42 @@ export function createSky(renderer, scene, quality, time, first) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   // A sky shader takes up to a second to make on a busy PC. It is made on the side: the page paints with it when the card has it
   const brush = (frag, uniforms) => { const mat = new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false }), b = { mat, ok: false }; b.made = made(mat).then(() => { b.ok = true; }); return b; };
-  const made = async (mat, begin = () => renderer.compile(new THREE.Mesh(quad.geometry, mat), cam)) => { begin(); const p = renderer.properties.get(mat).currentProgram; if (globalThis.__ready) return softly(renderer, p, 2500); while (!p.isReady() && !renderer.getContext().isContextLost()) await rest(4); };
+  const made = async (mat, begin = () => renderer.compile(new THREE.Mesh(quad.geometry, mat), cam)) => { begin(); const p = renderer.properties.get(mat).currentProgram; while (!p.isReady() && !renderer.getContext().isContextLost()) await rest(4); };
   const paint = (mat, target, part = null) => {
     quad.material = mat;
     const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; if (part) { target.scissorTest = true; target.scissor.set(...part); } renderer.setRenderTarget(target); renderer.render(quad, cam); if (part) { target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height); } renderer.autoClear = ac; renderer.setRenderTarget(old);
   };
-  // each time of day has its own painting. The one that is not needed yet is painted later, a strip per frame.
-  const strips = 48, skies = { golden: { fn: 'skyFull', rt: null, n: 0 }, night: { fn: 'skyNight', rt: null, n: 0 } };
-  const own = id => skies[id].brush ??= brush(PANO(skies[id].fn), { night: { value: id === 'night' ? 1 : 0 }, one: { value: 1 } });
-  function strip(id, count) { const s = skies[id], b = own(id); if (!b.ok) return; s.rt ??= canvas(); for (; count > 0 && s.n < strips; count--, s.n++) paint(b.mat, s.rt, [Math.floor(W * s.n / strips), 0, Math.ceil(W / strips) + 1, H]); if (s.n >= strips) { b.mat.dispose(); s.brush = null; } }
-  const PANO = fn => (`varying vec2 vUv; ${SKY_GLSL} ${PACK} void main() { float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = elev( vUv.y ); gl_FragColor = vec4( ${fn}( vec3( sin( az ) * cos( el ), sin( el ), -cos( az ) * cos( el ) ) ), 1.0 ); }`);
+  // each time of day has its own painting. The one that is not needed yet is painted later, a strip per frame. One shader paints both and
+  // stays: a new one would stop the picture for a third of a second when the rider asks for the night
+  const strips = 48, skies = { golden: { rt: null, n: 0 }, night: { rt: null, n: 0 } }, at = (b, id) => { b.mat.uniforms.night.value = id === 'night' ? 1 : 0; return b.mat; };
+  function strip(id, count) { const s = skies[id]; if (!sky.ok) return; s.rt ??= canvas(); for (; count > 0 && s.n < strips; count--, s.n++) paint(at(sky, id), s.rt, [Math.floor(W * s.n / strips), 0, Math.ceil(W / strips) + 1, H]); }
+  const PANO = `varying vec2 vUv; ${SKY_GLSL} ${PACK} void main() { float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = elev( vUv.y ); gl_FragColor = vec4( skyAt( vec3( sin( az ) * cos( el ), sin( el ), -cos( az ) * cos( el ) ) ), 1.0 ); }`;
 
+  const sky = brush(PANO, { night: { value: 0 }, one: { value: 1 } });
   // what lights the scene: the painted sky, with streets and roofs round the horizon and warm ground below
-  const pm = new THREE.PMREMGenerator(renderer), light = body => brush(/* glsl */`precision highp float; varying vec2 vUv; uniform sampler2D painted; const float PI = 3.14159265359; const vec3 SUN = ${glslVec(sunDir)}; ${PACK}
+  const pm = new THREE.PMREMGenerator(renderer), light = brush(/* glsl */`precision highp float; varying vec2 vUv; uniform sampler2D painted; uniform float night; const float PI = 3.14159265359; const vec3 SUN = ${glslVec(sunDir)}; ${PACK}
   vec3 sky( vec3 d ) { return textureLod( painted, vec2( atan( d.x, -d.z ) / ( 2.0 * PI ) + 0.5, vOf( asin( clamp( d.y, 0.0, 1.0 ) ) ) ), 0.0 ).rgb; }
   void main() {
     // three.js panorama layout: u = atan( z, x ), v = asin( y )
     float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = ( vUv.y - 0.5 ) * PI; vec3 d = vec3( cos( az ) * cos( el ), sin( el ), sin( az ) * cos( el ) ), f = normalize( vec3( d.x, max( d.y, 0.0 ), d.z ) );
     vec3 c, wall, ground; float along = pow( abs( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) ), 6.0 );
-    ${body}
+    if ( night < 0.5 ) {
+      c = sky( f ); float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+      // shade is lit by this: take the violet out, keep it clear and a little cool
+      float toSun = pow( max( dot( d, SUN ), 0.0 ), 3.0 ); c = mix( c, lum * ${glslColor('shade')} / 0.33, 0.62 * ( 1.0 - toSun ) ) * 1.5;
+      float sunFace = 0.5 - 0.5 * dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) );
+      wall = mix( vec3( 0.20, 0.20, 0.235 ), vec3( 0.86, 0.56, 0.36 ), sunFace * 0.62 ) * 0.62; ground = vec3( 0.20, 0.165, 0.145 );
+    } else { // the street itself lights the night: a clear blue from above, a warm shine from shop fronts and lamps
+      c = sky( f ) * vec3( 1.5, 1.7, 1.75 ) + vec3( 0.022, 0.036, 0.070 ); wall = vec3( 0.105, 0.080, 0.066 ); ground = vec3( 0.050, 0.038, 0.030 );
+    }
     float roof = mix( 0.24, 0.03, along ); c = mix( wall, c, smoothstep( roof - 0.03, roof + 0.03, d.y ) );
     gl_FragColor = vec4( mix( c, ground, smoothstep( 0.0, -0.10, d.y ) ), 1.0 );
-  }`, { painted: { value: null } });
-  const LIGHTS = { golden: () => light(/* glsl */`c = sky( f ); float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-    // shade is lit by this: take the violet out, keep it clear and a little cool
-    float toSun = pow( max( dot( d, SUN ), 0.0 ), 3.0 ); c = mix( c, lum * ${glslColor('shade')} / 0.33, 0.62 * ( 1.0 - toSun ) ) * 1.5;
-    float sunFace = 0.5 - 0.5 * dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) );
-    wall = mix( vec3( 0.20, 0.20, 0.235 ), vec3( 0.86, 0.56, 0.36 ), sunFace * 0.62 ) * 0.62; ground = vec3( 0.20, 0.165, 0.145 );`),
-  // the street itself lights the night: a clear blue from above, a warm shine from shop fronts and lamps
-  night: () => light(/* glsl */`c = sky( f ) * vec3( 1.5, 1.7, 1.75 ) + vec3( 0.022, 0.036, 0.070 ); wall = vec3( 0.105, 0.080, 0.066 ); ground = vec3( 0.050, 0.038, 0.030 );`) }, envs = {}, lamp = {};
+  }`, { painted: { value: null }, night: { value: 0 } }), envs = {};
   /** the light of this sky: true when it is there. The second one is made during the ride, before the sky changes */
   function lights(id) {
-    if (envs[id]) return true; const b = lamp[id] ??= LIGHTS[id](); if (!b.ok || !skies[id].rt) return false; b.mat.uniforms.painted.value = skies[id].rt.texture;
+    if (envs[id]) return true; if (!light.ok || !skies[id].rt) return false; light.mat.uniforms.painted.value = skies[id].rt.texture;
     const rt = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); rt.texture.mapping = THREE.EquirectangularReflectionMapping;
-    paint(b.mat, rt); envs[id] = pm.fromEquirectangular(rt.texture).texture; rt.dispose(); b.mat.dispose(); if (/[?&]fit=1/.test(globalThis.location?.search ?? '')) console.warn('sky fit ' + id + ' ' + JSON.stringify(fitSky(renderer, envs[id]).map(v => v.toArray().map(x => +x.toFixed(5))))); if (envs.golden && envs.night) pm.dispose(); return true;
+    paint(at(light, id), rt); envs[id] = pm.fromEquirectangular(rt.texture).texture; rt.dispose(); if (/[?&]fit=1/.test(globalThis.location?.search ?? '')) console.warn('sky fit ' + id + ' ' + JSON.stringify(fitSky(renderer, envs[id]).map(v => v.toArray().map(x => +x.toFixed(5))))); if (envs.golden && envs.night) pm.dispose(); return true;
   }
   const POWER = { golden: 1.28, night: 1.45 }; scene.environmentIntensity = POWER[first];
   const useFit = id => SKY_FIT[id].forEach((v, i) => shared.skyK.value[i].fromArray(v));
@@ -166,13 +170,13 @@ export function createSky(renderer, scene, quality, time, first) {
   // three.js makes the shaders that soften the light at the moment it draws with them, and the page stands still. A target without
   // sizes makes it build them and draw nothing: then they are made on the side too
   const soft = () => { pm.compileEquirectangularShader(); pm._setSize(256); pm._getSourceTarget(); pm._applyPMREM({ texture: { mipmaps: [] } }); return [pm._equirectMaterial, pm._ggxMaterial, pm._integrationMaterial].map(m => made(m, () => pm._compileMaterial(m))); };
-  const begun = (async () => { lamp[first] = LIGHTS[first](); await Promise.all([own(first).made, lamp[first].made, ...soft()]); strip(first, strips); lights(first); useFit(first); scene.environment = envs[first]; show(); })();
+  const begun = (async () => { await Promise.all([sky.made, light.made, ...soft()]); strip(first, strips); lights(first); useFit(first); scene.environment = envs[first]; show(); })();
   return {
     dome, begun, ready: id => skies[id].n >= strips && !!envs[id],
     /** paints a little more of a sky that will be needed; true when it is finished */
     prepare(id, count = 1) { const s = skies[id]; if (s.n < strips) { strip(id, count); show(); return false; } return lights(id); },
     /** a phone keeps only the sky it shows: the other one is 8 MB and is painted again in under a second */
-    keep(id) { const o = skies[id === 'night' ? 'golden' : 'night']; if (!o.rt) return; o.rt.dispose(); o.rt = null; o.n = 0; o.brush?.mat.dispose(); o.brush = null; (id === 'night' ? U.tSky : U.tNight).value = null; },
+    keep(id) { const o = skies[id === 'night' ? 'golden' : 'night']; if (!o.rt) return; o.rt.dispose(); o.rt = null; o.n = 0; (id === 'night' ? U.tSky : U.tNight).value = null; },
     /** f = 0 golden, 1 night: the light from the sky sinks, changes and comes back */
     fade(f) { const id = f > 0.5 ? 'night' : 'golden', e = Math.abs(f * 2 - 1); if (id !== now) { now = id; scene.environment = envs[id]; useFit(id); } scene.environmentIntensity = POWER[id] * (0.5 + 0.5 * e); },
   };

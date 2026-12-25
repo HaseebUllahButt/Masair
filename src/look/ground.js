@@ -4,7 +4,6 @@ import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { packed, repeated, stack, coming } from '../core/pictures.js';
-import { twoVersions } from './shared.js';
 
 const NOISE = /* glsl */`float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`;
 // sky light reaches a spot only where it can see the sky
@@ -34,14 +33,10 @@ const BELOW = /* glsl */`
 // Between the houses the street lamps are far stronger than the moon: its light and its hard shadows are gone from the ground of the
 // lit city (and the card saves the look at the shadow), and the sky above the lamps is a dull warm grey, not deep blue. The lake keeps its moon.
 const MOONLESS = /* glsl */`
-  #ifndef DAY
-  #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0 && ( lamps < 0.999 || vXZ.y < -7300.0 )
-  #endif`;
+  #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0 && ( lamps < 0.999 || vXZ.y < -7300.0 )`;
 const NIGHT = /* glsl */`
-  #ifndef DAY
-  { float lit = lamps * smoothstep( -8300.0, -7300.0, vXZ.y ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit;
-    reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); }
-  #endif`;
+  if ( lamps > 0.0 ) { float lit = lamps * smoothstep( -8300.0, -7300.0, vXZ.y ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit;
+    reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); }`;
 const AO = /* glsl */`
   // the open sky and the sunlit walls across the street both light the shade
   reflectedLight.indirectDiffuse *= mix( vSky * vSky * 0.45 + vSky * 0.55, 1.0, 0.12 ) * vec3( 2.20, 2.08, 1.98 );
@@ -306,10 +301,10 @@ export async function groundMaterials(ctx) {
         normal = normalize( normal + ( viewMatrix * vec4( t * b.x + bt * b.y, 0.0 ) ).xyz ); }`)
       .replace('#include <aomap_fragment>', AO + '\n reflectedLight.directSpecular *= mix( 0.45, 0.08, smoothstep( 20.0, 90.0, vViewPosition.z ) );\n if ( vXZ.y < -8400.0 && int( vL.y + 0.5 ) == 3 && vWN.y > 0.7 ) reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 0.66, 0.70, 0.42 ), vMix.x ); // low sun goes through grass instead of bouncing off it like sand' + NIGHT);
   };
-    return twoVersions(hard); };
+    return hard; };
   const hard = ground(false), tiled = hard.tiled = ground(true); road.last = 0.5; // land and road are drawn after the houses and the traffic that hide most of them
-  road.tiny = hard.tiny = tiled.tiny = 'SKY'; twoVersions(road); ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled;
-  { const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const m = new THREE.Mesh(g, tiled); m.name = 'tiles to come'; m.visible = false; ctx.scene.add(m); } // so that versions.js makes the shader of the tiles before the rider gets there
+  road.tiny = hard.tiny = tiled.tiny = 'SKY'; ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled;
+  { const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const m = new THREE.Mesh(g, tiled); m.name = 'tiles to come'; m.visible = false; ctx.scene.add(m); } // so that the shader of the tiles is made before the rider gets there
   for (const m of [road, hard]) ctx.shaders?.soon(m); // the shaders are made while the pictures come
   const ready = Promise.all(maps.map(u => u.ready)); ready.catch(() => {}); return { road, hard, ready }; // ready: the pictures are there too
 }

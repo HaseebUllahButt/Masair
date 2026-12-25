@@ -6,7 +6,7 @@
 //   ctx.pools.set('any name', null)                                        removes it
 // Colours are linear light, about 1 for a street lamp. They fade with lamps by themselves.
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-export const SECONDS = 4.5; // from one time of day to the other
+export const SECONDS = 3.2, STANDING = 1; // from one time of day to the other: while riding, and in a menu or while the bike stands
 
 export function firstTime() { const id = q.get('time') ?? (typeof localStorage !== 'undefined' ? localStorage.getItem('pindi-time') : null); return id === 'night' ? 'night' : 'golden'; }
 
@@ -18,10 +18,12 @@ export class TimeOfDay {
   /** Starts the slow change. now = true jumps. */
   set(id, now = false) { if (id === this.id && !now) return; this.id = id; if (now) this.fade = id === 'night' ? 1 : 0; for (const f of this.onChange) f(id); }
   toggle() { this.set(this.id === 'night' ? 'golden' : 'night'); }
+  /** on the way from one to the other: other work that could stop the picture waits (new shaders) */
+  get changing() { return this.fade !== (this.id === 'night' ? 1 : 0); }
   /** the other sky is not painted yet: wait where we are */
   hold(f) { if (f >= 0) this.uniforms.night.value = this.fade = f; }
-  update(dt) {
-    const to = this.id === 'night' ? 1 : 0; if (this.fade !== to) this.fade = to > this.fade ? Math.min(to, this.fade + dt / SECONDS) : Math.max(to, this.fade - dt / SECONDS);
+  update(dt, stands = false) {
+    const to = this.id === 'night' ? 1 : 0; const step = dt / (stands ? STANDING : SECONDS); if (this.fade !== to) this.fade = to > this.fade ? Math.min(to, this.fade + step) : Math.max(to, this.fade - step);
     // lamps come on while there is still light in the sky
     const f = Math.min(1, Math.max(0, (this.fade - 0.25) / 0.45)); this.lamps = f * f * (3 - 2 * f); this.uniforms.night.value = this.fade; this.uniforms.lamps.value = this.lamps;
   }

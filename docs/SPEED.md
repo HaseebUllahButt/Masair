@@ -177,12 +177,16 @@ What was done, the largest first. Every step has a proof that the picture or the
 **A shader that a ride needs later** is made softly (`softly` in src/core/shaders.js): made, left alone for 0.9 s, and asked for its
 numbers when the card has nothing to do. The first question to a fresh shader waits for the driver and for all that is in
 the card's line: 40 to 280 ms. Many browsers cannot say when a shader is ready (no KHR_parallel_shader_compile), so the
-rest is needed. The night versions of road, paving, city, trees and people are made this way from the first second on
-(src/look/versions.js), and so are the other sky and the lamp pools. Many drivers finish a shader only at its first draw
+rest is needed. Many drivers finish a shader only at its first draw
 (100 to 400 ms on a first visit). So everything that was made is also drawn once with nothing painted, while a menu is open
-or the bike stands: all things and their shadows (`cold` in shaders.js, `first` in versions.js) and the other time of day.
-Things that come later in the ride give small samples of their materials (`shaders.later`: `yardSample`, lake/samples.js). On a first visit day and night are ready after
-4.5 s of menu, the later things after 10 s. Whoever rides earlier may see single stops of 0.1 to 0.3 s, once.
+or the bike stands: all things and their shadows (`cold` in shaders.js, src/look/unseen.js).
+
+**Night needs no new shader.** Until December 2026 road, paving, city, trees and people had a second shader for the night. On an Intel
+laptop (Mesa) each new shader stops every picture for 150 to 400 ms, twice, so a night chosen soon after the start came after 11 s.
+Now one shader knows both times and skips the lamps by day (`if ( lamps > 0.0 )`): 0 to 5 percent more work for the card.
+One shader also paints both skies. `node tools/night.mjs <built folder>` holds the limits: 1.5 s in a menu, 4 s in a ride.
+Things that come later in the ride give small samples of their materials (`shaders.later`: `yardSample`, lake/samples.js). On a first visit
+the later things are ready after 10 s of menu. Whoever rides earlier may see single stops of 0.1 to 0.3 s, once.
 `tools/beat.mjs --first --menu=6` rides like a computer that never saw the game, and names each first draw (`--query=draws=1`).
 
 Tests: `tools/beat.mjs` (a real ride under load: every late picture with its cause), `tools/mini.mjs` (a small scene, seconds), `tools/same.mjs` (the real game, both ways, point for point, also

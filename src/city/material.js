@@ -2,7 +2,6 @@
 import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
 import { picture, stack, coming } from '../core/pictures.js';
-import { twoVersions } from '../look/shared.js';
 import { signSheets } from './sheets.js';
 import { leafMaterial } from './trees.js';
 
@@ -25,6 +24,11 @@ let early = null; const folder = level => level === 0 ? 'low/' : 'city/'; // pho
 export function wallPictures({ quality, renderer: R }, soon = false) {
   const level = quality?.level ?? 2, dir = folder(level), size = [256, 320, 384, 512][level]; // 384 keeps the city under 200 MB on high
   const all = early ?? [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'boards', R)].map(coming); early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
+}
+/** trees, people and birds use the shader of the houses, but they have no signs and no windows. Said in the text, the driver makes it in two
+ *  thirds of the time and the card skips those parts. s: the shader. round: people */
+export function noSigns(s, round) {
+  for (const [a, b] of [['bool sign_ = vB.y > 0.5;', 'const bool sign_ = false;'], ['if ( lamps > 0.0 && vB.z > 0.0 )', 'if ( false )'], ['#define TINY_ROUND_IF vB.y < -0.5', `#define TINY_ROUND_IF ${round ? 'true' : 'false'}`]]) { if (!s.fragmentShader.includes(a)) throw new Error('the shader of the houses changed: ' + a); s.fragmentShader = s.fragmentShader.replace(a, b); }
 }
 export async function cityMaterial(ctx) {
   const level = ctx.quality?.level ?? 2, low = level === 0, dir = folder(level), R = ctx.renderer;
@@ -78,23 +82,20 @@ export async function cityMaterial(ctx) {
           reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.28, 0.25, 0.07 ); }
         #endif
         reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= sign_ ? 0.12 : mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) ); // a board stays readable along the sun
-        #ifndef DAY
-        { float lit = vB.x == 21.0 ? 0.0 : lamps * smoothstep( 0.90, 0.98, dot( normal, viewMatrix[ 1 ].xyz ) ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit; reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); } // floors before the shops get the same night as the road: no moon, no blue (NIGHT in look/ground.js)
-        #endif`)
+        if ( lamps > 0.0 ) { float lit = vB.x == 21.0 ? 0.0 : lamps * smoothstep( 0.90, 0.98, dot( normal, viewMatrix[ 1 ].xyz ) ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit; reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); } // floors before the shops get the same night as the road: no moon, no blue (NIGHT in look/ground.js)`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vA.w;
-        #ifndef DAY
-        if ( vB.z > 0.0 ) { float lum = dot( baseC, vec3( 0.34 ) ), k = vB.w, y = fract( vA.y ); // windows: the glass shines, bars and curtains stand before it
-          if ( vB.x == 5.0 || vB.x == 26.0 ) totalEmissiveRadiance += bulb( k ) * vB.z * mix( 1.25, 0.45, y ) * mix( min( lum * 3.0, 0.7 ), 1.0, smoothstep( 0.10, 0.045, lum ) );
-          else if ( vB.x == 22.0 ) { float c = floor( vA.x / 1.8 ), r = roll( vec2( c, k * 7.0 + 1.0 ) ); if ( r < 0.34 ) totalEmissiveRadiance += bulb( floor( r * 17.0 ) ) * ( 0.35 + 5.0 * lum ) * vB.z * smoothstep( 0.0, 0.05, abs( fract( vA.x / 1.8 ) - 0.5 ) * -1.0 + 0.49 ); }
-          else if ( vB.x == 24.0 ) { float r = roll( floor( vA.xy ) + k * 3.0 ); if ( r < 0.30 ) totalEmissiveRadiance += bulb( floor( r * 19.0 ) ) * vB.z * 0.8 * smoothstep( 0.055, 0.03, lum ); }
-          else totalEmissiveRadiance += baseC * vB.z * ( k > 5.5 && k < 6.5 ? mix( 9.0 * smoothstep( 0.34, 0.16, abs( fract( vA.y * 9.0 ) - 0.5 ) ), 3.0, smoothstep( 8.0, 30.0, farOff ) ) : 4.5 ); }
-        #endif`);
+        if ( lamps > 0.0 && vB.z > 0.0 ) { float lum = dot( baseC, vec3( 0.34 ) ), k = vB.w, y = fract( vA.y ), b = -1.0, g = vB.z; // windows: the glass shines, bars and curtains stand before it. b: the colour of the bulb, g: how strong
+          if ( vB.x == 5.0 || vB.x == 26.0 ) { b = k; g *= mix( 1.25, 0.45, y ) * mix( min( lum * 3.0, 0.7 ), 1.0, smoothstep( 0.10, 0.045, lum ) ); }
+          else if ( vB.x == 22.0 || vB.x == 24.0 ) { bool pane = vB.x == 22.0; float w = vA.x / 1.8, r = roll( pane ? vec2( floor( w ), k * 7.0 + 1.0 ) : floor( vA.xy ) + k * 3.0 ); b = floor( r * ( pane ? 17.0 : 19.0 ) );
+            g *= r < ( pane ? 0.34 : 0.30 ) ? pane ? ( 0.35 + 5.0 * lum ) * smoothstep( 0.0, 0.05, 0.49 - abs( fract( w ) - 0.5 ) ) : 0.8 * smoothstep( 0.055, 0.03, lum ) : 0.0; }
+          else g *= k > 5.5 && k < 6.5 ? mix( 9.0 * smoothstep( 0.34, 0.16, abs( fract( vA.y * 9.0 ) - 0.5 ) ), 3.0, smoothstep( 8.0, 30.0, farOff ) ) : 4.5;
+          totalEmissiveRadiance += ( b < 0.0 ? baseC : bulb( b ) ) * g; }`);
   };
   m.customProgramCacheKey = () => 'pindi-city';
   // Material.clone JSON-encodes enumerable userData, including texture
   // pixels. Trees, people and birds explicitly share this object instead.
   Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true }); Object.defineProperty(m.userData, 'sheets', { value: sheets });
-  m.tiny = 'SKY GLASS'; twoVersions(m); const leaf = leafMaterial(m); Object.defineProperty(m.userData, 'leaf', { value: leaf }); ctx.shaders?.soon(m); ctx.shaders?.soon(leaf, 'many'); await Promise.all([sheet, ...maps.map(u => u.ready)]); return m; // the shader is made while the pictures come
+  m.tiny = 'SKY GLASS'; const leaf = leafMaterial(m); Object.defineProperty(m.userData, 'leaf', { value: leaf }); ctx.shaders?.soon(m); ctx.shaders?.soon(leaf, 'many'); await Promise.all([sheet, ...maps.map(u => u.ready)]); return m; // the shader is made while the pictures come
 }
 
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;

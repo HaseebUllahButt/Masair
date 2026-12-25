@@ -32,11 +32,7 @@ export const glslVec = v => `vec3(${v.x.toFixed(6)}, ${v.y.toFixed(6)}, ${v.z.to
 export const HAZE_GLSL = /* glsl */`
 #ifndef NIGHT_IN
 #define NIGHT_IN
-#ifdef DAY
-const float night = 0.0;
-#else
 uniform float night;
-#endif
 #endif
 // at night the air is deep blue, with the warm shine of the city low over the roofs
 vec3 nightAir( vec3 d ) {
@@ -48,5 +44,6 @@ vec3 hazeColor( vec3 d ) {
   float s = max( dot( d, ${glslVec(sunDir)} ), 0.0 ); s *= s; s *= s; // to the power of 12 below
   float s2 = s * s, s4 = s2 * s2, s12 = s4 * s4 * s4;
   vec3 day = mix( ${glslColor('fogAway')} * 0.86, ${glslColor('fogSun')} * 0.90, a * a ) + ${glslColor('sun')} * ( 0.22 * s12 );
-  return night > 0.0 ? mix( day, nightAir( d ), night ) : day;
+  if ( night > 0.0 ) day = mix( day, nightAir( d ), night ); // by day the card skips it
+  return day;
 }`;

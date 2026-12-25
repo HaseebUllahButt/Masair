@@ -24,7 +24,7 @@ export function shaderMaker(renderer, scene, camera) {
   // Shadow maps are drawn without the haze of the scene, but with its lights: the lights are part of a shader's name
   const dark = { traverseVisible: f => scene.traverseVisible(f) };
   const first = new MeshDepthMaterial({ side: DoubleSide }); // three.js draws the first shadow of each new thing itself, and gives its own material the picture of the thing
-  const kind = (o, m) => { const g = o.geometry, a = g?.attributes ?? {}; return `${m.id} ${o.isSkinnedMesh ? 's' : o.isBatchedMesh ? 'b' + !!o._colorsTexture : o.isInstancedMesh ? 'i' + !!o.instanceColor + !!o.morphTexture : 'p'} ${a.color?.itemSize === 4} ${!!a.tangent} ${!!a.uv1} ${!!m.map} ${m.side} ${m.byDay}`; }; // byDay: a thing that comes at night needs the shader of the night
+  const kind = (o, m) => { const g = o.geometry, a = g?.attributes ?? {}; return `${m.id} ${o.isSkinnedMesh ? 's' : o.isBatchedMesh ? 'b' + !!o._colorsTexture : o.isInstancedMesh ? 'i' + !!o.instanceColor + !!o.morphTexture : 'p'} ${a.color?.itemSize === 4} ${!!a.tangent} ${!!a.uv1} ${!!m.map} ${m.side}`; };
   // late: only things that the rider does not see use it so far (hidden, or like the rider's own suit from the saddle only in the shadow map). Ride does not wait for those; rest() makes them right after
   function add(object, material, target, hidden) { const k = kind(object, material) + (target === dark); if (seen.has(k)) { if (!hidden && late.has(k)) { line.push(late.get(k)); late.delete(k); } return; } seen.add(k); const job = { object, material, target, how: target === dark && { side: material.side, map: material.map, alphaMap: material.alphaMap } }; if (hidden) late.set(k, job); else line.push(job); }
   function caster(o, m) { // the same choice as depth() in flat.js: plain things need their picture only when it cuts holes, and their shader knows the pieces of the big lists
@@ -49,13 +49,14 @@ export function shaderMaker(renderer, scene, camera) {
   // time which ones are done (that look does not wait) and sends the next, so that the card always has some to make. It asks
   // for the numbers when nothing is in the works any more: at the end, or when somebody waits for one shader.
   let asking = false; const ripe = []; // done, but the page does not know its numbers yet. A shader without a program was thrown away in the meantime
-  const samples = [], cold = [], met = new Set(); // made, but never drawn: look/versions.js draws them unseen while a menu is open. One of each way to draw
+  const samples = [], cold = [], met = new Set(); // made, but never drawn: look/unseen.js draws them unseen while a menu is open. One of each way to draw
   // While we ride: one after another, and no question that could wait
-  let quiet = false, riding = () => false, menu = () => false; const known = new WeakSet(), fit = new WeakSet(); // fit: the page knows its numbers, so a draw does not wait for them
+  let quiet = false, riding = () => false, menu = () => false, still = () => false; const known = new WeakSet(), fit = new WeakSet(); // fit: the page knows its numbers, so a draw does not wait for them
   async function quietly() {
     quiet = true; busy.unshift(...ripe.splice(0));
     try {
       while ((line.length || busy.length) && riding() && !gl.isContextLost()) {
+        if (still()) { await new Promise(ok => setTimeout(ok, 100)); continue; }
         const four = []; for (const most = menu() ? 4 : 1; four.length < most && (line.length || busy.length);) { // in a menu four rest side by side
           const p = busy.length ? busy[0] : make(line.shift()), old = known.has(p) || p?.usedTimes > 1; busy.shift(); if (!p || old) { if (p) fit.add(p); told(p); continue; } known.add(p); four.push(softly(renderer, p, menu() ? 900 : 1500).then(() => { fit.add(p); told(p); })); if (most > 1) await new Promise(ok => setTimeout(ok, 30));
         }
@@ -96,8 +97,8 @@ export function shaderMaker(renderer, scene, camera) {
     async have(root) { want(root); rest(); if (line.length || busy.length || ripe.length) await new Promise(ok => { waiting.push(ok); go(); }); },
     /** the shaders of what is still hidden: after Ride can be pressed */
     rest,
-    /** f says whether the rider rides now: then every shader is made softly */
-    ride(f, m) { riding = f; menu = m; },
+    /** f says whether the rider rides now: then every shader is made softly. m: a menu is open. s: nothing may stop the picture now */
+    ride(f, m, s) { riding = f; menu = m; still = s; },
     get samples() { return samples.length; }, get left() { return line.length + busy.length + ripe.length / 9 + (quiet ? 1 : 0); }, cold, fit,
     /** f makes small samples of things that come later in the ride. Their shaders are made last, while a menu is open */
     later(f) { samples.push(f); }, more() { const f = samples.shift(); if (!f) return false; Promise.resolve(f()).then(l => l.forEach(want)); return true; },

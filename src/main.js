@@ -190,13 +190,13 @@ async function start() {
   let ui = null, last = performance.now();
 
   // the slow change between golden and night: sky, sun or moon, film
-  let lit = -1; const daylight = () => { const f = ctx.time.fade; ctx.versions.rest(ctx.time); if (!test) ctx.versions.ahead(!!ui?.menu.open, ride.v < 0.3); if (f === lit) return; const dark = !f || ctx.versions.dark(); /* the shaders with the lamps */ if (!dark || (f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; if (phoneLike && (f === 0 || f === 1)) ctx.sky.keep(f ? 'night' : 'golden'); };
+  let lit = -1; const stands = () => !!ui && (!!ui.menu.open || ride.v < 0.3), daylight = quick => { const f = ctx.time.fade; if (!test) ctx.unseen.ahead(!!ui?.menu.open, ride.v < 0.3); if (f === lit) return; const n = quick ? 8 : 2; if ((f > 0 && !ctx.sky.prepare('night', n)) || (f < 1 && !ctx.sky.prepare('golden', n))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; if (phoneLike && (f === 0 || f === 1)) ctx.sky.keep(f ? 'night' : 'golden'); };
   function frame(dt, moving) {
-    ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); eyes(ride.pos, dt, q.has('shot')); const s = rig.render(); ui?.update(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || ui?.menu.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
+    ctx.uniforms.time.value += dt; { const quick = stands(); ctx.time.update(dt, quick); daylight(quick); } eyes(ride.pos, dt, q.has('shot')); const s = rig.render(); ui?.update(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || ui?.menu.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
     if (window.__ready) line?.update(ride.pos, o => {
       register(o); traffic?.crash.world.add(o); cullMetro();
     });
-    if (tickN++ % 10 === 0) cullMetro(); if (!test && !phoneLike && tickN > 90 && tickN % 5 === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', 1); // the other sky is painted bit by bit, ready for the N key
+    if (tickN++ % 10 === 0) cullMetro(); if (!test && !phoneLike && window.__ready && tickN % (ui?.menu.open ? 2 : 5) === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', ui?.menu.open ? 2 : 1); // the other sky is painted bit by bit, ready for the N key
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
     if (choosing) checkStart();
@@ -264,7 +264,7 @@ async function start() {
   const G = window.__game = { get rider() { return rider; }, get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
   if (q.has('shot')) { started(); ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else if (traffic?.drivers?.kinds.length) traffic.warp(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
-  ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }); ctx.shaders.ride(() => !choosing, () => !ui.playing); // Ride is shown: from now on they are made one after the other, softly
+  ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }); ctx.shaders.ride(() => !choosing, () => !ui.playing, () => ctx.time.changing); // Ride is shown: from now on they are made one after the other, softly
   rig.onShift = () => audio.shift();
   if (!window.rideLoad.finish()) throw Error('Incomplete download'); mark('ready'); if (ctx.startReach) city?.goOn(ride.pos, true); city?.allSigns();
   keep.onStop = () => audio.setMaster(0);
