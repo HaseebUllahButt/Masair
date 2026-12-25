@@ -149,7 +149,7 @@ async function start() {
     const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route, rig })]); } catch (e) { console.error(f, e); }
   }
   for (const c of scene.children) if (['street', 'hills'].includes(c.name)) still(c);
-  const flat = ctx.flat = new Flat(ctx);
+  const flat = ctx.flat = new Flat(ctx); ctx.sunRig.wipe.join(flat);
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
   const fwd = new THREE.Vector3(), eye = new THREE.Vector3(), audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
   // Switching the start from Saddar to the lake jumps beyond the loaded map.

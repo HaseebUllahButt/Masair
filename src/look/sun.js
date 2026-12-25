@@ -18,12 +18,15 @@ export class Sun {
     // about 2.75 map pixels: with less, a low sun along the side of a van draws its own shadow in waves on it
     this.near.shadow.bias = -0.00064; this.near.shadow.normalBias = Math.max(0.1, 5.5 * quality.shadowNear / quality.shadow); this.far.shadow.bias = -0.0012; this.far.shadow.normalBias = 0.14;
     // a third light that never shines: its map is the kept copy of what stands still near the rider
-    this.still = this.make(null, quality.shadow, quality.shadowNear, 11, quality.shadowNear + 112, 40); this.still.shadow.camera.layers.enable(5); this.nearAt = new THREE.Vector3(1e9, 0, 0); this.stale = false;
-    const clear = renderer.clear.bind(renderer), one = [this.still]; let inside = false; this.draws = 0;
+    this.still = this.make(null, quality.shadow, quality.shadowNear, 11, quality.shadowNear + 112, 40); this.still.shadow.camera.layers.enable(5); this.nearAt = new THREE.Vector3(1e9, 0, 0); this.stale = true;
+    { const { x, y } = this.still.shadow.mapSize, m = this.still.shadow.map = new THREE.WebGLRenderTarget(x, y), d = m.depthTexture = new THREE.DepthTexture(x, y, THREE.UnsignedIntType); d.format = THREE.DepthFormat; d.compareFunction = null; d.minFilter = d.magFilter = THREE.NearestFilter; this.still.shadow.camera.updateProjectionMatrix(); /* three does this only when it makes the map itself */ } // a plain picture of depths, which Wipe can read
+    this.wipe = new Wipe(renderer, this); const clear = renderer.clear.bind(renderer), one = [this.still], maps = [this.near, this.far, this.still]; let inside = false; this.draws = 0;
     renderer.clear = (...a) => {
-      const rt = renderer.getRenderTarget(), near = this.near.shadow.map; if (inside || !rt || rt !== near) return clear(...a);
-      if (this.stale || !this.still.shadow.map) { this.stale = false; this.draws++; inside = true; this.still.shadow.needsUpdate = true; renderer.shadowMap.render(one, scene, this.eye); inside = false; renderer.setRenderTarget(near); }
-      clear(...a); this.copy(this.still.shadow.map, near); // then three draws the moving things on top
+      const rt = renderer.getRenderTarget(), light = rt && maps.find(l => l.shadow.map === rt); if (!light) return clear(...a);
+      this.wipe.watch(light === this.near); // three draws the things of this map now
+      if (light !== this.near || inside) return clear(false, true, false); let whole = this.last !== rt;
+      if (this.stale) { this.stale = false; this.draws++; inside = true; this.still.shadow.needsUpdate = true; renderer.shadowMap.render(one, scene, this.eye); inside = false; renderer.setRenderTarget(rt); this.wipe.watch(true); whole = true; }
+      this.last = rt; if (whole || !this.wipe.run()) { clear(false, true, false); this.copy(this.still.shadow.map, rt); } this.wipe.n = 0;
     };
     this.farAt = new THREE.Vector3(1e9, 0, 0); this.force = 3; this.count = 0; this.frame = 0; this.t = new THREE.Vector3();
     this.m = new THREE.Matrix4(); this.mi = new THREE.Matrix4(); this.aim(sunDir);
@@ -68,3 +71,41 @@ export class Sun {
 }
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
+
+/** The near map shows still and moving things. In each picture only the places where something moved in the picture before are
+ *  taken from the kept map again: a few small fields and not a million points. Also: shadow maps need no colours, so none are written. */
+const MOST = 96;
+class Wipe {
+  constructor(renderer, sun) {
+    this.sun = sun; this.n = 0; this.full = false; this.part = 0; this.fields = Array.from({ length: MOST }, () => new THREE.Vector4()); this.s = new THREE.Sphere(); this.m = new THREE.Matrix4();
+    const mat = this.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { fields: { value: this.fields }, kept: { value: null } }, depthFunc: THREE.AlwaysDepth, colorWrite: false, side: THREE.DoubleSide,
+      vertexShader: `uniform vec4 fields[ ${MOST} ]; void main() { vec4 f = fields[ gl_VertexID / 6 ]; int k = gl_VertexID % 6; gl_Position = vec4( mix( f.xy, f.zw, vec2( k == 1 || k == 2 || k == 4, k == 2 || k == 4 || k == 5 ) ) * 2.0 - 1.0, 0.0, 1.0 ); }`,
+      fragmentShader: 'precision highp float; uniform highp sampler2D kept; out vec4 c; void main() { gl_FragDepth = texelFetch( kept, ivec2( gl_FragCoord.xy ), 0 ).r; c = vec4( 1.0 ); }' }); mat.name = 'wipe';
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MOST * 18), 3)); this.quad = new THREE.Mesh(g, mat);
+    const draw = this.draw = renderer.renderBufferDirect; let near = false; // during a shadow map only: every draw goes through here
+    const seen = (camera, scene, geometry, material, object, group) => {
+      if (camera !== sun.near.shadow.camera && camera !== sun.far.shadow.camera && camera !== sun.still.shadow.camera) { renderer.renderBufferDirect = draw; return draw(camera, scene, geometry, material, object, group); }
+      if (material.colorWrite) material.colorWrite = false; if (near && camera === sun.near.shadow.camera) this.mark(object); draw(camera, scene, geometry, material, object, group);
+    };
+    this.watch = on => { near = on; renderer.renderBufferDirect = seen; };
+    /** core/flat.js draws most things without three's own function: it tells here what goes into a map */
+    this.join = flat => { const depth = flat.depth.bind(flat); flat.depth = e => { const d = depth(e); if (d.colorWrite) d.colorWrite = false; return d; }; flat.mark = (o, light) => { if (near && light === sun.near.shadow.camera) this.mark(o); }; };
+  }
+  field(c, r) {
+    const { near } = this.sun, e = near.shadow.matrix.elements, u = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12], v = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13], w = near.shadow.mapSize, a = r / (near.userData.half * 2) + 3 / w.x, b = r / (near.userData.tall * 2) + 3 / w.y;
+    if (u + a <= 0 || v + b <= 0 || u - a >= 1 || v - b >= 1) return; if (this.n >= MOST) { this.full = true; return; } this.fields[this.n++].set(Math.max(0, u - a), Math.max(0, v - b), Math.min(1, u + a), Math.min(1, v + b));
+  }
+  /** this thing is drawn into the near map: which fields of the map does it cover? */
+  mark(o) {
+    const { s, m } = this, g = o.geometry, size = k => Math.sqrt(Math.max(k[0] * k[0] + k[1] * k[1] + k[2] * k[2], k[4] * k[4] + k[5] * k[5] + k[6] * k[6], k[8] * k[8] + k[9] * k[9] + k[10] * k[10]));
+    if (o.isBatchedMesh) { const L = o._instanceInfo; for (let i = 0; i < L.length; i++) if (L[i].visible && L[i].active) { o.getMatrixAt(i, m); o.getBoundingSphereAt(L[i].geometryIndex, s); s.center.applyMatrix4(m).applyMatrix4(o.matrixWorld); this.field(s.center, s.radius * size(m.elements) + 0.1); } return; }
+    if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere;
+    if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); s.center.copy(b.center).applyMatrix4(m).applyMatrix4(o.matrixWorld); this.field(s.center, b.radius * size(m.elements) + 0.4); } return; }
+    s.center.copy(b.center).applyMatrix4(o.matrixWorld); this.field(s.center, b.radius * size(o.matrixWorld.elements) + 0.4); // arms and legs bend past their resting shape
+  }
+  /** puts the kept map back at the marked fields. false: that is not worth it, or not possible: copy the whole map */
+  run() {
+    const { n, sun, quad, mat } = this; let area = 0; for (let i = 0; i < n; i++) { const f = this.fields[i]; area += (f.z - f.x) * (f.w - f.y); } this.part = area; if (this.full || area > 0.7) { this.full = false; return false; } if (!n) return true;
+    mat.uniforms.kept.value = sun.still.shadow.map.depthTexture; mat.uniformsNeedUpdate = true; quad.geometry.setDrawRange(0, n * 6); this.draw(sun.near.shadow.camera, null, quad.geometry, mat, quad, null); return true;
+  }
+}
