@@ -4,9 +4,12 @@ import { gardenWall, row } from './parts.js';
 const IVY = [0x4f7034, 0x638541, 0x44622f];
 /** ivy that hangs over a wall from u0 to u1 */
 function ivy(F, u0, u1, h, lod) {
-  const step = lod ? .5 : .34, n = Math.round((u1 - u0) / step), w = (u1 - u0) / n, q = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233 + u0) * 43758.5453; return s - Math.floor(s); };
-  for (let i = 0; i < n; i++) { const u = u0 + (i + .5) * w + (q(i, 1) - .5) * w * .8, long = q(i, 2), drop = h * (.12 + .5 * long * long + .1 * q(i, 3)), r = w * (.62 + .4 * q(i, 4)), top = h + .1 + .22 * q(i, 5), d = .01 + .045 * q(i, 6), c = mat(L.LEAF, IVY[i % 3]), a = Math.max(u0, u - r), z = Math.min(u1, u + r);
-    F.face([[a, h, d], [a + r * .25, h - drop * .7, d], [u - r * .1, h - drop, d + .02], [z - r * .35, h - drop * .75, d], [z, h - .05, d], [z - r * .3, top, d - .04], [a + r * .4, top + .05, d - .04]], c); if (!(lod && i % 2)) F.face([[a, h + .02, d - .05], [z, h + .02, d - .05], [z - r * .3, top + .1, -.42], [a + r * .3, top + .16, -.42]], c); }
+  const step = lod ? .4 : .2, n = Math.round((u1 - u0) / step), w = (u1 - u0) / n, q = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233 + u0) * 43758.5453; return s - Math.floor(s); };
+  // small round tufts in three layers: few near the lower edge, many at the top of the wall
+  for (let i = 0; i < n; i++) for (let k = 0; k < (lod ? 2 : 3); k++) { const wave = .5 + .5 * Math.sin((u0 + i * w) * 1.3 + u0), reach = h * (.08 + .3 * wave * q(i, 9)); if (k && q(i, k) > .35 + .5 * wave) continue;
+    const r = (lod ? .3 : .2) * (.8 + .5 * q(i, k + 3)), u = Math.max(u0 + r, Math.min(u1 - r, u0 + (i + .5) * w + (q(i, k + 6) - .5) * w)), v = h + .12 - k * reach * .5 - q(i, k + 11) * .1, d = .012 + .03 * q(i, k + 14) + k * .004, c = mat(L.LEAF, IVY[(i + k * 2) % 3]);
+    F.face([[u - r * .5, v - r * .85, d], [u + r * .5, v - r * .85, d], [u + r, v - r * .1, d + .01], [u + r * .55, v + r * .7, d], [u - r * .55, v + r * .7, d], [u - r, v, d + .01]], c, k ? .82 : 1); }
+  for (let i = 0; i < n / 3; i++) { const a = u0 + i * 3 * w, z = Math.min(u1, a + 3.3 * w), y = h + .16 + .16 * q(i, 20); F.face([[a, h, .01], [z, h, .01], [z, y, -.16], [a, y + .05, -.16]], mat(L.LEAF, IVY[i % 3])); F.face([[a, y + .05, -.16], [z, y, -.16], [z, h + .05, -.44], [a, h + .05, -.44]], mat(L.LEAF, IVY[(i + 1) % 3])); }
 }
 /** the flag painted on the wall: white by the pole, green with moon and star */
 function flag(F, u, v, w, h, d) { F.plain(() => { F.wall(u, u + w * .25, v, v + h, d, mat(L.PLASTER, 0xf4f2ea)); F.wall(u + w * .25, u + w, v, v + h, d, mat(L.PLASTER, 0x0f5a32)); const x = u + w * .62, y = v + h * .5, r = h * .3, white = mat(L.PLASTER, 0xf7f5ee);
