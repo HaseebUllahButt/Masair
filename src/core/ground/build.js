@@ -227,7 +227,7 @@ export function buildChunk(id, net, near, route) {
         const [c0, c1] = box; if (a.s >= c0 && b.s <= c1) return; const s = a.s < c0 ? c0 : c1, t = (s - a.s) / (b.s - a.s), mid = (u, w) => u + (w - u) * t;
         const o = { ...a, s, e: mid(a.e, b.e), p: { ...P.at(s) } }, E = { ...A, x: mid(A.x, B.x), y: mid(A.y, B.y), z: mid(A.z, B.z), face: 1 }; if (Math.abs(b.s - s) < 0.05 || Math.abs(a.s - s) < 0.05) { if (a.s < c0) { B.face = 1; } else A.face = 1; } else return a.s < c0 ? edge(a, o, A, E, sa, sa + (sb - sa) * t) : edge(o, b, E, B, sa + (sb - sa) * t, sb);
       }
-      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,.26,1.45))) return; // underpass: tiled wall up to street level, a parapet and a walkway on top
+      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,.38,1.45))) return; /* the coping is .31 wide and must stay off the side road */ // underpass: tiled wall up to street level, a parapet and a walkway on top
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
       // Start at kerb height and raise the parapet as the road descends.
       const cap=(o,h)=>Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
