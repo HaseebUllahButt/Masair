@@ -9,9 +9,9 @@ const HEAD = new THREE.Vector3(...STEM); // a point on the steering axis
 
 /** at night the hands take only soft light from the lamps they pass and a faint glow from the clocks, not the bike's own headlight */
 function leather(from) {
-  const m = from.clone(), chunk = THREE.ShaderChunk.lights_fragment_begin, call = 'totalEmissiveRadiance += lampLight('; if (!chunk.includes(call)) return m; m.name = 'gloves';
+  const m = from.clone(), chunk = THREE.ShaderChunk.lights_fragment_begin, call = 'totalEmissiveRadiance += lampLight('; if (!chunk.includes(call)) return m; m.name = 'gloves'; m.tiny = 'SKY ROUND';
   m.onBeforeCompile = sh => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', chunk.replace(call, 'totalEmissiveRadiance += handLight(')).replace('void main() {', `
+    sh.fragmentShader = '#define LAMP_LIGHT handLight\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', chunk.replace(call, 'totalEmissiveRadiance += handLight(')).replace('void main() {', `
       vec3 handLight( vec3 p, vec3 n ) {
         vec2 uv = ( p.xz - poolBox.xy ) * poolBox.z, e = abs( uv - 0.5 ); vec3 c = mix( vec3( 0.2 ), textureLod( poolT, uv, 0.0 ).rgb, 1.0 - smoothstep( 0.42, 0.495, max( e.x, e.y ) ) ); float g = dot( c, vec3( 0.3, 0.55, 0.15 ) );
         c = mix( c, vec3( g ), 0.65 ) * ( 0.10 + 0.26 * max( n.y, 0.0 ) ); vec3 l = headP - p; c += vec3( 0.05, 0.042, 0.032 ) * exp( - dot( l, l ) * 1.6 ) * max( 0.3 - n.y * 0.3, 0.0 ); return c / ( 1.0 + g ) * lamps;

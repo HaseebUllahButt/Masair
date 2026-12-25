@@ -85,7 +85,7 @@ function sign(en, ur, grp, style, k = .6875) {
 /** an upright blade sign, 1 : 3 */
 const tall = (en, ur, k = .625) => make(128, 384, k, () => { g = A; if (ur) { band(0, 0, 128, 104, 128, 384); fit(ur, urd, 112, 84, 64, 52, 'center', true); } g.save(); g.translate(64, ur ? 246 : 192); g.rotate(-Math.PI / 2); fit(en, lat, ur ? 250 : 340, ur ? 72 : 84, 0, 0, 'center', false); g.restore(); });
 /** a square kind of sign, 2 : 1 */
-const block = (en, ur, k = .5625) => make(256, 128, k, () => { g = A; if (ur) { fit(ur, urd, 232, 66, 128, 40, 'center', true); fit(caps(en), lat, 232, 38, 128, 100, 'center', false); } else fit(caps(en), lat, 226, 78, 128, 64, 'center', false); });
+const block = (en, ur, k = .5625) => make(256, 128, k, () => { g = A; if (ur && !en) fit(ur, urd, 240, 118, 128, 64, 'center', true); else if (ur) { fit(ur, urd, 232, 66, 128, 40, 'center', true); fit(caps(en), lat, 232, 38, 128, 100, 'center', false); } else fit(caps(en), lat, 226, 78, 128, 64, 'center', false); });
 
 const STYLE = { glass: [1, 4, 4, 1], plaza: [4, 4, 1], shutter: [0, 2, 3, 0], stall: [0, 2], arcade: [0, 1, 2, 3] }, drawn = new Map(), once = (k, f) => drawn.get(k) ?? drawn.set(k, f()).get(k);
 // the real shops, in their own colours

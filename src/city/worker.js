@@ -4,7 +4,7 @@ import { strips } from './strips.js';
 import { Mesh, openSheet, dice } from './mesh.js';
 import { farBuilding, drawPlot } from './building.js';
 import { roadside, cables, drawItem } from './roadside.js';
-import { drawSides, drawFar } from './sides.js';
+import { drawSides, drawFar, loadBacks } from './sides.js';
 import { makeLayout, PARKED, CELL, FOOT, SPECIES, MARGIN } from './layout.js';
 import { loadMap } from '../core/maps.js';
 import { allTrees } from './tree-shapes.js';
@@ -20,7 +20,7 @@ let low = false; // low = a phone: the far houses have no backs
 let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base), o);
 const ready = (async () => {
   await placed;
-  const [r, t, k, ix] = await Promise.all(['route', 'terrain', 'metro', 'index'].map(loadMap));
+  const [r, t, k, ix] = await Promise.all([...['route', 'terrain', 'metro', 'index'].map(loadMap), loadBacks(loadMap).catch(e => console.warn('no far roofs', e.message))]);
   stops = await loadMap('stops').catch(() => []); shops = (await loadMap('shops')).shops; route = buildRoute(r); net = new Roads(route, t, k); ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k;
   signs = openSheet(await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/city/sheet.json')).json());
 })();

@@ -106,6 +106,11 @@ Small parts go in `mesh.fine(() => ...)`. `e.low` is true on a phone. `farBuildi
 Buildings of the map from 75 to 260 m stand already as far blocks. A second row that needs doors and windows can be a
 plot: ask CITY.
 
+What stands there: real far houses, small walls and houses along the side roads, plain houses on free ground, parked
+vans, dust, rubble and drains. `BARE` in `sides.js` lists the ground that is open in the pictures from above; no house is planned
+there. `DONE` lists the finished stretches in metres of the north line; nothing is planned outside them.
+A thing that the rider can never see keeps its ground but is not drawn.
+
 Before a commit: `check.mjs` (part 3b tests each entry alone: in its own space, in nobody else's, not in a road),
 `windows.mjs --part=1/4`, `known.mjs` when a place of `known.js` can move, then `start.mjs`.
 

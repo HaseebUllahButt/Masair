@@ -42,9 +42,9 @@ export async function createLandmarks(ctx, group, list, view, feed) {
   const floor = bases(ctx, group, list), bulbs = lamps(ctx, group, list); if (bulbs) bulbs.visible = false;
   let building=null, n = 0, x = 1e9, z = 1e9, next = null, first = all.length ? warm(ctx,all) : null;
   return { list, ready: p => (!building || far(building,p)>view) && pending.every(l=>far(l,p)>view) && all.every(l => l.sent || far(l, p) > view), update(p, bytes) {
-    if (started && !building && pending.length && n%20===0) {
+    if (!building && pending.length && n%20===0) {
       pending.sort((a,b)=>far(a,p)-far(b,p));
-      if (far(pending[0],p)<view+900) {
+      if (far(pending[0],p)<(started?view+900:view)) { // before the ride only what is in view: a test page never starts one
         const before=all.length;
         building=pending.shift();
         build(building).then(()=>{

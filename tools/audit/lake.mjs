@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 const { browser, page, errors } = await open({ w: 480, h: 270 });
 try {
   await page.route('**/src/city/material.js*', async r => { const response = await r.fetch(); await r.fulfill({ response, body: (await response.text()).replace('this.array = null;', '') }); });
-  await visit(page, 'shot=1&dir=south&s=7900&q=high'); let bad = 0; const all = {};
+  await visit(page, 'shot=1&pool=0&dir=south&s=7900&q=high'); let bad = 0; const all = {};
   const plan = await page.evaluate(async () => {
     const { BOXES, FOLK, BEDS, ACCENTS, TREE_AT } = await import('/src/look/lake/plan.js'), { BOATS } = await import('/src/look/lake/life.js'), { TREE } = await import('/src/city/layout.js'), { gauge, stops } = window.__game.ctx.lake, out = [];
     const gap = (a, b) => Math.max(a[1] - b[2], b[1] - a[2], a[3] - b[4], b[3] - a[4], a[5] - b[6], b[5] - a[6]);

@@ -28,7 +28,8 @@ try {
     mkdirSync(args.pictures,{recursive:true})
     await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+s+'.jpg',Buffer.from(data.split(',')[1],'base64')))
   }
-  await visit(page,'shot=1&q=high&s='+from+(args.metro?'&bare=1':''))
+  // pool=0: each piece keeps its own lists. In the game the pieces share a few big ones (src/core/pool.js), and this test reads the shapes
+  await visit(page,'shot=1&q=high&pool=0&s='+from+(args.metro?'&bare=1':''))
   const result=await page.evaluate(async ([ranges,pairs,metroOnly])=>{
     const {route,ctx,ground,city,ride,rig,THREE:T,part}=window.__game
     if(metroOnly){
@@ -60,11 +61,11 @@ try {
         prism(p,q,(p.w+q.w)/4,dir,i+1,p.kind==='underpass')
       }
     }
-    // the second ways: the roads below a flyover
+    // The second ways: the roads below a flyover. They change width quickly, so a step counts with its narrow end.
     for(const way of route.ways){
       for(let i=0;i<way.path.length-2;i+=2){
         const p=way.path.at(i),q=way.path.at(i+2)
-        prism(p,q,(p.w+q.w)/4,way.id,i+1,true)
+        prism(p,q,Math.min(p.w,q.w)/2,way.id,i+1,true)
       }
     }
     for(const [n,u] of route.uturns.entries()){
@@ -201,7 +202,7 @@ try {
     }
     // City meshes can keep only a graphics card copy after the first draw.
     // Read that same buffer once, including for shared meshes without CPU data.
-    const buffers=new Map()
+    const buffers=new WeakMap()
     function readable(a){
       if(!a?.isGLBufferAttribute)return a
       if(buffers.has(a.buffer))return buffers.get(a.buffer)
@@ -219,7 +220,6 @@ try {
     }
     function scan(o,name,pos,indexDeck=false){
       const g=o.geometry
-      if(g?.drawRange.count===0)return
       if(!o.isMesh||!g?.attributes.position||o.isBatchedMesh)return // a batch holds shapes, not places: 'parked walls' stand for the parked cars
       if(!indexDeck&&!contacts&&!o.isInstancedMesh&&checked.has(o))return
       const attr=readable(g.attributes.position),idx=readable(g.index)
@@ -239,9 +239,7 @@ try {
           // pavement triangle. Only test bases inside the fully loaded core.
           if(Math.abs(x-pos.x)<68&&Math.abs(z-pos.z)<68)contacts.base(tag,x,y,z)
         }
-        // Pieces share one page of lists (core/pool.js): only its own part belongs to this one
-        const all=idx?.count??attr.count,first=g.drawRange.start,end=Math.min(all,first+g.drawRange.count)
-        for(let i=first;i<end;i+=3){
+        for(let i=0;i<(idx?.count??attr.count);i+=3){
           for(let j=0;j<3;j++)t[j].fromBufferAttribute(attr,idx?idx.getX(i+j):i+j).applyMatrix4(matrix)
           const [a,b,c]=t
           const x0=Math.min(a.x,b.x,c.x),x1=Math.max(a.x,b.x,c.x),z0=Math.min(a.z,b.z,c.z),z1=Math.max(a.z,b.z,c.z)
@@ -317,7 +315,6 @@ try {
         }
       }
       visits.push(s)
-      buffers.clear() // new pieces take the places of old ones in the shared pages
       if(metroOnly&&!pairs&&!window.saveRoadPicture)break // One scan covers the full Metro.
     }
     // A mouth also needs a reproducible camera position on the main road.
