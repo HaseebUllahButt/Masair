@@ -46,8 +46,42 @@ export class Path {
     o.lanes = this.lanes[i]; o.kind = KINDS[this.kind[i]];
     o.dx = Math.cos(o.a); o.dz = Math.sin(o.a); o.rx = -o.dz; o.rz = o.dx; return o;
   }
-  /** nearest sample to a point (slow: tools and set-up only) */
-  nearest(x, z, from = 0, to = this.length) { let b = Infinity, r = 0; for (let i = Math.max(0, from | 0); i <= Math.min(this.length, to); i++) { const d = (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2; if (d < b) { b = d; r = i; } } return { s: r, d: Math.sqrt(b) }; }
+  /** Exact nearest metre. Skip blocks whose bounding box is already too far. */
+  nearest(x,z,from=0,to=this.length) {
+    const start=Math.max(0,from|0), end=Math.min(this.n-1,to);
+    let b=Infinity,r=0;
+    const scan=(lo,hi)=>{
+      for(let i=lo;i<=hi;i++) {
+        const d=(this.x[i]-x)**2+(this.z[i]-z)**2;
+        if(d<b || (d===b && i<r)){ b=d; r=i; }
+      }
+    };
+    if(end-start<512)scan(start,end);
+    else {
+      const boxes=this.boxes??=pathBoxes(this), first=start>>7,last=end>>7;
+      const dist=i=>{
+        const a=boxes[i],dx=Math.max(a.x0-x,0,x-a.x1),dz=Math.max(a.z0-z,0,z-a.z1);
+        return dx*dx+dz*dz;
+      };
+      // Seed with the closest box, including when traffic searches from
+      // the far end of the opposite carriageway.
+      let seed=first,best=Infinity;
+      for(let i=first;i<=last;i++){const d=dist(i);if(d<best){best=d;seed=i;}}
+      const block=i=>scan(Math.max(start,i*128),Math.min(end,i*128+127));
+      block(seed);
+      for(let i=first;i<=last;i++)if(i!==seed&&dist(i)<=b)block(i);
+    }
+    return {s:r,d:Math.sqrt(b)};
+  }
+}
+
+function pathBoxes(p) {
+  const boxes=[];
+  for(let i=0;i<p.n;i+=128) {
+    const x=p.x.subarray(i,i+128),z=p.z.subarray(i,i+128);
+    boxes.push({x0:Math.min(...x),x1:Math.max(...x),z0:Math.min(...z),z1:Math.max(...z)});
+  }
+  return boxes;
 }
 
 /** U-turn from the end of one side to the start of the other, turning right across the median. */
