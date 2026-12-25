@@ -16,6 +16,6 @@ export default {
   id: 'qasrNamkeen', at: { x: 13.9, z: -1768.4, heading: 98.5 }, size: [14.2, 10.2, 8.5],
   signs: { name: { en: 'Qasr-e-Namkeen', ur: '', bg: '#7f837e', fg: '#e8bf3a', c2: '#e8bf3a', shape: 4 }, bakery: { en: 'BAKERS & PIZZA', ur: '', bg: '#b52430', fg: '#ffffff', c2: '#ffffff', shape: 4 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  things: [{ t: 'bike', u: 1, d: 1.1, turn: 70 }, { t: 'bike', u: 4, d: 1.1, turn: 60 }], people: [{ kind: 'man', pose: 'stand', u: -3.2, d: .5, look: 180 }],
+  things: [{ t: 'bike', u: 1, d: .55, turn: 75 }, { t: 'bike', u: 4, d: .55, turn: 75 }], people: [{ kind: 'man', pose: 'stand', u: -3.2, d: .5, look: 180 }],
   lights: [{ u: -3.7, v: 0, d: -.4, colour: 0xfff0d8, power: .75, radius: 8 }],
 };
