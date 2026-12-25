@@ -50,7 +50,7 @@ The bike is a Honda CD 70: 72 cc, four gears, about 90 kg with fuel. `handling.j
 - Both wheels read the road under them: patches, joints of bridges, rough edges. The springs, the bar, the view and the sound follow. Nothing shakes at random.
 - One curve for thumbs, tilt, keys and gamepad: a small dead zone, fine near the middle, quick to let go. Keys grow over a quarter of a second.
 - The head stays nearly level and the bike leans under it: a sixth of the lean, 5 degrees at most. The eye moves 6 cm to the side at most, and looks at most 5 degrees into the turn, all without overshoot. From the saddle the bike is drawn tipping round a line just below the bars, so the hands stay under the eye.
-- `rig.glance(x, y)` turns the head: 100 degrees to each side, 15 up or down, in a quarter of a second. The bike keeps its line. It works in the saddle view only.
+- `rig.glance(x, y)` turns the head: 100 degrees to each side, 15 up or down, starting softly and arriving softly: half of the way after 0.25 s, 90 percent after 0.54 s, and 90 percent of the way back after 0.66 s. A tap of 0.1 s looks about 30 degrees to the side. The one head turn seen in Cafe Racer videos (to the road, at the start of a ride) has half after 0.24 s and 90 percent after 0.70 s. The bike keeps its line. It works in the saddle view only.
 - The neck gives way a little to pull, brake and joints. `pindi-motion` = `less` in the page memory, or the setting of the phone, makes it calmer. `pindi-buzz` = `off` stops the vibration of a phone.
 - Hidden help: a soft pull along the road only with a still hand, a little brake before a hard hit at low speed, a little room at the kerb. It never works against the hand.
 - Cars go past the bike. Motorbikes and rickshaws keep it company.

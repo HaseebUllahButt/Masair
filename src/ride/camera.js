@@ -24,11 +24,13 @@ const ROLL = 0.17, ROLL_MAX = 5 * DEG, EYE = 0.06, SLOPE = 0.2, TURN_HEAD = 100 
 const soft = (x, most) => most * Math.tanh(x / most);
 /** a critically damped spring: goes there in about 4 / w seconds and never past it */
 const spring = (o, k, to, w, dt, snap) => { const v = k + 'V'; if (snap) { o[k] = to; o[v] = 0; return; } o[v] += (w * w * (to - o[k]) - 2 * w * o[v]) * dt; o[k] += o[v] * dt; };
+/** a head that looks to the side: it starts softly, arrives softly and comes back a little slower. 90 percent after 0.54 s, back after 0.66 s */
+const turn = (o, k, to, dt, snap) => { const m = k + 'M', w = Math.abs(to) < Math.abs(o[k]) - 1e-4 ? 7.2 : 9; o[m] = snap ? to : follow(o[m], to, 1.6 * w, dt); spring(o, k, o[m], w, dt, snap); };
 const less = () => typeof localStorage !== 'undefined' && localStorage.getItem('pindi-motion') === 'less' || typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export class RideRig {
   constructor({ ride, bike, camera, mode = 'fp', still = false }) {
     Object.assign(this, { ride, bike, camera, mode, still }); if (LEAN0 != null) ride.st.lean = LEAN0;
-    Object.assign(this, { look: 0, cpitch: 0, croll: 0, fov: FP.fov, bob: 0, bars: 0, revs: 0.15, vib: 0, t: 0, n: 0, gear: 1, jx: 0, jy: 0, eye: 0, eyeV: 0, crollV: 0, gx: 0, gxV: 0, gy: 0, gyV: 0, wantX: 0, wantY: 0 });
+    Object.assign(this, { look: 0, cpitch: 0, croll: 0, fov: FP.fov, bob: 0, bars: 0, revs: 0.15, vib: 0, t: 0, n: 0, gear: 1, jx: 0, jy: 0, eye: 0, eyeV: 0, crollV: 0, gx: 0, gxV: 0, gy: 0, gyV: 0, gxM: 0, gyM: 0, wantX: 0, wantY: 0 });
     this.chase = new THREE.Vector3(); this.chaseLook = new THREE.Vector3(); this.first = true;
     this.a = new Float64Array(NF); this.b = new Float64Array(NF); this.o = new Float64Array(NF); this.acc = 0; this.alpha = 1; this.calm = less(); this.neck = this.neckV = this.lever = 0; this.now = null; this.onShift = null;
     this.frame = new THREE.Object3D(); this.frame.rotation.order = 'YXZ'; this.head = new THREE.Object3D(); this.head.rotation.order = 'YXZ'; this.frame.add(this.head);
@@ -39,7 +41,7 @@ export class RideRig {
   tick(dt, snap = false) {
     const r = this.ride, st = r.st, L = r.leanTotal, v01 = clamp(r.v / VMAX, 0, 1), calm = this.calm ? 0.45 : 1, f = (x, to, rate) => (snap ? to : follow(x, to, rate, dt));
     this.look = f(this.look, r.gaze, 7); this.cpitch = f(this.cpitch, -r.pitch * SLOPE - r.dive * (this.calm ? 0.95 : 0.65), 9); spring(this, 'croll', soft(L * ROLL, ROLL_MAX) * calm, 14, dt, snap); spring(this, 'eye', EYE * Math.tanh(L / 0.35), 16, dt, snap);
-    const ahead = !!r.crash?.falling; spring(this, 'gx', ahead ? 0 : this.wantX * TURN_HEAD, 16, dt, snap); spring(this, 'gy', ahead ? 0 : this.wantY * NOD, 16, dt, snap);
+    const ahead = !!r.crash?.falling; turn(this, 'gx', ahead ? 0 : this.wantX * TURN_HEAD, dt, snap); turn(this, 'gy', ahead ? 0 : this.wantY * NOD, dt, snap);
     this.fov = f(this.fov, FP.fov + (v01 ** 1.35 * FP.fovSpeed + (r.flow?.pull ?? 0) * 2.6) * calm, 4); this.bars = f(this.bars, st.bar, 30);
     // the neck gives way a little to pull and brake, and to a joint of the road
     this.neckV += (-this.neck * 60 - this.neckV * 11 - (snap ? 0 : st.acc * 0.42 + (r.knock ?? 0) * 0.5) * calm) * dt; this.neck = snap ? 0 : clamp(this.neck + this.neckV * dt, -0.06, 0.04);
