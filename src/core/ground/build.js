@@ -259,6 +259,21 @@ export function buildChunk(id, net, near, route) {
     const v = (o, x, y, z, nx, ny, nz, c, sk, u, w, lay, f = 0, l2 = lay, mx = 0) => hard.v(x, y, z, nx, ny, nz, u, w, c, sk, lay, l2, mx, f);
     const mid=(o,E,t,h)=>[E.x+(E.far[0]-E.x)*t,o.p.y+E.dy*t+h,E.z+(E.far[2]-E.z)*t];
     for(const sign of [1,-1]){
+      // The station kerb has distinct metre-long black and yellow blocks.
+      if(saddar){
+        for(let j=0;j<2;j++){
+          const paint=j ? [.095,.087,.079] : [1,.69,.065];
+          const block=(t,d,h,top)=>{
+            const start=mid(a,A,sign>0?d/A.gap:1-d/A.gap,h);
+            const end=mid(b,B,sign>0?d/B.gap:1-d/B.gap,h);
+            return v(a,...start.map((x,i)=>x+t*(end[i]-x)),
+              top?0:-sign*A.ox,top?1:0,top?0:-sign*A.oz,paint,sa+t*(sb-sa),a.s+2*t,d+h,LAY.concrete);
+          };
+          for(const [d,h,r,top] of [[.025,-.04,.05,false],[.05,.2,.25,true]])
+            hard.q(block(j/2,d,h,top),block(j/2,r,.2,top),block((j+1)/2,r,.2,top),block((j+1)/2,d,h,top));
+        }
+        continue;
+      }
       const k=(o,E,d,h,top,sk)=>v(o,...mid(o,E,sign>0?d/E.gap:1-d/E.gap,h),
         top?0:-sign*E.ox,top?1:0,top?0:-sign*E.oz,COL.kerb,sk,o.s,d+h,0,KERB);
       for(const [d0,h0,d1,h1,top] of [[.025,-.04,.05,.20,false],[.05,.20,.25,.20,true]])

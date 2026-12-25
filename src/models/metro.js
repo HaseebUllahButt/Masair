@@ -498,15 +498,18 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       const face=(x,y,b,u,v,col,key)=>quad([x*s,y,z],[x*s,b,end],[x*s,v,end],[x*s,u,z],col,key);
       if(!entrance||Math.abs(z+step/2-z0)>step*.8)
         face(7.64,9.54,9.54,h,j,lod===2?0x415b68:sixth?0x386071:0x1e4053,lod===2?'body':G);
-      face(sixth?8.08:8,h-.68,j-.68,h,j,sixth?edge:0xd92b34);
+      // Fold the outer lip down over the beam ends. The face slopes away
+      // from the low sun, which otherwise puts a gold reflection on each bay.
+      if(sixth)quad([s*8.04,h-.74,z],[s*8.04,j-.74,end],[s*8.42,j,end],[s*8.42,h,z],edge);
+      else face(8,h-.68,j-.68,h,j,0xd92b34);
       if(!lod && !saddar && !sixth){
         // Recessed dark glass above eye level. Leave a clear band round the bus.
         face(7.56,12.85,12.85,h-.45,j-.45,0x15333d,G);
         face(8.01,h-.68,j-.68,h-.58,j-.58,0x76242c);
       }
-      const e=sixth?8.08:8;
+      const e=sixth?8.42:8;
       quad([0,h,z],[s*e,h,z],[s*e,j,end],[0,j,end],edge);
-      if(sixth && lod<2)quad([s*7.6,h-.68,z],[s*e,h-.68,z],[s*e,j-.68,end],[s*7.6,j-.68,end],edge);
+      if(sixth && lod<2)quad([s*7.6,h-.74,z],[s*8.04,h-.74,z],[s*8.04,j-.74,end],[s*7.6,j-.74,end],edge);
       if(lod===2)continue;
       quad([0,h-.26,z],[s*8,h-.26,z],[s*8,j-.26,end],[0,j-.26,end],0xccc8c0);
       face(7.68,9.52,9.52,10.14,10.14,steel);

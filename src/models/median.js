@@ -80,8 +80,8 @@ function crown(k,x,y,z,r,h,n){
     const tip=point(.94-.67*t,palm?1.07*t-.13:1.35*t-.48,0),base=point(0,0,0);
     const l=point(.48-.31*t,.24+.44*t,-width),right=point(.48-.31*t,.24+.44*t,width);
     const mid=point(.5-.31*t,.3+.44*t,0);
-    k.quad(base,l,tip,mid,[0x536039,0x818145,0x606731][j%3]);
-    k.quad(base,mid,tip,right,[0x38462a,0x595e36,0x354329][j%3]);
+    k.quad(l,tip,mid,base,[0x536039,0x818145,0x606731][j%3]);
+    k.quad(mid,tip,right,base,[0x38462a,0x595e36,0x354329][j%3]);
   }
 }
 function hedge(){
