@@ -39,8 +39,10 @@ export class Locals {
   next(S, s, d) { let b = null; for (const o of this.stops.get(S) ?? []) if ((o.s - s) * d > 5 && (o.N.ends.length > 1 || o.N.join) && (!b || (o.s - b.s) * d < 0)) b = o; return b; }
 
   // ---- the line ----
+  /** metres outside of all asphalt, the big road at a mouth counts too */
+  off(x, z) { const e = this.town.outside(x, z); if (e < -.5) return e; for (const n of this.town.joins) if ((n.x - x) ** 2 + (n.z - z) ** 2 < 900 && this.town.main(n, x, z).e < .3) return -9; return e; }
   put(c, x, z) {
-    let e = this.town.outside(x, z) + c.hw + .08; if (e > 0 && e < 3) { let q = null; for (const o of this.town.near(x, z)) if (!q || o.e < q.e) q = o; if (q) { const a = this.town.dir(q), l = Math.sign(q.lat) * Math.min(e, q.d); x += Math.sin(a) * l; z -= Math.cos(a) * l; } } // the inside of a sharp bend: the wheels stay on the asphalt
+    let e = this.off(x, z) + c.hw + .08; if (e > 0 && e < 3) { let q = null; for (const o of this.town.near(x, z)) if (!q || o.e < q.e) q = o; if (q) { const a = this.town.dir(q), l = Math.sign(q.lat) * Math.min(e, q.d); x += Math.sin(a) * l; z -= Math.cos(a) * l; } } // the inside of a sharp bend: the wheels stay on the asphalt
     const T = c.line, n = T.x.length, y = this.town.height(x, z) ?? T.y[n - 1] ?? 0; if (n && Math.hypot(x - T.x[n - 1], z - T.z[n - 1]) < .02) return; T.x.push(x); T.z.push(z); T.y.push(y);
   }
   /** points from the end of the line to a place with a direction, as a soft curve, one per metre */
@@ -49,7 +51,7 @@ export class Locals {
     for (const f of bend < .35 ? [base] : [base, .56, .68, .82]) { // a longer pull goes further into the corner and leaves the kerb on the inside alone
       const k = D * f, ax = x0 + Math.cos(h0) * k, az = z0 + Math.sin(h0) * k, bx = x1 - Math.cos(h1) * k, bz = z1 - Math.sin(h1) * k, P = []; let px = x0, pz = z0, run = 0;
       for (let i = 1; i <= 60; i++) { const t = i / 60, q = 1 - t, a = q * q * q, b = 3 * q * q * t, g = 3 * q * t * t, e = t * t * t, x = a * x0 + b * ax + g * bx + e * x1, z = a * z0 + b * az + g * bz + e * z1, l = Math.hypot(x - px, z - pz); run += l; while (run >= 1) { run -= 1; const f = l ? 1 - run / l : 1; P.push(px + (x - px) * f, pz + (z - pz) * f); } px = x; pz = z; }
-      let over = -9; if (bend >= .35) for (let i = 0; i < P.length; i += 2) over = Math.max(over, this.town.outside(P[i], P[i + 1])); if (over < least - .02) { least = over; best = P; } if (over < -c.hw - .05) break;
+      let over = -9; if (bend >= .35) for (let i = 0; i < P.length; i += 2) over = Math.max(over, this.off(P[i], P[i + 1])); if (over < least - .02) { least = over; best = P; } if (over < -c.hw - .05) break;
     }
     for (let i = 0; i < best.length; i += 2) this.put(c, best[i], best[i + 1]);
   }
@@ -107,9 +109,11 @@ export class Locals {
         const d = N.join.s - c.s; if (d < -20 || d > 70 || c.loop) continue;
         if (c.asked2 !== N && d > 30 && d < 62) { c.asked2 = N; const p = D.roads[road].at(c.s, this.p); if (c.kind.big || c.lat - c.hw > -p.w / 2 + 1.9 || c.stopAt != null || this.cars.length > this.want * 1.25 || this.rnd() > .4) continue; const h = p.a, l = N.ends.flatMap(e => [1, -1].map(g => ({ S: e.S, s: e.s, d: g }))).filter(o => (o.d > 0 ? o.S.path.length - o.s : o.s) > 20 && !(o.S.oneway && o.d < 0) && this.fits(c.kind, o.S, o.s + o.d * 8) && this.leads(c, o.S, o.s, o.d)).map(o => ({ ...o, bend: wrap(o.S.path.at(clamp(o.s + o.d * 8, 0, o.S.path.length - 1), this.p).a + (o.d < 0 ? Math.PI : 0) - h) })).filter(o => o.bend < .2 && o.bend > -2.2); if (l.length) { c.into = l[this.rnd() * l.length | 0]; c.into.N = N; c.was = c.v0; c.like = 0; } }
         const I = c.into; if (!I || I.N !== N) continue; const start = Math.abs(I.bend) < .7 ? 12 : 6.5; c.ind = -1; c.v0 = Math.min(c.was, Math.sqrt(16 + 5 * Math.max(0, d - start))); if (d > start) continue;
-        if (d < start - 5) { c.into = null; c.v0 = c.was; continue; } this.enter(c, I);
+        if (d < start - 5) { c.into = null; c.v0 = c.was; continue; } if (this.beside(c, N)) { c.v0 = Math.min(c.v0, 1); continue; } this.enter(c, I);
       } }
   }
+  /** is somebody on the left of c, or in the mouth? Then it does not turn in now */
+  beside(c, N) { const D = this.D, m = D.me[c.road], left = (s, l, hl, hw) => s + hl > c.s - 9 && s - hl < c.s + c.hl + 7 && l - hw < c.lat; if (m.seen && left(m.s, m.lat, m.hl + Math.max(0, m.v) * 1.2, m.hw)) return true; for (const q of D.lists[c.road]) if (q !== c && left(q.s + q.v * .8, q.lat, q.hl + q.v * .8, q.hw)) return true; return (this.claims.get(N.id)?.length ?? 0) > 0; }
   enter(c, I) {
     const D = this.D, L = D.lists[c.road], was = c.was, { x, z, h, v, grow } = c, p = D.roads[c.road].at(c.s, this.p); L.splice(L.indexOf(c), 1); D.cars.splice(D.cars.indexOf(c), 1); c.home = c.road; this.ours(c); c.v = v; c.grow = grow; c.v0 = clamp(was * .8, 3, 10.5);
     c.x = x ?? p.x + p.rx * c.lat; c.z = z ?? p.z + p.rz * c.lat; c.h = h ?? p.a; c.line.x.push(c.x - Math.cos(c.h)); c.line.z.push(c.z - Math.sin(c.h)); c.line.y.push(p.y); c.line.x.push(c.x); c.line.z.push(c.z); c.line.y.push(p.y); c.u = c.pu = 1; const s = I.s + I.d * (Math.abs(I.bend) < .7 ? 13 : 7.5), [X, Z, H] = this.spot(c, I.S, s, I.d); this.curve(c, X, Z, H, c.h); const zone = { N: I.N, a: 1, b: c.line.x.length - 1, bend: I.bend, road: -1, held: true, since: this.t, from: c.home }; c.zones.push(zone); this.hold(c, zone); c.leg = { S: I.S, d: I.d, s, at: null }; this.extend(c); this.cars.push(c);
@@ -125,7 +129,7 @@ export class Locals {
   }
   /** what the drivers of the big road see of the vehicles in a mouth */
   ghosts(G) {
-    if (!this.cars.length) return; const D = this.D; for (const c of this.cars) for (const o of c.zones) { const road = o.road >= 0 ? o.road : o.from ?? -1; if (road < 0 || !o.held) continue; const w = D.where(road, c.x, c.z, o.N.join.s), a = Math.abs(Math.cos(wrap(c.h - D.roads[road].at(w.s, this.p).a))), q = Math.sqrt(1 - a * a), hl = c.hl * a + c.hw * q, hw = c.hw * a + c.hl * q; if (w.lat + hw < -w.w / 2 || w.lat - hw > w.w / 2) continue; G.push({ road, c, s: w.s, hl, lo: w.lat - hw, hi: w.lat + hw, rear: w.s - hl, side: w.lat - hw, v: c.v * a, flow: true }); }
+    if (!this.cars.length) return; const D = this.D; for (const c of this.cars) for (const o of c.zones) { const road = o.road >= 0 ? o.road : o.from ?? -1; if (road < 0 || !o.held) continue; const w = D.where(road, c.x, c.z, o.N.join.s), a = Math.abs(Math.cos(wrap(c.h - D.roads[road].at(w.s, this.p).a))), q = Math.sqrt(1 - a * a), hl = c.hl * a + c.hw * q, hw = c.hw * a + c.hl * q; if (o.road >= 0 && o.s - w.s < 16) G.push({ road, c, s: o.s, hl: c.hl, lo: -w.w / 2, hi: -w.w / 2 + 2 * c.hw + .7, rear: o.s - c.hl, side: -w.w / 2, v: c.v, flow: true }); if (w.lat + hw < -w.w / 2 || w.lat - hw > w.w / 2) continue; G.push({ road, c, s: w.s, hl, lo: w.lat - hw, hi: w.lat + hw, rear: w.s - hl, side: w.lat - hw, v: c.v * a, flow: true }); }
   }
 
   // ---- crossings ----
@@ -162,7 +166,7 @@ export class Locals {
     c.pu = c.u; c.pside = c.side; c.age += dt; if (c.hit > 0) c.hit = Math.max(0, c.hit - dt); if (c.hazard > 0 && (c.hazard -= dt) <= 0) { c.hazard = 0; c.halt = false; } c.flash = Math.max(0, c.flash - dt); c.tap -= dt; this.extend(c); const T = c.line, far = clamp(c.v * c.v / 4 + c.v * 1.4 + 7, 9, 38);
     // round something that stands in the way, when nobody comes
     let crawl = 99, gap = this.room(c, B, n, c.pass ? c.pass.side : c.side, far), lead = this.lead; if (this.who?.c?.pass && lead === 0 && this.who.ch * c.ch + this.who.sh * c.sh < -.5) gap = Math.max(.05, gap - 9); const who = this.who, zone = c.zones.find(o => !o.held && o.b > c.u), leg = c.leg; if (c.pass && c.u - c.hl > c.pass.to) c.pass = null;
-    if (!c.pass && who && gap < 8 && lead < .4 && c.still > 2.2 && leg && (!zone || zone.a - c.u - c.hl > 16) && !c.zones.some(o => o.held)) { const { S, d } = leg, s = S.path.nearest ? this.nearS(S, c) : 0, w = S.path.at(s, this.p).w, own = this.lane(c, S, w), dx = who.x - c.x, dz = who.z - c.z, right = own + c.side - dx * c.sh + dz * c.ch, wide = Math.abs(who.ch * c.ch + who.sh * c.sh) > .7 ? who.hw : who.hl, to = right + wide + c.hw + .45, sideOf = to - own; if (to + c.hw < w / 2 - .2 && sideOf < 6 && this.room(c, B, n, sideOf, 34) > (S.oneway ? 14 : 28)) { c.pass = { side: sideOf, to: c.u + dx * c.ch + dz * c.sh + who.hl + 2 }; gap = far; lead = 0; } }
+    if (!c.pass && who && gap < 8 && lead < .4 && c.still > 2.2 && leg && (!zone || zone.a - c.u - c.hl > 12) && !c.zones.some(o => o.held && o.b > c.u && Math.abs(o.bend) > .35)) { const { S, d } = leg, s = S.path.nearest ? this.nearS(S, c) : 0, w = S.path.at(s, this.p).w, own = this.lane(c, S, w), dx = who.x - c.x, dz = who.z - c.z, right = own + c.side - dx * c.sh + dz * c.ch, wide = Math.abs(who.ch * c.ch + who.sh * c.sh) > .7 ? who.hw : who.hl, to = right + wide + c.hw + .45, sideOf = to - own; if (to + c.hw < w / 2 - .2 && sideOf < 6 && this.room(c, B, n, sideOf, 34) > (S.oneway ? 14 : 28)) { c.pass = { side: sideOf, to: c.u + dx * c.ch + dz * c.sh + who.hl + 2 }; gap = far; lead = 0; } }
     const aim = c.pass ? c.pass.side : 0, move = clamp((aim - c.side) * 1.4, -1.1, 1.1) * Math.min(1, .25 + c.v / 3); c.side += move * dt; if (Math.abs(aim - c.side) < .01) c.side = aim; c.latV = (c.latV || 0) + (move - (c.latV || 0)) * Math.min(1, dt * 5);
     if (c.pass && Math.abs(aim - c.side) > .15) { const now = this.room(c, B, n, c.side, far); if (now < gap + 4 && now < 9) crawl = Math.max(.25, Math.min(3, (now - .5) * 1.1 / Math.max(.2, Math.abs(aim - c.side)))); if (now < .6) crawl = 0; }
     // bends
@@ -180,7 +184,7 @@ export class Locals {
   nearS(S, c) { const q = this.town.near(c.x, c.z).find(q => q.S === S); return q ? q.s : 0; }
   /** the place of c at u metres of its line */
   set(c, u, side) {
-    const T = c.line, n = T.x.length - 1, at = (k, v) => { const q = clamp(v, 0, n - .001), i = Math.floor(q); return T[k][i] + (T[k][i + 1] - T[k][i]) * (q - i); }, e = Math.min(1.6, c.hl), bx = at('x', u - e), bz = at('z', u - e), fx = at('x', u + e), fz = at('z', u + e), l = Math.hypot(fx - bx, fz - bz) || 1, ch = (fx - bx) / l, sh = (fz - bz) / l; c.x = (bx + fx) / 2 - sh * side; c.z = (bz + fz) / 2 + ch * side; c.y = at('y', u); const rise = (at('y', u + e) - at('y', u - e)) / l; c.ch = ch; c.sh = sh; c.h = Math.atan2(sh, ch); c.cp = 1 / Math.sqrt(1 + rise * rise); c.sp = -rise * c.cp; c.vx = ch * c.v; c.vz = sh * c.v; if (c.latV) { const a = Math.atan2(c.latV, Math.max(1.6, c.v)) * .8, x = Math.cos(a), y = Math.sin(a); c.ch = ch * x - sh * y; c.sh = sh * x + ch * y; c.h += a; }
+    const T = c.line, n = T.x.length - 1, at = (k, v) => { const q = clamp(v, 0, n - .001), i = Math.floor(q); return T[k][i] + (T[k][i + 1] - T[k][i]) * (q - i); }, e = Math.min(1.6, c.hl), bx = at('x', u - e), bz = at('z', u - e), fx = at('x', u + e), fz = at('z', u + e), l = Math.hypot(fx - bx, fz - bz) || 1, ch = (fx - bx) / l, sh = (fz - bz) / l; c.x = at('x', u) - sh * side; c.z = at('z', u) + ch * side; c.y = at('y', u); const rise = (at('y', u + e) - at('y', u - e)) / l; c.ch = ch; c.sh = sh; c.h = Math.atan2(sh, ch); c.cp = 1 / Math.sqrt(1 + rise * rise); c.sp = -rise * c.cp; c.vx = ch * c.v; c.vz = sh * c.v; if (c.latV) { const a = Math.atan2(c.latV, Math.max(1.6, c.v)) * .8, x = Math.cos(a), y = Math.sin(a); c.ch = ch * x - sh * y; c.sh = sh * x + ch * y; c.h += a; }
   }
   /** place and lean of c between two steps, f = 0..1, as a matrix */
   pose(c, f, m) {
