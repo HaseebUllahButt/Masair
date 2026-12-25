@@ -27,6 +27,9 @@ export async function createHills(ctx) {
         float far = 1.0 - exp( - pow( d / 34000.0, 1.35 ) ), low = exp( - max( vP.y, 0.0 ) / 260.0 );
         vec3 air = mix( vec3( 0.24, 0.29, 0.44 ), hazeColor( V ), 0.16 + 0.30 * pow( max( dot( V, S ), 0.0 ), 10.0 ) );
         vec3 c = mix( rock, air, clamp( far * 0.80 + low * 0.34, 0.0, 0.93 ) );
+        // over the lake the ridges stand clear of the town's dust: blue steps, each paler than the one before it
+        float lake = smoothstep( -8600.0, -10200.0, cameraPosition.z ); if ( lake > 0.0 ) { float st = floor( clamp( ( d - 2500.0 ) / 3400.0, 0.0, 5.0 ) + 0.35 * sin( vP.x * 0.0011 ) ) / 5.0; vec3 blue = mix( vec3( 0.070, 0.125, 0.215 ), vec3( 0.290, 0.345, 0.455 ), clamp( st, 0.0, 1.0 ) ) * ( 0.86 + 0.24 * smoothstep( -0.35, 0.85, turn ) );
+          float glow = pow( max( dot( V, S ), 0.0 ), 7.0 ); blue = mix( blue, vec3( 0.86, 0.50, 0.26 ), 0.42 * glow ); blue = mix( blue, hazeColor( V ), ( 0.20 + 0.30 * glow ) * exp( - max( vP.y, 0.0 ) / 170.0 ) + 0.05 ); c = mix( c, blue, lake * 0.88 ); }
         vec3 dark = mix( vec3( 0.0075, 0.0125, 0.030 ), nightAir( V ), clamp( far * 0.45 + low * 0.45, 0.0, 0.8 ) );
         gl_FragColor = vec4( mix( c, dark, night ), 1.0 ); }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 1001; mesh.name = 'hills'; mesh.matrixAutoUpdate = false; mesh.layers.enableAll(); ctx.scene.add(mesh); return {};

@@ -13,6 +13,9 @@ export function createHud(ctx, ride) {
       if (!playing || (wait -= dt) > 0) return; wait = 0.3; let best = null, d = 1e9; for (const p of PLACES) { const k = Math.hypot(p[2] - ride.pos.x, p[3] - ride.pos.z); if (k < d) { d = k; best = p; } }
       if (d < 170 && best !== now) { now = best; b.textContent = best[0]; u.textContent = best[1]; el.classList.add('on'); left = 4.5; } else if (d > 320) now = null;
     },
+    /** a name for as long as it is wanted */
+    name(a, c, sec) { b.textContent = a; u.textContent = c; el.classList.add('on'); left = sec; wait = sec; now = null; },
+    hide() { el.classList.remove('on'); left = 0; wait = 6; },
     fade(f) { if (fading) return; act = f; fading = 1e-4; },
   };
 }

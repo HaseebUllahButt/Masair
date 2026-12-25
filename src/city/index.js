@@ -44,7 +44,7 @@ export async function createCity(ctx) {
     update(pos, dt = .016) {
       const t0 = performance.now(); if (prev.x < 1e8) { ahead.subVectors(pos, prev); ahead.y = 0; if (ahead.lengthSq() > 1e-4 && ahead.lengthSq() < 100) dir.lerp(ahead.normalize(), .1).normalize(); } prev.copy(pos); if (!ctx.uniforms?.time) mat.userData.uniforms.uTime.value += dt;
       if (done.length) { const [d, then] = done.shift(); then(d); changed = true; sort(pos); } // one new piece per frame
-      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); } wants(pos); trees.update(pos, view, dir); life?.update(pos, dt, dir); marks.update(pos); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); }
+      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); } wants(pos); trees.update(pos, view, api.look ?? dir); life?.update(pos, dt, api.look ?? dir); marks.update(pos); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); }
       const t = performance.now() - t0; stats.upload = t; stats.worst = Math.max(stats.worst, t); const c = changed; changed = false; return c;
     },
     /** true when everything near and the view in front is there */

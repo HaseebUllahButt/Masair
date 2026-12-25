@@ -21,11 +21,13 @@ export function loadMap(name) {
 
 async function terrain() {
   const [meta, buf] = await Promise.all([get('terrain.json'), get('terrain.bin', 'bin')]);
+  if (meta.fine?.length) { const f = await get('terrain_fine.bin', 'bin'); meta.fine = meta.fine.map(p => ({ ...p, data: new Float32Array(f, p.at * 4, p.nx * p.nz) })); }
   return withHeight({ ...meta, data: new Float32Array(buf) });
 }
 export function withHeight(t) {
-  const { x0, z0, step, nx, nz, data } = t;
+  const { x0, z0, step, nx, nz, data } = t, fine = (t.fine ?? []).map(withHeight); // small pieces with more detail lie over the wide grid
   t.height = (x, z) => {
+    for (const f of fine) if (x >= f.x0 && z >= f.z0 && x < f.x0 + (f.nx - 1) * f.step && z < f.z0 + (f.nz - 1) * f.step) return f.height(x, z);
     const u = Math.min(nx - 1.001, Math.max(0, (x - x0) / step)), v = Math.min(nz - 1.001, Math.max(0, (z - z0) / step));
     const i = u | 0, j = v | 0, f = u - i, g = v - j, a = j * nx + i, b = a + nx;
     return (data[a] * (1 - f) + data[a + 1] * f) * (1 - g) + (data[b] * (1 - f) + data[b + 1] * f) * g;

@@ -7,13 +7,13 @@ import { loadMap } from '../core/maps.js';
 import { buildRoute } from '../core/route.js';
 import { Roads, ROUTE } from './roads.js';
 
-let net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
+let stops, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
 let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base), o);
 const ready = (async () => {
   await placed;
   const [r, t, k, ix] = await Promise.all(['route', 'terrain', 'metro', 'index'].map(loadMap));
-  route = buildRoute(r); net = new Roads(route, t, k); ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k;
+  stops = await loadMap('stops').catch(() => []); route = buildRoute(r); net = new Roads(route, t, k); ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k;
   signs = await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/city/signs.json')).json();
 })();
 const zoneOf = z => z > 250 ? 'saddar' : z > -2500 ? 'old' : z > -3650 ? 'mid' : 'north';
@@ -31,7 +31,7 @@ async function chunk(id) {
 }
 const env = z => ({ signs, land: (x, y) => net.land(x, y), toRoad, zone: zoneOf(z) });
 /** everything in the city, placed once for the whole road so that no two things meet */
-async function layout() { if (world) return world; await ready; const data = []; for (const id of ids) data.push({ id, d: await chunk(id) }); net.seal(); return (world = makeLayout({ net, route, metro, data, zoneOf, toRoad, edge })); }
+async function layout() { if (world) return world; await ready; const data = []; for (const id of ids) data.push({ id, d: await chunk(id) }); net.seal(); return (world = makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops })); }
 
 async function cell(id, lod) {
   const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, c = w.cells.get(id), mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };

@@ -328,7 +328,7 @@ export function buildChunk(id, net, near, route) {
 
   // ---------- the land ----------
   let walls = hard.i.length; // everything before this casts a shadow, the flat land after it does not
-  const N = hasRoute ? 64 : 16, st = S / N, cutAt = new Uint8Array((N + 1) * (N + 1)), idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
+  const fine = (T.fine ?? []).some(f => x0 < f.x0 + (f.nx - 1) * f.step && x0 + S > f.x0 && z0 < f.z0 + (f.nz - 1) * f.step && z0 + S > f.z0), N = fine ? 128 : hasRoute ? 64 : 16, st = S / N, cutAt = new Uint8Array((N + 1) * (N + 1)), idx = new Int32Array((N + 1) * (N + 1)), Y = new Float32Array((N + 3) * (N + 3));
   for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) Y[(j + 1) * (N + 3) + i + 1] = net.floor(x0 + i * st, z0 + j * st);
   const parks = near.flatMap(c => c.areas).filter(a => a.poly && /park|garden|grass|cemet|grave|pitch|playground|recreation|wood|forest|golf|scrub/.test(a.kind));
   const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
@@ -340,7 +340,8 @@ export function buildChunk(id, net, near, route) {
     const m = park ? 1 : 0.15 + 0.6 * wild, sk = sky(x, y, z);
     idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, park ? COL.turf : COL.land, sk, LAY.dirt, park ? LAY.grass : wild > 0.3 ? LAY.grass : LAY.concrete, park ? 0.92 : clamp(m, 0, 1), 0);
   }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = idx[j * (N + 1) + i], b = a + 1, c = a + N + 1, d = c + 1, o = (u, v) => cutAt[(j + v) * (N + 1) + i + u]; if (hasRoute && (o(0, 0) || o(1, 0) || o(0, 1) || o(1, 1))) continue; hard.t(a, c, b); hard.t(b, c, d); }
+  const lakeBed = k => { const y = hard.p[k * 3 + 1], z = hard.p[k * 3 + 2]; return y < 26 && hard.p[k * 3] > 3990 && z > -13230 && (z < -10400 || z < -10110 && hard.p[k * 3] < 5150); }; // too deep to be seen
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = idx[j * (N + 1) + i], b = a + 1, c = a + N + 1, d = c + 1, o = (u, v) => cutAt[(j + v) * (N + 1) + i + u]; if (hasRoute && (o(0, 0) || o(1, 0) || o(0, 1) || o(1, 1))) continue; if (lakeBed(a) && lakeBed(b) && lakeBed(c) && lakeBed(d)) continue; hard.t(a, c, b); hard.t(b, c, d); }
   // last check: nothing solid may stay in the free space above a carriageway
   const dropped = hasRoute ? clear(hard) + clear(road) : 0;
   function clear(m) {

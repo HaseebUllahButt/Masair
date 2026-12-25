@@ -34,7 +34,7 @@ export class Mesh {
   /** four corners, counter-clockwise from outside, uvs [u,v] each, shade per corner */
   face(P, UV, c, ao, layer, sign = 0, glow = 0, sway = 0) {
     const [a, b, d] = [P[0], P[1], P[P.length - 1]], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; let l = Math.hypot(nx, ny, nz); if (l < 1e-9 && P.length > 3) { const e = P[2]; nx = uy * (e[2] - a[2]) - uz * (e[1] - a[1]); ny = uz * (e[0] - a[0]) - ux * (e[2] - a[2]); nz = ux * (e[1] - a[1]) - uy * (e[0] - a[0]); l = Math.hypot(nx, ny, nz); } if (l < 1e-9) { ny = l = 1; nx = nz = 0; } nx /= l; ny /= l; nz /= l; // a face without a direction would turn the picture black
     const i = this.n; for (let k = 0; k < P.length; k++) this.v(P[k][0], P[k][1], P[k][2], nx, ny, nz, UV[k][0], UV[k][1], c, ao.length ? ao[k] : ao, layer, sign, glow, sway);
     for (let k = 1; k + 1 < P.length; k++) this.tri(i, i + k, i + k + 1);
   }
