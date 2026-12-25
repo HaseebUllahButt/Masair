@@ -42,7 +42,7 @@ export class Locals {
   /** metres outside of all asphalt, the big road at a mouth counts too */
   off(x, z) { const e = this.town.outside(x, z); if (e < -.5) return e; for (const n of this.town.joins) if ((n.x - x) ** 2 + (n.z - z) ** 2 < 900 && this.town.main(n, x, z).e < .3) return -9; return e; }
   put(c, x, z) {
-    let e = this.off(x, z) + c.hw + .08; if (e > 0 && e < 3) { let q = null; for (const o of this.town.near(x, z)) if (!q || o.e < q.e) q = o; if (q) { const a = this.town.dir(q), l = Math.sign(q.lat) * Math.min(e, q.d); x += Math.sin(a) * l; z -= Math.cos(a) * l; } } // the inside of a sharp bend: the wheels stay on the asphalt
+    let e = this.off(x, z) + c.hw + .2; if (e > 0 && e < 3) { let q = null; for (const o of this.town.near(x, z)) if (!q || o.e < q.e) q = o; if (q) { const a = this.town.dir(q), l = Math.sign(q.lat) * Math.min(e, q.d); x += Math.sin(a) * l; z -= Math.cos(a) * l; } } // the inside of a sharp bend: the wheels stay on the asphalt
     const T = c.line, n = T.x.length, add = (x, z) => { T.x.push(x); T.z.push(z); T.y.push(this.town.height(x, z) ?? T.y.at(-1) ?? 0); }; if (!n) return add(x, z);
     const x0 = T.x[n - 1], z0 = T.z[n - 1], l = Math.hypot(x - x0, z - z0); if (l < .55) return; const k = Math.max(1, Math.ceil(l - .15)); for (let i = 1; i <= k; i++) add(x0 + (x - x0) * i / k, z0 + (z - z0) * i / k); // one point for each metre: the speed is even
   }
@@ -68,6 +68,7 @@ export class Locals {
       const a = c.line.x.length - 1, len = Math.abs(A.bend) < .7 ? 13 : 7.5, zone = { N: L.at.N, a, b: 0, bend: A.bend, road: A.road ?? -1, held: false, since: 0 };
       if (A.road != null) { const R = this.D.roads[A.road], s = Math.min(A.s + len + 1, R.length - 12), p = R.at(s, this.p), lat = Drivers.lane(p, 0), h = p.a; zone.s = s; this.curve(c, p.x + p.rx * lat, p.z + p.rz * lat, h); for (let i = 1; i < 8; i++) { const q = R.at(s + i, this.p), l = Drivers.lane(q, 0); this.put(c, q.x + q.rx * l, q.z + q.rz * l); } c.leg = null; }
       else { const s = A.s + A.d * Math.min(len, (A.d > 0 ? A.S.path.length - A.s : A.s) - 1), [x, z, h] = this.spot(c, A.S, s, A.d); this.curve(c, x, z, h); c.leg = { S: A.S, d: A.d, s, at: null }; }
+      { const T = c.line; for (let k = 0; k < 3; k++) for (const v of [T.x, T.z]) for (let i = Math.max(1, a - 2, T.v.length + 2, Math.ceil(c.u + c.hl) + 1); i < T.x.length - 1; i++) v[i] = (v[i - 1] + 2 * v[i] + v[i + 1]) / 4; } // no kink where the pieces meet
       zone.b = c.line.x.length - 1; c.zones.push(zone);
     }
     // the speed that the bends allow
