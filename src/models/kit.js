@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { shared } from '../look/shared.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const V = (...a) => new T.Vector3(...a);
@@ -59,10 +60,26 @@ export function material(name) {
     c.fillText(urdu, 512, 112, 935);
     c.font = 'bold ' + (urdu ? 84 : 119) + 'px sans-serif';
     c.fillText(title, 512, urdu ? 216 : 169, 935);
+    if (bg === '#103960') {
+      c.fillStyle='#c72436';
+      c.fillRect(16,219,992,23);
+      c.fillStyle='#fff';
+      c.fillRect(0,230,32,26);
+    }
     opts.map = new T.CanvasTexture(canvas);
     opts.map.colorSpace = T.SRGBColorSpace;
   }
   const m = new T.MeshStandardMaterial(opts);
+  if (name.endsWith('|#103960')) {
+    m.onBeforeCompile=shader=>{
+      shader.uniforms.metroLamps=shared.lamps;
+      shader.fragmentShader='uniform float metroLamps;\n'+shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * metroLamps * (vMapUv.x < .03 && vMapUv.y < .05 ? 3.2 : .82);'
+      );
+    };
+    m.customProgramCacheKey=()=> 'metroSigns';
+  }
   materials.set(name, m);
   return m;
 }
