@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loft, sweep } from '../ride/shapes.js';
-import { plainWhite } from '../core/white.js';
+import { solid, finOf, boneOf } from '../look/solid.js';
 import { RECT } from './cd70art.js';
 import { painting } from '../core/pictures.js';
 const art = typeof document === 'undefined' ? () => null : painting; // the checks in node have no pictures
@@ -128,34 +128,16 @@ export function parts(paint, lift = 0) {
   function mesh(name, material, from = [0, 0, 0], lacquer = false) {
     if (!lacquer) for (let i = 3; i < F.length; i += 4) F[i] = 0;
     const g = new T.BufferGeometry(), f = (a, k) => new T.Float32BufferAttribute(a, k);
-    g.setAttribute('position', f(P, 3)); g.setAttribute('normal', f(N, 3)); g.setAttribute('uv', f(U, 2)); g.setAttribute('color', f(C, 3)); g.setAttribute('aFin', f(F, 4)); g.setIndex(I); g.translate(...from.map((v) => -v));
+    g.setAttribute('position', f(P, 3)); g.setAttribute('normal', f(N, 3)); g.setAttribute('uv', f(U.flatMap((_, i) => i % 2 ? [] : [U[i], U[i + 1], ...finOf(...F.slice(i * 2, i * 2 + 4))]), 4)); g.setAttribute('color', f(C, 3)); g.setIndex(I); g.translate(...from.map((v) => -v));
     const m = new T.Mesh(g, material); m.name = name; m.position.set(...from); m.castShadow = m.receiveShadow = true; return m;
   }
   return { add, rod, tube, box, ball, mesh, count: () => P.length / 3 };
 }
 const inRect = ([x, y, w, h], u, v) => [(x + u * w) / 1024, 1 - (y + (1 - v) * h) / 1024]; // u right, v up inside one part of the picture
 
-/** the shaders of the bike and of its rider, asked for before the shapes are made */
-export const heroLooks = () => [[finish(plainWhite(), true)], [glove(), 'skin']];
-const glove = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.82 });
-/** each point has its own roughness, metal, clear coat and night glow, so the whole bike needs few draws */
-function finish(map, coat) {
-  const o = { vertexColors: true, side: T.DoubleSide, roughness: 1, metalness: 1, map };
-  const m = coat ? new T.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: 0.035 }) : new T.MeshStandardMaterial(o);
-  m.name = coat ? 'bike paint' : 'bike metal'; m.tiny = 'SKY ROUND METAL';
-  const lights = T.ShaderChunk.lights_fragment_begin.replace('totalEmissiveRadiance += lampLight(', 'totalEmissiveRadiance += 0.42 * lampLight('); // at night the bike sits behind its own headlamp: it takes less of that light
-  m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFin; varying vec4 vFin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = aFin;');
-    s.fragmentShader = '#define LAMP_PART 0.42\n' + s.fragmentShader
-      .replace('#include <lights_fragment_begin>', lights)
-      .replace('#include <common>', '#include <common>\nvarying vec4 vFin;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFin.x;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFin.y;')
-      .replace('#include <emissivemap_fragment>', '#ifdef LAMPS_IN\n totalEmissiveRadiance += diffuseColor.rgb * vFin.z * lamps;\n#endif')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n material.clearcoat *= vFin.w;\n#endif');
-  };
-  m.customProgramCacheKey = () => m.name; return m;
-}
+/** each point has its own roughness, metal, clear coat and night glow, so the whole bike needs few draws. At night it sits behind its own headlamp and takes less of that light */
+const finish = (name, map = null) => solid(new T.MeshStandardMaterial({ name, vertexColors: true, side: T.DoubleSide, map }), { fin: true, lamp: 0.42 });
+const glove = () => solid(new T.MeshStandardMaterial({ name: 'gloves', vertexColors: true, side: T.DoubleSide, roughness: 0.82 }), { hands: true });
 
 // ---- wheels ----
 function wheel(name, at, r, tyre, front, material) {
@@ -322,7 +304,7 @@ function mirrorShape(scale = 1, depth = 0) {
 }
 
 export function buildHeroBike({ colour = 'red' } = {}) {
-  const root = new T.Group(), fork = new T.Group(), paint = COATS[colour] ?? COATS.red, map = art('bike', { colour, coat: paint }), coat = finish(map, true);
+  const root = new T.Group(), fork = new T.Group(), paint = COATS[colour] ?? COATS.red, map = art('bike', { colour, coat: paint }), coat = finish('bike paint', map);
   fork.name = 'fork'; fork.position.set(...HEAD); root.add(fork);
   const front = wheel('wheel_front', WHEEL.front, WHEEL.front[1], 0.0285, true, coat), rear = wheel('wheel_rear', WHEEL.rear, WHEEL.rear[1], 0.0315, false, coat); front.position.sub(fork.position); fork.add(front); root.add(rear);
   const frame = parts(paint); body(frame); root.add(frame.mesh('frame', coat, undefined, true));
@@ -340,7 +322,7 @@ export function buildHeroBike({ colour = 'red' } = {}) {
   const lamp = new T.Mesh(N, new T.MeshBasicMaterial({ map, fog: false, toneMapped: false })); lamp.name = 'lamp_neutral'; lamp.position.set(U(x + w / 2) * (FACE.w - 0.012), W(y + h / 2) * (FACE.h - 0.01), 0.0014); lamp.visible = false; dial.add(lamp); // the ride turns it on in neutral
   const still = art('mirror'); if (map) map.anisotropy = 4;
   for (const s of [-1, 1]) {
-    const m = new T.Mesh(mirrorShape(), new T.MeshStandardMaterial({ map: still, roughness: 0.5, metalness: 0 }));
+    const m = new T.Mesh(mirrorShape(), solid(new T.MeshStandardMaterial({ name: 'still mirror', map: still, roughness: 0.5, metalness: 0, side: T.DoubleSide }), { round: false }));
     m.name = s < 0 ? 'mirror_left' : 'mirror_right'; m.position.copy(mirrorAt(s)).sub(fork.position); m.quaternion.copy(mirrorTurn(s)); m.position.add(V(0, 0, 0.0025).applyQuaternion(m.quaternion)); m.userData.side = s; fork.add(m);
   }
   return root;
@@ -417,8 +399,8 @@ export function buildHeroRider() {
       put(JOINTS.findIndex((j) => j.name === (k ? 'lower_arm_right' : 'lower_arm_left')))(limb([half.toArray(), on(-0.05), on(0), on(0.05), on(0.25), on(0.5)], [0, 1, 0], (t) => { const u = t * (long + 0.5) - long, m = T.MathUtils.smoothstep(u, -long, 0.06); return [0.040 + 0.010 * m + 0.012 * Math.max(0, u), 0.0425 + 0.0085 * m + 0.018 * Math.max(0, u)]; }, { nu: 26, nv: 14, fold: 0.04, waves: 34 }), CLOTH);
       for (let i = at; i < P.length / 3; i++) { const u = V(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).sub(a).dot(d), m = T.MathUtils.smoothstep(u, -0.055, 0.055); SI[i * 4 + 1] = JOINTS.length + k; SW[i * 4] = 1 - m; SW[i * 4 + 1] = m; }
     });
-    const g = new T.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['skinWeight', SW, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, k)); if (suit) g.setAttribute('aFin', new T.Float32BufferAttribute(F, 4)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setIndex(I);
-    const m = new T.SkinnedMesh(g, suit ? finish(plainWhite(), false) : glove()); m.name = part; root.add(m); m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
+    const g = new T.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['skinWeight', SW, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, k)); g.setAttribute('uv', new T.Float32BufferAttribute(SW.flatMap((w, i) => i % 4 ? [] : [...boneOf(SI[i], SI[i + 1], w), ...(suit ? finOf(...F.slice(i, i + 4)) : [0, 0])]), 4)); /* two bones for each point at most */ g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setIndex(I);
+    const m = new T.SkinnedMesh(g, suit ? finish('bike metal') : glove()); m.name = part; root.add(m); m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
   }
   return root;
 }

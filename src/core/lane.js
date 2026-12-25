@@ -144,12 +144,13 @@ export function shortLane(renderer) {
     if (e.ix) gl.drawElementsInstanced(gl.TRIANGLES, n, e.type, from * e.size, o.count); else gl.drawArraysInstanced(gl.TRIANGLES, from, n, o.count); if (own) renderer.many(prog, null); info.update(n, gl.TRIANGLES, o.count);
   }
   function emit(e, object, g, k, from, n) {
-    if (k > 2) { const u = prog.getUniforms().map, T = slots.textures; if (k === 3) { u.batchingTexture.setValue(gl, object._matricesTexture, T); u.batchingIdTexture.setValue(gl, object._indirectTexture, T); } else { u.bindMatrix.setValue(gl, object.bindMatrix); u.bindMatrixInverse.setValue(gl, object.bindMatrixInverse); u.boneTexture.setValue(gl, object.skeleton.boneTexture, T); } }
+    const own = k > 2 && prog.many !== null; if (own) { mine = true; renderer.many(prog, object); mine = false; } else if (k > 2) { const u = prog.getUniforms().map, T = slots.textures; if (k === 3) { u.batchingTexture.setValue(gl, object._matricesTexture, T); u.batchingIdTexture.setValue(gl, object._indirectTexture, T); } else { u.bindMatrix.setValue(gl, object.bindMatrix); u.bindMatrixInverse.setValue(gl, object.bindMatrixInverse); u.boneTexture.setValue(gl, object.skeleton.boneTexture, T); } }
     if (view) place(view, object.modelViewMatrix); if (normal) normal.setValue(gl, object.normalMatrix); if (model) place(model, object.matrixWorld);
     if (bound !== e.vao) { bind(e.vao); bound = e.vao; }
-    if (k === 3) { const c = object._multiDrawCount; if (!c) return; multi.multiDrawElementsWEBGL(gl.TRIANGLES, object._multiDrawCounts, 0, e.type, object._multiDrawStarts, 0, c); let all = 0; for (let i = 0; i < c; i++) all += object._multiDrawCounts[i]; info.update(all, gl.TRIANGLES, 1); return; }
-    if (k === 1 || k === 2) crowd(e, object, from, n);
+    if (k === 3) { const c = object._multiDrawCount; if (c) multi.multiDrawElementsWEBGL(gl.TRIANGLES, object._multiDrawCounts, 0, e.type, object._multiDrawStarts, 0, c); let all = 0; for (let i = 0; i < c; i++) all += object._multiDrawCounts[i]; info.update(all, gl.TRIANGLES, 1); }
+    else if (k === 1 || k === 2) crowd(e, object, from, n);
     else { if (e.ix) gl.drawElements(gl.TRIANGLES, n, e.type, from * e.size); else gl.drawArrays(gl.TRIANGLES, from, n); info.update(n, gl.TRIANGLES, 1); }
+    if (own) renderer.many(prog, null);
   }
 
   renderer.renderBufferDirect = function (camera, scene, g, material, object, group) {
@@ -172,7 +173,7 @@ export function shortLane(renderer) {
     if (theirsOld) { theirsOld = false; state.useProgram(null); }
     if (bound !== theirs) { bind(theirs); bound = theirs; } stats.long++; if (slots) slots.draw++;
     slow.call(renderer, camera, scene, g, material, object, group);
-    cam = camera; mat = material; version = material.version; side = material.side; kind = material.wireframe || group !== null ? -1 : k; lit = object.receiveShadow; frame = info.render.frame; let settled = false; if (slots) { const p = props.get(material).currentProgram; if (p) settled = slots.take(p); } { const p = props.get(material).currentProgram; if (p) p.laneNew = true; } /* three.js sent its numbers its own way */ if (kind < 0) return;
+    cam = camera; mat = material; version = material.version; side = material.side; kind = material.wireframe || group !== null ? -1 : k; lit = object.receiveShadow; frame = info.render.frame; let settled = false; if (slots) { const p = props.get(material).currentProgram; if (p) settled = slots.take(p); } { const p = props.get(material).currentProgram; if (p) { p.laneNew = true; if (k > 2 && p.many != null) renderer.many(p, null); } } /* three.js sent its numbers its own way */ if (kind < 0) return;
     turned = object.matrixWorld.determinantAffine() < 0; more = extra(g); const p = props.get(material).currentProgram; if (p !== prog || !view) { prog = p; const u = p.getUniforms().map; view = u.modelViewMatrix; normal = u.normalMatrix; model = u.modelMatrix; }
     if (range.start < (g.index ?? g.attributes.position).count && known(holder, object, g) === null) learn(holder, object, g);
     if (stats.recipes && settled && group === null) write(material, scene, k, more);

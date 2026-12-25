@@ -2,32 +2,14 @@
 // moving clocks, steering and hands. Forward is -Z, the origin is on the ground between the wheels.
 import * as THREE from 'three';
 import { gripPoint, turnAxis } from '../models/hands.js';
-import { buildHeroBike, buildHeroRider, heroLooks, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
+import { buildHeroBike, buildHeroRider, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
 
 const AXLE = WHEEL.rear[2]; // from the middle of the bike to the ground under its rear wheel
 const HEAD = new THREE.Vector3(...STEM); // a point on the steering axis
 
-/** at night the hands take only soft light from the lamps they pass and a faint glow from the clocks, not the bike's own headlight */
-function leather(from) {
-  const m = from.clone(), chunk = THREE.ShaderChunk.lights_fragment_begin, call = 'totalEmissiveRadiance += lampLight('; if (!chunk.includes(call)) return m; m.name = 'gloves'; m.tiny = 'SKY ROUND';
-  m.onBeforeCompile = sh => {
-    sh.fragmentShader = '#define LAMP_LIGHT handLight\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', chunk.replace(call, 'totalEmissiveRadiance += handLight(')).replace('void main() {', `
-      vec3 handLight( vec3 p, vec3 n ) {
-        vec2 uv = ( p.xz - poolBox.xy ) * poolBox.z, e = abs( uv - 0.5 ); vec3 c = mix( vec3( 0.2 ), textureLod( poolT, uv, 0.0 ).rgb, 1.0 - smoothstep( 0.42, 0.495, max( e.x, e.y ) ) ); float g = dot( c, vec3( 0.3, 0.55, 0.15 ) );
-        c = mix( c, vec3( g ), 0.65 ) * ( 0.10 + 0.26 * max( n.y, 0.0 ) ); vec3 l = headP - p; c += vec3( 0.05, 0.042, 0.032 ) * exp( - dot( l, l ) * 1.6 ) * max( 0.3 - n.y * 0.3, 0.0 ); return c / ( 1.0 + g ) * lamps;
-      }
-      void main() {`);
-  };
-  m.customProgramCacheKey = () => 'gloves'; return m;
-}
-
-/** its shaders can be made long before the bike is built */
-export function bikeShaders(shaders) { for (const [m, kind] of heroLooks()) shaders.soon(kind ? leather(m) : m, kind); }
-
 export function buildBike(ctx) {
   const root = buildHeroBike(), rider = buildHeroRider(), get = n => root.getObjectByName(n), fork = get('fork'), wf = get('wheel_front'), wr = get('wheel_rear'), needles = [get('needle_speed')], neutral = get('lamp_neutral'), mirrors = [get('mirror_left'), get('mirror_right')]; root.name = 'rider bike';
   const suit = rider.getObjectByName('suit'), gloves = rider.getObjectByName('gloves'), bones = JOINTS.map(j => rider.getObjectByName(j.name)), arms = JOINTS.map((j, i) => [j, bones[i]]).filter(([j]) => /hand|lower_arm/.test(j.name)), at0 = JOINTS.map(j => new THREE.Vector3(...j.start)); root.add(rider);
-  gloves.material = leather(gloves.material);
   const live = ctx.quality.mirrors, WIDE = 384, TALL = 192, rears = live ? [1, -1].map(() => new THREE.WebGLRenderTarget(WIDE / 2, TALL, { type: THREE.HalfFloatType, samples: 2 })) : null; // one small picture for each mirror
   for (const m of mirrors) {
     if (!m) continue; const s = m.userData.side; m.userData.ghost = true; if (!live) continue; /* the model has a still picture in its mirrors */ m.material = new THREE.MeshBasicMaterial({ map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, toneMapped: false, fog: false });
