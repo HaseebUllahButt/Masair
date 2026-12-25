@@ -28,7 +28,8 @@ try {
     mkdirSync(args.pictures,{recursive:true})
     await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+s+'.jpg',Buffer.from(data.split(',')[1],'base64')))
   }
-  await visit(page,'shot=1&q=high&s='+from+(args.metro?'&bare=1':''))
+  // pool=0: each piece keeps its own lists. In the game the pieces share a few big ones (src/core/pool.js), and this test reads the shapes
+  await visit(page,'shot=1&q=high&pool=0&s='+from+(args.metro?'&bare=1':''))
   const result=await page.evaluate(async ([ranges,pairs,metroOnly])=>{
     const {route,ctx,ground,city,ride,rig,THREE:T,part}=window.__game
     if(metroOnly){
