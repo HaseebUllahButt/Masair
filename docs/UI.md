@@ -26,6 +26,9 @@ Gamepad: left stick, triggers (or A and B), right shoulder wheelie, Y view, X ho
 ## Pause
 Esc, the corner, the back gesture, leaving full screen, a call or another app. No sound while the page is hidden.
 
+## Choices that other parts read
+`pindi-motion` = `less` and `pindi-buzz` = `off` in the browser store. No entry means full motion and vibration on. Read them at the start of each ride: the rider can change them in the pause.
+
 ## Tests
 - `node tools/ui/thumbs.mjs`: the thumb maths with the real handling. A second.
 - `node tools/ui/touch.mjs`: real touches, keys and all screens at six sizes, with a notch and with text twice as large, on an empty road. No graphics card, under a minute.

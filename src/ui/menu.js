@@ -19,13 +19,15 @@ export function createMenu(ctx, { ride, rig, camera, traffic, quality, phone, ap
     traffic: { name: 'Traffic', opts: [['quiet', 'Quiet'], ['normal', 'Normal'], ['rush', 'Rush']], now: () => get('pindi-traffic', phone ? 'quiet' : 'normal'), set: v => { put('pindi-traffic', v); traffic?.setLevel?.(v); } },
     falls: { name: 'Crashes', opts: [['full', 'Real'], ['gentle', 'Gentle']], now: () => get('pindi-falls', 'full'), set: v => { put('pindi-falls', v === 'gentle' ? v : null); if (ride.crash) ride.crash.full = v === 'full'; } },
     view: { name: 'View', opts: [['fp', 'From the bike'], ['chase', 'From behind']], now: () => rig.mode === 'fp' ? 'fp' : 'chase', set: v => { rig.mode = v; rig.sync(true); } },
+    motion: { name: 'Motion', opts: [['full', 'Full'], ['less', 'Less']], now: () => get('pindi-motion', 'full'), set: v => put('pindi-motion', v === 'less' ? v : null) }, // the ride reads it: src/ride
+    buzz: { name: 'Vibration', opts: [['on', 'On'], ['off', 'Off']], now: () => get('pindi-buzz', 'on'), set: v => put('pindi-buzz', v === 'off' ? v : null) },
     steer: { name: 'Steer', opts: [['thumb', 'Thumb'], ['tilt', 'Tilt']], now: () => get('pindi-steer', 'thumb'), set: async v => { put('pindi-steer', v === 'tilt' ? v : null); if (!await api.tilt(v === 'tilt')) { put('pindi-steer', null); say('This phone does not allow tilt.'); } paint(); } },
     screen: { name: 'Screen', opts: [['side', 'Sideways'], ['free', 'Any way']], now: () => get('pindi-screen', 'side'), set: v => put('pindi-screen', v === 'free' ? v : null) },
     picture: { name: 'Picture', opts: [['auto', 'Auto'], ['low', 'Light'], ['medium', 'Medium'], ['high', 'Fine'], ['ultra', 'Best']], now: () => get('pindi-quality', 'auto'),
       set: v => { put('pindi-quality', v === 'auto' ? null : v); savePlace(ride.s, ride.lat); location.reload(); } },
   };
   const text = g => G[g].opts.find(o => o[0] === G[g].now())?.[1] ?? nearest(ride);
-  const settings = at => [...(at === 'pause' ? ['time'] : []), 'sound', 'traffic', 'falls', 'view', ...(phone ? ['steer'] : []), ...(phone && screen.orientation?.lock ? ['screen'] : []), 'picture'];
+  const settings = at => [...(at === 'pause' ? ['time'] : []), 'sound', 'traffic', 'falls', 'view', 'motion', ...(phone && navigator.vibrate ? ['buzz'] : []), ...(phone ? ['steer'] : []), ...(phone && screen.orientation?.lock ? ['screen'] : []), 'picture'];
 
   // ---- one screen, one page of it at a time ----
   let open = null, page = null, from = null, note = '';
