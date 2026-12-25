@@ -10,7 +10,7 @@ import { drawItem } from './roadside.js';
 import { PARKED } from './layout.js';
 
 /** stretches of Murree Road that are finished and looked at, in metres going north. Outside them nothing of this file is planned */
-export const DONE = [[0, 4400], [5200, 9400]];
+export const DONE = [[0, 9400]];
 const REAL = 58, REACH = 262, SLOT = 12, TILE = 98, NEAR_MAIN = 20; // metres: houses nearer than REAL come from the house builder of the city; how far behind the road, one house along a side road, one square of free ground, kept free beside Murree Road
 const OPEN = /park|garden|cemet|pitch|grass|wood|forest|scrub|water|dam|parking|fuel|station|railway|stadium/; // ground of the map that stays as it is
 /** ground without houses that pictures from above show, as a line and its half width. Read by eye, good to about 15 m */
@@ -27,6 +27,7 @@ const BARE = [
   { pts: [[162, -436], [214, -436]], w: 20, trees: .9 }, { pts: [[-125, -525], [-75, -495]], w: 32, trees: .1 }, { pts: [[22, -335], [22, -330]], w: 34, trees: .9 }, // woods and a dust yard at the Leh, north 1700 to 1900
   { pts: [[93, -1155], [93, -1130]], w: 34, trees: .9 }, { pts: [[150, -1090], [150, -1000]], w: 16, trees: .4 }, // a wood and graves at north 2400, right
   { pts: [[73, -1500], [73, -1486]], w: 22, trees: .3 }, { pts: [[-60, -1326], [-46, -1326]], w: 24, trees: .7 }, { pts: [[189, -1980], [189, -1962]], w: 20, trees: .2 }, // small open plots at Committee Chowk and north 3400
+  { pts: [[555, -3045], [612, -3045]], w: 36, trees: .9 }, // the garden of the hospital at north 4560, right
   { pts: [[658, -3690], [658, -3650]], w: 36, trees: .7 }, { pts: [[907, -3870], [907, -3840]], w: 32, trees: .8 }, // the garden and the yards with trees at north 5300
   { pts: [[1275, -5791], [1424, -5765]], w: 20, trees: .7 }, { pts: [[1620, -5634], [1650, -5634]], w: 36, trees: .1 }, // a row of trees and a pitch at north 7450
 ];
