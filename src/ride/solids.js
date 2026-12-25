@@ -79,6 +79,8 @@ export class World {
     this.ctx = ctx; this.path = path; this.parts = new Map(); this.jobs = []; this.stamp = 1; this.solids = []; this.shapes = new Map(); this.last = new THREE.Vector3(1e9, 0, 0); this.worst = 0;
     // only what stands near a carriageway matters: 4 m squares with the road's lowest and highest level
     const zone = this.zone = new Map(), p = {}; for (let s = 0; s < path.length; s += 3) { path.at(s, p); const w = p.w / 2 + 13; for (let l = -w; l <= w; l += 3) { const k = key(Math.floor((p.x + p.rx * l) / 4), Math.floor((p.z + p.rz * l) / 4)), e = zone.get(k); if (!e) zone.set(k, [p.y, p.y]); else { if (p.y < e[0]) e[0] = p.y; if (p.y > e[1]) e[1] = p.y; } } }
+    // the same in 64 m squares, for pieces spread over kilometres (one mesh with all landmark lamps): their fine squares are millions
+    const wide = this.wide = new Map(); for (const [k, [lo, hi]] of zone) { const a = Math.floor(k / 40000) - 20000 >> 4, b = k % 40000 - 20000 >> 4, q = key(a, b), e = wide.get(q); if (!e) wide.set(q, [lo, hi, a * 64, b * 64]); else { if (lo < e[0]) e[0] = lo; if (hi > e[1]) e[1] = hi; } }
     const hear = g => { for (const c of g.children) this.add(c, true); g.addEventListener('childadded', e => this.add(e.child, true)); g.addEventListener('childremoved', e => this.drop(e.child)); };
     for (const g of ctx.scene.children) if (g.name === 'city') hear(g); ctx.scene.addEventListener('childadded', e => { if (e.child.name === 'city') hear(e.child); });
     const gr = ctx.ground; if (gr) { for (const c of gr.live.values()) if (c.group) this.add(c.group); gr.on('add', c => this.add(c.group)); gr.on('drop', c => this.drop(c.group)); }
@@ -89,7 +91,7 @@ export class World {
   away(j) { const p = this.at; return p ? Math.hypot(j.x - p.x, j.z - p.z) - j.r : 0; }
   drop(root) { root.traverse(o => { this.parts.delete(o); this.jobs = this.jobs.filter(j => j.mesh !== o); }); }
   /** the levels of the road under a piece, so that high floors are skipped at once */
-  levels(j) { let lo = 1e9, hi = -1e9; for (let a = Math.floor((j.x - j.r) / 4); a <= (j.x + j.r) / 4; a++) for (let b = Math.floor((j.z - j.r) / 4); b <= (j.z + j.r) / 4; b++) { const q = this.zone.get(key(a, b)); if (q) { if (q[0] < lo) lo = q[0]; if (q[1] > hi) hi = q[1]; } } j.lo = lo - 1.5; j.hi = hi + 5; }
+  levels(j) { let lo = 1e9, hi = -1e9; if (j.r > 300) { for (const q of this.wide.values()) if (q[2] < j.x + j.r && q[2] + 64 > j.x - j.r && q[3] < j.z + j.r && q[3] + 64 > j.z - j.r) { if (q[0] < lo) lo = q[0]; if (q[1] > hi) hi = q[1]; } } else for (let a = Math.floor((j.x - j.r) / 4); a <= (j.x + j.r) / 4; a++) for (let b = Math.floor((j.z - j.r) / 4); b <= (j.z + j.r) / 4; b++) { const q = this.zone.get(key(a, b)); if (q) { if (q[0] < lo) lo = q[0]; if (q[1] > hi) hi = q[1]; } } j.lo = lo - 1.5; j.hi = hi + 5; }
   /** how much is still waiting close to the rider */
   waiting(R = 60) { let n = 0; for (const j of this.jobs) if (this.away(j) < R) n++; return n; }
   /** sorts shapes into the grid, the nearest first, a little at a time */
