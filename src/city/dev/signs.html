@@ -8,7 +8,7 @@ import { SPOTS } from '../../landmarks/index.js';
 // Letters are stored as distance to their edge, not as colours: they stay sharp when the rider comes close, and one
 // drawing can be shown in any colours. letters = the writing, marks = the second colour (bands, borders, corners; half
 // size). Writing on a mark takes the ground colour. boards = the painted adverts, in full colour.
-const W = 4096, H = 4096, G = 4, SS = 3, SPREAD = 4; // G = free edge round a sign, SPREAD = texels from the edge of a letter to full in or out
+const W = 4096, H = 4096, G = 2, SS = 3, SPREAD = 4; // G = free edge round a sign (its drawing has an empty edge of its own), SPREAD = texels from the edge of a letter to full in or out
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; document.body.append(c); c.style.width = '100vw'; const q = c.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, w, h); return q; };
 const letters = sheet(W, H), marks = sheet(W / 2, H / 2), boards = sheet(2048, 1536), work = [0, 1].map(() => { const c = document.createElement('canvas'); return c.getContext('2d', { willReadFrequently: true }); });
 let g = work[0]; const [A, B] = work;
