@@ -31,10 +31,12 @@ There are two ways. `pickQuality()` in src/core/quality.js chooses (`quality.sho
   measured with empty frames while the game loads, and again when the pause menu opens and when its picture is dark between two views. In a ride a
   shorter gap proves a faster rhythm. Even slow frames with a card and a script that have time left prove a slower one.
 - `goal`: the limit, but sharpness is never given away for more than 60 a second.
-- The beat is chosen in the first 5 seconds of a ride and stays. When pictures are late: first the page leaves out far work
+- The beat is chosen in the first 5 seconds of a ride and stays (in 8 seconds when page and card are in time and something
+  else makes pictures late: that often passes). When pictures are late: first the page leaves out far work
   (`Load`), then a card that is the cause gets a smaller size, if one of them holds the beat, and else every second picture
   is drawn (`beat` 2), evenly. This is never less than 30 a second. The next start begins with the beat of the last ride.
-- 60 is tried again once in a ride: after 60 s in which the page needs less than 10 ms, or 8 s of that after a menu.
+- 60 is tried again once in a ride: after 60 s in which page and card have room for it (20 s when neither of them was the cause,
+  8 s after a menu). A try that fails ends in 2 to 3 seconds.
 - The size changes at most twice between two menus. A sharper size is taken in a menu when it can be. About 40% of the
   card's work does not follow the size (`STAYS`, measured), so 0.8 saves about 20%, not 36%.
 - A new size needs no new canvas: that stopped the ride for 60 to 110 ms. The canvas keeps its room, a corner of it is

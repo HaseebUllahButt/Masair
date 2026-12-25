@@ -57,7 +57,7 @@ async function start() {
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
   progress(20);
   const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.glide(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()), new Load(n => { ctx.load = n; })), room = ctx.room = new Room(() => pace.goal * pace.beat);
-  rhythm.then(ms => pace.rhythm(ms)); if (!test) { pace.beat = Math.min(pace.half, +(localStorage.getItem('pindi-beat') ?? 1)); pace.told = n => localStorage.setItem('pindi-beat', n); } // the beat of the last ride: this one starts evenly
+  rhythm.then(ms => pace.rhythm(ms)); if (!test) { pace.recall(+localStorage.getItem('pindi-beat')); pace.told = n => localStorage.setItem('pindi-beat', n); } // the beat of the last ride: this one starts evenly
   pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9); pace.scale = Math.max(pace.scale, test ? 0 : quality.minScale); post.setScale(pace.scale);
   const fit = () => {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, phoneLike ? 3 : 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
