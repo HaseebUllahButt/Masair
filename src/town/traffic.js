@@ -168,7 +168,7 @@ export class Locals {
       if (this.same(o, q)) { if (!(q.way === o.way && Math.abs(q.bend - o.bend) < .35 && q.a - b.u + b.hl < mine - .2) && this.cuts(c, o, b, q)) return false; } // out of the same street and the same way: they follow each other
       else if (this.meet(c, o, b, q)) return false; } // crossings that lie close together
     for (const b of this.cars) if (b !== c) {
-      for (const q of b.zones) if (!q.held && q.way === o.way && q.b > b.u && this.same(o, q)) { const his = q.a - b.u - b.hl; if (his < mine - .01 || Math.abs(his - mine) <= .01 && b.id < c.id) { o.ready = false; return false; } } // the row keeps its order
+      for (const q of b.zones) if (!q.held && q.way === o.way && q.b > b.u && this.same(o, q)) { const his = q.a - b.u - b.hl, first = q.nodes[0] === o.nodes[0] ? his < mine - .01 || Math.abs(his - mine) <= .01 && b.id < c.id : (b.x - c.x) * c.ch + (b.z - c.z) * c.sh > 1; if (first) { o.ready = false; return false; } } // the row keeps its order
       const k = b.ask; if (k && !k.held && k.ready && k.way !== o.way && k.since < o.since && this.same(o, k) && this.cuts(c, o, b, k)) return false; } // first come, first served
     if (o.road < 0 || this.gap(c, o)) return true; o.ready = false; return false;
   }
