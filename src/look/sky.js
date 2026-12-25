@@ -3,6 +3,7 @@
 // drawn live and stays sharp. A small second painting lights the scene.
 import * as THREE from 'three';
 import { shared } from './shared.js';
+import { direct, GLOW_GLSL } from './film.js';
 import { P, sunDir, moonDir, glslColor, glslVec, HAZE_GLSL } from './palette.js';
 
 const FULL = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
@@ -124,7 +125,7 @@ export function createSky(renderer, scene, quality, time, first) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false, uniforms: { tSky: { value: skies.golden.rt?.texture ?? null }, tNight: { value: skies.night.rt?.texture ?? null }, time, night: shared.night },
     vertexShader: /* glsl */`varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1.0 ); gl_Position = p.xyww; }`,
-    fragmentShader: /* glsl */`precision highp float; uniform sampler2D tSky, tNight; uniform float time; varying vec3 vD; ${PACK} ${HAZE_GLSL}
+    fragmentShader: /* glsl */`precision highp float; uniform sampler2D tSky, tNight; uniform float time; varying vec3 vD; ${PACK} ${HAZE_GLSL} ${direct.on ? GLOW_GLSL : ''}
       void main() { vec3 d = normalize( vD ); 
         // the clouds drift: two looks at the painting, each carried along by the wind and faded out before it stretches
         vec3 c = vec3( 0.0 ); float ph = time / 70.0; vec2 q0 = d.xz / ( max( d.y, 0.0 ) + 0.16 );
@@ -139,6 +140,7 @@ export function createSky(renderer, scene, quality, time, first) {
         if ( night > 0.0 ) { vec3 m = ${glslVec(moonDir)}; float b = acos( clamp( dot( d, m ), -1.0, 1.0 ) ); vec2 u = vec2( dot( d, normalize( cross( vec3( 0.0, 1.0, 0.0 ), m ) ) ), d.y - m.y ) / 0.0175; float sea = sin( u.x * 3.1 + 1.0 ) * sin( u.y * 2.6 + u.x * 1.7 + 0.4 );
           c = mix( c, vec3( 0.92, 0.96, 1.0 ) * ( 2.3 - 0.75 * smoothstep( 0.1, 0.7, sea ) ), ( 1.0 - smoothstep( 0.0165, 0.0180, b ) ) * night ); }
         if ( d.y < 0.0 ) c = mix( c, hazeColor( d ), smoothstep( 0.0, -0.02, d.y ) );
+        ${direct.on ? 'c += sunGlow( d, 150.0, 0.8 ) + vec3( 1.0, 0.70, 0.40 ) * ( 2.0 * exp( - a * 30.0 ) + 0.22 * exp( - a * 7.0 ) ) * ( 1.0 - night );' : ''}
         gl_FragColor = vec4( c, 1.0 ); }`,
   }));
   dome.frustumCulled = false; dome.renderOrder = 1000; dome.name = 'sky'; dome.matrixAutoUpdate = false; dome.castShadow = false; dome.layers.enableAll();
@@ -148,6 +150,8 @@ export function createSky(renderer, scene, quality, time, first) {
     dome, ready: id => skies[id].n >= strips,
     /** paints a little more of a sky that will be needed; true when it is finished */
     prepare(id, count = 1) { if (skies[id].n >= strips) return true; strip(id, count); U.tSky.value = skies.golden.rt?.texture ?? null; U.tNight.value = skies.night.rt?.texture ?? null; return skies[id].n >= strips; },
+    /** a phone keeps only the sky it shows: the other one is 8 MB and is painted again in under a second */
+    keep(id) { const o = skies[id === 'night' ? 'golden' : 'night']; if (!o.rt) return; o.rt.dispose(); o.rt = null; o.n = 0; o.mat?.dispose(); o.mat = null; (id === 'night' ? U.tSky : U.tNight).value = null; },
     /** f = 0 golden, 1 night: the light from the sky sinks, changes and comes back */
     fade(f) { const id = f > 0.5 ? 'night' : 'golden', e = Math.abs(f * 2 - 1); if (id !== now) { now = id; scene.environment = envs[id]; } scene.environmentIntensity = POWER[id] * (0.5 + 0.5 * e); },
   };

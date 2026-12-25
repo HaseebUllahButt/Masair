@@ -37,7 +37,7 @@ export function createVisit(ctx, { ride, route, rig, stops, surface }) {
     /** is the rider asking for a stop? open = the road is there to ride */
     look(dt, playing) {
       cool -= dt; if (!playing) return; T += dt; if (now) { if (phase === 'rest' && T > 1.4 && !now.said) { now.said = true; say(now.s); } return; } if (cool > 0) return; if (left && left.distanceTo(ride.pos) > 60) left = null; const o = route.side(ride.s); if (o.dir !== 'south') return; stillness = 0; void stillness;
-      for (const s of stops) if (Math.abs(o.s - s.bay) < 30 && ride.lat < -ride.road.w / 2 + 3.6 && ride.v < 5 && ride.throttle < .1) { if (s.far) arrive(s); else begin(s); return; }
+      for (const s of stops) if (Math.abs(o.s - s.bay) < 30 && ride.lat < -ride.road.w / 2 + 3.6 && ride.v < 5 && ride.throttle < .1 && !(ride.dir < 0) && !ride.loose) { if (s.far) arrive(s); else begin(s); return; }
     },
     /** the eye leaves the saddle and walks to the wall */
     camera(camera, dt, time) {

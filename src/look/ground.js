@@ -21,11 +21,34 @@ const AO = /* glsl */`
   reflectedLight.indirectSpecular *= smoothstep( 0.10, 0.85, vSky ) * 0.85 + 0.15;
   reflectedLight.directDiffuse *= mix( 1.25, 2.5, smoothstep( 0.3, 0.9, inverseTransformDirection( normal, viewMatrix ).y ) ); // a low sun still warms the ground, as the eye remembers it`;
 
+// The tiled walls of the Committee Chowk underpass, drawn from the number of each tile: p = metres along the road,
+// metres above it. Sizes and colours are read from Street View pictures of August 2026, not measured.
+// Where a tile gets smaller than a pixel the mean colour of its row takes over, so the wall never flickers.
+const TILES = /* glsl */`
+      float tileH( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+      const vec3 T_CREAM = vec3( 0.62, 0.55, 0.42 ), T_WHITE = vec3( 0.69, 0.64, 0.54 ), T_SAND = vec3( 0.48, 0.32, 0.17 ), T_BROWN = vec3( 0.156, 0.102, 0.065 ), T_BLACK = vec3( 0.024, 0.023, 0.025 ), T_BLUE = vec3( 0.014, 0.018, 0.030 ), T_CLAY = vec3( 0.39, 0.125, 0.045 ), T_GREY = vec3( 0.26, 0.25, 0.24 );
+      vec3 tiles( vec2 p, vec2 px, out float sheen ) {
+        vec2 size, id, q, aa; vec3 c, mean; float r, up = clamp( ( p.y - 1.35 ) / 3.0, 0.0, 1.0 ), bay = mod( p.x, 24.0 ); sheen = 0.45;
+        if ( p.y < 1.35 ) { size = vec2( 0.45 ); id = floor( p / size ); r = tileH( id ); c = r < 0.46 ? T_WHITE : r < 0.68 ? T_SAND : r < 0.84 ? T_BROWN : T_BLACK; mean = T_WHITE * 0.46 + T_SAND * 0.22 + T_BROWN * 0.16 + T_BLACK * 0.16; }
+        else if ( bay < 10.0 ) { size = vec2( 0.30, 0.20 ); id = floor( p / size ); float k = mod( id.x + 2.0 * mod( id.y, 2.0 ), 4.0 ); c = k < 1.0 ? T_BLACK : k < 2.0 ? T_SAND : k < 3.0 ? T_GREY : T_BROWN; if ( tileH( id + 31.0 ) < 0.18 ) c = T_CREAM; mean = ( T_BLACK + T_SAND + T_GREY + T_BROWN ) * 0.205 + T_CREAM * 0.18;
+          vec2 e = abs( p - vec2( p.x - bay + 5.0, 2.55 ) ); if ( e.x < 2.0 && e.y < 0.6 ) { // the green panel with its sunk pattern
+            float edge = max( e.x - 1.88, e.y - 0.48 ); vec2 g = fract( vec2( p.x - bay - 3.0, p.y - 1.95 ) / vec2( 1.333, 1.2 ) ) - 0.5; float o = abs( length( g ) - 0.30 ), x = min( abs( g.x ), abs( g.y ) ), w = max( px.x, px.y ); sheen = 0.7;
+            return mix( vec3( 0.040, 0.066, 0.058 ), vec3( 0.085, 0.135, 0.115 ), edge > 0.0 ? 1.0 : ( 1.0 - smoothstep( 0.05, 0.08 + w, min( o, x + 0.02 ) ) ) * ( 1.0 - smoothstep( 0.1, 0.5, w ) * 0.6 ) ); } }
+        else { size = vec2( 0.15 ); id = floor( p / size ); r = tileH( id );
+          // dark at the foot, a loose mix of clay, grey and black half way, cream at the top
+          vec3 w = vec3( 1.0 - smoothstep( 0.02, 0.62, up ) * 0.92, 0.42 * smoothstep( 0.05, 0.30, up ) * ( 1.0 - smoothstep( 0.45, 0.95, up ) * 0.8 ), 0.16 * smoothstep( 0.1, 0.4, up ) ); w.y = min( w.y, ( 1.0 - w.x ) * 0.6 ); w.z = min( w.z, ( 1.0 - w.x ) * 0.3 );
+          c = r < w.x ? T_BLUE : r < w.x + w.y ? T_CLAY : r < w.x + w.y + w.z ? T_GREY : T_CREAM; mean = T_BLUE * w.x + T_CLAY * w.y + T_GREY * w.z + T_CREAM * ( 1.0 - w.x - w.y - w.z ); }
+        c *= 0.86 + 0.28 * tileH( id + 7.0 ); aa = px / size; q = abs( fract( p / size ) - 0.5 );
+        float line = max( smoothstep( 0.5 - 0.012 / size.x - aa.x, 0.5 - 0.006 / size.x, q.x ), smoothstep( 0.5 - 0.012 / size.y - aa.y, 0.5 - 0.006 / size.y, q.y ) ) * ( 1.0 - smoothstep( 0.25, 0.7, max( aa.x, aa.y ) ) );
+        return mix( mix( c, vec3( 0.20, 0.18, 0.15 ), line * 0.8 ), mean, smoothstep( 0.45, 1.1, max( aa.x, aa.y ) ) );
+      }`;
+
 export async function groundMaterials(ctx) {
-  const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [2, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
+  const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
   const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
   const [asp, aspN, wear, lay, layN] = await Promise.all([tex(path('asphalt'), true, an), tex(path('asphalt_nr'), false, an), tex(path('wear'), false, an), stack(['lay0', 'lay1', 'lay2', 'lay3'].map(path), sz, true, an), stack(['lay0_nr', 'lay1_nr', 'lay2_nr', 'lay3_nr'].map(path), sz, false, an)]);
 
+  const lite = false; // to try on phones: one look at the asphalt. Not looked at yet
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
   road.onBeforeCompile = s => {
     Object.assign(s.uniforms, { tA: { value: asp }, tN: { value: aspN }, tW: { value: wear } });
@@ -40,8 +63,9 @@ export async function groundMaterials(ctx) {
         vec2 dl = vec2( fwidth( lat ), fwidth( along ) );
         // two looks at the same texture, turned and scaled, mixed by a slow stain map: no visible tiling
         vec4 w0 = texture2D( tW, vXZ / 32.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 71.0 + 0.37 );
+${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.12, w1.b ), n = texture2D( tN, u1 ).rgb;' : `
         vec2 u1 = vXZ / 2.6, u2 = mat2( 0.82, 0.57, -0.57, 0.82 ) * vXZ / 4.7 + 0.21; float k = smoothstep( 0.35, 0.65, w1.b );
-        vec3 a = mix( texture2D( tA, u1 ).rgb, texture2D( tA, u2 ).rgb, k ), n = mix( texture2D( tN, u1 ).rgb, texture2D( tN, u2 ).rgb, k );
+        vec3 a = mix( texture2D( tA, u1 ).rgb, texture2D( tA, u2 ).rgb, k ), n = mix( texture2D( tN, u1 ).rgb, texture2D( tN, u2 ).rgb, k );`}
         float bay = route * max(0., hw * 2. - 10.2);
         float lw = ( hw * 2.0 - bay - 0.5 ) / max( lanes, 1.0 ), lp = ( lat + hw - bay - 0.25 ) / lw, lc = abs( fract( lp ) - 0.5 ) * lw; // distance from the lane's middle
         float track = exp( - pow( ( lc - 0.78 ) / 0.34, 2.0 ) ) * ( 0.55 + 0.45 * w1.b ); // tyres polish two strips in each lane
@@ -82,9 +106,9 @@ export async function groundMaterials(ctx) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0; vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
-      const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 );`)
+      const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 ); ${TILES}`)
       .replace('#include <map_fragment>', /* glsl */`
-        int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
+        int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); bool tiled = la == 40; if ( tiled ) la = lb = 0; vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
         vec4 w0 = texture2D( tW, vXZ / 27.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 83.0 + 0.2 );
         vec3 ca = texture( tL, vec3( ua, float( la ) ) ).rgb, na = texture( tLN, vec3( ua, float( la ) ) ).rgb;
         if ( la != lb && vMix.x > 0.004 ) { vec3 cb = texture( tL, vec3( ub, float( lb ) ) ).rgb, nb = texture( tLN, vec3( ub, float( lb ) ) ).rgb;
@@ -93,6 +117,7 @@ export async function groundMaterials(ctx) {
         if ( vMix.y > 0.8 ) { // painted kerb: black and yellow blocks, chipped
           float f = fract( vU.x / 2.0 ), aa = fwidth( vU.x ) * 0.5; float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
           vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), 0.86 * chip + 0.10 ); }
+        if ( tiled ) { float sheen; ca = tiles( vU, fwidth( vU ), sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( 0.5, 0.5, sheen ); }
         // dirt gathers low on walls and in patches everywhere
         ca *= 1.0 - 0.22 * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;`)
       .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ); else if ( vMix.y > 0.02 && vMix.y < 0.25 ) totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.62, 0.47, 0.30 ) * vMix.y / 0.18 * ( 0.75 + 0.25 * cos( vU.x * 1.047 ) );`)

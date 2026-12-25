@@ -6,16 +6,23 @@ const LEVELS = [
   { name: 'high', msaa: 0, shadow: 2048, shadowNear: 34, shadowFar: 190, shadowFarSize: 2048, glow: true, maxPixels: 2.1e6, traffic: 14, mirrors: true, view: 900, detail: 2, shafts: 14, minScale: 0.8 },
   { name: 'ultra', msaa: 4, shadow: 3072, shadowNear: 40, shadowFar: 240, shadowFarSize: 3072, glow: true, maxPixels: 4.2e6, traffic: 18, scale: 1, mirrors: true, view: 1200, detail: 3, shafts: 20, minScale: 0.8 },
 ];
+/** a hand-held screen: it gets fewer dots and no mirrors. ?phone=0 or 1 for tests */
+export function isPhone() { const p = new URLSearchParams(location.search).get('phone'); return p != null ? p === '1' : typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches; }
+const asked = () => new URLSearchParams(location.search).get('q') ?? localStorage.getItem('pindi-quality');
+/** The canvas must know at its birth if it smooths edges, before the graphics card is known. Only the fine levels do it in another way. ?way=long or short for tests */
+export function smoothEdges() { const w = new URLSearchParams(location.search).get('way'); return w ? w === 'short' : isPhone() || !/high|ultra/.test(asked()); }
 export function pickQuality(gl) {
-  const q = new URLSearchParams(location.search).get('q') ?? localStorage.getItem('pindi-quality');
+  const q = asked();
   let level = LEVELS.findIndex(l => l.name === q);
   if (level < 0) {
     const e = gl.getExtension('WEBGL_debug_renderer_info'), name = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '';
     const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820);
     level = phone ? (/Adreno\D*(6[4-9]\d|7[2-9]\d|8\d\d)|Apple/i.test(name) && !losses() ? 1 : 0) : /RTX|Radeon (RX|Pro)|Apple M|GTX 1[06]/i.test(name) ? 3 : /Arc|GTX|Radeon/i.test(name) ? 2 : /SwiftShader|llvmpipe|HD Graphics [2-5]/i.test(name) ? 0 : 1;
   }
-  const phoneNow = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches; // a phone starts with a lighter drawing and earns a finer one
-  return { ...LEVELS[level], level, auto: !q, scale: LEVELS[level].scale ?? 0.9, ...(phoneNow ? { maxPixels: Math.min(LEVELS[level].maxPixels, 0.95e6), minScale: 0.72, msaa: 0, mirrors: false } : {}) };
+  const L = { ...LEVELS[level], level, auto: !q }; L.scale ??= 0.9;
+  if (isPhone()) Object.assign(L, { maxPixels: level ? 1.4e6 : 1.05e6, scale: 0.9, minScale: 0.72, msaa: 0, mirrors: false, glow: false, shafts: 0 });
+  const w = new URLSearchParams(location.search).get('way'); L.short = w ? w === 'short' : isPhone() || level < 2; if (L.short) Object.assign(L, { glow: false, shafts: 0 }); // one pass, straight to the screen: Direct in look/post.js
+  return L;
 }
 export const levelNames = LEVELS.map(l => l.name);
 

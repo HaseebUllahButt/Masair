@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { createCtx } from './core/ctx.js';
 import { buildRoute } from './core/route.js';
 import { createGround } from './core/chunks.js';
-import { Pace, Gauge } from './core/quality.js';
+import { Pace, Gauge, isPhone } from './core/quality.js';
 import { loadCity, loadModels, loadMetro } from './core/optional.js';
-import { Post } from './look/post.js';
+import { Post, Direct } from './look/post.js';
+import { direct } from './look/film.js';
 import { Ride, autopilot } from './ride/ride.js';
 import { RideRig } from './ride/camera.js';
 import { createHud } from './ride/hud.js';
@@ -15,7 +16,7 @@ import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-const test = q.has('shot') || q.has('bench') || q.has('auto');
+const phoneLike = isPhone(), test = q.has('shot') || q.has('bench') || q.has('auto');
 
 async function start() {
   const canvas = $('view'), report = q.has('report') ? (await import('./core/report.js')).createReport(canvas) : null, ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
@@ -46,13 +47,13 @@ async function start() {
   const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => { window.rideLoad.fail(); console.error('hills',e); });
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
   progress(20);
-  const post = ctx.post = new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()));
+  const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()));
   pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9); pace.scale = post.scale = Math.max(pace.scale, test ? 0 : quality.minScale);
   const fit = () => {
-    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
-    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;
+    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, phoneLike ? 3 : 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
+    if (!direct.on) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); } camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;
   };
-  addEventListener('resize', fit); fit();
+  addEventListener('resize', fit); fit(); document.addEventListener('visibilitychange', () => post.sleep(document.hidden)); // the big pictures are not kept while nobody looks
 
   // ---- the rider ----
   const saved = test || q.has('s') ? null : savedPlace(), s0 = saved ? saved.s : q.has('s') ? route.toLoop(q.get('dir') ?? 'north', +q.get('s')) : route.toLoop('north', 160);
@@ -165,13 +166,13 @@ async function start() {
   let ui = null, last = performance.now();
 
   // the slow change between golden and night: sky, sun or moon, film
-  let lit = -1; const daylight = () => { const f = ctx.time.fade; if (f === lit) return; if ((f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; };
+  let lit = -1; const daylight = () => { const f = ctx.time.fade; if (f === lit) return; if ((f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; if (phoneLike && (f === 0 || f === 1)) ctx.sky.keep(f ? 'night' : 'golden'); };
   function frame(dt, moving) {
     ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); const s = rig.render(); ui?.update(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || ui?.menu.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
     if (window.__ready) line?.update(ride.pos, o => {
       register(o); traffic?.crash.world.add(o); cullMetro();
     });
-    if (tickN++ % 10 === 0) cullMetro(); if (!test && tickN > 90 && tickN % 5 === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', 1); // the other sky is painted bit by bit, ready for the N key
+    if (tickN++ % 10 === 0) cullMetro(); if (!test && !phoneLike && tickN > 90 && tickN % 5 === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', 1); // the other sky is painted bit by bit, ready for the N key
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
     if (choosing) checkStart();
@@ -205,6 +206,7 @@ async function start() {
   let lifeAcc = 0; const idle = { steer: 0, throttle: 0, brake: 0.2 };
   window.__ready = true;
   renderer.setAnimationLoop(keep.guard(now => {
+    if (phoneLike && now - last < 9.5) return; // a phone with a 120 Hz screen: 60 pictures a second are smooth and keep it cool
     const w0 = performance.now(), ms = now - last; last = now; const dt = Math.min(ms / 1000, 0.1);
     const inp = rider ? () => rider.input() : bench ? () => autopilot(ride, speed, leftLane) : ui.playing ? ui.read(dt) : idle;
     if (ui.playing) rig.step(dt, inp, d => traffic?.step?.(d, ride)); else rig.pause(); if (ui.menu.open === 'start') { lifeAcc = Math.min(lifeAcc + dt, 0.1); while (lifeAcc >= 1 / 120) { traffic?.step?.(1 / 120, ride); lifeAcc -= 1 / 120; } } // the street lives behind the start screen

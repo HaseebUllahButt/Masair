@@ -1,7 +1,8 @@
 // The one object every part of the game shares.
 import * as THREE from 'three';
 import { loadMap } from './maps.js';
-import { pickQuality } from './quality.js';
+import { pickQuality, smoothEdges } from './quality.js';
+import { drawDirect } from '../look/film.js';
 import { patchShaders } from '../look/chunks.js';
 import { createSky } from '../look/sky.js';
 import { Sun, DYNAMIC_LAYER, SHADOW_ONLY } from '../look/sun.js';
@@ -9,11 +10,10 @@ import { P } from '../look/palette.js';
 import { TimeOfDay, Pools } from '../look/time.js';
 
 export async function createCtx(canvas) {
-  patchShaders();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, alpha: false });
-  const quality = pickQuality(renderer.getContext());
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: smoothEdges(), powerPreference: 'high-performance', stencil: false, alpha: false });
+  const quality = pickQuality(renderer.getContext()); patchShaders(!quality.level); if (quality.short) drawDirect(); // before any material is made
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.info.autoReset = false;
+  renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; /* our own film step makes the screen colours; with any other value compileAsync prepares shaders that no picture uses */ renderer.info.autoReset = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.1, 2600);
   camera.layers.enable(DYNAMIC_LAYER);
   scene.fog = new THREE.FogExp2(P.fogAway, P.fogDensity); // the real haze lives in look/chunks.js

@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { Shafts } from './shafts.js';
 import { Gloss } from './gloss.js';
+import { FILM_GLSL } from './film.js';
+import { shared } from './shared.js';
 
 const VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
 const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float; varying vec2 vUv;\n' + frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
@@ -45,10 +47,7 @@ export class Post {
         gl_FragColor = vec4( textureLod( t, vUv + ( hz ? vec2( 0.0, off * st ) : vec2( off * st, 0.0 ) ), 0.0 ).rgb, 1.0 ); }`, { t: u(null), px: u(new THREE.Vector2()) });
     this.final = mat(/* glsl */`uniform sampler2D t, tGlow, tRays; uniform vec2 px, lim, rpx; uniform float glow, sharp, fade, time, aspect, dark;
       vec3 at( vec2 o ) { return textureLod( t, min( vUv * lim + o * px, lim - px * 0.5 ), 0.0 ).rgb; }
-      vec3 film( vec3 c ) { // ACES film curve (Hill fit): the deep, warm contrast of the Godot picture
-        c = mat3( 0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777 ) * c;
-        c = ( c * ( c + 0.0245786 ) - 0.000090537 ) / ( c * ( 0.983729 * c + 0.4329510 ) + 0.238081 );
-        return clamp( mat3( 1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602 ) * c, 0.0, 1.0 ); }
+      ${FILM_GLSL}
       float hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
       void main() {
         vec3 c = at( vec2( 0.0 ) );
@@ -59,15 +58,7 @@ export class Post {
         }
         if ( rpx.x > 0.0 ) c += ( textureLod( tRays, vUv + rpx * vec2( -1.0 ), 0.0 ).rgb + textureLod( tRays, vUv + rpx * vec2( 1.0, -1.0 ), 0.0 ).rgb + textureLod( tRays, vUv + rpx * vec2( -1.0, 1.0 ), 0.0 ).rgb + textureLod( tRays, vUv + rpx, 0.0 ).rgb ) * 0.25;
         c += texture2D( tGlow, vUv ).rgb * glow;
-        c = film( c * mix( 1.25, 1.65, dark ) );
-        c = mix( c / 12.92 * 12.92 * 12.92, 1.055 * pow( max( c, 0.0 ), vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) );
-        // grade: shade is lifted towards a cool blue-grey and never reaches black; lights lean to cream
-        float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-        float toe = 1.0 - smoothstep( 0.0, 0.34, l ); c += vec3( 0.040, 0.046, 0.056 ) * toe * toe;
-        c *= mix( vec3( 0.975, 0.995, 1.025 ), vec3( 1.035, 1.0, 0.945 ), smoothstep( 0.08, 0.62, l ) );
-        c = mix( vec3( l ), c, 1.10 );
-        c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.24 );
-        vec2 p = ( vUv - 0.5 ) * vec2( 1.0, 0.82 ); c *= 1.0 - 0.07 * smoothstep( 0.5, 1.08, length( p ) * 2.0 );
+        c = film( c * mix( 1.25, 1.65, dark ) ) * corners( vUv );
         c += ( hash( gl_FragCoord.xy + time ) - 0.5 ) / 200.0;
         gl_FragColor = vec4( c * fade, 1.0 ); }`, { t: u(null), tGlow: u(null), tRays: u(null), rpx: u(new THREE.Vector2()), px: u(new THREE.Vector2()), lim: u(new THREE.Vector2(1, 1)), glow: u(0.55), sharp: u(0.3), fade: u(1), time: u(0), aspect: u(1.7), dark: u(0) });
   }
@@ -80,6 +71,8 @@ export class Post {
     this.rays2?.setSize(Math.max(8, this.w >> 2), Math.max(8, this.h >> 2)); this.rays?.setSize(Math.max(8, this.w >> 2), Math.max(8, this.h >> 2));
   }
   setScale(s) { this.scale = s; if (this.full) this.resize(...this.full, this.main.samples); }
+  /** gives the memory of the big pictures back while the page is hidden; three.js makes them again at the next frame */
+  sleep(on) { if (on) for (const t of [this.main, this.ldr, this.rays, this.rays2, ...this.mips]) t?.dispose(); }
   pass(m, target) { this.quad.material = m; this.r.setRenderTarget(target); this.r.render(this.quad, this.cam); }
   render(scene, camera) {
     const r = this.r, ac = r.autoClear;
@@ -100,5 +93,25 @@ export class Post {
     if (this.main.samples > 0) this.pass(this.final, null);
     else { this.pass(this.final, this.ldr); this.edges.uniforms.t.value = this.ldr.texture; this.edges.uniforms.px.value.set(1 / this.w, 1 / this.h); this.pass(this.edges, null); } r.autoClear = ac; r.shadowMap.enabled = sm;
     return info;
+  }
+}
+
+/**
+ * The short way for phones: one pass, straight to the screen. Their graphics chips paint the picture in small
+ * tiles and are slow at putting whole pictures away and reading them back, so there is no second picture here.
+ * Edges are smoothed by the chip itself, the materials finish their own colours (film.js), and the browser
+ * enlarges the canvas smoothly. The canvas itself changes size when frames are late.
+ */
+export class Direct {
+  constructor(renderer, quality) { this.r = renderer; this.q = quality; this.scale = 1; this.night = 0; this.final = { uniforms: { fade: shared.veil } }; this.w = this.h = this.vw = this.vh = 8; }
+  resize(w, h) {
+    this.full = [w, h]; const a = Math.max(8, Math.round(w * this.scale)), b = Math.max(8, Math.round(h * this.scale)); if (a === this.w && b === this.h) return;
+    this.w = this.vw = a; this.h = this.vh = b; this.r.setPixelRatio(1); this.r.setSize(a, b, false);
+  }
+  setScale(s) { this.scale = s; if (this.full) this.resize(...this.full); }
+  sleep(on) { if (on) { this.w = this.h = 0; this.r.setSize(8, 8, false); } else if (this.full) this.resize(...this.full); }
+  render(scene, camera) {
+    const r = this.r, L = shared.lens.value; L.set(1 / this.w, 1 / this.h, 1.25 + 0.4 * this.night, 1); r.setRenderTarget(null); r.render(scene, camera); L.w = 0;
+    return { calls: r.info.render.calls, triangles: r.info.render.triangles };
   }
 }

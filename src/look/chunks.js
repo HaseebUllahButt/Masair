@@ -3,19 +3,20 @@
 import { ShaderChunk } from 'three';
 import { P, HAZE_GLSL } from './palette.js';
 import { shareUniforms } from './shared.js';
+import { GLOW_GLSL } from './film.js';
 
 let done = false;
-export function patchShaders() {
+export function patchShaders(light = false) {
   if (done) return; done = true; shareUniforms();
 
   // --- haze: thin near, deeper with distance, warm towards the sun and blue away from it ---
   ShaderChunk.fog_pars_vertex = `#ifdef USE_FOG\n varying vec3 vHaze;\n#endif`;
   ShaderChunk.fog_vertex = `#ifdef USE_FOG\n vHaze = mvPosition.xyz * mat3( viewMatrix );\n#endif`;
-  ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity;\n varying vec3 vHaze;\n ${HAZE_GLSL}\n#endif`;
+  ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity;\n varying vec3 vHaze;\n ${HAZE_GLSL}\n${light ? GLOW_GLSL : ''}\n#endif`;
   ShaderChunk.fog_fragment = /* glsl */`#ifdef USE_FOG
     float hazeD = length( vHaze ); vec3 hazeV = vHaze / max( hazeD, 1e-4 );
     float hazeF = 1.0 - exp( - pow( hazeD * ${P.fogDensity.toFixed(6)}, ${P.fogPower.toFixed(3)} ) );
-    gl_FragColor.rgb = mix( gl_FragColor.rgb, hazeColor( hazeV ), hazeF * 0.92 );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, hazeColor( hazeV ), hazeF * 0.92 );${light ? '\n gl_FragColor.rgb += sunGlow( hazeV, hazeD, 0.62 );' : ''}
   #endif`;
 
   // --- sun shadow: a sharp map round the rider (light 0) and a wide one behind it (light 1) ---
@@ -37,7 +38,7 @@ export function patchShaders() {
         if ( wa > 0.0 && a.z < 1.0 ) {
           // the low sun stretches this map's rows along the road: two looks, a row apart, keep long edges straight
           vec2 z = directionalLightShadows[ 0 ].shadowMapSize; vec3 o = vec3( 0.0, 1.1 / z.y, 0.0 );
-          s = mix( s, 0.5 * ( tent3( directionalShadowMap[ 0 ], a - o, z ) + tent3( directionalShadowMap[ 0 ], a + o, z ) ), wa ); }
+          s = mix( s, ${light ? 'tent3( directionalShadowMap[ 0 ], a, z )' : '0.5 * ( tent3( directionalShadowMap[ 0 ], a - o, z ) + tent3( directionalShadowMap[ 0 ], a + o, z ) )'}, wa ); }
         return s;
       }
     #endif
