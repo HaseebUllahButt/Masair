@@ -1,6 +1,6 @@
 import { approach, filter, gain, modulate, noiseLoop } from './nodes.js';
 
-export const ZONES = ['city', 'climb', 'murree', 'lookout'];
+export const ZONES = ['city', 'climb', 'murree', 'lookout', 'lake'];
 
 function noiseBand(context, output, noise, { low, high, level, offset, gust }) {
   const volume = gain(context, output, level);
@@ -184,6 +184,18 @@ export function makeAmbience(context, output, noise, random) {
   noiseBand(context, buses.lookout, noise, { low: 65, high: 530, level: 0.26, offset: 1.8, gust: 0.23 });
   noiseBand(context, buses.lookout, noise, { low: 440, high: 1550, level: 0.10, offset: 5.9, gust: 0.39 });
 
+  // the lake: a low wide hush, small waves on stone that come and go, reeds in the wind
+  noiseBand(context, buses.lake, noise, { low: 60, high: 420, level: 0.20, offset: 2.2, gust: 0.09 });
+  noiseBand(context, buses.lake, noise, { low: 1900, high: 5200, level: 0.016, offset: 4.6, gust: 0.13 });
+  [[640, 0.21, 0.052, -0.45, 1.1], [980, 0.34, 0.034, 0.40, 3.4], [420, 0.13, 0.060, 0.1, 5.7]].forEach(([hz, slow, level, side, offset]) => {
+    const wave = gain(context, panTo(context, buses.lake, side), level * 0.55);
+    const band = filter(context, wave, 'bandpass', hz, 1.3);
+    noiseLoop(context, band, noise, offset);
+    modulate(context, wave.gain, slow, level * 0.5);
+    modulate(context, wave.gain, slow * 2.7, level * 0.24);
+    modulate(context, band.frequency, slow * 1.9, hz * 0.22);
+  });
+
   const cityCalls = [(c, o, at, r) => birds(c, o, at, r, true), crow, rickshaw, (c, o, at, r) => birds(c, o, at, r), farHorn, (c, o, at, r) => birds(c, o, at, r, true)];
   let cityCall = 0;
   let current;
@@ -208,7 +220,7 @@ export function makeAmbience(context, output, noise, random) {
       bells(context, bus, at, random);
       next = at + 15 + random() * 14;
     } else {
-      const distant = current === 'lookout';
+      const distant = current === 'lookout' || current === 'lake' && random() < 0.6;
       birds(context, bus, at, random, distant);
       next = at + (distant ? 9 : 3.1) + random() * (distant ? 9 : 3);
     }

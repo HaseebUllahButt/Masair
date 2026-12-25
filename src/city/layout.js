@@ -7,7 +7,7 @@ import { split, fit, metroSpaces } from './plots.js';
 import { prep } from './building.js';
 import { ROUTE, SIDE } from './roads.js';
 import { findLandmarks } from './places.js';
-import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS } from '../look/lake/plan.js';
+import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
 
 export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem', 'banyan'];
 // at size 1: trunk radius, crown radius, height where the crown starts, full height
@@ -83,6 +83,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
 
   // ---- the two stops at the lake: all that stands there claims its place first
   const clash = []; for (const s of lakeStops) { const box = (u0, u1, v0, v1) => { const [x, z] = s.at(0, 0); return rect(x, z, s.fx, s.fz, u0, u1, v0, v1); }; for (const b of BOXES[s.id]) { const poly = box(...b.slice(1, 5)), hit = claims.hit(poly, s.top + b[5], s.top + b[6]); if (hit) clash.push([s.id, b[0], hit.tag, hit.own]); claims.add(poly, s.top + b[5], s.top + b[6], 'lake ' + b[0], 'lake' + s.id); } const [u, v] = TREE_AT[s.id]; claims.add(box(u - 6.6, u + 6.6, v - 4.6, v + 6.4), s.top + 4.2, s.top + 10, 'crown', 'lake tree'); claims.add(box(s.wall.from, s.wall.to, -s.wall.deep, 0), s.top - 3, s.top + .01, 'lake floor', 'lake' + s.id); }
+  for (const s of lakeStops) { const p = route.south.at(s.bay - SIGN.before), k = p.w / 2 + SIGN.off, x = p.x - p.rx * k, z = p.z - p.rz * k; claims.add(rect(x, z, p.rx, p.rz, -1.35, 1.35, -.6, .6), land(x, z) - .5, land(x, z) + 3.2, 'lake sign', 'lake sign' + s.id); claims.add(rect(x - p.dx * 16, z - p.dz * 16, p.rx, p.rz, -2, 2, -16, 16), land(x, z) + .3, land(x, z) + 6, 'sign view', 'lake sign' + s.id); }
   if (clash.length) console.error('lake stop: things meet', JSON.stringify(clash));
 
   // ---- helpers for everything loose

@@ -37,7 +37,7 @@ export const BOXES = {
     ...PILLARS.west.map((u, i) => ['pillar' + i, u - .3, u + .3, -.62, -.02, 0, 1.3]),
     ['bench', 4.1, 6.0, -2.35, -1.7, 0, .95], ['stall', 12.0, 15.2, -6.6, -1.2, 0, 2.7], ['planter', 7.3, 9.3, -6.0, -4.0, 0, .45],
     ['lamp', 17.6, 18.0, -1.5, -1.1, 0, 3.4], ['steps', 9, 11, -.62, .95, -1, .02], ['jetty', 9, 11, .95, 14.4, -3.5, -.9], ['jetty head', 7.2, 12.8, 14.4, 17.6, -3.5, -.9],
-    ['pots', 6.6, 8.2, -1.2, -.72, 0, .7], ['bin', 16.4, 16.9, -7.0, -6.5, 0, 1.0],
+    ['bin', 16.4, 16.9, -7.0, -6.5, 0, 1.0],
   ],
   park: [
     ...PILLARS.park.map((u, i) => ['pillar' + i, u - .3, u + .3, -.62, -.02, 0, 1.35]),
@@ -55,3 +55,5 @@ export const FOLK = {
 export const BEDS = { west: [[21.5, 1.2, 2.2], [26, 2.2, 3], [32.5, 1.2, 2.4], [39, 1.6, 3.4]], park: [[-17.6, 1.4, 1.9], [-21.5, 2.6, 2.6], [-28.5, 1.4, 2.2], [-35, 2.0, 2.6], [-53, 1.5, 3]] };
 /** single trees that belong to the picture: [species number of the city, u, v, size] (4 = bougainvillea) */
 export const ACCENTS = { west: [[4, 23.5, -6.5, 1.5], [0, 31, -9, 1.25], [5, 43, -8, 1.3], [0, 56, -9, 1.35]], park: [[4, -21, -4.5, 1.5], [4, -27.5, -5, 1.25], [0, -56, -13, 1.35], [2, -66, -10, 1.2]] };
+/** the brown board that shows the way: metres before the lay-by, metres from the edge of the road */
+export const SIGN = { before: 64, off: 4.5 };

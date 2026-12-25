@@ -53,6 +53,8 @@ export async function createWater(ctx) {
           float lod = clamp( log2( 1.0 + blur.y * 90.0 ), 0.0, 3.2 ), j = ( texture2D( tWave, p / 2.1 + time * 0.05 ).b - 0.5 ) * 0.9; vec3 m = vec3( 0.0 ); vec2 lo = vec2( 0.002 ), hi = vec2( 0.998 );
           for ( int i = 0; i < 5; i ++ ) m += textureLod( tMirror, clamp( uv + off + blur * ( float( i ) - 2.0 + j ) * 0.8, lo, hi ), lod ).rgb * ( i == 2 ? 0.3 : i == 1 || i == 3 ? 0.22 : 0.13 );
           vec2 ed = abs( uv - 0.5 ); ref = mix( ref, m, mirror * ( 1.0 - smoothstep( 0.52, 0.62, max( ed.x, ed.y ) ) ) ); }
+        // away from the sun the water keeps the blue of the high sky and does not melt into the cream of the horizon
+        float face = clamp( dot( dir, normalize( ${glslVec(sunDir)}.xz ) ) * 0.5 + 0.5, 0.0, 1.0 ); ref *= mix( mix( vec3( 0.50, 0.70, 0.90 ), vec3( 1.0 ), smoothstep( 0.35, 0.95, face ) ), vec3( 1.0 ), night );
         // the body of the water: deep green blue, sand and weed shining through at the edge
         float depth = max( - sd * 0.13 + 0.18, 0.0 ); vec3 light = mix( vec3( 1.0, 0.86, 0.72 ), vec3( 0.050, 0.075, 0.125 ), night );
         vec3 deep = vec3( 0.010, 0.070, 0.088 ) * light, sand = vec3( 0.115, 0.105, 0.052 ) * light, body = mix( deep, sand, exp( - depth * 1.5 ) );

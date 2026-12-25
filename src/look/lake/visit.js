@@ -13,10 +13,10 @@ export function createVisit(ctx, { ride, route, rig, stops, surface }) {
   const update = ride.update.bind(ride), say = s => ctx.hud?.name?.(s.name, s.ur, 7);
   /** the way down for one visit: from where the bike is onto the lane, or only the end of a long road */
   function track(s) {
-    const L = s.lane; if (s.far) return new Track(L); const P = ride.path, pts = [], h = Math.min(8, 3 + ride.v * .6); let k = 0, best = 1e9; const x = ride.pos.x, z = ride.pos.z, fx = Math.cos(ride.heading), fz = Math.sin(ride.heading); void P;
+    const L = s.lane; if (s.far) return new Track(L.slice(0, -1)); const P = ride.path, pts = [], h = Math.min(8, 3 + ride.v * .6); let k = 0, best = 1e9; const x = ride.pos.x, z = ride.pos.z, fx = Math.cos(ride.heading), fz = Math.sin(ride.heading); void P;
     L.forEach((p, i) => { const dx = p[0] - x, dz = p[2] - z, f = dx * fx + dz * fz, d = Math.hypot(dx, dz); if (f > 7 && d < best) { best = d; k = i; } }); const c = L[k], n = L[Math.min(L.length - 1, k + 1)], g = Math.hypot(n[0] - c[0], n[2] - c[2]) || 1, w = Math.min(best * .45, 9);
     for (let i = 0; i < 8; i++) { const t = i / 8, u = 1 - t, m = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; pts.push([m[0] * x + m[1] * (x + fx * h) + m[2] * (c[0] - (n[0] - c[0]) / g * w) + m[3] * c[0], ride.pos.y + (c[1] + .05 - ride.pos.y) * t, m[0] * z + m[1] * (z + fz * h) + m[2] * (c[2] - (n[2] - c[2]) / g * w) + m[3] * c[2]]); }
-    return new Track([...pts, ...L.slice(k)]);
+    return new Track([...pts, ...L.slice(k, -1)]);
   }
   /** puts the bike on the lane, d metres down */
   function seat(d) { now.d = d; now.way.at(d, a); now.way.at(d + 2.2, b); const back = d > now.way.len - 2.3; if (back) { now.way.at(d - 2.2, b); b.x = 2 * a.x - b.x; b.z = 2 * a.z - b.z; } const h = Math.atan2(b.z - a.z, b.x - a.x); ride.pos.set(a.x, surface(a.x, a.z, a.y), a.z); const turn = wrap(h - ride.heading); ride.heading = now.d0 === undefined ? h : ride.heading + turn * .10; now.d0 = d; ride.pitch = 0; ride.cornerLean += (Math.max(-.3, Math.min(.3, turn * 2.2 * Math.min(1, ride.v / 5))) - ride.cornerLean) * .05; ride.st.lean *= .95; ride.wheelAngle += ride.v / 120 / .305; }

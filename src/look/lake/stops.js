@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { Mesh, Frame, L, bar, dice, atNight } from '../../city/mesh.js';
 import { toGeometry } from '../../city/material.js';
 import { crown, spray } from '../../city/trees.js';
-import { chaiStall, pot } from '../../city/props.js';
-import { PILLARS, TREE_AT, LEVEL } from './plan.js';
+import { chaiStall } from '../../city/props.js';
+import { PILLARS, TREE_AT, LEVEL, SIGN } from './plan.js';
 import { MIRROR } from './water.js';
 
 const m = (l, c, g = 0) => ({ l, c, g }), STONE = m(L.STONE, 0xb9a88f), CAP = m(L.CONCRETE, 0xd9cdb8), IRON = m(L.METAL, 0x24423f), WOOD = [0x8a6a4c, 0x7d5e42, 0x94745a, 0x846349, 0x8e6c50], WHITE = m(L.PLASTER, 0xe9e2d3), PAVE = m(L.PAVE, 0xc7b59b), RED = m(L.TILE, 0xa94432);
@@ -82,7 +82,7 @@ const mixed = R => { const t = R(), f = (a, b) => a + (b - a) * t | 0; return f(
 export function createStop(ctx, s, group, trees) {
   const R = dice('lake' + s.id), M = new Mesh(24000), F = new Frame(M, 0, 0, 0, 1, 0), west = s.id === 'west', P = PILLARS[s.id], glow = [], T = TREE_AT[s.id];
   terrace(F, s); planter(F, T[0], T[1]);
-  if (west) { rails(F, P, [9, 11]); bench(F, 4.1, 6.0, -1.98); chaiStall(F.sub(13.5, 0, -4.05, 1.72), dice('lakechai')); lampPost(F, 17.8, -1.3); jetty(F, R); for (const u of [6.85, 7.4, 7.95]) pot(F, u, 0, -.95, R); F.tube(16.65, -6.75, 0, .9, .2, .23, 9, m(L.METAL, 0x2f6a4c), true);
+  if (west) { rails(F, P, [9, 11]); bench(F, 4.1, 6.0, -1.98); chaiStall(F.sub(13.5, 0, -4.05, 1.72), dice('lakechai')); lampPost(F, 17.8, -1.3); jetty(F, R); F.tube(16.65, -6.75, 0, .9, .2, .23, 9, m(L.METAL, 0x2f6a4c), true);
     M.hush(() => { let a = [9.0, 3.5, -4.0]; for (const b of [[11.0, 2.9, -3.4], [13.0, 2.75, -2.6], [15.2, 2.9, -2.0], [17.8, 3.2, -1.3]]) { bar(M, a, b, .012, m(L.METAL, 0x2a2420), 1); for (const t of [.25, .6, .92]) { const x = a.map((v, i) => v + (b[i] - v) * t); F.box(x[0] - .045, x[0] + .045, x[1] - .14, x[1] - .03, x[2] - .045, x[2] + .045, m(L.PLASTER, 0xffd58a, atNight(1, (t * 10 | 0) % 3)), ''); glow.push([x[0], x[1] - .08, x[2], .16, 1]); } a = b; } });
     glow.push([17.8, 3.05, -1.3, .8, 1], [12.55, 1.07, 17.2, .7, 1], [13.6, 2.0, -3.9, .9, 1.3]);
   } else { balustrade(F, P); bench(F, -6.0, -4.1, -1.98); bench(F, 5.0, 6.9, -1.98); lampPost(F, -11.9, -1.4); lampPost(F, 8.2, -1.4); pavilion(F, -44, 9.6, -3.2); glow.push([-11.9, 3.05, -1.4, .8, 1], [8.2, 3.05, -1.4, .8, 1], [-44, 2.4, 9.6, 1.1, 1.4]); }
@@ -93,4 +93,15 @@ export function createStop(ctx, s, group, trees) {
   const world = (u, v, h) => { const [x, z] = s.at(u, h); return [x, s.top + v, z]; };
   ctx.pools.set('lake ' + s.id, west ? [...world(13.4, 0, -3.4), 2.3, 1.15, .45, 7, ...world(17.8, 0, -1.3), 1.5, .85, .38, 8, ...world(11, 0, -3), 1.0, .55, .22, 7, ...world(12.5, 0, 16.6), 1.2, .65, .28, 6] : [...world(-11.9, 0, -1.4), 1.6, .92, .42, 8.5, ...world(8.2, 0, -1.4), 1.6, .92, .42, 8.5, ...world(-44, 0, 9.6), 2.0, 1.05, .42, 8]); void lights; void LEVEL;
   return { root, body, tree, glow: glow.map(([u, v, d, size, k]) => [...world(u, v, d), size, k]) };
+}
+
+/** a brown board by the road with the name of the place in both languages */
+export function createSign(ctx, s, route, group, height) {
+  const p = route.south.at(s.bay - SIGN.before), k = p.w / 2 + SIGN.off, x = p.x - p.rx * k, z = p.z - p.rz * k, cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d');
+  g.fillStyle = '#5b3420'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#efe6d2'; g.lineWidth = 7; g.beginPath(); g.roundRect(12, 12, 488, 232, 22); g.stroke(); g.fillStyle = '#efe6d2'; g.textBaseline = 'middle';
+  g.beginPath(); g.moveTo(44, 128); g.lineTo(84, 88); g.lineTo(84, 114); g.lineTo(122, 114); g.lineTo(122, 142); g.lineTo(84, 142); g.lineTo(84, 168); g.closePath(); g.fill(); // the arrow: to the left
+  g.textAlign = 'center'; const fit = (t, y, size, fam) => { g.font = `600 ${size}px ${fam}`; const w = g.measureText(t).width; if (w > 340) g.font = `600 ${size * 340 / w}px ${fam}`; g.fillText(t, 312, y); }; fit(s.ur, 84, 74, '"Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif'); fit(s.name, 184, 56, '"Inter", "Segoe UI", "Noto Sans", sans-serif');
+  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const M = new Mesh(512), F = new Frame(M, 0, 0, 0, 1, 0), steel = m(L.METAL, 0x8c9092); for (const u of [-.8, .8]) F.tube(u, -.06, -.4, 2.95, .04, .04, 6, steel, true); F.box(-1.12, 1.12, 1.78, 2.92, -.045, -.012, m(L.METAL, 0x4a2c1c), 'f');
+  const root = new THREE.Group(), post = new THREE.Mesh(toGeometry(M.done(0, 0, 0)), ctx.materials.city), face = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 1.14), new THREE.MeshStandardMaterial({ map, roughness: .55, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 })); face.position.set(0, 2.35, 0); root.add(post, face); for (const o of [post, face]) { o.castShadow = true; o.receiveShadow = true; }
+  root.position.set(x, height(x, z) + .02, z); root.rotation.y = Math.atan2(-p.dx, -p.dz) + .10; root.name = 'lake sign'; group.add(root); root.updateMatrixWorld(true); return { root, glow: f => { face.material.emissiveIntensity = .20 * f; } };
 }

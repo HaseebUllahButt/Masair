@@ -41,7 +41,7 @@ export function createAudio() {
       for (const key of ['rpm', 'throttle', 'speed', 'gear', 'altitude01']) {
         if (Number.isFinite(state[key])) ride[key] = state[key];
       }
-      for (const key of ['onRoadEdge', 'inTunnel']) {
+      for (const key of ['onRoadEdge', 'inTunnel', 'engineOff']) {
         if (state[key] !== undefined) ride[key] = Boolean(state[key]);
       }
       mix?.update(ride);

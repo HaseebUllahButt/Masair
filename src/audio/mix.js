@@ -76,7 +76,8 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
   const engine = new AudioWorkletNode(context, 'pindi-bike-engine', {
     numberOfInputs: 0, outputChannelCount: [1],
   });
-  const motorColor = filter(context, gain(context, nearby, 0.96), 'lowpass', 3900);
+  const motorLevel = gain(context, nearby, 0.96);
+  const motorColor = filter(context, motorLevel, 'lowpass', 3900);
   engine.connect(motorColor);
 
   const windLevel = gain(context, exterior, 0);
@@ -105,7 +106,8 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
   const shiftParam = engine.parameters.get('shift');
 
   function update(state, time = context.currentTime) {
-    const { rpm, throttle, speed, gear, onRoadEdge, inTunnel, altitude01 } = state;
+    const { rpm, throttle, speed, gear, onRoadEdge, inTunnel, altitude01, engineOff } = state;
+    approach(motorLevel.gain, engineOff ? 0 : 0.96, time, engineOff ? 0.5 : 0.12); // at the lake the rider switches it off
     const pace = clamp(speed / 36, 0, 1);
     const uphill = clamp(altitude01, 0, 1);
     const power = clamp(throttle, 0, 1);
