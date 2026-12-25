@@ -21,7 +21,8 @@ function closeTo({poly},x,z){
 }
 const chunks=new Map(J('index').chunks.map(id=>[id,J('chunks/'+id)]))
 for(const [id,c] of chunks)net.addChunk(id,c.roads)
-const built=new Map()
+const built=new Map(),islands=new Set()
+net.inspectMedian=s=>islands.add(s)
 function nearby(t){
   const out=[]
   for(let i=Math.floor((t.x-36)/256);i<=Math.floor((t.x+36)/256);i++)
@@ -85,6 +86,11 @@ function path(t,dir){
     pts.push([b.x+q.dx*f-q.rx*l,b.z+q.dz*f-q.rz*l])
   }
   return pts
+}
+// Circular Road ends in one carriageway. The narrow Club Road kerb is continuous.
+for(const [lo,hi] of [[3374,3386],[14902,14932]]){
+  nearby(R.north.at(lo))
+  for(let s=lo;s<hi;s+=2)assert(islands.has(s),'false opening at '+s)
 }
 let peak=0,errors=0
 for(const t of turns){

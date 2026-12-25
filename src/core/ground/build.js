@@ -75,9 +75,12 @@ export function buildChunk(id, net, near, route) {
     if(passing.has(s))return passing.get(s);
     const p=route.north.at(s),x=p.x+p.rx*p.w/2,z=p.z+p.rz*p.w/2;
     const q=net.near(x,z,r=>r===net.route[1]);
-    let ok=q && q.e>=.85 && q.e<14 && Math.abs(q.y-p.y)<.7 && q.side>0 &&
+    let ok=q && q.e>=.72 && q.e<14 && Math.abs(q.y-p.y)<.7 && q.side>0 &&
       (q.x-x)*p.rx+(q.z-z)*p.rz>0;
-    if(ok){
+    // A side road that ends in one lane (Circular Road) can graze a kerb.
+    // Keep narrow islands unless the road reaches the middle of the island.
+    const mid=ok?q.e/(2*q.d):0;
+    if(ok && (q.e>=3 || net.onOther(x+(q.x-x)*mid,z+(q.z-z)*mid,p.y,net.route[0],.1))){
       const count=Math.ceil(q.e);
       for(let j=0;j<=count;j++){
         const f=j/count*q.e/q.d;
@@ -261,7 +264,13 @@ export function buildChunk(id, net, near, route) {
         hard.t(centre,cap(i,.20,true),cap(i+1,.20,true));
       }
     }
-    const soil = a.e < 1 && a.e > -1 && A.gap > 1.6, ts = [0.24 / Math.max(A.gap, 0.5), 0.3, 0.7, 1 - 0.24 / Math.max(A.gap, 0.5)], tb = [0.24 / Math.max(B.gap, 0.5), 0.3, 0.7, 1 - 0.24 / Math.max(B.gap, 0.5)];
+    const soil = a.e < 1 && a.e > -1 && A.gap > 1.6;
+    // Leave the two concrete strips in order even on the 76 cm Club Road island.
+    const topRow=gap=>{
+      const edge=.24/gap, inner=Math.max(.3,edge+.03);
+      return [edge,inner,1-inner,1-edge];
+    };
+    const ts=topRow(A.gap),tb=topRow(B.gap);
     for (let i = 0; i < 3; i++) {
       const c = soil ? COL.soil : COL.conc, l = soil ? LAY.dirt : LAY.concrete, g = soil ? LAY.grass : l, y = j => (soil && (j === 1 || j === 2) ? 0.05 : -0.01), mx = soil ? 0.35 : 0;
       const f = (o, E, j, H, tt, sk) => { const p = mid(o, E, tt[j], H + y(j) * Math.min(1, H * 6)); return v(o, ...p, 0, 1, 0, c, sk, p[0], p[2], l, 0, g, mx); };
