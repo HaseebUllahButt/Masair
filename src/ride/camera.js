@@ -13,7 +13,7 @@ const q = typeof location !== 'undefined' ? new URLSearchParams(location.search)
 export const FP = { eye: [0, +(q.get('up') ?? 1.42), +(q.get('back') ?? 0.5)], pitch: +(q.get('pitch') ?? -12) * DEG, vib: 0.0007, buffet: 0.0022, fov: +(q.get('fov') ?? 64), fovSpeed: 8 };
 const LEAN0 = q.has('lean') ? +q.get('lean') * DEG : null;
 
-const names = ['px', 'py', 'pz', 'yaw', 'pitch', 'lean', 'look', 'cpitch', 'croll', 'fov', 'bob', 'jx', 'jy', 'bars', 'wheel', 't', 'vibph', 'viba', 'v', 'cx', 'cy', 'cz', 'lx', 'ly', 'lz', 'revs', 'bump', 'foot', 'tip', 'fork', 'dive', 'heave', 'neck', 'forkz', 'throttle', 'eye', 'gx', 'gy'];
+const names = ['px', 'py', 'pz', 'yaw', 'pitch', 'lean', 'look', 'cpitch', 'croll', 'fov', 'bob', 'jx', 'jy', 'bars', 'wheel', 't', 'vibph', 'viba', 'v', 'cx', 'cy', 'cz', 'lx', 'ly', 'lz', 'revs', 'bump', 'foot', 'tip', 'fork', 'dive', 'heave', 'neck', 'forkz', 'throttle', 'eye', 'gx', 'gy', 'brake', 'clutch'];
 const I = Object.fromEntries(names.map((n, i) => [n, i])), NF = names.length;
 const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
@@ -30,7 +30,7 @@ export class RideRig {
     Object.assign(this, { ride, bike, camera, mode, still }); if (LEAN0 != null) ride.st.lean = LEAN0;
     Object.assign(this, { look: 0, cpitch: 0, croll: 0, fov: FP.fov, bob: 0, bars: 0, revs: 0.15, vib: 0, t: 0, n: 0, gear: 1, jx: 0, jy: 0, eye: 0, eyeV: 0, crollV: 0, gx: 0, gxV: 0, gy: 0, gyV: 0, wantX: 0, wantY: 0 });
     this.chase = new THREE.Vector3(); this.chaseLook = new THREE.Vector3(); this.first = true;
-    this.a = new Float64Array(NF); this.b = new Float64Array(NF); this.o = new Float64Array(NF); this.acc = 0; this.alpha = 1; this.calm = less(); this.neck = this.neckV = 0; this.now = null; this.onShift = null;
+    this.a = new Float64Array(NF); this.b = new Float64Array(NF); this.o = new Float64Array(NF); this.acc = 0; this.alpha = 1; this.calm = less(); this.neck = this.neckV = this.lever = 0; this.now = null; this.onShift = null;
     this.frame = new THREE.Object3D(); this.frame.rotation.order = 'YXZ'; this.head = new THREE.Object3D(); this.head.rotation.order = 'YXZ'; this.frame.add(this.head);
     if (bike) bike.root.rotation.order = 'YXZ'; this.sync(true);
   }
@@ -45,6 +45,7 @@ export class RideRig {
     this.neckV += (-this.neck * 60 - this.neckV * 11 - (snap ? 0 : st.acc * 0.42 + (r.knock ?? 0) * 0.5) * calm) * dt; this.neck = snap ? 0 : clamp(this.neck + this.neckV * dt, -0.06, 0.04);
     if (st.gear !== this.gear) { this.gear = st.gear; if (!snap) { this.onShift?.(); buzz(7); } } if ((r.knock ?? 0) > 0.7 && !this.joint) buzz(9); this.joint = (r.knock ?? 0) > 0.35;
     // the engine turns with the wheels; while the clutch is in it falls back, at a standstill the hand revs it
+    { const pull = st.clutch > 0 || (r.wheelie.kick ?? 0) > 0.7; this.lever = snap ? +pull : clamp(this.lever + (pull ? dt / 0.08 : -dt / 0.12), 0, 1); } // the clutch lever, for the hand
     const rpm = st.clutch ? rpmOf(st.gear, r.v) * 0.82 : Math.max(rpmOf(st.gear, r.v), 1500 + 2900 * r.throttle * clamp(1 - r.v / 3.5, 0, 1)) * (r.wheelUp ? 1.06 : 1) + 3000 * (r.wheelie.kick ?? 0); this.rpm = f(this.rpm ?? rpm, Math.min(rpm, 9500), 13); this.revs = (this.rpm - 1300) / 7200;
     this.bob = 0; this.vib += dt * 2 * Math.PI * (this.rpm / 120); this.t += dt;
     const sh = r.shake * 0.06 * calm; if (!(this.n++ % 120)) this.calm = less(); /* the rider can change it in the pause */ this.jx = sh * hash(this.n * 2); this.jy = sh * hash(this.n * 2 + 1);
@@ -54,7 +55,7 @@ export class RideRig {
   capture(o) {
     const r = this.ride, v01 = clamp(r.v / VMAX, 0, 1); let i = 0;
     for (const x of [r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal + r.lift, this.look, this.cpitch + r.lift * 0.32, this.croll + r.lift * 0.2 + (r.flow?.roll ?? 0) * 0.005, this.fov, 0, this.jx, this.jy, this.bars + r.wob * 0.85, r.wheelAngle, this.t, this.vib,
-      (0.35 + this.revs) * (0.6 + 0.4 * r.throttle) * (this.calm ? 0.4 : 1), r.v, this.chase.x, this.chase.y, this.chase.z, this.chaseLook.x, this.chaseLook.y, this.chaseLook.z, this.revs, r.bump, r.foot, r.wheelie.a, r.wheelie.fork, r.dive, r.heave ?? 0, this.neck, -(r.sus.f - r.sus.yf) * 0.7, r.throttle, this.eye, this.gx, this.gy]) o[i++] = x;
+      (0.35 + this.revs) * (0.6 + 0.4 * r.throttle) * (this.calm ? 0.4 : 1), r.v, this.chase.x, this.chase.y, this.chase.z, this.chaseLook.x, this.chaseLook.y, this.chaseLook.z, this.revs, r.bump, r.foot, r.wheelie.a, r.wheelie.fork, r.dive, r.heave ?? 0, this.neck, -(r.sus.f - r.sus.yf) * 0.7, r.throttle, this.eye, this.gx, this.gy, st.squeeze, this.lever]) o[i++] = x;
   }
   sync(snap = false) { this.tick(0, snap); this.capture(this.b); this.a.set(this.b); this.alpha = 1; this.acc = 0; }
   /** input = { steer, throttle, brake } or a function called every step */
