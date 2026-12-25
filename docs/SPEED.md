@@ -31,22 +31,27 @@ There are two ways. `pickQuality()` in src/core/quality.js chooses (`quality.sho
   measured with empty frames while the game loads, and again when the pause menu opens and when its picture is dark between two views. In a ride a
   shorter gap proves a faster rhythm. Even slow frames with a card and a script that have time left prove a slower one.
 - `goal`: the limit, but sharpness is never given away for more than 60 a second.
-- The beat is chosen in the first 5 seconds of a ride and stays (in 8 seconds when page and card are in time and something
-  else makes pictures late: that often passes). When pictures are late: first the page leaves out far work
-  (`Load`), then a card that is the cause gets a smaller size, if one of them holds the beat, and else every second picture
-  is drawn (`beat` 2), evenly. This is never less than 30 a second. The next start begins with the beat of the last ride.
-- 60 is tried again once in a ride: after 60 s in which page and card have room for it (20 s when neither of them was the cause,
-  8 s after a menu). A try that fails ends in 2 to 3 seconds.
-- The size changes at most twice between two menus. A sharper size is taken in a menu when it can be. About 40% of the
+- 60 with a smaller picture comes before 30 with a sharp one: the rider feels 60 in every turn. When pictures are late: first
+  the page leaves out far work (`Load`), then the card gets a smaller size, and only when the smallest size cannot hold
+  60, every second picture is drawn (`beat` 2), evenly. This is never less than 30 a second. The next start begins with the
+  beat of the last ride.
+- Back to 60: after 4 good seconds on a computer (20 on a phone) in which page and card have room for it and the browser calls
+  on time. After a try that failed the next one waits 30 s, then 60, 120 and 240.
+- The size sinks as soon as the card needs more than 92% of a picture's time. It rises only after 30 calm seconds (8 with a
+  strong card), measured by the hardest places of the last minutes, and not again after a rise that was too much. In a
+  menu it rises at once when the ride before it had room. About 40% of the
   card's work does not follow the size (`STAYS`, measured), so 0.8 saves about 20%, not 36%.
 - A new size needs no new canvas: that stopped the ride for 60 to 110 ms. The canvas keeps its room, a corner of it is
   painted, and the page stretches this corner over the screen (`Direct.resize`). So the size can glide, 0.2 in a second.
 - Without a card time one step is tried and taken back when it does not help.
-- Menus, a hidden page, the first 1.5 seconds after a return and single long frames never count.
+- Menus, a hidden or covered page (Chrome then draws once a second), the 2 seconds after that and single long frames never
+  count. After them the last beat that was good goes on.
 - Weak spot: with no card time and a card that works one picture behind, 54 a second looks like 60 with hitches.
 
 The RIDE line of `?report=1` shows `limit`, `beat`, `scale` and `held` (what is late: script, graphics, browser).
-Test: `node tools/pace.mjs`, 72 simulated rides in 5 seconds, no browser needed.
+Test: `node tools/pace.mjs`, 80 simulated rides in 6 seconds, no browser needed. Eight of them play a real ride of the owner's PC
+again (25 December): it must be at 60 for 80% of the visible time. The rules before held it for 7%.
+`tools/beat.mjs --hands --cover=22:8 --was=2:0.81` rides with real keys and covers the window for 8 s.
 
 ## When the phone takes the graphics card away
 src/core/lost.js. The city frees its shapes once they are on the card, so they cannot be sent again. The page

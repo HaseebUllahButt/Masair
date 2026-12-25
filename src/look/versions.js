@@ -47,11 +47,11 @@ export class Versions {
     const { shaders, renderer: r } = this.ctx, l = shaders.cold; let j; if (!this.free()) return;
     while (j = l.shift()) { if (j.gone || !r.properties.get(j.t).currentProgram) continue; this.draw(j); const gl = r.getContext(); this.sent = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return; }
   }
-  /** every picture. quiet = the rider looks at a menu. First the shaders of this version (things not seen yet, like the tiles of the
+  /** every picture. menu: the rider looks at a menu. stands: the bike does not move. First the shaders of this version (things not seen yet, like the tiles of the
    *  underpass), then those of the other one */
-  ahead(quiet) {
-    if (!globalThis.__ready) return; const S = this.ctx.shaders; /* nothing beside the start itself */ if (++this.age % 120 === 0) { S.want(this.ctx.scene); this.done = false; } // what came with the streets since then
-    if (quiet && !S.left && this.age % 2) { if (S.cold.length) this.first(); else if (this.done && !this.job && !this.cold.length) S.more(); }
+  ahead(menu, stands) {
+    if (!globalThis.__ready) return; const quiet = menu || stands, S = this.ctx.shaders; /* nothing beside the start itself */ if (++this.age % 120 === 0) { S.want(this.ctx.scene); this.done = false; } // what came with the streets since then
+    if (quiet && !S.left && this.age % 2) { if (S.cold.length) this.first(); else if (this.done && !this.job && !this.cold.length && menu) S.more(); }
     if (this.off || this.left || this.done && !this.cold.length || !quiet && this.job || ++this.n % (quiet ? 8 : 30)) return; if (quiet && this.cold.length) { this.draw(this.cold.shift()); return; } if (this.done) return;
     const l = [...this.missing(way.day), ...this.missing(!way.day)]; if (l.length) this.soft(l[0], quiet ? 900 : 3000); else if (!this.job) this.done = true; // on a busy computer the driver needs its time, and in a ride nothing hurries. In a menu all of them rest side by side
   }

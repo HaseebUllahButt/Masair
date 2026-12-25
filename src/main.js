@@ -188,7 +188,7 @@ async function start() {
   let ui = null, last = performance.now();
 
   // the slow change between golden and night: sky, sun or moon, film
-  let lit = -1; const daylight = () => { const f = ctx.time.fade; ctx.versions.rest(ctx.time); if (!test) ctx.versions.ahead(!!ui?.menu.open || ride.v < 0.3); if (f === lit) return; const dark = !f || ctx.versions.dark(); /* the shaders with the lamps */ if (!dark || (f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; if (phoneLike && (f === 0 || f === 1)) ctx.sky.keep(f ? 'night' : 'golden'); };
+  let lit = -1; const daylight = () => { const f = ctx.time.fade; ctx.versions.rest(ctx.time); if (!test) ctx.versions.ahead(!!ui?.menu.open, ride.v < 0.3); if (f === lit) return; const dark = !f || ctx.versions.dark(); /* the shaders with the lamps */ if (!dark || (f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; if (phoneLike && (f === 0 || f === 1)) ctx.sky.keep(f ? 'night' : 'golden'); };
   function frame(dt, moving) {
     ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); eyes(ride.pos, dt, q.has('shot')); const s = rig.render(); ui?.update(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || ui?.menu.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
     if (window.__ready) line?.update(ride.pos, o => {
