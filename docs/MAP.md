@@ -25,6 +25,7 @@ Include the map and these notices with any distribution.
 | OpenStreetMap buildings | 264 |
 | Microsoft building outlines | 3,849 |
 | Estimated buildings in gaps | 193 |
+| Far houses behind them (`backs.json`, Microsoft outlines) | 1,556 |
 | Shop, business and stop labels | 205, including 30 with Urdu text |
 
 The main lines follow connected one-way roads. They include the Chandni Chowk flyover and the short IJP Road link at Faizabad.
@@ -66,6 +67,12 @@ Run `bash tools/map/low.sh` after changing the full ground or city pictures. It 
 Low quality uses 512 px ground pictures, 256 px wall tiles and a 2048 px sign sheet.
 To test a packed copy, set BASE to the address of that copy. Run `flock /tmp/pindi-gpu.lock node tools/start.mjs`.
 The test counts response body sizes through the Ride button. It uses a fresh phone browser at 4 Mbit/s with 100 ms delay.
+
+## Far houses
+
+`public/map/backs.json` (18 KB, 12 KB packed) holds the real houses out to 1000 m that a rider can see over the others.
+Only outlines come from the source. The number of floors is a guess. Mosques come from OpenStreetMap; two of the three water towers were placed by eye.
+Make it again after a change of the map: `node tools/map/backs.mjs --data=../.pindi-data`.
 
 ## Original city build
 
