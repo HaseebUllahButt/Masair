@@ -50,7 +50,7 @@ const numbered = {
   config: () => ({ define: { __FILES__: JSON.stringify(numbered.list ??= versions()) } }),
   configResolved(c) { numbered.out = c.build.outDir; },
   transformIndexHtml: html => html.replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
-  closeBundle() { for (const n of SMALL) writeFileSync(join(numbered.out, `map/${n}.${FORMAT}.bin`), pack(JSON.parse(readFileSync(join(numbered.out, `map/${n}.json`))))); // the long lists as small files
+  closeBundle() { if (!existsSync(join(numbered.out, 'versions.json')) && !existsSync(join(numbered.out, 'index.html'))) return; /* the build failed: its own message counts */ for (const n of SMALL) writeFileSync(join(numbered.out, `map/${n}.${FORMAT}.bin`), pack(JSON.parse(readFileSync(join(numbered.out, `map/${n}.json`))))); // the long lists as small files
     { const f = readFileSync(join(numbered.out, 'tex/core/hills.bin')); writeFileSync(join(numbered.out, `tex/core/hills.${FORMAT}.bin`), packHills(f.buffer.slice(f.byteOffset, f.byteOffset + f.length))); }
     for (const f of OFFLINE) rmSync(join(numbered.out, f), { force: true }); writeFileSync(join(numbered.out, 'versions.json'), JSON.stringify(numbered.list)); },
 };
