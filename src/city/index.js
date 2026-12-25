@@ -17,7 +17,7 @@ import { still } from '../core/still.js';
 function boxed(m, g, at) { const b = g.boundingBox.clone().translate(at); m.intersectsFrustum = f => f.intersectsBox(b); }
 
 export async function createCity(ctx) {
-  const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [38, 62, 86, 120][level], TREE = [24, 32, 40, 60][level], FINE = [22, 28, 34, 60][level], WALLS = [0, 1, 34, 60][level];
+  const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [28, 62, 86, 120][level], TREE = [24, 32, 40, 60][level], FINE = [18, 28, 34, 60][level], WALLS = [0, 1, 34, 60][level];
   const group = new THREE.Group(); group.name = 'city'; ctx.scene.add(group); still(group);
   const worker = startWorker(() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), shareMaps); const wait = new Map(); let serial = 0, busy = 0, gone = false;
   const ask = q => new Promise((ok, no) => { q.key = ++serial; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.postMessage({ base: document.baseURI, low: level === 0 }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => { console.error('city worker', e.message); globalThis.rideLoad?.fail(); };

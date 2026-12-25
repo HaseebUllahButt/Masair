@@ -213,10 +213,10 @@ function festive(F, e, W, h, gh, S, Du, style) {
   else if (S.lv > 2 && z.is(.09)) F.m.hush(() => { const n = Math.round(W / (S.lod ? .9 : .45)), w = S.lod ? .05 : .028, c = z.of([0xffd98a, 0xffd98a, 0xfff2d8, 0xa8d8ff]); for (let i = 0; i <= n; i++) { const u = Math.min(W - w, i * W / n), len = (h - gh) * (.72 + .28 * Math.abs(Math.sin(i * .55))); F.wall(u, u + w, h - len, h, out + .03, m(L.PANEL, c, atNight(1, 6)), 1); } F.m.light(...F.at(W / 2, 0, 2.4), c, .8, 9); });
 }
 /** A name comes back only after all others of its list had their turn along the road: the place decides, so neighbours, who are
- *  drawn alone, never pick the same one. u = where on the front, f = the floor. Pictures and tall boards change more slowly */
+ *  drawn alone, never pick the same one. New signs on the sheet do not move the names (W.tag). u = where on the front, f = the floor. Pictures and tall boards change more slowly */
 function pickSign(S, list, F, u, f) {
-  const G = S.c.signs, used = S.used ??= new Set(), word = i => G.rects[i][0] + '_' + G.rects[i][1], r = S.R(); let W = WORDS.get(list); if (!W) { const by = new Map(); for (const i of list) (by.get(word(i)) ?? by.set(word(i), []).get(word(i))).push(i); WORDS.set(list, W = [...by.values()]); }
-  const n = W.length, p = F.at(u, 0, 0), step = list === G.boards || list === G.tall ? 8 : 2.6, key = Math.floor((p[2] - p[0] * .3) / step) + f * Math.max(3, n >> 1) + (F.nx > 0 ? n >> 2 : 0) + 9000, turn = b => { const q = dice('turn' + b + W[0][0]), o = W.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const j = q() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; } return o; };
+  const G = S.c.signs, used = S.used ??= new Set(), word = i => G.rects[i][0] + '_' + G.rects[i][1], r = S.R(); let W = WORDS.get(list); if (!W) { const by = new Map(); for (const i of list) (by.get(word(i)) ?? by.set(word(i), []).get(word(i))).push(i); WORDS.set(list, W = [...by.values()]); W.tag = Object.keys(G.group).find(k => G.group[k] === list) ?? (list === G.tall ? 'tall' : 'boards'); }
+  const n = W.length, p = F.at(u, 0, 0), step = list === G.boards || list === G.tall ? 8 : 2.6, key = Math.floor((p[2] - p[0] * .3) / step) + f * Math.max(3, n >> 1) + (F.nx > 0 ? n >> 2 : 0) + 9000, turn = b => { const q = dice('turn' + b + W.tag), o = W.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const j = q() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; } return o; };
   const b = Math.floor(key / n), o = turn(b); if (n > 2 && o[0] === turn(b - 1)[n - 1]) [o[0], o[1]] = [o[1], o[0]]; let i = key % n; for (let k = 0; k < n && used.has(word(W[o[i]][0])); k++) i = (i + 1) % n; const w = W[o[i]]; used.add(word(w[0])); return w[r * w.length | 0];
 }
 const WORDS = new Map();

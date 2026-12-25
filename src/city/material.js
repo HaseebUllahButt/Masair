@@ -47,7 +47,7 @@ export async function cityMaterial(ctx) {
         if ( sign_ ) { bumpN = vec3( 0.5, 0.5, 0.42 ); // only the picture that is needed is read
           if ( vB.y > 1.5 ) baseC = texture( uBoards, vA.xy ).rgb;
           else { // half a pixel of softness on each side of an edge, at any distance. The sheet is 4096 wide and counts 8 texels from out to in
-            float soft = clamp( 320.0 * sqrt( length( dFdx( vA.xy ) ) * length( dFdy( vA.xy ) ) ), 0.03, 0.5 ), f = smoothstep( 0.5 - soft, 0.5 + soft, texture( uLetters, vA.xy ).r ), g = smoothstep( 0.5 - soft * 0.5, 0.5 + soft * 0.5, texture( uMarks, vA.xy ).r ); int id = int( vB.x + 0.5 );
+            float soft = clamp( 320.0 * sqrt( length( dFdx( vA.xy ) ) * length( dFdy( vA.xy ) ) ), 0.03, 0.5 ), thin = ${low ? '0.455' : '0.5'}, f = smoothstep( thin - soft, thin + soft, texture( uLetters, vA.xy ).r ), g = smoothstep( 0.5 - soft * 0.5, 0.5 + soft * 0.5, texture( uMarks, vA.xy ).r ); int id = int( vB.x + 0.5 );
             vec3 ground = texelFetch( uInks, ivec2( id, 0 ), 0 ).rgb; baseC = mix( mix( ground, texelFetch( uInks, ivec2( id, 2 ), 0 ).rgb, g ), mix( texelFetch( uInks, ivec2( id, 1 ), 0 ).rgb, ground, g ), f ); }
           baseC = mix( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) * vec3( 0.78, 0.74, 0.66 ) + 0.07, baseC, vTint.x ); } // bleached by the sun
         else { baseC = texture( uWalls, wuvl ).rgb; if ( vB.x > 27.5 && vB.x < 33.5 || vB.x > 10.5 && vB.x < 18.5 && vB.x != 15.0 && vB.x != 17.0 ) baseC = mix( vec3( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) ), baseC, 0.62 ) * vec3( 1.0, 0.97, 0.90 ); baseC *= vTint; bumpN = farOff < 42.0 ? texture( uBumps, wuvl ).xyz : vec3( 0.5, 0.5, vB.x == 22.0 ? 0.12 : 0.75 ); }
