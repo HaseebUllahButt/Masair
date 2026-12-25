@@ -144,9 +144,9 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         float oil = exp( - pow( lc / 0.34, 2.0 ) ) * smoothstep( 0.25, 0.8, w0.b );
         float edge = smoothstep( 1.5, 0.05, hw - abs( lat ) ), dust = edge * ( 0.35 + 0.65 * w0.b ) * mix( 1.0, 0.55, route );
         float age = w0.b * 0.6 + w1.b * 0.4;
-        vec3 tar = a * mix( vec3( 1.12, 1.08, 1.04 ), vec3( 1.50, 1.42, 1.32 ), age );
+        vec3 tar = a; if ( city < 1.0 ) { tar = a * mix( vec3( 1.12, 1.08, 1.04 ), vec3( 1.50, 1.42, 1.32 ), age );
         tar *= 1.0 - 0.30 * w0.r; tar *= 1.0 - 0.42 * w0.g * mix( 0.5, 1.0, w1.b ); tar *= 1.0 - 0.13 * track; tar *= 1.0 - 0.30 * oil;
-        tar = mix( tar, vec3( 0.150, 0.118, 0.088 ) * ( 0.7 + a * 2.0 ), clamp( dust * 0.62 + ( 1.0 - route ) * 0.10 * age, 0.0, 0.8 ) );
+        tar = mix( tar, vec3( 0.150, 0.118, 0.088 ) * ( 0.7 + a * 2.0 ), clamp( dust * 0.62 + ( 1.0 - route ) * 0.10 * age, 0.0, 0.8 ) ); } // in the city the pale colour below takes its place
         // Saddar to Faizabad as in the ride film of November 2026: old asphalt bleached to a pale grey, tyre-dark tracks,
         // dark patches, sand along the kerbs. Only colour changes here: the shine stays. At night the road stays darker,
         // so that the long lamp reflections keep their contrast. The lake road keeps its smooth dark surface
@@ -166,14 +166,18 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         float rough = mix( 0.64, 0.76, age ); rough = mix( rough, 0.47, track * 0.75 ); rough = mix( rough, 0.50, w0.r * 0.55 ); rough = mix( rough, 0.42, oil * 0.5 ); rough = mix( rough, 0.92, clamp( dust * 1.2, 0.0, 1.0 ) ); rough += w0.g * 0.2;
         // paint: warm cream lines, a little worn
         float paint = 0.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
+        // how far is the nearest line? Nine points in ten have none near them and leave all this out
+        float line = ( clamp( floor( lp + 0.5 ), 1.0, max( min( ceil( lanes ) - 1.0, 4.0 ), 1.0 ) ) ) * lw - hw + bay + 0.25, toLine = 9.0;
+        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( vType > 2.5 && vType < 3.5 && hw > 3.0 ) toLine = abs( lat );
+        if ( toLine < 0.08 + aa.x ) {
         if ( vType < 1.5 ) {
           if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
-          for ( float i = 1.0; i < 5.0; i += 1.0 ) if ( i < lanes ) { float x = i * lw - hw + bay + 0.25; float d = mod( along, 9.0 ); paint = max( paint, band( lat, x, 0.075, aa.x ) * smoothstep( 0.0, aa.y * 2.0, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y * 2.0, d ) ) ); }
+          if ( lanes > 1.0 ) { float d = mod( along, 9.0 ); paint = max( paint, band( lat, line, 0.075, aa.x ) * smoothstep( 0.0, aa.y * 2.0, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y * 2.0, d ) ) ); }
           float eL = band( lat, -hw + 0.34, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.x ) ), eR = band( lat, hw - 0.30, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.y ) );
           paint = max( paint, eL ); if ( eR > paint ) pc = vec3( 0.88, 0.60, 0.16 ); paint = max( paint, eR );
-          float open = max( vInfo.x, vInfo.y ); // cat's eyes sit between the dashes
-          float ce = mod( along + 3.0, 9.0 ) - 4.5; for ( float i = 1.0; i < 5.0; i += 1.0 ) if ( i < lanes ) paint = max( paint, band( lat, i * lw - hw + bay + 0.25, 0.06, aa.x ) * band( ce, 0.0, 0.055, aa.y ) );
-        } else if ( vType > 2.5 && vType < 3.5 && hw > 3.0 ) {
+          // cat's eyes sit between the dashes
+          float ce = mod( along + 3.0, 9.0 ) - 4.5; if ( lanes > 1.0 ) paint = max( paint, band( lat, line, 0.06, aa.x ) * band( ce, 0.0, 0.055, aa.y ) );
+        } else {
           float d = mod( along, 9.0 ); paint = band( lat, 0.0, 0.06, aa.x ) * smoothstep( 0.0, aa.y, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y, d ) );
         }
         float worn = smoothstep( 0.12, 0.62, a.g * 2.6 + w0.b * 0.55 - track * 0.35 ) * ( 1.0 - w0.g * 0.75 ); paint *= mix( 0.42, 1.0, worn );
@@ -182,6 +186,7 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
           float left = side < 0.3 ? 0.54 + 0.42 * smoothstep( 0.30, 0.66, lump( vec2( along / 13.0, floor( lat ) ) ) ) : mix( 0.80 + 0.20 * each, 0.48 + 0.40 * each, odd );
           float chip = lump( vXZ * 6.0 ) * 0.42 + lump( vXZ * 23.0 ) * 0.58; chip = mix( smoothstep( 0.60 - 0.46 * left, 0.84 - 0.46 * left, chip ), 0.55 + 0.45 * left, smoothstep( 0.03, 0.16, dl.x ) );
           paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
+        }
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)
