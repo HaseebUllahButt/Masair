@@ -1,0 +1,27 @@
+// Raja Hotel and New Maharaja Hotel at Committee Chowk, north 3065, left, above the tiled underpass wall: five floors of orange plaster with yellow slabs, a south wall with yellow and white stripes, the green verse board and the pink Hotel Maharaja sign.
+// Sizes are worked out from three street pictures of August 2026 taken in the underpass, the place follows the map pins and the view from above. The ground floor is half hidden by the wall there, so its shops are partly a guess.
+import { L, mat, night, sideOf, sideWall, roll } from './parts.js';
+const ORANGE = mat(L.PLASTER, 0xd39a5e), YEL = mat(L.PLASTER, 0xd9b23a), CREAM = mat(L.PLASTER, 0xe2dccb), DARK = mat(L.OFFICE, 0x3a3630, night(.45, 1)), RED = mat(L.METAL, 0x7a2f28), AC = mat(L.PANEL, 0xd3d1c8), GREY = mat(L.CONCRETE, 0xa39c90), STEEL = mat(L.METAL, 0x6a655e), TEAL = mat(L.METAL, 0x3a9ca0, 60), TARP = mat(L.CLOTH, 0x6fae9c), PINK = mat(L.METAL, 0xc42a66, 70), RAIL = mat(L.METAL, 0xc8c4ba);
+const W = 9.8, D = -1.3, V = 3.4, F1 = 4.3, H = 2.75, TOP = F1 + 4 * H + .5;
+function front(F, lod) {
+  const n = 5, w = 2 * W / n; for (let k = 0; k < 4; k++) { const v = F1 + k * H; F.box(-W, W, v + H - .42, v + H - .1, D, D + 1, YEL, 'b'); if (lod > 1) { F.wall(-W + .4, W - .4, v + .3, v + 1.9, D + .02, DARK); continue; }
+    for (let i = 0; i < n; i++) { const a = -W + w * i; F.box(a + .55, a + w - .55, v + .25, v + 2.1, D, D + .06, RED, 'b'); F.wall(a + .67, a + w - .67, v + .37, v + 1.98, D + .07, DARK); if (!lod) F.fine(() => { F.box(a + w / 2 - .03, a + w / 2 + .03, v + .37, v + 1.98, D + .07, D + .11, RED, 'btu'); F.box(a + .67, a + w - .67, v + 1.4, v + 1.45, D + .07, D + .11, RED, 'b'); if (roll(i, k) < .55) F.box(a + .1, a + .85, v + .1, v + .6, D + .1, D + .5, AC, 'b'); }); } }
+  if (lod < 2) for (let i = 0; i <= n; i++) { const u = -W + w * i; F.box(Math.max(-W, u - .32), Math.min(W, u + .32), F1 - .1, TOP - .6, D, D + .55, i % 2 ? ORANGE : YEL, 'bu'); } F.box(-W - .1, W + .1, TOP - .6, TOP, D - .3, D + 1.1, YEL, '');
+}
+function shopRow(F, lod) {
+  F.box(-W, W, V - .1, F1 - .1, D, D + .5, GREY, 'b'); if (lod > 1) { F.box(-W, W, 2.6, 4, D + .5, D + .6, mat(L.METAL, 0x8a2f30, 60), 'b'); F.wall(-W, W, .1, 2.6, D + .02, mat(L.SHUTTER, 0x8a6a5c)); return; } const S = [['raja', 5.8, 0xb3222c, L.SHUTTER], ['auto', 4.2, 0x2f8a56, L.TOOLS], ['auto', 4.2, 0x3a9a64, L.SHUTTER], ['mian', 5.2, 0x2c9a70, L.ROLLS]]; let a = -W + .1; for (const [key, w, c, k] of S) { const b = a + w - .1; F.box(a, b, 2.7, 4.1, D + .5, D + .72, mat(L.METAL, c, 65), 'b'); F.board(key, a + .1, 2.76, Math.min(w - .3, 5.1), D + .64, 70); const open = k !== L.SHUTTER; F.wall(a + .1, b - .1, .1, 2.65, open ? D - 2.5 : D + .02, mat(k, open ? 0xc4beb2 : 0x7f5648, open ? night(.1, 1) : 0), .85); F.box(a - .1, a + .1, 0, 2.7, D - 2.6, D + .45, GREY, 'btu'); a += w; } F.box(W - .15, W, 0, 2.7, D - 2.6, D + .45, GREY, 'btu');
+}
+function gable(F, lod) { // the south wall, seen first by a rider who goes north
+  const [G, w] = sideOf(F, [-W, -13], [-W, D]); const n = lod > 1 ? 7 : 13; for (let i = 0; i < n; i++) G.wall(-w + 2 * w * i / n, -w + 2 * w * (i + 1) / n, 3, TOP, .02, i % 2 ? CREAM : YEL); if (lod > 1) { G.box(-w - 1.5, 1.4, 8.6, 13, .3, .45, TEAL, ''); G.box(.6, 4.4, 7, 9.4, .5, .62, PINK, ''); return; }
+  for (const u of [-w - .4, -2.2, 1]) { G.box(u - .06, u + .06, 3, 13.2, .2, .32, STEEL, 'u'); } G.box(-w - 1.5, 1.4, 8.6, 13, .34, .46, TEAL, ''); G.board('verse', -w - 1.2, 9, 7.6, .4, 70); G.box(.5, 4.5, 6.8, 9.3, .5, .62, mat(L.METAL, 0xe6dfe0, 70), ''); G.board('maharaja', .65, 7.05, 3.7, .56, 80); G.box(-2, w, 3.1, 6.2, .3, .36, TARP, ''); if (!lod) G.fine(() => { for (let i = 0; i < 7; i++) G.box(-1.6 + i * 1.1, -1.55 + i * 1.1, 3.1, 6.2, .36, .39, STEEL, 'btu'); });
+}
+function build(F, lod) {
+  F.box(-W, W, F1 - .2, TOP - .3, -13, D, ORANGE, 'b', 1, .92); F.box(-W, W, 0, F1 - .2, -13, D - 2.6, GREY, 'u', 1, .85); front(F, lod); shopRow(F, lod); gable(F, lod); F.box(3, W - .4, TOP, TOP + 2.4, -11, -5.5, CREAM, '', 1, .9); if (lod > 1) return; for (const [a, b, c, e] of [[-W, W, D + .6, D + .64], [-W, W, -12.9, -12.86]]) F.plain(() => { F.box(a, b, TOP + .85, TOP + .9, c, e, RAIL, 'lr'); F.box(a, b, TOP + .45, TOP + .49, c, e, RAIL, 'lr'); }); if (!lod) for (let i = 0; i <= 8; i++) F.box(-W + i * 2.45 - .03, -W + i * 2.45 + .03, TOP, TOP + .9, D + .59, D + .65, RAIL, 'tu');
+  F.box(W + .02, W + .3, 5.5, 9.5, D + .2, D + 1.1, mat(L.METAL, 0x9c2430, 80), 'l'); const [N, n] = sideOf(F, [W, D], [W, -13]); sideWall(N, n, TOP, 5, 0xc09468, lod, { seed: 3, foot: 0 });
+}
+export default {
+  id: 'maharajaHotel', at: { x: -8.4, z: -1638.6, heading: 96 }, size: [21.2, 14.4, 18.6],
+  signs: { raja: { en: 'RAJA HOTEL', ur: '', bg: '#b3222c', fg: '#ffffff', c2: '#ffffff', shape: 4 }, auto: { en: 'AUTO TRADERS', ur: 'آٹو ٹریڈرز', bg: '#2f8a56', fg: '#ffffff', c2: '#ffffff', shape: 4 }, mian: { en: 'MIAN FURNITURE', ur: 'میاں فرنیچر', bg: '#2c9a70', fg: '#ffffff', c2: '#ffffff', shape: 4 }, maharaja: { en: 'HOTEL MAHARAJA', ur: '', bg: '#e6dfe0', fg: '#c42a66', c2: '#c42a66', shape: 2 }, verse: { en: '', ur: 'خوش آمدید راولپنڈی', bg: '#3a9ca0', fg: '#ffffff', c2: '#ffffff', shape: 4 } },
+  near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
+  things: [{ t: 'bike', u: -2, d: .5, turn: 80 }], people: [{ kind: 'man', pose: 'stand', u: 4, d: .4, look: 0 }], lights: [{ u: 0, v: 0, d: 0, colour: 0xfff0d8, power: .7, radius: 9 }],
+};
