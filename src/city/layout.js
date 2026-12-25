@@ -41,7 +41,8 @@ function hangNames({ shops, plots, modelled }) {
   for (const s of list.filter(s => !s.own).sort((a, b) => !!b.big - !!a.big || (a.id < b.id ? -1 : 1))) {
     let to = null, bd = 62; plots.forEach((p, i) => { if (p.civic || Math.hypot(mids[i][0] - s.x, mids[i][1] - s.z) > 110) return; const plaza = s.front === 'plaza' && p.lv > 1 && !p.board;
       for (const e of p.E) { if (!e.street || e.hide > 2 || e.len < 3) continue; const x = s.x - e.a[0], z = s.z - e.a[1], u = Math.min(e.len, Math.max(0, x * e.rx + z * e.rz)), d = Math.hypot(x - e.rx * u, z - e.rz * u) + (plaza ? e.len > 6 ? 0 : 5 : Math.max(0, e.shops.length + 1 - Math.floor(e.len / 3.4)) * 9 + (p.board ? 2 : 0)) + (s.front === 'plaza' && !plaza ? 14 : 0) + (e === p.main ? 0 : 4); if (d < bd) { bd = d; to = { p, e, t: u / e.len, plaza }; } } });
-    if (!to) { lost.push(s); continue; } to.p.shopish = true; if (to.plaza) { to.p.board = s; to.p.main = to.e; } else to.e.shops.push({ ...s, t: to.t });
+    if (!to) { if (s.sure !== false) lost.push(s); continue; } // a shop whose place is only a guess may be left out
+    to.p.shopish = true; if (to.plaza) { to.p.board = s; to.p.main = to.e; } else to.e.shops.push({ ...s, t: to.t });
   }
   plots.forEach((p, i) => { let bd = 70; for (const s of list) { if (!TRADES.has(groupOf(s.kind))) continue; const d = Math.hypot(mids[i][0] - s.x, mids[i][1] - s.z); if (d < bd) { bd = d; p.trade = groupOf(s.kind); p.row = groupOf(s.kind) === 'auto' && s.s < 3650; } } });
   return lost;

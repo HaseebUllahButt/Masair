@@ -186,7 +186,7 @@ export default {
 
 `public/map/shops.json` = `{ done: [[s0, s1], ...], shops: [{ id, name, ur, kind, x, z, s, side, floor, w, bg, fg, c2, front, sure }] }`, made by SHOPS (docs/SHOPS.md).
 The city uses only these names. `hangNames` in layout.js gives each shop the nearest front with room, up to 62 m away, in true order along the front.
-check.mjs prints the shops that found no front. A shop inside a modelled landmark is not drawn again: the landmark has a sign with the same English name within 90 m, or lists the id in `owns: ['id']`.
+check.mjs prints the shops that found no front. A shop with `sure: false` and no front in reach is left out (now only Turkish Interior, left 1687). A shop inside a modelled landmark is not drawn again: the landmark has a sign with the same English name within 90 m, or lists the id in `owns: ['id']`.
 - **front:** glass = glazed and always open, stall = open with goods, shutter and arcade = the usual bay, plaza = the name on top of the whole building, which gets a modern front.
 - **big:** the shop takes two bays.
 - **Trade:** shops within 70 m of a real one mostly sell the same (car parts, jewellers, furniture, phones, cloth, food). Round car part shops the everyday signs are the green Urdu boards of the auto market (pictures of August 2026).
