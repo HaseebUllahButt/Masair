@@ -25,13 +25,19 @@ export function awning(F, a, z, v, d, R, lod, max = 2.1) {
 }
 
 /** goods put out on the step and the ground in front of a shop */
-export function goods(F, a, z, d, grp, R, max = 9) {
+export function goods(F, a, z, d, grp, R, max = 9, set) {
   const far = max - d; // free ground before the step
   const w = z - a, u = () => a + .2 + R() * Math.max(.1, w - .9);
   if (/grocery|food/.test(grp)) { const n = R.of([1, 2, 3]); for (let i = 0; i < n; i++) crate(F, a + .1 + i * .62, .24, d - .55, R, R.is(.7)); if (far > .8 && R.is(.5)) sacks(F, z - 1.1, .0, d + .55, R); if (R.is(.4)) for (let i = 0; i < 4; i++) F.tube(z - .3 - i * .24, d - .25, .24, .6, .1, .1, 6, M(R.of([0x2a6fb0, 0xd0342c, 0xe8b02a])), true, .8); }
   else if (grp === 'cloth' || grp === 'shoes') { if (R.is(.7)) { const x = u(), h = 1.75; F.bar([x, .24, d - .3], [x, h, d - .3], .02, M(0x8b8f92)); F.bar([x + .9, .24, d - .3], [x + .9, h, d - .3], .02, M(0x8b8f92)); F.bar([x, h, d - .3], [x + .9, h, d - .3], .02, M(0x8b8f92)); for (let i = 0; i < 9; i++) { const y = x + .06 + i * .09, l = R.in(.8, 1.15); F.box(y, y + .05, h - l, h - .04, d - .5, d - .1, C(R.of(BRIGHT)), '', 1, .7); } } if (R.is(.5)) mannequin(F, z - .45, .24, d - .35, R); }
   else if (grp === 'auto') { for (let i = 0; i < R.of([2, 4, 6]); i++) tyre(F, a + .4, .24 + i * .16, d - .5); if (R.is(.5)) F.tube(z - .4, d - .3, .24, 1.05, .28, .28, 9, M(R.of([0x3f5872, 0x8f463e, 0xa98a4a, 0x6d7276])), true, .7); }
-  else if (grp === 'home') { for (let i = 0; i < 3; i++) { const h = R.in(.5, 1.3); F.box(a + .15 + i * .7, a + .7 + i * .7, .24, .24 + h, d - .7, d - .2, R.is(.5) ? W(R.of([0x8a5a38, 0x6a4630])) : M(R.of([0xe6e2d8, 0x5f8a9a, 0x9a4640])), 'b', 1, .7); } }
+  else if (grp === 'home') { const n = 2 + (R() * 2 | 0), x = i => a + .4 + i * .58; // what the shop sells, out on its step
+    if (set === 'plates') for (let i = 0; i < n; i++) { let v = .24; const c = M(i % 2 ? 0xc9ccce : 0xb8894a); for (let k = 0; k < 3; k++) { const r = .24 - k * .045; F.tube(x(i), d - .4, v, v + .15, r * .8, r, 10, c, k === 2, .75, 1); v += .15; } }
+    else if (set === 'tins') for (let i = 0; i < n; i++) for (let k = 0; k < 3 - i; k++) F.tube(x(i), d - .4, .24 + k * .33, .55 + k * .33, .16, .16, 9, M([0xe9e6dc, 0x2f6fae, 0xc8402f, 0xe8b62f][(i + k) % 4]), true, .75);
+    else if (set === 'curtains') for (let i = 0; i < n + 1; i++) F.tube(a + .3 + i * .27, d - .4 + (i % 2) * .12, .24, R.in(1.1, 1.5), .1, .1, 8, C(R.of(BRIGHT)), true, .75);
+    else if (set === 'panes') for (let i = 0; i < 2; i++) { const u = a + .2 + i * .85, h = i ? 1.25 : 1.5, e = d - .62 + i * .06, c = M(i ? 0x8a6a42 : 0xc8ccce); for (const [p, q, r, t] of [[u, u + .06, .24, .24 + h], [u + .64, u + .7, .24, .24 + h], [u, u + .7, .24, .3], [u, u + .7, .18 + h, .24 + h]]) F.box(p, q, r, t, e, e + .05, c, ''); F.wall(u + .06, u + .64, .3, .18 + h, e + .02, M(0x9fbcc0)); }
+    else if (set === 'baths') for (let i = 0; i < n; i++) { const c = m(L.PLASTER, i % 2 ? 0xe9dfc8 : 0xf4f2ec); F.tube(x(i), d - .38, .24, .62, .13, .2, 10, c, true, .7); F.box(x(i) - .19, x(i) + .19, .6, .98, d - .72, d - .56, c, 'u', 1, .85); }
+    else for (let i = 0; i < 2; i++) { const u = a + .2 + i * .72, w = W(R.of([0x8a5a38, 0x6a4630])), e = d - .68; F.box(u, u + .46, .64, .7, e, e + .44, w, ''); F.box(u, u + .46, 1.05, 1.24, e, e + .04, w, ''); for (const p of [u, u + .41]) { F.box(p, p + .05, .24, 1.24, e, e + .05, w, 'tu'); F.box(p, p + .05, .24, .64, e + .39, e + .44, w, 'tu'); } } } // two wooden chairs
   else if (grp === 'tea') { if (far > .85 && z - a > 2.2) bench(F, a + .3, 0, d + .5, R); kettle(F, z - .7, .24, d - .4, R); }
   else if (R.is(.4)) pot(F, a + .25, .24, d - .3, R); if (far > .7 && R.is(.3)) stool(F, u(), 0, d + .5, R);
 }

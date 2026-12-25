@@ -1,5 +1,6 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
+import { forPieces, withPieces } from '../core/pool.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { picture, repeated, stack } from '../core/pictures.js';
@@ -74,7 +75,7 @@ export async function groundMaterials(ctx) {
 
   const lite = false; // to try on phones: one look at the asphalt. Not looked at yet
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
-  road.onBeforeCompile = s => {
+  forPieces(road).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tA: { value: asp }, tN: { value: aspN }, tW: { value: wear } }, direct.on ? shine : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vInfo = vec3( aInfo.xy, 0.0 ); vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
@@ -165,7 +166,7 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
 
   // The tiled walls of the underpass are half of this shader, and few pieces have them: these get a version of their own
   const ground = tiles => { const hard = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }); hard.name = 'hard'; hard.customProgramCacheKey = () => tiles ? 'ground tiles' : 'ground'; hard.last = 0.6;
-  hard.onBeforeCompile = s => {
+  forPieces(hard).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tL: { value: lay }, tLN: { value: layN }, tW: { value: wear } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0; vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);

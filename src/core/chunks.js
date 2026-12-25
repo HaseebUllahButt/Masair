@@ -79,7 +79,7 @@ export async function createGround(ctx) {
       const { c, g, d, upload } = pending;
       // Publish road, walls and collision geometry together. During a
       // start or teleport, let the normal renderer send the initial view.
-      if (upload) for (const m of g.children) if (m.geometry.attributes.position.count > 2000 && !feed.send(m.geometry, burst)) return true;
+      for (const m of g.children) if (!feed.send(m.geometry, burst || !upload, true)) return true;
       group.add(g);
       Object.assign(c, { group: g, done: true, slots: d.slots, hasRoute: d.hasRoute });
       for (const f of listeners.add) f(c);

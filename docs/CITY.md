@@ -23,6 +23,7 @@ finished pieces to the graphics card, one per frame.
 | sides.js | back houses, boundary walls, open plots, side streets and far roofs (owner: SIDES) |
 | steam.js | steam above the pans of the kitchens (owner: LANDMARKS) |
 | material.js, mesh.js | the one shared material, and the mesh builder with three tiers (solid, soft, fine) |
+| wares.js | what stands inside a shop and on its step: by the name on the board, real shops by their kind or name |
 | kinds.js | shop kind on the map -> goods, colours and fitting made-up names |
 
 Test page: /city.html (links jump to each section, W A S D to walk, drag to look).
@@ -279,6 +280,10 @@ Later corrections, from the list of rough edges:
 - No washing line and no banner in front of another board.
 - The colour of a wall is laid over the brick picture, so its mortar must be lighter than its bricks.
 - Scarves, shawls and straps follow the shape of the shirt (`drape` in people.js).
+
+- The goods fit the name on the board (`wares.js`). A new name in sign-names.js needs a line there too, at the same place in the list; check.mjs compares both.
+- Kinds without a picture of goods get real shapes in the room (`stock`): plates, sofas, tins, wash basins, desks, screens, tyres and more.
+- At a house corner the rooms of two fronts would cross. `shopDepth` makes the second one less deep.
 
 ## Steam
 

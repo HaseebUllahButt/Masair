@@ -2,7 +2,7 @@
 // shared grid (claims.js) before it may exist, most important first: Metro, landmarks, buildings, shop
 // fronts, the walking strip, poles and wires, trees, stalls, vehicles, people.
 import { dice } from './mesh.js';
-import { Claims, rect, inside, centre } from './claims.js';
+import { Claims, rect, inside, centre, bounds, within } from './claims.js';
 import { split, fit, metroSpaces, fillRows, widen, rowHeight } from './plots.js';
 import { prep } from './building.js';
 import { ROUTE, SIDE } from './roads.js';
@@ -143,7 +143,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   let why = '';
   const tree = (sp, x, z, size, seed, sure, place) => { if (!sure && ((z < -10000 && z > -13200 && x > 4000 && x < 7400 && land(x,z)<27.75) || clearView(x,z) || inGlimpse(route, x, z) || views.some(v => inside(v, x, z)))) return null;
     // The ground worker puts planters, lamps and fencing in this strip.
-    const [a,b]=net.route.map(l=>net.near(x,z,r=>r===l));
+    const [a,b]=net.route.map(l=>net.line(l,x,z));
     if(a?.side>0 && b?.side>0 && a.e+b.e<14)return null;
     if (z < -8400 && [[4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, 3], [3, -3], [-3, -3]].some(d => net.floor(x + d[0], z + d[1]) < land(x, z) - 1.3)) return false; // the bank falls away to a lower road here
     const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = place ?? 'tree' + seed, own = place && (c => c.own === place && !/trunk|crown/.test(c.tag)), tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.09, z + Math.sin(i * .785 + .39) * r * 1.09]); if (!offRoad(tr, .55) || (net.near(x,z)?.e??99) < r+.12) { why = `its crown (${r.toFixed(1)} m) reaches a road ${(net.near(x, z)?.e ?? 99).toFixed(1)} m away`; return false; } const bar = claims.hit(tr, y, y + T[2] * size + .5, own) ?? claims.hit(oct, y + T[2] * size, y + T[3] * size, own); if (bar) { why = `it meets ${bar.tag} ${bar.own ?? ''}`; return false; } claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, z > CITY ? R() - 2 : R()); return true; }; // a tone below 0 = grey with the dust of the road
@@ -265,8 +265,8 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     if(to>.5)cell(...m).floor.push({e,p,to}); }
   for (const { Q, spot, free, tag, on } of sides) for (let k = 0; k * 5 < Q.length - 12; k++) { if (!on(k * 5)) continue; const R = dice(tag + 'ground' + k), s = 6 + k * 5 + R.in(-2, 2), w = free(s); if (w < 5 || !R.is(.6)) continue; const r = R.in(.7, 1.9), q = spot(s, R.in(3.6 + r, Math.max(3.7 + r, Math.min(16, w - r)))); if (!q.flat || claims.at(q.x, q.z, c => /plot|landmark|lane/.test(c.tag)) || claims.hit(rect(q.x, q.z, q.dx, q.dz, -r * 1.5, r * 1.5, -r, r), q.y - .5, q.y + .1, c => !/plot|landmark|lane|trunk|metro|retaining wall/.test(c.tag)) || !offRoad(rect(q.x, q.z, q.dx, q.dz, -r * 1.5, r * 1.5, -r, r), .3)) continue; cell(q.x, q.z).floor.push({ patch: r, x: q.x, z: q.z, dx: q.dx, dz: q.dz, seed: tag + k, lift: (k % 5) * .004 }); }
   // ---- greenery: in the parks, cemeteries and woods of the map, and by the lake wherever there is an open patch
-  const areas = data.flatMap(d => d.d.areas).filter(a => a.poly && /park|garden|cemet|wood|forest/.test(a.kind)), want = new Set(); for (const { Q, on } of sides) for (let s = 0; s < Q.length; s += 20) { if (!on(s)) continue; const p = Q.at(s, {}); for (const o of [-60, 0, 60]) want.add(Math.floor((p.x + p.rx * o) / CELL) + '_' + Math.floor((p.z + p.rz * o) / CELL)); }
-  for (const id of want) { const [ci, cj] = id.split('_').map(Number); for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const R = dice(`g${id}_${i}_${j}`), x = (ci * CELL) + (i + R() * .9) * CELL / 5, z = (cj * CELL) + (j + R() * .9) * CELL / 5, park = areas.some(a => inside(a.poly, x, z)); if (z > CITY && !park || !R.is(z > CITY ? .5 : .76)) continue; const q = net.near(x, z); if (q && q.e < 3) continue; tree(R.of(z > CITY ? [0, 0, 5, 1, 5, 6] : park ? [0, 0, 2, 5, 3, 1, 6] : [0, 5, 2, 1, 5]), x, z, R.in(.8, 1.2), id + i + j); } }
+  const areas = data.flatMap(d => d.d.areas).filter(a => a.poly && /park|garden|cemet|wood|forest/.test(a.kind)).map(a => ({ poly: a.poly, box: bounds(a.poly) })), want = new Set(); for (const { Q, on } of sides) for (let s = 0; s < Q.length; s += 20) { if (!on(s)) continue; const p = Q.at(s, {}); for (const o of [-60, 0, 60]) want.add(Math.floor((p.x + p.rx * o) / CELL) + '_' + Math.floor((p.z + p.rz * o) / CELL)); }
+  for (const id of want) { const [ci, cj] = id.split('_').map(Number); for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const R = dice(`g${id}_${i}_${j}`), x = (ci * CELL) + (i + R() * .9) * CELL / 5, z = (cj * CELL) + (j + R() * .9) * CELL / 5, park = areas.some(a => within(a.box, x, z) && inside(a.poly, x, z)); if (z > CITY && !park || !R.is(z > CITY ? .5 : .76)) continue; const q = net.near(x, z); if (q && q.e < 3) continue; tree(R.of(z > CITY ? [0, 0, 5, 1, 5, 6] : park ? [0, 0, 2, 5, 3, 1, 6] : [0, 5, 2, 1, 5]), x, z, R.in(.8, 1.2), id + i + j); } }
   // ---- the verges along the lake road: tufts, silver grass, wild flowers and fallen leaves, thick by the path and
   // thinner under the trees. Each has looked for a free spot. [kind, x, y, z, size, turn, tone], drawn by look/lake/plants.js
   const wave = (x, z) => Math.sin(x * .13 + z * .05) + Math.sin(z * .17 - x * .04 + 2) + Math.sin((x + z) * .061);

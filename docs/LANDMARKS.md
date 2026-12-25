@@ -32,6 +32,7 @@ The pictures are not in the project. Their list, with addresses and dates, is in
 | 18 | Block with six blue windows (`blueWindows`) | 2973 right | 36 x 15 x 20.8 | tan walls, six tall blue windows above the tiled underpass wall | Aug 2026 | read | read; name not readable, so it has none |
 | 19 | Green horse before Rawal Chowk (`greenHorse`) | 12538 left | 6.8 x 1.4 x 3.7 | green body, side to the rider, head low to the left, long tail | Sep 2026 | read from two pictures | read; body thickness is a guess |
 | 20 | Hotel before Rawal Chowk (`premierHotel`) | 12100 left | 50 x 50 x 18.4 | white grid front, tall net on poles over the left part, flags, hedge at the road | Apr 2026 | read, good to about 10 m | read |
+| 21 | The Gratto Jalebi (`gratto`) | 3346 left | 13.4 x 13.1 x 10.3 | green board with white Urdu name, "Since 1983", open kitchen with a black pan, sweets in piles, people in a queue, chair shop and Helmet House in the same house | Aug 2026 | map and picture | read; the inside of the kitchen and the upper windows are partly a guess |
 
 All shop and board texts in the game are our own lettering. Small shop names are invented. No phone numbers and no faces are shown.
 
@@ -65,5 +66,6 @@ All shop and board texts in the game are our own lettering. Small shop names are
 - `node src/city/dev/place.mjs` tests each place: no solid on a road, nothing outside its box, trees with room, triangle limits.
 - Looked at in game pictures from the road on 25 December 2026. Going north by day: all but Midway Centrum. Going south by day: Liaquat Bagh, Moti Mahal, the education office, the plaza, Gold Point, the hospital, the clock tower, Midway, Faiz-ul-Islam and the bridge. By night: Moti Mahal, Gold Point, the clock tower, Malikabad, the mosque and the bridge. Picture pairs, photo left and game right, are in `shots/lead/r4/landmarks/` (not in git).
 - Not measured: frame times with the new places.
-- Largest near form: Moti Mahal with 6274 triangles (limit 25,000). Largest middle form: 1530 (limit 4000). Largest far form: 304 (limit 400).
+- Largest near form: The Gratto Jalebi with 9802 triangles (limit 25,000). Largest middle form: 1754 (limit 4000). Largest far form: 304 (limit 400).
 - Round 5, 25 December 2026: the four malls, the spares plaza, Japan Electronics and the white tower after 6th Road have shop rooms with side shelves, counters, glass doors and shutters (`shops` in `parts.js`). Pots, bushes, domes and pillars are round (`round`, `dome`). Side walls have floor lines, pipes and small windows (`sideWall`). The goods, the shop order and the side windows of Hotel Crown City and of the white tower after 6th Road are guesses.
+- The Gratto Jalebi, 25 December 2026: looked at in game pictures going north, by day and night, from three places. 9802 triangles near, 1754 middle, 52 far. Its steam (`src/city/steam.js`) is one draw for all kitchens, seen within 60 m.
