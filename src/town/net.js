@@ -8,6 +8,7 @@ import { Path } from '../core/route.js';
 export const CELL = 200, CM = .01;
 // names as people say them, and Urdu where the map has none
 const NAMES = { 'Road 6': ['Sixth Road', 'سکستھ روڈ'], 'Road 5': ['Fifth Road', 'ففتھ روڈ'], 'Road 4B': ['Fourth B Road', 'فورتھ بی روڈ'], 'Saidpur Road': [, 'سید پور روڈ'], 'Asghar Mall Road': [, 'اصغر مال روڈ'], 'Kartarpura Road': [, 'کرتارپورہ روڈ'], 'Iqbal Road': [, 'اقبال روڈ'], 'Kohati Bazaar': [, 'کوہاٹی بازار'], 'Jamia Masjid Road': [, 'جامع مسجد روڈ'], 'Imam Barra Road': [, 'امام باڑہ روڈ'], 'Sarafa Bazar': [, 'صرافہ بازار'], 'New Sarafa Bazar': [, 'نیا صرافہ بازار'], 'Purana Qilla Road': [, 'پرانا قلعہ روڈ'], 'Landa Bazaar': [, 'لنڈا بازار'], 'Urdu Bazar': [, 'اردو بازار'], 'Fowara Chowk': [, 'فوارہ چوک'] };
+const LANES = new Set(['living_street', 'service', 'residential', 'pedestrian', 'footway']);
 const BOX = 16, REACH = 30, RUN = 16; // metres: squares of the search, how far a street counts for the ground, pieces in one search block
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const key = (i, j) => (i + 4096) * 8192 + j + 4096;
@@ -92,5 +93,7 @@ export class Town {
   /** is there a street in this box? */
   touches(x0, z0, x1, z1) { return this.streets.some(S => S.box && S.box[0] < x1 + 8 && S.box[1] > x0 - 8 && S.box[2] < z1 + 8 && S.box[3] > z0 - 8); }
   /** metres to the middle line of the nearest street */
+  /** metres to the edge of the nearest tight lane (bazaar lanes, small side streets): there the ground is paved from wall to wall */
+  lane(x, z) { let e = 99; for (const q of this.near(x, z)) if (q.e < e && (LANES.has(q.S.cls) || q.S.cls === 'tertiary' && q.w < 3.6)) e = q.e; return e; }
   line(x, z) { let d = 99; for (const q of this.near(x, z)) if (q.d < d) d = q.d; return d; }
 }

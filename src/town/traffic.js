@@ -24,7 +24,7 @@ export class Locals {
     for (const S of T.streets) if (S.path && S.a === S.b && S.oneway && S.path.length < 90) { const J = { id: 'ring ' + S.id, S, L: S.path.length, x: 0, z: 0, r: S.path.length / 2 / Math.PI, out: [], ends: [] }, l = T.nodes.filter(N => N.ends.some(e => e.S === S)); let n = 0; for (let s = 0; s < J.L; s += 2, n++) { const p = S.path.at(s, this.p); J.x += p.x; J.z += p.z; } J.x /= n; J.z /= n; for (const N of l) { const at = N.ends.find(e => e.S === S).s; for (const e of N.ends) if (e.S !== S) J.out.push({ e, at }); this.rings.set(N, J); } this.rings.set(S, J); }
     for (const N of T.nodes) for (const e of N.ends) { let l = this.stops.get(e.S); if (!l) this.stops.set(e.S, l = []); if (!l.some(o => o.N === N)) l.push({ N, s: e.s }); }
     for (const l of this.stops.values()) l.sort((a, b) => a.s - b.s);
-    for (const S of T.streets) if (S.path && !this.rings.has(S)) for (let s = 6; s < S.path.length - 6; s += 10) { const p = S.path.at(s, this.p); this.spots.push({ S, s, x: p.x, z: p.z, w: p.w }); }
+    for (const S of T.streets) if (S.path && !this.rings.has(S)) for (let s = 6; s < S.path.length - 6; s += 10) { if (this.stops.get(S)?.some(o => (o.N.ends.length > 1 || o.N.join) && Math.abs(o.s - s) < 11)) continue; /* nobody appears in a crossing */ const p = S.path.at(s, this.p); this.spots.push({ S, s, x: p.x, z: p.z, w: p.w }); }
   }
   /** is the street wide enough for this vehicle, and for one that comes towards it? */
   fits(k, S, s) { const z = this.sizes[k.id]; if (!z) return false; const w = S.path.at(clamp(s, 0, S.path.length - 1), this.p).w; return S.oneway ? w > z[0] + 1.2 : w > z[0] * 2 + .95 || this.any === true; }
@@ -116,7 +116,7 @@ export class Locals {
     const D = this.D, r = D.rider, near = []; let m = 0; for (const o of this.spots) { const d = Math.hypot(o.x - r.x, o.z - r.z); if (d < LIVE && o.w > 3.2) { m += o.S.oneway ? 6 : 10; near.push([d, o]); } }
     const [per, most] = LEVEL[D.level] ?? LEVEL.normal; this.want = Math.min(most, Math.round(m / 1000 * per * (D.night ? .75 : 1)));
     for (const c of this.cars.slice()) { const d = Math.hypot(c.x - r.x, c.z - r.z); if (d > GONE || c.end && c.v < .3 && d > 60 || c.still > 45 && d > 80) this.remove(c); }
-    if (!near.length) { this.fresh = true; return; } const g = Math.hypot(r.gx, r.gz) || 1; for (let i = 0; i < (this.fresh ? 160 : 6) && this.cars.length < this.want; i++) {
+    if (!near.length) { this.fresh = true; return; } const g = Math.hypot(r.gx, r.gz) || 1; for (let i = 0; i < (this.fresh ? 160 : 10) && this.cars.length < this.want; i++) {
       const [d, o] = near[this.rnd() * near.length | 0], ahead = ((o.x - r.x) * r.gx + (o.z - r.z) * r.gz) / (g * (d || 1)); if (this.fresh ? d < 22 : d < FAR && !(ahead < -.2 && r.v > 1 && d > 75)) continue; const c = this.add(o.S, o.s, o.S.oneway || this.rnd() < .5 ? 1 : -1); if (c && this.fresh) { c.age = 9; c.grow = 1; } }
     this.fresh = false;
   }
@@ -168,14 +168,14 @@ export class Locals {
       if (this.same(o, q)) { if (!(q.way === o.way && Math.abs(q.bend - o.bend) < .35 && q.a - b.u + b.hl < mine - .2) && this.cuts(c, o, b, q)) return false; } // out of the same street and the same way: they follow each other
       else if (this.meet(c, o, b, q)) return false; } // crossings that lie close together
     for (const b of this.cars) if (b !== c) {
-      for (const q of b.zones) if (!q.held && q.way === o.way && q.b > b.u && this.same(o, q)) { const his = q.a - b.u - b.hl; if (his < mine - .01 || Math.abs(his - mine) <= .01 && b.id < c.id) return false; } // the row keeps its order
+      for (const q of b.zones) if (!q.held && q.way === o.way && q.b > b.u && this.same(o, q)) { const his = q.a - b.u - b.hl; if (his < mine - .01 || Math.abs(his - mine) <= .01 && b.id < c.id) { o.ready = false; return false; } } // the row keeps its order
       const k = b.ask; if (k && !k.held && k.ready && k.way !== o.way && k.since < o.since && this.same(o, k) && this.cuts(c, o, b, k)) return false; } // first come, first served
     if (o.road < 0 || this.gap(c, o)) return true; o.ready = false; return false;
   }
 
   // ---- driving, once per step ----
   step(dt, ride = null) {
-    this.t += dt; const D = this.D, r = D.rider; if (!this.on || D.staged) { if (this.cars.length) this.reset(); return; } this.read(); this.low = r.y != null && this.cars.length > 0 && Math.abs((this.town.height(r.x, r.z) ?? r.y) - r.y) > 2.4;
+    this.t += dt; this.n = (this.n ?? 0) + 1; const D = this.D, r = D.rider; if (!this.on || D.staged) { if (this.cars.length) this.reset(); return; } this.read(); this.low = r.y != null && this.cars.length > 0 && Math.abs((this.town.height(r.x, r.z) ?? r.y) - r.y) > 2.4;
     if ((this.tick -= dt) <= 0 || this.fresh) { this.tick = .4; this.crowd(); } this.mouths(); const B = this.bodies ??= []; let n = 0; const body = (x, z, ch, sh, hl, hw, v, c, soft) => { const o = B[n] ??= {}; n++; o.x = x; o.z = z; o.ch = ch; o.sh = sh; o.hl = hl; o.hw = hw; o.v = v; o.c = c; o.soft = soft; };
     for (const c of this.cars) body(c.x, c.z, c.ch, c.sh, c.hl, c.hw, c.v, c, 0); if (!this.low && !this.blocks.length) { const h = r.v > .05 ? Math.atan2(r.gz, r.gx) : ride?.heading ?? 0, back = 1; body(r.x, r.z, Math.cos(h) * back, Math.sin(h) * back, 1.05, .45, r.v, null, 1); } for (const b of this.blocks) body(b.x, b.z, 1, 0, .8, .8, 0, null, 2);
     if (this.cars.some(c => c.zones.some(o => o.road >= 0 || o.from != null))) for (const L of D.lists) for (const q of L) if (q.x != null && Math.abs(q.x - r.x) < GONE + 40) for (const N of this.town.joins) if ((q.x - N.x) ** 2 + (q.z - N.z) ** 2 < 900) { body(q.x, q.z, q.ch, q.sh, q.hl, q.hw, q.v, q, 0); break; }
@@ -210,7 +210,7 @@ export class Locals {
     // the crossing: wait at the edge until it is free and there is room behind it
     if (c.still > 2 && !c.zones.some(o => o.held && o.a - c.u - c.hl <= .5 && o.b > c.u - c.hl)) for (const o of c.zones) if (o.held && o.a - c.u - c.hl > .5) this.release(c, o); // not in the crossing yet and somebody stands in front: his turn goes back
     c.ask = null; c.ind = c.pass ? (c.side < aim - .2 ? 1 : 0) : 0; for (const o of c.zones) { const d = o.a - c.u - c.hl; if (o.b > c.u && d < 24 && Math.abs(o.bend) > .35) c.ind = Math.sign(o.bend); if (o.road >= 0 && d < 24) c.ind = Math.sign(o.bend) || 1; }
-    if (zone) { const d = zone.a - c.u - c.hl; if (d < 5 + c.v * c.v / 3.5) { if (!zone.since) zone.since = this.t; c.ask = zone; zone.ready = !!who?.c?.zones?.some(q => q.held && this.same(q, zone)); /* it waits only for somebody who is in the crossing */ const go = gap > d + Math.min(zone.b - zone.a + c.hl * 2 + 1, far - d - 1) || lead > 2.5; for (let i = 0; i < 3 && c.leg && T.x.length - 1 < zone.b + c.hl * 2 + 24; i++) this.extend(c, zone.b - c.u + c.hl * 2 + 25); /* the whole passage must be known */ if (go && this.may(c, zone)) { this.hold(c, zone); c.ask = null; } else if (d + .3 < gap) { gap = Math.max(.05, d - .2); lead = 0; } } }
+    if (zone) { const d = zone.a - c.u - c.hl; if (d < 5 + c.v * c.v / 3.5) { if (!zone.since) zone.since = this.t; c.ask = zone; const now = (this.n + c.id) % 4 === 0; /* asking costs time: every fourth step */ if (now) zone.ready = !!who?.c?.zones?.some(q => q.held && this.same(q, zone)); /* it waits only for somebody who is in the crossing */ const go = gap > d + Math.min(zone.b - zone.a + c.hl * 2 + 1, far - d - 1) || lead > 2.5; if (now) for (let i = 0; i < 3 && c.leg && T.x.length - 1 < zone.b + c.hl * 2 + 24; i++) this.extend(c, zone.b - c.u + c.hl * 2 + 25); /* the whole passage must be known */ if (now && go && this.may(c, zone)) { this.hold(c, zone); c.ask = null; } else if (d + .3 < gap) { gap = Math.max(.05, d - .2); lead = 0; } } }
     if (c.end) { const d = T.x.length - 1 - c.u - c.hl - 1; if (d < gap) { gap = Math.max(.05, d); lead = 0; } }
     // the rider comes towards c on its own side: light and horn
     if (who?.soft === 1 && this.meets < -.5 && gap < 26 && c.tap <= 0) { c.tap = 3.5; c.flash = .8; this.D.onTap?.(c, true); } else if (who?.soft === 1 && c.wait > 4 && c.tap <= 0) { c.tap = this.rnd(5, 9); this.D.onTap?.(c, false); }

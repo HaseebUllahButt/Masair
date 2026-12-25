@@ -14,7 +14,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), byte = x => (x = Math.ro
 export const LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 };
 const KERB = 255; // painted kerb
 const NOSE = .45; // metres between a second way and the main road where the island starts
-const COL = { white: [1, 1, 1], kerb: [1, 1, 1], paver: [0.86, 0.80, 0.76], conc: [0.86, 0.82, 0.77], wall: [0.80, 0.76, 0.71], tile: [1.0, 0.93, 0.80], band: [0.16, 0.42, 0.36], under: [0.62, 0.61, 0.60], soil: [0.72, 0.56, 0.42], dust: [0.80, 0.70, 0.60], land: [0.78, 0.68, 0.56], oil: [0.50, 0.47, 0.44], turf: [0.62, 0.78, 0.45] };
+const COL = { white: [1, 1, 1], kerb: [1, 1, 1], paver: [0.86, 0.80, 0.76], conc: [0.86, 0.82, 0.77], wall: [0.80, 0.76, 0.71], tile: [1.0, 0.93, 0.80], band: [0.16, 0.42, 0.36], under: [0.62, 0.61, 0.60], soil: [0.72, 0.56, 0.42], dust: [0.80, 0.70, 0.60], land: [0.78, 0.68, 0.56], oil: [0.50, 0.47, 0.44], worn: [0.66, 0.64, 0.61], turf: [0.62, 0.78, 0.45] };
 
 // room for the shapes of one piece, one set for the roads and one for the rest. It is used again for each piece, and grows when a piece needs more
 const ROOM = [2, 4].map(uv => ({ uv, corners: 0, marks: 0, p: new Float64Array(0), n: new Float64Array(0), u: new Float32Array(0), c: new Uint8Array(0), l: new Uint8Array(0), i: new Uint32Array(0) }));
@@ -999,6 +999,10 @@ export function buildChunk(id, net, near, route) {
         colour=COL.land.map((c,k)=>c*light*(1-t)+colour[k]*t);
         mix*=t;
       }
+    }
+    if(net.town && !park){ // a tight lane is worn grey paving up to the house walls
+      const f=1-smooth(4.5,9,net.town.lane(x,z));
+      if(f>0){ colour=colour.map((c,k)=>c+(COL.worn[k]-c)*f); mix+=(.95-mix)*f; }
     }
     idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, colour, sk, LAY.dirt, dark || !park && wild<=.3 ? LAY.concrete : LAY.grass, mix, 0);
   }
