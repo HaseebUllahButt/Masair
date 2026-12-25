@@ -192,6 +192,15 @@ check.mjs prints the shops that found no front. A shop with `sure: false` and no
 - **Trade:** shops within 70 m of a real one mostly sell the same (car parts, jewellers, furniture, phones, cloth, food). Round car part shops the everyday signs are the green Urdu boards of the auto market (pictures of August 2026).
 - **Fuel:** the six stations are in src/landmarks/fuel.js, made like any other landmark.
 
+## The truer street
+
+Read from pictures of 2026 between north 2040 and 6240, then used on the whole city road.
+- **Heights:** where the map only guesses a height, a shop row has one to three floors (more in the north), each house its own (`FLOORS`, `rowHeight` in plots.js). About a third of the roofs carry nothing; many parapets are broken.
+- **Closed rows:** `fillRows` puts guessed houses into holes of at most 64 m between two neighbours. Side roads, parks and other open ground of the map, landmarks and the Metro stay free.
+- **Boards:** one shop, one board over its whole front. The ends of the drawing run on to the ends of the board. Many upper floors carry piles of boards, some crooked. Every sign is bleached a little, by its place.
+- **Colour:** walls are dust, cream and grey. Street things are sun-bleached; only motorbikes keep clear colours. Goods in shops are toned down in material.js.
+- **Motorbikes:** before nearly every shop with 2.6 m of free ground, at an angle, two rows deep before car part shops with 4.9 m. On narrow pavements they stand along the wall.
+
 ## The sign sheets
 
 `make_signs.mjs` draws every sign once and saves public/tex/city (and low/): letters.webp, marks.webp, boards.webp, sheet.json.

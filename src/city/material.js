@@ -47,8 +47,9 @@ export async function cityMaterial(ctx) {
           if ( vB.y > 1.5 ) baseC = texture( uBoards, vA.xy ).rgb;
           else { // half a pixel of softness on each side of an edge, at any distance. The sheet is 4096 wide and counts 8 texels from out to in
             float soft = clamp( 320.0 * sqrt( length( dFdx( vA.xy ) ) * length( dFdy( vA.xy ) ) ), 0.03, 0.5 ), f = smoothstep( 0.5 - soft, 0.5 + soft, texture( uLetters, vA.xy ).r ), g = smoothstep( 0.5 - soft * 0.5, 0.5 + soft * 0.5, texture( uMarks, vA.xy ).r ); int id = int( vB.x + 0.5 );
-            vec3 ground = texelFetch( uInks, ivec2( id, 0 ), 0 ).rgb; baseC = mix( mix( ground, texelFetch( uInks, ivec2( id, 2 ), 0 ).rgb, g ), mix( texelFetch( uInks, ivec2( id, 1 ), 0 ).rgb, ground, g ), f ); } }
-        else { baseC = texture( uWalls, wuvl ).rgb * vTint; bumpN = farOff < 42.0 ? texture( uBumps, wuvl ).xyz : vec3( 0.5, 0.5, vB.x == 22.0 ? 0.12 : 0.75 ); }
+            vec3 ground = texelFetch( uInks, ivec2( id, 0 ), 0 ).rgb; baseC = mix( mix( ground, texelFetch( uInks, ivec2( id, 2 ), 0 ).rgb, g ), mix( texelFetch( uInks, ivec2( id, 1 ), 0 ).rgb, ground, g ), f ); }
+          baseC = mix( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) * vec3( 0.78, 0.74, 0.66 ) + 0.07, baseC, vTint.x ); } // bleached by the sun
+        else { baseC = texture( uWalls, wuvl ).rgb; if ( vB.x > 27.5 && vB.x < 33.5 || vB.x > 10.5 && vB.x < 18.5 && vB.x != 15.0 && vB.x != 17.0 ) baseC = mix( vec3( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) ), baseC, 0.62 ) * vec3( 1.0, 0.97, 0.90 ); baseC *= vTint; bumpN = farOff < 42.0 ? texture( uBumps, wuvl ).xyz : vec3( 0.5, 0.5, vB.x == 22.0 ? 0.12 : 0.75 ); }
         diffuseColor.rgb *= baseC;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( bumpN.z, 0.06, 1.0 );')
       .replace('#include <normal_fragment_maps>', `
@@ -69,7 +70,7 @@ export async function cityMaterial(ctx) {
           #endif
           reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.28, 0.25, 0.07 ); }
         #endif
-        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) );`)
+        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= sign_ ? 0.12 : mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) ); // a board stays readable along the sun`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vA.w;
         if ( vB.z > 0.0 ) { float lum = dot( baseC, vec3( 0.34 ) ), k = vB.w, y = fract( vA.y ); // windows: the glass shines, bars and curtains stand before it
           if ( vB.x == 5.0 || vB.x == 26.0 ) totalEmissiveRadiance += bulb( k ) * vB.z * mix( 1.25, 0.45, y ) * mix( min( lum * 3.0, 0.7 ), 1.0, smoothstep( 0.10, 0.045, lum ) );

@@ -3,7 +3,7 @@
 // fronts, the walking strip, poles and wires, trees, stalls, vehicles, people.
 import { dice } from './mesh.js';
 import { Claims, rect, inside, centre } from './claims.js';
-import { split, fit, metroSpaces } from './plots.js';
+import { split, fit, metroSpaces, fillRows, widen, rowHeight } from './plots.js';
 import { prep } from './building.js';
 import { ROUTE, SIDE } from './roads.js';
 import { groupOf, signKey } from './kinds.js';
@@ -39,8 +39,8 @@ function hangNames({ shops, plots, modelled }) {
   const lost = [], own = s => modelled.some(m => m.owns?.includes(s.id) || Math.hypot(m.at.x - s.x, m.at.z - s.z) < 90 && Object.values(m.signs ?? {}).some(q => signKey(q.en) === signKey(s.name)));
   const list = shops.map(s => ({ ...s, own: own(s) })), mids = plots.map(p => centre(p.poly));
   for (const s of list.filter(s => !s.own).sort((a, b) => !!b.big - !!a.big || (a.id < b.id ? -1 : 1))) {
-    let to = null, bd = 62; plots.forEach((p, i) => { if (p.civic || Math.hypot(mids[i][0] - s.x, mids[i][1] - s.z) > 110) return; const plaza = s.front === 'plaza' && p.lv > 1 && !p.board;
-      for (const e of p.E) { if (!e.street || e.hide > 2 || e.len < 3) continue; const x = s.x - e.a[0], z = s.z - e.a[1], u = Math.min(e.len, Math.max(0, x * e.rx + z * e.rz)), d = Math.hypot(x - e.rx * u, z - e.rz * u) + (plaza ? e.len > 6 ? 0 : 5 : Math.max(0, e.shops.length + 1 - Math.floor(e.len / 3.4)) * 9 + (p.board ? 2 : 0)) + (s.front === 'plaza' && !plaza ? 14 : 0) + (e === p.main ? 0 : 4); if (d < bd) { bd = d; to = { p, e, t: u / e.len, plaza }; } } });
+    let to = null, bd = 62; plots.forEach((p, i) => { if (p.civic || Math.hypot(mids[i][0] - s.x, mids[i][1] - s.z) > 110) return; const plaza = s.front === 'plaza' && p.lv > 1 && !p.board, low = s.front === 'plaza' ? Math.max(0, 4 - p.lv) * 4 : 0;
+      for (const e of p.E) { if (!e.street || e.hide > 2 || e.len < 3) continue; const x = s.x - e.a[0], z = s.z - e.a[1], u = Math.min(e.len, Math.max(0, x * e.rx + z * e.rz)), d = Math.hypot(x - e.rx * u, z - e.rz * u) + (plaza ? e.len > 6 ? 0 : 5 : Math.max(0, e.shops.length + 1 - Math.floor(e.len / 3.4)) * 9 + (p.board ? 2 : 0)) + (s.front === 'plaza' && !plaza ? 14 : 0) + low + (e === p.main ? 0 : 4); if (d < bd) { bd = d; to = { p, e, t: u / e.len, plaza }; } } });
     if (!to) { if (s.sure !== false) lost.push(s); continue; } // a shop whose place is only a guess may be left out
     to.p.shopish = true; if (to.plaza) { to.p.board = s; to.p.main = to.e; } else to.e.shops.push({ ...s, t: to.t });
   }
@@ -75,7 +75,8 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   // ---- buildings: the best known outlines first, then the guessed ones round them
   for (const b of buildings) { b.name = ''; b.shops = b.shops.filter(s => s.kind === 'bus_stop'); } // the names come from shops.json
   const rank = b => ({ osm: 0, ml: 2, infill: 4 }[b.source] ?? 2), near = buildings.filter(b => b.dist < 75 && !b.gone).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1)), plots = []; let dropped = 0;
-  for (const b of near) for (const p0 of split(b, { toRoad })) { const p = fit(p0, claims, net); if (!p) { dropped++; continue; } claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); }
+  for (const b of near) for (const p0 of split(widen(b), { toRoad, zone: zoneOf(b.z) })) { const p = fit(p0, claims, net); if (!p) { dropped++; continue; } claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); }
+  for (const b of fillRows({ net, route, claims, areas: data.flatMap(d => d.d.areas ?? []), views, here })) { const p = fit({ ...b, ...rowHeight(b, zoneOf(b.z)) }, claims, net); if (!p) continue; claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); }
   for (const b of buildings) if (b.dist >= 75 && !b.gone && b.dist < 260) { const base = Number.isFinite(b.base) ? b.base : land(b.x, b.z); if (claims.hit(b.poly, base, base + b.h + 3)) { b.gone = true; continue; } claims.add(b.poly, base - 2, base + b.h + 3, 'plot', b.id); }
   for (const p of plots) prep(p, { land, toRoad, zone: zoneOf(centre(p.poly)[1]) }); // walls, and which of them face the road
 
@@ -228,8 +229,10 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     if (!p.shopish || e.len < 3.4 || e.dg < .4) continue; const R = dice(p.id + 'fr' + e.a[0]), F = FEEL[p.zone], X = (u, d) => [e.a[0] + e.rx * u + e.nx * d, e.a[1] + e.rz * u + e.nz * d]; let room = 0; // open ground before the wall
     for (let d = e.dg + .2; d < 22; d += .6) { const [x, z] = X(e.len / 2, d), q = net.near(x, z); if (q && q.e < .5 || claims.at(x, z, c => c.tag === 'plot' || c.tag === 'landmark' || c.tag === 'walk')) break; room = d; } e.room = room;
     const D0 = e.dg + .15, out = Math.atan2(e.nx, e.nz), P = (t, u, d, turn, k, o) => { const [x, z] = X(u, d), c = Math.cos(turn), s = Math.sin(turn); return put(t, x, z, e.rx * c + e.nx * s, e.rz * c + e.nz * s, p.id + ':' + (e.a[0] | 0) + ':' + k, o); }; // turn as in Frame.sub
-    if (room > 6 && R.is(F.park)) { const d = Math.max(D0 + 2.9, Math.min(room - 2.6, 6.2)), slant = R.of([Math.PI / 2, Math.PI / 2 + .3, Math.PI / 2 - .28]); for (let u = 1.1, i = 0; u < e.len - .6; u += 2.35, i++) { const r = R(); if (r < .62) P(R.is(.3) ? 'van' : 'car', u, d, slant + (R.is(.22) ? Math.PI : 0), 'c' + i); else if (r < .76) P('rickshaw', u, d, slant, 'r' + i); else if (r < .92) for (let j = 0; j < 3; j++) P('bike', u - .75 + j * .78, d + R.in(-.2, .2), R.in(-.1, .1), 'cb' + i + j); } }
-    else if (room > 3.4 && R.is(.62)) { const n = R.of([3, 4, 6, 8]), u0 = R.in(.6, Math.max(.7, e.len - n * .72)); for (let i = 0; i < n && u0 + i * .74 < e.len; i++) if (R.is(.88)) P('bike', u0 + i * .76, D0 + 1.15, R.in(-.12, .12) + (R.is(.12) ? Math.PI : 0), 'b' + i); }
+    if (room > 2.6 && R.is(p.row ? .97 : .84)) { const lean = R.of([.42, -.42, .3, -.3, 0]), gap = .78 / Math.cos(lean) + .02, n0 = Math.floor((e.len - 1.2) / gap), a = R.in(.5, .95), hole = R() * n0 | 0, bikes = (d, a, k) => { for (let i = 0; i < n0; i++) if (R.is(a) && i !== hole) P('bike', .8 + i * gap, d + R.in(-.07, .1), lean + R.in(-.06, .06) + (R.is(.1) ? Math.PI : 0), k + i); };
+      bikes(D0 + 1.14, a, 'b'); if (p.row && room > 4.9 && R.is(.7)) bikes(D0 + 3.1, a * .8, 'B'); else if (room > 5.4 && R.is(.4)) bikes(room - 1.1, a * .5, 'E'); } // a row of motorbikes before nearly every shop
+    else if (room > 1.2 && R.is(p.row ? .9 : .7)) for (let u = 1.2, i = 0; u < e.len - 1; u += R.in(2.02, 2.9), i++) if (R.is(.7)) P('bike', u, D0 + .6, Math.PI / 2 + R.in(-.08, .08) + (R.is(.4) ? Math.PI : 0), 'b' + i); // narrow pavement: along the wall
+    if (room > 7.4 && R.is(F.park * (p.row ? .4 : 1))) { const d = Math.max(D0 + 5, Math.min(room - 2.6, 7.6)), slant = R.of([Math.PI / 2, Math.PI / 2 + .3, Math.PI / 2 - .28]); for (let u = 1.1, i = 0; u < e.len - .6; u += 2.35, i++) { const r = R(); if (r < .62) P(R.is(.3) ? 'van' : 'car', u, d, slant + (R.is(.22) ? Math.PI : 0), 'c' + i); else if (r < .76) P('rickshaw', u, d, slant, 'r' + i); else if (r < .92) for (let j = 0; j < 3; j++) P('bike', u - .75 + j * .78, d + R.in(-.2, .2), R.in(-.1, .1), 'cb' + i + j); } }
     for (let i = 0, n = Math.max(1, Math.round(e.len / 4.2)); i < n; i++) { if (!R.is(F.life * .85) || room < 1.6) continue; const u = (i + R.in(.25, .75)) * e.len / n, r = R(), k = 'l' + i, person1 = (u1, d1, kind, face, pose, o) => { const [x, z] = X(u1, d1); return person(kind, x, z, face, pose, p.id + k + u1.toFixed(1), o); };
       if (r < .1 && room > 4.6) { const it = P('chai', u, D0 + 1.6, 0, k); if (it) teaPeople(it); } else if (r < .2 && room > 3) { const it = P(R.of(['juice', 'tikka', 'cart', 'fruit']), u, D0 + 1.6, 0, k); if (it) vendor(it, R); }
       else if (r < .28) P('crates', u, D0 + .3, 0, k); else if (r < .35) P(R.of(['cooler', 'board', 'drum']), u, D0 + .45, 0, k); else if (r < .41) P(R.of(['plants', 'tyres', 'sacks', 'bricks']), u, D0 + .5, 0, k);
