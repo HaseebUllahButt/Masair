@@ -20,6 +20,8 @@ import { RideRig } from './ride/camera.js';
 import { createHud } from './ride/hud.js';
 import { buildBike } from './ride/bike.js';
 import { createUi } from './ui/index.js';
+import { Room } from './core/room.js';
+import { pieceText } from './core/maps.js';
 import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
 
@@ -54,7 +56,7 @@ async function start() {
   const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => { window.rideLoad.fail(); console.error('hills',e); });
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
   progress(20);
-  const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.glide(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()), new Load(n => { ctx.load = n; }));
+  const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.glide(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()), new Load(n => { ctx.load = n; })), room = ctx.room = new Room(() => pace.goal * pace.beat);
   rhythm.then(ms => pace.rhythm(ms)); if (!test) { pace.beat = Math.min(pace.half, +(localStorage.getItem('pindi-beat') ?? 1)); pace.told = n => localStorage.setItem('pindi-beat', n); } // the beat of the last ride: this one starts evenly
   pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9); pace.scale = Math.max(pace.scale, test ? 0 : quality.minScale); post.setScale(pace.scale);
   const fit = () => {
@@ -82,7 +84,7 @@ async function start() {
   }).filter(([d]) => d < 300 + S*.6).sort((a,b) => a[0]-b[0]);
   let done = 0;
   await Promise.all(first.map(async ([,id]) => {
-    await ctx.loadMap('chunks/'+id);
+    await pieceText('chunks/'+id);
     progress(20 + Math.floor(20 * ++done / first.length));
   }));
   ctx.terrain = await terrain;
@@ -191,7 +193,7 @@ async function start() {
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
     if (choosing) checkStart();
-    ctx.sunRig.update(ride.pos, fwd, camera); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
+    room.main(); ctx.sunRig.update(ride.pos, fwd, camera); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
     return s;
   }
   // load what is near before anything is shown
@@ -251,7 +253,7 @@ async function start() {
   const G = window.__game = { get rider() { return rider; }, get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
   if (q.has('shot')) { started(); ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else if (traffic?.drivers?.kinds.length) traffic.warp(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
-  ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart });
+  ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }); ctx.shaders.ride(() => ui.playing && !choosing);
   rig.onShift = () => audio.shift();
   if (!window.rideLoad.finish()) throw Error('Incomplete download');
   keep.onStop = () => audio.setMaster(0);
@@ -262,10 +264,10 @@ async function start() {
   window.__ready = true; last = performance.now(); // the first picture is not as long as the whole start
   renderer.setAnimationLoop(keep.guard(now => {
     if (!q.has('fixed') && !pace.due(now, ui.playing && !document.hidden, !ui.playing && ui.menu.open !== 'start', phoneLike, post.final.uniforms.fade.value < 0.05)) return; // the pace to hold: core/quality.js. A phone with a 120 Hz screen draws 60 pictures a second and stays cool
-    const w0 = performance.now(), ms = now - last; last = now; const dt = Math.min(ms / 1000, 0.1);
+    const w0 = performance.now(), ms = now - last; last = now; if (ui.playing) room.begin(w0); const dt = Math.min(ms / 1000, 0.1);
     const inp = rider ? () => rider.input() : bench ? () => autopilot(ride, speed, leftLane) : ui.playing ? ui.read(dt) : idle;
     if (ui.playing) rig.step(dt, inp, d => traffic?.step?.(d, ride)); else rig.pause(); if (ui.menu.open === 'start') { traffic?.crash.practise(); lifeAcc = Math.min(lifeAcc + dt, 0.1); while (lifeAcc >= 1 / 120) { traffic?.step?.(1 / 120, ride); lifeAcc -= 1 / 120; } } // the street lives behind the start screen
-    const j0 = performance.now(), g0 = renderer.info.memory.geometries, n0 = renderer.info.programs.length, far0 = ctx.sunRig.count, s = (pace.gauge.begin(), frame(dt, ui.playing)); pace.gauge.end(); const took = performance.now() - w0; if (!q.has('fixed')) pace.add(ms, took, ui.playing && !document.hidden); report?.add(now, ms, took); hud.update(dt, ui.playing);
+    const j0 = performance.now(), g0 = renderer.info.memory.geometries, n0 = renderer.info.programs.length, far0 = ctx.sunRig.count, s = (pace.gauge.begin(), frame(dt, ui.playing)); pace.gauge.end(); const w1 = performance.now(), took = w1 - w0; room.end(w1); if (!q.has('fixed')) pace.add(ms, took, ui.playing && !document.hidden); report?.add(now, ms, took); hud.update(dt, ui.playing);
     if (ui.playing && !bench) audio.update({ rpm: rig.rpm ?? 1300 + rig.revs * 7200, route, pos: ride.pos, path: ride.s, edges: ride.crash?.edgeAt, throttle: ride.throttle, speed: ride.v, gear: rig.gear, onRoadEdge: ride.edge > 0, engineOff: !!ctx.lake?.visit.resting || !!ctx.bankStop?.resting }, dt);
     if (bench) { const between = window.__between?.() ?? ''; t0 ??= now; if (now - t0 > 4000) log.push([ms, window.__stats.calls, window.__stats.triangles, window.__stats.all, jsPrev, notes + between, Math.round(ride.s), pace.scale, ride.v]); if (now - t0 > +(q.get('secs') ?? 20) * 1000 + 4000 && !window.__bench) { const m = log.map(l => l[0]).sort((a, b) => a - b), at = f => +m[Math.min(m.length - 1, Math.floor(m.length * f))].toFixed(1); window.__bench = { frames: m.length, median: at(0.5), p95: at(0.95), p99: at(0.99), worst: at(1), calls: Math.max(...log.map(l => l[1])), triangles: Math.max(...log.map(l => l[2])), withShadows: Math.max(...log.map(l => l[3])), scale: +pace.scale.toFixed(2), size: [post.vw, post.vh], quality: quality.name, metres: Math.round(log.reduce((a, l) => a + l[8] * l[0] / 1000, 0)), kmh: { asked: Math.round(speed * 3.6), average: Math.round(log.reduce((a, l) => a + l[8] * l[0], 0) / log.reduce((a, l) => a + l[0], 0) * 3.6), top: Math.round(Math.max(...log.map(l => l[8])) * 3.6), low: Math.round(Math.min(...log.map(l => l[8])) * 3.6) }, ...traffic?.crash.count, late: log.filter(l => l[0] > 25).length, perSecond: (() => { const o = []; let t = 0, n = 0; for (const l of log) { t += l[0]; if (l[0] > 25) n++; if (t > 1000) { o.push(n + '@' + l[7]); t = 0; n = 0; } } return o.join(' '); })(), script: +(log.reduce((a, l) => a + l[4], 0) / log.length).toFixed(1), why: log.filter(l => l[0] > 25).slice(0, 40).map(l => `${l[0].toFixed(0)}ms script ${l[4]} ${l[5]} @${l[6]}`) }; } }
     if (bench) { jsPrev = +(performance.now() - j0).toFixed(1); notes = [renderer.info.memory.geometries !== g0 ? 'new shapes' : '', renderer.info.programs.length !== n0 ? 'new shader' : '', ctx.sunRig.count !== far0 ? 'wide shadow' : '', window.__cost?.() ?? ''].filter(Boolean).join(' '); } // of this frame: it explains the time until the next one
