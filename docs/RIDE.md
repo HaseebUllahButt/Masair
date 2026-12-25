@@ -79,8 +79,9 @@ Real values: GPS runs and clock pictures of a CD 70 (docs/BIKE.md), the lean fro
 
 ## On one wheel
 `wheelie.js`, called from `ride.js`. Input: hold Space or Shift, a gamepad button, or the quick thumb pull (UI).
-- Keyboard (`input.keys`): the bike keeps the balance itself. Space alone lifts the wheel at 12 to 36 km/h and it floats at 25 degrees; with the up arrow it floats at 34. It never throws the rider. Letting go or the down arrow brings it down softly. Space held too early lifts as soon as the speed is there; after a landing it needs a new press.
-- The 72 cc engine lifts the wheel only from 12 to 36 km/h, in first or second gear, with a kick of the clutch and some throttle. The gear stays in while the wheel is up.
+- Keyboard (`input.keys`): the bike keeps the balance itself. Space alone lifts the wheel at 12 to 50 km/h and it floats at 25 degrees; with the up arrow it floats at 34. It never throws the rider. Letting go or the down arrow brings it down softly. Space held too early lifts as soon as the speed is there; after a landing it needs a new press.
+- The wheel lifts from 12 to 50 km/h: the rider drops to the gear that pulls, kicks the clutch and the note jumps. A true 72 cc bike does this only in first or second gear, to about 36; riders press the key at 45, so the game allows it. The gear stays in while the wheel is up.
+- Slower or faster, every press still gives one short pull: the front comes up 2 to 3 degrees below 12 km/h, 4.5 above 50, and drops with a small nod. Below 12 a held key lifts the wheel as soon as the speed is there; above 50 it needs a new press.
 - The bike is a slow pendulum over its rear wheel. More throttle lifts, the brake and a closed throttle lower. Round 25 degrees everything is slower, so it floats. Full throttle all the time goes past it and falls backwards after about 2.5 s.
 - The bike wants to tip to one side a little; a light touch holds it.
 - The view takes about half of the tip, so the road stays in the picture. The fork hangs out and the engine note rises.
