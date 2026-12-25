@@ -201,7 +201,7 @@ try {
     }
     // City meshes can keep only a graphics card copy after the first draw.
     // Read that same buffer once, including for shared meshes without CPU data.
-    const buffers=new WeakMap()
+    const buffers=new Map()
     function readable(a){
       if(!a?.isGLBufferAttribute)return a
       if(buffers.has(a.buffer))return buffers.get(a.buffer)
