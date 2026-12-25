@@ -17,11 +17,11 @@ export function wire(mesh, a, b, sag, r = .016, c = 0x1d1c1f, n = 6) { // a flat
   for (let i = 0; i <= n; i++) { const p = P(i / n), q = P(Math.min(1, i / n + .02)), s = P(Math.max(0, i / n - .02)), l = Math.hypot(q[0] - s[0], q[1] - s[1], q[2] - s[2]) || 1, d = [0, 1, 2].map(k => (q[k] - s[k]) / l), e = [-1, 1].map(k => mesh.v(...p, ...d, k, r, c, 1, L.CLOTH, 0, 0, 255)); if (o) { mesh.tri(o[0], o[1], e[1]); mesh.tri(o[0], e[1], e[0]); } o = e; }
 }
 
-export function awning(F, a, z, v, d, R, lod, max = 2.1) {
+export function awning(F, a, z, v, d, R, lod, max = 2.1, feet = true) {
   const D = Math.min(max, R.in(1.3, 2.1)), drop = R.in(.35, .7), c = R.of([0x9a4a42, 0x4a7060, 0x5a7690, 0xc09a5c, 0xdcd0b4, 0x8a5a50, 0xa9a08c]), sheet = R.is(.45), mt = sheet ? m(L.SHEET, R.of([0x9a9c98, 0x96705a, 0x7f8a84, 0xaaa496])) : C(c), y0 = v, y1 = v - drop, u = (z - a) / 1.5, w = D / 1.5;
   F.m.face([F.at(a, y1, d + D), F.at(z, y1, d + D), F.at(z, y0, d), F.at(a, y0, d)], [[0, w], [u, w], [u, 0], [0, 0]], mt.c, 1, mt.l, 0, 0, sheet ? 0 : 8); F.m.face([F.at(a, y0 - .02, d), F.at(z, y0 - .02, d), F.at(z, y1 - .02, d + D), F.at(a, y1 - .02, d + D)], [[0, 0], [u, 0], [u, w], [0, w]], mt.c, .5, mt.l, 0, sheet ? 0 : 14, sheet ? 0 : 8);
   if (!sheet) { const n = lod ? 1 : Math.max(3, Math.round((z - a) / .38)), s = (z - a) / n; for (let i = 0; i < n; i++) F.m.face([F.at(a + i * s, y1 - .1, d + D + .005), F.at(a + (i + .5) * s, y1 - .24, d + D + .005), F.at(a + (i + 1) * s, y1 - .1, d + D + .005), F.at(a + (i + 1) * s, y1, d + D + .005), F.at(a + i * s, y1, d + D + .005)], [[0, .1], [.1, .2], [.2, .1], [.2, 0], [0, 0]], i % 2 ? c : 0xf4ead2, 1, L.CLOTH, 0, 0, 20); }
-  if (!lod) for (const x of [a + .04, z - .04]) if (R.is(.6)) F.bar([x, y1, d + D - .05], [x, -.05, d + D - .05], .022, M(0x6a6460)); else F.bar([x, y1, d + D - .05], [x, y1 - .5, d], .018, M(0x4a4644));
+  if (!lod) for (const x of [a + .04, z - .04]) if (R.is(.6) && feet) F.bar([x, y1, d + D - .05], [x, -.05, d + D - .05], .022, M(0x6a6460)); else F.bar([x, y1, d + D - .05], [x, y1 - .5, d], .018, M(0x4a4644));
 }
 
 /** goods put out on the step and the ground in front of a shop */
@@ -113,6 +113,14 @@ export function flags(F, len, h, R) { const n = Math.min(12, Math.round(len / .7
 export function mast(F, lo) { const c = m(L.CONCRETE, 0xa39c92); F.tube(0, 0, 0, 7.1, .13, .08, lo ? 5 : 8, c, true, .7, 1); if (!lo) F.box(-.09, .09, .7, 1.15, .1, .2, M(0x7d8287), ''); return null; }
 /** Concrete power pole with crossarms and a tangle of cable boxes; returns the wire points in world space. */
 export function pole(F, R, H = 9.5, lo = false) { const c = m(L.CONCRETE, 0xaaa196), pts = []; F.tube(0, 0, 0, H, .19, .11, lo ? 5 : 8, c, true, .7, 1); for (const v of [H - .5, H - 1.4]) { F.box(-.9, .9, v, v + .1, -.05, .05, M(0x5a4a42), ''); for (const u of [-.8, 0, .8]) { if (!lo) { F.tube(u, 0, v + .1, v + .2, .045, .03, 6, M(0x8a4a30), true); F.tube(u, 0, v + .2, v + .28, .05, .03, 6, M(0xe9e2d2), true); } pts.push(F.at(u, v + .26, 0)); } } F.tube(.05, .18, 6.2, 6.75, .27, .23, lo ? 5 : 7, M(0x1d1c1f), false, .8, 1); if (!lo) { F.tube(-.12, -.16, 5.2, 5.5, .2, .24, 6, M(0x232225), false, .8, 1); F.box(-.24, .24, 5.4, 6.1, .12, .36, M(0x7d8287), '', .95); if (R.is(.5)) F.box(-.2, .16, 4.4, 4.8, .12, .3, M(0xd9d4c8), ''); for (let i = 0; i < 5; i++) { const a = R() * 6.28; F.bar([Math.cos(a) * .15, 5.9, Math.sin(a) * .15], [Math.cos(a + 1) * .24, 6.5 + R(), Math.sin(a + 1) * .24], .014, M(0x1d1c1f)); } F.wall(-.16, .16, 1.4, 1.9, .2, m(L.POSTERS, 0xffffff), 1, 1, [.12, .18]); } for (let k = 0; k < 4; k++) pts.push(F.at(R.in(-.15, .15), 6.6 + k * .16, .14)); return pts; }
+/** the narrow steel lattice mast of the old city. Its arms are where those of the concrete pole are, so the same wires fit */
+export function mastSteel(F, R, H = 9.5, lo = false) {
+  const c = M(R.of([0x8a8d8c, 0x7d7a74, 0x9a9a92])), w = v => .27 - .15 * v / H, pts = []; if (lo) F.tube(0, 0, 0, H, .2, .1, 4, m(L.METAL, 0x9a9b98), true, .8, 1);
+  else { const N = 8, y = i => H * i / N; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) F.bar([a * w(0), 0, b * w(0)], [a * w(H), H, b * w(H)], .026, c); F.m.fine(() => { for (let i = 0; i < N; i++) { const p = w(y(i)), q = w(y(i + 1)), s = i % 2 ? 1 : -1; for (const [a, b, d, e] of [[-s, -1, s, -1], [s, 1, -s, 1], [1, -s, 1, s], [-1, s, -1, -s]]) F.bar([a * p, y(i), b * p], [d * q, y(i + 1), e * q], .015, c); } }); F.box(-.3, .3, 0, .22, -.3, .3, m(L.CONCRETE, 0x9b9286), 'u', .9, .6); }
+  for (const v of [H - .5, H - 1.4]) { F.box(-.9, .9, v, v + .08, -.04, .04, M(0x6a6660), ''); for (const u of [-.8, 0, .8]) { if (!lo) F.tube(u, 0, v + .1, v + .28, .045, .03, 6, M(0xd9d0c0), true); pts.push(F.at(u, v + .26, 0)); } }
+  F.tube(.05, .2, 6.2, 6.75, .27, .23, lo ? 5 : 7, M(0x1d1c1f), false, .8, 1); if (!lo) { F.tube(-.12, -.2, 5.0, 5.4, .22, .26, 6, M(0x232225), false, .8, 1); F.box(-.2, .2, 5.4, 6, .2, .34, M(0x7d8287), '', .95); F.wall(-.24, .24, 1.3, 2.1, .29, m(L.POSTERS, 0xe9e2d2), .9, .9, [.4, .5]); }
+  return pts.concat([[.05, 6.3], [-.1, 6.45], [.15, 6.15], [-.05, 6.55]].map(([u, v]) => F.at(u, v, 0)));
+}
 /** street cat, sitting */
 export function cat(F, R) { const c = M(R.of([0xc98a4a, 0x3a3432, 0xd9d2c4, 0x8a7a68])); F.tube(0, 0, 0, .24, .09, .055, 7, c, true, .7, 1); F.box(-.045, .045, .22, .31, .0, .1, c, ''); for (const s of [-1, 1]) F.m.face([F.at(s * .03 - .018, .3, .03), F.at(s * .03 + .018, .3, .03), F.at(s * .035, .35, .03)], [[0, 0], [0, 0], [0, 0]], c.c, 1, L.METAL); F.bar([0, .02, -.08], [.18, .03, -.02], .016, c); F.box(-.03, .03, 0, .05, .06, .12, c, ''); }
 /** crow or pigeon on the ground or a ledge */

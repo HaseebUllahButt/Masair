@@ -47,7 +47,7 @@ async function chunk(id) {
 }
 const env = z => ({ signs, land: (x, y) => town ? town.land(x, y, net.land(x, y)) : net.land(x, y), toRoad, zone: zoneOf(z) });
 /** everything in the city, placed once for the whole road so that no two things meet */
-async function layout(known = true) { if (world) return world; await ready; const w = await planned(null, known); if (town && known) await addHouses(w, { x: 0, z: 0, r: 1e5 }, town, (a, b) => net.land(a, b), zoneOf); return (world = w); }
+async function layout(known = true) { if (world) return world; await ready; const w = await planned(null, known); if (town && known) await addHouses(w, { x: 0, z: 0, r: 1e5 }, loadMap, zoneOf); return (world = w); }
 /** the pieces of the map in a window. Their lanes go to the net */
 async function pieces(win) {
   const list = [...ids].filter(id => !win || dist(id, win) < win.r), data = (await Promise.all(list.map(id => loadMap('chunks/' + id)))).map((d, i) => ({ id: list[i], d })); for (const { id, d } of data) await chunk(id, d); net.seal(); return data;
@@ -69,7 +69,7 @@ async function given({ x, z, r, first }) {
 }
 export let lastPlan = null; // for tools/core/first_plan.mjs
 async function window_({ x, z, r, first }) {
-  await ready; const t = performance.now(); parts ??= { cells: new Map() }; world = parts; const w = lastPlan = await given({ x, z, r, first }) ?? await planned({ x, z, r: r + MARGIN }, true); parts.spots ??= w.spots; if (town) await addHouses(w, { x, z, r: r + CELL }, town, (a, b) => net.land(a, b), zoneOf).catch(e => console.error('town houses', e)); if (!w.strips) w.strips = (await planner()).STRIPS; const cells = [], chunks_ = [], fresh = new Map();
+  await ready; const t = performance.now(); parts ??= { cells: new Map() }; world = parts; const w = lastPlan = await given({ x, z, r, first }) ?? await planned({ x, z, r: r + MARGIN }, true); parts.spots ??= w.spots; if (town) await addHouses(w, { x, z, r: r + CELL }, loadMap, zoneOf).catch(e => console.error('town houses', e)); if (!w.strips) w.strips = (await planner()).STRIPS; const cells = [], chunks_ = [], fresh = new Map();
   for (const [id, c] of w.cells) { const [a, b] = middle(id, CELL); if (Math.hypot(a - x, b - z) > r || parts.cells.has(id)) continue; parts.cells.set(id, c); fresh.set(id, c); cells.push(id); }
   for (const { id, d } of w.data) { const [a, b] = middle(id, chunkSize); if (blocks.has(id) || Math.hypot(Math.abs(a - x) + chunkSize / 2, Math.abs(b - z) + chunkSize / 2) > r + MARGIN - 40) continue; blocks.set(id, d.buildings); if (w.behind[id]) (parts.behind ??= {})[id] = w.behind[id]; chunks_.push(id); }
   return { cells, chunks: chunks_, strips: w.strips, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh), given: w.given, cost: Math.max(performance.now() - t, w.given ? PLAN * netTime : 0) }; 

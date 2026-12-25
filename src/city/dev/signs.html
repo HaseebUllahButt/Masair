@@ -28,6 +28,8 @@ const LOOK = { // background, letters, second colour
   office: [['#0f5e4b', '#ffffff', '#ffd98a'], ['#173a6a', '#ffffff', '#ffd98a'], ['#f6ead0', '#173a6a', '#c4231f'], ['#7b1e2b', '#ffffff', '#ffd98a']],
   bank: [['#0d6b45', '#ffffff', '#c6f0d6'], ['#123e7c', '#ffffff', '#9fd0ff'], ['#f3ecdc', '#0d6b45', '#0d6b45'], ['#b3202a', '#ffffff', '#ffe0c0']],
   hotel: [['#15211c', '#ffd98a', '#d8a63f'], ['#6d1420', '#ffe6bf', '#e7b64f'], ['#fbeecb', '#6d1420', '#6d1420']],
+  bikes: [['#e9ecef', '#1c4f9a', '#c4231f'], ['#1f6fb5', '#ffffff', '#ffd23f'], ['#f2c21b', '#1a1a1a', '#b3202a'], ['#efe9dc', '#b3202a', '#1c4f9a'], ['#2f7d86', '#ffffff', '#ffe08a'], ['#3a3f46', '#f2efe6', '#e8a33a']], print: [['#7c1f2a', '#ffd98a', '#f2c21b'], ['#17233f', '#ffffff', '#e7b64f'], ['#efe6d2', '#8a1c3a', '#2f6f4a']],
+  books: [['#14532f', '#fff3d2', '#f2c21b'], ['#efe9dc', '#17356a', '#b3202a'], ['#8a5a1c', '#fff1cf', '#ffd98a']], landa: [['#3f4a52', '#f2e2b8', '#e8a33a'], ['#b8452c', '#fff1cf', '#ffd23f'], ['#e6dcc4', '#4a2a1a', '#8a3a2a']], spice: [['#7a3a14', '#ffe2ad', '#f2b21b'], ['#1f5a4a', '#fff1cf', '#ffd98a'], ['#efe2c0', '#7a1f1a', '#1f5a4a']], modern: [['#1a1a1d', '#ffffff', '#e35a8a'], ['#f3f1ec', '#1a1a1d', '#c8a24a'], ['#c2185b', '#ffffff', '#ffe0ec'], ['#0f6f7a', '#ffffff', '#ffd23f']],
 };
 const out = { rects: [], shops: {}, places: {}, group: {}, tall: [], boards: [], murals: [] }, add = (r, bg, fg, c2, pic) => { out.rects.push(pic ? [r, bg, bg, bg, 1] : [r, bg, fg, c2]); return out.rects.length - 1; };
 const waiting = []; // every drawing gets its place only at the end, so that no room is lost between signs of different heights
@@ -100,7 +102,7 @@ for (const s of (await (await fetch('/map/shops.json')).json()).shops) { const g
 // the signs of the modelled places
 for (const m of SPOTS) for (const [k, s] of Object.entries(m.signs ?? {})) { const q = s.shape ?? 4, r = once(s.en + s.ur + q, () => q < 1 ? tall(s.en, s.ur) : q < 3 ? block(s.en, s.ur) : sign(s.en, s.ur, '', !s.en ? 6 : s.ur ? 1 : 4, .5625)); out.places[m.id + ':' + k] = add(r, s.bg, s.fg, s.c2 ?? s.fg); }
 // everyday names: each is drawn once and comes in several colours
-for (const [grp, list] of Object.entries(EVERYDAY)) { out.group[grp] = []; const at = list.map((n, i) => sign(n[0], n[1], grp, i % 5, .5)), looks = LOOK[grp] ?? LOOK.office; for (let j = 0; j < 3; j++) at.forEach((r, i) => out.group[grp].push(add(r, ...looks[(i + j) % looks.length]))); }
+for (const [grp, list] of Object.entries(EVERYDAY)) { out.group[grp] = []; const at = list.map((n, i) => sign(n[0], n[1], grp, i % 5, .5)), looks = LOOK[grp] ?? LOOK.office; for (let j = 0; j < (looks.length > 4 ? looks.length : 3); j++) at.forEach((r, i) => out.group[grp].push(add(r, ...looks[(i + j) % looks.length]))); }
 { out.group.row = []; const at = ROW.map(ur => sign('', ur, 'auto', 5, .59375)), looks = [['#0e7a4c', '#ffffff', '#ffd23f'], ['#13866a', '#ffffff', '#e9f6ee'], ['#0a6350', '#ffffff', '#f0a030'], ['#1c8a4a', '#fffbe0', '#ffffff']]; for (let j = 0; j < 4; j++) at.forEach((r, i) => out.group.row.push(add(r, ...looks[(i + j) % 4]))); }
 { const at = TALL.map(([en, ur]) => tall(en, ur)), all = ['food', 'hotel', 'phone', 'health', 'grocery', 'cloth'].flatMap(k => LOOK[k]); for (let j = 0; j < 2; j++) for (const r of at) out.tall.push(add(r, ...pick(all))); }
 /** a large advert in two colours, 2 : 1. Four layouts */

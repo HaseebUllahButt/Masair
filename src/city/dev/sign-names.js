@@ -14,6 +14,13 @@ export const EVERYDAY = {
   office: [['Property Dealers', 'پراپرٹی ڈیلرز'], ['Travel & Umrah Tours', 'عمرہ ٹریولز'], ['Law Chambers', 'لاء چیمبرز'], ['English Language Academy', 'انگلش اکیڈمی'], ['Photo Studio', 'فوٹو سٹوڈیو'], ['Photostat & Printing', 'فوٹو سٹیٹ'], ['Beauty Parlour', 'بیوٹی پارلر'], ['Fitness Gym', 'فٹنس جم'], ['Book Depot', 'بک ڈپو'], ['CSS Academy', 'سی ایس ایس اکیڈمی']],
   bank: [['Money Exchange', 'منی ایکسچینج'], ['ATM 24 Hours', 'اے ٹی ایم'], ['Savings Centre', 'قومی بچت']],
   hotel: [['Al-Noor Guest House', 'النور گیسٹ ہاؤس'], ['Margalla View Hotel', 'مارگلہ ویو ہوٹل'], ['Marriage Hall', 'میرج ہال']],
+  // the trades of the town streets (src/town/street-kinds.js), read from street films. General names, no real shop
+  bikes: [['New & Used Bikes', 'نئے پرانے موٹر سائیکل'], ['Bike Showroom', 'موٹر سائیکل شوروم'], ['Easy Instalments', 'آسان اقساط'], ['Bike Bargain Centre', 'بارگین سینٹر'], ['Seats & Helmets', 'سیٹ اور ہیلمٹ'], ['Engine Repair', 'انجن مرمت'], ['Genuine Parts', 'جینوئن پارٹس'], ['Chain & Clutch', 'چین گراری سیٹ']],
+  print: [['Wedding Cards', 'شادی کارڈ'], ['Panaflex Printing', 'پینا فلیکس پرنٹنگ'], ['Printing Press', 'پرنٹنگ پریس'], ['Stamps & Visiting Cards', 'مہریں اور کارڈ'], ['Sports House', 'سپورٹس ہاؤس'], ['Gift Centre', 'گفٹ سینٹر']],
+  books: [['Books & Stationery', 'کتابیں اور سٹیشنری'], ['School Books', 'درسی کتب'], ['Paper Merchants', 'کاغذ مرچنٹ'], ['Islamic Books', 'اسلامی کتب خانہ']],
+  landa: [['Used Shoes', 'پرانے جوتے'], ['Used Garments', 'لنڈا کے کپڑے'], ['Blankets & Quilts', 'کمبل اور رضائی'], ['Bags & Jackets', 'بیگ اور جیکٹ']],
+  spice: [['Spice Merchants', 'مصالحہ جات'], ['Copper & Steel Pots', 'برتن سٹور'], ['Herbal Medicine', 'پنسار سٹور'], ['Hardware & Tools', 'ہارڈویئر سٹور'], ['Lace & Buttons', 'گوٹا کناری'], ['Bangle House', 'چوڑی ہاؤس']],
+  modern: [['Cosmetics Corner', 'کاسمیٹکس'], ['Fashion Boutique', 'فیشن بوتیک'], ['Pizza & Burgers', 'پیزا برگر'], ['Ice Cream Parlour', 'آئس کریم پارلر'], ['Toy Shop', 'کھلونے'], ['Unstitched Suits', 'ان سلے سوٹ'], ['Watches & Gifts', 'گھڑیاں اور تحفے']],
 };
 /** the auto market: Urdu boards of one kind, side by side */
 export const ROW = ['راجہ آٹوز', 'بٹ آٹوز', 'پنجاب آٹوز', 'نیو پنڈی آٹوز', 'مدینہ آٹوز', 'خان سیٹ میکر', 'شاہین آٹوز', 'اعوان ٹائر ہاؤس', 'پاک سپیئر پارٹس', 'ستی موٹر سائیکل پارٹس', 'چوہدری آئل ہاؤس', 'کشمیر آٹوز', 'ماڈرن ڈیکوریشن', 'سپر بیٹری ہاؤس'];

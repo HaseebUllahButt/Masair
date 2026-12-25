@@ -37,6 +37,12 @@ export function prep(b, c) {
 /** rows behind the first one: straight from the map outline */
 export function farBuilding(mesh, b, c) { for (const p of split(b, c)) { if (p.poly.length < 3 || Math.abs(area(p.poly)) < 8) continue; const q = prep({ ...p }, c); if (q.E.length) drawPlot(mesh, q, c, 2); } }
 
+/** house forms of the town streets, read from street films (src/town/street-kinds.js): walls, brick, forms */
+const LOOKS = {
+  bikes: { walls: [0xb7b1a5, 0xc4bcab, 0xa9a79f, 0xcfc8b8, 0xb3a690, 0xd6d0c2, 0xa39a8c, 0xbfae92], brick: [0x9a7560, 0xa58068], bricks: .16, forms: ['gallery', 'gallery', 'gallery', 'house', 'boxed', 'frame', 'jali', 'old'], feet: [0x2f6aa8, 0x2f6aa8, 0x3a7f8c, 0x9c4038, 0x6f7a80], mix: ['food', 'tea', 'grocery', 'phone', 'office', 'home'] },
+  lane: { walls: [0xb39a7c, 0xc2ab88, 0xa8a297, 0xbf9a80, 0xcdbd9c, 0x9d9488], brick: [0x9a5f48, 0x8f5742, 0xa66b50, 0x86604c], bricks: .5, forms: ['old', 'old', 'gallery', 'jali', 'house'], feet: [0x7d3a30, 0x2f5a4a, 0x6b7a80], mix: ['grocery', 'tea', 'cloth', 'home', 'food'] },
+  market: { walls: [0xcfc8bb, 0xdad3c4, 0xb9b4aa, 0xc7b79c, 0xe0dbd0], brick: [0xa06a54], bricks: .06, forms: ['glass', 'plaza', 'ribbon', 'fins', 'boxed', 'gallery', 'house'], feet: [0x4a4f55, 0x7d3a30], mix: ['cloth', 'shoes', 'food', 'phone', 'health', 'modern'] },
+};
 const MODERN = ['glass', 'glass', 'plaza', 'plaza', 'ribbon', 'fins'];
 const STYLES = { old: ['old', 'old', 'gallery', 'house', 'boxed', 'frame', 'jali'], saddar: ['old', 'gallery', 'glass', 'fins', 'ribbon', 'house', 'plaza'], tall: ['gallery', 'glass', 'frame', 'house', 'fins', 'ribbon', 'boxed', 'plaza', 'jali'], low: ['gallery', 'frame', 'house', 'house', 'boxed', 'jali', 'ribbon', 'glass'] };
 export function drawPlot(mesh, b, c, lod) {
@@ -44,8 +50,10 @@ export function drawPlot(mesh, b, c, lod) {
   S.style = civic ? 'house' : !shopish ? (R.is(.8) ? 'house' : 'frame') : R.of(zone === 'old' ? STYLES.old : zone === 'saddar' ? STYLES.saddar : lv >= 4 ? STYLES.tall : STYLES.low);
   if (zone === 'mid' && shopish && lv > 1 && dice(b.id + 'glass').is(.34)) S.style = R.of(['glass', 'plaza', 'ribbon']); // Chandni Chowk: dark glass over the shops
   if (b.board) S.style = R.of(MODERN); else if (b.row && !civic && shopish) S.style = R.of(['old', 'old', 'house', 'boxed', 'gallery']);
+  const lk = S.look = LOOKS[b.look]; if (lk) { const q = dice(b.id + 'look'); S.wall = q.of(lk.walls); if (!civic && shopish) S.style = lv < 2 ? 'house' : q.of(lk.forms); }
   if (S.style === 'frame') S.wall = R.of([0xb4aca0, 0xa9a298, 0xbdb3a2]); S.skin = m(S.style === 'old' && R.is(.55) ? L.BRICK : R.is(.12) && S.style !== 'frame' ? L.TILE : S.style === 'frame' ? L.CONCRETE : R.is(.5) ? L.STAIN : L.PLASTER, S.wall);
-  if (S.skin.l === L.BRICK) { S.wall = R.of([0xb07c5e, 0xa66f54, 0xb88f6c, 0x9d6f5a]); S.skin.c = S.wall; } S.trim = R.is(.5) ? R.of([0xd8ccb2, 0xcbbfa8, 0xe0d6c0]) : shade(S.wall, .72);
+  if (lk) { const q = dice(b.id + 'skin'); S.skin = q.is(lk.bricks) ? m(L.BRICK, 0) : m(S.style === 'frame' ? L.CONCRETE : q.is(.6) ? L.STAIN : L.PLASTER, S.wall); }
+  if (S.skin.l === L.BRICK) { S.wall = lk ? dice(b.id + 'brick').of(lk.brick) : R.of([0xb07c5e, 0xa66f54, 0xb88f6c, 0x9d6f5a]); S.skin.c = S.wall; } S.trim = R.is(.5) ? R.of([0xd8ccb2, 0xcbbfa8, 0xe0d6c0]) : shade(S.wall, .72);
   S.top = top; S.name = b.board && c.signs.shops[b.board.id];
   for (const e of E) {
     const F = new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), h = top - e.g; S.h = h; F.w = e.len;
@@ -249,9 +257,10 @@ function shops(F, e, W, n, bw, gh, S) {
   if (!S.b.board && n > 1 && n < 4 && W < 9.5 && units.filter(u => u.real).length < 2 && dice(S.b.id + 'one').is(S.b.row ? .15 : .5)) { const real = units.find(u => u.real)?.real; units.length = 0; units.push({ i: 0, k: n, real }); } // one owner, one board over the whole front
   // wall over the openings
   F.wall(0, W, head, gh, 0, m(L.PLASTER, shade(S.wall, .9)), .75, .6); const Dg = S.dg, most = Math.max(.04, Math.min(S.D - .06, Dg - .06, 1.3)), stand = Math.min(most, S.b.row ? 1.05 : R.of([.24, .34, .55, .8, 1.05])), ledge = Math.min(S.D, gh < 3.5 ? Dg : 9, Math.max(stand + .12, R.is(.5) ? 1.3 : .75)), step = Dg < .3 ? .04 : .24, sd = Math.min(.95, Dg);
-  if (Dg > .3) F.box(0, W, 0, step, 0, sd, m(L.STONE, 0xa59c8e), 'bu', .85, .5); if (!lod && Dg > 1.28) F.box(0, W, 0, step * .5, .95, 1.25, m(L.CONCRETE, 0x9b9286), 'bu', .85, .5);
+  if (Dg > .3) F.box(0, W, 0, step, 0, sd, m(L.STONE, 0xa59c8e), 'bu', .85, .5); if (!lod && Dg > 1.28 && !(e.low < 1.28)) F.box(0, W, 0, step * .5, .95, 1.25, m(L.CONCRETE, 0x9b9286), 'bu', .85, .5);
   if (ledge > .1) F.box(0, W, gh - .12, gh + .06, 0, ledge, m(L.PLASTER, S.trim), 'b', 1); if (stand > .5) F.box(0, W, head - .06, head + .02, 0, stand + .05, m(L.CONCRETE, 0x8f877c), 'b', .8); // the slab that carries the signs
   for (let i = 0; i <= n; i++) { const u = Math.min(W - .34, Math.max(0, i * bw - .17)); F.box(u, u + .34, step, head, -Math.min(.3, (e.inner ?? 9) * .5), Math.min(.1, S.dg), col, 'btu', .8, .55); if (!lod) { const k = chance(e.a[0] + i, gh, e.a[1]), y = Math.min(.1, S.dg) + .006; F.m.fine(() => { F.wall(u, u + .34, step, step + .3 + k * .35, y, m(L.CONCRETE, 0x5d5248), .6, .85); if (k < .42) F.wall(u + .03, u + .31, step + .95, step + 1.4 + k, y + .004, m(L.POSTERS, 0xe9e2d2), .9, .9, [.12, .3 + k * .3]); if (k > .72) F.wall(u + .04, u + .3, step + 1.3, step + 1.62, y + .004, m(L.PANEL, [0xe0b030, 0xd8d0c0, 0x3f7a9a][k * 90 % 3 | 0]), .95); }); } } // dirt at the foot, a poster, a painted number
+  if (S.look && dice(S.b.id + 'feet').is(.6)) { const k = dice(S.b.id + 'foot').of(S.look.feet), y = Math.min(.1, S.dg) + .004; for (let i = 0; i <= n; i++) { const u = Math.min(W - .34, Math.max(0, i * bw - .17)); F.m.hush(() => { F.wall(u, u + .34, step, step + 1.05, y, m(L.PLASTER, k), .8, .95); F.wall(u, u + .34, step + 1.05, head, y, m(L.PLASTER, 0xe6e2d6), .95, .9); }); } } // blue feet and white above, as before many shops of the bike market
   for (const { i, k: bays, real } of units) {
     const q = dice(S.b.id + ':' + e.a[0] + i), grp = real ? groupOf(real.kind) : pickKind(S, q, MIX[zone]), id = real ? G.shops[real.id] : pickSign(S, S.b.row && grp === 'auto' ? G.group.row : G.group[grp], F, (i + bays / 2) * bw, 0), a = i * bw + .17, z = (i + bays) * bw - .17, bank = grp === 'bank' || grp === 'hotel', type = real?.front, first_ = S.own ??= id, ware = waresOf(grp, G.group[grp], id, real);
     const open = (e.inner ?? 9) < .6 ? false : ware[2] === 'atm' ? true : type === 'glass' || type === 'stall' ? true : type === 'shutter' ? q.is(.6) : real || /food|tea|grocery|health/.test(grp) ? q.is(.72) : q.is(S.b.row ? .86 : .42), w = z - a, room = gh - head - .18, full = w + .26, sh = Math.min(room, full / 3.4), sw = Math.min(full, sh * 4.4), D = Math.max(.04, stand > .5 ? stand : Math.min(most, q.of([.16, .24, .34])));
@@ -274,9 +283,9 @@ function shops(F, e, W, n, bw, gh, S) {
       else if (dep > 1.15 && !ware[2]) { F.box(a + .15, z - 1, step, step + .95, -.95, -.35, m(q.is(.5) ? L.TILE : L.WOOD, q.of([0xd9cdb4, WOOD, accent])), 'b', .9, .6); F.box(a + .1, z - .95, step + .95, step + 1, -1, -.3, m(L.STONE, 0x8d8a86), 'b', 1); }
       if (q.is(.4)) keeper(F, a + w * q.in(.25, .6), step, -dep * (ware[2] && ware[2] !== 'desk' ? .3 : .72), q); });
     }); if (lod) F.wall(a, z, head - .5, head, -.2, m(L.PLASTER, 0x3a342e), .6);
-    F.m.quiet--; if (Dg - D > .85 && q.is(/food|tea|grocery|cloth|auto/.test(grp) ? .7 : .45)) P.awning(F, a, z, head + .02, D, q, lod, Dg - D - .02);
+    F.m.quiet--; if (Dg - D > .85 && q.is(S.look ? .8 : /food|tea|grocery|cloth|auto/.test(grp) ? .7 : .45)) P.awning(F, a, z, head + .02, D, q, lod, Dg - D - .02, !(e.low < Dg));
     if (!lod && Dg > .35 && !(ware[2] && ware[2] !== 'plates' && /home|office|health|phone/.test(grp))) F.m.fine(() => P.hanging(F, a, z, head - .02, Math.min(.12, Dg - .2), grp, strip));
-    if (!lod && Dg > .9) F.m.fine(() => P.goods(F, a, z, .95, grp, q, Dg, ware[2]));
+    if (!lod && Dg > .9) F.m.fine(() => P.goods(F, a, z, .95, grp, q, Math.min(Dg, e.low ?? 9), ware[2]));
   }
 }
 
@@ -288,7 +297,7 @@ function shopDepth(F, a, z, deep, rooms) {
 }
 const warmth = (g, bank) => bank ? 0x8f8c80 : g === 'health' || g === 'phone' ? 0xaab8c8 : g === 'food' || g === 'tea' || g === 'jewel' ? 0xffb868 : 0xffd2a0;
 /** neighbouring shops sell different things */
-function pickKind(S, q, list) { if (S.b.trade && q.is(S.b.row ? .85 : .55)) return S.b.trade; const seen = S.sells ??= []; let k = q.of(list); for (let i = 0; i < 5 && seen.slice(-3).includes(k); i++) k = q.of(list); seen.push(k); return k; }
+function pickKind(S, q, list) { if (S.look) return q.is(.84) && S.b.trade ? S.b.trade : q.of(S.look.mix); if (S.b.trade && q.is(S.b.row ? .85 : .55)) return S.b.trade; const seen = S.sells ??= []; let k = q.of(list); for (let i = 0; i < 5 && seen.slice(-3).includes(k); i++) k = q.of(list); seen.push(k); return k; }
 
 function houseBase(F, W, n, bw, gh, S) {
   const { R, lod } = S; F.wall(0, W, 0, gh, 0, S.skin, .55, .9); F.box(0, W, 0, .6, 0, .06, m(L.STONE, 0x8f857a), 'bu', .8, .5); const door = R() * n | 0;

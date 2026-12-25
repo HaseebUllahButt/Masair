@@ -1,0 +1,14 @@
+// Plans everything beside the town streets and saves it for the game: node tools/map/town/life.mjs [--dry]
+// Run it again after a change of the town map, of the plan (src/town/street-plan.js, street-kinds.js) or of the city beside it.
+import { writeFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { plan } from './plan.mjs';
+import { pack } from '../../../src/town/street-plan-file.js';
+import { cellOf } from '../../../src/town/net.js';
+const t = performance.now(), P = await plan(), out = new Map(), S = 64; // one block of the city
+for (const [id, c] of [...P.blocks].sort((a, b) => (a[0] < b[0] ? -1 : 1))) { const [i, j] = id.split('_').map(Number), n = cellOf((i + .5) * S, (j + .5) * S); if (!out.has(n)) out.set(n, {}); out.get(n)[id] = pack(c); }
+const dir = new URL('../../../public/map/town/life/', import.meta.url); let bytes = 0, most = [0, ''];
+const files = [['index', { cells: [...out.keys()], drop: P.drop, far: P.far }], ...out];
+if (!process.argv.includes('--dry')) { mkdirSync(dir, { recursive: true }); for (const f of readdirSync(dir)) if (f.endsWith('.json')) rmSync(new URL(f, dir)); }
+for (const [n, d] of files) { const s = JSON.stringify(d); bytes += s.length; if (s.length > most[0]) most = [s.length, n]; if (!process.argv.includes('--dry')) writeFileSync(new URL(n + '.json', dir), s); }
+console.log(JSON.stringify(P.count), 'cells', out.size, 'KB', bytes >> 10, 'largest', most[0] >> 10, most[1], 'dropped', P.drop.length, P.far.length, Math.round(performance.now() - t), 'ms');
+process.exit(0);
