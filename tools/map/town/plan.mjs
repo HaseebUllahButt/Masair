@@ -8,5 +8,8 @@ globalThis.postMessage = d => { if (d.error) throw new Error(d.error); };
 export async function plan() {
   const W = await import('../../../src/city/worker.js'); globalThis.onmessage({ data: { base: '' } }); const w = await W.inspect(), json = n => JSON.parse(read('/map/' + n + '.json'));
   const town = new Town(json('town/index'), w.route, async n => json('town/' + n)); await town.need(town.index.cells);
+  // real places whose street is not open yet: their ground stays free, as in city.mjs
+  const { default: waiting } = await import('../../../src/landmarks/town/waiting.js'), { solidsOf } = await import('../../../src/city/spots.js'), { rect } = await import('../../../src/city/claims.js');
+  for (const m of waiting) { if (w.claims.all.some(c => c.own === m.id)) continue; const a = m.at.heading * Math.PI / 180, nx = Math.sin(a), nz = -Math.cos(a), y = town.land(m.at.x, m.at.z, w.net.land(m.at.x, m.at.z)), add = (b, tag) => w.claims.add(rect(m.at.x, m.at.z, -nz, nx, ...b.slice(0, 4)), y - 2, y + 24, tag, m.id); for (const s of solidsOf(m)) add(s.box, 'landmark'); for (const b of m.room ?? []) add(b, 'landmark room'); }
   return { ...planTown({ w, town, net: w.net, route: w.route, zoneOf: z => w.env(z).zone }), w, town };
 }
