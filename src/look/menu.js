@@ -1,9 +1,12 @@
 // The start and pause screens: a slow camera over the street, a small title and the few choices there are.
 // Choices are kept in the browser. Everything here is plain HTML, so it works with keys, mouse and thumbs.
 import * as THREE from 'three';
+import { savePlace } from '../core/lost.js';
 
 const $ = id => document.getElementById(id), store = globalThis.localStorage;
 const get = (k, d) => { try { return store.getItem(k) ?? d; } catch { return d; } }, put = (k, v) => { try { if (v == null) store.removeItem(k); else store.setItem(k, v); } catch { /* private window */ } };
+
+const near = (ride, way, s) => Math.abs(ride.s - ride.route.toLoop(way, s)) < 400;
 
 export function createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phone, changeStart }) {
   // ---- the choices ----
@@ -12,9 +15,9 @@ export function createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phon
     { id: 'traffic', name: 'Traffic', opts: [['quiet', 'Quiet'], ['normal', 'Normal'], ['rush', 'Rush']], now: () => get('pindi-traffic', phone ? 'quiet' : 'normal'), set: v => { put('pindi-traffic', v); traffic?.setLevel?.(v); } },
     { id: 'falls', name: 'Falls', opts: [['full', 'Real'], ['gentle', 'Gentle']], now: () => get('pindi-falls', 'full'), set: v => { put('pindi-falls', v === 'gentle' ? v : null); if (ride.crash) ride.crash.full = v === 'full'; } },
     { id: 'sound', name: 'Sound', opts: [['on', 'On'], ['off', 'Off']], now: () => get('pindi-sound', 'on'), set: v => { put('pindi-sound', v); api.volume(); } },
-    { id: 'picture', name: 'Picture', opts: [['auto', 'Auto'], ['low', 'Light'], ['medium', 'Medium'], ['high', 'Fine'], ['ultra', 'Best']], now: () => get('pindi-quality', 'auto'), set: v => { put('pindi-quality', v === 'auto' ? null : v); put('pindi-at', JSON.stringify([Math.round(ride.s), +ride.lat.toFixed(1)])); location.reload(); } },
+    { id: 'picture', name: 'Picture', opts: [['auto', 'Auto'], ['low', 'Light'], ['medium', 'Medium'], ['high', 'Fine'], ['ultra', 'Best']], now: () => get('pindi-quality', 'auto'), set: v => { put('pindi-quality', v === 'auto' ? null : v); savePlace(ride.s, ride.lat); location.reload(); } },
     { id: 'place', name: 'Start', opts: [['city', 'Saddar'], ['lake', 'Rawal Lake']],
-      now: () => ride.pos.z < -8300 ? 'lake' : 'city',
+      now: () => near(ride, 'south', 4395) ? 'lake' : near(ride, 'north', 160) ? 'city' : '', // neither, after a reload half way
       set: v => {
         changeStart?.();
         const lake = v === 'lake';
@@ -63,5 +66,4 @@ export function createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phon
   };
   let rise = 0; return api;
 }
-/** where the rider stood when the picture quality was changed, once */
-export function savedPlace() { const v = get('pindi-at', null); put('pindi-at', null); try { const [s, lat] = JSON.parse(v); return Number.isFinite(s) && Number.isFinite(lat) ? { s, lat } : null; } catch { return null; } }
+export { savedPlace } from '../core/lost.js'; // for the coming main file

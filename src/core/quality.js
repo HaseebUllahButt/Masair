@@ -1,3 +1,4 @@
+import { losses } from './lost.js';
 // Picture quality. The level sets what is built; the resolution then follows the measured frame time.
 const LEVELS = [
   { name: 'low', msaa: 0, shadow: 1024, shadowNear: 22, shadowFar: 110, shadowFarSize: 1024, glow: false, maxPixels: 0.95e6, traffic: 8, mirrors: false, view: 480, detail: 0, shafts: 0, minScale: 0.5 },
@@ -11,7 +12,7 @@ export function pickQuality(gl) {
   if (level < 0) {
     const e = gl.getExtension('WEBGL_debug_renderer_info'), name = e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '';
     const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820);
-    level = phone ? (/Adreno.*[67]\d\d|Apple/i.test(name) ? 1 : 0) : /RTX|Radeon (RX|Pro)|Apple M|GTX 1[06]/i.test(name) ? 3 : /Arc|GTX|Radeon/i.test(name) ? 2 : /SwiftShader|llvmpipe|HD Graphics [2-5]/i.test(name) ? 0 : 1;
+    level = phone ? (/Adreno\D*(6[4-9]\d|7[2-9]\d|8\d\d)|Apple/i.test(name) && !losses() ? 1 : 0) : /RTX|Radeon (RX|Pro)|Apple M|GTX 1[06]/i.test(name) ? 3 : /Arc|GTX|Radeon/i.test(name) ? 2 : /SwiftShader|llvmpipe|HD Graphics [2-5]/i.test(name) ? 0 : 1;
   }
   const phoneNow = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches; // a phone starts with a lighter drawing and earns a finer one
   return { ...LEVELS[level], level, auto: !q, scale: LEVELS[level].scale ?? (phoneNow ? 0.7 : 0.85), ...(phoneNow ? { maxPixels: Math.min(LEVELS[level].maxPixels, 0.95e6), msaa: 0, mirrors: false } : {}) };

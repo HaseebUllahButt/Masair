@@ -10,14 +10,15 @@ import { RideRig } from './ride/camera.js';
 import { Input } from './ride/input.js';
 import { createHud } from './ride/hud.js';
 import { buildBike } from './ride/bike.js';
-import { createMenu, savedPlace } from './look/menu.js';
+import { createMenu } from './look/menu.js';
+import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const test = q.has('shot') || q.has('bench') || q.has('auto');
 
 async function start() {
-  const canvas = $('view'), ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx;
+  const canvas = $('view'), report = q.has('report') ? (await import('./core/report.js')).createReport(canvas) : null, ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
   // Count completed work, including the scene and shader stages after download.
   const mark = name => performance.mark('ride-'+name);
   const progress = (n, stage) => { if (stage == null) mark(n); window.rideLoad.show(n, stage); };
@@ -38,15 +39,16 @@ async function start() {
   pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-scale') ?? quality.scale ?? 0.85);
   const fit = () => {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
-    renderer.setPixelRatio(quality.level ? dpr : Math.min(dpr, 1.5)); renderer.setSize(w, h, false); camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;
   };
   addEventListener('resize', fit); fit();
 
   // ---- the rider ----
-  const saved = q.size ? null : savedPlace(), s0 = saved ? saved.s : q.has('s') ? route.toLoop(q.get('dir') ?? 'north', +q.get('s')) : route.toLoop('north', 160);
+  const saved = test || q.has('s') ? null : savedPlace(), s0 = saved ? saved.s : q.has('s') ? route.toLoop(q.get('dir') ?? 'north', +q.get('s')) : route.toLoop('north', 160);
   const ride = new Ride(route, s0), bike = buildBike(ctx); scene.add(bike.root);
-  const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
+  const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved && Math.abs(saved.lat) < P.w / 2 - 0.4 ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
   if (!test) ctx.startPos = { x: P.x, z: P.z };
+  if (!test && !q.has('s')) keep.where = () => ({ s: ride.s, lat: ride.lat }); // any reload goes on from here
   const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
   ctx.models = modelsMod?.MODELS ?? null;
@@ -157,7 +159,7 @@ async function start() {
   for (let i = 0; i < (test ? 4 : 2); i++) frame(0.016, false);
 
   mark("drawn");
-  const G = window.__game = { get menu() { return menu; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part };
+  const G = window.__game = { get menu() { return menu; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
   if (q.has('shot')) { ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else traffic?.warp?.(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
 
   const input = new Input({ view: () => view(), pause: () => pause(playing), turn: () => playing && turn(), horn: on => { horn = on; audio.horn(on); }, enter: () => { if (menu.open === 'start') go(); else pause(false); } });
@@ -170,23 +172,23 @@ async function start() {
   const night = () => { ctx.time.toggle(); localStorage.setItem('pindi-time', ctx.time.id); menu.paint(); }; addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.repeat) night(); });
   rig.onShift = () => audio.shift();
   if (!window.rideLoad.finish()) throw Error('Incomplete download');
-  const rb = $('ride'); rb.disabled = false; rb.textContent = 'Ride'; started(); rb.onclick = go; $('resume').onclick = () => pause(false); $('pauseBtn').onclick = () => pause(true); $('turn').onclick = () => pause(false, turn); $('view2').onclick = () => pause(false, view);
+  const rb = $('ride'); rb.disabled = false; rb.textContent = keep.back ? 'Ride on' : 'Ride'; if (keep.back) $('intro').textContent = 'You are back where you were.'; keep.onStop = () => audio.setMaster(0); started(); rb.onclick = go; $('resume').onclick = () => pause(false); $('pauseBtn').onclick = () => pause(true); $('turn').onclick = () => pause(false, turn); $('view2').onclick = () => pause(false, view);
   if (phone) { $('keys').textContent = 'Left thumb steers. Right thumb rides. Best with the phone sideways.'; $('tilt').hidden = false; $('tilt').onclick = async () => { await input.useTilt(); go(); }; }
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(true); });
 
   const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); playing = true; } else menu.start(); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await import('./ride/tester.js')).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
   let lifeAcc = 0; const idle = { steer: 0, throttle: 0, brake: 0.2 };
   window.__ready = true;
-  renderer.setAnimationLoop(now => {
-    const ms = now - last; last = now; const dt = Math.min(ms / 1000, 0.1);
+  renderer.setAnimationLoop(keep.guard(now => {
+    const w0 = performance.now(), ms = now - last; last = now; const dt = Math.min(ms / 1000, 0.1);
     const inp = rider ? () => rider.input() : bench ? () => autopilot(ride, speed, leftLane) : playing ? input.read(dt) : idle;
     if (playing) rig.step(dt, inp, d => traffic?.step?.(d, ride)); else rig.pause(); if (menu.open === 'start') { lifeAcc = Math.min(lifeAcc + dt, 0.1); while (lifeAcc >= 1 / 120) { traffic?.step?.(1 / 120, ride); lifeAcc -= 1 / 120; } } // the street lives behind the start screen
-    const j0 = performance.now(), g0 = renderer.info.memory.geometries, n0 = renderer.info.programs.length, far0 = ctx.sunRig.count, s = frame(dt, playing); if (!q.has('fixed')) pace.add(ms); hud.update(dt, playing);
+    const j0 = performance.now(), g0 = renderer.info.memory.geometries, n0 = renderer.info.programs.length, far0 = ctx.sunRig.count, s = frame(dt, playing); if (!q.has('fixed')) pace.add(ms); report?.add(now, ms, performance.now() - w0); hud.update(dt, playing);
     if (playing && !bench) audio.update({ rpm: 1300 + rig.revs * 7200, throttle: ride.throttle, speed: ride.v, gear: rig.gear, onRoadEdge: ride.edge > 0, inTunnel: ride.road.kind === 'underpass', engineOff: !!ctx.lake?.visit.resting }, dt);
     if (bench) { const between = window.__between?.() ?? ''; t0 ??= now; if (now - t0 > 4000) log.push([ms, window.__stats.calls, window.__stats.triangles, window.__stats.all, jsPrev, notes + between, Math.round(ride.s), pace.scale, ride.v]); if (now - t0 > +(q.get('secs') ?? 20) * 1000 + 4000 && !window.__bench) { const m = log.map(l => l[0]).sort((a, b) => a - b), at = f => +m[Math.min(m.length - 1, Math.floor(m.length * f))].toFixed(1); window.__bench = { frames: m.length, median: at(0.5), p95: at(0.95), p99: at(0.99), worst: at(1), calls: Math.max(...log.map(l => l[1])), triangles: Math.max(...log.map(l => l[2])), withShadows: Math.max(...log.map(l => l[3])), scale: +pace.scale.toFixed(2), size: [post.vw, post.vh], quality: quality.name, metres: Math.round(log.reduce((a, l) => a + l[8] * l[0] / 1000, 0)), kmh: { asked: Math.round(speed * 3.6), average: Math.round(log.reduce((a, l) => a + l[8] * l[0], 0) / log.reduce((a, l) => a + l[0], 0) * 3.6), top: Math.round(Math.max(...log.map(l => l[8])) * 3.6), low: Math.round(Math.min(...log.map(l => l[8])) * 3.6) }, ...traffic?.crash.count, late: log.filter(l => l[0] > 25).length, perSecond: (() => { const o = []; let t = 0, n = 0; for (const l of log) { t += l[0]; if (l[0] > 25) n++; if (t > 1000) { o.push(n + '@' + l[7]); t = 0; n = 0; } } return o.join(' '); })(), script: +(log.reduce((a, l) => a + l[4], 0) / log.length).toFixed(1), why: log.filter(l => l[0] > 25).slice(0, 40).map(l => `${l[0].toFixed(0)}ms script ${l[4]} ${l[5]} @${l[6]}`) }; } }
     if (bench) { jsPrev = +(performance.now() - j0).toFixed(1); notes = [renderer.info.memory.geometries !== g0 ? 'new shapes' : '', renderer.info.programs.length !== n0 ? 'new shader' : '', ctx.sunRig.count !== far0 ? 'wide shadow' : '', window.__cost?.() ?? ''].filter(Boolean).join(' '); } // of this frame: it explains the time until the next one
     void s; void horn; void G; void test;
-  });
+  }));
 }
 const EXTRAS = import.meta.glob(['./look/lake.js', './look/hills.js', './look/night.js', './core/street.js', './ride/traffic.js']);
 start().catch(e => { console.error(e); window.__failed = String(e.stack ?? e); window.rideLoad.fail(); });
