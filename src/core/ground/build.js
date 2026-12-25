@@ -310,11 +310,11 @@ export function buildChunk(id, net, near, route) {
         hard.t(centre,cap(i,.20,true),cap(i+1,.20,true));
       }
     }
-    const cutting = covered(route.north) && a.p.kind === 'underpass' && a.e < .6; // Committee Chowk: a strip of earth with bushes between the two ways
+    const cutting = covered(route.north) && a.p.kind === 'underpass' && a.e < .6; // Committee Chowk: a strip of grey dusty earth with bushes between the two ways, like the land in the city
     const soil = !city && a.e < 1 && a.e > -1 && A.gap > 1.6;
-    const surface=saddar ? [.76,.82,.91] : cutting ? [.68,.68,.55] : city ? [.68,.66,.62] : soil ? COL.soil : COL.conc;
-    const layer=saddar ? LAY.paver : cutting ? LAY.grass : soil ? LAY.dirt : LAY.concrete;
-    const blend=cutting ? LAY.dirt : city && !saddar ? LAY.dirt : soil ? LAY.grass : layer;
+    const surface=saddar ? [.76,.82,.91] : cutting ? COL.land : city ? [.68,.66,.62] : soil ? COL.soil : COL.conc;
+    const layer=saddar ? LAY.paver : soil || cutting ? LAY.dirt : LAY.concrete;
+    const blend=cutting ? LAY.grass : city && !saddar ? LAY.dirt : soil ? LAY.grass : layer;
     // Leave the two concrete strips in order even on the 76 cm Club Road island.
     const topRow=gap=>{
       const edge=(city?.25:.24)/gap, inner=Math.max(.3,edge+.03);
@@ -325,7 +325,7 @@ export function buildChunk(id, net, near, route) {
       const f = (o,E,j,H,tt,sk) => {
         const h=soil && (j===1 || j===2) ? .05 : city ? 0 : -.01;
         const p=mid(o,E,tt[j],H+h);
-        const mix=cutting ? .58+.30*Math.sin(o.s*.31+j*1.7) : city && !saddar ? .19+.16*Math.sin(o.s*.64+j*2) : soil ? .35 : 0;
+        const mix=cutting ? .16+.14*Math.sin(o.s*.31+j*1.7) : city && !saddar ? .19+.16*Math.sin(o.s*.64+j*2) : soil ? .35 : 0;
         return v(o,...p,0,1,0,surface,sk,p[0],p[2],layer,0,blend,mix);
       };
       hard.q(f(a, A, i, HA, ts, sa), f(a, A, i + 1, HA, ts, sa), f(b, B, i + 1, HB, tb, sb), f(b, B, i, HB, tb, sb));
