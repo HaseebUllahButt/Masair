@@ -4,7 +4,7 @@
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM } from './net.js';
 export const KERB = .15; // height of the pavement
-const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60];
+const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.66, .64, .61];
 const byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 /** points in the form of core/ground/build.js: road = 4 numbers of place and 4 of kind, else 2 and 4 and the layers */
@@ -93,7 +93,7 @@ export function buildCell(town, near, sky) {
           const v = (p, y, d, s) => road.r(p[0] + ox * d, y - (d ? .03 : 0), p[1] + oz * d, [0, 1, 0], 2, p[0] + p[1], 6, 1, 1, 0, s, 4); road.q(v(a, ya, 0, sa), v(b, yb, 0, sb), v(b, yb, .5, sb), v(a, ya, .5, sa)); continue; }
         // the end of a shape: down into the land, shorter where something else is near
         const down = (p, m) => { const [x, z] = outward(m); let d = 1; for (; d > .15; d *= .5) if (!ride(p[0] + x * d, p[1] + z * d, .04) && !S.at(p[0] + x * d, p[1] + z * d, o => o !== shape) && !S.at(p[0] + x * d * .5, p[1] + z * d * .5, o => o !== shape)) break; return [p[0] + x * d, p[1] + z * d]; }, c = down(a, la), d = down(b, lb), top = walk ? KERB : 0;
-        const v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], DUST, s, walk ? LAY.paver : LAY.dirt, LAY.dirt, m); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - .22, sb, 1), v(c, ya - .22, sa, 1));
+        const tight = town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5, v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], tight ? WORN : DUST, s, walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt, tight ? LAY.concrete : LAY.dirt, m); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - .22, sb, 1), v(c, ya - .22, sa, 1));
       }
     }
   };
