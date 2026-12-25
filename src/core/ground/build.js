@@ -12,7 +12,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 };
 const KERB = 255; // painted kerb
 const NOSE = .45; // metres between a second way and the main road where the island starts
-const COL = { white: [1, 1, 1], kerb: [1, 1, 1], paver: [0.86, 0.80, 0.76], conc: [0.86, 0.82, 0.77], wall: [0.80, 0.76, 0.71], tile: [1.0, 0.93, 0.80], band: [0.16, 0.42, 0.36], under: [0.62, 0.61, 0.60], soil: [0.72, 0.56, 0.42], dust: [0.80, 0.70, 0.60], land: [0.78, 0.68, 0.56], turf: [0.62, 0.78, 0.45] };
+const COL = { white: [1, 1, 1], kerb: [1, 1, 1], paver: [0.86, 0.80, 0.76], conc: [0.86, 0.82, 0.77], wall: [0.80, 0.76, 0.71], tile: [1.0, 0.93, 0.80], band: [0.16, 0.42, 0.36], under: [0.62, 0.61, 0.60], soil: [0.72, 0.56, 0.42], dust: [0.80, 0.70, 0.60], land: [0.78, 0.68, 0.56], oil: [0.50, 0.47, 0.44], turf: [0.62, 0.78, 0.45] };
 
 class Mesh {
   constructor(road) { this.road = road; this.p = []; this.n = []; this.u = []; this.c = []; this.l = []; this.i = []; }
@@ -43,7 +43,10 @@ export function buildChunk(id, net, near, route) {
   const [cx, cz] = id.split('_').map(Number), S = 256, x0 = cx * S, z0 = cz * S, inside = (x, z) => x >= x0 && x < x0 + S && z >= z0 && z < z0 + S;
   const blocks = new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings)), T = net.terrain;
   const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], hedge: [], planter: [] };
-  const sky = (x, y, z) => { const m = net.metroNear(x, z); return blocks.sky(x, y + 0.3, z) * (m.y > y + 3 ? 1 - 0.34 * Math.exp(-((m.d / 8.5) ** 2)) : 1); };
+  // below a flyover it is dark: 1 in the open, about .4 in the middle under the deck
+  const wayHere = net.ways.some(w => w.P.nearest(x0 + S / 2, z0 + S / 2).d < S), deck = r => r.route === 1 || r.route === 2;
+  const below = (x, y, z) => { if (!wayHere) return 1; const q = net.near(x, z, deck); return !q || q.y - y < 3.4 ? 1 : 1 - .62 * smooth(3.5, -2.5, q.e); };
+  const sky = (x, y, z) => { const m = net.metroNear(x, z); return below(x, y, z) * blocks.sky(x, y + 0.3, z) * (m.y > y + 3 ? 1 - 0.34 * Math.exp(-((m.d / 8.5) ** 2)) : 1); };
   const lidAt = o => o.e < -4 && net.covers(o.rib.P).some(c => o.s >= c[0] - 2 && o.s <= c[1] + 2);
   let hasRoute = false;
   const localTurns=turns.filter(t=>Math.abs(t.x-x0-S/2)<S/2+48 && Math.abs(t.z-z0-S/2)<S/2+48);
@@ -636,7 +639,8 @@ export function buildChunk(id, net, near, route) {
     if (hasRoute && net.cut(x, z)) cutAt[j * (N + 1) + i] = 1;
     const q = net.near(x, z), d = q ? q.e : 40, built = blocks.sky(x, y + 0.3, z), park = z < -8400 || parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
     const m = park ? 1 : 0.15 + 0.6 * wild, sk = sky(x, y, z);
-    idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, park ? COL.turf : COL.land, sk, LAY.dirt, park ? LAY.grass : wild > 0.3 ? LAY.grass : LAY.concrete, park ? 0.92 : clamp(m, 0, 1), 0);
+    const dark = wayHere && below(x, y, z) < .8; // trodden, oily concrete under the deck
+    idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, park ? COL.turf : dark ? COL.oil : COL.land, sk, LAY.dirt, dark ? LAY.concrete : park ? LAY.grass : wild > 0.3 ? LAY.grass : LAY.concrete, dark ? .7 : park ? 0.92 : clamp(m, 0, 1), 0);
   }
   const lakeBed = k => { const y = hard.p[k * 3 + 1], z = hard.p[k * 3 + 2]; return y < 26 && hard.p[k * 3] > 3990 && z > -13230 && (z < -10400 || z < -10110 && hard.p[k * 3] < 5150); }; // too deep to be seen
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = idx[j * (N + 1) + i], b = a + 1, c = a + N + 1, d = c + 1, o = (u, v) => cutAt[(j + v) * (N + 1) + i + u]; if (hasRoute && (o(0, 0) || o(1, 0) || o(0, 1) || o(1, 1))) continue; if (lakeBed(a) && lakeBed(b) && lakeBed(c) && lakeBed(d)) continue; hard.t(a, c, b); hard.t(b, c, d); }

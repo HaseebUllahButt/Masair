@@ -1,7 +1,7 @@
 // The walking strips cut where the street changes, each with how busy it is: 0 = no shop beside it, 1 = shops all along.
 const STEP = 10;
 export function strips(walks, plots, route) {
-  const full = {}; for (const k of ['north', 'south']) full[k] = new Float32Array(Math.ceil(route[k].length / STEP) + 1);
+  const full = {}; for (const k of ['north', 'south', ...route.ways.map(w => w.id)]) full[k] = new Float32Array(Math.ceil(route[k].length / STEP) + 1);
   const pts = []; for (const p of plots) if (p.shopish) for (const e of p.E) if (e.street) for (let t = 1; t < e.len; t += 2.5) pts.push([e.a[0] + e.rx * t, e.a[1] + e.rz * t, Math.min(2.5, e.len)]);
   const at = {}, box = new Map(), key = (x, z) => (x >> 5) + '_' + (z >> 5); for (const q of pts) { const k = key(q[0], q[1]); (box.get(k) ?? box.set(k, []).get(k)).push(q); }
   for (const k in full) { const used = new Map(); // each metre of shop front counts at the nearest place of the road, up to 26 m from its middle
