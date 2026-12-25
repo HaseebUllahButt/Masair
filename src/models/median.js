@@ -71,6 +71,20 @@ function fence() {
   }
   return finish();
 }
+function hedge() {
+  const { geo, box, finish } = kit();
+  box(0,.095,0,.68,.19,3.98,0x73553c);
+  for(let i=0;i<8;i++){
+    const z=i*.49-1.715, h=.22+.045*Math.sin(2.1*i);
+    geo(new T.IcosahedronGeometry(1).scale(.38,h,.33).translate(0,.36,z),0x384d24);
+    for(const side of [-1,1]){
+      const r=.14+.035*Math.cos(i*1.91+side);
+      geo(new T.IcosahedronGeometry(1).rotateY(i).scale(.19,r,.27)
+        .translate(side*.16,.31+h,z+side*.025),[0x61762c,0x54692e,0x485e2a][(i+side+1)%3]);
+    }
+  }
+  return finish();
+}
 function planter() {
   const { rod, geo, quad, finish } = kit();
   for (let i = 0; i < 4; i++)
@@ -107,6 +121,7 @@ function planter() {
   return finish();
 }
 export const median = {
+  hedge: entry(.76, .76, 4, hedge),
   lamp: entry(5.76, 11.12, 0.53, lamp),
   kerb: entry(0.27, 0.226, 4, kerb),
   fence: entry(0.98, 1.94, 4, fence),
