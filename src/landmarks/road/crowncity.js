@@ -1,9 +1,9 @@
 // Hotel Crown City, north 8276, right: cream balconies between red-lined edges, the long white banner, tile shops with dark boards below.
 // Shape from a street picture of September 2026. The two ends are partly hidden there, so the width is read, not measured.
-import { L, mat, night, fence } from './parts.js';
+import { L, mat, night, fence, sideWall } from './parts.js';
 const CREAM = mat(L.PLASTER, 0xe2c08c), PALE = mat(L.PLASTER, 0xb9b7b4), EDGE = mat(L.PLASTER, 0xa9a8a8), RED = mat(L.METAL, 0xb3263c, 30), BLACK = mat(L.METAL, 0x1c1b1b, 40), GREY = mat(L.CONCRETE, 0x8f8c86), RAIL = mat(L.METAL, 0x6e6a66), W = 10.5, V = [4.6, 8, 11.4, 14.8];
 function build(F, lod) {
-  F.box(-W, W, 0, V[3], -17, -2.6, CREAM, 'u', 1, .82); F.box(-W, W, V[3], V[3] + .3, -17, -.4, EDGE, 'u');
+  F.box(-W, W, 0, V[3], -17, -2.6, CREAM, 'u', 1, .82); F.box(-W, W, V[3], V[3] + .3, -17, -.4, EDGE, 'u'); for (const s of [-1, 1]) sideWall(F.sub(s * W, 0, -9.8, -s * Math.PI / 2), 7.2, V[3], 4, 0xd8bd92, lod, { seed: s + 2 });
   for (let k = 0; k < 3; k++) { // a slab and a solid parapet on each floor; the parapet steps down to the right with a red line on top
     F.box(-W, W, V[k] - .3, V[k], -2.6, -.4, EDGE, 'bd'); const P = [[-W, 1.15], [-3.5, 1.15], [-2.2, .8], [W, .8]]; for (let i = 0; i < 3; i++) { const [a, h] = P[i], [b, g] = P[i + 1]; F.face([[a, V[k] - .3, -.38], [b, V[k] - .3, -.38], [b, V[k] + g, -.38], [a, V[k] + h, -.38]], EDGE); F.face([[b, V[k] - .3, -.52], [a, V[k] - .3, -.52], [a, V[k] + h, -.52], [b, V[k] + g, -.52]], EDGE); F.face([[a, V[k] + h, -.32], [b, V[k] + g, -.32], [b, V[k] + g + .16, -.32], [a, V[k] + h + .16, -.32]], RED); F.face([[a, V[k] + h + .16, -.32], [b, V[k] + g + .16, -.32], [b, V[k] + g + .16, -.54], [a, V[k] + h + .16, -.54]], RED); }
   }

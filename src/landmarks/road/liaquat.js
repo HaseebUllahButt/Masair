@@ -1,10 +1,10 @@
 // The front of Liaquat Bagh, north 2043 to 2085, left: the water office gate, the kiosks under the green and red roof, the two swan pots, the brick lattice and the park gate.
 // Shape and order from street pictures of July and September 2026 and a park picture of March 2023. The park gate stands here by a guess: its picture has no exact place.
-import { L, mat, fence, disc, windows } from './parts.js';
+import { L, mat, fence, disc, windows, round } from './parts.js';
 const BRICK = mat(L.BRICK, 0xb0523f), OLD = mat(L.STONE, 0xa39886), GREEN = mat(L.SHEET, 0x4a9a45), REDR = mat(L.SHEET, 0xc0564a), GREY = mat(L.STAIN, 0x9aa09c), IRON = mat(L.METAL, 0x25302c), CREAM = mat(L.PLASTER, 0xe4dcc8), LAWN = mat(L.LEAF, 0x6d9446), LEAF = mat(L.LEAF, 0x5e8040);
 /** stone pot in the form of a swan, with grass on its back */
 function swan(F, u, d, lod) {
-  F.box(u - .45, u + .45, 0, .16, d - .45, d + .45, OLD, 'u'); F.lathe(u, d, [[.36, .16], [.13, .38], [.16, .5], [.5, .74], [.68, 1.05], [.6, 1.42], [.66, 1.5]], lod ? 6 : 12, OLD); F.face(Array.from({ length: 8 }, (_, i) => { const a = -i * .7854; return [u + Math.cos(a) * .6, 1.47, d + Math.sin(a) * .6]; }), LEAF);
+  F.box(u - .45, u + .45, 0, .16, d - .45, d + .45, OLD, 'u'); round(F, u, d, [[.36, .16], [.13, .38], [.16, .5], [.5, .74], [.68, 1.05], [.6, 1.42], [.66, 1.5]], lod ? 8 : 16, OLD); F.face(Array.from({ length: 8 }, (_, i) => { const a = -i * .7854; return [u + Math.cos(a) * .6, 1.47, d + Math.sin(a) * .6]; }), LEAF);
   const N = [[.5, 1.0], [.86, 1.3], [.82, 1.72], [.62, 2.05], [.7, 2.38], [.95, 2.42], [1.12, 2.24]]; for (let i = 0; i + 1 < N.length; i++) F.bar([u, N[i][1], d + N[i][0]], [u, N[i + 1][1], d + N[i + 1][0]], i > 3 ? .1 : .13, OLD); if (lod) return;
   for (const s of [-1, 1]) F.face([[u + s * .62, .95, d + .3], [u + s * .7, 1.1, d - .5], [u + s * .66, 1.62, d - .82], [u + s * .6, 1.5, d + .2]].sort(() => 0), OLD); F.fine(() => { for (let i = 0; i < 18; i++) { const a = i * 2.4, r = .2 + i % 3 * .16, x = Math.cos(a), y = Math.sin(a); F.face([[u + x * r - y * .05, 1.45, d + y * r + x * .05], [u + x * r + y * .05, 1.45, d + y * r - x * .05], [u + x * (r + .42), 1.95 - i % 4 * .12, d + y * (r + .42)]], LEAF); } });
 }

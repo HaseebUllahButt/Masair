@@ -1,5 +1,5 @@
 // Small shapes that several road landmarks share. Metres; u right, v up, d towards the viewer.
-import { L, mat, night } from '../../city/placekit.js';
+import { L, mat, night } from '../../city/placekit.js'; import { SIZE } from '../../city/mesh.js';
 export { L, mat, night };
 export const WHITE = night(1, 4), WARM = night(.9, 1), BULBS = night(1, 6);
 
@@ -45,3 +45,33 @@ export function mast(F, u, d, v0, v1, w, m, lod = 0) {
 }
 /** advert board on a steel frame, standing on a roof. key = the sign, w = its width */
 export function hoarding(F, key, u, v, d, w, h, lod = 0) { const m = mat(L.METAL, 0x5d5750); for (const s of [-.42, 0, .42]) { F.bar([u + s * w, v - 1.6, d - .1], [u + s * w, v + h, d - .1], .06, m); if (!lod) F.bar([u + s * w, v - 1.6, d - 1.8], [u + s * w, v + h * .8, d - .15], .05, m); } F.board(key, u - w / 2, v, w, d, 30); }
+/** a round body with soft shading, for pots, bushes and domes: profile [[radius, v], ...] from the bottom up */
+export function round(F, u, d, P, n, m, ao = 1) {
+  const M = F.m, s = SIZE[m.l], o = F.at(0, 0, 0), turn = (x, y, z) => { const q = F.at(x, y, z), l = Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]) || 1; return [(q[0] - o[0]) / l, (q[1] - o[1]) / l, (q[2] - o[2]) / l]; }, row = []; let run = 0;
+  for (let j = 0; j < P.length; j++) { const p = P[Math.max(0, j - 1)], q = P[Math.min(P.length - 1, j + 1)], a = q[1] - p[1], b = p[0] - q[0], l = Math.hypot(a, b) || 1; if (j) run += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]); row.push([]);
+    for (let i = 0; i <= n; i++) { const t = -i / n * 6.2832, c = Math.cos(t), k = Math.sin(t), x = F.at(u + c * P[j][0], P[j][1], d + k * P[j][0]), w = turn(c * a / l, b / l, k * a / l); row[j].push(M.v(...x, ...w, i / n * 6.2832 * .6 / s, -run / s, m.c, ao, m.l, 0, m.g ?? 0)); } }
+  for (let j = 0; j + 1 < P.length; j++) for (let i = 0; i < n; i++) M.quad(row[j + 1][i + 1], row[j + 1][i], row[j][i], row[j][i + 1]);
+}
+/** a dome with soft shading, the same outline as F.dome */
+export function dome(F, u, d, v, r, h, m, { n = 14, rings = 6, bulge = 0 } = {}) { round(F, u, d, Array.from({ length: rings + 1 }, (_, i) => { const t = i / rings, a = t * Math.PI / 2; return [Math.max(.002, r * (Math.cos(a) + bulge * Math.sin(t * Math.PI) * (1 - t))), v + h * (bulge ? t * .35 + Math.sin(a) * .65 : Math.sin(a))]; }), n, m); }
+const ROOM = mat(L.PLASTER, 0xb9b0a2), BAR = mat(L.METAL, 0xb4b8b8), TOPS = mat(L.WOOD, 0x8a6a4a), SHADE = 0xa9a49c;
+/** a row of real shops: rooms with side shelves, a lit ceiling, a counter, glass doors or a shutter, and a board above.
+ *  d = back wall, out = front line, v0 floor, v1 door height, v2 top of the boards. kinds = goods; 0 = closed. colours = boards */
+export function shops(F, u0, u1, v0, v1, v2, d, out, kinds, colours, { lod = 0, seed = 0 } = {}) {
+  const n = kinds.length, w = (u1 - u0) / n; for (let i = 0; i < n; i++) {
+    const a = u0 + i * w, b = a + w, k = kinds[i], x = a + .14, y = b - .14, g = roll(i, seed); F.box(a - .14, x, v0, v1, d, out, ROOM, 'btu', 1, .8); if (i === n - 1) F.box(y, b + .14, v0, v1, d, out, ROOM, 'btu', 1, .8);
+    F.box(a, b, v1, v2, d, out + .1, mat(L.METAL, colours[(i + seed) % colours.length], 55), 'b'); F.box(a + .06, b - .06, v1 + .06, v1 + .12, out + .1, out + .13, mat(L.METAL, 0xfff2cf, night(.7, 1)), 'b');
+    if (!k) { F.wall(x, y, v0, v1, out - .12, mat(L.SHUTTER, [0x7d8486, 0x5b7688, 0x8d9294][i % 3]), .8, 1); if (!lod) F.box(x, y, v0, v0 + .1, out - .12, out - .06, BAR, 'blr'); continue; }
+    F.wall(x, y, v0, v1, d + .03, mat(k, 0xffffff, 95), .85, 1); if (lod) continue;
+    F.face([[x, v0, out], [x, v0, d], [x, v1, d], [x, v1, out]], mat(k, SHADE, 60), .85); F.face([[y, v0, d], [y, v0, out], [y, v1, out], [y, v1, d]], mat(k, SHADE, 60), .85);
+    F.box((x + y) / 2 - .7, (x + y) / 2 + .7, v1 - .1, v1 - .04, d + .5, d + .62, mat(L.METAL, 0xfff6e0, night(1, 4)), 't');
+    const c = g < .5 ? x + .1 : y - 1.7; F.box(c, c + 1.6, v0, v0 + .95, out - .95, out - .5, mat(L.PANEL, 0xc9c2b4), 'bu', 1, .8); F.box(c - .05, c + 1.65, v0 + .95, v0 + 1.01, out - 1, out - .45, TOPS, 'bu');
+    if (i % 3 !== 1) F.fine(() => F.plain(() => { for (const u of [x + .03, x + (y - x) * .36, x + (y - x) * .5, x + (y - x) * .64, y - .03]) F.box(u - .025, u + .025, v0, v1, out - .1, out - .05, BAR, 'btu'); F.box(x, y, v1 - .55, v1 - .5, out - .1, out - .05, BAR, 'blr'); for (const s of [.47, .53]) F.box(x + (y - x) * s - .015, x + (y - x) * s + .015, v0 + .9, v0 + 1.35, out - .05, out, BAR, 'b'); }));
+  }
+}
+/** a side wall that is not blank: rain marks, floor lines, a drain pipe and small bathroom windows. G = the frame of that wall, w = half width */
+export function sideWall(G, w, h, floors, tone, lod, { seed = 0, foot = 0, small = true } = {}) {
+  G.wall(-w, w, foot, h, .02, mat(L.STAIN, tone), .85, 1); if (lod > 1) return; const f = (h - foot) / floors;
+  for (let k = 1; k <= floors; k++) G.box(-w, w, foot + k * f - .22, foot + k * f, .02, .1, mat(L.CONCRETE, 0xaaa69c), 'blr'); if (small) for (let k = 0; k < floors; k++) for (const u of [-.55, .1, .6]) if (roll(k + u * 7, seed) < .8) { const c = u * w, v = foot + k * f + f * .45; G.wall(c - .45, c + .45, v, v + .9, .04, mat(L.WINDOW, 0xffffff)); if (!lod) G.fine(() => G.box(c - .55, c + .55, v + .92, v + 1, .02, .4, mat(L.CONCRETE, 0xb4b0a6), 'b')); }
+  if (!lod) for (const u of [-.2, .82]) G.box(u * w - .06, u * w + .06, foot, h, .02, .16, mat(L.METAL, 0x8f8a80), 'btu');
+}

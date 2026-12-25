@@ -1,5 +1,5 @@
 // Gold Point, north 4050, right: silver panels, dark bands of glass, a waving roof edge. Outline from OpenStreetMap, shape from a street picture of August 2026.
-import { L, mat, night, lit, ribbon, shelf, arc, WHITE } from './parts.js';
+import { L, mat, night, lit, ribbon, shelf, arc, round, shops, WHITE } from './parts.js';
 const PANEL = mat(L.PANEL, 0xb7bcc0), GLASS = 0x2c3a5c, GREY = mat(L.CONCRETE, 0xaaaba8), DARK = mat(L.METAL, 0x1f2226), LOW = 4.6, TOP = 14.4;
 const blocks = [[-56, -20], [-16.5, 17], [20.5, 44]]; // three big blocks with narrow joints; the last one turns round the north corner
 function build(F, lod) {
@@ -12,8 +12,8 @@ function build(F, lod) {
   if (lod > 1) { F.wall(-56, 45, 0, LOW, -4.1, mat(L.FARSHOP, 0xe8e6e0, 40)); return; }
   shelf(F, [[-56, -.4], [45, -.4]], -4.2, LOW, mat(L.PANEL, 0xb4b6b6, night(.35, 4)), true); shelf(F, corner, Cd, LOW, mat(L.PANEL, 0xb4b6b6, night(.35, 4)), true);
   // the open walk below: round pillars, shops with gold and shoes and glass
-  F.box(-56, 45, 0, .45, -4.2, -.3, mat(L.STONE, 0xb6b1a6), 'bu', 1, .7); const k = 20, w = 101 / k; for (let i = 0; i < k; i++) { const u = -56 + i * w; F.wall(u + .2, u + w - .2, .45, 3.3, -4.15, mat([L.GOLD, L.CLOTHES, L.SHUTTER, L.SHOES, L.CLOTHES, L.PHONES, L.GOLD][i % 7], i % 7 === 2 ? 0x7d8486 : 0xa8a49e, i % 7 === 2 ? 0 : 55)); F.wall(u, u + w, 3.3, 4.25, -4.14, mat(L.METAL, [0x1d1b1a, 0x4a1d20, 0x232b40, 0x2a2623, 0x8a6a2a][i * 3 % 5], 45)); }
-  for (let i = 0; i <= 12; i++) F.tube(-55.2 + i * 8.2, -.95, .45, LOW, .36, .36, lod ? 5 : 10, PANEL, false);
+  F.box(-56, 45, 0, .45, -4.2, -.3, mat(L.STONE, 0xb6b1a6), 'bu', 1, .7); shops(F, -56, 45, .45, 3.3, 4.25, -4.15, -2.5, [L.GOLD, L.CLOTHES, 0, L.SHOES, L.ROLLS, L.PHONES, L.GOLD, L.CLOTHES, L.MEDS, L.GOLD, 0, L.SHOES, L.CLOTHES, L.POSTERS, L.ROLLS, L.GOLD, L.PHONES, 0, L.CLOTHES, L.SHOES], [0x1d1b1a, 0x4a1d20, 0x232b40, 0x8a6a2a, 0x2a2623], { lod, seed: 2 }); if (!lod) for (const u of [-47.4, -14.6, 18.2, 36]) F.box(u - 2, u + 2, 0, .22, -.3, -.02, mat(L.STONE, 0xaaa498), 'bu');
+  for (let i = 0; i <= 12; i++) round(F, -55.2 + i * 8.2, -.95, [[.36, .45], [.36, LOW]], lod ? 8 : 16, PANEL);
   F.board('name', -36.4, LOW + .35, 6.4, -.38, 90); F.board('name', 25, LOW + .35, 6.4, -.38, 90); F.board('ur', -2.8, LOW + .35, 6.2, -.38, 90);
   if (lod) return; F.fine(() => F.plain(() => { for (const v of [5.3, 5.95, 9.1, 9.65, 13.2, 13.8]) { F.box(-56, 45, v - .015, v + .015, -.4, -.385, mat(L.METAL, 0x8f9496), 'blr'); ribbon(F, corner.map(([u, d]) => [45 + (u - 45) * 1.002, Cd + (d - Cd) * 1.002]), v - .015, v + .015, mat(L.METAL, 0x8f9496)); } for (let u = -54; u < 45; u += 2) F.box(u - .015, u + .015, 8.6, 10.2, -.4, -.385, mat(L.METAL, 0x8f9496), 'btu'); }));
   for (const [u, d] of [[-40, -12], [-22, -16], [2, -11], [27, -11]]) { F.box(u, u + 3, TOP - .4, TOP + 1.5, d - 2.4, d, mat(L.SHEET, 0xb9bcba), 'u'); } F.box(8, 14, TOP - .4, TOP + 2.8, -22, -15, mat(L.PLASTER, 0xc3c0b6), 'u');
