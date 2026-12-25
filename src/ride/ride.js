@@ -42,10 +42,12 @@ export class Ride {
   set s(s) { const L = this.path.length, [n0, n1] = this.route.range.north, [s0, s1] = this.route.range.south; s = ((s % L) + L) % L; if (s > n1 && s < s0) s = s - n1 < s0 - s ? n1 : s0; else if (s > s1) s = s1; const side = s <= n1 ? 0 : 1, F = this.pieces[side]; if (s < F[1].lo) { this.frame = F[0]; this.at = this.route.side(s).s; } else if (s > F[1].hi) { this.frame = F[2]; this.at = this.route.side(s).s; } else { this.frame = F[1]; this.at = s; } void n0; }
   /** the carriageway where the bike is, d metres further along it */
   here(o = {}, d = 0) { const f = this.frame, s = this.at + d; return f.P.at(f.loop ? s : clamp(s, 0, f.P.length - 1), o); }
-  go(s, lat) { this.wheelie.reset(); this.loose = false; this.dir = 1; this.s = s; const p = this.here(this.p); this.st.lat = lat ?? 0; this.st.latVel = this.st.heading = this.st.lean = this.st.leanV = this.st.want = this.st.bend = this.st.bar = 0; this.hand.x = 0; this.wob = this.wobV = this.slip = this.st.bend = this.back = this.urge = this.gaze = this.foot = this.rest = this.wedge = this.walk = 0; this.cornerLean = 0; this.pitch = Math.atan(p.grade); this.place(); }
+  go(s, lat) { this.wheelie.reset(); this.loose = false; this.dir = 1; this.s = s; const p = this.here(this.p); this.st.lat = lat ?? 0; this.st.latVel = this.st.heading = this.st.lean = this.st.leanV = this.st.want = this.st.bend = this.st.bar = 0; this.hand.x = 0; this.wob = this.wobV = this.slip = this.st.bend = this.back = this.urge = this.gaze = this.foot = this.rest = this.wedge = this.walk = 0; this.cornerLean = 0; this.pitch = Math.atan(p.grade); this.fresh(); this.place(); }
 
   /** after a fall: beside the bike on this carriageway, looking the way the traffic goes */
-  stand() { const st = this.st; this.wheelie.reset(); this.loose = false; this.dir = 1; Object.assign(st, newState()); this.hand.x = 0; this.wob = this.wobV = this.slip = this.st.bend = this.back = this.urge = this.gaze = this.foot = this.rest = this.cornerLean = this.nose = 0; this.place(); }
+  stand() { const st = this.st; this.wheelie.reset(); this.loose = false; this.dir = 1; Object.assign(st, newState()); this.hand.x = 0; this.wob = this.wobV = this.slip = this.st.bend = this.back = this.urge = this.gaze = this.foot = this.rest = this.cornerLean = this.nose = 0; this.fresh(); this.place(); }
+  /** nothing is left of the ride before: the soft help keeps the new line, not the old one, and the hand starts anew */
+  fresh() { this.still = this.rough = this.fight = this.lastSide = 0; this.line = this.st.lat; }
 
   update(dt, input) {
     this.throttle = input.throttle; this.brake = input.brake; if (this.crash?.lift > 0) input = this.crash.rise(dt, input); this.time += dt; const st = this.st, h = this.hand.step(input.steer, st.v, dt); input = { ...input, steer: h, bare: input.steer }; this.steer = h;
