@@ -86,7 +86,10 @@ export function slab(F, u0, u1, d0, d1, v, k, c, m) { const y = (u, d) => v - d 
 export function hedge(F, lod, u0, u1, lo, d1 = 0) {
   const mid0 = (u0 + u1) / 2, W = (u1 - u0) / 2; F = F.sub(mid0, 0, d1);
   const n = Math.round(W / (lod > 1 ? 3.4 : lod ? 1.3 : .62)), m = lod > 1 ? 4 : 5, G = [0x4f6d33, 0x5f7f3c, 0x71894a, 0x476230], q = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233 + W + u0 * .37) * 43758.5453; return s - Math.floor(s); };
-  for (let i = 0; i < n; i++) { const row = i % 3, w = 2 * W / n, u = -W + (i + .5) * w, r = Math.min((lod ? 1.6 : 1.05) + .75 * q(i, 1), 1.8, W - Math.abs(u) + .3), top = lo + .7 + row * 1.35 + q(i, 2) * 1.9, d = -2.3 - row * 1.05, mid = top * (.66 + .14 * q(i, 3)), c = mat(L.LEAF, G[i * 7 % 4]);
+  for (let i = 0; i < n; i++) { const row = i % 3, w = 2 * W / n, u = -W + (i + .5) * w, r = Math.min((lod ? 1.6 : 1.05) + .75 * q(i, 1), 1.8, W - Math.abs(u) + .3), top = lo + .7 + row * 1.35 + q(i, 2) * 1.9, d = -2.3 - row * 1.05, c = mat(L.LEAF, G[i * 7 % 4]);
     const ring = (k, s) => { const a = k / m * 6.283 + i, z = s * (1 + .28 * (q(i + k % m, s * 9) - .5) * 1.8); return [Math.cos(a) * r * z, Math.sin(a) * r * z]; };
-    for (let k = 0; k < m; k++) { const a = ring(k, .75), b = ring(k + 1, .75), e = ring(k, 1), f = ring(k + 1, 1), g = ring(k, .6), h = ring(k + 1, .6), y = top * .88, p = (o, v) => [Math.max(-W, Math.min(W, u + o[0])), v, d + o[1]]; F.face([p(b, 1.4), p(a, 1.4), p(e, mid), p(f, mid)].reverse(), c, .72); F.face([p(f, mid), p(e, mid), p(g, y), p(h, y)].reverse(), c, .92); F.face([p(h, y), p(g, y), [u, top, d]].reverse(), c); } }
+    // a dome, not a spire: the crown starts one radius below its top
+    const low = Math.max(1.2, top - 3.2 * r), wide = Math.max(low + .4, top - 1.15 * r), high = Math.max(wide + .2, top - .32 * r), L2 = mat(L.LEAF, G[(i * 5 + 1) % 4]);
+    for (let k = 0; k < m; k++) { const a = ring(k, .7), b = ring(k + 1, .7), e = ring(k, 1), f = ring(k + 1, 1), g = ring(k, .66), h = ring(k + 1, .66), p = (o, v) => [Math.max(-W, Math.min(W, u + o[0])), v, d + o[1]]; F.face([p(a, low), p(b, low), p(f, wide), p(e, wide)], c, .7); F.face([p(e, wide), p(f, wide), p(h, high), p(g, high)], k & 1 ? c : L2, .92); F.face([p(g, high), p(h, high), [u, top, d]], c); }
+  }
 }
