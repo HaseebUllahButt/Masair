@@ -1,3 +1,4 @@
+import {stream,fixedBounds} from './stream.js'
 import * as T from 'three'
 import { startWorker } from './start-worker.js';
 import {shareMaps} from './maps.js'
@@ -9,7 +10,8 @@ export function metroStream(ctx){
   const worker=startWorker(() => new Worker(new URL('./metro-worker.js',import.meta.url),{type:'module'}), shareMaps)
   const group=new T.Group(), queue=[]
   group.name='metro'
-  let busy=false, last, resolve, reject
+  const feed=stream(ctx)
+  let sending, busy=false, last, resolve, reject
   const ask=(pos,radius)=>{
     busy=true
     last={x:pos.x,z:pos.z}
@@ -53,9 +55,9 @@ export function metroStream(ctx){
     m.matrixAutoUpdate=false
     m.matrix.fromArray(matrix)
     m.castShadow=m.receiveShadow=true
-    target.add(m)
+    if(target)target.add(m)
     m.updateMatrixWorld(true)
-    if (target === group) m.matrixWorldAutoUpdate = false // landmarks can move with their parent
+    if (!target || target === group) fixedBounds(m,data.box) // landmarks can move with their parent
     return m
   }
   return {
@@ -69,8 +71,16 @@ export function metroStream(ctx){
       return group
     },
     update(pos,register){
-      if(queue.length)register(add(queue.shift()))
-      else if(!busy&&(!last||Math.hypot(pos.x-last.x,pos.z-last.z)>300))ask(pos,ctx.quality.view*1.3+850)
+      if(sending || queue.length){
+        sending ??= add(queue.shift(),null)
+        // The small trim, glass and sign meshes can use the ordinary
+        // first draw. Stage the large structures before they enter view.
+        if(sending.geometry.attributes.position.count > 2000 && !feed.send(sending.geometry))return
+        group.add(sending)
+        register(sending)
+        sending=null
+      }
+      else if(!busy&&(!last||(pos.x-last.x)**2+(pos.z-last.z)**2>90000))ask(pos,ctx.quality.view*1.3+850)
     }
   }
 }

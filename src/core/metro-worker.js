@@ -23,7 +23,7 @@ onmessage=async ({data:{x,z,radius,place}})=>{
       sent.add(key)
       return true
     }
-    send(buildMetro(map,{terrain,include}))
+    send(buildMetro(map,{terrain,include,streamBuffers:true}))
     // The city worker still has to plan the streets. Use this time to build
     // only the named lots within the initial view on the same map.
     if(first) {
@@ -50,7 +50,13 @@ function send(g,place) {
       if(!geo.boundingSphere)geo.computeBoundingSphere()
       const instances=o.isInstancedMesh?o.instanceMatrix.array:null
       if(instances){transfer.add(instances.buffer);o.computeBoundingSphere()}
-      meshes.push({matrix:o.matrixWorld.elements,name:o.name,material:o.material.name,index,attrs,
+      let box
+      if(!place && !instances){
+        if(!geo.boundingBox)geo.computeBoundingBox()
+        const b=geo.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(.01)
+        box={min:b.min.toArray(),max:b.max.toArray()}
+      }
+      meshes.push({box,matrix:o.matrixWorld.elements,name:o.name,material:o.material.name,index,attrs,
         instances,count:o.count,lod:o.userData.lod,sphere:geo.boundingSphere,bounds:o.boundingSphere})
     })
     postMessage({place,meshes},[...transfer])
