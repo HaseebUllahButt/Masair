@@ -54,6 +54,12 @@ export function buildChunk(id, net, near, route) {
   const lidAt = o => o.e < -4 && net.covers(o.rib.P).some(c => o.s >= c[0] - 2 && o.s <= c[1] + 2);
   let hasRoute = false;
   const localTurns=turns.filter(t=>Math.abs(t.x-x0-S/2)<S/2+48 && Math.abs(t.z-z0-S/2)<S/2+48);
+  // The two Faizabad slip lanes share a paved centre. There is room for
+  // only one loose kerb block between them on each carriageway.
+  const slips=localTurns.filter(t=>t.id==='faizabad-n'||t.id==='faizabad-s');
+  const betweenSlips=(dir,s)=>slips.length===2 &&
+    s>=Math.min(slips[0][dir].hi,slips[1][dir].hi)-1 &&
+    s<=Math.max(slips[0][dir].lo,slips[1][dir].lo)+1;
   // A broad slip lane can span up to 30 m between roads of different heights.
   // Let the two road edges set the crossfall, even where the land is higher.
   function underTurn(x,z,y,pad,depth){
@@ -62,7 +68,7 @@ export function buildChunk(id, net, near, route) {
       if(Math.abs(u)>32||Math.abs(v)>32)continue;
       const dx=t.south.x-t.north.x,dz=t.south.z-t.north.z,L=Math.hypot(dx,dz);
       const across=(u*dx+v*dz)/L;
-      if(Math.abs(across)>L/2+pad||Math.abs(u*dz-v*dx)>L*(t.width/2+pad))continue;
+      if(Math.abs(across)>L/2+pad||Math.abs(u*dz-v*dx)>L*(t.width/2+pad+(slips.includes(t)?3.5:0)))continue;
       const a=net.nearMain(x,z,r=>r===net.route[0]),b=net.nearMain(x,z,r=>r===net.route[1]);
       if(!a||!b||Math.abs(b.y-a.y)>1.4)continue;
       const f=clamp(a.e/Math.max(.1,a.e+b.e),0,1);
@@ -244,7 +250,8 @@ export function buildChunk(id, net, near, route) {
       return;
     }
     if(A.sg===1 && localTurns.length){
-      const turn=openingAt(a.rib.id,a.s+1,a.rib.route===1?0:-1);
+      const turn=openingAt(a.rib.id,a.s+1,a.rib.route===1?0:-1) ||
+        (!a.rib.way && betweenSlips(a.rib.id,a.s+1));
       // At a wide slip road the kerb stops one panel short of the crossing.
       // Continue the same slope across the exposed end of the pavement.
       const apron=!turn && a.rib.route===1 && A.mode==='kerb' && B.mode==='kerb' &&
@@ -490,6 +497,12 @@ export function buildChunk(id, net, near, route) {
         const far=net.nearMain(x,z,k=>k!==join.r);
         if(far?.side>0 && join.e+far.e<14 && Math.abs(far.y-join.y)<.7)
           y=join.y+(far.y-join.y)*join.e/(join.e+far.e)-.003;
+      }
+      // At Chandni the first side-road panel used to break through the
+      // crossing as a separate pale slab. Keep it below the island apron.
+      if(r.id==='230839743-0'){
+        const way=net.near(x,z,r=>r.way?.id==='chandni-n');
+        if(way && way.e<4)y=Math.min(y,way.y-.045*(1-smooth(3,4,way.e)));
       }
       // Keep the outer edge of the long lake slip lane under the main crown.
       if (r.id.startsWith?.("lake-844101753-") && join && join.e < 1.8 && Math.abs(y-join.y)<1.5) y=Math.min(y,join.y-.015);
