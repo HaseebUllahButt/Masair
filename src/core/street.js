@@ -8,6 +8,12 @@ function cheapFence() {
   const iron = [0.035, 0.042, 0.038], green = [0.060, 0.120, 0.030]; b(-0.3, 0.2, -2, 0.3, 0.62, 2, green); for (const y of [0.36, 1.5]) b(-0.022, y - 0.025, -2, 0.022, y + 0.025, 2, iron); for (let i = 0; i < 4; i++) { const z = -2 + i; b(-0.018, 0.36, z - 0.018, 0.018, i % 2 ? 1.6 : 1.9, z + 0.018, iron); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
 }
+function cheapHedge() {
+  const g = new THREE.BoxGeometry(.7, .58, 4).translate(0, .29, 0);
+  const color = new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3);
+  for (let i = 0; i < color.count; i++) color.setXYZ(i, .06, .12, .03);
+  return g.setAttribute('color', color);
+}
 function cheapLamp() {
   const gs = [], add = (g) => gs.push(g.toNonIndexed()); add(new THREE.CylinderGeometry(0.06, 0.12, 10.4, 5, 1, true).translate(0, 5.2, 0)); add(new THREE.BoxGeometry(0.5, 0.7, 0.5).translate(0, 0.35, 0)); for (const s of [-1, 1]) { add(new THREE.BoxGeometry(2.5, 0.08, 0.08).rotateZ(s * 0.38).translate(s * 1.2, 10.5, 0)); add(new THREE.BoxGeometry(0.8, 0.13, 0.3).translate(s * 2.4, 11, 0)); }
   const p = [], n = []; for (const g of gs) { p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(p.length).fill(0.2), 3)); return g;
@@ -20,6 +26,7 @@ export async function createStreet(ctx, { ground, ride }) {
   const def = (name, farG, nNear, nFar, radius) => { const near = []; if (M[name]) try { M[name].build().traverse(o => { if (o.isMesh) near.push(inst(o.geometry, o.material, nNear)); }); } catch (e) { console.warn('street model', name, e); } sets[name] = { near, far: farG ? inst(farG, mat, nFar, false) : null, radius: near.length ? radius : 0 }; };
   // the fine model does not draw its own shadow: the light copy, seen only by the sun, casts it
   const lend = (name, farG, n) => { const s = sets[name]; if (!s.near.length) return; for (const i of s.near) i.castShadow = false; const i = inst(farG, mat, n); i.layers.set(ctx.shadowLayer); s.near.push(i); };
+  def('hedge', cheapHedge(), 28, 900, NEAR); lend('hedge', cheapHedge(), 28);
   def('fence', cheapFence(), 28, 900, NEAR); def('lamp', cheapLamp(), 10, 160, 130); def('planter', null, 60, 0, 70); lend('fence', cheapFence(), 28);
   const last = new THREE.Vector3(1e9, 0, 0); let dirty = true; ground.on('add', () => { dirty = true; }); ground.on('drop', () => { dirty = true; });
   function refresh() {
