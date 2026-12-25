@@ -220,8 +220,24 @@ pq = the one queue for all test jobs: /home/haseeb/dev/me/hehe/misc/.pindi-play/
 Guessed (infill) blocks that would hide a landmark from the road are left out, and no tree or bus shelter stands in that view.
 
 Faizabad lots (models by MODELS): the coach terminal and the guest house stand by the mapped bus stand and hotels (north 8626 and 8567), the workshops by the mapped alignment workshop (south 1648).
-The loop garden (north 9511) and the truck stop (north 10020) are guessed. `lot()` in places.js looks for level ground at road height, one metre clear of every road. A low concrete base fills the slope.
-The coach stand on the left, north 9600 to 10330 (layout.js, 'Faizabad: the coach stand'), is guessed: rows of coaches and vans on worn ground behind the service lane, stalls that face the road, seats, travellers, shade trees. It stays 1.2 m clear of every road and ends before the lake join.
+The loop garden (north 9511) is guessed. `lot()` in places.js looks for level ground at road height, one metre clear of every road. A low concrete base fills the slope.
+
+## Islamabad: from Faizabad to Rawal Lake
+
+`src/city/isb.js` plants everything beside the road from north 9450 (`GREEN_Z`). All its tables use north metres, also for the lanes to Pindi.
+
+| Table | What |
+| --- | --- |
+| `BELTS`, `ROWS` | trees with a trunk: shisham, mulberry and neem crowns. Young trees stand in rows |
+| `WOODS` | simple crowns behind them, which close the view |
+| `STRIP`, `WIDE`, `BEDS` | middle strip: round dark trees, bushes, the tall narrow trees and low wall before Club Road, marigolds |
+| `FENCES`, `GRAVE_ROWS` | hedges, wire fence, green cloth, walls, agaves, the graveyard |
+| `TOWERS` | the steel power towers of two lines. The places come from OpenStreetMap, the height of 34 m is a guess |
+
+- There are no street poles with many wires, no mast ashoka and no eucalyptus here. The middle strip has grass and lamps every 20 m, no iron fence and no pots (`green` in `src/models/median-placement.js`).
+- Read from street pictures of February to September 2026, north 9600 to 14650. The lengths of belts and fences are good to about 20 m. Single trees are not copied.
+- North of 14750 there are no street pictures. The old trees stay there, without ashoka and eucalyptus.
+- The game road differs from the pictures in two places. At north 10200 to 10600 both directions are level in the pictures, but the lanes to Pindi are on a bridge in the game. At Rawal Chowk (north 12300) the real lanes go down between dark walls.
 
 ## New landmarks (round 4)
 

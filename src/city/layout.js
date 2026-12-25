@@ -11,6 +11,7 @@ import { groupOf, signKey } from './kinds.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
 import { planSides } from './sides.js'; import { lines } from './lines.js';
+import { planGreen, isGreen, GREEN_Z, LAST } from './isb.js';
 import { belowDeck, openDeck } from './below.js';
 import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
 
@@ -18,7 +19,7 @@ export * from './sizes.js';
 // how busy and how full of parked vehicles each part is (docs/CITY.md says which of this comes from photos)
 const FEEL = { saddar: { life: .75, park: .75 }, old: { life: 1, park: .6 }, mid: { life: .95, park: .7 }, north: { life: .8, park: .85 } };
 /** south of this line lies the city, north of it the green road to the lake */
-const CITY = -8400;
+const CITY = GREEN_Z;
 /** trees beside Murree Road that pictures of 2026 show, outside the parks of the map: side, from, to in north metres, distance from the kerb.
  *  The first three are read from a ride film, so their places are good to about 40 m */
 const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['north', 7000, 7270, [3.4, 7]]];
@@ -131,19 +132,19 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   const beside = Q => route.ways.filter(w => route[w.dir] === Q); // where a road runs below a flyover, its kerb is the kerb with the shops
   const sides = [route.north, route.south, ...route.ways.map(w => w.path)].map(Q => { const cut = beside(Q);
     const at = {}, spot = (s, o) => { const p = Q.at(s, at), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, flat = p.kind !== 'bridge' && p.kind !== 'underpass' && Math.abs(p.y - net.terrain.height(p.x, p.z)) < 1; return { x, z, flat, y: flat && o < 1.9 ? p.y + .165 : land(x, z) + .02, py: p.y, rx: -p.dx, rz: -p.dz, dx: p.dx, dz: p.dz, a: p.a, zone: zoneOf(p.z) }; }; // the frame looks away from the road: turn a stall by Math.PI
-    const free = (s, max = 32) => { const p = Q.at(s, {}); if(p.z < -8400) return 0; for (let o = 2.3; o < max; o += .7) { const k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k; if (claims.at(x, z, c => c.tag === 'plot' || c.tag === 'landmark') || o > 3 && (net.near(x, z)?.e ?? 9) < .2) return o; } return max; };
+    const free = (s, max = 32) => { const p = Q.at(s, {}); if(p.z < CITY) return 0; for (let o = 2.3; o < max; o += .7) { const k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k; if (claims.at(x, z, c => c.tag === 'plot' || c.tag === 'landmark') || o > 3 && (net.near(x, z)?.e ?? 9) < .2) return o; } return max; };
     const near = win && Uint8Array.from({ length: Math.ceil(Q.length / 4) + 2 }, (_, i) => { const p = Q.at(Math.min(Q.length, i * 4), {}); return here(p.x, p.z) ? 1 : 0; }), on = s => !cut.some(w => s > w.from && s < w.to) && (!win || near[Math.max(0, Math.min(near.length - 1, Math.round(s / 4)))] === 1); // is this place of the road in the window?
     return { Q, spot, free, on, tag: Q.tag };
   });
 
   // ---- one tree, if its trunk and its crown find room. The trees of modelled landmarks come first, then the walkers, poles and wires
   let why = '';
-  const tree = (sp, x, z, size, seed, sure, place) => { if (!sure && ((z < -10000 && z > -13200 && x > 4000 && x < 7400 && land(x,z)<27.75) || clearView(x,z) || inGlimpse(route, x, z) || views.some(v => inside(v, x, z)))) return null;
+  const tree = (sp, x, z, size, seed, sure, place) => { if (!sure && ((!/^(green|row)L/.test(seed) && z < -10000 && z > -13200 && x > 4000 && x < 7400 && land(x,z)<27.75) || clearView(x,z) || inGlimpse(route, x, z) || views.some(v => inside(v, x, z)))) return null;
     // The ground worker puts planters, lamps and fencing in this strip.
     const [a,b]=net.route.map(l=>net.line(l,x,z));
-    if(a?.side>0 && b?.side>0 && a.e+b.e<14)return null;
+    if(place!=='strip' && a?.side>0 && b?.side>0 && a.e+b.e<14)return null;
     if (z < -8400 && [[4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, 3], [3, -3], [-3, -3]].some(d => net.floor(x + d[0], z + d[1]) < land(x, z) - 1.3)) return false; // the bank falls away to a lower road here
-    const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = place ?? 'tree' + seed, own = place && (c => c.own === place && !/trunk|crown/.test(c.tag)), tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.09, z + Math.sin(i * .785 + .39) * r * 1.09]); if (!offRoad(tr, .55) || (net.near(x,z)?.e??99) < r+.12) { why = `its crown (${r.toFixed(1)} m) reaches a road ${(net.near(x, z)?.e ?? 99).toFixed(1)} m away`; return false; } const bar = claims.hit(tr, y, y + T[2] * size + .5, own) ?? claims.hit(oct, y + T[2] * size, y + T[3] * size, own); if (bar) { why = `it meets ${bar.tag} ${bar.own ?? ''}`; return false; } claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, z > CITY ? R() - 2 : R()); return true; }; // a tone below 0 = grey with the dust of the road
+    const T = TREE[sp], y = land(x, z) - .05, t = T[0] * size, r = T[1] * size, id = place && place !== 'strip' ? place : 'tree' + seed, own = place && place !== 'strip' ? c => c.own === place && !/trunk|crown/.test(c.tag) : undefined, tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785 + .39) * r * 1.09, z + Math.sin(i * .785 + .39) * r * 1.09]); if (!offRoad(tr, .55) || (net.near(x,z)?.e??99) < r+(place==='strip'?-.08:.12)) { why = `its crown (${r.toFixed(1)} m) reaches a road ${(net.near(x, z)?.e ?? 99).toFixed(1)} m away`; return false; } const bar = claims.hit(tr, y, y + T[2] * size + .5, own) ?? claims.hit(oct, y + T[2] * size, y + T[3] * size, own); if (bar) { why = `it meets ${bar.tag} ${bar.own ?? ''}`; return false; } claims.add(tr, y, y + T[2] * size, 'trunk', id); claims.add(oct, y + T[2] * size, y + T[3] * size, 'crown', id); const R = dice(seed + 'tree'); cell(x, z).trees.push(sp, x, y, z, size, R() * 6.28, z > CITY ? R() - 2 : R()); return true; }; // a tone below 0 = grey with the dust of the road
   for (const s of spots) if (here(s.x, s.z, 100)) s.trees.forEach((o, i) => { const sp = typeof o.kind === 'number' ? o.kind : SPECIES.indexOf(o.kind); if (!TREE[sp]) return s.problems.push('unknown tree ' + o.kind); if (!tree(sp, s.x + s.rx * o.u + s.nx * o.d, s.z + s.rz * o.u + s.nz * o.d, o.size ?? 1, s.id + i, true, s.id)) s.problems.push(`no room for tree ${i} at u ${o.u} d ${o.d}: ${why}`); });
 
   // ---- the walking strip next to the kerb: nothing may ever stand on it
@@ -162,7 +163,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   // ---- poles and wires
   const L = lines({ net, claims, cell });
   for (const { Q, spot, tag, on } of sides) { let last = null;
-    for (let k = 0; k * STEP + 9 < Q.length - 4; k++) { if (!on(k * STEP + 9)) { last = null; continue; } let e = null; const R = dice(tag + 'pole' + k); for (const ds of [0, 5, -5, 10, -10]) { const s = k * STEP + 9 + ds; if (s < 4 || s > Q.length - 5) continue; for (const o of [2.53, 3.1, 4.6, 7]) { const q = spot(s, o); if (!q.flat && o < 4) continue; const it = put(k % 9 === 4 && o > 2.2 ? 'transformer' : 'pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }) ?? put('pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }); if (it) { e = { it, q, s, R }; break; } } if (e) break; }
+    for (let k = 0; k * STEP + 9 < Q.length - 4; k++) { if (!on(k * STEP + 9) || isGreen(route, Q.at(k * STEP + 9, {}), LAST)) { last = null; continue; } let e = null; const R = dice(tag + 'pole' + k); for (const ds of [0, 5, -5, 10, -10]) { const s = k * STEP + 9 + ds; if (s < 4 || s > Q.length - 5) continue; for (const o of [2.53, 3.1, 4.6, 7]) { const q = spot(s, o); if (!q.flat && o < 4) continue; const it = put(k % 9 === 4 && o > 2.2 ? 'transformer' : 'pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }) ?? put('pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }); if (it) { e = { it, q, s, R }; break; } } if (e) break; }
       if (e && last && e.s - last.s < STEP * 1.7) L.hang(last.it, e.it, tag, tag + k); // the bundle hangs in boxes between two poles (lines.js)
       last = e; if (!e) continue; // service cables from the pole to the houses
       const near = fronts.filter(f => f.e.g != null && Math.abs(f.e.a[0] - e.it.x) < 26 && Math.abs(f.e.a[1] - e.it.z) < 26); for (let i = 0, n = R.of([1, 2, 3, 4]); i < n && near.length; i++) { const { p, e: w } = R.of(near), u = w.len * R.in(.1, .9), x = w.a[0] + w.rx * u + w.nx * .03, z = w.a[1] + w.rz * u + w.nz * .03, dx = x - e.it.x, dz = z - e.it.z, l = Math.hypot(dx, dz), v = w.g + Math.min(p.h - .4, R.in(3.7, 6.2)); if (l < 2 || l > 24 || (dx * w.nx + dz * w.nz) / l > -.25) continue; const y0 = e.it.y + 6.6, P = rect(e.it.x + dx / l * .5, e.it.z + dz / l * .5, dx / l, dz / l, 0, l - .6, -.65, .65); if (lowCable([e.it.x,e.it.z],[x,z],Math.min(v,y0)-.6,.55)||claims.hit(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, c => c.tag === 'wire' || c.own === p.id && c.tag !== 'plot')) continue; claims.add(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, 'wire', 'wire' + tag).to = p.id; cell(e.it.x, e.it.z).wires.push({ a: e.it, to: [x, v, z], seed: tag + k + 'd' + i }); } } }
@@ -187,22 +188,15 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
 
   belowDeck({ net, route, claims, here, land, dice, put, man, vendor, teaPeople, group, WHO, POSE });
 
-  // ---- Faizabad: the coach stand on the open ground behind the service lane, on the left of the road north (spots guessed)
-  if (here(2440, -7950, 450)) { const { Q, spot } = sides[0], seen = (x, z) => views.some(v => inside(v, x, z)), at = (t, s, o, turn, id, opt) => { const p = spot(s, o), c = Math.cos(turn), n = Math.sin(turn); return seen(p.x, p.z) ? null : put(t, p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, 'yard' + id, { kerb: 1.2, y: land(p.x, p.z) + .05, ...opt }); };
-    const wait = (s, o, n, R, id) => { const p = spot(s, o); if (!seen(p.x, p.z)) group(p.x, p.z, n, R, 'yard' + id); };
-    const floor = (s0, s1, o0, o1) => { const R = dice('yard' + s0), tone = R.of([0x857a70, 0x8f8478, 0x7d746c]); for (let s = s0; s < s1; s += 4) for (let o = o0; o < o1; o += 4) { const q = [spot(s, o), spot(s + 4, o), spot(s + 4, o + 4), spot(s, o + 4)].map(p => [p.x, p.z]), m = centre(q); if ([...q, m].some(p => (net.near(...p)?.e ?? 9) < .6 || claims.at(...p, c => /landmark|plot|lane|walk/.test(c.tag)))) continue; cell(...m).floor.push({ yard: q, tone }); } };
-    /** a row of coaches with their noses to the road, travellers and a seat in front of them */
-    const coaches = (s0, s1, o) => { floor(s0 - 4, s1 + 4, o - 10, o + 10); const lean = dice('lean' + s0).in(-.22, .22); for (let s = s0, i = 0; s < s1; s += 4.1, i++) { const R = dice('coach' + s0 + i); if (R.is(.84)) at('coach', s, o, lean - Math.PI / 2, 'c' + s0 + i); if (i % 2 && R.is(.75)) wait(s + 2, o - 7.6 - R(), R.of([2, 3, 3, 4]), R, 'w' + s0 + i); } };
-    const vans = (s0, s1, o) => { floor(s0 - 2, s1 + 2, o - 4, o + 8); for (const row of [0, 1]) for (let s = s0, i = 0; s < s1; s += 2.5, i++) { const R = dice('van' + s0 + row + i); if (R.is(.74)) at(R.of(['van', 'van', 'van', 'car', 'rickshaw']), s, o + row * 5.2, (R.is(.7) ? -1 : 1) * Math.PI / 2 + R.in(-.06, .06), 'v' + s0 + row + i); } };
-    /** stalls along the lane, facing the road, with their people, and seats beside them */
-    const stalls = (s0, s1, o, step = 9) => { for (let s = s0, i = 0; s < s1; s += step, i++) { const R = dice('stall' + s0 + i), t = R.of(['chai', 'fruit', 'juice', 'tikka', 'cart', 'chai']), it = at(t, s + R.in(-1, 1), o + (t === 'chai' ? 2 : 0), Math.PI + R.in(-.08, .08), 's' + s0 + i); if (it) (t === 'chai' ? teaPeople(it) : vendor(it, R)); const b = R.is(.6) && at('bench', s + step * .5, o + .3, Math.PI, 'b' + s0 + i); if (b) for (const u of [.42, 1.25]) if (R.is(.7)) man(b, u, .15, 0, POSE.sit, R.of(WHO.north), .46); } };
-    coaches(9608, 9660, 27); stalls(9604, 9668, 13); vans(9686, 9738, 17); coaches(9764, 9836, 27); stalls(9762, 9842, 13); vans(9866, 9912, 18); stalls(9870, 9912, 12.6, 14);
-    coaches(10052, 10118, 27); stalls(10050, 10116, 13); coaches(10246, 10322, 30); stalls(10242, 10330, 13, 11);
-  }
+  // the chosen trees at the two stops come first
+  for (const s of lakeStops) if (here(s.ex, s.ez, 100)) ACCENTS[s.id].forEach(([sp, u, v, size], i) => { const [x, z] = s.at(u, v); if (!tree(sp, x, z, size, 'accent' + s.id + i, true)) console.error('lake stop: no room for tree', s.id, i); });
+
+  // ---- Islamabad: power towers, the green middle strip and the trees beside the road, from pictures
+  const woods = planGreen({ route, sides, claims, cell, land, tree, net, here });
 
   // ---- trees. The lake road has them everywhere. In the city only where a picture shows them; parks come further down
-  for (const { Q, spot, tag, free, on } of sides) for (let k = 0; k * 9 < Q.length - 6; k++) { if (!on(k * 9)) continue; const R = dice(tag + 'tree' + k), s = k * 9 + 3 + R.in(-2, 2), q0 = spot(s, 3), w = free(s), city = q0.z > CITY, north = city ? route.north.nearest(q0.x, q0.z).s : 0, seen = city && SEEN_TREES.find(t => route[t[0]] === Q && north > t[1] && north < t[2]);
-    if (!city || seen) { const sp = R.of(seen ? [0, 5, 0, 1] : [0, 0, 1, 2, 5, 3, 6]); for (const [t, z] of [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [seen ? 0 : 3, .62]]) { const o = t === 6 ? 7 : seen ? R.in(...seen[3]) : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } continue; }
+  for (const { Q, spot, tag, free, on } of sides) for (let k = 0; k * 9 < Q.length - 6; k++) { if (!on(k * 9)) continue; const R = dice(tag + 'tree' + k), s = k * 9 + 3 + R.in(-2, 2), q0 = spot(s, 3); if (isGreen(route, q0)) continue; const w = free(s), city = q0.z > CITY, north = city ? route.north.nearest(q0.x, q0.z).s : 0, seen = city && SEEN_TREES.find(t => route[t[0]] === Q && north > t[1] && north < t[2]);
+    if (!city || seen) { const isb = !city && isGreen(route, q0, LAST), sp = R.of(seen ? [0, 5, 0, 1] : isb ? [0, 0, 1, 5, 5, 1, 6] : [0, 0, 1, 2, 5, 3, 6]); for (const [t, z] of [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [seen ? 0 : isb ? 1 : 3, .62]]) { const o = t === 6 ? 7 : seen ? R.in(...seen[3]) : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } continue; }
     if (!q0.flat || w < 4.2 || !R.is(.42)) continue; const id = tag + 'k' + k, set = (t, o, turn = 0, ds = 0) => { const p = spot(s + ds, o), c = Math.cos(turn), n = Math.sin(turn); return put(t, p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, id + ds); }, r = R(); // the rest of the kerb: what really stands there
     if (r < .36) for (let i = 0, n = R.of([2, 3, 4, 6]); i < n; i++) set('bike', 3.1, R.in(-.12, .12), i * .8); else if (r < .5) { const it = set('cart', 3.6, Math.PI); if (it) vendor(it, R); } else if (r < .8) set(R.of(q0.zone === 'old' ? ['tyres', 'drum', 'bricks', 'plants', 'tyres', 'board'] : ['board', 'bricks', 'bricks', 'plants', 'dustbin', 'drum']), R.in(2.6, 3)); else { const p = spot(s, R.in(2.7, Math.min(4, w - 1.5))); group(p.x, p.z, R.of([2, 3]), R, id); } }
 
@@ -212,17 +206,16 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     for (let s = 8; s < Q.length - 8; s += 7) {
       if (!on(s)) continue;
       const p = Q.at(s);
-      if (p.z > -8450 || p.w > 10.3) continue;
-      const R = dice('bank' + tag + s);
+      if (p.z > -8450 || p.w > 10.3 || isGreen(route, p)) continue;
+      const R = dice('bank' + tag + s), q0b = isGreen(route, p, LAST);
       for (let row = 0; row < 6; row++) {
         const q = spot(s + R.in(-2, 2), 10 + row * 8 + R.in(-2, 2));
         if (q.y < 27.5 && q.x > 4000 && q.z > -13180) continue;
-        tree(R.of([0, 0, 2, 3, 5]), q.x, q.z, R.in(1.05, 1.55), 'bank' + tag + s + '/' + row);
+        tree(R.of(q0b ? [0, 0, 1, 5] : [0, 0, 2, 3, 5]), q.x, q.z, R.in(1.05, 1.55), 'bank' + tag + s + '/' + row);
       }
     }
   }
   // groves on the bank round the two stops, with room between them for grass and for the view
-  for (const s of lakeStops) if (here(s.ex, s.ez, 100)) ACCENTS[s.id].forEach(([sp, u, v, size], i) => { const [x, z] = s.at(u, v); if (!tree(sp, x, z, size, 'accent' + s.id + i, true)) console.error('lake stop: no room for tree', s.id, i); });
   for (const s of lakeStops) for (let i = 0; i < 1500; i++) { const R = dice('grove' + s.id + i), a = R() * 6.283, d = 26 + Math.sqrt(R()) * 250, x = s.ex + Math.cos(a) * d, z = s.ez + Math.sin(a) * d; if (!here(x, z)) continue; const h = land(x, z); if (h < LEVEL + .55 || Math.sin(x * .045) + Math.sin(z * .038 + 1) + R() * 1.2 < .35) continue; tree(R.of([0, 0, 5, 2, 1, 5, 3]), x, z, R.in(.85, 1.45), 'grove' + s.id + i); }
 
   // ---- in front of the shops, in the shop's own frame: d is measured from the wall
@@ -264,15 +257,15 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   for (const { Q, spot, free, tag, on } of sides) for (let k = 0; k * 5 < Q.length - 12; k++) { if (!on(k * 5)) continue; const R = dice(tag + 'ground' + k), s = 6 + k * 5 + R.in(-2, 2), w = free(s); if (w < 5 || !R.is(.6)) continue; const r = R.in(.7, 1.9), q = spot(s, R.in(3.6 + r, Math.max(3.7 + r, Math.min(16, w - r)))); if (!q.flat || claims.at(q.x, q.z, c => /plot|landmark|lane/.test(c.tag)) || claims.hit(rect(q.x, q.z, q.dx, q.dz, -r * 1.5, r * 1.5, -r, r), q.y - .5, q.y + .1, c => !/plot|landmark|lane|trunk|metro|retaining wall/.test(c.tag)) || !offRoad(rect(q.x, q.z, q.dx, q.dz, -r * 1.5, r * 1.5, -r, r), .3)) continue; cell(q.x, q.z).floor.push({ patch: r, x: q.x, z: q.z, dx: q.dx, dz: q.dz, seed: tag + k, lift: (k % 5) * .004 }); }
   // ---- greenery: in the parks, cemeteries and woods of the map, and by the lake wherever there is an open patch
   const areas = data.flatMap(d => d.d.areas).filter(a => a.poly && /park|garden|cemet|wood|forest/.test(a.kind)).map(a => ({ poly: a.poly, box: bounds(a.poly) })), want = new Set(); for (const { Q, on } of sides) for (let s = 0; s < Q.length; s += 20) { if (!on(s)) continue; const p = Q.at(s, {}); for (const o of [-60, 0, 60]) want.add(Math.floor((p.x + p.rx * o) / CELL) + '_' + Math.floor((p.z + p.rz * o) / CELL)); }
-  for (const id of want) { const [ci, cj] = id.split('_').map(Number); for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const R = dice(`g${id}_${i}_${j}`), x = (ci * CELL) + (i + R() * .9) * CELL / 5, z = (cj * CELL) + (j + R() * .9) * CELL / 5, park = areas.some(a => within(a.box, x, z) && inside(a.poly, x, z)); if (z > CITY && !park || !R.is(z > CITY ? .5 : .76)) continue; const q = net.near(x, z); if (q && q.e < 3) continue; tree(R.of(z > CITY ? [0, 0, 5, 1, 5, 6] : park ? [0, 0, 2, 5, 3, 1, 6] : [0, 5, 2, 1, 5]), x, z, R.in(.8, 1.2), id + i + j); } }
+  for (const id of want) { const [ci, cj] = id.split('_').map(Number); for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const R = dice(`g${id}_${i}_${j}`), x = (ci * CELL) + (i + R() * .9) * CELL / 5, z = (cj * CELL) + (j + R() * .9) * CELL / 5, park = areas.some(a => within(a.box, x, z) && inside(a.poly, x, z)); if (z > CITY && !park || !R.is(z > CITY ? .5 : .76) || isGreen(route, { x, z })) continue; const q = net.near(x, z); if (q && q.e < 3) continue; tree(R.of(z > CITY ? [0, 0, 5, 1, 5, 6] : park ? isGreen(route, { x, z }, LAST) ? [0, 0, 1, 5, 6] : [0, 0, 2, 5, 3, 1, 6] : [0, 5, 2, 1, 5]), x, z, R.in(.8, 1.2), id + i + j); } }
   // ---- the verges along the lake road: tufts, silver grass, wild flowers and fallen leaves, thick by the path and
   // thinner under the trees. Each has looked for a free spot. [kind, x, y, z, size, turn, tone], drawn by look/lake/plants.js
   const wave = (x, z) => Math.sin(x * .13 + z * .05) + Math.sin(z * .17 - x * .04 + 2) + Math.sin((x + z) * .061);
   for (const { Q, spot, tag, on } of sides) for (let s = 6; s < Q.length - 6; s += .24) { if (!on(s)) continue;
-    const p = Q.at(s); if (p.z > -8450) continue; const R = dice(tag + 'verge' + Math.round(s * 100)), o = 3.75 + Math.pow(R(), 2.1) * 19, q = spot(s + R() * .6, o), x = q.x, z = q.z, y = land(x, z); if (y < LEVEL + .45) continue;
+    const p = Q.at(s); if (p.z > CITY) continue; const R = dice(tag + 'verge' + Math.round(s * 100)), o = 3.75 + Math.pow(R(), 2.1) * 19, q = spot(s + R() * .6, o), x = q.x, z = q.z, y = land(x, z); if (y < LEVEL + .45) continue;
     const n = net.near(x, z); if (n && n.e < (n.r.route ? 3.55 : .5) || claims.at(x, z, c => c.y0 < y + .4 && c.y1 > y && !/crown|wire/.test(c.tag))) continue; if (Math.abs(net.terrain.height(x, z) - y) > 1.2) continue;
     const w = wave(x, z), k = R(), shade = !!claims.at(x, z, c => c.tag === 'crown'), kind = shade && k < .42 ? 4 : w > 1.15 && k < .62 ? 3 : w < -1.3 && k < .30 && o > 5 ? 1 : k > .93 ? 3 : 2; const c = cell(x, z); (c.verge ??= []).push(kind, x, y - .02, z, (kind === 2 ? .85 : .8) + R() * .75, R() * 6.283, R()); }
   // ---- behind the front row: last, so that it can move nothing of the street itself
-  const behind = planSides({ net, route, sides, claims, cells, cell, buildings, plots, areas: data.flatMap(d => d.d.areas ?? []), views, land, here, toRoad, zoneOf, offRoad, put, tree, hang: L.hang }) ?? {}; L.join(cells, fronts);
+  const behind = planSides({ net, route, sides, claims, cells, cell, buildings, plots, areas: data.flatMap(d => d.d.areas ?? []), views, land, here, toRoad, zoneOf, offRoad, put, tree, hang: L.hang, woods }) ?? {}; L.join(cells, fronts);
   return { claims, cells, walks, wires, plots, landmarks, spots, dropped, lost, behind };
 }

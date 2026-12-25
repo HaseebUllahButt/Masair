@@ -37,5 +37,6 @@ export default [
   station('n29263gd', 'Total PARCO', 'ٹوٹل پارکو', 187.6, -2537.5, 118.3, '#edeae0', '#b31f29', '#157ba2'),
   station('n290vxvv', 'PSO', 'پی ایس او', 1586.6, -6148.4, 109, '#123a72', '#ffffff', '#78b730', 23),
   station('g1qi-j7-tj', 'PSO', 'پی ایس او', 106.4, -574.4, 265.7, '#156643', '#fff7e3', '#f0c030', 22),
+  station('osm-249166537', 'Shell', 'شیل', 3693.8, -12015.7, 86, '#ffd633', '#b7191c', '#b7191c', 26), // Club Road, north 14735: seen from Kashmir Chowk
   station('g6r2-e6-px', 'Shell', 'شیل', 1852.9, -6808.7, 290.9, '#ffd633', '#b7191c', '#b7191c', 26),
 ];

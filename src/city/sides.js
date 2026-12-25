@@ -8,6 +8,7 @@ import { ROUTE, SIDE } from './roads.js';
 import { prep, drawPlot } from './building.js';
 import { drawItem } from './roadside.js';
 import { PARKED } from './sizes.js';
+import { shrub, hem } from './isb.js';
 
 /** stretches of Murree Road that are finished and looked at, in metres going north. Outside them nothing of this file is planned */
 export const DONE = [[0, 9400]];
@@ -211,8 +212,9 @@ export function planSides(w) {
     // roofs that a rider on a bridge looks down on: a stair head, tanks, washing, sun panels
     for (const [, , o] of wait) if (o.k === 'h') { const q = main(o.x, o.z); if (q.d < 160 && q.p[4] > land(o.x, o.z) + 4.5 && o.y + o.h < q.p[4] + 1.5) o.roof = 1; }
     for (const b of w.buildings) { if (b.dist < 75 || b.dist > 170 || b.gone || !done(b.x, b.z)) continue; const [x, z] = centre(b.poly), y = (Number.isFinite(b.base) ? b.base : land(x, z)) + b.h, q = main(x, z); if (!q.p || y > q.p[4] + 1.5 || q.p[4] < land(x, z) + 4.5 || !here(x, z) || !visible(x, z, y + 2, 4)) continue; const p = b.poly[0], r = b.poly[1], l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1, rx = (r[0] - p[0]) / l, rz = (r[1] - p[1]) / l; let s = 0; for (const k of [3, 4, 5]) if (rect(x, z, rx, rz, -k, k, -k, k).every(c => inside(b.poly, ...c)) && inside(b.poly, x, z)) s = k; if (s) note(x, z, { own: b.id, k: 'o', x, z, y, rx, rz, w: s * 2, d: s * 2 }); }
-    const away = new Map(wait.filter(q => q[2].k === 'c').map(q => [q, main(q[0], q[1]).d])); wait.sort((a, b) => (away.get(a) ?? 0) - (away.get(b) ?? 0)); // near trees first, they hide those behind them
-    for (const [x, z, o] of wait) if (!(o.k === 'w' && o.w < 16 && alone(o)) && visible(x, z, o.y + o.h + (/[wc]/.test(o.k) ? 0 : 1), o.k === 'w' ? 3 : o.k === 'c' ? o.r : 6)) put_(x, z, o);
+    wait.push(...w.woods ?? []); // the woods of Islamabad, planned in isb.js
+    const away = new Map(wait.filter(q => /[cj]/.test(q[2].k)).map(q => [q, main(q[0], q[1]).d])); wait.sort((a, b) => (away.get(a) ?? 0) - (away.get(b) ?? 0)); // near trees first, they hide those behind them
+    for (const [x, z, o] of wait) if (!(o.k === 'w' && o.w < 16 && alone(o)) && visible(x, z, o.y + o.h + (/[wcjq]/.test(o.k) ? 0 : 1), o.k === 'w' ? 3 : /[cj]/.test(o.k) ? o.r : 6)) put_(x, z, o);
     for (const t of yard) if (visible(t[1], t[2], land(t[1], t[2]) + 7 * t[3], 3)) tree(...t);
     for (const b of w.buildings) if (b.dist >= 75 && b.dist < 260 && !b.gone && done(b.x, b.z)) { let r = 0; const [x, z] = centre(b.poly); for (const p of b.poly) r = Math.max(r, Math.hypot(p[0] - x, p[1] - z)); if (r < 24 && !visible(x, z, land(x, z) + b.h + 2.5, r)) b.gone = true; } }
   planSides.ms = performance.now() - t0; planSides.last = behind; return behind;
@@ -321,7 +323,7 @@ function heap(mesh, b, lod) { const F = new Frame(mesh, b.x, b.y, b.z, 1, 0), R 
 
 /** draws c.back of one 64 m cell; lod 0 = near, 1 = middle; low = a phone */
 export function drawSides(mesh, c, lod, e) { for (const b of c.back) DRAW[b.k](mesh, b, lod, e); }
-const DRAW = { i: (M, b, lod, e) => drawItem(M, b.it, lod, e.signs), f: roofBox, h: house, w: wall, m: tall, c: clump, o: roofTop, r: water, a: path, e: grave, t: (M, b, lod, e) => b.pts ? track(M, b, e) : tall(M, b, lod), g: soil, d: drain, s: heap, p: (M, b, lod, e) => drawPlot(M, b.p, { ...e, zone: b.p.zone }, lod) };
+const DRAW = { j: shrub, q: hem, i: (M, b, lod, e) => drawItem(M, b.it, lod, e.signs), f: roofBox, h: house, w: wall, m: tall, c: clump, o: roofTop, r: water, a: path, e: grave, t: (M, b, lod, e) => b.pts ? track(M, b, e) : tall(M, b, lod), g: soil, d: drain, s: heap, p: (M, b, lod, e) => drawPlot(M, b.p, { ...e, zone: b.p.zone }, lod) };
 
 /** draws the far houses of one 256 m chunk: only the walls that look towards the road */
 export function drawFar(mesh, list, e) { mesh.hush(() => { for (const b of list) DRAW[b.k](mesh, b, b.close && !e.low && /[gi]/.test(b.k) ? 0 : 1, e); }); }
