@@ -40,11 +40,11 @@ export class RideRig {
   glance(x = 0, y = 0) { this.wantX = clamp(+x || 0, -1, 1); this.wantY = clamp(+y || 0, -1, 1); }
   tick(dt, snap = false) {
     const r = this.ride, st = r.st, L = r.leanTotal, v01 = clamp(r.v / VMAX, 0, 1), calm = this.calm ? 0.45 : 1, f = (x, to, rate) => (snap ? to : follow(x, to, rate, dt));
-    this.look = f(this.look, r.gaze, 7); this.cpitch = f(this.cpitch, -r.pitch * SLOPE - r.dive * (this.calm ? 0.95 : 0.65), 9); spring(this, 'croll', soft(L * ROLL, ROLL_MAX) * calm, 14, dt, snap); spring(this, 'eye', EYE * Math.tanh(L / 0.35), 16, dt, snap);
+    { let d = r.heading - (this.view ?? r.heading); d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); this.lag = snap ? 0 : clamp(d * Math.exp(-13 * dt), -0.14, 0.14); this.view = r.heading - this.lag; } this.look = f(this.look, r.gaze, 7); /* the bar and the tank move first, the eyes follow a moment later */  this.cpitch = f(this.cpitch, -r.pitch * SLOPE - r.dive * (this.calm ? 0.95 : 0.65), 9); spring(this, 'croll', soft(L * ROLL, ROLL_MAX) * calm, 14, dt, snap); spring(this, 'eye', EYE * Math.tanh(L / 0.35), 16, dt, snap);
     const ahead = !!r.crash?.falling; turn(this, 'gx', ahead ? 0 : this.wantX * TURN_HEAD, dt, snap); turn(this, 'gy', ahead ? 0 : this.wantY * NOD, dt, snap);
     this.fov = f(this.fov, FP.fov + (v01 ** 1.35 * FP.fovSpeed + (r.flow?.pull ?? 0) * 2.6) * calm, 4); this.bars = f(this.bars, st.bar, 30);
     // the neck gives way a little to pull and brake, and to a joint of the road
-    this.neckV += (-this.neck * 60 - this.neckV * 11 - (snap ? 0 : st.acc * 0.42 + (r.knock ?? 0) * 0.5) * calm) * dt; this.neck = snap ? 0 : clamp(this.neck + this.neckV * dt, -0.06, 0.04);
+    this.neckV += (-this.neck * 60 - this.neckV * 11 - (snap ? 0 : clamp(st.acc, -8, 6) * 0.42 + (r.knock ?? 0) * 0.5) * calm) * dt; this.neck = snap ? 0 : clamp(this.neck + this.neckV * dt, -0.06, 0.04);
     if (st.gear !== this.gear) { this.gear = st.gear; if (!snap) { this.onShift?.(); buzz(7); } } if ((r.knock ?? 0) > 0.7 && !this.joint) buzz(9); this.joint = (r.knock ?? 0) > 0.35;
     // the engine turns with the wheels; while the clutch is in it falls back, at a standstill the hand revs it
     { const pull = st.clutch > 0 || (r.wheelie.kick ?? 0) > 0.7; this.lever = snap ? +pull : clamp(this.lever + (pull ? dt / 0.08 : -dt / 0.12), 0, 1); } // the clutch lever, for the hand
@@ -56,7 +56,7 @@ export class RideRig {
   }
   capture(o) {
     const r = this.ride, v01 = clamp(r.v / VMAX, 0, 1); let i = 0;
-    for (const x of [r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal + r.lift, this.look, this.cpitch + r.lift * 0.32, this.croll + r.lift * 0.2 + (r.flow?.roll ?? 0) * 0.005, this.fov, 0, this.jx, this.jy, this.bars + r.wob * 0.85, r.wheelAngle, this.t, this.vib,
+    for (const x of [r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal + r.lift, this.look - this.lag, this.cpitch + r.lift * 0.32, this.croll + r.lift * 0.2 + (r.flow?.roll ?? 0) * 0.005, this.fov, 0, this.jx, this.jy, this.bars + r.wob * 0.85, r.wheelAngle, this.t, this.vib,
       (0.35 + this.revs) * (0.6 + 0.4 * r.throttle) * (this.calm ? 0.4 : 1), r.v, this.chase.x, this.chase.y, this.chase.z, this.chaseLook.x, this.chaseLook.y, this.chaseLook.z, this.revs, r.bump, r.foot, r.wheelie.a, r.wheelie.fork, r.dive, r.heave ?? 0, this.neck, -(r.sus.f - r.sus.yf) * 0.7, r.throttle, this.eye, this.gx, this.gy, r.st.squeeze, this.lever]) o[i++] = x;
   }
   sync(snap = false) { this.tick(0, snap); this.capture(this.b); this.a.set(this.b); this.alpha = 1; this.acc = 0; }

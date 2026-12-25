@@ -24,9 +24,9 @@ export class Tester {
   input() {
     if (this.n++ % 3 === 0) this.plan(); const r = this.ride, v = Math.max(r.v, 1), m = this.D.me[this.D.main], R = m.on ? this.D.roads[this.D.main] : r.path, s = m.on ? m.s : r.s; r.hand.raw = true;
     // the line is one of the traffic lanes: beside a lay-by they do not follow the middle of the road, as the bike does by itself
-    const o = R.at(s, this.a), lat = (r.pos.x - o.x) * o.rx + (r.pos.z - o.z) * o.rz; let h = r.heading - o.a; h -= 2 * Math.PI * Math.round(h / (2 * Math.PI)); const want = clamp((this.line - lat) * 0.9 / Math.max(v, 4), -0.3, 0.3), k0 = R.at(s + v * 0.35, this.b).k;
+    const o = R.at(s, this.a), lat = (r.pos.x - o.x) * o.rx + (r.pos.z - o.z) * o.rz; let h = r.heading - o.a; h -= 2 * Math.PI * Math.round(h / (2 * Math.PI)); const want = clamp((this.line - lat) * 0.9 / Math.max(v, 4), -0.3, 0.3), k0 = R.at(s + v * 0.06, this.b).k;
     let k = 0; for (let d = 0; d <= 60; d += 6) k = Math.max(k, Math.abs(R.at(s + d, this.p).k)); const go = Math.min(this.want, Math.sqrt(4 / Math.max(k, 1e-4))), dv = go - r.v;
-    return { steer: r.loose ? 0 : handFor(k0 + (want - h) / (0.6 * v), v), throttle: dv > -0.4 ? clamp(0.3 + dv, 0, 1) : 0, brake: dv < -0.9 ? Math.min(1, -dv * 0.4) : 0 };
+    return { steer: r.loose ? 0 : handFor((k0 + (want - h) / (0.45 * v)) * v - r.st.auto, v), throttle: dv > -0.4 ? clamp(0.3 + dv, 0, 1) : 0, brake: dv < -0.9 ? Math.min(1, -dv * 0.4) : 0 };
   }
 }
 
@@ -35,7 +35,7 @@ export class Hand {
   constructor(ride, points, { speed = 4.2, reach = 2.8 } = {}) { Object.assign(this, { ride, pts: points, speed, reach, i: 0, done: false }); }
   input() {
     const { ride, pts, reach } = this, { x, z } = ride.pos; const far = i => Math.hypot(pts[i][0] - x, pts[i][1] - z); for (let i = this.i + 1; i < Math.min(pts.length, this.i + 7); i++) if (far(i) < far(this.i)) this.i = i; /* never back to a point that already lies behind */ while (this.i < pts.length - 1 && far(this.i) < reach) this.i++; const p = pts[this.i], d = Math.hypot(p[0] - x, p[1] - z); if (this.i === pts.length - 1 && d < reach) this.done = true;
-    let a = Math.atan2(p[1] - z, p[0] - x) - ride.heading; a -= 2 * Math.PI * Math.round(a / (2 * Math.PI)); const v = ride.v, k = Math.abs(a) > 1.5 ? Math.sign(a) * 0.5 : 2 * Math.sin(a) / Math.max(d, 1), steer = handFor(k, v); ride.hand.raw = true;
+    let a = Math.atan2(p[1] - z, p[0] - x) - ride.heading; a -= 2 * Math.PI * Math.round(a / (2 * Math.PI)); const v = ride.v, k = Math.abs(a) > 1.5 ? Math.sign(a) * 0.5 : 2 * Math.sin(a) / Math.max(d, 1), steer = handFor(k * v - ride.st.auto, v); ride.hand.raw = true;
     const go = Math.abs(a) > 0.5 ? Math.min(this.speed, 3.6) : this.speed, dv = go - v; return { steer, throttle: dv > 0 ? Math.min(1, 0.25 + dv * 0.5) : 0, brake: dv < -0.6 ? Math.min(1, -dv * 0.3) : 0 };
   }
 }
