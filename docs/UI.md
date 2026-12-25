@@ -30,7 +30,7 @@ Mouse: hold any button and drag to look; 260 pixels is a full look.
 Gamepad: left stick, right stick to look, triggers (or A and B), right shoulder wheelie, Y view, X horn, Start pause. It also moves through the screens.
 
 ## Pause
-Esc, the corner, the back gesture, leaving full screen, a call or another app. No sound while the page is hidden.
+Esc, the corner, the back gesture, leaving full screen, a call or another app. No sound in the pause or while the page is hidden.
 
 ## Choices that other parts read
 `pindi-motion` = `less` and `pindi-buzz` = `off` in the browser store. No entry means full motion and vibration on. Read them at the start of each ride: the rider can change them in the pause.
