@@ -131,12 +131,15 @@ export function createSky(renderer, scene, quality, time, first) {
     }
     float roof = mix( 0.24, 0.03, along ); c = mix( wall, c, smoothstep( roof - 0.03, roof + 0.03, d.y ) );
     gl_FragColor = vec4( mix( c, ground, smoothstep( 0.0, -0.10, d.y ) ), 1.0 );
-  }`, { painted: { value: null }, night: { value: 0 } }), envs = {};
+  }`, { painted: { value: null }, night: { value: 0 } }), envs = {}, rooms = {};
+  // The place of a light on the card, still empty. The start gives it to the scene at once: which kind of light it is belongs to the name of
+  // every shader, so all of them can be made while the sky is still being painted
+  const room = id => { if (!rooms[id]) { pm._setSize(256); rooms[id] = pm._allocateTarget(); } return rooms[id]; };
   /** the light of this sky: true when it is there. The second one is made during the ride, before the sky changes */
   function lights(id) {
     if (envs[id]) return true; if (!light.ok || !skies[id].rt) return false; light.mat.uniforms.painted.value = skies[id].rt.texture;
     const rt = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); rt.texture.mapping = THREE.EquirectangularReflectionMapping;
-    paint(at(light, id), rt); envs[id] = pm.fromEquirectangular(rt.texture).texture; rt.dispose(); if (/[?&]fit=1/.test(globalThis.location?.search ?? '')) console.warn('sky fit ' + id + ' ' + JSON.stringify(fitSky(renderer, envs[id]).map(v => v.toArray().map(x => +x.toFixed(5))))); if (envs.golden && envs.night) pm.dispose(); return true;
+    paint(at(light, id), rt); envs[id] = pm.fromEquirectangular(rt.texture, room(id)).texture; rt.dispose(); if (/[?&]fit=1/.test(globalThis.location?.search ?? '')) console.warn('sky fit ' + id + ' ' + JSON.stringify(fitSky(renderer, envs[id]).map(v => v.toArray().map(x => +x.toFixed(5))))); if (envs.golden && envs.night) pm.dispose(); return true;
   }
   const POWER = { golden: 1.28, night: 1.45 }; scene.environmentIntensity = POWER[first];
   const useFit = id => SKY_FIT[id].forEach((v, i) => shared.skyK.value[i].fromArray(v));
@@ -170,6 +173,7 @@ export function createSky(renderer, scene, quality, time, first) {
   // three.js makes the shaders that soften the light at the moment it draws with them, and the page stands still. A target without
   // sizes makes it build them and draw nothing: then they are made on the side too
   const soft = () => { pm.compileEquirectangularShader(); pm._setSize(256); pm._getSourceTarget(); pm._applyPMREM({ texture: { mipmaps: [] } }); return [pm._equirectMaterial, pm._ggxMaterial, pm._integrationMaterial].map(m => made(m, () => pm._compileMaterial(m))); };
+  scene.environment = room(first).texture;
   const begun = (async () => { await Promise.all([sky.made, light.made, ...soft()]); strip(first, strips); lights(first); useFit(first); scene.environment = envs[first]; show(); })();
   return {
     dome, begun, ready: id => skies[id].n >= strips && !!envs[id],
