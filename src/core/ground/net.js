@@ -6,6 +6,8 @@ export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); r
 const CELL = 24;
 const key = (i, j) => i * 100003 + j;
 
+/** questions that are asked for every point of the ground: one function each, so that the city can keep the answers (city/roads.js) */
+export const RIDDEN = r => r.route || r.cls === 'uturn', BESIDE = r => !r.route;
 export class Net {
   constructor(route, terrain, metro) {
     this.footings=(metro.zones??[]).filter(z=>['stairs','pier'].includes(z.kind)).map(({poly})=>{
@@ -114,7 +116,7 @@ export class Net {
   }
   /** the ground mesh: as land(), but tucked under road and pavement and cut away in an underpass */
   floor(x, z) {
-    let y = this.land(x, z); const q = this.near(x, z, r => r.route || r.cls === 'uturn');
+    let y = this.land(x, z); const q = this.near(x, z, RIDDEN);
     if (q) {
       const e = q.y - this.terrain.height(q.x, q.z);
       if (e < -0.7) { if (q.e < 0.9) y = Math.min(y, q.y - 0.5); } // build.js leaves these cells open
@@ -131,7 +133,7 @@ export class Net {
         if(edge && edge.e<6 && Math.abs(edge.y-y)<1.6)y=Math.min(y,edge.y-.24);
       }
     }
-    const side=this.near(x,z,r=>!r.route);
+    const side=this.near(x,z,BESIDE);
     if(side&&side.e<2.5&&Math.abs(side.y-y)<1.5)y-=.12*(1-smooth(1,2.5,side.e));
     return y;
   }
