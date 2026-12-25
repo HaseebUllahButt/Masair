@@ -7,7 +7,7 @@
 // sends what is new. When something else changed (another shader, picture, light or setting), three's own way does it.
 // The picture is the same, point for point (test: tools/same.mjs). ?lane=0 turns both off, ?recipe=0 the second.
 
-import { BufferAttribute, ColorManagement, InterleavedBuffer, Material, Texture, Vector3 } from 'three';
+import { BufferAttribute, Color, ColorManagement, InterleavedBuffer, Material, Texture, Vector3 } from 'three';
 import { fixedSlots } from './slots.js';
 
 const none = Material.prototype.onBeforeRender;
@@ -65,7 +65,7 @@ export function shortLane(renderer) {
   }
 
   // ---- recipes ----
-  const recipes = new WeakMap(), state = renderer.state, plainUniform = new Set([gl.SAMPLER_2D, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_3D, gl.SAMPLER_CUBE, gl.SAMPLER_2D_ARRAY_SHADOW, gl.SAMPLER_CUBE_SHADOW, gl.UNSIGNED_INT_SAMPLER_2D, gl.INT_SAMPLER_2D]), eyeAt = new Vector3();
+  const recipes = new WeakMap(), state = renderer.state, plainUniform = new Set([gl.SAMPLER_2D, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_3D, gl.SAMPLER_CUBE, gl.SAMPLER_2D_ARRAY_SHADOW, gl.SAMPLER_CUBE_SHADOW, gl.UNSIGNED_INT_SAMPLER_2D, gl.INT_SAMPLER_2D]);
   let theirsOld = false; // three.js does not know what a recipe did: its next own way must start from nothing
   const say = (t, m) => { if (stats.why) { const k = t + ' | ' + (m.name || m.type); stats.why[k] = (stats.why[k] ?? 0) + 1; } return null; };
   /** the settings of a material that end up in numbers of the shader */
@@ -73,10 +73,17 @@ export function shortLane(renderer) {
   /** keys, was: what it is made of. poll: those that cannot report a change. turns: how often the others changed */
   function settings(m) { const keys = [], was = [], poll = [], held_ = []; if (!m.isShaderMaterial) { const add = (o, k) => { if (!hold(o, k)) poll.push(keys.length); keys.push(o, k); was.push(o[k]); }; for (const k of COUNT) if (m[k] !== undefined) add(m, k); if (m[TURN] !== undefined) held_.push(m);
     for (const c of COLOURS) if (m[c]) { add(m, c); for (const k of m[c].isColor ? ['r', 'g', 'b'] : ['x', 'y']) add(m[c], k); if (m[c][TURN] !== undefined) held_.push(m[c]); } } return { keys, was, poll, held: held_, turns: held_.map(o => o[TURN]) }; }
+  // Brightness and colours may change in every picture (lamps, the fade of the day): only these numbers are worked out anew
+  const LIGHT = new Set(['opacity', 'roughness', 'metalness', 'emissiveIntensity', 'r', 'g', 'b']);
+  function renew(R, keys, was, held, turns) {
+    const m = R.of, u = R.uniforms; if (!m.isMeshStandardMaterial && !m.isMeshBasicMaterial) return false; for (let i = 0, k = 0; i < was.length; i++, k += 2) if (keys[k][keys[k + 1]] !== was[i] && !LIGHT.has(keys[k + 1])) return false;
+    u.opacity.value = m.opacity; u.diffuse.value.copy(m.color); if (m.isMeshStandardMaterial) { u.roughness.value = m.roughness; u.metalness.value = m.metalness; u.emissive.value.copy(m.emissive).multiplyScalar(m.emissiveIntensity); }
+    for (let i = 0, k = 0; i < was.length; i++, k += 2) was[i] = keys[k][keys[k + 1]]; for (let i = 0; i < held.length; i++) turns[i] = held[i][TURN]; return true;
+  }
   const same = R => {
     const { keys, was, poll, held, turns } = R; for (let i = 0; i < poll.length; i++) { const k = poll[i]; if (keys[k][keys[k + 1]] !== was[k >> 1]) return false; }
     let calm = true; for (let i = 0; i < held.length; i++) if (held[i][TURN] !== turns[i]) { calm = false; break; } if (calm) return true;
-    for (let i = 0, k = 0; i < was.length; i++, k += 2) if (keys[k][keys[k + 1]] !== was[i]) return false; for (let i = 0; i < held.length; i++) turns[i] = held[i][TURN]; return true;
+    for (let i = 0, k = 0; i < was.length; i++, k += 2) if (keys[k][keys[k + 1]] !== was[i]) return renew(R, keys, was, held, turns); for (let i = 0; i < held.length; i++) turns[i] = held[i][TURN]; return true;
   };
   const there = t => { const q = props.get(t); return q.__webglTexture; };
   // Most materials use the same pictures (shadow maps, sky, wall sheets). Each is looked at once, until something may have touched it.
@@ -94,20 +101,38 @@ export function shortLane(renderer) {
   const table = new WeakMap(); function shared(u, of, v) { const n = picOf(u, of, v), o = table.get(of); if (o && o.v === v && o.goal === n.goal && o.at.length === n.at.length && o.at.every((a, i) => a === n.at[i]) && o.gl.every((a, i) => a === n.gl[i])) { o.n = n.n; return o; } table.set(of, n); return n; }
   function write(material, scene, k, extra_) { // right after three's own way
     const p = props.get(material), used = p.currentProgram; if (!used || !p.uniformsList || material.wireframe || material.transmission > 0 || material.lights === true && material.isShaderMaterial) { say('write: no list', material); return; }
-    const R = { p, prog: used, k, extra: extra_, version: material.version, uniforms: p.uniforms, fog: scene?.fog ?? null, sky: scene?.environment ?? null, alone: scene === null, epoch: stats.epoch, moved: slots?.moved ?? 0, map: used.getUniforms().map, nums: [], rest: [], lights: [], pics: [], us: [], live: true, keys: null, was: null, hook: material.onBeforeRender !== none ? material : null }; Object.assign(R, settings(material));
+    const R = { p, of: material, prog: used, k, extra: extra_, version: material.version, uniforms: p.uniforms, fog: scene?.fog ?? null, sky: scene?.environment ?? null, alone: scene === null, epoch: stats.epoch, moved: slots?.moved ?? 0, map: used.getUniforms().map, nums: [], rest: [], lights: [], pics: [], us: [], live: true, keys: null, was: null, hook: material.onBeforeRender !== none ? material : null }; Object.assign(R, settings(material));
     for (const u of p.uniformsList) { const of = p.uniforms[u.id], v = of.value; if (u.seq || /^(directional|spot|point|hemi|rect|ambient|light|sun)/.test(u.id)) R.lights.push(u, of); else if (plainUniform.has(u.type)) { R.pics.push(shared(u, of, v)); R.us.push(u); } else if (typeof v === 'number' || typeof v === 'boolean') R.nums.push(u, of); else if (v != null) R.rest.push(u, of); }
     for (const n of ['directionalShadowMap', 'spotShadowMap']) { const u = R.map[n]; if (u) { R.pics.push(picOf(u, { get value() { return u.held; } }, u.held)); R.us.push(u); } }
     if (!slots || k > 2 && !slots.textures || R.pics.some(e => !e.goal || e.t.some((q, k) => !q || !e.gl[k] && q.version > 0 || !(e.at[k] >= gl.TEXTURE0 + 16)))) { say('write: picture without a place', material); return; } let l = recipes.get(material); if (!l) recipes.set(material, l = []); const i = l.findIndex(q => q.k === k && q.extra === extra_ && q.alone === R.alone); if (i < 0) l.push(R); else { l[i].live = false; l[i] = R; }
   }
   function find(material, scene, k, extra_) {
     const l = recipes.get(material); if (l === undefined) return null; let R = null; for (let i = 0; i < l.length; i++) if (l[i].k === k && l[i].extra === extra_ && l[i].alone === (scene === null)) { R = l[i]; break; }
-    if (R === null) return null; if (R.version !== material.version || R.epoch !== stats.epoch || R.uniforms !== R.p.uniforms || material.uniformsNeedUpdate) return say('version', material); if (slots && slots.moved !== R.moved) return say('slots', material); if (scene !== null && (R.fog !== scene.fog && material.fog || R.sky !== scene.environment)) return say('sky', material); if (!same(R)) return say('setting ' + R.keys[1 + 2 * R.was.findIndex((v, i) => R.keys[2 * i][R.keys[2 * i + 1]] !== v)], material); if (!pictures(R)) return say('picture', material); return R;
+    if (R === null) return null; if (R.version !== material.version || R.epoch !== stats.epoch || R.uniforms !== R.p.uniforms || material.uniformsNeedUpdate) return say('version', material); if (slots && slots.moved !== R.moved) return say('slots', material); if (scene !== null && (R.fog !== scene.fog && material.fog || R.sky !== scene.environment && !material.isShaderMaterial)) return say('sky', material); if (!same(R)) return say('setting ' + R.keys[1 + 2 * R.was.findIndex((v, i) => R.keys[2 * i][R.keys[2 * i + 1]] !== v)], material); if (!pictures(R)) return say('picture', material); return R;
+  }
+  // The numbers of the lights and the camera are the same for all shaders of one view. They are looked at once for each view;
+  // a shader gets only those that are new for it.
+  const roots = new WeakMap(), sights = new WeakMap(), fogNow = new Color(); let pass = 0, passFrame = -1, passCam = null, sight = null, fogPass = -1;
+  /** all single numbers, colours and lists inside the uniform u */
+  function leaves(u, root, to, path = []) { if (u.seq) { for (const c of u.seq) leaves(c, root, to, [...path, c.id]); return; } let all = roots.get(root); if (!all) roots.set(root, all = new Map()); const k = path.join('.'); let S = all.get(k); if (!S) all.set(k, S = { root, path, v: null, last: [], id: 0, pass: -1 }); to.push({ u, S, id: -1 }); }
+  const parts = (v, to) => { if (typeof v === 'number' || typeof v === 'boolean') to.push(+v); else if (v.isColor) to.push(v.r, v.g, v.b); else if (v.elements) for (let i = 0; i < v.elements.length; i++) to.push(v.elements[i]); else if (v.x !== undefined) to.push(v.x, v.y, v.z ?? 0, v.w ?? 0); else if (v.length !== undefined) for (let i = 0; i < v.length; i++) parts(v[i], to); else to.push(NaN); }; // NaN: unknown, so always sent
+  const now = []; function look(S) { S.pass = pass; let v = S.root; for (const k of S.path) v = v[k]; S.v = v; now.length = 0; parts(v, now); const l = S.last; let same = l.length === now.length; for (let i = 0; same && i < l.length; i++) if (l[i] !== now[i]) same = false; if (!same) { S.last = now.slice(); S.id++; } }
+  function enter(camera, scene) {
+    pass++; passFrame = info.render.frame; passCam = camera; sight = sights.get(camera); if (!sight) sights.set(camera, sight = { last: new Float64Array(16), id: 0, at: new Vector3() }); const e = camera.projectionMatrix.elements, l = sight.last; let same = true; for (let i = 0; i < 16; i++) if (l[i] !== e[i]) { l[i] = e[i]; same = false; } if (!same) sight.id = ++sightIds; sight.at.setFromMatrixPosition(camera.matrixWorld);
+  }
+  let sightIds = 0;
+  function view1(R, camera) { // the first draw of a shader in this view
+    const used = R.prog, map = R.map, l = R.lights; let all = used.laneNew !== false, L = used.laneLeaves; used.laneNew = false;
+    if (L) for (let i = 0; i < l.length; i += 2) if (l[i + 1].value !== used.laneRoots[i >> 1]) { L = null; break; }
+    if (!L) { L = used.laneLeaves = []; used.laneRoots = []; for (let i = 0; i < l.length; i += 2) { const root = l[i + 1].value; used.laneRoots.push(root); if (typeof root === 'object' && root !== null) leaves(l[i], root, L); } all = true; }
+    if (all || used.laneSight !== sight.id) { used.laneSight = sight.id; map.projectionMatrix?.setValue(gl, camera.projectionMatrix); } map.viewMatrix?.setValue(gl, camera.matrixWorldInverse); map.cameraPosition?.setValue(gl, sight.at); map.isOrthographic?.setValue(gl, camera.isOrthographicCamera === true); map.toneMappingExposure?.setValue(gl, renderer.toneMappingExposure);
+    for (let i = 0; i < L.length; i++) { const e = L[i], S = e.S; if (S.pass !== pass) look(S); if (all || e.id !== S.id) { e.u.setValue(gl, S.v); e.id = S.id; } } for (let i = 0; i < l.length; i += 2) { const v = l[i + 1].value; if (typeof v !== 'object') l[i].setValue(gl, v); }
   }
   function cook(R, camera, scene, material, object) {
     const u = R.uniforms, map = R.map, used = R.prog, f = info.render.frame, first = used.laneFrame !== f || used.laneCam !== camera; state.useProgram(used.program);
     const q = R.pics, us = R.us; for (let i = 0; i < q.length; i++) { const e = q[i], u1 = us[i], c = u1.cache; if (!e.many) { const n = e.at[0] - gl.TEXTURE0; if (c[0] !== n) { gl.uniform1i(u1.addr, n); c[0] = n; } } else for (let k = 0; k < e.at.length; k++) if (c[k] !== e.at[k] - gl.TEXTURE0) { const l = e.at.map(a => a - gl.TEXTURE0); gl.uniform1iv(u1.addr, l); for (let j = 0; j < l.length; j++) c[j] = l[j]; break; } }
-    if (first) { used.laneFrame = f; used.laneCam = camera; map.projectionMatrix?.setValue(gl, camera.projectionMatrix); map.viewMatrix?.setValue(gl, camera.matrixWorldInverse); map.cameraPosition?.setValue(gl, eyeAt.setFromMatrixPosition(camera.matrixWorld)); map.isOrthographic?.setValue(gl, camera.isOrthographicCamera === true); map.toneMappingExposure?.setValue(gl, renderer.toneMappingExposure); const l = R.lights; for (let i = 0; i < l.length; i += 2) l[i].setValue(gl, l[i + 1].value); }
-    if (scene !== null) { const F = scene.fog; if (F && material.fog && u.fogDensity) { F.color.getRGB(u.fogColor.value, ColorManagement.workingColorSpace); u.fogDensity.value = F.density; } if (scene.environment !== null && material.envMap === null && u.envMapIntensity) u.envMapIntensity.value = scene.environmentIntensity; }
+    if (passFrame !== f || passCam !== camera) enter(camera, scene); if (first) { used.laneFrame = f; used.laneCam = camera; view1(R, camera); }
+    if (scene !== null) { const F = scene.fog; if (F && material.fog && u.fogDensity) { const c = u.fogColor.value; if (fogPass !== pass) { fogPass = pass; F.color.getRGB(fogNow, ColorManagement.workingColorSpace); } c.r = fogNow.r; c.g = fogNow.g; c.b = fogNow.b; u.fogDensity.value = F.density; } if (scene.environment !== null && material.envMap === null && u.envMapIntensity) u.envMapIntensity.value = scene.environmentIntensity; }
     const n = R.nums; for (let i = 0; i < n.length; i += 2) { const v = n[i + 1].value; if (n[i].cache[0] !== v) n[i].setValue(gl, v); } const r = R.rest; for (let i = 0; i < r.length; i += 2) r[i].setValue(gl, r[i + 1].value);
     map.receiveShadow?.setValue(gl, object.receiveShadow); R.p.receiveShadow = object.receiveShadow; theirsOld = true; stats.cooked++;
   }
@@ -141,7 +166,7 @@ export function shortLane(renderer) {
     if (theirsOld) { theirsOld = false; state.useProgram(null); }
     if (bound !== theirs) { bind(theirs); bound = theirs; } stats.long++; if (slots) slots.draw++;
     slow.call(renderer, camera, scene, g, material, object, group);
-    cam = camera; mat = material; version = material.version; side = material.side; kind = material.wireframe || group !== null ? -1 : k; lit = object.receiveShadow; frame = info.render.frame; let settled = false; if (slots) { const p = props.get(material).currentProgram; if (p) settled = slots.take(p); } if (kind < 0) return;
+    cam = camera; mat = material; version = material.version; side = material.side; kind = material.wireframe || group !== null ? -1 : k; lit = object.receiveShadow; frame = info.render.frame; let settled = false; if (slots) { const p = props.get(material).currentProgram; if (p) settled = slots.take(p); } { const p = props.get(material).currentProgram; if (p) p.laneNew = true; } /* three.js sent its numbers its own way */ if (kind < 0) return;
     turned = object.matrixWorld.determinantAffine() < 0; more = extra(g); const p = props.get(material).currentProgram; if (p !== prog || !view) { prog = p; const u = p.getUniforms().map; view = u.modelViewMatrix; normal = u.normalMatrix; model = u.modelMatrix; }
     if (range.start < (g.index ?? g.attributes.position).count && known(holder, object, g) === null) learn(holder, object, g);
     if (stats.recipes && settled && group === null) write(material, scene, k, more);
@@ -159,7 +184,7 @@ export function shortLane(renderer) {
     if (k !== 0) { if (!o.count) return; if (rec.ix) gl.drawElementsInstanced(gl.TRIANGLES, n, rec.type, from * rec.size, o.count); else gl.drawArraysInstanced(gl.TRIANGLES, from, n, o.count); info.update(n, gl.TRIANGLES, o.count); }
     else { if (rec.ix) gl.drawElements(gl.TRIANGLES, n, rec.type, from * rec.size); else gl.drawArrays(gl.TRIANGLES, from, n); info.update(n, gl.TRIANGLES, 1); }
   }
-  const ready = (R, m, scene) => R.live && R.version === m.version && R.epoch === stats.epoch && R.uniforms === R.p.uniforms && !m.uniformsNeedUpdate && (!slots || slots.moved === R.moved) && (scene === null || (R.fog === scene.fog || !m.fog) && R.sky === scene.environment) && same(R) && pictures(R);
+  const ready = (R, m, scene) => R.live && R.version === m.version && R.epoch === stats.epoch && R.uniforms === R.p.uniforms && !m.uniformsNeedUpdate && (!slots || slots.moved === R.moved) && (scene === null || (R.fog === scene.fog || !m.fog) && (R.sky === scene.environment || m.isShaderMaterial)) && same(R) && pictures(R);
   stats.kindOf = kindOf;
   /** calm: no shape got other lists since the notes were made */
   stats.draw = (e, s, o, m, camera, scene, shifted, calm) => {
