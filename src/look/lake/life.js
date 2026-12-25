@@ -77,7 +77,7 @@ function sparks(ctx, spots) {
 }
 
 /** moored and drifting boats: [stop, u, v out over the water, turn in degrees from the wall, roof?] */
-export const BOATS = [['west', 12.55, 7.4, 78, 0], ['west', 7.4, 11.2, -98, 0], ['west', 12.4, 12.2, 84, 1], ['west', 26, 44, 35, 0], ['west', 52, 78, -150, 1], ['west', 3, 62, 120, 0],
+export const BOATS = [['west', 12.6, 6.0, 82, 0], ['west', 7.4, 11.2, -98, 0], ['west', 12.6, 11.55, 86, 1], ['west', 26, 44, 35, 0], ['west', 52, 78, -150, 1], ['west', 3, 62, 120, 0],
   ['park', -39.2, 11.6, -84, 0], ['park', -49.0, 10.4, 95, 1], ['park', -18, 21, 158, 0], ['park', -33, 46, 20, 1], ['park', -70, 60, -120, 0], ['park', -8, 74, 70, 0]];
 const EGRETS = [['west', 23.6, 3.4, 40], ['west', 29.4, 3.6, 150], ['west', 35.6, 3.0, -60], ['west', 12.86, 14.5, 200, 28.70], ['park', -18.9, 4.2, 160], ['park', -25.2, 3.6, 20], ['park', -31.6, 3.4, 70], ['park', -24.1, 4.6, 130]]; // the last number: standing on a post
 
@@ -92,7 +92,7 @@ export function createLife(ctx, group, stops, gauge, glow, height) {
   const spots = []; for (const s of stops) for (let i = 0; i < 400 && spots.length < (s.id === 'west' ? 80 : 160); i++) { const a = R() * 6.283, d = 4 + R() * 32, x = s.ex + Math.cos(a) * d, z = s.ez + Math.sin(a) * d, sd = gauge(x, z); if (sd < -7) continue; spots.push([x, Math.max(LEVEL, height(x, z)) + .5 + R() * 2.1, z]); } const fly = sparks(ctx, spots); group.add(fly);
   return { boats, lamps, mist, flock, fly, arrive(t) { flock.material.uniforms.from.value = t; }, // the egrets come by soon after the rider sits down
     update(t, stop, px) {
-      for (const b of boats) { b.userData.list.forEach((o, n) => { const w = o.free ? 1 : .4, k = t * .55 + o.s; m4.compose(v.set(o.x + Math.sin(t * .05 + o.s) * w * 1.6, LEVEL + .02 + Math.sin(k) * .018, o.z + Math.cos(t * .043 + o.s * 2) * w * 1.4), q.setFromEuler(e.set(Math.sin(k * 1.3) * .022, -(o.a - Math.PI / 2) + Math.sin(t * .06 + o.s) * .10 * w, Math.sin(k * .8 + 1) * .010)), one); b.setMatrixAt(n, m4); }); b.instanceMatrix.needsUpdate = true; }
+      for (const b of boats) { b.userData.list.forEach((o, n) => { const w = o.free ? 1 : .07, k = t * .55 + o.s; m4.compose(v.set(o.x + Math.sin(t * .05 + o.s) * w * 1.6, LEVEL + .02 + Math.sin(k) * .018, o.z + Math.cos(t * .043 + o.s * 2) * w * 1.4), q.setFromEuler(e.set(Math.sin(k * 1.3) * .022, -(o.a - Math.PI / 2) + Math.sin(t * .06 + o.s) * .10 * w, Math.sin(k * .8 + 1) * .010)), one); b.setMatrixAt(n, m4); }); b.instanceMatrix.needsUpdate = true; }
       lamps.visible = shine.visible = ctx.time.lamps > .003; lamps.material.uniforms.px.value = fly.material.uniforms.px.value = px;
       const h = flock.material.uniforms; if (stop) { h.home.value.set(stop.ex + stop.lx * 95, LEVEL, stop.ez + stop.lz * 95); h.way.value.set(-stop.lz * .94 + stop.lx * .3, stop.lx * .94 + stop.lz * .3).normalize(); }
       flock.visible = !!stop && ctx.time.fade < .6; fly.visible = !!stop;

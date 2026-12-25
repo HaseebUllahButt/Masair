@@ -27,10 +27,11 @@ export async function createLake(ctx, { ride, route, rig, ground }) {
   const surface = (x, z, y) => y + .055, visit = createVisit(ctx, { ride, route, rig, stops, surface }), look = new THREE.Vector3(); void ground;
   const api = { group, water, woods, stops, gauge, visit, plants, life, built,
     update(dt, playing) {
-      const { x, z } = ride.pos, cam = ctx.camera; group.visible = z < -8550 && x < 8620; visit.look(dt, playing && !window.__game?.menu?.open); if (ctx.city) ctx.city.look = null; if (!group.visible) return;
+      const { x, z } = ride.pos, cam = ctx.camera; api.drew = ctx.sunRig.wet = false; group.visible = z < -8550 && x < 8620; visit.look(dt, playing && !window.__game?.menu?.open); if (ctx.city) ctx.city.look = null; if (!group.visible) return;
       visit.camera(cam, dt, ctx.uniforms.time.value); if (visit.resting && !api.was) life.arrive(ctx.uniforms.time.value); api.was = visit.resting; look.set(0, 0, -1).applyQuaternion(cam.quaternion); look.y = 0; look.normalize(); const s = visit.at, near = stops.find(o => Math.hypot(o.ex - x, o.ez - z) < 420);
       if (s && ctx.city) ctx.city.look = look; for (const o of signs) { o.root.visible = o.root.position.distanceToSquared(ride.pos) < 250 ** 2; o.glow(ctx.time.lamps); } built.forEach((o, i) => { o.root.visible = Math.hypot(stops[i].ex - x, stops[i].ez - z) < 900; });
       plants.update(s ? cam.position : ride.pos, look); woods.update(cam.position, look); life.update(ctx.uniforms.time.value, near, ctx.post.h * .5 * cam.projectionMatrix.elements[5]);
-      const d = gauge(x, z) < 31 || s ? 1 : 3; water.reflect(cam, 1, d); } };
+      const d = gauge(x, z) < 31 || s ? 1 : 3; // one extra picture a frame: the far shadows, the bike's mirrors and the lake take turns
+      if (!(ctx.sunRig.frame % 2 ? ctx.sunRig.waits : ctx.rearWaits)) api.drew = ctx.sunRig.wet = water.reflect(cam, 1, d) === true; } };
   ctx.lake = api; void LEVEL; return api;
 }

@@ -57,7 +57,7 @@ export class Sun {
     const h = this.near.userData.half, H = this.far.userData.half, all = this.force > 1, turn = this.frame++ % 2 !== 0; if (this.soon > 0 && --this.soon === 0) this.force = Math.max(this.force, 1); this.eye = eye ?? this.eye; if (this.frame % 150 === 1) this.again = true; this.busy = false; // the maps and the mirrors take turns
     _a.copy(pos).addScaledVector(fwd, h * 0.66); _a.y += 3; const d = this.nearAt.distanceTo(_a) / h, wide = _b.copy(pos).addScaledVector(fwd, H * 0.55); wide.y += 14; this.near.shadow.needsUpdate = true;
     if (all || (turn || d > 0.45) && (d > 0.20 || this.again)) { this.nearAt.copy(_a); this.place(this.near, _a); this.place(this.still, _a); this.stale = true; this.again = false; if (!all) return; }
-    if (all || turn && (this.force > 0 || this.farAt.distanceTo(wide) > H * 0.09)) { this.busy = true; this.count++; this.farAt.copy(wide); this.place(this.far, wide); if (this.force) this.again = true; if (this.force) this.force--; }
+    if (all || turn && (this.force > 0 || this.farAt.distanceTo(wide) > H * 0.09)) { if (this.wet && !all) { this.waits = true; return; } this.waits = false; this.busy = true; this.count++; this.farAt.copy(wide); this.place(this.far, wide); if (this.force) this.again = true; if (this.force) this.force--; }
   }
 }
 const _a = new THREE.Vector3();

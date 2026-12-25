@@ -17,7 +17,7 @@ export function createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phon
       now: () => ride.pos.z < -8300 ? 'lake' : 'city',
       set: v => {
         const lake = v === 'lake';
-        ride.go(ride.route.toLoop(lake ? 'south' : 'north', lake ? 5600 : 160), lake ? -6.2 : -4);
+        ride.go(ride.route.toLoop(lake ? 'south' : 'north', lake ? 4395 : 160), lake ? -3.4 : -4);
         ride.v = 0; rig.sync(true); traffic?.reset?.(); lamp(true); n = t = 0;
       } },
   ];

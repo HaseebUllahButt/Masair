@@ -86,7 +86,7 @@ export async function createWater(ctx) {
       // nothing under the water may show: tilt the near plane onto the surface
       plane.normal.set(0, 1, 0); plane.constant = -(LEVEL - .02); plane.applyMatrix4(eye.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const p = eye.projectionMatrix, E = p.elements;
       qv.set((Math.sign(clip.x) + E[8]) / E[0], (Math.sign(clip.y) + E[9]) / E[5], -1, (1 + E[10]) / E[14]); clip.multiplyScalar(2 / clip.dot(qv)); E[2] = clip.x; E[6] = clip.y; E[10] = clip.z + 1; E[14] = clip.w; eye.projectionMatrixInverse.copy(p).invert();
-      const old = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, eye); renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = auto;
+      const old = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, eye); renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = auto; return true;
     },
   };
 }
