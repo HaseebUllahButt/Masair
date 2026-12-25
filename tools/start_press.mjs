@@ -22,7 +22,7 @@ try {
     })
     let start
     const gate = new Promise(ok=>{ start=ok })
-    if (early) await page.route('**/assets/main-*.js',async r=>{ await gate; await r.continue() })
+    if (early) await page.route('**/assets/main-*.js',async r=>{ await gate; await r.continue() }) // the entry and the game itself
     await page.goto(server.url+'?time='+time,{waitUntil:'commit'})
     await page.waitForFunction(()=>window.startView?.naturalWidth && window.rideLoad)
     assert.equal(await page.isVisible('#loader'),false)
@@ -38,7 +38,7 @@ try {
     }
     await page.waitForFunction(()=>window.__game?.ui?.playing && !document.getElementById('streetStill') && sounds[0]?.state==='running',null,{timeout:60000})
     assert.deepEqual(await page.evaluate(()=>rideLoad.press),{time,place:'city'})
-    assert.deepEqual(pictures,['/still/'+time+'.jpg'])
+    assert.deepEqual(pictures,['/still/'+time+'.webp'])
     for (const state of ['suspended','running']) {
       await page.keyboard.press('m')
       await page.waitForFunction(s=>sounds[0].state===s,state,{timeout:10000})

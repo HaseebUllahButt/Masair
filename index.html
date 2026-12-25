@@ -22,7 +22,7 @@
     img.onerror = () => { img.hidden = true; };
     setTimeout(() => { if (window.startView === img) img.src += '&retry=1'; }, 350);
   };
-  img.src = './still/' + img.dataset.time + '.jpg?still=dev';
+  img.src = './still/' + img.dataset.time + '.webp?still=dev';
 })();
 </script>
 <link rel="preload" as="fetch" crossorigin href="./map/route.json">
@@ -319,6 +319,6 @@
   }).observe({type:'resource', buffered:true});
 })();
 </script>
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/begin.js"></script>
 </body>
 </html>

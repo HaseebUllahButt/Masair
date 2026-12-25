@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { build } from 'rolldown';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createHash } from 'crypto';
+import { execFileSync } from 'child_process';
 import { join } from 'path';
 import { FORMAT, SMALL, pack, packHills } from './src/core/small.js';
 
@@ -52,7 +53,9 @@ const numbered = {
   transformIndexHtml: html => html.replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
   closeBundle() { if (!existsSync(join(numbered.out, 'versions.json')) && !existsSync(join(numbered.out, 'index.html'))) return; /* the build failed: its own message counts */ for (const n of SMALL) writeFileSync(join(numbered.out, `map/${n}.${FORMAT}.bin`), pack(JSON.parse(readFileSync(join(numbered.out, `map/${n}.json`))))); // the long lists as small files
     { const f = readFileSync(join(numbered.out, 'tex/core/hills.bin')); writeFileSync(join(numbered.out, `tex/core/hills.${FORMAT}.bin`), packHills(f.buffer.slice(f.byteOffset, f.byteOffset + f.length))); }
-    for (const f of OFFLINE) rmSync(join(numbered.out, f), { force: true }); writeFileSync(join(numbered.out, 'versions.json'), JSON.stringify(numbered.list)); },
+    for (const f of OFFLINE) rmSync(join(numbered.out, f), { force: true }); writeFileSync(join(numbered.out, 'versions.json'), JSON.stringify(numbered.list));
+    // the picture behind the Ride button is taken from the finished game, so it always fits. PINDI_STILL=0 keeps the saved ones
+    try { execFileSync(process.execPath, [new URL('tools/still.mjs', import.meta.url).pathname, numbered.out], { stdio: 'inherit', timeout: 300000 }); } catch (e) { console.warn('The street picture was not made anew, the saved one stays:', e.message); } },
 };
 
 // three.js itself: the page and the workers read the same file. Before, each kind of worker carried its own copy.
@@ -66,6 +69,16 @@ const coreFile = {
   name: 'one-three-file', apply: 'build',
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'assets/' + core.file, source: core.code }); },
   transformIndexHtml: () => [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: './assets/' + core.file }, injectTo: 'head-prepend' }],
+};
+
+// The page starts with src/begin.js, which waits for the first painted picture. The game's own files are already on the way then.
+const early = {
+  name: 'early-files', apply: 'build',
+  transformIndexHtml: { order: 'post', handler(html, { bundle }) {
+    const game = Object.values(bundle ?? {}).find(c => c.facadeModuleId?.endsWith('/src/main.js')); if (!game || !html.includes('streetStill')) return html;
+    const all = new Set(), add = c => { if (!c || all.has(c.fileName)) return; all.add(c.fileName); for (const f of c.imports) add(bundle[f]); }; add(game);
+    return [...all].filter(f => !html.includes(f)).map(f => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: './' + f }, injectTo: 'head' }));
+  } },
 };
 
 // The plan of the streets at the first start is made with each build, so it always fits (src/city/first-plan.js). It takes 4 s and stays
@@ -85,7 +98,7 @@ const firstPlan = {
 
 export default defineConfig({
   base: './',
-  plugins: [freshMap, numbered, core, coreFile, firstPlan],
+  plugins: [freshMap, numbered, core, coreFile, early, firstPlan],
   define: { __AVIF__: JSON.stringify(packed()) },
   // the map helpers rewrite many files in public/: do not reload riders' pages for that
   server: { port: 5200, strictPort: true, watch: { ignored: ['**/public/map/**', '**/shots/**', '**/tools/**', '**/docs/**'] } },

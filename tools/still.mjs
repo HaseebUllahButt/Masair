@@ -17,11 +17,11 @@ const key = hash.digest('hex').slice(0,16)
 const dir = join(root,'still'), cache = join('node_modules/.cache/pindi-still',key)
 const times = ['golden','night']
 if (process.argv.includes('--check')) {
-  for (const time of times) if (!readFileSync(join(cache,time+'.jpg')).equals(readFileSync(join(dir,time+'.jpg')))) throw Error('Stale '+time+' picture')
+  for (const time of times) if (!readFileSync(join(cache,time+'.webp')).equals(readFileSync(join(dir,time+'.webp')))) throw Error('Stale '+time+' picture')
   console.log('Street pictures match',key)
   process.exit(0)
 }
-if (!times.every(t=>existsSync(join(cache,t+'.jpg')))) {
+if (!times.every(t=>existsSync(join(cache,t+'.webp')))) {
   mkdirSync(cache,{recursive:true})
   const server = await serve(root)
   let browser
@@ -48,16 +48,17 @@ if (!times.every(t=>existsSync(join(cache,t+'.jpg')))) {
         for(let i=0;i<12;i++)frame(.016,false)
       },time)
       let data
-      for(const quality of [83,77,70,62,54,45]) {
-        data=await page.screenshot({type:'jpeg',quality})
-        if(data.length<=70000)break
+      const camera=await page.context().newCDPSession(page) // WebP: the same picture in half the bytes of a JPEG
+      for(const quality of [70,62,54,47,40]) {
+        data=Buffer.from((await camera.send('Page.captureScreenshot',{format:'webp',quality})).data,'base64')
+        if(data.length<=40000)break
       }
-      writeFileSync(join(cache,time+'.jpg'),data)
+      writeFileSync(join(cache,time+'.webp'),data)
     }
   } finally { await browser?.close(); server.close() }
 }
 mkdirSync(dir,{recursive:true})
-for(const time of times)writeFileSync(join(dir,time+'.jpg'),readFileSync(join(cache,time+'.jpg')))
+for(const time of times)writeFileSync(join(dir,time+'.webp'),readFileSync(join(cache,time+'.webp')))
 const index=join(root,'index.html')
-writeFileSync(index,readFileSync(index,'utf8').replace(/\.jpg\?still=[\w-]+/g,'.jpg?still='+key))
+writeFileSync(index,readFileSync(index,'utf8').replace(/\.webp\?still=[\w-]+/g,'.webp?still='+key))
 console.log('Street pictures',key)

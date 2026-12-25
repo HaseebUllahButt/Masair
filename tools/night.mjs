@@ -14,7 +14,7 @@ const watch = () => { // times of the pictures, and of each shader that is made 
 };
 async function change(page, to) {
   await page.evaluate(to => { const W = window.__night; W.f.length = 0; W.moved = 0; W.was = window.__game.ctx.time.fade; W.took = 0; W.goal = to; W.from = performance.now(); }, to); await page.keyboard.press('KeyN');
-  await page.waitForFunction(() => window.__night.took, null, { timeout: 20000 }); await page.waitForTimeout(400);
+  await page.waitForFunction(() => window.__night.took, null, { timeout: 20000 }).catch(async () => { throw Error(`${to} never came: ` + await page.evaluate(() => { const { ctx, ui } = window.__game, S = ctx.sky, W = window.__night; return JSON.stringify({ id: ctx.time.id, fade: ctx.time.fade, golden: S.ready('golden'), night: S.ready('night'), playing: ui.playing, menu: ui.menu.open, pictures: W.f.length, last: Math.round(performance.now() - W.f.at(-1)?.[0]), hidden: document.hidden, lost: ctx.renderer.getContext().isContextLost() }); })); }); await page.waitForTimeout(400);
   return page.evaluate(() => { const W = window.__night, F = W.f.filter(x => x[0] - W.from < W.took + 300), f = F.map(x => x[1]).sort((a, b) => b - a), long = F.filter(x => x[1] > 50).map(([t, ms]) => `${Math.round(ms)} ms at ${((t - W.from) / 1000).toFixed(1)}: ${W.did.filter(d => d[0] > t - ms - 70 && d[0] <= t).map(d => d[1]).join(', ') || 'nothing new'}`); return { answer: Math.round(W.moved), full: Math.round(W.took), worst: Math.round(f[0]), middle: Math.round(f[f.length >> 1]), long }; });
 }
 try {
