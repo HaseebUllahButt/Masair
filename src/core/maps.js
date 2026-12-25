@@ -1,3 +1,4 @@
+import {routeSamples} from './route.js';
 // Loads files from public/map/ once each. A stand-in road is used only if the map is missing.
 const cache = new Map();
 const root = import.meta.env?.BASE_URL ?? '/';
@@ -20,7 +21,8 @@ export function shareMaps(worker) {
       if(name==='terrain'){
         const {height,fine,...grid}=value
         reply.postMessage({...grid,fine:fine?.map(({height,...p})=>p)})
-      } else reply.postMessage(value)
+      } else if(name==='route' && routeSamples(value)) reply.postMessage({samples:routeSamples(value)})
+      else reply.postMessage(value)
     } catch(e){reply.postMessage({mapError:String(e)})}
     finally {reply.close()}
   }

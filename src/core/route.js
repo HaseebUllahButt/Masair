@@ -71,7 +71,15 @@ function pair(A, fromEnd, B) {
   return best;
 }
 
+// Workers get the same per-metre samples as the page. Only restore methods.
+const sampled = new WeakMap();
+export function routeSamples(raw) { return sampled.get(raw); }
 export function buildRoute(route) {
+  if (route.samples) {
+    const {north,south,loop} = route.samples;
+    for (const path of [north,south,loop]) Object.setPrototypeOf(path,Path.prototype);
+    return join(route.samples);
+  }
   const raw = d => route.lines.find(l => l.dir === d);
   const north = new Path(raw('north').pts), south = new Path(raw('south').pts);
   const top = pair(north, true, south), bottom = pair(south, true, north);
@@ -83,8 +91,16 @@ export function buildRoute(route) {
   // the arc of a cubic is not evenly spaced: find where the south side starts again on the loop
   const S = south.at(s0 + 40), at = loop.nearest(S.x, S.z, n1 - n0 + 20, n1 - n0 + 200).s - 40;
   const range = { north: [0, n1 - n0], south: [at, at + s1 - s0] };
-  return {
+  const data = {
     north, south, loop, uturns: [{ pts: [north.at(n1), ...u1, south.at(s0)], raw: u1 }, { raw: u2 }], range, top, bottom,
+  };
+  sampled.set(route,data);
+  return join(data);
+}
+function join(data) {
+  const {top,bottom,loop,range}=data, n0=bottom.sb+1, n1=top.sa, s0=top.sb, s1=bottom.sa, at=range.south[0];
+  return {
+    ...data,
     /** distance along one side of the real route -> distance along the loop */
     toLoop(dir, s) { return dir === 'south' ? at + clamp(s - s0, 0, s1 - s0) : clamp(s - n0, 0, n1 - n0); },
     side(sl) { const L = loop.length; sl = ((sl % L) + L) % L; if (sl <= range.north[1]) return { dir: 'north', s: sl + n0 }; if (sl >= range.south[0] && sl <= range.south[1]) return { dir: 'south', s: sl - at + s0 }; return { dir: 'turn', s: sl }; },
