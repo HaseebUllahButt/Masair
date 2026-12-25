@@ -32,6 +32,6 @@ for (const r of net.ribs) {
     }
   } else if (r.chunk) roads[r.id] = [r.w, r.pts.map(([x,y,z]) => [x,z])];
 }
-const spaces = claims.all.filter(c => /^(plot|landmark|back|front|wall|metro|stairs|pier|lane)/.test(c.tag)
-  && c.poly.some(([x,z]) => here([x,0,z]))).map(c => c.poly);
-process.stdout.write(JSON.stringify({spaces, routes, roads}));
+const claimsHere = claims.all.filter(c => /^(plot|landmark|back|front|wall|metro|stairs|pier|lane)/.test(c.tag)
+  && c.poly.some(([x,z]) => here([x,0,z]))).map(c => [c.tag, c.own, c.poly]);
+process.stdout.write(JSON.stringify({spaces: claimsHere.map(c=>c[2]), owners: claimsHere.map(c=>c.slice(0,2)), routes, roads}));

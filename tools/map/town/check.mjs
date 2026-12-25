@@ -10,6 +10,15 @@ const {cells, nodes, edges} = JSON.parse(load('town/index'));
 const faults = [], errors = (where, message) => faults.push(where+' '+message);
 const chunks = new Map(), points = edges.map(() => []), graph = nodes.map(() => []);
 const seen = new Set(), widths = {}, sources = {};
+const mouths = new Map(nodes.filter(n=>n[5]).map(n=>[n[5][2],null]));
+for (const id of JSON.parse(load('index')).chunks) {
+  for (const r of JSON.parse(load('chunks/'+id)).roads) if (mouths.has(r.id)) mouths.set(r.id,r);
+}
+function segmentDistance(p,a,b) {
+  const dx=b[0]-a[0], dz=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1)));
+  return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);
+}
 let peak=0, packed=0, grade=0, distance=0, joins=0, plots=0;
 for (const id of cells) {
   const raw = load('town/'+id), c = JSON.parse(raw), size = gzipSync(raw).length;
@@ -34,6 +43,9 @@ for (const [i,x,z,y,kind,join] of nodes) {
   const [name,s,rid,w]=join, p=route[name].at(s);
   if (Math.hypot(x/100-p.x+p.rx*p.w/2,z/100-p.z+p.rz*p.w/2)>.03 || Math.abs(y/100-p.y)>.01)
     errors(rid,'wrong join at '+name+' '+s);
+  const old = mouths.get(rid), xy = old?.pts.map(([x,,z])=>[x,z]);
+  if (!old || Math.max(3,old.width)!==w || !xy.slice(1).some((q,j)=>segmentDistance([x/100,z/100],xy[j],q)<.03))
+    errors(rid,'moved away from existing road');
   const near = edges.filter(e=>e[1]===i || e[2]===i);
   if (!near.length || near.some(e=>e[6]!==w || !rid.startsWith(e[15]+'-'))) errors(rid,'wrong mouth');
 }
@@ -45,6 +57,7 @@ for (const [i,a,b,en,,cls,w,lanes,one,speed,surface,l,r,keys,source] of edges) {
   sources[source]=(sources[source]||0)+1;
   if (!(w>=1.8 && w<=24 && l>=0 && r>=0 && lanes>=1 && speed>0 && surface && typeof one==='boolean'))
     errors(label,'bad width or tags');
+  if (!['tag','lanes','mouth','class','gap'].includes(source)) errors(label,'unknown width source');
   if (keys.some(k=>!chunks.get(k)?.edges.some(row=>row[0]===i))) errors(label,'missing cell');
   if (String(line[0])!==String(nodes[a].slice(1,4)) || String(line.at(-1))!==String(nodes[b].slice(1,4)))
     errors(label,'does not meet node');
@@ -65,7 +78,7 @@ for (const i of seen) for (const j of graph[i]) seen.add(j);
 for (const [i,x,z] of nodes) if (!seen.has(i)) errors('node '+i,'no route at '+[x,z]);
 if (!joins || !edges.length) errors('town','empty');
 console.log({metres:Math.round(distance),edges:edges.length,nodes:nodes.length,joins,plots,
-  gradePercent:+(grade*100).toFixed(2),widths,sources,cells:cells.length,peak,packed,faults:faults.length});
+  gradePercent:+(grade*100).toFixed(2),minWidth:Math.min(...Object.keys(widths)),maxWidth:Math.max(...Object.keys(widths)),sources,cells:cells.length,peak,packed,faults:faults.length});
 if (faults.length) {
   console.error(faults.join('\n'));
   process.exitCode=1;

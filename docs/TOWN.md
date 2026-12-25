@@ -40,3 +40,34 @@ The tool saves data only. It does not change what the game draws.
 Credit © OpenStreetMap contributors. The road data comes from the 24 December 2026 Overpass extract.
 The terrain uses the game's smoothed Mapzen grid.
 See [MAP.md](MAP.md) for sources, credits and licence terms, including the Open Database License.
+
+## Loop and lanes
+
+The ID list in `tools/map/town/streets.py` selects both sides of divided streets.
+It includes the market link and Fifth and Sixth Roads, Iqbal Road to Fowara Chowk, Kartarpura and Asghar Mall.
+The first set of lanes follows connected mapped streets up to 300 m long around Banni, Waris Khan and the old markets.
+It excludes private drives and paths. A dead end means this extract stops there.
+The tool keeps mapped bends and cuts each street at shared coordinates.
+It uses measured joins to the street-level paths at Committee, Sixth and Chandni Chowks.
+It checks each original span against its centimetre copy. The maximum permitted change there is 2 cm.
+The upstream locations themselves have no survey guarantee.
+
+Width sources in order of use
+
+* `mouth` keeps the width of the crossing already in the game.
+* `tag` uses a mapped width.
+* `gap` estimates a centred width between opposite outlines. Samples are about 6 m apart.
+  The narrower side limits each sample. The lower 35th percentile leaves space for the walk.
+  Class limits keep an open yard from becoming a wide road. A fixed house can further limit an estimate.
+* `lanes` uses a mapped count times 3.25 m when a gap is unavailable.
+* `class` estimates 2.3 m for service streets and 2.6 m for living streets, up to 7 m for two-way secondary roads.
+
+Speed, lanes, surface and walks are estimates where the map gives no usable value.
+The tool ignores the 200 km/h entry on Sixth Road. A walk width is a target. The outline stops at existing houses.
+The height comes from the smoothed terrain with a blend over 55 m near joins.
+Shared nodes have one height. Each rise has a 7.5% limit before export.
+The tool cuts all ground surfaces together to keep common edges identical.
+
+The current city puts background houses and walls at the former ends of some roads.
+When loading town surfaces, omit only the background items whose `own` appears in `index.replaceBacks`.
+Keep the main city plots. The builder checks those plots against the new roads.

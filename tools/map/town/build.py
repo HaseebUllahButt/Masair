@@ -1,9 +1,9 @@
 """Build town cells from the local city data. See docs/TOWN.md."""
 import argparse
+import heapq
 import gzip
 import json
 import math
-import re
 import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -13,13 +13,12 @@ import shapely as sh
 from shapely import LineString, Point, Polygon, STRtree
 from shapely.ops import substring
 
+from streets import WAY_IDS, MOUTHS, lanes, dimensions
+
 DATA = Path('../.pindi-data')
 MAP = Path('public/map')
 OUT = MAP / 'town'
 SIZE = 200
-CIRCULAR = 23013908
-WAY_IDS = [CIRCULAR]
-MOUTHS = {CIRCULAR: ('north', 0)}
 
 
 def xy(lon, lat):
@@ -111,10 +110,21 @@ def sample(line):
     return pts
 
 
+def buildings():
+    for e in read('bld'):
+        yield Polygon(geom(e)).buffer(0), 'osm', e['tags']
+    with gzip.open(DATA / 'bldgs/window.gz') as f:
+        for row in f:
+            coords = json.loads(row)
+            x,z = xy(*coords[0])
+            if -1450<x<1300 and -5100<z<-1150:
+                yield Polygon([xy(*p) for p in coords]).buffer(0), 'ms', {}
+
+
 def roads(city):
     ways = {e['id']: e for e in read('roads')}
     joins, cuts, lines = {}, [], {}
-    for key in WAY_IDS:
+    for key in [*WAY_IDS, *lanes(ways, geom, city)]:
         line = LineString(geom(ways[key]))
         if key in MOUTHS:
             p, join, y, cut = mouth(city, key)
@@ -125,7 +135,10 @@ def roads(city):
             coords = list(line.coords)
             coords[MOUTHS[key][1]] = p
             line = LineString(coords)
+        if ways[key]['tags'].get('oneway') == '-1':
+            line = line.reverse()
         lines[key] = [snap(p) for p in line.coords]
+        assert line.hausdorff_distance(LineString(lines[key])) < .02
     counts = Counter(p for pts in lines.values() for p in pts)
     edges = []
     for key, pts in lines.items():
@@ -135,7 +148,7 @@ def roads(city):
                 line = LineString(pts[a:i+1])
                 if line.length:
                     points = sample(line)
-                    assert LineString(points).hausdorff_distance(LineString(geom(ways[key])).intersection(line.buffer(.1))) < 1
+                    assert LineString(points).hausdorff_distance(line) < .02
                     edges.append((key, ways[key]['tags'], points))
                 a = i
     return edges, joins, sh.union_all(cuts)
@@ -144,13 +157,38 @@ def roads(city):
 def heights(edges, joins):
     ground = terrain()
     # Blend the terrain into the fixed ride at the outer kerb.
+    corrections = [(q,h-ground(q)) for q,(_,h) in joins.items()]
     def value(p):
-        y = ground(p)
-        for q, (_, h) in joins.items():
-            u = min(1, math.dist(p,q)/55)
-            y += (h-ground(q))*(1-u*u*(3-2*u))
-        return round(y*100)
-    return {p:value(p) for _,_,pts in edges for p in pts}
+        total = weights = 0
+        for q, correction in corrections:
+            d = math.dist(p,q)
+            if d < .01:
+                return round(joins[q][1]*100)
+            if d < 55:
+                weight = (1-d/55)**2/d**2
+                weights += weight
+                total += weight * correction
+        return round(100*(ground(p) + total/(weights+1/55**2)))
+    adj = defaultdict(list)
+    for _,_,pts in edges:
+        for p,q in zip(pts,pts[1:]):
+            limit = math.floor(7.5 * math.dist(p,q))
+            adj[p].append((q,limit))
+            adj[q].append((p,limit))
+    y = {p:value(p) for p in adj}
+    # Spread limits along the whole graph, including very short shared links.
+    for sign in (-1,1):
+        queue = [(sign*h,p) for p,h in y.items()]
+        heapq.heapify(queue)
+        while queue:
+            v,p = heapq.heappop(queue)
+            if sign*y[p] != v:
+                continue
+            for q,limit in adj[p]:
+                if sign*y[q] > v+limit and q not in joins:
+                    y[q] = sign*(v+limit)
+                    heapq.heappush(queue,(v+limit,q))
+    return y
 
 
 def names(t):
@@ -158,29 +196,83 @@ def names(t):
     return t.get('name:en', n if n.isascii() else ''), t.get('name:ur', '' if n.isascii() else n)
 
 
+def surfaces(cells, ids, asphalt, paved, cuts, junctions, reserved):
+    # Node all boundaries together on a centimetre grid before separating them.
+    # Independent clips can round a corner two ways and leave overlapping slivers.
+    road = sh.set_precision(sh.union_all(asphalt).difference(cuts), .01)
+    outer = sh.set_precision(sh.union_all(paved).difference(cuts), .01)
+    nearby = reserved.query(outer, predicate='intersects')
+    outer = outer.difference(sh.union_all(reserved.geometries[nearby]).buffer(.04))
+    limits = [Point(p).buffer(r,quad_segs=4) for p,r in junctions.items()]
+    tree = STRtree(limits)
+    owners = [ids[p] for p in junctions]
+    bounds = [road.boundary,outer.boundary,*[p.boundary for p in limits]]
+    x,z,u,v = outer.bounds
+    for i in range(math.ceil(x/SIZE),math.ceil(u/SIZE)):
+        bounds.append(LineString([(i*SIZE,z-10),(i*SIZE,v+10)]))
+    for j in range(math.ceil(z/SIZE),math.ceil(v/SIZE)):
+        bounds.append(LineString([(x-10,j*SIZE),(u+10,j*SIZE)]))
+    borders = sh.union_all(bounds, grid_size=.01)
+    sh.prepare(road)
+    sh.prepare(outer)
+    groups = defaultdict(list)
+    for face in sh.get_parts(sh.polygonize(sh.get_parts(borders))):
+        q = face.representative_point()
+        owner = None
+        if road.contains(q):
+            hit = tree.query(q,predicate='within')
+            if len(hit):
+                owner = owners[min(hit)]
+            kind = 'asphalt' if owner is None else 'junctions'
+        elif outer.contains(q):
+            kind = 'walks'
+        else:
+            continue
+        groups[cell(q.x,q.y),kind,owner].append(face)
+    for (name,kind,owner),faces in groups.items():
+        for p in parts(sh.coverage_union_all(faces)):
+            rings = [ring(p.exterior)] + [ring(r) for r in p.interiors]
+            cells[name][kind].append(rings if owner is None else [owner,rings])
+    return road, outer
+
+
 def build(city):
     edges, joins, cuts = roads(city)
     y = heights(edges, joins)
     degree = Counter(p for _,_,pts in edges for p in (pts[0],pts[-1]))
+    spaces = [Polygon(p).buffer(0) for p in city['spaces']]
+    reserved = STRtree([p for p,(tag,_) in zip(spaces,city['owners']) if tag not in ('back','metro track')])
+    houses = list(buildings())
+    tree = STRtree([a[0] for a in houses])
+    circles = {p for _,t,pts in edges if t.get('junction')=='roundabout' for p in [pts[0],pts[-1]]}
+    signals = {snap(xy(e['lon'],e['lat'])) for e in read('poi') if 'lat' in e and e['tags'].get('highway')=='traffic_signals'}
     ids = {p:i for i,p in enumerate(degree)}
     cells = defaultdict(lambda: dict(edges=[], junctions=[], asphalt=[], walks=[], plots=[],
                                      areas=[], poles=[], wires=[], places=[]))
     index = dict(size=SIZE, units='cm', nodes=[], edges=[])
     for p, i in ids.items():
-        kind = 'join' if p in joins else 'end' if degree[p] == 1 else 'plain'
+        kind = 'join' if p in joins else 'roundabout' if p in circles else 'signal' if p in signals else 'end' if degree[p] == 1 else 'plain'
         index['nodes'].append([i, *cm(p), y[p], kind, joins[p][0] if p in joins else None])
     asphalt, paved, junctions = [], [], {}
     for i,(key,t,pts) in enumerate(edges):
         line = LineString(pts)
-        w, source = next((joins[p][0][3], 'mouth') for p in (pts[0],pts[-1]) if p in joins)
-        walk = .9
+        join = next((joins[p][0] for p in (pts[0],pts[-1]) if p in joins),None)
+        attrs, source = dimensions(line, t, join, tree)
+        w, walk = attrs[0], attrs[-1]
+        # Retain the game’s fixed front row. Narrow the estimate to fit.
+        nearest = reserved.nearest(line)
+        room = math.floor((line.distance(reserved.geometries[nearest])-.06)*20)/10
+        if room<w and source in ('class','gap','lanes'):
+            attrs[0] = w = max(1.8,room)
+            source = 'gap'
+        line = line.simplify(.025)
         surface = line.buffer(w/2, quad_segs=6)
         outer = line.buffer(w/2+walk, quad_segs=6)
         for p, q in [(pts[0],pts[1]),(pts[-1],pts[-2])]:
             if p in joins:
                 # Carry the angled opening up to the kerb at both corners.
                 d = math.dist(p,q)
-                lip = LineString([p, [x+(x-b)*12/d for x,b in zip(p,q)]])
+                lip = LineString([p, [x+(x-b)*7/d for x,b in zip(p,q)]])
                 surface = surface.union(lip.buffer(w/2,cap_style='flat'))
                 outer = outer.union(lip.buffer(w/2+walk,cap_style='flat'))
             if degree[p] > 1:
@@ -194,19 +286,18 @@ def build(city):
                 keys.append(name)
                 cells[name]['edges'].append([i,k,[[*cm(a), y[a]]]])
             cells[name]['edges'][-1][2].append([*cm(b), y[b]])
-        index['edges'].append([i,ids[pts[0]],ids[pts[-1]],*names(t),t['highway'],w,
-                               2,False,30,t.get('surface','asphalt'),walk,walk,keys,source,key])
-    # Union before cutting tiles. Only one polygon owns a point of asphalt.
-    road = sh.set_precision(sh.union_all(asphalt).difference(cuts), .01)
-    walks = sh.set_precision(sh.union_all(paved).difference(cuts), .01).difference(road)
-    for p,r in junctions.items():
-        shape = road.intersection(Point(p).buffer(r,quad_segs=4))
-        for name, rings in tiles(shape):
-            cells[name]['junctions'].append([ids[p],rings])
-        road = road.difference(shape)
-    for tag, shape in [('asphalt',road), ('walks',walks)]:
-        for name, rings in tiles(shape):
-            cells[name][tag].append(rings)
+        index['edges'].append([i,ids[pts[0]],ids[pts[-1]],*names(t),t['highway'],*attrs,keys,source,key])
+    ground_claims = STRtree([p for p,(tag,_) in zip(spaces,city['owners']) if tag!='metro track'])
+    road, outer = surfaces(cells, ids, asphalt, paved, cuts, junctions, ground_claims)
+    # The old city caps some side roads with scenery where its data stops.
+    # Only those background pieces must yield to the extended surface.
+    area = road.union(outer)
+    occupied = STRtree(spaces).query(area,predicate='intersects')
+    index['replaceBacks'] = sorted({city['owners'][j][1] for j in occupied if city['owners'][j][0]=='back'})
+    blockers = [(city['owners'][j],spaces[j].centroid) for j in occupied
+                if city['owners'][j][0] not in ('back','metro track')]
+    if blockers:
+        raise ValueError(blockers)
     index['cells'] = sorted(cells)
     OUT.mkdir(exist_ok=True)
     for f in OUT.glob('*_*.json'):
