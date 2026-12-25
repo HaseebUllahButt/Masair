@@ -6,10 +6,12 @@ export const HALF = 3.5, DEEP = 5.95; // metres: half the width of the two lanes
 /** the middle of the lanes: x, z. The points follow OpenStreetMap ways 1529347148, 1127591553 to 1127591556 and 1392199140 */
 export const LANE = [[3995.72, -9606.62], [4010.04, -9618.22], [4024.35, -9629.81], [4039.24, -9648.18], [4054.12, -9666.54], [4063.65, -9677.75], [4073.17, -9688.95], [4084.16, -9704.67], [4094.54, -9723.25], [4104.92, -9741.82], [4115.3, -9760.4], [4125.68, -9778.98], [4136.11, -9797.34], [4149.07, -9814.81], [4154.99, -9821.37], [4167.99, -9830.08], [4180.98, -9838.8], [4185.77, -9841.13], [4190.84, -9842.77], [4196, -9843.91], [4208.18, -9845.05], [4220.37, -9846.19], [4232.96, -9847.08], [4245.55, -9847.97], [4266.83, -9849.29], [4284.67, -9850.54], [4302.52, -9851.79], [4324.68, -9853.67], [4346.83, -9855.56], [4368.99, -9857.44]];
 const S = [0]; for (let i = 1; i < LANE.length; i++) S.push(S[i - 1] + Math.hypot(LANE[i][0] - LANE[i - 1][0], LANE[i][1] - LANE[i - 1][1]));
-export const LENGTH = S.at(-1), DOWN = [118, 268], UP = [S[23] + 4, S[23] + 108]; // metres along the lanes: where they go down and come up
+export const LENGTH = S.at(-1), DOWN = [118, 268], UP = [S[23], S[23] + 122]; // metres along the lanes: where they go down and come up
 export const ROOFS = [[S[14], S[16]], [S[21], S[23]]]; // the crossing passes over the lanes twice
 /** metres below the land at s */
-export const below = s => DEEP * smooth(...DOWN, s) * (1 - smooth(...UP, s));
+export const below = s => DEEP * smooth(...DOWN, s) * (1 - even(...UP, s));
+/** from 0 to 1 in one even slope with 16 m of rounding at each end: side roads may rise 6.1 percent at most (tools/map/check.mjs) */
+function even(a, b, x) { const R = 16, l = b - a, t = Math.max(0, Math.min(l, x - a)), k = 1 / (l - R); return t < R ? k * t * t / 2 / R : t > l - R ? 1 - k * (l - t) * (l - t) / 2 / R : k * (t - R / 2); }
 export function at(s) {
   let i = 1; while (i < S.length - 1 && S[i] < s) i++; const t = (s - S[i - 1]) / (S[i] - S[i - 1]), a = LANE[i - 1], b = LANE[i];
   const dir = (k, l) => { const p = LANE[Math.max(0, k)], q = LANE[Math.min(LANE.length - 1, l)], n = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / n, (q[1] - p[1]) / n]; };
