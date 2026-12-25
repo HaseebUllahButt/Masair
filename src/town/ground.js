@@ -76,6 +76,7 @@ export function buildCell(town, near, sky) {
   // ---- pavements ----
   for (const shape of own.walks) { const pts = new Map(); for (const poly of pieces(shape)) fan(hard, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = hard.v(x, y + KERB, z, slope(x, z), x, z, PAVER, shade(x, z, y), LAY.paver)); } return i; })); }
   // ---- the edges: a kerb between asphalt and pavement, and where a shape ends a slope that goes into the land ----
+  const ride = (x, z, m) => town.joins.some(j => Math.abs(j.x - x) < 25 && Math.abs(j.z - z) < 25 && town.main(j, x, z).e < m); // on Murree Road, or nearer to it than m
   const rim = (shape, walk) => {
     for (let r = 0; r < shape.rings.length; r++) {
       const ring = shape.rings[r]; let area = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; area += a[0] * b[1] - b[0] * a[1]; } const sg = (area > 0 ? 1 : -1) * (r ? -1 : 1); // the way out of the shape
@@ -83,7 +84,7 @@ export function buildCell(town, near, sky) {
       const point = m => { m = ((m % L) + L) % L; let a = 0, b = n - 1; while (a < b) { const c = (a + b + 1) >> 1; if (at[c] <= m) a = c; else b = c - 1; } const p = line[a], q = line[(a + 1) % n], l = (a + 1 < n ? at[a + 1] : L) - at[a]; const f = l > 1e-9 ? (m - at[a]) / l : 0; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
       const outward = m => { const a = point(m - .3), b = point(m + .3), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l * sg, -(b[0] - a[0]) / l * sg]; };
       const what = i => { const a = line[i], b = line[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-4) return null; const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, ox = (b[1] - a[1]) / l * sg, oz = -(b[0] - a[0]) / l * sg;
-        for (const d of [.03, .09]) { const o = S.at(x + ox * d, z + oz * d, o => o !== shape); if (o) return walk && o.kind !== 'walk' ? ['kerb', ox, oz] : null; } for (const j of town.joins) if (Math.abs(j.x - x) < 25 && Math.abs(j.z - z) < 25 && town.main(j, x + ox * .1, z + oz * .1).e < .12) return ['ride', ox, oz]; return ['end', ox, oz]; };
+        for (const d of [.03, .09]) { const o = S.at(x + ox * d, z + oz * d, o => o !== shape); if (o) return walk && o.kind !== 'walk' ? ['kerb', ox, oz] : null; } if (ride(x + ox * .1, z + oz * .1, .12)) return ['ride', ox, oz]; return ['end', ox, oz]; };
       for (let i = 0; i < n; i++) {
         const w = what(i); if (!w) continue; const [kind, ox, oz] = w, a = line[i], b = line[(i + 1) % n], ya = h(...a), yb = h(...b), sa = shade(...a, ya), sb = shade(...b, yb), la = at[i], lb = i + 1 < n ? at[i + 1] : L;
         if (kind === 'kerb') { const v = (p, y, up, s, l) => hard.v(p[0], y + up, p[1], [ox, 0, oz], l, up, WHITE, up > 0 ? s : s * .8, 0, 0, 0, PAINT); hard.q(v(a, ya, -.06, sa, la), v(b, yb, -.06, sb, lb), v(b, yb, KERB, sb, lb), v(a, ya, KERB, sa, la)); continue; }
@@ -91,7 +92,7 @@ export function buildCell(town, near, sky) {
           if (walk) { const v = (p, y, u, s, l) => hard.v(p[0], y + u, p[1], [ox, 0, oz], l, u, WHITE, s, 0, 0, 0, PAINT); hard.q(v(a, ya, -.06, sa, la), v(b, yb, -.06, sb, lb), v(b, yb, up, sb, lb), v(a, ya, up, sa, la)); continue; }
           const v = (p, y, d, s) => road.r(p[0] + ox * d, y - (d ? .03 : 0), p[1] + oz * d, [0, 1, 0], 2, p[0] + p[1], 6, 1, 1, 0, s, 4); road.q(v(a, ya, 0, sa), v(b, yb, 0, sb), v(b, yb, .5, sb), v(a, ya, .5, sa)); continue; }
         // the end of a shape: down into the land, shorter where something else is near
-        const down = (p, m) => { const [x, z] = outward(m); let d = 1; for (; d > .15; d *= .5) if (!S.at(p[0] + x * d, p[1] + z * d, o => o !== shape) && !S.at(p[0] + x * d * .5, p[1] + z * d * .5, o => o !== shape)) break; return [p[0] + x * d, p[1] + z * d]; }, c = down(a, la), d = down(b, lb), top = walk ? KERB : 0;
+        const down = (p, m) => { const [x, z] = outward(m); let d = 1; for (; d > .15; d *= .5) if (!ride(p[0] + x * d, p[1] + z * d, .04) && !S.at(p[0] + x * d, p[1] + z * d, o => o !== shape) && !S.at(p[0] + x * d * .5, p[1] + z * d * .5, o => o !== shape)) break; return [p[0] + x * d, p[1] + z * d]; }, c = down(a, la), d = down(b, lb), top = walk ? KERB : 0;
         const v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], DUST, s, walk ? LAY.paver : LAY.dirt, LAY.dirt, m); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - .22, sb, 1), v(c, ya - .22, sa, 1));
       }
     }

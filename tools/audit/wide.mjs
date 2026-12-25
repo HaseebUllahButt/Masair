@@ -31,7 +31,7 @@ export function wide({groups,chunks,net,route,load}){
     }
     const g=buildChunk(id,net,near,route),cells=new Map()
     cache.set(id,cells)
-    for(const m of [g.road,g.hard]){
+    for(const [m,isRoad] of [[g.road,true],[g.hard,false],...net.townShapes?.(i,j)??[]]){
       if(!m)continue
       const {idx,pos:P,at}=m
       for(let k=0;k<idx.length;k+=3){
@@ -39,7 +39,7 @@ export function wide({groups,chunks,net,route,load}){
         const x=P[a]+at[0],z=P[a+2]+at[2],y=P[a+1]+at[1]
         const u=P[b]-P[a],v=P[b+2]-P[a+2],w=P[c]-P[a],h=P[c+2]-P[a+2]
         const f={x,y,z,u,v,w,h,B:P[b+1]-P[a+1],C:P[c+1]-P[a+1],seen:0,
-          type:m===g.road?m.col[a/3*4+3]/32:k<m.walls?0:-1}
+          type:isRoad?m.col[a/3*4+3]/32:k<m.walls?0:-1}
         const i1=Math.floor((x+Math.max(0,u,w))/8),j1=Math.floor((z+Math.max(0,v,h))/8)
         for(let i=Math.floor((x+Math.min(0,u,w))/8);i<=i1;i++)
           for(let j=Math.floor((z+Math.min(0,v,h))/8);j<=j1;j++){
