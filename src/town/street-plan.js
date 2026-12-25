@@ -86,7 +86,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
     for (const d of [1.56, .8, .5, .2]) { const b = box(e, 0, e.len, .02, d); if (clear(b, .1) && claims.take(b, e.g + 2.9, e.g + p.h + 1.2, 'front', p.id, own(p))) { e.du = d; break; } }
     const R = dice(p.id + 'blade' + e.a[0]); if (p.lv > 1 && p.shopish && e.du >= .5 && R.is(.4)) { const fh = (p.h - 4) / Math.max(1, p.lv - 1), hh = Math.min((p.lv - 1) * fh - .5, R.of([2.4, 3, 3.6])), wd = hh / 3, u = R.is(.5) ? .12 : e.len - .3, v = 5, b = box(e, u - .1, u + .3, e.du, e.du + wd + .15); if (hh > 1.7 && clear(b, .1) && claims.take(b, e.g + v - .1, e.g + v + hh + .1, 'blade', p.id, own(p))) e.blade = { u, v, hh, w: wd, d: e.du }; }
   }
-  for (const p of plots) for (const e of p.E) if (!e.street && e.len > 2.5 && e.hide < p.h - 1.5) for (const d of [.62, .26]) { const b = box(e, .1, e.len - .1, .02, d); if (clear(b, .3) && !claims.hit(box(e, .1, e.len - .1, .02, d + .18), e.g + Math.max(e.hide, .1), e.g + p.h + 1, c => c.own === p.id || c.tag !== 'plot') && claims.take(b, e.g + Math.max(e.hide, .1), e.g + p.h + 1, 'wall', p.id, own(p))) { e.ds = d; break; } }
+  for (const p of plots) for (const e of p.E) if (!e.street && e.len > 2.5 && e.hide < p.h - 1.5) for (const d of [.62, .26]) { const b = box(e, .1, e.len - .1, .02, d); if (clear(b, .3) && !claims.hit(box(e, -.12, e.len + .12, .2, d + .18), e.g + Math.max(e.hide, .1), e.g + p.h + 1, c => c.own === p.id || c.tag !== 'plot') && claims.take(b, e.g + Math.max(e.hide, .1), e.g + p.h + 1, 'wall', p.id, own(p))) { e.ds = d; break; } }
   for (const p of plots) block(...centre(p.poly)).plots.push(p);
 
   // ---- 4. loose things. (rx, rz) is the right hand of a thing, its back looks to (-rz, rx)

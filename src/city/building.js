@@ -41,6 +41,8 @@ export function farBuilding(mesh, b, c) { for (const p of split(b, c)) { if (p.p
 const LOOKS = {
   bikes: { walls: [0xb7b1a5, 0xc4bcab, 0xa9a79f, 0xcfc8b8, 0xb3a690, 0xd6d0c2, 0xa39a8c, 0xbfae92], brick: [0xa8907c, 0x9c8672, 0xb09a86], bricks: .16, forms: ['gallery', 'gallery', 'gallery', 'house', 'boxed', 'frame', 'jali', 'old'], feet: [0x2f6aa8, 0x2f6aa8, 0x3a7f8c, 0x9c4038, 0x6f7a80], mix: ['food', 'tea', 'grocery', 'phone', 'office', 'home'] },
   lane: { walls: [0xb39a7c, 0xc2ab88, 0xa8a297, 0xbf9a80, 0xcdbd9c, 0x9d9488], brick: [0xa27a64, 0x94705c, 0xae8670, 0x8a6e5e], bricks: .5, forms: ['old', 'old', 'gallery', 'jali', 'house'], feet: [0x7d3a30, 0x2f5a4a, 0x6b7a80], mix: ['grocery', 'tea', 'cloth', 'home', 'food'] },
+  cream: { walls: [0xd9c9a6, 0xcdb88e, 0xc9bda6, 0xb79f7e, 0xd6cfbf, 0xb8a894, 0xd2b27c, 0x9fb4bb], brick: [0xa98a70, 0x9c7a62, 0xb5967a], bricks: .24, forms: ['gallery', 'gallery', 'house', 'boxed', 'jali', 'old', 'frame'], feet: [0x7d3a30, 0x2f6aa8, 0xb03a34, 0x6f7a80], mix: ['shoes', 'food', 'home', 'grocery', 'cloth', 'phone'] },
+  brown: { walls: [0xa08a72, 0x8f7c68, 0xb39c80, 0x9a8f82, 0xbfae92, 0x86786a, 0xc4b69c], brick: [0x9a735a, 0x8c6852, 0xa67e64, 0x846450], bricks: .42, forms: ['old', 'old', 'gallery', 'gallery', 'jali', 'house'], feet: [0x5f3a2c, 0x2f5a4a, 0x7d3a30, 0x55606a], mix: ['cloth', 'food', 'jewel', 'grocery', 'home', 'tea'] },
   market: { walls: [0xcfc8bb, 0xdad3c4, 0xb9b4aa, 0xc7b79c, 0xe0dbd0], brick: [0xa88a78], bricks: .06, forms: ['glass', 'plaza', 'ribbon', 'fins', 'boxed', 'gallery', 'house'], feet: [0x4a4f55, 0x7d3a30], mix: ['cloth', 'shoes', 'food', 'phone', 'health', 'modern'] },
 };
 const MODERN = ['glass', 'glass', 'plaza', 'plaza', 'ribbon', 'fins'];
