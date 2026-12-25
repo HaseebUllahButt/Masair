@@ -86,14 +86,27 @@ function crown(k,x,y,z,r,h,n){
 }
 function hedge(){
   const k=kit();
-  k.box(0,.072,0,.68,.144,3.98,0x88674e);
-  for(const [x,z,r] of [[-.04,-1.57,.3],[.12,-.89,.21],[-.1,-.51,.25],[.02,.86,.32],[-.09,1.45,.23]]){
-    k.geo(new T.IcosahedronGeometry(r).scale(1,.88,1.26).translate(x,.32,z),0x494d27);
-    for(const side of [-1,1])
-      k.geo(new T.IcosahedronGeometry(r*.67).translate(x+side*.095,.41,z+side*.16),side<0?0x77703b:0x626337);
+  // Unequal clumps with a dusty crown and a dark skirt. Leave earth between roots.
+  const shades=[0x797849,0x5a612f,0x999061,0x687038,0x777044];
+  for(const [i,[x,z,r,h]] of [[-.03,-1.47,.27,.51],[.12,-1.14,.17,.33],
+    [-.08,-.38,.24,.39],[.04,.67,.27,.61],[-.11,1.28,.19,.32]].entries()){
+    for(const j of [-1,1]){
+      const g=new T.IcosahedronGeometry(1), p=g.attributes.position;
+      for(let n=0;n<p.count;n++){
+        const u=p.getX(n),v=p.getY(n),w=p.getZ(n);
+        const rough=1+.14*Math.sin(u*4+w*7+v*6+i*11+j);
+        g.attributes.normal.setXYZ(n,u,v,w);
+        p.setXYZ(n,x+j*.063+r*.84*u*rough, h*(.42+.53*v)*rough*(j>0?.78:1),
+          z+j*.13+w*r*1.13*rough);
+      }
+      k.geo(g,shades[(i+(j>0?2:0))%5]);
+    }
   }
-  crown(k,0,.26,.12,.39,.56,18);
-  crown(k,.04,.24,1.72,.25,.44,14);
+  for(const [x,y,z] of [[0,.23,.08],[.04,.24,1.67],[-.02,.16,-1.28]])
+    k.rod([x,0,z],[x,y,z],.027,0x705940,4);
+  crown(k,0,.23,.08,.34,.44,15);
+  crown(k,.04,.24,1.67,.25,.52,12);
+  crown(k,-.02,.16,-1.28,.32,.51,11);
   return k.finish();
 }
 function planter(){

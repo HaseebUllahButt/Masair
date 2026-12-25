@@ -2,6 +2,7 @@
 // uneven masses, lit as one soft crown. Shapes follow what grows along Murree Road: shisham, mulberry,
 // eucalyptus, mast ashoka, bougainvillea, neem and banyan.
 import * as THREE from 'three';
+import { twoVersions } from '../look/shared.js';
 import { Mesh, bar, dice, L } from './mesh.js';
 import { SPECIES, TREE } from './layout.js';
 import { ownDepth } from '../core/kinds.js';
@@ -43,7 +44,7 @@ const BUILD = { // every crown stays inside its box in layout.js TREE
 export function treeGeometry(k, near) { const M = new Mesh(4096), name = SPECIES[k]; BUILD[name](M, dice(name + 'leaf'), near); return M.done(0, 0, 0); }
 
 /** leaves are seen from both sides and keep their soft light either way */
-function leafMaterial(mat) { const t = mat.clone(); t.name = 'city trees'; t.side = THREE.DoubleSide; t.shadowSide = THREE.DoubleSide; t.userData = mat.userData; t.onBeforeCompile = s => { mat.onBeforeCompile(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0')); }; t.customProgramCacheKey = () => 'pindi-city-trees'; return t; }
+function leafMaterial(mat) { const t = mat.clone(); t.name = 'city trees'; t.side = THREE.DoubleSide; t.shadowSide = THREE.DoubleSide; t.userData = mat.userData; t.onBeforeCompile = s => { mat.onBeforeCompile(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0')); }; t.customProgramCacheKey = () => 'pindi-city-trees'; return twoVersions(t); }
 
 /** Draws every tree of the loaded cells with two instanced meshes per species. */
 export class Trees {

@@ -34,6 +34,15 @@ export async function createStreet(ctx, { ground, ride }) {
     last.copy(ride.pos); dirty = false; const poles = []; for (const k in sets) for (const i of [...sets[k].near, sets[k].far]) if (i) i.count = 0;
     for (const c of ground.live.values()) for (const k in sets) { const a = c.slots?.[k]; if (!a) continue; const s = sets[k]; for (let i = 0; i < a.length; i += 5) {
       const d = Math.hypot(a[i] - last.x, a[i + 2] - last.z), near = d < s.radius; if (!near && !s.far) continue; if (d > 760) continue; if (k === 'lamp') poles.push(a[i], a[i + 1], a[i + 2], a[i + 3]); m4.compose(pos.set(a[i], a[i + 1], a[i + 2]), q.setFromAxisAngle(up, a[i + 3]), one);
+      if (k === 'hedge') {
+        // Repeat the same variation in the shadow and distant copies.
+        const seed = Math.imul(Math.round(a[i]*31 + a[i+2]*109), 0x45d9f3b);
+        if ((seed & 15) === 0) continue;
+        const flip = seed < 0 ? -1 : 1;
+        m4.scale(one.set(flip * (.77 + ((seed>>>5)&15)*.014),
+          .63 + ((seed>>>11)&31)*.018, flip * (.74 + ((seed>>>18)&15)*.016)));
+        one.set(1,1,1);
+      }
       for (const im of near ? s.near : [s.far]) if (im.count < im.instanceMatrix.count) im.setMatrixAt(im.count++, m4);
     } }
     ctx.lampSlots = poles;

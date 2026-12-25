@@ -2,6 +2,7 @@
 // textures for kerbs, pavements, concrete and earth.
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
+import { twoVersions } from './shared.js';
 
 const base = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
 async function bitmap(name) { const r = await fetch(base + name + '.webp'); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: 'none' }); }
@@ -95,6 +96,8 @@ export async function groundMaterials(ctx) {
       .replace('#include <map_fragment>', /* glsl */`
         float lat = vRoad.x, along = vRoad.y, hw = vRoad.z, lanes = vRoad.w, route = 1.0 - step( 1.5, vType );
         vec2 dl = vec2( fwidth( lat ), fwidth( along ) );
+        // this noise comes first, while the card holds little else: then the road fits its wide way
+        float city = smoothstep( -8300.0, -7300.0, vXZ.y ), wavy = 0.0; if ( city > 0.0 ) wavy = 0.35 * ( lump( vXZ * vec2( 0.9, 1.3 ) ) - 0.5 ) * ( 1.0 - smoothstep( 0.05, 0.5, dl.x ) );
         // two looks at the same texture, turned and scaled, mixed by a slow stain map: no visible tiling
         vec4 w0 = texture2D( tW, vXZ / 32.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 71.0 + 0.37 );
 ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.12, w1.b ), n = texture2D( tN, u1 ).rgb;' : `
@@ -112,12 +115,12 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         // Saddar to Faizabad as in the ride film of November 2026: old asphalt bleached to a pale grey, tyre-dark tracks,
         // dark patches, sand along the kerbs. Only colour changes here: the shine stays. At night the road stays darker,
         // so that the long lamp reflections keep their contrast. The lake road keeps its smooth dark surface
-        float city = smoothstep( -8300.0, -7300.0, vXZ.y ), sand = 0.0;
+        float sand = 0.0;
         if ( city > 0.0 ) {
-          float grain = dot( a, vec3( 8.0 ) ), far = 1.0 - smoothstep( 0.05, 0.5, dl.x );
+          float grain = dot( a, vec3( 8.0 ) );
           vec3 pale = mix( vec3( 0.093, 0.095, 0.098 ), vec3( 0.143, 0.142, 0.139 ), age ) * mix( 1.0, grain, 0.62 );
           pale *= ( 1.0 - 0.36 * w0.r ) * ( 1.0 - 0.45 * w0.g ) * ( 1.0 - 0.24 * track ) * ( 1.0 - 0.24 * oil );
-          float side = hw - abs( lat ), drift = 0.55 * w0.b + 0.45 * w1.b + 0.35 * ( lump( vXZ * vec2( 0.9, 1.3 ) ) - 0.5 ) * far;
+          float side = hw - abs( lat ), drift = 0.55 * w0.b + 0.45 * w1.b + wavy;
           sand = smoothstep( 0.45 + 2.9 * drift, 0.0, side ) * smoothstep( 0.05, 0.42, drift ) * mix( 1.0, 0.8, route );
           pale = mix( pale, vec3( 0.245, 0.198, 0.145 ) * ( 0.62 + 0.38 * grain ), sand * 0.86 );
           pale *= mix( 1.0, 0.62, lamps );
@@ -162,7 +165,8 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         #endif`);
   };
 
-  const hard = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }); hard.name = 'hard';
+  // The tiled walls of the underpass are half of this shader, and few pieces have them: these get a version of their own
+  const ground = tiles => { const hard = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }); hard.name = 'hard'; hard.customProgramCacheKey = () => tiles ? 'ground tiles' : 'ground'; hard.last = 0.6;
   hard.onBeforeCompile = s => {
     Object.assign(s.uniforms, { tL: { value: lay }, tLN: { value: layN }, tW: { value: wear } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN;`)
@@ -174,11 +178,11 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         float grain = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
         return vec3( 0.84, 0.96, 0.98 ) * ( 1.06 * grain + 0.11 );
       }
-      const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 ); ${TILES}`)
+      const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 ); ${tiles ? TILES : ''}`)
       .replace('#include <map_fragment>', /* glsl */`
-        int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); int code = la; bool tiled = la >= 40, roof = vWN.y < -0.5; if ( tiled ) la = lb = 0; vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
+        int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); ${tiles ? 'int code = la; bool tiled = la >= 40, roof = vWN.y < -0.5; if ( tiled ) la = lb = 0;' : ''} vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
         vec4 w0 = texture2D( tW, vXZ / 27.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 83.0 + 0.2 );
-        if ( tiled ) { w0 = texture2D( tW, vU / 11.0 ); w1 = texture2D( tW, vU / 37.0 + 0.2 ); } // stains spread over a wall, not in stripes from top to foot
+        ${tiles ? 'if ( tiled ) { w0 = texture2D( tW, vU / 11.0 ); w1 = texture2D( tW, vU / 37.0 + 0.2 ); }' : ''} // stains spread over a wall, not in stripes from top to foot
         vec3 ca = texture( tL, vec3( ua, float( la ) ) ).rgb, na = texture( tLN, vec3( ua, float( la ) ) ).rgb;
         // Murree Road has dusty grey tiles and bare patches. Reuse both
         // scales of the road wear map, including its small oil spots.
@@ -208,17 +212,20 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
             ca *= vec3( 1.0, 0.94, 0.85 );
           }
           ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), paint ); }
-        if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }
+        ${tiles ? 'if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
         // dirt gathers low on walls and in patches everywhere
         ca *= 1.0 - 0.22 * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;`)
       .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );
-        if ( code == 41 || code == 42 ) totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 1.0, 0.64, 0.33 ) * boxGlow( vU, roof ) * mix( 0.45, 1.5, lamps ) + vec3( 0.050, 0.052, 0.056 ) );`)
+        ${tiles ? 'if ( code == 41 || code == 42 ) totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 1.0, 0.64, 0.33 ) * boxGlow( vU, roof ) * mix( 0.45, 1.5, lamps ) + vec3( 0.050, 0.052, 0.056 ) );' : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR * 0.55 + 0.42, 0.45, 1.0 );`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * 0.85; vec3 wn = normalize( vWN ), t = abs( wn.y ) > 0.7 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( wn.z, 0.0, -wn.x ) ), bt = abs( wn.y ) > 0.7 ? vec3( 0.0, 0.0, -1.0 ) : vec3( 0.0, 1.0, 0.0 );
         normal = normalize( normal + ( viewMatrix * vec4( t * b.x + bt * b.y, 0.0 ) ).xyz ); }`)
       .replace('#include <aomap_fragment>', AO + '\n reflectedLight.directSpecular *= mix( 0.45, 0.08, smoothstep( 20.0, 90.0, vViewPosition.z ) );\n if ( vXZ.y < -8400.0 && int( vL.y + 0.5 ) == 3 && vWN.y > 0.7 ) reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 0.66, 0.70, 0.42 ), vMix.x ); // low sun goes through grass instead of bouncing off it like sand');
   };
-  ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.wear = wear;
+    return twoVersions(hard); };
+  const hard = ground(false), tiled = hard.tiled = ground(true); road.last = 0.5; // land and road are drawn after the houses and the traffic that hide most of them
+  twoVersions(road); ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled; ctx.materials.wear = wear;
+  { const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const m = new THREE.Mesh(g, tiled); m.name = 'tiles to come'; m.visible = false; ctx.scene.add(m); } // so that versions.js makes the shader of the tiles before the rider gets there
   return { road, hard };
 }
 
@@ -228,7 +235,8 @@ export function groundMesh(d, mat, isRoad) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(d.pos, 3)); g.setAttribute('normal', attr(d.nor, 4, true));
   if (isRoad) { g.setAttribute('aRoad', attr(d.uv, 4)); g.setAttribute('aInfo', attr(d.col, 4, true)); } else { g.setAttribute('aUV', attr(d.uv, 2)); g.setAttribute('aCol', attr(d.col, 4, true)); g.setAttribute('aLay', attr(d.lay, 4)); }
   g.setIndex(attr(d.idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), d.radius);
-  const m = new THREE.Mesh(g, mat); m.position.set(...d.at); m.receiveShadow = true; m.castShadow = !isRoad;
+  if (!isRoad && mat.tiled) for (let i = 0; i < d.lay.length; i += 4) if (d.lay[i] >= 40) { mat = mat.tiled; break; }
+  const m = new THREE.Mesh(g, mat); m.renderOrder = mat.last ?? 0; m.position.set(...d.at); m.receiveShadow = true; m.castShadow = !isRoad;
   if (!isRoad) { m.onBeforeShadow = () => g.setDrawRange(0, d.walls); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } // flat land casts nothing
   m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); return m;
 }

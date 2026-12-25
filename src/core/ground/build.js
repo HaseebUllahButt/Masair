@@ -396,6 +396,12 @@ export function buildChunk(id, net, near, route) {
 
   const r0 = e => e.r;
   // ---------- side roads ----------
+  // Faizabad. The two elevated curves each consist of three map ways.
+  // Pick support bays on the two-metre samples, away from the lower roads.
+  const spans = {
+    '5191350-3':[5,19], '8043558-0':[4, 22, 33, 46], '23378734-0':[6],
+    '233822655-10':[38], '15056317-0':[5,16], '15056321-0':[10]
+  };
   let order = 0;
   for (const r of net.ribs) {
     if (r.route) continue; const p = r.pts; let prev = null; order = (order + 1) % 5;
@@ -450,6 +456,67 @@ export function buildChunk(id, net, near, route) {
     }
     out.ys = ys; return out;
   }
+  function flyover(a,b) {
+    const r=a.r, seats=spans[r.id];
+    if(!seats || Math.max(a.e,b.e)<4.6)return false;
+    // The last IJP ramp samples climb again on the main road after the merge.
+    if(r.id==='15056321-0' && a.i>=26)return false;
+    // A common bisector closes each seam, including the two outside corners.
+    function end(o){
+      if(o.i!==0 && o.i!==r.pts.length-1)return o;
+      for(const next of net.ribs){
+        if(next===r || !spans[next.id])continue;
+        const i=o.i===0?next.pts.length-1:0, p=next.pts[i];
+        if(Math.hypot(p[0]-o.c[0],p[2]-o.c[2])>.01)continue;
+        const q=next.pts[i?i-1:1], l=Math.hypot(q[0]-p[0],q[2]-p[2])*(i?-1:1);
+        const dx=o.dx+(q[0]-p[0])/l,dz=o.dz+(q[2]-p[2])/l,len=Math.hypot(dx,dz);
+        return {...o,rx:-dz/len,rz:dx/len};
+      }
+      return o;
+    }
+    function axes(r,i){
+      const p=r.pts[Math.max(0,i-1)],q=r.pts[i+1],L=Math.hypot(q[0]-p[0],q[2]-p[2]);
+      const dx=(q[0]-p[0])/L,dz=(q[2]-p[2])/L;
+      return {dx,dz,rx:-dz,rz:dx};
+    }
+    const [x,y,z]=a.c, ground=net.land(x,z);
+    if(seats.includes(a.i) && !net.onOther(x,z,ground,r,2,5.4)){
+      box(x,ground-.45,z,y-1.83,.78,.87,a,COL.wall);
+      box(x,y-1.92,z,y-1.16,.93,1.98,a,COL.conc);
+      box(x,y-1.2,z,y-.98,.66,1.69,a,COL.under);
+      // Narrow expansion joint across the exposed fascia.
+      for(const side of [-1,1]){
+        const d=(a.hw+.309)*side;
+        const joint=(l,h)=>hard.v(x+a.rx*d+a.dx*l,y+h,z+a.rz*d+a.dz*l,
+          side*a.rx,0,side*a.rz,l,h,COL.under,.47);
+        hard.q(joint(-.041,-1.09),joint(.041,-1.09),joint(.041,.85),joint(-.041,.85));
+      }
+    }
+    // Join pairs of short panels only inside one chunk. Keep the road samples.
+    if(a.i%2===0 && b.i+1<r.pts.length && inside(b.c[0],b.c[2]))return true;
+    if(a.i%2 && inside(r.pts[a.i-1][0],r.pts[a.i-1][2])){
+      const prev=r.pts[a.i-1];
+      if(Math.max(a.e,prev[1]-T.height(prev[0],prev[2]))>=4.6)
+        a={...a,c:prev,s:r.s[a.i-1],i:a.i-1,...axes(r,a.i-1)};
+    }
+    a=end(a); b=end(b);
+    const v=(o,d,h,n,u,c,light)=>hard.v(o.c[0]+o.rx*d,o.c[1]+h,o.c[2]+o.rz*d,
+      o.rx*n,u,o.rz*n,o.s,h+d,c,light,0,0,0,0);
+    const w=a.hw+.3;
+    for(const side of [-1,1]){
+      const panel=(d,h,D,H,n,u,c,light)=>{
+        const P=(o,t,y)=>v(o,side*t,y,n*side,u,c,light);
+        hard.q(P(a,d,h),P(b,d,h),P(b,D,H),P(a,D,H));
+      };
+      panel(a.hw,-.06,a.hw+.05,.85,-1,0,COL.conc,.74);
+      panel(a.hw+.05,.85,w,.85,0,1,COL.conc,.96);
+      panel(w,.85,w,-.02,1,0,COL.conc,.92);
+      panel(w,-.02,w,-1.1,1,0,COL.wall,.68);
+    }
+    const bottom=(o,d)=>v(o,d,-1.1,0,-1,COL.under,.49);
+    hard.q(bottom(a,-w),bottom(a,w),bottom(b,w),bottom(b,-w));
+    return true;
+  }
   // Close each end of the Moti Mahal service bridge back to the main deck.
   // The two sides of this angled junction leave the road on different rows.
   function serviceJoint(a,b,sg,k,start,station) {
@@ -490,6 +557,7 @@ export function buildChunk(id, net, near, route) {
         return net.onOther(x,z,g,o.r,2.5,1.5)?g-.4:g+.7;
       }, ga=Math.min(cap(a),cap(b)),gb=ga; hard.q(v(a, a.ys[k] - 0.1, 0), v(b, b.ys[k] - 0.1, 0), v(b, gb, 5), v(a, ga, 5)); } return;
     }
+    if(flyover(a,b))return;
     // a wall stops where the road joins or crosses another one
     const free = (o, k, sg) => { const x = o.c[0] + o.rx * (o.hw + 0.3) * sg, z = o.c[2] + o.rz * (o.hw + 0.3) * sg; return !net.onOther(x, z, o.ys[k], r0(a), 0.45, 3.2) && !net.onOther(o.c[0] + o.rx * o.hw * sg, o.c[2] + o.rz * o.hw * sg, o.ys[k], r0(a), 0.1, 3.2); };
     const solid = a.high && Math.max(a.e, b.e) < 4.6, dep = o => (solid ? T.height(o.c[0], o.c[2]) - 0.4 - o.c[1] : -1.1);

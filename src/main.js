@@ -153,7 +153,7 @@ async function start() {
     const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route, rig })]); } catch (e) { console.error(f, e); }
   }
   for (const c of scene.children) if (['street', 'hills'].includes(c.name)) still(c);
-  const packs = ctx.packs = new Packs(ctx, [ctx.materials.city, ctx.materials.road, ctx.materials.hard, material('concrete')]), fixed = () => packs.update([city?.group, ground.group, ctx.metro], camera.position);
+  const packs = ctx.packs = new Packs(ctx, [ctx.materials.city, ctx.materials.road, ctx.materials.hard, ctx.materials.tiled, material('concrete')]), fixed = () => packs.update([city?.group, ground.group, ctx.metro], camera.position);
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
   const fwd = new THREE.Vector3(), eye = new THREE.Vector3(), audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
   // Switching the start from Saddar to the lake jumps beyond the loaded map.
@@ -178,7 +178,7 @@ async function start() {
   let ui = null, last = performance.now();
 
   // the slow change between golden and night: sky, sun or moon, film
-  let lit = -1; const daylight = () => { const f = ctx.time.fade; if (f === lit) return; if ((f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; if (phoneLike && (f === 0 || f === 1)) ctx.sky.keep(f ? 'night' : 'golden'); };
+  let lit = -1; const daylight = () => { const f = ctx.time.fade; ctx.versions.rest(ctx.time); if (!test) ctx.versions.ahead(!!ui?.menu.open); if (f === lit) return; const dark = !f || ctx.versions.dark(); /* the shaders with the lamps */ if (!dark || (f > 0 && !ctx.sky.prepare('night', 1)) || (f < 1 && !ctx.sky.prepare('golden', 1))) { ctx.time.hold(lit); return; } lit = f; ctx.sky.fade(f); ctx.sunRig.fade(f); post.night = f; if (phoneLike && (f === 0 || f === 1)) ctx.sky.keep(f ? 'night' : 'golden'); };
   function frame(dt, moving) {
     ctx.uniforms.time.value += dt; ctx.time.update(dt); daylight(); eyes(ride.pos, dt, q.has('shot')); const s = rig.render(); ui?.update(dt); eye.copy(camera.position); ride.fwd(fwd); if (rig.mode !== 'fp' || ui?.menu.open) fwd.set(camera.matrixWorld.elements[8] * -1, 0, camera.matrixWorld.elements[10] * -1).normalize();
     if (window.__ready) line?.update(ride.pos, o => {

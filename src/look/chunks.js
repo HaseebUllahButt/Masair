@@ -43,16 +43,31 @@ export function patchShaders(light = false) {
       }
     #endif
   #endif`);
+  // The standard material looks at the sun shadow here, as soon as it knows which way the surface looks, and keeps one number. Later
+  // the card would have to hold the whole material during the look, and then it can only do half as many points at a time.
+  ShaderChunk.clearcoat_normal_fragment_begin += /* glsl */`
+  #if ( NUM_DIR_LIGHTS == 2 ) && defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2 && defined( SHADOWMAP_TYPE_PCF )
+    #define SUN_EARLY
+    #ifndef SUN_WANTED
+      #ifdef USE_CLEARCOAT
+        #define SUN_WANTED receiveShadow
+      #else
+        #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0
+      #endif
+    #endif
+    float sunS = 1.0; if ( SUN_WANTED ) sunS = sunShadow(); // a surface that looks away from the sun gets no light from it
+  #endif
+  `;
   const L = ShaderChunk.lights_fragment_begin, i = L.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'), j = L.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
   if (i < 0 || j < 0) throw new Error('three.js light shader changed');
   ShaderChunk.lights_fragment_begin = L.slice(0, i) + /* glsl */`
   #if ( NUM_DIR_LIGHTS == 2 ) && defined( RE_Direct )
     getDirectionalLightInfo( directionalLights[ 0 ], directLight );
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2 && defined( SHADOWMAP_TYPE_PCF )
-      // a surface that looks away from the sun gets no light from it: no look at the shadow then
-      #ifdef USE_CLEARCOAT
-      directLight.color *= ( directLight.visible && receiveShadow ) ? sunShadow() : 1.0;
+      #ifdef SUN_EARLY
+      if ( receiveShadow ) directLight.color *= sunS;
       #else
+      // a surface that looks away from the sun gets no light from it: no look at the shadow then
       directLight.color *= ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? sunShadow() : 1.0;
       #endif
     #endif
@@ -71,7 +86,12 @@ export function patchShaders(light = false) {
   ShaderChunk.lights_pars_begin += /* glsl */`
   #ifndef LAMPS_IN
   #define LAMPS_IN
-  uniform float lamps; uniform sampler2D poolT; uniform vec4 poolBox; uniform vec3 headP, headD, headC;
+  #ifdef DAY
+  const float lamps = 0.0;
+  #else
+  uniform float lamps;
+  #endif
+  uniform sampler2D poolT; uniform vec4 poolBox; uniform vec3 headP, headD, headC;
   vec3 lampLight( vec3 p, vec3 n ) {
     vec2 uv = ( p.xz + n.xz * 2.2 - poolBox.xy ) * poolBox.z, e = abs( uv - 0.5 ); float h = p.y - poolBox.w;
     vec3 c = mix( vec3( 0.34, 0.21, 0.105 ), textureLod( poolT, uv, 0.0 ).rgb, 1.0 - smoothstep( 0.42, 0.495, max( e.x, e.y ) ) );
