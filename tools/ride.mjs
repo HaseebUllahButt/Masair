@@ -2,9 +2,10 @@
 // height, no sharp kinks, never outside the road, and the drawn road really is under the wheels.
 //   node tools/ride.mjs [speed]      then the same ride in the real game: tools/tour.mjs
 import { readFileSync } from 'fs';
+import { readTerrain } from './terrain.mjs';
 const R = new URL('..', import.meta.url).pathname, J = f => JSON.parse(readFileSync(R + 'public/map/' + f));
-const [{ buildRoute }, { Net }, { buildChunk }, { withHeight }, { Ride, autopilot }, { TICK }] = await Promise.all(['src/core/route.js', 'src/core/ground/net.js', 'src/core/ground/build.js', 'src/core/maps.js', 'src/ride/ride.js', 'src/ride/camera.js'].map(f => import(R + f)));
-const b = readFileSync(R + 'public/map/terrain.bin'), t = withHeight(Object.assign(J('terrain.json'), { data: new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }));
+const [{ buildRoute }, { Net }, { buildChunk }, { Ride, autopilot }, { TICK }] = await Promise.all(['src/core/route.js', 'src/core/ground/net.js', 'src/core/ground/build.js', 'src/ride/ride.js', 'src/ride/camera.js'].map(f => import(R + f)));
+const t = readTerrain(R);
 const route = buildRoute(J('route.json')), net = new Net(route, t, J('metro.json')), ids = new Set(J('index.json').chunks), files = new Map(), load = id => { if (!files.has(id)) files.set(id, J(`chunks/${id}.json`)); return files.get(id); };
 // a height map of the drawn asphalt, one chunk at a time
 const built = new Map(); let slow = 0;

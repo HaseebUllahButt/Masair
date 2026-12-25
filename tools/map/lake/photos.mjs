@@ -1,22 +1,28 @@
+// The six places of the comparison sheet: flock /tmp/pindi-gpu.lock node tools/map/lake/photos.mjs --time=golden
 import {open, visit, args} from '../../browser.mjs';
 import {mkdirSync} from 'node:fs';
-const {browser,page,errors}=await open({w:1120,h:630});
-const time=args.time||'golden', folder='shots/lake/'+time;
+const [w,h]=(args.size||'1120x630').split('x').map(Number);
+const {browser,page,errors}=await open({w,h});
+const time=args.time||'golden', folder=(args.out||'shots/lake')+'/'+time;
 mkdirSync(folder,{recursive:true});
 try {
-  await visit(page,'shot=1&clean&dir=south&s=5600&lat=-6.2&q=high&time='+time);
+  await visit(page,'shot=1&clean=1&dir=south&s=4395&lat=-3.4&q='+(args.q||'high')+'&time='+time);
+  // park and west are the views from the two stops
   for(const [name,dir,d,lat] of [
-    ['park','south',5600,-6.2],['west','south',7660,-6.2],['rawal','north',12200,-2],
-    ['woods','north',14700,-2],['bend','north',16050,-2],['hills','north',19400,-2]
-  ]){
-    const stats=await page.evaluate(async ([dir,d,lat])=>{
+    ['park'],['west'],['rawal','north',12200,-2],
+    ['woods','north',14700,-2],['bend','north',16050,-2],['hills','north',19400,-2],
+    ['glimpse','south',7640,-3.4],['bay','south',7770,-3.4]
+  ].filter(p=>!args.at||args.at.split(',').includes(p[0]))){
+    const stats=await page.evaluate(async ([name,dir,d,lat])=>{
       const g=window.__game;
-      g.ride.go(g.route.toLoop(dir,d),lat);g.rig.sync(true);g.traffic?.reset?.();
-      if(!await g.settle(8500))throw Error('loading '+d);
+      g.ctx.lake.visit.stop();
+      if(dir)g.ride.go(g.route.toLoop(dir,d),lat);else g.ctx.lake.visit.go(name,true);
+      g.rig.sync(true);g.traffic?.reset?.();
+      if(!await g.settle(8500))throw Error('loading '+name);
       g.ctx.sunRig.force=2;
-      for(let i=0;i<9;i++)g.frame(.16,false);
+      for(let i=0;i<12;i++){g.frame(.16,false);await new Promise(requestAnimationFrame);}
       return window.__stats;
-    },[dir,d,lat]);
+    },[name,dir,d,lat]);
     console.log(name,JSON.stringify(stats));
     await page.screenshot({path:folder+'/'+name+'.jpg',quality:91});
   }

@@ -4,11 +4,11 @@ import {readFileSync} from 'node:fs'
 import {buildRoute} from '../../src/core/route.js'
 import {Net} from '../../src/core/ground/net.js'
 import {buildChunk} from '../../src/core/ground/build.js'
-import {withHeight} from '../../src/core/maps.js'
+import {readTerrain} from '../terrain.mjs'
 const read=name=>readFileSync(new URL('../../public/map/'+name,import.meta.url))
 const load=name=>JSON.parse(read(name+'.json'))
-const route=buildRoute(load('route')), data=new Float32Array(Uint8Array.from(read('terrain.bin')).buffer)
-const net=new Net(route,withHeight({...load('terrain'),data}),load('metro'))
+const route=buildRoute(load('route'))
+const net=new Net(route,readTerrain(new URL('../../',import.meta.url).pathname),load('metro'))
 const chunks=new Map(load('index').chunks.map(id=>[id,load('chunks/'+id)]))
 for(const [id,c] of chunks)net.addChunk(id,c.roads)
 const panels=new Set(),ids=new Set()

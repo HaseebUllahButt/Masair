@@ -63,6 +63,7 @@ export async function createWater(ctx) {
         if ( night < 1.0 ) { float g = glint( v, S, s, s2, f0 ); col += vec3( 1.0, 0.60, 0.26 ) * ( 1.0 - night ) * 6.5 * g / ( 1.0 + g * 1.4 );
           vec2 tw = texture2D( tWave, p / 1.9 + vec2( 0.11, -0.08 ) * time ).rg - 0.5; col += vec3( 1.0, 0.74, 0.42 ) * ( 1.0 - night ) * 9.0 * smoothstep( 0.20, 0.42, tw.x * 0.8 + tw.y * 0.6 ) * smoothstep( 0.02, 0.5, g ) * seen; }
         if ( night > 0.0 ) { float g = glint( v, M, s, max( s2 * 1.7, 0.0125 ), f1 ); col += vec3( 0.55, 0.70, 1.0 ) * night * 1.15 * g / ( 1.0 + g * 0.75 ); }
+        col += night * vec3( 0.0045, 0.0105, 0.0235 ) * clamp( 0.85 + 7.0 * ( s.x * 0.5 - s.y ), 0.15, 2.2 ) * ( 1.0 - F ); // moonlight in the water itself: never a black hole
         // the edge: a thin moving line of light, then a dark wet strip on the bank
         float lap = sd + 0.35 * sin( time * 0.7 + texture2D( tWave, p / 26.0 ).b * 12.0 ); float line = smoothstep( 0.75, 0.0, abs( lap + 0.35 ) ) * ( 1.0 - smoothstep( 60.0, 200.0, dist ) ); col += light * vec3( 0.20, 0.17, 0.13 ) * line * 0.55;
         float wet = smoothstep( 0.25, 0.75, lap ), alpha = mix( smoothstep( 0.55, -2.6, sd ) * 0.55 + 0.45, 0.42 * smoothstep( 2.5, 0.8, sd ), wet ); alpha = mix( alpha, max( alpha, F * 0.9 ), 1.0 - wet ); col = mix( col, vec3( 0.022, 0.018, 0.012 ) * light, wet );

@@ -1,9 +1,10 @@
 // Checks the built ground of the whole road: nothing solid may stand in the free space above either carriageway.
 //   node tools/clear.mjs         prints each place with its distance along the road
 import { readFileSync } from 'fs';
+import { readTerrain } from './terrain.mjs';
 const R = new URL('..', import.meta.url).pathname, J = f => JSON.parse(readFileSync(R + 'public/map/' + f));
-const [{ buildRoute }, { Net }, { buildChunk }, { withHeight }] = await Promise.all(['src/core/route.js', 'src/core/ground/net.js', 'src/core/ground/build.js', 'src/core/maps.js'].map(f => import(R + f)));
-const b = readFileSync(R + 'public/map/terrain.bin'), t = withHeight(Object.assign(J('terrain.json'), { data: new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) })), route = buildRoute(J('route.json')), net = new Net(route, t, J('metro.json')), ids = new Set(J('index.json').chunks), files = new Map(), load = id => { if (!files.has(id)) files.set(id, J(`chunks/${id}.json`)); return files.get(id); };
+const [{ buildRoute }, { Net }, { buildChunk }] = await Promise.all(['src/core/route.js', 'src/core/ground/net.js', 'src/core/ground/build.js'].map(f => import(R + f)));
+const t = readTerrain(R), route = buildRoute(J('route.json')), net = new Net(route, t, J('metro.json')), ids = new Set(J('index.json').chunks), files = new Map(), load = id => { if (!files.has(id)) files.set(id, J(`chunks/${id}.json`)); return files.get(id); };
 const LINES = [route.north, route.south], FROM = [route.bottom.sb, route.top.sb], TO = [route.top.sa, route.bottom.sa], G = new Map(); for (const [k, P] of LINES.entries()) for (let i = FROM[k]; i < TO[k]; i++) { // only the part that can be ridden
  const c = Math.floor(P.x[i] / 8) + '_' + Math.floor(P.z[i] / 8); (G.get(c) ?? G.set(c, []).get(c)).push([k, i]); }
 function on(x, y, z) { let best = null, bd = 1e9; const a = Math.floor(x / 8), c = Math.floor(z / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = c - 1; j <= c + 1; j++) for (const [k, s] of G.get(i + '_' + j) ?? []) { const P = LINES[k], d = (P.x[s] - x) ** 2 + (P.z[s] - z) ** 2; if (d < bd) { bd = d; best = [k, s]; } } if (!best) return null; const p = LINES[best[0]].at(best[1]), lat = (x - p.x) * p.rx + (z - p.z) * p.rz, h = y - p.y; if (Math.abs((x - p.x) * p.dx + (z - p.z) * p.dz) > 1.2) return null; /* past the ridden end */ return Math.abs(lat) < p.w / 2 - 0.12 && h > 0.12 && h < 3 ? { side: best[0] ? 'south' : 'north', s: best[1], lat, h } : null; }

@@ -1,11 +1,12 @@
 // Random falls against the real built road without a browser: nothing may go below the ground or through a wall.
 //   node tools/crash_fuzz.mjs [--n=60] [--seed=1]      run several seeds side by side
 import { readFileSync } from 'fs';
+import { readTerrain } from './terrain.mjs';
 import * as THREE from 'three';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('='))), R = new URL('..', import.meta.url).pathname, J = f => JSON.parse(readFileSync(R + 'public/map/' + f));
 globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: (t, k) => t[k] ?? (() => ({ addColorStop() {} })), set: (t, k, v) => ((t[k] = v), true) }) }) };
-const [{ buildRoute }, { Net }, { buildChunk }, { withHeight }, { World, crosses }, { makeFall, seat }, { buildHeroBike }] = await Promise.all(['src/core/route.js', 'src/core/ground/net.js', 'src/core/ground/build.js', 'src/core/maps.js', 'src/ride/solids.js', 'src/ride/rider_body.js', 'src/models/hero.js'].map(f => import(R + f)));
-const b = readFileSync(R + 'public/map/terrain.bin'), terrain = withHeight(Object.assign(J('terrain.json'), { data: new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) })), route = buildRoute(J('route.json')), net = new Net(route, terrain, J('metro.json')), ids = new Set(J('index.json').chunks), chunks = new Map(), L = route.loop;
+const [{ buildRoute }, { Net }, { buildChunk }, { World, crosses }, { makeFall, seat }, { buildHeroBike }] = await Promise.all(['src/core/route.js', 'src/core/ground/net.js', 'src/core/ground/build.js', 'src/ride/solids.js', 'src/ride/rider_body.js', 'src/models/hero.js'].map(f => import(R + f)));
+const terrain = readTerrain(R), route = buildRoute(J('route.json')), net = new Net(route, terrain, J('metro.json')), ids = new Set(J('index.json').chunks), chunks = new Map(), L = route.loop;
 const load = m => { if (!chunks.has(m)) { const c = J(`chunks/${m}.json`); net.addChunk(m, c.roads); chunks.set(m, c); } return chunks.get(m); };
 let seed = +(arg.seed ?? 1) * 7919; const rnd = (a = 0, z = 1) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return a + seed / 4294967296 * (z - a); };
 const scene = new THREE.Scene(), world = new World({ scene, terrain }, L), built = new Set(), sim = makeFall(world, buildHeroBike()), p = {}, V = (x, y, z) => new THREE.Vector3(x, y, z); let bad = 0, ticks = 0, ms = 0, worst = 0, longest = 0, deepest = 0;

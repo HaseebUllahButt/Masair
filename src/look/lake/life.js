@@ -93,7 +93,7 @@ export function createLife(ctx, group, stops, gauge, glow, height) {
   return { boats, lamps, mist, flock, fly, arrive(t) { flock.material.uniforms.from.value = t; }, // the egrets come by soon after the rider sits down
     update(t, stop, px) {
       for (const b of boats) { b.userData.list.forEach((o, n) => { const w = o.free ? 1 : .07, k = t * .55 + o.s; m4.compose(v.set(o.x + Math.sin(t * .05 + o.s) * w * 1.6, LEVEL + .02 + Math.sin(k) * .018, o.z + Math.cos(t * .043 + o.s * 2) * w * 1.4), q.setFromEuler(e.set(Math.sin(k * 1.3) * .022, -(o.a - Math.PI / 2) + Math.sin(t * .06 + o.s) * .10 * w, Math.sin(k * .8 + 1) * .010)), one); b.setMatrixAt(n, m4); }); b.instanceMatrix.needsUpdate = true; }
-      lamps.visible = shine.visible = ctx.time.lamps > .003; lamps.material.uniforms.px.value = fly.material.uniforms.px.value = px;
+      lamps.visible = ctx.time.lamps > .003; shine.visible = lamps.visible && ctx.camera.position.y > LEVEL + .5; /* the road at Rawal Chowk lies below the lake */ lamps.material.uniforms.px.value = fly.material.uniforms.px.value = px;
       const h = flock.material.uniforms; if (stop) { h.home.value.set(stop.ex + stop.lx * 95, LEVEL, stop.ez + stop.lz * 95); h.way.value.set(-stop.lz * .94 + stop.lx * .3, stop.lx * .94 + stop.lz * .3).normalize(); }
       flock.visible = !!stop && ctx.time.fade < .6; fly.visible = !!stop;
     } };
