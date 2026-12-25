@@ -37,11 +37,12 @@ function treeShape(masses, trunk, seed, spire) {
   for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283, b = (i + 1) / 4 * 6.283, [r, h] = trunk, A = [Math.cos(a) * r, -1.5, Math.sin(a) * r], B = [Math.cos(b) * r, -1.5, Math.sin(b) * r], C = [Math.cos(b) * r * .6, h, Math.sin(b) * r * .6], D = [Math.cos(a) * r * .6, h, Math.sin(a) * r * .6]; for (const q of [[A, D, C], [A, C, B]]) { for (const v of q) { p.push(...v); c.push(-1, -1, -1); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('shade', new THREE.Float32BufferAttribute(c.filter((_, i) => i % 3 === 0), 1)); g.computeVertexNormals(); return g;
 }
-const SHAPES = [
-  treeShape([[-1.7, 4.6, .3, 2.1, 1.7, 2.0], [1.7, 5.0, -.4, 2.1, 1.8, 2.0], [.1, 6.5, .2, 2.4, 1.9, 2.3], [.3, 4.2, 1.7, 1.8, 1.3, 1.6]], [.3, 4], 3),
-  treeShape([[-.7, 6.2, .3, 1.5, 2.0, 1.5], [.8, 8.0, -.3, 1.5, 2.1, 1.4], [-.1, 10.0, .1, 1.2, 1.9, 1.2]], [.25, 7], 5),
-  treeShape([], [.2, 2], 7, 9.5),
-  treeShape([[0, 1.1, 0, 1.7, 1.2, 1.5], [1.6, .9, .7, 1.2, .95, 1.1]], [.05, .3], 9),
+// each kind twice: as seen from near, and one lump for the far bank
+const SHAPES = () => [
+  [treeShape([[-1.7, 4.6, .3, 2.1, 1.7, 2.0], [1.7, 5.0, -.4, 2.1, 1.8, 2.0], [.1, 6.5, .2, 2.4, 1.9, 2.3], [.3, 4.2, 1.7, 1.8, 1.3, 1.6]], [.3, 4], 3), treeShape([[0, 5.3, 0, 3.4, 2.9, 3.2]], [.3, 4], 4)],
+  [treeShape([[-.7, 6.2, .3, 1.5, 2.0, 1.5], [.8, 8.0, -.3, 1.5, 2.1, 1.4], [-.1, 10.0, .1, 1.2, 1.9, 1.2]], [.25, 7], 5), treeShape([[0, 8, 0, 1.7, 3.9, 1.6]], [.25, 7], 6)],
+  [treeShape([], [.2, 2], 7, 9.5), treeShape([[0, 4.2, 0, 1.6, 5.4, 1.6]], [.2, 2], 8)],
+  [treeShape([[0, 1.1, 0, 1.7, 1.2, 1.5], [1.6, .9, .7, 1.2, .95, 1.1]], [.05, .3], 9), treeShape([[.5, 1.0, .3, 2.1, 1.2, 1.7]], [.05, .3], 10)],
 ];
 export function woodMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, metalness: 0, flatShading: false }); m.name = 'woods';
@@ -60,8 +61,8 @@ export function woodMaterial() {
 
 /** free(x, z) = nothing else claims this spot. Every tree is [shape, x, y, z, size, turn, tone] */
 export function createWoods(ctx, group, gauge, free) {
-  const T = ctx.terrain, R = rnd(816), cells = new Map(), S = 640; let n = 0;
-  const put = (k, x, z, s) => { const y = T.height(x, z); if (y < LEVEL + .25) return; const id = Math.floor(x / S) + '_' + Math.floor(z / S); (cells.get(id) ?? cells.set(id, []).get(id)).push([k, x, y - .15, z, s, R() * 6.283, R()]); n++; };
+  const T = ctx.terrain, R = rnd(816), list = [];
+  const put = (k, x, z, s) => { const y = T.height(x, z); if (y >= LEVEL + .25) list.push([k, x, y - .15, z, s, R() * 6.283, R()]); };
   // denser in some places than in others: groves, open meadows between them
   for (let x = BOX[0] - 260; x < BOX[0] + BOX[2] + 500; x += 13) for (let z = BOX[1] - 200; z < BOX[1] + BOX[2] + 160; z += 13) {
     const a = x + (R() - .5) * 11, b = z + (R() - .5) * 11, sd = gauge(a, b); if (sd < 4) continue; const near = sd < 31.5, grove = value(a / 95, b / 95) * .65 + value(a / 38 + 5, b / 38) * .35;
@@ -69,7 +70,14 @@ export function createWoods(ctx, group, gauge, free) {
     const kind = value(a / 60 + 31, b / 60), r = R(); put(sd < 7.5 || r < .16 ? 3 : kind > .62 ? (r < .75 ? 1 : 0) : kind < .3 ? (r < .5 ? 2 : 0) : r < .8 ? 0 : 1, a, b, .95 + R() * .85);
   }
   for (let x = 4280; x < 4346; x += 6.5) for (let z = -11265; z < -11025; z += 6.5) { const a = x + (R() - .5) * 5, b = z + (R() - .5) * 5, sd = gauge(a, b); if (sd < 1.6) continue; const r = R(); put(sd < 4 ? 3 : r < .22 ? 2 : r < .40 ? 1 : 0, a, b, 1.0 + R() * .75); } // the narrow point north of the west stop is all wood
-  const mat = woodMaterial(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3(), c = new THREE.Color(), all = [];
-  for (const list of cells.values()) SHAPES.forEach((g, k) => { const L = list.filter(t => t[0] === k); if (!L.length) return; const m = new THREE.InstancedMesh(g, mat, L.length); L.forEach((t, i) => { m.setMatrixAt(i, m4.compose(v.set(t[1], t[2], t[3]), q.setFromEuler(e.set(0, t[5], 0)), s3.set(t[4], t[4] * (.88 + t[6] * .3), t[4]))); const h = t[6]; c.setRGB(.095 + .085 * h, .165 + .06 * h, .050 + .02 * (1 - h)); if (k === 1) c.setRGB(.125 + .06 * h, .170 + .05 * h, .085); if (k === 2) c.setRGB(.050 + .03 * h, .115 + .04 * h, .045); m.setColorAt(i, c); }); m.computeBoundingSphere(); m.name = 'woods'; m.userData.background = true; m.castShadow = false; m.receiveShadow = false; m.layers.enable(MIRROR); m.userData.list = L; group.add(m); all.push(m); });
-  return { meshes: all, count: n, shared };
+  const mat = woodMaterial(), n = list.length, kinds = SHAPES(), sets = kinds.map((g, k) => g.map((geo, far) => { const m = new THREE.InstancedMesh(geo, mat, list.filter(t => t[0] === k).length); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 3), 3); m.count = 0; m.name = 'woods'; m.userData.background = true; m.castShadow = m.receiveShadow = false; m.frustumCulled = false; m.layers.enable(MIRROR); group.add(m); return m; }));
+  const M = new Float32Array(n * 16), C = new Float32Array(n * 3); list.forEach((t, i) => { const [k, x, y, z, s, a, h] = t, c = Math.cos(a) * s, q = Math.sin(a) * s, o = i * 16; M[o] = c; M[o + 2] = -q; M[o + 5] = s * (.88 + h * .3); M[o + 8] = q; M[o + 10] = c; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1; C.set(k === 1 ? [.125 + .06 * h, .170 + .05 * h, .085] : k === 2 ? [.050 + .03 * h, .115 + .04 * h, .045] : [.095 + .085 * h, .165 + .06 * h, .050 + .02 * (1 - h)], i * 3); });
+  const at = new THREE.Vector3(1e9, 0, 0), look = new THREE.Vector3(), near = [240, 330, 420, 600][ctx.quality.level];
+  return { sets, list, count: n,
+    /** only what stands in the wide field of view is handed to the graphics card, far trees as one lump each */
+    update(p, dir) {
+      if (at.distanceToSquared(p) < 900 && look.dot(dir) > .985) return; at.copy(p); look.copy(dir); const used = sets.map(() => [0, 0]);
+      for (let i = 0; i < n; i++) { const t = list[i], dx = t[1] - p.x, dz = t[3] - p.z, d = Math.sqrt(dx * dx + dz * dz), f = dx * dir.x + dz * dir.z; if (d > 60 && f < d * .42 || d > 2500 || t[0] === 3 && d > 900) continue; const l = d < near ? 0 : 1, m = sets[t[0]][l], j = used[t[0]][l]++; m.instanceMatrix.array.set(M.subarray(i * 16, i * 16 + 16), j * 16); m.instanceColor.array.set(C.subarray(i * 3, i * 3 + 3), j * 3); }
+      sets.forEach((s, k) => s.forEach((m, l) => { const c = m.count = used[k][l]; m.visible = c > 0; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, c * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, c * 3); m.instanceColor.needsUpdate = true; }));
+    } };
 }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { placeStops, inGlimpse, BOXES, LEVEL } from './lake/plan.js';
 import { createWater, MIRROR } from './lake/water.js';
 import { shoreGauge, createFarLand, createWoods } from './lake/shore.js';
-import { Plants, bankPlants } from './lake/plants.js';
+import { Plants, bankPlants, shorePlants } from './lake/plants.js';
 import { createStop } from './lake/stops.js';
 import { createLife, BOATS } from './lake/life.js';
 import { createVisit } from './lake/visit.js';
@@ -21,6 +21,7 @@ export async function createLake(ctx, { ride, route, rig, ground }) {
   const inBox = (s, x, z, gap) => { const [u, v] = s.to(x, z), w = s.wall; if (u > w.from - gap && u < w.to + gap && v > -w.deep - gap && v < gap) return true; return BOXES[s.id].some(b => u > b[1] - gap && u < b[2] + gap && v > b[3] - gap && v < b[4] + gap) || BOATS.some(b => b[0] === s.id && Math.hypot(b[1] - u, b[2] - v) < 2.9 + gap); };
   const woods = createWoods(ctx, group, gauge, (x, z) => offLanes(x, z, 4.6) && !stops.some(s => { const d = Math.hypot(s.ex - x, s.ez - z); return d < 285 && !(s.id === 'west' && x > 4270 && z < -10990 && x < 4345); }) && !inGlimpse(route, x, z) && wild(x, z));
   const plants = new Plants(ctx, group), glow = [], built = stops.map((s, i) => { const o = createStop(ctx, s, group, ctx.city?.trees.mat ?? ctx.materials.city); glow.push(...o.glow); plants.set('bank ' + s.id, bankPlants(s, gauge, (x, z) => T.height(x, z), (x, z) => !inBox(s, x, z, .35) && offLanes(x, z, .5), 41 + i * 7)); return o; });
+  shorePlants((n, a) => plants.set(n, a), [4125, -11300, 4470, -10540], gauge, (x, z) => T.height(x, z), (x, z) => !stops.some(s => inBox(s, x, z, .4) || Math.hypot(s.ex - x, s.ez - z) < 44) && offLanes(x, z, 1));
   const life = createLife(ctx, group, stops, gauge, glow, (x, z) => T.height(x, z));
   const surface = (x, z, y) => y + .055, visit = createVisit(ctx, { ride, route, rig, stops, surface }), look = new THREE.Vector3(); void ground;
   const api = { group, water, woods, stops, gauge, visit, plants, life, built,
@@ -28,7 +29,7 @@ export async function createLake(ctx, { ride, route, rig, ground }) {
       const { x, z } = ride.pos, cam = ctx.camera; group.visible = z < -8550 && x < 8620; visit.look(dt, playing && !window.__game?.menu?.open); if (ctx.city) ctx.city.look = null; if (!group.visible) return;
       visit.camera(cam, dt, ctx.uniforms.time.value); look.set(0, 0, -1).applyQuaternion(cam.quaternion); look.y = 0; look.normalize(); const s = visit.at, near = stops.find(o => Math.hypot(o.ex - x, o.ez - z) < 420);
       if (s && ctx.city) ctx.city.look = look; built.forEach((o, i) => { o.root.visible = Math.hypot(stops[i].ex - x, stops[i].ez - z) < 900; });
-      plants.update(s ? cam.position : ride.pos, look); life.update(ctx.uniforms.time.value, near, ctx.post.h * .5 * cam.projectionMatrix.elements[5]);
+      plants.update(s ? cam.position : ride.pos, look); woods.update(cam.position, look); life.update(ctx.uniforms.time.value, near, ctx.post.h * .5 * cam.projectionMatrix.elements[5]);
       const d = gauge(x, z) < 31 || s ? 1 : 3; water.reflect(cam, 1, d); } };
   ctx.lake = api; void LEVEL; return api;
 }

@@ -7,7 +7,7 @@ import { split, fit, metroSpaces } from './plots.js';
 import { prep } from './building.js';
 import { ROUTE, SIDE } from './roads.js';
 import { findLandmarks } from './places.js';
-import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT } from '../look/lake/plan.js';
+import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS } from '../look/lake/plan.js';
 
 export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem', 'banyan'];
 // at size 1: trunk radius, crown radius, height where the crown starts, full height
@@ -149,7 +149,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     for (let s = 12; s < Q.length - 12; s += 6) { const q = spot(s, 5), w = free(s), e = [spot(s, O[0]), spot(s, (O[0] + O[1]) / 2), spot(s, O[1])]; if (q.flat && w > 13.5 && e.every(p => (net.near(p.x, p.z)?.e ?? 9) > .6 && Math.abs(land(p.x, p.z) - q.y) < .9)) row.push(s); else close(); } close(); }
 
   // ---- trees
-  const tree = (sp, x, z, size, seed) => { if ((z < -10000 && z > -13200 && x > 4000 && x < 7400 && land(x,z)<27.75) || clearView(x,z) || inGlimpse(route, x, z) || views.some(v => inside(v, x, z))) return null;
+  const tree = (sp, x, z, size, seed, sure) => { if (!sure && ((z < -10000 && z > -13200 && x > 4000 && x < 7400 && land(x,z)<27.75) || clearView(x,z) || inGlimpse(route, x, z) || views.some(v => inside(v, x, z)))) return null;
     // The ground worker puts planters, lamps and fencing in this strip.
     const [a,b]=net.route.map(l=>net.near(x,z,r=>r===l));
     if(a?.side>0 && b?.side>0 && a.e+b.e<14)return null;
@@ -171,6 +171,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     }
   }
   // groves on the bank round the two stops, with room between them for grass and for the view
+  for (const s of lakeStops) ACCENTS[s.id].forEach(([sp, u, v, size], i) => { const [x, z] = s.at(u, v); if (!tree(sp, x, z, size, 'accent' + s.id + i, true)) console.error('lake stop: no room for tree', s.id, i); });
   for (const s of lakeStops) for (let i = 0; i < 1500; i++) { const R = dice('grove' + s.id + i), a = R() * 6.283, d = 26 + Math.sqrt(R()) * 250, x = s.ex + Math.cos(a) * d, z = s.ez + Math.sin(a) * d, h = land(x, z); if (h < LEVEL + .55 || Math.sin(x * .045) + Math.sin(z * .038 + 1) + R() * 1.2 < .35) continue; tree(R.of([0, 0, 5, 2, 1, 5, 3]), x, z, R.in(.85, 1.45), 'grove' + s.id + i); }
 
   // ---- in front of the shops, in the shop's own frame: d is measured from the wall
@@ -211,5 +212,12 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   // ---- greenery wherever the map leaves an open patch, and in the parks
   const areas = data.flatMap(d => d.d.areas).filter(a => a.poly && /park|garden|grass|cemet|wood|forest/.test(a.kind)), want = new Set(); for (const { Q } of sides) for (let s = 0; s < Q.length; s += 20) { const p = Q.at(s, {}); for (const o of [-60, 0, 60]) want.add(Math.floor((p.x + p.rx * o) / CELL) + '_' + Math.floor((p.z + p.rz * o) / CELL)); }
   for (const id of want) { const [ci, cj] = id.split('_').map(Number); for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const R = dice(`g${id}_${i}_${j}`), x = (ci * CELL) + (i + R() * .9) * CELL / 5, z = (cj * CELL) + (j + R() * .9) * CELL / 5, park = areas.some(a => inside(a.poly, x, z)); if (!R.is(z < -8400 ? .76 : park ? .6 : .26)) continue; const q = net.near(x, z); if (q && q.e < 3) continue; tree(R.of(park ? [0, 0, 2, 5, 3, 1, 6] : [0, 5, 2, 1, 5]), x, z, R.in(.8, 1.2), id + i + j); } }
+  // ---- the verges along the lake road: tufts, silver grass, wild flowers and fallen leaves, thick by the path and
+  // thinner under the trees. Each has looked for a free spot. [kind, x, y, z, size, turn, tone], drawn by look/lake/plants.js
+  const wave = (x, z) => Math.sin(x * .13 + z * .05) + Math.sin(z * .17 - x * .04 + 2) + Math.sin((x + z) * .061);
+  for (const { Q, spot, tag } of sides) for (let s = 6; s < Q.length - 6; s += .24) {
+    const p = Q.at(s); if (p.z > -8450) continue; const R = dice(tag + 'verge' + Math.round(s * 100)), o = 3.75 + Math.pow(R(), 2.1) * 19, q = spot(s + R() * .6, o), x = q.x, z = q.z, y = land(x, z); if (y < LEVEL + .45) continue;
+    const n = net.near(x, z); if (n && n.e < (n.r.route ? 3.55 : .5) || claims.at(x, z, c => c.y0 < y + .4 && c.y1 > y && !/crown|wire/.test(c.tag))) continue; if (Math.abs(net.terrain.height(x, z) - y) > 1.2) continue;
+    const w = wave(x, z), k = R(), shade = !!claims.at(x, z, c => c.tag === 'crown'), kind = shade && k < .42 ? 4 : w > 1.15 && k < .62 ? 3 : w < -1.3 && k < .30 && o > 5 ? 1 : k > .93 ? 3 : 2; const c = cell(x, z); (c.verge ??= []).push(kind, x, y - .02, z, (kind === 2 ? .85 : .8) + R() * .75, R() * 6.283, R()); }
   return { claims, cells, walks, wires, plots, landmarks, dropped, homeless: homeless.length };
 }

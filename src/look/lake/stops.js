@@ -35,7 +35,7 @@ function bench(F, u0, u1, d) {
 function lampPost(F, u, d) {
   F.tube(u, d, 0, .3, .12, .10, 8, IRON, true, .7); F.tube(u, d, .3, 2.85, .05, .038, 7, IRON, false); F.box(u - .13, u + .13, 2.85, 2.9, d - .13, d + .13, IRON, ''); for (let i = 0; i < 1; i++) F.box(u - .1, u + .1, 2.9, 3.2, d - .1, d + .1, m(L.PLASTER, 0xffe2b0, atNight(1, 2)), 'u'); F.box(u - .16, u + .16, 3.2, 3.26, d - .16, d + .16, IRON, '');
 }
-function planter(F, u, d, r = .98) { for (const [a, b, c, e] of [[-r, r, -r, -r + .2], [-r, r, r - .2, r], [-r, -r + .2, -r + .2, r - .2], [r - .2, r, -r + .2, r - .2]]) F.box(u + a, u + b, 0, .42, d + c, d + e, STONE, 'u', 1, .7); F.m.face([F.at(u - r, .34, d + r), F.at(u + r, .34, d + r), F.at(u + r, .34, d - r), F.at(u - r, .34, d - r)], [[0, 0], [1, 0], [1, 1], [0, 1]], 0x5a4634, .8, L.CONCRETE); }
+function planter(F, u, d, r = .98) { for (const [a, b, c, e] of [[-r, r, -r, -r + .2], [-r, r, r - .2, r], [-r, -r + .2, -r + .2, r - .2], [r - .2, r, -r + .2, r - .2]]) F.box(u + a, u + b, 0, .42, d + c, d + e, STONE, 'u', 1, .7); F.m.face([F.at(u - r, .34, d + r), F.at(u + r, .34, d + r), F.at(u + r, .34, d - r), F.at(u - r, .34, d - r)], [[0, 0], [1, 0], [1, 1], [0, 1]], 0x4a3626, .8, L.CLOTH); }
 
 function jetty(F, R) {
   for (let i = 0; i < 4; i++) F.box(9.05, 10.95, -.24 * (i + 1) - .06, -.24 * (i + 1) + .0, -.02 + i * .3, .32 + i * .3, CAP, '', 1, .8);
@@ -85,7 +85,7 @@ export function createStop(ctx, s, group, trees) {
   if (west) { rails(F, P, [9, 11]); bench(F, 4.1, 6.0, -1.98); chaiStall(F.sub(13.5, 0, -4.05, 1.72), dice('lakechai')); lampPost(F, 17.8, -1.3); jetty(F, R); for (const u of [6.85, 7.4, 7.95]) pot(F, u, 0, -.95, R); F.tube(16.65, -6.75, 0, .9, .2, .23, 9, m(L.METAL, 0x2f6a4c), true);
     M.hush(() => { let a = [9.0, 3.5, -4.0]; for (const b of [[11.0, 2.9, -3.4], [13.0, 2.75, -2.6], [15.2, 2.9, -2.0], [17.8, 3.2, -1.3]]) { bar(M, a, b, .012, m(L.METAL, 0x2a2420), 1); for (const t of [.25, .6, .92]) { const x = a.map((v, i) => v + (b[i] - v) * t); F.box(x[0] - .045, x[0] + .045, x[1] - .14, x[1] - .03, x[2] - .045, x[2] + .045, m(L.PLASTER, 0xffd58a, atNight(1, (t * 10 | 0) % 3)), ''); glow.push([x[0], x[1] - .08, x[2], .16, 1]); } a = b; } });
     glow.push([17.8, 3.05, -1.3, .8, 1], [12.55, 1.07, 17.2, .7, 1], [13.6, 2.0, -3.9, .9, 1.3]);
-  } else { balustrade(F, P); bench(F, -6.0, -4.1, -1.98); bench(F, 5.0, 6.9, -1.98); lampPost(F, -11.9, -1.4); lampPost(F, 8.2, -1.4); pavilion(F, -44, 9.6, -3.2); for (let i = 0; i < 5; i++) pot(F, -8.6 + i * .38, 0, -.98, R); glow.push([-11.9, 3.05, -1.4, .8, 1], [8.2, 3.05, -1.4, .8, 1], [-44, 2.4, 9.6, 1.1, 1.4]); }
+  } else { balustrade(F, P); bench(F, -6.0, -4.1, -1.98); bench(F, 5.0, 6.9, -1.98); lampPost(F, -11.9, -1.4); lampPost(F, 8.2, -1.4); pavilion(F, -44, 9.6, -3.2); glow.push([-11.9, 3.05, -1.4, .8, 1], [8.2, 3.05, -1.4, .8, 1], [-44, 2.4, 9.6, 1.1, 1.4]); }
   const root = new THREE.Group(); root.name = 'stop ' + s.id; root.position.set(s.wall.x, s.top, s.wall.z); root.rotation.y = Math.atan2(-s.fz, s.fx); group.add(root);
   const g = M.done(0, 0, 0), lights = M.lights; const body = new THREE.Mesh(toGeometry(g), ctx.materials.city); body.name = 'stop'; const { cast } = g; body.onBeforeShadow = () => body.geometry.setDrawRange(0, cast); body.onAfterShadow = () => body.geometry.setDrawRange(0, Infinity);
   const N = new Mesh(24000); bigTree(N, west ? 1 : -1, dice('laketree' + s.id)); const tree = new THREE.Mesh(toGeometry(N.done(0, 0, 0)), trees); tree.name = 'old tree'; tree.position.set(T[0], 0, T[1]);

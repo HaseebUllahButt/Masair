@@ -47,7 +47,7 @@ export async function createWater(ctx) {
         float seen = 1.0 - smoothstep( 20.0, 320.0, dist ), s2 = wind * wind * mix( 0.0088, 0.0030, seen ) + 0.0008;
         float cosv = max( - v.y, 0.0 ), F = 0.02 + 0.98 * pow( 1.0 - max( dot( normalize( vec3( - s.x, 1.0, - s.y ) ), - v ), 0.0 ), 5.0 ); F = mix( F, F * 0.82, wind );
         // the mirrored view, tilted by the wave under the eye
-        vec2 dir = normalize( v.xz ); float along = dot( s, dir ), across = dot( s, vec2( - dir.y, dir.x ) ), e = asin( cosv ), up = abs( e + 2.0 * along ), side = - 2.0 * across * ( up + 0.02 );
+        vec2 dir = normalize( v.xz ); float along = dot( s, dir ), across = dot( s, vec2( - dir.y, dir.x ) ), e = asin( cosv ), up = abs( e + 2.0 * along ) + sqrt( s2 ) * 1.25 * smoothstep( 15.0, 160.0, dist ), side = - 2.0 * across * ( up + 0.02 ); // from far away only the wave faces that lean towards the eye are seen, so the water mirrors a higher, bluer sky
         float ca = cos( side ), sa = sin( side ); vec2 d2 = mat2( ca, sa, - sa, ca ) * dir; vec3 r = vec3( d2.x * cos( up ), sin( up ), d2.y * cos( up ) ), ref = skyAt( r );
         if ( mirror > 0.0 ) { vec4 q = mirrorM * vec4( W, 1.0 ); vec2 uv = q.xy / q.w, off = vec2( side / fov.y, ( up - e ) / fov.x ), blur = vec2( 0.0, sqrt( s2 ) * 1.5 / fov.x );
           float lod = clamp( log2( 1.0 + blur.y * 90.0 ), 0.0, 3.2 ), j = ( texture2D( tWave, p / 2.1 + time * 0.05 ).b - 0.5 ) * 0.9; vec3 m = vec3( 0.0 ); vec2 lo = vec2( 0.002 ), hi = vec2( 0.998 );
@@ -64,7 +64,7 @@ export async function createWater(ctx) {
         // the edge: a thin moving line of light, then a dark wet strip on the bank
         float lap = sd + 0.35 * sin( time * 0.7 + texture2D( tWave, p / 26.0 ).b * 12.0 ); float line = smoothstep( 0.75, 0.0, abs( lap + 0.35 ) ) * ( 1.0 - smoothstep( 60.0, 200.0, dist ) ); col += light * vec3( 0.20, 0.17, 0.13 ) * line * 0.55;
         float wet = smoothstep( 0.25, 0.75, lap ), alpha = mix( smoothstep( 0.55, -2.6, sd ) * 0.55 + 0.45, 0.42 * smoothstep( 2.5, 0.8, sd ), wet ); alpha = mix( alpha, max( alpha, F * 0.9 ), 1.0 - wet ); col = mix( col, vec3( 0.022, 0.018, 0.012 ) * light, wet );
-        float hz = 1.0 - exp( - pow( dist * ${P.fogDensity.toFixed(6)}, ${P.fogPower.toFixed(3)} ) ); col = mix( col, hazeColor( normalize( vec3( v.x, 0.0, v.z ) ) ), hz * 0.72 );
+        float hz = 1.0 - exp( - pow( dist * ${P.fogDensity.toFixed(6)}, ${P.fogPower.toFixed(3)} ) ); col = mix( col, hazeColor( normalize( vec3( v.x, 0.0, v.z ) ) ), hz * 0.55 );
         gl_FragColor = vec4( col, alpha ); }` });
   const [bx, bz, bs] = BOX, sheet = new THREE.Mesh(new THREE.PlaneGeometry(bs, bs, 24, 24).rotateX(-Math.PI / 2).translate(bx + bs / 2, LEVEL, bz + bs / 2), mat);
   sheet.name = 'water'; sheet.frustumCulled = false; sheet.userData.background = true; sheet.renderOrder = 5; scene.updateMatrixWorld();

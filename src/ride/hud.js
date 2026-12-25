@@ -16,6 +16,6 @@ export function createHud(ctx, ride) {
     /** a name for as long as it is wanted */
     name(a, c, sec) { b.textContent = a; u.textContent = c; el.classList.add('on'); left = sec; wait = sec; now = null; },
     hide() { el.classList.remove('on'); left = 0; wait = 6; },
-    fade(f) { if (fading) return; act = f; fading = 1e-4; },
+    fade(f) { if (fading) return false; act = f; fading = 1e-4; },
   };
 }

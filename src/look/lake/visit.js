@@ -1,7 +1,7 @@
 // A stop at the lake. Slow down in the lay-by: the bike rolls down the small lane by itself, stands, and the view
 // settles over the water. Any key rides on.
 import * as THREE from 'three';
-const ease = t => { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); }, DOWN = 7.2, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+const ease = t => { t = Math.min(1, Math.max(0, t)); return t * t * t * (t * (t * 6 - 15) + 10); }, DOWN = 8.8, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
 class Track {
   constructor(p) { this.p = p; this.s = [0]; for (let i = 1; i < p.length; i++) this.s.push(this.s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2])); this.len = this.s[this.s.length - 1]; }
