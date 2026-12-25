@@ -8,6 +8,7 @@ import { buildRoute } from './core/route.js';
 import { createGround } from './core/chunks.js';
 import { still } from './core/still.js';
 import { Packs } from './core/pack.js';
+import { ownDepth } from './core/kinds.js';
 import { material } from './models/kit.js';
 import { Pace, Gauge, isPhone, pulse } from './core/quality.js';
 import { loadCity, loadModels, loadMetro } from './core/optional.js';
@@ -74,7 +75,7 @@ async function start() {
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
   ctx.models = modelsMod?.MODELS ?? null;
   const cityJob = cityMod?.createCity?.(ctx).catch(e => { window.rideLoad.fail(); console.error('city', e.stack ?? e); });
-  const bike = buildBike(ctx); scene.add(bike.root);
+  const bike = buildBike(ctx); scene.add(bike.root); bike.root.traverse(o => { if (o.isSkinnedMesh) ownDepth(o); });
   const ix = await index, S = ix.chunkSize;
   const first = ix.chunks.map(id => {
     const [i,j] = id.split('_').map(Number);
