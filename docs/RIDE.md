@@ -50,7 +50,7 @@ The bike is a Honda CD 70: 72 cc, four gears, about 90 kg with fuel. `handling.j
 - Both wheels read the road under them: patches, joints of bridges, rough edges. The springs, the bar, the view and the sound follow. Nothing shakes at random.
 - One curve for thumbs, tilt, keys and gamepad: a small dead zone, fine near the middle, quick to let go. Keys grow over a quarter of a second.
 - The head stays nearly level and the bike leans under it: a sixth of the lean, 5 degrees at most. The eye moves 6 cm to the side at most, and looks at most 5 degrees into the turn, all without overshoot. From the saddle the bike is drawn tipping round a line just below the bars, so the hands stay under the eye.
-- `rig.glance(x, y)` turns the head: 100 degrees to each side, 15 up or down, in a quarter of a second. The bike keeps its line. It works in the saddle view only.
+- `rig.glance(x, y)` turns the head: 100 degrees to each side, 15 up or down, starting softly and arriving softly: half of the way after 0.25 s, 90 percent after 0.54 s, and 90 percent of the way back after 0.66 s. A tap of 0.1 s looks about 30 degrees to the side. The one head turn seen in Cafe Racer videos (to the road, at the start of a ride) has half after 0.24 s and 90 percent after 0.70 s. The bike keeps its line. It works in the saddle view only.
 - The neck gives way a little to pull, brake and joints. `pindi-motion` = `less` in the page memory, or the setting of the phone, makes it calmer. `pindi-buzz` = `off` stops the vibration of a phone.
 - Hidden help: a soft pull along the road only with a still hand, a little brake before a hard hit at low speed, a little room at the kerb. It never works against the hand.
 - Cars go past the bike. Motorbikes and rickshaws keep it company.
@@ -78,8 +78,10 @@ Before, a circle at 60 km/h pulled 1.7 g with a lean that holds only 0.65 g. The
 Real values: GPS runs and clock pictures of a CD 70 (docs/BIKE.md), the lean from tan(lean) = speed x yaw rate / g, stopping distances and circles calculated for drum brakes, 1.206 m between the axles and a grip of 0.75. No measured stopping distance or turning circle of a CD 70 was found.
 
 ## On one wheel
-`wheelie.js`, called from `ride.js`. Input: hold Shift, a gamepad button, or the quick thumb pull (UI).
-- The 72 cc engine lifts the wheel only from 12 to 36 km/h, in first or second gear, with a kick of the clutch and some throttle. The gear stays in while the wheel is up.
+`wheelie.js`, called from `ride.js`. Input: hold Space or Shift, a gamepad button, or the quick thumb pull (UI).
+- Keyboard (`input.keys`): the bike keeps the balance itself. Space alone lifts the wheel at 12 to 50 km/h and it floats at 25 degrees; with the up arrow it floats at 34. It never throws the rider. Letting go or the down arrow brings it down softly. Space held too early lifts as soon as the speed is there; after a landing it needs a new press.
+- The wheel lifts from 12 to 50 km/h: the rider drops to the gear that pulls, kicks the clutch and the note jumps. A true 72 cc bike does this only in first or second gear, to about 36; riders press the key at 45, so the game allows it. The gear stays in while the wheel is up.
+- Slower or faster, every press still gives one short pull: the front comes up 2 to 3 degrees below 12 km/h, 4.5 above 50, and drops with a small nod. Below 12 a held key lifts the wheel as soon as the speed is there; above 50 it needs a new press.
 - The bike is a slow pendulum over its rear wheel. More throttle lifts, the brake and a closed throttle lower. Round 25 degrees everything is slower, so it floats. Full throttle all the time goes past it and falls backwards after about 2.5 s.
 - The bike wants to tip to one side a little; a light touch holds it.
 - The view takes about half of the tip, so the road stays in the picture. The fork hangs out and the engine note rises.

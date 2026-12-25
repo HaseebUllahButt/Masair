@@ -2,6 +2,7 @@ import * as T from 'three';
 import { vehicle, transport, tyre, trim, windowTint, silver, white, red } from './vehicle.js';
 import { shell, green } from './rickshaw.js';
 import { benches } from './qingqi.js';
+import { kurta, pillion, milkCan, trousers } from './passengers.js';
 const saffron = 0xe9a730,
   teal = 0x187771;
 export const bikes = {
@@ -11,7 +12,20 @@ export const bikes = {
   qingqi: transport(1.43, 1.86, 3.14, (low) => bike(low, 'qingqi'), teal, 'qingqi'),
   auto: transport(1.37, 1.83, 2.72, (low) => bike(low, 'auto'), green, 'auto'),
 };
-function bike(low, id) {
+// The rest ride alone with helmets. These are estimated shares, not
+// additional traffic kinds. All riders on a given bike move together.
+for (const [id, shares] of Object.entries({
+  cd70: { bare: 15, pair: 20, three: 5 },
+  cg125: { pair: 20, milk: 5 },
+})) {
+  const { width, height, length, paint } = bikes[id].meta;
+  bikes[id].rides = Object.entries(shares).map(([style, share]) => ({
+    key: id + '-' + style, share, sameShape: style === 'bare',
+    model: transport(width, height, length, low => bike(low, id, style), paint, id),
+  }));
+}
+
+function bike(low, id, style = 'solo') {
   const k = vehicle(low, { cd70: 0x16171b, delivery: 0x16171b, cg125: red, qingqi: teal, auto: green }[id]);
   const {
     box: rawBox,
@@ -27,9 +41,10 @@ function bike(low, id) {
     three = auto || id === 'qingqi',
     cg = id === 'cg125';
   const dz = three ? (auto ? 0.32 : 0.63) : 0;
+  const extra = style === 'pair' || style === 'three';
   const paint = cg || three ? red : 0x16171b;
   const ball = (x, y, z, w, h, d, col) =>
-    geo(new T.SphereGeometry(1, low ? 5 : 9, low ? 3 : 7).scale(w, h, d).translate(x, y, z), col);
+    geo(new T.SphereGeometry(1, low ? 5 : three ? 9 : 8, low ? 3 : three ? 7 : 5).scale(w, h, d).translate(x, y, z), col);
   const bar = (x, y, z, x2, y2, z2, r, c, n = 8, r2 = r) =>
     rod([x, y, z], [x2, y2, z2], r, c, low ? 4 : n, undefined, r2);
   const front = dz + 0.64,
@@ -48,8 +63,8 @@ function bike(low, id) {
       bar(s * 0.074, 0.315, front, s * 0.074, 0.955, dz + 0.362, 0.023, silver);
       bar(s * 0.06, 0.923, dz + 0.369, s * 0.317, 1.004, dz + 0.25, 0.016, silver);
       if (!low) {
-        bar(s * 0.312, 1, dz + 0.246, s * 0.385, 1.22, dz + 0.319, 0.008, trim);
-        ball(s * 0.385, 1.22, dz + 0.319, 0.061, 0.049, 0.027, trim);
+        bar(s * 0.312, 1, dz + 0.246, s * (three ? 0.385 : 0.304), 1.22, dz + 0.319, 0.008, trim);
+        ball(s * (three ? 0.385 : 0.304), 1.22, dz + 0.319, 0.055, 0.049, 0.027, trim);
         for (let j = 0; j < 3; j++)
           bar(
             s * 0.14,
@@ -71,7 +86,7 @@ function bike(low, id) {
     if (!three) lights(0, 0.677, -0.784, 0.164, 0.083, true);
     if (!low)
       for (const z of three ? [front] : [front, -0.597]) {
-        const arc = new T.TorusGeometry(0.351, 0.043, 5, 15, 1.93);
+        const arc = new T.TorusGeometry(0.351, 0.043, 5, 15, three ? 1.82 : 1.93);
         geo(
           arc
             .rotateZ(0.632)
@@ -101,39 +116,46 @@ function bike(low, id) {
   // Rider in a long shirt with bent arms and knees.
   const cloth = cg ? 0x5e788e : three ? 0xd0b391 : 0xd1d0bb,
     skin = 0x925933;
-  const seat = auto ? 0.765 : 0.82;
-  const z = auto ? 0.36 : dz - 0.14;
+  const seat = auto ? 0.765 : three ? 0.82 : 0.799;
+  const z = auto ? 0.36 : dz - (style === 'three' ? 0.047 : 0.14);
+  const gripZ = auto ? z + 0.39 : dz + 0.25;
+  const helmet = !three && style !== 'bare' && !(cg && style === 'pair');
+  if (!three) kurta(k, low, z, cloth);
+  if (extra) pillion(k, low, style === 'three' ? -0.635 : -0.533, false, cg ? 0x57968d : 0x90acc3);
+  if (style === 'three') pillion(k, low, -0.347, true, 0xbdb7d9);
+  if (style === 'milk') milkCan(k,low);
   bar(0, seat, z, 0, seat + 0.458, z + 0.088, 0.154, cloth, 12, 0.181);
   ball(0, seat + 0.476, z + 0.079, 0.217, 0.132, 0.144, cloth);
   if (!low) {
     bar(0, seat + 0.534, z + 0.098, 0, seat + 0.591, z + 0.105, 0.107, cloth, 10, 0.09);
     for (const s of [-1, 1]) {
       bar(s * 0.167, seat + 0.47, z + 0.05, s * 0.208, seat + 0.393, z + 0.102, 0.065, cloth);
-      ball(s * 0.183, seat - (auto ? 0.114 : 0.178), z + 0.32, 0.08, 0.08, 0.08, cloth);
+      ball(s * 0.183, seat - (auto ? 0.114 : 0.178), z + 0.32, 0.08, 0.08, 0.08, trousers);
     }
   }
-  bar(0, seat + 0.516, z + 0.084, 0, seat + 0.659, z + 0.112, 0.073, skin);
-  ball(0, seat + 0.722, z + 0.13, 0.1, 0.141, 0.119, skin);
-  if (!low) ball(0, seat + 0.77, z + 0.106, 0.108, 0.109, 0.119, tyre);
-  if (!three) {
-    ball(0, seat + 0.752, z + 0.112, 0.148, 0.164, 0.164, id === 'delivery' ? 0xd11960 : cg ? trim : 0x58221f);
+  if (!helmet || !low) bar(0, seat + 0.516, z + 0.084, 0, seat + 0.659, z + 0.112, 0.073, skin);
+  if (!helmet) {
+    ball(0, seat + 0.722, z + 0.13, 0.1, 0.141, 0.119, skin);
+    if (!low || !three) ball(0, seat + 0.77, z + 0.106, 0.108, 0.109, 0.119, tyre);
+  } else {
+    ball(0, seat + 0.725, z + 0.112, 0.145, 0.15, 0.157, id === 'delivery' ? 0xd11960 : cg ? trim : 0x58221f);
     if (!low) {
       const band = new T.TorusGeometry(0.143, 0.009, 5, 18);
       geo(
         band
           .rotateX(Math.PI / 2)
           .scale(1, 1, 1.14)
-          .translate(0, seat + 0.784, z + 0.116),
+          .translate(0, seat + 0.764, z + 0.116),
         silver,
       );
       box(0, seat + 0.713, z - 0.046, 0.079, 0.024, 0.013, red);
       for (const s of [-1, 1])
-        bar(s * 0.126, seat + 0.748, z + 0.148, s * 0.153, seat + 0.748, z + 0.148, 0.026, tyre);
+        bar(s * 0.126, seat + 0.729, z + 0.148, s * 0.153, seat + 0.729, z + 0.148, 0.026, tyre);
     }
-    ball(0, seat + 0.745, z + 0.178, 0.144, 0.084, 0.134, windowTint);
+    ball(0, seat + 0.722, z + 0.178, 0.144, 0.084, 0.134, windowTint);
   }
   for (const s of [-1, 1]) {
-    bar(s * 0.093, seat + 0.04, z, s * 0.182, seat - (auto ? 0.114 : 0.178), z + 0.32, 0.105, cloth, 10, 0.079);
+    bar(s * 0.093, seat + 0.04, z, s * 0.182, seat - (auto ? 0.114 : 0.178), z + 0.32, 0.105, trousers, 10, 0.079);
     bar(
       s * 0.182,
       seat - (auto ? 0.114 : 0.178),
@@ -142,18 +164,18 @@ function bike(low, id) {
       seat - (auto ? 0.256 : 0.454),
       z + 0.155,
       0.08,
-      cloth,
+      trousers,
       10,
       0.058,
     );
     ball(s * 0.158, seat - (auto ? 0.275 : 0.48), z + 0.2, 0.066, 0.045, 0.134, tyre);
     bar(s * 0.163, seat + 0.478, z + 0.083, s * 0.245, seat + 0.26, z + 0.193, 0.073, cloth, 8, 0.054);
-    bar(s * 0.245, seat + 0.26, z + 0.193, s * 0.29, seat + 0.187, z + 0.39, 0.053, cloth, 8, 0.04);
-    if (!low) ball(s * 0.29, seat + 0.187, z + 0.39, 0.047, 0.048, 0.063, skin);
+    bar(s * 0.245, seat + 0.26, z + 0.193, s * 0.29, seat + 0.187, gripZ, 0.053, cloth, 8, 0.04);
+    if (!low) ball(s * 0.29, seat + 0.187, gripZ, 0.047, 0.048, 0.063, skin);
   }
   // Silencer tip, chrome luggage rail, springs, rear plate and hand-painted tank flashes.
   if (!low && !auto) {
-    const plate = three ? -1.553 : -0.812;
+    const plate = three ? -1.539 : -0.812;
     box(0, 0.518, plate, 0.244, 0.109, 0.017, 0xede5c7);
     for (let i = 0; i < 5; i++) box(-0.071 + i * 0.036, 0.518, plate - 0.011, 0.019, 0.046, 0.008, trim);
     bar(0.155, 0.264, dz - 0.752, 0.155, 0.264, dz - 0.731, 0.038, tyre, 10);
@@ -188,6 +210,6 @@ function bike(low, id) {
     if (!three) bar(-0.117, 0.718, -0.813, 0.117, 0.718, -0.813, 0.012, silver);
   }
   if (auto) shell(k, low);
-  else if (three) benches(k,low,teal);
+  else if (three) benches(k,low,teal,trousers);
   return finish();
 }

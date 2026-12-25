@@ -6,7 +6,7 @@ import { clamp } from './handling.js';
 import { Crash } from './crash.js';
 import { Shape, Solid } from './solids.js';
 import { Drivers, KINDS, LEVELS, busStops, lanesOf } from './drivers.js';
-import { Fleet, unpackCars } from './fleet.js';
+import { Fleet, fleetModels, unpackCars } from './fleet.js';
 import { crossingCount, iqbalTraffic } from './iqbal.js';
 import { Flow } from './flow.js';
 import { buildEnds } from './ends.js';
@@ -21,10 +21,13 @@ export async function createTraffic(ctx, { ride, route }) {
   const fleet = new Fleet(ctx, ids, 110 + crossingCount); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
   const drawCrossing = ids.length ? iqbalTraffic(fleet) : null;
   const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.use(ids, ctx.time?.id === 'night'); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
-  const crash = new Crash(ctx, ride, null), flow = new Flow(ride), solidOf = id => crash.world.shapeOf('car ' + id, () => M[id].build(), { floor: true }); for (const id of ids) {
-    const prepared=ctx.prepared?.get(id);
-    if(prepared)crash.world.shapes.set('car '+id,Object.setPrototypeOf(prepared.shape,Shape.prototype));
-    else solidOf(id);
+  const crash = new Crash(ctx, ride, null), flow = new Flow(ride);
+  for (const {id,key,model,sameShape} of fleetModels(ids,M)) {
+    const prepared = ctx.prepared?.get(key);
+    const name = 'car ' + key;
+    if (prepared?.shape) crash.world.shapes.set(name, Object.setPrototypeOf(prepared.shape, Shape.prototype));
+    const kind = fleet.kinds.get(key);
+    kind.shape = sameShape ? fleet.kinds.get(id).shape : crash.world.shapeOf(name, model.build, { floor:true });
   }
   delete ctx.prepared; delete ctx.cars;
   // the bus stops come with the map of each place
@@ -38,7 +41,7 @@ export async function createTraffic(ctx, { ride, route }) {
   const p = {}, m4 = new THREE.Matrix4(), s3 = new THREE.Vector3(), col = new THREE.Color(), cars = D.cars, pool = [];
   let started = false, acc = 0, lastD = H, seed = 5, at = { x: 1e9, z: 0 }; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   /** what a new vehicle needs beside its driver */
-  function dress(c) { Object.assign(c, { spin: rnd() * 6, passed: false, x: 0, y: 0, z: 0, h: 0, vx: 0, vz: 0, rx: 0, rz: 0, rxV: 0, rzV: 0, m: new THREE.Matrix4(), solid: null, d2: 1e9, glow: 0, grow: c.age > 5 ? 1 : 0 }); fleet.take(c, rnd); const sh = solidOf(c.kind.id); if (sh) c.solid = new Solid(sh, null, c); pose(c, 1); }
+  function dress(c) { Object.assign(c, { spin: rnd() * 6, passed: false, x: 0, y: 0, z: 0, h: 0, vx: 0, vz: 0, rx: 0, rz: 0, rxV: 0, rzV: 0, m: new THREE.Matrix4(), solid: null, d2: 1e9, glow: 0, grow: c.age > 5 ? 1 : 0 }); fleet.take(c, rnd); if (c.fleet?.shape) c.solid = new Solid(c.fleet.shape, null, c); pose(c, 1); }
   D.gone = c => { fleet.drop(c); c.solid = null; };
   /** a matrix from three turns (first yaw, then pitch, then roll) and a place; the same as Euler 'YXZ' */
   function turned(e, pitch, yaw, roll, x, y, z) {

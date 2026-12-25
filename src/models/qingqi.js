@@ -3,7 +3,7 @@
 import { trim, tyre, silver, white, red } from './vehicle.js';
 
 const yellow = 0xf5b724, blue = 0x215992, pink = 0xbd3872;
-export function benches(k,low,paint) {
+export function benches(k,low,paint,trousers) {
   const {box,rod,quad,lights,wheel} = k;
   const axle = -1.03;
   box(0,0.379,-0.678,1.354,0.092,1.704,paint);
@@ -23,7 +23,7 @@ export function benches(k,low,paint) {
   for (const s of [-1,1]) {
     const x = s*0.674;
     wheel(s*0.623,axle,0.247,0.14);
-    lights(s*0.511,0.481,-1.533,0.148,0.092,true);
+    lights(s*0.511,0.481,-1.51,0.148,0.092,true);
     box(x,1.231,-0.779,0.041,1.109,0.841,paint);
     for(const z of [-1.455,-0.069]) {
       box(x,1.107,z,0.034,1.384,0.034,yellow);
@@ -54,8 +54,8 @@ export function benches(k,low,paint) {
     // Loose trouser leg and the hem of the driver's long shirt.
     const p = (a,y,z) => [s*a,y,z];
     quad(p(0.162,0.947,0.426),p(0.181,0.882,0.638),p(0.256,0.711,0.859),p(0.263,0.653,0.539),0xd0b391);
-    quad(p(0.191,0.772,0.56),p(0.263,0.712,0.865),p(0.262,0.434,0.755),p(0.231,0.554,0.539),0xd0b391);
-    quad(p(0.165,0.778,0.779),p(0.246,0.706,0.875),p(0.25,0.434,0.751),p(0.109,0.421,0.737),0xd0b391);
+    quad(p(0.191,0.772,0.56),p(0.263,0.712,0.865),p(0.262,0.434,0.755),p(0.231,0.554,0.539),trousers);
+    quad(p(0.165,0.778,0.779),p(0.246,0.706,0.875),p(0.25,0.434,0.751),p(0.109,0.421,0.737),trousers);
     // Layered lozenges and small flowers on the painted side screens.
     for (const z of [-1.176,-0.381]) side(1.242,z,0.016,0.456,red,0.024);
     for (const y of [0.946,1.274,1.568]) {
@@ -76,7 +76,7 @@ export function benches(k,low,paint) {
     for(let j=0;j<9;j++) box(s*(0.054+j*0.074),1.746,0.786,0.041,0.085-(j%2)*0.029,0.039,j%2?red:blue);
   }
   if (!low) {
-    box(0,0.325,-1.494,1.379,0.042,0.131,silver);
+    box(0,0.325,-1.487,1.379,0.042,0.131,silver);
     box(0,1.699,-1.484,1.37,0.121,0.044,paint);
     for(let i=-5;i<=5;i++) box(i*0.111,1.697,-1.51,0.066,0.066,0.009,i%2?yellow:red,0,'body',0,0,Math.PI/4);
   }
