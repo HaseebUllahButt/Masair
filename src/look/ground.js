@@ -69,8 +69,8 @@ const TILES = /* glsl */`
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
   const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
-  const one = (name, srgb) => repeated(path(name), ctx.renderer, srgb, an), four = async (end, srgb) => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, an, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; };
-  const [asp, aspN, wear, lay, layN] = await Promise.all([one('asphalt', true), one('asphalt_nr'), one('wear'), four('', true), four('_nr')]);
+  const one = (name, srgb) => repeated(path(name), ctx.renderer, srgb, an), four = async (end, srgb, looks = an) => { const maps = await Promise.all([0, 1, 2, 3].map(i => picture(path('lay' + i + end)))), t = await stack(sz, 4, ctx.renderer, srgb, looks, (i, g) => g.drawImage(maps[i], 0, 0, sz, sz)); for (const m of maps) m.close(); return t; };
+  const [asp, aspN, wear, lay, layN] = await Promise.all([one('asphalt', true), one('asphalt_nr'), one('wear'), four('', true), four('_nr', false, Math.min(an, 2))]);
 
   const lite = false; // to try on phones: one look at the asphalt. Not looked at yet
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
@@ -177,6 +177,10 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         vec4 w0 = texture2D( tW, vXZ / 27.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 83.0 + 0.2 );
         ${tiles ? 'if ( tiled ) { w0 = texture2D( tW, vU / 11.0 ); w1 = texture2D( tW, vU / 37.0 + 0.2 ); }' : ''} // stains spread over a wall, not in stripes from top to foot
         vec3 ca = texture( tL, vec3( ua, float( la ) ) ).rgb, na = texture( tLN, vec3( ua, float( la ) ) ).rgb;
+        // A paving block is 0.1 m. From ten dots high to two it fades to the mean of all blocks: else light and dark blocks join to zigzag rows that swim.
+        vec2 fx = dFdx( vU ), fy = dFdy( vU ); float calm = smoothstep( 0.10, 0.60, 10.0 * sqrt( max( dot( fx, fx ), dot( fy, fy ) ) ) );
+        const vec3 BLOCKS = vec3( 0.193, 0.152, 0.123 ), FLAT = vec3( 0.5, 0.5, 0.795 );
+        if ( la == 1 ) { ca = mix( ca, BLOCKS, calm * 0.9 ); na = mix( na, FLAT, calm ); }
         // Murree Road has dusty grey tiles and bare patches. Reuse both
         // scales of the road wear map, including its small oil spots.
         bool urban = vXZ.y > -8400.0;
@@ -194,6 +198,7 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
           na.b = mix( na.b, 0.15, stain );
         }
         if ( la != lb && vMix.x > 0.004 ) { vec3 cb = texture( tL, vec3( ub, float( lb ) ) ).rgb, nb = texture( tLN, vec3( ub, float( lb ) ) ).rgb;
+          if ( lb == 1 ) { cb = mix( cb, BLOCKS, calm * 0.9 ); nb = mix( nb, FLAT, calm ); }
           if ( urban && lb == 2 && la == 1 ) cb = cityDust( cb );
           float m = smoothstep( 0.30, 0.70, vMix.x + ( w0.b - 0.5 ) * 0.75 * ( 1.0 - abs( vMix.x * 2.0 - 1.0 ) ) + ( ca.g - 0.4 ) * 0.25 ); if ( vMix.x > 0.995 ) m = 1.0; ca = mix( ca, cb, m ); na = mix( na, nb, m ); }
         ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
