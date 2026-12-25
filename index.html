@@ -100,8 +100,20 @@
   const el = id => document.getElementById(id), bar = el('meter'), message = el('status');
   let value = 0, bytes = 0, busy = true, failed = false, place = false;
   let current = 0, timer, label, full = false;
+  // Cover the first script, image decoding, workers, and the last frame.
+  // Count only visible time. Retry once per tab, even across a page reload.
+  const retryKey = 'ride-start-retry';
+  let watchdog;
+  function arm() {
+    clearTimeout(watchdog);
+    if (busy && !failed && !document.hidden)
+      watchdog = setTimeout(fail, 20000);
+  }
+  document.addEventListener('visibilitychange', arm);
+  arm();
   function show(n, stage) {
     if (!busy || failed || n < value) return;
+    if (n > value) arm();
     value = n; label = stage;
     // The compositor keeps the fill moving while the page builds meshes.
     fill();
@@ -125,20 +137,33 @@
   }
   function fail() {
     if (!busy || failed) return;
-    failed = true; clearInterval(timer);
+    if (window.__ready && !place) return;
+    failed = true; clearInterval(timer); clearTimeout(watchdog);
+    try {
+      if (!sessionStorage.getItem(retryKey)) {
+        sessionStorage.setItem(retryKey, '1');
+        message.textContent = 'Trying again';
+        location.reload();
+        return;
+      }
+    } catch { /* Without tab storage, avoid a reload loop. */ }
     el('start').className = 'veil failed';
     message.textContent = 'The ride could not load. Check your connection and try again.';
     el('retry').hidden = false;
-    el('retry').onclick = () => location.reload();
+    el('retry').onclick = () => {
+      try { sessionStorage.removeItem(retryKey); } catch {}
+      location.reload();
+    };
   }
   window.rideLoad = { show, fail, quality(level) { full = level > 0; },
     reset() { busy = place = true; value = current = bytes = 0;
       bar.firstChild.style.transition = 'none';
       bar.firstChild.style.transform = 'scaleX(0)';
       requestAnimationFrame(() => { bar.firstChild.style.transition = ''; });
-      draw(0); },
+      draw(0); arm(); },
     finish() {
-      clearInterval(timer); timer = null; busy = false;
+      clearTimeout(watchdog); clearInterval(timer); timer = null; busy = false;
+      if (!failed) { try { sessionStorage.removeItem(retryKey); } catch {} }
       if (!failed) { bar.firstChild.style.transform = 'scaleX(1)'; draw(100); }
       return !failed;
     } };
