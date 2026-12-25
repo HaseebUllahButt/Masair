@@ -198,7 +198,7 @@ export function buildMetro(map,ctx){
       for(const mesh of [...section.children]){
         if(mesh.isInstancedMesh)continue;
         mesh.geometry.boundingSphere=spheres[i];
-        splitUpload(section,mesh);
+        if (!ctx.streamBuffers) splitUpload(section,mesh);
       }
       group.add(section);
     }
