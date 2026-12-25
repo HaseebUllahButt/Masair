@@ -68,6 +68,15 @@ RIDE sets `group.userData.keepClear = { x, z, r }`. Walkers stop before the circ
 Near walls are drawn into the depth buffer first, so rooms and walls behind them are never painted (saves 1 to 2 ms).
 `gpu.mjs` measures each part right beside the full picture with the card's own clock. `fixedLoad` in its answer says how fast the card ran just then: about 7.5 is normal on this laptop, more means a slower card and higher numbers for everything.
 
+## What is left out of a frame
+
+The limit is 1.2 million triangles. The heaviest frame of the joined road has about 1.09 million (medium, both ways).
+
+- A block draws only when its box touches the picture, the mirror or the shadow map. The ball that three.js tests is far too wide for a 64 m block.
+- Trees are listed in this order: behind the rider, near enough to throw a shadow, the rest. Mirrors draw the first part, shadow maps the first two.
+- The two mirrors of the bike take turns, and use the simpler form of every block but the one the rider is in.
+- The simpler form must be the same building. `nearOnly()` in building.js makes the choices of the small parts without drawing them. Put every random choice for a near part inside it. check.mjs compares the signs of both forms for every building.
+
 ## New pieces while riding
 
 A piece can hold 73,000 points (3 MB). feed.js sends at most 320 KB in a frame while the rider moves, and 3 MB while the rider stands.
