@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.js';
 import { Feed } from './feed.js';
 import { Trees } from './trees.js';
+import { Parked } from './parked.js';
 import { CELL } from './layout.js';
 import { createLandmarks } from './landmarks.js';
 import { createSpots } from './spots.js';
@@ -15,14 +16,14 @@ import { still } from '../core/still.js';
 function boxed(m, g, at) { const b = g.boundingBox.clone().translate(at); m.intersectsFrustum = f => f.intersectsBox(b); }
 
 export async function createCity(ctx) {
-  const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [62, 62, 86, 120][level], TREE = [24, 32, 40, 60][level], FINE = [22, 28, 34, 60][level], WALLS = [1, 1, 34, 60][level];
+  const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = [38, 62, 86, 120][level], TREE = [24, 32, 40, 60][level], FINE = [22, 28, 34, 60][level], WALLS = [0, 1, 34, 60][level];
   const group = new THREE.Group(); group.name = 'city'; ctx.scene.add(group); still(group);
   const worker = startWorker(() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), shareMaps); const wait = new Map(); let serial = 0, busy = 0, gone = false;
-  const ask = q => new Promise((ok, no) => { q.key = ++serial; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.postMessage({ base: document.baseURI }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => { console.error('city worker', e.message); globalThis.rideLoad?.fail(); };
+  const ask = q => new Promise((ok, no) => { q.key = ++serial; wait.set(q.key, [ok, no]); worker.postMessage(q); }); worker.postMessage({ base: document.baseURI, low: level === 0 }); worker.onmessage = ({ data }) => { const w = wait.get(data.key); wait.delete(data.key); if (w) data.error ? w[1](new Error(data.error)) : w[0](data); }; worker.onerror = e => { console.error('city worker', e.message); globalThis.rideLoad?.fail(); };
   // A ride plans the road in round windows: a small one at the start, wider ones on the way. Tests (no startPos) get the whole road at once
   const P0 = ctx.startPos, FIRST_R = 480, NEXT_R = view * 1.25 + 100, windows = P0 && [{ x: P0.x, z: P0.z, r: FIRST_R }];
   const [mat, plan, index] = await Promise.all([cityMaterial(ctx), ask(P0 ? { kind: 'window', ...windows[0] } : { kind: 'plan' }), ctx.loadMap('index')]); (ctx.materials ??= {}).city = mat; const S = index.chunkSize ?? 256;
-  const trees = new Trees(group, mat, toGeometry, TREE), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
+  const trees = new Trees(group, mat, toGeometry, TREE), parked = new Parked(ctx, group, level), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
   // what may be shown, and what is
   const cells = [], chunks = [], known = p => { for (const id of p.cells) { const [i, j] = id.split('_').map(Number); cells.push({ id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }); } for (const id of p.chunks) { const [i, j] = id.split('_').map(Number); chunks.push({ id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }); } }; known(plan);
   const box = (c, half, p) => Math.hypot(Math.max(0, Math.abs(p.x - c.x) - half), Math.max(0, Math.abs(p.z - c.z) - half));
@@ -45,12 +46,12 @@ export async function createCity(ctx) {
     for (const c of chunks) { const d = box(c, S / 2, p), k = d * fwd(c) * 1.1 + 90; if (d < view * 1.25 && !c.mesh && !c.busy && k < bs) { bs = k; best = [c, 2]; } }
     const s = spots?.want(p, fwd); if (s && s.k < bs) return s.go(); if (!best) { if (!busy) full.copy(p); return; } const [c, l] = best;
     if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; c.mesh.userData.kind = 'far'; group.add(c.mesh); }); }
-    else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (!l && d.g) early(c.lod[l], d.g.cast); if (d.verge?.length) ctx.lake?.plants.set('verge ' + c.id, d.verge); if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); } stats.build = Math.max(stats.build, d.ms); }); }
+    else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (!l && d.g && WALLS) early(c.lod[l], d.g.cast); if (d.verge?.length) ctx.lake?.plants.set('verge ' + c.id, d.verge); if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); parked.set(c.id, d.parked); } if (!l && d.parked?.length) group.add(c.walls = parked.walls(d.parked)); stats.build = Math.max(stats.build, d.ms); }); }
   }
   function sort(p) {
     spots?.sort(p);
     for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const s = near && c.lod[0] ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; for (const l of [0, 1]) if (c.lod[l]) c.lod[l].visible = s === l; if (s === 0) { c.lod[0].userData.detail?.(d < FINE); for (const e of c.lod[0].children) e.visible = d < WALLS; }
-      if (c.lod[0] && d > NEAR + 34) { drop(c.lod[0]); c.lod[0] = null; } if (c.lod[1] && d > view + 180) { drop(c.lod[1]); c.lod[1] = null; c.trees = null; ctx.pools?.set('city ' + c.id, null); trees.set(c.id, null); life?.set(c.id, null); ctx.lake?.plants.set('verge ' + c.id, null); } }
+      if (c.lod[0] && d > NEAR + 34) { drop(c.lod[0]); drop(c.walls); c.lod[0] = c.walls = null; } if (c.lod[1] && d > view + 180) { drop(c.lod[1]); c.lod[1] = null; c.trees = null; ctx.pools?.set('city ' + c.id, null); trees.set(c.id, null); life?.set(c.id, null); parked.set(c.id, null); ctx.lake?.plants.set('verge ' + c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }
   const cable = wireMaterial(ctx), hang = d => { const m = new THREE.Mesh(toGeometry(d.g), cable); m.position.set(...d.at); m.name = 'wires'; m.userData.kind = 'wires'; m.renderOrder = 2; m.geometry.boundingSphere.radius += 2; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; }, lines = (plan.wires ?? (await ask({ kind: 'wires' })).list).map(hang), size = new THREE.Vector2();
@@ -72,7 +73,7 @@ export async function createCity(ctx) {
     update(pos, dt = .016, fwd) {
       const t0 = performance.now(), moving = prev.distanceToSquared(pos) > 1e-5; if (fwd) { ahead.set(fwd.x, 0, fwd.z).normalize(); if (prev.distanceToSquared(pos) > 100) dir.copy(ahead); else dir.lerp(ahead, .2).normalize(); } else if (prev.x < 1e8) { ahead.subVectors(pos, prev); ahead.y = 0; if (ahead.lengthSq() > 1e-4 && ahead.lengthSq() < 100) dir.lerp(ahead.normalize(), .1).normalize(); } prev.copy(pos); if (!ctx.uniforms?.time) mat.userData.uniforms.uTime.value += dt;
       const next = done[0], there = next && (!next[0].g || feed.step(next[0].g, moving ? MOVING : STANDING)); if (there) { done.shift(); next[1](next[0]); changed = true; sort(pos); } // at most one new piece per frame
-      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); if (windows) more(pos); } wants(pos); trees.update(pos, view, api.look ?? dir, api.look ? null : ctx.sunRig); life?.update(pos, dt, api.look ?? dir); marks.update(pos, next ? 0 : moving ? MOVING : STANDING); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); if (api.wired !== lines.length || tick % 6 === 1) { api.wired = lines.length; for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); } }
+      else if (++tick % 6 === 0 || last.distanceToSquared(pos) > 64) { last.copy(pos); sort(pos); if (windows) more(pos); } wants(pos); if (parked.update(pos)) changed = true; trees.update(pos, view, api.look ?? dir, api.look ? null : ctx.sunRig); life?.update(pos, dt, api.look ?? dir); marks.update(pos, next ? 0 : moving ? MOVING : STANDING); cable.userData.uniforms.uPx.value = 2 / (ctx.camera.projectionMatrix.elements[5] * (ctx.post?.h ?? ctx.renderer.getDrawingBufferSize(size).y)); if (api.wired !== lines.length || tick % 6 === 1) { api.wired = lines.length; for (const m of lines) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x + m.position.x - pos.x, s.center.z + m.position.z - pos.z) < s.radius + Math.min(view, 620); } }
       const t = performance.now() - t0; stats.upload = t; stats.worst = Math.max(stats.worst, t); const c = changed; changed = false; return c;
     },
     /** while a mirror of the bike is drawn: all blocks but the one the rider is in, in their simpler form */
@@ -81,7 +82,7 @@ export async function createCity(ctx) {
     whole(pos, r) { return !(windows && gap(pos) < r) && cells.every(c => c.lod[0] || c.lod[1] || box(c, CELL / 2, pos) > r); },
     /** true when everything near and the view in front is there */
     ready(pos) { return !(windows && gap(pos) < 420) && !done.length && marks.ready(pos) && (spots?.ready(pos) ?? true) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > Math.min(view, 420) || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > 380 || c.mesh); },
-    dispose() { gone = true; worker.terminate(); feed.dispose(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); spots?.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
+    dispose() { gone = true; worker.terminate(); feed.dispose(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); parked.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); spots?.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
   };
   let life = null; try { const { createLife } = await retryImport(() => import('./life.js')); if (!ctx.route) { const { buildRoute } = await retryImport(() => import('../core/route.js')); ctx.route = buildRoute(await ctx.loadMap('route')); } life = await createLife(ctx, group, mat, toGeometry, plan.strips); api.life = life; group.userData.peopleNear = life.near; } catch (e) { console.error('city life', e); if (/import/.test(e?.message)) globalThis.rideLoad?.fail(); }
   return api;

@@ -49,7 +49,7 @@ export function drawPlot(mesh, b, c, lod) {
   S.top = top; S.name = b.board && c.signs.shops[b.board.id];
   for (const e of E) {
     const F = new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), h = top - e.g; S.h = h; F.w = e.len;
-    if (lod === 2) { far(F, e, h, S); continue; } if ((e.hide ?? 0) > h - .25) continue; // a neighbour covers it
+    if (lod === 2) { if (!c.front || e.k > -.35) far(F, e, h, S); continue; } if ((e.hide ?? 0) > h - .25) continue; // a neighbour covers it
     if (e.street && !(e.hide > 2)) front(F, e, h, S, e === main); else side(F, e, h, S);
   }
   roof(mesh, poly, E, main, S);

@@ -4,11 +4,11 @@ import * as P from './props.js';
 const m = (l, c, g = 0) => ({ l, c, g });
 
 const DRAW = {
-  bike: (F, R) => P.bike(F, 0, 0, -Math.PI / 2, R), car: (F, R) => P.car(F, 0, 0, 0, R, [0, 1, 1]), van: (F, R) => P.car(F, 0, 0, 0, R, [2, 0]), rickshaw: (F, R) => P.rickshaw(F, 0, 0, 0, R), coach: (F, R) => P.coach(F, R),
+  bike: (F, R) => P.bike(F, 0, 0, -Math.PI / 2, R),
   chai: P.chaiStall, cart: P.cart, juice: P.juice, fruit: P.fruitStall, tikka: P.tikka, shelter: (F, R, lo, g) => P.shelter(F, R, g.rects[R.of(g.boards)]), crates: (F, R) => { P.crate(F, -.65, 0, 0, R, true); P.crate(F, .0, 0, .05, R, true); P.crate(F, -.35, .32, 0, R, true); }, sacks: (F, R) => P.sacks(F, 0, 0, 0, R), bench: (F, R) => P.bench(F, 0, 0, 0, R), drum: P.drum, bricks: P.bricks, tyres: P.tyrePile,
   cooler: P.cooler, plants: P.plants, barber: P.barber, cobbler: P.cobbler, cat: P.cat, dustbin: P.dustbin, bollard: P.bollard, board: (F, R, lo, g) => P.shopBoard(F, R, g.rects[R.of(g.boards)]), clock: (F, R, lo) => P.clockTower(F, lo),
 };
-const SEEN_FAR = /car|van|coach|rickshaw|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
+const SEEN_FAR = /bike|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
 
 export function drawItem(mesh, it, lod, signs) {
   const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') return P.pole(F, dice('p' + it.seed), 9.5, lod > 0); if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
@@ -19,9 +19,8 @@ export function drawItem(mesh, it, lod, signs) {
 const LAMPED = { chai: [0xffb060, .8, 6, 1.95], cart: [0xffc080, .55, 4.5, 1.85], juice: [0xe6f0ff, .7, 5.5, 2.2], fruit: [0xffd8a0, .7, 5.5, 2.1], tikka: [0xff8a40, .65, 5, 1.0], shelter: [0xdfeaff, .55, 6, 2.75], barber: [0xffd8a8, .4, 4, 1.9], clock: [0xffc890, 1.6, 10, 1], cooler: [0xcfe4ff, .22, 3, 1.2] };
 /** a few boxes in the right colours for things 60 m and more away */
 function rough(F, t, R) {
-  const M = c => m(L.METAL, c), k = M(0x26262a); if (t === 'car' || t === 'van') { const c = M(R.of([0xf0ece2, 0xb9bcbe, 0x8a8f92, 0xf0ece2, 0x5a1a22])), v = t === 'van'; F.box(v ? -1.6 : -2.1, v ? 1.6 : 2.1, .3, v ? 1 : .92, -.78, .78, c, 'u', 1, .6); F.box(v ? -1.55 : -1.3, v ? 1.3 : .9, v ? 1 : .92, v ? 1.8 : 1.42, -.68, .68, m(L.OFFICE, 0x5a6a72), 'ut'); F.box(v ? -1.5 : -1.1, v ? 1.1 : .5, v ? 1.8 : 1.42, v ? 1.83 : 1.45, -.66, .66, c, 'u'); return; }
-  if (t === 'coach') return P.coach(F, R, true);
-  if (t === 'rickshaw') { F.box(-1.2, 1, .3, .95, -.6, .6, M(0x1c7a4a), 'u', 1, .6); F.box(-1.1, .9, .95, 1.7, -.58, .58, k, 'u'); return; }
+  const M = c => m(L.METAL, c), k = M(0x26262a);
+  if (t === 'bike') { const c = M(R.of([0xb3202a, 0xb3202a, 0x1c1c20, 0x1e4f86])); for (const z of [-.6, .62]) F.box(-.05, .05, .04, .6, z - .28, z + .28, k, 'u'); F.box(-.09, .09, .38, .72, -.3, .4, k, 'u'); F.box(-.1, .1, .7, .92, -.42, -.02, c, 'u'); F.box(-.32, .32, 1.0, 1.05, -.42, -.36, k, 'u'); return; } // along d, as the full one
   if (t === 'shelter') { F.box(-3.2, 3.2, 2.8, 3.1, -1.2, 1.3, M(0xb3202a), ''); F.box(-3, 3, .3, 2.3, -.98, -.94, m(L.OFFICE, 0x9fc0c0), ''); return; }
   const c = R.of([0x0e6a48, 0xb3202a, 0x2a5f96, 0xe0a030]); F.box(-1.1, 1.1, 0, .92, -.45, .4, m(L.PLASTER, 0xb9a48c), 'u', 1, .6); const top = [[-1.4, 2.05, .9], [1.4, 2.05, .9], [1.4, 2.5, -.8], [-1.4, 2.5, -.8]]; F.m.face(top.map(p => F.at(...p)), [[0, 0], [2, 0], [2, 1], [0, 1]], c, 1, L.CLOTH); F.m.face(top.map(p => F.at(...p)).reverse(), [[0, 0], [2, 0], [2, 1], [0, 1]], c, .5, L.CLOTH);
 }

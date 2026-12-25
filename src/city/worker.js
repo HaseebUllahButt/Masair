@@ -1,10 +1,10 @@
 // Builds the city off the main thread. Asked for a cell (64 m square) at a detail level, or a far chunk.
 import '../core/steady.js';
 import { strips } from './strips.js';
-import { Mesh, openSheet } from './mesh.js';
+import { Mesh, openSheet, dice } from './mesh.js';
 import { farBuilding, drawPlot } from './building.js';
 import { roadside, cables, drawItem } from './roadside.js';
-import { makeLayout, CELL, FOOT, SPECIES, MARGIN } from './layout.js';
+import { makeLayout, PARKED, CELL, FOOT, SPECIES, MARGIN } from './layout.js';
 import { loadMap } from '../core/maps.js';
 import { PLACED, STRIPS } from './known.js';
 import { SPOTS } from '../landmarks/index.js';
@@ -14,6 +14,7 @@ import { Roads, ROUTE } from './roads.js';
 
 let stops, shops, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
+let low = false; // low = a phone: the far houses have no backs
 let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base), o);
 const ready = (async () => {
   await placed;
@@ -56,8 +57,10 @@ async function window_({ x, z, r }) {
 async function cell(id, lod) {
   const w = await layout(PLACED), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, c = w.cells.get(id), mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
   for (const p of c.plots) drawPlot(mesh, p, { ...e, zone: p.zone }, lod); roadside(mesh, c, lod, signs, net);
-  return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people), verge: new Float32Array(c.verge ?? 0) };
+  return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people), parked: standing(c), verge: new Float32Array(c.verge ?? 0) };
 }
+/** the parked vehicles of a cell: place, way of the nose, sort, and a number that picks model and paint */
+const standing = c => new Float32Array(c.items.filter(i => PARKED.includes(i.t)).flatMap(i => [i.x, i.y, i.z, i.rx, i.rz, PARKED.indexOf(i.t), dice(i.t + i.seed)() * 1e6 | 0]));
 /** one modelled landmark in one of its three forms, on a plain base where the ground falls away */
 export function drawPlace(m, l, lod, signs) {
   const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own); F.land = (x, z) => net.land(x, z);
@@ -66,7 +69,7 @@ export function drawPlace(m, l, lod, signs) {
 async function place(id, lod) { if (!parts) await layout(PLACED); const l = (parts ?? world).spots.find(q => q.id === id), m = SPOTS.find(q => q.id === id); return { g: drawPlace(m, l, lod, signs).done(l.x, 0, l.z), at: [l.x, 0, l.z] }; }
 async function far(id) {
   if (!parts) await layout(PLACED); const d = blocks.has(id) ? { buildings: blocks.get(id) } : await chunk(id); if (!d) return { g: null }; const [i, j] = id.split('_').map(Number), x0 = i * chunkSize, z0 = j * chunkSize, mesh = new Mesh(16384), c = env(z0 + chunkSize / 2);
-  for (const b of d.buildings) if (b.dist >= 75 && !b.gone) farBuilding(mesh, b, c); return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0] };
+  for (const b of d.buildings) if (b.dist >= 75 && !b.gone) farBuilding(mesh, b, low ? { ...c, front: true } : c); return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0] };
 }
 /** the wires of the whole road, in pieces of about 500 m */
 const wires = async () => ({ list: hang((await layout(PLACED)).cells) });
@@ -75,7 +78,7 @@ async function plan() { const t = performance.now(), w = await layout(PLACED); r
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
 export const planWindow = window_, world_ = () => parts.cells, inspect = async () => ({ ...(await layout()), strips, net, route, signs, env, cables, drawItem, drawPlot, Mesh, FOOT, SPECIES });
 let line = Promise.resolve();
-globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } line = line.then(async () => {
+globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; low = !!q.low; here(); return; } line = line.then(async () => {
   await ready; const t = performance.now(), o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); const move = [];
   if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer, o.people.buffer); postMessage({ key: q.key, ms: performance.now() - t, ...o }, move);
 }).catch(e => postMessage({ key: q.key, error: String(e.stack ?? e) })); };

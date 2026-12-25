@@ -16,6 +16,8 @@ export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok',
 // Envelope of all vertices at both detail levels. Include the shortest vertical
 // scale (0.92) and circumscribe the crown with an octagon.
 export const TREE = [[.55,3.86,2.90,8.6],[.55,3.60,1.88,5.6],[.55,3.19,2.04,13],[.55,1.33,.38,9.6],[.55,1.71,.15,2.72],[.55,4.27,2.68,7.6],[.95,6.79,-.05,10]];
+/** the vehicles that stand still: parked.js draws them with the models of the traffic */
+export const PARKED = ['car', 'van', 'rickshaw', 'coach'];
 /** footprint of every loose thing in its own frame: u from, to, d from, to, height */
 export const FOOT = {
   clock: [-3.8, 3.8, -3.8, 3.8, 19], pole: [-.36, .36, -.36, .42, 7.2], transformer: [-.75, .75, -1.6, 1.6, 9], bike: [-.42, .42, -.98, .98, 1.3], car: [-2.32, 2.32, -.93, .93, 1.95], van: [-1.72, 1.72, -.78, .78, 1.95], rickshaw: [-1.4, 1.4, -.72, .72, 1.8], coach: [-5.75, 5.8, -1.5, 1.5, 3.8],

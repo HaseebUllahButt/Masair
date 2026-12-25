@@ -201,7 +201,7 @@ try {
     }
     function scan(o,name,pos,indexDeck=false){
       const g=o.geometry
-      if(!o.isMesh||!g?.attributes.position)return
+      if(!o.isMesh||!g?.attributes.position||o.isBatchedMesh)return // a batch holds shapes, not places: 'parked walls' stand for the parked cars
       if(!indexDeck&&!contacts&&!o.isInstancedMesh&&checked.has(o))return
       const attr=readable(g.attributes.position),idx=readable(g.index)
       g.boundingSphere||g.computeBoundingSphere()
@@ -274,7 +274,7 @@ try {
         if(metroOnly&&root.name!=='metro')continue
         const inspect=o=>{if(!o.userData.background)scan(o,root.name,pos)}
         if(root.name==='metro')root.traverse(inspect)
-        else root.traverseVisible(inspect)
+        else{root.traverseVisible(inspect);for(const c of root.children)if(c.name==='parked walls')inspect(c)}
       }
       if(window.saveRoadPicture){
         for(const dir of ['north','south']){

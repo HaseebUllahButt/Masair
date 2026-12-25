@@ -18,6 +18,7 @@ finished pieces to the graphics card, one per frame.
 | props.js, roadside.js | street objects, and the drawing of one cell |
 | clear.js | people keep clear of a lying rider |
 | people.js, life.js | eight kinds of people, joints bent on the graphics card, walkers and crows |
+| parked.js | parked cars, vans, coaches and rickshaws, with the models of the traffic |
 | trees.js | seven species: trunk and limbs, then ragged leaf sprays on uneven masses |
 | material.js, mesh.js | the one shared material, and the mesh builder with three tiers (solid, soft, fine) |
 | kinds.js | shop kind on the map -> goods, colours and fitting made-up names |
@@ -39,10 +40,12 @@ Run it again after every change of the map or of the Metro.
 
 ## Detail by distance
 
-- Near: 62 to 120 m by quality level (86 m on high). Fine parts (rails, goods, small wires) only within 22 to 60 m (34 m on high).
+- Near: 38 to 120 m by quality level (38 m on low, 86 m on high). Fine parts (rails, goods, small wires) only within 22 to 60 m (34 m on high).
 - Mid: to the view distance (900 m on high). Same building, colours and signs, flat windows, no small parts.
 - Far: rows behind the first one, 75 m or more from the road. Blocks with a window picture.
 - People: full bodies within 32 m on high, light ones to 135 m. Trees: full within 40 m on high.
+- Low (phones) also leaves out the back walls of far houses and the depth-first drawing.
+- Parked bikes keep a simple form of 50 triangles far away.
 
 All come from the same dice (the plot id), so a building keeps its look when it changes level.
 
@@ -67,6 +70,26 @@ Everything follows `ctx.time.lamps` (0 to 1). There are no real lights in the ci
 ## Wires
 
 `cables()` draws all wires into their own meshes, about 500 m each. They always face the eye and are never thinner than a pixel; what is thinner than that turns see-through, so it does not break into dots.
+
+## Parked cars, vans, coaches and rickshaws
+
+`parked.js` draws them with the models of the traffic. The traffic has put these shapes on the graphics card already
+(`ctx.fleet`, set in `src/ride/fleet.js`), so parked ones add no new shapes: one draw for the bodies, one for the glass and one for the dark patches under them.
+`layout.js` still says what stands where. The worker sends place, sort and a number for each; that number always gives
+the same model and paint.
+
+| Quality | Full form within | Most in full form | Middle form within | Far form within |
+| --- | ---: | ---: | ---: | ---: |
+| low | 13 m | 2 | 40 m | 240 m |
+| medium | 25 m | 4 | 62 m | 330 m |
+| high | 25 m | 7 | 85 m | 450 m |
+| ultra | 32 m | 9 | 130 m | 600 m |
+
+- The mix is a guess from `docs/TRAFFIC.md`: many Mehran, Cultus, Corolla and Bolan. Half of them are dusty.
+- Each body fits the footprint in `layout.js` (`dev/parked.mjs`). Mirrors stand out by up to 14 cm.
+- The HiAce and Haval are too large for the places, so they are never parked. The coach is drawn at 94 %.
+- For touches and falls each one is two plain boxes that are never drawn.
+- Their lamps stay dark at night.
 
 ## A rider on one wheel
 
@@ -114,6 +137,7 @@ pq = the one queue for all test jobs: /home/haseeb/dev/me/hehe/misc/.pindi-play/
     python3 -I src/city/dev/make_textures.py ../.pindi-data/city-tex public/tex/city
     pq cpu node src/city/dev/make_signs.mjs                      # run again when shops.json or the signs of a landmark change
     node src/city/dev/clothes.mjs                                # legs of walkers stay inside their shirts
+    node src/city/dev/parked.mjs                                 # parked models fit their footprint
     node src/city/dev/clear.mjs                                  # people round a lying rider
     node src/city/dev/smoke.mjs                                  # builds the whole city, checks every real name is shown
     pq pic node src/city/dev/look.mjs --at=north:5690,south:6470:-65:3:1.4 --out=shots/city
