@@ -32,7 +32,11 @@ export const glslVec = v => `vec3(${v.x.toFixed(6)}, ${v.y.toFixed(6)}, ${v.z.to
 export const HAZE_GLSL = /* glsl */`
 #ifndef NIGHT_IN
 #define NIGHT_IN
+#ifdef DAY
+const float night = 0.0;
+#else
 uniform float night;
+#endif
 #endif
 // at night the air is deep blue, with the warm shine of the city low over the roofs
 vec3 nightAir( vec3 d ) {

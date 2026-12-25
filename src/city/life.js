@@ -2,6 +2,7 @@
 // so walkers, sitters and talkers cost the main thread only a short list. Walkers go round on the walking
 // strip that layout.js keeps empty: one line up, one line back, all at one pace, so nobody meets anybody.
 import * as THREE from 'three';
+import { twoVersions } from '../look/shared.js';
 import { Mesh, Frame, dice } from './mesh.js';
 import { blocked, walkOn, stepAside, BODY } from './clear.js';
 import { body, clothes, KINDS, SIZE_OF, STEP, BEND } from './people.js';
@@ -11,7 +12,7 @@ const BIRDS = [8, 14, 18, 26], CLOSE = [18, 26, 32, 48], SEEN = [70, 100, 135, 1
 const LANES = [.78, 1.42], TURN = (LANES[1] - LANES[0]) / 2;
 export async function createLife(ctx, group, mat, toGeometry, walks) {
   const level = ctx.quality?.level ?? 2, route = ctx.route, layer = ctx.dynamicLayer ?? 0, near = CLOSE[level], seen = SEEN[level], time = mat.userData.uniforms.uTime;
-  const skin = mat.clone(); skin.name = 'city people'; skin.userData = mat.userData; skin.customProgramCacheKey = () => 'pindi-city-people';
+  const skin = mat.clone(); skin.name = 'city people'; skin.userData = mat.userData; skin.customProgramCacheKey = () => 'pindi-city-people'; twoVersions(skin);
   skin.onBeforeCompile = s => { mat.onBeforeCompile(s); s.vertexShader = s.vertexShader.replace('attribute vec4 tint;', 'attribute vec4 tint;' + BEND.replace(/\n/g, '\n ')).replace('uniform float uTime, uLit, uLamps;', 'uniform float uLit, uLamps;').replace('attribute vec4 tint;', 'uniform float uTime; attribute vec4 tint;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, bent = position; bend( bent, objectNormal, aux.w, aux.z / 255.0, uTime );').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = bent;').replace('vec3 own = tint.rgb; vec4 key = aux;', 'vec3 own = wear( aux.y, tint.rgb ); vec4 key = vec4( aux.x, 0.0, 0.0, 0.0 );'); };
   const depth = new THREE.MeshDepthMaterial(); depth.onBeforeCompile = s => { s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; attribute vec4 aux;' + BEND).replace('#include <begin_vertex>', 'vec3 dn = vec3( 0.0, 1.0, 0.0 ), bent = position; bend( bent, dn, aux.w, aux.z / 255.0, uTime ); vec3 transformed = bent;'); }; depth.customProgramCacheKey = () => 'pindi-city-people-depth';
   const crowd = (g, cap, cast, name) => { const geo = toGeometry(g), list = (T, k) => new THREE.InstancedInterleavedBuffer(new T(cap * k), k).setUsage(THREE.DynamicDrawUsage), stand = list(Float32Array, 20), dress = list(Uint8Array, 16); geo.setAttribute('gait', new THREE.InterleavedBufferAttribute(stand, 4, 16)); ['wearA', 'wearB', 'wearC', 'wearD', 'wearE'].forEach((n, i) => geo.setAttribute(n, new THREE.InterleavedBufferAttribute(dress, 3, i * 3, true))); // two lists for each kind, not seven: each list costs the page the same to send, long or short

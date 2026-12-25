@@ -12,7 +12,7 @@ class Pack {
   constructor(renderer, material, like) {
     this.r = renderer; this.items = []; this.count = 0; const g = new BufferGeometry(); // one triangle without size, with the same lists as the pieces
     for (const [n, a] of Object.entries(like.attributes)) { const T = a.array?.constructor ?? { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }[a.type]; g.setAttribute(n, new BufferAttribute(new T(3 * a.itemSize), a.itemSize, a.normalized)); } g.setIndex([0, 1, 2]);
-    const m = this.leader = new Mesh(g, material); m.name = 'pack ' + material.name; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false;
+    const m = this.leader = new Mesh(g, material); m.name = 'pack ' + material.name; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = material.last ?? 0;
     m.onAfterRender = (r, scene, camera, _g, mat) => this.draw(camera, scene, mat, false); m.onAfterShadow = (r, o, camera, light, _g, depth) => this.draw(light, null, depth, true);
   }
   draw(camera, scene, material, shadow) {
@@ -39,7 +39,7 @@ export class Packs {
     eye.copy(at); for (const p of this.packs.values()) { const L = p.items; let k = 0; for (const o of L) { if (o.geometry.lane && o.parent) { o.packed.d = eye.distanceToSquared(o.packed.ball.center); L[k++] = o; } else { o.layers.mask = 1; o.packed = null; } } L.length = k; L.sort((a, b) => a.packed.d - b.packed.d); p.leader.visible = k > 0; }
   }
   take(o) {
-    if (o.layers.mask !== 1 || !o.geometry.lane || !this.good.has(o.material) || o.renderOrder || o.isInstancedMesh || o.customDepthMaterial || !o.receiveShadow) return; let p = this.packs.get(o.material);
+    if (o.layers.mask !== 1 || !o.geometry.lane || !this.good.has(o.material) || o.renderOrder !== (o.material.last ?? 0) || o.isInstancedMesh || o.customDepthMaterial || !o.receiveShadow) return; let p = this.packs.get(o.material);
     if (!p) { p = new Pack(this.r, o.material, o.geometry); this.packs.set(o.material, p); this.group.add(p.leader); }
     const e = o.matrixWorld.elements, plain = e[0] === 1 && e[5] === 1 && e[10] === 1 && !e[1] && !e[2] && !e[4] && !e[6] && !e[8] && !e[9];
     o.packed = { ball: S.clone().copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld), box: Object.hasOwn(o, 'intersectsFrustum'), plain, d: 0 }; o.layers.mask = 0; p.items.push(o);

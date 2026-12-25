@@ -1,5 +1,6 @@
 // The one material that draws the whole city: a stack of wall textures, the sign sheet, baked shade, soft glow.
 import * as THREE from 'three';
+import { twoVersions } from '../look/shared.js';
 
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
 export const LAYERS = 36, ACROSS = 6, TILE = 512;
@@ -37,6 +38,7 @@ export async function cityMaterial(ctx) {
       else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( pale > 0.5 ? 2.2 : 4.4, pale > 0.5 ? 1.5 : sg > 0.5 ? 5.2 : 7.0, uLamps ) + ( pale > 0.5 ? 0.10 : sg * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
       ${SWAY}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0 || ! sign_ && vB.x == 21.0
       precision highp sampler2DArray; uniform sampler2DArray uWalls, uBumps; uniform sampler2D uLetters, uMarks, uBoards, uInks; uniform float uSky; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; vec3 bumpN; vec3 baseC;
       vec3 bulb( float k ) { return k < 3.5 ? mix( vec3( 1.0, 0.44, 0.13 ), vec3( 1.0, 0.72, 0.40 ), k / 3.0 ) : k < 5.5 ? vec3( 0.72, 0.90, 1.0 ) : k < 6.5 ? vec3( 1.0, 0.62, 0.22 ) : vec3( 0.30, 0.48, 1.0 ); }
       float roll( vec2 p ) { return fract( sin( dot( p, vec2( 12.99, 78.23 ) ) ) * 43758.55 ); }`)
@@ -57,32 +59,33 @@ export async function cityMaterial(ctx) {
           vec2 bn = ( bumpN.xy * 2.0 - 1.0 ) * smoothstep( 42.0, 15.0, farOff ); normal = normalize( normal + ( T * bn.x - B * bn.y ) * sc * faceDirection ); }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         if ( ! sign_ && ( vB.x == 22.0 || vB.x == 5.0 ) ) material.specularColor = vec3( 0.20 );`)
-      // a wall that looks away from the sun needs no shadow; rough walls mirror nothing but the plain sky light
-      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('( directLight.visible && receiveShadow ) ?', '( receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ?'))
+      // rough walls mirror nothing but the plain sky light
       .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', 'vec3 iblRadiance = material.roughness > 0.62 ? iblIrradiance * RECIPROCAL_PI : getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );'))
       .replace('#include <aomap_fragment>', `
         float amb = mix( 0.16, 1.0, vA.z * vA.z ); reflectedLight.indirectDiffuse *= amb * uSky;
         #if NUM_DIR_LIGHTS > 0
         if ( ! sign_ && vB.x == 21.0 ) { // low sun shining through leaves
           vec3 sd = directionalLights[ 0 ].direction; float th = 0.7 * pow( max( dot( - normalize( vViewPosition ), sd ), 0.0 ), 3.0 ) + 0.3 * max( dot( - normal, sd ), 0.0 ), sh = 1.0;
-          #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2 && defined( SHADOWMAP_TYPE_PCF )
-            if ( th > 0.02 ) sh = 0.3 + 0.7 * sunShadow();
+          #ifdef SUN_EARLY
+            if ( th > 0.02 ) sh = 0.3 + 0.7 * sunS;
           #endif
           reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.28, 0.25, 0.07 ); }
         #endif
         reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= sign_ ? 0.12 : mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) ); // a board stays readable along the sun`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vA.w;
+        #ifndef DAY
         if ( vB.z > 0.0 ) { float lum = dot( baseC, vec3( 0.34 ) ), k = vB.w, y = fract( vA.y ); // windows: the glass shines, bars and curtains stand before it
           if ( vB.x == 5.0 || vB.x == 26.0 ) totalEmissiveRadiance += bulb( k ) * vB.z * mix( 1.25, 0.45, y ) * mix( min( lum * 3.0, 0.7 ), 1.0, smoothstep( 0.10, 0.045, lum ) );
           else if ( vB.x == 22.0 ) { float c = floor( vA.x / 1.8 ), r = roll( vec2( c, k * 7.0 + 1.0 ) ); if ( r < 0.34 ) totalEmissiveRadiance += bulb( floor( r * 17.0 ) ) * ( 0.35 + 5.0 * lum ) * vB.z * smoothstep( 0.0, 0.05, abs( fract( vA.x / 1.8 ) - 0.5 ) * -1.0 + 0.49 ); }
           else if ( vB.x == 24.0 ) { float r = roll( floor( vA.xy ) + k * 3.0 ); if ( r < 0.30 ) totalEmissiveRadiance += bulb( floor( r * 19.0 ) ) * vB.z * 0.8 * smoothstep( 0.055, 0.03, lum ); }
-          else totalEmissiveRadiance += baseC * vB.z * ( k > 5.5 && k < 6.5 ? mix( 9.0 * smoothstep( 0.34, 0.16, abs( fract( vA.y * 9.0 ) - 0.5 ) ), 3.0, smoothstep( 8.0, 30.0, farOff ) ) : 4.5 ); }`);
+          else totalEmissiveRadiance += baseC * vB.z * ( k > 5.5 && k < 6.5 ? mix( 9.0 * smoothstep( 0.34, 0.16, abs( fract( vA.y * 9.0 ) - 0.5 ) ), 3.0, smoothstep( 8.0, 30.0, farOff ) ) : 4.5 ); }
+        #endif`);
   };
   m.customProgramCacheKey = () => 'pindi-city';
   // Material.clone JSON-encodes enumerable userData, including texture
   // pixels. Trees, people and birds explicitly share this object instead.
   Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true });
-  return m;
+  return twoVersions(m);
 }
 
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
