@@ -45,5 +45,7 @@ seen.forEach(({ q: [x, z, w, d, t], lv }, i) => { buf.writeInt16LE(Math.round(x 
 // real mosques of the map (a minaret shows over the roofs) and water towers: one of the map, two seen from above in a picture of September 2025
 const poi = JSON.parse(readFileSync((arg.data ?? '../.pindi-data') + '/osm/poi.json')).elements.map(e => ({ t: e.tags ?? {}, p: xy([e.lon ?? e.center?.lon, e.lat ?? e.center?.lat]) })).filter(e => Number.isFinite(e.p[0]) && away(...e.p) < 900 && away(...e.p) > 60).map(e => ({ t: e.t, p: e.p.map(Math.round) }));
 const mosques = poi.filter(e => e.t.amenity === 'place_of_worship' && e.t.religion !== 'christian').map(e => e.p).sort((a, b) => a[1] - b[1] || a[0] - b[0]).filter((p, i, L) => !L.slice(0, i).some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 45)), towers = [...poi.filter(e => e.t.man_made === 'water_tower').map(e => e.p), [1008, -5282], [1545, -5646]];
-writeFileSync(M + 'backs.json', JSON.stringify({ n: seen.length, step: .5, mosques, towers, b: buf.toString('base64') }));
+// pieces of the map without far houses, down to Faizabad: the game gives them none of its own either, or each would be one more thing to draw
+const bare = readdirSync(M + 'chunks').filter(f => +f.split('_')[1].replace('.json', '') > -36 && !read('chunks/' + f).buildings.some(b => b.dist >= 75)).map(f => f.replace('.json', ''));
+writeFileSync(M + 'backs.json', JSON.stringify({ n: seen.length, step: .5, bare, mosques, towers, b: buf.toString('base64') }));
 console.log(`${mosques.length} mosques, ${towers.length} water towers, ${all.length} houses within ${REACH} m, ${seen.length} can be seen from the road, ${(seen.length * 8 / 1024).toFixed(0)} KB, ${Date.now() - t0} ms`);
