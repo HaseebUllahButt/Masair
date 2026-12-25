@@ -4,9 +4,10 @@
 // still free. Far (to 1000 m): the real outlines of public/map/backs.json (tools/map/backs.mjs), only those a rider can see.
 import { dice, Frame, L } from './mesh.js';
 import { rect, inside, centre } from './claims.js';
-import { ROUTE } from './roads.js';
+import { ROUTE, SIDE } from './roads.js';
+import { prep, drawPlot } from './building.js';
 
-const REACH = 262, SLOT = 12, TILE = 98, NEAR_MAIN = 20; // metres: how far behind the road, one house along a side road, one square of free ground, kept free beside Murree Road
+const REAL = 95, REACH = 262, SLOT = 12, TILE = 98, NEAR_MAIN = 20; // metres: houses nearer than REAL come from the house builder of the city; how far behind the road, one house along a side road, one square of free ground, kept free beside Murree Road
 const OPEN = /park|garden|cemet|pitch|grass|wood|forest|scrub|water|dam|parking|fuel|station|railway|stadium/; // ground of the map that stays as it is
 /** ground without houses that pictures from above show, as a line and its half width. Read by eye, good to about 15 m */
 const BARE = [
@@ -22,7 +23,7 @@ export async function loadBacks(loadMap) {
   const [q, index] = await Promise.all([loadMap('backs'), loadMap('index')]), S = index.chunkSize ?? 256, b = Uint8Array.from(atob(q.b), c => c.charCodeAt(0)), v = new DataView(b.buffer), mid = index.chunks.map(id => [id, ...id.split('_').map(k => (+k + .5) * S)]); far = {}; home = (x, z) => { const id = Math.floor(x / S) + '_' + Math.floor(z / S); if (index.chunks.includes(id)) return id; let to = null, bd = 1e9; for (const [k, a, c] of mid) { const d = Math.hypot(a - x, c - z); if (d < bd) { bd = d; to = k; } } return to; }; // the piece of the map a thing is drawn with
   high = [...(q.mosques ?? []).map(p => ['m', ...p]), ...(q.towers ?? []).map(p => ['t', ...p])];
   for (let i = 0; i < q.n; i++) { const x = v.getInt16(i * 8, true) * q.step, z = v.getInt16(i * 8 + 2, true) * q.step; 
-    (far[home(x, z)] ??= []).push({ x, z, w: b[i * 8 + 4] * q.step, d: b[i * 8 + 5] * q.step, t: b[i * 8 + 6] / 256 * Math.PI, lv: b[i * 8 + 7] }); }
+    (far[home(x, z)] ??= []).push({ k: 'f', own: `f${x}_${z}`, x, z, w: b[i * 8 + 4] * q.step, d: b[i * 8 + 5] * q.step, t: b[i * 8 + 6] / 256 * Math.PI, lv: b[i * 8 + 7] }); }
 }
 const farPoly = b => rect(b.x, b.z, Math.cos(b.t), Math.sin(b.t), -b.w / 2, b.w / 2, -b.d / 2, b.d / 2);
 
@@ -30,9 +31,9 @@ const farPoly = b => rect(b.x, b.z, Math.cos(b.t), Math.sin(b.t), -b.w / 2, b.w 
 const roadMap = new WeakMap();
 function mainRoad(route) {
   let g = roadMap.get(route); if (g) return g; const C = 16, S = 64, num = (i, j) => i * 100003 + j, grid = new Map(), memo = new Map();
-  for (const Q of [route.north, route.south]) for (let s = 0; s < Q.length; s += 16) { const p = Q.at(s, {}), k = num(Math.floor(p.x / S), Math.floor(p.z / S)); (grid.get(k) ?? grid.set(k, []).get(k)).push([p.x, p.z, p.dx, p.dz]); }
+  for (const Q of [route.north, route.south]) for (let s = 0; s < Q.length; s += 16) { const p = Q.at(s, {}), k = num(Math.floor(p.x / S), Math.floor(p.z / S)); (grid.get(k) ?? grid.set(k, []).get(k)).push([p.x, p.z, p.dx, p.dz, p.y + 1.6, (s / 16 & 1) === 0]); }
   const look = (x, z) => { const i = Math.floor(x / S), j = Math.floor(z / S); let d = 1e9, o = null; for (let r = 0; r < 18 && (r - 1) * S < d; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b += Math.abs(a) === r ? 1 : 2 * r || 1) for (const p of grid.get(num(i + a, j + b)) ?? []) { const e = Math.hypot(p[0] - x, p[1] - z); if (e < d) { d = e; o = p; } } return o; }; // ring by ring
-  g = (x, z) => { const i = Math.floor(x / C), j = Math.floor(z / C), k = num(i, j); let p = memo.get(k); if (p === undefined) memo.set(k, p = look((i + .5) * C, (j + .5) * C)); return { d: p ? Math.hypot(p[0] - x, p[1] - z) : 1e9, p }; }; roadMap.set(route, g); return g;
+  g = (x, z) => { const i = Math.floor(x / C), j = Math.floor(z / C), k = num(i, j); let p = memo.get(k); if (p === undefined) memo.set(k, p = look((i + .5) * C, (j + .5) * C)); return { d: p ? Math.hypot(p[0] - x, p[1] - z) : 1e9, p }; }; g.round = (x, z) => { const o = [], i = Math.floor(x / S), j = Math.floor(z / S); for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) for (const p of grid.get(num(i + a, j + b)) ?? []) if (p[5]) o.push(p); return o; }; roadMap.set(route, g); return g;
 }
 
 export function planSides(w) {
@@ -43,9 +44,10 @@ export function planSides(w) {
   const bare = (x, z) => BARE.find(b => b.pts.some((p, i) => { const q = b.pts[i + 1]; if (!q) return false; const dx = q[0] - p[0], dz = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t) < b.w; }));
   /** ground that is free for something of ours: level, off the roads, not open land of the map, not in the view of a landmark */
   const level = poly => { let a = 1e9, b = -1e9; for (const p of poly) { const y = land(...p); a = Math.min(a, y); b = Math.max(b, y); } return [a, b]; };
+  const edge = (x, z) => Math.min(net.near(x, z, ROUTE)?.e ?? 99, net.near(x, z, SIDE)?.e ?? 99); // metres to the nearest road; the lookup knows these two questions
   /** no road nearer than k metres to any point of the outline. The middle answers for most ground, else a point every 2 m */
-  const clearOf = (poly, k) => { const c = centre(poly), far = Math.max(...poly.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))), q = net.near(c[0], c[1]); if (!q || q.e > far + k) return true; if (q.e < k) return false;
-    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); for (let j = 0; j < n; j++) { const o = net.near(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n); if (o && o.e < k) return false; } } return true; };
+  const clearOf = (poly, k) => { const c = centre(poly), far = Math.max(...poly.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))), q = edge(c[0], c[1]); if (q > far + k) return true; if (q < k) return false;
+    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); for (let j = 0; j < n; j++) { if (edge(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n) < k) return false; } } return true; };
   const may = (poly, road, mind = true, near = NEAR_MAIN) => { const c = centre(poly), all = [...poly, c], q = net.near(c[0], c[1], ROUTE); // the middle first: most ground is far from Murree Road
     if (q && q.e < near + 9 && all.some(p => (net.near(p[0], p[1], ROUTE)?.e ?? 99) < near) || !clearOf(poly, road)) return false;
     return !all.some(p => open(...p) || seen(...p) || mind && bare(...p)); };
@@ -53,22 +55,29 @@ export function planSides(w) {
   const hides = (x, z) => { const { d, p } = main(x, z); if (d > 75) return false; const l = Math.hypot(x - p[0], z - p[1]) || 1, a = (x - p[0]) / l, b = (z - p[1]) / l; for (let k = 4; k < 45; k += 2.5) for (const v of [-4, 4]) { const c = claims.at(x + a * k - b * v, z + b * k + a * v, c => c.tag === 'landmark' || c.tag === 'plot' && fronts.has(c.own)); if (c) return true; } return false; };
   const fronts = new Set(w.plots.filter(p => p.E?.some(e => e.street)).map(p => p.id));
   // a new 64 m piece would be one more draw. So where the street has no piece of its own, a thing goes into the 256 m piece of the far houses
-  const own64 = new Set([...w.cells].filter(([, c]) => c.plots.length || c.items.length || c.floor.length).map(([id]) => id)), here64 = (x, z) => own64.has(Math.floor(x / 64) + '_' + Math.floor(z / 64)), behind = {}; for (const id in far) behind[id] = far[id].slice();
-  const note = (x, z, o) => { if (here64(x, z)) (w.cell(x, z).back ??= []).push(o); else { const q = main(x, z).p; if (q) { const l = Math.hypot(q[0] - x, q[1] - z) || 1; o.to = [(q[0] - x) / l, (q[1] - z) / l]; } (behind[home(x, z)] ??= []).push(o); } return true; };
+  const own64 = new Set([...w.cells].filter(([, c]) => c.plots.length || c.items.length || c.floor.length).map(([id]) => id)), here64 = (x, z) => own64.has(Math.floor(x / 64) + '_' + Math.floor(z / 64)), behind = {}, close = []; // outlines near the road become houses of ours, the others stay boxes
+  const yard = [], wait = [], put_ = (x, z, o) => { if (here64(x, z)) (w.cell(x, z).back ??= []).push(o); else { const q = main(x, z).p; if (q) { const l = Math.hypot(q[0] - x, q[1] - z) || 1; o.to = [(q[0] - x) / l, (q[1] - z) / l]; } (behind[home(x, z)] ??= []).push(o); } return true; }, note = (x, z, o) => { if (/[hpw]/.test(o.k)) wait.push([x, z, o]); else put_(x, z, o); return true; }; // houses and walls wait for the test at the end: can anybody see them?
   /** a house: middle, right hand (rx, rz), size, floors. It looks along (-rz, rx) */
   const full = c => c.tag !== 'walk';
   const house = (own, x, z, rx, rz, W, D, lv, road, gap = 0) => {
     if (claims.at(x, z, full) || claims.at(x + rx * W * .4, z + rz * W * .4, full) || claims.at(x - rx * W * .4, z - rz * W * .4, full)) return false; // the cheap test first
-    const poly = rect(x, z, rx, rz, -W / 2, W / 2, -D / 2, D / 2); if (!may(poly, road) || hides(x, z)) return false; const [a, b] = level(poly); if (b - a > 1.8) return false; const h = lv * 3.15 + dice('back' + own + 'h').in(.1, .9);
-    if (!claims.take(poly, a - 2, b + h + 3.4, 'back', own)) return false; const o = { own, k: 'h', x, y: b, z, rx, rz, w: W, d: D, h, lv, dig: b - a + 1 }; note(x, z, o); if (!gap) return true;
-    // the strip between the house and its street: a motorbike, or worn concrete
-    const R = dice('step' + own), nx = -rz, nz = rx; if (main(x, z).d < 150 && here64(x, z) && R.is(.34)) { const u = R.in(-W / 2 + 1.2, W / 2 - 1.2), v = D / 2 + gap / 2 + .02; if (w.put('bike', x + rx * u + nx * v, z + rz * u + nz * v, nx, nz, 'back' + own, { kerb: .2 })) return true; }
-    const st = rect(x, z, rx, rz, -W / 2, W / 2, D / 2 + .02, D / 2 + gap - .15); if (clearOf(st, .12) && claims.take(st, a - .5, b + .1, 'back', own)) o.step = gap - .15; return true; };
+    const poly = rect(x, z, rx, rz, -W / 2, W / 2, -D / 2, D / 2); if (!may(poly, road) || hides(x, z)) return false; const [a, b] = level(poly); if (b - a > 1.8) return false; const h = lv * 3.15 + dice('back' + own + 'h').in(.1, .9), md = main(x, z).d, real = md < REAL && here64(x, z);
+    if (!claims.take(poly, a - 2, b + h + (real ? 5.6 : 3.4), 'back', own)) return false;     const o = { own, k: 'h', x, y: b, z, rx, rz, w: W, d: D, h, lv, dig: b - a + 1 };
+    if (real) { // a plot like those of the front row, a little smaller than its claim, so that sills, pipes and boards stay inside
+      const i = .62, p = { id: 'back' + own, poly: rect(x, z, rx, rz, -W / 2 + i, W / 2 - i, -D / 2 + i, D / 2 - i), h, levels: lv, use: gap && dice('shop' + own).is(md < 90 ? .4 : .15) ? 'retail' : 'residential', source: 'osm', front: 2, dist: 60, name: '', shops: [] };
+      prep(p, { land, toRoad: w.toRoad, zone: w.zoneOf(z) }); const q = main(x, z).p, l = q ? Math.hypot(q[0] - x, q[1] - z) || 1 : 1; for (const e of p.E) { e.hide = q && (q[0] - x) / l * e.nx + (q[1] - z) / l * e.nz < -.35 ? 99 : 0; e.dg = e.du = .55; e.ds = .5; } o.k = 'p'; o.p = p; }
+    note(x, z, o); if (gap && md < 150 && here64(x, z)) { const R = dice('step' + own), nx = -rz, nz = rx; for (let j = 0, n = R.of([0, 0, 1, 2, 3]), u = R.in(-W / 2 + .8, 1); j < n; j++) { const v = D / 2 + gap / 2 + .1, q = u + j * .85; w.put('bike', x + rx * q + nx * v, z + rz * q + nz * v, rx, rz, 'back' + own + j, { kerb: .12 }); } }
+    return true; };
   /** a piece of boundary wall from (x, z), len metres along (rx, rz) */
   const wall = (own, x, z, rx, rz, len, road, sort, near) => {
     const poly = rect(x, z, rx, rz, 0, len, -.2, .2); if (!may(poly, road, false, near) || hides(x + rx * len / 2, z + rz * len / 2)) return false; const [a, b] = level(poly); if (b - a > 1.1) return false;
     if (!claims.take(poly, a - 1, b + 2.7, 'back', own)) return false; return note(x + rx * len / 2, z + rz * len / 2, { own, k: 'w', x, y: a, z, rx, rz, w: len, h: b - a + 2.1, sort }); };
 
+  // ---- 0. the real outlines first
+  for (const id in far) for (const b of far[id]) { if (main(b.x, b.z).d < REACH + 8) { close.push(b); continue; } if (here(b.x, b.z)) { const y = land(b.x, b.z), q = farPoly(b); if (claims.hit(q, y - 2, y + 14) || !clearOf(q, .5)) continue; claims.add(q, y - 2, y + b.lv * 3.2 + 3, 'back', b.own); } (behind[id] ??= []).push(b); }
+  for (const b of close) if (here(b.x, b.z)) { const c = Math.cos(b.t), n = Math.sin(b.t), q = main(b.x, b.z).p, turn = (q[0] - b.x) * -n + (q[1] - b.z) * c < 0 ? -1 : 1; house(b.own, b.x, b.z, c * turn, n * turn, b.w, b.d, b.lv, 1.2); }
+  // ---- the map guesses 2, 3 or 4 floors for every far house: let some be lower, so that the roofs make no straight line
+  for (const b of w.buildings) if (b.source === 'ml' && b.dist >= 75) { const R = dice('floors' + b.id), lv = Math.min(b.levels, R.of([1, 2, 2, 3, 3, 4, 4])); if (lv < b.levels) { b.levels = lv; b.h = lv * 3.2 + R.in(0, .9); } }
   // ---- 1. a boundary wall beside Murree Road where nothing stands within 34 m
   for (const { Q, spot, tag, on } of sides) for (let k = 0; k * 8 + 14 < Q.length; k++) {
     const s = k * 8 + 6; if (!on(s) || !on(s + 8)) continue; const p = spot(s, 13.5), q = spot(s + 8, 13.5); if (p.z < -8400 || !p.flat || !q.flat) continue;
@@ -78,17 +87,31 @@ export function planSides(w) {
   // ---- 1b. minarets and water towers: at their real place, or on the nearest free ground
   for (const [k, x0, z0] of high) { if (!here(x0, z0)) continue; const own = `high${x0}_${z0}`, R = dice('back' + own), r = k === 'm' ? 1.5 : 5.2, h = k === 'm' ? R.in(17, 25) : R.in(19, 23);
     for (const [a, b] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7], [13, 0], [-13, 0], [0, 13], [0, -13], [14, 14], [-14, -14], [14, -14], [-14, 14], [24, 0], [-24, 0], [0, 24], [0, -24]]) { const x = x0 + a, z = z0 + b, poly = rect(x, z, 1, 0, -r, r, -r, r); if (claims.at(x, z, full) || !may(poly, 1, false)) continue; const [y, y1] = level(poly); if (y1 - y > 2 || !claims.take(poly, y - 1, y + h + 5, 'back', own)) continue; note(x, z, { own, k, x, y, z, rx: 1, rz: 0, w: r, h }); break; } }
+  // ---- the ground: dust in uneven tones over the bare plate, in squares of 4 m whose corners move a little
+  const asked = new Map(), bareSoil = (x, z) => { const k = x + '_' + z; let v = asked.get(k); if (v === undefined) asked.set(k, v = soilAt(x, z)); return v; }, soilAt = (x, z) => !claims.at(x, z, c => /^(plot|landmark$|back|metro|retaining|lane|walk|front)/.test(c.tag)) && edge(x, z) > .22, nodes = q => { const c = centre(q); if (!bareSoil(...c) || !q.every(p => bareSoil(...p))) return false; if (edge(...c) > 4.4) return true; // near a lane: 9 by 9 points
+    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const u = i / 8, v = j / 8, [x, z] = [0, 1].map(k => (q[0][k] * (1 - u) + q[1][k] * u) * (1 - v) + (q[3][k] * (1 - u) + q[2][k] * u) * v); if (edge(x, z) < .28) return false; } return true; };
+  const soil = q => { const m = centre(q); if (!nodes(q)) return false; const y = q.map(p => land(...p)); if (Math.max(...y) - Math.min(...y) > 1.6) return false; const g = { own: 'soil', k: 'g', x: m[0], z: m[1], q }; note(...m, g); return g; }, met = new Map(), squares = [];
+  /** poles and wires on one side of a side street, dust along its edges, and a house at its end */
+  function street(r, long) {
+    const P = s => { let i = 0; while (i < r.s.length - 2 && r.s[i + 1] < s) i++; const a = r.pts[i], b = r.pts[i + 1], t = (s - r.s[i]) / (r.s[i + 1] - r.s[i] || 1), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return { x: a[0] + (b[0] - a[0]) * t, z: a[2] + (b[2] - a[2]) * t, y: a[1] + (b[1] - a[1]) * t, dx: (b[0] - a[0]) / l, dz: (b[2] - a[2]) / l }; };
+    const flat = p => here(p.x, p.z) && p.z > -8500 && Math.abs(p.y - net.terrain.height(p.x, p.z)) < 1.2, v = dice('side' + r.id).is(.5) ? 1 : -1; let last = null; if (long < 14) return;
+    for (let k = 0; k * 28 + 10 < long; k++) { const p = P(k * 28 + 10), x = p.x - p.dz * v * (r.hw + .62), z = p.z + p.dx * v * (r.hw + .62); if (!flat(p) || main(p.x, p.z).d > 170 || !here64(x, z)) { last = null; continue; }
+      const it = w.put('pole', x, z, -p.dz * v, p.dx * v, 'back' + r.id + k, { y: land(x, z), kerb: .15 }); if (it && last && Math.hypot(it.x - last.x, it.z - last.z) < 36) { const l = Math.hypot(it.x - last.x, it.z - last.z), rx = (it.x - last.x) / l, rz = (it.z - last.z) / l, lo = Math.min(it.y, last.y) + 5.1, hi = Math.max(it.y, last.y) + 9.5, box = rect(last.x, last.z, rx, rz, .45, l - .45, -1.1, 1.1); let ok = true; for (let j = 0; j <= l && ok; j++) if (net.onOther(last.x + rx * j, last.z + rz * j, lo, r, 1.25, 5.35)) ok = false;
+        if (ok && !claims.hit(box, lo, hi, c => c.tag === 'pole' || c.tag === 'transformer' || c.tag === 'wire')) { claims.add(box, lo, hi, 'wire', 'wireback'); w.cell(last.x, last.z).wires.push({ a: last, b: it, seed: 'back' + r.id + k }); } } last = it; }
+    for (let k = 0; (k + 1) * 4 < long; k++) { const a = P(k * 4), b = P(k * 4 + 4); if (!flat(a) || main(a.x, a.z).d > 150) continue; for (const v of [1, -1]) { const at = (p, o) => [p.x - p.dz * v * (r.hw + o), p.z + p.dx * v * (r.hw + o)], j = (n, t) => dice('edge' + r.id + n + v).in(.36, t); soil([at(a, j(k, .7)), at(b, j(k + 1, .7)), at(b, 2.15), at(a, 2.15)]); } }
+    for (const [s, d] of [[0, -1], [long - .01, 1]]) { const p = P(s), ex = p.dx * d, ez = p.dz * d, o = net.near(p.x + ex * 7, p.z + ez * 7); if (!flat(p) || o && o.e < 2.5 || main(p.x, p.z).d < 40) continue; house(`${r.id}end${d}`, p.x + ex * 8.6, p.z + ez * 8.6, -ez, ex, 11, 10, dice('end' + r.id + d).of([2, 2, 3]), 1.2); }
+  }
   // ---- 2. both sides of every side road: a row of houses, and a wall where no house fits
   for (const r of net.ribs) {
-    if (r.route || r.cls === 'uturn' || r.kind !== 'road') continue; const long = r.s[r.s.length - 1]; let i = 0;
+    if (r.route || r.cls === 'uturn' || r.kind !== 'road') continue; const long = r.s[r.s.length - 1]; let i = 0; street(r, long);
     for (let k = 0; (k + 1) * SLOT < long; k++) {
       const s = (k + .5) * SLOT; while (r.s[i + 1] < s) i++; const a = r.pts[i], b = r.pts[i + 1], t = (s - r.s[i]) / (r.s[i + 1] - r.s[i] || 1), x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t; if (!here(x, z) || z < -8500) continue; const { d: n, p: near } = main(x, z); if (n > REACH || Math.abs(a[1] - net.terrain.height(x, z)) > 1.2) continue;
       const l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, dx = (b[0] - a[0]) / l, dz = (b[2] - a[2]) / l; if (n < 70 && Math.abs(dx * near[2] + dz * near[3]) > .8) continue; // a lane beside Murree Road
       for (const v of [1, -1]) { const own = `${r.id}:${k}${v > 0 ? 'r' : 'l'}`, R = dice('back' + own), nx = -dz * v, nz = dx * v; // away from the road
-        const D = R.in(9, 12.5), W = R.in(9.6, 11.9), o = r.hw + 1.55, lv = R.of([1, 2, 2, 2, 3, 3]); // the house looks back at the road: (-rz, rx) = (-nx, -nz)
+        const D = R.in(9, 12.5), W = R.in(9.6, 11.9), o = r.hw + 2.3, lv = R.of([1, 2, 2, 2, 3, 3]); // the house looks back at the road: (-rz, rx) = (-nx, -nz)
         if (R.is(.9) && house(own, x + nx * (o + D / 2), z + nz * (o + D / 2), -nz, nx, W, D, lv, 1.2, o - r.hw)) continue;
         if (R.is(.9) && house(own, x + nx * (o + 3.6), z + nz * (o + 3.6), -nz, nx, R.in(7, 9), 7, Math.min(lv, 2), 1.2)) continue;
-        if (n > 24) wall(own, x - dx * (SLOT / 2 - .03) + nx * (r.hw + 1.4), z - dz * (SLOT / 2 - .03) + nz * (r.hw + 1.4), dx, dz, SLOT - .06, .9, dice('row' + r.id + v + Math.floor(k / 6)).of([0, 0, 1, 2]), 12);
+        if (n > 24) wall(own, x - dx * (SLOT / 2 - .03) + nx * (r.hw + 2.1), z - dz * (SLOT / 2 - .03) + nz * (r.hw + 2.1), dx, dz, SLOT - .06, .9, dice('row' + r.id + v + Math.floor(k / 6)).of([0, 0, 1, 2]), 12);
       }
     }
   }
@@ -98,14 +121,33 @@ export function planSides(w) {
     for (let u = -4; u <= 4; u++) for (let v = -4; v <= 4; v++) { const x = cx + dx * u * 14 - dz * v * 14, z = cz + dz * u * 14 + dx * v * 14; if (Math.floor(x / TILE) !== i || Math.floor(z / TILE) !== j || !here(x, z)) continue; const q = main(x, z); if (q.d > REACH) continue;
       const own = `t${id}:${u}_${v}`, R = dice('back' + own), sd = (x - q.p[0]) * -dz + (z - q.p[1]) * dx > 0 ? -1 : 1, b = bare(x, z); // sd: the house looks at the road
       if (!b && q.d > 60 && R.is(.74) && house(own, x + R.in(-.8, .8), z + R.in(-.8, .8), dx * sd, dz * sd, R.in(9, 12), R.in(9, 12), R.of([1, 2, 2, 2, 3, 3, 4]), 1.2)) continue;
-      if (open(x, z) || q.d < 22 || !R.is(b ? b.trees : .3)) continue; tree(R.of([0, 1, 5, 5, 0]), x + R.in(-2, 2), z + R.in(-2, 2), R.in(.75, 1.15), 'back' + own);
+      if (open(x, z) || q.d < 22 || !R.is(b ? b.trees : .2)) continue; yard.push([R.of([0, 1, 5, 5, 0]), x + R.in(-2, 2), z + R.in(-2, 2), R.in(.75, 1.15), 'back' + own]);
     }
   }
   // ---- 4. the wide bare ground before the shops: vehicles in rows, noses to the shops, with gaps
   for (const { Q, spot, tag, on, free } of sides) for (let k = 0; k * 2.7 < Q.length - 20; k++) { const s = k * 2.7 + 9; if (!on(s)) continue; const block = dice('back' + tag + 'park' + Math.floor(k / 9)), full_ = block.of([0, .35, .6, .8]); if (!full_) continue; const q = spot(s, 14); if (q.z < -8400 || !q.flat || !here64(q.x, q.z) || seen(q.x, q.z) || open(q.x, q.z)) continue; const room = free(s, 44); if (room < 19) continue;
     for (const o of [13.4, 19.6, 25.8]) { if (o + 4.6 > room) break; const R = dice('back' + tag + 'park' + k + '_' + o); if (!R.is(full_ * (o > 14 ? .7 : 1))) continue; const p = spot(s, o), t = R.of(['car', 'car', 'car', 'van', 'van', 'rickshaw', 'bike', 'cart']), turn = R.is(.75) ? 1 : -1; if (t === 'bike') { for (const j of [-.8, 0, .8]) { const b = spot(s + j, o); w.put('bike', b.x, b.z, b.rx, b.rz, 'back' + tag + k + '_' + o + j, {}); } continue; }
       if (t === 'cart') { w.put(R.of(['bricks', 'crates', 'drum', 'cart']), p.x, p.z, -p.rx, -p.rz, 'back' + tag + k + '_' + o, {}); continue; } w.put(t, p.x, p.z, -p.rz * turn, p.rx * turn, 'back' + tag + k + '_' + o, { kerb: .6 }); } }
-  planSides.ms = performance.now() - t0; planSides.last = behind; return behind;
+  // ---- 5. beside Murree Road: heaps, a drain, tyre tracks, and dust on every square that is still a bare plate
+  for (const { Q, spot, tag, on, free } of sides) for (let k = 0; k * 4 + 12 < Q.length; k++) {
+    const s = k * 4 + 6; if (!on(s) || !on(s + 4)) continue; const p0 = spot(s, 6); if (p0.z < -8400 || !p0.flat || !here64(p0.x, p0.z) || open(p0.x, p0.z)) continue; const room = Math.min(free(s, 40), free(s + 4, 40)); if (room < 5) continue; const R = dice('back' + tag + 'soil' + k);
+    if (room > 11 && R.is(.1)) { const o = R.in(5, room - 2), c = spot(s, o), r = R.in(.9, 1.5), poly = rect(c.x, c.z, 1, 0, -r, r, -r, r), own = `${tag}heap${k}`; if (clearOf(poly, .5) && !seen(c.x, c.z) && claims.take(poly, c.y - .5, c.y + 1.2, 'back', own)) note(c.x, c.z, { own, k: 's', x: c.x, y: land(c.x, c.z), z: c.z, r }); }
+    else if (room > 9 && R.is(.1)) { const c = spot(s, R.in(4, room - 2)); if (!seen(c.x, c.z)) w.put(R.of(['bricks', 'bricks', 'drum', 'crates', 'tyres']), c.x, c.z, c.dx, c.dz, 'back' + tag + 'x' + k, {}); }
+    if (room > 14.5) { const a = spot(s, 12.3), b = spot(s + 4, 12.3), l = Math.hypot(b.x - a.x, b.z - a.z), rx = (b.x - a.x) / l, rz = (b.z - a.z) / l, poly = rect(a.x, a.z, rx, rz, 0, l - .02, -.36, .36), own = `${tag}drain${k}`; if (dice('back' + tag + 'drain' + Math.floor(k / 14)).is(.55) && clearOf(poly, .5) && claims.take(poly, a.y - .5, a.y + .16, 'back', own)) note(a.x, a.z, { own, k: 'd', x: a.x, z: a.z, rx, rz, w: l - .02, n: k }); }
+    if (k % 5 === 0 && room > 8 && R.is(.7)) { const pts = [], t = R.in(.25, .7) * R.of([-1, 1]), far_ = Math.min(room - 1.5, 24); for (let o = 2.4; o < far_; o += 1.6) { const c = spot(s + t * o + 2 * Math.sin(o * .16), o); if (!bareSoil(c.x, c.z) || edge(c.x, c.z) < 1.6) break; pts.push([c.x, c.z]); } if (pts.length > 3) note(...pts[1], { own: 'track', k: 't', x: pts[1][0], z: pts[1][1], pts }); }
+    for (let j = 0; j < 9; j++) { const o = 2.3 + j * 4; if (o + 1 > room) break; const at = (i, m) => { const g = dice('node' + tag + (k + i) + '_' + (j + m)), c = spot(s + i * 4 + g.in(-.9, .9), Math.min(o + m * 4 + (j + m ? g.in(-.9, .9) : g.in(0, .7)), room + .4)); return [c.x, c.z]; }; const q = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], g = soil(q); if (g) { squares.push(g); for (const p of q) met.set(p[0] + '_' + p[1], (met.get(p[0] + '_' + p[1]) ?? 0) + 1); continue; }
+      const h = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [a, b, c, d] = q, m = h(a, c), ab = h(a, b), bc = h(b, c), cd = h(c, d), da = h(d, a); for (const t of [[a, ab, m, da], [ab, b, bc, m], [m, bc, c, cd], [da, m, cd, d]]) { const g = soil(t); if (g) squares.push(g); } }
+  }
+  for (const g of squares) g.k4 = g.q.map(p => met.get(p[0] + '_' + p[1]) >= 4 ? 1 : .35); // full dust inside, thin at the rim
+  // ---- 6. what no place of Murree Road can see keeps its ground, but is not drawn. A picture of heights in squares of 5 m, and lines from the road over it
+  { const C = 5; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const tall_ = claims.all.filter(c => c.tag === 'plot' || c.tag === 'back' && c.y1 - c.y0 > 6); if (!tall_.length) x0 = x1 = z0 = z1 = 0; for (const c of tall_) for (const p of c.poly) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+    x0 = Math.floor(x0 / C) * C; z0 = Math.floor(z0 / C) * C; const nx = Math.ceil((x1 - x0) / C) + 1, nz = Math.ceil((z1 - z0) / C) + 1, top = new Float32Array(Math.max(1, nx * nz)).fill(-1e4);
+    for (const c of tall_) { let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const p of c.poly) { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); b0 = Math.min(b0, p[1]); b1 = Math.max(b1, p[1]); } for (let i = Math.floor((a0 - x0) / C); i <= (a1 - x0) / C; i++) for (let j = Math.floor((b0 - z0) / C); j <= (b1 - z0) / C; j++) { const k = j * nx + i, h = c.y1 - 5.6; if (h > top[k] && inside(c.poly, x0 + (i + .5) * C, z0 + (j + .5) * C)) top[k] = h; } }
+    const visible = (x, z, y, r) => { for (const [px, pz, , , eye] of main.round(x, z)) { const D = Math.hypot(x - px, z - pz); if (D < 34) return true; const ux = (x - px) / D, uz = (z - pz) / D, a = (y - eye) / D; for (const v of [0, r, -r]) { let hid = false; const fx = ux - uz * v / D, fz = uz + ux * v / D; for (let t = Math.max(12, D - 190 + (D % 5)); t < D - r - 5; t += 5) { const i = (px + fx * t - x0) / C | 0, j = (pz + fz * t - z0) / C | 0; if (i >= 0 && j >= 0 && i < nx && j < nz && (top[j * nx + i] - eye) / t > a) { hid = true; break; } } if (!hid) return true; } } return false; };
+    for (const [x, z, o] of wait) if (visible(x, z, o.y + o.h + (o.k === 'w' ? 0 : 1), o.k === 'w' ? 3 : 6)) put_(x, z, o);
+    for (const t of yard) if (visible(t[1], t[2], land(t[1], t[2]) + 7 * t[3], 3)) tree(...t);
+    for (const b of w.buildings) if (b.dist >= 75 && b.dist < 260 && !b.gone) { let r = 0; const [x, z] = centre(b.poly); for (const p of b.poly) r = Math.max(r, Math.hypot(p[0] - x, p[1] - z)); if (r < 24 && !visible(x, z, land(x, z) + b.h + 2.5, r)) b.gone = true; } }
+  planSides.ms = performance.now() - t0; planSides.last = behind; planSides.w = w; return behind;
 }
 
 // ---- drawing
@@ -123,7 +165,6 @@ function house(mesh, b, lod, e) {
     if (lod === 0 && brick && !blank && i) mesh.hush(() => { for (let v = 0; v < lv; v++) for (let k = 0; k < nb; k++) { const u = (k + .5) * l / nb; f.wall(u - .62, u + .62, .5 + v * (h - .5) / lv + .95, .5 + v * (h - .5) / lv + 2.15, -.0, m(L.WINDOW, 0xffffff), .9, .95, [1, 1]); } });
   });
   roofOf(F, w - .02, d - .02, h, m(L.CONCRETE, 0xa39a8d)); const P = around(F, w, d); for (const [f, l] of P) f.box(0, l, h, h + .85, -.16, 0, trim, lod ? 'bulr' : 'ulr');
-  if (b.step) { const g = R.of([m(L.CONCRETE, 0x9b9084), m(L.CONCRETE, 0xa3937c), m(L.PAVE, 0x958c80), m(L.ROAD, 0x8a8178), m(L.CONCRETE, 0x8c7d68)]), N = lod ? 1 : 3; mesh.hush(() => { for (let k = 0; k < N; k++) { const q = [[-w / 2 + w * k / N, d / 2 + b.step], [-w / 2 + w * (k + 1) / N, d / 2 + b.step], [-w / 2 + w * (k + 1) / N, d / 2 + .02], [-w / 2 + w * k / N, d / 2 + .02]].map(([u, v]) => { const p = F.at(u, 0, v); p[1] = e.land(p[0], p[2]) + .05; return p; }); mesh.face(q, q.map(p => [p[0] / 3, p[2] / 3]), g.c, [.95, .95, .6, .6], g.l); } }); }
   // on the roof: the head of the stair, a water tank, washing
   const s = R.of([-1, 1]), z = R.in(-d / 2 + 1.6, d / 2 - 1.6), tank = [R.of([0x2f5f9e, 0x1f1f22, 0x1f1f22, 0xb9b2a6]), -s * R.in(.5, w / 2 - 1.2), R.in(-d / 2 + 1.2, d / 2 - 1.2)];
   if (R.is(.6)) F.box(s > 0 ? w / 2 - 3 : -w / 2 + .3, s > 0 ? w / 2 - .3 : -w / 2 + 3, h, h + 2.3, z - 1.2, z + 1.2, trim, 'u', 1, .8);
@@ -132,10 +173,12 @@ function house(mesh, b, lod, e) {
   const [f, l] = W[0], u = l / 6; mesh.hush(() => { f.wall(u - .95, u + .95, .02, 2.35, 0, m(L.SHUTTER, R.of([0x3f5f4e, 0x5a4a40, 0x47617c, 0x7d3a30, 0x8d9294])), .8, .8); }); // the gate of the house
 }
 
+const md = b => last?.(b.x, b.z).d ?? 1e9;
 /** the form in the far pieces: the walls that look towards the road, a roof, and one thing on it. About 20 triangles */
 function plain(F, b, W, R, brick, glazed, body, trim, n) {
   const { w, d, h, lv } = b; W.forEach(([f, l], i) => { if (f.nx * b.to[0] + f.nz * b.to[1] < -.35) return; const raw = brick && i; f.wall(0, l, -b.dig, h, 0, raw ? body : glazed, .7, 1, raw ? undefined : [Math.max(1, Math.round(l / n)), lv]); f.wall(0, l, h, h + .85, 0, trim); });
   roofOf(F, w, d, h, m(L.CONCRETE, 0xa39a8d)); const u = R.in(-w / 2 + 1.6, w / 2 - 1.6), v = R.in(-d / 2 + 1.6, d / 2 - 1.6);
+  if (md(b) < 130) { const [f, l] = W[0]; if (f.nx * b.to[0] + f.nz * b.to[1] > -.35) f.wall(l * .1, l * .1 + 2, .05, 2.4, .02, m(L.SHUTTER, R.of([0x3f5f4e, 0x5a4a40, 0x47617c, 0x7d3a30, 0x8d9294])), .8, .8); }
   if (R.is(.45)) F.box(u - 1.4, u + 1.4, h, h + 2.3, v - 1.2, v + 1.2, trim, 'u', 1, .8); else if (R.is(.8)) F.box(u - .55, u + .55, h + .5, h + 2, v - .55, v + .55, m(L.METAL, R.of([0x2f5f9e, 0x1f1f22, 0x1f1f22, 0xb9b2a6])), 'u');
 }
 
@@ -153,14 +196,34 @@ function tall(mesh, b, lod) {
   for (const v of [h * .45, h * .72]) F.tube(0, 0, v, v + .7, 1.35, 1.45, n, v > h * .5 ? g : c); F.tube(0, 0, h * .72 + .7, h, .7, .7, n, c, false); F.tube(0, 0, h, h + .4, 1.05, 1.05, n, g); F.tube(0, 0, h + .4, h + 1.4, .85, .7, n, g, false); F.tube(0, 0, h + 1.4, h + 2.6, .7, .05, n, g, false); if (!lod) F.tube(0, 0, h + 2.6, h + 3.6, .05, .03, 4, m(L.METAL, 0xd9b45a), false);
 }
 
+// ---- the ground
+const wave = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, h = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.55; return q - Math.floor(q); }, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
+const EARTH = [[136, 119, 95], [164, 145, 117], [150, 133, 109], [176, 160, 135], [126, 116, 101]], PLATE = [180, 171, 160];
+/** the tone of the ground at a place: dust, packed earth, gravel. The same for neighbours, so no square shows */
+const tone = (x, z) => { const a = wave(x / 13 + 7, z / 13) * .62 + wave(x / 4.3, z / 4.3 + 3) * .38, k = Math.min(3.999, Math.max(0, a * 5.4 - .7)), i = k | 0, f = k - i; return EARTH[i].map((c, n) => c + (EARTH[i + 1][n] - c) * f | 0); };
+function soil(mesh, b, lod, e) {
+  const up = (p, k) => [p[0], e.land(p[0], p[1]) + k, p[1]], q = b.q.map(p => up(p, .03)), A = (b.q[1][0] - b.q[0][0]) * (b.q[3][1] - b.q[0][1]) - (b.q[1][1] - b.q[0][1]) * (b.q[3][0] - b.q[0][0]); const K = b.k4?.slice(); if (A > 0) { q.reverse(); K?.reverse(); } // seen from above
+  mesh.hush(() => { const i = q.map((p, n) => { const [r, g, c] = tone(p[0], p[2]).map((v, j) => PLATE[j] + (v - PLATE[j]) * (K ? K[n] : .85) | 0); return mesh.v(p[0], p[1], p[2], 0, 1, 0, p[0] / 3, p[2] / 3, r << 16 | g << 8 | c, .95, L.ROAD); }); mesh.quad(...i); });
+  if (lod) return; const R = dice('soil' + b.x.toFixed(1) + b.z.toFixed(1)), at = () => { const u = R.in(.12, .88), v = R.in(.12, .88), p = b.q; return [0, 1].map(k => (p[0][k] * (1 - u) + p[1][k] * u) * (1 - v) + (p[3][k] * (1 - u) + p[2][k] * u) * v); };
+  mesh.fine(() => { for (let k = 0, n = R.of([1, 2, 4]); k < n; k++) { const [x, z] = at(), s = R.in(.03, .1), F = new Frame(mesh, x, e.land(x, z), z, 1, 0).sub(0, 0, 0, R() * 6); if (R.is(.72)) F.box(-s, s, 0, .03 + s * .7, -s * .7, s * .7, m(L.CONCRETE, R.of([0x9c9184, 0x857a6d, 0xb0a594, 0xa0684f])), 'bu'); else F.m.face([F.at(-s, .045, s), F.at(s, .045, s), F.at(s, .05, -s), F.at(-s, .045, -s)], [[.5, .5], [.5, .5], [.5, .5], [.5, .5]], R.of([0xe9e2d2, 0xd8d0c0, 0xb3402a, 0x3a6a8a, 0x5f7a3a]), .95, L.METAL); } // gravel and litter
+    if (R.is(.3)) { const [x, z] = at(), F = new Frame(mesh, x, e.land(x, z), z, 1, 0); for (let k = 0; k < 9; k++) { const a = R() * 6.28, l = R.in(.12, .34), u = R.in(-.3, .3), v = R.in(-.3, .3), c = Math.cos(a), t = Math.sin(a); F.m.face([F.at(u - t * .02, 0, v + c * .02), F.at(u + t * .02, 0, v - c * .02), F.at(u + c * l * .5, l, v + t * l * .5)], [[.5, .5], [.5, .5], [.5, .5]], R.of([0xa8935c, 0x8f8450, 0xb8a46c]), .9, L.METAL, 0, 0, 0); F.m.face([F.at(u + t * .02, 0, v - c * .02), F.at(u - t * .02, 0, v + c * .02), F.at(u + c * l * .5, l, v + t * l * .5)], [[.5, .5], [.5, .5], [.5, .5]], 0x94864f, .9, L.METAL); } } }); // dry grass
+}
+/** two worn tyre tracks from the road to the shops */
+function track(mesh, b, e) { mesh.hush(() => { for (const v of [-.68, .68]) for (let i = 0; i + 1 < b.pts.length; i++) { const p = b.pts[i], q = b.pts[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l, nz = (q[0] - p[0]) / l, P = (o, w) => { const x = o[0] + nx * (v + w), z = o[1] + nz * (v + w); return [x, e.land(x, z) + .042, z]; }, k = [P(p, -.11), P(q, -.11), P(q, .11), P(p, .11)]; if ((k[1][0] - k[0][0]) * (k[3][2] - k[0][2]) - (k[1][2] - k[0][2]) * (k[3][0] - k[0][0]) > 0) k.reverse(); mesh.face(k, k.map(o => [o[0] / 3, o[2] / 3]), 0x6d6050, .85, L.ROAD); } }); }
+/** an open drain between two rows of stones, with a slab here and there */
+function drain(mesh, b, lod, e) { const F = new Frame(mesh, b.x, e.land(b.x, b.z), b.z, b.rx, b.rz), l = b.w, dy = e.land(b.x + b.rx * l, b.z + b.rz * l) - e.land(b.x, b.z); if (Math.abs(dy) > .3) return; const k = m(L.CONCRETE, 0xa79c8b), up = Math.max(0, dy), R = dice('drain' + b.own); mesh.hush(() => { F.box(0, l, -.2, .1 + up, -.34, -.22, k, 'lru', 1, .7); F.box(0, l, -.2, .1 + up, .22, .34, k, 'lru', 1, .7); F.box(0, l, -.2, .04 + up, -.22, .22, m(L.ROAD, 0x3a382f), 'fblru'); if (R.is(.4)) { const u = R.in(.2, l - 1.4); F.box(u, u + 1.1, .1 + up, .15 + up, -.33, .33, m(L.CONCRETE, 0xb4aa9a), 'u'); } }); }
+/** a heap of sand or gravel */
+function heap(mesh, b, lod) { const F = new Frame(mesh, b.x, b.y, b.z, 1, 0), R = dice('heap' + b.own), t = m(L.ROAD, R.of([0xb59a6c, 0xa99068, 0x9a948a, 0xa8694f])), n = lod ? 6 : 10, r = b.r * .94, h = r * .62; F.tube(0, 0, -.25, h * .55, r, r * .62, n, t, false, .7, .9); F.tube(0, 0, h * .55, h, r * .62, r * .12, n, t, true, .9, 1); }
+
 /** draws c.back of one 64 m cell; lod 0 = near, 1 = middle; low = a phone */
-export function drawSides(mesh, c, lod, e) { for (const b of c.back) b.k === 'h' ? house(mesh, b, lod, e) : b.k === 'w' ? wall(mesh, b, lod) : tall(mesh, b, lod); }
+export function drawSides(mesh, c, lod, e) { for (const b of c.back) DRAW[b.k](mesh, b, lod, e); }
+const DRAW = { f: roofBox, h: house, w: wall, m: tall, t: (M, b, lod, e) => b.pts ? track(M, b, e) : tall(M, b, lod), g: soil, d: drain, s: heap, p: (M, b, lod, e) => drawPlot(M, b.p, { ...e, zone: b.p.zone }, lod) };
 
 /** draws the far houses of one 256 m chunk: only the walls that look towards the road */
-export function drawFar(mesh, list, e) {
-  const mine = list.filter(b => b.k); if (mine.length) mesh.hush(() => drawSides(mesh, { back: mine }, 1, e));
-  for (const b of list) { if (b.k) continue; const y = e.net.terrain.height(b.x, b.z), F = new Frame(mesh, b.x, y, b.z, Math.cos(b.t), Math.sin(b.t)), R = dice('far' + b.x + '_' + b.z), h = b.lv * 3.2, c = R.of(R.is(.3) ? BRICKS : WALLS), t = m(L.FARWALL, c), to = b.to ??= road(b.x, b.z);
-    for (const [f, l] of around(F, b.w, b.d)) if (!to || f.nx * to[0] + f.nz * to[1] > -.25) { f.wall(0, l, -2, h, 0, t, .7, 1, [Math.max(1, Math.round(l / 3.8)), b.lv]); f.wall(0, l, h, h + .8, 0, m(L.PLASTER, shade(c, .9))); }
-    if (R.is(.5)) F.box(-.7, .7, h, h + 2.1, -.7, .7, m(L.METAL, R.of([0x2f5f9e, 0x26262a, 0xb9b2a6])), 'bu'); }
+export function drawFar(mesh, list, e) { mesh.hush(() => drawSides(mesh, { back: list }, 1, e)); }
+function roofBox(mesh, b, lod, e) {
+  const y = e.net.terrain.height(b.x, b.z), F = new Frame(mesh, b.x, y, b.z, Math.cos(b.t), Math.sin(b.t)), R = dice('far' + b.x + '_' + b.z), h = b.lv * 3.2, t = m(L.FARWALL, R.of(R.is(.3) ? BRICKS : WALLS)), to = b.to ??= road(b.x, b.z);
+  for (const [f, l] of around(F, b.w, b.d)) if (!to || f.nx * to[0] + f.nz * to[1] > -.25) { f.wall(0, l, -2, h, 0, t, .7, 1, [Math.max(1, Math.round(l / 3.8)), b.lv]); f.wall(0, l, h, h + .8, 0, m(L.PLASTER, shade(t.c, .9))); }
+  if (R.is(.5)) F.box(-.7, .7, h, h + 2.1, -.7, .7, m(L.METAL, R.of([0x2f5f9e, 0x26262a, 0xb9b2a6])), 'bu');
 }
 const road = (x, z) => { const q = last?.(x, z); return q?.p ? [(q.p[0] - x) / q.d, (q.p[1] - z) / q.d] : null; };

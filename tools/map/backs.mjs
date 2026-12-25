@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { dice } from '../../src/city/mesh.js';
-import { area, centre, inside } from '../../src/city/claims.js';
+import { area, centre, inside, meet, tuck } from '../../src/city/claims.js';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('='))), M = 'public/map/', read = f => JSON.parse(readFileSync(M + f)), t0 = Date.now();
 const REACH = 1000, C = 4; // metres from the road, size of one square of the height picture
 const xy = ([lon, lat]) => [(lon - 73.065) * 111320 * Math.cos(33.6 * Math.PI / 180), (33.6 - lat) * 110574];
@@ -35,6 +35,8 @@ for (const l of gunzipSync(readFileSync((arg.data ?? '../.pindi-data') + '/bldgs
   // several houses in one outline: cut into plots of about 13 m along its long side
   const [x, z, w, d, t] = b.at, nu = Math.max(1, Math.round(w / 13)), nv = Math.max(1, Math.round(d / 13)); for (let u = 0; u < nu; u++) for (let v = 0; v < nv; v++) { const a = ((u + .5) / nu - .5) * w, c = ((v + .5) / nv - .5) * d, X = x + a * Math.cos(t) - c * Math.sin(t), Z = z + c * Math.cos(t) + a * Math.sin(t); if (inside(p, X, Z)) add([X, Z, w / nu, d / nv, t]); }
 }
+// boxes round crooked outlines can touch each other: make the later one smaller, or leave it out
+{ const grid = new Map(), keep = []; for (const b of all) { let ok = false; for (const k of [1, .88, .76, .64]) { const q = [b.q[0], b.q[1], b.q[2] * k, b.q[3] * k, b.q[4]]; if (Math.min(q[2], q[3]) < 3.5) break; const c = corners(q), r = Math.hypot(q[2], q[3]) / 2, near = []; for (let i = Math.floor((q[0] - r) / 40); i <= (q[0] + r) / 40; i++) for (let j = Math.floor((q[1] - r) / 40); j <= (q[1] + r) / 40; j++) near.push(...grid.get(i + '_' + j) ?? []); if (near.some(o => meet(tuck(c, .3), o))) continue; b.q = q; for (let i = Math.floor((q[0] - r) / 40); i <= (q[0] + r) / 40; i++) for (let j = Math.floor((q[1] - r) / 40); j <= (q[1] + r) / 40; j++) (grid.get(i + '_' + j) ?? grid.set(i + '_' + j, []).get(i + '_' + j)).push(c); ok = true; break; } if (ok) keep.push(b); } all.length = 0; all.push(...keep); }
 all.forEach((b, i) => fill(corners(b.q), ground(b.q[0], b.q[1]) + b.lv * 3.2 + .9, i));
 // look round from the road, every 12 m, in 900 directions
 for (const pts of lines) for (let k = 0; k < pts.length; k += 3) { const [x, y, z] = pts[k], eye = y + 1.5; for (let a = 0; a < 900; a++) { const c = Math.cos(a / 900 * 6.28318), s = Math.sin(a / 900 * 6.28318); let hi = -1; for (let d = 12; d < REACH; d += C) { const i = (x + c * d - X0) / C | 0, j = (z + s * d - Z0) / C | 0; if (i < 0 || j < 0 || i >= NX || j >= NZ) break; const h = top[j * NX + i]; if (h < -9e3) continue; const e = (h - eye) / d; if (e > hi + .0012) { const w = who[j * NX + i]; if (w >= 0) all[w].seen++; } if (e > hi) hi = e; } } }
