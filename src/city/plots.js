@@ -62,5 +62,6 @@ export function fit(p, claims, net) {
   for (let k = 0; k < 14; k++) { const c = claims.hit(poly, base - 1, base + h + (p.low ? .9 : 5.5), q => q.tag === 'walk'); if (!c) break; const q = carve(poly, c.poly, c.gap ?? (c.tag === 'plot' ? .09 : .5)), low = c.y0 - base - 2.2; // under the track a low shop may stay
     if ((Math.abs(area(q)) < A0 * .4 || q.length < 3) && low > 3.1 && c.tag.startsWith('metro')) { h = Math.min(h, low); p = { ...p, levels: Math.max(1, Math.min(p.levels || 1, Math.floor(h / 3))), low: true }; if (h < 3.1 || k === 13) return null; continue; } if (q.length < 3) return null; poly = q; if (k === 13) return null; }
   poly = whole(poly); if (poly.length < 3) return null; let w = 1e9; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 2) continue; let far = 0; for (const q of poly) far = Math.max(far, Math.abs((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) / l); w = Math.min(w, far); }
-  if (Math.abs(area(poly)) < 16 || w < 2.6) return null; return { ...p, poly, h, front: poly === p.poly ? p.front : -1, base };
+  if (Math.abs(area(poly)) < 16 || w < 2.6) return null; const top = w * 2.1 + 2.4; if (p.source !== 'osm' && !p.low && h > top) { const lv = Math.max(1, Math.floor(top / 3.2)); h = lv === 1 ? 4 : lv * 3.2; p = { ...p, levels: lv }; } // a narrow plot carries no tower
+  return { ...p, poly, h, front: poly === p.poly ? p.front : -1, base };
 }
