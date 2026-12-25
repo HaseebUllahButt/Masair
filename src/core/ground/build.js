@@ -207,8 +207,8 @@ export function buildChunk(id, net, near, route) {
         return;
       }
     }
-    if (A.open > 0 && B.open > 0 && A.mode === "kerb" && B.mode === "kerb") { // asphalt runs on under the joining road, so no strip of earth shows between them
-      const v = (o, E, d, sk) => road.r(E.x + E.ox * d, o.p.y - .008 + (net.land(E.x+E.ox*d,E.z+E.oz*d)-o.p.y)*smooth(2,5,d), E.z + E.oz * d, 0, 1, 0, o.hw - 1.6, o.s, o.hw, 1, 0, 0, sk, 4), w = E => (net.onOther(E.x + E.ox * 3, E.z + E.oz * 3, T.height(E.x, E.z), null, 0.5, 3) ? 3 : 1.3); road.q(v(a, A, -0.1, sa), v(a, A, w(A), sa), v(b, B, w(B), sb), v(b, B, -0.1, sb));
+    if (A.open > 0 && B.open > 0 && A.mode === "kerb" && B.mode === "kerb") { // asphalt runs on under the joining road, so no strip of earth shows between them. The first road value tells the paint how far the outer edge is: it ends in dust
+      const v = (o, E, d, sk, end = 9) => road.r(E.x + E.ox * d, o.p.y - .008 + (net.land(E.x+E.ox*d,E.z+E.oz*d)-o.p.y)*smooth(2,5,d), E.z + E.oz * d, 0, 1, 0, o.hw - Math.max(0, end - d) * (E.open < 1 ? .2 : 1), o.s, o.hw, 1, 0, 0, sk, 4), w = E => (net.onOther(E.x + E.ox * 3, E.z + E.oz * 3, T.height(E.x, E.z), null, 0.5, 3) ? 3 : 1.3); road.q(v(a, A, -0.1, sa, w(A)), v(a, A, w(A), sa, w(A)), v(b, B, w(B), sb, w(B)), v(b, B, -0.1, sb, w(B)));
     }
     if (A.mode === 'median' && B.mode === 'median') return median(a, b, A, B, sa, sb);
     const m = A.mode === 'median' ? B.mode : A.mode, ka = A.k, kb = B.k;
