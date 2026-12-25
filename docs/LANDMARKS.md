@@ -70,7 +70,7 @@ All shop and board texts in the game are our own lettering. Small shop names are
 | Kababish, Circular Road (`kababish`) | -237.1, -2372.9, 208.1 | 14.4 x 8 x 9 | long red board with yellow letters, striped awning, open fire | May 2022, Aug 2024 | about 4 m |
 | Al Sheikh Tikka House, Saidpur Road (`alSheikh`) | -288.4, -3034.2, 268.9 | 17.4 x 13 x 11.3 | blue panels in a red frame, red letters, row of red fans | July 2026 | map pin, about 4 m; right half of the ground floor is a guess |
 
-Drafts at Commercial Market (`waiting.js`), seen in test pictures by day and night. They go live when their street opens:
+Commercial Market, live. Seen in test pictures by day and night:
 
 | Place | x, z, heading | Size | What a rider knows it by | Photos | Good to |
 |---|---|---|---|---|---|
