@@ -111,12 +111,31 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); bool tiled = la == 40; if ( tiled ) la = lb = 0; vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
         vec4 w0 = texture2D( tW, vXZ / 27.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 83.0 + 0.2 );
         vec3 ca = texture( tL, vec3( ua, float( la ) ) ).rgb, na = texture( tLN, vec3( ua, float( la ) ) ).rgb;
+        // Murree Road has dusty grey tiles and bare patches. Reuse both
+        // scales of the road wear map, including its small oil spots.
+        bool urban = vXZ.y > -8400.0;
+        if ( urban && la == 1 ) {
+          float earth = smoothstep( 0.62, 0.91, w1.b * 0.8 + w0.b * 0.28 );
+          float grey = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
+          float stain = smoothstep( 0.16, 0.82, max( w0.r, w0.g ) );
+          vec3 dust = vec3( 0.32, 0.253, 0.19 ) * ( 0.67 + 0.44*w0.b );
+          ca = mix( vec3( 1.03, 1.05, 1.06 ) * ( grey * 0.91 + 0.10 ), dust, earth );
+          ca *= 1.0 - 0.47 * stain;
+          na.xy = mix( na.xy, vec2( 0.5 ), 0.26 + 0.63 * earth );
+          na.b = mix( na.b, 0.15, stain );
+        }
         if ( la != lb && vMix.x > 0.004 ) { vec3 cb = texture( tL, vec3( ub, float( lb ) ) ).rgb, nb = texture( tLN, vec3( ub, float( lb ) ) ).rgb;
           float m = smoothstep( 0.30, 0.70, vMix.x + ( w0.b - 0.5 ) * 0.75 * ( 1.0 - abs( vMix.x * 2.0 - 1.0 ) ) + ( ca.g - 0.4 ) * 0.25 ); if ( vMix.x > 0.995 ) m = 1.0; ca = mix( ca, cb, m ); na = mix( na, nb, m ); }
         ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
         if ( vMix.y > 0.8 ) { // painted kerb: black and yellow blocks, chipped
           float f = fract( vU.x / 2.0 ), aa = fwidth( vU.x ) * 0.5; float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
-          vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), 0.86 * chip + 0.10 ); }
+          vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); float paint = 0.86 * chip + 0.10;
+          if ( urban ) {
+            float worn = smoothstep( 0.27, 0.83, 0.7*w1.b + 0.48*w0.b );
+            paint *= 0.85 - 0.80*worn;
+            ca *= vec3( 1.0, 0.94, 0.85 );
+          }
+          ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), paint ); }
         if ( tiled ) { float sheen; ca = tiles( vU, fwidth( vU ), sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( 0.5, 0.5, sheen ); }
         // dirt gathers low on walls and in patches everywhere
         ca *= 1.0 - 0.22 * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;`)
