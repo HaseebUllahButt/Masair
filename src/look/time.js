@@ -28,6 +28,6 @@ export class TimeOfDay {
 }
 
 export class Pools {
-  constructor() { this.lists = new Map(); this.changed = true; }
-  set(name, list) { if (list?.length) this.lists.set(name, list); else this.lists.delete(name); this.changed = true; }
+  constructor() { this.lists = new Map(); this.changed = this.fixed = true; } // fixed: something other than the traffic has changed
+  set(name, list) { if (list?.length) this.lists.set(name, list); else this.lists.delete(name); this.changed = true; if (name !== 'traffic') this.fixed = true; }
 }

@@ -1,6 +1,7 @@
 // What the night adds: pools of light on the ground, glowing lamp heads, tube lights under the Metro and the
 // bike's headlight. All pools are drawn into one small picture of the ground seen from above, and every
-// material looks up its light there, so a hundred lamps cost the same as one.
+// material looks up its light there, so a hundred lamps cost the same as one. The lamps that stand are kept in a copy;
+// only the lamps of the traffic are painted over it in every picture.
 import * as THREE from 'three';
 import { shared } from './shared.js';
 import { direct, shine, SHINE } from './film.js';
@@ -10,23 +11,28 @@ const SIZE = 320, TEX = 256, AHEAD = 105, MAX = 1400, LAMP = [1.75, 1.02, 0.45],
 export async function createNight(ctx, { ride }) {
   const { renderer, scene } = ctx, group = new THREE.Group(); group.name = 'lights'; scene.add(group);
   // ---- the picture of the pools ----
-  const rt = new THREE.WebGLRenderTarget(TEX, TEX, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false });
-  const g = new THREE.InstancedBufferGeometry(), at = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4), col = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3); at.setUsage(THREE.DynamicDrawUsage); col.setUsage(THREE.DynamicDrawUsage);
-  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('at', at); g.setAttribute('col', col); g.instanceCount = 0;
-  const quad = new THREE.Mesh(g, new THREE.ShaderMaterial({ blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide,
+  const target = () => new THREE.WebGLRenderTarget(TEX, TEX, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false }), rt = target(), kept = target();
+  const shape = max => { const g = new THREE.InstancedBufferGeometry(), at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), col = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); at.setUsage(THREE.DynamicDrawUsage); col.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('at', at); g.setAttribute('col', col); g.instanceCount = 0; return { g, at, col, max }; };
+  const all = shape(MAX), cars = shape(400);
+  const quad = new THREE.Mesh(all.g, new THREE.ShaderMaterial({ blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide,
     vertexShader: `uniform vec4 poolBox; attribute vec4 at; attribute vec3 col; varying vec2 vP; varying vec3 vC; void main() { vP = position.xy; vC = col; vec2 p = ( at.xy + position.xy * at.z - poolBox.xy ) * poolBox.z; gl_Position = vec4( p * 2.0 - 1.0, 0.0, 1.0 ); }`,
     fragmentShader: `varying vec2 vP; varying vec3 vC; void main() { float r = dot( vP, vP ); if ( r > 1.0 ) discard; float e = 1.0 - r; gl_FragColor = vec4( vC * e * e / ( 1.0 + 2.6 * r ), 1.0 ); }` })); quad.frustumCulled = false;
-  const cam = new THREE.Camera(), box = shared.poolBox.value; shared.poolT.value = rt.texture; let count = 0, last = 1e9;
-  function gather(x, z) {
-    count = 0; const A = at.array, C = col.array; for (const l of ctx.pools.lists.values()) for (let i = 0; i + 6 < l.length && count < MAX; i += 7) {
+  const cam = new THREE.Camera(), box = shared.poolBox.value; shared.poolT.value = rt.texture; let last = 1e9;
+  /** the pools near x, z go into one shape: the traffic's alone, or all others */
+  function gather(S, traffic, x, z) {
+    let count = 0; const A = S.at.array, C = S.col.array; for (const [name, l] of ctx.pools.lists) { if ((name === 'traffic') !== traffic) continue; for (let i = 0; i + 6 < l.length && count < S.max; i += 7) {
       if (Math.abs(l[i] - x) > SIZE * 0.5 + l[i + 6] || Math.abs(l[i + 2] - z) > SIZE * 0.5 + l[i + 6]) continue;
       A[count * 4] = l[i]; A[count * 4 + 1] = l[i + 2]; A[count * 4 + 2] = l[i + 6]; C[count * 3] = l[i + 3]; C[count * 3 + 1] = l[i + 4]; C[count * 3 + 2] = l[i + 5]; count++;
-    }
-    at.clearUpdateRanges(); at.addUpdateRange(0, count * 4); at.needsUpdate = true; col.clearUpdateRanges(); col.addUpdateRange(0, count * 3); col.needsUpdate = true; g.instanceCount = count;
+    } }
+    if (count) { S.at.clearUpdateRanges(); S.at.addUpdateRange(0, count * 4); S.at.needsUpdate = true; S.col.clearUpdateRanges(); S.col.addUpdateRange(0, count * 3); S.col.needsUpdate = true; } S.g.instanceCount = count; return count;
   }
-  function draw(x, z, y) {
-    const t = SIZE / TEX; x = Math.round(x / t) * t; z = Math.round(z / t) * t; gather(x, z); box.set(x - SIZE / 2, z - SIZE / 2, 1 / SIZE, y);
-    const old = renderer.getRenderTarget(), sh = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); if (count) renderer.render(quad, cam); renderer.setRenderTarget(old); renderer.shadowMap.enabled = sh; ctx.pools.changed = false;
+  const paint = S => { quad.geometry = S.g; renderer.render(quad, cam); }, gl = renderer.getContext(), frameOf = t => renderer.properties.get(t).__webglFramebuffer; let mx = 0, mz = 0;
+  function draw(x, z, y, fixed) {
+    const t = SIZE / TEX, old = renderer.getRenderTarget(), sh = renderer.shadowMap.enabled, auto = renderer.autoClear; renderer.shadowMap.enabled = false; renderer.autoClear = false;
+    if (fixed) { mx = Math.round(x / t) * t; mz = Math.round(z / t) * t; box.set(mx - SIZE / 2, mz - SIZE / 2, 1 / SIZE, y); renderer.setRenderTarget(kept); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); if (gather(all, false, mx, mz)) paint(all); ctx.pools.fixed = false; }
+    renderer.setRenderTarget(rt); const s = renderer.state; s.bindFramebuffer(gl.READ_FRAMEBUFFER, frameOf(kept)); s.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frameOf(rt)); gl.blitFramebuffer(0, 0, TEX, TEX, 0, 0, TEX, TEX, gl.COLOR_BUFFER_BIT, gl.NEAREST); s.bindFramebuffer(gl.READ_FRAMEBUFFER, null); s.bindFramebuffer(gl.FRAMEBUFFER, frameOf(rt));
+    if (gather(cars, true, mx, mz)) paint(cars); renderer.setRenderTarget(old); renderer.shadowMap.enabled = sh; renderer.autoClear = auto; ctx.pools.changed = false;
   }
 
   // ---- tube lights on the flat underside of the Metro, half way between its supports ----
@@ -72,7 +78,7 @@ export async function createNight(ctx, { ride }) {
       const k = ctx.time.lamps, on = k > 0.002, p = ride.pos; if (dirty || old.distanceToSquared(p) > 900 || seen !== ctx.lampSlots) place(p);
       glows.visible = on; bar.material.emissiveIntensity = k * 5.5; ride.fwd(f); if (!on) { shared.headC.value.setRGB(0, 0, 0); return; }
       glows.material.uniforms.px.value = ctx.post.h * 0.5 * ctx.camera.projectionMatrix.elements[5];
-      const cx = p.x + f.x * AHEAD, cz = p.z + f.z * AHEAD, d = Math.hypot(cx - last, cz - (this.lz ?? 0)); if (ctx.pools.changed || d > 6) { last = cx; this.lz = cz; draw(cx, cz, p.y); } box.w = p.y;
+      const cx = p.x + f.x * AHEAD, cz = p.z + f.z * AHEAD, d = Math.hypot(cx - last, cz - (this.lz ?? 0)); const fixed = ctx.pools.fixed || d > 2.5; if (fixed) { last = cx; this.lz = cz; } if (fixed || ctx.pools.changed) draw(cx, cz, p.y, fixed); box.w = p.y;
       if (direct.on) { if (turn % 42 === 0) gatherShops(p); if (turn++ % 6 === 0) { pick(lampsAt, 0, 7, p); pick(shops, 7, SHINE - 7, p); } }
       const B = ctx.bikeLight ?? head; shared.headP.value.set(p.x + f.x * 0.7 + (B.x || 0), p.y + 0.92, p.z + f.z * 0.7 + (B.z || 0)); shared.headD.value.set(f.x, -0.075, f.z).normalize(); shared.headC.value.setRGB(1.0, 0.86, 0.66).multiplyScalar(k * (ctx.bikeLight?.off ? 0 : 1));
     },
