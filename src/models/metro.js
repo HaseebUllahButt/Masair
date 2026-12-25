@@ -479,8 +479,9 @@ function saddarLetters(k) {
 
 // Use the mapped stair reservation from the back of the lift to the last tile.
 // The platform and top landing are 9.60 above the station model's local datum.
-function stationTube(k,board,x,y,z,width){
-  const g=new T.BoxGeometry(width,.087,.16).translate(x,y,z);
+function stationTube(k,board,x,y,z,width,along=false){
+  const g=along ? new T.BoxGeometry(.19,.16,width) : new T.BoxGeometry(width,.087,.16);
+  g.translate(x,y,z);
   g.attributes.uv.array.fill(.012);
   g.attributes.uv.setX(0,.018);
   k.geo(g,0xffe5a7,['sign',...board].join('|'));
@@ -763,8 +764,13 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       face(7.71,h-.87,j-.87,h-.74,j-.74,steel);
       face(8.035,h-.84,j-.84,h-.71,j-.71,0x534b4d);
       if(!door||z<z0-1.12)box(s*7.65,(h+9.45)/2,z,.144,h-9.45,.14,steel);
+      // The opaque roof beams hide transverse tubes from the raised road.
+      // Keep the same row behind the window heads in both visible hall forms.
+      if(lod===1 || i%2===0){
+        const bay=length/18;
+        stationTube(k,board,s*7.34,12.57,z+bay/2,bay*.78,true);
+      }
       if(i%3===0){
-        stationTube(k,board,s*6.18,h-.49,z,2.45);
         box(5.2*s,(h+9.48)/2,z,.24,h-9.48,.24,steel);
         box(s*4,h-.2,z,8,.22,.19,steel);
       }

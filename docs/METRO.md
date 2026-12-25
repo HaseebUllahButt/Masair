@@ -108,6 +108,6 @@ The local comparisons in `shots/lead/r5/metro/` include separate station views w
 
 At Sixth Road the high road passes in front of the stair in a low side view. I sampled the full 2.2 m reservation at metre intervals. The nearest lane edges are 7.39 m away southbound and 20.09 m northbound. The road surface is about 3 to 4 m above the entrance ground. The clearance sweep checks the actual triangles.
 
-The warm hall glass, tube lights and entrance signs follow the shop lamp fade. Each station uses one sign surface for the boards and tubes. The near tubes also feed the shared ground lighting. The three levels use up to six, four and one draw respectively. The largest near model has 15,240 triangles.
+The warm hall glass, tube lights and entrance signs follow the shop lamp fade. Each station uses one sign surface for the boards and tubes. The near tubes also feed the shared ground lighting. The three levels use up to six, four and one draw respectively. The largest near model has 15,384 triangles. Each side has 18 warm tubes behind the glass. The near and middle views use the same spacing so the line of light stays in place.
 
 The extra rider pictures at Sixth Road use the game camera on the raised road. The other detail sheets isolate the geometry and use fixed light. The light in the sheets differs from the full game.
