@@ -1,0 +1,72 @@
+// Check the files a rider receives. No renderer or web server.
+import {readFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
+import {buildRoute} from '../../../src/core/route.js';
+import {inside} from '../../../src/city/claims.js';
+
+const load = id => readFileSync('public/map/'+id+'.json');
+const route = buildRoute(JSON.parse(load('route')));
+const {cells, nodes, edges} = JSON.parse(load('town/index'));
+const faults = [], errors = (where, message) => faults.push(where+' '+message);
+const chunks = new Map(), points = edges.map(() => []), graph = nodes.map(() => []);
+const seen = new Set(), widths = {}, sources = {};
+let peak=0, packed=0, grade=0, distance=0, joins=0, plots=0;
+for (const id of cells) {
+  const raw = load('town/'+id), c = JSON.parse(raw), size = gzipSync(raw).length;
+  chunks.set(id,c);
+  peak=Math.max(peak,size);
+  packed+=size;
+  if (size>=25000) errors(id, size+' packed bytes');
+  for (const [i,k,run] of c.edges) {
+    if (!edges[i]?.[13].includes(id) || run.length<2) errors(id,'unexpected edge '+i);
+    run.forEach((p,j) => {
+      const prev=points[i][k+j];
+      if (prev && String(prev)!==String(p)) errors(id,'broken seam '+i);
+      points[i][k+j]=p;
+    });
+  }
+  plots+=c.plots.length;
+}
+for (const [i,x,z,y,kind,join] of nodes) {
+  if (kind!=='join') continue;
+  joins++;
+  seen.add(i);
+  const [name,s,rid,w]=join, p=route[name].at(s);
+  if (Math.hypot(x/100-p.x+p.rx*p.w/2,z/100-p.z+p.rz*p.w/2)>.03 || Math.abs(y/100-p.y)>.01)
+    errors(rid,'wrong join at '+name+' '+s);
+  const near = edges.filter(e=>e[1]===i || e[2]===i);
+  if (!near.length || near.some(e=>e[6]!==w || !rid.startsWith(e[15]+'-'))) errors(rid,'wrong mouth');
+}
+const dist = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+for (const [i,a,b,en,,cls,w,lanes,one,speed,surface,l,r,keys,source] of edges) {
+  const label=(en||cls)+' #'+i, line=points[i];
+  graph[a].push(b); graph[b].push(a);
+  widths[w]=(widths[w]||0)+1;
+  sources[source]=(sources[source]||0)+1;
+  if (!(w>=1.8 && w<=24 && l>=0 && r>=0 && lanes>=1 && speed>0 && surface && typeof one==='boolean'))
+    errors(label,'bad width or tags');
+  if (keys.some(k=>!chunks.get(k)?.edges.some(row=>row[0]===i))) errors(label,'missing cell');
+  if (String(line[0])!==String(nodes[a].slice(1,4)) || String(line.at(-1))!==String(nodes[b].slice(1,4)))
+    errors(label,'does not meet node');
+  for (let j=1;j<line.length;j++) {
+    const p=line[j-1], q=line[j];
+    if (!p || !q) { errors(label,'missing sample '+j); continue; }
+    const d=dist(p,q), g=Math.abs(p[2]-q[2])/d;
+    distance+=d/100;
+    grade=Math.max(grade,g);
+    if (!(d>0 && d<=400 && g<=.08)) errors(label,'spacing or grade at '+p);
+    const x=(p[0]+q[0])/2, z=(p[1]+q[1])/2;
+    const c=chunks.get(Math.floor(x/20000)+'_'+Math.floor(z/20000));
+    if (!c || ![...c.asphalt,...c.junctions.map(a=>a[1])].some(rings=>
+      inside(rings[0],x,z) && !rings.slice(1).some(r=>inside(r,x,z)))) errors(label,'missing asphalt at '+p);
+  }
+}
+for (const i of seen) for (const j of graph[i]) seen.add(j);
+for (const [i,x,z] of nodes) if (!seen.has(i)) errors('node '+i,'no route at '+[x,z]);
+if (!joins || !edges.length) errors('town','empty');
+console.log({metres:Math.round(distance),edges:edges.length,nodes:nodes.length,joins,plots,
+  gradePercent:+(grade*100).toFixed(2),widths,sources,cells:cells.length,peak,packed,faults:faults.length});
+if (faults.length) {
+  console.error(faults.join('\n'));
+  process.exitCode=1;
+}
