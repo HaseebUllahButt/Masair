@@ -1,7 +1,7 @@
 // Nargis Plaza with the Royal City Hotel, north 7852, right: red brick front that bulges a little, tall arched windows in grey frames, tile and light shops below.
 // Shape from a place picture of January 2021. The street pictures of 2026 do not show it close, so later changes are not known.
 import { L, mat, night, lit, ribbon, shelf } from './parts.js';
-const BRICK = mat(L.BRICK, 0xb8472f), FRAME = mat(L.PLASTER, 0x5b6470), GLASS = 0xb9c4c6, TEAL = 0x3f7f74, CREAM = mat(L.PLASTER, 0xd8d0bf), STEP = mat(L.STONE, 0x8f877a), W = 8, TOP = 14.4, LOW = 7.6;
+const BRICK = mat(L.BRICK, 0xa8604a), FRAME = mat(L.PLASTER, 0x5b6470), GLASS = 0xb9c4c6, TEAL = 0x3f7f74, CREAM = mat(L.PLASTER, 0xd8d0bf), STEP = mat(L.STONE, 0x8f877a), W = 8, TOP = 14.4, LOW = 7.6;
 const bow = (u, k = 1) => -1.5 + 1.15 * k * (1 - (u / W) ** 2);
 /** arched window on the bulging front: glass, half round head, grey frame */
 function arch(F, c, w, v0, v1, tone, seed, lod) {

@@ -1,6 +1,6 @@
 // The brick clock tower on the corner of 5th Road at Rehmanabad. Position from Google Maps, shape from pictures of 2016 and February 2023.
 import { L, mat, night, taper, disc, fence, WHITE, WARM } from './parts.js';
-const BRICK = mat(L.BRICK, 0xc9694c), DARK = mat(L.BRICK, 0x8e4634), STONE = mat(L.STONE, 0xd9c7a6), BLUE = mat(L.TILE, 0x2d4f8e), HOLE = mat(L.METAL, 0x1d1512), H = 16.6;
+const BRICK = mat(L.BRICK, 0xb8684e), DARK = mat(L.BRICK, 0x8e4634), STONE = mat(L.STONE, 0xd9c7a6), BLUE = mat(L.TILE, 0x2d4f8e), HOLE = mat(L.METAL, 0x1d1512), H = 16.6;
 /** what each of the four sides carries */
 function side(F, lod) {
   const at = v => 1.42 - (v - 2.7) * .026; // half width of the shaft at this height
