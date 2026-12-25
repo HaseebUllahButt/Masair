@@ -54,9 +54,9 @@ async function start() {
   const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => { window.rideLoad.fail(); console.error('hills',e); });
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
   progress(20);
-  const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()), new Load(n => { ctx.load = n; }));
-  rhythm.then(ms => pace.rhythm(ms));
-  pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9); pace.scale = post.scale = Math.max(pace.scale, test ? 0 : quality.minScale);
+  const post = ctx.post = direct.on ? new Direct(renderer, quality) : new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.glide(s); if (!test) localStorage.setItem('pindi-sharp', s); }, new Gauge(renderer.getContext()), new Load(n => { ctx.load = n; }));
+  rhythm.then(ms => pace.rhythm(ms)); if (!test) { pace.beat = Math.min(pace.half, +(localStorage.getItem('pindi-beat') ?? 1)); pace.told = n => localStorage.setItem('pindi-beat', n); } // the beat of the last ride: this one starts evenly
+  pace.scale = post.scale = test && !q.has('auto') && !q.has('bench') ? 1 : +(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9); pace.scale = Math.max(pace.scale, test ? 0 : quality.minScale); post.setScale(pace.scale);
   const fit = () => {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, phoneLike ? 3 : 2), k = Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr;
     if (!direct.on) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); } camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;

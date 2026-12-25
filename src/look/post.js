@@ -5,6 +5,7 @@ import { Shafts } from './shafts.js';
 import { Gloss } from './gloss.js';
 import { FILM_GLSL } from './film.js';
 import { shared } from './shared.js';
+import { isPhone } from '../core/quality.js';
 
 const VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
 const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'precision highp float; varying vec2 vUv;\n' + frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
@@ -71,6 +72,7 @@ export class Post {
     this.rays2?.setSize(Math.max(8, this.w >> 2), Math.max(8, this.h >> 2)); this.rays?.setSize(Math.max(8, this.w >> 2), Math.max(8, this.h >> 2));
   }
   setScale(s) { this.scale = s; if (this.full) this.resize(...this.full, this.main.samples); }
+  glide(s) { this.setScale(s); }
   /** gives the memory of the big pictures back while the page is hidden; three.js makes them again at the next frame */
   sleep(on) { if (on) for (const t of [this.main, this.ldr, this.rays, this.rays2, ...this.mips]) t?.dispose(); }
   pass(m, target) { this.quad.material = m; this.r.setRenderTarget(target); this.r.render(this.quad, this.cam); }
@@ -100,17 +102,24 @@ export class Post {
  * The short way for phones: one pass, straight to the screen. Their graphics chips paint the picture in small
  * tiles and are slow at putting whole pictures away and reading them back, so there is no second picture here.
  * Edges are smoothed by the chip itself, the materials finish their own colours (film.js), and the browser
- * enlarges the canvas smoothly. The canvas itself changes size when frames are late.
+ * enlarges the picture smoothly. When frames are late, it is painted in fewer dots.
  */
 export class Direct {
-  constructor(renderer, quality) { this.r = renderer; this.q = quality; this.scale = 1; this.night = 0; this.final = { uniforms: { fade: shared.veil } }; this.w = this.h = this.vw = this.vh = 8; }
+  constructor(renderer, quality) { this.r = renderer; this.q = quality; this.scale = this.want = 1; this.room = isPhone() ? 0 : 1; this.night = 0; this.final = { uniforms: { fade: shared.veil } }; this.w = this.h = this.vw = this.vh = 8; }
+  /** The canvas has room for the full size (on a phone: for the size at hand, memory is short there). A smaller picture uses a
+   *  corner of it, and the page stretches that corner over the screen. So a new size needs no new canvas: that stopped the ride for 60 ms or more */
   resize(w, h) {
-    this.full = [w, h]; const a = Math.max(8, Math.round(w * this.scale)), b = Math.max(8, Math.round(h * this.scale)); if (a === this.w && b === this.h) return;
-    this.w = this.vw = a; this.h = this.vh = b; this.r.setPixelRatio(1); this.r.setSize(a, b, false);
+    this.full = [w, h]; if (this.scale > this.room) this.room = Math.max(this.scale, this.want); const W = Math.max(8, Math.round(w * this.room)), H = Math.max(8, Math.round(h * this.room)), r = this.r, a = Math.max(8, Math.round(w * this.scale)), b = Math.max(8, Math.round(h * this.scale));
+    if (W !== this.W || H !== this.H) { this.W = W; this.H = H; r.setPixelRatio(1); r.setSize(W, H, false); this.w = 0; } if (a === this.w && b === this.h) return;
+    this.w = this.vw = a; this.h = this.vh = b; const less = a < W || b < H, look = r.domElement.style; r.setViewport(0, 0, a, b); r.setScissor(0, 0, a, b); r.setScissorTest(less);
+    look.transformOrigin = '0 100%'; look.transform = less ? `scale(${W / (a - 0.5)}, ${H / (b - 0.5)})` : ''; // half a dot stays outside: beside it is nothing to mix with
   }
-  setScale(s) { this.scale = s; if (this.full) this.resize(...this.full); }
-  sleep(on) { if (on) { this.w = this.h = 0; this.r.setSize(8, 8, false); } else if (this.full) this.resize(...this.full); }
+  setScale(s) { this.scale = this.want = s; if (this.full) this.resize(...this.full); }
+  /** the same without a jump: some 0.2 in a second */
+  glide(s) { this.want = s; }
+  sleep(on) { if (on) { this.w = this.h = this.W = 0; this.r.setSize(8, 8, false); } else if (this.full) this.resize(...this.full); }
   render(scene, camera) {
+    if (this.want !== this.scale) { const d = this.want - this.scale; this.scale = Math.abs(d) < 0.0035 ? this.want : this.scale + Math.sign(d) * 0.0035; this.resize(...this.full); }
     const r = this.r, L = shared.lens.value; L.set(1 / this.w, 1 / this.h, (1.25 + 0.4 * this.night) * shared.eye.value, 1); r.setRenderTarget(null); r.render(scene, camera); L.w = 0;
     return { calls: r.info.render.calls, triangles: r.info.render.triangles };
   }

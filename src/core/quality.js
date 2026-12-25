@@ -1,10 +1,10 @@
 import { losses } from './lost.js';
 // Picture quality. The level sets what is built; the resolution then follows the measured frame time.
 const LEVELS = [
-  { name: 'low', msaa: 0, shadow: 1024, shadowNear: 22, shadowFar: 110, shadowFarSize: 1024, glow: false, maxPixels: 0.95e6, traffic: 8, mirrors: false, view: 480, detail: 0, shafts: 0, minScale: 0.8 },
-  { name: 'medium', msaa: 0, shadow: 1536, shadowNear: 28, shadowFar: 150, shadowFarSize: 1536, glow: true, maxPixels: 2.1e6, traffic: 11, mirrors: true, view: 700, detail: 1, shafts: 10, minScale: 0.8 },
-  { name: 'high', msaa: 0, shadow: 2048, shadowNear: 34, shadowFar: 190, shadowFarSize: 2048, glow: true, maxPixels: 2.1e6, traffic: 14, mirrors: true, view: 900, detail: 2, shafts: 14, minScale: 0.8 },
-  { name: 'ultra', msaa: 4, shadow: 3072, shadowNear: 40, shadowFar: 240, shadowFarSize: 3072, glow: true, maxPixels: 4.2e6, traffic: 18, scale: 1, mirrors: true, view: 1200, detail: 3, shafts: 20, minScale: 0.8 },
+  { name: 'low', msaa: 0, shadow: 1024, shadowNear: 22, shadowFar: 110, shadowFarSize: 1024, glow: false, maxPixels: 0.95e6, traffic: 8, mirrors: false, view: 480, detail: 0, shafts: 0, minScale: 0.77 },
+  { name: 'medium', msaa: 0, shadow: 1536, shadowNear: 28, shadowFar: 150, shadowFarSize: 1536, glow: true, maxPixels: 2.1e6, traffic: 11, mirrors: true, view: 700, detail: 1, shafts: 10, minScale: 0.77 },
+  { name: 'high', msaa: 0, shadow: 2048, shadowNear: 34, shadowFar: 190, shadowFarSize: 2048, glow: true, maxPixels: 2.1e6, traffic: 14, mirrors: true, view: 900, detail: 2, shafts: 14, minScale: 0.77 },
+  { name: 'ultra', msaa: 4, shadow: 3072, shadowNear: 40, shadowFar: 240, shadowFarSize: 3072, glow: true, maxPixels: 4.2e6, traffic: 18, scale: 1, mirrors: true, view: 1200, detail: 3, shafts: 20, minScale: 0.77 },
 ];
 /** a hand-held screen: it gets fewer dots and no mirrors. ?phone=0 or 1 for tests */
 export function isPhone() { const p = new URLSearchParams(location.search).get('phone'); return p != null ? p === '1' : typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches; }
@@ -48,38 +48,45 @@ export function pulse(count = 40) { return new Promise(done => { const gaps = []
 /**
  * How much work the page leaves out to stay in time: 0 = all of it, 3 = the least (ctx.load). A computer that is busy with
  * other programs gives the game only a part of one core. Then things far away rest first; the sharpness stays.
- * One second of late pages: a step up. Six calm seconds: a step down, and longer the next time if that was too early.
+ * One second of late pages: a step up, half a second at the start of a ride. Six calm seconds: a step down, and longer the next time if that was too early.
  */
 export class Load {
   constructor(set = () => {}) { this.set = set; this.level = 0; this.js = []; this.sum = 0; this.calm = 0; this.patience = 6; this.tried = 0; }
   /** ms = time since the last picture, js = the page's own part of it, goal = the pace to hold */
-  add(ms, js, goal, riding = true) {
+  add(ms, js, goal, riding = true, quick = false) {
     if (!riding) { this.js.length = this.sum = 0; return; } if (ms > 250) return; // a stop is not a pace
-    this.js.push(js); this.sum += ms; if (this.sum < 1000 || this.js.length < 12) return;
+    this.js.push(js); this.sum += ms; if (this.sum < (quick ? 500 : 1000) || this.js.length < 12) return;
     const mid = part(this.js, 0.5), most = part(this.js, 0.8); this.js.length = this.sum = 0; if (this.tried) this.tried--;
     if (mid > goal * 0.72 || most > goal * 1.1) { this.calm = 0; if (this.level < 3) { if (this.tried) { this.patience = Math.min(60, this.patience * 2); this.tried = 0; } this.go(this.level + 1); } }
-    else if (this.level && mid < goal * 0.5) { if (++this.calm >= this.patience) { this.calm = 0; this.tried = 5; this.go(this.level - 1); } } else this.calm = 0;
+    else if (this.level && mid < goal * 0.5) { if (++this.calm >= this.patience) { this.calm = 0; this.tried = 60; this.go(this.level - 1); } } else this.calm = 0;
   }
   go(n) { this.level = n; this.set(n); }
 }
 
 /**
- * Keeps the ride smooth without needless blur.
- * goal: the pace to hold, the browser's own rhythm but never more than 60 a second is paid for with sharpness.
- * A smaller picture only helps when the graphics card is what is late. So a step down needs a proof: the measured time
- * of the card says that a smaller size reaches a faster pace, and the frames really get faster afterwards. When they
- * do not, the sharp picture comes back. When no size can reach the goal, every second picture is shown, evenly.
+ * Keeps an even beat, 60 pictures a second or 30, and changes it as seldom as it can: a beat that comes and goes is worse
+ * than a slow one. goal: the browser's own rhythm, but never more than 60 a second is paid for with sharpness.
+ * When pictures are late, in this order: the page leaves out far work (Load), then a card that is the cause gets a smaller
+ * size, if there is one that holds the beat, and else every second picture is shown, evenly. That is settled in the first
+ * seconds of a ride and stays. 60 is tried again once in a ride: after a minute with clear room for it, sooner after a menu.
+ * The size changes at most twice between two menus, and glides (look/post.js). A sharper size is taken in a menu when it can be.
  * Loading, menus, a hidden page and single long frames never count.
  */
 const WINDOW = 50; // frames in one look
+const STAYS = 0.4, work = size => STAYS + (1 - STAYS) * size * size; // so much of the card's work does not follow the size: measured 0.33 to 0.44, docs/SPEED.md
 export class Pace {
-  constructor(quality, set, gauge = null, load = null) { this.q = quality; this.set = set; this.gauge = gauge; this.load = load; this.scale = 1; this.ms = []; this.js = []; this.good = 0; this.calm = 3000; this.rest = 0; this.patience = 4; this.hold = 25; this.trial = null; this.why = ''; this.limit = 1000 / 60; this.beat = 1; this.gaps = []; this.empty = []; this.peek = 0; this.peekAt = 0; this.blind = 0; this.still = false; this.called = this.drawn = -1e9; }
+  constructor(quality, set, gauge = null, load = null) {
+    Object.assign(this, { q: quality, set, gauge, load, scale: 1, beat: 1, why: '', limit: 1000 / 60, told: () => {} }); // told: hears of a new beat
+    this.ms = []; this.js = []; this.gaps = []; this.empty = []; this.called = this.drawn = this.peek = this.peekAt = this.blind = this.sure = 0; this.still = this.tried = false; this.wish = 6e4; this.begin();
+  }
+  /** a ride begins, or goes on after a menu */
+  begin() { this.settle = 1500; this.time = this.sizes = this.bad = this.good = this.rest = this.waited = 0; this.trial = null; this.top = 1; this.useless = false; this.ms.length = this.js.length = this.gaps.length = 0; }
   get gpu() { return this.gauge?.ms ?? 0; }
   get goal() { return this.limit * Math.max(1, Math.floor(17.5 / this.limit)); }
   /** the slower even pace: every second picture, but never less than 30 a second */
   get half() { return this.goal * 2 < 36 ? 2 : 1; }
   /** the browser's rhythm is known, or it changed. Slower than 30 a second is a busy page, not a rhythm */
-  rhythm(ms) { if (!(ms > 3 && ms < 42) || Math.abs(ms / this.limit - 1) < 0.12) return; this.limit = ms; this.beat = 1; this.trial = null; this.good = 0; this.rest = 1; this.patience = 4; this.hold = 25; this.gaps.length = this.ms.length = this.js.length = 0; }
+  rhythm(ms) { if (!(ms > 3 && ms < 42) || Math.abs(ms / this.limit - 1) < 0.12) return; this.limit = ms; this.begin(); this.rest = 1; this.beat = Math.min(this.beat, this.half); }
   /** Asked at every call of the browser: is it time to draw? still = the pause menu: a few empty frames there show the
    *  browser's rhythm, at the moment it opens or while the screen is dark. thrifty = a phone: no more pictures than the goal, to stay cool */
   due(now, riding = true, still = false, thrifty = false, dark = false) {
@@ -89,32 +96,40 @@ export class Pace {
     if ((thrifty || (riding && this.beat > 1)) && now - this.drawn < (riding ? this.beat : 1) * this.goal - this.limit * 0.5) return false;
     this.drawn = now; return true;
   }
-  /** what the card would need at another size: a part of its work does not depend on the size */
-  at(size) { return this.gpu * (0.15 + 0.85 * (size / this.scale) ** 2); }
-  fit(ms) { return this.scale * Math.sqrt(Math.max(0, (ms * 0.85 / this.gpu - 0.15) / 0.85)); }
+  /** what the card would need at another size, and the size that leaves it some room in ms */
+  at(size) { return this.gpu * work(size) / work(this.scale); }
+  fit(ms) { return Math.sqrt(Math.max(0, (work(this.scale) * ms * 0.82 / this.gpu - STAYS) / (1 - STAYS))); }
   /** ms = time since the last frame, js = the part of it that our script took, riding = false in menus and on a hidden page */
   add(ms, js = 0, riding = true) {
-    this.load?.add(ms, js, this.goal, riding && !(this.calm > 0));
-    if (!riding) { this.calm = 3000; this.ms.length = this.js.length = this.gaps.length = 0; return; } if (this.calm > 0) { this.calm -= Math.min(ms, 100); this.gaps.length = 0; return; } // 3 seconds to settle after a start or a return
-    if (ms > 90) return; this.ms.push(ms); this.js.push(js); if (this.ms.length < WINDOW) return;
-    const a = this.ms.sort((x, y) => x - y); let sum = 0; for (let i = 0; i < WINDOW - 5; i++) sum += a[i]; // the five slowest are hitches, not the picture's fault
-    const gpu = this.gpu, script = part(this.js, 0.5), mean = Math.max(sum / (WINDOW - 5), gpu); // a card that needs longer than a frame falls behind, even if most frames still look good
-    this.ms.length = this.js.length = 0; if (this.rest > 0) { this.rest--; return; }
+    const G = this.goal, now = G * this.beat, min = this.q.minScale; this.load?.add(ms, js, now, riding && !(this.settle > 0), this.time < 6000);
+    if (!riding) { if (this.time) { this.wish = 8000; this.sure = 0; } this.begin(); if (this.gpu && this.scale < 0.995 && this.fit(now) > this.scale + 0.04) this.go(this.fit(now), true); return; } // a sharper picture is best taken where nobody rides
+    if (this.settle > 0) { this.settle -= Math.min(ms, 100); this.gaps.length = 0; return; } if (ms > 250) return;
+    this.time += ms; this.ms.push(ms); this.js.push(js); const n = this.ms.length; if (n < (this.time < 6000 ? WINDOW * 0.6 : WINDOW)) return;
+    const a = this.ms.sort((x, y) => x - y), most = n - (n / 10 | 0); let sum = 0, late = 0; for (let i = 0; i < most; i++) sum += a[i]; for (const v of a) if (v > now * 1.4) late++; // the slowest tenth are hitches, not the picture's fault
+    const gpu = this.gpu, script = part(this.js, 0.5), busy = part(this.js, 0.8), mean = Math.max(sum / most, gpu), span = a.reduce((x, y) => x + y, 0); // a card that needs longer than a frame falls behind, even if most frames still look good
+    this.ms.length = this.js.length = 0; if (this.rest > 0) { this.rest--; this.gauge?.clear(); return; }
     if (this.gauge && this.gauge.x !== null && !gpu && this.blind++ < 4) return; if (gpu) this.blind = 0; // the card's time comes a little later
-    const G = this.goal, min = this.q.minScale, t = this.trial, now = G * this.beat, slow = mean > now * 1.06, even = this.gaps.length > 30 ? part(this.gaps, 0.2) : 0, free = script < G * 0.8 && !(gpu > G * 0.8); this.trial = null;
-    if (t?.down) {
-      if (mean > t.mean * 0.95) { this.go(t.from); if (free && even > this.limit * 1.6) { this.rhythm(even); this.why = 'browser'; return; } this.why = script > G * 0.8 ? 'script' : 'graphics'; this.rest = this.hold; this.hold = Math.min(200, this.hold * 2); this.patience = 4; if (mean > G * 1.4) this.beat = this.half; return; }
-      this.why = 'graphics';
-    } else if (t && slow) { this.patience = Math.min(60, this.patience * 2); this.rest = 1; this.beat = t.beat; return this.go(t.from); } // finer or faster was too much: ask again later
-    if (slow) {
-      this.good = 0; if (gpu && free && this.beat === 1 && even > this.limit * 1.6) { this.rhythm(even); this.why = 'browser'; return; } // nobody here is late: the browser itself gives fewer pictures
-      if (this.scale > min + 0.01) for (const T of [G, G * 2, 0]) if (T ? T < mean * 0.96 && (gpu ? gpu > T * 0.8 && script < T * 0.85 && this.at(min) < T * 0.9 : script < mean * 0.8) : mean > G * 2.5 && gpu > mean * 0.8) { // 0: a very slow card, every bit helps
-        this.trial = { down: true, from: this.scale, mean }; this.rest = 1; if (gpu) this.beat = T === G ? 1 : this.half; return this.go(!T ? min : gpu ? this.fit(T) : mean > G * 1.8 ? min : this.scale - (mean > G * 1.4 ? 0.12 : 0.06)); // a screen shows whole steps only (17, 33, 50 ms): a small change could hide between two of them
-      }
-      this.why = script > G * 0.8 ? 'script' : gpu > G * 0.8 ? 'graphics' : this.why; if (mean > G * 1.4 && !(this.why === 'script' && this.load?.level < 3)) this.beat = this.half; return; // less work first, then every second picture
-    }
-    if (this.beat > 1 && script < G * 0.8 && (!gpu || this.at(min) < G * 0.85)) { if (++this.good >= this.patience) { this.good = 0; this.trial = { from: this.scale, beat: this.beat }; this.beat = 1; this.rest = 1; if (gpu) this.go(Math.min(this.scale, this.fit(G))); } return; }
-    if (this.scale < 0.995 && !(gpu && this.at(this.scale + 0.04) > now * (now > 25 ? 0.75 : 0.85)) && ++this.good >= this.patience) { this.good = 0; this.trial = { from: this.scale, beat: this.beat }; this.rest = 1; this.go(this.scale + 0.04); }
+    const slow = mean > now * 1.1 || late > n * 0.16, even = this.gaps.length > 30 ? part(this.gaps, 0.2) : 0, free = script < G * 0.8 && !(gpu > G * 0.92), trial = this.trial; this.trial = null;
+    if (trial && (trial.up ? slow : mean > trial.mean * 0.95)) { // no time from the card: only a try shows if the size matters. It does not, or finer was too much
+      this.go(trial.from, true); if (trial.up) this.top = trial.from; else { this.useless = true; if (free && even > this.limit * 1.6) { this.why = 'browser'; this.rhythm(even); } else if (late > n * 0.16) this.slower(script > G * 0.8 ? 'script' : 'graphics'); } return; }
+    if (!slow) { this.bad = this.waited = 0; this.good += span; return this.better(busy, gpu, span); }
+    this.good = this.sure = 0; if (gpu && free && this.beat === 1 && even > this.limit * 1.6) { this.why = 'browser'; this.rhythm(even); return; } // nobody here is late: the browser itself gives fewer pictures
+    const card = gpu > now * 0.85, page = busy > now * 0.85; if (page && !card && this.load && this.load.level < 3 && this.waited++ < 6) { this.why = 'script'; return; } // less work first
+    if (++this.bad < 2 && late < n * 0.5) return; this.bad = 0;
+    if (this.scale > min + 0.02 && this.sizes < 2 && !this.useless && (gpu ? card && this.at(min) < now * 0.95 : !page)) {
+      this.why = 'graphics'; if (gpu) return this.go(Math.min(this.scale - 0.04, this.fit(now))); this.trial = { from: this.scale, mean }; return this.go(mean > G * 1.8 ? min : this.scale - (mean > G * 1.4 ? 0.12 : 0.06)); } // a screen shows whole steps only (17, 33, 50 ms): a small change could hide between two of them
+    if (this.beat < this.half) return this.slower(page ? 'script' : card ? 'graphics' : this.why || 'script'); if (gpu > now * 0.85) this.go(min); // a very slow card: every bit helps
   }
-  go(s) { s = Math.round(Math.min(1, Math.max(this.q.minScale, s)) * 100) / 100; if (Math.abs(s - this.scale) > 0.005) { this.scale = s; this.gauge?.clear(); this.set(s); } }
+  /** every second picture. The card then has time for a sharper one */
+  slower(why) { if (this.beat >= this.half) return; this.why = why; this.turn(this.half); const s = this.gpu ? this.fit(this.goal * this.beat) : 0; if (s > this.scale + 0.04) this.go(s); }
+  turn(beat) { this.beat = beat; this.sure = this.good = this.bad = 0; this.rest = 1; this.told(beat); }
+  /** all is in time: is there room for more? */
+  better(busy, gpu, span) {
+    const G = this.goal, now = G * this.beat; if (this.beat > 1 && !this.tried && (gpu || this.why !== 'graphics')) {
+      this.sure = busy < G * 0.6 && !(gpu && this.at(this.q.minScale) > G * 0.75) ? this.sure + span : 0;
+      if (this.sure > this.wish) { this.tried = true; this.time = 0; if (gpu && this.fit(G) < this.scale - 0.02) this.go(this.fit(G)); return this.turn(1); } }
+    if (this.scale > 0.99 || this.sizes > 1 || this.good < 8000) return; const s = Math.min(this.top, gpu ? this.fit(now) : this.scale + 0.1); if (s < this.scale + 0.05 && s < 0.99) return; if (s <= this.scale) return;
+    if (!gpu) this.trial = { up: true, from: this.scale }; this.go(s);
+  }
+  go(s, quiet = false) { s = Math.round(Math.min(1, Math.max(this.q.minScale, s)) * 100) / 100; if (Math.abs(s - this.scale) < 0.005) return; this.scale = s; if (!quiet) this.sizes++; this.good = 0; this.rest = Math.max(this.rest, 1); this.gauge?.clear(); this.set(s); }
 }
