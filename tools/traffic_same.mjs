@@ -1,0 +1,18 @@
+// Old and new traffic code on ten scripted rides: every number of every vehicle must be equal in every step. No browser needed. Also prints what a step costs.
+//   pq cpu node tools/traffic_same.mjs <old folder> <new folder> [seconds] [one ride]
+import { readFileSync, readdirSync } from 'node:fs';
+const [A, B, secs = 60] = process.argv.slice(2), only = process.argv[5], dt = 1 / 40;
+const rides = { // start, metres a second along the loop, sideways m, sway a second, level, night, turn back every so many seconds
+  easy: [100, 14, 2.5, .2, 'normal'], quick: [4000, 22, 4, .9, 'normal'], wrong: [8000, -9, 3.5, .15, 'normal'], stand: [12000, 0, 3, 0, 'rush'], rush: [20000, 11, 4, .4, 'rush'], end: [21300, 7, 4, .1, 'normal'], top: [10200, 8, 4, .1, 'rush'], back: [15000, 13, 4, .3, 'quiet', true, 12], crawl: [2500, 3, 1, .05, 'normal'], end2: [300, -6, 2, .1, 'rush'],
+};
+const make = async R => { const J = f => JSON.parse(readFileSync(R + '/public/map/' + f)), [{ buildRoute }, { Drivers, busStops, lanesOf }] = await Promise.all(['/src/core/route.js', '/src/ride/drivers.js'].map(f => import(R + f))); const route = buildRoute(J('route.json')), stops = busStops(route, J('bus.json')); return { route, Drivers, stops, lanesOf }; };
+const M = [await make(A), await make(B)], KEYS = ['id', 'road', 's', 'lat', 'aim', 'v', 'latV', 'yaw', 'acc', 'ind', 'think', 'still', 'dwell', 'want', 'turnT', 'stopAt', 'u', 'flash', 'wait', 'hazard', 'braking', 'ps', 'plat', 'room', 'held', 'letT', 'creep', 'slow'], us = [0, 0]; let steps = 0, bad = 0, cars = 0;
+for (const [name, [s0, v, side, sway, level, night, back]] of Object.entries(rides)) { if (only && name !== only) continue;
+  const D = M.map(m => { const d = new m.Drivers(m.lanesOf(m.route), { stops: m.stops, seed: 77 }); d.use(null, !!night); d.level = level; d.taps = 0; d.onTap = () => d.taps++; return d; }), q = {}, L = M[0].route.loop; let s = s0, dir = 1, wrong = null;
+  const place = jump => D.forEach(d => { L.at(s, q); const lat = side * Math.sin(steps * dt * sway * 6.28); d.locate(q.x + q.rx * lat, q.z + q.rz * lat, Math.abs(v), q.a + (v * dir < 0 ? Math.PI : 0), jump, q.y); }); place(true);
+  for (let n = 0; n < secs * 40 && !wrong; n++) { steps++; if (back && n % (back * 40) === back * 40 - 1) dir = -dir; s = (s + v * dir * dt + L.length) % L.length; if (n === (secs * 20 | 0) && name === 'quick') { s = (s + 5000) % L.length; place(true); D.forEach(d => d.reset()); } place(false);
+    if (n % 400 === 399) D.forEach(d => { d.blocks = d.blocks.length ? [] : [{ road: d.main, s: d.me[d.main].s + 40, lat: 1 }]; });
+    const order = n % 2 ? [0, 1] : [1, 0]; for (const i of order) { const t = performance.now(); D[i].step(dt); us[i] += performance.now() - t; } cars += D[0].cars.length;
+    const [a, b] = D; if (a.cars.length !== b.cars.length || a.seed !== b.seed || a.taps !== b.taps) wrong = `cars ${a.cars.length}/${b.cars.length} seed ${a.seed}/${b.seed} taps ${a.taps}/${b.taps}`; else for (let k = 0; k < a.cars.length && !wrong; k++) for (const w of KEYS) if (!Object.is(a.cars[k][w] ?? 0, b.cars[k][w] ?? 0)) { wrong = `car ${a.cars[k].id} ${a.cars[k].kind.id} ${w}: ${a.cars[k][w]} / ${b.cars[k][w]}`; break; } if (wrong) wrong = `${name} step ${n}: ` + wrong; }
+  if (wrong) { bad++; console.log('DIFFERENT', wrong); } else console.log(name, 'equal, turns', D[0].cars.filter(c => c.loop).length, 'cars', D[0].cars.length, 'next number', D[0].seed); }
+console.log(`${steps} steps, ${(cars / steps).toFixed(0)} vehicles, old ${(us[0] / steps * 1000).toFixed(1)} us, new ${(us[1] / steps * 1000).toFixed(1)} us a step; ${bad} rides differ`); process.exitCode = bad ? 1 : 0;

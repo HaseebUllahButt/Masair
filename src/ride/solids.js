@@ -2,6 +2,7 @@
 // Shape: a vehicle, lamp or fence as a grid of distances to its surface (negative inside).
 // World: the triangles of road, kerbs, walls, piers and shops near the carriageways, in a 2 m grid.
 import * as THREE from 'three';
+import { C, Sieve, Squares, key } from './sift.js';
 
 // ---- solid shapes with a distance grid ----
 function edt(f, n, off, step, v, z, g) { // squared distance along one line (Felzenszwalb and Huttenlocher)
@@ -72,7 +73,7 @@ export class Post {
 }
 
 // ---- triangles ----
-const REACH = 170, C = 2, key = (i, j) => (i + 20000) * 40000 + (j + 20000), V9 = new Float64Array(9);
+const REACH = 170;
 /** nearest point of a triangle (array t, offset i) to p; result in o */
 export function nearest(t, i, px, py, pz, o) {
   const ax = t[i], ay = t[i + 1], az = t[i + 2], abx = t[i + 3] - ax, aby = t[i + 4] - ay, abz = t[i + 5] - az, acx = t[i + 6] - ax, acy = t[i + 7] - ay, acz = t[i + 8] - az, apx = px - ax, apy = py - ay, apz = pz - az;
@@ -96,8 +97,7 @@ export class World {
     this.ctx = ctx; this.path = path; this.parts = new Map(); this.jobs = []; this.close = []; this.fresh = true; this.lookX = this.lookZ = 0; this.stamp = 1; this.solids = []; this.shapes = new Map(); this.last = new THREE.Vector3(1e9, 0, 0); this.worst = 0;
     // only what stands near a carriageway matters: 4 m squares with the road's lowest and highest level
     const zone = this.zone = new Map(), p = {}; for (const [P, a, b, st = 3] of [[path, 0, path.length], ...(ctx.route?.ways ?? []).map(w => [w.path, 0, w.path.length, 2]), ...(ctx.route ? [ctx.route.north, ctx.route.south].flatMap(R => [[R, 0, 260], [R, R.length - 260, R.length]]) : [])]) for (let s = a; s < b; s += st) { P.at(s, p); const w = p.w / 2 + 13; for (let l = -w; l <= w; l += st) { const k = key(Math.floor((p.x + p.rx * l) / 4), Math.floor((p.z + p.rz * l) / 4)), e = zone.get(k); if (!e) zone.set(k, [p.y, p.y]); else { if (p.y < e[0]) e[0] = p.y; if (p.y > e[1]) e[1] = p.y; } } }
-    // the same in 64 m squares, for pieces spread over kilometres (one mesh with all landmark lamps): their fine squares are millions
-    const wide = this.wide = new Map(); for (const [k, [lo, hi]] of zone) { const a = Math.floor(k / 40000) - 20000 >> 4, b = k % 40000 - 20000 >> 4, q = key(a, b), e = wide.get(q); if (!e) wide.set(q, [lo, hi, a * 64, b * 64]); else { if (lo < e[0]) e[0] = lo; if (hi > e[1]) e[1] = hi; } }
+    this.sieve = new Sieve(zone); this.sent = new Map(); this.number = 0; this.helper = ctx.startPos ? this.helped() : null; // a real ride has a worker for it. Tests want the answer at once
     const hear = g => { for (const c of g.children) this.add(c, true); g.addEventListener('childadded', e => this.add(e.child, true)); g.addEventListener('childremoved', e => this.drop(e.child)); };
     for (const g of ctx.scene.children) if (g.name === 'city') hear(g); ctx.scene.addEventListener('childadded', e => { if (e.child.name === 'city') hear(e.child); });
     const gr = ctx.ground; if (gr) { for (const c of gr.live.values()) if (c.group) this.add(c.group); gr.on('add', c => this.add(c.group)); gr.on('drop', c => this.drop(c.group)); }
@@ -105,55 +105,49 @@ export class World {
   }
   /** near: only take it when it is close now (the city sends a finer piece when the rider comes near) */
   // The Metro sends three views of each span. Only its full shape can stop the rider.
-  add(root, near = false) { root.updateMatrixWorld?.(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.lod > 0 || !o.geometry.attributes.position?.array ) return; const ix = o.geometry.index; if (ix && !ix.array) return; if (/glass/i.test(o.material.name ?? '')) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), job = { mesh: o, x: c.x, z: c.z, r: o.geometry.boundingSphere.radius, pos: o.geometry.attributes.position.array, ix: ix?.array ?? null, len: ix ? ix.array.length : o.geometry.attributes.position.count, e: o.matrixWorld.elements.slice(), i: 0, out: [], cells: new Map() }; if (!near || this.away(job) < REACH) { this.jobs.push(job); this.fresh = true; } }); }
-  away(j) { const p = this.at; return p ? Math.hypot(j.x - p.x, j.z - p.z) - j.r : 0; }
-  drop(root) { const gone = new Set(); root.traverse(o => { this.parts.delete(o); gone.add(o); }); if (this.jobs.some(j => gone.has(j.mesh))) { this.jobs = this.jobs.filter(j => !gone.has(j.mesh)); this.fresh = true; if (this.job && gone.has(this.job.mesh)) this.job = null; } }
+  add(root, near = false) { root.updateMatrixWorld?.(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.lod > 0 || !o.geometry.attributes.position?.array ) return; const ix = o.geometry.index; if (ix && !ix.array) return; if (/glass/i.test(o.material.name ?? '')) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), job = { mesh: o, x: c.x, z: c.z, r: o.geometry.boundingSphere.radius, pos: o.geometry.attributes.position.array, ix: ix?.array ?? null, len: ix ? ix.array.length : o.geometry.attributes.position.count, e: o.matrixWorld.elements.slice(), i: 0, out: [], cells: new Map() }; if ((!near || this.away(job) < REACH) && this.sieve.nearRoad(job)) { /* most pieces stand behind the first row of houses: no road is under them */ this.jobs.push(job); if (this.close !== this.jobs && this.away(job) < REACH + 8) this.close.push(job); } }); }
+  away(j) { const p = this.at; if (!p) return 0; const x = j.x - p.x, z = j.z - p.z; return Math.sqrt(x * x + z * z) - j.r; }
+  drop(root) { const gone = new Set(); root.traverse(o => { this.parts.delete(o); gone.add(o); }); for (const [id, j] of this.sent) if (gone.has(j.mesh)) this.sent.delete(id); if (this.jobs.some(j => gone.has(j.mesh))) { const left = j => !gone.has(j.mesh); this.close = this.close === this.jobs ? [] : this.close.filter(left); this.fresh ||= !this.close.length; this.jobs = this.jobs.filter(left); if (this.job && gone.has(this.job.mesh)) this.job = null; } }
   /** the waiting pieces close enough to matter. The whole road waits here (every Metro span), so it is looked through again only after 8 m of ride or when a piece comes or goes */
   soon() {
     const p = this.at; if (!p) return this.jobs; const dx = p.x - this.lookX, dz = p.z - this.lookZ;
     if (this.fresh || dx * dx + dz * dz > 64) { this.fresh = false; this.lookX = p.x; this.lookZ = p.z; this.close = this.jobs.filter(j => this.away(j) < REACH + 8); } return this.close;
   }
   done(j) { this.job = null; for (const l of this.close === this.jobs ? [this.jobs] : [this.jobs, this.close]) { const i = l.indexOf(j); if (i >= 0) l.splice(i, 1); } }
-  /** the levels of the road under a piece, so that high floors are skipped at once */
-  levels(j) { let lo = 1e9, hi = -1e9; if (j.r > 300) { for (const q of this.wide.values()) if (q[2] < j.x + j.r && q[2] + 64 > j.x - j.r && q[3] < j.z + j.r && q[3] + 64 > j.z - j.r) { if (q[0] < lo) lo = q[0]; if (q[1] > hi) hi = q[1]; } } else if (this.nearRoad(j)) {
-      const a0 = j.a0 = Math.floor((j.x - j.r) / 4), b0 = j.b0 = Math.floor((j.z - j.r) / 4), na = j.na = Math.floor((j.x + j.r) / 4) - a0 + 1, nb = j.nb = Math.floor((j.z + j.r) / 4) - b0 + 1, G = j.grid = new Float64Array(na * nb * 2); // lowest and highest road level of each square, for a quick look by number
-      for (let a = 0, o = 0; a < na; a++) for (let b = 0; b < nb; b++, o += 2) { const q = this.zone.get(key(a0 + a, b0 + b)); if (q) { G[o] = q[0] - 1.5; G[o + 1] = q[1] + 5; if (q[0] < lo) lo = q[0]; if (q[1] > hi) hi = q[1]; } else { G[o] = 1e9; G[o + 1] = -1e9; } }
-    } j.lo = lo - 1.5; j.hi = hi + 5; }
-  /** is there any road in the 64 m squares under the piece? Most pieces stand behind the first row of houses: they are done with this look */
-  nearRoad(j) { for (let a = Math.floor((j.x - j.r) / 64); a <= (j.x + j.r) / 64; a++) for (let b = Math.floor((j.z - j.r) / 64); b <= (j.z + j.r) / 64; b++) if (this.wide.has(key(a, b))) return true; return false; }
-  /** does the road come near this square, between these heights? */
-  touches(j, a, b, y0, y1) { const G = j.grid, i = a - j.a0, k = b - j.b0; if (G && i >= 0 && k >= 0 && i < j.na && k < j.nb) { const o = (i * j.nb + k) * 2; return y1 > G[o] && y0 < G[o + 1]; } const q = this.zone.get(key(a, b)); return !!q && y1 > q[0] - 1.5 && y0 < q[1] + 5; }
   /** how much is still waiting close to the rider */
-  waiting(R = 60) { let n = 0; for (const j of R > REACH ? this.jobs : this.soon()) if (this.away(j) < R) n++; return n; }
-  /** sorts shapes into the grid, the nearest first, a little at a time */
+  waiting(R = 60) { let n = 0; for (const j of this.sent.values()) if (this.away(j) < R) n++; for (const j of R > REACH ? this.jobs : this.soon()) if (this.away(j) < R) n++; return n; }
+  /** the worker that sorts the shapes, or null where there is none */
+  helped() {
+    try {
+      const w = new Worker(new URL('./solids-worker.js', import.meta.url), { type: 'module' }), zone = this.sieve.zone, keys = new Float64Array(zone.size), levels = new Float64Array(zone.size * 2); let i = 0; for (const [k, [lo, hi]] of zone) { keys[i] = k; levels[i * 2] = lo; levels[i++ * 2 + 1] = hi; }
+      w.onmessage = ({ data }) => { const j = this.sent.get(data.id); this.sent.delete(data.id); if (j && data.kept) this.finish(j, { ...data.kept, cells: new Squares(data.kept.cells) }); };
+      w.onerror = () => { w.terminate(); this.helper = null; for (const j of this.sent.values()) this.jobs.push(j); this.sent.clear(); this.fresh = true; }; // the page does it itself
+      w.postMessage({ zone: { keys, levels } }, [keys.buffer, levels.buffer]); return w;
+    } catch { return null; }
+  }
+  /** the nearest waiting piece */
+  next() { let d = REACH, j = null; for (const k of this.soon()) { const q = this.away(k); if (q < d) { d = q; j = k; } } this.ahead = d; return j; }
+  /** sorts shapes into the grid, the nearest first: in the worker, or here a little at a time */
   work(ms = 0.6) {
-    if (!this.soon().length) return; const t0 = performance.now(), v = V9;
+    if (this.helper && ms < 100) { while (this.sent.size < 2 && this.jobs.length) { const j = this.next(); if (!j) return; this.done(j); const id = ++this.number, { x, z, r, len, e } = j; this.sent.set(id, j); this.helper.postMessage({ id, x, z, r, len, e, pos: j.pos, ix: j.ix }); } return; }
+    if (this.sent.size) { for (const j of this.sent.values()) this.jobs.push(j); this.sent.clear(); this.fresh = true; } // somebody needs all of it now
+    if (!this.soon().length) return; const t0 = performance.now();
     while (this.jobs.length) {
-      let j = this.job; if (!j) { let d = REACH; for (const k of this.soon()) { const q = this.away(k); if (q < d) { d = q; j = k; } } if (!j) break; this.job = j; if (d > 45) ms = Math.min(ms, 0.5); this.levels(j); if (j.lo > j.hi) { this.done(j); continue; } }
-      const { pos, ix, e, out, cells } = j, end = Math.min(j.len, j.i + 1500);
-      for (; j.i < end; j.i += 3) {
-        // the height first: most of a house stands above the road's reach, and then nothing else is worked out
-        const o0 = (ix ? ix[j.i] : j.i) * 3, o1 = (ix ? ix[j.i + 1] : j.i + 1) * 3, o2 = (ix ? ix[j.i + 2] : j.i + 2) * 3, ax = pos[o0], ay = pos[o0 + 1], az = pos[o0 + 2], bx = pos[o1], by = pos[o1 + 1], bz = pos[o1 + 2], cx = pos[o2], cy = pos[o2 + 1], cz = pos[o2 + 2];
-        const Y0 = e[1] * ax + e[5] * ay + e[9] * az + e[13], Y1 = e[1] * bx + e[5] * by + e[9] * bz + e[13], Y2 = e[1] * cx + e[5] * cy + e[9] * cz + e[13], y0 = Math.min(Y0, Y1, Y2), y1 = Math.max(Y0, Y1, Y2); if (y0 > j.hi || y1 < j.lo) continue;
-        const X0 = e[0] * ax + e[4] * ay + e[8] * az + e[12], X1 = e[0] * bx + e[4] * by + e[8] * bz + e[12], X2 = e[0] * cx + e[4] * cy + e[8] * cz + e[12], W0 = e[2] * ax + e[6] * ay + e[10] * az + e[14], W1 = e[2] * bx + e[6] * by + e[10] * bz + e[14], W2 = e[2] * cx + e[6] * cy + e[10] * cz + e[14], x0 = Math.min(X0, X1, X2), x1 = Math.max(X0, X1, X2), z0 = Math.min(W0, W1, W2), z1 = Math.max(W0, W1, W2);
-        const a1 = Math.floor(x1 / 4), b0 = Math.floor(z0 / 4), b1 = Math.floor(z1 / 4); let near = false; for (let a = Math.floor(x0 / 4); a <= a1 && !near; a++) for (let b = b0; b <= b1; b++) if (this.touches(j, a, b, y0, y1)) { near = true; break; } if (!near) continue;
-        v[0] = X0; v[1] = Y0; v[2] = W0; v[3] = X1; v[4] = Y1; v[5] = W1; v[6] = X2; v[7] = Y2; v[8] = W2;
-        const id = out.length / 9; for (let k = 0; k < 9; k++) out.push(v[k]); for (let a = Math.floor(x0 / C); a <= Math.floor(x1 / C); a++) for (let b = Math.floor(z0 / C); b <= Math.floor(z1 / C); b++) { const k = key(a, b), l = cells.get(k); if (l) l.push(id); else cells.set(k, [id]); }
-      }
-      if (j.i >= j.len) { this.done(j); if (out.length) this.finish(j); }
+      let j = this.job; if (!j) { j = this.job = this.next(); if (!j) break; if (this.ahead > 45) ms = Math.min(ms, 0.5); this.sieve.levels(j); if (j.lo > j.hi) { this.done(j); continue; } }
+      if (this.sieve.sift(j, 1500)) { this.done(j); const kept = Sieve.kept(j); if (kept) this.finish(j, kept); }
       if (performance.now() - t0 > ms) break;
     }
     this.worst = Math.max(this.worst, performance.now() - t0);
   }
-  finish(j) { // two detail levels of one place: keep the finer one
+  finish(j, { tri, box, cells }) { // two detail levels of one place: keep the finer one
     this.brinks?.clear();
     const at = j.e[12] + ',' + j.e[14], size = j.len; let b = null; if (j.e[12] || j.e[14]) for (const [m, p] of this.parts) if (p.at === at) b = [m, p]; if (b) { if (b[1].size > size) return; this.parts.delete(b[0]); }
-    const tri = new Float32Array(j.out), box = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < tri.length; i += 3) { box[0] = Math.min(box[0], tri[i]); box[1] = Math.min(box[1], tri[i + 2]); box[2] = Math.max(box[2], tri[i]); box[3] = Math.max(box[3], tri[i + 2]); } this.parts.set(j.mesh, { tri, box, cells: j.cells, seen: new Int32Array(tri.length / 9), at, size });
+    this.parts.set(j.mesh, { tri, box, cells, seen: new Int32Array(tri.length / 9), at, size }); j.out = j.cells = j.pos = j.ix = null;
   }
   /** all triangles in a box; out = { t: [arrays], i: [offsets], n } */
   find(x0, y0, z0, x1, y1, z1, out) {
     out.n = 0; for (const p of this.parts.values()) { const b = p.box; if (x1 < b[0] || z1 < b[1] || x0 > b[2] || z0 > b[3]) continue; const s = ++this.stamp, T = p.tri;
-      for (let a = Math.floor(x0 / C); a <= Math.floor(x1 / C); a++) for (let c = Math.floor(z0 / C); c <= Math.floor(z1 / C); c++) { const l = p.cells.get(key(a, c)); if (l) for (const id of l) { if (p.seen[id] === s) continue; p.seen[id] = s; const i = id * 9;
+      for (let a = Math.floor(x0 / C); a <= Math.floor(x1 / C); a++) for (let c = Math.floor(z0 / C); c <= Math.floor(z1 / C); c++) { const G = p.cells, h = G.find(key(a, c)); if (h >= 0) for (let q = G.S[h], end = G.S[h + 1]; q < end; q++) { const id = G.ids[q]; if (p.seen[id] === s) continue; p.seen[id] = s; const i = id * 9;
         if ((T[i] < x0 && T[i + 3] < x0 && T[i + 6] < x0) || (T[i] > x1 && T[i + 3] > x1 && T[i + 6] > x1) || (T[i + 1] < y0 && T[i + 4] < y0 && T[i + 7] < y0) || (T[i + 1] > y1 && T[i + 4] > y1 && T[i + 7] > y1) || (T[i + 2] < z0 && T[i + 5] < z0 && T[i + 8] < z0) || (T[i + 2] > z1 && T[i + 5] > z1 && T[i + 8] > z1)) continue; out.t[out.n] = T; out.i[out.n++] = i; } } } return out;
   }
   /** first thing on the line a -> b: 0..1, or 1 when the way is free */

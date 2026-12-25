@@ -57,7 +57,7 @@ const TILES = /* glsl */`
           float rib = fract(p.x/.29);
           float relief = smoothstep(.02,.15,rib)-smoothstep(.78,1.,rib);
           base *= mix(.55+.51*relief,.93,smoothstep(.03,.16,px.x));
-          joint.x *= .3;
+          joint.x *= .3; if (p.y>.9) { joint.y = 0.; p.y = 1.; } // the real wall has upright ribs only, below one smooth band
         }
         float water = smoothstep(.49,.76,runs+.22*exp(-dist.x*6.));
         float seam = max(joint.x*.026/(.026+px.x),joint.y*.024/(.024+px.y));

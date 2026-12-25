@@ -155,10 +155,10 @@ export class Fleet {
   drop(c) { if (c.slot == null) return; this.body.setVisibleAt(c.slot, false); this.glass.setVisibleAt(c.slot, false); this.free.push(c.slot); c.slot = null; }
   /** which form each vehicle has, from its distance d2 to the eye; the nearest few are drawn in full */
   choose(cars) {
-    const S = this.sort; S.length = 0; for (const c of cars) if (c.slot != null) S.push(c); S.sort((a, b) => a.d2 - (a.level === 0 ? 60 : 0) - b.d2 + (b.level === 0 ? 60 : 0));
-    for (let i = 0; i < S.length; i++) { const c = S[i], near = c.level === 0 ? NEAR + 4 : NEAR, mid = c.level === 1 ? MID + 8 : MID, L = i < NEARS && c.d2 < near * near ? 0 : c.d2 < mid * mid ? 1 : 2; if (L === c.level) continue; c.level = L; this.body.setGeometryIdAt(c.slot, c.fleet.ids[L]); if (c.fleet.clear >= 0) { if (L === 0) this.glass.setGeometryIdAt(c.slot, c.fleet.clear); this.glass.setVisibleAt(c.slot, L === 0); } }
+    const S = this.sort, edge = (NEAR + 4) ** 2 + 60; let close = 0; S.length = 0; for (const c of cars) if (c.slot != null) { S.push(c); if (c.d2 < edge) close++; } if (close > NEARS) S.sort((a, b) => a.d2 - (a.level === 0 ? 60 : 0) - b.d2 + (b.level === 0 ? 60 : 0)); // the order counts only when more are close than may be drawn in full
+    for (let i = 0; i < S.length; i++) { const c = S[i], near = c.level === 0 ? NEAR + 4 : NEAR, mid = c.level === 1 ? MID + 8 : MID, L = (i < NEARS || close <= NEARS) && c.d2 < near * near ? 0 : c.d2 < mid * mid ? 1 : 2; if (L === c.level) continue; c.level = L; this.body.setGeometryIdAt(c.slot, c.fleet.ids[L]); if (c.fleet.clear >= 0) { if (L === 0) this.glass.setGeometryIdAt(c.slot, c.fleet.clear); this.glass.setVisibleAt(c.slot, L === 0); } }
   }
   /** m: where it stands; ind: -1 right, 1 left, 2 both, 0 none */
-  set(c, m, spin, brake, ind, head) { if (c.slot == null) return; this.body.setMatrixAt(c.slot, m); const a = this.data.image.data, o = c.slot * ROW * 4; a[o] = spin; a[o + 1] = brake; a[o + 2] = ind; a[o + 3] = head; }
-  done() { if (this.data) this.data.needsUpdate = true; }
+  set(c, m, spin, brake, ind, head) { if (c.slot == null) return; m.toArray(this.body._matricesTexture.image.data, c.slot * 16); const a = this.data.image.data, o = c.slot * ROW * 4; a[o] = spin; a[o + 1] = brake; a[o + 2] = ind; a[o + 3] = head; }
+  done() { if (this.data) this.data.needsUpdate = this.body._matricesTexture.needsUpdate = true; }
 }

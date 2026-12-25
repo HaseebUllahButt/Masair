@@ -39,6 +39,9 @@ class Mesh {
   }
 }
 
+/** the lanes of a second way as painted: their number changes only in the gap between two dashes (3 m paint, 6 m gap), so no dash is bent */
+export const paintedLanes = (P, s) => P.at(Math.min(P.length - 1, Math.max(0, Math.floor((s + 3) / 9) * 9 - 3)), {}).lanes;
+
 export function buildChunk(id, net, near, route) {
   const [cx, cz] = id.split('_').map(Number), S = 256, x0 = cx * S, z0 = cz * S, inside = (x, z) => x >= x0 && x < x0 + S && z >= z0 && z < z0 + S;
   const blocks = new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings)), T = net.terrain;
@@ -181,10 +184,11 @@ export function buildChunk(id, net, near, route) {
     E.open = E.gap < NOSE || E.cross ? 1 : 0; E.isl = !E.hide && !E.open; E.wide = q && q.y - E.y > 3.6 ? Math.min(2, E.gap - .1) : E.gap - .43;
   }
   function wayRow(o) {
+    const lanes = paintedLanes(o.rib.P, o.s);
     const { p, hw, s, rib, L, R } = o, at = l => { const t = l / hw; let x = p.x + p.rx * l, z = p.z + p.rz * l, y = p.y + .05 * (1 - t * t), k = l; const q = net.near(x, z, r => r === rib.main);
       if (q && q.e < 0) { const m = rib.main.P.at((q.i + q.t) * 2), h = m.w / 2; x = m.x - m.rx * h; z = m.z - m.rz * h; y = m.y; k = (x - p.x) * p.rx + (z - p.z) * p.rz; } return [x, y, z, k, q && q.e < 0]; };
     const pts = [-hw, -hw + .7, -hw / 3, hw / 3, hw - .7, hw].map(at); o.gone = pts.every(q => q[4]); o.sk = [sky(L.x, p.y, L.z), sky(p.x, p.y, p.z), sky(R.x, p.y, R.z)];
-    o.row = pts.map(([x, y, z, l]) => { const t = l / hw, k = t < 0 ? o.sk[1] + (o.sk[0] - o.sk[1]) * -t : o.sk[1] + (o.sk[2] - o.sk[1]) * t; return road.r(x, y, z, o.nx + p.rx * t * .018, o.ny, o.nz + p.rz * t * .018, l, s, hw, p.lanes, L.open > .4 || L.hide ? 1 : 0, R.open > .4 || R.hide ? 1 : 0, k, 1); });
+    o.row = pts.map(([x, y, z, l]) => { const t = l / hw, k = t < 0 ? o.sk[1] + (o.sk[0] - o.sk[1]) * -t : o.sk[1] + (o.sk[2] - o.sk[1]) * t; return road.r(x, y, z, o.nx + p.rx * t * .018, o.ny, o.nz + p.rz * t * .018, l, s, hw, lanes, L.open > .4 || L.hide ? 1 : 0, R.open > .4 || R.hide ? 1 : 0, k, 1); });
     return o;
   }
   /** between the way and the ramp: plain asphalt up to the nose, then an island with a painted kerb */

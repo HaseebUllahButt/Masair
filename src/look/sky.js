@@ -9,6 +9,8 @@ import { P, sunDir, moonDir, glslColor, glslVec, HAZE_GLSL } from './palette.js'
 
 const FULL = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
 
+// one is 1. The driver cannot know that, so it leaves the loops as loops. Written out, the 80 layers of noise kept it busy
+// for half a second, and the whole start waits for this shader.
 const SKY_GLSL = /* glsl */`
 precision highp float;
 #define PI 3.14159265359
@@ -17,7 +19,8 @@ ${HAZE_GLSL}
 float hash12( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 float vnoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ), u = f * f * f * ( f * ( f * 6.0 - 15.0 ) + 10.0 );
   return mix( mix( hash12( i ), hash12( i + vec2( 1, 0 ) ), u.x ), mix( hash12( i + vec2( 0, 1 ) ), hash12( i + vec2( 1, 1 ) ), u.x ), u.y ); }
-float fbm( vec2 p, int n ) { float s = 0.0, a = 0.5, w = 0.0; for ( int i = 0; i < n; i ++ ) { s += a * vnoise( p ); w += a; p = mat2( 0.8, 0.6, -0.6, 0.8 ) * p * 2.04; a *= 0.5; } return s / w; }
+uniform int one;
+float fbm( vec2 p, int n ) { float s = 0.0, a = 0.5, w = 0.0; for ( int i = 0; i < n * one; i ++ ) { s += a * vnoise( p ); w += a; p = mat2( 0.8, 0.6, -0.6, 0.8 ) * p * 2.04; a *= 0.5; } return s / w; }
 
 vec3 air( vec3 d ) {
   float up = d.y, h = max( up, 0.0 );
@@ -55,7 +58,7 @@ vec3 skyFull( vec3 d ) {
   float a = smoothstep( base, base + edge, den ), thick = clamp( ( den - base ) / 0.20, 0.0, 1.0 );
   // light reaches a cloud from the sun's side: look a little that way and see how much cloud is there
   vec2 ts = normalize( SUN.xz ) * 0.16; float occ = 0.0;
-  for ( int i = 1; i <= 4; i ++ ) occ += clamp( ( deck( uv + ts * float( i ), warp, 6 ) - base ) / 0.16, 0.0, 1.0 ) * ( 0.36 - 0.06 * float( i ) );
+  for ( int i = 1; i <= 4 * one; i ++ ) occ += clamp( ( deck( uv + ts * float( i ), warp, 6 ) - base ) / 0.16, 0.0, 1.0 ) * ( 0.36 - 0.06 * float( i ) );
   a *= smoothstep( 0.0, 0.10, up ) * 0.93;
   float shade = clamp( 1.08 - occ * 0.92 - thick * 0.42, 0.0, 1.0 ); shade = shade * shade * ( 3.0 - 2.0 * shade );
   vec3 cc = mix( dark, lit, clamp( facing * 0.34 + shade * 0.74, 0.0, 1.0 ) );
@@ -101,29 +104,31 @@ export function createSky(renderer, scene, quality, time, first) {
   };
   // each time of day has its own painting. The one that is not needed yet is painted later, a strip per frame.
   const strips = 48, skies = { golden: { fn: 'skyFull', rt: null, n: 0 }, night: { fn: 'skyNight', rt: null, n: 0 } };
-  const own = id => skies[id].brush ??= brush(PANO(skies[id].fn), { night: { value: id === 'night' ? 1 : 0 } });
+  const own = id => skies[id].brush ??= brush(PANO(skies[id].fn), { night: { value: id === 'night' ? 1 : 0 }, one: { value: 1 } });
   function strip(id, count) { const s = skies[id], b = own(id); if (!b.ok) return; s.rt ??= canvas(); for (; count > 0 && s.n < strips; count--, s.n++) paint(b.mat, s.rt, [Math.floor(W * s.n / strips), 0, Math.ceil(W / strips) + 1, H]); if (s.n >= strips) { b.mat.dispose(); s.brush = null; } }
   const PANO = fn => (`varying vec2 vUv; ${SKY_GLSL} ${PACK} void main() { float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = elev( vUv.y ); gl_FragColor = vec4( ${fn}( vec3( sin( az ) * cos( el ), sin( el ), -cos( az ) * cos( el ) ) ), 1.0 ); }`);
 
-  // what lights the scene: the same sky, with streets and roofs round the horizon and warm ground below
-  const pm = new THREE.PMREMGenerator(renderer), light = body => brush(/* glsl */`varying vec2 vUv; ${SKY_GLSL} void main() {
+  // what lights the scene: the painted sky, with streets and roofs round the horizon and warm ground below
+  const pm = new THREE.PMREMGenerator(renderer), light = body => brush(/* glsl */`precision highp float; varying vec2 vUv; uniform sampler2D painted; const float PI = 3.14159265359; const vec3 SUN = ${glslVec(sunDir)}; ${PACK}
+  vec3 sky( vec3 d ) { return textureLod( painted, vec2( atan( d.x, -d.z ) / ( 2.0 * PI ) + 0.5, vOf( asin( clamp( d.y, 0.0, 1.0 ) ) ) ), 0.0 ).rgb; }
+  void main() {
     // three.js panorama layout: u = atan( z, x ), v = asin( y )
     float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = ( vUv.y - 0.5 ) * PI; vec3 d = vec3( cos( az ) * cos( el ), sin( el ), sin( az ) * cos( el ) ), f = normalize( vec3( d.x, max( d.y, 0.0 ), d.z ) );
     vec3 c, wall, ground; float along = pow( abs( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) ), 6.0 );
     ${body}
     float roof = mix( 0.24, 0.03, along ); c = mix( wall, c, smoothstep( roof - 0.03, roof + 0.03, d.y ) );
     gl_FragColor = vec4( mix( c, ground, smoothstep( 0.0, -0.10, d.y ) ), 1.0 );
-  }`, { night: { value: body.includes('skyNight') ? 1 : 0 } });
-  const LIGHTS = { golden: () => light(/* glsl */`c = skyFull( f ); float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+  }`, { painted: { value: null } });
+  const LIGHTS = { golden: () => light(/* glsl */`c = sky( f ); float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
     // shade is lit by this: take the violet out, keep it clear and a little cool
     float toSun = pow( max( dot( d, SUN ), 0.0 ), 3.0 ); c = mix( c, lum * ${glslColor('shade')} / 0.33, 0.62 * ( 1.0 - toSun ) ) * 1.5;
     float sunFace = 0.5 - 0.5 * dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) );
     wall = mix( vec3( 0.20, 0.20, 0.235 ), vec3( 0.86, 0.56, 0.36 ), sunFace * 0.62 ) * 0.62; ground = vec3( 0.20, 0.165, 0.145 );`),
   // the street itself lights the night: a clear blue from above, a warm shine from shop fronts and lamps
-  night: () => light(/* glsl */`c = skyNight( f ) * vec3( 1.5, 1.7, 1.75 ) + vec3( 0.022, 0.036, 0.070 ); wall = vec3( 0.105, 0.080, 0.066 ); ground = vec3( 0.050, 0.038, 0.030 );`) }, envs = {}, lamp = {};
+  night: () => light(/* glsl */`c = sky( f ) * vec3( 1.5, 1.7, 1.75 ) + vec3( 0.022, 0.036, 0.070 ); wall = vec3( 0.105, 0.080, 0.066 ); ground = vec3( 0.050, 0.038, 0.030 );`) }, envs = {}, lamp = {};
   /** the light of this sky: true when it is there. The second one is made during the ride, before the sky changes */
   function lights(id) {
-    if (envs[id]) return true; const b = lamp[id] ??= LIGHTS[id](); if (!b.ok) return false;
+    if (envs[id]) return true; const b = lamp[id] ??= LIGHTS[id](); if (!b.ok || !skies[id].rt) return false; b.mat.uniforms.painted.value = skies[id].rt.texture;
     const rt = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); rt.texture.mapping = THREE.EquirectangularReflectionMapping;
     paint(b.mat, rt); envs[id] = pm.fromEquirectangular(rt.texture).texture; rt.dispose(); b.mat.dispose(); if (/[?&]fit=1/.test(globalThis.location?.search ?? '')) console.warn('sky fit ' + id + ' ' + JSON.stringify(fitSky(renderer, envs[id]).map(v => v.toArray().map(x => +x.toFixed(5))))); if (envs.golden && envs.night) pm.dispose(); return true;
   }

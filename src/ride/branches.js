@@ -1,6 +1,7 @@
 // Traffic on the second ways (core/route.js, ways). Each way is one more road for the drivers. Who comes to the fork in the left
 // lane goes down, everybody else goes over. Between fork and nose, and again before the merge, both roads share the asphalt: a line,
 // the right edge of the way, parts them. Vehicles stay on their side of it, and each road sees what the other one sends over it.
+import { wide } from './drivers.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const BEFORE = 100, AFTER = 95; // metres before the fork where a driver has decided; metres before the merge where the main road leaves the left lane
 const REACH = 500, SLOW = 11.5; // metres from the rider where a way is alive; nobody goes faster below
@@ -16,8 +17,8 @@ export class Branches {
   /** the line between both roads, seen from the main one */
   line(f, s) { return f.line[clamp(Math.round(s - f.a), 0, f.line.length - 1)]; }
   /** where a vehicle of the main road may be at place s: { lo, hi } in metres from its middle */
-  limits(c, s, p) {
-    const o = this.o; o.lo = -p.w / 2; o.hi = p.w / 2; o.on = false; if (c.road > 1) return o;
+  limits(c, s, width) {
+    const o = this.o; o.lo = -width / 2; o.hi = width / 2; o.on = false; if (c.road > 1) return o;
     for (const f of this.of[c.road]) {
       if (s < f.a - BEFORE || s > f.b) continue; o.on = true;
       if (s < f.a) { const x = this.line(f, f.a); if (c.asked !== f) { c.asked = f; c.out = c.lat < x && c.loop == null ? f : null; } if (c.out === f) o.hi = x; else o.lo = x; }
@@ -36,7 +37,7 @@ export class Branches {
     const D = this.D;
     for (const f of this.list) {
       this.feed(f); if (!f.live) continue;
-      for (const c of D.lists[f.main].slice()) if (c.out === f && c.s >= f.a + 3 && !c.loop) { if (c.lat + c.size[0] / 2 < this.line(f, c.s) + 0.3) this.hand(c, f.road); else if (c.s > f.a + 25) c.out = null; }
+      if (D.lists[f.main].some(c => c.out === f)) for (const c of D.lists[f.main].slice()) if (c.out === f && c.s >= f.a + 3 && !c.loop) { if (c.lat + c.size[0] / 2 < this.line(f, c.s) + 0.3) this.hand(c, f.road); else if (c.s > f.a + 25) c.out = null; }
       for (const c of D.lists[f.road].slice()) if (c.s > f.R.length - 3) this.hand(c, f.main);
     }
   }
@@ -63,9 +64,9 @@ export class Branches {
   yields(c, v0) {
     for (const f of this.list) { if (f.road !== c.road) continue;
       // two lanes become one: whoever is behind lets the other one in
-      const room = f.R.at(Math.min(c.s + 14 + c.v * 2.5, f.R.length - 1), this.D.q).w - 0.7; if (room < 5.4) for (const o of this.D.lists[c.road]) { if (o === c || o.size[0] + c.size[0] < room - 0.4) continue; const d = o.s - c.s; if ((d > 0 || d === 0 && o.id < c.id) && d < (o.size[2] + c.size[2]) / 2 + 2.5 && Math.abs(o.lat - c.lat) > 0.5) v0 = Math.min(v0, Math.max(1.2, o.v - 2.5)); }
-      const s = f.a + c.s / f.R.length * (f.b - f.a); if (s < f.n1 - 25) return v0; const l = c.size[2] / 2;
-      for (const o of this.D.lists[f.main]) { if (o.lat - o.size[0] / 2 > this.line(f, Math.max(f.n1, o.s + 20)) + 0.15) continue; const d = o.s - s, r = l + o.size[2] / 2 + 3; if (d > -r - o.v * 0.8 && d < r) return Math.min(v0, d > 0 ? o.v * 0.8 : 2.5); } }
+      const room = wide(this.D.plain[f.road], Math.min(c.s + 14 + c.v * 2.5, f.R.length - 1)) - 0.7; if (room < 5.4) for (const o of this.D.lists[c.road]) { const d = o.s - c.s; if (d < 0 || d >= o.hl + c.hl + 2.5 || o === c || o.size[0] + c.size[0] < room - 0.4) continue; if ((d > 0 || o.id < c.id) && Math.abs(o.lat - c.lat) > 0.5) v0 = Math.min(v0, Math.max(1.2, o.v - 2.5)); }
+      const s = f.a + c.s / f.R.length * (f.b - f.a); if (s < f.n1 - 25) return v0; const l = c.hl;
+      for (const o of this.D.lists[f.main]) { const d = o.s - s, r = l + o.hl + 3; if (d > -r - o.v * 0.8 && d < r && !(o.lat - o.hw > this.line(f, Math.max(f.n1, o.s + 20)) + 0.15)) return Math.min(v0, d > 0 ? o.v * 0.8 : 2.5); } }
     return v0;
   }
 }
