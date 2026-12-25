@@ -106,6 +106,11 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0; vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
+      vec3 cityDust( vec3 ca ) {
+        // Pale dust on the city verge. Keep the grain and the normal map.
+        float grain = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
+        return vec3( 0.84, 0.96, 0.98 ) * ( 1.06 * grain + 0.11 );
+      }
       const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 ); ${TILES}`)
       .replace('#include <map_fragment>', /* glsl */`
         int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); bool tiled = la == 40; if ( tiled ) la = lb = 0; vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
@@ -114,6 +119,7 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
         // Murree Road has dusty grey tiles and bare patches. Reuse both
         // scales of the road wear map, including its small oil spots.
         bool urban = vXZ.y > -8400.0;
+        if ( urban && la == 2 ) ca = cityDust( ca );
         if ( urban && la == 1 ) {
           float earth = smoothstep( 0.62, 0.91, w1.b * 0.8 + w0.b * 0.28 );
           float grey = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
@@ -125,6 +131,7 @@ ${lite ? 'vec2 u1 = vXZ / 3.3; vec3 a = texture2D( tA, u1 ).rgb * mix( 0.86, 1.1
           na.b = mix( na.b, 0.15, stain );
         }
         if ( la != lb && vMix.x > 0.004 ) { vec3 cb = texture( tL, vec3( ub, float( lb ) ) ).rgb, nb = texture( tLN, vec3( ub, float( lb ) ) ).rgb;
+          if ( urban && lb == 2 && la == 1 ) cb = cityDust( cb );
           float m = smoothstep( 0.30, 0.70, vMix.x + ( w0.b - 0.5 ) * 0.75 * ( 1.0 - abs( vMix.x * 2.0 - 1.0 ) ) + ( ca.g - 0.4 ) * 0.25 ); if ( vMix.x > 0.995 ) m = 1.0; ca = mix( ca, cb, m ); na = mix( na, nb, m ); }
         ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
         if ( vMix.y > 0.8 ) { // painted kerb: black and yellow blocks, chipped
