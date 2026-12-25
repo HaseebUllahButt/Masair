@@ -32,7 +32,7 @@ A second way is a real road that leaves the main one on the left, runs beside or
 | Check | What must be 0 |
 |---|---|
 | `tools/map/ways.mjs --check` | houses nearer than 0.5 m, columns nearer than 0.4 m, slopes over 6% |
-| `tools/ways_check.mjs --part=ground` | holes, wrong heights, things lower than 4.4 m over the road |
+| `tools/ways_check.mjs --part=ground` | bent lane dashes, holes, wrong heights, things lower than 4.4 m over the road |
 | `tools/ways_check.mjs --part=ride` | jumps, wrong choices, late changes that fail, a turn below the deck that gets stuck |
 | `tools/ways_people.mjs` | people, things, trees and houses on the lanes |
 | `tools/ways_traffic.mjs` | overlaps and jumps of vehicles |
