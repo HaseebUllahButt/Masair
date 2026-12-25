@@ -4,6 +4,7 @@ const saffron = 0xe9a730,
   teal = 0x187771;
 export const bikes = {
   cd70: transport(0.72, 1.68, 1.9, (low) => bike(low, 'cd70'), 0x16171b, 'cd70'),
+  delivery: transport(0.72, 1.68, 1.9, (low) => bike(low, 'delivery'), 0x16171b, 'delivery'),
   cg125: transport(0.76, 1.72, 1.94, (low) => bike(low, 'cg125'), red, 'cg125'),
   qingqi: transport(1.43, 1.86, 3.14, (low) => bike(low, 'qingqi'), teal, 'qingqi'),
   auto: transport(1.37, 1.83, 2.72, (low) => bike(low, 'auto'), saffron, 'auto'),
@@ -17,7 +18,7 @@ function bike(low, id) {
     rod,
     geo,
     quad,
-  } = vehicle(low, { cd70: 0x16171b, cg125: red, qingqi: teal, auto: saffron }[id]);
+  } = vehicle(low, { cd70: 0x16171b, delivery: 0x16171b, cg125: red, qingqi: teal, auto: saffron }[id]);
   const box = (x, y, z, w, h, d, c, r = 0, ...rest) => rawBox(x, y, z, w, h, d, c, low ? 0 : r, ...rest);
   const auto = id === 'auto',
     three = auto || id === 'qingqi',
@@ -77,6 +78,23 @@ function bike(low, id) {
         );
       }
   }
+  if (id === 'delivery') {
+    // Insulated bag on the pillion, with a bright lid, straps and reflective tape.
+    const pink = 0xd11960;
+    box(0, 1.044, -0.596, 0.516, 0.481, 0.464, pink, 0.028);
+    box(0, 1.29, -0.596, 0.534, 0.065, 0.485, 0xf04285, 0.014);
+    box(0, 1.251, -0.596, 0.524, 0.018, 0.47, trim);
+    box(0, 0.911, -0.596, 0.52, 0.035, 0.471, white);
+    if (!low) {
+      box(0, 1.331, -0.596, 0.166, 0.022, 0.044, trim);
+      for (const s of [-1, 1]) {
+        box(s * 0.179, 1.043, -0.834, 0.03, 0.456, 0.009, 0x7c193d);
+        box(s * 0.264, 1.042, -0.578, 0.012, 0.443, 0.033, 0x7c193d);
+        bar(s * 0.174, 0.819, -0.67, s * 0.117, 0.709, -0.684, 0.013, trim, 5);
+        box(s * 0.078, 1.104, -0.832, 0.147, 0.037, 0.007, white, 0, 'body', 0, 0, s * 0.486);
+      }
+    }
+  }
   // Rider in a long shirt with bent arms and knees.
   const cloth = cg ? 0x5e788e : three ? 0xd0b391 : 0xd1d0bb,
     skin = 0x925933;
@@ -95,7 +113,7 @@ function bike(low, id) {
   ball(0, seat + 0.722, z + 0.13, 0.1, 0.141, 0.119, skin);
   ball(0, seat + 0.77, z + 0.106, 0.108, 0.109, 0.119, tyre);
   if (!three) {
-    ball(0, seat + 0.752, z + 0.112, 0.148, 0.164, 0.164, cg ? trim : 0x58221f);
+    ball(0, seat + 0.752, z + 0.112, 0.148, 0.164, 0.164, id === 'delivery' ? 0xd11960 : cg ? trim : 0x58221f);
     if (!low) {
       const band = new T.TorusGeometry(0.143, 0.009, 5, 18);
       geo(

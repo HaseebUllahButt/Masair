@@ -204,6 +204,7 @@ function distant(width, h, l, color, shape) {
     box(0, 0.633, z, 0.34, 0.257, cabin ? 1.234 : 1.078, color);
     rod([0, 0.74, z], [0, 1.301, z + 0.093], 0.171, shape === 'cg125' ? 0x455976 : 0xbdac92, 5);
     rod([0, 1.304, z + 0.092], [0, 1.594, z + 0.138], 0.146, trim, 5);
+    if (shape === 'delivery') box(0, 1.036, -0.596, 0.516, 0.51, 0.464, 0xd11960);
     if (cabin) {
       box(0, 0.742, -f * 0.45, width, 0.756, l * 0.511, color);
       box(0, 1.404, -f * 0.45, width, 0.661, l * 0.501, windowTint);
@@ -216,12 +217,13 @@ function distant(width, h, l, color, shape) {
     rod([0, 0.302, f - 0.339], [0, 0.96, f - 0.56], 0.056, trim, 3);
     return finish();
   }
-  const van = h > 1.6,
+  const suv = shape === 'haval', wagon = shape === 'wagonr',
+    van = h > 1.6 && !suv && !wagon,
     pick = shape === 'ravi',
-    sedan = l > 4 && !van,
+    sedan = l > 4 && !van && !suv,
     truck = shape === 'bedford';
   const r = width > 2 ? 0.5 : width * 0.18,
-    y = truck ? 1.61 : van ? h * 0.58 : 0.88;
+    y = truck ? 1.61 : van ? h * 0.58 : suv ? 1.136 : wagon ? 0.98 : 0.88;
   const sections = [
     [-f, 0.92, y * 0.93],
     [-f * 0.91, 1, y],
@@ -245,7 +247,7 @@ function distant(width, h, l, color, shape) {
     [
       [pick ? 0.19 : -f * (sedan ? 0.74 : 0.96), 0.89, y + 0.02],
       [pick ? 0.25 : -f * (sedan ? 0.46 : 0.84), 0.8, h],
-      [f * (truck ? 0.49 : van ? 0.79 : 0.22), 0.8, h],
+      [f * (truck ? 0.49 : van ? 0.79 : wagon ? 0.31 : 0.22), 0.8, h],
       [f * (truck ? 0.68 : van ? 0.97 : 0.54), 0.89, y + 0.02],
     ],
     y - 0.055,
