@@ -18,7 +18,7 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 - `traffic.js` joins drivers, drawing, lamps, light on the road at night, close passes and falls. The menu calls `traffic.setLevel('quiet' | 'normal' | 'rush')`.
 
 ## Flow
-`flow.js`: a pass closer than 0.95 m, at least 8 km/h faster than the other, gives wind on that side, a small opening of the view and a soft note. Each further pass within 9 s raises the note and shows one line, "3 clean passes". A touch ends the chain. Nothing else is counted.
+`flow.js`: a pass closer than 0.95 m, at least 8 km/h faster than the other, gives wind on that side, a small opening of the view and a soft note. The count and the note both come from here. Each further pass within 9 s raises the note and shows one line, "3 clean passes". A touch ends the chain. Nothing else is counted.
 
 ## Riding feel
 - Top speed is 130 km/h. `H.topSpeed` is 38.6 m/s, and the drag holds the bike at 36. The rest of the handling is unchanged.
@@ -28,6 +28,13 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 ## Checks
 - `node tools/traffic_test.mjs --level=rush --min=5 --seed=1 --from=100`: a rider weaves through; fails on overlaps, kerbs, sudden appearances, long jams, a push into the rider, or when nobody changes lane or stops. About 10 s. Run levels and seeds side by side.
 - `flock /tmp/pindi-gpu.lock node tools/traffic_live.mjs --level=rush --secs=45 [--dir=south] [--night]`: the real game with frame times, draws and pictures in `shots/traffic/`.
+
+- `flock /tmp/pindi-gpu.lock node tools/bench.mjs --kmh=130 --clear [--night] [--dir=south --s=6800]`: true average and top speed, frame times, time of the graphics card, and for each late frame what ran in it. `--clear` keeps the lane beside the median free. Without it the rider weaves.
+- `src/ride/tester.js` is the rider of all these tests. It looks 4 seconds ahead and holds the asked speed where the road allows it. It is loaded only by the tests.
+
+## Measured at a true 80, 110 and 130 km/h (laptop, high, 1920 x 1080, clear lane)
+- North 900, north 5600 and south 6800, by day and night: 18 runs, 10,800 frames, 4 late ones of 33 ms. All 4 came from the first Urdu place name on the screen; `hud.js` now prepares the names while loading. After that: 0 late in 2,644 frames.
+- The graphics card needs 10 to 12 ms a frame, at worst 16 ms. The limit is 16.7.
 
 ## Measured (laptop, high, 1280 x 720, 78 km/h)
 - Worst frame 16.8 ms on quiet, normal and rush, and in falls. Traffic takes 9 draws and 57,000 to 99,000 triangles, mirrors and shadows included.

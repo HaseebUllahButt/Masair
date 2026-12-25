@@ -7,6 +7,8 @@ finished pieces to the graphics card, one per frame.
 | --- | --- |
 | index.js | `createCity(ctx)`: decides what to load, show and drop |
 | worker.js | places the whole city once, then builds one 64 m cell (near or mid detail) or one 256 m chunk of far blocks |
+| feed.js | sends each new piece to the graphics card in small parts over several frames, before it is shown |
+| strips.js | cuts the walking strips where the street changes, and says how many shops stand beside each |
 | claims.js | the shared placement grid: footprint and height range of everything |
 | layout.js | puts things in the grid in this order: Metro, landmarks, buildings, shop fronts, walking strip, poles and wires, bus stops, service lane, trees, parked vehicles and stalls, people |
 | roads.js | the road lookup from src/core/ground/net.js with a cache; the check fails if the two ever differ |
@@ -27,6 +29,7 @@ Test page: /city.html (links jump to each section, W A S D to walk, drag to look
 Each thing claims its space before it may exist. If the space is taken it moves, gets smaller or is left out.
 The Metro columns, stairs, beams and landings come from `metro.zones`. Shop fronts only reach out as far as their claim.
 A strip beside the kerb stays empty for walkers. They go up one line and back on the other at one pace, so they never meet.
+The number of walkers follows the shop fronts beside the strip: a crowd in the bazaar, one here and there where no shop stands.
 
     node src/city/dev/check.mjs [--show]    # about 15 s, fails on any overlap
 
@@ -65,6 +68,21 @@ RIDE sets `group.userData.keepClear = { x, z, r }`. Walkers stop before the circ
 Near walls are drawn into the depth buffer first, so rooms and walls behind them are never painted (saves 1 to 2 ms).
 `gpu.mjs` measures each part right beside the full picture with the card's own clock. `fixedLoad` in its answer says how fast the card ran just then: about 7.5 is normal on this laptop, more means a slower card and higher numbers for everything.
 
+## New pieces while riding
+
+A piece can hold 73,000 points (3 MB). feed.js sends at most 320 KB in a frame while the rider moves, and 3 MB while the rider stands.
+A piece shows only when all of it has arrived. Its numbers stay readable until its first draw, because src/ride/solids.js takes them from there.
+The index list must go to the card through its own slot (ELEMENT_ARRAY_BUFFER) from the start, or the browser refuses to draw it.
+
+## Before every commit of the city
+
+    flock /tmp/pindi-gpu.lock node src/city/dev/start.mjs --time=golden
+    flock /tmp/pindi-gpu.lock node src/city/dev/start.mjs --time=night
+
+Both must say BUILDINGS STAND EVERYWHERE: the blocks near the rider are drawn within 3 seconds of a start, at 14 places.
+Never try unfinished work in the live files. Write it to `name.draft.js` beside `name.js` and add `--draft=1` to any test tool:
+only that test browser then loads the draft.
+
 ## Tools
 
     python3 -I src/city/dev/make_textures.py ../.pindi-data/city-tex public/tex/city
@@ -74,6 +92,7 @@ Near walls are drawn into the depth buffer first, so rooms and walls behind them
     node src/city/dev/smoke.mjs                                  # builds the whole city, checks every real name is shown
     flock /tmp/pindi-gpu.lock node src/city/dev/look.mjs --at=north:5690,south:6470:-65:3:1.4 --out=shots/city
     flock /tmp/pindi-gpu.lock node src/city/dev/ride.mjs --s=5400   # main thread time, memory, frame time
+    flock /tmp/pindi-gpu.lock node src/city/dev/pieces.mjs --at=north:900  # what each new piece costs in the frame of its first draw
     flock /tmp/pindi-gpu.lock node src/city/dev/gpu.mjs --s=3850    # graphics time with and without the city
 
 ## Landmarks
@@ -89,6 +108,9 @@ Near walls are drawn into the depth buffer first, so rooms and walls behind them
 | 6th Road clock tower | west corner of 6th Road, from one 2016 photo with the Metro behind it | which island is a guess, height is a guess |
 
 Guessed (infill) blocks that would hide a landmark from the road are left out, and no tree or bus shelter stands in that view.
+
+Faizabad lots (models by MODELS): the coach terminal and the guest house stand by the mapped bus stand and hotels (north 8626 and 8567), the workshops by the mapped alignment workshop (south 1648).
+The loop garden (north 9511) and the truck stop (north 10020) are guessed. `lot()` in places.js looks for level ground at road height, one metre clear of every road. A low concrete base fills the slope.
 
 ## Notes by section
 
