@@ -90,7 +90,7 @@ export class Net {
         return [x,y,z];
       });
       // Beside an open cut a side street ends at the street above it. It does not hang over the wall.
-      const over=([x,,z])=>{ const m=this.nearMain(x,z,r=>!r.way); const deep=m?this.terrain.height(m.x,m.z)-m.y:0; if(!m||m.e>width/2+.6||deep<.2||deep>5.2 /* on the roof */)return false; const w=this.nearMain(x,z,WAY); return !!w?.r.deep && w.e<3; }; // seen from its whole width
+      const over=([x,,z])=>{ const m=this.nearMain(x,z,r=>!r.way); const box=m&&covered(m.r.P), at=m?(m.i+m.t)*2:0; if(!m||m.e>width/2+1.3||this.terrain.height(m.x,m.z)-m.y<.2||box&&at>box[0]&&at<box[1] /* on the roof */)return false; const w=this.nearMain(x,z,WAY); return !!w?.r.deep && w.e<3; }; // seen from its whole width
       if(this.ways.some(w=>w.deep)){ while(pts.length>2 && over(pts[0]))pts.shift(); while(pts.length>2 && over(pts[pts.length-1]))pts.pop(); }
       this.add({ id: o.id, route: 0, w: width, pts, cls: o.class, lanes: o.lanes || 1, oneway: o.oneway, kind: o.kind, chunk: id, name: o.name });
     }
@@ -183,6 +183,11 @@ export class Net {
     const side=this.near(x,z,BESIDE);
     if(side&&side.e<2.5&&Math.abs(side.y-y)<1.5)y-=.12*(1-smooth(1,2.5,side.e));
     return y;
+  }
+  /** the open crossing on the roof of an underpass, between the two streets beside it: one plain surface (landmarks/underpass/shell.js) */
+  roof(x, z) {
+    if (!this.ways.some(w => w.deep)) return false; const m = this.nearMain(x, z, r => !r.way); if (!m || m.e > 9) return false;
+    const box = covered(m.r.P), at = (m.i + m.t) * 2; if (!box || at < box[0] || at > box[1]) return false; const w = this.nearMain(x, z, r => r.deep); return !w || w.side > 0 && w.e > -.5;
   }
   /** is this point over an underpass cut? */
   cut(x, z) { const q = this.nearMain(x, z); return !!q && q.e < 0.35 && q.y - this.terrain.height(q.x, q.z) < -0.7; }

@@ -453,7 +453,7 @@ export function buildChunk(id, net, near, route) {
       }
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
       // Start at kerb height and raise the parapet as the road descends.
-      const cap=(o,h)=>way ? h*(.12+.88*smooth(way.nose[0]+1,way.nose[0]+7,o.s)*(1-smooth(way.nose[1]-7,way.nose[1]-1,o.s))) : Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
+      const cap=(o,h)=>way ? h*(.12+.88*smooth(way.nose[0]-1,way.nose[0]+7,o.s)*(1-smooth(way.nose[1]-7,way.nose[1]+1,o.s))) : Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
       // The front of the Committee Chowk wall uses tile coordinates in metres.
       const tiled = a.p.z < -1140 && a.p.z > -1800;
       const v = (o, E, d, h, nx, ny, nz, c, sk, lay = tiled ? 40 : 0) => hard.v(E.x + E.ox * d, o.p.y + cap(o,h), E.z + E.oz * d, nx, ny, nz, o.s, lay === 40 ? cap(o,h) : h + d, c, sk, lay, lay, 0, 0);
@@ -812,6 +812,7 @@ export function buildChunk(id, net, near, route) {
     }
   }
   function slab(a, b) {
+    if (net.roof(a.c[0], a.c[2]) && net.roof(b.c[0], b.c[2])) return;
     for (let i = 0; i < 3; i++) road.q(a.row[i], a.row[i + 1], b.row[i + 1], b.row[i]);
     if (b.shoulder !== undefined) {
       if (a.shoulder === undefined) road.t(a.row[3],b.shoulder,b.row[3]);
