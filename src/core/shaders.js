@@ -2,6 +2,7 @@
 // line to the graphics process, and the page would stand still until most of them are done (6 s on a busy PC with
 // the usual Linux path of Chrome). A shader is ready when the card has it and the page knows its numbers: then its
 // first picture costs nothing more. The shadow shaders come along; three.js would make them in the first picture.
+import { forPieces, withPieces } from './pool.js';
 import { BufferAttribute, BufferGeometry, FrontSide, BackSide, DoubleSide, InstancedBufferAttribute, InstancedMesh, Mesh, MeshDepthMaterial } from 'three';
 
 const AT_ONCE = globalThis.__once ?? 4, SLICE = 8; // shaders in the works (one where the card cannot say that it is ready); ms of one turn
@@ -11,16 +12,17 @@ export function shaderMaker(renderer, scene, camera) {
   const gl = renderer.getContext(), seen = new Set(), line = [], late = new Map(), busy = [], waiting = [], shadows = new Map(); let timer = 0, watched = 0, open = false; const group = renderer.extensions.has('KHR_parallel_shader_compile') ? AT_ONCE : 1;
   // Shadow maps are drawn without the haze of the scene, but with its lights: the lights are part of a shader's name
   const dark = { traverseVisible: f => scene.traverseVisible(f) };
+  const first = new MeshDepthMaterial({ side: DoubleSide }); // three.js draws the first shadow of each new thing itself, and gives its own material the picture of the thing
   const kind = (o, m) => { const g = o.geometry, a = g?.attributes ?? {}; return `${m.id} ${o.isSkinnedMesh ? 's' : o.isBatchedMesh ? 'b' + !!o._colorsTexture : o.isInstancedMesh ? 'i' + !!o.instanceColor + !!o.morphTexture : 'p'} ${a.color?.itemSize === 4} ${!!a.tangent} ${!!a.uv1} ${!!m.map} ${m.side}`; };
   // late: only hidden things use it so far. Ride does not wait for those; rest() makes them right after
   function add(object, material, target, hidden) { const k = kind(object, material) + (target === dark); if (seen.has(k)) { if (!hidden && late.has(k)) { line.push(late.get(k)); late.delete(k); } return; } seen.add(k); const job = { object, material, target, how: target === dark && { side: material.side, map: material.map, alphaMap: material.alphaMap } }; if (hidden) late.set(k, job); else line.push(job); }
-  function caster(o, m) { // the same choice as three.js makes in WebGLShadowMap.js
-    const side = m.shadowSide ?? CAST[m.side]; let d = o.customDepthMaterial;
-    if (!d) { const k = side + ' ' + (m.map?.id ?? 0); d = shadows.get(k); if (!d) shadows.set(k, d = new MeshDepthMaterial()); }
-    d.side = side; d.map = m.map ?? null; d.alphaMap = m.alphaMap ?? null; return d;
+  function caster(o, m) { // the same choice as depth() in flat.js: plain things need their picture only when it cuts holes, and their shader knows the pieces of the big lists
+    const side = m.shadowSide ?? CAST[m.side], own = o.customDepthMaterial, holes = own || m.alphaTest > 0, map = holes ? m.map ?? null : null, alpha = holes ? m.alphaMap ?? null : null; let d = own;
+    if (!d) { const k = [side, map?.id, alpha?.id, m.alphaTest].join(); d = shadows.get(k); if (!d) { shadows.set(k, d = forPieces(new MeshDepthMaterial())); d.onBeforeCompile = withPieces; d.alphaTest = m.alphaTest; } }
+    d.side = side; d.map = map; d.alphaMap = alpha; return d;
   }
   function look(o, hidden, all) {
-    hidden ||= !all && !o.visible; if (o.material && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { add(o, m, scene, hidden); if (o.castShadow && o.isMesh) add(o, caster(o, m), dark, hidden); }
+    hidden ||= !all && !o.visible; if (o.material && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { add(o, m, scene, hidden); if (o.castShadow && o.isMesh) { add(o, caster(o, m), dark, hidden); if (m.map && m.side === DoubleSide && !(m.alphaTest > 0) && !o.customDepthMaterial && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh) { first.map = m.map; add(o, first, dark, hidden); } } }
     for (const c of o.children) look(c, hidden, all);
   }
   function want(root) { look(root, false); go(); }
