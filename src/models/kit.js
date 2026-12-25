@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 export const V = (...a) => new T.Vector3(...a);
 const materials = new Map();
 export const pending = [];
-function material(name) {
+export function material(name) {
   if (materials.has(name)) return materials.get(name);
   const opts = { name, vertexColors: true, roughness: 0.49, metalness: 0.13, side: T.DoubleSide };
   if (name === 'stationGlass')

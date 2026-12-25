@@ -122,11 +122,20 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
     t.normalize();
     return (x, y) => [p.x + x * t.z, p.y + y, p.z - x * t.x];
   });
+  let build = true, start = 1;
   for (let i = 1; i < points.length; i++) {
     const p = points[i - 1],
       q = points[i],
       len = p.distanceTo(q);
     if (!len) continue;
+    // Still count each skipped pier so the next span uses its own surveyed supports.
+    if (i === start) build = ctx?.include?.('span_'+chunk,p.x,p.z,264) ?? true;
+    if (!build) {
+      length += len;
+      while (nextPier < length + (i === points.length - 1 ? .001 : 0)) { pierIndex++; nextPier += pitch; }
+      if (length >= (chunk + 1)*256) { chunk++; start = i+1; }
+      continue;
+    }
     sweep(
       k,
       edges[i - 1],
@@ -180,11 +189,12 @@ export function buildMetro({ track, supports, access, pierSpacing = 28, stations
     length += len;
     if (length >= (chunk + 1) * 256 || i === points.length - 1) {
       const g = k.finish();
-      g.name = 'span_' + chunk++;
+      g.name = 'span_' + chunk++; start = i+1;
       group.add(g);
     }
   }
   for (const [i,{ x, y, z, heading, name, length }] of stations.entries()) {
+    if (ctx?.include && !ctx.include('station_'+i,x,z,90)) continue;
     const g = buildStation(
       length || 62,
       name.replace(/^Metro (Bus )?(Terminal|station) (\- )?| Metro Bus Stop$/i, ''),
