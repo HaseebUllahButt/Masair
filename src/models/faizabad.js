@@ -18,8 +18,9 @@ function finish(k) {
   return lightYard(k.finish());
 }
 
-/** one small thing of each material of a yard, for the shaders */
-export function yardSample() { const k = kit(); for (const m of ['concrete', 'body', glow]) k.box(0, 0, 0, .01, .01, .01, 0xffffff, 0, m); k.sign(0, 0, 0, .01, .01, 'PINDI'); return finish(k).children.map(o => { o.castShadow = o.receiveShadow = true; return o; }); }
+/** one small thing of each material of a yard and of a Metro station, for the shaders */
+export function yardSample() { const k = kit(); for (const m of ['concrete', 'body', glow]) k.box(0, 0, 0, .01, .01, .01, 0xffffff, 0, m); k.sign(0, 0, 0, .01, .01, 'PINDI');
+  const station = kit(); station.sign(0, 0, 0, .01, .01, 'PINDI', '', '#103960'); station.box(0, 0, 0, .01, .01, .01, 0xffffff, 0, 'stationGlass'); return [...finish(k).children, ...station.finish().children].map(o => { o.castShadow = o.receiveShadow = true; return o; }); }
 
 export function lightYard(group) {
   for (const m of group.children) {
