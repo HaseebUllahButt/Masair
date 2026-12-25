@@ -4,7 +4,7 @@ import { ROUTE } from './roads.js';
 import { rect, meet, area, centre, cut } from './claims.js';
 
 export const PLACES = { flashmans: [42.5, 15, 9.7], stpauls: [30, 16, 29.2], liaquat: [30, 28, 9.3], hospital: [30, 5, 7], mall: [34.8, 17.4, 19.3], arid: [30, 6, 8], clock: [7.6, 7.6, 19],
-  coachTerminal: [36, 24, 6.9], roadsideHotel: [18, 12, 15.9], workshops: [24, 10, 4.8], truckStop: [28, 18, 4.7], loopGarden: [13.8, 13.8, 1.4] };
+  coachTerminal: [36, 24, 6.9], roadsideHotel: [18, 12, 15.9], workshops: [24, 10, 4.8], loopGarden: [13.8, 13.8, 1.4] };
 
 /** known = the answers of an earlier search (known.js), so that a start does not have to look for them again */
 export function findLandmarks({ net, route, claims, buildings, land, known, replaced = [] }) {
@@ -19,6 +19,7 @@ export function findLandmarks({ net, route, claims, buildings, land, known, repl
   const along = (Q, id, s0, s1, offs, want, how) => { let b = null; for (let s = s0; s <= s1; s += 4) for (const o of offs) { const p = Q.at(s, {}), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, c = cost(box(id, x, z, p.rx, p.rz)) + Math.abs(s - want) * .06 + o * .8; if (!b || c < b.c) b = { c, x, z, nx: p.rx, nz: p.rz }; } if (b) add(id, b.x, b.z, b.nx, b.nz, how); };
   const look = (x, z) => { let b = null; for (const Q of [route.north, route.south]) { const n = Q.nearest(x, z); if (!b || n.d < b.d) { const p = Q.at(n.s, {}); b = { d: n.d, x: p.x, z: p.z }; } } const l = Math.hypot(b.x - x, b.z - z); return [(b.x - x) / l, (b.z - z) / l]; };
 
+  const police = by('1232837140'); if (police) police.gone = true; // the map draws the whole ground of the traffic police as one house; pictures show trees
   if (known) { const c = by('128511709'), m = by('498798721'); if (c) c.gone = true; if (m) { m.name = ''; m.shops = m.shops.filter(s => !/shopping mall/i.test(s.name)); } for (const k of known) { if (replaced.includes(k.id)) continue; add(k.id, ...k.front, k.how); Object.assign(out.at(-1), k.more); } } else {
   { const b = by('128511709'); if (b) { // the church stands on its mapped outline, long side to the road
     let e = null; for (let i = 0; i < b.poly.length; i++) { const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!e || l > e.l) e = { l, r: [(q[0] - p[0]) / l, (q[1] - p[1]) / l] }; }
@@ -38,7 +39,6 @@ export function findLandmarks({ net, route, claims, buildings, land, known, repl
   lot('roadsideHotel', 1764, -6847, 160, [5, 7, 10, 14, 18, 24], 'the mapped row of hotels beside the bus stand');
   lot('workshops', 1947, -6918, 160, [5, 7, 10, 14, 18, 24], 'the mapped alignment workshop, moved to the road');
   lot('loopGarden', 2220, -7420, 260, [4, 7, 10, 14], 'grass inside the interchange, exact bed guessed');
-  lot('truckStop', 2600, -7960, 130, [7, 10, 14, 18], 'open ground north of the interchange, guessed');
   }
   // riders must see them: blocks that the map only guessed do not stand between a landmark and the road
   for (const o of out) { const sn = Math.sin(o.turn), cs = Math.cos(o.turn), at = k => [o.x + sn * o.d / 2 + cs * o.w / 2 * k, o.z + cs * o.d / 2 - sn * o.w / 2 * k]; let Q = null, n = null; for (const q of [route.north, route.south]) { const m = q.nearest(o.x, o.z); if (!n || m.d < n.d) { n = m; Q = q; } } const road = ds => { const p = Q.at(Math.max(1, Math.min(Q.length - 1, n.s + ds)), {}); return [p.x, p.z]; };

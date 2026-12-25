@@ -57,6 +57,23 @@ The pictures are not in the project. Their list, with addresses and dates, is in
 
 All shop and board texts in the game are our own lettering. Small shop names are invented. No phone numbers and no faces are shown.
 
+## Islamabad (`src/landmarks/isb/`)
+
+Read from street pictures of February to September 2026. Sizes are good to about 10 to 20 percent.
+
+| Place | North metres | Certain | Guess |
+| --- | --- | --- | --- |
+| Blue direction boards (`signs.js`) | 9872, 10580, 11336, 12150 | places, blue colour | names on 9872, "Shakar Parian" on 11336, all text on the two large boards at 12150 |
+| Traffic light, height limit gate | 11345, 12196 | places | exact height |
+| Green footbridge (`bridge.js`) | 11300 | place, colour | stairs |
+| NDMA gate, long white halls, Tulip hall (`halls.js`) | 11120, 11790, 12026 | places, colours | the sides away from the road |
+| Legend Hotel, white wedding hall, white hotel, Ramada (`chowk.js`) | 12655, 12703, 12820, 12935 | places, fronts | name of the white hotel, not shown |
+| Police hut, hoardings | 12988, 12850 | places | backs |
+| Club house behind the hedge | 14385 | place | shape |
+| Shell at Club Road (`fuel.js`) | 14735 | place on the map | all sizes |
+
+Not built: the "Kashmir" letters at 14638, the towers of One Constitution Avenue (plain blocks), the entrance of Ankara Park, bus stops, mosques. No clear picture was found.
+
 ## The older landmarks, judged against pictures
 
 | Old one | Result |
@@ -66,7 +83,7 @@ All shop and board texts in the game are our own lettering. Small shop names are
 | Liaquat Bagh front | replaced by one that follows the pictures |
 | Hospital gate | replaced by one that follows the pictures |
 | Arid university gate | replaced by one that follows the pictures |
-| Faizabad: coach terminal, row of hotels, workshop, loop garden, truck stop | kept. Not compared with pictures |
+| Faizabad: coach terminal, row of hotels, workshop, loop garden | kept. Not compared with pictures |
 | Saddar: St. Paul's, Flashman's | not in this part of the road, see [SADDAR.md](SADDAR.md) |
 
 ## Known, but not built
@@ -77,13 +94,11 @@ All shop and board texts in the game are our own lettering. Small shop names are
 | Mamoo Burger (map: 5041 left) | stands in the side street, the fourth house, about 50 m from the road. Going north the bank at the corner hides it until it is behind the rider; going south it is about 90 m away behind the Metro pillars. Worked out from street pictures of August 2026 taken in the side street |
 | Rawalpindi cricket stadium | not to be seen from the road: street pictures of April 2026 at north 7000, 7300 and 7400 look towards it and show trees, no light mast |
 | Rawalpindi Arts Council | off the road. Not checked from the road |
-| Siddeeq Public School | not to be seen from Murree Road. The house on the map (33.6267, 73.0681) stands 114 m down Asghar Mall Road, the main house 678 m down 6th Road, three more branches 81 to 110 m behind the front houses (Google Maps, December 2026) |
+| Siddeeq Public School, Sixth Road (`siddeeqSchool`) | draft in `src/landmarks/town/`, waits until Sixth Road opens. North side, 33.64304, 73.06997, 66 x 46 x 8.6 m. Two white houses: D-2 (west) and the one with arched windows (east). Place and widths from the view from above and two map pins that agree within 25 m; look from photos of October 2025 and August 2021. Heights good to about 10 percent; backs, side walls and most of the arched house front are partly a guess. The branch on Asghar Mall Road (33.6267, 73.0681) is another house |
 | Bambino Hotel (map: 2761 right, 60 m back) | stands behind Hotel Abbasi Palace; street pictures of August and September 2026 at north 2757 and 2800 do not show it |
 | Nawaz Sharif Park, Rawalpindi Medical University | not looked at closely |
 | Block with the green pattern at Committee Chowk, beam "Let's keep the city clean" near the hospital, Rescue 1122, green and white minaret at Faizabad | seen in pictures, next in line |
 | Old cinemas | not looked for closely |
-| Faizabad to Rawal Chowk | street pictures of February and April 2026 at north 9500, 10300, 10900 and 11500 show open land and rows of trees, no landmark building |
-| Rawal Chowk to the lake | one picture (north 13000, September 2026) shows trees only. The rest was not looked at |
 
 ## Checks
 
