@@ -1,14 +1,20 @@
 // What stands round the rider, for the sound: the Metro deck above, and shops at the road side. Both come from the map files.
 import { clamp } from './nodes.js';
-// Committee Chowk, path metres: the closed box (roof and two walls) and the open cut, where only the outer wall on the left sends sound back
-const BOX = [['north', 2871.5, 2896], ['south', 18642.5, 18667]], CUT = [['north', 2694, 3090], ['south', 18456, 18852]];
+import { covered } from '../landmarks/underpass/shell.js';
 const CELL = 32, key = (x, z) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
 function grid(points) { const g = new Map(); for (const p of points) { const k = key(p[0], p[2]), l = g.get(k); if (l) l.push(p); else g.set(k, [p]); } return g; }
 function* round(g, x, z) { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) yield* g.get(key(x + i * CELL, z + j * CELL)) ?? []; }
 
 export async function openPlace(route, root = import.meta.env?.BASE_URL ?? '/') {
   const [metro, shops] = await Promise.all(['metro', 'shops'].map(n => fetch(`${root}map/${n}.json`).then(r => r.json())));
-  const deck = grid(metro.track), stalls = grid(shops.shops.map(s => [s.x, 0, s.z])), [box, cuts] = [BOX, CUT].map(l => l.map(([way, a, b]) => [route.toLoop(way, a), route.toLoop(way, b)]));
+  const deck = grid(metro.track), stalls = grid(shops.shops.map(s => [s.x, 0, s.z]));
+  // Committee Chowk: the closed box (roof and two walls), and the open cut round it, where only the outer wall on the left sends sound back
+  const box = [], cuts = [];
+  for (const way of ['north', 'south']) {
+    const P = route[way], ends = covered(P); if (!ends) continue;
+    let [a, b] = ends; const low = s => s > 0 && s < P.length && P.at(s).kind === 'underpass'; while (low(a - 1)) a--; while (low(b + 1)) b++;
+    box.push(ends.map(s => route.toLoop(way, s))); cuts.push([a, b].map(s => route.toLoop(way, s)));
+  }
   const now = { deck: 0, shops: 0, inTunnel: false, left: 0, right: 0 };
   /** edges: what the road ends in on both sides (ride.crash.edges()) */
   return (pos, path, edges) => {

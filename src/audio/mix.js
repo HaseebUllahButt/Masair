@@ -161,12 +161,12 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
     approach(tyreColor.frequency, 120 + 300 * pace, time, 0.11);
     approach(bumps.frequency, 7 + 35 * pace, time, 0.15);
 
-    approach(exterior.frequency, inTunnel ? 3450 : 15500, time, 0.22);
-    approach(wet.gain, inTunnel ? 0.14 : 0.035 * deck, time, 0.23);
+    approach(exterior.frequency, inTunnel ? 6000 : 15500, time, 0.12);
+    approach(wet.gain, inTunnel ? 0.95 : 0.035 * deck, time, 0.10);
     if (inTunnel || deck > 0.02) { dry = time; if (!echoing) { echoing = true; nearby.connect(intoEcho); } } else if (echoing && time > dry + 1.5) { echoing = false; nearby.disconnect(intoEcho); }
     approach(under.gain, inTunnel ? 0 : 0.30 * deck, time, 0.3);
-    approach(back[0], inTunnel ? 0.30 : 0.26 * left, time, 0.3);
-    approach(back[1], inTunnel ? 0.30 : 0.26 * right, time, 0.3);
+    approach(back[0], inTunnel ? 0.70 : 0.26 * left, time, 0.10);
+    approach(back[1], inTunnel ? 0.70 : 0.26 * right, time, 0.10);
     ambience.near(shops, pace, time);
     approach(ambienceLevel.gain, inTunnel ? 0.29 : 1, time, 0.28);
     ambience.update(time);
