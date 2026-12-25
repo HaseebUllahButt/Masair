@@ -7,6 +7,7 @@ import { roadside, cables, drawItem } from './roadside.js';
 import { drawSides, drawFar, loadBacks } from './sides.js';
 import { makeLayout, PARKED, CELL, FOOT, SPECIES, MARGIN } from './layout.js';
 import { loadMap } from '../core/maps.js';
+import { allTrees } from './tree-shapes.js';
 import { PLACED, STRIPS } from './known.js';
 import { SPOTS } from '../landmarks/index.js';
 import { PlaceFrame, mat, L } from './placekit.js';
@@ -79,7 +80,9 @@ async function plan() { const t = performance.now(), w = await layout(PLACED); r
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
 export const planWindow = window_, world_ = () => parts.cells, inspect = async () => ({ ...(await layout()), strips, net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, SPECIES });
 let line = Promise.resolve();
-globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; low = !!q.low; here(); return; } line = line.then(async () => {
+globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; low = !!q.low; here(); return; }
+  if (q.kind === 'trees') { const shapes = allTrees(); postMessage({ key: q.key, shapes }, shapes.flat().flatMap(g => Object.values(g).filter(a => a?.buffer).map(a => a.buffer))); return; } // needs no map: done while the map is on its way
+  line = line.then(async () => {
   await ready; const t = performance.now(), o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); const move = [];
   if (o.g) for (const k in o.g) if (o.g[k]?.buffer) move.push(o.g[k].buffer); if (o.trees) move.push(o.trees.buffer, o.people.buffer); postMessage({ key: q.key, ms: performance.now() - t, ...o }, move);
 }).catch(e => postMessage({ key: q.key, error: String(e.stack ?? e) })); };

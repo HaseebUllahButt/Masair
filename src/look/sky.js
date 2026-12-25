@@ -91,36 +91,42 @@ export function createSky(renderer, scene, quality, time, first) {
   const W = quality.level >= 2 ? 4096 : 2048, H = W / 4;
   const canvas = () => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, wrapS: THREE.RepeatWrapping });
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
-  const paint = (frag, target, uniforms = {}, part = null, keep = null) => {
-    quad.material = keep?.mat ?? new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
-    const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; if (part) { target.scissorTest = true; target.scissor.set(...part); } renderer.setRenderTarget(target); renderer.render(quad, cam); if (part) { target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height); } renderer.autoClear = ac; renderer.setRenderTarget(old); if (keep) keep.mat = quad.material; else quad.material.dispose();
+  // A sky shader takes up to a second to make on a busy PC. It is made on the side: the page paints with it when the card has it
+  const brush = (frag, uniforms) => { const mat = new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false }), b = { mat, ok: false }; b.made = made(mat).then(() => { b.ok = true; }); return b; };
+  const made = async mat => { renderer.compile(new THREE.Mesh(quad.geometry, mat), cam); const p = renderer.properties.get(mat).currentProgram; while (!p.isReady() && !renderer.getContext().isContextLost()) await new Promise(ok => setTimeout(ok, 4)); };
+  const paint = (mat, target, part = null) => {
+    quad.material = mat;
+    const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; if (part) { target.scissorTest = true; target.scissor.set(...part); } renderer.setRenderTarget(target); renderer.render(quad, cam); if (part) { target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height); } renderer.autoClear = ac; renderer.setRenderTarget(old);
   };
   // each time of day has its own painting. The one that is not needed yet is painted later, a strip per frame.
   const strips = 48, skies = { golden: { fn: 'skyFull', rt: null, n: 0 }, night: { fn: 'skyNight', rt: null, n: 0 } };
-  function strip(id, count) { const s = skies[id]; s.rt ??= canvas(); for (; count > 0 && s.n < strips; count--, s.n++) paint(PANO(s.fn), s.rt, { night: { value: s.fn === 'skyNight' ? 1 : 0 } }, [Math.floor(W * s.n / strips), 0, Math.ceil(W / strips) + 1, H], s); if (s.n >= strips) { s.mat?.dispose(); s.mat = null; } }
+  const own = id => skies[id].brush ??= brush(PANO(skies[id].fn), { night: { value: id === 'night' ? 1 : 0 } });
+  function strip(id, count) { const s = skies[id], b = own(id); if (!b.ok) return; s.rt ??= canvas(); for (; count > 0 && s.n < strips; count--, s.n++) paint(b.mat, s.rt, [Math.floor(W * s.n / strips), 0, Math.ceil(W / strips) + 1, H]); if (s.n >= strips) { b.mat.dispose(); s.brush = null; } }
   const PANO = fn => (`varying vec2 vUv; ${SKY_GLSL} ${PACK} void main() { float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = elev( vUv.y ); gl_FragColor = vec4( ${fn}( vec3( sin( az ) * cos( el ), sin( el ), -cos( az ) * cos( el ) ) ), 1.0 ); }`);
-  strip(first, strips);
 
   // what lights the scene: the same sky, with streets and roofs round the horizon and warm ground below
-  const pm = new THREE.PMREMGenerator(renderer), light = body => {
-    const envRT = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); envRT.texture.mapping = THREE.EquirectangularReflectionMapping;
-    paint(/* glsl */`varying vec2 vUv; ${SKY_GLSL} void main() {
+  const pm = new THREE.PMREMGenerator(renderer), light = body => brush(/* glsl */`varying vec2 vUv; ${SKY_GLSL} void main() {
     // three.js panorama layout: u = atan( z, x ), v = asin( y )
     float az = ( vUv.x - 0.5 ) * 2.0 * PI, el = ( vUv.y - 0.5 ) * PI; vec3 d = vec3( cos( az ) * cos( el ), sin( el ), sin( az ) * cos( el ) ), f = normalize( vec3( d.x, max( d.y, 0.0 ), d.z ) );
     vec3 c, wall, ground; float along = pow( abs( dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) ) ), 6.0 );
     ${body}
     float roof = mix( 0.24, 0.03, along ); c = mix( wall, c, smoothstep( roof - 0.03, roof + 0.03, d.y ) );
     gl_FragColor = vec4( mix( c, ground, smoothstep( 0.0, -0.10, d.y ) ), 1.0 );
-  }`, envRT, { night: { value: body.includes('skyNight') ? 1 : 0 } }); const e = pm.fromEquirectangular(envRT.texture); envRT.dispose(); return e.texture;
-  };
-  const envs = { golden: light(/* glsl */`c = skyFull( f ); float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+  }`, { night: { value: body.includes('skyNight') ? 1 : 0 } });
+  const LIGHTS = { golden: () => light(/* glsl */`c = skyFull( f ); float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
     // shade is lit by this: take the violet out, keep it clear and a little cool
     float toSun = pow( max( dot( d, SUN ), 0.0 ), 3.0 ); c = mix( c, lum * ${glslColor('shade')} / 0.33, 0.62 * ( 1.0 - toSun ) ) * 1.5;
     float sunFace = 0.5 - 0.5 * dot( normalize( d.xz + 1e-5 ), normalize( SUN.xz ) );
     wall = mix( vec3( 0.20, 0.20, 0.235 ), vec3( 0.86, 0.56, 0.36 ), sunFace * 0.62 ) * 0.62; ground = vec3( 0.20, 0.165, 0.145 );`),
   // the street itself lights the night: a clear blue from above, a warm shine from shop fronts and lamps
-  night: light(/* glsl */`c = skyNight( f ) * vec3( 1.5, 1.7, 1.75 ) + vec3( 0.022, 0.036, 0.070 ); wall = vec3( 0.105, 0.080, 0.066 ); ground = vec3( 0.050, 0.038, 0.030 );`) }; pm.dispose();
-  const POWER = { golden: 1.28, night: 1.45 }; scene.environment = envs[first]; scene.environmentIntensity = POWER[first];
+  night: () => light(/* glsl */`c = skyNight( f ) * vec3( 1.5, 1.7, 1.75 ) + vec3( 0.022, 0.036, 0.070 ); wall = vec3( 0.105, 0.080, 0.066 ); ground = vec3( 0.050, 0.038, 0.030 );`) }, envs = {}, lamp = {};
+  /** the light of this sky: true when it is there. The second one is made during the ride, before the sky changes */
+  function lights(id) {
+    if (envs[id]) return true; const b = lamp[id] ??= LIGHTS[id](); if (!b.ok) return false;
+    const rt = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); rt.texture.mapping = THREE.EquirectangularReflectionMapping;
+    paint(b.mat, rt); envs[id] = pm.fromEquirectangular(rt.texture).texture; rt.dispose(); b.mat.dispose(); if (envs.golden && envs.night) pm.dispose(); return true;
+  }
+  const POWER = { golden: 1.28, night: 1.45 }; scene.environmentIntensity = POWER[first];
 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false, uniforms: { tSky: { value: skies.golden.rt?.texture ?? null }, tNight: { value: skies.night.rt?.texture ?? null }, time, night: shared.night },
@@ -146,12 +152,15 @@ export function createSky(renderer, scene, quality, time, first) {
   dome.frustumCulled = false; dome.renderOrder = 1000; dome.name = 'sky'; dome.matrixAutoUpdate = false; dome.castShadow = false; dome.layers.enableAll();
   scene.add(dome);
   const U = dome.material.uniforms; let now = first;
+  const show = () => { U.tSky.value = skies.golden.rt?.texture ?? null; U.tNight.value = skies.night.rt?.texture ?? null; };
+  // the first sky and its light, for the start. Nothing can be drawn, and no other shader made, before they are there
+  const begun = (async () => { lamp[first] = LIGHTS[first](); pm.compileEquirectangularShader(); await Promise.all([own(first).made, lamp[first].made]); strip(first, strips); lights(first); scene.environment = envs[first]; show(); })();
   return {
-    dome, ready: id => skies[id].n >= strips,
+    dome, begun, ready: id => skies[id].n >= strips && !!envs[id],
     /** paints a little more of a sky that will be needed; true when it is finished */
-    prepare(id, count = 1) { if (skies[id].n >= strips) return true; strip(id, count); U.tSky.value = skies.golden.rt?.texture ?? null; U.tNight.value = skies.night.rt?.texture ?? null; return skies[id].n >= strips; },
+    prepare(id, count = 1) { const s = skies[id]; if (s.n < strips) { strip(id, count); show(); return false; } return lights(id); },
     /** a phone keeps only the sky it shows: the other one is 8 MB and is painted again in under a second */
-    keep(id) { const o = skies[id === 'night' ? 'golden' : 'night']; if (!o.rt) return; o.rt.dispose(); o.rt = null; o.n = 0; o.mat?.dispose(); o.mat = null; (id === 'night' ? U.tSky : U.tNight).value = null; },
+    keep(id) { const o = skies[id === 'night' ? 'golden' : 'night']; if (!o.rt) return; o.rt.dispose(); o.rt = null; o.n = 0; o.brush?.mat.dispose(); o.brush = null; (id === 'night' ? U.tSky : U.tNight).value = null; },
     /** f = 0 golden, 1 night: the light from the sky sinks, changes and comes back */
     fade(f) { const id = f > 0.5 ? 'night' : 'golden', e = Math.abs(f * 2 - 1); if (id !== now) { now = id; scene.environment = envs[id]; } scene.environmentIntensity = POWER[id] * (0.5 + 0.5 * e); },
   };

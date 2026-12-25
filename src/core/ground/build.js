@@ -54,7 +54,7 @@ export function buildChunk(id, net, near, route) {
       const dx=t.south.x-t.north.x,dz=t.south.z-t.north.z,L=Math.hypot(dx,dz);
       const across=(u*dx+v*dz)/L;
       if(Math.abs(across)>L/2+pad||Math.abs(u*dz-v*dx)>L*(t.width/2+pad))continue;
-      const a=net.near(x,z,r=>r===net.route[0]),b=net.near(x,z,r=>r===net.route[1]);
+      const a=net.nearMain(x,z,r=>r===net.route[0]),b=net.nearMain(x,z,r=>r===net.route[1]);
       if(!a||!b||Math.abs(b.y-a.y)>1.4)continue;
       const f=clamp(a.e/Math.max(.1,a.e+b.e),0,1);
       y=Math.min(y,a.y+(b.y-a.y)*f-depth);
@@ -76,7 +76,7 @@ export function buildChunk(id, net, near, route) {
     if(s<0||s>route.north.length||openingAt('north',s,.1))return false;
     if(passing.has(s))return passing.get(s);
     const p=route.north.at(s),x=p.x+p.rx*p.w/2,z=p.z+p.rz*p.w/2;
-    const q=net.near(x,z,r=>r===net.route[1]);
+    const q=net.nearMain(x,z,r=>r===net.route[1]);
     let ok=q && q.e>=.72 && q.e<14 && Math.abs(q.y-p.y)<.7 && q.side>0 &&
       (q.x-x)*p.rx+(q.z-z)*p.rz>0;
     // A side road that ends in one lane (Circular Road) can graze a kerb.
@@ -178,7 +178,7 @@ export function buildChunk(id, net, near, route) {
 
   // Extend a few centimetres under the south edge to cover bends between samples.
   function crossing(o,E,sk,reach){
-    const q=net.near(E.x,E.z,r=>r===net.route[1]);
+    const q=net.nearMain(E.x,E.z,r=>r===net.route[1]);
     const p=route.south.at((q.i+q.t)*2);
     const row=(x,y,z,l)=>road.r(x,y,z,0,1,0,l,o.s,1,1,1,1,sk,4);
     const dx=p.x+p.rx*(p.w/2-.09)-E.x,dz=p.z+p.rz*(p.w/2-.09)-E.z;
@@ -414,14 +414,14 @@ export function buildChunk(id, net, near, route) {
   function sect(r, i, lift) {
     const p = r.pts, c = p[i], q0 = p[Math.max(0, i - 1)], q1 = p[Math.min(p.length - 1, i + 1)], L = Math.hypot(q1[0] - q0[0], q1[2] - q0[2]) || 1, dx = (q1[0] - q0[0]) / L, dz = (q1[2] - q0[2]) / L, rx = -dz, rz = dx, hw = r.hw;
     const e = c[1] - T.height(c[0], c[2]), high = Math.abs(e) > 1.0 && r.cls !== 'uturn', lats = [-hw, -hw * 0.45, hw * 0.45, hw], ys = [], out = { r, i, c, dx, dz, rx, rz, hw, high, e, s: r.s[i] };
-    const mid = net.near(c[0], c[2], k => k.route);
+    const mid = net.nearMain(c[0], c[2]);
     const motiRamp = r.id === '1302809155-0';
     out.row = lats.map(l => {
-      let x = c[0] + rx * l, z = c[2] + rz * l, y; { const q = net.near(x, z, k => k.route); if (q && q.e < 0.02 && mid && mid.e > 0 && c[1] - q.y > 0.12) { const m = Math.hypot(c[0] - q.x, c[2] - q.z) || 1, d = q.hw + 0.03; x = q.x + (c[0] - q.x) / m * d; z = q.z + (c[2] - q.z) / m * d; } }
+      let x = c[0] + rx * l, z = c[2] + rz * l, y; { const q = net.nearMain(x, z); if (q && q.e < 0.02 && mid && mid.e > 0 && c[1] - q.y > 0.12) { const m = Math.hypot(c[0] - q.x, c[2] - q.z) || 1, d = q.hw + 0.03; x = q.x + (c[0] - q.x) / m * d; z = q.z + (c[2] - q.z) / m * d; } }
       if (r.cls === 'uturn') y = c[1] + .05 * (1 - (l / hw) ** 2); else if (high) y = c[1];
-      else { y = net.land(x, z) + lift; const q = net.near(x, z, k => k.route); if (q && Math.abs(q.y - T.height(q.x, q.z)) < 1.3) y = q.y - 0.012 + (y - q.y + 0.012) * smooth(0.0, 5.5, q.e); }
+      else { y = net.land(x, z) + lift; const q = net.nearMain(x, z); if (q && Math.abs(q.y - T.height(q.x, q.z)) < 1.3) y = q.y - 0.012 + (y - q.y + 0.012) * smooth(0.0, 5.5, q.e); }
       // Bring the entire join to the crowned surface, including the U-turn.
-      const join=net.near(x,z,k=>k.route);
+      const join=net.nearMain(x, z);
       if(join && join.e<5 && Math.abs(join.y-c[1])<1.5){
         const cross=Math.min(1,join.d/join.hw);
         // The main crown is flat between its two inner vertices. Keep the
@@ -435,7 +435,7 @@ export function buildChunk(id, net, near, route) {
       // Between two kerbs a crossing follows the asphalt across the gap.
       // Terrain here can stand above both roads and leave a step at each edge.
       if(join?.side>0 && join.e>0 && join.e<7 && r.cls!=='uturn' && Math.abs(join.y-c[1])<.9){
-        const far=net.near(x,z,k=>k.route && k!==join.r);
+        const far=net.nearMain(x,z,k=>k!==join.r);
         if(far?.side>0 && join.e+far.e<14 && Math.abs(far.y-join.y)<.7)
           y=join.y+(far.y-join.y)*join.e/(join.e+far.e)-.003;
       }
@@ -447,7 +447,7 @@ export function buildChunk(id, net, near, route) {
     if (motiRamp) {
       // Carry the inner shoulder under the shared wall, closing the wedge
       // between the two surveyed edges. Leave the lane itself untouched.
-      const x=c[0]+rx*hw, z=c[2]+rz*hw, q=net.near(x,z,k=>k===net.route[1]);
+      const x=c[0]+rx*hw, z=c[2]+rz*hw, q=net.nearMain(x,z,r=>r===net.route[1]);
       if (q.e > 0) {
         const p=route.south.at((q.i+q.t)*2), d=p.w/2-.04;
         const y=p.y-.012+(ys[3]-p.y)*smooth(19830,19834,p.s);

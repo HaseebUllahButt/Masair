@@ -19,7 +19,9 @@ Files: `src/ride/`, `src/audio/`. Falls and touches are in [CRASH.md](CRASH.md).
 ## Turning and riding anywhere
 - `ride.js` holds a true place, direction and speed on the ground. There is one steering for everything, in `handling.js`: along the road, across it and round.
 - Hold the steering at low speed (up to about 30 km/h) and the pull back to the road fades within half a second, so the same steering takes the bike round. Let go, and it runs straight along the road again, in the direction that is nearest.
-- While it comes round, the throttle hand holds about 17 km/h.
+- While it comes round, the throttle hand holds about 17 km/h. A rider who comes faster brakes into the turn.
+- The turn fits the room there is (`swing()`): with little room to the kerb or median it is smaller and slower, round one foot, and the bike swings away from the kerb by itself. From right beside the median it takes about 1.5 s, without a stop. Just before an opening it waits up to a second and then goes through it.
+- Caught in a corner with the throttle on, the feet push the bike toward the road.
 - Inside, `ride.loose` says how the bike meets the world: beside measured kerbs, or free on the drawn ground. The rider does not feel it: steering, engine and brakes are the same code.
 - By hand the bike reads its height from the drawn ground. Kerbs, walls, fences, lamps, trees, people and vehicles are solid (`crash.solid()`). Up to 20 km/h into a wall or kerb is a soft bump and a stop, faster is a fall.
 - With the nose at a kerb, keep the throttle on and the feet walk the bike back and round. Holding the brake at a standstill walks it straight back.
@@ -50,8 +52,14 @@ The owner wants the touch of the old game (Masair): quick and simple, like other
 - One curve for thumbs, tilt and gamepad: a small dead zone, fine near the middle. A key counts in full after 0.06 s.
 - The bar and the tank move first, the eyes follow a moment later. The head stays nearly level: a sixth of the lean, 5 degrees at most, and 6 cm to the side at most.
 - `rig.glance(x, y)` turns the head: 100 degrees to each side, 15 up or down, starting softly and arriving softly: half of the way after 0.25 s, 90 percent after 0.54 s, and 90 percent of the way back after 0.66 s. A tap of 0.1 s looks about 30 degrees to the side. The one head turn seen in Cafe Racer videos (to the road, at the start of a ride) has half after 0.24 s and 90 percent after 0.70 s. The bike keeps its line. It works in the saddle view only.
-- The neck gives way a little to pull, brake and joints. `pindi-motion` = `less` in the page memory, or the setting of the phone, makes it calmer.
+- The view tips up 1.5 degrees under full throttle, nods half a degree at a gear change and dips 2.5 degrees under full brake. The neck gives way a little to joints. `pindi-motion` = `less` in the page memory, or the setting of the phone, makes it calmer.
 - A bike that crosses a road at low speed brakes a little before a wall right ahead.
+
+What other bike games do in a lane change, from 30 s of video of each:
+- Cafe Racer: the bar stays fixed in the picture and the whole street tips with the lean, up to about 40 degrees in a bend.
+- Traffic Rider: the horizon stays almost level, the bike slides over with a small tilt and points down the road all the time. One lane takes about a second.
+- RIDE 5 (console, cockpit view; the video shows a track, so bends and not lanes): the bike leans first and the horizon tips a lot, the dash stays readable, and the sides of the picture blur.
+We take the level horizon and the quick lane of Traffic Rider, and the lean of the bike under the eyes.
 
 | | old game | simulation (till 25 December) | now |
 |---|---|---|---|
@@ -76,13 +84,13 @@ The owner wants the touch of the old game (Masair): quick and simple, like other
 ## Checks
 - `node tools/traffic_test.mjs --level=rush --min=5 --seed=1 --from=100`: a rider weaves through; fails on overlaps, kerbs, sudden appearances, long jams, a push into the rider, or when nobody changes lane or stops. About 10 s. Run levels and seeds side by side. `--park` keeps the bike standing at the kerb. The lay-bys are at `--from=25808` and `--from=29324`.
 - `node tools/traffic_test.mjs --wrong`: the rider turns round by hand every 30 s and rides against the traffic.
-- `node tools/traffic_test.mjs --behind`: the rider goes 40, 60 and 76 km/h, crawls, stops in the lane, brakes hard and turns through openings. No vehicle may run into the bike. `--only=40,60` keeps to some speeds; it prints who passed whom.
+- `node tools/traffic_test.mjs --behind`: the rider goes 40, 60 and 76 km/h, crawls, stops in the lane, brakes hard, darts from lane to lane with full key presses every two seconds and turns through openings. No vehicle may run into the bike. `--only=40,60` keeps to some speeds; it prints who passed whom.
 - `node tools/ends_test.mjs 0 rush`: the rider stands near a closed end. Fails when a vehicle appears or vanishes within 180 m, jumps, touches another one, or waits longer than 45 s.
 - `node tools/openings_test.mjs waris rush`: vehicles turn round in the ordinary openings, with the rider at the kerb, or passing with `--ride`. Fails on overlaps, a wheel off the asphalt, a jump, a touch of the rider, a wait over 45 s, or when nobody turns.
 - `node tools/wheelie_test.mjs`: up at every speed from 0 to 76 km/h, held, let go, braked, pressed again and again, and steered.
 - `node tools/view_test.mjs`: how calm the view is in lane changes and a turn round, and the look to the side.
 - `node tools/feel.mjs`: engine, brakes, one key, one lane over, a held key at the edge, a knock. `node tools/delay.mjs`: time from a key to the picture.
-- `node tools/turn_test.mjs`: circles, held keys, against the traffic, every opening, wild low-speed riding, on the drawn ground without a browser. `tools/turn_live.mjs` does it with real keys and takes pictures. `tools/ride.mjs` rides all 43 km and turns by hand at both ends.
+- `node tools/turn_test.mjs`: circles, held keys, 168 turns from beside the kerb or the median (no stop over 0.3 s), against the traffic, every opening, wild low-speed riding, on the drawn ground without a browser. `tools/turn_live.mjs` does it with real keys and takes pictures. `tools/ride.mjs` rides all 43 km and turns by hand at both ends.
 - `flock /tmp/pindi-gpu.lock node tools/traffic_live.mjs --level=rush --secs=45 [--dir=south] [--night]`: the real game with frame times, draws and pictures in `shots/traffic/`.
 
 - `flock /tmp/pindi-gpu.lock node tools/bench.mjs --kmh=130 --clear [--night] [--dir=south --s=6800]`: true average and top speed, frame times, time of the graphics card, and for each late frame what ran in it. `--clear` keeps the lane beside the median free. Without it the rider weaves.

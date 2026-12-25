@@ -1,13 +1,9 @@
 // Keyboard, gamepad and phone. Everything ends up as steer (-1..1, right is +), throttle and brake (0..1) and
-// wheelie (0 or 1). keys: the wheelie comes from the keyboard, so wheelie.js keeps the balance. The two thumbs are in src/ui/thumbs.js; the glass they touch is #touch, with nothing drawn on it.
+// wheelie (0 or 1); wheelie.js keeps the balance. The two thumbs are in src/ui/thumbs.js; the glass they touch is #touch, with nothing drawn on it.
 import { Thumbs } from '../ui/thumbs.js';
 import { Look } from '../ui/look.js';
-import { LIFT } from './wheelie.js';
 const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'w', ShiftLeft: 'w', ShiftRight: 'w' };
 const NONE = () => ({ l: 0, r: 0, u: 0, d: 0, w: 0 });
-
-/** the throttle of a calm hand that brings the front to its balance point and keeps it there; w: the wheelie of the ride */
-export const floating = w => (w?.a == null ? 0.5 : Math.min(1, Math.max(0, 0.5 + (LIFT.sweet - w.a) * 1.6 - w.w * 0.7)));
 
 export class Input {
   /** on: view, pause, night, horn(on), look(x, y), used('steer' | 'speed' | 'keys' | 'look') */
@@ -69,7 +65,7 @@ export class Input {
 
   /** ride: for its speed and slope */
   read(dt, ride) {
-    const k = this.k, up = !!ride?.wheelUp, T = this.thumbs.read(dt, ride?.v ?? 0, ride?.pitch ?? 0, up, floating(ride?.wheelie)); if (up) this.on.used?.('wheelie');
+    const k = this.k, up = !!ride?.wheelUp, T = this.thumbs.read(dt, ride?.v ?? 0, ride?.pitch ?? 0, up); if (up) this.on.used?.('wheelie');
     let steer = k.r - k.l, throttle = Math.max(k.u, T.throttle), brake = Math.max(k.d, T.brake), wheelie = Math.max(k.w, T.wheelie);
     if (T.left) steer = T.steer; else if (this.tilt != null && !steer) steer = Math.abs(this.tilt) < 0.04 ? 0 : this.tilt;
     const g = this.gamepad(); if (g) {
@@ -78,6 +74,6 @@ export class Input {
       this.press(g, 3, this.on.view); this.press(g, 9, this.on.pause); this.press(g, 2, () => this.on.horn?.(true), () => this.on.horn?.(false));
     }
     this.eyes.key = this.e - this.q; this.glance(this.eyes.read(g));
-    return { steer, throttle, brake, wheelie, keys: !!k.w };
+    return { steer, throttle, brake, wheelie };
   }
 }

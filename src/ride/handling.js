@@ -35,7 +35,7 @@ export const B = {
 };
 const top = B.shift.length - 1;
 
-export function newState() { return { v: 0, lat: 0, latVel: 0, heading: 0, lean: 0, leanV: 0, tip: 0, held: 0, free: 0, auto: 0, bar: 0, bend: 0, acc: 0, gear: 1, clutch: 0, after: 0, squeeze: 0, use: 0, slide: 0, scrape: 0, throttleLoad: 0, shake: 0, edgeT: 0, edgeHit: false }; }
+export function newState() { return { v: 0, lat: 0, latVel: 0, heading: 0, lean: 0, leanV: 0, tip: 0, held: 0, free: 0, auto: 0, bar: 0, bend: 0, acc: 0, gear: 1, clutch: 0, after: 0, squeeze: 0, use: 0, slide: 0, circle: FEEL.circle, pace: FEEL.pace, wait: 0, pivot: 0, scrape: 0, throttleLoad: 0, shake: 0, edgeT: 0, edgeHit: false }; }
 
 /** turns of the engine a minute, for the sound: 1500 when it idles */
 export const rpmOf = (gear, v) => clamp(v * B.rpm[gear], 1500, 9500);
@@ -52,7 +52,7 @@ export function drive(st, throttle, brake, pitch, dt) {
 export function cruise(v, pitch = 0) { const eb = FEEL.coast * Math.min(1, v / 2); return clamp((eb + G * Math.sin(pitch) * FEEL.slope) / (pull(v) + eb), 0, 1); }
 export const leanLimit = v => lerp(FEEL.lean, FEEL.leanFast, smoothstep(9, 22, v));
 /** how fast a tip of the bike (-1 to 1) turns it, radians a second */
-const yaw = (tip, v) => { const t = Math.abs(tip); return Math.sign(tip) * Math.min(FEEL.push * Math.tan(t * leanLimit(v)) / Math.max(v, 0.5), t * v / FEEL.circle); };
+const yaw = (tip, v, circle = FEEL.circle) => { const t = Math.abs(tip); return Math.sign(tip) * Math.min(FEEL.push * Math.tan(t * leanLimit(v)) / Math.max(v, 0.5), t * v / circle); };
 /** the hand that turns the bike with w radians a second, on top of what it does by itself (st.auto) */
 export const handFor = (w, v) => { const t = Math.abs(w), u = Math.max(v, 0.5); return Math.sign(w) * clamp(Math.max(Math.atan(t * u / FEEL.push) / leanLimit(v), t * FEEL.circle / u), 0, 1); };
 /** hand -1..1 (+ right). off = angle to the road, k = bend of the road (1 / radius), left and right = metres to the kerbs, on = 0..1 how much there is a road */
@@ -62,10 +62,11 @@ export function steer(st, hand, dt, off = 0, k = 0, left = 99, right = 99, on = 
   st.tip += clamp((hand - st.tip) * 24, -1, 1) * (Math.abs(hand) > Math.abs(st.tip) && hand * st.tip >= 0 ? FEEL.tipIn : FEEL.tipOut) * dt; if (Math.abs(hand - st.tip) < 1e-3) st.tip = hand;
   st.lean = st.tip * leanLimit(v) * clamp(v / 4.5, 0, 1); st.leanV = (st.lean - was) / dt;
   // held at low speed, the pull back to the road fades away: the same steering then takes the bike round
-  st.held = h > 0.55 ? Math.min(1, st.held + dt / 0.5) : Math.max(0, st.held - dt / 0.12); st.free = smoothstep(0.35, 1, st.held) * (1 - smoothstep(FEEL.round[0], FEEL.round[1], v));
-  const back = on * (1 - st.free), u = Math.max(v, 0.5), lim = v / FEEL.circle;
+  st.held = h > 0.55 ? Math.min(1, st.held + dt / 0.5) : Math.max(0, st.held - dt / 0.12); st.free = smoothstep(0.35, 1, st.held) * (1 - smoothstep(FEEL.round[0], FEEL.round[1], v)) * (1 - smoothstep(st.pace + 0.8, st.pace + 2.4, v)) * (1 - st.wait);
+  const back = on * (1 - st.free), u = Math.max(v, 0.5), lim = Math.max(v / st.circle, st.pivot * st.free);
   st.auto = clamp(back * (k * v * (1 - FEEL.bend * Math.min(1, h * 4 + 0.15)) - lerp(FEEL.still, FEEL.hold, smoothstep(0.05, 0.5, h)) * clamp(off, -0.9, 0.9)), -lim, lim);
-  let w = yaw(st.tip, v); if (w * off > 0) w *= 1 - back * smoothstep(0.55 * FEEL.most, FEEL.most, Math.abs(off)); w = clamp(w + st.auto, -lim, lim);
+  let w = yaw(st.tip, v, st.circle); if (st.pivot && st.free && Math.abs(w) < st.pivot * st.free * h) w = st.pivot * st.free * hand; // the foot is down and the bike comes round on it
+  if (w * off > 0) w *= 1 - back * smoothstep(0.55 * FEEL.most, FEEL.most, Math.abs(off)); w = clamp(w + st.auto, -lim, lim);
   // the kerb comes near: the bike may point to it only as much as it can still turn away
   const side = Math.sign(off), room = (side < 0 ? left : right) - FEEL.gap, may = Math.atan(Math.sqrt(2 * FEEL.edge * Math.max(0, room)) / u) - (room < 0 ? 0.03 : 0), near = back * smoothstep(3, 6, v); if (near && room < 6 && (Math.abs(off) > may - 0.05)) w = side * Math.min(side * w, lerp(side * w, clamp((may - Math.abs(off)) * 14 - FEEL.edge / u * (room > 0 ? 1 : 0), -lim, lim), near)); st.bend = v > 0.05 ? w / v : 0;
   st.bar = follow(st.bar, hand * lerp(B.bar, 0.12, smoothstep(1, 9, v)), 26, dt); st.scrape = Math.max(0, Math.abs(st.lean) - B.peg);

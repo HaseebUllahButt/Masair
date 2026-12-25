@@ -1,11 +1,11 @@
 // Turning by hand on the drawn road, without a browser: the smallest circle, coming round on the own side and riding against
 // the traffic, every opening in the median both ways, and minutes of wild low-speed riding between kerbs and walls.
-//   node tools/turn_test.mjs [--part=circle,back,open,wild] [--share=1/4: a quarter of the openings] [--seed=1] [--min=4]
+//   node tools/turn_test.mjs [--part=circle,keys,near,back,open,wild] [--share=1/4: a quarter of the openings] [--seed=1] [--min=4]
 import * as THREE from 'three';
 import { route, world, around, rider } from './drawn.mjs';
 import { turns } from '../src/core/ground/turns.js';
 import { Hand, through } from '../src/ride/tester.js';
-const arg = Object.fromEntries(process.argv.slice(2).map(a => (a.replace(/^--/, '') + (a.includes('=') ? '' : '=1')).split('='))), parts = (arg.part ?? 'circle,keys,back,open,wild').split(','), TICK = 1 / 120, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), bad = [], t0 = performance.now();
+const arg = Object.fromEntries(process.argv.slice(2).map(a => (a.replace(/^--/, '') + (a.includes('=') ? '' : '=1')).split('='))), parts = (arg.part ?? 'circle,keys,near,back,open,wild').split(','), TICK = 1 / 120, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), bad = [], t0 = performance.now();
 const say = (ok, text) => { console.log(ok ? '  ok ' : 'FAULT', text); if (!ok) bad.push(text); }, a = new THREE.Vector3(), b = new THREE.Vector3();
 /** one step, and what must hold in every step: no jump, no step in height, never through a kerb or a wall, always ground below */
 function step(r, input, note) {
@@ -25,6 +25,10 @@ if (parts.includes('keys')) for (const [dir, s, lat, sd, v0] of [['north', 6400,
   while (t < 20 && (!sd || Math.abs(wrap(r.heading - a0)) < 2.8)) { step(r, { steer: sd, throttle: 1, brake: 0 }, x => fa.push(x)); t += TICK; top = Math.max(top, r.v); if (!sd) break; }
   if (sd) say(!fa.length && t < (r.crash.count.touch ? 14 : 5) && !r.crash.fell, `keys held ${sd > 0 ? 'right' : 'left'} at ${dir} ${s}, side ${lat} m, from ${(v0 * 3.6).toFixed(0)} km/h: round in ${t.toFixed(1)} s, top ${(top * 3.6).toFixed(0)} km/h, touches ${r.crash.count.touch}, fell ${r.crash.fell?.kind ?? 'no'} ${[...new Set(fa)].slice(0, 3)}`); else say(!fa.length && !r.loose && r.dir > 0 && !r.crash.fell, `a short pull and a still hand: along the road again, side ${r.lat.toFixed(1)} m`);
 }
+// from every place on the road, both keys held: one flowing movement, also right beside the median or the kerb
+if (parts.includes('near')) { let worst = 0, long = 0, n = 0; for (const s of [480, 2600, 5150, 6400, 9000, 12400, 17247]) for (const dir of ['north', 'south']) for (const sd of [1, -1]) for (const v0 of [0, 4, 7]) for (const from of [1.5, 5]) {
+  const r = rider(route.toLoop(dir, s), 0), fa = []; r.lat = sd * (r.road.w / 2 - from); r.place(); around(r.pos.x, r.pos.z); r.v = v0; let t = 0, turn = 0, h = r.heading, still = 0, most = 0; while (t < 8 && Math.abs(turn) < 2.8) { step(r, { steer: sd, throttle: 1, brake: 0 }, x => fa.push(x)); const d = wrap(r.heading - h); h = r.heading; turn += d; t += TICK; still = t > 0.5 && r.v < 0.15 && r.back < 0.15 && Math.abs(d) / TICK < 0.25 ? still + TICK : 0; most = Math.max(most, still); } n++; worst = Math.max(worst, most); long = Math.max(long, t);
+  if (turn * sd < 2.8 || most > 0.3 || t > 4 || r.crash.fell || fa.length) say(false, `round to the ${sd > 0 ? 'right' : 'left'}, ${from} m from the kerb at ${dir} ${s}, from ${(v0 * 3.6).toFixed(0)} km/h: ${t.toFixed(1)} s, stood ${most.toFixed(2)} s, fell ${r.crash.fell?.kind ?? 'no'} ${[...new Set(fa)].slice(0, 2)}`); } say(true, `${n} turns from beside the kerb or the median: the longest ${long.toFixed(1)} s, the longest stop ${worst.toFixed(2)} s`); }
 if (parts.includes('back')) for (const [dir, s] of [['north', 1200], ['north', 6400], ['south', 9000], ['north', 12500], ['south', 1500]]) {
   // round on the own side, then along it against the traffic with a still hand, then round again
   const r = rider(route.toLoop(dir, s), -2.4), fa = [], P = route[dir]; r.v = 4; const p = P.at(s, {}); let t = 0; while (t < 8 && Math.abs(wrap(r.heading - p.a)) < 2.7) { step(r, { steer: 1, throttle: 0.5, brake: 0 }, x => fa.push(x)); t += TICK; } const time = t; let worst = -9, off = 0; for (t = 0; t < 16; t += TICK) { step(r, { steer: 0, throttle: r.v < 11 ? 0.6 : 0, brake: 0 }, x => fa.push(x)); if (t > 3) { worst = Math.max(worst, Math.abs(r.lat) - r.road.w / 2); off = Math.max(off, Math.abs(r.st.heading)); } }

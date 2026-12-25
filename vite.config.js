@@ -40,6 +40,9 @@ function versions(dir = new URL('public/', import.meta.url).pathname, folder = '
   if (files && folder) out[folder] = sum.digest('hex').slice(0, 8);
   return out;
 }
+// The pictures that also exist as AVIF. tools/core/avif.json holds a number of the WebP file that each one was made with:
+// a picture that changed since then goes out as WebP until somebody packs it again.
+const packed = () => { const at = f => new URL(f, import.meta.url), was = JSON.parse(readFileSync(at('tools/core/avif.json'))); return Object.keys(was).filter(n => { const same = existsSync(at(`public/tex/${n}.avif`)) && createHash('sha256').update(readFileSync(at(`public/tex/${n}.webp`))).digest('hex').slice(0, 12) === was[n]; if (!same) console.warn(`${n}.webp changed: pack it again with tools/core/avif.py`); return same; }); };
 const numbered = {
   name: 'numbered-files', apply: 'build',
   config: () => ({ define: { __FILES__: JSON.stringify(numbered.list ??= versions()) } }),
@@ -51,6 +54,7 @@ const numbered = {
 export default defineConfig({
   base: './',
   plugins: [freshMap, numbered],
+  define: { __AVIF__: JSON.stringify(packed()) },
   // the map helpers rewrite many files in public/: do not reload riders' pages for that
   server: { port: 5200, strictPort: true, watch: { ignored: ['**/public/map/**', '**/shots/**', '**/tools/**', '**/docs/**'] } },
   worker: { format: 'es', plugins: () => [workerBase] },
