@@ -1,6 +1,5 @@
 import * as T from 'three';
 import { solid } from '../look/solid.js';
-import { numbered } from '../core/steady.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const V = (...a) => new T.Vector3(...a);
@@ -33,15 +32,8 @@ export function material(name) {
     Object.assign(opts, { metalness: 0, roughness: 1, normalScale: new T.Vector2(0.48, 0.48) });
     if (typeof document !== 'undefined')
       for (const [key, file] of Object.entries({ map: 'diff', roughnessMap: 'rough', normalMap: 'nor_gl' })) {
-        const loader = new T.TextureLoader();
-        let done;
-        pending.push(new Promise((resolve) => (done = resolve)));
-        const tex = loader.load(
-          numbered((import.meta.env?.BASE_URL ?? '/') + 'tex/models/' + file + '.webp'),
-          done,
-          undefined,
-          () => done(false),
-        );
+        const tex = new T.Texture(); // the first row of the picture lies at the bottom
+        pending.push(import('../core/pictures.js').then((m) => m.picture('models/' + file, { imageOrientation: 'flipY' })).then((im) => { tex.image = im; tex.needsUpdate = true; return true; }, () => false));
         if (key === 'map') tex.colorSpace = T.LinearSRGBColorSpace;
         tex.wrapS = tex.wrapT = T.RepeatWrapping;
         if (key === 'map') opts.color = new T.Color(1.47, 1.52, 1.72);

@@ -1,7 +1,7 @@
 // Builds the vehicles: their shapes for the card and the grids that a body can hit. Several of these workers share
 // the list (fleet-start.js). What one has built it keeps in the browser, so the next start only reads it.
 import '../core/steady.js';
-import { MODELS } from '../models/index.js'
+import { VEHICLES } from '../models/vehicles.js'
 import { KINDS } from './drivers.js'
 import { Shape } from './solids.js'
 import { fleetModels, prepareKind } from './fleet.js'
@@ -45,7 +45,7 @@ onmessage=async({data})=>{
     await clearKept(build)
     postMessage({missing:true})
   }
-  const all=fleetModels(Object.keys(KINDS),MODELS).map((m,at)=>({...m,at})), early=m=>m.key===m.id&&FIRST.includes(m.id), wait=[]
+  const all=fleetModels(Object.keys(KINDS),VEHICLES).map((m,at)=>({...m,at})), early=m=>m.key===m.id&&FIRST.includes(m.id), wait=[]
   for(const group of ['first','rest']){
     const cars=[], models=all.filter(m=>early(m)===(group==='first'))
     for(let i=part;i<models.length;i+=of){

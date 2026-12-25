@@ -3,14 +3,15 @@ import './steady.js';
 import {buildMetro} from '../models/metro.js'
 import {loadMap} from './maps.js'
 import {landmarks} from '../models/landmarks.js'
-import {faizabad} from '../models/faizabad.js'
 import {PLACED} from '../city/known.js'
+// the lots at Faizabad are 8 km from the start: their shapes come when a rider gets near
+const lot=async id=>landmarks[id]??(await import('../models/faizabad.js')).faizabad[id]
 const sent=new Set(), prepared=new Map()
 let first=true
 onmessage=async ({data:{x,z,radius,place}})=>{
   try {
     if(place) {
-      const g=prepared.get(place)??(landmarks[place]??faizabad[place]).build()
+      const g=prepared.get(place)??(await lot(place)).build()
       prepared.delete(place)
       g.position.set(0,0,0)
       g.rotation.y=0
@@ -29,9 +30,9 @@ onmessage=async ({data:{x,z,radius,place}})=>{
     if(first) {
       first=false
       for(const {id,front} of PLACED){
-        const model=landmarks[id]??faizabad[id]
-        if(model && front && Math.hypot(x-front[0],z-front[1])<=radius/1.3)
-          prepared.set(id,model.build())
+        if(!front || Math.hypot(x-front[0],z-front[1])>radius/1.3)continue
+        const model=await lot(id)
+        if(model)prepared.set(id,model.build())
       }
     }
   }catch(e){postMessage({place,error:String(e.stack??e)})}

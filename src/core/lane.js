@@ -138,7 +138,7 @@ export function shortLane(renderer) {
     map.receiveShadow?.setValue(gl, object.receiveShadow); R.p.receiveShadow = object.receiveShadow; theirsOld = true; stats.cooked++;
   }
 
-  /** many at once. A shader that plain things use too gets their places from a small picture (share.js) */
+  /** many at once. A shader that plain things use too gets their places from a small picture (many.js) */
   function crowd(e, o, from, n) {
     if (!o.count) return; const own = prog.many !== null; if (own) { mine = true; renderer.many(prog, o); mine = false; }
     if (e.ix) gl.drawElementsInstanced(gl.TRIANGLES, n, e.type, from * e.size, o.count); else gl.drawArraysInstanced(gl.TRIANGLES, from, n, o.count); if (own) renderer.many(prog, null); info.update(n, gl.TRIANGLES, o.count);
