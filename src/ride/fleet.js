@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { ownDepth } from '../core/kinds.js';
-import { paintFor, CLOTH } from './mix.js'; // colours of the vehicles seen here
+import { autoCanvas, paintFor, CLOTH } from './mix.js'; // colours of the vehicles seen here
 
 const NEAR = 40, NEARS = 9, MID = 135, ROW = 3;
 const SHIRTS = [0xd1d0bb, 0xe4e0d4, 0x8f9aa0, 0x5e788e, 0x3d4a5a, 0x7a6a52, 0xb29a72, 0x54614d, 0x2e3036, 0x8a5a48, 0xc9c4b4];
@@ -14,7 +14,7 @@ const TYPE = { headlights: 1, taillights: 2, indicator_left: 3, indicator_right:
 
 /** one model as one shape; part = (kind of part, wheel height, wheel place, share of paint, or minus the share of cloth) */
 function pack(group, id, paint, level) {
-  const body = [], glass = [], P = new THREE.Color(paint ?? 0), C = CLOTH[id] ? new THREE.Color(level === 'far' ? 0x857766 : CLOTH[id]) : null, like = (r, g, b, c) => { const k = (r + g + b) / (c.r + c.g + c.b); return k > 0.55 && k < 1.12 && Math.abs(r - c.r * k) + Math.abs(g - c.g * k) + Math.abs(b - c.b * k) < 0.03 * (r + g + b) + 0.0015 ? k : 0; };
+  const body = [], glass = [], P = new THREE.Color(paint ?? 0), C = CLOTH[id] ? new THREE.Color(level === 'far' && id !== 'auto' ? 0x857766 : CLOTH[id]) : null, like = (r, g, b, c) => { const k = (r + g + b) / (c.r + c.g + c.b); return k > 0.55 && k < 1.12 && Math.abs(r - c.r * k) + Math.abs(g - c.g * k) + Math.abs(b - c.b * k) < 0.03 * (r + g + b) + 0.0015 ? k : 0; };
   group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert(), m = new THREE.Matrix4();
   group.traverse(o => {
     if (!o.isMesh) return; const src = o.geometry, g = new THREE.BufferGeometry(), n = src.attributes.position.count, wheel = /^wheel/.test(o.name), type = wheel ? 5 : TYPE[o.name] ?? 0, col = new Float32Array(n * 3), part = new Float32Array(n * 4), c = src.attributes.color, a = src.attributes.position;
@@ -96,7 +96,7 @@ export class Fleet {
   }
   /** a place in the batch for vehicle c, with its own paint */
   take(c, rnd) {
-    const k = this.kinds.get(c.kind.id); if (!k || !this.free.length) return false; c.slot = this.free.pop(); c.level = 2; c.fleet = k; const a = this.data.image.data, o = c.slot * ROW * 4, col = this.col ??= new THREE.Color(); col.set(paintFor(k.id, rnd, c.kind.age)); a[o + 4] = col.r; a[o + 5] = col.g; a[o + 6] = col.b; col.set(SHIRTS[rnd() * SHIRTS.length | 0]); a[o + 8] = col.r; a[o + 9] = col.g; a[o + 10] = col.b; this.body.setGeometryIdAt(c.slot, k.ids[2]); this.body.setVisibleAt(c.slot, true); return true;
+    const k = this.kinds.get(c.kind.id); if (!k || !this.free.length) return false; c.slot = this.free.pop(); c.level = 2; c.fleet = k; const a = this.data.image.data, o = c.slot * ROW * 4, col = this.col ??= new THREE.Color(); const swatch = rnd(); col.set(paintFor(k.id, rnd, c.kind.age, swatch)); a[o + 4] = col.r; a[o + 5] = col.g; a[o + 6] = col.b; const shirt = SHIRTS[rnd() * SHIRTS.length | 0]; col.set(k.id === 'auto' ? autoCanvas(swatch) : shirt); a[o + 8] = col.r; a[o + 9] = col.g; a[o + 10] = col.b; this.body.setGeometryIdAt(c.slot, k.ids[2]); this.body.setVisibleAt(c.slot, true); return true;
   }
   drop(c) { if (c.slot == null) return; this.body.setVisibleAt(c.slot, false); this.glass.setVisibleAt(c.slot, false); this.free.push(c.slot); c.slot = null; }
   /** which form each vehicle has, from its distance d2 to the eye; the nearest few are drawn in full */

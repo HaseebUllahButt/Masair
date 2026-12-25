@@ -198,6 +198,18 @@ function distant(width, h, l, color, shape) {
   const { box, quad, rod, finish } = kit(color),
     w = width / 2,
     f = l / 2;
+  if (shape === 'auto') {
+    box(0,0.647,-0.894,1.32,0.574,0.88,color);
+    box(0,1.354,-0.975,1.32,0.841,0.733,0x164198);
+    box(0,1.743,-0.234,1.33,0.144,2.212,0x164198);
+    box(0,0.749,0.922,1.243,0.712,0.233,color);
+    box(0,1.39,0.922,1.22,0.61,0.036,windowTint,0,'body',-0.193);
+    box(0,0.407,0,1.3,0.091,1.967,color);
+    box(0,1.093,0.314,0.397,0.843,0.34,0xbca680);
+    for (const s of [-1,1]) rod([s*0.538,0.247,-0.84],[s*0.677,0.247,-0.84],0.247,tyre,5);
+    rod([-0.065,0.264,0.96],[0.065,0.264,0.96],0.264,tyre,6);
+    return finish();
+  }
   if (shape === 'qingqi' || (width < 1.44 && h > 1.64 && l < 3.2)) {
     const cabin = width > 1;
     const z = cabin ? 0.39 : 0;

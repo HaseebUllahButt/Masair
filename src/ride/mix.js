@@ -56,7 +56,7 @@ export const WAIT = [
 ].map(([x, z, share, kinds = local]) => ({ x, z, share, kinds }));
 
 // The fleet finds the shirt by its original colour.
-export const CLOTH = { cd70: 0xd1d0bb, delivery: 0xd1d0bb, cg125: 0x5e788e, auto: 0xd0b391, qingqi: 0xd0b391 };
+export const CLOTH = { cd70: 0xd1d0bb, delivery: 0xd1d0bb, cg125: 0x5e788e, auto: 0x164198, qingqi: 0xd0b391 };
 const white = 0xeeeae3, silver = 0xb4bbc1, dark = 0x23262b, grey = 0x656d74;
 // Estimated car colours before fading. Each entry represents 2.5 percent.
 const repeat = (paint, count) => Array(count).fill(paint);
@@ -68,14 +68,18 @@ const bikes = [0x16171b, 0x16171b, 0xa3161c, 0xa3161c, 0x1f3557];
 const paints = {
   cd70: bikes, cg125: bikes, delivery: bikes, civic: premium, haval: premium,
   bolan: vans, hiace: vans, every: vans, ravi: vans,
-  auto: [0xe9a730, 0xe9a730, 0x328461, 0xd4c7a2],
+  auto: [0x259542, 0x14743c, 0x49a74f],
   qingqi: [0x187771, 0x9c2a26, 0x2f5f94, 0x3d7a3a],
   coach: [0xe5e6e0, 0xd9cfae, 0xc7d3da],
   bedford: [0xc52026, 0x1d6a4b, 0x1f4f86, 0xd08a1c],
 };
-export function paintFor(id, rnd, age = KINDS[id]?.age ?? 0) {
+// On an auto the second tint belongs to the rear canvas. Use the same
+// swatch as the body so a given shade of green always has its own top.
+const tops = [0x164198, 0x20212b, 0x254979];
+export const autoCanvas = swatch => tops[Math.floor(swatch * tops.length)];
+export function paintFor(id, rnd, age = KINDS[id]?.age ?? 0, swatch = rnd()) {
   const palette = paints[id] ?? cars;
-  const c = palette[Math.floor(rnd() * palette.length)];
+  const c = palette[Math.floor(swatch * palette.length)];
   if (rnd() >= age) return c;
   // Sun and dust soften contrast. Tint once per vehicle, including the far shape.
   const faded = (channel, sand) => Math.round(channel * 0.78 + sand * 0.22);

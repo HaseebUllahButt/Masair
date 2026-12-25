@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { vehicle, transport, tyre, trim, windowTint, silver, white, red } from './vehicle.js';
+import { shell, green } from './rickshaw.js';
 const saffron = 0xe9a730,
   teal = 0x187771;
 export const bikes = {
@@ -7,9 +8,10 @@ export const bikes = {
   delivery: transport(0.72, 1.68, 1.9, (low) => bike(low, 'delivery'), 0x16171b, 'delivery'),
   cg125: transport(0.76, 1.72, 1.94, (low) => bike(low, 'cg125'), red, 'cg125'),
   qingqi: transport(1.43, 1.86, 3.14, (low) => bike(low, 'qingqi'), teal, 'qingqi'),
-  auto: transport(1.37, 1.83, 2.72, (low) => bike(low, 'auto'), saffron, 'auto'),
+  auto: transport(1.37, 1.83, 2.72, (low) => bike(low, 'auto'), green, 'auto'),
 };
 function bike(low, id) {
+  const k = vehicle(low, { cd70: 0x16171b, delivery: 0x16171b, cg125: red, qingqi: teal, auto: green }[id]);
   const {
     box: rawBox,
     wheel,
@@ -18,7 +20,7 @@ function bike(low, id) {
     rod,
     geo,
     quad,
-  } = vehicle(low, { cd70: 0x16171b, delivery: 0x16171b, cg125: red, qingqi: teal, auto: saffron }[id]);
+  } = k;
   const box = (x, y, z, w, h, d, c, r = 0, ...rest) => rawBox(x, y, z, w, h, d, c, low ? 0 : r, ...rest);
   const auto = id === 'auto',
     three = auto || id === 'qingqi',
@@ -111,7 +113,7 @@ function bike(low, id) {
   }
   bar(0, seat + 0.516, z + 0.084, 0, seat + 0.659, z + 0.112, 0.073, skin);
   ball(0, seat + 0.722, z + 0.13, 0.1, 0.141, 0.119, skin);
-  ball(0, seat + 0.77, z + 0.106, 0.108, 0.109, 0.119, tyre);
+  if (!low) ball(0, seat + 0.77, z + 0.106, 0.108, 0.109, 0.119, tyre);
   if (!three) {
     ball(0, seat + 0.752, z + 0.112, 0.148, 0.164, 0.164, id === 'delivery' ? 0xd11960 : cg ? trim : 0x58221f);
     if (!low) {
@@ -146,52 +148,51 @@ function bike(low, id) {
     ball(s * 0.158, seat - (auto ? 0.275 : 0.48), z + 0.2, 0.066, 0.045, 0.134, tyre);
     bar(s * 0.163, seat + 0.478, z + 0.083, s * 0.245, seat + 0.26, z + 0.193, 0.073, cloth, 8, 0.054);
     bar(s * 0.245, seat + 0.26, z + 0.193, s * 0.29, seat + 0.187, z + 0.39, 0.053, cloth, 8, 0.04);
-    ball(s * 0.29, seat + 0.187, z + 0.39, 0.047, 0.048, 0.063, skin);
+    if (!low) ball(s * 0.29, seat + 0.187, z + 0.39, 0.047, 0.048, 0.063, skin);
   }
   // Silencer tip, chrome luggage rail, springs, rear plate and hand-painted tank flashes.
-  if (!low) {
-    const plate = three ? (auto ? -1.393 : -1.586) : -0.812;
+  if (!low && !auto) {
+    const plate = three ? -1.553 : -0.812;
     box(0, 0.518, plate, 0.244, 0.109, 0.017, 0xede5c7);
     for (let i = 0; i < 5; i++) box(-0.071 + i * 0.036, 0.518, plate - 0.011, 0.019, 0.046, 0.008, trim);
-    if (!auto) {
-      bar(0.155, 0.264, dz - 0.752, 0.155, 0.264, dz - 0.731, 0.038, tyre, 10);
-      for (const s of [-1, 1]) {
-        if (!three) {
-          bar(s * 0.117, 0.702, -0.468, s * 0.117, 0.718, -0.813, 0.012, silver, 6);
-          for (let j = 0; j < 6; j++)
-            bar(
-              s * 0.114,
-              0.362 + j * 0.041,
-              -0.582 + j * 0.023,
-              s * 0.114,
-              0.372 + j * 0.041,
-              -0.576 + j * 0.023,
-              0.034,
-              trim,
-              5,
-            );
-        }
-        for (let j = 0; j < 3; j++) {
-          const x = s * 0.144,
-            z = dz + 0.087 + j * 0.051;
-          quad(
-            [x, 0.695, z],
-            [x, 0.804, z + 0.089],
-            [x, 0.799, z + 0.119],
-            [x, 0.69, z + 0.044],
-            [saffron, teal, white][j],
+    bar(0.155, 0.264, dz - 0.752, 0.155, 0.264, dz - 0.731, 0.038, tyre, 10);
+    for (const s of [-1, 1]) {
+      if (!three) {
+        bar(s * 0.117, 0.702, -0.468, s * 0.117, 0.718, -0.813, 0.012, silver, 6);
+        for (let j = 0; j < 6; j++)
+          bar(
+            s * 0.114,
+            0.362 + j * 0.041,
+            -0.582 + j * 0.023,
+            s * 0.114,
+            0.372 + j * 0.041,
+            -0.576 + j * 0.023,
+            0.034,
+            trim,
+            5,
           );
-        }
       }
-      if (!three) bar(-0.117, 0.718, -0.813, 0.117, 0.718, -0.813, 0.012, silver);
+      for (let j = 0; j < 3; j++) {
+        const x = s * 0.144,
+          z = dz + 0.087 + j * 0.051;
+        quad(
+          [x, 0.695, z],
+          [x, 0.804, z + 0.089],
+          [x, 0.799, z + 0.119],
+          [x, 0.69, z + 0.044],
+          [saffron, teal, white][j],
+        );
+      }
     }
+    if (!three) bar(-0.117, 0.718, -0.813, 0.117, 0.718, -0.813, 0.012, silver);
   }
-  if (three) {
-    const back = auto ? -1.33 : -1.52,
-      end = auto ? 0.94 : 0.14,
+  if (auto) shell(k, low);
+  else if (three) {
+    const back = -1.52,
+      end = 0.14,
       d = end - back,
       m = (end + back) / 2;
-    const base = auto ? saffron : teal;
+    const base = teal;
     if (!low) {
       for (const s of [-1, 1]) {
         const x = 0.689 * s;
@@ -224,49 +225,24 @@ function bike(low, id) {
         }
     }
     box(0, 0.39, m, 1.32, 0.134, d, base, low ? 0 : 0.042);
-    box(0, 1.767, m, 1.377, 0.137, d + 0.112, auto ? 0x473731 : saffron, low ? 0 : 0.063);
-    box(0, 1.09, back, 1.33, 1.33, 0.063, auto ? 0x543f34 : teal);
+    box(0, 1.767, m, 1.377, 0.137, d + 0.112, saffron, low ? 0 : 0.063);
+    box(0, 1.09, back, 1.33, 1.33, 0.063, teal);
     box(0, 0.63, back + 0.278, 1.29, 0.22, 0.486, trim, 0.036);
     box(0, 0.918, back + 0.09, 1.23, 0.48, 0.112, tyre, 0.036);
-    if (auto) {
-      box(0, 0.59, 0.32, 0.29, 0.25, 0.41, tyre, 0.056);
-      bar(0, 0.264, 0.959, 0, 0.94, 0.762, 0.049, trim);
-      box(0, 0.773, 0.956, 1.306, 0.714, 0.225, 0x643e2d, 0.088);
-      box(0, 1.078, 0.99, 1.286, 0.21, 0.192, saffron, 0.068);
-      box(0, 1.416, 0.953, 1.245, 0.582, 0.031, windowTint, 0, low ? 'body' : 'glass', -0.185);
-      box(0, 0.588, 1.141, 0.312, 0.102, 0.425, tyre, 0.046);
-      box(0, 1.334, back - 0.038, 0.76, 0.308, 0.026, windowTint);
-      bar(-0.344, 0.947, 0.748, 0.344, 0.947, 0.748, 0.026, trim);
-      lights(0, 0.841, 1.078, 0.28, 0.163);
-    }
     for (const s of [-1, 1]) {
       wheel(s * 0.615, back + 0.49, 0.247, 0.135);
       lights(s * 0.519, 0.557, back - 0.045, 0.094, 0.163, true);
       bar(s * 0.632, 0.401, end, s * 0.632, 1.749, end - 0.1, 0.028, base);
       box(s * 0.651, 0.754, back + 0.417, 0.055, 0.534, 0.842, base);
-      if (auto) box(s * 0.651, 1.298, back + 0.39, 0.064, 0.816, 0.82, 0x493a34);
+
       if (!low)
         for (let j = 0; j < 8; j++) {
           box(s * 0.676, 0.594 + j * 0.038, back + 0.417, 0.024, 0.022, 0.824, [saffron, red, white, teal][j % 4]);
           if (s > 0)
             box(0, 0.472 + j * 0.058, back - 0.041, 1.22, 0.028, 0.021, [red, saffron, white, teal][j % 4]);
-          if (!auto) box(s * 0.646, 1.331, back + j * 0.204, 0.033, 0.783, 0.027, silver);
+          box(s * 0.646, 1.331, back + j * 0.204, 0.033, 0.783, 0.027, silver);
         }
     }
   }
-  const g = finish();
-  if (auto)
-    for (const mesh of g.children) {
-      if (mesh.name.startsWith('wheel')) continue;
-      const { position: p } = mesh.geometry.attributes;
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i),
-          z = p.getZ(i),
-          y = p.getY(i);
-        if (z > 0.85) p.setZ(i, z - 0.146 * x * x);
-        if (y > 1.52) p.setY(i, y + 0.101 * (0.47 - x * x));
-      }
-      mesh.geometry.computeVertexNormals();
-    }
-  return g;
+  return finish();
 }

@@ -174,7 +174,7 @@ The model shares above change the total colour mix by place and time.
 - Regular cars use 50% white, 20% silver, 15% grey, 10% black, 2.5% blue and 2.5% red.
 - Civic and H6 use 50% white, 20% silver, 15% grey, 10% black and 5% blue.
 - Vans and Ravi use 60% white, 20% warm grey and 20% blue grey.
-- Bikes use 40% black, 40% red and 20% blue. Auto bodies use 50% saffron, 25% green and 25% cream.
+- Bikes use 40% black, 40% red and 20% blue. Autos use three green paint sets in equal shares. Two have blue canvas and one has black canvas.
 - Coaches use equal shares of white, sand and blue grey. Trucks use equal shares of red, green, blue and ochre.
   Staged Qingqis use equal shares of teal, red, blue and green.
 
@@ -236,6 +236,15 @@ The Mehran measures 3.300 m long and 1.409 m high. Its wheelbase is 2.175 m.
 The specified body width is 1.405 m. Its collision shape spans 1.740 m across the mirrors.
 The glass has a blue tint near the top and reflects the sky. The lower paint is darker to suggest road dust.
 
+## Three-wheelers and bike riders
+
+The [Saddar ride](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=272s) appeared on 6 November 2026.
+I compared the approach at north 985 and 1085 with the same rickshaw in both frames.
+It has a high blue cover, narrow piping, painted lettering, a green pressed panel and two small rear lights.
+The design uses original lettering, سلام پنڈی (Hello, Pindi), and two flowers.
+I used the local front views in `../.pindi-data/ref/models/auto{0,3}.jpg` for the sloping screen, mudguard and central lamp.
+The three colour combinations are estimates. These two frames show only one vehicle.
+
 ## Checks on the vehicles
 
 **Measured, 25 December 2026.** I counted triangles in the three forms ready for the ride.
@@ -244,6 +253,7 @@ These are viewer counts. The ride groups the models together.
 
 | Model | Near triangles | Middle | Far |
 | --- | ---: | ---: | ---: |
+| auto | 4,374 | 770 | 148 |
 | delivery | 5,576 | 884 | 124 |
 | mehran | 5,706 | 860 | 148 |
 | alto | 5,282 | 808 | 148 |
@@ -261,6 +271,5 @@ These are viewer counts. The ride groups the models together.
 | hiace | 5,792 | 844 | 148 |
 
 The fleet preparation check found both lamps and repaintable surfaces on all 21 vehicles.
-The eight additions use 3,595,556 bytes of prepared vertex and index data across the three distances.
-The full set uses 10,059,920 bytes before collision shapes. The game prepares these data once.
+The game prepares the shapes once before the ride.
 The new models use no pictures or extra light sources.
