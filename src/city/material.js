@@ -20,9 +20,15 @@ function inks(rects) {
   const t = new THREE.DataTexture(d, w, 3); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
 }
 
+let early = null; const folder = level => level === 0 ? 'low/' : 'city/'; // phones load small sheets
+/** walls, their bumps and the painted boards. The start asks for them before there is a city */
+export function wallPictures({ quality, renderer: R }, soon = false) {
+  const level = quality?.level ?? 2, dir = folder(level), size = [256, 320, 384, 512][level]; // 384 keeps the city under 200 MB on high
+  const all = early ?? [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'boards', R)].map(coming); early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
+}
 export async function cityMaterial(ctx) {
-  const level = ctx.quality?.level ?? 2, low = level === 0, size = [256, 320, 384, 512][level], dir = low ? 'low/' : 'city/', R = ctx.renderer; // 384 keeps the city under 200 MB on high; phones load small sheets
-  const sheets = signSheets(ctx, dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'boards', R)].map(coming), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(s.rects); });
+  const level = ctx.quality?.level ?? 2, low = level === 0, dir = folder(level), R = ctx.renderer;
+  const sheets = signSheets(ctx, dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = wallPictures(ctx), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(s.rects); });
   const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: colours, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city';
   forPieces(m).onBeforeCompile = s => { withPieces(s);

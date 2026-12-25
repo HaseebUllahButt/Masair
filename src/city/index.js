@@ -3,10 +3,11 @@ import { retryImport } from '../core/retry-import.js';
 import { Desk, FIRST_R, NEAR as NEARS, NEXT } from './desk.js';
 import * as THREE from 'three';
 import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.js';
+export { wallPictures } from './material.js';
 import { Feed } from './feed.js';
 import { Trees } from './trees.js';
 import { Parked } from './parked.js';
-import { CELL } from './layout.js';
+import { CELL } from './sizes.js';
 import { createLandmarks } from './landmarks.js';
 import { createSpots } from './spots.js';
 import { Steam } from './steam.js';
@@ -48,7 +49,7 @@ export async function createCity(ctx) {
     if (busy > most || done.length > most + 2 || full.distanceToSquared(p) < 9) return; let best = null, bs = 1e9; const fwd = (c) => { const dx = c.x - p.x, dz = c.z - p.z, l = Math.sqrt(dx * dx + dz * dz) || 1; return 1.25 - .35 * (dx * dir.x + dz * dir.z) / l; };
     for (const c of cells) { const d = box(c, CELL / 2, p); if (d >= view) continue; const fine = d < NEAR + NEXT && !c.lod[0] && !c.busy[0], plain = !c.lod[1] && !c.busy[1]; if (!fine && !plain) continue; const k = d * fwd(c); if (fine && k < bs) { bs = k; best = [c, 0]; } if (plain && k + 40 < bs) { bs = k + 40; best = [c, 1]; } }
     for (const c of chunks) { if (c.mesh || c.busy) continue; const d = box(c, S / 2, p); if (d >= view * 1.25) continue; const k = d * fwd(c) * 1.1 + 90; if (k < bs) { bs = k; best = [c, 2]; } }
-    const s = spots?.want(p, fwd); if (s && s.k < bs) return s.go(); if (!best) { if (!busy) full.copy(p); return; } const [c, l] = best;
+    const s = spots?.want(p, fwd); if (s && s.k < bs && (started || !plan.given || s.k < 420)) return s.go(); /* places far up the road come with the code that plans, after the start */ if (!best) { if (!busy) full.copy(p); return; } const [c, l] = best;
     if (l === 2) { c.busy = 1; send({ kind: 'far', id: c.id }, d => { c.busy = 0; c.mesh = make(d); c.mesh.visible = true; c.mesh.userData.kind = 'far'; group.add(c.mesh); }, () => { c.busy = 0; }); }
     else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (!l && d.g && WALLS) early(c.lod[l], d.g.cast); if (d.verge?.length) verge(c.id, d.verge); if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); parked.set(c.id, d.parked); } if (!l && d.parked?.length) group.add(c.walls = parked.walls(d.parked)); stats.build = Math.max(stats.build, d.ms); }, () => { c.busy[l] = 0; }); }
   }
@@ -60,7 +61,7 @@ export async function createCity(ctx) {
   }
   const cable = wireMaterial(ctx), hang = d => { const m = new THREE.Mesh(toGeometry(d.g), cable); m.position.set(...d.at); m.name = 'wires'; m.userData.kind = 'wires'; m.renderOrder = 2; m.geometry.boundingSphere.radius += 2; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; }, lines = (plan.wires ?? (await ask({ kind: 'wires' })).list).map(hang), size = new THREE.Vector2();
   // the windows still to come: places of the road that no window holds yet. Only what lies within AHEAD of the rider is planned
-  const AHEAD = 3000, FAST = .03, open = []; /* FAST: metres in a millisecond, 108 km/h */ let planning = false, failed = 0, short = false, started = !ctx.started, cost = (plan.cost ?? 0) * 2.5; /* ms for one more plan on this computer: a later window is wider than the first */ ctx.started?.then(() => { started = true; });
+  const AHEAD = 3000, FAST = .03, open = []; /* FAST: metres in a millisecond, 108 km/h */ let planning = false, failed = 0, short = false, started = !ctx.started, cost = (plan.cost ?? 0) * 2.5; /* ms for one more plan on this computer: a later window is wider than the first */ ctx.started?.then(() => { started = true; full.x = 1e9; });
   const cover = w => { for (let i = open.length - 1; i >= 0; i--) if (Math.hypot(open[i][0] - w.x, open[i][1] - w.z) < w.r * .9) open.splice(i, 1); };
   if (windows) { const q = {}; for (const Q of [ctx.route.north, ctx.route.south]) for (let s = 0; s < Q.length; s += 60) { Q.at(s, q); open.push([q.x, q.z]); } cover(windows[0]); }
   const gap = p => { let b = 1e9; for (const o of open) b = Math.min(b, Math.hypot(o[0] - p.x, o[1] - p.z)); return b; }; // metres to the nearest place without a plan
@@ -74,8 +75,9 @@ export async function createCity(ctx) {
   const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);
   const api = {
     windows,
-    /** the first place stands. While the last shaders are made the worker has time: it plans the next stretch, before Ride is there */
-    goOn(p) { if (windows) more(p, true); },
+    /** the first place stands. While the last shaders are made the worker has time: it plans the next stretch, before Ride is there.
+     *  When the first plan came with the game, the code that plans is not here yet: it comes when Ride is shown */
+    goOn(p, shown = false) { if (windows && (shown || !plan.given)) more(p, true); },
     /** Ride is shown: the rest of the signs may come */
     allSigns() { return sheets.load(); },
     landmarks: plan.landmarks, spots,

@@ -3,7 +3,7 @@
 // eucalyptus, mast ashoka, bougainvillea, neem and banyan.
 // Plain numbers only: the city worker builds these shapes while it waits for the map (worker.js).
 import { Mesh, bar, dice, L } from './mesh.js';
-import { SPECIES } from './layout.js';
+import { SPECIES } from './sizes.js';
 
 const mix = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * t | 0; return f(16) << 16 | f(8) << 8 | f(0); }, sat = x => Math.min(1, Math.max(0, x));
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };

@@ -7,7 +7,7 @@ import { rect, inside, centre } from './claims.js';
 import { ROUTE, SIDE } from './roads.js';
 import { prep, drawPlot } from './building.js';
 import { drawItem } from './roadside.js';
-import { PARKED } from './layout.js';
+import { PARKED } from './sizes.js';
 
 /** stretches of Murree Road that are finished and looked at, in metres going north. Outside them nothing of this file is planned */
 export const DONE = [[0, 9400]];
@@ -57,6 +57,8 @@ const shade = (c, k) => { const f = i => Math.min(255, (c >> i & 255) * k) | 0; 
 
 // ---- the far houses
 let far = {}, last = null, high = [], home = () => null;
+/** the drawing asks how far the road is, also when the plan came with the game */
+export const knowRoad = route => last = mainRoad(route);
 export async function loadBacks(loadMap) {
   const [q, index] = await Promise.all([loadMap('backs'), loadMap('index')]), S = index.chunkSize ?? 256, b = Uint8Array.from(atob(q.b), c => c.charCodeAt(0)), v = new DataView(b.buffer), full = index.chunks.filter(id => !q.bare?.includes(id)), mid = full.map(id => [id, ...id.split('_').map(k => (+k + .5) * S)]); far = {}; home = (x, z) => { const id = Math.floor(x / S) + '_' + Math.floor(z / S); if (full.includes(id)) return id; let to = null, bd = 1e9; for (const [k, a, c] of mid) { const d = Math.hypot(a - x, c - z); if (d < bd) { bd = d; to = k; } } return to; }; // the piece of the map a thing is drawn with
   high = [...(q.mosques ?? []).map(p => ['m', ...p]), ...(q.towers ?? []).map(p => ['t', ...p])];
@@ -77,7 +79,7 @@ function mainRoad(route) {
 
 export function planSides(w) {
   const t0 = performance.now();
-  const { net, route, claims, land, tree, views } = w, main = last = mainRoad(route), done = (x, z) => { const s = main(x, z).p?.[6] ?? -1; return DONE.some(([a, b]) => s >= a && s < b); };
+  const { net, route, claims, land, tree, views } = w, main = knowRoad(route), done = (x, z) => { const s = main(x, z).p?.[6] ?? -1; return DONE.some(([a, b]) => s >= a && s < b); };
   const here = (x, z, more) => w.here(x, z, more) && done(x, z), sides = w.sides.map(S => ({ ...S, on: s => { if (!S.on(s)) return false; const p = S.Q.at(Math.min(S.Q.length, s), {}); return done(p.x, p.z); } }));
   const areas = w.areas.filter(a => a.poly && OPEN.test(a.kind)).map(a => { const X = a.poly.map(p => p[0]), Z = a.poly.map(p => p[1]); return [a.poly, Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)]; });
   const open = (x, z) => areas.some(([p, a, b, c, d]) => x > a && x < b && z > c && z < d && inside(p, x, z)), seen = (x, z) => views.some(v => v?.length && inside(v, x, z));

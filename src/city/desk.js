@@ -14,7 +14,7 @@ export class Desk {
     w.postMessage({ base: document.baseURI }); this.trees = this.ask({ kind: 'trees' });
   }
   ask(q) { return new Promise((ok, no) => { q.key = ++this.serial; this.wait.set(q.key, [ok, no]); this.worker.postMessage(q); }); }
-  /** the houses round the start. level 0 = a phone. keep: they stay in the browser for the next start (core/kept.js). next: what the worker builds by itself after the plan */
-  begin(level, x, z, keep) { this.low(level === 0); this.window = { x, z, r: FIRST_R }; this.first = this.ask({ kind: 'window', ...this.window, keep, next: { near: NEAR[level] + NEXT, reach: SIGNS } }); this.first.catch(() => {}); }
+  /** the houses round the start. level 0 = a phone. keep: they stay in the browser for the next start (core/kept.js). next: what the worker builds by itself after the plan. first: this is the place where every new ride begins, its plan came with the game */
+  begin(level, x, z, keep, first) { this.low(level === 0); this.window = { x, z, r: FIRST_R }; this.first = this.ask({ kind: 'window', ...this.window, keep, first, next: { near: NEAR[level] + NEXT, reach: SIGNS } }); this.first.catch(() => {}); }
   low(low) { this.worker.postMessage({ low }); }
 }

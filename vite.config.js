@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { build } from 'rolldown';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { createHash } from 'crypto';
 import { join } from 'path';
 import { FORMAT, SMALL, pack, packHills } from './src/core/small.js';
@@ -68,12 +68,27 @@ const coreFile = {
   transformIndexHtml: () => [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: './assets/' + core.file }, injectTo: 'head-prepend' }],
 };
 
+// The plan of the streets at the first start is made with each build, so it always fits (src/city/first-plan.js). It takes 4 s and stays
+// in node_modules/.cache until the city or its map changes. From the sources the game has none, and the city worker plans itself.
+const firstPlan = {
+  name: 'first-plan', resolveId: id => id === 'virtual:first-plan' ? '/virtual/first-plan.js' : null,
+  async load(id) {
+    if (id !== '/virtual/first-plan.js') return null; if (this.meta.watchMode || firstPlan.serve) return 'export default null'; const at = f => new URL(f, import.meta.url).pathname, sum = createHash('sha256');
+    const all = dir => { for (const f of readdirSync(at(dir), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) if (f.isDirectory()) all(dir + f.name + '/'); else if (/\.(js|mjs|json)$/.test(f.name)) sum.update(dir + f.name).update(readFileSync(at(dir + f.name))); };
+    for (const d of ['src/city/', 'src/core/', 'src/landmarks/', 'src/look/lake/', 'public/map/']) all(d); sum.update(readFileSync(at('public/tex/city/sheet.json'))).update(readFileSync(at('tools/core/first_plan.mjs')));
+    const store = at('node_modules/.cache/pindi-first-plan/'), kept = store + sum.digest('hex').slice(0, 16) + '.json'; let text = existsSync(kept) ? readFileSync(kept, 'utf8') : '';
+    if (!text) { text = await (await import('./tools/core/first_plan.mjs')).plan(); mkdirSync(store, { recursive: true }); for (const f of readdirSync(store).slice(6)) rmSync(store + f, { force: true }); writeFileSync(kept, text); }
+    return `export default JSON.parse(${JSON.stringify(text)})`;
+  },
+  configResolved(c) { firstPlan.serve = c.command === 'serve'; },
+};
+
 export default defineConfig({
   base: './',
-  plugins: [freshMap, numbered, core, coreFile],
+  plugins: [freshMap, numbered, core, coreFile, firstPlan],
   define: { __AVIF__: JSON.stringify(packed()) },
   // the map helpers rewrite many files in public/: do not reload riders' pages for that
   server: { port: 5200, strictPort: true, watch: { ignored: ['**/public/map/**', '**/shots/**', '**/tools/**', '**/docs/**'] } },
-  worker: { format: 'es', plugins: () => [workerBase, core] },
+  worker: { format: 'es', plugins: () => [workerBase, core, firstPlan] },
   build: { target: 'es2022', rollupOptions: { input: pages } },
 });

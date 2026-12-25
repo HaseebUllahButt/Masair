@@ -2,6 +2,7 @@
 // shared grid (claims.js) before it may exist, most important first: Metro, landmarks, buildings, shop
 // fronts, the walking strip, poles and wires, trees, stalls, vehicles, people.
 import { dice } from './mesh.js';
+import { CELL, SPECIES, TREE, PARKED, FOOT, MARGIN } from './sizes.js';
 import { Claims, rect, inside, centre, bounds, within } from './claims.js';
 import { split, fit, metroSpaces, fillRows, widen, rowHeight } from './plots.js';
 import { prep } from './building.js';
@@ -13,19 +14,7 @@ import { planSides } from './sides.js';
 import { belowDeck, openDeck } from './below.js';
 import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
 
-export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem', 'banyan'];
-// at size 1: trunk radius, crown radius, height where the crown starts, full height
-// Envelope of all vertices at both detail levels. Include the shortest vertical
-// scale (0.92) and circumscribe the crown with an octagon.
-export const TREE = [[.55,3.86,2.90,8.6],[.55,3.60,1.88,5.6],[.55,3.19,2.04,13],[.55,1.33,.38,9.6],[.55,1.71,.15,2.72],[.55,4.27,2.68,7.6],[.95,6.79,-.05,10]];
-/** the vehicles that stand still: parked.js draws them with the models of the traffic */
-export const PARKED = ['car', 'van', 'rickshaw', 'coach'];
-/** footprint of every loose thing in its own frame: u from, to, d from, to, height */
-export const FOOT = {
-  clock: [-3.8, 3.8, -3.8, 3.8, 19], pole: [-.36, .36, -.36, .42, 7.2], transformer: [-.75, .75, -1.6, 1.6, 9], bike: [-.42, .42, -.98, .98, 1.3], car: [-2.32, 2.32, -.93, .93, 1.95], van: [-1.72, 1.72, -.78, .78, 1.95], rickshaw: [-1.4, 1.4, -.72, .72, 1.8], coach: [-5.75, 5.8, -1.5, 1.5, 3.8],
-  chai: [-3.1, 3.1, -1.35, 2.75, 2.8], cart: [-1.5, 1.5, -1.5, 1.1, 2.5], juice: [-1.35, 1.35, -1.15, 1.2, 2.6], fruit: [-1.6, 1.6, -1.5, .95, 2.7], shelter: [-3.3, 3.3, -1.35, 1.35, 3.3], crates: [-.75, .95, -.2, .75, 1.0], sacks: [-.3, 1.3, -.3, .35, .7],
-  bench: [-.1, 1.85, -.25, .55, .95], drum: [-.36, .36, -.36, .36, 1.2], bricks: [-.75, .75, -.5, .5, .8], tyres: [-.4, .4, -.4, .4, 1.2], cooler: [-.5, .5, -.42, .42, 1.95], plants: [-1.05, 1.05, -.4, .4, 1.4], barber: [-1.0, 1.0, -.85, 1.05, 2.35], cobbler: [-.9, .9, -.75, .75, 1.7], tikka: [-1.35, 1.35, -1.25, .85, 2.4], cat: [-.14, .3, -.18, .2, .45], board: [-.4, .4, -.28, .28, 1.25], sweep: [-.2, .2, -.2, .2, 1.8], bollard: [-.16, .16, -.16, .16, .9], swings: [-.6, .6, -.6, .6, 1.9], dustbin: [-.32, .32, -.32, .32, 1.15],
-};
+export * from './sizes.js';
 // how busy and how full of parked vehicles each part is (docs/CITY.md says which of this comes from photos)
 const FEEL = { saddar: { life: .75, park: .75 }, old: { life: 1, park: .6 }, mid: { life: .95, park: .7 }, north: { life: .8, park: .85 } };
 /** south of this line lies the city, north of it the green road to the lake */
@@ -54,7 +43,6 @@ function hangNames({ shops, plots, modelled }) {
 
 /** win = { x, z, r }: only what stands within r of that place is planned, for a quick start. Every seed is tied to its own
  *  spot, so that the inner part (r less MARGIN) is the same as in the plan of the whole road: dev/windows.mjs proves it. */
-export const MARGIN = 220;
 export const ADS = { n: 72, step: 22 }; // 72 different adverts, 22 m of road for each: 1.56 km until one comes again
 export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops: lakeside = [], win = null, known = null, spots: modelled = [], shops = [] }) {
   const here = (x, z, more = 0) => !win || Math.hypot(x - win.x, z - win.z) < win.r + more; // more = how far a thing reaches round its middle

@@ -51,7 +51,7 @@ async function start() {
   ctx.startScreen = !test; // work that can wait until the rider looks at the start screen (ride/crash.js)
   ctx.sky.begun.then(() => { mark('sky'); ctx.shaders.begin(); }); // from here on every shader is made on the side, as soon as something needs it
   // the large ones are asked for before their things are built: the card has time in the first second, and none at the end
-  bikeShaders(ctx.shaders); modules[1]?.then(m => m?.modelShaders?.(ctx.shaders)); EXTRAS['./ride/traffic.js']().then(m => m.fleetShaders(ctx.shaders)).catch(() => {}); // whoever needs the file handles the failure
+  bikeShaders(ctx.shaders); modules[0]?.then(m => m?.wallPictures?.(ctx, true)); modules[1]?.then(m => m?.modelShaders?.(ctx.shaders)); EXTRAS['./ride/traffic.js']().then(m => m.fleetShaders(ctx.shaders)).catch(() => {}); // whoever needs the file handles the failure
   let started;
   ctx.started = new Promise(resolve => { started = resolve; });
   const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
@@ -75,7 +75,7 @@ async function start() {
   const ride = new Ride(route, s0);
   const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved && Math.abs(saved.lat) < P.w / 2 - 0.4 ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); if (q.has('v')) ride.v = +q.get('v');
   const metroJob = line?.initial(P);
-  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z }; if (ctx.startPos) desk?.begin(quality.level, P.x, P.z, ctx.keepFirst); groundJob.then(g => g.update(P, 300, true, true)).catch(() => {}); // the houses and the road round the start
+  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z }; if (ctx.startPos) desk?.begin(quality.level, P.x, P.z, ctx.keepFirst, s0 === route.toLoop('north', 160)); groundJob.then(g => g.update(P, 300, true, true)).catch(() => {}); // the houses and the road round the start
   if (!test && !q.has('s')) keep.where = () => ({ s: ride.s, lat: ride.lat }); // any reload goes on from here
   const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
@@ -263,7 +263,7 @@ async function start() {
 
   ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }); ctx.shaders.ride(() => !choosing); // Ride is shown: from now on they are made one after the other, softly
   rig.onShift = () => audio.shift();
-  if (!window.rideLoad.finish()) throw Error('Incomplete download'); mark('ready'); city?.allSigns();
+  if (!window.rideLoad.finish()) throw Error('Incomplete download'); mark('ready'); if (ctx.startReach) city?.goOn(ride.pos, true); city?.allSigns();
   keep.onStop = () => audio.setMaster(0);
   started(); ctx.shaders.rest();
 

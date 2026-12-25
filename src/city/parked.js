@@ -6,7 +6,7 @@ import { ownDepth } from '../core/kinds.js';
 import { patch } from '../core/pictures.js';
 import { paintFor } from '../ride/mix.js';
 import { dice } from './mesh.js';
-import { PARKED } from './layout.js';
+import { PARKED } from './sizes.js';
 
 /** which models may stand on a place, and how often: those that fit its footprint in layout.js (guessed from docs/TRAFFIC.md) */
 export const FIT = {

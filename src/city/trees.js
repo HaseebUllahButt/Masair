@@ -1,7 +1,7 @@
 // Draws the street trees: two instanced meshes for each species. Their shapes: tree-shapes.js.
 import * as THREE from 'three';
 import { twoVersions } from '../look/shared.js';
-import { SPECIES, TREE } from './layout.js';
+import { SPECIES, TREE } from './sizes.js';
 import { ownDepth } from '../core/kinds.js';
 export { growCrown, spray } from './tree-shapes.js';
 
