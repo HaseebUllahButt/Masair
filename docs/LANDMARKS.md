@@ -37,6 +37,8 @@ The pictures are not in the project. Their list, with addresses and dates, is in
 | 23 | Sweet Palace (`sweetPalace`) | 3509 left | 8.4 x 13.1 x 14.3 | white boards with red letters, striped awning with a waved edge, great roof sign on a green frame that looks south | Aug 2026 | map and picture | read; goods and back are a guess |
 | 24 | Fresco Sweets (`frescoSweets`) | 3249 right | 17 x 15.1 x 14.6 | dark ribbed board with light letters, red board beside it, brown cladding, roof frame | Aug 2026 | map and picture | read; the lower part stands behind a hedge in the picture, so doors and goods are a guess |
 | 25 | Front of Allama Iqbal Park (`iqbalPark`) | 6965 to 7015 left | 45 x 6.3 x 14.2 | timber bus stop with the park's name, white flower boxes, two green shelters, pots, a lattice power pole, trees behind | Apr, May 2026 | read from pictures | read; the number of pots and the places of the rear trees are a guess |
+| 26 | Haleem Ghar (`haleemGhar`) | 3920 left | 16.2 x 15.1 x 11 | long yellow board with dark letters, empty steel hoarding with five lamps above it, glass band, cream awning with a striped edge, white Edhi board beside it | Aug 2026 | measured from three street pictures | read; the pots behind the door and the room are a guess |
+| 27 | The Monal, sign and drive (`monal`) | 607 left | 8.8 x 29.4 x 9.7 | white pole with black cables, dark board with orange letters and an arrow, pale panel, flower beds, drive with cars, tree | Nov 2026 | read from the ride film, good to about 10 m | read; the restaurant is out of view. The lit gate at the end of the drive is a guess. The board is a quarter larger than in the film |
 
 All shop and board texts in the game are our own lettering. Small shop names are invented. No phone numbers and no faces are shown.
 
@@ -57,6 +59,7 @@ All shop and board texts in the game are our own lettering. Small shop names are
 | Place | Why |
 | --- | --- |
 | Committee Chowk underpass walls (north 2693 to 3089) | the tiled pattern is part of the road, see `TILES` in `src/look/ground.js` |
+| Mamoo Burger (map: 5041 left) | stands in the side street, the fourth house, about 50 m from the road. Going north the bank at the corner hides it until it is behind the rider; going south it is about 90 m away behind the Metro pillars. Worked out from street pictures of August 2026 taken in the side street |
 | Rawalpindi cricket stadium | not to be seen from the road: street pictures of April 2026 at north 7000, 7300 and 7400 look towards it and show trees, no light mast |
 | Rawalpindi Arts Council | off the road. Not checked from the road |
 | Nawaz Sharif Park, Rawalpindi Medical University | not looked at closely |
