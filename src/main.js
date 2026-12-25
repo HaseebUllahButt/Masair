@@ -192,10 +192,48 @@ async function start() {
     return s;
   }
   // load what is near before anything is shown
-  const settle = async (ms = 45000) => { const t0 = performance.now(); let still = 0; while (performance.now() - t0 < ms) { const added = ground.update(ride.pos, quality.view, true); city?.update?.(ride.pos, 0.016); const ok = ground.ready() && !added && (city?.ready?.(ride.pos) ?? true); still = ok ? still + 1 : 0; if (still > 3) return true; await new Promise(r => setTimeout(r, 1)); } return false; };
+  // Count visible time only. A hidden tab can freeze between two timer ticks.
+  // Keep shorter limits supplied by tools that jump to a different place.
+  const settle = async (ms = 240000, loading = false) => {
+    const limit = Math.min(ms, 240000);
+    let elapsed = 0, last = performance.now(), hidden = document.hidden;
+    let received = 0, pieces = 0, still = 0, shown = 80;
+    function tick() {
+      const now = performance.now();
+      if (!hidden) elapsed += now - last;
+      last = now;
+      hidden = document.hidden;
+    }
+    document.addEventListener('visibilitychange', tick);
+    try {
+      while (true) {
+        tick();
+        if (elapsed >= limit || elapsed - received >= 60000) return false;
+        const added = ground.update(ride.pos, quality.view, true);
+        const changed = city?.update?.(ride.pos, 0.016); // completed cell or worker plan
+        if (added || changed) {
+          received = elapsed;
+          // Reserve part of the bar for slow starts. Only advance on real work.
+          pieces++;
+          const n = pieces < 5 ? 80 + pieces :
+            85 + Math.min(49, Math.floor(30 * (pieces - 5) / (pieces + 25)) + Math.floor(elapsed / 12000)) / 10;
+          if (loading && n > shown) {
+            shown = n;
+            progress(n, ground.ready() ? 'Loading shops' : 'Loading the road');
+          }
+        }
+        const ready = !added && ground.ready() && (city?.ready?.(ride.pos) ?? true);
+        still = ready ? still + 1 : 0;
+        if (still > 3) return true;
+        await new Promise(r => setTimeout(r, 1));
+      }
+    } finally {
+      document.removeEventListener('visibilitychange', tick);
+    }
+  };
   progress(80);
   const shaders = renderer.compileAsync?.(scene, camera).catch(() => {});
-  window.__settled = await settle();
+  window.__settled = await settle(240000, true);
   if (!window.__settled) throw Error('Scenery timeout');
   progress(90);
   if (!test) await new Promise(requestAnimationFrame);
