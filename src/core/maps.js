@@ -62,10 +62,12 @@ export function unpack(meta, buf) {
   const n=meta.nx*meta.nz, bytes=new Uint8Array(buf,4), data=new Float32Array(n)
   if(bytes.length!==2*n) throw Error('terrain size')
   const base=new DataView(buf).getInt32(0,true)
-  let h=0
+  // each height is stored as the step away from the slope of its three neighbours before it, low bytes first
+  const nx=meta.nx, h=new Int32Array(n)
   for(let i=0;i<n;i++){
-    h=((i%meta.nx?h:0)+bytes[i]+256*bytes[n+i])&65535
-    data[i]=(base+h)/200
+    const x=i%nx, z=i>=nx, v=bytes[i]+256*bytes[n+i]
+    h[i]=(x&&z?h[i-1]+h[i-nx]-h[i-nx-1]:x?h[i-1]:z?h[i-nx]:0)+(v>>>1^-(v&1))
+    data[i]=(base+h[i])/200
   }
   return data
 }

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { shared } from '../look/shared.js';
+import { numbered } from '../core/steady.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const V = (...a) => new T.Vector3(...a);
@@ -33,7 +34,7 @@ export function material(name) {
         let done;
         pending.push(new Promise((resolve) => (done = resolve)));
         const tex = loader.load(
-          (import.meta.env?.BASE_URL ?? '/') + 'tex/models/' + file + '.webp',
+          numbered((import.meta.env?.BASE_URL ?? '/') + 'tex/models/' + file + '.webp'),
           done,
           undefined,
           () => done(false),
