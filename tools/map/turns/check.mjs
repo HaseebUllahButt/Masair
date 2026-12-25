@@ -118,7 +118,7 @@ for(const t of turns){
       const solid=surface(hard,x,z,h)
       if(solid>h+.003)faults.add('obstacle')
       if(nearbyPosts.some(p=>closeTo(p,x,z)))faults.add('pier')
-      for(const [kind,u,v] of fixtures)if(Math.hypot(u-x,v-z)<(kind==='fence'?2.6:1))faults.add(kind)
+      for(const [kind,u,v] of fixtures)if(Math.hypot(u-x,v-z)<(kind==='fence'||kind==='hedge'?2.6:1))faults.add(kind)
       if(process.env.TRACE===t.id&&dir==='north')console.log(x.toFixed(2),z.toFixed(2),h.toFixed(3),solid.toFixed(3))
     }
   }

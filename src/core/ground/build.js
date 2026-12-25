@@ -3,6 +3,7 @@
 import { smooth, Blocks } from './net.js';
 import { turns, openingAt } from './turns.js';
 import { laneArrow, turnSign } from './turn-marks.js';
+import { medianAt } from '../../models/median-placement.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 // surface layers in the shared texture stack (see look/ground.js)
@@ -38,7 +39,7 @@ class Mesh {
 export function buildChunk(id, net, near, route) {
   const [cx, cz] = id.split('_').map(Number), S = 256, x0 = cx * S, z0 = cz * S, inside = (x, z) => x >= x0 && x < x0 + S && z >= z0 && z < z0 + S;
   const blocks = new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings)), T = net.terrain;
-  const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], planter: [] };
+  const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], hedge: [], planter: [] };
   const sky = (x, y, z) => { const m = net.metroNear(x, z); return blocks.sky(x, y + 0.3, z) * (m.y > y + 3 ? 1 - 0.34 * Math.exp(-((m.d / 8.5) ** 2)) : 1); };
   const lidAt = o => o.e < -4 && net.covers(o.rib.route === 1 ? route.north : route.south).some(c => o.s >= c[0] - 2 && o.s <= c[1] + 2);
   let hasRoute = false;
@@ -215,9 +216,12 @@ export function buildChunk(id, net, near, route) {
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
       // Start at kerb height and raise the parapet as the road descends.
       const cap=(o,h)=>Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
-      const v = (o, E, d, h, nx, ny, nz, c, sk, lay = 0) => hard.v(E.x + E.ox * d, o.p.y + cap(o,h), E.z + E.oz * d, nx, ny, nz, o.s, h + d, c, sk, lay, lay, 0, nx * E.ox + nz * E.oz < -0.5 && lidAt(o) ? LIT : 0);
+      // The front of the Committee Chowk wall uses tile coordinates in metres.
+      const tiled = a.p.z < -1140 && a.p.z > -1800;
+      const v = (o, E, d, h, nx, ny, nz, c, sk, lay = tiled ? 40 : 0) => hard.v(E.x + E.ox * d, o.p.y + cap(o,h), E.z + E.oz * d, nx, ny, nz, o.s, lay === 40 ? cap(o,h) : h + d, c, sk, lay, lay, 0, nx * E.ox + nz * E.oz < -0.5 && lidAt(o) ? LIT : 0);
       const wl = (h0, h1, c, k) => hard.q(v(a, A, 0, Math.min(h0, ha + 0.9), -A.ox, 0, -A.oz, c, Math.max(0.42, sa) * k), v(b, B, 0, Math.min(h0, hb + 0.9), -B.ox, 0, -B.oz, c, Math.max(0.42, sb) * k), v(b, B, 0, Math.min(h1, hb + 0.9), -B.ox, 0, -B.oz, c, Math.max(0.42, sb)), v(a, A, 0, Math.min(h1, ha + 0.9), -A.ox, 0, -A.oz, c, Math.max(0.42, sa)));
-      wl(-0.1, 0.55, COL.wall, 0.7); wl(0.55, 1.5, COL.tile, 0.95); wl(1.5, 1.95, COL.band, 1); wl(1.95, 3.6, COL.tile, 1); wl(3.6, 40, COL.conc, 1);
+      if (tiled) wl(-0.1,40,COL.white,.82);
+      else { wl(-0.1, 0.55, COL.wall, 0.7); wl(0.55, 1.5, COL.tile, 0.95); wl(1.5, 1.95, COL.band, 1); wl(1.95, 3.6, COL.tile, 1); wl(3.6, 40, COL.conc, 1); }
       const atop = (d0, h0, d1, h1, nx, ny, nz, lay, c) => hard.q(v(a, A, d0, ha + h0, nx, ny, nz, c, sa, lay), v(a, A, d1, ha + h1, nx, ny, nz, c, sa, lay), v(b, B, d1, hb + h1, nx, ny, nz, c, sb, lay), v(b, B, d0, hb + h0, nx, ny, nz, c, sb, lay));
       const w = Math.min(...[A,B].map(E=>(net.near(E.x,E.z,r=>!r.route)?.e??1)-.15),.85, A.gap / 2, B.gap / 2);
       atop(0, 0.9, 0.25, 0.9, 0, 1, 0, 0, COL.conc);
@@ -308,9 +312,13 @@ export function buildChunk(id, net, near, route) {
       }
       if(localTurns.some(t=>t.type==='opening' && Math.abs(t.north.lo-a.s-6)<=2))return;
       // A lamp or planter occupies its own bay.
-      if (step % 2 === 0 && step%15!==7 && step%5!==2) slots.fence.push(mx, my, mz, rot, tight ? 1 : 0);
+      const style=medianAt(a.s+1);
+      if (step % 2 === 0 && step%15!==7 && step%5!==2) {
+        const row=style.hedge?slots.hedge:style.fence?slots.fence:null;
+        row?.push(mx,my,mz,rot,tight?1:0);
+      }
       if (step % 30 === 22 && met.d > 12) slots.lamp.push(mx, my, mz, rot, 0);
-      if (step % 10 === 2 && step%30!==22 && A.gap > 2.4 && !tight) slots.planter.push(mx, my, mz, rot, 0); }
+      if (style.planter && step % 10 === 2 && step%30!==22 && A.gap > 2.4 && !tight) slots.planter.push(mx, my, mz, rot, 0); }
   }
 
   /** the street above an underpass: closed from the first crossing road to the last one */
