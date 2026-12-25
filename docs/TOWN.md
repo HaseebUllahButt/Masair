@@ -71,3 +71,32 @@ The tool cuts all ground surfaces together to keep common edges identical.
 The current city puts background houses and walls at the former ends of some roads.
 When loading town surfaces, omit only the background items whose `own` appears in `index.replaceBacks`.
 Keep the main city plots. The builder checks those plots against the new roads.
+
+## Fronts and places
+
+Each cell holds each plot once, in the cell of its centre.
+A plot gives `[outline,edge,side,from,to,storeys,use,source,confidence]`.
+The outline is a ring in cm. The frontage interval also uses cm along that edge.
+Side -1 means left looking towards the end of the edge. Side 1 means right.
+The builder uses the closest street to the centre of each retained outline.
+Frontage distances use the local road direction at the house. They describe a span, not a door location.
+
+* `osm` uses OpenStreetMap building outlines. `ms` uses Microsoft Global ML Building Footprints from the same tile as the main city.
+  See [MAP.md](MAP.md) for the Microsoft licence and source date.
+  A detected roof can cover several buildings. The tool trims to the walks, roads and city reservations.
+  It drops thin fragments. Existing houses, landmarks and background houses have first claim.
+* On the markets listed by OSM way number in `index.markets`, the tool splits long shop rows into fronts of 3 to 8 m.
+  It keeps schools and places of worship together.
+  `estimate` marks a new front in a clear market gap near at least two mapped roofs.
+  The tool leaves other streets sparse where no house outlines are available.
+* Storeys without mapped counts, shop use, divisions and side assignments are estimates.
+  Confidence ranks the source of an outline. It starts at 0.90 for OSM and 0.68 for Microsoft.
+  Trimming more than 2% costs 0.10. An estimated shop gets 0.25. These values are not probabilities.
+* Places give `[x,z,English,Urdu,type,OSM id]`. Areas give `[type,rings,OSM id]`.
+  A campus boundary can include classrooms. The name or pin does not confirm a current tenant.
+  The Siddeeq Public School pin in this extract names Asghar Mall Road. It cannot confirm a Sixth Road entrance.
+  The local extract has no mapped power poles or power lines on these sections. The corresponding arrays stay empty.
+
+The builder checks the ground polygons for invalid rings and shared area after rounding.
+The Node check reads the exported cells, checks the route joins against the original chunks and checks plot intersections across cell boundaries.
+Run these checks again after changing the street list or existing city plan.

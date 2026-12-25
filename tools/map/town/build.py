@@ -13,6 +13,7 @@ import shapely as sh
 from shapely import LineString, Point, Polygon, STRtree
 from shapely.ops import substring
 
+from plots import place
 from streets import WAY_IDS, MOUTHS, lanes, dimensions
 
 DATA = Path('../.pindi-data')
@@ -233,7 +234,66 @@ def surfaces(cells, ids, asphalt, paved, cuts, junctions, reserved):
         for p in parts(sh.coverage_union_all(faces)):
             rings = [ring(p.exterior)] + [ring(r) for r in p.interiors]
             cells[name][kind].append(rings if owner is None else [owner,rings])
+    # Recheck the exported rings, including rounding and holes.
+    for name,c in cells.items():
+        polys = [Polygon(r[0],r[1:]) for r in c['asphalt']+c['walks']+[r for _,r in c['junctions']]]
+        if not polys:
+            continue
+        if not all(sh.is_valid(polys)):
+            raise ValueError(f'Invalid road polygon in {name}')
+        if sum(sh.area(polys)) - sh.union_all(polys).area > .01:
+            raise ValueError(f'Overlapping road surfaces in {name}')
     return road, outer
+
+
+def places(cells, edges):
+    tree = STRtree([LineString(pts) for _,_,pts in edges])
+    areas, blocked = [], []
+    for e in read('poi'):
+        t = e['tags']
+        if 'lat' in e:
+            p = Point(xy(e['lon'],e['lat']))
+        elif e['type']=='way' and len(e.get('geometry',[]))>1:
+            line = LineString(geom(e))
+            if not len(tree.query(line,predicate='dwithin',distance=80)):
+                continue
+            if t.get('power')=='line':
+                for a,b in zip(line.coords,line.coords[1:]):
+                    c = LineString([a,b]).centroid
+                    cells[cell(c.x,c.y)]['wires'].append([cm(a),cm(b)])
+            if not line.is_ring:
+                continue
+            poly = Polygon(line)
+            p = poly.centroid
+            kind = t.get('leisure') or t.get('landuse') or t.get('amenity')
+            if kind in ('park','grass','pitch','playground','cemetery','grave_yard','recreation_ground','school','education','college','military','university'):
+                if kind in ('school','education','college','university'):
+                    # Campus boundaries may contain mapped classrooms.
+                    blocked.append(poly)
+                else:
+                    areas.append(poly)
+                for name,rings in tiles(poly):
+                    cells[name]['areas'].append([kind,rings,e['id']])
+        else:
+            continue
+        if not len(tree.query(p,predicate='dwithin',distance=60)):
+            continue
+        here = cells[cell(p.x,p.y)]
+        if t.get('power') in ('pole','tower'):
+            here['poles'].append(cm(p.coords[0]))
+        en,ur = names(t)
+        if (en or ur) and t.get('building') not in ('house','residential','apartments'):
+            kind = next((t[k] for k in ('amenity','shop','highway','leisure','place','tourism','office') if k in t), 'place')
+            here['places'].append([*cm(p.coords[0]),en,ur,kind,e['id']])
+    selected = {key for key,_,_ in edges}
+    for e in read('roads'):
+        if e['id'] in selected:
+            continue
+        line = LineString(geom(e))
+        if len(tree.query(line,predicate='dwithin',distance=65)):
+            radius = 1 if e['tags']['highway'] in ('steps','path','footway','pedestrian') else 1.8
+            areas.append(line.buffer(radius,quad_segs=3))
+    return areas,blocked
 
 
 def build(city):
@@ -298,7 +358,10 @@ def build(city):
                 if city['owners'][j][0] not in ('back','metro track')]
     if blockers:
         raise ValueError(blockers)
+    areas, campuses = places(cells,edges)
+    place(cells, edges, index, city, houses, areas, campuses, ring, cell, parts)
     index['cells'] = sorted(cells)
+    print(Counter(p[7] for c in cells.values() for p in c['plots']))
     OUT.mkdir(exist_ok=True)
     for f in OUT.glob('*_*.json'):
         if f.stem not in cells:

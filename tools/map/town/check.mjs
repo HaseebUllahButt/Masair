@@ -6,7 +6,7 @@ import {inside} from '../../../src/city/claims.js';
 
 const load = id => readFileSync('public/map/'+id+'.json');
 const route = buildRoute(JSON.parse(load('route')));
-const {cells, nodes, edges} = JSON.parse(load('town/index'));
+const {cells, nodes, edges, markets} = JSON.parse(load('town/index'));
 const faults = [], errors = (where, message) => faults.push(where+' '+message);
 const chunks = new Map(), points = edges.map(() => []), graph = nodes.map(() => []);
 const seen = new Set(), widths = {}, sources = {};
@@ -77,9 +77,59 @@ for (const [i,a,b,en,,cls,w,lanes,one,speed,surface,l,r,keys,source] of edges) {
 for (const i of seen) for (const j of graph[i]) seen.add(j);
 for (const [i,x,z] of nodes) if (!seen.has(i)) errors('node '+i,'no route at '+[x,z]);
 if (!joins || !edges.length) errors('town','empty');
+checkHouses();
 console.log({metres:Math.round(distance),edges:edges.length,nodes:nodes.length,joins,plots,
   gradePercent:+(grade*100).toFixed(2),minWidth:Math.min(...Object.keys(widths)),maxWidth:Math.max(...Object.keys(widths)),sources,cells:cells.length,peak,packed,faults:faults.length});
 if (faults.length) {
   console.error(faults.join('\n'));
   process.exitCode=1;
+}
+
+function checkHouses() {
+  const grid = new Map(), stride=2400;
+  const turn=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  const contains=(rings,p)=>inside(rings[0],...p) && !rings.slice(1).some(r=>inside(r,...p));
+  function overlaps(h,rings) {
+    if (contains(rings,h[0]) || inside(h,...rings[0][0])) return true;
+    for (const ring of rings) for (let i=0;i<h.length;i++) {
+      const a=h[i], b=h[(i+1)%h.length];
+      for (let j=0;j<ring.length;j++) {
+        const c=ring[j], d=ring[(j+1)%ring.length];
+        if (Math.max(a[0],b[0])<Math.min(c[0],d[0]) || Math.max(c[0],d[0])<Math.min(a[0],b[0]) ||
+            Math.max(a[1],b[1])<Math.min(c[1],d[1]) || Math.max(c[1],d[1])<Math.min(a[1],b[1])) continue;
+        if (turn(a,b,c)*turn(a,b,d)<=0 && turn(c,d,a)*turn(c,d,b)<=0) return true;
+      }
+    }
+    return false;
+  }
+  function insert(rings,label,house=false) {
+    const h=rings[0], x=h.map(p=>p[0]), z=h.map(p=>p[1]), checked=new Set();
+    const obj={rings,label};
+    for (let i=Math.floor(Math.min(...x)/stride);i<=Math.floor(Math.max(...x)/stride);i++)
+      for (let j=Math.floor(Math.min(...z)/stride);j<=Math.floor(Math.max(...z)/stride);j++) {
+        const key=i+'_'+j;
+        if (!grid.has(key)) grid.set(key,[]);
+        const block=grid.get(key);
+        if (house) for (const prev of block) if (!checked.has(prev)) {
+          checked.add(prev);
+          if (overlaps(h,prev.rings)) errors(label,'overlaps '+prev.label);
+        }
+        block.push(obj);
+      }
+  }
+  for (const [id,c] of chunks) {
+    for (const r of c.asphalt) insert(r,id+' asphalt');
+    for (const r of c.walks) insert(r,id+' walk');
+    for (const [n,r] of c.junctions) insert(r,id+' junction '+n);
+  }
+  const lengths=points.map(line=>line.reduce((s,p,i)=>s+(i?dist(line[i-1],p):0),0));
+  for (const [id,c] of chunks) for (const [outline,i,side,a,b,floors,use,source,sure] of c.plots) {
+    const label=id+' plot '+outline[0]+' on edge '+i;
+    if (!(edges[i] && (side===-1 || side===1) && a>=0 && b>a && b<=lengths[i]+1 && floors>=1 &&
+        use && ['osm','ms','estimate'].includes(source) && sure>=0 && sure<=1 && outline.length>=3))
+      errors(label,'bad plot fields');
+    if (source==='estimate' && (use!=='shop' || !markets.includes(edges[i]?.[15]))) errors(label,'non-market fill');
+    if (use==='shop' && (b-a<300 || b-a>800)) errors(label,'shop frontage outside 3 to 8 metres');
+    insert([outline],label,true);
+  }
 }
