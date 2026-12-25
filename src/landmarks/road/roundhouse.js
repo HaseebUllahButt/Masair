@@ -1,0 +1,39 @@
+// Two old cream houses at Waris Khan, north 3742, left, north corner of the road to Banni Chowk: the yellow house with the Suzuki shop and lattice bands in its roof wall, and the house with round balconies, a bowed front and two slim towers.
+// Sizes are measured in street pictures of August 2026. The road of the game is wider here, so both stand up to 4 m further back. Backs and rooms are a guess; shop names are our own, the trade marks are not copied.
+import { L, mat, night, ribbon, shelf, arc, sideOf, sideWall, disc } from './parts.js';
+const YEL = mat(L.PLASTER, 0xd2ac62), CREAM = mat(L.PLASTER, 0xd3b88e), PALE = mat(L.PLASTER, 0xddc8a4), JALI = mat(L.JALI, 0xcfc2ac), EAVE = mat(L.CONCRETE, 0x7f7466), DARK = mat(L.PLASTER, 0x4c4238), GLASS = mat(L.OFFICE, 0x7f9484, night(.4, 1)), WOOD = mat(L.WOOD, 0x8a6e50), GREY = mat(L.CONCRETE, 0xa39c90), WIN = mat(L.GRILLE, 0xffffff), SH = c => mat(L.SHUTTER, c), ROOM = mat(L.PLASTER, 0xa79d8e), LAMP = mat(L.METAL, 0xffffff, night(1, 4));
+const X = -1.3, D = -1.5; // X = the wall between the two houses, D = front line of the walls
+function yellow(F, lod) { // the south corner is cut off; the wall runs round it
+  const B = [[X, D], [X, -10.5], [-12.4, -10.5], [-12.4, D - 2.5], [-9.9, D]]; F.prism(B, 3.4, 7.2, YEL); F.prism(B, 7.4, 9.3, YEL, { top: GREY }); F.prism(B.map(([u, d]) => [u === X ? X : u - .25, d > -9 ? d + .55 : d]), 7.2, 7.42, EAVE);
+  if (lod > 1) { F.prism(B, 0, 3.4, GREY, { top: null }); F.box(-10, X - .4, 4.1, 5.4, D, D + .2, mat(L.METAL, 0xd9bb30), 'b'); return; }
+  F.prism([[X, D - 3], [X, -10.5], [-12.4, -10.5], [-12.4, D - 3.1]], 0, 3.4, ROOM, { top: null });
+  const doors = [[-9.7, -8.1, L.TOOLS], [-7.9, -5.7, 0], [-5.5, -3.5, 0], [-3.3, X - .1, 0]]; for (const [a, b, k] of doors) { F.box(a - .2, a, 0, 3.4, D - 3, D, GREY, 'btu', 1, .8); F.wall(a, b, .05, 3.05, k ? D - 2.9 : D - .1, k ? mat(k, 0xd8d8d4, night(.14, 4)) : SH(0xd6d3cb), .8); F.box(a, b, 3.05, 3.4, D - .25, D, k ? mat(L.METAL, 0x6e6a62) : WOOD, 'b'); } F.box(X - .12, X, 0, 3.4, D - 3, D, GREY, 'btu', 1, .8);
+  F.board('furniture', -7.6, 3.02, 1.9, D - .06, 30); F.box(-9.85, -5.5, 3.62, 5.05, D, D + .2, mat(L.METAL, 0xe0c62c, 55), 'b'); F.board('suzuki', -9.8, 3.72, 4.2, D + .14, 55);
+  for (const u of [-9, -7, -4.6, -2.6]) { F.wall(u - .55, u + .55, 5.35, 6.75, D + .02, WIN); if (!lod) F.fine(() => { F.box(u - .65, u + .65, 6.75, 6.86, D, D + .35, PALE, 'b'); F.box(u - .62, u + .62, 5.25, 5.35, D, D + .12, PALE, 'b'); }); }
+  F.box(-9.7, X - .3, 8.05, 9.0, D, D + .05, JALI, 'b'); F.box(-9.9, X, 9.3, 9.42, D - .3, D + .12, PALE, 'b'); for (const u of [-9.7, -5.9, X - .2]) F.box(u - .16, u + .16, 7.42, 9.3, D, D + .1, PALE, 'b');
+  const [C, c] = sideOf(F, [-12.4, D - 2.5], [-9.9, D]); C.wall(-c + .2, c - .2, .05, 3.1, .02, SH(0xb9c4d2), .8); C.box(-c + .1, c - .1, 3.15, 4.15, .02, .2, mat(L.METAL, 0x26479c, 55), 'b'); C.board('phones', -c + .2, 3.22, 3.1, .12, 55); C.box(-c + .1, c - .1, 4.2, 6.3, .02, .14, mat(L.PANEL, 0xb9bcc2, 30), 'b'); disc(C, -.7, 5.2, .16, .5, DARK, 14); disc(C, .8, 5.2, .16, .5, DARK, 14); C.box(-c + .6, c - .6, 8.05, 9.0, .02, .07, JALI, 'b');
+  const [S, s] = sideOf(F, [-12.4, -10.5], [-12.4, D - 2.5]); S.wall(-s + .3, -s + 1.5, 1, 9, .03, JALI); S.wall(-s + 2, -s + 4.4, .05, 2.8, .03, SH(0x9a9488), .8); S.wall(-s + 3, -s + 4.2, 5.2, 6.6, .03, WIN);
+}
+function balcony(F, u, d, r, v, lod, solid = false) { // a round balcony with a lattice front
+  const A = arc(u, d, r, 180, 0, lod ? 5 : 10); shelf(F, A, d, v, PALE, true); ribbon(F, A, v, v + .22, PALE); ribbon(F, A, v + .22, v + 1, solid ? PALE : JALI); const B = arc(u, d, r + .06, 180, 0, lod ? 5 : 10); ribbon(F, B, v + 1, v + 1.14, PALE); shelf(F, A, d, v + 1.14, PALE);
+}
+function round(F, lod) {
+  const a = X, t0 = 2.1, t1 = 4.9, c1 = 11.1, e = 13.6, bow = Array.from({ length: (lod ? 5 : 11) }, (_, i, n = lod ? 4 : 10) => { const k = i / n; return [t1 + (c1 - t1) * k, D - .7 + 1.5 * Math.sin(k * Math.PI)]; });
+  F.box(a, t0, 3.2, 11.3, -13, D, CREAM, 'l', 1, .9); F.box(t0, t1, 3.2, 14.2, -9, D + .15, CREAM, '', 1, .9); F.box(t1, c1, 3.3, 11.2, -13, D - 1.6, DARK, 'b', 1, .9); F.box(c1, e, 0, 11.6, -8.5, D, CREAM, '', 1, .85); F.box(a, c1, 0, 3.3, -13, D - 5, ROOM, 'u', 1, .8);
+  for (const [v, w] of [[3.5, 5.1], [7.5, 9], [10.1, 11.7]]) { shelf(F, bow, D - 1.6, v, PALE, true); shelf(F, bow, D - 1.6, w, PALE); ribbon(F, bow, v, v + .3, PALE); ribbon(F, bow, v + .3, w - .22, v < 4 ? PALE : JALI); ribbon(F, bow, w - .22, w, PALE); } ribbon(F, bow.map(([u, d]) => [u, d - .25]), 5.1, 7.5, GLASS);
+  if (lod > 1) { F.box(a, c1, 0, 3.2, -8, D - .2, DARK, 'bu'); return; }
+  F.box(a, t0, 11.3, 11.42, -.9 + D, D + .15, PALE, 'b'); F.box(a + .3, t0 - .3, 10.1, 11.1, D, D + .06, JALI, 'b'); F.box(a + .4, t0 - .35, 5.9, 8.4, D, D + .1, PALE, 'b'); F.wall(a + .6, t0 - .55, 6.1, 8.2, D + .11, mat(L.GRILLE, 0xb59c78)); F.face([[a + .2, 9.2, D + .7], [t0 - .1, 9.2, D + .7], [t0 - .1, 9.7, D], [a + .2, 9.7, D]], PALE); F.box(a + .2, t0 - .1, 9.1, 9.2, D, D + .7, PALE, 'b');
+  F.wall(a + .15, t0 - .15, .05, 3, D - .1, SH(0x7fae35), .85); F.box(a, t0, 3, 3.2, D - .3, D, GREY, 'b'); F.box(a + .1, t0 - .05, 3.3, 5, D, D + .16, mat(L.METAL, 0xe2c62e, 55), 'b'); F.board('garden', a + .15, 3.42, 3.1, D + .08, 55);
+  F.box(t0, t1, 0, 3.2, -5, D - .6, mat(L.TILE, 0xb5673c), 'u', 1, .85); F.box(t0, t0 + .4, 0, 3.2, D - .6, D + .15, mat(L.TILE, 0xb5673c), 'bu'); F.box(t1 - .4, t1, 0, 3.2, D - .6, D + .15, mat(L.TILE, 0xb5673c), 'bu'); F.wall(t0 + .4, t1 - .4, .1, 2.5, D - .55, mat(L.MEDS, 0xb4b8b4, night(.07, 4))); F.board('fire', t0 + .05, 2.6, 2.6, D + .16, 55); for (const v of [4.4, 7.8, 11.2]) { balcony(F, (t0 + t1) / 2, D + .15, 1.25, v, lod); F.wall(t0 + .7, t1 - .7, v + 1.1, v + 2.6, D + .17, v > 11 ? mat(L.PLASTER, 0x9a8468) : WIN); } F.box(t0 + .5, t1 - .5, 14.2, 14.6, -4, D + .4, PALE, 'b'); F.box((t0 + t1) / 2 - .25, (t0 + t1) / 2 + .25, 14.6, 15.4, D - .5, D + .1, PALE, 'b');
+  for (const v of [4.6, 8]) balcony(F, (c1 + e) / 2, D, 1.15, v, lod); F.box(c1 + .3, e - .3, 11.6, 12.3, -3, D + .1, PALE, 'b'); for (const v of [5.8, 9.2]) F.wall(c1 + .6, e - .6, v, v + 1.4, D + .02, WIN);
+  F.box(t1, c1, 0, .1, -6, D - .2, GREY, 'b'); F.wall(t1 + .2, c1 - .2, .1, 3.3, D - 4.95, mat(L.SHUTTER, 0x3f7a52), .7); F.box(t1 + 3, t1 + 3.25, 0, 3.5, D - .4, D - .15, CREAM, 'u'); if (!lod) F.fine(() => { F.plain(() => F.box(t1 + 2, t1 + 3.2, 3.4, 3.46, D - 3, D - 2.86, LAMP, 't')); ribbon(F, bow.map(([u, d]) => [u, d - .22]), 6.2, 6.28, PALE); for (let i = 1; i < bow.length - 1; i++) { const [u, d] = bow[i]; F.box(u - .04, u + .04, 5.1, 7.5, d - .26, d - .2, PALE, 'btu'); } });
+  const [N, n] = sideOf(F, [e, D], [e, -8.5]); sideWall(N, n, 11.6, 3, 0xbfa888, lod, { seed: 9 });
+}
+export default {
+  id: 'roundHouse', at: { x: 90.8, z: -2308.1, heading: 104.6 }, size: [28.2, 13.2, 15.5], solid: [{ box: [-12.8, 11.2, -13.2, 0], y1: 15.5 }, { box: [11.2, 13.8, -8.6, 0], y1: 12.4 }],
+  signs: { suzuki: { en: 'SUZUKI', ur: 'سوزوکی', bg: '#e0c62c', fg: '#b3201f', c2: '#22456e', shape: 4 }, furniture: { en: 'FURNITURE', ur: '', bg: '#6a4326', fg: '#f0d48a', c2: '#f0d48a', shape: 4 }, phones: { en: 'EARPHONES', ur: '', bg: '#26479c', fg: '#ffffff', c2: '#ffffff', shape: 4 }, garden: { en: 'GARDEN CENTRE', ur: 'گارڈن سینٹر', bg: '#e2c62e', fg: '#a8202a', c2: '#2f6d3a', shape: 2 }, fire: { en: 'FIRE SAFETY', ur: 'فائر سیفٹی', bg: '#e0b52c', fg: '#8a1f5a', c2: '#8a1f5a', shape: 4 } },
+  near(F) { yellow(F, 0); round(F, 0); }, middle(F) { yellow(F, 1); round(F, 1); }, far(F) { yellow(F, 2); round(F, 2); },
+  things: [{ t: 'bike', u: -11.4, d: -1, turn: 80 }, { t: 'bike', u: 12.4, d: .9, turn: 60 }],
+  people: [{ kind: 'chadar', pose: 'stand', u: 3.4, d: 1, look: 20 }],
+  lights: [{ u: -9.2, v: 0, d: -.8, colour: 0xffffff, power: .7, radius: 7 }, { u: 3.5, v: 0, d: -.4, colour: 0xfff0d8, power: .6, radius: 6 }],
+};

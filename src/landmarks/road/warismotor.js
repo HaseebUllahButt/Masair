@@ -1,0 +1,35 @@
+// The motorcycle corner at Waris Khan, north 3712, left, on the road to Banni Chowk: the narrow white Honda house with blue glass and rusty sheets on top, the low white scooter shop and the Suzuki shop beside it, bikes for sale in front.
+// Sizes are measured in street pictures of August 2026. Backs, side walls and the rooms are a guess. The trade marks are not copied, only the makers' names; the shop names are our own.
+import { L, mat, night, sideOf, sideWall, mast, windows, roll } from './parts.js';
+const WHITE = mat(L.PANEL, 0xe6e7e6), RED = mat(L.METAL, 0xb8202a, 60), BLUE = mat(L.OFFICE, 0x4f86b8, night(.45, 4)), DARK = mat(L.METAL, 0x2a2c2f), RUST = mat(L.SHEET, 0x9a7a68), GREY = mat(L.CONCRETE, 0xa8a49a), STEP = mat(L.STONE, 0xb8ada0), PALE = mat(L.PLASTER, 0xd9d5ca), MUD = mat(L.PLASTER, 0xb8a78c), STEEL = mat(L.METAL, 0xa9adad), ROOM = mat(L.PLASTER, 0xb5ada0), DEEP = 10;
+function tower(F, lod) { // four floors, a red strip under each row of blue glass
+  const [G, w] = sideOf(F, [3.1, -.5], [12, -.5]); G.box(-w, w, 3.3, 11.9, -DEEP, 0, WHITE, '', 1, .9); G.box(-w, w, 0, 3.3, -DEEP, -4.2, WHITE, 'u', 1, .85); G.box(-w, w, 11.9, 14.2, -DEEP + 1, -.06, RUST, '');
+  if (lod > 1) { G.wall(-w, w, .3, 3.3, 0, mat(L.FARSHOP, 0xffffff, 60)); for (const [a, b] of [[4.1, 5.2], [6.3, 7.9], [8.7, 10.3]]) G.wall(-w + 1.4, w - .9, a, b, .02, BLUE); for (const v of [3.4, 5.2, 10.3]) G.wall(-w + .1, w - .1, v, v + .9, .03, RED); return; }
+  G.box(-w, -w + .3, 0, 3.3, -4.2, .05, WHITE, 'bu', 1, .8); G.box(w - .5, w, 0, 3.3, -4.2, .05, WHITE, 'bu', 1, .8); G.box(-w, w, 0, .36, -4.2, .1, STEP, 'b'); for (let i = 0; i < 2; i++) G.box(-w + .3, w - .5, 0, .24 - i * .12, .1, .28 + i * .2, STEP, 'b');
+  G.wall(-w + .3, w - .5, .36, 3.3, -4.18, ROOM, .7); G.face([[-w + .3, .36, 0], [-w + .3, .36, -4.2], [-w + .3, 3.3, -4.2], [-w + .3, 3.3, 0]], ROOM, .7); G.face([[w - .5, .36, -4.2], [w - .5, .36, 0], [w - .5, 3.3, 0], [w - .5, 3.3, -4.2]], ROOM, .7); G.face([[-w, 3.3, -4.2], [w, 3.3, -4.2], [w, 3.3, 0], [-w, 3.3, 0]], mat(L.PANEL, 0xcfcac0, night(.1, 4)), .7); G.wall(-2.6, 2.2, 1.3, 2.9, -4.15, mat(L.POSTERS, 0xffffff, night(.12, 4)));
+  if (!lod) G.fine(() => { for (const u of [-2.6, 0, 2.4]) G.plain(() => G.box(u - .5, u + .5, 3.22, 3.27, -2, -1.88, mat(L.METAL, 0xffffff, night(1, 4)), 't')); for (const u of [-w + .3, -1.9, 0, 1.9, w - .5]) G.box(u - .03, u + .03, .36, 3.3, -.12, -.05, STEEL, 'btu'); G.box(-w + .3, w - .5, 2.72, 2.78, -.12, -.05, STEEL, 'blr'); });
+  G.box(-w + .05, w - .4, 3.38, 4.15, 0, .16, RED, 'b'); G.board('honda', -w + .7, 3.44, 2.5, .1, 60); G.box(-w + 3.6, w - .5, 4.2, 5.12, 0, .04, mat(L.METAL, 0x6fa3b8), 'b'); G.box(-w + .05, w - .4, 5.2, 6.2, 0, .16, RED, 'b'); G.board('honda', -w + .7, 5.32, 3, .1, 60);
+  for (const [a, b] of [[6.35, 7.85], [8.75, 10.25]]) { G.wall(-w + 1.5, w - .9, a, b, .03, BLUE); if (!lod) for (let i = 0; i <= 5; i++) { const u = -w + 1.5 + (2 * w - 2.4) * i / 5; G.box(u - .03, u + .03, a, b, .03, .08, STEEL, 'btu'); } G.box(-w + 1.4, w - .8, a - .08, a, 0, .14, WHITE, 'b'); }
+  G.board('dealer', -w + 2, 7.92, 3.1, .02, 0); G.box(-w + .05, w - .4, 10.36, 11.3, 0, .14, RED, 'b'); G.board('honda', -w + .8, 10.48, 2.8, .08, 60); G.board('chowk', -w + .1, 8.7, 1.36, .02, 45); mast(G, -w + 1.6, -3.4, 14.2, 17, 1.1, STEEL, lod);
+  if (!lod) for (const [u, v] of [[w - .3, 4.4], [w - .1, 7.4]]) G.box(u - .5, u + .3, v, v + .6, .02, .4, mat(L.PANEL, 0xc9c7be), 'b');
+  const [S, z] = sideOf(F, [3.1, -.5 - DEEP], [3.1, -.5]); S.wall(-z, z, 0, 11.9, .02, mat(L.STAIN, 0xcac5ba), .85, 1); S.box(z - 3.1, z - .3, 2.2, 7.4, .02, .14, mat(L.METAL, 0x3f7fae), 'b'); S.wall(z - 2.9, z - .5, 2.4, 4.4, .16, mat(L.PANEL, 0xb9cdd8)); S.wall(z - 2.9, z - .5, 4.4, 5.6, .16, mat(L.METAL, 0x7fa9c4)); const [R, y] = sideOf(F, [12, -.5], [12, -.5 - DEEP]); sideWall(R, y, 11.9, 4, 0xc4bfb4, lod, { seed: 5, small: false });
+}
+function low(F, p, q, depth, h, lod, o) { // a low house of one or two floors with shops below
+  const [G, w] = sideOf(F, p, q); G.box(-w, w, 0, h, -depth, 0, o.wall, '', 1, .85); G.box(-w - .1, w + .1, h, h + .15, -depth, .25, GREY, ''); if (lod > 1) { G.wall(-w + .2, w - .2, .1, 2.6, .02, mat(L.FARSHOP, 0xffffff, 50)); return [G, w]; }
+  const n = o.doors.length, k = 2 * w / n; for (let i = 0; i < n; i++) G.wall(-w + k * i + .15, -w + k * (i + 1) - .15, .08, 2.6, .03, mat(o.doors[i] || L.SHUTTER, o.doors[i] ? 0xffffff : 0xb9b9b4, o.doors[i] ? night(.7, 4) : 0), .8); return [G, w];
+}
+function build(F, lod) {
+  tower(F, lod);
+  { const [G, w] = low(F, [-3, -.4], [2.9, -.4], 8, 5.7, lod, { wall: PALE, doors: [0, 0] }); if (lod < 2) { G.box(-w, w, 2.7, 3.6, .02, .14, mat(L.METAL, 0x9fb0bd, 40), 'b'); G.board('scooter', -w + .2, 2.76, 3.1, .06, 40); G.box(w - 2.1, w - .1, 1.9, 4.6, .15, .27, mat(L.METAL, 0x2f8fc0, 40), 'b'); G.wall(w - 1.9, w - .3, 2.1, 3.4, .29, mat(L.PANEL, 0xdfe9ec)); G.board('ev', w - 1.9, 3.5, 1.6, .2, 40); G.board('star', -w + .4, 4.75, 2.6, .02, 40); if (!lod) G.fine(() => { for (const u of [-1.5, .3]) G.wall(u - .4, u + .4, 3.85, 4.6, .03, mat(L.WINDOW, 0xffffff)); }); } }
+  { const [G, w] = low(F, [-12, -.5], [-3.2, -.5], 6.5, 4.4, lod, { wall: MUD, doors: [0, L.TOOLS, 0, L.TOOLS] }); if (lod < 2) { G.box(-w, w, 2.7, 3.9, .02, .2, mat(L.METAL, 0xc6485a, 45), 'b'); G.board('suzuki', w - 4.3, 2.8, 4, .12, 45); G.box(-w, 0, 2.68, 3.92, .2, .24, mat(L.METAL, 0x3f7aa0, 45), 'b'); G.board('parts', -w + .3, 2.8, 4, .15, 45); if (!lod) for (let i = 0; i < 3; i++) G.box(-w + 1 + i * 3, -w + 2.4 + i * 3, 4.55, 5.4 + roll(i) * .5, -4, -2.6, GREY, ''); } }
+}
+export default {
+  id: 'warisMotor', at: { x: 73, z: -2280.5, heading: 135 }, size: [24.4, 10.6, 17.6],
+  signs: { honda: { en: 'HONDA', ur: '', bg: '#b8202a', fg: '#ffffff', c2: '#ffffff', shape: 4 }, dealer: { en: '', ur: 'موٹر سائیکل پلازہ', bg: '#e6e7e6', fg: '#b8202a', c2: '#b8202a', shape: 4 }, chowk: { en: 'WARIS KHAN', ur: 'وارث خان', bg: '#b8202a', fg: '#ffffff', c2: '#ffffff', shape: .33 }, scooter: { en: 'SCOOTER HOUSE', ur: 'سکوٹر ہاؤس', bg: '#dfe5e8', fg: '#22456e', c2: '#22456e', shape: 4 }, ev: { en: 'ELECTRIC SCOOTER', ur: '', bg: '#2f8fc0', fg: '#ffffff', c2: '#ffe23a', shape: 2 }, star: { en: 'MOTOR TRADERS', ur: '', bg: '#e8ecee', fg: '#22456e', c2: '#22456e', shape: 4 }, suzuki: { en: 'SUZUKI', ur: 'سوزوکی', bg: '#c6485a', fg: '#ffffff', c2: '#ffffff', shape: 4 }, parts: { en: 'BIKE PARTS', ur: 'موٹر سائیکل پارٹس', bg: '#3f7aa0', fg: '#ffffff', c2: '#ffe9a0', shape: 4 } },
+  near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
+  solid: [{ box: [2.95, 12.2, -10.6, 0], y1: 17.6 }, { box: [-12.2, 2.95, -8.6, 0], y1: 6 }],
+  room: [[3, 12, 0, 1.6]],
+  things: [{ t: 'bike', u: 4.2, d: .9, turn: 20 }, { t: 'bike', u: 5.1, d: .9, turn: 24 }, { t: 'bike', u: 9.4, d: .9, turn: 15 }, { t: 'bike', u: 10.2, d: .9, turn: 18 }, { t: 'bike', u: 11, d: .95, turn: 16 }],
+  people: [{ kind: 'man', pose: 'talk', u: 7.2, d: .9, look: 40 }, { kind: 'elder', pose: 'stand', u: -.6, d: .6, look: 0 }],
+  lights: [{ u: 7.5, v: 0, d: -.2, colour: 0xffffff, power: .8, radius: 9 }],
+};
