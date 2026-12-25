@@ -240,6 +240,8 @@ The loop garden (north 9511) is guessed. `lot()` in places.js looks for level gr
 - Rawal Chowk (north 12190 to 12800) is `src/core/ground/rawal.js`: the lanes to Park Road go down between a light and a dark wall and pass under the crossing, the grass is cut open along them, and the ramp of the lanes to Pindi has a tall dark wall. Read from street pictures; the depth and the two ends of the trench are guesses. `node tools/map/rawal.mjs` writes the width and the height of these lanes into the map tiles 15_-38 and 16_-39.
 - `tools/audit/surface.mjs --wide` names two "eye" places at north 12497 and 12500. They are not gaps: the test looks 72 m far and the wall behind them stands at 74 m.
 
+North 15330 to 16330 is wood up to the road on both sides (`GROVES`, `WOODS`), and slim dark trees with bushes stand on the narrow strip (`SLIM`). Read from a picture from above; no street picture exists north of 14750. Trees of one group of `GROVES` may touch each other: their name starts with `grove`, see `tree` in layout.js.
+
 ## New landmarks (round 4)
 
 A new landmark is one file in `src/landmarks/saddar/` or `src/landmarks/road/`. The city builds it in its worker with the

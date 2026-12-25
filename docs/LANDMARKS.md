@@ -96,11 +96,14 @@ Read from street pictures of February to September 2026. Sizes are good to about
 | Shell at Rawal Chowk (`fuel.js`), seen from the ramp | 12421 right, 154 m | place on the map | all sizes |
 | Shell at Club Road (`fuel.js`) | 14735 | place on the map | all sizes |
 | Gate of Ankara Park, gate of the Islamabad Club, "Kashmir" letters (`park.js`) | 13205 right, 14417 left, 14650 middle strip | places on the map, the club drive | all shapes and colours: no picture shows them |
+| Mosque in Ankara Park with cream kiosks and a blue fountain (`mosques.js`) | 12857 right, 72 m from the south lanes | place (map pin of December 2026), look of kiosks and fountain (visitor's picture) | the mosque itself, where kiosks and fountain stand |
+| Mosque of the Islamabad Club (`mosques.js`) | 14513 left | place (map pin), arched lattice windows | size, dome, minaret |
+| Bus stops (`STOPS` in `src/city/isb.js`) | 11335, 12029, 12857, 14588, 15080 right; 12060, 14450 left | places (map). The real one at 14522 left stands in a road mouth of the game, so ours is 75 m before it | the shelter is the one of the other stops |
 | Two towers of One Constitution Avenue (`towers.js`) | 15216 and 15269 left | outline and height (map), frames above the roof, blank walls, glass strips, bridge (builder's book, street picture of September 2026) | number and width of the glass strips, the low mall between them |
 
 The other houses of this side get a door, balconies and a stone fin on the side that looks to the road (`villaFront` in `src/city/isb.js`), and garden walls with gates (`FENCES`, kinds `yard` and `lot`). All of these are guesses: the map gives only outlines.
 
-Not built: bus stops, mosques.
+BWP Mosque of the map is a room of the hotel at 12100 left (`premierHotel`).
 
 ## The older landmarks, judged against pictures
 

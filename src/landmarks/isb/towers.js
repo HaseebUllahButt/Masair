@@ -4,9 +4,9 @@
 import { L, mat, night } from '../../city/placekit.js';
 const PALE = mat(L.PLASTER, 0xb9bfc4), WHITE = mat(L.PLASTER, 0xeceff0), DARK = mat(L.PLASTER, 0x4d6274), SLAB = mat(L.PLASTER, 0xdfe3e4), STONE = mat(L.STONE, 0xc9c4ba);
 const FOOT = 9, ROOF = 103, FLOORS = 23, H = (ROOF - FOOT) / FLOORS, W = 12.85, D = 41.2;
-const GLASS = mat(L.METAL, 0x6896b4), pane = (i, warm = .55) => i * 7 % 9 < 2 ? mat(L.OFFICE, 0x2f6fa3, night(warm, 1)) : GLASS; // lit rooms between dark ones
+const GLASS = mat(L.METAL, 0x6896b4), pane = (i, lod) => i * 7 % 9 < (lod ? 4 : 2) ? mat(L.OFFICE, 0x2f6fa3, night(.55, 1)) : GLASS; // lit rooms between dark ones
 /** a strip of glass from floor to floor: every floor for itself beside the road, joined further away */
-function strip(F, u0, u1, d, lod, seed) { const step = [1, 2, 8][lod]; for (let k = 0; k < FLOORS; k += step) { const e = Math.min(FLOORS, k + step); F.wall(u0, u1, FOOT + k * H + (lod ? .1 : .75), FOOT + e * H - .15, d, pane(k / step + seed)); if (!lod) F.wall(u0, u1, FOOT + k * H - .15, FOOT + k * H + .75, d + .02, DARK); } }
+function strip(F, u0, u1, d, lod, seed) { const step = [1, 2, 8][lod]; for (let k = 0; k < FLOORS; k += step) { const e = Math.min(FLOORS, k + step); F.wall(u0, u1, FOOT + k * H + (lod ? .1 : .75), FOOT + e * H - .15, d, pane(k / step + seed, lod)); if (!lod) F.wall(u0, u1, FOOT + k * H - .15, FOOT + k * H + .75, d + .02, DARK); } }
 /** one short end: the white frame with its balconies in the middle, a dark joint and a blank wall at each side */
 function end(F, lod, seed) {
   for (const s of [-1, 1]) { F.box(s * 5.6 - .55, s * 5.6 + .55, 0, 112, -2.6, 1.4, WHITE, lod > 1 ? 'b' : ''); if (lod < 2) { const a = s < 0 ? -7.6 : 6.15, b = a + 1.45; strip(F, a, b, .03, lod, seed + 3); } }
