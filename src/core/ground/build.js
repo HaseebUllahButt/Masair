@@ -277,8 +277,46 @@ export function buildChunk(id, net, near, route) {
     const u=row(a,A,sa),v=row(b,B,sb);
     if(u && v)road.q(u[0],u[1],v[1],v[0]);
   }
+  // The kerb stops one panel before a side street. Carry the apron
+  // across that panel too. Keep the first metre level for the wheels,
+  // then blend the dusty shoulder into the lowered ground under the verge.
+  function streetApron(a,b,A,B,sa,sb){
+    const row=(o,E,sk)=>{
+      const wide=net.onOther(E.x+E.ox*3,E.z+E.oz*3,T.height(E.x,E.z),null,.5,3);
+      const end=(wide?3:1.3)+.31*Math.sin(o.s*3.87+E.x);
+      // Tuck the last few centimetres under the kerb. Road and pavement
+      // use different local coordinates and cannot share an end vertex.
+      const along=E.k || E.mode!=='kerb' ? (o===a?-.03:.03) : 0;
+      const x0=E.x+o.p.dx*along,z0=E.z+o.p.dz*along;
+      // Use the same wear and dust on both sides of the break in slope.
+      const asphalt=(d,y=o.p.y-.008)=>road.r(x0+E.ox*d,y,z0+E.oz*d,0,1,0,
+        o.hw-(end-d)*(E.open<1?.2:1),o.s,o.hw,1,Math.max(0,d)/8,.5,sk,4);
+      const outer=end+3,ground=net.floor(x0+E.ox*outer,z0+E.oz*outer);
+      return [asphalt(-.06),asphalt(end),asphalt(outer,ground-.06)];
+    };
+    const u=row(a,A,sa),v=row(b,B,sb);
+    road.q(u[0],u[1],v[1],v[0]);
+    road.q(u[1],u[2],v[2],v[1]);
+  }
+
   function edge(a, b, A, B, sa, sb) {
-    if (A.shared || B.shared) return; // the way draws this strip
+    // The ends of two different edge types do not always meet on the
+    // same cross-section. Carry a narrow lip under these joints.
+    const shared=A.shared || B.shared;
+    const atMedian=A.median || B.median;
+    const join=A.mode!==B.mode || shared || (atMedian && (A.open || B.open));
+    const closeWay=(A.beside || B.beside) && Math.max(a.e,b.e)<1.15;
+    const turnEdge=A.sg>0 && localTurns.length && openingAt(a.rib.id,a.s+1,-3);
+    function lip(width){
+      const v=(o,E,sk,d)=>{
+        const f=o===a?-.025:.025;
+        return road.r(E.x+o.p.dx*f+E.ox*d,o.p.y-.023,E.z+o.p.dz*f+E.oz*d,0,1,0,0,o.s,1,1,1,1,sk,4);
+      };
+      road.q(v(a,A,sa,-.04),v(a,A,sa,width),v(b,B,sb,width),v(b,B,sb,-.04));
+    }
+    const joint=join || closeWay || turnEdge;
+    if(joint)lip(closeWay ? .52 : .85);
+    if (shared) return; // the way draws the rest of this strip
     if (A.bank && B.bank) {
       // The market paving starts six metres from the carriageway axis.
       const apron = (o, offset, sk) => road.r(o.p.x - o.p.rx * offset, o.p.y,
@@ -301,23 +339,6 @@ export function buildChunk(id, net, near, route) {
         return;
       }
     }
-    if (A.open > 0 && B.open > 0 && A.mode === 'kerb' && B.mode === 'kerb') {
-      // Make the buried edge of the apron uneven where it reaches bare ground.
-      // Both pieces of asphalt carry the distance from the carriageway in metres / 8.
-      const row=(o,E,sk)=>{
-        const wide=net.onOther(E.x+E.ox*3,E.z+E.oz*3,T.height(E.x,E.z),null,.5,3);
-        const end=(wide?3:1.3)+.31*Math.sin(o.s*3.87+E.x);
-        const v=d=>{
-          const x=E.x+E.ox*d,z=E.z+E.oz*d;
-          const y=o.p.y-.008+(net.land(x,z)-o.p.y)*smooth(2,5,d);
-          return road.r(x,y,z,0,1,0,o.hw-(end-d)*(E.open<1?.2:1),o.s,o.hw,1,
-            Math.max(0,d)/8,.5,sk,4);
-        };
-        return [v(-.1),v(end)];
-      };
-      const [u,v]=row(a,A,sa),[w,x]=row(b,B,sb);
-      road.q(u,v,x,w);
-    }
     if (A.mode === 'median' && B.mode === 'median') return median(a, b, A, B, sa, sb);
     const m = A.mode === 'median' || B.beside ? B.mode : A.mode, ka = A.k, kb = B.k;
     if (m === 'raised') { // ramp or flyover: parapet, then a wall down to the land or the edge of the deck
@@ -333,9 +354,15 @@ export function buildChunk(id, net, near, route) {
       // beside a second way it starts flat behind the painted nose and rises in one line, and falls again before the merge
       const way = A.beside || B.beside ? net.ways.find(r => r.main === a.rib && a.s >= r.way.from - 2 && a.s <= r.way.to + 2)?.way : null, rise = way && (s => .02 + .98 * smooth(way.nose[0] + 5, way.nose[0] + 15, s) * (1 - smooth(way.nose[1] - 15, way.nose[1] - 5, s)));
       if(A.sg<0 && !way && !moti && (A.open || B.open))mergeShoulder(a,b,A,B,sa,sb);
-      // Stop the parapet one complete panel before either road merges.
-      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,fork ? .52 : way ? -.4 : 1.75,1.6,way ? 'way' : null))) return;
-      if (!fork && Math.min(ka, kb) < 0.4) return;
+      // A parapet stops one panel before a merge. Keep the paved
+      // shoulder under its end, even where the ramp is already lower.
+      const stop=[A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,fork ? .52 : way ? -.4 : 1.75,1.6,way ? 'way' : null));
+      if(stop || (!fork && Math.min(ka,kb)<.4)){
+        if(!way && Math.max(a.e,b.e)<1.4)streetApron(a,b,A,B,sa,sb);
+        else if(!joint)lip(.85);
+        return;
+      }
+      if(!joint && taper && Math.min(taper(a.s),taper(b.s))<.4)lip(.85);
       const f = 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e)); strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], COL.conc, way ? 45 : LAY.concrete, sa, sb, {taper: rise ?? taper});
       if (deckWall(hard,T,a,b,A,B,sa,sb)) return;
       const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = fork || Math.max(a.e, b.e) < 4.6, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
@@ -348,7 +375,12 @@ export function buildChunk(id, net, near, route) {
         const [c0, c1] = box; if (a.s >= c0 && b.s <= c1) return; const s = a.s < c0 ? c0 : c1, t = (s - a.s) / (b.s - a.s), mid = (u, w) => u + (w - u) * t;
         const o = { ...a, s, e: mid(a.e, b.e), p: { ...P.at(s) } }, E = { ...A, x: mid(A.x, B.x), y: mid(A.y, B.y), z: mid(A.z, B.z), face: 1 }; if (Math.abs(b.s - s) < 0.05 || Math.abs(a.s - s) < 0.05) { if (a.s < c0) { B.face = 1; } else A.face = 1; } else return a.s < c0 ? edge(a, o, A, E, sa, sa + (sb - sa) * t) : edge(o, b, E, B, sa + (sb - sa) * t, sb);
       }
-      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,.38,1.45))) return; /* the coping is .31 wide and must stay off the side road */ // underpass: tiled wall up to street level, a parapet and a walkway on top
+      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,.38,1.45))) {
+        // Continue the side street under the break in the coping.
+        if(Math.min(a.e,b.e)>-1.5)streetApron(a,b,A,B,sa,sb);
+        else if(!joint)lip(.85);
+        return;
+      }
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
       // Start at kerb height and raise the parapet as the road descends.
       const cap=(o,h)=>Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
@@ -380,10 +412,19 @@ export function buildChunk(id, net, near, route) {
       return;
     }
     // plain street edge: kerb, pavement
-    if (ka <= 0 || kb <= 0) return;
+    if (ka <= 0 || kb <= 0) return streetApron(a,b,A,B,sa,sb);
+    // A narrowing lane still needs room for the upright face. The
+    // clearance check uses the larger width of each two-metre section.
+    const toe=(o,E)=>{
+      if(E.toe!==undefined)return E.toe;
+      const q=net.nearMain(E.x,E.z,r=>r===o.rib);
+      E.toe=q && q.e<-.09 ? Math.min(.21,-q.e-.035) : .03;
+      return E.toe;
+    };
+    const ta=toe(a,A),tb=toe(b,B);
     const h = k => 0.165 * smooth(0, 1, k), wa = A.room ?? 1.6, wb = B.room ?? 1.6, mk = (o, E, d, y, nx, ny, nz, lay, c, sk, f = 0, l2 = lay, mx = 0) => hard.v(E.x + E.ox * d, o.p.y + y, E.z + E.oz * d, nx, ny, nz, o.s, d + y, c, sk, lay, l2, mx, f), HA = h(ka), HB = h(kb);
-    hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, 0.03, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, 0.03, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
-    hard.q(mk(a, A, 0.03, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, 0.03, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));
+    hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, ta, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, tb, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
+    hard.q(mk(a, A, ta, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, tb, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));
     const ed = o => o.p.y; void ed;
     const oa = net.land(A.x + A.ox * (wa + 0.3), A.z + A.oz * (wa + 0.3)) + 0.03 - a.p.y, ob = net.land(B.x + B.ox * (wb + 0.3), B.z + B.oz * (wb + 0.3)) + 0.03 - b.p.y;
     hard.q(mk(a, A, 0.24, HA, 0, 1, 0, LAY.paver, COL.paver, sa), mk(a, A, wa, HA, 0, 1, 0, LAY.paver, COL.paver, sa * 0.95), mk(b, B, wb, HB, 0, 1, 0, LAY.paver, COL.paver, sb * 0.95), mk(b, B, 0.24, HB, 0, 1, 0, LAY.paver, COL.paver, sb));
