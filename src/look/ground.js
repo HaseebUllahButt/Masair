@@ -129,7 +129,11 @@ export async function groundMaterials(ctx) {
   forPieces(road).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tA: tar, tW: wear }, direct.on ? shine : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vInfo = vec3( aInfo.xy, 0.0 ); vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vInfo = vec3( aInfo.xy, 0.0 ); vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`)
+      // Reserve distinct depth values for the lane, side asphalt and dirt
+      // where they meet at a shallow angle. Leave the actual road level alone.
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        gl_Position.z -= ( vType < 1.5 ? 3.0 : vType < 3.5 ? 2.0 : 1.0 ) * 0.00000024 * gl_Position.w;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
       uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE}
@@ -154,7 +158,7 @@ export async function groundMaterials(ctx) {
         float edge = smoothstep( 1.5, 0.05, hw - abs( lat ) ), dust = edge * ( 0.35 + 0.65 * w0.b ) * mix( 1.0, 0.55, route );
         float age = w0.b * 0.6 + w1.b * 0.4;
         vec3 tar = a; if ( city < 1.0 ) { tar = a * mix( vec3( 1.12, 1.08, 1.04 ), vec3( 1.50, 1.42, 1.32 ), age );
-        tar *= 1.0 - 0.30 * w0.r; tar *= 1.0 - 0.42 * w0.g * mix( 0.5, 1.0, w1.b ); tar *= 1.0 - 0.13 * track; tar *= 1.0 - 0.30 * oil;
+        tar *= 1.0 - 0.2 * w0.r; tar *= 1.0 - 0.26 * w0.g * mix( 0.5, 1.0, w1.b ); tar *= 1.0 - 0.13 * track; tar *= 1.0 - 0.30 * oil;
         tar = mix( tar, vec3( 0.150, 0.118, 0.088 ) * ( 0.7 + a * 2.0 ), clamp( dust * 0.62 + ( 1.0 - route ) * 0.10 * age, 0.0, 0.8 ) ); } // in the city the pale colour below takes its place
         // Saddar to Faizabad as in the ride film of November 2026: old asphalt bleached to a pale grey, tyre-dark tracks,
         // dark patches, sand along the kerbs. Only colour changes here: the shine stays. At night the road stays darker,
@@ -163,23 +167,23 @@ export async function groundMaterials(ctx) {
         if ( city > 0.0 ) {
           float grain = dot( a, vec3( 8.0 ) );
           vec3 pale = mix( vec3( 0.093, 0.095, 0.098 ), vec3( 0.143, 0.142, 0.139 ), age ) * mix( 1.0, grain, 0.62 );
-          pale *= ( 1.0 - 0.36 * w0.r ) * ( 1.0 - 0.34 * w0.g * smoothstep( 0.35, 0.75, w1.b ) ) * ( 1.0 - 0.24 * track ) * ( 1.0 - 0.24 * oil );
+          pale *= ( 1.0 - 0.19 * w0.r ) * ( 1.0 - 0.20 * w0.g * smoothstep( 0.24, 0.86, w1.b ) ) * ( 1.0 - 0.24 * track ) * ( 1.0 - 0.16 * oil );
           float side = hw - abs( lat ), drift = 0.55 * w0.b + 0.45 * w1.b + wavy;
           sand = smoothstep( 0.45 + 2.9 * drift, 0.0, side ) * smoothstep( 0.05, 0.42, drift ) * mix( 1.0, 0.8, route );
-          pale = mix( pale, vec3( 0.245, 0.198, 0.145 ) * ( 0.62 + 0.38 * grain ), sand * 0.86 );
+          pale = mix( pale, vec3( 0.19, 0.164, 0.133 ) * ( 0.62 + 0.38 * grain ), sand * 0.72 );
           // side roads are dustier than the main road, and end in dust instead of a straight cut
-          float dim = 0.62; if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.30, 0.25, 0.19 ), vec3( 0.205, 0.205, 0.195 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); dim = mix( 1.0, 0.78, e ); }
+          float dim = 0.62; if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.205, 0.178, 0.148 ), vec3( 0.16, 0.155, 0.145 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); dim = mix( 1.0, 0.78, e ); }
           // Use one patch of worn tar across each street mouth. The wear map
           // moves the dusty edge and leaves uneven streaks between tyre tracks.
           float across = route > 0.5 ? side : vInfo.x * 8.0;
           float mouth = route > 0.5 ? ( lat < 0.0 ? vInfo.x : vInfo.y )
             : float( vType > 2.5 && abs( vInfo.y - 0.5 ) < 0.01 );
           if ( mouth > 0.0 && across < 6.0 ) {
-            float worn = smoothstep( 0.18, 0.79, drift + 0.26 * ( w0.g - w0.r ) );
+            float worn = smoothstep( 0.08, 0.93, drift + 0.26 * ( w0.g - w0.r ) );
             float reach = mix( 4.35, 1.08, route ) + 1.4 * ( drift - 0.5 );
             float fade = mouth * ( 1.0 - smoothstep( 0.15, reach, across ) );
-            vec3 lip = mix( vec3( 0.104, 0.104, 0.102 ) * ( 1.0 - 0.32 * w0.r ),
-              vec3( 0.221, 0.181, 0.139 ), worn ) * ( 0.58 + 0.42 * grain );
+            vec3 lip = mix( vec3( 0.109, 0.109, 0.106 ) * ( 1.0 - 0.17 * w0.r ),
+              vec3( 0.17, 0.15, 0.127 ), worn ) * ( 0.58 + 0.42 * grain );
             pale = mix( pale, lip, fade );
             dim = mix( dim, 0.66, fade );
             sand = mix( sand, worn, fade );
@@ -247,7 +251,7 @@ export async function groundMaterials(ctx) {
       vec3 cityDust( vec3 ca ) {
         // Pale dust on the city verge. Keep the grain and the normal map.
         float grain = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
-        return vec3( 0.89, 0.935, 0.93 ) * ( 1.02 * grain + 0.10 );
+        return vec3( 0.89, 0.935, 0.93 ) * ( 0.85 * grain + 0.082 );
       }
       const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 ); ${tiles ? TILES : ''}`)
       .replace('#include <map_fragment>', /* glsl */`
@@ -266,9 +270,9 @@ export async function groundMaterials(ctx) {
         if ( urban && la == 1 ) {
           float earth = smoothstep( 0.62, 0.91, w1.b * 0.8 + w0.b * 0.28 );
           float grey = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
-          float stain = 0.75 * smoothstep( 0.16, 0.82, w0.r ); // patches only: bricks do not crack in long curls
+          float stain = 0.42 * smoothstep( 0.10, 0.91, w0.r ); // patches only: bricks do not crack in long curls
           // sand fills the joints first, then the low bricks: its edge follows the bricks, and some still show in the middle
-          vec3 dust = vec3( 0.32, 0.253, 0.19 ) * ( 0.67 + 0.44*w0.b ) * ( 0.80 + 1.2 * grey );
+          vec3 dust = vec3( 0.23, 0.20, 0.17 ) * ( 0.67 + 0.44*w0.b ) * ( 0.80 + 1.2 * grey );
           earth = 0.92 * smoothstep( -0.06, 0.16, earth * 0.92 - 0.22 - 1.5 * grey );
           ca = mix( vec3( 1.03, 1.05, 1.06 ) * ( grey * 0.91 + 0.10 ), dust, earth );
           ca *= 1.0 - 0.47 * stain;

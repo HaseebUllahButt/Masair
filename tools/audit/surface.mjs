@@ -1,4 +1,5 @@
 // node tools/audit/surface.mjs > misses.tsv
+// node tools/audit/surface.mjs --wide > roadside.tsv  (both verges and eye-level gaps)
 // Road and land share one indexed mesh at all viewing distances (chunks.js).
 // Check the final triangles after clipping and rounding to local float positions.
 import {readFileSync} from 'node:fs'
@@ -22,6 +23,12 @@ for(const {P,id} of lines)for(let s=0;s<=P.length;s+=.5){
   if(!groups.has(key))groups.set(key,[])
   groups.get(key).push({id,s,p})
 }
+if(process.argv.includes("--wide")){
+  const {wide}=await import("./wide.mjs")
+  wide({groups,chunks,net,route,load})
+}else checkLanes()
+
+function checkLanes(){
 const cells=new Map(),cell=(x,z)=>x*65536+z
 // Discard triangles outside the strip before storing them.
 for(const rows of groups.values())for(const {p} of rows){
@@ -100,3 +107,4 @@ for(const rows of groups.values())for(const {id,s,p} of rows){
 }
 console.error(samples,'points,',misses,'misses')
 process.exitCode=misses?1:0
+}

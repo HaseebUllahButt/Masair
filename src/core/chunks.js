@@ -1,3 +1,4 @@
+import { groundIds } from './ground/coverage.js';
 import { stream, fixedBounds } from './stream.js';
 import { shareMaps } from './maps.js';
 import { startWorker } from './start-worker.js';
@@ -8,7 +9,7 @@ import { groundMaterials, groundMesh } from '../look/ground.js';
 
 export async function createGround(ctx) {
   const worker = startWorker(() => new Worker(new URL('./ground/worker.js', import.meta.url), { type: 'module' }), shareMaps); // it begins at once and does not wait for the page
-  const index = await ctx.loadMap('index'), mats = await groundMaterials(ctx), S = index.chunkSize ?? 256, ids = new Set(index.chunks);
+  const index = await ctx.loadMap('index'), mats = await groundMaterials(ctx), S = index.chunkSize ?? 256, ids = groundIds(index,(await ctx.loadMap('route')).lines);
   const live = new Map(), queue = [], group = new THREE.Group(); group.name = 'ground'; ctx.scene.add(group); still(group);
   const listeners = { add: [], drop: [] }, feed = stream(ctx); let busy = 0, pending = null;
   worker.onmessage = ({ data }) => {
@@ -26,26 +27,35 @@ export async function createGround(ctx) {
     return tile;
   }
   for (const id of ids) cell(id);
-  let lastX, lastZ, lastView, next = 0;
+  let lastX, lastZ, lastView, next = 0, aheadX = 0, aheadZ = 0;
   /** early: only asks the worker for the pieces; they are taken up later */
   function update(pos, view = ctx.quality.view, burst = false, early = false) {
     if (lastView !== view || (pos.x-lastX)**2 + (pos.z-lastZ)**2 >= 64) {
+      // Read the next two rows in the direction of travel. Keep the
+      // normal radius all round the bike for mirrors, reversals and turns.
+      const dx = pos.x-lastX, dz = pos.z-lastZ, step = Math.hypot(dx,dz);
+      if (burst || !(step < 64)) aheadX = aheadZ = 0;
+      else if (step >= 8) {
+        const extra = Math.max(0, 980-view);
+        aheadX = dx*extra/step; aheadZ = dz*extra/step;
+      }
       lastX = pos.x; lastZ = pos.z; lastView = view; next = 0;
-      const cx = Math.floor(pos.x / S), cz = Math.floor(pos.z / S), R = Math.ceil(view / S);
+      const cx = Math.floor(pos.x / S), cz = Math.floor(pos.z / S), R = Math.ceil((view + Math.max(Math.abs(aheadX), Math.abs(aheadZ))) / S + .1);
       const limit = (view + .6 * S)**2, keep = (view + .6 * S + 220)**2;
+      const ahead = (t,r) => (t.x-pos.x-aheadX)**2 + (t.z-pos.z-aheadZ)**2 < r;
       let n = 0;
       for (let i = cx - R; i <= cx + R; i++) for (let j = cz - R; j <= cz + R; j++) {
         const t = grid.get(i * 65536 + j) ?? (!ids.size && cell(i + '_' + j));
         if (!t) continue;
         t.d = (t.x - pos.x)**2 + (t.z - pos.z)**2;
-        if (t.d >= limit) continue;
+        if (t.d >= limit && !ahead(t,limit)) continue;
         let k = n++;
         while (k && wanted[k-1].d > t.d) { wanted[k] = wanted[k-1]; k--; }
         wanted[k] = t;
       }
       wanted.length = n;
       for (const c of live.values()) {
-        if (!c.done || (c.tile.x-pos.x)**2 + (c.tile.z-pos.z)**2 <= keep) continue;
+        if (!c.done || (c.tile.x-pos.x)**2 + (c.tile.z-pos.z)**2 <= keep || ahead(c.tile,keep)) continue;
         live.delete(c.id);
         for (const f of listeners.drop) f(c);
         if (c.group) { c.group.removeFromParent(); for (const m of c.group.children) feed.drop(m.geometry); }
@@ -57,6 +67,11 @@ export async function createGround(ctx) {
       live.set(id, {id, tile, done:false}); busy++; worker.postMessage([id, !begun && ctx.keepFirst]);
     }
     if (early) return false; let added = false;
+    // Upload nearby pieces first. If a piece is about to enter the
+    // 250 m view, finish its upload in this frame, including the walls.
+    const distance = d => live.get(d.id)?.tile.d ?? Infinity;
+    const urgent = d => distance(d) < (300 + S * .71) ** 2;
+    if (queue.length > 1) queue.sort((a,b) => distance(a) - distance(b));
     while (pending || queue.length) {
       if (!pending) {
         const d = queue.shift(), c = live.get(d.id);
@@ -80,13 +95,13 @@ export async function createGround(ctx) {
       const { c, g, d, upload } = pending;
       // Publish road, walls and collision geometry together. During a
       // start or teleport, let the normal renderer send the initial view.
-      for (const m of g.children) if (!feed.send(m.geometry, burst || !upload, true)) return true;
+      for (const m of g.children) if (!feed.send(m.geometry, burst || !upload || urgent(d) || queue.length && urgent(queue[0]), true)) return true;
       group.add(g);
       Object.assign(c, { group: g, done: true, slots: d.slots, hasRoute: d.hasRoute });
       for (const f of listeners.add) f(c);
       pending = null;
       added = true;
-      if (!burst) break;
+      if (!burst && !(queue.length && urgent(queue[0]))) break;
     }
     return added;
   }
