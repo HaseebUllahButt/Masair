@@ -54,7 +54,7 @@ export class Drivers {
   /** metres to the next vehicle at an edge: short inside a group, long after it */
   gapFor(e) { const L = LEVELS[this.level]; if (!(e.left > 0)) { e.left = Math.round(this.between(L.group)); return (e.gap = this.between(L.gap) / this.thin); } e.left--; return (e.gap = this.between(L.head)); }
   flow() {
-    if (this.staged) return; const first = this.fresh !== false; this.fresh = false;
+    if (this.staged || !this.kinds.length) return; const first = this.fresh !== false; this.fresh = false;
     for (const road of [0, 1]) {
       const m = this.me[road], L = this.lists[road], own = road === this.main, lo = m.s - (own ? BEHIND : AHEAD), hi = m.s + (own ? AHEAD : BEHIND), E = this.edge[road], [first0, last0] = this.lim[road]; E.a ??= {}; E.b ??= {};
       for (let i = L.length - 1; i >= 0; i--) { const c = L[i]; if (c.s < lo - 45 || c.s > hi + 45 || c.s > last0 + 2 || c.s < first0 - 3) this.remove(c); }
