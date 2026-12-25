@@ -69,11 +69,13 @@ Origin 33.6000, 73.0650. The list with sizes is in `src/landmarks/saddar/`. City
 6. **The painted wall** of the Defence building.
 7. **The bare concrete building** with slanting fins, just before Marrir Chowk.
 
-Colours, read from pictures: paving `b3aa9c`, red strips `ae7a6a`, office red `cf1f2c`, salmon `cb7a5e`, lamp posts copper `8a5638`, cabin walls `f0eee8`.
+Colours, read from pictures: paving `aaa296`, red strips `a4776a`, office red `cf1f2c`, salmon `cb7a5e`, lamp posts copper `8a5638`, cabin walls `f0eee8`.
 
 ## The stop
 
-A brown board stands at north 240. Slow below 5 m/s on the far left at north 299 to 333 and let go of the throttle. The bike rolls through the open gate and stands 27 m inside. The view settles on the street in about four seconds. Any key or touch rides on. Code: `stop.js`. Numbers: `STOP`.
+A brown board stands at north 240. Slow below 5 m/s on the far left at north 299 to 333 and let go of the throttle. The bike rolls through the open gate and stands 27 m inside. The view settles on the street in about four seconds. Any key or touch rides on. Code: `stop.js`. Numbers: `STOP`. Test: `pq pic node src/landmarks/saddar/dev/visit.mjs --part=in` and `--part=rest`, also with `--time=night`.
+
+The paving is dull paving stone in blocks of about 20 cm. Do not use the wall tile (`L.TILE`) on the ground: it is glossy and shimmers in moonlight.
 
 ## Guessed or changed
 
@@ -84,5 +86,5 @@ A brown board stands at north 240. Slow below 5 m/s on the far left at north 299
 - One gate leaf is always open, so that the bike can roll in. In reality the gate stops vehicles.
 - The poster shows the railway station, drawn by us in flat shapes. The real poster changes often.
 - The west stair of Saddar station moved from north 315 to 347. It stood across the mouth of Bank Road.
-- Thick green behind a wall is one hedge model, not single trees.
+- The green behind the walls is street trees in rows, thinner than in the film. More crowns do not fit without touching.
 - Trees stand where a crown has room. Kind and size are our choice.
