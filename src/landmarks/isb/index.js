@@ -3,4 +3,5 @@ import signs from './signs.js';
 import bridge from './bridge.js';
 import halls from './halls.js';
 import chowk from './chowk.js';
-export default [...signs, bridge, ...halls, ...chowk];
+import park from './park.js';
+export default [...signs, bridge, ...halls, ...chowk, ...park];

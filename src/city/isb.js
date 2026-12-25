@@ -3,6 +3,7 @@
 // All distances along the road are north metres, also for the lanes to Pindi. Called by layout.js, drawn by roadside.js.
 import { rect } from './claims.js';
 import { dice, Frame, L } from './mesh.js';
+import { TREE } from './sizes.js';
 import { wire } from './props.js';
 
 /** north of this line lies Islamabad: grass and trees, no poles with many wires */
@@ -16,7 +17,7 @@ const BELTS = [
   ['L', 9450, 9700, 5, 42, .32], ['L', 9700, 9960, 14, 40, .42], ['L', 9960, 10600, 62, 100, .8], ['L', 10600, 11060, 4, 60, .85], ['L', 11060, 11480, 7, 70, .5], ['L', 11480, 11700, 6, 60, .7], ['L', 11700, 12060, 48, 80, .6], ['L', 12060, 12480, 7, 60, .35],
   ['R', 9450, 10180, 7, 34, .32], ['R', 10180, 10620, 12, 70, .35], ['R', 10620, 11620, 5, 62, .6], ['R', 11620, 11900, 9, 62, .55], ['R', 11900, 12480, 56, 100, .6],
   // from Rawal Chowk: the hotels, the golf club, the Islamabad Club; on the right Ankara Park and the bank of the lake
-  ['L', 12480, 12600, 30, 80, .3], ['L', 12600, 12680, 22, 36, .5], ['L', 12680, 12745, 13, 60, .8], ['L', 12745, 12860, 22, 60, .6], ['L', 12860, 12965, 5, 60, .85], ['L', 12965, 13140, 12, 66, .72], ['L', 13140, 13780, 8, 60, .9], ['L', 13780, 14130, 11, 70, .4], ['L', 14130, 14560, 9, 70, .7], ['L', 14560, 14750, 4.5, 48, .95],
+  ['L', 12480, 12600, 30, 80, .3], ['L', 12600, 12680, 22, 36, .5], ['L', 12680, 12745, 13, 60, .8], ['L', 12745, 12860, 26, 60, .45], ['L', 12860, 12965, 26, 60, .4], ['L', 12965, 13140, 26, 66, .42], ['L', 13140, 13780, 8, 60, .9], ['L', 13780, 14130, 11, 70, .4], ['L', 14130, 14560, 9, 70, .7], ['L', 14560, 14750, 4.5, 48, .95],
   ['R', 12480, 12700, 40, 90, .5], ['R', 12700, 12780, 9, 66, .7], ['R', 12780, 13400, 7, 60, .68], ['R', 13400, 13680, 14, 60, .5], ['R', 13680, 13880, 40, 74, .7], ['R', 13880, 14180, 13, 66, .85], ['R', 14180, 14480, 24, 70, .55], ['R', 14480, 14750, 26, 80, .45],
 ];
 /** young trees in rows on the grass, and clipped round ones before the wedding halls: side, from, to, metres from the kerb, step, size */
@@ -24,11 +25,13 @@ const BELTS = [
 const WOODS = [
   ['L', 9450, 9700, 30, 92, .6, 6], ['L', 9700, 9960, 24, 92, .7, 7], ['L', 9960, 10600, 64, 104, .9, 7.5], ['L', 10600, 11060, 7, 74, .62, 4.2], ['L', 11060, 11480, 34, 96, .7, 7], ['L', 11480, 11700, 26, 90, .7, 6.5], ['L', 11700, 12060, 62, 100, .7, 7], ['L', 12060, 12480, 60, 100, .7, 7],
   ['R', 9450, 10180, 22, 92, .62, 6], ['R', 10180, 10620, 40, 96, .7, 6], ['R', 10620, 11620, 16, 88, .66, 5.5], ['R', 11620, 11900, 14, 84, .8, 6], ['R', 11900, 12480, 70, 112, .8, 7],
-  ['L', 13170, 13790, 6.6, 13, 1.1, 1.9], // scrub right behind the wire
-  ['L', 12480, 12600, 60, 100, .5, 6], ['L', 12900, 13140, 40, 92, .7, 6], ['L', 13140, 13780, 17, 84, .85, 5.5], ['L', 13780, 14130, 40, 100, .5, 6], ['L', 14130, 14330, 12, 90, .7, 6], ['L', 14430, 14560, 62, 100, .6, 6], ['L', 14560, 14750, 40, 92, .7, 6.5],
+  ['L', 13170, 13790, 6.6, 13, 1.1, .95], // low bushes right behind the wire
+  ['L', 12480, 12600, 60, 100, .5, 6], ['L', 12900, 13140, 40, 92, .7, 6], ['L', 13140, 13780, 27, 84, .85, 5.5], ['L', 13780, 14130, 40, 100, .5, 6], ['L', 14130, 14330, 12, 90, .7, 6], ['L', 14430, 14560, 62, 100, .6, 6], ['L', 14560, 14750, 40, 92, .7, 6.5],
   ['R', 12480, 12780, 70, 112, .7, 6], ['R', 12780, 13400, 60, 104, .75, 7], ['R', 13400, 13680, 9, 70, .5, 3.2], ['R', 13880, 14180, 34, 90, .8, 6.5], ['R', 14180, 14480, 28, 84, .7, 5], ['R', 14480, 14750, 60, 104, .6, 6],
 ];
 const ROWS = [['L', 9985, 10560, 9, 11, .5], ['L', 9992, 10560, 17, 11, .46], ['L', 11720, 12050, 6.5, 15, .52], ['R', 10190, 10600, 7.5, 14, .5], ['L', 12672, 12752, 3.2, 5.2, .4, 1], ['L', 12676, 12750, 7.6, 6.4, .5, 1], ['L', 12750, 12860, 7, 11, .55], ['L', 13005, 13130, 7, 14, .6]];
+/** loose groups of 3 to 5 big trees whose crowns touch, the first ones close to the pavement: side, from, to, metres from the kerb to the leaves */
+const GROVES = [['L', 12700, 13150, .3], ['L', 12706, 13150, 12.5]];
 /** what lines the road: side, from, to, metres from the kerb, kind, height. Read from the pictures, ends good to about 20 m */
 const FENCES = [
   ['L', 9800, 9898, 4.6, 'screen', 2.4], ['L', 9902, 9925, 4.4, 'agave', .9], ['L', 9962, 9990, 4.4, 'agave', .9], // the traffic police behind black cloth, agaves before it
@@ -42,14 +45,14 @@ const FENCES = [
 ];
 /** graves in rows: side, from, to, first and last metre from the kerb */
 const GRAVE_ROWS = [['L', 10130, 10470, 24, 56]];
-/** groups of bamboo: north metre, metres from the kerb on the left, half width, height */
-const BAMBOO = [[13762, 8.4, 2.9, 7.6], [13771, 10, 2.5, 6.8], [13560, 10, 2.6, 7]];
 /** a bed of marigolds in the middle strip: from, to */
 const BEDS = [[10385, 10490]];
 /** the middle strip: from, to, how many of the places every 13 m have a round dark tree, and how many of those between have a bush */
 const STRIP = [[9450, 9640, .35, .8], [9640, 10060, .95, .3], [10060, 10600, .12, .5], [10600, 10880, .45, .9], [10880, 11300, .9, .3], [11300, 11480, .7, .3], [11480, 12070, .95, .25], [12070, 12260, 0, 1],
-  [12740, 12905, 0, 1, 2.3, 1], [12905, 13120, .25, .7], [13120, 13400, .85, .4], [13400, 13680, .15, 1, 1.8], [13680, 13900, .9, .5], [13900, 14200, .05, .15], [14200, 14470, .9, .3],
+  [12740, 12905, 0, 1, 2.3, 1], [12905, 13120, .25, .7], [13120, 13400, .85, .4], [13400, 13680, .15, 1, 1.3], [13680, 13900, .9, .5], [13900, 14200, .05, .15], [14200, 14470, .9, .3],
   [14750, 16300, .5, .5]];
+/** small things on the middle strip, seen in the pictures: kind, north metre, height. The cages guard young trees */
+const THINGS = [['solar', 12998, 4.4], ['camera', 13030, 6.6], ['camera', 13062, 6.6], ...[12768, 12846, 12872, 12960, 13018, 13092, 13154, 13236, 13322, 13446, 13530, 14010, 14100, 14655].map(s => ['cage', s, 1.5])];
 /** the wide middle strip before Club Road: from, to, metres from the kerb of the lanes to the lake, step, size, kind (3 = tall and narrow) */
 const WIDE = [[14440, 14625, 5.6, 8, .4, 3], [14446, 14600, 15, 13, .55, 1], [14636, 14650, 9, 30, 1.15, 0], [14655, 14740, 7, 17, .6, 5]];
 /** steel power towers of the map, the middle of each, in game metres. Two lines of 220 kV. Heights are read from pictures */
@@ -74,22 +77,22 @@ export function planGreen({ route, sides, claims, cell, land, tree, net, here })
   function next(T, i) { const [x, z] = T[i + 1], a = T[i], b = T[Math.min(T.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x, z, y: land(x, z), rx: -(b[1] - a[1]) / l, rz: (b[0] - a[0]) / l }; }
 
   const woods = []; // simple crowns and bushes: given to sides.js, which leaves out what nobody can see
+  for (const [kind, s, h] of THINGS) { const p = N.at(s, {}), a = spotR(p); if (!a?.e || a.e < 2.4 || !here(p.x, p.z)) continue; const u = p.w / 2 + Math.min(a.e / 2, 3.2), x = p.x + p.rx * u, z = p.z + p.rz * u, y = land(x, z), own = kind + s, w = kind === 'solar' ? 1 : .5; if (claims.take(rect(x, z, p.rx, p.rz, -w, w, -w, w), y - .5, y + h, 'back', own)) woods.push([x, z, { own, k: 'q', kind, x, y, z, dy: 0, rx: p.rx, rz: p.rz, w: 1, h, i: 0 }]); }
   // ---- the middle strip: round trees with a clear trunk, bushes between them, never beside a lamp
-  for (const [from, to, trees, bushes, tall = 1.5, tiers = 0] of STRIP) for (let k = Math.ceil(from / 40) * 3; k / 3 * 40 < to; k++) for (const half of [0, 1]) {
+  for (const [from, to, trees, bushes, tall = 1.2, tiers = 0] of STRIP) for (let k = Math.ceil(from / 40) * 3; k / 3 * 40 < to; k++) for (const half of [0, 1]) {
     const s = Math.floor(k / 3) * 40 + [4, 14, 34][k % 3] + half * 5, R = dice('strip' + s); if (s < from || s > to || !R.is(half ? bushes : trees)) continue; const p = N.at(s, {}), a = spotR(p), gap = a && a.e; if (!gap || gap < 2.4 || gap > 14 || !here(p.x, p.z)) continue;
     const x = p.x + p.rx * (p.w / 2 + gap / 2), z = p.z + p.rz * (p.w / 2 + gap / 2); if (!half) { tree(5, x, z, Math.min(.95, (gap / 2 - .12) / 4.3) * R.in(.93, 1), 'strip' + s, true, 'strip'); continue; }
-    const h = tall * R.in(.6, 1), r = h * R.in(.45, .56), y = land(x, z), g = r * 1.22, poly = rect(x, z, 1, 0, -g, g, -g, g); if (claims.take(poly, y - .5, y + h + .3, 'back', 'strip' + s)) woods.push([x, z, { own: 'strip' + s, k: 'j', x, y, z, r, h, tiers }]);
+    const h = tall * R.in(.6, 1), r = h * (tiers ? R.in(.45, .56) : R.in(.6, .78)), y = land(x, z), g = r * 1.22, poly = rect(x, z, 1, 0, -g, g, -g, g); if (claims.take(poly, y - .5, y + h + .3, 'back', 'strip' + s)) woods.push([x, z, { own: 'strip' + s, k: 'j', x, y, z, r, h, tiers }]);
   }
   function spotR(p) { const x = p.x + p.rx * (p.w / 2 + .1), z = p.z + p.rz * (p.w / 2 + .1), n = route.south.nearest(x, z), q = route.south.at(n.s, {}); return Math.abs(q.y - p.y) < 1 ? { e: n.d - q.w / 2 + .1 } : null; }
 
   for (const [from, to, o, step, size, kind] of WIDE) for (let s = from; s < to; s += step) { const R = dice(`wide${o}_${s}`), p = N.at(s, {}), k = p.w / 2 + o + R.in(-.3, .3), x = p.x + p.rx * k, z = p.z + p.rz * k; if (here(p.x, p.z) && R.is(.92)) tree(kind, x, z, size * R.in(.85, 1.15), `wide${o}_${s}`, true); if (!here(p.x, p.z) || !R.is(.6)) continue;
-    const u = k + 3.2, bx = p.x + p.rx * u + p.rz * 2, bz = p.z + p.rz * u - p.rx * 2, h = R.in(.8, 1.5), r = h * .5, y = land(bx, bz), g = r * 1.22; if ((net.near(bx, bz)?.e ?? 99) > g * 1.42 + .8 && claims.take(rect(bx, bz, 1, 0, -g, g, -g, g), y - .5, y + h + .3, 'back', `wide${o}_${s}`)) woods.push([bx, bz, { own: `wide${o}_${s}`, k: 'j', x: bx, y, z: bz, r, h }]); }
-
-  for (const [s, o, r, h] of BAMBOO) { const q = spotAt(N, s, o), y = land(q.x, q.z), g = r * 1.22, own = 'bamboo' + s; if (here(q.x, q.z) && claims.take(rect(q.x, q.z, 1, 0, -g, g, -g, g), y - .5, y + h + .3, 'back', own)) woods.push([q.x, q.z, { own, k: 'j', x: q.x, y, z: q.z, r, h, bamboo: 1 }]); }
+    const u = k + 3.2, bx = p.x + p.rx * u + p.rz * 2, bz = p.z + p.rz * u - p.rx * 2, h = R.in(.7, 1.2), r = h * .7, y = land(bx, bz), g = r * 1.22; if ((net.near(bx, bz)?.e ?? 99) > g * 1.42 + .8 && claims.take(rect(bx, bz, 1, 0, -g, g, -g, g), y - .5, y + h + .3, 'back', `wide${o}_${s}`)) woods.push([bx, bz, { own: `wide${o}_${s}`, k: 'j', x: bx, y, z: bz, r, h }]); }
 
   // ---- the trees beside the road
   const wave = (s, o) => Math.sin(s * .071 + o * .05) + Math.sin(s * .031 - o * .09 + 2) + .6 * Math.sin(s * .19 + o * .13);
   for (const { Q, on } of sides.slice(0, 2)) { const side = Q === N ? 'L' : 'R', metre = s => { if (side === 'L') return s; const p = Q.at(s, {}); return N.nearest(p.x, p.z).s; };
+    for (const [d, from, to, o] of GROVES) if (d === side) for (let g = 0, s = from; s < to; g++) { const own = `grove${o}_${g}`, R = dice(own), n = 3 + R() * 3 | 0; let last = 0; for (let i = 0; i < n; i++) { const kind = [0, 5, 0, 1, 5][(i + g) % 5], size = R.in(.92, 1.14), r = TREE[kind][1] * size * 1.09; s += i ? (last + r) * .66 : r; last = r; const q = spotAt(Q, s, o + r + (i % 2 ? R.in(1.6, 3.4) : R.in(0, .5))); if (on(s)) tree(kind, q.x, q.z, size, `rowL_${own}_${i}`, false, own); } s += last + (o < 5 ? R.in(1.5, 6) : R.in(8, 15)); }
     for (let s = 6; s < Q.length - 6; s += 6.5) { if (!on(s)) continue; const p0 = Q.at(s, {}); if (p0.z > GREEN_Z) continue; const n = metre(s); if (n > PLANTED) continue;
       const b = BELTS.find(b => b[0] === side && n >= b[1] && n < b[2]); if (b) for (let o = b[3], row = 0; o < b[4]; o += 7.5 + row * .5, row++) { const R = dice(`green${side}${Math.round(s)}_${row}`), v = wave(s, o); if (!R.is(Math.min(1, b[5] * (1.15 + v * .5)))) continue; const q = spotAt(Q, s + R.in(-2.6, 2.6), o + R.in(-.5, 3.4)); tree(R.of(ROUND), q.x, q.z, R.in(.78, 1.25), `green${side}${Math.round(s)}_${row}`); } }
     for (const [d, from, to, o, step, size, kind] of ROWS) if (d === side) for (let s = 6; s < Q.length - 6; s += step) { if (!on(s) || Q.at(s, {}).z > GREEN_Z) continue; const n = metre(s); if (n < from || n > to) continue; const R = dice(`row${side}${o}_${Math.round(s)}`), q = spotAt(Q, s, o + R.in(-.4, .4)); if (R.is(.86)) tree(kind ?? R.of([1, 5, 0]), q.x, q.z, size * R.in(.85, 1.15), `row${side}${o}_${Math.round(s)}`); }
@@ -97,7 +100,7 @@ export function planGreen({ route, sides, claims, cell, land, tree, net, here })
   // ---- the woods behind
   for (const { Q, on } of sides.slice(0, 2)) { const side = Q === N ? 'L' : 'R';
     for (let s = 8; s < Q.length - 8; s += 5.2) { if (!on(s)) continue; const p0 = Q.at(s, {}); if (p0.z > GREEN_Z) continue; const n = side === 'L' ? s : N.nearest(p0.x, p0.z).s; if (n > PLANTED) continue; for (const b of WOODS) { if (b[0] !== side || n < b[1] || n >= b[2]) continue;
-      for (let o = b[3], row = 0; o < b[4]; o += 5.6, row++) { const own = 'wood' + side, R = dice(`${own}${Math.round(s)}_${row}`); if (!R.is(b[5] * (1.05 + .5 * wave(s, o)))) continue; const q = spotAt(Q, s + R.in(-2.4, 2.4), o + R.in(-2, 2)), h = b[6] * R.in(.7, 1.3), r = b[6] < 3 ? h * R.in(.5, .68) : Math.min(5.2, Math.max(2.2, h * R.in(.55, .8))), k = r * 1.22, y = land(q.x, q.z), poly = rect(q.x, q.z, 1, 0, -k, k, -k, k);
+      for (let o = b[3], row = 0; o < b[4]; o += 5.6, row++) { const own = 'wood' + side, R = dice(`${own}${Math.round(s)}_${row}`); if (!R.is(b[5] * (1.05 + .5 * wave(s, o)))) continue; const q = spotAt(Q, s + R.in(-2.4, 2.4), o + R.in(-2, 2)), h = b[6] * R.in(.7, 1.3), r = b[6] < 3 ? h * R.in(.7, .95) : Math.min(5.2, Math.max(2.2, h * R.in(.55, .8))), k = r * 1.22, y = land(q.x, q.z), poly = rect(q.x, q.z, 1, 0, -k, k, -k, k);
         if (!here(q.x, q.z) || (net.near(q.x, q.z)?.e ?? 99) < k * 1.42 + 1 || claims.hit(poly, y - .5, y + h + .3, c => c.own === own)) continue; claims.add(poly, y - .5, y + h + .3, 'back', own); woods.push([q.x, q.z, { own, k: b[6] < 3 ? 'j' : 'c', x: q.x, y, z: q.z, r, h, close2: o < 24, back2: o > 60 }]); } } } }
   // ---- fences, hedges and screens beside the road, in pieces that follow the ground; graves; marigolds
   const along = (side, from, to, step, fn) => { const south = side === 'R' || side === 'W', Q = south ? route.south : N, a = !south ? [from, to] : [to, from].map(m => { const p = N.at(m, {}); return Q.nearest(p.x, p.z).s; }); for (let s = a[0], i = 0; s + step <= a[1]; s += step, i++) { const p = Q.at(s, {}); if (here(p.x, p.z)) fn(Q, s, i); } };
@@ -106,12 +109,16 @@ export function planGreen({ route, sides, claims, cell, land, tree, net, here })
     if (Math.abs(ya - yb) > 1.2 || [0, .5, 1].some(t => (net.near(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)?.e ?? 99) < 1) || claims.hit(poly, y - .4, y + h + .4, c => c.own === own)) return;
     claims.add(poly, y - .6, Math.max(ya, yb) + h + .3, 'back', own); woods.push([a.x + rx * l / 2, a.z + rz * l / 2, { own, k: 'q', kind, x: a.x, y: ya, z: a.z, dy: yb - ya, rx, rz, w: l, h, i }]); });
   for (const [side, from, to, o0, o1] of GRAVE_ROWS) along(side, from, to, 4.6, (Q, s) => { for (let o = o0; o < o1; o += 3.1) { const R = dice(`grave${Math.round(s)}_${o}`), q = spotAt(Q, s + R.in(-.7, .7), o + R.in(-.4, .4)), y = land(q.x, q.z), own = `grave${q.x.toFixed(1)}_${q.z.toFixed(1)}`; if (R.is(.42) && (net.near(q.x, q.z)?.e ?? 99) > 2.5 && claims.take(rect(q.x, q.z, 1, 0, -1.15, 1.15, -.55, .55), y - .3, y + 1.3, 'back', own)) woods.push([q.x, q.z, { own, k: 'e', x: q.x, y, z: q.z, h: 1 }]); } });
-  for (const [from, to] of BEDS) for (let s = from; s < to; s += 1.5) { const p = N.at(s, {}), a = spotR(p); if (!a?.e || a.e < 2.4 || !here(p.x, p.z)) continue; const x = p.x + p.rx * (p.w / 2 + a.e / 2), z = p.z + p.rz * (p.w / 2 + a.e / 2), y = land(x, z), own = 'bed' + from; if (claims.hit(rect(x, z, p.rx, p.rz, -.7, .7, -.8, .8), y - .2, y + .6, c => c.own === own)) continue; claims.add(rect(x, z, p.rx, p.rz, -.7, .7, -.8, .8), y - .2, y + .6, 'back', own); woods.push([x, z, { own, k: 'j', x, y, z, r: .7, h: .5, bloom: 1 }]); }
+  for (const [from, to] of BEDS) for (let s = from; s < to; s += 1.5) { const p = N.at(s, {}), a = spotR(p); if (!a?.e || a.e < 2.4 || !here(p.x, p.z)) continue; const x = p.x + p.rx * (p.w / 2 + a.e / 2), z = p.z + p.rz * (p.w / 2 + a.e / 2), y = land(x, z), own = 'bed' + from; if (claims.hit(rect(x, z, p.rx, p.rz, -.7, .7, -.8, .8), y - .2, y + .6, c => c.own === own)) continue; claims.add(rect(x, z, p.rx, p.rz, -.7, .7, -.8, .8), y - .2, y + .6, 'back', own); woods.push([x, z, { own, k: 'j', x, y, z, r: .6, h: .5, bloom: 1 }]); }
   // dark advert screens on the lamp posts of the middle strip
   for (let s = 12824; s < 13560; s += 40) { const p = N.at(s, {}), a = spotR(p); if (!a?.e || a.e > 14 || !here(p.x, p.z)) continue; const x = p.x + p.rx * (p.w / 2 + a.e / 2), z = p.z + p.rz * (p.w / 2 + a.e / 2), y = land(x, z), own = 'screen' + s; if (claims.take(rect(x, z, p.rx, p.rz, -.7, .7, -.5, .5), y + 3.6, y + 5.8, 'back', own)) woods.push([x, z, { own, k: 'q', kind: 'advert', x, y, z, dy: 0, rx: p.rx, rz: p.rz, w: 1, h: 5.7, i: 0 }]); }
   return woods;
 }
 const FENCE = {
+  // a panel that looks to the south on a post, with its box; a camera post; the iron cage round a young tree
+  solar(F, b, lod) { F.bar([0, -.3, 0], [0, 3.5, 0], .07, IRON); const P = [[-.9, 3.3, .6], [.9, 3.3, .6], [.9, 4.2, -.6], [-.9, 4.2, -.6]]; F.m.face(P.map(p => F.at(...p)), [[0, 0], [1, 0], [1, 1], [0, 1]], 0x1c2c4a, 1, L.METAL); F.m.face(P.slice().reverse().map(p => F.at(...p)), [[0, 0], [1, 0], [1, 1], [0, 1]], 0x8d9192, .7, L.METAL); if (!lod) F.box(-.24, .24, 1.3, 2.1, .06, .34, CEMENT, ''); },
+  camera(F, b, lod) { F.bar([0, -.3, 0], [0, 6.4, 0], .08, IRON); F.bar([0, 6.1, 0], [-.45, 6.3, 0], .04, IRON); F.bar([0, 6.1, 0], [.45, 6.3, 0], .04, IRON); if (lod) return; for (const u of [-.42, .42]) for (const d of [-.32, .02]) F.box(u - .07, u + .07, 6.32, 6.47, d, d + .3, { l: L.METAL, c: 0xe8eaea, g: 0 }, ''); F.box(-.2, .2, 1.4, 2, .08, .3, { l: L.METAL, c: 0xc9cccb, g: 0 }, ''); },
+  cage(F, b, lod, R) { const K = { l: L.METAL, c: 0x26282a, g: 0 }; for (const u of [-.38, .38]) for (const d of [-.38, .38]) F.bar([u, -.1, d], [u, 1.05, d], .018, K); if (!lod) for (const v of [.3, .65, 1.02]) for (const q of [-.38, .38]) { F.bar([-.38, v, q], [.38, v, q], .012, K); F.bar([q, v, -.38], [q, v, .38], .012, K); } const [x, y, z] = F.at(0, .45, 0); F.bar([0, -.1, 0], [0, .8, 0], .02, { l: L.WOOD, c: 0x6a5140, g: 0 }); shrub(F.m, { x, y, z, r: .3, h: R.in(.6, .95) }, 1); },
   // the high net of the golf course, on thin poles: only the lines that a rider can make out
   net(F, b, lod) { const N = { l: L.METAL, c: 0x9aa39d, g: 0 }; if (b.i % 2 === 0) F.box(-.05, .05, 0, b.h, -.05, .05, N, ''); for (const v of lod ? [b.h] : [b.h, b.h * .66, b.h * .33]) F.bar([0, v, 0], [b.w, v, 0], .012, N); },
   climber(F, b, lod, R) { for (const u of lod ? [2] : [1.2, 4.2]) { const h = b.h * R.in(.62, .96), w = u + R.in(-.4, .4), t = R.in(-.12, .12), [x, y, z] = F.at(w, -.05, 0); F.bar([w, -.1, 0], [w + t, h + .3, 0], .022, { l: L.WOOD, c: 0xa58a5c, g: 0 }); shrub(F.m, { x, y, z, r: R.in(.34, .46), h }, 1); } },
@@ -142,18 +149,18 @@ export function tower(mesh, w) {
   for (const [v, u] of ARMS) for (const s of [-1, 1]) wire(mesh, P(s * u, v - 1.9, 0), place(n, s * u * turn, v - 1.9, 0), sag, .024, LINE, 10); wire(mesh, P(0, HIGH, 0), place(n, 0, HIGH, 0), sag * .8, .016, LINE, 8);
 }
 
-/** a loose shrub of the middle strip: ragged leaves on thin stems that open upwards */
+/** a low round bush, half sunk in the grass: a soft dome with short leafy sprays on it, in the greens of the tree crowns */
+const BUSH = [[0x385c27, 0x92a84c], [0x3f6229, 0x9cae50], [0x345a2c, 0x839b4a]];
 export function shrub(mesh, b, lod) {
   if (b.tiers) return tiers(mesh, b, lod);
-  const R = dice('shrub' + b.x.toFixed(1) + b.z.toFixed(1)), n = (lod ? 13 : 30) * (b.bamboo ? 4 : b.h > 1.8 ? 2 : 1), [dark, pale] = b.bamboo ? [0x3a5a22, 0xa3b04a] : b.bloom ? [0x3f6a2c, 0xe08a1c] : R.of([[0x2c4420, 0x8a9a48], [0x33421f, 0x9c8f4a], [0x27401f, 0x6f8c40]]), mix = q => [16, 8, 0].reduce((c, s) => c | ((dark >> s & 255) * (1 - q) + (pale >> s & 255) * q | 0) << s, 0);
-  const put = (x, y, z, q, ao) => { const f = Math.hypot(x, z) / (b.r * 1.15); if (f > 1) { x /= f; z /= f; } const l = Math.hypot(x, b.h * .35, z) || 1; return mesh.v(b.x + x, b.y + Math.min(b.h, y), b.z + z, x / l, b.h * .35 / l + .3, z / l, x, y, mix(Math.min(1, Math.max(0, q))), ao, L.LEAF, 0, 0, 10); };
-  // a dark core that stands on the ground, then ragged leaves on it
-  const ring = (r, y, q, ao) => Array.from({ length: 6 }, (_, i) => { const a = i * 1.047 + y, k = r * R.in(.8, 1.1); return put(Math.cos(a) * k, y, Math.sin(a) * k, q, ao); }), big = b.h > 1.6, A = ring(b.r * (big ? .72 : .62), -.12, big ? .12 : 0, .4), B = ring(b.r * (big ? .5 : .8), b.h * (big ? .34 : .42), .16, .6), T = put(0, b.h * (big ? .6 : .78), 0, .35, .85); // a tall shrub has a small core, so its outline is leaves
-  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; mesh.tri(A[i], B[i], A[j]); mesh.tri(A[j], B[i], B[j]); mesh.tri(B[i], T, B[j]); }
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.4 + R.in(-.4, .4), up = R.in(b.h > 1.6 ? .02 : .1, 1), g = Math.sqrt(1 - up * up * .8), c = Math.cos(a), s = Math.sin(a), x = c * g * b.r * .62, z = s * g * b.r * .62, y = b.h * (big ? up * .7 : .16 + up * .52), l = b.bamboo ? R.in(.9, 1.5) : Math.min(R.in(.45, .7), b.h * R.in(.26, .4)), w = l * (b.bamboo ? .2 : R.in(.3, .45)), q = (b.bamboo ? .5 : .3) + up * .4 + R.in(-.15, .3);
-    const p = [put(x, y, z, q - .2, .6), put(x + c * g * l * .5 - s * w, y + l * .5, z + s * g * l * .5 + c * w, q, .85), put(x + c * g * l * .9, y + l * R.in(.5, 1), z + s * g * l * .9, q + .2, 1), put(x + c * g * l * .5 + s * w, y + l * .35, z + s * g * l * .5 - c * w, q, .85)];
-    mesh.quad(...p); mesh.quad(p[3], p[2], p[1], p[0]);
+  const R = dice('shrub' + b.x.toFixed(1) + b.z.toFixed(1)), [dark, pale] = b.bloom ? [0x3f6a2c, 0xe08a1c] : R.of(BUSH), mix = q => { q = Math.min(1, Math.max(0, q)); return [16, 8, 0].reduce((c, k) => c | ((dark >> k & 255) * (1 - q) + (pale >> k & 255) * q | 0) << k, 0); };
+  const k = lod ? 6 : 9, turn = R() * 6, lump = a => 1 + .13 * Math.sin(a * 2 + turn) + .08 * Math.sin(a * 3 - turn), v = (x, y, z, q, ao) => { const l = Math.hypot(x / b.r, .55 + y / b.h, z / b.r) || 1; return mesh.v(b.x + x, b.y + y, b.z + z, x / b.r / l, (.55 + y / b.h) / l, z / b.r / l, (x + z * .4) * .9, y * .9 + z * .3, mix(q), ao, L.LEAF, 0, 0, 5); };
+  const rings = [[.8, -.12, .1, .5], [.88, .3, .3, .75], [.62, .66, .55, .95]].map(([r, y, q, ao], n) => Array.from({ length: k }, (_, i) => { const a = (i + n * .5) / k * 6.283; return v(Math.cos(a) * r * b.r * lump(a), y * b.h, Math.sin(a) * r * b.r * lump(a), q + R.in(-.08, .08), ao); })), top = v(0, b.h * .82, 0, .7, 1);
+  for (let i = 0; i < k; i++) { const j = (i + 1) % k; for (const [A, B] of [[rings[0], rings[1]], [rings[1], rings[2]]]) { mesh.tri(A[i], B[i], A[j]); mesh.tri(A[j], B[i], B[j]); } mesh.tri(rings[2][i], top, rings[2][j]); }
+  // the sprays: short, wide and close to the dome, so that the outline is leafy but round
+  for (let i = 0, n = lod ? 8 : 34; i < n; i++) {
+    const h = .06 + .9 * (i + .5) / n, a = i * 2.4 + R.in(-.3, .3), g = Math.sqrt(1 - h * h), c = Math.cos(a), e = Math.sin(a), m = lump(a) * .8, x = c * g * b.r * m, z = e * g * b.r * m, y = b.h * h * .74, l = Math.min(.34, b.r * .42) * R.in(.8, 1.2) * (lod ? 1.5 : 1), w = l * R.in(.42, .56), o = g * .8 + .1, up = .35 + h * .5, q = .3 + h * .5 + R.in(-.12, .18);
+    const P = [[0, 0], [.55, 1], [1, 0], [.55, -1]].map(([t, u], j) => { let X = x + c * o * l * t - e * w * u, Z = z + e * o * l * t + c * w * u; const f = Math.hypot(X, Z) / (b.r * 1.15); if (f > 1) { X /= f; Z /= f; } return v(X, Math.min(b.h, y + l * t * up + (j === 1 ? .03 : 0)), Z, q + t * .15, .7 + t * .3); }); mesh.quad(...P); mesh.quad(P[3], P[2], P[1], P[0]);
   }
 }
 
