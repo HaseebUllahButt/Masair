@@ -1,4 +1,5 @@
 // Draws what layout.js has placed in one cell: loose things, wires, and the floor in front of the shops.
+import { tower } from './isb.js';
 import { Frame, L, dice, atNight } from './mesh.js';
 import * as P from './props.js';
 const m = (l, c, g = 0) => ({ l, c, g });
@@ -40,7 +41,7 @@ export function roadside(mesh, cell, lod, signs, net) { // wires: see cables()
 
 /** all wires of one cell, into a mesh of their own (thin things need see-through edges) */
 export function cables(mesh, cell) {
-  for (const w of cell.wires) { const R = dice('wire' + w.seed), A = hooks(mesh, w.a); if (w.to) { P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5); continue; }
+  for (const w of cell.wires) { if (w.k === 'tower') { tower(mesh, w); continue; } const R = dice('wire' + w.seed), A = hooks(mesh, w.a); if (w.to) { P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5); continue; }
     const B = hooks(mesh, w.b); for (let i = 0; i < (w.high ? 6 : A.length); i++) P.wire(mesh, A[i], B[i], i >= 6 ? (w.tight ? R.in(.25, .48) : R.in(.5, 1.3)) : w.high || w.tight ? .3 : .45, i >= 6 ? R.in(.022, .042) : .014, 0x1d1c1f, 7); }
 }
 

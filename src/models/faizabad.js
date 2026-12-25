@@ -205,49 +205,6 @@ function workshops(){
   return finish(k);
 }
 
-function bed(k,x,z,i){
-  const {box,rod}=k;
-  for(const s of [-1,1]){
-    for(const t of [-1,1]){
-      const p=x+s*1.03,q=z+t*.49;
-      rod([p,.14,q],[p,.68,q],.057,wood,7,undefined,.082);
-      rod([p,.59,q],[p,.63,q],.088,ochre,7);
-    }
-    box(x,.558,z+.49*s,2,.083,.08,wood);
-    box(x+s*1.03,.558,z,.08,.085,.96,wood);
-  }
-  // Two warp colours and three woven bands on the rope bed.
-  for(let j=0;j<24;j++)box(x+(j-11.5)*.081,.562,z,.075,.037,.935,j%6<3?0xcaa060:i?red:teal);
-  for(let j=-3;j<=3;j++)box(x,.587,z+j*.121,1.97,.009,.035,ivory);
-  box(x-.73,.657,z,.34,.124,.67,i?0xdd9253:teal,.05);
-}
-
-function truckStop(){
-  const k=yard(28,18),{box,rod,sign}=k;
-  box(-6,1.92,-6.6,14.65,3.56,4.4,0xba8960,0,'concrete');
-  box(-6,1.54,-4.36,13.48,2.8,.19,shade);
-  canopy(k,-6,-2.32,15.2,5.9,3.44,teal);
-  sign(-6,3.53,.675,5.48,.94,'CHAI • PARATHA','چائے پراٹھا','#94271b');
-  box(-6,.68,-3.56,11.7,1.08,1.05,0x21716d);
-  box(-6,1.28,-3.55,11.92,.14,1.18,ivory);
-  for(let i=0;i<5;i++){
-    const x=-10+i*1.68;
-    rod([x,1.36,-3.43],[x,1.85,-3.43],.39,steel,12,undefined,.34);
-    rod([x,1.85,-3.43],[x,1.94,-3.43],.35,ivory,12,undefined,.08);
-    rod([x,1.94,-3.43],[x,2,-3.43],.064,iron);
-  }
-  for(let i=0;i<3;i++)for(let j=0;j<2;j++)bed(k,-11.3+4.38*i,2.08+3.21*j,(i+j)%2);
-  for(let i=0;i<9;i++){
-    const x=-12.5+i*1.62,h=3.24-.33*Math.sin(i*Math.PI/8);
-    rod([x,h,.4],[x,h-.24,.4],.015,iron,4);
-    k.geo(new T.SphereGeometry(.079,7,4).translate(x,h-.28,.4),0xffca67,glow);
-    if(i)rod([x-1.62,3.24-.33*Math.sin((i-1)*Math.PI/8),.4],[x,h,.4],.012,iron,4);
-  }
-  park(k,'bedford',5,-.98,-.21,0xb41f22);
-  park(k,'bedford',10.55,.6,-.21,0x168782);
-  return finish(k);
-}
-
 function planting(){
   const k=kit();
   // The open ends of the two arcs leave a clear view through the loop.
@@ -277,6 +234,5 @@ export const faizabad={
   coachTerminal:entry(36,6.85,24,terminal),
   roadsideHotel:entry(18,15.89,12,hotel),
   workshops:entry(24,4.715,10,workshops),
-  truckStop:entry(28,4.616,18,truckStop),
   loopGarden:entry(13.8,1.34,13.8,planting),
 };

@@ -5,7 +5,7 @@ import { deckWall, underside } from '../../landmarks/flyover/deck.js';
 import { smooth, Blocks } from './net.js';
 import { turns, openingAt } from './turns.js';
 import { laneArrow, turnSign } from './turn-marks.js';
-import { medianAt } from '../../models/median-placement.js';
+import { medianAt, GREEN } from '../../models/median-placement.js';
 import { covered, shell, hanging } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x);
 
@@ -529,7 +529,7 @@ export function buildChunk(id, net, near, route) {
       return;
     }
     const HA=.20,HB=.20,first=hard.count;
-    const saddar=a.s>=250 && a.s<560, city=a.s<10336;
+    const saddar=a.s>=250 && a.s<560, city=a.s<GREEN;
     const v = (o, x, y, z, nx, ny, nz, c, sk, u, w, lay, f = 0, l2 = lay, mx = 0) => hard.v(x, y, z, nx, ny, nz, u, w, c, sk, lay, l2, mx, f);
     const mid=(o,E,t,h)=>[E.x+(E.far[0]-E.x)*t,o.p.y+E.dy*t+h,E.z+(E.far[2]-E.z)*t];
     // Build both painted edges together for each metre of the station kerb.
@@ -567,7 +567,7 @@ export function buildChunk(id, net, near, route) {
     }
     const cutting = covered(route.north) && a.p.kind === 'underpass' && a.e < .6; // Committee Chowk: a strip of grey dusty earth with bushes between the two ways, like the land in the city
     const soil = !city && a.e < 1 && a.e > -1 && A.gap > 1.6;
-    const surface=saddar ? [.76,.82,.91] : cutting ? COL.land : city ? [.68,.66,.62] : soil ? COL.soil : COL.conc;
+    const surface=saddar ? [.76,.82,.91] : cutting ? COL.land : city ? [.68,.66,.62] : soil ? a.s>11850 && a.s<12260 ? COL.soil : COL.turf : COL.conc; // red chips of bark before Rawal Chowk, grass elsewhere
     const layer=saddar ? LAY.paver : soil || cutting ? LAY.dirt : LAY.concrete;
     const blend=cutting ? LAY.grass : city && !saddar ? LAY.dirt : soil ? LAY.grass : layer;
     // Leave the two concrete strips in order even on the 76 cm Club Road island.
@@ -580,7 +580,7 @@ export function buildChunk(id, net, near, route) {
       const f = (o,E,j,H,tt,sk) => {
         const h=soil && (j===1 || j===2) ? .05 : city ? 0 : -.01;
         const p=mid(o,E,tt[j],H+h);
-        const mix=cutting ? .16+.14*Math.sin(o.s*.31+j*1.7) : city && !saddar ? .19+.16*Math.sin(o.s*.64+j*2) : soil ? .35 : 0;
+        const mix=cutting ? .16+.14*Math.sin(o.s*.31+j*1.7) : city && !saddar ? .19+.16*Math.sin(o.s*.64+j*2) : soil ? .72 : 0;
         return v(o,...p,0,1,0,surface,sk,p[0],p[2],layer,0,blend,mix);
       };
       hard.q(f(a, A, i, HA, ts, sa), f(a, A, i + 1, HA, ts, sa), f(b, B, i + 1, HB, tb, sb), f(b, B, i, HB, tb, sb));
@@ -612,10 +612,10 @@ export function buildChunk(id, net, near, route) {
         const row=style.hedge?slots.hedge:style.fence?slots.fence:null;
         row?.push(mx,my,mz,rot,tight?1:0);
       }
-      if (step % 30 === 22 && met.d > 12) slots.lamp.push(mx, my, mz, rot, 0);
+      if (step % style.lamps === style.lamps - 8 && met.d > 12) slots.lamp.push(mx, my, mz, rot, 0);
       // Six metres between pots at Saddar. Keep the lake spacing.
       const potBay=saddar ? step%3===2 : step%10===2;
-      if (style.planter && potBay && step%30!==22 && A.gap > 2.4 && !tight)
+      if (style.planter && potBay && step%style.lamps!==style.lamps-8 && A.gap > 2.4 && !tight)
         slots.planter.push(mx, my, mz, rot, 0);
     }
   }
@@ -978,7 +978,7 @@ export function buildChunk(id, net, near, route) {
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
     const x = x0 + i * st, z = z0 + j * st, g = (a, b) => Y[(b + 1) * (N + 3) + a + 1], y = g(i, j);
     let nx = g(i - 1, j) - g(i + 1, j), nz = g(i, j - 1) - g(i, j + 1); const steep = Math.hypot(nx, nz) > st; if (steep) { nx = nz = 0; } const l = Math.hypot(nx, 2 * st, nz);
-    const q = net.near(x, z), d = q ? q.e : 40, built = blocks.sky(x, y + 0.3, z), park = z < -8400 || parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
+    const q = net.near(x, z), d = q ? q.e : 40, built = blocks.sky(x, y + 0.3, z), park = z < -7535 || parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
     const m = park ? 1 : 0.15 + 0.6 * wild, sk = sky(x, y, z);
     const dark = wayHere && below(x, y, z) < .8; // trodden, oily concrete under the deck
     let colour=park ? COL.turf : dark ? COL.oil : COL.land;
