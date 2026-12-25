@@ -5,6 +5,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loft, sweep } from '../ride/shapes.js';
 import { art, mirrorArt, RECT } from './cd70art.js';
+import { ELBOW, LEVER, fingerBones, gripPoint, leverAxis, skin, wristPoint } from './hands.js';
 
 const V = (...a) => new T.Vector3(...a);
 
@@ -38,9 +39,10 @@ joint('chest', 'pelvis', [0, 0.992, 0.216], [0, 1.36, 0.075], 0.142, 24);
 joint('head', 'chest', [0, 1.36, 0.075], [0, 1.634, 0.01], 0.123, 5.5);
 for (const s of [-1, 1]) {
   const n = s < 0 ? '_left' : '_right';
-  joint('upper_arm' + n, 'chest', [s * 0.16, 1.3, 0.105], [s * 0.288, 1.075, 0.1], 0.05, 2.1);
-  joint('lower_arm' + n, 'upper_arm' + n, [s * 0.288, 1.075, 0.1], [s * 0.272, 1.004, -0.137], 0.04, 1.4);
-  joint('hand' + n, 'lower_arm' + n, [s * 0.272, 1.004, -0.137], [s * 0.318, 0.99, -0.212], 0.034, 0.52);
+  const elbow = [s * ELBOW[0], ELBOW[1], ELBOW[2]], wrist = wristPoint(s).toArray();
+  joint('upper_arm' + n, 'chest', [s * 0.16, 1.3, 0.105], elbow, 0.05, 2.1);
+  joint('lower_arm' + n, 'upper_arm' + n, elbow, wrist, 0.04, 1.4);
+  joint('hand' + n, 'lower_arm' + n, wrist, [s * 0.318, 0.99, -0.212], 0.034, 0.52);
   joint('thigh' + n, 'pelvis', [s * 0.102, 0.863, 0.226], [s * 0.196, 0.622, -0.098], 0.084, 7.4);
   joint('shin' + n, 'thigh' + n, [s * 0.196, 0.622, -0.098], [s * 0.176, 0.306, 0.14], 0.058, 3.62);
   joint('foot' + n, 'shin' + n, [s * 0.176, 0.306, 0.14], [s * 0.178, 0.266, -0.032], 0.052, 1.13);
@@ -274,9 +276,10 @@ function steering(k) {
     rod(g(0), g(1), 0.0162, 'grip', 14); for (let i = 0; i < 6; i++) rod(g(0.1 + i * 0.15), g(0.15 + i * 0.15), 0.0177, 'grip', 12, 0.0177, true); rod(g(-0.05), g(0), 0.023, 'rubber', 14); rod(g(1), g(1.03), 0.019, 'rubber', 12);
     rod(g(-0.34), g(-0.05), 0.0205, 'pod', 12); box(g(-0.2, -0.004, 0.012), [0.034, 0.034, 0.036], 'pod', 0.008, 0, -s * 0.66); // switches
     if (s < 0) { box(g(-0.34, 0.012, -0.006), [0.026, 0.024, 0.026], 'button', 0.004, 0, -s * 0.66); box(g(-0.17, 0.02, -0.01), [0.02, 0.008, 0.012], 'steel', 0, 0, -s * 0.66); ball(g(-0.24, -0.012, -0.024), [0.011, 0.008, 0.008], 'horn', 8); } else box(g(-0.36, 0.004, 0), [0.02, 0.034, 0.036], 'pod', 0.006, 0, -s * 0.66);
-    tube([g(-0.42, 0.002, 0.012), g(-0.26, 0.0, 0.034), g(0.1, -0.004, 0.056), g(0.6, -0.008, 0.066), g(1.02, -0.012, 0.062)], (t) => [0.0042, 0.006 - 0.0015 * t], 'steel', 16, 7, true); ball(g(1.03, -0.012, 0.062), 0.0078, 'steel', 8); box(g(-0.42, 0, 0.006), [0.02, 0.026, 0.034], 'steel', 0.005, 0, -s * 0.66);
+    { const P = gripPoint(s, ...LEVER.pivot).toArray(), Q = gripPoint(s, LEVER.pivot[0] + 0.004, 0, 0).toArray(); rod(Q, P, 0.0105, 'pod', 10); rod([P[0], P[1] - 0.009, P[2]], [P[0], P[1] + 0.009, P[2]], 0.0085, 'steel', 10); } // the lever itself: buildHeroBike
+    box(g(-0.42, 0, 0.006), [0.02, 0.026, 0.034], 'steel', 0.005, 0, -s * 0.66);
     // cables: up from the lever, over in front of the meter, down to the engine or the front wheel
-    tube([g(-0.44, 0.0, 0.03), [s * 0.17, 1.0, -0.375], [s * 0.1, 0.985, -0.452], [s * 0.035, 0.9, -0.43], [s * 0.055, 0.72, -0.385]], 0.0034, 'rubber', 16, 5);
+    tube([gripPoint(s, -0.143, -0.03, 0).toArray(), [s * 0.17, 1.0, -0.375], [s * 0.1, 0.985, -0.452], [s * 0.035, 0.9, -0.43], [s * 0.055, 0.72, -0.385]], 0.0034, 'rubber', 16, 5);
     if (s > 0) { tube([g(-0.22, -0.018, 0.02), [0.16, 0.95, -0.36], [0.09, 0.9, -0.372], [0.05, 0.78, -0.33]], 0.0032, 'rubber', 14, 6); tube([[0.08, 0.8, -0.44], [0.098, 0.62, -0.5], [0.1, 0.42, -0.5], [0.07, 0.3, -0.56]], 0.0034, 'rubber', 14, 6); } else tube([[-0.02, 0.9, -0.43], [-0.075, 0.76, -0.47], [-0.095, 0.55, -0.53], [-0.07, 0.3, -0.57]], 0.003, 'rubber', 14, 6);
     for (const y of [0.925]) rod([s * 0.113, y - 0.006, -0.3105], [s * 0.121, y + 0.006, -0.3115], 0.0145, 'rubber', 10);
     // mirror: thin black stem, black shell
@@ -316,6 +319,10 @@ export function buildHeroBike({ colour = 'red' } = {}) {
   const front = wheel('wheel_front', WHEEL.front, WHEEL.front[1], 0.0285, true, metal), rear = wheel('wheel_rear', WHEEL.rear, WHEEL.rear[1], 0.0315, false, metal); front.position.sub(fork.position); fork.add(front); root.add(rear);
   const frame = parts(paint); body(frame); root.add(frame.mesh('frame', coat));
   const bars = parts(paint); steering(bars); const b = bars.mesh('bars', metal, HEAD); b.position.set(0, 0, 0); fork.add(b);
+  for (const s of [-1, 1]) { // the clutch lever and the brake lever, ahead of the grips
+    const k = parts(paint), pts = LEVER.line.map((p) => gripPoint(s, ...p).toArray()); k.tube(pts, (t) => [LEVER.r * 0.85, LEVER.r * (1.25 - 0.25 * t)], 'steel', 14, 8, true); k.ball(pts.at(-1), 0.0078, 'steel', 8);
+    const m = k.mesh(s < 0 ? 'lever_left' : 'lever_right', metal, gripPoint(s, ...LEVER.pivot).toArray()); m.position.sub(fork.position); m.userData.axis = leverAxis(s); fork.add(m);
+  }
   const dial = new T.Group(); dial.name = 'dial'; dial.position.set(...FACE.at).sub(fork.position); dial.rotation.x = FACE.tilt; fork.add(dial);
   const n = parts(0xff6a10); n.box([0, 0.0185, 0.0042], [0.0022, 0.043, 0.0012], 'paint'); n.rod([0, 0, 0.002], [0, 0, 0.007], 0.0062, 'pod', 14); const needle = n.mesh('needle_speed', metal); needle.position.set(...HUB, 0); needle.rotation.z = DIAL_ANGLE(0); needle.castShadow = false; dial.add(needle);
   const [x, y, w, h] = RECT.neutral, U = (v) => (v - RECT.dial[0]) / RECT.dial[2] - 0.5, W = (v) => 0.5 - (v - RECT.dial[1]) / RECT.dial[3], N = new T.PlaneGeometry((w / RECT.dial[2]) * (FACE.w - 0.012), (h / RECT.dial[3]) * (FACE.h - 0.01)), nuv = N.attributes.uv; for (let i = 0; i < 4; i++) nuv.setXY(i, ...inRect(RECT.green, nuv.getX(i), nuv.getY(i)));
@@ -345,7 +352,7 @@ const step = (list, t) => { const p = t * (list.length - 1), i = Math.min(list.l
 const SPINE = [[0, 0.9, 0.236], [0, 1.0, 0.212], [0, 1.115, 0.168], [0, 1.23, 0.124], [0, 1.335, 0.086]], TRUNK = [[0.16, 0.13], [0.154, 0.118], [0.162, 0.116], [0.16, 0.106], [0.128, 0.07]], VEST = [[0.206, 0.186], [0.176, 0.142], [0.172, 0.126], [0.169, 0.115], [0.136, 0.079]];
 function dress(add, j) {
   const { name, start: a, end: b } = j, s = name.endsWith('left') ? -1 : 1, mid = (t) => V(...a).lerp(V(...b), t).toArray(), ball = (p, r, c, n = 12) => add(new T.SphereGeometry(1, n, Math.ceil(n * 0.7)).scale(...(Array.isArray(r) ? r : [r, r, r])).translate(...p), c);
-  if (name.startsWith('hand')) return hand(add, s);
+  if (name.startsWith('hand')) return; // hands.js
   if (name === 'pelvis') {
     add(limb([[0, 1.0, 0.214], [0, 0.91, 0.232], [0, 0.815, 0.262]], [1, 0, 0], (t) => [0.158 + 0.046 * t, 0.122 + 0.066 * t], { nu: 8, nv: 22, fold: 0.045, waves: 9, open: true }), CLOTH); // the shirt falls open over the seat
     ball([0, 0.87, 0.236], [0.15, 0.075, 0.13], FOLD, 12);
@@ -369,28 +376,20 @@ function dress(add, j) {
     add(limb([f(0.262, 0.172), f(0.258, 0.11), f(0.244, 0.03), f(0.232, -0.045)], [1, 0, 0], (t) => [0.031 + 0.009 * t, 0.034 - 0.022 * t], { nu: 8, nv: 10 }), SKIN); add(limb([[x, 0.305, 0.142], [x, 0.262, 0.15]], [1, 0, 0], () => [0.034, 0.036], { nu: 2, nv: 10 }), SKIN);
     for (const d of [-1, 1]) add(limb([[x + d * 0.04, 0.222, 0.055], [x, 0.268, 0.03], [x - d * 0.043, 0.222, -0.012]], [0, 0, 1], () => [0.013, 0.005], { nu: 8, nv: 6 }), SOLE); add(limb([[x - 0.036, 0.24, 0.16], [x, 0.27, 0.205], [x + 0.036, 0.24, 0.16]], [0, 1, 0], () => [0.009, 0.004], { nu: 8, nv: 6 }), SOLE);
   } else if (name.startsWith('upper')) add(limb([a, mid(0.5), b], [0, 0, 1], (t) => [0.055 - 0.006 * t + 0.006 * Math.sin(t * 3.1), 0.052 - 0.002 * t], { nu: 11, nv: 10, fold: 0.05, waves: 13 }), CLOTH);
-  else if (name.startsWith('lower')) { // the sleeve is rolled up, the forearm is bare
-    const side = [0, 1, 0]; add(limb([a, mid(0.25), mid(0.5)], side, (t) => [0.046 - 0.006 * t, 0.048 - 0.006 * t], { nu: 9, nv: 14, fold: 0.05, waves: 11 }), CLOTH); add(limb([mid(0.47), mid(0.53), mid(0.59)], side, () => [0.0405, 0.043], { nu: 3, nv: 14, open: true }), FOLD);
-    add(limb([mid(0.42), mid(0.6), mid(0.82), mid(1.05)], side, (t) => [0.031 - 0.0135 * Math.min(1, t * 1.15), 0.033 - 0.008 * Math.min(1, t * 1.15)], { nu: 12, nv: 12 }), SKIN);
+  else if (name.startsWith('lower')) { // the sleeve is rolled up; the bare forearm belongs to the skin of the hand
+    const side = [0, 1, 0]; add(limb([mid(0.47), mid(0.53), mid(0.59)], side, () => [0.0432, 0.0457], { nu: 3, nv: 14, open: true }), CLOTH);
   } else if (name.startsWith('thigh')) add(limb([a, mid(0.5), b], [1, 0, 0], (t) => [0.098 - 0.012 * t, 0.092 - 0.012 * t + 0.012 * Math.sin(t * 3.1)], { nu: 10, nv: 10, fold: 0.04, waves: 11 }), FOLD), add(limb([a, mid(0.3), mid(0.7)], [1, 0, 0], (t) => [0.104 + 0.022 * t, 0.104 + 0.022 * t], { nu: 10, nv: 14, fold: 0.05, waves: 10, open: true }), CLOTH); // the shirt lies over the legs
   else if (name.startsWith('shin')) add(limb([a, mid(0.35), mid(0.75), mid(0.95)], [1, 0, 0], (t) => [0.084 - 0.024 * t, 0.082 + 0.016 * Math.sin(t * 3.1) - 0.03 * t], { nu: 12, nv: 10, fold: 0.055, waves: 12 }), FOLD);
 }
-/** a bare hand closed round the grip. a = along the grip to its end, back = towards the rider, up = up */
-function hand(add, s) {
-  const P = (a, back, up) => [s * (0.318 + 0.787 * a - 0.61 * back), 0.982 - 0.028 * a + up, -0.209 + 0.61 * a + 0.787 * back], along = [s * 0.787, -0.028, 0.61];
-  add(limb([P(-0.006, 0.09, 0.02), P(-0.002, 0.055, 0.0295), P(0.002, 0.034, 0.0335), P(0.003, 0.02, 0.031)], along, (t) => [0.027 + 0.016 * Math.sin(Math.min(1, t * 1.25) * 1.57), 0.0165 - 0.003 * t], { nu: 8, nv: 12 }), SKIN);
-  for (let i = 0; i < 4; i++) {
-    const a = (i - 1.5) * 0.0208 + 0.004, r = [0.0094, 0.0099, 0.0095, 0.0084][i], out = [0, 0.003, 0.0015, -0.003][i]; // from the thumb side to the small finger
-    add(limb([P(a * 0.95, 0.03, 0.0335), P(a, 0.008, 0.0335), P(a, -0.012 - out, 0.0305), P(a, -0.0275 - out, 0.013), P(a, -0.0265, -0.009), P(a, -0.01, -0.0245), P(a, 0.006, -0.0245)], along, (t) => [r * (1.04 - 0.16 * t), r * (1.0 - 0.2 * t)], { nu: 9, nv: 7 }), SKIN);
-    add(new T.SphereGeometry(1, 8, 6).scale(r * 0.98, r * 0.62, r * 1.05).translate(...P(a, 0.022, 0.0365)), SKIN);
-  }
-  add(limb([P(-0.026, 0.066, 0.016), P(-0.043, 0.04, 0.012), P(-0.049, 0.014, -0.006), P(-0.043, -0.006, -0.0235)], along, (t) => [0.0125 - 0.003 * t, 0.0115 - 0.002 * t], { nu: 9, nv: 8 }), SKIN);
-}
 export function buildHeroRider() {
   const root = new T.Group(), bones = JOINTS.map((j) => { const b = new T.Bone(); b.name = j.name; b.position.set(...j.start); root.add(b); return b; }); root.updateMatrixWorld();
-  // from the saddle: a sleeve from each elbow to the shoulder beside the eye. It lies along its own z axis, bike.js places and stretches it
-  const reach = ['_left', '_right'].map((n) => { const b = new T.Bone(); b.name = 'reach' + n; b.scale.setScalar(1e-4); b.updateMatrixWorld(); root.add(b); return b; });
-  const skeleton = new T.Skeleton([...bones, ...reach], [...bones, ...reach].map((b, i) => (i < bones.length ? b.matrixWorld.clone().invert() : new T.Matrix4()))), tint = new T.Color();
+  // the sleeve is one piece from the cuff over the elbow: behind the elbow it follows its own bone, which bike.js points at a shoulder
+  const arm = [-1, 1].map((s) => { const a = V(s * ELBOW[0], ELBOW[1], ELBOW[2]), w = wristPoint(s); return { a, w, d: a.clone().sub(w).normalize() }; });
+  const reach = ['_left', '_right'].map((n, i) => { const b = new T.Bone(); b.name = 'reach' + n; b.position.copy(arm[i].a); b.quaternion.setFromUnitVectors(V(0, 0, 1), arm[i].d); root.add(b); return b; });
+  // two fingers of each hand can leave the grip and pull the lever
+  const fingers = [-1, 1].map((s) => { const f = fingerBones(s), h = bones[JOINTS.findIndex((j) => j.name === (s < 0 ? 'hand_left' : 'hand_right'))]; f.bones.forEach((b, i) => { b.updateMatrixWorld(); (i % 3 ? f.bones[i - 1] : h).attach(b); }); return f; }); root.updateMatrixWorld(true);
+  const list = [...bones, ...reach, ...fingers.flatMap((f) => f.bones)]; root.userData.fingers = fingers.map((f) => f.pull);
+  const skeleton = new T.Skeleton(list, list.map((b) => b.matrixWorld.clone().invert())), tint = new T.Color();
   for (const part of ['suit', 'gloves']) {
     const P = [], N = [], C = [], F = [], SI = [], SW = [], I = [], suit = part === 'suit';
     const put = (bone) => (g, color) => { const at = P.length / 3, p = g.attributes.position, n = g.attributes.normal; tint.set(color); for (let i = 0; i < p.count; i++) { const k = 0.86 + 0.14 * n.getY(i); P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(tint.r * k, tint.g * k, tint.b * k); if (suit) F.push(color === SHELL || color === TRIM ? 0.2 : color === VISOR ? 0.06 : 0.84, color === VISOR ? 0.4 : 0, 0, 0); SI.push(bone, 0, 0, 0); SW.push(1, 0, 0, 0); } for (let i = 0; i < (g.index?.count ?? p.count); i++) I.push(at + (g.index ? g.index.getX(i) : i)); };
@@ -398,7 +397,16 @@ export function buildHeroRider() {
       if (/lower_arm|hand/.test(j.name) !== (part === 'gloves')) return;
       dress(put(bone), j);
     });
-    if (!suit) for (const k of [0, 1]) put(JOINTS.length + k)(limb([[0, 0, -0.018], [0, 0, 0.16], [0, 0, 0.36], [0, 0, 0.5]], [1, 0, 0], (t) => [0.049 + 0.012 * t + 0.005 * Math.sin(t * 9), 0.05 + 0.012 * t], { nu: 14, nv: 14, fold: 0.05, waves: 12 }), CLOTH);    const g = new T.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['skinWeight', SW, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, k)); if (suit) g.setAttribute('aFin', new T.Float32BufferAttribute(F, 4)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setIndex(I);
+    if (!suit) [-1, 1].forEach((s, side) => {
+      const h = skin(s), at = P.length / 3, to = (b) => (b === 0 ? JOINTS.findIndex((j) => j.name === (s < 0 ? 'hand_left' : 'hand_right')) : b === 1 ? JOINTS.findIndex((j) => j.name === (s < 0 ? 'lower_arm_left' : 'lower_arm_right')) : JOINTS.length + 2 + side * 6 + b - 2); tint.set(SKIN);
+      P.push(...h.pos); N.push(...h.normal); for (let i = 0; i < h.pos.length / 3; i++) { const k = 0.86 + 0.14 * h.normal[i * 3 + 1]; C.push(tint.r * k * h.color[i * 3], tint.g * k * h.color[i * 3 + 1], tint.b * k * h.color[i * 3 + 2]); SI.push(to(h.bone[i * 2]), to(h.bone[i * 2 + 1]), 0, 0); SW.push(h.weight[i * 2], h.weight[i * 2 + 1], 0, 0); } for (const i of h.index) I.push(at + i);
+    });
+    if (!suit) arm.forEach(({ a, w, d }, k) => {
+      const half = w.clone().lerp(a, 0.5), long = half.distanceTo(a), at = P.length / 3, on = (u) => a.clone().addScaledVector(d, u).toArray(); // u = metres behind the elbow
+      put(JOINTS.findIndex((j) => j.name === (k ? 'lower_arm_right' : 'lower_arm_left')))(limb([half.toArray(), on(-0.05), on(0), on(0.05), on(0.25), on(0.5)], [0, 1, 0], (t) => { const u = t * (long + 0.5) - long, m = T.MathUtils.smoothstep(u, -long, 0.06); return [0.040 + 0.010 * m + 0.012 * Math.max(0, u), 0.0425 + 0.0085 * m + 0.018 * Math.max(0, u)]; }, { nu: 26, nv: 14, fold: 0.04, waves: 34 }), CLOTH);
+      for (let i = at; i < P.length / 3; i++) { const u = V(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).sub(a).dot(d), m = T.MathUtils.smoothstep(u, -0.055, 0.055); SI[i * 4 + 1] = JOINTS.length + k; SW[i * 4] = 1 - m; SW[i * 4 + 1] = m; }
+    });
+    const g = new T.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['skinWeight', SW, 4]]) g.setAttribute(n, new T.Float32BufferAttribute(a, k)); if (suit) g.setAttribute('aFin', new T.Float32BufferAttribute(F, 4)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); g.setIndex(I);
     const m = new T.SkinnedMesh(g, suit ? finish(null, false) : new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.82 })); m.name = part; root.add(m); m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
   }
   return root;

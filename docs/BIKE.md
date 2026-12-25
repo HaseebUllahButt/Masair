@@ -60,8 +60,15 @@ Real videos of CD 70s were studied by numbers only. Share of the sound in each b
 
 The real numbers hold the wind and the microphone of the video too. The horn's pitch (418 Hz) is a guess.
 
+## Hands
+
+- The palm lies on the rubber, four fingers close round it with the tips below, and the thumb goes under. The wrist runs almost straight into the arm.
+- Hand, wrist and bare forearm are one skin. The sleeve is one piece from the cuff to the shoulder.
+- The right hand turns with the throttle. Two fingers pull the lever: left with `s.clutch`, right with `s.brake`.
+- All measures are in `src/models/hands.js`. After a change there, run `node tools/models/hands.mjs` (makes `src/models/hands.data.js`) and then `node tools/models/hands_check.mjs` (no gap, no finger through the grip or the lever).
+
 ## Cost
-Bike and rider: 9 draws and 38,000 triangles, and one more small draw for the N lamp at a stop (the old bike: 10 draws and 33,900). One picture of 1024 x 1024.
+Bike and rider: 11 draws and about 50,000 triangles, and one more small draw for the N lamp at a stop (the old bike: 10 draws and 33,900). One picture of 1024 x 1024. The hands and the sleeves are 11,900 of these triangles more than before, with 53 KB more to load.
 
 ## View from the saddle
 Eye 1.42 m high and 0.50 m behind the middle of the bike, looking 12 degrees down, 64 degrees wide. It copies the ride video: the bar is wide, the tank fills about a seventh of the picture, the road is free. The eye is further back than a real head, so that the whole bar shows.
