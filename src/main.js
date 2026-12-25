@@ -1,4 +1,5 @@
 import './core/steady.js';
+import { retryImport, modules } from './core/retry-import.js';
 import { startWorker } from './core/start-worker.js';
 import { metroStream } from './core/metro.js';
 import * as THREE from 'three';
@@ -21,7 +22,7 @@ const q = new URLSearchParams(location.search), $ = id => document.getElementByI
 const phoneLike = isPhone(), test = q.has('shot') || q.has('bench') || q.has('auto');
 
 async function start() {
-  const canvas = $('view'), report = q.has('report') ? (await import('./core/report.js')).createReport(canvas) : null, ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
+  const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
   // Count completed work, including the scene and shader stages after download.
   const mark = name => performance.mark('ride-'+name);
   const progress = (n, stage) => { if (stage == null) mark(n); window.rideLoad.show(n, stage); };
@@ -41,7 +42,7 @@ async function start() {
   let started;
   ctx.started = new Promise(resolve => { started = resolve; });
   const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()];
-  for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load();
+  for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
   const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
   ctx.loadMap('metro');
   ctx.loadMap('stops').catch(() => {});
@@ -204,7 +205,7 @@ async function start() {
   keep.onStop = () => audio.setMaster(0);
   started();
 
-  const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await import('./ride/tester.js')).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
+  const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await retryImport(() => import('./ride/tester.js'))).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
   let lifeAcc = 0; const idle = { steer: 0, throttle: 0, brake: 0.2 };
   window.__ready = true;
   renderer.setAnimationLoop(keep.guard(now => {
@@ -219,5 +220,5 @@ async function start() {
     void s; void G; void test;
   }));
 }
-const EXTRAS = import.meta.glob(['./look/lake.js', './look/hills.js', './look/night.js', './core/street.js', './landmarks/saddar/stop.js', './ride/traffic.js']);
+const EXTRAS = modules(import.meta.glob(['./look/lake.js', './look/hills.js', './look/night.js', './core/street.js', './landmarks/saddar/stop.js', './ride/traffic.js']));
 start().catch(e => { console.error(e); window.__failed = String(e.stack ?? e); window.rideLoad.fail(); });
