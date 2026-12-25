@@ -1,12 +1,33 @@
 // Shared by the test tools: headless Chromium on the real GPU. Run every tool through
 //   flock /tmp/pindi-gpu.lock node tools/<tool>.mjs ...
 import { chromium } from 'playwright';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { homedir } from 'node:os'; import { dirname, join } from 'node:path';
 export const base = process.env.BASE ?? 'http://127.0.0.1:5200';
 export const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || '1']; }));
-export async function open({ w = 1280, h = 720, mobile = false } = {}) {
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME ?? '/usr/bin/chromium', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--mute-audio'] });
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(mobile ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2.6, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' } : {}) }), page = await ctx.newPage(), errors = [];
+/** A test start is a third of the work in a browser that has seen this build before: the finished shaders, streets and
+ *  vehicles of an earlier test lie in ~/.cache/pindi-warm, one folder for each build and address. Every test gets its own
+ *  copy (they share the disk space), with nothing of what an earlier test has set. --cold: a browser that knows nothing. */
+const STORE = join(homedir(), '.cache/pindi-warm'), KEEP = ['ShaderCache', 'GrShaderCache', 'GraphiteDawnCache', 'GPUPersistentCache', ...['IndexedDB', 'Cache', 'Code Cache', 'GPUCache', 'DawnWebGPUCache', 'DawnGraphiteCache'].map(d => 'Default/' + d)], MOST = 900e6;
+const size = d => { try { return readdirSync(d, { withFileTypes: true, recursive: true }).reduce((a, f) => a + (f.isFile() ? statSync(join(f.parentPath, f.name)).size : 0), 0); } catch { return 0; } }, wipe = d => rmSync(d, { recursive: true, force: true });
+const copy = (from, to) => { for (const d of KEEP) if (existsSync(join(from, d))) { mkdirSync(dirname(join(to, d)), { recursive: true }); execFileSync('cp', ['-r', '--reflink=auto', join(from, d), join(to, d)], { stdio: 'ignore' }); } };
+export async function launch(how, look = {}, address = base, first = false) {
+  const cold = async () => { const browser = await chromium.launch(how); return { browser, ctx: await browser.newContext(look) }; }; if (args.cold || first) return cold();
+  let own, home; try {
+    const text = await Promise.all(['/index.html', '/versions.json'].map(f => fetch(address + f).then(r => r.ok ? r.text() : ''))), key = createHash('sha256').update([address, ...how.args, ...text].join()).digest('hex').slice(0, 16); mkdirSync(STORE, { recursive: true });
+    home = join(STORE, key); own = join(STORE, `run-${process.pid}-${Date.now()}`); mkdirSync(own); try { copy(home, own); } catch { wipe(own); mkdirSync(own); } // another test is just putting a new one there
+    const had = size(join(own, 'Default/IndexedDB')) + size(join(own, 'Default/GPUCache')), ctx = await chromium.launchPersistentContext(own, { ...how, ...look }), done = () => {
+      const has = size(join(own, 'Default/IndexedDB')) + size(join(own, 'Default/GPUCache')), next = own + '-next';
+      try { if (has > had * 1.03 && has < MOST) { copy(own, next); const old = own + '-old'; if (existsSync(home)) renameSync(home, old); renameSync(next, home); wipe(old); } } catch { wipe(next); } wipe(own);
+      for (const d of readdirSync(STORE)) { const age = (Date.now() - (statSync(join(STORE, d), { throwIfNoEntry: false })?.mtimeMs ?? Date.now())) / 3.6e6; if (age > (d.startsWith('run-') ? 1 : 12)) wipe(join(STORE, d)); }
+    };
+    return { ctx, browser: { newContext: async () => { throw Error('one page set only in a warm browser: start the tool with --cold'); }, close: async () => { await ctx.close(); done(); } } };
+  } catch (e) { if (own) wipe(own); console.warn('cold start:', e.message.split('\n')[0]); return cold(); }
+}
+/** first: a real first visit is what the tool looks at */
+export async function open({ w = 1280, h = 720, mobile = false, first = false } = {}) {
+  const { browser, ctx } = await launch({ headless: true, executablePath: process.env.CHROME ?? '/usr/bin/chromium', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--mute-audio'] },
+    { viewport: { width: w, height: h }, ...(mobile ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2.6, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' } : {}) }, base, first), page = await ctx.newPage(), errors = [];
   if (args.slow) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +args.slow }); // a slower processor, like a phone's
   await page.routeWebSocket(u => u.host === new URL(base).host, () => {}); // other helpers save files while a test runs: the page must not reload
   // --draft: src/x/name.draft.js stands in for src/x/name.js in this browser only, so unfinished work never breaks the live page. --draft=city,landmarks takes only those folders
