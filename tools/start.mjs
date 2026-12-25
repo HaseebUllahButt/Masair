@@ -32,6 +32,11 @@ try{
  await Promise.all(jobs)
  console.log({ms,count,unique:seen.size,bytes:Object.values(sizes).reduce((a,b)=>a+b,0),sizes})
  if(!ready) throw Error('Ride did not appear within 52 seconds')
+ if(args.lake){
+   await page.click('[data-set="place:lake"]')
+   await page.waitForFunction(()=>window.__game.ctx.lake && !document.querySelector('#ride').disabled,null,{timeout:28000})
+   console.log('Lake ready',await page.evaluate(()=>Math.round(performance.now())))
+ }
  if(args.photo){await page.click('#ride');await page.waitForTimeout(800);await page.screenshot({path:args.photo})}
  if(!args.fast && (ms>15000 || Object.values(sizes).reduce((a,b)=>a+b,0)>3500000))process.exitCode=1
  if(errors.length)process.exitCode=1

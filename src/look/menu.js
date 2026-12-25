@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const $ = id => document.getElementById(id), store = globalThis.localStorage;
 const get = (k, d) => { try { return store.getItem(k) ?? d; } catch { return d; } }, put = (k, v) => { try { if (v == null) store.removeItem(k); else store.setItem(k, v); } catch { /* private window */ } };
 
-export function createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phone }) {
+export function createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phone, changeStart }) {
   // ---- the choices ----
   const ROWS = [
     { id: 'time', name: 'Time', opts: [['golden', 'Golden hour'], ['night', 'Night']], now: () => ctx.time.id, set: v => { put('pindi-time', v); ctx.time.set(v); } },
@@ -16,6 +16,7 @@ export function createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phon
     { id: 'place', name: 'Start', opts: [['city', 'Saddar'], ['lake', 'Rawal Lake']],
       now: () => ride.pos.z < -8300 ? 'lake' : 'city',
       set: v => {
+        changeStart?.();
         const lake = v === 'lake';
         ride.go(ride.route.toLoop(lake ? 'south' : 'north', lake ? 4395 : 160), lake ? -3.4 : -4);
         ride.v = 0; rig.sync(true); traffic?.reset?.(); lamp(true); n = t = 0;

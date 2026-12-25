@@ -27,8 +27,9 @@ async function start() {
   for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load();
   const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
   ctx.loadMap('metro');
+  ctx.loadMap('stops').catch(() => {});
   const groundJob = createGround(ctx);
-  const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx));
+  const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => console.error('hills', e));
   const route = buildRoute(await ctx.loadMap('route')); ctx.route = route;
   progress(20);
   const post = ctx.post = new Post(renderer, quality, ctx.sunRig), pace = new Pace(quality, s => { post.setScale(s); if (!test) localStorage.setItem('pindi-scale', s); });
@@ -70,8 +71,20 @@ async function start() {
   let city = null, tickN = 0; const metro = [];
   if (metroMod?.buildMetro) try { const g = metroMod.buildMetro(await ctx.loadMap('metro'), ctx); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g); ctx.metro = g; g.updateMatrixWorld(true); g.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingSphere(); metro.push([o, o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), o.geometry.boundingSphere.radius]); }); } catch (e) { console.error('metro', e); }
   const cullMetro = () => { for (const [o, c, r] of metro) o.visible = Math.hypot(c.x - ride.pos.x, c.z - ride.pos.z) - r < (o.name === 'concrete' ? quality.view * 1.25 : quality.view * 0.7); };
-  if (cityJob) try { city = await cityJob; const c = ctx.materials.city?.userData.uniforms?.uSky; if (c) c.value = 1.75; } catch (e) { console.error('city', e); } ctx.city = city; progress(70);
+  // Traffic only needs the ground and Metro. Build its collision shapes while
+  // the city worker plans nearby blocks and the ground worker fills the view.
+  const trafficJob = EXTRAS['./ride/traffic.js']().then(m => m.createTraffic(ctx,{ride,ground,route,rig}))
+    .catch(e => console.error('traffic',e));
+  const fill = setInterval(() => ground.update(ride.pos, 300, true), 16);
+  progress(60);
+  city = await cityJob;
+  ctx.city = city;
+  const sky = ctx.materials.city?.userData.uniforms?.uSky;
+  if (sky) sky.value = 1.75;
+  clearInterval(fill);
+  progress(70);
   const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
+    if (f === 'createTraffic') { extras.push([f,await trafficJob]); continue; }
     if (f === 'createHills') { extras.push([f,await hills]); continue; }
     if (f === 'createLake' && !test && P.z > -7600) {
       // The lake is invisible until z=-8550. Avoid building its woods at the start.
@@ -88,6 +101,28 @@ async function start() {
   }
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
   const fwd = new THREE.Vector3(), eye = new THREE.Vector3(), audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
+  // Switching the start from Saddar to the lake jumps beyond the loaded map.
+  // Keep the bike stationary until the new ground, city and water are ready.
+  let choosing = false;
+  function changeStart() {
+    choosing = true;
+    $('start').classList.remove('ready');
+    $('ride').disabled = $('tilt').disabled = true;
+    progress(0);
+  }
+  function checkStart() {
+    const water = ride.pos.z > -8550 || !!ctx.lake;
+    const road = ground.ready(), streets = !city || city.ready(ride.pos);
+    if (!road || !streets || !water) {
+      const n = (road ? 40 : 0) + (streets ? 40 : 0) + (water ? 20 : 0);
+      if ($('ride').textContent !== 'Loading ' + n + '%') progress(n);
+      return;
+    }
+    choosing = false;
+    $('start').classList.add('ready');
+    $('ride').textContent = 'Ride';
+    $('ride').disabled = $('tilt').disabled = false;
+  }
   let menu = null, playing = false, last = performance.now(), horn = false;
 
   // the slow change between golden and night: sky, sun or moon, film
@@ -97,17 +132,19 @@ async function start() {
     if (tickN++ % 20 === 0) cullMetro(); if (!test && tickN > 90 && tickN % 5 === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', 1); // the other sky is painted bit by bit, ready for the N key
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
+    if (choosing) checkStart();
     ctx.sunRig.update(ride.pos, fwd, camera); const info = post.render(scene, camera); window.__stats = { ...info, all: renderer.info.render.calls, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries };
     return s;
   }
   // load what is near before anything is shown
   const settle = async (ms = 45000) => { const t0 = performance.now(); let still = 0; while (performance.now() - t0 < ms) { const added = ground.update(ride.pos, quality.view, true); city?.update?.(ride.pos, 0.016); const ok = ground.ready() && !added && (city?.ready?.(ride.pos) ?? true); still = ok ? still + 1 : 0; if (still > 3) return true; await new Promise(r => setTimeout(r, 1)); } return false; };
   progress(80);
+  const shaders = renderer.compileAsync?.(scene, camera).catch(() => {});
   window.__settled = await settle();
   progress(90);
-  if (renderer.compileAsync) await renderer.compileAsync(scene, camera).catch(() => {});
+  await shaders;
   progress(95);
-  for (let i = 0; i < 4; i++) frame(0.016, false);
+  for (let i = 0; i < (test ? 4 : 2); i++) frame(0.016, false);
 
   const G = window.__game = { get menu() { return menu; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part };
   if (q.has('shot')) { ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else traffic?.warp?.(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }
@@ -116,8 +153,8 @@ async function start() {
   const view = () => { rig.mode = rig.mode === 'fp' ? 'chase' : 'fp'; bike.setMode?.(rig.mode); rig.sync(true); };
   function turn() { hud.fade(async () => { const a = route.side(ride.s), p = ride.path.at(ride.s); if (a.dir === 'turn') return; const to = a.dir === 'north' ? 'south' : 'north', n = route[to].nearest(p.x, p.z); ride.go(route.toLoop(to, n.s), ride.lat); ride.v = 0; rig.sync(true); traffic?.reset?.(); }); }
   const phone = Input.isPhone(), pauseBtn = on => { $('pauseBtn').style.display = phone && on ? 'block' : 'none'; $('touch').classList.toggle('on', phone && on); };
-  menu = createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phone });
-  function go() { if (menu.open !== 'start') return; audio.start().then(() => audio.zone('city')).catch(e => console.warn('sound', e)); if (phone) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); menu.close(() => { playing = true; rig.pause(); pauseBtn(true); }); }
+  menu = createMenu(ctx, { ride, rig, bike, traffic, audio, quality, phone, changeStart });
+  function go() { if (choosing || menu.open !== 'start') return; audio.start().then(() => audio.zone('city')).catch(e => console.warn('sound', e)); if (phone) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); menu.close(() => { playing = true; rig.pause(); pauseBtn(true); }); }
   function pause(on, then) { if (menu.open === 'start' || on === (menu.open === 'pause')) return; if (on) { playing = false; rig.pause(); pauseBtn(false); menu.pause(); } else menu.close(() => { playing = true; rig.pause(); pauseBtn(true); then?.(); }); }
   const night = () => { ctx.time.toggle(); localStorage.setItem('pindi-time', ctx.time.id); menu.paint(); }; addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.repeat) night(); });
   rig.onShift = () => audio.shift();
