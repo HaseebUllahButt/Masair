@@ -109,6 +109,9 @@ only that test browser then loads the draft.
 
 Guessed (infill) blocks that would hide a landmark from the road are left out, and no tree or bus shelter stands in that view.
 
+Faizabad lots (models by MODELS): the coach terminal and the guest house stand by the mapped bus stand and hotels (north 8626 and 8567), the workshops by the mapped alignment workshop (south 1648).
+The loop garden (north 9511) and the truck stop (north 10020) are guessed. `lot()` in places.js looks for level ground at road height, one metre clear of every road. A low concrete base fills the slope.
+
 ## Notes by section
 
 P = seen in a photo I opened. G = my guess from general knowledge of the city, not checked.
