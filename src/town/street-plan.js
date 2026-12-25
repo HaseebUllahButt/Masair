@@ -34,6 +34,9 @@ export function planTown({ w, town, net, route, zoneOf }) {
   for (const { d } of w.data) for (const b of d.buildings) if (b.dist >= 75 && !b.gone && old('far' + b.id, b.poly, { use: b.use, levels: b.levels || Math.max(1, Math.round(b.h / 3.3)), h: b.h, name: b.name })) { far.push(b.id); taken.add(b.id); }
   // second-row houses of Murree Road beside a street: they turn their front to it. Those with a real shop name stay
   for (const c of w.cells.values()) for (const p of c.plots) if (p.E && !p.civic && p.dist >= 38 && !p.shops.length && !p.E.some(e => e.shops.length) && !drop.has(p.id) && old('main' + p.id, p.poly, { use: p.use, levels: p.lv, h: p.h, name: '', was: p.id })) { drop.add(p.id); taken.add(p.id); }
+  // sides.js leaves out houses that nobody sees from Murree Road, but their ground stays claimed: it is free for the street
+  const real = new Set(); for (const c of w.cells.values()) for (const o of c.back ?? []) real.add(o.own); for (const l of Object.values(w.behind ?? {})) for (const o of l) real.add(o.own);
+  for (const c of claims.all) if (c.tag === 'back' && /:\d+[lr]$/.test(c.own) && !real.has(c.own) && c.poly.some(p => town.outside(...p) < BESIDE + 4)) taken.add(c.own);
   forget(taken);
   const plots = [], zoneAt = (S, s) => kindOf(S, s);
   /** one finished house: claims its ground, keeps its walls */
