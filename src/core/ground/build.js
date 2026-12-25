@@ -267,10 +267,12 @@ export function buildChunk(id, net, near, route) {
         if (s < 19874) return smooth(19830,19840,s);
         return s <= 19887 ? 1-smooth(19874,19882,s) : smooth(19892,19900,s);
       } : null;
+      // beside a second way it starts flat behind the painted nose and rises in one line, and falls again before the merge
+      const way = A.beside || B.beside ? net.ways.find(r => r.main === a.rib && a.s >= r.way.from - 2 && a.s <= r.way.to + 2)?.way : null, rise = way && (s => .02 + .98 * smooth(way.nose[0] + 5, way.nose[0] + 15, s) * (1 - smooth(way.nose[1] - 15, way.nose[1] - 5, s)));
       // Stop the parapet one complete panel before either road merges.
-      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,fork ? .52 : 1.75,1.6,A.beside || B.beside ? 'way' : null))) return;
+      if ([A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,fork ? .52 : way ? -.4 : 1.75,1.6,way ? 'way' : null))) return;
       if (!fork && Math.min(ka, kb) < 0.4) return;
-      const f = 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e)); strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], COL.conc, LAY.concrete, sa, sb, {taper});
+      const f = 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e)); strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], COL.conc, way ? 45 : LAY.concrete, sa, sb, {taper: rise ?? taper});
       if (deckWall(hard,T,a,b,A,B,sa,sb)) return;
       const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = fork || Math.max(a.e, b.e) < 4.6, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
       const q = [[a, A, 0.42, -0.05, sa], [b, B, 0.42, -0.05, sb], [b, B, 0.42, db, sb], [a, A, 0.42, da, sa]].map(([o, E, d, h, sk]) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, E.ox, 0, E.oz, o.s, h + 8, COL.wall, sk * (h < -1 ? 0.8 : 1), 0, 0, 0, 0));
