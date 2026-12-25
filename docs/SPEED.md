@@ -122,3 +122,87 @@ of 2048 dots and not 4096 (22 MB and not 89).
 - `tools/lost.mjs`: takes the graphics card away and looks if the ride comes back.
 - `?report=1`: every 5 seconds a line with numbers goes to `./report` (src/core/report.js). Off by default, no personal data.
 - `tools/bench.mjs --mobile --size=844x390 --slow=4`: a ride by the test rider.
+
+## The page's own work
+FAST keeps this section. The owner's PC drew 22 to 31 pictures a second in the first trial: the script took 24 to 39 ms,
+because the processor there ran at 0.84 GHz (30 W for the whole machine, shared with other programs). A clock says
+little on a busy computer, so we count processor steps: `tools/cost.mjs` (instructions of the page's thread).
+
+One picture at north 700, medium, 75 vehicles, day, in millions of steps, on the laptop, 25 December 2026:
+
+| Part | Before (d95253c) | After (bb6b273) |
+|---|---|---|
+| The whole page thread | 22.2 | 15.5 |
+| of this, the browser itself | about 3.8 | 3.1 |
+| three.js drawing, all | 13.2 | 7.0 |
+| - material checks (`setProgram`) | 5.5 | 2.5 |
+| - walk through the objects, sorting | 1.8 | 0.8 |
+| - new matrices | 1.3 | 0.2 |
+| - shadow maps | 1.9 | 1.2 |
+| Traffic: thinking, moving, lamps | 2.3 | 2.0 |
+| City and people | 1.1 | 0.7 |
+| The browser's drawing process | 4.7 | 4.3 |
+
+The rows come from two sampled runs, so they are good to about 0.2. Phone level: 11.4 before the last four changes.
+
+What was done, the largest first. Every step has a proof that the picture or the ride stays the same.
+
+- **A short way for repeated draws** (src/core/lane.js). Objects are sorted by material, so most draws repeat the last
+  material. They send only their place and draw. 36 of 236 draws go three's long way; before, all did.
+- **One simple loop for fixed pieces** (src/core/pack.js). Houses, road, land and Metro concrete leave three's walk after
+  their first picture. Only "is it in view" is asked, and the nearest is drawn first.
+- **No new matrices for things that never move** (src/core/still.js).
+- **Own materials for each kind of object** (src/core/kinds.js). One material on a plain and an instanced object makes
+  three.js look for a program in each picture.
+- **Traffic**: road tables for each metre, and only near neighbours are asked. All cars stand at the same places to the
+  millimetre (15,000 places).
+- **People** go to the card in two lists, not seven. Each list costs the same to send, long or short.
+- **The collision list** looks through the waiting pieces again only after 8 m, and drops what has no road under it.
+- **Fixed picture slots** (src/core/slots.js). A picture is bound once and stays. Babylon.js found the same cost: on one
+  scene the binding took half the processor time and the draw itself under 1% ([forum][bab]).
+- **Night**: the picture of the lamp pools is kept. Only the lamps of the traffic are painted over it.
+
+Tests: `tools/mini.mjs` (a small scene, seconds), `tools/same.mjs` (the real game, both ways, point for point, also
+`--fade` from day to night), `tools/solids_same.mjs` and `tools/crowd.mjs` (old against new code, no browser),
+`tools/parts.mjs` (graphics time of each part, in pairs).
+
+
+## The card's work
+FAST keeps this section. Laptop, medium, 1576x824, 25 December 2026, `tools/card.mjs`: steps of the card, not a clock, and
+always old against new in turns in one job. "Leave it out" tables make a part look larger than it is.
+
+Since the morning (d95253c): north 450 -20%, north 700 -28%, north 700 at night -26%, south 3000 -20%, south 14000 -14%.
+
+What did it, the largest first:
+
+- **The short light** (src/look/chunks.js, tiny.js): one sun, one sky, one lamp list, written out for this game. The rough
+  surfaces take the sky from a fitted formula, the shiny ones read the sky picture. -11 to -13%. `?tiny=0` is the long way.
+- **The near shadow map is repaired only where something moved** (class Wipe in src/look/sun.js). -3 to -14%.
+- **The road works out painted lines only near a line.**
+
+The floor: what one picture costs when the parts of the surface code come back one by one. Today's picture = 100.
+
+| | North 450, golden | North 700, night |
+|---|---|---|
+| One plain colour everywhere, no smooth edges | 34 | 29 |
+| with smooth edges | 51 | 29 |
+| + own colours: pictures, stains, lane paint, tiles, signs | 81 | 63 |
+| + film and haze | 78 | 75 |
+| + sun, sky, lamps, shadows: all | 100 | 100 |
+
+So about 1.5 times faster than this morning is the honest limit by day with this sharp picture.
+
+Tried and dropped, so that nobody does it again:
+
+| Idea | Result |
+|---|---|
+| Send only the triangles that can be seen (316,000 to 154,000 in houses, road and land) | -0.7% and -1.9%: the card does corners beside the painting |
+| Paint at 0.77 and enlarge along the edges (Snapdragon GSR 1) | Costs as much as plain 0.84 (-16%) and is further from the sharp picture. The dial gets soft |
+| Take most dots from the picture before | -19 to -26%, but wires, mirrors and the grain of the road smear |
+| Depth of all things first | about 0 |
+| Fewer reads of slanted pictures | -4 to -9%, the road blurs |
+| Plain far surfaces beyond 150 m | -4 to -12% as an upper limit, seen at once |
+
+A smaller picture: 0.84 of the size saves 17%, 0.77 saves 24 to 30%, half saves 42 to 50%. About 40% of the work does not follow the size.
+
+[bab]: https://forum.babylonjs.com/t/draft-atlas-material/60370
