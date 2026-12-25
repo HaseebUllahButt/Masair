@@ -5,7 +5,7 @@ import { newState, drive } from '../../src/ride/handling.js';
 let bad = 0; const ok = (name, yes, note = '') => { if (!yes) bad++; console.log(yes ? 'ok   ' : 'FAULT', name, note); };
 const W = 844, DT = 1 / 60; let th, st, now;
 const fresh = (v = 0) => { th = new Thumbs(); st = newState(); st.v = v; th.v = v; now = 0; };
-const run = s => { for (let i = 0; i < Math.round(s / DT); i++) { th.read(DT, st.v, 0); drive(st, th.throttle, th.brake, 0, DT); now += DT * 1000; } };
+const run = s => { for (let i = 0; i < Math.round(s / DT); i++) { th.read(DT, st.v, 0, !!th.wheelie); drive(st, th.throttle, th.brake, 0, DT); now += DT * 1000; } };
 /** a slide in 60 small moves a second while the bike runs */
 const slide = (id, x0, y0, x1, y1, s) => { const n = Math.max(1, Math.round(s / DT)); for (let i = 1; i <= n; i++) { th.move(id, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, now); run(DT); } };
 

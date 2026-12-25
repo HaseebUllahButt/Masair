@@ -2,24 +2,29 @@
 // wheelie (0 or 1). The two thumbs are in src/ui/thumbs.js; the glass they touch is #touch, with nothing drawn on it.
 import { Thumbs } from '../ui/thumbs.js';
 import { Look } from '../ui/look.js';
+import { LIFT } from './wheelie.js';
 const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'd', ShiftLeft: 'w', ShiftRight: 'w' };
 const NONE = () => ({ l: 0, r: 0, u: 0, d: 0, w: 0 });
+
+/** the throttle of a calm hand that brings the front to its balance point and keeps it there; w: the wheelie of the ride */
+export const floating = w => (w?.a == null ? 0.5 : Math.min(1, Math.max(0, 0.5 + (LIFT.sweet - w.a) * 1.6 - w.w * 0.7)));
 
 export class Input {
   /** on: view, pause, night, horn(on), look(x, y), used('steer' | 'speed' | 'keys' | 'look') */
   constructor(on = {}) {
-    this.on = on; this.live = false; this.k = NONE(); this.thumbs = new Thumbs(); this.eyes = new Look(); this.q = this.e = 0; this.seen = [0, 0]; this.tilt = null; this.zero = null; this.pad = {}; this.wasUp = false;
+    this.on = on; this.live = this.open = false; this.k = NONE(); this.held = NONE(); // held: also counted while no ride is on
+    this.thumbs = new Thumbs(); this.eyes = new Look(); this.q = this.e = 0; this.seen = [0, 0]; this.tilt = null; this.zero = null; this.pad = {};
     addEventListener('keydown', e => {
-      if (!this.live || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return; if (KEYS[e.code]) this.held[KEYS[e.code]] = 1; if (!this.live) return;
       if (KEYS[e.code]) { e.preventDefault(); if (!this.k[KEYS[e.code]]) { this.k[KEYS[e.code]] = 1; on.used?.('keys'); } return; } // also from a repeat: a key held since before the ride began counts
       if (e.code === 'KeyQ' || e.code === 'KeyE') { this[e.code === 'KeyQ' ? 'q' : 'e'] = 1; on.used?.('look'); return; }
       if (e.repeat) return;
       if (e.code === 'KeyC') on.view?.(); if (e.code === 'KeyH') on.horn?.(true); if (e.code === 'KeyN') on.night?.();
     });
-    addEventListener('keyup', e => { if (KEYS[e.code]) this.k[KEYS[e.code]] = 0; if (e.code === 'KeyQ') this.q = 0; if (e.code === 'KeyE') this.e = 0; if (e.code === 'KeyH') on.horn?.(false); });
-    addEventListener('blur', () => this.letGo());
+    addEventListener('keyup', e => { if (KEYS[e.code]) this.k[KEYS[e.code]] = this.held[KEYS[e.code]] = 0; if (e.code === 'KeyQ') this.q = 0; if (e.code === 'KeyE') this.e = 0; if (e.code === 'KeyH') on.horn?.(false); });
+    addEventListener('blur', () => { this.letGo(); this.held = NONE(); });
     const glass = document.getElementById('touch'), T = this.thumbs, E = this.eyes;
-    glass.addEventListener('pointerdown', e => { if (!this.live) return; e.preventDefault(); const { pointerId: id, clientX: x, clientY: y } = e;
+    glass.addEventListener('pointerdown', e => { if (!this.open) return; e.preventDefault(); const { pointerId: id, clientX: x, clientY: y } = e;
       if (e.pointerType === 'mouse') { glass.setPointerCapture(id); return E.drag(id, x, y); }
       T.down(id, x, y, e.timeStamp, innerWidth); if (T.right?.id === id) E.down(id, x, y, innerWidth);
     });
@@ -32,6 +37,10 @@ export class Input {
     glass.addEventListener('contextmenu', e => e.preventDefault());
   }
   static isPhone() { return matchMedia('(pointer: coarse)').matches; }
+  /** The ride comes: thumbs may land already. go(): it is here, and a key that is held counts from now on. */
+  ready() { this.open = true; }
+  go() { this.live = this.open = true; this.k = { ...this.held }; }
+  stop() { this.live = this.open = false; this.letGo(); }
   /** nothing is held any more: a pause, a call, another window */
   letGo() { this.k = NONE(); this.thumbs.reset(); this.eyes.reset(); this.q = this.e = 0; this.glance([0, 0]); this.on.horn?.(false); }
   /** tells the camera, only when the wish changes */
@@ -56,7 +65,7 @@ export class Input {
 
   /** ride: for its speed and slope */
   read(dt, ride) {
-    const k = this.k, up = !!ride?.wheelUp, T = this.thumbs.read(dt, ride?.v ?? 0, ride?.pitch ?? 0, this.wasUp && !up); this.wasUp = up;
+    const k = this.k, up = !!ride?.wheelUp, T = this.thumbs.read(dt, ride?.v ?? 0, ride?.pitch ?? 0, up, floating(ride?.wheelie)); if (up) this.on.used?.('wheelie');
     let steer = k.r - k.l, throttle = Math.max(k.u, T.throttle), brake = Math.max(k.d, T.brake), wheelie = Math.max(k.w, T.wheelie);
     if (T.left) steer = T.steer; else if (this.tilt != null && !steer) steer = Math.abs(this.tilt) < 0.04 ? 0 : this.tilt;
     const g = this.gamepad(); if (g) {
