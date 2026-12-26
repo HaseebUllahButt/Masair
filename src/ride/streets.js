@@ -2,7 +2,7 @@
 // chooses by riding. Beside a mouth the road that he is on lets go of the bike when he steers to that side; as soon as the bike
 // points into the new street, that street has it and the steering runs straight along it. Nothing pulls back to the old road.
 import { FEEL, clamp, follow } from './handling.js';
-const wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), TAKE = .8, HIGH = 2.4; // radians to a street where it takes the bike; metres above or below that do not count
+const wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), TAKE = .8, HIGH = 2.4, NEAR = 7.8; // radians to a street where it takes the bike; metres above or below that do not count
 /** 0 along the road (either way), 90 degrees across */
 const cross = (h, a) => { const d = Math.abs(wrap(h - a)); return d > Math.PI / 2 ? Math.PI - d : d; };
 
@@ -41,7 +41,7 @@ export class Streets {
       r.here(o, d * l); const out = (hw + 1.4) * side, u = o.x + o.rx * out, v = o.z + o.rz * out; for (const q of T.near(u, v)) { if (q.S === own || q.e > -.25 || cross(o.a, T.dir(q)) < .2 || Math.abs(q.y - r.pos.y) > HIGH) continue;
         const a = T.dir(q), P = q.S.path, at = P.at(q.s, (this.a ??= {})), k = -(o.dx * -at.dz + o.dz * at.dx) * d, off = ((x - at.x) * -at.dz + (z - at.z) * at.dx), way = Math.abs(k) > .15 ? off / k : 99; // metres along the present road to the middle line of the street
         if (way < -(q.w / 2 + 1) / Math.abs(k) || way > far + 3) continue; if (!best || way < best.d) { const fx = o.dx * d, fz = o.dz * d, e = Math.cos(a) * o.rx + Math.sin(a) * o.rz, g = e * side < 0 ? -1 : 1; best = { S: q.S, d: way, a, w: q.w, turn: Math.acos(clamp((Math.cos(a) * fx + Math.sin(a) * fz) * g, -1, 1)) }; } /* the way out on this side */ } if (best) break; }
-    if (!best) return null; best.room = hw - side * lat; const room = Math.max(.5, best.room) + 1; best.R = best.turn < .8 ? 7 : clamp(Math.max(room * .9, Math.min(best.d + .4, 7)), 2.6, 7); best.from = best.R * Math.tan(best.turn / 2) + .7;
+    if (!best || sd > 0 && T.island(x, z, 24)) return null; /* an island: the way to the right leads round it */ best.room = hw - side * lat; const room = Math.max(.5, best.room) + 1; best.R = best.turn < .8 ? 7 : clamp(Math.max(room * .9, Math.min(best.d + .4, 7)), 2.6, 7); best.from = best.R * Math.tan(best.turn / 2) + .7;
     // a narrow mouth: the widest turn that still clears the near corner of the kerb (x along the road, y to the side of the hand)
     if (best.turn > .5 && (best.w < 5.8 || best.turn > 1.8)) { const y = best.room, x = y / Math.tan(best.turn) - best.w / 2 / Math.sin(best.turn), T = Math.tan(best.turn / 2), fits = (R, e) => Math.hypot(x + R * T + e, R - y) < R - .55; let R = best.R, e = .5; while (R > 2.4 && !fits(R, e)) R -= .3; if (R <= 2.4) { R = 2.4; e = 0; } best.R = R; best.from = R * T + e; }
     return best;
@@ -59,7 +59,33 @@ export class Streets {
     r.latNow = r.project(x, z, r.p); return true;
   }
   /** is the bike beside the street itself, not before its start or behind its end? */
-  on() { const { at, frame: { P } } = this.ride; return at > .7 && at < P.length - 1.05; }
+  on() { const { at, frame: { P }, pos } = this.ride; return !this.town.island(pos.x, pos.z, 6.5) && !this.close() && at > .7 && at < P.length - 1.05; }
+  /** An island ahead: with still hands the bike goes round it on the left and into the left lane of the street that leads on best.
+   *  Gives the way that it should point to, or null. way = where the road goes; hand = -1..1 */
+  round(way, hand) {
+    const r = this.ride, { x, z } = r.pos, o = this.town.island(x, z, 24); this.most = 99; if (!o) return (this.line = null); const D = Math.hypot(o.x - x, o.z - z), to = Math.atan2(o.z - z, o.x - x);
+    if (r.loose && D < 12 && Math.abs(hand) > .3) { this.line = null; this.by = true; return null; } // who steers chooses; then a new line from there
+    if (!this.line) { const h = this.by && r.loose ? r.heading : way; if (D > NEAR && Math.cos(to - h) < .3 || !this.plan(o, h, D, to)) return null; this.by = false; }
+    const L = this.line, n = L.length; let i = this.li; for (let k = i; k < Math.min(n, i + 14); k++) if ((L[k][0] - x) ** 2 + (L[k][1] - z) ** 2 < (L[i][0] - x) ** 2 + (L[i][1] - z) ** 2) i = k; this.li = i; if (i > n - 4 || Math.hypot(L[i][0] - x, L[i][1] - z) > 3.5) { this.line = null; this.by = r.loose; return null; }
+    const v = r.st.v, j = Math.min(n - 1, i + Math.round((2.2 + v * .42) * 2)); for (let k = i; k < Math.min(n - 1, i + 50); k++) this.most = Math.min(this.most, Math.sqrt(L[k][2] ** 2 + 5 * Math.max(0, k - i) * .5)); return Math.atan2(L[j][1] - z, L[j][0] - x);
+  }
+  /** the line: a point every half metre, with the speed that its bends allow */
+  plan(o, h, D, to) {
+    const { x, z } = this.ride.pos, q = this.e ??= {}, R = Math.min(o.r + 1.5, Math.max(D, o.r + .8)); let best = null, least = 1.1; for (const { S, s } of o.N.ends) for (const g of [1, -1]) { if (g < 0 && (S.oneway || s < 12) || g > 0 && s > S.path.length - 12) continue; const a = S.path.at(clamp(s + g * 9, 0, S.path.length - 1), q).a + (g < 0 ? Math.PI : 0), t = wrap(a - h), k = Math.abs(t) + (t > .3 ? .2 : 0) /* the easy way is on the left */; if (k < least) { least = k; best = [S, s, g]; } } if (!best) return false;
+    const [S, s, g] = best, lane = d => { const p = S.path.at(clamp(s + g * d, 0, S.path.length - 1), q), l = -p.w / 4 * g; return [p.x + p.rx * l, p.z + p.rz * l]; }, G = lane(10), P = [[x, z]], add = (u, v) => { const [a, b] = P.at(-1), m = Math.hypot(u - a, v - b), n = Math.max(1, Math.round(m * 2)); for (let i = 1; i <= n; i++) P.push([a + (u - a) * i / n, b + (v - b) * i / n]); };
+    // the shortest way that keeps the island on its right: to the circle, along it, and off it
+    const gx = G[0] - o.x, gz = G[1] - o.z, d = Math.hypot(gx, gz), a = to + Math.PI + Math.acos(clamp(R / D, -1, 1)), b = Math.atan2(gz, gx) - Math.acos(clamp(R / d, -1, 1)); let arc = wrap(b - a); const ux = G[0] - x, uz = G[1] - z, ul = Math.hypot(ux, uz), off = ((o.x - x) * -uz + (o.z - z) * ux) / ul /* how far right of the straight line the island lies */, along = ((o.x - x) * ux + (o.z - z) * uz) / ul;
+    const right = D * Math.sin(wrap(to - h)) < -1.6; if (!(along < 0 || off > R || right && off < -R)) { if (right) return false; if (arc < 0) arc = off < 0 && arc < -1 ? arc + 2 * Math.PI : 0; const n = Math.max(1, Math.round(arc / .12)); for (let i = 0; i <= n; i++) { const t = a + arc * i / n; add(o.x + Math.cos(t) * R, o.z + Math.sin(t) * R); } }
+    add(...G); add(...lane(16)); add(...lane(24)); for (let n = 0; n < 24; n++) { for (let i = 1; i < P.length - 1; i++) for (const c of [0, 1]) P[i][c] = (P[i - 1][c] + 2 * P[i][c] + P[i + 1][c]) / 4; if (n > 8) for (let i = 2; i < P.length - 1; i++) this.inside(P[i], o); }
+    for (let i = 0; i < P.length; i++) { const A = P[Math.max(0, i - 3)], C = P[Math.min(P.length - 1, i + 3)], B = P[i], w = Math.abs(wrap(Math.atan2(C[1] - B[1], C[0] - B[0]) - Math.atan2(B[1] - A[1], B[0] - A[0]))) / 1.5; P[i][2] = i < 3 || i > P.length - 4 ? 99 : Math.max(4.5, Math.sqrt(10 / Math.max(w, .001))); } this.line = P; this.li = 0; return true;
+  }
+  /** a point of the line keeps 1.1 m from the pavements and .9 m from the island */
+  inside(p, o) {
+    const dx = p[0] - o.x, dz = p[1] - o.z, d = Math.hypot(dx, dz), move = m => { p[0] += dx / d * m; p[1] += dz / d * m; }; if (d < o.r + .9) return move(o.r + .9 - d); let b = null; for (const q of this.town.near(p[0], p[1])) if (!b || q.e < b.e) b = q; const e = b ? b.e : 9; if (Math.min(e, d - o.rim) < -1.1) return;
+    if (d - o.rim < e) move(o.rim - 1.1 - d); else { const a = this.town.dir(b), l = Math.sign(b.lat) * Math.min(e + 1.1, b.d); p[0] += Math.sin(a) * l; p[1] -= Math.cos(a) * l; }
+  }
+  /** is he on his way to the island, and so near that he rides free round it? */
+  close() { const r = this.ride, o = this.town.island(r.pos.x, r.pos.z, NEAR); return !!o && (o.x - r.pos.x) * Math.cos(r.heading) + (o.z - r.pos.z) * Math.sin(r.heading) > -1; }
   take(q) { const r = this.ride; r.other = null; r.frame = this.frame(q.S); r.at = clamp(q.s, 0, q.S.path.length - 1); this.enter(); }
   /** a new road: it needs a new half second of the hand before the bike turns round on it */
   enter() { const st = this.ride.st; st.held = 0; st.free = 0; this.to = null; this.leave = 0; this.calm = this.side ? 1 : 0; st.circle = FEEL.circle; st.pace = FEEL.pace; }
@@ -69,7 +95,7 @@ export class Streets {
     const side = M.road === 'south' ? 1 : 0, F = r.pieces[side], l = R.toLoop(M.road, M.s); if (l > F[1].lo && l < F[1].hi) { r.frame = F[1]; r.at = l; } else { r.frame = l <= F[1].lo ? F[0] : F[2]; r.at = M.s; }
   }
   /** along a street, once per step: past its end the bike is on its own until the next road has it */
-  step() { const r = this.ride, f = r.frame; if (r.at > .6 && r.at < f.P.length - 1 || !(r.dir > 0 ? r.at > 1 : r.at < 1)) return; r.at = clamp(r.at, 0, f.P.length - 1e-3); r.place(); r.release(); }
+  step() { const r = this.ride, f = r.frame; if (this.close()) { r.place(); r.release(); return; } if (r.at > .6 && r.at < f.P.length - 1 || !(r.dir > 0 ? r.at > 1 : r.at < 1)) return; r.at = clamp(r.at, 0, f.P.length - 1e-3); r.place(); r.release(); }
   /** puts the bike on a street: for a saved place and for tests */
   put(S, s, lat = 0, dir = 1) { const r = this.ride; r.go(r.s); r.frame = this.frame(S); r.at = clamp(s, 1, S.path.length - 2); r.dir = dir; r.lat = lat; r.place(); r.road = r.p; }
   /** the street at a place in the world, for a saved place */

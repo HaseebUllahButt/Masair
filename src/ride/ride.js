@@ -80,7 +80,8 @@ export class Ride {
     // how far the bike can go sideways is measured on the kerbs and walls that are drawn (crash.js)
     const E = this.crash?.edges(), L = E && (d > 0 ? E.L : E.R), R = E && (d > 0 ? E.R : E.L), tip = this.leanTotal * 0.8; let left = -hw + 0.8, right = hw - 0.8; if (E) { left = -L.at + (L.kind === 'wall' ? Math.max(0, -tip) : 0); right = R.at - (R.kind === 'wall' ? Math.max(0, tip) : 0); } // a leaning rider reaches further than the bars
     const room = Math.min(st.lat - left, right - st.lat), sd = st.lat - left < right - st.lat ? -1 : 1, far = (e, m) => (e?.kind === 'open' ? 99 : m); drive(st, this.tight(throttle), brake, slope, dt);
-    this.curve(k, dt); steer(st, input.steer, dt, st.heading, k, far(L, st.lat - left), far(R, right - st.lat), 1 - go); const v = st.v - this.back, ds = v * Math.cos(st.heading) / Math.max(0.3, 1 - k * st.lat) * dt; st.heading += st.bend * v * dt - k * ds; st.latVel = v * Math.sin(st.heading) + this.slip - this.out * this.outTo * d; st.lat += st.latVel * dt; this.at += d * ds;
+    const way = T && p.a + (d < 0 ? Math.PI : 0), to = T?.round(way, input.steer), bow = to == null ? 0 : wrap(to - way); // round an island
+    this.curve(k, dt); steer(st, input.steer, dt, st.heading - bow, k, far(L, st.lat - left), far(R, right - st.lat), 1 - go); const v = st.v - this.back, ds = v * Math.cos(st.heading) / Math.max(0.3, 1 - k * st.lat) * dt; st.heading += st.bend * v * dt - k * ds; st.latVel = v * Math.sin(st.heading) + this.slip - this.out * this.outTo * d; st.lat += st.latVel * dt; this.at += d * ds;
     st.edgeHit = false; st.edgeT = clamp(1 - room / 0.8, 0, 1); if (st.lat < left || st.lat > right) { const side = st.lat < left ? -1 : 1, e = side < 0 ? L : R, vn = Math.max(0, st.latVel * side), open = !E || e.kind === 'open'; const lim = side < 0 ? left : right; st.lat = open && this.frame.street ? side * Math.max(side * lim, side * st.lat - 1.5 * dt - vn * dt) : lim; // on a street without a kerb it comes back softly
      
       if (!open || Math.abs(st.heading) < 0.3) { // the wheel runs along the kerb: it turns the bike back a little and takes some speed
@@ -92,7 +93,7 @@ export class Ride {
   /** while the bike comes round, the throttle hand holds the pace of a tight turn */
   tight(throttle) { const st = this.st, small = st.pace < FEEL.pace - 0.1; return throttle * (1 - (small ? smoothstep(0.3, 0.7, st.held) : st.free) * (small ? 1 : smoothstep(0.3, 0.6, Math.abs(st.heading))) * smoothstep(st.pace - 0.8, st.pace + 0.3, st.v)); }
   /** too fast for the turn round that the hand asks for: the rider brakes into it */
-  slower() { const st = this.st; return st.v < FEEL.round[1] ? clamp((st.v - st.pace - 0.4) * 0.5, 0, 0.8) * smoothstep(0.3, 0.7, st.held) : 0; }
+  slower() { const st = this.st, most = this.streets?.most ?? 99; if (st.v > most + 0.2) return clamp((st.v - most) * 0.35, 0, 0.7); /* round an island */ return st.v < FEEL.round[1] ? clamp((st.v - st.pace - 0.4) * 0.5, 0, 0.8) * smoothstep(0.3, 0.7, st.held) : 0; }
   /** a turn round fits the room there is: near a kerb it is smaller and slower, on one foot, and the bike swings away from
    *  the kerb by itself. Just before an opening it waits for the opening. */
   swing(dt, input, p) {
@@ -143,8 +144,8 @@ export class Ride {
     if (Math.abs(off) > 0.6) throttle *= clamp(1 - (st.v - 6) * 1.5, 0, 1); if (st.free < 0.5 && st.v > 2 && st.v < 12 && this.ahead2(dt) < 0.45 + st.v * 0.42 && !brake) { throttle = 0; brake = 0.55; }
     drive(st, throttle, brake, this.pitch, dt); this.backing(dt, input);
     let road = smoothstep(-1.5, 0, side) * (1 - (T?.leave ?? 0)); if (this.walk > 0) { road = 0; input = { ...input, steer: this.back > 0.05 ? -this.round : 0 }; }
-    this.curve(0, dt); steer(st, input.steer, dt, off, p.k * d, 99, 99, road); const go = st.v - this.back; this.heading += (this.back > 0.02 ? Math.tan(input.steer * B.bar) / B.wheelbase * (this.walk > 0 ? 1 : 0.6) : st.bend) * go * dt;
-    const fx = Math.cos(this.heading), fz = Math.sin(this.heading), pos = this.pos; this.old.copy(pos); const u = this.out * this.outTo + (!on && Math.abs(input.steer) < .2 && Math.abs(off) < .5 && st.v > .8 ? .6 * Math.sign(l) : 0) /* with still hands the bike comes away from the kerb */; pos.x += (fx * go - fz * this.slip - p.rx * u) * dt; pos.z += (fz * go + fx * this.slip - p.rz * u) * dt; st.latVel = 0; st.edgeHit = false; this.edge = 0; this.nose = Math.max(0, this.nose - dt);
+    const to = T?.round(p.a + (d < 0 ? Math.PI : 0), input.steer); this.curve(0, dt); steer(st, input.steer, dt, to == null ? off : wrap(this.heading - to), to == null ? p.k * d : 0, 99, 99, to == null ? road : 1); const go = st.v - this.back; this.heading += (this.back > 0.02 ? Math.tan(input.steer * B.bar) / B.wheelbase * (this.walk > 0 ? 1 : 0.6) : st.bend) * go * dt;
+    const fx = Math.cos(this.heading), fz = Math.sin(this.heading), pos = this.pos; this.old.copy(pos); const u = this.out * this.outTo + (!on && to == null && Math.abs(input.steer) < .2 && Math.abs(off) < .5 && st.v > .8 ? .6 * Math.sign(l) : 0) /* with still hands the bike comes away from the kerb */; pos.x += (fx * go - fz * this.slip - p.rx * u) * dt; pos.z += (fz * go + fx * this.slip - p.rz * u) * dt; st.latVel = 0; st.edgeHit = false; this.edge = 0; this.nose = Math.max(0, this.nose - dt);
     this.touchGround(dt); if (this.crash?.falling) return;
     // caught in a corner: the feet push the bike toward the road and along it
     this.caught = input.throttle > 0.15 && !(input.brake > 0.3) && Math.hypot(pos.x - this.old.x, pos.z - this.old.z) < 0.12 * dt ? this.caught + dt : Math.max(0, this.caught - dt * 2); if (this.caught > 0.25) { this.caught = 0; this.freeing = 0.6; this.walk = 0; } if (this.freeing > 0) this.heading -= clamp(off, -1.6 * dt, 1.6 * dt);

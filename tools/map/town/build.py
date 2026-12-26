@@ -20,6 +20,7 @@ DATA = Path('../.pindi-data')
 MAP = Path('public/map')
 OUT = MAP / 'town'
 SIZE = 200
+CHOWKS = [(-275.2,-2392.78,7.5)]  # round crossings with an island (src/town/net.js): x, z, radius of the asphalt
 
 
 def xy(lon, lat):
@@ -362,6 +363,9 @@ def build(city):
                 cells[name]['edges'].append([i,k,[[*cm(a), y[a]]]])
             cells[name]['edges'][-1][2].append([*cm(b), y[b]])
         index['edges'].append([i,ids[pts[0]],ids[pts[-1]],*names(t),t['highway'],*attrs,keys,source,key])
+    for x,z,r in CHOWKS:
+        asphalt.append(Point(x,z).buffer(r,quad_segs=8))
+        paved.append(Point(x,z).buffer(r+.9,quad_segs=8))
     ground_claims = STRtree([p for p,(tag,_) in zip(spaces,city['owners']) if tag not in open_space])
     road, outer = surfaces(cells, ids, asphalt, paved, cuts, junctions, ground_claims)
     # The old city caps some side roads with scenery where its data stops.
