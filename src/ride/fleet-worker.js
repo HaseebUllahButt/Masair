@@ -5,7 +5,7 @@ import { VEHICLES } from '../models/vehicles.js'
 import { KINDS } from './drivers.js'
 import { Shape } from './solids.js'
 import { fleetModels, prepareKind } from './fleet.js'
-import { hasKept, readKept, keep, allSaved, clearKept } from './fleet-store.js'
+import { hasKept, readKept, keep, save, clearKept } from './fleet-store.js'
 
 // The name of a built worker holds a sum of its contents: another build never finds what this one kept.
 const build = /-([\w-]{8})\.js/.exec(self.location?.href ?? '')?.[1]
@@ -64,7 +64,7 @@ async function answer(go){
   if(!go){
     const cars=[], models=all.filter(early)
     for(const m of models){ cars.push({at:m.at,kind:forms(m),shape:null}); postMessage({done:cars.length/models.length}) }
-    await keep(build,'first',0,1,cars)
+    keep(build,'first',0,1,cars)
     send('first',cars)
     return
   }
@@ -72,15 +72,15 @@ async function answer(go){
   for(let i=0;i<=models.length;i++){
     if(i===named){
       const cars=all.filter(early).map(m=>({at:m.at,key:m.key,shape:grid(m)}))
-      await keep(build,'grids',0,1,cars)
+      keep(build,'grids',0,1,cars)
       send('grids',cars)
     }
     if(i===models.length) break
     const m=models[i], cars=[{at:m.at,kind:forms(m),shape:grid(m)}]
-    await keep(build,'rest',i,models.length,cars)
+    keep(build,'rest',i,models.length,cars)
     send('rest',cars)
   }
-  await allSaved()
+  await save()
   postMessage({saved:true})
 }
 onmessage=({data})=>{ turn=turn.then(()=>answer(data.go)).catch(e=>{ setTimeout(()=>{ throw e }) }) } // the page hears of it as onerror

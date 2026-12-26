@@ -17,16 +17,8 @@ export async function hasKept(build) {
 }
 /** the vehicles of one group in their order */
 export async function readKept(build, group) { return (await use('readonly', s => s.getAll(own(build, group)))).flat().sort((a, b) => a.at - b.at); }
-/** answers when the browser has its own copy, so that the lists may be sent away */
-let db, saved = [];
-export async function keep(build, group, part, of, cars) {
-  if (!build) return;
-  try {
-    const t = (await (db ??= open())).transaction('parts', 'readwrite'); t.objectStore('parts').put(cars, `${build} ${group} ${part} of${of}`);
-    saved.push(new Promise(ok => { t.oncomplete = t.onerror = t.onabort = ok; }));
-  } catch { /* the next start builds them again */ }
-}
-/** everything is on the disk */
-export const allSaved = () => Promise.all(saved);
+/** takes a copy at once, so that the lists may be sent away. save() writes them: after the start, when the disk work holds up nothing */
+const kept = []; export function keep(build, group, part, of, cars) { if (build) kept.push([structuredClone(cars), `${build} ${group} ${part} of${of}`]); }
+export async function save() { if (kept.length) try { await use('readwrite', s => { for (const [cars, key] of kept.splice(0)) s.put(cars, key); }); } catch { /* the next start builds them again */ } }
 /** the vehicles of older builds go */
 export async function clearKept(build) { if (build) try { await use('readwrite', s => s.clear()); } catch { /* nothing kept */ } }
