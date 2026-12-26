@@ -161,7 +161,10 @@ def style(key,t,p,zone):
     count = int(floors) if floors.isdigit() and int(floors)>0 else DOCUMENT.get(key,PHOTO.get(key))
     provenance = 'tag' if floors.isdigit() and int(floors)>0 else 'document' if key in DOCUMENT else 'photo' if key in PHOTO else 'estimate'
     x,z = p.centroid.coords[0]
-    if key in (158530805,23511383,23511360,23554912,1094064531):
+    if key==158530805 and x<-100:
+        # Service way 1157791810 separates the west wing from the tower.
+        use,model,estimate = 'office','office',4
+    elif key in (158530805,23511383,23511360,23554912,1094064531):
         use,model,estimate = ('government' if key==23511360 else 'office'),'glass',10
     elif key==1596772827:
         # The map gives the practice use, but no distinct clinic building type.
