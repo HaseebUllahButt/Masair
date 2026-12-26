@@ -189,6 +189,15 @@ export async function groundMaterials(ctx) {
             sand = mix( sand, worn, fade );
             dust = mix( dust, worn, fade );
           }
+          if ( vType > 4.5 ) { // a bazaar lane: pale concrete, poured in pieces at different times, cracked, patched with tar and stained
+            vec2 q = mat2( 0.96, 0.28, -0.28, 0.96 ) * vXZ, slab = floor( q / vec2( 3.4, 4.7 ) + 0.18 * wavy ), in1 = fract( q / vec2( 3.4, 4.7 ) + 0.18 * wavy ); float each = h21( slab ), near = 1.0 - smoothstep( 0.012, 0.09, dl.x );
+            vec3 slate = mix( vec3( 0.300, 0.285, 0.254 ), vec3( 0.410, 0.388, 0.342 ), 0.55 * age + 0.45 * each ) * mix( 1.0, grain, 0.30 ) * ( 1.0 - 0.26 * w0.r ) * ( 1.0 - 0.22 * w0.g );
+            float bends = lump( vXZ * 0.62 + 3.1 ) + 0.5 * lump( vXZ * 1.7 ) + 0.16 * lump( vXZ * 6.1 ), steep = max( 0.35, fwidth( bends * 2.0 ) / max( 1e-5, length( vec2( fwidth( vXZ.x ), fwidth( vXZ.y ) ) ) ) ), hair = abs( fract( bends * 2.0 ) - 0.5 ) / steep, /* metres to the crack */ crack = ( 1.0 - smoothstep( 0.005 + 0.4 * dl.x, 0.018 + dl.x, hair ) ) * smoothstep( 0.30, 0.62, lump( vXZ * 0.31 + 9.0 ) );
+            float joint = 1.0 - smoothstep( 0.006, 0.016, min( min( in1.x, 1.0 - in1.x ) * 0.72, min( in1.y, 1.0 - in1.y ) ) );
+            float patch_ = step( 0.80, h21( slab + 7.3 ) ) * smoothstep( 0.10, 0.16, min( min( in1.x, 1.0 - in1.x ), min( in1.y, 1.0 - in1.y ) ) + 0.10 * ( lump( vXZ * 2.3 ) - 0.5 ) );
+            slate = mix( slate, vec3( 0.105, 0.103, 0.100 ) * ( 0.6 + 0.4 * grain ), 0.80 * patch_ ); float damp_ = smoothstep( 0.62, 0.86, lump( vXZ * 0.45 + 21.0 ) + 0.18 * w1.b ); slate *= 1.0 - 0.40 * damp_;
+            slate *= 1.0 - near * ( 0.62 * crack + 0.45 * joint * ( 1.0 - patch_ ) ); slate = mix( slate, vec3( 0.235, 0.205, 0.165 ), 0.45 * smoothstep( 0.9, 0.0, side + 0.8 * ( drift - 0.5 ) ) );
+            pale = slate; dim = 0.62; sand = 0.0; track = 0.0; oil = 0.0; dust = 0.35 + 0.4 * w0.b; age = mix( age, 1.0, 0.6 ); }
           pale *= mix( 1.0, dim, lamps );
           tar = mix( tar, pale, city );
         }

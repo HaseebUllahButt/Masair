@@ -22,7 +22,7 @@ export async function createTraffic(ctx, { ride, route }) {
   const sourceCars=await ctx.cars, later = sourceCars && ctx.carsLater; ctx.later = !!later;
   if(sourceCars)ctx.prepared=unpackCars(sourceCars);
   const ids = later ? all.filter(id => ctx.prepared.has(id)) : all; // the others follow: more()
-  const fleet = new Fleet(ctx, ids, 110 + crossingCount + (ctx.town ? 46 : 0)); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
+  const fleet = new Fleet(ctx, ids, 110 + crossingCount + (ctx.town ? 80 : 0)); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
   const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.use(ids, ctx.time?.id === 'night'); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
   const crash = new Crash(ctx, ride, null), flow = new Flow(ride);
   const solid = ({id,key,model,sameShape}, prepared) => {
@@ -51,7 +51,7 @@ export async function createTraffic(ctx, { ride, route }) {
 
   // ---- soft dark pools under everything that moves, and the glow of lamps ----
   const blobT = patch();
-  const N = 64, NG = 320, blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), simple('picture', { map: blobT, color: 0x05060a, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), N); blobs.frustumCulled = false; blobs.renderOrder = 2; group.add(blobs);
+  const N = 84, NG = 420, blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), simple('picture', { map: blobT, color: 0x05060a, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), N); blobs.frustumCulled = false; blobs.renderOrder = 2; group.add(blobs);
   const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), simple('glow', { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), NG); glow.frustumCulled = false; glow.setColorAt(0, new THREE.Color()); group.add(glow); for (const o of [blobs, glow]) o.layers.set(ctx.dynamicLayer);
 
   const p = {}, m4 = new THREE.Matrix4(), s3 = new THREE.Vector3(), cars = D.cars, pool = [], bodies = [], side = D.crossing = new Crossing(D, sizes), local = ctx.town ? D.locals = new Locals(D, ctx.town.net, sizes, 9 + (Date.now() % 9973)) : null; // local: on the town streets. side: the vehicles on Iqbal Road, which cross the streets at Committee Chowk. bodies: they and the others
@@ -128,6 +128,8 @@ export async function createTraffic(ctx, { ride, route }) {
       const lay = (x, y, z, pitch, yaw, wd, l) => { if (n < N) { const e = m4.elements; turned(e, pitch, yaw, 0, x, y + 0.02, z); e[0] *= wd; e[1] *= wd; e[2] *= wd; e[8] *= l; e[9] *= l; e[10] *= l; blobs.setMatrixAt(n++, m4); } };
       if (crash.falling) crash.shade(lay); else if (s) lay(s.px, s.py, s.pz, s.pitch, -s.yaw - Math.PI / 2, 0.62, 2.0);
       for (const c of cars) { pose(c, f); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; }
+      if (local && local.seen !== ctx.town.net.version) { local.seen = ctx.town.net.version; local.walkers.read(n => ctx.loadMap(n), [...ctx.town.net.cells.keys()]); }
+      if (local) { const u = (T.city ??= ctx.scene.getObjectByName('city'))?.userData; if (u) u.walkers = local.walkers.list.length ? local.walkers.shown(acc) : null; }
       const seen = gather(); if (local) for (const c of local.cars) if (c.slot != null) { local.pose(c, f, c.m); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; } if (side.shown) for (const c of side.cars) if (c.slot != null) { side.pose(c, f, ctx.terrain, c.m); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; } fleet.choose(seen);
       const shades = blobs.instanceMatrix.array;
       for (const c of seen) {
