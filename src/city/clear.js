@@ -20,7 +20,7 @@ export function walkOn(l, now, dt, parts) {
 
 /** somebody who stands or sits: how far they have stepped along the road (dx, dz). at = { o, v } kept per person */
 export function stepAside(at, x, z, c, dx, dz, dt) {
-  let to = 0; if (c) { const ax = x - c.x, az = z - c.z, t = ax * dx + az * dz, q = ax * -dz + az * dx, r = c.r + BODY; if (t * t + q * q < r * r) { at.side ??= t < 0 ? -1 : 1; to = at.side * (Math.sqrt(r * r - q * q) + at.rank * .55) - t; } }
+  let to = 0; if (c) { const ax = x - c.x, az = z - c.z, t = ax * dx + az * dz, q = ax * -dz + az * dx, r = c.r + BODY; if (t * t + q * q < r * r || at.side && t * at.side < 0 && Math.abs(q) < r) { /* also when the bike has rolled over their old place: nobody walks home through it */ at.side ??= t < 0 ? -1 : 1; to = at.side * (Math.sqrt(r * r - q * q) + at.rank * .55) - t; } }
   const was = at.o; if (c) at.o += (to - at.o) * (1 - Math.exp(-dt * 5)); else { at.side = undefined; const m = 1.15 * dt; at.o = Math.abs(at.o) < m ? 0 : at.o - Math.sign(at.o) * m; } at.v = dt > 0 ? (at.o - was) / dt : 0; return at.o;
 }
 export { BODY };
