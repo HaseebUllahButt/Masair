@@ -62,3 +62,7 @@ Guessed: which shop stands where, heights that the map does not know, the houses
 - Tight lanes: the kinds `gold`, `books`, `used` and `bazaar` in street-kinds.js. `web` hangs bundles of wire from house to house, 5 m or more above the lane.
 - Everything the plan places stands 0.3 m or more off the asphalt.
 - `node tools/town_lane.mjs` rides through the lanes and times each frame (use `wq`, alone on that PC). `node tools/town_cost.mjs --at=x:z:degrees` counts the triangles of a normal frame, part by part.
+- Crowded bazaars (`full` in street-kinds.js, first Sarafa Bazar): goods from src/city/bazaar.js along the shops (`wares`) and nearer to the road (`edge`), cloth roofs on posts (`shade`), cloth from house to house (`tarp`), men on the steps, people in the gaps. The shop step is only 0.5 m deep there, and the house puts no goods of its own on the ground.
+- Gaps for people who step off the road: about 1 m every 12 to 15 m, key `g` in the life files: x, z (cm, on the asphalt edge), angle (atan2(dz, dx) * 10000, from the road into the gap), depth (cm). Nothing of the plan stands in them.
+- src/town/unseen.js leaves out of the picture what no rider can see from a square of the town: ground, streets, Metro, far houses. Sarafa Bazar needs 0.4 M triangles less with it. It uses the same list as the hidden blocks.
+- The brick tower on the island at Banni Chowk: `chowk` in sizes.js, drawn by chowkTower in props.js. It has no name board yet: the name is not on the sign sheet.

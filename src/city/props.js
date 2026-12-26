@@ -11,6 +11,9 @@ export function laundry(F, u0, u1, v, d, R) { F.bar([u0, v, d], [u1, v, d], .008
 /** bundles of black wire looped along a front */
 export function cableSwag(F, u0, u1, v, d, R, n = 3) { for (let k = 0; k < n; k++) { const s = R.in(.08, .5), y = v - k * .09, q = Math.max(3, Math.round((u1 - u0) / 1.6)); let a = [u0, y, d + .03 * k]; for (let i = 1; i <= q; i++) { const t = i / q, b = [u0 + (u1 - u0) * t, y - s * Math.abs(Math.sin(t * Math.PI * R.of([1, 2]))), d + .03 * k]; F.bar(a, b, R.in(.012, .028), C(0x1d1c1f)); a = b; } } }
 
+/** electricity meters on a board, with a coil of spare wire */
+export function meters(F, u, v, d, R) { const n = R.of([2, 3, 4]), a = Math.max(.02, d - .1), k = C(0x1d1c1f); F.box(u - n * .11, u + n * .11, v - .2, v + .2, Math.max(0, a - .03), a, W(0x6a5a48), 'b'); for (let i = 0; i < n; i++) { const x = u - n * .11 + .11 + i * .22; F.box(x - .075, x + .075, v - .1, v + .13, a, d, M(R.of([0xb9b8b0, 0x8f9a94, 0xd6d2c6])), 'b'); F.box(x - .045, x + .045, v + .01, v + .09, d, d + .006, M(0x2a2c30), 'b'); F.bar([x, v + .13, a + .02], [x + R.in(-.1, .1), v + .62, a + .02], .012, k); } if (R.is(.6)) { const x = u + n * .11 + .22; let p = [x + .15, v, d]; for (let i = 1; i <= 8; i++) { const q = [x + Math.cos(i * .785) * .15, v + Math.sin(i * .785) * .17, d]; F.bar(p, q, .026, k); p = q; } } }
+
 /** wire between two world points with sag */
 export function wire(mesh, a, b, sag, r = .016, c = 0x1d1c1f, n = 6) { // a flat band: the graphics card turns it to the rider and keeps it wide enough to see
   const P = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; let o = null;
