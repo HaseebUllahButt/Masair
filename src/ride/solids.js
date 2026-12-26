@@ -114,7 +114,7 @@ export class World {
     const hear = g => { for (const c of g.children) this.add(c, true); g.addEventListener('childadded', e => this.add(e.child, true)); g.addEventListener('childremoved', e => this.drop(e.child)); };
     for (const g of ctx.scene.children) if (g.name === 'city') hear(g); ctx.scene.addEventListener('childadded', e => { if (e.child.name === 'city') hear(e.child); });
     ctx.town?.join(this); const gr = ctx.ground; if (gr) { for (const c of gr.live.values()) if (c.group) this.add(c.group); gr.on('add', c => this.add(c.group)); gr.on('drop', c => this.drop(c.group)); }
-    if (ctx.metro) this.add(ctx.metro);
+    this.metro = !!ctx.metro; if (ctx.metro) this.add(ctx.metro); // or it comes later, and main.js adds it
   }
   *begin(ride) {
     // only what stands near a carriageway matters: 4 m squares with the road's lowest and highest level

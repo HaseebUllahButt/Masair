@@ -122,9 +122,14 @@ async function start() {
     const sphere = (o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).clone().applyMatrix4(o.matrixWorld);
     metro.push([o, sphere.center, sphere.radius]);
   }
+  // While the workers still make the road, the Metro and the streets, the page builds all that needs none of them
+  const audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
+  const extra = async (f, path) => { const m = EXTRAS[path]; try { return m && await (await m())[f](ctx, { ride, ground, route, rig }); } catch (e) { console.error(f, e); } }, streetJob = extra('createStreet', './core/street.js');
+  const trafficJob = EXTRAS['./ride/traffic.js']().then(m => { mark("traffic"); return m.createTraffic(ctx,{ride,ground,route,rig}); }).then(t => { mark("traffic-built"); progress(64); return t; })
+    .catch(e => { window.rideLoad.fail(); console.error('traffic',e); });
   if (metroMod?.buildMetro) {
     const g = metroJob ? await metroJob : metroMod.buildMetro(await ctx.loadMap('metro'),ctx);
-    scene.add(g); ctx.metro=still(g); g.traverse(register);
+    scene.add(g); ctx.metro=still(g); g.traverse(register); trafficJob.then(t => { if (t && !t.crash.world.metro) t.crash.world.add(g); }); // its piers can be hit
   }
   mark('metro-built');
   const cullMetro = () => {
@@ -134,10 +139,6 @@ async function start() {
         && (lod == null || lod === (d<130?0:d<370?1:2));
     }
   };
-  // Traffic only needs the ground and Metro. Build its collision shapes while
-  // the city worker plans nearby blocks and the ground worker fills the view.
-  const trafficJob = EXTRAS['./ride/traffic.js']().then(m => { mark("traffic"); return m.createTraffic(ctx,{ride,ground,route,rig}); }).then(t => { mark("traffic-built"); progress(64); return t; })
-    .catch(e => { window.rideLoad.fail(); console.error('traffic',e); });
   const fill = setInterval(() => {
     ground.update(ride.pos, 300, true);
     const ready = first.reduce((sum,[,id]) => sum + Number(!!ground.live.get(id)?.done),0);
@@ -152,6 +153,7 @@ async function start() {
   progress(70);
   const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createForks', './landmarks/fork/index.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
     if (f === 'createTraffic') { extras.push([f,await trafficJob]); continue; }
+    if (f === 'createStreet') { extras.push([f,await streetJob]); continue; }
     if (f === 'createHills') { extras.push([f,await hills]); continue; }
     if (f === 'createLake' && streamed && P.z > -7600) {
       // The lake is invisible until z=-8450. Avoid building its woods at the start.
@@ -165,12 +167,12 @@ async function start() {
       }}]);
       continue;
     }
-    const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route, rig })]); } catch (e) { console.error(f, e); }
+    extras.push([f, await extra(f, path)]);
   }
   for (const c of scene.children) if (['street', 'hills'].includes(c.name)) still(c);
   const flat = ctx.flat = new Flat(ctx); ctx.sunRig.wipe.join(flat); ctx.shaders.want(ctx.sunRig.wipe.quad);
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
-  const fwd = new THREE.Vector3(), eye = new THREE.Vector3(), audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
+  const fwd = new THREE.Vector3(), eye = new THREE.Vector3();
   // Switching the start from Saddar to the lake jumps beyond the loaded map.
   // Keep the bike stationary until the new ground, city and water are ready.
   let choosing = false;
