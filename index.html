@@ -101,11 +101,12 @@
   .u { stroke: rgba(10,8,14,.055); stroke-width: 11.5; } .v { stroke-width: 7.5; } .w { stroke-width: 4; }
   .hint circle { animation: 2.8s ease-in-out infinite alternate; } #hintSteer circle, #hintLook circle { animation-name: side; } #hintSpeed circle { animation-name: up; }
   @keyframes side { from { transform: translateX(-26px); } to { transform: translateX(26px); } } @keyframes up { from { transform: translateY(22px); } to { transform: translateY(-26px); } }
-  /* Clear of the bike: sideways its mirrors begin at 63% of the height and end 45vh from the middle, upright they begin at 58% */
-  #hintSteer, #hintLook { left: 25%; bottom: 38vh; translate: -50% 0; } #hintLook { left: 75%; }
-  #hintSpeed, #hintLift { left: max(75%, 50% + 45vh + 45px); top: 68%; translate: -50% -50%; }
-  #hintKeys, #hintLookKeys, #hintLiftKeys { left: 50%; bottom: 40vh; translate: -50% 0; width: max-content; max-width: 90vw; font-size: 1rem; }
-  @media (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.88), rgba(14,11,18,.58) 34%, rgba(14,11,18,0) 70%); } h1 { font-size: 2.4rem; } #hintSteer, #hintLook, #hintSpeed, #hintLift, #hintKeys, #hintLookKeys, #hintLiftKeys { top: auto; bottom: 42vh; translate: -50% 0; } #hintSpeed, #hintLift { left: 75%; } }
+  /* Clear of the bike and of the road ahead: above the horizon, or sideways beside the mirrors, which begin at 63% of the height and end 45vh from the middle */
+  #hintSteer, #hintLook { left: 25%; bottom: 62vh; translate: -50% 0; } #hintLook { left: 75%; }
+  #hintSpeed { width: max-content; }
+  #hintSpeed, #hintLift { left: max(75%, 50% + 45vh + 45px); bottom: max(6px, 32vh - 97px); translate: -50% 0; }
+  #hintKeys, #hintLookKeys, #hintLiftKeys { left: 50%; bottom: 64vh; translate: -50% 0; width: max-content; max-width: 90vw; font-size: 1rem; }
+  @media (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.88), rgba(14,11,18,.58) 34%, rgba(14,11,18,0) 70%); } h1 { font-size: 2.4rem; } #hintSteer, #hintLook, #hintSpeed, #hintLift, #hintKeys, #hintLookKeys, #hintLiftKeys { bottom: 54vh; translate: -50% 0; } #hintSpeed, #hintLift { left: 75%; } }
   @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.52) 55%, rgba(14,11,18,.06)); } .foot { margin-top: .2em; } .set { min-height: 45px; } }
   .veil.dark { padding-top: max(22px, env(safe-area-inset-top)); } .dark h1 { display: none; }
   .veil.dark { background: linear-gradient(to top, rgba(14,11,18,.94), rgba(14,11,18,.86) 70%, rgba(14,11,18,.62)); }
@@ -120,8 +121,8 @@
 <div id="touch"></div>
 <button id="pauseBtn" type="button" tabindex="-1" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24"><g class="u"><path d="M7 4V20M17 4V20"/></g><g class="u v"><path d="M7 4V20M17 4V20"/></g><g class="u w"><path d="M7 4V20M17 4V20"/></g><path d="M7 4V20M17 4V20"/></svg></button>
 <div id="hintSteer" class="hint"><svg width="110" height="24" viewBox="-55 -12 110 24"><g class="u"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u v"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u w"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></svg>Steer</div>
-<div id="hintSpeed" class="hint">Faster<svg width="24" height="110" viewBox="-12 -55 24 110"><g class="u"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><g class="u v"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><g class="u w"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></svg>Brake</div>
-<div id="hintKeys" class="hint">Arrow keys ride. C view, N night, M sound, H horn, Esc pause.</div>
+<div id="hintSpeed" class="hint">Faster<svg width="24" height="110" viewBox="-12 -55 24 110"><g class="u"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><g class="u v"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><g class="u w"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></svg>Brake,<br>then back</div>
+<div id="hintKeys" class="hint">Arrow keys ride. Down or S: brake, then back.<br>C view, N night, M sound, H horn, Esc pause.</div>
 <div id="hintLook" class="hint"><svg width="110" height="24" viewBox="-55 -12 110 24"><g class="u"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u v"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u w"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></svg>Look</div>
 <div id="hintLookKeys" class="hint">Q E: look around</div>
 <div id="hintLift" class="hint"><svg width="54" height="96" viewBox="-27 -52 54 96"><g class="u"><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></g><g class="u v"><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></g><g class="u w"><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></g><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></svg>Wheelie</div>
