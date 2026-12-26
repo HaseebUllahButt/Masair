@@ -15,11 +15,12 @@
 // people     how often a group stands or sits at the edge
 // full       a crowded bazaar: how full the free edge is of goods, 0 to 1. wares: what lies at the shops. edge: what stands nearer to the road
 // spots, every  what stands first at the road edge (umbrellas, fruit carts) and one in how many metres, before the bikes take the room
+// arcade     brick arches with black boards stand before the shops. folk: who walks there (kinds of people.js), when it is not the usual mix
 // line       how much of the edge has long rows of parked bikes
 // shade      how often a cloth roof on posts stands before the shops, for each 3.4 m. tarp: how often a cloth hangs from house to house, for each 6 m
 export const KINDS = {
-  bikes: { trade: ['bikes', 'bikes', 'bikes', 'auto'], back: 3.3, share: .9, look: 'bikes', floors: [2, 2, 3, 3, 4], bikes: .95, rows: 2, stalls: .1, cars: .3, people: .5, things: ['tyres', 'tyres', 'drum', 'board'] },
-  print: { trade: ['print', 'print', 'print', 'food', 'home'], back: 2.9, share: .85, look: 'bikes', floors: [2, 3, 3, 4], bikes: .65, rows: 1, stalls: .25, cars: .35, people: .6, things: ['board', 'board', 'cooler', 'plants'] },
+  bikes: { trade: ['bikes', 'bikes', 'bikes', 'auto'], back: 3.3, share: .97, look: 'bikes', floors: [2, 2, 3, 3, 4], bikes: .95, rows: 2, stalls: .1, cars: .3, people: .5, things: ['tyres', 'tyres', 'drum', 'board'], crowd: .65, web: .5, line: .9, full: .72, shade: .4, tarp: 0, spots: ['umbrella', 'rehri', 'cart'], every: [20, 32], wares: ['tyres', 'tyres', 'cartons', 'drum', 'cooler', 'water', 'chairs', 'bundle', 'board'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'bike', 'rehri', 'chairs', 'board'] },
+  print: { trade: ['print', 'print', 'print', 'food', 'home'], back: 2.9, share: .95, look: 'bikes', floors: [2, 3, 3, 4], bikes: .65, rows: 1, stalls: .25, cars: .35, people: .6, things: ['board', 'board', 'cooler', 'plants'], crowd: .7, web: .5, line: .7, full: .75, shade: .45, tarp: 0, spots: ['umbrella', 'fruitcart', 'rehri', 'cart'], every: [13, 21], wares: ['cartons', 'cartons', 'bundle', 'board', 'plants', 'cooler', 'water', 'chairs', 'bookpile'], edge: ['bike', 'bike', 'bike', 'bike', 'rehri', 'board', 'chairs', 'sacks'] },
   // Kohati Bazaar: shoes, used goods, furniture, tiled steps. Cream and brown houses of three floors
   kohati: { trade: ['shoes', 'shoes', 'landa', 'home', 'grocery', 'tea'], back: 2.3, share: .96, look: 'cream', floors: [2, 3, 3, 3, 4], bikes: .4, rows: 1, stalls: .2, cars: .3, people: .8, crowd: .7, web: .5, line: .75, full: .8, shade: .4, tarp: 0, spots: ['umbrella', 'rehri', 'fruitcart', 'cart'], every: [12, 19], wares: ['shoerow', 'shoerow', 'heap', 'heap', 'cartons', 'bundle', 'glasscase', 'chairs', 'rack', 'cooler', 'water'], edge: ['bike', 'bike', 'bike', 'bike', 'rehri', 'board', 'chairs', 'sacks', 'shoerow'], things: ['sacks', 'crates', 'board', 'bench', 'cooler'] },
   // Jamia Masjid Road: tall brown houses close together, long balconies on every floor, umbrellas, rickshaws
@@ -31,7 +32,9 @@ export const KINDS = {
   // Asghar Mall Road: old brown houses, vans and loader rickshaws, later schools and clinics
   asghar: { trade: ['food', 'health', 'grocery', 'phone', 'cloth', 'home'], back: 3.4, share: .85, look: 'brown', floors: [2, 3, 3, 4], bikes: .4, rows: 1, stalls: .45, cars: .6, people: .6, things: ['sacks', 'cooler', 'board', 'dustbin'] },
   // Commercial Market: new glass plazas and long shop rows, clothes, shoes and cosmetics, racks outside, bikes side by side
-  market: { trade: ['modern', 'modern', 'cloth', 'cloth', 'shoes', 'shoes', 'jewel', 'food', 'phone'], back: 5.2, share: .97, look: 'mall', floors: [2, 2, 3, 3, 4], bikes: .4, rows: 2, stalls: .3, angled: true, cars: .62, crowd: .5, people: .9, things: ['rack', 'rack', 'rack', 'plants', 'board', 'cooler', 'dustbin'] },
+  market: { trade: ['modern', 'modern', 'cloth', 'cloth', 'shoes', 'shoes', 'jewel', 'food', 'phone'], back: 5.2, share: .97, look: 'mall', floors: [2, 2, 3, 3, 4], bikes: .4, rows: 2, stalls: .3, angled: true, cars: .62, people: .9, things: ['rack', 'rack', 'rack', 'plants', 'board', 'cooler', 'dustbin'], crowd: .85, line: .7, full: .66, shade: .12, tarp: 0, folk: [0, 1, 3, 3, 4, 4, 4, 5, 5, 6, 7, 2], spots: ['juice', 'plants', 'bench', 'fruitcart', 'tikka'], every: [15, 24], wares: ['rack', 'rack', 'shoewall', 'shoewall', 'swatch', 'swatch', 'dummies', 'dummies', 'glasscase', 'chairs', 'water', 'cartons', 'heap', 'plants'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'rack', 'board', 'swatch', 'plants', 'chairs'] },
+  // the rebuilt walking part: brick arches with black boards before the shops, lamp posts, benches, plants, families. Seen in a film of November 2026; which part of the market it is, is a guess
+  arches: { trade: ['modern', 'modern', 'cloth', 'cloth', 'shoes', 'jewel'], back: 5.2, share: 1, look: 'mall', floors: [2, 3, 3, 4], arcade: true, bikes: .12, rows: 1, stalls: .12, cars: 0, people: 1, crowd: .95, line: .18, full: .6, shade: 0, tarp: 0, folk: [0, 1, 3, 3, 4, 4, 4, 5, 5, 6, 7, 7, 2], spots: ['lamppost', 'bench', 'plants', 'lamppost', 'dustbin'], every: [5, 9], wares: ['dummies', 'dummies', 'rack', 'shoewall', 'swatch', 'glasscase', 'chairs', 'plants'], edge: ['bench', 'plants', 'dustbin', 'board', 'bike', 'water'], things: ['plants', 'bench', 'dustbin'] },
   // Sixth Road: two roads with a planted strip, food, clinics, schools and offices
   sixth: { trade: ['food', 'health', 'office', 'modern', 'phone', 'home', 'food'], back: 6.2, median: .7, angled: true, share: .78, look: 'market', floors: [2, 3, 3, 4], bikes: .35, rows: 1, stalls: .2, cars: .7, people: .4, things: ['plants', 'board', 'dustbin', 'cooler'] },
   // Fifth Road and Road 4B: homes with a yard, clinics and offices between them
@@ -60,7 +63,7 @@ export const STREETS = {
   'Saidpur Road|tertiary': [{ to: .92, kind: 'carts' }, { to: 1, kind: 'chowk' }],
   'Saidpur Road|secondary': [{ to: 1, kind: 'avenue' }],
   'Asghar Mall Road': [{ to: 1, kind: 'asghar' }],
-  'Commercial Market Road': [{ to: 1, kind: 'market' }],
+  'Commercial Market Road': [{ to: 1, kind: 'market' }], // the short part east of the round crossing has the arches: PART below
   '|secondary': [{ to: 1, kind: 'market' }], // the roads round the market have no name in the map
   'Road 6': [{ to: 1, kind: 'sixth' }],
   'Road 5': [{ to: 1, kind: 'homes' }],
@@ -76,5 +79,7 @@ export const STREETS = {
   'Charpai Bazaar': [{ to: 1, kind: 'beds' }],
   'Circular Road': [{ to: .74, kind: 'bikes' }, { to: .87, kind: 'print' }, { to: 1, kind: 'chowk' }],
 };
+/** streets of one name that differ: by where they start */
+const PART = (S, s) => S.name === 'Commercial Market Road' && S.path.w[0] < 5 ? 'arches' : null;
 const BIG = /primary|secondary|tertiary|unclassified/;
-export function kindOf(S, s) { const f = s / S.path.length, row = STREETS[S.name + '|' + S.cls] ?? STREETS[S.name]; return KINDS[row ? row.find(r => f <= r.to + 1e-6)?.kind ?? row.at(-1).kind : BIG.test(S.cls) ? 'street' : 'lane']; }
+export function kindOf(S, s) { const part = PART(S, s); if (part) return KINDS[part]; const f = s / S.path.length, row = STREETS[S.name + '|' + S.cls] ?? STREETS[S.name]; return KINDS[row ? row.find(r => f <= r.to + 1e-6)?.kind ?? row.at(-1).kind : BIG.test(S.cls) ? 'street' : 'lane']; }

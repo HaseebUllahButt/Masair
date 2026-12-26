@@ -30,7 +30,7 @@ export function wallPictures({ quality, renderer: R }, soon = false) {
   const all = early ?? [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'boards', R)].map(coming); early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
 }
 /** Houses, trees, birds and people share one shader (core/share.js). x: may have signs, y: smooth parts mirror the sky, z: it flaps its wings, w: its joints bend (life.js) */
-const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], birds: [0, 1, 1, 0], people: [0, 1, 0, 1] };
+const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], bikes: [0, 1, 0, 0], birds: [0, 1, 1, 0], people: [0, 1, 0, 1] };
 function family(p) { oneWay(p); p.opaque = true; p.vertexColors = p.vertexAlphas = p.doubleSided = p.flipSided = false; p.customProgramCacheKey = 'pindi-city'; }
 /** another material with the shader of the houses */
 export function cityLike(mat, kind, name) {

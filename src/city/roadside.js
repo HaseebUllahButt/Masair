@@ -9,10 +9,10 @@ const DRAW = {
   bike: (F, R) => P.bike(F, 0, 0, -Math.PI / 2, R),
   chai: P.chaiStall, cart: P.cart, juice: P.juice, fruit: P.fruitStall, tikka: P.tikka, shelter: (F, R, lo, g) => P.shelter(F, R, g.rects[R.of(g.ads ?? g.boards)]), crates: (F, R) => { P.crate(F, -.65, 0, 0, R, true); P.crate(F, .0, 0, .05, R, true); P.crate(F, -.35, .32, 0, R, true); }, sacks: (F, R) => P.sacks(F, 0, 0, 0, R), bench: (F, R) => P.bench(F, 0, 0, 0, R), drum: P.drum, bricks: P.bricks, tyres: P.tyrePile,
   cooler: P.cooler, bush: P.bush, rack: P.rack, plants: P.plants, barber: P.barber, cobbler: P.cobbler, cat: P.cat, dustbin: P.dustbin, bollard: P.bollard, board: (F, R, lo, g) => P.shopBoard(F, R, g.rects[R.of(g.ads ?? g.boards)]), clock: (F, R, lo) => P.clockTower(F, lo),
-  chowk: (F, R, lo, signs) => P.chowkTower(F, lo, signs?.rects[signs.group.chowk?.[0]]), umbrella: B.umbrella, rehri: B.rehri, fruitcart: (F, R, lo) => B.rehri(F, R, lo, true), degh: B.degh, charpai: B.charpai, glasscase: B.glassCase, water: B.water, chairs: B.chairs, bundle: B.bundle, cartons: B.cartons, pots: B.pots, cone: B.cone, heap: (F, R, lo) => B.stand(F, R, lo, 0), shoerow: (F, R, lo) => B.stand(F, R, lo, 1), bookpile: (F, R, lo) => B.stand(F, R, lo, 2),
+  chowk: (F, R, lo, signs) => P.chowkTower(F, lo, signs?.rects[signs.group.chowk?.[0]]), umbrella: B.umbrella, rehri: B.rehri, fruitcart: (F, R, lo) => B.rehri(F, R, lo, true), degh: B.degh, arcade: (F, R, lo, signs) => { const g = signs?.group.neon ?? signs?.group.dark, i = g && g[R() * g.length | 0]; B.arcade(F, R, lo, g && Object.assign(signs.rects[i], { id: i })); }, lamppost: B.lampPost, shoewall: B.shoeWall, swatch: B.swatch, dummies: B.dummies, charpai: B.charpai, glasscase: B.glassCase, water: B.water, chairs: B.chairs, bundle: B.bundle, cartons: B.cartons, pots: B.pots, cone: B.cone, heap: (F, R, lo) => B.stand(F, R, lo, 0), shoerow: (F, R, lo) => B.stand(F, R, lo, 1), bookpile: (F, R, lo) => B.stand(F, R, lo, 2),
   load: B.load, shadeS: (F, R, lo) => B.shade(F, R, lo, 1.1, .7), shadeL: (F, R, lo) => B.shade(F, R, lo, 1.6, .93), tarp4: (F, R, lo) => B.tarp(F, R, lo, 1.55, 1.98), tarp5: (F, R, lo) => B.tarp(F, R, lo, 1.85, 2.48), tarp6: (F, R, lo) => B.tarp(F, R, lo, 2.05, 2.98), tarp7: (F, R, lo) => B.tarp(F, R, lo, 2.05, 3.48),
 };
-const SIMPLE = /^(umbrella|rehri|fruitcart|degh|charpai|bundle|cartons|heap|shoerow|bookpile|shade|tarp)/; // these know a simple form of their own
+const SIMPLE = /^(umbrella|rehri|fruitcart|degh|charpai|arcade|lamppost|shoewall|swatch|dummies|bundle|cartons|heap|shoerow|bookpile|shade|tarp)/; // these know a simple form of their own
 const SEEN_FAR = /glasscase|water|pots|sacks|chairs|bike|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
 
 export function drawItem(mesh, it, lod, signs) {
@@ -38,7 +38,7 @@ function rough(F, t, R) {
   if (t === 'pots') { F.box(-.24, .24, 0, R.in(.6, 1.25), -.24, .24, M(0x8f9397)); return; }
   if (t === 'chairs') { const c = M(R.of([0xb8322a, 0xb8322a, 0x2f5f96, 0xe9e2d2, 0x3f7a5a])); F.box(-.6, -.16, .2, .44, -.21, .21, c, 'u'); F.box(-.6, -.16, .44, .88, -.23, -.19, c, 'u'); return; }
   if (t === 'sacks') { F.box(-.25, 1.2, 0, .55, -.25, .3, m(L.CLOTH, 0xd9cdb4)); return; }
-  if (t === 'bike') { const c = M(R.of([0xb3202a, 0xb3202a, 0xa31c25, 0x1c1c20, 0x1c1c20, 0x1e4f86])); for (const z of [-.6, .62]) F.box(-.05, .05, .04, .6, z - .28, z + .28, k, 'u'); F.box(-.09, .09, .38, .72, -.3, .4, k, 'u'); F.box(-.1, .1, .7, .92, -.42, -.02, c, 'u'); F.box(-.32, .32, 1.0, 1.05, -.42, -.36, k, 'u'); return; } // along d, as the full one
+  if (t === 'bike') { const c = M(R.of(P.BIKE_PAINT)); for (const z of [-.6, .62]) F.box(-.05, .05, .04, .6, z - .28, z + .28, k, 'u'); F.box(-.09, .09, .38, .72, -.3, .4, k, 'u'); F.box(-.1, .1, .7, .92, -.42, -.02, c, 'u'); F.box(-.32, .32, 1.0, 1.05, -.42, -.36, k, 'u'); return; } // along d, as the full one
   if (t === 'shelter') { F.box(-3.2, 3.2, 2.8, 3.1, -1.2, 1.3, M(0xb3202a), ''); F.box(-3, 3, .3, 2.3, -.98, -.94, m(L.OFFICE, 0x9fc0c0), ''); return; }
   const c = R.of([0x0e6a48, 0xb3202a, 0x2a5f96, 0xe0a030]); F.box(-1.1, 1.1, 0, .92, -.45, .4, m(L.PLASTER, 0xb9a48c), 'u', 1, .6); const top = [[-1.4, 2.05, .9], [1.4, 2.05, .9], [1.4, 2.5, -.8], [-1.4, 2.5, -.8]]; F.m.face(top.map(p => F.at(...p)), [[0, 0], [2, 0], [2, 1], [0, 1]], c, 1, L.CLOTH); F.m.face(top.map(p => F.at(...p)).reverse(), [[0, 0], [2, 0], [2, 1], [0, 1]], c, .5, L.CLOTH);
 }
@@ -46,7 +46,7 @@ function rough(F, t, R) {
 const hooks = (mesh, it) => { const n = mesh.n, t = mesh.t, s = mesh.soft.length, y = mesh.tiny.length, p = drawItem(mesh, it, 1); mesh.n = n; mesh.t = t; mesh.soft.length = s; mesh.tiny.length = y; return p; };
 
 export function roadside(mesh, cell, lod, signs, net) { // wires: see cables()
-  for (const it of cell.items) drawItem(mesh, it, lod, signs);
+  for (const it of cell.items) if (lod || it.t !== 'bike') drawItem(mesh, it, lod, signs); // near bikes: bikes.js
   mesh.hush(() => { for (const f of cell.floor) if (f.lane) laneFloor(mesh, f, net); else if (f.yard) mesh.face(f.yard.map(p => [p[0], net.land(...p) + .045, p[1]]), f.yard.map(p => [p[0] / 3, p[1] / 3]), f.tone, .95, L.ROAD); else if (f.patch) patch(mesh, f, net); else forecourt(mesh, f, lod, net); });
 }
 

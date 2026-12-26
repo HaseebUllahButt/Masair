@@ -13,7 +13,7 @@ export function hidden(file, x, z) {
   return (cx, cz) => { const a = block(cx), b = block(cz); return Math.abs(a - i) <= REACH && Math.abs(b - j) <= REACH && !set.has(a * 1e5 + b); };
 }
 /** Looks round from every town street, 1.7 m wide of the middle and 2.4 m high. claims: all that stands in the city. land(x, z).
- *  homes: thing -> the block that draws it. A house belongs to the block of its middle, its front may stand in the next one */
+ *  homes: thing -> the block that draws it. A house belongs to the block of its front, its back may stand in another one */
 export function lookRound({ claims, town, land, homes, rays = 720, every = 8 }) {
   const inside = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
   const streets = town.streets.filter(S => S.path), R = (REACH - 1) * BLOCK; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const stands = []; for (const S of streets) for (let s = 0; s < S.path.length; s += every) { const p = S.path.at(s); for (const e of [-1, 1]) { const x = p.x + p.rx * 1.7 * e, z = p.z + p.rz * 1.7 * e; stands.push([x, p.y + 2.4, z]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } }
