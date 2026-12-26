@@ -17,4 +17,4 @@ try { await visit(page, `shot=1&clean=1&whole=1&q=${args.q ?? 'high'}&dir=${firs
     ask('at the end'); return { out, error: wrong.join(', ') }; }, [first, all]);
   for (const o of out.out) { const ok = o.share > .06 && (o.end === null || o.share > o.end * .8); if (!ok) bad++; console.log(ok ? 'ok  ' : 'BAD ', o.at.padEnd(22), `blocks cover ${(o.share * 100).toFixed(1)} %`, o.ready ? `complete after ${(o.ready / 1000).toFixed(1)} s` : o.end === null ? '' : `not complete after 3 s, later ${(o.end * 100).toFixed(1)} %`); }
   if (out.error || errors.some(e => /GL_|WebGL|city/i.test(e))) { bad++; console.log('BAD  the graphics card reports errors', out.error, errors.find(e => /GL_|WebGL|city/i.test(e))?.slice(0, 160)); } console.log(bad ? 'BUILDINGS MISSING' : 'BUILDINGS STAND EVERYWHERE');
-} finally { await browser.close(); } process.exit(bad ? 1 : 0);
+} finally { await browser.close(); } process.exitCode = bad ? 1 : 0;
