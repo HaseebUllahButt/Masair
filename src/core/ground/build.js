@@ -1005,11 +1005,13 @@ export function buildChunk(id, net, near, route) {
         mix*=t;
       }
     }
-    if(net.town && !park){ // a tight lane is worn grey paving up to the house walls
+    let paving = 0; // Blend the lane surface out beyond the shop steps.
+    if(net.town && !park){
       const f=1-smooth(4.5,9,net.town.lane(x,z));
+      paving = Math.round(32 * f);
       if(f>0){ colour=colour.map((c,k)=>c+(COL.worn[k]-c)*f); mix+=(.95-mix)*f; }
     }
-    idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, colour, sk, LAY.dirt, dark || !park && wild<=.3 ? LAY.concrete : LAY.grass, mix, 0);
+    idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, colour, sk, LAY.dirt, dark || !park && wild<=.3 ? LAY.concrete : LAY.grass, mix, paving);
   } };
   for (let j = 0; j <= N; j++) landRow(j);
   // The open lanes at Rawal Chowk are cut out of the land exactly, triangle by triangle.

@@ -6,6 +6,3 @@ const BUSY = {
   'Circular Road': { cars: 105, folk: 70 }, 'Kohati Bazaar': { cars: 105, folk: 90 }, 'Saidpur Road': { cars: 95, folk: 65 }, 'Jamia Masjid Road': { cars: 90, folk: 70 }, 'Kartarpura Road': { cars: 80, folk: 80 }, 'Commercial Market Road': { cars: 95, folk: 80 },
 };
 export const busy = S => BUSY[S.name] ?? CALM;
-
-/** a lane of the old bazaar: pale cracked concrete from wall to wall, no asphalt */
-export const bazaar = S => ['Sarafa Bazar', 'New Sarafa Bazar', 'Landa Bazaar', 'Bazaar Kalan', 'Sootar Gali', 'Tal Wali Gali'].includes(S.name) && !['primary', 'secondary', 'tertiary'].includes(S.cls);
