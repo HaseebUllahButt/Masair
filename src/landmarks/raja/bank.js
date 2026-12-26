@@ -12,18 +12,18 @@ function build(F, lod) {
   windows(F, -21.4, 2.8, 4.3, 7, -.88, 8, mat(L.OFFICE, GLASS, lit(3, 5, 1)), { gap: .22, sill: WHITE, out: .06 }); windows(S, -7.8, 7.8, 4.3, 7, .02, 5, mat(L.OFFICE, GLASS), { gap: .22, sill: WHITE, out: .06 });
   F.board('bank', -6.2, 7.75, 4.6, -.48, 90); F.board('bank', -20.6, 7.75, 4.6, -.48, 90); S.board('bank', -2, 7.75, 4.6, .4, 90);
   shops(F, -21.6, 3.2, .12, 2.7, 3.7, -4.6, -1, [0, L.TOOLS, L.PHONES, 0, L.ROLLS, L.PHONES], [0x2a4a6a, 0xd8d4c8, 0x7a2a26], { lod, seed: 2 }); F.box(-22, 3.4, 3.7, 4.05, -1, -.3, WHITE, 'b');
-  cloth(F, -21.4, -14.6, 3.6, -.4, 2.4, .7, [0xc42a26, 0xb8201e], lod); if (!lod) for (const u of [-21, -15]) F.bar([u, 0, 1.9], [u, 2.95, 1.9], .03, LINE);
+  cloth(F, -21.4, -14.6, 3.6, -.4, 1.7, .6, [0xc42a26, 0xb8201e], lod); if (!lod) for (const u of [-21, -15]) F.bar([u, 0, 1.25], [u, 3, 1.25], .03, LINE);
   F.box(4.6, 13, 4.2, 17.8, -.4, 0, FRAME, 'b'); for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const u = 5 + i * 1.95, v = 4.7 + k * 3.2; F.wall(u, u + 1.6, v, v + 2.5, .03, mat(L.WINDOW, 0x9fb0b4, lit(i, k + 9, .45))); if (!lod) F.fine(() => { F.box(u - .06, u + 1.66, v + 1.2, v + 1.28, .03, .08, LINE, 'b'); F.box(u + .76, u + .84, v, v + 2.5, .03, .08, LINE, 'b'); }); }
   F.box(13, 13.6, 4.2, 18.4, -.4, .1, BLACK, 'b'); shops(F, 4.2, 13.4, .12, 2.8, 3.9, -4.2, -.3, [L.TOOLS, L.PANEL, L.ROLLS], [0x1f7a78, 0x23302e], { lod, seed: 5 }); F.board('pump', 4.8, 2.92, 3.8, -.18, 60);
   const [E, e] = sideOf(F, [13.6, -.4], [13.6, -18]); sideWall(E, e, 18.4, 6, 0x4a4a4a, lod, { seed: 4, foot: 7.4 });
   F.box(13.8, 22, 0, 7.4, -16, -1, OLD, 'u', 1, .85); windows(F, 14.2, 21.8, 4.6, 6.4, -.97, 4, mat(L.GRILLE, 0xffffff), { gap: .5, sill: OLD }); F.box(13.7, 22, 7.4, 8.1, -1.4, -.8, OLD, 'bu'); shops(F, 13.9, 21.9, .12, 2.7, 3.7, -4.6, -.9, [L.TOOLS, 0, L.PHONES], [0x2f6f5a, 0xb03a2a, 0xd8c24a], { lod, seed: 7 }); cloth(F, 14, 21.8, 3.9, -.8, 1.7, .6, [0x8a8f86, 0xa8a496], lod); coolers(F, [[15.4, 4.2], [19.6, 4.2], [6.3, 13.2], [10.2, 10]], .02, lod);
 }
 export default {
-  id: 'ublFowara', at: { x: -857.4, z: -1446.6, heading: 180 }, size: [45.2, 21, 21.8], up: 1,
+  id: 'ublFowara', at: { x: -857.4, z: -1447.9, heading: 180 }, size: [45.2, 21, 21.8], up: 1,
   signs: { bank: { en: 'UBL', ur: '', bg: '#1f5a86', fg: '#ffffff', c2: '#ffffff', shape: 4 }, pump: { en: 'IQBAL PUMP HOUSE', ur: 'پمپ ہاؤس', bg: '#1f7a78', fg: '#ffffff', c2: '#ffe08a', shape: 4, res: .4375 } },
   near(F) { build(F.sub(0, 0, -2.5), 0); }, middle(F) { build(F.sub(0, 0, -2.5), 1); }, far(F) { build(F.sub(0, 0, -2.5), 2); },
-  solid: [{ box: [-22.2, 22.2, -20.8, -2.4], y1: 21.8 }, { box: [-21.6, 22, -2.5, 0], y0: 2.3, y1: 4.2 }], room: [[-22, 22, -2.4, 1.4]],
-  things: [{ t: 'fruit', u: -18, d: -.9, turn: 0 }, ...[-9, -8, -7, -1.4, -.3, 6.2, 7.3, 8.4, 16.4, 17.5].map(u => ({ t: 'bike', u, d: 0, turn: 80 + roll(u, 1) * 14 }))],
+  solid: [{ box: [-22.2, 22.2, -20.8, -2.4], y1: 21.8 }, { box: [-21.6, 22, -2.5, -.75], y0: 2.3, y1: 4.2 }], room: [[-22, 22, -2.4, 0]],
+  things: [{ t: 'fruit', u: -18, d: -1.4, turn: 0 }, ...[-9, -8, -7, -1.4, -.3, 6.2, 7.3, 8.4, 16.4, 17.5].map(u => ({ t: 'bike', u, d: -1.2, turn: 80 + roll(u, 1) * 14 }))],
   people: [{ kind: 'man', pose: 'talk', u: -12.4, d: -.6, look: 80 }, { kind: 'chadar', pose: 'talk', u: -11.3, d: -.5, look: -80 }, { kind: 'man', pose: 'stand', u: 2.4, d: -1.4, look: 20 }, { kind: 'woman', pose: 'stand', u: 11.8, d: -1.2, look: 160 }],
   lights: [-16, -6, 1, 9, 18].map(u => ({ u, v: 0, d: -.7, colour: 0xf4f4ea, power: 1, radius: 8 })),
 };
