@@ -1,6 +1,9 @@
 # Town streets
 
 Rebuild from the project root. Use Python 3 with Shapely 2 and NumPy.
+After a rebuild also run `node tools/map/town/life.mjs`.
+The asphalt follows the mapped line and also the rounder line that the game rides (`ridden()`), so no kerb stands inside a lane at a bend.
+`CHOWKS` lists round crossings with an island.
 The local source files live beside this checkout in `../.pindi-data`.
 The first command takes the current house and road positions from the game.
 Keep that copy only while the city and base map stay the same.
