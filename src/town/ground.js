@@ -2,7 +2,7 @@
 // as the rest (look/ground.js). Runs in the worker. All shapes are cut on one grid of 4 m, so two shapes that share an edge
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
 import { ShapeUtils, Vector2 } from 'three';
-import { CELL, CM } from './net.js';
+import { CELL, CM, tightLane } from './net.js';
 export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
 const byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -62,19 +62,26 @@ export function buildCell(town, near, sky) {
   const pieces = function* (shape) { const [outer, ...holes] = shape.rings.map(r => r.map(p => new Vector2(p[0], p[1]))), all = shape.rings.flat(); for (const t of ShapeUtils.triangulateShape(outer, holes)) for (const a of slabs(t.map(i => all[i]), 0)) for (const b of slabs(a, 1)) yield b; };
   const fan = (m, list) => { for (let i = 1; i + 1 < list.length; i++) m.t(list[0], list[i], list[i + 1]); };
 
+  // The same worn concrete continues over the lip and the strip up to the shop.
+  // Road type 5 and hard surface flag 32 share one world-space pattern.
+  const lip = (x, z) => town.lane(x, z) < 1.5 ? 32 : 0;
+  const paving = (x, z) => {
+    const near = town.near(x, z);
+    return near.some(q => tightLane(q.S, q.w) && q.e < 1.5) && !near.some(q => !tightLane(q.S, q.w) && q.e < 0);
+  };
   // ---- asphalt: each piece takes its place from the street it lies on ----
   for (const shape of own.asphalt) {
     const pts = new Map(); for (const poly of pieces(shape)) {
       let cx = 0, cz = 0; for (const p of poly) { cx += p[0]; cz += p[1]; } let q = null; for (const o of town.near(cx / poly.length, cz / poly.length)) if (!q || o.e < q.e) q = o; if (!q) continue; const st = q.S, P = st.path, s0 = q.s, o = {};
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
-        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, st.oneway ? 1 : st.lanes, 1, 0, shade(x, z, y), st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4)); } return i; }));
+        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, st.oneway ? 1 : st.lanes, 1, 0, shade(x, z, y), tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4)); } return i; }));
     }
   }
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
   for (const shape of own.junctions) { const pts = new Map(), rim = new Set(); for (const r of shape.rings) for (const p of r) if (S.at(p[0], p[1], o => o.kind === 'walk')) rim.add(key(...p));
-    for (const poly of pieces(shape)) fan(road, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), rim.has(k) ? 5.6 : 2, x + z, 6, 1, 1, 0, shade(x, z, y), 4)); } return i; })); }
+    for (const poly of pieces(shape)) fan(road, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), rim.has(k) ? 5.6 : 2, x + z, 6, 1, 1, 1, shade(x, z, y), paving(x, z) ? 5 : 4)); } return i; })); }
   // ---- pavements ----
-  for (const shape of own.walks) { const pts = new Map(); for (const poly of pieces(shape)) fan(hard, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = hard.v(x, y + KERB, z, slope(x, z), x, z, PAVER, shade(x, z, y), LAY.paver)); } return i; })); }
+  for (const shape of own.walks) { const pts = new Map(); for (const poly of pieces(shape)) fan(hard, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = hard.v(x, y + KERB, z, slope(x, z), x, z, PAVER, shade(x, z, y), LAY.paver, LAY.paver, 0, lip(x, z))); } return i; })); }
   // ---- a round island in a crossing: a kerb and a paved top ----
   for (const { node } of own.junctions) { const o = town.islands.find(o => o.N.id === node); if (!o) continue; const n = 32, at = i => { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), x = o.x + c * o.r, z = o.z + s * o.r; return { c, s, x, z, y: h(x, z), l: i / n * 2 * Math.PI * o.r }; }, y0 = h(o.x, o.z), mid = hard.v(o.x, y0 + KERB + .02, o.z, [0, 1, 0], o.x, o.z, PAVER, .8, LAY.paver);
     for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), side = (p, up) => hard.v(p.x, p.y + up, p.z, [p.c, 0, p.s], p.l, up, WHITE, up > 0 ? 1 : .8, 0, 0, 0, PAINT), top = p => hard.v(p.x, p.y + KERB, p.z, [0, 1, 0], p.x, p.z, PAVER, .95, LAY.paver); hard.q(side(a, -.06), side(b, -.06), side(b, KERB), side(a, KERB)); hard.t(top(a), top(b), mid); } }
@@ -90,13 +97,13 @@ export function buildCell(town, near, sky) {
         for (const d of [.03, .09]) { const o = S.at(x + ox * d, z + oz * d, o => o !== shape); if (o) return walk && o.kind !== 'walk' ? ['kerb', ox, oz] : null; } if (ride(x + ox * .1, z + oz * .1, .12)) return ['ride', ox, oz]; return ['end', ox, oz]; };
       for (let i = 0; i < n; i++) {
         const w = what(i); if (!w) continue; const [kind, ox, oz] = w, a = line[i], b = line[(i + 1) % n], ya = h(...a), yb = h(...b), sa = shade(...a, ya), sb = shade(...b, yb), la = at[i], lb = i + 1 < n ? at[i + 1] : L;
-        if (kind === 'kerb') { const v = (p, y, up, s, l) => hard.v(p[0], y + up, p[1], [ox, 0, oz], l, up, WHITE, up > 0 ? s : s * .8, 0, 0, 0, PAINT); hard.q(v(a, ya, -.06, sa, la), v(b, yb, -.06, sb, lb), v(b, yb, KERB, sb, lb), v(a, ya, KERB, sa, la)); continue; }
+        if (kind === 'kerb') { const flag = lip((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) || PAINT, v = (p, y, up, s, l) => hard.v(p[0], y + up, p[1], [ox, 0, oz], l, up, WHITE, up > 0 ? s : s * .8, 0, 0, 0, flag); hard.q(v(a, ya, -.06, sa, la), v(b, yb, -.06, sb, lb), v(b, yb, KERB, sb, lb), v(a, ya, KERB, sa, la)); continue; }
         if (kind === 'ride') { const up = walk ? KERB : 0; // under the edge of Murree Road
           if (walk) { const v = (p, y, u, s, l) => hard.v(p[0], y + u, p[1], [ox, 0, oz], l, u, WHITE, s, 0, 0, 0, PAINT); hard.q(v(a, ya, -.06, sa, la), v(b, yb, -.06, sb, lb), v(b, yb, up, sb, lb), v(a, ya, up, sa, la)); continue; }
           const v = (p, y, d, s) => road.r(p[0] + ox * d, y - (d ? .03 : 0), p[1] + oz * d, [0, 1, 0], 2, p[0] + p[1], 6, 1, 1, 0, s, 4); road.q(v(a, ya, 0, sa), v(b, yb, 0, sb), v(b, yb, .5, sb), v(a, ya, .5, sa)); continue; }
         // the end of a shape: down into the land, shorter where something else is near
         const down = (p, m) => { const [x, z] = outward(m); let d = 1; for (; d > .15; d *= .5) if (!ride(p[0] + x * d, p[1] + z * d, .04) && !S.at(p[0] + x * d, p[1] + z * d, o => o !== shape) && !S.at(p[0] + x * d * .5, p[1] + z * d * .5, o => o !== shape)) break; return [p[0] + x * d, p[1] + z * d]; }, c = down(a, la), d = down(b, lb), top = walk ? KERB : 0;
-        const tight = town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5, v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], tight ? WORN : DUST, s, walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt, tight ? LAY.concrete : LAY.dirt, m); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - .22, sb, 1), v(c, ya - .22, sa, 1));
+        const tight = town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5, v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], tight ? WORN : DUST, s, walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt, tight ? LAY.concrete : LAY.dirt, m, tight ? 32 : 0); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - .22, sb, 1), v(c, ya - .22, sa, 1));
       }
     }
   };

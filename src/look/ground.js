@@ -1,6 +1,7 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
 import { forPieces, withPieces } from '../core/pool.js';
+import { concrete, cover } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { packed, repeated, stack, coming } from '../core/pictures.js';
@@ -39,8 +40,11 @@ const NIGHT = /* glsl */`
     reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); }`;
 const AO = /* glsl */`
   // the open sky and the sunlit walls across the street both light the shade
-  reflectedLight.indirectDiffuse *= mix( vSky * vSky * 0.45 + vSky * 0.55, 1.0, 0.12 ) * vec3( 2.20, 2.08, 1.98 );
-  reflectedLight.indirectSpecular *= smoothstep( 0.10, 0.85, vSky ) * 0.85 + 0.15;
+  // The town and the terrain estimate sky exposure from different buildings.
+  // Keep the bounce from the pale shop fronts continuous across their join.
+  float sky = mix(vSky, .66, stone * .94);
+  reflectedLight.indirectDiffuse *= mix( sky * sky * 0.45 + sky * 0.55, 1.0, 0.12 ) * vec3( 2.20, 2.08, 1.98 );
+  reflectedLight.indirectSpecular *= smoothstep( 0.10, 0.85, sky ) * 0.85 + 0.15;
   reflectedLight.directDiffuse *= mix( 1.25, 2.5, smoothstep( 0.3, 0.9, inverseTransformDirection( normal, viewMatrix ).y ) ); // a low sun still warms the ground, as the eye remembers it`;
 
 // The tiled walls of the Committee Chowk underpass, drawn from the number of each tile: p = metres along the road,
@@ -129,14 +133,15 @@ export async function groundMaterials(ctx) {
   forPieces(road).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tA: tar, tW: wear }, direct.on ? shine : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vInfo = vec3( aInfo.xy, 0.0 ); vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;
+        vInfo = vec3( aInfo.xy, 1.0 - smoothstep(32.,72.,length(vXZ-vec2(-275.2,-2392.78))) );`)
       // Reserve distinct depth values for the lane, side asphalt and dirt
       // where they meet at a shallow angle. Leave the actual road level alone.
       .replace('#include <project_vertex>', `#include <project_vertex>
         gl_Position.z -= ( vType < 1.5 ? 3.0 : vType < 3.5 ? 2.0 : 1.0 ) * 0.00000024 * gl_Position.w;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
-      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -218,6 +223,28 @@ export async function groundMaterials(ctx) {
           float chip = mix( smoothstep( eaten - aa.x, eaten + 0.014 + aa.x, rim ) * ( 0.70 + 0.30 * smoothstep( 0.25, 0.7, bits ) ), 0.55 + 0.45 * left, smoothstep( 0.03, 0.16, dl.x ) );
           paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
         }
+        // Banni keeps its wide grey road and centre line. Dust and repairs
+        // spread from the island across the junction and its approaches.
+        float stone = smoothstep(4.02,4.98,vType);
+        float banni = vInfo.z;
+        if (stone > 0.0 || banni > 0.0) {
+          float side = hw-abs(lat);
+          float inside = smoothstep(.03,.37+.31*w0.b,side);
+          vec3 slab = concreteAt(vXZ,stone,mix(1.,24.*a.r,inside),lamps);
+          // Pale dust collects against the kerb at Banni. A lane has no
+          // hard colour break at its edge, just irregular tyre dirt.
+          float verge = 1.-smoothstep(.04,.35+w0.b,side);
+          slab *= mix(vec3(1.),vec3(1.45,1.32,1.16),banni*(1.-stone)*verge);
+          slab *= 1.-.23*stone*inside*verge*smoothstep(.2,.82,w1.b);
+          if (vInfo.y < .1) {
+            float trackLine = abs(abs(lat)-hw*.46+.048*(w1.b-.5));
+            float scuff = 1.-smoothstep(.002,.033,abs(trackLine-.074));
+            slab *= 1.-(.075*(1.-smoothstep(.02,.21,trackLine))+.069*scuff)*(.32+w0.b);
+            slab = drain(slab,vRoad,max(.003,.55*max(dl.x,dl.y)));
+          }
+          tar = mix(tar,slab,max(stone,banni));
+          rough = mix(rough,.89,max(stone,banni));
+        }
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)
@@ -235,7 +262,7 @@ export async function groundMaterials(ctx) {
       // the pale city road takes less light where the sun falls on it, so that the golden streak stands out. Shade, paint, shine and lamps stay
       .replace('#include <aomap_fragment>', AO + /* glsl */`
         #if NUM_DIR_LIGHTS > 0
-          if ( city > 0.0 ) { float calm = 1.0 - 0.34 * city * ( 1.0 - lamps ) * ( 1.0 - 0.7 * paint ) * clamp( directLight.color.g / max( directionalLights[ 0 ].color.g, 0.0001 ), 0.0, 1.0 ); reflectedLight.directDiffuse *= calm; reflectedLight.indirectDiffuse *= calm; }
+          if ( city > 0.0 ) { float calm = 1.0 - 0.34 * city * (1.0 - stone) * ( 1.0 - lamps ) * ( 1.0 - 0.7 * paint ) * clamp( directLight.color.g / max( directionalLights[ 0 ].color.g, 0.0001 ), 0.0, 1.0 ); reflectedLight.directDiffuse *= calm; reflectedLight.indirectDiffuse *= calm; }
         #endif` + NIGHT);
   };
 
@@ -248,6 +275,7 @@ export async function groundMaterials(ctx) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
       uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
+      ${NOISE} ${concrete}
       vec3 cityDust( vec3 ca ) {
         // Pale dust on the city verge. Keep the grain and the normal map.
         float grain = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
@@ -297,11 +325,18 @@ export async function groundMaterials(ctx) {
         ${tiles ? 'if ( code >= 45 && code <= 47 ) { ca = rampPanel(vU,fwidth(vU),vC,ca,w1.b,code); na = vec3(mix(vec2(.5),na.xy,.055),.87); } else if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
         // dirt gathers low on walls and in patches everywhere
         ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
+        float stone = vMix.y < .13 ? min(1.,vMix.y * (255./32.)) : 0.;
+        if (stone > 0.) {
+          diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps), stone);
+          gN.xy = mix(na.xy,vec2(.5),stone*.8);
+          gR = mix(gR,.85,stone);
+        }
         ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );
         ${tiles ? 'if ( code == 41 || code == 42 ) totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 1.0, 0.64, 0.33 ) * boxGlow( vU, roof ) * mix( 0.45, 1.5, lamps ) + vec3( 0.050, 0.052, 0.056 ) );' : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR * 0.55 + 0.42, 0.45, 1.0 );`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * 0.85; vec3 wn = normalize( vWN ), t = abs( wn.y ) > 0.7 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( wn.z, 0.0, -wn.x ) ), bt = abs( wn.y ) > 0.7 ? vec3( 0.0, 0.0, -1.0 ) : vec3( 0.0, 1.0, 0.0 );
+        if (wn.y > .9) normal = mix(normal,mat3(viewMatrix)[1],stone);
         normal = normalize( normal + ( viewMatrix * vec4( t * b.x + bt * b.y, 0.0 ) ).xyz ); }`)
       .replace('#include <aomap_fragment>', AO + '\n reflectedLight.directSpecular *= mix( 0.45, 0.08, smoothstep( 20.0, 90.0, vViewPosition.z ) );\n if ( vXZ.y < -7535.0 && int( vL.y + 0.5 ) == 3 && vWN.y > 0.7 ) reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 0.66, 0.70, 0.42 ), vMix.x ); // low sun goes through grass instead of bouncing off it like sand' + NIGHT);
   };
