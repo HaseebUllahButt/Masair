@@ -2,13 +2,14 @@
 from collections import Counter, defaultdict
 import json
 import math
+from itertools import combinations
 
 from shapely import LineString, Polygon, STRtree, Point
 import shapely as sh
 
 import source
 from make import OUT, town, direction, reserves
-from grade import layer
+from grade import layer, EXTENSIONS
 from fill import PLOTS, PHOTO, DOCUMENT, STATIONS, METRO_CUT, special
 
 
@@ -62,6 +63,91 @@ def blue_area(data,lines,plots,ids,errors):
         else:
             errors.append(('missing Jinnah Avenue building',w['id']))
     print('Jinnah Avenue outlines',dict(counts))
+
+
+def check_suhrwardy(edges,lines,errors):
+    # Probe both directions. Allow for the full width of both footpaths,
+    # plus 60 cm where the road surfaces blend beside the narrow median.
+    pair = [e for e in edges if e[15] in (1232725834,307541278)]
+    assert len(pair)==2
+    gaps = []
+    for a,b in (pair,pair[::-1]):
+        left,right = lines[a[0]],lines[b[0]]
+        reach = (a[6]+b[6])/2+max(a[11:13])+max(b[11:13])+.6
+        for q in left.segmentize(.5).coords:
+            p = Point(q)
+            other = right.interpolate(right.project(p))
+            if p.distance(other)<=reach:
+                gap = abs(p.z-other.z)
+                gaps.append(gap)
+                if gap>.10:
+                    errors.append(('Suhrwardy median',a[15],p,gap))
+    print('Suhrwardy median samples',len(gaps),'max gap',round(max(gaps),3))
+
+
+def check_forks(edges,lines,levels,errors):
+    # Compare heights each metre from a common fork through its shared width.
+    arms = defaultdict(list)
+    for i,a,b,*_ in edges:
+        arms[a].append((i,lines[i]))
+        arms[b].append((i,lines[i].reverse()))
+    gaps,flyover = [],set()
+    for node,pairs in arms.items():
+        for (i,a),(j,b) in combinations(pairs,2):
+            if i==j or levels.get(i,0)!=levels.get(j,0):
+                continue
+            if sum((x-u)*(y-u) for x,u,y in zip(a.coords[1][:2],a.coords[0][:2],b.coords[1][:2]))<=0:
+                continue
+            width = (edges[i][6]+edges[j][6])/2
+            if {edges[i][3],edges[j][3]}=={'Jinnah Avenue','Jinnah Avenue Bridge'}:
+                approach,slip = (a,b) if edges[i][3].endswith('Bridge') else (b,a)
+                flyover.add(node)
+                # Check the full approach plus 4 m beyond the last kerb contact.
+                tip = max(s for s in range(math.ceil(slip.length))
+                          if slip.interpolate(s).distance(approach)<=width+max(edges[i][11],edges[j][11]))
+                stop = max(math.ceil(approach.length),tip)+4
+                for s in range(stop+1):
+                    if max(abs(line.interpolate(s).z-64) for line in (slip,approach))>.01:
+                        errors.append(('flyover fork',node,s))
+            for s in range(1,math.ceil(min(a.length,b.length))+1):
+                p,q = a.interpolate(s),b.interpolate(s)
+                if min(p.distance(b),q.distance(a))>width:
+                    break
+                gap = abs(p.z-q.z)
+                gaps.append(gap)
+                if gap>.30+1e-6:
+                    errors.append(('fork',node,i,j,s,gap))
+    assert len(flyover)==4
+    # Catch a rounded approach end reaching a different road on the same
+    # level, including cases with no shared node and no centre line crossing.
+    tree = STRtree(lines)
+    widest = max(e[6] for e in edges)
+    worst = 0
+    for i,line in enumerate(lines):
+        radius = edges[i][6]/2
+        for j in tree.query(line,predicate='dwithin',distance=radius+widest/2):
+            if j==i or levels.get(i,0)!=levels.get(j,0):
+                continue
+            other = lines[j]
+            reach = radius+edges[j][6]/2
+            if line.distance(other)>reach:
+                continue
+            for p in sh.points(sh.get_coordinates(line,include_z=True)):
+                if p.distance(other)>reach:
+                    continue
+                at = other.project(p)
+                # A straight continuation projects onto the shared end.
+                # Its normal longitudinal rise is covered by the grade test.
+                if (at==0 and edges[j][1] in edges[i][1:3] or
+                    at==other.length and edges[j][2] in edges[i][1:3]):
+                    continue
+                q = other.interpolate(at)
+                gap = abs(p.z-q.z)
+                worst = max(worst,gap)
+                if gap>.5:
+                    errors.append(('shared pavement step',i,j,p,gap))
+    print('Largest height difference across shared pavement',round(worst,3))
+    print('Fork samples',len(gaps),'max gap',round(max(gaps),3),'Jinnah forks',sorted(flyover))
 
 
 def check():
@@ -156,7 +242,9 @@ def check():
     graph,reverse = defaultdict(set),defaultdict(set)
     joins = {}
     largest = 0
-    for i,a,b,en,_,cls,w,n,one,*_,origin,k in edges:
+    assert {-e[15] for e in edges if e[15]<0}==set(EXTENSIONS)
+    for i,a,b,en,_,cls,w,n,one,*_,origin,key in edges:
+        k = abs(key)
         line = LineString([p for _,p in sorted(rows[i].items())])
         lines.append(line)
         tags = ways[k]['tags']
@@ -170,7 +258,20 @@ def check():
             errors.append(('source mismatch',i,k,gap))
         if one and raw.project(Point(line.coords[-1]))<raw.project(Point(line.coords[0])) and not raw.is_ring:
             errors.append(('backwards',k))
-        if levels.get(i,0)!=layer(k,tags):
+        expected_level = layer(k,tags)
+        if key<0:
+            deck = EXTENSIONS[k]
+            expected_level = layer(deck,ways[deck]['tags'])
+            # At 7th Avenue a short link connects the deck to two arms.
+            neighbours = {e[15] for e in edges if e[0]!=i and {a,b}.intersection(e[1:3])}
+            if deck==804323416:
+                connected = (-804323422 in neighbours and
+                             (k in neighbours or {deck,-697522945}.issubset(neighbours)))
+            else:
+                connected = {deck,k}.issubset(neighbours)
+            if not connected:
+                errors.append(('detached extension',key))
+        if levels.get(i,0)!=expected_level:
             errors.append(('level mismatch',k))
         graph[a].add(b)
         reverse[b].add(a)
@@ -181,7 +282,9 @@ def check():
             joins[k] = a if k==5191348 else b
         totals[en or cls] += line.length
     blue_area(raw_data,[lines[e[0]] for e in edges if 'Jinnah Avenue' in e[3]],plots,ids,errors)
-    assert set(source.WAYS)=={e[15] for e in edges}
+    assert set(source.WAYS)=={abs(e[15]) for e in edges}
+    check_forks(edges,lines,levels,errors)
+    check_suhrwardy(edges,lines,errors)
     outward,back = reachable(joins[5191348],graph),reachable(joins[23012258],reverse)
     for k in (19910433,8891351,534752600,158494587,1393065321,288860217,386695984,386695991):
         if not all(a in outward and b in back for _,a,b,*_,key in edges if key==k):

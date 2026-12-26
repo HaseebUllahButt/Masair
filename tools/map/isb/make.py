@@ -11,7 +11,7 @@ from shapely import LineString, Point, Polygon, STRtree
 from shapely.ops import substring
 
 import source
-from grade import heights, layer, BORES, SEVENTH
+from grade import heights, layer, extend, SEVENTH
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'town'))
 import build as town
@@ -80,7 +80,8 @@ def profile(k,t,line,join,houses):
         if join:
             width,source = join[3],'mouth'
         speed = t.get('maxspeed','')
-        walk = 0 if cls.startswith('trunk') or cls.endswith('_link') or layer(k,t) else .9
+        # No assumed footpath inside the two south tunnel approaches.
+        walk = 0 if cls.startswith('trunk') or cls.endswith('_link') or layer(k,t) or k in (23657587,386695980) else .9
         return [width,count,one,int(speed) if speed.isdigit() else 60 if cls=='primary' else 40,
                 t.get('surface','asphalt'),walk,walk],source
     return dimensions(line,t,join,houses)
@@ -90,8 +91,14 @@ def empty():
     return dict(edges=[],junctions=[],asphalt=[],walks=[],plots=[],areas=[],poles=[],wires=[],places=[])
 
 
-def paving(cells,index,edges,joins,cuts,houses,reserved,y,signals):
+def paving(cells,index,edges,joins,cuts,profiles,reserved,y,signals):
+    # Keep existing node numbers. Only append the new level boundaries.
     degree = Counter(p for _,_,pts in edges for p in (pts[0],pts[-1]))
+    extend(edges,profiles)
+    for _,t,pts in edges:
+        if 'extension' in t:
+            for p in (pts[0],pts[-1]):
+                degree.setdefault(p,2)
     circles = {p for _,t,pts in edges if t.get('junction')=='roundabout' for p in (pts[0],pts[-1])}
     ids = {p:i for i,p in enumerate(degree)}
     for p,i in ids.items():
@@ -99,16 +106,27 @@ def paving(cells,index,edges,joins,cuts,houses,reserved,y,signals):
                 else 'end' if degree[p]==1 else 'plain')
         index['nodes'].append([i,*town.cm(p),y[p],kind,joins[p][0] if p in joins else None])
     road,outer,nodes = defaultdict(list),defaultdict(list),defaultdict(dict)
+    # At the east end of the Jinnah flyover the slip and bridge centres
+    # run only 8 m apart. Leave 25 cm for the wall beside the rising deck.
+    # End the cut before the circle, where the full deck clears the slip.
+    walls = {}
+    for j,(key,_,track) in enumerate(edges):
+        if key in (158493318,1008712784):
+            line = LineString(track if key==1008712784 else track[::-1])
+            walls[key] = substring(line,0,155).buffer(profiles[j][0][0]/2+.25)
     for i,(k,t,pts) in enumerate(edges):
         line = LineString(pts)
-        join = next((joins[p][0] for p in (pts[0],pts[-1]) if p in joins),None)
-        attrs,width_source = profile(k,t,line,join,houses)
+        attrs,width_source = profiles[i]
         w,walk = attrs[0],attrs[-1]
         level = layer(k,t)
         line = line.simplify(.025)
         soft = town.ridden(line).simplify(.025)
         asphalt = line.buffer(w/2,quad_segs=6).union(soft.buffer(w/2,quad_segs=6))
         paved = asphalt if not walk else line.buffer(w/2+walk,quad_segs=6).union(soft.buffer(w/2+walk,quad_segs=6))
+        if k in (158494909,158494589):
+            wall = walls[158493318 if k==158494909 else 1008712784]
+            asphalt = asphalt.difference(wall)
+            paved = paved.difference(wall)
         for p,q in [(pts[0],pts[1]),(pts[-1],pts[-2])]:
             if p in joins:
                 lip = LineString([p,[a+(a-b)*7/math.dist(p,q) for a,b in zip(p,q)]])
@@ -124,9 +142,9 @@ def paving(cells,index,edges,joins,cuts,houses,reserved,y,signals):
                 keys.append(name)
                 cells[name]['edges'].append([i,j,[[*town.cm(a),y[a]]]])
             cells[name]['edges'][-1][2].append([*town.cm(b),y[b]])
-        index['edges'].append([i,ids[pts[0]],ids[pts[-1]],*town.names(t),t['highway'],*attrs,keys,width_source,k])
+        index['edges'].append([i,ids[pts[0]],ids[pts[-1]],*town.names(t),t['highway'],*attrs,keys,width_source,-k if 'extension' in t else k])
         if level or k in SEVENTH or t.get('layer')=='-1':
-            index['structures'].append([i,level,'bridge' if level>0 else 'underpass' if k in BORES else 'approach'])
+            index['structures'].append([i,level,'bridge' if level>0 else 'underpass' if level<0 else 'approach'])
 
     footprints = []
     for level in sorted(road,key=abs):
@@ -298,7 +316,6 @@ def build(city):
     ways = {w['id']:w for w in data['roads']}
     source.select(ways)
     edges,joins,cuts = streets(city,ways)
-    y = heights(edges,joins,town.terrain())
     cells = defaultdict(empty)
     index = dict(size=town.SIZE,units='cm',active=False,stage='Islamabad',nodes=[],edges=[],structures=[])
     signals = {town.snap(town.xy(e['lon'],e['lat'])) for e in data['poi']
@@ -306,9 +323,14 @@ def build(city):
     spaces = [Polygon(p).buffer(0) for p in city['spaces']]
     houses = list(buildings(data))
     tree = STRtree([p for p,_,_ in houses])
+    profiles = []
+    for k,t,pts in edges:
+        join = next((joins[p][0] for p in (pts[0],pts[-1]) if p in joins),None)
+        profiles.append(profile(k,t,LineString(pts),join,tree))
+    y = heights(edges,joins,town.terrain(),[attrs[0] for attrs,_ in profiles])
     open_space = ('metro track','landmark room')
     reserved = STRtree([p for p,(tag,_) in zip(spaces,city['owners']) if tag not in (*open_space,'back')])
-    area = paving(cells,index,edges,joins,cuts,tree,reserved,y,signals)
+    area = paving(cells,index,edges,joins,cuts,profiles,reserved,y,signals)
     occupied = STRtree(spaces).query(area,predicate='intersects')
     index['replaceBacks'] = sorted({city['owners'][j][1] for j in occupied if city['owners'][j][0]=='back'})
     blockers = [city['owners'][j] for j in occupied if city['owners'][j][0] not in (*open_space,'back')]
