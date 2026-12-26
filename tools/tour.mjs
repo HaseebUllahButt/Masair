@@ -1,7 +1,7 @@
 // The real game with the keys of a player on a whole tour: from Murree Road through town streets and back. He keeps left, brakes for bends
 // and behind vehicles. Counts late pictures, touches, falls and stops.
 //   pq pic node tools/tour.mjs --tour=sixth|circular|saidpur|saidpurback|market|loop|asghar|asgharback [--q=high] [--night] [--level=normal] [--kmh=40] [--pics=folder --every=10] [--strict]     true frame times: with wq
-//   --tour can also be a list of legs: road or street id, from-to in metres, for example "sixth-n:20-330 7:3-812"
+//   --tour can also be a list of legs: road or street id, from-to in metres, for example "sixth-n:20-330,7:3-812"
 import { mkdirSync } from 'fs';
 import { open, args } from './browser.mjs';
 const TOURS = {
@@ -14,7 +14,7 @@ const TOURS = {
   asghar: 'north:4290-4374 21:3-18 20:723-5 19:1020-500',
   asgharback: '19:500-1020 20:5-723 22:3-17 north:4404-4520',
 };
-const base = process.env.BASE ?? 'http://127.0.0.1:5200', [w, h] = (args.size ?? '1280x720').split('x').map(Number), { browser, page, errors } = await open({ w, h }), legs = (TOURS[args.tour] ?? args.tour ?? TOURS.sixth).split(' ').map(l => { const [id, r] = l.split(':'), [a, b] = r.split('-').map(Number); return [/^\d+$/.test(id) ? +id : id, a, b]; }); let bad = 0; const say = (ok, t) => { console.log(ok ? '  ok ' : 'FAULT', t); if (!ok) bad++; };
+const base = process.env.BASE ?? 'http://127.0.0.1:5200', [w, h] = (args.size ?? '1280x720').split('x').map(Number), { browser, page, errors } = await open({ w, h }), legs = (TOURS[args.tour] ?? args.tour ?? TOURS.sixth).split(/[ ,]/).map(l => { const [id, r] = l.split(':'), [a, b] = r.split('-').map(Number); return [/^\d+$/.test(id) ? +id : id, a, b]; }); let bad = 0; const say = (ok, t) => { console.log(ok ? '  ok ' : 'FAULT', t); if (!ok) bad++; };
 if (args.pics) mkdirSync(args.pics, { recursive: true });
 try {
   await page.goto(`${base}/index.html?q=${args.q ?? 'high'}&time=${args.night ? 'night' : 'golden'}&traffic=${args.level ?? 'normal'}`); await page.waitForFunction(() => window.__ready || window.__failed, null, { timeout: 200000, polling: 100 }); const f = await page.evaluate(() => window.__failed); if (f) throw Error(f); await page.waitForTimeout(400); await page.click('#ride'); await page.waitForFunction(() => __game.ui.playing, null, { timeout: 30000 });
