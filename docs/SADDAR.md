@@ -71,6 +71,18 @@ Origin 33.6000, 73.0650. The list with sizes is in `src/landmarks/saddar/`. City
 
 Colours, read from pictures: paving `aaa296`, red strips `a4776a`, office red `cf1f2c`, salmon `cb7a5e`, lamp posts copper `8a5638`, cabin walls `f0eee8`.
 
+## The crowd (December 2026)
+
+`BAZAAR` in `src/city/layout.js`, north 232 to 1240, each side for itself. The ride film of November 2026 shows where it is full: the Metro office, the footbridge, Zarkon Plaza, the shops after the mosque, the car dealers. The garden walls are calmer. The first 230 m stay empty, as in the film.
+
+- `kerb`: the bike row stands 3.2 m from the kerb. At 2.95 m the wheels reach into the walking strip, and the planner refuses nearly every bike.
+- Deep yards (more than 7 m) get a second bike row before the doors, more stalls and tea places.
+- Two black bundles hang from pole to pole at 4.7 to 5.9 m. Nothing hangs on the modelled places.
+- The open corner before the juice shop of Zarkon Plaza has its own bikes and people (`north.js`).
+- `cars`: cars, vans and rickshaws stand along the kerb in rows, most of all at the rough wall (north 952 to 1004), as in the film.
+- What each cart sells and where it stands is a guess. North 455 to 548 left has only 2.3 m between kerb and wall, so nothing stands there.
+- Check only this stretch: `node src/city/dev/check.mjs --show --north=0-1260`.
+
 ## Bank Road is closed for the bike
 
 The rider looks into the street from Murree Road and cannot ride in. The kerb runs on across the mouth. Steel posts stand behind it, 62 cm apart. The two gate leaves are shut, 17 m from the road axis, and posts fill the line up to the walls on both sides. Code: `shut()` and `bankPosts` in `street.js`. Test: `pq pic node src/landmarks/saddar/dev/closed.mjs` rides at the mouth from north 200 to 480 in many ways, forwards, in reverse and turning round.
