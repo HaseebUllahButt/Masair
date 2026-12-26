@@ -144,3 +144,17 @@ We take the level horizon and the quick lane of Traffic Rider, and the lean of t
 
 ## Guessed
 The share that stops, how drivers meet a rider on the wrong side, and all sounds are set by eye and ear. For the mix and the speeds see TRAFFIC.md.
+
+## No long stop (26 December 2026)
+Two faults could hold the rider for ever.
+- **Kerb.** With the front wheel on the pavement and the bike on the road, the kerb held the wheel from behind. Now each wheel measures from the ground under itself. The helpers take turns: push sideways, walk back, and after 3 s the rider lifts the bike over a low kerb. Walls stay walls.
+- **Nose to nose.** At a crossing a vehicle began to pull out, had no room to steer and stood for ever. Now it rolls back up to 3 m (a bike 1.8 m), looks over the whole width of the road for a gap and goes round. The row behind it makes room first. It passes the rider at 3 m/s at most, and never between the rider and the kerb.
+
+People who step back from a rolling bike stay on their side of it until it has gone. At the end of a pavement they wait, and the bike stops before them.
+
+Tests:
+- `tools/kerb_test.mjs --part=1/2`: starts at every kerb of the town, numbers only.
+- `tools/kerb_live.mjs --q=high`: the same in the real game, at one street.
+- `tools/town_traffic.mjs --how=legs --seed=3 --level=rush`: a polite rider goes through the crossing at Commercial Market again and again. `--legs=9:560-832,...` takes another way.
+- `tools/tour.mjs "--tour=11:560-625 15:225-230 12:5-60" --laps=99 --max=190`: the same with real keys. It prints what holds the rider, second by second.
+- `tools/clear_test.mjs`: nobody walks through a bike that rolls back.
