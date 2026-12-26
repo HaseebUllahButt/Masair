@@ -61,33 +61,52 @@ export function registerStationLamps(ctx, mesh) {
   if (lights.length) ctx.pools.set('metro ' + mesh.name, lights);
 }
 
+/** The lists of one surface. They grow by doubling: vehicles and Metro have half a million numbers at the start, and plain arrays cost twice the time */
+class Batch {
+  constructor() { this.n = this.m = 0; this.room(256); this.index = new Uint32Array(512); }
+  room(n) { this.most = n; for (const [k, size] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) { const a = new Float32Array(n * size); if (this[k]) a.set(this[k]); this[k] = a; } }
+  corner(i) { if (this.m === this.index.length) { const a = new Uint32Array(this.m * 2); a.set(this.index); this.index = a; } this.index[this.m++] = i; }
+  geometry() {
+    const g = new T.BufferGeometry(), { n, m } = this; for (const [k, size] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) g.setAttribute(k, new T.BufferAttribute(this[k].slice(0, n * size), size));
+    let large = false; for (let i = m - 1; i >= 0; i--) if (this.index[i] >= 65535) { large = true; break; }
+    return g.setIndex(new T.BufferAttribute(large ? this.index.slice(0, m) : new Uint16Array(this.index.subarray(0, m)), 1));
+  }
+}
+/** the numbers of a colour, worked out once */
+const tones = new Map(), tone = col => { let t = tones.get(col); if (!t) { const c = new T.Color(col); tones.set(col, t = [c.r, c.g, c.b]); } return t; };
+const BOX = (() => { const g = new T.BoxGeometry(2, 2, 2), { position, normal, uv } = g.attributes; return { p: position.array, n: normal.array, uv: uv.array, index: g.index.array }; })();
+
 // Merge parts as we build. Each finish() creates one mesh per surface type.
 export function kit(paint, flatHead, flatTail) {
   const batches = new Map();
   function batch(key) {
-    if (!batches.has(key)) batches.set(key, { position: [], normal: [], color: [], uv: [], index: [] });
-    return batches.get(key);
+    let b = batches.get(key); if (!b) batches.set(key, b = new Batch());
+    return b;
   }
-  const tint = new T.Color();
-  function vertex(b, x, y, z, nx, ny, nz, u, v, col, key, sourceIndex) {
-    b.position.push(x, y, z);
-    b.normal.push(nx, ny, nz);
-    if (col?.isBufferAttribute) tint.fromBufferAttribute(col, sourceIndex);
-    else if (col === paint || col === flatHead || col === flatTail) tint.set(col);
-    else tint.set(col).multiplyScalar((0.86 + 0.14 * ny) * (y < 0.42 ? 0.76 + (0.24 * Math.max(0, y)) / 0.42 : 1));
-    b.color.push(tint.r, tint.g, tint.b);
-    if (key === 'concrete') b.uv.push((Math.abs(nx) > 0.65 ? z : x) / 5, (Math.abs(ny) > 0.65 ? z : y) / 5);
-    else b.uv.push(u, v);
+  function vertex(b, x, y, z, nx, ny, nz, u, v, r, g, l, flat, stone) {
+    if (b.n === b.most) b.room(b.most * 2);
+    const k = b.n++ * 3, { position, normal, color, uv } = b, f = flat ? 1 : (0.86 + 0.14 * ny) * (y < 0.42 ? 0.76 + (0.24 * Math.max(0, y)) / 0.42 : 1), q = k / 3 * 2;
+    position[k] = x; position[k + 1] = y; position[k + 2] = z; normal[k] = nx; normal[k + 1] = ny; normal[k + 2] = nz;
+    color[k] = r * f; color[k + 1] = g * f; color[k + 2] = l * f;
+    if (stone) { uv[q] = (Math.abs(nx) > 0.65 ? z : x) / 5; uv[q + 1] = (Math.abs(ny) > 0.65 ? z : y) / 5; } else { uv[q] = u; uv[q + 1] = v; }
   }
+  const isFlat = col => col === paint || col === flatHead || col === flatTail;
   function geo(g, col, key = 'body') {
-    const b = batch(key),
-      start = b.position.length / 3,
-      { position: p, normal: n, uv } = g.attributes;
-    for (let i = 0; i < p.count; i++)
-      vertex(b, p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), uv.getX(i), uv.getY(i), col, key, i);
-    for (let i = 0; i < (g.index?.count ?? p.count); i++) b.index.push(start + (g.index ? g.index.getX(i) : i));
+    const b = batch(key), start = b.n, { position: { array: p, count }, normal: { array: n }, uv: { array: uv } } = g.attributes, own = col?.isBufferAttribute, c = own ? null : tone(col), flat = own || isFlat(col), stone = key === 'concrete';
+    for (let i = 0; i < count; i++) {
+      const k = i * 3; if (own) vertex(b, p[k], p[k + 1], p[k + 2], n[k], n[k + 1], n[k + 2], uv[i * 2], uv[i * 2 + 1], col.getX(i), col.getY(i), col.getZ(i), true, stone);
+      else vertex(b, p[k], p[k + 1], p[k + 2], n[k], n[k + 1], n[k + 2], uv[i * 2], uv[i * 2 + 1], c[0], c[1], c[2], flat, stone);
+    }
+    const ix = g.index?.array; for (let i = 0, e = ix ? ix.length : count; i < e; i++) b.corner(start + (ix ? ix[i] : i));
+  }
+  /** a box that stands straight: most of all parts. The same numbers as T.BoxGeometry(w, h, d).translate(x, y, z) */
+  function block(x, y, z, w, h, d, col, key = 'body') {
+    const b = batch(key), start = b.n, c = tone(col), flat = isFlat(col), stone = key === 'concrete', { p, n, uv, index } = BOX, f = Math.fround;
+    for (let i = 0; i < 24; i++) { const k = i * 3; vertex(b, f(f(p[k] * (w / 2)) + x), f(f(p[k + 1] * (h / 2)) + y), f(f(p[k + 2] * (d / 2)) + z), n[k], n[k + 1], n[k + 2], uv[i * 2], uv[i * 2 + 1], c[0], c[1], c[2], flat, stone); }
+    for (let i = 0; i < 36; i++) b.corner(start + index[i]);
   }
   function box(x, y, z, w, h, d, col, r = 0, key, rx = 0, ry = 0, rz = 0) {
+    if (!r && !rx && !ry && !rz && w > 0 && h > 0 && d > 0) { block(x, y, z, w, h, d, col, key); return; }
     const g = r ? new RoundedBoxGeometry(w, h, d, 1, r) : new T.BoxGeometry(w, h, d);
     geo(g.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z), col, key);
   }
@@ -101,15 +120,12 @@ export function kit(paint, flatHead, flatTail) {
     geo(g.translate(...p.lerp(q, 0.5).toArray()), col, key);
   }
   function quad(a, b, c, d, col, key = 'body') {
-    const batchData = batch(key),
-      i = batchData.position.length / 3;
-    const n = V(...b)
-      .sub(V(...a))
-      .cross(V(...d).sub(V(...a)))
-      .normalize();
-    for (const [j, p] of [a, b, c, d].entries())
-      vertex(batchData, ...p, n.x, n.y, n.z, +(j === 1 || j === 2), +(j > 1), col, key);
-    batchData.index.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    const B = batch(key), i = B.n, tint = tone(col), flat = isFlat(col), stone = key === 'concrete';
+    // the way it faces: (b - a) x (d - a)
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const k = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= k; ny *= k; nz *= k;
+    const put = (p, u, v) => vertex(B, p[0], p[1], p[2], nx, ny, nz, u, v, tint[0], tint[1], tint[2], flat, stone); put(a, 0, 0); put(b, 1, 0); put(c, 1, 1); put(d, 0, 1);
+    for (const n of [0, 1, 2, 0, 2, 3]) B.corner(i + n);
   }
   function sign(x, y, z, w, h, title, urdu = '', bg = '#116749', angle = 0) {
     const dx = (Math.cos(angle) * w) / 2,
@@ -125,10 +141,7 @@ export function kit(paint, flatHead, flatTail) {
   }
   function finish(group = new T.Group()) {
     for (const [key, b] of batches) {
-      const g = new T.BufferGeometry();
-      for (const k of ['position', 'normal', 'color', 'uv'])
-        g.setAttribute(k, new T.Float32BufferAttribute(b[k], k === 'uv' ? 2 : 3));
-      g.setIndex(b.index);
+      const g = b.geometry();
       const mesh = new T.Mesh(g, material(key));
       mesh.name = key;
       mesh.castShadow = key !== 'glass' && key !== 'stationGlass' && key !== 'tintedStationGlass';
