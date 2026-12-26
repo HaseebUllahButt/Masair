@@ -63,7 +63,7 @@ export function shops(F, u0, u1, v0, v1, v2, d, out, kinds, colours, { lod = 0, 
     F.box(a, b, v1, v2, d, out + .1, mat(L.METAL, colours[(i + seed) % colours.length], 55), 'b'); F.box(a + .06, b - .06, v1 + .06, v1 + .12, out + .1, out + .13, mat(L.METAL, 0xfff2cf, night(.7, 1)), 'b');
     if (!k) { F.wall(x, y, v0, v1, out - .12, mat(L.SHUTTER, [0x7d8486, 0x5b7688, 0x8d9294][i % 3]), .8, 1); if (!lod) F.box(x, y, v0, v0 + .1, out - .12, out - .06, BAR, 'blr'); continue; }
     F.wall(x, y, v0, v1, d + .03, mat(k, 0xffffff, 95), .85, 1); if (lod) continue;
-    F.face([[x, v0, out], [x, v0, d], [x, v1, d], [x, v1, out]], mat(k, SHADE, 60), .85); F.face([[y, v0, d], [y, v0, out], [y, v1, out], [y, v1, d]], mat(k, SHADE, 60), .85);
+    F.face([[x + .015, v0, out], [x + .015, v0, d], [x + .015, v1, d], [x + .015, v1, out]], mat(k, SHADE, 60), .85); F.face([[y - .015, v0, d], [y - .015, v0, out], [y - .015, v1, out], [y - .015, v1, d]], mat(k, SHADE, 60), .85);
     F.box((x + y) / 2 - .7, (x + y) / 2 + .7, v1 - .1, v1 - .04, d + .5, d + .62, mat(L.METAL, 0xfff6e0, night(1, 4)), 't');
     const c = g < .5 ? x + .1 : y - 1.7; F.box(c, c + 1.6, v0, v0 + .95, out - .95, out - .5, mat(L.PANEL, 0xc9c2b4), 'bu', 1, .8); F.box(c - .05, c + 1.65, v0 + .95, v0 + 1.01, out - 1, out - .45, TOPS, 'bu');
     if (i % 3 !== 1) F.fine(() => F.plain(() => { for (const u of [x + .03, x + (y - x) * .36, x + (y - x) * .5, x + (y - x) * .64, y - .03]) F.box(u - .025, u + .025, v0, v1, out - .1, out - .05, BAR, 'btu'); F.box(x, y, v1 - .55, v1 - .5, out - .1, out - .05, BAR, 'blr'); for (const s of [.47, .53]) F.box(x + (y - x) * s - .015, x + (y - x) * s + .015, v0 + .9, v0 + 1.35, out - .05, out, BAR, 'b'); }));
