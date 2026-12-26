@@ -158,3 +158,16 @@ Tests:
 - `tools/town_traffic.mjs --how=legs --seed=3 --level=rush`: a polite rider goes through the crossing at Commercial Market again and again. `--legs=9:560-832,...` takes another way.
 - `tools/tour.mjs "--tour=11:560-625 15:225-230 12:5-60" --laps=99 --max=190`: the same with real keys. It prints what holds the rider, second by second.
 - `tools/clear_test.mjs`: nobody walks through a bike that rolls back.
+
+## Crowded bazaars (26 December 2026)
+More bikes, and people who walk on the road and cross it between the vehicles. First Sarafa Bazar and Banni, then the other busy streets.
+
+- **How full:** `src/town/busy.js` holds two numbers for each street: `cars` (vehicles for each km on a normal day) and `folk` (people on the road for each km). They are estimated from still pictures of street films.
+- **People:** `src/town/walkers.js`, numbers only. `src/city/life.js` draws them with the people of the pavement. They walk along one edge, step aside for whoever comes, look before they cross, go on between standing vehicles, and stop at the shops. They step off the road only in the free places that CITY keeps (key `g` in `public/map/town/life`).
+- **New people and vehicles** appear only where the rider cannot see the place.
+- **Tight lanes** (under 4.4 m): nobody rides into the other row. Under 3.4 m each row keeps to its own wall, so two bikes pass each other with a hand's width.
+- **Other streets:** a bike uses the other half only when nobody comes, when there is a free place in its own row ahead, and never within 55 m of a crossing.
+- **Two crossings close together:** nobody drives into the short piece between them without room for the whole vehicle.
+- **The rider** always gets a way: a vehicle that stands nose to nose with him rolls back after about 4 s, the row behind it first. People who block each other step past each other or turn back.
+
+Tests: `tools/town_traffic.mjs --set=1/6` to `6/6`; `--at=circle --how=legs --legs=31:420-20 --level=rush --seed=3` rides through all of Sarafa Bazar; `--why=1` tells who waits for whom. `tools/tour.mjs "--tour=31:120-330" --level=rush --strict` does it with real keys.
