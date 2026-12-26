@@ -1,7 +1,6 @@
 // The rider's bare hands, closed round the grips of the CD 70. One smooth skin: bones as round rods that melt into each other,
-// measured round the grip. tools/models/hands.mjs makes the skin (hands.data.js). a = along the grip to its end, x = back to the rider, y = up; metres from the middle of the grip.
+// measured round the grip. The skin is in hands-skin.js. a = along the grip to its end, x = back to the rider, y = up; metres from the middle of the grip.
 import * as T from 'three';
-import DATA from './hands.data.js';
 export const GRIP = { at: [0.3249, 0.9817, -0.2040], r: 0.0177 }; // the right one; the hand sits far out, as in the ride video
 const V = (...p) => new T.Vector3(...p); export const D = V(0.787, -0.0286, 0.6163).normalize(), B = V(-0.6163, 0, 0.787).normalize(), U = B.clone().cross(D).normalize(); if (U.y < 0) U.negate();
 /** a point of the hand in bike space; s = -1 left, 1 right */
@@ -49,13 +48,4 @@ export function fingerBones(s) {
   const axis = turnAxis(s), bones = [], rest = []; for (const i of [0, 1]) { const line = chain(FINGERS[i], HOLD[i]); for (let k = 0; k < 3; k++) { const b = new T.Bone(); b.name = `finger${i}${k}${s < 0 ? '_left' : '_right'}`; b.position.copy(gripPoint(s, ...line[k])); bones.push(b); rest.push(HOLD[i][k]); } }
   const pull = (use) => { let p = 0; for (const i of [0, 1]) { let before = 0; const m = mixed(i, use); p = m.pull; for (let k = 0; k < 3; k++) { const q = m.angles[k] - HOLD[i][k]; bones[i * 3 + k].quaternion.setFromAxisAngle(axis, q - before); before = q; } } return p; };
   return { bones, pull, axis };
-}
-/** the skin of one hand in bike space: { pos, normal, color, index, bone, weight }; bone 0 = hand, 1 = arm, 2..7 = the two fingers that pull */
-export function skin(s) {
-  const b = Uint8Array.from(atob(DATA), (c) => c.charCodeAt(0)), out = { pos: [], normal: [], color: [], index: [], bone: [], weight: [] }, o = gripPoint(s, 0, 0, 0); let at = 0;
-  const words = (n) => { const w = []; let last = 0; for (let i = 0; i < n; i++) w.push((last = (last + b[at + i] + b[at + n + i] * 256) & 0xffff)); at += 2 * n; return w; }, small = (n) => b.subarray(at, (at += n)), signed = (v) => (v > 32767 ? v - 65536 : v) / 50000, dir = (v) => (v > 127 ? v - 256 : v) / 63;
-  const [n, f] = words(2), p = [0, 1, 2].map(() => words(n)), d = [0, 1, 2].map(() => small(n)), bone = small(n), weight = small(n), knob = small(n), nail = small(n), face = [0, 1, 2].map(() => words(f));
-  for (let i = 0; i < n; i++) { out.pos.push(...gripPoint(s, ...p.map((r) => signed(r[i]))).toArray()); out.normal.push(...gripPoint(s, ...d.map((r) => dir(r[i]))).sub(o).normalize().toArray()); const k = knob[i] / 31, l = nail[i] / 31, w = weight[i] / 63; out.color.push(1 - 0.09 * k + 0.1 * l, 1 - 0.15 * k + 0.13 * l, 1 - 0.17 * k + 0.17 * l); out.bone.push(bone[i] & 15, bone[i] >> 4); out.weight.push(1 - w, w); }
-  for (let i = 0; i < f; i++) out.index.push(...(s > 0 ? [face[2][i], face[1][i], face[0][i]] : face.map((r) => r[i])));
-  return out;
 }
