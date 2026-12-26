@@ -5,8 +5,8 @@ const RED = mat(L.PLASTER, 0x9c3038), DEEP = mat(L.PLASTER, 0x82262e), WOOD = ma
 const W = 12.4, F0 = 5, FH = 4.35, TOP = 13.9;
 function tower(F, u, h, lod) { // eight sides, a little narrower to the top, a crown of teeth
   const n = 8, k = t => 1.75 - t * .3, m = lod > 1 ? 6 : n; F.tube(u, -1.5, 0, h, k(0), k(1), m, RED, true); F.tube(u, -1.5, h - .9, h - .45, k(1), k(1) + .32, m, DEEP, false); F.tube(u, -1.5, h - .45, h, k(1) + .32, k(1) + .32, m, RED); if (lod > 1) return;
-  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, G = F.sub(u + Math.cos(a) * 1.68, 0, -1.5 + Math.sin(a) * 1.68, Math.PI / 2 - a); G.box(-.3, .3, h, h + .5, -.12, .1, RED, 'u'); }
-  for (const v of [F0, F0 + FH]) F.tube(u, -1.5, v - .15, v + .15, 1.86, 1.86, n, DEEP); for (const [v, a] of [[7, 67.5], [11.2, 67.5], [14.6, 112.5], [7, 112.5]]) { const t = a * Math.PI / 180, G = F.sub(u + Math.cos(t) * 1.6, 0, -1.5 + Math.sin(t) * 1.6, Math.PI / 2 - t); if (v < h - 2) { G.box(-.38, .38, v, v + 1.4, -.1, .02, SHADE, 'b'); G.box(-.46, .46, v - .1, v, -.1, .1, DEEP, 'b'); } }
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, G = F.sub(u + Math.cos(a) * 1.68, 0, -1.5 + Math.sin(a) * 1.68, a - Math.PI / 2); G.box(-.3, .3, h, h + .5, -.12, .1, RED, 'u'); }
+  for (const v of [F0, F0 + FH]) F.tube(u, -1.5, v - .15, v + .15, 1.86, 1.86, n, DEEP); for (const [v, a] of [[7, 67.5], [11.2, 67.5], [14.6, 112.5], [7, 112.5]]) { const t = a * Math.PI / 180, G = F.sub(u + Math.cos(t) * 1.6, 0, -1.5 + Math.sin(t) * 1.6, t - Math.PI / 2); if (v < h - 2) { G.box(-.38, .38, v, v + 1.4, -.1, .02, SHADE, 'b'); G.box(-.46, .46, v - .1, v, -.1, .1, DEEP, 'b'); } }
 }
 /** one floor of the carved wooden gallery */
 function gallery(F, v, lod) {
@@ -29,7 +29,7 @@ function build(F, lod) {
 }
 export default {
   id: 'lalHaveli', at: { x: -635.4, z: -1712.2, heading: 184.8 }, size: [28.4, 20.4, 18.6], up: 1,
-  signs: { store: { en: 'PLASTIC STORE', ur: 'پلاسٹک سٹور', bg: '#e8e4d4', fg: '#1d2b5a', c2: '#b3261f', shape: 4 }, bottle: { en: '', ur: 'بوتل ہاؤس', bg: '#8fb8c8', fg: '#ffffff', c2: '#ffffff', shape: 4 }, homeo: { en: 'HOMEOPATHIC STORE', ur: 'ہومیو پیتھک سٹور', bg: '#2f6f4a', fg: '#ffffff', c2: '#ffe08a', shape: 4 } },
+  signs: { store: { en: 'PLASTIC STORE', ur: 'پلاسٹک سٹور', bg: '#e8e4d4', fg: '#1d2b5a', c2: '#b3261f', shape: 4, res: .4375 }, bottle: { en: '', ur: 'بوتل ہاؤس', bg: '#8fb8c8', fg: '#ffffff', c2: '#ffffff', shape: 4, res: .4375 }, homeo: { en: 'HOMEOPATHIC STORE', ur: 'ہومیو پیتھک سٹور', bg: '#2f6f4a', fg: '#ffffff', c2: '#ffe08a', shape: 4, res: .4375 } },
   near(F) { build(F.sub(0, 0, -3), 0); }, middle(F) { build(F.sub(0, 0, -3), 1); }, far(F) { build(F.sub(0, 0, -3), 2); },
   solid: [{ box: [-14, 14, -20.4, -2.6], y1: 18.6 }, { box: [7.4, 9.8, -1.5, -.1], y1: 7 }], room: [[-13, 13, -2.6, 8]],
   things: [...[-11, -10, -9].map(u => ({ t: 'bike', u, d: -.4, turn: 78 }))], people: [{ kind: 'man', pose: 'stand', u: -1.6, d: -.9, look: 170 }, { kind: 'chadar', pose: 'talk', u: 1.2, d: -.6, look: 70 }, { kind: 'man', pose: 'talk', u: 2.2, d: -.5, look: -70 }],

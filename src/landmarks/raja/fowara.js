@@ -9,7 +9,7 @@ function build(F, lod) {
   const n = lod > 1 ? 8 : lod ? 16 : 36, t8 = Math.PI / 8;
   ring(F, R, 0, R - .12, .82, n, EDGE, .85); ring(F, R + .02, .82, R + .02, .94, n, CAP); ring(F, R + .02, .94, R - .5, .97, n, CAP); ring(F, R - .5, .97, .01, 1.02, n, PAVERS);
   ring(F, 3.1, .95, 3.1, 1.45, 8, CREAM, .85, t8); ring(F, 3.1, 1.45, .01, 1.46, 8, WORN, 1, t8);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.2832 + t8, G = F.sub(Math.cos(a) * 2.62, 0, C + Math.sin(a) * 2.62, Math.PI / 2 - a); const w = lod > 1 ? .4 : .36; G.box(-w, w, 1.45, 6.4, -.3, .3, CREAM, 'tu', 1, .85); if (!lod) { G.box(-w - .08, w + .08, 1.45, 1.85, -.38, .38, CREAM, 'u'); G.box(-w - .08, w + .08, 6.05, 6.4, -.38, .38, WORN, 'u'); } }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.2832 + t8, G = F.sub(Math.cos(a) * 2.62, 0, C + Math.sin(a) * 2.62, a - Math.PI / 2); const w = lod > 1 ? .4 : .36; G.box(-w, w, 1.45, 6.4, -.3, .3, CREAM, 'tu', 1, .85); if (!lod) { G.box(-w - .08, w + .08, 1.45, 1.85, -.38, .38, CREAM, 'u'); G.box(-w - .08, w + .08, 6.05, 6.4, -.38, .38, WORN, 'u'); } }
   ring(F, 3, 6.4, 3, 7.1, 8, CREAM, 1, t8); ring(F, 2.3, 7.1, 2.3, 6.4, 8, WORN, .6, t8); ring(F, 2.3, 6.4, 3, 6.4, 8, WORN, .55, t8); ring(F, .01, 6.95, 2.4, 6.95, 8, WORN, .5, t8);
   ring(F, 3, 6.98, 3.85, 6.86, 8, WORN, .55, t8); ring(F, 3.85, 6.86, 3.85, 7.16, 8, SLATE, 1, t8); ring(F, 3.85, 7.16, 2.35, 7.75, 8, SLATE, 1, t8);
   ring(F, 2.25, 7.6, 2.05, 9, 8, CREAM, 1, t8); ring(F, 2.05, 8.96, 2.65, 8.88, 8, WORN, .55, t8); ring(F, 2.65, 8.88, 2.65, 9.1, 8, SLATE, 1, t8); ring(F, 2.65, 9.1, .9, 9.75, 8, SLATE, 1, t8); ring(F, .9, 9.75, .7, 10.1, 8, CREAM, 1, t8); ring(F, .7, 10.1, .01, 10.15, 8, CREAM, 1, t8);
@@ -21,7 +21,7 @@ function build(F, lod) {
 export default {
   id: 'fowaraPavilion', at: { x: -893, z: -1420.8, heading: 180 }, size: [12.4, 12.4, 11.8], up: 1,
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-5.95, 5.95, -7.7, -4.7], y1: 1.2 }, { box: [-5.2, 5.2, -9.1, -3.3], y1: 1.2 }, { box: [-4.1, 4.1, -10.5, -1.9], y1: 1.2 }, { box: [-2.5, 2.5, -11.6, -.8], y1: 1.2 }, { box: [-1.3, 1.3, -12.1, -.3], y1: 1.2 }, { box: [-3.6, 3.6, -9.8, -2.6], y0: 6.4, y1: 7.6 }, { box: [-3.1, 3.1, -9.3, -3.1], y1: 11.6 }],
+  solid: [{ box: [-5.95, 5.95, -7.7, -4.7], y1: 1.2 }, { box: [-5.2, 5.2, -9.1, -3.3], y1: 1.2 }, { box: [-4.1, 4.1, -10.5, -1.9], y1: 1.2 }, { box: [-2.5, 2.5, -11.6, -.8], y1: 1.2 }, { box: [-1.3, 1.3, -12.1, -.3], y1: 1.2 }, { box: [-3.4, 3.4, -11.3, -1.1], y1: 1.2 }, { box: [-5.6, 5.6, -8.6, -3.8], y1: 1.2 }, { box: [-3.6, 3.6, -9.8, -2.6], y0: 6.4, y1: 7.6 }, { box: [-3.1, 3.1, -9.3, -3.1], y1: 11.6 }],
   people: [{ kind: 'man', pose: 'sit', u: 4.1, d: -2, v: .52, look: 45, seat: .46 }, { kind: 'chadar', pose: 'sit', u: 4.95, d: -3, v: .52, look: 57, seat: .46 }, { kind: 'man', pose: 'sit', u: -4.6, d: -2.6, v: .52, look: -52, seat: .46 }],
   lights: [{ u: 0, v: 1, d: C + 3, colour: 0xf6f2e4, power: .8, radius: 9 }, { u: 0, v: 1, d: C - 3, colour: 0xf6f2e4, power: .8, radius: 9 }],
 };

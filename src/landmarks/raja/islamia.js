@@ -19,9 +19,9 @@ function build(F, lod) {
 }
 export default {
   id: 'islamiaSchool', at: { x: -36.5, z: -786.5, heading: 197.6 }, size: [56, 18.6, 12], up: 1,
-  signs: { school: { en: 'ISLAMIA HIGH SCHOOL No. 4', ur: 'اسلامیہ ہائی سکول نمبر 4', bg: '#1f6a44', fg: '#ffffff', c2: '#ffffff', shape: 4 }, welcome: { en: 'WELCOME', ur: 'خوش آمدید', bg: '#e8e8e4', fg: '#b3261f', c2: '#1d2b5a', shape: 4 }, college: { en: '', ur: 'گورنمنٹ اسلامیہ سکول راولپنڈی', bg: '#1f6a44', fg: '#ffffff', c2: '#ffffff', shape: 4 } },
+  signs: { school: { en: 'ISLAMIA HIGH SCHOOL No. 4', ur: 'اسلامیہ ہائی سکول نمبر 4', bg: '#1f6a44', fg: '#ffffff', c2: '#ffffff', shape: 4 }, welcome: { en: 'WELCOME', ur: 'خوش آمدید', bg: '#e8e8e4', fg: '#b3261f', c2: '#1d2b5a', shape: 4, res: .4375 }, college: { en: '', ur: 'گورنمنٹ اسلامیہ سکول راولپنڈی', bg: '#1f6a44', fg: '#ffffff', c2: '#ffffff', shape: 4 } },
   near(F) { build(F.sub(0, 0, -2.6), 0); }, middle(F) { build(F.sub(0, 0, -2.6), 1); }, far(F) { build(F.sub(0, 0, -2.6), 2); },
-  solid: [{ box: [-28, 10.2, -18, -1.4], y1: 12 }, { box: [10, 14.6, -12.4, -2], y1: 9 }, { box: [14.6, 18.6, -11.6, -2], y1: 9 }, { box: [18.6, 22.8, -9.4, -2], y1: 9 }, { box: [22.8, 27.6, -7.2, -2], y1: 9 }, { box: [-2, -1.6, -1.2, -.8], y1: 10.4 }, { box: [-3, -.6, -1.2, -.8], y0: 8.8, y1: 10.4 }], room: [[-27.5, 27.5, -2.6, 1.6]],
+  solid: [{ box: [-28, 10.2, -18, -1.4], y1: 12 }, { box: [10, 14.6, -12.4, -2], y1: 9 }, { box: [14.6, 18.6, -11.6, -2], y1: 9 }, { box: [18.6, 22.8, -9.4, -2], y1: 9 }, { box: [22.8, 27.6, -7.2, -2], y1: 9 }, { box: [.7, 3.4, -2.6, -.3], y0: 2.4, y1: 2.8 }, { box: [-2, -1.6, -1.2, -.8], y1: 10.4 }, { box: [-3, -.6, -1.2, -.8], y0: 8.8, y1: 10.4 }], room: [[-27.5, 27.5, -2.6, 1.6]],
   things: [...[-14, -13, -12.1, -11.2, -7.6, -6.7, -5.8, -4.9, -4].map(u => ({ t: 'bike', u, d: -.9, turn: 78 + roll(u, 5) * 12 }))], people: [{ kind: 'man', pose: 'talk', u: 5.4, d: -.5, look: 75 }, { kind: 'man', pose: 'talk', u: 6.4, d: -.4, look: -75 }, { kind: 'woman', pose: 'stand', u: 14, d: -.8, look: 30 }],
   lights: [{ u: 6, v: 0, d: -.6, colour: 0xf4f8ff, power: .9, radius: 9 }, { u: -14, v: 0, d: -.6, colour: 0xffe2b0, power: .5, radius: 8 }],
 };

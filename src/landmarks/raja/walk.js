@@ -44,7 +44,7 @@ function part(i) {
     if (i === PARTS - 1) for (const e of [-1, 1]) { const u = 33, d = cx + e * 9, y = F.ground(u, d); F.box(u - 1.3, u + 1.3, y, y + 2.3, d - .6, d + .6, GAP, 'u'); for (let j = 0; j < 14; j++) F.box(u - 1.36, u + 1.36, y + .08 + j * .16, y + .18 + j * .16, d - .66, d + .66, SLATS, 'u'); }
   };
   const solid = []; for (const [B, d0, d1] of [[W, cx - HALF - DEEP, cx - HALF], [E, cx + HALF, cx + HALF + DEEP]]) { let run = null; for (const [s, w, , , , last] of B) { run ??= [s - mid - w / 2, 0]; run[1] = s - mid + w / 2; if (last) { solid.push({ box: [run[0], run[1], d0, d1], y1: 5.6 }); run = null; } } if (run) solid.push({ box: [run[0], run[1], d0, d1], y1: 5.6 }); }
-  for (const u of lamps) solid.push({ box: [u - .3, u + .3, cx - .3, cx + .3], y1: 8.6 }, { box: [u - .3, u + .3, cx - 2.7, cx + 2.7], y0: 7.6, y1: 9.1 }); for (const [u, d] of boxes) solid.push({ box: [u - 1.35, u + 1.35, d - .45, d + .45], y1: 1.4 }); for (const [u, d] of seats) solid.push({ box: [u - .9, u + .9, d - .3, d + .3], y1: .95 });
+  for (const u of lamps) solid.push({ box: [u - .3, u + .3, cx - .3, cx + .3], y1: 8.6 }, { box: [u - .3, u + .3, cx - 2.7, cx + 2.7], y0: 7.6, y1: 9.1 }); for (const [u, d] of boxes) solid.push({ box: [u - 1.35, u + 1.35, d - .45, d + .45], y1: 1.4 }); boxes.forEach(([u, d], k) => { if (k % 3 === 1) solid.push({ box: [u + 1.75, u + 2.3, d - .27, d + .27], y1: .9 }); }); for (const [u, d] of seats) solid.push({ box: [u - .9, u + .9, d - .3, d + .3], y1: .95 });
   const end = i === 0 ? FROM + 2 - mid : i === PARTS - 1 ? TO - 2 - mid : null; if (end !== null) for (const s of [-1, 1]) { solid.push({ box: [Math.min(end - .25, i ? end - 4.5 : end), Math.max(end + .25, i ? end : end + 4.5), cx + s * 5.2 - .2, cx + s * 5.2 + .2], y1: 2 }); for (let k = 0; k < 4; k++) { const e = cx + s * (6.1 + k * 1); solid.push({ box: [end - .14, end + .14, e - .14, e + .14], y1: 1.05 }); } }
   if (i === PARTS - 1) for (const e of [-1, 1]) solid.push({ box: [31.6, 34.4, cx + e * 9 - .67, cx + e * 9 + .67], y1: 2.4 });
   const people = seats.flatMap(([u, d, e], k) => k % 3 === 2 ? [] : [{ kind: k % 2 ? 'chadar' : 'man', pose: 'sit', u: u - .4, d: d + e * -.05, look: e < 0 ? 0 : 180, seat: .46 }]);
@@ -54,7 +54,7 @@ function part(i) {
     lights: lamps.flatMap(u => [-1, 1].map(s => ({ u, v: 0, d: cx + s * 3, colour: 0xf2f6ff, power: 1, radius: 11 }))),
   };
 }
-const one = (en, ur, fg) => ({ en, ur, bg: '#151515', fg, c2: fg, shape: 4 });
+const one = (en, ur, fg) => ({ en, ur, bg: '#151515', fg, c2: fg, shape: 4, res: .4375 });
 const SIGNS = {
   dawa: one('HAM DAM DAWAKHANA', '', '#ffd21f'), madina: one('', 'مدینہ کلاتھ مارکیٹ', '#ffffff'), cloth: one('RAJA CLOTH HOUSE', '', '#ff3b30'), bartan: one('', 'برتن بازار', '#ffd21f'), perfume: one('AJMAL PERFUMERY', '', '#ffffff'), shoes: one('SCOUT SHOES', '', '#3fd46a'), cap: one('', 'کراچی کیپ ہاؤس', '#ff5a3c'),
   dari: one('NAGINA DARI HOUSE', '', '#ffd21f'), jewel: one('', 'نیو راجہ جیولرز', '#ffe08a'), toys: one('CITY GENERAL STORE', '', '#ffffff'), dress: one('', 'لہنگا سنٹر', '#ff3b30'), store: one('PAKISTAN STORE', '', '#3fd46a'), khayyam: one('', 'خیام ریسٹورنٹ', '#ffffff'), attar: one('HAMDARD PANSAR', '', '#ffd21f'),

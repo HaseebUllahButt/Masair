@@ -19,8 +19,8 @@ function build(F, lod) {
   F.box(13.8, 22, 0, 7.4, -16, -1, OLD, 'u', 1, .85); windows(F, 14.2, 21.8, 4.6, 6.4, -.97, 4, mat(L.GRILLE, 0xffffff), { gap: .5, sill: OLD }); F.box(13.7, 22, 7.4, 8.1, -1.4, -.8, OLD, 'bu'); shops(F, 13.9, 21.9, .12, 2.7, 3.7, -4.6, -.9, [L.TOOLS, 0, L.PHONES], [0x2f6f5a, 0xb03a2a, 0xd8c24a], { lod, seed: 7 }); cloth(F, 14, 21.8, 3.9, -.8, 1.7, .6, [0x8a8f86, 0xa8a496], lod); coolers(F, [[15.4, 4.2], [19.6, 4.2], [6.3, 13.2], [10.2, 10]], .02, lod);
 }
 export default {
-  id: 'ublFowara', at: { x: -857.4, z: -1446.6, heading: 180 }, size: [44.8, 21, 21.8], up: 1,
-  signs: { bank: { en: 'UBL', ur: '', bg: '#1f5a86', fg: '#ffffff', c2: '#ffffff', shape: 4 }, pump: { en: 'IQBAL PUMP HOUSE', ur: 'پمپ ہاؤس', bg: '#1f7a78', fg: '#ffffff', c2: '#ffe08a', shape: 4 } },
+  id: 'ublFowara', at: { x: -857.4, z: -1446.6, heading: 180 }, size: [45.2, 21, 21.8], up: 1,
+  signs: { bank: { en: 'UBL', ur: '', bg: '#1f5a86', fg: '#ffffff', c2: '#ffffff', shape: 4 }, pump: { en: 'IQBAL PUMP HOUSE', ur: 'پمپ ہاؤس', bg: '#1f7a78', fg: '#ffffff', c2: '#ffe08a', shape: 4, res: .4375 } },
   near(F) { build(F.sub(0, 0, -2.5), 0); }, middle(F) { build(F.sub(0, 0, -2.5), 1); }, far(F) { build(F.sub(0, 0, -2.5), 2); },
   solid: [{ box: [-22.2, 22.2, -20.8, -2.4], y1: 21.8 }, { box: [-21.6, 22, -2.5, 0], y0: 2.3, y1: 4.2 }], room: [[-22, 22, -2.4, 1.4]],
   things: [{ t: 'fruit', u: -18, d: -.9, turn: 0 }, ...[-9, -8, -7, -1.4, -.3, 6.2, 7.3, 8.4, 16.4, 17.5].map(u => ({ t: 'bike', u, d: 0, turn: 80 + roll(u, 1) * 14 }))],

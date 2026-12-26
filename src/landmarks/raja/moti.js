@@ -7,7 +7,7 @@ function ring8(F, u, d, r0, v0, r1, v1, m, n = 8) { const p = (r, v, i) => { con
 function minaret(F, u, d, lod) {
   const n = lod > 1 ? 5 : 8, S = (r0, v0, r1, v1, m = STONE) => ring8(F, u, d, r0, v0, r1, v1, m, n); S(1.75, 0, 1.6, 12); S(1.35, 12, 1.2, 17); S(1.1, 17, 1, 20.6); S(.86, 20.6, .8, 23.2);
   for (const [v, r, k] of [[11.6, 2.15, 1.5], [16.6, 1.8, 1.25], [20.4, 1.5, 1]]) { S(k, v - .9, r, v, RINGS); S(r, v, r, v + .12, WHITE); S(r, v + .12, .01, v + .13, WHITE); S(r - .04, v + .12, r - .04, v + .85, lod ? RINGS : CARVED); S(r, v + .85, r, v + .97, RINGS); S(r, v + .97, r - .15, v + .98, RINGS); if (!lod) S(r - .15, v + .98, r - .15, v + .13, RINGS); }
-  if (lod < 2) { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + Math.PI / 8; F.box(u + Math.cos(a) * .85 - .09, u + Math.cos(a) * .85 + .09, 20.6, 23, d + Math.sin(a) * .85 - .09, d + Math.sin(a) * .85 + .09, STONE, 'tu'); } for (const v of [14.4, 18.8, 9.8]) for (let i = 0; i < 8; i += 2) { const a = i / 8 * 6.2832, r = v < 12 ? 1.52 : v < 17 ? 1.2 : .98, G = F.sub(u + Math.cos(a) * r, 0, d + Math.sin(a) * r, Math.PI / 2 - a); G.wall(-.22, .22, v - .5, v + .5, .02, DARK); } }
+  if (lod < 2) { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + Math.PI / 8; F.box(u + Math.cos(a) * .85 - .09, u + Math.cos(a) * .85 + .09, 20.6, 23, d + Math.sin(a) * .85 - .09, d + Math.sin(a) * .85 + .09, STONE, 'tu'); } for (const v of [14.4, 18.8, 9.8]) for (let i = 0; i < 8; i += 2) { const a = i / 8 * 6.2832, r = v < 12 ? 1.52 : v < 17 ? 1.2 : .98, G = F.sub(u + Math.cos(a) * r, 0, d + Math.sin(a) * r, a - Math.PI / 2); G.wall(-.22, .22, v - .5, v + .5, .02, DARK); } }
   S(.8, 22.6, 1.35, 23.1, RINGS); S(1.35, 23.1, 1.35, 23.3, WHITE); S(1.35, 23.3, .01, 23.32, WHITE); dome(F, u, d, 23.3, .95, 1.5, STONE, { n: lod ? 7 : 12, rings: lod ? 3 : 5, bulge: .14 }); F.lathe(u, d, [[.05, 24.7], [.16, 25], [.03, 25.5]], 5, GOLD);
 }
 function hall(F, lod) {
@@ -28,7 +28,7 @@ export default {
   id: 'motiMasjid', at: { x: -541.3, z: -1098.6, heading: 225 }, size: [41, 22, 25.8], up: 1,
   signs: { masjid: { en: 'Moti Masjid', ur: 'موتی مسجد', bg: '#1f6b4a', fg: '#ffffff', c2: '#ffe8a0', shape: 4 } },
   near(F) { build(F.sub(0, 0, -2.4), 0); }, middle(F) { build(F.sub(0, 0, -2.4), 1); }, far(F) { build(F.sub(0, 0, -2.4), 2); },
-  solid: [{ box: [-10.4, 13.2, -7, -2], y1: 11 }, { box: [-6.6, -1.9, -6.8, -2], y1: 25.8 }, { box: [-8.4, -6, -1.7, -.1], y0: 4.8, y1: 9.8 }, { box: [-1.6, 13.2, -7, -2], y1: 11 }, { box: [-14.5, 13.2, -13, -7], y1: 11 }, { box: [-19, 13.2, -20.4, -13], y1: 11 }, { box: [-7.6, -6.8, -1.3, -.5], y1: 9.5 }], room: [[-9, 13, -2, 2.6], [-20.4, -10.4, -9, 0]],
+  solid: [{ box: [-10.4, -1, -9, -2], y1: 14.2 }, { box: [-6.6, -1.9, -6.8, -2], y1: 25.8 }, { box: [-8.4, -6, -1.7, -.1], y0: 4.8, y1: 9.8 }, { box: [-1.6, 13.2, -7, -2], y1: 11 }, { box: [-14.5, 13.2, -13, -7], y1: 14.2 }, { box: [-20.4, 13.2, -20.6, -13], y1: 11 }, { box: [-7.6, -6.8, -1.3, -.5], y1: 9.5 }], room: [[-9, 13, -2, 2.6], [-20.4, -10.4, -9, 0]],
   things: [...[1.6, 2.6, 3.6, 9, 10, 11].map(u => ({ t: 'bike', u, d: .2, turn: 80 + roll(u, 2) * 12 }))], people: [{ kind: 'man', pose: 'stand', u: 6, d: -.6, look: 170 }, { kind: 'chadar', pose: 'talk', u: -3, d: -.4, look: 70 }, { kind: 'man', pose: 'talk', u: -2, d: -.4, look: -70 }],
   lights: [{ u: 1, v: 0, d: -1.4, colour: 0xf4f8ff, power: 1, radius: 8 }, { u: 9, v: 0, d: -1.4, colour: 0xf4f8ff, power: 1, radius: 8 }, { u: -9, v: 0, d: -3, colour: 0xffe2b0, power: .7, radius: 7 }],
 };
