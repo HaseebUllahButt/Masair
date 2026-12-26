@@ -8,7 +8,7 @@ import { direct, shine, SHINE } from './film.js';
 import { softly } from '../core/shaders.js';
 import { solid } from './solid.js';
 
-const SIZE = 320, TEX = 256, AHEAD = 105, MAX = 1400, LAMP = [1.75, 1.02, 0.45], TUBE = [1.75, 1.30, 0.80];
+const SIZE = 320, TEX = 256, AHEAD = 105, MAX = 4000 /* the bazaars round Banni have about 2,500 within one picture */, LAMP = [1.75, 1.02, 0.45], TUBE = [1.75, 1.30, 0.80];
 
 export async function createNight(ctx, { ride }) {
   const { renderer, scene } = ctx, group = new THREE.Group(); group.name = 'lights'; scene.add(group);
