@@ -92,9 +92,9 @@ export class Crash {
         push(dx / l, dz / l, Math.sqrt(rad * rad - dy * dy) - l, f, h, h < 0.4 ? 'kerb' : 'wall');
       }
     }
-    if ((this.crowdT = (this.crowdT ?? 0) - dt) < 0) { this.crowdT = 0.2; this.crowd = W.people(pos, 7);
+    if ((this.crowdT = (this.crowdT ?? 0) - dt) < 0) { this.crowdT = r.back > 0.3 ? 0.03 : 0.2; /* rolling back he looks all the time: somebody may stand at the end of the pavement and cannot step away */ this.crowd = W.people(pos, 7);
       // people make room for a bike that rolls back, and for one that stands or goes slowly on the pavement, as they do round a rider who lies there
-      const back = r.back > 0.3; if (this.crowd.length && (back || r.v < 4 && Math.abs(r.latNow) > r.road.w / 2 + 0.2)) { this.behind = 0.5; const q = back ? 1.2 : 0; this.room({ x: pos.x - Math.cos(r.heading) * q, z: pos.z - Math.sin(r.heading) * q, r: back ? 2.3 : 1.4 }); } }
+      const back = r.back > 0.3; if (this.crowd.length && (back || r.v < 4 && Math.abs(r.latNow) > r.road.w / 2 + 0.2)) { this.behind = 0.5; const q = back ? .35 : 0; /* its middle lies at the tail, or people between the two would be sent toward the bike */ this.room({ x: pos.x - Math.cos(r.heading) * q, z: pos.z - Math.sin(r.heading) * q, r: back ? 3 : 1.4 }); } }
     for (const S of [this.stand, this.crowd]) for (const s of S) for (const [f, h, rad] of feet) { if (h < 0.4) continue; const x = pos.x + Math.cos(r.heading) * f, z = pos.z + Math.sin(r.heading) * f, d = s.at(x, y + h, z, o); if (d < rad) { const l = Math.hypot(o[0], o[2]); if (l > 0.2) push(o[0] / l, o[2] / l, Math.min(rad - d, 0.1), f, h, 'wall'); } }
     a.set(r.old.x, y + 0.13, r.old.z); b.set(pos.x, y + 0.13, pos.z); if (!(r.hop > 0) && a.distanceToSquared(b) > 1e-8 && W.cast(a, b, false) < 1) { pos.x = r.old.x; pos.z = r.old.z; } // a push out of one thing never goes through another
     if (!hard || vn < 0.25) return; const side = n.x * Math.sin(r.heading) - n.z * Math.cos(r.heading) >= 0 ? 1 : -1, hit = { kind: hard, n: n.clone(), vn, vt: Math.max(0, r.v), t: V(own.x, 0, own.z), side, front: this.sf, part: low ? 'front' : 'bar', at: V(pos.x + Math.cos(r.heading) * this.sa, y + (low ? 0.12 : 0.8), pos.z + Math.sin(r.heading) * this.sa) };
