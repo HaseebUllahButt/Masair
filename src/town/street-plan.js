@@ -20,6 +20,7 @@ const GROUND = /^(plot|landmark|back|metro)/, near8 = (poly, k = .35) => { const
 const turnOf = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), knotted = p => { for (let i = 0, n = p.length; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; const a = p[i], b = p[i + 1], c = p[j], d = p[(j + 1) % n]; if (turnOf(a, b, c) * turnOf(a, b, d) < 0 && turnOf(c, d, a) * turnOf(c, d, b) < 0) return true; } return false; };
 
 /** w: the finished plan of the city with its claims. town: Town with all cells loaded. net: the old roads. zoneOf(z) */
+const ARCADE = .85; // metres of the brick arcade outside the paving of the walking street
 export function planTown({ w, town, net, route, zoneOf }) {
   const { claims } = w, land = (x, z) => town.land(x, z, net.land(x, z)), blocks = new Map(), drop = new Set(town.index.replaceBacks), far = [], count = { plots: 0, fill: 0, walls: 0, items: 0, people: 0, poles: 0, wires: 0, trees: 0 };
   const block = (x, z) => { const id = Math.floor(x / BLOCK) + '_' + Math.floor(z / BLOCK); let c = blocks.get(id); if (!c) blocks.set(id, c = { plots: [], items: [], trees: [], people: [], wires: [], back: [] }); return c; };
@@ -87,6 +88,9 @@ export function planTown({ w, town, net, route, zoneOf }) {
     if (u >= e.len - .5 || u < .5) continue; const cut = [e.a[0] + e.rx * u, e.a[1] + e.rz * u]; p.poly.splice(p.poly.indexOf(e.a) + 1, 0, cut); p.E.splice(i + 1, 0, { ...e, a: cut, len: e.len - u }); e.len = u; for (const q of [e, p.E[i + 1]]) if (q.len < 2.2) q.street = false; }
   for (const p of plots) p.main = p.E.filter(e => e.street).sort((a, b) => b.len - a.len)[0];
   for (const p of plots) for (const e of p.E) { let hide = 1e9; for (const t of [.06, .3, .5, .7, .94]) { const c = beside(p, e, e.len * t); hide = Math.min(hide, c ? c.y1 - 5.5 : -1e9); if (hide < -1e8) break; } e.hide = Math.max(0, Math.min(p.h, hide - e.g)); e.dg = e.du = e.ds = 0; }
+  // the walking street of Raja Bazaar: paving, arcades and all that stands there are landmarks. Houses begin behind the arcade; nothing of this plan stands or hangs before them
+  const quiet = town.index.walkZone?.outline?.map(p => p.map(v => v * CM)); if (quiet) { const n = quiet.length, turn = Math.sign(quiet.reduce((s, p, i) => s + p[0] * quiet[(i + 1) % n][1] - quiet[(i + 1) % n][0] * p[1], 0)), out = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dz / l * turn, -dx / l * turn]; };
+    const wide = quiet.map((p, i) => { const a = out(quiet[(i + n - 1) % n], p), b = out(p, quiet[(i + 1) % n]), k = ARCADE / (1 + a[0] * b[0] + a[1] * b[1]); return [p[0] + (a[0] + b[0]) * k, p[1] + (a[1] + b[1]) * k]; }), ys = wide.map(p => land(...p)); claims.add(wide, Math.min(...ys) - 4, Math.max(...ys) + 16, 'walking street', 'walk zone'); }
   const fronts = plots.flatMap(p => p.E.filter(e => e.street && e.hide < p.h - 2.5).map(e => ({ p, e }))).sort((a, b) => (b.e === b.p.main) - (a.e === a.p.main) || b.e.len - a.e.len || (a.p.id < b.p.id ? -1 : 1));
   for (const { p, e } of fronts) {
     for (const u of [.17, e.len - .17]) for (let d = .15; d < e.inner; d += .15) if (!inside(p.poly, e.a[0] + e.rx * u - e.nx * d, e.a[1] + e.rz * u - e.nz * d)) { e.inner = Math.max(.16, d - .15); break; }
@@ -152,7 +156,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
       else if (kind.angled && room > 6.2 && R.is(kind.cars)) { const n = R.of([2, 3, 4, 6]), turn = R.of([.95, .95, -.95]); let some = 0; for (let i = 0; i < n; i++) if (R.is(.85) && put(R.of(['car', 'car', 'car', 'van']), ...turned(T, s + 1.6 + i * 2.75, 2.98, turn), id + 'c' + i, { S })) some++; if (some) step = n * 2.75 + 1.2; }
       else if (R.is(kind.cars) && room > 2.5) { const t = R.of(['car', 'car', 'car', 'van', 'rickshaw', 'rickshaw']), f = FOOT[t]; if (put(t, ...turned(T, s + f[1], .45 + f[3], R.is(.8) ? 0 : Math.PI), id, { S })) step = f[1] * 2 + .7; }
       else if (R.is(kind.people)) { const n = R.of([1, 2, 2, 3]), e = Math.min(room - .5, R.in(.7, 2.2)), a0 = R() * 6.28; for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28, rr = n === 1 ? 0 : n === 2 ? .48 : .7, q = spot(s + .7 + Math.cos(a) * rr, e), x = q.x - q.rz * Math.sin(a) * rr, z = q.z + q.rx * Math.sin(a) * rr, m = spot(s + .7, e); person(R.of(n > 1 ? MEN : ALL), x, z, n === 1 ? R() * 6.28 : Math.atan2(m.x - x, m.z - z), n === 1 ? R.of([0, 6, 0]) : i ? R.of([0, 3]) : 3, id + 'g' + i, { S }); } step = 2.2; }
-      else if (R.is(.7)) { const t = R.of(kind.things), f = FOOT[t]; if (put(t, ...turned(T, s + .6, Math.max(.35 - f[2], room - f[3] - .15), Math.PI), id, { S })) step = f[1] - f[0] + .4; }
+      else if (kind.things.length && R.is(.7)) { const t = R.of(kind.things), f = FOOT[t]; if (put(t, ...turned(T, s + .6, Math.max(.35 - f[2], room - f[3] - .15), Math.PI), id, { S })) step = f[1] - f[0] + .4; }
       s += step; } }
   // a market street is full of people: shoppers who stand and look, in twos and threes, between the bikes and at the shop doors
   for (const T of sides) for (let s = 3; s < T.P.length - 3; s += 3) { const kind = kindOf(T.S, s), R = dice(T.tag + 'crowd' + s); if (!kind.crowd || !R.is(kind.crowd)) continue; const room = look(T, s, 8) || 0; if (room < 1.2) continue; const e = R.in(.5, room - .45), n = R.of([1, 1, 2, 2, 3]), m = R() * 6.28;
