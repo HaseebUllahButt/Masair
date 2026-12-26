@@ -60,15 +60,32 @@ export class RideRig {
     for (const x of [r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal + r.lift, this.look - this.lag, this.cpitch + r.lift * 0.32, this.croll + r.lift * 0.2 + (r.flow?.roll ?? 0) * 0.005, this.fov, 0, this.jx, this.jy, this.bars + r.wob * 0.85, r.wheelAngle, this.t, this.vib,
       (0.35 + this.revs) * (0.6 + 0.4 * r.throttle) * (this.calm ? 0.4 : 1), r.v, this.chase.x, this.chase.y, this.chase.z, this.chaseLook.x, this.chaseLook.y, this.chaseLook.z, this.revs, r.bump, r.foot, r.wheelie.a, r.wheelie.fork, r.dive, r.heave ?? 0, this.neck, -(r.sus.f - r.sus.yf) * 0.7, r.throttle, this.eye, this.gx, this.gy, r.st.squeeze, this.lever]) o[i++] = x;
   }
-  sync(snap = false) { this.tick(0, snap); this.capture(this.b); this.a.set(this.b); this.alpha = 1; this.acc = 0; }
+  sync(snap = false) { this.tick(0, snap); this.capture(this.b); this.a.set(this.b); this.alpha = 1; this.acc = this.debt = 0; }
   /** input = { steer, throttle, brake } or a function called every step */
   step(frameDt, input, each) {
     let dt = frameDt; const now = document.timeline?.currentTime ?? null; if (now != null && this.now != null && now > this.now) dt = (now - this.now) / 1000; this.now = now; const c = this.ride.crash;
-    const most = this.young > 0 ? (this.young--, 4) : MAX_TICKS; this.acc += clamp(dt, 0, most * TICK) * (c?.rate(dt) ?? 1); let n = 0;
-    while (this.acc >= TICK - 1e-9 && n < MAX_TICKS) { if (c?.falling) c.tick(TICK); else this.ride.update(TICK, typeof input === 'function' ? input() : input); each?.(TICK); this.tick(TICK); const t = this.a; this.a = this.b; this.b = t; this.capture(this.b); this.acc -= TICK; n++; }
+    // After a stall, doing 24 bike steps and 8 traffic updates together
+    // can cost another 80 ms. Keep 15 fps in real time. Spread the excess
+    // over later frames, at most one extra step and 10% faster.
+    const falling = !!c?.falling, rate = c?.rate(dt) ?? 1;
+    if (falling !== this.wasFalling || falling !== !!c?.falling) this.debt = 0;
+    const young = this.young > 0, limit = (young ? 4 : 8) * TICK;
+    if (young) this.young--;
+    const elapsed = clamp(dt, 0, young ? limit : MAX_TICKS * TICK) * rate;
+    const extra = Math.min(this.debt, TICK, elapsed * .1);
+    const run = Math.min(limit, elapsed + extra);
+    this.debt = Math.min(MAX_TICKS * TICK - run - this.acc, this.debt + elapsed - run);
+    this.acc += run;
+    while (this.acc >= TICK - 1e-9) {
+      this.acc -= TICK;
+      if (c?.falling) c.tick(TICK); else this.ride.update(TICK, typeof input === 'function' ? input() : input);
+      each?.(TICK); this.tick(TICK); const t = this.a; this.a = this.b; this.b = t; this.capture(this.b);
+      if (falling !== !!c?.falling) { this.acc = this.debt = 0; break; }
+    }
+    this.wasFalling = !!c?.falling;
     this.alpha = clamp(this.acc / TICK, 0, 1);
   }
-  pause() { this.now = null; }
+  pause() { this.now = null; this.debt = 0; }
   render() {
     const { a, b, o, alpha: t } = this; for (let i = 0; i < NF; i++) o[i] = a[i] + (b[i] - a[i]) * t;
     let d = b[I.yaw] - a[I.yaw]; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); o[I.yaw] = a[I.yaw] + d * t;
