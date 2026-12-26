@@ -9,7 +9,7 @@ import shapely as sh
 import source
 from make import OUT, town, direction, reserves
 from grade import layer
-from fill import PLOTS, PHOTO
+from fill import PLOTS, PHOTO, DOCUMENT, STATIONS, METRO_CUT, special
 
 
 def load(name):
@@ -31,13 +31,46 @@ def reachable(start,graph):
     return seen
 
 
+def blue_area(data,lines,plots,ids,errors):
+    # Some newer outlines cover older blocks, platforms or parking.
+    # Require a plot, an existing building or a mapped reason for every gap.
+    roads = STRtree(lines)
+    mapped = STRtree([p for p,k in zip(plots,ids) if k])
+    details = json.loads((source.ROOT/'isb/green.json').read_bytes())['elements']
+    excluded = [Polygon(town.geom(w)).buffer(0) for w in data['bld'] if special(w)]
+    for w in data['poi']+details:
+        tags = w['tags']
+        if tags.get('public_transport')!='platform' and tags.get('amenity')!='parking':
+            continue
+        if w['type']=='way' and w['geometry'][0]==w['geometry'][-1]:
+            excluded.append(Polygon(town.geom(w)).buffer(0))
+    reserved = STRtree(excluded)
+    present = set(ids)
+    counts = Counter()
+    for w in data['bld']:
+        p = Polygon(town.geom(w)).buffer(0)
+        if not len(roads.query(p,predicate='dwithin',distance=150)):
+            continue
+        if w['id'] in present:
+            counts['direct'] += 1
+        elif special(w) or w['tags']['building']=='construction':
+            counts['special or unfinished'] += 1
+        elif sum(p.intersection(mapped.geometries[j]).area for j in mapped.query(p))>=.5*p.area:
+            counts['shared outline'] += 1
+        elif p.intersection(sh.union_all(reserved.geometries[reserved.query(p)])).area>=.5*p.area:
+            counts['reserved overlap'] += 1
+        else:
+            errors.append(('missing Jinnah Avenue building',w['id']))
+    print('Jinnah Avenue outlines',dict(counts))
+
+
 def check():
     index = load('index')
     edges = index['edges']
     assert index['active'] is False
     levels = {i:l for i,l,_ in index['structures']}
     rows,lanes = defaultdict(dict),defaultdict(list)
-    plots,areas,errors = [],[],[]
+    plots,areas,errors,ids = [],[],[],[]
     power = json.loads((source.ROOT/'isb/power.json').read_bytes())['elements']
     poles = {e['id']:(e['tags']['power'],town.cm(town.xy(e['lon'],e['lat'])))
              for e in power if e['type']=='node'}
@@ -68,18 +101,23 @@ def check():
             p = polygon([row[0]])
             if not p.is_valid or p.is_empty:
                 errors.append(('invalid plot',name))
-            if int(name.split('_')[1])>=-56:
+            if len(row)==12:
                 kind,key,reason = row[9:]
-                if kind not in PLOTS or bool(key)!=(row[7]=='osm') or reason not in ('tag','photo','estimate'):
+                if kind not in PLOTS or bool(key)!=(row[7]=='osm') or reason not in ('tag','photo','document','estimate'):
                     errors.append(('plot fields',name,row[9:]))
                 if reason=='photo' and PHOTO.get(key)!=row[5]:
                     errors.append(('photo count',key))
+                if reason=='document' and DOCUMENT.get(key)!=row[5]:
+                    errors.append(('document count',key))
+            else:
+                errors.append(('missing model',name))
+            ids.append(row[10] if len(row)==12 else 0)
             plots.append(p)
         for row in c['areas']:
             p = polygon(row[1])
             if not p.is_valid or p.is_empty:
                 errors.append(('invalid area',name))
-            if int(name.split('_')[1])>=-56 and row[3] not in ('pine','paper mulberry','eucalyptus',None):
+            if row[3] not in ('pine','paper mulberry','eucalyptus',None):
                 errors.append(('tree kind',name,row[3]))
             areas.append(p)
     for l,parts in [*lanes.items(),('land',plots+areas+supports)]:
@@ -93,7 +131,20 @@ def check():
         for p in parts:
             if len(keep.query(p,predicate='intersects')):
                 errors.append(('blocked',p.centroid))
-    ways = {w['id']:w for w in source.data()['roads']}
+    raw_data = source.data()
+    ways = {w['id']:w for w in raw_data['roads']}
+    platform = [Polygon(town.geom(w)).buffer(2) for w in raw_data['bld'] if w['id'] in STATIONS]
+    assert len(platform)==5 and not any(e[-1]==1596765690 for e in edges)
+    land = STRtree(plots+areas)
+    sites = dict(index['reservedSites'])
+    for w in raw_data['bld']:
+        if w['id'] in sites:
+            assert sites[w['id']]==special(w)
+            if len(land.query(Polygon(town.geom(w)).buffer(0),predicate='intersects')):
+                errors.append(('reserved site',w['id']))
+    for p in [*platform,METRO_CUT,*reserves()]:
+        if len(land.query(p,predicate='intersects')):
+            errors.append(('reserved space',p.centroid))
     lines,totals = [],Counter()
     graph,reverse = defaultdict(set),defaultdict(set)
     joins = {}
@@ -122,6 +173,7 @@ def check():
         if k in source.MOUTHS:
             joins[k] = a if k==5191348 else b
         totals[en or cls] += line.length
+    blue_area(raw_data,[lines[e[0]] for e in edges if 'Jinnah Avenue' in e[3]],plots,ids,errors)
     assert set(source.WAYS)=={e[15] for e in edges}
     outward,back = reachable(joins[5191348],graph),reachable(joins[23012258],reverse)
     for k in (19910433,8891351,534752600,158494587,1393065321,288860217,386695984,386695991):

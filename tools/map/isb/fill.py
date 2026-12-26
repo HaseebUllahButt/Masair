@@ -14,7 +14,13 @@ from plots import Space, frame
 
 ROOT = source.ROOT/'isb'
 RANGE = 150
-PHOTO = {558462746:4}  # EOBI Plaza, I-8. See docs/ISB.md.
+PHOTO = {558462746:4, 23547040:5}  # EOBI Plaza and Beverly Centre. See docs/ISB.md.
+DOCUMENT = {23511383:17}  # OGDCL tender, ground plus 16
+STATIONS = {707559479,707559477,707559476,707559475,707559471}
+LANDMARKS = {472380415,472383520,472380420,472383521,472383522,556429376,556429377,23520214}
+METRO_CUT = LineString([(1949,-13884),(2062,-13956)]).buffer(4)
+# The wooded slope immediately behind the prayer hall extends beyond the road buffer.
+FOOT = sh.box(-3000,-14750,-2230,-14100)
 OPEN = {'park','grass','pitch','playground','cemetery','grave_yard','recreation_ground',
         'garden','meadow','forest','wood','scrub'}
 CAMPUS = {'education','school','college','university','hospital','government','civic','institutional'}
@@ -72,9 +78,10 @@ def bases(cells,index,city,south):
 def context(data,streets,masks):
     details = json.loads((ROOT/'green.json').read_bytes())['elements']
     areas = {}
-    for e in data["bld"]:
-        if e["id"] in {707559479,707559477,707559476,707559475,707559471}:
-            masks.append(Polygon(town.geom(e)).buffer(1))
+    masks.append(METRO_CUT)
+    for e in data['bld']:
+        if special(e):
+            masks.append(Polygon(town.geom(e)).buffer(2 if e['id'] in STATIONS else .25))
     for e in data['poi']+details:
         if e['type']!='way' or len(e.get('geometry',[]))<2:
             continue
@@ -112,10 +119,26 @@ def context(data,streets,masks):
     return areas
 
 
+def special(e):
+    # Reserve these locations for their own models, never a generic front.
+    t,k = e['tags'],e['id']
+    if k in STATIONS:
+        return 'metro'
+    if k in LANDMARKS:
+        return 'landmark'
+    if k==460568003:
+        return 'dhaba'
+    if k==1596772776 or t.get('amenity')=='fuel':
+        return 'petrol'
+    if (t.get('amenity')=='place_of_worship' or t['building'] in ('church','mosque')
+        or any(w in town.names(t)[0].lower() for w in ('mosque','masjid'))):
+        return 'place_of_worship'
+
+
 def outlines(data,south):
     # A mapped building has priority over the satellite roof in the same place.
     for e in data['bld']:
-        if e['tags']['building'] in ('no','roof','gazebo','grandstand','stadium','construction'):
+        if special(e) or e['tags']['building'] in ('no','roof','gazebo','grandstand','stadium','construction'):
             continue
         yield Polygon(town.geom(e)).buffer(0),e['id'],e['tags']
     for key in (['123102313'] if south else ['123102313','123102311']):
@@ -133,18 +156,26 @@ def style(key,t,p,zone):
     if use in ('yes','residential','detached','semidetached_house'):
         use = 'education' if zone in CAMPUS else zone if zone in ('retail','commercial') else 'house'
     floors = t.get('building:levels','')
-    count = int(floors) if floors.isdigit() and int(floors)>0 else PHOTO.get(key)
-    provenance = 'tag' if floors.isdigit() and int(floors)>0 else 'photo' if key in PHOTO else 'estimate'
+    count = int(floors) if floors.isdigit() and int(floors)>0 else DOCUMENT.get(key,PHOTO.get(key))
+    provenance = 'tag' if floors.isdigit() and int(floors)>0 else 'document' if key in DOCUMENT else 'photo' if key in PHOTO else 'estimate'
     x,z = p.centroid.coords[0]
-    if use in CAMPUS or use in ('mosque','church','embassy') or any(s in name for s in ('school','college','hospital','ministry')):
+    if key in (158530805,23511383,23511360,23554912):
+        use,model,estimate = ('government' if key==23511360 else 'office'),'glass',10
+    elif key==154535081 or t.get('amenity')=='library':
+        use,model,estimate = t.get('amenity','government'),'government',3
+    elif t.get('amenity')=='marketplace':
+        use,model,estimate = 'marketplace','office',3
+    elif use in CAMPUS or use=='embassy' or any(s in name for s in ('school','college','hospital','ministry')):
         model = 'government'
         estimate = 3 if p.area>650 else 2
     elif use=='apartments' or 'flats' in name or 'apartments' in name:
         model = 'flats'
         estimate = 4
-    elif key in PHOTO or 'tower' in name or (count or 0)>9:
+    elif key==558462746 or 'tower' in name or (count or 0)>9:
         model = 'glass'
         estimate = 9
+    elif -1390<x<2550 and abs(z+12034+.624*(x+1027))<145 and use not in ('school','hospital','embassy'):
+        use,model,estimate = 'commercial','office',6 if p.area>650 else 4
     elif use in ('retail','commercial','office','hotel') or 'plaza' in name or math.dist((x,z),(928,-7494))<168:
         model = 'office'
         estimate = 4
@@ -242,7 +273,7 @@ def species(p):
 def green(cells,index,streets,masks,zones,south):
     # Store patches by cell. Never put a row through a real house, lane or stop.
     planned = []
-    coverage = []
+    coverage = [FOOT] if not south else []
     for i,line in enumerate(streets.geometries):
         e = index['edges'][i]
         if south and line.bounds[3]<-11350:
@@ -259,7 +290,7 @@ def green(cells,index,streets,masks,zones,south):
         # Left verge only, outside each carriageway. Stop short at junctions.
         radius = w+(8 if e[5]=='trunk' else 5)
         side = line.offset_curve(-radius,quad_segs=3)
-        row = side.buffer(1.8,cap_style='flat').difference(Point(line.coords[0]).buffer(13))
+        row = side.buffer(2.4,cap_style='flat').difference(Point(line.coords[0]).buffer(13))
         row = row.difference(Point(line.coords[-1]).buffer(13))
         planned.append((1,'tree_row',row,0))
         if e[5]!='tertiary':
@@ -320,6 +351,8 @@ def fill(city,south):
     data = source.data()
     streets = STRtree(lines)
     zones = context(data,streets,masks)
+    index['reservedSites'] = [[e['id'],special(e)] for e in data['bld']
+                              if special(e) and len(streets.query(Polygon(town.geom(e)),predicate='dwithin',distance=RANGE))]
     buildings(cells,streets,data,masks,zones,south)
     green(cells,index,streets,masks,zones,south)
     print('Buildings',Counter(p[9] for c in cells.values() for p in c['plots'] if len(p)>9))
@@ -335,4 +368,4 @@ def fill(city,south):
 
 
 if __name__=='__main__':
-    fill(json.loads(Path(sys.argv[1]).read_bytes()),south=True)
+    fill(json.loads(Path(sys.argv[1]).read_bytes()),south='--south' in sys.argv)
