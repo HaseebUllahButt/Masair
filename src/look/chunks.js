@@ -100,17 +100,39 @@ export function patchShaders(light = false) {
   }
   #endif
   `;
+  // For the pieces that materials add: from the eye to the dot in metres of the world, how deep that is, which way the surface looks and where the sun is
+  ShaderChunk.lights_pars_begin += /* glsl */`
+  #ifndef SEEN
+    #ifdef USE_FOG
+      #define SEEN vHaze
+    #else
+      #define SEEN ( - vViewPosition * mat3( viewMatrix ) )
+    #endif
+    #define DEEP ( - dot( vec3( viewMatrix[ 0 ].z, viewMatrix[ 1 ].z, viewMatrix[ 2 ].z ), SEEN ) )
+    #ifdef TINY
+      #define FACES tN
+      #define SUN_AT tL
+    #else
+      #define FACES ( normal * mat3( viewMatrix ) )
+      #define SUN_AT ( directionalLights[ 0 ].direction * mat3( viewMatrix ) )
+    #endif
+  #endif
+  `;
   if (tiny.on) tinyLight();
 }
 
 /** The short light. three.js reckons for every dot with clear coats, cloth, metals and light spread twice. Our streets need one sun, one
  *  sky and one mirror of it: the same formulas without the rest. A material asks for it with material.tiny = '' and these words:
  *  SKY: it mirrors the sky picture (without: only the mean light of the sky), GLASS: only its smooth parts do, ROUND: small and round, so its shine is softened.
+ *  PLAIN: it is never metal.
  *  A shader for many materials says instead which of them: TINY_SKY_IF, TINY_ROUND_IF, TINY_METAL_IF (with the exact shine of metal), TINY_COAT (how much lacquer) */
 function tinyLight() {
   const C = ShaderChunk, both = (k, t) => { C[k] = `#ifdef TINY\n${t}\n#else\n${C[k]}\n#endif\n`; };
   C.lights_pars_begin += /* glsl */`
   #ifdef TINY
+  #ifndef SUNLESS // where the material takes the sun away afterwards
+  #define SUNLESS false
+  #endif
   #ifndef LAMP_LIGHT
   #define LAMP_LIGHT lampLight
   #endif
@@ -124,52 +146,65 @@ function tinyLight() {
     #ifdef SUN_EARLY
       if ( receiveShadow ) directLight.color *= sunS;
     #endif
-    vec3 tN = ( vec4( normal, 0.0 ) * viewMatrix ).xyz, tA = skyFit( tN ) * envMapIntensity, tDiff = diffuseColor.rgb * ( 1.0 - metalnessFactor ), tV = normalize( vViewPosition ), tB = mix( vec3( 0.04 ), diffuseColor.rgb, metalnessFactor ), tF = mix( material.specularColor, diffuseColor.rgb, metalnessFactor );
-    float tNL = max( dot( normal, directLight.direction ), 0.0 ), tNV = clamp( dot( normal, tV ), 0.0, 1.0 ), tR = roughnessFactor, tG = 0.0;
+    // all of it in the directions of the world, not of the eye: lamps, sky and haze need those, and so only one normal and one line of sight are kept
+    vec3 tN = normal * mat3( viewMatrix ), tL = directLight.direction * mat3( viewMatrix ); float tR = roughnessFactor, tG = 0.0;
     #ifdef TINY_ROUND
       vec3 tG3 = max( abs( dFdx( nonPerturbedNormal ) ), abs( dFdy( nonPerturbedNormal ) ) ); tG = max( max( tG3.x, tG3.y ), tG3.z ); tR = min( max( tR, 0.0525 ) + tG, 1.0 ); // a small round thing shines softly, or it would glitter
     #elif defined( TINY_ROUND_IF ) // only some things of this material are small and round
       if ( TINY_ROUND_IF ) { vec3 tG3 = max( abs( dFdx( nonPerturbedNormal ) ), abs( dFdy( nonPerturbedNormal ) ) ); tG = max( max( tG3.x, tG3.y ), tG3.z ); tR = min( max( tR, 0.0525 ) + tG, 1.0 ); }
     #endif
-    vec2 tT = texture2D( dfgLUT, vec2( tR, tNV ) ).rg; float tA1 = tR * tR, tA2 = tA1 * tA1, tK = 1.0 - tT.x - tT.y; vec3 tS = tF * tT.x + tT.y;
-    reflectedLight.indirectDiffuse = tA * tDiff * ( 1.0 - material.specularColor.r * tT.x - tT.y ); reflectedLight.directDiffuse = directLight.color * tDiff * ( tNL * 0.303 );
-    if ( tNL > 0.0 ) { vec3 tH = normalize( directLight.direction + tV ); float tNH = clamp( dot( normal, tH ), 0.0, 1.0 ), k = 1.0 - clamp( dot( tV, tH ), 0.0, 1.0 ), tD = tNH * tNH * ( tA2 - 1.0 ) + 1.0, k5 = k * k; k5 *= k5 * k;
+    // The order counts: the lamps come first, the highlight of the sun next and the soft sky light last. So the card has to keep few numbers at a time,
+    // and only then it paints 16 dots at once and not 8 (tools/compiled.mjs shows it)
+    #ifdef LAMPS_IN
+      if ( lamps > 0.001 ) totalEmissiveRadiance += LAMP_LIGHT( cameraPosition + SEEN, tN ) * diffuseColor.rgb * ( 1.0 - 0.9 * metalnessFactor );
+    #endif
+    vec3 tV = - normalize( SEEN ); float tNL = max( dot( tN, tL ), 0.0 ), tNV = clamp( dot( tN, tV ), 0.0, 1.0 );
+    vec2 tT = texture2D( dfgLUT, vec2( tR, tNV ) ).rg; float tA1 = tR * tR, tA2 = tA1 * tA1, tK = 1.0 - tT.x - tT.y;
+    #ifdef TINY_PLAIN // no metal: one number does where metal needs three
+      #define T3 float
+      float tB = 0.04, tF = material.specularColor.r;
+    #else
+      #define T3 vec3
+      vec3 tB = mix( vec3( 0.04 ), diffuseColor.rgb, metalnessFactor ), tF = mix( material.specularColor, diffuseColor.rgb, metalnessFactor );
+    #endif
+    T3 tS = tF * tT.x + tT.y, tShine = T3( 0.0 );
+    if ( tNL > 0.0 && ! ( SUNLESS ) ) { vec3 tH = normalize( tL + tV ); float tNH = clamp( dot( tN, tH ), 0.0, 1.0 ), k = 1.0 - clamp( dot( tV, tH ), 0.0, 1.0 ), tD = tNH * tNH * ( tA2 - 1.0 ) + 1.0, k5 = k * k; k5 *= k5 * k;
       float gv = 0.5 / max( mix( 2.0 * tNL * tNV, tNL + tNV, tA1 ), 1e-4 ); // smith joint, simplified
-      reflectedLight.directSpecular = directLight.color * tNL * ( tB * ( 1.0 - k5 ) + k5 ) * ( gv * tA2 * 0.3183 / ( tD * tD ) );
+      tShine = ( tB * ( 1.0 - k5 ) + k5 ) * ( tNL * gv * tA2 * 0.3183 / ( tD * tD ) );
       #ifdef TINY_METAL_IF
-        if ( TINY_METAL_IF ) reflectedLight.directSpecular *= 1.0 + tB * ( tK / ( 1.0 - tK ) );
+        if ( TINY_METAL_IF ) tShine *= 1.0 + tB * ( tK / ( 1.0 - tK ) );
       #endif
     }
     #ifdef TINY_SKY
+      vec3 tM = vec3( 0.0 ); bool tMirror = true;
       #ifdef TINY_SKY_IF // only some things of this material mirror the sky
-      if ( ! ( TINY_SKY_IF ) ) reflectedLight.indirectSpecular = tS * tA; else
+      tMirror = TINY_SKY_IF;
       #endif
-      { vec3 rv = ( vec4( mix( reflect( - tV, normal ), normal, tA2 ), 0.0 ) * viewMatrix ).xyz;
-      vec3 tM = tA;
       #ifdef TINY_GLASS
       #ifdef TINY_ROUND_IF
-      if ( tR < 0.62 || TINY_ROUND_IF )
+      bool tClear = tMirror && ( tR < 0.62 || TINY_ROUND_IF );
       #else
-      if ( tR < 0.62 ) // a rough wall mirrors nothing but the plain sky light
+      bool tClear = tMirror && tR < 0.62; // a rough wall mirrors nothing but the plain sky light
       #endif
+      #else
+      bool tClear = tMirror;
       #endif
-      tM = textureLod( envMap, rv, roughnessToMip( tR ) ).rgb * envMapIntensity;
+      if ( tClear ) tM = textureLod( envMap, mix( reflect( - tV, tN ), tN, tA2 ), roughnessToMip( tR ) ).rgb * envMapIntensity;
+      vec3 tA = skyFit( tN ) * envMapIntensity; if ( ! tClear ) tM = tA;
       #ifdef TINY_METAL_IF
-      if ( TINY_METAL_IF ) { vec3 tE = tB + ( 1.0 - tB ) * 0.0476; reflectedLight.indirectSpecular = tS * ( tM + tA * tK * tE / ( 1.0 - tK * tE ) ); } else // rough metal throws the light to and fro
+      if ( tMirror && TINY_METAL_IF ) { vec3 tE = tB + ( 1.0 - tB ) * 0.0476; reflectedLight.indirectSpecular = tS * ( tM + tA * tK * tE / ( 1.0 - tK * tE ) ); } else // rough metal throws the light to and fro
       #endif
-      reflectedLight.indirectSpecular = tS * ( tM + tA * tK * 0.09 );
-      }
+      reflectedLight.indirectSpecular = tS * ( tMirror ? tM + tA * tK * 0.09 : tA );
     #else
-      reflectedLight.indirectSpecular = tS * tA;
+      vec3 tA = skyFit( tN ) * envMapIntensity; reflectedLight.indirectSpecular = tS * tA;
     #endif
-    #ifdef LAMPS_IN
-      if ( lamps > 0.001 ) totalEmissiveRadiance += LAMP_LIGHT( cameraPosition - vViewPosition * mat3( viewMatrix ), tN ) * diffuseColor.rgb * ( 1.0 - 0.9 * metalnessFactor );
-    #endif
+    reflectedLight.directSpecular = directLight.color * tShine;
+    { vec3 tDiff = diffuseColor.rgb * ( 1.0 - metalnessFactor ); reflectedLight.indirectDiffuse = tA * tDiff * ( 1.0 - material.specularColor.r * tT.x - tT.y ); reflectedLight.directDiffuse = directLight.color * tDiff * ( tNL * 0.303 ); }
     #ifdef TINY_COAT // how much of a thin coat of lacquer lies over the paint: a sharp mirror of the sky and of the sun
       if ( TINY_COAT > 0.0 ) {
         float cR = min( 0.0525 + tG, 1.0 ), keep = 1.0 - TINY_COAT * ( 0.04 + 0.96 * exp2( ( - 5.55473 * tNV - 6.98316 ) * tNV ) ); vec2 cT = texture2D( dfgLUT, vec2( cR, tNV ) ).rg;
-        vec3 cS = textureLod( envMap, ( vec4( reflect( - tV, normal ), 0.0 ) * viewMatrix ).xyz, roughnessToMip( cR ) ).rgb * envMapIntensity * ( 0.04 * cT.x + cT.y );
-        if ( tNL > 0.0 ) { vec3 tH = normalize( directLight.direction + tV ); float cH = clamp( dot( normal, tH ), 0.0, 1.0 ), k = 1.0 - clamp( dot( tV, tH ), 0.0, 1.0 ), k5 = k * k, c1 = cR * cR, c2 = c1 * c1, cD = cH * cH * ( c2 - 1.0 ) + 1.0; k5 *= k5 * k;
+        vec3 cS = textureLod( envMap, reflect( - tV, tN ), roughnessToMip( cR ) ).rgb * envMapIntensity * ( 0.04 * cT.x + cT.y );
+        if ( tNL > 0.0 ) { vec3 tH = normalize( tL + tV ); float cH = clamp( dot( tN, tH ), 0.0, 1.0 ), k = 1.0 - clamp( dot( tV, tH ), 0.0, 1.0 ), k5 = k * k, c1 = cR * cR, c2 = c1 * c1, cD = cH * cH * ( c2 - 1.0 ) + 1.0; k5 *= k5 * k;
           cS += directLight.color * tNL * ( 0.04 + 0.96 * k5 ) * ( 0.5 / max( mix( 2.0 * tNL * tNV, tNL + tNV, c1 ), 1e-4 ) * c2 * 0.3183 / ( cD * cD ) ); }
         reflectedLight.directDiffuse *= keep; reflectedLight.indirectDiffuse *= keep; reflectedLight.indirectSpecular *= keep; totalEmissiveRadiance *= keep; reflectedLight.directSpecular = reflectedLight.directSpecular * keep + cS * TINY_COAT; }
     #endif`);
