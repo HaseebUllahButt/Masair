@@ -37,26 +37,28 @@ export function cartPace(T, c) {
 // driver checks the space beside the cart before moving into it.
 export function pullIn(T, c, bodies, count) {
   if (c.rest || c.pass || c.hit > 0 || c.zones.some(o => o.b > c.u - c.hl - 4 && o.a < c.u + c.hl + 15)) return;
-  let waiting = 0, nearest = Infinity, width = 0;
+  let waiting = 0, nearest = Infinity, width = 0, last = null, far = 0;
   for (let i = 0; i < count; i++) {
     const b = bodies[i];
     if (!b.c || b.v > Math.max(3, c.v + 1.5) || c.ch * b.ch + c.sh * b.sh < .85) continue;
     const dx = c.x - b.x, dz = c.z - b.z, behind = dx * c.ch + dz * c.sh;
     if (behind < c.hl || behind > 32 || Math.abs(dx * c.sh - dz * c.ch) > c.hw + b.hw + .35) continue;
     if (behind < nearest) { nearest = behind; width = 2 * b.hw; }
+    if (behind > far) { far = behind; last = b.c; }
     waiting++;
   }
   if (waiting < 3) return;
   const h = T.here(c);
   if (!h || (h.S.oneway ? h.w : h.w / 2) < 2 * c.hw + width + .65) return;
   const side = c.side - h.abs - h.w / 2 + c.hw + .16;
-  if (Math.abs(T.kept(c, side) - side) < .08 && !T.full(c, bodies, count, -1)) c.rest = { side, t: 6 };
+  if (Math.abs(T.kept(c, side) - side) < .08 && !T.full(c, bodies, count, -1)) c.rest = { side, t: 18, last };
 }
 
 // A moving cart can hold up a whole row without ever reaching the normal
 // stopped-vehicle rule. Pass to the right, within this carriageway only.
-export function passCart(T, c, b, bodies, count, gap) {
-  if (c.pass || c.rest || cart(c.kind) || gap > 13 || b.v > c.v0 - .8 ||
+export function passCart(T, c, b, bodies, count) {
+  const gap = (b.x - c.x) * c.ch + (b.z - c.z) * c.sh - b.hl - c.hl;
+  if (c.pass || c.rest || cart(c.kind) || gap < 0 || gap > 16 || b.v > c.v0 - .8 ||
       b.ch * c.ch + b.sh * c.sh < .94 || b.pass || b.ask || T.queue(b)) return;
   const h = T.here(c);
   if (!h || T.here(b)?.S !== h.S) return;
@@ -66,6 +68,10 @@ export function passCart(T, c, b, bodies, count, gap) {
   if (right + c.hw > (h.S.oneway ? h.w / 2 - .2 : -.09)) return;
   const side = right - h.abs + c.side;
   if (side <= c.side || side - c.side > 3 || T.full(c, bodies, count, 1) ||
-      Math.abs(T.kept(c, side) - side) > .05 || T.room(c, bodies, count, side, reach) < reach - .1) return;
+      Math.abs(T.kept(c, side) - side) > .05) return;
+  // The driver ahead may already be passing. Follow at a safe distance
+  // instead of waiting for that driver to clear the entire straight.
+  const clear = T.room(c, bodies, count, side, reach);
+  if (clear < reach - .1 && (clear < 4 || T.lead < 1.4 || !T.who?.c || T.who.c === b || T.meets < 0)) return;
   c.pass = { side, cart: true, tight: true, over: b, to: c.u + reach, last: c.u + reach + 15 };
 }
