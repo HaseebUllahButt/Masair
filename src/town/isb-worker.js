@@ -19,7 +19,7 @@ async function start(low) {
   town = new Town(index, buildRoute(route), n => loadMap('town/' + n));
   await openPack('isb', { town, land, load: loadMap, bytes: mapBytes });
   list = blocks(rows);
-  postMessage({ list: list.map(({ x, z, pad, place }) => [x, z, pad, !!place]) });
+  postMessage({ list: list.map(({ x, z, pad, place, trees }) => [x, z, pad, !!place, !!trees?.length]) });
 }
 
 async function draw({ id, lod, fill }) {
