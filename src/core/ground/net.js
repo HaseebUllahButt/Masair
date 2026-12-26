@@ -10,23 +10,30 @@ function piece(r, i) {
   const a = r.pts[i], b = r.pts[i + 1], hw = r.hwAt ? Math.max(r.hwAt(r.s[i]), r.hwAt(r.s[i + 1])) : r.hw, g = { r, i, hw, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2], l2: 0 }; g.l2 = g.bx * g.bx + g.bz * g.bz || 1e-9; return g;
 }
 const reach = (a, b, R) => [Math.floor((Math.min(a[0], b[0]) - R) / CELL), Math.floor((Math.max(a[0], b[0]) + R) / CELL), Math.floor((Math.min(a[2], b[2]) - R) / CELL), Math.floor((Math.max(a[2], b[2]) + R) / CELL)];
-const PART = 32;
+const PART = 32, WIDE = 8; // points in one part of a long road; cells in one wide square, on each side
 /** The road pieces of each cell. The long roads (all 26 km are there from the start) are cut into pieces for a cell when somebody asks for it the first time:
- *  a start needs a few hundred metres of them. Roads that come later are cut at once */
+ *  a start needs a few hundred metres of them. Until then each wide square only knows which parts come near it. Roads that come later are cut at once */
 class Cells {
-  constructor() { this.map = new Map(); this.long = []; }
+  constructor() { this.map = new Map(); this.wide = new Map(); }
   /** a long road, before anybody asks */
-  road(r) { const parts = []; for (let i = 0; i < r.pts.length - 1; i += PART) { let x0 = Infinity, x1 = -x0, z0 = x0, z1 = -x0; for (let k = i; k <= Math.min(i + PART, r.pts.length - 1); k++) { const p = r.pts[k]; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[2] < z0) z0 = p[2]; if (p[2] > z1) z1 = p[2]; } parts.push([x0, x1, z0, z1]); } this.long.push({ r, R: r.hw + 26, parts, cut: new Map() }); return this.long.at(-1); }
+  road(r, cut = new Map()) {
+    const P = r.pts, R = r.hw + 26, size = CELL * WIDE;
+    for (let i = 0; i < P.length - 1; i += PART) {
+      let x0 = Infinity, x1 = -x0, z0 = x0, z1 = -x0; const e = Math.min(i + PART, P.length - 1); for (let k = i; k <= e; k++) { const p = P[k]; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[2] < z0) z0 = p[2]; if (p[2] > z1) z1 = p[2]; }
+      const part = { r, R, cut, i, e, x0: x0 - R, x1: x1 + R, z0: z0 - R, z1: z1 + R }; for (let x = Math.floor(part.x0 / size); x <= Math.floor(part.x1 / size); x++) for (let z = Math.floor(part.z0 / size); z <= Math.floor(part.z1 / size); z++) { const k = key(x, z), L = this.wide.get(k); if (L) L.push(part); else this.wide.set(k, [part]); }
+    }
+    return cut;
+  }
   /** the list of a cell, or undefined where no road is near */
   get(k) { let L = this.map.get(k); if (L === undefined) this.map.set(k, L = this.fill(k)); return L ?? undefined; }
   /** the same, for a road that comes in */
   open(k) { let L = this.get(k); if (!L) this.map.set(k, L = []); return L; }
   fill(k) {
-    const x = Math.round(k / 100003), z = k - x * 100003, X = x * CELL, Z = z * CELL; let L = null;
-    for (const { r, R, parts, cut } of this.long) for (let n = 0; n < parts.length; n++) {
-      const [x0, x1, z0, z1] = parts[n]; if (x0 - R > X + CELL || x1 + R < X || z0 - R > Z + CELL || z1 + R < Z) continue;
-      for (let i = n * PART, e = Math.min(i + PART, r.pts.length - 1); i < e; i++) {
-        const c = reach(r.pts[i], r.pts[i + 1], R); if (x < c[0] || x > c[1] || z < c[2] || z > c[3]) continue;
+    const x = Math.round(k / 100003), z = k - x * 100003, near = this.wide.get(key(Math.floor(x / WIDE), Math.floor(z / WIDE))); if (!near) return null; const X = x * CELL, Z = z * CELL; let L = null;
+    for (const { r, R, cut, i: from, e, x0, x1, z0, z1 } of near) {
+      if (x0 > X + CELL || x1 < X || z0 > Z + CELL || z1 < Z) continue; const P = r.pts;
+      for (let i = from; i < e; i++) {
+        const a = P[i], b = P[i + 1]; if ((a[0] < b[0] ? a[0] : b[0]) - R >= X + CELL || (a[0] > b[0] ? a[0] : b[0]) + R < X || (a[2] < b[2] ? a[2] : b[2]) - R >= Z + CELL || (a[2] > b[2] ? a[2] : b[2]) + R < Z) continue;
         let g = cut.get(i); if (!g) cut.set(i, g = piece(r, i)); (L ??= []).push(g);
       }
     }
@@ -74,7 +81,7 @@ export class Net {
   }
   add(r) {
     r.hw = r.w / 2; const p = r.pts; r.s = [0]; for (let i = 1; i < p.length; i++) r.s.push(r.s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
-    this.ribs.push(r); if (!this.built) { const long = this.grid.road(r); if (r.route) this.main.long.push(long); return r; }
+    this.ribs.push(r); if (!this.built) { const cut = this.grid.road(r); if (r.route) this.main.road(r, cut); return r; }
     const R = r.hw + 26; let X0 = NaN, X1, Z0, Z1, near;
     for (let i = 0; i < p.length - 1; i++) {
       const seg = piece(r, i), [x0, x1, z0, z1] = reach(p[i], p[i + 1], R);
