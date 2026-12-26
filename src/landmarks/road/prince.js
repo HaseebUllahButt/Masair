@@ -1,6 +1,6 @@
 // Prince Hotel and Quetta Chaman at Sixth Road, north 6300, left, north corner of 6th Road: a long white house with three rows of windows between flat ribs, jewellers and a bakery below, a stair tower with the name on its roof; round the corner the green board of the paratha house.
 // The house stands on the map. Heights are measured in street pictures of May 2026, the side to 6th Road follows one picture of 2016 and one of the board of August 2026. The back and the shop order on 6th Road are a guess.
-import { L, mat, night, sideOf, sideWall, windows, roll, disc } from './parts.js'; import { coolers } from './bazaar.js'; import { letters } from '../town/letters.js';
+import { L, mat, night, sideOf, sideWall, windows, roll, disc } from './parts.js'; import { coolers } from './bazaar.js'; import { part } from '../town/letters.js';
 const WHITE = mat(L.PLASTER, 0xd8d3c8), RIB = mat(L.PLASTER, 0xcfc9bc), GLASS = mat(L.OFFICE, 0x6b7678, night(.4, 1)), GREY = mat(L.CONCRETE, 0xa39e94), DARK = mat(L.METAL, 0x2a2624), STEEL = mat(L.METAL, 0x5c5852), SOLAR = mat(L.METAL, 0x26303f), TAN = mat(L.TILE, 0xb59a78), SIDE = mat(L.PLASTER, 0xb9b8ac), FLOOR = mat(L.STONE, 0xb3ada2);
 const W = 13.7, D = -.8, V = 3.3, SIGN = 4.5, TOP = 12.3, DEEP = 18;
 function rows(G, a, b, lod) { // three rows of windows, a rib between two of them, a slab under each floor
@@ -24,7 +24,7 @@ function side(F, lod) { // the side to 6th Road: the bakery's long board, then t
 function chaman(Q, q, lod) {
   const Z = 1.15, V = 3.1, B = -4.6, LIME = mat(L.METAL, 0x74a62c, 50), OLD = mat(L.STAIN, 0x9c9484), RAIL = mat(L.METAL, 0xc8c6be), DARK = mat(L.PANEL, 0x231f1c), INOX = mat(L.METAL, 0xb4b6b4), TUBE = mat(L.METAL, 0xffffff, night(1, 4)), POST = mat(L.TILE, 0xb89a6a);
   Q.box(-q, q, V - .02, 4.95, 0, .4, LIME, ''); if (lod > 1) { Q.wall(-q, q, 0, V, .02, mat(L.FARSHOP, 0xe8f0dc, 80)); return; }
-  letters(Q, 'chaman', -q + 2, 3.1, 7.3, .32, 60); Q.box(-q + .2, -q + 1.3, 3.5, 4.6, .4, .44, mat(L.METAL, 0xe0c04a, 80), ''); for (const v of [3.02, 4.98]) Q.box(-q, q, v, v + .05, .42, .47, mat(L.METAL, 0xd8322a, night(1, 0)), ''); Q.box(-q + .2, .8, 5.2, 6.2, .02, .3, mat(L.METAL, 0x8ab83a, 70), ''); Q.box(1.1, q - .1, 5.15, 6.3, .02, .22, mat(L.CLOTH, 0x8a93a0), '');
+  part(Q, 'chaman', -q + 2.6, 3.1, 6.6, .32, 60, [.29, .04, .45, .9], 1.8); Q.box(-q + .2, -q + 1.3, 3.5, 4.6, .4, .44, mat(L.METAL, 0xe0c04a, 80), ''); for (const v of [3.02, 4.98]) Q.box(-q, q, v, v + .05, .42, .47, mat(L.METAL, 0xd8322a, night(1, 0)), ''); Q.box(-q + .2, .8, 5.2, 6.2, .02, .3, mat(L.METAL, 0x8ab83a, 70), ''); Q.box(1.1, q - .1, 5.15, 6.3, .02, .22, mat(L.CLOTH, 0x8a93a0), '');
   // the lit room behind
   Q.wall(-q, .1, Z, V, B + .03, mat(L.BOOKS, 0xd8d0c0, 85), .85, 1); Q.wall(.1, q, Z, V, B + .03, mat(L.KITCHEN, 0xffffff, 100), .9, 1); for (const [u, s] of [[-q, 1], [q, -1]]) { const P = [[u, 0, 0], [u, 0, B], [u, V, B], [u, V, 0]]; Q.face(s > 0 ? P : P.reverse(), mat(L.TILE, 0xd8d6cc, night(.15, 4)), .85); } Q.face([[-q, V, B], [q, V, B], [q, V, 0], [-q, V, 0]], mat(L.PLASTER, 0xdcdad0, night(.35, 4)), .8); Q.box(-q, q, 0, Z, B, -1.5, FLOOR, 'b'); for (const u of [-3.6, -1.8, 1.4, 3.4]) Q.box(u - .6, u + .6, V - .1, V - .04, -1.9, -1.8, TUBE, 't');
   // the counter with the cloth board, pans and pots; below it the dark way down

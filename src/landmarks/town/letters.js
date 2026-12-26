@@ -4,8 +4,8 @@ export function letters(F, key, u, v, w, d, glow = 0) {
   const s = F.signs[key]; if (!s) throw new Error('no sign ' + key); const h = w / (s.shape ?? 4);
   if (s.rect) F.sign(u, u + w, v, v + h, d + .115, s.rect, glow); else F.plain(() => F.box(u, u + w, v, v + h, d + .1, d + .115, mat(L.METAL, parseInt(s.bg.slice(1), 16), glow), 'b'));
 }
-/** the left half of a wide sign alone, for a board that repeats only its first word. w = the width of that half */
-export function half(F, key, u, v, w, d, glow = 0) {
-  const s = F.signs[key]; if (!s) throw new Error('no sign ' + key); const h = w * 2 / (s.shape ?? 4), r = s.rect;
-  if (r) F.sign(u, u + w, v, v + h, d + .115, [r[0], r[1], r[2] / 2, ...r.slice(3)], glow); else F.plain(() => F.box(u, u + w, v, v + h, d + .1, d + .115, mat(L.METAL, parseInt(s.bg.slice(1), 16), glow), 'b'));
+/** a part of a sign alone: only its first word, or large letters without the empty edge. cut = [left, top, width, height] as shares of the sign; w = the width of that part; wide = how much the letters are drawn out */
+export function part(F, key, u, v, w, d, glow = 0, cut = [0, 0, .5, 1], wide = 1) {
+  const s = F.signs[key]; if (!s) throw new Error('no sign ' + key); const h = w * cut[3] / cut[2] / (s.shape ?? 4) / wide, r = s.rect;
+  if (r) F.sign(u, u + w, v, v + h, d + .115, [r[0] + r[2] * cut[0], r[1] + r[3] * cut[1], r[2] * cut[2], r[3] * cut[3], ...r.slice(4)], glow); else F.plain(() => F.box(u, u + w, v, v + h, d + .1, d + .115, mat(L.METAL, parseInt(s.bg.slice(1), 16), glow), 'b'));
 }
