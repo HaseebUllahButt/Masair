@@ -17,7 +17,7 @@ const isModule = u => /\/hills(?:-[\w-]+)?\.js$/.test(u.pathname);
 try {
   await page.context().route('**/*', route => {
     const req = route.request(), u = new URL(req.url()), p = u.pathname;
-    const worker = req.headers()['sec-fetch-dest'] === 'worker' || /\/(?:metro-|fleet-)?worker(?:-[\w-]+)?\.js$/.test(p);
+    const worker = req.headers()['sec-fetch-dest'] === 'worker' || /\/(?:shapes-)?worker(?:-[\w-]+)?\.js$/.test(p);
     if (worker) workers.add(p);
     if ((worker || isModule(u) || /\/map\/(height|land-\w+)\.bin$/.test(p)) && !cut.has(p)) {
       cut.add(p);
@@ -34,7 +34,7 @@ try {
     && document.getElementById('retry')?.hidden && !document.getElementById('ride').disabled, null, { timeout: 80000 });
   console.log('Ride', { starts, random, cut: [...cut], missing: [...cut].filter(p => !recovered.has(p)) });
   if (!rate) assert.equal(starts, 1, 'unexpected page reload');
-  assert.equal(workers.size, 4);
-  assert.equal(cut.size, 6);
+  assert.equal(workers.size, 3);
+  assert.equal(cut.size, 5);
   assert.deepEqual(recovered, cut);
 } finally { await browser.close(); }
