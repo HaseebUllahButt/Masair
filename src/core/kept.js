@@ -20,6 +20,8 @@ export function keeper(name) {
     };
   }).catch(() => null);
   return {
+    /** a first visit: nothing of this game is here */
+    async empty(most) { if (!mine || !await open(most)) return true; return new Promise(ok => { try { const q = db.transaction('p').objectStore('p').count(); q.onsuccess = () => ok(q.result === 0); q.onerror = () => ok(true); } catch { ok(true); } }); },
     async get(key, most) { later.busy(); if (!mine || !await open(most)) return null; return new Promise(ok => { try { const q = db.transaction('p').objectStore('p').get(mine + key); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); } catch { ok(null); } }); },
     /** the value is copied at once, so that its lists may be sent away, and written a little later */
     async put(key, value, most) { if (!mine || !await open(most) || n > most) return; n++; const copy = structuredClone(value); later.then(() => { try { const t = db.transaction('p', 'readwrite'); t.onabort = t.onerror = e => e.preventDefault?.(); t.objectStore('p').put(copy, mine + key); } catch { /* the next start builds it */ } }); },

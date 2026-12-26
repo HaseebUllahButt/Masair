@@ -7,7 +7,7 @@ import {material,registerStationLamps} from '../models/kit.js'
 import {forMany,ownDepth} from './kinds.js'
 
 export function metroStream(ctx){
-  const worker=startWorker(() => new Worker(new URL('./metro-worker.js',import.meta.url),{type:'module'}), shareMaps)
+  const worker=startWorker(() => new Worker(new URL('./metro-worker.js',import.meta.url),{type:'module'}), w=>shareMaps(w,false))
   const group=new T.Group(), queue=[]
   group.name='metro'
   const feed=stream(ctx)

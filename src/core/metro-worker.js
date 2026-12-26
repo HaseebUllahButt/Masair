@@ -1,13 +1,14 @@
 // Produce only spans and stations near the rider. Never send a section twice.
 import './steady.js';
 import {buildMetro} from '../models/metro.js'
-import {loadMap} from './maps.js'
+import {loadMap,mapped} from './maps.js'
 import {landmarks} from '../models/landmarks.js'
 import {PLACED} from '../city/known.js'
 // the lots at Faizabad are 8 km from the start: their shapes come when a rider gets near
 const lot=async id=>landmarks[id]??(await import('../models/faizabad.js')).faizabad[id]
 const sent=new Set(), prepared=new Map()
 let first=true
+mapped.then(()=>{ for(const name of ['metro','terrain']) loadMap(name) }) // before the page asks
 onmessage=async ({data:{x,z,radius,place}})=>{
   try {
     if(place) {

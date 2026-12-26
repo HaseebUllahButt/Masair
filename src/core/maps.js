@@ -14,16 +14,18 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     if (d.mapRoad) told({ samples: d.mapRoad }); else { remote = d.mapPort; here(d.mapBase); }
   })
 }
+/** a worker may ask for files from now on */
+export const mapped = placed;
 let samples
-/** the page has built the road from this file: all workers get it, also those that come later */
+/** the page has built the road from this file: all workers that need it get it (6 MB), also those that come later */
 export function shareRoad(value) { samples = routeSamples(value); for (const f of listeners) f(); }
-export function shareMaps(worker) {
+export function shareMaps(worker, road = true) {
   const { port1, port2 } = new MessageChannel(); let sent = false; const send = () => { sent = true; listeners.delete(send); worker.postMessage({ mapRoad: samples }); };
   // a page that never shares the road (a tool) still answers the worker that asks for it
   port1.onmessage = async ({ data: name, ports: [reply] }) => {
     try { const value = await loadMap(name), s = routeSamples(value); if (!sent) reply.postMessage(s ? { samples: s } : value); } catch (e) { reply.postMessage({ mapError: String(e) }); } finally { reply.close(); }
   }
-  worker.postMessage({ mapPort: port2, mapBase: document.baseURI }, [port2]); if (samples) send(); else listeners.add(send);
+  worker.postMessage({ mapPort: port2, mapBase: document.baseURI }, [port2]); if (!road) return; if (samples) send(); else listeners.add(send);
 }
 const theRoad = () => Promise.race([road, new Promise((resolve, reject) => {
   const { port1, port2 } = new MessageChannel(); port1.onmessage = ({ data }) => { port1.close(); data.mapError ? reject(Error(data.mapError)) : resolve(data); }; remote.postMessage('route', [port2]);

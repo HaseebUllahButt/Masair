@@ -4,7 +4,35 @@ import { covered } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const CELL = 24;
-const key = (i, j) => i * 100003 + j, cell = (map, k) => { let L = map.get(k); if (!L) map.set(k, L = []); return L; };
+const key = (i, j) => i * 100003 + j;
+/** a piece of a road between two of its points, and the cells it lies in: [x0, x1, z0, z1] */
+function piece(r, i) {
+  const a = r.pts[i], b = r.pts[i + 1], hw = r.hwAt ? Math.max(r.hwAt(r.s[i]), r.hwAt(r.s[i + 1])) : r.hw, g = { r, i, hw, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2], l2: 0 }; g.l2 = g.bx * g.bx + g.bz * g.bz || 1e-9; return g;
+}
+const reach = (a, b, R) => [Math.floor((Math.min(a[0], b[0]) - R) / CELL), Math.floor((Math.max(a[0], b[0]) + R) / CELL), Math.floor((Math.min(a[2], b[2]) - R) / CELL), Math.floor((Math.max(a[2], b[2]) + R) / CELL)];
+const PART = 32;
+/** The road pieces of each cell. The long roads (all 26 km are there from the start) are cut into pieces for a cell when somebody asks for it the first time:
+ *  a start needs a few hundred metres of them. Roads that come later are cut at once */
+class Cells {
+  constructor() { this.map = new Map(); this.long = []; }
+  /** a long road, before anybody asks */
+  road(r) { const parts = []; for (let i = 0; i < r.pts.length - 1; i += PART) { let x0 = Infinity, x1 = -x0, z0 = x0, z1 = -x0; for (let k = i; k <= Math.min(i + PART, r.pts.length - 1); k++) { const p = r.pts[k]; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[2] < z0) z0 = p[2]; if (p[2] > z1) z1 = p[2]; } parts.push([x0, x1, z0, z1]); } this.long.push({ r, R: r.hw + 26, parts, cut: new Map() }); return this.long.at(-1); }
+  /** the list of a cell, or undefined where no road is near */
+  get(k) { let L = this.map.get(k); if (L === undefined) this.map.set(k, L = this.fill(k)); return L ?? undefined; }
+  /** the same, for a road that comes in */
+  open(k) { let L = this.get(k); if (!L) this.map.set(k, L = []); return L; }
+  fill(k) {
+    const x = Math.round(k / 100003), z = k - x * 100003, X = x * CELL, Z = z * CELL; let L = null;
+    for (const { r, R, parts, cut } of this.long) for (let n = 0; n < parts.length; n++) {
+      const [x0, x1, z0, z1] = parts[n]; if (x0 - R > X + CELL || x1 + R < X || z0 - R > Z + CELL || z1 + R < Z) continue;
+      for (let i = n * PART, e = Math.min(i + PART, r.pts.length - 1); i < e; i++) {
+        const c = reach(r.pts[i], r.pts[i + 1], R); if (x < c[0] || x > c[1] || z < c[2] || z > c[3]) continue;
+        let g = cut.get(i); if (!g) cut.set(i, g = piece(r, i)); (L ??= []).push(g);
+      }
+    }
+    return L;
+  }
+}
 const kept = () => ({ test: null /* the last answer to one question */, x: NaN, z: NaN, g: null, d: 0, t: 0, e: 0 });
 /** The road pieces of one cell in groups of up to eight that follow each other, each with its box: [x0, x1, z0, z1, widest half]. A town cell has hundreds of pieces, and a question needs only a few */
 function groups(L) {
@@ -28,11 +56,11 @@ export class Net {
       const X=poly.map(p=>p[0]),Z=poly.map(p=>p[1]);
       return [Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z)];
     });
-    this.terrain = terrain; this.grid = new Map(); this.main = new Map(); /* the two ridable carriageways alone, in the same cells */ this.ids = new Set(); this.metro = [];
+    this.terrain = terrain; this.grid = new Cells(); this.main = new Cells(); /* the two ridable carriageways alone, in the same cells */ this.ids = new Set(); this.metro = [];
     this.lines = [route.north, route.south]; this.ribs = [];
     route.north.tag = 'north'; route.south.tag = 'south';
     const carriageway = (P, more) => {
-      const pts = []; for (let s = 0; s <= P.length; s += 2) pts.push([P.point(P.x, s), P.point(P.y, s), P.point(P.z, s)]);
+      const pts = [], { x, y, z } = P; for (let s = 0; s < P.length; s += 2) pts.push([x[s], y[s], z[s]]); if (P.length % 2 === 0) pts.push([x, y, z].map(row => P.point(row, P.length)));
       return this.add({ P, w: P.w[0], hwAt: s => P.point(P.w, s) / 2, pts, step: 2, ...more });
     };
     this.route = this.lines.map((P, i) => carriageway(P, { id: P.tag, route: i + 1, cls: 'route' }));
@@ -41,21 +69,18 @@ export class Net {
     for (const l of route.links ?? []) this.add({ id: l.id, route: 0, w: l.w, pts: densify(l.pts, 2), cls: 'service', lanes: 2, oneway: false, kind: 'road' });
     this.replaced = new Set((route.ways ?? []).flatMap(w => w.replaces ?? []));
     route.uturns.forEach((u, i) => this.add({ id: 'uturn' + i, route: 0, w: 8.4, pts: u.raw.map(p => [p[0], p[1], p[2]]), cls: 'uturn' }));
-    this.mgrid = new Map(); this.mnear = new Map();
+    this.built = true; this.mgrid = new Map(); this.mnear = new Map();
     for (let i = 0; i < metro.track.length; i++) { const t = metro.track[i], k = key(Math.floor(t[0] / CELL), Math.floor(t[2] / CELL)); (this.mgrid.get(k) ?? this.mgrid.set(k, []).get(k)).push(t); }
   }
   add(r) {
     r.hw = r.w / 2; const p = r.pts; r.s = [0]; for (let i = 1; i < p.length; i++) r.s.push(r.s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
-    this.ribs.push(r); const R = r.hw + 26, wide = r.hwAt && r.s.map(r.hwAt); let X0 = NaN, X1, Z0, Z1, near, main;
+    this.ribs.push(r); if (!this.built) { const long = this.grid.road(r); if (r.route) this.main.long.push(long); return r; }
+    const R = r.hw + 26; let X0 = NaN, X1, Z0, Z1, near;
     for (let i = 0; i < p.length - 1; i++) {
-      const a = p[i], b = p[i + 1], seg = { r, i, hw: wide ? Math.max(wide[i], wide[i + 1]) : r.hw, ax: a[0], ay: a[1], az: a[2], bx: b[0] - a[0], by: b[1] - a[1], bz: b[2] - a[2], l2: 0 }; seg.l2 = seg.bx * seg.bx + seg.bz * seg.bz || 1e-9;
-      const x0 = Math.floor((Math.min(a[0], b[0]) - R) / CELL), x1 = Math.floor((Math.max(a[0], b[0]) + R) / CELL), z0 = Math.floor((Math.min(a[2], b[2]) - R) / CELL), z1 = Math.floor((Math.max(a[2], b[2]) + R) / CELL);
+      const seg = piece(r, i), [x0, x1, z0, z1] = reach(p[i], p[i + 1], R);
       // the next piece mostly lies in the same cells
-      if (x0 !== X0 || x1 !== X1 || z0 !== Z0 || z1 !== Z1) {
-        X0 = x0; X1 = x1; Z0 = z0; Z1 = z1; near = []; main = [];
-        for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = key(x, z); near.push(cell(this.grid, k)); if (r.route) main.push(cell(this.main, k)); }
-      }
-      for (const L of near) L.push(seg); for (const L of main) L.push(seg);
+      if (x0 !== X0 || x1 !== X1 || z0 !== Z0 || z1 !== Z1) { X0 = x0; X1 = x1; Z0 = z0; Z1 = z1; near = []; for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) near.push(this.grid.open(key(x, z))); }
+      for (const L of near) L.push(seg);
     }
     return r;
   }

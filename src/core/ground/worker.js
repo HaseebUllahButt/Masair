@@ -1,5 +1,5 @@
 import '../steady.js';
-import { loadMap } from '../maps.js';
+import { loadMap, mapped } from '../maps.js';
 import { buildRoute } from '../route.js';
 import { Net } from './net.js';
 import { buildChunk } from './build.js';
@@ -12,6 +12,7 @@ async function init() {
   const [r, t, m, ix] = await Promise.all(['route', 'terrain', 'metro', 'index'].map(loadMap));
   route = buildRoute(r); net = new Net(route, t, m); ids = new Set(ix.chunks); net.town = new Town(await loadMap('town/index'), route, n => loadMap('town/' + n));
 }
+mapped.then(() => kept.empty(400)).then(none => { if (none) ready ??= init(); }); // a first visit: this worker prepares before the page asks for a piece
 let line = Promise.resolve();
 onmessage = ({ data: [id, keep] }) => { line = line.then(() => answer(id, keep)).catch(e => postMessage({ id, error: String(e.stack ?? e) })); };
 /** keep: a piece of the first place of the ride. It stays in the browser for the next start */
