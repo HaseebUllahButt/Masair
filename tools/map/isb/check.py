@@ -65,6 +65,26 @@ def blue_area(data,lines,plots,ids,errors):
     print('Jinnah Avenue outlines',dict(counts))
 
 
+def check_suhrwardy(edges,lines,errors):
+    # Probe both directions. Allow for the full width of both footpaths,
+    # plus 60 cm where the road surfaces blend beside the narrow median.
+    pair = [e for e in edges if e[15] in (1232725834,307541278)]
+    assert len(pair)==2
+    gaps = []
+    for a,b in (pair,pair[::-1]):
+        left,right = lines[a[0]],lines[b[0]]
+        reach = (a[6]+b[6])/2+max(a[11:13])+max(b[11:13])+.6
+        for q in left.segmentize(.5).coords:
+            p = Point(q)
+            other = right.interpolate(right.project(p))
+            if p.distance(other)<=reach:
+                gap = abs(p.z-other.z)
+                gaps.append(gap)
+                if gap>.10:
+                    errors.append(('Suhrwardy median',a[15],p,gap))
+    print('Suhrwardy median samples',len(gaps),'max gap',round(max(gaps),3))
+
+
 def check_forks(edges,lines,levels,errors):
     # Compare heights each metre from a common fork through its shared width.
     arms = defaultdict(list)
@@ -264,6 +284,7 @@ def check():
     blue_area(raw_data,[lines[e[0]] for e in edges if 'Jinnah Avenue' in e[3]],plots,ids,errors)
     assert set(source.WAYS)=={abs(e[15]) for e in edges}
     check_forks(edges,lines,levels,errors)
+    check_suhrwardy(edges,lines,errors)
     outward,back = reachable(joins[5191348],graph),reachable(joins[23012258],reverse)
     for k in (19910433,8891351,534752600,158494587,1393065321,288860217,386695984,386695991):
         if not all(a in outward and b in back for _,a,b,*_,key in edges if key==k):

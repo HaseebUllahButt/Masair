@@ -7,14 +7,14 @@ import { cars } from '../../src/models/cars.js';
 import { Shape } from '../../src/ride/solids.js';
 
 const groups = {
-  bikes: ['cd70', 'cg125', 'delivery'],
-  rickshaws: ['auto', 'qingqi'],
+  bikes: ['cd70', 'cg125', 'delivery', 'family', 'bikeLoad', 'scooter'],
+  rickshaws: ['auto', 'qingqi', 'qingqiFull'],
   hatches: ['alto', 'mehran', 'cultus', 'wagonr', 'swift'],
   saloons: ['corolla', 'oldcorolla', 'city', 'civic'],
   crossovers: ['haval'],
-  vans: ['bolan', 'every', 'hiace'],
-  goods: ['ravi', 'bedford'],
-  buses: ['coach'],
+  vans: ['bolan', 'every', 'hiace', 'hiaceDoor'],
+  goods: ['ravi', 'bedford', 'raviLoad', 'tanker', 'shehzore', 'donkey', 'handcart'],
+  buses: ['coach', 'isbFeeder'],
 };
 assert.deepEqual(Object.values(groups).flat().sort(), Object.keys(KINDS).sort());
 assert.equal(mixFor(false, false), KINDS);
