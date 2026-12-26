@@ -7,7 +7,7 @@ const C = -6.2, R = 5.9;
 function ring(F, r0, v0, r1, v1, n, m, ao = 1, turn = 0) { const p = (r, v, i) => { const a = (i / n) * 6.2832 + turn; return [Math.cos(a) * r, v, C + Math.sin(a) * r]; }; for (let i = 0; i < n; i++) F.face([p(r0, v0, i + 1), p(r0, v0, i), p(r1, v1, i), p(r1, v1, i + 1)], m, ao); }
 function build(F, lod) {
   const n = lod > 1 ? 8 : lod ? 16 : 36, t8 = Math.PI / 8;
-  ring(F, R, 0, R - .12, .82, n, EDGE, .85); ring(F, R + .02, .82, R + .02, .94, n, CAP); ring(F, R + .02, .94, R - .5, .97, n, CAP); ring(F, R - .5, .97, .01, 1.02, n, PAVERS);
+  ring(F, R, -.15, R - .12, .82, n, EDGE, .85); ring(F, R + .02, .82, R + .02, .94, n, CAP); ring(F, R + .02, .94, R - .5, .97, n, CAP); ring(F, R - .5, .97, .01, 1.02, n, PAVERS);
   ring(F, 3.1, .95, 3.1, 1.45, 8, CREAM, .85, t8); ring(F, 3.1, 1.45, .01, 1.46, 8, WORN, 1, t8);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.2832 + t8, G = F.sub(Math.cos(a) * 2.62, 0, C + Math.sin(a) * 2.62, a - Math.PI / 2); const w = lod > 1 ? .4 : .36; G.box(-w, w, 1.45, 6.4, -.3, .3, CREAM, 'tu', 1, .85); if (!lod) { G.box(-w - .08, w + .08, 1.45, 1.85, -.38, .38, CREAM, 'u'); G.box(-w - .08, w + .08, 6.05, 6.4, -.38, .38, WORN, 'u'); } }
   ring(F, 3, 6.4, 3, 7.1, 8, CREAM, 1, t8); ring(F, 2.3, 7.1, 2.3, 6.4, 8, WORN, .6, t8); ring(F, 2.3, 6.4, 3, 6.4, 8, WORN, .55, t8); ring(F, .01, 6.95, 2.4, 6.95, 8, WORN, .5, t8);
