@@ -1,6 +1,7 @@
 // The rider's bike in the ride: the Honda CD 70 and its rider from src/models/hero.js, with live mirrors,
 // moving clocks, steering and hands. Forward is -Z, the origin is on the ground between the wheels.
 import * as THREE from 'three';
+import { simple } from '../look/simple.js';
 import { startWorker } from '../core/start-worker.js';
 import { gripPoint, turnAxis } from '../models/hands.js';
 import { buildHeroBike, buildHeroRider, heroArt, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
@@ -20,7 +21,7 @@ export function buildBike(ctx, { shapes, fall, pictures }) {
   const suit = rider.getObjectByName('suit'), gloves = rider.getObjectByName('gloves'), bones = JOINTS.map(j => rider.getObjectByName(j.name)), arms = JOINTS.map((j, i) => [j, bones[i]]).filter(([j]) => /hand|lower_arm/.test(j.name)), at0 = JOINTS.map(j => new THREE.Vector3(...j.start)); root.add(rider);
   const live = ctx.quality.mirrors, WIDE = 384, TALL = 192, rears = live ? [1, -1].map(() => new THREE.WebGLRenderTarget(WIDE / 2, TALL, { type: THREE.HalfFloatType, samples: 2 })) : null; // one small picture for each mirror
   for (const m of mirrors) {
-    if (!m) continue; const s = m.userData.side; m.userData.ghost = true; if (!live) continue; /* the model has a still picture in its mirrors */ m.material = new THREE.MeshBasicMaterial({ map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, toneMapped: false, fog: false });
+    if (!m) continue; const s = m.userData.side; m.userData.ghost = true; if (!live) continue; /* the model has a still picture in its mirrors */ m.material = simple('picture', { map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, fog: false });
     m.geometry = m.geometry.clone(); const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = uv.getX(i) * 2 - 1, y = uv.getY(i) * 2 - 1; uv.setXY(i, 0.5 - x * 0.48, 0.56 + y * 0.42); }
   }
   root.traverse(o => { if (o.isMesh) { o.castShadow = !mirrors.includes(o) && !/needle/.test(o.name); o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });

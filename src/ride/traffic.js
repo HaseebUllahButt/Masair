@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { clamp } from './handling.js';
 import { patch } from '../core/pictures.js';
+import { simple } from '../look/simple.js';
 import { Crash } from './crash.js';
 import { Shape, Solid } from './solids.js';
 import { Drivers, KINDS, LEVELS, busStops, lanesOf } from './drivers.js';
@@ -40,8 +41,8 @@ export async function createTraffic(ctx, { ride, route }) {
 
   // ---- soft dark pools under everything that moves, and the glow of lamps ----
   const blobT = patch();
-  const N = 64, NG = 320, blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobT, color: 0x05060a, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), N); blobs.frustumCulled = false; blobs.renderOrder = 2; group.add(blobs);
-  const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, vertexShader: `varying vec2 vU; varying vec3 vC; void main() { vU = uv * 2.0 - 1.0; vC = instanceColor; vec4 p = modelViewMatrix * vec4( instanceMatrix[3].xyz, 1.0 ); float s = length( instanceMatrix[0].xyz ), d = -p.z; p.xy += position.xy * s * ( 0.7 + d * 0.010 ); p.xyz *= 1.0 - 0.3 / max( d, 0.6 ); gl_Position = projectionMatrix * p; }`, fragmentShader: `varying vec2 vU; varying vec3 vC; void main() { float r = length( vU ); float a = pow( max( 1.0 - r, 0.0 ), 3.0 ); gl_FragColor = vec4( vC * a, 1.0 ); }` }), NG); glow.frustumCulled = false; glow.setColorAt(0, new THREE.Color()); group.add(glow); for (const o of [blobs, glow]) o.layers.set(ctx.dynamicLayer);
+  const N = 64, NG = 320, blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), simple('picture', { map: blobT, color: 0x05060a, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), N); blobs.frustumCulled = false; blobs.renderOrder = 2; group.add(blobs);
+  const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), simple('glow', { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), NG); glow.frustumCulled = false; glow.setColorAt(0, new THREE.Color()); group.add(glow); for (const o of [blobs, glow]) o.layers.set(ctx.dynamicLayer);
 
   const p = {}, m4 = new THREE.Matrix4(), s3 = new THREE.Vector3(), cars = D.cars, pool = [], bodies = [], side = D.crossing = new Crossing(D, sizes), local = ctx.town ? D.locals = new Locals(D, ctx.town.net, sizes, 9 + (Date.now() % 9973)) : null; // local: on the town streets. side: the vehicles on Iqbal Road, which cross the streets at Committee Chowk. bodies: they and the others
   /** all that is drawn and can be hit */

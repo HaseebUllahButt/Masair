@@ -2,6 +2,7 @@
 import { forPieces, withPieces } from '../core/pool.js';
 import { oneWay } from '../core/share.js';
 import { BEND } from './people.js';
+import { simple, pixel } from '../look/simple.js';
 import * as THREE from 'three';
 import { picture, stack, coming } from '../core/pictures.js';
 import { signSheets } from './sheets.js';
@@ -131,15 +132,7 @@ export function depthFirst(city) {
   return m;
 }
 /** all wires: bands that always face the eye and are never thinner than a pixel. What is too thin for that turns see-through instead */
-export function wireMaterial(ctx) {
-  const u = { uPx: { value: 1 / 500 } }, w = new THREE.MeshBasicMaterial({ color: 0x15130f, transparent: true, depthWrite: false }); w.name = 'city wires'; w.userData.uniforms = u; w.customProgramCacheKey = () => 'pindi-wires';
-  w.onBeforeCompile = s => { Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n attribute vec2 wuv; varying float vThin; uniform float uPx;').replace('#include <project_vertex>', `
-      vec3 at = ( modelMatrix * vec4( position, 1.0 ) ).xyz, to = cameraPosition - at; float away = length( to ), wide = max( wuv.y, away * uPx * 0.62 ); vThin = wuv.y / wide;
-      at += normalize( cross( normal, to ) + 1e-6 ) * wuv.x * wide; vec4 mvPosition = viewMatrix * vec4( at, 1.0 ); gl_Position = projectionMatrix * mvPosition;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying float vThin;').replace('#include <map_fragment>', 'diffuseColor.a *= vThin;'); };
-  return w;
-}
+export function wireMaterial() { const w = simple('wire', { color: 0x15130f, transparent: true, depthWrite: false }); w.name = 'city wires'; w.userData.uniforms = { uPx: pixel }; return w; }
 
 export function toGeometry(d) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 4, true)); g.setAttribute('wuv', new THREE.BufferAttribute(d.uv, 2)); g.setAttribute('tint', new THREE.BufferAttribute(d.col, 4, true)); g.setAttribute('aux', new THREE.BufferAttribute(d.aux, 4)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
