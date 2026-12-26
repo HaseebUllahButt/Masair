@@ -24,6 +24,8 @@ export function pickQuality(gl) {
   const w = new URLSearchParams(location.search).get('way'); L.short = w ? w === 'short' : isPhone() || level < 2; if (L.short) Object.assign(L, { glow: false, shafts: 0 }); // one pass, straight to the screen: Direct in look/post.js
   return L;
 }
+/** the picture in dots: the size of the page, and how many dots of the picture one dot of the page gets */
+export function dots(quality) { const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, isPhone() ? 3 : 2); return { w, h, dpr, k: Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr }; }
 export const levelNames = LEVELS.map(l => l.name);
 
 /** How long the graphics card works on a frame, where the browser tells it. One frame in eight is measured. */

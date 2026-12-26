@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { loadMap } from './maps.js';
 import { pickQuality, smoothEdges } from './quality.js';
+import { noMore } from './early.js';
 import { shortLane } from './lane.js';
 import { stillRoot } from './still.js';
 import { drawDirect } from '../look/film.js';
@@ -18,7 +19,7 @@ import { fixedPlaces } from './many.js';
 /** quick: do not wait for the first sky (ctx.sky.begun). The start of the game uses that time for other work.
  *  size( renderer, quality ) gives the picture its size before the card gets any work: later the page would stand still until all of it is done */
 export async function createCtx(canvas, quick = false, size) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: smoothEdges(), powerPreference: 'high-performance', stencil: false, alpha: false });
+  noMore(); const renderer = new THREE.WebGLRenderer({ canvas, antialias: smoothEdges(), powerPreference: 'high-performance', stencil: false, alpha: false });
   // Each question to the card waits for all shaders that were sent before it. So the ones three.js asks later are asked now,
   // and only the dev server reads the error log of every shader (a built game has the same shaders)
   renderer.capabilities.getMaxAnisotropy(); for (const n of ['WEBGL_clip_cull_distance', 'WEBGL_multi_draw', 'KHR_parallel_shader_compile', 'EXT_disjoint_timer_query_webgl2', 'EXT_texture_filter_anisotropic', 'OVR_multiview2', 'EXT_clip_control', 'WEBGL_render_shared_exponent']) renderer.extensions.has(n);
