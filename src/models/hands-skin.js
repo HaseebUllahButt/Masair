@@ -1,4 +1,4 @@
-// The skin of the hands, made by tools/models/hands.mjs. Only bike-worker.js reads it: 45 kB that the page itself does not need.
+// The skin of the hands, made by tools/models/hands.mjs. Only ride/bike-make.js reads it: 45 kB that the page itself does not need.
 import DATA from './hands.data.js';
 import { gripPoint } from './hands.js';
 /** the skin of one hand in bike space: { pos, normal, color, index, bone, weight }; bone 0 = hand, 1 = arm, 2..7 = the two fingers that pull */

@@ -1,5 +1,5 @@
 // All shapes of the rider's bike and of the rider: 40 000 points in some lists. It takes a third of a second on a small laptop, so in the
-// game bike-worker.js makes them beside the page, and buildHeroBike and buildHeroRider (cd70hero.js) put them together. No pictures and no page here.
+// game ride/bike-make.js makes them beside the page, and buildHeroBike and buildHeroRider (cd70hero.js) put them together. No pictures and no page here.
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loft, sweep } from '../ride/shapes.js';

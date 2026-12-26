@@ -1,13 +1,12 @@
 import {stream,fixedBounds} from './stream.js'
 import * as T from 'three'
-import { startWorker } from './start-worker.js';
-import {shareMaps} from './maps.js'
+import { shapeMaker } from './shapes.js';
 import {faizabad,lightYard} from '../models/faizabad.js'
 import {material,registerStationLamps} from '../models/kit.js'
 import {forMany,ownDepth} from './kinds.js'
 
 export function metroStream(ctx){
-  const worker=startWorker(() => new Worker(new URL('./metro-worker.js',import.meta.url),{type:'module'}), w=>shareMaps(w,false))
+  const worker=shapeMaker('metro')
   const group=new T.Group(), queue=[]
   group.name='metro'
   const feed=stream(ctx)

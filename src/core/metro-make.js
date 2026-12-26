@@ -1,5 +1,4 @@
-// Produce only spans and stations near the rider. Never send a section twice.
-import './steady.js';
+// Produce only spans and stations near the rider. Never send a section twice. Runs in shapes-worker.js.
 import {buildMetro} from '../models/metro.js'
 import {loadMap,mapped} from './maps.js'
 import {landmarks} from '../models/landmarks.js'
@@ -9,7 +8,8 @@ const lot=async id=>landmarks[id]??(await import('../models/faizabad.js')).faiza
 const sent=new Set(), prepared=new Map()
 let first=true
 mapped.then(()=>{ for(const name of ['metro','terrain']) loadMap(name) }) // before the page asks
-onmessage=async ({data:{x,z,radius,place}})=>{
+export async function metro({x,z,radius,place},tell) {
+  const send=(g,place)=>pack(g,place,tell)
   try {
     if(place) {
       const g=prepared.get(place)??(await lot(place)).build()
@@ -37,9 +37,9 @@ onmessage=async ({data:{x,z,radius,place}})=>{
         if(model)prepared.set(id,model.build())
       }
     }
-  }catch(e){postMessage({place,error:String(e.stack??e)})}
+  }catch(e){tell({place,error:String(e.stack??e)})}
 }
-function send(g,place) {
+function pack(g,place,tell) {
     const meshes=[], transfer=new Set()
     g.updateMatrixWorld()
     g.traverse(o=>{
@@ -62,5 +62,5 @@ function send(g,place) {
       meshes.push({box,matrix:o.matrixWorld.elements,name:o.name,material:o.material.name,index,attrs,
         instances,count:o.count,lod:o.userData.lod,sphere:geo.boundingSphere,bounds:o.boundingSphere})
     })
-    postMessage({place,meshes},[...transfer])
+    tell({place,meshes},[...transfer])
 }

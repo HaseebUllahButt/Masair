@@ -73,6 +73,7 @@
   #streetStill { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 1; transition: opacity .22s; }
   #start.preview::before { opacity: 0; transition: none; }
   #start.preview:not(.waiting) #loader { visibility: hidden; opacity: 0; }
+  #start.pressed { visibility: hidden; transition: none; } #start.pressed #ride { visibility: inherit !important; }
   #start.preview:not(.waiting) #ride { opacity: 1; visibility: visible; transition: none; }
   #place { position: fixed; left: 0; right: 0; top: max(9vh, calc(env(safe-area-inset-top) + 8px)); text-align: center; opacity: 0; transition: opacity 1.4s; pointer-events: none; text-shadow: 0 2px 14px rgba(20,10,20,.6); z-index: 3; }
   #place.on { opacity: .92; }
@@ -85,16 +86,18 @@
   #touch { position: fixed; inset: 0; z-index: 2; display: none; touch-action: none; } #touch.on { display: block; }
   #pauseBtn { position: fixed; z-index: 4; top: 0; right: 0; width: calc(84px + env(safe-area-inset-right)); height: calc(72px + env(safe-area-inset-top)); padding: 0; background: none; border-radius: 0; display: none; opacity: 0; transition: opacity .6s; }
   .riding #pauseBtn { display: block; } #pauseBtn.on, .keys #pauseBtn:focus { opacity: 1; transition-duration: .15s; }
-  #pauseBtn i { position: absolute; right: calc(24px + env(safe-area-inset-right)); top: calc(22px + env(safe-area-inset-top)); width: 12px; height: 16px; border: solid var(--cream); border-width: 0 2.5px; opacity: .75; filter: drop-shadow(0 0 3px rgba(10,8,14,.7)); }
+  #pauseBtn svg { position: absolute; right: calc(18px + env(safe-area-inset-right)); top: calc(18px + env(safe-area-inset-top)); fill: none; stroke: var(--cream); stroke-width: 2; opacity: .75; } #pauseBtn .u { stroke-linecap: round; }
   /* the speaker mark, only on the start and pause screens; left, because the pause mark is right and a second tap must not change the sound */
   #soundBtn { position: fixed; z-index: 6; top: 0; left: 0; width: calc(72px + env(safe-area-inset-left)); height: calc(68px + env(safe-area-inset-top)); padding: 0; background: none; border-radius: 0; color: var(--cream); display: none; } .still #soundBtn { display: block; } .dark ~ #soundBtn { display: none; } /* the settings have their own Sound row */
-  #soundBtn svg { position: absolute; left: calc(22px + env(safe-area-inset-left)); top: calc(20px + env(safe-area-inset-top)); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .66; filter: drop-shadow(0 0 3px rgba(10,8,14,.8)); } #soundBtn:hover svg { opacity: 1; }
+  #soundBtn svg { position: absolute; left: calc(22px + env(safe-area-inset-left)); top: calc(20px + env(safe-area-inset-top)); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .66; } #soundBtn:hover svg { opacity: 1; }
   .keys #soundBtn:focus { outline-offset: -8px; border-radius: 14px; } #soundBtn[aria-pressed=true] .cut, #soundBtn[aria-pressed=false] .wave { display: none; }
   #note { position: fixed; left: 0; right: 0; top: max(9vh, calc(env(safe-area-inset-top) + 8px)); text-align: center; font-size: clamp(1.15rem, 2vw, 1.7rem); font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; text-shadow: 0 2px 14px rgba(20,10,20,.6); z-index: 3; } #note.on { opacity: .92; }
   #note.on + #place { opacity: 0; transition-duration: .1s; }
-  .hint { position: fixed; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .9s; color: var(--cream); font-size: .88rem; line-height: 1.2; text-align: center; text-shadow: 0 0 3px rgba(10,8,14,.9), 0 1px 8px rgba(10,8,14,.9); padding: 14px 26px; background: radial-gradient(closest-side, rgba(14,11,18,.5), rgba(14,11,18,.34) 55%, rgba(14,11,18,0)); }
+  .hint { position: fixed; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .9s; color: var(--cream); font-size: .88rem; line-height: 1.2; text-align: center; text-shadow: 0 0 3px rgba(10,8,14,.9), 0 1px 8px rgba(10,8,14,.9); padding: 14px 26px; background: url(data:image/webp;base64,UklGRsYBAABXRUJQVlA4TLoBAAAvJ8AJEAEFbSQpOUb/iu9RQUT/JwAAegbqkTl66Rs/844uLJQjSXIkSf1f/imuHkiBLmrxPVT1OpOFMg4jobBtG6S0/X8wTcCH6aU3dIPlxm83zpveyA2fMpnrxt6Y1+rPHzKZjI8f9xp/btT/jjnOcR8/vqgbXQutaQ1r6wUlLbSsYc3qJaHVhGlreN7mmMiQMYPtqX9FEMIwGPNkRaRlQ1kzxrqzckz6fjFxPmbm2A5aEvadljUeYWbBRQvZRQtrnBnWfHS3JbsWmYx1Ztbw0TbS+i7HzHEeawbfXff0HSKMwWPu7DqRxSXU0IY5WYZaC9Oinbgaa8JaC601i3bKXI2ltYaWBctC2bAsWJZ3u6YdmoZNoWmHpg1rLY11mZyLZq2FrTVkjXXhXLQMrXVhGqdhCyvkogmuYewBY4jge4T47s7awxwnx3xv3cFHrJnOxmSiXZPWHR+tYTpZQ4trQuvemhl6sKbF9yFpHfZxjjN7nGRc35Mcc/fjxpg1hU1LRJ6sGAxDCCLPPDBjwkRCnr9hbRmyWshLzBrWtNCSl1fDWtZCy2vO3TnmmFf+yGQyecuP3y+TyYsB) 0 0 / 100% 100%; }
   .soon #pauseBtn { display: block; } .soon #pauseBtn, .soon .hint { opacity: .004; will-change: opacity; } #start, #streetStill { will-change: opacity; } .veil.quick > * { visibility: hidden !important; }
-  .hint.on { opacity: .92; } .hint svg { display: block; margin: 5px auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(10,8,14,.8)); }
+  .hint.on { opacity: .92; } .hint svg { display: block; margin: 5px auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  /* the soft dark glow of the icons: three faint wide lines under each line. A blur needs small programs of its own in the card process, 60 to 170 ms at the start */
+  .u { stroke: rgba(10,8,14,.055); stroke-width: 11.5; } .v { stroke-width: 7.5; } .w { stroke-width: 4; }
   .hint circle { animation: 2.8s ease-in-out infinite alternate; } #hintSteer circle, #hintLook circle { animation-name: side; } #hintSpeed circle { animation-name: up; }
   @keyframes side { from { transform: translateX(-26px); } to { transform: translateX(26px); } } @keyframes up { from { transform: translateY(22px); } to { transform: translateY(-26px); } }
   /* Clear of the bike: sideways its mirrors begin at 63% of the height and end 45vh from the middle, upright they begin at 58% */
@@ -114,13 +117,13 @@
 <div id="note" role="status"></div>
 <div id="place"><b></b><span></span></div>
 <div id="touch"></div>
-<button id="pauseBtn" type="button" tabindex="-1" aria-label="Pause"><i></i></button>
-<div id="hintSteer" class="hint"><svg width="110" height="24" viewBox="-55 -12 110 24"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></svg>Steer</div>
-<div id="hintSpeed" class="hint">Faster<svg width="24" height="110" viewBox="-12 -55 24 110"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></svg>Brake</div>
+<button id="pauseBtn" type="button" tabindex="-1" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24"><g class="u"><path d="M7 4V20M17 4V20"/></g><g class="u v"><path d="M7 4V20M17 4V20"/></g><g class="u w"><path d="M7 4V20M17 4V20"/></g><path d="M7 4V20M17 4V20"/></svg></button>
+<div id="hintSteer" class="hint"><svg width="110" height="24" viewBox="-55 -12 110 24"><g class="u"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u v"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u w"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></svg>Steer</div>
+<div id="hintSpeed" class="hint">Faster<svg width="24" height="110" viewBox="-12 -55 24 110"><g class="u"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><g class="u v"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><g class="u w"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></svg>Brake</div>
 <div id="hintKeys" class="hint">Arrow keys ride. C view, N night, M sound, H horn, Esc pause.</div>
-<div id="hintLook" class="hint"><svg width="110" height="24" viewBox="-55 -12 110 24"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></svg>Look</div>
+<div id="hintLook" class="hint"><svg width="110" height="24" viewBox="-55 -12 110 24"><g class="u"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u v"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u w"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></svg>Look</div>
 <div id="hintLookKeys" class="hint">Q E: look around</div>
-<div id="hintLift" class="hint"><svg width="54" height="96" viewBox="-27 -52 54 96"><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></svg>Wheelie</div>
+<div id="hintLift" class="hint"><svg width="54" height="96" viewBox="-27 -52 54 96"><g class="u"><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></g><g class="u v"><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></g><g class="u w"><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></g><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></svg>Wheelie</div>
 <div id="hintLiftKeys" class="hint">Space: wheelie</div>
 <div id="start" class="veil">
   <div class="card">
@@ -144,7 +147,7 @@
     <div class="panel"></div>
   </div>
 </div>
-<button id="soundBtn" type="button" aria-label="Sound" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4"/><path class="cut" d="M4 4l16 16"/></svg></button>
+<button id="soundBtn" type="button" aria-label="Sound" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24"><g class="u"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4"/><path class="cut" d="M4 4l16 16"/></g><g class="u v"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4"/><path class="cut" d="M4 4l16 16"/></g><g class="u w"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4"/><path class="cut" d="M4 4l16 16"/></g><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.3a8 8 0 0 1 0 11.4"/><path class="cut" d="M4 4l16 16"/></svg></button>
 <div id="osm">Map &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 <script>
 (() => {
@@ -212,7 +215,7 @@
   function fail() {
     if (!busy || failed) return;
     if (window.__ready && !place) return;
-    failed = true; clearInterval(timer); clearTimeout(watchdog);
+    failed = true; clearInterval(timer); clearTimeout(watchdog); load.hush?.();
     try {
       // Finished files stay in the browser's store, so each new start needs less.
       const tries = +sessionStorage.getItem(retryKey) || 0;
@@ -281,7 +284,9 @@
     load.accept();
     button.disabled = true;
     button.textContent = 'Starting…';
-    setTimeout(() => { if (!ready) start.classList.add('waiting'); }, 1000);
+    // The rider is on the bike at once: the words go and the engine starts (main.js). The bar comes only when it takes longer
+    start.classList.add('pressed');
+    setTimeout(() => { if (!ready) { start.classList.remove('pressed'); start.classList.add('waiting'); } }, 1800);
     try { sessionStorage.setItem(pressedKey, '1'); } catch {}
     // Only this tap can unlock sound and full screen on a phone.
     if (!event?.isTrusted) return;

@@ -153,6 +153,7 @@ async function start() {
   if (sky) sky.value = 1.75;
   clearInterval(fill);
   progress(70);
+  window.rideLoad.press.then(() => { if (window.rideLoad.audio) audio.start().then(audio.kick).catch(() => {}); }); window.rideLoad.hush = () => audio.setMaster(0); // Ride was pressed before the street is there: the engine starts now, when nothing big is left to load. ui/index.js takes over
   const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createForks', './landmarks/fork/index.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
     if (f === 'createTraffic') { extras.push([f,await trafficJob]); continue; }
     if (f === 'createStreet') { extras.push([f,await streetJob]); continue; }
@@ -281,7 +282,7 @@ async function start() {
   rig.onShift = () => audio.shift();
   if (!window.rideLoad.finish()) throw Error('Incomplete download'); mark('ready'); if (ctx.startReach) city?.goOn(ride.pos, true); city?.allSigns();
   keep.onStop = () => audio.setMaster(0);
-  started(); ctx.shaders.rest(); const land = () => ctx.terrain.whole(parts(() => 2).run).catch(() => setTimeout(land, 3000)); setTimeout(land, 4000); // the land beyond Saddar, for the page
+  started(); ctx.shaders.rest(); if (fleet) setTimeout(() => fleet.rest(), 700); const land = () => ctx.terrain.whole(parts(() => 2).run).catch(() => setTimeout(land, 3000)); setTimeout(land, 4000); // the land beyond Saddar, for the page
 
   const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await retryImport(() => import('./ride/tester.js'))).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
   let lifeAcc = 0; const idle = { steer: 0, throttle: 0, brake: 0.2 };

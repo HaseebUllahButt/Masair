@@ -27,13 +27,15 @@ async function make(id) {
   const got = await Promise.all(near.filter(n => ids.has(n)).map(async n => { const c = await loadMap('chunks/' + n); net.addChunk(n, c.roads); return c; }));
   const M = 40, x = cx * 256, z = cz * 256; await net.town.need(net.town.within(x - M, z - M, x + 256 + M, z + 256 + M)); // the streets of the town that lie on this piece
   const o = buildChunk(id, net, got, route);
-  for (const g of [o.road, o.hard]) if (g) {
-    // Positions are local. Include a small margin for rounding.
-    const p = g.pos; let x0 = Infinity, y0 = x0, z0 = x0, x1 = -x0, y1 = x1, z1 = x1;
-    for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    const min = [x0, y0, z0], max = [x1, y1, z1];
-    for (let k = 0; k < 3; k++) { min[k] += g.at[k] - .01; max[k] += g.at[k] + .01; }
-    g.box = { min, max };
-  }
+  for (const g of [o.road, o.hard]) if (g) g.box = boxOf(g);
   return o;
+}
+/** on its own, or the browser prepares all of make() for this loop */
+function boxOf({ pos: p, at }) {
+  // Positions are local. Include a small margin for rounding.
+  let x0 = Infinity, y0 = x0, z0 = x0, x1 = -x0, y1 = x1, z1 = x1;
+  for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const min = [x0, y0, z0], max = [x1, y1, z1];
+  for (let k = 0; k < 3; k++) { min[k] += at[k] - .01; max[k] += at[k] + .01; }
+  return { min, max };
 }

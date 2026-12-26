@@ -55,11 +55,13 @@ export class Town {
     }
     const P = S.path = new Path(pts); P.flat = true; P.tag = 'town ' + S.id; S.box = [Math.min(...P.x), Math.max(...P.x), Math.min(...P.z), Math.max(...P.z)];
     for (const e of S.edges) { const n = this.nodes[e[1]], q = P.nearest(n.x, n.z); S.at.push(q.s); n.ends.push({ S, s: q.s }); } S.at.push(P.length); S.b.ends.push({ S, s: P.length });
-    for (let i = 0; i < P.n - 1; i += RUN) { // the search: each square knows the pieces that can matter there
-      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const to = Math.min(P.n - 1, i + RUN); for (let k = i; k <= to; k++) { x0 = Math.min(x0, P.x[k]); x1 = Math.max(x1, P.x[k]); z0 = Math.min(z0, P.z[k]); z1 = Math.max(z1, P.z[k]); }
-      const b = { S, P, i, to, x0, x1, z0, z1 }; for (let u = Math.floor((x0 - REACH) / BOX); u <= Math.floor((x1 + REACH) / BOX); u++) for (let v = Math.floor((z0 - REACH) / BOX); v <= Math.floor((z1 + REACH) / BOX); v++) { const k = key(u, v); let L = this.grid.get(k); if (!L) this.grid.set(k, L = []); L.push(b); }
-    }
+    for (let i = 0; i < P.n - 1; i += RUN) this.file(S, P, i);
     this.version++;
+  }
+  /** the search: each square knows the pieces that can matter there. Kept small and apart from make(): the browser prepares a busy loop together with all that is around it */
+  file(S, P, i) {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const to = Math.min(P.n - 1, i + RUN); for (let k = i; k <= to; k++) { x0 = Math.min(x0, P.x[k]); x1 = Math.max(x1, P.x[k]); z0 = Math.min(z0, P.z[k]); z1 = Math.max(z1, P.z[k]); }
+    const b = { S, P, i, to, x0, x1, z0, z1 }; for (let u = Math.floor((x0 - REACH) / BOX); u <= Math.floor((x1 + REACH) / BOX); u++) for (let v = Math.floor((z0 - REACH) / BOX); v <= Math.floor((z1 + REACH) / BOX); v++) { const k = key(u, v); let L = this.grid.get(k); if (!L) this.grid.set(k, L = []); L.push(b); }
   }
   /** the streets within 30 m of a place: [{ S, s, d, e, lat, y, w }], e = metres outside the asphalt. The list is used again by the next question */
   near(x, z) {

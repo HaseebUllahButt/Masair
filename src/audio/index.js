@@ -12,6 +12,7 @@ export function createAudio() {
   let master = 1;
   let sounding = false;
   let area = 'city';
+  let live = false; // the ride tells the speed of the engine
   let place, asked = false, wait = 0; // what stands round the rider: known once the map files are read
 
   function start() {
@@ -51,6 +52,7 @@ export function createAudio() {
     start,
     // The audio clock controls smoothing, independent of the game's frame time.
     update(state, dt) {
+      live = true;
       for (const key of ['rpm', 'throttle', 'speed', 'gear', 'altitude01']) {
         if (Number.isFinite(state[key])) ride[key] = state[key];
       }
@@ -60,6 +62,14 @@ export function createAudio() {
       if (mix && state.route && !asked) { asked = true; openPlace(state.route).then(f => { place = f; }).catch(error => console.warn('The sound does not know the road:', error.message)); }
       if (place && state.pos && (wait -= dt || 0.02) <= 0) { wait = 0.1; Object.assign(ride, place(state.pos, state.path, state.edges)); ride.shops = Math.max(ride.shops, this.crowd ?? 0); /* people on the road round him: their voices come forward (ride/traffic.js) */ }
       mix?.update(ride);
+    },
+    /** the engine comes to life under the rider before the ride moves: one short turn of the throttle, then idle */
+    kick() {
+      let t = 0; const step = setInterval(() => {
+        if (live) return clearInterval(step);
+        t += 0.05; const open = t < 1 ? Math.sin(Math.PI * t) ** 2 : 0; if (t >= 1) clearInterval(step);
+        ride.rpm = DEFAULT_RIDE.rpm + 1500 * open; ride.throttle = 0.35 * open; mix?.update(ride);
+      }, 50);
     },
     shift() {
       mix?.shift();
