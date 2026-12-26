@@ -22,7 +22,7 @@ export default {
   id: 'ublFowara', at: { x: -857.4, z: -1447.9, heading: 180 }, size: [45.2, 21, 21.8], up: 1,
   signs: { bank: { en: 'UBL', ur: '', bg: '#1f5a86', fg: '#ffffff', c2: '#ffffff', shape: 4 }, pump: { en: 'IQBAL PUMP HOUSE', ur: 'پمپ ہاؤس', bg: '#1f7a78', fg: '#ffffff', c2: '#ffe08a', shape: 4, res: .4375 } },
   near(F) { build(F.sub(0, 0, -2.5), 0); }, middle(F) { build(F.sub(0, 0, -2.5), 1); }, far(F) { build(F.sub(0, 0, -2.5), 2); },
-  solid: [{ box: [-22.2, 22.2, -20.8, -2.4], y1: 21.8 }, { box: [-21.6, 22, -2.5, -.75], y0: 2.3, y1: 5 }], room: [[-22, 22, -2.4, 0]],
+  solid: [{ box: [-22.2, 22.2, -20.8, -2], y1: 21.8 }, { box: [-21.6, 22, -2.5, -.75], y0: 2.3, y1: 5 }], room: [[-22, 22, -2, 0]],
   things: [{ t: 'fruit', u: -18, d: -1.4, turn: 0 }, ...[-9, -8, -7, -1.4, -.3, 6.2, 7.3, 8.4, 16.4, 17.5].map(u => ({ t: 'bike', u, d: -1.2, turn: 80 + roll(u, 1) * 14 }))],
   people: [{ kind: 'man', pose: 'talk', u: -12.4, d: -.6, look: 80 }, { kind: 'chadar', pose: 'talk', u: -11.3, d: -.5, look: -80 }, { kind: 'man', pose: 'stand', u: 2.4, d: -1.4, look: 20 }, { kind: 'woman', pose: 'stand', u: 11.8, d: -1.2, look: 160 }],
   lights: [-16, -6, 1, 9, 18].map(u => ({ u, v: 0, d: -.7, colour: 0xf4f4ea, power: 1, radius: 8 })),
