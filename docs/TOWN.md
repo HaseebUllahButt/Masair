@@ -124,3 +124,28 @@ Tap a map for full size. The full plan labels named streets. The close views als
 The background comes from the existing city claims. Empty space can mean missing outlines.
 The city reserves open approaches to landmarks as well as the walls themselves.
 The builder keeps new houses out of both. It allows an existing street to cross the open approach.
+
+## Maps beside the town
+
+`src/town/packs.js` opens the Islamabad map (`public/map/isb`, [ISB.md](ISB.md)) during the ride. There is one world and one network.
+
+* The switch is `ON` in that file. It is off. `?isb=1` opens the map for a test and `?isb=0` keeps it shut. When off, the game asks for none of these files.
+* The files load when the rider is within 2.6 km of the box round the streets. That is before the city plans its houses at Faizabad.
+  Within 1.4 km no land is built until the map is there.
+* `Town.add(index, name, load)` puts the nodes, edges and streets at the end of the lists. No Pindi number changes.
+  Cells are called `isb:3_-12`. Numbers inside a cell stay as in the file. `town.streetOf(cell, edge)` gives the street.
+  Never write an Islamabad edge number into the code, because a rebuild can change it.
+* A street follows one OSM way on one level. Where the way climbs onto a bridge, a new street begins.
+* `height` and `near` take a level. `follow(x, z, y)` picks the road for somebody who was at height y a moment ago.
+  The rider uses the level of his street. Vehicles and people keep to the road at their own height and do not see those on another level.
+* `isb/land.json` and `isb/land.bin` hold the terrain under these streets, because `height.bin` has real heights only near Murree Road and the lake.
+  Run `python3 -B tools/map/isb/land.py` after a change of the cells.
+* Each worker with a `Town` gets the map by a message. The city worker only learns which plain houses to leave out (`replaceBacks`).
+* `src/town/isb-scenery.js` loads after the map, if it exists. It draws what stands beside the streets.
+
+```sh
+node tools/pack_test.mjs                                   # numbers, joins, rider heights, land
+node tools/town_test.mjs --isb --all --part=joins,ground   # rides over every crossing; --box=x0,z0,x1,z1 --share=1/3
+node tools/town_traffic.mjs --isb --at=way/8891351/200     # vehicles; also "off its level"
+BASE=... node tools/isb_shot.mjs --at=way/432454513/8      # pictures, one page start
+```

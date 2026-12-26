@@ -53,7 +53,7 @@ export class Streets {
     const M = this.main(), h = r.heading, score = (e, a) => Math.max(0, e) * .9 + cross(h, a) + (e > 2.5 ? 2 : 0); let mine = 1e9, best = null, bs = 1e9;
     for (const q of list) { if (Math.abs(q.y - y) > HIGH) continue; const k = score(q.e, T.dir(q)); if (q.S === own) mine = k; else if (k < bs && q.e < 1.2) { bs = k; best = q; } }
     if (own) {
-      if (M && Math.abs(M.y - y) < HIGH) { const k = score(M.e, M.a) + (M.e < 0 ? 0 : .4); if (k < bs) { bs = k; best = M; } if (M.e < -1.2 && T.outside(x, z) > .8) { bs = -1; best = M; } }
+      if (M && Math.abs(M.y - y) < HIGH) { const k = score(M.e, M.a) + (M.e < 0 ? 0 : .4); if (k < bs) { bs = k; best = M; } if (M.e < -1.2 && T.outside(x, z, y) > .8) { bs = -1; best = M; } }
       if (best && bs < mine - .25 && (bs < TAKE || mine > 1.6 || bs < 0)) { if (best === M) { this.home(M); return false; } this.take(best); }
     } else { r.latNow = r.project(x, z, r.p); const e = Math.abs(r.latNow) - r.p.w / 2, k = score(e, r.p.a); if (!best || !(bs < k - .25 && (bs < TAKE || e > 1.2)) || e < -2.5) return false; this.take(best); }
     r.latNow = r.project(x, z, r.p); return true;

@@ -192,7 +192,9 @@ export class Town {
   /** the island within d metres of a place, or null */
   island(x, z, d) { for (const o of this.islands) if ((o.x - x) ** 2 + (o.z - z) ** 2 < d * d) return o; return null; }
   /** metres outside the asphalt of the nearest street (below 0: on it), 99 when none is near */
-  outside(x, z) { let e = 99; for (const q of this.near(x, z)) if (q.e < e) e = q.e; return e; }
+  outside(x, z, y) { let e = 99; for (const q of this.near(x, z)) if (q.e < e && !(Math.abs(q.y - y) > 3)) e = q.e; return e; } // y: only roads at this height, for who is on a bridge or below it
+  /** the surface for somebody who was at height y a moment ago: on a bridge it stays the bridge, below it the road below */
+  follow(x, z, y) { if (!this.layered || y === undefined) return this.height(x, z); let b = null, m = 1e9; for (const q of this.near(x, z)) { const k = Math.abs(q.y - y) + Math.max(0, q.e) * .5; if (k < m) { m = k; b = q; } } return this.height(x, z, b?.S.level); }
   /** where an edge of the map starts on its street, and how long it is */
   along(e) { const S = this.by[e], i = S.edges.findIndex(o => o[0] === e); return S.at[i]; }
   length(e) { const S = this.by[e], i = S.edges.findIndex(o => o[0] === e); return S.at[i + 1] - S.at[i]; }
