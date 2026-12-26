@@ -307,7 +307,7 @@ The new models use no pictures or extra light sources.
 
 ## Crowded streets, 26 December 2026
 
-The shapes are in `VEHICLES`. RIDE selects the streets and the shares separately.
+The shapes are in `VEHICLES`. The side streets use their own mix in `src/town/traffic-kinds.js`.
 None of the ten new names is in the first eight kinds that the game waits for.
 Delivery keeps its existing name, box, straps and rear lamp.
 
@@ -336,6 +336,25 @@ I allowed extra room for its rails and load. The [Evee speed](https://evee.pk/pr
 I added small front lamps and red markers to the carts for visibility in the game.
 The leg movement follows wheel travel and stops when the cart stops.
 The still pose supplies the collision shape. It does not change during each step.
+
+### Town traffic estimates
+
+These weights are estimates for local streets. The registration figures above support a large share of small bikes.
+The photos show passengers and loads but give no count by load.
+The street mix gives 31.2 parts to the CD 70, 4 to family bikes, 2 to loaded bikes and 2 to scooters.
+The Ravi and HiAce each split their weight equally between two versions. Two in three Qingqis carry passengers.
+Handcarts get 2 parts, donkey carts and small trucks 1 each, water trucks 0.5 and Islamabad feeder buses 2.
+A car takes one place in the same total as before. Road width, route and loaded models affect the actual shares.
+The ten new kinds and the feeder bus have zero weight on the main road and lake road.
+
+A handcart needs at least 5 m of road. The donkey cart, goods truck and tanker need more than 5 m.
+Carts travel at walking speed. On wide streets, a full Qingqi stops at the left kerb more often than a loaded Ravi.
+The feeder needs an Islamabad street at least 6.5 m wide. It stops on the left, clear of crossings.
+After a stop it runs 180 to 300 m before looking for another place to stop.
+Run `node tools/traffic/town-kinds.mjs` to check both street maps separately.
+
+Raja Bazaar stays open to the rider and people on foot. Drivers turn back before the walking zone.
+Run `node tools/walk_zone.mjs` on the Raja map. With `--plant`, it must fail on a short crossing.
 
 Run `node tools/traffic/crowd-check.mjs` to check sizes, lamps, legs and the shared draw groups.
 Run `node tools/traffic/crowd.mjs --cold` with the dev server and private references to compare day and night.
