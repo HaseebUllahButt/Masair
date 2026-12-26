@@ -4,7 +4,7 @@
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM } from './net.js';
 export const KERB = .15; // height of the pavement
-const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.66, .64, .61];
+const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
 const byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 /** points in the form of core/ground/build.js: road = 4 numbers of place and 4 of kind, else 2 and 4 and the layers */

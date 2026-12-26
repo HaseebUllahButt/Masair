@@ -1,6 +1,7 @@
 // The one material that draws the whole city: a stack of wall textures, the sign sheet, baked shade, soft glow.
 import { forPieces, withPieces } from '../core/pool.js';
 import { oneWay } from '../core/share.js';
+import { BEND } from './people.js';
 import * as THREE from 'three';
 import { picture, stack, coming } from '../core/pictures.js';
 import { signSheets } from './sheets.js';
@@ -26,16 +27,12 @@ export function wallPictures({ quality, renderer: R }, soon = false) {
   const level = quality?.level ?? 2, dir = folder(level), size = [256, 320, 384, 512][level]; // 384 keeps the city under 200 MB on high
   const all = early ?? [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'boards', R)].map(coming); early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
 }
-/** Houses, trees and birds share one shader (core/share.js). x: may have signs, y: smooth parts mirror the sky, z: it flaps its wings */
-const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], birds: [0, 1, 1, 0] };
+/** Houses, trees, birds and people share one shader (core/share.js). x: may have signs, y: smooth parts mirror the sky, z: it flaps its wings, w: its joints bend (life.js) */
+const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], birds: [0, 1, 1, 0], people: [0, 1, 0, 1] };
 function family(p) { oneWay(p); p.opaque = true; p.vertexColors = p.vertexAlphas = p.doubleSided = p.flipSided = false; p.customProgramCacheKey = 'pindi-city'; }
 /** another material with the shader of the houses */
 export function cityLike(mat, kind, name) {
   const m = mat.clone(); m.name = name; m.userData = mat.userData; m.tiny = mat.tiny; m.tune = family; const uKind = { value: new THREE.Vector4(...KIND[kind]) }; m.onBeforeCompile = s => { mat.onBeforeCompile(s); s.uniforms.uKind = uKind; }; m.customProgramCacheKey = mat.customProgramCacheKey; return m;
-}
-/** people have their own shader, because their joints bend. No signs and no windows: said in the text, the driver makes it in two thirds of the time */
-export function noSigns(s) {
-  for (const [a, b] of [['bool sign_ = uKind.x > 0.5 && vB.y > 0.5;', 'const bool sign_ = false;'], ['if ( lamps > 0.0 && vB.z > 0.0 )', 'if ( false )'], ['#define TINY_ROUND_IF vB.y < -0.5', '#define TINY_ROUND_IF true']]) { if (!s.fragmentShader.includes(a)) throw new Error('the shader of the houses changed: ' + a); s.fragmentShader = s.fragmentShader.replace(a, b); }
 }
 export async function cityMaterial(ctx) {
   const level = ctx.quality?.level ?? 2, low = level === 0, dir = folder(level), R = ctx.renderer;
@@ -45,19 +42,25 @@ export async function cityMaterial(ctx) {
   forPieces(m).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, u); s.uniforms.uKind = uKind;
     // vA = [texture place, shade, own light]   vB = [layer or number of the sign, 0 wall 1 sign 2 painted advert, light at night, kind of that light]
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 tint; attribute vec4 aux; attribute vec2 wuv; uniform vec4 uKind; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; uniform float uTime, uLit, uLamps;`)
+    s.vertexShader = (s.all ? '#define NOTES gl_InstanceID\n' : '') + s.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec4 tint; attribute vec4 aux; attribute vec2 wuv; uniform vec4 uKind; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; uniform float uTime, uLit, uLamps;` + (s.all ? BEND : ''))
+      .replace('#include <beginnormal_vertex>', s.all ? 'vec3 objectNormal = normal, bent = position; if ( uKind.w > 0.5 ) bend( bent, objectNormal, aux.w, aux.z / 255.0, uTime );' : '#include <beginnormal_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef MANY_WAYS
       if ( uKind.z > 0.5 ) { transformed.y += wuv.x * ( 0.5 + 0.5 * sin( uTime * manyC.x + manyC.y ) ); manyC = vec3( 1.0 ); } // a bird: how far this corner goes up, and in place of a colour how fast it flaps and since when
       #endif
-      vec3 own = tint.rgb; vec4 key = aux; vTint = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 );
+      vec3 own = tint.rgb; vec4 key = aux;
+      #ifdef MANY_WAYS
+      if ( uKind.w > 0.5 ) { transformed = bent; own = wear( aux.y, own ); key = vec4( aux.x, 0.0, 0.0, 0.0 ); }
+      #endif
+      vTint = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 );
       #ifdef MANY_WAYS
       vTint *= manyC;
       #endif
       vA = vec4( uKind.z > 0.5 ? vec2( 0.0 ) : wuv, tint.a, 0.0 ); float sg = step( 0.5, key.y ), pale = mod( floor( key.y * 0.5 ), 2.0 ), pic = mod( floor( key.y * 0.25 ), 2.0 ); vB = vec4( key.x + 256.0 * floor( key.y * 0.125 ), sg + pic, 0.0, 0.0 ); // Frame.picture packs these
       if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; }
       else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( pale > 0.5 ? 2.2 : 4.4, pale > 0.5 ? 1.5 : sg > 0.5 ? 5.2 : 7.0, uLamps ) + ( pale > 0.5 ? 0.10 : sg * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
+      if ( uKind.w > 0.5 ) vB.y = -1.0;
       ${SWAY}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       #define TINY_ROUND_IF vB.y < -0.5 // people, see life.js

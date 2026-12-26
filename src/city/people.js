@@ -70,9 +70,9 @@ export function clothes(kind, r, q) { const k = KINDS[kind]; let main, second, l
 /** somebody behind the counter of a shop: never moves, so it may be part of the shop's own mesh */
 export function keeper(F, u, v, d, R) { const kind = R.of([0, 0, 1, 2, 3]), c = clothes(kind, R(), R()), g = body(kind, true, [c[3], c[0], c[1], c[2], c[4], 0x3a2a20, 0xf2efe6, 0xb9bcbe]), M = F.m, n = g.pos.length / 3, at = M.n; for (let i = 0; i < n; i++) { const p = F.at(u + g.pos[i * 3], v + g.pos[i * 3 + 1], d + g.pos[i * 3 + 2]), nx = g.nor[i * 4] / 127, nz = g.nor[i * 4 + 2] / 127, q = i * 4, col = g.col[q] << 16 | g.col[q + 1] << 8 | g.col[q + 2]; M.v(...p, F.rx * nx + F.nx * nz, g.nor[q + 1] / 127, F.rz * nx + F.nz * nz, 0, 0, col, g.col[q + 3] / 255 * .9, L.PLASTER, 0, 14); } for (let i = 0; i < g.idx.length; i += 3) M.tri(at + g.idx[i], at + g.idx[i + 1], at + g.idx[i + 2]); }
 
-/** the bending, in the graphics card's language. gait = [pose plus a third of the turn of the head, phase, pace, seat height, or length of step while walking] */
+/** the bending, in the graphics card's language. note0 = gait = [pose plus a third of the turn of the head, phase, pace, seat height, or length of step while walking] */
 export const BEND = /* glsl */`
-  attribute vec4 gait; attribute vec3 wearA, wearB, wearC, wearD, wearE;
+  #define gait note0
   void turnX( inout vec3 p, inout vec3 n, float y, float z, float a ) { float c = cos( a ), s = sin( a ); vec2 q = vec2( p.y - y, p.z - z ); p.y = y + q.x * c - q.y * s; p.z = z + q.x * s + q.y * c; n.yz = vec2( n.y * c - n.z * s, n.y * s + n.z * c ); }
   void turnZ( inout vec3 p, inout vec3 n, float x, float y, float a ) { float c = cos( a ), s = sin( a ); vec2 q = vec2( p.x - x, p.y - y ); p.x = x + q.x * c - q.y * s; p.y = y + q.x * s + q.y * c; n.xy = vec2( n.x * c - n.y * s, n.x * s + n.y * c ); }
   void turnY( inout vec3 p, inout vec3 n, float a ) { float c = cos( a ), s = sin( a ); p.xz = vec2( p.x * c + p.z * s, - p.x * s + p.z * c ); n.xz = vec2( n.x * c + n.z * s, - n.x * s + n.z * c ); }
@@ -102,4 +102,5 @@ export const BEND = /* glsl */`
     if ( part < 0.5 || part > 4.5 && part < 9.5 || part > 10.5 ) turnX( p, n, 0.92, 0.0, lean );
     p.y += drop;
   }
-  vec3 wear( float slot, vec3 own ) { return slot < 0.5 ? wearD : slot < 1.5 ? wearA : slot < 2.5 ? wearB : slot < 3.5 ? wearC : slot < 4.5 ? wearE : slot < 5.5 ? vec3( 0.23, 0.16, 0.12 ) : slot < 6.5 ? vec3( 0.95, 0.93, 0.88 ) : vec3( 0.72, 0.73, 0.75 ); }`;
+  vec3 wear( float slot, vec3 own ) { float c = slot < 0.5 ? note1.w : slot < 1.5 ? note1.x : slot < 2.5 ? note1.y : slot < 3.5 ? note1.z : note2.x; // 0xrrggbb
+    return slot < 4.5 ? vec3( floor( c / 65536.0 ), mod( floor( c / 256.0 ), 256.0 ), mod( c, 256.0 ) ) / 255.0 : slot < 5.5 ? vec3( 0.23, 0.16, 0.12 ) : slot < 6.5 ? vec3( 0.95, 0.93, 0.88 ) : vec3( 0.72, 0.73, 0.75 ); }`;

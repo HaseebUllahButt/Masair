@@ -16,12 +16,13 @@ export const finOf = (rough, metal, glow, coat) => [Math.round(rough * 4095) + 4
 /** two bones and how much of the first, for the first two places of the list uv */
 export const boneOf = (a, b, much) => [a + 64 * b, much];
 
-const HEAD = `#define MORE_WAYS
+const HEAD = `#define BONES
+#define NOTES gl_DrawID
 #ifndef GL_ANGLE_multi_draw
 uniform int _gl_DrawID;
 #define gl_DrawID _gl_DrawID
 #endif
-vec4 note0, note1, note2; uniform vec4 uWay; uniform float roughness, metalness, lamps; varying vec4 vFin;
+uniform vec4 uWay; uniform float roughness, metalness, lamps; varying vec4 vFin;
 bool wheel() { return uWay.x > 1.5 && uv.x > 4.5 && uv.x < 5.5; }
 vec2 rolled( vec2 q ) { float c = cos( note0.x ), s = sin( note0.x ); return vec2( c * q.x - s * q.y, s * q.x + c * q.y ); }
 `;

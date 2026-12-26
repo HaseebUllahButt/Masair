@@ -18,7 +18,7 @@ import { eyes } from './landmarks/underpass/eyes.js';
 import { Ride, autopilot } from './ride/ride.js';
 import { RideRig } from './ride/camera.js';
 import { createHud } from './ride/hud.js';
-import { buildBike } from './ride/bike.js';
+import { buildBike, bikeParts } from './ride/bike.js';
 import { createUi } from './ui/index.js';
 import { Room } from './core/room.js';
 import { sendShapes } from './core/shapes-first.js';
@@ -39,7 +39,7 @@ async function start() {
   const mark = name => performance.mark('ride-'+name);
   // Workers and downloads first: they go on while the page makes the picture ready
   const fleet = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))), cars = fleet && (test ? Promise.all([fleet.first, fleet.rest]).then(([a, b]) => a && b && [...a, ...b]) : fleet.first).then(list => { mark('cars'); return list; });
-  const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()], desk = q.has('bare') ? null : new Desk();
+  const bikeJob = bikeParts(), modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()], desk = q.has('bare') ? null : new Desk();
   for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
   // The size of the picture: the best sharpness that this screen and this computer allow, and how much of it the last ride kept
   const sharp = quality => test && !q.has('auto') && !q.has('bench') ? 1 : Math.max(+(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9), test ? 0 : quality.minScale);
@@ -89,7 +89,6 @@ async function start() {
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
   ctx.models = modelsMod?.MODELS ?? null;
   const cityJob = cityMod?.createCity?.(ctx).catch(e => { window.rideLoad.fail(); console.error('city', e.stack ?? e); });
-  const bike = buildBike(ctx); scene.add(bike.root); bike.root.traverse(o => { if (o.isSkinnedMesh) ownDepth(o); });
   const ix = await index, S = ix.chunkSize;
   const first = ix.chunks.map(id => {
     const [i,j] = id.split('_').map(Number);
@@ -102,6 +101,7 @@ async function start() {
   }));
   ctx.terrain = await terrain;
   progress(45);
+  const bike = buildBike(ctx, await bikeJob); scene.add(bike.root); bike.root.traverse(o => { if (o.isSkinnedMesh) ownDepth(o); });
   const rig = new RideRig({ ride, bike, camera, mode: q.get('cam') ?? 'fp', still: q.has('shot') });
   bike.setMode?.(rig.mode);
 
@@ -262,6 +262,7 @@ async function start() {
   // what the first picture would have to do besides, while the last shaders are made
   if (!test) { if (ride.crash && !ride.crash.rig) { await turn(); ride.crash.attach(rig); } await sendShapes(renderer, scene, camera); }
   for (const t of await painted()) { renderer.initTexture(t); await turn(); }
+  if (!test && ride.crash) { let wait = true; shaders.finally(() => { wait = false; }).catch(() => {}); while (wait && ride.crash.world.plan) { ride.crash.world.work(); await turn(); } } // the rest of it comes after Ride
   await shaders; clearInterval(count);
   progress(94);
   if (!test) await picture();
