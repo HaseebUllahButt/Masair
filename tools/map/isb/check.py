@@ -79,16 +79,22 @@ def check_forks(edges,lines,levels,errors):
             if sum((x-u)*(y-u) for x,u,y in zip(a.coords[1][:2],a.coords[0][:2],b.coords[1][:2]))<=0:
                 continue
             width = (edges[i][6]+edges[j][6])/2
+            if {edges[i][3],edges[j][3]}=={'Jinnah Avenue','Jinnah Avenue Bridge'}:
+                approach,slip = (a,b) if edges[i][3].endswith('Bridge') else (b,a)
+                flyover.add(node)
+                # Check the full approach plus 4 m beyond the last kerb contact.
+                tip = max(s for s in range(math.ceil(slip.length))
+                          if slip.interpolate(s).distance(approach)<=width+max(edges[i][11],edges[j][11]))
+                stop = max(math.ceil(approach.length),tip)+4
+                for s in range(stop+1):
+                    if max(abs(line.interpolate(s).z-64) for line in (slip,approach))>.01:
+                        errors.append(('flyover fork',node,s))
             for s in range(1,math.ceil(min(a.length,b.length))+1):
                 p,q = a.interpolate(s),b.interpolate(s)
                 if min(p.distance(b),q.distance(a))>width:
                     break
                 gap = abs(p.z-q.z)
                 gaps.append(gap)
-                if edges[i][3].startswith('Jinnah Avenue') and edges[j][3].startswith('Jinnah Avenue') and 'Bridge' in edges[i][3]+edges[j][3]:
-                    flyover.add(node)
-                    if gap>.01:
-                        errors.append(('flyover fork',node,s,gap))
                 if gap>.30+1e-6:
                     errors.append(('fork',node,i,j,s,gap))
     assert len(flyover)==4
@@ -236,9 +242,15 @@ def check():
         if key<0:
             deck = EXTENSIONS[k]
             expected_level = layer(deck,ways[deck]['tags'])
-            for source_id in (deck,k):
-                if not any(e[15]==source_id and {a,b}.intersection(e[1:3]) for e in edges):
-                    errors.append(('detached extension',key))
+            # At 7th Avenue a short link connects the deck to two arms.
+            neighbours = {e[15] for e in edges if e[0]!=i and {a,b}.intersection(e[1:3])}
+            if deck==804323416:
+                connected = (-804323422 in neighbours and
+                             (k in neighbours or {deck,-697522945}.issubset(neighbours)))
+            else:
+                connected = {deck,k}.issubset(neighbours)
+            if not connected:
+                errors.append(('detached extension',key))
         if levels.get(i,0)!=expected_level:
             errors.append(('level mismatch',k))
         graph[a].add(b)

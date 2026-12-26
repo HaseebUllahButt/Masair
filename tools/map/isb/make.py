@@ -80,7 +80,8 @@ def profile(k,t,line,join,houses):
         if join:
             width,source = join[3],'mouth'
         speed = t.get('maxspeed','')
-        walk = 0 if cls.startswith('trunk') or cls.endswith('_link') or layer(k,t) else .9
+        # No assumed footpath inside the two south tunnel approaches.
+        walk = 0 if cls.startswith('trunk') or cls.endswith('_link') or layer(k,t) or k in (23657587,386695980) else .9
         return [width,count,one,int(speed) if speed.isdigit() else 60 if cls=='primary' else 40,
                 t.get('surface','asphalt'),walk,walk],source
     return dimensions(line,t,join,houses)
@@ -105,6 +106,14 @@ def paving(cells,index,edges,joins,cuts,profiles,reserved,y,signals):
                 else 'end' if degree[p]==1 else 'plain')
         index['nodes'].append([i,*town.cm(p),y[p],kind,joins[p][0] if p in joins else None])
     road,outer,nodes = defaultdict(list),defaultdict(list),defaultdict(dict)
+    # At the east end of the Jinnah flyover the slip and bridge centres
+    # run only 8 m apart. Leave 25 cm for the wall beside the rising deck.
+    # End the cut before the circle, where the full deck clears the slip.
+    walls = {}
+    for j,(key,_,track) in enumerate(edges):
+        if key in (158493318,1008712784):
+            line = LineString(track if key==1008712784 else track[::-1])
+            walls[key] = substring(line,0,155).buffer(profiles[j][0][0]/2+.25)
     for i,(k,t,pts) in enumerate(edges):
         line = LineString(pts)
         attrs,width_source = profiles[i]
@@ -114,6 +123,10 @@ def paving(cells,index,edges,joins,cuts,profiles,reserved,y,signals):
         soft = town.ridden(line).simplify(.025)
         asphalt = line.buffer(w/2,quad_segs=6).union(soft.buffer(w/2,quad_segs=6))
         paved = asphalt if not walk else line.buffer(w/2+walk,quad_segs=6).union(soft.buffer(w/2+walk,quad_segs=6))
+        if k in (158494909,158494589):
+            wall = walls[158493318 if k==158494909 else 1008712784]
+            asphalt = asphalt.difference(wall)
+            paved = paved.difference(wall)
         for p,q in [(pts[0],pts[1]),(pts[-1],pts[-2])]:
             if p in joins:
                 lip = LineString([p,[a+(a-b)*7/math.dist(p,q) for a,b in zip(p,q)]])
