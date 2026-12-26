@@ -25,6 +25,13 @@ const CITY = GREEN_Z;
 const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['north', 7000, 7270, [3.4, 7]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6 };
 const STEP = 34; // metres between poles
+/** the busiest parts of the road, in north metres (round 12). What stands there is a guess after the crowded bazaars of the town: no street picture shows these pavements.
+ *  spots: at the road edge, each some 11 m. line: how full of bikes. wares: before the shops */
+const BAZAAR = [
+  { from: 1880, to: 2290, spots: ['fruitcart', 'umbrella', 'juice', 'rehri', 'tikka', 'umbrella', 'fruitcart'], line: .7, wares: ['cartons', 'chairs', 'water', 'board', 'glasscase', 'rack', 'plants', 'bookpile'] }, // Liaquat Bagh: snacks, papers, travellers
+  { from: 2900, to: 3200, spots: ['umbrella', 'fruitcart', 'rehri', 'degh', 'juice', 'umbrella'], line: .8, wares: ['cartons', 'bundle', 'chairs', 'water', 'heap', 'shoerow', 'rack', 'cone', 'sacks'] }, // Committee Chowk: hotels, coach passengers
+  { from: 3290, to: 3830, spots: ['rehri', 'umbrella', 'fruitcart', 'rehri', 'degh', 'umbrella'], line: .92, wares: ['chairs', 'chairs', 'cartons', 'bundle', 'pots', 'water', 'tyres', 'sacks', 'heap', 'cone'] }, // Waris Khan: bikes, chairs, tools
+];
 
 const TRADES = new Set(['auto', 'jewel', 'home', 'phone', 'cloth', 'food']); // trades that keep together in Pindi
 /** gives every real shop of shops.json a front: the nearest one with room. A plaza gets the name on top of the whole
@@ -248,6 +255,20 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     else if (r < .56) for (let i = 0, n = R.of([3, 4, 5]); i < n; i++) { const p = spot(s + i * .8, 3.1); put('bike', p.x, p.z, p.rx, p.rz, id + 'b' + i); }
     else if (r < .66) at(R.of(['dustbin', 'bricks', 'drum', 'plants', 'bricks', 'plants']), 2.7); else if (r < .7) at('cat', 2.4, R() * 6);
     else if (r < .84) { const p = spot(s, R.in(2.7, Math.min(5, w - 1.8))); group(p.x, p.z, R.of([2, 2, 3]), R, id); } else { const p = spot(s, 2.35); person(R.of(WHO[q.zone]), p.x, p.z, Math.atan2(-q.rz, q.rx) + R.in(-.8, .8), R.of([0, 0, 6]), id); }
+  }
+  // ---- the busiest parts once more: whatever room is left fills up, as in the bazaars. Walkers keep their strip, and about 1 m stays open every 13 m
+  for (const { Q, spot, tag, free, on } of sides) {
+    // every choice hangs on the place alone, never on where the plan begins: a quick start must place the same things
+    const memo = new Map(), zone_ = s => { const k = Math.floor(s / 10); if (!memo.has(k)) { const q = spot(Math.min(Q.length - 1, k * 10 + 5), 3), n = q.z < CITY ? 0 : route.north.nearest(q.x, q.z).s; memo.set(k, BAZAAR.find(b => n > b.from && n < b.to) ?? null); } return memo.get(k); }, open_ = s => s % 13 < 1.1;
+    const at = (t, s, o, turn, id) => { const p = spot(s, o), c = Math.cos(turn), n = Math.sin(turn); return put(t, p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, id); };
+    const deep = s => { const p = Q.at(s, {}); for (let o = 1.8; o < 16; o += .15) { const k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k; if (claims.at(x, z, c => /^(plot|landmark)/.test(c.tag)) || (net.near(x, z)?.e ?? 9) < .3) return o; } return 16; }; // metres from the kerb to the wall, to the centimetre where it matters: many of these pavements are only 2.5 to 4 m deep
+    const run = (name, step, f) => { for (let s = 8; s < Q.length - 8; s += step) { if (!on(s) || open_(s)) continue; const B = zone_(s); if (!B || !spot(s, 3).flat) continue; const w = deep(s); if (w > 2.35) f(s, w, B, dice(tag + name + Math.round(s * 10)), tag + name + Math.round(s * 10)); } };
+    const behind_ = (it, t, s, o, id) => { const q = spot(s, o + (t === 'umbrella' ? .7 : .95)); person(dice(id + 'seller').of(MEN), q.x, q.z, Math.atan2(-q.rz, q.rx) + Math.PI, POSE.serve, id + 'v', { with: t + it.seed }); };
+    run('bz', 8.5, (s, w, B, R, id) => { const t = w > 4.2 ? R.of(B.spots) : w > 3.1 ? R.of(['rehri', 'fruitcart', 'rehri']) : null; if (!t) return; for (const [ds, o] of w > 4.2 ? [[0, 3], [2, 3], [-2, 3.2], [4, 3], [0, 4.4]] : [[0, 2.5], [1.5, 2.5], [-1.5, 2.5], [3, 2.5]]) { if (o > w - .6) continue; const it = at(t, s + ds, o, Math.PI, id); if (!it) continue; if (/juice|tikka/.test(t)) vendor(it, R); else behind_(it, t, s + ds, o, id); break; } });
+    run('bl', .78, (s, w, B, R, id) => { const G = dice(tag + 'rowof' + Math.floor(s / 7.8)), lean = G.is(B.line) ? G.of([0, .32, -.32, .45, .14]) : null; if (lean === null) return; const turn = lean + R.in(-.07, .07) + (R.is(.1) ? Math.PI : 0);
+      if (w < 4) { if (Math.round((s - 8) / .78) % 3 === 0) at('bike', s, 2.27, Math.PI / 2 + R.in(-.03, .03) + (R.is(.4) ? Math.PI : 0), id); return; } /* along the road */ if (!at('bike', s, 2.95, turn, id) && w > 6.4 || w > 8.5 && R.is(.7)) at('bike', s, 5.2, turn, id + 'b'); });
+    run('bw', 1.25, (s, w, B, R, id) => { if (R.is(.85)) for (const o of [.42, .62, .85, 1.2]) if (w - o > 2.05 && at(R.of(B.wares), s, w - o, Math.PI + R.in(-.06, .06), id)) break; if (w > 6.5 && R.is(.6)) at(R.of(B.wares), s + .4, R.in(4.3, w - 2.2), Math.PI + R.in(-.3, .3), id + 'm'); });
+    run('bp', 1.3, (s, w, B, R, id) => { for (const o of [R.in(2.15, Math.max(2.2, Math.min(7, w - .4))), R.in(2.15, Math.max(2.2, Math.min(9, w - .4)))]) { const q = spot(s, o); if (w > 3.4 && R.is(.7)) group(q.x, q.z, R.of([2, 2, 3]), R, id + o.toFixed(1)); else person(R.of(WHO.old), q.x, q.z, Math.atan2(-q.rz, q.rx) + (R.is(.6) ? 0 : Math.PI) + R.in(-.6, .6), R.of([0, 0, 6]), id + o.toFixed(1)); } });
   }
   // ---- floor in front of the shops and the lane behind the strip
   for (const { p, e } of fronts) if (p.shopish && e.room > 1) { const m = [e.a[0] + e.rx * e.len / 2, e.a[1] + e.rz * e.len / 2]; let to=Math.min(e.room-.1,9.5);
