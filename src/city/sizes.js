@@ -1,9 +1,9 @@
 // Sizes that the plan (layout.js), the drawing and the page share. The plan's own code loads only when something is planned.
-export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem', 'banyan'];
+export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok', 'bougainvillea', 'neem', 'banyan', 'pine'];
 // at size 1: trunk radius, crown radius, height where the crown starts, full height
 // Envelope of all vertices at both detail levels. Include the shortest vertical
 // scale (0.92) and circumscribe the crown with an octagon.
-export const TREE = [[.55,3.86,2.90,8.6],[.55,3.60,1.88,5.6],[.55,3.19,2.04,13],[.55,1.33,.38,9.6],[.55,1.71,.15,2.72],[.55,4.27,2.68,7.6],[.95,6.79,-.05,10]];
+export const TREE = [[.55,3.86,2.90,8.6],[.55,3.60,1.88,5.6],[.55,3.19,2.04,13],[.55,1.33,.38,9.6],[.55,1.71,.15,2.72],[.55,4.27,2.68,7.6],[.95,6.79,-.05,10],[.38,2.65,1.8,10]];
 /** the vehicles that stand still: parked.js draws them with the models of the traffic */
 export const PARKED = ['car', 'van', 'rickshaw', 'coach'];
 /** footprint of every loose thing in its own frame: u from, to, d from, to, height */
