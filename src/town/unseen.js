@@ -19,7 +19,7 @@ export class Unseen {
   /** hides(x, z): is this block hidden from the rider? null: all is shown */
   mark(hides) {
     if (!hides && !this.any) return; this.any = !!hides; this.count = 0;
-    const one = o => { if (!o.isMesh) return; let out = false; if (hides) { const q = under(o); if (q) { out = true; for (let x = Math.floor(q[0] / BLOCK); out && x <= Math.floor(q[1] / BLOCK); x++) for (let z = Math.floor(q[2] / BLOCK); z <= Math.floor(q[3] / BLOCK); z++) if (!hides((x + .5) * BLOCK, (z + .5) * BLOCK)) { out = false; break; } } } o.unseen = out; if (out) this.count++; };
-    for (const g of this.scene.children) if (GROUPS.has(g.name)) g.traverse(one); for (const o of this.city.children) if (o.userData.kind === 'wires' || o.userData.kind === 'far') one(o);
+    const see = (o, asks) => { if (!o.isMesh) return; let out = false; if (asks) { const q = under(o); if (q) { out = true; for (let x = Math.floor(q[0] / BLOCK); out && x <= Math.floor(q[1] / BLOCK); x++) for (let z = Math.floor(q[2] / BLOCK); z <= Math.floor(q[3] / BLOCK); z++) if (!asks((x + .5) * BLOCK, (z + .5) * BLOCK)) { out = false; break; } } } o.unseen = out; if (out) this.count++; };
+    const one = o => see(o, hides), flat = o => see(o, hides && hides.flat); for (const g of this.scene.children) if (GROUPS.has(g.name)) g.traverse(g.name === 'metro' ? one : flat); for (const o of this.city.children) if (o.userData.kind === 'wires' || o.userData.kind === 'far') one(o);
   }
 }

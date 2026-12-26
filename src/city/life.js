@@ -9,7 +9,7 @@ import { blocked, walkOn, stepAside, BODY } from './clear.js';
 import { body, clothes, KINDS, SIZE_OF, STEP } from './people.js';
 import { flyer } from './props.js';
 
-const BIRDS = [8, 14, 18, 26], CLOSE = [18, 26, 32, 48], SEEN = [70, 100, 135, 180], TINY = 24,  FAR_KIND = [0, 0, 0, 0, 1, 1, 2, 1], FAR_BODY = [0, 4, 6];
+const BIRDS = [8, 14, 18, 26], CLOSE = [18, 26, 32, 48], SEEN = [70, 100, 135, 180], TINY = 18, FAR_KIND = [0, 0, 0, 0, 1, 1, 2, 1], FAR_BODY = [0, 4, 6];
 const LANES = [.78, 1.42], TURN = (LANES[1] - LANES[0]) / 2;
 export async function createLife(ctx, group, mat, toGeometry, walks) {
   const level = ctx.quality?.level ?? 2, route = ctx.route, layer = ctx.dynamicLayer ?? 0, near = CLOSE[level], seen = SEEN[level], time = mat.userData.uniforms.uTime;

@@ -5,7 +5,7 @@ import { shareMaps } from '../core/maps.js';
 
 export const FIRST_R = 480; // metres round the start that are planned first
 export const SECOND = { on: 1000, r: 900 }; // the plan after it, which also comes with the game: how much further along the road its middle lies, and its metres round it
-export const NEAR = [28, 62, 86, 120], NEXT = 22; // how near a block shows its small parts, for each picture quality, and how much earlier it is asked for
+export const NEAR = [22, 62, 86, 120], NEXT = 22; // how near a block shows its small parts, for each picture quality, and how much earlier it is asked for
 export const SIGNS = 345; // metres round the start where every sign must be there before Ride: the 300 m of the start and the way to its place in front of the bike
 export class Desk {
   constructor() {
