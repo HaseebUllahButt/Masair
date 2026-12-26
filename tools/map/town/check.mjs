@@ -62,7 +62,7 @@ for (const [i,a,b,en,,cls,w,lanes,one,speed,surface,l,r,keys,source] of edges) {
   sources[source]=(sources[source]||0)+1;
   if (!(w>=1.8 && w<=24 && l>=0 && r>=0 && (cls==='walk' ? lanes===0 : lanes>=1) && speed>0 && surface && typeof one==='boolean'))
     errors(label,'bad width or tags');
-  if (!['tag','lanes','mouth','class','gap','arcade'].includes(source)) errors(label,'unknown width source');
+  if (!['tag','lanes','mouth','class','gap','arcade','photo','spacing'].includes(source)) errors(label,'unknown width source');
   if (closed.includes(edges[i][15])) errors(label,'closed street');
   if (walk.includes(edges[i][15]) && (cls!=='walk'||one||l||r||surface!=='paving_stones'))
     errors(label,'walking street restrictions lost');

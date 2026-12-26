@@ -342,11 +342,16 @@ def build(city):
         line = LineString(pts)
         join = next((joins[p][0] for p in (pts[0],pts[-1]) if p in joins),None)
         attrs, source = dimensions(line, t, join, tree)
+        review = raja.WIDTHS.get((key,*cm(pts[0]))) if EXPANDED else None
+        if review and source not in ('mouth','tag'):
+            attrs[0],source = review
+            if 'lanes' not in t:
+                attrs[1] = 2 if attrs[0]>=5.2 else 1
         w, walk = attrs[0], attrs[-1]
         # Retain the game’s fixed front row. Narrow the estimate to fit.
         nearest = reserved.nearest(line)
         room = math.floor((line.distance(reserved.geometries[nearest])-.06)*20)/10
-        if room<w and source in ('class','gap','lanes'):
+        if room<w and source in ('class','gap','lanes','photo','spacing'):
             attrs[0] = w = max(1.8,room)
             source = 'gap'
         if EXPANDED and key in raja.WALK:
@@ -358,6 +363,17 @@ def build(city):
         soft = ridden(line).simplify(.025)
         surface = line.buffer(w/2, quad_segs=6).union(soft.buffer(w/2, quad_segs=6))
         outer = line.buffer(w/2+walk, quad_segs=6).union(soft.buffer(w/2+walk, quad_segs=6))
+        # Bohar narrows west of Urdu Bazar. Carry the kerb inward over
+        # twelve metres so a rider leaving the wide section can centre.
+        if EXPANDED and key==23013722 and cm(pts[0])==[-70103,-171489]:
+            before = index['edges'][-1]
+            assert before[15]==key and before[2]==ids[pts[0]]
+            def taper(extra):
+                a = Point(pts[0]).buffer(before[6]/2+extra,quad_segs=6)
+                b = line.interpolate(12).buffer(w/2+extra,quad_segs=6)
+                return a.union(b).convex_hull
+            surface = surface.union(taper(0))
+            outer = outer.union(taper(walk))
         for p, q in [(pts[0],pts[1]),(pts[-1],pts[-2])]:
             if p in joins:
                 # Carry the angled opening up to the kerb at both corners.

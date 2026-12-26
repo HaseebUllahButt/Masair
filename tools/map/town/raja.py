@@ -21,6 +21,20 @@ NAMES = {236165574:'Raja Bazar',230172022:'Haider Road',230172024:'Haider Road',
          318321583:'Ganj Mandi Road',14184756:'Ganj Mandi Road'}
 
 
+# Width review in docs/EXPANSION.md. Key by OSM way and the start node
+# in centimetres so new sections elsewhere cannot move an estimate.
+WIDTHS = {
+    (318321580,-39379,-150303): (6.0,'photo'),     # Iqbal, College Road approach
+    (236165577,-104945,-157234): (6.0,'spacing'),  # Ganj Mandi, northbound
+    (236165578,-119632,-168653): (6.0,'spacing'),  # Ganj Mandi, southbound
+    (230824100,-88024,-142301): (7.0,'photo'),     # Liaquat, toward Murree
+    (230824103,-1202,-74895): (7.0,'photo'),       # toward Fowara
+    (230824103,-49441,-102549): (7.0,'photo'),
+    (230824102,-457,-76226): (5.0,'spacing'),      # Gordon College
+    (318321577,-27819,-126559): (5.0,'spacing'),
+}
+
+
 def tags(key,t):
     t = t.copy()
     if key in NAMES:
