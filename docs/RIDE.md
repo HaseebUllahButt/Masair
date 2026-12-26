@@ -150,7 +150,7 @@ Two faults could hold the rider for ever.
 - **Kerb.** With the front wheel on the pavement and the bike on the road, the kerb held the wheel from behind. Now each wheel measures from the ground under itself. The helpers take turns: push sideways, walk back, and after 3 s the rider lifts the bike over a low kerb. Walls stay walls.
 - **Nose to nose.** At a crossing a vehicle began to pull out, had no room to steer and stood for ever. Now it rolls back up to 3 m (a bike 1.8 m), looks over the whole width of the road for a gap and goes round. The row behind it makes room first. It passes the rider at 3 m/s at most, and never between the rider and the kerb.
 
-People who step back from a rolling bike stay on their side of it until it has gone. At the end of a pavement they wait, and the bike stops before them.
+People who step back from a rolling bike stay on their side of it until it has gone. At the end of a pavement they wait, and the bike stops before them. Within 1.15 m of the bike nobody takes a step that brings them closer, and their path takes the exact place of the bike (it was rounded to 2 m).
 
 Tests:
 - `tools/kerb_test.mjs --part=1/2`: starts at every kerb of the town, numbers only.
