@@ -1,11 +1,12 @@
 import { stone, steel, sides, ivory, bulb } from './stone.js';
+import { board, offices, shop } from './streetParts.js';
 import { tinted, officePane, warm, cool, lobby } from './windows.js';
 
 const shadow = stone(0x2e444f), cream = stone(0xe0d4bb), warmStone = stone(0xcfac82);
 const fascia = [0x377e91, 0x8d3531, 0x17654b, 0x34548b].map(c => stone(c, .13));
 
 // A continuous pavement reaches the shop doors behind the row of columns.
-function walk(F, w, setback, variant, lod) {
+function walk(F, w, setback, variant, pick, sheet, lod) {
   const count = Math.max(2, Math.min(8, Math.floor(w / 4.2)));
   const bay = (w - .6) / count;
   F.box(-w / 2, w / 2, 0, .16, -setback, 0, cream, 'ub');
@@ -13,7 +14,7 @@ function walk(F, w, setback, variant, lod) {
     const x = bay * (i - count / 2);
     F.box(x - .17, x + .17, .16, 4, -.65, -.24, ivory, 'tu');
     if (i === count) break;
-    F.wall(x, x + bay, .16, 3.65, -setback + .04, i % 3 ? warm : cool, .55, 1);
+    shop(F, sheet, i, pick, x, x + bay, setback, lod);
     F.wall(x + .06, x + bay - .06, 3.18, 4, -.15, fascia[(variant + i) % 4]);
     if (!lod) {
       F.box(x, x + bay, 3.96, 4.1, -setback, -.12, cream, 'tblr');
@@ -56,7 +57,7 @@ function publicFront(F, w, setback, n, lod) {
 
 // The lower walls stop behind the covered walk. Offices have stone floor
 // edges. Newer buildings have vertical fins and an offset service core.
-export function block(F, { kind, w, d, n, random, solid, sides: party }, lod) {
+export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, out }, lod) {
   const civic = kind === 'government', glass = kind === 'glass';
   const setback = civic ? 4.4 : glass ? 1.65 : 2.45;
   const front = civic ? setback : .5, W = w / 2;
@@ -81,6 +82,9 @@ export function block(F, { kind, w, d, n, random, solid, sides: party }, lod) {
       const x = (w - .6) * (i / bays - .5);
       solid(x - .17, x + .17, -.65, -.24, 0, 4);
     }
+  }
+  if (out && !civic) for (const u of (w > 14 ? [-w * .24, w * .24] : [0])) {
+    out.lights.push({ u, v: 0, d: -1, colour: 0xffe0af, power: .46, radius: 5 });
   }
   if (!F) return;
   if (lod === 2) {
@@ -120,6 +124,10 @@ export function block(F, { kind, w, d, n, random, solid, sides: party }, lod) {
     F.box(x - .8, x + .8, 4, h + 1.1, -front, -.04, trim, 'bu');
     F.box(-W * .7, W * .2, h, h + 2, -d * .75, -d * .35, trim, 'u');
     F.wall(-1.5, 1.5, 0, 3.4, .1 - setback, lobby);
+    board(F, sheet, 'office', Math.floor(random() * 601), -1.49, 1.49, 2.6, .69, .24 - setback, 62, lod);
     F.box(-1.9, 1.9, 3.4, 3.62, -setback, -.14, steel, 'b');
-  } else walk(F, w, setback, variant, lod);
+  } else {
+    walk(F, w, setback, variant, Math.floor(random() * 601), sheet, lod);
+    offices(F, sheet, w, n, step, random, lod);
+  }
 }
