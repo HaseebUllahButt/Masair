@@ -375,3 +375,12 @@ Guessed: every wall colour and style, floor counts that the map did not know, wh
 names, all adverts, trees, poles, parked vehicles, people, the service lane and its length. No sign carries a phone number.
 Changed from the map: fronts closer than 3.1 m to the asphalt step back to leave a pavement, and long unnamed blocks are
 cut into plots of 7 to 14 m, each of which may gain or lose a floor when the map did not come from OpenStreetMap.
+
+## The busiest parts of Murree Road (round 12)
+`BAZAAR` in layout.js: Liaquat Bagh (north 1880 to 2290), Committee Chowk (2900 to 3200), Waris Khan (3290 to 3830), both sides.
+- After everything else has its place, the room that is left fills up as in the bazaars of the town: umbrellas and carts at the road edge, bike rows, goods at the wall, groups of people. The walking strip stays free, and 1.1 m stays open every 13 m.
+- Many of these pavements are only 2.4 to 4 m deep. There bikes stand along the road and goods against the wall.
+- Boards that lean over the pavement (`e.lean`, drawn by `leaning()` in building.js), not on a house with a real shop name. Bundles of wire hang in front of awnings and boards.
+- Every choice depends on the place alone, never on where the plan begins. Else a quick start would place other things (windows.mjs).
+- No street picture shows these pavements up close: what stands there is a guess after the town streets.
+- Saddar is left out: it lies in the first plan of a ride, and the phone download is at its limit.
