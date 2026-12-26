@@ -23,15 +23,16 @@ function build(F, lod) {
   if (!lod) for (const u of [-8, -2.6, 2.7, 8]) F.box(u - .14, u + .14, TOP - 1.3, TOP - .7, -.1, .3, DEEP, 'b');
   shops(F, -W + .2, W - .2, .12, 2.9, 4, -4, .2, [0, L.TOOLS, L.PANEL, L.GROCERY, L.ROLLS, 0, L.TOOLS], [0xcfc8b4, 0xe0dccc, 0x5a6a78], { lod, seed: 3 }); F.box(-W, W, 0, .12, -4, 1.2, mat(L.CONCRETE, 0xa89c88), 'bu'); F.board('store', -9.8, 3, 3.9, .3, 40); F.board('bottle', -4.6, 3, 3.9, .3, 40); F.board('homeo', 5.6, 3, 3.9, .3, 40); cloth(F, -5, 2, 3, .2, 1.6, .5, [0x8f8a78, 0xa49c86], lod);
   if (!lod) { hanging(F, -5, 2, 2.75, .9, lod, 3); F.fine(() => { for (const [u, d, v] of [[2.8, 1, 0], [3.5, 1.05, 0], [4.2, .95, 0], [3.1, 1, .95], [3.8, 1, .95], [4.9, 1.2, 0]]) { F.tube(u, d, v, v + .92, .3, .3, 10, BARREL); F.tube(u, d, v + .3, v + .36, .32, .32, 10, BARREL); } for (let i = 0; i < 14; i++) F.tube(-4.8 + i * .5, 1.5, 2.1 + (i % 3) * .12, 2.42 + (i % 3) * .12, .13, .16, 7, WHITE); }); for (const [u, m] of [[-1, GREEN], [.6, WHITE]]) { F.bar([u, TOP + .5, -3], [u + .3, TOP + 3.6, -3], .025, IRON); F.face([[u + .25, TOP + 2.7, -3], [u + 1.3, TOP + 2.4, -3], [u + 1.35, TOP + 3.2, -3], [u + .3, TOP + 3.5, -3]], m); F.face([[u + .3, TOP + 3.5, -3.01], [u + 1.35, TOP + 3.2, -3.01], [u + 1.3, TOP + 2.4, -3.01], [u + .25, TOP + 2.7, -3.01]], m); } }
+  F.paving(-13, 13, 1.2, 11, mat(L.CONCRETE, 0xa39d90), .03);
   // the leaning advert with the ink bottle, on one thick post
   const G = F.sub(8.6, 0, 2.2, -.12); G.box(-.18, .18, 0, 3.2, -.18, .18, IRON, 'u'); G.box(-1.1, 1.1, 0, .6, -.6, .6, CREAM, 'u'); G.face([[-3, 2.7, .2], [3.2, 3.6, .2], [2.9, 6.6, .2], [-3.2, 5, .2]], mat(L.METAL, 0xd6dccb, 25)); G.face([[3.2, 3.6, .12], [-3, 2.7, .12], [-3.2, 5, .12], [2.9, 6.6, .12]], mat(L.METAL, 0x8f938a)); if (!lod) { G.face([[-2.9, 2.85, .22], [.2, 3.3, .22], [.1, 5.6, .22], [-3.05, 4.85, .22]], mat(L.METAL, 0x4f6a58, 25)); G.tube(1.6, .3, 3.75, 4.5, .62, .55, 10, mat(L.METAL, 0x1b1d1f), true); G.face([[1.35, 4.5, .24], [1.85, 4.55, .24], [1.62, 5.9, .24]], mat(L.METAL, 0x26292c)); }
   for (const [p, q, s] of [[[-W, -16.8], [-W, -3], 2], [[W, -3], [W, -16.8], 6]]) { const [S, w] = sideOf(F, p, q); sideWall(S, w, TOP, 3, 0x8a3238, lod, { seed: s }); }
 }
 export default {
-  id: 'lalHaveli', at: { x: -635.4, z: -1712.2, heading: 184.8 }, size: [27.4, 20.4, 18.2], up: 1,
+  id: 'lalHaveli', at: { x: -635.4, z: -1712.2, heading: 184.8 }, size: [28.4, 20.4, 18.6], up: 1,
   signs: { store: { en: 'PLASTIC STORE', ur: 'پلاسٹک سٹور', bg: '#e8e4d4', fg: '#1d2b5a', c2: '#b3261f', shape: 4 }, bottle: { en: '', ur: 'بوتل ہاؤس', bg: '#8fb8c8', fg: '#ffffff', c2: '#ffffff', shape: 4 }, homeo: { en: 'HOMEOPATHIC STORE', ur: 'ہومیو پیتھک سٹور', bg: '#2f6f4a', fg: '#ffffff', c2: '#ffe08a', shape: 4 } },
   near(F) { build(F.sub(0, 0, -3), 0); }, middle(F) { build(F.sub(0, 0, -3), 1); }, far(F) { build(F.sub(0, 0, -3), 2); },
-  solid: [{ box: [-13.7, 13.7, -20.4, -2.6], y1: 18.2 }, { box: [7.4, 9.8, -1.5, -.1], y1: 7 }], room: [[-13, 13, -2.6, 2.4]],
+  solid: [{ box: [-14, 14, -20.4, -2.6], y1: 18.6 }, { box: [7.4, 9.8, -1.5, -.1], y1: 7 }], room: [[-13, 13, -2.6, 8]],
   things: [...[-11, -10, -9].map(u => ({ t: 'bike', u, d: -.4, turn: 78 }))], people: [{ kind: 'man', pose: 'stand', u: -1.6, d: -.9, look: 170 }, { kind: 'chadar', pose: 'talk', u: 1.2, d: -.6, look: 70 }, { kind: 'man', pose: 'talk', u: 2.2, d: -.5, look: -70 }],
   lights: [{ u: -8, v: 0, d: 0, colour: 0xffe6bc, power: 1, radius: 8 }, { u: 0, v: 0, d: 0, colour: 0xf4f8ff, power: 1.1, radius: 9 }, { u: 8, v: 0, d: 0, colour: 0xf4f8ff, power: 1, radius: 8 }],
 };

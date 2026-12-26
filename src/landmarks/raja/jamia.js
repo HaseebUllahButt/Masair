@@ -45,21 +45,23 @@ function build(F, lod) {
   F.fine(() => { for (const u of [-3, -1, 1, 3, 5]) { F.tube(u, .5, 0, .35, .16, .13, 7, STONE); if (u < 5) F.bar([u, .3, .5], [u + 2, .3, .5], .015, mat(L.METAL, 0x5a5148)); } });
 }
 const gateSpot = {
-  id: 'jamiaMasjid', at: { x: -790.6, z: -2015.8, heading: 115.4 }, size: [58, 15.4, 19], up: 1.5,
+  id: 'jamiaMasjid', at: { x: -785.2, z: -2027.1, heading: 115.4 }, size: [58.6, 16, 19], up: 1.5,
   signs: { bless: { en: '', ur: 'الصلوٰۃ والسلام علیک یا رسول اللہ', bg: '#2f7f7a', fg: '#fff3c0', c2: '#ffe24a', shape: 4 }, sahib: { en: '', ur: 'مرکزی جامع مسجد حنفیہ', bg: '#27348c', fg: '#ffffff', c2: '#ffffff', shape: 4 }, rashid: { en: '', ur: 'راشد ٹریڈرز', bg: '#a9c4d4', fg: '#d01f3c', c2: '#d01f3c', shape: 4 }, rashid2: { en: 'SPARE PARTS', ur: 'راشد ٹریڈرز', bg: '#8fb4e0', fg: '#c01f3a', c2: '#15161a', shape: 4 } },
-  near(F) { build(F.sub(0, 0, -.6), 0); }, middle(F) { build(F.sub(0, 0, -.6), 1); }, far(F) { build(F.sub(0, 0, -.6), 2); },
-  solid: [{ box: [5.4, 41.2, -11, -.5], y1: 9 }, { box: [-16.2, -3, -11, -.5], y1: 9.6 }, { box: [-3.6, 5.4, -15.4, -10.6], y1: 19 }], room: [[-16, 41, -1, 1.4], [-3.4, 5.4, -11, 1.6]],
-  people: [{ kind: 'man', pose: 'talk', u: 1.8, d: -5, look: 70 }, { kind: 'man', pose: 'talk', u: 2.8, d: -5.1, look: -70 }, { kind: 'chadar', pose: 'stand', u: 13, d: .4, look: 30 }],
-  lights: [{ u: 1, v: 1, d: -9, colour: 0xf6fbff, power: 1.3, radius: 10 }, { u: 14, v: 0, d: .4, colour: 0xffe2b0, power: .7, radius: 7 }, { u: 28, v: 0, d: .4, colour: 0xf4f8ff, power: .7, radius: 7 }, { u: -9, v: 0, d: .4, colour: 0xffe2b0, power: .7, radius: 7 }],
+  near(F) { build(F.sub(-12.5, 0, -1.3), 0); }, middle(F) { build(F.sub(-12.5, 0, -1.3), 1); }, far(F) { build(F.sub(-12.5, 0, -1.3), 2); },
+  solid: [{ box: [-7.4, 28.8, -11.7, -.9], y1: 9 }, { box: [-29, -15.2, -11.7, -.9], y1: 10.8 }, { box: [-16.2, -6.4, -16, -10], y1: 19 }, { box: [-17.8, -15.4, -1.4, 0], y0: 2.8, y1: 11.4 }, { box: [-7.8, -2.2, -1.4, 0], y0: 2.8, y1: 11.4 }], room: [[-28.5, 28.5, -1.4, 1.4], [-15.9, -7.1, -11.6, 1.6]],
+  people: [{ kind: 'man', pose: 'talk', u: -10.7, d: -5.7, look: 70 }, { kind: 'man', pose: 'talk', u: -9.7, d: -5.8, look: -70 }, { kind: 'chadar', pose: 'stand', u: .5, d: .2, look: 30 }],
+  lights: [{ u: -11.5, v: 1, d: -9.7, colour: 0xf6fbff, power: 1.3, radius: 10 }, { u: 1.5, v: 0, d: -.2, colour: 0xffe2b0, power: .7, radius: 7 }, { u: 15.5, v: 0, d: -.2, colour: 0xf4f8ff, power: .7, radius: 7 }, { u: -21.5, v: 0, d: -.2, colour: 0xffe2b0, power: .7, radius: 7 }],
 };
+/** the same hall from far away */
+function farHall(F) { const W = 33; F.box(-W, W, 0, 9.7, -13.4, -.6, TILE, 'u'); F.wall(-W + 1, W - 1, .3, 6.6, -.55, mat(L.ARCH, 0x6f86a0)); for (const u of [-17, 0, 17]) { F.tube(u, -7.5, 9.7, 11.5, 4.5, 4.5, 6, TILE, false); dome(F, u, -7.5, 11.5, 4.2, 5.4, mat(L.PLASTER, 0xdde0dc), { n: 7, rings: 3, bulge: .18 }); } for (const u of [-W + .8, W - .8]) { F.tube(u, -1.6, 0, 22.7, 1.3, .95, 5, TILE, false); for (const v of [14.4, 19.4]) F.tube(u, -1.6, v, v + .9, 1.8, 1.8, 5, BLUE); F.tube(u, -1.6, 22.7, 24.7, 1.2, .1, 5, TILE, false); } }
 /** the prayer hall behind the court, seen over the rows and through the gate */
-function hall(F, lod) {
-  const n = lod ? 8 : 14, W = 33; F.box(-W, W, 0, 9, -13.4, -.6, TILE, 'u', 1, .85); F.box(-W, W, 9, 9.7, -13.4, -.2, BLUE, 'u'); F.wall(-W, W, 7.6, 8.8, -.56, SKY);
+function hall(G0, lod) { const F = G0.sub(0, 0, -.5);
+  if (lod > 1) return farHall(F); const n = lod ? 8 : 14, W = 33; F.box(-W, W, 0, 9, -13.4, -.6, TILE, 'u', 1, .85); F.box(-W, W, 9, 9.7, -13.4, -.2, BLUE, 'u'); F.wall(-W, W, 7.6, 8.8, -.56, SKY);
   if (lod > 1) { F.wall(-W + 1, W - 1, .3, 6.6, -.55, mat(L.ARCH, 0x6f86a0)); } else for (let i = 0; i < 11; i++) { const u = -W + (i + .5) * W * 2 / 11, G = F.sub(u, 0, -.55), c = curve(2.1, 4.2, 6.6, lod ? 6 : 10); G.face([[-2.1, .3, 0], [2.1, .3, 0], ...c.slice().reverse().map(p => [p[0], p[1], 0])], mat(L.WINDOW, 0x5f7088, lit(i, 3, .6))); rim(G, c, .03, .34, DEEP); G.box(-3, -2.5, 0, 7.6, 0, .25, SKY, 'bu'); G.box(-.05, .05, .3, 6, 0, .06, TILE, 'b'); G.box(-2, 2, 3.9, 4.05, 0, .06, TILE, 'b'); }
   if (lod < 2) for (let i = 0; i < 34; i++) F.box(-W + i * 2 - .3, -W + i * 2 + .3, 9.7, 10.5, -.7, -.3, SKY, 'bu');
   for (const u of [-17, 0, 17]) { round(F, u, -7.5, [[4.4, 9.7], [4.4, 11.2]], n, TILE); F.tube(u, -7.5, 11.2, 11.5, 4.7, 4.7, n, BLUE); dome(F, u, -7.5, 11.5, 4.2, 5.4, mat(L.PLASTER, 0xdde0dc), { n: n + 4, rings: lod ? 3 : 7, bulge: .18 }); F.lathe(u, -7.5, [[.1, 16.6], [.35, 17.1], [.08, 17.5], [.2, 17.8], [.02, 18.6]], 6, GOLD); }
   for (const u of [-W + .8, W - .8]) { round(F, u, -1.6, [[1.3, 0], [1.2, 14], [1, 19.6]], n, TILE); for (const v of [9.6, 14.4, 19.4]) { round(F, u, -1.6, [[1.1, v - .7], [1.8, v]], n, BLUE); F.tube(u, -1.6, v, v + .9, 1.8, 1.8, n, CARVED); } F.tube(u, -1.6, 20.3, 22.4, .85, .85, lod > 1 ? 4 : 8, SKY); F.tube(u, -1.6, 22.4, 22.7, 1.5, 1.5, n, BLUE); dome(F, u, -1.6, 22.7, 1.15, 2, TILE, { n, rings: lod ? 3 : 5, bulge: .15 }); F.lathe(u, -1.6, [[.06, 24.6], [.2, 25], [.02, 25.8]], 5, GOLD); }
   if (lod < 2) for (const u of [-24, -10, 10, 24]) corner(F, u, -1, 9.7, 14.6, 1, 1.3);
 }
-const hallSpot = { id: 'jamiaHall', at: { x: -842.6, z: -2034, heading: 90 }, size: [67, 13.6, 26], up: 1.5, near(F) { hall(F, 1); }, middle(F) { hall(F, 1); }, far(F) { hall(F, 2); }, solid: [{ box: [-33.4, 33.4, -13.5, 0], y1: 26 }], room: [[-30, 30, 0, 34]], lights: [{ u: 0, v: 0, d: 4, colour: 0xf6fbff, power: 1, radius: 14 }] };
+const hallSpot = { id: 'jamiaHall', at: { x: -842.6, z: -2034, heading: 90 }, size: [69, 14.2, 26], up: 1.5, near(F) { hall(F, 1); }, middle(F) { hall(F, 1); }, far(F) { hall(F, 2); }, solid: [{ box: [-34, 34, -14, 0], y1: 26 }], room: [[-30, 30, 0, 34]], lights: [{ u: 0, v: 0, d: 4, colour: 0xf6fbff, power: 1, radius: 14 }] };
 export { gateSpot as default, hallSpot };

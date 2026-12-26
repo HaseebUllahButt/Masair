@@ -19,11 +19,11 @@ function build(F, lod) {
   F.fine(() => { for (let i = 0; i < 16; i++) { const a = (176 - i * 11.4) * Math.PI / 180, r = R + .55 + roll(i, 2) * .5, G = F.sub(Math.cos(a) * r, 0, -9.2 + Math.sin(a) * r, Math.PI / 2 - a), k = i % 4; if (k === 3) continue; if (k === 0) { G.box(-.35, .35, 0, 1.15, -.25, .25, WHITE, 'u'); G.wall(-.28, .28, .3, 1, .26, mat(L.GRILLE, 0xb8c0c4)); } else if (k === 1) { G.tube(0, 0, 0, .04, .26, .26, 10, BLUE); G.tube(0, 0, .04, 1.2, .025, .025, 5, WHITE, false); G.tube(0, 0, 1.2, 1.5, .12, .12, 8, BLUE); G.box(-.3, .3, 1.05, 1.65, .1, .14, WHITE, ''); } else { G.box(-.4, .4, 0, .75, -.3, .3, CART, 'u'); G.box(-.36, .36, .75, 1.05, -.26, .26, mat(L.PANEL, 0xd8c8a0), 'u'); } } });
 }
 export default {
-  id: 'royalCorner', at: { x: -864.8, z: -1431.3, heading: 281.6 }, size: [20.4, 24.4, 13], up: 1,
+  id: 'royalCorner', at: { x: -865.4, z: -1430.2, heading: 281.6 }, size: [22, 27, 13], up: 1,
   signs: { royal: { en: 'ROYAL ELECTRONICS', ur: '', bg: '#202224', fg: '#ffffff', c2: '#ffffff', shape: 4 }, cool: { en: 'AC  FRIDGE  LED', ur: '', bg: '#a81c22', fg: '#ffffff', c2: '#ffffff', shape: 4 }, air: { en: 'FANS & COOLERS', ur: 'پنکھے کولر', bg: '#b3261f', fg: '#ffffff', c2: '#ffe08a', shape: 4 }, urdu: { en: '', ur: 'رائل الیکٹرونکس', bg: '#1d6a42', fg: '#ffffff', c2: '#ffe08a', shape: 4 }, karachi: { en: 'NEW KARACHI ELECTRIC', ur: '', bg: '#1f4f9a', fg: '#ffffff', c2: '#ffd21f', shape: 4 }, light: { en: 'SARHAD LIGHTS', ur: 'سرحد لائٹس', bg: '#202224', fg: '#ffd21f', c2: '#ffffff', shape: 4 }, fan: { en: '', ur: 'واشنگ مشین', bg: '#d8b81f', fg: '#a81c22', c2: '#a81c22', shape: 4 } },
-  near(F) { build(F.sub(0, 0, -.8), 0); }, middle(F) { build(F.sub(0, 0, -.8), 1); }, far(F) { build(F.sub(0, 0, -.8), 2); },
-  solid: [{ box: [-9.8, 9.8, -24.4, -10], y1: 12.6 }, { box: [-8.4, 8.4, -10, -5.4], y1: 12.6 }, { box: [-5.8, 5.8, -5.4, -2], y1: 12.6 }], room: [[-10.2, 10.2, -8, 2.6]],
-  things: [...[-7.8, -6.8, 6.4, 7.3].map(u => ({ t: 'bike', u, d: -1.2, turn: 80 })), ...[-2.6, -1.4, -.2, 1].map(u => ({ t: 'bike', u, d: 1.9, turn: 74 + roll(u, 3) * 12 }))],
-  people: [{ kind: 'man', pose: 'stand', u: 3.4, d: .6, look: 170 }, { kind: 'chadar', pose: 'talk', u: 4.5, d: 1.2, look: -80 }, { kind: 'man', pose: 'talk', u: 3.4, d: 1.9, look: 90 }],
+  near(F) { build(F.sub(0, 0, -1.6), 0); }, middle(F) { build(F.sub(0, 0, -1.6), 1); }, far(F) { build(F.sub(0, 0, -1.6), 2); },
+  solid: [{ box: [-10, 10, -26, -10.8], y1: 13 }, { box: [-8.8, 8.8, -10.8, -6], y1: 12.6 }, { box: [-6.4, 6.4, -6, -2.8], y1: 12.6 }, { box: [-4, 4, -2.8, -1.4], y1: 12.6 }], room: [[-10.6, 10.6, -8.8, 1.8]],
+  things: [...[-7.8, -6.8, 6.4, 7.3].map(u => ({ t: 'bike', u, d: -2, turn: 80 })), ...[-2.6, -1.4, -.2, 1].map(u => ({ t: 'bike', u, d: 1, turn: 74 + roll(u, 3) * 12 }))],
+  people: [{ kind: 'man', pose: 'stand', u: 3.4, d: -.4, look: 170 }, { kind: 'chadar', pose: 'talk', u: 4.5, d: .3, look: -80 }, { kind: 'man', pose: 'talk', u: 3.4, d: .4, look: 90 }],
   lights: [{ u: 0, v: 0, d: 0, colour: 0xf4f8ff, power: 1.2, radius: 10 }, { u: -9, v: 0, d: -8, colour: 0xf4f8ff, power: 1, radius: 9 }, { u: 9, v: 0, d: -8, colour: 0xf4f8ff, power: 1, radius: 9 }],
 };

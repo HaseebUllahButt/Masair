@@ -25,13 +25,13 @@ function restaurant(F, lod) {
 }
 function build(F, lod) {
   glassHouse(F, lod); restaurant(F, lod); F.box(M - .95, M - .05, V + .3, 10.2, .1, 1.9, PURPLE, 'u'); if (lod < 2) { const S = F.sub(M - .05, 0, 1, Math.PI / 2), Q = F.sub(M - .95, 0, 1, -Math.PI / 2); for (const G of [S, Q]) { G.box(-.65, .65, V + 3, V + 4.6, 0, .03, CREAM, 'b'); G.box(-.5, .5, V + 3.4, V + 4.2, .03, .05, FOOD, 'b'); G.box(-.6, .6, V + 5.2, V + 5.6, 0, .03, CREAM, 'b'); G.box(-.6, .6, V + 1.2, V + 1.45, 0, .03, CREAM, 'b'); } for (const v of [V + .5, 9.8]) F.box(M - .6, M - .4, v, v + .1, -.5, .1, FRAME, ''); }
-  const [E, e] = sideOf(F, [B, -.5], [B, -17]); sideWall(E, e, T, 3, 0xb5b0a4, lod, { seed: 3 }); const [W, w] = sideOf(F, [A, -17], [A, -9]); sideWall(W, w, 14.6, 4, 0xb5b0a4, lod, { seed: 7 }); if (lod) return; F.fine(() => { for (const [u, d] of [[3, 2.2], [6, 2.4], [9.4, 2.2], [12.6, 2.4]]) { F.box(u - .2, u + .2, 0, .05, d - .2, d + .2, CONE, 'u'); F.tube(u, d, .05, .7, .15, .03, 8, CONE); } });
+  const [E, e] = sideOf(F, [B, -.5], [B, -17]); sideWall(E, e, T, 3, 0xb5b0a4, lod, { seed: 3 }); const [W, w] = sideOf(F, [A, -17], [A, -9]); sideWall(W, w, 14.6, 4, 0xb5b0a4, lod, { seed: 7 }); if (lod) return; F.fine(() => { for (const [u, d] of [[3, 1.7], [6, 1.9], [9.4, 1.7], [12.6, 1.9]]) { F.box(u - .2, u + .2, 0, .05, d - .2, d + .2, CONE, 'u'); F.tube(u, d, .05, .7, .15, .03, 8, CONE); } });
 }
 export default {
   id: 'savourFoods', at: { x: -241, z: -1172.6, heading: 61.8 }, size: [31, 19.6, 15], up: 1,
   signs: { savour: { en: 'Savour Foods', ur: '', bg: '#0f1014', fg: '#4a50ff', c2: '#4a50ff', shape: 4 }, pulao: { en: '', ur: 'پلاؤ کباب', bg: '#0f1014', fg: '#ff3a40', c2: '#ff3a40', shape: 4 } },
   near(F) { build(F.sub(0, 0, -2.2), 0); }, middle(F) { build(F.sub(0, 0, -2.2), 1); }, far(F) { build(F.sub(0, 0, -2.2), 2); },
-  solid: [{ box: [-15.3, 15.3, -19.4, -2.3], y1: 15 }, { box: [-2, -1, -2.3, -.2], y0: 3.4, y1: 10.4 }], room: [[-15, 15, -2.3, 3]],
+  solid: [{ box: [-15.3, 15.3, -19.4, -2.3], y1: 15 }, { box: [-2, -1, -2.3, -.2], y0: 3.4, y1: 10.4 }, { box: [-1.2, 15.3, -2.4, -1], y0: 3.3, y1: 11 }], room: [[-15, 15, -2.3, 3]],
   things: [...[-1.6, -.6, 13, 14].map(u => ({ t: 'bike', u, d: 1.2, turn: 82 }))], people: [{ kind: 'man', pose: 'stand', u: 5.6, d: -.6, look: 190 }, { kind: 'man', pose: 'talk', u: 9.2, d: -.2, look: 80 }, { kind: 'woman', pose: 'talk', u: 10.2, d: -.3, look: -80 }, { kind: 'chadar', pose: 'stand', u: 1.6, d: .4, look: 20 }],
   lights: [{ u: 2, v: 0, d: -1, colour: 0xffe9c0, power: 1.2, radius: 9 }, { u: 7, v: 0, d: -1, colour: 0xffe9c0, power: 1.3, radius: 9 }, { u: 12, v: 0, d: -1, colour: 0xf4f8ff, power: 1.2, radius: 9 }, { u: -9, v: 0, d: -1, colour: 0xf4f8ff, power: .8, radius: 8 }],
 };
