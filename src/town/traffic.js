@@ -148,7 +148,7 @@ export class Locals {
   }
   /** what the drivers of the big road see of the vehicles in a mouth */
   ghosts(G) {
-    if (!this.cars.length) return; const D = this.D; for (const c of this.cars) for (const o of c.zones) { const road = o.road >= 0 ? o.road : o.from ?? -1; if (road < 0 || !o.held) continue; const w = D.where(road, c.x, c.z, o.N.join.s), a = Math.abs(Math.cos(wrap(c.h - D.roads[road].at(w.s, this.p).a))), q = Math.sqrt(1 - a * a), hl = c.hl * a + c.hw * q, hw = c.hw * a + c.hl * q; if (o.road >= 0 && !(c.lets > 0)) G.push({ road, c, s: o.s - 5, hl: c.hl + 5, lo: -w.w / 2, hi: -w.w / 2 + 2 * c.hw + .7, rear: o.s - c.hl - 10, side: -w.w / 2, v: c.v, flow: true }); if (w.lat + hw < -w.w / 2 || w.lat - hw > w.w / 2) continue; G.push({ road, c, s: w.s, hl, lo: w.lat - hw, hi: w.lat + hw, rear: w.s - hl, side: w.lat - hw, v: c.v * a, flow: true }); }
+    if (!this.cars.length) return; const D = this.D; for (const c of this.cars) for (const o of c.zones) { const road = o.road >= 0 ? o.road : o.from ?? -1; if (road < 0 || !o.held) continue; const w = D.where(road, c.x, c.z, o.N.join.s), a = Math.abs(Math.cos(wrap(c.h - D.roads[road].at(w.s, this.p).a))), q = Math.sqrt(1 - a * a), hl = c.hl * a + c.hw * q, hw = c.hw * a + c.hl * q; if (o.road >= 0 && !(c.lets > 0)) G.push({ road, c, s: o.s - 5, hl: c.hl + 5, lo: -w.w / 2, hi: -w.w / 2 + 2 * c.hw + (c.bike ? .7 : 1.5) /* a car swings wide in the turn */, rear: o.s - c.hl - 10, side: -w.w / 2, v: c.v, flow: true }); if (w.lat + hw < -w.w / 2 || w.lat - hw > w.w / 2) continue; G.push({ road, c, s: w.s, hl, lo: w.lat - hw, hi: w.lat + hw, rear: w.s - hl, side: w.lat - hw, v: c.v * a, flow: true }); }
   }
 
   // ---- crossings ----
