@@ -10,6 +10,7 @@ import { unpackPlan } from './first-plan.js';
 import { retryImport } from '../core/retry-import.js';
 import { loadMap } from '../core/maps.js';
 import { allTrees } from './tree-shapes.js';
+import { BIKE_PAINT } from './props.js';
 import saddar from '../landmarks/saddar/index.js';
 import { PlaceFrame, mat, L } from './placekit.js';
 import { buildRoute } from '../core/route.js';
@@ -79,10 +80,12 @@ async function window_({ x, z, r, first }) {
 async function cell(id, lod) {
   const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, c = w.cells.get(id), mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
   for (const p of c.plots) drawPlot(mesh, p, { ...e, zone: p.zone }, lod); roadside(mesh, c, lod, signs, net); if (c.back?.length) drawSides(mesh, c, lod, { ...e, net, low });
-  return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people), parked: standing(c), verge: new Float32Array(c.verge ?? 0) };
+  return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people), parked: standing(c), bikes: lod ? null : bikesOf(c), verge: new Float32Array(c.verge ?? 0) };
 }
 /** the parked vehicles of a cell: place, way of the nose, sort, and a number that picks model and paint */
 const standing = c => new Float32Array(c.items.filter(i => PARKED.includes(i.t)).flatMap(i => [i.x, i.y, i.z, i.rx, i.rz, PARKED.indexOf(i.t), dice(i.t + i.seed)() * 1e6 | 0]));
+/** the parked bikes of a cell: place, direction, paint (the same as in the far form); + 10 for one behind other things */
+const bikesOf = c => new Float32Array(c.items.filter(i => i.t === 'bike').flatMap(i => [i.x, i.y, i.z, i.rx, i.rz, BIKE_PAINT.indexOf(dice(i.t + i.seed).of(BIKE_PAINT)) + (i.plain ? 10 : 0)]));
 /** one modelled landmark in one of its three forms, on a plain base where the ground falls away */
 export function drawPlace(m, l, lod, signs) {
   const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own); F.land = (x, z) => net.land(x, z);

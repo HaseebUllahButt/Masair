@@ -91,9 +91,11 @@ function pod(F, S, mt, n = 8) {
 }
 /** a curved strip over a wheel, from angle a0 to a1 (0 = towards +u, upwards) */
 function guard(F, r, a0, a1, w, mt, n = 5) { for (let i = 0; i < n; i++) { const p = (k, d) => { const a = a0 + (a1 - a0) * k / n; return F.at(Math.cos(a) * r, Math.sin(a) * r, d); }, q = [p(i, w), p(i, -w), p(i + 1, -w), p(i + 1, w)], t = q.map(() => [0, 0]); F.m.face(q, t, mt.c, 1, mt.l); F.m.face(q.slice().reverse(), t, mt.c, .5, mt.l); } }
+/** red, black and some blue, as they stand in the streets */
+export const BIKE_PAINT = [0xb3202a, 0xb3202a, 0xa31c25, 0x1c1c20, 0x1c1c20, 0x1e4f86];
 /** A parked 70 cc motorbike on its side stand, 1.9 m long, front wheel towards +u. */
 export function bike(F0, u, d, turn, R) {
-  const F = F0.sub(u, 0, d, turn), c = M(R.of([0xb3202a, 0xb3202a, 0xa31c25, 0x1c1c20, 0x1c1c20, 0x1e4f86])), k = M(0x232225), ch = M(0xc4c7c9), al = M(0x8f9294), lamp = M(0xf4f0e0); wheel(F.sub(-.6, .3, -.04), .3, .08, false, 18); wheel(F.sub(.62, .3, -.04), .3, .08, false, 18);
+  const F = F0.sub(u, 0, d, turn), c = M(R.of(BIKE_PAINT)), k = M(0x232225), ch = M(0xc4c7c9), al = M(0x8f9294), lamp = M(0xf4f0e0); wheel(F.sub(-.6, .3, -.04), .3, .08, false, 18); wheel(F.sub(.62, .3, -.04), .3, .08, false, 18);
   guard(F.sub(.62, .3, 0), .345, .15, 2.35, .055, c, 8); guard(F.sub(-.6, .3, 0), .35, .55, 3.0, .06, c, 8); // mudguards follow the wheels
   F.m.fine(() => { for (const e of [-.075, .075]) { F.bar([.62, .3, e], [.42, .92, e * .8], .02, ch); F.bar([-.6, .3, e * 1.25], [-.42, .7, e * 1.5], .024, ch); F.bar([-.6, .3, e], [-.05, .34, e], .02, k); } }); // fork, springs, swing arm
   F.m.fine(() => { F.bar([.4, .82, 0], [-.35, .66, 0], .03, k); F.bar([.4, .8, 0], [.16, .34, 0], .028, k); F.bar([-.08, .66, 0], [-.05, .3, 0], .028, k); });
@@ -138,13 +140,26 @@ export function bush(F, R, lo) {
   for (let j = 0; j < (lo ? 12 : 16); j++) dot(lo ? .075 : .055, flower, .03);
   if (!lo) F.m.fine(() => { for (let j = 0; j < 26; j++) dot(R.in(.03, .05), flower, .035); for (let j = 0; j < 9; j++) { const u = -1.2 + j * .3 + R.in(-.08, .08); leafy(F, u, top * .8, R.in(-.18, .18), .13, R, 0x7fa653); } });
 }
+/** an open wheel from few faces: tyre with rim, and spokes as flat strips seen from both sides */
+function hoop(F, u, n, spokes, tread) {
+  const o = [0, 0], T = [o, o, o, o], at = (t, r, d) => F.at(u + Math.cos(t) * r, .3 + Math.sin(t) * r, d), both = (q, c) => { F.m.face(q, T, c, .95, L.METAL); F.m.face(q.slice().reverse(), T, c, .95, L.METAL); };
+  for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; for (const s of [1, -1]) { const q = [at(a, .305, .035 * s), at(b, .305, .035 * s), at(b, .225, .035 * s), at(a, .225, .035 * s)]; F.m.face(s < 0 ? q.reverse() : q, T, 0x262527, .95, L.METAL); } if (tread) F.m.face([at(a, .305, .035), at(b, .305, .035), at(b, .305, -.035), at(a, .305, -.035)].reverse(), T, 0x262527, .9, L.METAL); }
+  for (let i = 0; i < spokes; i++) { const a = i / spokes * 3.1416 + .3, w = .055; both([at(a - w, .23, 0), at(a + w, .23, 0), at(a + 3.1416 - w, .23, 0), at(a + 3.1416 + w, .23, 0)], 0xaeb1b3); }
+}
 /** a parked bike inside a long row: the same shape and colours as bike() with a quarter of its parts */
 export function bikePlain(F0, turn, R) {
-  const F = F0.sub(0, 0, 0, turn), c = M(R.of([0xb3202a, 0xb3202a, 0xa31c25, 0x1c1c20, 0x1c1c20, 0x1e4f86])), k = M(0x232225), ch = M(0xb4b7b9), n = 14;
-  for (const u of [-.6, .62]) { const ring = (r, d) => Array.from({ length: n }, (_, i) => F.at(u + Math.cos(i / n * 6.283) * r, .3 + Math.sin(i / n * 6.283) * r, d)), o = ring(.3, .04), i_ = ring(.3, -.04), t = Array(n).fill([0, 0]); for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.m.face([i_[i], i_[j], o[j], o[i]], [[0, 0], [0, 0], [0, 0], [0, 0]], k.c, .9, L.METAL); } for (const [r, e, col] of [[.3, .04, k.c], [.235, .044, 0xa4a7a9], [.215, .046, 0x3c3e40]]) { F.m.face(ring(r, e), t, col, .95, L.METAL); F.m.face(ring(r, -e).reverse(), t, col, .95, L.METAL); } }
+  const F = F0.sub(0, 0, 0, turn), c = M(R.of(BIKE_PAINT)), k = M(0x232225), ch = M(0xb4b7b9), n = 14;
+  for (const u of [-.6, .62]) hoop(F, u, n, 4, true);
   pod(F, [[-.1, .78, .03, .05], [.06, .8, .1, .12], [.28, .82, .09, .115], [.36, .83, .03, .05]], c, 6); pod(F, [[-.74, .8, .02, .08], [-.6, .79, .05, .12], [-.12, .77, .04, .1], [-.06, .77, .01, .04]], k, 5);
   F.box(-.14, .12, .22, .36, -.09, .09, M(0x77797a), ''); F.box(.0, .15, .36, .52, -.06, .06, M(0x55585a), ''); F.box(-.38, -.16, .52, .68, -.1, .1, c, 'tu'); F.m.fine(() => { F.bar([.38, .78, 0], [-.4, .62, 0], .03, k); F.bar([-.6, .3, .07], [-.42, .7, .09], .024, ch); F.bar([-.6, .3, 0], [-.05, .32, 0], .03, k); }); for (const [u, w] of [[-.6, .055], [.62, .045]]) { const at = (a, e) => F.at(u + Math.cos(a) * .345, .3 + Math.sin(a) * .345, e); for (const a of u < 0 ? [.75, 1.45, 2.15] : [.55, 1.2, 1.85]) F.m.face([at(a, w), at(a + (u < 0 ? .7 : .65), w), at(a + (u < 0 ? .7 : .65), -w), at(a, -w)].reverse(), [[0, 0], [0, 0], [0, 0], [0, 0]], c.c, 1, L.METAL); }
   F.bar([.62, .3, 0], [.4, 1.0, 0], .036, ch); F.bar([-.3, .24, .13], [-.84, .36, .15], .036, ch); F.bar([.35, 1.02, -.33], [.35, 1.02, .33], .016, k); F.box(.46, .56, .82, .98, -.08, .08, M(0xe9e6da), 'b'); F.box(-.95, -.89, .62, .7, -.05, .05, M(0xd0342c), ''); F.box(-.965, -.955, .44, .56, -.09, .09, M(0xf2efe4), '');
+}
+/** a parked bike some 30 m away: round wheels, tank, seat, engine, exhaust and handlebar, nothing else */
+export function bikeLight(F0, turn, R) {
+  const F = F0.sub(0, 0, 0, turn), c = M(R.of(BIKE_PAINT)), k = M(0x232225), ch = M(0xb4b7b9), n = 9, o = [0, 0];
+  for (const u of [-.6, .62]) { hoop(F, u, n, 3, false); const q = [F.at(u - .27, .5, .05), F.at(u + .2, .6, .05), F.at(u + .2, .6, -.05), F.at(u - .27, .5, -.05)]; F.m.face(q, [o, o, o, o], c.c, 1, L.METAL); F.box(u - .1, u + .1, .59, .61, -.045, .045, k, ''); }
+  pod(F, [[-.08, .78, .05, .06], [.14, .81, .11, .12], [.36, .83, .03, .05]], c, 5); F.box(-.72, -.06, .72, .84, -.1, .1, k, 'b'); F.box(-.14, .14, .2, .54, -.08, .08, M(0x6c6f71), 'u'); F.box(-.38, -.16, .52, .7, -.1, .1, c, 'tu');
+  F.bar([.62, .3, 0], [.4, 1.0, 0], .034, ch); F.box(-.84, -.2, .24, .31, .1, .16, ch, ''); F.box(.33, .37, 1.0, 1.035, -.33, .33, k, ''); F.box(.46, .56, .82, .98, -.08, .08, M(0xe9e6da), 'b'); F.box(-.96, -.9, .46, .7, -.07, .07, M(0xc8362c), 'b');
 }
 /** Banni Chowk: eight brick pillars with diamond lattice between them, pointed heads, a flat roof, and a steel mast with the name
  *  board that comes out of the top. Read from two street films (2025 and older); sizes are guesses. No part is wider than 2 m */
