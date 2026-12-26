@@ -45,3 +45,6 @@ export const ADS = [
   ['Carpet Washing', 'قالین دھلائی', '#7a2f34', '#f6e6c8', '#c9a24c'], ['Eid Collection', 'عید کلیکشن', '#1f4f4a', '#f3d9a2', '#c89a4c'], ['Winter Sale', 'سردیوں کی سیل', '#e9edf0', '#a81f28', '#2b3547'], ['Leather Jackets', 'لیدر جیکٹ', '#3a2a22', '#f0dcb8', '#a8743e'], ['School Uniforms', 'سکول یونیفارم', '#f4f1ea', '#1f3f6a', '#7d1f2a'],
   ['Qurbani Animals', 'قربانی کے جانور', '#e0d4b8', '#3a4a24', '#8a5a38'], ['Kashmiri Tea', 'کشمیری چائے', '#d8a0a0', '#5a1f34', '#7a3a4a'], ['Fried Fish', 'تلی ہوئی مچھلی', '#1f5a6a', '#fff1cf', '#e8a33a'], ['Sajji & Pulao', 'سجی اور پلاؤ', '#a8401f', '#fff3d2', '#f2c860'], ['Flats for Sale', 'فلیٹ برائے فروخت', '#2b3547', '#f0ead8', '#b8924a'],
 ];
+
+/** Invented names of jewellers for the big dark boards that lean over the old bazaars. The drawings come again in several colours */
+export const DARK = [['Al-Madina Gold', 'المدینہ گولڈ'], ['Rawal Jewellers', 'راول جیولرز'], ['Sitara Gold House', 'ستارہ گولڈ ہاؤس'], ['Punjab Jewellers', 'پنجاب جیولرز'], ['Moti Mahal', 'موتی محل جیولرز'], ['Kashmir Gold Smith', 'کشمیر گولڈ سمتھ'], ['Taj Bangles', 'تاج چوڑی محل'], ['Zewar Palace', 'زیور پیلس']];

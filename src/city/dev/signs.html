@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><body style="margin:0;background:#222">
 <script>for (const k of ["error", "unhandledrejection"]) addEventListener(k, e => { window.__wrong = String(e.message ?? "") + String((e.error ?? e.reason)?.stack ?? e.reason ?? e.filename); });</script>
 <script type="module">
-import { EVERYDAY, ROW, TALL, BOARDS, MURALS, ADS } from './sign-names.js';
+import { EVERYDAY, ROW, TALL, BOARDS, MURALS, ADS, DARK } from './sign-names.js';
 import { groupOf } from '../kinds.js';
 import { SPOTS } from '../../landmarks/index.js';
 // Draws every sign once. make_signs.mjs saves the results into public/tex/city.
@@ -104,6 +104,8 @@ for (const m of SPOTS) for (const [k, s] of Object.entries(m.signs ?? {})) { con
 // everyday names: each is drawn once and comes in several colours
 for (const [grp, list] of Object.entries(EVERYDAY)) { out.group[grp] = []; const at = list.map((n, i) => sign(n[0], n[1], grp, i % 5, .5)), looks = LOOK[grp] ?? LOOK.office; for (let j = 0; j < (looks.length > 4 ? looks.length : 3); j++) at.forEach((r, i) => out.group[grp].push(add(r, ...looks[(i + j) % looks.length]))); }
 { out.group.row = []; const at = ROW.map(ur => sign('', ur, 'auto', 5, .59375)), looks = [['#0e7a4c', '#ffffff', '#ffd23f'], ['#13866a', '#ffffff', '#e9f6ee'], ['#0a6350', '#ffffff', '#f0a030'], ['#1c8a4a', '#fffbe0', '#ffffff']]; for (let j = 0; j < 4; j++) at.forEach((r, i) => out.group.row.push(add(r, ...looks[(i + j) % 4]))); }
+{ out.group.dark = []; out.group.faded = []; const at = [...DARK.map(([en, ur], i) => sign(en, ur, 'jewel', [4, 1, 4, 3][i % 4], .5)), ...EVERYDAY.jewel.map((n, i) => once('dark' + i, () => sign(n[0], n[1], 'jewel', 4, .5)))], looks = [['#0f0f10', '#f2c22e', '#f2c22e'], ['#121011', '#e3b04b', '#e3b04b'], ['#15100d', '#ffe07a', '#c8902c'], ['#0d1420', '#f0c95a', '#f0c95a'], ['#2a0d12', '#f4cf74', '#d8a63f']], old = [['#cdbf9e', '#6a4a34', '#9a7a58'], ['#8f9a92', '#e6dfc8', '#c9c0a4'], ['#5a5148', '#cbb98a', '#a08a5c'], ['#b9a78a', '#5f2f2a', '#8a5a48']]; for (let j = 0; j < 3; j++) at.forEach((r, i) => out.group.dark.push(add(r, ...looks[(i + j * 2) % 5]))); for (let j = 0; j < 2; j++) at.forEach((r, i) => out.group.faded.push(add(r, ...old[(i + j) % 4]))); }
+out.group.chowk = [add(sign('Banni Chowk', 'بنی چوک', '', 1, .5), '#1d4f8c', '#ffffff', '#ffd23f')];
 { const at = TALL.map(([en, ur]) => tall(en, ur)), all = ['food', 'hotel', 'phone', 'health', 'grocery', 'cloth'].flatMap(k => LOOK[k]); for (let j = 0; j < 2; j++) for (const r of at) out.tall.push(add(r, ...pick(all))); }
 /** a large advert in two colours, 2 : 1. Four layouts */
 const poster = (en, ur, st, i) => make(256, 128, .6875, () => { g = A; const icon = ICON[{ 0: 'phone', 4: 'auto', 5: 'health', 11: 'food' }[i] ?? 'star'];
