@@ -1,3 +1,4 @@
+import { hedgeRun } from '../models/hedge.js';
 // Things on the median: fence, lamps, flower pots. The real models stand near the rider; further away
 // light copies take over, so a kilometre of fence costs almost nothing.
 import * as THREE from 'three';
@@ -11,14 +12,14 @@ function cheapFence() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
 }
 function cheapHedge() {
-  // Taper the outline and break the skyline into the same four crowns.
-  const p=[],c=[];
-  for(const [z,h] of [[-1.46,.65],[-.22,.51],[.43,.74],[1.61,.46]]){
-    for(const side of [-1,1]){
-      p.push(0,0,z,side*.25,h*.64,z-.3,0,h,z,0,0,z,0,h,z,side*.25,h*.7,z+.3);
-      for(let j=0;j<2;j++)c.push(.054,.056,.024,.075,.1,.034,.16,.2,.076);
+  const p=[],c=[],tone=new THREE.Color();
+  hedgeRun((a,b,d,e,color)=>{
+    tone.setHex(color);
+    for(const v of [a,b,d,a,d,e]){
+      p.push(...v);
+      c.push(tone.r,tone.g,tone.b);
     }
-  }
+  },false);
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
@@ -37,7 +38,13 @@ export async function createStreet(ctx, { ground, ride }) {
   const def = (name, farG, nNear, nFar, radius) => { const near = []; if (M[name]) try { M[name].build().traverse(o => { if (o.isMesh) near.push(inst(o.geometry, o.material, nNear)); }); } catch (e) { console.warn('street model', name, e); } sets[name] = { near, far: farG ? inst(farG, mat, nFar, false) : null, radius: near.length ? radius : 0 }; };
   // the fine model does not draw its own shadow: the light copy, seen only by the sun, casts it
   const lend = (name, farG, n) => { const s = sets[name]; if (!s.near.length) return; for (const i of s.near) i.castShadow = false; const i = inst(farG, mat, n); i.layers.set(ctx.shadowLayer); s.near.push(i); };
-  def('hedge', cheapHedge(), 28, 900, ctx.quality?.level===0 ? 22 : NEAR); lend('hedge', cheapHedge(), 28);
+  const compact=ctx.compactMetro || ctx.quality?.level===0;
+  def('hedge', cheapHedge(), 28, 900, NEAR);
+  // Keep direct sun from flashing off the leaves as the rider passes.
+  const foliage=solid(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:THREE.DoubleSide}));
+  for(const m of [...sets.hedge.near,sets.hedge.far])m.material=foliage;
+  if(compact && sets.hedge.near.length)sets.hedge.near[0].geometry=sets.hedge.far.geometry;
+  else lend('hedge', cheapHedge(), 28);
   def('fence', cheapFence(), 28, 900, NEAR); def('lamp', cheapLamp(), 10, 160, 130); def('planter', null, 60, 0, 70); lend('fence', cheapFence(), 28);
   const last = new THREE.Vector3(1e9, 0, 0); let dirty = true; ground.on('add', () => { dirty = true; }); ground.on('drop', () => { dirty = true; });
   function refresh() {
@@ -45,13 +52,13 @@ export async function createStreet(ctx, { ground, ride }) {
     for (const c of ground.live.values()) for (const k in sets) { const a = c.slots?.[k]; if (!a) continue; const s = sets[k]; for (let i = 0; i < a.length; i += 5) {
       const d = Math.hypot(a[i] - last.x, a[i + 2] - last.z), near = d < s.radius; if (!near && !s.far) continue; if (d > 760) continue; if (k === 'lamp') poles.push(a[i], a[i + 1], a[i + 2], a[i + 3]); m4.compose(pos.set(a[i], a[i + 1], a[i + 2]), q.setFromAxisAngle(up, a[i + 3]), one);
       if (k === 'hedge') {
-        if (d > (ctx.quality?.level===0 ? 102 : 200)) continue;
+        if (d > (compact ? 102 : 200)) continue;
         // Repeat the same variation in the shadow and distant copies.
         const seed = Math.imul(Math.round(a[i]*31 + a[i+2]*109), 0x45d9f3b);
-        if ((seed & 15) === 0) continue;
+        const sheltered = a[i+4] === 1;
         const flip = seed < 0 ? -1 : 1;
-        m4.scale(one.set(flip * (.77 + ((seed>>>5)&15)*.014),
-          .84 + ((seed>>>11)&31)*.005, flip * (.84 + ((seed>>>18)&15)*.01)));
+        m4.scale(one.set(flip * ((sheltered?.78:.91) + ((seed>>>5)&15)*.006),
+          (sheltered?.77:.86) + ((seed>>>11)&31)*.0045, flip));
         one.set(1,1,1);
       }
       for (const im of near ? s.near : [s.far]) if (im.count < im.instanceMatrix.count) im.setMatrixAt(im.count++, m4);

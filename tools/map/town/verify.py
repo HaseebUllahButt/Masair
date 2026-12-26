@@ -41,7 +41,7 @@ def check(report):
     ways = {w['id']:w for w in raw}
     new = raja.WAYS
     rows, spans = defaultdict(dict), defaultdict(list)
-    area, houses = [], []
+    area, houses, roadway = [], [], []
     services = []
     for name in index['cells']:
         cell = load(name)
@@ -49,15 +49,25 @@ def check(report):
         services.extend(LineString(w) for w in cell['wires'])
         for i,k,run in cell['edges']:
             rows[i].update({k+j:(x/100,z/100) for j,(x,z,_) in enumerate(run)})
-        for rings in cell['asphalt']+cell['walks']+[r for _,r in cell['junctions']]:
-            area.append(sh.affinity.scale(Polygon(rings[0],rings[1:]),.01,.01,origin=(0,0)))
+        for layer in ('asphalt','junctions','walks'):
+            for row in cell[layer]:
+                rings = row[1] if layer=='junctions' else row
+                face = sh.affinity.scale(Polygon(rings[0],rings[1:]),.01,.01,origin=(0,0))
+                area.append(face)
+                if layer!='walks':
+                    roadway.append(face)
         houses.extend(Polygon([(x/100,z/100) for x,z in h[0]]) for h in cell['plots'])
     errors = []
     worst = 0
     reserves = json.loads(Path(__file__).with_name('reserves.json').read_text())
     wings = [Polygon(p) for item in reserves for p in item.get('wings',[])]
     clearance = float('inf')
-    for i,_,_,name,_,cls,w,_,one,*_,source,key in index['edges']:
+    pending = dict(raja.WIDTHS)
+    for i,start,_,name,_,cls,w,_,one,*_,source,key in index['edges']:
+        review = pending.pop((key,*index['nodes'][start][1:3]),None)
+        if review or source in ('photo','spacing'):
+            if review!=(w,source):
+                errors.append(f'{name} #{i} expected {review}, found {w} m from {source}')
         if key not in new:
             continue
         way = ways[key]
@@ -72,6 +82,8 @@ def check(report):
         if offset>1 or one!=(cls!='walk' and direction(way['tags'])):
             errors.append(f'{key} {name} edge {i} offset {offset:.2f} m or wrong direction')
         spans[key].append((i,name,w,source))
+    if pending:
+        errors.append(f'Reviewed sections missing at {list(pending)}')
     if set(new)-spans.keys():
         errors.append(f'Missing ways {set(new)-spans.keys()}')
     check_detour(index,errors)
@@ -87,6 +99,13 @@ def check(report):
         for face in area:
             if region.boundary.intersects(face) and face.intersects(region.buffer(-.015)) and not region.buffer(.015).covers(face):
                 errors.append(f'Ground material crosses an edge at {face.centroid}')
+    # Keep the whole transition clear, including both directions of travel.
+    start = sh.Point(-701.03,-1714.89)
+    middle = sh.Point(-706.88,-1716.23)
+    strip = start.buffer(3.96).union(middle.buffer(2.84)).convex_hull
+    across = STRtree(roadway)
+    if not sh.union_all(across.geometries[across.query(strip)]).covers(strip):
+        errors.append('Kerb cuts the Bohar taper west of Urdu Bazar')
     surface = sh.union_all(area)
     if sh.Point(-893,-1427).buffer(5.58).intersects(surface):
         errors.append('Paving inside Fowara island')

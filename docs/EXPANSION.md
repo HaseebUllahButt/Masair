@@ -36,14 +36,44 @@ The two gates are about 349 m apart. The north gate sits at Hamilton Road. Hamil
 ## Sources and estimates
 
 The street lines and one-way tags come from the [OpenStreetMap](https://www.openstreetmap.org/copyright) extract of 24 December 2026.
-The landmark walls and rooms follow LANDMARKS commit `943c09e`. The game team supplied the gate positions.
-Of the 144 new sections, 38 use roof gaps and seven use the game opening. Ten use half the arcade width.
-One uses the lane count. The remaining 88 use class estimates. No new section had a usable width tag.
+The landmark walls and rooms follow LANDMARKS snapshot `8d345c1`. The game team supplied the gate positions.
+Of the 144 new sections, 37 use roof gaps and seven use the game opening. Ten use half the arcade width.
+One uses the lane count. Three use photos and four use spacing. The other 82 use class estimates. No new section had a usable width tag.
 The walking rule comes from the game brief. The widths follow the same rules as [TOWN.md](TOWN.md).
 The `arcade` source means half the estimated paved width. For larger divided roads allow 3.25 m per mapped lane or 4 m on a single ramp.
 Class defaults, untagged speeds, missing floor counts and inferred market fronts are estimates.
 At a join the tool uses the position, width and height from the game after it moves ramps clear of walls.
 See [MAP.md](MAP.md) for terrain credits, Microsoft roof data and licences. Keep © OpenStreetMap contributors and the Open Database License with the map.
+
+## Width review on 26 December 2026
+
+The review covers ten connecting streets. The game has no counts of riders on these closed streets.
+Widths describe one carriageway, including space occupied by parked vehicles on the road.
+A divided street has a separate width for each direction. All widths below are estimates.
+
+* `photo` combines a street view with a second scale, such as the roof gap or the reported road width.
+* `spacing` uses the distance between mapped centre lines less an allowance for the divider.
+* The review sampled the lines every 2 m, starting 4 m from a junction. It used the median distance to the other line.
+  Roof gaps use the nearest outline on each side within 30 m. The review ignored hits within 1 m of the centre line.
+  These gaps include loading bays, shop steps and paths.
+* The [open aerial photo of Fowara](https://commons.wikimedia.org/wiki/File:Fawara_Chowk_Rawalpindi.jpg) dates from July 2023.
+  The island spans about 36 pixels. A diameter near 12 m gives roughly 3 pixels per metre.
+  Parked vehicles obscure the outer edges. This scale helps check the approaches only.
+  [KartaView](https://kartaview.org) street views date from June and July 2024 by upload date.
+  See `../.pindi-data/ref/widths/sources.md` for individual views. No current aerial survey was available.
+
+| Street | Width decision and evidence |
+| --- | --- |
+| Liaquat | Sections 258–260 use 7 m each. [Both lanes and the divider](https://api.kartaview.org/2.0/photo/1999553225) fit the [reported 50 ft total at Imperial Market](https://www.thenews.com.pk/print/196407-Illegal-parking-along-Liaquat-Road-irks-visitors) after allowing about 1.2 m for the divider. The lines are 8.3–9.0 m apart at the median. |
+| Gordon College | Sections 269 and 270 use 5 m each. The mapped lines are 6.0–6.2 m apart. Allow about 1 m for the divider. Recheck after the [planned reconstruction](https://pid.gov.pk/site/press_detail/34664). |
+| Ganj Mandi | Sections 228 and 232 use 6 m each. Median spacing is 7.4–7.8 m. It falls to 6.5–6.9 m at the 20th percentile. Keep room for the [concrete divider](https://api.kartaview.org/2.0/photo/2000075817). Keep the wider ends near the [loading bays](https://api.kartaview.org/2.0/photo/2000075465). |
+| Iqbal | Section 102 uses 6 m. A [parked car and opposing bikes](https://api.kartaview.org/2.0/photo/2000076873) share the road. The typical 8.6 m gap leaves about 1.3 m on each side. The Committee Chowk joins stay fixed. |
+| Bohar Bazaar | Keep 8.1 m near [Lal Haveli](https://commons.wikimedia.org/wiki/File:Lal_Haveli_view.jpg) and 3.5 m toward the walk. The median roof gap falls from 16.7 to 10 m. The kerbs narrow over 12 m west of Urdu Bazar to guide the rider through. This length is a game estimate. |
+| College | Keep 7 m on section 271. The view at Iqbal shows the corner only. The 16.7 m median roof gap includes shop space. |
+| Hamilton | Keep 6.3 and 7.5 m. The [warehouse view](https://commons.wikimedia.org/wiki/File:Front_View_of_Ganjmandi_Himalton_Road_and_Liaquat_Road_Chowk.jpg) shows loading space within the 19 m roof gap. |
+| Circular | Keep the 6.5 m Murree opening and existing local widths. The Banni film shows a centre line and rows of parked bikes. |
+| Jamia Masjid | Keep the existing widths. The 2023 street film shows opposing traffic and stands. Roof coverage has gaps. |
+| Sarafa | Keep 2.6–3.6 m. The July 2025 film shows the narrow passage between shop displays. The roof gap overstates the usable width. |
 
 ## Rebuild
 

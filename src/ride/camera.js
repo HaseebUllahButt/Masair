@@ -63,6 +63,7 @@ export class RideRig {
   sync(snap = false) { this.tick(0, snap); this.capture(this.b); this.a.set(this.b); this.alpha = 1; this.acc = this.debt = 0; }
   /** input = { steer, throttle, brake } or a function called every step */
   step(frameDt, input, each) {
+    const continuous = this.now != null;
     let dt = frameDt; const now = document.timeline?.currentTime ?? null; if (now != null && this.now != null && now > this.now) dt = (now - this.now) / 1000; this.now = now; const c = this.ride.crash;
     // After a stall, doing 24 bike steps and 8 traffic updates together
     // can cost another 80 ms. Keep 15 fps in real time. Spread the excess
@@ -76,11 +77,28 @@ export class RideRig {
     const run = Math.min(limit, elapsed + extra);
     this.debt = Math.min(MAX_TICKS * TICK - run - this.acc, this.debt + elapsed - run);
     this.acc += run;
+    // One late frame can request three traffic decisions. If the first
+    // decisions already took 8 ms, defer the remaining whole steps.
+    // Leave falls, manual steps and sustained low frame rates alone.
+    const measure = continuous && this.fastFrame && !falling && each && this.acc >= 3 * TICK - 1e-9;
+    this.fastFrame = dt < .040;
+    let used = 0, steps = 0;
     while (this.acc >= TICK - 1e-9) {
       this.acc -= TICK;
       if (c?.falling) c.tick(TICK); else this.ride.update(TICK, typeof input === 'function' ? input() : input);
-      each?.(TICK); this.tick(TICK); const t = this.a; this.a = this.b; this.b = t; this.capture(this.b);
+      if (measure) {
+        const start = performance.now();
+        each(TICK);
+        used += performance.now() - start;
+      } else each?.(TICK);
+      this.tick(TICK); const t = this.a; this.a = this.b; this.b = t; this.capture(this.b);
       if (falling !== !!c?.falling) { this.acc = this.debt = 0; break; }
+      if (measure && ++steps >= 2 && used >= 8) {
+        const left = Math.floor((this.acc + 1e-9) / TICK) * TICK;
+        this.acc -= left;
+        this.debt += left;
+        break;
+      }
     }
     this.wasFalling = !!c?.falling;
     this.alpha = clamp(this.acc / TICK, 0, 1);
