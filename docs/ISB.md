@@ -38,6 +38,10 @@ These deck heights are estimates. Each pair leaves 7 m between driving surfaces,
 | Jinnah Avenue, surface circle and Faisal Avenue | 64 | 57 | 50 |
 | Jinnah Avenue and 7th Avenue | 73 | 66 | 59 |
 
+* Both sides of Khayaban-e-Suhrwardy follow the same low surface under the curved Zero Point ramp.
+  The median narrows to about 1.4 m. The two 0.9 m footpaths share one strip where they meet.
+  The map uses 40 m above the game reference across this strip.
+  The approach slopes of 5.3 and 5.8 percent are estimates from the road directions and the 7 m deck clearance.
 * The index adds `structures` rows with the edge number, level and type. Types are `bridge`, `underpass` and `approach`.
   The map marks the 7th Avenue bore from the road names, bridge ends and through lines.
 * At Garden Avenue, Faisal Avenue and 7th Avenue, eleven approaches keep the bridge or tunnel level beyond its mapped end.
@@ -100,9 +104,14 @@ The separate Islamabad check found zero faults. It checked the 48 crossings on s
 It also checked the 10 wire spans and six supports against their map records.
 The check compared 3,859 pairs of fork heights at 1 m intervals.
 The largest difference was 0.30 m. All four Jinnah flyover forks matched within 1 cm.
+The check compared 409 pairs of heights on ways 1232725834 and 307541278 where the median is at most 2.4 m wide.
+Both sides matched to the centimetre.
 The Red Line check found space for all 479 samples at five stations and between them.
-The ground tests used the road surface helper’s working copy and this map.
-They found zero faults across 67 changes of level, 1,749 road samples and 495,423 triangle sides.
+The ground tests used the road surface helper’s working copy with the new heights.
+They found zero faults across 67 changes of level, 1,749 road samples and 525,696 triangle sides.
+The roadside test used ground.js version `1c7d5938`.
+It found no steps on section 319 and two on the outer shoulder of section 315 near x = 64 m.
+The previous map had 40 and 41 steps respectively in the same test.
 The Faizabad ground stayed below the road at 7,954 points across both openings.
 All 9,320 tree crowns in the first scenery file fit inside the saved green areas.
 OpenStreetMap supplied 1,164 plots. Microsoft roof outlines supplied 1,945. The 1,763 pieces of open ground include 405 tree rows and 344 park sections.
