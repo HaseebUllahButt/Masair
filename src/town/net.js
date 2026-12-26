@@ -6,6 +6,9 @@
 // depend on the order in which cells come in.
 import { Path } from '../core/route.js';
 export const CELL = 200, CM = .01;
+// names as people say them, and Urdu where the map has none
+const NAMES = { 'Road 6': ['Sixth Road', 'سکستھ روڈ'], 'Road 5': ['Fifth Road', 'ففتھ روڈ'], 'Road 4B': ['Fourth B Road', 'فورتھ بی روڈ'], 'Saidpur Road': [, 'سید پور روڈ'], 'Asghar Mall Road': [, 'اصغر مال روڈ'], 'Kartarpura Road': [, 'کرتارپورہ روڈ'], 'Iqbal Road': [, 'اقبال روڈ'], 'Kohati Bazaar': [, 'کوہاٹی بازار'], 'Jamia Masjid Road': [, 'جامع مسجد روڈ'], 'Imam Barra Road': [, 'امام باڑہ روڈ'], 'Sarafa Bazar': [, 'صرافہ بازار'], 'New Sarafa Bazar': [, 'نیا صرافہ بازار'], 'Purana Qilla Road': [, 'پرانا قلعہ روڈ'], 'Landa Bazaar': [, 'لنڈا بازار'], 'Urdu Bazar': [, 'اردو بازار'], 'Fowara Chowk': [, 'فوارہ چوک'] };
+const LANES = new Set(['living_street', 'service', 'residential', 'pedestrian', 'footway']);
 const BOX = 16, REACH = 30, RUN = 16; // metres: squares of the search, how far a street counts for the ground, pieces in one search block
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const key = (i, j) => (i + 4096) * 8192 + j + 4096;
@@ -21,7 +24,7 @@ export class Town {
     const used = new Set(), start = e => !E.some(o => o[15] === e[15] && o[2] === e[1] && o !== e);
     const run = e => {
       const list = [e]; used.add(e[0]); let n; while ((n = (first.get(e[15] + ' ' + e[2]) ?? []).find(o => !used.has(o[0])))) { used.add(n[0]); list.push(n); e = n; }
-      const S = { id: this.streets.length, edges: list, name: list[0][3], urdu: list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) };
+      const S = { id: this.streets.length, edges: list, name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) };
       this.streets.push(S); for (const o of list) this.by[o[0]] = S; for (const c of S.cells) this.of.set(c, [...(this.of.get(c) ?? []), S]);
     };
     for (const e of E) if (!used.has(e[0]) && start(e)) run(e); for (const e of E) if (!used.has(e[0])) run(e); // a ring has no start
@@ -90,5 +93,7 @@ export class Town {
   /** is there a street in this box? */
   touches(x0, z0, x1, z1) { return this.streets.some(S => S.box && S.box[0] < x1 + 8 && S.box[1] > x0 - 8 && S.box[2] < z1 + 8 && S.box[3] > z0 - 8); }
   /** metres to the middle line of the nearest street */
+  /** metres to the edge of the nearest tight lane (bazaar lanes, small side streets): there the ground is paved from wall to wall */
+  lane(x, z) { let e = 99; for (const q of this.near(x, z)) if (q.e < e && (LANES.has(q.S.cls) || q.S.cls === 'tertiary' && q.w < 3.6)) e = q.e; return e; }
   line(x, z) { let d = 99; for (const q of this.near(x, z)) if (q.d < d) d = q.d; return d; }
 }

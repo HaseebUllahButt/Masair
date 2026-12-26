@@ -21,7 +21,7 @@ import { addHouses } from '../town/houses.js';
 let town, stops, shops, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
 let low = false; // low = a phone: the far houses have no backs
-let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base), o);
+let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base ?? undefined), o);
 const ready = (async () => {
   await placed;
   const [r, t, k, ix] = await Promise.all([...['route', 'terrain', 'metro', 'index'].map(loadMap), loadBacks(loadMap).catch(e => console.warn('no far roofs', e.message))]);
@@ -30,8 +30,8 @@ const ready = (async () => {
 })();
 /** all that only a new plan needs. The first start has its plan ready (first-plan.js), so this loads after Ride */
 const planner = () => retryImport(() => import('./planner.js'));
-/** the plan of the first start, made with the game (vite.config.js). A game that runs from its sources has none, and plans */
-let ahead = () => import('virtual:first-plan').then(m => m.default).catch(() => null); export const setFirst = f => { ahead = async () => f; };
+/** the plan of the first start and the one after it, made with the game (vite.config.js): 1 and 2. A game that runs from its sources has none, and plans */
+let ahead = n => (n === 2 ? import('virtual:second-plan') : import('virtual:first-plan')).then(m => m.default).catch(() => null); export const setFirst = f => { ahead = async () => f; };
 const zoneOf = z => z > 250 ? 'saddar' : z > -2500 ? 'old' : z > -3650 ? 'mid' : 'north';
 function toRoad(x, z) { let b = 1e9, o = null; for (const l of net.route) { const q = near(l, x, z); if (q && q.d < b) { b = q.d; o = q; } } return o ?? { x: 0, z: 1, d: 1e9 }; }
 function near(l, x, z) { const q = net.line(l, x, z); if (!q) return null; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, d, y: q.y }; }
@@ -100,11 +100,11 @@ async function plan() { const t = performance.now(), w = await layout(); return 
 export const planWindow = window_, world_ = () => parts.cells, whole = () => layout(true), /* with the town houses, as the game shows it */ inspect = async () => ({ ...(await layout(false)), strips, net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, SPECIES });
 // The blocks of the first place stay in the browser for the next start (q.keep). When the plan itself came from there,
 // it is made later, as soon as a block is asked for that nobody kept.
-const kept = keeper('city'), named = q => `${low ? 'low ' : ''}${q.kind} ${q.id ?? [q.x, q.z, q.r].map(v => v?.toFixed(2))} ${q.lod ?? ''}`; let owed = null;
+const kept = keeper('city'), named = q => `${low ? 'low ' : ''}${q.kind} ${q.id ?? [q.x, q.z, q.r].map(v => v?.toFixed(2))} ${q.lod ?? ''}`; let owed = [];
 /** q is a question of the page; the answer holds lists that are sent away, not copied */
 async function answer(q) {
-  let o = q.keep ? await kept.get(named(q), q.keep) : null; if (o && q.kind === 'window') owed = q; if (o) return o;
-  await ready; if (owed) { await window_(owed); owed = null; } // still owed when the connection breaks here
+  let o = q.keep ? await kept.get(named(q), q.keep) : null; if (o && q.kind === 'window') owed.push(q); if (o) return o;
+  await ready; while (owed.length) { await window_(owed[0]); owed.shift(); } // still owed when the connection breaks here
   o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); if (q.keep) await kept.put(named(q), o, q.keep); return o;
 }
 // At the start the page is busy for long moments and cannot ask. So the worker goes on by itself after the first plan: it builds the
@@ -118,7 +118,7 @@ async function foresee(o, q) {
 }
 function next() { if (open || !soon.length) return; const q = soon.shift(); work(async () => { made.set(named(q), await answer(q)); }).catch(() => {}); } // lost: the page asks for it, and again
 let line = Promise.resolve(); const work = f => { open++; const p = line.then(f); line = p.catch(() => {}).then(() => { if (!--open && soon.length) bell.port2.postMessage(0); }); return p; };
-globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } if (q.low !== undefined) { low = q.low; return; } if (q.first) q.first = ahead(); // on its way while the net of roads is made
+globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } if (q.low !== undefined) { low = q.low; return; } if (q.first) q.first = ahead(q.first); // on its way while the net of roads is made
   if (q.kind === 'trees') { const shapes = allTrees(); postMessage({ key: q.key, shapes }, shapes.flat().flatMap(g => Object.values(g).filter(a => a?.buffer).map(a => a.buffer))); return; } // needs no map: done while the map is on its way
   work(async () => {
     const t = performance.now(), name = named(q); if (q.kind === 'window') { soon = []; made.clear(); } else soon = soon.filter(n => named(n) !== name);

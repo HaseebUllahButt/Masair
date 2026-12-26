@@ -6,17 +6,24 @@
 // switches, and tune sets those of the family. From the sources without that line (tests in node) all works as before, with more shaders.
 import { MeshDepthMaterial } from 'three';
 
-// pieces (many.js, pool.js): 0 a plain thing, 1 pieces of a page, 2 many at once, 3 vehicles (BatchedMesh), 4 a thing with bones
+// pieces (many.js, pool.js): 0 a plain thing, 1 pieces of a page, 2 many at once, 3 vehicles, 4 people (many with 12 more numbers for each), 5 a thing with bones
 export const MANY = `#define MANY_WAYS
-uniform float pieces; uniform highp sampler2D manyT; mat4 many_; vec3 manyC = vec3( 1.0 );
+uniform float pieces; uniform highp sampler2D manyT; mat4 many_; vec3 manyC = vec3( 1.0 ); vec4 note0, note1, note2;
 mat4 manyAt( ivec2 at ) { return mat4( texelFetch( manyT, at, 0 ), texelFetch( manyT, at + ivec2( 1, 0 ), 0 ), texelFetch( manyT, at + ivec2( 2, 0 ), 0 ), texelFetch( manyT, at + ivec2( 3, 0 ), 0 ) ); }
 `;
+/** which one of the many a call of WEBGL_multi_draw draws, also for a browser without it */
+export const DRAW = `#ifndef GL_ANGLE_multi_draw
+uniform int _gl_DrawID;
+#define gl_DrawID _gl_DrawID
+#endif
+`;
 /** plain things, pieces of a page (pool.js) and many at once: one vertex shader for all three. more: vehicles and things with bones too */
-export function oneWay(p, more) { if (more) p.skinning = p.batching = p.batchingColor = false; else if (p.skinning || p.batching) return; p.instancing = p.instancingColor = false; p.all = true; }
+export function oneWay(p, more) { if (more) p.skinning = p.batching = p.batchingColor = false; else if (p.skinning || p.batching) return; p.instancing = p.instancingColor = false; p.vertexNormals = p.all = true; }
 
 // Shadows: only the shape counts. A picture matters only where it cuts holes
 MeshDepthMaterial.prototype.tune = function (p) {
   if (!(this.alphaTest > 0)) p.map = p.mapUv = p.alphaMap = p.alphaMapUv = false;
   p.instancingColor = p.vertexColors = p.vertexAlphas = p.doubleSided = p.flipSided = false; p.opaque = true;
-  if (!this.ownShape) { oneWay(p); if (p.all) p.customProgramCacheKey = 'shade'; }
+  oneWay(p, true); p.customProgramCacheKey = 'shade';
 };
+MeshDepthMaterial.prototype.extensions = { multiDraw: true };

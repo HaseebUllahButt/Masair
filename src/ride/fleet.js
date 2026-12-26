@@ -65,6 +65,14 @@ export function prepareKind(m,id){
       return { id, near, mid, far, lamps: [lampAt(near.body, 1), lampAt(near.body, 2)], size: [m.meta.width, m.meta.height, m.meta.length] };
 }
 
+/** the grid of a vehicle as it comes from the worker gets its three.js parts back */
+export function unpackGrid(shape){
+  if(shape){
+    shape.min=new THREE.Vector3().copy(shape.min);
+    shape.box=new THREE.Box3().copy(shape.box);
+  }
+  return shape;
+}
 export function unpackCars(cars){
   const geometry=data=>{
     if(!data)return null;
@@ -78,10 +86,7 @@ export function unpackCars(cars){
       form.body=geometry(form.body);
       form.glass=geometry(form.glass);
     }
-    if (shape) {
-      shape.min=new THREE.Vector3().copy(shape.min);
-      shape.box=new THREE.Box3().copy(shape.box);
-    }
+    unpackGrid(shape);
     return [kind.key ?? kind.id,{kind,shape}];
   }));
 }

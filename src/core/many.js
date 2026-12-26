@@ -11,32 +11,37 @@ export function fixedPlaces(renderer) {
 // Many at once (InstancedMesh): three.js gives each one's place as four more lists. A shader shared with plain things would then read
 // them for every corner of every house, and a quarter more work for the shapes is the price (tools/card.mjs, Intel Xe). So the places
 // and colours lie in a small picture of numbers, 16 things in a row and four numbers of four for each: only the many read it.
-// Vehicles (BatchedMesh) and things with bones use the same picture in shaders with MORE_WAYS (look/solid.js): for each vehicle drawn its
-// place and 12 more numbers (material.notes), for each bone its place seen from the thing. What three.js reads from lists of their own,
-// two bones and how much of the first, stands in the list uv there.
-// pieces (also used by pool.js): 0 a plain thing, 1 pieces of a page, 2 many at once, 3 vehicles, 4 bones
+// Vehicles (BatchedMesh) and people have 12 more numbers for each one: note0 to note2, in shaders that say with NOTES which number tells them
+// apart. Things with bones (shaders with BONES) have the place of each bone there, seen from the thing. What three.js reads from lists of
+// their own, two bones and how much of the first, stands in the list uv.
+// pieces (also used by pool.js): 0 a plain thing, 1 pieces of a page, 2 many at once, 3 vehicles, 4 people, 5 bones
 const inFront = (chunk, sum, more) => { const t = ShaderChunk[chunk]; if (!t.includes(sum)) throw new Error('three.js changed: ' + chunk); ShaderChunk[chunk] = t.replace(sum, () => '\n#ifdef MANY_WAYS\n if ( pieces > 1.5 ) { ' + more + ' }\n#endif\n' + sum); };
 inFront('uv_vertex', ShaderChunk.uv_vertex, `ivec2 at = ivec2( ( gl_InstanceID & 15 ) << 2, gl_InstanceID >> 4 );
-  #ifdef MORE_WAYS
-    if ( pieces > 3.5 ) { int b = int( uv.x ); at = ivec2( ( b & 15 ) << 2, ( b & 63 ) >> 4 ); } else if ( pieces > 2.5 ) at = ivec2( ( gl_DrawID & 7 ) << 3, gl_DrawID >> 3 );
+  #ifdef BONES
+    if ( pieces > 4.5 ) { int b = int( uv.x ); at = ivec2( ( b & 15 ) << 2, ( b & 63 ) >> 4 ); } else
+  #endif
+  #ifdef NOTES
+    if ( pieces > 2.5 ) at = ivec2( ( NOTES & 7 ) << 3, NOTES >> 3 );
   #endif
   many_ = manyAt( at );
-  #ifdef MORE_WAYS
-    if ( pieces > 3.5 ) { int b = int( uv.x ) >> 6; many_ = many_ * uv.y + manyAt( ivec2( ( b & 15 ) << 2, b >> 4 ) ) * ( 1.0 - uv.y ); }
-    else if ( pieces > 2.5 ) { note0 = texelFetch( manyT, at + ivec2( 4, 0 ), 0 ); note1 = texelFetch( manyT, at + ivec2( 5, 0 ), 0 ); note2 = texelFetch( manyT, at + ivec2( 6, 0 ), 0 ); }
-    else
+  #ifdef BONES
+    if ( pieces > 4.5 ) { int b = int( uv.x ) >> 6; many_ = many_ * uv.y + manyAt( ivec2( ( b & 15 ) << 2, b >> 4 ) ) * ( 1.0 - uv.y ); } else
+  #endif
+  #ifdef NOTES
+    if ( pieces > 2.5 ) { note0 = texelFetch( manyT, at + ivec2( 4, 0 ), 0 ); note1 = texelFetch( manyT, at + ivec2( 5, 0 ), 0 ); note2 = texelFetch( manyT, at + ivec2( 6, 0 ), 0 ); } else
   #endif
   { manyC = vec3( many_[ 0 ].w, many_[ 1 ].w, many_[ 2 ].w ); many_[ 0 ].w = many_[ 1 ].w = many_[ 2 ].w = 0.0; }`);
 inFront('project_vertex', 'mvPosition = modelViewMatrix * mvPosition;', 'mvPosition = many_ * mvPosition;');
 inFront('worldpos_vertex', 'worldPosition = modelMatrix * worldPosition;', 'worldPosition = many_ * worldPosition;');
 inFront('defaultnormal_vertex', 'transformedNormal = normalMatrix * transformedNormal;', `mat3 im = mat3( many_ );
-  #ifdef MORE_WAYS
-    if ( pieces < 3.5 )
+  #ifdef BONES
+    if ( pieces < 4.5 )
   #endif
   transformedNormal /= vec3( dot( im[ 0 ], im[ 0 ] ), dot( im[ 1 ], im[ 1 ] ), dot( im[ 2 ], im[ 2 ] ) ); transformedNormal = im * transformedNormal;`);
 function manyPlaces(renderer) {
   const gl = renderer.getContext(), unit = Math.min(gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS), 64) - 1, own = new WeakMap(); let keeper = null; // slots.js leaves this place free
   const fill = (o, t) => { const m = o.instanceMatrix, c = o.instanceColor, d = t.image.data; d.set(m.array); for (let i = 0; i < m.count; i++) for (let k = 0; k < 3; k++) d[i * 16 + k * 4 + 3] = c ? c.array[i * 3 + k] : 1; t.of = m; t.at = m.version; t.ink = c; t.inkAt = c?.version; t.needsUpdate = true; };
+  /** always the whole picture of numbers: for a part of one the driver stops in the middle of the drawing and starts again, and that costs a quarter of a picture (tools/card.mjs) */
   /** the vehicles of this drawing in the order in which they are drawn: place, then the 12 numbers of its own */
   const cars = (o, t) => { const d = t.image.data, m = o._matricesTexture.image.data, who = o._indirectTexture.image.data, x = o.material.notes.image.data; for (let i = 0, n = o._multiDrawCount; i < n; i++) { const a = i * 32, b = who[i] * 16, c = who[i] * 12; for (let k = 0; k < 16; k++) d[a + k] = m[b + k]; for (let k = 0; k < 12; k++) d[a + 16 + k] = x[c + k]; } t.needsUpdate = true; };
   /** the bones seen from the thing itself. Worked out here with full numbers: far from the start of the road the card's own are 1 mm rough */
@@ -45,8 +50,8 @@ function manyPlaces(renderer) {
   /** three.js (vite.config.js) and lane.js call this right before a thing is drawn. object: null after the many are drawn */
   renderer.many = (program, object, textures) => {
     if (textures) keeper = textures; let u = program.many; if (u === undefined) { const l = program.getUniforms().map; u = program.many = l.manyT ? l.pieces.addr : null; if (u !== null) gl.uniform1i(l.manyT.addr, unit); }
-    if (u === null) return; let t = null, way = 0; if (object === null) ; else if (object.isInstancedMesh) { way = 2; t = picture(object, Math.ceil(object.instanceMatrix.count / 16)); if (t.of !== object.instanceMatrix || t.at !== t.of.version || t.ink !== object.instanceColor || t.inkAt !== t.ink?.version) fill(object, t); }
-    else if (object.isBatchedMesh) { way = 3; t = picture(object, Math.ceil(object._maxInstanceCount / 8)); cars(object, t); } else if (object.isSkinnedMesh) { way = 4; t = picture(object, Math.ceil(object.skeleton.bones.length / 16)); bones(object, t); }
+    if (u === null) return; let t = null, way = 0; if (object === null) ; else if (object.notes) { way = 4; t = object.notes; } else if (object.isInstancedMesh) { way = 2; t = picture(object, Math.ceil(object.instanceMatrix.count / 16)); if (t.of !== object.instanceMatrix || t.at !== t.of.version || t.ink !== object.instanceColor || t.inkAt !== t.ink?.version) fill(object, t); }
+    else if (object.isBatchedMesh) { way = 3; t = picture(object, Math.ceil(object._maxInstanceCount / 8)); cars(object, t); } else if (object.isSkinnedMesh) { way = 5; t = picture(object, Math.ceil(object.skeleton.bones.length / 16)); bones(object, t); }
     if (t !== null) keeper.setTexture2D(t, unit); gl.uniform1f(u, way);
   };
 }

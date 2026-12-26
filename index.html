@@ -64,7 +64,7 @@
   .set { display: flex; align-items: center; gap: 1.4em; padding: .2em 8px; min-height: 46px; } .set span { width: 4.8em; } .set b { color: var(--cream); font-weight: 600; } .set.more b::after { content: " \203A"; color: var(--soft); font-weight: 500; }
   #loader { width: min(26rem, 100%); transition: opacity .25s; }
   #meter { height: 6px; background: rgba(246,230,203,.18); border-radius: 6px; overflow: hidden; }
-  #meter i { display: block; height: 100%; background: var(--sun); border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform .7s ease-out; will-change: transform; }
+  #meter i { display: block; height: 100%; background: var(--sun); border-radius: inherit; transform-origin: left; transform: scaleX(0); } /* no glide: the card would draw 60 pictures a second for it and make the shaders of the street 0.2 s later */
   #status { margin-top: .65em; font-size: .94rem; font-variant-numeric: tabular-nums; }
   #retry { margin-top: .7em; }
   #start.ready #loader { opacity: 0; pointer-events: none; visibility: hidden; }
@@ -93,6 +93,7 @@
   #note { position: fixed; left: 0; right: 0; top: max(9vh, calc(env(safe-area-inset-top) + 8px)); text-align: center; font-size: clamp(1.15rem, 2vw, 1.7rem); font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; text-shadow: 0 2px 14px rgba(20,10,20,.6); z-index: 3; } #note.on { opacity: .92; }
   #note.on + #place { opacity: 0; transition-duration: .1s; }
   .hint { position: fixed; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .9s; color: var(--cream); font-size: .88rem; line-height: 1.2; text-align: center; text-shadow: 0 0 3px rgba(10,8,14,.9), 0 1px 8px rgba(10,8,14,.9); padding: 14px 26px; background: radial-gradient(closest-side, rgba(14,11,18,.5), rgba(14,11,18,.34) 55%, rgba(14,11,18,0)); }
+  .soon #pauseBtn { display: block; } .soon #pauseBtn, .soon .hint { opacity: .004; will-change: opacity; } #start, #streetStill { will-change: opacity; } .veil.quick > * { visibility: hidden !important; }
   .hint.on { opacity: .92; } .hint svg { display: block; margin: 5px auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(10,8,14,.8)); }
   .hint circle { animation: 2.8s ease-in-out infinite alternate; } #hintSteer circle, #hintLook circle { animation-name: side; } #hintSpeed circle { animation-name: up; }
   @keyframes side { from { transform: translateX(-26px); } to { transform: translateX(26px); } } @keyframes up { from { transform: translateY(22px); } to { transform: translateY(-26px); } }
@@ -247,7 +248,7 @@
     ready() {
       if (ready) return false;
       ready = true;
-      start.classList.remove('preview', 'waiting');
+      start.classList.remove('preview', 'waiting'); document.documentElement.classList.remove('soon');
       try { sessionStorage.removeItem(pressedKey); } catch {}
       removeEventListener('keydown', down);
       removeEventListener('keyup', up);
@@ -293,6 +294,8 @@
     if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement)
       document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
   }
+  // The first soft shadow and the first soft light that a page draws take the card 70 ms and more. The pause mark and the hints of the ride have some, so they are drawn here once, unseen, while the card is still free
+  if (img) requestAnimationFrame(() => setTimeout(() => { if (!ready) document.documentElement.classList.add('soon'); }, 50));
   if (img) {
     start.classList.add('preview');
     button.disabled = false;

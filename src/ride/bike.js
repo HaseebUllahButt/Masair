@@ -1,18 +1,27 @@
 // The rider's bike in the ride: the Honda CD 70 and its rider from src/models/hero.js, with live mirrors,
 // moving clocks, steering and hands. Forward is -Z, the origin is on the ground between the wheels.
 import * as THREE from 'three';
+import { simple } from '../look/simple.js';
+import { startWorker } from '../core/start-worker.js';
 import { gripPoint, turnAxis } from '../models/hands.js';
-import { buildHeroBike, buildHeroRider, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
+import { buildHeroBike, buildHeroRider, heroArt, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
 
 const AXLE = WHEEL.rear[2]; // from the middle of the bike to the ground under its rear wheel
 const HEAD = new THREE.Vector3(...STEM); // a point on the steering axis
 
-export function buildBike(ctx) {
-  const root = buildHeroBike(), rider = buildHeroRider(), get = n => root.getObjectByName(n), fork = get('fork'), wf = get('wheel_front'), wr = get('wheel_rear'), needles = [get('needle_speed')], neutral = get('lamp_neutral'), mirrors = [get('mirror_left'), get('mirror_right')]; root.name = 'rider bike';
+/** the shapes of the bike and the rider, made beside the page: { shapes, fall }. Should the worker fail, the page makes them */
+export const bikeParts = () => new Promise(ok => {
+  const pictures = heroArt(), w = startWorker(() => new Worker(new URL('./bike-worker.js', import.meta.url), { type: 'module' }));
+  w.onmessage = ({ data }) => { w.terminate(); for (const [n, { lists, index, more }] of Object.entries(data.shapes)) { const g = data.shapes[n] = new THREE.BufferGeometry(); for (const k in lists) g.setAttribute(k, new THREE.BufferAttribute(...lists[k])); g.setIndex(new THREE.BufferAttribute(index, 1)); g.userData = more; } ok({ ...data, pictures }); };
+  w.onerror = e => { console.warn('bike shapes', e.message); w.terminate(); ok(import('../models/cd70shapes.js').then(m => ({ shapes: m.heroShapes(), pictures }))); };
+});
+
+export function buildBike(ctx, { shapes, fall, pictures }) {
+  const root = buildHeroBike({ shapes, pictures }), rider = buildHeroRider({ shapes }), get = n => root.getObjectByName(n), fork = get('fork'), wf = get('wheel_front'), wr = get('wheel_rear'), needles = [get('needle_speed')], neutral = get('lamp_neutral'), mirrors = [get('mirror_left'), get('mirror_right')]; root.name = 'rider bike';
   const suit = rider.getObjectByName('suit'), gloves = rider.getObjectByName('gloves'), bones = JOINTS.map(j => rider.getObjectByName(j.name)), arms = JOINTS.map((j, i) => [j, bones[i]]).filter(([j]) => /hand|lower_arm/.test(j.name)), at0 = JOINTS.map(j => new THREE.Vector3(...j.start)); root.add(rider);
   const live = ctx.quality.mirrors, WIDE = 384, TALL = 192, rears = live ? [1, -1].map(() => new THREE.WebGLRenderTarget(WIDE / 2, TALL, { type: THREE.HalfFloatType, samples: 2 })) : null; // one small picture for each mirror
   for (const m of mirrors) {
-    if (!m) continue; const s = m.userData.side; m.userData.ghost = true; if (!live) continue; /* the model has a still picture in its mirrors */ m.material = new THREE.MeshBasicMaterial({ map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, toneMapped: false, fog: false });
+    if (!m) continue; const s = m.userData.side; m.userData.ghost = true; if (!live) continue; /* the model has a still picture in its mirrors */ m.material = simple('picture', { map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, fog: false });
     m.geometry = m.geometry.clone(); const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = uv.getX(i) * 2 - 1, y = uv.getY(i) * 2 - 1; uv.setXY(i, 0.5 - x * 0.48, 0.56 + y * 0.42); }
   }
   root.traverse(o => { if (o.isMesh) { o.castShadow = !mirrors.includes(o) && !/needle/.test(o.name); o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
@@ -39,7 +48,7 @@ export function buildBike(ctx) {
     L.a.position.copy(L.hip); L.a.quaternion.setFromUnitVectors(L.d1, v.copy(k0).sub(L.hip).normalize()); L.b.position.copy(k0); L.b.quaternion.setFromUnitVectors(L.d2, v.copy(to).sub(k0).normalize()); L.c.position.copy(to); L.c.quaternion.identity(); } };
   const see = () => { suit.layers.set(mode === 'fp' && !loose ? ctx.shadowLayer : ctx.dynamicLayer); }; see();
   return {
-    root, rider, bones, suit, gloves, mirrors, fork, steer,
+    root, rider, bones, suit, gloves, mirrors, fork, steer, fall,
     setMode(m) { mode = m; see(); },
     /** in a fall the rider leaves the bike: the parts are then placed by crash.js */
     loosen(on) { loose = on; if (on) ctx.scene.add(rider); else { root.add(rider); bones.forEach((b, i) => { b.position.copy(at0[i]); b.quaternion.identity(); }); for (const L of legs) L.down = false; } see(); },

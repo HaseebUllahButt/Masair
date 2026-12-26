@@ -148,9 +148,9 @@ export function makeRider(sim) {
 }
 
 let bikeShape = null;
-/** everything for one fall, ready to be placed */
-export function makeFall(world, bikeModel) {
-  const sim = new Sim(world); makeBike(sim); makeRider(sim); bikeShape ??= new Shape(bikeModel, { cell: 0.045 }); sim.bikeSolid = new Solid(bikeShape, new THREE.Matrix4(), 'bike');
+/** everything for one fall, ready to be placed. ready: the solid form of the bike from bike-worker.js */
+export function makeFall(world, bikeModel, ready) {
+  const sim = new Sim(world); makeBike(sim); makeRider(sim); bikeShape ??= ready ? Object.setPrototypeOf(ready, Shape.prototype) : new Shape(bikeModel, { cell: 0.045 }); sim.bikeSolid = new Solid(bikeShape, new THREE.Matrix4(), 'bike');
   for (const s of ['_left', '_right']) { const h = sim.rider['hand' + s], j = J['hand' + s], g = j.start.map((v, i) => v + (j.end[i] - v) * 0.85); sim.grips.push({ a: h, la: g.map((v, i) => v - h.com[i]), lb: g.map((v, i) => v - BIKE_COM[i]), on: true, until: 0.12 }); }
   return sim;
 }

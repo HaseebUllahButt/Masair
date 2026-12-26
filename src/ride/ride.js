@@ -74,7 +74,7 @@ export class Ride {
 
   // ---- along a road ----
   along(dt, input) {
-    const st = this.st, d = this.dir, p = this.here(this.p), hw = p.w / 2, k = p.k * d, slope = Math.atan(p.grade) * d; let { throttle, brake } = input; const T = this.streets, go = T ? ((input = T.hand(dt, input, p)), T.leave) : 0; this.swing(dt, input, p); T?.shape(); brake = Math.max(brake, this.slower());
+    const st = this.st, d = this.dir, p = this.here(this.p), hw = p.w / 2, k = p.k * d, slope = Math.atan(p.grade) * d; const T = this.streets, go = T ? ((input = T.hand(dt, input, p)), T.leave) : 0; let { throttle, brake } = input; this.swing(dt, input, p); T?.shape(); brake = Math.max(brake, this.slower());
     // the road ends here: the bike rolls out in front of the barrier, and the rider turns round by hand
     if (!(d > 0 ? this.frame.next : this.frame.prev)) { const rest = d > 0 ? this.frame.hi - this.at : this.at - this.frame.lo, top = this.frame.street ? Math.sqrt(6 + 2 * 2.2 * Math.max(0, rest - 4)) : Math.sqrt(2 * 2.2 * Math.max(0, rest - 9)); /* a lane that just stops: the bike rolls out slowly */ if (st.v > top) { throttle = 0; brake = Math.max(brake, clamp((st.v - top) * 0.8, 0.2, 1)); } }
     // how far the bike can go sideways is measured on the kerbs and walls that are drawn (crash.js)
@@ -144,7 +144,7 @@ export class Ride {
     drive(st, throttle, brake, this.pitch, dt); this.backing(dt, input);
     let road = smoothstep(-1.5, 0, side) * (1 - (T?.leave ?? 0)); if (this.walk > 0) { road = 0; input = { ...input, steer: this.back > 0.05 ? -this.round : 0 }; }
     this.curve(0, dt); steer(st, input.steer, dt, off, p.k * d, 99, 99, road); const go = st.v - this.back; this.heading += (this.back > 0.02 ? Math.tan(input.steer * B.bar) / B.wheelbase * (this.walk > 0 ? 1 : 0.6) : st.bend) * go * dt;
-    const fx = Math.cos(this.heading), fz = Math.sin(this.heading), pos = this.pos; this.old.copy(pos); const u = this.out * this.outTo; pos.x += (fx * go - fz * this.slip - p.rx * u) * dt; pos.z += (fz * go + fx * this.slip - p.rz * u) * dt; st.latVel = 0; st.edgeHit = false; this.edge = 0; this.nose = Math.max(0, this.nose - dt);
+    const fx = Math.cos(this.heading), fz = Math.sin(this.heading), pos = this.pos; this.old.copy(pos); const u = this.out * this.outTo + (!on && Math.abs(input.steer) < .2 && Math.abs(off) < .5 && st.v > .8 ? .6 * Math.sign(l) : 0) /* with still hands the bike comes away from the kerb */; pos.x += (fx * go - fz * this.slip - p.rx * u) * dt; pos.z += (fz * go + fx * this.slip - p.rz * u) * dt; st.latVel = 0; st.edgeHit = false; this.edge = 0; this.nose = Math.max(0, this.nose - dt);
     this.touchGround(dt); if (this.crash?.falling) return;
     // caught in a corner: the feet push the bike toward the road and along it
     this.caught = input.throttle > 0.15 && !(input.brake > 0.3) && Math.hypot(pos.x - this.old.x, pos.z - this.old.z) < 0.12 * dt ? this.caught + dt : Math.max(0, this.caught - dt * 2); if (this.caught > 0.25) { this.caught = 0; this.freeing = 0.6; this.walk = 0; } if (this.freeing > 0) this.heading -= clamp(off, -1.6 * dt, 1.6 * dt);

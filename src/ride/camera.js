@@ -29,6 +29,7 @@ const turn = (o, k, to, dt, snap) => { const m = k + 'M', w = Math.abs(to) < Mat
 const less = () => typeof localStorage !== 'undefined' && localStorage.getItem('pindi-motion') === 'less' || typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export class RideRig {
   constructor({ ride, bike, camera, mode = 'fp', still = false }) {
+    this.young = 12; // in its first pictures the ride makes up for no lost time: these steps are slow, since the browser meets their code for the first time
     Object.assign(this, { ride, bike, camera, mode, still }); if (LEAN0 != null) ride.st.lean = LEAN0;
     Object.assign(this, { look: 0, cpitch: 0, croll: 0, fov: FP.fov, bob: 0, bars: 0, revs: 0.15, vib: 0, t: 0, n: 0, gear: 1, jx: 0, jy: 0, eye: 0, eyeV: 0, crollV: 0, gx: 0, gxV: 0, gy: 0, gyV: 0, gxM: 0, gyM: 0, wantX: 0, wantY: 0 });
     this.chase = new THREE.Vector3(); this.chaseLook = new THREE.Vector3(); this.first = true;
@@ -63,7 +64,7 @@ export class RideRig {
   /** input = { steer, throttle, brake } or a function called every step */
   step(frameDt, input, each) {
     let dt = frameDt; const now = document.timeline?.currentTime ?? null; if (now != null && this.now != null && now > this.now) dt = (now - this.now) / 1000; this.now = now; const c = this.ride.crash;
-    this.acc += clamp(dt, 0, MAX_TICKS * TICK) * (c?.rate(dt) ?? 1); let n = 0;
+    const most = this.young > 0 ? (this.young--, 4) : MAX_TICKS; this.acc += clamp(dt, 0, most * TICK) * (c?.rate(dt) ?? 1); let n = 0;
     while (this.acc >= TICK - 1e-9 && n < MAX_TICKS) { if (c?.falling) c.tick(TICK); else this.ride.update(TICK, typeof input === 'function' ? input() : input); each?.(TICK); this.tick(TICK); const t = this.a; this.a = this.b; this.b = t; this.capture(this.b); this.acc -= TICK; n++; }
     this.alpha = clamp(this.acc / TICK, 0, 1);
   }

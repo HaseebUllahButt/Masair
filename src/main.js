@@ -18,13 +18,13 @@ import { eyes } from './landmarks/underpass/eyes.js';
 import { Ride, autopilot } from './ride/ride.js';
 import { RideRig } from './ride/camera.js';
 import { createHud } from './ride/hud.js';
-import { buildBike } from './ride/bike.js';
+import { buildBike, bikeParts } from './ride/bike.js';
 import { createUi } from './ui/index.js';
 import { Room } from './core/room.js';
 import { sendShapes } from './core/shapes-first.js';
 import { painted, painting } from './core/pictures.js';
 import { picture, rest, turn } from './core/soon.js';
-import { fetchMap, shareRoad } from './core/maps.js';
+import { usualStart, fetchMap, shareRoad } from './core/maps.js';
 import { Desk } from './city/desk.js';
 import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
@@ -38,8 +38,9 @@ async function start() {
   const rhythm = pulse(); signsFrom(painting); // before the work begins
   const mark = name => performance.mark('ride-'+name);
   // Workers and downloads first: they go on while the page makes the picture ready
-  const fleet = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))), cars = fleet && (test ? Promise.all([fleet.first, fleet.rest]).then(([a, b]) => a && b && [...a, ...b]) : fleet.first).then(list => { mark('cars'); return list; });
-  const modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()], desk = q.has('bare') ? null : new Desk();
+  if (!test && !['s', 'street', 'whole', 'bare'].some(k => q.has(k)) && !savedPlace()) usualStart();
+  const fleet = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))); const cars = fleet && (test ? fleet.whole() : fleet.first).then(list => { mark('cars'); return list; });
+  const bikeJob = bikeParts(), modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()], desk = q.has('bare') ? null : new Desk();
   for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
   // The size of the picture: the best sharpness that this screen and this computer allow, and how much of it the last ride kept
   const sharp = quality => test && !q.has('auto') && !q.has('bench') ? 1 : Math.max(+(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9), test ? 0 : quality.minScale);
@@ -52,11 +53,11 @@ async function start() {
   progress(10);
   const streamed = !q.has('shot') && !q.has('bare');
   const line = streamed ? metroStream(ctx) : null;
-  if (cars) { ctx.cars = cars; if (!test) ctx.carsLater = fleet.rest; }
+  if (cars) { ctx.cars = cars; if (!test) ctx.carsLater = fleet; }
   ctx.keepFirst = q.has('whole') ? 0 : test ? 3000 : 400; // the pieces of the first place stay in the browser: core/kept.js
   ctx.startReach = test && !q.has('quick') ? 0 : +(q.get('reach') ?? 300); // Ride can be pressed when all within so many metres is there, round the bike and round a place at least 40 m ahead (more on a slow computer). The far part follows at once, the nearest first
   ctx.startScreen = !test; // work that can wait until the rider looks at the start screen (ride/crash.js)
-  ctx.sky.begun.then(() => mark('sky')); ctx.shaders.begin(); // from here on every shader is made on the side, as soon as something needs it
+  ctx.sky.begun.then(() => mark('sky')); ctx.shaders.begin(); if (!test) ctx.unseen.begin(); // from here on every shader is made on the side, as soon as something needs it
   // the large ones are asked for before their things are built: the card has time in the first second, and none at the end
   modules[0]?.then(m => m?.wallPictures?.(ctx, true)); modules[1]?.then(m => m?.modelShaders?.(ctx.shaders)); // vehicles, bike and rider use the same one (look/solid.js)
   let started;
@@ -66,6 +67,7 @@ async function start() {
   ctx.loadMap('stops').catch(() => {});
   const groundJob = createGround(ctx);
   const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => { window.rideLoad.fail(); console.error('hills',e); });
+  await modules[1]; await rest(5); // the first big shaders go to the card now: it would have nothing to do while the page works on the road
   const lines = await ctx.loadMap('route'), route = buildRoute(lines); ctx.route = route; shareRoad(lines); ctx.desk = desk;
   const town = q.has('notown') ? null : await createTown(ctx, route).catch(e => { console.error('town', e); return null; }); ctx.town = town;
   progress(20);
@@ -89,7 +91,6 @@ async function start() {
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');
   ctx.models = modelsMod?.MODELS ?? null;
   const cityJob = cityMod?.createCity?.(ctx).catch(e => { window.rideLoad.fail(); console.error('city', e.stack ?? e); });
-  const bike = buildBike(ctx); scene.add(bike.root); bike.root.traverse(o => { if (o.isSkinnedMesh) ownDepth(o); });
   const ix = await index, S = ix.chunkSize;
   const first = ix.chunks.map(id => {
     const [i,j] = id.split('_').map(Number);
@@ -102,6 +103,7 @@ async function start() {
   }));
   ctx.terrain = await terrain;
   progress(45);
+  const bike = buildBike(ctx, await bikeJob); scene.add(bike.root); bike.root.traverse(o => { if (o.isSkinnedMesh) ownDepth(o); });
   const rig = new RideRig({ ride, bike, camera, mode: q.get('cam') ?? 'fp', still: q.has('shot') });
   bike.setMode?.(rig.mode);
 
@@ -121,9 +123,14 @@ async function start() {
     const sphere = (o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).clone().applyMatrix4(o.matrixWorld);
     metro.push([o, sphere.center, sphere.radius]);
   }
+  // While the workers still make the road, the Metro and the streets, the page builds all that needs none of them
+  const audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
+  const extra = async (f, path) => { const m = EXTRAS[path]; try { return m && await (await m())[f](ctx, { ride, ground, route, rig }); } catch (e) { console.error(f, e); } }, streetJob = extra('createStreet', './core/street.js');
+  const trafficJob = EXTRAS['./ride/traffic.js']().then(m => { mark("traffic"); return m.createTraffic(ctx,{ride,ground,route,rig}); }).then(t => { mark("traffic-built"); progress(64); return t; })
+    .catch(e => { window.rideLoad.fail(); console.error('traffic',e); });
   if (metroMod?.buildMetro) {
     const g = metroJob ? await metroJob : metroMod.buildMetro(await ctx.loadMap('metro'),ctx);
-    scene.add(g); ctx.metro=still(g); g.traverse(register);
+    scene.add(g); ctx.metro=still(g); g.traverse(register); trafficJob.then(t => { if (t && !t.crash.world.metro) t.crash.world.add(g); }); // its piers can be hit
   }
   mark('metro-built');
   const cullMetro = () => {
@@ -133,10 +140,6 @@ async function start() {
         && (lod == null || lod === (d<130?0:d<370?1:2));
     }
   };
-  // Traffic only needs the ground and Metro. Build its collision shapes while
-  // the city worker plans nearby blocks and the ground worker fills the view.
-  const trafficJob = EXTRAS['./ride/traffic.js']().then(m => { mark("traffic"); return m.createTraffic(ctx,{ride,ground,route,rig}); }).then(t => { mark("traffic-built"); progress(64); return t; })
-    .catch(e => { window.rideLoad.fail(); console.error('traffic',e); });
   const fill = setInterval(() => {
     ground.update(ride.pos, 300, true);
     const ready = first.reduce((sum,[,id]) => sum + Number(!!ground.live.get(id)?.done),0);
@@ -151,6 +154,7 @@ async function start() {
   progress(70);
   const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createForks', './landmarks/fork/index.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
     if (f === 'createTraffic') { extras.push([f,await trafficJob]); continue; }
+    if (f === 'createStreet') { extras.push([f,await streetJob]); continue; }
     if (f === 'createHills') { extras.push([f,await hills]); continue; }
     if (f === 'createLake' && streamed && P.z > -7600) {
       // The lake is invisible until z=-8450. Avoid building its woods at the start.
@@ -164,12 +168,12 @@ async function start() {
       }}]);
       continue;
     }
-    const m = EXTRAS[path]; if (m) try { extras.push([f, await (await m())[f](ctx, { ride, ground, route, rig })]); } catch (e) { console.error(f, e); }
+    extras.push([f, await extra(f, path)]);
   }
   for (const c of scene.children) if (['street', 'hills'].includes(c.name)) still(c);
   const flat = ctx.flat = new Flat(ctx); ctx.sunRig.wipe.join(flat); ctx.shaders.want(ctx.sunRig.wipe.quad);
   const part = n => extras.find(e => e[0] === n)?.[1], traffic = part('createTraffic');
-  const fwd = new THREE.Vector3(), eye = new THREE.Vector3(), audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
+  const fwd = new THREE.Vector3(), eye = new THREE.Vector3();
   // Switching the start from Saddar to the lake jumps beyond the loaded map.
   // Keep the bike stationary until the new ground, city and water are ready.
   let choosing = false;
@@ -255,13 +259,14 @@ async function start() {
   window.__settled = await settle(240000, true, ctx.startReach);
   if (!window.__settled) throw Error(`Scenery timeout: ${there(ctx.startReach)} ${city?.lacks?.(ride.pos, ctx.startReach || 300)}`); // the log of the ride then says what was missing: road, streets, and the first thing by name
   if (ctx.startReach) city?.goOn(ride.pos);
-  progress(90);
+  const parked = fleet?.go(city?.missing?.(ride.pos, 320)); progress(90); // the other vehicles, and first those that stand here
   if (!test) await picture();
-  await Promise.all([ctx.sky.begun, ground.whole]); // the pictures of the road too
+  await Promise.all([ctx.sky.begun, ground.whole, ctx.materials.city?.userData.pictures, parked]); if (!test) traffic?.all?.(); // the pictures of the road and the houses too
   const shaders = ctx.shaders.done(test, bike.root), left = ctx.shaders.left, count = setInterval(() => progress(90 + Math.round(40 * (1 - ctx.shaders.left / Math.max(left, ctx.shaders.left, 1))) / 10, 'Last touches'), 100);
   // what the first picture would have to do besides, while the last shaders are made
   if (!test) { if (ride.crash && !ride.crash.rig) { await turn(); ride.crash.attach(rig); } await sendShapes(renderer, scene, camera); }
   for (const t of await painted()) { renderer.initTexture(t); await turn(); }
+  if (!test && ride.crash) { let wait = true; shaders.finally(() => { wait = false; }).catch(() => {}); while (wait && ride.crash.world.plan) { ride.crash.world.work(); await turn(); } } // the rest of it comes after Ride
   await shaders; clearInterval(count);
   progress(94);
   if (!test) await picture();

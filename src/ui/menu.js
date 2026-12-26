@@ -75,7 +75,7 @@ export function createMenu(ctx, { ride, rig, camera, traffic, quality, phone, ap
 
   return {
     get open() { return open; }, get page() { return page; }, paint, back, step, show,
-    enter(name) { open = name; page = null; veil().classList.remove('off'); show(null); },
+    enter(name) { open = name; page = null; veil().classList.remove('off', 'quick'); show(null); },
     leave() { if (page) show(null); veil()?.classList.add('off'); document.activeElement?.blur?.(); },
     gone() { open = null; },
   };

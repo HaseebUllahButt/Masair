@@ -2,10 +2,12 @@ export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function randomGenerator(seed) {
   let state = seed >>> 0;
-  return () => {
+  const random = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
   };
+  random.state = () => state;
+  return random;
 }
 
 export function gain(context, target, volume = 1) {
@@ -25,15 +27,10 @@ export function filter(context, target, type, frequency, q = 0.7) {
   return node;
 }
 
-export function noiseBuffer(context, random) {
-  const buffer = context.createBuffer(2, context.sampleRate * 8, context.sampleRate);
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    const data = buffer.getChannelData(channel);
-    for (let i = 0; i < data.length; i++) {
-      const edge = Math.min(i, data.length - 1 - i) / (context.sampleRate * 0.018);
-      data[i] = (random() * 2 - 1) * Math.min(1, edge);
-    }
-  }
+/** lists of numbers as a sound, one for each side */
+export function soundBuffer(context, sides, rate = context.sampleRate) {
+  const buffer = context.createBuffer(sides.length, sides[0].length, rate);
+  sides.forEach((data, side) => buffer.copyToChannel(data, side));
   return buffer;
 }
 
