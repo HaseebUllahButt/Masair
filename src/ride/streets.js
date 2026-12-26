@@ -34,8 +34,8 @@ export class Streets {
     if (this.calm > 0) { this.calm -= dt; k = .15; } this.leave = follow(this.leave, this.on_, this.on_ ? 9 : 5, dt); if (this.leave < .01) this.leave = 0; return k < 1 || slow ? { ...input, steer: h * k, brake: Math.max(input.brake, slow), throttle: slow ? 0 : input.throttle } : input;
   }
   /** onto a slip road whose asphalt is under the wheels already: the other road has the bike from this step on, nothing moves */
-  glide(S) {
-    const r = this.ride, { x, y, z } = r.pos, q = this.town.near(x, z).find(q => q.S === S); if (!q || q.e > -.15 || Math.abs(q.y - y) > 1) return false; const c = Math.cos(r.heading - this.town.dir(q)); if (S.oneway && c < 0) return false;
+  glide(S, room = .15) {
+    const r = this.ride, { x, y, z } = r.pos, q = this.town.near(x, z).find(q => q.S === S); if (!q || q.e > -room || Math.abs(q.y - y) > 1) return false; const c = Math.cos(r.heading - this.town.dir(q)); if (S.oneway && c < 0) return false;
     const h = r.heading; r.other = null; r.frame = this.frame(S); r.at = clamp(q.s, 0, S.path.length - 1); r.dir = c < 0 ? -1 : 1; const l = r.project(x, z, r.o); r.lat = l; r.st.heading = wrap(h - r.o.a - (r.dir < 0 ? Math.PI : 0)); this.enter(); if (this.calm) this.calm = 3; /* the held key meant this road, not a turn on it */ r.place(); r.rest = y - r.pos.y; r.road = r.p; return true;
   }
   /** the turn into the street: as wide as the corner lets the bike go, and slow enough for that */
@@ -101,12 +101,12 @@ export class Streets {
     const side = M.road === 'south' ? 1 : 0, F = r.pieces[side], l = R.toLoop(M.road, M.s); if (l > F[1].lo && l < F[1].hi) { r.frame = F[1]; r.at = l; } else { r.frame = l <= F[1].lo ? F[0] : F[2]; r.at = M.s; }
   }
   /** along a street, once per step: past its end the bike is on its own until the next road has it */
-  step() { const r = this.ride, f = r.frame; if (this.close()) { r.place(); r.release(); return; } if (r.at > .6 && r.at < f.P.length - 1 || !(r.dir > 0 ? r.at > 1 : r.at < 1)) return; r.at = clamp(r.at, 0, f.P.length - 1e-3); r.place(); if (f.street.pack && this.on2(f.street)) return; r.release(); if (f.street.pack) this.calm = Math.max(this.calm, .7); /* a held key means the road ahead, not a turn in the gap between two pieces */ }
+  step() { const r = this.ride, f = r.frame; if (this.close()) { r.place(); r.release(); return; } if (r.at > .6 && r.at < f.P.length - 1 || !(r.dir > 0 ? r.at > 1 : r.at < 1)) return; r.at = clamp(r.at, -f.more, f.P.length - 1e-3 + f.more); r.place(); if (f.street.pack && this.on2(f.street)) return; r.release(); if (f.street.pack) this.calm = Math.max(this.calm, .7); /* a held key means the road ahead, not a turn in the gap between two pieces */ }
   /** the same road goes on as the next street (a bridge, a new name): it has the bike at once */
   on2(S) {
     const r = this.ride, N = r.dir > 0 ? S.b : S.a, way = r.p.a + (r.dir > 0 ? 0 : Math.PI), key = this.calm, o = this.m; let b = null, m = .35;
     for (const { S: T, s } of N.ends) for (const g of [1, -1]) { if (T === S || g < 0 && (T.oneway || s < 20) || g > 0 && s > T.path.length - 20) continue; const k = Math.abs(wrap(T.path.at(clamp(s + g * 6, 0, T.path.length - 1), o).a + (g < 0 ? Math.PI : 0) - way)); if (k < m) { m = k; b = T; } }
-    if (!b || !this.glide(b)) return false; this.calm = Math.max(key, this.side ? .4 : 0); return true;
+    if (!b || !this.glide(b, .7)) return false; this.calm = Math.max(key, this.side ? .4 : 0); return true;
   }
   /** puts the bike on a street: for a saved place and for tests */
   put(S, s, lat = 0, dir = 1) { const r = this.ride; r.go(r.s); r.frame = this.frame(S); r.at = clamp(s, 1, S.path.length - 2); r.dir = dir; r.lat = lat; r.place(); r.road = r.p; }
