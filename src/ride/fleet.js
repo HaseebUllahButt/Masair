@@ -67,7 +67,8 @@ function rideKey(model, id, number) {
 }
 
 export function prepareKind(m,id){
-  const near = pack(m.fleet?.() ?? m.build(), id, m.meta?.paint, 'near'), mid = pack(m.mid?.() ?? m.lod(), id, m.meta?.paint, 'mid'), far = pack(m.lod(), id, m.meta?.paint, 'far');
+  const paintId = id === 'park-auto' ? 'auto' : id;
+  const near = pack(m.fleet?.() ?? m.build(), paintId, m.meta?.paint, 'near'), mid = pack(m.mid?.() ?? m.lod(), paintId, m.meta?.paint, 'mid'), far = pack(m.lod(), paintId, m.meta?.paint, 'far');
       return { id, near, mid, far, lamps: [lampAt(near.body, 1), lampAt(near.body, 2)], size: [m.meta.width, m.meta.height, m.meta.length] };
 }
 
@@ -99,7 +100,9 @@ export function unpackCars(cars){
 
 // room for all kinds: points and corners of the bodies, then of the glass. The first kinds open the batch, the others come later into the same lists
 // Reserve space for the loaded vehicles only when the mix expands past the original 21 kinds.
-const ROOM = Object.keys(KINDS).length > 21 ? [288000, 630000, 16000, 16000] : [208000, 480000, 15000, 15000];
+// Static shapes add 77,000 points and 154,000 indices plus 1,000 of each for glass.
+// At 52 bytes a point and up to 4 per index, this adds at most 4.68 MB per copy.
+const ROOM = Object.keys(KINDS).length > 21 ? [365000, 784000, 17000, 17000] : [285000, 634000, 16000, 16000];
 
 /** paint or glass of all vehicles. data = the picture with one row for each of them */
 function look(clear, notes, lit) { // paint and glass: the shader of all solid things
