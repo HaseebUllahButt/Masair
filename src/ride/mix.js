@@ -1,6 +1,9 @@
 // See docs/TRAFFIC.md for the evidence. All weights and driving choices are estimates.
 // Columns: % city morning/night, lake morning/night, free km/h city/lake,
 // lane preference (0 kerb, 1 median), fraction 10+ years old, nominal metres, habits.
+// These kinds use the street weights in town/traffic-kinds.js. They do
+// not enter the draws for Murree Road or the lake.
+const street = [0, 0, 0, 0];
 const rows = {
   cd70:       [[28,21,18,14], [40,49], 0.35, 0.34, [0.72,1.68,1.9], { bike:true, stop:0.03 }],
   cg125:      [[12,10,12,10], [47,58], 0.55, 0.28, [0.76,1.72,1.94], { bike:true, stop:0.02 }],
@@ -23,6 +26,17 @@ const rows = {
   hiace:      [[4,4,6,5],     [42,57], 0.38, 0.42, [1.88,2.285,5.38], { bus:0.60 }],
   coach:      [[1,1.5,1,2],   [38,54], 0.34, 0.32, [2.56,3.93,12], { bus:0.70, big:true }],
   bedford:    [[0,0.5,0,1],   [32,44], 0.12, 0.95, [2.54,4.43,8.43], { big:true }],
+  handcart:   [street, [4,4],   0.03, 0,    [1.08,1.77,2.32]],
+  scooter:    [street, [34,34], 0.25, 0,    [0.72,1.65,1.84], { bike:true }],
+  family:     [street, [30,30], 0.28, 0.34, [0.72,1.68,1.9], { bike:true }],
+  bikeLoad:   [street, [27,27], 0.15, 0.34, [0.98,1.83,2.11], { bike:true }],
+  raviLoad:   [street, [28,28], 0.14, 0.50, [1.395,2.05,3.23]],
+  hiaceDoor:  [street, [30,30], 0.17, 0.42, [2.06,2.285,5.38], { bus:0.75 }],
+  qingqiFull: [street, [21,21], 0.05, 0.40, [1.43,1.86,3.14], { stop:0.9 }],
+  donkey:     [street, [6,6],   0.03, 0,    [1.47,1.75,3.85]],
+  shehzore:   [street, [28,28], 0.16, 0.35, [1.85,2.48,5.15]],
+  tanker:     [street, [23,23], 0.12, 0.4,  [2.25,2.94,6.45], { big:true }],
+  isbFeeder:  [street, [35,35], 0.1,  0,    [2.55,3.35,10], { big:true, bus:1 }],
 };
 
 export const dayDensity = { golden: 0.93, night: 0.76, lakeGolden: 0.72, lakeNight: 0.55 };
@@ -56,7 +70,8 @@ export const WAIT = [
 ].map(([x, z, share, kinds = local]) => ({ x, z, share, kinds }));
 
 // The fleet finds the shirt by its original colour.
-export const CLOTH = { cd70: 0xd1d0bb, delivery: 0xd1d0bb, cg125: 0x5e788e, auto: 0x164198, qingqi: 0xd0b391 };
+export const CLOTH = { cd70: 0xd1d0bb, delivery: 0xd1d0bb, cg125: 0x5e788e, auto: 0x164198, qingqi: 0xd0b391,
+  family: 0xd1d0bb, bikeLoad: 0xd1d0bb, scooter: 0xd1d0bb, qingqiFull: 0xd0b391 };
 const white = 0xeeeae3, silver = 0xb4bbc1, dark = 0x23262b, grey = 0x656d74;
 // Estimated car colours before fading. Each entry represents 2.5 percent.
 const repeat = (paint, count) => Array(count).fill(paint);
@@ -65,11 +80,14 @@ const cars = [...neutral, 0x29405e, 0x962631];
 const premium = [...neutral, 0x274058, 0x274058];
 const vans = [white, white, white, 0xd4d4ce, 0x9fb0b4];
 const bikes = [0x16171b, 0x16171b, 0xa3161c, 0xa3161c, 0x1f3557];
+const qingqi = [0x187771, 0x9c2a26, 0x2f5f94, 0x3d7a3a];
 const paints = {
+  family: bikes, bikeLoad: bikes, raviLoad: vans, hiaceDoor: vans,
+  qingqiFull: qingqi, isbFeeder: [0x75dfd5],
   cd70: bikes, cg125: bikes, delivery: bikes, civic: premium, haval: premium,
   bolan: vans, hiace: vans, every: vans, ravi: vans,
   auto: [0x259542, 0x14743c, 0x49a74f],
-  qingqi: [0x187771, 0x9c2a26, 0x2f5f94, 0x3d7a3a],
+  qingqi,
   coach: [0xe5e6e0, 0xd9cfae, 0xc7d3da],
   bedford: [0xc52026, 0x1d6a4b, 0x1f4f86, 0xd08a1c],
 };
