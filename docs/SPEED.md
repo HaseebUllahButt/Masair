@@ -216,7 +216,8 @@ What did it, the largest first:
 - **26 December, by night (north 2460):** the light is reckoned in the directions of the world, with one normal and one line of sight
   (`FACES`, `SEEN`, `SUN_AT`, `DEEP` in chunks.js; do not use `vViewPosition` in new surface code). Houses, pavements, solid things and plants keep
   so few numbers now that the Intel card paints 16 dots at a time and not 8. Road and underpass tiles are still too long for that.
-  The long lamp streaks on the road take one root and two divisions for a lamp. -3 to -6%.
+  The long lamp streaks on the road take one root and two divisions for a lamp, and by night the ground leaves out the shine of a
+  moon that it takes away later anyway (`SUNLESS`). North 1364 by night -9.5%, north 2460 golden -6%, north 2460 by night about 0.
 
 `tools/compiled.mjs` asks the card's own compiler: how long is each shader, and does it fit the wide way? The numbers do not change on a busy
 computer. `--vs` counts the corners. A long new piece in the surface code of houses or pavements can lose the wide way: count before and after.

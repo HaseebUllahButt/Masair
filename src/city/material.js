@@ -73,7 +73,7 @@ export async function cityMaterial(ctx) {
       vec3 bulb( float k ) { return k < 3.5 ? mix( vec3( 1.0, 0.44, 0.13 ), vec3( 1.0, 0.72, 0.40 ), k / 3.0 ) : k < 5.5 ? vec3( 0.72, 0.90, 1.0 ) : k < 6.5 ? vec3( 1.0, 0.62, 0.22 ) : vec3( 0.30, 0.48, 1.0 ); }
       float roll( vec2 p ) { return fract( sin( dot( p, vec2( 12.99, 78.23 ) ) ) * 43758.55 ); }`)
       .replace('#include <map_fragment>', `
-        bool sign_ = uKind.x > 0.5 && vB.y > 0.5; vec3 wuvl = vec3( vA.xy, vB.x ); float farOff = length( vViewPosition );
+        bool sign_ = uKind.x > 0.5 && vB.y > 0.5; vec3 wuvl = vec3( vA.xy, vB.x ); float farOff = length( SEEN );
         // all four pixels of a group belong to one triangle, so the branch does not disturb the choice of sharpness
         if ( sign_ ) { bumpN = vec3( 0.5, 0.5, 0.42 ); // only the picture that is needed is read
           if ( vB.y > 1.5 ) baseC = texture( uBoards, vA.xy ).rgb;
@@ -96,14 +96,14 @@ export async function cityMaterial(ctx) {
         float amb = mix( 0.16, 1.0, vA.z * vA.z ); reflectedLight.indirectDiffuse *= amb * uSky;
         #if NUM_DIR_LIGHTS > 0
         if ( ! sign_ && vB.x == 21.0 ) { // low sun shining through leaves
-          vec3 sd = directionalLights[ 0 ].direction; float th = 0.7 * pow( max( dot( - normalize( vViewPosition ), sd ), 0.0 ), 3.0 ) + 0.3 * max( dot( - normal, sd ), 0.0 ), sh = 1.0;
+          vec3 sd = SUN_AT; float th = 0.7 * pow( max( dot( normalize( SEEN ), sd ), 0.0 ), 3.0 ) + 0.3 * max( dot( - FACES, sd ), 0.0 ), sh = 1.0;
           #ifdef SUN_EARLY
             if ( th > 0.02 ) sh = 0.3 + 0.7 * sunS;
           #endif
           reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.28, 0.25, 0.07 ); }
         #endif
         reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= sign_ ? 0.12 : mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) ); // a board stays readable along the sun
-        if ( lamps > 0.0 ) { float lit = vB.x == 21.0 ? 0.0 : lamps * smoothstep( 0.90, 0.98, dot( normal, viewMatrix[ 1 ].xyz ) ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit; reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); } // floors before the shops get the same night as the road: no moon, no blue (NIGHT in look/ground.js)`)
+        if ( lamps > 0.0 ) { float lit = vB.x == 21.0 ? 0.0 : lamps * smoothstep( 0.90, 0.98, FACES.y ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit; reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); } // floors before the shops get the same night as the road: no moon, no blue (NIGHT in look/ground.js)`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vA.w;
         if ( lamps > 0.0 && vB.z > 0.0 ) { float lum = dot( baseC, vec3( 0.34 ) ), k = vB.w, y = fract( vA.y ), b = -1.0, g = vB.z; // windows: the glass shines, bars and curtains stand before it. b: the colour of the bulb, g: how strong
           if ( vB.x == 5.0 || vB.x == 26.0 ) { b = k; g *= mix( 1.25, 0.45, y ) * mix( min( lum * 3.0, 0.7 ), 1.0, smoothstep( 0.10, 0.045, lum ) ); }
@@ -116,7 +116,7 @@ export async function cityMaterial(ctx) {
   // Material.clone JSON-encodes enumerable userData, including texture
   // pixels. Trees, people and birds explicitly share this object instead.
   Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true }); Object.defineProperty(m.userData, 'sheets', { value: sheets });
-  m.tiny = 'SKY GLASS'; const leaf = leafMaterial(m); Object.defineProperty(m.userData, 'leaf', { value: leaf }); ctx.shaders?.soon(m); ctx.shaders?.soon(leaf, 'many'); m.userData.pictures = Promise.all(maps.map(u => u.ready)); m.userData.pictures.catch(() => {}); await sheet; return m; // the shader is made while the pictures come. The start waits for them right before it draws: the streets do not need them
+  m.tiny = 'SKY GLASS PLAIN'; const leaf = leafMaterial(m); Object.defineProperty(m.userData, 'leaf', { value: leaf }); ctx.shaders?.soon(m); ctx.shaders?.soon(leaf, 'many'); m.userData.pictures = Promise.all(maps.map(u => u.ready)); m.userData.pictures.catch(() => {}); await sheet; return m; // the shader is made while the pictures come. The start waits for them right before it draws: the streets do not need them
 }
 
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;

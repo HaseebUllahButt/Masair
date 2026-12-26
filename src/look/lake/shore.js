@@ -64,7 +64,7 @@ export function woodMaterial() {
       .replace('#include <color_fragment>', '#include <color_fragment>\n if ( vShade < 0.0 ) diffuseColor.rgb = vec3( 0.075, 0.052, 0.036 ); else diffuseColor.rgb *= mix( 0.55, 1.12, vShade );')
       .replace('#include <aomap_fragment>', `float open_ = vShade < 0.0 ? 0.35 : mix( 0.35, 1.0, vShade * vShade ); reflectedLight.indirectDiffuse *= open_ * 1.75;
         #if NUM_DIR_LIGHTS > 0
-        if ( vShade >= 0.0 ) { vec3 sd = directionalLights[ 0 ].direction; float th = 0.16 * pow( max( dot( - normalize( vViewPosition ), sd ), 0.0 ), 3.0 ) + 0.12 * max( dot( - normal, sd ), 0.0 ); reflectedLight.directDiffuse *= 0.62; reflectedLight.directDiffuse += th * vShade * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.22, 0.20, 0.06 ); }
+        if ( vShade >= 0.0 ) { vec3 sd = SUN_AT; float th = 0.16 * pow( max( dot( normalize( SEEN ), sd ), 0.0 ), 3.0 ) + 0.12 * max( dot( - FACES, sd ), 0.0 ); reflectedLight.directDiffuse *= 0.62; reflectedLight.directDiffuse += th * vShade * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.22, 0.20, 0.06 ); }
         #endif`)
       // the air over the lake is clear: the far woods keep their colour and only turn bluer
       .replace('#include <fog_fragment>', `float hd = length( vHaze ), hf = 1.0 - exp( - pow( hd * 0.00125, 1.12 ) ); vec3 hv = vHaze / max( hd, 1e-4 ), air_ = mix( mix( vec3( 0.36, 0.40, 0.47 ), hazeColor( hv ), 0.45 ), nightAir( hv ), night ); gl_FragColor.rgb = mix( gl_FragColor.rgb, air_, hf * 0.66 );`); };
