@@ -1,7 +1,7 @@
 // The city round the rider: near cells in full detail, further cells without the small parts, far blocks behind.
 import { retryImport } from '../core/retry-import.js';
 import { CELL as TOWN } from '../town/net.js';
-import { hidden, keyOf, KEEP } from '../town/sees.js';
+import { ROAD, hidden, keyOf, KEEP } from '../town/sees.js';
 import { Unseen } from '../town/unseen.js';
 import { Desk, FIRST_R, SECOND, NEAR as NEARS, NEXT } from './desk.js';
 import * as THREE from 'three';
@@ -58,7 +58,8 @@ export async function createCity(ctx) {
     else { c.busy[l] = 1; send({ kind: 'cell', id: c.id, lod: l }, d => { c.busy[l] = 0; c.lod[l] = make(d); c.lod[l].userData.kind = l ? 'mid' : 'near'; if (!l && d.g && WALLS) early(c.lod[l], d.g.cast); if (d.verge?.length) verge(c.id, d.verge); if (l) ctx.pools?.set('city ' + c.id, d.lights); group.add(c.lod[l]); if (l === 1 || !c.trees) { c.trees = d.trees; trees.set(c.id, d.trees); life?.set(c.id, d.people); parked.set(c.id, d.parked); } if (!l) { c.bikes = d.bikes; if (d.parked?.length || d.bikes?.length) group.add(c.walls = parked.walls(d.parked, d.bikes)); } stats.build = Math.max(stats.build, d.ms); }, () => { c.busy[l] = 0; }); }
   }
   // blocks that no one can see from this place in the town (town/sees.js) are not drawn. In a lane the full form also ends earlier
-  let sees = null, asked = false, square = '', hides = null; const lookAt = p => { if (!sees) { if (!asked && ctx.town?.net?.near(p.x, p.z).length) { asked = true; ctx.loadMap('town/life/sees').then(o => { sees = o; square = ''; }, () => { setTimeout(() => { asked = false; }, 5000); }); } return; } const k = keyOf(p.x, p.z); if (k !== square) { square = k; hides = hidden(sees, p.x, p.z); } };
+  let sees = null, asked = false, square = '', hides = null; const [low, up] = ctx.route?.north ? ROAD.map(s => ctx.route.north.at(s)).sort((a, b) => a.z - b.z) : [], soon = p => !!low && p.z > low.z - 400 && p.z < up.z + 400 && p.x > Math.min(low.x, up.x) - 400 && p.x < Math.max(low.x, up.x) + 400; /* the list comes before the rider needs it */
+  const lookAt = p => { if (!sees) { if (!asked && (ctx.town?.net?.near(p.x, p.z).length || soon(p))) { asked = true; ctx.loadMap('town/life/sees').then(o => { sees = o; square = ''; }, () => { setTimeout(() => { asked = false; }, 5000); }); } return; } const k = keyOf(p.x, p.z); if (k !== square) { square = k; hides = hidden(sees, p.x, p.z); } };
   const unseen = new Unseen(ctx.scene, group);
   function sort(p) {
     bikes.dirty = true; spots?.sort(p); lookAt(p); const lane = !!hides?.lane; api.life?.tight?.(lane); unseen.mark(api.hide ? hides : null);

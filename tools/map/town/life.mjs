@@ -3,14 +3,14 @@
 import { writeFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { plan } from './plan.mjs';
 import { pack } from '../../../src/town/street-plan-file.js';
-import { lookRound } from '../../../src/town/sees.js';
+import { lookRound, ROAD } from '../../../src/town/sees.js';
 import { cellOf } from '../../../src/town/net.js';
 const t = performance.now(), P = await plan(), out = new Map(), S = 64; // one block of the city
 for (const [id, c] of [...P.blocks].sort((a, b) => (a[0] < b[0] ? -1 : 1))) { const [i, j] = id.split('_').map(Number), n = cellOf((i + .5) * S, (j + .5) * S); if (!out.has(n)) out.set(n, {}); out.get(n)[id] = pack(c); }
 const dir = new URL('../../../public/map/town/life/', import.meta.url); let bytes = 0, most = [0, ''];
 const homes = new Map(); for (const all of [P.w.cells, P.blocks]) for (const [id, c] of all) for (const o of [...c.plots, ...(c.back ?? [])]) homes.set(o.id ?? o.own, id);
-// Murree Road where houses stand close on both sides: Liaquat Bagh to Waris Khan. South metres count from the other end
-const { route } = P.w, ROAD = [1850, 3900], back = ROAD.map(s => { const q = route.north.at(s); return route.south.nearest(q.x, q.z).s; }), roads = [{ path: route.north, from: ROAD[0], to: ROAD[1] }, { path: route.south, from: back[1], to: back[0] }];
+// Murree Road where houses stand close on both sides. South metres count from the other end
+const { route } = P.w, back = ROAD.map(s => { const q = route.north.at(s); return route.south.nearest(q.x, q.z).s; }), roads = [{ path: route.north, from: ROAD[0], to: ROAD[1] }, { path: route.south, from: back[1], to: back[0] }];
 const sees = lookRound({ roads, claims: P.claims, town: P.town, land: P.land, homes }), t2 = performance.now() - t, squares = Object.values(sees);
 const files = [['index', { cells: [...out.keys()], drop: P.drop, far: P.far }], ['sees', sees], ...out];
 if (!process.argv.includes('--dry')) { mkdirSync(dir, { recursive: true }); for (const f of readdirSync(dir)) if (f.endsWith('.json')) rmSync(new URL(f, dir)); }
