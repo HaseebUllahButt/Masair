@@ -9,6 +9,7 @@ import shapely as sh
 import source
 from make import OUT, town, direction, reserves
 from grade import layer
+from fill import PLOTS, PHOTO
 
 
 def load(name):
@@ -63,8 +64,24 @@ def check():
                 if p.is_empty or not p.is_valid:
                     errors.append(('invalid',name,kind))
                 lanes[tiers.get((kind,i),0)].append(p)
-        plots.extend(polygon([p[0]]) for p in c['plots'])
-        areas.extend(polygon(a[1]) for a in c['areas'])
+        for row in c['plots']:
+            p = polygon([row[0]])
+            if not p.is_valid or p.is_empty:
+                errors.append(('invalid plot',name))
+            if int(name.split('_')[1])>=-56:
+                kind,key,reason = row[9:]
+                if kind not in PLOTS or bool(key)!=(row[7]=='osm') or reason not in ('tag','photo','estimate'):
+                    errors.append(('plot fields',name,row[9:]))
+                if reason=='photo' and PHOTO.get(key)!=row[5]:
+                    errors.append(('photo count',key))
+            plots.append(p)
+        for row in c['areas']:
+            p = polygon(row[1])
+            if not p.is_valid or p.is_empty:
+                errors.append(('invalid area',name))
+            if int(name.split('_')[1])>=-56 and row[3] not in ('pine','paper mulberry','eucalyptus',None):
+                errors.append(('tree kind',name,row[3]))
+            areas.append(p)
     for l,parts in [*lanes.items(),('land',plots+areas+supports)]:
         tree = STRtree(parts)
         for i,p in enumerate(parts):

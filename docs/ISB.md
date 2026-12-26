@@ -73,11 +73,11 @@ Keep © OpenStreetMap contributors and the [Open Database License](https://www.o
 
 ## Saved checks
 
-The town check found zero faults in 227 cells, 513 street sections, 388 nodes, two joins and 402 plots.
-The largest cell used 11,318 bytes after compression. The steepest grade was 6.6 percent.
+The town check found zero faults in 277 cells, 513 street sections, 388 nodes, two joins and 1,916 plots.
+The largest cell used 13,143 bytes after compression. The steepest grade was 6.6 percent.
 The separate Islamabad check found zero faults. It checked the 48 crossings on separate levels, with at least 7 m between centre lines.
 It also checked the 10 wire spans and six supports against their map records.
-The plots include 199 OpenStreetMap outlines and 203 detected roofs. The 484 pieces of open ground include parks, pitches and medians.
+The plots include 545 OpenStreetMap outlines and 1,371 detected roofs. The 1,139 pieces of open ground include parks, pitches and medians.
 These checks use the saved map only. They do not cover the future ride, traffic, load times or frame rates.
 
 ## Rebuild and check
@@ -91,6 +91,31 @@ pq=../.pindi-play/tools/pq
 mkdir -p shots
 "$pq" cpu node tools/map/town/city.mjs --expanded > shots/isb-city.json
 "$pq" cpu python3 -B tools/map/isb/make.py shots/isb-city.json
+"$pq" cpu python3 -B tools/map/isb/roofs.py 123102313
+"$pq" cpu python3 -B tools/map/isb/fill.py shots/isb-city.json
 "$pq" cpu node tools/map/town/check.mjs --islamabad
 "$pq" cpu python3 -B tools/map/isb/check.py
 ```
+
+## I-8, Faizabad and Zero Point
+
+The first scenery pass includes 1,831 plots and 230 tree strips. It reaches about 150 m from the streets south of z = -11200 m.
+It includes the houses beyond the service roads. Read `docs/TOWN.md` for the first nine plot fields.
+Each extended plot adds the model kind, OpenStreetMap building number (zero for Microsoft) and floor source.
+Choose `villa`, `flats`, `office`, `glass` or `government` for the model. Keep the separate land use field.
+The floor source is `tag`, `photo` or `estimate`.
+
+* The [I-8 EOBI Plaza picture](https://www.zameen.com/Property/i_8_i_8_markaz_eobi_plaza_i8_markaz_islamabad-25990990-3445-4.html) shows a ground floor and three upper bands. Its map number is 558462746.
+  [This I-8/2 house](https://www.zameen.com/Property/i_8_i_8_2_i_8_2__tarple_story_house_for_rent_near_shifa_hospital_near_school_near_park-27567806-3442-4.html) shows the typical upper balcony and gate.
+  Neither listing has a confirmed picture date. The house picture gives no address for an exact match.
+* The source map identifies the I-8 Markaz retail area, campuses and some flats.
+  For missing counts, assume two or three floors on homes, four on flats and office rows, and two or three on public buildings.
+  The roof size helps choose a model where use is unknown. A Microsoft outline can cover several homes.
+* Areas add a fourth field for `paper mulberry`, `eucalyptus`, `pine` or null. Tree kinds are estimates.
+  The kind `tree_row` marks a narrow planting strip. Use grass without trees on clear lawns and keep pitches open.
+  A zero map number means an estimated grass strip or tree row along the outer kerb.
+  The greenery excludes plots, roads, waterways, mapped busways and the existing landmark reserves.
+* The December 26 Overpass query in `tools/map/isb/green.ql` supplies the extra green areas and clearance lines.
+  Save its JSON result as `../.pindi-data/isb/green.json`.
+  The Microsoft data comes from the two adjacent Pakistan tiles 123102313 and 123102311, listed on 23 February 2026.
+  The tool keeps the local window only. The credits and licence are in [MAP.md](MAP.md).
