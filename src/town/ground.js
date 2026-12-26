@@ -250,7 +250,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   if (isb && level === 0) for (const [kind,rings,id] of cell.areas) {
     if (kind !== 'grass' || id !== 0) continue;
     const pts = new Map();
-    for (const poly of pieces({ rings:metres(rings), kind:'grass' })) {
+    const outline = metres(rings);
+    for (const poly of pieces({ rings:outline, kind:'grass' })) {
       // Estimated planting follows surface roads only. Across a bridge
       // gap the next ground road can be far away or missing altogether.
       if (poly.some(([x,z]) => {
@@ -266,6 +267,35 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         }
         return pts.get(k);
       }));
+    }
+    // Where a grass strip ends in open soil, turn its exposed edge
+    // down into the bank. Only use vertices of the drawn strip.
+    for (const ring of outline) {
+      const line = [];
+      for (let i=0;i<ring.length;i++) line.push(...along(ring[i],ring[(i+1)%ring.length]).slice(0,-1));
+      const n = line.length;
+      const sign = Math.sign(line.reduce((sum,[x,z],i) => {
+        const b = line[(i+1)%n];
+        return sum+x*b[1]-z*b[0];
+      },0)) * (ring === outline[0] ? 1 : -1);
+      const edge = line.map(p => pts.get(key(...p)));
+      const ends = line.map(([x,z],i) => {
+        const id = edge[i];
+        if (id === undefined) return id;
+        const a = line[(i+n-1)%n], b = line[(i+1)%n];
+        const dx = b[1]-a[1], dz = a[0]-b[0], len = Math.hypot(dx,dz);
+        const gap = town.outside(x,z);
+        if (len < .01 || gap < .25) return id;
+        const d = Math.min(2,gap*.8), u=x+sign*d*dx/len, v=z+sign*d*dz/len;
+        if (S.at(u,v,o => !o.level)) return id;
+        return hard.v(u,hard.p[3*id+1]-.45*d,v,[0,1,0],u,v,DUST,.82,2,3,.15);
+      });
+      for (let i=0;i<n;i++) {
+        const j = (i+1)%n;
+        if (edge[i] === undefined || edge[j] === undefined) continue;
+        if (edge[i] === ends[i] && edge[j] === ends[j]) continue;
+        hard.q(edge[i],edge[j],ends[j],ends[i]);
+      }
     }
   }
   // ---- pavements ----
@@ -314,13 +344,26 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         // hillside, stopping before the next footpath or road.
         const down = (p, m) => {
           const [x,z] = outward(m);
-          let d = isb ? 2 : 1;
+          // A bridge above a street does not cut its shoulder short.
+          const blocks = o => o !== shape && (!isb || (o.level ?? 0) === level ||
+            Math.abs(h(...p)-town.height(...p,o.level ?? 0)) < .05);
+          // Beside a lower carriageway the bank continues below the
+          // shoulder. End it on the low side of the terrain grid.
+          const y = h(...p);
+          let drop = 0;
+          if (isb && !level) for (const q of town.near(...p)) {
+            if (q.S.level !== 0 || q.e <= 4 || q.e >= 12 || q.y >= y-.35) continue;
+            const foot = q.S.path.at(q.s);
+            if ((foot.x-p[0])*x+(foot.z-p[1])*z > 0)
+              drop = Math.max(drop,clamp(y-q.y+.30,1.36,2.2));
+          }
+          let d = drop ? 4 : isb ? 2 : 1;
           for (; d > .15; d *= .5) {
             if (ride(p[0]+x*d,p[1]+z*d,.04)) continue;
-            if (S.at(p[0]+x*d,p[1]+z*d,o => o !== shape)) continue;
-            if (!S.at(p[0]+x*d*.5,p[1]+z*d*.5,o => o !== shape)) break;
+            if (S.at(p[0]+x*d,p[1]+z*d,blocks)) continue;
+            if (!S.at(p[0]+x*d*.5,p[1]+z*d*.5,blocks)) break;
           }
-          return [p[0]+x*d,p[1]+z*d,d > 1 ? .56 : .22];
+          return [p[0]+x*d,p[1]+z*d,d > 2 ? drop : d > 1 ? .56 : .22];
         };
         const c = down(a,la), d = down(b,lb), top = walk ? KERB : 0;
         const tight = !isb && town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5, v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], tight ? WORN : DUST, s, walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt, tight ? LAY.concrete : LAY.dirt, m, tight ? 32 : 0); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - d[2], sb, 1), v(c, ya - c[2], sa, 1));
