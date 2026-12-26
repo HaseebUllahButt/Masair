@@ -153,6 +153,7 @@ async function start() {
   if (sky) sky.value = 1.75;
   clearInterval(fill);
   progress(70);
+  window.rideLoad.press.then(() => { if (window.rideLoad.audio) audio.start().then(audio.kick).catch(() => {}); }); window.rideLoad.hush = () => audio.setMaster(0); // Ride was pressed before the street is there: the engine starts now, when nothing big is left to load. ui/index.js takes over
   const extras = []; for (const [f, path] of [['createLake', './look/lake.js'], ['createHills', './look/hills.js'], ['createStreet', './core/street.js'], ['createForks', './landmarks/fork/index.js'], ['createNight', './look/night.js'], ['createTraffic', './ride/traffic.js']]) {
     if (f === 'createTraffic') { extras.push([f,await trafficJob]); continue; }
     if (f === 'createStreet') { extras.push([f,await streetJob]); continue; }

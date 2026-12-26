@@ -73,6 +73,7 @@
   #streetStill { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 1; transition: opacity .22s; }
   #start.preview::before { opacity: 0; transition: none; }
   #start.preview:not(.waiting) #loader { visibility: hidden; opacity: 0; }
+  #start.pressed { visibility: hidden; transition: none; } #start.pressed #ride { visibility: inherit !important; }
   #start.preview:not(.waiting) #ride { opacity: 1; visibility: visible; transition: none; }
   #place { position: fixed; left: 0; right: 0; top: max(9vh, calc(env(safe-area-inset-top) + 8px)); text-align: center; opacity: 0; transition: opacity 1.4s; pointer-events: none; text-shadow: 0 2px 14px rgba(20,10,20,.6); z-index: 3; }
   #place.on { opacity: .92; }
@@ -85,7 +86,7 @@
   #touch { position: fixed; inset: 0; z-index: 2; display: none; touch-action: none; } #touch.on { display: block; }
   #pauseBtn { position: fixed; z-index: 4; top: 0; right: 0; width: calc(84px + env(safe-area-inset-right)); height: calc(72px + env(safe-area-inset-top)); padding: 0; background: none; border-radius: 0; display: none; opacity: 0; transition: opacity .6s; }
   .riding #pauseBtn { display: block; } #pauseBtn.on, .keys #pauseBtn:focus { opacity: 1; transition-duration: .15s; }
-  #pauseBtn svg { position: absolute; right: calc(18px + env(safe-area-inset-right)); top: calc(18px + env(safe-area-inset-top)); fill: none; stroke: var(--cream); stroke-width: 2.5; opacity: .75; }
+  #pauseBtn svg { position: absolute; right: calc(18px + env(safe-area-inset-right)); top: calc(18px + env(safe-area-inset-top)); fill: none; stroke: var(--cream); stroke-width: 2; opacity: .75; } #pauseBtn .u { stroke-linecap: round; }
   /* the speaker mark, only on the start and pause screens; left, because the pause mark is right and a second tap must not change the sound */
   #soundBtn { position: fixed; z-index: 6; top: 0; left: 0; width: calc(72px + env(safe-area-inset-left)); height: calc(68px + env(safe-area-inset-top)); padding: 0; background: none; border-radius: 0; color: var(--cream); display: none; } .still #soundBtn { display: block; } .dark ~ #soundBtn { display: none; } /* the settings have their own Sound row */
   #soundBtn svg { position: absolute; left: calc(22px + env(safe-area-inset-left)); top: calc(20px + env(safe-area-inset-top)); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .66; } #soundBtn:hover svg { opacity: 1; }
@@ -116,7 +117,7 @@
 <div id="note" role="status"></div>
 <div id="place"><b></b><span></span></div>
 <div id="touch"></div>
-<button id="pauseBtn" type="button" tabindex="-1" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24"><g class="u"><path d="M7.25 4V20M16.75 4V20"/></g><g class="u v"><path d="M7.25 4V20M16.75 4V20"/></g><g class="u w"><path d="M7.25 4V20M16.75 4V20"/></g><path d="M7.25 4V20M16.75 4V20"/></svg></button>
+<button id="pauseBtn" type="button" tabindex="-1" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24"><g class="u"><path d="M7 4V20M17 4V20"/></g><g class="u v"><path d="M7 4V20M17 4V20"/></g><g class="u w"><path d="M7 4V20M17 4V20"/></g><path d="M7 4V20M17 4V20"/></svg></button>
 <div id="hintSteer" class="hint"><svg width="110" height="24" viewBox="-55 -12 110 24"><g class="u"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u v"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u w"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></svg>Steer</div>
 <div id="hintSpeed" class="hint">Faster<svg width="24" height="110" viewBox="-12 -55 24 110"><g class="u"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><g class="u v"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><g class="u w"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></svg>Brake</div>
 <div id="hintKeys" class="hint">Arrow keys ride. C view, N night, M sound, H horn, Esc pause.</div>
@@ -214,7 +215,7 @@
   function fail() {
     if (!busy || failed) return;
     if (window.__ready && !place) return;
-    failed = true; clearInterval(timer); clearTimeout(watchdog);
+    failed = true; clearInterval(timer); clearTimeout(watchdog); load.hush?.();
     try {
       // Finished files stay in the browser's store, so each new start needs less.
       const tries = +sessionStorage.getItem(retryKey) || 0;
@@ -283,7 +284,9 @@
     load.accept();
     button.disabled = true;
     button.textContent = 'Starting…';
-    setTimeout(() => { if (!ready) start.classList.add('waiting'); }, 1000);
+    // The rider is on the bike at once: the words go and the engine starts (main.js). The bar comes only when it takes longer
+    start.classList.add('pressed');
+    setTimeout(() => { if (!ready) { start.classList.remove('pressed'); start.classList.add('waiting'); } }, 1800);
     try { sessionStorage.setItem(pressedKey, '1'); } catch {}
     // Only this tap can unlock sound and full screen on a phone.
     if (!event?.isTrusted) return;
