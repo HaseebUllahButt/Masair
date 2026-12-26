@@ -8,6 +8,7 @@ import { simple } from '../look/simple.js';
 import { RECT } from './cd70art.js';
 import { painting } from '../core/pictures.js';
 import { ELBOW, LEVER, fingerBones, gripPoint, leverAxis, wristPoint } from './hands.js';
+import { SHADE_BONES } from './cd70shade.js';
 import { COATS, DIAL_ANGLE, FACE, HEAD, HUB, JOINTS, WHEEL, inRect, mirrorAt, mirrorShape, mirrorTurn } from './cd70plan.js';
 export * from './cd70plan.js';
 const art = typeof document === 'undefined' ? () => null : painting; // the checks in node have no pictures
@@ -51,4 +52,12 @@ export function buildHeroRider({ shapes }) {
   const skeleton = new T.Skeleton(list, list.map((b) => b.matrixWorld.clone().invert()));
   for (const [name, material] of [['suit', finish('bike metal')], ['gloves', glove()]]) { const m = new T.SkinnedMesh(shapes[name], material); m.name = name; root.add(m); m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; }
   return root;
+}
+
+/** the simple shapes that throw the shadow in place of the real ones (cd70shade.js). They hang on the same joints; the one of the rider is
+ *  shown and hidden with the suit. They borrow the material of the suit, so they need no shader of their own */
+export function buildShade(bike, rider, shapes) {
+  bike.updateMatrixWorld(true); const suit = rider.getObjectByName('suit'), on = SHADE_BONES.map((n) => (n ? bike.getObjectByName(n) : bike)), here = bike.matrixWorld;
+  const make = (name, skeleton, to) => { const m = new T.SkinnedMesh(shapes[name], suit.material); m.name = name; m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.receiveShadow = false; m.castShadow = true; m.userData.ghost = true; to.add(m); return m; };
+  return [make('shade_bike', new T.Skeleton(on, on.map((b) => b.matrixWorld.clone().invert().multiply(here))), bike), make('shade_rider', suit.skeleton, suit)];
 }

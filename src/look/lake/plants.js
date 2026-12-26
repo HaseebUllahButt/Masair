@@ -50,7 +50,7 @@ export function material(ctx) {
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0'))
       .replace('#include <aomap_fragment>', `float low_ = smoothstep( -0.05, 0.75, vUp ); reflectedLight.indirectDiffuse *= mix( 0.75, 2.1, low_ ); reflectedLight.directDiffuse *= mix( 0.30, 0.62, low_ );
         #if NUM_DIR_LIGHTS > 0
-        { vec3 sd = directionalLights[ 0 ].direction; float th = pow( max( dot( - normalize( vViewPosition ), sd ), 0.0 ), 3.0 ), sh = 1.0;
+        { vec3 sd = SUN_AT; float th = pow( max( dot( normalize( SEEN ), sd ), 0.0 ), 3.0 ), sh = 1.0;
           #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2 && defined( SHADOWMAP_TYPE_PCF )
           if ( th > 0.02 ) sh = 0.25 + 0.75 * sunShadow();
           #endif

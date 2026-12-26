@@ -7,6 +7,7 @@ import { finOf, boneOf } from '../look/solid.js';
 import { RECT } from './cd70art.js';
 import { ELBOW, LEVER, gripPoint, wristPoint } from './hands.js';
 import { skin } from './hands-skin.js';
+import { shadeShapes } from './cd70shade.js';
 import { COATS, FACE, HEAD, JOINTS, RAKE, WHEEL, inRect, mirrorAt, mirrorShape, mirrorTurn } from './cd70plan.js';
 
 const V = (...a) => new T.Vector3(...a);
@@ -269,7 +270,7 @@ function dress(add, j) {
   else if (name.startsWith('shin')) add(limb([a, mid(0.35), mid(0.75), mid(0.95)], [1, 0, 0], (t) => [0.084 - 0.024 * t, 0.082 + 0.016 * Math.sin(t * 3.1) - 0.03 * t], { nu: 12, nv: 10, fold: 0.055, waves: 12 }), FOLD);
 }
 
-/** the bike and its rider as shapes: { wheel_front, wheel_rear, frame, bars, needle, suit, gloves } */
+/** the bike and its rider as shapes: { wheel_front, wheel_rear, frame, bars, needle, suit, gloves }, and for their shadow { shade_bike, shade_rider } */
 export function heroShapes({ colour = 'red' } = {}) {
   const paint = COATS[colour] ?? COATS.red, out = { wheel_front: wheel(WHEEL.front, WHEEL.front[1], 0.0285, true), wheel_rear: wheel(WHEEL.rear, WHEEL.rear[1], 0.0315, false) };
   const frame = parts(paint); body(frame); out.frame = frame.shape(undefined, true);
@@ -278,7 +279,7 @@ export function heroShapes({ colour = 'red' } = {}) {
   for (const s of [-1, 1]) { const from = bars.count(), pts = LEVER.line.map((p) => gripPoint(s, ...p).toArray()); bars.tube(pts, (t) => [LEVER.r * 0.85, LEVER.r * (1.25 - 0.25 * t)], 'steel', 10, 6); bars.ball(pts.at(-1), 0.0078, 'steel', 7); span.push([s, from, bars.count()]); }
   out.bars = bars.shape(HEAD); out.bars.userData.span = span; // which points belong to a lever: side, first, last
   const n = parts(0xff6a10); n.box([0, 0.0185, 0.0042], [0.0022, 0.043, 0.0012], 'paint'); n.rod([0, 0, 0.002], [0, 0, 0.007], 0.0062, 'pod', 14); out.needle = n.shape();
-  riderShapes(out); return out;
+  riderShapes(out); return Object.assign(out, shadeShapes());
 }
 
 /** the bike as one thing without colours, for its solid form in a fall (ride/solids.js) */

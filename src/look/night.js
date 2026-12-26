@@ -8,12 +8,12 @@ import { direct, shine, SHINE } from './film.js';
 import { softly } from '../core/shaders.js';
 import { solid } from './solid.js';
 
-const SIZE = 320, TEX = 256, AHEAD = 105, MAX = 4000 /* the bazaars round Banni have about 2,500 within one picture */, LAMP = [1.75, 1.02, 0.45], TUBE = [1.75, 1.30, 0.80];
+const SIZE = 320, TEX = 256, AHEAD = 105, MORE = 26 /* metres beyond the picture: so far it can move on with the same list of lamps */, MAX = 4000 /* the bazaars round Banni have about 2,500 within one picture */, LAMP = [1.75, 1.02, 0.45], TUBE = [1.75, 1.30, 0.80];
 
 export async function createNight(ctx, { ride }) {
   const { renderer, scene } = ctx, group = new THREE.Group(); group.name = 'lights'; scene.add(group);
   // ---- the picture of the pools ----
-  const target = () => new THREE.WebGLRenderTarget(TEX, TEX, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false }), rt = target(), kept = target();
+  const target = () => new THREE.WebGLRenderTarget(TEX, TEX, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false }), rt = target(); let kept = target(), spare = target();
   const shape = max => { const g = new THREE.InstancedBufferGeometry(), at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), col = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); at.setUsage(THREE.DynamicDrawUsage); col.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('at', at); g.setAttribute('col', col); g.instanceCount = 0; return { g, at, col, max }; };
   const all = shape(MAX), cars = shape(400);
@@ -23,18 +23,25 @@ export async function createNight(ctx, { ride }) {
   const cam = new THREE.Camera(), box = shared.poolBox.value; { const was = renderer.getRenderTarget(); renderer.setRenderTarget(kept); renderer.compile(quad, cam); renderer.setRenderTarget(was); const p = renderer.properties.get(quad.material).currentProgram; if (p) softly(renderer, p); } // the first evening finds it ready
   shared.poolT.value = rt.texture; let last = 1e9;
   /** the pools near x, z go into one shape: the traffic's alone, or all others */
-  function gather(S, traffic, x, z) {
-    let count = 0; const A = S.at.array, C = S.col.array; for (const [name, l] of ctx.pools.lists) { if ((name === 'traffic') !== traffic) continue; for (let i = 0; i + 6 < l.length && count < S.max; i += 7) {
-      if (Math.abs(l[i] - x) > SIZE * 0.5 + l[i + 6] || Math.abs(l[i + 2] - z) > SIZE * 0.5 + l[i + 6]) continue;
+  function gather(S, traffic, x, z, more = 0) {
+    let count = 0; const R = SIZE * 0.5 + more; const A = S.at.array, C = S.col.array; for (const [name, l] of ctx.pools.lists) { if ((name === 'traffic') !== traffic) continue; for (let i = 0; i + 6 < l.length && count < S.max; i += 7) {
+      if (Math.abs(l[i] - x) > R + l[i + 6] || Math.abs(l[i + 2] - z) > R + l[i + 6]) continue;
       A[count * 4] = l[i]; A[count * 4 + 1] = l[i + 2]; A[count * 4 + 2] = l[i + 6]; C[count * 3] = l[i + 3]; C[count * 3 + 1] = l[i + 4]; C[count * 3 + 2] = l[i + 5]; count++;
     } }
     if (count) { S.at.clearUpdateRanges(); S.at.addUpdateRange(0, count * 4); S.at.needsUpdate = true; S.col.clearUpdateRanges(); S.col.addUpdateRange(0, count * 3); S.col.needsUpdate = true; } S.g.instanceCount = count; return count;
   }
-  const paint = S => { quad.geometry = S.g; renderer.render(quad, cam); }, gl = renderer.getContext(), frameOf = t => renderer.properties.get(t).__webglFramebuffer; let mx = 0, mz = 0;
+  const paint = S => { quad.geometry = S.g; renderer.render(quad, cam); }, gl = renderer.getContext(), frameOf = t => renderer.properties.get(t).__webglFramebuffer; let mx = 0, mz = 0, gx = 1e9, gz = 0, some = 0;
+  /** one picture into another, moved by whole dots */
+  function copy(from, to, dx = 0, dz = 0) { renderer.setRenderTarget(to); const s = renderer.state, w = TEX - Math.abs(dx), h = TEX - Math.abs(dz), x = Math.max(0, dx), z = Math.max(0, dz), X = Math.max(0, -dx), Z = Math.max(0, -dz); s.bindFramebuffer(gl.READ_FRAMEBUFFER, frameOf(from)); s.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frameOf(to)); gl.blitFramebuffer(x, z, x + w, z + h, X, Z, X + w, Z + h, gl.COLOR_BUFFER_BIT, gl.NEAREST); s.bindFramebuffer(gl.READ_FRAMEBUFFER, null); s.bindFramebuffer(gl.FRAMEBUFFER, frameOf(to)); }
+  /** paints a part of the kept picture afresh */
+  function lay(x, z, w, h) { kept.scissor.set(x, z, w, h); kept.scissorTest = w < TEX || h < TEX; renderer.setRenderTarget(kept); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); if (some) paint(all); kept.scissorTest = false; }
   function draw(x, z, y, fixed) {
     const t = SIZE / TEX, old = renderer.getRenderTarget(), sh = renderer.shadowMap.enabled, auto = renderer.autoClear; renderer.shadowMap.enabled = false; renderer.autoClear = false;
-    if (fixed) { mx = Math.round(x / t) * t; mz = Math.round(z / t) * t; box.set(mx - SIZE / 2, mz - SIZE / 2, 1 / SIZE, y); renderer.setRenderTarget(kept); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); if (gather(all, false, mx, mz)) paint(all); ctx.pools.fixed = false; }
-    renderer.setRenderTarget(rt); const s = renderer.state; s.bindFramebuffer(gl.READ_FRAMEBUFFER, frameOf(kept)); s.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frameOf(rt)); gl.blitFramebuffer(0, 0, TEX, TEX, 0, 0, TEX, TEX, gl.COLOR_BUFFER_BIT, gl.NEAREST); s.bindFramebuffer(gl.READ_FRAMEBUFFER, null); s.bindFramebuffer(gl.FRAMEBUFFER, frameOf(rt));
+    if (fixed) {
+      const ox = mx, oz = mz; mx = Math.round(x / t) * t; mz = Math.round(z / t) * t; box.set(mx - SIZE / 2, mz - SIZE / 2, 1 / SIZE, y); const dx = Math.round((mx - ox) / t), dz = Math.round((mz - oz) / t), W = Math.abs(dx), H = Math.abs(dz);
+      const anew = ctx.pools.fixed || gx > 1e8 || W >= TEX || H >= TEX; if (anew || Math.max(Math.abs(mx - gx), Math.abs(mz - gz)) > MORE) { some = gather(all, false, mx, mz, MORE); gx = mx; gz = mz; }
+      if (anew) lay(0, 0, TEX, TEX); else if (W || H) { copy(kept, spare, dx, dz); [kept, spare] = [spare, kept]; if (W) lay(dx > 0 ? TEX - W : 0, 0, W, TEX); if (H) lay(0, dz > 0 ? TEX - H : 0, TEX, H); } /* it moves on: only the new edge is painted. Two thousand lamps nine times a second were too much */ ctx.pools.fixed = false; }
+    copy(kept, rt);
     if (gather(cars, true, mx, mz)) paint(cars); renderer.setRenderTarget(old); renderer.shadowMap.enabled = sh; renderer.autoClear = auto; ctx.pools.changed = false;
   }
 
@@ -63,10 +70,10 @@ export async function createNight(ctx, { ride }) {
   }
   // ---- the one-pass way has no glow over the whole picture: shop lights get a soft halo of their own, and the nearest
   // lamps and shops shine back from the road (the streaks are in look/ground.js) ----
-  let lampsAt = [], own = 0, shops = [], turn = 0; const best = [];
+  let lampsAt = [], own = 0, shops = [], turn = 0; const best = [], near = new Map(); // near: the shops of each square of 4 m
   function gatherShops(p) {
-    shops = []; let n = own; for (const [name, l] of ctx.pools.lists) { if (!/^(city|place|landmarks|lake)/.test(name)) continue; for (let i = 0; i + 6 < l.length; i += 7) {
-      const d = Math.hypot(l[i] - p.x, l[i + 2] - p.z), power = Math.max(l[i + 3], l[i + 4], l[i + 5]); if (d > 190 || power < 0.2 || l[i + 1] < p.y - 60) continue; const k = Math.min(1, power) * Math.min(1, (190 - d) / 60); let twin = false; for (let q = 0; q < shops.length && !twin; q += 7) twin = Math.abs(shops[q] - l[i]) + Math.abs(shops[q + 2] - l[i + 2]) < 4; if (twin) continue; /* one light for each shop */ shops.push(l[i], l[i + 1] + 2.9, l[i + 2], l[i + 3], l[i + 4], l[i + 5], 0.6);
+    shops = []; near.clear(); let n = own; for (const [name, l] of ctx.pools.lists) { if (!/^(city|place|landmarks|lake)/.test(name)) continue; for (let i = 0; i + 6 < l.length; i += 7) {
+      const d = Math.hypot(l[i] - p.x, l[i + 2] - p.z), power = Math.max(l[i + 3], l[i + 4], l[i + 5]); if (d > 190 || power < 0.2 || l[i + 1] < p.y - 60) continue; const k = Math.min(1, power) * Math.min(1, (190 - d) / 60); const X = Math.floor(l[i] / 4), Z = Math.floor(l[i + 2] / 4); let twin = false; for (let a = -1; a < 2 && !twin; a++) for (let b = -1; b < 2 && !twin; b++) { const c = near.get((X + a) * 1e5 + Z + b); if (c) for (const q of c) if (Math.abs(shops[q] - l[i]) + Math.abs(shops[q + 2] - l[i + 2]) < 4) { twin = true; break; } } if (twin) continue; /* one light for each shop */ { const k = X * 1e5 + Z, c = near.get(k); if (c) c.push(shops.length); else near.set(k, [shops.length]); } shops.push(l[i], l[i + 1] + 2.9, l[i + 2], l[i + 3], l[i + 4], l[i + 5], 0.6);
       if (n < NG) { gp[n * 3] = l[i]; gp[n * 3 + 1] = l[i + 1] + 2.9; gp[n * 3 + 2] = l[i + 2]; for (let c = 0; c < 3; c++) gc[n * 4 + c] = l[i + 3 + c] / power * 0.75 * k; gc[n * 4 + 3] = -2.8; n++; } } }
     gg.setDrawRange(0, n); gg.attributes.position.needsUpdate = true; gg.attributes.col.needsUpdate = true;
   }
