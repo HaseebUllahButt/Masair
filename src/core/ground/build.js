@@ -1,4 +1,4 @@
-import { spans, approach, finish, mouths, pierIslands } from './faizabad.js';
+import { spans, approach, mouths, pierIslands } from './faizabad.js';
 import * as rawal from './rawal.js';
 import { deckWall, underside } from '../../landmarks/flyover/deck.js';
 // Builds the ground of one 256 m map chunk: asphalt, lane marks data, kerbs, pavements, median, ramps
@@ -6,6 +6,7 @@ import { deckWall, underside } from '../../landmarks/flyover/deck.js';
 import { smooth, Blocks } from './net.js';
 import { turns, openingAt } from './turns.js';
 import { laneArrow, turnSign } from './turn-marks.js';
+import { hedgeDetails } from '../../models/hedge.js';
 import { medianAt, GREEN } from '../../models/median-placement.js';
 import { covered, shell, hanging } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x);
@@ -265,7 +266,7 @@ export function buildChunk(id, net, near, route) {
     for (let i = 0; i + 1 < prof.length; i++) {
       const [d0, h0] = prof[i], [d1, h1] = prof[i + 1], len = Math.hypot(d1 - d0, h1 - h0); if (len < 1e-4) continue;
       const f = opt.flip ? -1 : 1, no = -(h1 - h0) / len * f, ny = (d1 - d0) / len * f, nx = A.ox * no, nz = A.oz * no, base = opt.uv0 ?? 0;
-      const mk = (o, E, d, h, sk, u) => hard.v(E.x + E.ox * d, o.p.y + (h > 0 && opt.taper ? h * opt.taper(o.s) : h), E.z + E.oz * d, nx, ny, nz, o.s, base + u, col, sk * (opt.ao?.[i] ?? 1), lay, opt.lay2 ?? lay, opt.mix ?? 0, opt.kerb && opt.kerb.includes(i) ? KERB : 0);
+      const mk = (o, E, d, h, sk, u) => hard.v(E.x + E.ox * d, o.p.y + (h > 0 && opt.taper ? h * opt.taper(o.s) : h), E.z + E.oz * d, nx, ny, nz, o.s, lay === 48 ? h : base + u, col, sk * (opt.ao?.[i] ?? 1), lay, opt.lay2 ?? lay, opt.mix ?? 0, opt.kerb && opt.kerb.includes(i) ? KERB : 0);
       const u0 = d0 + h0, u1 = u0 + len; hard.q(mk(a, A, d0, h0, sa, u0), mk(a, A, d1, h1, sa, u1), mk(b, B, d1, h1, sb, u1), mk(b, B, d0, h0, sb, u0));
     }
   }
@@ -447,10 +448,12 @@ export function buildChunk(id, net, near, route) {
         const lower=net.nearMain(E.x,E.z,r=>r.main===a.rib);
         return Math.max(rise(s),lower ? .16/f*smooth(.09,.13,E.y-lower.y) : 0);
       });
-      strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], rawal.dark(a.rib, a.s) ?? COL.conc, way ? 45 : LAY.concrete, sa, sb, {taper: nose ?? taper});
+      const faiz = a.rib.route === 1 ? a.s >= 8660 && a.s < 9220 : a.rib.route === 2 && a.s >= 12340 && a.s < 12900;
+      strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], rawal.dark(a.rib, a.s) ?? COL.conc, faiz ? 48 : way ? 45 : LAY.concrete, sa, sb, {taper: nose ?? taper});
       if (deckWall(hard,T,a,b,A,B,sa,sb)) return;
       const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = fork || rawal.full(a.rib, a.s) || Math.max(a.e, b.e) < 4.6, paint = solid && rawal.dark(a.rib, a.s) || COL.wall, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
-      const q = [[a, A, 0.42, -0.05, sa], [b, B, 0.42, -0.05, sb], [b, B, 0.42, db, sb], [a, A, 0.42, da, sa]].map(([o, E, d, h, sk]) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, E.ox, 0, E.oz, o.s, h + 8, paint, sk * (h < -1 ? 0.8 : 1), 0, 0, 0, 0));
+      const q = [[a, A, 0.42, -0.05, sa], [b, B, 0.42, -0.05, sb], [b, B, 0.42, db, sb], [a, A, 0.42, da, sa]].map(([o, E, d, h, sk]) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, E.ox, 0, E.oz, o.s, faiz ? (solid ? -h : h) : h + 8, paint, sk * (h < -1 ? 0.8 : 1),
+        faiz ? (solid ? 49 : 48) : 0, 0, faiz && solid ? clamp((h-(o===a?ga:gb))/10,0,1) : 0));
       hard.q(...q); return;
     }
     if (m === 'sunk') {
@@ -573,7 +576,8 @@ export function buildChunk(id, net, near, route) {
     }
     const cutting = covered(route.north) && a.p.kind === 'underpass' && a.e < .6; // Committee Chowk: a strip of grey dusty earth with bushes between the two ways, like the land in the city
     const soil = !city && a.e < 1 && a.e > -1 && A.gap > 1.6;
-    const surface=saddar ? [.76,.82,.91] : cutting ? COL.land : city ? [.68,.66,.62] : soil ? a.s>11850 && a.s<12260 ? COL.soil : COL.turf : COL.conc; // red chips of bark before Rawal Chowk, grass elsewhere
+    const bed=city && !saddar && medianAt(a.s+1).hedge;
+    const surface=saddar ? [.76,.82,.91] : cutting ? COL.land : city ? [.55,.52,.47] : soil ? a.s>11850 && a.s<12260 ? COL.soil : COL.turf : COL.conc; // red chips of bark before Rawal Chowk, grass elsewhere
     const layer=saddar ? LAY.paver : soil || cutting ? LAY.dirt : LAY.concrete;
     const blend=cutting ? LAY.grass : city && !saddar ? LAY.dirt : soil ? LAY.grass : layer;
     // Leave the two concrete strips in order even on the 76 cm Club Road island.
@@ -587,6 +591,11 @@ export function buildChunk(id, net, near, route) {
         const h=soil && (j===1 || j===2) ? .05 : city ? 0 : -.01;
         const p=mid(o,E,tt[j],H+h);
         const mix=cutting ? .16+.14*Math.sin(o.s*.31+j*1.7) : city && !saddar ? .19+.16*Math.sin(o.s*.64+j*2) : soil ? .72 : 0;
+        // Keep a concrete lip on each side of the planted earth.
+        if(bed && i===1){
+          const tone=.36+.065*Math.sin(o.s*.76+j*2);
+          return v(o,...p,0,1,0,[tone,tone*.82,tone*.64],sk,p[0],p[2],LAY.dirt,0,LAY.grass,mix);
+        }
         return v(o,...p,0,1,0,surface,sk,p[0],p[2],layer,0,blend,mix);
       };
       hard.q(f(a, A, i, HA, ts, sa), f(a, A, i + 1, HA, ts, sa), f(b, B, i + 1, HB, tb, sb), f(b, B, i, HB, tb, sb));
@@ -614,11 +623,18 @@ export function buildChunk(id, net, near, route) {
       if(localTurns.some(t=>t.type==='opening' && Math.abs(t.north.lo-a.s-6)<=2))return;
       // A lamp or planter occupies its own bay.
       const style=medianAt(a.s+1);
-      if (step % 2 === 0 && step%15!==7 && step%5!==2) {
-        const row=style.hedge?slots.hedge:style.fence?slots.fence:null;
-        row?.push(mx,my,mz,rot,tight?1:0);
+      const lamp=step%style.lamps===style.lamps-8 && met.d>12;
+      if(style.hedge && step%2===0 && !lamp){
+        const sheltered=met.d<5, dry=sheltered && step%26===6;
+        if(!dry){
+          slots.hedge.push(mx,my,mz,rot,sheltered?1:0);
+          const tall=((a.s>=7210 && a.s<7250) || cutting) && step%10===4;
+          hedgeDetails(hard,mx,my,mz,rot,step,sheltered,tall);
+        }
       }
-      if (step % style.lamps === style.lamps - 8 && met.d > 12) slots.lamp.push(mx, my, mz, rot, 0);
+      if(style.fence && step%2===0 && step%15!==7 && step%5!==2)
+        slots.fence.push(mx,my,mz,rot,tight?1:0);
+      if(lamp)slots.lamp.push(mx,my,mz,rot,0);
       // Six metres between pots at Saddar. Keep the lake spacing.
       const potBay=saddar ? step%3===2 : step%10===2;
       if (style.planter && potBay && step%style.lamps!==style.lamps-8 && A.gap > 2.4 && !tight)
@@ -786,7 +802,7 @@ export function buildChunk(id, net, near, route) {
     }
     a=end(a); b=end(b);
     const v=(o,d,h,n,u,c,light)=>hard.v(o.c[0]+o.rx*d,o.c[1]+h,o.c[2]+o.rz*d,
-      o.rx*n,u,o.rz*n,o.s,h+d,c,light,0,0,0,0);
+      o.rx*n,u,o.rz*n,o.s,n?h:h+d,c,light,n?48:0);
     const w=a.hw+.3;
     for(const side of [-1,1]){
       const panel=(d,h,D,H,n,u,c,light)=>{
@@ -843,7 +859,7 @@ export function buildChunk(id, net, near, route) {
         const [d,h]=(end?bridge:ramp)[j];
         const x=end?p.x-p.rx*(w+d):a.c[0]-a.rx*(a.hw+d);
         const z=end?p.z-p.rz*(w+d):a.c[2]-a.rz*(a.hw+d);
-        return hard.v(x,(end?p.y:a.ys[0])+h,z,-p.rx*n,up,-p.rz*n,end?10:0,h+d,COL.conc,.8,0);
+        return hard.v(x,(end?p.y:a.ys[0])+h,z,-p.rx*n,up,-p.rz*n,end?station:station-10,h,COL.conc,.8,up>.9?0:48);
       };
       hard.q(v(0,i),v(1,i),v(1,i+1),v(0,i+1));
     }
@@ -935,10 +951,12 @@ export function buildChunk(id, net, near, route) {
       // Allow for the chord across the sharp bend at the south fork.
       // The existing shoulder runs under this face as far as row 21.
       const toe=o=>sg>0 && a.r.id==='5191343-0' && o.i>=18 && o.i<=20 ? .12 : 0;
-      const v = (o, d, h, nx, ny, nz, u) => hard.v(o.c[0] + o.rx * (o.hw + d) * sg, o.ys[k] + h, o.c[2] + o.rz * (o.hw + d) * sg, nx, ny, nz, o.s, u, COL.conc, 0.8, 0, 0, 0, 0), X = a.rx * sg, Z = a.rz * sg;
+      const v = (o, d, h, nx, ny, nz, u) => hard.v(o.c[0] + o.rx * (o.hw + d) * sg, o.ys[k] + h, o.c[2] + o.rz * (o.hw + d) * sg, nx, ny, nz, o.s,
+        ramp && !ny ? (d === .3 ? -h : h) : u, COL.conc, .8,
+        ramp && !ny ? (d === .3 ? 49 : 48) : 0, 0, ramp && !ny && d === .3 ? clamp((h-dep(o))/10,0,1) : 0);
+      const X = a.rx * sg, Z = a.rz * sg;
       hard.q(v(a, toe(a), -0.05, -X, 0, -Z, 0), v(b, toe(b), -0.05, -X, 0, -Z, 0), v(b, toe(b)+.05, top(b), -X, 0, -Z, 1), v(a, toe(a)+.05, top(a), -X, 0, -Z, 1));
       hard.q(v(a, toe(a)+.05, top(a), 0, 1, 0, 0), v(b, toe(b)+.05, top(b), 0, 1, 0, 0), v(b, 0.3, top(b), 0, 1, 0, 0.3), v(a, 0.3, top(a), 0, 1, 0, 0.3));
-      if(ramp && top(a)===.85 && top(b)===.85)finish(hard,a,b,sg,Math.max(dep(a),dep(b))+.24);
       hard.q(v(a, 0.3, top(a), X, 0, Z, 1), v(b, 0.3, top(b), X, 0, Z, 1), v(b, 0.3, dep(b), X, 0, Z, -1), v(a, 0.3, dep(a), X, 0, Z, -1));
     }
     // A side bridge also needs an upper edge where its rail is absent.

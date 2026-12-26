@@ -1,7 +1,7 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
 import { forPieces, withPieces } from '../core/pool.js';
-import { concrete, cover, market } from './bazaar.js';
+import { concrete, cover, market, raja } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { packed, repeated, firstStack, coming } from '../core/pictures.js';
@@ -53,6 +53,76 @@ const AO = /* glsl */`
 // Where a tile gets smaller than a pixel the mean colour of its row takes over, so the wall never flickers.
 const TILES = /* glsl */`
       float tileH( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+      // Notices follow the wall. The paper has no separate face to flicker
+      // against the concrete. One group can contain one to three sheets.
+      vec3 notices(vec3 wall, vec2 p, vec2 px, float damage, bool rail, bool sixth) {
+        float span = sixth ? 13.7 : 6.7;
+        float bay = floor(p.x/span), group = tileH(vec2(bay,span));
+        float scale = rail ? .42 : .86;
+        float x = (mod(p.x,span)-.35-group*(span-3.4*scale))/scale;
+        if (x<0. || x>1.+floor(2.99*group) || group<.19 || px.x>.32) return wall;
+        float k = tileH(vec2(bay+43.,floor(x)+6.));
+        vec2 q = vec2(fract(x)-.5,(p.y-(rail ? .61 : 1.16))/scale-.23*(k-.5));
+        q += (k-.5)*.19*vec2(q.y,-q.x);
+        vec2 edge = abs(q)-vec2(.41-.09*k,.49+.07*k);
+        float aa = .006+max(px.x,px.y)/scale;
+        float tear = smoothstep(.47,.93,damage)*(.11+q.y*q.y);
+        tear += .035*tileH(floor(q*31.))*(1.-smoothstep(.02,.09,aa));
+        float paper = 1.-smoothstep(-aa,aa,max(edge.x,edge.y)+tear);
+        vec3 ink = k<.33 ? vec3(.03,.16,.12) : k<.65 ? vec3(.44,.064,.023) : vec3(.04,.09,.22);
+        vec3 stock = mix(vec3(.86,.72,.49),vec3(.74,.78,.73),group);
+        // Mix seals, portrait blocks and columns of print.
+        vec2 stamp = q-vec2((k-.5)*.42,.15);
+        float mark = length(stamp);
+        float printInk = 1.-smoothstep(.012,.012+aa,abs(mark-.119));
+        if (k<.42) printInk = 1.-smoothstep(.084,.084+aa,min(mark,length(stamp*vec2(.62,1.3)+vec2(0.,.18))));
+        if (k>.74) printInk = 1.-smoothstep(.069,.069+aa,abs(stamp.y));
+        float words = tileH(floor(q*vec2(39.,21.)));
+        float line = abs(fract(q.y*18.)-.5);
+        if (q.y<.0 && abs(q.x)<.31-.16*tileH(vec2(bay,floor(q.y*18.))))
+          printInk = (1.-smoothstep(.09,.18+aa*10.,line))*(.3+.7*words);
+        if (q.y<-.36+.11*k || q.y>.31+.08*k) printInk = .55+.45*words;
+        vec3 poster = mix(stock,ink,mix(printInk,.45,smoothstep(.04,.23,aa)));
+        return mix(wall,poster,paper*(.81-.36*damage)*(1.-smoothstep(.09,.32,px.x)));
+      }
+      // 47: Sixth Road ribs, 50: inset strip above them.
+      // 48: Faizabad parapet, 49: retaining wall below the parapet.
+      vec3 bridgeFinish(vec2 p, vec2 px, vec3 base, float runs, float scratch, int code) {
+        bool sixth = code==47 || code==50, rail = code==48;
+        float span = sixth ? 3.84 : 3.2;
+        float slab = floor(p.x/span), u = mod(p.x,span), d = min(u,span-u);
+        float age = tileH(vec2(slab,27.));
+        float joint = (1.-smoothstep(.009,.024+px.x,d))*.04/(.04+px.x);
+        float high = rail ? p.y : vMix.x*10.-(sixth ? .47 : .4);
+        vec2 mottling = texture2D(tW,p*vec2(1.57,.83)).gb;
+        float drip = smoothstep(.26,.94,.55*runs+.45*mottling.y+.25*exp(-d*5.));
+        base *= (.84+.18*age)*(1.-.26*drip)*(.88+.24*mottling.y);
+        if (code==50) {
+          vec2 gap = vec2(d, min(p.y-.1,.46-p.y));
+          vec2 inset = smoothstep(vec2(.02),vec2(.055)+px,gap);
+          base = mix(base,vec3(.28,.44,.55)*(.78+.36*age-.28*drip),inset.x*inset.y);
+          return base*(1.-.44*joint)*(1.-.46*smoothstep(.43,.51,p.y));
+        }
+        if (sixth) {
+          float rib = fract(p.x/.24);
+          float relief = .45+.63*smoothstep(.02,.19,rib)-.27*smoothstep(.85,1.,rib);
+          float seam = 1.-smoothstep(.006,.017+px.y,abs(p.y-2.18));
+          float start = 1.15+.06*(age-.5);
+          base *= mix(1.,relief,smoothstep(start,start+.02,p.y)*(1.-smoothstep(.025,.15,px.x)));
+          base *= (1.-.30*seam*.02/(.02+px.y))*(.63+.37*smoothstep(.54,.78,p.y));
+        } else {
+          float row = rail ? p.y : mod(p.y+.85,1.22);
+          float gap = min(row,1.22-row);
+          float hole = length(vec2(abs(mod(u,1.6)-.8)-.57,abs(row-.46)-.28));
+          float soft = max(px.x,px.y);
+          base *= 1.-.58*(1.-smoothstep(.016,.03+soft,hole))*.03/(.03+soft);
+          base *= 1.-.35*(1.-smoothstep(.007,.025+px.y,gap))*.03/(.03+px.y);
+        }
+        base *= 1.-.65*joint;
+        float foot = 1.-smoothstep(.0,rail ? .25 : .79,high-.19*(runs+scratch));
+        base = mix(base,vec3(.21,.166,.119),.63*foot);
+        return notices(base,vec2(p.x,high),px,scratch+.18*runs+.56*mottling.y,rail,sixth);
+      }
       // 45: cast concrete with 3 m panels. 46: paper and the dusty base.
       vec3 rampPanel(vec2 p, vec2 px, vec3 tint, vec3 grain, float wear, int panelCode) {
         vec2 cell = vec2(3.,1.35);
@@ -63,13 +133,7 @@ const TILES = /* glsl */`
         vec3 base = tint * (.49+.11*grain.r+.07*wear);
         base = mix(base,vec3(.41,.357,.30),.5*smoothstep(.5,.8,scratch+.25*grain.r));
         if (panelCode==46) return base;
-        if (panelCode==47) {
-          // Vertical grooves in the grey Sixth Road retaining wall.
-          float rib = fract(p.x/.29);
-          float relief = smoothstep(.02,.15,rib)-smoothstep(.78,1.,rib);
-          base *= mix(.55+.51*relief,.93,smoothstep(.03,.16,px.x));
-          joint.x *= .3; if (p.y>.9) { joint.y = 0.; p.y = 1.; } // the real wall has upright ribs only, below one smooth band
-        }
+        if (panelCode>=47) return bridgeFinish(p,px,base*(.49+1.58*grain.r),runs,scratch,panelCode);
         float water = smoothstep(.49,.76,runs+.22*exp(-dist.x*6.));
         float seam = max(joint.x*.026/(.026+px.x),joint.y*.024/(.024+px.y));
         return base*(.91+.13*tileH(floor((p-vec2(0.,.54))/cell)))*(1.-.56*seam)*(1.-.31*water);
@@ -142,7 +206,7 @@ export async function groundMaterials(ctx) {
         gl_Position.z -= ( vType < 1.5 ? 3.0 : vType < 3.5 ? 2.0 : 1.0 ) * 0.00000024 * gl_Position.w;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
-      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -203,7 +267,7 @@ export async function groundMaterials(ctx) {
         float paint = 0.0, rim = 1.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
         // how far is the nearest line? Nine points in ten have none near them and leave all this out
         float line = ( clamp( floor( lp + 0.5 ), 1.0, max( min( ceil( lanes ) - 1.0, 4.0 ), 1.0 ) ) ) * lw - hw + bay + 0.25, toLine = 9.0;
-        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( vType > 2.5 && vType < 3.5 && hw > 3.0 ) toLine = abs( lat );
+        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( ((vType > 2.5 && vType < 3.5) || vType > 7.6) && hw > 3.0 ) toLine = abs( lat );
         if ( toLine < 0.08 + aa.x ) {
         if ( vType < 1.5 ) {
           if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
@@ -226,9 +290,19 @@ export async function groundMaterials(ctx) {
         }
         // Banni keeps its wide grey road and centre line. Dust and repairs
         // spread from the island across the junction and its approaches.
-        float stone = smoothstep(4.02,4.98,vType);
+        float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
-        if (vType > 5.5) {
+        if (vType > 7.25) {
+          tar = repairedTar(tar,w0.rgb,w1.rgb,24.*a.r,sand);
+          if (vType > 7.6) {
+            float stripe = band(hw-abs(lat),.32,.055,aa.x)*(.57-.43*w0.g);
+            if (stripe > paint) pc = vec3(.79,.51,.13);
+            paint = max(paint,stripe);
+          }
+        } else if (vType > 6.5) {
+          tar = rajaBlocks(vRoad.xy,dl,24.*a.r,age,lamps);
+          rough = .87;
+        } else if (vType > 5.5) {
           tar = marketPavers(vRoad.xy,24.*a.r,age,lamps);
           rough = .84;
         } else if (stone > 0.0 || banni > 0.0) {
@@ -244,11 +318,12 @@ export async function groundMaterials(ctx) {
             float trackLine = abs(abs(lat)-hw*.46+.048*(w1.b-.5));
             float scuff = 1.-smoothstep(.002,.033,abs(trackLine-.074));
             slab *= 1.-(.075*(1.-smoothstep(.02,.21,trackLine))+.069*scuff)*(.32+w0.b);
-            slab = drain(slab,vRoad,max(.003,.55*max(dl.x,dl.y)));
           }
           tar = mix(tar,slab,max(stone,banni));
           rough = mix(rough,.89,max(stone,banni));
         }
+        if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
+          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y))),vType > 7.25 ? 1. : max(stone,banni));
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)
@@ -327,7 +402,7 @@ export async function groundMaterials(ctx) {
             ca *= vec3( 1.0, 0.94, 0.85 );
           }
           ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), paint ); }
-        ${tiles ? 'if ( code >= 45 && code <= 47 ) { ca = rampPanel(vU,fwidth(vU),vC,ca,w1.b,code); na = vec3(mix(vec2(.5),na.xy,.055),.87); } else if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
+        ${tiles ? 'if ( code >= 45 && code <= 50 ) { ca = rampPanel(vU,fwidth(vU),vC,ca,w1.b,code); na = vec3(mix(vec2(.5),na.xy,code>=47 ? .27 : .055),.87); } else if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
         // dirt gathers low on walls and in patches everywhere
         ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
         float stone = vMix.y < .13 ? min(1.,vMix.y * (255./32.)) : 0.;
@@ -361,7 +436,8 @@ const attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm);
 export function groundMesh(d, mat, isRoad) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(d.pos, 3)); g.setAttribute('normal', attr(d.nor, 4, true));
   if (isRoad) { g.setAttribute('aRoad', attr(d.uv, 4)); g.setAttribute('aInfo', attr(d.col, 4, true)); } else { g.setAttribute('aUV', attr(d.uv, 2)); g.setAttribute('aCol', attr(d.col, 4, true)); g.setAttribute('aLay', attr(d.lay, 4)); }
-  g.setIndex(attr(d.idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), d.radius);
+  g.setIndex(attr(d.idx, 1)); if (d.radius == null) g.computeBoundingSphere();
+  else g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), d.radius);
   const m = new THREE.Mesh(g, mat); if (!isRoad && mat.tiles) for (let i = 0; i < d.lay.length; i += 4) if (d.lay[i] >= 40) { mat.tiles(m); break; }
   m.renderOrder = mat.last ?? 0; m.position.set(...d.at); m.receiveShadow = true; m.castShadow = !isRoad;
   if (!isRoad) { m.onBeforeShadow = () => g.setDrawRange(0, d.walls); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } // flat land casts nothing

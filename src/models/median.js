@@ -1,3 +1,4 @@
+import { hedgeRun } from './hedge.js';
 import * as T from 'three';
 import { entry, kit } from './kit.js';
 const metal = 0x838886,
@@ -86,31 +87,7 @@ function crown(k,x,y,z,r,h,n){
 }
 function hedge(){
   const k=kit();
-  // Broad sprays share a root. Overlapping leaves hide the inner stems.
-  const leaves=[0x5d653b,0x76794a,0x999058,0x697044,0x85804f];
-  const roots=[[-.02,-1.53,.44,.39],[.03,-.92,.53,.55],[-.03,-.29,.38,.30],
-    [.02,.74,.56,.45],[-.02,1.37,.50,.60]];
-  for(const [i,[x,z,r,h]] of roots.entries()){
-    for(let j=0;j<11;j++){
-      const a=2.4*j+i*4.1, dx=Math.cos(a), dz=Math.sin(a);
-      const spread=.61+.37*Math.sin(j*4.3+i), reach=h*(.95-.43*spread);
-      const point=(d,t,w)=>[x+.3*dx*d-dz*w,t,z+r*dz*d+dx*w];
-      const stem=(d,t,D,T,w)=>k.quad(point(d,t,-w),point(d,t,w),
-        point(D,T,w*.35),point(D,T,-w*.35),0x80674a);
-      if(j>=9){
-        stem(0,0,.71*spread,h*.70,.013);
-        stem(.71*spread,h*.70,spread,h*(j===9?1:.8),.007);
-        continue;
-      }
-      stem(0,0,spread*.76,reach*.87,.022);
-      for(const side of [-1,0,1]){
-        const d=spread*(side?.86:1), y=reach*(side?.82:1);
-        const w=side*.105;
-        k.quad(point(d*.29,y*.26,0),point(d*.70,y*.84,w-.085),
-          point(d,y,w),point(d*.74,y*.64,w+.086),leaves[(i+j+side+1)%5]);
-      }
-    }
-  }
+  hedgeRun(k.quad);
   return k.finish();
 }
 function planter(){

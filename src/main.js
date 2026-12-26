@@ -52,6 +52,7 @@ async function start() {
   window.rideLoad.quality(quality.level);
   progress(10);
   const streamed = !q.has('shot') && !q.has('bare');
+  ctx.compactMetro = phoneLike || quality.level === 0;
   const line = streamed ? metroStream(ctx) : null;
   if (cars) { ctx.cars = cars; if (!test) ctx.carsLater = fleet; }
   ctx.keepFirst = q.has('whole') ? 0 : test ? 3000 : 400; // the pieces of the first place stay in the browser: core/kept.js
@@ -133,11 +134,12 @@ async function start() {
     scene.add(g); ctx.metro=still(g); g.traverse(register); trafficJob.then(t => { if (t && !t.crash.world.metro) t.crash.world.add(g); }); // its piers can be hit
   }
   mark('metro-built');
+  const metroNear = ctx.compactMetro ? 42 : 130, metroMid = ctx.compactMetro ? 112 : 370;
   const cullMetro = () => {
     for (const [o,c,r] of metro) {
       const d = Math.hypot(c.x-ride.pos.x,c.z-ride.pos.z)-r, lod=o.userData.lod;
       o.visible = d < (o.name==='concrete'?quality.view*1.25:quality.view*.7)
-        && (lod == null || lod === (d<130?0:d<370?1:2));
+        && (lod == null || lod === (d<metroNear?0:d<metroMid?1:2));
     }
   };
   const fill = setInterval(() => {

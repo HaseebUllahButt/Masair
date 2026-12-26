@@ -92,6 +92,13 @@ def dimensions(line, t, join, buildings):
     elif tag:
         w, source = float(tag[1])*(.3048 if tag[2] in ("'",'ft') else 1), 'tag'
     else:
+        if cls in ('trunk','primary','primary_link','trunk_link'):
+            walk = 0 if cls.startswith('trunk') else .9
+            n = n or (1 if cls.endswith('_link') else 3)
+            w = 4 if n==1 else 3.25*n
+            speed = int(t.get('maxspeed','0')) if t.get('maxspeed','').isdigit() else 0
+            return [w,n,one,speed or (60 if cls=='primary' else 40),
+                    t.get('surface','asphalt'),walk,walk], 'lanes' if 'lanes' in t else 'class'
         width = gap_width(line, buildings, 15 if wide else 7, walk)
         if width is not None:
             # Keep a class limit where the gap includes a median or yards.
@@ -101,7 +108,7 @@ def dimensions(line, t, join, buildings):
             w, source = 3.25*n, 'lanes'
         else:
             w = dict(secondary=6.5 if one else 7, tertiary=4 if one else 6.5,
-                     unclassified=4.5, residential=3.6, service=2.3, living_street=2.6)[cls]
+                     secondary_link=4, unclassified=4.5, residential=3.6, service=2.3, living_street=2.6)[cls]
             source = 'class'
     w = round(w,1)
     if w<3.5:

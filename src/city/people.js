@@ -1,6 +1,6 @@
 // People of Rawalpindi. Every body is built on one skeleton in a plain standing pose; the graphics card bends
 // hips, knees, shoulders and elbows, so one draw per kind of person covers walking, sitting, talking, pouring.
-import { Mesh, L } from './mesh.js';
+import { Mesh, L, handheld } from './mesh.js';
 
 export const KINDS = ['man', 'vest', 'elder', 'youth', 'woman', 'chadar', 'boy', 'girl'];
 export const STEP = [1, 1, .85, 1, .85, .62, 1, .9]; // length of step: a chadar and old legs take short ones
@@ -28,6 +28,7 @@ function drape(M, rows, side, slot, { cols = 6, fold = .007, lift = .012, edge =
 }
 /** the shape of one kind. low = for the distance. colours = fixed colours instead of colour slots */
 export function body(k, low = false, colours = null) {
+  if (low === 'tiny') return tiny(k, colours);
   const M = new Mesh(2048); M.raw = true; const n = low ? 5 : 9, a = low ? 3 : 6, S = SLOT, P = PART; COL = colours ?? []; const kind = KINDS[k], child = k >= 6, fem = kind === 'woman' || kind === 'chadar' || kind === 'girl', trousers = kind === 'youth' || kind === 'boy';
   // legs: loose shalwar gathered at the ankle, or trousers
   for (const s of [-1, 1]) { const T = s < 0 ? P.thighL : P.thighR, H = s < 0 ? P.shinL : P.shinR, x = J.hx * s, w = trousers ? .072 : .1, e = trousers ? .058 : .092;
@@ -68,7 +69,18 @@ const of = (a, t) => a[Math.min(a.length - 1, t * a.length | 0)], more = (t, k) 
 export function clothes(kind, r, q) { const k = KINDS[kind]; let main, second, legs, hair = q < .7 ? 0x1c1613 : 0x2e211a; if (k === 'man' || k === 'vest' || k === 'elder') { main = of(KAMEEZ, r); legs = more(r, 7.3) < .78 ? main : 0xf0ece0; second = k === 'elder' ? of(WOOL, q) : of(VEST, q); if (k === 'elder') hair = 0xa9a39a; } else if (k === 'youth') { main = of(SHIRT, r); legs = of(JEANS, q); second = of([0x26272c, 0x7d2a2a, 0x2c4a66], more(r, 5.1)); } else if (k === 'woman') { main = of(PRINT, r); second = of(VEIL, q); legs = of(QUIET, more(q, 9.1)); } else if (k === 'chadar') { second = of(CHADAR, r); main = more(r, 6.1) < .5 ? of(QUIET, q) : of(PRINT, q); legs = of(QUIET, more(q, 5.3)); } else if (k === 'boy') { main = 0xeeece4; legs = r < .6 ? 0x5d6168 : 0x2a3650; second = of([0x7d1f2a, 0x1f4a7a, 0x2a2a30], q); } else { main = r < .65 ? 0x7fa3c9 : 0xeeece4; legs = 0xf0ede4; second = r < .65 ? 0xf0ede4 : 0x7d1f2a; } return [main, second, legs, of(SKIN, more(q, 6.7)), hair]; }
 
 /** somebody behind the counter of a shop: never moves, so it may be part of the shop's own mesh */
-export function keeper(F, u, v, d, R) { const kind = R.of([0, 0, 1, 2, 3]), c = clothes(kind, R(), R()), g = body(kind, true, [c[3], c[0], c[1], c[2], c[4], 0x3a2a20, 0xf2efe6, 0xb9bcbe]), M = F.m, n = g.pos.length / 3, at = M.n; for (let i = 0; i < n; i++) { const p = F.at(u + g.pos[i * 3], v + g.pos[i * 3 + 1], d + g.pos[i * 3 + 2]), nx = g.nor[i * 4] / 127, nz = g.nor[i * 4 + 2] / 127, q = i * 4, col = g.col[q] << 16 | g.col[q + 1] << 8 | g.col[q + 2]; M.v(...p, F.rx * nx + F.nx * nz, g.nor[q + 1] / 127, F.rz * nx + F.nz * nz, 0, 0, col, g.col[q + 3] / 255 * .9, L.PLASTER, 0, 14); } for (let i = 0; i < g.idx.length; i += 3) M.tri(at + g.idx[i], at + g.idx[i + 1], at + g.idx[i + 2]); }
+/** a person far away on a phone: about 90 triangles, the same joints and colours */
+function tiny(k, colours) {
+  const M = new Mesh(256); M.raw = true; const S = SLOT, P = PART; COL = colours ?? []; const kind = KINDS[k], fem = kind === 'woman' || kind === 'chadar' || kind === 'girl', trousers = kind === 'youth' || kind === 'boy', w = trousers ? .068 : .09;
+  for (const s of [-1, 1]) { const x = J.hx * s, y = J.sx * s; loft(M, [[J.knee - .02, w, w, .01, x * 1.06], [J.hip, w, w, 0, x]], 3, S.legs, s < 0 ? P.thighL : P.thighR, null, () => .8); loft(M, [[0, w * .7, w, .02, x * 1.1], [J.knee + .02, w, w, .01, x * 1.06]], 3, S.legs, s < 0 ? P.shinL : P.shinR, null, y => .6 + y * .6);
+    loft(M, [[J.shoulder + .02, .05, .055, 0, y * 1.02], [J.elbow - .01, .046, .05, -.005, y * 1.26]], 3, S.main, s < 0 ? P.armL : P.armR, null, () => .92); loft(M, [[J.elbow + .015, .046, .05, -.005, y * 1.26], [.79, .026, .034, .02, y * 1.31]], 3, S.main, s < 0 ? P.foreL : P.foreR, null, () => .88); }
+  if (!trousers) loft(M, [[fem ? .5 : .47, .245, .185, .004, 0], [J.hip + .1, .172, .125, 0, 0]], 5, S.main, P.skirt, y => Math.min(1, Math.max(0, (J.hip - y) / .22)), y => .55 + .45 * Math.min(1, y));
+  loft(M, [[trousers ? .8 : J.hip + .08, .172, .125, 0, 0], [1.4, .19, .108, .002, 0], [1.5, .06, .056, -.004, 0]], 5, S.main, P.body, null, y => .72 + .28 * Math.min(1, (y - .8) / .4));
+  loft(M, [[1.5, .046, .05, .01, 0], [1.62, .078, .092, .008, 0], [1.72, .062, .078, -.002, 0, .03]], 4, S.skin, P.head);
+  if (fem) loft(M, [[1.44, .15, .12, -.02, 0], [1.66, .094, .1, -.03, 0], [1.75, .055, .07, -.016, 0, .02]], 5, S.second, P.head, null, () => .9); else loft(M, [[1.62, .082, .085, -.028, 0], [1.74, .066, .08, -.006, 0, .02]], 4, S.hair, P.head);
+  return M.done(0, 0, 0);
+}
+export function keeper(F, u, v, d, R) { const kind = R.of([0, 0, 1, 2, 3]), c = clothes(kind, R(), R()), g = body(kind, handheld.on ? 'tiny' : true, [c[3], c[0], c[1], c[2], c[4], 0x3a2a20, 0xf2efe6, 0xb9bcbe]), M = F.m, n = g.pos.length / 3, at = M.n; for (let i = 0; i < n; i++) { const p = F.at(u + g.pos[i * 3], v + g.pos[i * 3 + 1], d + g.pos[i * 3 + 2]), nx = g.nor[i * 4] / 127, nz = g.nor[i * 4 + 2] / 127, q = i * 4, col = g.col[q] << 16 | g.col[q + 1] << 8 | g.col[q + 2]; M.v(...p, F.rx * nx + F.nx * nz, g.nor[q + 1] / 127, F.rz * nx + F.nz * nz, 0, 0, col, g.col[q + 3] / 255 * .9, L.PLASTER, 0, 14); } for (let i = 0; i < g.idx.length; i += 3) M.tri(at + g.idx[i], at + g.idx[i + 1], at + g.idx[i + 2]); }
 
 /** the bending, in the graphics card's language. note0 = gait = [pose plus a third of the turn of the head, phase, pace, seat height, or length of step while walking] */
 export const BEND = /* glsl */`

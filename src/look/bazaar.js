@@ -78,3 +78,32 @@ vec3 marketPavers(vec2 p, float grain, float dust, float night) {
   stone *= 1.+(.19*(h21(id)-.5)-.47*grout)*fade;
   return stone*(.71+.16*grain+.25*dust)*mix(1.,.56,night);
 }`;
+
+// Raja Bazaar. One grid runs through both former carriageways and the crossings.
+// Pale blocks with brick borders, an estimate from the colour of the arcades.
+export const raja = /* glsl */`
+vec3 rajaBlocks(vec2 p, vec2 dl, float grain, float age, float night) {
+  vec2 tile = p * vec2(5.,10.);
+  tile.x += .5 * mod(floor(tile.y),2.);
+  vec2 joint = (.5-abs(fract(tile)-.5))*vec2(.20,.10);
+  float px = max(.002,.5*max(dl.x,dl.y));
+  float grout = (1.-smoothstep(.003-px,.003+px,min(joint.x,joint.y)))*min(1.,.006/px);
+  // Two runners frame the central lane. Transverse courses line up with whole rows.
+  float border = min(abs(abs(p.x)-6.4),abs(mod(p.y,9.6)-4.8));
+  float red = 1.-smoothstep(.20-px,.20+px,border);
+  float key = 1.-smoothstep(.05-px,.05+px,abs(border-.35));
+  vec3 block = mix(vec3(.394,.377,.342),vec3(.39,.116,.067),red);
+  float fade = 1.-smoothstep(.024,.13,px);
+  block *= 1.+fade*(.24*(h21(floor(tile))-.5)-.49*grout-.39*key);
+  return block*(.67+.18*grain+.31*age)*mix(1.,.57,night);
+}
+
+// A darker repair fills the saw cut. Loose sand catches on its broken edges.
+// Reuse the road wear maps and the asphalt grain at their existing scales.
+vec3 repairedTar(vec3 tar, vec3 wear, vec3 old, float grain, float sand) {
+  float cracks = max(wear.g,.65*old.g);
+  float cut = max(wear.r,old.r*.67);
+  float lip = cut*(1.-cut);
+  tar *= 1.-.47*cracks-.35*cut;
+  return tar + vec3(.09,.069,.045)*(.22+.78*grain)*(lip+.32*old.b+.58*sand);
+}`;

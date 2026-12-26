@@ -1,5 +1,5 @@
 // The drawn ground without a browser, for the tests of the ride: what the wheels, the kerbs and the falls meet.
-import { readFileSync } from 'fs';
+import { readInput as readFileSync } from './checks/finished.mjs';
 import * as THREE from 'three';
 import { readTerrain } from './terrain.mjs';
 const R = new URL('..', import.meta.url).pathname, J = f => JSON.parse(readFileSync(R + 'public/map/' + f));
