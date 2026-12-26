@@ -5,7 +5,7 @@ import { BEND } from './people.js';
 import { send } from '../core/sends.js';
 import { simple, pixel } from '../look/simple.js';
 import * as THREE from 'three';
-import { picture, stack, coming } from '../core/pictures.js';
+import { picture, firstStack, coming } from '../core/pictures.js';
 import { signSheets } from './sheets.js';
 import { leafMaterial } from './trees.js';
 
@@ -13,7 +13,7 @@ const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
 export const ACROSS = 6; // pictures in one row of a sheet
 
 /** a sheet of 6 x 6 pictures as a stack */
-const cut = (name, size, srgb, renderer) => stack(size, renderer, srgb, Math.min(4, renderer.capabilities.getMaxAnisotropy()), [name], ACROSS);
+const cut = (name, size, srgb, ctx) => firstStack(ctx, size, srgb, Math.min(4, ctx.renderer.capabilities.getMaxAnisotropy()), [name], ACROSS);
 
 /** the sheet of painted boards */
 async function flat(name, renderer) { const t = new THREE.Texture(await picture(name)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; await send(renderer, () => renderer.initTexture(t)); return t; }
@@ -25,9 +25,10 @@ function inks(rects) {
 
 let early = null; const folder = level => level === 0 ? 'low/' : 'city/'; // phones load small sheets
 /** walls, their bumps and the painted boards. The start asks for them before there is a city */
-export function wallPictures({ quality, renderer: R }, soon = false) {
+export function wallPictures(ctx, soon = false) {
+  const { quality, renderer: R } = ctx;
   const level = quality?.level ?? 2, dir = folder(level), size = [256, 320, 384, 512][level]; // 384 keeps the city under 200 MB on high
-  const all = early ?? [cut(dir + 'walls_c', size, true, R), cut(dir + 'walls_n', 256, false, R), flat(dir + 'boards', R)].map(coming); early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
+  const all = early ?? [cut(dir + 'walls_c', size, true, ctx), cut(dir + 'walls_n', 256, false, ctx), coming(flat(dir + 'boards', R))]; early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
 }
 /** Houses, trees, birds and people share one shader (core/share.js). x: may have signs, y: smooth parts mirror the sky, z: it flaps its wings, w: its joints bend (life.js) */
 const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], bikes: [0, 1, 0, 0], birds: [0, 1, 1, 0], people: [0, 1, 0, 1] };

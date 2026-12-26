@@ -66,3 +66,28 @@ export async function packed(renderer, colour, bumps, aniso, shaders) {
   const old = renderer.getRenderTarget(), auto = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(rt); renderer.render(m, new THREE.Camera()); renderer.setRenderTarget(old); renderer.autoClear = auto;
   mat.dispose(); g.dispose(); colour.dispose(); bumps.dispose(); return rt.texture;
 }
+
+// Keep the same layer numbers. Change the shared uniform only after all the
+// sharper layers are on the card. A lost connection leaves a complete image.
+const previews = new Set(typeof __PREVIEWS__ === 'undefined' ? [] : __PREVIEWS__);
+let detail = Promise.resolve();
+export function firstStack(ctx, size, srgb, aniso, names, across) {
+  const full = () => stack(size, ctx.renderer, srgb, aniso, names, across);
+  if (!ctx.started || !names.some(n => previews.has(n))) return coming(full());
+  const small = names.map(n => previews.has(n) ? n.replace('low/', 'first/') : n);
+  let upgrade = true;
+  const u = coming(stack(across ? 128 : size, ctx.renderer, srgb, aniso, small, across)
+    .catch(() => { upgrade = false; return full(); }));
+  u.detail = Promise.all([ctx.started, u.ready]).then(() => {
+    if (!upgrade) return;
+    const next = detail.then(async () => {
+      const old = u.value;
+      u.value = await full();
+      old.dispose();
+    });
+    detail = next.catch(e => console.warn('Keeping the first pictures', e));
+    return next;
+  });
+  u.detail.catch(() => {});
+  return u;
+}
