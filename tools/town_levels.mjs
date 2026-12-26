@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildRoute } from '../src/core/route.js';
 import { readTerrain } from './terrain.mjs';
+import { addLand } from '../src/town/packs.js';
 import { Net } from '../src/core/ground/net.js';
 import { Town } from '../src/town/net.js';
 
@@ -65,6 +66,10 @@ assert.ok(caps && across && !bad.length);
 // full carriageway and on the approach to each end of the gap.
 const net = new Net(town.route,readTerrain(new URL('../',import.meta.url).pathname),read('metro'));
 net.town = town;
+await addLand(net.terrain,'isb',read,file => {
+  const bytes = readFileSync(new URL('../public/map/'+file,import.meta.url));
+  return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+});
 assert.equal(town.joins.length,2);
 let points = 0;
 for (const n of town.joins) for (let s=-24;s<=24;s+=.5) {
@@ -76,3 +81,21 @@ for (const n of town.joins) for (let s=-24;s<=24;s+=.5) {
   }
 }
 console.log('Faizabad ground below both openings at',points,'points');
+
+// Check the actual four metre grid under the decks, including the low
+// ends where the terrain can rise through the road beside a lower lane.
+let corners = 0;
+for (const [e,level] of index.structures) {
+  if (level <= 0) continue;
+  const S = town.by[e], start = town.along(e), end = start + town.length(e);
+  for (let s = start; s <= end; s += 4) {
+    const p = S.path.at(s);
+    for (let d = -p.w/2; d <= p.w/2; d += 2) {
+      const x = 4*Math.round((p.x+p.rx*d)/4), z = 4*Math.round((p.z+p.rz*d)/4);
+      const h = town.height(x,z,level);
+      assert.ok(h != null && net.floor(x,z) < h, 'terrain through deck '+e+' at '+x+','+z);
+      corners++;
+    }
+  }
+}
+console.log('Ground below Islamabad decks at',corners,'samples');

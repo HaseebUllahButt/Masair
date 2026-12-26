@@ -173,9 +173,15 @@ export class Town {
   // Give a cut one extra grid interval on each side so a terrain triangle
   // cannot rise through the asphalt. Outside the cut keep the old grade.
   lower(x,z,y,floor) {
-    let edge = Infinity, bore = Infinity;
+    let edge = Infinity, bore = Infinity, decks;
     for (const q of this.near(x,z)) {
       if (q.S.pack !== 'isb' && !this.index.structures) continue;
+      if (q.S.level > 0 && q.e < 10) {
+        // Opposite carriageways often share a level. Use the nearer
+        // edge even when the farther carriageway lies lower.
+        decks ??= new Map();
+        decks.set(q.S.level,Math.min(q.e,decks.get(q.S.level) ?? Infinity));
+      }
       if (q.S.level < 0) bore = Math.min(bore,q.e);
       if (q.S.level === 0) edge = Math.min(edge,q.e);
     }
@@ -187,7 +193,17 @@ export class Town {
       return ground + (base-ground)*smooth(cut ? 6 : 3,cut ? 13 : 24,d);
     };
     const top = edge < 24 ? bed(0,edge,y) : y;
-    return bore < 13 ? bed(-1,bore,top) : top;
+    let ground = bore < 13 ? bed(-1,bore,top) : top;
+    // Low ends of a bridge can sit below the interpolated terrain.
+    // Cut only the excess. Keep the road below the bridge at its own
+    // height and allow for the diagonal of a four metre terrain cell.
+    if (decks) for (const [level,d] of decks) {
+      const h = this.height(x,z,level);
+      if (h == null) continue;
+      const excess = Math.max(0,ground - (h + (floor ? -.22 : .03)));
+      ground -= excess * (1 - smooth(6,10,d));
+    }
+    return ground;
   }
   /** the land beside the streets is level with them: y is its height without a street */
   land(x, z, y) {

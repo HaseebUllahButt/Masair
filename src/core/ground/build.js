@@ -705,7 +705,14 @@ export function buildChunk(id, net, near, route) {
       }
     }
     const L = Math.hypot(q1[0] - q0[0], q1[2] - q0[2]) || 1, dx = (q1[0] - q0[0]) / L, dz = (q1[2] - q0[2]) / L, rx = -dz, rz = dx, hw = r.hw;
-    const e = c[1] - T.height(c[0], c[2]), high = Math.abs(e) > 1.0 && r.cls !== 'uturn', lats = [-hw, -hw * 0.45, hw * 0.45, hw], ys = [], out = { r, i, c, dx, dz, rx, rz, hw, high, e, mate, s: r.s[i] };
+    // An old side road can be over a metre above the newer Islamabad
+    // survey. Let ordinary streets at the foot of a ramp follow its
+    // surface instead of starting a bridge across the mouth.
+    const e = c[1] - T.height(c[0], c[2]);
+    const meetsRamp = Math.abs(e) > 1 && r.kind === 'road' && net.town?.layered &&
+      net.town.near(c[0],c[2]).some(q => q.S.pack === 'isb' && !q.S.level &&
+        q.e < 4 && Math.abs(q.y-c[1]) < 1.5);
+    const high = Math.abs(e) > 1.0 && r.cls !== 'uturn' && !meetsRamp, lats = [-hw, -hw * 0.45, hw * 0.45, hw], ys = [], out = { r, i, c, dx, dz, rx, rz, hw, high, e, mate, s: r.s[i] };
     const mid = net.nearMain(c[0], c[2]);
     const motiRamp = r.id === '1302809155-0';
     out.row = lats.map(l => {
