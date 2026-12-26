@@ -1,0 +1,125 @@
+import { stone, steel, sides, ivory, bulb } from './stone.js';
+import { tinted, officePane, warm, cool, lobby } from './windows.js';
+
+const shadow = stone(0x2e444f), cream = stone(0xe0d4bb), warmStone = stone(0xcfac82);
+const fascia = [0x377e91, 0x8d3531, 0x17654b, 0x34548b].map(c => stone(c, .13));
+
+// A continuous pavement reaches the shop doors behind the row of columns.
+function walk(F, w, setback, variant, lod) {
+  const count = Math.max(2, Math.min(8, Math.floor(w / 4.2)));
+  const bay = (w - .6) / count;
+  F.box(-w / 2, w / 2, 0, .16, -setback, 0, cream, 'ub');
+  for (let i = 0; i <= count; i++) {
+    const x = bay * (i - count / 2);
+    F.box(x - .17, x + .17, .16, 4, -.65, -.24, ivory, 'tu');
+    if (i === count) break;
+    F.wall(x, x + bay, .16, 3.65, -setback + .04, i % 3 ? warm : cool, .55, 1);
+    F.wall(x + .06, x + bay - .06, 3.18, 4, -.15, fascia[(variant + i) % 4]);
+    if (!lod) {
+      F.box(x, x + bay, 3.96, 4.1, -setback, -.12, cream, 'tblr');
+      F.box(x + .3, x + bay - .3, 3.8, 3.96, -1.42, -1.28, bulb, 't');
+      const S = F.sub(x, .16, -setback);
+      for (const u of [.05, bay * .35, bay * .65]) S.box(u, u + .08, 0, 3.5, .04, .13, steel, 'b');
+      S.box(.12, bay * .32, 0, .6, .06, .34, shadow, 'b');
+      S.box(bay * .67, bay - .08, 0, .6, .06, .34, shadow, 'b');
+      S.wall(bay * .38, bay * .62, .12, 2.4, .08, tinted(0x43717a));
+    }
+  }
+}
+
+function publicFront(F, w, setback, n, lod) {
+  const W = w / 2, z = -setback;
+  for (const sign of [-1, 1]) {
+    const a = sign > 0 ? 2.5 : -W, b = sign > 0 ? W : -2.5;
+    F.box(a, b, 0, 1.05, -.45, -.08, warmStone, 'u');
+    F.wall(a, b, 1.05, 2.15, -.22, shadow);
+    F.box(a, b, 2.15, 2.28, -.34, -.1, cream, '');
+    if (!lod) F.fine(() => {
+      for (let x = a + .5; x < b - .1; x += .68)
+        F.box(x - .04, x + .04, 1.05, 2.15, -.29, -.15, steel, 'ut');
+    });
+    F.box(2.65 * sign - .24, 2.65 * sign + .24, 0, 2.72, -.56, 0, ivory, 'u');
+    F.tube(2.65 * sign, -.28, 2.72, 3.1, .16, .19, 6, bulb);
+  }
+  F.box(-3.05, 3.05, 3.65, 4.16, z, z + 2.2, ivory, 'b');
+  F.wall(-2.32, 2.32, 0, 3.64, z + .06, lobby);
+  if (lod) return;
+  for (const x of [-2.65, 2.65]) F.tube(x, z + 1.8, 0, 3.65, .25, .24, 8, ivory);
+  const archCount = Math.min(8, 2 * Math.floor(w / 7));
+  const stride = (w - 1) / archCount;
+  for (let i = 0; i < archCount; i++) {
+    const x = -W + .5 + i * stride, y = 4 + (n - 2) * 3.45;
+    F.arch(x, x + stride, y, y + 3.54, z + .16, z + .45, { a0: x + .24, a1: x + stride - .24,
+      spring: y + 1.9, top: y + 3.05, pointed: true, seg: 6 }, cream);
+  }
+}
+
+// The lower walls stop behind the covered walk. Offices have stone floor
+// edges. Newer buildings have vertical fins and an offset service core.
+export function block(F, { kind, w, d, n, random, solid, sides: party }, lod) {
+  const civic = kind === 'government', glass = kind === 'glass';
+  const setback = civic ? 4.4 : glass ? 1.65 : 2.45;
+  const front = civic ? setback : .5, W = w / 2;
+  const step = glass ? 3.7 : 3.45, h = 4 + (n - 1) * step;
+  const variant = Math.floor(4 * random());
+  const trim = civic ? cream : [ivory, stone(0xc2b5a9), stone(0xa4b3bc), cream][variant];
+  const tint = [0x478f9d, 0x487990, 0x5595af, 0x467872][variant];
+  solid(-W, W, -d, -setback, 0, 4);
+  solid(-W, W, -d, -front, 4, h);
+  if (glass) {
+    const x = variant % 2 ? W * .56 : -W * .56;
+    solid(x - .8, x + .8, -setback, -.04, 0, 4);
+    solid(-1.9, 1.9, -setback, -.14, 3.4, 3.62);
+  } else if (civic) {
+    solid(-W, -2.4, -.56, 0, 0, 3.1);
+    solid(2.4, W, -.56, 0, 0, 3.1);
+    solid(-3.05, 3.05, -setback, -setback + 2.2, 3.65, 4.16);
+    for (const x of [-2.65, 2.65]) solid(x - .25, x + .25, -setback + 1.55, -setback + 2.05, 0, 3.65);
+  } else {
+    const bays = Math.max(2, Math.min(8, Math.floor(w / 4.2)));
+    for (let i = 0; i <= bays; i++) {
+      const x = (w - .6) * (i / bays - .5);
+      solid(x - .17, x + .17, -.65, -.24, 0, 4);
+    }
+  }
+  if (!F) return;
+  if (lod === 2) {
+    F.box(-W, W, 0, h, -d, -front, trim, 'u');
+    F.wall(-W + .45, W - .45, 4, h - .6, .05 - front, tinted(tint));
+    F.wall(-W + .3, W - .3, .25, 3.3, .06 - front, civic ? cool : warm);
+    if (glass) F.box(-W * .7, W * .2, h, h + 2, -d * .75, -d * .35, trim, 'u');
+    return;
+  }
+  F.box(-W, W, 0, 4, -d, -setback, trim, 'ut');
+  F.box(-W + .14, W - .14, 4, h, .14 - d, -front, trim, '');
+  const upper = F.sub(0, 0, -(d + front) / 2);
+  sides(upper, w, d - front, (S, half, i) => {
+    if ((i === 1 && party.r) || (i === 3 && party.l)) return;
+    // Inset the side and rear windows so no part passes the boundary.
+    const B = i ? S.sub(0, 0, -.16) : S;
+    const margin = glass ? .27 : civic ? .8 : .48;
+    const count = Math.max(1, Math.min(7, Math.floor(half * 2 / 3)));
+    for (let k = 1; k < n; k++) {
+      const y = 4 + step * (k - 1), sill = y + (glass ? .12 : .68);
+      const pane = officePane(tint, k, variant);
+      B.wall(-half + margin, half - margin, sill, y + step - .32, .12, pane);
+    }
+    // Leave the openings between the stone arches clear.
+    const finTop = civic && !i ? h - step : h;
+    if (!lod && finTop > 4) for (let j = 1; j < count; j++) {
+      const x = (j / count - .5) * (half * 2 - 2 * margin);
+      const r = glass ? .08 : .145;
+      B.box(x - r, x + r, 4, finTop, .12, i ? .155 : .33, glass ? steel : trim, 'bt');
+    }
+  });
+  if (civic) publicFront(F, w, setback, n, lod);
+  else if (glass) {
+    F.wall(-W + .25, W - .25, .1, 4, .04 - setback, tinted(0x366371));
+    const x = variant % 2 ? W * .56 : -W * .56;
+    F.box(x - .8, x + .8, 0, 4, -setback, -.04, trim, 'bu');
+    F.box(x - .8, x + .8, 4, h + 1.1, -front, -.04, trim, 'bu');
+    F.box(-W * .7, W * .2, h, h + 2, -d * .75, -d * .35, trim, 'u');
+    F.wall(-1.5, 1.5, 0, 3.4, .1 - setback, lobby);
+    F.box(-1.9, 1.9, 3.4, 3.62, -setback, -.14, steel, 'b');
+  } else walk(F, w, setback, variant, lod);
+}

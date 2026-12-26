@@ -1,0 +1,173 @@
+"""Check the saved map, independently of the builder's elevations and polygon cuts."""
+from collections import Counter, defaultdict
+import json
+import math
+
+from shapely import LineString, Polygon, STRtree, Point
+import shapely as sh
+
+import source
+from make import OUT, town, direction, reserves
+from grade import layer
+from fill import PLOTS, PHOTO
+
+
+def load(name):
+    return json.loads((OUT/(name+'.json')).read_bytes())
+
+
+def polygon(r):
+    return sh.affinity.scale(Polygon(r[0],r[1:]),.01,.01,origin=(0,0))
+
+
+def reachable(start,graph):
+    seen = set()
+    queue = [start]
+    while queue:
+        n = queue.pop()
+        if n not in seen:
+            seen.add(n)
+            queue.extend(graph[n]-seen)
+    return seen
+
+
+def check():
+    index = load('index')
+    edges = index['edges']
+    assert index['active'] is False
+    levels = {i:l for i,l,_ in index['structures']}
+    rows,lanes = defaultdict(dict),defaultdict(list)
+    plots,areas,errors = [],[],[]
+    power = json.loads((source.ROOT/'isb/power.json').read_bytes())['elements']
+    poles = {e['id']:(e['tags']['power'],town.cm(town.xy(e['lon'],e['lat'])))
+             for e in power if e['type']=='node'}
+    wires = set()
+    for e in power:
+        if e['type']=='way' and e['tags'].get('power'):
+            pts = [tuple(town.cm(p)) for p in town.geom(e)]
+            wires.update((e['id'],a,b) for a,b in zip(pts,pts[1:]))
+    supports,spans = [],0
+    for name in index['cells']:
+        c = load(name)
+        for p,(kind,k) in zip(c['poles'],c.get('supports',[]),strict=True):
+            assert poles[k]==(kind,p)
+            supports.append(Point(p[0]/100,p[1]/100).buffer(2.5 if kind=='tower' else .3))
+        for (a,b),k in zip(c['wires'],c.get('powerLines',[]),strict=True):
+            assert (k,tuple(a),tuple(b)) in wires
+            spans += 1
+        for i,k,run in c['edges']:
+            rows[i].update({k+j:(x/100,z/100,y/100) for j,(x,z,y) in enumerate(run)})
+        tiers = {(kind,j):l for kind,start,n,l in c.get('levels',[]) for j in range(start,start+n)}
+        for kind in ('asphalt','walks','junctions'):
+            for i,r in enumerate(c[kind]):
+                p = polygon(r[1] if kind=='junctions' else r)
+                if p.is_empty or not p.is_valid:
+                    errors.append(('invalid',name,kind))
+                lanes[tiers.get((kind,i),0)].append(p)
+        for row in c['plots']:
+            p = polygon([row[0]])
+            if not p.is_valid or p.is_empty:
+                errors.append(('invalid plot',name))
+            if int(name.split('_')[1])>=-56:
+                kind,key,reason = row[9:]
+                if kind not in PLOTS or bool(key)!=(row[7]=='osm') or reason not in ('tag','photo','estimate'):
+                    errors.append(('plot fields',name,row[9:]))
+                if reason=='photo' and PHOTO.get(key)!=row[5]:
+                    errors.append(('photo count',key))
+            plots.append(p)
+        for row in c['areas']:
+            p = polygon(row[1])
+            if not p.is_valid or p.is_empty:
+                errors.append(('invalid area',name))
+            if int(name.split('_')[1])>=-56 and row[3] not in ('pine','paper mulberry','eucalyptus',None):
+                errors.append(('tree kind',name,row[3]))
+            areas.append(p)
+    for l,parts in [*lanes.items(),('land',plots+areas+supports)]:
+        tree = STRtree(parts)
+        for i,p in enumerate(parts):
+            for j in tree.query(p,predicate='intersects'):
+                if j>i and p.intersection(parts[j]).area>1e-6:
+                    errors.append(('overlap',l,p.centroid,parts[j].centroid))
+    keep = STRtree([*plots,*areas,*supports,*reserves()])
+    for parts in lanes.values():
+        for p in parts:
+            if len(keep.query(p,predicate='intersects')):
+                errors.append(('blocked',p.centroid))
+    ways = {w['id']:w for w in source.data()['roads']}
+    lines,totals = [],Counter()
+    graph,reverse = defaultdict(set),defaultdict(set)
+    joins = {}
+    largest = 0
+    for i,a,b,en,_,cls,w,n,one,*_,origin,k in edges:
+        line = LineString([p for _,p in sorted(rows[i].items())])
+        lines.append(line)
+        tags = ways[k]['tags']
+        raw = LineString(town.geom(ways[k]))
+        gap = max(sh.distance(raw,sh.points(sh.get_coordinates(line.segmentize(.5)))))
+        largest = max(largest,gap)
+        # The game shifts the final ramp tip. The town check measures that
+        # tip directly against the live ramp and the kerb.
+        limit = .06 if k in source.MOUTHS else .02
+        if gap>limit or one!=direction(tags) or ('lanes' in tags and n!=int(tags['lanes'])):
+            errors.append(('source mismatch',i,k,gap))
+        if one and raw.project(Point(line.coords[-1]))<raw.project(Point(line.coords[0])) and not raw.is_ring:
+            errors.append(('backwards',k))
+        if levels.get(i,0)!=layer(k,tags):
+            errors.append(('level mismatch',k))
+        graph[a].add(b)
+        reverse[b].add(a)
+        if not one:
+            graph[b].add(a)
+            reverse[a].add(b)
+        if k in source.MOUTHS:
+            joins[k] = a if k==5191348 else b
+        totals[en or cls] += line.length
+    assert set(source.WAYS)=={e[15] for e in edges}
+    outward,back = reachable(joins[5191348],graph),reachable(joins[23012258],reverse)
+    for k in (19910433,8891351,534752600,158494587,1393065321,288860217,386695984,386695991):
+        if not all(a in outward and b in back for _,a,b,*_,key in edges if key==k):
+            errors.append(('no return',k))
+    # Check the approach caps and all strips of pavement, even where the
+    # two centre lines run alongside one another and never cross.
+    groups = {l:STRtree([line for i,line in enumerate(lines) if levels.get(i,0)==l]) for l in lanes}
+    for level,parts in lanes.items():
+        if not level:
+            continue
+        for prev,others in lanes.items():
+            if prev==level or (prev and prev>level):
+                continue
+            tree = STRtree(others)
+            for p in parts:
+                for j in tree.query(p,predicate='intersects'):
+                    for piece in town.parts(p.intersection(others[j])):
+                        if piece.area<1e-6:
+                            continue
+                        q = piece.representative_point()
+                        a,b = [t.geometries[t.nearest(q)] for t in (groups[level],groups[prev])]
+                        gap = a.interpolate(a.project(q)).z-b.interpolate(b.project(q)).z
+                        if gap*(1 if level>prev else -1)<5.5:
+                            errors.append(('deck overlap',level,prev,q,gap))
+    tree = STRtree(lines)
+    crossings = []
+    for i,line in enumerate(lines):
+        for j in tree.query(line,predicate='crosses'):
+            if j<=i:
+                continue
+            for p in sh.get_parts(line.intersection(lines[j])):
+                a,b = (l.interpolate(l.project(p)).z for l in [line,lines[j]])
+                gap = (a-b)*(1 if levels.get(i,0)>levels.get(j,0) else -1)
+                if gap<5.8 or levels.get(i,0)==levels.get(j,0):
+                    errors.append(('crossing',edges[i][-1],edges[j][-1],p,gap))
+                crossings.append(gap)
+    print('Mapped wire spans',spans,'supports',len(supports))
+    print('Lengths in m:',{n:round(d) for n,d in totals.most_common()})
+    print('Ways',len(source.WAYS),'offset',round(largest,4),'crossings',len(crossings),
+          'min separation',round(min(crossings),2),'plots',len(plots),'green pieces',len(areas),'faults',len(errors))
+    if errors:
+        for item in errors[:18]:
+            print(*item)
+        raise SystemExit(1)
+
+
+if __name__=='__main__':
+    check()

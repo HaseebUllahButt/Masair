@@ -20,7 +20,7 @@ function wrap(k, low) {
   k.geo(new T.SphereGeometry(1,low?5:9,low?3:6).scale(.117,.132,.12).translate(0,1.509,-.599),apron);
 }
 
-function parcels(k,low) {
+export function parcels(k,low) {
   const {box,rod}=k;
   box(0,.82,-.58,.947,.041,.673,trim);
   // Woven bales narrow toward the top.
@@ -68,7 +68,7 @@ function riders(k,low) {
   }
 }
 
-function scooter(k,low) {
+export function scooter(k,low) {
   const {wheel,box,rod,lights}=k;
   const shell=(x,y,z,w,h,l,c,r=0,a=0)=>box(x,y,z,w,h,l,c,low?0:r,'body',a);
   for(const z of [-.566,.598]) wheel(0,z,.241,.111);
@@ -94,25 +94,29 @@ function scooter(k,low) {
 }
 
 // At street-block distance the roof, load and wheel spacing carry the silhouette.
-function distant(id,w,h,l,paint) {
+export function distant(id,w,h,l,paint,parked=false) {
   const {box,rod,finish}=kit(paint);
-  const bike=['family','bikeLoad','scooter'].includes(id);
+  const bike=['family','bikeLoad','scooter','delivery'].includes(id);
   const push=id==='handcart', animal=id==='donkey', bus=id==='qingqiFull';
   const wheels=(z,r,width)=>rod([-width,r,z],[width,r,z],r,tyre,4);
   if(bike || bus) {
     const z=bus?.57:0;
     box(0,.553,z,.336,.345,1.146,paint);
-    box(0,1.08,z-.12,.355,.544,.291,steel);
-    box(0,1.493,z,.256,.283,.274,trim);
+    if(!parked){
+      box(0,1.08,z-.12,.355,.544,.291,steel);
+      box(0,1.493,z,.256,.283,.274,trim);
+    } else box(0,.873,z+.32,.081,.438,.118,trim);
     wheels(z+.601,.288,.067);
     wheels(bus?-1.03:-.6,.286,bus?.675:.067);
     if(bus){
       box(0,.732,-.709,1.37,.63,1.54,paint);
-      box(0,1.35,-.784,1.31,.68,.84,steel);
+      if(parked)for(const side of [-1,1])box(side*.657,1.35,-.784,.036,.83,.84,paint);
+      else box(0,1.35,-.784,1.31,.68,.84,steel);
       box(0,1.79,-.36,1.42,.09,2.31,0xe5af21);
     } else if(id==='family') {
-      box(0,1.16,-.519,.402,.783,.532,apron);
+      if(!parked)box(0,1.16,-.519,.402,.783,.532,apron);
     } else if(id==='bikeLoad') box(0,1.214,-.565,.921,.767,.66,sack);
+    else if(id==='delivery')box(0,1.06,-.596,.518,.49,.473,0xd11960);
     else box(0,.61,.432,.4,.709,.182,paint);
   } else if (push || animal) {
     wheels(push?.356:-1.103,.356,w*.49);
@@ -123,6 +127,7 @@ function distant(id,w,h,l,paint) {
       box(0,1.25,1.48,.329,.413,.61,0x685344);
       for(const z of [.478,1.282])box(0,.406,z,.254,.812,.13,trim);
     }
+    if (parked) return finish();
     box(0,1.104,push?-.74:-.413,.381,.688,.305,steel);
     box(0,1.532,push?-.74:-.413,.233,.243,.24,skin);
     if(push)box(0,.432,-.74,.286,.851,.193,trim);

@@ -393,5 +393,5 @@ Only at quality low. The picture of a PC does not change, and all dice fall the 
 - Every choice depends on the place alone, never on where the plan begins. Else a quick start would place other things (windows.mjs).
 - No street picture shows these pavements up close: what stands there is a guess after the town streets.
 - Saddar (north 232 to 1240) is in the list too, with its own numbers for each side: docs/SADDAR.md, "The crowd".
-- Hidden blocks: from north 1850 to 3900 (`ROAD` in src/town/sees.js), both ways, the city leaves out blocks that no rider can see, as in the town (docs/TOWN-LIFE.md). Unlike in a lane, all that is seen keeps its full form as far as ever. The list loads 400 m ahead. Run life.mjs after a change of the houses here. Test: `node tools/town_sees.mjs --road`.
+- Hidden blocks: from north 1850 to 5400 (`ROAD` in src/town/sees.js), both ways and on the side roads at Committee Chowk and Chandni Chowk, the city leaves out blocks that no rider can see, as in the town (docs/TOWN-LIFE.md). Unlike in a lane, all that is seen keeps its full form as far as ever. The list loads 400 m ahead. Run life.mjs after a change of the houses here. Test: `node tools/town_sees.mjs --road` and `--ways`.
 - Normal frames on medium, 1080p: 0.72 to 1.11 M triangles at 30 places; south 17850 went from 1.24 to 0.92 M.
