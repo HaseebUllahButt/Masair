@@ -20,6 +20,7 @@ DATA = Path('../.pindi-data')
 MAP = Path('public/map')
 OUT = MAP / 'town'
 SIZE = 200
+CHOWKS = [(-275.2,-2392.78,7.5)]  # round crossings with an island (src/town/net.js): x, z, radius of the asphalt
 
 
 def xy(lon, lat):
@@ -97,6 +98,17 @@ def mouth(city, key):
         s, y = (round(float(np.interp(d, dist, values)), 3) for values in np.array(rows).T[[0,3]])
         return snap(p.coords[0]), [name, s, rid, w], y, pavement
     raise ValueError(f'No opening for {key} on {name}')
+
+
+def ridden(line):
+    # The game rounds every bend (Path in src/core/route.js): one point per metre, then a soft mean over 2.2 m.
+    # The asphalt must also lie under that rounder line, or a kerb stands inside the lane.
+    n = max(2, math.ceil(line.length)+1)
+    pts = np.array([line.interpolate(d).coords[0] for d in np.linspace(0,line.length,n)])
+    r = math.ceil(2.2*2.6)
+    k = np.exp(-np.arange(-r,r+1)**2/(2*2.2**2))
+    ends = np.vstack([np.repeat(pts[:1],r,0),pts,np.repeat(pts[-1:],r,0)])
+    return LineString(np.column_stack([np.convolve(ends[:,c],k/k.sum(),'valid') for c in (0,1)]))
 
 
 def sample(line):
@@ -329,8 +341,9 @@ def build(city):
             attrs[0] = w = max(1.8,room)
             source = 'gap'
         line = line.simplify(.025)
-        surface = line.buffer(w/2, quad_segs=6)
-        outer = line.buffer(w/2+walk, quad_segs=6)
+        soft = ridden(line).simplify(.025)
+        surface = line.buffer(w/2, quad_segs=6).union(soft.buffer(w/2, quad_segs=6))
+        outer = line.buffer(w/2+walk, quad_segs=6).union(soft.buffer(w/2+walk, quad_segs=6))
         for p, q in [(pts[0],pts[1]),(pts[-1],pts[-2])]:
             if p in joins:
                 # Carry the angled opening up to the kerb at both corners.
@@ -350,6 +363,9 @@ def build(city):
                 cells[name]['edges'].append([i,k,[[*cm(a), y[a]]]])
             cells[name]['edges'][-1][2].append([*cm(b), y[b]])
         index['edges'].append([i,ids[pts[0]],ids[pts[-1]],*names(t),t['highway'],*attrs,keys,source,key])
+    for x,z,r in CHOWKS:
+        asphalt.append(Point(x,z).buffer(r,quad_segs=8))
+        paved.append(Point(x,z).buffer(r+.9,quad_segs=8))
     ground_claims = STRtree([p for p,(tag,_) in zip(spaces,city['owners']) if tag not in open_space])
     road, outer = surfaces(cells, ids, asphalt, paved, cuts, junctions, ground_claims)
     # The old city caps some side roads with scenery where its data stops.

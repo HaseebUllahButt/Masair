@@ -40,9 +40,12 @@ export function roadside(mesh, cell, lod, signs, net) { // wires: see cables()
   mesh.hush(() => { for (const f of cell.floor) if (f.lane) laneFloor(mesh, f, net); else if (f.yard) mesh.face(f.yard.map(p => [p[0], net.land(...p) + .045, p[1]]), f.yard.map(p => [p[0] / 3, p[1] / 3]), f.tone, .95, L.ROAD); else if (f.patch) patch(mesh, f, net); else forecourt(mesh, f, lod, net); });
 }
 
+/** the bundle over a narrow lane, from a hook in one wall to a hook in the other: thin and thick strands that sag differently, some tied together */
+function web(mesh, { a, to }, R) { const n = R.of([2, 3, 4, 5]); for (let i = 0; i < n; i++) { const k = R.in(-.16, .16); P.wire(mesh, [a.x + a.rx * k, a.y + R.in(-.12, .12), a.z + a.rz * k], [to[0] + a.rx * k, to[1] + R.in(-.12, .12), to[2] + a.rz * k], R.in(.08, .5), i ? R.in(.01, .02) : R.in(.026, .044), 0x1d1c1f, 6); } }
+
 /** all wires of one cell, into a mesh of their own (thin things need see-through edges) */
 export function cables(mesh, cell) {
-  for (const w of cell.wires) { if (w.k === 'tower') { tower(mesh, w); continue; } const R = dice('wire' + w.seed), A = hooks(mesh, w.a); if (w.to) { P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5); continue; }
+  for (const w of cell.wires) { if (w.k === 'tower') { tower(mesh, w); continue; } const R = dice('wire' + w.seed); if (w.a.t === 'eye') { web(mesh, w, R); continue; } const A = hooks(mesh, w.a); if (w.to) { P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5); continue; }
     const B = hooks(mesh, w.b); for (let i = 0; i < (w.high ? 6 : A.length); i++) P.wire(mesh, A[i], B[i], i >= 6 ? (w.tight ? R.in(.25, .48) : R.in(.5, 1.3)) : w.high || w.tight ? .3 : .45, i >= 6 ? R.in(.022, .042) : .014, 0x1d1c1f, 7); }
 }
 
