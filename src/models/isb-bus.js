@@ -1,5 +1,6 @@
 // The Red Line uses centre platforms. The shorter electric bus boards at the kerb.
 // Local +Z is the nose, +X the left side. Distances are metres from the centre.
+import { solid } from '../look/solid.js';
 import { kit,entry } from './kit.js';
 import { vehicle,transport,tyre,silver,trim } from './vehicle.js';
 
@@ -8,18 +9,37 @@ const routes={
   isbMetro:{paint:0xc82039, length:18,height:3.43,side:-1,doors:[7.94,2.63,-.18,-6.61],axles:[5.91,.999,-5.01],sections:[[-9,-2.26],[-1.12,9]]},
   isbFeeder:{paint:0x75dfd5,length:10,height:3.35,side:1,doors:[3.99,-.72],axles:[2.64,-2.62],sections:[[-5,5]]}
 };
-const glyphs={S:'74717',A:'25755',D:'65556',R:'65655',P:'65644',I:'72227',M:'57555'};
-function destination(k,z,name) {
+const glyphs={S:'74717',A:'25755',D:'65556',R:'65655',P:'65644',I:'72227',M:'57555',K:'55655',E:'74647',C:'74447',' ':'00000'};
+function destination(k,z,name,lit=false) {
   const step=.055, w=name.length*4*step;
   k.box(0,2.781,z,w+.12,.343,.018,ink);
   for(let j=0;j<name.length;j++)for(let i=0;i<5;i++)for(let u=0;u<3;u++){
     const bits=parseInt(glyphs[name[j]][i],16);
     if(!(bits & (4>>u)))continue;
-    k.box((4*j+u+1)*step-w/2,2.781+(.102-i*.051),z+.012,.044,.041,.009,amber);
+    const x=(4*j+u+1)*step-w/2, y=2.781+(.102-i*.051);
+    if(lit) lens(k,x,y,z+.016,.044,.041,amber);
+    else k.box(x,y,z+.012,.044,.041,.009,amber);
   }
 }
 
-function cityBus(spec,low) {
+// The Red Line runs outside the traffic batch. Its own lights share two
+// surfaces at all distances. Both use the same lamp fade as the street.
+function lens(k,x,y,z,w,h,c){
+  const point=(i,j)=>[x+i*w/2,y+j*h/2,z];
+  k.quad(point(-1,-1),point(1,-1),point(1,1),point(-1,1),c,'redLineBulb');
+}
+function serviceLights(k,z,far=false){
+  for(const s of [-1,1]){
+    lens(k,s*1.009,.816,z,.18,.15,0xfff2cb);
+    lens(k,s*1.042,1.267,-z,.17,.28,0xff2120);
+    if(!far){
+      lens(k,s*1.116,.94,z,.04,.36,0xfff2cb);
+      lens(k,s*.97,3.04,z-.056,.16,.05,amber);
+      lens(k,s*1.04,1.63,-z,.066,.54,0xf62919);
+    }
+  }
+}
+function cityBus(spec,low,route) {
   const {paint,length,side,doors,axles,sections}=spec;
   const articulated=sections.length===2, f=length/2, w=1.215;
   const k=vehicle(low,paint), {box,rod,quad,wheel,lights}=k;
@@ -27,9 +47,9 @@ function cityBus(spec,low) {
   const waist=articulated?1.52:1.22, roof=articulated?3.16:3.074;
   const top=roof-.204;
   const sides=[-1,1];
-  const face=(s,x,y0,y1,z0,z1,c)=>{
+  const face=(s,x,y0,y1,z0,z1,c,key)=>{
     const p=(y,z)=>[s*x,y,z];
-    quad(p(y0,z0),p(y1,z0),p(y1,z1),p(y0,z1),c);
+    quad(p(y0,z0),p(y1,z0),p(y1,z1),p(y0,z1),c,key);
   };
   for(const [a,b] of sections){
     const d=b-a,z=(a+b)/2;
@@ -45,7 +65,11 @@ function cityBus(spec,low) {
       const n=Math.round((d-.53)/1.34);
       for(let i=0;i<n;i++){
         const left=a+.21+(d-.42)*i/n,right=left+(d-.42)/n;
-        face(s,w-.004,waist+.058,top-.088,left+.023,right-.023,i%3?pane:panel);
+        face(s,w-.004,waist+.058,top-.088,left+.023,right-.023,i%3?pane:panel,route?'redLineGlass':'body');
+        if(route&&!low) {
+          face(s,w-.002,top-.203,top-.16,left+.17,right-.17,0xffdfab,'redLineBulb');
+          face(s,w-.002,waist+.06,waist+.28,left+.053,right-.053,ink);
+        }
         if(low)continue;
         face(s,w-.002,top-.433,top-.411,left+.012,right-.012,ink);
         face(s,w-.002,waist+.114,top-.497,left+.129,left+.151,0x8a8361);
@@ -56,7 +80,7 @@ function cityBus(spec,low) {
         face(s,w+.004,floor,top-.027,t-.662,t+.662,ink);
         for(const sign of sides){
           const c=t+.307*sign;
-          face(s,w+.007,floor+.065,top-.125,c-.259,c+.259,pane);
+          face(s,w+.007,floor+.065,top-.125,c-.259,c+.259,pane,route?'redLineGlass':'body');
           if(low)continue;
           face(s,w+.011,floor+.079,waist+.021,c-.231,c+.231,panel);
           face(s,w+.015,floor+.357,top-.282,c-.041,c-.015,0xdaa239);
@@ -102,8 +126,12 @@ function cityBus(spec,low) {
   quad(glass(-1.089,cab+.336),glass(1.089,cab+.336),glass(1.089,top-.362),glass(-1.089,top-.362),pane,low?'body':'glass');
   box(0,2.225,-f+.077,2.019,1.068,.047,panel,low?0:.021);
   box(0,.519,f-.034,.426,.166,.036,0xe7b141);
+  if(route) {
+    destination(k,f-.049,route,true);
+    serviceLights(k,f-.004);
+  }
   if(!low){
-    destination(k,f-.049,articulated?'SADDAR':'PIMS');
+    if(!route)destination(k,f-.049,articulated?'SADDAR':'PIMS');
     for(const s of sides){
       rod([s*.902,cab+.405,f-.021],[s*.118,cab+.291,f-.019],.017,tyre,5);
       rod([s*1.103,2.827,f-.337],[s*1.194,2.759,f-.008],.026,ink,6);
@@ -121,8 +149,10 @@ function cityBus(spec,low) {
       box(s*1.046,1.186,-f+.051,.209,1.298,.042,ink);
       rod([s*.947,.605,f-.034],[s*.947,.605,f-.012],.068,silver,10);
     }
-    lights(s*1.009,.816,f-.045,.173,.148);
-    lights(s*1.042,1.267,-f+.045,.172,.279,true);
+    if(!route){
+      lights(s*1.009,.816,f-.045,.173,.148);
+      lights(s*1.042,1.267,-f+.045,.172,.279,true);
+    }
     for(const z of axles){
       if(s===1)wheel(0,z,.473,.256,false,1.115);
       if(!low){
@@ -134,22 +164,39 @@ function cityBus(spec,low) {
   return k.finish();
 }
 
-function far(spec){
-  const {paint,axles,sections}=spec;
-  const {box,rod,finish}=kit(paint);
+function far(spec,route){
+  const {paint,axles,sections,length}=spec;
+  const k=kit(paint), {box,rod,finish}=k;
   for(const [a,b] of sections){
     box(0,.848,(a+b)/2,2.437,1.118,b-a,paint);
     box(0,2.176,(a+b)/2,2.411,1.591,b-a,ink);
     box(0,3.011,(a+b)/2,2.381,.159,b-a,paint);
+  }
+  if(route) {
+    for(const [a,b] of sections) for(const x of [-1.21,1.21])
+      k.quad([x,1.73,a+.2],[x,2.8,a+.2],[x,2.8,b-.2],[x,1.73,b-.2],pane,'redLineGlass');
+    serviceLights(k,length/2+.004,true);
+    lens(k,0,2.77,length/2+.004,1.36,.17,amber);
   }
   if(sections.length>1)box(0,1.671,-1.69,2.2,2.62,1.15,trim);
   for(const z of axles)rod([-1.25,.472,z],[1.25,.472,z],.472,tyre,4);
   return finish();
 }
 
+function serviceBus(dir,lod){
+  const spec=routes.isbMetro, route=dir>0?'PAK SEC':'SADDAR';
+  const g=entry(2.55,spec.height,spec.length,()=>lod===2 ? far(spec,route) : cityBus(spec,lod===1,route)).build();
+  for(const m of g.children){
+    if(m.name==='redLineGlass') m.material=solid(m.material.clone(),{glow:[.42,.29,.15,0]});
+    if(m.name==='redLineBulb') m.material=solid(m.material.clone(),{glow:[0,0,0,2.4]});
+  }
+  return g;
+}
+
 export const isbBus=Object.fromEntries(Object.entries(routes).map(([id,s])=>{
   const model=transport(2.55,s.height,s.length,low=>cityBus(s,low),s.paint);
   model.lod=entry(2.55,s.height,s.length,()=>far(s)).build;
+  if(id==='isbMetro')model.service=serviceBus;
   model.meta.doors=s.doors;
   model.meta.doorSide=s.side;
   if(s.sections.length>1)model.meta.joint=-1.69;

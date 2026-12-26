@@ -77,8 +77,10 @@ async function window_({ x, z, r, first }) {
   return { cells, chunks: chunks_, strips: w.strips, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh), given: w.given, cost: Math.max(performance.now() - t, w.given ? PLAN * netTime : 0) }; 
 }
 
+/** the crowd of Saddar on a phone: about half of the loose goods at the walls and of the people who only stand there. Bikes, stalls, sellers and sitters stay */
+const thin = c => { const people = []; for (let i = 0; i < c.people.length; i += 9) if (!(/^[036]$/.test(c.people[i + 5]) && c.people[i + 6] < .5)) people.push(...c.people.slice(i, i + 9)); return { ...c, people, items: c.items.filter(i => !(/^(north|south)bw\d/.test(i.seed) && dice('few' + i.seed).is(.5))) }; };
 async function cell(id, lod) {
-  const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, c = w.cells.get(id), mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
+  const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, whole = w.cells.get(id), c = whole && low && z0 > 40 && z0 < 990 && Math.abs(x0) < 1100 ? thin(whole) : whole, mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
   for (const p of c.plots) drawPlot(mesh, p, { ...e, zone: p.zone }, lod); roadside(mesh, c, lod, signs, net); if (c.back?.length) drawSides(mesh, c, lod, { ...e, net, low });
   return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people), parked: standing(c), bikes: lod ? null : bikesOf(c), verge: new Float32Array(c.verge ?? 0) };
 }

@@ -31,6 +31,18 @@ const scene=new Scene(), model=VEHICLES.isbMetro;
 assert.equal(model.meta.length,18);
 assert.equal(model.meta.doorSide,-1);
 assert.equal(model.meta.doors.length,4);
+assert.deepEqual(data.stops.map(p=>p.name),['PIMS','Stock Exchange','7th Avenue','Shaheed-e-Millat','Parade Ground']);
+for(const dir of [-1,1])for(const lod of [0,1,2]){
+  const bus=model.service(dir,lod);
+  const bulbs=bus.getObjectByName('redLineBulb'), windows=bus.getObjectByName('redLineGlass');
+  assert(bulbs && windows);
+  const g=bulbs.geometry;
+  g.computeBoundingBox();
+  assert(g.boundingBox.min.z < -8.9 && g.boundingBox.max.z > 8.9 && g.boundingBox.max.y>2.7);
+  const count=bus.children.reduce((n,m)=>n+m.geometry.index.count/3,0);
+  console.log('Bus',dir,lod,count);
+  assert(count<=[6000,900,150][lod]);
+}
 const line=createRedLine({scene},data,model);
 for (const p of data.stops) {
   const station=line.root.getObjectByName(p.name);
