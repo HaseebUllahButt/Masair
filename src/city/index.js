@@ -100,6 +100,8 @@ export async function createCity(ctx) {
     },
     /** while a mirror of the bike is drawn: all blocks but the one the rider is in, in their simpler form */
     rear(on) { for (const c of cells) if (c.show === 0 && !c.hid && c.lod[0] && c.lod[1] && (!on || box(c, CELL / 2, prev) > 0)) { c.lod[0].visible = !on; c.lod[1].visible = on; } },
+    /** kinds of vehicles that stand parked within r metres and have no shape yet */
+    missing: (pos, r) => parked.missing(pos, r),
     /** is there a plan, and every house in some form, everywhere within r metres? */
     lacks(pos, r) { // the first thing that is missing within r metres, by name
       if (windows && gap(pos) < r) return `plan at ${gap(pos) | 0} m`; for (const c of unplanned.values()) if (box(c, S / 2, pos) <= r) { short = true; return `a block without a plan at ${box(c, S / 2, pos) | 0} m`; } const c = cells.find(c => !c.lod[0] && !c.lod[1] && box(c, CELL / 2, pos) <= r) ?? chunks.find(c => !c.mesh && box(c, S / 2, pos) <= r);

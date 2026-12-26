@@ -16,34 +16,48 @@ function steps(f, n, off) {
   let d = -1; for (let i = off, e = off + n; i < e; i++) { if (f[i] === 0) d = 0; else if (d >= 0) { d++; f[i] = d * d; } } if (d < 0) return;
   d = -1; for (let i = off + n - 1; i >= off; i--) { if (f[i] === 0) d = 0; else if (d >= 0) { d++; const q = d * d; if (q < f[i]) f[i] = q; } }
 }
+/** nine numbers for each triangle of the meshes that reaches below top. box grows with them */
+function corners(meshes, inv, top, box) {
+  let most = 0, end = 0; for (const { geometry: g } of meshes) most += g.index ? g.index.count : g.attributes.position.count;
+  const T = new Float64Array(most * 3), m = new THREE.Matrix4();
+  for (const o of meshes) end = triangles(T, end, o.geometry, m.multiplyMatrices(inv, o.matrixWorld), top, box);
+  return end < T.length ? T.subarray(0, end) : T;
+}
+function triangles(T, end, g, m, top, box) {
+  const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, V = new Float64Array(p.count * 3), a = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i).applyMatrix4(m); V[i * 3] = a.x; V[i * 3 + 1] = a.y; V[i * 3 + 2] = a.z; }
+  for (let i = 0; i < n; i += 3) {
+    for (let k = 0; k < 3; k++) { const q = (ix ? ix.array[i + k] : i + k) * 3; T[end + k * 3] = V[q]; T[end + k * 3 + 1] = V[q + 1]; T[end + k * 3 + 2] = V[q + 2]; }
+    if (Math.min(T[end + 1], T[end + 4], T[end + 7]) > top) continue; for (let k = 0; k < 9; k += 3) box.expandByPoint(a.set(T[end + k], Math.min(T[end + k + 1], top), T[end + k + 2])); end += 9;
+  }
+  return end;
+}
+/** marks every cell that the triangle from number t touches */
+function mark(on, T, t, X, Y, Z, nx, ny, nz, cell) {
+  const ax = T[t], ay = T[t + 1], az = T[t + 2], bx = T[t + 3] - ax, by = T[t + 4] - ay, bz = T[t + 5] - az, cx = T[t + 6] - ax, cy = T[t + 7] - ay, cz = T[t + 8] - az, dx = bx - cx, dy = by - cy, dz = bz - cz;
+  const n = Math.max(1, Math.ceil(Math.max(Math.sqrt(bx * bx + by * by + bz * bz), Math.sqrt(cx * cx + cy * cy + cz * cz), Math.sqrt(dx * dx + dy * dy + dz * dz)) / (cell * 0.7)));
+  for (let i = 0; i <= n; i++) { const u = i / n, px = ax + bx * u, py = ay + by * u, pz = az + bz * u; for (let j = 0; j <= n - i; j++) { const v = j / n, x = Math.floor((px + cx * v - X) / cell), y = Math.floor((py + cy * v - Y) / cell), z = Math.floor((pz + cz * v - Z) / cell); if (y < ny && x >= 0 && y >= 0 && z >= 0 && x < nx && z < nz) on[(z * ny + y) * nx + x] = 1; } }
+}
+/** a cabin or an engine bay is solid: fill a column from its lowest to its highest part. low: at least from this row on, or -1 */
+function column(on, at, nx, ny, low) {
+  let lo = -1, hi = -1; for (let j = 0; j < ny; j++) if (on[at + j * nx]) { if (lo < 0) lo = j; hi = j; } if (low >= 0 && lo >= 0) lo = low; for (let j = lo; j >= 0 && j <= hi; j++) on[at + j * nx] = 1;
+}
+/** squared steps from every cell to the nearest marked one (or to the nearest free one) */
+function far(on, free, nx, ny, nz) {
+  const N = on.length, f = new Float32Array(N), M = Math.max(nx, ny, nz) + 1, v = new Int32Array(M), z = new Float64Array(M + 1), g = new Float64Array(M);
+  for (let i = 0; i < N; i++) f[i] = (on[i] === 1) === free ? 1e8 : 0; for (let i = 0; i < N; i += nx) steps(f, nx, i);
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) edt(f, ny, k * ny * nx + i, nx, v, z, g); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) edt(f, nz, j * nx + i, nx * ny, v, z, g); return f;
+}
 export class Shape {
-  /** object: a model in its own space. top: ignore everything above this height */
+  /** object: a model in its own space. top: ignore everything above this height. Small steps: the browser makes each of them fast once */
   constructor(object, { cell = 0.07, top = 4.6, fill = true, floor = false } = {}) {
-    object.updateMatrixWorld(true); const inv = object.matrixWorld.clone().invert(), m = new THREE.Matrix4(), box = new THREE.Box3(), a = new THREE.Vector3(), meshes = []; let most = 0, end = 0;
-    object.traverse(o => { if (!o.isMesh || o.userData.ghost) return; meshes.push(o); const g = o.geometry; most += g.index ? g.index.count : g.attributes.position.count; });
-    const T = new Float64Array(most * 3); // nine numbers for each triangle
-    for (const o of meshes) {
-      const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count, V = new Float64Array(p.count * 3); m.multiplyMatrices(inv, o.matrixWorld);
-      for (let i = 0; i < p.count; i++) { a.fromBufferAttribute(p, i).applyMatrix4(m); V[i * 3] = a.x; V[i * 3 + 1] = a.y; V[i * 3 + 2] = a.z; }
-      for (let i = 0; i < n; i += 3) {
-        for (let k = 0; k < 3; k++) { const q = (ix ? ix.array[i + k] : i + k) * 3; T[end + k * 3] = V[q]; T[end + k * 3 + 1] = V[q + 1]; T[end + k * 3 + 2] = V[q + 2]; }
-        if (Math.min(T[end + 1], T[end + 4], T[end + 7]) > top) continue; for (let k = 0; k < 9; k += 3) box.expandByPoint(a.set(T[end + k], Math.min(T[end + k + 1], top), T[end + k + 2])); end += 9;
-      }
-    }
-    this.box = box.clone(); const size = box.getSize(a), big = Math.max(size.x, size.z); if (big > 6) cell = Math.max(cell, 0.1); const pad = 4; this.h = cell; this.min = box.min.clone().subScalar(pad * cell);
-    const nx = this.nx = Math.ceil(size.x / cell) + pad * 2, ny = this.ny = Math.ceil(size.y / cell) + pad * 2, nz = this.nz = Math.ceil(size.z / cell) + pad * 2, N = nx * ny * nz, on = new Uint8Array(N), X = this.min.x, Y = this.min.y, Z = this.min.z;
-    for (let t = 0; t < end; t += 9) {
-      const ax = T[t], ay = T[t + 1], az = T[t + 2], bx = T[t + 3] - ax, by = T[t + 4] - ay, bz = T[t + 5] - az, cx = T[t + 6] - ax, cy = T[t + 7] - ay, cz = T[t + 8] - az, dx = bx - cx, dy = by - cy, dz = bz - cz;
-      const n = Math.max(1, Math.ceil(Math.max(Math.sqrt(bx * bx + by * by + bz * bz), Math.sqrt(cx * cx + cy * cy + cz * cz), Math.sqrt(dx * dx + dy * dy + dz * dz)) / (cell * 0.7)));
-      for (let i = 0; i <= n; i++) { const u = i / n, px = ax + bx * u, py = ay + by * u, pz = az + bz * u; for (let j = 0; j <= n - i; j++) { const v = j / n, x = Math.floor((px + cx * v - X) / cell), y = Math.floor((py + cy * v - Y) / cell), z = Math.floor((pz + cz * v - Z) / cell); if (y < ny && x >= 0 && y >= 0 && z >= 0 && x < nx && z < nz) on[(z * ny + y) * nx + x] = 1; } }
-    }
-    // a cabin or an engine bay is solid: fill every column from its lowest to its highest part; floor also closes
-    // the gap under a vehicle, so nobody is pushed below a bumper
-    if (fill) for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { let lo = -1, hi = -1; for (let j = 0; j < ny; j++) if (on[(k * ny + j) * nx + i]) { if (lo < 0) lo = j; hi = j; } if (floor && lo >= 0) lo = Math.max(0, Math.round(-Y / cell)); for (let j = lo; j >= 0 && j <= hi; j++) on[(k * ny + j) * nx + i] = 1; }
-    const out = new Float32Array(N), ins = new Float32Array(N); for (let i = 0; i < N; i++) { out[i] = on[i] ? 0 : 1e8; ins[i] = on[i] ? 1e8 : 0; }
-    const M = Math.max(nx, ny, nz) + 1, v = new Int32Array(M), z = new Float64Array(M + 1), g = new Float64Array(M);
-    for (const f of [out, ins]) { for (let i = 0; i < N; i += nx) steps(f, nx, i); for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) edt(f, ny, k * ny * nx + i, nx, v, z, g); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) edt(f, nz, j * nx + i, nx * ny, v, z, g); }
-    const d = this.d = out; for (let i = 0; i < N; i++) d[i] = (on[i] ? 1 - Math.sqrt(ins[i]) : Math.sqrt(out[i])) * cell; // the surface runs through the middle of the marked cells
+    object.updateMatrixWorld(true); const inv = object.matrixWorld.clone().invert(), box = new THREE.Box3(), meshes = []; object.traverse(o => { if (o.isMesh && !o.userData.ghost) meshes.push(o); });
+    const T = corners(meshes, inv, top, box);
+    this.box = box.clone(); const size = box.getSize(new THREE.Vector3()), big = Math.max(size.x, size.z); if (big > 6) cell = Math.max(cell, 0.1); const pad = 4; this.h = cell; this.min = box.min.clone().subScalar(pad * cell);
+    const nx = this.nx = Math.ceil(size.x / cell) + pad * 2, ny = this.ny = Math.ceil(size.y / cell) + pad * 2, nz = this.nz = Math.ceil(size.z / cell) + pad * 2, on = new Uint8Array(nx * ny * nz), { x: X, y: Y, z: Z } = this.min;
+    for (let t = 0; t < T.length; t += 9) mark(on, T, t, X, Y, Z, nx, ny, nz, cell);
+    if (fill) { const low = floor ? Math.max(0, Math.round(-Y / cell)) : -1; for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) column(on, k * ny * nx + i, nx, ny, low); } // floor also closes the gap under a vehicle, so nobody is pushed below a bumper
+    const d = this.d = far(on, false, nx, ny, nz), ins = far(on, true, nx, ny, nz); for (let i = 0; i < d.length; i++) d[i] = (on[i] ? 1 - Math.sqrt(ins[i]) : Math.sqrt(d[i])) * cell; // the surface runs through the middle of the marked cells
     this.r = Math.hypot(Math.max(-box.min.x, box.max.x), Math.max(-box.min.z, box.max.z)); this.top = box.max.y;
   }
   /** distance to the surface at a point in the shape's own space; the way out goes to o */

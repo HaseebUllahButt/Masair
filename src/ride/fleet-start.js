@@ -1,22 +1,24 @@
-// Starts the workers that build the vehicles. first: the kinds that every street needs, for the start. rest: all others,
-// a moment later. Both answer a list for traffic.js, or null: then traffic.js builds what is missing itself.
+// Starts the worker that builds the vehicles. first: the kinds that every street needs, for the start. All others come after go(), when
+// the street is ready and the processor is free: each kind alone, and grids (what a body can hit) of the first kinds.
+// One worker does it all: the second kind costs a third of the first, since the browser knows the code by then.
+// first answers a list for traffic.js, or null: then traffic.js builds what is missing itself.
 import { startWorker } from '../core/start-worker.js';
 
 export function buildVehicles(progress = () => {}) {
-  // one worker for each two threads that the road, the city and the page leave free
-  const of = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2) - 1)), team = [], cars = { first: [], rest: [] }, came = { first: 0, rest: 0 }, tell = {};
-  const out = { first: new Promise(ok => { tell.first = ok; }), rest: new Promise(ok => { tell.rest = ok; }) }; let saved = 0;
-  const stop = () => { for (const w of team) w.terminate(); }, sorted = l => l.sort((a, b) => a.at - b.at);
-  function add(part) {
-    const w = startWorker(() => new Worker(new URL('./fleet-worker.js', import.meta.url), { type: 'module' })); team.push(w);
-    w.onmessage = ({ data }) => {
-      if (data.missing) { for (let i = 1; i < of; i++) add(i); return; }
-      if (data.saved) { if (++saved === of) stop(); return; }
-      const g = data.group; cars[g].push(...data.cars); came[g]++; if (g === 'first') progress(data.kept ? 1 : came[g] / of);
-      if (data.kept || came[g] === of) tell[g](sorted(cars[g])); if (data.kept && g === 'rest') stop();
-    };
-    w.onerror = e => { console.warn('Local vehicle build', e.message); stop(); tell.first(null); tell.rest(null); };
-    w.postMessage({ part, of });
-  }
-  add(0); return out;
+  let tell, hear, end, wanted, failed = false; const came = [], here = new Set(), w = startWorker(() => new Worker(new URL('./fleet-worker.js', import.meta.url), { type: 'module' }));
+  const ready = new Promise(ok => { end = ok; }), told = () => { if (failed || wanted?.every(id => here.has(id))) end(); }, pass = what => { if (hear) hear(what); else came.push(what); };
+  const out = {
+    first: new Promise(ok => { tell = ok; }),
+    /** ids: kinds that stand at the start already. Answers when these are here */
+    go(ids = []) { if (!wanted) { wanted = ids; if (!failed) w.postMessage({ go: ids }); told(); } return ready; },
+    /** f gets { rest: [one kind] } and { grids } as they come, or null: no more will come */
+    each(f) { hear = f; for (const what of came.splice(0)) f(what); },
+    /** all in one list, for a test */
+    async whole() { const cars = await out.first; if (!cars) return null; return new Promise(ok => { out.each(what => { if (!what) ok(null); else if (what.rest) cars.push(...what.rest); else if (what.grids) for (const g of what.grids) cars.find(c => c.at === g.at).shape = g.shape; else ok(cars.sort((a, b) => a.at - b.at)); }); out.go(); }); },
+  };
+  w.onmessage = ({ data }) => {
+    if (data.done) progress(data.done); else if (data.first) { progress(1); tell(data.first); } else { if (data.rest) for (const c of data.rest) here.add(c.kind.key); pass(data); told(); if (data.saved) w.terminate(); }
+  };
+  w.onerror = e => { console.warn('Local vehicle build', e.message); failed = true; w.terminate(); tell(null); pass(null); told(); };
+  w.postMessage({}); return out;
 }

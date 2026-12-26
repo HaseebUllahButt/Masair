@@ -38,7 +38,7 @@ async function start() {
   const rhythm = pulse(); signsFrom(painting); // before the work begins
   const mark = name => performance.mark('ride-'+name);
   // Workers and downloads first: they go on while the page makes the picture ready
-  const fleet = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))), cars = fleet && (test ? Promise.all([fleet.first, fleet.rest]).then(([a, b]) => a && b && [...a, ...b]) : fleet.first).then(list => { mark('cars'); return list; });
+  const fleet = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))); const cars = fleet && (test ? fleet.whole() : fleet.first).then(list => { mark('cars'); return list; });
   const bikeJob = bikeParts(), modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()], desk = q.has('bare') ? null : new Desk();
   for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
   // The size of the picture: the best sharpness that this screen and this computer allow, and how much of it the last ride kept
@@ -52,7 +52,7 @@ async function start() {
   progress(10);
   const streamed = !q.has('shot') && !q.has('bare');
   const line = streamed ? metroStream(ctx) : null;
-  if (cars) { ctx.cars = cars; if (!test) ctx.carsLater = fleet.rest; }
+  if (cars) { ctx.cars = cars; if (!test) ctx.carsLater = fleet; }
   ctx.keepFirst = q.has('whole') ? 0 : test ? 3000 : 400; // the pieces of the first place stay in the browser: core/kept.js
   ctx.startReach = test && !q.has('quick') ? 0 : +(q.get('reach') ?? 300); // Ride can be pressed when all within so many metres is there, round the bike and round a place at least 40 m ahead (more on a slow computer). The far part follows at once, the nearest first
   ctx.startScreen = !test; // work that can wait until the rider looks at the start screen (ride/crash.js)
@@ -256,9 +256,9 @@ async function start() {
   window.__settled = await settle(240000, true, ctx.startReach);
   if (!window.__settled) throw Error(`Scenery timeout: ${there(ctx.startReach)} ${city?.lacks?.(ride.pos, ctx.startReach || 300)}`); // the log of the ride then says what was missing: road, streets, and the first thing by name
   if (ctx.startReach) city?.goOn(ride.pos);
-  progress(90);
+  const parked = fleet?.go(city?.missing?.(ride.pos, 320)); progress(90); // the other vehicles, and first those that stand here
   if (!test) await picture();
-  await Promise.all([ctx.sky.begun, ground.whole, ctx.materials.city?.userData.pictures]); // the pictures of the road and the houses too
+  await Promise.all([ctx.sky.begun, ground.whole, ctx.materials.city?.userData.pictures, parked]); if (!test) traffic?.all?.(); // the pictures of the road and the houses too
   const shaders = ctx.shaders.done(test, bike.root), left = ctx.shaders.left, count = setInterval(() => progress(90 + Math.round(40 * (1 - ctx.shaders.left / Math.max(left, ctx.shaders.left, 1))) / 10, 'Last touches'), 100);
   // what the first picture would have to do besides, while the last shaders are made
   if (!test) { if (ride.crash && !ride.crash.rig) { await turn(); ride.crash.attach(rig); } await sendShapes(renderer, scene, camera); }

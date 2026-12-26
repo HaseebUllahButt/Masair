@@ -46,6 +46,8 @@ export class Parked {
   /** more kinds came into the batch of the traffic: the same lists, only the counts are copied */
   follow() { const f = this.fleet; this.news = f.news; this.dirty = true; for (const [b, of] of [[this.body, f.body], [this.glass, f.glass]]) { b.geometry = of.geometry; for (const k of ['_geometryInfo', '_geometryCount', '_nextVertexStart', '_nextIndexStart', '_maxVertexCount', '_maxIndexCount']) b[k] = of[k]; } }
   free(c) { if (c.slot < 0) return; this.body.setVisibleAt(c.slot, false); this.glass.setVisibleAt(c.slot, false); this.slots.push(c.slot); c.slot = c.level = -1; }
+  /** the kinds that stand within r metres and are not built yet */
+  missing(p, r) { const ids = new Set(); for (const L of this.cells.values()) for (const c of L) if (Math.hypot(c.x - p.x, c.z - p.z) < r && !this.ctx.fleet?.kinds.has(c.id)) ids.add(c.id); return [...ids]; }
   /** which form each one has now. True when one came or went, so the shadows are drawn again */
   update(p) {
     if (!this.fleet) { if (!this.ctx.fleet?.body) return false; this.open(this.ctx.fleet); } if (this.news !== this.fleet.news) this.follow(); if (!this.dirty && this.last.distanceToSquared(p) < 4) return false; this.dirty = false; this.last.copy(p); const { all } = this; all.length = 0; let news = false;

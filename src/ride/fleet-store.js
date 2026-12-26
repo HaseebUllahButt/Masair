@@ -10,20 +10,23 @@ async function use(mode, work) {
   try { return await new Promise((ok, no) => { const t = db.transaction('parts', mode), q = work(t.objectStore('parts')); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error ?? Error('store')); }); } finally { db.close(); }
 }
 const own = (build, group) => IDBKeyRange.bound(`${build} ${group} `, `${build} ${group} ~`);
-/** are both groups there, whole? */
+/** are all groups there, whole? */
 export async function hasKept(build) {
   if (!build) return false;
-  try { const keys = await use('readonly', s => s.getAllKeys()), of = +(/of(\d+)/.exec(keys[0])?.[1] ?? 0), count = g => keys.filter(k => k.startsWith(`${build} ${g} `)).length; return of > 0 && count('first') === of && count('rest') === of; } catch { return false; }
+  try { const keys = await use('readonly', s => s.getAllKeys()); return ['first', 'grids', 'rest'].every(g => { const own = keys.filter(k => k.startsWith(`${build} ${g} `)); return own.length > 0 && own.length === +(/of(\d+)/.exec(own[0])?.[1] ?? 0); }); } catch { return false; }
 }
 /** the vehicles of one group in their order */
 export async function readKept(build, group) { return (await use('readonly', s => s.getAll(own(build, group)))).flat().sort((a, b) => a.at - b.at); }
-/** answers when the browser has its own copy, so that the lists may be sent away. saved: when it is on the disk */
+/** answers when the browser has its own copy, so that the lists may be sent away */
+let db, saved = [];
 export async function keep(build, group, part, of, cars) {
-  const none = { saved: Promise.resolve() }; if (!build) return none;
+  if (!build) return;
   try {
-    const db = await open(), t = db.transaction('parts', 'readwrite'); t.objectStore('parts').put(cars, `${build} ${group} ${part} of${of}`);
-    return { saved: new Promise(ok => { t.oncomplete = t.onerror = t.onabort = () => { db.close(); ok(); }; }) };
-  } catch { return none; } // the next start builds them again
+    const t = (await (db ??= open())).transaction('parts', 'readwrite'); t.objectStore('parts').put(cars, `${build} ${group} ${part} of${of}`);
+    saved.push(new Promise(ok => { t.oncomplete = t.onerror = t.onabort = ok; }));
+  } catch { /* the next start builds them again */ }
 }
+/** everything is on the disk */
+export const allSaved = () => Promise.all(saved);
 /** the vehicles of older builds go */
 export async function clearKept(build) { if (build) try { await use('readwrite', s => s.clear()); } catch { /* nothing kept */ } }

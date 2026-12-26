@@ -8,7 +8,7 @@ import { simple } from '../look/simple.js';
 import { Crash } from './crash.js';
 import { Shape, Solid } from './solids.js';
 import { Drivers, KINDS, LEVELS, busStops, lanesOf } from './drivers.js';
-import { Fleet, fleetModels, prepareKind, unpackCars } from './fleet.js';
+import { Fleet, fleetModels, prepareKind, unpackCars, unpackGrid } from './fleet.js';
 import { crossingCount, Crossing } from './iqbal.js';
 import { Locals } from '../town/traffic.js';
 import { Flow } from './flow.js';
@@ -19,9 +19,9 @@ const H = 1 / 40, NONE = [], KEY = 'pindi-traffic';
 export async function createTraffic(ctx, { ride, route }) {
   const M = ctx.models ?? {}, group = new THREE.Group(); group.name = 'traffic'; ctx.scene.add(group);
   const roads = lanesOf(route), all = Object.keys(KINDS).filter(id => M[id]);
-  const sourceCars=await ctx.cars, rest = sourceCars && ctx.carsLater; ctx.later = !!rest;
+  const sourceCars=await ctx.cars, later = sourceCars && ctx.carsLater; ctx.later = !!later;
   if(sourceCars)ctx.prepared=unpackCars(sourceCars);
-  const ids = rest ? all.filter(id => ctx.prepared.has(id)) : all; // the others follow: more()
+  const ids = later ? all.filter(id => ctx.prepared.has(id)) : all; // the others follow: more()
   const fleet = new Fleet(ctx, ids, 110 + crossingCount + (ctx.town ? 46 : 0)); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].map(([id, k]) => [id, k.size]));
   const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.use(ids, ctx.time?.id === 'night'); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
   const crash = new Crash(ctx, ride, null), flow = new Flow(ride);
@@ -31,11 +31,21 @@ export async function createTraffic(ctx, { ride, route }) {
     const kind = fleet.kinds.get(key);
     kind.shape = sameShape ? fleet.kinds.get(id).shape : crash.world.shapeOf(name, model.build, { floor:true });
   };
-  const models = fleetModels(all,M), late = []; for (const m of models) if (fleet.kinds.has(m.key)) solid(m, ctx.prepared?.get(m.key));
+  const models = fleetModels(all,M), late = []; for (const m of models) if (fleet.kinds.has(m.key) && !later) solid(m, ctx.prepared?.get(m.key));
   delete ctx.prepared; delete ctx.cars; delete ctx.carsLater; delete ctx.later;
-  rest?.then(cars => { const got = cars && unpackCars(cars); for (const m of models) if (!fleet.kinds.has(m.key)) late.push([m, got?.get(m.key)]); }).catch(e => console.error('more vehicles', e));
+  // The others come one by one, and the grids of the first kinds: nobody can touch a vehicle before the ride begins
+  later?.each(what => {
+    if (!what) { for (const m of models) if (!fleet.kinds.has(m.key)) { if (!late.some(l => l[0] === m)) late.push([m]); } else if (fleet.kinds.get(m.key).shape === undefined) late.push([m, null, true]); return; }
+    const got = unpackCars(what.rest ?? []); for (const m of models) if (got.has(m.key)) late.push([m, got.get(m.key)]);
+    for (const g of what.grids ?? []) late.push([models.find(m => m.key === g.key), { shape: unpackGrid(g.shape) }, true]);
+  });
   /** one more kind in each picture, then all of them may come. sizes is the list that drivers.js reads */
-  function more() { const [m, got] = late.shift(), kind = got?.kind ?? prepareKind(m.model, m.id); fleet.more(Object.assign(kind, { key: m.key })); sizes[m.key] = kind.size; solid(m, got); if (!late.length) { D.use(all, D.night); if (started && !D.staged && !globalThis.__game?.ui?.playing) { D.refill(110); D.flow(); for (const c of cars) if (!c.m) dress(c); } } }
+  function more() {
+    const [m, got, grid] = late.shift(); if (!grid && fleet.kinds.has(m.key)) return;
+    if (grid) { solid(m, got); const { shape } = fleet.kinds.get(m.key); if (shape) for (const c of [...cars, ...side.cars, ...local?.cars ?? []]) if (c.fleet?.shape === shape && c.slot != null && !c.solid) c.solid = new Solid(shape, null, c); return; }
+    const kind = got?.kind ?? prepareKind(m.model, m.id); fleet.more(Object.assign(kind, { key: m.key })); sizes[m.key] = kind.size; solid(m, got);
+    if (fleet.kinds.size === models.length) { D.use(all, D.night); if (started && !D.staged && !globalThis.__game?.ui?.playing) { D.refill(110); D.flow(); for (const c of cars) if (!c.m) dress(c); } }
+  }
   // the bus stops come with the map of each place
   ctx.loadMap?.('bus').then(all => { D.stops = busStops(route, all); }).catch(e => console.warn('no bus stops', e.message));
 
@@ -86,6 +96,8 @@ export async function createTraffic(ctx, { ride, route }) {
   D.onTap = (c, warn) => { const d = Math.sqrt(c.d2 ?? 1e9); if (d > 90) return; const a = Math.atan2(c.z - ride.pos.z, c.x - ride.pos.x) - ride.heading; ride.audio?.tap?.(Math.sin(a), clamp(1 - d / 95, 0.05, 1), c.bike ? 'bike' : c.kind.big ? 'big' : 'car'); };
 
   const T = {
+    /** all kinds that have come so far, at once: before Ride */
+    all() { while (late.length) more(); },
     cars, drivers: D, fleet, flow, crash, get bodies() { return side.shown || local?.cars.length ? bodies : cars; }, get locals() { return local; }, onPass: null, onBump: null, get staged() { return D.staged; }, set staged(v) { D.staged = v; }, get level() { return D.level; },
     /** quiet, normal or rush (ui/menu.js asks); what is close stays, the rest is laid out anew */
     setLevel(l) { if (!LEVELS[l] || l === D.level) return; D.level = l; if (started && !D.staged) { D.refill(110); D.flow(); for (const c of cars) if (!c.m) dress(c); } },
