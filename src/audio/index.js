@@ -58,7 +58,7 @@ export function createAudio() {
         if (state[key] !== undefined) ride[key] = Boolean(state[key]);
       }
       if (mix && state.route && !asked) { asked = true; openPlace(state.route).then(f => { place = f; }).catch(error => console.warn('The sound does not know the road:', error.message)); }
-      if (place && state.pos && (wait -= dt || 0.02) <= 0) { wait = 0.1; Object.assign(ride, place(state.pos, state.path, state.edges)); }
+      if (place && state.pos && (wait -= dt || 0.02) <= 0) { wait = 0.1; Object.assign(ride, place(state.pos, state.path, state.edges)); ride.shops = Math.max(ride.shops, this.crowd ?? 0); /* people on the road round him: their voices come forward (ride/traffic.js) */ }
       mix?.update(ride);
     },
     shift() {
