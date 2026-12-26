@@ -26,10 +26,11 @@ export function deckWall(hard,T,a,b,A,B,sa,sb){
   const green=!d.fluted && !open && Math.min(a.e,b.e)>2.35;
   function v(o,E,sk,y,t,c,offset=0,layer=45){
     const x=E.x+E.ox*(.42+offset), z=E.z+E.oz*(.42+offset);
-    return hard.v(x,y,z,E.ox,0,E.oz,o.s,t,c,sk,layer);
+    return hard.v(x,y,z,E.ox,0,E.oz,o.s,t,c,sk,layer,0,
+      layer === 47 ? Math.max(0, Math.min(1,(y-T.height(E.x,E.z)+.47)/10)) : 0);
   }
   const panel=(top,bottom,col,light)=>{
-    const vert=(o,E,sk,h)=>v(o,E,sk*light,h===null?T.height(E.x,E.z)-.47:o.p.y-h,h??(o.p.y-T.height(E.x,E.z)+.47),col,0,d.fluted && bottom===null ? 47 : 45);
+    const vert=(o,E,sk,h)=>v(o,E,sk*light,h===null?T.height(E.x,E.z)-.47:o.p.y-h,h??(o.p.y-T.height(E.x,E.z)+.47),col,0,d.fluted ? (bottom===null ? 47 : 50) : 45);
     hard.q(vert(a,A,sa,top),vert(b,B,sb,top),vert(b,B,sb,bottom),vert(a,A,sa,bottom));
   };
   panel(.05,.54,mid===0?concrete:cap,.93);
@@ -43,7 +44,7 @@ export function deckWall(hard,T,a,b,A,B,sa,sb){
     return true;
   }
   panel(.54,null,green?paint:concrete,.81);
-  if(!green && !d.fluted)return true;
+  if(!green)return true; // Sixth Road notices and dust follow the ribs in the wall material.
   // Dust strip, concrete uprights and the remains of old notices.
   const ground=o=>T.height(o.L.x,o.L.z);
   const patch=(l,y,r,h,c,lift=.015)=>{
@@ -54,9 +55,9 @@ export function deckWall(hard,T,a,b,A,B,sa,sb){
     };
     hard.q(p(l,y),p(r,y),p(r,h),p(l,h));
   };
-  if(mid===0 && !d.fluted)panelJoint();
+  if(mid===0)panelJoint();
   else {
-    if(!d.fluted || a.e>1)patch(0,.18,1,.41,shade);
+    patch(0,.18,1,.41,shade);
     if(a.e>2.9 && (a.s%26===4 || a.s%34===6)){
       const y=.86+.1*(mid%4);
       patch(.23,y,.66,y+1.21,ivory);

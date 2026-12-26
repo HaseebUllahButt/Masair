@@ -29,6 +29,19 @@ export async function createGround(ctx) {
   await ctx.loadMap('town/index').then(({ cells }) => { for (const c of cells) { const [i, j] = c.split('_').map(v => v * 200); for (const x of [i, i + 199]) for (const z of [j, j + 199]) ids.add(Math.floor(x / S) + '_' + Math.floor(z / S)); } }, () => {}); // the land under the town streets, also where the map has no piece
   for (const id of ids) cell(id);
   let lastX, lastZ, lastView, next = 0, aheadX = 0, aheadZ = 0;
+  // Keep the full look ahead in the worker for turns and mirrors. At street
+  // level in central Rawalpindi, draw up to the end of the town view.
+  // Keep distant ground from bridges and on the open road to Islamabad.
+  const low = ctx.quality.level === 0;
+  let reach2 = Infinity;
+  function showGround(g) {
+    for (const m of g.children) {
+      const { min, max } = m.userData.extent;
+      const x = Math.max(min[0]-lastX, lastX-max[0], 0);
+      const z = Math.max(min[2]-lastZ, lastZ-max[2], 0);
+      m.visible = x*x + z*z <= reach2;
+    }
+  }
   /** early: only asks the worker for the pieces; they are taken up later */
   function update(pos, view = ctx.quality.view, burst = false, early = false) {
     if (lastView !== view || (pos.x-lastX)**2 + (pos.z-lastZ)**2 >= 64) {
@@ -41,6 +54,8 @@ export async function createGround(ctx) {
         aheadX = dx*extra/step; aheadZ = dz*extra/step;
       }
       lastX = pos.x; lastZ = pos.z; lastView = view; next = 0;
+      if (low) reach2 = pos.z > -5500 && ctx.terrain && pos.y < ctx.terrain.height(pos.x, pos.z) + 2
+        ? (ctx.quality.view + 8) ** 2 : Infinity;
       const cx = Math.floor(pos.x / S), cz = Math.floor(pos.z / S), R = Math.ceil((view + Math.max(Math.abs(aheadX), Math.abs(aheadZ))) / S + .1);
       const limit = (view + .6 * S)**2, keep = (view + .6 * S + 220)**2;
       const ahead = (t,r) => (t.x-pos.x-aheadX)**2 + (t.z-pos.z-aheadZ)**2 < r;
@@ -56,6 +71,7 @@ export async function createGround(ctx) {
       }
       wanted.length = n;
       for (const c of live.values()) {
+        if (low && c.group) showGround(c.group);
         if (!c.done || (c.tile.x-pos.x)**2 + (c.tile.z-pos.z)**2 <= keep || ahead(c.tile,keep)) continue;
         live.delete(c.id);
         for (const f of listeners.drop) f(c);
@@ -65,7 +81,7 @@ export async function createGround(ctx) {
     while (next < wanted.length && (busy < 3 || early)) {
       const tile = wanted[next++], id = tile.id;
       if (live.has(id)) continue;
-      live.set(id, {id, tile, done:false}); busy++; worker.postMessage([id, !begun && ctx.keepFirst]);
+      live.set(id, {id, tile, done:false}); busy++; worker.postMessage([id, !begun && ctx.keepFirst, low]);
     }
     if (early) return false; let added = false;
     // Upload nearby pieces first. If a piece is about to enter the
@@ -80,15 +96,13 @@ export async function createGround(ctx) {
         const g = new THREE.Group();
         g.name = 'ground ' + d.id;
         g.matrixAutoUpdate = g.matrixWorldAutoUpdate = false;
-        if (d.road) {
-          const m = groundMesh(d.road, mats.road, true);
-          fixedBounds(m, d.road.box);
-          g.add(m);
-        }
-        if (d.hard) {
-          const m = groundMesh(d.hard, mats.hard, false);
-          m.castShadow = d.hasRoute;
-          fixedBounds(m, d.hard.box);
+        for (const part of d.parts ?? [d.road, d.hard]) {
+          if (!part) continue;
+          const road = !part.lay;
+          const m = groundMesh(part, road ? mats.road : mats.hard, road);
+          m.castShadow = !road && d.hasRoute && part.walls > 0;
+          fixedBounds(m, part.box);
+          if (low) m.userData.extent = part.box;
           g.add(m);
         }
         pending = { c, g, d, upload: !burst && globalThis.__ready };
@@ -97,6 +111,7 @@ export async function createGround(ctx) {
       // Publish road, walls and collision geometry together. During a
       // start or teleport, let the normal renderer send the initial view.
       for (const m of g.children) if (!feed.send(m.geometry, burst || !upload || urgent(d) || queue.length && urgent(queue[0]), true)) return true;
+      if (low) showGround(g);
       group.add(g);
       Object.assign(c, { group: g, done: true, slots: d.slots, hasRoute: d.hasRoute });
       for (const f of listeners.add) f(c);

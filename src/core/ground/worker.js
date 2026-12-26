@@ -3,6 +3,7 @@ import { loadMap, mapped } from '../maps.js';
 import { buildRoute } from '../route.js';
 import { Net } from './net.js';
 import { buildChunk } from './build.js';
+import { pieces } from './pieces.js';
 import { keeper } from '../kept.js';
 import { Town } from '../../town/net.js';
 
@@ -14,11 +15,17 @@ async function init() {
 }
 mapped.then(() => kept.empty(400)).then(none => { if (none) ready ??= init(); }); // a first visit: this worker prepares before the page asks for a piece
 let line = Promise.resolve();
-onmessage = ({ data: [id, keep] }) => { line = line.then(() => answer(id, keep)).catch(e => postMessage({ id, error: String(e.stack ?? e) })); };
+onmessage = ({ data: [id, keep, low] }) => { line = line.then(() => answer(id, keep, low)).catch(e => postMessage({ id, error: String(e.stack ?? e) })); };
 /** keep: a piece of the first place of the ride. It stays in the browser for the next start */
-async function answer(id, keep) {
+async function answer(id, keep, low) {
   let o = keep ? await kept.get(id, keep) : null; if (!o) { o = await make(id); if (keep) await kept.put(id, o, keep); }
-  const move = []; for (const g of [o.road, o.hard]) if (g) for (const k in g) if (g[k]?.buffer) move.push(g[k].buffer);
+  // The cache holds the original so a change of quality is safe.
+  if (low) {
+    o.parts = [...pieces(o.road), ...pieces(o.hard)];
+    for (const g of o.parts) g.box ??= boxOf(g);
+    o.road = o.hard = null;
+  }
+  const move = []; for (const g of o.parts ?? [o.road, o.hard]) if (g) for (const k in g) if (g[k]?.buffer) move.push(g[k].buffer);
   postMessage(o, move);
 }
 async function make(id) {
