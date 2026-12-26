@@ -3,6 +3,7 @@
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, tightLane } from './net.js';
+import { structure, wall, columns } from './islamabad.js';
 import { approach } from './surfaces.js';
 export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
@@ -37,7 +38,19 @@ export class Shapes {
 const metres = rings => rings.map(r => r.map(([x, z]) => [x * CM, z * CM]));
 /** all ground shapes of some cells */
 export function shapesOf(cells) {
-  const S = new Shapes(), lists = cells.map(c => ({ asphalt: c.asphalt.map(p => S.add(metres(p), 'road')), junctions: c.junctions.flatMap(([node, rings]) => rings.length ? [Object.assign(S.add(metres(rings), 'cross'), { node })] : []), walks: c.walks.map(p => S.add(metres(p), 'walk')) })); return { S, lists };
+  const S = new Shapes(), lists = cells.map(c => {
+    const parts = {
+      asphalt: c.asphalt.map(p => S.add(metres(p), 'road')),
+      junctions: c.junctions.map(([node,r]) => r.length ? Object.assign(S.add(metres(r),'cross'),{node}) : null),
+      walks: c.walks.map(p => S.add(metres(p), 'walk'))
+    };
+    for (const [kind,i,n,l] of c.levels ?? []) for (let j=i; j<i+n; j++) {
+      if (parts[kind][j]) parts[kind][j].level = l;
+    }
+    parts.junctions = parts.junctions.filter(Boolean);
+    return parts;
+  });
+  return { S, lists };
 }
 /** cuts a convex shape along the lines x = 4k or z = 4k (axis 0 or 1) */
 function* slabs(poly, axis) {
@@ -85,28 +98,55 @@ function squares(index) {
 
 /** town: Town with every street of this cell and its neighbours. cell: the data. near: all cells round it with this one first. sky(x, y, z): 0..1 */
 export function buildCell(town, near, sky) {
-  const { S, lists } = shapesOf(near), own = lists[0], road = new Mesh(true), hard = new Mesh(false), H = new Map(), key = (x, z) => Math.round(x * 1000) * 1e8 + Math.round(z * 1000);
-  const h = (x, z) => { const k = key(x, z); let y = H.get(k); if (y === undefined) H.set(k, y = town.height(x, z) ?? 0); return y; };
-  const N = new Map(), slope = (x, z) => { const k = key(x, z); let n = N.get(k); if (!n) { const a = (town.height(x - 1, z) ?? 0) - (town.height(x + 1, z) ?? 0), b = (town.height(x, z - 1) ?? 0) - (town.height(x, z + 1) ?? 0), l = Math.hypot(a, 2, b); N.set(k, n = [a / l, 2 / l, b / l]); } return n; };
+  const { S, lists } = shapesOf(near), road = new Mesh(true), hard = new Mesh(false);
+  const isb = near[0].pack === 'isb' || !!town.index.structures;
+  const levels = isb ? new Set([0,...(near[0].levels ?? []).map(r => r[3])]) : [undefined];
+  let walls = 0;
+  for (const level of levels) {
+    const own = isb ? Object.fromEntries(Object.entries(lists[0]).map(([kind,shapes]) =>
+      [kind,shapes.filter(o => (o.level ?? 0) === level)])) : lists[0];
+    walls = draw({ town, cell: near[0], sky, S, road, hard, isb, level, own });
+  }
+  if (isb) columns(hard,town,near[0]);
+  return { road: road.out(), hard: hard.out(isb ? hard.i.length : walls) };
+}
+
+// Each level needs its own height and normal cache, even at identical x,z.
+function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
+  const H = new Map(), key = (x, z) => Math.round(x * 1000) * 1e8 + Math.round(z * 1000);
+  const h = (x, z) => { const k = key(x, z); let y = H.get(k); if (y === undefined) H.set(k, y = town.height(x, z, level) ?? 0); return y; };
+  const N = new Map(), slope = (x, z) => { const k = key(x, z); let n = N.get(k); if (!n) { const a = (town.height(x - 1, z, level) ?? 0) - (town.height(x + 1, z, level) ?? 0), b = (town.height(x, z - 1, level) ?? 0) - (town.height(x, z + 1, level) ?? 0), l = Math.hypot(a, 2, b); N.set(k, n = [a / l, 2 / l, b / l]); } return n; };
   const light = new Map(), shade = (x, z, y) => { const k = key(x, z); let v = light.get(k); if (v === undefined) light.set(k, v = sky(x, y + .3, z)); return v; };
-  const plaza = town.index.walkZone && squares(town.index);
+  const plaza = !isb && town.index.walkZone ? squares(town.index) : null;
   // Use the closest road at the kerb, including the rounded ends at a junction.
   const closest = (x,z) => {
     let q = null;
-    for (const o of town.near(x,z)) if (!q || o.e < q.e) q = o;
+    for (const o of town.near(x,z,level)) {
+      if (isb && o.S.level !== level) continue;
+      if (!q || o.e < q.e) q = o;
+    }
     return q;
   };
   const pieces = function* (shape) {
     const [outer, ...holes] = shape.rings.map(r => r.map(p => new Vector2(p[0], p[1]))), all = shape.rings.flat();
     const triangles = ShapeUtils.triangulateShape(outer, holes);
     if (plaza && shape.kind !== 'walk') shape.finish = plaza.finish(triangles, all);
-    for (const t of triangles) for (const a of slabs(t.map(i => all[i]), 0)) for (const b of slabs(a, 1)) yield b;
+    for (const t of triangles) for (const a of slabs(t.map(i => all[i]), 0)) for (const b of slabs(a, 1)) {
+      if (level && shape.kind !== 'walk') {
+        const q = closest(...b[0]);
+        if (q && structure(q.S)) {
+          const dy = level > 0 ? -.79 : 5.22;
+          fan(hard,b.map(([x,z]) => hard.v(x,h(x,z)+dy,z,[0,-1,0],x,z,PAVER,.48)));
+        }
+      }
+      yield b;
+    }
   };
   const fan = (m, list) => { for (let i = 1; i + 1 < list.length; i++) m.t(list[0], list[i], list[i + 1]); };
 
   // The same worn concrete continues over the lip and the strip up to the shop.
   // Road type 5 and hard surface flag 32 share one world-space pattern.
-  const lip = (x, z) => town.lane(x, z) < 1.5 ? 32 : 0;
+  const lip = (x, z) => !isb && town.lane(x, z) < 1.5 ? 32 : 0;
   const paving = (x, z) => {
     const near = town.near(x, z);
     return near.some(q => tightLane(q.S, q.w) && q.e < 1.5) && !near.some(q => !tightLane(q.S, q.w) && q.e < 0);
@@ -136,22 +176,34 @@ export function buildCell(town, near, sky) {
       const market = st.name === 'Commercial Market Road' && P.w[0] < 5 && q.e < 1;
       const style = plaza && approach(st);
       const repaired = style ? (style.stripe ? 7.75 : tightLane(st,q.w) ? 5 : 7.5) : 0;
-      const type = repaired || (market ? 6 : tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
+      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : repaired || (market ? 6 : tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
-        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, st.oneway ? 1 : st.lanes, 1 - (style?.dirt ?? 0), 0, shade(x, z, y), type)); } return i; }));
+        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, isb ? Math.max(1,o.lanes) : st.oneway ? 1 : st.lanes, isb ? 0 : 1 - (style?.dirt ?? 0), 0, shade(x, z, y), type)); } return i; }));
     }
   }
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
   for (const shape of own.junctions) { const pts = new Map(), rim = new Set(); for (const r of shape.rings) for (const p of r) if (S.at(p[0], p[1], o => o.kind === 'walk')) rim.add(key(...p));
     for (const poly of pieces(shape)) {
       if (shape.finish) { square(poly, pts, shape.finish); continue; }
-      fan(road, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), rim.has(k) ? 5.6 : 2, x + z, 6, 1, 1, 1, shade(x, z, y), paving(x, z) ? 5 : 4)); } return i; }));
+      fan(road, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), rim.has(k) ? 5.6 : 2, x + z, 6, 1, 1, 1, shade(x, z, y), isb ? 2.25 : paving(x, z) ? 5 : 4)); } return i; }));
+    }
+  }
+  // The survey leaves the central busway out of these planted strips.
+  if (isb && level === 0) for (const [kind,rings,id] of cell.areas) {
+    if (kind !== 'grass' || id !== 0) continue;
+    const pts = new Map();
+    for (const poly of pieces({ rings:metres(rings), kind:'grass' })) {
+      fan(hard,poly.map(([x,z]) => {
+        const k = key(x,z);
+        if (!pts.has(k)) pts.set(k,hard.v(x,h(x,z)+.065,z,[0,1,0],x,z,[.71,.91,.59],.94,2,3,.87));
+        return pts.get(k);
+      }));
     }
   }
   // ---- pavements ----
   for (const shape of own.walks) { const pts = new Map(); for (const poly of pieces(shape)) fan(hard, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = hard.v(x, y + KERB, z, slope(x, z), x, z, PAVER, shade(x, z, y), LAY.paver, LAY.paver, 0, lip(x, z))); } return i; })); }
   // ---- a round island in a crossing: a kerb and a paved top ----
-  for (const { node } of own.junctions) { const o = town.islands.find(o => o.N.id === node); if (!o) continue; const n = 32, at = i => { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), x = o.x + c * o.r, z = o.z + s * o.r; return { c, s, x, z, y: h(x, z), l: i / n * 2 * Math.PI * o.r }; }, y0 = h(o.x, o.z), mid = hard.v(o.x, y0 + KERB + .02, o.z, [0, 1, 0], o.x, o.z, PAVER, .8, LAY.paver);
+  for (const { node } of own.junctions) { const o = !isb && town.islands.find(o => o.N.id === node); if (!o) continue; const n = 32, at = i => { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), x = o.x + c * o.r, z = o.z + s * o.r; return { c, s, x, z, y: h(x, z), l: i / n * 2 * Math.PI * o.r }; }, y0 = h(o.x, o.z), mid = hard.v(o.x, y0 + KERB + .02, o.z, [0, 1, 0], o.x, o.z, PAVER, .8, LAY.paver);
     for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), side = (p, up) => hard.v(p.x, p.y + up, p.z, [p.c, 0, p.s], p.l, up, WHITE, up > 0 ? 1 : .8, 0, 0, 0, PAINT), top = p => hard.v(p.x, p.y + KERB, p.z, [0, 1, 0], p.x, p.z, PAVER, .95, LAY.paver); hard.q(side(a, -.06), side(b, -.06), side(b, KERB), side(a, KERB)); hard.t(top(a), top(b), mid); } }
   // ---- the edges: a kerb between asphalt and pavement, and where a shape ends a slope that goes into the land ----
   const ride = (x, z, m) => town.joins.some(j => Math.abs(j.x - x) < 25 && Math.abs(j.z - z) < 25 && town.main(j, x, z).e < m); // on Murree Road, or nearer to it than m
@@ -162,9 +214,14 @@ export function buildCell(town, near, sky) {
       const point = m => { m = ((m % L) + L) % L; let a = 0, b = n - 1; while (a < b) { const c = (a + b + 1) >> 1; if (at[c] <= m) a = c; else b = c - 1; } const p = line[a], q = line[(a + 1) % n], l = (a + 1 < n ? at[a + 1] : L) - at[a]; const f = l > 1e-9 ? (m - at[a]) / l : 0; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
       const outward = m => { const a = point(m - .3), b = point(m + .3), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l * sg, -(b[0] - a[0]) / l * sg]; };
       const what = i => { const a = line[i], b = line[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-4) return null; const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, ox = (b[1] - a[1]) / l * sg, oz = -(b[0] - a[0]) / l * sg;
-        for (const d of [.03, .09]) { const o = S.at(x + ox * d, z + oz * d, o => o !== shape); if (o) return walk && o.kind !== 'walk' ? ['kerb', ox, oz] : null; } if (ride(x + ox * .1, z + oz * .1, .12)) return ['ride', ox, oz]; return ['end', ox, oz]; };
+        for (const d of [.03, .09]) { const o = S.at(x + ox * d, z + oz * d, o => o !== shape &&
+          (!isb || (o.level ?? 0) === level || Math.abs(h(x,z)-town.height(x,z,o.level ?? 0)) < .05)); if (o) return walk && o.kind !== 'walk' ? ['kerb', ox, oz] : null; } if (ride(x + ox * .1, z + oz * .1, .12)) return ['ride', ox, oz]; return ['end', ox, oz]; };
       for (let i = 0; i < n; i++) {
         const w = what(i); if (!w) continue; const [kind, ox, oz] = w, a = line[i], b = line[(i + 1) % n], ya = h(...a), yb = h(...b), sa = shade(...a, ya), sb = shade(...b, yb), la = at[i], lb = i + 1 < n ? at[i + 1] : L;
+        if (isb && kind === 'end') {
+          const q = closest((a[0]+b[0])/2,(a[1]+b[1])/2);
+          if (q && wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk)) continue;
+        }
         if (kind === 'kerb' || (kind === 'ride' && walk)) {
           const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
           const street = plaza && closest(x,z)?.S, style = street && approach(street);
@@ -186,10 +243,12 @@ export function buildCell(town, near, sky) {
           const v = (p, y, d, s) => road.r(p[0] + ox * d, y - (d ? .03 : 0), p[1] + oz * d, [0, 1, 0], 2, p[0] + p[1], 6, 1, 1, 0, s, 4); road.q(v(a, ya, 0, sa), v(b, yb, 0, sb), v(b, yb, .5, sb), v(a, ya, .5, sa)); continue; }
         // the end of a shape: down into the land, shorter where something else is near
         const down = (p, m) => { const [x, z] = outward(m); let d = 1; for (; d > .15; d *= .5) if (!ride(p[0] + x * d, p[1] + z * d, .04) && !S.at(p[0] + x * d, p[1] + z * d, o => o !== shape) && !S.at(p[0] + x * d * .5, p[1] + z * d * .5, o => o !== shape)) break; return [p[0] + x * d, p[1] + z * d]; }, c = down(a, la), d = down(b, lb), top = walk ? KERB : 0;
-        const tight = town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5, v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], tight ? WORN : DUST, s, walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt, tight ? LAY.concrete : LAY.dirt, m, tight ? 32 : 0); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - .22, sb, 1), v(c, ya - .22, sa, 1));
+        const tight = !isb && town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5, v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], tight ? WORN : DUST, s, walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt, tight ? LAY.concrete : LAY.dirt, m, tight ? 32 : 0); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - .22, sb, 1), v(c, ya - .22, sa, 1));
       }
     }
   };
-  for (const s of own.walks) rim(s, true); const walls = hard.i.length; for (const s of [...own.asphalt, ...own.junctions]) rim(s, false);
-  return { road: road.out(), hard: hard.out(walls) };
+  for (const s of own.walks) rim(s, true);
+  const walls = hard.i.length;
+  for (const s of [...own.asphalt, ...own.junctions]) rim(s, false);
+  return walls;
 }
