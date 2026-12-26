@@ -17,7 +17,7 @@ const BELOW = /* glsl */`
     vec2 axis = sixth ? vec2(.3071,-.9517) : vec2(.471,-.8821);
     float run = dot(delta,axis);
     float across = dot(delta,vec2(-axis.y,axis.x)) + .044 * max(run-288.0,0.0);
-    float elevation = cameraPosition.y - (vViewPosition * mat3(viewMatrix)).y;
+    float elevation = cameraPosition.y + SEEN.y;
     if ( run > 0.0 && run < (sixth ? 176.0 : 328.0) && across > -5.2 && across < 17.0 && elevation < (sixth ? 12.9 : 6.6+.0047*run) ) {
       vec2 spill = mod(vec2(run,across)+vec2(1.4,3.0),vec2(7.3,4.8))-vec2(3.65,2.4);
       float oilPatch = (1.0-smoothstep(.1,.58,length(spill*vec2(.67,1.1)) + .43*(w0.b-.45))) * smoothstep(.35,.63,w1.b);
@@ -34,7 +34,8 @@ const BELOW = /* glsl */`
 // Between the houses the street lamps are far stronger than the moon: its light and its hard shadows are gone from the ground of the
 // lit city (and the card saves the look at the shadow), and the sky above the lamps is a dull warm grey, not deep blue. The lake keeps its moon.
 const MOONLESS = /* glsl */`
-  #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0 && ( lamps < 0.999 || vXZ.y < -7300.0 )`;
+  #define SUN_WANTED receiveShadow && dot( normal, directionalLights[ 0 ].direction ) > 0.0 && ( lamps < 0.999 || vXZ.y < -7300.0 )
+  #define SUNLESS lamps >= 1.0 && vXZ.y >= -7300.0`;
 const NIGHT = /* glsl */`
   if ( lamps > 0.0 ) { float lit = lamps * smoothstep( -8300.0, -7300.0, vXZ.y ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit;
     reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); }`;
@@ -45,13 +46,83 @@ const AO = /* glsl */`
   float sky = mix(vSky, .66, stone * .94);
   reflectedLight.indirectDiffuse *= mix( sky * sky * 0.45 + sky * 0.55, 1.0, 0.12 ) * vec3( 2.20, 2.08, 1.98 );
   reflectedLight.indirectSpecular *= smoothstep( 0.10, 0.85, sky ) * 0.85 + 0.15;
-  reflectedLight.directDiffuse *= mix( 1.25, 2.5, smoothstep( 0.3, 0.9, inverseTransformDirection( normal, viewMatrix ).y ) ); // a low sun still warms the ground, as the eye remembers it`;
+  reflectedLight.directDiffuse *= mix( 1.25, 2.5, smoothstep( 0.3, 0.9, FACES.y ) ); // a low sun still warms the ground, as the eye remembers it`;
 
 // The tiled walls of the Committee Chowk underpass, drawn from the number of each tile: p = metres along the road,
 // metres above it. Sizes and colours are read from Street View pictures of August 2026, not measured.
 // Where a tile gets smaller than a pixel the mean colour of its row takes over, so the wall never flickers.
 const TILES = /* glsl */`
       float tileH( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+      // Notices follow the wall. The paper has no separate face to flicker
+      // against the concrete. One group can contain one to three sheets.
+      vec3 notices(vec3 wall, vec2 p, vec2 px, float damage, bool rail, bool sixth) {
+        float span = sixth ? 13.7 : 6.7;
+        float bay = floor(p.x/span), group = tileH(vec2(bay,span));
+        float scale = rail ? .42 : .86;
+        float x = (mod(p.x,span)-.35-group*(span-3.4*scale))/scale;
+        if (x<0. || x>1.+floor(2.99*group) || group<.19 || px.x>.32) return wall;
+        float k = tileH(vec2(bay+43.,floor(x)+6.));
+        vec2 q = vec2(fract(x)-.5,(p.y-(rail ? .61 : 1.16))/scale-.23*(k-.5));
+        q += (k-.5)*.19*vec2(q.y,-q.x);
+        vec2 edge = abs(q)-vec2(.41-.09*k,.49+.07*k);
+        float aa = .006+max(px.x,px.y)/scale;
+        float tear = smoothstep(.47,.93,damage)*(.11+q.y*q.y);
+        tear += .035*tileH(floor(q*31.))*(1.-smoothstep(.02,.09,aa));
+        float paper = 1.-smoothstep(-aa,aa,max(edge.x,edge.y)+tear);
+        vec3 ink = k<.33 ? vec3(.03,.16,.12) : k<.65 ? vec3(.44,.064,.023) : vec3(.04,.09,.22);
+        vec3 stock = mix(vec3(.86,.72,.49),vec3(.74,.78,.73),group);
+        // Mix seals, portrait blocks and columns of print.
+        vec2 stamp = q-vec2((k-.5)*.42,.15);
+        float mark = length(stamp);
+        float printInk = 1.-smoothstep(.012,.012+aa,abs(mark-.119));
+        if (k<.42) printInk = 1.-smoothstep(.084,.084+aa,min(mark,length(stamp*vec2(.62,1.3)+vec2(0.,.18))));
+        if (k>.74) printInk = 1.-smoothstep(.069,.069+aa,abs(stamp.y));
+        float words = tileH(floor(q*vec2(39.,21.)));
+        float line = abs(fract(q.y*18.)-.5);
+        if (q.y<.0 && abs(q.x)<.31-.16*tileH(vec2(bay,floor(q.y*18.))))
+          printInk = (1.-smoothstep(.09,.18+aa*10.,line))*(.3+.7*words);
+        if (q.y<-.36+.11*k || q.y>.31+.08*k) printInk = .55+.45*words;
+        vec3 poster = mix(stock,ink,mix(printInk,.45,smoothstep(.04,.23,aa)));
+        return mix(wall,poster,paper*(.81-.36*damage)*(1.-smoothstep(.09,.32,px.x)));
+      }
+      // 47: Sixth Road ribs, 50: inset strip above them.
+      // 48: Faizabad parapet, 49: retaining wall below the parapet.
+      vec3 bridgeFinish(vec2 p, vec2 px, vec3 base, float runs, float scratch, int code) {
+        bool sixth = code==47 || code==50, rail = code==48;
+        float span = sixth ? 3.84 : 3.2;
+        float slab = floor(p.x/span), u = mod(p.x,span), d = min(u,span-u);
+        float age = tileH(vec2(slab,27.));
+        float joint = (1.-smoothstep(.009,.024+px.x,d))*.04/(.04+px.x);
+        float high = rail ? p.y : vMix.x*10.-(sixth ? .47 : .4);
+        vec2 mottling = texture2D(tW,p*vec2(1.57,.83)).gb;
+        float drip = smoothstep(.26,.94,.55*runs+.45*mottling.y+.25*exp(-d*5.));
+        base *= (.84+.18*age)*(1.-.26*drip)*(.88+.24*mottling.y);
+        if (code==50) {
+          vec2 gap = vec2(d, min(p.y-.1,.46-p.y));
+          vec2 inset = smoothstep(vec2(.02),vec2(.055)+px,gap);
+          base = mix(base,vec3(.28,.44,.55)*(.78+.36*age-.28*drip),inset.x*inset.y);
+          return base*(1.-.44*joint)*(1.-.46*smoothstep(.43,.51,p.y));
+        }
+        if (sixth) {
+          float rib = fract(p.x/.24);
+          float relief = .45+.63*smoothstep(.02,.19,rib)-.27*smoothstep(.85,1.,rib);
+          float seam = 1.-smoothstep(.006,.017+px.y,abs(p.y-2.18));
+          float start = 1.15+.06*(age-.5);
+          base *= mix(1.,relief,smoothstep(start,start+.02,p.y)*(1.-smoothstep(.025,.15,px.x)));
+          base *= (1.-.30*seam*.02/(.02+px.y))*(.63+.37*smoothstep(.54,.78,p.y));
+        } else {
+          float row = rail ? p.y : mod(p.y+.85,1.22);
+          float gap = min(row,1.22-row);
+          float hole = length(vec2(abs(mod(u,1.6)-.8)-.57,abs(row-.46)-.28));
+          float soft = max(px.x,px.y);
+          base *= 1.-.58*(1.-smoothstep(.016,.03+soft,hole))*.03/(.03+soft);
+          base *= 1.-.35*(1.-smoothstep(.007,.025+px.y,gap))*.03/(.03+px.y);
+        }
+        base *= 1.-.65*joint;
+        float foot = 1.-smoothstep(.0,rail ? .25 : .79,high-.19*(runs+scratch));
+        base = mix(base,vec3(.21,.166,.119),.63*foot);
+        return notices(base,vec2(p.x,high),px,scratch+.18*runs+.56*mottling.y,rail,sixth);
+      }
       // 45: cast concrete with 3 m panels. 46: paper and the dusty base.
       vec3 rampPanel(vec2 p, vec2 px, vec3 tint, vec3 grain, float wear, int panelCode) {
         vec2 cell = vec2(3.,1.35);
@@ -62,13 +133,7 @@ const TILES = /* glsl */`
         vec3 base = tint * (.49+.11*grain.r+.07*wear);
         base = mix(base,vec3(.41,.357,.30),.5*smoothstep(.5,.8,scratch+.25*grain.r));
         if (panelCode==46) return base;
-        if (panelCode==47) {
-          // Vertical grooves in the grey Sixth Road retaining wall.
-          float rib = fract(p.x/.29);
-          float relief = smoothstep(.02,.15,rib)-smoothstep(.78,1.,rib);
-          base *= mix(.55+.51*relief,.93,smoothstep(.03,.16,px.x));
-          joint.x *= .3; if (p.y>.9) { joint.y = 0.; p.y = 1.; } // the real wall has upright ribs only, below one smooth band
-        }
+        if (panelCode>=47) return bridgeFinish(p,px,base*(.49+1.58*grain.r),runs,scratch,panelCode);
         float water = smoothstep(.49,.76,runs+.22*exp(-dist.x*6.));
         float seam = max(joint.x*.026/(.026+px.x),joint.y*.024/(.024+px.y));
         return base*(.91+.13*tileH(floor((p-vec2(0.,.54))/cell)))*(1.-.56*seam)*(1.-.31*water);
@@ -252,14 +317,15 @@ export async function groundMaterials(ctx) {
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vType > 1.01 && vType < 1.6 ) { float z6 = mod( - 1444.5 - vXZ.y, 6.0 ) - 3.0, side = hw - abs( lat ); totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - 0.85 * paint ) * vec3( 1.0, 0.66, 0.36 ) * ( 0.22 + 1.3 * exp( - z6 * z6 * 0.16 ) * ( 0.3 + 0.7 * exp( - side * side * 0.10 ) ) ) * mix( 0.4, 0.78, lamps ) * smoothstep( 1.02, 1.28, vType ); } // pools below the lamps of the underpass${direct.on ? `
-        if ( lamps > 0.01 ) { // the asphalt is a dull mirror: small waves draw each lamp out into a long streak towards the eye
-          vec3 V = vViewPosition * mat3( viewMatrix ), P = cameraPosition - V; float far = length( V ); V /= far; vec2 dir = normalize( V.xz ), wob = ( gN.xy * 2.0 - 1.0 ) * 0.055; vec3 sum = vec3( 0.0 );
-          float thin = 1700.0 * clamp( far / 26.0, 0.16, 1.0 ), soft = pow( thin / 1700.0, 0.3 ); wob += ( vec2( w0.b, w1.b ) - 0.5 ) * 0.05; // wide and soft near the rider, bent a little by the worn places
-          for ( int i = 0; i < ${SHINE}; i ++ ) { vec3 L = shineP[ i ].xyz - P; float d2 = dot( L, L ); vec3 h = normalize( L * inversesqrt( d2 ) + V ); vec2 t = h.xz / h.y + wob; float a = dot( t, dir ), c = t.y * dir.x - t.x * dir.y;
-            sum += shineC[ i ] * ( shineP[ i ].w * exp( - a * a * 70.0 - c * c * thin ) / ( 1.0 + d2 * 0.0011 ) ); }
-          totalEmissiveRadiance += sum * soft * gW * mix( 1.0, 0.55 + 0.9 * w1.b, 0.7 ) * lamps * ( 0.045 + 0.95 * pow( 1.0 - max( V.y, 0.0 ), 5.0 ) ) * ( 1.0 - smoothstep( 90.0, 170.0, far ) ); }` : ''}`)
+        if ( lamps > 0.01 ) { float d2 = dot( SEEN, SEEN ); if ( d2 < 28900.0 ) { // the asphalt is a dull mirror: small waves draw each lamp out into a long streak towards the eye
+          float far = sqrt( d2 ); vec3 P = cameraPosition + SEEN, V = - SEEN / far; float flat_ = length( V.xz ), thin = 1700.0 * clamp( far / 26.0, 0.16, 1.0 ), soft = pow( thin / 1700.0, 0.3 ); vec2 dir = V.xz / flat_, turn = vec2( - dir.y, dir.x ), wob = ( gN.xy * 2.0 - 1.0 ) * 0.055 + ( vec2( w0.b, w1.b ) - 0.5 ) * 0.05; vec3 sum = vec3( 0.0 ); // wide and soft near the rider, bent a little by the worn places
+          // half way between lamp and eye, h = lamp / its distance + V, lies the face that mirrors it: t = h.xz / h.y + wob, once along the look and once across it. So a lamp takes one root and two divisions
+          float wa = dot( wob, dir ), wc = dot( wob, turn ), tight = - thin * 1.442695;
+          for ( int i = 0; i < ${SHINE}; i ++ ) { vec3 L = shineP[ i ].xyz - P; float l2 = dot( L, L ), l = sqrt( l2 ), q = 1.0 / ( L.y + V.y * l ), a = ( dot( L.xz, dir ) + flat_ * l ) * q + wa, c = dot( L.xz, turn ) * q + wc;
+            sum += shineC[ i ] * ( shineP[ i ].w * exp2( a * a * - 100.98865 + c * c * tight ) / ( 1.0 + l2 * 0.0011 ) ); }
+          totalEmissiveRadiance += sum * soft * gW * mix( 1.0, 0.55 + 0.9 * w1.b, 0.7 ) * lamps * ( 0.045 + 0.95 * pow( 1.0 - max( V.y, 0.0 ), 5.0 ) ) * ( 1.0 - smoothstep( 90.0, 170.0, far ) ); } }` : ''}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR, 0.2, 1.0 );`)
-      .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * vec2( 0.62, -0.62 ) * ( 1.0 - smoothstep( 18.0, 70.0, vViewPosition.z ) * 0.75 );
+      .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * vec2( 0.62, -0.62 ) * ( 1.0 - smoothstep( 18.0, 70.0, DEEP ) * 0.75 );
         b += ( texture2D( tW, vXZ / 21.0 + 0.5 ).b - 0.5 ) * vec2( 0.016, 0.022 ); // the slight waves of a real road break up the shine
         normal = normalize( normal + ( viewMatrix * vec4( b.x, 0.0, b.y, 0.0 ) ).xyz ); }`)
       // the pale city road takes less light where the sun falls on it, so that the golden streak stands out. Shade, paint, shine and lamps stay
@@ -325,7 +391,7 @@ export async function groundMaterials(ctx) {
             ca *= vec3( 1.0, 0.94, 0.85 );
           }
           ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), paint ); }
-        ${tiles ? 'if ( code >= 45 && code <= 47 ) { ca = rampPanel(vU,fwidth(vU),vC,ca,w1.b,code); na = vec3(mix(vec2(.5),na.xy,.055),.87); } else if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
+        ${tiles ? 'if ( code >= 45 && code <= 50 ) { ca = rampPanel(vU,fwidth(vU),vC,ca,w1.b,code); na = vec3(mix(vec2(.5),na.xy,code>=47 ? .27 : .055),.87); } else if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
         // dirt gathers low on walls and in patches everywhere
         ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
         float stone = vMix.y < .13 ? min(1.,vMix.y * (255./32.)) : 0.;
@@ -341,11 +407,11 @@ export async function groundMaterials(ctx) {
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * 0.85; vec3 wn = normalize( vWN ), t = abs( wn.y ) > 0.7 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( wn.z, 0.0, -wn.x ) ), bt = abs( wn.y ) > 0.7 ? vec3( 0.0, 0.0, -1.0 ) : vec3( 0.0, 1.0, 0.0 );
         if (wn.y > .9) normal = mix(normal,mat3(viewMatrix)[1],stone);
         normal = normalize( normal + ( viewMatrix * vec4( t * b.x + bt * b.y, 0.0 ) ).xyz ); }`)
-      .replace('#include <aomap_fragment>', AO + '\n reflectedLight.directSpecular *= mix( 0.45, 0.08, smoothstep( 20.0, 90.0, vViewPosition.z ) );\n if ( vXZ.y < -7535.0 && int( vL.y + 0.5 ) == 3 && vWN.y > 0.7 ) reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 0.66, 0.70, 0.42 ), vMix.x ); // low sun goes through grass instead of bouncing off it like sand' + NIGHT);
+      .replace('#include <aomap_fragment>', AO + '\n reflectedLight.directSpecular *= mix( 0.45, 0.08, smoothstep( 20.0, 90.0, DEEP ) );\n if ( vXZ.y < -7535.0 && int( vL.y + 0.5 ) == 3 && vWN.y > 0.7 ) reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 0.66, 0.70, 0.42 ), vMix.x ); // low sun goes through grass instead of bouncing off it like sand' + NIGHT);
   };
     return hard; };
   const hard = ground(false), tiled = ground(true); road.last = 0.5; // land and road are drawn after the houses and the traffic that hide most of them
-  road.tiny = hard.tiny = tiled.tiny = 'SKY'; ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled;
+  road.tiny = hard.tiny = tiled.tiny = 'SKY PLAIN'; ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled;
   // The shader of the tiles is long, and the first tiles are kilometres away: it is made in a menu, or when the first piece with tiles comes, far ahead. That piece has the plain shader until then
   const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const sample = new THREE.Mesh(g, tiled); sample.receiveShadow = true; ctx.shaders?.later(() => [sample]);
   let riding = false; ctx.started?.then(() => { riding = true; }); const wait = [];
@@ -359,7 +425,8 @@ const attr = (a, n, norm) => new THREE.BufferAttribute(a, n, norm);
 export function groundMesh(d, mat, isRoad) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(d.pos, 3)); g.setAttribute('normal', attr(d.nor, 4, true));
   if (isRoad) { g.setAttribute('aRoad', attr(d.uv, 4)); g.setAttribute('aInfo', attr(d.col, 4, true)); } else { g.setAttribute('aUV', attr(d.uv, 2)); g.setAttribute('aCol', attr(d.col, 4, true)); g.setAttribute('aLay', attr(d.lay, 4)); }
-  g.setIndex(attr(d.idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), d.radius);
+  g.setIndex(attr(d.idx, 1)); if (d.radius == null) g.computeBoundingSphere();
+  else g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), d.radius);
   const m = new THREE.Mesh(g, mat); if (!isRoad && mat.tiles) for (let i = 0; i < d.lay.length; i += 4) if (d.lay[i] >= 40) { mat.tiles(m); break; }
   m.renderOrder = mat.last ?? 0; m.position.set(...d.at); m.receiveShadow = true; m.castShadow = !isRoad;
   if (!isRoad) { m.onBeforeShadow = () => g.setDrawRange(0, d.walls); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } // flat land casts nothing

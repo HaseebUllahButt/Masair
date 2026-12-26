@@ -70,10 +70,13 @@ The real numbers hold the wind and the microphone of the video too. The horn's p
 ## Cost
 Bike and rider: 9 draws and about 41,600 triangles, and one more small draw for the N lamp at a stop (the old bike: 10 draws and 33,900). One picture of 1024 x 1024. The new hands, sleeves and levers cost 3,000 triangles and 29 KB to load, and no draw.
 
+The shadow has two simple closed shapes of its own (`src/models/cd70shade.js`): 2,036 triangles for the bike and 956 for the rider, in 2 draws. Before, the full shapes were drawn a second time for it: 41,456 triangles in 6 draws. One point of the shadow map is 3 to 4 cm wide, so no more can be seen. The shapes hang on the same joints: wheels, bars, arms, legs and the parts of a fall.
+
 ## View from the saddle
 Eye 1.42 m high and 0.50 m behind the middle of the bike, looking 12 degrees down, 64 degrees wide. It copies the ride video: the bar is wide, the tank fills about a seventh of the picture, the road is free. The eye is further back than a real head, so that the whole bar shows.
 
 ## Checks
+- `node tools/models/shade_check.mjs [--pictures=folder]`: lays the simple shadow over the real one, for sun and moon, in curves, a wheelie and a fall. Run it after each change of the shape.
 - `node src/models/dev/bike.mjs --views=photo::bare,front,cockpit`: studio pictures. Colours: `photo:black`, `photo:blue`.
 - `node src/models/dev/ingame.mjs --live --at=north:900,north:900:side`: the bike in the game. `--bare` leaves the city out.
 - `node tools/crash_fuzz.mjs`: 40 falls with the new contact points, no faults.
