@@ -2,7 +2,8 @@
 
 The [preview list](../src/landmarks/isb/places.js) contains seven models for five places.
 They use the city material and the three distances in [CITY.md](CITY.md#new-landmarks-round-4).
-The live list does not import them. They add no files to the first phone download.
+The ride loads the two southern places only when the Islamabad pack opens.
+The default ride leaves the pack off. The other five models stay in the viewer.
 
 ## Map and pictures
 
@@ -55,7 +56,7 @@ The curves, smaller petals and light colours are estimates.
 
 ## Street models
 
-[streets.js](../src/landmarks/isb/streets.js) draws into one city block. It adds no textures, signs or light sources.
+[streets.js](../src/landmarks/isb/streets.js) draws into one city block. It reuses the city textures and sign sheet.
 The models share the existing city material. They do not place themselves.
 
 1. Choose the model from `plot[9]`. Use `green` only in a clear part of a park or grass strip.
@@ -64,19 +65,41 @@ The models share the existing city material. They do not place themselves.
 2. Fit a rectangle inside the actual plot. Set the frame at the centre of its street edge.
    Width runs left to right. Depth runs back from zero. Use metres.
    `KINDS` gives the size and floor limits. A smaller plot stays empty. A larger plot uses the maximum size.
-3. Call `drawPlot(F, { kind, width, depth, floors, seed, sides, tree }, lod)`.
+3. Call `drawPlot(F, { kind, width, depth, floors, seed, sides, tree, sheet }, lod)`.
+   Pass the existing `openSheet` result in `sheet` or `F.signs` for shop text. Use the same sheet for the whole block.
+   Only the generic groups supply boards. The choice of shop is an estimate.
    Use the same seed at distances 0, 1 and 2 for near, middle and far.
    Set `sides.l` and `sides.r` for neighbours that touch. Those walls have no windows.
 4. Pass the same options to `solids(options)` for collision boxes.
    Each `box` gives left, right, back and front. Heights `y0` and `y1` start at ground level.
    The boxes cover the main obstacles. They leave the space under a canopy and between columns open.
+5. Call `extras(options)` once per plot. Feed its `things`, `people`, `trees` and `lights` to the shared city lists.
+   The format matches [landmarks](CITY.md#new-landmarks-round-4). Include the vehicle and tree footprints from `sizes.js` in the space check.
+   The plot mesh has the hedge and wall. The city owns the parked car, tree trunks and crowns.
+
+### Street details
+
+The shop walk uses one board over each shop and more on two or three upper floors.
+Shops share the city wall pictures. Offices have different blinds, curtains and unlit floors.
+Air coolers, drips and hanging wires only appear close up. The glass office accepts up to 18 floors.
+
+The house fronts have a stone frame, tile bands, brick arches, a wood sunshade or a projecting window.
+A car needs a driveway over 3.4 m wide and at least 5.52 m deep. Its gate stands open.
+The wall hides the lower hedge. The roof uses the same water tank as the other city houses.
+
+The green strip uses lake road shrubs and rows of street trees.
+On the narrow tree strips the bushes stand between the trunks.
+The woods use the same trunks and leaf sprays as the city trees. Two thirds have broad crowns.
+The tall trees mix eucalyptus and pine shapes. Ashoka trees stand inside garden walls.
+The petrol station has a dark canopy with white lights. Its two price rows are examples.
+Two cars and two attendants fit beside the outer pumps.
 
 ### Picture sources and estimates
 
 Building depths, floor heights, colours, rear walls and tree sizes are estimates.
 The models represent local building types. They do not identify individual businesses or give verified floor counts.
 
-- [AA Plaza](https://www.zameen.com/Property/islamabad_jinnah_avenue_office_for_rent_in_blue_area_aa_plaza_islamabad-8619151-1709-4.html) shows the upper offices and shops. The model has a covered walk and coloured panels.
+- [AA Plaza](https://www.zameen.com/Property/islamabad_jinnah_avenue_office_for_rent_in_blue_area_aa_plaza_islamabad-8619151-1709-4.html) shows the upper offices and shops. The model has a covered walk and several rows of signs.
 - [Jinnah Avenue](https://chakorventures.com/projects/citadel-7-corporate-tower-in-islamabad/) shows modern glass fronts. The model varies the glass tint and the side of the service shaft.
 - The [Secretariat](https://tribune.com.pk/story/2134041/panel-proposes-100-pay-rise-secretariat-employees) gives the pale walls and rows of openings. The fence, gate and arches use estimated sizes.
 - An [I-8/2 house](https://www.zameen.com/Property/i_8_i_8_2_i_8_2__tarple_story_house_for_rent_near_shifa_hospital_near_school_near_park-27567806-3442-4.html) gives the gate, wall and balcony. The flats use [I-16 apartments](https://www.zameen.com/Property/islamabad_i-16_3_bed_b_type_pha_apartment_on_ground_floor_for_sale-52755471-449-1.html) as an example for I-8.
@@ -88,7 +111,8 @@ The models represent local building types. They do not identify individual busin
 
 The private photo list is in `../.pindi-data/ref/isb-places/sources.md`. Dates refer to publication or upload unless a photo has its own date.
 The first comparison sheet is in `shots/lead/isb/islamabad.jpg` in the main checkout.
-Use `shots/lead/isb/streets.jpg` for the revised towers and the street models.
+Use `shots/lead/isb/streets.jpg` for the revised towers and the first street models.
+Use `shots/lead/isb/street-detail.jpg` for the latest shop fronts, houses, green strip and petrol station.
 See `../.pindi-data/ref/isb-streets/sources.md` for picture dates. Several house and office pictures have no date.
 
 All 21 pairs of site outlines are separate. Both spans follow the deck ends in the new map.
@@ -110,21 +134,68 @@ Each form fits its site and has night lighting. Triangle counts include the smal
 The first viewer test drew all seven models in daylight and at night.
 It also checked rear and far views with the standard viewer light.
 
-The second test used the game sky, shadows, night light and final colour pass in `models.html`.
+The first street test used the game sky, shadows, night light and final colour pass in `models.html`.
 It drew Centaurus, Ufone, ISE and the eight street types on sample sites in one page.
-The largest test scene used 66,786 triangles including shadows. Each scene used four draws.
-The tests did not measure a live ride, phone downloads or frame times.
+The detailed street preview used one daylight start and one night start for nine views.
+It checked the shop walk, five house fronts, the planted strip and the petrol station.
+The large wood view used 676,353 triangles including shadows. The other views used at most 52 draws and 87,900 triangles.
+Those preview tests did not measure a ride, phone downloads or frame times.
 
-The table gives the largest triangle count for each distance in 30 sample plots per type.
-The checks included small and large plots, shared walls, collision boxes, repeat draws and the position of every corner.
+The table gives the largest triangle counts from 30 layouts per type and the map samples.
+It includes bushes and the smallest details. The city draws cars, trees and people separately.
+On map `ee79fef`, all 3,109 building plots had a supported kind and floor count.
+The test tried a centred rectangle, a square inside the largest circle, then the minimum size at several points.
+It found room on 2,544 building plots and 404 of the 405 tree strips. It skipped the rest.
+The two parts of ZTBL fit on opposite sides of the service road.
+These were tests of the earlier map. The city still has to check the street edge, ground and nearby objects.
+
+The checks covered small and large plots, collision boxes, repeat draws and all corner positions.
+The space checks used the full car size and tree crown width.
 
 | Street model | Near | Middle | Far |
 | --- | ---: | ---: | ---: |
-| Villa | 860 | 226 | 24 |
-| Flats | 1,242 | 278 | 24 |
-| Office and shops | 940 | 220 | 14 |
-| Glass office | 372 | 180 | 24 |
+| Villa | 1,819 | 304 | 24 |
+| Flats | 1,380 | 278 | 24 |
+| Office and shops | 2,154 | 276 | 14 |
+| Glass office | 398 | 198 | 24 |
 | Government | 1,480 | 172 | 14 |
-| Petrol station | 734 | 244 | 40 |
+| Petrol station | 892 | 278 | 40 |
 | Metro | 878 | 118 | 32 |
-| Green strip | 740 | 170 | 38 |
+| Green strip | 2,442 | 312 | 2 |
+
+
+## Faizabad to Zero Point
+
+Use `?isb=1` to test the first section, including I-8. The town opens it within 2 km.
+The two Zero Point spans face the mapped roads and stand at deck level 46.5 m.
+The street supplies the asphalt. The Pakistan Monument stands on the hill to the east.
+
+Run `python3 tools/map/isb/scenery.py` after the map cells change. Use Shapely 2.1 or later.
+It reads cell rows from -56 southwards. It writes `public/map/isb/scenery.json`.
+Each line gives a 64 m block as `[column, row, houses, trees]`.
+
+* A house gives `[frontX, frontZ, angle, width, depth, kind, floors]`. Distances use cm.
+  The right vector is `[cos(angle), sin(angle)]` in the x,z plane. The angle uses radians.
+  The nearest road sets the front. Each rectangle fits entirely inside its mapped outline.
+  The first section fits 1,543 buildings. The search found no fit for 281 narrow or clipped plots.
+* A tree gives `[x, z, radius, shape]` in cm. Shapes 0, 1 and 2 mean broad, eucalyptus and pine.
+  The estimated positions keep each crown inside the planted area and clear of holes.
+  Grass with map number zero stays open. It marks the central strip of a road.
+  The 9,320 trees include 6,261 broad crowns. Tree rows and species are estimates.
+
+The worker reads this file and samples the same street and land heights as the ground.
+It sends up to two blocks at a time to the city. Only one form of a block shows at once.
+A previous form stays visible until the new one is ready. Only the close form stops a fall.
+The city also draws the parked cars, garden trees and light pools.
+Run `../.pindi-play/tools/pq cpu node tools/isb_scenery.mjs` to check each form on both settings.
+
+### Ride check
+
+The sheet `shots/lead/isb/isb-ride.jpg` shows Faizabad, the Expressway slip, two I-8 streets and Zero Point.
+The test used the game with loader `8e3fc3b` and the city group from `b4ad1dd`.
+The shared group receives the blocks through `city.guest`. Both changes must be present to see the models.
+
+One page at 1920 by 1080 on medium showed the five views at night and in evening sunlight.
+The start near Saddar made no Islamabad map requests. At Faizabad the test also hid the Pindi buildings for one frame.
+The largest sample used 582,703 triangles. On the slip, 120 moving frames averaged 60 frames per second.
+The slowest took 17.9 ms. The sample covered about 65 m. It did not test the full road or a phone.

@@ -1,15 +1,49 @@
 // These two models need their own sites. Do not put either on a housing plot.
 import { L, mat, night } from '../../city/placekit.js';
 import { stone, steel, ivory, bulb } from './stone.js';
+import { board } from './streetParts.js';
 import { tinted, warm, cool } from './windows.js';
 
 const red = stone(0xb42b31, .11), yellow = stone(0xeac351, .26), ink = stone(0x222e38);
 const paving = mat(L.CONCRETE, 0xb5b1a7), white = mat(L.METAL, 0xe6f2ed, night(.64));
 
-function pumps(F, { w, d, random, solid }, lod) {
+// Sample prices in two rows of white digits. No sign texture or brand art.
+const segments = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgecd', 'abc', 'abcdefg', 'abcdfg'];
+function price(F, color, lod) {
+  F.box(-.86, .86, 0, 4.82, -.18, .18, ink, 'u');
+  F.box(-.9, .9, 4.82, 5.42, -.21, .21, color[0], 'u');
+  for (const S of [F, F.sub(0, 0, 0, Math.PI)]) {
+    S.wall(-.86, .86, 1.1, 1.36, .19, color[1]);
+    for (let i = 0; i < 2; i++) {
+      const y = 1.8 + i * 1.38;
+      S.wall(-.79, .79, y + .81, y + 1.02, .19, color[i]);
+      if (lod) continue;
+      S.fine(() => {
+        for (let j = 0; j < 3; j++) {
+          const x = -.59 + j * .43;
+          const list = segments[[[2, 7, 6], [2, 6, 4]][i][j]];
+          for (const [k, dy] of [['a', .62], ['g', .31], ['d', 0]])
+            if (list.includes(k)) S.wall(x, x + .32, y + dy, y + dy + .046, .2, white);
+          for (const [k, dx, dy] of [['b', .274, .31], ['c', .274, 0], ['e', 0, 0], ['f', 0, .31]])
+            if (list.includes(k)) S.wall(x + dx, x + dx + .046, y + dy + .046, y + dy + .31, .2, white);
+        }
+      });
+    }
+  }
+}
+
+function pumps(F, { w, d, random, solid, out, sheet }, lod) {
   const W = w / 2, z = -d * .4, a = -.66 * d, b = -.14 * d;
   const n = w < 24 ? 2 : 3;
   const color = random() < .5 ? [stone(0x23875a, .23), stone(0x3276bd, .33)] : [red, yellow];
+  const sign = W - 1.06;
+  solid(sign - .9, sign + .9, -1.06, -.64, 0, 5.42);
+  if (out) for (const side of [-1, 1]) {
+    const x = (.325 * w - 2.78) * side;
+    out.things.push({ t: 'car', u: x, d: z, turn: side * 90, v: .035 });
+    out.people.push({ kind: side < 0 ? 'man' : 'youth', pose: 'stand', u: x + side * 1.42, d: z + side * 1.35, look: -90 * side, v: .035 });
+    out.lights.push({ u: x, v: 0, d: z, colour: 0xe8f7ff, power: 1, radius: 7 });
+  }
   solid(-W + .6, W - .6, a, b, 5.3, 6.25);
   solid(-W * .68, W * .68, -d, -.76 * d, 0, 4);
   for (let i = 0; i < n; i++) {
@@ -36,15 +70,17 @@ function pumps(F, { w, d, random, solid }, lod) {
       }
     }
     if (!lod) for (const s of [-1, 1]) for (const t of [-1, 1])
-      F.box(x + s * 1.7 - .33, x + s * 1.7 + .33, 5.17, 5.3, z + t * 3 - .4, z + t * 3 + .4, white, 't');
+      F.box(x + s * 1.7 - .33, x + s * 1.7 + .33, 5.16, 5.23, z + t * 3 - .54, z + t * 3 + .54, white, 't');
   }
   if (!F) return;
   F.box(.6 - W, W - .6, 5.3, 6.25, a, b, color[0], '');
   F.box(-W * .68, W * .68, 0, 4, -d, -.76 * d, ivory, 'u');
   F.wall(-W * .61, W * .61, .2, 2.85, .08 - .76 * d, warm);
   if (lod === 2) return;
+  price(F.sub(sign, 0, -.85), color, lod);
+  board(F, sheet, 'grocery', Math.floor(random() * 301), -1.72, 1.72, 3.09, .78, .19 - .76 * d, 67, lod);
   F.box(.55 - W, W - .55, 5.28, 5.51, a - .05, b + .05, color[1], 'tu');
-  F.box(.59 - W, W - .59, 5.23, 5.28, a, b, ivory, 't');
+  F.box(.59 - W, W - .59, 5.23, 5.28, a, b, ink, 't');
   F.box(-W, W, 0, .035, -d, 0, paving, 'fblru');
   F.wall(-W * .68, W * .68, 3.04, 3.92, .09 - .76 * d, color[0]);
   if (!lod) for (let x = -.56 * W; x <= .56 * W; x += 2)

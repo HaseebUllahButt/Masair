@@ -1,5 +1,6 @@
 // Blue Area only. The active Murree Road map must not load this module.
 import * as T from 'three';
+import { solid } from '../look/solid.js';
 import { kit } from './kit.js';
 import { VEHICLES } from './vehicles.js';
 
@@ -142,6 +143,11 @@ function hall(p, path, doors) {
   g.position.set(-p.side,0,p.s);
   // 7th Avenue straddles the bridge approaches. Follow the deck at both ends.
   for(const m of g.children){
+    if(m.name.startsWith('sign|')) {
+      // Backlight the blue face as well as the lettering. Keep the shared
+      // station atlas and leave the Rawalpindi boards unchanged.
+      m.material=solid(m.material.clone(),{glow:[.008,.024,.085,1.95]});
+    }
     const geo=m.geometry,a=geo.attributes.position;
     for(let i=0;i<a.count;i++) a.setY(i,a.getY(i)+path.at(p.s+a.getZ(i)).y);
     geo.computeVertexNormals();
@@ -196,9 +202,11 @@ export function createRedLine(ctx,data,model=VEHICLES.isbMetro) {
     add(section(path,s,end),(s+end)/2,(end-s)/2);
   }
   for(const p of data.stops) add(hall(p,path,model.meta.doors??[]),p.s,p.length/2);
-  const near=model.build(), mid=model.mid(), far=model.lod();
+
   for(const dir of [-1,1]){
     const line=service(data,dir);
+    const [near,mid,far]=model.service ? [0,1,2].map(l=>model.service(dir,l)) :
+      [model.build(),model.mid(),model.lod()];
     for(let i=0;i<5;i++) {
       const g=new T.Group();
       g.name='Red Line '+dir+' '+i;
@@ -229,8 +237,13 @@ export function createRedLine(ctx,data,model=VEHICLES.isbMetro) {
   }
   return {root,update,dispose(){
     root.removeFromParent();
-    const geometries=new Set();
-    root.traverse(o=>{if(o.isMesh)geometries.add(o.geometry);});
+    const geometries=new Set(), materials=new Set();
+    root.traverse(o=>{
+      if(!o.isMesh)return;
+      geometries.add(o.geometry);
+      if(o.name.startsWith('sign|')||o.name.startsWith('redLine'))materials.add(o.material);
+    });
+    for(const m of materials)m.dispose();
     for(const g of geometries)g.dispose();
   }};
 }

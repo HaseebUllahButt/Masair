@@ -40,6 +40,23 @@ These deck heights are estimates. Each pair leaves 7 m between driving surfaces,
 
 * The index adds `structures` rows with the edge number, level and type. Types are `bridge`, `underpass` and `approach`.
   The map marks the 7th Avenue bore from the road names, bridge ends and through lines.
+* At Garden Avenue, Faisal Avenue and 7th Avenue, eleven approaches keep the bridge or tunnel level beyond its mapped end.
+  The two south approaches to the Faisal Avenue tunnel keep that level for about 70 m to clear the return ramp.
+  Do not add a footpath inside these approaches. The outer ramp at 7th Avenue follows a lower slip for about 85 m.
+  The other eight approaches use about 20 m.
+  The west ramps at 7th Avenue share an estimated 5.8 percent slope along Jinnah Avenue.
+  The east ramps stay flat at the end of the bridge.
+  This keeps the rounded road ends clear of crossing traffic. The boundary positions are estimates.
+  Sections 510 to 520 and the short link at section 382 use negative way numbers in `edge[15]`.
+  These numbers let the loader keep levels separate. At 7th Avenue, both ramps after the short link stay on the bridge level.
+  Use the absolute value for the source way. The split keeps all original road samples.
+* Two arms of a fork share a surface until their outer edges separate.
+  At the four Jinnah flyover forks, both arms stay at 64 m across the shared asphalt.
+  The slip stays level for another 24 m along the road past the bridge end to clear the rounded kerb.
+  East of the circle the source puts one slip only 8 m from the bridge centre line.
+  Near the bridge the slip narrows on its inside edge to leave 25 cm for a wall.
+  Use the saved asphalt outline for that edge. The index gives the full width beyond the wall.
+  Elsewhere the map limits the height difference by comparing points at equal distances from the fork.
 * A cell's optional `levels` rows give the array name, first position, number of shapes and level.
   All other shapes use level zero. Use the matching edge heights. A level number alone gives no height.
   Keep the surfaces separate where one road passes over another. Only a shared node allows a turn.
@@ -77,12 +94,19 @@ Keep © OpenStreetMap contributors and the [Open Database License](https://www.o
 
 ## Saved checks
 
-The town check found zero faults in 330 cells, 510 street sections, 386 nodes, two joins and 3,109 plots.
-The largest cell used 15,284 bytes after compression. The steepest grade was 6.6 percent.
+The town check found zero faults in 330 cells, 521 street sections, 397 nodes, two joins and 3,109 plots.
+The largest cell used 15,611 bytes after compression. The steepest grade was 6.6 percent.
 The separate Islamabad check found zero faults. It checked the 48 crossings on separate levels, with at least 7 m between centre lines.
 It also checked the 10 wire spans and six supports against their map records.
+The check compared 3,859 pairs of fork heights at 1 m intervals.
+The largest difference was 0.30 m. All four Jinnah flyover forks matched within 1 cm.
+The Red Line check found space for all 479 samples at five stations and between them.
+The ground tests used the road surface helper’s working copy and this map.
+They found zero faults across 67 changes of level, 1,749 road samples and 495,423 triangle sides.
+The Faizabad ground stayed below the road at 7,954 points across both openings.
+All 9,320 tree crowns in the first scenery file fit inside the saved green areas.
 OpenStreetMap supplied 1,164 plots. Microsoft roof outlines supplied 1,945. The 1,763 pieces of open ground include 405 tree rows and 344 park sections.
-The map has 2,374 house models, 367 flats models, 276 offices, 85 public buildings and seven glass building plots.
+The map has 2,374 house models, 367 flats models, 277 offices, 85 public buildings and six glass building plots.
 Four plots have floor counts from map tags, two from photos and one from a building document. The other 3,102 counts are estimates.
 
 The Jinnah Avenue check accounted for 246 building outlines within 150 m.
@@ -124,6 +148,7 @@ The index lists each `reservedSites` entry as a way number and use. Keep those s
 These include places of worship, the dhaba, stations, petrol pumps, landmarks and the mausoleum near Faisal Mosque (838190456).
 
 The CDA Facilitation Centre (1430855442) uses a government building. State Life Tower (1094064531) uses an 18-storey glass office building.
+Service road 1157791810 divides ZTBL (158530805). The east tower and lower west office wing are estimates.
 The source identifies a dental practice at 1596772827. The house shape and three floors are estimates.
 
 * The [I-8 EOBI Plaza picture](https://www.zameen.com/Property/i_8_i_8_markaz_eobi_plaza_i8_markaz_islamabad-25990990-3445-4.html) shows a ground floor and three upper bands. Its map number is 558462746.
@@ -147,3 +172,9 @@ The source identifies a dental practice at 1596772827. The house shape and three
   Save its JSON result as `../.pindi-data/isb/green.json`.
   The Microsoft data comes from the two adjacent Pakistan tiles 123102313 and 123102311, listed on 23 February 2026.
   The tool keeps the local window only. The credits and licence are in [MAP.md](MAP.md).
+
+## Red Line stops on Jinnah Avenue
+
+The [PakBus timetable of 30 October 2026, published by PakStats](https://pakstats.com/transit/islamabad/rlrt01) lists stops 19 to 23 towards Pak Secretariat.
+They are PIMS, Stock Exchange, Seventh Avenue, Shaheed e Millat and Parade Ground, in that order.
+The boards use “7th Avenue” and “Shaheed-e-Millat” for the same stops. The buses to Saddar serve them in reverse order.
