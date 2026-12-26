@@ -6,11 +6,11 @@ import { buildChunk } from './build.js';
 import { keeper } from '../kept.js';
 import { Town } from '../../town/net.js';
 
-let net, route, ids; const kept = keeper('ground');
+let net, route, ids, land; const kept = keeper('ground');
 let ready;
 async function init() {
   const [r, t, m, ix] = await Promise.all(['route', 'terrain', 'metro', 'index'].map(loadMap));
-  route = buildRoute(r); net = new Net(route, t, m); ids = new Set(ix.chunks); net.town = new Town(await loadMap('town/index'), route, n => loadMap('town/' + n));
+  land = t; route = buildRoute(r); net = new Net(route, t, m); ids = new Set(ix.chunks); net.town = new Town(await loadMap('town/index'), route, n => loadMap('town/' + n));
 }
 mapped.then(() => kept.empty(400)).then(none => { if (none) ready ??= init(); }); // a first visit: this worker prepares before the page asks for a piece
 let line = Promise.resolve();
@@ -22,7 +22,7 @@ async function answer(id, keep) {
   postMessage(o, move);
 }
 async function make(id) {
-  await (ready ??= init()); const [cx, cz] = id.split('_').map(Number), near = [];
+  await (ready ??= init()); const [cx, cz] = id.split('_').map(Number), near = []; await land.need(cx * 256 - 600, cz * 256 - 600, cx * 256 + 856, cz * 256 + 856);
   for (let r = 0; r <= 1; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (Math.max(Math.abs(i), Math.abs(j)) === r) near.push(`${cx + i}_${cz + j}`);
   const got = await Promise.all(near.filter(n => ids.has(n)).map(async n => { const c = await loadMap('chunks/' + n); net.addChunk(n, c.roads); return c; }));
   const M = 40, x = cx * 256, z = cz * 256; await net.town.need(net.town.within(x - M, z - M, x + 256 + M, z + 256 + M)); // the streets of the town that lie on this piece

@@ -20,6 +20,7 @@ onmessage=async ({data:{x,z,radius,place}})=>{
       return
     }
     const [map,terrain]=await Promise.all(['metro','terrain'].map(loadMap))
+    const far=radius+400; await terrain.need(x-far,z-far,x+far,z+far)
     const include=(key,a,b,pad)=>{
       if(sent.has(key)||Math.hypot(x-a,z-b)>radius+pad)return false
       sent.add(key)

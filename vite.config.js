@@ -7,6 +7,8 @@ import { join } from 'path';
 import { FORMAT, SMALL, pack, packHills } from './src/core/small.js';
 import { buildRoute } from './src/core/route.js';
 import { MARGIN } from './src/city/sizes.js';
+import { unpack as unpackLand } from './src/core/maps.js';
+import { pack as packLand } from './tools/map/steps.mjs';
 
 const pages = { main: 'index.html' };
 for (const p of ['models.html', 'city.html']) if (existsSync(new URL(p, import.meta.url))) pages[p.split('.')[0]] = p;
@@ -52,15 +54,21 @@ if (JSON.parse(readFileSync(new URL('tools/core/sky.json', import.meta.url))).su
 /** the map pieces that the usual start needs, as one file: the same window as the first plan (city/desk.js) at the place where a new ride begins (main.js) */
 function usual() {
   const J = f => JSON.parse(readFileSync(new URL('public/map/' + f, import.meta.url))), route = buildRoute(J('route.json')), p = route.loop.at(route.toLoop('north', 160)), { chunks, chunkSize: S } = J('index.json'), out = (id, k, v) => Math.max(0, Math.abs((+id.split('_')[k] + .5) * S - v) - S / 2);
-  const ids = chunks.filter(id => Math.hypot(out(id, 0, p.x), out(id, 1, p.z)) < 480 + MARGIN), text = JSON.stringify(Object.fromEntries(ids.map(id => [id, J(`chunks/${id}.json`)]))); return { ids, text, file: 'usual-' + createHash('sha256').update(text).digest('hex').slice(0, 8) };
+  const ids = chunks.filter(id => Math.hypot(out(id, 0, p.x), out(id, 1, p.z)) < 480 + MARGIN), text = JSON.stringify(Object.fromEntries(ids.map(id => [id, J(`chunks/${id}.json`)]))); return { ids, text, file: 'usual-' + createHash('sha256').update(text).digest('hex').slice(0, 8), land: landRound(p) };
+}
+/** the land round that place, 2.2 km to each side and 3.2 km up the road, cut from the whole land: maps.js says who waits for the rest */
+function landRound(p) {
+  const at = f => new URL('public/map/' + f, import.meta.url), m = JSON.parse(readFileSync(at('terrain.json'))), b = readFileSync(at('height.bin')), d = unpackLand(m, b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  const cut = (v, o, n) => Math.min(n - 1, Math.max(0, Math.floor((v - o) / m.step))), i = cut(p.x - 2200, m.x0, m.nx), j = cut(p.z - 3200, m.z0, m.nz), nx = cut(p.x + 2200, m.x0, m.nx) - i + 1, nz = cut(p.z + 2200, m.z0, m.nz) - j + 1, h = new Int32Array(nx * nz);
+  for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) h[z * nx + x] = Math.round(d[(j + z) * m.nx + i + x] * 200); const data = packLand(h, nx); return { data, at: { i, j, nx, nz, file: `land-${createHash('sha256').update(data).digest('hex').slice(0, 8)}.bin` } };
 }
 const numbered = {
   name: 'numbered-files', apply: 'build',
-  config: () => { const { ids, file } = numbered.usual ??= usual(); return { define: { __FILES__: JSON.stringify(numbered.list ??= versions()), __USUAL__: JSON.stringify({ ids, file }) } }; },
+  config: () => { const { ids, file, land } = numbered.usual ??= usual(); return { define: { __FILES__: JSON.stringify(numbered.list ??= versions()), __USUAL__: JSON.stringify({ ids, file, land: land.at }) } }; },
   configResolved(c) { numbered.out = c.build.outDir; },
-  transformIndexHtml: html => html.replace('<link rel="preload" as="fetch" crossorigin href="./map/index.json">', all => all + '\n' + all.replace('index', numbered.usual.file)).replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
+  transformIndexHtml: html => html.replace('map/height.bin', 'map/' + numbered.usual.land.at.file).replace('<link rel="preload" as="fetch" crossorigin href="./map/fine.bin">\n', '').replace('<link rel="preload" as="fetch" crossorigin href="./map/index.json">', all => all + '\n' + all.replace('index', numbered.usual.file)).replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
   closeBundle() { if (!existsSync(join(numbered.out, 'versions.json')) && !existsSync(join(numbered.out, 'index.html'))) return; /* the build failed: its own message counts */ for (const n of SMALL) writeFileSync(join(numbered.out, `map/${n}.${FORMAT}.bin`), pack(JSON.parse(readFileSync(join(numbered.out, `map/${n}.json`))))); // the long lists as small files
-    writeFileSync(join(numbered.out, `map/${numbered.usual.file}.json`), numbered.usual.text);
+    writeFileSync(join(numbered.out, `map/${numbered.usual.file}.json`), numbered.usual.text); writeFileSync(join(numbered.out, 'map/' + numbered.usual.land.at.file), numbered.usual.land.data);
     { const f = readFileSync(join(numbered.out, 'tex/core/hills.bin')); writeFileSync(join(numbered.out, `tex/core/hills.${FORMAT}.bin`), packHills(f.buffer.slice(f.byteOffset, f.byteOffset + f.length))); }
     for (const f of OFFLINE) rmSync(join(numbered.out, f), { force: true }); writeFileSync(join(numbered.out, 'versions.json'), JSON.stringify(numbered.list));
     // the picture behind the Ride button is taken from the finished game, so it always fits. PINDI_STILL=0 keeps the saved ones

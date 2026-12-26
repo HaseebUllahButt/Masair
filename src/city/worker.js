@@ -18,14 +18,14 @@ import { Roads, ROUTE } from './roads.js';
 import { Town } from '../town/net.js';
 import { addHouses } from '../town/houses.js';
 
-let town, stops, shops, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
+let town, stops, shops, land, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
 let low = false; // low = a phone: the far houses have no backs
 let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base ?? undefined), o);
 const ready = (async () => {
   await placed;
   const [r, t, k, ix] = await Promise.all([...['route', 'terrain', 'metro', 'index'].map(loadMap), loadBacks(loadMap).catch(e => console.warn('no far roofs', e.message))]);
-  stops = await loadMap('stops').catch(() => []); shops = (await loadMap('shops')).shops; const t0 = performance.now(); route = buildRoute(r); net = new Roads(route, t, k); netTime = performance.now() - t0; ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k; town = await loadMap('town/index').then(i => new Town(i, route, n => loadMap('town/' + n))).catch(e => { console.warn('no town streets', e.message); return null; });
+  stops = await loadMap('stops').catch(() => []); shops = (await loadMap('shops')).shops; const t0 = performance.now(); land = t; route = buildRoute(r); net = new Roads(route, t, k); netTime = performance.now() - t0; ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k; town = await loadMap('town/index').then(i => new Town(i, route, n => loadMap('town/' + n))).catch(e => { console.warn('no town streets', e.message); return null; });
   signs = openSheet(await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/city/sheet.json')).json());
 })();
 /** all that only a new plan needs. The first start has its plan ready (first-plan.js), so this loads after Ride */
@@ -53,6 +53,7 @@ async function pieces(win) {
   const list = [...ids].filter(id => !win || dist(id, win) < win.r), data = (await Promise.all(list.map(id => loadMap('chunks/' + id)))).map((d, i) => ({ id: list[i], d })); for (const { id, d } of data) await chunk(id, d); net.seal(); return data;
 }
 async function planned(win, known) {
+  await land.whole();
   const [{ makeLayout, PLACED, SPOTS }, data] = await Promise.all([planner(), pieces(win)]);
   // planning writes into the buildings, and the next window needs them untouched
   if (win) for (const q of data) q.d = { ...q.d, buildings: q.d.buildings.map(b => ({ ...b, shops: b.shops.map(s => ({ ...s })) })) };
@@ -64,7 +65,7 @@ let parts = null; const blocks = new Map();
 let netTime = 0; const PLAN = 6; // the first plan takes 4 to 6 times as long as the net of roads: with a ready plan the page still learns how quick this computer is
 /** the plan that came with the game, as planned() returns it */
 async function given({ x, z, r, first }) {
-  const f = first && await first; if (!f || Math.hypot(f.at[0] - x, f.at[1] - z) > .02 || f.at[2] !== r) return null; const data = await pieces({ x, z, r: r + MARGIN }), { cells, changed, ...o } = unpackPlan(f.plan);
+  const f = first && await first; if (!f || Math.hypot(f.at[0] - x, f.at[1] - z) > .02 || f.at[2] !== r) return null; const R = r + MARGIN + chunkSize + 100; await land.need(x - R, z - R, x + R, z + R); const data = await pieces({ x, z, r: r + MARGIN }), { cells, changed, ...o } = unpackPlan(f.plan);
   for (const q of data) { const c = changed[q.id]; if (c) q.d = { ...q.d, buildings: q.d.buildings.map((b, i) => c[i] ? { ...b, ...c[i] } : b) }; } knowRoad(route); return { ...o, cells: new Map(cells), data, given: true };
 }
 export let lastPlan = null; // for tools/core/first_plan.mjs

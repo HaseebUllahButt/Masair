@@ -25,6 +25,7 @@ import { sendShapes } from './core/shapes-first.js';
 import { painted, painting } from './core/pictures.js';
 import { picture, rest, turn } from './core/soon.js';
 import { usualStart, fetchMap, shareRoad } from './core/maps.js';
+import { parts } from './core/parts.js';
 import { Desk } from './city/desk.js';
 import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
@@ -184,7 +185,7 @@ async function start() {
   /** are the road and the streets there? reach: round the bike and round a place at least 40 m ahead. Without it: all that belongs to the view */
   const ahead = new THREE.Vector3(); function there(reach) {
     if (reach) ride.fwd(ahead).multiplyScalar(ctx.startAhead ?? 40).add(ride.pos);
-    return [ground.ready(reach ? reach + (ctx.startAhead ?? 40) : undefined) && (!town || town.ready(ride.pos, reach || undefined)), !city || city.ready(ride.pos, reach) && (!reach || city.whole(ahead, reach))];
+    ctx.terrain.need(ride.pos.x, ride.pos.z)?.catch(() => {}); return [!ctx.terrain.need(ride.pos.x, ride.pos.z) && ground.ready(reach ? reach + (ctx.startAhead ?? 40) : undefined) && (!town || town.ready(ride.pos, reach || undefined)), !city || city.ready(ride.pos, reach) && (!reach || city.whole(ahead, reach))];
   }
   function checkStart() {
     const water = ride.pos.z > -8450 || !!ctx.lake;
@@ -280,7 +281,7 @@ async function start() {
   rig.onShift = () => audio.shift();
   if (!window.rideLoad.finish()) throw Error('Incomplete download'); mark('ready'); if (ctx.startReach) city?.goOn(ride.pos, true); city?.allSigns();
   keep.onStop = () => audio.setMaster(0);
-  started(); ctx.shaders.rest();
+  started(); ctx.shaders.rest(); const land = () => ctx.terrain.whole(parts(() => 2).run).catch(() => setTimeout(land, 3000)); setTimeout(land, 4000); // the land beyond Saddar, for the page
 
   const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await retryImport(() => import('./ride/tester.js'))).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
   let lifeAcc = 0; const idle = { steer: 0, throttle: 0, brake: 0.2 };
