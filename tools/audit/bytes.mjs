@@ -16,7 +16,15 @@ try {
     sent = []; const page = await (await browser.newContext(o)).newPage(); page.on('pageerror', e => { bad++; console.log('fault', e.message); });
     await page.goto(`http://127.0.0.1:${server.address().port}/`); const ride = await (await page.waitForFunction(() => { const m = performance.getEntriesByName('ride-ready')[0]; return m && performance.timeOrigin + m.startTime; }, null, { timeout: 100000, polling: 30 })).jsonValue(), before = sent.filter(f => f[2] < ride), sum = before.reduce((n, f) => n + f[1], 0) / 1e6;
     const late = await page.evaluate(async () => { const c = window.__game?.city; if (!c?.allSigns) return null; const t = performance.now(), full = c.material.userData.sheets.full; await c.allSigns(); return { early: full, ms: Math.round(performance.now() - t) }; });
-    console.log(`BYTES ${name}: ${sum.toFixed(2)} MB before Ride (limit ${LIMIT[name]})${sum > LIMIT[name] ? ' TOO MUCH' : ''}, ${before.length} files. ${late ? late.early ? 'ALL signs came before Ride: run tools/core/first_signs.mjs again' : `all signs ${late.ms} ms later` : ''}`);
+    if (name === 'phone') {
+      const layers = await page.evaluate(async () => {
+        const {uWalls, uBumps} = window.__game.city.material.userData.uniforms;
+        await Promise.all([uWalls.detail, uBumps.detail]);
+        return [uWalls, uBumps].every(u => u.value.image.width === 256 && u.value.image.depth === 36);
+      });
+      if (!layers) { bad++; console.log('Incomplete wall layers after Ride'); }
+    }
+    console.log(`BYTES ${name}: ${sum.toFixed(4)} MB before Ride (limit ${LIMIT[name]})${sum > LIMIT[name] ? ' TOO MUCH' : ''}, ${before.length} files. ${late ? late.early ? 'ALL signs came before Ride: run tools/core/first_signs.mjs again' : `all signs ${late.ms} ms later` : ''}`);
     console.log('   the largest, kB:', before.sort((a, b) => b[1] - a[1]).slice(0, 14).map(([n, b]) => `${n} ${Math.round(b / 1000)}`).join(', ')); if (sum > LIMIT[name] || late?.early) bad++; await page.close();
   }
   const packed = JSON.parse(readFileSync(new URL('../core/avif.json', import.meta.url))), old = Object.keys(packed).filter(n => createHash('sha256').update(readFileSync(new URL(`../../public/tex/${n}.webp`, import.meta.url))).digest('hex').slice(0, 12) !== packed[n]);
