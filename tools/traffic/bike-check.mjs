@@ -14,7 +14,7 @@ for (const {id,key,model:m} of fleetModels(Object.keys(bikes),bikes)) {
   assert(count.every((n,i)=>n<=limits[id][i]),id+' budget');
   if (m.meta.width < 1) for (const form of [k.near,k.mid]) {
     // The fleet changes the shirt colour without recolouring the trousers.
-    const {color,part} = form.body.attributes, value = new Color(), base = new Color(trousers);
+    const {color,uv:part} = form.body.attributes, value = new Color(), base = new Color(trousers);
     let shirt = false, legs = false;
     for (let i=0;i<part.count;i++) {
       if (part.getW(i)<0) shirt = true;

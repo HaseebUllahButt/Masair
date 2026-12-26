@@ -304,3 +304,88 @@ Run `node tools/traffic/bike-check.mjs` to check the vehicle limits, lamps, load
 With the dev server running, `node tools/traffic/streets.mjs` uses the game sun at north 985.
 The private comparison rows show the reference, a similar angle, 8 m, 15 m, 30 m and the front.
 The new models use no pictures or extra light sources.
+
+## Crowded streets, 26 December 2026
+
+The shapes are in `VEHICLES`. RIDE selects the streets and the shares separately.
+None of the ten new names is in the first eight kinds that the game waits for.
+Delivery keeps its existing name, box, straps and rear lamp.
+
+These are game clearances, in metres, with riders and goods. I estimated the free speeds in km/h.
+They describe a clear stretch of a local street. A crowd can slow the vehicles further.
+I used the existing Ravi, HiAce, Qingqi and motorcycle sizes above and allowed space for the loads.
+The carts and water truck use estimates from the pictures. I used the people and tyres for scale.
+The links show the year of the publication or image file where known. This can differ from the year of the photograph.
+
+| Name | Width × height × length | Free speed | Visual reference |
+| --- | --- | ---: | --- |
+| raviLoad | 1.395 × 2.05 × 3.23 | 28 | [Ravi with stacked fruit boxes, WNYC, file from 2019](https://www.wnyc.org/story/pakistani-mangoes/) |
+| shehzore | 1.85 × 2.48 × 5.15 | 28 | [Small truck with goods, Orient XXI, 2025](https://orientxxi.info/L-exil-sans-fin-des-refugies-afghans-du-Pakistan), [local Shehzore cab and rack, undated](https://shehzoreforrent.com/) |
+| tanker | 2.25 × 2.94 × 6.45 | 23 | [Water supply, Rawalpindi, 2025](https://www.islamabadscene.com/rawalpindi-declares-water-emergency-wasa-urges-residents-to-conserve-water/), [full side, Saidpur Road, Dawn, 2020](https://www.dawn.com/news/1542768) |
+| hiaceDoor | 2.06 × 2.285 × 5.38 | 30 | [People boarding a wagon, The News, 2024](https://www.thenews.com.pk/print/1200312-transporters-fleece-commuters-as-eid-approaches-fast) |
+| qingqiFull | 1.43 × 1.86 × 3.14 | 21 | [Occupied Qingqi, Geo, 2025](https://urdu.geo.tv/latest/401715-) |
+| donkey | 1.47 × 1.75 × 3.85 | 6 | [Sacks and harness, May 2025](https://www.iasgyan.in/daily-current-affairs/ejiao) |
+| handcart | 1.08 × 1.77 × 2.32 | 4 | [Fruit vendor, UCA News, 2023](https://www.ucanews.com/news/cash-strapped-pakistan-unveils-51-billion-budget/101616) |
+| family | 0.72 × 1.68 × 1.90 | 30 | [Family sharing a motorcycle, May 2025](https://www.moneycontrol.com/world/pakistan-sets-up-special-protection-unit-for-chinese-nationals-amid-cpec-security-concerns-article-13762463.html) |
+| bikeLoad | 0.98 × 1.83 × 2.11 | 27 | [Wrapped goods, Urdu News, 2025](https://www.urdunews.com/node/890034) |
+| scooter | 0.72 × 1.65 × 1.84 | 34 | [Evee Gen-Z, PakWheels, 2025](https://www.pakwheels.com/blog/evee-gen-z-2025-model-launched-photos-upgrades-price/) |
+| delivery | 0.72 × 1.68 × 1.90 | 35 | [Box and rider, The News, March 2026](https://www.thenews.pk/print/1404614-life-is-really-tough-right-now-pakistan-delivery-riders-struggle-as-fuel-costs-soar) |
+
+The [H-100 dimensions](https://hyundai-nishat.com/wp-content/uploads/2024/10/PORTER-01-Oct-24.pdf) give a scale check for the goods truck.
+I allowed extra room for its rails and load. The [Evee speed](https://evee.pk/product/evee-gen-z/) is a top speed. I chose a lower street speed.
+I added small front lamps and red markers to the carts for visibility in the game.
+The leg movement follows wheel travel and stops when the cart stops.
+The still pose supplies the collision shape. It does not change during each step.
+
+Run `node tools/traffic/crowd-check.mjs` to check sizes, lamps, legs and the shared draw groups.
+Run `node tools/traffic/crowd.mjs --cold` with the dev server and private references to compare day and night.
+The pictures stay outside the game.
+
+## Parked vehicles
+
+Use the existing car names for the Mehran, Bolan and old Corolla.
+Use the following names in the city parking plan for empty seats and stopped wheels.
+The rider sees one rickshaw per place. Vary the green paint and canvas along a row.
+The plan sets the gap and direction of the row. All dimensions include the loads.
+
+| City name | Width × length × height (m) | Near / middle / far triangles |
+| --- | --- | --- |
+| park-auto | 1.37 × 2.72 × 1.83 | 2354 / 530 / 136 |
+| park-raviLoad | 1.395 × 3.23 × 2.05 | 2016 / 776 / 80 |
+| park-shehzore | 1.85 × 5.15 × 2.48 | 3584 / 572 / 80 |
+| park-tanker | 2.25 × 6.45 × 2.94 | 3772 / 528 / 100 |
+| park-hiaceDoor | 2.06 × 5.38 × 2.285 | 1312 / 756 / 92 |
+| park-qingqiFull | 1.43 × 3.14 × 1.86 | 3466 / 578 / 104 |
+| park-donkey | 1.47 × 3.85 × 1.75 | 2904 / 636 / 88 |
+| park-handcart | 1.08 × 2.32 × 1.21 | 2768 / 400 / 40 |
+| park-family | 0.72 × 1.90 × 1.30 | 2620 / 412 / 56 |
+| park-bikeLoad | 0.98 × 2.11 × 1.83 | 3304 / 460 / 68 |
+| park-scooter | 0.72 × 1.84 × 1.22 | 1552 / 324 / 68 |
+| park-delivery | 0.72 × 1.90 × 1.35 | 2984 / 460 / 68 |
+
+The worker builds the parked shapes after the first eight traffic kinds.
+The city can ask for a nearby shape first through `missing`.
+The city keeps the places and collision boxes. The parked shapes use no moving vehicle slots.
+The shared list reserves 77,000 extra body points and 154,000 extra indices.
+It also reserves 1,000 more of each for glass. This costs at most 4.68 MB per copy.
+The city and traffic share this memory.
+
+## Islamabad buses
+
+The [Punjab Masstransit Authority](https://pma.punjab.gov.pk/pakistan-metrobus-system) lists central platforms and articulated buses.
+[VPL](https://vpl.com.pk/buses/) gives the length of the Red Line buses.
+The [Secretariat photograph](https://www.dawn.com/news/1186292) shows the deep red panels, high doors and flowers.
+The [BRT database](https://brtdata.org/location/asia/pakistan/islamabad_-_rawalpindi) gives the right door side.
+Use `isbMetro` on the busway. Its size is 2.55 × 3.43 × 18 m (width, height, length).
+The front points along +Z. The joint runs from −2.26 to −1.12 m with its pivot at −1.69 m.
+The doors face −X. The model uses an estimated free speed of 45 km/h.
+
+The [CDA fleet update](https://www.cda.gov.pk/cdaImagesGallery/islamabad-mohsin-naqvi-inaugurates-new-electric-buses-depot-and-charging-facility)
+and [Islamabad Scene photographs](https://www.islamabadscene.com/islamabad-expands-eco-friendly-public-transport-with-new-electric-buses-and-routes-connecting-key-sectors/)
+show the electric service. I used the turquoise Higer with two doors on the left (+X).
+[Electrive](https://www.electrive.com/2024/01/08/islamabad-orders-electric-buses-from-china/) estimates the ten-metre class.
+Use `isbFeeder` at the kerb. Its estimated size is 2.55 × 3.35 × 10 m and free speed is 35 km/h.
+These are game clearances. The photographs span several years. They do not establish the share of each paint scheme in 2026.
+
+Run `node tools/traffic/kerb-check.mjs` to check size, detail and shared geometry.
+Run `node tools/traffic/kerb.mjs` with the local server to check both parked impacts and save private views.

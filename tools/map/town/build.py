@@ -13,12 +13,14 @@ import shapely as sh
 from shapely import LineString, Point, Polygon, STRtree
 from shapely.ops import substring
 
+import raja
 from plots import place
 from streets import WAY_IDS, MOUTHS, lanes, dimensions
 
 DATA = Path('../.pindi-data')
 MAP = Path('public/map')
 OUT = MAP / 'town'
+EXPANDED = False
 SIZE = 200
 CHOWKS = [(-275.2,-2392.78,7.5)]  # round crossings with an island (src/town/net.js): x, z, radius of the asphalt
 
@@ -130,7 +132,8 @@ def buildings():
         for row in f:
             coords = json.loads(row)
             x,z = xy(*coords[0])
-            if -1450<x<1300 and -5100<z<-1150:
+            keep = -1780<x<1350 and -5100<z<1250 if EXPANDED else -1450<x<1300 and -5100<z<-1150
+            if keep:
                 yield Polygon([xy(*p) for p in coords]).buffer(0), 'ms', {}
 
 
@@ -138,6 +141,8 @@ def roads(city):
     ways = {e['id']: e for e in read('roads')}
     joins, cuts, lines = {}, [], {}
     for key in [*WAY_IDS, *lanes(ways, geom, city)]:
+        if EXPANDED:
+            ways[key]['tags'] = raja.tags(key, ways[key]['tags'])
         line = LineString(geom(ways[key]))
         if key in MOUTHS:
             p, join, y, cut = mouth(city, key)
@@ -162,6 +167,8 @@ def roads(city):
                 if line.length:
                     points = sample(line)
                     assert LineString(points).hausdorff_distance(line) < .02
+                    if EXPANDED and key in raja.WALK:
+                        points = [points[0], *[snap(raja.gate(p)) for p in points[1:-1]], points[-1]]
                     edges.append((key, ways[key]['tags'], points))
                 a = i
     return edges, joins, sh.union_all(cuts)
@@ -209,7 +216,7 @@ def names(t):
     return t.get('name:en', n if n.isascii() else ''), t.get('name:ur', '' if n.isascii() else n)
 
 
-def surfaces(cells, ids, asphalt, paved, cuts, junctions, reserved):
+def surfaces(cells, ids, asphalt, paved, cuts, junctions, reserved, materials=()):
     # Node all boundaries together on a centimetre grid before separating them.
     # Independent clips can round a corner two ways and leave overlapping slivers.
     road = sh.set_precision(sh.union_all(asphalt).difference(cuts), .01)
@@ -220,6 +227,7 @@ def surfaces(cells, ids, asphalt, paved, cuts, junctions, reserved):
     tree = STRtree(limits)
     owners = [ids[p] for p in junctions]
     bounds = [road.boundary,outer.boundary,*[p.boundary for p in limits]]
+    bounds.extend(p.boundary for p in materials)
     x,z,u,v = outer.bounds
     for i in range(math.ceil(x/SIZE),math.ceil(u/SIZE)):
         bounds.append(LineString([(i*SIZE,z-10),(i*SIZE,v+10)]))
@@ -241,8 +249,9 @@ def surfaces(cells, ids, asphalt, paved, cuts, junctions, reserved):
             kind = 'walks'
         else:
             continue
-        groups[cell(q.x,q.y),kind,owner].append(face)
-    for (name,kind,owner),faces in groups.items():
+        material = next((j for j,p in enumerate(materials) if p.contains(q)),None)
+        groups[cell(q.x,q.y),kind,owner,material].append(face)
+    for (name,kind,owner,_),faces in groups.items():
         for p in parts(sh.coverage_union_all(faces)):
             rings = [ring(p.exterior)] + [ring(r) for r in p.interiors]
             cells[name][kind].append(rings if owner is None else [owner,rings])
@@ -333,17 +342,38 @@ def build(city):
         line = LineString(pts)
         join = next((joins[p][0] for p in (pts[0],pts[-1]) if p in joins),None)
         attrs, source = dimensions(line, t, join, tree)
+        review = raja.WIDTHS.get((key,*cm(pts[0]))) if EXPANDED else None
+        if review and source not in ('mouth','tag'):
+            attrs[0],source = review
+            if 'lanes' not in t:
+                attrs[1] = 2 if attrs[0]>=5.2 else 1
         w, walk = attrs[0], attrs[-1]
         # Retain the game’s fixed front row. Narrow the estimate to fit.
         nearest = reserved.nearest(line)
         room = math.floor((line.distance(reserved.geometries[nearest])-.06)*20)/10
-        if room<w and source in ('class','gap','lanes'):
+        if room<w and source in ('class','gap','lanes','photo','spacing'):
             attrs[0] = w = max(1.8,room)
             source = 'gap'
+        if EXPANDED and key in raja.WALK:
+            w,source = 10,'arcade'
+            t = dict(t,highway='walk')
+            walk = 0
+            attrs = [w,0,False,10,'paving_stones',0,0]
         line = line.simplify(.025)
         soft = ridden(line).simplify(.025)
         surface = line.buffer(w/2, quad_segs=6).union(soft.buffer(w/2, quad_segs=6))
         outer = line.buffer(w/2+walk, quad_segs=6).union(soft.buffer(w/2+walk, quad_segs=6))
+        # Bohar narrows west of Urdu Bazar. Carry the kerb inward over
+        # twelve metres so a rider leaving the wide section can centre.
+        if EXPANDED and key==23013722 and cm(pts[0])==[-70103,-171489]:
+            before = index['edges'][-1]
+            assert before[15]==key and before[2]==ids[pts[0]]
+            def taper(extra):
+                a = Point(pts[0]).buffer(before[6]/2+extra,quad_segs=6)
+                b = line.interpolate(12).buffer(w/2+extra,quad_segs=6)
+                return a.union(b).convex_hull
+            surface = surface.union(taper(0))
+            outer = outer.union(taper(walk))
         for p, q in [(pts[0],pts[1]),(pts[-1],pts[-2])]:
             if p in joins:
                 # Carry the angled opening up to the kerb at both corners.
@@ -353,8 +383,9 @@ def build(city):
                 outer = outer.union(lip.buffer(w/2+walk,cap_style='flat'))
             if degree[p] > 1:
                 junctions[p] = max(junctions.get(p,0), w*.8)
-        asphalt.append(surface)
-        paved.append(outer)
+        if not EXPANDED or key not in raja.WALK:
+            asphalt.append(surface)
+            paved.append(outer)
         keys = []
         for k, (a,b) in enumerate(zip(pts,pts[1:])):
             name = cell((a[0]+b[0])/2, (a[1]+b[1])/2)
@@ -363,11 +394,30 @@ def build(city):
                 cells[name]['edges'].append([i,k,[[*cm(a), y[a]]]])
             cells[name]['edges'][-1][2].append([*cm(b), y[b]])
         index['edges'].append([i,ids[pts[0]],ids[pts[-1]],*names(t),t['highway'],*attrs,keys,source,key])
+    materials = []
+    if EXPANDED:
+        # Both mapped paths share a single paved square from gate to gate.
+        zone = city['walk']
+        centre = LineString(zone['axis']).buffer(zone['half'],cap_style='flat')
+        island = Point(-893,-1427).buffer(5.6,quad_segs=24)
+        square = Point(-893,-1427).buffer(20,quad_segs=24).difference(island)
+        apron = sh.box(-648,-1710,-622,-1694)
+        materials = [centre,apron]
+        asphalt.extend([centre,square,apron])
+        paved.extend([centre,square,apron])
+        cuts = cuts.union(island)
+        # The pavilion base covers the inner edge. Trim paving to the other walls.
+        cuts = cuts.union(sh.union_all(city['walls']).buffer(.045))
+        index['islands'] = [[-89300,-142700,560]]
+        index['concrete'] = [ring(apron.exterior)]
+        index['walkZone'] = dict(ways=sorted(raja.WALK), outline=ring(centre.exterior),
+                                 gates={k:cm(p) for k,p in zone['ends'].items()},
+                                 traffic=False, poles=False, wires=False)
     for x,z,r in CHOWKS:
         asphalt.append(Point(x,z).buffer(r,quad_segs=8))
         paved.append(Point(x,z).buffer(r+.9,quad_segs=8))
     ground_claims = STRtree([p for p,(tag,_) in zip(spaces,city['owners']) if tag not in open_space])
-    road, outer = surfaces(cells, ids, asphalt, paved, cuts, junctions, ground_claims)
+    road, outer = surfaces(cells, ids, asphalt, paved, cuts, junctions, ground_claims, materials)
     # The old city caps some side roads with scenery where its data stops.
     # Only those background pieces must yield to the extended surface.
     area = road.union(outer)
@@ -378,10 +428,15 @@ def build(city):
     if blockers:
         raise ValueError(blockers)
     areas, campuses = places(cells,edges)
-    place(cells, edges, index, city, houses, areas, campuses, ring, cell, parts)
+    squares = []
+    if EXPANDED:
+        # Leave the whole square clear of guessed houses.
+        squares.append(Point(-895,-1430).buffer(50))
+        index.update(active=False, walk=sorted(raja.WALK), closed=[23070631,318378935,1463828563])
+    place(cells, edges, index, city, houses, areas, campuses, ring, cell, parts, squares)
     index['cells'] = sorted(cells)
     print(Counter(p[7] for c in cells.values() for p in c['plots']))
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(exist_ok=True,parents=True)
     for f in OUT.glob('*_*.json'):
         if f.stem not in cells:
             f.unlink()
@@ -393,6 +448,26 @@ def build(city):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--city', type=Path, help='Reuse the output of city.mjs from this commit')
+    parser.add_argument('--raja',action='store_true')
     args = parser.parse_args()
-    build(json.loads(args.city.read_bytes() if args.city else
-                     subprocess.check_output(['node','tools/map/town/city.mjs'])))
+    if args.raja:
+        from streets import MARKETS
+        EXPANDED = True
+        OUT = MAP / 'expansion/raja'
+        WAY_IDS.extend(raja.WAYS)
+        MOUTHS.update({k:('north',end) for k,end in raja.MOUTHS.items()})
+        MARKETS.update(raja.MARKETS)
+    city = json.loads(args.city.read_bytes() if args.city else
+                      subprocess.check_output(['node','tools/map/town/city.mjs'] + (['--expanded'] if EXPANDED else [])))
+    if args.raja:
+        city['walls'] = []
+        for item in json.loads(Path(__file__).with_name('reserves.json').read_text()):
+            if item['id']=='rajaWalk':
+                city['walk'] = item
+                item['poly'] = list(LineString(item['axis']).buffer(
+                    item['half']+item['arcade'],cap_style='flat').exterior.coords[:-1])
+            elif item['kind']=='solid' and item['y0']<2 and item['id']!='fowaraPavilion':
+                city['walls'].append(Polygon(item['poly']))
+            city['spaces'].append(item['poly'])
+            city['owners'].append(['landmark room',item['id']])
+    build(city)

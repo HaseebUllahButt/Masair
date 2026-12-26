@@ -6,6 +6,7 @@ import { deckWall, underside } from '../../landmarks/flyover/deck.js';
 import { smooth, Blocks } from './net.js';
 import { turns, openingAt } from './turns.js';
 import { laneArrow, turnSign } from './turn-marks.js';
+import { hedgeDetails } from '../../models/hedge.js';
 import { medianAt, GREEN } from '../../models/median-placement.js';
 import { covered, shell, hanging } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x);
@@ -622,11 +623,18 @@ export function buildChunk(id, net, near, route) {
       if(localTurns.some(t=>t.type==='opening' && Math.abs(t.north.lo-a.s-6)<=2))return;
       // A lamp or planter occupies its own bay.
       const style=medianAt(a.s+1);
-      if (step % 2 === 0 && step%15!==7 && step%5!==2) {
-        const row=style.hedge?slots.hedge:style.fence?slots.fence:null;
-        row?.push(mx,my,mz,rot,tight?1:0);
+      const lamp=step%style.lamps===style.lamps-8 && met.d>12;
+      if(style.hedge && step%2===0 && !lamp){
+        const sheltered=met.d<5, dry=sheltered && step%26===6;
+        if(!dry){
+          slots.hedge.push(mx,my,mz,rot,sheltered?1:0);
+          const tall=((a.s>=7210 && a.s<7250) || cutting) && step%10===4;
+          hedgeDetails(hard,mx,my,mz,rot,step,sheltered,tall);
+        }
       }
-      if (step % style.lamps === style.lamps - 8 && met.d > 12) slots.lamp.push(mx, my, mz, rot, 0);
+      if(style.fence && step%2===0 && step%15!==7 && step%5!==2)
+        slots.fence.push(mx,my,mz,rot,tight?1:0);
+      if(lamp)slots.lamp.push(mx,my,mz,rot,0);
       // Six metres between pots at Saddar. Keep the lake spacing.
       const potBay=saddar ? step%3===2 : step%10===2;
       if (style.planter && potBay && step%style.lamps!==style.lamps-8 && A.gap > 2.4 && !tight)

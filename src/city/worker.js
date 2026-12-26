@@ -1,7 +1,7 @@
 // Builds the city off the main thread. Asked for a cell (64 m square) at a detail level, or a far chunk.
 import '../core/steady.js';
 import { strips } from './strips.js';
-import { Mesh, openSheet, dice } from './mesh.js';
+import { Mesh, openSheet, dice, handheld } from './mesh.js';
 import { farBuilding, drawPlot } from './building.js';
 import { roadside, cables, drawItem } from './roadside.js';
 import { drawSides, drawFar, loadBacks, knowRoad } from './sides.js';
@@ -77,8 +77,10 @@ async function window_({ x, z, r, first }) {
   return { cells, chunks: chunks_, strips: w.strips, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh), given: w.given, cost: Math.max(performance.now() - t, w.given ? PLAN * netTime : 0) }; 
 }
 
+/** the crowd of Saddar on a phone: about half of the loose goods at the walls and of the people who only stand there. Bikes, stalls, sellers and sitters stay */
+const thin = c => { const people = []; for (let i = 0; i < c.people.length; i += 9) if (!(/^[036]$/.test(c.people[i + 5]) && c.people[i + 6] < .5)) people.push(...c.people.slice(i, i + 9)); return { ...c, people, items: c.items.filter(i => !(/^(north|south)bw\d/.test(i.seed) && dice('few' + i.seed).is(.5))) }; };
 async function cell(id, lod) {
-  const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, c = w.cells.get(id), mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
+  const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, whole = w.cells.get(id), c = whole && low && z0 > 40 && z0 < 990 && Math.abs(x0) < 1100 ? thin(whole) : whole, mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
   for (const p of c.plots) drawPlot(mesh, p, { ...e, zone: p.zone }, lod); roadside(mesh, c, lod, signs, net); if (c.back?.length) drawSides(mesh, c, lod, { ...e, net, low });
   return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people), parked: standing(c), bikes: lod ? null : bikesOf(c), verge: new Float32Array(c.verge ?? 0) };
 }
@@ -96,9 +98,9 @@ async function far(id) {
   if (!parts) await layout(); const d = blocks.has(id) ? { buildings: blocks.get(id) } : await chunk(id); if (!d) return { g: null }; const [i, j] = id.split('_').map(Number), x0 = i * chunkSize, z0 = j * chunkSize, mesh = new Mesh(16384), c = env(z0 + chunkSize / 2);
   for (const b of d.buildings) if (b.dist >= 75 && !b.gone) farBuilding(mesh, b, low ? { ...c, front: true } : c); const more = (parts ?? world).behind?.[id]; if (more?.length) drawFar(mesh, more, { ...c, net, low }); return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids] };
 }
-/** the wires of the whole road, in pieces of about 500 m */
+/** the wires of the whole road, in pieces of about 500 m. A phone gets pieces of 128 m, so that it can leave out the far ones */
 const wires = async () => ({ list: hang((await layout()).cells) });
-function hang(cells) { const by = new Map(); for (const [id, c] of cells) { if (!c.wires.length) continue; const k = Math.floor(+id.split('_')[1] / 8); if (!by.has(k)) by.set(k, new Mesh(8192)); cables(by.get(k), c); } return [...by].map(([k, m]) => ({ g: m.done(0, 0, k * 512), at: [0, 0, k * 512] })); }
+function hang(cells) { const by = new Map(), Z = low ? 2 : 8; for (const [id, c] of cells) { if (!c.wires.length) continue; const k = Math.floor(+id.split('_')[1] / Z) * (low ? 1e3 : 1) + (low ? Math.floor(+id.split('_')[0] / 4) : 0); if (!by.has(k)) by.set(k, new Mesh(8192)); cables(by.get(k), c); } return [...by].map(([k, m]) => { const z = (low ? Math.round(k / 1e3) : k) * Z * CELL; return { g: m.done(0, 0, z), at: [0, 0, z] }; }); }
 async function plan() { const t = performance.now(), w = await layout(); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, strips: (await planner()).STRIPS, landmarks: w.landmarks, spots: w.spots, took: performance.now() - t }; }
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
 export const planWindow = window_, world_ = () => parts.cells, whole = () => layout(true), /* with the town houses, as the game shows it */ inspect = async () => ({ ...(await layout(false)), strips, net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, SPECIES });
@@ -122,7 +124,7 @@ async function foresee(o, q) {
 }
 function next() { if (open || !soon.length) return; const q = soon.shift(); work(async () => { made.set(named(q), await answer(q)); }).catch(() => {}); } // lost: the page asks for it, and again
 let line = Promise.resolve(); const work = f => { open++; const p = line.then(f); line = p.catch(() => {}).then(() => { if (!--open && soon.length) bell.port2.postMessage(0); }); return p; };
-globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } if (q.low !== undefined) { low = q.low; return; } if (q.first) q.first = ahead(q.first); // on its way while the net of roads is made
+globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } if (q.low !== undefined) { low = handheld.on = q.low; return; } if (q.first) q.first = ahead(q.first); // on its way while the net of roads is made
   if (q.kind === 'trees') { const shapes = allTrees(); postMessage({ key: q.key, shapes }, shapes.flat().flatMap(g => Object.values(g).filter(a => a?.buffer).map(a => a.buffer))); return; } // needs no map: done while the map is on its way
   work(async () => {
     const t = performance.now(), name = named(q); if (q.kind === 'window') { soon = []; made.clear(); } else soon = soon.filter(n => named(n) !== name);
