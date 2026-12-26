@@ -20,7 +20,11 @@ onmessage = ({ data: [id, keep, low] }) => { line = line.then(() => answer(id, k
 async function answer(id, keep, low) {
   let o = keep ? await kept.get(id, keep) : null; if (!o) { o = await make(id); if (keep) await kept.put(id, o, keep); }
   // The cache holds the original so a change of quality is safe.
-  if (low) {
+  // Around Chandni Chowk the flyover and the shops hide most of each
+  // 256 m tile. Give the visibility map smaller pieces on both roads.
+  const [cx, cz] = id.split('_').map(Number);
+  const chandni = cx >= -1 && cx <= 6 && cz >= -18 && cz <= -9;
+  if (low || chandni) {
     o.parts = [...pieces(o.road), ...pieces(o.hard)];
     for (const g of o.parts) g.box ??= boxOf(g);
     o.road = o.hard = null;
