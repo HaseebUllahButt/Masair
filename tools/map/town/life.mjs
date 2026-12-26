@@ -11,6 +11,8 @@ const dir = new URL('../../../public/map/town/life/', import.meta.url); let byte
 const homes = new Map(); for (const all of [P.w.cells, P.blocks]) for (const [id, c] of all) for (const o of [...c.plots, ...(c.back ?? [])]) homes.set(o.id ?? o.own, id);
 // Murree Road where houses stand close on both sides. South metres count from the other end
 const { route } = P.w, back = ROAD.map(s => { const q = route.north.at(s); return route.south.nearest(q.x, q.z).s; }), roads = [{ path: route.north, from: ROAD[0], to: ROAD[1] }, { path: route.south, from: back[1], to: back[0] }];
+// the side roads there, below the flyover at Chandni Chowk and above the underpass at Committee Chowk
+for (const { path } of route.ways ?? []) { const q = path.at(path.length / 2), at = route.north.nearest(q.x, q.z).s; if (at > ROAD[0] && at < ROAD[1]) roads.push({ path, from: 0, to: path.length }); }
 // a road on a bridge shows above the houses: its blocks count as ground wherever they are seen
 const high = new Set(), SIDE = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24]]; for (const Q of [route.north, route.south, ...(route.ways ?? []).map(w => w.path), ...P.town.streets.filter(s => s.path).map(s => s.path)]) for (let s = 0; s < Q.length; s += 6) { const q = Q.at(s); if (q.y > P.land(q.x, q.z) + 2) for (const [a, b] of SIDE) high.add(Math.floor((q.x + a) / S) * 1e5 + Math.floor((q.z + b) / S)); }
 const sees = lookRound({ roads, decks: b => high.has(b), claims: P.claims, town: P.town, land: P.land, homes }), t2 = performance.now() - t, squares = Object.values(sees);
