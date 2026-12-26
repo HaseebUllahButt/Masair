@@ -217,7 +217,8 @@ What did it, the largest first:
   (`FACES`, `SEEN`, `SUN_AT`, `DEEP` in chunks.js; do not use `vViewPosition` in new surface code). Houses, pavements, solid things and plants keep
   so few numbers now that the Intel card paints 16 dots at a time and not 8. Road and underpass tiles are still too long for that.
   The long lamp streaks on the road take one root and two divisions for a lamp, and by night the ground leaves out the shine of a
-  moon that it takes away later anyway (`SUNLESS`). North 1364 by night -9.5%, north 2460 golden -6%, north 2460 by night about 0.
+  moon that it takes away later anyway (`SUNLESS`). -6.5% by night at north 2460 and north 1364, by day nothing that can be measured.
+  (Without cars and people, `tools/card.mjs --empty`. The same build against itself is off by 2 to 3%, and by 6% where the number of triangles differs. The first numbers, with cars, were partly chance.)
 
 `tools/compiled.mjs` asks the card's own compiler: how long is each shader, and does it fit the wide way? The numbers do not change on a busy
 computer. `--vs` counts the corners. A long new piece in the surface code of houses or pavements can lose the wide way: count before and after.
