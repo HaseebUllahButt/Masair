@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { simple } from '../look/simple.js';
 import { shapeMaker } from '../core/shapes.js';
 import { gripPoint, turnAxis } from '../models/hands.js';
-import { buildHeroBike, buildHeroRider, heroArt, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
+import { buildHeroBike, buildHeroRider, buildShade, heroArt, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
 
 const AXLE = WHEEL.rear[2]; // from the middle of the bike to the ground under its rear wheel
 const HEAD = new THREE.Vector3(...STEM); // a point on the steering axis
@@ -24,7 +24,8 @@ export function buildBike(ctx, { shapes, fall, pictures }) {
     if (!m) continue; const s = m.userData.side; m.userData.ghost = true; if (!live) continue; /* the model has a still picture in its mirrors */ m.material = simple('picture', { map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, fog: false });
     m.geometry = m.geometry.clone(); const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = uv.getX(i) * 2 - 1, y = uv.getY(i) * 2 - 1; uv.setXY(i, 0.5 - x * 0.48, 0.56 + y * 0.42); }
   }
-  root.traverse(o => { if (o.isMesh) { o.castShadow = !mirrors.includes(o) && !/needle/.test(o.name); o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
+  root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
+  for (const o of buildShade(root, rider, shapes)) o.layers.set(ctx.shadowLayer); // two simple shapes throw the shadow of all this
   const back = new THREE.PerspectiveCamera(38, 2, 0.3, 130); back.layers.enable(ctx.dynamicLayer); back.name = 'rear'; const ax = new THREE.Vector3(0, Math.cos(RAKE), Math.sin(RAKE)), q = new THREE.Quaternion(), v = new THREE.Vector3(), low = new THREE.Vector3(); let tick = 0, shown = 0, shownAt = 0, cost = 2, turn = 0, skip = null, mode = 'fp', loose = false, tilt = 0;
   // from the saddle the upper arms run from the elbows to the shoulders beside the eye, so no sleeve ends in the picture
   const reach = ['reach_left', 'reach_right'].map(n => rider.getObjectByName(n)), along = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
@@ -54,9 +55,9 @@ export function buildBike(ctx, { shapes, fall, pictures }) {
     loosen(on) { loose = on; if (on) ctx.scene.add(rider); else { root.add(rider); bones.forEach((b, i) => { b.position.copy(at0[i]); b.quaternion.identity(); }); for (const L of legs) L.down = false; } see(); },
     /** the first moment of a fall, still seen from the saddle: the sleeves run to the shoulders of the eye; null = they lie in the upper arms */
     sleeves(cam) { for (const i of [0, 1]) { if (cam) draw(i, bones[lowers[i]].position, v.set(i ? 0.2 : -0.2, -0.26, 0.1).applyMatrix4(cam.matrixWorld)); else inSuit(i); } },
-    /** what the mirrors show: the road behind. They take turns, each is renewed every sixth frame or so: half the work in one frame */
+    /** what the mirrors show: the road behind. They take turns, each is renewed every sixth frame or so: half the work in one frame. A page that is late (ctx.load) renews them more seldom */
     update(s) {
-      if (!live || loose) return; tick++; if (tick > 4 && (ctx.sunRig.frame % 2 === 1 || tick - shown < (turn ? 2 : 4))) return; if (ctx.lake?.drew && tick - shown < 14) { ctx.rearWaits = true; return; } ctx.rearWaits = false; const t0 = performance.now(); if (t0 - shownAt < 250 && ctx.room && !ctx.room.fits(cost)) return; /* this picture is full: a little later */ shown = tick; shownAt = t0; // the lake's reflection and these never come in one frame
+      if (!live || loose) return; tick++; if (tick > 4 && (ctx.sunRig.frame % 2 === 1 || tick - shown < (turn ? 2 : 4) + 2 * (ctx.load ?? 0))) return; if (ctx.lake?.drew && tick - shown < 14) { ctx.rearWaits = true; return; } ctx.rearWaits = false; const t0 = performance.now(); if (t0 - shownAt < 250 && ctx.room && !ctx.room.fits(cost)) return; /* this picture is full: a little later */ shown = tick; shownAt = t0; // the lake's reflection and these never come in one frame
       const r = ctx.renderer, sh = r.shadowMap.autoUpdate, fx = Math.cos(s.yaw), fz = Math.sin(s.yaw); back.position.set(s.px - fx * 0.2, s.py + 1.32, s.pz - fz * 0.2); back.lookAt(s.px - fx * 20, s.py + 1.1 - Math.sin(s.pitch) * 20, s.pz - fz * 20); back.updateMatrixWorld(); back.setViewOffset(WIDE, TALL, WIDE * (turn ? 0.45 : 0.05), 0, WIDE / 2, TALL); // the right mirror sees the left part of what a wide eye would see
       root.visible = false; const water = ctx.lake?.group.children.length ?? 0; if (!skip || skip.water !== water) { skip = [...ctx.scene.children.filter(c => ['street', 'hills'].includes(c.name)), ...(ctx.scene.getObjectByName('city')?.children ?? []).filter(c => /^people far/.test(c.name)), ...(ctx.lake?.group.children ?? []).filter(c => /^(woods|plants|boats|egrets|stop)/.test(c.name))]; skip.water = water; } /* the lake comes later in the ride */ const seen = skip.map(o => o.visible); for (const o of skip) o.visible = false; ctx.city?.rear?.(true); r.shadowMap.autoUpdate = false; const old = r.getRenderTarget(); r.setRenderTarget(rears[turn]); turn = 1 - turn; r.clear(); r.render(ctx.scene, back); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; root.visible = true; ctx.city?.rear?.(false); skip.forEach((o, i) => { o.visible = seen[i]; }); cost += (performance.now() - t0 - cost) * 0.2;
     },
