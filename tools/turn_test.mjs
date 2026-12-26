@@ -1,12 +1,15 @@
 // Turning by hand on the drawn road, without a browser: the smallest circle, coming round on the own side and riding against
 // the traffic, every opening in the median both ways, and minutes of wild low-speed riding between kerbs and walls.
 //   node tools/turn_test.mjs [--part=circle,keys,near,back,open,wild] [--share=1/4: a quarter of the openings] [--seed=1] [--min=4]
-import * as THREE from 'three';
-import { route, world, around, rider } from './drawn.mjs';
-import { turns } from '../src/core/ground/turns.js';
-import { Hand, through } from '../src/ride/tester.js';
+// Reuse a passed run with the same inputs and options. Add --full to run it again.
+import { check } from './checks/finished.mjs';
+const { log, finish } = check(import.meta.url, ['public/map/terrain.json', 'public/map/terrain.bin', 'public/map/terrain_fine.bin']);
+const THREE = await import('three');
+const { route, world, around, rider } = await import('./drawn.mjs');
+const { turns } = await import('../src/core/ground/turns.js');
+const { Hand, through } = await import('../src/ride/tester.js');
 const arg = Object.fromEntries(process.argv.slice(2).map(a => (a.replace(/^--/, '') + (a.includes('=') ? '' : '=1')).split('='))), parts = (arg.part ?? 'circle,keys,near,back,open,wild').split(','), TICK = 1 / 120, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), bad = [], t0 = performance.now();
-const say = (ok, text) => { console.log(ok ? '  ok ' : 'FAULT', text); if (!ok) bad.push(text); }, a = new THREE.Vector3(), b = new THREE.Vector3();
+const say = (ok, text) => { log(ok ? '  ok ' : 'FAULT', text); if (!ok) bad.push(text); }, a = new THREE.Vector3(), b = new THREE.Vector3();
 /** one step, and what must hold in every step: no jump, no step in height, never through a kerb or a wall, always ground below */
 function step(r, input, note) {
   const x = r.pos.x, y = r.pos.y, z = r.pos.z, h = r.heading; r.update(TICK, input); const d = Math.hypot(r.pos.x - x, r.pos.z - z); if (![r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal].every(Number.isFinite)) return note('not a number'); if (d > Math.max(r.v, 1.5) * TICK * 1.7 + 0.1) note(`jumped ${d.toFixed(2)} m`); if (Math.abs(r.pos.y - y) > 0.03 + d * 0.15) note(`step of ${((r.pos.y - y) * 100).toFixed(1)} cm`); if (Math.abs(wrap(r.heading - h)) > 0.09) note('turned in a jerk');
@@ -47,4 +50,4 @@ if (parts.includes('wild')) {
       step(r, inp, x => { const key = x.replace(/[-\d.]+/g, '#'); if (!found.has(key)) found.set(key, []); found.get(key).push(`${x} at ${where(r)} lat ${r.lat.toFixed(1)} v ${r.v.toFixed(1)}`); }); n++; if (r.crash.fell) { falls++; r.crash.fell = null; } if (i % 600 === 599) { const d = Math.hypot(r.pos.x - px, r.pos.z - pz); dist += d; if (d < 0.05) stuck++; px = r.pos.x; pz = r.pos.z; } } touches += r.crash.count.touch; }
   for (const [k, l] of found) say(false, `${k}: ${l.length} times, ${l.slice(0, 3).join(' | ')}`); say(stuck < min * 0.5, `wild riding: ${(n / 7200).toFixed(1)} min, ${touches} touches, ${falls} hard hits, stood still for 5 s ${stuck} times`);
 }
-console.log(bad.length ? `FAULTS ${bad.length}` : 'no faults', ((performance.now() - t0) / 1000).toFixed(0) + ' s'); process.exitCode = bad.length ? 1 : 0;
+log(bad.length ? `FAULTS ${bad.length}` : 'no faults', ((performance.now() - t0) / 1000).toFixed(0) + ' s'); finish(!bad.length); process.exitCode = bad.length ? 1 : 0;
