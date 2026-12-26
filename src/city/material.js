@@ -2,6 +2,7 @@
 import { forPieces, withPieces } from '../core/pool.js';
 import { oneWay } from '../core/share.js';
 import { BEND } from './people.js';
+import { send } from '../core/sends.js';
 import { simple, pixel } from '../look/simple.js';
 import * as THREE from 'three';
 import { picture, stack, coming } from '../core/pictures.js';
@@ -15,7 +16,7 @@ export const ACROSS = 6; // pictures in one row of a sheet
 const cut = (name, size, srgb, renderer) => stack(size, renderer, srgb, Math.min(4, renderer.capabilities.getMaxAnisotropy()), [name], ACROSS);
 
 /** the sheet of painted boards */
-async function flat(name, renderer) { const t = new THREE.Texture(await picture(name)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; renderer.initTexture(t); return t; }
+async function flat(name, renderer) { const t = new THREE.Texture(await picture(name)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; await send(renderer, () => renderer.initTexture(t)); return t; }
 /** the three colours of every sign: ground, writing, second colour */
 function inks(rects) {
   const w = 2048, d = new Uint8Array(w * 3 * 4).fill(255); rects.forEach((r, i) => { for (let k = 0; k < 3; k++) { const c = parseInt(r[4 + k].slice(1), 16), o = (k * w + i) * 4; d[o] = c >> 16; d[o + 1] = c >> 8 & 255; d[o + 2] = c & 255; } });
@@ -114,7 +115,7 @@ export async function cityMaterial(ctx) {
   // Material.clone JSON-encodes enumerable userData, including texture
   // pixels. Trees, people and birds explicitly share this object instead.
   Object.defineProperty(m.userData, 'uniforms', { value: u, writable: true }); Object.defineProperty(m.userData, 'sheets', { value: sheets });
-  m.tiny = 'SKY GLASS'; const leaf = leafMaterial(m); Object.defineProperty(m.userData, 'leaf', { value: leaf }); ctx.shaders?.soon(m); ctx.shaders?.soon(leaf, 'many'); await Promise.all([sheet, ...maps.map(u => u.ready)]); return m; // the shader is made while the pictures come
+  m.tiny = 'SKY GLASS'; const leaf = leafMaterial(m); Object.defineProperty(m.userData, 'leaf', { value: leaf }); ctx.shaders?.soon(m); ctx.shaders?.soon(leaf, 'many'); m.userData.pictures = Promise.all(maps.map(u => u.ready)); m.userData.pictures.catch(() => {}); await sheet; return m; // the shader is made while the pictures come. The start waits for them right before it draws: the streets do not need them
 }
 
 const SWAY = `if ( key.w > 0.5 ) { vec3 wp = ( modelMatrix * vec4( position, 1.0 ) ).xyz;

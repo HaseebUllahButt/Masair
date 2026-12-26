@@ -18,7 +18,7 @@ uniform int _gl_DrawID;
 #endif
 `;
 /** plain things, pieces of a page (pool.js) and many at once: one vertex shader for all three. more: vehicles and things with bones too */
-export function oneWay(p, more) { if (more) p.skinning = p.batching = p.batchingColor = false; else if (p.skinning || p.batching) return; p.instancing = p.instancingColor = false; p.all = true; }
+export function oneWay(p, more) { if (more) p.skinning = p.batching = p.batchingColor = false; else if (p.skinning || p.batching) return; p.instancing = p.instancingColor = false; p.vertexNormals = p.all = true; }
 
 // Shadows: only the shape counts. A picture matters only where it cuts holes
 MeshDepthMaterial.prototype.tune = function (p) {

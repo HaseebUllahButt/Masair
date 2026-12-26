@@ -66,6 +66,7 @@ async function start() {
   ctx.loadMap('stops').catch(() => {});
   const groundJob = createGround(ctx);
   const hills = EXTRAS['./look/hills.js']().then(m => m.createHills(ctx)).catch(e => { window.rideLoad.fail(); console.error('hills',e); });
+  await modules[1]; await rest(5); // the first big shaders go to the card now: it would have nothing to do while the page works on the road
   const lines = await ctx.loadMap('route'), route = buildRoute(lines); ctx.route = route; shareRoad(lines); ctx.desk = desk;
   const town = q.has('notown') ? null : await createTown(ctx, route).catch(e => { console.error('town', e); return null; }); ctx.town = town;
   progress(20);
@@ -257,7 +258,7 @@ async function start() {
   if (ctx.startReach) city?.goOn(ride.pos);
   progress(90);
   if (!test) await picture();
-  await Promise.all([ctx.sky.begun, ground.whole]); // the pictures of the road too
+  await Promise.all([ctx.sky.begun, ground.whole, ctx.materials.city?.userData.pictures]); // the pictures of the road and the houses too
   const shaders = ctx.shaders.done(test, bike.root), left = ctx.shaders.left, count = setInterval(() => progress(90 + Math.round(40 * (1 - ctx.shaders.left / Math.max(left, ctx.shaders.left, 1))) / 10, 'Last touches'), 100);
   // what the first picture would have to do besides, while the last shaders are made
   if (!test) { if (ride.crash && !ride.crash.rig) { await turn(); ride.crash.attach(rig); } await sendShapes(renderer, scene, camera); }

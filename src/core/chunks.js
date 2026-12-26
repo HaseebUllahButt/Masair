@@ -9,7 +9,7 @@ import { groundMaterials, groundMesh } from '../look/ground.js';
 
 export async function createGround(ctx) {
   const worker = startWorker(() => new Worker(new URL('./ground/worker.js', import.meta.url), { type: 'module' }), shareMaps); // it begins at once and does not wait for the page
-  const index = await ctx.loadMap('index'), mats = await groundMaterials(ctx), S = index.chunkSize ?? 256, ids = groundIds(index,(await ctx.loadMap('route')).lines);
+  const [mats, index] = await Promise.all([groundMaterials(ctx), ctx.loadMap('index')]), S = index.chunkSize ?? 256, ids = groundIds(index,(await ctx.loadMap('route')).lines);
   const live = new Map(), queue = [], group = new THREE.Group(); group.name = 'ground'; ctx.scene.add(group); still(group);
   const listeners = { add: [], drop: [] }, feed = stream(ctx); let busy = 0, pending = null;
   worker.onmessage = ({ data }) => {
