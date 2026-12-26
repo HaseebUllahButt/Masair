@@ -18,10 +18,11 @@ vec3 paintedSky( vec2 at, float grain ) { vec3 k = vec3( 0.0 ); if ( night < 1.0
 export const PACK = /* glsl */`const float V0 = -0.035; float elev( float v ) { return V0 + ( 1.5707963 - V0 ) * pow( v, 1.6 ); } float vOf( float e ) { return pow( clamp( ( e - V0 ) / ( 1.5707963 - V0 ), 0.0, 1.0 ), 0.625 ); }`;
 
 export function createSky(renderer, scene, quality, time, first) {
-  const from = quality.level >= 2 ? 'core/sky_' : 'low/sky_', gl = renderer.getContext(), skies = { golden: { t: null, job: null, done: false }, night: { t: null, job: null, done: false } }, rooms = {}, pm = new THREE.PMREMGenerator(renderer);
+  const from = quality.level >= 2 ? 'core/sky_' : 'low/sky_', gl = renderer.getContext(), skies = { golden: { t: null, job: null, done: false }, night: { t: null, job: null, done: false } }, rooms = {};
   // The place of a light on the card, still empty. The start gives it to the scene at once: which kind of light it is belongs to the name of
   // every shader, so all of them can be made while the pictures are still on their way
-  const room = id => { if (!rooms[id]) { pm._setSize(256); rooms[id] = pm._allocateTarget(); } return rooms[id]; };
+  /** room for the light on the card: the same as three.js makes for its own reflections, six sizes from 256 down to 8 */
+  const room = id => { if (!rooms[id]) { const { texture: t } = rooms[id] = new THREE.WebGLCubeRenderTarget(256, { minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: false, type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false }); for (let s = 0; s < 6; s++) t.mipmaps.push({ width: 256 >> s, height: 256 >> s }); t.name = 'PMREM'; t.isPMREMTexture = true; } return rooms[id]; };
   const plain = (kind, tex) => { const { state } = renderer; state.activeTexture(gl.TEXTURE0); state.bindTexture(kind, renderer.properties.get(tex).__webglTexture); for (const [k, v] of [[gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_ALIGNMENT, 4], [gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE]]) state.pixelStorei(k, v); };
   /** the painting. During a ride it goes to the card in strips, so that no picture has to wait */
   async function wide(id) {

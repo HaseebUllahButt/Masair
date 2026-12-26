@@ -123,14 +123,14 @@ export class Flat {
   }
   /** see-through things, the farthest first, as three.js does it */
   glass(camera) {
-    this.look(camera); const { clear, row, shown } = this, mask = camera.layers.mask, m = M.elements; row.length = 0; for (let i = 0; i < clear.length; i++) { const e = clear[i], o = e.o; if (!e.known || !o.visible || e.up >= 0 && !shown[e.up] || !(o.layers.mask & mask) || !e.m.visible || e.many && !o.count && !e.before || !this.inside(e)) continue;
+    this.look(camera); const { clear, row, shown } = this, mask = camera.layers.mask, m = M.elements; row.length = 0; for (let i = 0; i < clear.length; i++) { const e = clear[i], o = e.o; if (!e.known || !o.visible || o.unseen || e.up >= 0 && !shown[e.up] || !(o.layers.mask & mask) || !e.m.visible || e.many && !o.count && !e.before || !this.inside(e)) continue;
       if (e.many || e.batch) { if (o.boundingSphere === null) o.computeBoundingSphere(); } else if (e.g.boundingSphere === null) e.g.computeBoundingSphere(); const c = (o.boundingSphere ?? e.g.boundingSphere).center, w = o.matrixWorld.elements, x = w[0] * c.x + w[4] * c.y + w[8] * c.z + w[12], y = w[1] * c.x + w[5] * c.y + w[9] * c.z + w[13], z = w[2] * c.x + w[6] * c.y + w[10] * c.z + w[14]; e.z = (m[2] * x + m[6] * y + m[10] * z + m[14]) / (m[3] * x + m[7] * y + m[11] * z + m[15]); row.push(e); }
     row.sort((a, b) => a.o.renderOrder - b.o.renderOrder || b.z - a.z || a.o.id - b.o.id); this.pass(row, camera);
   }
   pass(list, camera) {
     const { r, scene, shown, lane } = this, mask = camera.layers.mask, v = camera.matrixWorldInverse.elements; this.look(camera); lane.begin(camera, N); this.pc = camera; this.ps = scene;
     for (let i = 0; i < list.length; i++) {
-      const e = list[i], o = e.o; if (!e.known || !o.visible || e.up >= 0 && !shown[e.up] || !(o.layers.mask & mask) || !e.m.visible || e.many && !o.count && !e.before || !this.inside(e)) continue;
+      const e = list[i], o = e.o; if (!e.known || !o.visible || o.unseen || e.up >= 0 && !shown[e.up] || !(o.layers.mask & mask) || !e.m.visible || e.many && !o.count && !e.before || !this.inside(e)) continue;
       if (this.leave !== null && this.leave(e, camera)) continue; if (e.own && !this.several(e, camera, camera.name)) continue; if (e.before) o.onBeforeRender(r, scene, camera, e.g, e.m, null); if (e.h !== null) this.pile(e, e.m, o.receiveShadow, v); else { if (this.piles.length) this.pour(); lane.draw(e, e.eye, o, e.m, camera, scene, this.moved(o), this.seen === shapes); } if (e.after) o.onAfterRender(r, scene, camera, e.g, e.m, null);
     }
     this.pour();
