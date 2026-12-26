@@ -2,7 +2,7 @@
 // Counted by eye in the street films of 2025 (docs/TOWN.md): Banni and Circular Road show 8 to 14 moving vehicles in one view, most of them bikes.
 const CALM = { cars: 52, folk: 0 };
 const BUSY = {
-  'Sarafa Bazar': { cars: 62, folk: 95 }, 'New Sarafa Bazar': { cars: 40, folk: 90 }, 'Urdu Bazar': { cars: 55, folk: 80 }, 'Landa Bazaar': { cars: 45, folk: 100 }, 'Bazaar Kalan': { cars: 45, folk: 90 }, 'Sootar Gali': { cars: 35, folk: 80 }, 'Tal Wali Gali': { cars: 30, folk: 70 },
-  'Circular Road': { cars: 105, folk: 45 }, 'Kohati Bazaar': { cars: 105, folk: 55 }, 'Saidpur Road': { cars: 95, folk: 40 }, 'Jamia Masjid Road': { cars: 90, folk: 45 }, 'Kartarpura Road': { cars: 80, folk: 50 }, 'Commercial Market Road': { cars: 95, folk: 50 },
+  'Sarafa Bazar': { cars: 62, folk: 150 }, 'New Sarafa Bazar': { cars: 40, folk: 145 }, 'Urdu Bazar': { cars: 55, folk: 130 }, 'Landa Bazaar': { cars: 45, folk: 160 }, 'Bazaar Kalan': { cars: 45, folk: 145 }, 'Sootar Gali': { cars: 35, folk: 130 }, 'Tal Wali Gali': { cars: 30, folk: 110 },
+  'Circular Road': { cars: 105, folk: 70 }, 'Kohati Bazaar': { cars: 105, folk: 90 }, 'Saidpur Road': { cars: 95, folk: 65 }, 'Jamia Masjid Road': { cars: 90, folk: 70 }, 'Kartarpura Road': { cars: 80, folk: 80 }, 'Commercial Market Road': { cars: 95, folk: 80 },
 };
 export const busy = S => BUSY[S.name] ?? CALM;
