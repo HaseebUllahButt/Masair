@@ -99,6 +99,17 @@ def mouth(city, key):
     raise ValueError(f'No opening for {key} on {name}')
 
 
+def ridden(line):
+    # The game rounds every bend (Path in src/core/route.js): one point per metre, then a soft mean over 2.2 m.
+    # The asphalt must also lie under that rounder line, or a kerb stands inside the lane.
+    n = max(2, math.ceil(line.length)+1)
+    pts = np.array([line.interpolate(d).coords[0] for d in np.linspace(0,line.length,n)])
+    r = math.ceil(2.2*2.6)
+    k = np.exp(-np.arange(-r,r+1)**2/(2*2.2**2))
+    ends = np.vstack([np.repeat(pts[:1],r,0),pts,np.repeat(pts[-1:],r,0)])
+    return LineString(np.column_stack([np.convolve(ends[:,c],k/k.sum(),'valid') for c in (0,1)]))
+
+
 def sample(line):
     # Preserve each bend. Do not leave tiny fragments at the ends of spans.
     pts = [line.coords[0]]
@@ -329,8 +340,9 @@ def build(city):
             attrs[0] = w = max(1.8,room)
             source = 'gap'
         line = line.simplify(.025)
-        surface = line.buffer(w/2, quad_segs=6)
-        outer = line.buffer(w/2+walk, quad_segs=6)
+        soft = ridden(line).simplify(.025)
+        surface = line.buffer(w/2, quad_segs=6).union(soft.buffer(w/2, quad_segs=6))
+        outer = line.buffer(w/2+walk, quad_segs=6).union(soft.buffer(w/2+walk, quad_segs=6))
         for p, q in [(pts[0],pts[1]),(pts[-1],pts[-2])]:
             if p in joins:
                 # Carry the angled opening up to the kerb at both corners.
