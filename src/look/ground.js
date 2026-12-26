@@ -295,7 +295,8 @@ export async function groundMaterials(ctx) {
         if (vType > 7.25) {
           tar = repairedTar(tar,w0.rgb,w1.rgb,24.*a.r,sand);
           if (vType > 7.6) {
-            float stripe = band(hw-abs(lat),.32,.055,aa.x)*(.57-.43*w0.g);
+            float left = smoothstep(.29,.63,w0.b+.25*wavy-.43*w0.g-.31*w1.r);
+            float stripe = band(hw-abs(lat),.32,.048,aa.x)*left*.69;
             if (stripe > paint) pc = vec3(.79,.51,.13);
             paint = max(paint,stripe);
           }
@@ -321,6 +322,11 @@ export async function groundMaterials(ctx) {
           }
           tar = mix(tar,slab,max(stone,banni));
           rough = mix(rough,.89,max(stone,banni));
+        }
+        // Only expansion streets carry a dirt amount in the first channel.
+        if (vType > 4.99 && vInfo.x < .9 && hw-abs(lat) < 2.) {
+          vec2 p = vec2(hw-abs(lat),along+sign(lat)*67.37);
+          tar = gutter(tar,p,max(.003,.55*max(dl.x,dl.y)),1.-vInfo.x,24.*a.r,w0.b+wavy*.42,w1.b,rough);
         }
         if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
           tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y))),vType > 7.25 ? 1. : max(stone,banni));

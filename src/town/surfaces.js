@@ -1,0 +1,23 @@
+// OSM ways in tools/map/town/raja.py. The same way can have many edges.
+// Keep the walk and the concrete square on their own mapped outlines.
+const bazaar = new Set([
+  23130966,1020614430,23013731,14181413,318321583,236165577,236165578,236165580,14184756,
+  23013695,23526315,23013722,23493944,23615369,236165575,263937064,625708805,625708806,
+  833369430,833429412,833429402,833369431,833369433,
+  230824100,230824103,230824098,230824101,1385915866,230824102,318321577,22703444,22703664,22733364,836294937
+]);
+const saddar = new Set([
+  23013702,23013697,23013698,230805725,1119690772,230805723,773659568,264416235,
+  23013694,23526688,23628119,23628133,23628137,10316403,
+  203048384,203058397,203048381,230805727,203058395,203058393,688983175,
+  10316238,230172022,230172024,230172025,23526839,11019979,10316231,1445828280,
+  23013611,836294936,836294935,10316241,264416970,23130990
+]);
+
+const market = { dirt: 1, paint: false }, liaqat = { dirt: .83, paint: true, stripe: true };
+const shops = { dirt: .54, paint: false }, kashmir = { dirt: .43, paint: true };
+export function approach(street) {
+  const id = street.edges[0][15];
+  if (bazaar.has(id)) return street.name === 'Liaqat Road' || street.name === 'Liaquat Road' ? liaqat : market;
+  if (saddar.has(id)) return street.cls === 'secondary' ? kashmir : shops;
+}
