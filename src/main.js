@@ -10,7 +10,7 @@ import { still } from './core/still.js';
 import { Flat } from './core/flat.js';
 import { ownDepth } from './core/kinds.js';
 import { material, signsFrom } from './models/kit.js';
-import { Load, Pace, Gauge, isPhone, pulse } from './core/quality.js';
+import { Load, Pace, Gauge, dots, isPhone, pulse } from './core/quality.js';
 import { loadCity, loadModels, loadMetro } from './core/optional.js';
 import { Post, Direct } from './look/post.js';
 import { direct } from './look/film.js';
@@ -45,8 +45,7 @@ async function start() {
   for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure
   // The size of the picture: the best sharpness that this screen and this computer allow, and how much of it the last ride kept
   const sharp = quality => test && !q.has('auto') && !q.has('bench') ? 1 : Math.max(+(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9), test ? 0 : quality.minScale);
-  const wide = quality => { const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, phoneLike ? 3 : 2); return { w, h, dpr, k: Math.min(1, Math.sqrt(quality.maxPixels / (w * h * dpr * dpr))) * dpr }; };
-  let post = null; const size = (renderer, quality) => { const { w, h, dpr, k } = wide(quality); if (direct.on) { post = new Direct(renderer, quality); post.scale = post.want = sharp(quality); post.resize(w * k, h * k); } else { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); } };
+  let post = null; const size = (renderer, quality) => { const { w, h, dpr, k } = dots(quality); if (direct.on) { post = new Direct(renderer, quality); post.scale = post.want = sharp(quality); post.resize(w * k, h * k); } else { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); } };
   const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas, true, size), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
   // Count completed work, including the scene and shader stages after download.
   const progress = (n, stage) => { if (stage == null) mark(n); window.rideLoad.show(n, stage); };
@@ -76,7 +75,7 @@ async function start() {
   rhythm.then(ms => pace.rhythm(ms)); if (!test) { pace.recall(+localStorage.getItem('pindi-beat')); pace.told = n => localStorage.setItem('pindi-beat', n); } // the beat of the last ride: this one starts evenly
   pace.scale = sharp(quality); post.setScale(pace.scale);
   const fit = () => {
-    const { w, h, dpr, k } = wide(quality); if (!direct.on) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); } camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;
+    const { w, h, dpr, k } = dots(quality); if (!direct.on) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); } camera.aspect = w / h; post.resize(w * k, h * k); post.fitScale = k;
   };
   addEventListener('resize', fit); fit(); document.addEventListener('visibilitychange', () => post.sleep(document.hidden)); // the big pictures are not kept while nobody looks
 

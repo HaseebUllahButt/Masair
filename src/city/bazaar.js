@@ -9,7 +9,7 @@ function cloth(F, P, c, sway = 0, s = 2) { const n = P.length - 1, k = P[0].leng
 const heap = (F, u, v, d, r, h, mt, n = 7) => { F.tube(u, d, v, v + h * .6, r, r * .72, n, mt, false, .8, 1); F.tube(u, d, v + h * .6, v + h, r * .72, r * .2, n, mt, true, 1, 1); };
 
 export function umbrella(F, R, lo) {
-  const a = R.of([0x2f7a5a, 0x2f7a5a, 0xc23a30, 0xc23a30, 0x2f5f96, 0xd9a02e]), b = 0xeee6d4, n = lo ? 6 : 10, r = 1.15, tip = [0, 2.75, 0], rim = i => [Math.cos(i / n * 6.2832) * r, 2.18, Math.sin(i / n * 6.2832) * r];
+  const a = R.of([0x2f7a5a, 0x2f7a5a, 0xc23a30, 0xc23a30, 0x2f5f96, 0xd9a02e]), b = 0xeee6d4, n = lo ? 6 : 10, r = 1.03, tip = [0, 3.46, 0], rim = i => [Math.cos(i / n * 6.2832) * r, 3.09, Math.sin(i / n * 6.2832) * r];
   for (let i = 0; i < n; i++) { const p = rim(i), q = rim(i + 1), c = i & 1 ? b : a; F.m.face([F.at(...q), F.at(...p), F.at(...tip)], [[0, 1], [1, 1], [.5, 0]], c, 1, L.CLOTH, 0, 0, 8); if (lo) continue; F.m.face([F.at(...p), F.at(...q), F.at(...tip)], [[0, 1], [1, 1], [.5, 0]], c, .6, L.CLOTH, 0, atNight(.12), 8); const lp = [p[0], p[1] - .16, p[2]], lq = [q[0], q[1] - .16, q[2]]; F.m.face([F.at(...lq), F.at(...lp), F.at(...p), F.at(...q)].reverse(), [[0, 0], [1, 0], [1, .1], [0, .1]], c, .9, L.CLOTH, 0, 0, 8); F.m.face([F.at(...lq), F.at(...lp), F.at(...p), F.at(...q)], [[0, 0], [1, 0], [1, .1], [0, .1]], c, .6, L.CLOTH, 0, 0, 8); }
   F.bar([0, 0, 0], tip, .025, M(0xb9bcbe)); if (lo) { F.box(-.9, .9, 0, .8, -.4, .3, W(0x9a7a54), 'u'); return; }
   F.box(-.95, .95, .62, .68, -.45, .3, W(0x9a7a54), '', 1, .8); F.box(-.95, .95, .1, .62, .27, .3, C(R.of(BRIGHT)), 'btu', .85, .55); for (const u of [-.88, .88]) F.box(u - .03, u + .03, 0, .62, -.42, -.36, W(0x6a4630), 'tb');
@@ -38,8 +38,8 @@ export function chairs(F, R) { const c = M(R.of([0xb8322a, 0xb8322a, 0x2f5f96, 0
 export function bundle(F, R, lo) { const K = [0xe9e6de, 0xe9e6de, 0x2f5fa0, 0xc9b890, 0x6a8a5a]; for (const [u, d, v] of lo ? [[0, 0, 0]] : [[-.28, .06, 0], [.28, -.04, 0], [0, 0, .42]]) if (v === 0 || R.is(.7)) { const r = lo ? .42 : .27, c = C(R.of(K)); F.tube(u, d, v, v + .12, r * .82, r, 8, c, false, .6, .9); F.tube(u, d, v + .12, v + .36, r, r * .86, 8, c, false, .9, 1); F.tube(u, d, v + .36, v + .5, r * .86, .05, 8, c, true); if (!lo) F.tube(u, d, v + .5, v + .58, .05, .09, 6, c, true); } }
 /** cardboard boxes in a pile that is not quite straight */
 export function cartons(F, R, lo) { const h = R.of([2, 3, 4]); for (let k = 0; k < h; k++) for (const u of lo ? [-.25] : [-.52, .01]) { if (k === h - 1 && u > 0 && !lo) continue; const o = R.in(-.02, .02), v = k * .36; F.box(u + o, u + (lo ? .8 : .5) + o, v, v + .355, -.3 + o, .3 + o, m(L.PLASTER, R.of([0xb8925e, 0xa8834f, 0xc4a070, 0xd9d2c4])), 'b', 1, .85); if (!lo) F.box(u + .2 + o, u + .28 + o, v, v + .357, -.301 + o, .302 + o, M(0xd9c090), 'b'); } }
-/** steel pots, one on the other, taller than a man */
-export function pots(F, R) { let v = 0, r = .32; for (let i = 0; v < 1.75; i++) { const h = r * .62; F.tube(0, 0, v, v + h, r * .8, r, 12, M(i % 4 === 3 ? 0xb8894a : 0xc9ccce), false, .7, 1); F.tube(0, 0, v + h, v + h + .02, r, r * .96, 12, M(0xe2e4e6), true); v += h + .02; r = Math.max(.17, r - .02); } }
+/** steel pots, one on the other, up to the hip or the chest */
+export function pots(F, R) { const top = R.in(.55, 1.25); let v = 0, r = .3; for (let i = 0; v < top; i++) { const h = r * .5; F.tube(0, 0, v, v + h, r * .82, r, 16, M(i % 4 === 3 ? 0x9a6a38 : 0x8f9397), false, .55, 1); F.tube(0, 0, v + h, v + h + .02, r * 1.05, r, 16, M(0xb9bcbf), true); v += h + .02; r = Math.max(.17, r - .014); } }
 export function cone(F) { const c = M(0xe0582a); F.box(-.19, .19, 0, .04, -.19, .19, c, 'b', .9); F.tube(0, 0, .04, .3, .13, .09, 8, c, false); F.tube(0, 0, .3, .45, .09, .065, 8, M(0xf2efe6, 20), false); F.tube(0, 0, .45, .72, .065, .025, 8, c, true); }
 /** a table with a heap of clothes, rows of shoes, or books */
 export function stand(F, R, lo, kind = 0) {
@@ -57,5 +57,7 @@ export function shade(F, R, lo, w, d) {
 /** cloth from house to house over the lane. s: half its length along the lane, half: half the way across */
 export function tarp(F, R, lo, s, half) {
   const c = R.of(SHEET), nu = lo ? 2 : 5, nd = lo ? 2 : 6, G = [], lean = R.in(-.12, .12); for (let i = 0; i <= nu; i++) { G.push([]); for (let j = 0; j <= nd; j++) { const a = i / nu, k = j / nd; G[i].push([(-s + 2 * s * a) * (1 - .12 * Math.sin(Math.PI * k)), .6 + lean * (k * 2 - 1) - .42 * Math.sin(Math.PI * k) + .1 * Math.cos(a * 6.28), (-1 + 2 * k) * (half - .35)]); } }
-  cloth(F, G, c, 5, s); if (lo) return; for (const i of [0, nu >> 1, nu]) for (const [j, e] of [[0, -1], [nd, 1]]) { const p = G[i][j]; F.bar(p, [p[0], .68 + lean * e, e * half], .008, M(0xc9c0a8)); }
+  cloth(F, G, c, 5, s); if (lo) return; for (const [i, j] of [[1, 2], [3, 4], [2, 3]]) { const p = G[i][j]; F.bar(p, [p[0], p[1] - .22, p[2]], .006, M(DARK)); F.tube(p[0], p[2], p[1] - .3, p[1] - .22, .04, .03, 6, M(0xfff0d0, atNight(1)), true); } for (const i of [0, nu >> 1, nu]) for (const [j, e] of [[0, -1], [nd, 1]]) { const p = G[i][j]; F.bar(p, [p[0], .68 + lean * e, e * half], .008, M(0xc9c0a8)); }
 }
+/** what a porter carries on his head: a bundle or a flat basket */
+export function load(F, R) { if (R.is(.5)) { const c = C(R.of([0xe6ded0, 0xd9cdb4, 0x4f7396, 0xb03a34])); F.tube(0, 0, 0, .16, .2, .27, 8, c, false, .7, .95); F.tube(0, 0, .16, .34, .27, .06, 8, c, true); } else { F.tube(0, 0, 0, .1, .2, .3, 10, W(0xa88a5c), true, .7, 1); for (let i = 0; i < 5; i++) heap(F, Math.cos(i * 1.257) * .15, .1, Math.sin(i * 1.257) * .15, .09, .11, m(L.PLASTER, R.of([0xd98a2a, 0xb8402a, 0x7aa04a])), 6); } }

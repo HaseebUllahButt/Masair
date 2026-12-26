@@ -13,7 +13,7 @@ try {
     const page = await browser.newPage({viewport:{width:844,height:390},hasTouch:early,isMobile:early})
     const pictures = [], errors = []
     page.on('pageerror',e=>errors.push(e.message))
-    page.on('request',r=>{if (r.url().includes('/still/')) pictures.push(new URL(r.url()).pathname)})
+    page.on('request',r=>{if (/\/still\/\w+\.webp/.test(r.url())) pictures.push(new URL(r.url()).pathname)})
     await page.addInitScript(()=>{
       window.sounds = []
       window.AudioContext = class extends AudioContext {

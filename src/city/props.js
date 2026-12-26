@@ -11,6 +11,11 @@ export function laundry(F, u0, u1, v, d, R) { F.bar([u0, v, d], [u1, v, d], .008
 /** bundles of black wire looped along a front */
 export function cableSwag(F, u0, u1, v, d, R, n = 3) { for (let k = 0; k < n; k++) { const s = R.in(.08, .5), y = v - k * .09, q = Math.max(3, Math.round((u1 - u0) / 1.6)); let a = [u0, y, d + .03 * k]; for (let i = 1; i <= q; i++) { const t = i / q, b = [u0 + (u1 - u0) * t, y - s * Math.abs(Math.sin(t * Math.PI * R.of([1, 2]))), d + .03 * k]; F.bar(a, b, R.in(.012, .028), C(0x1d1c1f)); a = b; } } }
 
+/** what hangs on a pole in the old town: junction boxes and rolls of spare wire */
+export function tangle(F, R) { const k = C(0x1a191c); for (let i = 0, n = R.of([1, 2, 3]); i < n; i++) { const v = 3.3 + i * .85 + R.in(0, .3), r = R.in(.17, .27), a = R() * 6.28, G = F.sub(0, v, 0, a); for (const e of [0, .04]) { let p = null; for (let j = 0; j <= 9; j++) { const t = j / 9 * 6.283, q = [Math.cos(t) * r, Math.sin(t) * r * 1.15, .2 + e]; if (p) G.bar(p, q, .022, k); p = q; } } } if (R.is(.7)) { const v = R.in(2.5, 3.1), G = F.sub(0, v, 0, R() * 6.28), c = M(R.of([0x8f9a94, 0xb9b8b0, 0x6a7078])); G.box(-.14, .14, -.2, .2, .1, .27, c, ''); G.bar([0, .2, .18], [.05, 1.3, .14], .014, k); G.bar([-.08, .2, .18], [-.1, 1.0, .14], .014, k); } }
+/** an air cooler of sheet steel in a window, water stains under it */
+export function cooler2(F, u, v, d, R) { const c = M(R.of([0xb9b8b0, 0x6f93a8, 0xd6cfba, 0x8fa08a])); F.box(u, u + .72, v, v + .74, .02, d, c, '', .95); F.box(u + .07, u + .65, v + .1, v + .62, d, d + .012, m(L.SHUTTER, 0x7a766c), 'b', .8); for (const x of [u + .04, u + .66]) F.bar([x, v - .32, .02], [x, v, d - .04], .018, M(0x5a4a40)); }
+
 /** electricity meters on a board, with a coil of spare wire */
 export function meters(F, u, v, d, R) { const n = R.of([2, 3, 4]), a = Math.max(.02, d - .1), k = C(0x1d1c1f); F.box(u - n * .11, u + n * .11, v - .2, v + .2, Math.max(0, a - .03), a, W(0x6a5a48), 'b'); for (let i = 0; i < n; i++) { const x = u - n * .11 + .11 + i * .22; F.box(x - .075, x + .075, v - .1, v + .13, a, d, M(R.of([0xb9b8b0, 0x8f9a94, 0xd6d2c6])), 'b'); F.box(x - .045, x + .045, v + .01, v + .09, d, d + .006, M(0x2a2c30), 'b'); F.bar([x, v + .13, a + .02], [x + R.in(-.1, .1), v + .62, a + .02], .012, k); } if (R.is(.6)) { const x = u + n * .11 + .22; let p = [x + .15, v, d]; for (let i = 1; i <= 8; i++) { const q = [x + Math.cos(i * .785) * .15, v + Math.sin(i * .785) * .17, d]; F.bar(p, q, .026, k); p = q; } } }
 
@@ -88,8 +93,8 @@ function pod(F, S, mt, n = 8) {
 function guard(F, r, a0, a1, w, mt, n = 5) { for (let i = 0; i < n; i++) { const p = (k, d) => { const a = a0 + (a1 - a0) * k / n; return F.at(Math.cos(a) * r, Math.sin(a) * r, d); }, q = [p(i, w), p(i, -w), p(i + 1, -w), p(i + 1, w)], t = q.map(() => [0, 0]); F.m.face(q, t, mt.c, 1, mt.l); F.m.face(q.slice().reverse(), t, mt.c, .5, mt.l); } }
 /** A parked 70 cc motorbike on its side stand, 1.9 m long, front wheel towards +u. */
 export function bike(F0, u, d, turn, R) {
-  const F = F0.sub(u, 0, d, turn), c = M(R.of([0xb3202a, 0xb3202a, 0x1c1c20, 0x1e4f86])), k = M(0x232225), ch = M(0xc4c7c9), al = M(0x8f9294), lamp = M(0xf4f0e0); wheel(F.sub(-.6, .3, -.04), .3, .08); wheel(F.sub(.62, .3, -.04), .3, .08);
-  guard(F.sub(.62, .3, 0), .345, .15, 2.35, .055, c); guard(F.sub(-.6, .3, 0), .35, .55, 3.0, .06, c); // mudguards follow the wheels
+  const F = F0.sub(u, 0, d, turn), c = M(R.of([0xb3202a, 0xb3202a, 0xa31c25, 0x1c1c20, 0x1c1c20, 0x1e4f86])), k = M(0x232225), ch = M(0xc4c7c9), al = M(0x8f9294), lamp = M(0xf4f0e0); wheel(F.sub(-.6, .3, -.04), .3, .08, false, 18); wheel(F.sub(.62, .3, -.04), .3, .08, false, 18);
+  guard(F.sub(.62, .3, 0), .345, .15, 2.35, .055, c, 8); guard(F.sub(-.6, .3, 0), .35, .55, 3.0, .06, c, 8); // mudguards follow the wheels
   F.m.fine(() => { for (const e of [-.075, .075]) { F.bar([.62, .3, e], [.42, .92, e * .8], .02, ch); F.bar([-.6, .3, e * 1.25], [-.42, .7, e * 1.5], .024, ch); F.bar([-.6, .3, e], [-.05, .34, e], .02, k); } }); // fork, springs, swing arm
   F.m.fine(() => { F.bar([.4, .82, 0], [-.35, .66, 0], .03, k); F.bar([.4, .8, 0], [.16, .34, 0], .028, k); F.bar([-.08, .66, 0], [-.05, .3, 0], .028, k); });
   pod(F, [[-.12, .33, .02, .03], [-.1, .33, .09, .11], [.06, .33, .1, .12], [.12, .34, .02, .03]], al); F.m.fine(() => { for (let i = 0; i < 4; i++) F.box(.1 + i * .035, .118 + i * .035, .3 + i * .012, .46 + i * .012, -.075, .075, al, '', .8); }); // crank case, then the finned cylinder
@@ -135,7 +140,7 @@ export function bush(F, R, lo) {
 }
 /** a parked bike inside a long row: the same shape and colours as bike() with a quarter of its parts */
 export function bikePlain(F0, turn, R) {
-  const F = F0.sub(0, 0, 0, turn), c = M(R.of([0xb3202a, 0xb3202a, 0x1c1c20, 0x1e4f86])), k = M(0x232225), ch = M(0xb4b7b9), n = 10;
+  const F = F0.sub(0, 0, 0, turn), c = M(R.of([0xb3202a, 0xb3202a, 0xa31c25, 0x1c1c20, 0x1c1c20, 0x1e4f86])), k = M(0x232225), ch = M(0xb4b7b9), n = 14;
   for (const u of [-.6, .62]) { const ring = (r, d) => Array.from({ length: n }, (_, i) => F.at(u + Math.cos(i / n * 6.283) * r, .3 + Math.sin(i / n * 6.283) * r, d)), o = ring(.3, .04), i_ = ring(.3, -.04), t = Array(n).fill([0, 0]); for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.m.face([i_[i], i_[j], o[j], o[i]], [[0, 0], [0, 0], [0, 0], [0, 0]], k.c, .9, L.METAL); } for (const [r, e, col] of [[.3, .04, k.c], [.235, .044, 0xa4a7a9], [.215, .046, 0x3c3e40]]) { F.m.face(ring(r, e), t, col, .95, L.METAL); F.m.face(ring(r, -e).reverse(), t, col, .95, L.METAL); } }
   pod(F, [[-.1, .78, .03, .05], [.06, .8, .1, .12], [.28, .82, .09, .115], [.36, .83, .03, .05]], c, 6); pod(F, [[-.74, .8, .02, .08], [-.6, .79, .05, .12], [-.12, .77, .04, .1], [-.06, .77, .01, .04]], k, 5);
   F.box(-.14, .12, .22, .36, -.09, .09, M(0x77797a), ''); F.box(.0, .15, .36, .52, -.06, .06, M(0x55585a), ''); F.box(-.38, -.16, .52, .68, -.1, .1, c, 'tu'); F.m.fine(() => { F.bar([.38, .78, 0], [-.4, .62, 0], .03, k); F.bar([-.6, .3, .07], [-.42, .7, .09], .024, ch); F.bar([-.6, .3, 0], [-.05, .32, 0], .03, k); }); for (const [u, w] of [[-.6, .055], [.62, .045]]) { const at = (a, e) => F.at(u + Math.cos(a) * .345, .3 + Math.sin(a) * .345, e); for (const a of u < 0 ? [.75, 1.45, 2.15] : [.55, 1.2, 1.85]) F.m.face([at(a, w), at(a + (u < 0 ? .7 : .65), w), at(a + (u < 0 ? .7 : .65), -w), at(a, -w)].reverse(), [[0, 0], [0, 0], [0, 0], [0, 0]], c.c, 1, L.METAL); }
@@ -150,7 +155,7 @@ export function chowkTower(F, lo, name) {
     for (const e of [-1, 1]) for (const d of [.101, -.101]) { const P = [s.at(e * w, H - 1.5, d), s.at(0, H - .74, d), s.at(e * w, H - .74, d)]; s.m.face((e < 0) === (d > 0) ? P.reverse() : P, [[0, 0], [.5, .5], [0, .5]], t.c, .95, L.PLASTER); }
     if (!lo) s.m.fine(() => { const k = m(L.WOOD, 0x5a2c20), step = .27; for (let j = -8; j < 14; j++) for (const e of [-1, 1]) { const v0 = .34 + j * step, at = v => (v - v0) * e * .62 - e * w, a0 = Math.max(.34, v0), top = Math.min(H - .76, v0 + 2 * w / .62); if (top - a0 < .1) continue; s.bar([at(a0), a0, 0], [at(top), top, 0], .017, k); } }); else s.wall(-w, w, .34, H - .74, 0, m(L.JALI, 0xa8806c)); }
   F.tube(0, 0, H, H + .34, 1.98, 1.98, n, t, true, .9, 1); F.tube(0, 0, H + .34, H + .46, 1.8, 1.7, n, m(L.CONCRETE, 0x9b9286), true, 1, 1); const pts = mastSteel(F.sub(0, H + .3, 0), dice('chowk'), 6.6, lo);
-  if (name) for (const e of [0, Math.PI]) { const g = F.sub(0, 0, 0, e); g.box(-1.05, 1.05, H + .75, H + 1.8, .24, .3, M(0x1f5a34), '', 1); g.sign(-1, 1, H + .78, H + 1.78, .312, name, 30); }
+  if (name) for (const e of [0, Math.PI]) { const g = F.sub(0, 0, 0, e); g.box(-1.05, 1.05, H + 1.1, H + 1.66, .24, .3, M(0x1d4f8c), '', 1); g.sign(-1, 1, H + 1.13, H + 1.63, .312, name, 30); }
   return pts;
 }
 /** the narrow steel lattice mast of the old city. Its arms are where those of the concrete pole are, so the same wires fit */

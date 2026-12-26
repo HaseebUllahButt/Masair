@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { serve } from './start_server.mjs'
+import { record } from './first_shaders.mjs'
 
 const root = process.argv[2] || 'dist', chrome = process.env.CHROME || '/usr/bin/chromium'
 if (process.env.PINDI_STILL==='0') process.exit(0)
@@ -21,7 +22,8 @@ if (process.argv.includes('--check')) {
   console.log('Street pictures match',key)
   process.exit(0)
 }
-if (!times.every(t=>existsSync(join(cache,t+'.webp')))) {
+const shaders=join(cache,'shaders.json')
+if (!times.every(t=>existsSync(join(cache,t+'.webp'))) || !existsSync(shaders)) {
   mkdirSync(cache,{recursive:true})
   const server = await serve(root)
   let browser
@@ -55,10 +57,14 @@ if (!times.every(t=>existsSync(join(cache,t+'.webp')))) {
       }
       writeFileSync(join(cache,time+'.webp'),data)
     }
+    // and the first shaders of a usual start. Without them a start is 0.1 s slower, no more
+    await page.close()
+    writeFileSync(shaders,await record(await browser.newPage(),server.url).then(JSON.stringify,e=>{console.warn('The first shaders were not recorded:',e.message);return ''}))
   } finally { await browser?.close(); server.close() }
 }
 mkdirSync(dir,{recursive:true})
 for(const time of times)writeFileSync(join(dir,time+'.webp'),readFileSync(join(cache,time+'.webp')))
-const index=join(root,'index.html')
-writeFileSync(index,readFileSync(index,'utf8').replace(/\.webp\?still=[\w-]+/g,'.webp?still='+key))
+const index=join(root,'index.html'), first=readFileSync(shaders,'utf8'), link=/<link id="firstShaders"[^>]*>\n/
+if(first)writeFileSync(join(dir,'shaders.json'),first)
+writeFileSync(index,readFileSync(index,'utf8').replace(/\.webp\?still=[\w-]+/g,'.webp?still='+key).replace(link,'').replace('<link rel="preload"',all=>(first?`<link id="firstShaders" rel="preload" as="fetch" crossorigin media="(pointer: fine)" href="./still/shaders.json?still=${key}">\n`:'')+all))
 console.log('Street pictures',key)
