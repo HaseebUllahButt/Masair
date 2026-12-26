@@ -57,7 +57,7 @@ async function start() {
   ctx.keepFirst = q.has('whole') ? 0 : test ? 3000 : 400; // the pieces of the first place stay in the browser: core/kept.js
   ctx.startReach = test && !q.has('quick') ? 0 : +(q.get('reach') ?? 300); // Ride can be pressed when all within so many metres is there, round the bike and round a place at least 40 m ahead (more on a slow computer). The far part follows at once, the nearest first
   ctx.startScreen = !test; // work that can wait until the rider looks at the start screen (ride/crash.js)
-  ctx.sky.begun.then(() => mark('sky')); ctx.shaders.begin(); // from here on every shader is made on the side, as soon as something needs it
+  ctx.sky.begun.then(() => mark('sky')); ctx.shaders.begin(); if (!test) ctx.unseen.begin(); // from here on every shader is made on the side, as soon as something needs it
   // the large ones are asked for before their things are built: the card has time in the first second, and none at the end
   modules[0]?.then(m => m?.wallPictures?.(ctx, true)); modules[1]?.then(m => m?.modelShaders?.(ctx.shaders)); // vehicles, bike and rider use the same one (look/solid.js)
   let started;
