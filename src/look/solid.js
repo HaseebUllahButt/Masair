@@ -20,6 +20,11 @@ const HEAD = `#define BONES
 #define NOTES gl_DrawID
 ${DRAW}uniform vec4 uWay; uniform float roughness, metalness, lamps; varying vec4 vFin;
 bool wheel() { return uWay.x > 1.5 && uv.x > 4.5 && uv.x < 5.5; }
+// Walk at the rate of wheel travel. Opposite feet have opposite phases.
+vec2 stride() {
+  float phase = note0.x * 1.36 + uv.y;
+  return vec2( 0.076 * max( 0.0, cos(phase) ), 0.231 * sin(phase) ) * uv.z;
+}
 vec2 rolled( vec2 q ) { float c = cos( note0.x ), s = sin( note0.x ); return vec2( c * q.x - s * q.y, s * q.x + c * q.y ); }
 `;
 const FIN = `
@@ -56,7 +61,7 @@ export function solid(m, how = {}) {
     const u = s.uniforms; u.has = has; u.uGlow = uGlow; u.uMore = uMore; u.uWay = uWay; if (!m.map) u.map.value = plainWhite(); u.stoneN = { value: m.normalMap ?? plainWhite() }; u.stoneR = { value: m.roughnessMap ?? plainWhite() }; u.stoneK = { value: m.normalScale };
     if (s.all) s.vertexShader = MANY + HEAD + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>' + FIN)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if ( wheel() ) objectNormal.yz = rolled( objectNormal.yz );')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n if ( wheel() ) transformed.yz = uv.yz + rolled( transformed.yz - uv.yz );');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n if ( wheel() ) transformed.yz = uv.yz + rolled( transformed.yz - uv.yz ); else if ( uWay.x > 1.5 && uv.x > 6.5 ) transformed.yz += stride();');
     s.fragmentShader = `#undef OPAQUE
       #define TINY_SKY_IF has.z > 0.5
       #define TINY_ROUND_IF has.w > 0.5

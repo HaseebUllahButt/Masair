@@ -1,5 +1,5 @@
 // Hits things on purpose and checks every fall: nothing below the ground or inside a car, no NaN, an end, no slow frame.
-//   flock /tmp/pindi-gpu.lock node tools/crash.mjs [--only=rear,kerb] [--strip] [--fast] [--set=a|b] [--q=high]
+//   pq pic node tools/crash.mjs [--only=rear,kerb] [--pier-seeds=1,42,9831] [--strip] [--fast] [--set=a|b] [--q=high]
 // Pictures and --fast draw only what they need. --live measures real frame times of falls in the running game. --fast skips the drawing (no frame times). --strip also writes 8 pictures of each fall to shots/crash/<name>.jpg
 import { open, visit, args } from './browser.mjs';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -10,7 +10,13 @@ const K = 1 / 3.6, HITS = [
   ['kerb20', { edge: 'kerb', own: 20, side: -3, push: -1 }], ['kerb50', { edge: 'kerb', own: 50, side: -6, push: -1 }], ['kerb90', { edge: 'kerb', own: 90, side: -9, push: -1 }], ['clip50', { car: 'mehran', d: 1, lane: 1, v: 10, own: 50, side: 1.6, push: 0.3, light: 1 }],
   ['wall20', { edge: 'wall', own: 20, side: -3.8, push: -1 }], ['wall50', { edge: 'wall', own: 50, side: -7, push: -1 }], ['wall90', { edge: 'wall', own: 90, side: -9, push: -1 }], ['scrape50', { edge: 'wall', own: 50, side: -2.2, push: -0.55, light: 1 }], ['pier50', { edge: 'pier', own: 50 }], ['pier90', { edge: 'pier', own: 90 }],
   ['queue50', { car: 'mehran', d: 14, lane: 0, v: 3, own: 50, behind: 1 }], ['gentle50', { car: 'corolla', d: 14, lane: 0, v: 3, own: 50, light: 1, gentle: 1 }], ['gentle90', { edge: 'wall', own: 90, side: -9, push: -1, light: 1, gentle: 1 }], ['fight60', { edge: 'kerb', own: 60, side: -3.2, push: -0.6, fight: 1 }], ['lift50', { car: 'alto', d: 14, lane: 0, v: 3, own: 50, lift: 1 }],
-], only = args.only?.split(','), list = HITS.filter(([n, h], i) => (!only || only.some(o => n.startsWith(o))) && (!args.set || (args.set === 'a') === i < 11)).flatMap(h => Array(+(args.times ?? 1)).fill(h));
+], only = args.only?.split(','), list = HITS.filter(([n, h], i) => (!only || only.some(o => n.startsWith(o))) && (!args.set || (args.set === 'a') === i < 11)).flatMap(h => {
+  if (h[1].edge !== 'pier' || !args['pier-seeds']) {
+    const first = 1000 + HITS.indexOf(h);
+    return Array.from({ length: +(args.times ?? 1) }, (_, i) => [h[0], { ...h[1], seed: first + i * 100 }]);
+  }
+  return args['pier-seeds'].split(',').map(seed => [h[0], { ...h[1], seed: Number(seed) }]);
+});
 mkdirSync('shots/crash', { recursive: true }); const { browser, page, errors } = await open({ w: 1280, h: 720 }); let bad = 0; const t0 = Date.now();
 await page.addInitScript(() => { window.WebSocket = class { addEventListener() {} send() {} close() {} }; }); // saved files must not reload the page in the middle of a test
 try {
@@ -22,6 +28,11 @@ try {
   } else await visit(page, `shot=1&q=${args.q ?? 'high'}&s=${args.s ?? 5450}`);
   if (!args.live) await page.evaluate(k => __game.post.setScale(k), +(args.scale ?? 0.75));
   for (const [name, hit] of list) {
+    await page.evaluate(seed => {
+      __game.traffic.drivers.seed = seed;
+      window.originalRandom = Math.random;
+      Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    }, hit.seed);
     const r = await page.evaluate(async ([name, hit, strip, K, fast]) => {
       const G = __game, { ride, rig, traffic: t, route, THREE } = G, c = t.crash, gl = G.ctx.renderer.getContext(), px = new Uint8Array(4), V = THREE.Vector3; G.still ??= ride.s; if (c.falling) return { bad: ['still falling'] };
       // a place with the thing to hit
@@ -30,11 +41,14 @@ try {
       if (hit.edge === 'wall') { // the first long underpass wall on the left
         let k = G.wallAt; if (!k) for (k = 0; k < ride.path.length; k += 5) if (ride.path.at(k, p).kind === 'underpass' && ride.path.at(k + 60).kind === 'underpass') break; await go(k + 20, 0); while (c.edges().L.kind !== 'wall' && k < ride.path.length) { k += 4; ride.go(k, 0); } G.wallAt = k; s = k + 40; /* the first metres of the wall are still low */ }
       if (hit.edge === 'pier') { // where a Metro column stands nearest to the road
-        if (!G.pierAt) { let best = 1e9; const v = new THREE.Vector3(), near = []; G.ctx.metro.traverse(m => { const a = m.isMesh && m.geometry.attributes.position; if (!a?.array) return; for (let i = 0; i < a.count; i += 5) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); const q = W.sieve.zone.get((Math.floor(v.x / 4) + 20000) * 40000 + Math.floor(v.z / 4) + 20000); if (q && v.y > q[0] + 0.4 && v.y < q[0] + 1.6) near.push([v.x, v.z]); } }); for (const [x, z] of near.filter((_, i) => i % Math.ceil(near.length / 150) === 0)) for (let k = 0; k < ride.path.length; k += 8) { ride.path.at(k, p); const d = Math.hypot(p.x - x, p.z - z) - p.w / 2; if (p.kind === 'road' && d > 0.5 && d < best) { best = d; G.pierAt = k; G.pier = [x, z]; } } if (!G.pierAt) return { bad: ['no pier, ' + near.length] }; } s = G.pierAt; }
+        // Streamed Metro positions keep the same XYZ array. Their graphics
+        // buffer lacks getX/getY/getZ, so read the three floats directly.
+        if (!G.pierAt) { let best = 1e9; const v = new THREE.Vector3(), near = []; G.ctx.metro.traverse(m => { const a = m.isMesh && m.geometry.attributes.position; if (!a?.array) return; for (let i = 0; i < a.count; i += 5) { v.fromArray(a.array, i * a.itemSize).applyMatrix4(m.matrixWorld); const q = W.sieve.zone.get((Math.floor(v.x / 4) + 20000) * 40000 + Math.floor(v.z / 4) + 20000); if (q && v.y > q[0] + 0.4 && v.y < q[0] + 1.6) near.push([v.x, v.z]); } }); for (const [x, z] of near.filter((_, i) => i % Math.ceil(near.length / 150) === 0)) for (let k = 0; k < ride.path.length; k += 8) { ride.path.at(k, p); const d = Math.hypot(p.x - x, p.z - z) - p.w / 2; if (p.kind === 'road' && d > 0.5 && d < best) { best = d; G.pierAt = k; G.pier = [x, z]; } } if (!G.pierAt) return { bad: ['no pier, ' + near.length] }; } s = G.pierAt; }
       const L = ride.path.at(s, p), lane0 = -L.w / 2 + 0.25 + (L.w - 0.5) / L.lanes * 0.5; lat = lane0; await go(s, lat); const E = c.edges(), left = E.L; if (hit.edge && hit.edge !== 'pier') { ride.lat = -left.at + (hit.push ? 0.35 : 1.0); ride.place(); }
       ride.v = hit.own * K; let car = null; if (hit.car) { car = t.put(hit.car, hit.d, hit.lane); if (!car) return { bad: ['no car'] }; car.v = car.v0 = Math.max(hit.v, 0.01); car.cd = 99; if (hit.flip) car.flip = true; if (hit.side) { ride.lat = car.lat - (car.size[0] / 2 + 0.75); ride.place(); } }
       if (hit.against) { ride.lat = car.lat; ride.place(); ride.pos.x += Math.cos(ride.heading) * 60; ride.pos.z += Math.sin(ride.heading) * 60; ride.heading += Math.PI; ride.release(); ride.near(); ride.v = hit.own * K; } // on the own road, but the wrong way: a normal car, which sees the rider and brakes
-      if (hit.car === 'cd70') { ride.lat = car.lat; ride.place(); } // straight behind it: a motorbike is narrow, and beside it this is only a touch
+      // This test needs a rear impact. An evasive move turns it into a side scrape.
+      if (hit.car === 'cd70') { car.fixed = true; car.want = null; car.aim = car.lat; ride.lat = car.lat; ride.place(); } // straight behind it: a motorbike is narrow, and beside it this is only a touch
       c.full = !hit.gentle; let back = null; if (hit.behind) { back = t.put('hiace', -16, 0); if (back) { back.v = back.v0 = 12; back.cd = 99; } }
       if (hit.edge && hit.side) ride.slip = hit.side; /* steering alone cannot push the bike into a kerb or a wall: it is thrown there, as by a knock from a car */ else if (hit.side) { ride.st.latVel = hit.side; ride.st.heading = Math.atan2(hit.side, Math.max(ride.v, 9)); }
       const n0 = c.count.fall, t0 = c.count.touch, out = { bad: [], type: null, worst: 0, over: 0, times: [], pen: 0, deep: 0, camMin: 9, rest: null }, shots = [], when = [0.02, 0.2, 0.45, 0.8, 1.25, 1.8, 2.4, 2.95]; const o = [0, 0, 0], a = new V(), b = new V();
@@ -43,6 +57,14 @@ try {
       }
       let js = 0, n = 0; const free = () => c.count.fall === n0 && c.count.touch === t0; const start = f => { if (free() && ride.v < hit.own * K) ride.v = hit.own * K; const j = performance.now(); rig.pause(); rig.step(1 / 60, { steer: hit.push && free() ? hit.push : hit.fight && c.count.fall === n0 && c.count.touch > t0 ? Math.sign(Math.sin(n++ * 0.9)) : 0, throttle: 0, brake: 0 }, d => t.step(d, ride)); if (fast) { rig.render(); t.update(f, true, rig.s); return 0; } G.frame(f, true); js = performance.now() - j; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - j; };
       if (aim) { const h = Math.atan2(aim[2] - ride.pos.z, aim[1] - ride.pos.x), bk = new V(Math.cos(h), 0, Math.sin(h)); ride.pos.set(aim[1] - bk.x * 3, L.y + 0.2, aim[2] - bk.z * 3); ride.heading = h; c.begin({ kind: 'road', n: new V(0, 1, 0), vn: 0, vt: ride.v, t: new V(), side: 1, front: 0, part: 'front', at: ride.pos.clone() }); for (const q of c.sim.bodies) { q.vx = bk.x * ride.v; q.vz = bk.z * ride.v; q.vy = 1; } }
+      // A fall alone does not prove the rider reached the column.
+      const step = c.sim.step;
+      if (aim) {
+        c.sim.step = function (dt) {
+          step.call(this, dt);
+          for (const h of this.hits) if (Math.abs(h.ny) < 0.5 && Math.hypot(h.x - aim[1], h.z - aim[2]) < 1.5) out.pier = true;
+        };
+      }
       const track = []; let fell = false, frames = 0, wait = 0; out.js = 0; out.slow = []; const spy = (o, k) => { const f = o[k]; if (o['_' + k]) return; o['_' + k] = f; o[k] = function (...a) { const t0 = performance.now(), r = f.apply(this, a), d = performance.now() - t0; (G.spy ??= {})[k] = Math.max(G.spy[k] ?? 0, d); return r; }; }; for (const k of ['begin', 'tick', 'draw', 'update', 'recover', 'film']) spy(c, k); G.spy = {};
       for (; frames < 900; frames++) {
         const ms = start(1 / 60); if (!fell && frames > 3) (out.base ??= []).push(ms); if (frames > 3) { out.times.push(ms); if (ms > 25) out.over++; out.worst = Math.max(out.worst, ms); if (js > 12 && out.slow.length < 6) out.slow.push([frames, +c.T.toFixed(2), +js.toFixed(0), +ms.toFixed(0)]); out.js = Math.max(out.js, js); }
@@ -58,11 +80,14 @@ try {
         if (!fell && hit.edge) track.push(ride.lat.toFixed(1) + '/' + ride.st.latVel.toFixed(1) + '/' + c.edges().L.at.toFixed(1)); if (back && c.T > 2.9 && c.falling) out.queue = [+back.v.toFixed(1), +Math.min(...c.sim.bodies.map(b => Math.hypot(b.x - back.x, b.z - back.z) - back.size[2] / 2)).toFixed(1)]; if (hit.lift && strip && fell && !c.falling && frames % 11 === 0 && shots.length < 8) { G.frame(0, true); shots.push(await createImageBitmap(G.ctx.renderer.domElement, { resizeWidth: 640, resizeHeight: 360 })); }
         if (hit.light) { const e = c.edges(); if (ride.lat < -e.L.at - 0.05) out.bad.push('through the wall'); if (car?.solid) for (const y of [0.4, 0.9]) if (car.solid.at(ride.pos.x, ride.pos.y + y, ride.pos.z, o) < 0) out.bad.push('riding inside a car'); }
       }
+      if (aim) { c.sim.step = step; if (!out.pier) out.bad.push('missed pier'); }
       out.frames = frames; out.fell = fell; out.touch = c.count.touch - t0; if (fell && out.end > 2) { const q = c.sim.bodies.map(b => [b.name, Math.hypot(b.vx, b.vy, b.vz)]).sort((x, y) => y[1] - x[1])[0]; out.fast = [q[0], +q[1].toFixed(1), c.sim.t]; } out.track = track.filter((_, i) => i % 3 === 0).slice(0, 14).join(' '); if (!fell && c.last) out.lastHit = [c.last.kind, c.last.type, +c.last.vn.toFixed(2)]; out.after = { v: ride.v, lat: +ride.lat.toFixed(1), edge: +c.edges().L.at.toFixed(1), kind: c.edges().L.kind };
       if (!hit.light && !fell && !/20$/.test(name)) out.bad.push('no fall'); if (back && !(out.queue && out.queue[1] > 0.3 + out.queue[0] ** 2 / 14)) out.bad.push('the car behind did not stop'); if (hit.light && (fell || !out.touch)) out.bad.push('should be a light touch'); if (fell && c.falling) out.bad.push('endless'); if (out.deep > 0.05) out.bad.push('below ground ' + out.deep.toFixed(2)); if (out.inside) out.bad.push('inside a car, ' + out.inside + ' points'); if (out.camMin < 0.05) out.bad.push('camera in a car ' + out.camMin.toFixed(2)); if (out.camLow) out.bad.push('camera in the ground');
       const m = out.times.sort((q, w) => q - w); out.median = +m[m.length >> 1].toFixed(1); out.p99 = +m[Math.floor(m.length * 0.99)].toFixed(1); out.worst = +out.worst.toFixed(1); delete out.times; out.base = out.base ? +out.base.sort((q, w) => q - w)[out.base.length >> 1].toFixed(1) : null; out.js = +out.js.toFixed(1); out.spy = Object.fromEntries(Object.entries(G.spy).map(([k, v]) => [k, +v.toFixed(1)])); if (out.over) out.bad.push(out.over + ' frames over 25 ms');
       if (shots.length) { const cv = document.createElement('canvas'); cv.width = 2560; cv.height = 720; const x = cv.getContext('2d'); shots.forEach((q, i) => x.drawImage(q, (i % 4) * 640, (i >> 2) * 360)); out.img = cv.toDataURL('image/jpeg', 0.85); } return out;
     }, [name, hit, !!args.strip, K, !!args.fast || !!args.strip]);
+    await page.evaluate(() => { Math.random = window.originalRandom; });
+    r.seed = hit.seed;
     if (r.img) { writeFileSync(`shots/crash/${name}.jpg`, Buffer.from(r.img.split(',')[1], 'base64')); delete r.img; } bad += r.bad.length ? 1 : 0; r.bad = [...new Set(r.bad)]; console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', r.bad.length ? 'FAIL' : 'ok  ', name, JSON.stringify(r));
   }
   console.log(`${list.length} hits, ${bad} failed, page errors ${errors.length}`); if (bad || errors.length) process.exitCode = 1;

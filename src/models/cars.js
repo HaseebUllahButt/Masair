@@ -55,14 +55,14 @@ function surface(k, us, vs, point, color, key = 'body', edgeNormal, reverse = fa
   k.geo(g, color, key);
 }
 
-function roadWheel(x, z, r, depth, spokes) {
+function roadWheel(x, z, r, depth, spokes, simple) {
   const k = kit(), s = Math.sign(x);
   const polar = (t, u, v) => [s * depth * v, r * u * Math.cos(t), r * u * Math.sin(t)];
   const ring = (rows, color, n) => surface(k, grid(n, 0, pi * 2), rows, (t, [u, v]) => polar(t, u, v), color);
   ring([[0, -0.49], [0.99, -0.49]], tyre, 12);
-  ring([[0.99, -0.49], [1, 0.30], [0.952, 0.5], [0.68, 0.513]], tyre, 24);
-  ring([[0.69, 0.51], [0.58, 0.54]], 0xbfc5c8, 24);
-  ring([[0.59, 0.53], [0, 0.53]], 0x26282c, 24);
+  ring([[0.99, -0.49], [1, 0.30], [0.952, 0.5], [0.68, 0.513]], tyre, simple ? 16 : 24);
+  ring([[0.69, 0.51], [0.58, 0.54]], 0xbfc5c8, simple ? 12 : 24);
+  ring([[0.59, 0.53], [0, 0.53]], 0x26282c, simple ? 12 : 24);
   ring([[0.31, 0.59], [0, 0.61]], 0xbfc5c8, 10);
   for (let j = 0; j < spokes; j++) {
     const step = 2 * pi / spokes;
@@ -206,7 +206,9 @@ const heads = {
   ],
 };
 
-function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
+export function workingVan(id, low, load) { return car(id, types[id], low, load); }
+
+function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low, load) {
   const k = vehicle(low, paint), { box, rod } = k;
   const panel = (...a) => surface(k, ...a);
   const reversed = (u, v, point, color, key, normal) => surface(k, u, v, point, color, key, normal, true);
@@ -327,10 +329,10 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
       if (low) {
         // Only the outer side of a wheel is visible inside a wheel well.
         const disc = (a, v, depth) => [s * (w - 0.002 - depth), r * (1 + v * Math.cos(a)), z + r * v * Math.sin(a)];
-        const rim = grid(12, 0, pi * 2);
+        const rim = grid(load ? 8 : 12, 0, pi * 2);
         panel(rim, 1, (a, v) => disc(a, 1, tread * v), tyre);
         panel(rim, 1, (a, v) => disc(a, v, 0), tyre);
-        panel(grid(8, 0, pi * 2), 1, (a, v) => disc(a, 0.607 * v, -0.006), silver);
+        panel(grid(load ? 5 : 8, 0, pi * 2), 1, (a, v) => disc(a, 0.607 * v, -0.006), silver);
       }
       const arc = (u, extra = 0) => {
         const theta = u * pi, rad = lip + extra;
@@ -571,6 +573,12 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
         }, seam);
       }
       const mirrorZ = f - 0.176, my = belt(mirrorZ) + 0.069;
+      if (load) {
+        // Fold the mirrors against the cab for the narrow lanes.
+        box(s * (w-.014),my,mirrorZ,.05,.129,.171,black);
+        box(s * (w-.014),my,mirrorZ-.089,.042,.111,.009,silver);
+        continue;
+      }
       box(s * w, my - 0.031, mirrorZ, 0.168, 0.032, 0.075, black);
       flank(-s)(grid(8, 0, 2 * pi), [-1, -0.74, 0.48, 1], (a, t) => {
         const radius = 1 - 0.32 * t ** 4;
@@ -820,6 +828,7 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
     rod([w * 0.52, exhaustY + 0.044, -l + 0.394], [w * 0.52, exhaustY, -l + 0.164], 0.034, 0x575350, 8);
     rod([w * 0.52, exhaustY, -l + 0.166], [w * 0.52, exhaustY, -l + 0.161], 0.025, black, 8);
   }
+  load?.(k, low);
   const group = k.finish();
   const body = group.getObjectByName('body').geometry.attributes;
   const tone = new T.Color(), sand = new T.Color(0x918275);
@@ -835,6 +844,6 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low) {
   if (!low)
     for (const s of sides)
       for (const z of [back, front])
-        group.add(roadWheel(s * (w - tread * 0.5 + 0.001), z, r, tread, mehran ? 6 : old ? 10 : 8));
+        group.add(roadWheel(s * (w - tread * 0.5 + 0.001), z, r, tread, mehran ? 6 : old ? 10 : 8, !!load));
   return group;
 }

@@ -79,6 +79,7 @@ Colours, read from pictures: paving `aaa296`, red strips `a4776a`, office red `c
 - Deep yards (more than 7 m) get a second bike row before the doors, more stalls and tea places.
 - Two black bundles hang from pole to pole at 4.7 to 5.9 m. Nothing hangs on the modelled places.
 - The open corner before the juice shop of Zarkon Plaza has its own bikes and people (`north.js`).
+- `cars`: cars, vans and rickshaws stand along the kerb in rows, most of all at the rough wall (north 952 to 1004), as in the film.
 - What each cart sells and where it stands is a guess. North 455 to 548 left has only 2.3 m between kerb and wall, so nothing stands there.
 - Check only this stretch: `node src/city/dev/check.mjs --show --north=0-1260`.
 

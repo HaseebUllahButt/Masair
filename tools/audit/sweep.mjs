@@ -30,6 +30,18 @@ try {
   }
   // pool=0: each piece keeps its own lists. In the game the pieces share a few big ones (src/core/pool.js), and this test reads the shapes
   await visit(page,'shot=1&whole=1&q=high&pool=0&s='+from+(args.metro?'&bare=1':''))
+  // Return discarded buffers to Chromium during a long scan, not just at page close.
+  const session=await page.context().newCDPSession(page)
+  // The city worker just finished planning the whole route. Let it release
+  // temporary layout data together with the main page's startup allocations.
+  await session.send('Memory.simulatePressureNotification',{level:'critical'}).catch(()=>{})
+  await page.exposeFunction('releaseSweep',async s=>{
+    await session.send('HeapProfiler.collectGarbage')
+    if(args.memory){
+      const {usedSize,backingStorageSize}=await session.send('Runtime.getHeapUsage')
+      console.error('sweep',s,'m, live page MB',Math.round((usedSize+backingStorageSize)/1e6))
+    }
+  })
   const result=await page.evaluate(async ([ranges,pairs,metroOnly])=>{
     const {route,ctx,ground,city,ride,rig,THREE:T,part}=window.__game
     if(metroOnly){
@@ -87,6 +99,7 @@ try {
       const first=roads.ribs.length
       roads.addChunk(id,(await ctx.loadMap('chunks/'+id)).roads)
       for(const r of roads.ribs.slice(first)){
+        let connected
         for(let j=1;j<r.pts.length;j++){
           const a=r.pts[j-1],b=r.pts[j]
           const count=Math.ceil(Math.hypot(a[0]-b[0],a[2]-b[2])/3)
@@ -98,7 +111,7 @@ try {
             const near=roads.near(p.x,p.z,l=>l.route)
             if(!near||near.e>7+r.hw||Math.abs(near.y-p.y)>1.5)continue
             const link=(a,b)=>Math.hypot(b[0]-a[0],b[2]-a[2])
-            if(!r.pts.some((v,i)=>{
+            if(!(connected??=r.pts.some((v,i)=>{
               const q=roads.near(v[0],v[2],l=>l.route)
               if(q&&q.e<.6&&Math.abs(q.y-v[1])<1.5)return true
               const w=r.pts[i+1]
@@ -108,7 +121,7 @@ try {
                 if(p&&p.e<.6&&Math.abs(p.y-v[1]-t*(w[1]-v[1]))<1.5)return true
               }
               return false
-            }))continue
+            })))continue
             const surface=t=>{
               const a=at(t),q=roads.near(a.x,a.z,l=>l.route)
               if(Math.abs(a.y-ctx.terrain.height(a.x,a.z))<=1)a.y=roads.land(a.x,a.z)+.045
@@ -136,11 +149,19 @@ try {
       }
       return out
     }
+    // Reject disjoint triangles before allocating any clipped polygons.
+    const projected=[[0,0,0],[0,0,0],[0,0,0]]
     function test(t,v,name){
-      let points=t.map(p=>{
+      let outside=63
+      for(let i=0;i<3;i++){
+        const p=t[i]
         const x=p.x-v.x,z=p.z-v.z,s=x*v.dx+z*v.dz
-        return [s,z*v.dx-x*v.dz,p.y-v.y-s*v.g]
-      })
+        const l=z*v.dx-x*v.dz,h=p.y-v.y-s*v.g,w=v.w-.001
+        outside&=(h<.051)|((h>v.h)<<1)|((s>v.l)<<2)|((-s>v.l)<<3)|((l>w)<<4)|((-l>w)<<5)
+        projected[i][0]=s;projected[i][1]=l;projected[i][2]=h
+      }
+      if(outside)return
+      let points=projected
       // Road crown rises 5 cm. Use a millimetre for boundary contact.
       for(const [axis,sign,limit] of [[2,-1,-.051],[2,1,v.h],[0,1,v.l],[0,-1,v.l],[1,1,v.w-.001],[1,-1,v.w-.001]]){
         if(points.every(p=>sign*p[axis]>limit))return
@@ -187,11 +208,16 @@ try {
     // Index the actual road triangles. A cambered side road is not a flat
     // extrusion of its centre line. Ray hits must start at its drawn surface.
     const decks=new Map(),ray=new T.Ray(),point=new T.Vector3()
+    // Nine doubles per face. Keep the exact transformed coordinates, including
+    // shared edges. Buckets hold only offsets and the next stop reuses the space.
+    const face=[new T.Vector3(),new T.Vector3(),new T.Vector3()]
+    let coords=new Float64Array(9*8192),tail=0
     function roadAt(x,y,z){
       ray.origin.set(x,y+12,z);ray.direction.set(0,-1,0)
       let best=Infinity
       for(const tri of decks.get(key(Math.floor(x/8),Math.floor(z/8)))||[]){
-        if(!ray.intersectTriangle(...tri,false,point))continue
+        for(let i=0;i<3;i++)face[i].fromArray(coords,tri+3*i)
+        if(!ray.intersectTriangle(face[0],face[1],face[2],false,point))continue
         // The rider travels on the highest continuous surface at this junction.
         // Keep a distinct crossing above or below the junction separate.
         if(Math.abs(point.y-y)<1.5){
@@ -202,9 +228,11 @@ try {
     }
     // City meshes can keep only a graphics card copy after the first draw.
     // Read that same buffer once, including for shared meshes without CPU data.
-    const buffers=new WeakMap()
+    const buffers=new Map()
     function readable(a){
       if(!a?.isGLBufferAttribute)return a
+      // Feed keeps the original numbers until the first draw (pool=0).
+      if(a.array)return new T.BufferAttribute(a.array,a.itemSize,a.normalized)
       if(buffers.has(a.buffer))return buffers.get(a.buffer)
       const gl=ctx.renderer.getContext()
       const Type=({[gl.FLOAT]:Float32Array,[gl.UNSIGNED_INT]:Uint32Array,[gl.UNSIGNED_SHORT]:Uint16Array})[a.type]
@@ -222,13 +250,17 @@ try {
       const g=o.geometry
       if(!o.isMesh||!g?.attributes.position||o.isBatchedMesh)return // a batch holds shapes, not places: 'parked walls' stand for the parked cars
       if(!indexDeck&&!contacts&&!o.isInstancedMesh&&checked.has(o))return
-      const attr=readable(g.attributes.position),idx=readable(g.index)
+      let attr,idx,uv
       g.boundingSphere||g.computeBoundingSphere()
       for(let instance=0;instance<(o.isInstancedMesh?o.count:1);instance++){
         if(o.isInstancedMesh){o.getMatrixAt(instance,matrix);matrix.premultiply(o.matrixWorld)}
         else matrix.copy(o.matrixWorld)
         const sphere=g.boundingSphere.clone().applyMatrix4(matrix)
         if(!metroOnly&&Math.hypot(pos.x-sphere.center.x,pos.z-sphere.center.z)>sphere.radius+110)continue
+        if(!attr){
+          attr=readable(g.attributes.position);idx=readable(g.index)
+          if(contacts&&g.attributes.aUV)uv=readable(g.attributes.aUV)
+        }
         if(!indexDeck&&!o.isInstancedMesh)checked.add(o)
         const tag=name+'/'+(o.parent.name||'')+'/'+(o.name||o.material?.name||'mesh')+(o.isInstancedMesh?'#'+instance:'')
         const layer=o.name.startsWith('trees ')?'trees':name
@@ -245,7 +277,12 @@ try {
           const x0=Math.min(a.x,b.x,c.x),x1=Math.max(a.x,b.x,c.x),z0=Math.min(a.z,b.z,c.z),z1=Math.max(a.z,b.z,c.z)
           const y0=Math.min(a.y,b.y,c.y),y1=Math.max(a.y,b.y,c.y)
           if(indexDeck){
-            const tri=t.map(p=>p.clone())
+            if(tail===coords.length){
+              const larger=new Float64Array(2*tail)
+              larger.set(coords);coords=larger
+            }
+            const tri=tail
+            for(const p of t){p.toArray(coords,tail);tail+=3}
             for(let i=Math.floor(x0/8);i<=Math.floor(x1/8);i++)for(let j=Math.floor(z0/8);j<=Math.floor(z1/8);j++){
               const k=key(i,j)
               if(!decks.has(k))decks.set(k,[])
@@ -255,7 +292,6 @@ try {
           }
           if(contacts&&x1>pos.x-74&&x0<pos.x+74&&z1>pos.z-74&&z0<pos.z+74){
             // Terrain vertices lie on the 4 m grid with world x,z stored as UVs.
-            const uv=g.attributes.aUV&&readable(g.attributes.aUV)
             const land=layer==='ground'&&uv&&t.every(({x,z},j)=>{
               const k=idx?idx.getX(i+j):i+j
               return !(uv.getX(k)%4)&&!(uv.getY(k)%4)&&Math.abs(x-uv.getX(k))+Math.abs(z-uv.getY(k))<.002
@@ -280,7 +316,6 @@ try {
       for(let s=from;s<Math.min(to,route.north.length+90);s+=100)stops.add(s)
     for(const s of stops){
       ride.go(route.toLoop('north',s),0);rig.sync(true)
-      contacts?.reset()
       const pos=ride.pos
       let last=performance.now()
       do {
@@ -291,7 +326,6 @@ try {
       }while((city&&!city.ready(pos))||!ground.ready())
       part('createStreet')?.update(.016,false,rig.render())
       ctx.scene.updateMatrixWorld(true)
-      decks.clear()
       if(!metroOnly)ground.group.traverse(o=>{if(o.isMesh&&o.geometry.attributes.aRoad)scan(o,'ground',pos,true)})
       for(const root of ctx.scene.children)if(['ground','city','street','metro','lake'].includes(root.name)){
         if(metroOnly&&root.name!=='metro')continue
@@ -314,7 +348,16 @@ try {
           await window.saveRoadPicture(dir+m,ctx.renderer.domElement.toDataURL('image/jpeg',.83))
         }
       }
+      // Drop readbacks, faces and contact pairs before loading the next piece.
+      // Keep only faults and the weak set of meshes already tested.
+      buffers.clear();decks.clear();tail=0;contacts?.reset()
       visits.push(s)
+      if(visits.length%4===0||pairs){
+        // With no picture, Flat.open never drains the add/remove list. It
+        // holds every retired street and its vertex arrays until the next draw.
+        if(ctx.flat?.on&&!window.saveRoadPicture)ctx.flat.scan()
+        await window.releaseSweep(s)
+      }
       if(metroOnly&&!pairs&&!window.saveRoadPicture)break // One scan covers the full Metro.
     }
     // A mouth also needs a reproducible camera position on the main road.
