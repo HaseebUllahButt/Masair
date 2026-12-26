@@ -64,7 +64,7 @@ export class Streets {
    *  Gives the way that it should point to, or null. way = where the road goes; hand = -1..1 */
   round(way, hand) {
     const r = this.ride, { x, z } = r.pos, o = this.town.island(x, z, 24); this.most = 99; if (!o) return (this.line = null); const D = Math.hypot(o.x - x, o.z - z), to = Math.atan2(o.z - z, o.x - x);
-    if (r.loose && D < 12 && Math.abs(hand) > .3) { this.line = null; this.by = true; return null; } // who steers chooses; then a new line from there
+    if (r.loose && D < 12 && Math.abs(hand) > .3) { this.line = null; this.by = true; if (r.st.held > .4) this.most = 6.2; /* a held key is a bend, not a small correction */ const a = wrap(to - r.heading), R = Math.min(D - .05, o.r + 1); return Math.cos(a) > 0 && Math.abs(Math.sin(a)) * D < R ? to - (a > -.1 ? 1 : -1) * Math.asin(R / D) : r.heading; } // who steers chooses: no street pulls him, he only shies away from the island. Then a new line from there
     if (!this.line) { const h = this.by && r.loose ? r.heading : way; if (D > NEAR && Math.cos(to - h) < .3 || !this.plan(o, h, D, to)) return null; this.by = false; }
     const L = this.line, n = L.length; let i = this.li; for (let k = i; k < Math.min(n, i + 14); k++) if ((L[k][0] - x) ** 2 + (L[k][1] - z) ** 2 < (L[i][0] - x) ** 2 + (L[i][1] - z) ** 2) i = k; this.li = i; if (i > n - 4 || Math.hypot(L[i][0] - x, L[i][1] - z) > 3.5) { this.line = null; this.by = r.loose; return null; }
     const v = r.st.v, j = Math.min(n - 1, i + Math.round((2.2 + v * .42) * 2)); for (let k = i; k < Math.min(n - 1, i + 50); k++) this.most = Math.min(this.most, Math.sqrt(L[k][2] ** 2 + 5 * Math.max(0, k - i) * .5)); return Math.atan2(L[j][1] - z, L[j][0] - x);
