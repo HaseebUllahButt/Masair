@@ -17,6 +17,7 @@
 // spots, every  what stands first at the road edge (umbrellas, fruit carts) and one in how many metres, before the bikes take the room
 // arcade     brick arches with black boards stand before the shops. folk: who walks there (kinds of people.js), when it is not the usual mix
 // line       how much of the edge has long rows of parked bikes
+// poles      false: no poles and no wires stand in this street
 // shade      how often a cloth roof on posts stands before the shops, for each 3.4 m. tarp: how often a cloth hangs from house to house, for each 6 m
 export const KINDS = {
   bikes: { trade: ['bikes', 'bikes', 'bikes', 'auto'], back: 3.3, share: .97, look: 'bikes', floors: [2, 2, 3, 3, 4], bikes: .95, rows: 2, stalls: .1, cars: .3, people: .5, things: ['tyres', 'tyres', 'drum', 'board'], crowd: .65, web: .5, line: .9, full: .72, shade: .4, tarp: 0, spots: ['umbrella', 'rehri', 'cart'], every: [20, 32], wares: ['tyres', 'tyres', 'cartons', 'drum', 'cooler', 'water', 'chairs', 'bundle', 'board'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'bike', 'rehri', 'chairs', 'board'] },
@@ -56,6 +57,23 @@ export const KINDS = {
   bazaar: { trade: ['spice', 'home', 'cloth', 'home', 'grocery', 'spice'], back: 1.3, share: .97, look: 'lane', floors: [3, 3, 4], bikes: .6, rows: 1, stalls: .3, cars: 0, people: .85, crowd: .9, web: 1, line: .6, full: .9, shade: .45, tarp: .55, wares: ['sacks', 'sacks', 'pots', 'pots', 'bundle', 'bundle', 'cartons', 'cartons', 'chairs', 'water', 'drum'], edge: ['bike', 'bike', 'bike', 'rehri', 'rehri', 'sacks', 'pots', 'umbrella', 'cone', 'water'], things: ['sacks', 'drum', 'bench', 'cartons'] },
   // Bazaar Kalan: wedding dresses and fancy clothes, jewellery, electronics, flowers (read in the newspapers, no film seen)
   kalan: { trade: ['cloth', 'cloth', 'jewel', 'cloth', 'phone', 'modern'], back: 1.5, share: .98, look: 'lane', floors: [3, 3, 4], bikes: .65, rows: 1, stalls: .25, cars: 0, people: .9, crowd: .95, web: 1, line: .6, full: .9, shade: .4, tarp: .6, wares: ['dummies', 'dummies', 'swatch', 'swatch', 'rack', 'glasscase', 'bundle', 'cartons', 'plants', 'chairs', 'water'], edge: ['bike', 'bike', 'bike', 'rehri', 'umbrella', 'swatch', 'plants', 'cone', 'water'], things: ['bench', 'cooler', 'board', 'glasscase'] },
+  // Raja Bazaar from Fawara Chowk to Dingi Khoi Chowk: a walking street since November 2026. Brick arcades, gates, planters, benches, lamps and
+  // boards come from landmarks/raja. Nothing of ours stands before the house fronts: no goods, bikes, cloth, poles or wires
+  walk: { trade: ['cloth', 'cloth', 'home', 'jewel', 'grocery', 'shoes', 'food', 'modern'], share: 1, look: 'brown', floors: [2, 3, 3, 4], bikes: 0, rows: 0, stalls: 0, cars: 0, people: 0, crowd: 0, web: 0, poles: false, things: [] },
+  // Ganj Mandi Road, Dalgran Bazaar, Namak Mandi: wholesale of grain, pulses, salt and spices. Sacks in piles, handcarts and porters (trade list of the chamber of commerce, newspapers 2024 to 2026)
+  grain: { trade: ['spice', 'grocery', 'spice', 'grocery', 'grocery', 'tea'], back: 1.7, share: .98, look: 'lane', floors: [2, 3, 3, 4], bikes: .45, rows: 1, stalls: .4, cars: 0, people: .9, crowd: .9, web: 1, line: .45, full: .95, shade: .45, tarp: .5, spots: ['cart', 'rehri', 'cart', 'umbrella'], every: [9, 16], wares: ['sacks', 'sacks', 'sacks', 'sacks', 'heap', 'cartons', 'bundle', 'water', 'chairs', 'drum'], edge: ['rehri', 'sacks', 'sacks', 'cart', 'bike', 'bike', 'umbrella', 'cartons'], things: ['sacks', 'drum', 'cartons'] },
+  // Narankari Bazaar: more than a thousand small shops, dry fruit, sweets, cosmetics, cartons with foreign goods
+  sweets: { trade: ['grocery', 'food', 'grocery', 'modern', 'spice', 'home'], back: 1.3, share: .98, look: 'lane', floors: [2, 3, 3, 4], bikes: .4, rows: 1, stalls: .4, cars: 0, people: .95, crowd: .95, web: 1, line: .4, full: .95, shade: .45, tarp: .6, wares: ['cartons', 'cartons', 'cartons', 'sacks', 'glasscase', 'glasscase', 'bundle', 'heap', 'chairs', 'water'], edge: ['rehri', 'rehri', 'cartons', 'umbrella', 'bike', 'cone', 'water'], things: ['cartons', 'sacks', 'drum'] },
+  // Bohar Bazaar: the wholesale market for medicine, the red Lal Haveli above it
+  medicine: { trade: ['health', 'health', 'health', 'health', 'grocery', 'tea', 'office'], back: 1.7, share: .98, look: 'brown', floors: [2, 3, 3, 4], bikes: .75, rows: 1, stalls: .3, cars: .12, people: .85, crowd: .9, web: .95, line: .7, full: .88, shade: .4, tarp: .3, spots: ['umbrella', 'rehri', 'fruitcart'], every: [14, 24], wares: ['cartons', 'cartons', 'cartons', 'cartons', 'glasscase', 'chairs', 'water', 'bundle'], edge: ['bike', 'bike', 'bike', 'cartons', 'rehri', 'umbrella', 'chairs'], things: ['cartons', 'sacks', 'drum'] },
+  // Old Sabzi Mandi Road: vegetables, as its name says. The rest is a guess
+  greens: { trade: ['grocery', 'grocery', 'food', 'spice', 'tea'], back: 1.4, share: .97, look: 'lane', floors: [2, 2, 3], bikes: .3, rows: 1, stalls: .5, cars: 0, people: .95, crowd: .95, web: .9, line: .3, full: .95, shade: .6, tarp: .55, wares: ['crates', 'crates', 'crates', 'sacks', 'heap', 'cartons', 'water', 'chairs'], edge: ['fruitcart', 'fruitcart', 'crates', 'rehri', 'umbrella', 'sacks'], things: ['crates', 'sacks', 'drum'] },
+  // Liaquat Road: electronics and phones round Imperial Market, hotels, food, parked cars and bikes (trade list, newspapers)
+  electric: { trade: ['phone', 'phone', 'home', 'phone', 'food', 'hotel', 'office'], back: 3.1, share: .97, look: 'brown', floors: [2, 3, 3, 4, 4], bikes: .85, rows: 2, stalls: .35, cars: .4, people: .8, crowd: .85, web: .7, line: .85, full: .82, shade: .42, tarp: 0, spots: ['umbrella', 'fruitcart', 'rehri', 'fruit'], every: [10, 18], wares: ['cartons', 'cartons', 'cartons', 'cooler', 'glasscase', 'chairs', 'water', 'board'], edge: ['bike', 'bike', 'bike', 'bike', 'rehri', 'fruitcart', 'cartons', 'board', 'chairs'], things: ['board', 'cartons', 'cooler', 'dustbin'] },
+  // Gawalmandi, Tyre Bazaar: car parts, tyres, paint
+  parts: { trade: ['auto', 'auto', 'auto', 'home', 'tea', 'food'], back: 2.9, share: .95, look: 'bikes', floors: [2, 2, 3, 3], bikes: .7, rows: 1, stalls: .25, cars: .4, people: .75, crowd: .75, web: .7, line: .65, full: .82, shade: .4, tarp: 0, spots: ['umbrella', 'rehri', 'cart'], every: [16, 28], wares: ['tyres', 'tyres', 'tyres', 'drum', 'cartons', 'cooler', 'water', 'chairs'], edge: ['bike', 'bike', 'bike', 'tyres', 'rehri', 'drum', 'board'], things: ['tyres', 'drum', 'board'] },
+  // Hamilton Road, City Saddar Road, Kashmiri Bazaar, Gordon College Road: mixed trade. No picture seen, a guess after their neighbours
+  mixed: { trade: ['home', 'cloth', 'food', 'grocery', 'health', 'books', 'phone', 'landa'], back: 2.6, share: .96, look: 'cream', floors: [2, 3, 3, 4], bikes: .65, rows: 1, stalls: .4, cars: .3, people: .85, crowd: .85, web: .75, line: .65, full: .85, shade: .45, tarp: 0, spots: ['fruitcart', 'umbrella', 'rehri', 'fruit'], every: [9, 16], wares: ['cartons', 'bundle', 'sacks', 'pots', 'chairs', 'water', 'swatch', 'glasscase', 'cooler'], edge: ['bike', 'bike', 'bike', 'rehri', 'fruitcart', 'sacks', 'board', 'chairs'], things: ['cartons', 'drum', 'board', 'dustbin'] },
   lane: { trade: ['grocery', 'tea', 'cloth', 'home'], share: .5, look: 'lane', floors: [2, 3, 3, 4], bikes: .55, rows: 1, stalls: .15, cars: 0, people: .5, crowd: .4, web: .75, things: ['plants', 'drum', 'dustbin', 'sacks', 'cartons', 'water', 'chairs', 'bundle'] },
 };
 /** English name of the street in the map (and its class, where the parts differ) -> its stretches */
@@ -79,6 +97,25 @@ export const STREETS = {
   'Tal Wali Gali': [{ to: 1, kind: 'bazaar' }],
   'Kartarpura Road': [{ to: 1, kind: 'kartar' }],
   'Charpai Bazaar': [{ to: 1, kind: 'beds' }],
+  'Raja Bazar|walk': [{ to: 1, kind: 'walk' }],
+  'Raja Bazar|secondary': [{ to: 1, kind: 'mixed' }],
+  'Hamilton Road': [{ to: 1, kind: 'mixed' }],
+  'Ganj Mandi Road': [{ to: 1, kind: 'grain' }],
+  'Dalgiran Bazar': [{ to: 1, kind: 'grain' }],
+  'Namak Mandi Bazar': [{ to: 1, kind: 'grain' }],
+  'Naswari Bazaar': [{ to: 1, kind: 'grain' }],
+  'Narankari Bazaar': [{ to: 1, kind: 'sweets' }],
+  'Qasai Gali': [{ to: 1, kind: 'greens' }],
+  'Old Sabzi Mandi Road': [{ to: 1, kind: 'greens' }],
+  'Bohar Bazaar': [{ to: 1, kind: 'medicine' }],
+  'Bazar Talwaran': [{ to: 1, kind: 'bazaar' }],
+  'Liaqat Road': [{ to: 1, kind: 'electric' }],
+  'Tyre Bazaar': [{ to: 1, kind: 'parts' }],
+  'Gawalmandi Road': [{ to: 1, kind: 'parts' }],
+  'City Saddar Road': [{ to: 1, kind: 'mixed' }],
+  'Kashmiri Bazaar Road': [{ to: 1, kind: 'mixed' }],
+  'Gordon College Road': [{ to: 1, kind: 'mixed' }],
+  'College Road': [{ to: 1, kind: 'mixed' }],
   'Circular Road': [{ to: .74, kind: 'bikes' }, { to: .87, kind: 'print' }, { to: 1, kind: 'chowk' }],
 };
 /** streets of one name that differ: by where they start */

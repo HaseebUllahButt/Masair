@@ -122,7 +122,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
       s += ok ? 4.42 : 1.1; k++; } }
   // poles first: lattice masts and concrete poles close to the houses, their wires over everything else
   const L = lines({ net: { onOther: (x, z, y, self, m, tol) => net.onOther(x, z, y, self, m, tol) || town.outside(x, z) < .6 && y < town.height(x, z) + WIRE, nearMain: (x, z) => net.nearMain(x, z) }, claims, cell: block }), hung = [];
-  for (const T of sides) { const { S, P, sg, tag } = T, kind = kindOf(S, P.length / 2); if (kind.look !== 'lane' && P.length < 40 || sg !== (S.id % 2 ? 1 : -1)) continue; let last = null; // one side of each street
+  for (const T of sides) { const { S, P, sg, tag } = T, kind = kindOf(S, P.length / 2); if (kind.poles === false || kind.look !== 'lane' && P.length < 40 || sg !== (S.id % 2 ? 1 : -1)) continue; let last = null; // one side of each street
     for (let k = 0; k * POLES + 7 < P.length - 4; k++) { let e = null; for (const ds of [0, 4, -4, 8, -8, 12]) { const s = k * POLES + 7 + ds; if (s < 3 || s > P.length - 3) continue; for (const o of [.75, 1.2, 1.9, 2.8, 4]) { const [x, z, rx, rz] = turned(T, s, o, -Math.PI / 2), it = (k % 6 === 3 && put('transformer', x, z, rx, rz, tag + k, { S })) || put('pole', x, z, rx, rz, tag + k, { S }); if (it) { it.steel = dice(tag + 'steel' + k).is(.55) || undefined; count.poles++; e = { it, s }; break; } } if (e) break; }
       if (e && last && e.s - last.s < POLES * 1.7) { if (L.hang(last.it, e.it, tag, tag + k)) count.wires++; } last = e ?? last; } }
   // the island in a crossing (net.js) carries the brick tower. Its top lies 15 cm above the asphalt
