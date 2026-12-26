@@ -218,7 +218,13 @@ export class Net {
   }
   /** beside the town streets (src/town) the land is level with them, and below them it lies 14 cm lower */
   townFloor(x, z, y) {
-    if (this.town.layered && this.town.inPack(x,z)) return this.town.lower(x,z,y,true);
+    if (this.town.layered && this.town.inPack(x,z)) {
+      const bed = this.town.lower(x,z,y,true), m = this.nearMain(x,z);
+      if (!m || m.e > 10) return bed;
+      // Keep the original cut under Murree Road, including both ramps.
+      const low = Math.min(y,bed,m.y-.22);
+      return low + (bed-low)*smooth(3,10,m.e);
+    }
     const e = this.town.outside(x, z); if (e > 24) return y; const h = this.town.height(x, z), m = this.nearMain(x, z), far = m && Math.abs(m.y - h) < 3 ? smooth(3, 10, m.e) : 1; if (Math.abs(h - y) > 3) return y;
     const t = h + .03, level = t + (y - t) * smooth(6, 24, e); return Math.min(y + (level - y) * far, h - .14 + .17 * smooth(1.8, 5.5, e) + 9 * smooth(5.5, 7, e));
   }
