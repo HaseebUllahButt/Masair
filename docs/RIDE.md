@@ -57,7 +57,7 @@ How it works:
   - At Murree Road a vehicle changes from the list of `src/ride/drivers.js` to this one, or back, without a jump.
   - No car goes into a lane that is too narrow for it, or towards a dead end.
   - `LEVEL` holds the number of vehicles for each km of street, and the most at one time: quiet 11, normal 30, rush 40.
-- **Traffic checks:** `node tools/town_traffic.mjs --set=1/2` and `--set=2/2` are twenty-four scenes (a rider who rides, stands or comes the wrong way); `--more=100` gives other seeds. `node tools/tour.mjs --tour=loop` rides a whole tour in the real game with real keys (also `sixth`, `circular`, `saidpur`, `saidpurback`, `market`, `asghar`, `asgharback`, or a list of streets). `node tools/late.mjs` tells why a picture is late on a street.
+- **Traffic checks:** `node tools/town_traffic.mjs --set=1/2` and `--set=2/2` are twenty-seven scenes (a rider who rides, stands or comes the wrong way); `--more=100` gives other seeds. `node tools/tour.mjs --tour=loop` rides a whole tour in the real game with real keys (also `sixth`, `circular`, `saidpur`, `saidpurback`, `market`, `asghar`, `asgharback`, or a list of streets). `node tools/late.mjs` tells why a picture is late on a street.
 - **Not there yet:** a map screen, a round island at Banni Chowk.
 
 ## Riding against the traffic
