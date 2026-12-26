@@ -86,30 +86,30 @@ function crown(k,x,y,z,r,h,n){
 }
 function hedge(){
   const k=kit();
-  // Broad sprays share a root. Overlapping leaves hide the inner stems.
-  const leaves=[0x5d653b,0x76794a,0x999058,0x697044,0x85804f];
-  const roots=[[-.02,-1.53,.44,.39],[.03,-.92,.53,.55],[-.03,-.29,.38,.30],
-    [.02,.74,.56,.45],[-.02,1.37,.50,.60]];
-  for(const [i,[x,z,r,h]] of roots.entries()){
-    for(let j=0;j<11;j++){
-      const a=2.4*j+i*4.1, dx=Math.cos(a), dz=Math.sin(a);
-      const spread=.61+.37*Math.sin(j*4.3+i), reach=h*(.95-.43*spread);
-      const point=(d,t,w)=>[x+.3*dx*d-dz*w,t,z+r*dz*d+dx*w];
-      const stem=(d,t,D,T,w)=>k.quad(point(d,t,-w),point(d,t,w),
-        point(D,T,w*.35),point(D,T,-w*.35),0x80674a);
-      if(j>=9){
-        stem(0,0,.71*spread,h*.70,.013);
-        stem(.71*spread,h*.70,spread,h*(j===9?1:.8),.007);
-        continue;
-      }
-      stem(0,0,spread*.76,reach*.87,.022);
-      for(const side of [-1,0,1]){
-        const d=spread*(side?.86:1), y=reach*(side?.82:1);
-        const w=side*.105;
-        k.quad(point(d*.29,y*.26,0),point(d*.70,y*.84,w-.085),
-          point(d,y,w),point(d*.74,y*.64,w+.086),leaves[(i+j+side+1)%5]);
+  // Committee Chowk, July 2026: woody stems with small crowns above the
+  // dirt, with a clump of sword leaves between the shrubs.
+  const greens=[0x43502d,0x64723d,0x899057,0x5a6838,0x626d45];
+  for(const [i,z,h] of [[0,-1.46,.68],[1,-.22,.51],[2,.43,.76],[3,1.61,.47]]){
+    const x=.055*Math.sin(4*i), trunk=0x786547;
+    k.rod([x,0,z],[x+.025,h*.74,z],.021,trunk,4,'body',.009);
+    for(let j=0;j<8;j++){
+      const a=i*1.37+j*2.4, dx=Math.cos(a),dz=Math.sin(a);
+      const reach=.12+.112*Math.sin(j*2.2+i)**2;
+      const point=(r,y,w)=>[x+dx*r-dz*w,y,z+dz*r+dx*w];
+      const y=h*(.47+.055*j);
+      k.quad(point(0,y*.46,-.013),point(0,y*.46,.013),point(reach,y,.005),point(reach,y,-.005),trunk);
+      for(const sign of [-1,1]){
+        const c=greens[(i+j+sign+1)%5],w=sign*.09;
+        k.quad(point(reach*.4,y-.09,0),point(reach*.85,y+.046,w-.076),
+          point(reach+.035,y+.1,w),point(reach*.88,y-.055,w+.065),c);
       }
     }
+  }
+  for(let j=0;j<16;j++){
+    const a=j*2.4,dx=Math.cos(a),dz=Math.sin(a);
+    const point=(d,t,w)=>[dx*d-dz*w,t,-.93+dz*d+dx*w];
+    const y=.44+.14*Math.sin(a*1.6),r=.32-.19*j/16;
+    k.quad(point(0,.02,0),point(r*.48,y*.95,-.05),point(r,y-.10,0),point(r*.47,y*.84,.05),greens[j%5]);
   }
   return k.finish();
 }

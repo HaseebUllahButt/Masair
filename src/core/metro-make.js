@@ -8,7 +8,7 @@ const lot=async id=>landmarks[id]??(await import('../models/faizabad.js')).faiza
 const sent=new Set(), prepared=new Map()
 let first=true
 mapped.then(()=>{ for(const name of ['metro','terrain']) loadMap(name) }) // before the page asks
-export async function metro({x,z,radius,place},tell) {
+export async function metro({x,z,radius,place,compact},tell) {
   const send=(g,place)=>pack(g,place,tell)
   try {
     if(place) {
@@ -26,7 +26,7 @@ export async function metro({x,z,radius,place},tell) {
       sent.add(key)
       return true
     }
-    send(buildMetro(map,{terrain,include,streamBuffers:true}))
+    send(buildMetro(map,{terrain,include,compact,streamBuffers:true}))
     // The city worker still has to plan the streets. Use this time to build
     // only the named lots within the initial view on the same map.
     if(first) {
