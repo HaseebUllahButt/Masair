@@ -126,7 +126,10 @@ export class Town {
       const own = (q.S.level ?? 0) === level;
       // A parallel slip can already be climbing or falling. Fade its
       // influence outside its kerb even when it shares this level.
-      const mix = 1-smooth(.05,2.5,q.e-nearest.e);
+      // Do not extend the blend into a wide lane when a narrow slip
+      // runs close beside it. Its centre may be closer than our own.
+      const span = 2.5 - clamp((nearest.w-2*q.w)*.16,0,1.3)*smooth(.5,1.2,q.e);
+      const mix = 1-smooth(.05,span,q.e-nearest.e);
       const grade = 1-smooth(1.2,3.5,Math.abs(q.y-nearest.y));
       q.weight = cap?.streets.has(q.S) ? (own ? 1 : 1-fade) : own ? fade*mix*grade : 0;
       if (q.weight > 0) out[n++] = q;
