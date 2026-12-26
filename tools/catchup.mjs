@@ -33,3 +33,28 @@ step(.2); rig.sync(); assert.equal(rig.debt,0);
 step(.2); r.crash.falling = true; r.crash.tick = () => {};
 step(TICK); assert.equal(rig.debt,0);
 step(.2); r.crash.falling = false; step(TICK); assert.equal(rig.debt,0);
+
+// The first long picture meets an expensive traffic decision. A second
+// slow picture still gets all eight steps, as does a manual test.
+const clock = globalThis.performance;
+let time = 0;
+globalThis.performance = { now: () => time };
+document.timeline = { currentTime: 0 };
+try {
+  const busy = () => {
+    let n = 0;
+    document.timeline.currentTime += 1000 / 15;
+    rig.step(1/15, {}, () => { n++; time += 9; });
+    return n;
+  };
+  rig.pause();
+  step(1/60);
+  assert.equal(busy(),2);
+  assert(Math.abs(rig.debt - 6*TICK) < 1e-8);
+  assert.equal(busy(),8);
+  rig.pause();
+  assert.equal(busy(),8);
+} finally {
+  delete document.timeline;
+  globalThis.performance = clock;
+}
