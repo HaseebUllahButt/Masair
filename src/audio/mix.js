@@ -1,23 +1,14 @@
 import { makeAmbience } from './ambience.js';
 import { makeCrashSounds } from './crash.js';
-import { approach, clamp, filter, gain, modulate, noiseBuffer, noiseLoop, randomGenerator } from './nodes.js';
-import { Strokes, unpack } from './strokes.js';
+import { approach, clamp, filter, gain, modulate, noiseLoop, randomGenerator, soundBuffer } from './nodes.js';
+import { first, PASS_RATE, passing } from './made.js';
 
-function tunnelImpulse(context, random) {
-  const buffer = context.createBuffer(2, Math.ceil(context.sampleRate * 0.77), context.sampleRate);
-  for (let channel = 0; channel < 2; channel++) {
-    const data = buffer.getChannelData(channel);
-    for (let i = 0, color = 0; i < data.length; i++) {
-      const time = i / context.sampleRate - (channel === 0 ? 0.023 : 0.029);
-      if (time < 0) continue;
-      color += (random() * 2 - 1 - color) * 0.18;
-      data[i] = color * Math.min(1, time * 145) * Math.exp(-time * 8);
-    }
-    for (const [delay, amplitude] of [[0.036, 0.55], [0.063, -0.39], [0.105, 0.32]]) {
-      data[Math.round(context.sampleRate * (delay + channel * 0.007))] += amplitude;
-    }
-  }
-  return buffer;
+/** the long sounds, made beside the page. Without a worker the page makes them itself */
+function maker() {
+  let w = null, next = null; const lost = () => { w?.terminate(); w = null; next?.(null); };
+  try { w = new Worker(new URL('./made-worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => next(data); w.onerror = lost; } catch { /* the page does it */ }
+  const ask = (q, alone) => new Promise(ok => { if (!w) { ok(null); return; } next = ok; w.postMessage(q); }).then(got => got ?? alone());
+  return { first: (rate, seed) => ask({ rate, seed }, () => first(rate, seed)), passing: strokes => ask({ strokes }, () => ({ pass: passing(strokes) })).then(({ pass }) => pass), end: () => w?.terminate() };
 }
 
 // the thin disc horn of a CD 70: one buzzing plate, weak in the bass and strong between 1.5 and 4 kHz
@@ -66,25 +57,18 @@ async function bring(name) {
   }
 }
 
-/** a rickshaw that comes, passes and goes: the same real strokes, slower and rougher, in one short recording made at the start */
-async function passing(context, bank) {
-  const rate = 22050, length = 5, buffer = context.createBuffer(1, rate * length, rate), data = buffer.getChannelData(0), engine = new Strokes(rate, 91), block = 441; engine.load(bank);
-  for (let i = 0; i + block <= data.length; i += block) { const t = i / rate; engine.render(data.subarray(i, i + block), 3150 + 260 * Math.sin(t * 1.9) + 420 * Math.max(0, t - 2.6), 0.62, 0.5, 0); if (i % (block * 25) === 0) await new Promise(ok => setTimeout(ok)); }
-  return buffer;
-}
-
 export async function createMix(context, { seed = 0xb19382e0 } = {}) {
-  await context.audioWorklet.addModule(new URL('./strokes.js', import.meta.url));
+  const make = maker(), [made] = await Promise.all([make.first(context.sampleRate, seed), context.audioWorklet.addModule(new URL('./strokes.js', import.meta.url))]);
 
-  const random = randomGenerator(seed);
-  const noise = noiseBuffer(context, random);
+  const random = randomGenerator(made.seed);
+  const noise = soundBuffer(context, made.long);
   const master = gain(context, context.destination, 0);
   const output = peakGuard(context, master);
   const exterior = filter(context, output, 'lowpass', 15500);
   const nearby = gain(context, exterior);
   const wet = gain(context, output, 0);
   const echo = context.createConvolver();
-  echo.buffer = tunnelImpulse(context, random);
+  echo.buffer = soundBuffer(context, made.echo);
   echo.connect(wet);
   const reflectionLowPass = filter(context, echo, 'lowpass', 3550);
   const intoEcho = filter(context, reflectionLowPass, 'highpass', 128); // joined to the bike only where there is an echo
@@ -111,7 +95,7 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
   roof.connect(filter(context, under, 'bandpass', 520, 0.5)); nearby.connect(roof);
 
   const ready = Promise.all([
-    bring('strokes.bin').then(async data => { const bank = unpack(data); engine.port.postMessage(data.slice(0)); ambience.rickshaw(await passing(context, bank)); }),
+    bring('strokes.bin').then(async data => { engine.port.postMessage(data.slice(0)); ambience.rickshaw(soundBuffer(context, [await make.passing(data)], PASS_RATE)); }).finally(make.end),
     bring('street.mp3').then(data => context.decodeAudioData(data)).then(sound => ambience.street(sound)),
   ]);
   ready.catch(error => console.warn('A sound did not load:', error.message));

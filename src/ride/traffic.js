@@ -6,7 +6,7 @@ import { clamp } from './handling.js';
 import { patch } from '../core/pictures.js';
 import { simple } from '../look/simple.js';
 import { Crash } from './crash.js';
-import { Shape, Solid } from './solids.js';
+import { POSTS, Shape, Solid } from './solids.js';
 import { Drivers, KINDS, LEVELS, busStops, lanesOf } from './drivers.js';
 import { Fleet, fleetModels, prepareKind, unpackCars, unpackGrid } from './fleet.js';
 import { crossingCount, Crossing } from './iqbal.js';
@@ -37,7 +37,7 @@ export async function createTraffic(ctx, { ride, route }) {
   later?.each(what => {
     if (!what) { for (const m of models) if (!fleet.kinds.has(m.key)) { if (!late.some(l => l[0] === m)) late.push([m]); } else if (fleet.kinds.get(m.key).shape === undefined) late.push([m, null, true]); return; }
     const got = unpackCars(what.rest ?? []); for (const m of models) if (got.has(m.key)) late.push([m, got.get(m.key)]);
-    for (const g of what.grids ?? []) late.push([models.find(m => m.key === g.key), { shape: unpackGrid(g.shape) }, true]);
+    for (const g of what.grids ?? []) if (POSTS.includes(g.key)) crash.world.shapes.set(g.key, Object.setPrototypeOf(unpackGrid(g.shape), Shape.prototype)); else late.push([models.find(m => m.key === g.key), { shape: unpackGrid(g.shape) }, true]);
   });
   /** one more kind in each picture, then all of them may come. sizes is the list that drivers.js reads */
   function more() {

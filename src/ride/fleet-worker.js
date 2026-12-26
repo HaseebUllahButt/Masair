@@ -3,7 +3,8 @@
 import '../core/steady.js';
 import { VEHICLES } from '../models/vehicles.js'
 import { KINDS } from './drivers.js'
-import { Shape } from './solids.js'
+import { median } from '../models/median.js'
+import { Shape, POSTS, POST } from './solids.js'
 import { fleetModels, prepareKind } from './fleet.js'
 import { hasKept, readKept, keep, save, clearKept } from './fleet-store.js'
 
@@ -71,7 +72,7 @@ async function answer(go){
   const models=sorted(all.filter(m=>!early(m))), named=models.filter(wanted).length
   for(let i=0;i<=models.length;i++){
     if(i===named){
-      const cars=all.filter(early).map(m=>({at:m.at,key:m.key,shape:grid(m)}))
+      const cars=[...all.filter(early).map(m=>({at:m.at,key:m.key,shape:grid(m)})),...POSTS.map((key,i)=>({at:1000+i,key,shape:new Shape(median[key].build(),POST)}))]
       keep(build,'grids',0,1,cars)
       send('grids',cars)
     }

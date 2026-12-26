@@ -64,7 +64,7 @@
   .set { display: flex; align-items: center; gap: 1.4em; padding: .2em 8px; min-height: 46px; } .set span { width: 4.8em; } .set b { color: var(--cream); font-weight: 600; } .set.more b::after { content: " \203A"; color: var(--soft); font-weight: 500; }
   #loader { width: min(26rem, 100%); transition: opacity .25s; }
   #meter { height: 6px; background: rgba(246,230,203,.18); border-radius: 6px; overflow: hidden; }
-  #meter i { display: block; height: 100%; background: var(--sun); border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform .7s ease-out; will-change: transform; }
+  #meter i { display: block; height: 100%; background: var(--sun); border-radius: inherit; transform-origin: left; transform: scaleX(0); } /* no glide: the card would draw 60 pictures a second for it and make the shaders of the street 0.2 s later */
   #status { margin-top: .65em; font-size: .94rem; font-variant-numeric: tabular-nums; }
   #retry { margin-top: .7em; }
   #start.ready #loader { opacity: 0; pointer-events: none; visibility: hidden; }

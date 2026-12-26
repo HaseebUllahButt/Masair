@@ -14,7 +14,7 @@ export function buildVehicles(progress = () => {}) {
     /** f gets { rest: [one kind] } and { grids } as they come, or null: no more will come */
     each(f) { hear = f; for (const what of came.splice(0)) f(what); },
     /** all in one list, for a test */
-    async whole() { const cars = await out.first; if (!cars) return null; return new Promise(ok => { out.each(what => { if (!what) ok(null); else if (what.rest) cars.push(...what.rest); else if (what.grids) for (const g of what.grids) cars.find(c => c.at === g.at).shape = g.shape; else ok(cars.sort((a, b) => a.at - b.at)); }); out.go(); }); },
+    async whole() { const cars = await out.first; if (!cars) return null; return new Promise(ok => { out.each(what => { if (!what) ok(null); else if (what.rest) cars.push(...what.rest); else if (what.grids) for (const g of what.grids) { const c = cars.find(c => c.at === g.at); if (c) c.shape = g.shape; } else ok(cars.sort((a, b) => a.at - b.at)); }); out.go(); }); },
   };
   w.onmessage = ({ data }) => {
     if (data.done) progress(data.done); else if (data.first) { progress(1); tell(data.first); } else { if (data.rest) for (const c of data.rest) here.add(c.kind.key); pass(data); told(); if (data.saved) w.terminate(); }

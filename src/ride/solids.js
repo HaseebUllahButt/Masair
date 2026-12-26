@@ -48,6 +48,8 @@ function far(on, free, nx, ny, nz) {
   for (let i = 0; i < N; i++) f[i] = (on[i] === 1) === free ? 1e8 : 0; for (let i = 0; i < N; i += nx) steps(f, nx, i);
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) edt(f, ny, k * ny * nx + i, nx, v, z, g); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) edt(f, nz, j * nx + i, nx * ny, v, z, g); return f;
 }
+/** what stands in the middle of the road everywhere, and how fine its grid is */
+export const POSTS = ['fence', 'hedge', 'lamp', 'planter'], POST = { cell: 0.06, top: 3 };
 export class Shape {
   /** object: a model in its own space. top: ignore everything above this height. Small steps: the browser makes each of them fast once */
   constructor(object, { cell = 0.07, top = 4.6, fill = true, floor = false } = {}) {
@@ -110,17 +112,17 @@ export class World {
   constructor(ctx, path) {
     this.ctx = ctx; this.path = path; this.parts = new Map(); this.jobs = []; this.close = []; this.fresh = true; this.lookX = this.lookZ = 0; this.stamp = 1; this.solids = []; this.shapes = new Map(); this.last = new THREE.Vector3(1e9, 0, 0); this.worst = 0;
     // a real ride does the long work in small parts while it goes on, and has a worker to sort the shapes. Tests want the answer at once
-    this.sieve = this.helper = null; this.sent = new Map(); this.number = 0; this.plan = this.begin(!!ctx.startPos); if (!ctx.startPos) while (!this.plan.next().done);
+    this.sieve = this.helper = null; this.sent = new Map(); this.number = 0; this.plan = this.begin(!!ctx.startPos, !!ctx.later); if (!ctx.startPos) while (!this.plan.next().done);
     const hear = g => { for (const c of g.children) this.add(c, true); g.addEventListener('childadded', e => this.add(e.child, true)); g.addEventListener('childremoved', e => this.drop(e.child)); };
     for (const g of ctx.scene.children) if (g.name === 'city') hear(g); ctx.scene.addEventListener('childadded', e => { if (e.child.name === 'city') hear(e.child); });
     ctx.town?.join(this); const gr = ctx.ground; if (gr) { for (const c of gr.live.values()) if (c.group) this.add(c.group); gr.on('add', c => this.add(c.group)); gr.on('drop', c => this.drop(c.group)); }
     this.metro = !!ctx.metro; if (ctx.metro) this.add(ctx.metro); // or it comes later, and main.js adds it
   }
-  *begin(ride) {
+  *begin(ride, given) {
     // only what stands near a carriageway matters: 4 m squares with the road's lowest and highest level
     const { ctx, path } = this, zone = new Map(), p = {}; for (const [P, a, b, st = 3] of [[path, 0, path.length], ...(ctx.route?.ways ?? []).map(w => [w.path, 0, w.path.length, 2]), ...(ctx.route ? [ctx.route.north, ctx.route.south].flatMap(R => [[R, 0, 260], [R, R.length - 260, R.length]]) : [])]) for (let s = a; s < b; s += st) { yield; P.at(s, p); const w = p.w / 2 + 13; for (let l = -w; l <= w; l += 2) { /* not 3: with 3 by 3 metres a square on a slanted road can lie between the points, and a bike goes through the kerb there */ const k = key(Math.floor((p.x + p.rx * l) / 4), Math.floor((p.z + p.rz * l) / 4)), e = zone.get(k); if (!e) zone.set(k, [p.y, p.y]); else { if (p.y < e[0]) e[0] = p.y; if (p.y > e[1]) e[1] = p.y; } } }
     yield; this.sieve = new Sieve(zone); yield; if (ride) this.helper = this.helped(); this.jobs = this.jobs.filter(j => this.sieve.nearRoad(j)); this.fresh = true; this.close = []; for (const P of this.streets ?? []) { yield; this.extend(P); } this.streets = null;
-    if (ride) for (const k of ['fence', 'hedge', 'lamp', 'planter']) { yield; const form = ctx.models?.[k]?.build(); if (!form) continue; yield; this.known(k, form); } // each of them takes some ms: ready before the first fall
+    if (ride && !given) for (const k of POSTS) { yield; const form = ctx.models?.[k]?.build(); if (!form) continue; yield; this.known(k, form); } // each of them takes some ms: ready before the first fall. given: the worker of the vehicles makes them (traffic.js)
   }
   /** a street of the town (src/town): what stands beside it can be hit too. Ground that was sorted before is looked at again */
   extend(P) {
@@ -192,13 +194,13 @@ export class World {
   }
   /** beside a drop or a gap in the ground the edge of the road also holds what flies over it, so nobody drops off: { p, L, R } = metres from the middle, 0 for none */
   rail(s, P = this.path) { if (P !== this.railPath) { this.railPath = P; this.brinks?.clear(); } const T = this.ctx.terrain, p = P.at(s, this.rp ??= {}), w = p.w / 2 + 2.2; if (!T || p.kind === 'uturn') return null; const near = (this.rq ??= {}), side = sd => { let at = this.brink(s, p, sd); if (at === undefined) return (p.kind !== 'underpass' && p.y - T.height(p.x + p.rx * w * sd, p.z + p.rz * w * sd) > 0.9 ? p.w / 2 + 0.3 : 0); for (const d of [-2, -1, 1, 2]) { const k = Math.round(s + d), q = this.brinks.get(k * sd) ?? this.brink(k, P.at(k, near), sd); if (q && (!at || q < at)) at = q; } /* an arm reaches further than the hips, and the end of a gap may run at a slant */ return at; }, L = side(-1), R = side(1); return L || R ? { p, L, R } : null; }
-  known(k, form) { const M = this.ctx.models ?? {}; return M[k] ? this.shapeOf(k, () => form ?? M[k].build(), { cell: 0.06, top: 3 }) : null; }
+  known(k, form) { const M = this.ctx.models ?? {}; return M[k] ? this.shapeOf(k, () => form ?? M[k].build(), POST) : null; }
   /** who stands or walks near a place right now */
   people(pos, R) { this.city ??= this.ctx.scene.children.find(c => c.name === 'city'); return (this.city?.userData.peopleNear?.(pos.x, pos.z, R) ?? []).map(([x, y, z]) => new Post(x, y, z, 0.26, 1.75)); }
   /** lamps, fences, pots and trees near a place; vehicles are added by the traffic */
   standing(pos, R = 32) {
     const out = [], m = new THREE.Matrix4(), M = this.ctx.models ?? {}, at = this.ctx.ground?.live;
-    if (at) for (const c of at.values()) for (const k of ['fence', 'hedge', 'lamp', 'planter']) { const a = c.slots?.[k]; if (!a || !M[k]) continue; for (let i = 0; i < a.length; i += 5) { if (Math.abs(a[i] - pos.x) > R || Math.abs(a[i + 2] - pos.z) > R) continue; const s = this.known(k); if (s) out.push(new Solid(s, m.makeRotationY(a[i + 3]).setPosition(a[i], a[i + 1], a[i + 2]), k)); } }
+    if (at) for (const c of at.values()) for (const k of POSTS) { const a = c.slots?.[k]; if (!a || !M[k]) continue; for (let i = 0; i < a.length; i += 5) { if (Math.abs(a[i] - pos.x) > R || Math.abs(a[i + 2] - pos.z) > R) continue; const s = this.known(k); if (s) out.push(new Solid(s, m.makeRotationY(a[i + 3]).setPosition(a[i], a[i + 1], a[i + 2]), k)); } }
     const city = this.city ??= this.ctx.scene.children.find(c => c.name === 'city'), done = new Set(); if (city) for (const t of city.children) { if (!t.isInstancedMesh || !/^trees/.test(t.name)) continue; const e = t.instanceMatrix.array; for (let i = 0; i < t.count; i++) { const o = i * 16, x = e[o + 12], z = e[o + 14], id = x.toFixed(1) + z.toFixed(1); if (Math.abs(x - pos.x) > R || Math.abs(z - pos.z) > R || done.has(id)) continue; done.add(id); out.push(new Post(x, e[o + 13], z, (/bougain/.test(t.name) ? 0.1 : 0.2) * Math.hypot(e[o], e[o + 2]), 3)); } }
     return out;
   }
