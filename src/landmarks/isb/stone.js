@@ -5,7 +5,6 @@ export const stone = (color, glow = 0) => mat(L.PLASTER, color, glow ? night(glo
 export const ivory = stone(0xf1efe5);
 export const bulb = mat(L.METAL, 0xffdb95, night(.95));
 export const steel = mat(L.METAL, 0x596569);
-export const glass = (color, seed) => mat(L.OFFICE, color, night(.64, seed % 6));
 
 export function landmark(id, x, z, heading, size, draw, extra = {}) {
   return {
