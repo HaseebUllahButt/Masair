@@ -14,7 +14,7 @@ export function metroStream(ctx){
   const ask=(pos,radius)=>{
     busy=true
     last={x:pos.x,z:pos.z}
-    worker.postMessage({...last,radius})
+    worker.postMessage({...last,radius,compact:ctx.compactMetro})
   }
   // A landmark uses the same indexed meshes and named materials as a span.
   const jobs=new Map()
