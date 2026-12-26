@@ -9,7 +9,7 @@ const DRAW = {
   bike: (F, R) => P.bike(F, 0, 0, -Math.PI / 2, R),
   chai: P.chaiStall, cart: P.cart, juice: P.juice, fruit: P.fruitStall, tikka: P.tikka, shelter: (F, R, lo, g) => P.shelter(F, R, g.rects[R.of(g.ads ?? g.boards)]), crates: (F, R) => { P.crate(F, -.65, 0, 0, R, true); P.crate(F, .0, 0, .05, R, true); P.crate(F, -.35, .32, 0, R, true); }, sacks: (F, R) => P.sacks(F, 0, 0, 0, R), bench: (F, R) => P.bench(F, 0, 0, 0, R), drum: P.drum, bricks: P.bricks, tyres: P.tyrePile,
   cooler: P.cooler, bush: P.bush, rack: P.rack, plants: P.plants, barber: P.barber, cobbler: P.cobbler, cat: P.cat, dustbin: P.dustbin, bollard: P.bollard, board: (F, R, lo, g) => P.shopBoard(F, R, g.rects[R.of(g.ads ?? g.boards)]), clock: (F, R, lo) => P.clockTower(F, lo),
-  umbrella: B.umbrella, rehri: B.rehri, glasscase: B.glassCase, water: B.water, chairs: B.chairs, bundle: B.bundle, cartons: B.cartons, pots: B.pots, cone: B.cone, heap: (F, R, lo) => B.stand(F, R, lo, 0), shoerow: (F, R, lo) => B.stand(F, R, lo, 1), bookpile: (F, R, lo) => B.stand(F, R, lo, 2),
+  chowk: (F, R, lo) => P.chowkTower(F, lo), umbrella: B.umbrella, rehri: B.rehri, glasscase: B.glassCase, water: B.water, chairs: B.chairs, bundle: B.bundle, cartons: B.cartons, pots: B.pots, cone: B.cone, heap: (F, R, lo) => B.stand(F, R, lo, 0), shoerow: (F, R, lo) => B.stand(F, R, lo, 1), bookpile: (F, R, lo) => B.stand(F, R, lo, 2),
   shadeS: (F, R, lo) => B.shade(F, R, lo, 1.1, .7), shadeL: (F, R, lo) => B.shade(F, R, lo, 1.6, .93), tarp4: (F, R, lo) => B.tarp(F, R, lo, 1.55, 1.98), tarp5: (F, R, lo) => B.tarp(F, R, lo, 1.85, 2.48), tarp6: (F, R, lo) => B.tarp(F, R, lo, 2.05, 2.98), tarp7: (F, R, lo) => B.tarp(F, R, lo, 2.05, 3.48),
 };
 const SIMPLE = /^(umbrella|rehri|bundle|cartons|heap|shoerow|bookpile|shade|tarp)/; // these know a simple form of their own
@@ -19,7 +19,7 @@ export function drawItem(mesh, it, lod, signs) {
   const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') { if (!it.dark) streetLamp(mesh, F, 'street' + it.seed, lod); return it.bare ? P.mast(F, lod > 0) : (it.steel ? P.mastSteel : P.pole)(F, dice('p' + it.seed), 9.5, lod > 0); } if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
   const q = LAMPED[it.t]; if (q) { if (lod) mesh.light(...F.at(0, 0, .8), q[0], q[1], q[2]); if (it.t !== 'glasscase' && (lod ? !/^shade/.test(it.t) : /fruit|barber|shelter/.test(it.t))) mesh.hush(() => { const w = /shelter|juice|fruit/.test(it.t) ? .7 : .07; F.box(-w, w, q[3] - .05, q[3] + .04, -.05, .03, m(L.METAL, q[0], atNight(1)), lod ? 'b' : ''); }); }
   if (it.t === 'bike' && it.plain && !lod) { P.bikePlain(F, -Math.PI / 2, R); return null; }
-  if (!lod) DRAW[it.t]?.(F, R, false, signs); else if (it.t === 'clock' || it.t === 'bush' || SIMPLE.test(it.t)) DRAW[it.t](F, R, true, signs); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
+  if (!lod) DRAW[it.t]?.(F, R, false, signs); else if (/^(clock|bush|chowk)$/.test(it.t) || SIMPLE.test(it.t)) DRAW[it.t](F, R, true, signs); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
 }
 /** light round a stall after dark: colour, power, radius, height of its bulb */
 /** four of five poles carry a street lamp on an arm towards the road: old warm ones and new white ones; the fifth has none */
