@@ -70,9 +70,9 @@ function along(a, b) {
 // A four metre chord can bridge over a change of slope at the end
 // of a ramp. Both faces and the kerb use the same midpoint test.
 function bend(a,b,h) {
-  if (Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])) < .32) return null;
+  if (Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])) < .22) return null;
   const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
-  return Math.abs(h(x,z)-(h(...a)+h(...b))/2) > .014 ? [x,z] : null;
+  return Math.abs(h(x,z)-(h(...a)+h(...b))/2) > .010 ? [x,z] : null;
 }
 function refineLine(points,h) {
   const out = [points[0]];
@@ -103,6 +103,25 @@ function* refine(poly,h) {
     yield v;
   }
   for (let i=1;i+1<poly.length;i++) yield* triangle([poly[0],poly[i],poly[i+1]],0);
+}
+
+// Between carriageways the planting follows a continuous bank from
+// one road edge to the other. Ease it into the foot of the lower road.
+function verge(town,x,z,y) {
+  let a,b;
+  for (const q of town.near(x,z)) {
+    if (q.S.level !== 0 || q.e >= 14) continue;
+    if (!a || q.e < a.e) { b = a; a = q; }
+    else if (!b || q.e < b.e) b = q;
+  }
+  if (!b || a.e <= 0) return y;
+  const t = (a.y < b.y ? a.e : b.e)/(a.e+b.e);
+  const rise = Math.abs(a.y-b.y);
+  // Round both ends on a steep bank. On a shallow bank let the
+  // grass meet the lower shoulder nearly flat.
+  const grade = clamp((rise/(a.e+b.e)-.15)/.12,0,1);
+  const bank = Math.min(a.y,b.y) + rise*t*t*(t+3*(1-t)*grade);
+  return y + (bank-y)*clamp((14-b.e)/4,0,1)*clamp((3-rise)/.5,0,1);
 }
 
 // The expanded plan cuts the streets and crossings at these two outlines.
@@ -241,7 +260,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       })) continue;
       fan(hard,poly.map(([x,z]) => {
         const k = key(x,z);
-        if (!pts.has(k)) pts.set(k,hard.v(x,h(x,z)+.065,z,[0,1,0],x,z,[.71,.91,.59],.94,2,3,.87));
+        if (!pts.has(k)) {
+          const y = verge(town,x,z,h(x,z));
+          pts.set(k,hard.v(x,y+.04,z,[0,1,0],x,z,[.71,.91,.59],.94,2,3,.87));
+        }
         return pts.get(k);
       }));
     }
@@ -288,8 +310,20 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         if (kind === 'ride') { // under the edge of Murree Road
           const v = (p, y, d, s) => road.r(p[0] + ox * d, y - (d ? .03 : 0), p[1] + oz * d, [0, 1, 0], 2, p[0] + p[1], 6, 1, 1, 0, s, 4); road.q(v(a, ya, 0, sa), v(b, yb, 0, sb), v(b, yb, .5, sb), v(a, ya, .5, sa)); continue; }
         // the end of a shape: down into the land, shorter where something else is near
-        const down = (p, m) => { const [x, z] = outward(m); let d = 1; for (; d > .15; d *= .5) if (!ride(p[0] + x * d, p[1] + z * d, .04) && !S.at(p[0] + x * d, p[1] + z * d, o => o !== shape) && !S.at(p[0] + x * d * .5, p[1] + z * d * .5, o => o !== shape)) break; return [p[0] + x * d, p[1] + z * d]; }, c = down(a, la), d = down(b, lb), top = walk ? KERB : 0;
-        const tight = !isb && town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5, v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], tight ? WORN : DUST, s, walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt, tight ? LAY.concrete : LAY.dirt, m, tight ? 32 : 0); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - .22, sb, 1), v(c, ya - .22, sa, 1));
+        // On the Islamabad ramps carry the shoulder down to the
+        // hillside, stopping before the next footpath or road.
+        const down = (p, m) => {
+          const [x,z] = outward(m);
+          let d = isb ? 2 : 1;
+          for (; d > .15; d *= .5) {
+            if (ride(p[0]+x*d,p[1]+z*d,.04)) continue;
+            if (S.at(p[0]+x*d,p[1]+z*d,o => o !== shape)) continue;
+            if (!S.at(p[0]+x*d*.5,p[1]+z*d*.5,o => o !== shape)) break;
+          }
+          return [p[0]+x*d,p[1]+z*d,d > 1 ? .56 : .22];
+        };
+        const c = down(a,la), d = down(b,lb), top = walk ? KERB : 0;
+        const tight = !isb && town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5, v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], tight ? WORN : DUST, s, walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt, tight ? LAY.concrete : LAY.dirt, m, tight ? 32 : 0); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - d[2], sb, 1), v(c, ya - c[2], sa, 1));
       }
     }
   };

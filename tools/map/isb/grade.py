@@ -185,6 +185,16 @@ def heights(edges,joins,ground,widths):
             for p in pts:
                 if lines[j].distance(Point(p))<16:
                     fixed[p] = 100*h
+        if k in (1232725834,307541278):
+            # Both sides of Khayaban-e-Suhrwardy share the low surface
+            # below the curved Zero Point ramp, through the narrow median.
+            # Project both bends along their common direction of travel
+            # so the rises start across the road, not at the same easting.
+            for x,z in pts:
+                if 54<=x<=200:
+                    west_run = (x-54.2)*.88-(z+10649.15)*.475
+                    east_run = (x-168.21)*.95+(z+10632.34)*.31
+                    fixed[x,z] = round(4000+min(west_run,0)*5.3+max(east_run,0)*5.8)
         if k in SEVENTH:
             for p in pts:
                 if math.dist(p,(600,-13050))<155:
