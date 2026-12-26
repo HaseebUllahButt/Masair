@@ -69,6 +69,7 @@ export class Crash {
     const r = this.ride, fresh = !(r.touching > 0); r.touching = 0.35; const p = clamp(Math.max(h.vn, 0) / 3.2, h.part === 'bar' ? 0.42 : 0.2, 1);
     if (h.vt > 2.5 && h.kind !== 'kerb') { this.scrape = Math.min(1, h.vt / 12 + 0.25); if (Math.random() < dt * 26) this.fx.spark(h.at, h.t.clone().multiplyScalar(0.5), h.n, 2, 0.5); }
     if (h.kind === 'kerb' && h.vt > 3) this.scrape = Math.max(this.scrape, 0.3);
+    if (h.car && h.vn < 0.15 && h.vt < 0.5) return; // his wheel only rests on it: no knock, and it may drive on
     if (!fresh) return; this.count.touch++; this.last = { ...h, type: h.part === 'bar' ? 'clip' : 'scrape' }; r.kick(h.side, p * (h.part === 'bar' ? 0.8 : 1)); if (h.kind !== 'kerb') this.fx.spark(h.at, h.t.clone().multiplyScalar(0.5), h.n, 4 + p * 14 | 0, 0.7); if (r.v > 4) this.fx.puff({ x: r.pos.x, y: r.pos.y, z: r.pos.z }, V(), 0.3, 0.16);
     this.sound?.touch?.(p, h.kind); if (h.car) this.traffic.struck(h.car, h.n, p * 0.5, false); this.traffic.bump?.(); this.traffic.onBump?.(h.car);
   }

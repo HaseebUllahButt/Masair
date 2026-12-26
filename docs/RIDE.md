@@ -168,6 +168,6 @@ More bikes, and people who walk on the road and cross it between the vehicles. F
 - **Tight lanes** (under 4.4 m): nobody rides into the other row. Under 3.4 m each row keeps to its own wall, so two bikes pass each other with a hand's width.
 - **Other streets:** a bike uses the other half only when nobody comes, when there is a free place in its own row ahead, and never within 55 m of a crossing.
 - **Two crossings close together:** nobody drives into the short piece between them without room for the whole vehicle.
-- **The rider** always gets a way: a vehicle that stands nose to nose with him rolls back after about 4 s, the row behind it first. People who block each other step past each other or turn back.
+- **The rider** always gets a way: a vehicle that stands nose to nose with him rolls back after about 4 s, the row behind it first. People who block each other step past each other or turn back. A person who keeps a driver waiting for 4 s, or the rider for 1 s, goes to the edge of the road until the way is free. A bike that waits over 25 s in a side lane is let in.
 
 Tests: `tools/town_traffic.mjs --set=1/6` to `6/6`; `--at=circle --how=legs --legs=31:420-20 --level=rush --seed=3` rides through all of Sarafa Bazar; `--why=1` tells who waits for whom. `tools/tour.mjs "--tour=31:120-330" --level=rush --strict` does it with real keys.
