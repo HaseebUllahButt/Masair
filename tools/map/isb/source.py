@@ -87,6 +87,19 @@ def west():
         return (1-v+j)*((1-u+i)*a[j,i]+(u-i)*a[j,i+1])+(v-j)*((1-u+i)*a[j+1,i]+(u-i)*a[j+1,i+1])
     return sample
 
+
+def wider(ground):
+    # The game terrain, continued to the mosque. land.py uses the same heights.
+    westward = west()
+    def terrain(p):
+        x,z = p
+        if x>=-1792:
+            return ground(p)
+        # Fade out the difference between local and regional terrain over 450 m.
+        weight = max(0,1-(-1792-x)/450)
+        return westward(x,z) + weight*(ground((-1792,z))-westward(-1792,z))
+    return terrain
+
 I8 = [
     432454513,432454522,432454530,432454541,744546550, # Garden Avenue and roundabout
     534717753,534752597,534717752,534722424,534722425,534752595,

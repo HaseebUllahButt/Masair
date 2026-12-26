@@ -7,10 +7,12 @@ import { startWorker } from '../core/start-worker.js';
 import { still } from '../core/still.js';
 import { groundMesh } from '../look/ground.js';
 import { Town, CELL } from './net.js';
+import { openPack } from './packs.js';
+import { mapBytes } from '../core/maps.js';
 const REACH = 440, KEEP = 640; // metres to a cell where it is loaded and where it goes. 12 s at 77 km/h are 257 m, and one cell more
 
 export async function createTown(ctx, route) {
-  const index = await ctx.loadMap('town/index'), town = new Town(index, route, n => ctx.loadMap('town/' + n)), cells = index.cells.map(id => { const [i, j] = id.split('_').map(Number); return { id, x: (i + .5) * CELL, z: (j + .5) * CELL, state: 0, group: null }; });
+  const index = await ctx.loadMap('town/index'), town = new Town(index, route, n => ctx.loadMap('town/' + n)), place = (id, mark = '') => { const [i, j] = id.split('_').map(Number); return { id: mark + id, x: (i + .5) * CELL, z: (j + .5) * CELL, state: 0, group: null }; }, cells = index.cells.map(id => place(id));
   let worker = null, busy = 0, pending = null, world = null, asked = 0, last = new THREE.Vector3(1e9, 0, 0); const group = new THREE.Group(), queue = [], fresh = [], known = new Set(), feed = stream(ctx), dir = new THREE.Vector3(); group.name = 'town'; ctx.scene.add(group); still(group);
   const far = (c, p) => Math.hypot(Math.max(0, Math.abs(c.x - p.x) - CELL / 2), Math.max(0, Math.abs(c.z - p.z) - CELL / 2));
   const start = () => { worker = startWorker(() => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), shareMaps); worker.onmessage = ({ data }) => { busy--; const c = cells.find(c => c.id === data.name); if (data.error) { console.error('town', data.name, data.error); c.state = 0; c.lost = (c.lost ?? 0) + 1; if (c.lost > 9) c.state = 9; else { c.state = 9; setTimeout(() => { c.state = 0; last.x = 1e9; }, 2000); } return; } queue.push([c, data]); }; worker.onerror = e => console.error('town worker', e.message); };
@@ -20,11 +22,12 @@ export async function createTown(ctx, route) {
   const api = {
     net: town, group, cells,
     /** the numbers of the streets round a place, before anything is built there */
-    async near(p, R = REACH) { await town.need(cells.filter(c => far(c, p) < R).map(c => c.id)); streets(); },
+    async near(p, R = REACH) { await ctx.packs?.need(p); await town.need(cells.filter(c => far(c, p) < R).map(c => c.id)); streets(); },
     /** the falls: World in ride/solids.js */
     join(w) { world = w; streets(); while (fresh.length) w.extend(fresh.shift().path); for (const c of cells) if (c.group) w.add(c.group); },
     /** once per picture. burst: at the start and after a jump everything may come at once */
     update(p, burst = false) {
+      if (ctx.packs?.left.length) ctx.packs.need(p);
       if (world && fresh.length) do world.extend(fresh.shift().path); while (burst && fresh.length);
       if (burst || last.distanceToSquared(p) > 100 || ++asked % 30 === 0) {
         if (last.distanceToSquared(p) > 1 && last.distanceToSquared(p) < 1e4) dir.subVectors(p, last).setY(0).normalize(); last.copy(p); const want = [];
@@ -36,7 +39,9 @@ export async function createTown(ctx, route) {
         const { c, g } = pending; for (const m of g.children) if (!feed.send(m.geometry, burst, true)) return added; group.add(g); c.group = g; c.state = 2; world?.add(g); pending = null; added = true; if (!burst) break;
       } return added;
     },
-    ready: (p, R = 300) => cells.every(c => c.state === 2 || c.state === 9 || far(c, p) > R),
+    ready: (p, R = 300) => !ctx.packs?.soon(p) && cells.every(c => c.state === 2 || c.state === 9 || far(c, p) > R),
   };
+  /** a map beside the town (packs.js): page and worker get its streets, then its cells come by position like all others */
+  if (ctx.packs) { ctx.packs.open = async name => openPack(name, { town, land: await ctx.loadMap('terrain'), load: ctx.loadMap, bytes: mapBytes }); ctx.packs.on((name, { cells: more, replaceBacks }) => { ctx.desk?.worker.postMessage({ drop: replaceBacks }); if (!worker) start(); worker.postMessage({ pack: name }); for (const id of more) cells.push(place(id, name + ':')); last.x = 1e9; }); }
   return api;
 }

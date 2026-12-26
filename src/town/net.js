@@ -20,39 +20,49 @@ export const cellOf = (x, z) => `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}
 export class Town {
   /** index: public/map/town/index.json. route: core/route.js. load(name) gives one cell */
   constructor(index, route, load) {
-    this.index = index; this.route = route; this.load = load; this.names = new Set(index.cells); this.cells = new Map(); this.waits = new Map(); this.grid = new Map(); this.version = 0;
-    this.nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] }));
-    this.islands = ISLANDS.flatMap(([x, z, r, rim]) => { const N = this.nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x, z: N.z, r, rim }] : []; });
-    this.joins = this.nodes.filter(n => n.join && route[n.join.road]); this.streets = []; this.of = new Map(); this.by = []; // by: edge -> its street
-    const E = index.edges, first = new Map(); for (const e of E) first.set(e[15] + ' ' + e[1], [...(first.get(e[15] + ' ' + e[1]) ?? []), e]);
-    const used = new Set(), start = e => !E.some(o => o[15] === e[15] && o[2] === e[1] && o !== e);
+    this.index = index; this.route = route; this.names = new Set(); this.cells = new Map(); this.waits = new Map(); this.grid = new Map(); this.version = 0;
+    this.nodes = []; this.edges = []; this.islands = []; this.joins = []; this.streets = []; this.of = new Map(); this.by = []; // by: edge -> its street
+    this.packs = []; this.first = {}; // first: the number of the first edge of a pack
+    this.add(index, '', load);
+  }
+  /** one more map in the same network (Islamabad: 'isb', src/town/packs.js). Its nodes, edges and streets go to the end of the lists, so no number that is
+   *  there changes; inside its cells the numbers stay as in the file: streetOf(). Its cells are called 'isb:3_-12' here */
+  add(index, pack, load) {
+    if (this.packs.some(p => p.name === pack)) return; const mark = pack && pack + ':', n0 = this.nodes.length, e0 = this.edges.length; this.packs.push({ name: pack, mark, load }); if (pack) this.first[pack] = e0; for (const c of index.cells) this.names.add(mark + c);
+    const nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id: n0 + id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] })); for (const n of nodes) this.nodes.push(n);
+    this.islands.push(...ISLANDS.flatMap(([x, z, r, rim]) => { const N = nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x, z: N.z, r, rim }] : []; }));
+    this.joins.push(...nodes.filter(n => n.join && this.route[n.join.road]));
+    const E = pack ? index.edges.map(e => { e = e.slice(); e[0] += e0; e[1] += n0; e[2] += n0; e[13] = e[13].map(c => mark + c); return e; }) : index.edges, high = new Map((index.structures ?? []).map(([i, l]) => [e0 + i, l])), way = e => e[15] + ' ' + (high.get(e[0]) ?? 0) + ' ' /* a street has one level: where a way climbs onto a bridge, the bridge is a street of its own */, first = new Map(); for (const e of E) { const k = way(e) + e[1]; this.edges.push(e); first.set(k, [...(first.get(k) ?? []), e]); }
+    const used = new Set(), start = e => !E.some(o => o[15] === e[15] && o[2] === e[1] && o !== e && way(o) === way(e));
     const run = e => {
-      const list = [e]; used.add(e[0]); let n; while ((n = (first.get(e[15] + ' ' + e[2]) ?? []).find(o => !used.has(o[0])))) { used.add(n[0]); list.push(n); e = n; }
-      const S = { id: this.streets.length, edges: list, name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) };
+      const list = [e]; used.add(e[0]); let n; while ((n = (first.get(way(e) + e[2]) ?? []).find(o => !used.has(o[0])))) { used.add(n[0]); list.push(n); e = n; }
+      const S = { id: this.streets.length, edges: list, name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) }; if (pack) S.pack = pack;
       this.streets.push(S); for (const o of list) this.by[o[0]] = S; for (const c of S.cells) this.of.set(c, [...(this.of.get(c) ?? []), S]);
     };
     for (const e of E) if (!used.has(e[0]) && start(e)) run(e); for (const e of E) if (!used.has(e[0])) run(e); // a ring has no start
-    if (index.structures) this.levels(index.structures);
+    if (index.structures) this.levels(index.structures, e0); this.version++;
   }
+  /** the street of an edge number as a cell has it */
+  streetOf(cell, e) { return this.by[(this.first[cell.pack] ?? 0) + e]; }
   /** the cells that touch a box */
-  within(x0, z0, x1, z1) { if (x1 - x0 > 5000) return [...this.names]; const o = []; for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) if (this.names.has(`${i}_${j}`)) o.push(`${i}_${j}`); return o; }
+  within(x0, z0, x1, z1) { if (x1 - x0 > 5000) return [...this.names]; const o = []; for (const { mark } of this.packs) for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const n = `${mark}${i}_${j}`; if (this.names.has(n)) o.push(n); } return o; }
   /** loads cells with every street that touches them */
   async need(names) {
     const all = new Set(); for (const n of names) if (this.names.has(n)) { all.add(n); for (const S of this.of.get(n) ?? []) if (!S.path) for (const c of S.cells) all.add(c); }
     await Promise.all([...all].map(n => this.cell(n))); const more = new Set(); // some plots belong to a street that runs in the next cell only
-    for (const n of names) for (const p of this.cells.get(n)?.plots ?? []) { const S = this.by[p[1]]; if (S && !S.path) for (const c of S.cells) if (!this.cells.has(c)) more.add(c); }
+    for (const n of names) for (const p of this.cells.get(n)?.plots ?? []) { const S = this.streetOf(this.cells.get(n), p[1]); if (S && !S.path) for (const c of S.cells) if (!this.cells.has(c)) more.add(c); }
     if (more.size) await Promise.all([...more].map(n => this.cell(n))); this.build(); return this;
   }
   cell(n) {
     if (this.cells.has(n)) return this.cells.get(n); let w = this.waits.get(n);
-    if (!w) this.waits.set(n, w = this.load(n).then(c => { this.cells.set(n, c); this.waits.delete(n); return c; }, e => { this.waits.delete(n); throw e; })); return w;
+    const { name, mark, load } = this.packs.findLast(p => n.startsWith(p.mark)); if (!w) this.waits.set(n, w = load(n.slice(mark.length)).then(c => { if (name) c.pack = name; this.cells.set(n, c); this.waits.delete(n); return c; }, e => { this.waits.delete(n); throw e; })); return w;
   }
   /** makes the paths of all streets whose cells are there */
   build() { for (const S of this.streets) if (!S.path && S.cells.every(c => this.cells.has(c))) this.make(S); }
   make(S) {
-    const pts = []; S.at = []; // at: metres along the street where each edge starts
+    const pts = [], own = this.first[S.pack] ?? 0; S.at = []; // at: metres along the street where each edge starts
     for (const e of S.edges) {
-      const row = []; for (const c of e[13]) for (const [id, from, list] of this.cells.get(c).edges) if (id === e[0]) list.forEach((p, i) => { row[from + i] = p; });
+      const row = []; for (const c of e[13]) for (const [id, from, list] of this.cells.get(c).edges) if (own + id === e[0]) list.forEach((p, i) => { row[from + i] = p; });
       row.forEach((p, i) => { if (pts.length && !i) { pts.at(-1)[3] = Math.min(pts.at(-1)[3], e[6]); return; } pts.push([p[0] * CM, p[2] * CM, p[1] * CM, e[6], e[7], 'road']); });
     }
     const P = S.path = new Path(pts); P.flat = true; P.tag = 'town ' + S.id; S.box = [Math.min(...P.x), Math.max(...P.x), Math.min(...P.z), Math.max(...P.z)];

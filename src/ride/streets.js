@@ -15,7 +15,7 @@ export class Streets {
     f.prev = this.goesOn(S.a, S) ? f : null; f.next = this.goesOn(S.b, S) ? f : null; this.frames.set(S.id, f); return f; // a street that just stops is the end of the road: the bike rolls out there
   }
   /** a join counts too: Murree Road begins there */
-  goesOn(n, S) { return !!n.join || this.town.index.edges.some(e => this.town.by[e[0]] !== S && (e[1] === n.id || e[2] === n.id)) || S.edges.some(e => e[1] === n.id && e !== S.edges[0]); }
+  goesOn(n, S) { return !!n.join || this.town.edges.some(e => this.town.by[e[0]] !== S && (e[1] === n.id || e[2] === n.id)) || S.edges.some(e => e[1] === n.id && e !== S.edges[0]); }
   beside() { const { x, z } = this.ride.pos; let b = null, d = 1e18; for (const n of this.town.joins) { const k = (n.x - x) ** 2 + (n.z - z) ** 2; if (k < d) { d = k; b = n; } } if (!b) return 0; const w = this.ride.route.ways?.find(w => w.id === b.join.road), R = this.ride.route; return w ? R.toLoop(w.dir, w.from + (w.to - w.from) * b.join.s / w.path.length) : R.toLoop(b.join.road, b.join.s); }
   /** the ride road at a join near the bike: { road, s, e, a, y } */
   main() {

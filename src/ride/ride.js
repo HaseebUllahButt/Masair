@@ -121,7 +121,7 @@ export class Ride {
   /** height and slope of the drawn road, from the map */
   place(dt = 0) {
     const p = this.here(this.p), l = this.lat, t = l / (p.w / 2); this.rest = dt ? this.rest * Math.exp(-dt * 4) : 0;
-    this.pos.set(p.x + p.rx * l, p.y + 0.05 * (1 - Math.min(1, t * t)) + this.rest, p.z + p.rz * l); if (this.frame.street) this.pos.y = (this.streets.town.height(this.pos.x, this.pos.z) ?? p.y) + this.rest;
+    this.pos.set(p.x + p.rx * l, p.y + 0.05 * (1 - Math.min(1, t * t)) + this.rest, p.z + p.rz * l); if (this.frame.street) this.pos.y = (this.streets.town.height(this.pos.x, this.pos.z, this.frame.street.level) ?? p.y) + this.rest;
     this.heading = p.a + (this.dir < 0 ? Math.PI : 0) + this.st.heading; const pt = Math.atan(p.grade) * this.dir; this.pitch = dt ? follow(this.pitch, pt, 9, dt) : pt; this.road = p;
   }
 
