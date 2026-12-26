@@ -1,7 +1,7 @@
 // Use the lake road shrubs here. CITY draws the taller trees from tree-shapes.js.
 import { L, mat, dice } from '../../city/placekit.js';
 import { shrub } from '../../city/isb.js';
-import { crown, trunk } from '../../city/tree-shapes.js';
+import { spray, trunk } from '../../city/tree-shapes.js';
 import { SPECIES, TREE } from '../../city/sizes.js';
 
 const grass = mat(L.LEAF, 0x74833b);
@@ -54,40 +54,62 @@ export function green(F, { w, d, tree, random, out }, lod) {
   }
 }
 
-// A wood can contain more trees than the shared lists can hold. Use the
-// city trunk and leaf sprays in the block itself. k: broad, gum or pine.
-export function woodland(F, r, k, lod) {
+// A few separate sprays on the horizon. Keep the trunk, the species height,
+// and an irregular rim in the same place when the shared city tree replaces it.
+function distant(F, r, k, h, base, R) {
+  const [x, y, z] = F.o, M = F.m;
+  const palette = k === 2 ? [0x4b663d, 0x84974b] : k ? [0x617549, 0x9eab73] : [0x5d742e, 0xb5be58];
+  const span = h - base;
+  trunk(M, [[x, y - .45, z], [x, y + base + span * .6, z]], [.135, .06], 0x80664b, 3);
+  const n = 9, start = R() * 6.28;
+  for (let i = 0; i < n; i++) {
+    const a = start + i * 2.4, u = Math.cos(a), v = Math.sin(a);
+    const layer = i / n, w = k === 2 ? 1 - layer * .75 : 1 - Math.abs(layer - .44) * .6;
+    const length = r * w * R.in(.86, 1);
+    const b = [x, y + base + span * (.21 + layer * .66), z];
+    spray(M, b, [u, (layer - .42) * span / length * .36, v], [.8 * u, .6, .8 * v],
+      length, 1.33, palette[i % 2], .94, false, .16, R.in(-.6, .6));
+  }
+}
+
+// Long, dry tufts. As in the lake grass, each blade bends further near
+// the tip. Opposite faces keep the cut edges visible in the city material.
+function tuft(M, x, y, z, R) {
+  for (let i = 0; i < 11; i++) {
+    const t = i * 2.4, c = Math.cos(t), s = Math.sin(t), h = R.in(.41, .98);
+    const reach = R.in(.17, .42);
+    const corner = (v, w, colour) => M.v(x + c * (.1 + reach * v * v) - s * w,
+      y + h * v - .09, z + s * (.1 + reach * v * v) + c * w,
+      c * .6, .8, s * .6, w, v, colour, .58 + v * .42, L.LEAF, 0, 0, v * 42);
+    const a = corner(0, -.044, 0x5d652c), b = corner(0, .044, 0x5d652c);
+    const p = corner(.58, -.029, 0xa7a94d), q = corner(.58, .029, 0xa7a94d);
+    const tip = corner(1, 0, 0xd4c681);
+    M.quad(a, b, q, p); M.quad(p, q, b, a);
+    M.tri(p, q, tip); M.tri(tip, q, p);
+  }
+}
+
+// All trees in the two closer forms go through city.guest.fill. That keeps
+// the same leaf material, shade, wind, mirrors and tree detail as in Saddar.
+export function woodland(F, r, k, lod, height, shared) {
   const [x, y, z] = F.o, R = dice(x + '/' + z);
-  const pine = k === 2, tall = k !== 0;
-  const h = (tall ? 7 + r * 1.9 : 3.2 + r * 1.55) * R.in(.82, 1.18);
-  const colour = pine ? [0x223d31, 0x688343] : tall ? [0x354934, 0x9eaf71] :
-    R.of([[0x2d4823, 0x92b33d], [0x334a29, 0xabb655], [0x21451d, 0x76a94c]]);
-  const w = r * .8, base = h * (pine ? .28 : tall ? .48 : .4);
-  const top = h - base;
-  trunk(F.m, [[x, y - .6, z], [x, y + base + top * .37, z]], [.085 + .026 * r, .065], 0x66513a, lod ? 3 : 6);
+  const kind = k === 2 && SPECIES.includes('pine') ? 'pine' : k ? 'eucalyptus' :
+    R.of(['shisham', 'mulberry', 'neem']);
+  const species = SPECIES.indexOf(kind), [, radius, bottom, top] = TREE[species];
+  const size = r / radius * R.in(.91, .995), angle = R() * 6.283, tone = R.in(.77, 1);
+  if (shared) shared.push(species, x, y, z, size, angle, tone);
   if (lod === 2) {
-    F.tube(0, 0, base, base + top * .46, w * .7, w, 4, mat(L.LEAF, colour[0]), false);
-    F.tube(0, 0, base + top * .46, h, w, pine ? .04 : w * .55, 4, mat(L.LEAF, colour[1]));
+    distant(F, size * radius, k, top * size, bottom * size, R);
     return;
   }
-  const masses = [];
-  if (pine) {
-    for (let i = 0; i < 3; i++) {
-      const a = w * (1 - i * .26);
-      masses.push([x, y + base + top * (.14 + i * .26), z, a, top * .36, a]);
-    }
-  } else {
-    masses.push([x, y + h - top * .49, z, w, top * .62, w]);
-    if (!lod) for (let i = 0; i < 3; i++) {
-      const a = i * 2.094 + R.in(-.3, .3);
-      const b = [x + Math.cos(a) * w * .5, y + base + top * R.in(.18, .55), z + Math.sin(a) * w * .5];
-      masses.push([...b, w * .48, top * .38, w * .48]);
-      trunk(F.m, [[x, y + base * .72, z], b], [.085, .035], 0x614935, 4);
-    }
-  }
-  crown(F.m, R, masses, { col: colour, count: lod ? 33 : 24, size: w * (lod ? .085 : .17),
-    core: .93, flat: .85, droop: pine ? .54 : .23 }, !lod);
-  if (!lod && r > 1.4) F.fine(() => shrub(F.m, {
-    x: x + r * .5, z, y: y + .08, r: Math.min(.92, r * .35), h: R.in(.8, 1.62), bloom: R.is(.08),
-  }, 0));
+  const point = a => {
+    const u = x + Math.cos(a) * r * .55, v = z + Math.sin(a) * r * .55;
+    return [u, height(u, v), v];
+  };
+  const [u, v, w] = point(angle);
+  shrub(F.m, { x: u, y: v + .03, z: w, r: Math.min(1.15, r * .34),
+    h: R.in(.64, 1.48), bloom: R.is(.1) }, lod);
+  if (!lod) F.fine(() => {
+    for (let i = 0; i < 3; i++) tuft(F.m, ...point(angle + 1.6 + i * 1.48), R);
+  });
 }
