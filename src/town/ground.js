@@ -73,8 +73,12 @@ export function buildCell(town, near, sky) {
   for (const shape of own.asphalt) {
     const pts = new Map(); for (const poly of pieces(shape)) {
       let cx = 0, cz = 0; for (const p of poly) { cx += p[0]; cz += p[1]; } let q = null; for (const o of town.near(cx / poly.length, cz / poly.length)) if (!q || o.e < q.e) q = o; if (!q) continue; const st = q.S, P = st.path, s0 = q.s, o = {};
+      // The two narrow streets under the market arches, as in street-kinds.js.
+      // Allow the curved kerbs. Skip the two detached strips beyond Murree Road.
+      const market = st.name === 'Commercial Market Road' && P.w[0] < 5 && q.e < 1;
+      const type = market ? 6 : tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4;
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
-        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, st.oneway ? 1 : st.lanes, 1, 0, shade(x, z, y), tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4)); } return i; }));
+        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, st.oneway ? 1 : st.lanes, 1, 0, shade(x, z, y), type)); } return i; }));
     }
   }
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
