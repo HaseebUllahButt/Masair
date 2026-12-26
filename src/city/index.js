@@ -2,6 +2,7 @@
 import { retryImport } from '../core/retry-import.js';
 import { CELL as TOWN } from '../town/net.js';
 import { hidden, keyOf, KEEP } from '../town/sees.js';
+import { Unseen } from '../town/unseen.js';
 import { Desk, FIRST_R, SECOND, NEAR as NEARS, NEXT } from './desk.js';
 import * as THREE from 'three';
 import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.js';
@@ -57,9 +58,10 @@ export async function createCity(ctx) {
   }
   // blocks that no one can see from this place in the town (town/sees.js) are not drawn
   let sees = null, asked = false, square = '', hides = null; const lookAt = p => { if (!sees) { if (!asked && ctx.town?.net?.near(p.x, p.z).length) { asked = true; ctx.loadMap('town/life/sees').then(o => { sees = o; square = ''; }, () => { setTimeout(() => { asked = false; }, 5000); }); } return; } const k = keyOf(p.x, p.z); if (k !== square) { square = k; hides = hidden(sees, p.x, p.z); } };
+  const unseen = new Unseen(ctx.scene, group);
   function sort(p) {
-    spots?.sort(p); lookAt(p);
-    for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const out = !!hides && api.hide && d > 0 && hides(c.x, c.z), s = near && c.lod[0] && !(out && c.lod[1]) ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; c.hid = out && d > KEEP; /* close by, a block that nobody sees stays in its simple form, for its shadow */ for (const l of [0, 1]) if (c.lod[l]) c.lod[l].visible = s === l && !c.hid; if (s === 0) { c.lod[0].userData.detail?.(d < FINE); for (const e of c.lod[0].children) e.visible = d < WALLS; }
+    spots?.sort(p); lookAt(p); unseen.mark(api.hide ? hides : null);
+    for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR + (c.show === 0 ? 10 : 0); const out = !!hides && api.hide && d > 0 && hides(c.x, c.z), s = near && c.lod[0] && !(out && c.lod[1]) ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; c.hid = out && d > KEEP; /* close by, a block that nobody sees stays in its simple form and only throws its shadow */ for (const l of [0, 1]) if (c.lod[l]) { const m = c.lod[l]; m.visible = s === l && !c.hid; if (m.unseen !== out) { m.unseen = out; for (const e of m.children) e.unseen = out; } } if (s === 0) { c.lod[0].userData.detail?.(d < FINE); for (const e of c.lod[0].children) e.visible = d < WALLS; }
       if (c.lod[0] && d > NEAR + 34 && (c.lod[1] || d > view)) { drop(c.lod[0]); drop(c.walls); c.lod[0] = c.walls = null; } if (c.lod[1] && d > view + 180) { full.x = 1e9; drop(c.lod[1]); c.lod[1] = null; c.trees = null; ctx.pools?.set('city ' + c.id, null); trees.set(c.id, null); life?.set(c.id, null); parked.set(c.id, null); verge(c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }
