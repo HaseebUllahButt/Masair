@@ -72,7 +72,7 @@ def fronts(poly, line, market, parts):
             yield part, side, round(start*100), round((start+length)*100)
 
 
-def place(cells, edges, index, city, houses, areas, blocks, ring, cell, parts):
+def place(cells, edges, index, city, houses, areas, blocks, ring, cell, parts, open_squares=()):
     lines = [LineString(pts) for _,_,pts in edges]
     streets = STRtree(lines)
     used = Space()
@@ -143,7 +143,7 @@ def place(cells, edges, index, city, houses, areas, blocks, ring, cell, parts):
 
     # Fill only market frontage near actual roofs. Do not build across courtyards,
     # mapped lanes, open land or gaps with no evidence of a built-up block.
-    shells = STRtree([h[0] for h in houses]+blocks)
+    shells = STRtree([h[0] for h in houses]+blocks+list(open_squares))
     for i,(key,_,_) in enumerate(edges):
         if key not in MARKETS:
             continue

@@ -6,6 +6,9 @@ export const L = { PLASTER: 0, CONCRETE: 1, BRICK: 2, TILE: 3, SHUTTER: 4, WINDO
 // metres covered by one repeat of each layer
 export const SIZE = [3, 3, 1.5, 1.1, 1.1, 1, 1.2, 1.6, 1.2, 1.5, 1.6, 2.4, 2.4, 2.4, 2.4, 2, 2, 2, 3, 2.4, 1.2, 1.6, 1, 3, 1, 1, 1, 1, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, .8, 3];
 
+/** on: the builder draws for a phone. Round things get fewer sides, far small things go to the part of a block that is left out from FAR_SMALL metres on.
+ *  All dice fall as on a PC, so the street is the same one */
+export const handheld = { on: false }, FAR_SMALL = 90;
 export const atNight = (level, kind = 0) => 256 + (Math.max(1, Math.min(15, Math.round(level * 15))) << 3 | kind & 7);
 /** the same answer at every distance: windows are lit or dark by where they are. 0..1 */
 export const chance = (x, y, z) => { const s = Math.sin(Math.round(x * 2) * 12.99 + Math.round(y * 2) * 78.23 + Math.round(z * 2) * 37.72) * 43758.55; return s - Math.floor(s); };
@@ -86,6 +89,7 @@ export class Frame {
   }
   /** upright round thing with n sides; r1 = top radius */
   tube(u, d, v0, v1, r0, r1, n, mat, cap = true, ao0 = 1, ao1 = 1) {
+    if (handheld.on) n = Math.max(4, Math.ceil(n * .6));
     const P = (a, r, v) => this.at(u + Math.cos(a) * r, v, d + Math.sin(a) * r), w = 6.283 / n;
     for (let i = 0; i < n; i++) { const a = -i * w, b = -(i + 1) * w; this.m.face([P(b, r1, v1), P(a, r1, v1), P(a, r0, v0), P(b, r0, v0)], [this.uv(mat, i * w * r1, v1), this.uv(mat, (i + 1) * w * r1, v1), this.uv(mat, (i + 1) * w * r0, v0), this.uv(mat, i * w * r0, v0)], mat.c, [ao1, ao1, ao0, ao0], mat.l, 0, mat.g ?? 0); }
     if (cap) { const p = [], t = []; for (let i = 0; i < n; i++) { p.push(P(-i * w, r1, v1)); t.push([Math.cos(i * w) * r1 / SIZE[mat.l], Math.sin(i * w) * r1 / SIZE[mat.l]]); } this.m.face(p, t, mat.c, ao1, mat.l, 0, mat.g ?? 0); }
@@ -93,7 +97,7 @@ export class Frame {
   /** thin bar from a to b ([u, v, d]) with 4 sides */
   bar(a, b, r, mat, ao = 1, sway = 0) { bar(this.m, this.at(...a), this.at(...b), r, mat, ao, sway); }
 }
-export function bar(m, a, b, r, mat, ao = 1, sway = 0, n = 4) {
+export function bar(m, a, b, r, mat, ao = 1, sway = 0, n = handheld.on ? 3 : 4) {
   let dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; const l = Math.hypot(dx, dy, dz); if (l < 1e-4) return; dx /= l; dy /= l; dz /= l;
   let ux, uy, uz; if (Math.abs(dy) > .95) { ux = 1; uy = 0; uz = 0; } else { ux = dz; uy = 0; uz = -dx; } let k = ux * dx + uy * dy + uz * dz; ux -= dx * k; uy -= dy * k; uz -= dz * k; k = Math.hypot(ux, uy, uz); ux /= k; uy /= k; uz /= k;
   const vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux, s = SIZE[mat.l], r1 = mat.r1 ?? r;

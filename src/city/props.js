@@ -1,5 +1,5 @@
 // Small things: people, goods, awnings, carts, bikes, tanks, wires. All are plain facets in the shared mesh.
-import { L, bar, dice, atNight } from './mesh.js';
+import { L, bar, dice, atNight, handheld } from './mesh.js';
 const m = (l, c, g = 0) => ({ l, c, g });
 const M = (c, g = 0) => m(L.METAL, c, g), C = c => m(L.CLOTH, c), W = c => m(L.WOOD, c);
 const DARK = 0x26262a, FRUIT = [0xe8872a, 0xd0342c, 0xf2c53a, 0x7fae3a, 0xb8d05a, 0x8e2a4a];
@@ -21,6 +21,7 @@ export function meters(F, u, v, d, R) { const n = R.of([2, 3, 4]), a = Math.max(
 
 /** wire between two world points with sag */
 export function wire(mesh, a, b, sag, r = .016, c = 0x1d1c1f, n = 6) { // a flat band: the graphics card turns it to the rider and keeps it wide enough to see
+  if (handheld.on && n > 1) n = Math.max(3, Math.round(n * .45));
   const P = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; let o = null;
   for (let i = 0; i <= n; i++) { const p = P(i / n), q = P(Math.min(1, i / n + .02)), s = P(Math.max(0, i / n - .02)), l = Math.hypot(q[0] - s[0], q[1] - s[1], q[2] - s[2]) || 1, d = [0, 1, 2].map(k => (q[k] - s[k]) / l), e = [-1, 1].map(k => mesh.v(...p, ...d, k, r, c, 1, L.CLOTH, 0, 0, 255)); if (o) { mesh.tri(o[0], o[1], e[1]); mesh.tri(o[0], e[1], e[0]); } o = e; }
 }
@@ -85,6 +86,7 @@ function wheel(F, r, w, hub = false, n = 10) { const k = M(0x262527); for (let i
 
 /** a rounded body along u through oval sections [u, height, half height, half width], shaded smooth */
 function pod(F, S, mt, n = 8) {
+  if (handheld.on) n = Math.max(4, Math.ceil(n * .6));
   const m = F.m, o = F.at(0, 0, 0), dir = (a, b, c) => { const q = F.at(a, b, c), x = q[0] - o[0], y = q[1] - o[1], z = q[2] - o[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }, id = [];
   S.forEach((r, k) => { const a = S[Math.max(0, k - 1)], b = S[Math.min(S.length - 1, k + 1)], tilt = (a[2] + a[3] - b[2] - b[3]) / 2 / Math.max(.01, b[0] - a[0]); for (let i = 0; i < n; i++) { const t = i / n * 6.2832, c = Math.cos(t), e = Math.sin(t), q = F.at(r[0], r[1] + e * r[2], c * r[3]), k2 = Math.hypot(e / r[2], c / r[3]), w = dir(tilt, e / r[2] / k2, c / r[3] / k2); id.push(m.v(q[0], q[1], q[2], w[0], w[1], w[2], i / n, r[0], mt.c, e < -.3 ? .6 : 1, mt.l)); } });
   for (let k = 0; k + 1 < S.length; k++) for (let i = 0; i < n; i++) { const a = id[k * n + i], b = id[k * n + (i + 1) % n], c = id[(k + 1) * n + i], d = id[(k + 1) * n + (i + 1) % n]; m.tri(a, c, b); m.tri(b, c, d); }
@@ -109,7 +111,7 @@ export function bike(F0, u, d, turn, R) {
   F.m.fine(() => { for (const e of [-1, 1]) { F.bar([.37, 1.02, e * .22], [.34, 1.2, e * .3], .007, k); F.box(.33, .35, 1.16, 1.25, e * .3 - .055, e * .3 + .055, k, ''); F.bar([.02, .24, e * .08], [.02, .24, e * .22], .016, k); } F.bar([0, .3, .1], [-.05, 0, .3], .014, k); });
 }
 /** Roof water tank: blue or black plastic, or steel, on bricks. */
-export function tank(F, R, lo) { const c = R.of([M(0x1f63a8), M(0x1f63a8), M(0x26272b), M(0xc7cbcd), m(L.CONCRETE, 0xb0a698)]), r = R.in(.5, .72), h = R.in(1.1, 1.6), b = R.in(.35, 1.4), n = lo ? 7 : 12; F.box(-r, r, 0, b, -r, r, m(b > .8 ? L.CONCRETE : L.BRICK, b > .8 ? 0xa79f94 : 0xa8573c), 'u', 1, .8); F.tube(0, 0, b, b + h, r * .97, r, n, c, false, .8, 1); F.tube(0, 0, b + h, b + h + .2, r, r * .35, n, c, false); F.tube(0, 0, b + h + .2, b + h + .3, r * .35, r * .33, n, c, true); if (!lo) { for (let i = 1; i < 4; i++) F.tube(0, 0, b + h * i / 4, b + h * i / 4 + .04, r * 1.03, r * 1.03, n, c, false, .8); F.bar([r + .06, 0, 0], [r + .06, b + .3, 0], .025, M(0x8b8f92)); } }
+export function tank(F, R, lo) { const c = R.of([M(0x1f63a8), M(0x1f63a8), M(0x26272b), M(0xc7cbcd), m(L.CONCRETE, 0xb0a698)]), r = R.in(.5, .72), h = R.in(1.1, 1.6), b = R.in(.35, 1.4), n = lo ? 7 : 12; if (handheld.on && lo) { F.box(-r, r, 0, b, -r, r, m(b > .8 ? L.CONCRETE : L.BRICK, b > .8 ? 0xa79f94 : 0xa8573c), 'tu', 1, .8); F.tube(0, 0, b, b + h, r * .97, r, n, c, false, .8, 1); F.tube(0, 0, b + h, b + h + .26, r, r * .3, n, c, true); return; } F.box(-r, r, 0, b, -r, r, m(b > .8 ? L.CONCRETE : L.BRICK, b > .8 ? 0xa79f94 : 0xa8573c), 'u', 1, .8); F.tube(0, 0, b, b + h, r * .97, r, n, c, false, .8, 1); F.tube(0, 0, b + h, b + h + .2, r, r * .35, n, c, false); F.tube(0, 0, b + h + .2, b + h + .3, r * .35, r * .33, n, c, true); if (!lo) { for (let i = 1; i < 4; i++) F.tube(0, 0, b + h * i / 4, b + h * i / 4 + .04, r * 1.03, r * 1.03, n, c, false, .8); F.bar([r + .06, 0, 0], [r + .06, b + .3, 0], .025, M(0x8b8f92)); } }
 /** Big advert on a steel frame. u from 0 to w */
 export function billboard(F, w, h, r, lo, torn) {
   const s = M(0x5a3a2c), y = 1.0; F.box(0, w, y, y + h, -.12, 0, M(0x6a3a2a), 'f', 1); F.wall(0, w, y, y + h, 0, M(r ? 0xe9e2d2 : 0x9d968a), .85, 1); if (r) F.sign(.1, w - .1, y + .08, y + h - .08, .02, r, 45);
@@ -155,6 +157,8 @@ export function bikePlain(F0, turn, R) {
   F.bar([.62, .3, 0], [.4, 1.0, 0], .036, ch); F.bar([-.3, .24, .13], [-.84, .36, .15], .036, ch); F.bar([.35, 1.02, -.33], [.35, 1.02, .33], .016, k); F.box(.46, .56, .82, .98, -.08, .08, M(0xe9e6da), 'b'); F.box(-.95, -.89, .62, .7, -.05, .05, M(0xd0342c), ''); F.box(-.965, -.955, .44, .56, -.09, .09, M(0xf2efe4), '');
 }
 /** a parked bike some 30 m away: round wheels, tank, seat, engine, exhaust and handlebar, nothing else */
+/** far on a phone: one dark shape for the wheels and the engine, one in the colour of the tank */
+export function bikeBox(F0, turn, R) { const F = F0.sub(0, 0, 0, turn), c = M(R.of(BIKE_PAINT)), k = M(0x26262a); F.box(-.88, .86, .06, .58, -.05, .05, k, 'tu'); F.box(-.42, .42, .5, .9, -.1, .1, c, 'u'); F.box(.36, .42, .95, 1.03, -.32, .32, k, 'u'); }
 export function bikeLight(F0, turn, R) {
   const F = F0.sub(0, 0, 0, turn), c = M(R.of(BIKE_PAINT)), k = M(0x232225), ch = M(0xb4b7b9), n = 9, o = [0, 0];
   for (const u of [-.6, .62]) { hoop(F, u, n, 3, false); const q = [F.at(u - .27, .5, .05), F.at(u + .2, .6, .05), F.at(u + .2, .6, -.05), F.at(u - .27, .5, -.05)]; F.m.face(q, [o, o, o, o], c.c, 1, L.METAL); F.box(u - .1, u + .1, .59, .61, -.045, .045, k, ''); }
