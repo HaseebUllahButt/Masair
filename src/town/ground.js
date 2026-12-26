@@ -3,6 +3,7 @@
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, tightLane } from './net.js';
+import { approach } from './surfaces.js';
 export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
 const byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -82,17 +83,6 @@ function squares(index) {
   };
 }
 
-function approach(street) {
-  switch (street.name) {
-    case 'Liaqat Road':
-    case 'Liaquat Road':
-    case 'Gordon College Road': return 7.75; // yellow edges and a worn centre dash
-    case 'Ganj Mandi Road':
-    case 'Bohar Bazaar': return 7.5;
-    default: return 0;
-  }
-}
-
 /** town: Town with every street of this cell and its neighbours. cell: the data. near: all cells round it with this one first. sky(x, y, z): 0..1 */
 export function buildCell(town, near, sky) {
   const { S, lists } = shapesOf(near), own = lists[0], road = new Mesh(true), hard = new Mesh(false), H = new Map(), key = (x, z) => Math.round(x * 1000) * 1e8 + Math.round(z * 1000);
@@ -100,6 +90,12 @@ export function buildCell(town, near, sky) {
   const N = new Map(), slope = (x, z) => { const k = key(x, z); let n = N.get(k); if (!n) { const a = (town.height(x - 1, z) ?? 0) - (town.height(x + 1, z) ?? 0), b = (town.height(x, z - 1) ?? 0) - (town.height(x, z + 1) ?? 0), l = Math.hypot(a, 2, b); N.set(k, n = [a / l, 2 / l, b / l]); } return n; };
   const light = new Map(), shade = (x, z, y) => { const k = key(x, z); let v = light.get(k); if (v === undefined) light.set(k, v = sky(x, y + .3, z)); return v; };
   const plaza = town.index.walkZone && squares(town.index);
+  // Use the closest road at the kerb, including the rounded ends at a junction.
+  const closest = (x,z) => {
+    let q = null;
+    for (const o of town.near(x,z)) if (!q || o.e < q.e) q = o;
+    return q;
+  };
   const pieces = function* (shape) {
     const [outer, ...holes] = shape.rings.map(r => r.map(p => new Vector2(p[0], p[1]))), all = shape.rings.flat();
     const triangles = ShapeUtils.triangulateShape(outer, holes);
@@ -132,16 +128,17 @@ export function buildCell(town, near, sky) {
       let cx = 0, cz = 0; for (const p of poly) { cx += p[0]; cz += p[1]; }
       cx /= poly.length; cz /= poly.length;
       if (plaza?.round(cx,cz)) { square(poly, pts, 4); continue; }
-      let q = null; for (const o of town.near(cx,cz)) if (!q || o.e < q.e) q = o;
+      const q = closest(cx,cz);
       if (!q) continue;
       const st = q.S, P = st.path, s0 = q.s, o = {};
       // The two narrow streets under the market arches, as in street-kinds.js.
       // Allow the curved kerbs. Skip the two detached strips beyond Murree Road.
       const market = st.name === 'Commercial Market Road' && P.w[0] < 5 && q.e < 1;
-      const repaired = plaza && (st.cls === 'walk' ? 4 : approach(st));
+      const style = plaza && approach(st);
+      const repaired = style ? (style.stripe ? 7.75 : tightLane(st,q.w) ? 5 : 7.5) : 0;
       const type = repaired || (market ? 6 : tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
-        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, st.oneway ? 1 : st.lanes, 1, 0, shade(x, z, y), type)); } return i; }));
+        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, st.oneway ? 1 : st.lanes, 1 - (style?.dirt ?? 0), 0, shade(x, z, y), type)); } return i; }));
     }
   }
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
@@ -168,9 +165,24 @@ export function buildCell(town, near, sky) {
         for (const d of [.03, .09]) { const o = S.at(x + ox * d, z + oz * d, o => o !== shape); if (o) return walk && o.kind !== 'walk' ? ['kerb', ox, oz] : null; } if (ride(x + ox * .1, z + oz * .1, .12)) return ['ride', ox, oz]; return ['end', ox, oz]; };
       for (let i = 0; i < n; i++) {
         const w = what(i); if (!w) continue; const [kind, ox, oz] = w, a = line[i], b = line[(i + 1) % n], ya = h(...a), yb = h(...b), sa = shade(...a, ya), sb = shade(...b, yb), la = at[i], lb = i + 1 < n ? at[i + 1] : L;
-        if (kind === 'kerb') { const flag = lip((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) || PAINT, v = (p, y, up, s, l) => hard.v(p[0], y + up, p[1], [ox, 0, oz], l, up, WHITE, up > 0 ? s : s * .8, 0, 0, 0, flag); hard.q(v(a, ya, -.06, sa, la), v(b, yb, -.06, sb, lb), v(b, yb, KERB, sb, lb), v(a, ya, KERB, sa, la)); continue; }
-        if (kind === 'ride') { const up = walk ? KERB : 0; // under the edge of Murree Road
-          if (walk) { const v = (p, y, u, s, l) => hard.v(p[0], y + u, p[1], [ox, 0, oz], l, u, WHITE, s, 0, 0, 0, PAINT); hard.q(v(a, ya, -.06, sa, la), v(b, yb, -.06, sb, lb), v(b, yb, up, sb, lb), v(a, ya, up, sa, la)); continue; }
+        if (kind === 'kerb' || (kind === 'ride' && walk)) {
+          const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
+          const street = plaza && closest(x,z)?.S, style = street && approach(street);
+          const flag = (kind === 'kerb' && lip(x,z)) || (style && !style.paint ? 0 : PAINT);
+          // Keep the full riding lip. Dust hides its foot. Individual exposed
+          // stones take different amounts of grit and dark chipped concrete.
+          const chip = Math.abs(Math.sin(38.13*x + 52.67*z));
+          const grey = .81 - .49*chip**6;
+          const v = (p,y,up,s,l) => {
+            const light = up > 0 || kind === 'ride' ? s : s*.8;
+            if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up,WHITE,light,0,0,0,flag);
+            return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up*2+chip,[grey,grey*.96,grey*.91],light,
+              LAY.concrete,LAY.dirt,style.dirt*(up > 0 ? .24*chip : .98));
+          };
+          hard.q(v(a,ya,-.06,sa,la), v(b,yb,-.06,sb,lb), v(b,yb,KERB,sb,lb), v(a,ya,KERB,sa,la));
+          continue;
+        }
+        if (kind === 'ride') { // under the edge of Murree Road
           const v = (p, y, d, s) => road.r(p[0] + ox * d, y - (d ? .03 : 0), p[1] + oz * d, [0, 1, 0], 2, p[0] + p[1], 6, 1, 1, 0, s, 4); road.q(v(a, ya, 0, sa), v(b, yb, 0, sb), v(b, yb, .5, sb), v(a, ya, .5, sa)); continue; }
         // the end of a shape: down into the land, shorter where something else is near
         const down = (p, m) => { const [x, z] = outward(m); let d = 1; for (; d > .15; d *= .5) if (!ride(p[0] + x * d, p[1] + z * d, .04) && !S.at(p[0] + x * d, p[1] + z * d, o => o !== shape) && !S.at(p[0] + x * d * .5, p[1] + z * d * .5, o => o !== shape)) break; return [p[0] + x * d, p[1] + z * d]; }, c = down(a, la), d = down(b, lb), top = walk ? KERB : 0;

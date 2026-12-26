@@ -98,6 +98,29 @@ vec3 rajaBlocks(vec2 p, vec2 dl, float grain, float age, float night) {
   return block*(.67+.18*grain+.31*age)*mix(1.,.57,night);
 }
 
+// A dusty gutter, irregular tide marks and oil where vehicles stand.
+// Use the same two wear samples as the asphalt. Keep the litter on the
+// ground and fade it before the scraps become smaller than a pixel.
+vec3 gutter(vec3 tar, vec2 p, float px, float dirt, float grain, float noise, float stain, inout float rough) {
+  float bank = 1.-smoothstep(.02,.33+noise,p.x);
+  tar += vec3(.134,.098,.054)*bank*dirt*grain;
+  float water = noise+.27*stain-.59*abs(p.x-.58);
+  float slick = smoothstep(.64,.81,water)*dirt;
+  float tide = 1.-smoothstep(.004,.037+px,abs(water-.55));
+  tar *= 1.-.69*slick-.25*tide*dirt;
+  rough = mix(rough,.26,slick);
+  if (p.x < .49 && px < .08) {
+    float seed = h21(vec2(floor(p.y),floor(p.y*.13)));
+    vec2 q = vec2(p.x-.06-.28*seed,fract(p.y)-.22-.55*fract(seed*31.));
+    q.y += (seed-.72)*q.x*3.;
+    float d = max(abs(q.x)*1.45,abs(q.y))+.012*(grain-1.);
+    float paper = (1.-smoothstep(.053-px,.063+px,d))*(1.-smoothstep(.02,.08,px));
+    vec3 colour = mix(vec3(.15,.048,.023),vec3(.73,.66,.48),step(.76,seed));
+    tar = mix(tar,colour*grain,paper*step(1.-.42*dirt,seed));
+  }
+  return tar;
+}
+
 // A darker repair fills the saw cut. Loose sand catches on its broken edges.
 // Reuse the road wear maps and the asphalt grain at their existing scales.
 vec3 repairedTar(vec3 tar, vec3 wear, vec3 old, float grain, float sand) {
