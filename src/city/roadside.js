@@ -45,7 +45,7 @@ export function roadside(mesh, cell, lod, signs, net) { // wires: see cables()
 }
 
 /** the bundle over a narrow lane, from a hook in one wall to a hook in the other: thin and thick strands that sag differently, some tied together */
-function web(mesh, { a, to }, R) { const n = R.of([2, 3, 4, 5]); for (let i = 0; i < n; i++) { const k = R.in(-.16, .16); P.wire(mesh, [a.x + a.rx * k, a.y + R.in(-.12, .12), a.z + a.rz * k], [to[0] + a.rx * k, to[1] + R.in(-.12, .12), to[2] + a.rz * k], R.in(.08, .5), i ? R.in(.01, .02) : R.in(.026, .044), 0x1d1c1f, 6); } }
+function web(mesh, { a, to }, R) { const n = R.of([2, 3, 4, 5, 6, 8]); for (let i = 0; i < n; i++) { const k = R.in(-.16, .16); P.wire(mesh, [a.x + a.rx * k, a.y + R.in(-.12, .12), a.z + a.rz * k], [to[0] + a.rx * k, to[1] + R.in(-.12, .12), to[2] + a.rz * k], R.in(.08, .5), i ? R.in(.01, .02) : R.in(.026, .044), 0x1d1c1f, 6); } }
 
 /** all wires of one cell, into a mesh of their own (thin things need see-through edges) */
 export function cables(mesh, cell) {
