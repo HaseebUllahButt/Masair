@@ -147,3 +147,9 @@ The source identifies a dental practice at 1596772827. The house shape and three
   Save its JSON result as `../.pindi-data/isb/green.json`.
   The Microsoft data comes from the two adjacent Pakistan tiles 123102313 and 123102311, listed on 23 February 2026.
   The tool keeps the local window only. The credits and licence are in [MAP.md](MAP.md).
+
+## Red Line stops on Jinnah Avenue
+
+The [PakBus timetable of 30 October 2026, published by PakStats](https://pakstats.com/transit/islamabad/rlrt01) lists stops 19 to 23 towards Pak Secretariat.
+They are PIMS, Stock Exchange, Seventh Avenue, Shaheed e Millat and Parade Ground, in that order.
+The boards use “7th Avenue” and “Shaheed-e-Millat” for the same stops. The buses to Saddar serve them in reverse order.
