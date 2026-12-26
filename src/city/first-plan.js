@@ -2,7 +2,9 @@
 // 1 to 3 s, and every new rider begins at the same place. Here the file is made and read. Lengths are whole millimetres.
 const EXACT = new Set(['a', 'poly', 'base', 'h', 'top', 'g', 'changed']); // corners and heights of a house: its windows and signs hang on them, to the last digit
 const LEFT = new Set(['len', 'rx', 'rz', 'nx', 'nz', 'space', 'room', 'k', 'd']); // of a wall: what follows from the corners, and what only the planning needs
-const SMALL = 2, digits = (v, k) => Math.round(v * k) / k, short = v => Number.isInteger(v) ? v : digits(v, Math.abs(v) < SMALL ? 1e4 : 1e3);
+const SMALL = 2, digits = (v, k) => Math.round(v * k) / k;
+/** the number with 3 digits, or 4 for a small one. Trees and shrubs take their looks from their place with one digit: that one must stay as it was (38.1501 is 38.2, but 38.15 is 38.1) */
+const short = v => { if (Number.isInteger(v)) return v; const k = Math.abs(v) < SMALL ? 1e4 : 1e3, r = digits(v, k); return r.toFixed(1) === v.toFixed(1) ? r : digits(r + Math.sign(v - r) / k, k); };
 
 /** plain data with parts that stand in several places: each part is written once. The patches of bare ground, more than half of all, get lists of their own */
 export function packPlan(root) {
