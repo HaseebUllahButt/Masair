@@ -7,7 +7,12 @@ from math import hypot
 
 from PIL import Image, ImageDraw, ImageFont
 
-root = Path('public/map/town')
+parser = argparse.ArgumentParser()
+parser.add_argument('--city', type=Path, required=True)
+parser.add_argument('--out', type=Path, default=Path('shots/lead/r10/town'))
+parser.add_argument('--raja',action='store_true')
+args = parser.parse_args()
+root = Path('public/map/expansion/raja' if args.raja else 'public/map/town')
 index = json.loads((root/'index.json').read_text())
 cells = [json.loads((root/(name+'.json')).read_text()) for name in index['cells']]
 points = defaultdict(dict)
@@ -15,10 +20,6 @@ for c in cells:
     for i,k,run in c['edges']:
         points[i].update({k+j:p for j,p in enumerate(run)})
 
-parser = argparse.ArgumentParser()
-parser.add_argument('--city', type=Path, required=True)
-parser.add_argument('--out', type=Path, default=Path('shots/lead/r10/town'))
-args = parser.parse_args()
 args.out.mkdir(exist_ok=True,parents=True)
 city = json.loads(args.city.read_text())
 paper,ink,water,ochre = '#fcfaf3','#1a3442','#1b6870','#d27034'
@@ -76,6 +77,11 @@ def draw(name,title,cx,cz,scale,width,height):
                 mask.polygon(project(r),fill=int(j==0))
         im.paste({'walks':'#dac69c','asphalt':water,'junctions':'#164951'}[tag],mask=layer)
 
+    if args.raja:
+        poly(project(index['walkZone']['outline']),'#a63e39','#a63e39')
+        for item in json.loads(Path(__file__).with_name('reserves.json').read_text()):
+            if item.get('kind')=='solid' and item['y0']<2:
+                poly([xy(*p) for p in item['poly']],'#e1dfd8','#786e62')
     # Keep names horizontal. A thin leader points to the exact street sample
     # whose width is printed. Give named streets priority over lane widths.
     taken = []
@@ -109,6 +115,8 @@ def draw(name,title,cx,cz,scale,width,height):
         for x,z,en,_,kind,_ in c['places']:
             if (en,kind) in [('Banni Chowk','traffic_signals'),('Commercial Market','marketplace')]:
                 label(xy(x/100,z/100),en,True)
+    if args.raja:
+        label(xy(-895,-1430),'Fowara Chowk',True)
     used = defaultdict(list)
     for i,a,b,en,_,cls,w,*_ in sorted(index['edges'],key=lambda e:(bool(e[3]),len(points[e[0]])),reverse=True):
         if not en and not close:
@@ -120,6 +128,8 @@ def draw(name,title,cx,cz,scale,width,height):
         p = shown[len(shown)//2]
         if any(hypot(p[0]-x,p[1]-z)<(440 if en else 135) for x,z in used[en]):
             continue
+        if cls=='walk':
+            w = 2*w
         if label(p,(en+'   ' if en else '')+f'{w:g} m'):
             used[en].append(p)
     for _,x,z,_,kind,join in index['nodes']:
@@ -131,6 +141,8 @@ def draw(name,title,cx,cz,scale,width,height):
     d.rectangle((0,0,width,126),paper)
     d.text((36,18),title,ink,font=face(46,True))
     keys = [(water,'Street'),('#718c9b','Mapped roof'),(ochre,'Estimated shop'),('#bcb9ae','Existing city'),('#92b583','Grounds')]
+    if args.raja:
+        keys.append(('#a63e39','Walk'))
     x = 38
     for color,word in keys:
         d.rectangle((x,88,x+23,105),color)
@@ -146,6 +158,17 @@ def draw(name,title,cx,cz,scale,width,height):
     d.text((38,height-38),'© OpenStreetMap contributors  /  Microsoft Global ML Building Footprints  /  Pindi Ride',ink,font=face(19))
     im.save(args.out/(name+'.png'))
 
+
+if args.raja:
+    draw('area','Saddar and the old city',-845,-560,.66,1500,2400)
+    draw('raja','Raja Bazaar and Ganj Mandi',-1000,-1605,1.75,1620,1200)
+    draw('saddar','Saddar',-1070,410,1.22,1620,1200)
+    sheet = Image.new('RGB',(3120,2400),paper)
+    for name,at in [('area',(0,0)),('raja',(1500,0)),('saddar',(1500,1200))]:
+        with Image.open(args.out/(name+'.png')) as tile:
+            sheet.paste(tile,at)
+    sheet.save(args.out/'sheet.png')
+    raise SystemExit
 
 draw('town','Rawalpindi streets',-100,-3110,.74,2050,2840)
 draw('banni','Banni Chowk',-275,-2393,3.5,1780,1600)

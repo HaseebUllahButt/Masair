@@ -376,6 +376,15 @@ names, all adverts, trees, poles, parked vehicles, people, the service lane and 
 Changed from the map: fronts closer than 3.1 m to the asphalt step back to leave a pavement, and long unnamed blocks are
 cut into plots of 7 to 14 m, each of which may gain or lose a floor when the map did not come from OpenStreetMap.
 
+## Lighter forms for phones (round 12)
+Only at quality low. The picture of a PC does not change, and all dice fall the same, so it is the same street.
+- `handheld.on` (src/city/mesh.js), set by the worker: round things get fewer sides, wires fewer bends, shopkeepers and far bikes their simplest shape, upper windows no frames.
+- In the middle form, roof tanks, parked bikes and small goods end `FAR_SMALL` = 90 m away. Poles, umbrellas, cloth roofs and boards stay.
+- People (life.js): full up to 18 m for the nearest 26, then the simplest body `tiny` (about 110 triangles). Nobody is drawn outside the view: a phone has no mirrors. The same for parked bikes (bikes.js, `bikeBox` from 26 m on).
+- Wires come in pieces of 128 m and end at about 170 m. Full houses begin at 22 m, their smallest parts at 15 m.
+- src/town/sees.js has a second list for the ground (`hides.flat`): behind the first row a roof still shows, the ground does not. It works on a PC too. Blocks with a road on a bridge count as ground wherever they are seen.
+- Count: `node tools/town_cost.mjs --q=low --at=31/118,n3400`. The city part went from 270 to 510 k down to 160 to 275 k triangles.
+
 ## The busiest parts of Murree Road (round 12)
 `BAZAAR` in layout.js: Liaquat Bagh (north 1880 to 2290), Committee Chowk (2900 to 3200), Waris Khan (3290 to 3830), both sides.
 - After everything else has its place, the room that is left fills up as in the bazaars of the town: umbrellas and carts at the road edge, bike rows, goods at the wall, groups of people. The walking strip stays free, and 1.1 m stays open every 13 m.
