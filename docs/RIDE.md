@@ -53,11 +53,11 @@ How it works:
 - **Checks:** `node tools/town_test.mjs` (`--part=there,joins,round,wild,ground,same`, `--all` for the whole town), `tools/town_live.mjs` with real keys, `tools/town_shot.mjs` for pictures. All Node ride tests include the streets; `--notown` leaves them out.
 - **Traffic:** `src/town/traffic.js`, numbers only; `src/ride/traffic.js` draws these vehicles with the others.
   - Each vehicle has a line of points, one per metre: along the left side, round the corner, along the next street. It stops for whatever stands on that line: vehicles, the rider, a rider who fell.
-  - Crossings that touch are one passage, a small roundabout too. A vehicle takes the whole passage or waits before it. Two may drive at once when their lines do not meet. The next one starts while the one before him clears the way. The row keeps its order, and the one who came first goes first. The rider goes before all.
+  - Crossings that touch are one passage, a small roundabout too. A vehicle takes the whole passage or waits before it. Two may drive at once when their lines do not meet. The next one starts while the one before him clears the way. A vehicle does not enter while another one still stands in the middle. The row keeps its order, and the one who came first goes first. The rider goes before all.
   - At Murree Road a vehicle changes from the list of `src/ride/drivers.js` to this one, or back, without a jump.
   - No car goes into a lane that is too narrow for it, or towards a dead end.
   - `LEVEL` holds the number of vehicles for each km of street, and the most at one time: quiet 11, normal 30, rush 40.
-- **Traffic checks:** `node tools/town_traffic.mjs --set=1/2` and `--set=2/2` are twenty scenes (a rider who rides, stands or comes the wrong way); `--more=100` gives other seeds. `node tools/tour.mjs --tour=loop` rides a whole tour in the real game with real keys (also `sixth`, `circular`, `saidpur`, `saidpurback`, `market`, `asghar`, `asgharback`, or a list of streets). `node tools/late.mjs` tells why a picture is late on a street.
+- **Traffic checks:** `node tools/town_traffic.mjs --set=1/2` and `--set=2/2` are twenty-four scenes (a rider who rides, stands or comes the wrong way); `--more=100` gives other seeds. `node tools/tour.mjs --tour=loop` rides a whole tour in the real game with real keys (also `sixth`, `circular`, `saidpur`, `saidpurback`, `market`, `asghar`, `asgharback`, or a list of streets). `node tools/late.mjs` tells why a picture is late on a street.
 - **Not there yet:** a map screen, a round island at Banni Chowk.
 
 ## Riding against the traffic
