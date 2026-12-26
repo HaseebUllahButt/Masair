@@ -232,6 +232,13 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     if (kind !== 'grass' || id !== 0) continue;
     const pts = new Map();
     for (const poly of pieces({ rings:metres(rings), kind:'grass' })) {
+      // Estimated planting follows surface roads only. Across a bridge
+      // gap the next ground road can be far away or missing altogether.
+      if (poly.some(([x,z]) => {
+        const roads = town.near(x,z);
+        return roads.some(q => q.S.level > 0 && q.e < 6) ||
+          !roads.some(q => q.S.level === 0 && q.e < 12);
+      })) continue;
       fan(hard,poly.map(([x,z]) => {
         const k = key(x,z);
         if (!pts.has(k)) pts.set(k,hard.v(x,h(x,z)+.065,z,[0,1,0],x,z,[.71,.91,.59],.94,2,3,.87));

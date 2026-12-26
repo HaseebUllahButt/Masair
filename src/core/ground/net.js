@@ -222,7 +222,17 @@ export class Net {
       const bed = this.town.lower(x,z,y,true), m = this.nearMain(x,z);
       if (!m || m.e > 10) return bed;
       // Keep the original cut under Murree Road, including both ramps.
-      const low = Math.min(y,bed,m.y-.22);
+      let low = Math.min(y,bed,m.y-.22);
+      // At the fork the ramp and the main road share an embankment.
+      // The uncut valley floor can be six metres below both roads.
+      for (const n of this.town.joins) {
+        const d = (x-n.x)**2 + (z-n.z)**2;
+        if (d >= 3600 || !n.ends.some(({S}) => S.pack === 'isb')) continue;
+        const edge = this.town.outside(x,z);
+        // Match the 14 cm inset on the road shoulder at the join.
+        const bank = Math.min(bed+.08,m.y-.14);
+        low += (bank-low)*(1-smooth(5,12,edge))*(1-smooth(1600,3600,d));
+      }
       return low + (bed-low)*smooth(3,10,m.e);
     }
     const e = this.town.outside(x, z); if (e > 24) return y; const h = this.town.height(x, z), m = this.nearMain(x, z), far = m && Math.abs(m.y - h) < 3 ? smooth(3, 10, m.e) : 1; if (Math.abs(h - y) > 3) return y;
