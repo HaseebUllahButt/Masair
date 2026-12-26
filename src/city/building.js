@@ -63,7 +63,7 @@ export function drawPlot(mesh, b, c, lod) {
   for (const e of E) {
     const F = new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), h = top - e.g; S.h = h; F.w = e.len;
     if (lod === 2) { if (!c.front || e.k > -.35) far(F, e, h, S); continue; } if ((e.hide ?? 0) > h - .25) continue; // a neighbour covers it
-    if (lod && b.look === 'lane' && e.street) { far(F, e, h, S); continue; } // far away, a front in a lane is seen only from its side
+    if (lod && b.look === 'lane' && e.street) { far(F, e, h, S); if (S.shopish && (e.hide ?? 0) < 2) { const n = Math.max(1, Math.round(e.len / 3.4)), bw = e.len / n; for (let i = 0; i < n; i++) { const q = dice('lane light' + b.id + e.a[0] + i), c = warmth(b.trade, false); F.m.light(...F.at((i + .5) * bw, 0, 1.8), c, q.in(.5, .95), 7); F.m.light(...F.at((i + .5) * bw + q.in(-.8, .8), -100, q.in(1.8, 2.8)), c, q.in(.8, 1.3), q.in(5, 7)); } } continue; } // far away, a front in a lane is seen only from its side. The light on the street always comes from this simple form, so it gives the light of its shops too
     if (lod && lk && !e.street) { const lo = Math.max(0, (e.hide ?? 0) - .3); F.wall(0, e.len, lo, h, 0, m(e.len < 2.5 ? L.PLASTER : L.FARWALL, S.wall), .66, 1, e.len < 2.5 ? undefined : [Math.max(1, Math.round(e.len / 3.6)), Math.max(1, Math.round((h - lo) / h * lv))]); if (!lo) F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6); continue; } // in the town the back and side walls are seen only between two houses
     if (e.street && !(e.hide > 2)) front(F, e, h, S, e === main); else side(F, e, h, S);
   }
