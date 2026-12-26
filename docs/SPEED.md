@@ -25,18 +25,23 @@ There are two ways. `pickQuality()` in src/core/quality.js chooses (`quality.sho
 
 **Many passes** (`Post`): the fine and best levels. Glow, sun shafts, reflections at night, sharpening. About 13 passes.
 
-**Picture size and pace** (`pulse`, `Pace` and `Gauge` in quality.js). Never below 0.77 of each side on a computer, 0.72 on a phone.
+**Picture size and pace** (`pulse`, `Pace` and `Gauge` in quality.js). 0.77 of each side is the lowest clean size on a computer, 0.72 on a phone.
+A computer goes down to 0.6 for a short time, but only when 60 is lost without it.
 
 - `limit`: the browser's own rhythm. A power saver gives a page only 30 pictures a second, even an empty page. It is
   measured with empty frames while the game loads, and again when the pause menu opens and when its picture is dark between two views. In a ride a
   shorter gap proves a faster rhythm. Even slow frames with a card and a script that have time left prove a slower one.
 - `goal`: the limit, but sharpness is never given away for more than 60 a second.
 - 60 with a smaller picture comes before 30 with a sharp one: the rider feels 60 in every turn. When pictures are late: first
-  the page leaves out far work (`Load`), then the card gets a smaller size, and only when the smallest size cannot hold
+  the page leaves out work (`Load`: the mirrors are renewed more seldom), then the card gets a smaller size, down to 0.6, and only when that cannot hold
   60, every second picture is drawn (`beat` 2), evenly. This is never less than 30 a second. The next start begins with the
   beat of the last ride.
 - Back to 60: after 4 good seconds on a computer (20 on a phone) in which page and card have room for it and the browser calls
-  on time. After a try that failed the next one waits 30 s, then 60, 120 and 240.
+  on time. After a try that failed the next one waits 30 s, then 60 and 90 (240 on a phone).
+- **The trap at 30** (26 December): at 30 the card and the processor are half idle and lower their clocks. Laptop, the same night view:
+  9.6 ms at 60 (card at 489 MHz), 15.0 ms at 30 (268 MHz). The rules took the 15.0 for the truth and stayed at 30 for kilometres. Now a time
+  that was measured at 30 is multiplied by 0.65 (card) and 0.8 (page) before it is compared with 60 (`IDLE`, `brisk`). The game learns
+  both numbers at each change of the beat.
 - The size sinks as soon as the card needs more than 92% of a picture's time. It rises only after 30 calm seconds (8 with a
   strong card), measured by the hardest places of the last minutes, and not again after a rise that was too much. In a
   menu it rises at once when the ride before it had room. About 40% of the
@@ -49,8 +54,9 @@ There are two ways. `pickQuality()` in src/core/quality.js chooses (`quality.sho
 - Weak spot: with no card time and a card that works one picture behind, 54 a second looks like 60 with hitches.
 
 The RIDE line of `?report=1` shows `limit`, `beat`, `scale` and `held` (what is late: script, graphics, browser).
-Test: `node tools/pace.mjs`, 80 simulated rides in 6 seconds, no browser needed. Eight of them play a real ride of the owner's PC
-again (25 December): it must be at 60 for 80% of the visible time. The rules before held it for 7%.
+Test: `node tools/pace.mjs`, 112 simulated rides, no browser needed. Sixteen of them play two real rides of the owner's PC
+again. 25 December: it must be at 60 for 80% of the visible time. 26 December, by night, on a PC that other programs slowed down 1.6 times:
+the rules before held 60 for 0 to 46% of the dark part, these hold it for 51 to 64%. `--rules=<old quality.js>` compares, `--card=0.85 --page=0.85` asks what a lighter game would do.
 `tools/beat.mjs --hands --cover=22:8 --was=2:0.81` rides with real keys and covers the window for 8 s.
 
 ## When the phone takes the graphics card away
@@ -206,6 +212,17 @@ What did it, the largest first:
   surfaces take the sky from a fitted formula, the shiny ones read the sky picture. -11 to -13%. `?tiny=0` is the long way.
 - **The near shadow map is repaired only where something moved** (class Wipe in src/look/sun.js). -3 to -14%.
 - **The road works out painted lines only near a line.**
+
+- **26 December, by night (north 2460):** the light is reckoned in the directions of the world, with one normal and one line of sight
+  (`FACES`, `SEEN`, `SUN_AT`, `DEEP` in chunks.js; do not use `vViewPosition` in new surface code). Houses, pavements, solid things and plants keep
+  so few numbers now that the Intel card paints 16 dots at a time and not 8. Road and underpass tiles are still too long for that.
+  The long lamp streaks on the road take one root and two divisions for a lamp. -3 to -6%.
+
+`tools/compiled.mjs` asks the card's own compiler: how long is each shader, and does it fit the wide way? The numbers do not change on a busy
+computer. `--vs` counts the corners. A long new piece in the surface code of houses or pavements can lose the wide way: count before and after.
+
+Where the work of one night picture goes (north 2460, 1444x755, 5.9 million steps): dots 70%, corners of the real shapes 21%, the bare triangles 9%,
+the near shadow map about 2%. Houses and streets 38%, road and land 19%, metro 11%, traffic 8%, the own bike 5%.
 
 The floor: what one picture costs when the parts of the surface code come back one by one. Today's picture = 100.
 
