@@ -51,6 +51,14 @@ function check(c) {
 
 const bike = D.kinds.find(k => k.id === 'cd70');
 D.locate(0, 0, 0, 0, true, null);
+for (const S of town.streets) {
+  if (S.lanes === 0) assert(!T.fits(bike, S, S.path.length / 2));
+  if (S.name === 'Hamilton Road') assert(T.fits(bike, S, S.path.length / 2));
+  for (let s = 0; s < S.path.length; s++) {
+    const p = S.path.at(s, {});
+    if (inside(p.x, p.z)) assert(!T.fits(bike, S, s), S.name);
+  }
+}
 for (const name of ['Bohar Bazaar', 'Old Sabzi Mandi Road']) {
   const S = town.streets.find(s => s.name === name && s.edges.length >= 2);
   const short = S.edges.findIndex((e, i) => S.at[i + 1] - S.at[i] < 10 && inside(...index.nodes[e[1]].slice(1, 3).map(x => x / 100)));
@@ -78,6 +86,11 @@ for (const name of ['Bohar Bazaar', 'Old Sabzi Mandi Road']) {
   mat.elements[12] = p.x; mat.elements[14] = p.z;
   if (process.argv.includes('--plant')) check(c);
   assert.throws(() => check(c), /inside Raja Bazaar/);
+  // Plant a second fault with the centre outside and just the nose inside.
+  const edge = poly.findIndex((a, i) => a[1] < p.z * 100 && poly[(i + 1) % poly.length][1] >= p.z * 100);
+  const a = poly[edge], b = poly[(edge + 1) % poly.length];
+  mat.elements[12] = (a[0] + (b[0] - a[0]) * (p.z * 100 - a[1]) / (b[1] - a[1])) / 100 - .1;
+  assert.throws(() => check(c), /touches the outline/);
   T.reset();
 }
 
@@ -98,4 +111,4 @@ for (const [i, level] of ['quiet', 'normal', 'rush'].entries()) {
   assert(bodies > before, level + ' needs traffic');
 }
 assert(walkers > 0);
-console.log({ bodies, walkers, turns, plantedFaultsCaught: 2 });
+console.log({ bodies, walkers, turns, plantedFaultsCaught: 4 });
