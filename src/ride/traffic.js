@@ -100,7 +100,7 @@ export async function createTraffic(ctx, { ride, route }) {
     if (crash.falling) { for (const m of D.me) m.on = false; for (const b of crash.blocks) for (let i = 0; i < D.roads.length; i++) { const w = D.where(i, b.x, b.z, D.me[i].s); if (Math.abs(w.lat) < w.w / 2 + 1) D.blocks.push({ road: i, s: w.s, lat: w.lat }); } } if (ctx.terrain) side.step(H); D.step(H); for (const c of cars) if (!c.m) dress(c);
     if (local) { local.blocks = crash.falling ? crash.blocks : NONE; local.step(H, ride); }
   }
-  D.onTap = (c, warn) => { const d = Math.sqrt(c.d2 ?? 1e9); if (d > 90) return; const a = Math.atan2(c.z - ride.pos.z, c.x - ride.pos.x) - ride.heading; ride.audio?.tap?.(Math.sin(a), clamp(1 - d / 95, 0.05, 1), c.bike ? 'bike' : c.kind.big ? 'big' : 'car'); };
+  D.onTap = (c, warn) => { const d = Math.sqrt(c.d2 ?? 1e9), a = Math.atan2(c.z - ride.pos.z, c.x - ride.pos.x) - ride.heading; if (!(d <= 90 && Number.isFinite(a))) return; /* also when a number is missing: a horn must never stop the traffic */ ride.audio?.tap?.(Math.sin(a), clamp(1 - d / 95, 0.05, 1), c.bike ? 'bike' : c.kind.big ? 'big' : 'car'); };
 
   const T = {
     /** all kinds that have come so far, at once: before Ride */

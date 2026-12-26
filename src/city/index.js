@@ -105,6 +105,12 @@ export async function createCity(ctx) {
     },
     /** while a mirror of the bike is drawn: all blocks but the one the rider is in, in their simpler form */
     rear(on) { for (const c of cells) if (c.show === 0 && !c.hid && c.lod[0] && c.lod[1] && (!on || box(c, CELL / 2, prev) > 0)) { c.lod[0].visible = !on; c.lod[1].visible = on; } },
+    /** for scenery that another worker builds (docs/CITY.md, "Blocks from another worker"). It chooses the forms and shows them; sending, drawing, trees, people and parked vehicles are shared */
+    guest: {
+      take(d, then) { done.push([d, () => { const m = make(d); m.userData.kind = 'guest'; m.userData.lod = d.lod ?? 0; group.add(m); then(m); }]); if (!sheets.has(d.signs ?? [])) strange({ kind: 'cell' }, d.at); }, drop,
+      fill(id, d) { id = 'guest ' + id; trees.set(id, d?.trees ?? null); life?.set(id, d?.people ?? null); parked.set(id, d?.parked ?? null); ctx.pools?.set('city ' + id, d?.lights ?? null); },
+      walls: d => { const w = parked.walls(d.parked ?? [], d.bikes); group.add(w); return w; },
+    },
     /** kinds of vehicles that stand parked within r metres and have no shape yet */
     missing: (pos, r) => parked.missing(pos, r),
     /** is there a plan, and every house in some form, everywhere within r metres? */

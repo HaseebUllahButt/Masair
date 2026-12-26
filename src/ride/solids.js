@@ -171,8 +171,8 @@ export class World {
   }
   finish(j, { tri, box, cells }) { // two detail levels of one place: keep the finer one
     this.brinks?.clear();
-    const at = j.e[12] + ',' + j.e[14], size = j.len; let b = null; if (j.e[12] || j.e[14]) for (const [m, p] of this.parts) if (p.at === at) b = [m, p]; if (b) { if (b[1].size > size) return; this.parts.delete(b[0]); }
-    this.parts.set(j.mesh, { tri, box, cells, seen: new Int32Array(tri.length / 9), at, size }); j.out = j.cells = j.pos = j.ix = null;
+    const at = j.e[12] + ',' + j.e[14], size = j.len; let b = null; if (j.e[12] || j.e[14]) for (const [m, p] of this.parts) if (p.at === at && Math.hypot(p.x - j.x, p.z - j.z) < 0.3 * Math.max(p.r, j.r) /* the ground is cut into tiles with one origin: these are neighbours, not levels */) b = [m, p]; if (b) { if (b[1].size > size) return; this.parts.delete(b[0]); }
+    this.parts.set(j.mesh, { tri, box, cells, seen: new Int32Array(tri.length / 9), at, size, x: j.x, z: j.z, r: j.r }); j.out = j.cells = j.pos = j.ix = null;
   }
   /** all triangles in a box; out = { t: [arrays], i: [offsets], n } */
   find(x0, y0, z0, x1, y1, z1, out) {

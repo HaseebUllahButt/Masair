@@ -4,6 +4,7 @@
 // Plain numbers only: the city worker builds these shapes while it waits for the map (worker.js).
 import { Mesh, bar, dice, L } from './mesh.js';
 import { SPECIES } from './sizes.js';
+import { pine } from '../landmarks/isb/pine.js';
 
 const mix = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * t | 0; return f(16) << 16 | f(8) << 8 | f(0); }, sat = x => Math.min(1, Math.max(0, x));
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };
@@ -30,7 +31,7 @@ export function* growCrown(M, R, masses, o, near) {
 }
 export const limbs = (M, R, from, list, r, col, near) => { for (const l of list) { const m = [from[0] + (l[0] - from[0]) * .5 + R.in(-.15, .15), from[1] + (l[1] - from[1]) * .58, from[2] + (l[2] - from[2]) * .5 + R.in(-.15, .15)]; trunk(M, [from, m, l], [r, r * .66, r * .25], col, near ? 5 : 3); if (near) for (let i = 0; i < 2; i++) { const a = R() * 6.28; trunk(M, [m, [m[0] + Math.cos(a) * .7, m[1] + R.in(.5, 1), m[2] + Math.sin(a) * .7]], [r * .4, r * .12], col, 3); } } };
 
-const BUILD = { // every crown stays inside its box in layout.js TREE
+const BUILD = { pine, // every crown stays inside its box in layout.js TREE
   shisham(M, R, near) { const bark = 0x6a5140, n = near ? 8 : 5; trunk(M, [[0, 0, 0], [.16, 1.1, .05], [.06, 2.1, .16], [.2, 3.0, .1]], [.27, .21, .19, .16], bark, n); const T = [[-1.55, 5.0, .4], [1.5, 5.4, -.5], [.3, 6.6, .9], [-.4, 6.2, -1.3], [.9, 4.5, 1.2]]; limbs(M, R, [.2, 2.95, .1], T, .13, bark, near); crown(M, R, [[-1.5, 5.3, .4, 1.15, .95, 1.1], [1.5, 5.8, -.5, 1.2, 1.0, 1.15], [.3, 7.1, .7, 1.4, 1.1, 1.3], [-.4, 6.5, -1.3, 1.2, .95, 1.1], [.95, 4.65, 1.25, .95, .7, .95], [-.9, 7.1, .1, 1.0, .85, 1.0], [-1.0, 4.4, -.9, .8, .6, .8]], { col: [0x24451c, 0x9ab445], count: 250, size: .66, droop: .5, wide: .95, up: .15, core: .55 }, near); },
   mulberry(M, R, near) { const bark = 0x77624c; trunk(M, [[0, 0, 0], [-.05, .9, .04], [.04, 1.7, 0]], [.22, .19, .17], bark, near ? 8 : 5); limbs(M, R, [.04, 1.65, 0], [[-1.2, 3.2, .3], [1.15, 3.3, -.35], [.15, 3.7, .95], [-.1, 3.3, -1.1]], .11, bark, near); crown(M, R, [[-1.05, 3.4, .25, 1.05, .9, 1.0], [1.05, 3.5, -.35, 1.08, .95, 1.0], [.1, 4.1, .5, 1.25, .95, 1.1], [0, 3.35, -1.0, 1.0, .8, .95], [.3, 3.0, 1.2, .8, .65, .75]], { col: [0x2c5a1e, 0xb4cc48], count: 190, size: .66, droop: .3, wide: 1.25, up: .3, core: .74 }, near); },
   eucalyptus(M, R, near) { const bark = 0xd9cfbc, n = near ? 8 : 5; trunk(M, [[0, 0, 0], [.1, 2.6, .05], [-.06, 5.4, .12], [.12, 8.6, .0], [.02, 12.2, .1]], [.26, .21, .17, .11, .03], bark, n); const T = [[-1.0, 6.2, .3], [1.05, 7.2, -.35], [-.7, 8.8, -.7], [.75, 9.9, .5], [.1, 5.4, -.9], [-.55, 10.6, .4]]; for (const l of T) trunk(M, [[.02, l[1] - 1.7, .05], [l[0] * .55, l[1] - .6, l[2] * .55], [l[0], l[1] + .3, l[2]]], [.075, .05, .02], bark, near ? 4 : 3); crown(M, R, [...T.map((l, i) => [l[0] * .95, l[1] + .3, l[2] * .95, .72, 1.05 - i * .04, .72]), [.05, 11.6, .1, .8, 1.35, .75], [.25, 8.2, -.1, .7, .9, .7]], { col: [0x35523f, 0xa3b67c], count: 230, size: .78, droop: 1.25, wide: .5, up: -.25, core: .38, flat: 1 }, near); },

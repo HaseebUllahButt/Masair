@@ -19,6 +19,7 @@ const GROUND = /^(plot|landmark|back|metro)/, near8 = (poly, k = .35) => { const
 
 const turnOf = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), knotted = p => { for (let i = 0, n = p.length; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; const a = p[i], b = p[i + 1], c = p[j], d = p[(j + 1) % n]; if (turnOf(a, b, c) * turnOf(a, b, d) < 0 && turnOf(c, d, a) * turnOf(c, d, b) < 0) return true; } return false; };
 
+export const outsideOf = (net, town) => { const OLDER = r => !r.route && r.cls !== 'way', OTHER = r => !OLDER(r); return (x, z) => { const o = net.near(x, z, OLDER); return Math.min(town.outside(x, z), net.near(x, z, OTHER)?.e ?? 99, o && town.outside(o.x, o.z) > 0 ? o.e : 99); }; };
 /** w: the finished plan of the city with its claims. town: Town with all cells loaded. net: the old roads. zoneOf(z) */
 export function planTown({ w, town, net, route, zoneOf }) {
   const { claims } = w, land = (x, z) => town.land(x, z, net.land(x, z)), blocks = new Map(), drop = new Set(town.index.replaceBacks), far = [], count = { plots: 0, fill: 0, walls: 0, items: 0, people: 0, poles: 0, wires: 0, trees: 0 };
@@ -28,7 +29,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   /** metres outside every road, old or new */
   const OLDER = r => !r.route && r.cls !== 'way', OTHER = r => !OLDER(r);
   // an older side street whose middle lies on the asphalt of a town street is that same street once more: it is not drawn, so it takes no room
-  const outside = (x, z) => { const o = net.near(x, z, OLDER); return Math.min(town.outside(x, z), net.near(x, z, OTHER)?.e ?? 99, o && town.outside(o.x, o.z) > 0 ? o.e : 99); };
+  const outside = outsideOf(net, town);
 
   // ---- 1. houses. Those of the town map, and those behind Murree Road that now stand beside a street
   const all = [], add = (id, poly, S, from, to, o) => { all.push({ id, poly, m: centre(poly), S, from, to, ...o }); return true; };
