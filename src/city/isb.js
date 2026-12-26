@@ -9,7 +9,7 @@ import { wire } from './props.js';
 /** north of this line lies Islamabad: grass and trees, no poles with many wires */
 export const GREEN_Z = -7535;
 export const LAST = 16500; // north of this metre nothing was compared with pictures: the old road stays
-const PLANTED = 14750; // to here the trees come from the table below
+const PLANTED = 14750, FOREST = [15330, 16330]; // to here the trees come from the table below
 
 /** trees beside the road: side of the road going north, from, to, first row, last row (metres from the kerb), how thick 0 to 1.
  *  Between the groups is grass. Thick and thin parts are read from the pictures, the single trees are not */
@@ -17,8 +17,8 @@ const BELTS = [
   ['L', 9450, 9700, 5, 42, .32], ['L', 9700, 9960, 14, 40, .42], ['L', 9960, 10600, 62, 100, .8], ['L', 10600, 11060, 4, 60, .85], ['L', 11060, 11480, 7, 70, .5], ['L', 11480, 11700, 6, 60, .7], ['L', 11700, 12060, 48, 80, .6], ['L', 12060, 12480, 7, 60, .35],
   ['R', 9450, 10180, 7, 34, .32], ['R', 10180, 10620, 12, 70, .35], ['R', 10620, 11620, 5, 62, .6], ['R', 11620, 11900, 9, 62, .55], ['R', 11900, 12480, 56, 100, .6],
   // from Rawal Chowk: the hotels, the golf club, the Islamabad Club; on the right Ankara Park and the bank of the lake
-  ['L', 12480, 12600, 30, 80, .3], ['L', 12600, 12680, 22, 36, .5], ['L', 12680, 12745, 13, 60, .8], ['L', 12745, 12860, 26, 60, .45], ['L', 12860, 12965, 26, 60, .4], ['L', 12965, 13140, 26, 66, .42], ['L', 13140, 13780, 8, 60, .9], ['L', 13780, 14130, 11, 70, .4], ['L', 14130, 14560, 9, 70, .7], ['L', 14560, 14750, 4.5, 48, .95],
-  ['R', 12480, 12700, 40, 90, .5], ['R', 12700, 12780, 9, 66, .7], ['R', 12780, 13400, 7, 60, .68], ['R', 13400, 13680, 14, 60, .5], ['R', 13680, 13880, 40, 74, .7], ['R', 13880, 14180, 13, 66, .85], ['R', 14180, 14480, 24, 70, .55], ['R', 14480, 14750, 26, 80, .45],
+  ['L', 12480, 12600, 30, 80, .3], ['L', 12600, 12680, 22, 36, .5], ['L', 12680, 12745, 13, 60, .8], ['L', 12745, 12860, 26, 60, .45], ['L', 12860, 12965, 26, 60, .4], ['L', 12965, 13140, 26, 66, .42], ['L', 13140, 13780, 8, 60, .9], ['L', 13780, 14130, 11, 70, .4], ['L', 14130, 14560, 9, 70, .7], ['L', 14560, 14750, 4.5, 48, .95], ['L', 15330, 16330, 26, 40, .3],
+  ['R', 12480, 12700, 40, 90, .5], ['R', 12700, 12780, 9, 66, .7], ['R', 12780, 13400, 7, 60, .68], ['R', 13400, 13680, 14, 60, .5], ['R', 13680, 13880, 40, 74, .7], ['R', 13880, 14180, 13, 66, .85], ['R', 14180, 14480, 24, 70, .55], ['R', 14480, 14750, 26, 80, .45], ['R', 15330, 16330, 15, 30, .28],
 ];
 /** young trees in rows on the grass, and clipped round ones before the wedding halls: side, from, to, metres from the kerb, step, size */
 /** thick wood and scrub, low and simple, that closes the view behind and between the trees: side, from, to, first and last metre from the kerb, how thick, height */
@@ -26,12 +26,12 @@ const WOODS = [
   ['L', 9450, 9700, 30, 92, .6, 6], ['L', 9700, 9960, 24, 92, .7, 7], ['L', 9960, 10600, 64, 104, .9, 7.5], ['L', 10600, 11060, 7, 74, .62, 4.2], ['L', 11060, 11480, 34, 96, .7, 7], ['L', 11480, 11700, 26, 90, .7, 6.5], ['L', 11700, 12060, 62, 100, .7, 7], ['L', 12060, 12480, 60, 100, .7, 7],
   ['R', 9450, 10180, 22, 92, .62, 6], ['R', 10180, 10620, 40, 96, .7, 6], ['R', 10620, 11620, 16, 88, .66, 5.5], ['R', 11620, 11900, 14, 84, .8, 6], ['R', 11900, 12480, 70, 112, .8, 7],
   ['L', 13170, 13790, 6.6, 13, 1.1, .95], // low bushes right behind the wire
-  ['L', 12480, 12600, 60, 100, .5, 6], ['L', 12900, 13140, 40, 92, .7, 6], ['L', 13140, 13780, 27, 84, .85, 5.5], ['L', 13780, 14130, 40, 100, .5, 6], ['L', 14130, 14330, 12, 90, .7, 6], ['L', 14430, 14560, 62, 100, .6, 6], ['L', 14560, 14750, 40, 92, .7, 6.5],
-  ['R', 12480, 12780, 70, 112, .7, 6], ['R', 12780, 13400, 60, 104, .75, 7], ['R', 13400, 13680, 9, 70, .5, 3.2], ['R', 13880, 14180, 34, 90, .8, 6.5], ['R', 14180, 14480, 28, 84, .7, 5], ['R', 14480, 14750, 60, 104, .6, 6],
+  ['L', 12480, 12600, 60, 100, .5, 6], ['L', 12900, 13140, 40, 92, .7, 6], ['L', 13140, 13780, 27, 84, .85, 5.5], ['L', 13780, 14130, 40, 100, .5, 6], ['L', 14130, 14330, 12, 90, .7, 6], ['L', 14430, 14560, 62, 100, .6, 6], ['L', 14560, 14750, 40, 92, .7, 6.5], ['L', 15330, 16330, 6.4, 9, .8, .95], ['L', 15330, 16330, 27, 62, 1, 6.5],
+  ['R', 12480, 12780, 70, 112, .7, 6], ['R', 12780, 13400, 60, 104, .75, 7], ['R', 13400, 13680, 9, 70, .5, 3.2], ['R', 13880, 14180, 34, 90, .8, 6.5], ['R', 14180, 14480, 28, 84, .7, 5], ['R', 14480, 14750, 60, 104, .6, 6], ['R', 15330, 16330, 6.4, 9, .8, .95], ['R', 15330, 16330, 27, 62, 1, 6.5],
 ];
 const ROWS = [['L', 9985, 10560, 9, 11, .5], ['L', 9992, 10560, 17, 11, .46], ['L', 11720, 12050, 6.5, 15, .52], ['R', 10190, 10600, 7.5, 14, .5], ['L', 12672, 12752, 3.2, 5.2, .4, 1], ['L', 12676, 12750, 7.6, 6.4, .5, 1], ['L', 12750, 12860, 7, 11, .55], ['L', 13005, 13130, 7, 14, .6]];
 /** loose groups of 3 to 5 big trees whose crowns touch, the first ones close to the pavement: side, from, to, metres from the kerb to the leaves */
-const GROVES = [['L', 12700, 13150, .3], ['L', 12706, 13150, 12.5]];
+const GROVES = [['L', 12700, 13150, .3], ['L', 12706, 13150, 12.5], ['L', 15330, 16330, .3], ['L', 15336, 16330, 12.5], ['R', 15330, 16330, .3]];
 /** what lines the road: side, from, to, metres from the kerb, kind, height. Read from the pictures, ends good to about 20 m */
 const FENCES = [
   ['L', 9800, 9898, 4.6, 'screen', 2.4], ['L', 9902, 9925, 4.4, 'agave', .9], ['L', 9962, 9990, 4.4, 'agave', .9], // the traffic police behind black cloth, agaves before it
@@ -47,12 +47,16 @@ const FENCES = [
 ];
 /** graves in rows: side, from, to, first and last metre from the kerb */
 const GRAVE_ROWS = [['L', 10130, 10470, 24, 56]];
+/** the narrow strip from the towers to the bridge at the lake: slim dark trees in a row, a bush between them, a round tree where there is room. Seen from above only, picture of 2026 */
+const SLIM = [15094, 16330];
 /** a bed of marigolds in the middle strip: from, to */
 const BEDS = [[10385, 10490]];
 /** the middle strip: from, to, how many of the places every 13 m have a round dark tree, and how many of those between have a bush */
 const STRIP = [[9450, 9640, .35, .8], [9640, 10060, .95, .3], [10060, 10600, .12, .5], [10600, 10880, .45, .9], [10880, 11300, .9, .3], [11300, 11480, .7, .3], [11480, 12070, .95, .25], [12070, 12260, 0, 1],
   [12740, 12905, 0, 1, 2.3, 1], [12905, 13120, .25, .7], [13120, 13400, .85, .4], [13400, 13680, .15, 1, 1.3], [13680, 13900, .9, .5], [13900, 14200, .05, .15], [14200, 14470, .9, .3],
-  [14750, 16300, .5, .5]];
+  [14750, 15090, .5, .5]];
+/** bus stops that the map of December 2026 shows beside this road: which lanes, metre along those lanes */
+export const STOPS = [['south', 10220], ['south', 9521], ['south', 8665], ['south', 6927], ['south', 6454], ['north', 12060], ['north', 14522]];
 /** small things on the middle strip, seen in the pictures: kind, north metre, height. The cages guard young trees */
 const THINGS = [['solar', 12998, 4.4], ['camera', 13030, 6.6], ['camera', 13062, 6.6], ...[12768, 12846, 12872, 12960, 13018, 13092, 13154, 13236, 13322, 13446, 13530, 14010, 14100, 14655].map(s => ['cage', s, 1.5])];
 /** the wide middle strip before Club Road: from, to, metres from the kerb of the lanes to the lake, step, size, kind (3 = tall and narrow) */
@@ -86,6 +90,9 @@ export function planGreen({ route, sides, claims, cell, land, tree, net, here })
     const x = p.x + p.rx * (p.w / 2 + gap / 2), z = p.z + p.rz * (p.w / 2 + gap / 2); if (!half) { tree(5, x, z, Math.min(.95, (gap / 2 - .12) / 4.3) * R.in(.93, 1), 'strip' + s, true, 'strip'); continue; }
     const h = tall * R.in(.6, 1), r = h * (tiers ? R.in(.45, .56) : R.in(.6, .78)), y = land(x, z), g = r * 1.22, poly = rect(x, z, 1, 0, -g, g, -g, g); if (claims.take(poly, y - .5, y + h + .3, 'back', 'strip' + s)) woods.push([x, z, { own: 'strip' + s, k: 'j', x, y, z, r, h, tiers }]);
   }
+  for (let b = Math.floor(SLIM[0] / 40); b * 40 < SLIM[1]; b++) for (const [i, at] of [4, 9, 14, 19, 29, 34, 39].entries()) { const s = b * 40 + at, R = dice('slim' + s), own = 'strip' + s; if (s < SLIM[0] || s > SLIM[1] || !R.is(.86)) continue; const p = N.at(s, {}), gap = spotR(p)?.e; if (!gap || gap < .9 || gap > 14 || !here(p.x, p.z)) continue;
+    const o = p.w / 2 + gap / 2, x = p.x + p.rx * o, z = p.z + p.rz * o; if (i % 2 === 0 && gap > 1.95) { if (gap > 4 && R.is(.35)) tree(5, x, z, Math.min(.8, (gap / 2 - .12) / 4.3), own, true, 'strip'); else tree(3, x, z, Math.min(.74, (gap / 2 - .1) / 1.36) * R.in(.86, 1), own, true, 'strip'); continue; }
+    const thin = gap < 1.95, h = thin ? R.in(.9, 1.6) : R.in(.6, 1), r = Math.min(h * .7, thin ? Math.max(.27, gap / 2 - .24) : gap / 2 - .32), y = land(x, z), g = r * 1.18; if (r > .2 && (net.near(x, z)?.e ?? 99) > g && claims.take(rect(x, z, 1, 0, -g, g, -g, g), y - .5, y + h + .3, 'back', own)) woods.push([x, z, { own, k: 'j', x, y, z, r, h }]); }
   function spotR(p) { const x = p.x + p.rx * (p.w / 2 + .1), z = p.z + p.rz * (p.w / 2 + .1), n = route.south.nearest(x, z), q = route.south.at(n.s, {}); return Math.abs(q.y - p.y) < 1 ? { e: n.d - q.w / 2 + .1 } : null; }
 
   for (const [from, to, o, step, size, kind] of WIDE) for (let s = from; s < to; s += step) { const R = dice(`wide${o}_${s}`), p = N.at(s, {}), k = p.w / 2 + o + R.in(-.3, .3), x = p.x + p.rx * k, z = p.z + p.rz * k; if (here(p.x, p.z) && R.is(.92)) tree(kind, x, z, size * R.in(.85, 1.15), `wide${o}_${s}`, true); if (!here(p.x, p.z) || !R.is(.6)) continue;
@@ -94,14 +101,14 @@ export function planGreen({ route, sides, claims, cell, land, tree, net, here })
   // ---- the trees beside the road
   const wave = (s, o) => Math.sin(s * .071 + o * .05) + Math.sin(s * .031 - o * .09 + 2) + .6 * Math.sin(s * .19 + o * .13);
   for (const { Q, on } of sides.slice(0, 2)) { const side = Q === N ? 'L' : 'R', metre = s => { if (side === 'L') return s; const p = Q.at(s, {}); return N.nearest(p.x, p.z).s; };
-    for (const [d, from, to, o] of GROVES) if (d === side) for (let g = 0, s = from; s < to; g++) { const own = `grove${o}_${g}`, R = dice(own), n = 3 + R() * 3 | 0; let last = 0; for (let i = 0; i < n; i++) { const kind = [0, 5, 0, 1, 5][(i + g) % 5], size = R.in(.92, 1.14), r = TREE[kind][1] * size * 1.09; s += i ? (last + r) * .66 : r; last = r; const q = spotAt(Q, s, o + r + (i % 2 ? R.in(1.6, 3.4) : R.in(0, .5))); if (on(s)) tree(kind, q.x, q.z, size, `rowL_${own}_${i}`, false, own); } s += last + (o < 5 ? R.in(1.5, 6) : R.in(8, 15)); }
-    for (let s = 6; s < Q.length - 6; s += 6.5) { if (!on(s)) continue; const p0 = Q.at(s, {}); if (p0.z > GREEN_Z) continue; const n = metre(s); if (n > PLANTED) continue;
+    for (const [d, from, to, o] of GROVES) if (d === side) for (let g = 0, [s, end] = side === 'L' ? [from, to] : [to, from].map(m => { const p = N.at(m, {}); return Q.nearest(p.x, p.z).s; }); s < end; g++) { const own = `grove${from < 13000 ? '' : side + from + '_'}${o}_${g}`, R = dice(own), n = 3 + R() * 3 | 0; let last = 0; for (let i = 0; i < n; i++) { const kind = [0, 5, 0, 1, 5][(i + g) % 5], size = R.in(.92, 1.14), r = TREE[kind][1] * size * 1.09; s += i ? (last + r) * .66 : r; last = r; const q = spotAt(Q, s, o + r + (i % 2 ? R.in(1.6, 3.4) : R.in(0, .5))); if (on(s)) tree(kind, q.x, q.z, size, `rowL_${own}_${i}`, false, own); } s += last + (o < 5 ? R.in(1.5, 6) : R.in(8, 15)); }
+    for (let s = 6; s < Q.length - 6; s += 6.5) { if (!on(s)) continue; const p0 = Q.at(s, {}); if (p0.z > GREEN_Z) continue; const n = metre(s); if (!planted(n)) continue;
       const b = BELTS.find(b => b[0] === side && n >= b[1] && n < b[2]); if (b) for (let o = b[3], row = 0; o < b[4]; o += 7.5 + row * .5, row++) { const R = dice(`green${side}${Math.round(s)}_${row}`), v = wave(s, o); if (!R.is(Math.min(1, b[5] * (1.15 + v * .5)))) continue; const q = spotAt(Q, s + R.in(-2.6, 2.6), o + R.in(-.5, 3.4)); tree(R.of(ROUND), q.x, q.z, R.in(.78, 1.25), `green${side}${Math.round(s)}_${row}`); } }
     for (const [d, from, to, o, step, size, kind] of ROWS) if (d === side) for (let s = 6; s < Q.length - 6; s += step) { if (!on(s) || Q.at(s, {}).z > GREEN_Z) continue; const n = metre(s); if (n < from || n > to) continue; const R = dice(`row${side}${o}_${Math.round(s)}`), q = spotAt(Q, s, o + R.in(-.4, .4)); if (R.is(.86)) tree(kind ?? R.of([1, 5, 0]), q.x, q.z, size * R.in(.85, 1.15), `row${side}${o}_${Math.round(s)}`); }
   }
   // ---- the woods behind
   for (const { Q, on } of sides.slice(0, 2)) { const side = Q === N ? 'L' : 'R';
-    for (let s = 8; s < Q.length - 8; s += 5.2) { if (!on(s)) continue; const p0 = Q.at(s, {}); if (p0.z > GREEN_Z) continue; const n = side === 'L' ? s : N.nearest(p0.x, p0.z).s; if (n > PLANTED) continue; for (const b of WOODS) { if (b[0] !== side || n < b[1] || n >= b[2]) continue;
+    for (let s = 8; s < Q.length - 8; s += 5.2) { if (!on(s)) continue; const p0 = Q.at(s, {}); if (p0.z > GREEN_Z) continue; const n = side === 'L' ? s : N.nearest(p0.x, p0.z).s; if (!planted(n)) continue; for (const b of WOODS) { if (b[0] !== side || n < b[1] || n >= b[2]) continue;
       for (let o = b[3], row = 0; o < b[4]; o += 5.6, row++) { const own = 'wood' + side, R = dice(`${own}${Math.round(s)}_${row}`); if (!R.is(b[5] * (1.05 + .5 * wave(s, o)))) continue; const q = spotAt(Q, s + R.in(-2.4, 2.4), o + R.in(-2, 2)), h = b[6] * R.in(.7, 1.3), r = b[6] < 3 ? h * R.in(.7, .95) : Math.min(5.2, Math.max(2.2, h * R.in(.55, .8))), k = r * 1.22, y = land(q.x, q.z), poly = rect(q.x, q.z, 1, 0, -k, k, -k, k);
         if (!here(q.x, q.z) || (net.near(q.x, q.z)?.e ?? 99) < k * 1.42 + 1 || claims.hit(poly, y - .5, y + h + .3, c => c.own === own)) continue; claims.add(poly, y - .5, y + h + .3, 'back', own); woods.push([q.x, q.z, { own, k: b[6] < 3 ? 'j' : 'c', x: q.x, y, z: q.z, r, h, close2: o < 24, back2: o > 60 }]); } } } }
   // ---- fences, hedges and screens beside the road, in pieces that follow the ground; graves; marigolds
@@ -156,7 +163,8 @@ export function villaFront(F, l, h, lv, R) {
 /** one piece of 6 m of a fence, hedge or screen */
 export function hem(mesh, b, lod) { const F = new Frame(mesh, b.x, b.y + b.dy * .5, b.z, b.rx, b.rz); FENCE[b.kind](F, b, lod, dice(b.kind + b.x.toFixed(1))); }
 /** is this place beside the road in the part that this file plants? */
-export const isGreen = (route, p, to = PLANTED) => p.z < GREEN_Z && route.north.nearest(p.x, p.z).s < to;
+export const isGreen = (route, p, to) => { if (p.z >= GREEN_Z) return false; const s = route.north.nearest(p.x, p.z).s; return to ? s < to : planted(s); };
+function planted(s) { return s < PLANTED || s > FOREST[0] && s < FOREST[1]; }
 
 // ---- drawing: thin bars in the mesh of the wires, which never get thinner than a dot of the screen
 const ARMS = [[19.5, 4.6], [24.6, 5.4], [29.7, 4.4]], STEEL = 0x8c9296, LINE = 0x1d1c1f, waist = v => v < 17 ? 3 - v * .118 : .99 - (v - 17) * .044;
