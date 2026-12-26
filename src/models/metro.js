@@ -175,8 +175,8 @@ function joints(k,at,idx) {
 export function buildMetro(map,ctx){
   if(!ctx)return buildLevel(map,ctx,0); // The viewer recentres its sample after construction.
   // The picture tool loads the whole route without the worker. Apply the
-  // same detail levels there as on a phone with streamed sections.
-  if(!ctx.include && ctx.compactMetro)ctx={...ctx,include:()=>true,compact:true,streamBuffers:true};
+  // same detail levels as the worker for the selected picture quality.
+  if(!ctx.include && ctx.compactMetro != null)ctx={...ctx,include:()=>true,compact:ctx.compactMetro,streamBuffers:true};
   if(!ctx.include)return freezeMetro(buildLevel(map,ctx,0),ctx);
   const enabled=new Map();
   const include=(key,...a)=>{
@@ -275,7 +275,9 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
     return (x, y) => [p.x + x * t.z, p.y + y, p.z - x * t.x];
   });
   // Short spans let phones drop the detailed bottom soon after passing it.
-  const spanLength=ctx?.compact ? 96 : 256;
+  // At Chandni Chowk the flyover runs beside the Metro. Shorter
+  // sections let the camera skip the far end of a partly visible span.
+  let spanLength, end = 0;
   let build = true, start = 1, last = 0;
   const shams=stations.find(st=>/Shamsabad/i.test(st.name));
   const shamsabad=p=>shams && Math.hypot(p.x-shams.x,p.z-shams.z)<350;
@@ -287,15 +289,19 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       len = p.distanceTo(q);
     if (!len) continue;
     // Still count each skipped pier so the next span uses its own surveyed supports.
-    if (i === start) build = ctx?.include?.('span_'+chunk,p.x,p.z,spanLength+8) ?? true;
+    if (i === start) {
+      spanLength = ctx?.compact ? 96 : ctx?.include && p.z < -2700 && p.z > -4100 ? 128 : 256;
+      end += spanLength;
+      build = ctx?.include?.('span_'+chunk,p.x,p.z,spanLength+8) ?? true;
+    }
     if (!build) {
       length += len;
       while (nextPier < length + (i === points.length - 1 ? .001 : 0)) { pierIndex++; nextPier += pitch; }
-      if (length >= (chunk + 1)*spanLength) { chunk++; start = i+1; }
+      if (length >= end) { chunk++; start = i+1; }
       continue;
     }
     if(i===start)last=i-1;
-    if(i-last>=[1,2,7][lod] || length+len>=(chunk+1)*spanLength || i===points.length-1){
+    if(i-last>=[1,2,7][lod] || length+len>=end || i===points.length-1){
       sweep(
       k,
       edges[last],
@@ -409,7 +415,7 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       nextPier += pitch;
     }
     length += len;
-    if (length >= (chunk + 1) * spanLength || i === points.length - 1) {
+    if (length >= end || i === points.length - 1) {
       const g = k.finish();
       if(heads.length){
         const template=kit();

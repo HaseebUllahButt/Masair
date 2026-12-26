@@ -25,7 +25,7 @@ for (const [id, shares] of Object.entries({
   }));
 }
 
-function bike(low, id, style = 'solo') {
+export function bike(low, id, style = 'solo', extraParts) {
   const k = vehicle(low, { cd70: 0x16171b, delivery: 0x16171b, cg125: red, qingqi: teal, auto: green }[id]);
   const {
     box: rawBox,
@@ -44,14 +44,15 @@ function bike(low, id, style = 'solo') {
   const extra = style === 'pair' || style === 'three';
   const paint = cg || three ? red : 0x16171b;
   const ball = (x, y, z, w, h, d, col) =>
-    geo(new T.SphereGeometry(1, low ? 5 : three ? 9 : 8, low ? 3 : three ? 7 : 5).scale(w, h, d).translate(x, y, z), col);
+    geo(new T.SphereGeometry(1, low ? 5 : three && !extraParts ? 9 : 8, low ? 3 : three && !extraParts ? 7 : 5).scale(w, h, d).translate(x, y, z), col);
   const bar = (x, y, z, x2, y2, z2, r, c, n = 8, r2 = r) =>
     rod([x, y, z], [x2, y2, z2], r, c, low ? 4 : n, undefined, r2);
   const front = dz + 0.64,
     r = auto ? 0.264 : 0.314;
-  wheel(0, front, r, auto ? 0.128 : 0.081, !auto);
-  if (!three) wheel(0, -0.597, r, 0.091, true);
-  if (!auto) {
+  if (style !== 'scooter') wheel(0, front, r, auto ? 0.128 : 0.081, !auto);
+  if (!three && style !== 'scooter') wheel(0, -0.597, r, 0.091, true);
+  if (style === 'scooter') extraParts(k,low);
+  else if (!auto) {
     box(0, 0.739, dz - 0.292, 0.281, 0.131, three ? 0.38 : 0.82, tyre, low ? 0 : 0.06);
     box(0, 0.735, dz + 0.193, 0.285, cg ? 0.265 : 0.224, 0.432, paint, low ? 0 : 0.107, 'body', -0.062);
     box(0, 0.572, dz - 0.121, 0.237, 0.186, 0.303, paint, low ? 0 : 0.052);
@@ -116,7 +117,7 @@ function bike(low, id, style = 'solo') {
   // Rider in a long shirt with bent arms and knees.
   const cloth = cg ? 0x5e788e : three ? 0xd0b391 : 0xd1d0bb,
     skin = 0x925933;
-  const seat = auto ? 0.765 : three ? 0.82 : 0.799;
+  const seat = style === 'scooter' ? 0.756 : auto ? 0.765 : three ? 0.82 : 0.799;
   const z = auto ? 0.36 : dz - (style === 'three' ? 0.047 : 0.14);
   const gripZ = auto ? z + 0.39 : dz + 0.25;
   const helmet = !three && style !== 'bare' && !(cg && style === 'pair');
@@ -174,7 +175,7 @@ function bike(low, id, style = 'solo') {
     if (!low) ball(s * 0.29, seat + 0.187, gripZ, 0.047, 0.048, 0.063, skin);
   }
   // Silencer tip, chrome luggage rail, springs, rear plate and hand-painted tank flashes.
-  if (!low && !auto) {
+  if (!low && !auto && style !== 'scooter') {
     const plate = three ? -1.539 : -0.812;
     box(0, 0.518, plate, 0.244, 0.109, 0.017, 0xede5c7);
     for (let i = 0; i < 5; i++) box(-0.071 + i * 0.036, 0.518, plate - 0.011, 0.019, 0.046, 0.008, trim);
@@ -211,5 +212,6 @@ function bike(low, id, style = 'solo') {
   }
   if (auto) shell(k, low);
   else if (three) benches(k,low,teal,trousers);
+  if (style !== 'scooter') extraParts?.(k,low);
   return finish();
 }

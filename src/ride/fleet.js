@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { ownDepth } from '../core/kinds.js';
 import { solid } from '../look/solid.js';
-import { autoCanvas, paintFor, CLOTH } from './mix.js'; // colours of the vehicles seen here
+import { autoCanvas, paintFor, CLOTH, KINDS } from './mix.js'; // colours of the vehicles seen here
 
 const NEAR = 40, NEARS = 9, MID = 135, ROW = 3;
 // A low sun turns tan cloth orange. Keep shirts distinct from faces and dark trousers.
@@ -20,10 +20,16 @@ function pack(group, id, paint, level) {
   group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert(), m = new THREE.Matrix4();
   group.traverse(o => {
     if (!o.isMesh) return; const src = o.geometry, g = new THREE.BufferGeometry(), n = src.attributes.position.count, wheel = /^wheel/.test(o.name), type = wheel ? 5 : TYPE[o.name] ?? 0, col = new Float32Array(n * 3), part = new Float32Array(n * 4), c = src.attributes.color, a = src.attributes.position;
+    const gait = id === 'handcart' || id === 'donkey' ? src.attributes.uv : null;
     for (let i = 0; i < n; i++) {
       const r = c ? c.getX(i) : 0.5, q = c ? c.getY(i) : 0.5, b = c ? c.getZ(i) : 0.5; col[i * 3] = r; col[i * 3 + 1] = q; col[i * 3 + 2] = b; let t = type, tint = 0;
       if (type === 0) { tint = paint != null ? like(r, q, b, P) : 0; if (!tint && C) { const k = like(r, q, b, C); if (k && a.getY(i) > 0.35) tint = -k; } if (level === 'mid') { const h = new THREE.Color(r, q, b).getHex(); if (h === 0xa60f1e && a.getZ(i) < 0) t = 2; else if (h === 0xc5ceca && a.getZ(i) > 0) t = 1; } }
       part[i * 4] = t; part[i * 4 + 1] = wheel ? o.position.y : 0; part[i * 4 + 2] = wheel ? o.position.z : 0; part[i * 4 + 3] = tint;
+      if (gait && gait.getX(i) === -10) {
+        part[i * 4] = 7;
+        part[i * 4 + 1] = gait.getY(i);
+        part[i * 4 + 2] = Math.max(0, 1 - a.getY(i) / .9) * (id === 'handcart' ? .58 : 1);
+      }
     }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(a.count * 3), 3)); for (let i = 0; i < n; i++) g.attributes.position.setXYZ(i, a.getX(i), a.getY(i), a.getZ(i)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const nn = src.attributes.normal; for (let i = 0; i < n; i++) g.attributes.normal.setXYZ(i, nn.getX(i), nn.getY(i), nn.getZ(i));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(part, 4)); g.setIndex(src.index ? Array.from(src.index.array) : Array.from({ length: n }, (_, i) => i)); g.applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld)); (type === 6 ? glass : body).push(g);
@@ -92,7 +98,8 @@ export function unpackCars(cars){
 }
 
 // room for all kinds: points and corners of the bodies, then of the glass. The first kinds open the batch, the others come later into the same lists
-const ROOM = [208000, 480000, 15000, 15000];
+// Reserve space for the loaded vehicles only when the mix expands past the original 21 kinds.
+const ROOM = Object.keys(KINDS).length > 21 ? [288000, 630000, 16000, 16000] : [208000, 480000, 15000, 15000];
 
 /** paint or glass of all vehicles. data = the picture with one row for each of them */
 function look(clear, notes, lit) { // paint and glass: the shader of all solid things
