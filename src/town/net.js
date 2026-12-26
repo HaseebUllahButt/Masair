@@ -173,7 +173,7 @@ export class Town {
   // Give a cut one extra grid interval on each side so a terrain triangle
   // cannot rise through the asphalt. Outside the cut keep the old grade.
   lower(x,z,y,floor) {
-    let edge = Infinity, bore = Infinity, decks;
+    let edge = Infinity, bore = Infinity, decks, low = Infinity;
     for (const q of this.near(x,z)) {
       if (q.S.pack !== 'isb' && !this.index.structures) continue;
       if (q.S.level > 0 && q.e < 10) {
@@ -183,7 +183,15 @@ export class Town {
         decks.set(q.S.level,Math.min(q.e,decks.get(q.S.level) ?? Infinity));
       }
       if (q.S.level < 0) bore = Math.min(bore,q.e);
-      if (q.S.level === 0) edge = Math.min(edge,q.e);
+      if (q.S.level === 0) {
+        edge = Math.min(edge,q.e);
+        // A ramp can start on level zero only metres from another
+        // road seven metres below. Cut all four grid corners under
+        // the lower road before the ramp lifts the land beside it.
+        // At Murree Road the main crown already sets the shared grade.
+        if (floor && q.e < 12 && !q.S.a.join && !q.S.b.join)
+          low = Math.min(low,q.y - .14 + 9*smooth(6,12,q.e));
+      }
     }
     const bed = (l,d,base) => {
       const h = this.height(x,z,l);
@@ -203,7 +211,7 @@ export class Town {
       const excess = Math.max(0,ground - (h + (floor ? -.22 : .03)));
       ground -= excess * (1 - smooth(6,10,d));
     }
-    return ground;
+    return Math.min(ground,low);
   }
   /** the land beside the streets is level with them: y is its height without a street */
   land(x, z, y) {
