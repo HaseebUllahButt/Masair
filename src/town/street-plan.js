@@ -80,7 +80,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   }
 
   // ---- 3. walls: what hides them, how far boards, balconies and awnings may reach out
-  const box = (e, u0, u1, d0, d1) => rect(e.a[0], e.a[1], e.rx, e.rz, u0, u1, d0, d1), clear = (poly, k) => !near8(poly, 1.2).some(p => outside(...p) < k), own = p => c => c.own === p.id;
+  const box = (e, u0, u1, d0, d1) => rect(e.a[0], e.a[1], e.rx, e.rz, u0, u1, d0, d1), clear = (poly, k) => !near8(poly, .45).some(p => outside(...p) < k), own = p => c => c.own === p.id;
   const beside = (p, e, u) => { for (const d of [.13, .4]) { const c = claims.at(e.a[0] + e.rx * u + e.nx * d, e.a[1] + e.rz * u + e.nz * d, c => c.tag === 'plot' && c.own !== p.id); if (c) return c; } return null; };
   // a wall that a neighbour covers only in part is cut in two where the neighbour ends: one part is free, one is closed
   for (const p of plots) for (let i = 0; i < p.E.length && p.E.length < 40; i++) { const e = p.E[i]; if (e.len < 1.2) continue; const at = u => !!beside(p, e, u), first = at(.12); let u = .3; while (u < e.len - .1 && at(u) === first) u += .1;
@@ -100,7 +100,14 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // a front with a neighbour directly before it has no room for a shop: it is a plain wall
   for (const { p, e } of fronts) if (!e.dg && !e.du && [.06, .25, .5, .75, .94].some(t => beside(p, e, e.len * t))) { e.street = false; if (p.main === e) p.main = p.E.filter(e => e.street).sort((a, b) => b.len - a.len)[0]; }
   for (const p of plots) for (const e of p.E) if (!e.street && e.len > 2.5 && e.hide < p.h - 1.5) for (const d of [.62, .26]) { const b = box(e, .1, e.len - .1, .02, d); if (clear(b, .3) && !claims.hit(box(e, -.12, e.len + .12, .2, d + .18), e.g + Math.max(e.hide, .1), e.g + p.h + 1, c => c.own === p.id || c.tag !== 'plot') && claims.take(b, e.g + Math.max(e.hide, .1), e.g + p.h + 1, 'wall', p.id, own(p))) { e.ds = d; break; } }
-  for (const p of plots) block(...centre(p.poly)).plots.push(p);
+  // a house belongs to the block of its front: a deep house reaches far back, and its shops must be there in full when the rider is near them
+  // with several fronts the busiest street counts, then the longest front
+  const busy = e => { const n = nearest(e.a[0] + e.rx * e.len / 2 + e.nx * 2, e.a[1] + e.rz * e.len / 2 + e.nz * 2); return e.len + (!n || n.e > BESIDE ? 0 : kindOf(n.S, n.s).full ? 2000 : /primary|secondary|tertiary/.test(n.S.cls) ? 1000 : 0); };
+  // A long house with fronts far apart is drawn in parts: each far front belongs to the block it stands in, the roof and the walls to the first
+  const midOf = e => [e.a[0] + e.rx * e.len / 2 - e.nx * .5, e.a[1] + e.rz * e.len / 2 - e.nz * .5];
+  for (const p of plots) { const F = p.E.filter(e => e.street).map(e => [busy(e), e]).sort((a, b) => b[0] - a[0]).map(o => o[1]), at = F.length ? midOf(F[0]) : centre(p.poly), home = block(...at), parts = new Map();
+    for (const e of F.slice(1)) { const q = midOf(e), c = block(...q); if (c !== home && Math.hypot(q[0] - at[0], q[1] - at[1]) > 20) parts.set(c, [...(parts.get(c) ?? []), e]); }
+    for (const [c, E] of parts) { c.plots.push({ ...p, E, main: E[0], part: true }); p.E = p.E.filter(e => !E.includes(e)); count.parts = (count.parts ?? 0) + 1; } home.plots.push(p); }
 
   // ---- 4. loose things. (rx, rz) is the right hand of a thing, its back looks to (-rz, rx)
   const put = (t, x, z, rx, rz, seed, o = {}) => { const f = FOOT[t], poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), ys = poly.map(p => land(...p)), y = o.y ?? (town.outside(x, z) < 1 && o.S?.walk ? town.height(x, z) + .15 : land(x, z) + .02); if (Math.max(...ys) - Math.min(...ys) > .5 || near8(poly).some(p => outside(...p) < (o.kerb ?? .3))) return null; const id = t + seed, head = t === 'pole' ? rect(x, z, rx, rz, -.94, .94, -.18, .18) : null;
@@ -182,6 +189,9 @@ export function planTown({ w, town, net, route, zoneOf }) {
   for (const T of sides) { if (T.sg < 0) continue; const U = sides.find(o => o.S === T.S && o.sg < 0); for (let s = 5; s < T.P.length - 5; s += 6) { const kind = kindOf(T.S, s), R = dice(T.tag + 'tarp' + s); if (!R.is(kind.tarp ?? 0)) continue;
     const base = town.height(...(p => [p.x, p.z])(T.P.at(s))) ?? land(T.spot(s, 0).x, T.spot(s, 0).z), y = base + R.in(5.45, 6.6), reach = T => { for (let e = -.5; e < 5; e += .1) { const q = T.spot(s, e); if (claims.at(q.x, q.z, c => c.y0 < y + 1 && c.y1 > y)) return e - .06; } return null; }, a = reach(T), b = reach(U); if (a === null || b === null) continue; const p = T.spot(s, a), q = U.spot(s, b), l = Math.hypot(p.x - q.x, p.z - q.z), t = l >= 7 && l < 8.2 ? 'tarp7' : l >= 6 ? 'tarp6' : l >= 5 ? 'tarp5' : l >= 4 ? 'tarp4' : null; if (!t || l > 8.2) continue;
     const x = (p.x + q.x) / 2, z = (p.z + q.z) / 2, dx = (p.x - q.x) / l, dz = (p.z - q.z) / l, rx = dz, rz = -dx, f = FOOT[t], poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), id = t + T.tag + 'tarp' + s; if (claims.hit(poly, y, y + 1.1)) continue; claims.add(poly, y, y + 1.1, 'tarp', id); block(x, z).items.push({ t, x, y, z, rx, rz, seed: T.tag + 'tarp' + s }); count.items++; } }
+  // the simple form of a bike only where another thing stands between it and the road
+  const COVER = /^(bike|rehri|fruitcart|cart|fruit|juice|car|van|rickshaw|umbrella|degh|glasscase|crates|sacks|cartons|heap|shoerow|bundle|tikka|chai)$/;
+  for (const c of blocks.values()) for (const it of c.items) if (it.plain) { const n = nearest(it.x, it.z); let hid = false; if (n) { const q = n.S.path.at(n.s), l = Math.hypot(q.x - it.x, q.z - it.z) || 1, dx = (q.x - it.x) / l, dz = (q.z - it.z) / l; for (let d = .5; d < n.e + .4 && !hid; d += .15) hid = !!claims.at(it.x + dx * d, it.z + dz * d, c => COVER.test(c.tag) && c.own !== it.t + it.seed); } if (!hid) delete it.plain; }
   for (const c of blocks.values()) count.wires += c.wires.length;
   for (const c of claims.all) if (c.tag === 'way') { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } // the gaps stay empty, they are no things
   return { blocks, drop: [...drop], far, claims, count, plots, outside, land };

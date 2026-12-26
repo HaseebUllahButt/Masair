@@ -67,7 +67,7 @@ export function drawPlot(mesh, b, c, lod) {
     if (lod && lk && !e.street) { const lo = Math.max(0, (e.hide ?? 0) - .3); F.wall(0, e.len, lo, h, 0, m(e.len < 2.5 ? L.PLASTER : L.FARWALL, S.wall), .66, 1, e.len < 2.5 ? undefined : [Math.max(1, Math.round(e.len / 3.6)), Math.max(1, Math.round((h - lo) / h * lv))]); if (!lo) F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6); continue; } // in the town the back and side walls are seen only between two houses
     if (e.street && !(e.hide > 2)) front(F, e, h, S, e === main); else side(F, e, h, S);
   }
-  roof(mesh, poly, E, main, S);
+  if (!b.part) roof(mesh, poly, E, main, S); // a part is one far front of a long house
 }
 
 function far(F, e, h, S) {
