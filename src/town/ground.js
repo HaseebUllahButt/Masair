@@ -75,6 +75,9 @@ export function buildCell(town, near, sky) {
     for (const poly of pieces(shape)) fan(road, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), rim.has(k) ? 5.6 : 2, x + z, 6, 1, 1, 0, shade(x, z, y), 4)); } return i; })); }
   // ---- pavements ----
   for (const shape of own.walks) { const pts = new Map(); for (const poly of pieces(shape)) fan(hard, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = hard.v(x, y + KERB, z, slope(x, z), x, z, PAVER, shade(x, z, y), LAY.paver)); } return i; })); }
+  // ---- a round island in a crossing: a kerb and a paved top ----
+  for (const { node } of own.junctions) { const o = town.islands.find(o => o.N.id === node); if (!o) continue; const n = 32, at = i => { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), x = o.x + c * o.r, z = o.z + s * o.r; return { c, s, x, z, y: h(x, z), l: i / n * 2 * Math.PI * o.r }; }, y0 = h(o.x, o.z), mid = hard.v(o.x, y0 + KERB + .02, o.z, [0, 1, 0], o.x, o.z, PAVER, .8, LAY.paver);
+    for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), side = (p, up) => hard.v(p.x, p.y + up, p.z, [p.c, 0, p.s], p.l, up, WHITE, up > 0 ? 1 : .8, 0, 0, 0, PAINT), top = p => hard.v(p.x, p.y + KERB, p.z, [0, 1, 0], p.x, p.z, PAVER, .95, LAY.paver); hard.q(side(a, -.06), side(b, -.06), side(b, KERB), side(a, KERB)); hard.t(top(a), top(b), mid); } }
   // ---- the edges: a kerb between asphalt and pavement, and where a shape ends a slope that goes into the land ----
   const ride = (x, z, m) => town.joins.some(j => Math.abs(j.x - x) < 25 && Math.abs(j.z - z) < 25 && town.main(j, x, z).e < m); // on Murree Road, or nearer to it than m
   const rim = (shape, walk) => {

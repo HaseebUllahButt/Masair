@@ -8,6 +8,8 @@ import { Path } from '../core/route.js';
 export const CELL = 200, CM = .01;
 // names as people say them, and Urdu where the map has none
 const NAMES = { 'Road 6': ['Sixth Road', 'سکستھ روڈ'], 'Road 5': ['Fifth Road', 'ففتھ روڈ'], 'Road 4B': ['Fourth B Road', 'فورتھ بی روڈ'], 'Saidpur Road': [, 'سید پور روڈ'], 'Asghar Mall Road': [, 'اصغر مال روڈ'], 'Kartarpura Road': [, 'کرتارپورہ روڈ'], 'Iqbal Road': [, 'اقبال روڈ'], 'Kohati Bazaar': [, 'کوہاٹی بازار'], 'Jamia Masjid Road': [, 'جامع مسجد روڈ'], 'Imam Barra Road': [, 'امام باڑہ روڈ'], 'Sarafa Bazar': [, 'صرافہ بازار'], 'New Sarafa Bazar': [, 'نیا صرافہ بازار'], 'Purana Qilla Road': [, 'پرانا قلعہ روڈ'], 'Landa Bazaar': [, 'لنڈا بازار'], 'Urdu Bazar': [, 'اردو بازار'], 'Fowara Chowk': [, 'فوارہ چوک'] };
+/** round islands in the middle of a crossing: place, radius, and how far the asphalt goes round it. Traffic keeps left round them */
+const ISLANDS = [[-275.2, -2392.78, 2.6, 7.4]]; // Banni Chowk
 const LANES = new Set(['living_street', 'service', 'residential', 'pedestrian', 'footway']);
 const BOX = 16, REACH = 30, RUN = 16; // metres: squares of the search, how far a street counts for the ground, pieces in one search block
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -19,6 +21,7 @@ export class Town {
   constructor(index, route, load) {
     this.index = index; this.route = route; this.load = load; this.names = new Set(index.cells); this.cells = new Map(); this.waits = new Map(); this.grid = new Map(); this.version = 0;
     this.nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] }));
+    this.islands = ISLANDS.flatMap(([x, z, r, rim]) => { const N = this.nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x, z: N.z, r, rim }] : []; });
     this.joins = this.nodes.filter(n => n.join && route[n.join.road]); this.streets = []; this.of = new Map(); this.by = []; // by: edge -> its street
     const E = index.edges, first = new Map(); for (const e of E) first.set(e[15] + ' ' + e[1], [...(first.get(e[15] + ' ' + e[1]) ?? []), e]);
     const used = new Set(), start = e => !E.some(o => o[15] === e[15] && o[2] === e[1] && o !== e);
@@ -85,6 +88,8 @@ export class Town {
   dir(q) { const { a } = q.S.path, i = q.s | 0; return a[Math.min(a.length - 1, i)]; }
   /** the land beside the streets is level with them: y is its height without a street */
   land(x, z, y) { const e = this.outside(x, z); if (e > 24) return y; const h = this.height(x, z) + .03; return Math.abs(h - y) > 3 ? y : h + (y - h) * smooth(6, 24, e); }
+  /** the island within d metres of a place, or null */
+  island(x, z, d) { for (const o of this.islands) if ((o.x - x) ** 2 + (o.z - z) ** 2 < d * d) return o; return null; }
   /** metres outside the asphalt of the nearest street (below 0: on it), 99 when none is near */
   outside(x, z) { let e = 99; for (const q of this.near(x, z)) if (q.e < e) e = q.e; return e; }
   /** where an edge of the map starts on its street, and how long it is */
