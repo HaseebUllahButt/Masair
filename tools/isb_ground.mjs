@@ -11,7 +11,7 @@ const index = read('isb/index');
 const town = new Town(index,buildRoute(read('route')),async n => read('isb/'+n));
 await town.need(index.cells);
 const cells = new Map(), faults = [];
-let tests = 0;
+let tests = 0, sides = 0;
 function ground(name) {
   if (cells.has(name)) return cells.get(name);
   const [i,j] = name.split('_').map(Number), near = [town.cells.get(name)];
@@ -21,6 +21,15 @@ function ground(name) {
   }
   const {road,hard} = buildCell(town,near,()=>1);
   for (const mesh of [road,hard]) if (mesh) assert.ok(mesh.pos.every(Number.isFinite),name);
+  // An edge running from the deck down to the road below can miss
+  // all wheel probes. Check each triangle for such a vertical step.
+  const {pos:p,idx,at} = road;
+  for (let i=0;i<idx.length;i+=3) for (let k=0;k<3;k++) {
+    const a=idx[i+k]*3, b=idx[i+(k+1)%3]*3;
+    const rise=Math.abs(p[b+1]-p[a+1]), run=Math.hypot(p[b]-p[a],p[b+2]-p[a+2]);
+    sides++;
+    if (rise > .2*run+.15) faults.push({name,x:p[a]+at[0],z:p[a+2]+at[2],rise,run});
+  }
   cells.set(name,road);
   return road;
 }
@@ -54,6 +63,6 @@ for (const [e,level] of index.structures) {
     }
   }
 }
-console.log({structures:index.structures.length,cells:cells.size,tests,faults:faults.length});
+console.log({structures:index.structures.length,cells:cells.size,tests,sides,faults:faults.length});
 if (faults.length) console.error(JSON.stringify(faults.slice(0,18)));
 assert.equal(faults.length,0);

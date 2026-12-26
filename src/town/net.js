@@ -103,7 +103,9 @@ export class Town {
     let cap, gap = 4;
     for (const q of out) if (q.S.level === level && q.S.caps) for (const c of q.S.caps) {
       const distance = Math.hypot(x-c.node.x,z-c.node.z);
-      if (distance > c.radius && Math.abs(nearest.y-c.node.y) >= 3.5) continue;
+      // A slip alongside a bridge can already have dropped several
+      // metres inside the radius of the bridge end.
+      if (!c.streets.has(nearest.S) && Math.abs(nearest.y-c.node.y) > 1.2) continue;
       const d = distance-c.reach;
       if (d < gap) { cap = c; gap = d; }
     }
@@ -111,9 +113,12 @@ export class Town {
     const fade = smooth(0,4,gap);
     let n = 0;
     for (const q of out) {
-      const own = (q.S.level ?? 0) === level && Math.abs(q.y-nearest.y) < 3.5;
-      const joined = cap?.streets.has(q.S);
-      q.weight = joined ? (q.S.level === level ? 1 : 1-fade) : own ? fade : 0;
+      const own = (q.S.level ?? 0) === level;
+      // A parallel slip can already be climbing or falling. Fade its
+      // influence outside its kerb even when it shares this level.
+      const mix = 1-smooth(.05,2.5,q.e-nearest.e);
+      const grade = 1-smooth(1.2,3.5,Math.abs(q.y-nearest.y));
+      q.weight = cap?.streets.has(q.S) ? (own ? 1 : 1-fade) : own ? fade*mix*grade : 0;
       if (q.weight > 0) out[n++] = q;
     }
     out.length = n;
@@ -143,7 +148,9 @@ export class Town {
       const d = Math.hypot(x-node.x,z-node.z);
       y = node.y + (y-node.y)*smooth(Math.min(3,.7*radius),reach,d);
     }
-    for (const n of this.joins) { const dx = x - n.x, dz = z - n.z; if (dx * dx + dz * dz > 900) continue; const m = this.main(n, x, z); y = m.y + (y - m.y) * smooth(0, 6, m.e) * 1; } return y;
+    for (const n of this.joins) { const dx = x - n.x, dz = z - n.z; if (dx * dx + dz * dz > 900) continue;
+      if (level !== undefined && !n.ends.some(o => (o.S.level ?? 0) === level)) continue;
+      const m = this.main(n, x, z); y = m.y + (y - m.y) * smooth(0, 6, m.e) * 1; } return y;
   }
   /** the ride road at a join: { y, e } = height of its edge, metres outside of it */
   main(n, x, z) {

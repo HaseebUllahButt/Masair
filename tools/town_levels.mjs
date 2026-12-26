@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildRoute } from '../src/core/route.js';
+import { readTerrain } from './terrain.mjs';
+import { Net } from '../src/core/ground/net.js';
 import { Town } from '../src/town/net.js';
 
 const read = file => JSON.parse(readFileSync(new URL('../public/map/' + file + '.json', import.meta.url)));
@@ -58,3 +60,19 @@ for (const c of town.cells.values()) {
 console.log({caps,across,stacked,errors:bad.length});
 if (bad.length) console.error(JSON.stringify(bad.slice(0,24)));
 assert.ok(caps && across && !bad.length);
+
+// The raw terrain must stay below both main road openings, across the
+// full carriageway and on the approach to each end of the gap.
+const net = new Net(town.route,readTerrain(new URL('../',import.meta.url).pathname),read('metro'));
+net.town = town;
+assert.equal(town.joins.length,2);
+let points = 0;
+for (const n of town.joins) for (let s=-24;s<=24;s+=.5) {
+  const p = town.route[n.join.road].at(n.join.s+s);
+  for (let d=-p.w/2;d<=p.w/2;d+=.25) {
+    const x = p.x+p.rx*d, z = p.z+p.rz*d;
+    assert.ok(net.floor(x,z) < p.y, 'exposed terrain at '+(n.join.s+s)+' offset '+d);
+    points++;
+  }
+}
+console.log('Faizabad ground below both openings at',points,'points');
