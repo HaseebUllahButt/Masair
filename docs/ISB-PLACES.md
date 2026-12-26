@@ -2,7 +2,8 @@
 
 The [preview list](../src/landmarks/isb/places.js) contains seven models for five places.
 They use the city material and the three distances in [CITY.md](CITY.md#new-landmarks-round-4).
-The live list does not import them. They add no files to the first phone download.
+The ride loads the two southern places only when the Islamabad pack opens.
+The default ride leaves the pack off. The other five models stay in the viewer.
 
 ## Map and pictures
 
@@ -86,9 +87,10 @@ The house fronts have a stone frame, tile bands, brick arches, a wood sunshade o
 A car needs a driveway over 3.4 m wide and at least 5.52 m deep. Its gate stands open.
 The wall hides the lower hedge. The roof uses the same water tank as the other city houses.
 
-The green strip uses lake road shrubs and up to three rows of street trees.
+The green strip uses lake road shrubs and rows of street trees.
 On the narrow tree strips the bushes stand between the trunks.
-The city has no pine model. A tall narrow ashoka stands in for pine and fits narrow strips.
+The woods use the same trunks and leaf sprays as the city trees. Two thirds have broad crowns.
+The tall trees mix eucalyptus and pine shapes. Ashoka trees stand inside garden walls.
 The petrol station has a dark canopy with white lights. Its two price rows are examples.
 Two cars and two attendants fit beside the outer pumps.
 
@@ -134,10 +136,10 @@ It also checked rear and far views with the standard viewer light.
 
 The first street test used the game sky, shadows, night light and final colour pass in `models.html`.
 It drew Centaurus, Ufone, ISE and the eight street types on sample sites in one page.
-The latest street test used one daylight start and one night start for nine views.
+The detailed street preview used one daylight start and one night start for nine views.
 It checked the shop walk, five house fronts, the planted strip and the petrol station.
 The large wood view used 676,353 triangles including shadows. The other views used at most 52 draws and 87,900 triangles.
-The tests did not measure a live ride, phone downloads or frame times.
+Those preview tests did not measure a ride, phone downloads or frame times.
 
 The table gives the largest triangle counts from 30 layouts per type and the map samples.
 It includes bushes and the smallest details. The city draws cars, trees and people separately.
@@ -145,7 +147,7 @@ On map `ee79fef`, all 3,109 building plots had a supported kind and floor count.
 The test tried a centred rectangle, a square inside the largest circle, then the minimum size at several points.
 It found room on 2,544 building plots and 404 of the 405 tree strips. It skipped the rest.
 The two parts of ZTBL fit on opposite sides of the service road.
-These are test placements only. The city still has to check the street edge, ground and nearby objects.
+These were tests of the earlier map. The city still has to check the street edge, ground and nearby objects.
 
 The checks covered small and large plots, collision boxes, repeat draws and all corner positions.
 The space checks used the full car size and tree crown width.
@@ -160,3 +162,64 @@ The space checks used the full car size and tree crown width.
 | Petrol station | 892 | 278 | 40 |
 | Metro | 878 | 118 | 32 |
 | Green strip | 2,442 | 312 | 2 |
+
+
+## Faizabad to Zero Point
+
+Use `?isb=1` to test the first section, including I-8. The town opens it within 2 km.
+The two Zero Point spans face the mapped roads and stand at deck level 46.5 m.
+The street supplies the asphalt. The Pakistan Monument stands on the hill to the east.
+
+Run `python3 tools/map/isb/scenery.py` after the map cells change. Use Shapely 2.1 or later.
+It reads cell rows from -56 southwards. It writes `public/map/isb/scenery.json`.
+Each line gives a 64 m block as `[column, row, houses, trees, posts, paths]`.
+
+* A house gives `[frontX, frontZ, angle, width, depth, kind, floors]`. Distances use cm.
+  The right vector is `[cos(angle), sin(angle)]` in the x,z plane. The angle uses radians.
+  The nearest road sets the front. Each rectangle fits entirely inside its mapped outline.
+  The first section fits 1,543 buildings. The search found no fit for 281 narrow or clipped plots.
+* A tree gives `[x, z, radius, shape]` in cm. Shapes 0, 1 and 2 mean broad, eucalyptus and pine.
+  The estimated positions keep each crown inside the planted area and clear of holes.
+  Grass with map number zero stays open. It marks the central strip of a road.
+  The 9,321 trees include 6,258 broad crowns, 2,368 eucalyptus and 695 pines. Tree rows and species are estimates.
+* A post gives `[x, z, angle, height, sign]`. The base uses cm and the height uses metres.
+  The arm points along `[cos(angle), sin(angle)]`. Zero means a white lamp. Numbers 1 to 4 select bilingual road signs.
+  The 1,150 lamp sites and five sign sites are estimates. The arrows and words follow the roads in the map.
+  Service roads use the city mast or the Saddar post. The Expressway uses a taller pole with a longer arm.
+  The game draws their light pools with the same night pass as Pindi.
+* Each of the 1,173 path sections gives the left and right edge points at the start, then at the end, in cm.
+  These estimated sections follow the outer verge of the Expressway. The town supplies the existing sector footpaths.
+
+The worker reads this file and samples the same street and land heights as the ground.
+It sends up to two blocks at a time to the city. Only one form of a block shows at once.
+A previous form stays visible until the new one is ready. Only the close form stops a fall.
+The city also draws the parked cars, garden trees and light pools.
+Within 128 m of a planted block the city draws the trees with the same leaf material as Saddar.
+The two close forms use the same tree list. The far form replaces it with low detail sprays.
+The closest form adds grass blades below the bushes. Pine is number 7 in the city tree list.
+Until the city registers pine, the tree list uses eucalyptus in those slots.
+Run `../.pindi-play/tools/pq cpu node tools/isb_scenery.mjs` to check each form on both settings.
+
+### First ride check
+
+The sheet `shots/lead/isb/isb-ride.jpg` shows Faizabad, the Expressway slip, two I-8 streets and Zero Point.
+The test used the game with loader `8e3fc3b` and the city group from `b4ad1dd`.
+The shared group receives the blocks through `city.guest`. Both changes must be present to see the models.
+
+One page at 1920 by 1080 on medium showed the five views at night and in evening sunlight.
+The start near Saddar made no Islamabad map requests. At Faizabad the test also hid the Pindi buildings for one frame.
+The largest sample used 582,703 triangles. On the slip, 120 moving frames averaged 60 frames per second.
+The slowest took 17.9 ms. The sample covered about 65 m. It did not test the full road or a phone.
+
+### Tree and lighting check
+
+The sheet `shots/lead/isb/isb-light.jpg` shows the same five sites from the correct carriageways.
+The old ramp and Mir Chakar Khan Road views faced against the traffic. The new camera follows the direction of each mapped way.
+The test used loader `78049c9`, the city guest calls and the pine registration in `8e1f8be`.
+It also checked one more Expressway view. One page showed all six sites by day and at night at 1920 by 1080 on medium.
+
+The test found no intersections among 13,192 house outlines, crown circles, post bases and path sections.
+All three forms of 1,164 blocks passed on PC and phone settings. These are geometry checks.
+The sampled ride used at most 702,278 triangles. Shared city trees used up to 131,516 triangles in the main view.
+On the I-8 slip, 120 moving frames averaged 60 frames per second. The slowest took 24.1 ms.
+This sample covers about 65 m on a laptop. It does not measure the full road or a phone.

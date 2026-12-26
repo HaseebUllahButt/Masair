@@ -29,24 +29,35 @@ EXTENSIONS = {
     23657587:386695991, 386695988:386695991,      # Faisal, both ends
     386695980:386695984, 279034765:386695984,
     477974096:477974095, 13787347:477974097, 804323414:804323413, # 7th
+    804323422:804323416, 697522945:804323416,
 }
 
 
 def extend(edges,profiles):
     ends = {(k,p) for k,_,pts in edges for p in (pts[0],pts[-1])}
+    # The first 3.5 m after the 7th Avenue deck lead to a fork.
+    # Carry both ramps and the whole junction on the deck level.
+    for i,(k,t,pts) in enumerate(edges):
+        if k==804323422 and (804323416,pts[0]) in ends:
+            edges[i] = (k,dict(t,extension=1),pts)
+            ends.add((804323416,pts[-1]))
+            break
     added = []
     for i,(k,t,pts) in enumerate(edges):
-        if k not in EXTENSIONS:
+        if k not in EXTENSIONS or 'extension' in t:
             continue
         deck = EXTENSIONS[k]
         reverse = (deck,pts[-1]) in ends
         start = pts[::-1] if reverse else pts
         if (deck,start[0]) not in ends:
             continue
+        # At Faisal keep the south portals below the entire return curve.
+        # At 7th the outer ramp follows the lower slip round a long bend.
+        length = {23657587:70,386695980:70,697522945:84}.get(k,18)
         dist = 0
         for j,(p,q) in enumerate(pairwise(start),1):
             dist += math.dist(p,q)
-            if dist>=18:
+            if dist>=length:
                 break
         assert j<len(pts)-1
         first,rest = start[:j+1],start[j:]
@@ -88,9 +99,25 @@ def forks(edges,widths,levels,fixed,graph):
             if sum((u-v)*(w-v) for u,v,w in zip(a[1],a[0],b[1]))<=0:
                 continue
             width = (widths[i]+widths[j])/2
-            # The four ends of the Jinnah flyover flare into three-lane slips.
-            # Keep the deck height across the full mouth including the last sample.
-            deck = any(edges[k][0] in (158328965,1008712783,993894335,993894336) for k in (i,j))
+            # On the Zero Point slips keep the profiles together through
+            # the verge where the two carriageway surfaces blend.
+            if edges[i][0] in (129195494,203474499) or edges[j][0] in (129195494,203474499):
+                width += 3
+            # At Jinnah the bridge starts before the two pavement edges
+            # are visibly separate. Hold the slip level past the deck cap.
+            approach = next((r for k,r in ((i,a),(j,b))
+                             if edges[k][0] in (158328965,1008712783,993894335,993894336)),None)
+            if approach:
+                hold = LineString(approach).length+24
+                for arm in (a,b):
+                    s = 0
+                    for n,p in enumerate(arm):
+                        if n:
+                            s += math.dist(p,arm[n-1])
+                        fixed[p] = round(BRIDGES[158493318]*100)
+                        if s>=hold:
+                            break
+                continue
             a,b = trace(i,a),trace(j,b)
             for left,right in [(a,b),(b,a)]:
                 distances = list(accumulate((math.dist(p,q) for p,q in pairwise(right)),initial=0))
@@ -101,12 +128,8 @@ def forks(edges,widths,levels,fixed,graph):
                         s += math.dist(p,left[n-1])
                     q = Point(p)
                     gap = other.distance(q)
-                    if deck:
-                        fixed[p] = round(BRIDGES[158493318]*100)
                     if gap>width:
                         break
-                    if deck:
-                        continue
                     # Bound the difference at the two samples around the
                     # matching distance. These links do not create turns.
                     end = bisect_left(distances,s)
@@ -137,6 +160,26 @@ def heights(edges,joins,ground,widths):
         if k in BRIDGES or k in BORES:
             for p in pts:
                 fixed[p] = round(100*(BRIDGES.get(k) or BORES[k]))
+        # Both west ramps at 7th follow the same plane along Jinnah Avenue.
+        # Project onto the avenue axis because their end points are staggered.
+        if k in (477974096,804323414) and math.dist(pts[-1],(557.31,-13040.42))<10:
+            for x,z in pts:
+                along = ((x-557.31)*8-(z+13040.42)*5)/math.sqrt(89)
+                fixed[x,z] = round(7300+min(0,along+31)*5.8)
+        # Keep both arms flat until they have cleared the two rounded caps.
+        if k in (12528359,804323419) and math.dist(pts[0],(633.89,-13088.08))<10:
+            for p in pts:
+                if math.dist(p,pts[0])<15:
+                    fixed[p] = 7300
+        if k in (804323422,697522945):
+            for p in pts:
+                if math.dist(p,(578.90,-13007.23))<4:
+                    fixed[p] = 7300
+        if k in (23657587,386695980):
+            mouth = pts[-1] if k==23657587 else pts[0]
+            for p in pts:
+                if math.dist(p,mouth)<22:
+                    fixed[p] = 5000
         if levels[i]:
             continue
         for j in tree.query(lines[i],predicate='crosses'):
@@ -149,6 +192,16 @@ def heights(edges,joins,ground,widths):
             for p in pts:
                 if lines[j].distance(Point(p))<16:
                     fixed[p] = 100*h
+        if k in (1232725834,307541278):
+            # Both sides of Khayaban-e-Suhrwardy share the low surface
+            # below the curved Zero Point ramp, through the narrow median.
+            # Project both bends along their common direction of travel
+            # so the rises start across the road, not at the same easting.
+            for x,z in pts:
+                if 54<=x<=200:
+                    west_run = (x-54.2)*.88-(z+10649.15)*.475
+                    east_run = (x-168.21)*.95+(z+10632.34)*.31
+                    fixed[x,z] = round(4000+min(west_run,0)*5.3+max(east_run,0)*5.8)
         if k in SEVENTH:
             for p in pts:
                 if math.dist(p,(600,-13050))<155:
