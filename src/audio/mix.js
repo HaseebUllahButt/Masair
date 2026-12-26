@@ -60,7 +60,7 @@ async function bring(name) {
 export async function createMix(context, { seed = 0xb19382e0 } = {}) {
   const make = maker(), [made] = await Promise.all([make.first(context.sampleRate, seed), context.audioWorklet.addModule(new URL('./strokes.js', import.meta.url))]);
 
-  const random = randomGenerator(made.seed);
+  const random = randomGenerator(made.seed), part = () => new Promise(ok => setTimeout(ok)); // in small parts: the ride begins at the same moment
   const noise = soundBuffer(context, made.long);
   const master = gain(context, context.destination, 0);
   const output = peakGuard(context, master);
@@ -69,14 +69,14 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
   const wet = gain(context, output, 0);
   const echo = context.createConvolver();
   echo.buffer = soundBuffer(context, made.echo);
-  echo.connect(wet);
+  await part(); echo.connect(wet);
   const reflectionLowPass = filter(context, echo, 'lowpass', 3550);
   const intoEcho = filter(context, reflectionLowPass, 'highpass', 128); // joined to the bike only where there is an echo
   let echoing = false, dry = 0;
 
   const ambienceLevel = gain(context, exterior);
-  const ambience = makeAmbience(context, ambienceLevel, noise, random);
-  const hornGate = bikeHorn(context, nearby);
+  await part(); const ambience = makeAmbience(context, ambienceLevel, noise, random);
+  await part(); const hornGate = bikeHorn(context, nearby); await part();
   const engine = new AudioWorkletNode(context, 'pindi-strokes', {
     numberOfInputs: 0, outputChannelCount: [1],
   });
@@ -100,7 +100,7 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
   ]);
   ready.catch(error => console.warn('A sound did not load:', error.message));
 
-  const windLevel = gain(context, exterior, 0);
+  await part(); const windLevel = gain(context, exterior, 0);
   const gust = gain(context, windLevel, 0.83);
   modulate(context, gust.gain, 0.48, 0.11);
   modulate(context, gust.gain, 1.37, 0.06);
@@ -118,7 +118,7 @@ export async function createMix(context, { seed = 0xb19382e0 } = {}) {
   noiseLoop(context, filter(context, tyreColor, 'highpass', 46), noise, 6.2);
   noiseLoop(context, filter(context, gain(context, tyreLevel, 0.057), 'bandpass', 1370, 1.5), noise, 0.8);
 
-  const falls = makeCrashSounds(context, output, noise, { nearby, exterior, wind: windLevel, ambience: ambienceLevel });
+  await part(); const falls = makeCrashSounds(context, output, noise, { nearby, exterior, wind: windLevel, ambience: ambienceLevel });
 
   const rpmParam = engine.parameters.get('rpm');
   const throttleParam = engine.parameters.get('throttle');

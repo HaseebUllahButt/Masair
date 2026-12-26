@@ -50,7 +50,7 @@ function forms({id,key,model}){
   return kind
 }
 const send=(what,cars)=>postMessage({[what]:cars},buffers(cars))
-async function answer(go){
+async function answer(go,quick){
   if(kept===undefined){ kept=await hasKept(build); if(!kept) await clearKept(build) }
   const wanted=m=>go.includes(m.kind?.key??m.key), sorted=l=>[...l.filter(wanted),...l.filter(m=>!wanted(m))]
   if(kept) try{
@@ -77,11 +77,12 @@ async function answer(go){
       send('grids',cars)
     }
     if(i===models.length) break
-    const m=models[i], cars=[{at:m.at,kind:forms(m),shape:grid(m)}]
+    const from=performance.now(), m=models[i], cars=[{at:m.at,kind:forms(m),shape:grid(m)}]
     keep(build,'rest',i,models.length,cars)
     send('rest',cars)
+    if(i>=named&&!quick) await new Promise(ok=>setTimeout(ok,1.5*(performance.now()-from))) // the ride has begun: it needs the processor more than a car that comes a second later
   }
   await save()
   postMessage({saved:true})
 }
-onmessage=({data})=>{ turn=turn.then(()=>answer(data.go)).catch(e=>{ setTimeout(()=>{ throw e }) }) } // the page hears of it as onerror
+onmessage=({data})=>{ turn=turn.then(()=>answer(data.go,data.quick)).catch(e=>{ setTimeout(()=>{ throw e }) }) } // the page hears of it as onerror
