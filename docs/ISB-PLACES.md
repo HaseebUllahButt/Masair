@@ -172,7 +172,7 @@ The street supplies the asphalt. The Pakistan Monument stands on the hill to the
 
 Run `python3 tools/map/isb/scenery.py` after the map cells change. Use Shapely 2.1 or later.
 It reads cell rows from -56 southwards. It writes `public/map/isb/scenery.json`.
-Each line gives a 64 m block as `[column, row, houses, trees]`.
+Each line gives a 64 m block as `[column, row, houses, trees, posts, paths]`.
 
 * A house gives `[frontX, frontZ, angle, width, depth, kind, floors]`. Distances use cm.
   The right vector is `[cos(angle), sin(angle)]` in the x,z plane. The angle uses radians.
@@ -181,15 +181,26 @@ Each line gives a 64 m block as `[column, row, houses, trees]`.
 * A tree gives `[x, z, radius, shape]` in cm. Shapes 0, 1 and 2 mean broad, eucalyptus and pine.
   The estimated positions keep each crown inside the planted area and clear of holes.
   Grass with map number zero stays open. It marks the central strip of a road.
-  The 9,320 trees include 6,261 broad crowns. Tree rows and species are estimates.
+  The 9,321 trees include 6,258 broad crowns, 2,368 eucalyptus and 695 pines. Tree rows and species are estimates.
+* A post gives `[x, z, angle, height, sign]`. The base uses cm and the height uses metres.
+  The arm points along `[cos(angle), sin(angle)]`. Zero means a white lamp. Numbers 1 to 4 select bilingual road signs.
+  The 1,150 lamp sites and five sign sites are estimates. The arrows and words follow the roads in the map.
+  Service roads use the city mast or the Saddar post. The Expressway uses a taller pole with a longer arm.
+  The game draws their light pools with the same night pass as Pindi.
+* Each of the 1,173 path sections gives the left and right edge points at the start, then at the end, in cm.
+  These estimated sections follow the outer verge of the Expressway. The town supplies the existing sector footpaths.
 
 The worker reads this file and samples the same street and land heights as the ground.
 It sends up to two blocks at a time to the city. Only one form of a block shows at once.
 A previous form stays visible until the new one is ready. Only the close form stops a fall.
 The city also draws the parked cars, garden trees and light pools.
+Within 128 m of a planted block the city draws the trees with the same leaf material as Saddar.
+The two close forms use the same tree list. The far form replaces it with low detail sprays.
+The closest form adds grass blades below the bushes. Pine is number 7 in the city tree list.
+Until the city registers pine, the tree list uses eucalyptus in those slots.
 Run `../.pindi-play/tools/pq cpu node tools/isb_scenery.mjs` to check each form on both settings.
 
-### Ride check
+### First ride check
 
 The sheet `shots/lead/isb/isb-ride.jpg` shows Faizabad, the Expressway slip, two I-8 streets and Zero Point.
 The test used the game with loader `8e3fc3b` and the city group from `b4ad1dd`.
@@ -199,3 +210,16 @@ One page at 1920 by 1080 on medium showed the five views at night and in evening
 The start near Saddar made no Islamabad map requests. At Faizabad the test also hid the Pindi buildings for one frame.
 The largest sample used 582,703 triangles. On the slip, 120 moving frames averaged 60 frames per second.
 The slowest took 17.9 ms. The sample covered about 65 m. It did not test the full road or a phone.
+
+### Tree and lighting check
+
+The sheet `shots/lead/isb/isb-light.jpg` shows the same five sites from the correct carriageways.
+The old ramp and Mir Chakar Khan Road views faced against the traffic. The new camera follows the direction of each mapped way.
+The test used loader `78049c9`, the city guest calls and the pine registration in `8e1f8be`.
+It also checked one more Expressway view. One page showed all six sites by day and at night at 1920 by 1080 on medium.
+
+The test found no intersections among 13,192 house outlines, crown circles, post bases and path sections.
+All three forms of 1,164 blocks passed on PC and phone settings. These are geometry checks.
+The sampled ride used at most 702,278 triangles. Shared city trees used up to 131,516 triangles in the main view.
+On the I-8 slip, 120 moving frames averaged 60 frames per second. The slowest took 24.1 ms.
+This sample covers about 65 m on a laptop. It does not measure the full road or a phone.

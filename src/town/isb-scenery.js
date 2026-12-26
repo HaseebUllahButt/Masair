@@ -1,8 +1,23 @@
 // Loaded by town/index only when the Islamabad pack opens. The city owns
 // the material, upload queue, shared props and collision subscriptions.
+import { kit } from '../models/kit.js';
 import { NEAR, NEXT } from '../city/desk.js';
 import { shareMaps } from '../core/maps.js';
 import { startWorker } from '../core/start-worker.js';
+
+// kit.sign uses the same worker-painted English and Urdu signs as the Pindi gantries.
+const labels = [null, ['↖  I-8', 'آئی ۸'], ['↖  Zero Point', 'زیرو پوائنٹ'],
+  ['↑  Faizabad', 'فیض آباد'], ['↑  Faisal Avenue', 'فیصل ایونیو']];
+function addSign(mesh, [id, x, y, z, angle]) {
+  const panel = kit();
+  panel.sign(0, 0, 0, 9.08, 2.4, ...labels[id]);
+  const sign = panel.finish().children[0];
+  sign.position.set(x, y, z).sub(mesh.position);
+  sign.rotation.y = -angle;
+  sign.castShadow = false;
+  mesh.add(sign);
+  sign.updateMatrixWorld(true);
+}
 
 const distance = (b, p) => Math.hypot(
   Math.max(0, Math.abs(b.x - p.x) - b.pad), Math.max(0, Math.abs(b.z - p.z) - b.pad));
@@ -33,6 +48,12 @@ export async function createScenery(ctx) {
     m.visible = true;
     if (b.show !== use) {
       if (b.show >= 0) forms[b.show].visible = false;
+      // Only the far block contains its own tree silhouettes. Garden trees
+      // stay on the shared list at every distance.
+      if (b.props && (b.show < 0 || (b.wood && (use === 2 || b.show === 2)))) {
+        const trees = use === 2 ? b.props.trees.subarray(0, b.garden) : b.props.trees;
+        guest.fill(key(b), { ...b.props, trees });
+      }
       b.show = use;
       changed = true;
     }
@@ -40,7 +61,7 @@ export async function createScenery(ctx) {
     if (b.props?.parked.length && d < near && !b.walls) b.walls = guest.walls(b.props);
     if (b.walls && d > near + 32) { guest.drop(b.walls); b.walls = null; }
     for (let l = 0; l < 2; l++) {
-      if (forms[l] && use !== l && d > (l ? middle : near) + 160) {
+      if (forms[l] && use !== l && d > (l ? b.middle : near) + 160) {
         guest.drop(forms[l]);
         forms[l] = null;
       }
@@ -61,8 +82,8 @@ export async function createScenery(ctx) {
   worker.onmessage = ({ data }) => {
     if (closed) return;
     if (data.list) {
-      blocks = data.list.map(([x, z, pad, place], id) => ({
-        id, x, z, pad, place, forms: [], show: -1, reach: place ? 1300 : view,
+      blocks = data.list.map(([x, z, pad, place, wood], id) => ({
+        id, x, z, pad, wood, middle: wood ? 128 : middle, forms: [], show: -1, reach: place ? 1300 : view,
       }));
       return;
     }
@@ -75,8 +96,9 @@ export async function createScenery(ctx) {
       if (!b.props && data.parked) {
         const { trees, parked, lights, people } = data;
         b.props = { trees, parked, lights, people };
-        guest.fill(key(b), b.props);
+        b.garden = data.garden;
       }
+      for (const sign of data.boards) addSign(m, sign);
       b.forms[data.lod] = m;
       show(b);
       if (!b.forms[b.want]) lastX = Infinity;
@@ -97,11 +119,11 @@ export async function createScenery(ctx) {
       }
       // Ask early on approach. Keep a small margin when riding back out.
       b.want = d < near + (b.show === 0 ? 10 : 0) ? 0 :
-        d < middle + (b.show === 1 ? 18 : 0) ? 1 : 2;
+        d < b.middle + (b.show === 1 ? 18 : 0) ? 1 : 2;
       if (b.show >= 0) show(b);
       if (b.pending || d > b.reach || b.lost >= 3) continue;
       if (b.retry > now) { retry = Math.min(retry, b.retry); continue; }
-      const lod = d < near + NEXT ? 0 : d < middle + 35 ? 1 : 2;
+      const lod = d < near + NEXT ? 0 : d < b.middle + 35 ? 1 : 2;
       if (b.forms[b.want] && b.forms[lod]) continue;
       b.next = b.forms[lod] ? b.want : lod;
       const dx = b.x - p.x, dz = b.z - p.z;

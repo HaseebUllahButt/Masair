@@ -1,18 +1,19 @@
 // One 64 metre block per draw. scenery.py stores the inscribed rectangles
 // and the space for each crown in cm. The street grid supplies the heights.
-import { Mesh, handheld } from '../city/mesh.js';
+import { Mesh } from '../city/mesh.js';
 import { PlaceFrame, dice, mat, L } from '../city/placekit.js';
 import { PARKED, SPECIES } from '../city/sizes.js';
 import { drawPlot, extras } from '../landmarks/isb/streets.js';
 import { woodland } from '../landmarks/isb/green.js';
+import { verge } from './isb-verge.js';
 import bridge from '../landmarks/isb/zeroPoint.js';
 import monument from '../landmarks/isb/pakistanMonument.js';
 
 const concrete = mat(L.CONCRETE, 0x978b7a);
 
 export function blocks(rows) {
-  const list = rows.map(([i, j, houses, trees]) => ({
-    x: i * 64 + 32, z: j * 64 + 32, houses, trees, pad: houses.length ? 54 : 35,
+  const list = rows.map(([i, j, houses, trees, posts = [], paths = []]) => ({
+    x: i * 64 + 32, z: j * 64 + 32, houses, trees, posts, paths, pad: houses.length ? 54 : 35,
   }));
   for (const place of [bridge, monument]) {
     const { x, z, heading } = place.at, a = heading * Math.PI / 180;
@@ -51,8 +52,9 @@ function pad(F, width, depth, height) {
 }
 
 export function buildBlock(b, lod, sheet, height, fill) {
-  const mesh = new Mesh(lod === 0 ? 16384 : 2048), trees = [], parked = [];
+  const mesh = new Mesh(lod === 0 ? 16384 : 2048), trees = [], parked = [], boards = [];
   const { x, z, place } = b;
+  let garden = 0;
   if (place) {
     const F = new PlaceFrame(mesh, place.at.x, 39.5, place.at.z, b.rx, b.rz, sheet);
     if (place === monument) {
@@ -71,14 +73,16 @@ export function buildBlock(b, lod, sheet, height, fill) {
       drawPlot(F, opts, lod);
       if (fill) yard(F, opts, trees, parked);
     }
+    garden = trees.length;
+    verge(mesh, b, lod, height, fill, boards);
     for (const [u, v, r, k] of b.trees) {
       const F = new PlaceFrame(mesh, u / 100, height(u / 100, v / 100), v / 100, 1, 0);
-      woodland(F, r / 100, k, handheld.on ? Math.min(2, lod + 1) : lod);
+      woodland(F, r / 100, k, lod, height, fill ? trees : null);
     }
   }
-  const result = { g: mesh.done(x, 0, z), at: [x, 0, z], lod, signs: [...mesh.ids] };
+  const result = { g: mesh.done(x, 0, z), at: [x, 0, z], lod, boards, signs: [...mesh.ids] };
   if (fill) Object.assign(result, {
-    trees: new Float32Array(trees), parked: new Float32Array(parked),
+    garden, trees: new Float32Array(trees), parked: new Float32Array(parked),
     lights: new Float32Array(mesh.lights), people: new Float32Array(),
   });
   return result;
