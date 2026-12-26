@@ -5,9 +5,10 @@ export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok',
 // scale (0.92) and circumscribe the crown with an octagon.
 export const TREE = [[.55,3.86,2.90,8.6],[.55,3.60,1.88,5.6],[.55,3.19,2.04,13],[.55,1.33,.38,9.6],[.55,1.71,.15,2.72],[.55,4.27,2.68,7.6],[.95,6.79,-.05,10]];
 /** the vehicles that stand still: parked.js draws them with the models of the traffic */
-export const PARKED = ['car', 'van', 'rickshaw', 'coach'];
+export const PARKED = ['car', 'van', 'rickshaw', 'coach', 'pickup', 'truck', 'tanker', 'hiace', 'qingqi', 'donkey', 'barrow', 'loadbike'];
 /** footprint of every loose thing in its own frame: u from, to, d from, to, height */
 export const FOOT = {
+  pickup: [-1.64, 1.64, -.72, .72, 2.08], truck: [-2.6, 2.6, -.95, .95, 2.5], tanker: [-3.25, 3.25, -1.15, 1.15, 2.96], hiace: [-2.72, 2.72, -1.05, 1.05, 2.3], qingqi: [-1.59, 1.59, -.74, .74, 1.88], donkey: [-1.95, 1.95, -.76, .76, 1.78], barrow: [-1.18, 1.18, -.56, .56, 1.23], loadbike: [-1.08, 1.08, -.51, .51, 1.85],
   clock: [-3.8, 3.8, -3.8, 3.8, 19], pole: [-.36, .36, -.36, .42, 7.2], transformer: [-.75, .75, -1.6, 1.6, 9], bike: [-.42, .42, -.98, .98, 1.3], car: [-2.32, 2.32, -.93, .93, 1.95], van: [-1.72, 1.72, -.78, .78, 1.95], rickshaw: [-1.4, 1.4, -.72, .72, 1.8], coach: [-5.75, 5.8, -1.5, 1.5, 3.8],
   chai: [-3.1, 3.1, -1.35, 2.75, 2.8], cart: [-1.5, 1.5, -1.5, 1.1, 2.5], juice: [-1.35, 1.35, -1.15, 1.2, 2.6], fruit: [-1.6, 1.6, -1.5, .95, 2.7], shelter: [-3.3, 3.3, -1.35, 1.35, 3.3], crates: [-.75, .95, -.2, .75, 1.0], sacks: [-.3, 1.3, -.3, .35, .7],
   bench: [-.1, 1.85, -.25, .55, .95], drum: [-.36, .36, -.36, .36, 1.2], bricks: [-.75, .75, -.5, .5, .8], tyres: [-.4, .4, -.4, .4, 1.2], cooler: [-.5, .5, -.42, .42, 1.95], rack: [-.85, .85, -.32, .32, 1.75], bush: [-1.6, 1.6, -.5, .5, 1.4], plants: [-1.05, 1.05, -.4, .4, 1.4], barber: [-1.0, 1.0, -.85, 1.05, 2.35], cobbler: [-.9, .9, -.75, .75, 1.7], tikka: [-1.35, 1.35, -1.25, .85, 2.4], cat: [-.14, .3, -.18, .2, .45], board: [-.4, .4, -.28, .28, 1.25], sweep: [-.2, .2, -.2, .2, 1.8], bollard: [-.16, .16, -.16, .16, .9], swings: [-.6, .6, -.6, .6, 1.9], dustbin: [-.32, .32, -.32, .32, 1.15],

@@ -19,6 +19,7 @@ const GROUND = /^(plot|landmark|back|metro)/, near8 = (poly, k = .35) => { const
 
 const turnOf = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), knotted = p => { for (let i = 0, n = p.length; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; const a = p[i], b = p[i + 1], c = p[j], d = p[(j + 1) % n]; if (turnOf(a, b, c) * turnOf(a, b, d) < 0 && turnOf(c, d, a) * turnOf(c, d, b) < 0) return true; } return false; };
 
+export const outsideOf = (net, town) => { const OLDER = r => !r.route && r.cls !== 'way', OTHER = r => !OLDER(r); return (x, z) => { const o = net.near(x, z, OLDER); return Math.min(town.outside(x, z), net.near(x, z, OTHER)?.e ?? 99, o && town.outside(o.x, o.z) > 0 ? o.e : 99); }; };
 /** w: the finished plan of the city with its claims. town: Town with all cells loaded. net: the old roads. zoneOf(z) */
 const ARCADE = .85; // metres of the brick arcade outside the paving of the walking street
 export function planTown({ w, town, net, route, zoneOf }) {
@@ -29,7 +30,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   /** metres outside every road, old or new */
   const OLDER = r => !r.route && r.cls !== 'way', OTHER = r => !OLDER(r);
   // an older side street whose middle lies on the asphalt of a town street is that same street once more: it is not drawn, so it takes no room
-  const outside = (x, z) => { const o = net.near(x, z, OLDER); return Math.min(town.outside(x, z), net.near(x, z, OTHER)?.e ?? 99, o && town.outside(o.x, o.z) > 0 ? o.e : 99); };
+  const outside = outsideOf(net, town);
 
   // ---- 1. houses. Those of the town map, and those behind Murree Road that now stand beside a street
   const all = [], add = (id, poly, S, from, to, o) => { all.push({ id, poly, m: centre(poly), S, from, to, ...o }); return true; };
@@ -154,7 +155,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
         step = put_ ? n * .78 + R.in(.4, 2.2) : 1.4; if (put_ && R.is(kind.people)) { const q = spot(s + R.in(0, step), Math.max(.6, Math.min(room - .4, 2.9))); person(R.of(MEN), q.x, q.z, R() * 6.28, R.of([0, 3, 6, 0]), id + 'by', { S }); } }
       else if (R.is(kind.stalls) && room > 2.4) { const t = R.of(['cart', 'cart', 'fruit', 'juice', 'chai', 'tikka']), f = FOOT[t], it = put(t, ...turned(T, s + f[1], Math.min(room - .1, f[3] + .55 + (f[3] - f[2]) * .1), Math.PI), id, { S }); if (it) { step = f[1] * 2 + .8; const a = [it.x - (-it.rz) * .78, it.z - it.rx * .78]; person(R.of(MEN), a[0], a[1], Math.atan2(-it.rz, it.rx), 5, id + 'v', { with: t + id, S }); } }
       else if (kind.angled && room > 6.2 && R.is(kind.cars)) { const n = R.of([2, 3, 4, 6]), turn = R.of([.95, .95, -.95]); let some = 0; for (let i = 0; i < n; i++) if (R.is(.85) && put(R.of(['car', 'car', 'car', 'van']), ...turned(T, s + 1.6 + i * 2.75, 2.98, turn), id + 'c' + i, { S })) some++; if (some) step = n * 2.75 + 1.2; }
-      else if (R.is(kind.cars) && room > 2.5) { const t = R.of(['car', 'car', 'car', 'van', 'rickshaw', 'rickshaw']), f = FOOT[t]; if (put(t, ...turned(T, s + f[1], .45 + f[3], R.is(.8) ? 0 : Math.PI), id, { S })) step = f[1] * 2 + .7; }
+      else if (R.is(kind.cars) && room > (kind.parks ? 1.7 : 2.5)) { const t = R.of(kind.parks ?? ['car', 'car', 'car', 'van', 'rickshaw', 'rickshaw']), f = FOOT[t]; if (put(t, ...turned(T, s + f[1], .45 + f[3], R.is(.8) ? 0 : Math.PI), id, { S })) step = f[1] * 2 + .7; }
       else if (R.is(kind.people)) { const n = R.of([1, 2, 2, 3]), e = Math.min(room - .5, R.in(.7, 2.2)), a0 = R() * 6.28; for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28, rr = n === 1 ? 0 : n === 2 ? .48 : .7, q = spot(s + .7 + Math.cos(a) * rr, e), x = q.x - q.rz * Math.sin(a) * rr, z = q.z + q.rx * Math.sin(a) * rr, m = spot(s + .7, e); person(R.of(n > 1 ? MEN : ALL), x, z, n === 1 ? R() * 6.28 : Math.atan2(m.x - x, m.z - z), n === 1 ? R.of([0, 6, 0]) : i ? R.of([0, 3]) : 3, id + 'g' + i, { S }); } step = 2.2; }
       else if (kind.things.length && R.is(.7)) { const t = R.of(kind.things), f = FOOT[t]; if (put(t, ...turned(T, s + .6, Math.max(.35 - f[2], room - f[3] - .15), Math.PI), id, { S })) step = f[1] - f[0] + .4; }
       s += step; } }

@@ -2,11 +2,11 @@
 // from the saved files (public/map/town/life) and tests the real corner points against all claimed spaces.
 //   node tools/map/town/check_life.mjs [--part=1/2] [--show]
 import { readFileSync, readdirSync } from 'node:fs';
-import { plan, TOWN } from './plan.mjs';
+import { plan, kept, TOWN } from './plan.mjs';
 import { unpack } from '../../../src/town/street-plan-file.js';
 import { bounds, within, meet, tuck } from '../../../src/city/claims.js';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('=')).map(([k, v]) => [k, v ?? '1'])), [part, parts] = (arg.part ?? '1/1').split('/').map(Number);
-const P = await plan(), { claims, w, town, outside } = P, { signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, net } = w, faults = new Map(), fault = (k, t) => (faults.get(k) ?? faults.set(k, []).get(k)).push(t);
+const t0 = performance.now(), old = await kept(), P = old ?? await plan(), t1 = performance.now(), { claims, w, town, outside } = P, { signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, net } = w, faults = new Map(), fault = (k, t) => (faults.get(k) ?? faults.set(k, []).get(k)).push(t);
 const deep = (p, x, z) => { let d = 1e9, c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[j], b = p[i]; if ((b[1] > z) !== (a[1] > z) && x < (a[0] - b[0]) * (z - b[1]) / (a[1] - b[1]) + b[0]) c = !c; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return c ? d : -d; };
 const where = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.d < b.d) b = q; return b ? `${b.S.name || b.S.cls} ${b.S.id} s ${Math.round(b.s)} lat ${b.lat.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})` : `(${x.toFixed(1)}, ${z.toFixed(1)})`; };
 const files = readdirSync(new URL(`../../../public/map/${TOWN}/life/`, import.meta.url)).filter(f => !/index|sees/.test(f)).sort(), count = { plots: 0, things: 0, points: 0, wires: 0, people: 0, triangles: 0 };
@@ -31,4 +31,4 @@ for (const f of files) { if (n++ % parts !== part - 1) continue; const cell = JS
     for (let i = 0; i < c.people.length; i += 9) { count.people++; const [, x, y, z] = c.people.slice(i, i + 4); if (outside(x, z) < .15) fault('person on the road', where(x, z)); }
     if (c.wires.length) { const M = new Mesh(8192); cables(M, { wires: c.wires }); count.wires += c.wires.length; for (let i = 0; i < M.n; i++) { const x = M.pos[i * 3], y = M.pos[i * 3 + 1], z = M.pos[i * 3 + 2]; if (outside(x, z) < 0 && y - town.height(x, z) < (/Sarafa|Kartarpura|Charpai|Landa|Urdu|Kalan|Sootar|Tal Wali/.test(where(x, z)) ? 3.6 : 4.95) /* the low bundles of the crowded lane */) { fault('wire too low over the road', `${where(x, z)} ${(y - town.height(x, z)).toFixed(1)} m`); break; } } } } }
 let all = 0; for (const [k, l] of [...faults].sort((a, b) => b[1].length - a[1].length)) { all += l.length; console.log(l.length, k, arg.show ? '\n   ' + l.slice(0, 4).join('\n   ') : l[0]); }
-console.log(`part ${part}/${parts}: ${all} faults in ${JSON.stringify(count)}`); process.exit(all ? 1 : 0);
+console.log(`part ${part}/${parts}: ${all} faults in ${JSON.stringify(count)}, ${old ? 'saved plan read' : 'planned'} in ${Math.round((t1 - t0) / 1e3)} s, checked in ${Math.round((performance.now() - t1) / 1e3)} s`); process.exit(all ? 1 : 0);
