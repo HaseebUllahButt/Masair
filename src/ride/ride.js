@@ -126,7 +126,7 @@ export class Ride {
   }
 
   // ---- by hand, anywhere on the ground ----
-  release() { if (this.loose) return; this.loose = true; this.other = null; this.level = this.pos.y; }
+  release() { if (this.loose) return; this.loose = true; this.gf = this.gr = this.gm = undefined; this.hop = 0; this.stay = null; this.heldAt = null; this.other = null; this.level = this.pos.y; }
   /** the bike points along a road again */
   join(off) { const st = this.st; this.loose = false; st.lat = this.latNow * this.dir; st.heading = off; const y = this.pos.y; this.place(); this.rest = y - this.pos.y; }
   /** which carriageway is nearest now; both are followed while the bike is loose */
@@ -148,7 +148,9 @@ export class Ride {
     const fx = Math.cos(this.heading), fz = Math.sin(this.heading), pos = this.pos; this.old.copy(pos); const u = this.out * this.outTo + (!on && to == null && Math.abs(input.steer) < .2 && Math.abs(off) < .5 && st.v > .8 ? .6 * Math.sign(l) : 0) /* with still hands the bike comes away from the kerb */; pos.x += (fx * go - fz * this.slip - p.rx * u) * dt; pos.z += (fz * go + fx * this.slip - p.rz * u) * dt; st.latVel = 0; st.edgeHit = false; this.edge = 0; this.nose = Math.max(0, this.nose - dt);
     this.touchGround(dt); if (this.crash?.falling) return;
     // caught in a corner: the feet push the bike toward the road and along it
-    this.caught = input.throttle > 0.15 && !(input.brake > 0.3) && Math.hypot(pos.x - this.old.x, pos.z - this.old.z) < 0.12 * dt ? this.caught + dt : Math.max(0, this.caught - dt * 2); if (this.caught > 0.25) { this.caught = 0; this.freeing = 0.6; this.walk = 0; } if (this.freeing > 0) this.heading -= clamp(off, -1.6 * dt, 1.6 * dt);
+    this.caught = input.throttle > 0.15 && !(input.brake > 0.3) && Math.hypot(pos.x - this.old.x, pos.z - this.old.z) < 0.12 * dt ? this.caught + dt : Math.max(0, this.caught - dt * 2); if (this.caught > 0.25 && !(this.walk > 0)) { this.caught = 0; const again = this.heldAt && Math.hypot(pos.x - this.heldAt[0], pos.z - this.heldAt[1]) < 0.35; this.heldAt = [pos.x, pos.z]; this.tries = again ? this.tries + 1 : 0; if (this.tries % 2) { this.walk = 1.5; this.wedge = 0; this.round = Math.abs(input.steer) > 0.3 ? Math.sign(input.steer) : -Math.sign(l) || 1; } else this.freeing = 0.6; } /* first sideways, then the feet walk it back */
+    // all of that did not help for three seconds: he lifts it over the low kerb, to the middle of his street. Walls stay walls
+    this.hop = Math.max(0, (this.hop ?? 0) - dt); if (!(input.throttle > 0.15) || !(this.nose > 0) || !this.stay || Math.hypot(pos.x - this.stay.x, pos.z - this.stay.z) > 3.6 /* the feet walk it back by up to 2.5 m in that time */) this.stay = { x: pos.x, z: pos.z, t: 0 }; else if ((this.stay.t += dt) > 3) { this.stay = null; this.walk = this.wedge = this.caught = this.back = 0; this.hop = this.freeing = 1.2; } if (this.freeing > 0) this.heading -= clamp(off, -1.6 * dt, 1.6 * dt);
     this.dir = Math.cos(this.heading) * p.dx + Math.sin(this.heading) * p.dz >= 0 ? 1 : -1; st.lat = this.latNow * this.dir; st.heading = off; if (on && side > Math.min(0.35, p.w * 0.06) && this.back < 0.02 && Math.abs(off) < TURN.along && st.free < 0.3 && !(this.walk > 0) && (!this.frame.street || this.streets.on())) this.join(off + st.bend * go * dt);
   }
   /** free metres straight ahead, looked at ten times a second */
@@ -156,7 +158,7 @@ export class Ride {
   /** hold the brake at a standstill and the bike rolls back, everywhere: 8 km/h, the bar steers it. A new press starts it at once, a brake still held from the stop after a moment */
   backing(dt, input) { const press = input.brake > 0.5, ask = this.st.v < 0.05 && press && !this.wheelUp && !(input.throttle > 0.15); if (!press) { this.anew = this.st.v < 0.3; this.stuck = false; } else if (this.hold > 0.45 && this.went > 0.5 && this.back < this.went * 0.6) this.stuck = true; if (this.stuck) this.st.v = this.hold = this.back = 0; /* something stands behind: the bike stays there until the next press */ this.hold = ask ? this.hold + (this.anew ? 6 : 1) * dt : 0;
     // the nose is stuck and the rider still wants to go: the feet walk the bike back and round, then it goes on
-    this.wedge = this.loose && this.nose > 3.5 && input.throttle > 0.15 && this.st.v < 0.5 ? this.wedge + dt : Math.max(0, this.wedge - dt); if (this.wedge > 0.4 && !(this.walk > 0)) { this.walk = 1.5; this.wedge = 0; this.round = Math.abs(input.steer) > 0.3 ? Math.sign(input.steer) : -(this.crash?.last?.side ?? -1); } if (this.walk > 0) { this.walk -= dt; this.st.v = 0; }
+    this.wedge = this.loose && this.nose > 3.5 && input.throttle > 0.15 && this.st.v < 0.5 ? this.wedge + dt : Math.max(0, this.wedge - dt); if (this.wedge > 0.4 && !(this.walk > 0) && !(this.hop > 0)) { this.walk = 1.5; this.wedge = 0; this.round = Math.abs(input.steer) > 0.3 ? Math.sign(input.steer) : -(this.crash?.last?.side ?? -1); } if (this.walk > 0) { this.walk -= dt; this.st.v = 0; }
     this.back = follow(this.back, this.walk > 0.2 ? 0.9 : this.hold > 0.45 ? REVERSE : 0, this.hold > 0.45 ? 3 : 8, dt); if (this.back < 0.01) this.back = 0; this.went = this.back; }
   /** height of the drawn ground under a point, or null */
   ground(x, z) { const W = this.crash?.world; if (!W || !W.parts.size) return undefined; const a = (this.ga ??= new THREE.Vector3()).set(x, this.level + 0.5, z), b = (this.gb ??= new THREE.Vector3()).set(x, this.level - 0.9, z), t = W.cast(a, b, false); return t >= 1 ? null : a.y - 1.4 * t; }
@@ -167,7 +169,7 @@ export class Ride {
     let a = this.ground(pos.x + fx * 0.62, pos.z + fz * 0.62), b = this.ground(pos.x - fx * 0.62, pos.z - fz * 0.62); if (a === undefined) { this.level = pos.y = onRoad ? plane : follow(pos.y, plane, 6, dt); this.pitch = follow(this.pitch, Math.atan(p.grade) * (fx * p.dx + fz * p.dz), 9, dt); return; }
     if (this.frame.street && !onRoad) { const deep = this.level - 0.45; if (a < deep) a = null; if (b < deep) b = null; if ((a === null || b === null) && !(this.ground(pos.x, pos.z) > deep)) a = b = null; } // beside a street it does not drop off an edge
     if ((a === null || b === null) && (this.ground(pos.x, pos.z) === null || a === b)) { if (onRoad) a = b = plane; else { pos.x = this.old.x; pos.z = this.old.z; this.st.v = 0; this.back = 0; this.nose = 4; return; } } else { a ??= b; b ??= a; } // no ground: the bike does not go there
-    this.level = (a + b) / 2; if (Math.abs(a - b) > 0.09) { const c = this.ground(pos.x, pos.z); if (c != null) this.level = Math.max(this.level, c - 0.03); } /* one wheel is down a step: the middle rests on the edge and does not sink into it */ pos.y = follow(pos.y, this.level, 22, dt); this.pitch = follow(this.pitch, clamp(Math.atan((a - b) / 1.24), -0.3, 0.3), 12, dt);
+    this.gf = a; this.gr = b; this.gm = Math.abs(l) > p.w / 2 - 1.2 ? this.ground(pos.x, pos.z) ?? undefined : undefined; this.level = (a + b) / 2; if (Math.abs(a - b) > 0.09) { const c = this.ground(pos.x, pos.z); if (c != null) this.level = Math.max(this.level, c - 0.03); } /* one wheel is down a step: the middle rests on the edge and does not sink into it */ pos.y = follow(pos.y, this.level, 22, dt); this.pitch = follow(this.pitch, clamp(Math.atan((a - b) / 1.24), -0.3, 0.3), 12, dt);
   }
 
   // ---- for touches and falls ----
