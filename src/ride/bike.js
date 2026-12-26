@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { simple } from '../look/simple.js';
 import { shapeMaker } from '../core/shapes.js';
 import { gripPoint, turnAxis } from '../models/hands.js';
-import { buildHeroBike, buildHeroRider, heroArt, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
+import { buildHeroBike, buildHeroRider, buildShade, heroArt, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
 
 const AXLE = WHEEL.rear[2]; // from the middle of the bike to the ground under its rear wheel
 const HEAD = new THREE.Vector3(...STEM); // a point on the steering axis
@@ -24,7 +24,8 @@ export function buildBike(ctx, { shapes, fall, pictures }) {
     if (!m) continue; const s = m.userData.side; m.userData.ghost = true; if (!live) continue; /* the model has a still picture in its mirrors */ m.material = simple('picture', { map: rears[s > 0 ? 0 : 1].texture, color: 0xd8dde2, fog: false });
     m.geometry = m.geometry.clone(); const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) { const x = uv.getX(i) * 2 - 1, y = uv.getY(i) * 2 - 1; uv.setXY(i, 0.5 - x * 0.48, 0.56 + y * 0.42); }
   }
-  root.traverse(o => { if (o.isMesh) { o.castShadow = !mirrors.includes(o) && !/needle/.test(o.name); o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
+  root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; o.layers.set(ctx.dynamicLayer); } });
+  for (const o of buildShade(root, rider, shapes)) o.layers.set(ctx.shadowLayer); // two simple shapes throw the shadow of all this
   const back = new THREE.PerspectiveCamera(38, 2, 0.3, 130); back.layers.enable(ctx.dynamicLayer); back.name = 'rear'; const ax = new THREE.Vector3(0, Math.cos(RAKE), Math.sin(RAKE)), q = new THREE.Quaternion(), v = new THREE.Vector3(), low = new THREE.Vector3(); let tick = 0, shown = 0, shownAt = 0, cost = 2, turn = 0, skip = null, mode = 'fp', loose = false, tilt = 0;
   // from the saddle the upper arms run from the elbows to the shoulders beside the eye, so no sleeve ends in the picture
   const reach = ['reach_left', 'reach_right'].map(n => rider.getObjectByName(n)), along = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
