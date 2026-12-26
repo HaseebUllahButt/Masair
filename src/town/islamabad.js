@@ -4,7 +4,10 @@ import { cellOf } from './net.js';
 // rails in landmarks/isb/zeroPoint.js. Only their asphalt belongs here.
 const zero = new Set([25497666,129195493]);
 const concrete = [.78,.76,.71], lip = [.92,.91,.84], base = [.55,.53,.49];
-export const structure = S => S.level && !zero.has(S.edges[0][15]);
+// Negative way numbers continue the separate levels along the ramps.
+// A bridge still needs its underside there. A tunnel approach is open.
+export const structure = S => S.level && !zero.has(S.edges[0][15]) &&
+  (S.level > 0 || S.edges[0][15] > 0);
 
 // The cuts run on beyond the covered parts. Follow the changing height
 // along each approach until the retaining wall has sunk into the kerb.
@@ -35,7 +38,7 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk) {
     const end = (p,y,k,s,up) => hard.v(p[0]+ox*k,y+up,p[1]+oz*k,n,s,k+up,colour,sky);
     hard.q(end(a,ya,d,la,ya0),end(b,yb,d,lb,yb0),end(b,yb,e,lb,yb1),end(a,ya,e,la,ya1));
   };
-  const toe = walk ? .15 : 0, width = bridge ? .26 : .34;
+  const toe = walk ? .15 : 0, width = bridge ? .24 : .34; // the Jinnah map reserves .25 m
   panel(0,0,toe,toe,ha,hb,[-ox,0,-oz],concrete,bridge ? .91 : .69);
   panel(0,width,ha,hb,ha,hb,[0,1,0],lip,.96);
   const foot = bridge ? -.79 : -.36;
