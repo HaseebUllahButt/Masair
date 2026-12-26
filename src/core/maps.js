@@ -40,6 +40,8 @@ const theRoad = () => Promise.race([road, new Promise((resolve, reject) => {
 /** a file is on its way: the page asks for the first pieces of the map, so that the bar can move. The workers read them from the store of the browser */
 export const fetchMap = name => (bytes && inside(name) ? bytes.catch(() => get(name + '.json', 'bin')) : get(name + '.json', 'bin')).catch(e => { globalThis.rideLoad?.fail(); throw e; });
 
+/** a file of numbers, not kept */
+export const mapBytes = path => get(path, 'bin');
 async function get(path, kind = 'json') {
   const r = await fetch(remote ? new URL(root + 'map/' + path, await placed) : root + 'map/' + path); // a worker of a built game lives in another folder
   const type = r.headers.get('content-type') ?? '';
@@ -116,6 +118,8 @@ export function withHeight(t) {
     const i = u | 0, j = v | 0, f = u - i, g = v - j, a = j * nx + i, b = a + nx;
     return (data[a] * (1 - f) + data[a + 1] * f) * (1 - g) + (data[b] * (1 - f) + data[b + 1] * f) * g;
   };
+  /** one more piece over the wide grid (src/town/packs.js) */
+  t.more = p => { fine.push(withHeight(p)); };
   t.refine = list => { t.fine = list; fine.push(...list.map(withHeight)); };
   /** need(x0, z0, x1, z1): something to wait for when the heights of that place are not here yet, see terrain() */
   t.need ??= () => undefined; t.whole ??= async () => {};

@@ -6,7 +6,7 @@ from bisect import bisect_left
 import math
 
 from shapely import LineString, Point, STRtree
-from source import west
+from source import wider
 
 # Equal-height carriageways. Keep the through road below each deck.
 # At Jinnah the north-south bore passes below the surface roundabout.
@@ -142,14 +142,7 @@ def forks(edges,widths,levels,fixed,graph):
 
 
 def heights(edges,joins,ground,widths):
-    westward = west()
-    def terrain(p):
-        x,z = p
-        if x>=-1792:
-            return ground(p)
-        # Fade out the difference between local and regional terrain over 450 m.
-        weight = max(0,1-(-1792-x)/450)
-        return westward(x,z) + weight*(ground((-1792,z))-westward(-1792,z))
+    terrain = wider(ground)
 
     # Height constraints at actual crossings. Keep a margin beyond both kerbs.
     fixed = {p:round(h*100) for p,(_,h) in joins.items()}

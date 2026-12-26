@@ -3,11 +3,13 @@
 import { CELL as BLOCK } from '../city/sizes.js';
 import { cellOf } from './net.js';
 import { unpack } from './street-plan-file.js';
-const files = new Map(); let index = null;
+const files = new Map(), also = new Set(); let index = null;
+/** plain houses in the way of a map that opens on the ride (packs.js) */
+export const dropToo = names => { for (const n of names) also.add(n); };
 
 /** w: a plan of the city ({ cells, behind, data }), round: { x, z, r }, load(name): a file of the map */
 export async function addHouses(w, { x, z, r }, load, zoneOf) {
-  index ??= load('town/life/index').then(o => ({ names: new Set(o.cells), drop: new Set(o.drop), far: new Set(o.far) }), e => { index = null; throw e; }); const { names, drop, far } = await index;
+  index ??= load('town/life/index').then(o => ({ names: new Set(o.cells), drop: new Set(o.drop), far: new Set(o.far) }), e => { index = null; throw e; }); const { names, drop, far } = await index; for (const n of also) drop.add(n);
   // the plain houses behind Murree Road that a street now shows in full, or that stood in its way
   for (const c of w.cells.values()) { if (c.back?.length) c.back = c.back.filter(o => !drop.has(o.own)); if (c.plots.some(p => !c.town && drop.has(p.id))) c.plots = c.plots.filter(p => !drop.has(p.id)); } for (const id in w.behind ?? {}) w.behind[id] = w.behind[id].filter(o => !drop.has(o.own));
   for (const { d } of w.data ?? []) for (const b of d.buildings) if (far.has(b.id)) b.gone = true;
