@@ -11,11 +11,17 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
   self.addEventListener('message', e => {
     const d = e.data; if (!d?.mapPort && !d?.mapRoad) return;
     e.stopImmediatePropagation()
-    if (d.mapRoad) told({ samples: d.mapRoad }); else { remote = d.mapPort; here(d.mapBase); }
+    if (d.mapRoad) told({ samples: d.mapRoad }); else { remote = d.mapPort; here(d.mapBase); if (d.usual) pieces = get(USUAL.file + '.json').catch(() => ({})); }
   })
 }
 /** a worker may ask for files from now on */
 export const mapped = placed;
+
+// The map pieces round the usual start (Saddar) are one file of a built game, made by vite.config.js: 30 small files would wait
+// for the page and the workers in the busiest moment, and houses and road for them. A start at another place takes the small files.
+const USUAL = typeof __USUAL__ === 'undefined' ? null : __USUAL__; let bytes = null, pieces = null; const inside = name => name.startsWith('chunks/') && USUAL?.ids.includes(name.slice(7));
+/** the page, before it makes a worker: the ride begins at the usual place */
+export function usualStart() { if (USUAL) { bytes = get(USUAL.file + '.json', 'bin'); bytes.catch(() => {}); } }
 let samples
 /** the page has built the road from this file: all workers that need it get it (6 MB), also those that come later */
 export function shareRoad(value) { samples = routeSamples(value); for (const f of listeners) f(); }
@@ -25,14 +31,14 @@ export function shareMaps(worker, road = true) {
   port1.onmessage = async ({ data: name, ports: [reply] }) => {
     try { const value = await loadMap(name), s = routeSamples(value); if (!sent) reply.postMessage(s ? { samples: s } : value); } catch (e) { reply.postMessage({ mapError: String(e) }); } finally { reply.close(); }
   }
-  worker.postMessage({ mapPort: port2, mapBase: document.baseURI }, [port2]); if (!road) return; if (samples) send(); else listeners.add(send);
+  worker.postMessage({ mapPort: port2, mapBase: document.baseURI, usual: !!bytes }, [port2]); if (!road) return; if (samples) send(); else listeners.add(send);
 }
 const theRoad = () => Promise.race([road, new Promise((resolve, reject) => {
   const { port1, port2 } = new MessageChannel(); port1.onmessage = ({ data }) => { port1.close(); data.mapError ? reject(Error(data.mapError)) : resolve(data); }; remote.postMessage('route', [port2]);
 })]);
 
 /** a file is on its way: the page asks for the first pieces of the map, so that the bar can move. The workers read them from the store of the browser */
-export const fetchMap = name => get(name + '.json', 'bin').catch(e => { globalThis.rideLoad?.fail(); throw e; });
+export const fetchMap = name => (bytes && inside(name) ? bytes.catch(() => get(name + '.json', 'bin')) : get(name + '.json', 'bin')).catch(e => { globalThis.rideLoad?.fail(); throw e; });
 
 async function get(path, kind = 'json') {
   const r = await fetch(remote ? new URL(root + 'map/' + path, await placed) : root + 'map/' + path); // a worker of a built game lives in another folder
@@ -42,7 +48,7 @@ async function get(path, kind = 'json') {
 }
 
 // a built game has the long lists as small files too (small.js); the text stays beside them for the tools
-const list = name => typeof __FILES__ !== 'undefined' && SMALL.includes(name) ? get(`${name}.${FORMAT}.bin`, 'bin').then(unpackLists).catch(() => get(name + '.json')) : get(name + '.json');
+const list = name => pieces && inside(name) ? pieces.then(all => all[name.slice(7)] ?? get(name + '.json')) : typeof __FILES__ !== 'undefined' && SMALL.includes(name) ? get(`${name}.${FORMAT}.bin`, 'bin').then(unpackLists).catch(() => get(name + '.json')) : get(name + '.json');
 
 /** loadMap('index' | 'route' | 'metro' | 'terrain' | 'chunks/cx_cz'). terrain comes with .data and .height(x, z). */
 export function loadMap(name) {

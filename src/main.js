@@ -24,7 +24,7 @@ import { Room } from './core/room.js';
 import { sendShapes } from './core/shapes-first.js';
 import { painted, painting } from './core/pictures.js';
 import { picture, rest, turn } from './core/soon.js';
-import { fetchMap, shareRoad } from './core/maps.js';
+import { usualStart, fetchMap, shareRoad } from './core/maps.js';
 import { Desk } from './city/desk.js';
 import { createKeeper, savedPlace } from './core/lost.js';
 import { createAudio } from './audio/index.js';
@@ -38,6 +38,7 @@ async function start() {
   const rhythm = pulse(); signsFrom(painting); // before the work begins
   const mark = name => performance.mark('ride-'+name);
   // Workers and downloads first: they go on while the page makes the picture ready
+  if (!test && !['s', 'street', 'whole', 'bare'].some(k => q.has(k)) && !savedPlace()) usualStart();
   const fleet = q.has('bare') ? null : buildVehicles(n => window.rideLoad.show(28 + Math.round(22 * n))); const cars = fleet && (test ? fleet.whole() : fleet.first).then(list => { mark('cars'); return list; });
   const bikeJob = bikeParts(), modules = q.has('bare') ? [] : [loadCity(), loadModels(), loadMetro()], desk = q.has('bare') ? null : new Desk();
   for (const [path, load] of Object.entries(EXTRAS)) if (!path.endsWith('/lake.js')) load().catch(() => {}); // the consumer handles failure

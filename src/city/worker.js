@@ -21,7 +21,7 @@ import { addHouses } from '../town/houses.js';
 let town, stops, shops, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
 let low = false; // low = a phone: the far houses have no backs
-let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base), o);
+let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base ?? undefined), o);
 const ready = (async () => {
   await placed;
   const [r, t, k, ix] = await Promise.all([...['route', 'terrain', 'metro', 'index'].map(loadMap), loadBacks(loadMap).catch(e => console.warn('no far roofs', e.message))]);
