@@ -2,7 +2,8 @@
 // line to the graphics process, and the page would stand still until most of them are done (6 s on a busy PC with
 // the usual Linux path of Chrome). A shader is ready when the card has it and the page knows its numbers: then its
 // first picture costs nothing more. The shadow shaders come along; three.js would make them in the first picture.
-import { forPieces, withPieces } from './pool.js';
+import { forPieces } from './pool.js';
+import { shade } from './shade.js';
 import { ownDepth } from './kinds.js';
 import { rest as soon } from './soon.js';
 import { BufferAttribute, BufferGeometry, FrontSide, BackSide, DoubleSide, InstancedBufferAttribute, InstancedMesh, Mesh, MeshDepthMaterial } from 'three';
@@ -29,7 +30,7 @@ export function shaderMaker(renderer, scene, camera) {
   function add(object, material, target, hidden) { const k = kind(object, material) + (target === dark); if (seen.has(k)) { if (!hidden && late.has(k)) { line.push(late.get(k)); late.delete(k); } return; } seen.add(k); const job = { object, material, target, how: target === dark && { side: material.side, map: material.map, alphaMap: material.alphaMap } }; if (hidden) late.set(k, job); else line.push(job); }
   function caster(o, m) { // the same choice as depth() in flat.js: plain things need their picture only when it cuts holes, and their shader knows the pieces of the big lists
     const side = m.shadowSide ?? CAST[m.side], own = o.customDepthMaterial, holes = own || m.alphaTest > 0, map = holes ? m.map ?? null : null, alpha = holes ? m.alphaMap ?? null : null; let d = own;
-    if (!d) { const k = [side, map?.id, alpha?.id, m.alphaTest].join(); d = shadows.get(k); if (!d) { shadows.set(k, d = forPieces(new MeshDepthMaterial())); d.onBeforeCompile = withPieces; d.alphaTest = m.alphaTest; } }
+    if (!d) { const k = [side, map?.id, alpha?.id, m.alphaTest].join(); d = shadows.get(k); if (!d) { shadows.set(k, d = forPieces(new MeshDepthMaterial())); d.onBeforeCompile = shade; d.alphaTest = m.alphaTest; } }
     d.side = side; d.map = map; d.alphaMap = alpha; return d;
   }
   function look(o, hidden, all) {

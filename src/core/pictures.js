@@ -2,7 +2,7 @@
 // turn, and nothing is left for the first picture of the ride (that cost a stop of half a second and more).
 import * as THREE from 'three';
 import { startWorker } from './start-worker.js';
-import { turn } from './soon.js';
+import { send } from './sends.js';
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
 
 // AVIF files: half the bytes of WebP and closer to the source, as they keep the full colour detail of the bump maps.
@@ -14,7 +14,7 @@ let asked; const reads = () => asked ??= fetch('data:image/avif;base64,AAAAIGZ0e
 async function pictureFile(name) { return name + (small.has(name) && await reads() ? '.avif' : '.webp'); }
 export async function picture(name, how) { return get(await pictureFile(name), how); }
 function set(t, srgb, aniso) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; }
-export async function repeated(name, renderer, srgb, aniso) { const im = await picture(name), t = set(new THREE.Texture(im), srgb, aniso); t.flipY = false; t.needsUpdate = true; await turn(); renderer.initTexture(t); return t; }
+export async function repeated(name, renderer, srgb, aniso) { const im = await picture(name), t = set(new THREE.Texture(im), srgb, aniso); t.flipY = false; t.needsUpdate = true; await send(renderer, () => renderer.initTexture(t)); return t; }
 
 // ---- pictures that are painted or cut up: picture-worker.js does it off the page, up to three of them at the same time
 const MOST = Math.min(3, Math.max(1, (globalThis.navigator?.hardwareConcurrency ?? 4) >> 1)), team = [], homes = new Map(), address = async name => new URL(root + await pictureFile(name), document.baseURI).href; let n = 0, bored = 0;
@@ -47,7 +47,7 @@ export async function stack(size, renderer, srgb, aniso, names, across) {
   const { list, layers } = await points({ names, size, across }), few = Math.max(1, Math.floor(4e6 / (size * size * 4))); // some 4 MB in one turn
   const t = set(new THREE.DataArrayTexture(list, size, size, layers), srgb, aniso);
   t.mipmapsAutoUpdate = false; t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); t.source.dataReady = true; // only the room for it
-  for (let i = 0; i < layers;) { await turn(); for (let k = 0; k < few && i < layers; k++) t.addLayerUpdate(i++); t.needsUpdate = true; renderer.initTexture(t); }
+  for (let i = 0; i < layers;) await send(renderer, () => { for (let k = 0; k < few && i < layers; k++) t.addLayerUpdate(i++); t.needsUpdate = true; renderer.initTexture(t); });
   const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); renderer.state.unbindTexture(); // once at the end. A change of three's own two switches would start a new picture
   t.image.data = null; return t; // the card has it now
 }

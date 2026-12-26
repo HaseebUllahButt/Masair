@@ -1,11 +1,12 @@
-// Builds the vehicles: their shapes for the card and the grids that a body can hit. Several of these workers share
-// the list (fleet-start.js). What one has built it keeps in the browser, so the next start only reads it.
+// Builds the vehicles: their shapes for the card and the grids that a body can hit (fleet-start.js). What it has built
+// it keeps in the browser, so the next start only reads it.
 import '../core/steady.js';
 import { VEHICLES } from '../models/vehicles.js'
 import { KINDS } from './drivers.js'
-import { Shape } from './solids.js'
+import { median } from '../models/median.js'
+import { Shape, POSTS, POST } from './solids.js'
 import { fleetModels, prepareKind } from './fleet.js'
-import { hasKept, readKept, keep, clearKept } from './fleet-store.js'
+import { hasKept, readKept, keep, save, clearKept } from './fleet-store.js'
 
 // The name of a built worker holds a sum of its contents: another build never finds what this one kept.
 const build = /-([\w-]{8})\.js/.exec(self.location?.href ?? '')?.[1]
@@ -22,7 +23,7 @@ const pack=(g,move)=>{
 function buffers(cars){
   const move=[]
   for(const {kind,shape} of cars){
-    for(const form of [kind.near,kind.mid,kind.far]) for(const g of [form.body,form.glass]) if(g){
+    if(kind) for(const form of [kind.near,kind.mid,kind.far]) for(const g of [form.body,form.glass]) if(g){
       move.push(g.index.buffer)
       for(const [a] of Object.values(g.attrs)) move.push(a.buffer)
     }
@@ -34,32 +35,54 @@ function buffers(cars){
 // Half of all vehicles in the city are of these kinds, and most parked ones. The start waits for them only.
 const FIRST=['cd70','cg125','auto','mehran','alto','corolla','cultus','bolan']
 
-/** part 0 looks first for what an earlier start kept. of: how many workers share the list */
-onmessage=async({data})=>{
-  const {part=0,of=1}=data??{}
-  if(part===0){
-    if(await hasKept(build)) try{
-      for(const group of ['first','rest']){ const cars=await readKept(build,group); postMessage({kept:true,group,cars},buffers(cars)) }
-      return
-    }catch{ /* build them */ }
-    await clearKept(build)
-    postMessage({missing:true})
+/** The first kinds come at once, without the grids that a body can hit. When the street is ready the page asks for the rest (go): first the
+ *  kinds that it names, since such vehicles stand parked at the start, then the grids of the first kinds, then all others, each kind alone.
+ *  Kept shapes of an earlier start come from the store */
+let kept, all, turn=Promise.resolve()
+const early=m=>m.key===m.id&&FIRST.includes(m.id), grid=m=>m.sameShape ? null : new Shape(m.model.build(),{floor:true})
+function forms({id,key,model}){
+  const kind=prepareKind(model,id), none=[]
+  kind.key=key
+  for(const form of [kind.near,kind.mid,kind.far]){
+    form.body=pack(form.body,none)
+    form.glass=pack(form.glass,none)
   }
-  const all=fleetModels(Object.keys(KINDS),VEHICLES).map((m,at)=>({...m,at})), early=m=>m.key===m.id&&FIRST.includes(m.id), wait=[]
-  for(const group of ['first','rest']){
-    const cars=[], models=all.filter(m=>early(m)===(group==='first'))
-    for(let i=part;i<models.length;i+=of){
-      const {id,key,model,sameShape,at}=models[i], kind=prepareKind(model,id), none=[]
-      kind.key=key
-      for(const form of [kind.near,kind.mid,kind.far]){
-        form.body=pack(form.body,none)
-        form.glass=pack(form.glass,none)
-      }
-      cars.push({at,kind,shape:sameShape ? null : new Shape(model.build(),{floor:true})})
+  return kind
+}
+const send=(what,cars)=>postMessage({[what]:cars},buffers(cars))
+async function answer(go,quick){
+  if(kept===undefined){ kept=await hasKept(build); if(!kept) await clearKept(build) }
+  const wanted=m=>go.includes(m.kind?.key??m.key), sorted=l=>[...l.filter(wanted),...l.filter(m=>!wanted(m))]
+  if(kept) try{
+    if(!go){ send('first',await readKept(build,'first')); return }
+    const [grids,rest]=await Promise.all(['grids','rest'].map(g=>readKept(build,g)))
+    for(const car of sorted(rest)) send('rest',[car])
+    send('grids',grids)
+    postMessage({saved:true})
+    return
+  }catch{ kept=false /* build them */ }
+  all??=fleetModels(Object.keys(KINDS),VEHICLES).map((m,at)=>({...m,at}))
+  if(!go){
+    const cars=[], models=all.filter(early)
+    for(const m of models){ cars.push({at:m.at,kind:forms(m),shape:null}); postMessage({done:cars.length/models.length}) }
+    keep(build,'first',0,1,cars)
+    send('first',cars)
+    return
+  }
+  const models=sorted(all.filter(m=>!early(m))), named=models.filter(wanted).length
+  for(let i=0;i<=models.length;i++){
+    if(i===named){
+      const cars=[...all.filter(early).map(m=>({at:m.at,key:m.key,shape:grid(m)})),...POSTS.map((key,i)=>({at:1000+i,key,shape:new Shape(median[key].build(),POST)}))]
+      keep(build,'grids',0,1,cars)
+      send('grids',cars)
     }
-    wait.push((await keep(build,group,part,of,cars)).saved)
-    postMessage({group,cars},buffers(cars))
+    if(i===models.length) break
+    const from=performance.now(), m=models[i], cars=[{at:m.at,kind:forms(m),shape:grid(m)}]
+    keep(build,'rest',i,models.length,cars)
+    send('rest',cars)
+    if(i>=named&&!quick) await new Promise(ok=>setTimeout(ok,1.5*(performance.now()-from))) // the ride has begun: it needs the processor more than a car that comes a second later
   }
-  await Promise.all(wait)
+  await save()
   postMessage({saved:true})
 }
+onmessage=({data})=>{ turn=turn.then(()=>answer(data.go,data.quick)).catch(e=>{ setTimeout(()=>{ throw e }) }) } // the page hears of it as onerror

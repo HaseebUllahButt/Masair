@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { ownDepth } from '../core/kinds.js';
 import { patch } from '../core/pictures.js';
+import { simple } from '../look/simple.js';
 import { paintFor } from '../ride/mix.js';
 import { dice } from './mesh.js';
 import { PARKED } from './sizes.js';
@@ -40,11 +41,13 @@ export class Parked {
     this.body = twin(fleet.body, false); this.glass = twin(fleet.glass, true); this.glass._matricesTexture.dispose(); this.glass._matricesTexture = this.body._matricesTexture; const any = [...fleet.kinds.values()], g = any.find(k => k.clear >= 0);
     this.slots = []; for (let i = 0; i < max; i++) { this.body.addInstance(any[0].ids[2]); this.body.setVisibleAt(i, false); this.glass.addInstance(g.clear); this.glass.setVisibleAt(i, false); this.slots.push(max - 1 - i); } this.body.visible = this.glass.visible = false; this.group.add(this.body, this.glass);
     // the soft dark patch under each one, as under the moving ones
-    const b = this.shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: patch(), color: 0x05060a, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 64); b.name = 'parked shade'; b.frustumCulled = false; b.renderOrder = 2; b.count = 0; b.visible = false; this.group.add(b);
+    const b = this.shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), simple('picture', { map: patch(), color: 0x05060a, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 64); b.name = 'parked shade'; b.frustumCulled = false; b.renderOrder = 2; b.count = 0; b.visible = false; this.group.add(b);
   }
   /** more kinds came into the batch of the traffic: the same lists, only the counts are copied */
   follow() { const f = this.fleet; this.news = f.news; this.dirty = true; for (const [b, of] of [[this.body, f.body], [this.glass, f.glass]]) { b.geometry = of.geometry; for (const k of ['_geometryInfo', '_geometryCount', '_nextVertexStart', '_nextIndexStart', '_maxVertexCount', '_maxIndexCount']) b[k] = of[k]; } }
   free(c) { if (c.slot < 0) return; this.body.setVisibleAt(c.slot, false); this.glass.setVisibleAt(c.slot, false); this.slots.push(c.slot); c.slot = c.level = -1; }
+  /** the kinds that stand within r metres and are not built yet */
+  missing(p, r) { const ids = new Set(); for (const L of this.cells.values()) for (const c of L) if (Math.hypot(c.x - p.x, c.z - p.z) < r && !this.ctx.fleet?.kinds.has(c.id)) ids.add(c.id); return [...ids]; }
   /** which form each one has now. True when one came or went, so the shadows are drawn again */
   update(p) {
     if (!this.fleet) { if (!this.ctx.fleet?.body) return false; this.open(this.ctx.fleet); } if (this.news !== this.fleet.news) this.follow(); if (!this.dirty && this.last.distanceToSquared(p) < 4) return false; this.dirty = false; this.last.copy(p); const { all } = this; all.length = 0; let news = false;
@@ -65,4 +68,4 @@ export class Parked {
   }
   dispose() { if (!this.fleet) return; for (const b of [this.body, this.glass]) { b.removeFromParent(); b.material.dispose(); b._indirectTexture.dispose(); } this.body._matricesTexture.dispose(); this.data.dispose(); this.shade.removeFromParent(); this.shade.geometry.dispose(); this.shade.material.map.dispose(); this.shade.material.dispose(); this.shade.dispose(); }
 }
-const NONE = new THREE.MeshBasicMaterial();
+const NONE = simple('picture');

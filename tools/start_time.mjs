@@ -1,11 +1,11 @@
-// PQ_FAST=1 pq pic taskset -c 4-9 node tools/start_time.mjs dist [--turns=5] [--mobile] [--time=night]
+// PQ_FAST=1 pq pic taskset -c 4-9 node tools/start_time.mjs dist [--turns=5] [--mobile] [--time=night] [--stay=8000]
 import { chromium } from 'playwright'
 import { serve } from './start_server.mjs'
 const args = Object.fromEntries(process.argv.slice(2).filter(a=>a.startsWith('--')).map(a=>a.slice(2).split('=')))
 const turns = Number(args.turns??5), mobile = 'mobile' in args
 if (!Number.isInteger(turns)||turns<1) throw Error('Use at least one turn')
 const server = await serve(process.argv[2]??'dist'), rows = []
-async function visit(context) {
+async function visit(context, stay = 0) { // stay: the rider rides so many ms before the page is closed. The game keeps its finished pieces for the next visit in these seconds
   const page = await context.newPage()
   try {
     page.on('pageerror', e=>console.error(e.message))
@@ -36,7 +36,9 @@ async function visit(context) {
     })
     await page.goto(server.url+'?time='+(args.time??'golden'),{waitUntil:'commit'})
     await page.waitForFunction(()=>window.startResult||window.__failed,null,{timeout:180000})
-    return await page.evaluate(()=>{if(window.__failed)throw Error(window.__failed);return window.startResult})
+    const result = await page.evaluate(()=>{if(window.__failed)throw Error(window.__failed);return window.startResult})
+    await page.waitForTimeout(stay)
+    return result
   } finally { await page.close() }
 }
 try {
@@ -44,7 +46,7 @@ try {
     const browser=await chromium.launch({executablePath:process.env.CHROME??'/usr/bin/chromium',args:['--ignore-gpu-blocklist','--enable-gpu','--use-angle=gl','--mute-audio']})
     try {
       const context=await browser.newContext(mobile?{viewport:{width:718,height:360},deviceScaleFactor:2.75,isMobile:true,hasTouch:true}:{viewport:{width:1688,height:883}})
-      const cold=await visit(context),warm=await visit(context)
+      const cold=await visit(context,Number(args.stay??8000)),warm=await visit(context)
       console.log(i+1,{cold,warm})
       rows.push([cold.screen,cold.movement,warm.movement])
     } finally {await browser.close()}

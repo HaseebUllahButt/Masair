@@ -5,6 +5,8 @@ import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import { join } from 'path';
 import { FORMAT, SMALL, pack, packHills } from './src/core/small.js';
+import { buildRoute } from './src/core/route.js';
+import { MARGIN } from './src/city/sizes.js';
 
 const pages = { main: 'index.html' };
 for (const p of ['models.html', 'city.html']) if (existsSync(new URL(p, import.meta.url))) pages[p.split('.')[0]] = p;
@@ -47,12 +49,18 @@ function versions(dir = new URL('public/', import.meta.url).pathname, folder = '
 // a picture that changed since then goes out as WebP until somebody packs it again.
 const packed = () => { const at = f => new URL(f, import.meta.url), was = JSON.parse(readFileSync(at('tools/core/avif.json'))); return Object.keys(was).filter(n => { const same = existsSync(at(`public/tex/${n}.avif`)) && createHash('sha256').update(readFileSync(at(`public/tex/${n}.webp`))).digest('hex').slice(0, 12) === was[n]; if (!same) console.warn(`${n}.webp changed: pack it again with tools/core/avif.py`); return same; }); };
 if (JSON.parse(readFileSync(new URL('tools/core/sky.json', import.meta.url))).sum !== ['tools/core/sky-paint.js', 'tools/core/sky.py', 'src/look/palette.js'].reduce((h, f) => h.update(readFileSync(new URL(f, import.meta.url))), createHash('sha256')).digest('hex').slice(0, 12)) console.warn('the colours of the sky changed: paint it again with tools/core/sky.mjs');
+/** the map pieces that the usual start needs, as one file: the same window as the first plan (city/desk.js) at the place where a new ride begins (main.js) */
+function usual() {
+  const J = f => JSON.parse(readFileSync(new URL('public/map/' + f, import.meta.url))), route = buildRoute(J('route.json')), p = route.loop.at(route.toLoop('north', 160)), { chunks, chunkSize: S } = J('index.json'), out = (id, k, v) => Math.max(0, Math.abs((+id.split('_')[k] + .5) * S - v) - S / 2);
+  const ids = chunks.filter(id => Math.hypot(out(id, 0, p.x), out(id, 1, p.z)) < 480 + MARGIN), text = JSON.stringify(Object.fromEntries(ids.map(id => [id, J(`chunks/${id}.json`)]))); return { ids, text, file: 'usual-' + createHash('sha256').update(text).digest('hex').slice(0, 8) };
+}
 const numbered = {
   name: 'numbered-files', apply: 'build',
-  config: () => ({ define: { __FILES__: JSON.stringify(numbered.list ??= versions()) } }),
+  config: () => { const { ids, file } = numbered.usual ??= usual(); return { define: { __FILES__: JSON.stringify(numbered.list ??= versions()), __USUAL__: JSON.stringify({ ids, file }) } }; },
   configResolved(c) { numbered.out = c.build.outDir; },
-  transformIndexHtml: html => html.replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
+  transformIndexHtml: html => html.replace('<link rel="preload" as="fetch" crossorigin href="./map/index.json">', all => all + '\n' + all.replace('index', numbered.usual.file)).replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
   closeBundle() { if (!existsSync(join(numbered.out, 'versions.json')) && !existsSync(join(numbered.out, 'index.html'))) return; /* the build failed: its own message counts */ for (const n of SMALL) writeFileSync(join(numbered.out, `map/${n}.${FORMAT}.bin`), pack(JSON.parse(readFileSync(join(numbered.out, `map/${n}.json`))))); // the long lists as small files
+    writeFileSync(join(numbered.out, `map/${numbered.usual.file}.json`), numbered.usual.text);
     { const f = readFileSync(join(numbered.out, 'tex/core/hills.bin')); writeFileSync(join(numbered.out, `tex/core/hills.${FORMAT}.bin`), packHills(f.buffer.slice(f.byteOffset, f.byteOffset + f.length))); }
     for (const f of OFFLINE) rmSync(join(numbered.out, f), { force: true }); writeFileSync(join(numbered.out, 'versions.json'), JSON.stringify(numbered.list));
     // the picture behind the Ride button is taken from the finished game, so it always fits. PINDI_STILL=0 keeps the saved ones
@@ -96,16 +104,16 @@ const early = {
   } },
 };
 
-// The plan of the streets at the first start is made with each build, so it always fits (src/city/first-plan.js). It takes 4 s and stays
-// in node_modules/.cache until the city or its map changes. From the sources the game has none, and the city worker plans itself.
-const firstPlan = {
-  name: 'first-plan', resolveId: id => id === 'virtual:first-plan' ? '/virtual/first-plan.js' : null,
+// The plan of the streets at the first start and the one after it are made with each build, so they always fit (src/city/first-plan.js). They take
+// 4 and 8 s and stay in node_modules/.cache until the city or its map changes. From the sources the game has none, and the city worker plans itself.
+const PLANS = ['virtual:first-plan', 'virtual:second-plan'], firstPlan = {
+  name: 'first-plan', resolveId: id => PLANS.includes(id) ? id.replace('virtual:', '/virtual/') + '.js' : null,
   async load(id) {
-    if (id !== '/virtual/first-plan.js') return null; if (this.meta.watchMode || firstPlan.serve) return 'export default null'; const at = f => new URL(f, import.meta.url).pathname, sum = createHash('sha256');
+    const k = PLANS.findIndex(p => id === p.replace('virtual:', '/virtual/') + '.js'); if (k < 0) return null; if (this.meta.watchMode || firstPlan.serve) return 'export default null'; const at = f => new URL(f, import.meta.url).pathname, sum = createHash('sha256');
     const all = dir => { for (const f of readdirSync(at(dir), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) if (f.isDirectory()) all(dir + f.name + '/'); else if (/\.(js|mjs|json)$/.test(f.name)) sum.update(dir + f.name).update(readFileSync(at(dir + f.name))); };
     for (const d of ['src/city/', 'src/core/', 'src/landmarks/', 'src/look/lake/', 'public/map/']) all(d); sum.update(readFileSync(at('public/tex/city/sheet.json'))).update(readFileSync(at('tools/core/first_plan.mjs')));
-    const store = at('node_modules/.cache/pindi-first-plan/'), kept = store + sum.digest('hex').slice(0, 16) + '.json'; let text = existsSync(kept) ? readFileSync(kept, 'utf8') : '';
-    if (!text) { text = await (await import('./tools/core/first_plan.mjs')).plan(); mkdirSync(store, { recursive: true }); for (const f of readdirSync(store).slice(6)) rmSync(store + f, { force: true }); writeFileSync(kept, text); }
+    const store = at('node_modules/.cache/pindi-first-plan/'), kept = `${store}${sum.digest('hex').slice(0, 16)}-${k + 1}.json`; let text = existsSync(kept) ? readFileSync(kept, 'utf8') : '';
+    if (!text) { text = await (await import('./tools/core/first_plan.mjs')).plan(k + 1); mkdirSync(store, { recursive: true }); for (const f of readdirSync(store).slice(12)) rmSync(store + f, { force: true }); writeFileSync(kept, text); }
     return `export default JSON.parse(${JSON.stringify(text)})`;
   },
   configResolved(c) { firstPlan.serve = c.command === 'serve'; },

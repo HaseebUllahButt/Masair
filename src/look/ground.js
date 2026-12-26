@@ -306,9 +306,12 @@ export async function groundMaterials(ctx) {
       .replace('#include <aomap_fragment>', AO + '\n reflectedLight.directSpecular *= mix( 0.45, 0.08, smoothstep( 20.0, 90.0, vViewPosition.z ) );\n if ( vXZ.y < -7535.0 && int( vL.y + 0.5 ) == 3 && vWN.y > 0.7 ) reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 0.66, 0.70, 0.42 ), vMix.x ); // low sun goes through grass instead of bouncing off it like sand' + NIGHT);
   };
     return hard; };
-  const hard = ground(false), tiled = hard.tiled = ground(true); road.last = 0.5; // land and road are drawn after the houses and the traffic that hide most of them
+  const hard = ground(false), tiled = ground(true); road.last = 0.5; // land and road are drawn after the houses and the traffic that hide most of them
   road.tiny = hard.tiny = tiled.tiny = 'SKY'; ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled;
-  { const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const m = new THREE.Mesh(g, tiled); m.name = 'tiles to come'; m.visible = false; ctx.scene.add(m); } // so that the shader of the tiles is made before the rider gets there
+  // The shader of the tiles is long, and the first tiles are kilometres away: it is made in a menu, or when the first piece with tiles comes, far ahead. That piece has the plain shader until then
+  const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const sample = new THREE.Mesh(g, tiled); sample.receiveShadow = true; ctx.shaders?.later(() => [sample]);
+  let riding = false; ctx.started?.then(() => { riding = true; }); const wait = [];
+  hard.tiles = m => { const p = riding && ctx.renderer.properties.get(tiled).currentProgram; m.material = tiled; if (!riding || p && ctx.shaders.fit.has(p)) return; m.material = hard; wait.push(m); if (wait.length === 1) ctx.shaders.one(sample).then(() => { for (const w of wait.splice(0)) w.material = tiled; }); };
   for (const m of [road, hard]) ctx.shaders?.soon(m); // the shaders are made while the pictures come
   const ready = Promise.all(maps.map(u => u.ready)); ready.catch(() => {}); return { road, hard, ready }; // ready: the pictures are there too
 }
@@ -319,8 +322,8 @@ export function groundMesh(d, mat, isRoad) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', attr(d.pos, 3)); g.setAttribute('normal', attr(d.nor, 4, true));
   if (isRoad) { g.setAttribute('aRoad', attr(d.uv, 4)); g.setAttribute('aInfo', attr(d.col, 4, true)); } else { g.setAttribute('aUV', attr(d.uv, 2)); g.setAttribute('aCol', attr(d.col, 4, true)); g.setAttribute('aLay', attr(d.lay, 4)); }
   g.setIndex(attr(d.idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), d.radius);
-  if (!isRoad && mat.tiled) for (let i = 0; i < d.lay.length; i += 4) if (d.lay[i] >= 40) { mat = mat.tiled; break; }
-  const m = new THREE.Mesh(g, mat); m.renderOrder = mat.last ?? 0; m.position.set(...d.at); m.receiveShadow = true; m.castShadow = !isRoad;
+  const m = new THREE.Mesh(g, mat); if (!isRoad && mat.tiles) for (let i = 0; i < d.lay.length; i += 4) if (d.lay[i] >= 40) { mat.tiles(m); break; }
+  m.renderOrder = mat.last ?? 0; m.position.set(...d.at); m.receiveShadow = true; m.castShadow = !isRoad;
   if (!isRoad) { m.onBeforeShadow = () => g.setDrawRange(0, d.walls); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } // flat land casts nothing
   m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); return m;
 }

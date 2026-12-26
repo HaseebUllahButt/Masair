@@ -1,14 +1,15 @@
 // Sparks, road dust and scratch marks for touches and falls. Three draws, only while something is alive.
 import * as THREE from 'three';
+import { simple } from '../look/simple.js';
 const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
 
 export class Effects {
   constructor(ctx) {
     const plane = new THREE.PlaneGeometry(1, 1), layer = ctx.dynamicLayer, inst = (g, m, n, order) => { const i = new THREE.InstancedMesh(g, m, n); i.setColorAt(0, new THREE.Color()); i.count = 0; i.visible = false; /* its shader is made while the menu is open */ i.frustumCulled = false; i.renderOrder = order; i.layers.set(layer); i.castShadow = false; ctx.scene.add(i); return i; };
-    const soft = body => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, vertexShader: 'varying vec2 vU; varying vec3 vC; void main() { vU = uv * 2.0 - 1.0; vC = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1.0 ); }', fragmentShader: `varying vec2 vU; varying vec3 vC; void main() { ${body} }` });
-    this.sparks = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), 140, 6);
-    this.dust = inst(plane, soft('float r = length( vU ), n = 0.75 + 0.25 * sin( vU.x * 5.0 + vC.g * 40.0 ) * cos( vU.y * 4.0 + vC.b * 31.0 ); float a = pow( max( 1.0 - r, 0.0 ), 1.4 ) * n * vC.r; gl_FragColor = vec4( 0.62, 0.45, 0.31, a );'), 60, 5);
-    this.marks = inst(plane.clone().rotateX(-Math.PI / 2), soft('float a = ( 1.0 - smoothstep( 0.55, 1.0, abs( vU.x ) ) ) * vC.r; gl_FragColor = vec4( vec3( vC.g ), a );'), 160, 3); const m = this.marks.material; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -3;
+    const soft = kind => simple(kind, { transparent: true, depthWrite: false, fog: false });
+    this.sparks = inst(new THREE.BoxGeometry(1, 1, 1), simple('picture', { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), 140, 6);
+    this.dust = inst(plane, soft('dust'), 60, 5);
+    this.marks = inst(plane.clone().rotateX(-Math.PI / 2), soft('mark'), 160, 3); const m = this.marks.material; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -3;
     this.s = []; this.d = []; this.m = []; this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.p = new THREE.Vector3(); this.k = new THREE.Vector3(); this.c = new THREE.Color(); this.x = new THREE.Vector3(0, 0, 1);
   }
   /** a burst of sparks at p, along (tx,ty,tz), away from the surface n */

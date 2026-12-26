@@ -6,35 +6,64 @@ const wrapPi = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 function smooth(a, sigma, wrap = false) {
   const r = Math.ceil(sigma * 2.6), m = 2 * r + 1, w = new Float64Array(m), n = a.length, o = new Float64Array(n); let sum = 0;
   for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sigma * sigma)); w[i + r] = v; sum += v; }
-  for (let i = r; i < n - r; i++) { let s = 0; for (let k = 0, j = i - r; k < m; k++, j++) s += w[k] * a[j]; o[i] = s / sum; }
+  const from = middle(a, o, w, r, sum); // whole road: page and workers wait for it, so four metres are summed side by side
+  for (let i = from; i < n - r; i++) { let s = 0; for (let k = 0, j = i - r; k < m; k++, j++) s += w[k] * a[j]; o[i] = s / sum; }
   for (let i = 0; i < n; i++) { if (i === r && n - r > r) i = n - r; let s = 0; for (let k = -r; k <= r; k++) s += w[k + r] * a[wrap ? (i + k + n) % n : clamp(i + k, 0, n - 1)]; o[i] = s / sum; } // the two ends
   return o;
 }
+function middle(a, o, w, r, sum) {
+  const m = w.length, e = a.length - r - 3; let i = r;
+  for (; i < e; i += 4) { let s = 0, t = 0, u = 0, v = 0; for (let k = 0, j = i - r; k < m; k++, j++) { const q = w[k]; s += q * a[j]; t += q * a[j + 1]; u += q * a[j + 2]; v += q * a[j + 3]; } o[i] = s / sum; o[i + 1] = t / sum; o[i + 2] = u / sum; o[i + 3] = v / sum; }
+  return i;
+}
 const KINDS = ['road', 'bridge', 'underpass', 'uturn'];
+
+/** points as lists of numbers: x, y, z, width, lanes, kind */
+class Rows {
+  constructor(n) { this.n = 0; this.x = new Float64Array(n); this.y = new Float64Array(n); this.z = new Float64Array(n); this.w = new Float64Array(n); this.l = new Uint8Array(n); this.k = new Int8Array(n); }
+  add(x, y, z, w, l, k) { const i = this.n++; this.x[i] = x; this.y[i] = y; this.z[i] = z; this.w[i] = w; this.l[i] = l; this.k[i] = k; }
+  points(pts) { for (const p of pts) this.add(p[0], p[1], p[2], p[3], p[4], KINDS.indexOf(p[5])); return this; }
+  /** the metres s0 to s1 of a path */
+  cut(P, s0, s1) {
+    const a = Math.ceil(s0), b = Math.min(Math.floor(s1), P.n - 2), n = this.n; for (const [to, from] of [[this.x, P.x], [this.y, P.y], [this.z, P.z], [this.w, P.w], [this.l, P.lanes], [this.k, P.kind]]) to.set(from.subarray(a, b + 1), n); this.n += b - a + 1;
+    for (let s = b + 1; s <= s1; s++) { const p = P.at(s); this.add(p.x, p.y, p.z, p.w, p.lanes, KINDS.indexOf(p.kind)); } return this;
+  }
+}
+/** the same line with a point on every metre: [x, y, z, width, lanes, kind] */
+function metres({ n: count, x, y, z, w, l, k }, closed) {
+  let P = 0; for (let i = 0; i < count - 1; i++) P += Math.hypot(x[i + 1] - x[i], z[i + 1] - z[i]);
+  const step = closed ? P / Math.round(P) * 1.0000001 : 1, o = new Rows(Math.ceil((4 + P) * 1.001) + 4); let t = 0;
+  for (let i = 0; i < count - 1; i++) {
+    const ax = x[i], ay = y[i], az = z[i], aw = w[i], bx = x[i + 1] - ax, by = y[i + 1] - ay, bz = z[i + 1] - az, bw = w[i + 1] - aw, d = Math.hypot(bx, bz); if (d < 1e-6) continue;
+    for (; t < d; t += step) { const f = t / d; o.add(ax + bx * f, ay + by * f, az + bz * f, aw + bw * f, l[i], k[i]); }
+    t -= d;
+  }
+  return [o.x, o.y, o.z, o.w, o.l, o.k].map(q => q.slice(0, o.n));
+}
+
+/** the way ahead at every metre, as one angle that never jumps */
+function headings(x, z, closed) {
+  const n = x.length, a = new Float64Array(n); let last = 0;
+  for (let i = 0; i < n; i++) { const p = i ? i - 1 : closed ? n - 1 : 0, q = i < n - 1 ? i + 1 : closed ? 0 : i, v = Math.atan2(z[q] - z[p], x[q] - x[p]); a[i] = last = i ? last + wrapPi(v - last) : v; }
+  return a;
+}
+/** how much the road bends and climbs at every metre */
+function bends(a, y, closed) {
+  const n = a.length, k = new Float64Array(n), g = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const p = i ? i - 1 : closed ? n - 1 : 0, q = i < n - 1 ? i + 1 : closed ? 0 : i, d = closed ? 2 : Math.max(1, q - p); k[i] = wrapPi(a[q] - a[p]) / d; g[i] = (y[q] - y[p]) / d; }
+  return [k, g];
+}
 
 /** A path sampled at 1 m. a = heading as an angle in x,z: forward = (cos a, sin a), right = (-sin a, cos a). */
 export class Path {
+  /** pts: a list of points, or Rows */
   constructor(pts, closed = false) {
-    // resample to exactly 1 m
-    let carry = 0, step = 1, room = 4; for (let i = 0; i < pts.length - 1; i++) room += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][2] - pts[i][2]); room = Math.ceil(room * 1.001) + 4;
-    let X = new Float64Array(room), Y = new Float64Array(room), Z = new Float64Array(room), W = new Float64Array(room), L = new Uint8Array(room), K = new Int8Array(room), m = 0;
-    if (closed) { let P = 0; for (let i = 0; i < pts.length - 1; i++) P += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][2] - pts[i][2]); step = P / Math.round(P) * 1.0000001; }
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1], d = Math.hypot(b[0] - a[0], b[2] - a[2]); if (d < 1e-6) continue;
-      let t = carry; const kind = KINDS.indexOf(a[5]);
-      for (; t < d; t += step) { const f = t / d; X[m] = a[0] + (b[0] - a[0]) * f; Y[m] = a[1] + (b[1] - a[1]) * f; Z[m] = a[2] + (b[2] - a[2]) * f; W[m] = a[3] + (b[3] - a[3]) * f; L[m] = a[4]; K[m++] = kind; }
-      carry = t - d;
-    }
-    [X, Y, Z, W, L, K] = [X, Y, Z, W, L, K].map(q => q.slice(0, m)); this.n = m; this.length = closed ? this.n : this.n - 1; this.closed = closed;
-    const nx = i => closed ? (i + 1) % this.n : Math.min(this.n - 1, i + 1), pv = i => closed ? (i - 1 + this.n) % this.n : Math.max(0, i - 1), wr = closed;
+    const [X, Y, Z, W, L, K] = metres(pts instanceof Rows ? pts : new Rows(pts.length).points(pts), closed), m = X.length;
+    this.n = m; this.length = closed ? this.n : this.n - 1; this.closed = closed;
     // a light smoothing keeps the 4 m corners out of the ride without cutting real bends
-    this.x = smooth(X, 2.2, wr); this.y = smooth(Y, 4, wr); this.z = smooth(Z, 2.2, wr); this.w = smooth(W, 5, wr);
-    this.lanes = L; this.kind = K;
-    const a = new Float64Array(this.n);
-    for (let i = 0; i < this.n; i++) { const p = pv(i), q = nx(i); a[i] = Math.atan2(this.z[q] - this.z[p], this.x[q] - this.x[p]); if (i) a[i] = a[i - 1] + wrapPi(a[i] - a[i - 1]); }
-    this.a = a; const k = new Float64Array(this.n), g = new Float64Array(this.n);
-    for (let i = 0; i < this.n; i++) { const p = pv(i), q = nx(i), d = closed ? 2 : Math.max(1, q - p); k[i] = wrapPi(a[q] - a[p]) / d; g[i] = (this.y[q] - this.y[p]) / d; }
-    this.k = smooth(k, 4, wr); this.g = smooth(g, 3, wr);
+    this.x = smooth(X, 2.2, closed); this.y = smooth(Y, 4, closed); this.z = smooth(Z, 2.2, closed); this.w = smooth(W, 5, closed);
+    this.lanes = L; this.kind = K; this.a = headings(this.x, this.z, closed); const [k, g] = bends(this.a, this.y, closed);
+    this.k = smooth(k, 4, closed); this.g = smooth(g, 3, closed);
   }
   at(s, o = {}) {
     if (this.closed) { s %= this.length; if (s < 0) s += this.length; }
@@ -117,11 +146,10 @@ export function buildRoute(route) {
   const raw = d => route.lines.find(l => l.dir === d);
   const north = new Path(raw('north').pts), south = new Path(raw('south').pts);
   const top = pair(north, true, south), bottom = pair(south, true, north);
-  const cut = (P, s0, s1) => { const o = []; for (let s = Math.ceil(s0); s <= s1; s++) { if (s >= 0 && s < P.n - 1) { o.push([P.x[s], P.y[s], P.z[s], P.w[s], P.lanes[s], KINDS[P.kind[s]]]); continue; } const p = P.at(s); o.push([p.x, p.y, p.z, p.w, p.lanes, p.kind]); } return o; };
   const n0 = bottom.sb + 1, n1 = top.sa, s0 = top.sb, s1 = bottom.sa;
   const u1 = uturn(north, n1, south, s0), u2 = uturn(south, s1, north, n0);
-  const pts = [...cut(north, n0, n1), ...u1, ...cut(south, s0, s1), ...u2]; pts.push(pts[0]);
-  const loop = new Path(pts, true);
+  const round = new Rows(north.n + south.n + u1.length + u2.length + 9).cut(north, n0, n1).points(u1).cut(south, s0, s1).points(u2); round.add(round.x[0], round.y[0], round.z[0], round.w[0], round.l[0], round.k[0]);
+  const loop = new Path(round, true);
   // the arc of a cubic is not evenly spaced: find where the south side starts again on the loop
   const S = south.at(s0 + 40), at = loop.nearest(S.x, S.z, n1 - n0 + 20, n1 - n0 + 200).s - 40;
   const range = { north: [0, n1 - n0], south: [at, at + s1 - s0] };

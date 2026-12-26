@@ -14,18 +14,18 @@ export function fixedPlaces(renderer) {
 // Vehicles (BatchedMesh) and people have 12 more numbers for each one: note0 to note2, in shaders that say with NOTES which number tells them
 // apart. Things with bones (shaders with BONES) have the place of each bone there, seen from the thing. What three.js reads from lists of
 // their own, two bones and how much of the first, stands in the list uv.
-// pieces (also used by pool.js): 0 a plain thing, 1 pieces of a page, 2 many at once, 3 many with notes, 4 bones
+// pieces (also used by pool.js): 0 a plain thing, 1 pieces of a page, 2 many at once, 3 vehicles, 4 people, 5 bones
 const inFront = (chunk, sum, more) => { const t = ShaderChunk[chunk]; if (!t.includes(sum)) throw new Error('three.js changed: ' + chunk); ShaderChunk[chunk] = t.replace(sum, () => '\n#ifdef MANY_WAYS\n if ( pieces > 1.5 ) { ' + more + ' }\n#endif\n' + sum); };
 inFront('uv_vertex', ShaderChunk.uv_vertex, `ivec2 at = ivec2( ( gl_InstanceID & 15 ) << 2, gl_InstanceID >> 4 );
   #ifdef BONES
-    if ( pieces > 3.5 ) { int b = int( uv.x ); at = ivec2( ( b & 15 ) << 2, ( b & 63 ) >> 4 ); } else
+    if ( pieces > 4.5 ) { int b = int( uv.x ); at = ivec2( ( b & 15 ) << 2, ( b & 63 ) >> 4 ); } else
   #endif
   #ifdef NOTES
     if ( pieces > 2.5 ) at = ivec2( ( NOTES & 7 ) << 3, NOTES >> 3 );
   #endif
   many_ = manyAt( at );
   #ifdef BONES
-    if ( pieces > 3.5 ) { int b = int( uv.x ) >> 6; many_ = many_ * uv.y + manyAt( ivec2( ( b & 15 ) << 2, b >> 4 ) ) * ( 1.0 - uv.y ); } else
+    if ( pieces > 4.5 ) { int b = int( uv.x ) >> 6; many_ = many_ * uv.y + manyAt( ivec2( ( b & 15 ) << 2, b >> 4 ) ) * ( 1.0 - uv.y ); } else
   #endif
   #ifdef NOTES
     if ( pieces > 2.5 ) { note0 = texelFetch( manyT, at + ivec2( 4, 0 ), 0 ); note1 = texelFetch( manyT, at + ivec2( 5, 0 ), 0 ); note2 = texelFetch( manyT, at + ivec2( 6, 0 ), 0 ); } else
@@ -35,7 +35,7 @@ inFront('project_vertex', 'mvPosition = modelViewMatrix * mvPosition;', 'mvPosit
 inFront('worldpos_vertex', 'worldPosition = modelMatrix * worldPosition;', 'worldPosition = many_ * worldPosition;');
 inFront('defaultnormal_vertex', 'transformedNormal = normalMatrix * transformedNormal;', `mat3 im = mat3( many_ );
   #ifdef BONES
-    if ( pieces < 3.5 )
+    if ( pieces < 4.5 )
   #endif
   transformedNormal /= vec3( dot( im[ 0 ], im[ 0 ] ), dot( im[ 1 ], im[ 1 ] ), dot( im[ 2 ], im[ 2 ] ) ); transformedNormal = im * transformedNormal;`);
 function manyPlaces(renderer) {
@@ -50,8 +50,8 @@ function manyPlaces(renderer) {
   /** three.js (vite.config.js) and lane.js call this right before a thing is drawn. object: null after the many are drawn */
   renderer.many = (program, object, textures) => {
     if (textures) keeper = textures; let u = program.many; if (u === undefined) { const l = program.getUniforms().map; u = program.many = l.manyT ? l.pieces.addr : null; if (u !== null) gl.uniform1i(l.manyT.addr, unit); }
-    if (u === null) return; let t = null, way = 0; if (object === null) ; else if (object.notes) { way = 3; t = object.notes; } else if (object.isInstancedMesh) { way = 2; t = picture(object, Math.ceil(object.instanceMatrix.count / 16)); if (t.of !== object.instanceMatrix || t.at !== t.of.version || t.ink !== object.instanceColor || t.inkAt !== t.ink?.version) fill(object, t); }
-    else if (object.isBatchedMesh) { way = 3; t = picture(object, Math.ceil(object._maxInstanceCount / 8)); cars(object, t); } else if (object.isSkinnedMesh) { way = 4; t = picture(object, Math.ceil(object.skeleton.bones.length / 16)); bones(object, t); }
+    if (u === null) return; let t = null, way = 0; if (object === null) ; else if (object.notes) { way = 4; t = object.notes; } else if (object.isInstancedMesh) { way = 2; t = picture(object, Math.ceil(object.instanceMatrix.count / 16)); if (t.of !== object.instanceMatrix || t.at !== t.of.version || t.ink !== object.instanceColor || t.inkAt !== t.ink?.version) fill(object, t); }
+    else if (object.isBatchedMesh) { way = 3; t = picture(object, Math.ceil(object._maxInstanceCount / 8)); cars(object, t); } else if (object.isSkinnedMesh) { way = 5; t = picture(object, Math.ceil(object.skeleton.bones.length / 16)); bones(object, t); }
     if (t !== null) keeper.setTexture2D(t, unit); gl.uniform1f(u, way);
   };
 }

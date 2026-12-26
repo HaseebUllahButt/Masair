@@ -7,6 +7,7 @@ import { stillRoot } from './still.js';
 import { drawDirect } from '../look/film.js';
 import { patchShaders } from '../look/chunks.js';
 import { shaderMaker } from './shaders.js';
+import { clock } from './shade.js';
 import { createSky } from '../look/sky.js';
 import { Sun, DYNAMIC_LAYER, SHADOW_ONLY } from '../look/sun.js';
 import { P } from '../look/palette.js';
@@ -29,6 +30,6 @@ export async function createCtx(canvas, quick = false, size) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.1, 2600);
   camera.layers.enable(DYNAMIC_LAYER); stillRoot(scene);
   scene.fog = new THREE.FogExp2(P.fogAway, P.fogDensity); // the real haze lives in look/chunks.js
-  const uniforms = { time: { value: 0 } }, time = new TimeOfDay(uniforms); const sky = createSky(renderer, scene, quality, uniforms.time, time.id), sun = new Sun(scene, quality, renderer), shaders = shaderMaker(renderer, scene, camera); if (!quick) await sky.begun;
+  const uniforms = { time: clock }, time = new TimeOfDay(uniforms); const sky = createSky(renderer, scene, quality, uniforms.time, time.id), sun = new Sun(scene, quality, renderer), shaders = shaderMaker(renderer, scene, camera); if (!quick) await sky.begun;
   const ctx = { scene, camera, renderer, lane, shaders, quality, sun: sun.near, sunRig: sun, sky, materials: {}, loadMap, uniforms, time, pools: new Pools(), dynamicLayer: DYNAMIC_LAYER, shadowLayer: SHADOW_ONLY, load: 0 /* work to leave out, 0 to 3: Load in quality.js */ }; ctx.unseen = new Unseen(ctx); return ctx;
 }

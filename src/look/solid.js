@@ -9,7 +9,7 @@
 //   lamp     how much of the lamps' light it takes at night      hands   it takes that light softly, as the rider's own hands do
 import * as THREE from 'three';
 import { plainWhite } from '../core/white.js';
-import { MANY, oneWay } from '../core/share.js';
+import { MANY, DRAW, oneWay } from '../core/share.js';
 
 /** the finish of one corner as two numbers, for the third and fourth place of the list uv. All from 0 to 1, the glow to 2 */
 export const finOf = (rough, metal, glow, coat) => [Math.round(rough * 4095) + 4096 * Math.round(metal * 4095), Math.round(glow * 2047.5) + 4096 * Math.round(coat * 4095)];
@@ -18,11 +18,7 @@ export const boneOf = (a, b, much) => [a + 64 * b, much];
 
 const HEAD = `#define BONES
 #define NOTES gl_DrawID
-#ifndef GL_ANGLE_multi_draw
-uniform int _gl_DrawID;
-#define gl_DrawID _gl_DrawID
-#endif
-uniform vec4 uWay; uniform float roughness, metalness, lamps; varying vec4 vFin;
+${DRAW}uniform vec4 uWay; uniform float roughness, metalness, lamps; varying vec4 vFin;
 bool wheel() { return uWay.x > 1.5 && uv.x > 4.5 && uv.x < 5.5; }
 vec2 rolled( vec2 q ) { float c = cos( note0.x ), s = sin( note0.x ); return vec2( c * q.x - s * q.y, s * q.x + c * q.y ); }
 `;

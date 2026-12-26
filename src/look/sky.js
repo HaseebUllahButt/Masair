@@ -3,8 +3,9 @@
 // drawn live and stays sharp. A small second picture lights the scene.
 import * as THREE from 'three';
 import { shared } from './shared.js';
-import { rest, turn } from '../core/soon.js';
-import { picture } from '../core/pictures.js';
+import { rest } from '../core/soon.js';
+import { send } from '../core/sends.js';
+import { picture, points } from '../core/pictures.js';
 import { direct, GLOW_GLSL } from './film.js';
 import { P, sunDir, moonDir, glslColor, glslVec, HAZE_GLSL } from './palette.js';
 
@@ -24,19 +25,18 @@ export function createSky(renderer, scene, quality, time, first) {
   const plain = (kind, tex) => { const { state } = renderer; state.activeTexture(gl.TEXTURE0); state.bindTexture(kind, renderer.properties.get(tex).__webglTexture); for (const [k, v] of [[gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_ALIGNMENT, 4], [gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE]]) state.pixelStorei(k, v); };
   /** the painting. During a ride it goes to the card in strips, so that no picture has to wait */
   async function wide(id) {
-    const im = await picture(from + id), W = im.width, H = im.height, t = new THREE.FramebufferTexture(W, H); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; await turn(); renderer.initTexture(t);
-    const n = globalThis.__ready ? 16 : 1, h = H / n; for (let y = 0; y < H; y += h) { const part = n > 1 ? await createImageBitmap(im, 0, y, W, h, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }) : im; plain(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, part); part.close(); if (n > 1) await rest(16); } im.close(); return t;
+    const im = await picture(from + id), W = im.width, H = im.height, t = new THREE.FramebufferTexture(W, H); t.format = THREE.RGBAFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
+    const n = globalThis.__ready ? 16 : 1, h = H / n; for (let y = 0; y < H; y += h) { const part = n > 1 ? await createImageBitmap(im, 0, y, W, h, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }) : im; await send(renderer, () => { if (!y) renderer.initTexture(t); plain(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, part); }); part.close(); if (n > 1) await rest(16); } im.close(); return t;
   }
-  /** the light: six sides of 256 points in a row, below them five softer steps (tools/core/sky.py) */
+  /** the light: six sides of 256 points and five softer steps of them (tools/core/sky.py). core/picture-worker.js reads them: on the page that took a fifth of a second and more */
   async function light(id) {
-    const im = await picture('core/light_' + id), W = im.width, H = im.height, c = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0); im.close(); await turn();
-    const px = c.getImageData(0, 0, W, H).data, k = TIMES[id], half = Uint16Array.from({ length: 256 }, (_, i) => { const e = (i / 255) ** 2; return THREE.DataUtils.toHalfFloat(e / (Math.max(1 - e, .01) * k)); }), one = THREE.DataUtils.toHalfFloat(1), rt = room(id); let x = 0;
-    let odd = 0; for (let y = 260; y < H; y += 4) odd += px[(y * W + W - 8) * 4]; odd = odd > 300; // this corner is black. Some browsers hide what a canvas holds: then the light comes from the nine numbers
-    await turn(); renderer.initRenderTarget(rt);
-    for (let s = 0; s < 6; s++) { const n = 256 >> s, d = new Uint16Array(n * n * 4); for (let f = 0; f < 6; f++) { for (let v = 0, o = 0; v < n; v++) for (let u = 0, q = (((s ? 256 : 0) + v) * W + x + f * n) * 4; u < n; u++, q += 4, o += 4) { if (odd) fitted(id, f, (u + .5) / n * 2 - 1, (v + .5) / n * 2 - 1, d, o); else { d[o] = half[px[q]]; d[o + 1] = half[px[q + 1]]; d[o + 2] = half[px[q + 2]]; } d[o + 3] = one; }
-      plain(gl.TEXTURE_CUBE_MAP, rt.texture); gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, s, 0, 0, n, n, gl.RGBA, gl.HALF_FLOAT, d); } if (s) x += 6 * n; else if (globalThis.__ready) await rest(16); }
+    const k = TIMES[id], half = Uint16Array.from({ length: 256 }, (_, i) => { const e = (i / 255) ** 2; return THREE.DataUtils.toHalfFloat(e / (Math.max(1 - e, .01) * k)); }), { sides } = await points({ name: 'core/light_' + id, half }), rt = room(id);
+    const side = (s, f) => { const n = 256 >> s; plain(gl.TEXTURE_CUBE_MAP, rt.texture); gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, s, 0, 0, n, n, gl.RGBA, gl.HALF_FLOAT, sides ? sides[s * 6 + f] : fitted(id, f, n)); };
+    await send(renderer, () => { renderer.initRenderTarget(rt); for (let f = 0; f < 6; f++) side(0, f); }); if (globalThis.__ready) await rest(16); await send(renderer, () => { for (let s = 1; s < 6; s++) for (let f = 0; f < 6; f++) side(s, f); });
   }
-  const fitted = (id, f, a, b, d, o) => { const v = [[1, -b, -a], [-1, -b, a], [a, 1, b], [a, -1, -b], [a, -b, 1], [-a, -b, -1]][f], l = Math.hypot(...v), [x, y, z] = v.map(q => q / l), K = SKY_FIT[id]; for (let i = 0; i < 3; i++) d[o + i] = THREE.DataUtils.toHalfFloat(Math.max(0, K[i][0] * x + K[i][1] * y + K[i][2] * z + K[i][3] + K[i + 3][0] * x * y + K[i + 3][1] * y * z + K[i + 3][2] * z * z + K[i + 3][3] * x * z + K[6][i] * (x * x - y * y))); };
+  /** one side of the light from the nine numbers, for a browser that hides what a canvas holds */
+  const fitted = (id, f, n) => { const list = new Uint16Array(n * n * 4).fill(15360), K = SKY_FIT[id]; for (let i = 0; i < n * n; i++) { const a = (i % n + .5) / n * 2 - 1, b = (Math.floor(i / n) + .5) / n * 2 - 1, v = [[1, -b, -a], [-1, -b, a], [a, 1, b], [a, -1, -b], [a, -b, 1], [-a, -b, -1]][f], l = Math.hypot(...v), [x, y, z] = v.map(q => q / l);
+    for (let c = 0; c < 3; c++) list[i * 4 + c] = THREE.DataUtils.toHalfFloat(Math.max(0, K[c][0] * x + K[c][1] * y + K[c][2] * z + K[c][3] + K[c + 3][0] * x * y + K[c + 3][1] * y * z + K[c + 3][2] * z * z + K[c + 3][3] * x * z + K[6][c] * (x * x - y * y))); } return list; };
   /** the pictures of one time of day. The other one comes during the ride, before it is needed */
   const load = id => { const s = skies[id]; return s.job ??= Promise.all([wide(id), rooms[id]?.full ? null : light(id).then(() => { rooms[id].full = true; })]).then(([t]) => { s.t = t; s.done = true; show(); }); };
   const get = id => { const s = skies[id]; if (!s.job) load(id).catch(e => { console.warn('sky', e); setTimeout(() => { s.job = null; }, 5000); }); return s.done; }; // no network: it asks again

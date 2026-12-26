@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { Mesh, Frame, dice } from './mesh.js';
 import { cityLike } from './material.js';
-import { MANY, oneWay } from '../core/share.js';
+import { ownDepth } from '../core/kinds.js';
 import { blocked, walkOn, stepAside, BODY } from './clear.js';
-import { body, clothes, KINDS, SIZE_OF, STEP, BEND } from './people.js';
+import { body, clothes, KINDS, SIZE_OF, STEP } from './people.js';
 import { flyer } from './props.js';
 
 const BIRDS = [8, 14, 18, 26], CLOSE = [18, 26, 32, 48], SEEN = [70, 100, 135, 180], FAR_KIND = [0, 0, 0, 0, 1, 1, 2, 1], FAR_BODY = [0, 4, 6];
@@ -14,10 +14,8 @@ const LANES = [.78, 1.42], TURN = (LANES[1] - LANES[0]) / 2;
 export async function createLife(ctx, group, mat, toGeometry, walks) {
   const level = ctx.quality?.level ?? 2, route = ctx.route, layer = ctx.dynamicLayer ?? 0, near = CLOSE[level], seen = SEEN[level], time = mat.userData.uniforms.uTime;
   const skin = cityLike(mat, 'people', 'city people'), W = 64; // 8 people in a row of numbers, 32 for each: place, gait, clothes
-  const depth = new THREE.MeshDepthMaterial(); depth.ownShape = true; depth.tune = p => { THREE.MeshDepthMaterial.prototype.tune.call(depth, p); oneWay(p); }; depth.customProgramCacheKey = () => 'pindi-city-people-depth';
-  depth.onBeforeCompile = s => { s.uniforms.uTime = time; s.vertexShader = (s.all ? MANY + '#define NOTES gl_InstanceID\n' : '') + s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; attribute vec4 aux;' + BEND).replace('#include <begin_vertex>', 'vec3 dn = vec3( 0.0, 1.0, 0.0 ), bent = position; bend( bent, dn, aux.w, aux.z / 255.0, uTime ); vec3 transformed = bent;'); };
   const crowd = (g, cap, cast, name) => { const list = new Float32Array(W * 4 * Math.ceil(cap / 8)), notes = new THREE.DataTexture(list, W, Math.ceil(cap / 8), THREE.RGBAFormat, THREE.FloatType); notes.needsUpdate = true;
-    const m = new THREE.InstancedMesh(toGeometry(g), skin, 1); m.notes = notes; m.getMatrixAt = (i, to) => to.fromArray(list, i * 32); /* core/many.js: the shader reads the places from the notes, and so do the tools */ m.name = 'people ' + name; m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; m.customDepthMaterial = depth; m.layers.set(layer); m.count = 0; group.add(m); return { m, list, notes, cap, n: 0, who: new Array(cap).fill(null), moved: true, sent: -1 }; };
+    const m = new THREE.InstancedMesh(toGeometry(g), skin, 1); m.notes = notes; m.getMatrixAt = (i, to) => to.fromArray(list, i * 32); /* core/many.js: the shader reads the places from the notes, and so do the tools */ m.name = 'people ' + name; m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; ownDepth(m); m.layers.set(layer); m.count = 0; group.add(m); return { m, list, notes, cap, n: 0, who: new Array(cap).fill(null), moved: true, sent: -1 }; };
   const close = KINDS.map((k, i) => crowd(body(i), 26, true, k)), away = FAR_BODY.map((k, i) => crowd(body(k, true), 150, false, 'far ' + i));
   let warm = true, drawn = 0; close[0].m.onAfterRender = () => { if (++drawn > 30) { warm = false; close[0].m.onAfterRender = () => {}; } }; // in the first pictures, while the game loads, a kind with nobody near draws one person without size: nothing is new during the ride
   // walkers: s along the loop of one strip, known at any moment from the clock alone

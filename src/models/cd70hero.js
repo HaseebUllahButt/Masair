@@ -4,6 +4,7 @@
 // The sizes are in cd70plan.js, the shapes in cd70shapes.js.
 import * as T from 'three';
 import { solid } from '../look/solid.js';
+import { simple } from '../look/simple.js';
 import { RECT } from './cd70art.js';
 import { painting } from '../core/pictures.js';
 import { ELBOW, LEVER, fingerBones, gripPoint, leverAxis, wristPoint } from './hands.js';
@@ -30,7 +31,7 @@ export function buildHeroBike({ colour = 'red', shapes, pictures: { map, still }
   const dial = new T.Group(); dial.name = 'dial'; dial.position.set(...FACE.at).sub(fork.position); dial.rotation.x = FACE.tilt; fork.add(dial);
   const needle = part('needle_speed', shapes.needle); needle.position.set(...HUB, 0); needle.rotation.z = DIAL_ANGLE(0); needle.castShadow = false; dial.add(needle);
   const [x, y, w, h] = RECT.neutral, U = (v) => (v - RECT.dial[0]) / RECT.dial[2] - 0.5, W = (v) => 0.5 - (v - RECT.dial[1]) / RECT.dial[3], N = new T.PlaneGeometry((w / RECT.dial[2]) * (FACE.w - 0.012), (h / RECT.dial[3]) * (FACE.h - 0.01)), nuv = N.attributes.uv; for (let i = 0; i < 4; i++) nuv.setXY(i, ...inRect(RECT.green, nuv.getX(i), nuv.getY(i)));
-  const lamp = new T.Mesh(N, new T.MeshBasicMaterial({ map, fog: false, toneMapped: false })); lamp.name = 'lamp_neutral'; lamp.position.set(U(x + w / 2) * (FACE.w - 0.012), W(y + h / 2) * (FACE.h - 0.01), 0.0014); lamp.visible = false; dial.add(lamp); // the ride turns it on in neutral
+  const lamp = new T.Mesh(N, simple('picture', { map, fog: false })); lamp.name = 'lamp_neutral'; lamp.position.set(U(x + w / 2) * (FACE.w - 0.012), W(y + h / 2) * (FACE.h - 0.01), 0.0014); lamp.visible = false; dial.add(lamp); // the ride turns it on in neutral
   if (map) map.anisotropy = 4;
   for (const s of [-1, 1]) {
     const m = new T.Mesh(mirrorShape(), solid(new T.MeshStandardMaterial({ name: 'still mirror', map: still, roughness: 0.5, metalness: 0, side: T.DoubleSide }), { round: false }));

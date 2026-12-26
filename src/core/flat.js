@@ -6,7 +6,8 @@
 // shape. When three.js comes to a leader, this file draws its lists. ?flat=0 turns it off.
 import { Mesh, BufferGeometry, BufferAttribute, BatchedMesh, DataTexture, Sphere, MeshBasicMaterial, MeshDepthMaterial, Material, Object3D, Frustum, Matrix4, Matrix3, FrontSide, BackSide, DoubleSide } from 'three';
 import { news } from './lane.js';
-import { forPieces, knowsPieces, withPieces } from './pool.js';
+import { forPieces, knowsPieces } from './pool.js';
+import { shade } from './shade.js';
 
 // Who came, who left, which shape got another list: told by the objects themselves
 let shapes = 0; const moves = [], other = new Set(); let listen = false;
@@ -138,7 +139,7 @@ export class Flat {
   depth(e) {
     const { o, m } = e, c = o.customDepthMaterial, side = m.shadowSide ?? SIDE[m.side], n = e.shade; if (n !== null && n.c === c && n.side === side && n.map === m.map && n.alpha === m.alphaMap && n.test === m.alphaTest) return n.d;
     const cut = m.alphaTest > 0 && !!(m.map || m.alphaMap), map = cut || c ? m.map ?? null : null, alpha = cut || c ? m.alphaMap ?? null : null, key = [c?.id, side, map?.id, alpha?.id, m.alphaTest].join(); let d = this.shades.get(key);
-    if (!d) { const own = c && (c.onBeforeCompile !== Material.prototype.onBeforeCompile || c.isShaderMaterial); d = !c ? forPieces(new MeshDepthMaterial()) : own || !this.shades.has(c) ? c : c.clone(); if (!c) { d.name = 'shade'; d.onBeforeCompile = withPieces; } else this.shades.set(c, c); d.side = side; d.map = map; d.alphaMap = alpha; d.alphaTest = m.alphaTest; if (own) return d; this.shades.set(key, d); }
+    if (!d) { const own = c && (c.onBeforeCompile !== Material.prototype.onBeforeCompile || c.isShaderMaterial); d = !c ? forPieces(new MeshDepthMaterial()) : own || !this.shades.has(c) ? c : c.clone(); if (!c) { d.name = 'shade'; d.onBeforeCompile = shade; } else this.shades.set(c, c); d.side = side; d.map = map; d.alphaMap = alpha; d.alphaTest = m.alphaTest; if (own) return d; this.shades.set(key, d); }
     e.shade = { c, side, map: m.map, alpha: m.alphaMap, test: m.alphaTest, d }; return d;
   }
   shade(light, eye) {

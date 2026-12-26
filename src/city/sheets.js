@@ -4,10 +4,11 @@
 import * as THREE from 'three';
 import { FIRST } from './first-signs.js';
 import { picture, points, coming } from '../core/pictures.js';
+import { send } from '../core/sends.js';
 const NAMES = ['letters', 'marks'], known = new Set(FIRST.ids), STRIP = 256e3; // bytes for the card in one picture
 
 const look = (t, R) => { t.format = THREE.RedFormat; t.flipY = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); return t; };
-async function whole(name, R) { const t = look(new THREE.Texture(await picture(name)), R); t.needsUpdate = true; R.initTexture(t); return t; }
+async function whole(name, R) { const t = look(new THREE.Texture(await picture(name)), R); t.needsUpdate = true; await send(R, () => R.initTexture(t)); return t; }
 /** room for a sheet on the card, still empty: 0 means no letter */
 function room(size, R) { const t = look(new THREE.DataTexture(null, size, size), R); t.mipmapsAutoUpdate = false; t.source.dataReady = false; t.needsUpdate = true; R.initTexture(t); return t; }
 /** one piece of a sheet goes to its place. list = one number for each point; from, wide: where it lies in the list */
@@ -18,8 +19,8 @@ function put(R, t, list, x, y, w, h, from = 0, wide = w) {
 function smaller(R, t) { const gl = R.getContext(); R.state.bindTexture(gl.TEXTURE_2D, R.properties.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D); R.state.unbindTexture(); }
 
 async function near(name, size, R) {
-  const { list, wide } = await points({ name }), k = FIRST.w / wide, t = room(size, R);
-  for (const q of FIRST.list) { const [x, y, w, h, u, v] = q.map(n => n / k); put(R, t, list, x, y, w, h, v * wide + u, wide); } smaller(R, t); return t;
+  const { list, wide } = await points({ name }), k = FIRST.w / wide;
+  return send(R, () => { const t = room(size, R); for (const q of FIRST.list) { const [x, y, w, h, u, v] = q.map(n => n / k); put(R, t, list, x, y, w, h, v * wide + u, wide); } smaller(R, t); return t; });
 }
 
 export function signSheets(ctx, dir) {
