@@ -47,7 +47,7 @@ function tower(F, lod) {
 /** the long grey row of two floors with a flat eave, part of it under a teal board */
 function greyRow(F, lod) {
   const W = 28, G = P(L.STAIN, 0xa7a49b); F.box(-W, W, 0, 7.3, -11.5, 0, G, 'u', 1, .85); F.box(-W - .1, W + .1, 7.3, 7.7, -11.5, .75, P(L.CONCRETE, 0x918d84), 'b'); F.box(4, 24, 4.1, 5.6, 0, .25, P(L.PANEL, 0x1d8a8c), 'b'); if (lod > 1) return;
-  for (let i = 0; i < 14; i++) { const a = -W + i * 4; F.wall(a + .3, a + 3.7, .1, 3, .03, i % 3 === 1 ? P(L.TOOLS, 0xffffff, night(.8, 1)) : i % 5 === 2 ? P(L.PHONES, 0xffffff, night(.9, 4)) : P(L.SHUTTER, i % 2 ? 0x8b9698 : 0x9aa19c)); if (a < 4 || a >= 24) pane(F, a + .7, 4.4, 2.4, 1.7, .03, P(L.GRILLE, 0xd6dad8)); if (!lod) { F.box(a - .14, a + .14, 0, 7.3, 0, .16, P(L.CONCRETE, 0x989489), 'but'); F.box(a + .2, a + 3.8, 3.15, 3.85, 0, .14, P(L.PANEL, [0xd9d6cc, 0x3f6f9f, 0xe4c23c, 0xb23a34, 0x3b7a55][i % 5]), 'b'); } }
+  for (let i = 0; i < 14; i++) { const a = -W + i * 4; F.wall(a + .3, a + 3.7, .1, 3, .03, i % 3 === 1 ? P(L.TOOLS, 0xffffff, night(.55, 1)) : i % 5 === 2 ? P(L.PHONES, 0xffffff, night(.3, 4)) : P(L.SHUTTER, i % 2 ? 0x8b9698 : 0x9aa19c)); if (a < 4 || a >= 24) pane(F, a + .7, 4.4, 2.4, 1.7, .03, P(L.GRILLE, 0xd6dad8)); if (!lod) { F.box(a - .14, a + .14, 0, 7.3, 0, .16, P(L.CONCRETE, 0x989489), 'but'); F.box(a + .2, a + 3.8, 3.15, 3.85, 0, .14, P(L.PANEL, [0xd9d6cc, 0x3f6f9f, 0xe4c23c, 0xb23a34, 0x3b7a55][i % 5]), 'b'); } }
   F.box(-27, -19, 7.7, 9.1, -.6, -.3, P(L.PANEL, 0x3b3d42), ''); if (lod) return; F.board('one', -25.4, 7.75, 5, -.28, 80); F.board('teal', 8.4, 4.18, 5.4, .27, 90); F.paving(-W, W, 0, 7, P(L.CONCRETE, 0xada596), .04, 4);
 }
 /** a tyre that lies flat, and one that leans on a wall */
