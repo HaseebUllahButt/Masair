@@ -1,11 +1,12 @@
 import '../steady.js';
-import { loadMap, mapped } from '../maps.js';
+import { loadMap, mapBytes, mapped } from '../maps.js';
 import { buildRoute } from '../route.js';
 import { Net } from './net.js';
 import { buildChunk } from './build.js';
 import { pieces } from './pieces.js';
 import { keeper } from '../kept.js';
 import { Town } from '../../town/net.js';
+import { openPack } from '../../town/packs.js';
 
 let net, route, ids, land; const kept = keeper('ground');
 let ready;
@@ -15,10 +16,11 @@ async function init() {
 }
 mapped.then(() => kept.empty(400)).then(none => { if (none) ready ??= init(); }); // a first visit: this worker prepares before the page asks for a piece
 let line = Promise.resolve();
-onmessage = ({ data: [id, keep, low] }) => { line = line.then(() => answer(id, keep, low)).catch(e => postMessage({ id, error: String(e.stack ?? e) })); };
+let more = ''; // the maps beside the town that are open: a kept piece from before does not know their streets
+onmessage = ({ data: [id, keep, low, pack] }) => { if (pack) { line = line.then(async () => { await (ready ??= init()); await openPack(pack, { town: net.town, land, load: loadMap, bytes: mapBytes }); more += '+' + pack; }).catch(e => console.error('ground map', pack, e)); return; } line = line.then(() => answer(id, keep, low)).catch(e => postMessage({ id, error: String(e.stack ?? e) })); };
 /** keep: a piece of the first place of the ride. It stays in the browser for the next start */
 async function answer(id, keep, low) {
-  let o = keep ? await kept.get(id, keep) : null; if (!o) { o = await make(id); if (keep) await kept.put(id, o, keep); }
+  let o = keep ? await kept.get(id + more, keep) : null; if (!o) { o = await make(id); if (keep) await kept.put(id + more, o, keep); }
   // The cache holds the original so a change of quality is safe.
   // Around Chandni Chowk the flyover and the shops hide most of each
   // 256 m tile. Give the visibility map smaller pieces on both roads.

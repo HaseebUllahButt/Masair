@@ -17,7 +17,7 @@ import { buildRoute } from '../core/route.js';
 import { keeper } from '../core/kept.js';
 import { Roads, ROUTE } from './roads.js';
 import { Town } from '../town/net.js';
-import { addHouses } from '../town/houses.js';
+import { addHouses, dropToo } from '../town/houses.js';
 
 let town, stops, shops, land, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
@@ -125,7 +125,7 @@ async function foresee(o, q) {
 }
 function next() { if (open || !soon.length) return; const q = soon.shift(); work(async () => { made.set(named(q), await answer(q)); }).catch(() => {}); } // lost: the page asks for it, and again
 let line = Promise.resolve(); const work = f => { open++; const p = line.then(f); line = p.catch(() => {}).then(() => { if (!--open && soon.length) bell.port2.postMessage(0); }); return p; };
-globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } if (q.low !== undefined) { low = handheld.on = q.low; return; } if (q.first) q.first = ahead(q.first); // on its way while the net of roads is made
+globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } if (q.low !== undefined) { low = handheld.on = q.low; return; } if (q.drop) { dropToo(q.drop); return; } if (q.first) q.first = ahead(q.first); // on its way while the net of roads is made
   if (q.kind === 'trees') { const shapes = allTrees(); postMessage({ key: q.key, shapes }, shapes.flat().flatMap(g => Object.values(g).filter(a => a?.buffer).map(a => a.buffer))); return; } // needs no map: done while the map is on its way
   work(async () => {
     const t = performance.now(), name = named(q); if (q.kind === 'window') { soon = []; made.clear(); } else soon = soon.filter(n => named(n) !== name);

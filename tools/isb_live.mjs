@@ -1,0 +1,26 @@
+// The way of a player from Murree Road to Islamabad, with real keys in the real game: the map opens on the way, he takes the slip road at Faizabad,
+// rides the Expressway and leaves it at Garden Avenue. Also: with the switch off nothing of it loads.
+//   BASE=http://127.0.0.1:5261 pq pic node tools/isb_live.mjs [--q=medium] [--time=golden|night] [--pics=folder] [--secs=100]
+import { mkdirSync } from 'node:fs';
+import { args, base, open } from './browser.mjs';
+const { browser, page, errors } = await open({ w: 1120, h: 630 }), files = []; page.on('request', r => { if (r.url().includes('/map/isb')) files.push(r.url().split('/map/')[1]); }); let bad = 0; const say = (ok, t) => { console.log(ok ? '  ok ' : 'FAULT', t); if (!ok) bad++; }; if (args.pics) mkdirSync(args.pics, { recursive: true });
+const start = async q => { await page.goto(base + '/index.html?' + q); await page.waitForFunction(() => window.__ready || window.__failed, null, { timeout: 200000, polling: 100 }); const f = await page.evaluate(() => window.__failed); if (f) throw Error(f); await page.waitForTimeout(400); await page.click('#ride'); await page.waitForTimeout(500); };
+try {
+  const q = `q=${args.q ?? 'medium'}&time=${args.time ?? 'golden'}&dir=north&s=${args.s ?? 8560}`;
+  if (args.off) { await start(q + '&isb=0'); await page.waitForTimeout(3000); say(!files.length, `switch off, at Faizabad: ${files.length} files of Islamabad`); }
+  await start(q + '&isb=1'); say(files.length > 0, `switch on: ${files.length} files`);
+  await page.evaluate(() => {
+    const G = __game, r = G.ride, T = G.ctx.town.net, down = {}, press = (k, on) => { if (!!down[k] === !!on) return; down[k] = on; dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k, key: k, bubbles: true })); }, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), J = T.joins.find(n => n.join.s > 8700 && n.join.s < 8800), L = window.__log = { ms: [], way: [], fell: 0, off: 0, run: true, far: 0 }; let last = performance.now(), n = 0;
+    const tick = now => {
+      const ms = now - last; last = now; if (n++ > 30) L.ms.push(ms); const c = G.traffic.crash; if (c.falling && !L.was) { L.fell++; L.hit = `${c.last?.kind} ${c.last?.type} at ${r.pos.x.toFixed(0)}, ${r.pos.z.toFixed(0)}`; } L.was = c.falling; const S = r.frame.street, name = S ? `${S.name || S.cls} ${S.edges[0][15]}` : 'Murree Road'; if (L.way.at(-1)?.[0] !== name) L.way.push([name, r.pos.x.toFixed(0) + ':' + r.pos.z.toFixed(0) + ' y ' + r.pos.y.toFixed(1)]);
+      if (S) { const h = T.height(r.pos.x, r.pos.z, S.level); if (!c.falling && h != null && !r.loose) L.off = Math.max(L.off, Math.abs(r.pos.y - h)); } if (r.loose) L.loose = (L.loose ?? 0) + ms;
+      const w = r.road.w, st = r.st; let want = S ? 15 : 10, side = S ? -w / 2 + Math.min(2.2, w / 2) : -w / 2 + 1.7, hold = 0; if (!S) { const go = G.route.toLoop('north', J.join.s) - r.s; if (go < 16) { want = 8; hold = -1; } if (go < -60) { L.way.push(['missed the slip road', '']); L.run = false; } }
+      const ch = Math.cos(r.heading), sh = Math.sin(r.heading); for (const b of G.traffic.bodies) { const dx = b.x - r.pos.x, dz = b.z - r.pos.z, a = dx * ch + dz * sh, C = Math.abs(Math.cos((b.h ?? r.heading) - r.heading)), s = Math.sqrt(1 - C * C); if (Math.abs((b.y ?? r.pos.y) - r.pos.y) < 3 && a > 0 && a < 34 && Math.abs(dz * ch - dx * sh) < b.hw * C + b.hl * s + .8) want = Math.min(want, Math.max(0, (a - b.hl * C - b.hw * s - 2.6) * .7)); }
+      if (!hold && !r.loose) { const off = (side - r.lat) * r.dir, aim = Math.max(-.2, Math.min(.2, off * .08)), e = aim - st.heading; hold = Math.abs(e) > .05 ? Math.sign(e) : 0; } press('ArrowLeft', hold < 0); press('ArrowRight', hold > 0); press('ArrowUp', r.v < want); press('ArrowDown', r.v > want + (want < 5 ? .8 : 2.5) && r.v > .6); if (L.run) requestAnimationFrame(tick); else for (const k in down) press(k, false);
+    }; requestAnimationFrame(tick);
+  });
+  for (let t = 0; t < +(args.secs ?? 100); t += 5) { await page.waitForTimeout(5000); if (args.pics && t % 15 === 10) await page.screenshot({ path: `${args.pics}/ride_${String(t).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 85 }); if (!await page.evaluate(() => __log.run)) break; }
+  const o = await page.evaluate(() => { const L = __log, m = L.ms.slice().sort((a, b) => a - b), at = f => +m[m.length * f | 0].toFixed(0), S = __game.ride.frame.street; L.run = false; return { way: L.way, fell: L.fell, hit: L.hit, off: L.off, loose: L.loose, med: at(.5), p99: at(.99), over50: m.filter(x => x > 50).length, n: m.length, cars: __game.traffic.locals.cars.length, in: !!S?.pack, touch: __game.traffic.crash.count?.touch }; });
+  say(o.in && !o.fell, `${o.way.map(w => w.join(' at ')).join(' > ')}${o.hit ? ' FELL: ' + o.hit : ''}`); say(o.off < .25, `at most ${(o.off * 100).toFixed(0)} cm off the surface, loose ${((o.loose ?? 0) / 1000).toFixed(1)} s, touches ${o.touch}, ${o.cars} vehicles, frames ${o.n}: median ${o.med}, 99 percent ${o.p99} ms, over 50 ms ${o.over50}, ${files.length} files`);
+  if (errors.length) { say(false, 'page errors ' + [...new Set(errors)].slice(0, 5).join(' | ')); }
+} finally { await browser.close(); } console.log(bad ? 'FAULTS ' + bad : 'no faults'); process.exitCode = bad ? 1 : 0;
