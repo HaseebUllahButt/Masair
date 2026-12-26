@@ -28,6 +28,7 @@ export class Streets {
   hand(dt, input, p) {
     const r = this.ride, st = r.st, h = input.steer, sd = Math.abs(h) > .4 ? Math.sign(h) : 0; let k = 1, slow = 0; this.on_ = 0; if ((this.look -= dt) <= 0 || sd !== this.side) { this.look = .05; if (sd !== this.side) this.calm = 0; this.side = sd; this.to = sd && !this.calm && !r.wheelUp ? this.mouth(sd, p) : null; }
     const t = this.to; if (t && st.v < 13) { const way = t.d - st.v * (.05 - this.look); if (way < t.from) this.on_ = 1; else if (way < t.from + (t.room < 2.4 && t.turn > .5 ? 3 + st.v * 1.2 : 1.5 + st.v * .7) && t.room < (t.turn > .5 ? 4.4 : 3.2)) k = .15; // beside the kerb the key can only mean that street
+      if (!this.on_ && t.turn > .25 && way < t.from + 4 + st.v * 3.2) { const left = t.room - Math.max(0, st.latVel * sd * r.dir) * .5; if (left < 1.5 || st.heading * sd > .22) k = 0; else if (left < 2.1) k = .15; } // an early key: the bike moves over gently and keeps clear of the kerb, so that it has room to turn in
       const pace = clamp(Math.sqrt(FEEL.push * .62 * t.R), 4.6, 9); if (t.turn > .5 && (t.w < 5.8 || t.turn > 1.8) && st.v > pace && way < t.from + (st.v * st.v - pace * pace) / 9 + 1.5) { slow = clamp((st.v - pace) * .5, .25, .8); if (way > t.from) k = .15; } } // the hand waits for a narrow mouth, and the bike is slow enough there
     if (this.calm > 0) { this.calm -= dt; k = .15; } this.leave = follow(this.leave, this.on_, this.on_ ? 9 : 5, dt); if (this.leave < .01) this.leave = 0; return k < 1 || slow ? { ...input, steer: h * k, brake: Math.max(input.brake, slow), throttle: slow ? 0 : input.throttle } : input;
   }
@@ -35,7 +36,7 @@ export class Streets {
   shape() { const t = this.to; if (!t || !this.on_) return; const st = this.ride.st, R = clamp(t.R, 2.4, 8); st.circle = R; st.pace = clamp(Math.sqrt(FEEL.push * .62 * R), 4.6, 9); st.pivot = 0; this.ride.out = 0; }
   /** the nearest street that leaves on side sd within reach: { S, d: metres to its middle line, R: the radius that fits } */
   mouth(sd, p) {
-    const r = this.ride, T = this.town, { x, z } = r.pos; if (!T.near(x, z).length) return null; const d = r.dir, own = r.frame.street, hw = p.w / 2, lat = r.loose ? r.latNow : r.lat, side = sd * d, far = 7 + r.st.v * 1.7, o = this.q; let best = null;
+    const r = this.ride, T = this.town, { x, z } = r.pos; if (!T.near(x, z).length) return null; const d = r.dir, own = r.frame.street, hw = p.w / 2, lat = r.loose ? r.latNow : r.lat, side = sd * d, far = 9 + r.st.v * 3.3, o = this.q; let best = null;
     for (let l = -2; l <= far; l += 1) {
       r.here(o, d * l); const out = (hw + 1.4) * side, u = o.x + o.rx * out, v = o.z + o.rz * out; for (const q of T.near(u, v)) { if (q.S === own || q.e > -.25 || cross(o.a, T.dir(q)) < .2 || Math.abs(q.y - r.pos.y) > HIGH) continue;
         const a = T.dir(q), P = q.S.path, at = P.at(q.s, (this.a ??= {})), k = -(o.dx * -at.dz + o.dz * at.dx) * d, off = ((x - at.x) * -at.dz + (z - at.z) * at.dx), way = Math.abs(k) > .15 ? off / k : 99; // metres along the present road to the middle line of the street
