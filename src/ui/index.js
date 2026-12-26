@@ -90,7 +90,7 @@ export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, change
     start(name = 'Ride') { label = name; root.classList.add('still'); this.ready(); menu.enter('start');
       const load = window.rideLoad;
       load?.firstPicture?.();
-      if (load?.ready?.() && load.pressed) { go(); const c = $('start').classList; c.toggle('quick', c.contains('off')); } // pressed long ago: the words of this screen are not painted just to fade away
+      if (load?.ready?.() && load.pressed) { go(); const c = $('start').classList; c.toggle('quick', c.contains('off')); setTimeout(() => c.remove('pressed'), 500); } // pressed long ago: the words of this screen are not painted just to fade away
     },
     ready() { busy = false; menu.paint(); $('start').classList.add('ready'); $('ride').textContent = label; $('ride').disabled = false; if (menu.open === 'start' && !menu.page) $('ride').focus({ preventScroll: true }); },
     /** tests ride without a screen */

@@ -145,18 +145,21 @@ export function buildChunk(id, net, near, route) {
   const slip=r=>!r.route && !mouths[r.id] && /^(primary|trunk)_link$/.test(r.cls);
 
   // ---------- the two ridable carriageways ----------
-  for (const rib of [...net.route, ...net.ways]) {
+  // Busy loops are functions of their own: inside this long function the browser would prepare all that follows again for each of them, 0.6 s at the start
+  const firstHere = (P, n, i) => { while (i <= n && !inside(P.point(P.x, i * 2), P.point(P.z, i * 2))) i++; return i; }; // the road is 17 km long, and most of it is not here
+  const alongRib = rib => {
     const P = rib.P, other = rib.way ? null : rib.route === 1 ? net.route[1] : net.route[0], n = Math.floor(P.length / 2);
     let prev = null;
     for (let i = 0; i <= n; i++) {
-      const s = i * 2; if (!prev && !inside(P.point(P.x, s), P.point(P.z, s))) continue; // the road is 17 km long, and most of it is not here
+      if (!prev && (i = firstHere(P, n, i)) > n) break; const s = i * 2;
       const p = P.at(s); if (!inside(p.x, p.z)) { // keep one sample past the border so neighbours meet
         if (prev && prev.in) { const e = section(P, rib, other, s, p); link(prev, e); prev = null; } else prev = null; continue;
       }
       hasRoute = true; const e = section(P, rib, other, s, p); e.in = true;
       if (!prev && s > 0) prev = null; if (prev) link(prev, e); prev = e;
     }
-  }
+  };
+  for (const rib of [...net.route, ...net.ways]) alongRib(rib);
 
   function section(P, rib, other, s, p) {
     // Include the terminal cross sections even after coordinates are rounded.
@@ -655,14 +658,15 @@ export function buildChunk(id, net, near, route) {
   const r0 = e => e.r;
   // ---------- side roads ----------
   let order = 0;
-  for (const r of net.ribs) {
-    if (r.route) continue; const p = r.pts; let prev = null; order = (order + 1) % 5;
+  const alongStreet = r => {
+    if (r.route) return; const p = r.pts; let prev = null; order = (order + 1) % 5;
     const lift = 0.055 - 0.004 * order - (r.cls === 'uturn' ? 0.03 : 0);
     for (let i = 0; i < p.length; i++) {
       const c = p[i]; if (!inside(c[0], c[2])) { if (prev && prev.in && !(prev.town && onTown(r, c))) { slab(prev, sect(r, i, lift)); } prev = null; continue; }
       const e = sect(r, i, lift); e.in = true; e.town = onTown(r, c); if (prev && !(e.town && prev.town)) slab(prev, e); prev = e;
     }
-  }
+  };
+  for (const r of net.ribs) alongStreet(r);
   /** the town has its own asphalt here (src/town/ground.js) */
   function onTown(r, c) { return !!net.town && r.cls !== 'uturn' && net.town.line(c[0], c[2]) < 1.2; }
   function sect(r, i, lift) {
@@ -965,7 +969,7 @@ export function buildChunk(id, net, near, route) {
     }
     return y
   }
-  for (let j = -1; j <= N + 1; j++) for (let i = -1; i <= N + 1; i++) {
+  const lowRow = j => { for (let i = -1; i <= N + 1; i++) {
     const x=x0+i*st,z=z0+j*st,y=landHeight(x,z);
     let floor=localTurns.length?underTurn(x,z,y,st*1.45,.24):y;
     if(nearRamp){
@@ -980,10 +984,11 @@ export function buildChunk(id, net, near, route) {
       }
     }
     Y[(j+1)*(N+3)+i+1]=floor;
-  }
+  } };
+  for (let j = -1; j <= N + 1; j++) lowRow(j);
   const parks = near.flatMap(c => c.areas).filter(a => a.poly && /park|garden|grass|cemet|grave|pitch|playground|recreation|wood|forest|golf|scrub/.test(a.kind));
   const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+  const landRow = j => { for (let i = 0; i <= N; i++) {
     const x = x0 + i * st, z = z0 + j * st, g = (a, b) => Y[(b + 1) * (N + 3) + a + 1], y = g(i, j);
     let nx = g(i - 1, j) - g(i + 1, j), nz = g(i, j - 1) - g(i, j + 1); const steep = Math.hypot(nx, nz) > st; if (steep) { nx = nz = 0; } const l = Math.hypot(nx, 2 * st, nz);
     const q = net.near(x, z), d = Math.min(q ? q.e : 40, net.town?.outside(x, z) ?? 99) /* no grass beside a street: trodden, dusty ground */, built = blocks.sky(x, y + 0.3, z), park = z < -7535 || parks.some(a => inPoly(x, z, a.poly)), wild = smooth(0.62, 0.92, built) * smooth(10, 26, d);
@@ -1005,7 +1010,8 @@ export function buildChunk(id, net, near, route) {
       if(f>0){ colour=colour.map((c,k)=>c+(COL.worn[k]-c)*f); mix+=(.95-mix)*f; }
     }
     idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, colour, sk, LAY.dirt, dark || !park && wild<=.3 ? LAY.concrete : LAY.grass, mix, 0);
-  }
+  } };
+  for (let j = 0; j <= N; j++) landRow(j);
   // The open lanes at Rawal Chowk are cut out of the land exactly, triangle by triangle.
   const trench=rawal.touches(x0,z0,S);
   if(trench)rawal.walls({hard,T,inside,sky,lamps:slots.lamp});
@@ -1032,7 +1038,7 @@ export function buildChunk(id, net, near, route) {
     const col=hard.c,lay=hard.l,k=like*4
     return hard.v(x,landHeight(x,z),z,0,1,0,x,z,[col[k]/255,col[k+1]/255,col[k+2]/255],col[k+3]/255,lay[k],lay[k+1],lay[k+2]/255)
   }
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const coverRow=j=>{ for(let i=0;i<N;i++){
     const a=idx[j*(N+1)+i],b=a+1,c=a+N+1,d=c+1
     if(st===2 || i && j && i<N-1 && j<N-1){
       ground(a,c,b); ground(b,c,d); continue
@@ -1047,7 +1053,8 @@ export function buildChunk(id, net, near, route) {
       ground(mid,u,v)
     }
     join(a,c,i===0);join(c,d,j===N-1);join(d,b,i===N-1);join(b,a,j===0)
-  }
+  } }
+  for(let j=0;j<N;j++)coverRow(j)
   // last check: nothing solid may stay in the free space above a carriageway
   const dropped = hasRoute ? clear(hard) + clear(road) : 0;
   function clear(m) {

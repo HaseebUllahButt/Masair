@@ -1,16 +1,18 @@
 // Starts the worker that builds the vehicles. first: the kinds that every street needs, for the start. All others come after go(), when
 // the street is ready and the processor is free: each kind alone, and grids (what a body can hit) of the first kinds.
-// One worker does it all: the second kind costs a third of the first, since the browser knows the code by then.
+// One worker does it all, core/shapes-worker.js: the second kind costs a third of the first, since the browser knows the code by then.
 // first answers a list for traffic.js, or null: then traffic.js builds what is missing itself.
-import { startWorker } from '../core/start-worker.js';
+import { shapeMaker } from '../core/shapes.js';
 
 export function buildVehicles(progress = () => {}) {
-  let tell, hear, end, wanted, failed = false; const came = [], here = new Set(), w = startWorker(() => new Worker(new URL('./fleet-worker.js', import.meta.url), { type: 'module' }));
+  let tell, hear, end, wanted, failed = false; const came = [], here = new Set(), w = shapeMaker('fleet');
   const ready = new Promise(ok => { end = ok; }), told = () => { if (failed || wanted?.every(id => here.has(id))) end(); }, pass = what => { if (hear) hear(what); else came.push(what); };
   const out = {
     first: new Promise(ok => { tell = ok; }),
     /** ids: kinds that stand at the start already. Answers when these are here */
     go(ids = [], quick) { if (!wanted) { wanted = ids; if (!failed) w.postMessage({ go: ids, quick }); told(); } return ready; },
+    /** the ride can begin: what nobody waited for may be made now */
+    rest() { if (!failed) w.postMessage({ rest: true }); },
     /** f gets { rest: [one kind] } and { grids } as they come, or null: no more will come */
     each(f) { hear = f; for (const what of came.splice(0)) f(what); },
     /** all in one list, for a test */
