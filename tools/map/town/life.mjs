@@ -21,6 +21,6 @@ if (!process.argv.includes('--dry')) { mkdirSync(dir, { recursive: true }); for 
 for (const [n, d] of files) { const s = JSON.stringify(d); bytes += s.length; if (s.length > most[0]) most = [s.length, n]; if (!process.argv.includes('--dry')) writeFileSync(new URL(n + '.json', dir), s); }
 console.log(JSON.stringify(P.count), 'cells', out.size, 'KB', bytes >> 10, 'largest', most[0] >> 10, most[1], 'dropped', P.drop.length, P.far.length, Math.round(performance.now() - t), 'ms');
 console.log('squares', squares.length, 'blocks seen from one', (squares.reduce((n, s) => n + (s.indexOf('|') >> 1), 0) / squares.length).toFixed(1), 'ground', (squares.reduce((n, s) => n + s.length - s.indexOf('|') - 1, 0) / squares.length).toFixed(1), 'bridges', high.size, 'KB', JSON.stringify(sees).length >> 10, 'after', Math.round(t2), 'ms');
-process.exit(0);
 if (!process.argv.includes('--dry')) keep(P, before); // for check_life.mjs
 console.log('plan', Math.round(t1 / 1e3), 's, look round', Math.round((t2 - t1) / 1e3), 's, all', Math.round((performance.now() - t) / 1e3), 's');
+process.exit(0);
