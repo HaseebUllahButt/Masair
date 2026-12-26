@@ -71,6 +71,7 @@ def check():
     levels = {i:l for i,l,_ in index['structures']}
     rows,lanes = defaultdict(dict),defaultdict(list)
     plots,areas,errors,ids = [],[],[],[]
+    uses = {}
     power = json.loads((source.ROOT/'isb/power.json').read_bytes())['elements']
     poles = {e['id']:(e['tags']['power'],town.cm(town.xy(e['lon'],e['lat'])))
              for e in power if e['type']=='node'}
@@ -103,6 +104,8 @@ def check():
                 errors.append(('invalid plot',name))
             if len(row)==12:
                 kind,key,reason = row[9:]
+                if key:
+                    uses[key] = (row[6],kind)
                 if kind not in PLOTS or bool(key)!=(row[7]=='osm') or reason not in ('tag','photo','document','estimate'):
                     errors.append(('plot fields',name,row[9:]))
                 if reason=='photo' and PHOTO.get(key)!=row[5]:
@@ -137,6 +140,10 @@ def check():
     assert len(platform)==5 and not any(e[-1]==1596765690 for e in edges)
     land = STRtree(plots+areas)
     sites = dict(index['reservedSites'])
+    assert sites.get(838190456)=='mausoleum' and 838190456 not in ids
+    expected = {1430855442:('government','government'),1094064531:('office','glass'),
+                1596772827:('dentist','villa')}
+    assert {k:actual for k,actual in uses.items() if k in expected}==expected
     for w in raw_data['bld']:
         if w['id'] in sites:
             assert sites[w['id']]==special(w)

@@ -126,6 +126,8 @@ def special(e):
         return 'metro'
     if k in LANDMARKS:
         return 'landmark'
+    if k==838190456:
+        return 'mausoleum'
     if k==460568003:
         return 'dhaba'
     if k==1596772776 or t.get('amenity')=='fuel':
@@ -159,9 +161,12 @@ def style(key,t,p,zone):
     count = int(floors) if floors.isdigit() and int(floors)>0 else DOCUMENT.get(key,PHOTO.get(key))
     provenance = 'tag' if floors.isdigit() and int(floors)>0 else 'document' if key in DOCUMENT else 'photo' if key in PHOTO else 'estimate'
     x,z = p.centroid.coords[0]
-    if key in (158530805,23511383,23511360,23554912):
+    if key in (158530805,23511383,23511360,23554912,1094064531):
         use,model,estimate = ('government' if key==23511360 else 'office'),'glass',10
-    elif key==154535081 or t.get('amenity')=='library':
+    elif key==1596772827:
+        # The map gives the practice use, but no distinct clinic building type.
+        use,model,estimate = 'dentist','villa',3
+    elif key in (154535081,1430855442) or t.get('amenity')=='library':
         use,model,estimate = t.get('amenity','government'),'government',3
     elif t.get('amenity')=='marketplace':
         use,model,estimate = 'marketplace','office',3

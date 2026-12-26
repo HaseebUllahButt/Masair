@@ -77,13 +77,13 @@ Keep © OpenStreetMap contributors and the [Open Database License](https://www.o
 
 ## Saved checks
 
-The town check found zero faults in 330 cells, 510 street sections, 386 nodes, two joins and 3,110 plots.
+The town check found zero faults in 330 cells, 510 street sections, 386 nodes, two joins and 3,109 plots.
 The largest cell used 15,284 bytes after compression. The steepest grade was 6.6 percent.
 The separate Islamabad check found zero faults. It checked the 48 crossings on separate levels, with at least 7 m between centre lines.
 It also checked the 10 wire spans and six supports against their map records.
-OpenStreetMap supplied 1,165 plots. Microsoft roof outlines supplied 1,945. The 1,763 pieces of open ground include 405 tree rows and 344 park sections.
-The map has 2,375 house plots, 368 flats plots, 276 offices, 84 public buildings and seven glass building plots.
-Four plots have floor counts from map tags, two from photos and one from a building document. The other 3,103 counts are estimates.
+OpenStreetMap supplied 1,164 plots. Microsoft roof outlines supplied 1,945. The 1,763 pieces of open ground include 405 tree rows and 344 park sections.
+The map has 2,374 house models, 367 flats models, 276 offices, 85 public buildings and seven glass building plots.
+Four plots have floor counts from map tags, two from photos and one from a building document. The other 3,102 counts are estimates.
 
 The Jinnah Avenue check accounted for 246 building outlines within 150 m.
 Of these, 184 have their own plots and 35 overlap existing mapped plots by at least half their area.
@@ -121,7 +121,10 @@ Each plot adds the model kind, OpenStreetMap building number (zero for Microsoft
 Choose `villa`, `flats`, `office`, `glass` or `government` for the model. Keep the separate land use field.
 The floor source is `tag`, `photo`, `document` or `estimate`.
 The index lists each `reservedSites` entry as a way number and use. Keep those sites clear for their own models.
-These include places of worship, the dhaba, stations, petrol pumps and landmarks.
+These include places of worship, the dhaba, stations, petrol pumps, landmarks and the mausoleum near Faisal Mosque (838190456).
+
+The CDA Facilitation Centre (1430855442) uses a government building. State Life Tower (1094064531) uses an 18-storey glass office building.
+The source identifies a dental practice at 1596772827. The house shape and three floors are estimates.
 
 * The [I-8 EOBI Plaza picture](https://www.zameen.com/Property/i_8_i_8_markaz_eobi_plaza_i8_markaz_islamabad-25990990-3445-4.html) shows a ground floor and three upper bands. Its map number is 558462746.
   [This I-8/2 house](https://www.zameen.com/Property/i_8_i_8_2_i_8_2__tarple_story_house_for_rent_near_shifa_hospital_near_school_near_park-27567806-3442-4.html) shows an upper balcony and gate.
