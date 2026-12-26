@@ -96,9 +96,9 @@ async function far(id) {
   if (!parts) await layout(); const d = blocks.has(id) ? { buildings: blocks.get(id) } : await chunk(id); if (!d) return { g: null }; const [i, j] = id.split('_').map(Number), x0 = i * chunkSize, z0 = j * chunkSize, mesh = new Mesh(16384), c = env(z0 + chunkSize / 2);
   for (const b of d.buildings) if (b.dist >= 75 && !b.gone) farBuilding(mesh, b, low ? { ...c, front: true } : c); const more = (parts ?? world).behind?.[id]; if (more?.length) drawFar(mesh, more, { ...c, net, low }); return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids] };
 }
-/** the wires of the whole road, in pieces of about 500 m */
+/** the wires of the whole road, in pieces of about 500 m. A phone gets pieces of 128 m, so that it can leave out the far ones */
 const wires = async () => ({ list: hang((await layout()).cells) });
-function hang(cells) { const by = new Map(); for (const [id, c] of cells) { if (!c.wires.length) continue; const k = Math.floor(+id.split('_')[1] / 8); if (!by.has(k)) by.set(k, new Mesh(8192)); cables(by.get(k), c); } return [...by].map(([k, m]) => ({ g: m.done(0, 0, k * 512), at: [0, 0, k * 512] })); }
+function hang(cells) { const by = new Map(), Z = low ? 2 : 8; for (const [id, c] of cells) { if (!c.wires.length) continue; const k = Math.floor(+id.split('_')[1] / Z) * (low ? 1e3 : 1) + (low ? Math.floor(+id.split('_')[0] / 4) : 0); if (!by.has(k)) by.set(k, new Mesh(8192)); cables(by.get(k), c); } return [...by].map(([k, m]) => { const z = (low ? Math.round(k / 1e3) : k) * Z * CELL; return { g: m.done(0, 0, z), at: [0, 0, z] }; }); }
 async function plan() { const t = performance.now(), w = await layout(); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, strips: (await planner()).STRIPS, landmarks: w.landmarks, spots: w.spots, took: performance.now() - t }; }
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
 export const planWindow = window_, world_ = () => parts.cells, whole = () => layout(true), /* with the town houses, as the game shows it */ inspect = async () => ({ ...(await layout(false)), strips, net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, SPECIES });
