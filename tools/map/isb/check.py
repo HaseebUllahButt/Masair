@@ -2,13 +2,15 @@
 from collections import Counter, defaultdict
 import json
 import math
+from itertools import combinations
 
 from shapely import LineString, Polygon, STRtree, Point
 import shapely as sh
 
 import source
 from make import OUT, town, direction, reserves
-from grade import layer
+from grade import layer, EXTENSIONS
+from fill import PLOTS, PHOTO, DOCUMENT, STATIONS, METRO_CUT, special
 
 
 def load(name):
@@ -30,13 +32,106 @@ def reachable(start,graph):
     return seen
 
 
+def blue_area(data,lines,plots,ids,errors):
+    # Some newer outlines cover older blocks, platforms or parking.
+    # Require a plot, an existing building or a mapped reason for every gap.
+    roads = STRtree(lines)
+    mapped = STRtree([p for p,k in zip(plots,ids) if k])
+    details = json.loads((source.ROOT/'isb/green.json').read_bytes())['elements']
+    excluded = [Polygon(town.geom(w)).buffer(0) for w in data['bld'] if special(w)]
+    for w in data['poi']+details:
+        tags = w['tags']
+        if tags.get('public_transport')!='platform' and tags.get('amenity')!='parking':
+            continue
+        if w['type']=='way' and w['geometry'][0]==w['geometry'][-1]:
+            excluded.append(Polygon(town.geom(w)).buffer(0))
+    reserved = STRtree(excluded)
+    present = set(ids)
+    counts = Counter()
+    for w in data['bld']:
+        p = Polygon(town.geom(w)).buffer(0)
+        if not len(roads.query(p,predicate='dwithin',distance=150)):
+            continue
+        if w['id'] in present:
+            counts['direct'] += 1
+        elif special(w) or w['tags']['building']=='construction':
+            counts['special or unfinished'] += 1
+        elif sum(p.intersection(mapped.geometries[j]).area for j in mapped.query(p))>=.5*p.area:
+            counts['shared outline'] += 1
+        elif p.intersection(sh.union_all(reserved.geometries[reserved.query(p)])).area>=.5*p.area:
+            counts['reserved overlap'] += 1
+        else:
+            errors.append(('missing Jinnah Avenue building',w['id']))
+    print('Jinnah Avenue outlines',dict(counts))
+
+
+def check_forks(edges,lines,levels,errors):
+    # Compare heights each metre from a common fork through its shared width.
+    arms = defaultdict(list)
+    for i,a,b,*_ in edges:
+        arms[a].append((i,lines[i]))
+        arms[b].append((i,lines[i].reverse()))
+    gaps,flyover = [],set()
+    for node,pairs in arms.items():
+        for (i,a),(j,b) in combinations(pairs,2):
+            if i==j or levels.get(i,0)!=levels.get(j,0):
+                continue
+            if sum((x-u)*(y-u) for x,u,y in zip(a.coords[1][:2],a.coords[0][:2],b.coords[1][:2]))<=0:
+                continue
+            width = (edges[i][6]+edges[j][6])/2
+            for s in range(1,math.ceil(min(a.length,b.length))+1):
+                p,q = a.interpolate(s),b.interpolate(s)
+                if min(p.distance(b),q.distance(a))>width:
+                    break
+                gap = abs(p.z-q.z)
+                gaps.append(gap)
+                if edges[i][3].startswith('Jinnah Avenue') and edges[j][3].startswith('Jinnah Avenue') and 'Bridge' in edges[i][3]+edges[j][3]:
+                    flyover.add(node)
+                    if gap>.01:
+                        errors.append(('flyover fork',node,s,gap))
+                if gap>.30+1e-6:
+                    errors.append(('fork',node,i,j,s,gap))
+    assert len(flyover)==4
+    # Catch a rounded approach end reaching a different road on the same
+    # level, including cases with no shared node and no centre line crossing.
+    tree = STRtree(lines)
+    widest = max(e[6] for e in edges)
+    worst = 0
+    for i,line in enumerate(lines):
+        radius = edges[i][6]/2
+        for j in tree.query(line,predicate='dwithin',distance=radius+widest/2):
+            if j==i or levels.get(i,0)!=levels.get(j,0):
+                continue
+            other = lines[j]
+            reach = radius+edges[j][6]/2
+            if line.distance(other)>reach:
+                continue
+            for p in sh.points(sh.get_coordinates(line,include_z=True)):
+                if p.distance(other)>reach:
+                    continue
+                at = other.project(p)
+                # A straight continuation projects onto the shared end.
+                # Its normal longitudinal rise is covered by the grade test.
+                if (at==0 and edges[j][1] in edges[i][1:3] or
+                    at==other.length and edges[j][2] in edges[i][1:3]):
+                    continue
+                q = other.interpolate(at)
+                gap = abs(p.z-q.z)
+                worst = max(worst,gap)
+                if gap>.5:
+                    errors.append(('shared pavement step',i,j,p,gap))
+    print('Largest height difference across shared pavement',round(worst,3))
+    print('Fork samples',len(gaps),'max gap',round(max(gaps),3),'Jinnah forks',sorted(flyover))
+
+
 def check():
     index = load('index')
     edges = index['edges']
     assert index['active'] is False
     levels = {i:l for i,l,_ in index['structures']}
     rows,lanes = defaultdict(dict),defaultdict(list)
-    plots,areas,errors = [],[],[]
+    plots,areas,errors,ids = [],[],[],[]
+    uses = {}
     power = json.loads((source.ROOT/'isb/power.json').read_bytes())['elements']
     poles = {e['id']:(e['tags']['power'],town.cm(town.xy(e['lon'],e['lat'])))
              for e in power if e['type']=='node'}
@@ -63,8 +158,31 @@ def check():
                 if p.is_empty or not p.is_valid:
                     errors.append(('invalid',name,kind))
                 lanes[tiers.get((kind,i),0)].append(p)
-        plots.extend(polygon([p[0]]) for p in c['plots'])
-        areas.extend(polygon(a[1]) for a in c['areas'])
+        for row in c['plots']:
+            p = polygon([row[0]])
+            if not p.is_valid or p.is_empty:
+                errors.append(('invalid plot',name))
+            if len(row)==12:
+                kind,key,reason = row[9:]
+                if key:
+                    uses[key] = (row[6],kind)
+                if kind not in PLOTS or bool(key)!=(row[7]=='osm') or reason not in ('tag','photo','document','estimate'):
+                    errors.append(('plot fields',name,row[9:]))
+                if reason=='photo' and PHOTO.get(key)!=row[5]:
+                    errors.append(('photo count',key))
+                if reason=='document' and DOCUMENT.get(key)!=row[5]:
+                    errors.append(('document count',key))
+            else:
+                errors.append(('missing model',name))
+            ids.append(row[10] if len(row)==12 else 0)
+            plots.append(p)
+        for row in c['areas']:
+            p = polygon(row[1])
+            if not p.is_valid or p.is_empty:
+                errors.append(('invalid area',name))
+            if row[3] not in ('pine','paper mulberry','eucalyptus',None):
+                errors.append(('tree kind',name,row[3]))
+            areas.append(p)
     for l,parts in [*lanes.items(),('land',plots+areas+supports)]:
         tree = STRtree(parts)
         for i,p in enumerate(parts):
@@ -76,12 +194,31 @@ def check():
         for p in parts:
             if len(keep.query(p,predicate='intersects')):
                 errors.append(('blocked',p.centroid))
-    ways = {w['id']:w for w in source.data()['roads']}
+    raw_data = source.data()
+    ways = {w['id']:w for w in raw_data['roads']}
+    platform = [Polygon(town.geom(w)).buffer(2) for w in raw_data['bld'] if w['id'] in STATIONS]
+    assert len(platform)==5 and not any(e[-1]==1596765690 for e in edges)
+    land = STRtree(plots+areas)
+    sites = dict(index['reservedSites'])
+    assert sites.get(838190456)=='mausoleum' and 838190456 not in ids
+    expected = {1430855442:('government','government'),1094064531:('office','glass'),
+                1596772827:('dentist','villa')}
+    assert {k:actual for k,actual in uses.items() if k in expected}==expected
+    for w in raw_data['bld']:
+        if w['id'] in sites:
+            assert sites[w['id']]==special(w)
+            if len(land.query(Polygon(town.geom(w)).buffer(0),predicate='intersects')):
+                errors.append(('reserved site',w['id']))
+    for p in [*platform,METRO_CUT,*reserves()]:
+        if len(land.query(p,predicate='intersects')):
+            errors.append(('reserved space',p.centroid))
     lines,totals = [],Counter()
     graph,reverse = defaultdict(set),defaultdict(set)
     joins = {}
     largest = 0
-    for i,a,b,en,_,cls,w,n,one,*_,origin,k in edges:
+    assert {-e[15] for e in edges if e[15]<0}==set(EXTENSIONS)
+    for i,a,b,en,_,cls,w,n,one,*_,origin,key in edges:
+        k = abs(key)
         line = LineString([p for _,p in sorted(rows[i].items())])
         lines.append(line)
         tags = ways[k]['tags']
@@ -95,7 +232,14 @@ def check():
             errors.append(('source mismatch',i,k,gap))
         if one and raw.project(Point(line.coords[-1]))<raw.project(Point(line.coords[0])) and not raw.is_ring:
             errors.append(('backwards',k))
-        if levels.get(i,0)!=layer(k,tags):
+        expected_level = layer(k,tags)
+        if key<0:
+            deck = EXTENSIONS[k]
+            expected_level = layer(deck,ways[deck]['tags'])
+            for source_id in (deck,k):
+                if not any(e[15]==source_id and {a,b}.intersection(e[1:3]) for e in edges):
+                    errors.append(('detached extension',key))
+        if levels.get(i,0)!=expected_level:
             errors.append(('level mismatch',k))
         graph[a].add(b)
         reverse[b].add(a)
@@ -105,7 +249,9 @@ def check():
         if k in source.MOUTHS:
             joins[k] = a if k==5191348 else b
         totals[en or cls] += line.length
-    assert set(source.WAYS)=={e[15] for e in edges}
+    blue_area(raw_data,[lines[e[0]] for e in edges if 'Jinnah Avenue' in e[3]],plots,ids,errors)
+    assert set(source.WAYS)=={abs(e[15]) for e in edges}
+    check_forks(edges,lines,levels,errors)
     outward,back = reachable(joins[5191348],graph),reachable(joins[23012258],reverse)
     for k in (19910433,8891351,534752600,158494587,1393065321,288860217,386695984,386695991):
         if not all(a in outward and b in back for _,a,b,*_,key in edges if key==k):

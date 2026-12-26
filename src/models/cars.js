@@ -206,9 +206,9 @@ const heads = {
   ],
 };
 
-export function workingVan(id, low, load) { return car(id, types[id], low, load); }
+export function workingVan(id, low, load, parked) { return car(id, types[id], low, load, parked); }
 
-function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low, load) {
+function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low, load, parked) {
   const k = vehicle(low, paint), { box, rod } = k;
   const panel = (...a) => surface(k, ...a);
   const reversed = (u, v, point, color, key, normal) => surface(k, u, v, point, color, key, normal, true);
@@ -329,10 +329,11 @@ function car(id, [width, h, length, paint, r, base, waist, f, tf, b, tb], low, l
       if (low) {
         // Only the outer side of a wheel is visible inside a wheel well.
         const disc = (a, v, depth) => [s * (w - 0.002 - depth), r * (1 + v * Math.cos(a)), z + r * v * Math.sin(a)];
-        const rim = grid(load ? 8 : 12, 0, pi * 2);
+        const rim = grid(parked ? 20 : load ? 8 : 12, 0, pi * 2);
         panel(rim, 1, (a, v) => disc(a, 1, tread * v), tyre);
         panel(rim, 1, (a, v) => disc(a, v, 0), tyre);
-        panel(grid(load ? 5 : 8, 0, pi * 2), 1, (a, v) => disc(a, 0.607 * v, -0.006), silver);
+        panel(grid(parked ? 16 : load ? 5 : 8, 0, pi * 2), 1, (a, v) => disc(a, 0.607 * v, -0.006), silver);
+        if (parked) panel(grid(10, 0, pi * 2), 1, (a, v) => disc(a, 0.254 * v, -0.009), black);
       }
       const arc = (u, extra = 0) => {
         const theta = u * pi, rad = lip + extra;

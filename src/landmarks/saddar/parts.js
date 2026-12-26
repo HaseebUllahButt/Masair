@@ -73,20 +73,20 @@ export function poster(F, u0, u1, v0, v1, d, paint) { F.box(u0 - .12, u1 + .12, 
 /** one modern shop: a lit room behind glass, posts, a sign band. goods = a picture layer */
 /** the back wall of a shop in sections of different width: goods, a plain panel with a poster, a second kind of goods, a door to the store */
 const PAIR = { [L.SHOES]: L.CLOTHES, [L.CLOTHES]: L.ROLLS, [L.SWEETS]: L.GROCERY, [L.KITCHEN]: L.SWEETS, [L.PHONES]: L.GOLD, [L.BOOKS]: L.GROCERY, [L.GROCERY]: L.KITCHEN, [L.TOOLS]: L.SHEET };
-function sections(F, u0, u1, hh, d, goods, light, kind, lod) {
-  const g = night(light * .48, kind), low = night(light * .22, kind), W = u1 - u0, n = Math.max(2, Math.round(W / 2.3)), seed = Math.abs(Math.round(u0 * 7.3)), r = i => { const s = Math.sin(i * 91.7 + seed * 12.9) * 43758.5; return s - Math.floor(s); }, ws = Array.from({ length: n }, (_, i) => .75 + r(i) * .7), all = ws.reduce((a, b) => a + b), wall = mat(L.PLASTER, [0xd9cdb8, 0xb9c4c6, 0xcdb7a4][seed % 3], low), wood = mat(L.WOOD, 0x7d5a3c); let u = u0;
-  ws.forEach((w, i) => { const z = u + w / all * W, k = (i + seed) % 4, m = (u + z) / 2, half = Math.min(.62, (z - u) / 2 - .22);
+function sections(F, u0, u1, hh, d, goods, light, kind, lod, skin = 0xffffff) {
+  const bright = night(light * .48, kind), dim = night(light * .17, kind), low = night(light * .22, kind), W = u1 - u0, n = Math.max(2, Math.round(W / 2.3)), seed = Math.abs(Math.round(u0 * 7.3)), r = i => { const s = Math.sin(i * 91.7 + seed * 12.9) * 43758.5; return s - Math.floor(s); }, ws = Array.from({ length: n }, (_, i) => .75 + r(i) * .7), all = ws.reduce((a, b) => a + b), wall = mat(L.PLASTER, [0xd9cdb8, 0xb9c4c6, 0xcdb7a4][seed % 3], low), wood = mat(L.WOOD, 0x7d5a3c); let u = u0;
+  ws.forEach((w, i) => { const z = u + w / all * W, k = (i + seed) % 4, m = (u + z) / 2, half = Math.min(.62, (z - u) / 2 - .22), g = r(i + 7) < .45 ? dim : bright; // some bays stand in the shade between two lamps
     if (k === 1) { F.wall(u, z, 0, hh, d, wall); F.plain(() => { F.wall(m - half, m + half, hh - 1.95, hh - .5, d + .03, mat(L.POSTERS, 0xffffff, low)); if (!lod) F.box(u + .1, z - .1, 0, .9, d, d + .45, wood, 'bu'); }); }
-    else if (k === 3 && !lod) { F.wall(u, z, 0, hh, d, mat(PAIR[goods] ?? goods, 0xffffff, g)); F.box(u + .05, z - .05, hh - .62, hh - .3, d, d + .16, mat(L.PANEL, [0x8a2f34, 0x2f5d7a, 0x5c6b3a][(seed + i) % 3], low), 'b'); }
-    else { F.wall(u, z, k ? .75 : 0, hh, d, mat(k === 3 ? PAIR[goods] ?? goods : goods, k ? 0xe9e2d6 : 0xffffff, g)); if (k) F.wall(u, z, 0, .75, d, wood); }
+    else if (k === 3 && !lod) { F.wall(u, z, 0, hh, d, mat(PAIR[goods] ?? goods, skin, g)); F.box(u + .05, z - .05, hh - .62, hh - .3, d, d + .16, mat(L.PANEL, [0x8a2f34, 0x2f5d7a, 0x5c6b3a][(seed + i) % 3], low), 'b'); }
+    else { F.wall(u, z, k ? .75 : 0, hh, d, mat(k === 3 ? PAIR[goods] ?? goods : goods, k && skin === 0xffffff ? 0xe9e2d6 : skin, g)); if (k) F.wall(u, z, 0, .75, d, wood); }
     if (!lod && i) F.box(u - .05, u + .05, 0, hh, d, d + .28, mat(L.PANEL, 0xe2ddd2), 'bu'); u = z; });
 }
-export function shop(F, u0, u1, h, { goods = L.CLOTHES, key, band = C.dark, post = C.dark, light = 1, kind = 1, lod = 0, signH = .95, d = 0 } = {}) {
+export function shop(F, u0, u1, h, { goods = L.CLOTHES, key, band = C.dark, post = C.dark, light = 1, kind = 1, lod = 0, signH = .95, d = 0, skin } = {}) {
   const b = d - 1.6, hh = h - signH - .15;
-  if (lod) { sections(F, u0, u1, hh, d, goods, light, kind, lod); F.wall(u0, u1, hh, h, d + .02, mat(L.PANEL, band)); return; }
-  sections(F, u0, u1, hh, b, goods, light, kind, 0); { const c = u0 + (u1 - u0) * .6, q = Math.min(1.7, (u1 - u0) * .32); F.box(c, c + q, .06, .98, b + .55, b + 1, mat(L.PANEL, 0xd2cabb), 'bu', 1, .8); F.box(c - .05, c + q + .05, .98, 1.04, b + .5, b + 1.05, mat(L.WOOD, 0x6e4c33), 'bu'); }
+  if (lod) { sections(F, u0, u1, hh, d, goods, light, kind, lod, skin); F.wall(u0, u1, hh, h, d + .02, mat(L.PANEL, band)); return; }
+  sections(F, u0, u1, hh, b, goods, light, kind, 0, skin); { const c = u0 + (u1 - u0) * .6, q = Math.min(1.7, (u1 - u0) * .32); F.box(c, c + q, .06, .98, b + .55, b + 1, mat(L.PANEL, 0xd2cabb), 'bu', 1, .8); F.box(c - .05, c + q + .05, .98, 1.04, b + .5, b + 1.05, mat(L.WOOD, 0x6e4c33), 'bu'); }
   F.box(u0, u1, 0, .06, b, d + .05, mat(L.TILE, 0xd8d2c6), 'ub'); F.box(u0, u1, hh, h, b, d, mat(L.PANEL, band), 'b');
-  F.plain(() => { F.box(u0 + .1, u1 - .1, hh - .04, hh - .005, b + .3, d - .3, mat(L.METAL, 0xfff4e0, night(1, kind)), 'tflrb'); });
+  F.plain(() => { const k = Math.max(1, Math.round((u1 - u0) / 3)), w = (u1 - u0) / k; for (let i = 0; i < k; i++) { const c = u0 + (i + .5) * w; F.box(c - .75, c + .75, hh - .04, hh - .005, b + .5, b + .8, mat(L.METAL, 0xfff4e0, night(1, kind)), 'tflrb'); } });
   for (const u of [u0, u1 - .16]) F.box(u, u + .16, 0, hh, b, d, mat(L.PANEL, post), 'b');
   const n = Math.max(1, Math.round((u1 - u0) / 1.7)); F.fine(() => { for (let i = 1; i < n; i++) { const u = u0 + (u1 - u0) * i / n; F.box(u - .025, u + .025, .06, hh, d - .08, d - .02, mat(L.METAL, C.steel), 'tu'); } F.box(u0, u1, 2.25, 2.3, d - .08, d - .02, mat(L.METAL, C.steel), ''); });
   if (key) { const w = Math.min(u1 - u0 - .3, signH * 4 - .2), s = w / 4; F.board(key, (u0 + u1) / 2 - w / 2, hh + (h - hh - s) / 2, w, d, 110); }
@@ -98,12 +98,12 @@ export const row = (u0, u1, d, kinds = [0, 1], size = 1, step = 7.9) => { const 
 
 /** the inside of a phone shop: boxed phones with space between them, two big posters, hanging covers, a glass counter. d = the back wall */
 export function phones(F, u0, u1, d, lod) {
-  const S = [0x4fb3e8, 0xf0a23c, 0x57c48f, 0xe8648c, 0xf4f6f8], BODY = mat(L.METAL, 0x17191d), lit = c => mat(L.METAL, c, night(.9, 4)), one = (u, v, w, h, c) => { F.wall(u, u + w, v, v + h, d + .03, BODY); F.wall(u + w * .07, u + w * .93, v + h * .05, v + h * .95, d + .04, lit(c)); F.wall(u + w * .42, u + w * .58, v + h * .9, v + h * .93, d + .05, BODY); };
+  const S = [0x4fb3e8, 0xf0a23c, 0x57c48f, 0xe8648c, 0xf4f6f8], BODY = mat(L.METAL, 0x17191d), lit = c => mat(L.METAL, c, night(.5, 4)), one = (u, v, w, h, c) => { F.wall(u, u + w, v, v + h, d + .03, BODY); F.wall(u + w * .07, u + w * .93, v + h * .05, v + h * .95, d + .04, lit(c)); F.wall(u + w * .42, u + w * .58, v + h * .9, v + h * .93, d + .05, BODY); };
   const w = u1 - u0; F.plain(() => {
     for (const [k, c] of [[.2, 0], [.8, 3]]) one(u0 + w * k - .5, .95, 1, 2.05, S[c]); if (lod) return;
     for (const v of [1.15, 1.95, 2.72]) { F.box(u0 + w * .29, u0 + w * .71, v - .05, v, d, d + .3, mat(L.METAL, 0xc9ced2), 'b'); for (let i = 0; i < 6; i++) { const u = u0 + w * (.3 + i * .068), c = S[(i * 3 + Math.round(v * 5)) % 5]; F.box(u, u + .34, v, v + .5, d + .02, d + .2, mat(L.METAL, i & 1 ? 0xffffff : 0xe3e7ea), 'b'); F.wall(u + .09, u + .25, v + .08, v + .42, d + .21, BODY); F.wall(u + .105, u + .235, v + .1, v + .4, d + .22, lit(c)); } }
     for (const a of [.03, .9]) for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) { const u = u0 + w * a + i * .27, v = 1.05 + j * .4; F.wall(u, u + .19, v, v + .32, d + .03, mat(L.METAL, S[(i + j * 2) % 5])); F.wall(u + .05, u + .14, v + .05, v + .2, d + .04, BODY); }
-    F.box(u0 + w * .1, u0 + w * .9, 0, .82, d + .62, d + 1.12, mat(L.PANEL, 0xdfe4e8), 'ub'); F.box(u0 + w * .1, u0 + w * .9, .82, .98, d + .62, d + 1.12, mat(L.METAL, 0xf2f7fa, night(.6, 4)), 'b');
+    F.box(u0 + w * .1, u0 + w * .9, 0, .82, d + .62, d + 1.12, mat(L.PANEL, 0xdfe4e8), 'ub'); F.box(u0 + w * .1, u0 + w * .9, .82, .98, d + .62, d + 1.12, mat(L.METAL, 0xf2f7fa, night(.3, 4)), 'b');
     for (let i = 0; i < 14; i++) { const u = u0 + w * .12 + i * w * .055; F.face([[u, .99, d + 1.02], [u + .16, .99, d + 1.02], [u + .16, .99, d + .72], [u, .99, d + .72]], i % 3 ? BODY : lit(S[i % 5])); }
   });
 }

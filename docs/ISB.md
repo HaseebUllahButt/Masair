@@ -7,7 +7,7 @@ Use the [town file format](TOWN.md) and its 200 m cells.
 
 ## Distances
 
-The 276 source ways cover 81.45 km of centre lines. Rows with both directions count each side of a divided road separately.
+The 275 source ways cover 81.36 km of centre lines. Rows with both directions count each side of a divided road separately.
 
 | Section | Length | What the map covers |
 | --- | ---: | --- |
@@ -40,6 +40,13 @@ These deck heights are estimates. Each pair leaves 7 m between driving surfaces,
 
 * The index adds `structures` rows with the edge number, level and type. Types are `bridge`, `underpass` and `approach`.
   The map marks the 7th Avenue bore from the road names, bridge ends and through lines.
+* At Garden Avenue, Faisal Avenue and 7th Avenue, nine approaches keep the bridge or tunnel level for about 20 m.
+  This keeps the rounded road ends clear of crossing traffic. The boundary positions are estimates.
+  Sections 510 to 518 use negative way numbers in `edge[15]` so the loader can keep the levels separate.
+  Use the absolute value for the source way. The split keeps all original road samples.
+* Two arms of a fork share a surface until their outer edges separate.
+  At the four Jinnah flyover forks, both arms stay at 64 m across the shared asphalt.
+  Elsewhere the map limits the height difference by comparing points at equal distances from the fork.
 * A cell's optional `levels` rows give the array name, first position, number of shapes and level.
   All other shapes use level zero. Use the matching edge heights. A level number alone gives no height.
   Keep the surfaces separate where one road passes over another. Only a shared node allows a turn.
@@ -62,10 +69,14 @@ Keep © OpenStreetMap contributors and the [Open Database License](https://www.o
   Where counts are absent, assume three on main avenues, two on collectors and one on one-way slips.
   Smaller streets use the town gap and class rules. Untagged speeds, surfaces and walks are estimates.
 * The plots follow mapped buildings and detected roofs near the roads. The town tool clips them to clear roads, open spaces and landmarks.
-  Heights use mapped storeys when present. Otherwise allow two storeys, or three for footprints above 230 square metres.
+  Use mapped storeys first. See the floor sources below for exceptions and estimates.
   The data misses many roofs and does not identify all uses. Keep the mosque, Centaurus, ISE, Ufone, Saudi Pak and Pakistan Monument sites clear.
 * Mapped grass and parks keep their way number. Grass with number zero estimates the median between opposite carriageways.
   The builder leaves the Jinnah Avenue bus corridor out of that estimate.
+  The Shaheed-e-Millat station bus lane occupies the site of map way 1596765690.
+  Leave 2 m around the five station outlines and 8 m across the eastern cut for Metro.
+  The map reserves a strip from (1949, -13884) to (2062, -13956) in game metres.
+  The final Metro line runs from (1954, -13884) to (2064, -13953). The nearest grass is 8.25 m from that line.
 * The power extract of 26 December uses `tools/map/isb/power.ql` and the OpenStreetMap Overpass service.
   The arrays `supports` and `powerLines` give the source type and node number for each pole, and the way number for each wire.
   These are overhead routes only. The extract gives no clearance or sag. Omit a support if it would stand in a road.
@@ -73,11 +84,22 @@ Keep © OpenStreetMap contributors and the [Open Database License](https://www.o
 
 ## Saved checks
 
-The town check found zero faults in 227 cells, 513 street sections, 388 nodes, two joins and 402 plots.
-The largest cell used 11,318 bytes after compression. The steepest grade was 6.6 percent.
+The town check found zero faults in 330 cells, 519 street sections, 395 nodes, two joins and 3,109 plots.
+The largest cell used 15,649 bytes after compression. The steepest grade was 6.6 percent.
 The separate Islamabad check found zero faults. It checked the 48 crossings on separate levels, with at least 7 m between centre lines.
 It also checked the 10 wire spans and six supports against their map records.
-The plots include 199 OpenStreetMap outlines and 203 detected roofs. The 484 pieces of open ground include parks, pitches and medians.
+The check compared 3,859 pairs of fork heights at 1 m intervals.
+The largest difference was 0.30 m. All four Jinnah flyover forks matched within 1 cm.
+The Red Line check found space for all 479 samples at five stations and between them.
+OpenStreetMap supplied 1,164 plots. Microsoft roof outlines supplied 1,945. The 1,762 pieces of open ground include 405 tree rows and 344 park sections.
+The map has 2,374 house models, 367 flats models, 277 offices, 85 public buildings and six glass building plots.
+Four plots have floor counts from map tags, two from photos and one from a building document. The other 3,102 counts are estimates.
+
+The Jinnah Avenue check accounted for 246 building outlines within 150 m.
+Of these, 184 have their own plots and 35 overlap existing mapped plots by at least half their area.
+Another 21 are special sites or unfinished buildings. Six overlap platforms, places of worship, towers or parking.
+The check counts outlines on both sides of the avenue. It cannot confirm each building on the ground.
+
 These checks use the saved map only. They do not cover the future ride, traffic, load times or frame rates.
 
 ## Rebuild and check
@@ -91,6 +113,54 @@ pq=../.pindi-play/tools/pq
 mkdir -p shots
 "$pq" cpu node tools/map/town/city.mjs --expanded > shots/isb-city.json
 "$pq" cpu python3 -B tools/map/isb/make.py shots/isb-city.json
+"$pq" cpu python3 -B tools/map/isb/roofs.py
+"$pq" cpu python3 -B tools/map/isb/fill.py shots/isb-city.json
 "$pq" cpu node tools/map/town/check.mjs --islamabad
 "$pq" cpu python3 -B tools/map/isb/check.py
 ```
+
+## Buildings and trees
+
+Use the nearest 150 m on both sides of each street. Include a roof if any part reaches this distance.
+The first pass covered I-8 and the Expressway to Zero Point in commit `2afb9e7`.
+The full map adds the sector edges along Faisal and Jinnah avenues and the approach to Faisal Mosque.
+It covers the edges facing these roads. It does not cover whole sectors.
+
+Read [TOWN.md](TOWN.md) for the first nine plot fields.
+Each plot adds the model kind, OpenStreetMap building number (zero for Microsoft) and floor source.
+Choose `villa`, `flats`, `office`, `glass` or `government` for the model. Keep the separate land use field.
+The floor source is `tag`, `photo`, `document` or `estimate`.
+The index lists each `reservedSites` entry as a way number and use. Keep those sites clear for their own models.
+These include places of worship, the dhaba, stations, petrol pumps, landmarks and the mausoleum near Faisal Mosque (838190456).
+
+The CDA Facilitation Centre (1430855442) uses a government building. State Life Tower (1094064531) uses an 18-storey glass office building.
+Service road 1157791810 divides ZTBL (158530805). The east tower and lower west office wing are estimates.
+The source identifies a dental practice at 1596772827. The house shape and three floors are estimates.
+
+* The [I-8 EOBI Plaza picture](https://www.zameen.com/Property/i_8_i_8_markaz_eobi_plaza_i8_markaz_islamabad-25990990-3445-4.html) shows a ground floor and three upper bands. Its map number is 558462746.
+  [This I-8/2 house](https://www.zameen.com/Property/i_8_i_8_2_i_8_2__tarple_story_house_for_rent_near_shifa_hospital_near_school_near_park-27567806-3442-4.html) shows an upper balcony and gate.
+  The house picture gives no address for an exact match.
+* The [Beverly Centre picture](https://www.zameen.com/Property/islamabad_blue_area_blue_area_beverly_centre_720_sq_ft_lower_ground_floor_shop_is_available_for_rent-20829221-157-4.html) suggests five levels above the lower ground floor for way 23547040.
+  The picture cuts off the top. None of these listings gives a confirmed picture date.
+  The [OGDCL tender, page 7](https://ogdcl.com/sites/default/files/tender-file/1689820170929151955855.pdf#page=7) gives a ground floor and 16 upper floors for way 23511383.
+* The map identifies the I-8 Markaz retail area, campuses and some flats.
+  For missing counts, assume two or three floors on homes, four on flats and two or three on public buildings.
+  Use four or six for most Blue Area offices and nine or ten for towers without counts.
+  The roof size helps choose a model where use is unknown. A Microsoft outline can cover several homes.
+  Give mapped buildings priority over detected roofs. Split plots at courtyards. Keep mapped parking and side roads open.
+* Areas add a fourth field for `paper mulberry`, `eucalyptus`, `pine` or null. Tree kinds are estimates.
+  The kind `tree_row` marks a narrow planting strip. Use grass without trees on clear lawns and keep pitches open.
+  A zero map number means an estimated grass strip or tree row.
+  The greenery excludes plots, roads, waterways, mapped busways and landmark sites.
+  The [February 2024 aerial view](https://www.islamabadscene.com/pakistans-faisal-mosque-set-for-renovation-after-decades-with-support-from-saudi-arabia/) shows the wooded slope behind Faisal Mosque.
+  Extend the view past 150 m there for the mapped woodland at the foot of the Margalla Hills.
+* The December 26 Overpass query in `tools/map/isb/green.ql` supplies the extra green areas and clearance lines.
+  Save its JSON result as `../.pindi-data/isb/green.json`.
+  The Microsoft data comes from the two adjacent Pakistan tiles 123102313 and 123102311, listed on 23 February 2026.
+  The tool keeps the local window only. The credits and licence are in [MAP.md](MAP.md).
+
+## Red Line stops on Jinnah Avenue
+
+The [PakBus timetable of 30 October 2026, published by PakStats](https://pakstats.com/transit/islamabad/rlrt01) lists stops 19 to 23 towards Pak Secretariat.
+They are PIMS, Stock Exchange, Seventh Avenue, Shaheed e Millat and Parade Ground, in that order.
+The boards use “7th Avenue” and “Shaheed-e-Millat” for the same stops. The buses to Saddar serve them in reverse order.

@@ -1,5 +1,6 @@
 // Builds the vehicles: their shapes for the card and the grids that a body can hit (fleet-start.js). What it has built
 // it keeps in the browser, so the next start only reads it.
+import { KERB } from '../models/kerb.js'
 import { VEHICLES } from '../models/vehicles.js'
 import { KINDS } from './drivers.js'
 import { median } from '../models/median.js'
@@ -38,7 +39,7 @@ const FIRST=['cd70','cg125','auto','mehran','alto','corolla','cultus','bolan']
  *  kinds that it names, since such vehicles stand parked at the start, then the grids of the first kinds, then all others, each kind alone.
  *  Kept shapes of an earlier start come from the store */
 let kept, all, turn=Promise.resolve()
-const early=m=>m.key===m.id&&FIRST.includes(m.id), grid=m=>m.sameShape ? null : new Shape(m.model.build(),{floor:true})
+const early=m=>m.key===m.id&&FIRST.includes(m.id), grid=m=>m.sameShape || m.model.parked ? null : new Shape(m.model.build(),{floor:true})
 function forms({id,key,model}){
   const kind=prepareKind(model,id), none=[]
   kind.key=key
@@ -61,7 +62,7 @@ async function answer(go,quick){
     tell({saved:true})
     return
   }catch{ kept=false /* build them */ }
-  all??=fleetModels(Object.keys(KINDS),VEHICLES).map((m,at)=>({...m,at}))
+  all??=fleetModels(Object.keys(KINDS),VEHICLES).concat(fleetModels(Object.keys(KERB),KERB)).map((m,at)=>({...m,at}))
   if(!go){
     const cars=[], models=all.filter(early)
     for(const m of models){ cars.push({at:m.at,kind:forms(m),shape:null}); tell({done:cars.length/models.length}) }
