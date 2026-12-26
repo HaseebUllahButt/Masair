@@ -25,6 +25,7 @@ writeFileSync(here('src/city/first-signs.js'), `// Made by tools/core/first_sign
 export const FIRST = ${JSON.stringify({ at: [+at.x.toFixed(1), +at.z.toFixed(1)], ids: mine, ...small })};\n`);
 execFileSync('python3', ['-I', here('tools/core/first_signs.py'), here('public/tex')], { input: JSON.stringify(small) });
 const names = ['city', 'low'].flatMap(d => ['letters', 'marks'].map(k => `${d}/first_${k}`)); execFileSync('python3', ['-I', here('tools/core/avif.py'), '-', here('public/tex'), '/tmp/pindi-first-avif.txt', ...names]);
+execFileSync('python3', ['-I', here('tools/core/avif_again.py'), ...names.filter(n => n.startsWith('low/'))], { stdio: 'inherit' }); // a phone waits for these two
 console.log(mine.length, 'signs near the first start, sheet', small.w, 'x', small.h);
 console.log(readFileSync('/tmp/pindi-first-avif.txt', 'utf8'));
 process.exit(0);

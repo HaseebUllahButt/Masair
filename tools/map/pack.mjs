@@ -1,6 +1,7 @@
 // Run after generating the lake. Keep the reference floats for offline checks.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {withHeight} from '../../src/core/maps.js'
+import {pack} from './steps.mjs'
 const dir='public/map/', read=n=>readFileSync(dir+n), json=n=>JSON.parse(read(n+'.json'))
 const meta=json('terrain'), data=new Float32Array(read('terrain.bin').buffer)
 const n=meta.nx*meta.nz, {nx,nz,x0,z0,step}=meta, H=Int32Array.from(data,v=>Math.round(v*200))
@@ -18,17 +19,6 @@ for(let j=0;j<nz;j++){
   let v=E[j*nx+Math.max(0,inside.subarray(j*nx,j*nx+nx).indexOf(1))]
   if(!inside.subarray(j*nx,j*nx+nx).includes(1)){for(let i=0;i<nx;i++)E[j*nx+i]=j?E[(j-1)*nx+i]:0;continue}
   for(let i=0;i<nx;i++){const q=j*nx+i;if(inside[q])v=E[q];else E[q]=v}
-}
-/** each height as the step away from the slope of the three neighbours before it: mostly zero, so it packs to half the size */
-function pack(h,nx){
-  const n=h.length, out=Buffer.alloc(2*n+4), base=h[0]
-  out.writeInt32LE(base)
-  for(let i=0;i<n;i++){
-    const x=i%nx, z=i>=nx, e=(h[i]-base)-(x&&z?h[i-1]+h[i-nx]-h[i-nx-1]-base:x?h[i-1]-base:z?h[i-nx]-base:0), v=(e<<1^e>>31)>>>0
-    if(v>65535)throw Error('terrain step')
-    out[4+i]=v;out[4+n+i]=v>>8
-  }
-  return out
 }
 const lake=meta.lake={i:at(2500,x0,nx-1,'floor'),j:at(-15000,z0,nz-1,'floor')};lake.nx=at(9700,x0,nx-1,'ceil')-lake.i+1;lake.nz=at(-9100,z0,nz-1,'ceil')-lake.j+1
 const L=new Int32Array(lake.nx*lake.nz);for(let j=0;j<lake.nz;j++)for(let i=0;i<lake.nx;i++)L[j*lake.nx+i]=H[(lake.j+j)*nx+lake.i+i]
