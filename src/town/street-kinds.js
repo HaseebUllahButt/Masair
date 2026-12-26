@@ -14,6 +14,7 @@
 // crowd      people who walk or stand before the shops, for each 3 m of the edge
 // people     how often a group stands or sits at the edge
 // full       a crowded bazaar: how full the free edge is of goods, 0 to 1. wares: what lies at the shops. edge: what stands nearer to the road
+// line       how much of the edge has long rows of parked bikes
 // shade      how often a cloth roof on posts stands before the shops, for each 3.4 m. tarp: how often a cloth hangs from house to house, for each 6 m
 export const KINDS = {
   bikes: { trade: ['bikes', 'bikes', 'bikes', 'auto'], back: 3.3, share: .9, look: 'bikes', floors: [2, 2, 3, 3, 4], bikes: .95, rows: 2, stalls: .1, cars: .3, people: .5, things: ['tyres', 'tyres', 'drum', 'board'] },
@@ -37,7 +38,7 @@ export const KINDS = {
   chowk: { trade: ['food', 'grocery', 'health', 'tea', 'cloth'], share: .8, look: 'bikes', floors: [2, 2, 3, 3], bikes: .4, rows: 1, stalls: .8, cars: .25, people: .8, things: ['crates', 'sacks', 'cooler', 'bench'] },
   street: { trade: ['grocery', 'food', 'home', 'health', 'cloth', 'tea', 'phone'], share: .6, look: 'bikes', floors: [2, 2, 3, 3], bikes: .45, rows: 1, stalls: .3, cars: .35, people: .5, things: ['plants', 'drum', 'bricks', 'dustbin', 'sacks'] },
   // Sarafa Bazar: a lane of 3 m, jeweller beside jeweller, glass and warm light, brown shutters, thick wires
-  gold: { trade: ['jewel', 'jewel', 'jewel', 'jewel', 'cloth'], share: 1, look: 'lane', floors: [3, 3, 4, 4], bikes: .85, rows: 1, stalls: .2, cars: 0, people: .9, crowd: .95, web: 1, full: .92, shade: .42, tarp: .6, wares: ['glasscase', 'glasscase', 'glasscase', 'chairs', 'chairs', 'water', 'pots', 'bundle', 'cartons', 'board', 'cooler', 'heap', 'plants', 'tyres'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'bike', 'rehri', 'rehri', 'umbrella', 'cone', 'sacks', 'water', 'chairs'], things: ['bench', 'cooler', 'glasscase', 'board'] },
+  gold: { trade: ['jewel', 'jewel', 'jewel', 'jewel', 'cloth'], share: 1, look: 'lane', floors: [3, 3, 4, 4], bikes: .85, rows: 1, stalls: .2, cars: 0, people: .9, crowd: .95, web: 1, line: .85, full: .92, shade: .42, tarp: .6, wares: ['glasscase', 'glasscase', 'glasscase', 'chairs', 'chairs', 'water', 'pots', 'bundle', 'bundle', 'cartons', 'cartons', 'cooler', 'heap', 'plants', 'sacks'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'bike', 'rehri', 'rehri', 'umbrella', 'cone', 'sacks', 'water', 'chairs'], things: ['bench', 'cooler', 'glasscase', 'board'] },
   // Urdu Bazar: school books, paper, wedding cards, now also cloth for weddings
   books: { trade: ['books', 'books', 'books', 'print', 'cloth'], share: .95, look: 'lane', floors: [2, 3, 3, 4], bikes: .3, rows: 1, stalls: .15, cars: 0, people: .7, crowd: .25, web: .7, things: ['board', 'crates', 'cooler', 'bench'] },
   // Landa Bazaar: used clothes, shoes and quilts, on racks and in heaps before the shops

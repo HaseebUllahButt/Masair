@@ -9,15 +9,15 @@ const DRAW = {
   bike: (F, R) => P.bike(F, 0, 0, -Math.PI / 2, R),
   chai: P.chaiStall, cart: P.cart, juice: P.juice, fruit: P.fruitStall, tikka: P.tikka, shelter: (F, R, lo, g) => P.shelter(F, R, g.rects[R.of(g.ads ?? g.boards)]), crates: (F, R) => { P.crate(F, -.65, 0, 0, R, true); P.crate(F, .0, 0, .05, R, true); P.crate(F, -.35, .32, 0, R, true); }, sacks: (F, R) => P.sacks(F, 0, 0, 0, R), bench: (F, R) => P.bench(F, 0, 0, 0, R), drum: P.drum, bricks: P.bricks, tyres: P.tyrePile,
   cooler: P.cooler, bush: P.bush, rack: P.rack, plants: P.plants, barber: P.barber, cobbler: P.cobbler, cat: P.cat, dustbin: P.dustbin, bollard: P.bollard, board: (F, R, lo, g) => P.shopBoard(F, R, g.rects[R.of(g.ads ?? g.boards)]), clock: (F, R, lo) => P.clockTower(F, lo),
-  chowk: (F, R, lo) => P.chowkTower(F, lo), umbrella: B.umbrella, rehri: B.rehri, glasscase: B.glassCase, water: B.water, chairs: B.chairs, bundle: B.bundle, cartons: B.cartons, pots: B.pots, cone: B.cone, heap: (F, R, lo) => B.stand(F, R, lo, 0), shoerow: (F, R, lo) => B.stand(F, R, lo, 1), bookpile: (F, R, lo) => B.stand(F, R, lo, 2),
-  shadeS: (F, R, lo) => B.shade(F, R, lo, 1.1, .7), shadeL: (F, R, lo) => B.shade(F, R, lo, 1.6, .93), tarp4: (F, R, lo) => B.tarp(F, R, lo, 1.55, 1.98), tarp5: (F, R, lo) => B.tarp(F, R, lo, 1.85, 2.48), tarp6: (F, R, lo) => B.tarp(F, R, lo, 2.05, 2.98), tarp7: (F, R, lo) => B.tarp(F, R, lo, 2.05, 3.48),
+  chowk: (F, R, lo, signs) => P.chowkTower(F, lo, signs?.rects[signs.group.chowk?.[0]]), umbrella: B.umbrella, rehri: B.rehri, glasscase: B.glassCase, water: B.water, chairs: B.chairs, bundle: B.bundle, cartons: B.cartons, pots: B.pots, cone: B.cone, heap: (F, R, lo) => B.stand(F, R, lo, 0), shoerow: (F, R, lo) => B.stand(F, R, lo, 1), bookpile: (F, R, lo) => B.stand(F, R, lo, 2),
+  load: B.load, shadeS: (F, R, lo) => B.shade(F, R, lo, 1.1, .7), shadeL: (F, R, lo) => B.shade(F, R, lo, 1.6, .93), tarp4: (F, R, lo) => B.tarp(F, R, lo, 1.55, 1.98), tarp5: (F, R, lo) => B.tarp(F, R, lo, 1.85, 2.48), tarp6: (F, R, lo) => B.tarp(F, R, lo, 2.05, 2.98), tarp7: (F, R, lo) => B.tarp(F, R, lo, 2.05, 3.48),
 };
 const SIMPLE = /^(umbrella|rehri|bundle|cartons|heap|shoerow|bookpile|shade|tarp)/; // these know a simple form of their own
 const SEEN_FAR = /bike|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
 
 export function drawItem(mesh, it, lod, signs) {
-  const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') { if (!it.dark) streetLamp(mesh, F, 'street' + it.seed, lod); return it.bare ? P.mast(F, lod > 0) : (it.steel ? P.mastSteel : P.pole)(F, dice('p' + it.seed), 9.5, lod > 0); } if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
-  const q = LAMPED[it.t]; if (q) { if (lod) mesh.light(...F.at(0, 0, .8), q[0], q[1], q[2]); if (it.t !== 'glasscase' && (lod ? !/^shade/.test(it.t) : /fruit|barber|shelter/.test(it.t))) mesh.hush(() => { const w = /shelter|juice|fruit/.test(it.t) ? .7 : .07; F.box(-w, w, q[3] - .05, q[3] + .04, -.05, .03, m(L.METAL, q[0], atNight(1)), lod ? 'b' : ''); }); }
+  const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') { if (!lod && /^st/.test(it.seed)) mesh.fine(() => P.tangle(F, dice('tangle' + it.seed))); if (!it.dark) streetLamp(mesh, F, 'street' + it.seed, lod); return it.bare ? P.mast(F, lod > 0) : (it.steel ? P.mastSteel : P.pole)(F, dice('p' + it.seed), 9.5, lod > 0); } if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
+  const q = LAMPED[it.t]; if (q) { if (lod) mesh.light(...F.at(0, /^tarp/.test(it.t) ? -1.4 : 0, .8), q[0], q[1], q[2]); if (it.t !== 'glasscase' && (lod ? !/^(shade|tarp)/.test(it.t) : /fruit|barber|shelter/.test(it.t))) mesh.hush(() => { const w = /shelter|juice|fruit/.test(it.t) ? .7 : .07; F.box(-w, w, q[3] - .05, q[3] + .04, -.05, .03, m(L.METAL, q[0], atNight(1)), lod ? 'b' : ''); }); }
   if (it.t === 'bike' && it.plain && !lod) { P.bikePlain(F, -Math.PI / 2, R); return null; }
   if (!lod) DRAW[it.t]?.(F, R, false, signs); else if (/^(clock|bush|chowk)$/.test(it.t) || SIMPLE.test(it.t)) DRAW[it.t](F, R, true, signs); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
 }
@@ -28,7 +28,7 @@ function streetLamp(mesh, F, seed, lod) {
   mesh.hush(() => { F.bar([.1, y - .5, 0], [u, y, 0], .035, m(L.METAL, 0x6d7072)); F.box(u - .12, u + .42, y - .03, y + .07, -.11, .11, m(L.METAL, 0x5c5f62), ''); F.box(u - .08, u + .38, y - .07, y - .03, -.08, .08, m(L.METAL, c, atNight(1)), 't'); });
   if (lod) mesh.light(...F.at(u + .6, y - 2.9, 0), c, R.in(.9, 1.6), R.in(16, 22)); // the halo stands 2.9 m above the point of light
 }
-const LAMPED = { chai: [0xffb060, .8, 6, 1.95], cart: [0xffc080, .55, 4.5, 1.85], juice: [0xe6f0ff, .7, 5.5, 2.2], fruit: [0xffd8a0, .7, 5.5, 2.1], tikka: [0xff8a40, .65, 5, 1.0], shelter: [0xdfeaff, .55, 6, 2.75], barber: [0xffd8a8, .4, 4, 1.9], clock: [0xffc890, 1.6, 10, 1], cooler: [0xcfe4ff, .22, 3, 1.2], glasscase: [0xffd890, .5, 3.6, 1.0], shadeS: [0xffe2b0, .6, 5, 2.2], shadeL: [0xffe2b0, .75, 6, 2.2] };
+const LAMPED = { chai: [0xffb060, .8, 6, 1.95], cart: [0xffc080, .55, 4.5, 1.85], juice: [0xe6f0ff, .7, 5.5, 2.2], fruit: [0xffd8a0, .7, 5.5, 2.1], tikka: [0xff8a40, .65, 5, 1.0], shelter: [0xdfeaff, .55, 6, 2.75], barber: [0xffd8a8, .4, 4, 1.9], clock: [0xffc890, 1.6, 10, 1], cooler: [0xcfe4ff, .22, 3, 1.2], glasscase: [0xffd890, .5, 3.6, 1.0], shadeS: [0xffe2b0, .6, 5, 2.2], shadeL: [0xffe2b0, .75, 6, 2.2], umbrella: [0xfff0d0, .7, 5.5, 2.0], tarp4: [0xffe2b0, .9, 9, 0], tarp5: [0xffe2b0, .9, 9, 0], tarp6: [0xfff2e0, .9, 10, 0], tarp7: [0xfff2e0, .9, 10, 0] };
 /** a few boxes in the right colours for things 60 m and more away */
 function rough(F, t, R) {
   const M = c => m(L.METAL, c), k = M(0x26262a);
@@ -45,7 +45,8 @@ export function roadside(mesh, cell, lod, signs, net) { // wires: see cables()
 }
 
 /** the bundle over a narrow lane, from a hook in one wall to a hook in the other: thin and thick strands that sag differently, some tied together */
-function web(mesh, { a, to }, R) { const n = R.of([2, 3, 4, 5, 6, 8]); for (let i = 0; i < n; i++) { const k = R.in(-.16, .16); P.wire(mesh, [a.x + a.rx * k, a.y + R.in(-.12, .12), a.z + a.rz * k], [to[0] + a.rx * k, to[1] + R.in(-.12, .12), to[2] + a.rz * k], R.in(.08, .5), i ? R.in(.01, .02) : R.in(.026, .044), 0x1d1c1f, 6); } }
+function web(mesh, { a, to }, R) { const n = R.of([2, 3, 4, 5, 6, 8]); for (let i = 0; i < n; i++) { const k = R.in(-.16, .16); P.wire(mesh, [a.x + a.rx * k, a.y + R.in(-.12, .12), a.z + a.rz * k], [to[0] + a.rx * k, to[1] + R.in(-.12, .12), to[2] + a.rz * k], R.in(.08, .5), i > 1 ? R.in(.014, .03) : R.in(.035, .07), 0x1d1c1f, 6); }
+  if (n > 3) { const t = R.in(.12, .3), r = R.in(.16, .26), dx = to[0] - a.x, dy = to[1] - a.y, dz = to[2] - a.z, l = Math.hypot(dx, dz), c = [a.x + dx * t, a.y + dy * t - 1.2 * t * (1 - t) - r, a.z + dz * t]; let p = null; for (let j = 0; j <= 10; j++) { const g = j / 10 * 6.283, q = [c[0] + dx / l * Math.cos(g) * r, c[1] + Math.sin(g) * r * 1.2, c[2] + dz / l * Math.cos(g) * r]; if (p) P.wire(mesh, p, q, 0, .022, 0x1d1c1f, 1); p = q; } } } // a roll of spare wire tied to the bundle
 
 /** all wires of one cell, into a mesh of their own (thin things need see-through edges) */
 export function cables(mesh, cell) {
