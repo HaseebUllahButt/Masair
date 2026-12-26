@@ -2,7 +2,7 @@
 // moving clocks, steering and hands. Forward is -Z, the origin is on the ground between the wheels.
 import * as THREE from 'three';
 import { simple } from '../look/simple.js';
-import { startWorker } from '../core/start-worker.js';
+import { shapeMaker } from '../core/shapes.js';
 import { gripPoint, turnAxis } from '../models/hands.js';
 import { buildHeroBike, buildHeroRider, heroArt, JOINTS, HEAD as STEM, RAKE, DIAL_ANGLE, WHEEL } from '../models/hero.js';
 
@@ -11,9 +11,9 @@ const HEAD = new THREE.Vector3(...STEM); // a point on the steering axis
 
 /** the shapes of the bike and the rider, made beside the page: { shapes, fall }. Should the worker fail, the page makes them */
 export const bikeParts = () => new Promise(ok => {
-  const pictures = heroArt(), w = startWorker(() => new Worker(new URL('./bike-worker.js', import.meta.url), { type: 'module' }));
+  const pictures = heroArt(), w = shapeMaker('bike');
   w.onmessage = ({ data }) => { w.terminate(); for (const [n, { lists, index, more }] of Object.entries(data.shapes)) { const g = data.shapes[n] = new THREE.BufferGeometry(); for (const k in lists) g.setAttribute(k, new THREE.BufferAttribute(...lists[k])); g.setIndex(new THREE.BufferAttribute(index, 1)); g.userData = more; } ok({ ...data, pictures }); };
-  w.onerror = e => { console.warn('bike shapes', e.message); w.terminate(); ok(import('../models/cd70shapes.js').then(m => ({ shapes: m.heroShapes(), pictures }))); };
+  w.postMessage(); w.onerror = e => { console.warn('bike shapes', e.message); w.terminate(); ok(import('../models/cd70shapes.js').then(m => ({ shapes: m.heroShapes(), pictures }))); };
 });
 
 export function buildBike(ctx, { shapes, fall, pictures }) {
