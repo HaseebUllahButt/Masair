@@ -1,7 +1,7 @@
 // Which 64 m blocks of the city a rider can see from each place on the town streets and on the closest built part of Murree Road. In a narrow street the first row of houses
 // hides all behind it, so the city does not draw those blocks. Made ahead by tools/map/town/life.mjs, read by city/index.js.
 import { CELL as BLOCK } from '../city/sizes.js';
-export const ROAD = [1850, 3900]; // metres of the northbound road that have a list too: Liaquat Bagh to Waris Khan, both ways
+export const ROAD = [1850, 5400]; // metres of the northbound road that have a list too: Liaquat Bagh to Chandni Chowk, both ways
 export const SQUARE = 16, REACH = 14, KEEP = 40; // metres of one square of the rider; blocks each way that a list covers; nearer blocks always stay
 const A = 48, code = n => String.fromCharCode(A + n), at = v => Math.floor(v / SQUARE), block = v => Math.floor(v / BLOCK);
 export const keyOf = (x, z) => at(x) + '_' + at(z);

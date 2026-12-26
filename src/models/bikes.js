@@ -25,7 +25,7 @@ for (const [id, shares] of Object.entries({
   }));
 }
 
-export function bike(low, id, style = 'solo', extraParts) {
+export function bike(low, id, style = 'solo', extraParts, parked = false) {
   const k = vehicle(low, { cd70: 0x16171b, delivery: 0x16171b, cg125: red, qingqi: teal, auto: green }[id]);
   const {
     box: rawBox,
@@ -114,65 +114,71 @@ export function bike(low, id, style = 'solo', extraParts) {
       }
     }
   }
-  // Rider in a long shirt with bent arms and knees.
-  const cloth = cg ? 0x5e788e : three ? 0xd0b391 : 0xd1d0bb,
-    skin = 0x925933;
-  const seat = style === 'scooter' ? 0.756 : auto ? 0.765 : three ? 0.82 : 0.799;
-  const z = auto ? 0.36 : dz - (style === 'three' ? 0.047 : 0.14);
-  const gripZ = auto ? z + 0.39 : dz + 0.25;
-  const helmet = !three && style !== 'bare' && !(cg && style === 'pair');
-  if (!three) kurta(k, low, z, cloth);
-  if (extra) pillion(k, low, style === 'three' ? -0.635 : -0.533, false, cg ? 0x57968d : 0x90acc3);
-  if (style === 'three') pillion(k, low, -0.347, true, 0xbdb7d9);
-  if (style === 'milk') milkCan(k,low);
-  bar(0, seat, z, 0, seat + 0.458, z + 0.088, 0.154, cloth, 12, 0.181);
-  ball(0, seat + 0.476, z + 0.079, 0.217, 0.132, 0.144, cloth);
-  if (!low) {
-    bar(0, seat + 0.534, z + 0.098, 0, seat + 0.591, z + 0.105, 0.107, cloth, 10, 0.09);
-    for (const s of [-1, 1]) {
-      bar(s * 0.167, seat + 0.47, z + 0.05, s * 0.208, seat + 0.393, z + 0.102, 0.065, cloth);
-      ball(s * 0.183, seat - (auto ? 0.114 : 0.178), z + 0.32, 0.08, 0.08, 0.08, trousers);
-    }
+  if (parked && !three) {
+    for (const s of [-1, 1]) bar(s*.093,.31,-.14,s*.166,.016,-.235,.014,trim,5);
+    bar(-.166,.016,-.235,.166,.016,-.235,.014,trim,5);
   }
-  if (!helmet || !low) bar(0, seat + 0.516, z + 0.084, 0, seat + 0.659, z + 0.112, 0.073, skin);
-  if (!helmet) {
-    ball(0, seat + 0.722, z + 0.13, 0.1, 0.141, 0.119, skin);
-    if (!low || !three) ball(0, seat + 0.77, z + 0.106, 0.108, 0.109, 0.119, tyre);
-  } else {
-    ball(0, seat + 0.725, z + 0.112, 0.145, 0.15, 0.157, id === 'delivery' ? 0xd11960 : cg ? trim : 0x58221f);
+  if (!parked) {
+    // Rider in a long shirt with bent arms and knees.
+    const cloth = cg ? 0x5e788e : three ? 0xd0b391 : 0xd1d0bb,
+      skin = 0x925933;
+    const seat = style === 'scooter' ? 0.756 : auto ? 0.765 : three ? 0.82 : 0.799;
+    const z = auto ? 0.36 : dz - (style === 'three' ? 0.047 : 0.14);
+    const gripZ = auto ? z + 0.39 : dz + 0.25;
+    const helmet = !three && style !== 'bare' && !(cg && style === 'pair');
+    if (!three) kurta(k, low, z, cloth);
+    if (extra) pillion(k, low, style === 'three' ? -0.635 : -0.533, false, cg ? 0x57968d : 0x90acc3);
+    if (style === 'three') pillion(k, low, -0.347, true, 0xbdb7d9);
+    if (style === 'milk') milkCan(k,low);
+    bar(0, seat, z, 0, seat + 0.458, z + 0.088, 0.154, cloth, 12, 0.181);
+    ball(0, seat + 0.476, z + 0.079, 0.217, 0.132, 0.144, cloth);
     if (!low) {
-      const band = new T.TorusGeometry(0.143, 0.009, 5, 18);
-      geo(
-        band
-          .rotateX(Math.PI / 2)
-          .scale(1, 1, 1.14)
-          .translate(0, seat + 0.764, z + 0.116),
-        silver,
-      );
-      box(0, seat + 0.713, z - 0.046, 0.079, 0.024, 0.013, red);
-      for (const s of [-1, 1])
-        bar(s * 0.126, seat + 0.729, z + 0.148, s * 0.153, seat + 0.729, z + 0.148, 0.026, tyre);
+      bar(0, seat + 0.534, z + 0.098, 0, seat + 0.591, z + 0.105, 0.107, cloth, 10, 0.09);
+      for (const s of [-1, 1]) {
+        bar(s * 0.167, seat + 0.47, z + 0.05, s * 0.208, seat + 0.393, z + 0.102, 0.065, cloth);
+        ball(s * 0.183, seat - (auto ? 0.114 : 0.178), z + 0.32, 0.08, 0.08, 0.08, trousers);
+      }
     }
-    ball(0, seat + 0.722, z + 0.178, 0.144, 0.084, 0.134, windowTint);
-  }
-  for (const s of [-1, 1]) {
-    bar(s * 0.093, seat + 0.04, z, s * 0.182, seat - (auto ? 0.114 : 0.178), z + 0.32, 0.105, trousers, 10, 0.079);
-    bar(
-      s * 0.182,
-      seat - (auto ? 0.114 : 0.178),
-      z + 0.32,
-      s * 0.162,
-      seat - (auto ? 0.256 : 0.454),
-      z + 0.155,
-      0.08,
-      trousers,
-      10,
-      0.058,
-    );
-    ball(s * 0.158, seat - (auto ? 0.275 : 0.48), z + 0.2, 0.066, 0.045, 0.134, tyre);
-    bar(s * 0.163, seat + 0.478, z + 0.083, s * 0.245, seat + 0.26, z + 0.193, 0.073, cloth, 8, 0.054);
-    bar(s * 0.245, seat + 0.26, z + 0.193, s * 0.29, seat + 0.187, gripZ, 0.053, cloth, 8, 0.04);
-    if (!low) ball(s * 0.29, seat + 0.187, gripZ, 0.047, 0.048, 0.063, skin);
+    if (!helmet || !low) bar(0, seat + 0.516, z + 0.084, 0, seat + 0.659, z + 0.112, 0.073, skin);
+    if (!helmet) {
+      ball(0, seat + 0.722, z + 0.13, 0.1, 0.141, 0.119, skin);
+      if (!low || !three) ball(0, seat + 0.77, z + 0.106, 0.108, 0.109, 0.119, tyre);
+    } else {
+      ball(0, seat + 0.725, z + 0.112, 0.145, 0.15, 0.157, id === 'delivery' ? 0xd11960 : cg ? trim : 0x58221f);
+      if (!low) {
+        const band = new T.TorusGeometry(0.143, 0.009, 5, 18);
+        geo(
+          band
+            .rotateX(Math.PI / 2)
+            .scale(1, 1, 1.14)
+            .translate(0, seat + 0.764, z + 0.116),
+          silver,
+        );
+        box(0, seat + 0.713, z - 0.046, 0.079, 0.024, 0.013, red);
+        for (const s of [-1, 1])
+          bar(s * 0.126, seat + 0.729, z + 0.148, s * 0.153, seat + 0.729, z + 0.148, 0.026, tyre);
+      }
+      ball(0, seat + 0.722, z + 0.178, 0.144, 0.084, 0.134, windowTint);
+    }
+    for (const s of [-1, 1]) {
+      bar(s * 0.093, seat + 0.04, z, s * 0.182, seat - (auto ? 0.114 : 0.178), z + 0.32, 0.105, trousers, 10, 0.079);
+      bar(
+        s * 0.182,
+        seat - (auto ? 0.114 : 0.178),
+        z + 0.32,
+        s * 0.162,
+        seat - (auto ? 0.256 : 0.454),
+        z + 0.155,
+        0.08,
+        trousers,
+        10,
+        0.058,
+      );
+      ball(s * 0.158, seat - (auto ? 0.275 : 0.48), z + 0.2, 0.066, 0.045, 0.134, tyre);
+      bar(s * 0.163, seat + 0.478, z + 0.083, s * 0.245, seat + 0.26, z + 0.193, 0.073, cloth, 8, 0.054);
+      bar(s * 0.245, seat + 0.26, z + 0.193, s * 0.29, seat + 0.187, gripZ, 0.053, cloth, 8, 0.04);
+      if (!low) ball(s * 0.29, seat + 0.187, gripZ, 0.047, 0.048, 0.063, skin);
+    }
   }
   // Silencer tip, chrome luggage rail, springs, rear plate and hand-painted tank flashes.
   if (!low && !auto && style !== 'scooter') {
@@ -211,7 +217,7 @@ export function bike(low, id, style = 'solo', extraParts) {
     if (!three) bar(-0.117, 0.718, -0.813, 0.117, 0.718, -0.813, 0.012, silver);
   }
   if (auto) shell(k, low);
-  else if (three) benches(k,low,teal,trousers);
+  else if (three) benches(k,low,teal,parked ? null : trousers);
   if (style !== 'scooter') extraParts?.(k,low);
   return finish();
 }
