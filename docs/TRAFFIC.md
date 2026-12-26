@@ -340,3 +340,52 @@ The still pose supplies the collision shape. It does not change during each step
 Run `node tools/traffic/crowd-check.mjs` to check sizes, lamps, legs and the shared draw groups.
 Run `node tools/traffic/crowd.mjs --cold` with the dev server and private references to compare day and night.
 The pictures stay outside the game.
+
+## Parked vehicles
+
+Use the existing car names for the Mehran, Bolan and old Corolla.
+Use the following names in the city parking plan for empty seats and stopped wheels.
+The rider sees one rickshaw per place. Vary the green paint and canvas along a row.
+The plan sets the gap and direction of the row. All dimensions include the loads.
+
+| City name | Width × length × height (m) | Near / middle / far triangles |
+| --- | --- | --- |
+| park-auto | 1.37 × 2.72 × 1.83 | 2354 / 530 / 136 |
+| park-raviLoad | 1.395 × 3.23 × 2.05 | 2016 / 776 / 80 |
+| park-shehzore | 1.85 × 5.15 × 2.48 | 3584 / 572 / 80 |
+| park-tanker | 2.25 × 6.45 × 2.94 | 3772 / 528 / 100 |
+| park-hiaceDoor | 2.06 × 5.38 × 2.285 | 1312 / 756 / 92 |
+| park-qingqiFull | 1.43 × 3.14 × 1.86 | 3466 / 578 / 104 |
+| park-donkey | 1.47 × 3.85 × 1.75 | 2904 / 636 / 88 |
+| park-handcart | 1.08 × 2.32 × 1.21 | 2768 / 400 / 40 |
+| park-family | 0.72 × 1.90 × 1.30 | 2620 / 412 / 56 |
+| park-bikeLoad | 0.98 × 2.11 × 1.83 | 3304 / 460 / 68 |
+| park-scooter | 0.72 × 1.84 × 1.22 | 1552 / 324 / 68 |
+| park-delivery | 0.72 × 1.90 × 1.35 | 2984 / 460 / 68 |
+
+The worker builds the parked shapes after the first eight traffic kinds.
+The city can ask for a nearby shape first through `missing`.
+The city keeps the places and collision boxes. The parked shapes use no moving vehicle slots.
+The shared list reserves 77,000 extra body points and 154,000 extra indices.
+It also reserves 1,000 more of each for glass. This costs at most 4.68 MB per copy.
+The city and traffic share this memory.
+
+## Islamabad buses
+
+The [Punjab Masstransit Authority](https://pma.punjab.gov.pk/pakistan-metrobus-system) lists central platforms and articulated buses.
+[VPL](https://vpl.com.pk/buses/) gives the length of the Red Line buses.
+The [Secretariat photograph](https://www.dawn.com/news/1186292) shows the deep red panels, high doors and flowers.
+The [BRT database](https://brtdata.org/location/asia/pakistan/islamabad_-_rawalpindi) gives the right door side.
+Use `isbMetro` on the busway. Its size is 2.55 × 3.43 × 18 m (width, height, length).
+The front points along +Z. The joint runs from −2.26 to −1.12 m with its pivot at −1.69 m.
+The doors face −X. The model uses an estimated free speed of 45 km/h.
+
+The [CDA fleet update](https://www.cda.gov.pk/cdaImagesGallery/islamabad-mohsin-naqvi-inaugurates-new-electric-buses-depot-and-charging-facility)
+and [Islamabad Scene photographs](https://www.islamabadscene.com/islamabad-expands-eco-friendly-public-transport-with-new-electric-buses-and-routes-connecting-key-sectors/)
+show the electric service. I used the turquoise Higer with two doors on the left (+X).
+[Electrive](https://www.electrive.com/2024/01/08/islamabad-orders-electric-buses-from-china/) estimates the ten-metre class.
+Use `isbFeeder` at the kerb. Its estimated size is 2.55 × 3.35 × 10 m and free speed is 35 km/h.
+These are game clearances. The photographs span several years. They do not establish the share of each paint scheme in 2026.
+
+Run `node tools/traffic/kerb-check.mjs` to check size, detail and shared geometry.
+Run `node tools/traffic/kerb.mjs` with the local server to check both parked impacts and save private views.

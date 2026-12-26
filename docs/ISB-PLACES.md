@@ -30,12 +30,15 @@ The court ends inside the outer grounds. The roof folds, screen spacing, stairs,
 ### Centaurus and Blue Area
 
 The [July 2025 views](https://chakorventures.com/towers-in-islamabad/) show the three striped towers, round glass ends, silver caps, wave roof and warm stone panels.
+The mall follows the mapped site. Tower spacing and the slope of each cap are visual estimates.
 The hotel end follows a [view from the east](https://www.mapquest.com/pk/islamabad-capital-territory/movenpick-centaurus-islamabad-776339913).
 The same July article shows the blue stock exchange front and red entrance beside Ufone Tower.
 The [orange panels](https://towers.pk/islamabad/ufone-tower/) come from a 2023 picture. The advertising changes.
 [Saudi Pak Tower](https://ittehad.com.pk/project/pak-saudi-tower/) has pale stone corners, dark slits, blue lines, pointed arches and a stepped roof.
 The model uses published [tower heights](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Islamabad) and the July article as estimates.
 The map gives outlines and some floor counts. The roof curves, exact floor heights, rear walls and lit offices are estimates.
+
+Whole office floors light up in cool white. The hotel and flats use groups of warm windows.
 
 ### Zero Point and Shakarparian
 
@@ -50,10 +53,65 @@ The monument opens to the southeast. It has four high shells, three short points
 The [height](https://trek.pk/places/pakistan-monument) is an estimate. The model simplifies the [interior relief](https://www.booked.ai/attractions/exploring-pakistan-monument-and-museum) for the distant view.
 The curves, smaller petals and light colours are estimates.
 
+## Street models
+
+[streets.js](../src/landmarks/isb/streets.js) draws into one city block. It reuses the city textures and sign sheet.
+The models share the existing city material. They do not place themselves.
+
+1. Choose the model from `plot[9]`. Use `green` only in a clear part of a park or grass strip.
+   For `tree`, pass `area[3]` as `paper mulberry`, `pine`, `eucalyptus` or null for a mix.
+   Reserve separate sites for `petrol` and `metro`. Do not place a second platform at a mapped Red Line station.
+2. Fit a rectangle inside the actual plot. Set the frame at the centre of its street edge.
+   Width runs left to right. Depth runs back from zero. Use metres.
+   `KINDS` gives the size and floor limits. A smaller plot stays empty. A larger plot uses the maximum size.
+3. Call `drawPlot(F, { kind, width, depth, floors, seed, sides, tree, sheet }, lod)`.
+   Pass the existing `openSheet` result in `sheet` or `F.signs` for shop text. Use the same sheet for the whole block.
+   Only the generic groups supply boards. The choice of shop is an estimate.
+   Use the same seed at distances 0, 1 and 2 for near, middle and far.
+   Set `sides.l` and `sides.r` for neighbours that touch. Those walls have no windows.
+4. Pass the same options to `solids(options)` for collision boxes.
+   Each `box` gives left, right, back and front. Heights `y0` and `y1` start at ground level.
+   The boxes cover the main obstacles. They leave the space under a canopy and between columns open.
+5. Call `extras(options)` once per plot. Feed its `things`, `people`, `trees` and `lights` to the shared city lists.
+   The format matches [landmarks](CITY.md#new-landmarks-round-4). Include the vehicle and tree footprints from `sizes.js` in the space check.
+   The plot mesh has the hedge and wall. The city owns the parked car, tree trunks and crowns.
+
+### Street details
+
+The shop walk uses one board over each shop and more on two or three upper floors.
+Shops share the city wall pictures. Offices have different blinds, curtains and unlit floors.
+Air coolers, drips and hanging wires only appear close up. The glass office accepts up to 18 floors.
+
+The house fronts have a stone frame, tile bands, brick arches, a wood sunshade or a projecting window.
+A car needs a driveway over 3.4 m wide and at least 5.52 m deep. Its gate stands open.
+The wall hides the lower hedge. The roof uses the same water tank as the other city houses.
+
+The green strip uses lake road shrubs and up to three rows of street trees.
+On the narrow tree strips the bushes stand between the trunks.
+The city has no pine model. A tall narrow ashoka stands in for pine and fits narrow strips.
+The petrol station has a dark canopy with white lights. Its two price rows are examples.
+Two cars and two attendants fit beside the outer pumps.
+
+### Picture sources and estimates
+
+Building depths, floor heights, colours, rear walls and tree sizes are estimates.
+The models represent local building types. They do not identify individual businesses or give verified floor counts.
+
+- [AA Plaza](https://www.zameen.com/Property/islamabad_jinnah_avenue_office_for_rent_in_blue_area_aa_plaza_islamabad-8619151-1709-4.html) shows the upper offices and shops. The model has a covered walk and several rows of signs.
+- [Jinnah Avenue](https://chakorventures.com/projects/citadel-7-corporate-tower-in-islamabad/) shows modern glass fronts. The model varies the glass tint and the side of the service shaft.
+- The [Secretariat](https://tribune.com.pk/story/2134041/panel-proposes-100-pay-rise-secretariat-employees) gives the pale walls and rows of openings. The fence, gate and arches use estimated sizes.
+- An [I-8/2 house](https://www.zameen.com/Property/i_8_i_8_2_i_8_2__tarple_story_house_for_rent_near_shifa_hospital_near_school_near_park-27567806-3442-4.html) gives the gate, wall and balcony. The flats use [I-16 apartments](https://www.zameen.com/Property/islamabad_i-16_3_bed_b_type_pha_apartment_on_ground_floor_for_sale-52755471-449-1.html) as an example for I-8.
+- The [petrol station](https://www.thenews.com.pk/print/1307079-petrol-diesel-prices-cut-by-rs2-per-litre-each) gives the canopy and pump colours. The number and spacing of pumps depend on the site.
+- The [Metro entrance](https://tribune.com.pk/story/871209/metro-bus-service-centre-will-pay-more-in-subsidy-get-less-from-revenue) gives the red and white trim. Roof shape and door spacing are estimates.
+- The [tree strips](https://www.zameen.com/area-guides/islamabad/jinnah-avenue-1709/) guide the spacing. Species on each site are estimates.
+
 ## Checks
 
 The private photo list is in `../.pindi-data/ref/isb-places/sources.md`. Dates refer to publication or upload unless a photo has its own date.
-The comparison sheet is in `shots/lead/isb/islamabad.jpg` in the main checkout.
+The first comparison sheet is in `shots/lead/isb/islamabad.jpg` in the main checkout.
+Use `shots/lead/isb/streets.jpg` for the revised towers and the first street models.
+Use `shots/lead/isb/street-detail.jpg` for the latest shop fronts, houses, green strip and petrol station.
+See `../.pindi-data/ref/isb-streets/sources.md` for picture dates. Several house and office pictures have no date.
 
 All 21 pairs of site outlines are separate. Both spans follow the deck ends in the new map.
 The closest pier leaves at least 0.33 m to the mapped traffic lanes. The deck surface is 7 m above the lower road.
@@ -64,14 +122,41 @@ Each form fits its site and has night lighting. Triangle counts include the smal
 | Place | Near | Middle | Far |
 | --- | ---: | ---: | ---: |
 | Faisal Mosque | 9,016 | 2,186 | 328 |
-| Centaurus | 14,784 | 3,164 | 316 |
+| Centaurus | 18,424 | 2,266 | 266 |
 | Zero Point | 5,800 | 2,576 | 312 |
-| Ufone Tower | 2,024 | 864 | 244 |
-| ISE Tower | 3,584 | 1,488 | 118 |
+| Ufone Tower | 4,456 | 864 | 244 |
+| ISE Tower | 6,996 | 1,488 | 118 |
 | Saudi Pak Tower | 1,998 | 1,998 | 210 |
 | Pakistan Monument | 8,076 | 1,348 | 398 |
 
-The model viewer used the city material with the standard lighting option (`tiny=0`).
-The first attempt used the ride's sky reflections. The viewer has no sky texture for them.
-The working page drew all seven models by day and night, from behind and at the far setting.
-Each landmark took one draw. No ride, phone download or frame time test was run.
+The first viewer test drew all seven models in daylight and at night.
+It also checked rear and far views with the standard viewer light.
+
+The first street test used the game sky, shadows, night light and final colour pass in `models.html`.
+It drew Centaurus, Ufone, ISE and the eight street types on sample sites in one page.
+The latest street test used one daylight start and one night start for nine views.
+It checked the shop walk, five house fronts, the planted strip and the petrol station.
+The large wood view used 676,353 triangles including shadows. The other views used at most 52 draws and 87,900 triangles.
+The tests did not measure a live ride, phone downloads or frame times.
+
+The table gives the largest triangle counts from 30 layouts per type and the map samples.
+It includes bushes and the smallest details. The city draws cars, trees and people separately.
+On map `ee79fef`, all 3,109 building plots had a supported kind and floor count.
+The test tried a centred rectangle, a square inside the largest circle, then the minimum size at several points.
+It found room on 2,544 building plots and 404 of the 405 tree strips. It skipped the rest.
+The two parts of ZTBL fit on opposite sides of the service road.
+These are test placements only. The city still has to check the street edge, ground and nearby objects.
+
+The checks covered small and large plots, collision boxes, repeat draws and all corner positions.
+The space checks used the full car size and tree crown width.
+
+| Street model | Near | Middle | Far |
+| --- | ---: | ---: | ---: |
+| Villa | 1,819 | 304 | 24 |
+| Flats | 1,380 | 278 | 24 |
+| Office and shops | 2,154 | 276 | 14 |
+| Glass office | 398 | 198 | 24 |
+| Government | 1,480 | 172 | 14 |
+| Petrol station | 892 | 278 | 40 |
+| Metro | 878 | 118 | 32 |
+| Green strip | 2,442 | 312 | 2 |

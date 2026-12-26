@@ -16,16 +16,16 @@ function joint(k,from,to,r,t,color,phase,n) {
   k.geo(g.translate(...a.lerp(b,.5).toArray()),color);
 }
 
-export function cart(low,animal) {
+export function cart(low,animal,parked=false) {
   const k=vehicle(low,paint), {box,rod,wheel,lights,geo}=k;
   const middle=animal?-1.077:.389, front=middle+.716, tail=middle-.716;
   const width=animal?1.326:.919;
   const oval=(x,y,z,w,h,l,c,a=0,n=9)=>{
-    const g=new T.SphereGeometry(1,low?5:n,low?3:6);
+    const g=new T.SphereGeometry(1,low?5:parked?Math.min(n,7):n,low?3:parked?5:6);
     geo(g.scale(w,h,l).rotateX(a).translate(x,y,z),c);
   };
-  const bar=(a,b,r,c,t=r)=>rod(a,b,r,c,low?3:7,'body',t);
-  const leg=(a,b,r,t,c,phase)=>joint(k,a,b,r,t,c,phase,low?3:7);
+  const bar=(a,b,r,c,t=r)=>rod(a,b,r,c,low?3:parked?5:7,'body',t);
+  const leg=(a,b,r,t,c,phase)=>joint(k,a,b,r,t,c,phase,low?3:parked?5:7);
   box(0,.751,middle,width,.104,1.448,paint);
   box(0,.812,middle,width,.031,1.449,wood);
   for (const s of sides) {
@@ -56,7 +56,7 @@ export function cart(low,animal) {
     }
     for(const s of sides) {
       bar([s*.465,.691,front],[s*.298,.847,1.21],.036,wood);
-      bar([s*.286,1.02,1.41],[s*.179,1.178,-.092],.008,trim);
+      bar([s*.286,1.02,1.41],parked?[s*.465,.691,front]:[s*.179,1.178,-.092],.008,trim);
     }
     oval(0,.907,.791,.256,.336,.621,hide,0,14);
     oval(0,.973,.424,.252,.294,.289,hide);
@@ -102,6 +102,10 @@ export function cart(low,animal) {
     }
     if(!low)box(0,.958,front-.019,.876,.199,.026,wood);
     for(const s of sides)bar([s*.362,.677,tail+.074],[s*.284,.981,-.627],.026,wood);
+  }
+  if (parked) {
+    if (!animal) for (const s of sides) bar([s*.33,.71,tail],[s*.33,.018,tail-.068],.021,wood);
+    return k.finish();
   }
   // The driver sits at the front of the cart. The vendor leans into the handles.
   const z=animal?-.498:-.822, hip=animal?.859:.891;

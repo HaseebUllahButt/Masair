@@ -1,3 +1,4 @@
+import { KERB } from './kerb.js';
 import { faizabad } from './faizabad.js';
 import { street } from './street.js';
 import { landmarks } from './landmarks.js';
@@ -11,6 +12,7 @@ export const MODELS = {
   ...landmarks,
   ...median,
   ...VEHICLES,
+  ...KERB,
   pier: entry(6.57, 7.6, 2.42, buildPier),
   viaduct: entry(14.1, 17.61, 58.68, () =>
     buildMetro({ rise: 9, track: Array.from({ length: 15 }, (_, i) => [i * i * 0.024, 9, 4 * i - 28]) }),

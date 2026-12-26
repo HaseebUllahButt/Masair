@@ -35,6 +35,14 @@ for (const [id, m] of Object.entries(MODELS)) {
     center = bounds.getCenter(new T.Vector3());
   assert(Math.hypot(center.x, center.z, bounds.min.y) < 0.001, id + ' origin');
   if (!m.lod) continue;
+  if (m.parked) { // No moving wheels or lights. Check each fixed shape.
+    for(const [g,limit] of [[group,4000],[m.mid(),900],[m.lod(),150]]) {
+      check(g,id);
+      assert(g.children.every(o=>['body','glass'].includes(o.name)),id);
+      assert(g.children.reduce((n,o)=>n+o.geometry.index.count,0)<=limit*3,id);
+    }
+    continue;
+  }
   const wheels = group.children.filter((o) => o.name.startsWith('wheel_'));
   assert(wheels.length >= 2, id + ' wheels');
   for (const w of wheels) assert(Math.abs(new T.Box3().setFromObject(w).min.y) < 0.008, id + ' tyre floating');

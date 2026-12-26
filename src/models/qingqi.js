@@ -52,10 +52,12 @@ export function benches(k,low,paint,trousers) {
     for(const y of [0.778,1.115,1.433,1.701]) side(y,-0.78,0.419,0.027,yellow);
     if (low) continue;
     // Loose trouser leg and the hem of the driver's long shirt.
-    const p = (a,y,z) => [s*a,y,z];
-    quad(p(0.162,0.947,0.426),p(0.181,0.882,0.638),p(0.256,0.711,0.859),p(0.263,0.653,0.539),0xd0b391);
-    quad(p(0.191,0.772,0.56),p(0.263,0.712,0.865),p(0.262,0.434,0.755),p(0.231,0.554,0.539),trousers);
-    quad(p(0.165,0.778,0.779),p(0.246,0.706,0.875),p(0.25,0.434,0.751),p(0.109,0.421,0.737),trousers);
+    if (trousers) {
+      const p = (a,y,z) => [s*a,y,z];
+      quad(p(0.162,0.947,0.426),p(0.181,0.882,0.638),p(0.256,0.711,0.859),p(0.263,0.653,0.539),0xd0b391);
+      quad(p(0.191,0.772,0.56),p(0.263,0.712,0.865),p(0.262,0.434,0.755),p(0.231,0.554,0.539),trousers);
+      quad(p(0.165,0.778,0.779),p(0.246,0.706,0.875),p(0.25,0.434,0.751),p(0.109,0.421,0.737),trousers);
+    }
     // Layered lozenges and small flowers on the painted side screens.
     for (const z of [-1.176,-0.381]) side(1.242,z,0.016,0.456,red,0.024);
     for (const y of [0.946,1.274,1.568]) {
