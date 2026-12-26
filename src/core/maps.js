@@ -6,12 +6,12 @@ const root = import.meta.env?.BASE_URL ?? '/';
 
 // Workers read the map themselves: during the start the page is busy for a second at a time, and nobody should wait for it.
 // Only the road comes from the page: its points are worked out there anyway, and each worker gets them as soon as they are.
-let remote, here, told; const placed = new Promise(ok => { here = ok; }), road = new Promise(ok => { told = ok; }), listeners = new Set();
+let remote, here, told, usual = false; const placed = new Promise(ok => { here = ok; }), road = new Promise(ok => { told = ok; }), listeners = new Set();
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   self.addEventListener('message', e => {
     const d = e.data; if (!d?.mapPort && !d?.mapRoad) return;
     e.stopImmediatePropagation()
-    if (d.mapRoad) told({ samples: d.mapRoad }); else { remote = d.mapPort; here(d.mapBase); if (d.usual) pieces = get(USUAL.file + '.json').catch(() => ({})); }
+    if (d.mapRoad) told({ samples: d.mapRoad }); else { remote = d.mapPort; here(d.mapBase); if (usual = d.usual) pieces = get(USUAL.file + '.json').catch(() => ({})); }
   })
 }
 /** a worker may ask for files from now on */
@@ -21,7 +21,7 @@ export const mapped = placed;
 // for the page and the workers in the busiest moment, and houses and road for them. A start at another place takes the small files.
 const USUAL = typeof __USUAL__ === 'undefined' ? null : __USUAL__; let bytes = null, pieces = null; const inside = name => name.startsWith('chunks/') && USUAL?.ids.includes(name.slice(7));
 /** the page, before it makes a worker: the ride begins at the usual place */
-export function usualStart() { if (USUAL) { bytes = get(USUAL.file + '.json', 'bin'); bytes.catch(() => {}); } }
+export function usualStart() { if (USUAL) { usual = true; bytes = get(USUAL.file + '.json', 'bin'); bytes.catch(() => {}); } }
 let samples
 /** the page has built the road from this file: all workers that need it get it (6 MB), also those that come later */
 export function shareRoad(value) { samples = routeSamples(value); for (const f of listeners) f(); }
@@ -31,7 +31,7 @@ export function shareMaps(worker, road = true) {
   port1.onmessage = async ({ data: name, ports: [reply] }) => {
     try { const value = await loadMap(name), s = routeSamples(value); if (!sent) reply.postMessage(s ? { samples: s } : value); } catch (e) { reply.postMessage({ mapError: String(e) }); } finally { reply.close(); }
   }
-  worker.postMessage({ mapPort: port2, mapBase: document.baseURI, usual: !!bytes }, [port2]); if (!road) return; if (samples) send(); else listeners.add(send);
+  worker.postMessage({ mapPort: port2, mapBase: document.baseURI, usual }, [port2]); if (!road) return; if (samples) send(); else listeners.add(send);
 }
 const theRoad = () => Promise.race([road, new Promise((resolve, reject) => {
   const { port1, port2 } = new MessageChannel(); port1.onmessage = ({ data }) => { port1.close(); data.mapError ? reject(Error(data.mapError)) : resolve(data); }; remote.postMessage('route', [port2]);
@@ -89,13 +89,24 @@ export function unpackFine(meta,buf,data) {
     return {...p,data:d}
   })
 }
+// The usual start needs only the land round Saddar: a small file of its own (vite.config.js), a seventh of the whole land. The whole land comes
+// after the start (main.js), or as soon as somebody needs it. So whoever reads heights away from the rider waits for need() of that place first.
 async function terrain() {
-  const [meta, buf, f] = await Promise.all([get('terrain.json'),get('height.bin','bin'),get('fine.bin','bin')]), data=unpack(meta,buf)
-  return withHeight({...meta,data,fine:unpackFine(meta,f,data)})
+  const files = () => Promise.all([get('height.bin','bin'),get('fine.bin','bin')]), p = usual && USUAL?.land
+  const [meta, near, all] = await Promise.all([get('terrain.json'), p && get(p.file,'bin').catch(()=>null), p ? null : files()])
+  const t = withHeight({...meta,data:new Float32Array(meta.nx*meta.nz),fine:[]}), rows=(p,d)=>{ for(let z=0;z<p.nz;z++) t.data.set(d.subarray(z*p.nx,z*p.nx+p.nx),(p.j+z)*t.nx+p.i) }
+  const fill=async([h,f],run)=>{ t.data.set(run?await run(unpacking(meta,h)):unpack(meta,h)); t.refine(unpackFine(meta,f,t.data)) }
+  if(near){
+    rows(p,unpack(p,near)); const side=(o,i,n,all)=>[i?o+i*t.step:-Infinity,i+n<all?o+(i+n-1)*t.step:Infinity], [x0,x1]=side(t.x0,p.i,p.nx,t.nx), [z0,z1]=side(t.z0,p.j,p.nz,t.nz) // no end where the map ends
+    let come=null, here=false
+    t.whole=run=>come??=files().then(all=>fill(all,run)).then(()=>{ here=true }).catch(e=>{ come=null; throw e })
+    t.need=(a,b,c=a,d=b)=>here||a>=x0&&b>=z0&&c<=x1&&d<=z1?undefined:t.whole()
+  } else await fill(all ?? await files())
+  return t
 }
 /** the lake shows hills far from the road: their heights come with it, and only on the page */
 let lake; export const lakeLand = (T, run) => lake ??= (async () => {
-  if (!T.lake) return; const { i, j, nx, nz } = T.lake, d = await run(unpacking({ nx, nz }, await get('height_lake.bin', 'bin'))); for (let z = 0; z < nz; z++) T.data.set(d.subarray(z * nx, z * nx + nx), (j + z) * T.nx + i);
+  if (!T.lake) return; await T.whole(); const { i, j, nx, nz } = T.lake, d = await run(unpacking({ nx, nz }, await get('height_lake.bin', 'bin'))); for (let z = 0; z < nz; z++) T.data.set(d.subarray(z * nx, z * nx + nx), (j + z) * T.nx + i);
 })().catch(e => { lake = null; throw e; });
 export function withHeight(t) {
   const { x0, z0, step, nx, nz, data } = t, fine = (t.fine ?? []).map(withHeight); // small pieces with more detail lie over the wide grid
@@ -105,6 +116,9 @@ export function withHeight(t) {
     const i = u | 0, j = v | 0, f = u - i, g = v - j, a = j * nx + i, b = a + nx;
     return (data[a] * (1 - f) + data[a + 1] * f) * (1 - g) + (data[b] * (1 - f) + data[b + 1] * f) * g;
   };
+  t.refine = list => { t.fine = list; fine.push(...list.map(withHeight)); };
+  /** need(x0, z0, x1, z1): something to wait for when the heights of that place are not here yet, see terrain() */
+  t.need ??= () => undefined; t.whole ??= async () => {};
   return t;
 }
 

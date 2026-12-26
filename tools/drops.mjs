@@ -19,7 +19,7 @@ try {
     const req = route.request(), u = new URL(req.url()), p = u.pathname;
     const worker = req.headers()['sec-fetch-dest'] === 'worker' || /\/(?:metro-|fleet-)?worker(?:-[\w-]+)?\.js$/.test(p);
     if (worker) workers.add(p);
-    if ((worker || isModule(u) || p.endsWith('/map/height.bin')) && !cut.has(p)) {
+    if ((worker || isModule(u) || /\/map\/(height|land-\w+)\.bin$/.test(p)) && !cut.has(p)) {
       cut.add(p);
       return route.abort('connectionreset');
     }

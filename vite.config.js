@@ -7,6 +7,8 @@ import { join } from 'path';
 import { FORMAT, SMALL, pack, packHills } from './src/core/small.js';
 import { buildRoute } from './src/core/route.js';
 import { MARGIN } from './src/city/sizes.js';
+import { unpack as unpackLand } from './src/core/maps.js';
+import { pack as packLand } from './tools/map/steps.mjs';
 
 const pages = { main: 'index.html' };
 for (const p of ['models.html', 'city.html']) if (existsSync(new URL(p, import.meta.url))) pages[p.split('.')[0]] = p;
@@ -52,15 +54,21 @@ if (JSON.parse(readFileSync(new URL('tools/core/sky.json', import.meta.url))).su
 /** the map pieces that the usual start needs, as one file: the same window as the first plan (city/desk.js) at the place where a new ride begins (main.js) */
 function usual() {
   const J = f => JSON.parse(readFileSync(new URL('public/map/' + f, import.meta.url))), route = buildRoute(J('route.json')), p = route.loop.at(route.toLoop('north', 160)), { chunks, chunkSize: S } = J('index.json'), out = (id, k, v) => Math.max(0, Math.abs((+id.split('_')[k] + .5) * S - v) - S / 2);
-  const ids = chunks.filter(id => Math.hypot(out(id, 0, p.x), out(id, 1, p.z)) < 480 + MARGIN), text = JSON.stringify(Object.fromEntries(ids.map(id => [id, J(`chunks/${id}.json`)]))); return { ids, text, file: 'usual-' + createHash('sha256').update(text).digest('hex').slice(0, 8) };
+  const ids = chunks.filter(id => Math.hypot(out(id, 0, p.x), out(id, 1, p.z)) < 480 + MARGIN), text = JSON.stringify(Object.fromEntries(ids.map(id => [id, J(`chunks/${id}.json`)]))); return { ids, text, file: 'usual-' + createHash('sha256').update(text).digest('hex').slice(0, 8), land: landRound(p) };
+}
+/** the land round that place, 2.2 km to each side and 3.2 km up the road, cut from the whole land: maps.js says who waits for the rest */
+function landRound(p) {
+  const at = f => new URL('public/map/' + f, import.meta.url), m = JSON.parse(readFileSync(at('terrain.json'))), b = readFileSync(at('height.bin')), d = unpackLand(m, b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  const cut = (v, o, n) => Math.min(n - 1, Math.max(0, Math.floor((v - o) / m.step))), i = cut(p.x - 2200, m.x0, m.nx), j = cut(p.z - 3200, m.z0, m.nz), nx = cut(p.x + 2200, m.x0, m.nx) - i + 1, nz = cut(p.z + 2200, m.z0, m.nz) - j + 1, h = new Int32Array(nx * nz);
+  for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) h[z * nx + x] = Math.round(d[(j + z) * m.nx + i + x] * 200); const data = packLand(h, nx); return { data, at: { i, j, nx, nz, file: `land-${createHash('sha256').update(data).digest('hex').slice(0, 8)}.bin` } };
 }
 const numbered = {
   name: 'numbered-files', apply: 'build',
-  config: () => { const { ids, file } = numbered.usual ??= usual(); return { define: { __FILES__: JSON.stringify(numbered.list ??= versions()), __USUAL__: JSON.stringify({ ids, file }) } }; },
+  config: () => { const { ids, file, land } = numbered.usual ??= usual(); return { define: { __FILES__: JSON.stringify(numbered.list ??= versions()), __USUAL__: JSON.stringify({ ids, file, land: land.at }) } }; },
   configResolved(c) { numbered.out = c.build.outDir; },
-  transformIndexHtml: html => html.replace('<link rel="preload" as="fetch" crossorigin href="./map/index.json">', all => all + '\n' + all.replace('index', numbered.usual.file)).replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
+  transformIndexHtml: html => html.replace('map/height.bin', 'map/' + numbered.usual.land.at.file).replace('<link rel="preload" as="fetch" crossorigin href="./map/fine.bin">\n', '').replace('<link rel="preload" as="fetch" crossorigin href="./map/index.json">', all => all + '\n' + all.replace('index', numbered.usual.file)).replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
   closeBundle() { if (!existsSync(join(numbered.out, 'versions.json')) && !existsSync(join(numbered.out, 'index.html'))) return; /* the build failed: its own message counts */ for (const n of SMALL) writeFileSync(join(numbered.out, `map/${n}.${FORMAT}.bin`), pack(JSON.parse(readFileSync(join(numbered.out, `map/${n}.json`))))); // the long lists as small files
-    writeFileSync(join(numbered.out, `map/${numbered.usual.file}.json`), numbered.usual.text);
+    writeFileSync(join(numbered.out, `map/${numbered.usual.file}.json`), numbered.usual.text); writeFileSync(join(numbered.out, 'map/' + numbered.usual.land.at.file), numbered.usual.land.data);
     { const f = readFileSync(join(numbered.out, 'tex/core/hills.bin')); writeFileSync(join(numbered.out, `tex/core/hills.${FORMAT}.bin`), packHills(f.buffer.slice(f.byteOffset, f.byteOffset + f.length))); }
     for (const f of OFFLINE) rmSync(join(numbered.out, f), { force: true }); writeFileSync(join(numbered.out, 'versions.json'), JSON.stringify(numbered.list));
     // the picture behind the Ride button is taken from the finished game, so it always fits. PINDI_STILL=0 keeps the saved ones
@@ -81,12 +89,37 @@ const sharing = {
   } },
 };
 
-// three.js itself: the page and the workers read the same file. Before, each kind of worker carried its own copy.
+// What this game never uses of three.js stays out of the built game: headsets, a filter for reflections (look/sky.js has its own), and the texts of
+// materials that no file in src/ makes. The sources run with all of three.js. Each kind of material and its texts:
+const THREE_ = new URL('node_modules/three/', import.meta.url).pathname, TEXTS = { MeshPhong: ['meshphong_vert', 'meshphong_frag', 'lights_phong_fragment', 'lights_phong_pars_fragment'], MeshToon: ['meshtoon_vert', 'meshtoon_frag', 'lights_toon_fragment', 'lights_toon_pars_fragment', 'gradientmap_pars_fragment'], MeshMatcap: ['meshmatcap_vert', 'meshmatcap_frag'], MeshNormal: ['meshnormal_vert', 'meshnormal_frag'], LineDashed: ['linedashed_vert', 'linedashed_frag'], Sprite: ['sprite_vert', 'sprite_frag'], Points: ['points_vert', 'points_frag', 'map_particle_fragment', 'map_particle_pars_fragment'], Shadow: ['shadow_vert', 'shadow_frag'], MeshPhysical: ['transmission_fragment', 'transmission_pars_fragment', 'iridescence_fragment', 'iridescence_pars_fragment', 'clearcoat_pars_fragment'] };
+const lean = {
+  /** every name of three.js that a file of the game asks for */
+  names() {
+    if (lean.used) return lean.used; const used = lean.used = new Set(), had = new Set(), read = t => { for (const [, f] of t.matchAll(/from\s*['"]three\/addons\/([^'"]+)['"]/g)) if (!had.has(f)) { had.add(f); read(readFileSync(THREE_ + 'examples/jsm/' + f, 'utf8')); } for (const [, l] of t.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]three['"]/g)) for (const w of l.split(',')) used.add(w.trim().split(/\s+as\s+/)[0]); for (const [, a] of t.matchAll(/import\s*\*\s*as\s*(\w+)\s*from\s*['"]three['"]/g)) for (const [, n] of t.matchAll(new RegExp('\\b' + a + '\\??\\.(\\w+)', 'g'))) used.add(n); };
+    (function walk(d) { for (const f of readdirSync(d, { withFileTypes: true })) if (f.isDirectory()) { if (f.name !== 'dev') walk(join(d, f.name)); } else if (/\.js$/.test(f.name)) read(readFileSync(join(d, f.name), 'utf8')); })(new URL('src', import.meta.url).pathname); for (const p of Object.values(pages)) { const t = readFileSync(new URL(p, import.meta.url), 'utf8'); read(t); for (const [, f] of t.matchAll(/<script[^>]* src="\.?\/?(src\/[^"]+)"/g)) read(readFileSync(new URL(f, import.meta.url), 'utf8')); } return used;
+  },
+  cut(code) {
+    const once = (from, to) => { if (code.split(from).length !== 2) throw new Error('three.js changed, look at lean in vite.config.js: ' + from); code = code.replace(from, () => to); }, part = (name, to) => { const a = code.search(new RegExp(`^class ${name}\\b`, 'm')), b = code.indexOf('\n}\n', a); if (a < 0) throw new Error('three.js changed, look at lean in vite.config.js: ' + name); code = code.slice(0, a) + to + code.slice(b + 2); };
+    part('WebXRDepthSensing', ''); part('WebXRManager', 'class WebXRManager extends EventDispatcher { constructor() { super(); this.enabled = this.isPresenting = false; this.cameraAutoUpdate = true; } hasDepthSensing() { return false; } getDepthSensingMesh() { return null; } getEnvironmentBlendMode() {} getCamera() {} updateCamera() {} setAnimationLoop() {} dispose() {} }');
+    if (!lean.names().has('PMREMGenerator')) part('PMREMGenerator', "class PMREMGenerator { constructor() { throw new Error( 'This build has no PMREMGenerator: see lean in vite.config.js' ); } }");
+    for (const [kind, texts] of Object.entries(TEXTS)) if (!lean.names().has(kind + 'Material')) for (const t of texts) { const name = new RegExp(`^\\t${t}: ([\\w$]+)`, 'm').exec(code)?.[1], text = name && new RegExp(`^(?:var|const) ${name.replace('$', '\\$')} = .*;$`, 'm').exec(code)?.[0]; if (!text) throw new Error('three.js changed, look at lean in vite.config.js: ' + t); once(text, `const ${name} = '';`); }
+    return code;
+  },
+  plugin: { name: 'lean-three', apply: 'build', transform: { filter: { id: /three[\\/]build[\\/]three\.module\.js/ }, handler: code => ({ code: lean.cut(code).replace(/export \{([^}]*)\} from '\.\/three\.core\.js';/, (_, l) => `export { ${l.split(',').map(w => w.trim()).filter(w => core.names.has(w)).join(', ')} } from './three.core.js';`), map: null }) } },
+};
+// The core of three.js: the page and the workers read the same file, and it holds only what they use. Before, each kind of worker carried its own copy.
 const core = {
   name: 'one-three', apply: 'build', enforce: 'pre',
-  async buildStart() { if (core.file) return; const { output } = await build({ input: new URL('node_modules/three/build/three.core.js', import.meta.url).pathname, write: false, treeshake: false, output: { format: 'es', minify: true } }); core.code = output[0].code; core.file = `three.core-${createHash('sha256').update(core.code).digest('hex').slice(0, 8)}.js`; },
+  async buildStart() {
+    if (core.file) return; const at = THREE_ + 'build/three.core.js', all = /export \{([^}]*)\}/.exec(readFileSync(at, 'utf8'))[1].split(',').map(w => w.trim().split(/\s+as\s+/).pop()).filter(Boolean), page = lean.cut(readFileSync(THREE_ + 'build/three.module.js', 'utf8')), own = /import \{([^}]*)\} from '\.\/three\.core\.js';/.exec(page), text = page.replace(own[0], '').replace(/export \{[^}]*\} from '\.\/three\.core\.js';/, ''), words = new Set(text.match(/[A-Za-z_]\w*/g));
+    core.names = new Set(all.filter(n => lean.names().has(n) || words.has(n) && new RegExp(`\\b${n}\\b`).test(own[1])));
+    const { output } = await build({ input: 'core', plugins: [{ name: 'core', resolveId: id => id === 'core' ? id : null, load: id => id === 'core' ? `export { ${[...core.names].join(', ')} } from ${JSON.stringify(at)}` : null }], write: false, output: { format: 'es', minify: true } }); core.code = output[0].code; core.file = `three.core-${createHash('sha256').update(core.code).digest('hex').slice(0, 8)}.js`;
+  },
   resolveId: id => /three\.core\.js$/.test(id) ? { id: 'pindi-three-core', external: true } : null,
-  renderChunk: code => code.includes('pindi-three-core') ? { code: code.replaceAll('pindi-three-core', './' + core.file), map: null } : null,
+  renderChunk(code) {
+    if (!code.includes('pindi-three-core')) return null; const l = [...code.matchAll(/(?:import|export)\s*(\{[^}]*\}|\*[^'"]*)\s*from\s*['"]pindi-three-core['"]/g)].flatMap(m => m[1][0] === '*' ? ['*'] : m[1].slice(1, -1).split(',').map(w => w.trim().split(/\s+as\s+/)[0]).filter(Boolean)), lost = l.filter(n => !core.names.has(n)); if (lost.length) throw new Error('The small core of three.js lacks: ' + lost.join(', ') + '. Look at lean.names in vite.config.js');
+    return { code: code.replaceAll('pindi-three-core', './' + core.file), map: null };
+  },
 };
 const coreFile = {
   name: 'one-three-file', apply: 'build',
@@ -121,11 +154,11 @@ const PLANS = ['virtual:first-plan', 'virtual:second-plan'], firstPlan = {
 
 export default defineConfig({
   base: './',
-  plugins: [freshMap, numbered, sharing, core, coreFile, early, firstPlan],
+  plugins: [freshMap, numbered, sharing, lean.plugin, core, coreFile, early, firstPlan],
   define: { __AVIF__: JSON.stringify(packed()) },
   optimizeDeps: { rolldownOptions: { plugins: [sharing] } }, // the dev server packs three.js by itself
   // the map helpers rewrite many files in public/: do not reload riders' pages for that
   server: { port: 5200, strictPort: true, watch: { ignored: ['**/public/map/**', '**/shots/**', '**/tools/**', '**/docs/**'] } },
-  worker: { format: 'es', plugins: () => [workerBase, core, firstPlan] },
+  worker: { format: 'es', plugins: () => [workerBase, lean.plugin, core, firstPlan] },
   build: { target: 'es2022', rollupOptions: { input: pages } },
 });
