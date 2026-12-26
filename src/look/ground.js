@@ -1,7 +1,7 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
 import { forPieces, withPieces } from '../core/pool.js';
-import { concrete, cover, market } from './bazaar.js';
+import { concrete, cover, market, raja } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { packed, repeated, firstStack, coming } from '../core/pictures.js';
@@ -206,7 +206,7 @@ export async function groundMaterials(ctx) {
         gl_Position.z -= ( vType < 1.5 ? 3.0 : vType < 3.5 ? 2.0 : 1.0 ) * 0.00000024 * gl_Position.w;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
-      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -267,7 +267,7 @@ export async function groundMaterials(ctx) {
         float paint = 0.0, rim = 1.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
         // how far is the nearest line? Nine points in ten have none near them and leave all this out
         float line = ( clamp( floor( lp + 0.5 ), 1.0, max( min( ceil( lanes ) - 1.0, 4.0 ), 1.0 ) ) ) * lw - hw + bay + 0.25, toLine = 9.0;
-        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( vType > 2.5 && vType < 3.5 && hw > 3.0 ) toLine = abs( lat );
+        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( ((vType > 2.5 && vType < 3.5) || vType > 7.6) && hw > 3.0 ) toLine = abs( lat );
         if ( toLine < 0.08 + aa.x ) {
         if ( vType < 1.5 ) {
           if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
@@ -290,9 +290,19 @@ export async function groundMaterials(ctx) {
         }
         // Banni keeps its wide grey road and centre line. Dust and repairs
         // spread from the island across the junction and its approaches.
-        float stone = smoothstep(4.02,4.98,vType);
+        float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
-        if (vType > 5.5) {
+        if (vType > 7.25) {
+          tar = repairedTar(tar,w0.rgb,w1.rgb,24.*a.r,sand);
+          if (vType > 7.6) {
+            float stripe = band(hw-abs(lat),.32,.055,aa.x)*(.57-.43*w0.g);
+            if (stripe > paint) pc = vec3(.79,.51,.13);
+            paint = max(paint,stripe);
+          }
+        } else if (vType > 6.5) {
+          tar = rajaBlocks(vRoad.xy,dl,24.*a.r,age,lamps);
+          rough = .87;
+        } else if (vType > 5.5) {
           tar = marketPavers(vRoad.xy,24.*a.r,age,lamps);
           rough = .84;
         } else if (stone > 0.0 || banni > 0.0) {
@@ -308,11 +318,12 @@ export async function groundMaterials(ctx) {
             float trackLine = abs(abs(lat)-hw*.46+.048*(w1.b-.5));
             float scuff = 1.-smoothstep(.002,.033,abs(trackLine-.074));
             slab *= 1.-(.075*(1.-smoothstep(.02,.21,trackLine))+.069*scuff)*(.32+w0.b);
-            slab = drain(slab,vRoad,max(.003,.55*max(dl.x,dl.y)));
           }
           tar = mix(tar,slab,max(stone,banni));
           rough = mix(rough,.89,max(stone,banni));
         }
+        if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
+          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y))),vType > 7.25 ? 1. : max(stone,banni));
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)

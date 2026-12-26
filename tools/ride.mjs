@@ -1,8 +1,10 @@
 // Rides the whole loop (Saddar to Faizabad and back) without a browser and checks every step: no jumps in
 // height, no sharp kinks, never outside the road, and the drawn road really is under the wheels.
 //   node tools/ride.mjs [speed] [--part=1/4: only this quarter of the loop]      then the same ride in the real game: tools/tour.mjs
-import { readFileSync } from 'fs';
-import { readTerrain } from './terrain.mjs';
+// Reuse a passed run with the same inputs and options. Add --full to run it again.
+import { check, readInput as readFileSync } from './checks/finished.mjs';
+const { log, finish } = check(import.meta.url, ['public/map/terrain.json', 'public/map/terrain.bin', 'public/map/terrain_fine.bin']);
+const { readTerrain } = await import('./terrain.mjs');
 const R = new URL('..', import.meta.url).pathname, J = f => JSON.parse(readFileSync(R + 'public/map/' + f));
 const [{ buildRoute }, { Net }, { buildChunk }, { Ride, autopilot }, { TICK }] = await Promise.all(['src/core/route.js', 'src/core/ground/net.js', 'src/core/ground/build.js', 'src/ride/ride.js', 'src/ride/camera.js'].map(f => import(R + f)));
 const { Hand, through } = await import(R + 'src/ride/tester.js'), { turns } = await import(R + 'src/core/ground/turns.js'); // the rider turns round by hand in the two end openings
@@ -22,4 +24,4 @@ while (gone < L && time < 6000) {
   if (!lag && Math.abs(ride.lat) > ride.road.w / 2) note('off the road', ride.lat.toFixed(2)); stuck = ride.v < 0.5 && time > 5 ? stuck + TICK : 0; if (stuck > 3) { note('stuck', ''); break; } px = ride.pos.x; py = ride.pos.y; pz = ride.pos.z;
   if (Math.round(time / TICK) % 30 === 0) { const h = surface(px, py, pz); checks++; if (h == null) note('no road under the wheels', ''); else { const g = Math.abs(h - py); maxGap = Math.max(maxGap, g); if (g > 0.09) note('road drawn at another height', (h - py).toFixed(2)); } }
 }
-console.log(`rode ${(gone / 1000).toFixed(2)} of ${(L / 1000).toFixed(2)} km in ${(time / 60).toFixed(1)} minutes of game time, ${checks} surface checks, steepest ${(maxGrade * 100).toFixed(1)}%, biggest gap to the drawn road ${maxGap.toFixed(3)} m, slowest chunk ${slow.toFixed(0)} ms`); console.log(bad.length ? 'PROBLEMS ' + bad.length + '\n' + bad.join('\n') : 'no problems'); process.exit(bad.length ? 1 : 0);
+log(`rode ${(gone / 1000).toFixed(2)} of ${(L / 1000).toFixed(2)} km in ${(time / 60).toFixed(1)} minutes of game time, ${checks} surface checks, steepest ${(maxGrade * 100).toFixed(1)}%, biggest gap to the drawn road ${maxGap.toFixed(3)} m, slowest chunk ${slow.toFixed(0)} ms`); log(bad.length ? 'PROBLEMS ' + bad.length + '\n' + bad.join('\n') : 'no problems'); finish(!bad.length); process.exit(bad.length ? 1 : 0);

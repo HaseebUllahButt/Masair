@@ -1,10 +1,41 @@
 // Shared by the test tools: headless Chromium on the real GPU. Run every tool through
-//   flock /tmp/pindi-gpu.lock node tools/<tool>.mjs ...
+//   ../.pindi-play/tools/pq pic node tools/<tool>.mjs ...
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { homedir } from 'node:os'; import { dirname, join } from 'node:path';
 export const base = process.env.BASE ?? 'http://127.0.0.1:5200';
-export const args = Object.fromEntries(process.argv.slice(2).filter(a => a.startsWith('--')).map(a => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || '1']; }));
+const flags = words => Object.fromEntries(words.filter(a => a.startsWith('--')).map(a => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || '1']; }));
+export let args = flags(process.argv.slice(2));
+const options = { headless: true, executablePath: process.env.CHROME ?? '/usr/bin/chromium', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--mute-audio'] };
+let shared, batching = false;
+// Start Chromium once. Each test gets a separate page, storage and listeners.
+// A first-download measurement needs a new browser as well as a new context.
+export async function batch(jobs) {
+  const original = args;
+  batching = true;
+  let failed = false;
+  try {
+    for (const [i, { tool, words }] of jobs.entries()) {
+      args = flags(words);
+      process.exitCode = 0;
+      console.log('Checking', tool, ...words);
+      try {
+        await import(tool + '?case=' + i);
+      } catch (error) {
+        console.error(error);
+        process.exitCode = 1;
+      }
+      failed ||= !!process.exitCode;
+      console.log('Finished', tool, ...words, 'exit', process.exitCode);
+    }
+  } finally {
+    batching = false;
+    args = original;
+    await shared?.close();
+    shared = null;
+  }
+  process.exitCode = failed ? 1 : 0;
+}
 /** A test start is a third of the work in a browser that has seen this build before: the finished shaders, streets and
  *  vehicles of an earlier test lie in ~/.cache/pindi-warm, one folder for each build and address. Every test gets its own
  *  copy (they share the disk space), with nothing of what an earlier test has set. --cold: a browser that knows nothing. */
@@ -12,6 +43,11 @@ const STORE = join(homedir(), '.cache/pindi-warm'), KEEP = ['ShaderCache', 'GrSh
 const size = d => { try { return readdirSync(d, { withFileTypes: true, recursive: true }).reduce((a, f) => a + (f.isFile() ? statSync(join(f.parentPath, f.name)).size : 0), 0); } catch { return 0; } }, wipe = d => rmSync(d, { recursive: true, force: true });
 const copy = (from, to) => { for (const d of KEEP) if (existsSync(join(from, d))) { mkdirSync(dirname(join(to, d)), { recursive: true }); execFileSync('cp', ['-r', '--reflink=auto', join(from, d), join(to, d)], { stdio: 'ignore' }); } };
 export async function launch(how, look = {}, address = base, first = false) {
+  if (batching && !first) {
+    shared ??= await chromium.launch(how);
+    const ctx = await shared.newContext(look);
+    return { ctx, browser: { close: () => ctx.close() } };
+  }
   const cold = async () => { const browser = await chromium.launch(how); return { browser, ctx: await browser.newContext(look) }; }; if (args.cold || first) return cold();
   let own, home; try {
     const text = await Promise.all(['/index.html', '/versions.json'].map(f => fetch(address + f).then(r => r.ok ? r.text() : ''))), key = createHash('sha256').update([address, ...how.args, ...text].join()).digest('hex').slice(0, 16); mkdirSync(STORE, { recursive: true });
@@ -26,7 +62,7 @@ export async function launch(how, look = {}, address = base, first = false) {
 }
 /** first: a real first visit is what the tool looks at */
 export async function open({ w = 1280, h = 720, mobile = false, first = false } = {}) {
-  const { browser, ctx } = await launch({ headless: true, executablePath: process.env.CHROME ?? '/usr/bin/chromium', args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--mute-audio'] },
+  const { browser, ctx } = await launch(options,
     { viewport: { width: w, height: h }, ...(mobile ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2.6, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' } : {}) }, base, first), page = await ctx.newPage(), errors = [];
   if (args.slow) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +args.slow }); // a slower processor, like a phone's
   await page.routeWebSocket(u => u.host === new URL(base).host, () => {}); // other helpers save files while a test runs: the page must not reload

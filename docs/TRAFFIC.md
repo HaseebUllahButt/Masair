@@ -304,3 +304,39 @@ Run `node tools/traffic/bike-check.mjs` to check the vehicle limits, lamps, load
 With the dev server running, `node tools/traffic/streets.mjs` uses the game sun at north 985.
 The private comparison rows show the reference, a similar angle, 8 m, 15 m, 30 m and the front.
 The new models use no pictures or extra light sources.
+
+## Crowded streets, 26 December 2026
+
+The shapes are in `VEHICLES`. RIDE selects the streets and the shares separately.
+None of the ten new names is in the first eight kinds that the game waits for.
+Delivery keeps its existing name, box, straps and rear lamp.
+
+These are game clearances, in metres, with riders and goods. I estimated the free speeds in km/h.
+They describe a clear stretch of a local street. A crowd can slow the vehicles further.
+I used the existing Ravi, HiAce, Qingqi and motorcycle sizes above and allowed space for the loads.
+The carts and water truck use estimates from the pictures. I used the people and tyres for scale.
+The links show the year of the publication or image file where known. This can differ from the year of the photograph.
+
+| Name | Width × height × length | Free speed | Visual reference |
+| --- | --- | ---: | --- |
+| raviLoad | 1.395 × 2.05 × 3.23 | 28 | [Ravi with stacked fruit boxes, WNYC, file from 2019](https://www.wnyc.org/story/pakistani-mangoes/) |
+| shehzore | 1.85 × 2.48 × 5.15 | 28 | [Small truck with goods, Orient XXI, 2025](https://orientxxi.info/L-exil-sans-fin-des-refugies-afghans-du-Pakistan), [local Shehzore cab and rack, undated](https://shehzoreforrent.com/) |
+| tanker | 2.25 × 2.94 × 6.45 | 23 | [Water supply, Rawalpindi, 2025](https://www.islamabadscene.com/rawalpindi-declares-water-emergency-wasa-urges-residents-to-conserve-water/), [full side, Saidpur Road, Dawn, 2020](https://www.dawn.com/news/1542768) |
+| hiaceDoor | 2.06 × 2.285 × 5.38 | 30 | [People boarding a wagon, The News, 2024](https://www.thenews.com.pk/print/1200312-transporters-fleece-commuters-as-eid-approaches-fast) |
+| qingqiFull | 1.43 × 1.86 × 3.14 | 21 | [Occupied Qingqi, Geo, 2025](https://urdu.geo.tv/latest/401715-) |
+| donkey | 1.47 × 1.75 × 3.85 | 6 | [Sacks and harness, May 2025](https://www.iasgyan.in/daily-current-affairs/ejiao) |
+| handcart | 1.08 × 1.77 × 2.32 | 4 | [Fruit vendor, UCA News, 2023](https://www.ucanews.com/news/cash-strapped-pakistan-unveils-51-billion-budget/101616) |
+| family | 0.72 × 1.68 × 1.90 | 30 | [Family sharing a motorcycle, May 2025](https://www.moneycontrol.com/world/pakistan-sets-up-special-protection-unit-for-chinese-nationals-amid-cpec-security-concerns-article-13762463.html) |
+| bikeLoad | 0.98 × 1.83 × 2.11 | 27 | [Wrapped goods, Urdu News, 2025](https://www.urdunews.com/node/890034) |
+| scooter | 0.72 × 1.65 × 1.84 | 34 | [Evee Gen-Z, PakWheels, 2025](https://www.pakwheels.com/blog/evee-gen-z-2025-model-launched-photos-upgrades-price/) |
+| delivery | 0.72 × 1.68 × 1.90 | 35 | [Box and rider, The News, March 2026](https://www.thenews.pk/print/1404614-life-is-really-tough-right-now-pakistan-delivery-riders-struggle-as-fuel-costs-soar) |
+
+The [H-100 dimensions](https://hyundai-nishat.com/wp-content/uploads/2024/10/PORTER-01-Oct-24.pdf) give a scale check for the goods truck.
+I allowed extra room for its rails and load. The [Evee speed](https://evee.pk/product/evee-gen-z/) is a top speed. I chose a lower street speed.
+I added small front lamps and red markers to the carts for visibility in the game.
+The leg movement follows wheel travel and stops when the cart stops.
+The still pose supplies the collision shape. It does not change during each step.
+
+Run `node tools/traffic/crowd-check.mjs` to check sizes, lamps, legs and the shared draw groups.
+Run `node tools/traffic/crowd.mjs --cold` with the dev server and private references to compare day and night.
+The pictures stay outside the game.
