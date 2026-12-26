@@ -273,6 +273,20 @@ async function start() {
   if (!test) await picture();
   for (let i = 0; i < (test ? 4 : 2); i++) { frame(0.016, false); mark("draw"+i); if (!test && !i) { progress(98); await picture(); } }
 
+  // Keep the still visible until the card finishes the first two pictures.
+  // A phone can take much longer to draw them than the page takes to submit them.
+  if (!test && phoneLike) {
+    const gl = renderer.getContext(), fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (fence) {
+      gl.flush();
+      const until = performance.now() + 250;
+      while (performance.now() < until && gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.UNSIGNALED) {
+        ride.crash?.world.work();
+        await rest(2);
+      }
+      gl.deleteSync(fence);
+    }
+  }
   mark("drawn");
   const G = window.__game = { get rider() { return rider; }, get menu() { return ui?.menu; }, get ui() { return ui; }, ctx, ride, rig, route, traffic, ground, city, post, pace, frame, settle, autopilot, THREE, part }; if (report) report.game = G;
   if (q.has('shot')) { started(); ctx.sunRig.force = 2; if (q.has('front')) for (const f of q.get('front').split(',')) { const [id, d, l] = f.split('@'); traffic?.put(id, +d, l ? +l : undefined); } else if (traffic?.drivers?.kinds.length) traffic.warp(6); for (let i = 0; i < 6; i++) { frame(0.016, false); await new Promise(requestAnimationFrame); } $('start').remove(); $('osm').style.opacity = q.has('clean') ? 0 : 1; window.__ready = true; return; }

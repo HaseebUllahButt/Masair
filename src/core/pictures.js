@@ -2,6 +2,7 @@
 // turn, and nothing is left for the first picture of the ride (that cost a stop of half a second and more).
 import * as THREE from 'three';
 import { startWorker } from './start-worker.js';
+import { picture as nextFrame } from './soon.js';
 import { send } from './sends.js';
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
 
@@ -43,11 +44,26 @@ export function patch() {
   const t = new THREE.DataTexture(d, 64, 64); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 /** a stack of square pictures: one from each file, or one sheet of across x across pictures */
-export async function stack(size, renderer, srgb, aniso, names, across) {
+export async function stack(size, renderer, srgb, aniso, names, across, stream = false) {
   const { list, layers } = await points({ names, size, across }), few = Math.max(1, Math.floor(4e6 / (size * size * 4))); // some 4 MB in one turn
   const t = set(new THREE.DataArrayTexture(list, size, size, layers), srgb, aniso);
   t.mipmapsAutoUpdate = false; t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); t.source.dataReady = true; // only the room for it
-  for (let i = 0; i < layers;) await send(renderer, () => { for (let k = 0; k < few && i < layers; k++) t.addLayerUpdate(i++); t.needsUpdate = true; renderer.initTexture(t); });
+  if (stream) {
+    // The 36 wall layers used to arrive in two large bursts. Limit each
+    // update to 256 KiB, including the larger 512 px ground layers.
+    const gl = renderer.getContext(), rows = Math.max(1, Math.floor(65536 / size));
+    for (let layer = 0; layer < layers; layer++) for (let y = 0; y < size; y += rows) {
+      await nextFrame();
+      renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture);
+      renderer.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      renderer.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      renderer.state.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, y, layer, size, Math.min(rows, size - y), 1,
+        gl.RGBA, gl.UNSIGNED_BYTE, list, (layer * size + y) * size * 4);
+      renderer.state.unbindTexture();
+    }
+    await nextFrame();
+  } else for (let i = 0; i < layers;) await send(renderer, () => { for (let k = 0; k < few && i < layers; k++) t.addLayerUpdate(i++); t.needsUpdate = true; renderer.initTexture(t); });
   const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); renderer.state.unbindTexture(); // once at the end. A change of three's own two switches would start a new picture
   t.image.data = null; return t; // the card has it now
 }
@@ -72,7 +88,7 @@ export async function packed(renderer, colour, bumps, aniso, shaders) {
 const previews = new Set(typeof __PREVIEWS__ === 'undefined' ? [] : __PREVIEWS__);
 let detail = Promise.resolve();
 export function firstStack(ctx, size, srgb, aniso, names, across) {
-  const full = () => stack(size, ctx.renderer, srgb, aniso, names, across);
+  const full = stream => stack(size, ctx.renderer, srgb, aniso, names, across, stream);
   if (!ctx.started || !names.some(n => previews.has(n))) return coming(full());
   const small = names.map(n => previews.has(n) ? n.replace('low/', 'first/') : n);
   let upgrade = true;
@@ -82,7 +98,7 @@ export function firstStack(ctx, size, srgb, aniso, names, across) {
     if (!upgrade) return;
     const next = detail.then(async () => {
       const old = u.value;
-      u.value = await full();
+      u.value = await full(true);
       old.dispose();
     });
     detail = next.catch(e => console.warn('Keeping the first pictures', e));
