@@ -27,7 +27,7 @@ function mosque(F, lod) {
 /** the low green prayer house with the dark green dome */
 function shrine(F, lod) {
   const u = -12.7, d = -5.2; F.box(u - 2.9, u + 2.9, 0, 4.4, d - 3, d + 2.6, MINT, 'u', 1, .8); round(F, u, d, [[2, 4.4], [2, 6.4]], lod ? 8 : 16, MINT); F.tube(u, d, 6.4, 6.65, 2.25, 2.25, 8, WALL); dome(F, u, d, 6.65, 2.0, 2.3, GREEN, { n: lod ? 8 : 16, rings: lod ? 3 : 7, bulge: .16 }); if (lod > 1) return;
-  F.lathe(u, d, [[.08, 8.8], [.2, 9.1], [.05, 9.35], [.12, 9.55], [.01, 10]], 6, GOLD); F.box(u - 3, u + 3, 4.2, 4.5, d + 2.5, d + 2.75, WALL, 'b'); if (lod) return; for (let i = 0; i < 8; i++) { const G = F.sub(u, 0, d, i * Math.PI / 4); G.wall(-.42, .42, 4.9, 5.9, 1.87, mat(L.ARCH, 0xd8dcd4, night(.14, 1))); } for (const x of [-1.9, 0, 1.9]) F.wall(u + x - .65, u + x + .65, 0, 2.9, d + 2.63, mat(L.ARCH, 0xd8dcd4, night(.12, 1)));
+  F.lathe(u, d, [[.08, 8.8], [.2, 9.1], [.05, 9.35], [.12, 9.55], [.01, 10]], 6, GOLD); F.box(u - 3, u + 3, 4.2, 4.5, d + 2.5, d + 2.75, WALL, 'b'); if (lod) return; for (let i = 0; i < 8; i++) { const G = F.sub(u, 0, d, i * Math.PI / 4); G.wall(-.42, .42, 4.9, 5.9, 1.87, mat(L.ARCH, 0xa9ae9a)); } for (const x of [-1.9, 0, 1.9]) F.wall(u + x - .65, u + x + .65, 0, 2.9, d + 2.63, mat(L.ARCH, 0xa9ae9a));
 }
 function build(F, lod) { tower(F, lod); mosque(F, lod); minaret(F, 14.2, -2.9, lod); shrine(F, lod); }
 export default {
@@ -35,5 +35,5 @@ export default {
   signs: { masjid: { en: 'Jamia Masjid', ur: 'جامع مسجد', bg: '#1f6b4a', fg: '#ffffff', c2: '#ffe8a0', shape: 4 }, jay: { en: 'J.', ur: '', bg: '#eceae4', fg: '#16181a', c2: '#16181a', shape: 2 }, shop: { en: 'J. Clothing', ur: '', bg: '#17191b', fg: '#ffffff', c2: '#ffffff', shape: 4 }, trust: { en: 'Built on Trust', ur: 'اعتماد', bg: '#8fb63e', fg: '#ffffff', c2: '#fff5c8', shape: 2 } },
   solid: [{ box: [-16.4, 16.4, -26.4, -1.3], y0: 0, y1: 34.4 }],
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  lights: [{ u: -12.7, v: 0, d: -1.2, colour: 0xd8ffd8, power: .7, radius: 7 }, { u: -3, v: 0, d: -3, colour: 0xfff0d8, power: .9, radius: 9 }, { u: 8.5, v: 0, d: -.5, colour: 0xeaf4ff, power: .9, radius: 9 }],
+  lights: [{ u: -12.7, v: 0, d: -1.2, colour: 0xd8ffd8, power: .4, radius: 7 }, { u: -3, v: 0, d: -3, colour: 0xfff0d8, power: .9, radius: 9 }, { u: 8.5, v: 0, d: -.5, colour: 0xeaf4ff, power: .9, radius: 9 }],
 };
