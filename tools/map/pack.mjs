@@ -14,6 +14,10 @@ for(const id of json('index').chunks){
   for(let j=at(b*S-M,z0,nz-1,'floor');j<=at((b+1)*S+M,z0,nz-1,'ceil');j++)
     inside.fill(1,j*nx+at(a*S-M,x0,nx-1,'floor'),j*nx+at((a+1)*S+M,x0,nx-1,'ceil')+1)
 }
+// the streets of the town too, with the houses beside them
+for(const c of json('town/index').cells){const [a,b]=(c.id??c).split('_').map(Number),T=200
+  for(let j=at(b*T-M,z0,nz-1,'floor');j<=at((b+1)*T+M,z0,nz-1,'ceil');j++)inside.fill(1,j*nx+at(a*T-M,x0,nx-1,'floor'),j*nx+at((a+1)*T+M,x0,nx-1,'ceil')+1)
+}
 const E=H.slice()
 for(let j=0;j<nz;j++){
   let v=E[j*nx+Math.max(0,inside.subarray(j*nx,j*nx+nx).indexOf(1))]
