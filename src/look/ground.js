@@ -314,22 +314,23 @@ export async function groundMaterials(ctx) {
           // hard colour break at its edge, just irregular tyre dirt.
           float verge = 1.-smoothstep(.04,.35+w0.b,side);
           slab *= mix(vec3(1.),vec3(1.45,1.32,1.16),banni*(1.-stone)*verge);
-          slab *= 1.-.23*stone*inside*verge*smoothstep(.2,.82,w1.b);
+          slab *= 1.-.09*stone*inside*verge*smoothstep(.2,.82,w1.b);
           if (vInfo.y < .1) {
-            float trackLine = abs(abs(lat)-hw*.46+.048*(w1.b-.5));
-            float scuff = 1.-smoothstep(.002,.033,abs(trackLine-.074));
-            slab *= 1.-(.075*(1.-smoothstep(.02,.21,trackLine))+.069*scuff)*(.32+w0.b);
+            float trackLine = abs(abs(lat)-min(.74,hw*.46)+.045*wavy+.026*(w0.b-.5));
+            float scuff = 1.-smoothstep(.005,.023,abs(trackLine-.074));
+            slab *= 1.-(.17*(1.-smoothstep(.049,.108,trackLine))+.094*scuff)*(.28+w0.b);
           }
           tar = mix(tar,slab,max(stone,banni));
           rough = mix(rough,.89,max(stone,banni));
         }
-        // Only expansion streets carry a dirt amount in the first channel.
-        if (vType > 4.99 && vInfo.x < .9 && hw-abs(lat) < 2.) {
+        // Live Sarafa and the expansion share the same concrete lane finish.
+        bool lane = vType > 4.99 && vType < 5.5 && vInfo.y < .1;
+        if ((lane || (vType > 4.99 && vInfo.x < .9)) && hw-abs(lat) < 2.) {
           vec2 p = vec2(hw-abs(lat),along+sign(lat)*67.37);
-          tar = gutter(tar,p,max(.003,.55*max(dl.x,dl.y)),1.-vInfo.x,24.*a.r,w0.b+wavy*.42,w1.b,rough);
+          tar = gutter(tar,p,max(.003,.55*max(dl.x,dl.y)),lane ? .56 : 1.-vInfo.x,24.*a.r,w0.b+wavy*.42,w1.b,lane,rough);
         }
         if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
-          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y))),vType > 7.25 ? 1. : max(stone,banni));
+          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,rough),vType > 7.25 ? 1. : max(stone,banni));
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)

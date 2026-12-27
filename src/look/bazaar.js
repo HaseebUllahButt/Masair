@@ -12,12 +12,18 @@ vec3 concreteAt( vec2 p, float stone, float grain, float night ) {
   vec3 forks = texture2D( tW, (q+bend.yx) / 14.9 ).rgb;
   float dust = .49*slow.b + .34*forks.b + .17*dirt.b;
   vec3 tint = mix( vec3(.174,.163,.15), vec3(.47,.39,.292), stone );
-  tint *= (.74 + .51*dust + .11*chip.y) * (.76 + .24*grain);
+  tint *= (.90 + .20*dust + .14*chip.y) * (.76 + .24*grain);
   float speck = h21(floor(p*134.))-.5;
   tint *= 1.+.23*speck*(1.-smoothstep(.005,.025,length(fwidth(p))));
-  float repair = max( scar.r * (.43 + .52*dirt.b), forks.r * (.24+.45*slow.b) );
-  float stain = smoothstep(.69,.97, .6*scar.b + .4*dirt.b + .15*chip.y);
-  tint *= 1.0 - .51*repair - .30*stain;
+  // The saw cuts are in world metres so a repair can cross a lane edge.
+  vec2 tile = q/2.43;
+  float id = h21(floor(tile));
+  vec2 centre = .19+.62*fract(vec2(13.7,34.2)*id);
+  vec2 local = abs(fract(tile)-centre)*2.43;
+  float sd = max(local.x,local.y) - (.14+.14*fract(id*7.3)) + .013*chip.y;
+  float fill = 1.-smoothstep(-.006,.008,sd);
+  float lip = 1.-smoothstep(.004,.017,abs(sd));
+  tint *= 1.-step(.58,id)*(.39*lip+(.21+.24*dirt.b)*fill);
   // Long broken splits follow the old pour. Chips break up the edges and
   // smaller cracks fork away across it. Thin lines fade in the distance.
   float split = p.y + .16*p.x + 1.24*slow.b + .27*dirt.b + .04*grit.b;
@@ -33,11 +39,20 @@ vec3 concreteAt( vec2 p, float stone, float grain, float night ) {
 // One drain per stretch, with a variable setback, side, rust and iron ribs.
 // Use local metres only on the actual lane. Crossing polygons have no distance along a lane.
 export const cover = /* glsl */`
-vec3 drain( vec3 base, vec4 road, float aa ) {
+vec3 drain( vec3 base, vec4 road, float aa, float grit, bool lane, inout float rough ) {
   float cell = floor(road.y/15.);
   float seed = h21(vec2(cell,19.));
   float rust = h21(vec2(cell,63.));
   vec2 d = vec2(road.x - sign(seed-.5)*(road.z-.42-.32*rust), mod(road.y,15.)-2.-11.*seed);
+  // Runoff starts at this grate and narrows along the gutter.
+  if (lane && abs(d.y) < 2.) {
+    float t = abs(d.y-.48)/(1.12+.28*rust);
+    float width = (.074+.081*rust)*max(0.,1.-t*t);
+    float gap = abs(d.x+.035*d.y+.037*(grit-1.));
+    float wet = (1.-smoothstep(width-.012,width+.018,gap))*(1.-smoothstep(.78,1.,t));
+    base *= 1.-.54*wet;
+    rough = mix(rough,.34,wet);
+  }
   float r = rust > .67 ? max(abs(d.x)*1.26,abs(d.y)) : length(d);
   if (r < .44 && aa < .17) {
     float ring = smoothstep(.25-aa,.25+aa,r) * (1.-smoothstep(.275-aa,.275+aa,r));
@@ -101,14 +116,26 @@ vec3 rajaBlocks(vec2 p, vec2 dl, float grain, float age, float night) {
 // A dusty gutter, irregular tide marks and oil where vehicles stand.
 // Use the same two wear samples as the asphalt. Keep the litter on the
 // ground and fade it before the scraps become smaller than a pixel.
-vec3 gutter(vec3 tar, vec2 p, float px, float dirt, float grain, float noise, float stain, inout float rough) {
+vec3 gutter(vec3 tar, vec2 p, float px, float dirt, float grain, float noise, float stain, bool lane, inout float rough) {
   float bank = 1.-smoothstep(.02,.33+noise,p.x);
   tar += vec3(.134,.098,.054)*bank*dirt*grain;
-  float water = noise+.27*stain-.59*abs(p.x-.58);
-  float slick = smoothstep(.64,.81,water)*dirt;
-  float tide = 1.-smoothstep(.004,.037+px,abs(water-.55));
-  tar *= 1.-.69*slick-.25*tide*dirt;
-  rough = mix(rough,.26,slick);
+  if (lane) {
+    // A drip on the parking strip. The two sides have different offsets.
+    float seed = h21(vec2(floor(p.y*.5),8.));
+    vec2 at = vec2(.31+.49*seed, .34+1.32*fract(25.*seed));
+    vec2 v = vec2(p.x,mod(p.y,2.))-at;
+    float r = .062+.146*fract(9.6*seed);
+    float edge = length(v*vec2(1.14,.91)) + .036*clamp(grain-1.,-.65,.65);
+    float spot = (1.-smoothstep(r-.012,r+.013,edge))*step(.27,seed);
+    tar *= 1.-.72*spot;
+    rough = mix(rough,.31,spot);
+  } else {
+    float water = noise+.27*stain-.59*abs(p.x-.58);
+    float slick = smoothstep(.64,.81,water)*dirt;
+    float tide = 1.-smoothstep(.004,.037+px,abs(water-.55));
+    tar *= 1.-.69*slick-.25*tide*dirt;
+    rough = mix(rough,.26,slick);
+  }
   if (p.x < .49 && px < .08) {
     float seed = h21(vec2(floor(p.y),floor(p.y*.13)));
     vec2 q = vec2(p.x-.06-.28*seed,fract(p.y)-.22-.55*fract(seed*31.));

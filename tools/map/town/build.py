@@ -355,7 +355,7 @@ def build(city):
             attrs[0] = w = max(1.8,room)
             source = 'gap'
         if EXPANDED and key in raja.WALK:
-            w,source = 10,'arcade'
+            w,source = city['walk']['half'],'arcade'
             t = dict(t,highway='walk')
             walk = 0
             attrs = [w,0,False,10,'paving_stones',0,0]
@@ -434,6 +434,12 @@ def build(city):
         squares.append(Point(-895,-1430).buffer(50))
         index.update(active=False, walk=sorted(raja.WALK), closed=[23070631,318378935,1463828563])
     place(cells, edges, index, city, houses, areas, campuses, ring, cell, parts, squares)
+    # Keep the full paving for junctions and plot setbacks. Only the exported
+    # paths tell the market planner how much space to leave for the rider.
+    if EXPANDED:
+        for edge in index['edges']:
+            if edge[15] in raja.WALK:
+                edge[6] = 3.4
     index['cells'] = sorted(cells)
     print(Counter(p[7] for c in cells.values() for p in c['plots']))
     OUT.mkdir(exist_ok=True,parents=True)
@@ -460,6 +466,12 @@ if __name__ == '__main__':
     city = json.loads(args.city.read_bytes() if args.city else
                       subprocess.check_output(['node','tools/map/town/city.mjs'] + (['--expanded'] if EXPANDED else [])))
     if args.raja:
+        # The open gates, stalls and pavilion foot stand on the paving.
+        # Keep their claims for plots. The walk and island set the ground cuts.
+        on_paving = {'rajaWalk0','rajaWalk1','rajaWalk2','rajaWalk3','fowaraPavilion'}
+        for owner in city['owners']:
+            if owner[0]=='landmark' and owner[1] in on_paving:
+                owner[0] = 'landmark room'
         city['walls'] = []
         for item in json.loads(Path(__file__).with_name('reserves.json').read_text()):
             if item['id']=='rajaWalk':
