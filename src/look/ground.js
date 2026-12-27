@@ -242,7 +242,7 @@ export async function groundMaterials(ctx) {
           sand = smoothstep( 0.45 + 2.9 * drift, 0.0, side ) * smoothstep( 0.05, 0.42, drift ) * mix( 1.0, 0.8, route );
           pale = mix( pale, vec3( 0.19, 0.164, 0.133 ) * ( 0.62 + 0.38 * grain ), sand * 0.72 );
           // side roads are dustier than the main road, and end in dust instead of a straight cut
-          float dim = 0.62; if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.205, 0.178, 0.148 ), vec3( 0.16, 0.155, 0.145 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); dim = mix( 1.0, 0.78, e ); }
+          float dim = 0.62; if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.205, 0.178, 0.148 ), vec3( 0.16, 0.155, 0.145 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); dim = mix( 0.8, 0.62, e ); } // in the middle as dark at night as the main road
           // Use one patch of worn tar across each street mouth. The wear map
           // moves the dusty edge and leaves uneven streaks between tyre tracks.
           float across = route > 0.5 ? side : vInfo.x * 8.0;

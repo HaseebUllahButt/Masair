@@ -33,7 +33,8 @@ vec3 concreteAt( vec2 p, float stone, float grain, float night ) {
   seam += .26*(1.0-smoothstep(.0,.062,d));
   seam *= smoothstep(.23,.68,forks.b+.18*chip.x);
   float cracks = max( seam, max(scar.g*(.55+.6*forks.b),forks.g*(.25+.64*slow.b)) );
-  return tint * (1.0 - .62*min(1.,cracks)) * mix(1.,.46,night);
+  // At night a dark grey, near the tar of the big roads: the lamps of the shops lie on it as warm pools.
+  return tint * (1.0 - .62*min(1.,cracks)) * mix(vec3(1.),mix(vec3(.46),vec3(.21,.235,.28),stone),night);
 }`;
 
 // One drain per stretch, with a variable setback, side, rust and iron ribs.
