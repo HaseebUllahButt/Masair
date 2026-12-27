@@ -10,10 +10,20 @@ function board(F, key, a0, a1, v, h, g) {
   for (let i = 0; i < n; i++) { const [p, q, r, o] = [P[i], P[i + 1], back[i + 1], back[i]]; F.face([[p[0], v + h, p[1]], [q[0], v + h, q[1]], [r[0], v + h, r[1]], [o[0], v + h, o[1]]], bg); F.face([[o[0], v, o[1]], [r[0], v, r[1]], [q[0], v, q[1]], [p[0], v, p[1]]], bg, .6); } for (const [p, o] of [[back[0], P[0]], [P[n], back[n]]]) F.face([[p[0], v, p[1]], [o[0], v, o[1]], [o[0], v + h, o[1]], [p[0], v + h, p[1]]], bg);
   const mid = (a0 + a1) / 2 * Math.PI / 180, r = R + g, G = F.sub(Math.cos(mid) * r, 0, -9.2 + Math.sin(mid) * r, mid - Math.PI / 2), k = Math.min(5, 2 * r * Math.sin((a1 - a0) / 2 * Math.PI / 180) - .3, (h - .1) * 4); G.board(key, -k / 2, v + (h - k / 4) / 2, k, -.07, 80);
 }
+const DOORS = [0xe8eaea, 0xb4b9bd, 0x7a1f26, 0xe8eaea, 0x3a3d42], SCREEN = mat(L.METAL, 0x14181f, 120), BOX = [0xb98d5c, 0xc79c68, 0xd9d2c4];
+/** what the shops sell, along the back wall: fridges, washing machines, screens above low tables, cartons. The far half of the goods is left out from a distance */
+function stock(F, P, lod) {
+  let k = 0; for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], step = lod ? 1.9 : .95, m = Math.max(1, Math.floor(l / step)), turn = Math.atan2(t[0], -t[1]) - Math.PI / 2;
+    for (let j = 0; j < m; j++, k++) { const s = (j + .5) * l / m, G = F.sub(a[0] + t[0] * s, 0, a[1] + t[1] * s, turn), w = Math.min(.42, l / m / 2 - .04), kind = Math.floor(roll(k, 7) * 4.99), skin = mat(L.METAL, DOORS[k % 5], 60);
+      if (kind < 2) { const h = 1.55 + roll(k, 3) * .35; G.box(-w, w, .04, h, .02, .66, skin, 'u'); if (!lod) { G.box(-w, w, h * .66, h * .66 + .02, .66, .67, mat(L.METAL, 0x55595e), ''); G.box(w - .1, w - .06, h * .3, h * .6, .66, .7, mat(L.METAL, 0x8f959a), ''); } }
+      else if (kind === 2) { G.box(-w, w, .03, .92, .02, .6, WHITE, 'u'); if (!lod) { G.box(-w, w, .8, .9, .6, .62, BLUE, ''); G.wall(-.2, .2, .22, .62, .61, mat(L.METAL, 0x30363d, 40)); } G.box(-w, w, 1.75, 2.35, .02, .08, SCREEN, 'ub'); }
+      else if (kind === 3) { G.box(-w, w, 0, .7, .02, .55, CART, 'u'); G.box(-w, w, .86, 1.42, .2, .26, SCREEN, 'u'); G.box(-w, w, 1.75, 2.35, .02, .08, SCREEN, 'ub'); }
+      else for (let q = 0; q < 3; q++) G.box(-w + q * .03, w - q * .04, q * .58, q * .58 + .56, .02, .55 - q * .03, mat(L.PANEL, BOX[(k + q) % 3], 40), 'u'); } }
+}
 function build(F, lod) {
   const n = lod > 1 ? 4 : lod ? 8 : 16, body = line(0, n); ribbon(F, body, 3.9, 10.6, WALL); F.prism([...body, [9, -24]], 10.6, 11.3, LEDGE, { top: ROOF }); F.face([[9, 0, -20], [9, 0, -24], [9, 11, -24], [9, 11, -20]], WALL); F.face([[9, 0, -24], [-9, 0, -24], [-9, 11, -24], [9, 11, -24]], WALL);
   if (lod > 1) { ribbon(F, line(.1, n), 0, 3.9, mat(L.FARSHOP, 0xb8b0a4, night(.7, 4))); ribbon(F, line(.4, n), 4, 6, mat(L.METAL, DARK, 40)); ribbon(F, line(.4, n), 6, 8, mat(L.METAL, RED, 60)); ribbon(F, line(.4, n), 8, 9.6, mat(L.METAL, GREEN, 40)); return; }
-  const inner = line(-3.4, n), goods = [L.ROLLS, L.TOOLS, L.PHONES, L.ROLLS, L.TOOLS]; ribbon(F, inner, 0, 3.4, i => mat(goods[i % 5], 0xffffff, 100), .9); shelf(F, body, -22, 3.42, mat(L.PLASTER, 0xb0a898), true); ribbon(F, body, 3.4, 3.9, LEDGE);
+  const inner = line(-3.4, n); ribbon(F, inner, 0, 3.4, mat(L.PLASTER, 0x8fa3a8, 38), .9); stock(F, inner, lod); shelf(F, body, -22, 3.42, mat(L.PLASTER, 0xb0a898), true); ribbon(F, body, 3.4, 3.9, LEDGE);
   for (let i = 0; i < 7; i++) { const a = (180 - i * 30) * Math.PI / 180, u = Math.cos(a) * (R - .25), d = -9.2 + Math.sin(a) * (R - .25); F.tube(u, d, 0, 3.45, .22, .22, lod ? 5 : 10, WALL, false); if (i < 6 && !lod) { const b = a - 15 * Math.PI / 180, G = F.sub(Math.cos(b) * (R - 1.4), 0, -9.2 + Math.sin(b) * (R - 1.4), b - Math.PI / 2); G.box(-1.1, 1.1, 3.3, 3.36, -.06, .06, TUBE, 't'); } }
   for (const [x, z0, z1] of [[-9, -24, -9.2], [9, -20, -9.2]]) for (let z = z0 + 2.2; z < z1; z += 3.6) F.box(x - .2, x + .2, 0, 3.45, z - .15, z + .15, WALL, 'tu');
   board(F, 'air', 14, 62, 3.9, 1.25, .35); board(F, 'light', 64, 104, 3.85, 1.35, .4); board(F, 'fan', 106, 142, 3.9, 1.3, .35); board(F, 'air', 144, 178, 3.95, 1.2, .35);
