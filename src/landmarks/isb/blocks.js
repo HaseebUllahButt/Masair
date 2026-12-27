@@ -120,7 +120,7 @@ export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, se
     if (glass) F.box(-W * .7, W * .2, h, h + 2, -d * .75, -d * .35, trim, 'u');
     return;
   }
-  const shops = kind === 'office' && n <= 5;
+  const shops = kind === 'office' && (n <= 5 || sector === 4);
   const inset = shops ? .14 : 0;
   F.box(-W + inset, W - inset, 0, 4, -d + inset, -setback, trim, 'ut');
   F.box(-W + .14, W - .14, 4, h, .14 - d, -front, trim, '');
@@ -138,7 +138,7 @@ export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, se
     }
     // End walls at Markaz face the main streets. Use the same shop pools
     // as the arcade. Mount signs on the spandrels between glazing bands.
-    if (sector===2 && shops && i && half>3.5) {
+    if ((sector === 2 || sector === 4) && shops && i && half>3.5) {
       const count = Math.min(3,Math.floor(half/3.5));
       const bay = (2*half-.9)/count;
       for (let j=0;j<count;j++) {

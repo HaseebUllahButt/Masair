@@ -7,7 +7,7 @@ import { openPack } from './packs.js';
 import { blocks, buildBlock } from './isb-plots.js';
 
 let town, land, sheet, list;
-async function start(low) {
+async function start(low, blue) {
   const base = await mapped;
   handheld.on = low;
   const [route, index, terrain, rows, ramp, signs] = await Promise.all([
@@ -17,8 +17,13 @@ async function start(low) {
   sheet = openSheet(signs);
   land = terrain;
   town = new Town(index, buildRoute(route), n => loadMap('town/' + n));
-  await openPack('isb', { town, land, load: loadMap, bytes: mapBytes });
-  list = blocks(rows, ramp);
+  await openPack(blue ? 'isb!' : 'isb', { town, land, load: loadMap, bytes: mapBytes });
+  if (blue) {
+    const [north, { default: mall }, { default: towers }] = await Promise.all([
+      loadMap('isb/blue'), import('../landmarks/isb/centaurus.js'), import('../landmarks/isb/blueArea.js'),
+    ]);
+    list = blocks(rows.concat(north), ramp, [mall, ...towers]);
+  } else list = blocks(rows, ramp);
   postMessage({ list: list.map(({ x, z, pad, place, trees }) => [x, z, pad, !!place, !!trees?.length]) });
 }
 
@@ -50,6 +55,6 @@ async function draw({ id, lod, fill }) {
 }
 
 self.onmessage = ({ data }) => {
-  const task = data.id === undefined ? start(data.low) : draw(data);
+  const task = data.id === undefined ? start(data.low, data.blue) : draw(data);
   task.catch(e => postMessage({ ...data, error: String(e.stack ?? e) }));
 };

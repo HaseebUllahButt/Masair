@@ -9,7 +9,8 @@ import { startWorker } from '../core/start-worker.js';
 const labels = [null, ['↖  I-8', 'آئی ۸'], ['↖  Zero Point', 'زیرو پوائنٹ'],
   ['↑  Faizabad', 'فیض آباد'], ['↑  Faisal Avenue', 'فیصل ایونیو'],
   ['↑  Islamabad', 'اسلام آباد'], ['↑  Zero Point', 'زیرو پوائنٹ'],
-  ['I-8 Markaz', 'آئی ۸ مرکز']];
+  ['I-8 Markaz', 'آئی ۸ مرکز'], ['↑  Blue Area', 'بلیو ایریا'], ['↑  D-Chowk', 'ڈی چوک'],
+  ['↑  Jinnah Avenue', 'جناح ایونیو'], ['↑  Faisal Avenue', 'فیصل ایونیو']];
 function addSign(mesh, [id, x, y, z, angle, w = 9.08, h = 2.4]) {
   const panel = kit();
   panel.sign(0, 0, 0, w, h, ...labels[id]);
@@ -27,6 +28,15 @@ const distance = (b, p) => Math.hypot(
 export async function createScenery(ctx) {
   const level = ctx.quality.level, near = NEAR[level], middle = level ? 300 : 175;
   const fine = [15, 28, 34, 60][level], view = level ? 565 : 410;
+  // Only the closed second pass has the busway. Use game time so buses
+  // stay still when the menu pauses the ride or the camera settles.
+  const blue = ctx.packs?.all === '!';
+  let red, previous;
+  if (blue) {
+    const [{ createRedLine }, line] = await Promise.all([import('../models/isb-red.js'), ctx.loadMap('isb/red')]);
+    red = createRedLine(ctx, line);
+    previous = ctx.uniforms.time.value;
+  }
   const worker = startWorker(() => new Worker(new URL('./isb-worker.js', import.meta.url), { type: 'module' }), shareMaps);
   let blocks, guest, busy = 0, queue = [], changed = false, closed = false, retry = Infinity;
   let lastX = Infinity, lastZ = Infinity;
@@ -85,7 +95,7 @@ export async function createScenery(ctx) {
     if (closed) return;
     if (data.list) {
       blocks = data.list.map(([x, z, pad, place, wood], id) => ({
-        id, x, z, pad, wood, middle: wood ? 128 : middle, forms: [], show: -1, reach: place ? 1300 : view,
+        id, x, z, pad, wood, middle: blue && place && z < -11200 && level ? 710 : wood ? 128 : middle, forms: [], show: -1, reach: place ? 1300 : view,
       }));
       return;
     }
@@ -106,7 +116,7 @@ export async function createScenery(ctx) {
       if (!b.forms[b.want]) lastX = Infinity;
     });
   };
-  worker.postMessage({ low: !level });
+  worker.postMessage({ low: !level, blue });
 
   function plan(p, dir, now) {
     queue = [];
@@ -141,6 +151,11 @@ export async function createScenery(ctx) {
     // guest.take marks the two lighter forms before the group receives them.
     join() {},
     update(p, dir) {
+      if (red && !closed) {
+        const time = ctx.uniforms.time.value;
+        red.update(time - previous, p);
+        previous = time;
+      }
       guest ??= ctx.city?.guest;
       if (closed || !blocks || !guest) return false;
       const now = performance.now();
@@ -165,6 +180,7 @@ export async function createScenery(ctx) {
       });
     },
     dispose() {
+      red?.dispose();
       closed = true;
       worker.terminate();
       for (const b of blocks ?? []) if (b.show >= 0) drop(b);
