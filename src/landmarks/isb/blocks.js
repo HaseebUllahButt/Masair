@@ -1,3 +1,4 @@
+import { L, mat } from '../../city/placekit.js';
 import { stone, steel, sides, ivory, bulb } from './stone.js';
 import { board, offices, shop } from './streetParts.js';
 import { tinted, officePane, warm, cool, lobby } from './windows.js';
@@ -55,6 +56,31 @@ function publicFront(F, w, setback, n, lod) {
   }
 }
 
+// The main entry often faces an inner lane at I-8 Markaz. The rider
+// sees the ends of the plaza first. Continue the shop windows and signs
+// around these corners, inside the same plot.
+const displays = [L.PHONES, L.CLOTHES, L.BOOKS, L.MEDS];
+const trades = ['phone', 'cloth', 'books', 'health'];
+function shopEnds(F, w, depth, setback, sheet, pick, party, lod) {
+  const mid = F.sub(0, 0, -(depth + setback) / 2);
+  sides(mid, w, depth - setback, (S, half, i) => {
+    if (!i || (i === 1 && party.r) || (i === 3 && party.l)) return;
+    const count = Math.min(4, Math.max(1, Math.floor(half / 2.3)));
+    const bay = (2 * half - .46) / count;
+    for (let j = 0; j < count; j++) {
+      const a = -half + .23 + j * bay, b = a + bay, key = pick + i * 7 + j;
+      const k = key % trades.length;
+      S.wall(a + .13, b - .13, .34, 3, -.12, mat(displays[k], 0xe0d8ca, 58), .72, .94, [1, 1]);
+      S.wall(a + .04, b - .04, 3, 3.87, -.11, fascia[k]);
+      board(S, sheet, trades[k], key, a + .12, b - .12, 3.04, .78, -.036, 60, lod);
+      if (!lod) {
+        S.wall(a + .09, b - .09, .1, .34, -.09, steel);
+        S.wall(a + bay * .5 - .05, a + bay * .5 + .05, .34, 3, -.085, steel);
+      }
+    }
+  });
+}
+
 // The lower walls stop behind the covered walk. Offices have stone floor
 // edges. Newer buildings have vertical fins and an offset service core.
 export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, out }, lod) {
@@ -94,7 +120,9 @@ export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, ou
     if (glass) F.box(-W * .7, W * .2, h, h + 2, -d * .75, -d * .35, trim, 'u');
     return;
   }
-  F.box(-W, W, 0, 4, -d, -setback, trim, 'ut');
+  const shops = kind === 'office' && n <= 5;
+  const inset = shops ? .14 : 0;
+  F.box(-W + inset, W - inset, 0, 4, -d + inset, -setback, trim, 'ut');
   F.box(-W + .14, W - .14, 4, h, .14 - d, -front, trim, '');
   const upper = F.sub(0, 0, -(d + front) / 2);
   sides(upper, w, d - front, (S, half, i) => {
@@ -110,10 +138,11 @@ export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, ou
     }
     // Leave the openings between the stone arches clear.
     const finTop = civic && !i ? h - step : h;
-    if (!lod && finTop > 4) for (let j = 1; j < count; j++) {
+    if ((!lod || (shops && i)) && finTop > 4) for (let j = 1; j < count; j++) {
       const x = (j / count - .5) * (half * 2 - 2 * margin);
       const r = glass ? .08 : .145;
-      B.box(x - r, x + r, 4, finTop, .12, i ? .155 : .33, glass ? steel : trim, 'bt');
+      if (lod) B.wall(x - r, x + r, 4, finTop, .154, trim);
+      else B.box(x - r, x + r, 4, finTop, .12, i ? .155 : .33, glass ? steel : trim, 'bt');
     }
   });
   if (civic) publicFront(F, w, setback, n, lod);
@@ -127,7 +156,9 @@ export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, ou
     board(F, sheet, 'office', Math.floor(random() * 601), -1.49, 1.49, 2.6, .69, .24 - setback, 62, lod);
     F.box(-1.9, 1.9, 3.4, 3.62, -setback, -.14, steel, 'b');
   } else {
-    walk(F, w, setback, variant, Math.floor(random() * 601), sheet, lod);
+    const pick = Math.floor(random() * 601);
+    walk(F, w, setback, variant, pick, sheet, lod);
+    if (shops) shopEnds(F, w, d, setback, sheet, pick, party, lod);
     offices(F, sheet, w, n, step, random, lod);
   }
 }

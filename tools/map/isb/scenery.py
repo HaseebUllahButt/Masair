@@ -1,10 +1,13 @@
 """Fit the first Islamabad ride to the clipped cells. All positions are in cm."""
+import base64
 import json
 import math
 import random
+import struct
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from edges import plant_edges
 from shapely import LineString, Point, Polygon, STRtree, maximum_inscribed_circle, prepare
 
 ROOT = Path(__file__).resolve().parents[3] / 'public/map/isb'
@@ -124,11 +127,51 @@ def plants(area, rng):
         yield [x, z, r, tall if rng.random() < 1/3 else 0]
 
 
+def haroon(blocks, counts, overhead, paving):
+    def rectangle(centre, right, w, d):
+        corners = [centre + right*complex(a*w, b*d)
+                   for a, b in [(-.5,.5), (.5,.5), (.5,-.5), (-.5,-.5)]]
+        return Polygon([(p.real, p.imag) for p in corners])
+
+    # The Pindi backgrounds cover four rows at the park. The view from
+    # above shows separate roofs and paired garden lanes between them.
+    # Keep the same rectangular reserves but use the local terrain.
+    backs = json.loads((ROOT.parent / 'backs.json').read_bytes())
+    rows = {(1405.5,-7773): 1, (1418,-7752): -1, (1440,-7719): 1, (1453,-7699): -1}
+    sites, around = [], []
+    for x, z, w, d, t, _ in struct.iter_unpack('<hhBBBB', base64.b64decode(backs['b'])):
+        x,z,w,d = (v*backs['step'] for v in (x,z,w,d))
+        if (x,z) not in rows:
+            if 1250 < x < 1600 and -7950 < z < -7500:
+                angle = t*math.pi/256
+                around.append(rectangle(complex(x,z)*100, complex(math.cos(angle), math.sin(angle)), w*100, d*100))
+            continue
+        sign = rows.pop((x,z))
+        angle = round(t*math.pi/256 + (math.pi if sign < 0 else 0),6)
+        right = complex(math.cos(angle),math.sin(angle))
+        bay, depth = (w-1)/4, d-2
+        for slot in range(4):
+            mid = complex(x,z) + (slot-1.5)*bay*right
+            front = mid + .5j*depth*right
+            row = [round(front.real*100), round(front.imag*100), angle, int(bay*100)-24,
+                   round(depth*100), 'villa', 2 + int(slot == 2)]
+            centre = complex(*row[:2]) - .5j*row[4]*right
+            site = rectangle(centre, right, row[3], row[4])
+            assert rectangle(complex(x,z)*100, right, w*100, d*100).contains(site)
+            assert not any(site.intersects(p) for p in sites)
+            sites.append(site)
+            blocks[math.floor(mid.real/64),math.floor(mid.imag/64)][0].append(row)
+            counts['Haroon houses'] += 1
+    assert not rows, 'Pindi background sites changed at Haji Abdullah Haroon Road'
+    for nearby in [paving, STRtree(around), STRtree(overhead)]:
+        assert not nearby.query(sites, predicate='intersects').size, 'Haroon house overlap'
+    overhead.extend(sites)
+
 
 def verges(cells, edges, roads, blocks, counts, structures):
     """Place bases off the paving. Keep the lamp arms and signs above clear ground or road."""
     hard, overhead = [], []
-    for (i, j), (houses, trees, *_) in blocks.items():
+    for _, trees, *_ in blocks.values():
         for x, z, r, _ in trees:
             overhead.append(Point(x, z).buffer(r + 12))
     for name, cell in cells.items():
@@ -148,7 +191,9 @@ def verges(cells, edges, roads, blocks, counts, structures):
     for edge, level, kind in structures:
         if kind == 'bridge':
             overhead.append(roads[edge].buffer(edges[edge][6]*50 + 100))
-    paving, obstacles = STRtree(hard), STRtree(overhead)
+    paving = STRtree(hard)
+    haroon(blocks, counts, overhead, paving)
+    obstacles = STRtree(overhead)
     def clear(index, p):
         return not index.query(p, predicate='intersects').size
 
@@ -198,7 +243,7 @@ def verges(cells, edges, roads, blocks, counts, structures):
                 continue
             # The 7.1 m ramp mast has an outreach of 1.83 m. Keep the
             # concrete base and the entire lamp off the narrow carriageway.
-            ramp = e[15] in (5191348,23012258)
+            ramp = e[15] in (5191348,23012258,534717753,534722424)
             for extra in ((260, 300, 350) if ramp else (125, 177, 230)):
                 margin = width + e[11 if side < 0 else 12]*100 + extra
                 x, z, right = sample(line, s+shift, side*margin)
@@ -232,6 +277,7 @@ def verges(cells, edges, roads, blocks, counts, structures):
         for side in ((-1, 1) if e[5]=='trunk' else (-1,)):
             for s in range(1850 if side == -1 else 3220, int(line.length)-1050, 3450):
                 put(edge,line,s,side)
+    plant_edges(blocks, cells, edges, roads, paving, obstacles, paths, sample, counts)
 
 
 def main():

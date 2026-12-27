@@ -1115,6 +1115,8 @@ export function buildChunk(id, net, near, route) {
     const centre = 1902 + .063*(z+7050) + .34*Math.min(0,z+7330);
     return x > centre-57 && x < centre+80;
   }
+  const sector = (x,z) => net.town?.first?.isb != null && x>500 && x<1250 && z>-7535 &&
+    Math.abs(z+7380-.24*(x-560))<53;
   function bank(x,z,d) {
     if (rampBank(x,z)) {
       // Green on the inside, dry olive outside. Worn gaps and an unpaved
@@ -1124,6 +1126,12 @@ export function buildChunk(id, net, near, route) {
       const dry = smooth(-1.4,1.8,wear+.44*Math.sin(.06*z));
       const turf = [.47+.22*dry,.65+.06*dry,.31+.04*dry];
       return { grass, colour: turf.map((v,k) => COL.land[k]*(1-grass) + v*grass) };
+    }
+    // The old city soil stops at the I-8 park. Tipu Sultan Road and
+    // its return lane run along the same grass, south of that cut.
+    if (sector(x,z)) {
+      const grass = .88*smooth(.12,3.5,d);
+      return {grass, colour: COL.land.map((v,k)=>v+(COL.turf[k]-v)*grass)};
     }
     if(!rampField(x,z) && !(d<4 && greenRoad(x,z)))return null;
     const grass=clamp(.5+(d-1.35)/5,0,.92);
@@ -1192,7 +1200,7 @@ export function buildChunk(id, net, near, route) {
   function landPoint(x,z,like){
     const col=hard.c,lay=hard.l,k=like*4
     // Extra vertices on tile seams need their own distance too.
-    if(lay[k+1]===LAY.grass && (rampField(x,z) || greenRoad(x,z) || rampBank(x,z))){
+    if(lay[k+1]===LAY.grass && (rampField(x,z) || greenRoad(x,z) || rampBank(x,z) || sector(x,z))){
       const d=Math.min(net.near(x,z)?.e??40,net.town?.outside(x,z)??99);
       const verge=bank(x,z,d);
       if(verge)return hard.v(x,landHeight(x,z),z,0,1,0,x,z,verge.colour,col[k+3]/255,LAY.dirt,LAY.grass,verge.grass);

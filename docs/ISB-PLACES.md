@@ -172,16 +172,17 @@ The street supplies the asphalt. The Pakistan Monument stands on the hill to the
 
 Run `python3 tools/map/isb/scenery.py` after the map cells change. Use Shapely 2.1 or later.
 It reads cell rows from -56 southwards. It writes `public/map/isb/scenery.json`.
-Each line gives a 64 m block as `[column, row, houses, trees, posts, paths]`.
+Each line gives a 64 m block as `[column, row, houses, trees, posts, paths, beds]`. Empty beds can be absent.
 
 * A house gives `[frontX, frontZ, angle, width, depth, kind, floors]`. Distances use cm.
   The right vector is `[cos(angle), sin(angle)]` in the x,z plane. The angle uses radians.
   The nearest road sets the front. Each rectangle fits entirely inside its mapped outline.
-  The first section fits 1,543 buildings. The search found no fit for 281 narrow or clipped plots.
+  The first section fits 1,543 buildings on Islamabad plots and 16 on four Pindi sites.
+  The search found no fit for 281 narrow or clipped plots.
 * A tree gives `[x, z, radius, shape]` in cm. Shapes 0, 1 and 2 mean broad, eucalyptus and pine.
   The estimated positions keep each crown inside the planted area and clear of holes.
-  Grass with map number zero stays open. It marks the central strip of a road.
-  The 9,321 trees include 6,258 broad crowns, 2,368 eucalyptus and 695 pines. Tree rows and species are estimates.
+  The 9,557 trees include 6,494 broad crowns, 2,368 eucalyptus and 695 pines. Tree rows and species are estimates.
+  The central strips have low shrubs where the road edges leave room. The planting stops at turns.
 * A post gives `[x, z, angle, height, sign]`. The base uses cm and the height uses metres.
   The arm points along `[cos(angle), sin(angle)]`. Zero means a white lamp. Numbers 1 to 4 select bilingual road signs.
   The 1,150 lamp sites and five sign sites are estimates. The arrows and words follow the roads in the map.
@@ -189,6 +190,8 @@ Each line gives a 64 m block as `[column, row, houses, trees, posts, paths]`.
   The game draws their light pools with the same night pass as Pindi.
 * Each of the 1,173 path sections gives the left and right edge points at the start, then at the end, in cm.
   These estimated sections follow the outer verge of the Expressway. The town supplies the existing sector footpaths.
+* Each bed gives `[x, z, radius]` in cm for one low shrub. The radius includes the leaves.
+  The generator checks paving, walks, lamps, plots, wires and other plants before it adds a shrub.
 
 The worker reads this file and samples the same street and land heights as the ground.
 It sends up to two blocks at a time to the city. Only one form of a block shows at once.
@@ -280,3 +283,31 @@ This measures the blend on the terrain triangles. The light and texture also aff
 The lowest point on either moved wire was 5.45 m above the local ramp height.
 The chir pine fits the existing reserve. Its near and far forms use 2,264 and 134 triangles.
 All 1,897 ramp objects passed the clearance check. The 26 pole bases stand at least 2.32 m from a road or walk.
+
+### Faizabad, the Expressway and I-8
+
+The survey covers both directions from Faizabad to Zero Point and the I-8 streets.
+The 60 stops include 400 m intervals on the long roads and extra views of ramps, turns and bridge ends.
+The day and night pictures use the same road positions. Traffic changes between runs.
+The lists and logs are in `shots/lead/isb/route/`. The ten comparisons are in `shots/lead/isb/verges.jpg`.
+
+* At Faizabad, the kachnar has six branches with separate leaf groups.
+  Darker road shoulders reduce the yellow reflection in the headlights.
+* The Expressway and I-8 have 236 more broad trees. The centre strips have 893 shrubs.
+  Another 1,344 shrubs follow the walks. The Garden Avenue ramps have more space between lamp bases and paving.
+* The rider sees shops around the corners at I-8 Markaz and windows on the ends of the flats.
+  The verge on Tipu Sultan Road continues the park grass. Road heights and paths stay the same.
+* The overhead view shows rows of separate roofs on Haji Abdullah Haroon Road.
+  With Islamabad open, 16 homes use the local land height inside four old background plots.
+  The base game keeps the four original blocks.
+
+The references and their dates are in `../.pindi-data/ref/isb-verges/sources.md`.
+They show the road sections and local types of building. They do not cover every camera position.
+The house divisions, floors, shop fronts and individual plants are estimates.
+
+The first survey saved 120 pictures. One job stopped after it saved and logged its last picture.
+The second survey checked 20 sites again by day and at night. All 40 views completed on one page.
+The largest of those views used 767,437 triangles. The highest draw count was 136.
+These samples used the medium PC setting at 1120 by 630. They do not measure frame times.
+The geometry check covered 1,165 blocks at three distances on PC and phone settings.
+It checked all 2,237 new shrubs, 1,897 ramp objects and both orders of loading the two maps.
