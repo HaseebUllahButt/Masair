@@ -1,24 +1,40 @@
 // Run one ride using the real road, drivers, steering and collision checks.
 // No render loop. The first fall ends the test and records its cause.
+// pq cpu node tools/ride_sim.mjs --tour=sixth --seed=3 [--night] [--level=rush] [--strict] [--trace]
+// --tour also accepts a quoted list of legs. Fixed tests: --scene=saidpur, --scene=pair --seed=4 --level=rush.
+// --exact uses even keyboard intervals. By default --hz=60 uses the browser clock rounded to 0.1 ms.
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { rider, around, world, route, town, terrain } from './drawn.mjs';
 import { Drivers, KINDS, busStops, lanesOf } from '../src/ride/drivers.js';
+import { pose, rock, struck } from '../src/ride/vehicle_pose.js';
 import { Solid } from '../src/ride/solids.js';
 import { Locals } from '../src/town/traffic.js';
 import { Crossing } from '../src/ride/iqbal.js';
 import { VEHICLES } from '../src/models/vehicles.js';
-import { TOURS } from './tours.mjs';
+import { scenes, setup, watchCrossing } from './ride_scenes.mjs';
+import { parseLegs } from './tours.mjs';
 import { prepareTour, startTour, result, describe } from './tour_rider.mjs';
 
+// Life files contain gaps where walkers can step out. Keep only those gaps between tours.
+let gaps;
+async function readGaps(walkers) {
+  if (!gaps) {
+    const load = async name => JSON.parse(readFileSync(new URL('../public/map/' + name + '.json', import.meta.url)));
+    await walkers.read(load, [...town.cells.keys()]);
+    gaps = walkers.gaps;
+  }
+  // Only the reservation belongs to a particular ride.
+  walkers.gaps = new Map();
+  for (const [street, list] of gaps) walkers.gaps.set(street, list.map(g => ({...g})));
+}
 const ids = Object.keys(KINDS).filter(id => VEHICLES[id]);
 const sizes = Object.fromEntries(ids.map(id => {
   const { width, height, length } = VEHICLES[id].meta;
   return [id, [width, height, length]];
 }));
 const stops = busStops(route, JSON.parse(readFileSync(new URL('../public/map/bus.json', import.meta.url))));
-const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
 function shape(c) {
   let id = c.kind.id, model = VEHICLES[id];
   let share = (Math.imul(c.id, 0x9e3779b1) >>> 0) * 100 / 4294967296;
@@ -35,29 +51,27 @@ function shape(c) {
 
 function gameFor(args) {
   const ride = rider(), crash = ride.crash, roads = lanesOf(route), p = {}, seed = +(args.seed ?? 1);
-  const D = new Drivers(roads, { stops, sizes, seed, thin: args.q === 'low' ? 8/13 : args.q === 'medium' || !args.q ? 11/13 : 1 });
-  D.use(ids, !!args.night);
+  // The stationary crossing regression uses the traffic test's sizes and sample phase.
+  const pair = args.scene === 'pair';
+  const dimensions = pair ? Object.fromEntries(Object.entries(KINDS).map(([id,k]) => [id,k.size])) : sizes;
+  const D = new Drivers(roads, pair ? { sizes: dimensions, seed } : { stops, sizes, seed, thin: args.q === 'low' ? 8/13 : args.q === 'medium' || !args.q ? 11/13 : 1 });
+  D.use(pair ? Object.keys(KINDS) : ids, !!args.night);
   D.level = args.level ?? 'normal';
-  const local = D.locals = new Locals(D, town, sizes, seed);
+  const local = D.locals = new Locals(D, town, dimensions, seed);
   const side = D.crossing = new Crossing(D, sizes);
   const bodies = [], close = [], visible = [];
   let tick = 0;
   const step = 1/120;
   const traffic = {
     drivers: D, locals: local, crash, bodies: visible, cars: D.cars,
-    struck(c, n, power, stop) { const fx = Math.cos(c.h), fz = Math.sin(c.h), f = -(n.x * fx + n.z * fz), l = -(n.x * -fz + n.z * fx), k = Math.min(1, 1100 / (300 * c.size[2] * c.size[1])); c.rxV += -f * 1.1 * power * k; c.rzV += l * 1.5 * power * k; c.v = Math.max(0, c.v + f * power * 1.6 * k); c.latV += l * power * 0.7 * k; c.hit = 0.8; c.passed = true; if (stop) { c.halt = true; c.hazard = 14; } },
+    struck,
   };
   Object.assign(crash, { traffic: { ...traffic, bodies: close }, ctx: world.ctx, sim: true,
     m: new THREE.Matrix4(), e: new THREE.Euler(0,0,0,'YXZ'), q: new THREE.Quaternion(),
     begin(h) { this.falling = true; this.fell = h; this.count.fall++; },
   });
   world.at = ride.pos;
-  function pose(c, f) {
-    const s = c.ps + (c.s - c.ps) * f, l = c.plat + (c.lat - c.plat) * f, o = roads[c.road].at(s, p), t = l / (o.w / 2), h = o.a + c.yaw + (c.flip ? Math.PI : 0), x = c.x = o.x + o.rx * l, z = c.z = o.z + o.rz * l, y = c.y = o.y + 0.05 * (1 - Math.min(1, t * t)); c.h = h;
-    const g = c.flip ? -o.grade : o.grade, cp = c.cp = 1 / Math.sqrt(1 + g * g), sp = c.sp = -g * cp, ch = c.ch = Math.cos(h), sh = c.sh = Math.sin(h), roll = (c.bike ? clamp(c.latV * 0.12 + o.k * c.v * c.v / 9.8, -0.4, 0.4) : 0) + c.rz; let a = cp, b = sp; if (c.rx !== 0) { const u = Math.cos(c.rx), v = Math.sin(c.rx); a = cp * u - sp * v; b = sp * u + cp * v; }
-    const u = roll ? Math.cos(roll) : 1, v = roll ? Math.sin(roll) : 0, e = c.m.elements; // as turned(), with the yaw 90 degrees minus h
-    e[0] = sh * u + ch * v * b; e[1] = a * v; e[2] = sh * v * b - ch * u; e[3] = 0; e[4] = ch * u * b - sh * v; e[5] = a * u; e[6] = ch * v + sh * u * b; e[7] = 0; e[8] = a * ch; e[9] = -b; e[10] = a * sh; e[11] = 0; e[12] = x; e[13] = y; e[14] = z; e[15] = 1;
-  }
+  world.brinks?.clear();
   function advance() {
     const { x, y, z } = ride.pos;
     if (!tick || tick % 3 === 2) {
@@ -75,11 +89,17 @@ function gameFor(args) {
     close.length = 0;
     for (const b of bodies) {
       // Only the final pose before the next driver step matters outside the rider's view.
-      if (b.d2 > 3600 && f < 2/3) continue;
-      b.m ??= new THREE.Matrix4();
+      rock(b, step);
+      if (!b.m) b.m = new THREE.Matrix4();
+      if (b.d2 > 3600 && f < 2/3 && b.d2 < 1e9) continue;
+
       if (b.crossing) side.pose(b,f,terrain,b.m);
+      else if (b.road < 0 && b.d2 > 3600 && b.d2 < 1e9) {
+        const t = b.half ? b.late + f * .5 : f;
+        local.set(b, b.pu + (b.u-b.pu)*t, b.pside + (b.side-b.pside)*t);
+      }
       else if (b.road < 0) local.pose(b,f,b.m);
-      else { pose(b,f); b.vx=b.ch*b.v; b.vz=b.sh*b.v; }
+      else { pose(b,f,roads,p); b.vx=b.ch*b.v; b.vz=b.sh*b.v; }
       b.d2 = (b.x-x)**2 + (b.z-z)**2;
       if (b.d2 < 3600) visible.push(b);
       if (b.d2 > (b.hl + 6)**2 || Math.abs(b.y-y)>4) continue;
@@ -94,16 +114,42 @@ function gameFor(args) {
     ctx: { town: { net: town, near({ x,z }) { around(x,z); } } }, settle() {} };
 }
 
+// Return the slow vehicle directly ahead only if its own path is clear.
+// A vehicle beside its front wheel does not count as another row.
+function slowLeader(ride, bodies) {
+  if (ride.v >= 10/3.6) return;
+  const ch = Math.cos(ride.heading), sh = Math.sin(ride.heading);
+  let near = 12, lead;
+  for (const b of bodies) {
+    const x = b.x-ride.pos.x, z = b.z-ride.pos.z, d = x*ch+z*sh;
+    if (d <= 0 || d-b.hl >= near || Math.abs(z*ch-x*sh) > b.hw+.85 || Math.abs(b.y-ride.pos.y)>3) continue;
+    near = d-b.hl;
+    lead = b;
+  }
+  if (!lead || lead.v >= 10/3.6 || lead.ch*ch+lead.sh*sh < .65) return;
+  for (const b of bodies) {
+    if (b===lead || Math.abs(b.y-lead.y)>3) continue;
+    const x = b.x-lead.x, z = b.z-lead.z, d = x*lead.ch+z*lead.sh-lead.hl;
+    if (d > 0 && d-b.hl < 16 && Math.abs(z*lead.ch-x*lead.sh) < b.hw+lead.hw+.3) return;
+  }
+  return lead;
+}
+
 export async function simulate(args = {}) {
   const start = performance.now();
-  const legs = (TOURS[args.tour] ?? args.tour ?? TOURS.sixth).split(/[ ,]+/).map(l => {
-    const [id, range] = l.split(':');
-    return [/^\d+$/.test(id) ? +id : id, ...range.split('-').map(Number)];
-  });
+  if (!Number.isSafeInteger(+(args.seed ?? 1))) throw Error('Use an integer seed');
+  for (const key of ['max','warm','kmh']) if (key in args && (!Number.isFinite(+args[key]) || +args[key]<0)) throw Error('Invalid --'+key);
+  const legs = parseLegs(args.scene ? scenes[args.scene] : args.tour);
   const game = gameFor(args), { ride, advance, traffic } = game;
   await prepareTour({ legs, game });
+  traffic.locals.read();
+  await readGaps(traffic.locals.walkers);
+  if (args.scene) {
+    setup(game, args.scene);
+    args = {...args, tour: args.scene};
+  }
   const input = { steer: 0, throttle: 0, brake: 0, wheelie: 0 };
-  for (let i=0; i<120*+(args.warm ?? 2.5); i++) {
+  for (let i=0; i<120*+(args.warm ?? (args.scene ? 0 : 2.5)); i++) {
     ride.update(1/120,input);
     advance();
   }
@@ -111,42 +157,65 @@ export async function simulate(args = {}) {
   const L = game.tour, log = [];
   L.touch = traffic.crash.count.touch;
   if (+args.laps > 1) L.laps = +args.laps;
-  let why;
+  const crawls = [], jams = [];
+  const stand = args.scene === 'pair', max = +(args.max ?? (stand ? 180 : 620));
+  if (stand) {
+    L.names.push(ride.frame.street.name);
+    L.marks.push([0,0]);
+    watchCrossing(traffic, max, jams);
+    L.run = false;
+  }
+  let why, slow;
   // The keyboard is read once per picture. Physics always advances by whole 1/120 s steps.
   const hz = +(args.hz ?? 60);
   if (!(hz >= 15 && hz <= 120)) throw Error('Use --hz=15 to 120');
+  // Browser display clock with timestamps rounded to the nearest 0.1 ms.
+  const clock = frame => args.exact ? frame*1000/hz : Math.round(frame*10000/hz)/10;
   let frames = 0, steps = 0, ax = ride.pos.x, az = ride.pos.z;
-  for (; frames < +(args.max ?? 620)*hz && L.run; frames++) {
-    const now = frames*1000/hz;
+  for (; frames < max*hz && L.run; frames++) {
+    const now = clock(frames);
     tick(now);
+    const lead = slowLeader(ride,traffic.bodies);
+    if (!lead) slow = null;
+    else if (!slow) {
+      slow = { t: now, place: (ride.frame.street?.name ?? 'Murree Road') + ' ' + ride.at.toFixed(0) };
+    } else if (!slow.told && now-slow.t > 60000) {
+      slow.told = true;
+      crawls.push(slow.place+' from second '+Math.round(slow.t/1000)+' behind '+lead.kind.id+' '+lead.id);
+      log.push('CRAWL '+crawls.at(-1)+' tell '+JSON.stringify(traffic.locals.tell(lead.x,lead.z,20)));
+    }
     if (L.why && L.why !== why) {
       why = L.why;
       log.push(Math.round(now/1000)+' s: STANDS ' + L.stops.at(-1) + ' ' + L.why);
     }
-    if (args.trace && frames % 60 === 0) log.push([frames/60, L.i, (ride.v*3.6).toFixed(2), L.want, ride.at.toFixed(1)].join(' '));
+    if (args.trace && (!frames || Math.floor(frames/hz) !== Math.floor((frames-1)/hz))) log.push([Math.floor(frames/hz), L.i, (ride.v*3.6).toFixed(2), L.want, ride.at.toFixed(1)].join(' '));
     if (traffic.crash.falling || !L.run) break;
     input.steer = +!!down.ArrowRight - +!!down.ArrowLeft;
     input.throttle = +!!down.ArrowUp;
     input.brake = +!!down.ArrowDown;
     if (Math.abs(ride.pos.x-ax)>24 || Math.abs(ride.pos.z-az)>24) around(ax=ride.pos.x,az=ride.pos.z);
-    for (; steps < Math.floor((frames+1)*120/hz); steps++) {
+    for (; steps < Math.floor(clock(frames+1)*.12+1e-7); steps++) {
       ride.update(1/120,input);
       if (!traffic.crash.falling) advance();
       if (traffic.crash.falling) break;
     }
   }
+  if (traffic.crash.falling && !L.falls.length) tick(clock(frames));
+
   const o = result(game);
-  const ok = o.done && !o.fell.length && !o.stops.length && (!args.strict || !o.touches);
-  log.push((ok?'ok  ':'FAULT ')+describe(o,args));
+  log.push(...jams);
+  if (!o.done && !o.lost && !o.fell.length) log.push('Time limit '+max+' s at '+(ride.frame.street?.name || 'Murree Road')+' '+ride.at.toFixed(0));
+  const ok = o.done && !jams.length && !crawls.length && !o.fell.length && !o.stops.length && (!args.strict || !o.touches);
+  log.push((ok?'ok  ':'FAULT ')+describe(o,args)+', crawls '+(crawls.join('; ')||0)+', jams '+jams.length);
   for(const h of o.hits) log.push('  touch: '+h);
   if(o.why) log.push('  he stands: '+o.why);
-  return { ...o, ok, log, seconds: frames/hz, real: (performance.now()-start)/1000 };
+  return { ...o, ok, log, crawls, jams, seconds: stand ? max : frames/hz, real: (performance.now()-start)/1000 };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args=Object.fromEntries(process.argv.slice(2).map(s=>{const [k,v]=s.replace(/^--/,'').split('=');return [k,v??true];}));
   const r = await simulate(args);
   console.log(r.log.join('\n'));
-  console.log(r.seconds.toFixed(1),'seconds in', r.real.toFixed(2),'s', (r.seconds/r.real).toFixed(1)+'x', process.resourceUsage().maxRSS/1024,'MiB');
+  console.log(r.seconds.toFixed(1),'seconds in', r.real.toFixed(2),'s', (r.seconds/r.real).toFixed(1)+'x', (process.resourceUsage().maxRSS/1024).toFixed(1),'MiB');
   process.exitCode = r.ok ? 0 : 1;
 }

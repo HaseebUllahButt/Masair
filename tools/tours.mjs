@@ -9,3 +9,11 @@ export const TOURS = {
   asghar: 'north:4290-4374 21:3-18 20:723-5 19:1020-500',
   asgharback: '19:500-1020 20:5-723 22:3-17 north:4404-4520',
 };
+
+export function parseLegs(tour = 'sixth') {
+  return (TOURS[tour] ?? tour).trim().split(/[ ,]+/).map(l => {
+    if (!/^[\w-]+:\d+(?:\.\d+)?-\d+(?:\.\d+)?$/.test(l)) throw Error('Unknown tour or bad leg: '+l);
+    const [id, range] = l.split(':');
+    return [/^\d+$/.test(id) ? +id : id, ...range.split('-').map(Number)];
+  });
+}

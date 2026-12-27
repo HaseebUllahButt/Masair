@@ -1,6 +1,7 @@
 // Two drivers leave a queue together on the straight part of Saidpur Road.
 // Compare with each driver's speed on the same empty road after five seconds.
 import assert from 'node:assert/strict';
+import { placePair } from './ride_scenes.mjs';
 import { route, town } from './drawn.mjs';
 import { Drivers, KINDS, lanesOf } from '../src/ride/drivers.js';
 import { Locals } from '../src/town/traffic.js';
@@ -9,29 +10,7 @@ const sizes = Object.fromEntries(Object.entries(KINDS).map(([id, k]) => [id, k.s
 const D = new Drivers(lanesOf(route), { sizes }), T = new Locals(D, town, sizes);
 D.locate(0, 0, 0, 0, true);
 T.read();
-const street = town.streets[2];
-assert.equal(street.name, 'Saidpur Road');
-assert(street.oneway);
-
-function place(ids) {
-  T.n = T.t = 0;
-  T.cars.length = 0;
-  // At 950 m the road is 6.5 m wide. Put the bike 45 cm ahead, with 1.5 cm between the sides.
-  // Place each separately. A newly added vehicle normally needs a much larger gap.
-  const cars = ids.map(id => {
-    const bike = id === 'cd70';
-    const kind = D.kinds.find(k => k.id === id);
-    const like = bike ? .625 - 1.06 / 4.064 : .625; // lane() on this one-way road
-    const c = T.add(street, 950 + (bike ? .45 : 0), 1, kind, like, bike ? 8 : 7);
-    assert(c);
-    T.cars.pop();
-    c.v = 1.3;
-    c.near = true;
-    return c;
-  });
-  T.cars.push(...cars);
-  return cars;
-}
+const place = ids => placePair(T, ids);
 
 function run(ids, step) {
   const cars = place(ids);
