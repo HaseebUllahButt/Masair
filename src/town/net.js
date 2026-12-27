@@ -97,8 +97,13 @@ export class Town {
       }
     }
     for (const cap of links.values()) {
-      if (new Set([...cap.streets].map(s => s.level)).size < 2) continue;
-      for (const S of cap.streets) (S.caps ??= []).push(cap);
+      const levels = new Set([...cap.streets].map(s => s.level));
+      if (levels.size < 2) continue;
+      for (const S of cap.streets) {
+        (S.caps ??= []).push(cap);
+        if (S.level === 0 && levels.has(-1)) S.toTunnel = true;
+        if (S.level === 0 && levels.has(1)) S.toBridge = true;
+      }
     }
     this.version++;
   }
@@ -133,6 +138,10 @@ export class Town {
       const mix = 1-smooth(.05,span,q.e-nearest.e);
       const grade = 1-smooth(1.2,3.5,Math.abs(q.y-nearest.y));
       q.weight = cap?.streets.has(q.S) ? (own ? 1 : 1-fade) : own ? fade*mix*grade : 0;
+      // At the nose of a narrow slip the middle of the wider road can be
+      // four times farther away. Let its edge set the grade on that side.
+      if (!cap && own && q.w*2 < nearest.w && q.e > 0)
+        q.weight *= 1 - .92*smooth(0,1.15,q.e);
       if (q.weight > 0) out[n++] = q;
     }
     out.length = n;
@@ -176,8 +185,8 @@ export class Town {
   // Ground follows the lower carriageway, never the top of a flyover.
   // Give a cut one extra grid interval on each side so a terrain triangle
   // cannot rise through the asphalt. Outside the cut keep the old grade.
-  lower(x,z,y,floor) {
-    let edge = Infinity, bore = Infinity, decks, low = Infinity;
+  lower(x,z,y,floor,upper=false) {
+    let join = false, approach = false, edge = Infinity, bore = Infinity, decks, low = Infinity;
     for (const q of this.near(x,z)) {
       if (q.S.pack !== 'isb' && !this.index.structures) continue;
       if (q.S.level > 0 && q.e < 10) {
@@ -189,23 +198,36 @@ export class Town {
       if (q.S.level < 0) bore = Math.min(bore,q.e);
       if (q.S.level === 0) {
         edge = Math.min(edge,q.e);
+        if (q.S.a.join || q.S.b.join) join = true;
+        if (q.e < 8 && q.S.toTunnel) approach = true;
+        // A shared cap takes the deck grade. Keep the verge at the
+        // lower approach until it leaves that road's paved width.
+        if (!floor && q.e < 2 && q.S.toBridge)
+          low = Math.min(low,q.y+.03+smooth(0,2,q.e));
         // A ramp can start on level zero only metres from another
         // road seven metres below. Cut all four grid corners under
         // the lower road before the ramp lifts the land beside it.
         // At Murree Road the main crown already sets the shared grade.
         if (floor && q.e < 12 && !q.S.a.join && !q.S.b.join)
-          low = Math.min(low,q.y - .14 + 9*smooth(6,12,q.e));
+          low = Math.min(low,q.y - (q.S.toTunnel ? .10 : .14) + 9*smooth(6,12,q.e));
       }
     }
     const bed = (l,d,base) => {
       const h = this.height(x,z,l);
       if (h == null) return base;
       const cut = h < base-1 || l < 0;
-      const ground = h + (floor ? -.22 : .03);
+      // Keep the verge within one kerb height of an ordinary street.
+      // Retain the deeper cut under elevated spans and tunnel floors.
+      const inset = l || join ? .22 : approach ? .10 : .14;
+      const ground = h + (floor ? -inset : .03);
       return ground + (base-ground)*smooth(cut ? 6 : 3,cut ? 13 : 24,d);
     };
     const top = edge < 24 ? bed(0,edge,y) : y;
-    let ground = bore < 13 ? bed(-1,bore,top) : top;
+    // The ground grid needs room for its diagonal below the tunnel.
+    // Objects on the surface use the actual wall line, not that clearance.
+    const tunnel = !upper && bore < 13 ? bed(-1,bore,top) : top;
+    let ground = floor || edge > 8 ? tunnel :
+      tunnel + (top-tunnel)*smooth(0,.05,bore)*(1-smooth(3,8,edge));
     // Low ends of a bridge can sit below the interpolated terrain.
     // Cut only the excess. Keep the road below the bridge at its own
     // height and allow for the diagonal of a four metre terrain cell.
