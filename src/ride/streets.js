@@ -26,8 +26,9 @@ export class Streets {
    *  Gives the hand as the bike gets it: a key that goes down a little before the mouth waits for it, and a key that is still down when
    *  the new street has the bike does not turn it round at once */
   hand(dt, input, p) {
-    const r = this.ride, st = r.st, h = input.steer, sd = Math.abs(h) > .4 ? Math.sign(h) : 0; let k = 1, slow = 0; this.on_ = 0; if ((this.look -= dt) <= 0 || sd !== this.side) { this.look = .05; if (sd !== this.side) this.calm = 0; this.side = sd; this.to = sd && !this.calm && !r.wheelUp ? this.mouth(sd, p) : null; }
-    const t = this.to; if (t?.slip) { const way = t.d - st.v * (.05 - this.look), h = st.heading * sd; if (way < 0 && t.room < 2.6 && !r.loose && this.glide(t.S)) return { ...input, steer: h > .1 ? 0 : input.steer * .15 }; if (way < 6 + st.v * 3) k = h > clamp(t.turn + .14, .22, .5) || t.room < 1.2 ? 0 : .6; /* a slip road: he moves over to the edge and glides in, he does not turn round */ }
+    const r = this.ride, st = r.st, h = input.steer, sd = Math.abs(h) > .4 ? Math.sign(h) : 0; let k = 1, slow = 0; this.on_ = 0; if ((this.look -= dt) <= 0 || sd !== this.side) { this.look = .05; if (sd !== this.side) { this.calm = 0; this.key = 0; } this.side = sd; this.to = sd && !this.calm && !r.wheelUp ? this.mouth(sd, p) : null; }
+    this.key = sd ? (this.key ?? 0) + dt : 0; if (this.slid?.t > 0) { this.slid.t -= dt; if (this.to?.slip && sd === -this.slid.sd && this.key < .7) this.to = null; } /* just on a slip road: a short touch the other way is a correction, not a wish to go back */
+    const t = this.to; if (t?.slip) { const way = t.d - st.v * (.05 - this.look), h = st.heading * sd; if (!r.loose && (way < 0 && t.room < 2.6 && this.glide(t.S) || st.v > 13 && way < st.v * .7 && this.key > .35 && this.glide(t.S, .8) /* fast: the slip road leaves quicker than he can move over, so it takes him as soon as he is well on its asphalt */)) return { ...input, steer: h > .1 ? 0 : input.steer * .15 }; if (way < 6 + st.v * 3) k = h > clamp(t.turn + .14, .22, .5) || t.room < 1.2 ? 0 : .6; /* a slip road: he moves over to the edge and glides in, he does not turn round */ }
     else if (t && st.v < 13) { const way = t.d - st.v * (.05 - this.look); if (way < t.from) this.on_ = 1; else if (way < t.from + (t.room < 2.4 && t.turn > .5 ? 3 + st.v * 1.2 : 1.5 + st.v * .7) && t.room < (t.turn > .5 ? 4.4 : 3.2)) k = .15; // beside the kerb the key can only mean that street
       if (!this.on_ && !r.frame.street && t.turn > .25 && way < t.from + 4 + st.v * 3.2) { const left = t.room - Math.max(0, st.latVel * sd * r.dir) * .5; if (left < 1.5 || st.heading * sd > .22 && t.room < 3.4) k = 0; else if (left < 2.1) k = .15; } // an early key: the bike moves over gently and keeps clear of the kerb, so that it has room to turn in. Not in the streets: there a key held across the road means turning round
       const pace = clamp(Math.sqrt(FEEL.push * .62 * t.R), 4.6, 9); if (t.turn > .5 && (t.w < 5.8 || t.turn > 1.8) && st.v > pace && way < t.from + (st.v * st.v - pace * pace) / 9 + 1.5) { slow = clamp((st.v - pace) * .5, .25, .8); if (way > t.from) k = .15; } } // the hand waits for a narrow mouth, and the bike is slow enough there
@@ -36,7 +37,7 @@ export class Streets {
   /** onto a slip road whose asphalt is under the wheels already: the other road has the bike from this step on, nothing moves */
   glide(S, room = .15) {
     const r = this.ride, { x, y, z } = r.pos, q = this.town.near(x, z).find(q => q.S === S); if (!q || q.e > -room || Math.abs(q.y - y) > 1) return false; const c = Math.cos(r.heading - this.town.dir(q)); if (S.oneway && c < 0) return false;
-    const h = r.heading; r.other = null; r.frame = this.frame(S); r.at = clamp(q.s, 0, S.path.length - 1); r.dir = c < 0 ? -1 : 1; const l = r.project(x, z, r.o); r.lat = l; r.st.heading = wrap(h - r.o.a - (r.dir < 0 ? Math.PI : 0)); this.enter(); if (this.calm) this.calm = 3; /* the held key meant this road, not a turn on it */ r.place(); r.rest = y - r.pos.y; r.road = r.p; return true;
+    const h = r.heading; if (this.to?.slip) this.slid = { t: 3, sd: this.side }; r.other = null; r.frame = this.frame(S); r.at = clamp(q.s, 0, S.path.length - 1); r.dir = c < 0 ? -1 : 1; const l = r.project(x, z, r.o); r.lat = l; r.st.heading = wrap(h - r.o.a - (r.dir < 0 ? Math.PI : 0)); this.enter(); if (this.calm) this.calm = 3; /* the held key meant this road, not a turn on it */ r.place(); r.rest = y - r.pos.y; r.road = r.p; return true;
   }
   /** the turn into the street: as wide as the corner lets the bike go, and slow enough for that */
   shape() { const t = this.to; if (!t || !this.on_) return; const st = this.ride.st, R = clamp(t.R, 2.4, 8); st.circle = R; st.pace = clamp(Math.sqrt(FEEL.push * .62 * R), 4.6, 9); st.pivot = 0; this.ride.out = 0; }
@@ -60,7 +61,7 @@ export class Streets {
     for (const q of list) { if (Math.abs(q.y - y) > HIGH) continue; const k = score(q.e, T.dir(q)); if (q.S === own) mine = k; else if (k < bs && q.e < 1.2) { bs = k; best = q; } }
     if (own) {
       if (M && Math.abs(M.y - y) < HIGH) { const k = score(M.e, M.a) + (M.e < 0 ? 0 : .4); if (k < bs) { bs = k; best = M; } if (M.e < -1.2 && T.outside(x, z, y) > .8) { bs = -1; best = M; } }
-      if (best && bs < mine - .25 && (bs < TAKE || mine > 1.6 || bs < 0)) { if (best === M) { this.home(M); return false; } this.take(best); }
+      if (best && bs < mine - (this.slid?.t > 0 ? .7 /* just taken by a slip road: he stays on it */ : .25) && (bs < TAKE || mine > 1.6 || bs < 0)) { if (best === M) { this.home(M); return false; } this.take(best); }
     } else { r.latNow = r.project(x, z, r.p); const e = Math.abs(r.latNow) - r.p.w / 2, k = score(e, r.p.a); if (!best || !(bs < k - .25 && (bs < TAKE || e > 1.2)) || e < -2.5) return false; this.take(best); }
     r.latNow = r.project(x, z, r.p); return true;
   }
@@ -92,7 +93,7 @@ export class Streets {
   }
   /** is he on his way to the island, and so near that he rides free round it? */
   close() { const r = this.ride, o = this.town.island(r.pos.x, r.pos.z, NEAR); return !!o && (o.x - r.pos.x) * Math.cos(r.heading) + (o.z - r.pos.z) * Math.sin(r.heading) > -1; }
-  take(q) { const r = this.ride, slip = this.to?.slip; r.other = null; r.frame = this.frame(q.S); r.at = clamp(q.s, 0, q.S.path.length - 1); this.enter(); if (slip && this.calm) this.calm = 3; }
+  take(q) { const r = this.ride, slip = this.to?.slip; r.other = null; r.frame = this.frame(q.S); r.at = clamp(q.s, 0, q.S.path.length - 1); if (slip) this.slid = { t: 3, sd: this.side }; this.enter(); if (slip && this.calm) this.calm = 3; }
   /** a new road: it needs a new half second of the hand before the bike turns round on it */
   enter() { const st = this.ride.st; st.held = 0; st.free = 0; this.to = null; this.leave = 0; this.calm = this.side ? 1 : 0; st.circle = FEEL.circle; st.pace = FEEL.pace; }
   /** on Murree Road, or on a road beside or below it */
