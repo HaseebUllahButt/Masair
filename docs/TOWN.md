@@ -146,6 +146,15 @@ The builder keeps new houses out of both. It allows an existing street to cross 
   Its kept blocks have the prefix `isb `, so houses with and without the map do not mix.
 * Leaves do not stop a bike in Islamabad: `firm()` in `isb-worker.js` puts them last, and `solids.js` uses only the first part (`userData.firm`).
 
+The open part (`src/town/isb-part.js`): Faizabad to Zero Point with I-8 and Garden Avenue. The roads behind it are drawn, but closed.
+* A closed street has `S.shut = true`. It belongs to no crossing, so no rider, vehicle or walker finds the way into it.
+* Red and white barriers stand across its open end. They are part of the ground, so wheels and falls meet them in the game and in the tests.
+  A row follows the edge of the slip road beside it and keeps 1 m from open asphalt.
+* The slip roads of Zero Point lead back to Faizabad. Before the barriers the bike slows down, and with still hands it moves over to the open side (`barred`, `over`).
+* Who gets behind a row over the grass can only go at walking speed, and no further than 12 m from an open road.
+* `?isb=all` in the page and `--isb=all` in the tools open everything. The workers get the name `isb!` for that.
+* To open more, change `LINE`, `OPEN` and `SHUT` in that file. First clean the falls there: `town_test.mjs --isb=all --all --part=edges`.
+
 Slip roads (`src/ride/streets.js`): the rider holds the key and the slip road takes him, also when he is fast. The road just left cannot take him back.
 A ramp that gets narrow at once moves the bike over at 2.5 m/s (`narrow` in `ride.js`), not in one jump.
 
@@ -159,6 +168,7 @@ Traffic on Islamabad streets only (`S.pack` in `src/town/traffic.js`); Pindi tra
 ```sh
 node tools/pack_test.mjs                                   # numbers, joins, rider heights, land
 node tools/town_test.mjs --isb --all --part=joins,ground   # rides over every crossing; --box=x0,z0,x1,z1 --share=1/3
+node tools/town_test.mjs --isb --all --part=closed,edges   # the barriers; a rider close to each edge of the wide roads
 node tools/town_traffic.mjs --isb --at=way/8891351/200     # vehicles; also "off its level"
 BASE=... node tools/isb_shot.mjs --at=way/432454513/8      # pictures, one page start
 BASE=... node tools/isb_rides.mjs --time=night             # whole ways with real keys, over a bridge and back to Murree Road
