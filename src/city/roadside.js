@@ -16,6 +16,7 @@ const SIMPLE = /^(umbrella|rehri|fruitcart|degh|charpai|arcade|lamppost|shoewall
 const SEEN_FAR = /glasscase|water|pots|sacks|chairs|bike|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
 
 export function drawItem(mesh, it, lod, signs) {
+  mesh.dim = /^st\d/.test(it.seed) ? .7 : 0; // beside a street of the town
   const F = new Frame(mesh, it.x, it.y, it.z, it.rx, it.rz), R = dice(it.t + it.seed); if (it.t === 'pole') { if (!lod && /^st/.test(it.seed)) mesh.fine(() => P.tangle(F, dice('tangle' + it.seed))); if (!it.dark) streetLamp(mesh, F, 'street' + it.seed, lod); return it.bare ? P.mast(F, lod > 0) : (it.steel ? P.mastSteel : P.pole)(F, dice('p' + it.seed), 9.5, lod > 0); } if (it.t === 'transformer') return P.transformer(F, R, lod > 0);
   if (it.t === 'chowk') { for (const [u, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (lod) mesh.light(...F.at(u * 6.5, 0, d * 6.5), 0xffe0b4, 1.1, 11); mesh.hush(() => F.box(u * .42 - .16, u * .42 + .16, 6.9, 7.12, d * .42 - .16, d * .42 + .16, m(L.METAL, 0xfff0d2, atNight(1)), '')); } } // four floodlights on the mast light the whole crossing
   const q = LAMPED[it.t]; if (q) { if (lod) mesh.light(...F.at(0, /^tarp/.test(it.t) ? -1.4 : 0, .8), q[0], q[1], q[2]); if (it.t !== 'glasscase' && (lod ? !/^(shade|tarp)/.test(it.t) : /fruit|barber|shelter/.test(it.t))) mesh.hush(() => { const w = /shelter|juice|fruit/.test(it.t) ? .7 : .07; F.box(-w, w, q[3] - .05, q[3] + .04, -.05, .03, m(L.METAL, q[0], atNight(1)), lod ? 'b' : ''); }); }
