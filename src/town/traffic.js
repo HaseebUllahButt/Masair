@@ -379,7 +379,17 @@ export class Locals {
     // nose to nose, or it began to pull out and has no room to steer: it rolls back a little, as drivers do, and then goes round
     if (c.rev > 0 && !this.tail(c, B, n)) c.rev = 0; if ((c.rested = (c.rested ?? 0) - dt) < 0 && !(c.rev > 0) && c.still > 3.5 && leg && (!c.ask || c.still > 12 && c.pass || who?.soft === 1 && who.ch * c.ch + who.sh * c.sh < -.3 /* nose to nose with the rider, also at a crossing */) && !c.halt && !c.rest && (c.pass ? Math.abs(aim - c.side) > .14 : who && gap < 4 && (who.soft === 1 || who.soft === 2 && c.bike && c.still > 8 || who.c && who.ch * c.ch + who.sh * c.sh < -.5 && !(who.c.rev > 0) && (who.c.id < c.id || c.still > 14)))) { if (this.tail(c, B, n)) { c.rev = c.bike ? 1.8 : 3; c.rested = 7; } else { let q = this.after; for (let i = 0; q && i < 8; i++) { if (q.still < 1 || q.ch * c.ch + q.sh * c.sh < .3) break; if (this.tail(q, B, n)) { if (!(q.rev > 0)) { q.rev = 2.2; q.rested = 5; q.room4 = 9; /* it stays there until the one in front has used the room */ } break; } q = this.after; } c.rested = 1.5; } } /* the row behind it makes room, the last one first */
     // bends
-    if (who?.person && c.still > 3 && gap < 6) this.walkers.call(who.person); /* he asks him to step to the edge */
+    // A row following a walker can creep for the whole street without
+    // stopping. Ask once and let the walker check each step to the edge.
+    const person = who?.person;
+    if (person && gap < 6) {
+      // Leave a full lane for other traffic while the person moves over.
+      if (person.S.oneway && person.S.lanes >= 2 && person.S.path.at(person.s, this.p).w >= 7) {
+        const follows = c.queued > 4 && c.v < 2;
+        const along = person.mode === 'walk' && who.ch * c.ch + who.sh * c.sh > .5;
+        if (!(person.yield > 0) && (c.still > 3 || follows) && (along || person.mode === 'cross' || person.mode === 'mid')) this.walkers.call(person);
+      } else if (c.still > 3) this.walkers.call(person);
+    }
     if (c.room4 > 0) { c.room4 -= dt; if (!(c.rev > 0) && gap < 6) { gap = .05; lead = 0; } }
     let v0 = Math.min(c.v0, crawl); for (let i = Math.max(0, Math.floor(c.u)); i < Math.min(T.v.length, c.u + far); i++) v0 = Math.min(v0, Math.sqrt(T.v[i] ** 2 + 3.4 * Math.max(0, i - c.u - 1)));
     // the crossing: wait at the edge until it is free and there is room behind it
