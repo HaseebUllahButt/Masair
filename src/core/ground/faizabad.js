@@ -11,6 +11,12 @@ export const spans = {
 };
 export const approach = r => spans[r.id] || ['5191339-0','5191343-0','8889412-1','5191353-2','5191353-3'].includes(r.id);
 
+// Open ground along the diagonal through the Faizabad loops. The city
+// and terrain builders must agree on which surface owns the verge.
+export function rampField(x,z) {
+  return z < -6940 && z > -7535 && Math.abs(x - 2010 + .7*(z+7123)) < 90;
+}
+
 // Surveyed junctions. Anchor the outer rail at the main road station and
 // the first clear row of the ramp. Fill the inside shoulder to the fork.
 export const mouths = {

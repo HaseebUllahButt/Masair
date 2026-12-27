@@ -43,7 +43,7 @@ export class Locals {
   /** metres left (-) or right of the middle, seen in the direction of travel */
   lane(c, S, w) {
     if (cart(c.kind)) return -w / 2 + c.hw + .4;
-    if (c.bike && !S.oneway && w < 3.4) return -Math.max(.1, w / 2 - c.hw - .16); /* a tight lane: close to its own wall, so that two rows pass each other */ const most = w / 2 - c.hw - .35; if (!S.oneway && w > 5.6 && lively(S)) return -(c.bike ? c.hw + 1.25 + Math.max(0, most - .15 - c.hw - 1.25) * clamp(c.like, .04, .96) : Math.max(c.hw + .25, most - .15)); /* a full street that must move: all keep well left, and a way stays free along the middle */ if (c.bike && !S.oneway && w > 5) { const a = c.hw + .4, out = busy(S).folk ? most - .5 : most; return -(a + (out - a) * clamp(c.like, .04, .88)); } /* bikes use the whole width of their half */ return S.oneway ? -most + 2 * most * clamp(c.like * .8, 0, .85) * (w > 5.4 ? 1 : .3) : -clamp(w / 4 + (busy(S).folk ? w < 4.7 ? -.25 : 0 : .1), Math.min(c.hw + .25, most), most); }
+    if (c.bike && !S.oneway && w < 3.4) return -Math.max(.1, w / 2 - c.hw - .16); /* a tight lane: close to its own wall, so that two rows pass each other */ const most = w / 2 - c.hw - .35; if (c.bike && !S.oneway && w > 5) { const a = c.hw + .4, out = busy(S).folk ? most - .5 : most; return -(a + (out - a) * clamp(c.like, .04, .88)); } /* bikes use the whole width of their half */ return S.oneway ? -most + 2 * most * clamp(c.like * .8, 0, .85) * (w > 5.4 ? 1 : .08 /* a narrow one-way street: all keep left, and a bike gets past the row on the right */) : -clamp(w / 4 + (busy(S).folk ? w < 4.7 ? -.25 : 0 : .1), Math.min(c.hw + .25, most), most); }
   // Only allow a vehicle into a blind approach if it can turn across it.
   canReturn(c, S, N) {
     return !S.oneway && S.path.at(N.ends[0].s, this.p).w >= c.size[2] + .39;
@@ -190,8 +190,8 @@ export class Locals {
   }
   /** may c drive on to the big road now? */
   gap(c, o) {
-    const D = this.D, need = (c.wait > 14 ? 1.2 : c.wait > 6 ? 1.9 : 3) + Math.max(0, o.b - o.a - 20) / 6 /* a long slanted mouth takes longer */, side = D.roads[o.road].at(o.s, this.p), edge = -side.w / 2 + 2 * c.hw + 1.2, m = D.me[o.road], all = D.lists[o.road]; if (m.seen && m.lat - m.hw < edge + .4) { const d = o.s - m.s; if (d > -6 && d < 8 + Math.max(0, m.v) * 3.2) return false; }
-    for (const q of all) { if (q.lat - q.hw > edge) continue; const d = o.s - q.s; if (d > -(q.hl + c.hl + 3) && d < q.hl + c.hl + (c.wait > 9 ? 4 : 12) + q.v * need) return false; /* after a while a slow row lets him in */ } return true;
+    const D = this.D, w = Math.max(c.wait, Math.min(c.queued, 40) * .6) /* the time in the row counts too: he does not start to be patient again at the line */, need = (w > 14 ? 1.2 : w > 6 ? 1.9 : 3) + Math.max(0, o.b - o.a - 20) / 6 /* a long slanted mouth takes longer */, side = D.roads[o.road].at(o.s, this.p), edge = -side.w / 2 + 2 * c.hw + 1.2, m = D.me[o.road], all = D.lists[o.road]; if (m.seen && m.lat - m.hw < edge + .4) { const d = o.s - m.s; if (d > -6 && d < 8 + Math.max(0, m.v) * 3.2) return false; }
+    for (const q of all) { if (q.lat - q.hw > edge) continue; const d = o.s - q.s; if (d > -(q.hl + c.hl + 3) && d < q.hl + c.hl + (w > 9 ? 4 : 12) + q.v * need) return false; /* after a while a slow row lets him in */ } return true;
   }
   leave(c, o) {
     const D = this.D, w = D.where(o.road, c.x, c.z, o.s), lim = D.lim[o.road]; this.free(c); this.cars.splice(this.cars.indexOf(c), 1); if (!(w.s > lim[0] && w.s < lim[1]) || D.staged) { D.gone?.(c); return; }

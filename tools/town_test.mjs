@@ -12,7 +12,7 @@ const where = r => r.frame.street ? `${r.frame.street.name || 'lane ' + r.frame.
 function step(r, input, note) {
   const x = r.pos.x, y = r.pos.y, z = r.pos.z, h = r.heading; r.update(TICK, input); const d = Math.hypot(r.pos.x - x, r.pos.z - z); if (![r.pos.x, r.pos.y, r.pos.z, r.heading, r.pitch, r.leanTotal].every(Number.isFinite)) return note('not a number');
   if (d > Math.max(r.v, 1.5) * TICK * 1.7 + 0.1) note(`jumped ${d.toFixed(2)} m`); if (Math.abs(r.pos.y - y) > 0.03 + d * 0.15) note(`step of ${((r.pos.y - y) * 100).toFixed(1)} cm`); if (Math.abs(wrap(r.heading - h)) > 0.09) note('turned in a jerk');
-  a.set(x, y + 0.13, z); b.set(r.pos.x, r.pos.y + 0.13, r.pos.z); if (d > 1e-4 && world.cast(a, b, false) < 1) note('went through a kerb');
+  a.set(x, y + 0.13, z); b.set(r.pos.x, r.pos.y + 0.13, r.pos.z); if (d > 1e-4 && !(r.hop > 0) /* a rider who is stuck lifts the bike over a low kerb */ && world.cast(a, b, false) < 1) note('went through a kerb');
   if (!(r.n = (r.n ?? 0) + 1) || r.n % 12) return; around(r.pos.x, r.pos.z); a.set(r.pos.x, r.pos.y + 0.4, r.pos.z); b.set(r.pos.x, r.pos.y - 0.4, r.pos.z); const t = world.cast(a, b, false); if (t >= 1) note('no ground under the wheels'); else if (Math.abs(0.4 - 0.8 * t) > (Math.abs(r.lat) < r.road.w / 2 ? 0.12 : 0.2)) note(`ground ${((0.4 - 0.8 * t) * 100).toFixed(0)} cm off`);
 }
 /** a person: keeps a line on the present road at a speed, and holds the key at a mouth until the bike points into it */

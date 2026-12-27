@@ -10,7 +10,7 @@ const o3 = new Float64Array(3), w3 = new Float64Array(3), a3 = new Float64Array(
 
 export class Body {
   constructor(name, m, inertia, com) {
-    Object.assign(this, { name, im: 1 / m, ii: 1 / inertia, com, x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0, rw: 1, near: { t: [], i: [], n: 0 }, balls: [], rad: 0.1, touch: 0 });
+    Object.assign(this, { name, im: 1 / m, ii: 1 / inertia, com, x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0, rw: 1, near: { t: [], i: [], n: 0 }, box: new Float64Array(384), close: [], balls: [], rad: 0.1, touch: 0 });
     this.old = new Float64Array(7); this.now = new Float64Array(7);
   }
   /** contact ball at a point of bike space */
@@ -29,13 +29,21 @@ function push(a, ra, b, rb, nx, ny, nz, C, soft = 0) {
 /** turn a by +angle and b by -angle round an axis, shared by how heavy they are */
 function twist(a, b, x, y, z, angle, soft = 0) { const s = angle / (a.ii + b.ii + soft), k = s * a.ii, j = -s * b.ii; a.spin(x * k, y * k, z * k); b.spin(x * j, y * j, z * j); }
 
+/** the box round each triangle near part b, for touchAll */
+function boxes(b) {
+  const { t, i, n } = b.near; if (b.box.length < n * 6) b.box = new Float64Array(n * 9); const B = b.box;
+  for (let k = 0, q = 0; k < n; k++, q += 6) { const T = t[k], o = i[k]; for (let a = 0; a < 3; a++) { const u = T[o + a], v = T[o + 3 + a], w = T[o + 6 + a]; B[q + a] = Math.min(u, v, w); B[q + 3 + a] = Math.max(u, v, w); } }
+}
+
 export class Sim {
   constructor(world) { this.world = world; this.bodies = []; this.joints = []; this.grips = []; this.pairs = []; this.hits = []; this.contacts = []; this.nc = 0; this.solids = []; this.t = 0; this.quiet = 0; this.asleep = false; this.floor = null; this.rail = null; this.tone = 1; this.slip = 0; }
   /** one game step of dt seconds; the solids stand where they are at its start and move on at their own speed */
   step(dt) {
-    for (const b of this.bodies) b.save(b.old); this.hits.length = 0; if (this.asleep) return; const n = Math.max(1, Math.ceil(dt * 480)), h = dt / n;
-    for (const b of this.bodies) { const R = b.rad + 0.12 + Math.hypot(b.vx, b.vy, b.vz) * dt * 1.6; if (this.world) this.world.find(b.x - R, b.y - R, b.z - R, b.x + R, b.y + R, b.z + R, b.near); else b.near.n = 0; }
+    for (const b of this.bodies) b.save(b.old); this.hits.length = 0; if (this.asleep) return; if (dt > 0.04) dt = 0.04; /* a late picture: the fall runs a little slower. A longer step would make the next picture later still */ const n = Math.max(1, Math.ceil(dt * 480)), h = dt / n;
+    for (const b of this.bodies) { const R = b.rad + 0.12 + Math.hypot(b.vx, b.vy, b.vz) * dt * 1.6; if (this.world) this.world.find(b.x - R, b.y - R, b.z - R, b.x + R, b.y + R, b.z + R, b.near); else b.near.n = 0; boxes(b); }
     const c = this.bodies[0]; this.close = this.solids.filter(s => (s.shape ? Math.hypot(s.e[9] - c.x, s.e[11] - c.z) < s.shape.r + 14 : Math.hypot(s.x - c.x, s.z - c.z) < 14));
+    // of the solid things each part only asks those that it can reach in this step
+    for (const b of this.bodies) { const R = b.rad + 1.6 + Math.hypot(b.vx, b.vy, b.vz) * dt * 2; b.close.length = 0; for (const s of this.close) { const e = s.e, x = (s.shape ? e[9] : s.x) - b.x, z = (s.shape ? e[11] : s.z) - b.z, d = R + (s.shape ? s.shape.r + 0.6 : s.r) + Math.hypot(s.vx, s.vz) * dt; if (x * x + z * z < d * d) b.close.push(s); } }
     for (let i = 0; i < n; i++) this.sub(h, (i + 1) / n * dt); this.t += dt;
     let fast = 0, touch = 0; for (const b of this.bodies) { fast = Math.max(fast, Math.hypot(b.vx, b.vy, b.vz), b.im > 1 / 3 ? 0 : Math.hypot(b.wx, b.wy, b.wz) * 0.25); touch += b.touch; b.touch = 0; } this.speed = fast; this.quiet = fast < 0.12 && touch > 2 ? this.quiet + dt : 0; if (this.quiet > 0.35 || this.t > 7) { this.asleep = true; for (const b of this.bodies) b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0; }
   }
@@ -71,22 +79,27 @@ export class Sim {
   /** the rider's own parts do not go through each other */
   bump() { for (const p of this.pairs) { const [a, i, b, j] = p, s = a.balls[i], t = b.balls[j]; a.turn(s.l, a3); b.turn(t.l, b3); const x = a.x + a3[0] - b.x - b3[0], y = a.y + a3[1] - b.y - b3[1], z = a.z + a3[2] - b.z - b3[2], d = Math.hypot(x, y, z) || 1, R = p[4]; if (d < R) push(a, a3, b, b3, x / d, y / d, z / d, (R - d) * 0.5); } }
   note(b, s, other, nx, ny, nz, l, fx, fy, fz) { let c = this.contacts[this.nc]; if (!c) c = this.contacts[this.nc] = { r: new Float64Array(3), f: new Float64Array(3) }; this.nc++; c.b = b; c.s = s; c.o = other; c.nx = nx; c.ny = ny; c.nz = nz; c.l = l; c.r.set(a3); if (fx !== undefined) { c.f[0] = fx; c.f[1] = fy; c.f[2] = fz; } b.touch++; }
+  /** a ball (s) of part b lies C deep in something: out along the normal */
+  out(b, s, nx, ny, nz, C, o) { const q = Math.min(C, 0.25), l = push(b, a3, null, null, nx, ny, nz, q), ex = q - 0.008; if (ex > 0) { b.px += nx * ex; b.py += ny * ex; b.pz += nz * ex; } this.note(b, s, o, nx, ny, nz, l); b.turn(s.l, a3); }
   touchAll(b, h, late) {
-    const N = b.near;
+    const N = b.near, B = b.box, n = N.n;
     for (const s of b.balls) {
-      const was = s.c, r = s.r; b.turn(s.l, a3); let x = b.x + a3[0], y = b.y + a3[1], z = b.z + a3[2];
-      const out = (nx, ny, nz, C, o) => { const q = Math.min(C, 0.25), l = push(b, a3, null, null, nx, ny, nz, q), ex = q - 0.008; if (ex > 0) { b.px += nx * ex; b.py += ny * ex; b.pz += nz * ex; } this.note(b, s, o, nx, ny, nz, l); b.turn(s.l, a3); x = b.x + a3[0]; y = b.y + a3[1]; z = b.z + a3[2]; };
-      for (const o of this.close) { const d = o.at(x - o.vx * late, y - o.vy * late, z - o.vz * late, o3); if (d < r) out(o3[0], o3[1], o3[2], r - d, o); }
+      const was = s.c, r = s.r, wx = was[0], wy = was[1], wz = was[2]; b.turn(s.l, a3); let x = b.x + a3[0], y = b.y + a3[1], z = b.z + a3[2];
+      for (const o of b.close) { const d = o.at(x - o.vx * late, y - o.vy * late, z - o.vz * late, o3); if (d < r) { this.out(b, s, o3[0], o3[1], o3[2], r - d, o); x = b.x + a3[0]; y = b.y + a3[1]; z = b.z + a3[2]; } }
       if (this.bikeSolid && b !== this.bike) { const d = this.bikeSolid.at(x, y, z, o3), pen = r - d; if (pen < s.slack) s.slack = Math.max(0, pen); if (pen > s.slack) { const k = this.bike; b3[0] = x - k.x; b3[1] = y - k.y; b3[2] = z - k.z; const l = push(b, a3, k, b3, o3[0], o3[1], o3[2], Math.min(0.05, pen - s.slack) * 0.7); this.note(b, s, k, o3[0], o3[1], o3[2], l, b3[0], b3[1], b3[2]); b.turn(s.l, a3); x = b.x + a3[0]; y = b.y + a3[1]; z = b.z + a3[2]; } s.slack = Math.max(0, s.slack - 0.12 * h); }
-      for (let i = 0; i < N.n; i++) {
-        const T = N.t[i], k = N.i[i]; nearest(T, k, x, y, z, o3); let nx = x - o3[0], ny = y - o3[1], nz = z - o3[2], d = Math.hypot(nx, ny, nz); const mx = x - was[0], my = y - was[1], mz = z - was[2];
-        if (mx * mx + my * my + mz * mz > 1e-8 && crosses(T, k, was[0], was[1], was[2], mx, my, mz) <= 1) { // went through in this step: back to the side it came from
-          const ex = T[k + 3] - T[k], ey = T[k + 4] - T[k + 1], ez = T[k + 5] - T[k + 2], fx = T[k + 6] - T[k], fy = T[k + 7] - T[k + 1], fz = T[k + 8] - T[k + 2]; nx = ey * fz - ez * fy; ny = ez * fx - ex * fz; nz = ex * fy - ey * fx; const L = Math.hypot(nx, ny, nz) || 1, sg = nx * mx + ny * my + nz * mz > 0 ? -1 / L : 1 / L; nx *= sg; ny *= sg; nz *= sg; out(nx, ny, nz, r + Math.abs((x - T[k]) * nx + (y - T[k + 1]) * ny + (z - T[k + 2]) * nz), null); continue;
-        }
-        if (d < r && d > 1e-6) out(nx / d, ny / d, nz / d, r - d, null);
+      // the room that the ball takes on its way in this step. Nearly all triangles lie outside it, and six numbers are enough to know that
+      const R = r + 1e-6; let x0 = Math.min(x - R, wx - 1e-6), y0 = Math.min(y - R, wy - 1e-6), z0 = Math.min(z - R, wz - 1e-6), x1 = Math.max(x + R, wx + 1e-6), y1 = Math.max(y + R, wy + 1e-6), z1 = Math.max(z + R, wz + 1e-6);
+      for (let i = 0, q = 0; i < n; i++, q += 6) {
+        if (B[q] > x1 || B[q + 3] < x0 || B[q + 1] > y1 || B[q + 4] < y0 || B[q + 2] > z1 || B[q + 5] < z0) continue;
+        const T = N.t[i], k = N.i[i]; nearest(T, k, x, y, z, o3); let nx = x - o3[0], ny = y - o3[1], nz = z - o3[2], d = Math.hypot(nx, ny, nz); const mx = x - wx, my = y - wy, mz = z - wz;
+        if (mx * mx + my * my + mz * mz > 1e-8 && crosses(T, k, wx, wy, wz, mx, my, mz) <= 1) { // went through in this step: back to the side it came from
+          const ex = T[k + 3] - T[k], ey = T[k + 4] - T[k + 1], ez = T[k + 5] - T[k + 2], fx = T[k + 6] - T[k], fy = T[k + 7] - T[k + 1], fz = T[k + 8] - T[k + 2]; nx = ey * fz - ez * fy; ny = ez * fx - ex * fz; nz = ex * fy - ey * fx; const L = Math.hypot(nx, ny, nz) || 1, sg = nx * mx + ny * my + nz * mz > 0 ? -1 / L : 1 / L; nx *= sg; ny *= sg; nz *= sg; d = r + Math.abs((x - T[k]) * nx + (y - T[k + 1]) * ny + (z - T[k + 2]) * nz);
+        } else if (d < r && d > 1e-6) { nx /= d; ny /= d; nz /= d; d = r - d; } else continue;
+        this.out(b, s, nx, ny, nz, d, null); x = b.x + a3[0]; y = b.y + a3[1]; z = b.z + a3[2];
+        x0 = Math.min(x - R, wx - 1e-6); y0 = Math.min(y - R, wy - 1e-6); z0 = Math.min(z - R, wz - 1e-6); x1 = Math.max(x + R, wx + 1e-6); y1 = Math.max(y + R, wy + 1e-6); z1 = Math.max(z + R, wz + 1e-6);
       }
-      if (this.rail) { const { p, L, R } = this.rail, l = (x - p.x) * p.rx + (z - p.z) * p.rz, at = l < 0 ? L : R, e = Math.abs(l) + r - at; if (at && e > 0 && e < 1.2 && y > p.y - 0.5) { const g = l < 0 ? 1 : -1; out(p.rx * g, 0, p.rz * g, Math.min(e, 0.03), null); } }
-      if (this.floor) { const f = this.floor(x, z); if (y - r < f) out(0, 1, 0, f - y + r, null); }
+      if (this.rail) { const { p, L, R } = this.rail, l = (x - p.x) * p.rx + (z - p.z) * p.rz, at = l < 0 ? L : R, e = Math.abs(l) + r - at; if (at && e > 0 && e < 1.2 && y > p.y - 0.5) { const g = l < 0 ? 1 : -1; this.out(b, s, p.rx * g, 0, p.rz * g, Math.min(e, 0.03), null); x = b.x + a3[0]; y = b.y + a3[1]; z = b.z + a3[2]; } }
+      if (this.floor) { const f = this.floor(x, z); if (y - r < f) this.out(b, s, 0, 1, 0, f - y + r, null); }
     }
   }
   /** rubbing and a little bounce */

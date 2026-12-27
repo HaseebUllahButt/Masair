@@ -2,6 +2,7 @@
 // Owner: SIDES. How the three functions are called: docs/CITY.md, "Behind the front row".
 // Near (to 262 m): rows of plain houses on both sides of the side roads, then houses, yards and trees on the ground that is
 // still free. Far (to 1000 m): the real outlines of public/map/backs.json (tools/map/backs.mjs), only those a rider can see.
+import { rampField } from '../core/ground/faizabad.js';
 import { dice, Frame, L } from './mesh.js';
 import { rect, inside, centre } from './claims.js';
 import { ROUTE, SIDE } from './roads.js';
@@ -286,8 +287,12 @@ const EARTH = [[136, 119, 95], [164, 145, 117], [150, 133, 109], [176, 160, 135]
 const tone = (x, z) => { const a = wave(x / 13 + 7, z / 13) * .62 + wave(x / 4.3, z / 4.3 + 3) * .38, k = Math.min(3.999, Math.max(0, a * 5.4 - .7)), i = k | 0, f = k - i; return EARTH[i].map((c, n) => c + (EARTH[i + 1][n] - c) * f | 0); };
 const GRASS = [104, 108, 62], turf = (x, z) => { const k = Math.min(1, Math.max(0, wave(x / 19 + 3, z / 19 + 5) * 1.9 - .35)), t = tone(x, z); return t.map((v, i) => v + (GRASS[i] * (.85 + .3 * wave(x / 5, z / 5)) - v) * k | 0); };
 function soil(mesh, b, lod, e) { if (b.gone) return;
-  const up = (p, k) => [p[0], e.land(p[0], p[1]) + k, p[1]], q = b.q.map(p => up(p, .03)), A = (b.q[1][0] - b.q[0][0]) * (b.q[3][1] - b.q[0][1]) - (b.q[1][1] - b.q[0][1]) * (b.q[3][0] - b.q[0][0]); const K = b.k4?.slice(); if (A > 0) { q.reverse(); K?.reverse(); } // seen from above
-  mesh.hush(() => { const i = q.map((p, n) => { const [r, g, c] = b.turf ? turf(p[0], p[2]) : tone(p[0], p[2]).map((v, j) => PLATE[j] + (v - PLATE[j]) * (K ? K[n] : .85) | 0); return mesh.v(p[0], p[1], p[2], 0, 1, 0, p[0] / 3, p[2] / 3, r << 16 | g << 8 | c, .95, L.ROAD); }); mesh.quad(...i); });
+  // Flat plates cut through the ramp banks. Keep the stones and tufts
+  // on the continuous gravel and grass surface drawn with the terrain.
+  if (!rampField(b.x, b.z)) {
+    const up = (p, k) => [p[0], e.land(p[0], p[1]) + k, p[1]], q = b.q.map(p => up(p, .03)), A = (b.q[1][0] - b.q[0][0]) * (b.q[3][1] - b.q[0][1]) - (b.q[1][1] - b.q[0][1]) * (b.q[3][0] - b.q[0][0]); const K = b.k4?.slice(); if (A > 0) { q.reverse(); K?.reverse(); } // seen from above
+    mesh.hush(() => { const i = q.map((p, n) => { const [r, g, c] = b.turf ? turf(p[0], p[2]) : tone(p[0], p[2]).map((v, j) => PLATE[j] + (v - PLATE[j]) * (K ? K[n] : .85) | 0); return mesh.v(p[0], p[1], p[2], 0, 1, 0, p[0] / 3, p[2] / 3, r << 16 | g << 8 | c, .95, L.ROAD); }); mesh.quad(...i); });
+  }
   if (lod) return; const R = dice('soil' + b.x.toFixed(1) + b.z.toFixed(1)), at = () => { const u = R.in(.12, .88), v = R.in(.12, .88), p = b.q; return [0, 1].map(k => (p[0][k] * (1 - u) + p[1][k] * u) * (1 - v) + (p[3][k] * (1 - u) + p[2][k] * u) * v); };
   mesh.fine(() => { for (let k = 0, n = R.of([0, 1, 2]); k < n; k++) { const [x, z] = at(), s = R.in(.03, .1), F = new Frame(mesh, x, e.land(x, z), z, 1, 0).sub(0, 0, 0, R() * 6); if (R.is(.72)) F.box(-s, s, 0, .03 + s * .7, -s * .7, s * .7, m(L.CONCRETE, R.of([0x9c9184, 0x857a6d, 0xb0a594, 0xa0684f])), 'bu'); else F.m.face([F.at(-s, .045, s), F.at(s, .045, s), F.at(s, .05, -s), F.at(-s, .045, -s)], [[.5, .5], [.5, .5], [.5, .5], [.5, .5]], R.of([0xe9e2d2, 0xd8d0c0, 0xb3402a, 0x3a6a8a, 0x5f7a3a]), .95, L.METAL); } // gravel and litter
     if (R.is(.18)) { const [x, z] = at(), F = new Frame(mesh, x, e.land(x, z), z, 1, 0); for (let k = 0; k < 9; k++) { const a = R() * 6.28, l = R.in(.12, .34), u = R.in(-.3, .3), v = R.in(-.3, .3), c = Math.cos(a), t = Math.sin(a); F.m.face([F.at(u - t * .02, 0, v + c * .02), F.at(u + t * .02, 0, v - c * .02), F.at(u + c * l * .5, l, v + t * l * .5)], [[.5, .5], [.5, .5], [.5, .5]], R.of([0xa8935c, 0x8f8450, 0xb8a46c]), .9, L.METAL, 0, 0, 0); F.m.face([F.at(u + t * .02, 0, v - c * .02), F.at(u - t * .02, 0, v + c * .02), F.at(u + c * l * .5, l, v + t * l * .5)], [[.5, .5], [.5, .5], [.5, .5]], 0x94864f, .9, L.METAL); } } }); // dry grass
