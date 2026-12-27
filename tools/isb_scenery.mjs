@@ -25,7 +25,7 @@ if (Town.prototype.add) {
   await town.need(town.within(-2100, -11400, 2700, -6600));
   height = (x, z) => town.land(x, z, land.height(x, z));
 } else console.log('Map alone. Checking model geometry on flat ground.');
-const list = blocks(json('isb/scenery'));
+const list = blocks(json('isb/scenery'), json('isb/ramp'));
 let houses = 0, trees = 0, broad = 0, paths = 0, lamps = 0, signs = 0;
 for (const b of list) {
   for (const [, , , , label] of b.posts ?? []) label ? signs++ : lamps++;
@@ -48,7 +48,8 @@ for (const phone of [false, true]) {
   for (const b of list) {
     for (const lod of [0, 1, 2]) {
       const { g, parked, trees, lights, garden, boards } = buildBlock(b, lod, sheet, height, true);
-      assert.equal(boards.length, b.posts?.filter(p => p[4]).length ?? 0);
+      assert.equal(boards.length, (b.posts?.filter(p => p[4]).length ?? 0) +
+        (b.ramp?.filter(p => p[3] === 3).length ?? 0));
       assert.equal(trees.length - garden, (b.trees?.length ?? 0) * 7);
       assert(g.idx.length && g.idx.length % 3 === 0);
       assert(g.box.every(Number.isFinite));
@@ -62,3 +63,49 @@ for (const phone of [false, true]) {
   }
   console.log(phone ? 'phone' : 'PC', 'largest single block in triangles', max);
 }
+
+// A pack that opens late must remove the same old crowns as an early one.
+const { addHouses, dropToo } = await import('../src/town/houses.js');
+const testPlan = async () => {
+  const tree = { x: 1868, z: -7210, k: 'c', own: 'wood' };
+  const back = [tree, { ...tree, k:'h' }, { ...tree, x:1940 }];
+  const cell = { plots:[], back }, behind = { far:back };
+  await addHouses({ cells:new Map([['test',cell]]), behind }, { x:1868,z:-7210,r:1 },
+    async () => ({ cells:[], drop:[], far:[] }));
+  return [cell.back, behind.far];
+};
+const before = await testPlan();
+assert.deepEqual(before.map(a => a.length), [3,3]);
+dropToo(json('isb/index').replaceBacks);
+assert.deepEqual(before.map(a => a.length), [2,2]);
+assert.deepEqual(await testPlan(), before);
+
+// Check the full visible extent of each object against the circle reserved
+// on the bank. Include the city trees, which live outside the block mesh.
+const { allTrees } = await import('../src/city/tree-shapes.js');
+const { Mesh } = await import('../src/city/mesh.js');
+const { PlaceFrame } = await import('../src/city/placekit.js');
+const { woodland } = await import('../src/landmarks/isb/green.js');
+const { drawRamp } = await import('../src/town/isb-faizabad.js');
+const radius = (pos,x,z) => {
+  let r = 0;
+  for (let i = 0; i < pos.length; i+=3) r = Math.max(r, Math.hypot(pos[i]-x,pos[i+2]-z));
+  return r;
+};
+const crowns = allTrees().map(pair => Math.max(...pair.map(g => radius(g.pos,0,0))));
+const bank = json('isb/ramp');
+for (const phone of [false,true]) {
+  handheld.on = phone;
+  const m = new Mesh();
+  for (const row of bank) for (const lod of [0,1,2]) {
+    const [u,v,h,k,r] = row, x = u/100, z = v/100, start = m.n;
+    const limit = k < 3 ? r/100+.2 : [,,,2.05,.7,1.14,.63,.63,.39,.21][k];
+    if (k < 3) {
+      const trees = [];
+      woodland(new PlaceFrame(m,x,h/1000,z,1,0),r/100,k,lod,null,trees);
+      assert(crowns[trees[0]]*trees[4] <= limit);
+    } else drawRamp(m,[row],lod,[]);
+    assert(radius(m.pos.subarray(3*start,3*m.n),x,z) <= limit, 'Outside reserved circle at ' + row);
+  }
+}
+console.log('Checked',bank.length,'ramp objects and both pack orders');
