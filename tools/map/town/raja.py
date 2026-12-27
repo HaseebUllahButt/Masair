@@ -35,6 +35,23 @@ WIDTHS = {
 }
 
 
+def road_geometry(way):
+    """Keep the original shared alley entrance on Bazar Talwaran. See docs/EXPANSION.md."""
+    pts = way['geometry']
+    if way['id'] not in (23493944, 837509361):
+        return pts
+    # OSM node 7816647471 v2 moved 33 m back along the road and into a roof.
+    # Match the local geometry so a newer survey cannot move a different point.
+    old = dict(lat=33.6150755, lon=73.0574696)
+    moved = dict(lat=33.6147821, lon=73.0573949)
+    if way['id'] == 23493944:
+        if pts[9:12] == [dict(lat=33.6148873, lon=73.0574827), moved, dict(lat=33.6153861, lon=73.0574479)]:
+            return [*pts[:10], old, *pts[11:]]
+    elif pts[-2:] == [dict(lat=33.6151044, lon=73.0572306), moved]:
+        return [*pts[:-1], old]
+    return pts
+
+
 def tags(key,t):
     t = t.copy()
     if key in NAMES:

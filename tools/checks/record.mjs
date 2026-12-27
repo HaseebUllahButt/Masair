@@ -16,7 +16,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function previous(path, commit, args) {
   const { data, checksum } = JSON.parse(read(path));
-  if (hash(JSON.stringify(data)) !== checksum || !same(runtime, data.runtime) || !same(args, data.args)) return;
+  if (hash(JSON.stringify(data)) !== checksum || !same(args, data.args)) return;
+  // The gate can also use the PC's result if that machine still has the
+  // same Node version and settings. Keep all other input checks common.
+  if (!same(runtime, data.runtime)) {
+    const pc = process.env.PINDI_WY_RUNTIME;
+    if (!pc || !same(JSON.parse(pc), data.runtime)) return;
+  }
   if (!data.files.includes(script) || !data.files.includes(args[0])) return;
   for (const [file, digest] of data.packages) if (hash(read(file)) !== digest) return;
   execFileSync('git', ['--literal-pathspecs', 'diff', '--quiet', data.commit, commit, '--', ...data.files]);

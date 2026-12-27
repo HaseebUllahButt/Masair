@@ -6,7 +6,7 @@ from pathlib import Path
 
 import shapely as sh
 from shapely import Polygon, LineString, STRtree
-from build import read, geom, MAP, raja
+from build import read, geom, xy, snap, ridden, MAP, raja
 from streets import direction
 
 
@@ -58,7 +58,11 @@ def check(report):
                     roadway.append(face)
         houses.extend(Polygon([(x/100,z/100) for x,z in h[0]]) for h in cell['plots'])
     errors = []
-    worst = 0
+    worst = raw_worst = 0
+    alley = sh.Point(xy(**raja.road_geometry(ways[837509361])[-1]))
+    talwaran = []
+    if alley.distance(sh.Point(-698.22,-1666.96)) > .02:
+        errors.append('Check the new survey at the Talwaran alley')
     reserves = json.loads(Path(__file__).with_name('reserves.json').read_text())
     wings = [Polygon(p) for item in reserves for p in item.get('wings',[])]
     clearance = float('inf')
@@ -72,7 +76,13 @@ def check(report):
             continue
         way = ways[key]
         line = LineString([p for j,p in sorted(rows[i].items())])
-        offset = max(sh.distance(LineString(geom(way)),sh.points(line.segmentize(.5).coords)))
+        samples = sh.points(line.segmentize(.5).coords)
+        offset = max(sh.distance(LineString(geom(way)),samples))
+        raw_worst = max(offset,raw_worst)
+        if key == 23493944:
+            source_line = LineString([xy(**p) for p in raja.road_geometry(way)])
+            offset = max(sh.distance(source_line,samples))
+            talwaran.append(line)
         worst = max(offset,worst)
         if wings:
             gap = min(line.distance(wing) for wing in wings)
@@ -82,6 +92,10 @@ def check(report):
         if offset>1 or one!=(cls!='walk' and direction(way['tags'])):
             errors.append(f'{key} {name} edge {i} offset {offset:.2f} m or wrong direction')
         spans[key].append((i,name,w,source))
+    street = sh.line_merge(sh.MultiLineString(talwaran))
+    cross = street.intersection(LineString([snap(p) for p in geom(ways[625705900])]))
+    if street.is_empty or not street.is_simple or street.distance(alley) > .02 or cross.geom_type != 'Point' or cross.is_empty:
+        errors.append('Check the alley entrance and side street on Bazar Talwaran')
     if pending:
         errors.append(f'Reviewed sections missing at {list(pending)}')
     if set(new)-spans.keys():
@@ -104,6 +118,11 @@ def check(report):
     middle = sh.Point(-706.88,-1716.23)
     strip = start.buffer(3.96).union(middle.buffer(2.84)).convex_hull
     across = STRtree(roadway)
+    if talwaran:
+        section = min(talwaran, key=alley.distance)
+        lane = ridden(section).buffer(1.78)  # Half the 3.6 m road less 2 cm for rounding.
+        if not sh.union_all(across.geometries[across.query(lane)]).covers(lane):
+            errors.append('Gap in Bazar Talwaran paving')
     if not sh.union_all(across.geometries[across.query(strip)]).covers(strip):
         errors.append('Kerb cuts the Bohar taper west of Urdu Bazar')
     surface = sh.union_all(area)
@@ -135,6 +154,7 @@ def check(report):
                     continue
                 print(key,*(f"{p['lat']},{p['lon']}" for p in (pts[0],pts[-1])),
                       spans[key][0][1],*(f'{i}={w:g}m/{source}' for i,_,w,source in spans[key]),file=f)
+    print('Maximum offset from raw OSM',round(raw_worst,4),'m')
     print('raja',len(spans),'ways. Maximum line offset',round(worst,4),'m')
     if errors:
         raise SystemExit('\n'.join(errors))

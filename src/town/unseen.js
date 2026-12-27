@@ -12,7 +12,7 @@ function under(o) {
     if (w?.isBox3) q = [w.min.x, w.max.x, w.min.z, w.max.z]; else if (s) { o.updateWorldMatrix(true, false); ball.copy(s).applyMatrix4(o.matrixWorld); const { x, z } = ball.center, r = ball.radius; q = [x - r, x + r, z - r, z + r]; }
     if (q && !(q[1] - q[0] < 1200 && q[3] - q[2] < 1200)) q = null;
   }
-  boxes.set(o, q); return q;
+  if (q) { q[0] += .5; q[1] -= .5; q[2] += .5; q[3] -= .5; } /* a piece of ground ends just on the edge of a block: it does not stand in the next one */ boxes.set(o, q); return q;
 }
 export class Unseen {
   constructor(scene, city) { this.scene = scene; this.city = city; this.any = false; this.count = 0; }
