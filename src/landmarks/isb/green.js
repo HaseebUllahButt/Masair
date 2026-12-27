@@ -59,12 +59,13 @@ export function green(F, { w, d, tree, random, out }, lod) {
 function distant(F, r, k, h, base, R) {
   const [x, y, z] = F.o, M = F.m;
   const palette = k === 2 ? [0x4b663d, 0x84974b] : k ? [0x617549, 0x9eab73] : [0x5d742e, 0xb5be58];
+  if (k === 2) base = h * .53;
   const span = h - base;
   trunk(M, [[x, y - .45, z], [x, y + base + span * .6, z]], [.135, .06], 0x80664b, 3);
   const n = 9, start = R() * 6.28;
   for (let i = 0; i < n; i++) {
     const a = start + i * 2.4, u = Math.cos(a), v = Math.sin(a);
-    const layer = i / n, w = k === 2 ? 1 - layer * .75 : 1 - Math.abs(layer - .44) * .6;
+    const layer = i / n, w = 1 - Math.abs(layer - .44) * .6;
     const length = r * w * R.in(.86, 1);
     const b = [x, y + base + span * (.21 + layer * .66), z];
     spray(M, b, [u, (layer - .42) * span / length * .36, v], [.8 * u, .6, .8 * v],

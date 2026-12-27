@@ -196,7 +196,10 @@ def verges(cells, edges, roads, blocks, counts, structures):
         for shift in [0, -380, 380, -740, 740]:
             if not 900 < s+shift < line.length-900:
                 continue
-            for extra in (125, 177, 230):
+            # The 7.1 m ramp mast has an outreach of 1.83 m. Keep the
+            # concrete base and the entire lamp off the narrow carriageway.
+            ramp = e[15] in (5191348,23012258)
+            for extra in ((260, 300, 350) if ramp else (125, 177, 230)):
                 margin = width + e[11 if side < 0 else 12]*100 + extra
                 x, z, right = sample(line, s+shift, side*margin)
                 if z < -11100*100 or z > -7050*100 or (x-3300)**2+(z+1038200)**2 < 6400**2:
@@ -204,7 +207,7 @@ def verges(cells, edges, roads, blocks, counts, structures):
                 if any((x-a)**2+(z-b)**2 < 1420**2 for a, b in poles):
                     continue
                 p = Point(x,z)
-                if not clear(paving, p.buffer(100)) or not clear(paths, p.buffer(52)):
+                if not clear(paving, p.buffer(211 if ramp else 100)) or not clear(paths, p.buffer(52)):
                     continue
                 arm = right * (-side) * (1120 if sign else 380 if e[5]=='trunk' else 195)
                 if not clear(obstacles, LineString([(x, z), (x+arm.real, z+arm.imag)]).buffer(60 if sign else 34)):

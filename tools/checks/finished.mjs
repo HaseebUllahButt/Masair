@@ -48,17 +48,17 @@ function options(url, words) {
 }
 
 // The traffic coordinator can answer a finished scene without starting a worker.
-export function savedLines(url, words, known = new Map()) {
+export function savedResult(url, words, known = new Map()) {
   const { file, force, bypass } = options(url, words);
   if (force || bypass) return;
   try {
-    const { files, lines, checksum } = JSON.parse(readFileSync(file, 'utf8'));
-    if (checksum !== hash(JSON.stringify([files, lines]))) return;
+    const { files, lines, checksum, failed } = JSON.parse(readFileSync(file, 'utf8'));
+    if (typeof failed !== 'boolean' || checksum !== hash(JSON.stringify([files, lines, failed]))) return;
     for (const [p, h] of files) {
       if (!known.has(p)) known.set(p, digest(p));
       if (known.get(p) !== h) return;
     }
-    return lines;
+    return { lines, failed };
   } catch { /* missing, incomplete or changed input */ }
 }
 
@@ -74,11 +74,11 @@ export function check(url, extra = [], worker = false) {
   const words = process.argv.slice(2);
   const { entry, args, file, bypass } = options(url, words);
   if (bypass) return { log: console.log, finish() {} };
-  const linesBefore = !worker && savedLines(url, words);
-  if (linesBefore) {
+  const prior = !worker && savedResult(url, words);
+  if (prior) {
     console.error('Reused', entry, args.join(' '), '(saved times, --full runs again)');
-    for (const line of linesBefore) console.log(line);
-    process.exit(0);
+    for (const line of prior.lines) console.log(line);
+    process.exit(prior.failed ? 1 : 0);
   }
   try { rmSync(file, { force: true }); } catch { /* read-only directory */ }
   active = true;
@@ -100,15 +100,18 @@ export function check(url, extra = [], worker = false) {
     if (lines.length < 2000) lines.push(format(...args));
     else active = false;
   }
-  function finish(ok) {
-    if (!active || !ok) return;
+  // A finished deterministic scene can report a collision on every replay.
+  // Only the street and traffic tests opt in. A crash or timeout never gets here.
+  function finish(ok, keepFaults = false) {
+    if (!active || (!ok && !keepFaults)) return;
+    const failed = !ok;
     const tmp = file + '.' + process.pid + '.' + threadId;
     try {
       const files = [...inputs];
       if (!files.every(([p, h]) => digest(p) === h)) return;
-      const checksum = hash(JSON.stringify([files, lines]));
+      const checksum = hash(JSON.stringify([files, lines, failed]));
       mkdirSync(directory, { recursive: true });
-      writeFileSync(tmp, JSON.stringify({ files, lines, checksum }));
+      writeFileSync(tmp, JSON.stringify({ files, lines, checksum, failed }));
       renameSync(tmp, file);
     } catch (e) {
       console.error('Could not save check:', e.message);

@@ -5,7 +5,7 @@
 //   node tools/town_traffic.mjs --at=road4 --passes=10    he rides the same way into the crossing at the end of the street again and again: how long does he stand behind a row?
 //   node tools/town_traffic.mjs --set=1/2     the usual scenes, two at a time (1/2 and 2/2 are all of them; --more=100 gives other seeds)
 import { Worker } from 'node:worker_threads';
-import { check, savedLines, readInput } from './checks/finished.mjs';
+import { check, savedResult, readInput } from './checks/finished.mjs';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('='))), H = 1 / 40, level = arg.level ?? 'normal', minutes = +(arg.min ?? 3), how = arg.how ?? 'ride', wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), bad = new Map(), fault = (k, x) => { const e = bad.get(k) ?? [0, []]; e[0]++; if (e[1].length < 4) e[1].push(x); bad.set(k, e); };
 const SCENES = ['market beside normal 5', 'saidpur beside rush 5', 'sixthin ride rush 3', 'sixthout ride normal 4', 'sixthin stand rush 5', 'sixthout wrong normal 6', 'mouth ride normal 8', 'banni ride normal 9', 'banni stand rush 10', 'circular wrong rush 12', 'saidpur ride rush 13', 'saidpur stand normal 14', 'market ride normal 15', 'market wrong rush 16', 'asghar ride rush 17', 'asghar stand normal 18', 'road5 ride rush 19', 'road5 stand normal 20', 'circular ride quiet 21', 'saidpur wrong normal 22', 'mouth stand rush 23', 'mouth ride rush 7', 'road4 ride rush 1', 'road4 stand normal 3', 'cross5 stand normal 8', 'cross5 ride rush 6', 'sarafa ride normal 2', 'sarafa stand rush 3', 'masjid ride rush 4'];
 if (arg.set) {
@@ -17,7 +17,9 @@ if (arg.set) {
       const [at, how, level, seed] = x.split(' ');
       const argv = [`--at=${at}`, `--how=${how}`, `--level=${level}`, `--seed=${+seed + +(arg.more ?? 0)}`, `--min=${arg.min ?? 2}`];
       if (process.argv.includes('--all') || process.argv.includes('--full')) argv.push('--all');
-      let lines = savedLines(import.meta.url, argv, known);
+      const report = savedResult(import.meta.url, argv, known);
+      if (report?.failed) failed++;
+      let lines = report?.lines;
       if (!lines) {
         const worker = new Worker(new URL(import.meta.url), { argv, stdout: true });
         let out = '';
@@ -99,4 +101,4 @@ if (arg.flow) { const F = globalThis.flow, all = [...F.roots.values()].reduce((a
 if (how === 'beside') { console.log(`${SIDE.left} of ${SIDE.n} vehicles drove on past the rider beside them, the slowest after ${SIDE.most.toFixed(1)} s`); if (SIDE.late.length) fault('waits for the rider beside it', SIDE.late.join('; ')); if (SIDE.n < 4) fault('too few vehicles', SIDE.n); }
 if (passes || LINE) { if (LINE) stands.push(pass); const l = stands.map(p => p.most).sort((a, b) => a - b); console.log(`the rider's longest stand on each way: ${stands.map(p => p.most.toFixed(0)).join(' ')} s, whole way ${stands.map(p => p.t.toFixed(0)).join(' ')} s`); for (const p of stands.filter(p => p.most > (LINE ? level === 'rush' ? 30 : 20 /* a polite rider waits a while for a gap in the stream; the real rider just goes. tools/tour.mjs checks him, with 10 s */ : 10)).slice(0, 5)) fault('the rider stands for more than 10 s', `${p.most.toFixed(0)} s at ${p.at}`); void l; }
 for (const [k, [m, l]] of bad) console.log(`FAULT ${k}: ${m} times: ${l.join(' | ')}`); console.log(`${bad.size ? 'FAULTS' : 'ok'} ${name} ${how} ${level}: ${minutes} min, ${(sum / n).toFixed(1)} vehicles (most ${most}, wanted ${T.want}), ${(near / n).toFixed(1)} within 40 m, ${(folk / n * 2).toFixed(0)} walkers (${(by / n * 2).toFixed(1)} within 25 m, ${(crossing / n * 2).toFixed(1)} cross, ${(shops / n * 2).toFixed(1)} at shops, wanted ${T.walkers.want}), mean speed ${(moved / (sum * H) * 3.6).toFixed(0)} km/h, longest wait ${longest.toFixed(0)} s, nose to nose at most ${(globalThis.nose ?? 0).toFixed(0)} s, turned in from the big road ${into}, went out ${out}, at the mouths ${[...passing].map(e => e.join(' ')).join(', ')}, a step ${(cost / n).toFixed(3)} ms, worst ${worst.toFixed(1)} [${Object.entries(top).map(e => e[0] + ' ' + e[1].toFixed(1)).join(', ')}] (${((performance.now() - t0) / 1000).toFixed(0)} s)`); process.exitCode = bad.size ? 1 : 0;
-finish(!bad.size);
+finish(!bad.size, true);
