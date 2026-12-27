@@ -50,7 +50,8 @@ function shape(c) {
 }
 
 function gameFor(args) {
-  const ride = rider(), crash = ride.crash, roads = lanesOf(route), p = {}, seed = +(args.seed ?? 1);
+  // prepareTour loads ground at the actual start, which can be kilometres from the menu.
+  const ride = rider(200, 0, false), crash = ride.crash, roads = lanesOf(route), p = {}, seed = +(args.seed ?? 1);
   // The stationary crossing regression uses the traffic test's sizes and sample phase.
   const pair = args.scene === 'pair';
   const dimensions = pair ? Object.fromEntries(Object.entries(KINDS).map(([id,k]) => [id,k.size])) : sizes;

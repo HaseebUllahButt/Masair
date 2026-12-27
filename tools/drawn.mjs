@@ -23,6 +23,6 @@ export function around(x, z, R = 60) {
   if (fresh) { for (const [id, root] of built) if (built.size > 24 && !want.has(id)) { world.drop(root); built.delete(id); } world.work(1e9); world.brinks?.clear(); } return fresh;
 }
 /** a bike that meets the drawn kerbs and walls as in the game; a hard hit is only noted in ride.crash.fell */
-export function rider(s = 200, lat = 0) {
-  const ride = new Ride(route, s), none = () => {}, c = Object.create(Crash.prototype); Object.assign(c, { ride, world, falling: false, lift: 0, stand: [], crowd: [], edgeAt: { s: -99, L: null, R: null }, count: { touch: 0, fall: 0 }, full: true, scrape: 0, fx: { spark: none, puff: none }, traffic: { cars: [], bump: none, struck: none }, fell: null, begin(h) { this.fell ??= h; this.count.fall++; ride.v = 0; ride.slip = 0; ride.st.latVel = 0; } }); ride.crash = c; if (town) new Streets(ride, town); ride.lat = lat; ride.place(); around(ride.pos.x, ride.pos.z); return ride;
+export function rider(s = 200, lat = 0, loadGround = true) {
+  const ride = new Ride(route, s), none = () => {}, c = Object.create(Crash.prototype); Object.assign(c, { ride, world, falling: false, lift: 0, stand: [], crowd: [], edgeAt: { s: -99, L: null, R: null }, count: { touch: 0, fall: 0 }, full: true, scrape: 0, fx: { spark: none, puff: none }, traffic: { cars: [], bump: none, struck: none }, fell: null, begin(h) { this.fell ??= h; this.count.fall++; ride.v = 0; ride.slip = 0; ride.st.latVel = 0; } }); ride.crash = c; if (town) new Streets(ride, town); ride.lat = lat; ride.place(); if (loadGround) around(ride.pos.x, ride.pos.z); return ride;
 }
