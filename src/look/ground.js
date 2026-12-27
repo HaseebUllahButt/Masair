@@ -215,13 +215,13 @@ export async function groundMaterials(ctx) {
         float lat = vRoad.x, along = vRoad.y, hw = vRoad.z, lanes = vRoad.w, route = 1.0 - step( 1.5, vType );
         vec2 dl = vec2( fwidth( lat ), fwidth( along ) );
         // this noise comes first, while the card holds little else: then the road fits its wide way
-        float city = smoothstep( -8300.0, -7300.0, vXZ.y ), wavy = 0.0; if ( city > 0.0 ) wavy = 0.35 * ( lump( vXZ * vec2( 0.9, 1.3 ) ) - 0.5 ) * ( 1.0 - smoothstep( 0.05, 0.5, dl.x ) );
+        float city = vType < .75 || abs(vType-2.25)<.05 ? 0. : smoothstep( -8300.0, -7300.0, vXZ.y ), wavy = 0.0; if ( city > 0.0 ) wavy = 0.35 * ( lump( vXZ * vec2( 0.9, 1.3 ) ) - 0.5 ) * ( 1.0 - smoothstep( 0.05, 0.5, dl.x ) );
         // two looks at the same texture, turned and scaled, mixed by a slow stain map: no visible tiling
         vec4 w0 = texture2D( tW, vXZ / 32.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 71.0 + 0.37 );
         // asphalt is grey: one number for its brightness, a fixed tint, and two for its slopes (core/pictures.js, packed)
         vec2 u1 = vXZ / 2.6, u2 = mat2( 0.82, 0.57, -0.57, 0.82 ) * vXZ / 4.7 + 0.21; float k = smoothstep( 0.35, 0.65, w1.b );
         vec4 tar4 = mix( texture2D( tA, u1 ), texture2D( tA, u2 ), k ); vec3 a = tar4.r * vec3( 1.0174, 1.0199, 0.8924 ), n = vec3( tar4.ga * 0.5 + 0.25, 1.0 );
-        float bay = route * max(0., hw * 2. - 10.2);
+        float bay = vType < .75 ? 0. : route * max(0., hw * 2. - 10.2);
         float lw = ( hw * 2.0 - bay - 0.5 ) / max( lanes, 1.0 ), lp = ( lat + hw - bay - 0.25 ) / lw, lc = abs( fract( lp ) - 0.5 ) * lw; // distance from the lane's middle
         float track = exp( - pow( ( lc - 0.78 ) / 0.34, 2.0 ) ) * ( 0.55 + 0.45 * w1.b ); // tyres polish two strips in each lane
         float oil = exp( - pow( lc / 0.34, 2.0 ) ) * smoothstep( 0.25, 0.8, w0.b );

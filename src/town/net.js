@@ -20,38 +20,49 @@ export const cellOf = (x, z) => `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}
 export class Town {
   /** index: public/map/town/index.json. route: core/route.js. load(name) gives one cell */
   constructor(index, route, load) {
-    this.index = index; this.route = route; this.load = load; this.names = new Set(index.cells); this.cells = new Map(); this.waits = new Map(); this.grid = new Map(); this.version = 0;
-    this.nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] }));
-    this.islands = ISLANDS.flatMap(([x, z, r, rim]) => { const N = this.nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x, z: N.z, r, rim }] : []; });
-    this.joins = this.nodes.filter(n => n.join && route[n.join.road]); this.streets = []; this.of = new Map(); this.by = []; // by: edge -> its street
-    const E = index.edges, first = new Map(); for (const e of E) first.set(e[15] + ' ' + e[1], [...(first.get(e[15] + ' ' + e[1]) ?? []), e]);
-    const used = new Set(), start = e => !E.some(o => o[15] === e[15] && o[2] === e[1] && o !== e);
+    this.index = index; this.route = route; this.names = new Set(); this.cells = new Map(); this.waits = new Map(); this.grid = new Map(); this.version = 0;
+    this.nodes = []; this.edges = []; this.islands = []; this.joins = []; this.streets = []; this.of = new Map(); this.by = []; // by: edge -> its street
+    this.packs = []; this.first = {}; // first: the number of the first edge of a pack
+    this.add(index, '', load);
+  }
+  /** one more map in the same network (Islamabad: 'isb', src/town/packs.js). Its nodes, edges and streets go to the end of the lists, so no number that is
+   *  there changes; inside its cells the numbers stay as in the file: streetOf(). Its cells are called 'isb:3_-12' here */
+  add(index, pack, load) {
+    if (this.packs.some(p => p.name === pack)) return; const mark = pack && pack + ':', n0 = this.nodes.length, e0 = this.edges.length; this.packs.push({ name: pack, mark, load }); if (pack) this.first[pack] = e0; for (const c of index.cells) this.names.add(mark + c);
+    const nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id: n0 + id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] })); for (const n of nodes) this.nodes.push(n);
+    this.islands.push(...ISLANDS.flatMap(([x, z, r, rim]) => { const N = nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x, z: N.z, r, rim }] : []; }));
+    this.joins.push(...nodes.filter(n => n.join && this.route[n.join.road]));
+    const E = pack ? index.edges.map(e => { e = e.slice(); e[0] += e0; e[1] += n0; e[2] += n0; e[13] = e[13].map(c => mark + c); return e; }) : index.edges, high = new Map((index.structures ?? []).map(([i, l]) => [e0 + i, l])), way = e => e[15] + ' ' + (high.get(e[0]) ?? 0) + ' ' /* a street has one level: where a way climbs onto a bridge, the bridge is a street of its own */, first = new Map(); for (const e of E) { const k = way(e) + e[1]; this.edges.push(e); first.set(k, [...(first.get(k) ?? []), e]); }
+    const used = new Set(), start = e => !E.some(o => o[15] === e[15] && o[2] === e[1] && o !== e && way(o) === way(e));
     const run = e => {
-      const list = [e]; used.add(e[0]); let n; while ((n = (first.get(e[15] + ' ' + e[2]) ?? []).find(o => !used.has(o[0])))) { used.add(n[0]); list.push(n); e = n; }
-      const S = { id: this.streets.length, edges: list, name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) };
+      const list = [e]; used.add(e[0]); let n; while ((n = (first.get(way(e) + e[2]) ?? []).find(o => !used.has(o[0])))) { used.add(n[0]); list.push(n); e = n; }
+      const S = { id: this.streets.length, edges: list, name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) }; if (pack) S.pack = pack;
       this.streets.push(S); for (const o of list) this.by[o[0]] = S; for (const c of S.cells) this.of.set(c, [...(this.of.get(c) ?? []), S]);
     };
     for (const e of E) if (!used.has(e[0]) && start(e)) run(e); for (const e of E) if (!used.has(e[0])) run(e); // a ring has no start
+    if (index.structures) this.levels(index.structures, e0); this.version++;
   }
+  /** the street of an edge number as a cell has it */
+  streetOf(cell, e) { return this.by[(this.first[cell.pack] ?? 0) + e]; }
   /** the cells that touch a box */
-  within(x0, z0, x1, z1) { if (x1 - x0 > 5000) return [...this.names]; const o = []; for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) if (this.names.has(`${i}_${j}`)) o.push(`${i}_${j}`); return o; }
+  within(x0, z0, x1, z1) { if (x1 - x0 > 5000) return [...this.names]; const o = []; for (const { mark } of this.packs) for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const n = `${mark}${i}_${j}`; if (this.names.has(n)) o.push(n); } return o; }
   /** loads cells with every street that touches them */
   async need(names) {
     const all = new Set(); for (const n of names) if (this.names.has(n)) { all.add(n); for (const S of this.of.get(n) ?? []) if (!S.path) for (const c of S.cells) all.add(c); }
     await Promise.all([...all].map(n => this.cell(n))); const more = new Set(); // some plots belong to a street that runs in the next cell only
-    for (const n of names) for (const p of this.cells.get(n)?.plots ?? []) { const S = this.by[p[1]]; if (S && !S.path) for (const c of S.cells) if (!this.cells.has(c)) more.add(c); }
+    for (const n of names) for (const p of this.cells.get(n)?.plots ?? []) { const S = this.streetOf(this.cells.get(n), p[1]); if (S && !S.path) for (const c of S.cells) if (!this.cells.has(c)) more.add(c); }
     if (more.size) await Promise.all([...more].map(n => this.cell(n))); this.build(); return this;
   }
   cell(n) {
     if (this.cells.has(n)) return this.cells.get(n); let w = this.waits.get(n);
-    if (!w) this.waits.set(n, w = this.load(n).then(c => { this.cells.set(n, c); this.waits.delete(n); return c; }, e => { this.waits.delete(n); throw e; })); return w;
+    const { name, mark, load } = this.packs.findLast(p => n.startsWith(p.mark)); if (!w) this.waits.set(n, w = load(n.slice(mark.length)).then(c => { if (name) c.pack = name; this.cells.set(n, c); this.waits.delete(n); return c; }, e => { this.waits.delete(n); throw e; })); return w;
   }
   /** makes the paths of all streets whose cells are there */
   build() { for (const S of this.streets) if (!S.path && S.cells.every(c => this.cells.has(c))) this.make(S); }
   make(S) {
-    const pts = []; S.at = []; // at: metres along the street where each edge starts
+    const pts = [], own = this.first[S.pack] ?? 0; S.at = []; // at: metres along the street where each edge starts
     for (const e of S.edges) {
-      const row = []; for (const c of e[13]) for (const [id, from, list] of this.cells.get(c).edges) if (id === e[0]) list.forEach((p, i) => { row[from + i] = p; });
+      const row = []; for (const c of e[13]) for (const [id, from, list] of this.cells.get(c).edges) if (own + id === e[0]) list.forEach((p, i) => { row[from + i] = p; });
       row.forEach((p, i) => { if (pts.length && !i) { pts.at(-1)[3] = Math.min(pts.at(-1)[3], e[6]); return; } pts.push([p[0] * CM, p[2] * CM, p[1] * CM, e[6], e[7], 'road']); });
     }
     const P = S.path = new Path(pts); P.flat = true; P.tag = 'town ' + S.id; S.box = [Math.min(...P.x), Math.max(...P.x), Math.min(...P.z), Math.max(...P.z)];
@@ -64,9 +75,70 @@ export class Town {
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const to = Math.min(P.n - 1, i + RUN); for (let k = i; k <= to; k++) { x0 = Math.min(x0, P.x[k]); x1 = Math.max(x1, P.x[k]); z0 = Math.min(z0, P.z[k]); z1 = Math.max(z1, P.z[k]); }
     const b = { S, P, i, to, x0, x1, z0, z1 }; for (let u = Math.floor((x0 - REACH) / BOX); u <= Math.floor((x1 + REACH) / BOX); u++) for (let v = Math.floor((z0 - REACH) / BOX); v <= Math.floor((z1 + REACH) / BOX); v++) { const k = key(u, v); let L = this.grid.get(k); if (!L) this.grid.set(k, L = []); L.push(b); }
   }
+  // The map assigns one level to each way. A cap across two levels
+  // belongs to both only at a node where their edges actually meet.
+  levels(structures, firstEdge = 0) {
+    this.layered = true;
+    const levelOf = new Map(structures.map(([i,l]) => [firstEdge+i,l]));
+    const links = new Map();
+    for (let i = firstEdge; i < this.by.length; i++) {
+      const S = this.by[i], level = levelOf.get(i) ?? 0;
+      if (S.edges.some(e => (levelOf.get(e[0]) ?? 0) !== level)) throw Error('two levels on way ' + S.edges[0][15]);
+      S.level = level;
+      if (S.edges[0][0] !== i) continue;
+      for (const e of S.edges) for (const id of [e[1],e[2]]) {
+        let cap = links.get(id);
+        if (!cap) links.set(id,cap = { node: this.nodes[id], radius: 0, reach: 0, streets: new Set() });
+        cap.streets.add(S);
+        const lip = Math.max(e[11],e[12]) + .35;
+        cap.radius = Math.max(cap.radius,e[6]*.5 + lip);
+        cap.reach = Math.max(cap.reach,e[6]*.8 + lip);
+      }
+    }
+    for (const cap of links.values()) {
+      if (new Set([...cap.streets].map(s => s.level)).size < 2) continue;
+      for (const S of cap.streets) (S.caps ??= []).push(cap);
+    }
+    this.version++;
+  }
+  // Filter the reused list only for a level query. On a shared end the
+  // same street samples in the same order give both sheets the same slope.
+  // Outside its full width, fade to the requested level over four metres.
+  onLevel(out, x, z, level) {
+    // An approach and the road below its far end can both carry level
+    // zero. Choose the actual paved strip before blending its neighbours.
+    let nearest;
+    for (const q of out) if ((q.S.level ?? 0) === level && (!nearest || q.e < nearest.e)) nearest = q;
+    if (!nearest) { out.length = 0; return; }
+    let cap, gap = 4;
+    for (const q of out) if (q.S.level === level && q.S.caps) for (const c of q.S.caps) {
+      const distance = Math.hypot(x-c.node.x,z-c.node.z);
+      // A slip alongside a bridge can already have dropped several
+      // metres inside the radius of the bridge end.
+      if (!c.streets.has(nearest.S) && Math.abs(nearest.y-c.node.y) > 1.2) continue;
+      const d = distance-c.reach;
+      if (d < gap) { cap = c; gap = d; }
+    }
+    this.cap = cap;
+    const fade = smooth(0,4,gap);
+    let n = 0;
+    for (const q of out) {
+      const own = (q.S.level ?? 0) === level;
+      // A parallel slip can already be climbing or falling. Fade its
+      // influence outside its kerb even when it shares this level.
+      // Do not extend the blend into a wide lane when a narrow slip
+      // runs close beside it. Its centre may be closer than our own.
+      const span = 2.5 - clamp((nearest.w-2*q.w)*.16,0,1.3)*smooth(.5,1.2,q.e);
+      const mix = 1-smooth(.05,span,q.e-nearest.e);
+      const grade = 1-smooth(1.2,3.5,Math.abs(q.y-nearest.y));
+      q.weight = cap?.streets.has(q.S) ? (own ? 1 : 1-fade) : own ? fade*mix*grade : 0;
+      if (q.weight > 0) out[n++] = q;
+    }
+    out.length = n;
+  }
   /** the streets within 30 m of a place: [{ S, s, d, e, lat, y, w }], e = metres outside the asphalt. The list is used again by the next question */
-  near(x, z) {
-    const out = (this.found ??= []); if (this.fx === x && this.fz === z && this.fv === this.version) return out; this.fx = x; this.fz = z; this.fv = this.version; out.length = 0;
+  near(x, z, level) {
+    const out = (this.found ??= []); if (this.fx === x && this.fz === z && this.fv === this.version && this.fl === level) return out; this.fl = level; this.cap = null; this.fx = x; this.fz = z; this.fv = this.version; out.length = 0;
     const L = this.grid.get(key(Math.floor(x / BOX), Math.floor(z / BOX))); if (!L) return out;
     for (const b of L) {
       const dx = Math.max(b.x0 - x, 0, x - b.x1), dz = Math.max(b.z0 - z, 0, z - b.z1); let o = null; for (const q of out) if (q.S === b.S) { o = q; break; } const cap = o ? o.d2 : REACH * REACH; if (dx * dx + dz * dz >= cap) continue;
@@ -74,13 +146,24 @@ export class Town {
       if (i < 0) continue; if (!o) out.push(o = { S: b.S }); const ax = P.x[i], az = P.z[i], bx = P.x[i + 1] - ax, bz = P.z[i + 1] - az;
       o.d2 = d2; o.d = Math.sqrt(d2); o.s = i + t; o.y = P.y[i] + (P.y[i + 1] - P.y[i]) * t; o.w = P.w[i] + (P.w[i + 1] - P.w[i]) * t; o.e = o.d - o.w / 2; o.lat = (bx * (z - az) - bz * (x - ax) >= 0 ? 1 : -1) * o.d;
     }
+    if (level !== undefined) this.onLevel(out,x,z,level);
     return out;
   }
   /** height of the street surface at a place, or null more than 30 m from every street. One smooth sheet: on the middle of a street
    *  its own height, between streets a mix, and at Murree Road the height of its edge */
-  height(x, z) {
-    let W = 0, Y = 0; for (const q of this.near(x, z)) { const f = 1 - q.d / REACH, w = f * f / (q.d2 * q.d2 + .3); W += w; Y += w * q.y; } if (!W) return null; let y = Y / W;
-    for (const n of this.joins) { const dx = x - n.x, dz = z - n.z; if (dx * dx + dz * dz > 900) continue; const m = this.main(n, x, z); y = m.y + (y - m.y) * smooth(0, 6, m.e) * 1; } return y;
+  height(x, z, level) {
+    let W = 0, Y = 0; for (const q of this.near(x, z, level)) { const f = 1 - q.d / REACH, w = f * f / (q.d2 * q.d2 + .3) * (level === undefined ? 1 : q.weight); W += w; Y += w * q.y; } if (!W) return null; let y = Y / W;
+    // The centre lines stop at the join. Their last few metres are
+    // smoothed separately. Anchor both to the mapped node so triangles
+    // across the join do not connect those two slightly different grades.
+    if (this.cap) {
+      const {node,radius,reach} = this.cap;
+      const d = Math.hypot(x-node.x,z-node.z);
+      y = node.y + (y-node.y)*smooth(Math.min(3,.7*radius),reach,d);
+    }
+    for (const n of this.joins) { const dx = x - n.x, dz = z - n.z; if (dx * dx + dz * dz > 900) continue;
+      if (level !== undefined && !n.ends.some(o => (o.S.level ?? 0) === level)) continue;
+      const m = this.main(n, x, z); y = m.y + (y - m.y) * smooth(0, 6, m.e) * 1; } return y;
   }
   /** the ride road at a join: { y, e } = height of its edge, metres outside of it */
   main(n, x, z) {
@@ -89,12 +172,63 @@ export class Town {
   }
   /** the angle of a street at an answer of near() */
   dir(q) { const { a } = q.S.path, i = q.s | 0; return a[Math.min(a.length - 1, i)]; }
+  // Ground follows the lower carriageway, never the top of a flyover.
+  // Give a cut one extra grid interval on each side so a terrain triangle
+  // cannot rise through the asphalt. Outside the cut keep the old grade.
+  lower(x,z,y,floor) {
+    let edge = Infinity, bore = Infinity, decks, low = Infinity;
+    for (const q of this.near(x,z)) {
+      if (q.S.pack !== 'isb' && !this.index.structures) continue;
+      if (q.S.level > 0 && q.e < 10) {
+        // Opposite carriageways often share a level. Use the nearer
+        // edge even when the farther carriageway lies lower.
+        decks ??= new Map();
+        decks.set(q.S.level,Math.min(q.e,decks.get(q.S.level) ?? Infinity));
+      }
+      if (q.S.level < 0) bore = Math.min(bore,q.e);
+      if (q.S.level === 0) {
+        edge = Math.min(edge,q.e);
+        // A ramp can start on level zero only metres from another
+        // road seven metres below. Cut all four grid corners under
+        // the lower road before the ramp lifts the land beside it.
+        // At Murree Road the main crown already sets the shared grade.
+        if (floor && q.e < 12 && !q.S.a.join && !q.S.b.join)
+          low = Math.min(low,q.y - .14 + 9*smooth(6,12,q.e));
+      }
+    }
+    const bed = (l,d,base) => {
+      const h = this.height(x,z,l);
+      if (h == null) return base;
+      const cut = h < base-1 || l < 0;
+      const ground = h + (floor ? -.22 : .03);
+      return ground + (base-ground)*smooth(cut ? 6 : 3,cut ? 13 : 24,d);
+    };
+    const top = edge < 24 ? bed(0,edge,y) : y;
+    let ground = bore < 13 ? bed(-1,bore,top) : top;
+    // Low ends of a bridge can sit below the interpolated terrain.
+    // Cut only the excess. Keep the road below the bridge at its own
+    // height and allow for the diagonal of a four metre terrain cell.
+    if (decks) for (const [level,d] of decks) {
+      const h = this.height(x,z,level);
+      if (h == null) continue;
+      const excess = Math.max(0,ground - (h + (floor ? -.22 : .03)));
+      ground -= excess * (1 - smooth(6,10,d));
+    }
+    return Math.min(ground,low);
+  }
   /** the land beside the streets is level with them: y is its height without a street */
-  land(x, z, y) { const e = this.outside(x, z); if (e > 24) return y; const h = this.height(x, z) + .03; return Math.abs(h - y) > 3 ? y : h + (y - h) * smooth(6, 24, e); }
+  land(x, z, y) {
+    if (this.layered && this.inPack(x,z)) return this.lower(x,z,y,false);
+    const e = this.outside(x, z); if (e > 24) return y; const h = this.height(x, z) + .03; return Math.abs(h - y) > 3 ? y : h + (y - h) * smooth(6, 24, e); }
+  inPack(x,z) {
+    return !!this.index.structures || this.near(x,z).some(q => q.S.pack === 'isb');
+  }
   /** the island within d metres of a place, or null */
   island(x, z, d) { for (const o of this.islands) if ((o.x - x) ** 2 + (o.z - z) ** 2 < d * d) return o; return null; }
   /** metres outside the asphalt of the nearest street (below 0: on it), 99 when none is near */
-  outside(x, z) { let e = 99; for (const q of this.near(x, z)) if (q.e < e) e = q.e; return e; }
+  outside(x, z, y) { let e = 99; for (const q of this.near(x, z)) if (q.e < e && !(Math.abs(q.y - y) > 3)) e = q.e; return e; } // y: only roads at this height, for who is on a bridge or below it
+  /** the surface for somebody who was at height y a moment ago: on a bridge it stays the bridge, below it the road below */
+  follow(x, z, y) { if (!this.layered || y === undefined) return this.height(x, z); let b = null, m = 1e9; for (const q of this.near(x, z)) { const k = Math.abs(q.y - y) + Math.max(0, q.e) * .5; if (k < m) { m = k; b = q; } } return this.height(x, z, b?.S.level); }
   /** where an edge of the map starts on its street, and how long it is */
   along(e) { const S = this.by[e], i = S.edges.findIndex(o => o[0] === e); return S.at[i]; }
   length(e) { const S = this.by[e], i = S.edges.findIndex(o => o[0] === e); return S.at[i + 1] - S.at[i]; }

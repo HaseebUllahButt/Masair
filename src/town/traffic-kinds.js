@@ -28,8 +28,9 @@ export function allowed(k, S, town) {
     const isb = S.pack === 'isb' || town.index.stage === 'Islamabad';
     return isb && S.edges.every(e => e[6] >= 6.5);
   }
+  if (k.v < minimum && S.pack === 'isb') return false; // no carts on the wide roads of Islamabad
   if (k.id === 'donkey' || k.id === 'shehzore' || k.id === 'tanker') return S.edges.every(e => e[6] > 5);
-  if (k.v < minimum) return S.edges.every(e => e[6] >= 5);
+  if (k.v < minimum || k.id === 'bikeLoad') return S.edges.every(e => e[6] >= 5);
   return true;
 }
 

@@ -347,7 +347,12 @@ Handcarts get 2 parts, donkey carts and small trucks 1 each, water trucks 0.5 an
 A car takes one place in the same total as before. Road width, route and loaded models affect the actual shares.
 The ten new kinds and the feeder bus have zero weight on the main road and lake road.
 
-A handcart needs at least 5 m of road. The donkey cart, goods truck and tanker need more than 5 m.
+Handcarts and loaded bikes need at least 5 m of road. The donkey cart, goods truck and tanker need more than 5 m.
+Handcarts and donkey carts stay out of Islamabad.
+Handcarts, donkey carts and loaded bikes keep left and leave at least 150 m between loads on a street.
+When three drivers queue, the load pulls in where there is room to pass.
+Drivers pass on the right and stay out of the opposing lane.
+Run `node tools/traffic/carts.mjs` to check the queue on Commercial Market Road.
 Carts travel at walking speed. On wide streets, a full Qingqi stops at the left kerb more often than a loaded Ravi.
 The feeder needs an Islamabad street at least 6.5 m wide. It stops on the left, clear of crossings.
 After a stop it runs 180 to 300 m before looking for another place to stop.

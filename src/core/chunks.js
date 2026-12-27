@@ -28,6 +28,12 @@ export async function createGround(ctx) {
   }
   await ctx.loadMap('town/index').then(({ cells }) => { for (const c of cells) { const [i, j] = c.split('_').map(v => v * 200); for (const x of [i, i + 199]) for (const z of [j, j + 199]) ids.add(Math.floor(x / S) + '_' + Math.floor(z / S)); } }, () => {}); // the land under the town streets, also where the map has no piece
   for (const id of ids) cell(id);
+  // a map that opens on the way (src/town/packs.js): its streets need land too, and the worker builds with them from now on
+  ctx.packs?.on((name,{ cells }) => {
+    worker.postMessage([null,0,0,name]);
+    for (const c of cells) { const [i,j] = c.split('_').map(v => v * 200); for (const x of [i,i+199]) for (const z of [j,j+199]) { const id = Math.floor(x / S) + '_' + Math.floor(z / S); if (!ids.has(id)) { ids.add(id); cell(id); } } }
+    lastView = null;
+  });
   let lastX, lastZ, lastView, next = 0, aheadX = 0, aheadZ = 0;
   // Keep the full look ahead in the worker for turns and mirrors. At street
   // level in central Rawalpindi, draw up to the end of the town view.
@@ -44,6 +50,7 @@ export async function createGround(ctx) {
   }
   /** early: only asks the worker for the pieces; they are taken up later */
   function update(pos, view = ctx.quality.view, burst = false, early = false) {
+    if (ctx.packs?.soon(pos)) { ctx.packs.need(pos); return false; } // land without the streets of that map would be wrong
     if (lastView !== view || (pos.x-lastX)**2 + (pos.z-lastZ)**2 >= 64) {
       // Read the next two rows in the direction of travel. Keep the
       // normal radius all round the bike for mirrors, reversals and turns.

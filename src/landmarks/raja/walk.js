@@ -51,7 +51,7 @@ function part(i) {
   return {
     id: 'rajaWalk' + i, at: { x: +(A[0] + T[0] * mid + N[0] * (HALF + DEEP)).toFixed(2), z: +(A[1] + T[1] * mid + N[1] * (HALF + DEEP)).toFixed(2), heading: 93.93 }, size: [LONG + 4.4, 2 * (HALF + DEEP), 9.2], up: 3,
     signs: SIGNS, near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, solid, room: [[-LONG / 2, LONG / 2, -2 * HALF - DEEP, -DEEP]], people,
-    lights: lamps.flatMap(u => [-1, 1].map(s => ({ u, v: 0, d: cx + s * 3, colour: 0xf2f6ff, power: 1, radius: 11 }))),
+    lights: lamps.flatMap(u => [-1, 1].map(s => ({ u, v: 0, d: cx + s * 3, colour: 0xf2f6ff, power: 1.9, radius: 12 }))),
   };
 }
 const one = (en, ur, fg) => ({ en, ur, bg: '#151515', fg, c2: fg, shape: 4, res: .4375 });

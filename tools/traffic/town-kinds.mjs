@@ -14,7 +14,7 @@ const sizes = Object.fromEntries(Object.entries(KINDS).map(([id, k]) => [id, k.s
 const ids = ['handcart', 'donkey', 'shehzore', 'tanker', 'scooter', 'family', 'bikeLoad', 'raviLoad', 'hiaceDoor', 'qingqiFull', 'isbFeeder'];
 const kind = id => ({ ...KINDS[id], id });
 const feeder = kind('isbFeeder');
-const width = w => ({ pack: 'isb', edges: [[0,0,0,'','','',w]], path: { length: 50, at: () => ({ w }) } });
+const width = (w, pack = '') => ({ pack, edges: [[0,0,0,'','','',w]], path: { length: 50, at: () => ({ w }) } });
 for (const map of ['town', 'isb']) {
   const town = new Town(read(map + '/index'), route, async n => read(map + '/' + n));
   await town.need(town.index.cells);
@@ -29,18 +29,19 @@ for (const map of ['town', 'isb']) {
   }
   for (const id of ids) assert(drawn.has(id), id);
   T.any = true; // even a driver with no other exit must respect the width
-  for (const id of ['handcart', 'donkey', 'shehzore', 'tanker']) {
-    for (const w of [4.99, 5, 5.01]) assert.equal(T.fits(kind(id), width(w), 20), w > 5 || w === 5 && id === 'handcart', id);
+  for (const id of ['handcart', 'bikeLoad', 'donkey', 'shehzore', 'tanker']) {
+    for (const w of [4.99, 5, 5.01]) assert.equal(T.fits(kind(id), width(w), 20), w > 5 || w === 5 && (id === 'handcart' || id === 'bikeLoad'), id);
     const short = width(7);
     short.edges.push(...width(3).edges);
     assert(!T.fits(kind(id), short, 20), id + ' missed a short narrow section');
   }
+  for (const id of ['handcart', 'donkey']) assert(!T.fits(kind(id), width(9, 'isb'), 20), id);
   T.any = false;
   for (const id of ids) {
     if (T.fits(kind(id), width(4.9), 20)) assert(streetSpeed(kind(id), 4.9, .82) >= 11 / 3.6, id);
   }
-  assert(T.fits(feeder, width(6.5), 20));
-  assert(!T.fits(feeder, width(6), 20));
+  assert(T.fits(feeder, width(6.5, 'isb'), 20));
+  assert(!T.fits(feeder, width(6, 'isb'), 20));
   assert.equal(T.fits(feeder, { ...width(7), pack: undefined }, 20), map === 'isb');
   const wide = T.spots.filter(o => o.w >= 6.5 && o.s > 50 && o.s < o.S.path.length - 100);
   const driving = [];
