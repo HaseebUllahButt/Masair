@@ -1,6 +1,7 @@
 // pq cpu node tools/rides.mjs market,saidpur --seeds=3 [--jobs=4] [--first=1] [--out=folder] [--q=medium] [--night]
 // --whole keeps long queues. Otherwise --piece=500 splits with 80 m overlap. --list shows the legs, --part=2 selects one.
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { simulate } from './ride_sim.mjs';
 import { TOURS, parseLegs } from './tours.mjs';
@@ -60,7 +61,7 @@ async function batch() {
     const length = job => parseLegs(job.legs).reduce((sum,[,a,b]) => sum+Math.abs(b-a),0);
     jobs.sort((a,b) => length(b)-length(a));
   }
-  const start = performance.now(), room = Math.min(limit, jobs.length);
+  const start = performance.now(), room = Math.min(limit, jobs.length, availableParallelism());
   let next = 0, total = 0, faults = 0;
   console.log(`${jobs.length} rides, ${room} at a time`);
   async function run() {
