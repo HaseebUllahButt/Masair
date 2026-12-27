@@ -217,7 +217,17 @@ What did it, the largest first:
   (`FACES`, `SEEN`, `SUN_AT`, `DEEP` in chunks.js; do not use `vViewPosition` in new surface code). Houses, pavements, solid things and plants keep
   so few numbers now that the Intel card paints 16 dots at a time and not 8. Road and underpass tiles are still too long for that.
   The long lamp streaks on the road take one root and two divisions for a lamp, and by night the ground leaves out the shine of a
-  moon that it takes away later anyway (`SUNLESS`). North 1364 by night -9.5%, north 2460 golden -6%, north 2460 by night about 0.
+  moon that it takes away later anyway (`SUNLESS`). -6.5% by night at north 2460 and north 1364, by day nothing that can be measured.
+  (Without cars and people, `tools/card.mjs --empty`. The same build against itself is off by 2 to 3%, and by 6% where the number of triangles differs. The first numbers, with cars, were partly chance.)
+
+- **26 December, the page:** vehicles, walkers and the small things of the traffic have every field from birth (class `Car`, `Ghost`, `Walker`, `Zone`, `Pass`,
+  `Rest`, `Leg`, `Crosser`). Before, they got about 40 fields one by one, each in another order. For the browser each order is a new kind of thing. It then threw away all
+  its fast code for the traffic, 1,087 functions a minute through the whole ride, and ran the slow code until the new one was ready. Now 324 to 366.
+  Also `uniform1i` gets 1 or 0 and never true or false: that threw away the drawing code once a second.
+  Rules: a new field goes into the constructor with a start value. The first one of a kind stays (`Car.first`, `warm()` in src/ride/drivers.js), because the browser
+  forgets a kind when the last one is gone. `tools/deopt.mjs` lists the places.
+  Laptop, north 1950 to 3100 by night, page 2.5 times slower, late pictures of about 3,680: before 52, 67, 65, 62, 88; after 20, 28, 25 (first part), 13, 33 (all of it).
+  Heaviest traffic steps (99%) 6.3 to 4.3 ms. A step on the town streets costs about half. The traffic drives the same: `tools/traffic_same.mjs`, `town_traffic.mjs`.
 
 `tools/compiled.mjs` asks the card's own compiler: how long is each shader, and does it fit the wide way? The numbers do not change on a busy
 computer. `--vs` counts the corners. A long new piece in the surface code of houses or pavements can lose the wide way: count before and after.

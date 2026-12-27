@@ -13,6 +13,9 @@ export const LEVELS = { // vehicles in a group, metres between them, metres betw
 const LINE = 11; // metres before the middle of the last opening where a vehicle waits for its turn round
 export const AHEAD = 460, BEHIND = 200, WAY = 1.9; // the stretch that is alive, and the free width a row must leave
 
+/** Gives the first thing of a kind broken numbers and mixed values, so that the browser knows from the start what can come. whole: names of the numbers that always stay whole.
+ *  Somebody must keep that first one: the browser forgets a kind of thing when the last one of it is gone, and learns it again in the ride */
+export function warm(o, whole) { for (const k of Object.keys(o)) if (typeof o[k] === 'number') { if (!whole.test(k)) o[k] = 0.5; } else if (o[k] == null) { o[k] = {}; o[k] = 0.5; o[k] = null; } return o; }
 /** One vehicle. Every field is there from the start: a field that comes later gives the object another form, and then the browser throws
  *  the fast version of drive() and move() away and works with the slow one, again and again. traffic.js and fleet.js use the last group */
 export class Car {
@@ -23,9 +26,19 @@ export class Car {
     this.creep = 0; this.flash = 0; this.wait = 0; this.noLet = 0; this.letT = 0; this.letIn = null; this.gave = 0; this.held = 0; this.room = 0; this.warned = false; this.past = false; this.pass = -1e9; this.needs = -1e9; this.waited = 0;
     this.co = 0; this.hold = v0; this.host = false; this.led = false; this.abreast = 0; this.gap = null; this.loop = null; this.arc = null; this.u = 0; this.uu = 0; this.vv = 0; this.pad = 0; this.on = 0; this.asked = null; this.out = null;
     this.spin = 0; this.passed = false; this.x = 0; this.y = 0; this.z = 0; this.h = 0; this.ch = 1; this.sh = 0; this.cp = 1; this.sp = 0; this.vx = 0; this.vz = 0; this.rx = 0; this.rz = 0; this.rxV = 0; this.rzV = 0; this.m = null; this.solid = null; this.d2 = 1e9; this.glow = 0; this.grow = 0; this.slot = null; this.level = 2; this.fleet = null;
+    // On the town streets (src/town/traffic.js). Every field that a vehicle ever gets must stand here. Fields that come later, in another order for each
+    // vehicle, make the browser throw away all its fast code for the traffic, again and again: up to 18 functions a second, docs/SPEED.md
+    this.line = undefined; this.zones = undefined; this.leg = undefined; this.pu = 0; this.side = 0; this.pside = 0; this.end = false; this.front = undefined; this.ask = undefined; this.rest = undefined; this.tap = 0; this.lets = 0; this.skip = undefined; this.into = undefined;
+    this.after = undefined; this.afterT = 0; this.asks = undefined; this.asked2 = undefined; this.back = undefined; this.by = undefined; this.err = undefined; this.g0 = 0; this.g0lead = undefined; this.half = false; this.home = undefined; this.how = undefined; this.late = 0; this.most = undefined; this.narrow = undefined; this.near = undefined;
+    this.rested = 0; this.rev = 0; this.room4 = 0; this.run = undefined; this.steep = 0; this.straight = 0; this.swing = false; this.tilt = 0; this.vex = 0; this.vs = undefined; this.was = 0; this.why = undefined; this.whyT = 0; this.queued = 0; this.pinch = undefined;
   }
 }
-{ const c = new Car(0, { size: [2, 1.5, 4] }, 0, 0.5, 9.5, 0.5, 0.1, 0.5, 0.5, 0.5); for (const k of Object.keys(c)) if (c[k] === 0 && !/^(id|road|li|slot)$/.test(k)) c[k] = 0.5; } // a first one with broken numbers everywhere: so the browser knows from the start that these are not whole numbers
+{ const c = Car.first = new Car(0, { size: [2, 1.5, 4] }, 0, 0.5, 9.5, 0.5, 0.1, 0.5, 0.5, 0.5); warm(c, /^(id|road|li|slot|level)$/); }
+/** What the drivers on a road see of somebody who is not in their own row: the place he takes there. flow: he drives with them. All made here, so that they are of one kind for the browser */
+export class Ghost {
+  constructor(road, c, s, hl, lo, hi, rear, side, v, flow = false, past = undefined) { this.road = road; this.c = c; this.s = s; this.hl = hl; this.lo = lo; this.hi = hi; this.rear = rear; this.side = side; this.v = v; this.flow = flow; this.past = past; }
+}
+warm(Ghost.first = new Ghost(0, null, 0, 0, 0, 0, 0, 0, 0), /^road$/);
 /** What drive() and move() ask of a road, as plain numbers: how wide it is, how it bends, how many lanes. at() also works out place and direction, with four sines */
 const plain = R => ({ end: R.length - 1e-6, last: R.n - 1, w: R.w, k: R.k, lanes: R.lanes, swing: R.swing ?? null, turn: R.swing?.turn ?? null, bend: R.swing?.bend ?? null });
 export const wide = (F, s) => { s = clamp(s, 0, F.end); const i = s | 0, w = F.w, a = w[i], q = a + (w[i < F.last ? i + 1 : i] - a) * (s - i); return F.turn !== null && q > LANES ? LANES : q; };
@@ -57,7 +70,7 @@ export class Drivers {
   /** who turns round in an ordinary opening lies across both roads: what each road sees of it. The road it goes to also keeps the lanes free that it still has to cross */
   across() {
     const G = this.ghosts; G.length = 0; for (const o of this.gaps) { const c = o.who; if (!c || c.loop !== o) continue; if (!this.cars.includes(c)) { o.who = null; continue; } const b = this.body(c, this.gb ??= {}), l = c.size[2] / 2, w = c.size[0] / 2;
-      for (const road of [o.from, o.to]) { const P = this.where(road, b.x, b.z, road === o.from ? o.a : o.b), p = this.roads[road].at(P.s, this.q), al = Math.abs(b.c * p.dx + b.s * p.dz), cr = Math.abs(b.c * p.rx + b.s * p.rz), hw = l * cr + w * al, lo = road === o.to ? Math.min(P.lat - hw, c.arc.y - w) : P.lat - hw, hi = P.lat + hw, hl = l * al + w * cr, top = P.s + hl, low = Math.min(P.s - hl, road === o.to && c.u < 1.7 ? o.b - w - 0.8 : 1e9); /* on its way it still swings back to the middle of the opening */ if (lo < p.w / 2) G.push({ road, c, s: (top + low) / 2, hl: (top - low) / 2, lo, hi, rear: P.s - hl, side: P.lat - hw, v: road === o.to && b.c * p.dx + b.s * p.dz > 0.7 ? c.v : 0 }); } }
+      for (const road of [o.from, o.to]) { const P = this.where(road, b.x, b.z, road === o.from ? o.a : o.b), p = this.roads[road].at(P.s, this.q), al = Math.abs(b.c * p.dx + b.s * p.dz), cr = Math.abs(b.c * p.rx + b.s * p.rz), hw = l * cr + w * al, lo = road === o.to ? Math.min(P.lat - hw, c.arc.y - w) : P.lat - hw, hi = P.lat + hw, hl = l * al + w * cr, top = P.s + hl, low = Math.min(P.s - hl, road === o.to && c.u < 1.7 ? o.b - w - 0.8 : 1e9); /* on its way it still swings back to the middle of the opening */ if (lo < p.w / 2) G.push(new Ghost(road, c, (top + low) / 2, (top - low) / 2, lo, hi, P.s - hl, P.lat - hw, road === o.to && b.c * p.dx + b.s * p.dz > 0.7 ? c.v : 0)); } }
   }
   /** metres from vehicle c to the one that lies across; 1e9 when it is not in the way. Who is already past the start of the free space goes on, and minds only the body itself */
   gapTo(c, g, pad) { if (g.road !== c.road || g.c === c || g.s <= c.s) return 1e9; const w = c.hw + pad, front = c.s + c.hl, inside = front > g.s - g.hl + 0.1; if (c.lat - w >= (inside ? g.past ?? g.hi : g.hi) || c.lat + w <= (inside ? g.side : g.lo)) return 1e9; return (inside ? g.rear : g.s - g.hl) - front; }

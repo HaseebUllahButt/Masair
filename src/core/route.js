@@ -59,7 +59,7 @@ export class Path {
   /** pts: a list of points, or Rows */
   constructor(pts, closed = false) {
     const [X, Y, Z, W, L, K] = metres(pts instanceof Rows ? pts : new Rows(pts.length).points(pts), closed), m = X.length;
-    this.n = m; this.length = closed ? this.n : this.n - 1; this.closed = closed;
+    this.n = m; this.length = closed ? this.n : this.n - 1; this.closed = closed; this.boxes = undefined; // made at the first search (nearest)
     // a light smoothing keeps the 4 m corners out of the ride without cutting real bends
     this.x = smooth(X, 2.2, closed); this.y = smooth(Y, 4, closed); this.z = smooth(Z, 2.2, closed); this.w = smooth(W, 5, closed);
     this.lanes = L; this.kind = K; this.a = headings(this.x, this.z, closed); const [k, g] = bends(this.a, this.y, closed);
