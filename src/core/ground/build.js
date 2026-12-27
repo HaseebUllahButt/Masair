@@ -1106,7 +1106,25 @@ export function buildChunk(id, net, near, route) {
   function greenRoad(x,z) {
     return z<=-7535 && z>=-10380 && x>2200 && x<4300 && net.nearMain(x,z)?.e<24;
   }
+  // On the outbound Faizabad ramp the open bank continues past the
+  // flyovers. The outer edge runs against the yards west of the road.
+  const faiz = net.town?.first?.isb != null && x0 < 2240 && x0+S > 1750 && z0 < -6990 && z0+S > -7560;
+  function rampBank(x,z) {
+    if (!faiz || z > -6990 || z < -7560) return false;
+    if (x >= 1890 && x < 2230 && z > -7490 && z < -7345) return true;
+    const centre = 1902 + .063*(z+7050) + .34*Math.min(0,z+7330);
+    return x > centre-57 && x < centre+80;
+  }
   function bank(x,z,d) {
+    if (rampBank(x,z)) {
+      // Green on the inside, dry olive outside. Worn gaps and an unpaved
+      // shoulder interrupt the grass, with no extra layer of geometry.
+      const wear = Math.sin(.23*x+.09*z) + Math.cos(.18*z-.11*x) + .52*Math.sin(.41*z+.31*x);
+      const grass = (.96-.73*smooth(1.03,1.98,wear))*smooth(-.6,3.3,d);
+      const dry = smooth(-1.4,1.8,wear+.44*Math.sin(.06*z));
+      const turf = [.47+.22*dry,.65+.06*dry,.31+.04*dry];
+      return { grass, colour: turf.map((v,k) => COL.land[k]*(1-grass) + v*grass) };
+    }
     if(!rampField(x,z) && !(d<4 && greenRoad(x,z)))return null;
     const grass=clamp(.5+(d-1.35)/5,0,.92);
     const shade=.76+.24*smooth(-2,2,d);
@@ -1174,7 +1192,7 @@ export function buildChunk(id, net, near, route) {
   function landPoint(x,z,like){
     const col=hard.c,lay=hard.l,k=like*4
     // Extra vertices on tile seams need their own distance too.
-    if(lay[k+1]===LAY.grass && (rampField(x,z) || greenRoad(x,z))){
+    if(lay[k+1]===LAY.grass && (rampField(x,z) || greenRoad(x,z) || rampBank(x,z))){
       const d=Math.min(net.near(x,z)?.e??40,net.town?.outside(x,z)??99);
       const verge=bank(x,z,d);
       if(verge)return hard.v(x,landHeight(x,z),z,0,1,0,x,z,verge.colour,col[k+3]/255,LAY.dirt,LAY.grass,verge.grass);

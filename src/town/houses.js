@@ -4,11 +4,34 @@ import { CELL as BLOCK } from '../city/sizes.js';
 import { cellOf } from './net.js';
 import { unpack } from './street-plan-file.js';
 const files = new Map(), also = new Set(); let index = null;
-/** plain houses in the way of a map that opens on the ride (packs.js) */
 // The pack replaces the loose crowns beside the outbound Faizabad ramp.
 // Keep references only to affected lists if the city plans the ramp first.
 const pending = [];
-const ramp = o => o.k === 'c' && o.x > 1850 && o.x < 1935 && o.z > -7360 && o.z < -6990;
+// The two generated houses on the bend cover trees in the overhead view.
+const falseHouse = o => o.k === 'h' && (
+    (Math.abs(o.x-1863.66) < 2 && Math.abs(o.z+7369.53) < 2) ||
+    (Math.abs(o.x-1883.90) < 2 && Math.abs(o.z+7391.46) < 2));
+// On the other side of the interchange the return ramp runs between
+// an open loop and a wood. Remove the whole generated row, including its
+// walls and the detailed plots that draw their own roofs and water tanks.
+const ramp = o => {
+  if (o.k === 'c' && o.x > 1850 && o.x < 1935 && o.z > -7360 && o.z < -6990) return true;
+  if (o.x < 1900 || o.x > 2130 || o.z < -7470 || o.z > -7350) return false;
+  const centre = -7394 + .14*(o.x-1980) + .3*Math.min(0,o.x-1950);
+  return o.z < centre+32 && o.z > centre-58 && ['h','w','p','g','c'].includes(o.k);
+};
+
+// The power poles and cable ends can share a point, or arrive separately
+// in saved cells. The destination lies outside each source box.
+const ends = [];
+function movePole(o) {
+  if (o?.t !== 'pole') return;
+  const a = Math.abs(o.x-1892.22) < .5 && Math.abs(o.z+6979.91) < .5;
+  const b = Math.abs(o.x-1897.03) < .5 && Math.abs(o.z+7007.28) < .5;
+  if (!a && !b) return;
+  if (!also.size) ends.push(new WeakRef(o));
+  else Object.assign(o, a ? { x:1889.9, y:14.21, z:-6979.91 } : { x:1894.8, y:14.18, z:-7005.7 });
+}
 function woods(list) {
   if (!list?.some(ramp)) return;
   if (!also.size) pending.push(new WeakRef(list));
@@ -16,6 +39,7 @@ function woods(list) {
 }
 export function dropToo(names) {
   for (const n of names) also.add(n);
+  for (const ref of ends.splice(0)) movePole(ref.deref());
   for (const ref of pending.splice(0)) woods(ref.deref());
 }
 
@@ -24,11 +48,16 @@ export async function addHouses(w, { x, z, r }, load, zoneOf) {
   index ??= load('town/life/index').then(o => ({ names: new Set(o.cells), drop: new Set(o.drop), far: new Set(o.far) }), e => { index = null; throw e; }); const { names, drop, far } = await index; for (const n of also) drop.add(n);
   // the plain houses behind Murree Road that a street now shows in full, or that stood in its way
   const keep = list => {
-    const rest = list.filter(o => !drop.has(o.own));
+    const rest = list.filter(o => !drop.has(o.own) && !falseHouse(o));
     woods(rest);
     return rest;
   };
-  for (const c of w.cells.values()) {
+  for (const [id, c] of w.cells) {
+    if (id === '29_-110') for (const p of c.items) movePole(p);
+    for (const wire of c.wires ?? []) {
+      movePole(wire.a);
+      movePole(wire.b);
+    }
     if (c.back?.length) c.back = keep(c.back);
     if (c.plots.some(p => !c.town && drop.has(p.id))) c.plots = c.plots.filter(p => !drop.has(p.id));
   }
