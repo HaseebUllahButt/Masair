@@ -38,9 +38,9 @@ export class Streets {
   /** A wide road ends in a fork (Islamabad), and the way on the side of the key begins nearer to the middle than the bike: a turn now
    *  leads into the kerb where the road gets narrow. The key waits until that asphalt is beside the bike */
   early(sd) {
-    const r = this.ride, S = r.frame.street, L = S.path.length, { x, y, z } = r.pos, at = r.at, a = S.path.at(clamp(at, 0, L), (this.f ??= {})).a, back = Math.cos(r.heading - a) < 0; if (back ? at > 9 : at < L - 9) return false; const way = a + (back ? Math.PI : 0);
-    for (const { S: B, s } of (back ? S.a : S.b).ends) { if (B === S || s > 1 && B.oneway) continue; const p = B.path.at(clamp(s < 1 ? 9 : s - 9, 0, B.path.length), this.f), b = p.a + (s < 1 ? 0 : Math.PI), t = wrap(b - way) * sd; if (t < .12 || t > .6) continue; const out = ((x - p.x) * -Math.sin(b) + (z - p.z) * Math.cos(b)) * sd; /* how far he is on the outer side of its middle line */ if (out > p.w / 2 - .6 && Math.abs(p.y - y) < HIGH && wrap(r.heading - way) * sd > -.1) return true; }
-    return false;
+    const r = this.ride, S = r.frame.street, L = S.path.length, { x, y, z } = r.pos, at = r.at, a = S.path.at(clamp(at, 0, L), (this.f ??= {})).a, back = Math.cos(r.heading - a) < 0; if (back ? at > 9 : at < L - 9) return false; const way = a + (back ? Math.PI : 0), w = S.path.at(clamp(at, 0, L), this.f).w; let yes = false;
+    for (const { S: B, s } of (back ? S.a : S.b).ends) { if (B === S || s > 1 && B.oneway) continue; const p = B.path.at(clamp(s < 1 ? 9 : s - 9, 0, B.path.length), this.f), b = p.a + (s < 1 ? 0 : Math.PI), t = wrap(b - way) * sd; if (t > .6 && t < 2.6) return false; /* a real turn on that side: the key means that one */ if (t < .12 || t > .6 || p.w > w - 3) continue; const out = ((x - p.x) * -Math.sin(b) + (z - p.z) * Math.cos(b)) * sd; /* how far he is on the outer side of its middle line */ if (out > p.w / 2 - .6 && Math.abs(p.y - y) < HIGH && wrap(r.heading - way) * sd > -.1) yes = true; }
+    return yes;
   }
   /** onto a slip road whose asphalt is under the wheels already: the other road has the bike from this step on, nothing moves */
   glide(S, room = .15) {
@@ -101,7 +101,7 @@ export class Streets {
   }
   /** is he on his way to the island, and so near that he rides free round it? */
   close() { const r = this.ride, o = this.town.island(r.pos.x, r.pos.z, NEAR); return !!o && (o.x - r.pos.x) * Math.cos(r.heading) + (o.z - r.pos.z) * Math.sin(r.heading) > -1; }
-  take(q) { const r = this.ride, from = r.frame.street, slip = this.to?.slip; r.other = null; r.frame = this.frame(q.S); r.at = clamp(q.s, 0, q.S.path.length - 1); if (q.S.pack && this.last && Math.cos(r.heading - this.town.dir(q)) > .88 /* it runs his way */) this.slid = { t: 3, sd: this.last, from }; this.enter(); if (slip && this.calm) this.calm = 3; }
+  take(q) { const r = this.ride, from = r.frame.street, slip = this.to?.slip && this.to.S === q.S, wants = this.to?.slip && !slip /* the held key means another road, that begins here too */; r.other = null; r.frame = this.frame(q.S); r.at = clamp(q.s, 0, q.S.path.length - 1); if (q.S.pack && this.last && !wants && Math.cos(r.heading - this.town.dir(q)) > .88 /* it runs his way */) this.slid = { t: 3, sd: this.last, from }; this.enter(); if (slip && this.calm) this.calm = 3; else if (wants) this.calm = 0; }
   /** a new road: it needs a new half second of the hand before the bike turns round on it */
   enter() { const st = this.ride.st; st.held = 0; st.free = 0; this.to = null; this.leave = 0; this.calm = this.side ? 1 : 0; st.circle = FEEL.circle; st.pace = FEEL.pace; }
   /** on Murree Road, or on a road beside or below it */
