@@ -2,7 +2,7 @@
 // --whole keeps long queues. Otherwise --piece=500 splits with 80 m overlap. --list shows the legs, --part=2 selects one.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { simulate } from './ride_sim.mjs';
 import { TOURS, parseLegs } from './tours.mjs';
 
 function split(tour, size) {
@@ -55,7 +55,7 @@ async function batch() {
   if (args.list) { for (const j of jobs) console.log(label(j), j.legs); return; }
   const out = args.out ?? '/tmp/pindi-rides';
   mkdirSync(out, { recursive: true });
-  // Start the longest whole tours first. Keep pieces in map order to reuse nearby ground.
+  // Start the longest whole tours first.
   if (args.whole) {
     const length = job => parseLegs(job.legs).reduce((sum,[,a,b]) => sum+Math.abs(b-a),0);
     jobs.sort((a,b) => length(b)-length(a));
@@ -63,27 +63,16 @@ async function batch() {
   const start = performance.now(), room = Math.min(limit, jobs.length);
   let next = 0, total = 0, faults = 0;
   console.log(`${jobs.length} rides, ${room} at a time`);
-  // One map and one copy of the ground per worker. Each ride gets a new bike, drivers and seed.
-  function run() {
-    return new Promise((resolve, reject) => {
-      const worker = new Worker(new URL(import.meta.url), { workerData: args, argv: args.isb ? ['--isb'] : [] });
-      let job;
-      function send() {
-        job = jobs[next++];
-        worker.postMessage(job);
-      }
-      worker.on('error', reject);
-      worker.on('exit', code => code || job ? reject(Error('Ride worker ended early')) : resolve());
-      worker.on('message', r => {
-        const slug = job.name.replace(/[^a-z0-9_-]+/gi,'_');
-        writeFileSync(join(out, `${slug}-${job.seed}-${job.part}.txt`), [job.legs, ...r.log, ''].join('\n'));
-        total += r.seconds;
-        if (!r.ok) faults++;
-        console.log(`${r.ok?'ok   ':'FAULT'} ${label(job)}: ${r.seconds.toFixed(1)} s in ${r.real.toFixed(2)} s${!r.done && !r.fell.length ? r.lost ? ', LOST' : ', TIME LIMIT' : ''}, behind vehicles ${r.held} s, touches ${r.touches}, falls ${r.fell.join('; ')||0}, long stops ${r.stops.join('; ')||0}, crawls ${r.crawls.join('; ')||0}`);
-        send();
-      });
-      send();
-    });
+  async function run() {
+    while (next < jobs.length) {
+      const job = jobs[next++];
+      const r = await simulate({ ...args, seed: job.seed, tour: job.legs });
+      const slug = job.name.replace(/[^a-z0-9_-]+/gi,'_');
+      writeFileSync(join(out, `${slug}-${job.seed}-${job.part}.txt`), [job.legs, ...r.log, ''].join('\n'));
+      total += r.seconds;
+      if (!r.ok) faults++;
+      console.log(`${r.ok?'ok   ':'FAULT'} ${label(job)}: ${r.seconds.toFixed(1)} s in ${r.real.toFixed(2)} s${!r.done && !r.fell.length ? r.lost ? ', LOST' : ', TIME LIMIT' : ''}, behind vehicles ${r.held} s, touches ${r.touches}, falls ${r.fell.join('; ')||0}, long stops ${r.stops.join('; ')||0}, crawls ${r.crawls.join('; ')||0}`);
+    }
   }
   await Promise.all(Array.from({length:room},run));
   const elapsed = (performance.now()-start)/1000;
@@ -91,11 +80,4 @@ async function batch() {
   process.exitCode = faults ? 1 : 0;
 }
 
-if (isMainThread) await batch();
-else {
-  const { simulate } = await import('./ride_sim.mjs');
-  parentPort.on('message', async job => {
-    if (!job) return parentPort.close();
-    parentPort.postMessage(await simulate({ ...workerData, seed: job.seed, tour: job.legs }));
-  });
-}
+await batch();
