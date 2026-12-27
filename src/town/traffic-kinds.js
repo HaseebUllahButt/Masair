@@ -24,6 +24,7 @@ export function streetList(drivers) {
 // A long shopping street that must stay full and still move: no slow loads in
 // the lane, fewer cars, more bikes and rickshaws. The number of vehicles stays.
 const LIVELY = new Set(['Commercial Market Road']);
+export const lively = S => LIVELY.has(S?.name);
 export function liking(k, S) {
   if (!LIVELY.has(S?.name)) return 1;
   return k.bike ? 1.2 : k.id === 'auto' || k.id === 'qingqi' || k.id === 'qingqiFull' ? 1.4 : .4;

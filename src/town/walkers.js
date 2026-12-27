@@ -3,6 +3,7 @@
 // wait in the middle of the road for the other half. The rider always goes first; a driver has to brake for them.
 import { busy } from './busy.js';
 import { warm } from '../ride/drivers.js';
+import { lively } from './traffic-kinds.js';
 const LIVE = 165, GONE = 200, R = .22, LEVEL = { quiet: [.5, 30], normal: [1, 110], rush: [1.2, 135] }; // metres round the rider; radius of a body; part of the people in busy.js and the most at once
 const KIND = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7], clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
@@ -24,9 +25,9 @@ export class Walkers {
   /** metres to the next crossing or the end of the street, on the way d */
   left(S, s, d, back = 9 /* a crossing that far behind counts too. 0: only what lies ahead, or he who stands in a crossing never comes out */) { let m = d > 0 ? S.path.length - s : s; for (const o of this.T.stops.get(S) ?? []) if (o.N.ends.length > 1 || o.N.join) { const k = (o.s - s) * d; if (k > -back && k < m) m = Math.max(0, k); } return m; }
   /** where on the street: the outer row goes one way, the inner row the other way. A tight lane has one row */
-  /** a narrow street where all drive one way: the vehicles keep left and need the whole width, so people walk beside the asphalt */
-  beside(S, width) { return !!S.oneway && width >= 3.3 && width < 5; }
-  row(w, width) { return this.beside(w.S, width) ? w.side < 0 || (w.d > 0) === (w.side > 0) ? -.14 : .3 : width < 3.3 ? .26 : (w.d > 0) === (w.side > 0) ? .28 : .76; }
+  /** a narrow street where all drive one way, or a full street that must move: the vehicles keep left up to the edge, so people walk beside the asphalt */
+  beside(S, width) { return !!S.oneway && width >= 3.3 && width < 5 || width > 5.6 && lively(S); }
+  row(w, width) { return this.beside(w.S, width) ? !w.S.oneway || w.side < 0 || (w.d > 0) === (w.side > 0) ? -.14 : .3 : width < 3.3 ? .26 : (w.d > 0) === (w.side > 0) ? .28 : .76; }
   add(S, s, side, d, like = null) {
     if (this.left(S, s, 1) < 12 || this.left(S, s, -1) < 12) return null; const q = S.path.at(s, this.p), r0 = this.rnd(), w = new Walker(this.id++, S, s, side, q.w < 3.3 ? -side : d, q.w < 5 ? this.rnd(.85, 1.15) : 1.22, q.w > 3 && q.w < 5 && this.rnd() < .45 && !this.beside(S, q.w) ? this.rnd(-.5, .5) : null, this.rnd(3, this.beside(S, q.w) ? 110 : 45), KIND[this.rnd() * KIND.length | 0], r0, this.rnd(), this.rnd());
     if (w.kind === 5) w.pace = 1.05; w.lat = w.mid ?? side * (q.w / 2 - this.row(w, q.w)); this.put(w); w.px = w.x; w.pz = w.z; w.py = w.y; w.h = w.ph0 = q.a + (w.d < 0 ? Math.PI : 0); for (const o of this.list) if ((o.x - w.x) ** 2 + (o.z - w.z) ** 2 < .9) return null; for (const b of this.T.cars) if ((b.x - w.x) ** 2 + (b.z - w.z) ** 2 < (b.hl + 1) ** 2) return null; void like; this.list.push(w); return w;
