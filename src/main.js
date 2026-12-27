@@ -84,11 +84,11 @@ async function start() {
 
   // ---- the rider ----
   const saved = test || q.has('s') ? null : savedPlace(), s0 = saved ? saved.s : q.has('s') ? route.toLoop(q.get('dir') ?? 'north', +q.get('s')) : route.toLoop('north', 160);
-  const ride = new Ride(route, s0), street = q.has('street') ? q.get('street').split(',').map(Number) : saved?.at; if (town) { new Streets(ride, town.net); if (street) await town.near({ x: street[0], z: street[1] }); } // ?street=x,z,heading: a place in the town
+  const ride = new Ride(route, s0), street = q.has('street') ? q.get('street').split(',').map(Number) : saved?.at; if (town) { new Streets(ride, town.net); if (street) await ctx.packs.need({ x: street[0], z: street[1] }); /* he left the game in Islamabad: that map first */ if (street) await town.near({ x: street[0], z: street[1] }); } // ?street=x,z,heading: a place in the town
   const P = ride.path.at(s0), leftLane = -P.w / 2 + 0.25 + (P.w - 0.5) / P.lanes * 0.5; ride.lat = q.has('lat') ? +q.get('lat') : saved && Math.abs(saved.lat) < P.w / 2 - 0.4 ? saved.lat : test ? leftLane : 1.1 - P.w / 2; /* a new ride begins at the kerb */ ride.place(); const inTown = !!(town && street && ride.streets.putAt(...street)); if (town) await town.near(ride.pos); if (q.has('v')) ride.v = +q.get('v');
   if (inTown) { P.x = ride.pos.x; P.z = ride.pos.z; } // the houses round the bike, not those of Murree Road
   const metroJob = line?.initial(P);
-  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z }; if (ctx.startPos) desk?.begin(quality.level, P.x, P.z, ctx.keepFirst, !inTown && s0 === route.toLoop('north', 160)); groundJob.then(g => g.update(P, 300, true, true)).catch(() => {}); // the houses and the road round the start
+  if (!q.has('whole')) ctx.startPos = { x: P.x, z: P.z }; if (desk) for (const n of ctx.packs.near(P)) desk.worker.postMessage({ drop: (await ctx.loadMap(n + '/index')).replaceBacks }); /* a ride that begins beside such a map: the city leaves these houses out from its first plan on */ if (ctx.startPos) desk?.begin(quality.level, P.x, P.z, ctx.keepFirst, !inTown && s0 === route.toLoop('north', 160)); groundJob.then(g => g.update(P, 300, true, true)).catch(() => {}); // the houses and the road round the start
   if (!test && !q.has('s')) keep.where = () => ({ s: ride.s, lat: ride.lat, at: ride.frame.street ? [ride.pos.x, ride.pos.z, ride.heading] : null }); // any reload goes on from here
   const [cityMod, modelsMod, metroMod] = await Promise.all(modules);
   if (!q.has('bare') && (!cityMod || !modelsMod || !metroMod)) throw Error('Missing scenery');

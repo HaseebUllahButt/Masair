@@ -35,6 +35,8 @@ export class Packs {
     for (let k = 0; ; k++) try { const i = await this.open(n); this.left = this.left.filter(o => o !== n); this.done.push([n, i]); for (const f of this.list) f(n, i); return; }
     catch (e) { console.error('map ' + n, e); if (k >= 5) { this.left = this.left.filter(o => o !== n); return; } await new Promise(f => setTimeout(f, 2000)); } // a lost download: again. Without the map the road stays as it was
   }
+  /** the maps within reach of p that are not open yet, by name */
+  near(p) { return this.left.filter(n => away(n, p) <= PACKS[n].near); }
   /** is a map so near that land built now would lack its streets? */
   soon(p) { return this.left.some(n => away(n, p) < FIRST); }
 }
