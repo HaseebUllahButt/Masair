@@ -14,7 +14,12 @@ const town = Object.assign(Object.create(Locals.prototype), {D, p:{}});
 
 assert.equal(town.gap(c,o), false);
 assert.equal(next.letT, 0, "leave moving traffic alone");
+assert.equal(c.nogap,next);
 town.rs = 5;
+town.zip = () => 85;
+assert.equal(town.gap(c,o), false, 'the ramp keeps its own gap rule');
+assert.equal(next.letT,0);
+delete town.zip;
 assert.equal(town.gap(c,o), false);
 assert.ok(next.letT > 0, 'ask the next driver for a gap');
 assert.equal(close.letT, 0, 'let the car already at the mouth pass');

@@ -109,7 +109,7 @@ export const planWindow = window_, world_ = () => parts.cells, whole = () => lay
   /** the same without a plan: roads, land and the means to draw. For tools/map/town/check_life.mjs, which reads a saved plan */ bare = async () => { await ready; await land.whole(); await pieces(null); return { net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT }; };
 // The blocks of the first place stay in the browser for the next start (q.keep). When the plan itself came from there,
 // it is made later, as soon as a block is asked for that nobody kept.
-const kept = keeper('city'), named = q => `${low ? 'low ' : ''}${q.kind} ${q.id ?? [q.x, q.z, q.r].map(v => v?.toFixed(2))} ${q.lod ?? ''}`; let owed = [];
+let less = ''; /* some houses are left out for a map that is open: these blocks are kept under a name of their own */ const kept = keeper('city'), named = q => `${less}${low ? 'low ' : ''}${q.kind} ${q.id ?? [q.x, q.z, q.r].map(v => v?.toFixed(2))} ${q.lod ?? ''}`; let owed = [];
 /** q is a question of the page; the answer holds lists that are sent away, not copied */
 async function answer(q) {
   let o = q.keep ? await kept.get(named(q), q.keep) : null; if (o && q.kind === 'window') owed.push(q); if (o) return o;
@@ -127,7 +127,7 @@ async function foresee(o, q) {
 }
 function next() { if (open || !soon.length) return; const q = soon.shift(); work(async () => { made.set(named(q), await answer(q)); }).catch(() => {}); } // lost: the page asks for it, and again
 let line = Promise.resolve(); const work = f => { open++; const p = line.then(f); line = p.catch(() => {}).then(() => { if (!--open && soon.length) bell.port2.postMessage(0); }); return p; };
-globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } if (q.low !== undefined) { low = handheld.on = q.low; return; } if (q.drop) { dropToo(q.drop); return; } if (q.first) q.first = ahead(q.first); // on its way while the net of roads is made
+globalThis.onmessage = ({ data: q }) => { if (q.base !== undefined) { base = q.base; here(); return; } if (q.low !== undefined) { low = handheld.on = q.low; return; } if (q.drop) { dropToo(q.drop); less = 'isb '; return; } if (q.first) q.first = ahead(q.first); // on its way while the net of roads is made
   if (q.kind === 'trees') { const shapes = allTrees(); postMessage({ key: q.key, shapes }, shapes.flat().flatMap(g => Object.values(g).filter(a => a?.buffer).map(a => a.buffer))); return; } // needs no map: done while the map is on its way
   work(async () => {
     const t = performance.now(), name = named(q); if (q.kind === 'window') { soon = []; made.clear(); } else soon = soon.filter(n => named(n) !== name);
