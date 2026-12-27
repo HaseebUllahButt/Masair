@@ -62,7 +62,8 @@ async function planned(win, known) {
 }
 const middle = (id, S) => id.split('_').map(v => (+v + .5) * S), dist = (id, p, S = chunkSize) => { const [x, z] = middle(id, S); return Math.hypot(Math.max(0, Math.abs(x - p.x) - S / 2), Math.max(0, Math.abs(z - p.z) - S / 2)); };
 /** plans the road round one place and adds the inner part to the city. What already stands there stays */
-let parts = null; const blocks = new Map();
+let parts = null, origin = null; const blocks = new Map();
+const ROUND = 200; // metres round the start. Farther off, the signs beside the town streets stand behind the houses of the main road: Ride does not wait for them
 let netTime = 0; const PLAN = 6; // the first plan takes 4 to 6 times as long as the net of roads: with a ready plan the page still learns how quick this computer is
 /** the plan that came with the game, as planned() returns it */
 async function given({ x, z, r, first }) {
@@ -71,7 +72,7 @@ async function given({ x, z, r, first }) {
 }
 export let lastPlan = null; // for tools/core/first_plan.mjs
 async function window_({ x, z, r, first }) {
-  await ready; const t = performance.now(); parts ??= { cells: new Map() }; world = parts; const w = lastPlan = await given({ x, z, r, first }) ?? await planned({ x, z, r: r + MARGIN }, true); parts.spots ??= w.spots; if (town) await addHouses(w, { x, z, r: r + CELL }, loadMap, zoneOf).catch(e => console.error('town houses', e)); if (!w.strips) w.strips = (await planner()).STRIPS; const cells = [], chunks_ = [], fresh = new Map();
+  await ready; const t = performance.now(); parts ??= { cells: new Map() }; world = parts; const w = lastPlan = await given({ x, z, r, first }) ?? await planned({ x, z, r: r + MARGIN }, true); parts.spots ??= w.spots; origin ??= { x, z }; if (town && !w.given /* the ready plan holds the houses of the town streets too */) await addHouses(w, { x, z, r: r + CELL }, loadMap, zoneOf).catch(e => console.error('town houses', e)); if (!w.strips) w.strips = (await planner()).STRIPS; const cells = [], chunks_ = [], fresh = new Map();
   for (const [id, c] of w.cells) { const [a, b] = middle(id, CELL); if (Math.hypot(a - x, b - z) > r || parts.cells.has(id)) continue; parts.cells.set(id, c); fresh.set(id, c); cells.push(id); }
   for (const { id, d } of w.data) { const [a, b] = middle(id, chunkSize); if (blocks.has(id) || Math.hypot(Math.abs(a - x) + chunkSize / 2, Math.abs(b - z) + chunkSize / 2) > r + MARGIN - 40) continue; blocks.set(id, d.buildings); if (w.behind[id]) (parts.behind ??= {})[id] = w.behind[id]; chunks_.push(id); }
   return { cells, chunks: chunks_, strips: w.strips, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh), given: w.given, cost: Math.max(performance.now() - t, w.given ? PLAN * netTime : 0) }; 
@@ -81,7 +82,8 @@ async function window_({ x, z, r, first }) {
 const thin = c => { const people = []; for (let i = 0; i < c.people.length; i += 9) if (!(/^[036]$/.test(c.people[i + 5]) && c.people[i + 6] < .5)) people.push(...c.people.slice(i, i + 9)); return { ...c, people, items: c.items.filter(i => !(/^(north|south)bw\d/.test(i.seed) && dice('few' + i.seed).is(.5))) }; };
 async function cell(id, lod) {
   const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, whole = w.cells.get(id), c = whole && low && z0 > 40 && z0 < 990 && Math.abs(x0) < 1100 ? thin(whole) : whole, mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
-  for (const p of c.plots) drawPlot(mesh, p, { ...e, zone: p.zone }, lod); roadside(mesh, c, lod, signs, net); mesh.dim = 0; if (c.back?.length) drawSides(mesh, c, lod, { ...e, net, low });
+  const hid = !!origin && Math.hypot(x0 + CELL / 2 - origin.x, z0 + CELL / 2 - origin.z) > ROUND;
+  for (const p of c.plots) { const was = hid && p.look ? new Set(mesh.ids) : null; drawPlot(mesh, p, { ...e, zone: p.zone }, lod); if (was) mesh.ids = was; } roadside(mesh, c, lod, signs, net); mesh.dim = 0; if (c.back?.length) drawSides(mesh, c, lod, { ...e, net, low });
   return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people), parked: standing(c), bikes: lod ? null : bikesOf(c), verge: new Float32Array(c.verge ?? 0) };
 }
 /** the parked vehicles of a cell: place, way of the nose, sort, and a number that picks model and paint */
