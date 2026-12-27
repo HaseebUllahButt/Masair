@@ -292,8 +292,13 @@ export async function groundMaterials(ctx) {
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
-        if (vType > 7.25) {
+        // Concrete squares store metres from the asphalt in place of
+        // distance along the lane. Let the same patched tar show through.
+        bool apron = vType > 5.1 && vType < 5.5;
+        if (apron) stone *= smoothstep(.06, 2.85 + w0.b, along + min(1.,along)*(.78*wavy + .46*(w0.b-.5) - .36*w0.r));
+        if (vType > 7.25 || apron)
           tar = repairedTar(tar,w0.rgb,w1.rgb,24.*a.r,sand);
+        if (vType > 7.25) {
           if (vType > 7.6) {
             float left = smoothstep(.29,.63,w0.b+.25*wavy-.43*w0.g-.31*w1.r);
             float stripe = band(hw-abs(lat),.32,.048,aa.x)*left*.69;
