@@ -94,6 +94,9 @@ const sharing = {
       ['gl.linkProgram( program );', 'if ( ! made ) $&'],
       ['const program = setProgram( camera, scene, geometry, material, object );', '$&\n\t\t\t_this.many?.( program, object, textures );'],
       ['renderer.renderInstances( drawStart, drawCount, object.count );', '$& _this.many?.( program, null );'],
+      // places and colours that the shaders read from many.js's picture of numbers do not go to the card a second time
+      ['attributes.update( object.instanceMatrix, gl.ARRAY_BUFFER );', 'if ( object.instanceMatrix.direct !== true ) $&'],
+      ['attributes.update( object.instanceColor, gl.ARRAY_BUFFER );', 'if ( object.instanceMatrix.direct !== true ) $&'],
       ["'attribute vec2 uv;',", "parameters.wide ? 'attribute vec4 uv;' : 'attribute vec2 uv;',"],
       ['function updateCommonMaterialProperties( material, parameters ) {', '$&\n\t\t\tparameters = parameters.was ?? parameters;'],
     ]) { if (code.split(a).length !== 2) throw new Error('three.js changed, look at the plugin shared-shaders: ' + a); code = code.replace(a, () => b.replace('$&', a)); }
