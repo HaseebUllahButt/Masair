@@ -161,7 +161,18 @@ async function simulate(args) {
     watchCrossing(traffic, max, jams);
     L.run = false;
   }
-  let why, slow;
+  let why, slow, stopped;
+  // A gap at the main road and a moving queue can pass the usual tour.
+  // For crossing checks keep all stops over ten seconds, once each.
+  const pause = (now, moving) => {
+    if (moving) {
+      if (stopped && now - stopped.start > 10000)
+        log.push('WAIT ' + stopped.place + ' ' + ((now-stopped.start)/1000).toFixed(2));
+      stopped = null;
+    } else if (!stopped) {
+      stopped = {start:now, place:(ride.frame.street?.name || 'Murree Road')+' '+ride.at.toFixed(0)};
+    }
+  };
   // The keyboard is read once per picture. Physics always advances by whole 1/120 s steps.
   const hz = +(args.hz ?? 60);
   if (!(hz >= 15 && hz <= 120)) throw Error('Use --hz=15 to 120');
@@ -171,6 +182,7 @@ async function simulate(args) {
   for (; frames < max*hz && L.run; frames++) {
     const now = clock(frames);
     tick(now);
+    if (args.waits) pause(now,ride.v >= .4);
     const lead = slowLeader(ride,traffic.bodies);
     if (!lead) slow = null;
     else if (!slow) {
@@ -198,6 +210,10 @@ async function simulate(args) {
   }
   if (traffic.crash.falling && !L.falls.length) tick(clock(frames));
 
+  if (args.waits) {
+    pause(clock(frames),true);
+    log.push('WAIT CHECK');
+  }
   const o = result(game);
   log.push(...jams);
   if (!o.done && !o.lost && !o.fell.length) log.push('Time limit '+max+' s at '+(ride.frame.street?.name || 'Murree Road')+' '+ride.at.toFixed(0));
