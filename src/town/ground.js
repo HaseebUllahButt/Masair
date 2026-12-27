@@ -6,7 +6,7 @@ import { CELL, CM, tightLane } from './net.js';
 import { structure, wall, columns } from './islamabad.js';
 import { approach } from './surfaces.js';
 export const KERB = .15; // height of the pavement
-const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
+const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
 const byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 /** points in the form of core/ground/build.js: road = 4 numbers of place and 4 of kind, else 2 and 4 and the layers */
@@ -298,14 +298,38 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       }
     }
   }
+  // The footpath follows the upper road where an open ramp drops
+  // immediately beside it. Its outside edge meets the retaining wall.
+  const walkGrade = (x,z) => {
+    const y = h(x,z);
+    if (!isb || level) return y;
+    let upper, ramp;
+    for (const q of town.near(x,z)) {
+      if (q.S.level || q.e > 1.5) continue;
+      if (q.S.toTunnel && !q.S.edges[0][11]) ramp = q;
+      else if (q.e <= q.S.edges[0][11]+.02 && (!upper || q.e<upper.e)) upper = q;
+    }
+    if (!upper || !ramp) return y;
+    const t = clamp((upper.y-ramp.y-.4)/.5,0,1);
+    return y + (upper.y-y)*t;
+  };
   // ---- pavements ----
-  for (const shape of own.walks) { const pts = new Map(); for (const poly of pieces(shape)) fan(hard, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = hard.v(x, y + KERB, z, slope(x, z), x, z, PAVER, shade(x, z, y), LAY.paver, LAY.paver, 0, lip(x, z))); } return i; })); }
+  for (const shape of own.walks) { const pts = new Map(); for (const poly of pieces(shape)) fan(hard, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = walkGrade(x, z); pts.set(k, i = hard.v(x, y + KERB, z, slope(x, z), x, z, PAVER, shade(x, z, y), LAY.paver, LAY.paver, 0, lip(x, z))); } return i; })); }
   // ---- a round island in a crossing: a kerb and a paved top ----
   for (const { node } of own.junctions) { const o = !isb && town.islands.find(o => o.N.id === node); if (!o) continue; const n = 32, at = i => { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), x = o.x + c * o.r, z = o.z + s * o.r; return { c, s, x, z, y: h(x, z), l: i / n * 2 * Math.PI * o.r }; }, y0 = h(o.x, o.z), mid = hard.v(o.x, y0 + KERB + .02, o.z, [0, 1, 0], o.x, o.z, PAVER, .8, LAY.paver);
     for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), side = (p, up) => hard.v(p.x, p.y + up, p.z, [p.c, 0, p.s], p.l, up, WHITE, up > 0 ? 1 : .8, 0, 0, 0, PAINT), top = p => hard.v(p.x, p.y + KERB, p.z, [0, 1, 0], p.x, p.z, PAVER, .95, LAY.paver); hard.q(side(a, -.06), side(b, -.06), side(b, KERB), side(a, KERB)); hard.t(top(a), top(b), mid); } }
   // ---- the edges: a kerb between asphalt and pavement, and where a shape ends a slope that goes into the land ----
   const ride = (x, z, m) => town.joins.some(j => Math.abs(j.x - x) < 25 && Math.abs(j.z - z) < 25 && town.main(j, x, z).e < m); // on Murree Road, or nearer to it than m
+  // At the two short Zero Point links the soil continues behind the
+  // parapet up to the bearing. The lower road runs under the free span.
+  const abutment = (street,s) => {
+    const way = street.edges[0][15];
+    if (way !== 386637898 && way !== 386637901) return 0;
+    const length = way === 386637898 ? 6 : 8;
+    return clamp((length+3-Math.min(s,street.path.length-s))/3,0,1);
+  };
   const rim = (shape, walk) => {
+    const grade = walk ? walkGrade : h;
     for (let r = 0; r < shape.rings.length; r++) {
       const ring = shape.rings[r]; let area = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; area += a[0] * b[1] - b[0] * a[1]; } const sg = (area > 0 ? 1 : -1) * (r ? -1 : 1); // the way out of the shape
       const line = [], at = []; let L = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], c = isb ? refineLine(along(a,b),h) : along(a,b); for (let k = 0; k < c.length - 1; k++) { line.push(c[k]); at.push(L); L += Math.hypot(c[k + 1][0] - c[k][0], c[k + 1][1] - c[k][1]); } } const n = line.length; if (n < 3 || L < .05) continue;
@@ -315,10 +339,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         for (const d of [.03, .09]) { const o = S.at(x + ox * d, z + oz * d, o => o !== shape &&
           (!isb || (o.level ?? 0) === level || Math.abs(h(x,z)-town.height(x,z,o.level ?? 0)) < .05)); if (o) return walk && o.kind !== 'walk' ? ['kerb', ox, oz] : null; } if (ride(x + ox * .1, z + oz * .1, .12)) return ['ride', ox, oz]; return ['end', ox, oz]; };
       for (let i = 0; i < n; i++) {
-        const w = what(i); if (!w) continue; const [kind, ox, oz] = w, a = line[i], b = line[(i + 1) % n], ya = h(...a), yb = h(...b), sa = shade(...a, ya), sb = shade(...b, yb), la = at[i], lb = i + 1 < n ? at[i + 1] : L;
+        const w = what(i); if (!w) continue; const [kind, ox, oz] = w, a = line[i], b = line[(i + 1) % n], ya = grade(...a), yb = grade(...b), sa = shade(...a, ya), sb = shade(...b, yb), la = at[i], lb = i + 1 < n ? at[i + 1] : L;
         if (isb && kind === 'end') {
           const q = closest((a[0]+b[0])/2,(a[1]+b[1])/2);
-          if (q && wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk)) continue;
+          if (q && wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town)) {
+            if (!abutment(q.S,q.s)) continue;
+          }
         }
         if (kind === 'kerb' || (kind === 'ride' && walk)) {
           const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
@@ -345,28 +371,68 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         const down = (p, m) => {
           const [x,z] = outward(m);
           // A bridge above a street does not cut its shoulder short.
+          // Do not project a surface bank into an open tunnel mouth.
           const blocks = o => o !== shape && (!isb || (o.level ?? 0) === level ||
+            (!level && o.level < 0) ||
             Math.abs(h(...p)-town.height(...p,o.level ?? 0)) < .05);
           // Beside a lower carriageway the bank continues below the
           // shoulder. End it on the low side of the terrain grid.
-          const y = h(...p);
-          let drop = 0;
-          if (isb && !level) for (const q of town.near(...p)) {
-            if (q.S.level !== 0 || q.e <= 4 || q.e >= 12 || q.y >= y-.35) continue;
-            const foot = q.S.path.at(q.s);
-            if ((foot.x-p[0])*x+(foot.z-p[1])*z > 0)
-              drop = Math.max(drop,clamp(y-q.y+.30,1.36,2.2));
+          const y = grade(...p);
+          let drop = 0, high = false;
+          let seat = 0, cut = Infinity, rise = Infinity;
+          if (isb) for (const q of town.near(...p)) {
+            if (!level && q.e<8 && (q.S.level < 0 || q.S.toTunnel) && q.y < y-.35) {
+              const foot = q.S.path.at(q.s);
+              const ahead = (foot.x-p[0])*x+(foot.z-p[1])*z;
+              if (ahead <= 0) continue;
+              const distance = (q.e-q.S.edges[0][q.lat < 0 ? 11 : 12])*q.d/ahead;
+              if (distance < cut) {
+                cut = distance;
+                rise = y-q.y;
+              }
+            }
+            if (Math.abs(q.y-y) < .7) seat = Math.max(seat,abutment(q.S,q.s)*clamp((6-q.e)/3,0,1));
           }
-          let d = drop ? 4 : isb ? 2 : 1;
+          if (isb && !level) for (const q of town.near(...p)) {
+            if (q.S.level !== 0 || q.e <= 4 || q.e >= 16 || q.y >= y-.35) continue;
+            const foot = q.S.path.at(q.s);
+            if ((foot.x-p[0])*x+(foot.z-p[1])*z <= 0) continue;
+            if (q.e < 12) drop = Math.max(drop,clamp(y-q.y+.30,1.36,2.2));
+            // The footpath on the Garden Avenue ramp also needs a
+            // shallow bank where it reaches the bridge over the expressway.
+            if ((q.e > 8 || walk) && y-q.y > 4) high = true;
+          }
+          let d = drop || high || seat ? 4 : isb ? 2 : 1;
+          if (cut < 6.5) d = Math.min(4,Math.max(0,cut-.18));
           for (; d > .15; d *= .5) {
             if (ride(p[0]+x*d,p[1]+z*d,.04)) continue;
             if (S.at(p[0]+x*d,p[1]+z*d,blocks)) continue;
             if (!S.at(p[0]+x*d*.5,p[1]+z*d*.5,blocks)) break;
           }
-          return [p[0]+x*d,p[1]+z*d,d > 2 ? drop : d > 1 ? .56 : .22];
+          // Grade a small drop into the low road. Above a deep cut
+          // only the retaining wall takes the full change in height.
+          let depth = isb ? Math.min(.16,.25*d) : .22;
+          if (cut < 6.5) depth = rise < .9 ? Math.min(rise+.14,.45*d) : .12*d;
+          else if (seat) depth = d*(.18+.4*(1-seat));
+          else if (d > 2) depth = high ? .64 : drop <= 1.5 ? 1.2 : drop;
+          else if (d > 1) depth = .56;
+          return [p[0]+x*d,p[1]+z*d,depth];
         };
         const c = down(a,la), d = down(b,lb), top = walk ? KERB : 0;
-        const tight = !isb && town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5, v = (p, y, s, m) => hard.v(p[0], y, p[1], [ox * .2, .98, oz * .2], p[0], p[1], tight ? WORN : DUST, s, walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt, tight ? LAY.concrete : LAY.dirt, m, tight ? 32 : 0); hard.q(v(a, ya + top, sa, walk ? 0 : 1), v(b, yb + top, sb, walk ? 0 : 1), v(d, yb - d[2], sb, 1), v(c, ya - c[2], sa, 1));
+        // The flat footpath ends at the bank. Use the land texture on
+        // the slope so that the line where the two meshes meet disappears.
+        const bank = isb && a[1] < -7535;
+        const tight = !isb && town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5;
+        const v = (p,y,s,outer) => {
+          const n = [ox*.2,.98,oz*.2];
+          if (bank) return hard.v(p[0],y,p[1],n,p[0],p[1],
+            outer ? [.62,.78,.45] : [.74,.74,.58],s,LAY.dirt,LAY.grass,outer ? .92 : .50);
+          return hard.v(p[0],y,p[1],n,p[0],p[1],tight ? WORN : DUST,s,
+            walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt,
+            tight ? LAY.concrete : LAY.dirt,outer || !walk ? 1 : 0,tight ? 32 : 0);
+        };
+        hard.q(v(a,ya+top,sa,false),v(b,yb+top,sb,false),
+          v(d,yb-d[2],sb,true),v(c,ya-c[2],sa,true));
       }
     }
   };
