@@ -15,8 +15,9 @@ function rows(town, S) {
     const at = m => P.at(g > 0 ? m : L - m, p);
     if (!S.shut) { if (N.join || N.ends.some(e => e.S !== S || e.s > 1 && e.s < L - 1)) continue; at(1.2); const h = p.w / 2 + .3; out.push({ pts: [-h, h].map(l => [p.x + p.rx * l, p.z + p.rz * l]) }); continue; } // the map stops here
     const open = N.ends.map(e => e.S); if (!open.length) continue; // the row follows the edge of the road that stays open
-    const pts = [], h = at(12).w / 2 + .3, n = Math.ceil(h * 4), clear = (x, z) => { for (const q of town.near(x, z)) if (open.includes(q.S) && q.e < 1) return false; return true; };
-    for (let i = 0; i <= n; i++) { const l = -h + 2 * h * i / n; let m = 1.5; for (; m < Math.min(60, L - 2); m += .5) { at(m); if (clear(p.x + p.rx * l, p.z + p.rz * l)) break; } pts.push([p.x + p.rx * l, p.z + p.rz * l]); }
+    const h = at(12).w / 2 + .3, { x, z, rx, rz } = p, q = {}; let lat = 0, wide = h; for (const { S: B, s } of N.ends) { B.path.at(s < 1 ? Math.min(20, B.path.length) : s > B.path.length - 1 ? Math.max(0, s - 20) : s, q); wide = Math.max(wide, q.w / 2 + .3); const l = (q.x - x) * rx + (q.z - z) * rz; if (Math.abs(l) > Math.abs(lat)) lat = l; } // which side has the open road? On the other side the row goes on over the verge
+    const pts = [], lo = lat > 0 ? -wide - 2.5 : -h, hi = lat > 0 ? h : wide + 2.5, n = Math.ceil((hi - lo) * 2), clear = (x, z) => { for (const q of town.near(x, z)) if (open.includes(q.S) && q.e < 1) return false; return true; };
+    for (let i = 0; i <= n; i++) { const l = lo + (hi - lo) * i / n; let m = 1.5; for (; m < Math.min(60, L - 2); m += .5) { at(m); if (clear(p.x + p.rx * l, p.z + p.rz * l)) break; } pts.push([p.x + p.rx * l, p.z + p.rz * l]); }
     out.push({ pts });
   }
   return out;

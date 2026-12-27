@@ -16,6 +16,11 @@ export class Streets {
   }
   /** does the widest way on lie behind barriers (isb-part.js)? Then he slows down in time for the slip road beside them */
   barred(n, S) { let open = 0, shut = 0; for (const e of this.town.edges) if ((e[1] === n.id || e[2] === n.id) && this.town.by[e[0]] !== S) { if (this.town.by[e[0]].shut) shut = Math.max(shut, e[6]); else open = Math.max(open, e[6]); } return shut > open; }
+  /** how far a bike with still hands has to move over before such an end (metres to the right, never more than it takes to reach the way that is open) */
+  over(n, S, lat) {
+    let b = null, w = 0; const p = this.f ??= {}; for (const { S: B, s } of n.ends) if (B !== S && (s < 1 || !B.oneway) && B.edges[0][6] > w) { w = B.edges[0][6]; b = [B, s]; } if (!b) return 0;
+    const N = S.b === n ? S.path.at(S.path.length, p) : S.path.at(0, p), g = S.b === n ? 1 : -1, { x, z } = N, rx = N.rx * g, rz = N.rz * g; b[0].path.at(b[1] < 1 ? Math.min(12, b[0].path.length) : Math.max(0, b[1] - 12), p); const to = (p.x - x) * rx + (p.z - z) * rz, off = to - lat; return Math.abs(off) < 1.2 || Math.sign(off) !== Math.sign(to) ? 0 : off - Math.sign(off) * 1.2;
+  }
   /** a join counts too: Murree Road begins there */
   goesOn(n, S) { return !!n.join || this.town.edges.some(e => this.town.by[e[0]] !== S && !this.town.by[e[0]].shut && (e[1] === n.id || e[2] === n.id)) || S.edges.some(e => e[1] === n.id && e !== S.edges[0]); }
   beside() { const { x, z } = this.ride.pos; let b = null, d = 1e18; for (const n of this.town.joins) { const k = (n.x - x) ** 2 + (n.z - z) ** 2; if (k < d) { d = k; b = n; } } if (!b) return 0; const w = this.ride.route.ways?.find(w => w.id === b.join.road), R = this.ride.route; return w ? R.toLoop(w.dir, w.from + (w.to - w.from) * b.join.s / w.path.length) : R.toLoop(b.join.road, b.join.s); }
@@ -67,7 +72,7 @@ export class Streets {
   /** while the bike is loose: does another road have it now? True when this file has given the place, false when Ride.near should go on */
   near() {
     const r = this.ride, T = this.town, { x, y, z } = r.pos, own = r.frame.street, list = T.near(x, z); if (!own && !list.length) return false;
-    const M = this.main(), h = r.heading, score = (e, a) => Math.max(0, e) * .9 + cross(h, a) + (e > 2.5 ? 2 : 0); let mine = 1e9, best = null, bs = 1e9;
+    const M = this.main(), h = r.heading, score = (e, a) => Math.max(0, e) * .9 + cross(h, a) + (e > 2.5 ? 2 : 0); let mine = 1e9, best = null, bs = 1e9; this.behind = false; if (T.part) { let e = 99, shut = false; for (const q of list) if (Math.abs(q.y - y) < HIGH) { if (!q.S.shut) e = Math.min(e, q.e); else if (q.e < 0) shut = true; } this.behind = shut && e > 3; } // behind the barriers he only walks
     for (const q of list) { if (q.S.shut || Math.abs(q.y - y) > HIGH) continue; const k = score(q.e, T.dir(q)); if (q.S === own) mine = k; else if (k < bs && q.e < 1.2) { bs = k; best = q; } }
     if (own) {
       if (M && Math.abs(M.y - y) < HIGH) { const k = score(M.e, M.a) + (M.e < 0 ? 0 : .4); if (k < bs) { bs = k; best = M; } if (M.e < -1.2 && T.outside(x, z, y) > .8) { bs = -1; best = M; } }
