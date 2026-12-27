@@ -50,7 +50,7 @@ const LOOKS = {
 };
 const MODERN = ['glass', 'glass', 'plaza', 'plaza', 'ribbon', 'fins'];
 const STYLES = { old: ['old', 'old', 'gallery', 'house', 'boxed', 'frame', 'jali'], saddar: ['old', 'gallery', 'glass', 'fins', 'ribbon', 'house', 'plaza'], tall: ['gallery', 'glass', 'frame', 'house', 'fins', 'ribbon', 'boxed', 'plaza', 'jali'], low: ['gallery', 'frame', 'house', 'house', 'boxed', 'jali', 'ribbon', 'glass'] };
-export function drawPlot(mesh, b, c, lod) {
+export function drawPlot(mesh, b, c, lod) { mesh.dim = b.look === 'lane'; /* its lamps: mesh.light */
   const R = dice(b.id), { zone, civic, shopish, lv, top, E, main, poly } = b, S = { b, R, zone, lod, lv, H: b.h, shopish, civic, c, wall: R.of(WALL[zone]), accent: R.of(ACCENT) };
   S.style = civic ? 'house' : !shopish ? (R.is(.8) ? 'house' : 'frame') : R.of(zone === 'old' ? STYLES.old : zone === 'saddar' ? STYLES.saddar : lv >= 4 ? STYLES.tall : STYLES.low);
   if (zone === 'mid' && shopish && lv > 1 && dice(b.id + 'glass').is(.34)) S.style = R.of(['glass', 'plaza', 'ribbon']); // Chandni Chowk: dark glass over the shops

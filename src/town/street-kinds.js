@@ -18,6 +18,7 @@
 // arcade     brick arches with black boards stand before the shops. folk: who walks there (kinds of people.js), when it is not the usual mix
 // line       how much of the edge has long rows of parked bikes
 // parks      what stands at the kerb where 'cars' says so. Without it: cars, vans and rickshaws
+// market     the walking street: sellers, handcarts and shoppers stand on the paving on both sides of the free strip
 // poles      false: no poles and no wires stand in this street
 // shade      how often a cloth roof on posts stands before the shops, for each 3.4 m. tarp: how often a cloth hangs from house to house, for each 6 m
 export const KINDS = {
@@ -60,7 +61,7 @@ export const KINDS = {
   kalan: { trade: ['cloth', 'cloth', 'jewel', 'cloth', 'phone', 'modern'], back: 1.5, share: .98, look: 'lane', floors: [3, 3, 4], bikes: .65, rows: 1, stalls: .25, cars: 0, people: .9, crowd: .95, web: 1, line: .6, full: .9, shade: .4, tarp: .6, wares: ['dummies', 'dummies', 'swatch', 'swatch', 'rack', 'glasscase', 'bundle', 'cartons', 'plants', 'chairs', 'water'], edge: ['bike', 'bike', 'bike', 'rehri', 'umbrella', 'swatch', 'plants', 'cone', 'water'], things: ['bench', 'cooler', 'board', 'glasscase'] },
   // Raja Bazaar from Fawara Chowk to Dingi Khoi Chowk: a walking street since November 2026. Brick arcades, gates, planters, benches, lamps and
   // boards come from landmarks/raja. Nothing of ours stands before the house fronts: no goods, bikes, cloth, poles or wires
-  walk: { trade: ['cloth', 'cloth', 'home', 'jewel', 'grocery', 'shoes', 'food', 'modern'], share: 1, look: 'brown', floors: [2, 3, 3, 4], bikes: 0, rows: 0, stalls: 0, cars: 0, people: 0, crowd: 0, web: 0, poles: false, things: [] },
+  walk: { trade: ['cloth', 'cloth', 'home', 'jewel', 'grocery', 'shoes', 'food', 'modern'], share: 1, look: 'brown', floors: [2, 3, 3, 4], bikes: 0, rows: 0, stalls: 0, cars: 0, people: 0, crowd: 0, web: 0, poles: false, things: [], market: true },
   // Ganj Mandi Road, Dalgran Bazaar, Namak Mandi: wholesale of grain, pulses, salt and spices. Sacks in piles, handcarts and porters (trade list of the chamber of commerce, newspapers 2024 to 2026)
   grain: { trade: ['spice', 'grocery', 'spice', 'grocery', 'grocery', 'tea'], back: 1.7, share: .98, look: 'lane', floors: [2, 3, 3, 4], bikes: .45, rows: 1, stalls: .4, cars: .3, parks: ['pickup', 'donkey', 'donkey', 'barrow', 'barrow', 'truck'], people: .9, crowd: .9, web: 1, line: .45, full: .95, shade: .45, tarp: .5, spots: ['cart', 'rehri', 'cart', 'umbrella'], every: [9, 16], wares: ['sacks', 'sacks', 'sacks', 'sacks', 'heap', 'cartons', 'bundle', 'water', 'chairs', 'drum'], edge: ['rehri', 'sacks', 'sacks', 'cart', 'bike', 'bike', 'umbrella', 'cartons'], things: ['sacks', 'drum', 'cartons'] },
   // Narankari Bazaar: more than a thousand small shops, dry fruit, sweets, cosmetics, cartons with foreign goods
