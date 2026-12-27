@@ -13,15 +13,15 @@ import monument from '../landmarks/isb/pakistanMonument.js';
 
 const concrete = mat(L.CONCRETE, 0x978b7a);
 
-export function blocks(rows, ramp) {
+export function blocks(rows, ramp, landmarks = []) {
   const list = rows.map(([i, j, houses, trees, posts = [], paths = [], beds = [], life = []]) => ({
     x: i * 64 + 32, z: j * 64 + 32, houses, trees, posts, paths, beds, life, pad: houses.length ? 54 : 35,
   }));
   if (ramp) addRamp(list, ramp);
-  for (const place of [bridge, monument]) {
+  for (const place of [bridge, monument, ...landmarks]) {
     const { x, z, heading } = place.at, a = heading * Math.PI / 180;
     const rx = -Math.cos(a), rz = -Math.sin(a), half = place.size[1] / 2;
-    list.push({ x: x + rz * half, z: z - rx * half, pad: place === bridge ? 58 : 30, place, rx, rz });
+    list.push({ x: x + rz * half, z: z - rx * half, pad: place === bridge ? 58 : place === monument ? 30 : Math.ceil(Math.hypot(place.size[0] / 2, half)), place, rx, rz });
   }
   return list;
 }
@@ -65,6 +65,8 @@ export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
         height(x + Math.sin(i * Math.PI / 8) * 28, z + Math.cos(i * Math.PI / 8) * 28));
       F.o[1] = Math.max(height(x, z), ...h);
       F.tube(0, -29, Math.min(...h) - F.o[1] - 1, 0, 28, 28, lod === 2 ? 12 : 24, concrete, false);
+    } else if (place !== bridge) {
+      pad(F, place.size[0], place.size[1], height);
     }
     place[['near', 'middle', 'far'][lod]](F);
     if (fill) lights(F, place.lights);

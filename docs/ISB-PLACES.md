@@ -337,3 +337,36 @@ All three model distances passed the block check on PC and phone settings.
 The sheet in `shots/lead/isb/life.jpg` compares ten places. Traffic changes between pictures.
 The final 40 medium PC views at 1120 by 630 used at most 858,055 triangles and 125 draws.
 The check covered both light settings at each of 20 positions. It did not measure phone frame times.
+
+## Blue Area, closed test route
+
+Use the full map switch `?isb=all` with the loader from `isb-open`. The first ride keeps its own plan.
+The second plan covers Faisal Avenue from Zero Point to the flyover and Jinnah Avenue to D-Chowk.
+It uses the existing Margalla Hills, terrain and city lighting. The towers keep their floor bands out to 710 m on PC.
+The mall and three named towers stand on the four sites in `make.reserves()`.
+The [Red Line](RED.md) supplies five stations, glass screens, barriers and moving buses. PIMS is west of the turn.
+
+Run these checks from the project root. Use the Python environment for the Islamabad map.
+
+1. Run `../.pindi-play/tools/pq cpu python3 -B tools/map/isb/blue.py` after the first scenery plan.
+2. Run `../.pindi-play/tools/pq cpu node tools/isb_scenery.mjs` to check both plans and all three model distances.
+3. Run `../.pindi-play/tools/pq cpu node tools/map/isb/red-check.mjs` for the platforms and bus clearance.
+
+The extra file `map/isb/blue.json` uses the same 64 m blocks. Sector 4 extends the shop signs around the end walls.
+The plan fits 582 buildings and skips 204 plots too small for a model. It adds 1,810 trees and 2,588 bushes.
+The planner keeps an 8.2 m strip clear on each side of the busway centre.
+It checks the paving, paths, roofs, lamp arms and adjacent planting before accepting a site.
+It leaves 11 m between junctions and parked vehicles. It places 699 cars and 341 bikes along the side streets.
+The mapped plots give the sites. The floor estimates come from [ISB.md](ISB.md).
+The pictures above and the Red Line references show the glass fronts, signs, red station roofs and trees.
+They do not cover every camera position. The extra tree row, sign text, people, parked vehicles and lighting are estimates.
+
+The picture check sampled both directions every 300 m, with 43 views by day and 43 at night.
+The first pictures use the complete map on 6291afc with a local test switch for `all`.
+The comparison uses the full loader on c6062f9. Traffic can change between pictures.
+See `shots/lead/isb/blue.jpg` for 15 comparisons. The road team has the six places where terrain covers the busway.
+Keep the second part closed until the ground check passes.
+
+The 40 final medium PC views at 1120 by 630 used at most 653,484 triangles and 97 draws.
+The clearance check found no intersections between the 6,541 planned sites, including the four named buildings.
+The checks covered all three model distances on PC and phone settings. They did not measure phone frame times.
