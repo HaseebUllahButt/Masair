@@ -268,3 +268,8 @@ A smaller picture: 0.84 of the size saves 17%, 0.77 saves 24 to 30%, half saves 
   Tried and dropped: city pieces, sorting, lamps and ground tiles wait for a picture with room, as the mirrors do. 124 late pictures became 154.
 - **How to compare two ways fairly:** of two rides one after the other the second one is faster, whichever build it is (late pictures 51 and 41, 91 and 14, 78 and 10).
   So one pair proves nothing. Let one test build change between the old and the new way every 1.5 s in the same ride, and sort the pictures by way.
+- **26 December, a fall:** since all ground tiles are solid, each ball of the bike and the rider was tested against far more triangles, 480 times a second. On a slow page
+  that took 6 to 19 ms of each picture, and a late picture made the next step longer still: the game went to 30 pictures for some 8 s. Now `touchAll` in rider_body.js
+  leaves out each triangle whose box the ball cannot reach, and each part asks only the solid things near it. 2.5 to 3.5 ms. A step is 0.04 s at most, so a late picture
+  slows the fall down and not the next picture. Late pictures in four falls (Laptop, page 2.5 times slower) 30, 18, 0, 30 before; 6, 0, 0, 0 after.
+  The falls end the same in every number: `tools/crash_fuzz.mjs --print` in both versions, then compare the lines that begin with "fall".
