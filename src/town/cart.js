@@ -38,20 +38,25 @@ export function cartPace(T, c) {
 // traffic or people already getting past. Use the regular kerb stop so the
 // driver checks the space beside the cart before moving into it.
 export function pullIn(T, c, bodies, count) {
+  if (c.run < 1e8) return; // it has just let a row by: first it drives on for some metres
   if (c.rest || c.pass || c.hit > 0 || c.zones.some(o => o.b > c.u - c.hl - 4 && o.a < c.u + c.hl + 15)) return;
   let waiting = 0, nearest = Infinity, width = 0, last = null, far = 0;
   for (let i = 0; i < count; i++) {
     const b = bodies[i];
-    if (!b.c || b.v > Math.max(3, c.v + 1.5) || c.ch * b.ch + c.sh * b.sh < .85) continue;
+    const me = b.soft === 1; // the player waits behind it too, and counts as two
+    if (!b.c && !me || b.c?.pass || b.v > Math.max(3, c.v + 1.5) || c.ch * b.ch + c.sh * b.sh < .85) continue;
     const dx = c.x - b.x, dz = c.z - b.z, behind = dx * c.ch + dz * c.sh;
-    if (behind < c.hl || behind > 32 || Math.abs(dx * c.sh - dz * c.ch) > c.hw + b.hw + .35) continue;
+    if (behind < c.hl || behind > 32 || Math.abs(dx * c.sh - dz * c.ch) > c.hw + b.hw + 1.1 /* who looks past it on the right still waits */) continue;
     if (behind < nearest) { nearest = behind; width = 2 * b.hw; }
     if (behind > far) { far = behind; last = b.c; }
-    waiting++;
+    waiting += me ? 2 : 1;
   }
   if (waiting < 3) return;
   const h = T.here(c);
   if (!h || (h.S.oneway ? h.w : h.w / 2) < 2 * c.hw + width + .65) return;
+  // The first follower must be clear of the crossing before he may pass.
+  // A stop close to its exit locks the crossing behind the cart.
+  for (const o of T.stops.get(h.S) ?? []) { const past = (h.s - o.s) * h.d; if (o.N.ends.length > 1 && past > 0 && past < c.hl + 22) return; }
   const side = c.side - h.abs - h.w / 2 + c.hw + .16;
   if (Math.abs(T.kept(c, side) - side) < .08 && !T.full(c, bodies, count, -1)) c.rest = new Rest(side, 18, last);
 }

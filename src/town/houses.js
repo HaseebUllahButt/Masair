@@ -4,8 +4,9 @@ import { CELL as BLOCK } from '../city/sizes.js';
 import { cellOf } from './net.js';
 import { unpack } from './street-plan-file.js';
 const files = new Map(), also = new Set(); let index = null;
-// The pack replaces the loose crowns beside the outbound Faizabad ramp.
-// Keep references only to affected lists if the city plans the ramp first.
+// In I-8 the pack replaces these four long background blocks with houses
+// on the local ground. Keep earlier lists until the pack opens too.
+const haroon = new Set(['f1405.5_-7773','f1418_-7752','f1440_-7719','f1453_-7699']);
 const pending = [];
 // The two generated houses on the bend cover trees in the overhead view.
 const falseHouse = o => o.k === 'h' && (
@@ -14,7 +15,8 @@ const falseHouse = o => o.k === 'h' && (
 // On the other side of the interchange the return ramp runs between
 // an open loop and a wood. Remove the whole generated row, including its
 // walls and the detailed plots that draw their own roofs and water tanks.
-const ramp = o => {
+const replaced = o => {
+  if (o.k === 'f') return haroon.has(o.own);
   if (o.k === 'c' && o.x > 1850 && o.x < 1935 && o.z > -7360 && o.z < -6990) return true;
   if (o.x < 1900 || o.x > 2130 || o.z < -7470 || o.z > -7350) return false;
   const centre = -7394 + .14*(o.x-1980) + .3*Math.min(0,o.x-1950);
@@ -33,12 +35,13 @@ function movePole(o) {
   else Object.assign(o, a ? { x:1889.9, y:14.21, z:-6979.91 } : { x:1894.8, y:14.18, z:-7005.7 });
 }
 function woods(list) {
-  if (!list?.some(ramp)) return;
+  if (!list?.some(replaced)) return;
   if (!also.size) pending.push(new WeakRef(list));
-  else for (let i = list.length - 1; i >= 0; i--) if (ramp(list[i])) list.splice(i, 1);
+  else for (let i = list.length - 1; i >= 0; i--) if (replaced(list[i])) list.splice(i, 1);
 }
 export function dropToo(names) {
   for (const n of names) also.add(n);
+  if (names.length) for (const id of haroon) also.add(id);
   for (const ref of ends.splice(0)) movePole(ref.deref());
   for (const ref of pending.splice(0)) woods(ref.deref());
 }

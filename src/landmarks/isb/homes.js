@@ -138,15 +138,28 @@ export function home(F, { w, d, n, random, kind, solid, sides, out }, lod) {
     }
   }
   F.box(-W * .4, W * .4, h + .38, h + 2, -.8 * d, -.51 * d, wall, 'u');
-  if (lod) return;
-  F.fine(() => tank(F.sub(0, h + 2, -.65 * d), random, false));
-  for (let j = 0; j < n; j++) {
-    const y = j * step;
-    for (const s of [-1, 1]) {
-      const X = s * (W - .12);
-      if (!(s > 0 ? sides.r : sides.l))
-        F.sub(X, y, -(d + front) / 2, -s * Math.PI / 2).wall(-.9, .9, .86, 2.4, .12, tinted(0x426574));
-      F.sub(0, y, -d, Math.PI).wall(s * W * .51 - .89, s * W * .51 + .89, .8, 2.33, 0, rooms(j, s + 2, variant));
+  if (!lod) F.fine(() => tank(F.sub(0, h + 2, -.65 * d), random, false));
+  // The narrow walls face the through roads on many I-8 plots. Keep
+  // windows on all exposed walls even from the opposite carriageway.
+  const depth = d - front;
+  for (const side of [-1, 1]) {
+    const end = F.sub(side * W, 0, -(d + front) / 2, -side * Math.PI / 2);
+    const back = F.sub(0, 0, -d, Math.PI);
+    const blank = side > 0 ? sides.r : sides.l;
+    const count = Math.min(lod ? 2 : 4, Math.max(1, Math.floor(depth / 3.4)));
+    const bay = depth / count;
+    for (let j = 0; j < n; j++) {
+      const y = j * step;
+      back.wall(side * W * .51 - .89, side * W * .51 + .89, y + .8, y + 2.33, -.01, rooms(j, side + 2, variant));
+      if (blank) continue;
+      for (let i = 0; i < count; i++) {
+        const x = (i + .5 - count / 2) * bay, r = Math.min(1.25, bay * .34);
+        end.wall(x - r, x + r, y + .81, y + 2.43, -.022, rooms(j, i + 2 + side, variant));
+        if (lod) continue;
+        end.wall(x - .045, x + .045, y + .81, y + 2.43, -.006, steel);
+        end.wall(x - r - .11, x + r + .11, y + 2.43, y + 2.61, -.014, ivory);
+      }
+      if (!lod) end.wall(-depth / 2 + .06, depth / 2 - .05, y + step - .16, y + step, -.015, accent);
     }
   }
 }

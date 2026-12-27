@@ -119,17 +119,23 @@ function kachnar(M, x, y, z, radius, R, lod) {
   const r = radius*.89, bark = 0x73614e, fork = [x,y+r*.54,z];
   trunk(M, [[x,y-.2,z],fork], [.16,.095], bark, lod ? 4 : 6);
   const turn = R()*6.28, pads = [], flowers = R.is(.45);
-  for (let i = 0; i < 4; i++) {
-    const t = turn+i*2.4, d = i === 3 ? .08 : .4;
-    const centre = [x+Math.cos(t)*d*r, y+r*(1.03+.118*i), z+Math.sin(t)*d*r];
+  // A broad fork with daylight between the lower branches. The small
+  // shaded centres stay well inside the sprays, even at middle distance.
+  for (let i = 0; i < 6; i++) {
+    const t = turn+i*2.4, d = i === 5 ? .08 : R.in(.32,.42);
+    const centre = [x+Math.cos(t)*d*r, y+r*(1.02+.083*i), z+Math.sin(t)*d*r];
     trunk(M, [fork,centre], [.084,.04], bark, 3);
-    pads.push([...centre,r*.39,r*.42,r*.39]);
+    pads.push([...centre,r*.275,r*.31,r*.275]);
   }
-  crown(M,R,pads,{col:[0x374c2b,0x86944b],count:54,size:.12*r,core:.85},!lod && !handheld.on);
+  const near = !lod && !handheld.on;
+  crown(M,R,pads,{
+    col:[0x57703a,0xb9c862], count: near ? 172 : lod === 2 ? 150 : 350,
+    size:r*(near ? .254 : .149), core:.48, wide:1.34, droop:.38, flat:.84,
+  },near);
   if (flowers && !lod && !handheld.on) M.fine(() => {
     for (const [u,h,v] of pads) for (let i=0; i<13; i++) {
-      const a = R()*6.28, t = R.in(.25,1.45), d = Math.sin(t)*.38*r;
-      const p = [u+Math.cos(a)*d,h+Math.cos(t)*.41*r,v+Math.sin(a)*d];
+      const a = R()*6.28, t = R.in(.25,1.45), d = Math.sin(t)*.32*r;
+      const p = [u+Math.cos(a)*d,h+Math.cos(t)*.34*r,v+Math.sin(a)*d];
       crown(M,R,[[...p,.09,.07,.09]],{col:[0x934764,0xe5adba],count:4,size:.058,core:0},false);
     }
   });

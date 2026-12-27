@@ -66,7 +66,7 @@ for x,z in power:
     margins.append(pole.distance(roads.geometries[roads.nearest(pole)])-.19)
     reserved.append(pole.buffer(2.32))
 for row in load(root/'scenery.json'):
-    i,j,_,trees,posts,paths = row
+    i,j,_,trees,posts,paths = row[:6]
     if 27 <= i <= 35 and -118 <= j <= -108:
         reserved.extend(Point(cm(t)).buffer(t[2]/100+.05) for t in trees)
         for t in posts:

@@ -13,8 +13,8 @@ import monument from '../landmarks/isb/pakistanMonument.js';
 const concrete = mat(L.CONCRETE, 0x978b7a);
 
 export function blocks(rows, ramp) {
-  const list = rows.map(([i, j, houses, trees, posts = [], paths = []]) => ({
-    x: i * 64 + 32, z: j * 64 + 32, houses, trees, posts, paths, pad: houses.length ? 54 : 35,
+  const list = rows.map(([i, j, houses, trees, posts = [], paths = [], beds = []]) => ({
+    x: i * 64 + 32, z: j * 64 + 32, houses, trees, posts, paths, beds, pad: houses.length ? 54 : 35,
   }));
   if (ramp) addRamp(list, ramp);
   for (const place of [bridge, monument]) {

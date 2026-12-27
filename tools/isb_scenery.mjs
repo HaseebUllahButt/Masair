@@ -72,16 +72,19 @@ const testPlan = async () => {
   back.push({ k:'h', x:1863.66, z:-7369.53 },{ k:'h', x:1883.9, z:-7391.46 });
   const a = { t:'pole', x:1892.22, z:-6979.91 }, b = { t:'pole', x:1897.03, z:-7007.28 };
   for (const k of ['h','p','w']) back.push({ k,x:2010,z:-7382 });
+  for (const [x,z] of [[1405.5,-7773],[1418,-7752],[1440,-7719],[1453,-7699],[1483.5,-7680]])
+    back.push({ k:'f', x,z, own:`f${x}_${z}` });
   const cell = { plots:[], back, items:[a,b], wires:[{ a, b:{ ...b } }] }, behind = { far:back };
   await addHouses({ cells:new Map([['29_-110',cell]]), behind }, { x:1868,z:-7210,r:1 },
     async () => ({ cells:[], drop:[], far:[] }));
   return [cell.back, behind.far, cell.items, cell.wires];
 };
 const before = await testPlan();
-assert.deepEqual(before.map(a => a.length), [6,6,2,1]);
+assert.deepEqual(before.map(a => a.length), [11,11,2,1]);
 assert.equal(before[2][0].x,1892.22);
 dropToo(json('isb/index').replaceBacks);
-assert.deepEqual(before.map(a => a.length), [2,2,2,1]);
+assert.deepEqual(before.map(a => a.length), [3,3,2,1]);
+assert.equal(before[1].at(-1).own, 'f1483.5_-7680');
 assert.deepEqual(before[2].map(p=>p.x),[1889.9,1894.8]);
 assert.deepEqual(before[3][0].b,before[2][1]);
 assert.deepEqual(await testPlan(), before);
@@ -110,10 +113,21 @@ for (const g of shapes[SPECIES.indexOf('pine')]) {
   assert(top <= 10 && r <= 2.65 && trunk <= .38);
   console.log('Chir pine',g.idx.length/3,'triangles, height',top.toFixed(2),'radius',r.toFixed(2));
 }
+// Measure leaves as well as roots. The saved circle includes the outer
+// sprays, so testing only the centre would miss a bush above a kerb.
+const { bed } = await import('../src/town/isb-verge.js');
+const beds = list.flatMap(b => b.beds ?? []);
+assert(beds.length);
+console.log(beds.length, 'verge bushes');
 const bank = json('isb/ramp');
 for (const phone of [false,true]) {
   handheld.on = phone;
   const m = new Mesh();
+  for (const row of beds) for (const lod of [0,1,2]) {
+    const [u,v,r] = row, start = m.n;
+    bed(m,row,height,lod);
+    assert(radius(m.pos.subarray(3*start,3*m.n),u/100,v/100) <= r/100, 'Bush exceeds reserve ' + row);
+  }
   for (const row of bank) for (const lod of [0,1,2]) {
     const [u,v,h,k,r] = row, x = u/100, z = v/100, start = m.n;
     const limit = k < 3 || k === 10 ? r/100+.2 : [,,,2.05,.7,1.14,.63,.63,.39,.21][k];

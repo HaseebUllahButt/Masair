@@ -423,9 +423,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         // The flat footpath ends at the bank. Use the land texture on
         // the slope so that the line where the two meshes meet disappears.
         const bank = isb && a[1] < -7535;
+        const ramp = isb && !bank && a[0] > 1800 && a[0] < 2210;
         const tight = !isb && town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5;
         const v = (p,y,s,outer) => {
           const n = [ox*.2,.98,oz*.2];
+          if (ramp) return hard.v(p[0],y,p[1],n,p[0],p[1],
+            outer ? [.42,.50,.26] : [.51,.49,.34],s,LAY.dirt,LAY.grass,outer ? .84 : .38);
           if (bank) return hard.v(p[0],y,p[1],n,p[0],p[1],
             outer ? [.62,.78,.45] : [.74,.74,.58],s,LAY.dirt,LAY.grass,outer ? .92 : .50);
           return hard.v(p[0],y,p[1],n,p[0],p[1],tight ? WORN : DUST,s,
