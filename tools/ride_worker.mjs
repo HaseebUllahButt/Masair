@@ -166,11 +166,13 @@ async function simulate(args) {
   // For crossing checks keep all stops over ten seconds, once each.
   const pause = (now, moving) => {
     if (moving) {
-      if (stopped && now - stopped.start > 10000)
-        log.push('WAIT ' + stopped.place + ' ' + ((now-stopped.start)/1000).toFixed(2));
+      if (stopped && now - stopped.start > 10000) {
+        const kind = L.stops.length > stopped.stops ? 'stop' : (L.queues?.length ?? 0) > stopped.queues ? 'queue' : 'mouth';
+        log.push('WAIT ' + kind + ' ' + stopped.place + ' ' + ((now-stopped.start)/1000).toFixed(2) + 's ' + (stopped.why ?? ''));
+      }
       stopped = null;
     } else if (!stopped) {
-      stopped = {start:now, place:(ride.frame.street?.name || 'Murree Road')+' '+ride.at.toFixed(0)};
+      stopped = {start:now, stops:L.stops.length, queues:L.queues?.length ?? 0, place:(ride.frame.street?.name || 'Murree Road')+' '+ride.at.toFixed(0)};
     }
   };
   // The keyboard is read once per picture. Physics always advances by whole 1/120 s steps.
