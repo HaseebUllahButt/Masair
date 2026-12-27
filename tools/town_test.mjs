@@ -63,6 +63,10 @@ if (parts.includes('mouths')) { let n = 0; const off = [], slow = []; const [par
   }));
   for (const row of rows) { n += row.n; off.push(...row.off); slow.push(...row.slow); }
   say(off.length <= n * .04, `${n - off.length} of ${n} rides into ${town.joins.length} mouths${off.slice(0, +(arg.show ?? 8)).map(x => '\n       ' + x).join('')}`); say(slow.length < n * .03, `${slow.length} of them stood still at a corner${slow.slice(0, +(arg.show ?? 8)).map(x => '\n       ' + x).join('')}`); }
+// Islamabad: a rider near each edge of a wide road goes straight on over its end with still hands. No kerb may stand in his way
+if (arg.isb && parts.includes('edges')) { let n = 0; const hit = []; for (const S of mine(town.streets, S => S.b)) { const L = S.path.length, w = S.path.at(L, {}).w; if (L < 60 || w < 7.5) continue;
+  for (const sd of [-1, 1]) { const r = onStreet(S, L - 30, 1, 12, sd * (S.path.at(L - 30, {}).w / 2 - 1.4)); for (let t = 0; t < 5; t += TICK) step(r, { steer: 0, throttle: r.v < 12 ? .4 : 0, brake: 0 }, () => {}); n++; if (r.crash.count.touch || r.crash.fell) hit.push(`${S.name || 'lane'} ${S.id} way ${S.edges[0][15]} ends at ${S.b.x.toFixed(0)}, ${S.b.z.toFixed(0)}, ${w.toFixed(1)} m wide, ${sd < 0 ? 'left' : 'right'} edge: ${r.crash.fell ? 'fell' : r.crash.last?.kind + ' ' + r.crash.last?.type}, then ${where(r)}`); } }
+  log(`${n} rides along the edges, ${hit.length} touch`); for (const h of hit) log('    ' + h); }
 if (parts.includes('joins')) {
   const list = arg.node ? arg.node.split(',').map(i => town.nodes.find(n => n.id === +i)) /* --node=434,507 --trace */ : arg.all ? mine(town.nodes.filter(n => n.ends.length), n => n) : town.nodes.filter(n => n.ends.some(e => e.S === C)); let n = 0, good = 0; const why = new Map();
   const rows = await split(import.meta.url, 'joins', list, N => measure('join-' + N.id, null, () => {

@@ -32,7 +32,15 @@ export class Streets {
     else if (t && st.v < 13) { const way = t.d - st.v * (.05 - this.look); if (way < t.from) this.on_ = 1; else if (way < t.from + (t.room < 2.4 && t.turn > .5 ? 3 + st.v * 1.2 : 1.5 + st.v * .7) && t.room < (t.turn > .5 ? 4.4 : 3.2)) k = .15; // beside the kerb the key can only mean that street
       if (!this.on_ && !r.frame.street && t.turn > .25 && way < t.from + 4 + st.v * 3.2) { const left = t.room - Math.max(0, st.latVel * sd * r.dir) * .5; if (left < 1.5 || st.heading * sd > .22 && t.room < 3.4) k = 0; else if (left < 2.1) k = .15; } // an early key: the bike moves over gently and keeps clear of the kerb, so that it has room to turn in. Not in the streets: there a key held across the road means turning round
       const pace = clamp(Math.sqrt(FEEL.push * .62 * t.R), 4.6, 9); if (t.turn > .5 && (t.w < 5.8 || t.turn > 1.8) && st.v > pace && way < t.from + (st.v * st.v - pace * pace) / 9 + 1.5) { slow = clamp((st.v - pace) * .5, .25, .8); if (way > t.from) k = .15; } } // the hand waits for a narrow mouth, and the bike is slow enough there
+    if (sd && r.frame.street?.pack && this.early(sd)) k = 0;
     if (this.calm > 0) { this.calm -= dt; k = .15; } this.leave = follow(this.leave, this.on_, this.on_ ? 9 : 5, dt); if (this.leave < .01) this.leave = 0; return k < 1 || slow ? { ...input, steer: h * k, brake: Math.max(input.brake, slow), throttle: slow ? 0 : input.throttle } : input;
+  }
+  /** A wide road ends in a fork (Islamabad), and the way on the side of the key begins nearer to the middle than the bike: a turn now
+   *  leads into the kerb where the road gets narrow. The key waits until that asphalt is beside the bike */
+  early(sd) {
+    const r = this.ride, S = r.frame.street, L = S.path.length, { x, y, z } = r.pos, at = r.at, a = S.path.at(clamp(at, 0, L), (this.f ??= {})).a, back = Math.cos(r.heading - a) < 0; if (back ? at > 9 : at < L - 9) return false; const way = a + (back ? Math.PI : 0);
+    for (const { S: B, s } of (back ? S.a : S.b).ends) { if (B === S || s > 1 && B.oneway) continue; const p = B.path.at(clamp(s < 1 ? 9 : s - 9, 0, B.path.length), this.f), b = p.a + (s < 1 ? 0 : Math.PI), t = wrap(b - way) * sd; if (t < .12 || t > .6) continue; const out = ((x - p.x) * -Math.sin(b) + (z - p.z) * Math.cos(b)) * sd; /* how far he is on the outer side of its middle line */ if (out > p.w / 2 - .6 && Math.abs(p.y - y) < HIGH && wrap(r.heading - way) * sd > -.1) return true; }
+    return false;
   }
   /** onto a slip road whose asphalt is under the wheels already: the other road has the bike from this step on, nothing moves */
   glide(S, room = .15) {
