@@ -12,7 +12,7 @@ import { Trees } from './trees.js';
 import { Parked } from './parked.js';
 import { Bikes } from './bikes.js';
 import { CELL } from './sizes.js';
-import { FAR_SMALL } from './mesh.js';
+import { FAR_SMALL, FAR_FINE } from './mesh.js';
 import { createLandmarks } from './landmarks.js';
 import { createSpots } from './spots.js';
 import { Steam } from './steam.js';
@@ -64,7 +64,7 @@ export async function createCity(ctx) {
   const unseen = new Unseen(ctx.scene, group);
   function sort(p) {
     bikes.dirty = true; spots?.sort(p); lookAt(p); const lane = !!hides?.lane; api.life?.tight?.(lane); api.life?.hide?.(api.hide && hides?.flat || null); unseen.mark(api.hide ? hides : null);
-    for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR * (lane ? .56 : 1) + (c.show === 0 ? 8 : 0); const out = !!hides && api.hide && d > 0 && hides(c.x, c.z), s = near && c.lod[0] && !(out && c.lod[1]) ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; c.hid = out && d > KEEP; /* close by, a block that nobody sees stays in its simple form and only throws its shadow */ for (const l of [0, 1]) if (c.lod[l]) { const m = c.lod[l]; m.visible = s === l && !c.hid; if (m.unseen !== out) { m.unseen = out; for (const e of m.children) e.unseen = out; } } if (s === 0) { c.lod[0].userData.detail?.(d < FINE * (lane ? .62 : 1)); for (const e of c.lod[0].children) e.visible = d < WALLS; } else if (s === 1 && !level) c.lod[1].userData.detail?.(d < FAR_SMALL);
+    for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR * (lane ? .56 : 1) + (c.show === 0 ? 8 : 0); const out = !!hides && api.hide && d > 0 && hides(c.x, c.z), s = near && c.lod[0] && !(out && c.lod[1]) ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; c.hid = out && d > KEEP; /* close by, a block that nobody sees stays in its simple form and only throws its shadow */ for (const l of [0, 1]) if (c.lod[l]) { const m = c.lod[l]; m.visible = s === l && !c.hid; if (m.unseen !== out) { m.unseen = out; for (const e of m.children) e.unseen = out; } } if (s === 0) { c.lod[0].userData.detail?.(d < FINE * (lane ? .62 : 1)); for (const e of c.lod[0].children) e.visible = d < WALLS; } else if (s === 1) c.lod[1].userData.detail?.(d < (level ? FAR_FINE : FAR_SMALL));
       if (c.lod[0] && d > NEAR + 34 && /* also in a lane: wants() asks for all within NEAR + NEXT, and what goes earlier would be asked for again and again */ (c.lod[1] || d > view)) { drop(c.lod[0]); drop(c.walls); c.lod[0] = c.walls = c.bikes = null; } if (c.lod[1] && d > view + 180) { full.x = 1e9; drop(c.lod[1]); c.lod[1] = null; c.trees = null; ctx.pools?.set('city ' + c.id, null); trees.set(c.id, null); life?.set(c.id, null); parked.set(c.id, null); verge(c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }
