@@ -5,16 +5,18 @@ import { PlaceFrame, dice, mat, L } from '../city/placekit.js';
 import { PARKED, SPECIES } from '../city/sizes.js';
 import { drawPlot, extras } from '../landmarks/isb/streets.js';
 import { woodland } from '../landmarks/isb/green.js';
+import { addRamp, drawRamp } from './isb-faizabad.js';
 import { verge } from './isb-verge.js';
 import bridge from '../landmarks/isb/zeroPoint.js';
 import monument from '../landmarks/isb/pakistanMonument.js';
 
 const concrete = mat(L.CONCRETE, 0x978b7a);
 
-export function blocks(rows) {
+export function blocks(rows, ramp) {
   const list = rows.map(([i, j, houses, trees, posts = [], paths = []]) => ({
     x: i * 64 + 32, z: j * 64 + 32, houses, trees, posts, paths, pad: houses.length ? 54 : 35,
   }));
+  if (ramp) addRamp(list, ramp);
   for (const place of [bridge, monument]) {
     const { x, z, heading } = place.at, a = heading * Math.PI / 180;
     const rx = -Math.cos(a), rz = -Math.sin(a), half = place.size[1] / 2;
@@ -75,9 +77,10 @@ export function buildBlock(b, lod, sheet, height, fill) {
     }
     garden = trees.length;
     verge(mesh, b, lod, height, fill, boards);
-    for (const [u, v, r, k] of b.trees) {
-      const F = new PlaceFrame(mesh, u / 100, height(u / 100, v / 100), v / 100, 1, 0);
-      woodland(F, r / 100, k, lod, height, fill ? trees : null);
+    if (b.ramp) drawRamp(mesh, b.ramp, lod, boards);
+    for (const [u, v, r, k, h] of b.trees) {
+      const F = new PlaceFrame(mesh, u / 100, h == null ? height(u / 100, v / 100) : h / 1000, v / 100, 1, 0);
+      woodland(F, r / 100, k, lod, h == null ? height : null, fill ? trees : null);
     }
   }
   const result = { g: mesh.done(x, 0, z), at: [x, 0, z], lod, boards, signs: [...mesh.ids] };

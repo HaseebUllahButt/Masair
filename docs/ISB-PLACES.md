@@ -223,3 +223,34 @@ All three forms of 1,164 blocks passed on PC and phone settings. These are geome
 The sampled ride used at most 702,278 triangles. Shared city trees used up to 131,516 triangles in the main view.
 On the I-8 slip, 120 moving frames averaged 60 frames per second. The slowest took 24.1 ms.
 This sample covers about 65 m on a laptop. It does not measure the full road or a phone.
+
+### Outbound Faizabad ramp
+
+The Islamabad pack replaces the large clumps beside way 5191348. The base map keeps the old crowns.
+The reference for the gaps and mixed tree cover is the 6 September 2025 overhead view in
+`../.pindi-data/ref/sides/r8_faiz.jpg`. The Expressway view in
+`../.pindi-data/ref/city/wm_Faizabad_interchange_from_Islamabad_expressway.jpg`
+shows olive grass and bare, dusty ground. Its date is unknown.
+The tree species, individual roots, litter, chevrons and wording and positions of the direction signs are estimates.
+
+Regenerate after changes to the bank, roads or plots. Run these from the project root with Shapely 2.
+
+```sh
+mkdir -p shots
+../.pindi-play/tools/pq cpu node tools/map/town/city.mjs --expanded > shots/city.json
+../.pindi-play/tools/pq cpu node tools/map/isb/ramp.mjs
+../.pindi-play/tools/pq cpu python3 tools/map/isb/ramp.py
+../.pindi-play/tools/pq cpu node tools/isb_scenery.mjs
+```
+
+The generator reads the same ground triangles as the ride. It checks each footprint against both road meshes,
+the mapped roads and walks, existing plots, crowns, posts and the other new objects.
+Each row in `public/map/isb/ramp.json` has x and z in cm, elevation in mm and a type number.
+Types 0 to 2 add the crown radius in cm. Types 3 and 4 add heading in radians and the sign number.
+Types 5 to 9 add the slope in mm per metre for x and z.
+
+The geometry check covered 1,500 ramp objects and all three forms of 1,164 blocks on PC and phone settings.
+Both city overlap checks passed. With the map off, the old crowns stay in the plan.
+Opening the pack before or after planning gave the same result in the test.
+The six pairs in `shots/lead/isb/ramp.jpg` show 46, 128, 224, 326, 402 and 480 m along the ramp.
+One medium PC page showed the six views in evening sun and at night. The largest sample used 642,224 triangles.

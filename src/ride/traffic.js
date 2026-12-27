@@ -1,3 +1,4 @@
+import { pose, rock, struck } from './vehicle_pose.js';
 // The traffic of the ride. drivers.js decides who drives where, fleet.js draws them; this file joins the two
 // with the rider: where every vehicle is between two steps, its lamps and shadow, close passes (flow.js) and
 // touches and falls (crash.js). Drivers think 40 times a second, the bike moves 120 times.
@@ -73,7 +74,7 @@ export async function createTraffic(ctx, { ride, route }) {
   }
   let started = false, acc = 0, lastD = H, seed = 5, at = { x: 1e9, z: 0 }; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   /** what a new vehicle needs beside its driver */
-  function dress(c) { c.spin = rnd() * 6; c.m = new THREE.Matrix4(); c.grow = c.age > 5 ? 1 : 0; fleet.take(c, rnd); if (c.fleet?.shape) c.solid = new Solid(c.fleet.shape, null, c); pose(c, 1); }
+  function dress(c) { c.spin = rnd() * 6; c.m = new THREE.Matrix4(); c.grow = c.age > 5 ? 1 : 0; fleet.take(c, rnd); if (c.fleet?.shape) c.solid = new Solid(c.fleet.shape, null, c); pose(c, 1, roads, p); }
   D.gone = c => { fleet.drop(c); c.solid = null; };
   /** a matrix from three turns (first yaw, then pitch, then roll) and a place; the same as Euler 'YXZ' */
   function turned(e, pitch, yaw, roll, x, y, z) {
@@ -82,13 +83,6 @@ export async function createTraffic(ctx, { ride, route }) {
   }
   /** only the first n entries go to the graphics card */
   const part = (a, n) => { a.clearUpdateRanges(); if (n) { a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } };
-  /** where a vehicle stands and how it leans, f = how far between its last two steps. The sines stay with it, for its shade and its lamps: ch, sh of its direction, cp, sp of the slope */
-  function pose(c, f) {
-    const s = c.ps + (c.s - c.ps) * f, l = c.plat + (c.lat - c.plat) * f, o = roads[c.road].at(s, p), t = l / (o.w / 2), h = o.a + c.yaw + (c.flip ? Math.PI : 0), x = c.x = o.x + o.rx * l, z = c.z = o.z + o.rz * l, y = c.y = o.y + 0.05 * (1 - Math.min(1, t * t)); c.h = h;
-    const g = c.flip ? -o.grade : o.grade, cp = c.cp = 1 / Math.sqrt(1 + g * g), sp = c.sp = -g * cp, ch = c.ch = Math.cos(h), sh = c.sh = Math.sin(h), roll = (c.bike ? clamp(c.latV * 0.12 + o.k * c.v * c.v / 9.8, -0.4, 0.4) : 0) + c.rz; let a = cp, b = sp; if (c.rx !== 0) { const u = Math.cos(c.rx), v = Math.sin(c.rx); a = cp * u - sp * v; b = sp * u + cp * v; }
-    const u = roll ? Math.cos(roll) : 1, v = roll ? Math.sin(roll) : 0, e = c.m.elements; // as turned(), with the yaw 90 degrees minus h
-    e[0] = sh * u + ch * v * b; e[1] = a * v; e[2] = sh * v * b - ch * u; e[3] = 0; e[4] = ch * u * b - sh * v; e[5] = a * u; e[6] = ch * v + sh * u * b; e[7] = 0; e[8] = a * ch; e[9] = -b; e[10] = a * sh; e[11] = 0; e[12] = x; e[13] = y; e[14] = z; e[15] = 1;
-  }
   /** the shade under vehicle c goes to place n of the list a */
   function under(c, a, n) {
     const o = n * 16, w = c.size[0] * 1.22, l = c.size[2] * 1.12, { ch, sh, cp, sp } = c;
@@ -96,7 +90,6 @@ export async function createTraffic(ctx, { ride, route }) {
   }
   /** one lamp: its place, how wide it shines, its colour */
   function lampAt(n, w, x, y, z, r, g, b) { const a = glow.instanceMatrix.array, o = n * 16, k = glow.instanceColor.array, q = n * 3; a[o] = w; a[o + 1] = a[o + 2] = a[o + 3] = a[o + 4] = 0; a[o + 5] = 1; a[o + 6] = a[o + 7] = a[o + 8] = a[o + 9] = 0; a[o + 10] = 1; a[o + 11] = 0; a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1; k[q] = r; k[q + 1] = g; k[q + 2] = b; }
-  function rock(c, dt) { if (!(c.rx || c.rxV || c.rz || c.rzV)) return; c.rxV += (-c.rx * 95 - c.rxV * 4.2) * dt; c.rzV += (-c.rz * 80 - c.rzV * 3.8) * dt; c.rx = clamp(c.rx + c.rxV * dt, -0.12, 0.12); c.rz = clamp(c.rz + c.rzV * dt, -0.12, 0.12); if (Math.abs(c.rx) + Math.abs(c.rz) + Math.abs(c.rxV) * 0.1 + Math.abs(c.rzV) * 0.1 < 2e-4) c.rx = c.rz = c.rxV = c.rzV = 0; }
   function think() {
     const night = ctx.time?.id === 'night'; if (night !== D.night) D.use(D.ids, night); // other vehicles at night
     const far = Math.hypot(ride.pos.x - at.x, ride.pos.z - at.z) > 30; at.x = ride.pos.x; at.z = ride.pos.z; D.locate(at.x, at.z, ride.pace, ride.heading, far, ride.pos.y); D.blocks.length = 0;
@@ -114,17 +107,16 @@ export async function createTraffic(ctx, { ride, route }) {
     /** pictures and tests: put a chosen vehicle d metres ahead */
     put(id, d, lane = 0) { if (!D.staged) { T.reset(); D.staged = true; } started = true; D.locate(ride.pos.x, ride.pos.z, ride.v, ride.heading, true, ride.pos.y); at.x = ride.pos.x; at.z = ride.pos.z; const k = D.kinds.find(k => k.id === id), r = D.main, s = D.me[r].s + d; if (!k) return null; const c = D.add(r, s, k, Drivers.lane(roads[r].at(s, {}), lane), k.v * 0.85); if (c) { c.off = 0; dress(c); } return c; },
     reset() { crash.cancel(); crash.lift = ride.lift = 0; flow.bump(); D.reset(); local?.reset(); started = false; acc = 0; at.x = 1e9; },
-    /** a hit car: pushed a little, rocks on its springs; after a fall it brakes and puts on its hazard lights */
-    struck(c, n, power, stop) { const fx = Math.cos(c.h), fz = Math.sin(c.h), f = -(n.x * fx + n.z * fz), l = -(n.x * -fz + n.z * fx), k = Math.min(1, 1100 / (300 * c.size[2] * c.size[1])); c.rxV += -f * 1.1 * power * k; c.rzV += l * 1.5 * power * k; c.v = Math.max(0, c.v + f * power * 1.6 * k); c.latV += l * power * 0.7 * k; c.hit = 0.8; c.passed = true; if (stop) { c.halt = true; c.hazard = 14; } },
+    struck,
     /** after a fall: a free lane for the rider */
     clear(r) { D.locate(r.pos.x, r.pos.z, 0, r.heading, true, r.pos.y); at.x = r.pos.x; at.z = r.pos.z; for (const c of cars.slice()) { c.halt = false; if (c.hazard > 0) c.hazard = 5; const m = D.me[c.road], d = c.s - m.s; if (m.on && d > -40 - c.size[2] && d < 45 + c.size[2] / 2 && Math.abs(c.lat - m.lat) < c.size[0] / 2 + 2.1) D.remove(c); } local?.clear(r.pos.x, r.pos.z); },
-    warp(sec) { for (let i = 0; i < sec * 40; i++) think(); started = true; if (local) for (const c of local.cars) c.age = 9; for (const c of cars) { c.grow = 1; c.ps = c.s; c.plat = c.lat; pose(c, 1); } },
+    warp(sec) { for (let i = 0; i < sec * 40; i++) think(); started = true; if (local) for (const c of local.cars) c.age = 9; for (const c of cars) { c.grow = 1; c.ps = c.s; c.plat = c.lat; pose(c, 1, roads, p); } },
     step(dt, _ride, frozen) {
       if (!started) { started = true; think(); for (const c of cars) c.grow = 1; if (local) for (const c of local.cars) c.age = 9; } acc += dt; lastD = dt; while (acc >= H - 1e-6) { acc -= H; think(); }
       const f = acc / H, still = frozen || crash.falling; flow.tick(dt);
       for (const c of cars) {
         rock(c, dt); c.spin += (c.flip ? -c.v : c.v) * dt / 0.29; c.grow = Math.min(1, c.grow + dt / 1.2); const dx = c.x - ride.pos.x, dz = c.z - ride.pos.z; c.d2 = dx * dx + dz * dz; if (c.d2 > 3600) continue;
-        pose(c, f); c.vx = c.ch * c.v; c.vz = c.sh * c.v; if (c.solid) { c.solid.set(c.m); c.solid.vx = c.vx; c.solid.vz = c.vz; }
+        pose(c, f, roads, p); c.vx = c.ch * c.v; c.vz = c.sh * c.v; if (c.solid) { c.solid.set(c.m); c.solid.vx = c.vx; c.solid.vz = c.vz; }
         const m = D.me[c.road]; if (still || !m.on) continue; const ds = m.s - (c.ps + (c.s - c.ps) * f);
         if (!c.passed && m.face > 0 && ds > 0 && ds < 4 && ride.v > c.v + 2.2) { c.passed = true; const g = c.lat - m.lat, air = Math.abs(g) - c.size[0] / 2 - 0.36; if (air < 0.95 && ride.v > 8 && !(ride.touching > 0)) { const k = clamp(1 - air / 0.95, 0, 1); flow.pass(k, Math.sign(g)); T.onPass?.(k, c); } } else if (ds < -14) c.passed = false;
       }
@@ -137,7 +129,7 @@ export async function createTraffic(ctx, { ride, route }) {
       if (late.length) more(); if (!started) T.step(0, ride, true); const a = moving ? window.__game?.rig.alpha ?? 1 : 1, f = (acc - lastD * (1 - a)) / H, lamps = ctx.time?.lamps ?? 0, eye = ctx.camera?.position ?? ride.pos; let n = 0, g = 0, w = 0;
       const lay = (x, y, z, pitch, yaw, wd, l) => { if (n < N) { const e = m4.elements; turned(e, pitch, yaw, 0, x, y + 0.02, z); e[0] *= wd; e[1] *= wd; e[2] *= wd; e[8] *= l; e[9] *= l; e[10] *= l; blobs.setMatrixAt(n++, m4); } };
       if (crash.falling) crash.shade(lay); else if (s) lay(s.px, s.py, s.pz, s.pitch, -s.yaw - Math.PI / 2, 0.62, 2.0);
-      for (const c of cars) { pose(c, f); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; }
+      for (const c of cars) { pose(c, f, roads, p); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; }
       if (local && local.seen !== ctx.town.net.version) { local.seen = ctx.town.net.version; local.walkers.read(n => ctx.loadMap(n), [...ctx.town.net.cells.keys()]); }
       if (local) { const u = (T.city ??= ctx.scene.getObjectByName('city'))?.userData; if (u) u.walkers = local.walkers.list.length ? local.walkers.shown(acc) : null; if (ride.audio) { let n = 0; for (const w of local.walkers.list) if (Math.abs(w.x - ride.pos.x) < 24 && Math.abs(w.z - ride.pos.z) < 24) n++; ride.audio.crowd = Math.min(1, n / 9); } }
       const seen = gather(); if (local) for (const c of local.cars) if (c.slot != null) { local.pose(c, f, c.m); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; } if (side.shown) for (const c of side.cars) if (c.slot != null) { side.pose(c, f, ctx.terrain, c.m); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; } fleet.choose(seen);

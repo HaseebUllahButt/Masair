@@ -1,0 +1,108 @@
+// The outbound loop sits on a cut bank. The plan stores cm in plan view,
+// millimetres up, and the slope of the triangle below each patch.
+import { L, mat, night, PlaceFrame, dice } from '../city/placekit.js';
+import { handheld } from '../city/mesh.js';
+import { shrub } from '../city/isb.js';
+
+const steel = mat(L.METAL, 0x858986), edge = mat(L.METAL, 0x293033);
+const green = mat(L.METAL, 0x146647), yellow = mat(L.METAL, 0xffc52b, night(.34, 4));
+
+export function addRamp(list, plan) {
+  // Use existing blocks. A separate block containing only grass or shared
+  // trunks would have an empty mesh in at least one form.
+  const nearby = list.filter(b => b.x > 1750 && b.x < 2000 && b.z > -7550 && b.z < -6850);
+  for (const row of plan) {
+    const [u, v, h, kind, r] = row;
+    const gap = b => Math.max(Math.abs(b.x - u/100), Math.abs(b.z - v/100));
+    const b = nearby.reduce((a,b) => gap(a) <= gap(b) ? a : b);
+    b.pad = Math.max(b.pad, gap(b) + 3);
+    if (kind < 3) b.trees.push([u, v, r, kind, h]);
+    else (b.ramp ??= []).push(row);
+  }
+}
+
+// The board faces traffic. Two legs on the direction board, one on a bend marker.
+function marker(F, angle, id, boards, lod) {
+  if (id) {
+    for (const u of [-1.24, 1.24]) F.tube(u, -.12, -.55, 3.27, .075, .067, lod ? 4 : 7, steel);
+    F.box(-1.86, 1.86, 2.14, 3.55, -.04, .06, green);
+    if (!lod) for (const h of [2.44, 3.17]) F.box(-1.76, 1.76, h, h + .08, -.22, -.18, steel);
+    boards.push([id, ...F.at(0, 2.845, .076), angle, 3.69, 1.38]);
+  } else {
+    F.tube(0, -.07, -.28, 1.88, .053, .046, 5, steel);
+    F.box(-.37, .37, 1.02, 2, -.025, .025, edge);
+    F.plain(() => {
+      F.face([[-.34,1.05,.03],[.34,1.05,.03],[.34,1.97,.03],[-.34,1.97,.03]], yellow);
+      for (const y of [1.07,1.95]) {
+        const p = [[-.3,1.51,.04],[.025,1.51,.04],[.31,y,.04],[-.015,y,.04]];
+        F.face(y > 1.5 ? p : p.reverse(), edge);
+      }
+    });
+  }
+}
+
+const straw = [0xd2b667, 0xbda658, 0xdfc88a], olive = [0x97a84b, 0xadad54, 0xb8b952];
+function grass(M, x, y, z, sx, sz, R, short, lod) {
+  const dry = R.is(short ? .74 : .32), tip = R.of(dry ? straw : olive);
+  const base = dry ? 0x846133 : 0x505521, count = lod || handheld.on ? 6 : 22;
+  const size = R.in(.54, 1) * (short ? .32 : .65);
+  for (let i = 0; i < count; i++) {
+    const t = R() * 6.28, c = Math.cos(t), s = Math.sin(t);
+    const u = R.in(-.27,.27), v = R.in(-.27,.27), w = R.in(.027,.07);
+    const root = y + sx*u + sz*v - .055, h = size * R.in(.55,1.2);
+    const corner = (d, lift, col, shade) => M.v(x+u+c*d+s*lift*.29, root+lift, z+v+s*d-c*lift*.29,
+      s*.6,.8,-c*.6,d,lift,col,shade,L.LEAF,0,0,lift*56);
+    const a = corner(-w,0,base,.62), b = corner(w,0,base,.62), top = corner(0,h,tip,1);
+    M.tri(a,b,top);
+    M.tri(b,a,top);
+  }
+}
+
+// Low chips of broken gravel and creased wrappers sit on the same plane as the dust.
+function scatter(M, x, y, z, sx, sz, R, paper) {
+  const tone = R.of([0xcab58f,0xc0a27a,0xb39670,0x987f62]);
+  const point = (u,v,h,col,ao) => M.v(x+u,y+sx*u+sz*v+h,z+v,-sx,.98,-sz,u,v,col,ao,L.PLASTER);
+  if (paper) {
+    const ink = R.of([0xece4cd,0x478db0,0xb34931,0xd49c39,0xd3d2c7]);
+    const fold = (u,h,col) => [-.061,.061].map(v => point(u,v+u*.35,h,col,.9));
+    const a = fold(-.108,.012,ink), b = fold(.023,R.in(.033,.077),ink);
+    const c = fold(.091,.012,0xede8d9);
+    M.quad(a[0],a[1],b[1],b[0]);
+    M.quad(b[0],b[1],c[1],c[0]);
+    return;
+  }
+  const peak = point(0,0,.019,tone,1);
+  let last;
+  for (let j = 0; j <= 7; j++) {
+    const a = -j*6.283/7, r = j%7 ? R.in(.17,.37) : .27;
+    const p = point(r*Math.cos(a)*.64,r*Math.sin(a),-.004,tone,.85);
+    if (j) M.tri(peak,last,p);
+    last = p;
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = R()*6.28, u = .24*Math.sin(a), v = .29*Math.cos(a), w = R.in(.014,.052);
+    const col = R.of([0x67574a,0x897565,0xc9b998]);
+    const l = point(u-w,v,-.006,col,.67), b = point(u,v+w,-.006,col,.6);
+    const r = point(u+w,v-w,-.006,col,.65), t = point(u,v,.016+w*.6,col,1);
+    M.tri(l,b,t); M.tri(b,r,t); M.tri(r,l,t);
+  }
+}
+
+export function drawRamp(M, rows, lod, boards) {
+  for (const [u,v,h,k,a,b] of rows) {
+    const x = u/100, y = h/1000, z = v/100;
+    if (k <= 4) {
+      marker(new PlaceFrame(M,x,y,z,Math.cos(a),Math.sin(a)), a,b,boards,lod);
+      continue;
+    }
+    const R = dice(u + '/' + v);
+    if (k === 5) {
+      const height = R.in(.52,1.4);
+      M.hush(() => shrub(M, { x, y:y+.03, z, r:R.in(.59,.91), h:height, bloom:R.is(.07) }, lod));
+    } else if (k < 8 && lod < 2) {
+      M.hush(() => grass(M,x,y,z,a/1000,b/1000,R,k===6,lod));
+    } else if (k >= 8 && !lod && !handheld.on) {
+      M.fine(() => scatter(M,x,y,z,a/1000,b/1000,R,k===9));
+    }
+  }
+}
