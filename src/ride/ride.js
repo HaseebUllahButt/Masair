@@ -142,7 +142,7 @@ export class Ride {
   roam(dt, input) {
     const st = this.st, p = this.near(), l = this.latNow, side = p.w / 2 - Math.abs(l), c = Math.cos(this.heading) * p.dx + Math.sin(this.heading) * p.dz, d = c >= 0 ? 1 : -1, off = wrap(this.heading - p.a - (d < 0 ? Math.PI : 0)), on = side > 0.1; st.heading = off; const T = this.streets; if (T) input = T.hand(dt, input, p); this.swing(dt, input, p); T?.shape(); let throttle = this.tight(input.throttle), brake = Math.max(input.brake, this.slower());
     // crossing a road is done at a jog; and a wall right ahead makes a careful rider brake
-    if (T?.behind && st.v > 1.5) { throttle = 0; if (st.v > 2.2) brake = Math.max(brake, .4); }
+    if (T?.behind && st.v > 1.5) { throttle = 0; if (st.v > 2.2) brake = Math.max(brake, .4); } if (T?.far) { throttle = 0; brake = 1; }
     if (Math.abs(off) > 0.6) throttle *= clamp(1 - (st.v - 6) * 1.5, 0, 1); if (st.free < 0.5 && st.v > 2 && st.v < 12 && this.ahead2(dt) < 0.45 + st.v * 0.42 && !brake) { throttle = 0; brake = 0.55; }
     drive(st, throttle, brake, this.pitch, dt); this.backing(dt, input);
     let road = smoothstep(-1.5, 0, side) * (1 - (T?.leave ?? 0)); if (this.walk > 0) { road = 0; input = { ...input, steer: this.back > 0.05 ? -this.round : 0 }; }
