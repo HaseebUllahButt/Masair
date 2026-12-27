@@ -38,8 +38,8 @@ export function allowed(k, S, town) {
     return isb && S.edges.every(e => e[6] >= 6.5);
   }
   if (k.v < minimum && S.pack === 'isb') return false; // no carts on the wide roads of Islamabad
+  if ((k.v < minimum || k.id === 'bikeLoad' || k.id === 'donkey') && LIVELY.has(S.name)) return false;
   if (k.id === 'donkey' || k.id === 'shehzore' || k.id === 'tanker') return S.edges.every(e => e[6] > 5);
-  if ((k.v < minimum || k.id === 'bikeLoad') && LIVELY.has(S.name)) return false;
   if (k.v < minimum || k.id === 'bikeLoad') return S.edges.every(e => e[6] >= 5);
   return true;
 }
