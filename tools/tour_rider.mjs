@@ -45,7 +45,47 @@ export function startTour({ vmax, game, rough }) {
       const look = Math.min(P.length - 1, bi + Math.round((3.2 + v * .55) / 1.5)), E0 = wrap(Math.atan2(P[look][1] - z, P[look][0] - x) - r.heading); let e = E0, want = limits[bi]; const free = want; if (want < vmax * .7) L.bent = (L.bent ?? 0) + ms / 1000;
       // who is in front? He goes past a slow one on the right when there is room, and comes back
       const j0 = Math.min(P.length - 3, bi + 1), A0 = (q => Math.abs(wrap(q - r.heading)) < .6 ? q : r.heading)(Math.atan2(P[j0 + 2][1] - P[j0][1], P[j0 + 2][0] - P[j0][0])) /* along the road, not where his front wheel points just now: else each small swing makes the way free or blocked */, ch = Math.cos(A0), sh = Math.sin(A0), own = (z - P[bi][1]) * ch - (x - P[bi][0]) * sh, way = r.frame.street, w = r.road.w, free_ = o => { let d = 60; for (const c of G.traffic.bodies) { if (!sameLevel(c)) continue; const dx = c.x - x, dz = c.z - z, a = dx * ch + dz * sh; if (a < -3.5 || a > 34 || a < 0 && (o === (L.over ?? 0) || o === own)) continue; /* who stands behind him does not hold him up */ const b = dz * ch - dx * sh + own - o, C = Math.abs(Math.cos((c.h ?? A0) - A0)), S = Math.sqrt(1 - C * C); if (a > 0 && a < 16 && Math.abs(o) < .1 && !(L.over > 0) && Math.sqrt(L.best ?? 0) < .8) { /* in a bend he looks along his line */ let q = 1e9; for (let i = bi; i < Math.min(P.length, bi + 14); i++) q = Math.min(q, (P[i][0] - c.x) ** 2 + (P[i][1] - c.z) ** 2); if (Math.sqrt(q) > c.hw * C + c.hl * S + (w < 3.4 ? .6 : .85)) continue; } if (Math.abs(b) < c.hw * C + c.hl * S + (w < 3.4 ? .5 : .65)) d = Math.min(d, a < 0 && o ? 0 : Math.max(0, a - c.hl * C - c.hw * S)); } return d; }, most = way ? (way.oneway ? w * .75 - .9 : w * .5 - .3) : 3.2;
-      { const now_ = free_(L.over ?? 0); if (now_ < 16 && v < vmax * .8 || L.over) { let o = 0, d = free_(0) + 6; for (const k of way?.oneway && w < 4.4 ? [1.1, 1.7, 2] /* a narrow one-way street: close to the right edge there is room beside a row */ : [1.1, 1.7, 2.3, 2.9, 3.5]) if (k <= most && !(Math.abs(P[Math.min(P.length - 1, bi + 20)][2] - P[bi][2]) > 0)) { const e = free_(k); if (w < 4.4 && !way?.oneway && e < 30) continue; /* in a tight lane nobody overtakes towards somebody; in a one-way street he filters past the row, as a player does */ if (e > d + 6) { d = e; o = k; } } if ((L.wait = (L.wait ?? 0) + ms) > 700) { L.wait = 0; L.over = o; } } const near_ = free_(own); if (near_ < 2 + v * .7) want = Math.min(want, Math.max(0, (near_ - 1.6) * .8)); /* who is right in front of him now, while he still moves over */ const a = free_(L.over ?? 0); if (a < 26) want = Math.min(want, Math.max(0, (a - 2.4) * .7)); if (L.stop > 2.5 && Math.sqrt(L.best ?? 0) > .4) L.steer = now + 2500; if (now < (L.steer ?? 0) && a > 1.3) want = Math.max(want, 1.1); /* he stands nose to nose beside his line, over the middle: he steers back to his side, as a player does */ }
+      // A clear destination can still put a bike or car across the move.
+      // Check from the rider's actual line, including the return past a row.
+      const clearTo = target => {
+        const move = target - own, side = Math.sign(move);
+        for (const b of G.traffic.bodies) {
+          if (!sameLevel(b)) continue;
+          const dx = b.x - x, dz = b.z - z, across = side * (dz * ch - dx * sh);
+          if (across <= 0) continue; // moving away from this vehicle
+          const cos = Math.cos(b.h - A0), C = Math.abs(cos), S = Math.abs(Math.sin(b.h - A0));
+          const width = b.hw * C + b.hl * S, length = b.hl * C + b.hw * S;
+          if (across > Math.abs(move) + width + .65) continue;
+          const ahead = dx * ch + dz * sh, closing = v - b.v * cos;
+          if (ahead < -length - 1.3 - Math.max(0, -closing) * .7) continue;
+          if (ahead > length + 1.6 + Math.max(v * .65, closing * .9)) continue;
+          // He can pull away from a vehicle directly ahead, without crossing its centre.
+          if (across < .3 && ahead > length + 1.3 && Math.abs(move) > width + .65) continue;
+          return false;
+        }
+        return true;
+      };
+      const now_ = free_(L.over ?? 0);
+      if ((now_ < 16 && v < vmax * .8 || L.over) && (L.wait = (L.wait ?? 0) + ms) > 700) {
+        L.wait = 0;
+        let target = 0, d = free_(0) + 6;
+        const choices = way?.oneway && w < 4.4 ? [1.1, 1.7, 2] : [1.1, 1.7, 2.3, 2.9, 3.5];
+        if (P[Math.min(P.length - 1, bi + 20)][2] === P[bi][2]) for (const k of choices) {
+          if (k > most) continue;
+          const space = free_(k);
+          if (w < 4.4 && !way?.oneway && space < 30) continue;
+          if (space > d + 6) { d = space; target = k; }
+        }
+        if (target !== (L.over ?? 0) && clearTo(target)) L.over = target;
+      }
+      { const near_ = free_(own); if (near_ < 2 + v * .7) want = Math.min(want, Math.max(0, (near_ - 1.6) * .8)); /* who is right in front of him now, while he still moves over */ const a = free_(L.over ?? 0); if (a < 26) want = Math.min(want, Math.max(0, (a - 2.4) * .7)); if (L.stop > 2.5 && Math.sqrt(L.best ?? 0) > .4) L.steer = now + 2500; if (now < (L.steer ?? 0) && a > 1.3) want = Math.max(want, 1.1); /* he stands nose to nose beside his line, over the middle: he steers back to his side, as a player does */ }
+      // Do not accelerate to full speed while squeezing past the flank of a slower vehicle.
+      if (L.over && want > 7) for (const b of G.traffic.bodies) {
+        if (!sameLevel(b) || b.v + 2.5 >= want || Math.cos(b.h - A0) < .7) continue;
+        const dx = b.x - x, dz = b.z - z, ahead = dx * ch + dz * sh, left = dx * sh - dz * ch;
+        if (ahead < -b.hl - 1.3 || ahead > b.hl + 5 || left < 0 || left > b.hw + 1.6 || left + L.over - own > b.hw + 1.6) continue;
+        want = Math.max(7, b.v + 2.5);
+      }
       if (L.rough) want = free; /* --rough: he does not brake for vehicles */ if (want < free * .8) L.held = (L.held ?? 0) + ms / 1000;
       { const j = Math.min(P.length - 3, bi + 1), k = Math.min(P.length - 3, look + 2), a = Math.atan2(P[j + 2][1] - P[j][1], P[j + 2][0] - P[j][0]), b = Math.atan2(P[k + 2][1] - P[k][1], P[k + 2][0] - P[k][0]); if (Math.abs(wrap(b - a)) < .12) { const side = (z - P[bi][1]) * Math.cos(a) - (x - P[bi][0]) * Math.sin(a), aim = Math.max(-.2, Math.min(.2, ((L.over ?? 0) - side) * (v < 7 ? .2 : .1))); e = aim - wrap(r.heading - a); } } // straight on: a calm hand
       L.want = +want.toFixed(1); const turn = L.h0 === undefined ? 0 : wrap(r.heading - L.h0) / Math.max(.005, ms / 1000); L.h0 = r.heading; L.turn = (L.turn ?? 0) + (turn - (L.turn ?? 0)) * .3; if (Math.abs(E0) < .5) e -= L.turn * (v < 7 ? .55 : .3) /* at low speed the bike answers late and turns far: without this he swings from side to side, and the game keeps him slow as in a tight turn */; // he lets go before the bike has come round
