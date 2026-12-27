@@ -36,7 +36,7 @@ export class Locals {
     for (const S of T.streets) if (S.path && !this.rings.has(S)) for (let s = 6; s < S.path.length - 6; s += 10) { if (this.stops.get(S)?.some(o => (o.N.ends.length > 1 || o.N.join) && Math.abs(o.s - s) < 11)) continue; /* nobody appears in a crossing */ const p = S.path.at(s, this.p); this.spots.push({ S, s, x: p.x, z: p.z, w: p.w, cars: this.walkZone?.closed(S, p) ? 0 : busy(S).cars, folk: S.lanes === 0 ? 300 : busy(S).folk }); }
   }
   /** is the street wide enough for this vehicle, and for one that comes towards it? */
-  fits(k, S, s) { const z = this.sizes[k.id]; if (!z || !allowed(k, S, this.town) || cart(k) && S.edges.some(e => e[6] < 5)) return false; const w = S.path.at(clamp(s, 0, S.path.length - 1), this.p).w; if (this.walkZone?.closed(S, this.p)) return false; return S.oneway ? w > z[0] + 1.2 : w > z[0] * 2 + .95 || this.any === true; }
+  fits(k, S, s) { const z = this.sizes[k.id]; if (!z || !allowed(k, S, this.town)) return false; const w = S.path.at(clamp(s, 0, S.path.length - 1), this.p).w; if (this.walkZone?.closed(S, this.p)) return false; return S.oneway ? w > z[0] + 1.2 : w > z[0] * 2 + .95 || this.any === true; }
   /** metres left (-) or right of the middle, seen in the direction of travel */
   lane(c, S, w) {
     if (cart(c.kind)) return -w / 2 + c.hw + .4;
@@ -52,7 +52,7 @@ export class Locals {
     for (const { e, way } of J ? J.out.map(o => ({ e: o.e, way: J.open ? o.at - at : (o.at - at + J.L) % J.L })) : N.ends.map(e => ({ e }))) for (const g of [1, -1]) { const len = g > 0 ? e.S.path.length - e.s : e.s; const link = len < 14 && len > 5 && !J && !!this.stops.get(e.S)?.some(o => (o.s - e.s) * g > 5 && o.N.ends.length > 1); /* a short piece that leads to the next street */ if (len < 14 && !link || g < 0 && e.S.oneway || !J && e.S === S && g === -d || J && way < 1 || !this.fits(c.kind, e.S, e.s + g * 8)) continue;
       const a = e.S.path.at(clamp(e.s + g * 6, 0, e.S.path.length - 1), this.p).a + (g < 0 ? Math.PI : 0), w = this.p.w, bend = h === null ? 0 : wrap(a - h); if (!c.bike && c.hw > .6 && w < 4.7 && Math.abs(bend) > 1.1 && !this.any) continue; /* a lane corner that is too narrow for four wheels */
       if (J && !allowed(c.kind, J.S, this.town)) continue;
-      if (cart(c.kind) && (J && J.S.edges.some(e => e[6] < 5) || S !== e.S && !cartSpace(this, e.S, e.s, g, c))) continue;
+      if (cart(c.kind) && S !== e.S && !cartSpace(this, e.S, e.s, g, c)) continue;
       if (this.walkZone) {
         const stop = this.next(e.S, e.s, g);
         if (stop?.N.back && (!this.canReturn(c, e.S, stop.N) || Math.abs(stop.s - e.s) < 10)) continue;
