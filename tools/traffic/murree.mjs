@@ -59,8 +59,13 @@ try {
         for (let i = 0; i < 11; i++) G.frame(0.016, false);
         await new Promise(requestAnimationFrame);
         const cars = traffic.cars;
-        const kinds = cars.filter(c => c.road === 0 && c.s > s && c.s <= s + 25).map(c => c.kind.id);
-        return { s, samples, inView, close, kinds, count: cars.length, near: cars.filter(c => c.road === 0 && c.s >= s - 4 && c.s < s + 40).length,
+        const nearby = cars.filter(c => c.road === 0 && c.s > s && c.s <= s + 25);
+        const kinds = nearby.map(c => c.kind.id);
+        const centres = nearby.map(c => {
+          const p = new G.THREE.Vector3(c.x, c.y + c.size[1] / 2, c.z).project(ctx.camera);
+          return [p.x, p.y, c.s - s].map(n => +n.toFixed(2));
+        });
+        return { s, samples, inView, close, kinds, centres, count: cars.length, near: cars.filter(c => c.road === 0 && c.s >= s - 4 && c.s < s + 40).length,
           missed: cars.filter(c => c.slot == null).length, triangles: window.__stats.triangles };
       }, s);
       console.log(run, JSON.stringify(data));

@@ -53,7 +53,7 @@ const NEXT = 17; // metres: half the longest vehicle, the 6 m that move() looks 
 
 export class Drivers {
   constructor(roads, { stops = [[], []], sizes = {}, seed = 9, thin = 1 } = {}) {
-    this.roads = roads; this.stops = stops; this.thin = thin; this.cars = []; this.lists = roads.map(() => []); this.level = 'normal'; this.seed = seed; this.id = 1; this.t = 0; this.blocks = []; this.plain = roads.map(plain); this.ghosts = []; this.row = []; this.tries = []; this.near = []; this.fresh = true; this.filled = -1; this.keep = 0; this.pickT = 0; this.b0 = {}; this.b1 = {}; this.pa = {}; this.pb = {}; this.pp = {}; this.gb = {}; this.staged = false; this.pal = 0; this.palT = 0; this.standT = 3; this.edge = roads.map(() => ({})); this.p = {}; this.q = {}; this.onTap = null; this.gone = null; this.free = false; /* tests: the lane beside the median stays empty on the rider's road */ this.lastTap = -9;
+    this.roads = roads; this.stops = stops; this.thin = thin; this.cars = []; this.lists = roads.map(() => []); this.level = 'normal'; this.seed = seed; this.id = 1; this.t = 0; this.blocks = []; this.plain = roads.map(plain); this.ghosts = []; this.row = []; this.tries = []; this.near = []; this.fresh = true; this.filled = -1; this.keep = 0; this.pickT = 0; this.b0 = {}; this.b1 = {}; this.pa = {}; this.pb = {}; this.pp = {}; this.gb = {}; this.staged = false; this.pal = 0; this.palT = 0; this.standT = 3; this.edge = roads.map(() => ({})); this.p = {}; this.q = {}; this.joinA = {}; this.joinB = {}; this.onTap = null; this.gone = null; this.free = false; /* tests: the lane beside the median stays empty on the rider's road */ this.lastTap = -9;
     this.me = roads.map(() => ({ s: 0, lat: 0, v: 0, along: 1, face: 1, hl: 1.05, hw: 0.43, on: false, lo: 0, hi: 0, seen: false, was: undefined })); this.main = 0; this.lim = roads.map((R, i) => R.way ? [4, R.length - 4] : this.ends(R, roads[1 - i])); this.sizes = sizes; this.use(null, false);
     // the closed ends of the road: whoever gets there while the rider can see it turns round through the last opening
     this.loops = turns.filter(t => t.type === 'end').map(t => { const from = t.allowed[0] === 'north' ? 0 : 1, a = t[['north', 'south'][from]].s + 1, b = t[['south', 'north'][from]].s - 1, A = roads[from].at(a, {}), B = roads[1 - from].at(b, {}); return { from, to: 1 - from, a, b, wide: Math.abs((B.x - A.x) * A.rx + (B.z - A.z) * A.rz), wa: A.w, wb: Math.min(B.w, roads[1 - from].at(b + 13, {}).w), near: false }; }); this.gaps = this.openings(); this.fork = new Branches(this); // the roads below the flyovers
@@ -133,12 +133,27 @@ export class Drivers {
   reset() { for (const c of this.cars.slice()) this.remove(c); this.keep = 0; this.lists = this.roads.map(() => []); this.edge = this.roads.map(() => ({})); this.fresh = true; for (const f of this.fork.list) f.live = false; }
 
   // ---- coming and going, always far from the rider ----
+  // At the fork and merge a main lane shares the asphalt with a branch.
+  // Check both lists before a new vehicle takes a place there.
+  joinClear(c) {
+    for (const f of this.fork.list) {
+      const main = c.road === f.main;
+      if (!f.live || (!main && c.road !== f.road)) continue;
+      const s = main ? c.s : f.a + (f.b - f.a) * c.s / f.R.length;
+      if (s < f.a - 15 || s > f.b + 15 || (s > f.n0 + 15 && s < f.n1 - 15)) continue;
+      const b = this.body(c, this.joinA), other = main ? f.road : f.main;
+      for (const o of this.lists[other]) {
+        if (this.touch(b, c.hl, c.hw, this.body(o, this.joinB), o.hl, o.hw, 0.6)) return false;
+      }
+    }
+    return true;
+  }
   /** a new vehicle; null when there is no safe place for it */
   add(road, s, kind = this.pick(this.lake(road, s)), lat = null, v = null) {
     const R = this.roads[road]; if (!kind || s < this.lim[road][0] || s > this.lim[road][1]) return null; for (const q of this.cars) if (q.loop && q.loop.to === road && Math.abs(q.loop.b - s) < 40) return null; /* somebody turns round there */ const p = R.at(s, this.p); if (this.locals?.at(p.x, p.z, kind.size[2] / 2 + p.w / 2 + 2)) return null; /* somebody comes out of a street there */ const k = kind, v0 = this.pace(k, this.lake(road, s)) * this.rnd(0.88, 1.16), pref = k.like + this.rnd(-0.3, 0.3), like = v0 < 15 ? clamp(pref, 0, 0.45) : clamp(pref, k.bike ? 0.2 : 0.5, 1); /* slow ones keep left, so the lane beside the median stays open for cars */
     const off = this.rnd(-0.22, 0.22) * (k.big ? 0.3 : 1), phase = this.rnd(0, 6.28), think = this.rnd(0.2, 1), c = new Car(this.id++, k, road, s, v0, like, off, phase, think, this.rnd(150, 900));
     const L = this.lists[road], places = lat != null ? [lat] : [this.home(c, p) + c.off, ...[0, 1, 2].slice(0, p.lanes).map(i => Drivers.lane(p, i) + c.off)]; let ok = false;
-    for (const l of places) { c.lat = clamp(l, -p.w / 2 + k.size[0] / 2 + 0.3, p.w / 2 - k.size[0] / 2 - (this.free && road === this.main ? 3 : 0.3)); if (lat != null || (!L.some(o => Math.abs(o.s - s) < (o.size[2] + k.size[2]) / 2 + 5 && Math.abs(o.lat - c.lat) < (o.size[0] + k.size[0]) / 2 + 0.4) && this.open(c, c.lat))) { ok = true; break; } } if (!ok) return null;
+    for (const l of places) { c.lat = clamp(l, -p.w / 2 + k.size[0] / 2 + 0.3, p.w / 2 - k.size[0] / 2 - (this.free && road === this.main ? 3 : 0.3)); if (lat != null || (!L.some(o => Math.abs(o.s - s) < (o.size[2] + k.size[2]) / 2 + 5 && Math.abs(o.lat - c.lat) < (o.size[0] + k.size[0]) / 2 + 0.4) && this.open(c, c.lat) && this.joinClear(c))) { ok = true; break; } } if (!ok) return null;
     c.plat = c.aim = c.lat; let lead = null; for (const o of L) if (o.s > s && o.s - s < 60 && Math.abs(o.lat - c.lat) < (o.size[0] + k.size[0]) / 2 + 0.3 && (!lead || o.s < lead.s)) lead = o; c.v = v ?? Math.min(c.v0, lead ? lead.v : 99);
     for (const o of this.loops) if (o.near && o.from === road && s < o.a) c.v = Math.min(c.v, Math.sqrt(6 * Math.max(0.5, o.a - LINE - 2 - s))); // slow enough to stop before the end
     this.route(c); L.push(c); this.cars.push(c); return c;
@@ -152,10 +167,16 @@ export class Drivers {
     // Bikes and rickshaws fill the approaches to the markets. Keep two identical cars out of the same group.
     if (!this.night && road === this.main && this.murree(road, s) && this.market.length) {
       const small = this.market, L = this.lists[road];
-      let repeat = false;
-      if (!k.bike && k.id !== 'auto') {
-        for (const o of L) if (o.kind.id === k.id && Math.abs(o.s - s) < 50) { repeat = true; break; }
-        if (repeat || (!k.bus && this.rnd() < 0.43)) k = small[this.rnd() * small.length | 0];
+      if (!k.bike && !k.bus && k.id !== 'auto' && this.rnd() < 0.43) k = small[this.rnd() * small.length | 0];
+      for (const o of L) {
+        if (o.kind.id !== k.id || Math.abs(o.s - s) > (k.bike || k.id === 'auto' ? 12 : 50)) continue;
+        candidates: for (const t of small) {
+          if (t.id === k.id) continue;
+          for (const v of L) if (v.kind === t && Math.abs(v.s - s) < 10) continue candidates;
+          k = t;
+          break;
+        }
+        break;
       }
     }
     const c = this.add(road, s, k); if (!c) return c; if (e.with && e.pace) c.v0 = e.pace * this.rnd(0.98, 1.03); if (c.bike) e.pace = c.v0; c.v = Math.min(c.v, c.v0); c.hold = c.v0; if (this.pal > 6 && road === this.main && s > this.me[road].s && this.me[road].face > 0) { c.co = 0.8; c.hold = clamp(this.pal * 0.8, c.v0 * 0.72, c.v0); c.v = Math.min(c.v, c.hold); } return c; }
@@ -246,9 +267,9 @@ export class Drivers {
       const d = c.s - m.s;
       if (market && c.co > 0) {
         // Slow on the approach. As the group clears, bikes filter through and pick up speed first.
-        const approach = clamp((d - 16) / 16, 0, 1);
-        const clear = Math.min(c.v0 * (c.bike ? 1.3 : 1.15), this.pal + 0.6, c.bike ? 14 : 12.5);
-        like = clear + (6.7 + 0.24 * c.phase - clear) * approach;
+        const approach = clamp((d - 16) / 13, 0, 1);
+        const clear = Math.min(c.v0 * (c.bike || c.kind.id === 'auto' ? 1.38 : 1.15), this.pal + 1.4, c.bike ? 15 : 13.5);
+        like = clear + (7.3 + 0.24 * c.phase - clear) * approach;
       } else if (!c.bike || this.night || d > 42) like = Math.min(like, c.co > 0 ? 9 + 0.4 * c.phase : 16.5);
     }
     c.hold += clamp(like - c.hold, -1.3 * dt, 1.3 * dt);
