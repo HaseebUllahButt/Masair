@@ -2,6 +2,7 @@
 // millimetres up, and the slope of the triangle below each patch.
 import { L, mat, night, PlaceFrame, dice } from '../city/placekit.js';
 import { handheld } from '../city/mesh.js';
+import { crown, trunk } from '../city/tree-shapes.js';
 import { shrub } from '../city/isb.js';
 
 const steel = mat(L.METAL, 0x858986), edge = mat(L.METAL, 0x293033);
@@ -10,7 +11,7 @@ const green = mat(L.METAL, 0x146647), yellow = mat(L.METAL, 0xffc52b, night(.34,
 export function addRamp(list, plan) {
   // Use existing blocks. A separate block containing only grass or shared
   // trunks would have an empty mesh in at least one form.
-  const nearby = list.filter(b => b.x > 1750 && b.x < 2000 && b.z > -7550 && b.z < -6850);
+  const nearby = list.filter(b => b.x > 1750 && b.x < 2180 && b.z > -7550 && b.z < -6850);
   for (const row of plan) {
     const [u, v, h, kind, r] = row;
     const gap = b => Math.max(Math.abs(b.x - u/100), Math.abs(b.z - v/100));
@@ -88,6 +89,52 @@ function scatter(M, x, y, z, sx, sz, R, paper) {
   }
 }
 
+// A low spreading clump, an upright thicket and a pair with a gap at
+// the top. Offsets leave room inside the same 1.14 m reserve on the bank.
+function scrub(M, x, y, z, sx, sz, R, lod) {
+  const turn = R()*6.28, c = Math.cos(turn), s = Math.sin(turn);
+  const shape = R.of([
+    [[-.45,.46,.53],[.31,.62,.62]],
+    [[-.31,.47,.93],[.07,.5,1.59],[.5,.39,.85]],
+    [[-.39,.54,1.18],[.42,.49,.82]],
+  ]);
+  const height = R.in(.76,1.09), first = M.n;
+  for (const [d,r,h] of shape) {
+    const u = d*c, v = d*s;
+    shrub(M, { x:x+u, y:y+.018+sx*u+sz*v, z:z+v, r, h:h*height }, lod);
+  }
+  // The lake shrubs start with fresh yellow-green leaves. Reduce the green
+  // and bring the blue closer to it on the dusty side of the interchange.
+  const tint = R.in(.65,.79);
+  for (let i = first*4; i < M.n*4; i += 4) {
+    M.col[i] = M.col[i]*tint + 9;
+    M.col[i+1] *= tint;
+    M.col[i+2] = M.col[i+2]*tint + 12;
+  }
+}
+
+// Kachnar has a short forked trunk with a spreading crown. Small clusters
+// of pink flowers sit among the outer leaves on a few of the trees.
+function kachnar(M, x, y, z, radius, R, lod) {
+  const r = radius*.89, bark = 0x73614e, fork = [x,y+r*.54,z];
+  trunk(M, [[x,y-.2,z],fork], [.16,.095], bark, lod ? 4 : 6);
+  const turn = R()*6.28, pads = [], flowers = R.is(.45);
+  for (let i = 0; i < 4; i++) {
+    const t = turn+i*2.4, d = i === 3 ? .08 : .4;
+    const centre = [x+Math.cos(t)*d*r, y+r*(1.03+.118*i), z+Math.sin(t)*d*r];
+    trunk(M, [fork,centre], [.084,.04], bark, 3);
+    pads.push([...centre,r*.39,r*.42,r*.39]);
+  }
+  crown(M,R,pads,{col:[0x374c2b,0x86944b],count:54,size:.12*r,core:.85},!lod && !handheld.on);
+  if (flowers && !lod && !handheld.on) M.fine(() => {
+    for (const [u,h,v] of pads) for (let i=0; i<13; i++) {
+      const a = R()*6.28, t = R.in(.25,1.45), d = Math.sin(t)*.38*r;
+      const p = [u+Math.cos(a)*d,h+Math.cos(t)*.41*r,v+Math.sin(a)*d];
+      crown(M,R,[[...p,.09,.07,.09]],{col:[0x934764,0xe5adba],count:4,size:.058,core:0},false);
+    }
+  });
+}
+
 export function drawRamp(M, rows, lod, boards) {
   for (const [u,v,h,k,a,b] of rows) {
     const x = u/100, y = h/1000, z = v/100;
@@ -96,9 +143,9 @@ export function drawRamp(M, rows, lod, boards) {
       continue;
     }
     const R = dice(u + '/' + v);
-    if (k === 5) {
-      const height = R.in(.52,1.4);
-      M.hush(() => shrub(M, { x, y:y+.03, z, r:R.in(.59,.91), h:height, bloom:R.is(.07) }, lod));
+    if (k === 10) kachnar(M,x,y,z,a/100,R,lod);
+    else if (k === 5) {
+      M.hush(() => scrub(M,x,y,z,a/1000,b/1000,R,lod));
     } else if (k < 8 && lod < 2) {
       M.hush(() => grass(M,x,y,z,a/1000,b/1000,R,k===6,lod));
     } else if (k >= 8 && !lod && !handheld.on) {

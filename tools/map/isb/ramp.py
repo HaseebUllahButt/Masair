@@ -17,49 +17,76 @@ ring = lambda pts: [cm(p) for p in pts]
 xz = lambda face: Polygon([(x,z) for x,y,z in face])
 land = STRtree([xz(t) for t in surface['earth']])
 reserved = [xz(t) for t in surface['paved']]
-line = {}
-for i in (8, 9):
+line, back = {}, {}
+for i in (8, 9, 10, 11):
     for j in range(-38, -34):
         file = root / f'{i}_{j}.json'
         if not file.exists():
             continue
         c = load(file)
         for edge, start, pts in c['edges']:
+            if edge == 1:
+                back.update({start+k:cm(p) for k,p in enumerate(pts)})
             if edge == 0:  # way 5191348
                 line.update({start+k:cm(p) for k,p in enumerate(pts)})
         for a,*holes in c['asphalt'] + c['walks'] + [p for _,p in c['junctions']]:
             reserved.append(Polygon(ring(a), list(map(ring, holes))))
         reserved.extend(Polygon(ring(p[0])) for p in c['plots'])
         reserved.extend(Point(cm(p)).buffer(2.6) for p in c['poles'])
+roads = STRtree(reserved)
 ramp = LineString([line[i] for i in range(len(line))])
+returning = LineString([back[i] for i in range(len(back))])
 assert 510 < ramp.length < 530
 drop = load(root/'index.json')['replaceBacks']
+# The view from above shows trees on the two sites occupied by filler
+# houses in the Pindi plan. These centres match the filter in houses.js.
+groves = [(1863.66,-7369.53),(1883.90,-7391.46)]
 for (tag, owner), pts in zip(city['owners'], city['spaces']):
-    if not any(1780 < x < 1970 and -7520 < z < -6880 for x,z in pts):
+    if not any(1780 < x < 2240 and -7520 < z < -6880 for x,z in pts):
         continue
     poly = Polygon(pts)
     x,z = poly.centroid.coords[0]
     # Match the pack-only replacement in town/houses.js.
+    if tag == 'back' and any(abs(x-u)<2 and abs(z-v)<2 for u,v in groves):
+        continue
     if tag == 'back' and (owner in drop or (str(owner).startswith('wood') and
             1850 < x < 1935 and -7360 < z < -6990)):
         continue
+    centre = -7394 + .14*(x-1980) + .3*min(0,x-1950)
+    # Leave a margin for walls whose saved position is their first end.
+    if tag == 'back' and 1908 < x < 2122 and centre-50 < z < centre+24:
+        continue
     reserved.append(poly)
+# Leave room for both crossarms and all the wires on the two relocated poles.
+power = [(1889.9,-6979.91),(1894.8,-7005.7)]
+reserved.append(LineString(power).buffer(1.24))
+margins = []
+for x,z in power:
+    pole = Point(x,z)
+    margins.append(pole.distance(roads.geometries[roads.nearest(pole)])-.19)
+    reserved.append(pole.buffer(2.32))
 for row in load(root/'scenery.json'):
     i,j,_,trees,posts,paths = row
-    if 27 <= i <= 30 and -118 <= j <= -108:
+    if 27 <= i <= 35 and -118 <= j <= -108:
         reserved.extend(Point(cm(t)).buffer(t[2]/100+.05) for t in trees)
-        reserved.extend(Point(cm(t)).buffer(3 if t[3]>10 else 1.8) for t in posts)
+        for t in posts:
+            p = Point(cm(t))
+            if min(ramp.distance(p), returning.distance(p)) < 6:
+                margins.append(p.distance(roads.geometries[roads.nearest(p)])-.23)
+            reserved.append(p.buffer(3 if t[3]>10 else 1.95))
         for path in paths:
             a,b,c,d = ring(list(zip(path[::2],path[1::2])))
             reserved.append(Polygon([a,b,d,c]))
+print(len(margins), 'ramp poles. Smallest gap to road or walk:', round(min(margins),2))
+assert min(margins) >= 1.5
 clear = STRtree(reserved)
 plan = []
 
-def fit(s, offset, kind, radius, param=0):
-    a, b = ramp.interpolate(max(0,s-2)), ramp.interpolate(s+2)
+def fit(s, offset, kind, radius, param=0, road=ramp):
+    a, b = road.interpolate(max(0,s-2)), road.interpolate(s+2)
     dx, dz = b.x-a.x, b.y-a.y
     angle = math.atan2(dx, -dz)
-    p = ramp.interpolate(s)
+    p = road.interpolate(s)
     u = round(100*(p.x + math.cos(angle)*offset))
     v = round(100*(p.y + math.sin(angle)*offset))
     p = Point(u/100,v/100)
@@ -85,6 +112,9 @@ def fit(s, offset, kind, radius, param=0):
             data = [round(angle,4), param]
         else:
             data = [round(gx*1000),round(gz*1000)]
+        # One in five of the broad crowns is a forked kachnar.
+        if kind == 0 and u % 5 == 0:
+            kind = 10
         plan.append([u,v,h,kind,*data])
         obj = (u/100,v/100,radius)
         grid.setdefault((u//800,v//800),[]).append(obj)
@@ -105,6 +135,10 @@ for s in (54,69,84,390,410,430,450):
     any(fit(s+ds,d,4,.7) for ds in range(5) for d in [3.85,4.5,5.2])
 
 # Open patches on the west. Thicker cover inside the loop.
+for x,z in groves:
+    p = Point(x,z)
+    s = ramp.project(p)
+    assert fit(s,math.copysign(p.distance(ramp),x-ramp.interpolate(s).x),0,4.45)
 for _ in range(600):
     side = rng.choice([-1,1,1])
     s = rng.uniform(12,509)
@@ -124,7 +158,22 @@ for _ in range(750):
     for k in range(6):
         fit(s+rng.uniform(-3,3),offset+rng.uniform(-1.5,1.5),6 if abs(offset)<5 else 7,.63)
 
+# On the return ramp the trees form a continuous strip on the north
+# side. Keep the short side next to the loop open. Allow for the
+# lamps that follow the road. Keep the crowns clear of the arms.
+for _ in range(650):
+    s = rng.uniform(109,284)
+    kind = rng.choice([0,0,0,0,0,1,1,2])
+    r = rng.uniform(*[(3.1,5.3),(2.6,4),(2.2,3.2)][kind])
+    d = rng.uniform(8.5,40) if rng.random()<.87 else -rng.uniform(7,17)
+    if d < 0 and 171 < s < 260:
+        continue
+    fit(s,-d,kind,r+.2,road=returning)
+for _ in range(200):
+    fit(rng.uniform(102,285),rng.choice([-1,-1,1])*rng.uniform(5,16),5,1.14,road=returning)
+for _ in range(950):
+    fit(rng.uniform(100,285),rng.choice([-1,1])*rng.uniform(4.7,12),7,.63,road=returning)
 counts = Counter(t[3] for t in plan)
 print('Ramp items by kind',sorted(counts.items()))
-assert counts[3]==2 and all(counts[k] for k in range(10))
+assert counts[3]==2 and all(counts[k] for k in range(11))
 (root/'ramp.json').write_text(json.dumps(plan,separators=(',',':'))+'\n')

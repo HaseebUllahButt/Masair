@@ -226,7 +226,7 @@ This sample covers about 65 m on a laptop. It does not measure the full road or 
 
 ### Outbound Faizabad ramp
 
-The Islamabad pack replaces the large clumps beside way 5191348. The base map keeps the old crowns.
+The Islamabad pack replaces the large clumps beside way 5191348. The base map keeps the old crowns. Both maps leave the two false house sites clear.
 The reference for the gaps and mixed tree cover is the 6 September 2025 overhead view in
 `../.pindi-data/ref/sides/r8_faiz.jpg`. The Expressway view in
 `../.pindi-data/ref/city/wm_Faizabad_interchange_from_Islamabad_expressway.jpg`
@@ -238,6 +238,7 @@ Regenerate after changes to the bank, roads or plots. Run these from the project
 ```sh
 mkdir -p shots
 ../.pindi-play/tools/pq cpu node tools/map/town/city.mjs --expanded > shots/city.json
+../.pindi-play/tools/pq cpu python3 tools/map/isb/scenery.py
 ../.pindi-play/tools/pq cpu node tools/map/isb/ramp.mjs
 ../.pindi-play/tools/pq cpu python3 tools/map/isb/ramp.py
 ../.pindi-play/tools/pq cpu node tools/isb_scenery.mjs
@@ -246,11 +247,36 @@ mkdir -p shots
 The generator reads the same ground triangles as the ride. It checks each footprint against both road meshes,
 the mapped roads and walks, existing plots, crowns, posts and the other new objects.
 Each row in `public/map/isb/ramp.json` has x and z in cm, elevation in mm and a type number.
-Types 0 to 2 add the crown radius in cm. Types 3 and 4 add heading in radians and the sign number.
+Types 0 to 2 and 10 add the crown radius in cm. Type 10 is kachnar. Types 3 and 4 add heading in radians and the sign number.
 Types 5 to 9 add the slope in mm per metre for x and z.
 
-The geometry check covered 1,500 ramp objects and all three forms of 1,164 blocks on PC and phone settings.
+The first geometry check covered 1,500 ramp objects and all three forms of 1,164 blocks on PC and phone settings.
 Both city overlap checks passed. With the map off, the old crowns stay in the plan.
 Opening the pack before or after planning gave the same result in the test.
 The six pairs in `shots/lead/isb/ramp.jpg` show 46, 128, 224, 326, 402 and 480 m along the ramp.
 One medium PC page showed the six views in evening sun and at night. The largest sample used 642,224 triangles.
+
+### Ramp banks and pole clearance
+
+Esri World Imagery shows tree cover on both sides of the bend at (1863.66, -7369.53) and (1883.90, -7391.46).
+The saved OpenStreetMap extracts show no building there. The two houses were Pindi background models.
+The reference and its address are in `shots/lead/isb/ramp-ref/`. The image date is unknown.
+The rider now passes a forked kachnar, paper mulberry, shisham, eucalyptus and chir pine along the ramp.
+The species, flowers, worn patches and individual bushes are estimates.
+The ground uses a mix of dry olive and greener grass. The shoulders and gaps show the dust below.
+The two concrete power poles and their wire ends move together when the pack opens.
+The 7.1 m lamps on the ramp have a separate reserve for the whole arm.
+
+The return ramp follows way 23012258. The reference in `shots/lead/isb/ramp-ref/merge.jpg`
+shows thicker cover north of the road and short grass on the side of the loop.
+The pack leaves out the generated houses, shops and brick walls beside this ramp.
+Buildings on streets beyond the cleared strip still show in the distance.
+
+The six pairs in `shots/lead/isb/ramp2.jpg` use the same points as the first sheet.
+Four pairs in `shots/lead/isb/return.jpg` show 100, 200, 237 and 260 m on the return ramp.
+One medium PC page gave 20 views. The highest count was 697,009 triangles.
+The average grass mix was 73 percent on the sampled 18,720 square metres of outbound verge.
+This measures the blend on the terrain triangles. The light and texture also affect the visible colour.
+The lowest point on either moved wire was 5.45 m above the local ramp height.
+The chir pine fits the existing reserve. Its near and far forms use 2,264 and 134 triangles.
+All 1,897 ramp objects passed the clearance check. The 26 pole bases stand at least 2.32 m from a road or walk.
