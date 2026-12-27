@@ -23,6 +23,27 @@ export function redPath({start, step, track}) {
 
 function section(path, from, to) {
   const k = kit(), C = 'concrete';
+  // Wall tops above the bus lane at each change of bank slope.
+  // The two banks differ beside Faisal Avenue and 7th Avenue.
+  function cap(s,side) {
+    if (s>=3510) return Math.max(.84,75.9-path.at(s).y);
+    const bank = s>=-470 && s<=-310 ? [
+      [-470,.84,.84],[-450,3.2,1.1],[-440,4.8,1.7],[-420,4.8,1.7],
+      [-400,4,1.7],[-380,3.2,2],[-360,2.4,2],[-330,1.2,1.2],[-310,.84,.84],
+    ] : s>=360 && s<=500 ? [
+      [360,.84,.84],[390,2.8,2.5],[420,2.7,2.6],[470,1.25,1.4],[500,.84,.84],
+    ] : s>=1690 && s<=1870 ? [
+      [1690,.84,.84],[1720,.84,2.2],[1770,.84,2.2],[1850,.84,1.7],
+      [1860,.84,1.4],[1870,.84,.84],
+    ] : null;
+    if (!bank) return .84;
+    const col=side<0 ? 1 : 2;
+    for (let i=1;i<bank.length;i++) {
+      const a=bank[i-1], b=bank[i];
+      if (s<=b[0]) return a[col]+(b[col]-a[col])*(s-a[0])/(b[0]-a[0]);
+    }
+    return .84;
+  }
   for (let z=from; z<to; z+=path.step) {
     const end = z+path.step;
     const edge = s => {
@@ -32,12 +53,11 @@ function section(path, from, to) {
     const a=edge(z), b=edge(end);
     const bridge = z>=-310 && z<360 || z>=1870 && z<1970;
     const cut = z>=3510;
-    const cap = s => cut ? Math.max(.84,75.9-path.at(s).y) : .84;
     k.quad(a(-1,0),b(-1,0),b(1,0),a(1,0),0x676468,C);
     const base = bridge ? -1.25 : -2;
     if (bridge) k.quad(a(1,base),b(1,base),b(-1,base),a(-1,base),0x665e54,C);
     for (const side of [-1,1]) {
-      const h=cap(z), j=cap(end);
+      const h=cap(z,side), j=cap(end,side);
       k.quad(a(side,base),b(side,base),b(side,j),a(side,h),z%30 ? cement : 0xb3ae9f,C);
       k.quad(a(side,h),b(side,j),b(side,j,-.23),a(side,h,-.23),steel,C);
       k.quad(a(side,h,-.23),b(side,j,-.23),b(side,0,-.23),a(side,0,-.23),0x999489,C);
@@ -68,7 +88,7 @@ function section(path, from, to) {
     if (z%40===0 && !cut) {
       const {x,y,half}=path.at(z);
       const l=x+half-.11;
-      k.rod([l,y+.83,z],[l,y+6.45,z],.081,dark,6,'body',.044);
+      k.rod([l,y+cap(z,1)-.01,z],[l,y+6.45,z],.081,dark,6,'body',.044);
       k.rod([l,y+6.2,z],[l-1.9,y+6.78,z],.048,dark,5);
       k.box(l-1.93,y+6.77,z,.78,.12,.29,steel);
     }
