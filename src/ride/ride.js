@@ -179,6 +179,8 @@ export class Ride {
   shove(x, z) { const p = this.road; if (this.loose) { this.pos.x += x; this.pos.z += z; return; } this.lat += x * p.rx + z * p.rz; this.at += x * p.dx + z * p.dz; this.seam(); this.place(); }
   /** a push of speed, in metres a second of the world */
   jolt(x, z) { const st = this.st, p = this.road; if (this.loose) { const c = Math.cos(this.heading), s = Math.sin(this.heading); st.v = Math.max(0, st.v + x * c + z * s); this.slip = clamp(this.slip - x * s + z * c, -2, 2); return; } const d = this.dir; st.v = Math.max(0, st.v + d * (x * p.dx + z * p.dz)); this.slip = clamp(this.slip + d * (x * p.rx + z * p.rz), -3, 3); }
+  /** something at the side turns the bike by a (rad, right is +) */
+  veer(a) { if (this.loose) this.heading += a; else this.st.heading += a; }
   /** in a fall the ride's own place follows the rider who slides along */
   trail(x, z) { this.pos.x = x; this.pos.z = z; if (this.loose) this.near(); else this.latNow = this.project(x, z, this.p); const w = this.p.w / 2; this.road = this.p; this.st.lat = clamp(this.latNow, -w, w) * this.dir; return this.p; }
 

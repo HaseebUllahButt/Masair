@@ -7,6 +7,7 @@ import { clamp, smoothstep } from './handling.js';
 import { World, Solid, nearest } from './solids.js';
 import { makeFall, seat } from './rider_body.js';
 import { Effects } from './crash_fx.js';
+const wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), KEY = 'pindi-falls';
 // points of the riding bike that can touch something: x, y, z, radius, name (bike space, forward -z)
@@ -47,6 +48,7 @@ export class Crash {
       E[k] = { at: old && old.kind !== 'open' && Math.abs(d) < 3 ? clamp(at, old.at - 0.25, old.at + 0.25) : at, kind, y: p.y };
     } r.ways?.open(E); return E;
   }
+  get probes() { return PROBES; }
   matrix(lean = 0.72) { const r = this.ride, a = r.wheelie.a, [bk, up] = r.wheelie.shift(a), at = (this.bikeAtPoint ??= V()).copy(r.pos); at.x -= Math.cos(r.heading) * bk; at.z -= Math.sin(r.heading) * bk; at.y += up; this.e.set(r.pitch + a, -r.heading - Math.PI / 2, -(r.leanTotal + (r.lift ?? 0)) * lean); return this.m.compose(at, this.q.setFromEuler(this.e), this.one ??= V(1, 1, 1)); }
   /** vehicles against the riding bike, once per step */
   meet(dt) {
@@ -56,10 +58,20 @@ export class Crash {
       for (const q of PROBES) { w.set(q[0], q[1], q[2]).applyMatrix4(m); const d = q[3] - c.solid.at(w.x, w.y, w.z, o); if (d > pen) { pen = d; best = q; n.set(...o); (this.at ??= V()).copy(w); } }
       if (!best) continue; if (Math.abs(n.y) > 0.6 || Math.hypot(n.x, n.z) < 0.3) n.set(r.pos.x - c.x, 0, r.pos.z - c.z); n.y = 0; n.normalize(); pen = Math.min(pen, 0.4);
       const bx = own.x - c.vx, bz = own.z - c.vz, vn = -(bx * n.x + bz * n.z), tx = bx + n.x * vn, tz = bz + n.z * vn, side = -(n.x * P.rx + n.z * P.rz) * (r.loose ? 0 : r.dir) + (r.loose ? n.x * Math.sin(r.heading) - n.z * Math.cos(r.heading) : 0) >= 0 ? 1 : -1, front = -(n.x * Math.cos(r.heading) + n.z * Math.sin(r.heading));
-      const hit = { kind: 'car', car: c, n: n.clone(), at: this.at.clone(), vn, vt: Math.hypot(tx, tz), t: V(tx, 0, tz), side, front, part: best[4], pen }; if (this.hard(hit)) return this.begin(hit);
+      const hit = { kind: 'car', car: c, n: n.clone(), at: this.at.clone(), vn, vt: Math.hypot(tx, tz), t: V(tx, 0, tz), side, front, part: best[4], pen }; if (this.along(c, n, pen, Math.hypot(bx, bz), dt)) { m = null; this.touch(hit, dt); continue; } if (this.hard(hit)) return this.begin(hit);
       // never through: out of the car at once, and the speed into it is gone
-      r.shove(n.x * pen, n.z * pen); if (vn > 0 && r.back > 0.02 && front < 0) { r.back = Math.min(r.back, 0.05); r.flow3(own); } /* rolled back against it: the bike just stops */ else if (vn > 0) { r.jolt(n.x * vn * 1.15, n.z * vn * 1.15); r.flow3(own); } if (front > 0.6) r.nose = 4; m = null; this.touch(hit, dt);
+      r.shove(n.x * pen, n.z * pen); if (vn > 0 && r.back > 0.02 && front < 0) { r.back = Math.min(r.back, 0.05); r.flow3(own); } /* rolled back against it: the bike just stops */ else if (vn > 0) { r.jolt(n.x * vn * 1.15, n.z * vn * 1.15); r.flow3(own); } if (this.slides !== false && r.throttle > .15 && !(r.brake > .3) && r.st.v < 1 && front > .1 && front < .95) r.veer(Math.sign(Math.cos(r.heading) * n.z - Math.sin(r.heading) * n.x) * Math.min(1, front * 2) * 1.7 * dt); /* on a corner with the throttle open: the bike turns away from it and gets past; only straight against something it stands */ else if (front > 0.6) r.nose = 4; m = null; this.touch(hit, dt);
     }
+  }
+  /** at walking speed with the throttle open, or at a stand, beside a car: nothing on its flank, no mirror and no wheel, holds the bike. It is moved away sideways only, turns along the flank and rides on. The rider's own front against a bumper still stops it. True when it is done here */
+  along(c, n, pen, rel, dt) {
+    const r = this.ride; const gas = r.throttle > .15 && !(r.brake > .3); if (this.slides === false || !gas && r.st.v > .8 || r.back > .02 || rel > 6.5 || c.h == null) return false;
+    const C = Math.cos(c.h), S = Math.sin(c.h), hl = c.size[2] / 2, hw = c.size[0] / 2, dx = r.pos.x - c.x, dz = r.pos.z - c.z, f = dx * C + dz * S, l = dz * C - dx * S, side = Math.sign(l) || 1; if (Math.abs(l) < hw + .12 || Math.abs(f) > hl + 1) return false;
+    const e = wrap(r.heading - c.h), way = Math.cos(e) >= -.02 ? 1 : -1, off = wrap(e - (way > 0 ? 0 : Math.PI)), into = -off * side * way; if (rel > 3 && Math.abs(off) > .4) return false; /* quicker than walking only a mirror or a bar that brushes along */ // the way along the flank that is nearer to his nose; into: how far his nose points at the car
+    const nx = -S * side, nz = C * side, out = Math.max(.25, n.x * nx + n.z * nz); const most = Math.max(2.2, rel * .6) * dt, by = Math.min(pen / out, most); r.shove(nx * by, nz * by); // sideways, softly
+    if (into > 0) r.veer(-Math.sign(off) * Math.min(into + .06, 2.4 * dt));
+    const o = r.flow3(this.own), in_ = -((o.x - c.vx) * nx + (o.z - c.vz) * nz); if (in_ > 0) { r.jolt(nx * in_, nz * in_); r.flow3(this.own); }
+    if (pen > .1 && r.st.v > .5) r.st.v = Math.max(.5, r.st.v - 14 * dt); else if (gas && into < 1.1 && r.st.v < .9) r.st.v = Math.min(.9, r.st.v + 3 * dt); r.nose = 0; return true;
   }
   /** the eyes stay a hand's width outside of every vehicle, also when the rider leans over a low roof */
   keepEye(cam) { const o = (this.eo ??= [0, 0, 0]), p = cam.position; for (const c of this.traffic.bodies ?? this.traffic.cars) { if (!c.solid || c.d2 > 100) continue; const d = c.solid.at(p.x, p.y, p.z, o); if (d < 0.3) { p.x += o[0] * (0.3 - d); p.y += Math.max(0, o[1]) * (0.3 - d); p.z += o[2] * (0.3 - d); } } }
