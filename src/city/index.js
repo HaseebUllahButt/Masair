@@ -19,7 +19,7 @@ import { Steam } from './steam.js';
 import { still } from '../core/still.js';
 
 /** three.js asks this before each draw, for the eye, the mirrors and the shadow maps. The box is tighter than the ball it tests by itself, and a block that is outside costs nothing more */
-function boxed(m, g, at) { const b = g.boundingBox.clone().translate(at); m.intersectsFrustum = f => f.intersectsBox(b); }
+function boxed(m, g, at, more = 0) { const b = g.boundingBox.clone().translate(at).expandByScalar(more); m.intersectsFrustum = f => f.intersectsBox(b); }
 
 export async function createCity(ctx) {
   const Q = ctx.quality ?? {}, view = Q.view ?? 900, level = Q.level ?? 2, NEAR = NEARS[level], TREE = [24, 32, 40, 60][level], FINE = [15, 28, 34, 60][level], WALLS = [0, 1, 34, 60][level];
@@ -63,12 +63,12 @@ export async function createCity(ctx) {
   const lookAt = p => { if (!sees) { if (!asked && (ctx.town?.net?.near(p.x, p.z).length || soon(p))) { asked = true; ctx.loadMap('town/life/sees').then(o => { sees = o; square = ''; }, () => { setTimeout(() => { asked = false; }, 5000); }); } return; } const k = keyOf(p.x, p.z); if (k !== square) { square = k; hides = hidden(sees, p.x, p.z); } };
   const unseen = new Unseen(ctx.scene, group);
   function sort(p) {
-    bikes.dirty = true; spots?.sort(p); lookAt(p); const lane = !!hides?.lane; api.life?.tight?.(lane); unseen.mark(api.hide ? hides : null);
+    bikes.dirty = true; spots?.sort(p); lookAt(p); const lane = !!hides?.lane; api.life?.tight?.(lane); api.life?.hide?.(api.hide && hides?.flat || null); unseen.mark(api.hide ? hides : null);
     for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR * (lane ? .56 : 1) + (c.show === 0 ? 8 : 0); const out = !!hides && api.hide && d > 0 && hides(c.x, c.z), s = near && c.lod[0] && !(out && c.lod[1]) ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; c.hid = out && d > KEEP; /* close by, a block that nobody sees stays in its simple form and only throws its shadow */ for (const l of [0, 1]) if (c.lod[l]) { const m = c.lod[l]; m.visible = s === l && !c.hid; if (m.unseen !== out) { m.unseen = out; for (const e of m.children) e.unseen = out; } } if (s === 0) { c.lod[0].userData.detail?.(d < FINE * (lane ? .62 : 1)); for (const e of c.lod[0].children) e.visible = d < WALLS; } else if (s === 1 && !level) c.lod[1].userData.detail?.(d < FAR_SMALL);
       if (c.lod[0] && d > NEAR + 34 && /* also in a lane: wants() asks for all within NEAR + NEXT, and what goes earlier would be asked for again and again */ (c.lod[1] || d > view)) { drop(c.lod[0]); drop(c.walls); c.lod[0] = c.walls = c.bikes = null; } if (c.lod[1] && d > view + 180) { full.x = 1e9; drop(c.lod[1]); c.lod[1] = null; c.trees = null; ctx.pools?.set('city ' + c.id, null); trees.set(c.id, null); life?.set(c.id, null); parked.set(c.id, null); verge(c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }
-  const cable = wireMaterial(ctx), hang = d => { const m = new THREE.Mesh(toGeometry(d.g), cable); m.position.set(...d.at); m.name = 'wires'; m.userData.kind = 'wires'; m.renderOrder = 2; m.geometry.boundingSphere.radius += 2; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; }, lines = (plan.wires ?? (await ask({ kind: 'wires' })).list).map(hang), size = new THREE.Vector2();
+  const cable = wireMaterial(ctx), hang = d => { const m = new THREE.Mesh(toGeometry(d.g), cable); m.position.set(...d.at); m.name = 'wires'; m.userData.kind = 'wires'; m.renderOrder = 2; boxed(m, m.geometry, m.position, 2); m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; }, lines = (plan.wires ?? (await ask({ kind: 'wires' })).list).map(hang), size = new THREE.Vector2();
   // the windows still to come: places of the road that no window holds yet. Only what lies within AHEAD of the rider is planned
   const AHEAD = 3000, NEARBY = view + 300, FAST = .03, open = []; /* FAST: metres in a millisecond, 108 km/h */ let planning = false, failed = 0, short = false, started = !ctx.started, cost = (plan.cost ?? 0) * 2.5; /* ms for one more plan on this computer: a later window is wider than the first */ ctx.started?.then(() => { started = true; full.x = 1e9; });
   const cover = w => { for (let i = open.length - 1; i >= 0; i--) if (Math.hypot(open[i][0] - w.x, open[i][1] - w.z) < w.r * .9) open.splice(i, 1); };

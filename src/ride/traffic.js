@@ -130,7 +130,7 @@ export async function createTraffic(ctx, { ride, route }) {
       const lay = (x, y, z, pitch, yaw, wd, l) => { if (n < N) { const e = m4.elements; turned(e, pitch, yaw, 0, x, y + 0.02, z); e[0] *= wd; e[1] *= wd; e[2] *= wd; e[8] *= l; e[9] *= l; e[10] *= l; blobs.setMatrixAt(n++, m4); } };
       if (crash.falling) crash.shade(lay); else if (s) lay(s.px, s.py, s.pz, s.pitch, -s.yaw - Math.PI / 2, 0.62, 2.0);
       for (const c of cars) { pose(c, f, roads, p); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; }
-      if (local && local.seen !== ctx.town.net.version) { local.seen = ctx.town.net.version; local.walkers.read(n => ctx.loadMap(n), [...ctx.town.net.cells.keys()]); }
+      if (local && local.seen !== ctx.town.net.version) { local.seen = ctx.town.net.version; local.walkers.read(n => (ctx.started ?? Promise.resolve()).then(() => ctx.loadMap(n)) /* the gaps between the goods: nothing before Ride needs them */, [...ctx.town.net.cells.keys()]); }
       if (local) { const u = (T.city ??= ctx.scene.getObjectByName('city'))?.userData; if (u) u.walkers = local.walkers.list.length ? local.walkers.shown(acc) : null; if (ride.audio) { let n = 0; for (const w of local.walkers.list) if (Math.abs(w.x - ride.pos.x) < 24 && Math.abs(w.z - ride.pos.z) < 24) n++; ride.audio.crowd = Math.min(1, n / 9); } }
       const seen = gather(); if (local) for (const c of local.cars) if (c.slot != null) { local.pose(c, f, c.m); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; } if (side.shown) for (const c of side.cars) if (c.slot != null) { side.pose(c, f, ctx.terrain, c.m); const dx = c.x - eye.x, dz = c.z - eye.z; c.d2 = dx * dx + dz * dz; } fleet.choose(seen);
       const shades = blobs.instanceMatrix.array;

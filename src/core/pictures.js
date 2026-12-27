@@ -48,24 +48,30 @@ export async function stack(size, renderer, srgb, aniso, names, across, stream =
   const { list, layers } = await points({ names, size, across }), few = Math.max(1, Math.floor(4e6 / (size * size * 4))); // some 4 MB in one turn
   const t = set(new THREE.DataArrayTexture(list, size, size, layers), srgb, aniso);
   t.mipmapsAutoUpdate = false; t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); t.source.dataReady = true; // only the room for it
-  if (stream) {
-    // The 36 wall layers used to arrive in two large bursts. Limit each
-    // update to 256 KiB, including the larger 512 px ground layers.
-    const gl = renderer.getContext(), rows = Math.max(1, Math.floor(65536 / size));
-    for (let layer = 0; layer < layers; layer++) for (let y = 0; y < size; y += rows) {
-      await nextFrame();
-      renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture);
-      renderer.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      renderer.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      renderer.state.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, y, layer, size, Math.min(rows, size - y), 1,
-        gl.RGBA, gl.UNSIGNED_BYTE, list, (layer * size + y) * size * 4);
-      renderer.state.unbindTexture();
-    }
-    await nextFrame();
-  } else for (let i = 0; i < layers;) await send(renderer, () => { for (let k = 0; k < few && i < layers; k++) t.addLayerUpdate(i++); t.needsUpdate = true; renderer.initTexture(t); });
-  const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); renderer.state.unbindTexture(); // once at the end. A change of three's own two switches would start a new picture
+  if (stream) await stripes(renderer, t, list, size, layers, 0);
+  else for (let i = 0; i < layers;) await send(renderer, () => { for (let k = 0; k < few && i < layers; k++) t.addLayerUpdate(i++); t.needsUpdate = true; renderer.initTexture(t); });
+  mipmaps(renderer, t);
   t.image.data = null; return t; // the card has it now
+}
+
+async function stripes(renderer, t, list, size, layers, first) {
+  // The 36 wall layers used to arrive in two large bursts. Limit each
+  // update to 256 KiB, including the larger 512 px ground layers.
+  const gl = renderer.getContext(), rows = Math.max(1, Math.floor(65536 / size));
+  for (let layer = 0; layer < layers; layer++) for (let y = 0; y < size; y += rows) {
+    await nextFrame();
+    renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture);
+    renderer.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    renderer.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    renderer.state.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, y, first + layer, size, Math.min(rows, size - y), 1,
+      gl.RGBA, gl.UNSIGNED_BYTE, list, (layer * size + y) * size * 4);
+    renderer.state.unbindTexture();
+  }
+  await nextFrame();
+}
+function mipmaps(renderer, t) {
+  const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); renderer.state.unbindTexture(); // once at the end. A change of three's own two switches would start a new picture
 }
 
 /** the uniform comes back at once, so that its shader can be made during the download; the picture is there after await u.ready */
@@ -89,6 +95,27 @@ const previews = new Set(typeof __PREVIEWS__ === 'undefined' ? [] : __PREVIEWS__
 let detail = Promise.resolve();
 export function firstStack(ctx, size, srgb, aniso, names, across) {
   const full = stream => stack(size, ctx.renderer, srgb, aniso, names, across, stream);
+  // The first street has grass only in small patches. Keep its layer
+  // and all the other surfaces in place. Replace just that layer after Ride.
+  if (ctx.startScreen && ctx.started && /^core\/lay3(_nr)?$/.test(names[3])) {
+    const first = names.slice();
+    first[3] = first[3].replace('core/', 'low/');
+    let upgrade = true;
+    const u = coming(stack(size, ctx.renderer, srgb, aniso, first)
+      .catch(() => { upgrade = false; return full(); }));
+    u.detail = Promise.all([ctx.started, u.ready]).then(async () => {
+      if (!upgrade) return;
+      const { list } = await points({ names: [names[3]], size });
+      const next = detail.then(async () => {
+        await stripes(ctx.renderer, u.value, list, size, 1, 3);
+        mipmaps(ctx.renderer, u.value);
+      });
+      detail = next.catch(() => {});
+      return next;
+    });
+    u.detail.catch(e => console.warn('Keeping the first grass picture', e));
+    return u;
+  }
   if (!ctx.started || !names.some(n => previews.has(n))) return coming(full());
   const small = names.map(n => previews.has(n) ? n.replace('low/', 'first/') : n);
   let upgrade = true;

@@ -16,7 +16,11 @@ The game only reads the result, so nothing is decided while somebody rides, and 
 | tools/map/town/check_life.mjs | fails on any overlap |
 
     node tools/map/town/life.mjs                          # after a change of the map, of the plan or of the city beside it
-    node tools/map/town/check_life.mjs --show --part=1/2  # and 2/2, each about 20 s
+    node tools/map/town/check_life.mjs --show --part=1/4  # to 4/4
+
+life.mjs takes 5 to 12 minutes on a busy laptop. It keeps the claimed spaces of its plan in `~/.cache/pindi-checks`, so each part of the
+check starts in seconds. When any source, map file or saved cell has changed, the check plans the town again by itself.
+`TOWN=expansion/raja` before both commands works on a map that is still off.
 
 Order of the plan: houses of the map, houses that stood behind Murree Road and now stand at a street, houses and walls in the
 gaps, steps, awnings and boards, poles and wires, rows of bikes before the shops, then stalls, cars, things and people at the edge, trees last.
@@ -83,3 +87,25 @@ Guessed: which shop stands where, heights that the map does not know, the houses
 - The rebuilt part with brick arches (kind `arches`): `arcade` pieces of 4.42 m, black boards with bright letters (sign group `neon`: known letters in new colours, no room on the sheet needed), black lamp posts, benches, plants. The film shows it, but not where it is. The part of Commercial Market Road east of the round crossing is a guess (`PART` in street-kinds.js).
 - The other old lanes are crowded too: Urdu Bazar (`books`: paper, wedding cards, wedding cloth), Landa Bazaar (`used`: racks, heaps, shoes), Bazaar Kalan (`kalan`: wedding dresses, jewellery, electronics), Sootar Gali and Tal Wali Gali (`bazaar`: spices, pots, sacks). No film seen. What they sell was read in newspapers of 2018 to 2026 (Dawn, Express Tribune); for the last two nothing was found, so they are a guess. `back` moves the guessed houses there 1.3 to 1.5 m from the asphalt, else nothing fits outside. Unnamed lanes have more bikes, wires and goods, but no full rows.
 - Shops of the new market (`look: 'mall'`) have white light at night, three of four.
+
+## Raja Bazaar, Liaquat Road and the streets round them
+
+The houses stand on MAP's streets ([EXPANSION.md](EXPANSION.md)), the named places are LANDMARKS' (`src/landmarks/raja`).
+What each street sells comes from lists and newspapers. How it looks close by is a guess after the films of Banni and Sarafa Bazar.
+
+| Streets | Kind | Sells | From |
+| --- | --- | --- | --- |
+| Raja Bazar, Fowara Chowk to Dingi Khoi Chowk | `walk` | cloth, shoes, jewellery, food behind the arcade | walking street since November 2026: Dawn 8 June 2026, Express Tribune 26 June 2026, Daily Pakistan 24 November 2026 |
+| Ganj Mandi Road, Dalgiran, Namak Mandi, Naswari | `grain` | grain, pulses, salt, spices | directory of the chamber of commerce, newspapers |
+| Narankari Bazaar | `sweets` | dry fruit, sweets, cosmetics, cartons | Wikipedia |
+| Bohar Bazaar | `medicine` | medicine | Express Tribune, March 2026 |
+| Old Sabzi Mandi Road, Qasai Gali | `greens` | vegetables, food | the names only |
+| Liaqat Road | `electric` | phones, electronics, hotels | trade lists round Imperial Market |
+| Gawalmandi Road, Tyre Bazaar | `parts` | car parts, tyres, paint | trade lists |
+| Hamilton Road, City Saddar Road, Kashmiri Bazaar, Gordon College Road, College Road, Bazar Talwaran | `mixed`, `bazaar` | mixed trade | a guess, no source found |
+
+- The walking street is a packed market (`market: true`): sellers on cloths, handcarts, fruit carts, stools, sacks and shoppers stand on the paving on both sides. A free strip for the bike stays open along the whole street, at least 2.5 m wide. The arcade itself stays clear: `walkZone.outline`, 0.85 m wider. Houses begin behind it. Its shops have no boards that lean forward, no wires, no parked bikes.
+- `kerb`: a loaded cart at the kerb every 40 to 60 m, on one side after the other. It is on Commercial Market Road, 0.3 m or more from the asphalt.
+- Standing people more than 20 m away are left out in blocks that the houses hide (`hide` in src/city/life.js).
+- `parks` in street-kinds.js: loaded pickups, trucks, Qingqis, donkey carts, handcarts and loaded bikes (`src/models/kerb.js`). They get their place at the kerb first, because they need the longest one. The water tanker is too wide for all of these pavements.
+- Cable bundles in the narrow lanes hang from 3.6 m up, on the wider streets from 4.95 m.

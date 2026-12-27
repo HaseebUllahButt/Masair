@@ -26,7 +26,8 @@ async function answer(id, keep, low) {
   // 256 m tile. Give the visibility map smaller pieces on both roads.
   const [cx, cz] = id.split('_').map(Number);
   const chandni = cx >= -1 && cx <= 6 && cz >= -18 && cz <= -9;
-  if (low || chandni) {
+  const raja = cx >= -7 && cx <= 1 && cz >= -9 && cz <= -2; // the narrow streets round Raja Bazaar and Liaquat Road: the same
+  if (low || chandni || raja) {
     o.parts = [...pieces(o.road), ...pieces(o.hard)];
     for (const g of o.parts) g.box ??= boxOf(g);
     o.road = o.hard = null;

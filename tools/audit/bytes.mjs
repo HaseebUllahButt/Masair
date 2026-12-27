@@ -25,7 +25,7 @@ try {
       if (!layers) { bad++; console.log('Incomplete wall layers after Ride'); }
     }
     console.log(`BYTES ${name}: ${sum.toFixed(4)} MB before Ride (limit ${LIMIT[name]})${sum > LIMIT[name] ? ' TOO MUCH' : ''}, ${before.length} files. ${late ? late.early ? 'ALL signs came before Ride: run tools/core/first_signs.mjs again' : `all signs ${late.ms} ms later` : ''}`);
-    console.log('   the largest, kB:', before.sort((a, b) => b[1] - a[1]).slice(0, 14).map(([n, b]) => `${n} ${Math.round(b / 1000)}`).join(', ')); if (sum > LIMIT[name] || late?.early) bad++; await page.close();
+    console.log('   the largest, kB:', before.sort((a, b) => b[1] - a[1]).slice(0, process.argv.includes('--all') ? 999 : 14).map(([n, b]) => `${n} ${Math.round(b / 1000)}`).join(', ')); if (sum > LIMIT[name] || late?.early) bad++; await page.close();
   }
   const packed = JSON.parse(readFileSync(new URL('../core/avif.json', import.meta.url))), old = Object.keys(packed).filter(n => createHash('sha256').update(readFileSync(new URL(`../../public/tex/${n}.webp`, import.meta.url))).digest('hex').slice(0, 12) !== packed[n]);
   if (old.length) { bad++; console.log('The small copy (AVIF) is older than its picture, so the large file goes out. Run tools/core/avif.py again for:', old.join(', ')); }
