@@ -100,9 +100,9 @@ export function startTour({ vmax, game, rough }) {
           // On a two-way street the tour line is a quarter width left of
           // centre. Keep room for a bike coming round the next bend.
           if (way && !way.oneway && k + .45 > w / 4) {
-            // A moving bike may use the centre line to pass another bike
-            // when the full stretch ahead is clear.
-            if (k > w / 4 || v < 5 || space < 30) continue;
+            // On a wide straight a moving rider can use the middle to
+            // pass a slow pair if there is space to come back.
+            if (w < 7.8 || v < 3.5 || space < 30 || k > 2.9) continue;
           }
           if (space > d + 6) { d = space; target = k; }
         }
