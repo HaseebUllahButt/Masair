@@ -10,15 +10,15 @@ let town, land, sheet, list;
 async function start(low) {
   const base = await mapped;
   handheld.on = low;
-  const [route, index, terrain, rows, signs] = await Promise.all([
-    ...['route', 'town/index', 'terrain', 'isb/scenery'].map(loadMap),
+  const [route, index, terrain, rows, ramp, signs] = await Promise.all([
+    ...['route', 'town/index', 'terrain', 'isb/scenery', 'isb/ramp'].map(loadMap),
     fetch(new URL('tex/city/sheet.json', base)).then(r => r.json()),
   ]);
   sheet = openSheet(signs);
   land = terrain;
   town = new Town(index, buildRoute(route), n => loadMap('town/' + n));
   await openPack('isb', { town, land, load: loadMap, bytes: mapBytes });
-  list = blocks(rows);
+  list = blocks(rows, ramp);
   postMessage({ list: list.map(({ x, z, pad, place, trees }) => [x, z, pad, !!place, !!trees?.length]) });
 }
 
