@@ -108,7 +108,13 @@ export function startTour({ vmax, game, rough }) {
         }
         if (target !== (L.over ?? 0) && clearTo(target)) L.over = target;
       }
-      { const near_ = free_(own); if (near_ < 2 + v * .7) want = Math.min(want, Math.max(0, (near_ - 1.6) * .8)); /* who is right in front of him now, while he still moves over */ const a = free_(L.over ?? 0); if (a < 26) want = Math.min(want, Math.max(0, (a - 2.4) * .7)); if (L.stop > 2.5 && Math.sqrt(L.best ?? 0) > .4) L.steer = now + 2500; if (now < (L.steer ?? 0) && a > 1.3) want = Math.max(want, 1.1); /* he stands nose to nose beside his line, over the middle: he steers back to his side, as a player does */ }
+      const near = free_(own), targetGap = free_(L.over ?? 0);
+      if (near < 2 + v * .7) want = Math.min(want, Math.max(0, (near - 1.6) * .8));
+      if (targetGap < 26) want = Math.min(want, Math.max(0, (targetGap - 2.4) * .7));
+      // A bike between two route samples can be right on its line.
+      // Only roll to steer back if it really moved out to the right.
+      if (L.stop > 2.5 && own > .45 && !L.over) L.steer = now + 2500;
+      if (now < (L.steer ?? 0) && targetGap > 1.3) want = Math.max(want, 1.1);
       // With the bars turned the bike still needs to roll to start the pass.
       // Only creep past a stopped load that already pulled to our left.
       if ((L.stop > 2.5 || now < L.roll) && !want && L.over > 0 && free_(L.over) > 8 && clearTo(L.over)) {
