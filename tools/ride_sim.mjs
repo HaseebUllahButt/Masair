@@ -158,7 +158,9 @@ export async function simulate(args = {}) {
   L.touch = traffic.crash.count.touch;
   if (+args.laps > 1) L.laps = +args.laps;
   const crawls = [], jams = [];
-  const stand = args.scene === 'pair', max = +(args.max ?? (stand ? 180 : 620));
+  // A long tour such as loop still has a kilometre to go at 620 s on a busy day.
+  const metres = legs.reduce((sum,[,a,b]) => sum + Math.abs(b-a), 0);
+  const stand = args.scene === 'pair', max = +(args.max ?? (stand ? 180 : Math.max(620, Math.ceil(metres/4))));
   if (stand) {
     L.names.push(ride.frame.street.name);
     L.marks.push([0,0]);
