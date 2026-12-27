@@ -388,6 +388,11 @@ export class Locals {
     // bends
     if (who?.person && c.still > 3 && gap < 6) this.walkers.call(who.person); /* he asks him to step to the edge */
     if (c.room4 > 0) { c.room4 -= dt; if (!(c.rev > 0) && gap < 6) { gap = .05; lead = 0; } }
+    // Islamabad: two that run the same way lean on each other, and each waits for the other. The one in front drives out slowly
+    if (leg?.S.pack) {
+      const b = who?.c; if (c.still > 2.5 && b && b.v < .3 && gap < .6 && !c.halt && b.ch * c.ch + b.sh * c.sh > .5) { const dx = b.x - c.x, dz = b.z - c.z, on = dx * (c.ch + b.ch) + dz * (c.sh + b.sh); if (Math.abs(dz * c.ch - dx * c.sh) > .3 && (Math.abs(on) > .4 ? on < 0 : c.id < b.id)) { c.frees = b; c.freeT = this.t + 3; } }
+      if (c.frees && this.t < c.freeT) { const L = this.others ??= []; let m = 0; for (let k = 0; k < n; k++) if (B[k].c !== c.frees) L[m++] = B[k]; const now = this.room(c, L, m, c.side, far); if (now > gap) { gap = now; lead = this.lead; crawl = Math.min(crawl, 2); } } else c.frees = null;
+    }
     let v0 = Math.min(c.v0, crawl); for (let i = Math.max(0, Math.floor(c.u)); i < Math.min(T.v.length, c.u + far); i++) v0 = Math.min(v0, Math.sqrt(T.v[i] ** 2 + 3.4 * Math.max(0, i - c.u - 1)));
     // the crossing: wait at the edge until it is free and there is room behind it
     if (c.still > 2 && !c.zones.some(o => o.held && o.a - c.u - c.hl <= .5 && o.b > c.u - c.hl)) for (const o of c.zones) if (o.held && o.a - c.u - c.hl > .5) { this.release(c, o); const b = who?.c; if (b?.line && b.after !== c && b.zones.some(q => !q.held && q.way === o.way && this.same(q, o))) { c.after = b; c.afterT = this.t + 9; } } // not in the crossing yet and somebody stands in front: his turn goes back
