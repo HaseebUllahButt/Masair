@@ -2,7 +2,7 @@
 // of points in front of it, one per metre: along the left side of its street, round the corner, along the next street. It drives on
 // that line and stops for whatever stands on it: other vehicles, the rider, somebody who fell. One crossing is for one of two lines that
 // cut each other. At the mouths of Murree Road a vehicle keeps its body and only changes its list: here it is ours, there of drivers.js.
-import { STOPS, allowed, streetList, streetSpeed } from './traffic-kinds.js';
+import { STOPS, allowed, streetList, streetSpeed, liking } from './traffic-kinds.js';
 import { Car, Drivers, Ghost } from '../ride/drivers.js';
 import { Leg, Pass, Rest, Zone } from './things.js';
 import { cart, cartPace, cartSpace, passCart, pullIn } from './cart.js';
@@ -127,12 +127,12 @@ export class Locals {
     if (!l.length) { l = this.arms(c, N, S, d, true, 2.9); const w = l.filter(a => a.road != null || this.wide(c, a.S, a.s, a.d)); if (w.length) l = w; } if (!l.length) { this.any = true; l = this.arms(c, N, S, d, true, 2.9); this.any = false; } /* never without a way out */ let r = this.rnd() * l.reduce((a, o) => a + o.like, 0); for (const o of l) if ((r -= o.like) <= 0) return o; return l[0] ?? null; }
 
   // ---- coming and going ----
-  pick() {
+  pick(S = null) {
     const list = this.list ??= streetList(this.D);
     let sum = 0;
-    for (const [k, weight] of list) if (this.sizes[k.id]) sum += weight;
+    for (const [k, weight] of list) if (this.sizes[k.id]) sum += weight * liking(k, S);
     let r = this.rnd() * sum;
-    for (const [k, weight] of list) if (this.sizes[k.id] && (r -= weight) < 0) return k;
+    for (const [k, weight] of list) if (this.sizes[k.id] && (r -= weight * liking(k, S)) < 0) return k;
     return null;
   }
   /** a vehicle on street S at place s in direction d; null when it does not fit there */
@@ -140,7 +140,7 @@ export class Locals {
   /** is the row before a roundabout long enough already? The ring takes one vehicle after the other, so more of them only stand there */
   brim(S, s, d) { const M = this.next(S, s, d); if (!M || !this.rings.has(M.N) || Math.abs(M.s - s) > 60) return false; const q = S.path.at(clamp(M.s, 0, S.path.length - 1), {}); let m = 0; for (const c of this.cars) if (c.leg?.S === S && c.leg.d === d || c.zones?.some(o => !o.held && o.way === S.id * 2 + (d > 0 ? 1 : 0))) if ((c.x - q.x) ** 2 + (c.z - q.z) ** 2 < 62 ** 2) m++; return m >= (this.fresh ? 2 : 3); }
   full3(S, s, d) { if (this.jamT !== this.n) { this.jamT = this.n; this.jam = new Map(); for (const c of this.cars) if (c.still > 3 && c.leg) { const H = this.here(c); if (!H) continue; const e = H.S.path.at(this.nearS(H.S, c), {}), k = H.S.id * 2 + (e.dx * c.ch + e.dz * c.sh > 0 ? 1 : 0); let l = this.jam.get(k); if (!l) this.jam.set(k, l = []); l.push(c); } } const l = this.jam.get(S.id * 2 + (d > 0 ? 1 : 0)); if (!l || l.length < 3) return false; const q = S.path.at(s, {}); let m = 0; for (const c of l) if (((c.x - q.x) * q.dx + (c.z - q.z) * q.dz) * d > -5 && Math.hypot(c.x - q.x, c.z - q.z) < 95) m++; return m > 2; }
-  add(S, s, d, k = this.pick(), like = this.rnd(), v0 = 0) {
+  add(S, s, d, k = this.pick(S), like = this.rnd(), v0 = 0) {
     if (cart(k) && !cartSpace(this, S, s, d)) return null;
     if (!k || !this.fits(k, S, s) || S.oneway && d < 0 || !this.fresh && this.full3(S, s, d) || this.brim(S, s, d)) return null; const c = new Car(this.D.id++, k, -1, 0, streetSpeed(k, S.path.at(s, this.p).w, this.rnd(.82, 1.15)), like, 0, 0, 1, 0), z = this.sizes[k.id]; if (v0) c.v0 = Math.max(11 / 3.6, v0); else if (S.pack && k.v > 5) c.v0 = Math.max(c.v0, Math.min(this.D.pace(k, false), Math.max(8.5, S.edges[0][9] / 5.2), 15) * this.rnd(.88, 1.1)); /* the roads and ramps of Islamabad are open and fast; a slow cart stays slow */ c.run = this.rnd(20, 190); c.size = z; c.hw = z[0] / 2; c.hl = z[2] / 2; c.bike = !!k.bike;
     if (!this.leads(c, S, s, d)) return null; this.ours(c); const [x, y, h] = this.spot(c, S, s - d * (c.hl + 1), d); c.h = h; c.y = S.path.at(s, this.p).y; this.put(c, x, y); c.leg = new Leg(S, d, s - d * (c.hl + 1)); this.extend(c); if (c.line.x.length < c.hl + 8) return null; c.u = c.pu = c.hl + 1; this.set(c, c.u, 0);

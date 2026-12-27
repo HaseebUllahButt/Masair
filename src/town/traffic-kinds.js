@@ -21,6 +21,14 @@ export function streetList(drivers) {
   ]).filter(([, weight]) => weight > 0);
 }
 
+// A long shopping street that must stay full and still move: no slow loads in
+// the lane, fewer cars, more bikes and rickshaws. The number of vehicles stays.
+const LIVELY = new Set(['Commercial Market Road']);
+export function liking(k, S) {
+  if (!LIVELY.has(S?.name)) return 1;
+  return k.bike ? 1.2 : k.id === 'auto' || k.id === 'qingqi' || k.id === 'qingqiFull' ? 1.4 : .4;
+}
+
 // Test every piece, even short links that the driver's six metre look-ahead
 // can skip. Keep the same limits on a driver's last choice at a crossing.
 export function allowed(k, S, town) {
@@ -30,6 +38,7 @@ export function allowed(k, S, town) {
   }
   if (k.v < minimum && S.pack === 'isb') return false; // no carts on the wide roads of Islamabad
   if (k.id === 'donkey' || k.id === 'shehzore' || k.id === 'tanker') return S.edges.every(e => e[6] > 5);
+  if ((k.v < minimum || k.id === 'bikeLoad') && LIVELY.has(S.name)) return false;
   if (k.v < minimum || k.id === 'bikeLoad') return S.edges.every(e => e[6] >= 5);
   return true;
 }
