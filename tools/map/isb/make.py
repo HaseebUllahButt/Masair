@@ -178,6 +178,12 @@ def seams(cells,edges,y):
     for k,t,pts in edges:
         lines[layer(k,t)].append(LineString([(x,z,y[x,z]/100) for x,z in pts]))
     trees = {level:STRtree(ls) for level,ls in lines.items()}
+    # At a tunnel mouth the rounded end of a surface footpath can wrap
+    # across the whole lower road. The far tip of that face may lie nearer
+    # an unrelated street overhead. Use the shared end to identify it.
+    ends = {p for k,t,pts in edges if layer(k,t)==0 for p in (pts[0],pts[-1])}
+    portals = [Point(x*100,z*100) for k,t,pts in edges if layer(k,t)<0
+               for x,z in (pts[0],pts[-1]) if (x,z) in ends]
     for cell in cells.values():
         tiers = {(kind,i):level for kind,start,n,level in cell.pop('levels',[]) for i in range(start,start+n)}
         metadata,shapes = [],[]
@@ -205,6 +211,11 @@ def seams(cells,edges,y):
             heights = []
             for j in matches:
                 level,kind,owner = metadata[j]
+                if level == 0 and kind == 'walks' and any(
+                        metadata[i][:2] == (-1,'asphalt') for i in matches):
+                    # Half of 9.75 m plus the 90 cm pavement, in centimetres.
+                    if any(face.distance(end) < 578 for end in portals):
+                        continue
                 roads = trees[level]
                 line = roads.geometries[roads.nearest(q)]
                 h = line.interpolate(line.project(q)).z
