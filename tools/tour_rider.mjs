@@ -63,6 +63,10 @@ export function startTour({ vmax, game, rough }) {
       // On a short link the second bend can start before the first ends.
       if (r.frame.street?.oneway && r.road.w <= 4.1 && P[Math.min(P.length - 1, bi + 8)][2] !== P[bi][2])
         want = Math.min(want, 2.9);
+      // Across a very short connector he can already see a second turn.
+      // Keep steering into it until the bike points down the exit street.
+      const link = P[Math.max(0, bi - 5)][2] + 1 < P[Math.min(P.length - 1, bi + 5)][2];
+      if (link) want = Math.min(want, 2.5);
       // who is in front? He goes past a slow one on the right when there is room, and comes back
       const j0 = Math.min(P.length - 3, bi + 1), A0 = (q => Math.abs(wrap(q - r.heading)) < .6 ? q : r.heading)(Math.atan2(P[j0 + 2][1] - P[j0][1], P[j0 + 2][0] - P[j0][0])) /* along the road, not where his front wheel points just now: else each small swing makes the way free or blocked */, ch = Math.cos(A0), sh = Math.sin(A0), own = (z - P[bi][1]) * ch - (x - P[bi][0]) * sh, way = r.frame.street, w = r.road.w, free_ = o => { let d = 60; for (const c of G.traffic.bodies) { if (!sameLevel(c)) continue; const dx = c.x - x, dz = c.z - z, a = dx * ch + dz * sh; if (a < -3.5 || a > 34 || a < 0 && (o === (L.over ?? 0) || o === own)) continue; /* who stands behind him does not hold him up */ const b = dz * ch - dx * sh + own - o, C = Math.abs(Math.cos((c.h ?? A0) - A0)), S = Math.sqrt(1 - C * C); if (a > 0 && a < 16 && Math.abs(o) < .1 && !(L.over > 0) && Math.sqrt(L.best ?? 0) < .8) { /* in a bend he looks along his line */ let q = 1e9; for (let i = bi; i < Math.min(P.length, bi + 14); i++) q = Math.min(q, (P[i][0] - c.x) ** 2 + (P[i][1] - c.z) ** 2); if (Math.sqrt(q) > c.hw * C + c.hl * S + (w < 3.4 ? .6 : .85)) continue; } if (Math.abs(b) < c.hw * C + c.hl * S + (w < 3.4 ? .5 : .65)) d = Math.min(d, a < 0 && o ? 0 : Math.max(0, a - c.hl * C - c.hw * S)); } return d; }, most = way ? (way.oneway ? w * .75 - .9 : w * .5 - .3) : 3.2;
       // A clear destination can still put a bike or car across the move.
@@ -95,7 +99,11 @@ export function startTour({ vmax, game, rough }) {
           const space = free_(k);
           // On a two-way street the tour line is a quarter width left of
           // centre. Keep room for a bike coming round the next bend.
-          if (way && !way.oneway && k + .45 > w / 4) continue;
+          if (way && !way.oneway && k + .45 > w / 4) {
+            // A moving bike may use the centre line to pass another bike
+            // when the full stretch ahead is clear.
+            if (k > w / 4 || v < 5 || space < 30) continue;
+          }
           if (space > d + 6) { d = space; target = k; }
         }
         if (target !== (L.over ?? 0) && clearTo(target)) L.over = target;
@@ -159,7 +167,7 @@ export function startTour({ vmax, game, rough }) {
         want = Math.max(7, b.v + 2.5);
       }
       if (L.rough) want = free; /* --rough: he does not brake for vehicles */ if (want < free * .8) L.held = (L.held ?? 0) + ms / 1000;
-      { const j = Math.min(P.length - 3, bi + 1), k = Math.min(P.length - 3, look + 2), a = Math.atan2(P[j + 2][1] - P[j][1], P[j + 2][0] - P[j][0]), b = Math.atan2(P[k + 2][1] - P[k][1], P[k + 2][0] - P[k][0]); if (Math.abs(wrap(b - a)) < .12) { const side = (z - P[bi][1]) * Math.cos(a) - (x - P[bi][0]) * Math.sin(a), aim = Math.max(-.2, Math.min(.2, ((L.over ?? 0) - side) * (v < 7 ? .2 : .1))); e = aim - wrap(r.heading - a); } } // straight on: a calm hand
+      { const j = Math.min(P.length - 3, bi + 1), k = Math.min(P.length - 3, look + 2), a = Math.atan2(P[j + 2][1] - P[j][1], P[j + 2][0] - P[j][0]), b = Math.atan2(P[k + 2][1] - P[k][1], P[k + 2][0] - P[k][0]); if (!link && Math.abs(wrap(b - a)) < .12) { const side = (z - P[bi][1]) * Math.cos(a) - (x - P[bi][0]) * Math.sin(a), aim = Math.max(-.2, Math.min(.2, ((L.over ?? 0) - side) * (v < 7 ? .2 : .1))); e = aim - wrap(r.heading - a); } } // straight on: a calm hand
       L.want = +want.toFixed(1); const turn = L.h0 === undefined ? 0 : wrap(r.heading - L.h0) / Math.max(.005, ms / 1000); L.h0 = r.heading; L.turn = (L.turn ?? 0) + (turn - (L.turn ?? 0)) * .3; if (Math.abs(E0) < .5) e -= L.turn * (v < 7 ? .55 : .3) /* at low speed the bike answers late and turns far: without this he swings from side to side, and the game keeps him slow as in a tight turn */; // he lets go before the bike has come round
       let hold = Math.abs(e) > (v < 7 ? .12 : Math.sqrt(best) > .5 ? .07 : .1) ? Math.sign(e) : 0; if (hold && way && Math.abs(E0) < .5) { const c0 = Math.cos(r.heading), s0 = Math.sin(r.heading); if (G.traffic.bodies.some(b => { if (!sameLevel(b)) return false; const dx = b.x - x, dz = b.z - z, f = dx * c0 + dz * s0, l = (dz * c0 - dx * s0) * hold; return Math.abs(f) < (b.hl ?? 1) + 1.3 && l > 0 && l < (b.hw ?? .4) + .8; })) hold = 0; } /* he looks to the side first: nobody steers into who is beside him */ press('ArrowLeft', hold < 0); press('ArrowRight', hold > 0); press('ArrowUp', v < want); press('ArrowDown', v > want + (want < 5 ? .8 : 2) && v > .6);
     };
