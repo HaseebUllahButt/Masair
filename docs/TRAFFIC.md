@@ -112,7 +112,7 @@ The game does not assign a make to every vehicle sold in Pakistan.
 Call `mixFor(lake, night)` with two true or false values. Treat the four shared tables as read-only.
 Shares give the chance of selecting each vehicle before checking space. Actual sightings also depend on queues, speed and room.
 The two age groups are 10 years or older and under 10. The last column is the older percentage within each model.
-The younger percentage is the remainder. The same model uses the same age and colour split in each setting.
+The younger percentage is the remainder. These are starting weights. The Murree Road adjustments below apply after the first choice.
 
 | Setting | Bikes % | Three wheels | Hatches | Saloons | Crossovers | Vans | Goods | Buses | Age 10+ | Density factor |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -413,3 +413,34 @@ These are game clearances. The photographs span several years. They do not estab
 
 Run `node tools/traffic/kerb-check.mjs` to check size, detail and shared geometry.
 Run `node tools/traffic/kerb.mjs` with the local server to check both parked impacts and save private views.
+
+
+## Murree Road in moving traffic
+
+The [Safdar Explorer ride](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=622s) shows the approach to Committee Chowk.
+The upload date is 6 November 2026. Bikes pass between cars. A green rickshaw and a group of bikes fill the road after the ramp.
+The distance from the camera is an estimate. The film gives no traffic count per hour.
+
+I used the following estimates for the game.
+
+* On normal days, groups enter closer together from Saddar to Faizabad.
+  Near Liaquat Bagh, Committee Chowk and Chandni Chowk, drivers close the gaps and then accelerate out of the group.
+  The faster bikes can pass. The passenger stops still use the kerb.
+* In normal daytime traffic, 43% of first choices on the rider’s road switch to a bike or rickshaw.
+  This rule skips bikes, auto rickshaws and vehicles with the bus flag.
+  Drivers look for another model if the same one is already close to the entry.
+  Cars and vans cycle through contrasting paint shades. A car keeps its paint when it passes another one.
+  These are starting choices. Vehicles can meet again as traffic moves.
+* At night, normal traffic keeps wider gaps and uses the night weights.
+  Quiet and rush retain their group sizes.
+* The two walking strips in Raja Bazar have no vehicle entries.
+  They use a weight of 420 walkers per kilometre, within the shared limit of 110 on normal and 135 in rush.
+  The seven surrounding market streets use estimates based on Sarafa Bazar. Narrow lanes have fewer vehicles.
+
+Use `node tools/near_test.mjs --level=normal --medium --north=1550-3850 --south=17650-20000 --kmh=45,70`.
+Repeat with `--night`. The test samples once a second.
+`in25` counts vehicle centres ahead within 25 m on the rider's side. `in40` also counts vehicles alongside the rider.
+`trafficKmh` measures the traffic nearby, excluding vehicles that wait for passengers.
+Use `--counts` to separate the road and ramp lists by distance.
+Run `tools/traffic/murree.mjs` with a Vite server for pictures and triangle counts.
+Run `tools/traffic/forks.mjs` for the front and rear views at a fresh north 4400 start.

@@ -109,9 +109,16 @@ function look(clear, notes, lit) { // paint and glass: the shader of all solid t
   return solid(new THREE.MeshStandardMaterial({ name: clear ? 'glass' : 'body', vertexColors: true, roughness: clear ? 0.15 : 0.42, metalness: clear ? 0.18 : 0.13, side: THREE.DoubleSide, ...(clear ? { transparent: true, opacity: 0.64, depthWrite: false, forceSinglePass: true } : {}) }), { vehicle: { notes, lit } });
 }
 
+// Alternate the shades of each model as it enters the market. These are positions
+// in the palettes of mix.js. A van and a rickshaw each have three distinct colours.
+const saloons = [.25, .58, .78, .18, .97, .9, .56, .3, .995, .8];
+const vans = [.18, .91, .68];
+const small = [.12, .55, .9];
 export class Fleet {
   constructor(ctx, ids, max = 110) {
     this.ctx = ctx; this.group = new THREE.Group(); this.group.name = 'vehicles'; this.kinds = new Map(); this.free = []; this.max = max; this.sort = [];
+    this.paintStep = [new Map(), new Map()];
+    this.paints = new WeakMap();
     const M = ctx.models ?? {}, all = [];
     for (const {id,key,model} of fleetModels(ids,M)) {
       if (ctx.prepared && ctx.later && !ctx.prepared.has(key)) continue; // it comes a moment later: more()
@@ -147,10 +154,23 @@ export class Fleet {
     c.level = 2;
     c.fleet = k;
     const a = this.data.image.data, o = c.slot * ROW * 4, col = this.col ??= new THREE.Color();
-    const swatch = rnd();
-    col.set(paintFor(id, rnd, c.kind.age, swatch)).toArray(a, o+4);
+    let swatch = rnd();
+    const saved = this.paints.get(c);
+    const step = this.paintStep[c.road];
+    const north = c.road === 0 ? c.s : 21500 - c.s;
+    const market = step && north > 300 && north < 9000 && this.ctx.time?.id !== 'night';
+    if (market && !saved) {
+      const set = c.bike || id === 'auto' ? small : c.kind.bus || id === 'ravi' ? vans : saloons;
+      const i = step.get(id) ?? Math.floor(swatch * set.length);
+      swatch = set[i];
+      step.set(id, (i + 1) % set.length);
+    }
+    const body = paintFor(id, rnd, c.kind.age, swatch);
     const shirt = SHIRTS[rnd() * SHIRTS.length | 0];
-    col.set(id === 'auto' ? autoCanvas(swatch) : shirt).toArray(a, o+8);
+    const cloth = id === 'auto' ? autoCanvas(swatch) : shirt;
+    if (market && !saved) this.paints.set(c, { body, cloth });
+    col.set(saved?.body ?? body).toArray(a, o+4);
+    col.set(saved?.cloth ?? cloth).toArray(a, o+8);
     this.body.setGeometryIdAt(c.slot, k.ids[2]);
     this.body.setVisibleAt(c.slot, true);
     return true;

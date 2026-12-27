@@ -280,6 +280,62 @@ export function buildChunk(id, net, near, route) {
     const f=Math.min(1,reach/Math.hypot(dx,dz));
     return [row(E.x,o.p.y,E.z,0),row(E.x+dx*f,o.p.y+(p.y-.002-o.p.y)*f,E.z+dz*f,f)];
   }
+  // Free ends on the left of the two decks. The rails at 8892 and
+  // 12528 already turn into the link. The two lower roads have islands.
+  function exposedEnd(a) {
+    return a.rib.route === 1
+      ? [1748,1848,1904,8942,9098,9286].includes(a.s)
+      : a.rib.route === 2 && (a.s === 12298 || a.s === 12674);
+  }
+
+  // Replace the first 1.5 m within the existing footprint. The low toe
+  // has a closed front. At full height every corner meets the next panel.
+  function parapetEnd(a,b,A,B,sa,sb,profile,layer) {
+    const run = 1.5, t = run / Math.hypot(B.x-A.x,B.z-A.z);
+    const mix = (x,y) => x+(y-x)*t;
+    const M = { x:mix(A.x,B.x), z:mix(A.z,B.z), ox:mix(A.ox,B.ox), oz:mix(A.oz,B.oz) };
+    const m = { s:mix(a.s,b.s), p:{y:mix(a.p.y,b.p.y)} }, sm = mix(sa,sb);
+    strip(m,b,M,B,profile,COL.conc,layer,sm,sb);
+    const last = profile.length-1, height = profile[last-1][1];
+    const toe = profile.map(([d,h]) => [d,h>0 ? .14*h/height : h]);
+    // The same chipped paint as the kerbs, in short diagonal bands.
+    const point = (tip,i,nx,ny,nz) => {
+      const [d,h] = (tip?toe:profile)[i], E=tip?A:M;
+      return hard.v(E.x+E.ox*d,(tip?a:m).p.y+h,E.z+E.oz*d,nx,ny,nz,
+        (tip?0:run*3.2)+.25+1.1*d-.72*h,h+d,COL.white,tip?sa:sm,0,0,0,KERB);
+    };
+    for(let i=0;i<profile.length-1;i++){
+      const [d,h]=profile[i], [D,H]=profile[i+1];
+      const u=h-H, v=D-d, w=-v*(H-toe[i+1][1])/run;
+      const len=Math.hypot(u,v,w);
+      const p=(tip,j)=>point(tip,j,(A.ox*u+a.p.dx*w)/len,v/len,(A.oz*u+a.p.dz*w)/len);
+      hard.q(p(true,i),p(true,i+1),p(false,i+1),p(false,i));
+    }
+    const front=i=>point(true,i,-a.p.dx,0,-a.p.dz);
+    const anchor=front(last);
+    for(let i=0;i<last-1;i++) hard.t(anchor,front(i),front(i+1));
+  }
+
+  // Between the backs of two rails the shoulder follows the deck.
+  // Tuck it into the outer rail, without extending onto the slip lane.
+  function pavedFork(a,b,A,B,sa,sb,id) {
+    const row=(o,E,sk)=>{
+      const q=net.near(E.x,E.z,r=>r.id===id);
+      if(!q || q.side<=0 || q.e<.45) return;
+      const dx=(q.x-E.x)/q.d, dz=(q.z-E.z)/q.d;
+      const d=q.e-.18, x=E.x+dx*d, z=E.z+dz*d;
+      const y=E.y-.024*d;
+      const top=road.r(x,y,z,0,1,0,0,o.s,1,1,1,1,sk,4);
+      const side=h=>hard.v(x,h,z,dx,0,dz,o.s,h,COL.wall,sk*.77);
+      return [o.row[0],top,side(y),side(q.y-.3)];
+    };
+    const u=row(a,A,sa),v=row(b,B,sb);
+    if(!u || !v)return false;
+    road.q(u[0],u[1],v[1],v[0]);
+    hard.q(u[2],u[3],v[3],v[2]);
+    return true;
+  }
+
   // At a merge the parapets stop before the two paved edges touch. Span
   // that wedge from the carriageway rows, including where the link changes
   // map id. Stop under the ramp asphalt, never on a street below the deck.
@@ -430,13 +486,16 @@ export function buildChunk(id, net, near, route) {
       } : null;
       // beside a second way it starts flat behind the painted nose and rises in one line, and falls again before the merge
       const way = A.beside || B.beside ? net.ways.find(r => r.main === a.rib && a.s >= r.way.from - 2 && a.s <= r.way.to + 2)?.way : null, rise = way && (s => .02 + .98 * smooth(way.nose[0] + 5, way.nose[0] + 15, s) * (1 - smooth(way.nose[1] - 15, way.nose[1] - 5, s)));
-      if(A.sg<0 && !way && !moti && (A.open || B.open))mergeShoulder(a,b,A,B,sa,sb);
+      const forkRoad = A.sg < 0 && (a.rib.route === 1 && a.s >= 1736 && a.s < 1758 ? '1302809154-0' :
+        a.rib.route === 2 && a.s >= 12294 && a.s < 12304 ? '5191351-0' : null);
+      const paved = forkRoad && pavedFork(a,b,A,B,sa,sb,forkRoad);
+      if(!paved && A.sg<0 && !way && !moti && (A.open || B.open))mergeShoulder(a,b,A,B,sa,sb);
       // A parapet stops one panel before a merge. Keep the paved
       // shoulder under its end, even where the ramp is already lower.
       const stop=[A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,fork ? .52 : way ? -.4 : 1.75,1.6,way ? 'way' : null));
       if(stop || (!fork && Math.min(ka,kb)<.4)){
         if(!way && Math.max(a.e,b.e)<.9)streetApron(a,b,A,B,sa,sb);
-        else if(!joint && !way)lip(.65);
+        else if(!joint && !way && !paved)lip(.65);
         return;
       }
       if(!joint && taper && Math.min(taper(a.s),taper(b.s))<.4)lip(.65);
@@ -449,7 +508,10 @@ export function buildChunk(id, net, near, route) {
         return Math.max(rise(s),lower ? .16/f*smooth(.09,.13,E.y-lower.y) : 0);
       });
       const faiz = a.rib.route === 1 ? a.s >= 8660 && a.s < 9220 : a.rib.route === 2 && a.s >= 12340 && a.s < 12900;
-      strip(a, b, A, B, [[0, 0], [0.02, 0.24 * f], [0.14, 0.42 * f], [0.18, 0.92 * f], [0.42, 0.92 * f], [0.42, -0.05]], rawal.dark(a.rib, a.s) ?? COL.conc, faiz ? 48 : way ? 45 : LAY.concrete, sa, sb, {taper: nose ?? taper});
+      const profile = [[0,0],[.02,.24*f],[.14,.42*f],[.18,.92*f],[.42,.92*f],[.42,-.05]];
+      const layer = faiz ? 48 : way ? 45 : LAY.concrete;
+      if (A.sg < 0 && exposedEnd(a)) parapetEnd(a,b,A,B,sa,sb,profile,layer);
+      else strip(a,b,A,B,profile,rawal.dark(a.rib,a.s) ?? COL.conc,layer,sa,sb,{taper:nose ?? taper});
       if (deckWall(hard,T,a,b,A,B,sa,sb)) return;
       const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = fork || rawal.full(a.rib, a.s) || Math.max(a.e, b.e) < 4.6, paint = solid && rawal.dark(a.rib, a.s) || COL.wall, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
       const q = [[a, A, 0.42, -0.05, sa], [b, B, 0.42, -0.05, sb], [b, B, 0.42, db, sb], [a, A, 0.42, da, sa]].map(([o, E, d, h, sk]) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, E.ox, 0, E.oz, o.s, faiz ? (solid ? -h : h) : h + 8, paint, sk * (h < -1 ? 0.8 : 1),
@@ -962,12 +1024,28 @@ export function buildChunk(id, net, near, route) {
         ramp && !ny ? (d === .3 ? -h : h) : u, COL.conc, .8,
         ramp && !ny ? (d === .3 ? 49 : 48) : 0, 0, ramp && !ny && d === .3 ? clamp((h-dep(o))/10,0,1) : 0);
       const X = a.rx * sg, Z = a.rz * sg;
+      // The second rail of the south fork starts on the descending ramp.
+      if (sg>0 && a.r.id==='5191351-0' && a.i===9) {
+        const row=o=>({s:o.s,p:{dx:o.dx,dz:o.dz,y:o.ys[k]}});
+        const side=o=>({x:o.c[0]+o.rx*o.hw,z:o.c[2]+o.rz*o.hw,ox:o.rx,oz:o.rz});
+        parapetEnd(row(a),row(b),side(a),side(b),.8,.8,[[0,-.05],[.05,.85],[.3,.85],[.3,-.05]],LAY.concrete);
+        hard.q(v(a,.3,-.05,X,0,Z,0),v(b,.3,-.05,X,0,Z,0),
+          v(b,.3,dep(b),X,0,Z,-1),v(a,.3,dep(a),X,0,Z,-1));
+        continue;
+      }
       hard.q(v(a, toe(a), -0.05, -X, 0, -Z, 0), v(b, toe(b), -0.05, -X, 0, -Z, 0), v(b, toe(b)+.05, top(b), -X, 0, -Z, 1), v(a, toe(a)+.05, top(a), -X, 0, -Z, 1));
       hard.q(v(a, toe(a)+.05, top(a), 0, 1, 0, 0), v(b, toe(b)+.05, top(b), 0, 1, 0, 0), v(b, 0.3, top(b), 0, 1, 0, 0.3), v(a, 0.3, top(a), 0, 1, 0, 0.3));
       hard.q(v(a, 0.3, top(a), X, 0, Z, 1), v(b, 0.3, top(b), X, 0, Z, 1), v(b, 0.3, dep(b), X, 0, Z, -1), v(a, 0.3, dep(a), X, 0, Z, -1));
     }
     // A side bridge also needs an upper edge where its rail is absent.
     if(!solid)for(const [k,sg] of [[0,-1],[3,1]]){
+      // Continue the asphalt under the low edge before the split.
+      if (a.r.id==='5191351-0' && sg>0 && a.i<=9) {
+        const rim=o=>road.r(o.c[0]+o.rx*(o.hw+.3),o.ys[k]-.045,
+          o.c[2]+o.rz*(o.hw+.3),0,1,0,0,o.s,1,1,1,1,.75,4);
+        road.q(a.row[k],rim(a),rim(b),b.row[k]);
+        continue;
+      }
       const top=(o,d)=>hard.v(o.c[0]+o.rx*(o.hw+d)*sg,o.ys[k]-.045,
         o.c[2]+o.rz*(o.hw+d)*sg,0,1,0,o.s,d,COL.conc,.75,LAY.concrete)
       hard.q(top(a,-.015),top(a,.3),top(b,.3),top(b,-.015))
