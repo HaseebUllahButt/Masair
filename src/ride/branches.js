@@ -47,7 +47,16 @@ export class Branches {
     if (!near) { if (f.live) { for (const c of L.slice()) D.remove(c); f.live = false; } return; }
     const E = D.edge[f.road], M = D.me[f.road]; E.a ??= {}; E.a.dens = D.mix[0].dens; const kind = () => { let k = D.pick(false); for (let i = 0; i < 2 && !k.bike && k.v > 10 && D.rnd() < 0.6; i++) k = D.pick(false); return k; };
     const put = s => { const c = D.add(f.road, s, kind()); if (c) { c.v1 = c.v0; c.v0 = Math.min(c.v0, SLOW * D.rnd(0.85, 1.1)); c.v = Math.min(c.v, c.v0); } return c; };
-    if (!f.live) { f.live = true; const first = D.fresh !== false || D.filled === D.t; for (let s = 8; s < f.R.length - 12; s += D.gapFor(E.a) * 0.9) { const p = f.R.at(s, D.p), d = Math.hypot(p.x - D.rider.x, p.z - D.rider.z); if (first ? d > 16 : d > 190) { const c = put(s); if (c && first) c.age = 9; } } return; }
+    if (!f.live) { f.live = true; const first = D.fresh !== false || D.filled === D.t; for (let s = 8; s < f.R.length - 12; s += D.gapFor(E.a) * 0.9) { const p = f.R.at(s, D.p), d = Math.hypot(p.x - D.rider.x, p.z - D.rider.z); if (first ? d > 16 : d > 190) { const c = put(s); if (c && first) c.age = 9; } }
+      // Both branches can run for nearly 800 m. Keep a sparse stream beyond the
+      // 420 m drawing distance. Choose after filling so the next road keeps its seed.
+      let far = 0;
+      for (let i = L.length - 1; i >= 0; i--) {
+        const c = L[i], p = f.R.at(c.s, D.p);
+        if (Math.hypot(p.x - D.rider.x, p.z - D.rider.z) > 420 && far++ % 3) D.remove(c);
+      }
+      return;
+    }
     const far = D.lim[f.main]; if (f.a < far[0] - 4 || f.a > far[1] + 4) { let min = 1e9; for (const c of L) min = Math.min(min, c.s - c.size[2] / 2); E.a.gap ??= D.gapFor(E.a); if (min > E.a.gap + 6 && Math.hypot(f.R.x[4] - D.rider.x, f.R.z[4] - D.rider.z) > 190 && !D.lists[f.main].some(c => c.out === f && f.a - c.s < 60) && put(5)) D.gapFor(E.a); } void M;
   }
   /** what each road sees of the other one where they share the asphalt */

@@ -1,5 +1,5 @@
 // How much traffic is near the rider? By number, once a second, on a ride from Saddar to Faizabad and back, without a browser.
-//   node tools/near_test.mjs [--medium] [--north=1900-3400] [--south=a-b: only this piece] [--level=normal,rush] [--kmh=45,70] [--seed=1] [--secs=900: at most this long each way] [--night] [--list: the slow pairs one by one] [--root=/another/copy/ to compare]
+//   node tools/near_test.mjs [--medium] [--counts: road lists near and far] [--north=1900-3400] [--south=a-b: only this piece] [--level=normal,rush] [--kmh=45,70] [--seed=1] [--secs=900: at most this long each way] [--night] [--list: the slow pairs one by one] [--root=/another/copy/ to compare]
 // near: vehicles on the rider's side of the road, from 4 m behind to 40 m ahead; across: the same stretch of the other side.
 // pairs: two vehicles that keep side by side for more than 5 seconds, slower than 25 km/h, although one of them has 15 m free in front (a queue does not count).
 import { readFileSync } from 'fs';
@@ -16,6 +16,17 @@ for (const level of (arg.level ?? 'normal,rush').split(',')) for (const kmh of (
     D.locate(ride.pos.x, ride.pos.z, ride.v, ride.heading, true); const T = new Tester(ride, D, kmh / 3.6), beside = new Map(), stopped = new Set(); let t = 0;
     for (let n = 0; n < +(arg.secs ?? 1500) * 40; n++) {
       for (let k = 0; k < 3; k++) ride.update(1 / 120, T.input()); km += ride.v * dt / 1000; t += dt; secs += dt; D.locate(ride.pos.x, ride.pos.z, ride.v, ride.heading); const t0 = performance.now(); D.step(dt); ms += performance.now() - t0; steps++; alive += D.cars.length; peak = Math.max(peak, D.cars.length);
+      if (arg.counts && n % 400 === 0) {
+        const byRoad = D.lists.map((list, i) => {
+          const counts = [0, 0, 0];
+          for (const c of list) {
+            const p = roads[i].at(c.s, {}), d = Math.hypot(p.x - ride.pos.x, p.z - ride.pos.z);
+            counts[d < 100 ? 0 : d < 420 ? 1 : 2]++;
+          }
+          return counts.join('/');
+        });
+        console.log('within 100 / to 420 / beyond 420', dir, Math.round(route.side(ride.at).s), D.cars.length, byRoad.join(' '));
+      }
       if (n % 10 === 0) for (const L of D.lists) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length && L[j].s - L[i].s < 14; j++) { // slow pairs, four times a second
         const x = L[i], y = L[j], key = Math.min(x.id, y.id) * 1e6 + Math.max(x.id, y.id), on = q => q.v > 0.8 && q.v < 6.95 && !q.loop && !(q.dwell > 0) && !q.bike; if (y.s - x.s < x.hl + y.hl && on(x) && on(y) && Math.abs(x.v - y.v) < 1.2 && Math.max(x.room, y.room) > 15) { const p = beside.get(key) ?? { from: t, s: x.s, m: 0, road: x.road, v: 0, k: 0, who: x.kind.id + ' and ' + y.kind.id }; p.last = t; p.m = x.s - p.s; p.v += (x.v + y.v) / 2; p.k++; beside.set(key, p); } }
       if (n % 40 === 0) { for (const [k, p] of beside) if (t - p.last > 1) { if (p.last - p.from > 5) pairs.push({ ...p, dir, for: p.last - p.from, kmh: p.v / p.k * 3.6 }); beside.delete(k); } }
