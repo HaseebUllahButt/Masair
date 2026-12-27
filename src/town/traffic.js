@@ -43,7 +43,7 @@ export class Locals {
   /** metres left (-) or right of the middle, seen in the direction of travel */
   lane(c, S, w) {
     if (cart(c.kind)) return -w / 2 + c.hw + .4;
-    if (c.bike && !S.oneway && w < 3.4) return -Math.max(.1, w / 2 - c.hw - .16); /* a tight lane: close to its own wall, so that two rows pass each other */ const most = w / 2 - c.hw - .35; if (c.bike && !S.oneway && w > 5) { const a = c.hw + .4, out = busy(S).folk ? most - .5 : most; return -(a + (out - a) * clamp(c.like, .04, .88)); } /* bikes use the whole width of their half */ return S.oneway ? -most + 2 * most * clamp(c.like * .8, 0, .85) * (w > 5.4 ? 1 : .3) : -clamp(w / 4 + (busy(S).folk ? w < 4.7 ? -.25 : 0 : .1), Math.min(c.hw + .25, most), most); }
+    if (c.bike && !S.oneway && w < 3.4) return -Math.max(.1, w / 2 - c.hw - .16); /* a tight lane: close to its own wall, so that two rows pass each other */ const most = w / 2 - c.hw - .35; if (c.bike && !S.oneway && w > 5) { const a = c.hw + .4, out = busy(S).folk ? most - .5 : most; return -(a + (out - a) * clamp(c.like, .04, .88)); } /* bikes use the whole width of their half */ return S.oneway ? -most + 2 * most * clamp(c.like * .8, 0, .85) * (w > 5.4 ? 1 : .08 /* a narrow one-way street: all keep left, and a bike gets past the row on the right */) : -clamp(w / 4 + (busy(S).folk ? w < 4.7 ? -.25 : 0 : .1), Math.min(c.hw + .25, most), most); }
   // Only allow a vehicle into a blind approach if it can turn across it.
   canReturn(c, S, N) {
     return !S.oneway && S.path.at(N.ends[0].s, this.p).w >= c.size[2] + .39;
