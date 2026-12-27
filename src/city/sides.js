@@ -291,7 +291,10 @@ function soil(mesh, b, lod, e) { if (b.gone) return;
   // on the continuous gravel and grass surface drawn with the terrain.
   if (!rampField(b.x, b.z)) {
     const up = (p, k) => [p[0], e.land(p[0], p[1]) + k, p[1]], q = b.q.map(p => up(p, .03)), A = (b.q[1][0] - b.q[0][0]) * (b.q[3][1] - b.q[0][1]) - (b.q[1][1] - b.q[0][1]) * (b.q[3][0] - b.q[0][0]); const K = b.k4?.slice(); if (A > 0) { q.reverse(); K?.reverse(); } // seen from above
-    mesh.hush(() => { const i = q.map((p, n) => { const [r, g, c] = b.turf ? turf(p[0], p[2]) : tone(p[0], p[2]).map((v, j) => PLATE[j] + (v - PLATE[j]) * (K ? K[n] : .85) | 0); return mesh.v(p[0], p[1], p[2], 0, 1, 0, p[0] / 3, p[2] / 3, r << 16 | g << 8 | c, .95, L.ROAD); }); mesh.quad(...i); });
+    // The compacted strips between grass and kerb at Faizabad pick up
+    // both the bike light and the light from the new road lamps.
+    const bank = b.z < -6980 && b.z > -7460 && Math.abs(b.x - 1902 - .063*(b.z+7050) - .34*Math.min(0,b.z+7330)) < 12;
+    mesh.hush(() => { const i = q.map((p, n) => { const [r, g, c] = bank ? tone(p[0],p[2]).map((v,j) => v * [.48,.56,.42][j] | 0) : b.turf ? turf(p[0], p[2]) : tone(p[0], p[2]).map((v, j) => PLATE[j] + (v - PLATE[j]) * (K ? K[n] : .85) | 0); return mesh.v(p[0], p[1], p[2], 0, 1, 0, p[0] / 3, p[2] / 3, r << 16 | g << 8 | c, .95, L.ROAD); }); mesh.quad(...i); });
   }
   if (lod) return; const R = dice('soil' + b.x.toFixed(1) + b.z.toFixed(1)), at = () => { const u = R.in(.12, .88), v = R.in(.12, .88), p = b.q; return [0, 1].map(k => (p[0][k] * (1 - u) + p[1][k] * u) * (1 - v) + (p[3][k] * (1 - u) + p[2][k] * u) * v); };
   mesh.fine(() => { for (let k = 0, n = R.of([0, 1, 2]); k < n; k++) { const [x, z] = at(), s = R.in(.03, .1), F = new Frame(mesh, x, e.land(x, z), z, 1, 0).sub(0, 0, 0, R() * 6); if (R.is(.72)) F.box(-s, s, 0, .03 + s * .7, -s * .7, s * .7, m(L.CONCRETE, R.of([0x9c9184, 0x857a6d, 0xb0a594, 0xa0684f])), 'bu'); else F.m.face([F.at(-s, .045, s), F.at(s, .045, s), F.at(s, .05, -s), F.at(-s, .045, -s)], [[.5, .5], [.5, .5], [.5, .5], [.5, .5]], R.of([0xe9e2d2, 0xd8d0c0, 0xb3402a, 0x3a6a8a, 0x5f7a3a]), .95, L.METAL); } // gravel and litter
