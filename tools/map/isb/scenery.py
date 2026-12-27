@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from edges import plant_edges
+from life import place_life
 from shapely import LineString, Point, Polygon, STRtree, maximum_inscribed_circle, prepare
 
 ROOT = Path(__file__).resolve().parents[3] / 'public/map/isb'
@@ -278,6 +279,7 @@ def verges(cells, edges, roads, blocks, counts, structures):
             for s in range(1850 if side == -1 else 3220, int(line.length)-1050, 3450):
                 put(edge,line,s,side)
     plant_edges(blocks, cells, edges, roads, paving, obstacles, paths, sample, counts)
+    place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, counts)
 
 
 def main():

@@ -6,6 +6,7 @@ import { PARKED, SPECIES } from '../city/sizes.js';
 import { drawPlot, extras } from '../landmarks/isb/streets.js';
 import { woodland } from '../landmarks/isb/green.js';
 import { addRamp, drawRamp } from './isb-faizabad.js';
+import { streetLife } from './isb-life.js';
 import { verge } from './isb-verge.js';
 import bridge from '../landmarks/isb/zeroPoint.js';
 import monument from '../landmarks/isb/pakistanMonument.js';
@@ -13,8 +14,8 @@ import monument from '../landmarks/isb/pakistanMonument.js';
 const concrete = mat(L.CONCRETE, 0x978b7a);
 
 export function blocks(rows, ramp) {
-  const list = rows.map(([i, j, houses, trees, posts = [], paths = [], beds = []]) => ({
-    x: i * 64 + 32, z: j * 64 + 32, houses, trees, posts, paths, beds, pad: houses.length ? 54 : 35,
+  const list = rows.map(([i, j, houses, trees, posts = [], paths = [], beds = [], life = []]) => ({
+    x: i * 64 + 32, z: j * 64 + 32, houses, trees, posts, paths, beds, life, pad: houses.length ? 54 : 35,
   }));
   if (ramp) addRamp(list, ramp);
   for (const place of [bridge, monument]) {
@@ -53,8 +54,8 @@ function pad(F, width, depth, height) {
   F.box(-width / 2, width / 2, lo - hi - .45, 0, -depth, 0, concrete, 'u');
 }
 
-export function buildBlock(b, lod, sheet, height, fill) {
-  const mesh = new Mesh(lod === 0 ? 16384 : 2048), trees = [], parked = [], boards = [];
+export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
+  const mesh = new Mesh(lod === 0 ? 16384 : 2048), trees = [], parked = [], people = [], boards = [];
   const { x, z, place } = b;
   let garden = 0;
   if (place) {
@@ -68,15 +69,16 @@ export function buildBlock(b, lod, sheet, height, fill) {
     place[['near', 'middle', 'far'][lod]](F);
     if (fill) lights(F, place.lights);
   } else {
-    for (const [u, v, angle, w, d, kind, floors] of b.houses) {
+    for (const [u, v, angle, w, d, kind, floors, sector] of b.houses) {
       const F = new PlaceFrame(mesh, u / 100, 0, v / 100, Math.cos(angle), Math.sin(angle), sheet);
-      const opts = { width: w / 100, depth: d / 100, kind, floors, seed: u + '/' + v };
+      const opts = { width: w / 100, depth: d / 100, kind, floors, sector, seed: u + '/' + v };
       pad(F, opts.width, opts.depth, height);
       drawPlot(F, opts, lod);
       if (fill) yard(F, opts, trees, parked);
     }
     garden = trees.length;
     verge(mesh, b, lod, height, fill, boards);
+    streetLife(mesh, b.life, lod, height, pavement, boards, fill ? people : null, fill ? parked : null);
     if (b.ramp) drawRamp(mesh, b.ramp, lod, boards);
     for (const [u, v, r, k, h] of b.trees) {
       const F = new PlaceFrame(mesh, u / 100, h == null ? height(u / 100, v / 100) : h / 1000, v / 100, 1, 0);
@@ -86,7 +88,7 @@ export function buildBlock(b, lod, sheet, height, fill) {
   const result = { g: mesh.done(x, 0, z), at: [x, 0, z], lod, boards, signs: [...mesh.ids] };
   if (fill) Object.assign(result, {
     garden, trees: new Float32Array(trees), parked: new Float32Array(parked),
-    lights: new Float32Array(mesh.lights), people: new Float32Array(),
+    lights: new Float32Array(mesh.lights), people: new Float32Array(people),
   });
   return result;
 }

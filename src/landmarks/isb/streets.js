@@ -21,7 +21,7 @@ const models = { villa: home, flats: home, office: block, glass: block, governme
 
 // Use the same layout for the three distances and collisions. Without a
 // frame the model stops as soon as it knows which parts take up space.
-function plot(F, { kind, width, depth, floors, seed = 0, sides = {}, tree, sheet }, lod, out) {
+function plot(F, { kind, width, depth, floors, seed = 0, sides = {}, tree, sheet, sector }, lod, out) {
   const limits = KINDS[kind];
   if (!Object.hasOwn(KINDS, kind) || !Number.isFinite(width + depth) ||
       width < limits.w[0] || depth < limits.d[0]) return [];
@@ -32,7 +32,7 @@ function plot(F, { kind, width, depth, floors, seed = 0, sides = {}, tree, sheet
   const solid = (a, b, c, e, y0, y1) => {
     if (!F && !out) boxes.push({ box: [a, b, c, e], y0, y1 });
   };
-  models[kind](F, { kind, w, d, n, sides, tree, random, solid, out, sheet: sheet ?? F?.signs }, lod);
+  models[kind](F, { kind, w, d, n, sides, tree, sector, random, solid, out, sheet: sheet ?? F?.signs }, lod);
   return boxes;
 }
 

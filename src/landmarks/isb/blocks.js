@@ -83,7 +83,7 @@ function shopEnds(F, w, depth, setback, sheet, pick, party, lod) {
 
 // The lower walls stop behind the covered walk. Offices have stone floor
 // edges. Newer buildings have vertical fins and an offset service core.
-export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, out }, lod) {
+export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, sector, out }, lod) {
   const civic = kind === 'government', glass = kind === 'glass';
   const setback = civic ? 4.4 : glass ? 1.65 : 2.45;
   const front = civic ? setback : .5, W = w / 2;
@@ -135,6 +135,21 @@ export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, ou
       const y = 4 + step * (k - 1), sill = y + (glass ? .12 : .68);
       const pane = officePane(tint, k, variant);
       B.wall(-half + margin, half - margin, sill, y + step - .32, .12, pane);
+    }
+    // End walls at Markaz face the main streets. Use the same shop pools
+    // as the arcade. Mount signs on the spandrels between glazing bands.
+    if (sector===2 && shops && i && half>3.5) {
+      const count = Math.min(3,Math.floor(half/3.5));
+      const bay = (2*half-.9)/count;
+      for (let j=0;j<count;j++) {
+        const a = -half+.45+j*bay;
+        board(S,sheet,['office','health','print'][j],variant*5+j+i,a,a+bay-.22,7.22,.65,-.013,58,lod);
+      }
+      if (!lod && half>5) {
+        const mid = half*(variant%2 ? .44 : -.44);
+        for (const x of [mid-2.24,mid+2.24]) S.box(x-.04,x+.04,h-.19,h+1.6,-.34,-.18,steel,'u');
+        board(S,sheet,'modern',i+variant,mid-2.6,mid+2.6,h+.28,1.33,-.15,69,lod);
+      }
     }
     // Leave the openings between the stone arches clear.
     const finTop = civic && !i ? h - step : h;

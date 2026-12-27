@@ -42,7 +42,7 @@ async function draw({ id, lod, fill }) {
     await Promise.all([town.need(town.within(x - r, z - r, x + r, z + r)), land.need(x - r, z - r, x + r, z + r)]);
     b.loaded = true;
   }
-  const d = buildBlock(b, lod, sheet, (x, z) => town.land(x, z, land.height(x, z)), fill);
+  const d = buildBlock(b, lod, sheet, (x, z) => town.land(x, z, land.height(x, z)), fill, (x, z) => town.height(x, z, 0));
   if (d.g) firm(d.g);
   const move = [...Object.values(d.g), d.trees, d.parked, d.people, d.lights]
     .filter(a => a?.buffer).map(a => a.buffer);

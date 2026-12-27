@@ -2,7 +2,8 @@ import { L, mat } from '../../city/placekit.js';
 import { stone, steel, ivory, bulb } from './stone.js';
 import { rooms, tinted, warm } from './windows.js';
 import { hedge } from './green.js';
-import { tank } from '../../city/props.js';
+import { shrub } from '../../city/isb.js';
+import { tank, cooler2, solar, laundry } from '../../city/props.js';
 
 const terracotta = stone(0xb4774d), gate = mat(L.METAL, 0x57483f);
 const paint = [0xeadabd, 0xe0e0d6, 0xd1c1ab, 0xf1e6cc].map(c => stone(c));
@@ -51,11 +52,14 @@ function yard(F, W, end, wall, lod, gap, style) {
   const start = -W + gap;
   F.box(start, end, 0, 2.03, -.31, -.12, gate, 'u');
   F.box(end, W, 0, 1.75, -.35, -.1, wall, 'u');
+  if (lod) {
+    for (const x of [-W+.19,end+.18,W-.19]) F.wall(x-.18,x+.18,0,2.34,-.07,wall);
+    return;
+  }
   for (const x of [-W + .19, end + .18, W - .19]) {
     F.box(x - .18, x + .18, 0, 2.22, -.44, -.07, wall, 'u');
     F.box(x - .17, x + .17, 2.22, 2.42, -.4, -.08, bulb, 'u');
   }
-  if (lod) return;
   F.fine(() => {
     if (style % 2) {
       for (let y = .16; y < 1.93; y += .22) F.wall(start + .08, end - .08, y, y + .056, -.083, ivory);
@@ -74,7 +78,62 @@ function yard(F, W, end, wall, lod, gap, style) {
   }
 }
 
-export function home(F, { w, d, n, random, kind, solid, sides, out }, lod) {
+const blot = mat(L.STAIN, 0x77624d), brass = mat(L.METAL, 0xc19c5e);
+const foliage = mat(L.LEAF, 0x597237);
+
+function strip(F, a, b, lod, R) {
+  if (lod) {
+    F.wall(a,b,0,.67,.89,foliage);
+    return;
+  }
+  F.box(a,b,0,.24,.08,.98,ivory,'u');
+  F.box(a+.06,b-.06,.24,.62,.17,.89,foliage,'u');
+  for (let x=a+.6; x<b-.45; x+=Math.max(1.42,(b-a)/2)) {
+    const [u,y,v] = F.at(x,.58,.53);
+    shrub(F.m,{ x:u, y, z:v, r:.38, h:R.in(.33,.91), bloom:R.is(.28) },true);
+  }
+}
+
+// Keep the wall, its planting and all projections inside the surveyed
+// rectangle. Many I-8 houses face a lane and show their end to the rider.
+export function home(F, options, lod) {
+  const { sector, kind, w, d, out, solid, random } = options;
+  if (!sector) return house(F,options,lod);
+  const villa = kind === 'villa';
+  const side = w >= 11 ? 1.48 : 0;
+  const front = villa && d >= 10 ? 1.11 : 0;
+  const W = w/2-side;
+  const shift = (a,b,c,e,y,h) => solid(a,b,c-front,e-front,y,h);
+  house(F?.sub(0,0,-front), { ...options, w: W*2, d: d-front, solid:shift, inset:side }, lod);
+  if (out) for (const list of [out.things,out.trees,out.lights]) for (const item of list) item.d -= front;
+  if (!villa) return;
+  if (front) {
+    const a = Math.min(5.4, W*.96)-W+.46;
+    solid(a,W-.08,-front,0,0,1.55);
+    if (F && lod<2) strip(F.sub(0,0,-front),a,W-.08,lod,random);
+  }
+  if (!side) return;
+  for (const sign of [-1,1]) {
+    const u = sign*(W+.34), half = (d-front)/2-.02;
+    solid(Math.min(sign*W,sign*w/2), Math.max(sign*W,sign*w/2), -d,-front,0,2.02);
+    if (!F || lod===2) continue;
+    const S = F.sub(u,0,-front-half,-sign*Math.PI/2);
+    if (lod) {
+      S.wall(-half,half,0,1.77,0,paint[1]);
+      strip(S,-half+.16,half-.16,lod,random);
+      continue;
+    }
+    S.box(-half,half,0,1.66,-.29,-.045,paint[1],'u');
+    S.box(-half,half,1.66,1.79,-.32,0,steel,'u');
+    for (let x=-half+.18; x<half-.13; x+=3.37) {
+      S.box(x-.13,x+.13,0,1.96,-.32,.06,fronts[0],'u');
+      S.wall(x+.16, Math.min(half,x+1.66),.01,1.52,-.027,blot);
+    }
+    strip(S,-half+.16,half-.16,lod,random);
+  }
+}
+
+function house(F, { w, d, n, random, kind, solid, sides, out, sector, inset }, lod) {
   const villa = kind === 'villa', W = w / 2, step = villa ? 3.4 : 3.12, h = n * step;
   const variant = Math.floor(random() * paint.length), wall = paint[variant];
   const style = Math.floor(random() * fronts.length);
@@ -95,6 +154,7 @@ export function home(F, { w, d, n, random, kind, solid, sides, out }, lod) {
       out.lights.push({ u: gateEnd, v: 0, d: -.55, colour: 0xffcd85, power: .36, radius: 4 });
     }
   }
+  if (villa && sector && front>3.5) solid(.18-W,gateEnd,-front,-.46,2.59,2.82);
   if (n > 1) solid(-W + .26, W - .26, -front, -front + (villa ? 1.46 : 1.18), villa ? 2.9 : step - .19, h);
   if (!F) return;
   F.box(.04 - W, W - .04, 0, h + .38, .04 - d, -front, wall, 'u', 1, .66);
@@ -107,10 +167,23 @@ export function home(F, { w, d, n, random, kind, solid, sides, out }, lod) {
   }
   if (villa) {
     yard(F, W, gateEnd, fronts[style], lod, gap, style);
+    if (sector && front>3.5) {
+      if (!lod) F.box(.18-W, gateEnd,2.59,2.82,-front,-.46,fronts[style],'b');
+      F.wall(.28-W,gateEnd-.14,2.65,2.73,-.45,bulb);
+      if (!lod) {
+        F.box(.14-W,.33-W,0,2.59,-.76,-.49,ivory,'ut');
+        F.box(gateEnd-.22,gateEnd-.03,0,2.59,-.76,-.49,ivory,'ut');
+        F.wall(gateEnd+.39,W-.4,.02,1.44,-.095,blot);
+        for (let x=gap-W+.4; x<gateEnd-.22; x+=.72) {
+          F.wall(x-.17,x+.17,.64,1.36,-.062,brass);
+          F.wall(x-.1,x+.1,.75,1.25,-.051,gate);
+        }
+      }
+    }
     if (d >= 8) {
       const a = gateEnd + .39, b = W - .4;
       F.box(a, b, .03, 2.11, -1.53, -.71, mat(L.LEAF, 0x4a702e), 'u');
-      hedge(F, a, b, -1.34, 2.91, random, lod, lod ? 1 : 5);
+      if (!sector || !lod) hedge(F, a, b, -1.34, 2.91, random, lod, sector ? 2 : lod ? 1 : 5);
     }
   }
   const S = F.sub(0, 0, -front);
@@ -130,6 +203,8 @@ export function home(F, { w, d, n, random, kind, solid, sides, out }, lod) {
       if (!balcony || !j) continue;
       S.box(u, v, y - .19, y, 0, 1.18, wall, 'b');
       S.wall(u, v, y, y + .82, 1.16, villa ? wall : steel);
+      if (sector && !villa && (i+j+variant)%3===1 && !lod)
+        laundry(S,u+.12,v-.36,y+2.21,.95,random);
       if (!lod) S.fine(() => {
         for (const a of [u, v]) S.box(a - .04, a + .04, y, y + 1, 0, 1.18, steel, 'b');
         S.bar([u, y + 1, 1.14], [v, y + 1, 1.14], .055, steel);
@@ -138,7 +213,14 @@ export function home(F, { w, d, n, random, kind, solid, sides, out }, lod) {
     }
   }
   F.box(-W * .4, W * .4, h + .38, h + 2, -.8 * d, -.51 * d, wall, 'u');
-  if (!lod) F.fine(() => tank(F.sub(0, h + 2, -.65 * d), random, false));
+  if (!lod) {
+    const roof = F.sub(0, h + 2, -.65 * d);
+    if (sector) {
+      tank(roof,random,true);
+      if (w>8.4 && d>=9) solar(F.sub(W*.67,h+.38,-.66*d,Math.PI/2),random);
+      else if (d>13) solar(F.sub(0,h+.38,-.9*d),random);
+    } else F.fine(() => tank(roof, random, false));
+  }
   // The narrow walls face the through roads on many I-8 plots. Keep
   // windows on all exposed walls even from the opposite carriageway.
   const depth = d - front;
@@ -148,6 +230,11 @@ export function home(F, { w, d, n, random, kind, solid, sides, out }, lod) {
     const blank = side > 0 ? sides.r : sides.l;
     const count = Math.min(lod ? 2 : 4, Math.max(1, Math.floor(depth / 3.4)));
     const bay = depth / count;
+    if (!blank && inset && depth>3.4 && !lod) {
+      const u = -depth/2+.2;
+      end.wall(u,u+.86,.12,h+.16,-.031,blot);
+      cooler2(end.sub(0,0,-.06),u,step-.78,.47,random);
+    }
     for (let j = 0; j < n; j++) {
       const y = j * step;
       back.wall(side * W * .51 - .89, side * W * .51 + .89, y + .8, y + 2.33, -.01, rooms(j, side + 2, variant));
@@ -155,6 +242,14 @@ export function home(F, { w, d, n, random, kind, solid, sides, out }, lod) {
       for (let i = 0; i < count; i++) {
         const x = (i + .5 - count / 2) * bay, r = Math.min(1.25, bay * .34);
         end.wall(x - r, x + r, y + .81, y + 2.43, -.022, rooms(j, i + 2 + side, variant));
+        if (!villa && inset && i===count-1 && j>0 && bay>2.2 && (!lod || j===1)) {
+          end.box(x-r-.14,x+r+.14,y-.17,y,-.04,1.08,ivory,'b');
+          end.wall(x-r-.14,x+r+.14,y,y+.88,1.065,mat(L.JALI,0x586167));
+          if (!lod) {
+            for (const u of [x-r-.12,x+r+.12]) end.box(u-.02,u+.02,y,y+.92,-.04,1.08,steel,'ut');
+            if ((j+variant+side)%2===0) laundry(end,x-r+.06,x+r-.27,y+2.25,.9,random);
+          }
+        }
         if (lod) continue;
         end.wall(x - .045, x + .045, y + .81, y + 2.43, -.006, steel);
         end.wall(x - r - .11, x + r + .11, y + 2.43, y + 2.61, -.014, ivory);

@@ -16,13 +16,14 @@ const load = async name => json(name);
 const bytes = async name => Uint8Array.from(read(name)).buffer;
 const sheet = openSheet(JSON.parse(readFileSync(root + 'public/tex/city/sheet.json')));
 // This can also run on a copy of the map without the optional pack loader.
-let height = () => 0;
+let height = () => 0, pavement = height;
 if (Town.prototype.add) {
   const { openPack } = await import('../src/town/packs.js');
   const town = new Town(json('town/index'), buildRoute(json('route')), n => load('town/' + n));
   const land = readTerrain(root);
   await openPack('isb', { town, land, load, bytes });
   await town.need(town.within(-2100, -11400, 2700, -6600));
+  pavement = (x, z) => town.height(x, z, 0);
   height = (x, z) => town.land(x, z, land.height(x, z));
 } else console.log('Map alone. Checking model geometry on flat ground.');
 const list = blocks(json('isb/scenery'), json('isb/ramp'));
@@ -47,8 +48,11 @@ for (const phone of [false, true]) {
   const max = [0, 0, 0];
   for (const b of list) {
     for (const lod of [0, 1, 2]) {
-      const { g, parked, trees, lights, garden, boards } = buildBlock(b, lod, sheet, height, true);
-      assert.equal(boards.length, (b.posts?.filter(p => p[4]).length ?? 0) +
+      const { g, parked, trees, lights, garden, boards, people } = buildBlock(b, lod, sheet, height, true, pavement);
+      const count = (...kinds) => b.life?.filter(p => kinds.includes(p[0])).length ?? 0;
+      assert.equal(people.length, 9*count('person','path','fruit'));
+      assert(people.every(Number.isFinite));
+      assert.equal(boards.length, count('markaz') + (b.posts?.filter(p => p[4]).length ?? 0) +
         (b.ramp?.filter(p => p[3] === 3).length ?? 0));
       assert.equal(trees.length - garden, (b.trees?.length ?? 0) * 7);
       assert(g.idx.length && g.idx.length % 3 === 0);

@@ -172,9 +172,10 @@ The street supplies the asphalt. The Pakistan Monument stands on the hill to the
 
 Run `python3 tools/map/isb/scenery.py` after the map cells change. Use Shapely 2.1 or later.
 It reads cell rows from -56 southwards. It writes `public/map/isb/scenery.json`.
-Each line gives a 64 m block as `[column, row, houses, trees, posts, paths, beds]`. Empty beds can be absent.
+Each line gives a 64 m block as `[column, row, houses, trees, posts, paths, beds, life]`. Empty lists at the end can be absent.
 
-* A house gives `[frontX, frontZ, angle, width, depth, kind, floors]`. Distances use cm.
+* A house gives `[frontX, frontZ, angle, width, depth, kind, floors, sector]`. Distances use cm.
+  The optional sector number selects the details for I-8 (1), Markaz shops (2) or Zero Point (3).
   The right vector is `[cos(angle), sin(angle)]` in the x,z plane. The angle uses radians.
   The nearest road sets the front. Each rectangle fits entirely inside its mapped outline.
   The first section fits 1,543 buildings on Islamabad plots and 16 on four Pindi sites.
@@ -192,6 +193,9 @@ Each line gives a 64 m block as `[column, row, houses, trees, posts, paths, beds
   These estimated sections follow the outer verge of the Expressway. The town supplies the existing sector footpaths.
 * Each bed gives `[x, z, radius]` in cm for one low shrub. The radius includes the leaves.
   The generator checks paving, walks, lamps, plots, wires and other plants before it adds a shrub.
+* Each entry in `life` gives `[type, x, z, angle]` in cm and radians.
+  The types are person, path, bike, car, fruit, markaz and flowers. The first two use different surface heights.
+  The generator uses the same local OpenStreetMap extracts as `tools/map/isb/fill.py`. Run from the project root with NumPy and Shapely 2.1.
 
 The worker reads this file and samples the same street and land heights as the ground.
 It sends up to two blocks at a time to the city. Only one form of a block shows at once.
@@ -311,3 +315,25 @@ The largest of those views used 767,437 triangles. The highest draw count was 13
 These samples used the medium PC setting at 1120 by 630. They do not measure frame times.
 The geometry check covered 1,165 blocks at three distances on PC and phone settings.
 It checked all 2,237 new shrubs, 1,897 ramp objects and both orders of loading the two maps.
+
+### I-8 homes, Markaz and the first 600 m around Zero Point
+
+The I-8/2 gate photo and the Kachnar Park house show steel gates, covered parking, roof tanks and narrow gardens.
+The overhead view on Haroon Road shows dark rows of solar panels. The plaza and Markaz pictures show signs on several floors.
+See `../.pindi-data/ref/isb-streets/sources.md` and `../.pindi-data/ref/isb-verges/sources.md`.
+The local map put all 16 shop and food points inside office plots in the first section. None fell inside a flat block.
+The ground floor shops therefore stay on the commercial plots. The flats have balconies and washing.
+The models estimate the house finishes, equipment, signs, flowers, parked vehicles and people.
+
+The I-8 pass covers Haji Abdullah Haroon Road, Mir Chakar Khan Road and Tipu Sultan Road.
+It adds 338 people on the walks, four fruit carts with sellers, 134 parked bikes, 63 parked cars and six Markaz signs.
+At Zero Point the open paths have 21 people. The approaches have 367 groups of flowering bushes.
+The interchange and the closed roads have no parked vehicles or stalls from this pass.
+The house details cover 292 villas and 46 blocks of flats across both areas. Small plots omit the side garden or porch.
+
+The 933 new sites cleared the Pindi plan and the mapped asphalt.
+The closest edge of a parked vehicle site or cart site was 11 m from a junction.
+All three model distances passed the block check on PC and phone settings.
+The sheet in `shots/lead/isb/life.jpg` compares ten places. Traffic changes between pictures.
+The final 40 medium PC views at 1120 by 630 used at most 858,055 triangles and 125 draws.
+The check covered both light settings at each of 20 positions. It did not measure phone frame times.

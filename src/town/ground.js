@@ -125,15 +125,42 @@ function verge(town,x,z,y) {
   return y + (bank-y)*clamp((14-b.e)/4,0,1)*clamp((3-rise)/.5,0,1);
 }
 
+const APRON = 5.25;
+// Only soften a concrete edge where the next surface is asphalt. A shop
+// front or a pavement must keep the full concrete colour up to its foot.
+function apronDistance(shape, S, concrete) {
+  const edges = [];
+  for (const ring of shape.rings) for (let i = 0; i < ring.length; i++) {
+    const [x,z] = ring[i], [u,v] = ring[(i+1)%ring.length];
+    const dx = u-x, dz = v-z, len = Math.hypot(dx,dz);
+    if (!len) continue;
+    const meetsRoad = d => {
+      const a = (x+u)/2-d*dz/len, b = (z+v)/2+d*dx/len;
+      return !concrete(a,b) && S.at(a,b,o => o !== shape && o.kind !== 'walk');
+    };
+    if (meetsRoad(.02) || meetsRoad(-.02)) edges.push({x,z,dx,dz,len});
+  }
+  return (u,v) => {
+    let distance = 6;
+    for (const {x,z,dx,dz,len} of edges) {
+      const t = clamp(((u-x)*dx + (v-z)*dz)/(len*len), 0, 1);
+      distance = Math.min(distance, Math.hypot(u-x-t*dx,v-z-t*dz));
+    }
+    return distance;
+  };
+}
+
 // The expanded plan cuts the streets and crossings at these two outlines.
 // Keep the same triangles at the same level throughout each square.
 function squares(index) {
   const { outline, gates } = index.walkZone;
   const [blocks, ...aprons] = metres([outline, ...index.concrete]);
+  const concrete = (u,v) => aprons.some(r => inRing(r,u,v));
   const [x,z] = gates.southGate.map(v => v * CM), [X,Z] = gates.northGate.map(v => v * CM);
   const length = Math.hypot(X-x,Z-z), dx = (X-x)/length, dz = (Z-z)/length;
   const islands = index.islands.map(([u,v]) => [u*CM,v*CM]);
   return {
+    concrete,
     // The 20 m paved radius at Fowara has no lane lines.
     round(u,v) { return islands.some(([a,b]) => (a-u)**2 + (b-v)**2 < 400); },
     // Use a point well inside the polygon, even for a concave crossing.
@@ -146,7 +173,7 @@ function squares(index) {
         largest = area;
         u = (a[0]+b[0]+c[0])/3; v = (a[1]+b[1]+c[1])/3;
       }
-      return inRing(blocks,u,v) ? 7 : aprons.some(r => inRing(r,u,v)) ? 5 : 0;
+      return inRing(blocks,u,v) ? 7 : concrete(u,v) ? APRON : 0;
     },
     // Metres across and along the walk, from the south gate. Both mapped
     // directions share this grid, even where a side street crosses them.
@@ -189,6 +216,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     const [outer, ...holes] = shape.rings.map(r => r.map(p => new Vector2(p[0], p[1]))), all = shape.rings.flat();
     const triangles = ShapeUtils.triangulateShape(outer, holes);
     if (plaza && shape.kind !== 'walk') shape.finish = plaza.finish(triangles, all);
+    if (shape.finish === APRON) shape.distance = apronDistance(shape, S, plaza.concrete);
     for (const t of triangles) for (const a of slabs(t.map(i => all[i]), 0)) for (const strip of slabs(a, 1))
     for (const b of isb && shape.kind !== 'grass' ? refine(strip,h) : [strip]) {
       if (level && shape.kind !== 'walk') {
@@ -212,10 +240,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   };
   // Junctions and ordinary road shapes take the same finish in the walk
   // and on the apron at Lal Haveli. Neither needs a second layer of paving.
-  const square = (poly, pts, type) => fan(road, poly.map(([x,z]) => {
+  const square = (poly, pts, type, distance) => fan(road, poly.map(([x,z]) => {
     const k = key(x,z);
     if (!pts.has(k)) {
-      const y = h(x,z), [lat,s] = type === 7 ? plaza.local(x,z) : [0,x+z];
+      const y = h(x,z), [lat,s] = type === 7 ? plaza.local(x,z) : [0,distance ? distance(x,z) : x+z];
       pts.set(k, road.r(x,y,z,slope(x,z),lat,s,10,1,1,1,shade(x,z,y),type));
     }
     return pts.get(k);
@@ -223,7 +251,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   // ---- asphalt: each piece takes its place from the street it lies on ----
   for (const shape of own.asphalt) {
     const pts = new Map(); for (const poly of pieces(shape)) {
-      if (shape.finish) { square(poly, pts, shape.finish); continue; }
+      if (shape.finish) { square(poly, pts, shape.finish, shape.distance); continue; }
       let cx = 0, cz = 0; for (const p of poly) { cx += p[0]; cz += p[1]; }
       cx /= poly.length; cz /= poly.length;
       if (plaza?.round(cx,cz)) { square(poly, pts, 4); continue; }
@@ -243,7 +271,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
   for (const shape of own.junctions) { const pts = new Map(), rim = new Set(); for (const r of shape.rings) for (const p of r) if (S.at(p[0], p[1], o => o.kind === 'walk')) rim.add(key(...p));
     for (const poly of pieces(shape)) {
-      if (shape.finish) { square(poly, pts, shape.finish); continue; }
+      if (shape.finish) { square(poly, pts, shape.finish, shape.distance); continue; }
       fan(road, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), rim.has(k) ? 5.6 : 2, x + z, 6, 1, 1, 1, shade(x, z, y), isb ? 2.25 : paving(x, z) ? 5 : 4)); } return i; }));
     }
   }
