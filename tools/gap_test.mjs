@@ -1,0 +1,32 @@
+// A row is ready to join Murree Road. A stream of passing cars leaves
+// almost enough space, but no gap in the kerb lane lasts three seconds.
+import assert from 'node:assert/strict';
+import { Locals } from '../src/town/traffic.js';
+
+const car = s => ({s, road:0, v:8, hw:.8, hl:2, lat:-3, letT:0, noLet:0});
+const c = {hw:.65, hl:1.5, wait:6, queued:6};
+const o = {road:0, s:100, a:0, b:45};
+const me = {seen:false, lat:-3, hw:.4, s:82, v:7};
+const close = car(91), next = car(58), inner = {...car(58),lat:1};
+const stream = [next,inner,close];
+const D = {lists:[stream], me:[me], roads:[{at:()=>({w:9})}]};
+const town = Object.assign(Object.create(Locals.prototype), {D, p:{}});
+
+assert.equal(town.gap(c,o), false);
+assert.equal(next.letT, 0, "leave moving traffic alone");
+town.rs = 5;
+assert.equal(town.gap(c,o), false);
+assert.ok(next.letT > 0, 'ask the next driver for a gap');
+assert.equal(close.letT, 0, 'let the car already at the mouth pass');
+assert.equal(inner.letT, 0, 'leave the next lane alone');
+const room = next.letIn.s - next.letIn.hl - next.hl - next.s;
+assert.ok(room >= next.v ** 2 / 4 + 4, 'leave room for gentle braking');
+next.letT = 0;
+me.seen = true;
+assert.equal(town.gap(c,o), false, 'rider has priority');
+assert.equal(next.letT, 0);
+me.seen = false;
+close.s = 110;
+next.v = 3;
+assert.equal(town.gap(c,o), true, 'only enter after the gap opens');
+console.log('ok: kerb lane yields with room to brake, rider keeps priority');

@@ -192,7 +192,36 @@ export class Locals {
   /** may c drive on to the big road now? */
   gap(c, o) {
     const D = this.D, w = Math.max(c.wait, Math.min(c.queued, 40) * .6) /* the time in the row counts too: he does not start to be patient again at the line */, need = (w > 14 ? 1.2 : w > 6 ? 1.9 : 3) + Math.max(0, o.b - o.a - 20) / 6 /* a long slanted mouth takes longer */, side = D.roads[o.road].at(o.s, this.p), edge = -side.w / 2 + 2 * c.hw + 1.2, m = D.me[o.road], all = D.lists[o.road]; if (m.seen && m.lat - m.hw < edge + .4) { const d = o.s - m.s; if (d > -6 && d < 8 + Math.max(0, m.v) * 3.2) return false; }
-    for (const q of all) { if (q.lat - q.hw > edge) continue; const d = o.s - q.s; if (d > -(q.hl + c.hl + 3) && d < q.hl + c.hl + (w > 9 ? 4 : 12) + q.v * need) return false; /* after a while a slow row lets him in */ } return true;
+    const waiting = o.b - o.a > 30 && this.rs > 4 && w > 5 && !m.seen;
+    for (const q of all) {
+      if (q.lat - q.hw > edge) continue;
+      const clear = o.s - q.s - q.hl - c.hl;
+      if (q.s - o.s >= q.hl + c.hl + 3 || clear >= (w > 9 || waiting && q.v < .4 ? 4 : 12) + q.v * need) continue;
+      // A driver already slowing for this turn need not clear the whole
+      // length of a long approach. Keep the full braking distance.
+      if (waiting && q.acc < -.75 && clear > 13 + q.v * .7 + q.v * q.v / 4) continue;
+      if (waiting) this.askGap(c, o, all, edge);
+      return false;
+    }
+    return true;
+  }
+  // A continuous stream can leave a side street waiting forever. Ask the
+  // next kerb lane driver with braking distance to let one vehicle through.
+  // The side street still has to see a real gap before anybody moves.
+  askGap(c, o, all, edge) {
+    const stop = o.s - 12, rear = stop - c.hl;
+    for (let i = all.length - 1; i >= 0; i--) {
+      const q = all[i], room = rear - q.s - q.hl;
+      if (room > 65 || room < 1 || q.lat - q.hw > edge || q.noLet > 0) continue;
+      if (q.letT > 0) {
+        if (q.letIn?.c === c) q.letT = .5;
+        return;
+      }
+      if (room < 4 + q.v * .7 + q.v * q.v / 4) continue;
+      q.letIn = new Ghost(o.road, c, stop, c.hl, q.lat - q.hw, edge, rear, q.lat, 0);
+      q.letT = .5;
+      return;
+    }
   }
   leave(c, o) {
     const D = this.D, w = D.where(o.road, c.x, c.z, o.s), lim = D.lim[o.road]; this.free(c); this.cars.splice(this.cars.indexOf(c), 1); if (!(w.s > lim[0] && w.s < lim[1]) || D.staged) { D.gone?.(c); return; }
