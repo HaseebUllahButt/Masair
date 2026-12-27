@@ -126,4 +126,4 @@ if (parts.includes('same') || parts.includes('sameline')) {
   const { execFileSync } = await import('child_process'), o = execFileSync(process.execPath, [new URL(import.meta.url).pathname, '--part=sameline', '--notown', '--full'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString(), was = JSON.parse(o.slice(o.indexOf('LINE') + 4)), off = line.filter((l, i) => l !== was[i]); say(!off.length, `Murree Road with and without the streets: ${line.length} places on 24 rides, ${off.length} differ ${off.slice(0, 4).join(' | ')}`);
 }
 log(bad.length ? `FAULTS ${bad.length}` : 'no faults', ((performance.now() - t0) / 1000).toFixed(0) + ' s'); process.exitCode = bad.length ? 1 : 0;
-finish(!bad.length);
+finish(!bad.length, true);
