@@ -2,12 +2,13 @@
 // rider comes near. Its streets then join the same network (Town.add in net.js). There is no other page and no menu: one just rides there.
 // The switch: with ON = false the game asks for none of these files. ?isb=1 opens the map for a test, ?isb=0 keeps it shut.
 import { unpack } from '../core/maps.js';
+import { shut } from './isb-part.js';
 const ON = false;
 /** box: the streets of the map [x0, z0, x1, z1]. near: metres to it where the files load: before the city plans its houses there. The entry at Faizabad is on its edge */
 export const PACKS = { isb: { box: [-2700, -14450, 2650, -6950], near: 2600 } };
 export const FIRST = 1400; // metres: nearer than this no land is built before the map is there. The ground looks 1.3 km ahead
 /** the maps that this ride may open. q: URLSearchParams of the page */
-export const packsOf = q => (q.get('isb') ?? (ON ? '1' : '0')) === '1' ? ['isb'] : [];
+export const packsOf = q => ['1', 'all'].includes(q.get('isb') ?? (ON ? '1' : '0')) ? ['isb'] : [];
 export const away = (name, p) => { const [x0, z0, x1, z1] = PACKS[name].box; return Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1)); };
 
 /** the land under the streets of a pack: the wide grid holds real heights only near Murree Road and the lake */
@@ -17,13 +18,14 @@ export async function addLand(land, name, load, bytes) {
 }
 /** puts a pack into the network. The page and each worker with a Town do this once. land: the heights, for whoever builds ground */
 export async function openPack(name, { town, land, load, bytes }) {
+  const all = name.endsWith('!'); if (all) name = name.slice(0, -1); // 'isb!': also the roads that are still closed (isb-part.js)
   const [index] = await Promise.all([load(name + '/index'), land && addLand(land, name, load, bytes)]);
-  town.add(index, name, n => load(name + '/' + n)); return index;
+  town.add(index, name, n => load(name + '/' + n), all ? null : shut); return index;
 }
 
 /** the page: which maps are there, and who has to know. off: `left` is empty, and every question ends at once */
 export class Packs {
-  constructor(names, open) { this.left = names; this.open = open; this.jobs = new Map(); this.list = []; this.done = []; this.lost = 0; }
+  constructor(names, all) { this.left = names; this.all = all ? '!' : ''; /* the workers open the same part */ this.open = null; this.jobs = new Map(); this.list = []; this.done = []; this.lost = 0; }
   /** f(name, index) for each map that opens, also for one that is open already */
   on(f) { this.list.push(f); for (const [n, i] of this.done) f(n, i); }
   /** loads what is near. A promise while something is on its way, or null */

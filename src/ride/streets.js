@@ -12,10 +12,12 @@ export class Streets {
   frame(S) {
     let f = this.frames.get(S.id); if (f) return f; const self = this; f = { P: S.path, side: 0, lo: 0, hi: S.path.length - 1, loop: false, street: S, more: S.pack ? 6 : 0, prev: null, next: null,
       /** the place on Murree Road where this street belongs, for all that knows only the main road */ get edge() { return self.beside(); } };
-    f.prev = this.goesOn(S.a, S) ? f : null; f.next = this.goesOn(S.b, S) ? f : null; this.frames.set(S.id, f); return f; // a street that just stops is the end of the road: the bike rolls out there
+    f.prev = this.goesOn(S.a, S) ? f : null; f.next = this.goesOn(S.b, S) ? f : null; if (this.town.part) f.bars = [this.barred(S.a, S), this.barred(S.b, S)]; this.frames.set(S.id, f); return f; // a street that just stops is the end of the road: the bike rolls out there
   }
+  /** does the widest way on lie behind barriers (isb-part.js)? Then he slows down in time for the slip road beside them */
+  barred(n, S) { let open = 0, shut = 0; for (const e of this.town.edges) if ((e[1] === n.id || e[2] === n.id) && this.town.by[e[0]] !== S) { if (this.town.by[e[0]].shut) shut = Math.max(shut, e[6]); else open = Math.max(open, e[6]); } return shut > open; }
   /** a join counts too: Murree Road begins there */
-  goesOn(n, S) { return !!n.join || this.town.edges.some(e => this.town.by[e[0]] !== S && (e[1] === n.id || e[2] === n.id)) || S.edges.some(e => e[1] === n.id && e !== S.edges[0]); }
+  goesOn(n, S) { return !!n.join || this.town.edges.some(e => this.town.by[e[0]] !== S && !this.town.by[e[0]].shut && (e[1] === n.id || e[2] === n.id)) || S.edges.some(e => e[1] === n.id && e !== S.edges[0]); }
   beside() { const { x, z } = this.ride.pos; let b = null, d = 1e18; for (const n of this.town.joins) { const k = (n.x - x) ** 2 + (n.z - z) ** 2; if (k < d) { d = k; b = n; } } if (!b) return 0; const w = this.ride.route.ways?.find(w => w.id === b.join.road), R = this.ride.route; return w ? R.toLoop(w.dir, w.from + (w.to - w.from) * b.join.s / w.path.length) : R.toLoop(b.join.road, b.join.s); }
   /** the ride road at a join near the bike: { road, s, e, a, y } */
   main() {
@@ -53,7 +55,7 @@ export class Streets {
   mouth(sd, p) {
     const r = this.ride, T = this.town, { x, z } = r.pos; if (!T.near(x, z).length) return null; const d = r.dir, own = r.frame.street, hw = p.w / 2, lat = r.loose ? r.latNow : r.lat, side = sd * d, far = 9 + r.st.v * 3.3, o = this.q; let best = null;
     for (let l = -2; l <= far; l += 1) {
-      r.here(o, d * l); const out = (hw + 1.4) * side, u = o.x + o.rx * out, v = o.z + o.rz * out; for (const q of T.near(u, v)) { if (q.S === own || q.e > -.25 || cross(o.a, T.dir(q)) < (q.S.pack ? .03 : .2) || Math.abs(q.y - r.pos.y) > HIGH) continue;
+      r.here(o, d * l); const out = (hw + 1.4) * side, u = o.x + o.rx * out, v = o.z + o.rz * out; for (const q of T.near(u, v)) { if (q.S === own || q.S.shut || q.e > -.25 || cross(o.a, T.dir(q)) < (q.S.pack ? .03 : .2) || Math.abs(q.y - r.pos.y) > HIGH) continue;
         const a = T.dir(q), P = q.S.path, at = P.at(q.s, (this.a ??= {})), slip = q.S.pack && cross(o.a, a) < .6 && !(own?.oneway && Math.cos(a - o.a) * d < 0) /* a slip road beside a wide road: it is open from where its asphalt lies outside the edge */, k = -(o.dx * -at.dz + o.dz * at.dx) * d, off = ((x - at.x) * -at.dz + (z - at.z) * at.dx), way = slip ? l - 1.5 : Math.abs(k) > .15 ? off / k : 99; // metres along the present road to the middle line of the street
         if (!slip && way < -(q.w / 2 + 1) / Math.abs(k) || way > far + 3) continue; if (!best || way < best.d) { const fx = o.dx * d, fz = o.dz * d, e = Math.cos(a) * o.rx + Math.sin(a) * o.rz, g = e * side < 0 ? -1 : 1; best = { S: q.S, slip, d: way, a, w: q.w, turn: Math.acos(clamp((Math.cos(a) * fx + Math.sin(a) * fz) * g, -1, 1)) }; } /* the way out on this side */ } if (best) break; }
     if (!best || sd > 0 && T.island(x, z, 24)) return null; /* an island: the way to the right leads round it */ best.room = hw - side * lat; const room = Math.max(.5, best.room) + 1; best.R = best.turn < .8 ? 7 : clamp(Math.max(room * .9, Math.min(best.d + .4, 7)), 2.6, 7); best.from = best.R * Math.tan(best.turn / 2) + .7;
@@ -66,7 +68,7 @@ export class Streets {
   near() {
     const r = this.ride, T = this.town, { x, y, z } = r.pos, own = r.frame.street, list = T.near(x, z); if (!own && !list.length) return false;
     const M = this.main(), h = r.heading, score = (e, a) => Math.max(0, e) * .9 + cross(h, a) + (e > 2.5 ? 2 : 0); let mine = 1e9, best = null, bs = 1e9;
-    for (const q of list) { if (Math.abs(q.y - y) > HIGH) continue; const k = score(q.e, T.dir(q)); if (q.S === own) mine = k; else if (k < bs && q.e < 1.2) { bs = k; best = q; } }
+    for (const q of list) { if (q.S.shut || Math.abs(q.y - y) > HIGH) continue; const k = score(q.e, T.dir(q)); if (q.S === own) mine = k; else if (k < bs && q.e < 1.2) { bs = k; best = q; } }
     if (own) {
       if (M && Math.abs(M.y - y) < HIGH) { const k = score(M.e, M.a) + (M.e < 0 ? 0 : .4); if (k < bs) { bs = k; best = M; } if (M.e < -1.2 && T.outside(x, z, y) > .8) { bs = -1; best = M; } }
       if (best && bs < mine - (this.slid?.t > 0 ? .7 /* just taken by a slip road: he stays on it */ : .25) && (bs < TAKE || mine > 1.6 || bs < 0)) { if (best === M) { this.home(M); return false; } this.take(best); }
@@ -120,5 +122,5 @@ export class Streets {
   /** puts the bike on a street: for a saved place and for tests */
   put(S, s, lat = 0, dir = 1) { const r = this.ride; r.go(r.s); r.frame = this.frame(S); r.at = clamp(s, 1, S.path.length - 2); r.dir = dir; r.lat = lat; r.place(); r.road = r.p; }
   /** the street at a place in the world, for a saved place */
-  putAt(x, z, heading) { let b = null; for (const q of this.town.near(x, z)) if (q.e < 1 && (!b || cross(heading, this.town.dir(q)) + q.d * .1 < cross(heading, this.town.dir(b)) + b.d * .1)) b = { ...q }; if (!b) return false; const a = this.town.dir(b), d = Math.cos(heading - a) >= 0 ? 1 : -1; this.put(b.S, b.s, clamp(b.lat, -b.w / 2 + .7, b.w / 2 - .7), d); return true; }
+  putAt(x, z, heading) { let b = null; for (const q of this.town.near(x, z)) if (!q.S.shut && q.e < 1 && (!b || cross(heading, this.town.dir(q)) + q.d * .1 < cross(heading, this.town.dir(b)) + b.d * .1)) b = { ...q }; if (!b) return false; const a = this.town.dir(b), d = Math.cos(heading - a) >= 0 ? 1 : -1; this.put(b.S, b.s, clamp(b.lat, -b.w / 2 + .7, b.w / 2 - .7), d); return true; }
 }

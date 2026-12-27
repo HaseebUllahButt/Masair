@@ -30,7 +30,7 @@ export async function createGround(ctx) {
   for (const id of ids) cell(id);
   // a map that opens on the way (src/town/packs.js): its streets need land too, and the worker builds with them from now on
   ctx.packs?.on((name,{ cells }) => {
-    worker.postMessage([null,0,0,name]);
+    worker.postMessage([null,0,0,name + ctx.packs.all]);
     for (const c of cells) { const [i,j] = c.split('_').map(v => v * 200); for (const x of [i,i+199]) for (const z of [j,j+199]) { const id = Math.floor(x / S) + '_' + Math.floor(z / S); if (!ids.has(id)) { ids.add(id); cell(id); } } }
     lastView = null;
   });

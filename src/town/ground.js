@@ -4,6 +4,7 @@
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, tightLane } from './net.js';
 import { structure, wall, columns } from './islamabad.js';
+import { barriers } from './isb-part.js';
 import { approach } from './surfaces.js';
 export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
@@ -164,7 +165,7 @@ export function buildCell(town, near, sky) {
       [kind,shapes.filter(o => (o.level ?? 0) === level)])) : lists[0];
     walls = draw({ town, cell: near[0], sky, S, road, hard, isb, level, own });
   }
-  if (isb) columns(hard,town,near[0]);
+  if (isb) { columns(hard,town,near[0]); barriers(hard,town,near[0]); }
   return { road: road.out(), hard: hard.out(isb ? hard.i.length : walls) };
 }
 

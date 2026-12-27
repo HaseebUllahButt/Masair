@@ -28,7 +28,7 @@ export class Town {
   }
   /** one more map in the same network (Islamabad: 'isb', src/town/packs.js). Its nodes, edges and streets go to the end of the lists, so no number that is
    *  there changes; inside its cells the numbers stay as in the file: streetOf(). Its cells are called 'isb:3_-12' here */
-  add(index, pack, load) {
+  add(index, pack, load, shut) {
     if (this.packs.some(p => p.name === pack)) return; const mark = pack && pack + ':', n0 = this.nodes.length, e0 = this.edges.length; this.packs.push({ name: pack, mark, load }); if (pack) this.first[pack] = e0; for (const c of index.cells) this.names.add(mark + c);
     const nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id: n0 + id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] })); for (const n of nodes) this.nodes.push(n);
     this.islands.push(...ISLANDS.flatMap(([x, z, r, rim]) => { const N = nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x, z: N.z, r, rim }] : []; }));
@@ -37,7 +37,7 @@ export class Town {
     const used = new Set(), start = e => !E.some(o => o[15] === e[15] && o[2] === e[1] && o !== e && way(o) === way(e));
     const run = e => {
       const list = [e]; used.add(e[0]); let n; while ((n = (first.get(way(e) + e[2]) ?? []).find(o => !used.has(o[0])))) { used.add(n[0]); list.push(n); e = n; }
-      const S = { id: this.streets.length, edges: list, name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) }; if (pack) S.pack = pack;
+      const S = { id: this.streets.length, edges: list, name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) }; if (pack) S.pack = pack; if (shut?.(S)) S.shut = this.part = true; /* drawn, but closed (isb-part.js): it is at no crossing, so nobody finds the way into it */
       this.streets.push(S); for (const o of list) this.by[o[0]] = S; for (const c of S.cells) this.of.set(c, [...(this.of.get(c) ?? []), S]);
     };
     for (const e of E) if (!used.has(e[0]) && start(e)) run(e); for (const e of E) if (!used.has(e[0])) run(e); // a ring has no start
@@ -67,7 +67,7 @@ export class Town {
       row.forEach((p, i) => { if (pts.length && !i) { pts.at(-1)[3] = Math.min(pts.at(-1)[3], e[6]); return; } pts.push([p[0] * CM, p[2] * CM, p[1] * CM, e[6], e[7], 'road']); });
     }
     const P = S.path = new Path(pts); P.flat = true; P.tag = 'town ' + S.id; S.box = [Math.min(...P.x), Math.max(...P.x), Math.min(...P.z), Math.max(...P.z)];
-    for (const e of S.edges) { const n = this.nodes[e[1]], q = P.nearest(n.x, n.z); S.at.push(q.s); n.ends.push({ S, s: q.s }); } S.at.push(P.length); S.b.ends.push({ S, s: P.length });
+    for (const e of S.edges) { const n = this.nodes[e[1]], q = P.nearest(n.x, n.z); S.at.push(q.s); if (!S.shut) n.ends.push({ S, s: q.s }); } S.at.push(P.length); if (!S.shut) S.b.ends.push({ S, s: P.length });
     for (let i = 0; i < P.n - 1; i += RUN) this.file(S, P, i);
     this.version++;
   }

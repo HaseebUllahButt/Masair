@@ -19,7 +19,7 @@ const measure = (() => {
   // including chunks already loaded in a different order by another ride.
   const index = JSON.parse(readInput(new URL('../public/map/index.json', import.meta.url)));
   const key = inputKey(index.chunks.map(n => 'public/map/chunks/' + n + '.json'));
-  return blocks('town-streets', !arg.trace && key && [key, !!arg.isb]);
+  return blocks('town-streets', !arg.trace && key && [key, arg.isb]);
 })();
 const say = (ok, text) => { log(ok ? '  ok ' : 'FAULT', text); if (!ok) bad.push(text); }, a = new THREE.Vector3(), b = new THREE.Vector3(), C = town?.by[0]; // Circular Road
 const box = arg.box?.split(',').map(Number), [part_, of_] = (arg.share ?? '1/1').split('/').map(Number), mine = (l, at) => arg.isb ? l.filter(o => (o.pack ?? o.ends?.[0].S.pack) && (!arg.ids || arg.ids.split(',').includes(String(o.id))) && (!box || at(o).x > box[0] && at(o).z > box[1] && at(o).x < box[2] && at(o).z < box[3])).filter((_, i) => i % of_ === part_ - 1) : l;
@@ -67,6 +67,15 @@ if (parts.includes('mouths')) { let n = 0; const off = [], slow = []; const [par
 if (arg.isb && parts.includes('edges')) { let n = 0; const hit = []; for (const S of mine(town.streets, S => S.b)) { const L = S.path.length, w = S.path.at(L, {}).w; if (L < 60 || w < 7.5) continue;
   for (const sd of [-1, 1]) { const r = onStreet(S, L - 30, 1, 12, sd * (S.path.at(L - 30, {}).w / 2 - 1.4)); for (let t = 0; t < 5; t += TICK) step(r, { steer: 0, throttle: r.v < 12 ? .4 : 0, brake: 0 }, () => {}); n++; if (r.crash.count.touch || r.crash.fell) hit.push(`${S.name || 'lane'} ${S.id} way ${S.edges[0][15]} ends at ${S.b.x.toFixed(0)}, ${S.b.z.toFixed(0)}, ${w.toFixed(1)} m wide, ${sd < 0 ? 'left' : 'right'} edge: ${r.crash.fell ? 'fell' : r.crash.last?.kind + ' ' + r.crash.last?.type}, then ${where(r)}`); } }
   log(`${n} rides along the edges, ${hit.length} touch`); for (const h of hit) log('    ' + h); }
+// Islamabad: the roads behind the barriers stay closed (src/town/isb-part.js). Nobody falls there at full speed, a held key finds the slip road back, and wild riders do not get in
+if (arg.isb && town.part && parts.includes('closed')) {
+  const doors = []; for (const N of town.nodes) { const E = town.edges.filter(e => e[1] === N.id || e[2] === N.id).map(e => town.by[e[0]]), out = E.filter(S => S.shut); if (!out.length || !N.ends.length) continue; const A = N.ends.filter(e => e.s > 60).sort((a, b) => b.S.path.at(b.s, {}).w - a.S.path.at(a.s, {}).w)[0]; if (A) doors.push({ N, A, out }); }
+  const deep = r => { let m = 0; for (const q of town.near(r.pos.x, r.pos.z)) if (q.S.shut && q.e < -.6 && Math.abs(q.y - r.pos.y) < 1.5) { let open = 99; for (const o of town.near(r.pos.x, r.pos.z)) if (!o.S.shut) open = Math.min(open, o.e); m = Math.max(m, open); } return m; };
+  for (const { N, A, out } of doors) { const at = `${N.x.toFixed(0)}, ${N.z.toFixed(0)}: ${A.S.name || 'lane ' + A.S.id} to ${out.map(S => S.name || 'lane ' + S.id).join(' + ')}`; let falls = 0, touch = 0, inside = 0, back = 0, n = 0, m = 0; const L = Math.min(A.s - 5, 130), hw = A.S.path.at(A.s, {}).w / 2, end = A.s > A.S.path.length - 2;
+    for (const f of [-.85, -.5, 0, .5, .85]) for (const hand of [0, -1]) { const r = onStreet(A.S, A.s - L, 1, 15, f * hw); let t = 0, d = 0, stop = 0; for (; t < 40; t += TICK) { const near = Math.hypot(r.pos.x - N.x, r.pos.z - N.z), left = hand && end && (r.frame.street === A.S ? near < 45 : r.loose); step(r, { steer: left && stop < 1 ? -1 : 0, throttle: r.v < 15 && !(near < 40 && r.v > 7) ? .4 : 0, brake: 0 }, () => {}); if (t % .25 < TICK) d = Math.max(d, deep(r)); if (r.crash.fell) break; } n++; falls += !!r.crash.fell; touch += r.crash.count.touch > 0; inside += d > 3; if (hand && end) { m++; back += !r.crash.fell && r.frame.street !== A.S && !r.loose && !r.frame.street?.shut; } }
+    const rnd = ((q) => () => (q = q * 16807 % 2147483647) / 2147483647)(N.id + 7); let wild = 0, most = 0; for (let k = 0; k < 6; k++) { const r = onStreet(A.S, A.s - 25, 1, 6, (rnd() - .5) * hw); let h = 0, d = 0; for (let t = 0; t < 45; t += TICK) { if (t % .6 < TICK) h = rnd() < .4 ? 0 : rnd() < .5 ? -1 : 1; step(r, { steer: h, throttle: r.v < 7 ? .5 : 0, brake: 0 }, () => {}); if (t % .25 < TICK) d = Math.max(d, deep(r)); } wild += d > 3; most = Math.max(most, d); }
+    say(!falls && !inside && !wild && back === m, `closed at ${at}: ${n} rides, ${falls} falls, ${touch} touch, ${inside} got in; with the key ${back} of ${m} go on; wild riders ${wild} of 6 got in, at most ${most.toFixed(1)} m`); }
+}
 if (parts.includes('joins')) {
   const list = arg.node ? arg.node.split(',').map(i => town.nodes.find(n => n.id === +i)) /* --node=434,507 --trace */ : arg.all ? mine(town.nodes.filter(n => n.ends.length), n => n) : town.nodes.filter(n => n.ends.some(e => e.S === C)); let n = 0, good = 0; const why = new Map();
   const rows = await split(import.meta.url, 'joins', list, N => measure('join-' + N.id, null, () => {

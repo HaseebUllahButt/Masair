@@ -64,7 +64,7 @@ async function start() {
   modules[0]?.then(m => m?.wallPictures?.(ctx, true)); modules[1]?.then(m => m?.modelShaders?.(ctx.shaders)); // vehicles, bike and rider use the same one (look/solid.js)
   let started;
   ctx.started = new Promise(resolve => { started = resolve; });
-  ctx.packs = new Packs(q.has('notown') ? [] : packsOf(q)); // Islamabad and other maps beside the town: nothing of them loads before the rider is near
+  ctx.packs = new Packs(q.has('notown') ? [] : packsOf(q), q.get('isb') === 'all'); // Islamabad and other maps beside the town: nothing of them loads before the rider is near
   const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
   ctx.loadMap('metro');
   ctx.loadMap('stops').catch(() => {});
