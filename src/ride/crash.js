@@ -66,7 +66,7 @@ export class Crash {
   /** at walking speed with the throttle open, or at a stand, beside a car: nothing on its flank, no mirror and no wheel, holds the bike. It is moved away sideways only, turns along the flank and rides on. The rider's own front against a bumper still stops it. True when it is done here */
   along(c, n, pen, rel, dt) {
     const r = this.ride; const gas = r.throttle > .15 && !(r.brake > .3); if (this.slides === false || !gas && r.st.v > .8 || r.back > .02 || rel > 6.5 || c.h == null) return false;
-    const C = Math.cos(c.h), S = Math.sin(c.h), hl = c.size[2] / 2, hw = c.size[0] / 2, dx = r.pos.x - c.x, dz = r.pos.z - c.z, f = dx * C + dz * S, l = dz * C - dx * S, side = Math.sign(l) || 1; if (Math.abs(l) < hw + .12 || Math.abs(f) > hl + 1) return false;
+    const C = Math.cos(c.h), S = Math.sin(c.h), hl = c.size[2] / 2, hw = c.size[0] / 2, dx = r.pos.x - c.x, dz = r.pos.z - c.z, f = dx * C + dz * S, l = dz * C - dx * S, side = Math.sign(l) || 1; if (Math.abs(l) < (Math.abs(f) < hl * .75 ? hw * .7 /* well beside it: also close against a motorbike */ : hw + .12) || Math.abs(f) > hl + 1) return false;
     const e = wrap(r.heading - c.h), way = Math.cos(e) >= -.02 ? 1 : -1, off = wrap(e - (way > 0 ? 0 : Math.PI)), into = -off * side * way; if (rel > 3 && Math.abs(off) > .4) return false; /* quicker than walking only a mirror or a bar that brushes along */ // the way along the flank that is nearer to his nose; into: how far his nose points at the car
     const nx = -S * side, nz = C * side, out = Math.max(.25, n.x * nx + n.z * nz); const most = Math.max(2.2, rel * .6) * dt, by = Math.min(pen / out, most); r.shove(nx * by, nz * by); // sideways, softly
     if (into > 0) r.veer(-Math.sign(off) * Math.min(into + .06, 2.4 * dt));

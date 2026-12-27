@@ -102,6 +102,8 @@ export function woodland(F, r, k, lod, height, shared) {
     distant(F, size * radius, k, top * size, bottom * size, R);
     return;
   }
+  // On the ramp the plan has separate measured roots for the undergrowth.
+  if (!height) return;
   const point = a => {
     const u = x + Math.cos(a) * r * .55, v = z + Math.sin(a) * r * .55;
     return [u, height(u, v), v];

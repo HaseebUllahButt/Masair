@@ -7,10 +7,11 @@ import { startWorker } from '../core/start-worker.js';
 
 // kit.sign uses the same worker-painted English and Urdu signs as the Pindi gantries.
 const labels = [null, ['↖  I-8', 'آئی ۸'], ['↖  Zero Point', 'زیرو پوائنٹ'],
-  ['↑  Faizabad', 'فیض آباد'], ['↑  Faisal Avenue', 'فیصل ایونیو']];
-function addSign(mesh, [id, x, y, z, angle]) {
+  ['↑  Faizabad', 'فیض آباد'], ['↑  Faisal Avenue', 'فیصل ایونیو'],
+  ['↑  Islamabad', 'اسلام آباد'], ['↑  Zero Point', 'زیرو پوائنٹ']];
+function addSign(mesh, [id, x, y, z, angle, w = 9.08, h = 2.4]) {
   const panel = kit();
-  panel.sign(0, 0, 0, 9.08, 2.4, ...labels[id]);
+  panel.sign(0, 0, 0, w, h, ...labels[id]);
   const sign = panel.finish().children[0];
   sign.position.set(x, y, z).sub(mesh.position);
   sign.rotation.y = -angle;

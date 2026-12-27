@@ -7,7 +7,7 @@ export class Zone {
 }
 /** the way round something: how far to the side, and until where on his line */
 export class Pass {
-  constructor(side, tight, to, slow = undefined, over = undefined, last = undefined, wrong = undefined, cart = undefined) { this.side = side; this.tight = tight; this.to = to; this.slow = slow; this.over = over; this.last = last; this.wrong = wrong; this.cart = cart; }
+  constructor(side, tight, to, slow = undefined, over = undefined, last = undefined, wrong = undefined, cart = undefined, apart = undefined) { this.side = side; this.tight = tight; this.to = to; this.slow = slow; this.over = over; this.last = last; this.wrong = wrong; this.cart = cart; this.apart = apart; }
 }
 /** he stands at the edge for t seconds. last: the one he lets by (cart.js) */
 export class Rest { constructor(side, t, last = undefined) { this.side = side; this.t = t; this.last = last; } }
