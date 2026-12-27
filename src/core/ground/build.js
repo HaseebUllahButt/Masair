@@ -1,4 +1,4 @@
-import { spans, approach, mouths, pierIslands } from './faizabad.js';
+import { spans, approach, rampField, mouths, pierIslands } from './faizabad.js';
 import * as rawal from './rawal.js';
 import { deckWall, underside } from '../../landmarks/flyover/deck.js';
 // Builds the ground of one 256 m map chunk: asphalt, lane marks data, kerbs, pavements, median, ramps
@@ -579,14 +579,22 @@ export function buildChunk(id, net, near, route) {
     hard.q(mk(a, A, 0.24, HA, 0, 1, 0, LAY.paver, COL.paver, sa), mk(a, A, wa, HA, 0, 1, 0, LAY.paver, COL.paver, sa * 0.95), mk(b, B, wb, HB, 0, 1, 0, LAY.paver, COL.paver, sb * 0.95), mk(b, B, 0.24, HB, 0, 1, 0, LAY.paver, COL.paver, sb));
     // Behind a wide divider pavement the lowered grid may still
     // be well below the paving. Bury the end of the bank in that grid.
-    const back=(o,E,w,h,sk)=>{
+    // The paving stops in a straight line. Use the existing sloping
+    // strip for loose gravel, with the same grain as the ground behind it.
+    const gravel=A.sg<0 && (rampField(A.x,A.z) || greenRoad(A.x,A.z));
+    const shoulder=(o,E,w,h,sk,outer)=>{
       const wide=E.sg>0 && E.gap>=10 && E.gap<32 && !o.rib.way;
-      const d=w+(wide?2.8:.9);
-      const y=wide ? net.floor(E.x+E.ox*d,E.z+E.oz*d)-.08 :
-        net.land(E.x+E.ox*(w+.3),E.z+E.oz*(w+.3))+.03;
-      return mk(o,E,d,Math.min(h,y-o.p.y)-.02,0,1,0,LAY.paver,COL.dust,sk*.9,0,LAY.dirt,1);
+      const d=outer ? w+(wide?2.8:.9) : w;
+      const x=E.x+E.ox*d,z=E.z+E.oz*d;
+      let y=h;
+      if(outer){
+        const ground=wide ? net.floor(x,z)-.08 : net.land(E.x+E.ox*(w+.3),E.z+E.oz*(w+.3))+.03;
+        y=Math.min(h,ground-o.p.y)-.02;
+      }
+      if(gravel)return hard.v(x,o.p.y+y,z,0,1,0,x,z,outer?COL.turf:COL.dust,sk*.95,LAY.dirt,LAY.grass,outer ? .76 : 0);
+      return mk(o,E,d,y,0,1,0,LAY.paver,COL.dust,sk*(outer ? .9 : .95),0,LAY.dirt,outer?1:0);
     };
-    hard.q(mk(a,A,wa,HA,0,1,0,LAY.paver,COL.dust,sa*.95,0,LAY.dirt,0),back(a,A,wa,HA,sa),back(b,B,wb,HB,sb),mk(b,B,wb,HB,0,1,0,LAY.paver,COL.dust,sb*.95,0,LAY.dirt,0));
+    hard.q(shoulder(a,A,wa,HA,sa,false),shoulder(a,A,wa,HA,sa,true),shoulder(b,B,wb,HB,sb,true),shoulder(b,B,wb,HB,sb,false));
   }
 
   function median(a, b, A, B, sa, sb) {
@@ -1091,6 +1099,19 @@ export function buildChunk(id, net, near, route) {
   for (let j = -1; j <= N + 1; j++) lowRow(j);
   const parks = near.flatMap(c => c.areas).filter(a => a.poly && /park|garden|grass|cemet|grave|pitch|playground|recreation|wood|forest|golf|scrub/.test(a.kind));
   const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  // Measure from the actual pavement, including both sides of a fork.
+  // Interpolate the distance across the grid. The surface shader blends
+  // the middle of this range, leaving about a metre of gravel at the edge.
+  function greenRoad(x,z) {
+    return z<=-7535 && z>=-10380 && x>2200 && x<4300 && net.nearMain(x,z)?.e<24;
+  }
+  function bank(x,z,d) {
+    if(!rampField(x,z) && !(d<4 && greenRoad(x,z)))return null;
+    const grass=clamp(.5+(d-1.35)/5,0,.92);
+    const shade=.76+.24*smooth(-2,2,d);
+    const colour=COL.land.map((c,k)=>c*shade+(COL.turf[k]-c*shade)*grass);
+    return {colour,grass};
+  }
   const landRow = j => { for (let i = 0; i <= N; i++) {
     const x = x0 + i * st, z = z0 + j * st, g = (a, b) => Y[(b + 1) * (N + 3) + a + 1], y = g(i, j);
     let nx = g(i - 1, j) - g(i + 1, j), nz = g(i, j - 1) - g(i, j + 1); const steep = Math.hypot(nx, nz) > st; if (steep) { nx = nz = 0; } const l = Math.hypot(nx, 2 * st, nz);
@@ -1099,9 +1120,17 @@ export function buildChunk(id, net, near, route) {
     const dark = wayHere && below(x, y, z) < .8; // trodden, oily concrete under the deck
     let colour=park ? COL.turf : dark ? COL.oil : COL.land;
     let mix=dark ? .7 : park ? .92 : clamp(m,0,1);
-    if(x>1730 && x<2250 && z< -6850 && z> -7350){
+    let layer=dark || !park && wild<=.3 ? LAY.concrete : LAY.grass;
+    // Use one texture pair across the whole interchange. The layer IDs
+    // are constant per triangle, so switching them at a grass edge tears it.
+    const verge=!dark && bank(x,z,d);
+    if(verge){
+      colour=verge.colour;
+      mix=verge.grass;
+      layer=LAY.grass;
+    } else if(x>1730 && x<2250 && z< -6850 && z> -7350){
+      // Retain the dusty banks of the outlying ramps beyond the loops.
       const deck=net.near(x,z,approach);
-      // Dust under the ramps gives way to grass in the centres of the loops.
       if(deck && deck.e<5){
         const t=smooth(.2,5,deck.e), light=.76+.24*smooth(-2,2,deck.e);
         colour=COL.land.map((c,k)=>c*light*(1-t)+colour[k]*t);
@@ -1114,7 +1143,7 @@ export function buildChunk(id, net, near, route) {
       paving = Math.round(32 * f);
       if(f>0){ colour=colour.map((c,k)=>c+(COL.worn[k]-c)*f); mix+=(.95-mix)*f; }
     }
-    idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, colour, sk, LAY.dirt, dark || !park && wild<=.3 ? LAY.concrete : LAY.grass, mix, paving);
+    idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, colour, sk, LAY.dirt, layer, mix, paving);
   } };
   for (let j = 0; j <= N; j++) landRow(j);
   // The open lanes at Rawal Chowk are cut out of the land exactly, triangle by triangle.
@@ -1141,6 +1170,12 @@ export function buildChunk(id, net, near, route) {
   // hanging over a dip in the neighbouring tile.
   function landPoint(x,z,like){
     const col=hard.c,lay=hard.l,k=like*4
+    // Extra vertices on tile seams need their own distance too.
+    if(lay[k+1]===LAY.grass && (rampField(x,z) || greenRoad(x,z))){
+      const d=Math.min(net.near(x,z)?.e??40,net.town?.outside(x,z)??99);
+      const verge=bank(x,z,d);
+      if(verge)return hard.v(x,landHeight(x,z),z,0,1,0,x,z,verge.colour,col[k+3]/255,LAY.dirt,LAY.grass,verge.grass);
+    }
     return hard.v(x,landHeight(x,z),z,0,1,0,x,z,[col[k]/255,col[k+1]/255,col[k+2]/255],col[k+3]/255,lay[k],lay[k+1],lay[k+2]/255)
   }
   const coverRow=j=>{ for(let i=0;i<N;i++){
