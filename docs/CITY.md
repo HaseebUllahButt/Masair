@@ -142,7 +142,8 @@ the same model and paint.
 
 - The mix is a guess from `docs/TRAFFIC.md`: many Mehran, Cultus, Corolla and Bolan. Half of them are dusty.
 - Each body fits the footprint in `layout.js` (`dev/parked.mjs`). Mirrors stand out by up to 14 cm.
-- The HiAce and Haval are too large for the places, so they are never parked. The coach is drawn at 94 %.
+- The Haval and the moving HiAce are too large for the places, so they are never parked. The coach is drawn at 94 %, the loaded Ravi in a van place at 97 %.
+- The names that start with `park-` (`src/models/kerb.js`) only stand, without a driver: empty rickshaws, loaded pickups and bikes, trucks, carts. Those with a place of their own in `sizes.js` stand in the streets of the town (`parks` in `street-kinds.js`).
 - For touches and falls each one is two plain boxes that are never drawn.
 - Their lamps stay dark at night.
 
