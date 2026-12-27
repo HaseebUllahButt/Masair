@@ -45,7 +45,7 @@ export class Ride {
   get s() { return this.frame.loop ? this.at : this.frame.edge; }
   set s(s) { const L = this.path.length, [n0, n1] = this.route.range.north, [s0, s1] = this.route.range.south; s = ((s % L) + L) % L; if (s > n1 && s < s0) s = s - n1 < s0 - s ? n1 : s0; else if (s > s1) s = s1; const side = s <= n1 ? 0 : 1, F = this.pieces[side]; if (s < F[1].lo) { this.frame = F[0]; this.at = this.route.side(s).s; } else if (s > F[1].hi) { this.frame = F[2]; this.at = this.route.side(s).s; } else { this.frame = F[1]; this.at = s; } void n0; }
   /** the carriageway where the bike is, d metres further along it */
-  here(o = {}, d = 0) { const f = this.frame, s = this.at + d; return f.P.at(f.loop ? s : clamp(s, 0, f.P.length - 1), o); }
+  here(o = {}, d = 0) { const f = this.frame, s = this.at + d; if (f.more) { const k = clamp(s, 0, f.P.length - 1), m = s - k; f.P.at(k, o); if (m) { o.x += o.dx * m; o.z += o.dz * m; o.y += o.grade * m; } return o; } return f.P.at(f.loop ? s : clamp(s, 0, f.P.length - 1), o); } // more: metres that a street goes on straight at its ends, over the gap to the next one
   go(s, lat) { this.wheelie.reset(); this.loose = false; this.dir = 1; this.s = s; const p = this.here(this.p); this.st.lat = lat ?? 0; this.st.latVel = this.st.heading = this.st.lean = this.st.leanV = this.st.tip = this.st.tipV = this.st.back = this.st.over = this.st.held = this.st.bend = this.st.bar = 0; this.hand.x = 0; this.wob = this.wobV = this.slip = this.st.bend = this.back = this.urge = this.gaze = this.foot = this.rest = this.wedge = this.walk = 0; this.cornerLean = 0; this.pitch = Math.atan(p.grade); this.fresh(); this.place(); }
 
   /** after a fall: beside the bike on this carriageway, looking the way the traffic goes */
@@ -117,11 +117,11 @@ export class Ride {
   /** from one piece of road to the next one, at the same place in the world */
   seam() { const f = this.frame, n = this.at > f.hi ? f.next : this.at < f.lo ? f.prev : null; if (!n) { if (!f.loop) this.at = clamp(this.at, 1, f.P.length - 2); return; } const p = this.here(this.o), l = this.lat, x = p.x + p.rx * l, z = p.z + p.rz * l, a = p.a; this.at = n === f.next ? n.lo : n.hi; this.frame = n; this.lat = this.project(x, z, this.o); this.st.heading += wrap(a - this.o.a); }
   /** the place on the present road beside a point in the world: sets at, gives the distance right of the middle */
-  project(x, z, o) { const f = this.frame; for (let i = 0; i < 3; i++) { const p = this.here(o); this.at += (x - p.x) * p.dx + (z - p.z) * p.dz; if (!f.loop) this.at = clamp(this.at, 0, f.P.length - 1); } const p = this.here(o); return (x - p.x) * p.rx + (z - p.z) * p.rz; }
+  project(x, z, o) { const f = this.frame; for (let i = 0; i < 3; i++) { const p = this.here(o); this.at += (x - p.x) * p.dx + (z - p.z) * p.dz; if (!f.loop) this.at = clamp(this.at, -(f.more ?? 0), f.P.length - 1 + (f.more ?? 0)); } const p = this.here(o); return (x - p.x) * p.rx + (z - p.z) * p.rz; }
   /** height and slope of the drawn road, from the map */
   place(dt = 0) {
     const p = this.here(this.p), l = this.lat, t = l / (p.w / 2); this.rest = dt ? this.rest * Math.exp(-dt * 4) : 0;
-    this.pos.set(p.x + p.rx * l, p.y + 0.05 * (1 - Math.min(1, t * t)) + this.rest, p.z + p.rz * l); if (this.frame.street) this.pos.y = (this.streets.town.height(this.pos.x, this.pos.z) ?? p.y) + this.rest;
+    this.pos.set(p.x + p.rx * l, p.y + 0.05 * (1 - Math.min(1, t * t)) + this.rest, p.z + p.rz * l); if (this.frame.street) this.pos.y = (this.streets.town.height(this.pos.x, this.pos.z, this.frame.street.level) ?? p.y) + this.rest;
     this.heading = p.a + (this.dir < 0 ? Math.PI : 0) + this.st.heading; const pt = Math.atan(p.grade) * this.dir; this.pitch = dt ? follow(this.pitch, pt, 9, dt) : pt; this.road = p;
   }
 
