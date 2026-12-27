@@ -83,6 +83,26 @@ Commercial Market, live. Seen in test pictures by day and night:
 | Dehli Chaat House (`dehliChaat`) | 323.1, -4186.6, 146.3 | 18.9 x 14.6 x 14.8 | neon name in red and yellow, bright green frame, orange water coolers, dark CRYSTAL board | June 2026 | about 5 m; shop 10 percent; number of floors, left shops, sides and back a guess |
 | Sweet Palace, Commercial Market (`sweetMarket`) | 528.9, -3970.5, 270 | 17.7 x 15.6 x 16.8 | brown house with round glass bays, white board with red Urdu letters, blue ovals below | July 2026, Apr 2023 | about 4 m, 10 percent; sides, back and goods a guess |
 
+## Fowara Chowk, Raja Bazaar, Ganj Mandi, Liaquat Road (`src/landmarks/raja/`)
+
+`index.js` has two lists. `OPEN` = the street can be ridden now, live through `town/done.js`. `LATER` = MAP's new streets must open first. Outlines for the map: `../.pindi-data/landmarks-raja.json`.
+Raja Bazaar between Fowara Chowk and Dingi Khoi Chowk is a walking street since 24 November 2026 (Daily Pakistan, Dawn 8 June 2026, Express Tribune 26 June 2026). In the game both gates stand open. The rider may ride through, other vehicles may not.
+
+| Place | x, z, heading | Size | What makes it known | Pictures | Sure |
+|---|---|---|---|---|---|
+| Fowara Chowk pavilion (`fowaraPavilion`) | -893, -1420.8, 180 | 12.4 x 12.4 x 11.8 | round island, eight-sided open stone pavilion, two dark eaves, lamp on top | July 2026 | place 3 m; the basin inside is a guess |
+| Raja Bazaar walking street (`rajaWalk0` to `3`) | axis -892, -1445 to -866, -1822 | 353 x 21.8 x 9.2 | red brick arcades, black boards in one style, planters, benches, two-armed lamps, iron gates with steel rings | July, August 2026 (both ends) | length and lanes from OpenStreetMap; bays, planters and benches between the ends are a guess |
+| Bank corner (`ublFowara`) | -857.4, -1447.9, 180 | 45.2 x 21 x 21.8 | white bank with blue band, stepped grey tower, tall black house | July 2026 | place 3 m, turned up to 10 degrees to follow the mapped street |
+| Round electric corner (`royalCorner`) | -865.4, -1430.2, 281.6 | 22 x 27 x 13 | three floors behind stacked red, black and green boards | July 2026 | place 3 m; board texts are ours |
+| Markazi Jamia Masjid (`jamiaMasjid`, `jamiaHall`) | -785.2, -2027.1, 115.4 and -842.6, -2034, 90 | 58.6 x 17.2 x 19 and 69 x 14.2 x 26 | tall blue and white tiled gate, crown of arches, carved corner towers, old shop rows; hall with three domes | September 2026, March 2024 | place 3 m; far ends of the rows are a guess |
+| Lal Haveli (`lalHaveli`) | -635.4, -1712.2, 184.8 | 28.4 x 20.4 x 18.6 | dark red house, notched round towers, black carved wooden galleries, round balconies, the leaning ink advert | August 2026 | outline from OpenStreetMap; no faces or party signs |
+| Savour Foods (`savourFoods`) | -241, -1172.6, 61.8 | 31 x 19.6 x 15 | black band with blue letters, slanting glass dining floor, tall purple board, mirror glass house | September, August 2026 | place 4 m |
+| Moti Masjid (`motiMasjid`) | -541.3, -1098.6, 225 | 41 x 22 x 25.8 | eight-sided minaret with ringed balconies, red prayer hall, carved tower | August 2026, June 2021 | place 3 m; shops along the road are a guess |
+| Islamia High School No. 4 (`islamiaSchool`) | -36.5, -786.5, 197.6 | 56 x 18.6 x 12 | long dark red house with fins, black roof edge, blue line, crescent gate | August 2026 | place 3 m |
+| Ganj Mandi (`ganjMandi`) | -1228.3, -1741.5, 226 | 29.4 x 18.6 x 17.4 | trading house with red frame and blue windows, sacks, handcarts | December 2025 | place 10 m; low shop on the right is a guess |
+
+Heights are good to about 10 percent. Backs, most side walls and rooms are guesses everywhere. Names that a visitor would not see on the photos are invented.
+
 ## Islamabad (`src/landmarks/isb/`)
 
 Read from street pictures of February to September 2026. Sizes are good to about 10 to 20 percent.
