@@ -173,6 +173,11 @@ async function simulate(args) {
       stopped = null;
     } else if (!stopped) {
       stopped = {start:now, stops:L.stops.length, queues:L.queues?.length ?? 0, place:(ride.frame.street?.name || 'Murree Road')+' '+ride.at.toFixed(0)};
+    } else if (now - stopped.start >= 7500 && stopped.why === undefined) {
+      const T = traffic.locals;
+      const row = T.cars.filter(c => c.ask && c.v < 1 && T.led(c)).sort((a,b) => b.still - a.still);
+      const c = row.find(b => !/^(row|after|no room)/.test(b.why)) ?? row[0];
+      stopped.why = c ? c.ask.N.id + ' ' + c.why : '';
     }
   };
   // The keyboard is read once per picture. Physics always advances by whole 1/120 s steps.
