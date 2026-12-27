@@ -242,7 +242,7 @@ export async function groundMaterials(ctx) {
           sand = smoothstep( 0.45 + 2.9 * drift, 0.0, side ) * smoothstep( 0.05, 0.42, drift ) * mix( 1.0, 0.8, route );
           pale = mix( pale, vec3( 0.19, 0.164, 0.133 ) * ( 0.62 + 0.38 * grain ), sand * 0.72 );
           // side roads are dustier than the main road, and end in dust instead of a straight cut
-          float dim = 0.62; if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.205, 0.178, 0.148 ), vec3( 0.16, 0.155, 0.145 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); dim = mix( 1.0, 0.78, e ); }
+          float dim = 0.62; if ( vType > 2.5 && hw > 1.5 ) { float e = smoothstep( 0.05, 0.6 + 1.8 * drift, side ); pale = mix( pale, mix( vec3( 0.205, 0.178, 0.148 ), vec3( 0.16, 0.155, 0.145 ), e ) * ( 0.6 + 0.4 * grain ), mix( 0.94, 0.34, e ) ); dim = mix( 0.8, 0.62, e ); } // in the middle as dark at night as the main road
           // Use one patch of worn tar across each street mouth. The wear map
           // moves the dusty edge and leaves uneven streaks between tyre tracks.
           float across = route > 0.5 ? side : vInfo.x * 8.0;
@@ -314,22 +314,23 @@ export async function groundMaterials(ctx) {
           // hard colour break at its edge, just irregular tyre dirt.
           float verge = 1.-smoothstep(.04,.35+w0.b,side);
           slab *= mix(vec3(1.),vec3(1.45,1.32,1.16),banni*(1.-stone)*verge);
-          slab *= 1.-.23*stone*inside*verge*smoothstep(.2,.82,w1.b);
+          slab *= 1.-.09*stone*inside*verge*smoothstep(.2,.82,w1.b);
           if (vInfo.y < .1) {
-            float trackLine = abs(abs(lat)-hw*.46+.048*(w1.b-.5));
-            float scuff = 1.-smoothstep(.002,.033,abs(trackLine-.074));
-            slab *= 1.-(.075*(1.-smoothstep(.02,.21,trackLine))+.069*scuff)*(.32+w0.b);
+            float trackLine = abs(abs(lat)-min(.74,hw*.46)+.045*wavy+.026*(w0.b-.5));
+            float scuff = 1.-smoothstep(.005,.023,abs(trackLine-.074));
+            slab *= 1.-(.17*(1.-smoothstep(.049,.108,trackLine))+.094*scuff)*(.28+w0.b);
           }
           tar = mix(tar,slab,max(stone,banni));
           rough = mix(rough,.89,max(stone,banni));
         }
-        // Only expansion streets carry a dirt amount in the first channel.
-        if (vType > 4.99 && vInfo.x < .9 && hw-abs(lat) < 2.) {
+        // Live Sarafa and the expansion share the same concrete lane finish.
+        bool lane = vType > 4.99 && vType < 5.5 && vInfo.y < .1;
+        if ((lane || (vType > 4.99 && vInfo.x < .9)) && hw-abs(lat) < 2.) {
           vec2 p = vec2(hw-abs(lat),along+sign(lat)*67.37);
-          tar = gutter(tar,p,max(.003,.55*max(dl.x,dl.y)),1.-vInfo.x,24.*a.r,w0.b+wavy*.42,w1.b,rough);
+          tar = gutter(tar,p,max(.003,.55*max(dl.x,dl.y)),lane ? .56 : 1.-vInfo.x,24.*a.r,w0.b+wavy*.42,w1.b,lane,rough);
         }
         if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
-          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y))),vType > 7.25 ? 1. : max(stone,banni));
+          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,rough),vType > 7.25 ? 1. : max(stone,banni));
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)
