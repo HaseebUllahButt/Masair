@@ -247,7 +247,15 @@ export class Locals {
   /** the speed of somebody beside c who comes too close to it in the next metres, or null */
   pinched(c) {
     const T = c.line, ahead = (l, u, side) => { const i = Math.min(l.x.length - 2, Math.max(1, Math.round(u))), dx = l.x[i + 1] - l.x[i - 1], dz = l.z[i + 1] - l.z[i - 1], d = Math.hypot(dx, dz) || 1; return [l.x[i] - dz / d * side, l.z[i] + dx / d * side, dx / d, dz / d]; };
-    const meet = (b, hl, hw, at) => { for (const k of [3, 6, 10]) { const p = ahead(T, c.u + k, c.side), q = at(k); if (!q) return false; const dx = q[0] - p[0], dz = q[1] - p[1]; if (Math.abs(dz * p[2] - dx * p[3]) < c.hw + hw + .12 && Math.abs(dx * p[2] + dz * p[3]) < c.hl + hl + .4) return true; } return false; };
+    const meet = (b, hl, hw, at) => {
+      // Fall back only if the two paths actually close on each other.
+      let width = c.hw + hw + .12;
+      if (b && (c.bike || b.bike) && b.ch * c.ch + b.sh * c.sh > .999) {
+        const dx = b.x - c.x, dz = b.z - c.z;
+        if (Math.abs(dx * c.ch + dz * c.sh) < c.hl + hl + .4)
+          width = Math.min(width, Math.max(c.hw + hw, Math.abs(dz * c.ch - dx * c.sh) - .01));
+      }
+      for (const k of [3, 6, 10]) { const p = ahead(T, c.u + k, c.side), q = at(k); if (!q) return false; const dx = q[0] - p[0], dz = q[1] - p[1]; if (Math.abs(dz * p[2] - dx * p[3]) < width && Math.abs(dx * p[2] + dz * p[3]) < c.hl + hl + .4) return true; } return false; };
     for (const b of this.cars) { if (b === c || b.v < 1 || b.ch * c.ch + b.sh * c.sh < .7) continue; const dx = b.x - c.x, dz = b.z - c.z, a = dx * c.ch + dz * c.sh + b.hl - c.hl; if (Math.abs(dx) + Math.abs(dz) > 9 || a < 0 || a === 0 && b.id > c.id || a > c.hl * 2 + b.hl * 2 + 1) continue; if (meet(b, b.hl, b.hw, k => ahead(b.line, b.u + k, b.side))) return b.v; }
     const r = this.D.rider, dx = r.x - c.x, dz = r.z - c.z, g = Math.hypot(r.gx, r.gz); if (r.v < 1 || g < .1 || Math.abs(dx) + Math.abs(dz) > 8 || (r.gx * c.ch + r.gz * c.sh) / g < .7) return null; const a = dx * c.ch + dz * c.sh + 1.05 - c.hl; if (a < -.6 || a > c.hl * 2 + 3) return null;
     const o = this.town.near(r.x, r.z).find(o => o.e < 0 && Math.abs(Math.cos(this.town.dir(o)) * r.gx + Math.sin(this.town.dir(o)) * r.gz) > .8 * g); if (!o) return null; const d = Math.cos(this.town.dir(o)) * r.gx + Math.sin(this.town.dir(o)) * r.gz > 0 ? 1 : -1;
@@ -292,6 +300,13 @@ export class Locals {
       const b = B[k]; if (b.c === c || mine && this.behind(c, mine, b.c)) continue; const slim = b.c && b.c === c.skip && c.lets > 0; const dx = b.x - c.x, dz = b.z - c.z, R = reach + b.hl + 2, D2 = dx * dx + dz * dz; if (D2 > R * R) continue; if ((b.soft === 1 || c.bike && !b.c?.pass) && dx * c.ch + dz * c.sh + b.hl * Math.abs(b.ch * c.ch + b.sh * c.sh) + b.hw * Math.abs(b.ch * c.sh - b.sh * c.ch) < Math.min(.2, c.hl * .2) && Math.abs(side - c.side) < .15) continue; /* all of it is behind his middle: it does not stop him, also when it touches his tail */ let pad = c.hw + (slim ? .3 : b.soft === 2 ? .1 : b.soft ? (c.bike && c.narrow ? .1 /* in a tight lane two bikes pass each other closely */ : side ? .28 : .4) : b.c?.road >= 0 ? .42 : c.bike && b.c?.bike ? .15 /* bikes pass each other with a hand's width */ : .22) + (c.swing ? .2 : 0) + (b.c?.swing ? .2 : 0), last = Math.min(T.x.length - 1, Math.ceil(u + c.hl + best + 1));
       const beside = b.soft === 1 && c.vex > 2 && Math.abs(b.v) < .5 && Math.abs(dz * c.ch - dx * c.sh) > c.hw + .2 && dx * c.ch + dz * c.sh < c.hl + .2; if (beside) c.vex = Math.max(c.vex, 2.6); /* the rider stands at his side and not in front: after two seconds he drives on past him, as far as his way is free */
       const by = !b.soft || beside || c.vex > 3 && Math.abs(b.v) < .3; if (by && dx * dx + dz * dz < (c.hl + b.hl + 2) ** 2) for (const k of [0, .5, 1]) { /* who stands so close beside him already is no reason to wait, as long as he does not come closer */ const x = c.x + c.ch * c.hl * k - b.x, z = c.z + c.sh * c.hl * k - b.z, p = Math.max(0, Math.abs(x * b.ch + z * b.sh) - b.hl), q = Math.max(0, Math.abs(z * b.ch - x * b.sh) - b.hw), d = Math.hypot(p, q) - .03; if (d < pad) pad = Math.max(c.hw + (b.soft && !(c.vex > 12) ? .16 : .06), d); } if (beside) pad = Math.min(pad, Math.max(c.hw - (c.bike ? .15 : .45) /* a nose turned to his flank is narrower than its box */, Math.abs(dz * c.ch - dx * c.sh) - b.hl * Math.abs(b.ch * c.sh - b.sh * c.ch) - b.hw * Math.abs(b.ch * c.ch + b.sh * c.sh) - .06));
+      // A bike already alongside can have less than 6 cm to spare. Check the
+      // actual sides in this case. Keep the full margin for a lane change.
+      if (pad <= c.hw + .061 && b.c?.road === -1 && (c.bike || b.c.bike) && !c.swing && !b.c.swing &&
+          side === c.side && b.ch * c.ch + b.sh * c.sh > .999 && Math.abs(dx * c.ch + dz * c.sh) < c.hl + b.hl + .4) {
+        const clear = Math.abs(dz * b.ch - dx * b.sh) - b.hw - c.hl * Math.abs(c.ch * b.sh - c.sh * b.ch);
+        if (clear > c.hw) pad = Math.min(pad, Math.max(c.hw, clear - .01));
+      }
       for (let i = Math.ceil(u + Math.max(Math.min(.6, c.hl * .3), Math.sqrt(D2) - b.hl - b.hw - pad - Math.abs(side) - .5)) /* the line cannot be there earlier */; i < last; i++) { const ex = T.x[i + 1] - T.x[i - 1 < 0 ? 0 : i - 1], ez = T.z[i + 1] - T.z[i - 1 < 0 ? 0 : i - 1], l = Math.hypot(ex, ez) || 1, x = T.x[i] - ez / l * side - b.x, z = T.z[i] + ex / l * side - b.z, p = Math.max(0, Math.abs(x * b.ch + z * b.sh) - b.hl), q = Math.max(0, Math.abs(z * b.ch - x * b.sh) - b.hw); if (p * p + q * q > pad * pad) { const free = (Math.sqrt(p * p + q * q) - pad) / 1.5; if (free > 2) i += Math.floor(free) - 1; continue; }
         const g = i - u - c.hl - (p > 0 ? 0 : .5); if (g < best) { best = g; const along = (b.ch * ex + b.sh * ez) / l; this.lead = Math.max(0, b.v * along); this.who = b; this.meets = b.v * along; } break; } }
     return best;
