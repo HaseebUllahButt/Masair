@@ -112,8 +112,10 @@ export function startTour({ vmax, game, rough }) {
       if (near < 2 + v * .7) want = Math.min(want, Math.max(0, (near - 1.6) * .8));
       if (targetGap < 26) want = Math.min(want, Math.max(0, (targetGap - 2.4) * .7));
       // A bike between two route samples can be right on its line.
-      // Only roll to steer back if it really moved out to the right.
-      if (L.stop > 2.5 && own > .45 && !L.over) L.steer = now + 2500;
+      // On a two-way street only roll to get back from the right.
+      // On a one-way street keep the slow start into a clear passing lane.
+      if (L.stop > 2.5 && (way && !way.oneway ? own > .45 && !L.over : best > .16))
+        L.steer = now + 2500;
       if (now < (L.steer ?? 0) && targetGap > 1.3) want = Math.max(want, 1.1);
       // With the bars turned the bike still needs to roll to start the pass.
       // Only creep past a stopped load that already pulled to our left.
