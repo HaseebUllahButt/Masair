@@ -93,7 +93,7 @@ export class Streets {
   }
   /** is he on his way to the island, and so near that he rides free round it? */
   close() { const r = this.ride, o = this.town.island(r.pos.x, r.pos.z, NEAR); return !!o && (o.x - r.pos.x) * Math.cos(r.heading) + (o.z - r.pos.z) * Math.sin(r.heading) > -1; }
-  take(q) { const r = this.ride, from = r.frame.street, slip = this.to?.slip; r.other = null; r.frame = this.frame(q.S); r.at = clamp(q.s, 0, q.S.path.length - 1); if (q.S.pack && this.last && cross(r.heading, this.town.dir(q)) < .5) this.slid = { t: 3, sd: this.last, from }; this.enter(); if (slip && this.calm) this.calm = 3; }
+  take(q) { const r = this.ride, from = r.frame.street, slip = this.to?.slip; r.other = null; r.frame = this.frame(q.S); r.at = clamp(q.s, 0, q.S.path.length - 1); if (q.S.pack && this.last && Math.cos(r.heading - this.town.dir(q)) > .88 /* it runs his way */) this.slid = { t: 3, sd: this.last, from }; this.enter(); if (slip && this.calm) this.calm = 3; }
   /** a new road: it needs a new half second of the hand before the bike turns round on it */
   enter() { const st = this.ride.st; st.held = 0; st.free = 0; this.to = null; this.leave = 0; this.calm = this.side ? 1 : 0; st.circle = FEEL.circle; st.pace = FEEL.pace; }
   /** on Murree Road, or on a road beside or below it */
