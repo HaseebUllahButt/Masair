@@ -23,6 +23,7 @@ export class Town {
     this.index = index; this.route = route; this.names = new Set(); this.cells = new Map(); this.waits = new Map(); this.grid = new Map(); this.version = 0;
     this.nodes = []; this.edges = []; this.islands = []; this.joins = []; this.streets = []; this.of = new Map(); this.by = []; // by: edge -> its street
     this.packs = []; this.first = {}; // first: the number of the first edge of a pack
+    this.found = this.fx = this.fz = this.fv = this.mo = undefined; // filled at the first question (near). A field that comes later throws away the fast code of the traffic
     this.add(index, '', load);
   }
   /** one more map in the same network (Islamabad: 'isb', src/town/packs.js). Its nodes, edges and streets go to the end of the lists, so no number that is

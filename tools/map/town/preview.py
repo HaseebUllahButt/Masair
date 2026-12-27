@@ -128,9 +128,8 @@ def draw(name,title,cx,cz,scale,width,height):
         p = shown[len(shown)//2]
         if any(hypot(p[0]-x,p[1]-z)<(440 if en else 135) for x,z in used[en]):
             continue
-        if cls=='walk':
-            w = 2*w
-        if label(p,(en+'   ' if en else '')+f'{w:g} m'):
+        width_label = f'{w:g} m path' if cls=='walk' else f'{w:g} m'
+        if label(p,(en+'   ' if en else '')+width_label):
             used[en].append(p)
     for _,x,z,_,kind,join in index['nodes']:
         if not join:

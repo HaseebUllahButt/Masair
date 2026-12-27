@@ -128,15 +128,15 @@ export function shortLane(renderer) {
     if (L) for (let i = 0; i < l.length; i += 2) if (l[i + 1].value !== used.laneRoots[i >> 1]) { L = null; break; }
     if (!L) { L = used.laneLeaves = []; used.laneRoots = []; for (let i = 0; i < l.length; i += 2) { const root = l[i + 1].value; used.laneRoots.push(root); if (typeof root === 'object' && root !== null) leaves(l[i], root, L); } all = true; }
     if (all || used.laneSight !== sight.id) { used.laneSight = sight.id; map.projectionMatrix?.setValue(gl, camera.projectionMatrix); } map.viewMatrix?.setValue(gl, camera.matrixWorldInverse); map.cameraPosition?.setValue(gl, sight.at); map.isOrthographic?.setValue(gl, camera.isOrthographicCamera === true); map.toneMappingExposure?.setValue(gl, renderer.toneMappingExposure);
-    for (let i = 0; i < L.length; i++) { const e = L[i], S = e.S; if (S.pass !== pass) look(S); if (all || e.id !== S.id) { e.u.setValue(gl, S.v); e.id = S.id; } } for (let i = 0; i < l.length; i += 2) { const v = l[i + 1].value; if (typeof v !== 'object') l[i].setValue(gl, v); }
+    for (let i = 0; i < L.length; i++) { const e = L[i], S = e.S; if (S.pass !== pass) look(S); if (all || e.id !== S.id) { e.u.setValue(gl, S.v); e.id = S.id; } } for (let i = 0; i < l.length; i += 2) { const v = l[i + 1].value; if (typeof v !== 'object') l[i].setValue(gl, typeof v === 'boolean' ? v ? 1 : 0 : v); }
   }
   function cook(R, camera, scene, material, object) {
     const u = R.uniforms, map = R.map, used = R.prog, f = info.render.frame, first = used.laneFrame !== f || used.laneCam !== camera; state.useProgram(used.program);
     const q = R.pics, us = R.us; for (let i = 0; i < q.length; i++) { const e = q[i], u1 = us[i], c = u1.cache; if (!e.many) { const n = e.at[0] - gl.TEXTURE0; if (c[0] !== n) { gl.uniform1i(u1.addr, n); c[0] = n; } } else for (let k = 0; k < e.at.length; k++) if (c[k] !== e.at[k] - gl.TEXTURE0) { const l = e.at.map(a => a - gl.TEXTURE0); gl.uniform1iv(u1.addr, l); for (let j = 0; j < l.length; j++) c[j] = l[j]; break; } }
     if (passFrame !== f || passCam !== camera) enter(camera, scene); if (first) { used.laneFrame = f; used.laneCam = camera; view1(R, camera); }
     if (scene !== null) { const F = scene.fog; if (F && material.fog && u.fogDensity) { const c = u.fogColor.value; if (fogPass !== pass) { fogPass = pass; F.color.getRGB(fogNow, ColorManagement.workingColorSpace); } c.r = fogNow.r; c.g = fogNow.g; c.b = fogNow.b; u.fogDensity.value = F.density; } if (scene.environment !== null && material.envMap === null && u.envMapIntensity) u.envMapIntensity.value = scene.environmentIntensity; }
-    const n = R.nums; for (let i = 0; i < n.length; i += 2) { const v = n[i + 1].value; if (n[i].cache[0] !== v) n[i].setValue(gl, v); } const r = R.rest; for (let i = 0; i < r.length; i += 2) r[i].setValue(gl, r[i + 1].value);
-    map.receiveShadow?.setValue(gl, object.receiveShadow); R.p.receiveShadow = object.receiveShadow; theirsOld = true; stats.cooked++;
+    const n = R.nums; for (let i = 0; i < n.length; i += 2) { let v = n[i + 1].value; if (typeof v === 'boolean') v = v ? 1 : 0; /* uniform1i(true) makes the browser throw away the fast code of this function, each time */ if (n[i].cache[0] !== v) n[i].setValue(gl, v); } const r = R.rest; for (let i = 0; i < r.length; i += 2) r[i].setValue(gl, r[i + 1].value);
+    map.receiveShadow?.setValue(gl, object.receiveShadow ? 1 : 0); R.p.receiveShadow = object.receiveShadow; theirsOld = true; stats.cooked++;
   }
 
   /** many at once. A shader that plain things use too gets their places from a small picture (many.js) */

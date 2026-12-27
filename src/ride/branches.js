@@ -1,7 +1,7 @@
 // Traffic on the second ways (core/route.js, ways). Each way is one more road for the drivers. Who comes to the fork in the left
 // lane goes down, everybody else goes over. Between fork and nose, and again before the merge, both roads share the asphalt: a line,
 // the right edge of the way, parts them. Vehicles stay on their side of it, and each road sees what the other one sends over it.
-import { wide } from './drivers.js';
+import { Ghost, wide } from './drivers.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const BEFORE = 100, AFTER = 95; // metres before the fork where a driver has decided; metres before the merge where the main road leaves the left lane
 const REACH = 500, SLOW = 11.5; // metres from the rider where a way is alive; nobody goes faster below
@@ -55,8 +55,8 @@ export class Branches {
     const D = this.D;
     for (const f of this.list) {
       if (!f.live) continue; const len = f.R.length, k = len / (f.b - f.a), end = f.R.at(len, D.q).w, mid = this.line(f, f.b) - end / 2, R = D.roads[f.main];
-      for (const c of D.lists[f.road]) { const g = f.a + c.s / k; if (g > f.n0 + 10 && g < f.n1 - 5) continue; const p = f.R.at(c.s, D.q), P = D.where(f.main, p.x + p.rx * c.lat, p.z + p.rz * c.lat, g), hl = c.size[2] / 2, w = c.size[0] / 2; if (P.lat + w > -P.w / 2 - 0.2) G.push({ road: f.main, c, s: P.s, hl, lo: P.lat - w, hi: P.lat + w, rear: P.s - hl, side: P.lat - w, v: c.v, flow: true }); }
-      const over = (c, s, lat, hl, w, v) => { if (!(s > f.a - 2 && s < f.n0) && !(s > f.n1 - 6 && s < f.b + 90)) return; if (lat - w > this.line(f, s) + 0.1) return; let S, l; if (s <= f.b) { const p = R.at(s, D.q), P = D.where(f.road, p.x + p.rx * lat, p.z + p.rz * lat, (s - f.a) * k); S = P.s; l = P.lat; } else { S = len + s - f.b; l = lat - mid; } G.push({ road: f.road, c, s: S, hl, lo: l - w, hi: l + w, rear: S - hl, side: l - w, v, flow: true }); };
+      for (const c of D.lists[f.road]) { const g = f.a + c.s / k; if (g > f.n0 + 10 && g < f.n1 - 5) continue; const p = f.R.at(c.s, D.q), P = D.where(f.main, p.x + p.rx * c.lat, p.z + p.rz * c.lat, g), hl = c.size[2] / 2, w = c.size[0] / 2; if (P.lat + w > -P.w / 2 - 0.2) G.push(new Ghost(f.main, c, P.s, hl, P.lat - w, P.lat + w, P.s - hl, P.lat - w, c.v, true)); }
+      const over = (c, s, lat, hl, w, v) => { if (!(s > f.a - 2 && s < f.n0) && !(s > f.n1 - 6 && s < f.b + 90)) return; if (lat - w > this.line(f, s) + 0.1) return; let S, l; if (s <= f.b) { const p = R.at(s, D.q), P = D.where(f.road, p.x + p.rx * lat, p.z + p.rz * lat, (s - f.a) * k); S = P.s; l = P.lat; } else { S = len + s - f.b; l = lat - mid; } G.push(new Ghost(f.road, c, S, hl, l - w, l + w, S - hl, l - w, v, true)); };
       for (const c of D.lists[f.main]) if (!c.loop && c.out !== f) over(c, c.s, c.lat, c.size[2] / 2, c.size[0] / 2, c.v); const m = D.me[f.main]; if (m.on && !D.me[f.road].on) over(null, m.s, m.lat, m.hl, m.hw, m.v);
     }
   }

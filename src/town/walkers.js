@@ -2,12 +2,23 @@
 // tools/town_traffic.mjs tests them. Everybody walks along one edge, steps aside for whoever comes, looks before he crosses, and may
 // wait in the middle of the road for the other half. The rider always goes first; a driver has to brake for them.
 import { busy } from './busy.js';
+import { warm } from '../ride/drivers.js';
 const LIVE = 165, GONE = 200, R = .22, LEVEL = { quiet: [.5, 30], normal: [1, 110], rush: [1.2, 135] }; // metres round the rider; radius of a body; part of the people in busy.js and the most at once
 const KIND = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7], clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
+/** One walker, with every field he ever gets: see Car in src/ride/drivers.js. show: what the city draws of him */
+class Walker {
+  constructor(id, S, s, side, d, pace, mid, next, kind, r, q, ph) {
+    this.id = id; this.S = S; this.s = s; this.side = side; this.d = d; this.lat = 0; this.mode = 'walk'; this.wait = 0; this.v = 0; this.pace = pace; this.mid = mid; this.next = next; this.kind = kind; this.r = r; this.q = q; this.ph = ph; this.age = 0; this.go = 0;
+    this.x = 0; this.y = 0; this.z = 0; this.h = 0; this.px = 0; this.py = 0; this.pz = 0; this.ph0 = 0; this.speed = 0; this.at = undefined; this.len = .05; this.met = 0; this.pin = 0; this.thin = 0; this.shy = 0; this.yield = 0; this.held = NaN; /* counts only after his first free step aside */ this.asked = 0; this.edge = 0;
+    this.along = undefined; this.dodge = undefined; this.over = undefined; this.gap = undefined; this.last = undefined; this.show = { kind, r, q, ph: ph * 6.28, id, x: 0, y: 0, z: 0, face: 0, pace, go: 0, walk: false };
+  }
+}
+{ const w = Walker.first = new Walker(0, null, .5, 1, 1, .5, null, .5, 0, .5, .5, .5); warm(w, /^(id|side|d|kind)$/); warm(w.show, /^(id|kind)$/); w.show.walk = true; } // the first one stays, with broken numbers
+
 export class Walkers {
   /** locals: traffic.js of the town, it knows the streets, the vehicles and the rider */
-  constructor(locals, seed = 5) { Object.assign(this, { T: locals, seed, list: [], t: 0, tick: 0, acc: 0, f: 0, id: 1, fresh: true, p: {}, gaps: null }); }
+  constructor(locals, seed = 5) { Object.assign(this, { T: locals, seed, list: [], t: 0, tick: 0, acc: 0, f: 0, id: 1, fresh: true, p: {}, gaps: null, known: undefined, names: undefined, want: undefined, o: undefined, k: undefined, out: undefined }); }
   rnd(a = 0, b = 1) { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return a + this.seed / 4294967296 * (b - a); }
   reset() { for (const w of this.list) if (w.gap) w.gap.who = null; this.list.length = 0; this.fresh = true; }
   /** metres to the next crossing or the end of the street, on the way d */
@@ -15,7 +26,7 @@ export class Walkers {
   /** where on the street: the outer row goes one way, the inner row the other way. A tight lane has one row */
   row(w, width) { return width < 3.3 ? .26 : (w.d > 0) === (w.side > 0) ? .28 : .76; }
   add(S, s, side, d, like = null) {
-    if (this.left(S, s, 1) < 12 || this.left(S, s, -1) < 12) return null; const q = S.path.at(s, this.p), r0 = this.rnd(), w = { id: this.id++, S, s, side, d: q.w < 3.3 ? -side : d, lat: 0, mode: 'walk', wait: 0, v: 0, pace: q.w < 5 ? this.rnd(.85, 1.15) : 1.22, mid: q.w > 3 && q.w < 5 && this.rnd() < .45 ? this.rnd(-.5, .5) : null, next: this.rnd(3, 45), kind: KIND[this.rnd() * KIND.length | 0], r: r0, q: this.rnd(), ph: this.rnd(), age: 0, go: 0 };
+    if (this.left(S, s, 1) < 12 || this.left(S, s, -1) < 12) return null; const q = S.path.at(s, this.p), r0 = this.rnd(), w = new Walker(this.id++, S, s, side, q.w < 3.3 ? -side : d, q.w < 5 ? this.rnd(.85, 1.15) : 1.22, q.w > 3 && q.w < 5 && this.rnd() < .45 ? this.rnd(-.5, .5) : null, this.rnd(3, 45), KIND[this.rnd() * KIND.length | 0], r0, this.rnd(), this.rnd());
     if (w.kind === 5) w.pace = 1.05; w.lat = w.mid ?? side * (q.w / 2 - this.row(w, q.w)); this.put(w); w.px = w.x; w.pz = w.z; w.py = w.y; w.h = w.ph0 = q.a + (w.d < 0 ? Math.PI : 0); for (const o of this.list) if ((o.x - w.x) ** 2 + (o.z - w.z) ** 2 < .9) return null; for (const b of this.T.cars) if ((b.x - w.x) ** 2 + (b.z - w.z) ** 2 < (b.hl + 1) ** 2) return null; void like; this.list.push(w); return w;
   }
   /** the places where one can step off the road between the goods: key g in public/map/town/life, a list of x, z (cm), angle * 10000, depth (cm) for each block */
@@ -78,5 +89,5 @@ export class Walkers {
     this.t += dt; this.acc += dt; if ((this.tick -= dt) <= 0 || this.fresh) { this.tick = .5; this.crowd(); } if (this.acc < .05 - 1e-6) return; const h = this.acc, r = this.T.D.rider; this.acc = 0; this.turn = (this.turn ?? 0) + 1; for (const w of this.list) { const far = w.age > 1 && (Math.abs(w.x - r.x) > 55 || Math.abs(w.z - r.z) > 55); if (far && (this.turn + w.id) % 3) continue; /* far away they think 7 times a second */ w.len = far ? h * 3 : h; w.at = this.t; this.one(w, w.len, B, n); }
   }
   /** the list that city/life.js draws */
-  shown(extra = 0) { const now = this.t + extra, out = this.out ??= []; out.length = this.list.length; this.list.forEach((w, i) => { const f = clamp((now - (w.at ?? now)) / (w.len ?? .05), 0, 1), o = w.show ??= { kind: w.kind, r: w.r, q: w.q, ph: w.ph * 6.28, id: w.id }; o.x = w.px + (w.x - w.px) * f; o.y = w.py + (w.y - w.py) * f; o.z = w.pz + (w.z - w.pz) * f; const h = w.ph0 + wrap(w.h - w.ph0) * f; o.face = Math.atan2(Math.cos(h), Math.sin(h)); const v = w.speed ?? 0; o.pace = w.pace; o.go = clamp(v / w.pace, 0, 1.15); o.walk = v > .12; out[i] = o; }); return out; }
+  shown(extra = 0) { const now = this.t + extra, out = this.out ??= []; out.length = this.list.length; this.list.forEach((w, i) => { const f = clamp((now - (w.at ?? now)) / (w.len ?? .05), 0, 1), o = w.show; o.x = w.px + (w.x - w.px) * f; o.y = w.py + (w.y - w.py) * f; o.z = w.pz + (w.z - w.pz) * f; const h = w.ph0 + wrap(w.h - w.ph0) * f; o.face = Math.atan2(Math.cos(h), Math.sin(h)); const v = w.speed ?? 0; o.pace = w.pace; o.go = clamp(v / w.pace, 0, 1.15); o.walk = v > .12; out[i] = o; }); return out; }
 }

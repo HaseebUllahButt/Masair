@@ -15,6 +15,8 @@ import { Flow } from './flow.js';
 import { buildEnds } from './ends.js';
 
 const H = 1 / 40, NONE = [], KEY = 'pindi-traffic';
+/** the name of a level as it stands in our own lists. A name from the address or the store is another text for the browser: with that one it works out LEVELS[name] slowly each time */
+const levelOf = l => Object.keys(LEVELS).find(k => k === l);
 
 export async function createTraffic(ctx, { ride, route }) {
   const M = ctx.models ?? {}, group = new THREE.Group(); group.name = 'traffic'; ctx.scene.add(group);
@@ -25,7 +27,7 @@ export async function createTraffic(ctx, { ride, route }) {
   // The city supplies the walls for parked vehicles. Only their graphics join the fleet.
   const parked = Object.keys(M).filter(id => M[id]?.parked);
   const fleet = new Fleet(ctx, later ? ids : ids.concat(parked), 110 + crossingCount + (ctx.town ? 96 : 0)); group.add(fleet.group); const sizes = Object.fromEntries([...fleet.kinds].filter(([id]) => !M[id]?.parked).map(([id, k]) => [id, k.size]));
-  const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.use(ids, ctx.time?.id === 'night'); D.level = LEVELS[asked] ? asked : LEVELS[saved] ? saved : 'normal';
+  const D = new Drivers(roads, { sizes, seed: 9 + (Date.now() % 9973), thin: clamp((ctx.quality.traffic ?? 14) / 13, 0.6, 1) }), saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('traffic'); D.use(ids, ctx.time?.id === 'night'); D.level = levelOf(asked) ?? levelOf(saved) ?? 'normal';
   const crash = new Crash(ctx, ride, null), flow = new Flow(ride);
   const solid = ({id,key,model,sameShape}, prepared) => {
     if (model.parked) return;
@@ -107,7 +109,7 @@ export async function createTraffic(ctx, { ride, route }) {
     all() { while (late.length) more(); },
     cars, drivers: D, fleet, flow, crash, get bodies() { return side.shown || local?.cars.length ? bodies : cars; }, get locals() { return local; }, onPass: null, onBump: null, get staged() { return D.staged; }, set staged(v) { D.staged = v; }, get level() { return D.level; },
     /** quiet, normal or rush (ui/menu.js asks); what is close stays, the rest is laid out anew */
-    setLevel(l) { if (!LEVELS[l] || l === D.level) return; D.level = l; if (started && !D.staged) { D.refill(110); D.flow(); for (const c of cars) if (!c.m) dress(c); } },
+    setLevel(l) { l = levelOf(l); if (!l || l === D.level) return; D.level = l; if (started && !D.staged) { D.refill(110); D.flow(); for (const c of cars) if (!c.m) dress(c); } },
     /** pictures and tests: put a chosen vehicle d metres ahead */
     put(id, d, lane = 0) { if (!D.staged) { T.reset(); D.staged = true; } started = true; D.locate(ride.pos.x, ride.pos.z, ride.v, ride.heading, true, ride.pos.y); at.x = ride.pos.x; at.z = ride.pos.z; const k = D.kinds.find(k => k.id === id), r = D.main, s = D.me[r].s + d; if (!k) return null; const c = D.add(r, s, k, Drivers.lane(roads[r].at(s, {}), lane), k.v * 0.85); if (c) { c.off = 0; dress(c); } return c; },
     reset() { crash.cancel(); crash.lift = ride.lift = 0; flow.bump(); D.reset(); local?.reset(); started = false; acc = 0; at.x = 1e9; },
