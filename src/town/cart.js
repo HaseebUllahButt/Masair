@@ -1,4 +1,5 @@
 // The loaded motorcycle has a wide load and uses the same kerb space as a cart.
+import { Pass, Rest } from './things.js';
 export function cart(k) {
   return k && (k.id === 'handcart' || k.id === 'donkey' || k.id === 'bikeLoad');
 }
@@ -52,7 +53,7 @@ export function pullIn(T, c, bodies, count) {
   const h = T.here(c);
   if (!h || (h.S.oneway ? h.w : h.w / 2) < 2 * c.hw + width + .65) return;
   const side = c.side - h.abs - h.w / 2 + c.hw + .16;
-  if (Math.abs(T.kept(c, side) - side) < .08 && !T.full(c, bodies, count, -1)) c.rest = { side, t: 18, last };
+  if (Math.abs(T.kept(c, side) - side) < .08 && !T.full(c, bodies, count, -1)) c.rest = new Rest(side, 18, last);
 }
 
 // A moving cart can hold up a whole row without ever reaching the normal
@@ -74,5 +75,5 @@ export function passCart(T, c, b, bodies, count) {
   // instead of waiting for that driver to clear the entire straight.
   const clear = T.room(c, bodies, count, side, reach);
   if (clear < reach - .1 && (clear < 4 || T.lead < 1.4 || !T.who?.c || T.who.c === b || T.meets < 0)) return;
-  c.pass = { side, cart: true, tight: true, over: b, to: c.u + reach, last: c.u + reach + 15 };
+  c.pass = new Pass(side, true, c.u + reach, undefined, b, c.u + reach + 15, undefined, true);
 }

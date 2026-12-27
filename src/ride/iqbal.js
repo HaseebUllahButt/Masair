@@ -1,6 +1,7 @@
 // Iqbal Road crosses the two streets beside the underpass at Committee Chowk (route.ways, committee-n and committee-s) on the roof of the
 // underpass. These vehicles go to and fro there. They wait at the edge of each street until nobody comes, and for the rider always.
 // Who has waited long pushes in, as in the city: then the street lets them over. Pure numbers; traffic.js draws them.
+import { Ghost, warm } from './drivers.js';
 
 // Centre lines in map chunks -1_-6 and 0_-6. The one-way approaches
 // continue across 230837995-0 eastbound and 230837997-0 westbound.
@@ -23,12 +24,21 @@ function centre(line, x) {
 }
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
+/** One vehicle of Iqbal Road, with every field it ever gets: see Car in drivers.js */
+class Crosser {
+  constructor(i, id, line, dir, offset) {
+    this.kind = { id }; this.id = -1 - i; this.line = line; this.dir = dir; this.u = offset; this.pu = offset; this.size = null; this.hl = 0; this.hw = 0; this.v0 = PACE[id] ?? 5; this.v = 4; this.wait = 0; this.box = null; this.bike = /^c[dg]/.test(id); this.paint = () => offset / LOOP; this.crossing = true;
+    this.spin = 0; this.glow = 0; this.grow = 1; this.ind = 0; this.hazard = 0; this.hit = 0; this.flash = 0; this.halt = false; this.braking = false; this.latV = 0; this.rx = 0; this.rxV = 0; this.rz = 0; this.rzV = 0; this.vx = 0; this.vz = 0; this.x = 0; this.y = 0; this.z = 0; this.h = 0; this.ch = 1; this.sh = 0; this.cp = 1; this.sp = 0; this.d2 = 1e9;
+    this.m = undefined; this.solid = undefined; this.slot = undefined; this.level = undefined; this.fleet = undefined;
+  }
+}
+warm(Crosser.first = new Crosser(0, '', null, 1, 0), /^(id|dir|ind)$/);
+
 export class Crossing {
   /** D: the drivers of the ride roads. sizes: [width, height, length] of each kind */
   constructor(D, sizes) {
     this.D = D; this.active = this.seen = false; this.p = {}; this.q = {};
-    this.sizes = sizes; this.cars = []; this.all = flow.map(([id, line, dir, offset], i) => ({ kind: { id }, id: -1 - i, line, dir, u: offset, pu: offset, size: null, hl: 0, hw: 0, v0: PACE[id] ?? 5, v: 4, wait: 0, box: null, bike: /^c[dg]/.test(id), paint: () => offset / LOOP, crossing: true,
-      spin: 0, glow: 0, grow: 1, ind: 0, hazard: 0, hit: 0, flash: 0, halt: false, braking: false, latV: 0, rx: 0, rxV: 0, rz: 0, rzV: 0, vx: 0, vz: 0, x: 0, y: 0, z: 0, ch: 1, sh: 0, cp: 1, sp: 0, d2: 1e9 }));
+    this.sizes = sizes; this.cars = []; this.all = flow.map((a, i) => new Crosser(i, ...a));
     // where each line meets each street: x of both edges, and the place along the street
     this.boxes = new Map(); D.roads.forEach((R, road) => { if (!/^committee/.test(R.way?.id ?? '')) return;
       for (const line of [east, west]) { let x = R.way.dir === 'north' ? -10 : 23, s = 0; for (let i = 0; i < 4; i++) { s = R.nearest(x, centre(line, x)).s; x = R.at(s, this.p).x; } const w = this.p.w / 2; if (!this.boxes.has(line)) this.boxes.set(line, []); this.boxes.get(line).push({ road, s, x0: x - w, x1: x + w, y: this.p.y, claim: null }); } });
@@ -73,7 +83,7 @@ export class Crossing {
     for (const c of this.cars) for (const b of this.boxes.get(c.line) ?? []) {
       const over = c.box === b; if (!over && b.claim !== c) continue; const P = D.roads[b.road].at(b.s, this.p), w = P.w / 2; let lo = -w, hi = w, side = 1e9, past = -1e9; // side to past: his body. Who is already between the edges minds only that
       if (over) { const x = clamp(this.x(c) - c.dir * (c.hl + .3), b.x0, b.x1), l = (x - P.x) * P.rx, n = (this.x(c) - P.x) * P.rx; side = n - c.hl - .2; past = n + c.hl + .2; if (c.dir * P.rx > 0) lo = l; else hi = l; } // behind him the street is free again
-      if (hi - lo > .1) G.push({ road: b.road, c, s: b.s, hl: c.hw + .5, lo, hi, rear: b.s - c.hw - .5, side, past, v: 0 });
+      if (hi - lo > .1) G.push(new Ghost(b.road, c, b.s, c.hw + .5, lo, hi, b.s - c.hw - .5, side, 0, false, past));
     }
   }
   /** place and lean of c between two steps, f = 0..1 */
