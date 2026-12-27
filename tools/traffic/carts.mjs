@@ -69,6 +69,20 @@ for (const id of loads) {
   T.reset();
 }
 
+// A loaded bike catches the slower handcart. The gap must survive motion.
+T.walkers.tick = T.tick = 100;
+T.walkers.fresh = T.fresh = false;
+const front = T.add(S, 360, 1, kind('handcart'));
+const back = T.add(S, 198, 1, kind('bikeLoad'));
+assert(front && back);
+let closest = Infinity;
+for (let tick = 0; tick < 400; tick++) {
+  T.step(1 / 40);
+  closest = Math.min(closest, T.here(front).s - T.here(back).s);
+}
+assert(closest >= 150 && closest < 160, 'spacing while moving: ' + closest);
+console.log('closest loads', closest.toFixed(1), 'm');
+
 // Oncoming traffic in the other half leaves too little width for a van.
 const opposite = { ch: -1, sh: 0, x: 15, z: 1.6, hw: 1, hl: 2, v: 8 };
 const load = { ch: 1, sh: 0, x: 8, z: -2.3, hw: .735, hl: 1.92, v: 1 };

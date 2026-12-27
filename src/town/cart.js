@@ -12,7 +12,8 @@ export function cartSpace(T, S, s, d, self = null) {
     if (other === self || !cart(other.kind)) continue;
     const here = T.here(other);
     if (here?.S === S) {
-      if (here.d !== d || Math.abs(here.s - s) < spacing + 2) return false;
+      // Give a newly placed loaded bike room to brake from its initial speed.
+      if (here.d !== d || Math.abs(here.s - s) < spacing + 10) return false;
     } else if (other.leg?.S === S || other.zones.some(o => (o.way >> 1) === S.id)) return false;
   }
   return true;
