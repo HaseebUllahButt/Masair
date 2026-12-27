@@ -3,7 +3,7 @@
 The new streets stay off. The game still reads `public/map/town`.
 The replacement map lives in `public/map/expansion/raja`. It has `active: false` and uses the [town cell format](TOWN.md).
 
-The plan keeps the old streets and adds 71 OpenStreetMap ways. They form 144 sections over 24.08 km.
+The plan keeps the old streets and adds 71 OpenStreetMap ways. They form 144 sections over 24.05 km.
 These include Raja Bazaar, Fowara Chowk, Ganj Mandi, Bohar Bazaar, Liaquat Road, Gordon College Road and Saddar.
 The distance counts the two sides of divided roads and the two paths through Raja Bazaar separately.
 Seven new joins meet Murree Road. The old streets meet the new ones at shared nodes.
@@ -45,6 +45,15 @@ The `arcade` width is a game setting. Use `walkZone.outline` for the full paved 
 Class defaults, untagged speeds, missing floor counts and inferred market fronts are estimates.
 At a join the tool uses the position, width and height from the game after it moves ramps clear of walls.
 See [MAP.md](MAP.md) for terrain credits, Microsoft roof data and licences. Keep © OpenStreetMap contributors and the Open Database License with the map.
+
+## Bazar Talwaran
+
+Use [version 1 of node 7816647471](https://www.openstreetmap.org/node/7816647471/history) for the entrance to alley 837509361.
+On 7 December 2026 the node moved 33 m. This made [way 23493944](https://www.openstreetmap.org/way/23493944/history) double back.
+The line crossed side street 625705900 three times and ran through 26 m of Microsoft roof outlines.
+The old entrance at 33.6150755 N, 73.0574696 E keeps both side streets connected and clears those roofs.
+This is a map correction, pending a street survey. The 3.6 m width remains an estimate.
+The builder checks the nearby coordinates before it applies the correction. The builder keeps shops out of the alley.
 
 ## Width review on 26 December 2026
 
@@ -88,6 +97,7 @@ pq=../.pindi-play/tools/pq
 "$pq" cpu python3 -B tools/map/town/preview.py --raja --city /tmp/nextmap-city.json --out shots/lead/r11/map
 ```
 
-The Node check reads the saved geometry. The Python check also compares each new line to the original at intervals of 50 cm or less.
+The Node check reads the saved geometry. The Python check samples each new line at intervals of 50 cm or less.
+It compares Bazar Talwaran with the earlier entrance and reports the largest distance from the raw map separately.
 The check follows the one-way streets round the pedestrian area in both directions. It also checks gate clearance.
 The picture sheet shows the wider network, Raja Bazaar and Saddar. Dark red marks the walk.

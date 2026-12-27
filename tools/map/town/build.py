@@ -41,6 +41,12 @@ def geom(e):
     return [xy(**p) for p in e['geometry']]
 
 
+def road_geom(e):
+    if EXPANDED:
+        return [xy(**p) for p in raja.road_geometry(e)]
+    return geom(e)
+
+
 def read(name):
     return json.loads((DATA / 'osm' / (name + '.json')).read_text())['elements']
 
@@ -140,10 +146,10 @@ def buildings():
 def roads(city):
     ways = {e['id']: e for e in read('roads')}
     joins, cuts, lines = {}, [], {}
-    for key in [*WAY_IDS, *lanes(ways, geom, city)]:
+    for key in [*WAY_IDS, *lanes(ways, road_geom, city)]:
         if EXPANDED:
             ways[key]['tags'] = raja.tags(key, ways[key]['tags'])
-        line = LineString(geom(ways[key]))
+        line = LineString(road_geom(ways[key]))
         if key in MOUTHS:
             p, join, y, cut = mouth(city, key)
             joins[p] = (join, y)
@@ -310,7 +316,7 @@ def places(cells, edges):
     for e in read('roads'):
         if e['id'] in selected:
             continue
-        line = LineString(geom(e))
+        line = LineString(road_geom(e))
         if len(tree.query(line,predicate='dwithin',distance=65)):
             radius = 1 if e['tags']['highway'] in ('steps','path','footway','pedestrian') else 1.8
             areas.append(line.buffer(radius,quad_segs=3))
