@@ -105,3 +105,35 @@ A stop starts below 0.4 m/s. The list includes every continuous stop over ten se
 | Sixth Road 802 | sixth/5/1 | Long stop 29.50 s |
 | Sixth Road 802 | sixth/5/6 | Allowed at main road 18.30 s |
 
+
+## Checks after the town changes
+
+These are 32 selected daylight sections on `c647b06` and one separate ride through the end of Liaqat Road.
+They include all 12 runs of `asgharback` section 3, seeds 1 to 6, normal and rush.
+The first table above remains the full survey. The road numbers changed when Raja Bazaar opened.
+The small ring at Sixth Road is now street 217.
+
+All 33 rides finished. There were no falls, crawls or waits over 30 seconds.
+The two contacts were the same clip of a rickshaw at Saidpur Road 204 in two tours.
+Both also occurred on the earlier road rules. These changes keep the vehicle counts set by the game.
+
+| Place | Check | Before | After |
+|---|---|---|---|
+| Asghar Mall Road 38 | asgharback 2, seed 1, rush | 350.23 s on the first run | The ring and cart changes in ride-next cleared it before the gap change. No long wait in 107.7 s. |
+| Asghar Mall Road 696 | asgharback 3, seed 3, rush | 52.53 s on ride-next | 13.52 s near 690 m |
+| Asghar Mall Road 349 | asgharback 3, seed 6, rush | Fell after 7.2 s on ride-next | Finished in 102.4 s |
+| Sixth Road 359 | sixth 3, seed 2 | 11.93 s behind a cart | No long wait in 87 s |
+| Bohar Bazaar | 57:8-510, seeds 1 and 2 | 12 and 1 contacts in the first report | No contacts in 79.0 and 79.5 s |
+| Liaqat Road 114 | 69:20-1100, section 1, seed 1 | 386 s behind vehicles | Finished in 68.3 s |
+| Liaqat Road 554 | 70:20-1100, section 2, seed 1 | 12.02 s | No long wait in 83 s |
+| Liaqat Road to Gordon College Road | 69:980-1115 219:35-39 73:0-120, seed 1 | 1,626 points with a jump back to the start | 175 points, finished in 36.1 s without contact |
+
+Four rush waits still exceeded 20 s at Asghar Mall Road crossing 77.
+Seeds 1, 2, 5 and 6 waited 23.53, 21.48, 20.43 and 23.80 s.
+Seed 4 waited 12.95 s at 414 m. On Sixth Road the longest wait was 19.35 s at the exit.
+The 10.93 s wait at Saidpur Road 1436 was in a moving queue.
+
+The walker change ran through six scene sets (29 scenes) and the standing pair at crossing 59.
+The control and the change both recorded five contacts with the stationary rider in Sarafa Bazar.
+Both also reported the same 27 overlaps on Circular Road, one abrupt turn and a wait behind the stationary rider.
+Use `node tools/gap_test.mjs`, `node tools/tour_pass.mjs` and `node tools/tour_ends.mjs` for the short checks.
