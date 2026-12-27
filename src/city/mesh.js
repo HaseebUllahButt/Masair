@@ -17,8 +17,8 @@ const WHITE = { 16: 1, 8: .86, 0: .7 };
 export class Mesh {
   constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; this.off = 0; this.ids = new Set(); } // ids: the written signs on it
   /** a soft pool of light on the ground: colour as 0xrrggbb, power about 0.5 for a shop, radius in metres */
-  /** dim: a narrow lane, where the lamps of many shops fall on the same ground. A third less light there and nearer to white, or the road looks like sand and white clothes have no folds */
-  light(x, y, z, c, power, radius) { if (this.off) return; if (this.dim) power *= .66; const f = i => { const v = ((c >> i & 255) / 255) ** 2.2; return (this.dim ? v + (WHITE[i] - v) * .45 : v) * power; }; this.lights.push(x, y, z, f(16), f(8), f(0), radius); }
+  /** dim: a street of the town, where the lamps of many shops fall on the same narrow ground. How much of the light stays there, and it is nearer to white, or the road looks like sand and white clothes have no folds */
+  light(x, y, z, c, power, radius) { if (this.off) return; if (this.dim) power *= this.dim; const f = i => { const v = ((c >> i & 255) / 255) ** 2.2; return (this.dim ? v + (WHITE[i] - v) * .45 : v) * power; }; this.lights.push(x, y, z, f(16), f(8), f(0), radius); }
   /** what fn draws throws no shadow: flat pictures, room insides, thin rails */
   hush(fn) { this.quiet++; fn(); this.quiet--; }
   /** small parts that only matter within some 35 m: they are left out of the draw further away */
