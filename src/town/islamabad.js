@@ -1,7 +1,7 @@
 import { cellOf } from './net.js';
 
 // The two main Zero Point spans already include the soffit, piers and
-// rails in landmarks/isb/zeroPoint.js. Only their asphalt belongs here.
+// upper rails in landmarks/isb/zeroPoint.js. The road owns the solid base.
 const zero = new Set([25497666,129195493]);
 const concrete = [.78,.76,.71], lip = [.92,.91,.84], base = [.55,.53,.49];
 // Negative way numbers continue the separate levels along the ramps.
@@ -22,26 +22,45 @@ function cut(S,s) {
   return 0;
 }
 
-export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk) {
+export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   const S = q.S;
-  if (zero.has(S.edges[0][15])) return true;
+  const zeroPoint = zero.has(S.edges[0][15]);
   const t = S.path.at(q.s);
   if (Math.abs(ox*t.dx+oz*t.dz) > .82) return false; // leave the ends open
   const bridge = S.level > 0;
   const height = p => {
     const s = q.s+(p[0]-t.x)*t.dx+(p[1]-t.z)*t.dz;
-    return bridge ? .89 : Math.max(walk ? .15 : 0,cut(S,s));
+    return zeroPoint ? .70 : bridge ? .89 : Math.max(walk ? .15 : 0,cut(S,s));
   };
-  const ha = height(a), hb = height(b);
+  let ha = height(a), hb = height(b);
+  // The open approaches need a parapet above the upper footpath, too.
+  // Follow the street on this side of the cut until the two grades meet.
+  if (S.toTunnel || (S.level < 0 && S.edges[0][15] < 0)) {
+    const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
+    let above = 0;
+    for (const r of town.near(x,z)) {
+      if (r.S === S || r.S.level !== 0 || r.e > 5) continue;
+      const p = r.S.path.at(r.s);
+      if ((p.x-x)*ox+(p.z-z)*oz > 0) above = Math.max(above,r.y-(ya+yb)/2);
+    }
+    if (above > .5 || Math.max(ha,hb) > .75) {
+      ha = Math.max(ha, above+1.05);
+      hb = Math.max(hb, above+1.05);
+    } else return false;
+  }
   if (!bridge && Math.max(ha,hb) <= .15) return false;
   const panel = (d,e,ya0,yb0,ya1,yb1,n,colour,sky) => {
     const end = (p,y,k,s,up) => hard.v(p[0]+ox*k,y+up,p[1]+oz*k,n,s,k+up,colour,sky);
     hard.q(end(a,ya,d,la,ya0),end(b,yb,d,lb,yb0),end(b,yb,e,lb,yb1),end(a,ya,e,la,ya1));
   };
-  const toe = walk ? .15 : 0, width = bridge ? .24 : .34; // the Jinnah map reserves .25 m
-  panel(0,0,toe,toe,ha,hb,[-ox,0,-oz],concrete,bridge ? .91 : .69);
-  panel(0,width,ha,hb,ha,hb,[0,1,0],lip,.96);
-  const foot = bridge ? -.79 : -.36;
+  const toe = walk ? .15 : 0, width = zeroPoint ? .36 : bridge ? .24 : .34; // the Jinnah map reserves .25 m
+  // A bevel keeps the concrete face clear of the last strip of asphalt.
+  const inset = zeroPoint ? .04 : 0;
+  if (inset) panel(0,inset,0,0,.12,.12,[-ox,.33,-oz],concrete,.85);
+  const start = inset ? .12 : toe;
+  panel(inset,inset,start,start,ha,hb,[-ox,0,-oz],concrete,bridge ? .91 : .69);
+  panel(inset,width,ha,hb,ha,hb,[0,1,0],lip,.96);
+  const foot = zeroPoint ? 0 : bridge ? -.79 : -.36;
   panel(width,width,foot,foot,ha,hb,[ox,0,oz],concrete,.81);
   panel(0,width,foot,foot,foot,foot,[0,-1,0],base,.48);
   return true;

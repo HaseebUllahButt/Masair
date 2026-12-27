@@ -44,7 +44,7 @@ function bridge(F, half, lod) {
   for (const x of rows) support(F.sub(x, 0, 0), lod);
   for (const s of [-1, 1]) {
     const S = F.sub(0, 0, s * 6.5, s < 0 ? Math.PI : 0);
-    S.box(-half, half, 7, 7.7, 0, .36, cast, 'u');
+    // The solid 70 cm concrete base follows the asphalt in town/islamabad.js.
     if (lod === 2) {
       for (const x of [-36, 36]) {
         S.bar([x, 7.7, .19], [x, 15.5, .19], .11, steel);
