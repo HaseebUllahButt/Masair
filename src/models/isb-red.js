@@ -3,24 +3,11 @@ import * as T from 'three';
 import { solid } from '../look/solid.js';
 import { kit } from './kit.js';
 import { VEHICLES } from './vehicles.js';
+import { redPath } from '../town/red.js';
+export { redPath };
 
 const red = 0xaf122e, steel = 0xe3e1d9, dark = 0x343d40, cement = 0xc3bfb1;
 const glass = 'tintedStationGlass';
-const clamp = (t, a, b) => Math.min(b, Math.max(a,t));
-
-// Local +Z is towards D-Chowk, +X is the north side of Jinnah Avenue.
-// Each sample gives running height, centre offset south and lane offset.
-export function redPath({start, step, track}) {
-  const end = start + (track.length - 1)*step;
-  function at(s, dir = 0) {
-    const t = clamp((s-start)/step, 0, track.length-1);
-    const i = Math.min(Math.floor(t), track.length-2), a = track[i], b = track[i+1];
-    const f = j => a[j]+(b[j]-a[j])*(t-i);
-    return {x: -f(1)+dir*f(2), y:f(0), half:f(2)+1.81};
-  }
-  return {start, end, step, at};
-}
-
 function section(path, from, to) {
   const k = kit(), C = 'concrete';
   // Wall tops above the bus lane at each change of bank slope.

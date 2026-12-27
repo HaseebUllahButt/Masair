@@ -1,3 +1,4 @@
+import { redBank } from '../../town/red.js';
 import { trenchBank } from './trench.js';
 import { spans, approach, rampField, mouths, pierIslands } from './faizabad.js';
 import * as rawal from './rawal.js';
@@ -1179,7 +1180,9 @@ export function buildChunk(id, net, near, route) {
   if(trench)walls=hard.marks;
   if(hasRoute)rawal.foot({T,inside,lamps:slots.lamp,south:route.south});
   const bankAtTunnel=trenchBank(net.town,hard,T,x0,z0,S);
+  const metroBank=redBank(net.town?.red,hard,x0,z0,S);
   function ground(a,b,c){
+    if(metroBank?.(a,b,c))return;
     if(bankAtTunnel)return bankAtTunnel(a,b,c);
     if(!trench){hard.t(a,b,c);return}
     const P=hard.p,xy=k=>[P[k*3],P[k*3+2]],A=xy(a),B=xy(b),C=xy(c),left=rawal.cut([A,B,C]);
