@@ -3,12 +3,29 @@ export async function prepareTour({ legs, level, game }) {
     const G = game ?? globalThis.__game, r = G.ride, T = G.ctx.town.net, R = G.route, p = {}; if (level) G.traffic.level = level; const ids = new Set(legs.filter(l => typeof l[0] === 'number').map(l => l[0])); await T.need([...new Set([...ids].flatMap(i => [...T.streets[i].cells]))]);
     const L = G.tour = { pts: [], marks: [], names: [], ms: [], late: [], i: 0, fell: 0, falls: [], far: 0, stop: 0, stops: [], run: true, top: 0, dist: 0, t0: 0, touch: 0 }, way = id => typeof id === 'number' ? T.streets[id].path : R.ways?.find(w => w.id === id)?.path ?? R[id];
     if (!game) window.__tour = L;
-    legs.forEach(([id, a, b], k) => { const P = way(id), d = b > a ? 1 : -1, one = typeof id !== 'number' || T.streets[id].oneway; for (let s = a; (b - s) * d >= 0; s += d * 1.5) { const q = P.at(((s % P.length) + P.length) % P.length, p), lat = typeof id === 'number' ? -q.w / 4 * (one ? .9 : d) : -q.w / 2 + 1.9; L.pts.push([q.x + q.rx * lat, q.z + q.rz * lat, k]); } });
+    // Town paths are open even on the small roundabouts. Only those
+    // streets may continue past the last metre and start again at zero.
+    const distance = (id, s) => {
+      const S = typeof id === 'number' && T.streets[id], P = way(id);
+      const ring = S && S.oneway && P.length < 90 && (S.a === S.b ||
+        S.a.kind === 'roundabout' && S.b.kind === 'roundabout' && Math.hypot(S.a.x - S.b.x, S.a.z - S.b.z) < 15);
+      return ring || P.closed ? ((s % P.length) + P.length) % P.length : Math.max(0, Math.min(s, P.length));
+    };
+    legs.forEach(([id, a, b], k) => {
+      const P = way(id), d = b > a ? 1 : -1, one = typeof id !== 'number' || T.streets[id].oneway;
+      for (let s = a; (b - s) * d >= 0; s += d * 1.5) {
+        const q = P.at(distance(id,s), p), lat = typeof id === 'number' ? -q.w / 4 * (one ? .9 : d) : -q.w / 2 + 1.9;
+        // On short one-lane links take the turn from the centre. A line
+        // close to the left kerb cuts the inside of the next bend.
+        const offset = typeof id === 'number' && one && P.length < 30 && q.w <= 4.2 ? 0 : lat;
+        L.pts.push([q.x + q.rx * offset, q.z + q.rz * offset, k]);
+      }
+    });
     const pts = []; for (const q of L.pts) { const o = pts.at(-1); if (o) { const l = Math.hypot(q[0] - o[0], q[1] - o[1]), n = Math.floor(l / 1.5); for (let i = 1; i < n; i++) pts.push([o[0] + (q[0] - o[0]) * i / n, o[1] + (q[1] - o[1]) * i / n, q[2]]); } pts.push(q); } // a soft line that never comes nearer than 1.1 m to the edge of the asphalt
     const inside = q => { const O = T.island(q[0], q[1], 12); if (O) { const dx = q[0] - O.x, dz = q[1] - O.z, d = Math.hypot(dx, dz) || 1, m = d < O.r + 1.3 ? O.r + 1.3 : d < O.rim && d > O.rim - 1.1 ? O.rim - 1.1 : d; q[0] = O.x + dx / d * m; q[1] = O.z + dz / d * m; if (d < O.rim) return; } let e = 9, b = null, x = 0, z = 0; for (const o of T.near(q[0], q[1])) if (o.e < e) { e = o.e; b = o; } if (b) { const a = T.dir(b), l = Math.sign(b.lat); x = Math.sin(a) * l; z = -Math.cos(a) * l; } for (const N of T.joins) if ((N.x - q[0]) ** 2 + (N.z - q[1]) ** 2 < 900) { const m = T.main(N, q[0], q[1]); if (m.e <= 0 && e > -1.1) return; /* on Murree Road */ } const edge = b && b.S.path.at(b.s, {}).w < 3.4 ? .7 /* in a tight lane close to his own wall, as everybody */ : 1.1; if (b && e > -edge) { const l = Math.min(e + edge, b.d); q[0] += x * l; q[1] += z * l; } };
     const half = q => { const l = legs[q[2]], S = typeof l[0] === 'number' && T.streets[l[0]]; if (!S || S.oneway) return; const o = T.near(q[0], q[1]).find(o => o.S === S); if (!o) return; const w = S.path.at(o.s, {}).w; if (w >= 3.4) return; const d = l[2] > l[1] ? 1 : -1, m = o.lat * d + Math.min(.6, w / 2 - .7); if (m > 0) { const a = T.dir(o); q[0] += Math.sin(a) * m * d; q[1] -= Math.cos(a) * m * d; } }; // in a tight lane the line does not cut a bend over the middle
     for (let n = 0; n < 30; n++) { for (let i = 1; i < pts.length - 1; i++) for (const c of [0, 1]) pts[i][c] = (pts[i - 1][c] + 2 * pts[i][c] + pts[i + 1][c]) / 4; if (n > 9) for (const q of pts) { half(q); inside(q); } } L.pts = pts;
-    const [id, a, b] = legs[0]; await G.ctx.town.near({ x: pts[0][0], z: pts[0][1] }); L.back = () => { if (typeof id === 'number') r.streets.put(T.streets[id], a, -way(id).at(a).w / 4 * Math.sign(b - a), Math.sign(b - a)); }; if (typeof id === 'number') r.streets.put(T.streets[id], a, -way(id).at(a).w / 4 * Math.sign(b - a), Math.sign(b - a)); else { const W = R.ways?.find(w => w.id === id); r.go(W ? R.toLoop(W.dir, W.from + a) : R.toLoop(id, a), -1); if (W) { r.frame = r.ways.list.find(g => g.way.id === id); r.at = a; r.lat = -W.path.at(a).w / 2 + 1.9; r.place(); r.road = r.p; } } r.v = 0; G.rig.sync(true); await G.settle(40000); return { n: pts.length, at: [r.pos.x - pts[0][0], r.pos.z - pts[0][1]].map(x => +x.toFixed(1)) };
+    const [id, from, b] = legs[0], a = distance(id, from); await G.ctx.town.near({ x: pts[0][0], z: pts[0][1] }); L.back = () => { if (typeof id === 'number') r.streets.put(T.streets[id], a, -way(id).at(a).w / 4 * Math.sign(b - from), Math.sign(b - from)); }; if (typeof id === 'number') r.streets.put(T.streets[id], a, -way(id).at(a).w / 4 * Math.sign(b - from), Math.sign(b - from)); else { const W = R.ways?.find(w => w.id === id); r.go(W ? R.toLoop(W.dir, W.from + a) : R.toLoop(id, a), -1); if (W) { r.frame = r.ways.list.find(g => g.way.id === id); r.at = a; r.lat = -W.path.at(a).w / 2 + 1.9; r.place(); r.road = r.p; } } r.v = 0; G.rig.sync(true); await G.settle(40000); return { n: pts.length, at: [r.pos.x - pts[0][0], r.pos.z - pts[0][1]].map(x => +x.toFixed(1)) };
 }
 
 export function startTour({ vmax, game, rough }) {
@@ -43,6 +60,13 @@ export function startTour({ vmax, game, rough }) {
           return !vehicle || sameLevel(vehicle);
         }) ?? []; L.why = JSON.stringify({ tell: L.tell, playing: G.ui.playing, falling: c.falling, phase: c.phase, want: L.want, keys: Object.keys(down).filter(k => down[k]), diary: L.diary, lat: +(r.latNow ?? r.lat).toFixed(2), half: r.road.w / 2, turned: +r.heading.toFixed(2), loose: r.loose, room: r.room, most: r.streets?.most, line: Math.sqrt(L.best).toFixed(1), stand: c.stand?.length, near: G.traffic.bodies.filter(b => sameLevel(b) && Math.hypot(b.x - x, b.z - z) < (b.hl ?? 1) + 14).map(b => `${b.kind?.id ?? ''} ahead ${((b.x - x) * Math.cos(r.heading) + (b.z - z) * Math.sin(r.heading)).toFixed(1)} right ${((b.z - z) * Math.cos(r.heading) - (b.x - x) * Math.sin(r.heading)).toFixed(1)} v ${(b.v ?? 0).toFixed(1)}${b.still > 1 ? ` stands ${b.still.toFixed(0)} s, by ${b.by || '-'}${b.ask ? ', asks ' + b.ask.N?.id : ''}${b.rest ? ', stops for somebody' : ''}${b.pass ? ', passes' : ''}${b.leg?.S ? `, ${b.leg.S.name || 'lane'} ${b.leg.S.id} at ${b.leg.s.toFixed(0)} way ${b.leg.d}` : ''}, id ${b.id}` : ''}`) }); }
       const look = Math.min(P.length - 1, bi + Math.round((3.2 + v * .55) / 1.5)), E0 = wrap(Math.atan2(P[look][1] - z, P[look][0] - x) - r.heading); let e = E0, want = limits[bi]; const free = want; if (want < vmax * .7) L.bent = (L.bent ?? 0) + ms / 1000;
+      // On a short link the second bend can start before the first ends.
+      if (r.frame.street?.oneway && r.road.w <= 4.1 && P[Math.min(P.length - 1, bi + 8)][2] !== P[bi][2])
+        want = Math.min(want, 2.9);
+      // Across a very short connector he can already see a second turn.
+      // Keep steering into it until the bike points down the exit street.
+      const link = P[Math.max(0, bi - 5)][2] + 1 < P[Math.min(P.length - 1, bi + 5)][2];
+      if (link) want = Math.min(want, 2.5);
       // who is in front? He goes past a slow one on the right when there is room, and comes back
       const j0 = Math.min(P.length - 3, bi + 1), A0 = (q => Math.abs(wrap(q - r.heading)) < .6 ? q : r.heading)(Math.atan2(P[j0 + 2][1] - P[j0][1], P[j0 + 2][0] - P[j0][0])) /* along the road, not where his front wheel points just now: else each small swing makes the way free or blocked */, ch = Math.cos(A0), sh = Math.sin(A0), own = (z - P[bi][1]) * ch - (x - P[bi][0]) * sh, way = r.frame.street, w = r.road.w, free_ = o => { let d = 60; for (const c of G.traffic.bodies) { if (!sameLevel(c)) continue; const dx = c.x - x, dz = c.z - z, a = dx * ch + dz * sh; if (a < -3.5 || a > 34 || a < 0 && (o === (L.over ?? 0) || o === own)) continue; /* who stands behind him does not hold him up */ const b = dz * ch - dx * sh + own - o, C = Math.abs(Math.cos((c.h ?? A0) - A0)), S = Math.sqrt(1 - C * C); if (a > 0 && a < 16 && Math.abs(o) < .1 && !(L.over > 0) && Math.sqrt(L.best ?? 0) < .8) { /* in a bend he looks along his line */ let q = 1e9; for (let i = bi; i < Math.min(P.length, bi + 14); i++) q = Math.min(q, (P[i][0] - c.x) ** 2 + (P[i][1] - c.z) ** 2); if (Math.sqrt(q) > c.hw * C + c.hl * S + (w < 3.4 ? .6 : .85)) continue; } if (Math.abs(b) < c.hw * C + c.hl * S + (w < 3.4 ? .5 : .65)) d = Math.min(d, a < 0 && o ? 0 : Math.max(0, a - c.hl * C - c.hw * S)); } return d; }, most = way ? (way.oneway ? w * .75 - .9 : w * .5 - .3) : 3.2;
       // A clear destination can still put a bike or car across the move.
@@ -73,12 +97,76 @@ export function startTour({ vmax, game, rough }) {
         if (P[Math.min(P.length - 1, bi + 20)][2] === P[bi][2]) for (const k of choices) {
           if (k > most) continue;
           const space = free_(k);
-          if (w < 4.4 && !way?.oneway && space < 30) continue;
+          // On a two-way street the tour line is a quarter width left of
+          // centre. Keep room for a bike coming round the next bend.
+          if (way && !way.oneway && k + .45 > w / 4) {
+            // On a wide straight a moving rider can use the middle to
+            // pass a slow pair if there is space to come back.
+            if (w < 7.8 || v < 3.5 || space < 30 || k > 2.9) continue;
+          }
           if (space > d + 6) { d = space; target = k; }
         }
         if (target !== (L.over ?? 0) && clearTo(target)) L.over = target;
       }
-      { const near_ = free_(own); if (near_ < 2 + v * .7) want = Math.min(want, Math.max(0, (near_ - 1.6) * .8)); /* who is right in front of him now, while he still moves over */ const a = free_(L.over ?? 0); if (a < 26) want = Math.min(want, Math.max(0, (a - 2.4) * .7)); if (L.stop > 2.5 && Math.sqrt(L.best ?? 0) > .4) L.steer = now + 2500; if (now < (L.steer ?? 0) && a > 1.3) want = Math.max(want, 1.1); /* he stands nose to nose beside his line, over the middle: he steers back to his side, as a player does */ }
+      const near = free_(own), targetGap = free_(L.over ?? 0);
+      if (near < 2 + v * .7) want = Math.min(want, Math.max(0, (near - 1.6) * .8));
+      if (targetGap < 26) want = Math.min(want, Math.max(0, (targetGap - 2.4) * .7));
+      // A bike between two route samples can be right on its line.
+      // On a two-way street only roll to get back from the right.
+      // On a one-way street keep the slow start into a clear passing lane.
+      if (L.stop > 2.5 && (way && !way.oneway ? own > .45 && !L.over : best > .16))
+        L.steer = now + 2500;
+      if (now < (L.steer ?? 0) && targetGap > 1.3) want = Math.max(want, 1.1);
+      // With the bars turned the bike still needs to roll to start the pass.
+      // Only creep past a stopped load that already pulled to our left.
+      if ((L.stop > 2.5 || now < L.roll) && !want && L.over > 0 && free_(L.over) > 8 && clearTo(L.over)) {
+        let cart = false, blocked = false;
+        for (const b of G.traffic.bodies) {
+          if (!sameLevel(b)) continue;
+          const dx = b.x - x, dz = b.z - z;
+          const ahead = dx * ch + dz * sh, side = dz * ch - dx * sh;
+          if (ahead < 0 || ahead > b.hl + 2) continue;
+          if (b.rest && b.v < .4 && side < -b.hw - .15 && Math.cos(b.h - A0) > .95) {
+            if (ahead > b.hl + 1 && L.over > own + .7) L.roll = now + 3000;
+            cart = true;
+          } else if (Math.abs(side) < b.hw + .8) blocked = true;
+        }
+        if (cart && !blocked && now < L.roll) want = 1.1;
+      }
+      // At a crossing a bike can reach our line in less time than it
+      // takes to stop. Look at both paths while there is room to brake.
+      if (way && v > 5 && want > 2) for (const b of G.traffic.bodies) {
+        if (!sameLevel(b) || b.v < 1) continue;
+        const dx = b.x - x, dz = b.z - z, ahead = dx * ch + dz * sh;
+        if (ahead < 1 || ahead > v * 1.5 + 3) continue;
+        const side = dz * ch - dx * sh, across = Math.sin(b.h - A0);
+        if (Math.abs(across) < .75 || across * side >= 0) continue;
+        const closing = v - b.v * Math.cos(b.h - A0);
+        if (closing < 1) continue;
+        const t = ahead / closing;
+        if (t < 1.4 && Math.abs(side + t * b.v * across) < b.hl + .75)
+          want = Math.min(want, Math.max(0, (ahead - b.hw - 2) * .55));
+      }
+      // In a bend the road can point at a stopped neighbour behind the bike.
+      // Start straight at walking speed only while the actual path stays clear.
+      if (want === 0 && (L.stop > 2.5 || now < L.ease)) {
+        const co = Math.cos(r.heading), si = Math.sin(r.heading);
+        let beside = false, blocked = false;
+        for (const b of G.traffic.bodies) {
+          if (!sameLevel(b)) continue;
+          const dx = b.x - x, dz = b.z - z, ahead = dx * co + dz * si;
+          const side = Math.abs(dz * co - dx * si);
+          const C = Math.abs(Math.cos((b.h ?? r.heading) - r.heading)), S = Math.sqrt(1 - C*C);
+          const length = b.hl*C + b.hw*S, width = b.hw*C + b.hl*S;
+          if (ahead < -length - 1 || ahead > length + 3.5) continue;
+          if (ahead < 0 && b.v < .4 && side > width + .36 && side < width + 1.6) beside = true;
+          else if (side < width + .65) { blocked = true; break; }
+        }
+        if (beside && !blocked) {
+          if (L.stop > 2.5) L.ease = now + 1200;
+          want = 1.1;
+        }
+      }
       // Do not accelerate to full speed while squeezing past the flank of a slower vehicle.
       if (L.over && want > 7) for (const b of G.traffic.bodies) {
         if (!sameLevel(b) || b.v + 2.5 >= want || Math.cos(b.h - A0) < .7) continue;
@@ -87,7 +175,7 @@ export function startTour({ vmax, game, rough }) {
         want = Math.max(7, b.v + 2.5);
       }
       if (L.rough) want = free; /* --rough: he does not brake for vehicles */ if (want < free * .8) L.held = (L.held ?? 0) + ms / 1000;
-      { const j = Math.min(P.length - 3, bi + 1), k = Math.min(P.length - 3, look + 2), a = Math.atan2(P[j + 2][1] - P[j][1], P[j + 2][0] - P[j][0]), b = Math.atan2(P[k + 2][1] - P[k][1], P[k + 2][0] - P[k][0]); if (Math.abs(wrap(b - a)) < .12) { const side = (z - P[bi][1]) * Math.cos(a) - (x - P[bi][0]) * Math.sin(a), aim = Math.max(-.2, Math.min(.2, ((L.over ?? 0) - side) * (v < 7 ? .2 : .1))); e = aim - wrap(r.heading - a); } } // straight on: a calm hand
+      { const j = Math.min(P.length - 3, bi + 1), k = Math.min(P.length - 3, look + 2), a = Math.atan2(P[j + 2][1] - P[j][1], P[j + 2][0] - P[j][0]), b = Math.atan2(P[k + 2][1] - P[k][1], P[k + 2][0] - P[k][0]); if (!link && Math.abs(wrap(b - a)) < .12) { const side = (z - P[bi][1]) * Math.cos(a) - (x - P[bi][0]) * Math.sin(a), aim = Math.max(-.2, Math.min(.2, ((L.over ?? 0) - side) * (v < 7 ? .2 : .1))); e = aim - wrap(r.heading - a); } } // straight on: a calm hand
       L.want = +want.toFixed(1); const turn = L.h0 === undefined ? 0 : wrap(r.heading - L.h0) / Math.max(.005, ms / 1000); L.h0 = r.heading; L.turn = (L.turn ?? 0) + (turn - (L.turn ?? 0)) * .3; if (Math.abs(E0) < .5) e -= L.turn * (v < 7 ? .55 : .3) /* at low speed the bike answers late and turns far: without this he swings from side to side, and the game keeps him slow as in a tight turn */; // he lets go before the bike has come round
       let hold = Math.abs(e) > (v < 7 ? .12 : Math.sqrt(best) > .5 ? .07 : .1) ? Math.sign(e) : 0; if (hold && way && Math.abs(E0) < .5) { const c0 = Math.cos(r.heading), s0 = Math.sin(r.heading); if (G.traffic.bodies.some(b => { if (!sameLevel(b)) return false; const dx = b.x - x, dz = b.z - z, f = dx * c0 + dz * s0, l = (dz * c0 - dx * s0) * hold; return Math.abs(f) < (b.hl ?? 1) + 1.3 && l > 0 && l < (b.hw ?? .4) + .8; })) hold = 0; } /* he looks to the side first: nobody steers into who is beside him */ press('ArrowLeft', hold < 0); press('ArrowRight', hold > 0); press('ArrowUp', v < want); press('ArrowDown', v > want + (want < 5 ? .8 : 2) && v > .6);
     };
