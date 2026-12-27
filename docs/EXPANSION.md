@@ -14,7 +14,8 @@ Make the city plan and traffic paths before opening the streets. Check the backg
 ## Raja Bazaar
 
 Both paths follow the former one-way lines. They turn in by up to 0.97 m to clear the open gates. They share one 20 m paved area.
-The two 10 m widths are parts of that area. Its edges follow the gate and arcade survey supplied by LANDMARKS on 26 December 2026.
+The market plan keeps a 3.4 m strip clear along each path for the rider.
+The paving extends 10 m to either side of the market axis. Its edges follow the LANDMARKS survey of 26 December 2026.
 That survey used street pictures from August 2026. The width, gate coordinates and arcade depths are estimates.
 The two gates are about 349 m apart. The north gate sits at Hamilton Road. Hamilton Road remains open.
 
@@ -37,10 +38,10 @@ The two gates are about 349 m apart. The north gate sits at Hamilton Road. Hamil
 
 The street lines and one-way tags come from the [OpenStreetMap](https://www.openstreetmap.org/copyright) extract of 24 December 2026.
 The landmark walls and rooms follow LANDMARKS snapshot `8d345c1`. The game team supplied the gate positions.
-Of the 144 new sections, 37 use roof gaps and seven use the game opening. Ten use half the arcade width.
+Of the 144 new sections, 37 use roof gaps and seven use the game opening. Ten use the clear riding width through the market.
 One uses the lane count. Three use photos and four use spacing. The other 82 use class estimates. No new section had a usable width tag.
 The walking rule comes from the game brief. The widths follow the same rules as [TOWN.md](TOWN.md).
-The `arcade` source means half the estimated paved width. For larger divided roads allow 3.25 m per mapped lane or 4 m on a single ramp.
+The `arcade` width is a game setting. Use `walkZone.outline` for the full paved area. For larger divided roads allow 3.25 m per mapped lane or 4 m on a single ramp.
 Class defaults, untagged speeds, missing floor counts and inferred market fronts are estimates.
 At a join the tool uses the position, width and height from the game after it moves ramps clear of walls.
 See [MAP.md](MAP.md) for terrain credits, Microsoft roof data and licences. Keep © OpenStreetMap contributors and the Open Database License with the map.

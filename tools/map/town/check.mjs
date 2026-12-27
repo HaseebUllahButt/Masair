@@ -64,7 +64,7 @@ for (const [i,a,b,en,,cls,w,lanes,one,speed,surface,l,r,keys,source] of edges) {
     errors(label,'bad width or tags');
   if (!['tag','lanes','mouth','class','gap','arcade','photo','spacing'].includes(source)) errors(label,'unknown width source');
   if (closed.includes(edges[i][15])) errors(label,'closed street');
-  if (walk.includes(edges[i][15]) && (cls!=='walk'||one||l||r||surface!=='paving_stones'))
+  if (walk.includes(edges[i][15]) && (cls!=='walk'||w!==3.4||one||l||r||surface!=='paving_stones'))
     errors(label,'walking street restrictions lost');
   if (keys.some(k=>!chunks.get(k)?.edges.some(row=>row[0]===i))) errors(label,'missing cell');
   if (String(line[0])!==String(nodes[a].slice(1,4)) || String(line.at(-1))!==String(nodes[b].slice(1,4)))
