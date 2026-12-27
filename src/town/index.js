@@ -44,7 +44,7 @@ export async function createTown(ctx, route) {
     ready: (p, R = 300) => !ctx.packs?.soon(p) && !dressing && (!scenery || scenery.ready(p, R)) && cells.every(c => c.state === 2 || c.state === 9 || far(c, p) > R),
   };
   /** a map beside the town (packs.js): page and worker get its streets, then its cells come by position like all others */
-  if (ctx.packs) { ctx.packs.open = async name => openPack(name, { town, land: await ctx.loadMap('terrain'), load: ctx.loadMap, bytes: mapBytes }); ctx.packs.on((name, { cells: more, replaceBacks }) => { ctx.desk?.worker.postMessage({ drop: replaceBacks }); if (!worker) start(); worker.postMessage({ pack: name }); for (const id of more) cells.push(place(id, name + ':')); last.x = 1e9; }); }
+  if (ctx.packs) { ctx.packs.open = async name => openPack(name + ctx.packs.all, { town, land: await ctx.loadMap('terrain'), load: ctx.loadMap, bytes: mapBytes }); ctx.packs.on((name, { cells: more, replaceBacks }) => { ctx.desk?.worker.postMessage({ drop: replaceBacks }); if (!worker) start(); worker.postMessage({ pack: name + ctx.packs.all }); for (const id of more) cells.push(place(id, name + ':')); last.x = 1e9; }); }
   ctx.packs?.on((name, index) => {
     const make = SCENERY[`./${name}-scenery.js`]; if (!make) return; dressing++;
     make().then(m => m.createScenery(ctx, town, index)).then(o => { scenery = o; if (world) o.join(world); }).catch(e => console.error('scenery ' + name, e)).finally(() => { dressing--; }); // the streets do not wait for it

@@ -142,10 +142,25 @@ The builder keeps new houses out of both. It allows an existing street to cross 
   Run `python3 -B tools/map/isb/land.py` after a change of the cells.
 * Each worker with a `Town` gets the map by a message. The city worker only learns which plain houses to leave out (`replaceBacks`).
 * `src/town/isb-scenery.js` loads after the map, if it exists. It draws what stands beside the streets.
+* A ride that begins near Faizabad or inside Islamabad opens the map first (`packs.near(p)`). The city worker then leaves out the false houses from its first plan on.
+  Its kept blocks have the prefix `isb `, so houses with and without the map do not mix.
+* Leaves do not stop a bike in Islamabad: `firm()` in `isb-worker.js` puts them last, and `solids.js` uses only the first part (`userData.firm`).
+
+Slip roads (`src/ride/streets.js`): the rider holds the key and the slip road takes him, also when he is fast. The road just left cannot take him back.
+A ramp that gets narrow at once moves the bike over at 2.5 m/s (`narrow` in `ride.js`), not in one jump.
+
+Traffic on Islamabad streets only (`S.pack` in `src/town/traffic.js`); Pindi traffic stays the same, number for number:
+* A driver looks up to 60 m ahead on a wide one-way road. Nobody in sight means no braking. The end of his view is not a standing vehicle.
+  That mistake kept the Expressway near 30 km/h. The top speed on open wide roads is 16 m/s.
+* On a wide one-way road he may change lanes to pass. He looks behind first, and goes back in line before a ramp.
+* The main stream never waits for a ramp. A ramp driver goes first into the lane beside him, and takes a smaller gap after 3 s and after 8 s.
+* At the join to Murree Road the vehicles go in by turns. A rider on the ramp stops nobody.
 
 ```sh
 node tools/pack_test.mjs                                   # numbers, joins, rider heights, land
 node tools/town_test.mjs --isb --all --part=joins,ground   # rides over every crossing; --box=x0,z0,x1,z1 --share=1/3
 node tools/town_traffic.mjs --isb --at=way/8891351/200     # vehicles; also "off its level"
 BASE=... node tools/isb_shot.mjs --at=way/432454513/8      # pictures, one page start
+BASE=... node tools/isb_rides.mjs --time=night             # whole ways with real keys, over a bridge and back to Murree Road
+BASE=... node tools/isb_start.mjs                          # rides that begin beside or inside Islamabad
 ```
