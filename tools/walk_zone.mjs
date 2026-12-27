@@ -6,7 +6,8 @@ import { Town } from '../src/town/net.js';
 import { Drivers, KINDS, lanesOf } from '../src/ride/drivers.js';
 import { Locals } from '../src/town/traffic.js';
 
-const read = name => JSON.parse(readFileSync(new URL('../public/map/' + name + '.json', import.meta.url)));
+const map = process.argv.find(a => a.startsWith('--map='))?.slice(6);
+const read = name => JSON.parse(readFileSync(map ? map + '/' + name + '.json' : new URL('../public/map/' + name + '.json', import.meta.url)));
 const route = buildRoute(read('route')), index = read('expansion/raja/index');
 const town = new Town(index, route, async cell => read('expansion/raja/' + cell));
 await town.need(index.cells);
@@ -14,6 +15,12 @@ const sizes = Object.fromEntries(Object.entries(KINDS).map(([id, k]) => [id, k.s
 const D = new Drivers(lanesOf(route), { sizes }), T = D.locals = new Locals(D, town, sizes);
 D.use(Object.keys(KINDS), false);
 T.read();
+
+// Check the mapped street names too. A spelling change must not silently remove a market crowd.
+for (const name of ['Ganj Mandi Road', 'Dalgiran Bazar', 'Namak Mandi Bazar', 'Naswari Bazaar',
+                    'Narankari Bazaar', 'Bohar Bazaar', 'Liaqat Road']) {
+  assert(T.spots.some(o => o.S.name === name && o.folk > 0 && o.cars > 0), name);
+}
 
 // Independent winding count on map centimetres. Check the entire projected
 // box, even when its corners straddle the tip of the walking zone.
@@ -110,5 +117,29 @@ for (const [i, level] of ['quiet', 'normal', 'rush'].entries()) {
   }
   assert(bodies > before, level + ' needs traffic');
 }
+// Ride the same stretch of paving in both directions at 2 m/s. Check the whole vehicle at every step.
+const walk = town.streets.filter(S => !S.lanes && S.name === 'Raja Bazar').sort((a, b) => b.path.length - a.path.length)[0];
+assert(walk?.path.length > 25);
+const crowds = [];
+for (const night of [false, true]) for (const dir of [1, -1]) {
+  T.reset();
+  D.level = 'normal';
+  D.use(Object.keys(KINDS), night);
+  let fewest = Infinity, near = 0;
+  for (let i = 0; i < 400; i++) {
+    const p = walk.path.at(walk.path.length / 2 + dir * (i / 20 - 10), {});
+    const heading = p.a + (dir < 0 ? Math.PI : 0);
+    D.locate(p.x, p.z, 2, heading, i === 0, null);
+    T.step(1 / 40, { heading });
+    for (const c of T.cars) { T.pose(c, .5, mat); check(c); T.set(c, c.u, c.side); }
+    if (i % 40 === 0) {
+      const onWalk = T.walkers.list.filter(w => inside(w.x, w.z));
+      fewest = Math.min(fewest, onWalk.length);
+      near += onWalk.filter(w => Math.hypot(w.x - p.x, w.z - p.z) <= 25).length;
+    }
+  }
+  assert(fewest >= 25, 'Too few people on the walking street');
+  crowds.push({ night, dir, fewest, within25: near / 10 });
+}
 assert(walkers > 0);
-console.log({ bodies, walkers, turns, plantedFaultsCaught: 4 });
+console.log({ bodies, walkers, crowds, turns, plantedFaultsCaught: 4 });
