@@ -2,7 +2,7 @@
 // of points in front of it, one per metre: along the left side of its street, round the corner, along the next street. It drives on
 // that line and stops for whatever stands on it: other vehicles, the rider, somebody who fell. One crossing is for one of two lines that
 // cut each other. At the mouths of Murree Road a vehicle keeps its body and only changes its list: here it is ours, there of drivers.js.
-import { STOPS, allowed, streetList, streetSpeed, liking, lively } from './traffic-kinds.js';
+import { STOPS, allowed, streetList, streetSpeed, liking } from './traffic-kinds.js';
 import { Car, Drivers, Ghost } from '../ride/drivers.js';
 import { Leg, Pass, Rest, Zone } from './things.js';
 import { cart, cartPace, cartSpace, passCart, pullIn } from './cart.js';
@@ -214,7 +214,7 @@ export class Locals {
     // order: 1 = a goes behind b, 2 = a is through before b comes, and b then follows a. Never both in one crossing
     let order = 0; const way = (T, i) => { const p = Math.max(0, i - 1), q = Math.min(T.x.length - 1, i + 1); return Math.atan2(T.z[q] - T.z[p], T.x[q] - T.x[p]); };
     for (let i = Math.max(0, Math.floor(oa.a)); i <= oa.b; i++) for (let j = Math.max(0, Math.floor(Math.max(ob.a, b.u - b.hl))); j <= ob.b; j++) if ((A.x[i] - B.x[j]) ** 2 + (A.z[i] - B.z[j]) ** 2 < r) {
-      if (!go) return true; const d = Math.max(0, i - a.u - a.hl - 1), t = (Math.sqrt(v * v + 3.4 * d) - v) / 1.7; if (order !== 2 && t >= W[j] + .9) { order = 1; continue; } if (order === 1) return true;
+      if (!go) return true; const d = Math.max(0, i - a.u - a.hl - 1), t = (Math.sqrt(v * v + 4.8 * d) - v) / 2.4 /* he starts briskly */; if (order !== 2 && t >= W[j] + .9) { order = 1; continue; } if (order === 1) return true;
       const e = i - a.u + a.hl + 1, own = v > 3 ? e / 3 : (e < 4 ? Math.sqrt(2 * e / 1.1) : 2.7 + (e - 4) / 3), his = (j - b.u - b.hl - 1) / Math.max(b.v, slow ? b.v0 * 1.2 : 4.6); if (own + 1 < his || order === 2 && Math.abs(wrap(way(A, i) - way(B, j))) < .7) { order = 2; continue; } return true; }
     return false;
   }
@@ -348,7 +348,7 @@ export class Locals {
     if (c.end) { const d = T.x.length - 1 - c.u - c.hl - 1; if (d < gap) { gap = Math.max(.05, d); lead = 0; } }
     // the rider comes towards c on its own side: light and horn
     if (who?.soft === 1 && this.meets < -.5 && gap < 26 && c.tap <= 0) { c.tap = 3.5; c.flash = .8; this.D.onTap?.(c, true); } else if (who?.soft === 2 && c.wait > .8 && c.tap <= 0) { c.tap = this.rnd(3, 8); this.D.onTap?.(c, false); } else if (who?.soft === 1 && c.wait > 4 && c.tap <= 0) { c.tap = this.rnd(5, 9); this.D.onTap?.(c, false); }
-    const s0 = who?.soft === 2 ? (c.bike ? .8 : 1.1) : who?.soft && lead < .3 ? (c.bike ? 2 : 3.6) : c.bike ? .9 : 1.3, want = s0 + Math.max(0, c.v * 1.0 + c.v * (c.v - lead) / 3.6); let a = c.halt || c.hit > 0 ? -5 : rests ? -1.9 : 1.7 * (1 - (c.v / Math.max(v0, .1)) ** 4 - (want / Math.max(gap, .25)) ** 2); a = clamp(a, -6.5, 1.7); const v = clamp(c.v + a * dt, 0, Math.max(Math.min(14, crawl), c.v - 6 * dt)), go = Math.max(0, Math.min(v * dt, gap - .35)); c.v = Math.min(v, go / dt + .04); if (c.rev > 0) { const s = Math.min(c.rev, (c.bike ? .8 : 1) * dt); c.rev -= s; c.u -= s + go; c.v = 0; } c.vs = Math.max(c.v, (c.vs ?? c.v) - 9 * dt); c.u += go; c.braking = a < -.9 || c.v < .1; c.wait = c.v < .4 ? c.wait + dt : 0; c.still = c.v < .25 ? c.still + dt : 0; c.by = who && gap < 6 ? who.c?.id ?? (who.soft === 2 ? 'people' : 'rider') : c.ask ? 'crossing ' + c.ask.N.id : '';
+    const s0 = who?.soft === 2 ? (c.bike ? .8 : 1.1) : who?.soft && lead < .3 ? (c.bike ? 2 : 3.6) : c.bike ? .9 : 1.3, want = s0 + Math.max(0, c.v * 1.0 + c.v * (c.v - lead) / 3.6); const brisk = !cart(c.kind) && c.zones.some(o => o.held && o.b > c.u) ? 2.4 : 1.7 /* it is his turn at a crossing: he goes at once */; let a = c.halt || c.hit > 0 ? -5 : rests ? -1.9 : brisk * (1 - (c.v / Math.max(v0, .1)) ** 4 - (want / Math.max(gap, .25)) ** 2); a = clamp(a, -6.5, brisk); const v = clamp(c.v + a * dt, 0, Math.max(Math.min(14, crawl), c.v - 6 * dt)), go = Math.max(0, Math.min(v * dt, gap - .35)); c.v = Math.min(v, go / dt + .04); if (c.rev > 0) { const s = Math.min(c.rev, (c.bike ? .8 : 1) * dt); c.rev -= s; c.u -= s + go; c.v = 0; } c.vs = Math.max(c.v, (c.vs ?? c.v) - 9 * dt); c.u += go; c.braking = a < -.9 || c.v < .1; c.wait = c.v < .4 ? c.wait + dt : 0; c.still = c.v < .25 ? c.still + dt : 0; c.by = who && gap < 6 ? who.c?.id ?? (who.soft === 2 ? 'people' : 'rider') : c.ask ? 'crossing ' + c.ask.N.id : '';
     this.set(c, c.u, c.side); for (let i = 0; i < c.zones.length; i++) { const o = c.zones[i]; if (o.road >= 0 && o.held && c.u >= o.b - 6) { this.leave(c, o); return; } if (c.u - c.hl > o.b) { this.release(c, o); c.zones.splice(i--, 1); } }
   }
   /** a sideways place for c, moved back so far that it stays on the asphalt now and in the next metres, also in a bend and where the street gets narrow */
