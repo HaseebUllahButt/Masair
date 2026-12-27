@@ -3,7 +3,7 @@
 // It sends the files packed (Brotli) as the real server does. The packed copies stay in ~/.cache/pindi-br, so a second run is quick.
 import { chromium } from 'playwright'; import http from 'node:http'; import { createHash } from 'node:crypto'; import { homedir } from 'node:os';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { extname, join } from 'node:path'; import { brotliCompressSync, constants } from 'node:zlib';
-const LIMIT = { PC: 3.15, phone: 1.5 }, root = process.argv[2], store = join(homedir(), '.cache/pindi-br'); mkdirSync(store, { recursive: true }); let bad = 0;
+const LIMIT = { PC: 3, phone: 1.5 }, root = process.argv[2], store = join(homedir(), '.cache/pindi-br'); mkdirSync(store, { recursive: true }); let bad = 0;
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css', '.woff2': 'font/woff2' };
 const pack = b => { const at = join(store, createHash('sha256').update(b).digest('hex')); if (existsSync(at)) return readFileSync(at); const z = brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 22, [constants.BROTLI_PARAM_SIZE_HINT]: b.length } }); writeFileSync(at, z); return z; };
 let sent = []; const server = http.createServer((q, r) => {
