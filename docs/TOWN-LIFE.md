@@ -104,6 +104,8 @@ What each street sells comes from lists and newspapers. How it looks close by is
 | Gawalmandi Road, Tyre Bazaar | `parts` | car parts, tyres, paint | trade lists |
 | Hamilton Road, City Saddar Road, Kashmiri Bazaar, Gordon College Road, College Road, Bazar Talwaran | `mixed`, `bazaar` | mixed trade | a guess, no source found |
 
-- Nothing of the plan stands or hangs inside the paving of the walking street or in its arcade: `walkZone.outline`, 0.85 m wider. Houses begin behind it. Its shops have no boards that lean forward, no wires, no parked bikes.
+- The walking street is a packed market (`market: true`): sellers on cloths, handcarts, fruit carts, stools, sacks and shoppers stand on the paving on both sides. A free strip for the bike stays open along the whole street, at least 2.5 m wide. The arcade itself stays clear: `walkZone.outline`, 0.85 m wider. Houses begin behind it. Its shops have no boards that lean forward, no wires, no parked bikes.
+- `kerb`: a loaded cart at the kerb every 40 to 60 m, on one side after the other. It is on Commercial Market Road, 0.3 m or more from the asphalt.
+- Standing people more than 20 m away are left out in blocks that the houses hide (`hide` in src/city/life.js).
 - `parks` in street-kinds.js: loaded pickups, trucks, Qingqis, donkey carts, handcarts and loaded bikes (`src/models/kerb.js`). They get their place at the kerb first, because they need the longest one. The water tanker is too wide for all of these pavements.
 - Cable bundles in the narrow lanes hang from 3.6 m up, on the wider streets from 4.95 m.
