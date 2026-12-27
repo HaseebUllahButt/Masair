@@ -4,13 +4,40 @@
 //   node tools/town_traffic.mjs [--level=normal|rush|quiet] [--at=circular|sixth|sixthin|sixthout|banni|saidpur|market|asghar|mouth|road5|road4|cross5|sarafa|masjid] [--min=3] [--how=ride|stand|wrong|cross|beside] [--seed=7]
 //   node tools/town_traffic.mjs --at=road4 --passes=10    he rides the same way into the crossing at the end of the street again and again: how long does he stand behind a row?
 //   node tools/town_traffic.mjs --set=1/2     the usual scenes, two at a time (1/2 and 2/2 are all of them; --more=100 gives other seeds)
-import { spawn } from 'child_process';
-import { route, town } from './drawn.mjs';
-import { Drivers, KINDS, lanesOf } from '../src/ride/drivers.js';
-import { Locals } from '../src/town/traffic.js';
+import { Worker } from 'node:worker_threads';
+import { check, savedLines, readInput } from './checks/finished.mjs';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('='))), H = 1 / 40, level = arg.level ?? 'normal', minutes = +(arg.min ?? 3), how = arg.how ?? 'ride', wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), bad = new Map(), fault = (k, x) => { const e = bad.get(k) ?? [0, []]; e[0]++; if (e[1].length < 4) e[1].push(x); bad.set(k, e); };
 const SCENES = ['market beside normal 5', 'saidpur beside rush 5', 'sixthin ride rush 3', 'sixthout ride normal 4', 'sixthin stand rush 5', 'sixthout wrong normal 6', 'mouth ride normal 8', 'banni ride normal 9', 'banni stand rush 10', 'circular wrong rush 12', 'saidpur ride rush 13', 'saidpur stand normal 14', 'market ride normal 15', 'market wrong rush 16', 'asghar ride rush 17', 'asghar stand normal 18', 'road5 ride rush 19', 'road5 stand normal 20', 'circular ride quiet 21', 'saidpur wrong normal 22', 'mouth stand rush 23', 'mouth ride rush 7', 'road4 ride rush 1', 'road4 stand normal 3', 'cross5 stand normal 8', 'cross5 ride rush 6', 'sarafa ride normal 2', 'sarafa stand rush 3', 'masjid ride rush 4'];
-if (arg.set) { const [i, n] = arg.set.split('/').map(Number), list = SCENES.filter((x, k) => k % n === i - 1); let failed = 0; const one = async () => { for (let x; (x = list.shift());) { const [at, how, level, seed] = x.split(' '); await new Promise(done => { let out = ''; const c = spawn(process.execPath, [process.argv[1], `--at=${at}`, `--how=${how}`, `--level=${level}`, `--seed=${+seed + +(arg.more ?? 0)}`, `--min=${arg.min ?? 2}`]); c.stdout.on('data', d => { out += d; }); c.on('close', code => { if (code) failed++; console.log(`[${x}] ` + out.split('\n').filter(l => /^(FAULT|ok)/.test(l)).map(l => l.slice(0, 520)).join('\n   ')); done(); }); }); } }; await Promise.all([one(), one()]); console.log(failed ? `FAULTS in ${failed} scenes` : 'no faults'); process.exit(failed ? 1 : 0); }
+if (arg.set) {
+  const [i, n] = arg.set.split('/').map(Number);
+  const list = SCENES.filter((x, k) => k % n === i - 1), known = new Map();
+  let failed = 0;
+  async function one() {
+    for (let x; (x = list.shift());) {
+      const [at, how, level, seed] = x.split(' ');
+      const argv = [`--at=${at}`, `--how=${how}`, `--level=${level}`, `--seed=${+seed + +(arg.more ?? 0)}`, `--min=${arg.min ?? 2}`];
+      if (process.argv.includes('--all') || process.argv.includes('--full')) argv.push('--all');
+      let lines = savedLines(import.meta.url, argv, known);
+      if (!lines) {
+        const worker = new Worker(new URL(import.meta.url), { argv, stdout: true });
+        let out = '';
+        worker.stdout.setEncoding('utf8').on('data', d => { out += d; });
+        const code = await new Promise((resolve, reject) => worker.once('exit', resolve).once('error', reject));
+        if (code) failed++;
+        lines = out.split('\n');
+      }
+      console.log(`[${x}] ` + lines.filter(l => /^(FAULT|ok)/.test(l)).map(l => l.slice(0, 520)).join('\n   '));
+    }
+  }
+  await Promise.all(process.env.PQ_WORKERS === '2' ? [one(), one()] : [one()]);
+  console.log(failed ? `FAULTS in ${failed} scenes` : 'no faults');
+  process.exit(failed ? 1 : 0);
+}
+const { log, finish } = check(import.meta.url, ['terrain.json', 'terrain.bin', 'terrain_fine.bin'].map(n => 'public/map/' + n));
+console.log = log;
+const { route, town } = await import('./drawn.mjs');
+const { Drivers, KINDS, lanesOf } = await import('../src/ride/drivers.js');
+const { Locals } = await import('../src/town/traffic.js');
 const PLACES = { circular: ['Circular Road', 300], sixth: ['Sixth Road', 300], banni: ['Circular Road', 540], saidpur: ['Saidpur Road', 200], market: ['Commercial Market Road', 200], asghar: ['Asghar Mall Road', 200], mouth: ['Circular Road', 20], sixthout: ['Sixth Road', 770, 6], sixthin: ['Sixth Road', 40, 7], road5: ['Fifth Road', 700], road4: ['Fourth B Road', 640, 9], road4in: ['Fourth B Road', 560, 9], sarafa: ['Sarafa Bazar', 300], tight: ['Sarafa Bazar', 180] /* 2.6 m wide, two crossings close together */, masjid: ['Jamia Masjid Road', 150], circle: ['Commercial Market Road', 560, 11], circleback: ['Commercial Market Road', 60, 12], nose: ['', 229, 15], nose2: ['', 226, 15], pair: ['Commercial Market Road', 612, 11] /* two crossings 10 m apart, 59 and 60 */, cross5: ['Saidpur Road', 90, 3] /* towards the Fifth Road crossing */ };
 const sizes = Object.fromEntries(Object.entries(KINDS).map(([id, k]) => [id, k.size])), D = new Drivers(lanesOf(route), { sizes, seed: +(arg.seed ?? 7) }), T = new Locals(D, town, sizes, +(arg.seed ?? 7)); D.locals = T; D.use(Object.keys(KINDS), !!arg.night); D.level = level; let gone = 0; D.gone = () => { gone++; };
 const way = /^way\/(-?\d+)\/(\d+)$/.exec(arg.at ?? '') /* --isb --at=way/<OSM way>/<metres>: a street of Islamabad */, [name, s0, id] = way ? (S => [S.name || S.cls, +way[2], S.id])(town.streets.find(S => S.pack && S.edges[0][15] === +way[1])) : PLACES[arg.at ?? 'circular'], S0 = id != null ? town.streets[id] : town.streets.filter(S => S.name === name).sort((a, b) => b.path.length - a.path.length)[0], p = {}; T.read();
@@ -33,7 +60,7 @@ const SIDE = { n: 0, left: 0, late: [], most: 0 }, beside = t => {
   R.v = 0; if (t < 20 || (R.next = (R.next ?? 0) - H) > 0) return; R.next = 1; const c = T.cars.filter(c => !c.bike && c.leg !== null && !c.zones.some(o => o.held) && !c.pass && !c.rest && !c.halt && c.v > 2 && c.age > 4 && Math.hypot(c.x - R.x, c.z - R.z) < 60).sort((a, b) => a.id - b.id)[SIDE.n % 3]; if (!c) return;
   const k = SIDE.n % 2 ? 1 : -1, turn = [0, 25, 60][SIDE.n % 3], h = c.h - k * turn / 57.3, off = c.hw + .47 + .6 * Math.sin(turn / 57.3), on = c.hl * [.5, .1, .7][(SIDE.n >> 1) % 3]; c.v = 0; R.x = c.x + c.ch * on - c.sh * off * k; R.z = c.z + c.sh * on + c.ch * off * k; if (T.cars.some(q => q !== c && Math.hypot(q.x - R.x, q.z - R.z) < q.hl + 1)) { place(); return; } R.h = h; SIDE.n++; R.at = { c, x0: R.x, z0: R.z, x: c.x, z: c.z, ch: c.ch, sh: c.sh, t, k, turn, mine: 0, other: 0 }; };
 const passes = +(arg.passes ?? 0), stands = []; let again = -9, pass = { t: 0, most: 0, all: 0, at: '' };
-{ const { readFileSync } = await import('node:fs'); await T.walkers.read(async n => JSON.parse(readFileSync(new URL(`../public/map/${n}.json`, import.meta.url))), [...town.cells.keys()]); }
+{ const readFileSync = readInput; await T.walkers.read(async n => JSON.parse(readFileSync(new URL(`../public/map/${n}.json`, import.meta.url))), [...town.cells.keys()]); }
 const island = new Map(), seen = new Set(); let folk = 0, crossing = 0, by = 0, shops = 0; let sum = 0, near = 0, n = 0, most = 0, longest = 0, moved = 0, into = 0, out = 0, slow = 0, worst = 0, cost = 0, born = 0; const passing = new Map(), old = new Map(), t0 = performance.now(), was = { enter: T.enter, leave: T.leave }; T.enter = function (c, I) { into++; return was.enter.call(this, c, I); }; T.leave = function (c, o) { out++; old.delete(c.id); return was.leave.call(this, c, o); };
 const top = {}; for (const k of ['read', 'crowd', 'mouths', 'extend', 'add', 'room', 'leads']) { const f = T[k]; T[k] = function (...a) { const s = performance.now(), v = f.apply(this, a), e = performance.now() - s; if (n > 200 && e > (top[k] ?? 0)) top[k] = e; return v; }; }
 if (LINE) along(); for (let t = 0; passes && !LINE ? stands.length < passes : t < minutes * 60; t += H) {
@@ -72,3 +99,4 @@ if (arg.flow) { const F = globalThis.flow, all = [...F.roots.values()].reduce((a
 if (how === 'beside') { console.log(`${SIDE.left} of ${SIDE.n} vehicles drove on past the rider beside them, the slowest after ${SIDE.most.toFixed(1)} s`); if (SIDE.late.length) fault('waits for the rider beside it', SIDE.late.join('; ')); if (SIDE.n < 4) fault('too few vehicles', SIDE.n); }
 if (passes || LINE) { if (LINE) stands.push(pass); const l = stands.map(p => p.most).sort((a, b) => a - b); console.log(`the rider's longest stand on each way: ${stands.map(p => p.most.toFixed(0)).join(' ')} s, whole way ${stands.map(p => p.t.toFixed(0)).join(' ')} s`); for (const p of stands.filter(p => p.most > (LINE ? level === 'rush' ? 30 : 20 /* a polite rider waits a while for a gap in the stream; the real rider just goes. tools/tour.mjs checks him, with 10 s */ : 10)).slice(0, 5)) fault('the rider stands for more than 10 s', `${p.most.toFixed(0)} s at ${p.at}`); void l; }
 for (const [k, [m, l]] of bad) console.log(`FAULT ${k}: ${m} times: ${l.join(' | ')}`); console.log(`${bad.size ? 'FAULTS' : 'ok'} ${name} ${how} ${level}: ${minutes} min, ${(sum / n).toFixed(1)} vehicles (most ${most}, wanted ${T.want}), ${(near / n).toFixed(1)} within 40 m, ${(folk / n * 2).toFixed(0)} walkers (${(by / n * 2).toFixed(1)} within 25 m, ${(crossing / n * 2).toFixed(1)} cross, ${(shops / n * 2).toFixed(1)} at shops, wanted ${T.walkers.want}), mean speed ${(moved / (sum * H) * 3.6).toFixed(0)} km/h, longest wait ${longest.toFixed(0)} s, nose to nose at most ${(globalThis.nose ?? 0).toFixed(0)} s, turned in from the big road ${into}, went out ${out}, at the mouths ${[...passing].map(e => e.join(' ')).join(', ')}, a step ${(cost / n).toFixed(3)} ms, worst ${worst.toFixed(1)} [${Object.entries(top).map(e => e[0] + ' ' + e[1].toFixed(1)).join(', ')}] (${((performance.now() - t0) / 1000).toFixed(0)} s)`); process.exitCode = bad.size ? 1 : 0;
+finish(!bad.size);
