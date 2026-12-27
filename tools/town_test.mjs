@@ -3,11 +3,26 @@
 //   node tools/town_test.mjs [--part=there,mouths,joins,island,round,wild,ground,cells,same] [--all: the whole town, not only Circular Road] [--seed=1] [--min=4]
 //   --show=999: every fault, not only a few
 //   --isb --all [--box=x0,z0,x1,z1] [--share=1/3]: joins, ground and wild on the streets of Islamabad only
-import * as THREE from 'three';
-import { route, town, world, around, rider } from './drawn.mjs';
-const arg = Object.fromEntries(process.argv.slice(2).map(a => (a.replace(/^--/, '') + (a.includes('=') ? '' : '=1')).split('='))), parts = (arg.part ?? 'there,mouths,joins,island,round,wild,ground,cells,same').split(','), TICK = 1 / 120, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), t0 = performance.now(), bad = [];
-const say = (ok, text) => { console.log(ok ? '  ok ' : 'FAULT', text); if (!ok) bad.push(text); }, a = new THREE.Vector3(), b = new THREE.Vector3(), C = town?.by[0]; // Circular Road
-const box = arg.box?.split(',').map(Number), [part_, of_] = (arg.share ?? '1/1').split('/').map(Number), mine = (l, at) => arg.isb ? l.filter(o => (o.pack ?? o.ends?.[0].S.pack) && (!box || at(o).x > box[0] && at(o).z > box[1] && at(o).x < box[2] && at(o).z < box[3])).filter((_, i) => i % of_ === part_ - 1) : l;
+// --whole selects all streets and keeps saved checks. --all or --full forces a fresh run.
+import { check, inputKey, readInput } from './checks/finished.mjs';
+import { blocks } from './checks/blocks.mjs';
+import { group, split } from './checks/split.mjs';
+const { log, finish } = check(import.meta.url, ['tools/checks/blocks.mjs', 'tools/checks/split.mjs',
+  ...['terrain.json', 'terrain.bin', 'terrain_fine.bin'].map(n => 'public/map/' + n)], !!group);
+const THREE = await import('three');
+const { route, town, world, around, rider } = await import('./drawn.mjs');
+const arg = Object.fromEntries(process.argv.slice(2).map(a => (a.replace(/^--/, '') + (a.includes('=') ? '' : '=1')).split('='))), parts = group ? [group] : (arg.part ?? 'there,mouths,joins,island,round,wild,ground,cells,same').split(','), TICK = 1 / 120, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), t0 = performance.now(), bad = [];
+arg.all ??= arg.whole;
+const measure = (() => {
+  if (!parts.some(k => ['ground', 'mouths', 'joins'].includes(k))) return;
+  // A ride can cross a tile boundary. Include the whole connected map,
+  // including chunks already loaded in a different order by another ride.
+  const index = JSON.parse(readInput(new URL('../public/map/index.json', import.meta.url)));
+  const key = inputKey(index.chunks.map(n => 'public/map/chunks/' + n + '.json'));
+  return blocks('town-streets', !arg.trace && key && [key, !!arg.isb]);
+})();
+const say = (ok, text) => { log(ok ? '  ok ' : 'FAULT', text); if (!ok) bad.push(text); }, a = new THREE.Vector3(), b = new THREE.Vector3(), C = town?.by[0]; // Circular Road
+const box = arg.box?.split(',').map(Number), [part_, of_] = (arg.share ?? '1/1').split('/').map(Number), mine = (l, at) => arg.isb ? l.filter(o => (o.pack ?? o.ends?.[0].S.pack) && (!arg.ids || arg.ids.split(',').includes(String(o.id))) && (!box || at(o).x > box[0] && at(o).z > box[1] && at(o).x < box[2] && at(o).z < box[3])).filter((_, i) => i % of_ === part_ - 1) : l;
 const where = r => r.frame.street ? `${r.frame.street.name || 'lane ' + r.frame.street.id} ${r.at.toFixed(0)}` : `${r.frame.side ? 'south' : 'north'} ${r.frame.loop ? route.side(r.at).s.toFixed(0) : r.at.toFixed(0)}`;
 /** one step, and what must hold in every step */
 function step(r, input, note) {
@@ -36,15 +51,23 @@ if (parts.includes('there')) for (const v of [5, 8, 12]) for (const hand of [-1,
 }
 // every crossing: from each arm into each other arm, left, right and straight on, as a person does it
 // every mouth from the ride roads into the streets: slow and fast, from the kerb and from the middle of the lane, early key and late key
-if (parts.includes('mouths')) { let n = 0; const off = [], slow = []; const [part, of] = (arg.share ?? '1/1').split('/').map(Number); for (const N of town.joins.filter((_, i) => i % of === part - 1)) for (const e of N.ends) { if (e.s > 5 && e.S.oneway) continue; const S = e.S, d = e.s > 5 ? -1 : 1, q = S.path.at(clamp(e.s + d * 12, 0, S.path.length)), out = q.a + (d < 0 ? Math.PI : 0);
+if (parts.includes('mouths')) { let n = 0; const off = [], slow = []; const [part, of] = (arg.share ?? '1/1').split('/').map(Number); const list = town.joins.filter((_, i) => i % of === part - 1);
+  const rows = await split(import.meta.url, 'mouths', list, N => measure('mouth-' + N.id, null, () => {
+    let n = 0; const off = [], slow = [];
+    for (const e of N.ends) { if (e.s > 5 && e.S.oneway) continue; const S = e.S, d = e.s > 5 ? -1 : 1, q = S.path.at(clamp(e.s + d * 12, 0, S.path.length)), out = q.a + (d < 0 ? Math.PI : 0);
   for (const v of [4, 6, 8, 10]) for (const lat of [-1.9, -1, 0]) for (const sec of [.9, 1.5, 2.6]) { const early = 3 + v * sec, r = rider(100, 0), g = r.ways.list.find(l => l.way.id === N.join.road); if (g) { r.frame = g; r.at = N.join.s - 45; r.dir = 1; r.lat = lat; r.place(); } else { r.go(route.toLoop(N.join.road, N.join.s - 45)); r.lat = lat; r.place(); } around(r.pos.x, r.pos.z); r.v = v; const fa = [], x0 = r.pos.x, z0 = r.pos.z, bend = wrap(out - r.heading); if (Math.abs(bend) > 2.4) continue;
     let t = 0, ok = false, least = 99, seen = false, hold = 0, k = 0; while (t < 30 && !ok) { const near = Math.hypot(r.pos.x - N.x, r.pos.z - N.z), onIt = r.frame.street === S; if (k++ % 6 === 0) { const b = town.near(r.pos.x, r.pos.z).find(q => q.S === S), aim = S.path.at(clamp((b ? b.s : e.s) + d * 9, 0, S.path.length - 1), {}), off = wrap(Math.atan2(aim.z - r.pos.z, aim.x - r.pos.x) - r.heading); seen ||= near < early; hold = seen && Math.abs(off) > .15 && (onIt || off * bend > 0) ? Math.sign(off) : 0; } // he looks at a point 9 m along the street
       if (onIt || r.loose) least = Math.min(least, r.v); step(r, hold ? { steer: hold, throttle: r.v < v ? .5 : 0, brake: 0 } : r.loose ? { steer: 0, throttle: .4, brake: 0 } : { steer: 0, throttle: r.v < v ? .5 : 0, brake: 0 }, x => fa.push(x)); t += TICK; { const T = r.frame.street; ok = !!T && !r.loose && (T === S ? Math.abs(r.at - e.s) > Math.min(25, S.path.length - 6) : T.name === S.name && S.name && Math.hypot(r.pos.x - N.x, r.pos.z - N.z) > 28) || !!T && T !== S && S.path.length < 40; } if (Math.hypot(r.pos.x - x0, r.pos.z - z0) > 130) break; }
     n++; const name = `${N.join.road} ${N.join.s.toFixed(0)} into ${S.name || 'lane ' + S.id} (${S.path.at(clamp(e.s + d * 3, 0, S.path.length)).w.toFixed(1)} m, bend ${(bend * 57.3).toFixed(0)}) at ${(v * 3.6).toFixed(0)} km/h from ${lat}, key ${sec} s before`; if (!ok || fa.length || r.crash.fell) off.push(`${name}: ${fa[0] ?? (r.crash.fell ? 'fell' : 'not there')}, now ${where(r)}`); else if (least < .8) slow.push(`${name} ${t.toFixed(0)} s`); } }
+    return { n, off, slow };
+  }));
+  for (const row of rows) { n += row.n; off.push(...row.off); slow.push(...row.slow); }
   say(off.length <= n * .04, `${n - off.length} of ${n} rides into ${town.joins.length} mouths${off.slice(0, +(arg.show ?? 8)).map(x => '\n       ' + x).join('')}`); say(slow.length < n * .03, `${slow.length} of them stood still at a corner${slow.slice(0, +(arg.show ?? 8)).map(x => '\n       ' + x).join('')}`); }
 if (parts.includes('joins')) {
   const list = arg.node ? arg.node.split(',').map(i => town.nodes.find(n => n.id === +i)) /* --node=434,507 --trace */ : arg.all ? mine(town.nodes.filter(n => n.ends.length), n => n) : town.nodes.filter(n => n.ends.some(e => e.S === C)); let n = 0, good = 0; const why = new Map();
-  for (const N of list) { const arms = []; for (const { S, s } of N.ends) { if (S.path.length < 26) continue; if (s > 24) arms.push({ S, s, d: 1 }); if (s < S.path.length - 24) arms.push({ S, s, d: -1 }); } // d: the way that leads to the crossing
+  const rows = await split(import.meta.url, 'joins', list, N => measure('join-' + N.id, null, () => {
+    let n = 0, good = 0; const why = new Map();
+    const arms = []; for (const { S, s } of N.ends) { if (S.path.length < 26) continue; if (s > 24) arms.push({ S, s, d: 1 }); if (s < S.path.length - 24) arms.push({ S, s, d: -1 }); } // d: the way that leads to the crossing
     for (const A of arms) for (const B of arms) { if (A === B || A.S.oneway && A.d < 0 || B.S.oneway && B.d > 0) continue; const pa = A.S.path.at(clamp(A.s - A.d * 6, 0, A.S.path.length)), pb = B.S.path.at(clamp(B.s - B.d * 6, 0, B.S.path.length)), ha = pa.a + (A.d < 0 ? Math.PI : 0), hb = pb.a + (B.d > 0 ? Math.PI : 0), bend = wrap(hb - ha); if (Math.abs(bend) > 2.3) continue;
       const v = Math.min(pa.w, pb.w) < 3.2 ? 3.5 : 6, r = onStreet(A.S, A.s - A.d * 20, A.d, v), fa = [], sd = Math.sign(bend), far = pa.w / 2 + 3; let t = 0, ok = false; const done = () => r.frame.street === B.S && (r.at - B.s) * -B.d > Math.max(8, open + 8); const near = () => Math.hypot(r.pos.x - N.x, r.pos.z - N.z); let open = 0, slip = 0; if (arg.isb && Math.abs(bend) < .6 && A.S !== B.S && A.d > 0) { /* a slip road: a rider holds the key when he sees it leave the edge, not at the point on the map. The road that he leaves may go on under another number */
         const on = [], m = {}; for (let T = A.S, s = A.s, g = 0; g < 4 && T; g++) { on.push(T); if (T.path.length - s > 60) break; const end = T.path.at(T.path.length, m).a, E = T.b; let b = null, k = .35; for (const e of E.ends) if (e.S !== T && e.S !== B.S && e.s < e.S.path.length - 5) { const d = Math.abs(wrap(e.S.path.at(clamp(e.s + 5, 0, e.S.path.length), m).a - end)); if (d < k && e.S.path.at(e.s, m).w >= 6) { k = d; b = e; } } T = b?.S; s = b?.s ?? 0; }
@@ -52,9 +75,18 @@ if (parts.includes('joins')) {
       const away = A.S.path.length - A.s > 14 && A.d > 0 && A.S !== B.S ? Math.abs(wrap(A.S.path.at(A.s + 12, {}).a - hb)) : 0; /* the road that he is on bends away from the way straight on */
       const reach = v * .9 * Math.tan(Math.min(1.2, Math.abs(bend) / 2)) + 2.2, aim = {}; let k = 0, hand = 0, seen = false; while (t < (open > 4 ? 26 : 14) && !ok) { // he looks at a point some metres along the new street and holds the key until the bike points there
         if (k++ % 6 === 0) { const q = town.near(r.pos.x, r.pos.z).find(q => q.S === B.S), u = q ? (q.s - B.s) * -B.d : 0; B.S.path.at(clamp(B.s - B.d * (Math.max(0, u) + 5 + v * .5), 0, B.S.path.length - 1), aim); let off = wrap(Math.atan2(aim.z - r.pos.z, aim.x - r.pos.x) - r.heading); const O = N.island; if (O) { const to = Math.atan2(O.z - r.pos.z, O.x - r.pos.x), d = near(), g = wrap(to - r.heading - off), R = O.r + 1; if (Math.cos(g) > 0 && Math.abs(Math.sin(g)) * d < R) off = wrap(to - Math.asin(Math.min(1, R / d)) - r.heading); } /* past the left of the island */ seen ||= slip ? u > Math.max(1, open - 14) || r.frame.street === B.S : near() < (O ? 9 : reach); hand = slip ? seen && r.frame.street !== B.S ? slip : 0 : seen && (Math.abs(bend) > .15 || away > .25 || r.loose) && Math.abs(off) > .13 && !(r.frame.street === B.S && !r.loose && Math.abs(off) < .4) ? Math.sign(off) : 0; }
-        step(r, hand ? { steer: hand, throttle: r.v < v ? .4 : 0, brake: 0 } : r.loose ? { steer: 0, throttle: .4, brake: 0 } : drive(r, v), x => fa.push(x)); t += TICK; ok = done(); if (arg.trace && (k % 60 === 1 || arg.trace === 'fine' && Math.abs(r.at - A.s) < 8 && k % 6 === 1)) console.log(`   ${N.id} ${A.S.id} to ${B.S.id} ${t.toFixed(1)} s: ${where(r)} (${r.frame.street?.id}) lat ${r.lat.toFixed(1)} of ${(r.road.w / 2).toFixed(1)} hand ${hand}${r.loose ? ' loose' : ''} v ${r.v.toFixed(1)} way ${(r.heading * 57.3).toFixed(0)}; B e ${(town.near(r.pos.x, r.pos.z).find(q => q.S === B.S)?.e ?? 99).toFixed(1)} y ${r.pos.y.toFixed(2)}`); }
-      n++; if (ok && !fa.length && !r.crash.fell) good++; else { const k = fa[0]?.replace(/[-\d.]+/g, '#') ?? (r.crash.fell ? 'fell' : 'did not come out there'); if (!why.has(k)) why.set(k, []); why.get(k).push(`crossing ${N.id} (${N.x.toFixed(0)}, ${N.z.toFixed(0)}) ${A.S.name || 'lane ' + A.S.id} to ${B.S.name || 'lane ' + B.S.id}, bend ${(bend * 57.3).toFixed(0)}: ${fa[0] ?? where(r)}`); } } }
-  for (const [k, l] of why) console.log(`  ${k}: ${l.length} times\n    ${l.slice(0, +(arg.show ?? 5)).join('\n    ')}`); say(good > n * .97, `${good} of ${n} ways over ${list.length} crossings`);
+        step(r, hand ? { steer: hand, throttle: r.v < v ? .4 : 0, brake: 0 } : r.loose ? { steer: 0, throttle: .4, brake: 0 } : drive(r, v), x => fa.push(x)); t += TICK; ok = done(); if (arg.trace && (k % 60 === 1 || arg.trace === 'fine' && Math.abs(r.at - A.s) < 8 && k % 6 === 1)) log(`   ${N.id} ${A.S.id} to ${B.S.id} ${t.toFixed(1)} s: ${where(r)} (${r.frame.street?.id}) lat ${r.lat.toFixed(1)} of ${(r.road.w / 2).toFixed(1)} hand ${hand}${r.loose ? ' loose' : ''} v ${r.v.toFixed(1)} way ${(r.heading * 57.3).toFixed(0)}; B e ${(town.near(r.pos.x, r.pos.z).find(q => q.S === B.S)?.e ?? 99).toFixed(1)} y ${r.pos.y.toFixed(2)}`); }
+      n++; if (ok && !fa.length && !r.crash.fell) good++; else { const k = fa[0]?.replace(/[-\d.]+/g, '#') ?? (r.crash.fell ? 'fell' : 'did not come out there'); if (!why.has(k)) why.set(k, []); why.get(k).push(`crossing ${N.id} (${N.x.toFixed(0)}, ${N.z.toFixed(0)}) ${A.S.name || 'lane ' + A.S.id} to ${B.S.name || 'lane ' + B.S.id}, bend ${(bend * 57.3).toFixed(0)}: ${fa[0] ?? where(r)}`); } }
+    return { n, good, why: [...why] };
+  }), !arg.trace);
+  for (const row of rows) {
+    n += row.n; good += row.good;
+    for (const [k, faults] of row.why) {
+      if (!why.has(k)) why.set(k, []);
+      why.get(k).push(...faults);
+    }
+  }
+  for (const [k, l] of why) log(`  ${k}: ${l.length} times\n    ${l.slice(0, +(arg.show ?? 5)).join('\n    ')}`); say(good > n * .97, `${good} of ${n} ways over ${list.length} crossings`);
 }
 // a round island in a crossing: with still hands the bike goes round it on the left and on into a street; and nobody rides over it
 if (parts.includes('island')) for (const O of town.islands) { let n = 0; const off = []; for (const { S, s } of O.N.ends) for (const g of [1, -1]) { if (g > 0 ? s > S.path.length - 70 : s < 70 || S.oneway) continue; for (const v of [4, 7, 11, 14]) for (const lat of [-.4, -1.9, -2.8]) {
@@ -74,14 +106,24 @@ if (parts.includes('wild')) {
 // the ground itself: under every point of the streets lies a road, level with the numbers, and next to it no hole
 /** a wall between two places, half a metre above the higher one: the top of a parapet is narrower than the half metre between two samples */
 const wall = (x, z, u, v, y) => { for (const [m, n, o, q] of [[x, z, u, v], [u, v, x, z]]) { a.set(m, y, n); b.set(o, y, q); if (world.cast(a, b, false) < 1) return true; } return false; };
-if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = []; for (const S of arg.all ? mine(town.streets, S => S.a) : town.streets.filter(S => S === C || S.edges.some(e => C.edges.some(c => [c[1], c[2]].some(k => k === e[1] || k === e[2]))))) { const p = {}; for (let s = .5; s < S.path.length; s += 1.5) { S.path.at(s, p); around(p.x, p.z); let last = null; for (let l = -p.w / 2 - 3; l <= p.w / 2 + 3.01; l += .5) { const x = p.x + p.rx * l, z = p.z + p.rz * l; a.set(x, p.y + 1.2, z); b.set(x, p.y - 1.5, z); const t = world.cast(a, b, false), y = t >= 1 ? null : 1.2 - 2.7 * t + p.y, at = `${S.name || 'lane ' + S.id} ${s.toFixed(0)} side ${l.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})`; n++; const bridge = arg.isb && town.near(x, z).some(q => q.S.level || q.S.caps); /* a wall of .9 to 1.1 m and nothing behind it are right on a bridge and beside a cut */ if (y === null) { if (!bridge) hole.push(at); last = null; continue; } if (Math.abs(l) < p.w / 2 - .3 && !town.island(x, z, 2.8)) { const h = town.height(x, z, S.level); if (Math.abs(y - h) > .035) over.push(`${((y - h) * 100).toFixed(0)} cm ${at}`); } else if (last !== null && Math.abs(y - last) > .34 && !(bridge && Math.abs(y - last) > .7) && !wall(x - p.rx * .5, z - p.rz * .5, x, z, Math.max(y, last) + .5)) step_.push(`${((y - last) * 100).toFixed(0)} cm ${at}`); last = y; } } }
+if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = []; const list = arg.all ? mine(town.streets, S => S.a) : town.streets.filter(S => S === C || S.edges.some(e => C.edges.some(c => [c[1], c[2]].some(k => k === e[1] || k === e[2]))));
+  const rows = await split(import.meta.url, 'ground', list, S => measure('ground-' + S.id, null, () => {
+    let n = 0; const hole = [], step_ = [], over = [];
+    const p = {}; for (let s = .5; s < S.path.length; s += 1.5) { S.path.at(s, p); around(p.x, p.z); let last = null; for (let l = -p.w / 2 - 3; l <= p.w / 2 + 3.01; l += .5) { const x = p.x + p.rx * l, z = p.z + p.rz * l; a.set(x, p.y + 1.2, z); b.set(x, p.y - 1.5, z); const t = world.cast(a, b, false), y = t >= 1 ? null : 1.2 - 2.7 * t + p.y, at = `${S.name || 'lane ' + S.id} ${s.toFixed(0)} side ${l.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})`; n++; const bridge = arg.isb && town.near(x, z).some(q => q.S.level || q.S.caps); /* a wall of .9 to 1.1 m and nothing behind it are right on a bridge and beside a cut */ if (y === null) { if (!bridge) hole.push(at); last = null; continue; } if (Math.abs(l) < p.w / 2 - .3 && !town.island(x, z, 2.8)) { const h = town.height(x, z, S.level); if (Math.abs(y - h) > .035) over.push(`${((y - h) * 100).toFixed(0)} cm ${at}`); } else if (last !== null && Math.abs(y - last) > .34 && !(bridge && Math.abs(y - last) > .7) && !wall(x - p.rx * .5, z - p.rz * .5, x, z, Math.max(y, last) + .5)) step_.push(`${((y - last) * 100).toFixed(0)} cm ${at}`); last = y; } }
+    return { n, hole, step_, over };
+  }));
+  for (const row of rows) {
+    n += row.n;
+    for (const [dst, src] of [[hole, row.hole], [step_, row.step_], [over, row.over]]) for (const entry of src) dst.push(entry);
+  }
   for (const [k, l] of [['no ground', hole], ['not level with the street', over], ['a step beside the street', step_]]) say(!l.length, `${k}: ${l.length} of ${n} points ${arg.show ? l.map(x => '\n    ' + x).join('') : l.filter((x, i) => i % Math.max(1, l.length / 6 | 0) === 0).slice(0, 6).join(' | ')}`); }
 // each map cell alone, as the game loads them: every plot has its street
 if (parts.includes('cells')) { const { Town } = await import('../src/town/net.js'), off = []; let n = 0; for (const c of town.index.cells) { const T = new Town(town.index, route, async k => town.cells.get(k)); await T.need([c]); for (const p of T.cells.get(c).plots) { n++; if (!T.by[p[1]]?.path) off.push(`${c} street piece ${p[1]}`); } } say(!off.length, `${n} plots, without a street when their cell comes alone: ${off.length} ${off.slice(0, 5).join(', ')}`); }
 // Murree Road rides exactly as before: the same hands with and without the town give the same line, except when somebody turns into a street
 if (parts.includes('same') || parts.includes('sameline')) {
   const line = []; for (const dir of ['north', 'south']) for (const v of [6, 14, 21]) for (const s0 of dir === 'north' ? [200, 3200, 4300, 5700] : [200, 13000, 15500, 17300]) { const r = rider(route.toLoop(dir, s0), -1.5); r.v = v; for (let i = 0; i < 120 * 26; i++) { const k = i % 480; r.update(TICK, { steer: k < 50 ? .6 : k > 240 && k < 290 ? -.6 : 0, throttle: r.v < v ? .7 : 0, brake: 0 }); if (i % 60 === 0) around(r.pos.x, r.pos.z); if (i % 240 === 0) line.push([dir, r.at.toFixed(2), r.lat.toFixed(2)].join(' ')); } }
-  if (parts.includes('sameline')) { console.log('LINE' + JSON.stringify(line)); process.exit(0); }
-  const { execFileSync } = await import('child_process'), o = execFileSync(process.execPath, [new URL(import.meta.url).pathname, '--part=sameline', '--notown'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString(), was = JSON.parse(o.slice(o.indexOf('LINE') + 4)), off = line.filter((l, i) => l !== was[i]); say(!off.length, `Murree Road with and without the streets: ${line.length} places on 24 rides, ${off.length} differ ${off.slice(0, 4).join(' | ')}`);
+  if (parts.includes('sameline')) { log('LINE' + JSON.stringify(line)); process.exit(0); }
+  const { execFileSync } = await import('child_process'), o = execFileSync(process.execPath, [new URL(import.meta.url).pathname, '--part=sameline', '--notown', '--full'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString(), was = JSON.parse(o.slice(o.indexOf('LINE') + 4)), off = line.filter((l, i) => l !== was[i]); say(!off.length, `Murree Road with and without the streets: ${line.length} places on 24 rides, ${off.length} differ ${off.slice(0, 4).join(' | ')}`);
 }
-console.log(bad.length ? `FAULTS ${bad.length}` : 'no faults', ((performance.now() - t0) / 1000).toFixed(0) + ' s'); process.exitCode = bad.length ? 1 : 0;
+log(bad.length ? `FAULTS ${bad.length}` : 'no faults', ((performance.now() - t0) / 1000).toFixed(0) + ' s'); process.exitCode = bad.length ? 1 : 0;
+finish(!bad.length);

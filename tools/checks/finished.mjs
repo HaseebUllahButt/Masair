@@ -1,11 +1,12 @@
 // One result per command and set of options, including --part, --share and the seed.
-// Only the four deterministic Node checks use this. Never reuse a live or timed ride.
+// Use only for deterministic checks. Never reuse a live or timed ride.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import * as modules from 'node:module';
 import { homedir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { threadId } from 'node:worker_threads';
 import { format } from 'node:util';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -33,24 +34,51 @@ export function readInput(file, encoding) {
   }
 }
 
-export function check(url, extra = []) {
-  const args = process.argv.slice(2).filter(a => a !== '--full');
+const directory = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'pindi-checks');
+function options(url, words) {
   const entry = name(new URL(url));
-  const key = hash(JSON.stringify([entry, args, process.version, process.arch, process.platform]));
-  const dir = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'pindi-checks');
-  const file = join(dir, key + '.json');
-  // Drafts can introduce a new file that did not exist in the previous run.
-  if (args.some(a => a.startsWith('--draft')) || !modules.registerHooks || process.execArgv.some(a => /^(-r|--(?:import|require|loader|experimental-loader))(=|$)/.test(a)))
-    return { log: console.log, finish() {} };
-  if (!process.argv.includes('--full')) {
-    try {
-      const { files, lines, checksum } = JSON.parse(readFileSync(file, 'utf8'));
-      if (checksum === hash(JSON.stringify([files, lines])) && files.every(([p, h]) => digest(p) === h)) {
-        console.error('Reused', entry, args.join(' '), '(saved times, --full runs again)');
-        for (const line of lines) console.log(line);
-        process.exit(0);
-      }
-    } catch { /* missing, incomplete or changed input: run it */ }
+  const town = entry === 'tools/town_test.mjs';
+  const force = words.includes('--full') || words.includes('--all');
+  // --all already selects every street in town_test. --whole selects those streets with reuse.
+  const args = words.filter(a => a !== '--full' && a !== '--all').concat(town && force && words.includes('--all') ? ['--whole'] : []);
+  const key = hash(JSON.stringify([entry, args, process.version, process.arch, process.platform, process.env.SHOW, process.env.TOWN]));
+  const bypass = args.some(a => a.startsWith('--draft')) || !modules.registerHooks || process.env.NODE_OPTIONS ||
+    process.execArgv.some(a => /^(-r|--(?:import|require|loader|experimental-loader))(=|$)/.test(a));
+  return { entry, args, force, bypass, file: join(directory, key + '.json') };
+}
+
+// The traffic coordinator can answer a finished scene without starting a worker.
+export function savedLines(url, words, known = new Map()) {
+  const { file, force, bypass } = options(url, words);
+  if (force || bypass) return;
+  try {
+    const { files, lines, checksum } = JSON.parse(readFileSync(file, 'utf8'));
+    if (checksum !== hash(JSON.stringify([files, lines]))) return;
+    for (const [p, h] of files) {
+      if (!known.has(p)) known.set(p, digest(p));
+      if (known.get(p) !== h) return;
+    }
+    return lines;
+  } catch { /* missing, incomplete or changed input */ }
+}
+
+// A block depends on the inputs already loaded by the common setup.
+// A caller must add its local data and any later imports before taking this snapshot.
+export function inputKey(extra = []) {
+  if (!active) return;
+  for (const path of extra) if (!inputs.has(path)) inputs.set(path, digest(path));
+  return hash(JSON.stringify([process.version, [...inputs].sort(([a], [b]) => a.localeCompare(b))]));
+}
+
+export function check(url, extra = [], worker = false) {
+  const words = process.argv.slice(2);
+  const { entry, args, file, bypass } = options(url, words);
+  if (bypass) return { log: console.log, finish() {} };
+  const linesBefore = !worker && savedLines(url, words);
+  if (linesBefore) {
+    console.error('Reused', entry, args.join(' '), '(saved times, --full runs again)');
+    for (const line of linesBefore) console.log(line);
+    process.exit(0);
   }
   try { rmSync(file, { force: true }); } catch { /* read-only directory */ }
   active = true;
@@ -66,20 +94,20 @@ export function check(url, extra = []) {
     }
     return result;
   } });
-  const lines = [];
+  const lines = [], print = console.log;
   function log(...args) {
-    console.log(...args);
+    print(...args);
     if (lines.length < 2000) lines.push(format(...args));
     else active = false;
   }
   function finish(ok) {
     if (!active || !ok) return;
-    const tmp = file + '.' + process.pid;
+    const tmp = file + '.' + process.pid + '.' + threadId;
     try {
       const files = [...inputs];
       if (!files.every(([p, h]) => digest(p) === h)) return;
       const checksum = hash(JSON.stringify([files, lines]));
-      mkdirSync(dir, { recursive: true });
+      mkdirSync(directory, { recursive: true });
       writeFileSync(tmp, JSON.stringify({ files, lines, checksum }));
       renameSync(tmp, file);
     } catch (e) {
