@@ -223,5 +223,6 @@ export const faizabad={
   coachTerminal:entry(36,6.85,24,terminal),
   roadsideHotel:entry(18,15.89,12,hotel),
   workshops:entry(24,4.715,10,workshops),
-  loopGarden:{...entry(13.8,1.34,13.8,planting),plants:gardenPlants},
+  loopGarden:entry(13.8,1.34,13.8,planting),
 };
+faizabad.loopGarden.plants=gardenPlants;
