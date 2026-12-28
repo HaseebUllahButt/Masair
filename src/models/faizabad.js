@@ -213,7 +213,7 @@ function planting(){
 function gardenPlants(){
   const all=[], ring=(r,h,n)=>{for(let i=0;i<n;i++){const a=(i+.5)*2*Math.PI/n;if(Math.abs(Math.sin(a))<.42)continue;
     all.push(4,r*Math.sin(a),0,r*Math.cos(a),r*Math.PI/n*1.04,h,.42,a,i*.37%1);
-    if(h<.5)all.push(1,r*Math.sin(a),h*.7,r*Math.cos(a),.42,.42,.42,a*3,i*.61%1)}};
+    if(h<.5)all.push(5,r*Math.sin(a),h*.7,r*Math.cos(a),.44,.42,.44,a*3,500.5/997)}};
   ring(5.84,.68,26); ring(3.84,.39,18);
   for(const [x,z,r,h] of [[0,0,1.05,1.3],[1.62,.73,.8,.9],[-1.43,-.89,.85,1],[.5,-1.7,.6,.6],[-.9,1.4,.65,.7]])all.push(0,x,0,z,r,h,r,x+z,Math.abs(x*.7+z*.3)%1);
   return all;

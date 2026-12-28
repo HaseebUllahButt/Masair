@@ -85,16 +85,14 @@ def bough(seed, n, leaf, wide, shape, warm=.14, back=.40, blobs=7, size=.24, han
     return t.done()
 
 def pine(seed):
-    """tufts of long needles at the ends of short twigs. The needles spread, and the outer ones hang"""
-    t = Tile(seed); R = t.R; C = [(.5, .24)] + [(.5 + math.cos(a) * r * 1.05, .50 + math.sin(a) * r) for a, r in ((i * 2.4 + .4, .15 + .025 * i) for i in range(6))]
-    for x, y in C: t.twig((.5 + R.uniform(-.03, .03), .03), (x, y), .010, -.02, .38)
-    N = []
-    for x, y in C:
-        for _ in range(62): a = R.uniform(0, 6.283); N.append((R.random(), x + R.uniform(-.025, .025), y + R.uniform(-.025, .025), a))
+    """one tuft at the end of a twig: very long needles that spread from it, the outer ones bend down"""
+    t = Tile(seed); R = t.R; t.twig((.5, .02), (.5, .40), .020, 0, .40); N = []
+    for i in range(150): N.append((R.random(), .5 + R.uniform(-.018, .018), .20 + .22 * R.random() ** .6, math.pi / 2 + R.gauss(0, .72)))
     N.sort()
     for z, x, y, a in N:
-        l = R.uniform(.15, .25); w = math.atan2(math.sin(a) + .25, math.cos(a)); b = R.uniform(.1, .7) * (1 if math.cos(w) > 0 else -1)
-        if inside(x + math.cos(w + b * .5) * l, y + math.sin(w + b * .5) * l): t.leaf(x, y, w, l, .0092, .36 + .52 * z + R.uniform(-.06, .06), 'needle', b, R.uniform(.3, 1) if R.random() < .12 else 0)
+        a = max(-.35, min(math.pi + .35, a)); l = R.uniform(.38, .54) * (1 - .22 * abs(math.cos(a))); b = -.55 * math.cos(a) * R.uniform(.4, 1.2) * -1
+        while l > .1 and not inside(x + math.cos(a - b * .5) * l, y + math.sin(a - b * .5) * l): l *= .94
+        t.leaf(x, y, a, l, .013, .40 + .50 * z + R.uniform(-.06, .06), 'needle', -b, R.uniform(.3, 1) if R.random() < .10 else 0)
     return t.done()
 def feathers(seed, n=46, small=.040):
     """neem: long leaves that each carry two rows of small pointed ones, in loose sprays that arch over"""

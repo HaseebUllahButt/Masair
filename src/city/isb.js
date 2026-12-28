@@ -141,7 +141,10 @@ const FENCE = {
   /** a plastered garden wall with a cap; every sixth piece is a gate between two posts */
   yard(F, b, lod, R) { const c = { l: L.PLASTER, c: [0xd9d2c2, 0xcfc4ae, 0xe2ddd2][b.i / 6 % 3 | 0], g: 0 }, open = b.i % 6 === 2; for (const [u0, u1] of open ? [[0, 1], [5, b.w]] : [[0, b.w]]) { F.box(u0, u1, -.6, b.h, -.1, .1, c, 'u', 1, .7); F.box(u0, u1, b.h, b.h + .1, -.15, .15, CEMENT, 'lr'); } if (open) gate(F, b, 1, 5, b.h, R); },
   stone(F, b) { F.box(0, b.w, -.3, b.h, -.13, .13, { l: L.STONE, c: 0xa9a093, g: 0 }, 'u', 1, .7); },
-  hedge(F, b) { const n = Math.max(1, Math.round(b.w / 1.5)), l = b.w / n; for (let i = 0; i < n; i++) if (b.h < 1.4) clip(F, l * i, l * (i + 1), 0, b.h, .5, 'hem'); else clip(F, l * i, l * (i + 1), 0, b.h * .55, .5, 'low'); if (b.h >= 1.4) for (let i = 0; i <= n; i++) clip(F, l * Math.max(0, i - .5), l * Math.min(n, i + .5), b.h * .47, b.h * .53, .5, 'top'); /* the joints of the two rows do not meet */ },
+  hedge(F, b, lod, R) {
+    const n = Math.max(1, Math.round(b.w / 1.5)), l = b.w / n; if (b.h < 1.4) { for (let i = 0; i < n; i++) clip(F, l * i, l * (i + 1), 0, b.h, .5, 'hem'); return; }
+    for (let i = 0; i < n; i++) clip(F, l * i, l * (i + 1), 0, b.h * R.in(.5, .74), R.in(.44, .54), 'low', R.in(-.03, .03)); for (let i = 0, u = 0; u < b.w - .1; i++) { let e = u + R.in(.9, 1.7); if (e > b.w - .6) e = b.w; const y = b.h * R.in(.26, .48); clip(F, u, e, y, b.h - y, R.in(.42, .54), 'top', R.in(-.03, .03)); u = e; } // no straight joint between low and high
+  },
   agave(F, b, lod) { for (let k = 0, n = lod ? 3 : 5; k < n; k++) spears(F, (k + .5) * b.w / n, 0, 0, b.h, lod); },
 };
 const IRON = { l: L.METAL, c: 0x8d9192, g: 0 }, CEMENT = { l: L.CONCRETE, c: 0xb4aea2, g: 0 };
@@ -195,7 +198,7 @@ export function rim(mesh, x, y, z, r, h) { if (outline.on) for (let i = 0; i < 1
 /** a low round bush, half sunk in the grass. The page draws it from leaf cards, near and far (foliage.js) */
 export function shrub(mesh, b, lod) {
   if (b.tiers) return tiers(mesh, b, lod);
-  const R = dice('shrub' + b.x.toFixed(1) + b.z.toFixed(1)), r = b.r * 1.02; mesh.plant(b.bloom ? 1 : 0, b.x, b.y, b.z, r, b.h * .94, r, R() * 6.28, R()); rim(mesh, b.x, b.y, b.z, r * 1.12, b.h);
+  const R = dice('shrub' + b.x.toFixed(1) + b.z.toFixed(1)), r = b.r * 1.02; mesh.plant(b.bloom === 1 ? 5 : b.bloom ? 1 : 0, b.x, b.y, b.z, r, b.h * .94, r, R() * 6.28, b.bloom === 1 ? 500.5 / 997 : R()); /* 1: a bed of marigolds */ rim(mesh, b.x, b.y, b.z, r * 1.12, b.h);
 }
 /** a tuft of long grass, partly dry */
 export function tuft(mesh, x, y, z, h, seed) { const R = dice('tuft' + seed); mesh.plant(2, x, y - .03, z, h * R.in(.75, 1), h, h * R.in(.75, 1), R() * 6.28, R()); rim(mesh, x, y, z, h * .5, h); }

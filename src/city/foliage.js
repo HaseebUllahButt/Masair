@@ -10,7 +10,7 @@ const norm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }
 const mix = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * sat(t) | 0; return f(16) << 16 | f(8) << 8 | f(0); }, byte = x => Math.max(0, Math.min(255, Math.round(x * 64 + 128)));
 
 /** small plants. One unit is their half width, and their height */
-export const PLANTS = ['bush', 'bloom', 'tuft', 'thicket', 'hedge']; const ROOM = { thicket: [0, 1.16, -.2, 1.04], hedge: [0, 1.45, -.2, 1.06], bush: [0, 1.12, -.2, 1.06], bloom: [0, 1.12, -.2, 1.06], tuft: [0, .75, -.1, 1.02] };
+export const PLANTS = ['bush', 'bloom', 'tuft', 'thicket', 'hedge', 'posy']; const ROOM = { posy: [0, 1.12, -.2, 1.06], thicket: [0, 1.16, -.2, 1.04], hedge: [0, 1.45, -.2, 1.06], bush: [0, 1.12, -.2, 1.06], bloom: [0, 1.12, -.2, 1.06], tuft: [0, .75, -.1, 1.02] };
 export class Foliage {
   /** k: number of the species in sizes.js. Nothing leaves its room there */
   constructor(M, R, k, level) { this.M = M; this.R = R; this.level = level; this.near = !level; /* 0 near, 1 far, 2 flat */ this.n = 0; [this.foot, this.wide, this.low, this.high] = TREE[k] ?? ROOM[k]; this.low /= .92; this.shades = []; this.tree = !!TREE[k]; }
@@ -81,12 +81,14 @@ function broad(f, o) {
 }
 /** the chir pine: a long bare stem, then whorls of boughs that turn up at their ends, each with its own soft tuft of long needles */
 function pine(f, v) {
-  const { R } = f, turn = R() * 6.28, lean = [.1, -.3, .3][v], P = y => [lean * (y / 9) ** 2, y, .06 * Math.sin(y + turn)], first = [4.7, 5.4, 4.1][v], rings = [5, 4, 6][v], masses = [], limbs = [];
-  for (let i = 0; i < rings; i++) { const t = i / (rings - 1), y = first + (8.7 - first) * t, n = t > .9 ? 2 : t > .5 ? 3 : 4; for (let j = 0; j < n; j++) {
-    const a = turn + i * 1.1 + j / n * 6.283 + R.in(-.3, .3), l = (1.85 - t * 1.25) * R.in(.72, 1.1), p = P(y - .85), e = [p[0] + Math.cos(a) * l, y + R.in(.0, .45), p[2] + Math.sin(a) * l], r = (.74 - t * .16) * R.in(.8, 1.15); limbs.push([p, [p[0] + Math.cos(a) * l * .6, y - .38, p[2] + Math.sin(a) * l * .6], e]); masses.push([e[0], e[1] + .12, e[2], r, r * .62, r]);
-    if (l > 1.2) masses.push([p[0] + Math.cos(a) * l * .5, y + .1, p[2] + Math.sin(a) * l * .5, r * .6, r * .4, r * .6]); } }
-  const e = P(9.2); masses.push([e[0], 9.25, e[2], .55, .6, .55]); f.crown(masses, { tiles: TILE.needles, count: 165, size: .98, hang: .22, sway: 45, col: [0x2a4030, 0x6d8854] }); const leaves = f.M.t;
-  f.limb([0, .3, 1.6, 3.2, 5, 6.8, 8.4, 9.4].map(y => y ? P(y) : [P(0)[0], -.1, P(0)[2]]), [.31, .23, .195, .175, .15, .11, .06, .02], BARK.rough, 0x9c8672, 8); for (const l of limbs) f.limb(l, [.055, .04, .014], BARK.rough, 0x9c8672, 4); return leaves;
+  const { R } = f, turn = R() * 6.28, lean = [.1, -.3, .3][v], P = y => [lean * (y / 9) ** 2, y, .06 * Math.sin(y + turn)], first = [5.3, 5.9, 4.7][v], layers = [5, 4, 5][v], limbs = [], pads = [];
+  for (let i = 0; i < layers; i++) { const t = i / (layers - 1), y = first + (8.6 - first) * t, n = [4, 4, 3, 3, 2][i]; for (let j = 0; j < n; j++) {
+    const a = turn + i * 1.3 + j / n * 6.283 + R.in(-.35, .35), l = (1.95 - t * 1.25) * R.in(.7, 1.05), p = P(y - .35), u = [Math.cos(a), 0, Math.sin(a)], e = [p[0] + u[0] * l, y + R.in(-.05, .35), p[2] + u[2] * l]; limbs.push([p, [p[0] + u[0] * l * .55, y - .22, p[2] + u[2] * l * .55], e]); pads.push([e, u, .62 - t * .16, 8]); if (l > 1.15) pads.push([[p[0] + u[0] * l * .5, y + .1, p[2] + u[2] * l * .5], u, .42, 4]); } }
+  const top = P(9.0); pads.push([[top[0], 9.0, top[2]], [0, 0, 0], .42, 9]); const jobs = []; for (const [e, u, r, n] of pads) for (let i = 0; i < n; i++) { const a = i * 2.39996 + R(), q = r * Math.sqrt((i + .5) / n); jobs.push([e, u, r, [e[0] + Math.cos(a) * q, e[1] + R.in(.0, .22), e[2] + Math.sin(a) * q], [Math.cos(a), 0, Math.sin(a)]]); }
+  for (let i = jobs.length; i > 1;) { const j = Math.floor(R() * i--); [jobs[i], jobs[j]] = [jobs[j], jobs[i]]; }
+  for (const [e, u, r, c, o] of jobs) { const d = norm([o[0] * .8 + u[0] * .5 + R.in(-.3, .3), R.in(.35, .95), o[2] * .8 + u[2] * .5 + R.in(-.3, .3)]), s = norm(cross(d, [R.in(-1, 1), R.in(-.4, .4), R.in(-1, 1)])), tone = R.in(-.18, .18); // tufts point out and up from a flat layer
+    f.card(c, d, s, .92 * R.in(.85, 1.15), TILE.needles[0], p => { const h = sat((p[1] - e[1] + .3) / .8), w = sat(Math.hypot(p[0] - e[0], p[2] - e[2]) / (r + .4)); return { n: norm([(p[0] - e[0]) * .8, .55 + (p[1] - e[1]) * .5, (p[2] - e[2]) * .8]), ao: .32 + .68 * sat(h * .65 + w * .35), c: mix(0x2c4232, 0x7d9a62, h * .6 + w * .25 + tone) }; }, 30); }
+  const leaves = f.M.t; f.limb([0, .3, 1.6, 3.2, 5, 6.8, 8.4, 9.2].map(y => y ? P(y) : [P(0)[0], -.1, P(0)[2]]), [.31, .23, .195, .175, .15, .11, .06, .02], BARK.rough, 0xb87a58, 8); for (const l of limbs) f.limb(l, [.06, .045, .016], BARK.rough, 0xa8745a, 4); return leaves;
 }
 /** how many forms: the neem has two more, the jacaranda (violet) and the amaltas (yellow chains). They take its place here and there in Islamabad (trees.js) */
 export const FORMS = { neem: 5 };
@@ -107,7 +109,7 @@ function banyan(f, v) {
 function ashok(f, v) {
   const { R } = f, top = [9.3, 8.9, 9.4][v], n = 112, prof = t => (.40 + .42 * Math.min(1, t * 5) * (1 - t * .2)) * Math.pow(1 - t, .55) + .03, bend = R.in(-.1, .1);
   for (let i = 0; i < n; i++) { const t = (i + .5) / n, a = i * 2.39996, r = prof(t) * R.in(.55, .95), s = (.95 - t * .5) * R.in(.85, 1.15), y = 1.0 + t * (top - 1.45), u = [Math.cos(a), 0, Math.sin(a)], tone = R.in(-.2, .2), ox = bend * t * t * 3;
-    f.card([ox + u[0] * r, y, u[2] * r], norm([u[0] * .22, -1, u[2] * .22]), norm([-u[2] + u[0] * R.in(-.5, .5), 0, u[0] + u[2] * R.in(-.5, .5)]), s, TILE.ribbons[0], p => { const q = sat(Math.hypot(p[0] - ox, p[2]) / (prof(t) + .15)); return { n: norm([p[0] - ox, .30, p[2]]), ao: .25 + .75 * sat(q * .75 + t * .25), c: mix(0x23422a, 0x6f9242, q * .55 + t * .2 + tone + .1) }; }, 25); }
+    f.card([ox + u[0] * r, y, u[2] * r], norm([u[0] * .22, -1, u[2] * .22]), norm([-u[2] + u[0] * R.in(-.5, .5), 0, u[0] + u[2] * R.in(-.5, .5)]), s, TILE.ribbons[0], p => { const q = sat(Math.hypot(p[0] - ox, p[2]) / (prof(t) + .15)); return { n: norm([p[0] - ox, .30, p[2]]), ao: .25 + .75 * sat(q * .75 + t * .25), c: mix(0x233f2b, 0x5c7f3e, q * .55 + t * .2 + tone + .1) }; }, 25); }
   const leaves = f.M.t; f.limb([[0, -.1, 0], [0, .9, 0], [bend * .5, 4.5, 0], [bend * 2.7, top - .7, 0]], [.15, .11, .08, .02], BARK.rough, 0x9a8c7c, 6); return leaves;
 }
 /** a heap of flowers on arching stems */
@@ -135,6 +137,11 @@ const bush = (f, v, col, flowers) => {
 const SMALL = {
   bush: (f, v) => bush(f, v, [[0x34502a, 0x86a04c], [0x3a5430, 0x93a65a], [0x2f4a2c, 0x7c9850]][v]),
   bloom: (f, v) => bush(f, v, [0x34502a, 0x86a04c], [[0xb35a14, 0xf0a030], [0x8a2f8e, 0xdc7fd2], [0xa02a60, 0xec6aa0]][v]),
+  /** flowers of a pot or a bed, close together: pink, violet, or orange marigolds */
+  posy(f, v) {
+    const { R } = f, M = [[0, .42, 0, .72, .46, .72], [.38, .5, .2, .45, .36, .45], [-.34, .52, -.24, .45, .36, .45]]; f.crown(M, { tiles: TILE.round, count: 26, size: .6, hang: 0, sway: 12, col: [0x34502a, 0x86a04c] });
+    f.crown(M.map(m => [m[0], m[1] + .1, m[2], m[3] * 1.1, m[4] * 1.1, m[5] * 1.1]), { tiles: TILE.flowers, count: 52, size: .62, hang: -.2, sway: 12, col: [[0xc02a72, 0xff86c0], [0x7a2cb0, 0xc98cf4], [0xd86a08, 0xffb832]][v] }); return f.M.t;
+  },
   tuft(f, v) { const { R } = f; f.same = true; for (let i = 0; i < 6; i++) { const a = i * 1.07 + v, h = R.in(.78, 1), c = R.in(0, .12); f.card([Math.cos(a) * c, h * .48, Math.sin(a) * c], norm([R.in(-.12, .12), 1, R.in(-.12, .12)]), norm([Math.cos(a), 0, Math.sin(a)]), h, TILE.grass[0], p => ({ n: norm([p[0] * .5, .9, p[2] * .5]), ao: .35 + .65 * sat(p[1] * 1.3), c: mix([0x5f6a34, 0x6f7040, 0x56682f][v], [0xb4b468, 0xcabd80, 0x9db05a][v], p[1]) }), 60); } return f.M.t; },
   /** one tree of a thick wood, green down to the ground */
   thicket(f, v) {

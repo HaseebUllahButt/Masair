@@ -48,5 +48,5 @@ export const forms = k => KINDS[SPECIES[k]] ? FORMS[SPECIES[k]] ?? 3 : 1;
 /** near: true, false, or 2 for the flat form of leaf cards for the greatest distance */
 export function treeGeometry(k, near, v = 0) { const M = new Mesh(4096), name = SPECIES[k], R = dice(name + 'leaf' + (v || '')); if (KINDS[name]) return leafyTree(M, R, k, name, near === true ? 0 : near || 1, v); BUILD[name](M, R, near); return M.done(0, 0, 0); }
 /** every form of every species in the order of SPECIES: [species][form][near, far, flat]. The old kinds have no flat one */
-const small = () => PLANTS.map(name => [0, 1].map(v => [0, 1].map(level => smallPlant(new Mesh(512), dice(name + v), name, level, v))));
+const small = () => PLANTS.map(name => (name === 'posy' ? [0, 1, 2] : [0, 1]).map(v => [0, 1].map(level => smallPlant(new Mesh(512), dice(name + v), name, level, v))));
 export const allTrees = () => SPECIES.map((_, k) => Array.from({ length: forms(k) }, (_, v) => (KINDS[SPECIES[k]] ? [true, false, 2] : [true, false]).map(near => treeGeometry(k, near, v)))).concat(small()); // the small plants come after the trees
