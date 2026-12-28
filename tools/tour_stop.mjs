@@ -8,7 +8,7 @@ function test({ big = false, cycle = false, timed = false } = {}) {
     wait: 699, laps: 1, stops: [], falls: [], late: [], ms: [], touch: 0 };
   const road = { w: 6.5 };
   const ride = { frame: { street: { name: 'test street', oneway: true } }, pos: { x: 0, y: 0, z: 0 },
-    at: 4, heading: 0, v: 0, road, here: () => road };
+    at: 4, lat: 0, heading: 0, v: 0, road, here: () => road };
   const cars = cycle ? [1,2].map(id => ({ id, x: id*3, y: 0, z: 0, h: 0, v: 0, hl: 1, hw: .8, still: 60, after: timed })) : [];
   if (cycle) { cars[0].front = cars[1]; cars[1].front = cars[0]; }
   const locals = { cars, waits: c => c.front?.front === c, tell: () => [] };

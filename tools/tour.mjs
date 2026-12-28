@@ -11,7 +11,7 @@ const base = process.env.BASE ?? 'http://127.0.0.1:5200', [w, h] = (args.size ??
 let failure;
 function abort(reason) {
   if (failure) return;
-  failure = new Error('FAULT page error: ' + reason);
+  failure = new Error('page error: ' + reason);
   void page.close({ reason: failure.message }).catch(() => {});
 }
 page.once('pageerror', e => abort(e.message));
@@ -65,6 +65,7 @@ try {
   console.log(`  frames ${o.frames}: median ${o.median}, 99 percent ${o.p99}, worst ${o.worst} ms, over 25 ms ${o.late.length}, over 50 ms ${o.over50}`); for (const l of o.late.filter(l => l[0] > 40).sort((a,b) => b[0]-a[0]).slice(0, 30)) console.log(`  ${l[0]} ms at ${l[4]} s, leg ${l[1]}, place ${l[2]}: [${l[3]}]`); if (args.strict) say(!o.over50, 'no picture over 50 ms');
 } catch (error) {
   if (!failure) throw error;
-  say(false, failure.message);
 } finally { await browser.close(); }
-if (errors.length) { console.log('page errors', [...new Set(errors)].slice(0, 5)); bad++; } console.log(bad ? `FAULTS ${bad}` : 'no faults'); process.exitCode = bad ? 1 : 0;
+if (failure) say(false, failure.message);
+else if (errors.length) { console.log('page errors', [...new Set(errors)].slice(0, 5)); bad++; }
+console.log(bad ? `FAULTS ${bad}` : 'no faults'); process.exitCode = bad ? 1 : 0;
