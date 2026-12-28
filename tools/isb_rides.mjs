@@ -2,6 +2,7 @@
 //   node tools/isb_rides.mjs '--rides=way/158493317/300>way/477974095/60' --seed=1
 //   BASE=http://127.0.0.1:5261 node tools/isb_rides.mjs --pics=shots/isb --time=night
 // Pictures show the same places with fresh traffic. One page jumps to every saved place.
+// --row=8 tells each second who stands near the rider, and why, while he stands longer than 8 s.
 // Use --frames for measured frame times. Node reports only the ride, not invented frame times.
 // A place: murree, or way/<OSM way>/<metres>. A ride that begins where the last one ended goes on from there. Fault: a fall, a stand of 20 s (a row before a crossing may take that long; he never pushes past it, as a player would), a lost way, off the surface.
 import { mkdirSync } from 'node:fs';

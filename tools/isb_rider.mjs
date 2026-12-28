@@ -85,6 +85,7 @@ export async function simulateWays(args, G, T, around, readGaps) {
       move(end-steps,+!!down.ArrowRight-!!down.ArrowLeft,+!!down.ArrowUp,+!!down.ArrowDown);
       steps = end;
       tick(now);
+      if (args.row && f%hz===0 && D.still>=+args.row) log.push(`STANDS ${D.still.toFixed(1)} s, t ${(f/hz).toFixed(0)} at ${r.pos.x.toFixed(1)}, ${r.pos.z.toFixed(1)} heading ${r.heading.toFixed(2)} v ${r.v.toFixed(1)} street ${r.frame.street?.id} ${r.s.toFixed(0)}\n   `+t.locals.tell(r.pos.x,r.pos.z,45).join('\n   '));
       if (args.trace && f%hz===0) log.push([f/hz,r.at.toFixed(1),r.v.toFixed(2),r.frame.street?.id,t.bodies.length].join(" "));
       if (args.pics && f%hz===0) {
         const s=f/hz-1, up=r.frame.street?.level>0;
