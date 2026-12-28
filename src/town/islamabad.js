@@ -81,6 +81,10 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   const zeroPoint = zero.has(S.edges[0][15]);
   const t = S.path.at(q.s);
   if (Math.abs(ox*t.dx+oz*t.dz) > .82) return false; // leave the ends open
+  // The west wall is shared by the northbound slip and the lower
+  // carriageway. The crossing below builds it on the narrow strip
+  // between them, rather than a full pavement width into the slip.
+  if (S.edges[0][15] === -386695988 && q.lat < 0) return true;
   const bridge = S.level > 0;
   const height = p => {
     const s = q.s+(p[0]-t.x)*t.dx+(p[1]-t.z)*t.dz;
@@ -140,9 +144,56 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   return true;
 }
 
+// At the Jinnah ring the two tubes have ceilings at 55.22 m. The
+// street and the strips between the turn lanes are at 57 m. Close
+// the space above both tubes without filling the road below them.
+// Coordinates run along and across the western tube from its portal.
+function ring(hard,town,cell) {
+  const prefix = cell.pack === 'isb' ? 'isb:' : '';
+  const dx=48.89, dz=77.61, len=Math.hypot(dx,dz);
+  const point = (s,l) => [-1059.62+(dx*s+dz*l)/len,-12071.86+(dz*s-dx*l)/len];
+  const here = (s,l) => town.cells.get(prefix+cellOf(...point(s,l))) === cell;
+  if (!here(0,0) && !here(len,0) && !here(len,24)) return;
+  const grade = (s,l) => town.height(...point(s,l),0);
+  const slab = (s,t,l,r) => {
+    if (!here((s+t)/2,(l+r)/2)) return;
+    const v = (u,w) => {
+      const [x,z]=point(u,w);
+      return hard.v(x,grade(u,w)-.12,z,[0,1,0],x,z,[.69,.77,.5],.85,2,3,.78);
+    };
+    hard.q(v(s,l),v(s,r),v(t,r),v(t,l));
+  };
+  for (let s=-2;s<98;s+=4) for (let l=-9;l<23;l+=4) slab(s,s+4,l,l+4);
+  // The east service street continues down the outside of the cut.
+  for (let s=-42;s< -2;s+=4) slab(s,s+4,21.6,26);
+
+  // On the west side the strip between the two lanes narrows to
+  // 40 cm. Keep the inside face outside the 4.875 m half carriageway.
+  for (let t=0;t> -84;t-=2) {
+    const s=t-2, l=-5.03, r=-5.25;
+    slab(s,t,-9,r);
+    if (!here(s+1,r)) continue;
+    const h = u => grade(u,-7)+.87;
+    const panel = (a,b,c,d,n,col) => {
+      const v = ([u,w,y]) => {
+        const [x,z]=point(u,w);
+        return hard.v(x,y,z,n,u,y,col,.86);
+      };
+      hard.q(v(a),v(b),v(c),v(d));
+    };
+    for (const w of [l,r]) {
+      const sign=w===l ? 1 : -1, bottom=u=>w===l ? town.height(...point(u,0),u> -19 ? -1 : 0)-.1 : h(u)-1.25;
+      panel([s,w,bottom(s)],[t,w,bottom(t)],[t,w,h(t)],[s,w,h(s)],
+        [sign*dz/len,0,-sign*dx/len],concrete);
+    }
+    panel([s,l,h(s)],[s,r,h(s)],[t,r,h(t)],[t,l,h(t)],[0,1,0],lip);
+  }
+}
+
 // Choose bearings along the sampled deck. Leave the full width of a
 // crossing road, plus room for its pavement, free under every bridge.
 export function columns(hard,town,cell) {
+  ring(hard,town,cell);
   const used = new Set();
   for (const [e] of cell.edges) {
     const S = town.by[(town.first?.[cell.pack] ?? 0)+e];
