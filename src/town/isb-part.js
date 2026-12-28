@@ -32,7 +32,7 @@ function rows(town, S) {
     const h = at(12).w / 2 + .3, { rx, rz } = p, dx = (p.x - N.x) / 12, dz = (p.z - N.z) / 12, q = {}; let lat = 0, wide = h; for (const { S: B, s } of N.ends) for (const m of [s - 20, s + 20]) { if (m < 0 || m > B.path.length) continue; B.path.at(m, q); if (s < 1 || s > B.path.length - 1) wide = Math.max(wide, q.w / 2 + .3); const x = q.x - N.x, z = q.z - N.z, l = x * rx + z * rz; if (x * dx + z * dz > 2 && Math.abs(l) > Math.abs(lat)) lat = l; } // which side has the open road? On the other side the row goes on over the verge
     const pts = [], lo = lat > 0 ? -wide - 2.5 : -h, hi = lat > 0 ? h : wide + 2.5, n = Math.ceil((hi - lo) * 2), clear = (x, z) => { for (const q of town.near(x, z)) if (!q.S.shut && q.e < 1.3 && Math.abs(q.y - p.y) < 3) return false; return true; };
     for (let i = 0; i <= n; i++) { const l = lo + (hi - lo) * i / n; let m = Math.min(80, L - 2); at(m); if (!clear(p.x + p.rx * l, p.z + p.rz * l)) continue; for (; m > 1.5; m -= .5) { at(m - .5); if (!clear(p.x + p.rx * l, p.z + p.rz * l)) break; } at(m); pts.push([p.x + p.rx * l, p.z + p.rz * l]); } // from far away towards the crossing, so it never comes out on the other side of the slip road
-    out.push({ pts, N, g, dx, dz });
+    if (pts.length > 1) out.push({ pts, N, g, dx, dz }); // none in the short gap between two open carriageways
   }
   return out;
 }
