@@ -273,7 +273,7 @@ export class Locals {
   joins(a, oa, b) {
     const A = a.line, B = b.line, r = (a.hw + b.hw + .45) ** 2, i0 = Math.max(0, Math.floor(oa.a)), i1 = Math.min(oa.b, oa.a + 11, A.x.length - 1), j0 = Math.max(0, Math.floor(b.u - b.hl)), j1 = Math.min(B.x.length - 1, b.u + b.hl + 30), v = a.v;
     for (let i = i0; i <= i1; i++) { const d = Math.max(0, i - a.u - a.hl), ta = (Math.sqrt(v * v + 3.4 * d) - v) / 1.7;
-      for (let j = j0; j <= j1; j++) if ((A.x[i] - B.x[j]) ** 2 + (A.z[i] - B.z[j]) ** 2 < r && (j - b.u - b.hl) / Math.max(b.v, 2.5) < ta + 1.3 && (j - b.u + b.hl) / Math.max(b.v, 1) > ta - .5) return i + 1; }
+      for (let j = j0; j <= j1; j++) if ((A.x[i] - B.x[j]) ** 2 + (A.z[i] - B.z[j]) ** 2 < r && (j - b.u - b.hl) / Math.max(b.v, 2.5) < ta + 1.3 - oa.bold && (j - b.u + b.hl) / Math.max(b.v, 1) > ta - .5) return i + 1; }
     return 0;
   }
   /** he has started, but his nose is not in the ring yet: metres to the place where somebody who is in it comes past */
@@ -306,6 +306,7 @@ export class Locals {
   /** may c drive over the crossing o now? */
   may(c, o) {
     const slant = this.slanted(c, o); if (slant && c.broad) return (o.ready = true); /* the stream of the wide road never waits for a ramp, and who takes a ramp just leaves it */
+    if (o.nodes[0].open != null && c.still > 6) o.bold = Math.max(o.bold, Math.min(.9, (c.still - 6) * .2)); /* after a long wait at a roundabout he takes a shorter gap, and keeps to it when he has started */
     o.ready = true; const him = this.rider(c, o); if (him) return this.no(c, him);
     const led = this.led(c); if (!led && !slant && this.urged) for (const b of this.cars) { const k = b.ask; if (b !== c && k && !k.held && k.way !== o.way && this.led(b) && !/^(row|no room|after|lets)/.test(b.why ?? '') && this.same(o, k) && this.cuts(c, o, b, k)) { o.ready = false; return this.no(c, 'lets the row of the rider go: ' + b.id); } }
     const mine = o.a - c.u - c.hl; if (c.after && (this.t > c.afterT || !this.cars.includes(c.after))) c.after = null; if (c.after) { o.ready = false; return this.no(c, 'after ' + c.after.id); } // his neighbour goes first
