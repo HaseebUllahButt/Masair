@@ -10,42 +10,53 @@ const ranges=(args.ranges??(start+'-'+(args.to??start+1024))).split(',').map(r=>
   return [a,b]
 })
 const from=ranges[0][0]
-const {browser,page,errors}=await open({w:480,h:270})
+// Built copies, remote sites and draft modules must still use their own served files.
+const local=args.metro&&!process.env.BASE&&Object.keys(args).every(k=>['metro','ranges','from','to','out'].includes(k))
+const params=[ranges,!!args.pairs,!!args.metro]
+const {browser,page,errors}=local?{errors:[]}:await open({w:480,h:270})
 try {
-  // The built copy puts the city material in the shared tree module.
-  // Retain its geometry after upload so the scan sees the same vertices.
-  await page.route(/\/(src\/city\/material|assets\/trees-[^/]+)\.js(\?|$)/,async r=>{
-    const response=await r.fetch()
-    await r.fulfill({response,body:(await response.text()).replace(/this\.array\s*=\s*null;?/,'')})
-  })
-  // A static build omits these test imports. Both are plain ES modules.
-  if(args.built)for(const path of ['tools/audit/contacts.js','src/core/ground/net.js','src/landmarks/underpass/shell.js']){
-    await page.route('**/'+path+'*',r=>r.fulfill({contentType:'application/javascript',body:readFileSync(path)}))
-  }
-  // Keep a single version of the page throughout each run, even on a live dev server.
-  await page.route('**/@vite/client*',r=>r.fulfill({contentType:'application/javascript',body:'export function createHotContext(){return {accept(){},dispose(){},on(){}}} export function updateStyle(){} export function removeStyle(){} export function injectQuery(s){return s}'}))
-  if(args.pictures){
-    mkdirSync(args.pictures,{recursive:true})
-    await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+s+'.jpg',Buffer.from(data.split(',')[1],'base64')))
-  }
-  // pool=0: each piece keeps its own lists. In the game the pieces share a few big ones (src/core/pool.js), and this test reads the shapes
-  await visit(page,'shot=1&whole=1&q=high&pool=0&s='+from+(args.metro?'&bare=1':''))
-  // Return discarded buffers to Chromium during a long scan, not just at page close.
-  const session=await page.context().newCDPSession(page)
-  // The city worker just finished planning the whole route. Let it release
-  // temporary layout data together with the main page's startup allocations.
-  await session.send('Memory.simulatePressureNotification',{level:'critical'}).catch(()=>{})
-  await page.exposeFunction('releaseSweep',async s=>{
-    await session.send('HeapProfiler.collectGarbage')
-    if(args.memory){
-      const {usedSize,backingStorageSize}=await session.send('Runtime.getHeapUsage')
-      console.error('sweep',s,'m, live page MB',Math.round((usedSize+backingStorageSize)/1e6))
+  if(page){
+    // The built copy puts the city material in the shared tree module.
+    // Retain its geometry after upload so the scan sees the same vertices.
+    await page.route(/\/(src\/city\/material|assets\/trees-[^/]+)\.js(\?|$)/,async r=>{
+      const response=await r.fetch()
+      await r.fulfill({response,body:(await response.text()).replace(/this\.array\s*=\s*null;?/,'')})
+    })
+    // A static build omits these test imports. Both are plain ES modules.
+    if(args.built)for(const path of ['tools/audit/contacts.js','src/core/ground/net.js','src/landmarks/underpass/shell.js']){
+      await page.route('**/'+path+'*',r=>r.fulfill({contentType:'application/javascript',body:readFileSync(path)}))
     }
-  })
-  const result=await page.evaluate(async ([ranges,pairs,metroOnly])=>{
-    const {route,ctx,ground,city,ride,rig,THREE:T,part}=window.__game
+    // Keep a single version of the page throughout each run, even on a live dev server.
+    await page.route('**/@vite/client*',r=>r.fulfill({contentType:'application/javascript',body:'export function createHotContext(){return {accept(){},dispose(){},on(){}}} export function updateStyle(){} export function removeStyle(){} export function injectQuery(s){return s}'}))
+    if(args.pictures){
+      mkdirSync(args.pictures,{recursive:true})
+      await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+s+'.jpg',Buffer.from(data.split(',')[1],'base64')))
+    }
+    // pool=0: each piece keeps its own lists. In the game the pieces share a few big ones (src/core/pool.js), and this test reads the shapes
+    await visit(page,'shot=1&whole=1&q=high&pool=0&s='+from+(args.metro?'&bare=1':''))
+    // Return discarded buffers to Chromium during a long scan, not just at page close.
+    const session=await page.context().newCDPSession(page)
+    // The city worker just finished planning the whole route. Let it release
+    // temporary layout data together with the main page's startup allocations.
+    await session.send('Memory.simulatePressureNotification',{level:'critical'}).catch(()=>{})
+    await page.exposeFunction('releaseSweep',async s=>{
+      await session.send('HeapProfiler.collectGarbage')
+      if(args.memory){
+        const {usedSize,backingStorageSize}=await session.send('Runtime.getHeapUsage')
+        console.error('sweep',s,'m, live page MB',Math.round((usedSize+backingStorageSize)/1e6))
+      }
+    })
+  }
+  const result=page?await page.evaluate(scanRoute,params):await scanRoute(params,(await import('./metro-scene.mjs')).metroScene())
+  writeFileSync(args.out||'/tmp/sweep-'+from+'.json',JSON.stringify(result))
+  console.log(args.ranges??from,result.visits.length,result.triangles,result.hits.length,result.contacts?.length??0,errors.length)
+  if(errors.length||result.hits.length||result.contacts?.length)process.exitCode=1
+} finally {await browser?.close()}
+
+async function scanRoute([ranges,pairs,metroOnly],local){
+    const {route,ctx,ground,city,ride,rig,THREE:T,part}=local??window.__game
     if(metroOnly){
-      const {buildMetro}=await import('/src/models/metro.js')
+      const {buildMetro}=local??await import('/src/models/metro.js')
       ctx.metro=buildMetro(await ctx.loadMap('metro'),ctx)
       ctx.scene.add(ctx.metro)
     }else if(!city||!ctx.metro)throw Error('missing scenery')
@@ -85,7 +96,7 @@ try {
       for(let j=1;j<a.length;j++)prism(a[j-1],a[j],4.2,'turn'+n,j,false)
     }
     const ix=await ctx.loadMap('index')
-    const {Net}=await import('/src/core/ground/net.js')
+    const {Net}=local??await import('/src/core/ground/net.js')
     const roads=new Net(route,ctx.terrain,await ctx.loadMap('metro'))
     const areas=ranges.map(([from,to])=>{
       if(from>=route.north.length+90)throw Error('Outside the route: '+from)
@@ -315,16 +326,19 @@ try {
     for(const [from,to] of ranges)
       for(let s=from;s<Math.min(to,route.north.length+90);s+=100)stops.add(s)
     for(const s of stops){
-      ride.go(route.toLoop('north',s),0);rig.sync(true)
-      const pos=ride.pos
-      let last=performance.now()
-      do {
-        const added=ground.update(pos,300,true), changed=city?.update(pos,.016)
-        if(added||changed)last=performance.now()
-        await new Promise(r=>setTimeout(r,1))
-        if(performance.now()-last>60000)throw Error('loading '+s)
-      }while((city&&!city.ready(pos))||!ground.ready())
-      part('createStreet')?.update(.016,false,rig.render())
+      let pos
+      if(!local){
+        ride.go(route.toLoop('north',s),0);rig.sync(true)
+        pos=ride.pos
+        let last=performance.now()
+        do {
+          const added=ground.update(pos,300,true), changed=city?.update(pos,.016)
+          if(added||changed)last=performance.now()
+          await new Promise(r=>setTimeout(r,1))
+          if(performance.now()-last>60000)throw Error('loading '+s)
+        }while((city&&!city.ready(pos))||!ground.ready())
+        part('createStreet')?.update(.016,false,rig.render())
+      }
       ctx.scene.updateMatrixWorld(true)
       if(!metroOnly)ground.group.traverse(o=>{if(o.isMesh&&o.geometry.attributes.aRoad)scan(o,'ground',pos,true)})
       for(const root of ctx.scene.children)if(['ground','city','street','metro','lake'].includes(root.name)){
@@ -333,6 +347,7 @@ try {
         if(root.name==='metro')root.traverse(inspect)
         else{root.traverseVisible(inspect);for(const c of root.children)if(c.name==='parked walls')inspect(c)}
       }
+      if(local){visits.push(s);break}
       if(window.saveRoadPicture){
         for(const dir of ['north','south']){
           const m=dir==='north'?s:route.south.length-s
@@ -372,8 +387,4 @@ try {
       hit.lat=(hit.x-p.x)*p.rx+(hit.z-p.z)*p.rz
     }
     return {ranges,visits,triangles,contacts:contacts?.results(),hits:[...hits.values()]}
-  },[ranges,!!args.pairs,!!args.metro])
-  writeFileSync(args.out||'/tmp/sweep-'+from+'.json',JSON.stringify(result))
-  console.log(args.ranges??from,result.visits.length,result.triangles,result.hits.length,result.contacts?.length??0,errors.length)
-  if(errors.length||result.hits.length||result.contacts?.length)process.exitCode=1
-} finally {await browser.close()}
+}
