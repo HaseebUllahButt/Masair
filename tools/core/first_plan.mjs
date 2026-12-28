@@ -13,16 +13,16 @@ async function start(plan) {
   return { W, ask, first: { kind: 'window', x: at.x, z: at.z, r: plan === 2 ? SECOND.r : FIRST_R } };
 }
 async function make(n) {
-  const { W, ask, first } = await start(n), { packPlan } = await import('../../src/city/first-plan.js'), o = await ask(first), w = W.lastPlan, raw = id => JSON.parse(readFileSync(new URL(`public/map/chunks/${id}.json`, here))).buildings;
+  const { W, ask, first } = await start(n), { packPlan, drawnPlace } = await import('../../src/city/first-plan.js'), o = await ask(first), w = W.lastPlan, raw = id => JSON.parse(readFileSync(new URL(`public/map/chunks/${id}.json`, here))).buildings;
   const cells = o.cells.map(id => { const c = w.cells.get(id); return [id, { ...c, back: c.back?.filter(b => !(b.k === 'g' && b.gone)) }]; }), behind = {}, changed = {};
   for (const id of o.chunks) { if (w.behind[id]) behind[id] = w.behind[id]; const was = raw(id); changed[id] = w.data.find(d => d.id === id).d.buildings.map((b, i) => { const c = {}; for (const k in b) if (!['x', 'z'].includes(k) && JSON.stringify(b[k]) !== JSON.stringify(was[i][k] ?? (k === 'shops' ? [] : undefined))) c[k] = b[k]; return Object.keys(c).length ? c : 0; }); }
-  return { at: [first.x, first.z, first.r], plan: packPlan({ cells, landmarks: w.landmarks, spots: w.spots, behind, changed, strips: o.strips }) };
+  return { at: [first.x, first.z, first.r], plan: packPlan({ cells, landmarks: w.landmarks, spots: w.spots.map(drawnPlace), behind, changed, strips: o.strips }) };
 }
 /** as text, from a process of its own: the build goes on meanwhile */
 export const plan = (n = 1) => new Promise((ok, no) => execFile(process.execPath, [me, '--print', '--plan=' + n], { maxBuffer: 1e8 }, (e, out) => e ? no(e) : ok(out)));
 /** every answer round the first start */
 async function answers(given, n) {
-  const { W, ask, first } = await start(n), out = {}; if (given) { W.setFirst(JSON.parse(given)); first.first = n; } const o = await ask(first); out.window = { ...o, cost: 0, key: 0, ms: 0, given: 0 };
+  const { W, ask, first } = await start(n), out = {}; if (given) { W.setFirst(JSON.parse(given)); first.first = n; } const o = await ask(first); out.window = { ...o, spots: o.spots.map((await import('../../src/city/first-plan.js')).drawnPlace), cost: 0, key: 0, ms: 0, given: 0 };
   const few = l => n === 2 ? l.filter((_, i) => i % 4 === 0) : l; // the second plan is large: every fourth block tells enough
   for (const low of n === 2 ? [false] : [false, true]) { globalThis.onmessage({ data: { low } }); const add = async q => { out[`${low} ${q.kind} ${q.id} ${q.lod}`] = { ...await ask(q), key: 0, ms: 0 }; }; for (const id of few(o.cells)) for (const lod of [0, 1]) await add({ kind: 'cell', id, lod }); for (const id of few(o.chunks)) await add({ kind: 'far', id }); for (const s of few(o.spots)) if (Math.hypot(s.cx - first.x, s.cz - first.z) < first.r) for (const lod of [0, 1, 2]) await add({ kind: 'place', id: s.id, lod }); }
   return out;
