@@ -133,6 +133,7 @@ function slowLeader(ride, bodies) {
 async function simulate(args) {
   if (!Number.isSafeInteger(+(args.seed ?? 1))) throw Error('Use an integer seed');
   for (const key of ['max','warm','kmh']) if (key in args && (!Number.isFinite(+args[key]) || +args[key]<0)) throw Error('Invalid --'+key);
+  if (args.isbRide) return (await import('./isb_rider.mjs')).simulateWays(args, gameFor(args), town, around, readGaps);
   const legs = parseLegs(args.scene ? scenes[args.scene] : args.tour);
   const game = gameFor(args), { ride, advance, traffic } = game;
   await prepareTour({ legs, game });
