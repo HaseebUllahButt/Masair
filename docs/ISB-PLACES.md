@@ -338,9 +338,10 @@ The sheet in `shots/lead/isb/life.jpg` compares ten places. Traffic changes betw
 The final 40 medium PC views at 1120 by 630 used at most 858,055 triangles and 125 draws.
 The check covered both light settings at each of 20 positions. It did not measure phone frame times.
 
-## Blue Area, closed test route
+## Blue Area and the road to Faisal Mosque
 
-Use the full map switch `?isb=all` with the loader from `isb-open`. The first ride keeps its own plan.
+The first ride keeps its own plan. `BLUE` and `MOSQUE` in `src/town/isb-part.js` open the next sections.
+Use `?isb=all` only to inspect the complete map without road closures.
 The second plan covers Faisal Avenue from Zero Point to the flyover and Jinnah Avenue to D-Chowk.
 It uses the existing Margalla Hills, terrain and city lighting. The towers keep their floor bands out to 710 m on PC.
 The mall and three named towers stand on the four sites in `make.reserves()`.
@@ -349,24 +350,30 @@ The [Red Line](RED.md) supplies five stations, glass screens, barriers and movin
 Run these checks from the project root. Use the Python environment for the Islamabad map.
 
 1. Run `../.pindi-play/tools/pq cpu python3 -B tools/map/isb/blue.py` after the first scenery plan.
-2. Run `../.pindi-play/tools/pq cpu node tools/isb_scenery.mjs` to check both plans and all three model distances.
+2. Run `../.pindi-play/tools/pq cpu node tools/isb_scenery.mjs` to check all plans and all three model distances.
 3. Run `../.pindi-play/tools/pq cpu node tools/map/isb/red-check.mjs` for the platforms and bus clearance.
 
-The extra file `map/isb/blue.json` uses the same 64 m blocks. Sector 4 extends the shop signs around the end walls.
-The plan fits 582 buildings and skips 204 plots too small for a model. It adds 1,810 trees and 2,588 bushes.
-The planner keeps an 8.2 m strip clear on each side of the busway centre.
-It checks the paving, paths, roofs, lamp arms and adjacent planting before accepting a site.
-It leaves 11 m between junctions and parked vehicles. It places 699 cars and 341 bikes along the side streets.
-The mapped plots give the sites. The floor estimates come from [ISB.md](ISB.md).
-The pictures above and the Red Line references show the glass fronts, signs, red station roofs and trees.
-They do not cover every camera position. The extra tree row, sign text, people, parked vehicles and lighting are estimates.
+The two files `map/isb/blue.json` and `map/isb/mosque.json` use the same 64 m blocks as the first section.
+Sector 4 extends the signs and lit offices around the end walls. Shared city models supply cars, people and trees.
+The mosque has a raised marble court with small groups of visitors. The road ends at the turn before the grounds.
 
-The picture check sampled both directions every 300 m, with 43 views by day and 43 at night.
-The first pictures use the complete map on 6291afc with a local test switch for `all`.
-The comparison uses the full loader on c6062f9. Traffic can change between pictures.
-See `shots/lead/isb/blue.jpg` for 15 comparisons. The road team has the six places where terrain covers the busway.
-Keep the second part closed until the ground check passes.
+The planner checks each footprint against the asphalt, footpaths, mapped roofs and service lanes.
+It keeps a strip of 8.2 m clear on each side of the busway centre. Only parking bays can use the mapped car parks.
+It checks the base of a lamp or sign against the road edge. It also checks the arm against nearby objects.
+The planner leaves 1 m beside the asphalt, 12 m at barriers and 11 m between junctions and parked vehicles.
+Run the planner again after changes to the open streets. `avenue-gates.mjs` reads the same barriers as the game.
 
-The 40 final medium PC views at 1120 by 630 used at most 653,484 triangles and 97 draws.
-The clearance check found no intersections between the 6,541 planned sites, including the four named buildings.
-The checks covered all three model distances on PC and phone settings. They did not measure phone frame times.
+### Picture references
+
+- The [November 2026 D-Chowk picture](https://www.app.com.pk/photos-section/a-digital-billboard-displays-the-national-flags-of-pakistan-saudi-arabia-and-turkiye-along-the-road-at-d-chowk-in-the-federal-capital-as-the-city-prepares-to-host-high-level-trilateral-talks-on-nove/) shows the screen, yellow flowers, clay planters, trees and lamps. The display changes. The game uses a drawing of the Pakistan flag.
+- The [April 2026 Blue Area picture](https://www.thenews.pk/print/1408207-visitors-paying-rs100-car-parking-fee-at-blue-area) shows rows of cars facing the shops. A [shop view posted in November 2025](https://www.flickr.com/photos/awvdm2013/54917567064/) shows signs between floors. Its file carries a 2024 date.
+- The [January 2026 view of Faisal Avenue](https://i.brecorder.com/primary/2026/01/28005312eb164fd.webp) shows rows of lamps and trimmed shrubs. See the mosque and tower pictures above for the buildings.
+
+The map gives road edges, plots and some floor counts. See [ISB.md](ISB.md).
+The pictures do not cover every camera position. The sign locations, lights, parking, people, shops and planted rows are estimates.
+
+### Earlier checks
+
+The first picture check sampled both directions every 300 m, with 43 views by day and 43 at night.
+See `shots/lead/isb/blue.jpg` for 15 comparisons before the new planting. Traffic changes between pictures.
+The road team corrected the six places where terrain covered the busway in 28aaa4d.
