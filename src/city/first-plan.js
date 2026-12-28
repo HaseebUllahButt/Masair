@@ -11,10 +11,10 @@ const short = v => { if (Number.isInteger(v)) return v; const k = Math.abs(v) < 
 const SET = [...Array(94)].map((_, i) => String.fromCharCode(33 + i)).filter(c => !'"\\\'`'.includes(c)), HALF = 45, WHERE = new Map(SET.map((c, i) => [c, i]));
 const letters = v => { let n = v < 0 ? -2 * v - 1 : 2 * v, t = ''; for (; n >= HALF; n = Math.floor(n / HALF)) t += SET[HALF + n % HALF]; return t + SET[n]; };
 function numbers(text) { const out = []; let n = 0, k = 1; for (const c of text) { const i = WHERE.get(c); n += i % HALF * k; if (i >= HALF) k *= HALF; else { out.push(n % 2 ? -(n + 1) / 2 : n / 2); n = 0; k = 1; } } return out; }
-const PLAIN = 't,x,y,z,rx,rz,seed', THING = PLAIN + ',dark,bare,steel,plain', FLAGS = ['dark', 'bare', 'steel', 'plain'], MEN = 9, TURN = 1e3; // MEN: numbers of one person. TURN: steps in a radian
+const PLAIN = 't,x,y,z,rx,rz,seed', THING = PLAIN + ',dark,bare,steel,plain', FLAGS = ['dark', 'bare', 'steel', 'plain'], MEN = 9, TURN = 250; // MEN: numbers of one person. TURN: steps in a radian
 /** what only the planner reads of a modelled place: the ready plan leaves it out */
-const DRAWN = new Set(['id', 'x', 'y', 'z', 'nx', 'nz', 'rx', 'rz', 'w', 'd', 'h', 'hi', 'base', 'solids', 'cx', 'cz', 'r', 'turn', 'steam', 'lights']);
-export const drawnPlace = s => Object.fromEntries(Object.entries(s).filter(([k]) => DRAWN.has(k)));
+const DRAWN = new Set(['id', 'x', 'y', 'z', 'rx', 'rz', 'cx', 'cz', 'r', 'steam', 'lights']);
+export const drawnPlace = s => ({ ...Object.fromEntries(Object.entries(s).filter(([k]) => DRAWN.has(k))), base: digits(s.base, 1e3), solids: s.base ? s.solids : [] }); // the solids carry the plain base; where there is none, nobody reads them
 /** a length in millimetres; null when rounding would change its first digit, which some looks hang on */
 const mm = v => { const n = Math.round(v * 1e3); return Number.isFinite(v) && (n / 1e3).toFixed(1) === v.toFixed(1) ? n : null; };
 const cents = v => { const n = Math.round(v * 100); return Math.abs(v * 100 - n) < 1e-6 ? n : null; }, chance = v => cents(v) ?? 200 + Math.round(v * 1e4);
@@ -56,7 +56,7 @@ function runs(l) {
 export function packPlan(root) {
   const times = new Map(); (function look(v) { if (typeof v === 'number' && !Number.isFinite(v)) throw Error('first plan: ' + v); if (v === null || typeof v !== 'object') return; const n = times.get(v) ?? 0; times.set(v, n + 1); if (!n) for (const x of Object.values(v)) look(x); })(root);
   const at = new Map(), parts = [], owners = [], ground = [], corners = new Map(), points = []; let px = 0, pz = 0, last = 0;
-  const T = new Columns(), M = new Columns();
+  const T = new Columns(), M = new Columns(), H = new Columns(); // H: the corners of the houses of the town, whole centimetres. Such a part is a 0 in the list
   const crowd = l => { const out = []; for (let i = 0; i < l.length; i += MEN) { const p = l.slice(i, i + MEN), n = p.length === MEN ? manRow(M, p) : undefined; if (n === undefined) out.push(...p.map(short)); else out.push({ '~': n }); } return runs(out); };
   const corner = ([x, z]) => { const a = Math.round(x * 1e3), b = Math.round(z * 1e3), k = a + ' ' + b; if (!corners.has(k)) { corners.set(k, corners.size); points.push(a - px, b - pz); px = a; pz = b; } const i = corners.get(k), d = i - last; last = i; return d; };
   // the middle of a patch, to 10 cm, is the seed of its stones: a corner gives way by a millimetre or two when the short numbers would change it
@@ -67,18 +67,19 @@ export function packPlan(root) {
   const put = (v, exact) => {
     if (typeof v === 'number') return exact ? v : short(v); if (v === undefined) return null; if (v === null || typeof v !== 'object') return v;
     if (v.k === 'g') { if (!at.has(v)) at.set(v, patch(v)); return at.get(v); }
-    if (times.get(v) > 1) { if (!at.has(v)) { at.set(v, parts.length); parts.push(0); parts[at.get(v)] = plain(v, exact); } return { $: at.get(v) }; }
+    if (times.get(v) > 1) { if (!at.has(v)) { at.set(v, parts.length); parts.push(0); if (Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && cents(n) !== null && cents(n) / 100 === n)) v.forEach((n, i) => H.step('xz'[i], cents(n))); else parts[at.get(v)] = plain(v, exact); } return { $: at.get(v) }; }
     const n = thingRow(T, v); if (n !== undefined) return { '@': n };
     return plain(v, exact);
   };
   const tree = put(root); parts.forEach((p, i) => { if (Array.isArray(p)) parts[i] = runs(p); }); const flat = i => points.filter((_, k) => k % 2 === i).map(letters).join(''), wide = Array.from({ length: 8 }, (_, k) => ground.map(g => k < g.length ? letters(g[k]) : '').join(''));
-  return { tree, parts, owners, ground: wide, points: [flat(0), flat(1)], things: T.done(), men: M.done() };
+  return { tree, parts, owners, ground: wide, points: [flat(0), flat(1)], things: T.done(), men: M.done(), homes: H.done().cols };
 }
 /** the length and the direction of each wall, as prep() in building.js calculates them */
 function walls({ poly, E }) { for (const e of E) { const q = poly[(poly.indexOf(e.a) + 1) % poly.length], dx = q[0] - e.a[0], dz = q[1] - e.a[1]; e.len = Math.hypot(dx, dz); e.rx = dx / e.len; e.rz = dz / e.len; e.nx = -e.rz; e.nz = e.rx; } }
-export function unpackPlan({ tree, parts, owners, ground, points, things: T, men: M }) {
+export function unpackPlan({ tree, parts, owners, ground, points, things: T, men: M, homes: H }) {
   const rows = things(T), folk = men(M);
-  const P = [], made = [], [px, pz] = points.map(numbers); for (let i = 0, x = 0, z = 0; i < px.length; i++) P.push([(x += px[i]) / 1e3, (z += pz[i]) / 1e3]);
+  const made = [], hx = numbers(H.x ?? ''), hz = numbers(H.z ?? ''); let x_ = 0, z_ = 0, h_ = 0; parts.forEach((p, i) => { if (p === 0) made[i] = [(x_ += hx[h_]) / 100, (z_ += hz[h_++]) / 100]; });
+  const P = [], [px, pz] = points.map(numbers); for (let i = 0, x = 0, z = 0; i < px.length; i++) P.push([(x += px[i]) / 1e3, (z += pz[i]) / 1e3]);
   const G = ground.map(numbers), moved = G[6].values(), aside = G[7].values(); /* only some patches have a way aside: `to` */
   let last = 0; const patches = G[0].map((o, i) => { const [a, b, c, d, f] = [1, 2, 3, 4, 5].map(k => G[k][i]); const q = [a, b, c, d].map(n => [...P[last += n]]), g = { own: owners[o], k: 'g', x: (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, z: (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4, q }; if (f & 32) g.gone = true; if (f & 16) g.k4 = [1, 2, 4, 8].map(n => f & n ? 1 : .5); if (f & 128) g.to = [moved.next().value / 1e3, aside.next().value / 1e3]; if (f & 64) g.close = 1; return g; });
   const get = v => { if (v === null || typeof v !== 'object') return v; if (v['#'] !== undefined) return patches[v['#']]; if (v['@'] !== undefined) return rows[v['@']]; if (v.$ === undefined) return fill(Array.isArray(v) ? [] : {}, v); const i = v.$; return made[i] ?? fill(made[i] = Array.isArray(parts[i]) ? [] : {}, parts[i]); };
