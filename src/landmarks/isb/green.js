@@ -1,7 +1,6 @@
 // Use the lake road shrubs here. CITY draws the taller trees from tree-shapes.js.
 import { L, mat, dice } from '../../city/placekit.js';
 import { shrub, tuft } from '../../city/isb.js';
-import { spray, trunk } from '../../city/tree-shapes.js';
 import { SPECIES, TREE } from '../../city/sizes.js';
 
 const grass = mat(L.LEAF, 0x74833b);
@@ -54,38 +53,16 @@ export function green(F, { w, d, tree, random, out }, lod) {
   }
 }
 
-// A few separate sprays on the horizon. Keep the trunk, the species height,
-// and an irregular rim in the same place when the shared city tree replaces it.
-function distant(F, r, k, h, base, R) {
-  const [x, y, z] = F.o, M = F.m;
-  const palette = k === 2 ? [0x4b663d, 0x84974b] : k ? [0x617549, 0x9eab73] : [0x5d742e, 0xb5be58];
-  if (k === 2) base = h * .53;
-  const span = h - base;
-  trunk(M, [[x, y - .45, z], [x, y + base + span * .6, z]], [.135, .06], 0x80664b, 3);
-  const n = 9, start = R() * 6.28;
-  for (let i = 0; i < n; i++) {
-    const a = start + i * 2.4, u = Math.cos(a), v = Math.sin(a);
-    const layer = i / n, w = 1 - Math.abs(layer - .44) * .6;
-    const length = r * w * R.in(.86, 1);
-    const b = [x, y + base + span * (.21 + layer * .66), z];
-    spray(M, b, [u, (layer - .42) * span / length * .36, v], [.8 * u, .6, .8 * v],
-      length, 1.33, palette[i % 2], .94, false, .16, R.in(-.6, .6));
-  }
-}
-
 // All trees in the two closer forms go through city.guest.fill. That keeps
 // the same leaf material, shade, wind, mirrors and tree detail as in Saddar.
 export function woodland(F, r, k, lod, height, shared) {
   const [x, y, z] = F.o, R = dice(x + '/' + z);
   const kind = k === 2 && SPECIES.includes('pine') ? 'pine' : k ? 'eucalyptus' :
     R.of(['shisham', 'mulberry', 'neem']);
-  const species = SPECIES.indexOf(kind), [, radius, bottom, top] = TREE[species];
+  const species = SPECIES.indexOf(kind), radius = TREE[species][1];
   const size = r / radius * R.in(.91, .995), angle = R() * 6.283, tone = R.in(.77, 1);
   if (shared) shared.push(species, x, y, z, size, angle, tone);
-  if (lod === 2) {
-    distant(F, size * radius, k, top * size, bottom * size, R);
-    return;
-  }
+  if (lod === 2) return;
   // On the ramp the plan has separate measured roots for the undergrowth.
   if (!height) return;
   const point = a => {
