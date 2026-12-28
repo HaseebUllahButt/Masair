@@ -19,6 +19,7 @@ process.exit(failed ? 1 : 0);
 }
 
 export async function checkCity(city, arg, log, shared = false) {
+(await import('../isb.js')).outline.on = true; // small plants have no corner points of their own
 const { w } = city, { landmarkChecks } = await import('./placetest.mjs'), testPlace = landmarkChecks(city), { cables } = await import('../roadside.js'), { claims, net, route, signs, env, drawItem, drawPlot, drawSides, Mesh, FOOT } = w, { TREE } = await import('../layout.js'), { treeGeometry, forms } = await import('../tree-shapes.js'), { KINDS } = await import('../foliage.js'), { PLACES } = await import('../places.js'), { Net } = await import('../../core/ground/net.js');
 // the people of the lake stops: seated ones belong on their bench, one behind the stall, two in the pavilion. Only at their own places.
 const { placeStops, FOLK } = await import('../../look/lake/plan.js'), folk = placeStops(JSON.parse(readFileSync(new URL('map/stops.json', root)))).flatMap(s => FOLK[s.id].map(f => ({ at: s.at(f[1], f[2]), ok: f[6] ? /^lake bench/ : /^lake (stall|pavilion)$/ }))), meant = (x, z, tag) => folk.some(f => f.ok.test(tag) && Math.hypot(f.at[0] - x, f.at[1] - z) < .02);

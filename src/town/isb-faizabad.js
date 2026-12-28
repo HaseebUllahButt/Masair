@@ -105,18 +105,10 @@ function scrub(M, x, y, z, sx, sz, R, lod) {
     [[-.31,.47,.93],[.07,.5,1.59],[.5,.39,.85]],
     [[-.39,.54,1.18],[.42,.49,.82]],
   ]);
-  const height = R.in(.76,1.09), first = M.n;
+  const height = R.in(.76,1.09);
   for (const [d,r,h] of shape) {
     const u = d*c, v = d*s;
     shrub(M, { x:x+u, y:y+.018+sx*u+sz*v, z:z+v, r, h:h*height }, lod);
-  }
-  // The lake shrubs start with fresh yellow-green leaves. Reduce the green
-  // and bring the blue closer to it on the dusty side of the interchange.
-  const tint = R.in(.65,.79);
-  for (let i = first*4; i < M.n*4; i += 4) {
-    M.col[i] = M.col[i]*tint + 9;
-    M.col[i+1] *= tint;
-    M.col[i+2] = M.col[i+2]*tint + 12;
   }
 }
 

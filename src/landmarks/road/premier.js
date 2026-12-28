@@ -1,5 +1,6 @@
 // The hotel that is being dressed before Rawal Chowk, north 12100, left: long white grid front, the left part under a tall net on poles, flags, a hedge at the road.
 // Shape from street pictures of April 2026. Place along the road is read from two pictures and the mapped paths, good to about 10 m. The front line of this place is the hedge.
+import { clip } from '../../city/isb.js';
 import { L, mat, night, lit } from './parts.js';
 const PALE = mat(L.PLASTER, 0xe9dfbf), WHITE_ = mat(L.PLASTER, 0xf0ede2), NET = mat(L.CLOTH, 0xb9b4a2), POLE = mat(L.METAL, 0xc7a468), GLASS = 0x7f9296, HEDGE = mat(L.LEAF, 0x4f7a35), IRON = mat(L.METAL, 0x9a9c98), B = -34;
 function build(F, lod) {
@@ -14,7 +15,7 @@ function build(F, lod) {
   F.box(-9.8, -7.2, 3, 8.2, B + .92, B + 1, mat(L.CLOTH, 0x33262f), ''); F.box(-3.6, -1, 3, 8.2, B + .92, B + 1, mat(L.CLOTH, 0x8f9cc4), ''); F.box(-1.4, 4.6, 3.1, 3.6, B - .2, B + 4, WHITE_, ''); for (const u of [-1.1, 4.3]) F.box(u - .2, u + .2, 0, 3.1, B + 3.5, B + 3.9, WHITE_, 'tu');
   // flags before the front drive, hedge in soft blocks
   for (const [i, c] of [0x7a2338, 0x2f5a35, 0xc9a13a, 0xa8385a].entries()) { const u = -1 + i * 6.2; F.tube(u, B + 7, 0, 7.4, .06, .04, 5, IRON); F.face([[u + .05, 4.4, B + 7], [u + .8, 4.7, B + 7.1], [u + .75, 6.9, B + 7.1], [u + .05, 7.2, B + 7]], mat(L.CLOTH, c)); F.face([[u + .8, 4.7, B + 7.08], [u + .05, 4.4, B + 6.98], [u + .05, 7.2, B + 6.98], [u + .75, 6.9, B + 7.08]], mat(L.CLOTH, c)); }
-  const h = lod ? 4 : 12; for (let i = 0; i < h; i++) { const a = -23.5 + i * 46 / h, t = 1.95 + (i * 7 % 5) * .06; F.box(a, a + 46 / h, 0, t, -1.7, -.3 - (i * 3 % 4) * .04, HEDGE, 'u', 1, .7); }
+  const h = 23; for (let i = 0; i < h; i++) { const a = -23.5 + i * 46 / h, t = 1.95 + (i * 7 % 5) * .06; clip(F, a, a + 46 / h, 0, t, .7, 'premier', -1); }
 }
 export default {
   id: 'premierHotel', at: { x: 3944.2, z: -9569.6, heading: 124.6 }, size: [49.8, 50.4, 18.4],

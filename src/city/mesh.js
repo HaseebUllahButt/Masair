@@ -15,10 +15,12 @@ export const chance = (x, y, z) => { const s = Math.sin(Math.round(x * 2) * 12.9
 
 const WHITE = { 16: 1, 8: .86, 0: .7 };
 export class Mesh {
-  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; this.off = 0; this.ids = new Set(); } // ids: the written signs on it
+  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; this.off = 0; this.ids = new Set(); this.plants = []; } // ids: the written signs on it
   /** a soft pool of light on the ground: colour as 0xrrggbb, power about 0.5 for a shop, radius in metres */
   /** dim: a street of the town, where the lamps of many shops fall on the same narrow ground. How much of the light stays there, and it is nearer to white, or the road looks like sand and white clothes have no folds */
   light(x, y, z, c, power, radius) { if (this.off) return; if (this.dim) power *= this.dim; const f = i => { const v = ((c >> i & 255) / 255) ** 2.2; return (this.dim ? v + (WHITE[i] - v) * .45 : v) * power; }; this.lights.push(x, y, z, f(16), f(8), f(0), radius); }
+  /** a small plant that the page draws with the trees (trees.js): number in PLANTS (foliage.js), foot, half widths and height, turn, tone 0 to 1 */
+  plant(kind, x, y, z, w, h, d, turn, tone) { if (!this.off) this.plants.push(kind, x, y, z, w, h, d, turn, tone); }
   /** what fn draws throws no shadow: flat pictures, room insides, thin rails */
   hush(fn) { this.quiet++; fn(); this.quiet--; }
   /** small parts that only matter within some 35 m: they are left out of the draw further away */
@@ -46,9 +48,9 @@ export class Mesh {
     for (let k = 1; k + 1 < P.length; k++) this.tri(i, i + k, i + k + 1);
   }
   done(ox, oy, oz) {
-    const n = this.n, big = n > 65535, hard = this.t, all = new (big ? Uint32Array : Uint16Array)(hard + this.soft.length + this.tiny.length); all.set(this.idx.subarray(0, hard)); all.set(this.soft, hard); all.set(this.tiny, hard + this.soft.length); const pos = this.pos.slice(0, n * 3); let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    if (!this.t && this.plants.length) { const i = this.v(ox, oy, oz, 0, 1, 0, 0, 0, 0, 0, 0); this.tri(i, i, i); } /* a piece of nothing but plants still needs a shape */ const n = this.n, big = n > 65535, hard = this.t, all = new (big ? Uint32Array : Uint16Array)(hard + this.soft.length + this.tiny.length); all.set(this.idx.subarray(0, hard)); all.set(this.soft, hard); all.set(this.tiny, hard + this.soft.length); const pos = this.pos.slice(0, n * 3); let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < n * 3; i += 3) { const x = pos[i] -= ox, y = pos[i + 1] -= oy, z = pos[i + 2] -= oz; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    return n ? { pos, nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), aux: this.aux.slice(0, n * 4), idx: all, cast: hard, mid: hard + this.soft.length, box: [x0, y0, z0, x1, y1, z1] } : null;
+    return n ? { pos, nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), aux: this.aux.slice(0, n * 4), idx: all, cast: hard, mid: hard + this.soft.length, plants: this.plants.length ? new Float32Array(this.plants) : null, box: [x0, y0, z0, x1, y1, z1] } : null;
   }
 }
 

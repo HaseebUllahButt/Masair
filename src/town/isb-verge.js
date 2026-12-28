@@ -58,29 +58,11 @@ function path(F, points, height, lod) {
 }
 
 // Low clipped planting. The tallest part stays below a rider's eyes.
-// The city shrub can reach 1.15 times its radius. Use the same cluster
-// and colour in both forms so that flowers do not change on approach.
+// The city shrub can reach 1.15 times its radius. The page draws it with the trees at every distance.
 export function bed(mesh, [u,v,r], height, lod) {
   const x = u/100, z = v/100, y = height(x,z), R = dice(u + ':' + v);
   const h = r/100 * R.in(.61,1.04), bloom = R.is(.08);
-  const first = mesh.n;
-  if (lod === 2) {
-    const tip = mesh.v(x,y+h,z,0,1,0,0,1,bloom ? 0xb08438 : 0x6c843e,.95,L.LEAF);
-    let prev;
-    for (let i=0; i<=6; i++) {
-      const a = i*Math.PI/3, c = Math.cos(a), s = Math.sin(a);
-      const base = mesh.v(x+r*.009*c,y-.09,z+r*.009*s,.8*c,.6,.8*s,c,s,0x455029,.74,L.LEAF);
-      if (i) mesh.tri(prev,tip,base);
-      prev = base;
-    }
-    return;
-  }
   shrub(mesh,{x,y,z,r:r*.0084,h,bloom},lod || handheld.on);
-  for (let i=first*4; i<mesh.n*4; i+=4) {
-    mesh.col[i] = mesh.col[i]*.76 + 9;
-    mesh.col[i+1] *= .78;
-    mesh.col[i+2] = mesh.col[i+2]*.82 + 8;
-  }
 }
 
 export function verge(mesh, b, lod, height, fill, boards) {
