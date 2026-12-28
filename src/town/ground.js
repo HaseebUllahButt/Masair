@@ -182,7 +182,7 @@ function squares(index) {
 }
 
 /** town: Town with every street of this cell and its neighbours. cell: the data. near: all cells round it with this one first. sky(x, y, z): 0..1 */
-export function buildCell(town, near, sky) {
+export function buildCell(town, near, sky, withBlocks = true) {
   const { S, lists } = shapesOf(near), road = new Mesh(true), hard = new Mesh(false);
   const isb = near[0].pack === 'isb' || !!town.index.structures;
   const levels = isb ? new Set([0,...(near[0].levels ?? []).map(r => r[3])]) : [undefined];
@@ -192,7 +192,7 @@ export function buildCell(town, near, sky) {
       [kind,shapes.filter(o => (o.level ?? 0) === level)])) : lists[0];
     walls = draw({ town, cell: near[0], sky, S, road, hard, isb, level, own });
   }
-  if (isb) { columns(hard,town,near[0]); barriers(hard,town,near[0]); }
+  if (isb) { columns(hard,town,near[0]); if (withBlocks) barriers(hard,town,near[0]); }
   return { road: road.out(), hard: hard.out(isb ? hard.i.length : walls) };
 }
 
