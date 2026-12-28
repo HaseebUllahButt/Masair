@@ -112,8 +112,8 @@ const radius = (pos,x,z) => {
   return r;
 };
 const shapes = allTrees();
-const crowns = shapes.map(pair => Math.max(...pair.map(g => radius(g.pos,0,0))));
-for (const g of shapes[SPECIES.indexOf('pine')]) {
+const crowns = shapes.map(forms => Math.max(...forms.flat().map(g => radius(g.pos,0,0))));
+for (const g of shapes[SPECIES.indexOf("pine")].flat()) {
   let top = 0, trunk = 0;
   for (let i = 0; i < g.pos.length; i += 3) {
     top = Math.max(top,g.pos[i+1]);
