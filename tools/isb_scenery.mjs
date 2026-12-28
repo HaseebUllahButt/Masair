@@ -34,6 +34,7 @@ const list = blocks(first.concat(north, approach), json('isb/ramp'), [centaurus,
 assert.equal(list.filter(b => b.place).length, 7);
 for (const kind of ['office', 'glass', 'government']) assert(north.some(b => b[2].some(p => p[5] === kind)));
 for (const kind of ['screen','visitor','guard','kiosk','queue','bin','hedge','car','bike']) assert(north.some(b => b[7].some(p => p[0] === kind)));
+assert.equal(approach.flatMap(b=>b[7]).filter(p=>p[0]==='shade').length,1);
 let houses = 0, trees = 0, broad = 0, paths = 0, lamps = 0, signs = 0;
 for (const b of list) {
   for (const [, , , , label] of b.posts ?? []) label ? signs++ : lamps++;
@@ -157,7 +158,7 @@ console.log('Checked',bank.length,'ramp objects and both pack orders');
 const { streetLife } = await import('../src/town/isb-life.js');
 handheld.on = false;
 const space = { car:[262,114], bike:[117,57], kiosk:[216,162], guard:[164,108],
-  bin:[42,42], visitor:[47,47], queue:[247,106], hedge:[226,64], flowers:[151,76], screen:[433,172] };
+  bin:[42,42], visitor:[47,47], queue:[247,106], hedge:[226,64], flowers:[151,76], screen:[433,172], shade:[940,455] };
 for (const [kind,[w,d]] of Object.entries(space)) {
   for (const lod of [0,1,2]) for (const seed of [0,1,2,3]) {
     const m = new Mesh(), people = [];

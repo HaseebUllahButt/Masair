@@ -80,7 +80,7 @@ function gallery(F, length, lod) {
   if (!lod) for (let z = -4; z <= 4; z += 2) F.box(-a, a, 9.65, 9.78, z - .09, z + .09, ivory, 'u');
 }
 
-function court(F, lod) {
+function court(F, lod, landing) {
   F.box(-54, 54, 0, 4, -53, 51, floor, 'u');
   F.box(-67.96, 67.96, 0, 4, 51, 193, floor, 'u');
   for (const s of [-1, 1]) {
@@ -94,7 +94,10 @@ function court(F, lod) {
   gallery(F.sub(0, 0, 192), 135.3, lod);
   if (lod === 2) return;
   // Steps reach the open central court. Pale marble bands run to the fountain.
-  for (let i = 0; i < 20; i++) F.box(-22, 22, 0, 4 - i * .2, 193 + .35 * i, 193.35 + .35 * i, marble, 'ub');
+  for (let i = 0; i < 20; i++) {
+    const y = 4 + (landing-4)*i/20;
+    F.box(-22,22,landing-.25,y,193+.35*i,193.35+.35*i,marble,'ub');
+  }
   for (const s of [-1, 1]) {
     F.box(s * 19 - 1, s * 19 + 1, 4, 4.03, 51, 193, ivory, 'fblru');
     F.box(-58, 58, 4, 4.035, 126 + s * 19 - 1, 126 + s * 19 + 1, ivory, 'fblru');
@@ -120,7 +123,7 @@ function court(F, lod) {
 
 function draw(frame, lod) {
   const F = frame.sub(0, 0, -200);
-  court(F, lod);
+  court(F, lod, Math.min(0,frame.ground(0,0)));
   tent(F, lod);
   for (const x of [-46.5, 46.5]) for (const z of [-46.5, 46.5]) needle(F.sub(x, 0, z), lod);
 }

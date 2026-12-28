@@ -11,7 +11,7 @@ from fill import town
 # Half widths and half depths. Include the customer, guard and shade, where present.
 SPACE = {'car':(262,114), 'bike':(117,57), 'kiosk':(216,162), 'guard':(164,108),
          'bin':(42,42), 'visitor':(47,47), 'queue':(247,106), 'hedge':(226,64),
-         'flowers':(151,76), 'screen':(433,172)}
+         'flowers':(151,76), 'screen':(433,172), 'shade':(940,455)}
 D = Point(262200,-1431000)
 NORTH = LineString([(-103200,-1200400),(-234800,-1412100),(-221400,-1415700),(-227700,-1440400)])
 

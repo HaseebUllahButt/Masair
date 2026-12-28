@@ -110,6 +110,12 @@ def main():
             if hits(keep,shape) or hits(road,shape,102) or hits(gates,shape,1250) or hits(pavement,shape):
                 counts['reserved']+=1
                 continue
+            # The estimated house in the east car park is a low covered entrance.
+            if p[7]=='ms' and shape.contains(Point(-234800,-1440000)):
+                assert w>=1900 and d>=930
+                blocks[int(u//6400),int(v//6400)][5].append(['shade',round(u),round(v),a])
+                counts['shade']+=1
+                continue
             blocks[int(u//6400),int(v//6400)][0].append(h+[4])
             counts[kind]+=1
         for area in cell['areas']:

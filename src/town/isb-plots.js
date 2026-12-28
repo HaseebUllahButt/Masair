@@ -65,6 +65,20 @@ export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
         height(x + Math.sin(i * Math.PI / 8) * 28, z + Math.cos(i * Math.PI / 8) * 28));
       F.o[1] = Math.max(height(x, z), ...h);
       F.tube(0, -29, Math.min(...h) - F.o[1] - 1, 0, 28, 28, lod === 2 ? 12 : 24, concrete, false);
+    } else if (place.id === 'faisalMosque') {
+      // The model already has a four metre foundation. Sink it into the bank.
+      F.land = height;
+      const corners = [];
+      for (const u of [-68,0,68]) for (const d of [-7,-130,-253]) {
+        const [x,,z] = F.at(u,0,d);
+        corners.push(height(x,z));
+      }
+      F.o[1] = Math.max(...corners)-3.55;
+      const foot = Math.min(...corners)-F.o[1]-.4;
+      if (foot<0) {
+        F.box(-68,68,foot,0,-149,-7,concrete,'ut');
+        F.box(-54,54,foot,0,-253,-149,concrete,'ut');
+      }
     } else if (place !== bridge) {
       pad(F, place.size[0], place.size[1], height);
     }
