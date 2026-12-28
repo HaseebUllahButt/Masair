@@ -526,8 +526,13 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           // Where a short bank meets the neighbouring pavement, keep
           // the toe clear of the paving without folding a steep triangle
           // into the gap at a corner of the kerb.
-          if (walk && !level && isb && (grit(...p) || p[1] < -11700) && cut === Infinity && !seat)
-            depth = Math.min(depth,Math.max(.03,d*(grit(...p) ? .22 : .30)-KERB));
+          if (walk && !level && isb && cut === Infinity && !seat) {
+            // A broad strip between nearly level roads needs less
+            // slope than a narrow corner on the outside of the ring.
+            const gentle = grit(...p) || (p[1] < -11700 && d > 2 && drop === 1.36);
+            if (gentle || p[1] < -11700)
+              depth = Math.min(depth,Math.max(.03,d*(gentle ? .22 : .30)-KERB));
+          }
           if (drop && !walk && town.near(...p).some(o => o.S.edges[0][15] === 693578258))
             depth = Math.min(depth,.42*d);
           return [p[0]+x*d,p[1]+z*d,depth];

@@ -205,6 +205,23 @@ function shoulder(x,y,z) {
   }
   return t>=1 ? null : y+1.2-2.7*t;
 }
+// A bank can rise above the 1.2 m ray origin at the last sample.
+// Accept only a continuous triangle under both points, with the same
+// 34 cm limit. A gap between two triangles still fails.
+function sameBank(p,x,z,y,last) {
+  const top = Math.max(y,last);
+  if (top <= p.y+1.2-.34) return false;
+  const u=x-.5*p.rx, v=z-.5*p.rz, start=top+.34;
+  world.find(Math.min(x,u),top,Math.min(z,v),Math.max(x,u),start,Math.max(z,v),faces);
+  for (let k=0; k<faces.n; k++) {
+    const t=faces.t[k], i=faces.i[k];
+    const h = (a,b) => start-crosses(t,i,a,start,b,0,-1,0);
+    const a=h(x,z), b=h(u,v);
+    if (Math.abs(a-b)<=.34 && (Math.abs(a-top)<1e-5 && b>p.y+1.2 ||
+                              Math.abs(b-top)<1e-5 && a>p.y+1.2)) return true;
+  }
+  return false;
+}
 if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = []; const list = arg.all ? mine(town.streets, S => S.a) : town.streets.filter(S => S === C || S.edges.some(e => C.edges.some(c => [c[1], c[2]].some(k => k === e[1] || k === e[2]))));
   const rows = await split(import.meta.url, 'ground', list, S => measure('ground-' + S.id, null, () => {
     let n = 0; const hole = [], step_ = [], over = [];
@@ -230,7 +247,7 @@ if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = [
         } else if (last !== null && Math.abs(y-last) > .34 &&
                    !wall(x-p.rx*.5,z-p.rz*.5,x,z,Math.max(y,last)+.5) &&
                    !(arg.isb && (behindWall(p,l < 0 ? l-.5 : l) ||
-                     wallTop(p,l,y) || wallTop(p,l-.5,last)))) {
+                     wallTop(p,l,y) || wallTop(p,l-.5,last) || sameBank(p,x,z,y,last)))) {
           step_.push(`${((y-last)*100).toFixed(0)} cm ${at()}`);
         }
         last = y;
