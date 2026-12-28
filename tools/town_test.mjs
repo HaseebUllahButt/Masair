@@ -7,7 +7,7 @@
 import { check, inputKey, readInput } from './checks/finished.mjs';
 import { blocks } from './checks/blocks.mjs';
 import { group, split } from './checks/split.mjs';
-const { log, finish } = check(import.meta.url, ['tools/checks/blocks.mjs', 'tools/checks/split.mjs',
+const { log, finish, part } = check(import.meta.url, ['tools/checks/blocks.mjs', 'tools/checks/split.mjs',
   ...['terrain.json', 'terrain.bin', 'terrain_fine.bin'].map(n => 'public/map/' + n)], !!group);
 const THREE = await import('three');
 const { route, town, world, around, rider } = await import('./drawn.mjs');
@@ -36,6 +36,17 @@ function drive(r, v, line = null) { const w = r.road?.w ?? 6, L = line ?? -w / 4
 /** rides along until the mouth is near, holds the key to that side until the bike is on the other road. Gives seconds, or null */
 function turnInto(r, sd, v, ok, fa, late = 0) { const x0 = r.pos.x, z0 = r.pos.z; let t = 0, held = 0; while (t < 9) { step(r, { steer: sd, throttle: r.v < v ? 0.6 : 0.2, brake: 0 }, x => fa.push(x + ' at ' + where(r))); t += TICK; if (ok(r) && ++held > late * 120) return { t, d: Math.hypot(r.pos.x - x0, r.pos.z - z0) }; } return null; }
 
+// Preserve the original order even for --part=... in a different order.
+let faults = 0;
+for (const name of ['there','mouths','edges','closed','joins','island','round','wild','ground','cells','same','sameline']) {
+  if (parts.includes(name)) faults += await part(name, () => run([name]));
+}
+log(faults ? `FAULTS ${faults}` : 'no faults', ((performance.now() - t0) / 1000).toFixed(0) + ' s');
+process.exitCode = faults ? 1 : 0;
+finish(!faults, true);
+
+async function run(parts) {
+const before = bad.length;
 if (parts.includes('there')) for (const v of [5, 8, 11]) for (const early of [5, 9]) {
   const n = C.a.join, fa = [], r = rider(route.toLoop('north', n.s - 60), -1.8); r.v = v; let t = 0; while (r.at < route.toLoop('north', n.s - early) && t < 30) { step(r, drive(r, v, -1.8), x => fa.push(x)); t += TICK; }
   const into = turnInto(r, -1, v, q => q.frame.street === C && !q.loose, fa), at = r.at; let top = 0, off = 0; for (t = 0; t < 200 && r.frame.street === C && r.at < C.path.length - 14; t += TICK) { step(r, drive(r, v), x => fa.push(x + ' at ' + where(r))); if (r.at > 40) { top = Math.max(top, Math.abs(r.st.heading)); off = Math.max(off, Math.abs(r.lat) - r.road.w / 2); } }
@@ -143,5 +154,5 @@ if (parts.includes('same') || parts.includes('sameline')) {
   if (parts.includes('sameline')) { log('LINE' + JSON.stringify(line)); process.exit(0); }
   const { execFileSync } = await import('child_process'), o = execFileSync(process.execPath, [new URL(import.meta.url).pathname, '--part=sameline', '--notown', '--full'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString(), was = JSON.parse(o.slice(o.indexOf('LINE') + 4)), off = line.filter((l, i) => l !== was[i]); say(!off.length, `Murree Road with and without the streets: ${line.length} places on 24 rides, ${off.length} differ ${off.slice(0, 4).join(' | ')}`);
 }
-log(bad.length ? `FAULTS ${bad.length}` : 'no faults', ((performance.now() - t0) / 1000).toFixed(0) + ' s'); process.exitCode = bad.length ? 1 : 0;
-finish(!bad.length, true);
+return bad.length - before;
+}
