@@ -3,7 +3,7 @@
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, tightLane } from './net.js';
-import { structure, wall, columns } from './islamabad.js';
+import { structure, wall, columns, cutFace } from './islamabad.js';
 import { barriers } from './isb-part.js';
 import { approach } from './surfaces.js';
 export const KERB = .15; // height of the pavement
@@ -354,7 +354,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   // ---- pavements ----
   for (const shape of own.walks) {
     const pts = new Map();
-    for (const poly of pieces(shape)) fan(hard, poly.map(([x,z]) => {
+    const point = ([x,z]) => {
       const k = key(x,z);
       if (!pts.has(k)) {
         const y = walkGrade(x,z), dust = grit(x,z);
@@ -363,7 +363,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           LAY.paver,isb ? LAY.dirt : LAY.paver,sand,lip(x,z)));
       }
       return pts.get(k);
-    }));
+    };
+    for (const poly of pieces(shape)) {
+      const start = hard.i.length;
+      fan(hard,poly.map(point));
+      if (isb && !level && hard.i.length > start) cutFace(hard,town,start);
+    }
   }
   // ---- a round island in a crossing: a kerb and a paved top ----
   for (const { node } of own.junctions) { const o = !isb && town.islands.find(o => o.N.id === node); if (!o) continue; const n = 32, at = i => { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), x = o.x + c * o.r, z = o.z + s * o.r; return { c, s, x, z, y: h(x, z), l: i / n * 2 * Math.PI * o.r }; }, y0 = h(o.x, o.z), mid = hard.v(o.x, y0 + KERB + .02, o.z, [0, 1, 0], o.x, o.z, PAVER, .8, LAY.paver);
