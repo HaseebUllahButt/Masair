@@ -10,6 +10,7 @@ import { group, split } from './checks/split.mjs';
 const { log, finish, part } = check(import.meta.url, ['tools/checks/blocks.mjs', 'tools/checks/split.mjs',
   ...['terrain.json', 'terrain.bin', 'terrain_fine.bin'].map(n => 'public/map/' + n)], !!group);
 const THREE = await import('three');
+const { crosses } = await import('../src/ride/solids.js');
 const drawn = await import('./drawn.mjs');
 const { route, town, around, rider } = drawn;
 let { world } = drawn;
@@ -164,19 +165,34 @@ if (parts.includes('ground') && town.part) {
   drawn.resetGround(true);
   world = drawn.world;
 }
-// A ray straight down can land on the road below a bridge or in
-// the bus trench. Count the drop unless a solid upright face separates
-// the sample from the lane. Two heights distinguish a wall from a bank.
+// The rider can reach the drops beside the lane up to the first
+// vertical face. Check the face itself, including thin wall tops.
+// A rising bank that crosses the same ray must not hide a drop.
+const faces = {t:[], i:[]};
 function behindWall(p, lateral) {
   const edge = Math.sign(lateral)*(p.w/2-.3);
   if (Math.abs(lateral) <= Math.abs(edge)) return false;
-  const hit = h => {
-    a.set(p.x+p.rx*edge, p.y+h, p.z+p.rz*edge);
-    b.set(p.x+p.rx*lateral, p.y+h, p.z+p.rz*lateral);
-    return world.cast(a,b,false);
-  };
-  const low = hit(.38), high = hit(.58);
-  return low < 1 && high < 1 && Math.abs((low-high)*(lateral-edge)) < .05;
+  const x = p.x+p.rx*edge, z = p.z+p.rz*edge, y = p.y+.5;
+  const dx = p.rx*(lateral-edge), dz = p.rz*(lateral-edge);
+  world.find(Math.min(x,x+dx),y,Math.min(z,z+dz),Math.max(x,x+dx),y,Math.max(z,z+dz),faces);
+  for (let k=0; k<faces.n; k++) {
+    const v=faces.t[k], i=faces.i[k];
+    const ny=(v[i+5]-v[i+2])*(v[i+6]-v[i])-(v[i+3]-v[i])*(v[i+8]-v[i+2]);
+    if (Math.abs(ny)<1e-6 && crosses(v,i,x,y,z,dx,0,dz)<=1) return true;
+  }
+  return false;
+}
+// A ground ray from saddle height also hits the underside of a deck.
+// Only an upward face supports a wheel on the shoulder below it.
+function shoulder(x,y,z) {
+  world.find(x,y-1.5,z,x,y+1.2,z,faces);
+  let t=1;
+  for (let k=0; k<faces.n; k++) {
+    const v=faces.t[k], i=faces.i[k];
+    const ny=(v[i+5]-v[i+2])*(v[i+6]-v[i])-(v[i+3]-v[i])*(v[i+8]-v[i+2]);
+    if (ny>0) t=Math.min(t,crosses(v,i,x,y+1.2,z,0,-2.7,0));
+  }
+  return t>=1 ? null : y+1.2-2.7*t;
 }
 if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = []; const list = arg.all ? mine(town.streets, S => S.a) : town.streets.filter(S => S === C || S.edges.some(e => C.edges.some(c => [c[1], c[2]].some(k => k === e[1] || k === e[2]))));
   const rows = await split(import.meta.url, 'ground', list, S => measure('ground-' + S.id, null, () => {
@@ -192,14 +208,7 @@ if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = [
         b.set(x, p.y-1.5, z);
         const t = world.cast(a,b,false);
         let y = t >= 1 ? null : 1.2-2.7*t+p.y;
-        // A downwards ray can also hit the underside of a rising deck.
-        // Find the surface below it, but only outside the asphalt.
-        if (arg.isb && y > p.y+.7 && Math.abs(l) >= p.w/2 &&
-            town.near(x,z).some(q => q.S.level > 0 && q.e < 0 && q.y > p.y+1.9)) {
-          a.y = p.y+.7;
-          const floor = world.cast(a,b,false);
-          y = floor >= 1 ? null : p.y+.7-2.2*floor;
-        }
+        if (arg.isb && Math.abs(l) >= p.w/2 && y > p.y+.7) y = shoulder(x,p.y,z);
         const at = () => `${S.name || 'lane '+S.id} ${s.toFixed(0)} side ${l.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})`;
         n++;
         if (y === null) {

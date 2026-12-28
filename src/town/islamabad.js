@@ -153,27 +153,27 @@ function ring(hard,town,cell) {
   const dx=48.89, dz=77.61, len=Math.hypot(dx,dz);
   const point = (s,l) => [-1059.62+(dx*s+dz*l)/len,-12071.86+(dz*s-dx*l)/len];
   const here = (s,l) => town.cells.get(prefix+cellOf(...point(s,l))) === cell;
-  if (!here(0,0) && !here(len,0) && !here(len,24)) return;
+  if (!here(0,0) && !here(len,0) && !here(len,24) && !here(98,16)) return;
   const grade = (s,l) => town.height(...point(s,l),0);
-  const slab = (s,t,l,r) => {
+  const slab = (s,t,l,r,bank) => {
     if (!here((s+t)/2,(l+r)/2)) return;
     const v = (u,w) => {
       const [x,z]=point(u,w);
-      return hard.v(x,grade(u,w)-.12,z,[0,1,0],x,z,[.69,.77,.5],.85,2,3,.78);
+      return hard.v(x,grade(u,bank ?? w)-.12,z,[0,1,0],x,z,[.69,.77,.5],.85,2,3,.78);
     };
     hard.q(v(s,l),v(s,r),v(t,r),v(t,l));
   };
   for (let s=-2;s<98;s+=4) for (let l=-9;l<23;l+=4) slab(s,s+4,l,l+4);
   // The east service street continues down the outside of the cut.
-  for (let s=-42;s< -2;s+=4) slab(s,s+4,21.6,26);
+  for (let s=-42;s< -2;s+=4) slab(s,s+4,21.25,26,25);
 
   // On the west side the strip between the two lanes narrows to
   // 40 cm. Keep the inside face outside the 4.875 m half carriageway.
   for (let t=0;t> -84;t-=2) {
     const s=t-2, l=-5.03, r=-5.25;
-    slab(s,t,-9,r);
+    slab(s,t,-9,r,-9);
     if (!here(s+1,r)) continue;
-    const h = u => grade(u,-7)+.87;
+    const h = u => grade(u,-9)+.87;
     const panel = (a,b,c,d,n,col) => {
       const v = ([u,w,y]) => {
         const [x,z]=point(u,w);

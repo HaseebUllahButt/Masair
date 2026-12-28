@@ -480,6 +480,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
               }
             }
           }
+          // On the 7th Avenue bridge the high slip starts over a
+          // lower road. Do not run a soil wedge out under the deck.
+          const landing = isb && !level && town.near(...p).some(o =>
+            o.S.edges[0][15] === 697522945 && o.s < 6 && o.e < .12);
+          if (landing && town.near(...p).some(o => o.S.edges[0][15] === 697522946 && o.e < 7))
+            return [...p,0];
           let d = drop || high || seat ? 4 : isb ? 2 : 1;
           // Carry the bank past the edge of the coarse hillside
           // where the 7th Avenue slip runs over the rising land.
@@ -515,6 +521,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           // into the gap at a corner of the kerb.
           if (walk && !level && isb && cut === Infinity && !seat)
             depth = Math.min(depth,Math.max(.03,d*(grit(...p) ? .22 : .30)-KERB));
+          if (drop && !walk && town.near(...p).some(o => o.S.edges[0][15] === 693578258))
+            depth = Math.min(depth,.42*d);
           return [p[0]+x*d,p[1]+z*d,depth];
         };
         const c = down(a,la), d = down(b,lb), top = walk ? KERB : 0;
