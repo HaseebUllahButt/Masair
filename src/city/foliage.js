@@ -10,7 +10,7 @@ const norm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }
 const mix = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * sat(t) | 0; return f(16) << 16 | f(8) << 8 | f(0); }, byte = x => Math.max(0, Math.min(255, Math.round(x * 64 + 128)));
 
 /** small plants. One unit is their half width, and their height */
-export const PLANTS = ['bush', 'bloom', 'tuft', 'thicket', 'hedge', 'posy', 'palm']; const ROOM = { palm: [0, 1.05, -.62, 1.06], posy: [0, 1.12, -.2, 1.06], thicket: [0, 1.16, -.2, 1.04], hedge: [0, 1.45, -.2, 1.06], bush: [0, 1.12, -.2, 1.06], bloom: [0, 1.12, -.2, 1.06], tuft: [0, .75, -.1, 1.02] };
+export const PLANTS = ['bush', 'bloom', 'tuft', 'thicket', 'hedge', 'posy', 'palm', 'bough']; const ROOM = { bough: [0, 1.2, -1.15, 1.06], palm: [0, 1.05, -.62, 1.06], posy: [0, 1.12, -.2, 1.06], thicket: [0, 1.16, -.2, 1.04], hedge: [0, 1.45, -.2, 1.06], bush: [0, 1.12, -.2, 1.06], bloom: [0, 1.12, -.2, 1.06], tuft: [0, .75, -.1, 1.02] };
 export class Foliage {
   /** k: number of the species in sizes.js. Nothing leaves its room there */
   constructor(M, R, k, level) { this.M = M; this.R = R; this.level = level; this.near = !level; /* 0 near, 1 far, 2 flat */ this.n = 0; [this.foot, this.wide, this.low, this.high] = TREE[k] ?? ROOM[k]; this.low /= .92; this.shades = []; this.tree = !!TREE[k]; }
@@ -141,6 +141,11 @@ const SMALL = {
   posy(f, v) {
     const { R } = f, M = [[0, .42, 0, .72, .46, .72], [.38, .5, .2, .45, .36, .45], [-.34, .52, -.24, .45, .36, .45]]; f.crown(M, { tiles: TILE.round, count: 26, size: .6, hang: 0, sway: 12, col: [0x34502a, 0x86a04c] });
     f.crown(M.map(m => [m[0], m[1] + .1, m[2], m[3] * 1.1, m[4] * 1.1, m[5] * 1.1]), { tiles: TILE.flowers, count: 52, size: .62, hang: -.2, sway: 12, col: [[0xc02a72, 0xff86c0], [0x7a2cb0, 0xc98cf4], [0xd86a08, 0xffb832]][v] }); return f.M.t;
+  },
+  /** a mass of a willow: thin leaves over it, long twigs that hang far down from it */
+  bough(f, v) {
+    const { R } = f, col = [[0x34502a, 0x94ac50], [0x304c2c, 0x86a04c]][v]; f.crown([[0, .5, 0, .74, .46, .74], [.45, .4, .2, .5, .36, .5], [-.4, .45, -.3, .5, .36, .5]], { tiles: TILE.euca, count: 84, size: .58, hang: .75, sway: 60, col });
+    for (let i = 0; i < 30; i++) { const a = i * 2.39996 + R(), r = Math.sqrt((i + .5) / 30) * .95, x = Math.cos(a) * r, z = Math.sin(a) * r, l = R.in(.45, .62), y = R.in(-.55, .25), b = R() * 6.28, tone = R.in(-.2, .2); f.card([x, y, z], norm([x * .15, -1, z * .15]), [Math.cos(b), 0, Math.sin(b)], l, TILE.euca[i & 1], p => ({ n: norm([p[0], .5, p[2]]), ao: .55 + .45 * sat(r), c: mix(col[0], col[1], .5 + r * .35 + tone) }), 110); } return f.M.t;
   },
   /** the head of a palm, its foot is where the leaves begin: long feathers, or fans on stalks */
   palm(f, v) {

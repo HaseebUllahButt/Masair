@@ -63,16 +63,19 @@ export function material(ctx) {
 /** sets of plants by name: Float32Array [kind, x, y, z, size, turn, tone, ...]. Only what is near is drawn. */
 export class Plants {
   constructor(ctx, group, shapes, caps = [520, 620, 5200, 1500, 900, 60]) {
-    this.sets = new Map(); this.at = new THREE.Vector3(1e9, 0, 0); this.look = new THREE.Vector3(); this.dirty = true; const mat = material(ctx), k = [.45, .7, 1, 1][ctx.quality.level]; this.far = [150, 125, 38 + 14 * k, 42 + 14 * k, 30, 60];
+    this.sets = new Map(); this.green = { visible: false, userData: { plants: [] } }; /* reeds and tufts: city/trees.js draws them */ this.at = new THREE.Vector3(1e9, 0, 0); this.look = new THREE.Vector3(); this.dirty = true; const mat = material(ctx), k = [.45, .7, 1, 1][ctx.quality.level]; this.far = [150, 125, 38 + 14 * k, 42 + 14 * k, 30, 60];
     this.mesh = shapes.map((g, i) => { const m = new THREE.InstancedMesh(g, mat, Math.round(caps[i] * k)); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.count * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = i < 2; m.name = 'plants ' + Object.keys(KIND)[i]; m.userData.background = true; if (i < 2) m.layers.enable(MIRROR); group.add(m); return m; });
   }
+  /** trees: the list of the city that draws reeds and tufts from leaf cards */
+  lend(trees) { this.trees = trees; trees.beds.add(this.green); this.dirty = true; }
   set(name, a) { if (a?.length) this.sets.set(name, a); else if (!this.sets.delete(name)) return; this.dirty = true; }
   update(p, dir) {
-    if (!this.dirty && this.at.distanceToSquared(p) < 25 && this.look.dot(dir) > .93) return; this.dirty = false; this.at.copy(p); this.look.copy(dir); const n = this.mesh.map(() => 0), F = this.far;
+    if (!this.dirty && this.at.distanceToSquared(p) < 25 && this.look.dot(dir) > .93) return; this.dirty = false; this.at.copy(p); this.look.copy(dir); const n = this.mesh.map(() => 0), F = this.far, green = [], leafy = this.trees;
     for (const a of this.sets.values()) { if (Math.hypot(a[1] - p.x, a[3] - p.z) > 260) continue;
-      for (let i = 0; i < a.length; i += 7) { const k = a[i], m = this.mesh[k], dx = a[i + 1] - p.x, dz = a[i + 3] - p.z, d = dx * dx + dz * dz; if (d > F[k] * F[k] || n[k] >= m.instanceMatrix.count || d > 100 && dx * dir.x + dz * dir.z < -.15 * Math.sqrt(d)) continue;
+      for (let i = 0; i < a.length; i += 7) { const k = a[i]; if (leafy && (k === KIND.reed || k === KIND.tuft)) { const reed = k === KIND.reed, s = a[i + 4], t = a[i + 6], x = a[i + 1], z = a[i + 3], e = reed ? 125 : 80; if ((x - p.x) ** 2 + (z - p.z) ** 2 < e * e) green.push(2, x, a[i + 2] - .04, z, s * (reed ? .55 : .46), s * (reed ? 1.75 + t * .5 : .42 + t * .16), s * (reed ? .55 : .46), a[i + 5], t); continue; } const m = this.mesh[k], dx = a[i + 1] - p.x, dz = a[i + 3] - p.z, d = dx * dx + dz * dz; if (d > F[k] * F[k] || n[k] >= m.instanceMatrix.count || d > 100 && dx * dir.x + dz * dir.z < -.15 * Math.sqrt(d)) continue;
         const s = a[i + 4] * Math.min(1, (F[k] - Math.sqrt(d)) / (F[k] * .22)), t = a[i + 5], c = Math.cos(t) * s, q = Math.sin(t) * s, e = m.instanceMatrix.array, o = n[k] * 16; e[o] = c; e[o + 1] = 0; e[o + 2] = -q; e[o + 3] = 0; e[o + 4] = 0; e[o + 5] = s * (.85 + a[i + 6] * .3); e[o + 6] = 0; e[o + 7] = 0; e[o + 8] = q; e[o + 9] = 0; e[o + 10] = c; e[o + 11] = 0; e[o + 12] = a[i + 1]; e[o + 13] = a[i + 2]; e[o + 14] = a[i + 3]; e[o + 15] = 1;
         const b = BLOOM[(a[i + 6] * 4.999) | 0], w = m.instanceColor.array, j = n[k]++ * 3; w[j] = b[0] + a[i + 6] * .01; w[j + 1] = b[1]; w[j + 2] = b[2] + (a[i + 6] * 37 % 1) * .05; } }
+    if (leafy) { this.green.userData.plants = green; this.green.visible = green.length > 0; leafy.dirty = true; }
     this.mesh.forEach((m, k) => { m.count = n[k]; m.visible = n[k] > 0; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n[k] * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, n[k] * 3); m.instanceColor.needsUpdate = true; });
   }
 }
