@@ -59,7 +59,9 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
 
     def put(tag, x, z, angle, half, depth, zero=False, street=None):
         key = x//6400, z//6400
-        if key not in blocks and street is None:
+        # A pedestrian uses the shared people list. A bike has no far form.
+        # Neither can supply the far scenery for a new block on its own.
+        if key not in blocks and (street is None or tag in ('bike','person')):
             return False
         mid = Point(x,z)
         if zero and mid.distance(ZERO)>60000:
