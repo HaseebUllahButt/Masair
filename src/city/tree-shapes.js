@@ -4,6 +4,7 @@
 // Plain numbers only: the city worker builds these shapes while it waits for the map (worker.js).
 import { Mesh, bar, dice, L } from './mesh.js';
 import { SPECIES } from './sizes.js';
+import { KINDS, leafyTree } from './foliage.js';
 import { pine } from '../landmarks/isb/pine.js';
 
 const mix = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * t | 0; return f(16) << 16 | f(8) << 8 | f(0); }, sat = x => Math.min(1, Math.max(0, x));
@@ -42,6 +43,8 @@ const BUILD = { pine, // every crown stays inside its box in layout.js TREE
   banyan(M, R, near) { const bark = 0x7a6855, n = near ? 9 : 5; trunk(M, [[0, 0, 0], [0, .7, 0], [.05, 2.4, 0]], [.85, .56, .5], bark, n); if (near) for (let i = 0; i < 6; i++) { const a = i * 1.05; trunk(M, [[Math.cos(a) * .85, 0, Math.sin(a) * .85], [Math.cos(a) * .42, 1.5, Math.sin(a) * .42], [Math.cos(a) * .4, 2.8, Math.sin(a) * .4]], [.16, .13, .1], bark, 4); } const T = [[-3.4, 5.2, .6], [3.3, 5.3, -.8], [.5, 5.6, 3.2], [-.6, 5.6, -3.3], [2.2, 6.6, 1.8], [-2.1, 6.8, -1.6]]; limbs(M, R, [.05, 2.4, 0], T, .3, bark, near); if (near) for (let i = 0; i < 16; i++) { const a = R() * 6.28, r = R.in(1.3, 3.2); trunk(M, [[Math.cos(a) * r, R.in(3.05, 3.5), Math.sin(a) * r], [Math.cos(a) * r * .99, 4.8, Math.sin(a) * r * .99]], [.012, .03], bark, 3); } // hanging roots
     crown(M, R, [[-3.1, 5.3, .5, 1.75, 1.35, 1.7], [3.0, 5.4, -.7, 1.75, 1.35, 1.7], [.4, 5.5, 3.0, 1.75, 1.3, 1.7], [-.5, 5.5, -3.0, 1.75, 1.3, 1.7], [2.0, 6.9, 1.6, 1.8, 1.4, 1.75], [-1.9, 7.1, -1.4, 1.9, 1.45, 1.8], [-1.5, 6.9, 1.7, 1.7, 1.35, 1.65], [1.3, 7.2, -1.6, 1.7, 1.35, 1.65], [0, 7.9, 0, 2.0, 1.4, 1.95]], { col: [0x1a3a1c, 0x7c9a3c], count: 400, size: .92, droop: .35, wide: 1.1, up: .3, core: .82, flat: .7 }, near); },
 };
-export function treeGeometry(k, near) { const M = new Mesh(4096), name = SPECIES[k]; BUILD[name](M, dice(name + 'leaf'), near); return M.done(0, 0, 0); }
-/** every species, near and far, in the order of SPECIES */
-export const allTrees = () => SPECIES.map((_, k) => [treeGeometry(k, true), treeGeometry(k, false)]);
+/** how many forms a species has: 3 for those of leaf cards (foliage.js) */
+export const forms = k => KINDS[SPECIES[k]] ? 3 : 1;
+export function treeGeometry(k, near, v = 0) { const M = new Mesh(4096), name = SPECIES[k], R = dice(name + 'leaf' + (v || '')); if (KINDS[name]) return leafyTree(M, R, k, name, near, v); BUILD[name](M, R, near); return M.done(0, 0, 0); }
+/** every form of every species, near and far, in the order of SPECIES: [species][form][near, far] */
+export const allTrees = () => SPECIES.map((_, k) => Array.from({ length: forms(k) }, (_, v) => [treeGeometry(k, true, v), treeGeometry(k, false, v)]));
