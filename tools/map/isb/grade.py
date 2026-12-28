@@ -7,10 +7,13 @@ import math
 
 from shapely import LineString, Point, STRtree
 from source import wider
+import loop
 
 # Equal-height carriageways. Keep the through road below each deck.
 # At Jinnah the north-south bore passes below the surface roundabout.
 BRIDGES = {
+    1116368167:49.5,1116368168:49.5,         # 7th over Srinagar
+    25421113:62,315298601:62,               # Khushal Khan Khattak over 7th
     432454513:30.5, 432454541:30.5,           # Garden Avenue
     25497666:46.5, 129195493:46.5,          # Srinagar
     129197828:47, 386637898:51, 386637901:51,
@@ -18,7 +21,7 @@ BRIDGES = {
     477974095:73, 477974097:73, 804323413:73, 804323416:73,
     477974100:66, 477974101:66,
 }
-BORES = {386695991:50, 386695984:50, 1536189513:59, 1536189514:59}
+BORES = {**dict.fromkeys(loop.BORES,42.5),386695991:50, 386695984:50, 1536189513:59, 1536189514:59}
 SEVENTH = {1536189511,1536189512,1536189513,1536189514,159344340,19887259}
 
 
@@ -73,6 +76,9 @@ def extend(edges,profiles):
 def layer(k,t):
     if 'extension' in t:
         return t['extension']
+    # The four short bridge approaches stop before the service roads.
+    if k in (94123829,25421112,16787419,16787533):
+        return 1
     if k in BORES:
         return -1
     return int(t.get('layer','1')) if 'bridge' in t else 0
@@ -179,7 +185,8 @@ def heights(edges,joins,ground,widths):
             upper = edges[j][0]
             if not levels[j]:
                 raise ValueError(('missing level',k,upper))
-            h = {432454513:23.5,432454541:23.5,25497666:39.5,129195493:39.5,
+            h = {1116368167:42.5,1116368168:42.5,25421113:55,315298601:55,
+                 **dict.fromkeys(loop.BORES,49.5),432454513:23.5,432454541:23.5,25497666:39.5,129195493:39.5,
                  129197828:40,386637898:44,386637901:44,386695991:57,386695984:57,
                  158493318:57,1008712784:57,477974100:59,477974101:59}.get(upper,66)
             for p in pts:
