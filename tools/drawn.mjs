@@ -6,15 +6,30 @@ const R = new URL('..', import.meta.url).pathname, J = f => JSON.parse(readFileS
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: (t, k) => t[k] ?? (() => ({ addColorStop() {} })), set: (t, k, v) => ((t[k] = v), true) }) }) };
 const [{ buildRoute }, { Net }, { buildChunk }, { World }, { Ride }, { Crash }] = await Promise.all(['src/core/route.js', 'src/core/ground/net.js', 'src/core/ground/build.js', 'src/ride/solids.js', 'src/ride/ride.js', 'src/ride/crash.js'].map(f => import(R + f)));
 export const terrain = readTerrain(R), route = buildRoute(J('route.json'));
-const net = new Net(route, terrain, J('metro.json')), mapped = J('index.json').chunks, ids = (await import(R + 'src/core/ground/coverage.js')).groundIds(J('index.json'), J('route.json').lines), files = new Set(mapped), chunks = new Map(), built = new Map(), load = m => { if (!chunks.has(m)) { const c = J(`chunks/${m}.json`); net.addChunk(m, c.roads); chunks.set(m, c); } return chunks.get(m); };
+const metro = J('metro.json');
+let net = new Net(route, terrain, metro);
+const mapped = J('index.json').chunks, ids = (await import(R + 'src/core/ground/coverage.js')).groundIds(J('index.json'), J('route.json').lines), files = new Set(mapped), chunks = new Map(), built = new Map(), load = m => { if (!chunks.has(m)) { const c = J(`chunks/${m}.json`); net.addChunk(m, c.roads); chunks.set(m, c); } return chunks.get(m); };
 const { Town, CELL } = await import(R + 'src/town/net.js'), { buildCell } = await import(R + 'src/town/ground.js'), { Streets } = await import(R + 'src/ride/streets.js');
 /** the streets of the town, all of them. --notown leaves them out: the road as it was */
 export const town = process.argv.includes('--notown') ? null : new Town(J('town/index.json'), route, async n => J(`town/${n}.json`)); if (town) { await town.need(town.index.cells); net.town = town; for (const n of town.index.cells) { const [i, j] = n.split('_').map(v => v * CELL); for (const x of [i, i + CELL - 1]) for (const z of [j, j + CELL - 1]) ids.add(`${Math.floor(x / 256)}_${Math.floor(z / 256)}`); } }
 /** --isb: the streets of Islamabad too, as in the game after its map has opened (src/town/packs.js) */
 const isb = process.argv.findLast(a => /^--isb(=|$)/.test(a)); // --isb=all: also the roads that are still closed (src/town/isb-part.js)
 if (town && isb) { const { openPack } = await import(R + 'src/town/packs.js'); await openPack(isb === '--isb=all' ? 'isb!' : 'isb', { town, land: terrain, load: async n => J(n + '.json'), bytes: async f => { const b = readFileSync(R + 'public/map/' + f, null); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } }); const all = [...town.names]; await town.need(all); for (const n of all) if (n.startsWith('isb:')) { const [i, j] = n.slice(4).split('_').map(v => v * CELL); for (const x of [i, i + CELL - 1]) for (const z of [j, j + CELL - 1]) ids.add(`${Math.floor(x / 256)}_${Math.floor(z / 256)}`); } }
-export const world = new World({ scene: new THREE.Scene(), terrain, route }, route.loop);
-if (town) for (const S of town.streets) world.extend(S.path);
+// The map stays in memory. The ground mesh, loaded roads and all collision
+// state must start empty so the order of pieces cannot change a ride.
+function freshWorld() {
+  const w = new World({ scene: new THREE.Scene(), terrain, route }, route.loop);
+  if (town) for (const S of town.streets) w.extend(S.path);
+  return w;
+}
+export let world = freshWorld();
+export function resetGround() {
+  built.clear();
+  chunks.clear();
+  net = new Net(route, terrain, metro);
+  if (town) net.town = town;
+  world = freshWorld();
+}
 function root(id, o) { const root = new THREE.Group(); for (const k of ['road', 'hard']) { const d = o?.[k]; if (!d) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setIndex(new THREE.BufferAttribute(d.idx, 1)); const e = new THREE.Mesh(g); e.position.set(...d.at); root.add(e); } built.set(id, root); world.add(root); }
 /** draws the ground round a place and forgets what is far away */
 export function around(x, z, R = 60) {

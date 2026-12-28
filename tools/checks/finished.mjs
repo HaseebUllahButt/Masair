@@ -19,7 +19,7 @@ const name = path => {
 const hash = data => createHash('sha256').update(data).digest('hex');
 const digest = path => hash(readFileSync(resolve(root, path)));
 const inputs = new Map();
-let active = false;
+let active = false, tracking = false;
 
 export function readInput(file, encoding) {
   if (!active) return readFileSync(file, encoding);
@@ -70,10 +70,9 @@ export function inputKey(extra = []) {
   return hash(JSON.stringify([process.version, [...inputs].sort(([a], [b]) => a.localeCompare(b))]));
 }
 
-export function check(url, extra = [], worker = false) {
-  const words = process.argv.slice(2);
+export function check(url, extra = [], worker = false, words = process.argv.slice(2), print = console.log) {
   const { entry, args, file, bypass } = options(url, words);
-  if (bypass) return { log: console.log, finish() {}, part: (_, run) => run() };
+  if (bypass) return { log: print, finish() {}, part: (_, run) => run() };
   const prior = !worker && savedResult(url, words);
   if (prior) {
     console.error('Reused', entry, args.join(' '), '(saved times, --full runs again)');
@@ -82,7 +81,7 @@ export function check(url, extra = [], worker = false) {
   }
   try { rmSync(file, { force: true }); } catch { /* read-only directory */ }
   trackInputs([entry, ...extra]);
-  const lines = [], print = console.log;
+  const lines = [];
   function log(...args) {
     print(...args);
     if (lines.length < 2000) lines.push(format(...args));
@@ -136,7 +135,7 @@ export function trackInputs(extra) {
     for (const p of [name(new URL(import.meta.url)), 'package.json', 'package-lock.json', ...extra]) inputs.set(p, digest(p));
   } catch { active = false; }
   // Start before the game imports. Follow their actual dependencies, including dynamic imports.
-  modules.registerHooks({ load(url, context, next) {
+  if (!tracking) modules.registerHooks({ load(url, context, next) {
     const result = next(url, context);
     if (url.startsWith('file:')) {
       const p = name(new URL(url));
@@ -144,5 +143,14 @@ export function trackInputs(extra) {
     }
     return result;
   } });
+  tracking = true;
   return () => active ? [...inputs] : null;
+}
+
+// Remove files that were only read by the previous piece. Each ride reloads
+// the chunks at its own start. The map and imported modules stay in memory.
+export function restoreInputs(common) {
+  if (!common) return;
+  inputs.clear();
+  for (const [p, h] of common) inputs.set(p, h);
 }

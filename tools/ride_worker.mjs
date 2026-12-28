@@ -12,7 +12,7 @@ import { scenes, setup, watchCrossing } from './ride_scenes.mjs';
 import { parseLegs } from './tours.mjs';
 import { prepareTour, startTour, result, describe } from './tour_rider.mjs';
 
-// This worker owns one world and exits after the ride. World.work checks the
+// Each piece starts with an empty world and clock. World.work checks the
 // clock once per block of 1500 indices. Its 0.5 ms limit beyond 45 m now
 // allows a fixed number of blocks, even if this worker loses the CPU.
 // The parent measures elapsed time on its own clock.
@@ -134,6 +134,7 @@ function slowLeader(ride, bodies) {
 }
 
 export async function simulate(args) {
+  blocks = 0;
   if (!Number.isSafeInteger(+(args.seed ?? 1))) throw Error('Use an integer seed');
   for (const key of ['max','warm','kmh','stand']) if (key in args && (!Number.isFinite(+args[key]) || +args[key]<0)) throw Error('Invalid --'+key);
   const legs = parseLegs(args.scene ? scenes[args.scene] : args.tour);
