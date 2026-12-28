@@ -1,26 +1,50 @@
-// The part of Islamabad that is open: Faizabad to Zero Point with I-8. The roads behind it are drawn, but nobody rides there: rows of
-// concrete barriers stand across them, and the slip roads of Zero Point lead back to Faizabad. ?isb=all (tools: --isb=all) opens everything.
+// The part of Islamabad that is open: Faizabad to Zero Point with I-8, and from there Faisal Avenue and Jinnah Avenue through Blue Area to D-Chowk.
+// One turns back at the ring of D-Chowk, at the ring under the Jinnah bridge, and by the slip roads of Zero Point. The other roads are drawn, but
+// nobody rides there: rows of concrete barriers stand across them. ?isb=all (tools: --isb=all) opens everything.
 import { cellOf } from './net.js';
+/** Blue Area is open: its houses and the Red Line load too */
+export const BLUE = true;
 const LINE = -10440; // north of this line (z) all is shut, except these ways of the interchange
-const OPEN = new Set([574613226, 386637925, 129195492, 723381366, 23523322, 203474499]);
+const OPEN = new Set([574613226, 386637925, 129195492, 723381366, 23523322, 203474499,
+  709496387, 709496386, 809715981, 1164110044, 809715979, 279034762, // Faisal Avenue from Zero Point to Jinnah Avenue
+  158328960, 279034761, 809715978, 730464143, 730464142, // and back
+  158494587, // the ring under the Jinnah bridge
+  158494909, 158493317, 477974096, 477974095, 12528359, 406821099, 406821097, 442021458, 326060895, // Jinnah Avenue to D-Chowk, on the level of the shops
+  1393065321, 1393065322, 93774524, 450280041, // the ring at D-Chowk
+  993254952, 442021538, 406821098, 477974098, 477974097, 13787347, 158494589]); // and back
 // Srinagar Highway behind the last slip road back, the slip roads that lead only there, and Link Road
 const SHUT = new Set([1164110035, 386637893, 23046822, 7973914, 386637908, 709496384, 709496385, 878726642, 878726643, 129195834]);
 export const shut = S => { const way = Math.abs(S.edges[0][15]); return SHUT.has(way) || (S.a.z + S.b.z) / 2 < LINE && !OPEN.has(way); };
 
 const RED = [.62, .13, .10], PALE = [.86, .84, .78], LONG = 1.9;
+/** where a street begins, ends, and crosses an open one: [node, metres along the street, direction away from it, metres to the next such place] */
+function gates(town, S) {
+  const L = S.path.length, mid = !S.shut ? [] : S.edges.slice(1).map((e, i) => [town.nodes[e[1]], S.at[i + 1]]).filter(([N]) => N.ends.length), at = [0, ...mid.map(m => m[1]), L];
+  return [[S.a, 0, 1, at[1]], ...mid.flatMap(([N, s], i) => [[N, s, -1, s - at[i]], [N, s, 1, at[i + 2] - s]]), [S.b, L, -1, L - at.at(-2)]];
+}
 /** the rows of a street: for each closed end a line of points [x, z] */
 function rows(town, S) {
-  const out = [], P = S.path, L = P.length, p = {};
-  for (const [N, g] of [[S.a, 1], [S.b, -1]]) {
-    const at = m => P.at(g > 0 ? m : L - m, p);
+  const out = [], P = S.path, p = {};
+  for (const [N, s0, g, L] of gates(town, S)) {
+    const at = m => P.at(s0 + g * m, p);
     if (!S.shut) { if (N.join || N.ends.length !== 1) continue; at(1.2); const h = p.w / 2 + .3; out.push({ pts: [-h, h].map(l => [p.x + p.rx * l, p.z + p.rz * l]) }); continue; } // the map stops here
     if (!N.ends.length) continue; // the row follows the edge of the road that stays open
     const h = at(12).w / 2 + .3, { rx, rz } = p, dx = (p.x - N.x) / 12, dz = (p.z - N.z) / 12, q = {}; let lat = 0, wide = h; for (const { S: B, s } of N.ends) for (const m of [s - 20, s + 20]) { if (m < 0 || m > B.path.length) continue; B.path.at(m, q); if (s < 1 || s > B.path.length - 1) wide = Math.max(wide, q.w / 2 + .3); const x = q.x - N.x, z = q.z - N.z, l = x * rx + z * rz; if (x * dx + z * dz > 2 && Math.abs(l) > Math.abs(lat)) lat = l; } // which side has the open road? On the other side the row goes on over the verge
     const pts = [], lo = lat > 0 ? -wide - 2.5 : -h, hi = lat > 0 ? h : wide + 2.5, n = Math.ceil((hi - lo) * 2), clear = (x, z) => { for (const q of town.near(x, z)) if (!q.S.shut && q.e < 1.3 && Math.abs(q.y - p.y) < 3) return false; return true; };
     for (let i = 0; i <= n; i++) { const l = lo + (hi - lo) * i / n; let m = Math.min(80, L - 2); at(m); if (!clear(p.x + p.rx * l, p.z + p.rz * l)) continue; for (; m > 1.5; m -= .5) { at(m - .5); if (!clear(p.x + p.rx * l, p.z + p.rz * l)) break; } at(m); pts.push([p.x + p.rx * l, p.z + p.rz * l]); } // from far away towards the crossing, so it never comes out on the other side of the slip road
-    out.push({ pts });
+    out.push({ pts, N, g, dx, dz });
   }
   return out;
+}
+/** the closed ends that need a sign: [x, z, street]. They come from the index, before any street is loaded */
+export function doors(town) {
+  const open = new Set(town.edges.flatMap(e => town.by[e[0]].shut ? [] : [e[1], e[2]]));
+  return town.streets.filter(S => S.shut).flatMap(S => S.edges.flatMap(e => [[e[1], 1], [e[2], -1]]).filter(([n]) => open.has(n)).map(([n, g]) => [town.nodes[n].x, town.nodes[n].z, S, n, g]));
+}
+/** where the sign of such an end stands: behind the middle of the barriers, turned to the open road. [x, z, angle] or null */
+export function signAt(town, S, n, g) {
+  const r = S.path && rows(town, S).find(r => r.N.id === n && r.g === g); if (!r?.pts.length) return null; const [x, z] = r.pts[r.pts.length >> 1], l = Math.hypot(r.dx, r.dz) || 1, dx = r.dx / l, dz = r.dz / l;
+  return [x + dx * .9, z + dz * .9, Math.atan2(dx, -dz)];
 }
 /** the barriers of one cell. They belong to the ground, so wheels and falls meet them like every wall */
 export function barriers(hard, town, cell) {
