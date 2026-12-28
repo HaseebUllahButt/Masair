@@ -95,7 +95,13 @@ export class Locals {
   /** points from the end of the line to a place with a direction, as a soft curve, one per metre */
   curve(c, x1, z1, h1, h0 = null) {
     const T = c.line, n = T.x.length - 1, x0 = T.x[n], z0 = T.z[n]; h0 ??= n > 0 ? Math.atan2(z0 - T.z[n - 1], x0 - T.x[n - 1]) : c.h; const D = Math.hypot(x1 - x0, z1 - z0), bend = Math.abs(wrap(h1 - h0)), base = .36 + .1 * Math.min(1, bend); let best = null, least = 1e9;
-    for (const f of bend < .35 ? [base] : [base, .56, .68, .82]) { // a longer pull goes further into the corner and leaves the kerb on the inside alone
+    // At an acute corner the two kerbs nearly meet. A bike must ride
+    // farther into the crossing before turning. Otherwise keep() can
+    // snap adjacent points to opposite kerbs and cut across the paving.
+    const sharp = c.bike && bend > Math.PI / 2 && bend < 2.9;
+    const pulls = bend < .35 ? [base] : sharp ? [base, .56, .68, .82, 1, 1.2, 1.4, 1.6] : [base, .56, .68, .82];
+    for (const f of pulls) {
+      if (f > .82 && (least <= 0 || f * D > 12)) break;
       const k = D * f, ax = x0 + Math.cos(h0) * k, az = z0 + Math.sin(h0) * k, bx = x1 - Math.cos(h1) * k, bz = z1 - Math.sin(h1) * k, P = []; let px = x0, pz = z0, run = 0;
       for (let i = 1; i <= 60; i++) { const t = i / 60, q = 1 - t, a = q * q * q, b = 3 * q * q * t, g = 3 * q * t * t, e = t * t * t, x = a * x0 + b * ax + g * bx + e * x1, z = a * z0 + b * az + g * bz + e * z1, l = Math.hypot(x - px, z - pz); run += l; while (run >= 1) { run -= 1; const f = l ? 1 - run / l : 1; P.push(px + (x - px) * f, pz + (z - pz) * f); } px = x; pz = z; }
       let over = -9; if (bend >= .35) for (let i = 0; i < P.length; i += 2) over = Math.max(over, this.off(P[i], P[i + 1])); if (over < least - .02) { least = over; best = P; } if (over < -c.hw - .05) break;
