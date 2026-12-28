@@ -80,7 +80,7 @@ export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
     }
     garden = trees.length;
     verge(mesh, b, lod, height, fill, boards);
-    streetLife(mesh, b.life, lod, height, pavement, boards, fill ? people : null, fill ? parked : null);
+    streetLife(mesh, b.life, lod, height, pavement, boards, fill ? people : null, fill ? parked : null, sheet);
     for (const [u, v, a] of b.closed ?? []) closed(new PlaceFrame(mesh, u, pavement(u, v) ?? height(u, v), v, Math.cos(a), Math.sin(a)), a, boards, lod);
     if (b.ramp) drawRamp(mesh, b.ramp, lod, boards);
     for (const [u, v, r, k, h] of b.trees) {
