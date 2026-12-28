@@ -1,4 +1,4 @@
-import { redBank } from '../../town/red.js';
+import { redBank, redWalls } from '../../town/red.js';
 import { trenchBank } from './trench.js';
 import { spans, approach, rampField, mouths, pierIslands } from './faizabad.js';
 import * as rawal from './rawal.js';
@@ -1064,6 +1064,8 @@ export function buildChunk(id, net, near, route) {
   }
 
   if(cx===6 && (cz===-25 || cz===-26))pierIslands(hard,net,inside,sky,KERB);
+
+  redWalls(net.town?.red,hard,x0,z0,S);
 
   // ---------- the land ----------
   let walls = hard.marks; // everything before this casts a shadow, the flat land after it does not
