@@ -2,4 +2,5 @@
 import bala from './bala.js'; import lahore from './lahore.js'; import kalaKhan from './kalakhan.js'; import haq from './haqbahoo.js'; import kababish from './kababish.js'; import alSheikh from './alsheikh.js';
 import alJanat from './aljanat.js'; import jazeera from './jazeera.js'; import refreshment from './refreshment.js'; import dehliChaat from './dehlichaat.js'; import sweetMarket from './sweetmarket.js'; import siddeeq from './siddeeq.js';
 import { OPEN, LATER } from '../raja/index.js';
-export default [bala, lahore, kalaKhan, haq, kababish, alSheikh, alJanat, jazeera, refreshment, dehliChaat, sweetMarket, siddeeq, ...OPEN, ...LATER];
+import station from './station.js'; import gpo from './gpo.js'; import gordon from './gordon.js'; import kalyan from './kalyan.js'; import poonch from './poonch.js'; import imambargah from './imambargah.js';
+export default [bala, lahore, kalaKhan, haq, kababish, alSheikh, alJanat, jazeera, refreshment, dehliChaat, sweetMarket, siddeeq, ...OPEN, ...LATER, station, gpo, gordon, kalyan, poonch, imambargah];
