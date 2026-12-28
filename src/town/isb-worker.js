@@ -5,7 +5,7 @@ import { openSheet, handheld, L } from '../city/mesh.js';
 import { Town } from './net.js';
 import { openPack } from './packs.js';
 import { blocks, buildBlock } from './isb-plots.js';
-import { doors, signAt } from './isb-part.js';
+import { doors, signAt, MOSQUE } from './isb-part.js';
 
 let town, land, sheet, list;
 async function start(low, blue, all) {
@@ -23,7 +23,15 @@ async function start(low, blue, all) {
     const [north, { default: mall }, { default: towers }] = await Promise.all([
       loadMap('isb/blue'), import('../landmarks/isb/centaurus.js'), import('../landmarks/isb/blueArea.js'),
     ]);
-    list = blocks(rows.concat(north), ramp, [mall, ...towers]);
+    const places = [mall, ...towers];
+    if (MOSQUE || all) {
+      const [approach, { default: mosque }] = await Promise.all([
+        loadMap('isb/mosque'), import('../landmarks/isb/faisal.js'),
+      ]);
+      north.push(...approach);
+      places.push(mosque);
+    }
+    list = blocks(rows.concat(north), ramp, places);
   } else list = blocks(rows, ramp);
   for (const [x, z, ...door] of doors(town)) { // each closed road has a sign, drawn with the block beside it
     let near, best = 90;
@@ -48,7 +56,7 @@ function firm(g) {
 }
 
 async function draw({ id, lod, fill }) {
-  const b = list[id], { x, z } = b, r = 145;
+  const b = list[id], { x, z } = b, r = Math.max(145, b.pad + 30);
   if (!b.loaded) {
     await Promise.all([town.need(town.within(x - r, z - r, x + r, z + r)), land.need(x - r, z - r, x + r, z + r)]);
     b.closed = b.doors?.map(d => signAt(town, ...d)).filter(Boolean);

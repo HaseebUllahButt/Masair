@@ -147,7 +147,19 @@ export function streetLife(mesh, rows, lod, height, pavement, boards, people, ca
   for (const [tag,u,v,angle] of rows) {
     const x = u/100, z = v/100, R = dice('sector'+u+'/'+v);
     const F = new PlaceFrame(mesh,x,height(x,z),z,Math.cos(angle),Math.sin(angle),sheet);
-    if (tag === 'screen') {
+    if (tag === 'shade') {
+      // The east entrance has two open sides and narrow metal roofs.
+      apron(F,9.35,4.5,height);
+      for (const d of [-2.3,2.3]) {
+        F.box(-8.75,8.75,2.8,3.02,d-1.48,d+1.48,white);
+        F.box(-8.78,8.78,2.61,2.8,d-.14,d+.14,dark);
+        for (const a of [-7.4,-3.7,0,3.7,7.4]) {
+          F.box(a-.11,a+.11,0,2.61,d-.11,d+.11,steel,'ut');
+          if (!lod) F.box(a-.07,a+.07,2.69,2.8,d-1.42,d+1.42,steel,'t');
+        }
+        if (people) F.m.light(...F.at(0,2.57,d),0xfffbe1,.54,7);
+      }
+    } else if (tag === 'screen') {
       chowk(F,height,lod,!!people);
     } else if (tag === 'hedge') {
       hedge(F,height,R,lod);
