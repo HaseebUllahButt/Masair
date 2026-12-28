@@ -3,7 +3,7 @@
 Writes public/tex/city/leaves.webp, 1024 x 1024: three columns of four pictures, each one cluster of leaves whose twig
 starts at the middle of its upper edge, and two strips of bark on the right that repeat downwards.
 The colours are pale: the shape gives the green (src/city/tree-shapes.js). All of it is drawn here, no photos."""
-import math, os, random, sys
+import hashlib, json, math, os, random, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 S, N = 4, 256                      # drawn four times larger; points of one picture
@@ -137,5 +137,7 @@ if __name__ == '__main__':
     for i, f in enumerate(TILES):
         if f: x, y = i % 3 * N, i // 3 * N; A[y:y + N, x:x + N] = f()
     A[:, 768:896] = bark(1, False); A[:, 896:] = bark(2, True)
-    im = Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8), 'RGBA'); im.save(ROOT, quality=62, alpha_quality=70, method=6, exact=True); print(os.path.getsize(ROOT), 'bytes')
+    im = Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8), 'RGBA'); im.save(ROOT, quality=62, alpha_quality=70, method=6, exact=True); im.save(ROOT[:-5] + '.avif', quality=44, subsampling='4:2:0', speed=2)
+    LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../core/avif.json'); known = json.load(open(LIST)); known['city/leaves'] = hashlib.sha256(open(ROOT, 'rb').read()).hexdigest()[:12]; json.dump(dict(sorted(known.items())), open(LIST, 'w'), indent=1) # vite.config.js sends the AVIF file only while it belongs to the WebP file
+    print(os.path.getsize(ROOT), 'bytes, AVIF', os.path.getsize(ROOT[:-5] + '.avif'))
     if len(sys.argv) > 1: bg = Image.new('RGBA', im.size, (150, 170, 190, 255)); T = Image.composite(im, bg, im.getchannel('A')); T.convert('RGB').save(sys.argv[1])
