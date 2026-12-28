@@ -91,14 +91,14 @@ export const KINDS = {
 };
 /** a loose round bush, low in the grass. Lower leaves are dark */
 const bush = (f, v, col, flowers) => {
-  const { R } = f, masses = [[0, .38, 0, .72, .52, .72]]; for (let i = 0; i < 4; i++) { const a = i * 1.57 + R.in(-.4, .4) + v, r = R.in(.34, .52); masses.push([Math.cos(a) * .52, R.in(.28, .62), Math.sin(a) * .52, r, r * .72, r]); }
-  f.crown(masses, { tiles: TILE.round, count: 34, size: .66, hang: -.12, sway: 14, col }); if (flowers) f.crown(masses.map(m => [...m.slice(0, 3), m[3] * 1.12, m[4] * 1.12, m[5] * 1.12]), { tiles: TILE.flowers, count: 15, size: .5, hang: -.1, sway: 14, col: flowers }); return f.M.t;
+  const { R } = f, masses = [[0, .30, 0, .74, .50, .74]]; for (let i = 0; i < 4; i++) { const a = i * 1.57 + R.in(-.4, .4) + v, r = R.in(.34, .52); masses.push([Math.cos(a) * .52, R.in(.12, .58), Math.sin(a) * .52, r, r * .72, r]); }
+  f.crown(masses, { tiles: TILE.round, count: 38, size: .66, hang: -.05, sway: 14, col }); if (flowers) f.crown(masses.map(m => [...m.slice(0, 3), m[3] * 1.12, m[4] * 1.12, m[5] * 1.12]), { tiles: TILE.flowers, count: 15, size: .5, hang: -.1, sway: 14, col: flowers }); return f.M.t;
 };
 const SMALL = {
   bush: (f, v) => bush(f, v, [[0x34502a, 0x86a04c], [0x3a5430, 0x93a65a], [0x2f4a2c, 0x7c9850]][v]),
   bloom: (f, v) => bush(f, v, [0x34502a, 0x86a04c], [[0xb35a14, 0xf0a030], [0xa8431c, 0xee8a34], [0xa02a60, 0xec6aa0]][v]),
   tuft(f, v) { const { R } = f; f.same = true; for (let i = 0; i < 6; i++) { const a = i * 1.07 + v, h = R.in(.78, 1), c = R.in(0, .12); f.card([Math.cos(a) * c, h * .48, Math.sin(a) * c], norm([R.in(-.12, .12), 1, R.in(-.12, .12)]), norm([Math.cos(a), 0, Math.sin(a)]), h, TILE.grass[0], p => ({ n: norm([p[0] * .5, .9, p[2] * .5]), ao: .35 + .65 * sat(p[1] * 1.3), c: mix([0x5f6a34, 0x6f7040, 0x56682f][v], [0xb4b468, 0xcabd80, 0x9db05a][v], p[1]) }), 60); } return f.M.t; },
 };
-/** a small plant: name of PLANTS, level 0 near, 1 far, 2 flat, one of three forms */
+/** a small plant: name of PLANTS, level 0 near, 1 far, 2 flat, one of its forms */
 export function smallPlant(M, R, name, level, v) { const f = new Foliage(M, R, name, level); return f.done(SMALL[name](f, v)); }
 export function leafyTree(M, R, k, name, level, v) { const f = new Foliage(M, R, k, level); return f.done(KINDS[name](f, v)); }

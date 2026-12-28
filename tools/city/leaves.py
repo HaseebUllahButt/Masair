@@ -90,11 +90,11 @@ def pine(seed):
     for x, y in C: t.twig((.5 + R.uniform(-.03, .03), .03), (x, y), .010, -.02, .38)
     N = []
     for x, y in C:
-        for _ in range(105): a = R.uniform(0, 6.283); N.append((R.random(), x + R.uniform(-.025, .025), y + R.uniform(-.025, .025), a))
+        for _ in range(62): a = R.uniform(0, 6.283); N.append((R.random(), x + R.uniform(-.025, .025), y + R.uniform(-.025, .025), a))
     N.sort()
     for z, x, y, a in N:
-        l = R.uniform(.14, .235); w = math.atan2(math.sin(a) + .25, math.cos(a)); b = R.uniform(.1, .7) * (1 if math.cos(w) > 0 else -1)
-        if inside(x + math.cos(w + b * .5) * l, y + math.sin(w + b * .5) * l): t.leaf(x, y, w, l, .0092, .36 + .52 * z + R.uniform(-.06, .06), 'needle', b, R.uniform(.3, 1) if R.random() < .10 else 0)
+        l = R.uniform(.15, .25); w = math.atan2(math.sin(a) + .25, math.cos(a)); b = R.uniform(.1, .7) * (1 if math.cos(w) > 0 else -1)
+        if inside(x + math.cos(w + b * .5) * l, y + math.sin(w + b * .5) * l): t.leaf(x, y, w, l, .0092, .36 + .52 * z + R.uniform(-.06, .06), 'needle', b, R.uniform(.3, 1) if R.random() < .12 else 0)
     return t.done()
 def grass(seed):
     """a tuft that stands on the upper edge of its picture: thin blades that part and bend over, some dry, some with seeds"""
