@@ -79,7 +79,7 @@ function pine(f, v) {
   for (let i = 0; i < rings; i++) { const t = i / (rings - 1), y = first + (8.7 - first) * t, n = t > .9 ? 2 : t > .5 ? 3 : 4; for (let j = 0; j < n; j++) {
     const a = turn + i * 1.1 + j / n * 6.283 + R.in(-.3, .3), l = (1.85 - t * 1.25) * R.in(.72, 1.1), p = P(y - .85), e = [p[0] + Math.cos(a) * l, y + R.in(.0, .45), p[2] + Math.sin(a) * l], r = (.74 - t * .16) * R.in(.8, 1.15); limbs.push([p, [p[0] + Math.cos(a) * l * .6, y - .38, p[2] + Math.sin(a) * l * .6], e]); masses.push([e[0], e[1] + .12, e[2], r, r * .62, r]);
     if (l > 1.2) masses.push([p[0] + Math.cos(a) * l * .5, y + .1, p[2] + Math.sin(a) * l * .5, r * .6, r * .4, r * .6]); } }
-  const e = P(9.2); masses.push([e[0], 9.25, e[2], .55, .6, .55]); f.crown(masses, { tiles: TILE.needles, count: 165, size: .98, hang: .22, sway: 45, col: [0x33482c, 0x8b9c58] }); const leaves = f.M.t;
+  const e = P(9.2); masses.push([e[0], 9.25, e[2], .55, .6, .55]); f.crown(masses, { tiles: TILE.needles, count: 165, size: .98, hang: .22, sway: 45, col: [0x2a4030, 0x6d8854] }); const leaves = f.M.t;
   f.limb([0, .3, 1.6, 3.2, 5, 6.8, 8.4, 9.4].map(y => y ? P(y) : [P(0)[0], -.1, P(0)[2]]), [.31, .23, .195, .175, .15, .11, .06, .02], BARK.rough, 0x9c8672, 8); for (const l of limbs) f.limb(l, [.055, .04, .014], BARK.rough, 0x9c8672, 4); return leaves;
 }
 /** how many forms: the neem has two more, the jacaranda (violet) and the amaltas (yellow chains). They take its place here and there in Islamabad (trees.js) */
@@ -100,7 +100,7 @@ function banyan(f, v) {
 /** a slim spire of long leaves that all hang down */
 function ashok(f, v) {
   const { R } = f, top = [9.3, 8.9, 9.4][v], n = 112, prof = t => (.40 + .42 * Math.min(1, t * 5) * (1 - t * .2)) * Math.pow(1 - t, .55) + .03, bend = R.in(-.1, .1);
-  for (let i = 0; i < n; i++) { const t = (i + .5) / n, a = i * 2.39996, r = prof(t) * R.in(.55, .95), s = (.95 - t * .35) * R.in(.85, 1.15), y = 1.0 + t * (top - 1.45), u = [Math.cos(a), 0, Math.sin(a)], tone = R.in(-.2, .2), ox = bend * t * t * 3;
+  for (let i = 0; i < n; i++) { const t = (i + .5) / n, a = i * 2.39996, r = prof(t) * R.in(.55, .95), s = (.95 - t * .5) * R.in(.85, 1.15), y = 1.0 + t * (top - 1.45), u = [Math.cos(a), 0, Math.sin(a)], tone = R.in(-.2, .2), ox = bend * t * t * 3;
     f.card([ox + u[0] * r, y, u[2] * r], norm([u[0] * .22, -1, u[2] * .22]), norm([-u[2] + u[0] * R.in(-.5, .5), 0, u[0] + u[2] * R.in(-.5, .5)]), s, TILE.ribbons[0], p => { const q = sat(Math.hypot(p[0] - ox, p[2]) / (prof(t) + .15)); return { n: norm([p[0] - ox, .30, p[2]]), ao: .25 + .75 * sat(q * .75 + t * .25), c: mix(0x23422a, 0x6f9242, q * .55 + t * .2 + tone + .1) }; }, 25); }
   const leaves = f.M.t; f.limb([[0, -.1, 0], [0, .9, 0], [bend * .5, 4.5, 0], [bend * 2.7, top - .7, 0]], [.15, .11, .08, .02], BARK.rough, 0x9a8c7c, 6); return leaves;
 }
