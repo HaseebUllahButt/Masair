@@ -141,7 +141,7 @@ const FENCE = {
   /** a plastered garden wall with a cap; every sixth piece is a gate between two posts */
   yard(F, b, lod, R) { const c = { l: L.PLASTER, c: [0xd9d2c2, 0xcfc4ae, 0xe2ddd2][b.i / 6 % 3 | 0], g: 0 }, open = b.i % 6 === 2; for (const [u0, u1] of open ? [[0, 1], [5, b.w]] : [[0, b.w]]) { F.box(u0, u1, -.6, b.h, -.1, .1, c, 'u', 1, .7); F.box(u0, u1, b.h, b.h + .1, -.15, .15, CEMENT, 'lr'); } if (open) gate(F, b, 1, 5, b.h, R); },
   stone(F, b) { F.box(0, b.w, -.3, b.h, -.13, .13, { l: L.STONE, c: 0xa9a093, g: 0 }, 'u', 1, .7); },
-  hedge(F, b) { const n = Math.max(1, Math.round(b.w / 1.5)), l = b.w / n; for (let i = 0; i < n; i++) if (b.h < 1.4) clip(F, l * i, l * (i + 1), 0, b.h, .5, 'hem'); else { clip(F, l * i, l * (i + 1), 0, b.h * .55, .5, 'low'); clip(F, l * i, l * (i + 1), b.h * .47, b.h * .53, .5, 'top'); } },
+  hedge(F, b) { const n = Math.max(1, Math.round(b.w / 1.5)), l = b.w / n; for (let i = 0; i < n; i++) if (b.h < 1.4) clip(F, l * i, l * (i + 1), 0, b.h, .5, 'hem'); else clip(F, l * i, l * (i + 1), 0, b.h * .55, .5, 'low'); if (b.h >= 1.4) for (let i = 0; i <= n; i++) clip(F, l * Math.max(0, i - .5), l * Math.min(n, i + .5), b.h * .47, b.h * .53, .5, 'top'); /* the joints of the two rows do not meet */ },
   agave(F, b, lod) { for (let k = 0, n = lod ? 3 : 5; k < n; k++) spears(F, (k + .5) * b.w / n, 0, 0, b.h, lod); },
 };
 const IRON = { l: L.METAL, c: 0x8d9192, g: 0 }, CEMENT = { l: L.CONCRETE, c: 0xb4aea2, g: 0 };
@@ -162,7 +162,7 @@ export function villaFront(F, l, h, lv, R) {
 }
 /** a clipped hedge from u0 to u1, at most about 2 m long, half as deep as d. The page draws its leaves (foliage.js) */
 export function clip(F, u0, u1, y, h, d, seed, v = 0) {
-  const [x, Y, z] = F.at((u0 + u1) / 2, y, v), [ax, , az] = F.at(u0, y, v), w = (u1 - u0) / 2, R = dice(seed + x.toFixed(1) + z.toFixed(1)); F.m.plant(4, x, Y, z, w, h * R.in(.95, 1), d, -Math.atan2(z - az, x - ax), R()); if (outline.on) F.box(u0, u1, y, y + h, v - d, v + d, { l: L.LEAF, c: 0, g: 0 }, 'u');
+  const [x, Y, z] = F.at((u0 + u1) / 2, y, v), [ax, , az] = F.at(u0, y, v), w = (u1 - u0) / 2, R = dice(seed + x.toFixed(1) + z.toFixed(1)); F.m.plant(4, x, Y, z, w, h * R.in(.95, 1), d, -Math.atan2(z - az, x - ax) + (R.is(.5) ? Math.PI : 0), .46 + R() * .08); /* nearly one green, so that no blocks show */ if (outline.on) F.box(u0, u1, y, y + h, v - d, v + d, { l: L.LEAF, c: 0, g: 0 }, 'u');
 }
 /** an agave: many stiff grey-green blades from one foot, the inner ones upright */
 export function spears(F, u, y, d, h, lod) {

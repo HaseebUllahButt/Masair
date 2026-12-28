@@ -130,7 +130,7 @@ export const KINDS = {
 /** a loose round bush, low in the grass. Lower leaves are dark */
 const bush = (f, v, col, flowers) => {
   const { R } = f, masses = [[0, .30, 0, .74, .50, .74]]; for (let i = 0; i < 4; i++) { const a = i * 1.57 + R.in(-.4, .4) + v, r = R.in(.34, .52); masses.push([Math.cos(a) * .52, R.in(.12, .58), Math.sin(a) * .52, r, r * .72, r]); }
-  f.crown(masses, { tiles: TILE.round, count: 38, size: .66, hang: -.05, sway: 14, col }); if (flowers) f.crown(masses.map(m => [...m.slice(0, 3), m[3] * 1.12, m[4] * 1.12, m[5] * 1.12]), { tiles: TILE.flowers, count: 15, size: .5, hang: -.1, sway: 14, col: flowers }); return f.M.t;
+  f.crown(masses, { tiles: TILE.round, count: 38, size: .66, hang: -.05, sway: 14, col }); if (flowers) f.crown(masses.map(m => [...m.slice(0, 3), m[3] * 1.12, m[4] * 1.12, m[5] * 1.12]), { tiles: TILE.flowers, count: 30, size: .56, hang: -.1, sway: 14, col: flowers }); return f.M.t;
 };
 const SMALL = {
   bush: (f, v) => bush(f, v, [[0x34502a, 0x86a04c], [0x3a5430, 0x93a65a], [0x2f4a2c, 0x7c9850]][v]),
