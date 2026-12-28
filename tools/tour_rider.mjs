@@ -41,6 +41,49 @@ export function startTour({ vmax, game, rough }) {
     // The Iqbal Road queue crosses the camera's route six metres above the bike.
     // Keep the same 3 m tolerance as town traffic, including in the stop report.
     const sameLevel = b => b.y == null || Math.abs(b.y - r.pos.y) <= 3;
+    // A pause in the page is not a stopped bike. Count only observed riding
+    // time, and restart the clock if the bike has moved half a metre.
+    let still;
+    function locked(x, z, ms, name) {
+      if (Math.abs(r.v) >= .4) { still = null; return false; }
+      if (!still || Math.hypot(x - still.x, z - still.z) > .5) {
+        still = { x, z, ms: 0 };
+        return false;
+      }
+      if (ms > 0 && ms <= 500) still.ms += ms;
+      if (!L.wait1 || still.ms < 15000) return false;
+      const local = G.traffic.locals;
+      // Only a closed chain directly blocking this bike counts. Drivers
+      // reversing, passing or yielding on a timer can break a temporary row.
+      let cycle;
+      if (local?.waits) {
+        const C = Math.cos(r.heading), S = Math.sin(r.heading);
+        for (const b of local.cars) {
+          if (!sameLevel(b) || b.v >= .05 || b.still < 15) continue;
+          const dx = b.x-x, dz = b.z-z, ahead = dx*C + dz*S;
+          if (ahead <= 0 || ahead > b.hl+4 || Math.abs(dz*C-dx*S) > b.hw+.5 || !local.waits(b,b)) continue;
+          const row = [];
+          let c = b;
+          while (c && sameLevel(c) && c.v < .05 && c.still >= 15 && !c.pass && !c.after &&
+                 !c.rest && !(c.rev > 0) && !c.hit && row.length < 12 && local.cars.includes(c)) {
+            row.push(c.id);
+            c = c.front;
+            if (c === b) { cycle = row.join(' > '); break; }
+          }
+          if (cycle) break;
+        }
+      }
+      if (cycle !== still.cycle) { still.cycle = cycle; still.since = still.ms; }
+      const blocked = cycle && still.ms - still.since >= 15000;
+      if (!blocked && (still.ms < 60000 || L.wait1.big || L.gate)) return false;
+      const why = blocked ? 'drivers wait for each other ' + cycle : 'bike stationary for 60 s';
+      L.lock = 'LOCK ' + name + ' ' + r.at.toFixed(0) + ' at ' + x.toFixed(0) + ', ' + z.toFixed(0) + ': ' + why;
+      const drivers = G.traffic.bodies.filter(b => sameLevel(b) && Math.hypot(b.x-x,b.z-z) < 20)
+        .map(b => [b.kind?.id, b.id, b.x, b.z, b.v]);
+      L.why = JSON.stringify({ lock: L.lock, drivers, tell: local?.tell?.(x,z,25) });
+      L.run = false;
+      return true;
+    }
     // The line does not change as the rider moves. Find each bend speed once.
     const limits = P.map((_, bi) => {
       let want = vmax;
@@ -59,6 +102,7 @@ export function startTour({ vmax, game, rough }) {
           const vehicle = local.cars?.find(b => b.id === parseInt(line, 10));
           return !vehicle || sameLevel(vehicle);
         }) ?? []; L.why = JSON.stringify({ tell: L.tell, playing: G.ui.playing, falling: c.falling, phase: c.phase, want: L.want, keys: Object.keys(down).filter(k => down[k]), diary: L.diary, lat: +(r.latNow ?? r.lat).toFixed(2), half: r.road.w / 2, turned: +r.heading.toFixed(2), loose: r.loose, room: r.room, most: r.streets?.most, line: Math.sqrt(L.best).toFixed(1), stand: c.stand?.length, near: G.traffic.bodies.filter(b => sameLevel(b) && Math.hypot(b.x - x, b.z - z) < (b.hl ?? 1) + 14).map(b => `${b.kind?.id ?? ''} ahead ${((b.x - x) * Math.cos(r.heading) + (b.z - z) * Math.sin(r.heading)).toFixed(1)} right ${((b.z - z) * Math.cos(r.heading) - (b.x - x) * Math.sin(r.heading)).toFixed(1)} v ${(b.v ?? 0).toFixed(1)}${b.still > 1 ? ` stands ${b.still.toFixed(0)} s, by ${b.by || '-'}${b.ask ? ', asks ' + b.ask.N?.id : ''}${b.rest ? ', stops for somebody' : ''}${b.pass ? ', passes' : ''}${b.leg?.S ? `, ${b.leg.S.name || 'lane'} ${b.leg.S.id} at ${b.leg.s.toFixed(0)} way ${b.leg.d}` : ''}, id ${b.id}` : ''}`) }); }
+      if (locked(x, z, ms, name)) return;
       const look = Math.min(P.length - 1, bi + Math.round((3.2 + v * .55) / 1.5)), E0 = wrap(Math.atan2(P[look][1] - z, P[look][0] - x) - r.heading); let e = E0, want = limits[bi]; const free = want; if (want < vmax * .7) L.bent = (L.bent ?? 0) + ms / 1000;
       // On a short link the second bend can start before the first ends.
       if (r.frame.street?.oneway && r.road.w <= 4.1 && P[Math.min(P.length - 1, bi + 8)][2] !== P[bi][2])
@@ -185,9 +229,9 @@ export function startTour({ vmax, game, rough }) {
 
 export function result(game) {
   const G = game ?? globalThis.__game;
-  const L = G.tour, m = L.ms.slice().sort((a, b) => a - b), at = f => +(m[Math.min(m.length - 1, m.length * f | 0)] ?? 0).toFixed(1); const done = !L.run && !L.lost || L.lap > 0 && !L.lost; /* laps ride until the time is over */ L.run = false; return { gates: L.gates ?? 0, done, laps: L.lap ?? 0, lost: L.lost, i: L.i, n: L.pts.length, marks: L.marks, names: L.names, fell: L.falls, stops: L.stops, queues: L.queues ?? [], why: L.why, far: L.far.toFixed(1), farAt: L.farAt, top: Math.round(L.top * 3.6), held: Math.round(L.held ?? 0), bent: Math.round(L.bent ?? 0), touches: G.traffic.crash.count.touch - L.touch, hits: L.hits, frames: m.length, median: at(.5), p99: at(.99), worst: at(1), late: L.late, over50: L.late.filter(l => l[0] > 50).length, near: G.traffic.locals?.cars.length };
+  const L = G.tour, m = L.ms.slice().sort((a, b) => a - b), at = f => +(m[Math.min(m.length - 1, m.length * f | 0)] ?? 0).toFixed(1); const done = !L.lost && !L.lock && (!L.run || L.lap > 0); /* laps ride until the time is over */ L.run = false; return { gates: L.gates ?? 0, done, laps: L.lap ?? 0, lost: L.lost, ...(L.lock && { lock: L.lock }), i: L.i, n: L.pts.length, marks: L.marks, names: L.names, fell: L.falls, stops: L.stops, queues: L.queues ?? [], why: L.why, far: L.far.toFixed(1), farAt: L.farAt, top: Math.round(L.top * 3.6), held: Math.round(L.held ?? 0), bent: Math.round(L.bent ?? 0), touches: G.traffic.crash.count.touch - L.touch, hits: L.hits, frames: m.length, median: at(.5), p99: at(.99), worst: at(1), late: L.late, over50: L.late.filter(l => l[0] > 50).length, near: G.traffic.locals?.cars.length };
 }
 
 export function describe(o, args) {
-  return `tour ${args.tour ?? 'sixth'}: ${o.names.join(' > ')}, legs at ${o.marks.map(m => m.join(': ')).join(', ')} s, ${o.i} of ${o.n} points${o.lost ? ', LOST' : ''}, top ${o.top} km/h, ${+args.laps > 1 ? `laps ${o.laps}, ` : ''}slowed by a vehicle ${o.held} s, by a bend ${o.bent} s, waits at the big road ${o.gates}, touches ${o.touches}, falls ${o.fell.join('; ') || 0}, long stops ${o.stops.join('; ') || 0}, waits in a queue ${o.queues.join('; ') || 0}, farthest from the line ${o.far} m (${o.farAt}), street vehicles ${o.near}`;
+  return `tour ${args.tour ?? 'sixth'}: ${o.names.join(' > ')}, legs at ${o.marks.map(m => m.join(': ')).join(', ')} s, ${o.i} of ${o.n} points${o.lost ? ', LOST' : ''}${o.lock ? ', ' + o.lock : ''}, top ${o.top} km/h, ${+args.laps > 1 ? `laps ${o.laps}, ` : ''}slowed by a vehicle ${o.held} s, by a bend ${o.bent} s, waits at the big road ${o.gates}, touches ${o.touches}, falls ${o.fell.join('; ') || 0}, long stops ${o.stops.join('; ') || 0}, waits in a queue ${o.queues.join('; ') || 0}, farthest from the line ${o.far} m (${o.farAt}), street vehicles ${o.near}`;
 }

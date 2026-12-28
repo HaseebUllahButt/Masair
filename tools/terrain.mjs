@@ -1,5 +1,5 @@
 // The ground heights for tools that run without a browser: the wide grid and the fine pieces at the lake stops.
-import { readFileSync } from 'node:fs';
+import { readInput as readFileSync } from './checks/finished.mjs';
 import { withHeight } from '../src/core/maps.js';
 export function readTerrain(root) {
   const floats = n => new Float32Array(Uint8Array.from(readFileSync(root + 'public/map/' + n)).buffer), t = JSON.parse(readFileSync(root + 'public/map/terrain.json', 'utf8'));

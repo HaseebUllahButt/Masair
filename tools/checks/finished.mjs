@@ -19,7 +19,7 @@ const name = path => {
 const hash = data => createHash('sha256').update(data).digest('hex');
 const digest = path => hash(readFileSync(resolve(root, path)));
 const inputs = new Map();
-let active = false;
+let active = false, tracking = false;
 
 export function readInput(file, encoding) {
   if (!active) return readFileSync(file, encoding);
@@ -58,43 +58,30 @@ export function savedResult(url, words, known = new Map()) {
       if (!known.has(p)) known.set(p, digest(p));
       if (known.get(p) !== h) return;
     }
-    return { lines, failed };
+    return { lines, failed, files };
   } catch { /* missing, incomplete or changed input */ }
 }
 
 // A block depends on the inputs already loaded by the common setup.
 // A caller must add its local data and any later imports before taking this snapshot.
-export function inputKey(extra = []) {
+export function inputKey(extra = [], local = []) {
   if (!active) return;
   for (const path of extra) if (!inputs.has(path)) inputs.set(path, digest(path));
-  return hash(JSON.stringify([process.version, [...inputs].sort(([a], [b]) => a.localeCompare(b))]));
+  return hash(JSON.stringify([process.version, [...inputs].filter(([p]) => !local.includes(p)).sort(([a], [b]) => a.localeCompare(b))]));
 }
 
-export function check(url, extra = [], worker = false) {
-  const words = process.argv.slice(2);
+export function check(url, extra = [], worker = false, words = process.argv.slice(2), print = console.log, replay = console.log) {
   const { entry, args, file, bypass } = options(url, words);
-  if (bypass) return { log: console.log, finish() {} };
+  if (bypass) return { log: print, finish() {}, part: (_, run) => run() };
   const prior = !worker && savedResult(url, words);
   if (prior) {
     console.error('Reused', entry, args.join(' '), '(saved times, --full runs again)');
-    for (const line of prior.lines) console.log(line);
+    for (const line of prior.lines) replay(line);
     process.exit(prior.failed ? 1 : 0);
   }
   try { rmSync(file, { force: true }); } catch { /* read-only directory */ }
-  active = true;
-  try {
-    for (const p of [entry, name(new URL(import.meta.url)), 'package.json', 'package-lock.json', ...extra]) inputs.set(p, digest(p));
-  } catch { active = false; }
-  // Start before the game imports. Follow their actual dependencies, including dynamic imports.
-  modules.registerHooks({ load(url, context, next) {
-    const result = next(url, context);
-    if (url.startsWith('file:')) {
-      const p = name(new URL(url));
-      inputs.set(p, result.source == null ? digest(p) : hash(result.source));
-    }
-    return result;
-  } });
-  const lines = [], print = console.log;
+  trackInputs([entry, ...extra]);
+  const lines = [];
   function log(...args) {
     print(...args);
     if (lines.length < 2000) lines.push(format(...args));
@@ -104,7 +91,9 @@ export function check(url, extra = [], worker = false) {
   // Only the street and traffic tests opt in. A crash or timeout never gets here.
   function finish(ok, keepFaults = false) {
     if (!active || (!ok && !keepFaults)) return;
-    const failed = !ok;
+    write(file, lines, !ok);
+  }
+  function write(file, lines, failed) {
     const tmp = file + '.' + process.pid + '.' + threadId;
     try {
       const files = [...inputs];
@@ -118,5 +107,50 @@ export function check(url, extra = [], worker = false) {
       try { rmSync(tmp, { force: true }); } catch {}
     }
   }
-  return { log, finish };
+  // Store each town section with its own fault count. Replay in test order
+  // so the combined summary, diagnostics and exit status stay unchanged.
+  const known = new Map();
+  async function part(name, run) {
+    if (worker || !active) return run();
+    const argv = [...words.filter(w => !w.startsWith('--part=')), '--section=' + name];
+    const prior = savedResult(url, argv, known);
+    if (prior) {
+      for (const [p, h] of prior.files) inputs.set(p, h);
+      const [count, ...text] = prior.lines;
+      for (const line of text) log(line);
+      return count;
+    }
+    const start = lines.length;
+    const count = await run();
+    if (active) write(options(url, argv).file, [count, ...lines.slice(start)], count > 0);
+    return count;
+  }
+  return { log, finish, part };
+}
+
+// Install before importing the game in a new worker.
+export function trackInputs(extra) {
+  active = true;
+  try {
+    for (const p of [name(new URL(import.meta.url)), 'package.json', 'package-lock.json', ...extra]) inputs.set(p, digest(p));
+  } catch { active = false; }
+  // Start before the game imports. Follow their actual dependencies, including dynamic imports.
+  if (!tracking) modules.registerHooks({ load(url, context, next) {
+    const result = next(url, context);
+    if (url.startsWith('file:')) {
+      const p = name(new URL(url));
+      inputs.set(p, result.source == null ? digest(p) : hash(result.source));
+    }
+    return result;
+  } });
+  tracking = true;
+  return () => active ? [...inputs] : null;
+}
+
+// Remove files that were only read by the previous piece. Each ride reloads
+// the chunks at its own start. The map and imported modules stay in memory.
+export function restoreInputs(common) {
+  if (!common) return;
+  inputs.clear();
+  for (const [p, h] of common) inputs.set(p, h);
 }
