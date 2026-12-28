@@ -175,7 +175,7 @@ function behindWall(p, lateral) {
     b.set(p.x+p.rx*lateral, p.y+h, p.z+p.rz*lateral);
     return world.cast(a,b,false);
   };
-  const low = hit(.24), high = hit(.5);
+  const low = hit(.38), high = hit(.58);
   return low < 1 && high < 1 && Math.abs((low-high)*(lateral-edge)) < .05;
 }
 if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = []; const list = arg.all ? mine(town.streets, S => S.a) : town.streets.filter(S => S === C || S.edges.some(e => C.edges.some(c => [c[1], c[2]].some(k => k === e[1] || k === e[2]))));
@@ -190,7 +190,16 @@ if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = [
         const x = p.x+p.rx*l, z = p.z+p.rz*l;
         a.set(x, p.y+1.2, z);
         b.set(x, p.y-1.5, z);
-        const t = world.cast(a,b,false), y = t >= 1 ? null : 1.2-2.7*t+p.y;
+        const t = world.cast(a,b,false);
+        let y = t >= 1 ? null : 1.2-2.7*t+p.y;
+        // A downwards ray can also hit the underside of a rising deck.
+        // Find the surface below it, but only outside the asphalt.
+        if (arg.isb && y > p.y+.7 && Math.abs(l) >= p.w/2 &&
+            town.near(x,z).some(q => q.S.level > 0 && q.e < 0 && q.y > p.y+1.9)) {
+          a.y = p.y+.7;
+          const floor = world.cast(a,b,false);
+          y = floor >= 1 ? null : p.y+.7-2.2*floor;
+        }
         const at = () => `${S.name || 'lane '+S.id} ${s.toFixed(0)} side ${l.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})`;
         n++;
         if (y === null) {

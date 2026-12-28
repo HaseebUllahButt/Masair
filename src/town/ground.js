@@ -381,6 +381,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     const way = street.edges[0][15];
     // The short west approach to the 7th Avenue flyover has soil
     // behind its parapet up to the first pier, not an open span.
+    if (way === 432454541 || way === 432454513)
+      return clamp((5-(way===432454541 ? s : street.path.length-s))/2,0,1);
     if (way === -804323414) return clamp((11-s)/3,0,1);
     if (way !== 386637898 && way !== 386637901) return 0;
     const length = way === 386637898 ? 6 : 8;
@@ -467,10 +469,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             const nearby = town.near(...p);
             if (nearby.some(q => q.S.edges[0][15] === 693578258 && Math.abs(q.e)<.12)) {
               const low = nearby.find(q => q.S.edges[0][15] === 159355771);
-              if (low && low.e > .6 && low.e < 6 && y > low.y+.15) {
+              if (low && low.e > .6 && low.e < 11 && y > low.y+.15) {
                 const foot = low.S.path.at(low.s);
                 const cosine = ((foot.x-p[0])*x+(foot.z-p[1])*z)/low.d;
-                if (cosine > .85) {
+                if (cosine > .75) {
                   const run = (low.e-.12)/cosine;
                   const u=p[0]+x*run, v=p[1]+z*run;
                   if (!S.at(u,v,blocks)) return [u,v,y-h(u,v)+.08];
@@ -479,6 +481,11 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             }
           }
           let d = drop || high || seat ? 4 : isb ? 2 : 1;
+          // Carry the bank past the edge of the coarse hillside
+          // where the 7th Avenue slip runs over the rising land.
+          const slip = isb && !level && town.near(...p).some(q => Math.abs(q.e) < 1 &&
+            (q.S.edges[0][15] === 1536189515 || q.S.edges[0][15] === 564700121));
+          if (slip && d === 2) d = 3;
           if (cut < 6.5) d = Math.min(4,Math.max(0,cut-.18));
           for (; d > .15; d *= .5) {
             if (ride(p[0]+x*d,p[1]+z*d,.04)) continue;
@@ -507,7 +514,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           // the toe clear of the paving without folding a steep triangle
           // into the gap at a corner of the kerb.
           if (walk && !level && isb && cut === Infinity && !seat)
-            depth = Math.min(depth,Math.max(.03,d*.22-KERB));
+            depth = Math.min(depth,Math.max(.03,d*(grit(...p) ? .22 : .30)-KERB));
           return [p[0]+x*d,p[1]+z*d,depth];
         };
         const c = down(a,la), d = down(b,lb), top = walk ? KERB : 0;
