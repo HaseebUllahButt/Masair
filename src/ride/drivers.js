@@ -31,7 +31,7 @@ export class Car {
     this.line = undefined; this.zones = undefined; this.leg = undefined; this.pu = 0; this.side = 0; this.pside = 0; this.end = false; this.front = undefined; this.ask = undefined; this.rest = undefined; this.tap = 0; this.lets = 0; this.skip = undefined; this.into = undefined;
     this.after = undefined; this.crossed = undefined; this.afterT = 0; this.asks = undefined; this.asked2 = undefined; this.back = undefined; this.by = undefined; this.err = undefined; this.g0 = 0; this.g0lead = undefined; this.half = false; this.home = undefined; this.how = undefined; this.late = 0; this.most = undefined; this.narrow = undefined; this.near = undefined;
     this.ahead = undefined; this.nogap = undefined; this.clear = undefined; this.open = undefined; this.broad = undefined; this.lane2 = undefined; this.frees = undefined; this.freeT = undefined;
-    this.rested = 0; this.rev = 0; this.room4 = 0; this.run = undefined; this.steep = 0; this.straight = 0; this.swing = false; this.tilt = 0; this.vex = 0; this.vs = undefined; this.was = 0; this.why = undefined; this.whyT = 0; this.queued = 0; this.pinch = undefined; this.give = undefined; this.giveZ = undefined; this.giveT = 0; this.giveAt = 0; this.gaveT = 0;
+    this.rested = 0; this.rev = 0; this.room4 = 0; this.run = undefined; this.steep = 0; this.straight = 0; this.swing = false; this.tilt = 0; this.vex = 0; this.vs = undefined; this.was = 0; this.why = undefined; this.whyT = 0; this.queued = 0; this.pinch = undefined;
   }
 }
 { const c = Car.first = new Car(0, { size: [2, 1.5, 4] }, 0, 0.5, 9.5, 0.5, 0.1, 0.5, 0.5, 0.5); warm(c, /^(id|road|li|slot|level)$/); }
