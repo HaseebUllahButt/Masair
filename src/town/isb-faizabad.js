@@ -22,6 +22,13 @@ export function addRamp(list, plan) {
   }
 }
 
+/** the red board behind the barriers of a closed road */
+export function closed(F, angle, boards, lod) {
+  for (const u of [-1, 1]) F.tube(u, -.1, -.5, 2.85, .06, .055, lod ? 4 : 7, steel);
+  F.box(-1.45, 1.45, 1.72, 2.78, -.035, .05, edge);
+  boards.push([12, ...F.at(0, 2.25, .066), angle, 2.8, .98]);
+}
+
 // The board faces traffic. Two legs on the direction board, one on a bend marker.
 function marker(F, angle, id, boards, lod) {
   if (id) {
