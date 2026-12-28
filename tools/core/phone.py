@@ -8,12 +8,16 @@ root = Path(__file__).resolve().parents[2] / 'public/tex'
 folder = root / 'first'
 folder.mkdir(exist_ok=True)
 sources = {}
-for name in ('lay2', 'lay3', 'lay0_nr', 'lay1_nr', 'lay2_nr', 'lay3_nr', 'walls_c', 'walls_n'):
+for name in ('boards', 'wear', 'lay1', 'lay2', 'lay3', 'lay0_nr', 'lay1_nr', 'lay2_nr', 'lay3_nr', 'walls_c', 'walls_n'):
     src = root / 'low' / (name + '.webp')
     sources[name] = sha256(src.read_bytes()).hexdigest()[:12]
     grid = 6 if name.startswith('walls') else 1
-    size = 128 if grid == 6 else 192
+    size = 80 if grid == 6 else 384 if name == 'boards' else 192
     im = Image.open(src).convert('RGB')
+    if name == 'boards':
+        im.thumbnail((size, size), Image.Resampling.LANCZOS)
+        im.save(folder / src.name, quality=62, method=6)
+        continue
     tile = im.width // grid
     out = Image.new('RGB', (size * grid, size * grid))
     for i in range(grid):
