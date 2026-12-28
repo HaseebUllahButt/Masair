@@ -129,7 +129,7 @@ The builder keeps new houses out of both. It allows an existing street to cross 
 
 `src/town/packs.js` opens the Islamabad map (`public/map/isb`, [ISB.md](ISB.md)) during the ride. There is one world and one network.
 
-* The switch is `ON` in that file. It is off. `?isb=1` opens the map for a test and `?isb=0` keeps it shut. When off, the game asks for none of these files.
+* The switch is `ON` in that file. It is on since 27 December 2026: Faizabad to Zero Point and I-8. `?isb=0` keeps the map shut; then the game asks for none of these files.
 * The files load when the rider is within 2.6 km of the box round the streets. That is before the city plans its houses at Faizabad.
   Within 1.4 km no land is built until the map is there.
 * `Town.add(index, name, load)` puts the nodes, edges and streets at the end of the lists. No Pindi number changes.
