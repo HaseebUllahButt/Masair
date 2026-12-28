@@ -3,7 +3,7 @@
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, tightLane } from './net.js';
-import { structure, wall, columns } from './islamabad.js';
+import { structure, wall, columns, cutFace } from './islamabad.js';
 import { barriers } from './isb-part.js';
 import { approach } from './surfaces.js';
 export const KERB = .15; // height of the pavement
@@ -203,6 +203,9 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   const N = new Map(), slope = (x, z) => { const k = key(x, z); let n = N.get(k); if (!n) { const a = (town.height(x - 1, z, level) ?? 0) - (town.height(x + 1, z, level) ?? 0), b = (town.height(x, z - 1, level) ?? 0) - (town.height(x, z + 1, level) ?? 0), l = Math.hypot(a, 2, b); N.set(k, n = [a / l, 2 / l, b / l]); } return n; };
   const light = new Map(), shade = (x, z, y) => { const k = key(x, z); let v = light.get(k); if (v === undefined) light.set(k, v = sky(x, y + .3, z)); return v; };
   const metro = isb && !level && town.red;
+  // Beyond Jinnah Avenue the verges collect pale grit. Fade it in
+  // across the first block so the crossing has no change of colour.
+  const grit = (x,z) => isb ? clamp((-.53*(x+1025)-.848*(z+12028)-45)/80,0,1) : 0;
   const plaza = !isb && town.index.walkZone ? squares(town.index) : null;
   // Use the closest road at the kerb, including the rounded ends at a junction.
   const closest = (x,z) => {
@@ -266,7 +269,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       const repaired = style ? (style.stripe ? 7.75 : tightLane(st,q.w) ? 5 : 7.5) : 0;
       const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : repaired || (market ? 6 : tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
-        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, isb ? Math.max(1,o.lanes) : st.oneway ? 1 : st.lanes, isb ? 0 : 1 - (style?.dirt ?? 0), 0, shade(x, z, y), type)); } return i; }));
+        let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z);
+        // Separate wear on the white shoulder line and the yellow median line.
+        const dust = grit(x,z);
+        const left = !isb ? 1 - (style?.dirt ?? 0) : dust && dust*(.24+.19*Math.sin(s*.25+x*.13));
+        const right = dust ? dust*(.21+.16*Math.sin(s*.43+z*.18)) : 0;
+        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, isb ? Math.max(1,o.lanes) : st.oneway ? 1 : st.lanes, left, right, shade(x, z, y), type)); } return i; }));
     }
   }
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
@@ -344,7 +352,24 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     return y + (upper.y-y)*t;
   };
   // ---- pavements ----
-  for (const shape of own.walks) { const pts = new Map(); for (const poly of pieces(shape)) fan(hard, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = walkGrade(x, z); pts.set(k, i = hard.v(x, y + KERB, z, slope(x, z), x, z, PAVER, shade(x, z, y), LAY.paver, LAY.paver, 0, lip(x, z))); } return i; })); }
+  for (const shape of own.walks) {
+    const pts = new Map();
+    const point = ([x,z]) => {
+      const k = key(x,z);
+      if (!pts.has(k)) {
+        const y = walkGrade(x,z), dust = grit(x,z);
+        const sand = dust && dust*(.29+.16*Math.sin(x*.67+z*.52));
+        pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,PAVER,shade(x,z,y),
+          LAY.paver,isb ? LAY.dirt : LAY.paver,sand,lip(x,z)));
+      }
+      return pts.get(k);
+    };
+    for (const poly of pieces(shape)) {
+      const start = hard.i.length;
+      fan(hard,poly.map(point));
+      if (isb && !level && hard.i.length > start) cutFace(hard,town,start);
+    }
+  }
   // ---- a round island in a crossing: a kerb and a paved top ----
   for (const { node } of own.junctions) { const o = !isb && town.islands.find(o => o.N.id === node); if (!o) continue; const n = 32, at = i => { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), x = o.x + c * o.r, z = o.z + s * o.r; return { c, s, x, z, y: h(x, z), l: i / n * 2 * Math.PI * o.r }; }, y0 = h(o.x, o.z), mid = hard.v(o.x, y0 + KERB + .02, o.z, [0, 1, 0], o.x, o.z, PAVER, .8, LAY.paver);
     for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), side = (p, up) => hard.v(p.x, p.y + up, p.z, [p.c, 0, p.s], p.l, up, WHITE, up > 0 ? 1 : .8, 0, 0, 0, PAINT), top = p => hard.v(p.x, p.y + KERB, p.z, [0, 1, 0], p.x, p.z, PAVER, .95, LAY.paver); hard.q(side(a, -.06), side(b, -.06), side(b, KERB), side(a, KERB)); hard.t(top(a), top(b), mid); } }
@@ -354,6 +379,9 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   // parapet up to the bearing. The lower road runs under the free span.
   const abutment = (street,s) => {
     const way = street.edges[0][15];
+    // The short west approach to the 7th Avenue flyover has soil
+    // behind its parapet up to the first pier, not an open span.
+    if (way === -804323414) return clamp((11-s)/3,0,1);
     if (way !== 386637898 && way !== 386637901) return 0;
     const length = way === 386637898 ? 6 : 8;
     return clamp((length+3-Math.min(s,street.path.length-s))/3,0,1);
@@ -457,6 +485,11 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           else if (seat) depth = d*(.18+.4*(1-seat));
           else if (d > 2) depth = high ? .64 : drop <= 1.5 ? 1.2 : drop;
           else if (d > 1) depth = .56;
+          // Where a short bank meets the neighbouring pavement, keep
+          // the toe clear of the paving without folding a steep triangle
+          // into the gap at a corner of the kerb.
+          if (walk && !level && grit(...p) && cut === Infinity && !seat)
+            depth = Math.min(depth,Math.max(.03,d*.22-KERB));
           return [p[0]+x*d,p[1]+z*d,depth];
         };
         const c = down(a,la), d = down(b,lb), top = walk ? KERB : 0;
