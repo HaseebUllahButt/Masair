@@ -460,6 +460,24 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             // shallow bank where it reaches the bridge over the expressway.
             if ((q.e > 8 || walk) && y-q.y > 4) high = true;
           }
+          // Between the two east slips at 7th Avenue the upper road
+          // climbs 1.5 m higher in less than four metres of grass.
+          // Run one bank from its edge down to the lower shoulder.
+          if (isb && !level && !walk && !seat && cut === Infinity) {
+            const nearby = town.near(...p);
+            if (nearby.some(q => q.S.edges[0][15] === 693578258 && Math.abs(q.e)<.12)) {
+              const low = nearby.find(q => q.S.edges[0][15] === 159355771);
+              if (low && low.e > .6 && low.e < 6 && y > low.y+.15) {
+                const foot = low.S.path.at(low.s);
+                const cosine = ((foot.x-p[0])*x+(foot.z-p[1])*z)/low.d;
+                if (cosine > .85) {
+                  const run = (low.e-.12)/cosine;
+                  const u=p[0]+x*run, v=p[1]+z*run;
+                  if (!S.at(u,v,blocks)) return [u,v,y-h(u,v)+.08];
+                }
+              }
+            }
+          }
           let d = drop || high || seat ? 4 : isb ? 2 : 1;
           if (cut < 6.5) d = Math.min(4,Math.max(0,cut-.18));
           for (; d > .15; d *= .5) {
