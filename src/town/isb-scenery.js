@@ -62,12 +62,8 @@ export async function createScenery(ctx) {
     m.visible = true;
     if (b.show !== use) {
       if (b.show >= 0) forms[b.show].visible = false;
-      // Only the far block contains its own tree silhouettes. Garden trees
-      // stay on the shared list at every distance.
-      if (b.props && (b.show < 0 || (b.wood && (use === 2 || b.show === 2)))) {
-        const trees = use === 2 ? b.props.trees.subarray(0, b.garden) : b.props.trees;
-        guest.fill(key(b), { ...b.props, trees });
-      }
+      // The shared list draws the trees at every distance (city/trees.js).
+      if (b.props && b.show < 0) guest.fill(key(b), b.props);
       b.show = use;
       changed = true;
     }
@@ -110,7 +106,6 @@ export async function createScenery(ctx) {
       if (!b.props && data.parked) {
         const { trees, parked, lights, people } = data;
         b.props = { trees, parked, lights, people };
-        b.garden = data.garden;
       }
       for (const sign of data.boards) addSign(m, sign);
       b.forms[data.lod] = m;

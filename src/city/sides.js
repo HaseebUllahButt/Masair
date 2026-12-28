@@ -9,7 +9,7 @@ import { ROUTE, SIDE } from './roads.js';
 import { prep, drawPlot } from './building.js';
 import { drawItem } from './roadside.js';
 import { PARKED } from './sizes.js';
-import { GREEN_Z, shrub, hem, villa, villaFront } from './isb.js';
+import { GREEN_Z, shrub, rim, hem, villa, villaFront } from './isb.js';
 
 /** stretches of Murree Road that are finished and looked at, in metres going north. Outside them nothing of this file is planned */
 export const DONE = [[0, 9400]];
@@ -300,18 +300,10 @@ function soil(mesh, b, lod, e) { if (b.gone) return;
   mesh.fine(() => { for (let k = 0, n = R.of([0, 1, 2]); k < n; k++) { const [x, z] = at(), s = R.in(.03, .1), F = new Frame(mesh, x, e.land(x, z), z, 1, 0).sub(0, 0, 0, R() * 6); if (R.is(.72)) F.box(-s, s, 0, .03 + s * .7, -s * .7, s * .7, m(L.CONCRETE, R.of([0x9c9184, 0x857a6d, 0xb0a594, 0xa0684f])), 'bu'); else F.m.face([F.at(-s, .045, s), F.at(s, .045, s), F.at(s, .05, -s), F.at(-s, .045, -s)], [[.5, .5], [.5, .5], [.5, .5], [.5, .5]], R.of([0xe9e2d2, 0xd8d0c0, 0xb3402a, 0x3a6a8a, 0x5f7a3a]), .95, L.METAL); } // gravel and litter
     if (R.is(.18)) { const [x, z] = at(), F = new Frame(mesh, x, e.land(x, z), z, 1, 0); for (let k = 0; k < 9; k++) { const a = R() * 6.28, l = R.in(.12, .34), u = R.in(-.3, .3), v = R.in(-.3, .3), c = Math.cos(a), t = Math.sin(a); F.m.face([F.at(u - t * .02, 0, v + c * .02), F.at(u + t * .02, 0, v - c * .02), F.at(u + c * l * .5, l, v + t * l * .5)], [[.5, .5], [.5, .5], [.5, .5]], R.of([0xa8935c, 0x8f8450, 0xb8a46c]), .9, L.METAL, 0, 0, 0); F.m.face([F.at(u + t * .02, 0, v - c * .02), F.at(u - t * .02, 0, v + c * .02), F.at(u + c * l * .5, l, v + t * l * .5)], [[.5, .5], [.5, .5], [.5, .5]], 0x94864f, .9, L.METAL); } } }); // dry grass
 }
-const mixed = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * t | 0; return f(16) << 16 | f(8) << 8 | f(0); };
-/** the crown of one tree in a wood: dark soft lumps with many small ragged leaves on them. About 150 triangles beside the road, 75 farther off. Thick woods need many, so it is far simpler than the street trees */
-function clump(mesh, b, lod, e) {
-  const R = dice('clump' + b.x.toFixed(1) + b.z.toFixed(1)), { r, h } = b, close = b.close2 && !e.low, y0 = b.high ? h * .36 : 0, C = R.of([[0x213d1b, 0x86a044], [0x25431d, 0x92a549], [0x1f3b22, 0x748d44], [0x304523, 0x98a052]]), sway = e.low ? 0 : 14;
-  const put = (x, y, z, n, t, ao) => mesh.v(b.x + x, b.y + y, b.z + z, n[0], n[1], n[2], (x + z * .4) * .6, y * .6, mixed(C[0], C[1], Math.min(1, Math.max(0, t))), ao, L.LEAF, 0, 0, sway), unit = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
-  const H = h - y0, mass = close ? [[-.36, .36, -.2, .62], [.4, .42, .12, .58], [-.02, .3, .46, .55], [.06, .64, -.12, .6]] : [[0, .42, 0, .96]], turn = R() * 6.28, ct = Math.cos(turn), st = Math.sin(turn), leaves = close ? 16 : e.low ? 6 : b.back2 ? 6 : 12;
-  for (const [u, v, w, k] of mass) { const cx = (u * ct - w * st) * r, cz = (u * st + w * ct) * r, cy = y0 + v * H, q = k * r, up = Math.min(H * (close ? .36 : .55), y0 + H * .97 - cy), down = b.high ? H * .3 : cy + .2, n = close || b.back2 || e.low ? 5 : 6, flat = !b.high && (b.back2 || close && v > .5), spin = R() * 6;
-    const ring = (f, y, t, ao) => Array.from({ length: n }, (_, i) => { const a = spin + (i + y * .5) / n * 6.283, g = q * f * R.in(.86, 1.1), c = Math.cos(a), s = Math.sin(a); return put(cx + c * g, cy + (y < 0 ? y * down : y * up), cz + s * g, unit(c, .25 + y * .7, s), t, ao); });
-    const A = flat ? null : ring(b.high ? .55 : .85, -1, .0, .3), B = ring(.94, flat && !close ? -.9 : .05, .08, .5), D = ring(.62, .72, .24, .7), T = put(cx, cy + up, cz, [0, 1, 0], .3, .75); for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (A) { mesh.tri(A[i], B[i], A[j]); mesh.tri(A[j], B[i], B[j]); } mesh.tri(B[i], D[i], B[j]); mesh.tri(B[j], D[i], D[j]); mesh.tri(D[i], T, D[j]); }
-    for (let i = 0; i < leaves; i++) { const y = R.in(-.35, 1), a = i * 2.39996 + spin, g = Math.sqrt(Math.max(.05, 1 - y * y)), c = Math.cos(a), s = Math.sin(a), o = unit(c * g, y + .15, s * g), l = R.in(.75, 1.25) * (close ? .9 : r * .35), wide = l * R.in(.34, .52), w1 = R.in(-1, 1), w2 = R.in(-.35, 1), d = unit(-s * w1 - c * y * w2 + o[0] * .42, g * w2 + o[1] * .42, c * w1 - s * y * w2 + o[2] * .42), sx = unit(d[1] * o[2] - d[2] * o[1], d[2] * o[0] - d[0] * o[2], d[0] * o[1] - d[1] * o[0]), P = [c * g * q * 1.0 + cx, cy + y * (y < 0 ? down * .8 : up * 1.0), s * g * q * 1.0 + cz], n_ = unit(o[0] * .8, o[1] + .35, o[2] * .8), t = .34 + y * .34 + R.in(-.16, .3), ao = .66 + .34 * Math.max(0, y);
-      const f = (k, m, z) => { let x = P[0] + d[0] * l * k + sx[0] * wide * m, w = P[2] + d[2] * l * k + sx[2] * wide * m; const far_ = Math.hypot(x, w) / (r * 1.18); if (far_ > 1) { x /= far_; w /= far_; } return put(x, Math.min(h + .25, Math.max(b.high ? y0 - .3 : .05, P[1] + d[1] * l * k + sx[1] * wide * m)), w, n_, t + z, ao); }, I = [f(-.2, 0, -.1), f(.35, 1, 0), f(1, 0, .12), f(.3, -1, 0)]; const q_ = I.map(k => k * 3), p_ = mesh.pos, X = k => p_[q_[k]], Y = k => p_[q_[k] + 1], Z = k => p_[q_[k] + 2], u1 = X(1) - X(0), u2 = Y(1) - Y(0), u3 = Z(1) - Z(0), v1 = X(3) - X(0), v2 = Y(3) - Y(0), v3 = Z(3) - Z(0); if ((u2 * v3 - u3 * v2) * o[0] + (u3 * v1 - u1 * v3) * o[1] + (u1 * v2 - u2 * v1) * o[2] < 0) I.reverse(); mesh.quad(...I); } }
-  if (b.high) { const F = new Frame(mesh, b.x, b.y, b.z, 1, 0); F.tube(0, 0, -.2, y0 + H * .3, .24, .17, lod ? 4 : 5, m_BARK, false, .6, .5); }
+/** one tree of a wood. The page draws its leaves with the street trees (foliage.js); a high one stands on a stem */
+function clump(mesh, b, lod) {
+  const R = dice('clump' + b.x.toFixed(1) + b.z.toFixed(1)), { r, h } = b, y0 = b.high ? h * .36 : 0; mesh.plant(3, b.x, b.y + y0, b.z, r, h - y0, r, R() * 6.28, R()); rim(mesh, b.x, b.y + y0, b.z, r * 1.16, h - y0);
+  if (b.high) { const F = new Frame(mesh, b.x, b.y, b.z, 1, 0); F.tube(0, 0, -.2, y0 + (h - y0) * .3, .24, .17, lod ? 4 : 5, m_BARK, false, .6, .5); }
 }
 const m_BARK = { l: L.BARK, c: 0x6a5342, g: 0 };
 /** the Leh: dark slow water, and banks that rise from it, grown over and full of litter */
