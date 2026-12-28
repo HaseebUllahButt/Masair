@@ -141,7 +141,7 @@ const FENCE = {
   /** a plastered garden wall with a cap; every sixth piece is a gate between two posts */
   yard(F, b, lod, R) { const c = { l: L.PLASTER, c: [0xd9d2c2, 0xcfc4ae, 0xe2ddd2][b.i / 6 % 3 | 0], g: 0 }, open = b.i % 6 === 2; for (const [u0, u1] of open ? [[0, 1], [5, b.w]] : [[0, b.w]]) { F.box(u0, u1, -.6, b.h, -.1, .1, c, 'u', 1, .7); F.box(u0, u1, b.h, b.h + .1, -.15, .15, CEMENT, 'lr'); } if (open) gate(F, b, 1, 5, b.h, R); },
   stone(F, b) { F.box(0, b.w, -.3, b.h, -.13, .13, { l: L.STONE, c: 0xa9a093, g: 0 }, 'u', 1, .7); },
-  hedge(F, b) { const n = Math.max(1, Math.round(b.w / 1.5)), l = b.w / n; for (let i = 0; i < n; i++) clip(F, l * i, l * (i + 1), 0, b.h, .5, 'hem'); },
+  hedge(F, b) { const n = Math.max(1, Math.round(b.w / 1.5)), l = b.w / n; for (let i = 0; i < n; i++) if (b.h < 1.4) clip(F, l * i, l * (i + 1), 0, b.h, .5, 'hem'); else { clip(F, l * i, l * (i + 1), 0, b.h * .55, .5, 'low'); clip(F, l * i, l * (i + 1), b.h * .47, b.h * .53, .5, 'top'); } },
   agave(F, b, lod) { for (let k = 0, n = lod ? 3 : 5; k < n; k++) spears(F, (k + .5) * b.w / n, 0, 0, b.h, lod); },
 };
 const IRON = { l: L.METAL, c: 0x8d9192, g: 0 }, CEMENT = { l: L.CONCRETE, c: 0xb4aea2, g: 0 };

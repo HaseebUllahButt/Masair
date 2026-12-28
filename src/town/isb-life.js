@@ -5,7 +5,7 @@ import { PARKED } from '../city/sizes.js';
 import { bike, bikeBox, cart, dustbin } from '../city/props.js';
 import { handheld } from '../city/mesh.js';
 import { board } from '../landmarks/isb/streetParts.js';
-import { shrub } from '../city/isb.js';
+import { shrub, clip } from '../city/isb.js';
 
 const gravel = mat(L.ROAD, 0x837662), steel = mat(L.METAL, 0x686b68);
 const dark = mat(L.METAL, 0x215747), fruitWood = mat(L.WOOD, 0x825638);
@@ -40,20 +40,13 @@ function flowerRow(F, height, lod, R) {
 const white = mat(L.METAL, 0xddd9ca), red = mat(L.METAL, 0xa6342a);
 const glass = mat(L.OFFICE, 0x72a9ae, night(.19)), tube = mat(L.METAL, 0xfff2db, night(.9));
 
-// Round leaf sprays along the clipped sides. Sample the ground at each root.
-function hedge(F, height, R, lod) {
+// Three clipped pieces. Sample the ground at each root.
+function hedge(F, height, R) {
   const h = R.in(.57,.89), bloom = R.is(.16);
-  if (!lod && !handheld.on) {
-    for (const u of [-1.68,-.84,0,.84,1.68]) {
-      const [x,,z] = F.at(u,0,R.in(-.04,.04));
-      shrub(F.m,{ x,y:height(x,z),z,r:.49,h:h*R.in(.91,1.11),bloom },true);
-    }
-  } else {
-    const leaf = mat(L.LEAF, bloom ? 0x777a39 : R.of([0x476130,0x526b35,0x3e5d31]));
-    for (const u of [-1.44,0,1.44]) {
-      const [x,,z] = F.at(u,0,0), y = height(x,z)-F.o[1];
-      F.box(u-.72,u+.72,y-.25,y+h*.78,-.37,.37,leaf,'u');
-    }
+  for (const u of [-1.44,0,1.44]) {
+    const [x,,z] = F.at(u,0,0), y = height(x,z);
+    clip(F,u-.72,u+.72,y-F.o[1],h,.42,'life');
+    if (bloom) shrub(F.m,{ x,y:y+h*.4,z,r:.36,h:h*.66,bloom },true);
   }
 }
 
@@ -162,7 +155,7 @@ export function streetLife(mesh, rows, lod, height, pavement, boards, people, ca
     } else if (tag === 'screen') {
       chowk(F,height,lod,!!people);
     } else if (tag === 'hedge') {
-      hedge(F,height,R,lod);
+      hedge(F,height,R);
     } else if (tag === 'queue' || tag === 'guard' || tag === 'kiosk') {
       stand(tag,F,R,angle,lod,height,sheet,people);
     } else if (tag === 'bin') {
