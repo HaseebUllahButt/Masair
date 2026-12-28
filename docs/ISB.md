@@ -178,7 +178,7 @@ git archive aeb53f50 public/map/isb | tar -x -C shots/before
 "$pq" cpu python3 -B tools/map/isb/finish.py shots/before/public/map/isb
 "$pq" cpu python3 -B tools/map/isb/land.py
 "$pq" cpu python3 -B tools/map/isb/check.py
-WY_JOB="R16 ISBMAP merge" ../.pindi-play/tools/wy HEAD bash -ec 'node tools/map/town/check.mjs --islamabad && node tools/map/isb/loop-check.mjs'
+WY_JOB="R16 ISBMAP merge" ../.pindi-play/tools/wy "$(git rev-parse HEAD)" bash -ec 'node tools/map/town/check.mjs --islamabad && node tools/map/isb/loop-check.mjs'
 ```
 
 `bridge_walks.py` takes the footpaths of 7th Avenue off Jinnah Avenue, which crosses above them. Without it a kerb lies across the bridge road.
