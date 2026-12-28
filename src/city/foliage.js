@@ -26,7 +26,7 @@ export class Foliage {
   }
   /** c: middle, d: the way the twig hangs, side: across it. light( p ) gives the normal, the shade and the colour at a corner */
   card(c, d, side, size, tile, light, sway) {
-    const { R } = this, no = this.n++, flip = R.is(.5) ? -1 : 1, fold = R.in(.10, .24) * (R.is(.5) ? 1 : -1), keep = no % STAY[1] === 0 ? 2 : no % STAY[0] === 0 ? 1 : 0; c = this.room(c); this.ops.push(() => { if (keep >= this.level) this.drawCard(c, d, side, size, tile, light, sway, flip, fold, keep); });
+    const { R } = this, no = this.n++, flip = R.is(.5) ? -1 : 1, fold = R.in(.10, .24) * (R.is(.5) ? 1 : -1), keep = no % STAY[1] === 0 ? 2 : no % (this.most ?? STAY[0]) === 0 ? 1 : 0; c = this.room(c); this.ops.push(() => { if (keep >= this.level) this.drawCard(c, d, side, size, tile, light, sway, flip, fold, keep); });
   }
   drawCard(c, d, side, size, tile, light, sway, flip, fold, keep) {
     const { level, near } = this, folded = near || level === 1 && this.tree /* the same fold: the leaves stay where they are when the form changes */;
@@ -159,7 +159,7 @@ const SMALL = {
   },
   /** the head of a palm, its foot is where the leaves begin: long feathers, or fans on stalks */
   palm(f, v) {
-    const { R } = f; for (let i = 0; i < 28; i++) { const t = ((i * 13) % 28 + .5) / 28, a = i * 2.39996 + R.in(-.2, .2), e = -.55 + t * 1.75, c = [Math.cos(a), 0, Math.sin(a)], d = norm([c[0] * Math.cos(e), Math.sin(e), c[2] * Math.cos(e)]), l = v ? .74 : .98, tone = R.in(-.15, .15);
+    const { R } = f, n = 38; f.same = true; f.most = 2; /* half of them stay far away: a palm has few leaves */ for (let i = 0; i < n; i++) { const t = ((i * 15) % n + .5) / n, a = i * 2.39996 + R.in(-.2, .2), e = -.62 + t * 1.8, c = [Math.cos(a), 0, Math.sin(a)], d = norm([c[0] * Math.cos(e), Math.sin(e), c[2] * Math.cos(e)]), l = v ? .74 : .98, tone = R.in(-.15, .15);
       f.card([d[0] * l * .52, .06 + d[1] * l * .5, d[2] * l * .52], d, [-c[2], 0, c[0]], l, TILE.fronds[v], p => { const q = sat(Math.hypot(...p)); return { n: norm([p[0] * .7, .75 + p[1] * .4, p[2] * .7]), ao: .35 + .65 * sat(q * .8 + t * .3), c: t < .16 ? mix(0x7a6a42, 0xa8935c, q) : mix(0x36542c, 0x8fae5c, q * .5 + t * .3 + tone) }; }, 40); }
     return f.mark();
   },
