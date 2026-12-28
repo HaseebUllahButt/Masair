@@ -2,7 +2,8 @@
 import { Worker, workerData, parentPort } from 'node:worker_threads';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { trace } from '../../../src/town/sees.js';
+import { availableParallelism } from 'node:os';
+import { trace } from '../../../src/town/look-round.js';
 import { blocks, hash } from '../../checks/blocks.mjs';
 
 function run({ map, jobs, key, high, force }) {
@@ -18,7 +19,7 @@ if (parentPort && workerData?.sight) parentPort.postMessage(run(workerData));
 export async function visibility(map, stands, high) {
   const { x0, z0, R, TW, TH, GW, GH, wall, top, who, wide, floor, names, rays } = map;
   const key = [process.version, x0, z0, R, rays, [...high], ...[
-    './visibility.mjs', '../../../src/town/sees.js', '../../../src/city/sizes.js', '../../checks/blocks.mjs'
+    './visibility.mjs', '../../../src/town/look-round.js', '../../../src/city/sizes.js', '../../checks/blocks.mjs'
   ].map(path => hash(readFileSync(new URL(path, import.meta.url))))];
   const side = 128, reach = Math.ceil((R + 16) / side);
   const tiles = new Map();
@@ -56,7 +57,7 @@ export async function visibility(map, stands, high) {
   }
   const data = { sight: true, map, key, high, force: process.argv.includes('--all') || process.argv.includes('--full') };
   let extra = [];
-  if (process.env.PQ_WORKERS === '2') {
+  if (jobs.length > 1 && (process.env.PQ_WORKERS ?? String(Math.min(2, availableParallelism()))) === '2') {
     const other = jobs.splice(Math.floor(jobs.length / 2));
     const worker = new Worker(new URL(import.meta.url), { workerData: { ...data, jobs: other } });
     extra = new Promise((resolve, reject) => {
