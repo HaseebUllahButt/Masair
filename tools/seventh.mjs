@@ -1,12 +1,15 @@
 // Probe the rendered lanes and the banks which the bike can reach.
 // node tools/seventh.mjs --isb=all [--ways=way,way,...]
+import { readFileSync } from 'node:fs';
 import { around, town, world } from './drawn.mjs';
 import { crosses } from '../src/ride/solids.js';
 
 if (!process.argv.includes('--isb=all')) throw Error('Use --isb=all to check the paving under closures');
+const { loopWays, loopEnds } = JSON.parse(readFileSync(new URL('../public/map/isb/index.json',import.meta.url)));
 const ways = new Set(process.argv.find(s => s.startsWith('--ways='))?.slice(7).split(',').map(Number) ?? [
-  1164110045,723381366, // Srinagar Highway
-  804323415,159355771,159355778,1536189515, // Jinnah to 7th
+  ...loopWays.filter(w => !loopEnds.includes(w)).map(Math.abs),
+  1116065431,1116065426,1116065427,1116065430, // below the interchange
+  442021538,23865952,709363741,477974103,159355778,1536189515, // Jinnah to 7th
   159355760,159355781,21059195,708187008,564700121,697522946,804323422, // return
   159344340,1536189514,1536189511,1536189512,1536189513,19887259, // both tunnel lanes
   477974096,477974095,12528359,477974098,477974097,13787347, // upper decks
@@ -59,12 +62,14 @@ for (const S of town.streets) {
         if (Math.abs(y-h)>.05) miss('lane',d,y-h);
         last = y;
       }
+      if (!Number.isFinite(last)) continue;
       // Start on the lane side. Stop only at a physical barrier.
       const a = { x:p.x+edge*dx, y:p.y+.5, z:p.z+edge*dz };
       const b = { x:a.x+3.1*dx, y:a.y, z:a.z+3.1*dz };
       const end = world.cast(a,b,false)*3.1;
       for (let u=.2;u<end;u+=.25) {
         const d = edge+u, y = top(p.x+d*dx,last,p.z+d*dz);
+        if (y-last>.5) break; // hit the top of a wall rising from the sidewalk
         banks++;
         if (last-y>.34) { miss('drop',d,y-last); break; }
         last = y;
