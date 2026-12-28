@@ -61,6 +61,11 @@ void main() {
     gl_FragColor.rgb = onScreen( gl_FragColor.rgb );
   #endif
 }`;
+function sketch() {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 256; let n = 1; const r = () => (n = n * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 700; i++) { const k = i % 12, a = r() * 6.28, q = Math.sqrt(r()) * 25; g.fillStyle = `hsl(55 16% ${60 + r() * 25}%)`; g.beginPath(); g.ellipse(k % 3 * 64 + 32 + Math.cos(a) * q, (k / 3 | 0) * 64 + 32 + Math.sin(a) * q, 5, 2.4, a, 0, 7); g.fill(); }
+  for (const [x, h] of [[192, 30], [224, 40]]) for (let i = 0; i < 32; i++) { g.fillStyle = `hsl(${h} 14% ${60 + r() * 14}%)`; g.fillRect(x + i, 0, 1, 256); } return c;
+}
 function family(p) { oneWay(p); p.opaque = true; p.vertexColors = p.vertexAlphas = p.doubleSided = p.flipSided = false; p.customProgramCacheKey = 'pindi-leaf'; }
 /** city: the material of the houses, for its clock and sky. near: from here on the far forms are drawn */
 export function leafCards(ctx, city, near) {
@@ -68,5 +73,8 @@ export function leafCards(ctx, city, near) {
   t.flipY = false; t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(2, R.capabilities.getMaxAnisotropy());
   const own = { leafT: { value: t }, uTime: u.uTime, uSky: u.uSky, uNear: { value: near } };
   forPieces(m).onBeforeCompile = s => { s.vertexShader = VERTEX; s.fragmentShader = (soft ? '#define SOFT_EDGE\n' : '') + FRAGMENT; withPieces(s); Object.assign(s.uniforms, own); };
-  m.userData.ready = picture('city/leaves').then(p => { t.image = p; t.needsUpdate = true; return send(R, () => R.initTexture(t)); }); m.userData.ready.catch(() => {}); m.addEventListener('dispose', () => t.dispose()); return m;
+  const show = p => { t.dispose(); t.image = p; t.needsUpdate = true; return send(R, () => R.initTexture(t)); }, phone = ctx.quality?.level === 0 && ctx.started;
+  // a phone starts with a rough drawing made here. The small picture comes after Ride
+  m.userData.ready = phone ? show(sketch()) : picture('city/leaves').then(show); if (phone) ctx.started.then(() => picture('low/leaves')).then(show).catch(e => console.warn('Keeping the drawn leaves', e));
+  m.userData.ready.catch(() => {}); m.addEventListener('dispose', () => t.dispose()); return m;
 }
