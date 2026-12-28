@@ -10,27 +10,7 @@ const red = 0xaf122e, steel = 0xe3e1d9, dark = 0x343d40, cement = 0xc3bfb1;
 const glass = 'tintedStationGlass';
 function section(path, from, to) {
   const k = kit(), C = 'concrete';
-  // Wall tops above the bus lane at each change of bank slope.
-  // The two banks differ beside Faisal Avenue and 7th Avenue.
-  function cap(s,side) {
-    if (s>=3510) return Math.max(.84,75.9-path.at(s).y);
-    const bank = s>=-470 && s<=-310 ? [
-      [-470,.84,.84],[-450,3.2,1.1],[-440,4.8,1.7],[-420,4.8,1.7],
-      [-400,4,1.7],[-380,3.2,2],[-360,2.4,2],[-330,1.2,1.2],[-310,.84,.84],
-    ] : s>=360 && s<=500 ? [
-      [360,.84,.84],[390,2.8,2.5],[420,2.7,2.6],[470,1.25,1.4],[500,.84,.84],
-    ] : s>=1690 && s<=1870 ? [
-      [1690,.84,.84],[1720,.84,2.2],[1770,.84,2.2],[1850,.84,1.7],
-      [1860,.84,1.4],[1870,.84,.84],
-    ] : null;
-    if (!bank) return .84;
-    const col=side<0 ? 1 : 2;
-    for (let i=1;i<bank.length;i++) {
-      const a=bank[i-1], b=bank[i];
-      if (s<=b[0]) return a[col]+(b[col]-a[col])*(s-a[0])/(b[0]-a[0]);
-    }
-    return .84;
-  }
+  const { cap } = path;
   for (let z=from; z<to; z+=path.step) {
     const end = z+path.step;
     const edge = s => {
@@ -45,7 +25,7 @@ function section(path, from, to) {
     if (bridge) k.quad(a(1,base),b(1,base),b(-1,base),a(-1,base),0x665e54,C);
     for (const side of [-1,1]) {
       const h=cap(z,side), j=cap(end,side);
-      k.quad(a(side,base),b(side,base),b(side,j),a(side,h),z%30 ? cement : 0xb3ae9f,C);
+      if (bridge) k.quad(a(side,base),b(side,base),b(side,j),a(side,h),z%30 ? cement : 0xb3ae9f,C);
       k.quad(a(side,h),b(side,j),b(side,j,-.23),a(side,h,-.23),steel,C);
       k.quad(a(side,h,-.23),b(side,j,-.23),b(side,0,-.23),a(side,0,-.23),0x999489,C);
       k.quad(a(side,.014,-.38),b(side,.014,-.38),b(side,.014,-.49),a(side,.014,-.49),0xf1d69b);
@@ -56,7 +36,6 @@ function section(path, from, to) {
       }
     }
     if (z>=3640) {
-      k.quad(a(-1,hRoof(z)),b(-1,hRoof(end)),b(1,hRoof(end)),a(1,hRoof(z)),cement,C);
       k.quad(a(-1,5),a(1,5),b(1,5),b(-1,5),dark);
       if (z===3640) k.quad(a(-1,5),a(-1,hRoof(z)),a(1,hRoof(z)),a(1,5),cement,C);
     }

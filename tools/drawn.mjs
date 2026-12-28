@@ -81,7 +81,11 @@ function freshWorld() {
   return w;
 }
 export let world = freshWorld();
-export function resetGround() {
+// A surface scan needs the paving under temporary road blocks. Rides
+// always use the full cell, including the blocks and their signs.
+let pavementOnly = false;
+export function resetGround(paving = false) {
+  pavementOnly = paving;
   built.clear();
   chunks.clear();
   roads = common;
@@ -93,7 +97,7 @@ function root(id, o) { const root = new THREE.Group(); for (const k of ['road', 
 /** draws the ground round a place and forgets what is far away */
 export function around(x, z, R = 60) {
   const want = new Set(); for (const a of [-R, R]) for (const b of [-R, R]) want.add(`${Math.floor((x + a) / 256)}_${Math.floor((z + b) / 256)}`); let fresh = false;
-  for (const n of town?.within(x - R, z - R, x + R, z + R) ?? []) { const id = 'town ' + n; want.add(id); if (built.has(id)) continue; const mark = n.slice(0, n.indexOf(':') + 1), [i, j] = n.slice(mark.length).split('_').map(Number), near = [town.cells.get(n)]; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = (a || b) && town.cells.get(`${mark}${i + a}_${j + b}`); if (c) near.push(c); } root(id, geometry(id, common, () => buildCell(town, near, () => 1))); fresh = true; }
+  for (const n of town?.within(x - R, z - R, x + R, z + R) ?? []) { const id = (pavementOnly ? 'paving ' : 'town ') + n; want.add(id); if (built.has(id)) continue; const mark = n.slice(0, n.indexOf(':') + 1), [i, j] = n.slice(mark.length).split('_').map(Number), near = [town.cells.get(n)]; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = (a || b) && town.cells.get(`${mark}${i + a}_${j + b}`); if (c) near.push(c); } root(id, geometry(id, common, () => buildCell(town, near, () => 1, !pavementOnly))); fresh = true; }
   for (const id of want) { if (built.has(id) || !ids.has(id)) continue; const [cx, cz] = id.split('_').map(Number), near = []; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) if (files.has(`${cx + a}_${cz + c}`)) near.push(load(`${cx + a}_${cz + c}`)); const o = geometry(id, roads, () => buildChunk(id, net, near, route)); root(id, o); fresh = true; }
   if (fresh) { for (const [id, root] of built) if (built.size > 24 && !want.has(id)) { world.drop(root); built.delete(id); } world.work(1e9); world.brinks?.clear(); } return fresh;
 }
