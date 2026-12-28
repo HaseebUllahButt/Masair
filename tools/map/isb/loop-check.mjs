@@ -19,7 +19,11 @@ const before = network(old,false), closed = network(index,false), open = network
 for (const [i,s] of before.entries()) {
   assert.equal(closed[i].id,s.id);
   assert.equal(closed[i].shut,s.shut);
-  if (!CUTS.includes(s.edges[0][0]-town.edges.length)) assert.equal(open[s.edges[0][0]-town.edges.length].id,s.id);
+  if (s.edges[0][0] === town.edges.length + i) assert.equal(open[i].id,s.id);
+}
+for (const i of [442,443,444,445]) {
+  assert.equal(open[i],open[442]);
+  assert(open[i].shut);
 }
 for (const s of closed.slice(521)) assert(s.shut);
 for (const s of open.slice(521)) if (index.loopEnds.includes(s.edges[0][15])) assert(s.shut);
