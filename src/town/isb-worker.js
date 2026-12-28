@@ -5,9 +5,10 @@ import { openSheet, handheld, L } from '../city/mesh.js';
 import { Town } from './net.js';
 import { openPack } from './packs.js';
 import { blocks, buildBlock } from './isb-plots.js';
+import { doors, signAt } from './isb-part.js';
 
 let town, land, sheet, list;
-async function start(low, blue) {
+async function start(low, blue, all) {
   const base = await mapped;
   handheld.on = low;
   const [route, index, terrain, rows, ramp, signs] = await Promise.all([
@@ -17,13 +18,18 @@ async function start(low, blue) {
   sheet = openSheet(signs);
   land = terrain;
   town = new Town(index, buildRoute(route), n => loadMap('town/' + n));
-  await openPack(blue ? 'isb!' : 'isb', { town, land, load: loadMap, bytes: mapBytes });
+  await openPack(all ? 'isb!' : 'isb', { town, land, load: loadMap, bytes: mapBytes });
   if (blue) {
     const [north, { default: mall }, { default: towers }] = await Promise.all([
       loadMap('isb/blue'), import('../landmarks/isb/centaurus.js'), import('../landmarks/isb/blueArea.js'),
     ]);
     list = blocks(rows.concat(north), ramp, [mall, ...towers]);
   } else list = blocks(rows, ramp);
+  for (const [x, z, ...door] of doors(town)) { // each closed road has a sign, drawn with the block beside it
+    let near, best = 90;
+    for (const b of list) { const d = b.place ? 99 : Math.hypot(b.x - x, b.z - z); if (d < best) { best = d; near = b; } }
+    (near ? near.doors ??= [] : []).push(door);
+  }
   postMessage({ list: list.map(({ x, z, pad, place, trees }) => [x, z, pad, !!place, !!trees?.length]) });
 }
 
@@ -45,6 +51,7 @@ async function draw({ id, lod, fill }) {
   const b = list[id], { x, z } = b, r = 145;
   if (!b.loaded) {
     await Promise.all([town.need(town.within(x - r, z - r, x + r, z + r)), land.need(x - r, z - r, x + r, z + r)]);
+    b.closed = b.doors?.map(d => signAt(town, ...d)).filter(Boolean);
     b.loaded = true;
   }
   const d = buildBlock(b, lod, sheet, (x, z) => town.land(x, z, land.height(x, z)), fill, (x, z) => town.height(x, z, 0));
@@ -55,6 +62,6 @@ async function draw({ id, lod, fill }) {
 }
 
 self.onmessage = ({ data }) => {
-  const task = data.id === undefined ? start(data.low, data.blue) : draw(data);
+  const task = data.id === undefined ? start(data.low, data.blue, data.all) : draw(data);
   task.catch(e => postMessage({ ...data, error: String(e.stack ?? e) }));
 };

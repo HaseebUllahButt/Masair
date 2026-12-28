@@ -5,7 +5,7 @@ import { PlaceFrame, dice, mat, L } from '../city/placekit.js';
 import { PARKED, SPECIES } from '../city/sizes.js';
 import { drawPlot, extras } from '../landmarks/isb/streets.js';
 import { woodland } from '../landmarks/isb/green.js';
-import { addRamp, drawRamp } from './isb-faizabad.js';
+import { addRamp, closed, drawRamp } from './isb-faizabad.js';
 import { streetLife } from './isb-life.js';
 import { verge } from './isb-verge.js';
 import bridge from '../landmarks/isb/zeroPoint.js';
@@ -81,6 +81,7 @@ export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
     garden = trees.length;
     verge(mesh, b, lod, height, fill, boards);
     streetLife(mesh, b.life, lod, height, pavement, boards, fill ? people : null, fill ? parked : null);
+    for (const [u, v, a] of b.closed ?? []) closed(new PlaceFrame(mesh, u, pavement(u, v) ?? height(u, v), v, Math.cos(a), Math.sin(a)), a, boards, lod);
     if (b.ramp) drawRamp(mesh, b.ramp, lod, boards);
     for (const [u, v, r, k, h] of b.trees) {
       const F = new PlaceFrame(mesh, u / 100, h == null ? height(u / 100, v / 100) : h / 1000, v / 100, 1, 0);
