@@ -18,8 +18,12 @@ The game only reads the result, so nothing is decided while somebody rides, and 
     node tools/map/town/life.mjs                          # after a change of the map, of the plan or of the city beside it
     node tools/map/town/check_life.mjs --show --part=1/4  # to 4/4
 
-life.mjs takes 5 to 12 minutes on a busy laptop. It keeps the claimed spaces of its plan in `~/.cache/pindi-checks`, so each part of the
-check starts in seconds. When any source, map file or saved cell has changed, the check plans the town again by itself.
+life.mjs takes about 4 minutes from nothing on the PC (it was 50), 3 minutes after a change, and under a second when nothing changed.
+It keeps three things in `~/.cache/pindi-checks`: the plan of Murree Road (`city-*`), what a rider sees from each square of 128 m (`sight`)
+and its own result with all claimed spaces (`plan-*`), so each part of the check starts in seconds. When a source, a map file or a saved
+cell that the plan reads has changed (inputs.mjs lists them), it plans again by itself. `--all` makes everything again.
+Quick answers for the plan (distance to the road, height of the land, free space) come from src/town/plan-ground.js: the same numbers as
+from net.js and claims.js, to the last bit. Each run compares a sample and stops at a difference. Change a rule in net.js or claims.js: change it there too.
 `TOWN=expansion/raja` before both commands works on a map that is still off.
 
 Order of the plan: houses of the map, houses that stood behind Murree Road and now stand at a street, houses and walls in the
@@ -46,7 +50,13 @@ Single frames of street films, looked at on 25 December 2026. The frames are not
 - **Commercial Market** (yHsts0tdhkU, November 2026, night; 7OATHLOfSpY, November 2025, night): glass plazas of 3 to 4 floors, long shop rows with steps, clothes, shoes, cosmetics and jewellery, racks of clothes outside, bikes side by side, parked cars, crowds of shoppers.
 - **Sarafa Bazar** (idvK3c8V_9Q, July 2025, day): a lane of about 3 m, jeweller beside jeweller, glass from wall to wall with warm light, dark boards with gold letters, brown shutters, sheet roofs over the shops, thick wires, single red bikes at the wall.
 - **Urdu Bazar, Landa Bazaar, New Sarafa Bazar, Bazaar Kalan, Sootar Gali, Tal Wali Gali:** no film seen. What they sell is common knowledge (school books, used clothes, gold, spices, thread, tools). How each shop looks is a guess.
-- **Sixth Road, Fifth Road, Road 4B:** no film seen. Food shops, clinics, offices and homes there are a guess.
+- **Sixth Road, Fifth Road, Fourth B Road:** no film seen. Computers at Sixth Road is read (The News, 2019). Food, clinics, offices and stalls there are a guess.
+
+**Read, not seen** (newspapers and Wikipedia "Saddar, Rawalpindi", looked at on 27 December 2026):
+- **Iqbal Road:** the old Trunk Bazaar (dawn.com/news/1725551 and 1356734). So it has piles of painted steel trunks.
+- **Kashmir Road:** ready-made clothes, car parts, tailors. **Canning Road:** carpets and handmade goods. **Adamjee Road:** spare parts and phones.
+- **Haider Road:** banks, photocopy shops, handicrafts, and the parking of Saddar (dawn.com/news/1879800). So its wide middle strip holds rows of bikes and cars.
+- **Railway, Station and Hospital Road, the other Saddar streets, Jamia Masjid al-Hanan, Imam Barra and Purana Qilla Road:** a guess.
 
 Guessed: which shop stands where, heights that the map does not know, the houses in the gaps, every pole, bike, stall and person.
 
@@ -58,7 +68,10 @@ Guessed: which shop stands where, heights that the map does not know, the houses
 - The game plans houses near the rider along Murree Road and in every square of the town map (src/city/index.js, `NEARBY`).
 - Real places: the plan reads src/landmarks/town/waiting.js and the live list. After a change there, run life.mjs again.
 - Frame times on the "why" PC: `wq <commit> node tools/with_server.mjs tools/town_live.mjs --q=medium --w=1920 --h=1080`.
-- Hidden blocks: life.mjs also looks round from every town street (src/town/sees.js) and saves which 64 m blocks a rider can see from each 16 m square (`life/sees.json`, 55 to 70 KB packed, Murree Road from Liaquat Bagh to Waris Khan included, loaded near the town). The city does not draw the others, but keeps all within 40 m. Close by, a block that nobody sees stays in its simple form. Jamia Masjid Road went from 1.49 to 0.87 M triangles. Test: `node tools/town_sees.mjs` takes each place with and without the hidden blocks and compares the pictures.
+- A street finds its kind in street-kinds.js by its exact name on the map. A wrong name gives the plain default kind and no error: this left 22 km almost without people until December 2026.
+- The strip between two roads of one street: `between()` in street-plan.js. Keys `median`, `fence` and `lot` (car park) in street-kinds.js.
+- `BASE=http://127.0.0.1:port node tools/critic.mjs --out=folder --part=1/12` takes a picture ahead, left and right every 60 m of all open streets, `--time=golden,night`, `--at=street/metres,...`. It skips pictures that exist.
+- Hidden blocks: life.mjs also looks round from every town street (src/town/look-round.js) and saves which 64 m blocks a rider can see from each 16 m square (`life/sees.json`, 55 to 70 KB packed, Murree Road from Liaquat Bagh to Waris Khan included, loaded near the town). The city does not draw the others, but keeps all within 40 m. Close by, a block that nobody sees stays in its simple form. Jamia Masjid Road went from 1.49 to 0.87 M triangles. Test: `node tools/town_sees.mjs` takes each place with and without the hidden blocks and compares the pictures.
 - Ground that sides.js claimed for houses it does not build is free for the town.
 - Wide Saidpur Road: hedges on the strip between its two roads (`median` in street-kinds.js), cars at an angle before the plazas (`angled`).
 - The distance of a house to the road counts from its nearest wall. A long house whose own street is more than 22 m from a wall has a front at the other street too.

@@ -10,6 +10,7 @@
 // stalls     how often a stall or a cart stands at the edge. things: what else stands there
 // cars       how often a car, van or rickshaw is parked where the edge is wide enough
 // angled     cars stand side by side at an angle, where the edge is wide enough. median: how full of flower bushes the strip between two roads is
+// fence      how much of that strip has an iron fence, where it has no bushes. lot: a strip wider than 6.5 m is full of parked cars and bikes
 // web        how often a bundle of wires crosses the lane from house to house, for each 5 m
 // crowd      people who walk or stand before the shops, for each 3 m of the edge
 // people     how often a group stands or sits at the edge
@@ -34,22 +35,38 @@ export const KINDS = {
   // the wide part of Saidpur Road: plazas set back, cars parked before them
   avenue: { trade: ['health', 'food', 'office', 'home', 'phone', 'modern'], back: 6.7, median: .85, angled: true, share: .8, look: 'market', floors: [2, 3, 3, 4], bikes: .3, rows: 1, stalls: .15, cars: .85, people: .35, things: ['plants', 'plants', 'board', 'dustbin'] },
   // Asghar Mall Road: old brown houses, vans and loader rickshaws, later schools and clinics
-  asghar: { trade: ['food', 'health', 'grocery', 'phone', 'cloth', 'home'], back: 3.4, share: .85, look: 'brown', floors: [2, 3, 3, 4], bikes: .4, rows: 1, stalls: .45, cars: .6, people: .6, things: ['sacks', 'cooler', 'board', 'dustbin'] },
+  asghar: { trade: ['food', 'health', 'grocery', 'phone', 'cloth', 'home'], back: 3.4, share: .92, look: 'brown', floors: [2, 3, 3, 4], bikes: .4, rows: 1, stalls: .45, cars: .42, parks: ['van', 'van', 'loadbike', 'pickup', 'rickshaw', 'qingqi', 'car', 'barrow'], people: .8, crowd: .72, web: .55, line: .5, full: .74, shade: .36, tarp: 0, spots: ['fruitcart', 'umbrella', 'cart', 'rehri', 'fruit'], every: [11, 19], wares: ['sacks', 'crates', 'cartons', 'chairs', 'cooler', 'water', 'bundle', 'pots', 'glasscase'], edge: ['bike', 'bike', 'bike', 'bike', 'fruitcart', 'rehri', 'sacks', 'board', 'chairs'], things: ['sacks', 'cooler', 'board', 'dustbin'] },
   // Commercial Market: new glass plazas and long shop rows, clothes, shoes and cosmetics, racks outside, bikes side by side
   market: { trade: ['modern', 'modern', 'cloth', 'cloth', 'shoes', 'shoes', 'jewel', 'food', 'phone'], back: 5.2, share: .97, look: 'mall', floors: [2, 2, 3, 3, 4], bikes: .4, rows: 2, stalls: .3, angled: true, cars: .62, people: .9, things: ['rack', 'rack', 'rack', 'plants', 'board', 'cooler', 'dustbin'], crowd: .85, line: .7, full: .66, shade: .12, tarp: 0, folk: [0, 1, 3, 3, 4, 4, 4, 5, 5, 6, 7, 2], spots: ['juice', 'plants', 'bench', 'fruitcart', 'tikka'], every: [15, 24], kerb: ['barrow', 'barrow', 'barrow', 'donkey', 'loadbike'], wares: ['rack', 'rack', 'shoewall', 'shoewall', 'swatch', 'swatch', 'dummies', 'dummies', 'glasscase', 'chairs', 'water', 'cartons', 'heap', 'plants'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'rack', 'board', 'swatch', 'plants', 'chairs'] },
   // the rebuilt walking part: brick arches with black boards before the shops, lamp posts, benches, plants, families. Seen in a film of November 2026; which part of the market it is, is a guess
   arches: { trade: ['modern', 'modern', 'cloth', 'cloth', 'shoes', 'jewel'], back: 5.2, share: 1, look: 'mall', floors: [2, 3, 3, 4], arcade: true, bikes: .12, rows: 1, stalls: .12, cars: 0, people: 1, crowd: .95, line: .18, full: .6, shade: 0, tarp: 0, folk: [0, 1, 3, 3, 4, 4, 4, 5, 5, 6, 7, 7, 2], spots: ['lamppost', 'bench', 'plants', 'lamppost', 'dustbin'], every: [5, 9], wares: ['dummies', 'dummies', 'rack', 'shoewall', 'swatch', 'glasscase', 'chairs', 'plants'], edge: ['bench', 'plants', 'dustbin', 'board', 'bike', 'water'], things: ['plants', 'bench', 'dustbin'] },
   // Sixth Road: two roads with a planted strip, food, clinics, schools and offices
-  sixth: { trade: ['food', 'health', 'office', 'modern', 'phone', 'home', 'food'], back: 6.2, median: .7, angled: true, share: .78, look: 'market', floors: [2, 3, 3, 4], bikes: .35, rows: 1, stalls: .2, cars: .7, people: .4, things: ['plants', 'board', 'dustbin', 'cooler'] },
+  sixth: { trade: ['phone', 'food', 'health', 'office', 'modern', 'phone', 'food', 'print', 'home'], back: 5.8, median: .62, fence: .5, angled: true, share: .86, look: 'market', floors: [2, 3, 3, 4], bikes: .4, rows: 2, stalls: .3, cars: .62, people: .75, crowd: .62, web: 0, line: .5, full: .52, shade: .14, tarp: 0, spots: ['juice', 'fruitcart', 'umbrella', 'tikka', 'cart', 'plants'], every: [13, 22], wares: ['chairs', 'chairs', 'glasscase', 'cartons', 'plants', 'cooler', 'water', 'board', 'degh', 'dummies'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'fruitcart', 'board', 'plants', 'chairs', 'rehri'], things: ['plants', 'board', 'dustbin', 'cooler', 'bench'] },
   // Fifth Road and Road 4B: homes with a yard, clinics and offices between them
-  homes: { trade: ['health', 'office', 'grocery', 'home'], back: 5.2, median: .5, share: .34, look: 'market', floors: [2, 2, 2, 3], bikes: .16, rows: 1, stalls: .08, cars: .5, people: .2, things: ['plants', 'plants', 'dustbin'] },
+  homes: { trade: ['health', 'food', 'office', 'grocery', 'modern', 'home', 'tea'], back: 4.8, median: .6, fence: .35, angled: true, share: .72, look: 'market', floors: [2, 2, 3, 3], bikes: .35, rows: 1, stalls: .3, cars: .55, people: .65, crowd: .5, web: 0, line: .42, full: .44, shade: .14, tarp: 0, spots: ['fruitcart', 'cart', 'umbrella', 'plants', 'fruit', 'tikka'], every: [16, 28], wares: ['plants', 'chairs', 'crates', 'cooler', 'water', 'cartons', 'board', 'glasscase', 'sacks'], edge: ['bike', 'bike', 'bike', 'bike', 'plants', 'fruitcart', 'rehri', 'board', 'chairs'], things: ['plants', 'plants', 'dustbin', 'bench', 'bricks'] },
   // Banni Chowk: carts with bananas and oranges side by side, food shops and pharmacies, crowds round the brick tower
   chowk: { trade: ['food', 'grocery', 'health', 'food', 'tea', 'cloth'], share: .97, look: 'bikes', floors: [2, 2, 3, 3], bikes: .3, rows: 1, stalls: .6, cars: .2, people: .95, crowd: .95, web: .6, line: .6, full: .9, shade: .5, tarp: 0, spots: ['fruitcart', 'fruitcart', 'fruitcart', 'umbrella', 'fruit'], every: [3.4, 6.5], wares: ['degh', 'crates', 'sacks', 'chairs', 'cooler', 'water', 'glasscase', 'cartons', 'bundle'], edge: ['bike', 'bike', 'bike', 'fruitcart', 'rehri', 'sacks', 'crates', 'chairs', 'board'], things: ['crates', 'sacks', 'cooler', 'bench'] },
   // Kartarpura Road: the food street, big pans before the shops, plastic chairs. No film seen: what stands there is a guess
   kartar: { trade: ['food', 'food', 'food', 'tea', 'grocery'], back: 1.6, share: .96, look: 'lane', floors: [2, 3, 3, 4], bikes: .4, rows: 1, stalls: .3, cars: 0, people: .9, crowd: .9, web: .8, line: .6, full: .9, shade: .5, tarp: .45, wares: ['degh', 'degh', 'degh', 'chairs', 'chairs', 'cooler', 'water', 'sacks', 'crates', 'glasscase'], edge: ['bike', 'bike', 'bike', 'rehri', 'fruitcart', 'chairs', 'chairs', 'umbrella', 'sacks'], things: ['bench', 'cooler', 'board'] },
   // Charpai Bazaar: string beds and furniture, as its name says. No film seen: the rest is a guess
   beds: { trade: ['home', 'home', 'landa', 'cloth', 'tea'], back: 1.5, share: .96, look: 'lane', floors: [2, 3, 3, 4], bikes: .4, rows: 1, stalls: .2, cars: 0, people: .8, crowd: .8, web: .85, line: .55, full: .9, shade: .4, tarp: .5, wares: ['charpai', 'charpai', 'charpai', 'charpai', 'chairs', 'bundle', 'heap', 'cartons', 'water'], edge: ['bike', 'bike', 'bike', 'charpai', 'rehri', 'chairs', 'sacks', 'umbrella'], things: ['bench', 'cooler', 'board'] },
-  street: { trade: ['grocery', 'food', 'home', 'health', 'cloth', 'tea', 'phone'], share: .6, look: 'bikes', floors: [2, 2, 3, 3], bikes: .45, rows: 1, stalls: .3, cars: .35, people: .5, things: ['plants', 'drum', 'bricks', 'dustbin', 'sacks'] },
+  street: { trade: ['grocery', 'food', 'home', 'health', 'cloth', 'tea', 'phone'], back: 2.7, share: .88, look: 'bikes', floors: [2, 2, 3, 3], bikes: .45, rows: 1, stalls: .4, cars: .35, parks: ['car', 'rickshaw', 'rickshaw', 'qingqi', 'loadbike', 'pickup', 'barrow'], people: .8, crowd: .72, web: .55, line: .5, full: .74, shade: .38, tarp: 0, spots: ['fruitcart', 'umbrella', 'rehri', 'cart', 'fruit'], every: [10, 18], wares: ['crates', 'sacks', 'chairs', 'cooler', 'water', 'cartons', 'bundle', 'pots', 'plants'], edge: ['bike', 'bike', 'bike', 'fruitcart', 'rehri', 'sacks', 'board', 'chairs'], things: ['plants', 'drum', 'bricks', 'dustbin', 'sacks'] },
+  // Iqbal Road is the old Trunk Bazaar (Dawn): painted steel trunks in piles before the shops, hotels, tea
+  trunk: { trade: ['home', 'home', 'home', 'hotel', 'food', 'cloth', 'phone', 'tea'], back: 2.9, median: .15, fence: .9, share: .97, look: 'brown', floors: [2, 3, 3, 4], bikes: .55, rows: 1, stalls: .35, cars: .36, parks: ['car', 'rickshaw', 'rickshaw', 'qingqi', 'loadbike', 'pickup', 'barrow', 'donkey'], people: .85, crowd: .85, web: .7, line: .5, full: .88, shade: .4, tarp: 0, spots: ['umbrella', 'rehri', 'fruitcart', 'cart'], every: [10, 18], wares: ['trunks', 'trunks', 'trunks', 'trunks', 'trunks', 'chairs', 'cartons', 'water', 'pots', 'bundle'], edge: ['bike', 'bike', 'bike', 'trunks', 'trunks', 'rehri', 'fruitcart', 'board', 'chairs'], things: ['trunks', 'board', 'cooler', 'drum'] },
+  // Saddar. Kashmir Road: branded clothes, tailors, car parts (encyclopedia). How close the stalls stand is a guess
+  kashmir: { trade: ['modern', 'cloth', 'modern', 'shoes', 'auto', 'cloth', 'food', 'bank'], back: 3.9, median: .45, fence: .75, angled: true, share: .96, look: 'market', floors: [2, 3, 3, 4, 4], bikes: .5, rows: 2, stalls: .3, cars: .5, people: .85, crowd: .78, web: .3, line: .55, full: .68, shade: .16, tarp: 0, folk: [0, 1, 3, 3, 4, 4, 5, 6, 7, 2, 0, 3], spots: ['juice', 'fruitcart', 'umbrella', 'tikka', 'plants', 'rehri'], every: [12, 20], wares: ['rack', 'dummies', 'swatch', 'shoewall', 'glasscase', 'chairs', 'water', 'cartons', 'tyres'], edge: ['bike', 'bike', 'bike', 'bike', 'rack', 'board', 'fruitcart', 'swatch', 'chairs'], things: ['rack', 'plants', 'board', 'dustbin', 'bench'] },
+  // Haider Road: banks, copy shops, handicrafts; the wide strip between its two roads is where Saddar parks (Dawn, 2024)
+  haider: { trade: ['bank', 'print', 'office', 'home', 'modern', 'food', 'bank', 'cloth'], back: 3.4, median: .4, fence: .4, lot: true, share: .95, look: 'cream', floors: [2, 3, 3, 4], bikes: .55, rows: 1, stalls: .35, cars: .4, people: .8, crowd: .72, web: .35, line: .55, full: .68, shade: .2, tarp: 0, spots: ['juice', 'umbrella', 'fruitcart', 'cart', 'rehri'], every: [12, 21], wares: ['pots', 'cartons', 'glasscase', 'chairs', 'bookpile', 'water', 'board', 'swatch', 'plants', 'rugs'], edge: ['bike', 'bike', 'bike', 'bike', 'board', 'rehri', 'fruitcart', 'bookpile', 'chairs'], things: ['board', 'plants', 'dustbin', 'bench', 'cooler'] },
+  // Adamjee Road: two markets for mobile phones, car parts, the small Chhota Bazar
+  adamjee: { trade: ['phone', 'phone', 'auto', 'auto', 'modern', 'food', 'home', 'phone'], back: 3, share: .96, look: 'market', floors: [2, 3, 3, 4], bikes: .65, rows: 1, stalls: .35, cars: .4, parks: ['car', 'car', 'rickshaw', 'rickshaw', 'van', 'loadbike', 'pickup'], people: .85, crowd: .82, web: .5, line: .62, full: .78, shade: .32, tarp: 0, spots: ['umbrella', 'fruitcart', 'rehri', 'juice'], every: [11, 19], wares: ['tyres', 'glasscase', 'glasscase', 'cartons', 'cartons', 'chairs', 'water', 'cooler', 'drum'], edge: ['bike', 'bike', 'bike', 'bike', 'rehri', 'fruitcart', 'board', 'tyres', 'chairs'], things: ['tyres', 'board', 'cartons', 'cooler'] },
+  // Canning Road: carpets and things made by hand
+  carpets: { trade: ['home', 'home', 'cloth', 'home', 'jewel', 'food', 'home'], back: 2.9, share: .97, look: 'cream', floors: [2, 3, 3, 4], bikes: .5, rows: 1, stalls: .3, cars: .38, people: .8, crowd: .72, web: .4, line: .5, full: .8, shade: .3, tarp: 0, spots: ['umbrella', 'fruitcart', 'rehri', 'plants'], every: [13, 22], wares: ['rugs', 'rugs', 'rugs', 'rugs', 'pots', 'swatch', 'chairs', 'water', 'charpai'], edge: ['bike', 'bike', 'bike', 'rugs', 'board', 'rehri', 'plants', 'chairs'], things: ['plants', 'board', 'bench', 'cooler'] },
+  // the roads to the station: hotels, tea, food at every hour, rickshaws in rows. A guess
+  station: { trade: ['hotel', 'food', 'tea', 'hotel', 'grocery', 'phone', 'food', 'health'], back: 3, share: .95, look: 'brown', floors: [2, 3, 3, 4], bikes: .45, rows: 1, stalls: .5, cars: .5, parks: ['rickshaw', 'rickshaw', 'rickshaw', 'qingqi', 'qingqi', 'hiace', 'car', 'barrow', 'donkey'], people: .9, crowd: .8, web: .6, line: .42, full: .82, shade: .42, tarp: 0, spots: ['fruitcart', 'umbrella', 'cart', 'rehri', 'fruit', 'juice'], every: [9, 16], wares: ['degh', 'degh', 'chairs', 'chairs', 'cooler', 'water', 'bundle', 'trunks', 'cartons', 'glasscase'], edge: ['bike', 'bike', 'fruitcart', 'rehri', 'chairs', 'bundle', 'board', 'sacks'], things: ['bench', 'cooler', 'bundle', 'board'] },
+  // Hospital Road: chemists, clinics, tea and fruit for those who visit. A guess after its name
+  clinics: { trade: ['health', 'health', 'health', 'food', 'tea', 'grocery', 'hotel'], back: 2.9, share: .96, look: 'cream', floors: [2, 3, 3, 4], bikes: .55, rows: 1, stalls: .4, cars: .42, parks: ['car', 'car', 'rickshaw', 'rickshaw', 'qingqi', 'van'], people: .85, crowd: .76, web: .45, line: .55, full: .76, shade: .36, tarp: 0, spots: ['fruitcart', 'juice', 'umbrella', 'fruit', 'cart'], every: [10, 18], wares: ['cartons', 'cartons', 'chairs', 'chairs', 'cooler', 'water', 'glasscase', 'plants', 'crates'], edge: ['bike', 'bike', 'bike', 'fruitcart', 'rehri', 'chairs', 'board'], things: ['bench', 'cooler', 'board', 'plants'] },
+  // the other streets of Saddar: clothes, bags, food, watches from handcarts (The News). Which street sells what is a guess
+  saddar: { trade: ['cloth', 'food', 'modern', 'grocery', 'shoes', 'phone', 'home', 'health'], back: 3, median: .4, fence: .6, share: .96, look: 'cream', floors: [2, 3, 3, 4], bikes: .55, rows: 1, stalls: .38, cars: .4, parks: ['car', 'car', 'rickshaw', 'rickshaw', 'qingqi', 'loadbike', 'van', 'barrow'], people: .85, crowd: .8, web: .55, line: .55, full: .78, shade: .36, tarp: 0, folk: [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 6, 7], spots: ['fruitcart', 'umbrella', 'rehri', 'juice', 'cart'], every: [10, 18], wares: ['rack', 'dummies', 'glasscase', 'shoerow', 'heap', 'cartons', 'chairs', 'water', 'cooler', 'swatch'], edge: ['bike', 'bike', 'bike', 'rehri', 'fruitcart', 'rack', 'board', 'heap', 'chairs'], things: ['board', 'rack', 'cooler', 'dustbin', 'bench'] },
   // Sarafa Bazar: a lane of 3 m, jeweller beside jeweller, glass and warm light, brown shutters, thick wires
   gold: { trade: ['jewel', 'jewel', 'jewel', 'jewel', 'cloth'], share: 1, look: 'lane', floors: [3, 3, 4, 4], bikes: .85, rows: 1, stalls: .2, cars: 0, people: .9, crowd: .95, web: 1, line: .85, full: .92, shade: .42, tarp: .6, wares: ['glasscase', 'glasscase', 'glasscase', 'chairs', 'chairs', 'water', 'pots', 'bundle', 'bundle', 'cartons', 'cartons', 'cooler', 'heap', 'plants', 'sacks'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'bike', 'rehri', 'rehri', 'umbrella', 'cone', 'sacks', 'water', 'chairs'], things: ['bench', 'cooler', 'glasscase', 'board'] },
   // Urdu Bazar: school books, paper, stamps, wedding cards; more and more shops now sell wedding clothes (Dawn, 2026)
@@ -88,9 +105,9 @@ export const STREETS = {
   'Asghar Mall Road': [{ to: 1, kind: 'asghar' }],
   'Commercial Market Road': [{ to: 1, kind: 'market' }], // the short part east of the round crossing has the arches: PART below
   '|secondary': [{ to: 1, kind: 'market' }], // the roads round the market have no name in the map
-  'Road 6': [{ to: 1, kind: 'sixth' }],
-  'Road 5': [{ to: 1, kind: 'homes' }],
-  'Road 4B': [{ to: 1, kind: 'homes' }],
+  'Sixth Road': [{ to: 1, kind: 'sixth' }],
+  'Fifth Road': [{ to: 1, kind: 'homes' }],
+  'Fourth B Road': [{ to: 1, kind: 'homes' }],
   'Sarafa Bazar': [{ to: 1, kind: 'gold' }],
   'New Sarafa Bazar': [{ to: 1, kind: 'gold' }],
   'Urdu Bazar': [{ to: 1, kind: 'books' }],
@@ -119,6 +136,24 @@ export const STREETS = {
   'Kashmiri Bazaar Road': [{ to: 1, kind: 'mixed' }],
   'Gordon College Road': [{ to: 1, kind: 'mixed' }],
   'College Road': [{ to: 1, kind: 'mixed' }],
+  'Iqbal Road': [{ to: 1, kind: 'trunk' }],
+  'Fowara Chowk': [{ to: 1, kind: 'electric' }],
+  'Kashmir Road (Dalhousie Road)': [{ to: 1, kind: 'kashmir' }],
+  'Haider Road (Lawrence Road)': [{ to: 1, kind: 'haider' }],
+  'Haider Road': [{ to: 1, kind: 'haider' }],
+  'Adamjee Street': [{ to: 1, kind: 'adamjee' }],
+  'Mackeson Road': [{ to: 1, kind: 'adamjee' }],
+  'Naseer ud Din Road (Canning Road)': [{ to: 1, kind: 'carpets' }],
+  'Railway Road': [{ to: 1, kind: 'station' }],
+  'Station Road': [{ to: 1, kind: 'station' }],
+  'Hospital Road': [{ to: 1, kind: 'clinics' }],
+  'Bakery Road': [{ to: 1, kind: 'saddar' }],
+  'Brownlow Street': [{ to: 1, kind: 'saddar' }],
+  'Nashtar Street (Lytton Street)': [{ to: 1, kind: 'saddar' }],
+  'Burton Road': [{ to: 1, kind: 'saddar' }],
+  'Police Station Road': [{ to: 1, kind: 'saddar' }],
+  'Hari Road': [{ to: 1, kind: 'saddar' }],
+  'Garden Road': [{ to: 1, kind: 'saddar' }],
   'Circular Road': [{ to: .74, kind: 'bikes' }, { to: .87, kind: 'print' }, { to: 1, kind: 'chowk' }],
 };
 /** streets of one name that differ: by where they start */

@@ -10,7 +10,10 @@ import { group, split } from './checks/split.mjs';
 const { log, finish, part } = check(import.meta.url, ['tools/checks/blocks.mjs', 'tools/checks/split.mjs',
   ...['terrain.json', 'terrain.bin', 'terrain_fine.bin'].map(n => 'public/map/' + n)], !!group);
 const THREE = await import('three');
-const { route, town, world, around, rider } = await import('./drawn.mjs');
+const { crosses } = await import('../src/ride/solids.js');
+const drawn = await import('./drawn.mjs');
+const { route, town, around, rider } = drawn;
+let { world } = drawn;
 const arg = Object.fromEntries(process.argv.slice(2).map(a => (a.replace(/^--/, '') + (a.includes('=') ? '' : '=1')).split('='))), parts = group ? [group] : (arg.part ?? 'there,mouths,joins,island,round,wild,ground,cells,same').split(','), TICK = 1 / 120, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), t0 = performance.now(), bad = [];
 arg.all ??= arg.whole;
 const measure = (() => {
@@ -135,10 +138,121 @@ if (parts.includes('wild')) {
 // the ground itself: under every point of the streets lies a road, level with the numbers, and next to it no hole
 /** a wall between two places, half a metre above the higher one: the top of a parapet is narrower than the half metre between two samples */
 const wall = (x, z, u, v, y) => { for (const [m, n, o, q] of [[x, z, u, v], [u, v, x, z]]) { a.set(m, y, n); b.set(o, y, q); if (world.cast(a, b, false) < 1) return true; } return false; };
+// Check the concrete feet separately. A deliberate block at a map end
+// may span its own lane. Every other open lane needs a metre of space.
+if (parts.includes('ground') && town.part) {
+  const { barriers } = await import('../src/town/isb-part.js');
+  const hits = new Set();
+  let source, tested = 0;
+  const map = Object.create(town);
+  map.streetOf = (cell, e) => source = town.streetOf(cell, e);
+  const mesh = {
+    v(x, y, z) { return { x, y, z }; },
+    q(a, b, c) {
+      if (Math.abs(c.y - a.y - .3) > 1e-6) return; // bottom face of each side
+      for (let i = 0; i <= 8; i++) {
+        const x = a.x + (b.x - a.x)*i/8, z = a.z + (b.z - a.z)*i/8;
+        tested++;
+        for (const q of town.near(x,z)) {
+          if (q.S === source || q.S.shut || q.e >= 1 || Math.abs(q.y - a.y - .2) >= 3) continue;
+          hits.add(`street ${source.id} near ${q.S.id} at ${x.toFixed(1)},${z.toFixed(1)}`);
+        }
+      }
+    }
+  };
+  for (const cell of town.cells.values()) if (cell.pack === 'isb') barriers(mesh, map, cell);
+  say(tested && !hits.size, `blocks within 1 m of open lanes: ${hits.size} of ${tested} points ${[...hits].slice(0, 8).join(' | ')}`);
+  drawn.resetGround(true);
+  world = drawn.world;
+}
+// The rider can reach the drops beside the lane up to the first
+// vertical face. Check the face itself, including thin wall tops.
+// A rising bank that crosses the same ray must not hide a drop.
+const faces = {t:[], i:[]};
+function behindWall(p, lateral) {
+  const edge = Math.sign(lateral)*(p.w/2-.3);
+  if (Math.abs(lateral) <= Math.abs(edge)) return false;
+  const x = p.x+p.rx*edge, z = p.z+p.rz*edge, y = p.y+.5;
+  const dx = p.rx*(lateral-edge), dz = p.rz*(lateral-edge);
+  return vertical(x,y,z,dx,dz);
+}
+function vertical(x,y,z,dx,dz) {
+  world.find(Math.min(x,x+dx),y,Math.min(z,z+dz),Math.max(x,x+dx),y,Math.max(z,z+dz),faces);
+  for (let k=0; k<faces.n; k++) {
+    const v=faces.t[k], i=faces.i[k];
+    const ny=(v[i+5]-v[i+2])*(v[i+6]-v[i])-(v[i+3]-v[i])*(v[i+8]-v[i+2]);
+    if (Math.abs(ny)<1e-6 && crosses(v,i,x,y,z,dx,0,dz)<=1) return true;
+  }
+  return false;
+}
+// At the end of a bridge the ray can run along the parapet and
+// land on its cap. Verify a vertical side within one wall width.
+function wallTop(p,l,y) {
+  if (y < p.y+.7 || Math.abs(l)<p.w/2) return false;
+  const x=p.x+p.rx*l, z=p.z+p.rz*l;
+  return vertical(x,y-.36,z,.35,0) || vertical(x,y-.36,z,-.35,0) ||
+    vertical(x,y-.36,z,0,.35) || vertical(x,y-.36,z,0,-.35);
+}
+// A ground ray from saddle height also hits the underside of a deck.
+// Only an upward face supports a wheel on the shoulder below it.
+function shoulder(x,y,z) {
+  world.find(x,y-1.5,z,x,y+1.2,z,faces);
+  let t=1;
+  for (let k=0; k<faces.n; k++) {
+    const v=faces.t[k], i=faces.i[k];
+    const ny=(v[i+5]-v[i+2])*(v[i+6]-v[i])-(v[i+3]-v[i])*(v[i+8]-v[i+2]);
+    if (ny>0) t=Math.min(t,crosses(v,i,x,y+1.2,z,0,-2.7,0));
+  }
+  return t>=1 ? null : y+1.2-2.7*t;
+}
+// A bank can rise above the 1.2 m ray origin at the last sample.
+// Accept only a continuous triangle under both points, with the same
+// 34 cm limit. A gap between two triangles still fails.
+function sameBank(p,x,z,y,last) {
+  const top = Math.max(y,last);
+  if (top <= p.y+1.2-.34) return false;
+  const u=x-.5*p.rx, v=z-.5*p.rz, start=top+.34;
+  world.find(Math.min(x,u),top,Math.min(z,v),Math.max(x,u),start,Math.max(z,v),faces);
+  for (let k=0; k<faces.n; k++) {
+    const t=faces.t[k], i=faces.i[k];
+    const h = (a,b) => start-crosses(t,i,a,start,b,0,-1,0);
+    const a=h(x,z), b=h(u,v);
+    if (Math.abs(a-b)<=.34 && (Math.abs(a-top)<1e-5 && b>p.y+1.2 ||
+                              Math.abs(b-top)<1e-5 && a>p.y+1.2)) return true;
+  }
+  return false;
+}
 if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = []; const list = arg.all ? mine(town.streets, S => S.a) : town.streets.filter(S => S === C || S.edges.some(e => C.edges.some(c => [c[1], c[2]].some(k => k === e[1] || k === e[2]))));
   const rows = await split(import.meta.url, 'ground', list, S => measure('ground-' + S.id, null, () => {
     let n = 0; const hole = [], step_ = [], over = [];
-    const p = {}; for (let s = .5; s < S.path.length; s += 1.5) { S.path.at(s, p); around(p.x, p.z); let last = null; for (let l = -p.w / 2 - 3; l <= p.w / 2 + 3.01; l += .5) { const x = p.x + p.rx * l, z = p.z + p.rz * l; a.set(x, p.y + 1.2, z); b.set(x, p.y - 1.5, z); const t = world.cast(a, b, false), y = t >= 1 ? null : 1.2 - 2.7 * t + p.y, at = `${S.name || 'lane ' + S.id} ${s.toFixed(0)} side ${l.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})`; n++; const bridge = arg.isb && town.near(x, z).some(q => q.S.level || q.S.caps); /* a wall of .9 to 1.1 m and nothing behind it are right on a bridge and beside a cut */ if (y === null) { if (!bridge) hole.push(at); last = null; continue; } if (Math.abs(l) < p.w / 2 - .3 && !town.island(x, z, 2.8)) { const h = town.height(x, z, S.level); if (Math.abs(y - h) > .035) over.push(`${((y - h) * 100).toFixed(0)} cm ${at}`); } else if (last !== null && Math.abs(y - last) > .34 && !(bridge && Math.abs(y - last) > .7) && !wall(x - p.rx * .5, z - p.rz * .5, x, z, Math.max(y, last) + .5)) step_.push(`${((y - last) * 100).toFixed(0)} cm ${at}`); last = y; } }
+    const p = {};
+    for (let s = .5; s < S.path.length; s += 1.5) {
+      S.path.at(s, p);
+      around(p.x, p.z);
+      let last = null;
+      for (let l = -p.w/2-3; l <= p.w/2+3.01; l += .5) {
+        const x = p.x+p.rx*l, z = p.z+p.rz*l;
+        a.set(x, p.y+1.2, z);
+        b.set(x, p.y-1.5, z);
+        const outside = arg.isb && Math.abs(l) >= p.w/2;
+        const t = outside ? null : world.cast(a,b,false);
+        const y = outside ? shoulder(x,p.y,z) : t >= 1 ? null : 1.2-2.7*t+p.y;
+        const at = () => `${S.name || 'lane '+S.id} ${s.toFixed(0)} side ${l.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})`;
+        n++;
+        if (y === null) {
+          if (!arg.isb || !behindWall(p,l)) hole.push(at());
+        } else if (Math.abs(l) < p.w/2-.3 && !town.island(x,z,2.8)) {
+          const h = town.height(x,z,S.level);
+          if (Math.abs(y-h) > .035) over.push(`${((y-h)*100).toFixed(0)} cm ${at()}`);
+        } else if (last !== null && Math.abs(y-last) > .34 &&
+                   !wall(x-p.rx*.5,z-p.rz*.5,x,z,Math.max(y,last)+.5) &&
+                   !(arg.isb && (behindWall(p,l < 0 ? l-.5 : l) ||
+                     wallTop(p,l,y) || wallTop(p,l-.5,last) || sameBank(p,x,z,y,last)))) {
+          step_.push(`${((y-last)*100).toFixed(0)} cm ${at()}`);
+        }
+        last = y;
+      }
+    }
     return { n, hole, step_, over };
   }));
   for (const row of rows) {
@@ -146,6 +260,10 @@ if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = [
     for (const [dst, src] of [[hole, row.hole], [step_, row.step_], [over, row.over]]) for (const entry of src) dst.push(entry);
   }
   for (const [k, l] of [['no ground', hole], ['not level with the street', over], ['a step beside the street', step_]]) say(!l.length, `${k}: ${l.length} of ${n} points ${arg.show ? l.map(x => '\n    ' + x).join('') : l.filter((x, i) => i % Math.max(1, l.length / 6 | 0) === 0).slice(0, 6).join(' | ')}`); }
+if (parts.includes('ground') && town.part) {
+  drawn.resetGround();
+  world = drawn.world;
+}
 // each map cell alone, as the game loads them: every plot has its street
 if (parts.includes('cells')) { const { Town } = await import('../src/town/net.js'), off = []; let n = 0; for (const c of town.index.cells) { const T = new Town(town.index, route, async k => town.cells.get(k)); await T.need([c]); for (const p of T.cells.get(c).plots) { n++; if (!T.by[p[1]]?.path) off.push(`${c} street piece ${p[1]}`); } } say(!off.length, `${n} plots, without a street when their cell comes alone: ${off.length} ${off.slice(0, 5).join(', ')}`); }
 // Murree Road rides exactly as before: the same hands with and without the town give the same line, except when somebody turns into a street

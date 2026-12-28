@@ -9,6 +9,7 @@ import { cityMaterial, wireMaterial, depthFirst, toGeometry } from './material.j
 export { wallPictures } from './material.js';
 import { Feed } from './feed.js';
 import { Trees } from './trees.js';
+import { leafCards } from './leaf.js';
 import { Parked } from './parked.js';
 import { Bikes } from './bikes.js';
 import { CELL } from './sizes.js';
@@ -30,7 +31,8 @@ export async function createCity(ctx) {
   // A ride plans the road in round windows: a small one at the start, wider ones on the way. A test with ?whole (no startPos) gets the whole road at once
   const P0 = ctx.startPos, NEXT_R = view * 1.25 + 100, windows = P0 && [desk.window ?? { x: P0.x, z: P0.z, r: FIRST_R }];
   const [mat, { shapes }, plan, index] = await Promise.all([cityMaterial(ctx), desk.trees, desk.first ?? ask(P0 ? { kind: 'window', ...windows[0] } : { kind: 'plan' }), ctx.loadMap('index')]); (ctx.materials ??= {}).city = mat; const { sheets } = mat.userData; const S = index.chunkSize ?? 256;
-  const trees = new Trees(group, mat, toGeometry, TREE, shapes), parked = new Parked(ctx, group, level), bikes = new Bikes(group, mat, toGeometry, level), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
+  const leaves = leafCards(ctx, mat, TREE); ctx.shaders?.soon(leaves, 'many'); await leaves.userData.ready;
+  const trees = new Trees(group, mat, toGeometry, TREE, shapes, leaves), parked = new Parked(ctx, group, level), bikes = new Bikes(group, mat, toGeometry, level), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
   // what may be shown, and what is
   const cells = [], chunks = [], unplanned = new Map(windows ? index.chunks.map(id => { const [i, j] = id.split('_').map(Number); return [id, { x: (i + .5) * S, z: (j + .5) * S }]; }) : []), known = p => { for (const id of p.cells) { const [i, j] = id.split('_').map(Number); cells.push({ id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }); } for (const id of p.chunks) { const [i, j] = id.split('_').map(Number); unplanned.delete(id); chunks.push({ id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }); } }; known(plan);
   const box = (c, half, p) => { let x = Math.abs(p.x - c.x) - half, z = Math.abs(p.z - c.z) - half; if (x < 0) x = 0; if (z < 0) z = 0; return Math.sqrt(x * x + z * z); };
