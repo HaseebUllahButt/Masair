@@ -1,4 +1,5 @@
 """Fit street furniture to the first open section. All lengths are in cm."""
+import json
 import math
 from collections import defaultdict
 from random import Random
@@ -6,7 +7,8 @@ from random import Random
 from shapely import LineString, Point, Polygon, STRtree
 from shapely.affinity import scale
 
-from fill import context, source
+from fill import bases, context, source, town
+from avenues import limits, SPACE
 
 SECTOR = {'Mir Chakar Khan Road', 'Haji Abdullah Haroon Road', 'Tipu Sultan Road'}
 ZERO = Point(3300, -1038200)
@@ -21,7 +23,8 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
     # Honour the same service lanes, reserved places and paths as the
     # plot planner. They are absent from the rideable road mesh.
     reserved = []
-    context(source.data(), STRtree([scale(line, .01, .01, origin=(0,0)) for line in roads.values()]), reserved)
+    data = source.data()
+    context(data, STRtree([scale(line, .01, .01, origin=(0,0)) for line in roads.values()]), reserved)
     walks, fixed, corners, green = [], [], [], []
     for poly in reserved:
         x,z = poly.centroid.coords[0]
@@ -52,9 +55,13 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
     grid = defaultdict(list)
     signs = []
 
-    def put(tag, x, z, angle, half, depth, zero=False):
+    additions = []
+
+    def put(tag, x, z, angle, half, depth, zero=False, street=None):
         key = x//6400, z//6400
-        if key not in blocks:
+        # A pedestrian uses the shared people list. A bike has no far form.
+        # Neither can supply the far scenery for a new block on its own.
+        if key not in blocks and (street is None or tag in ('bike','person')):
             return False
         mid = Point(x,z)
         if zero and mid.distance(ZERO)>60000:
@@ -65,6 +72,15 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
         vec = complex(math.cos(angle), math.sin(angle))
         corners = [complex(x,z)+vec*complex(u*half,v*depth) for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]]
         p = Polygon([(q.real,q.imag) for q in corners])
+        if street is not None:
+            if gates.query(p,predicate='dwithin',distance=1250).size:
+                return False
+            if reserves.query(scale(p,.01,.01,origin=(0,0)),predicate='dwithin',distance=.25).size:
+                return False
+            if tag in ('car','bike') and planted.query(p,predicate='intersects').size:
+                return False
+            if tag!='person' and paving.query(p,predicate='dwithin',distance=105).size:
+                return False
         if tag == 'person':
             if not ways.query(p, predicate='within').size:
                 return False
@@ -86,10 +102,21 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
         if tag == 'markaz':
             signs.append(mid)
         row = blocks[key]
+        if street is not None:
+            additions.append(p)
+            counts[street+' '+tag]+=1
+            if tag=='lamp':
+                row[2].append([x,z,round(angle+math.pi/2,5),8.2,0])
+                poles.append(complex(x,z))
+                return True
+            if tag=='tree':
+                row[1].append([x,z,half-10,rng.choice([0,0,0,1,2])])
+                return True
         while len(row)<6:
             row.append([])
         row[5].append([tag,x,z,angle])
-        counts[('Zero ' if zero else 'I-8 ')+tag]+=1
+        if street is None:
+            counts[('Zero ' if zero else 'I-8 ')+tag]+=1
         return True
 
     # Work from the crossing outwards. The steel signs face oncoming
@@ -137,3 +164,77 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
                 x,z,right = sample(line,s,-e[6]*50-shift)
                 if put('flowers',x,z,math.atan2(-right.real,right.imag),147,74,True):
                     break
+
+    # Narrow streets beyond the original three-road pass. The housing rows
+    # at the south edge also meet Pindi's background houses and its roads.
+    index = json.loads((town.MAP/'isb/index.json').read_bytes())
+    city = json.loads((source.ROOT/'ride-city.json').read_bytes())
+    # Pass no road cells here. Only use the Pindi reserves from bases().
+    masks, _ = bases({},dict(index,edges=[]),city,False)
+    masks.extend(Polygon(town.geom(w)).buffer(0) for w in data['bld'])
+    reserves = STRtree(masks)
+    gates, shut = limits()
+    guards = []
+    poles = [complex(x,z) for row in blocks.values() for x,z,*_ in row[2]]
+    rng = Random(23040053)
+    market = {556437810,23006212,23006208,23006233}
+    local = {'Street 1','Street 11','Street 45','Street 58','Street 65','Street 104'}
+    targets = []
+    for e in edges:
+        label = 'Markaz' if abs(e[15]) in market else e[3]
+        if abs(e[15]) in shut or label not in local | {'Service Road South H8','Jaffar Khan Jamali Road','Markaz'}:
+            continue
+        line = roads[e[0]]
+        if label in local | {'Markaz'}:
+            targets.append(line)
+        outer = [-1] if e[8] else [-1,1]
+        for side in outer:
+            w = e[6]*50
+            walk = e[11 if side<0 else 12]*100
+            shops = label=='Markaz'
+            campus = label in ('Service Road South H8','Jaffar Khan Jamali Road')
+            booth = False
+            for s in range(900,int(line.length)-750,380 if shops else 525):
+                x,z,right = sample(line,s,side*(w+walk))
+                # Turn the front of each stand towards the street.
+                a = math.atan2(right.imag,right.real)+side*math.pi/2
+                pos = complex(x,z)
+                def offer(tag, offset, size=None):
+                    shift = right*(side*offset)
+                    return put(tag,round(x+shift.real),round(z+shift.imag),a,
+                               *(size or SPACE[tag]), street=label)
+                if not campus and all(abs(p-pos)>1750 for p in poles):
+                    offer('lamp',315,(36,195))
+                if walk>=85 and rng.random() < (.72 if shops else .19):
+                    offer('person',-walk/2,(35,34))
+                if not booth and s>2200:
+                    if shops:
+                        booth = offer('kiosk',350)
+                    elif campus and all(abs(g-pos)>14000 for g in guards):
+                        booth = offer('guard',350)
+                        if booth:
+                            guards.append(pos)
+                if shops and rng.random()<.16:
+                    offer('bin',154)
+                if rng.random() < (.67 if shops else .13 if campus else .29):
+                    if shops or rng.random()<.47:
+                        offer('bike',185)
+                    else:
+                        offer('car',264)
+                if rng.random() < (.23 if shops else .67):
+                    r = rng.randint(218,365)
+                    for offset in (r+195,r+640,r+1180):
+                        if offer('tree',offset,(r,r)):
+                            break
+                if rng.random()<.58:
+                    offer('hedge',192)
+
+    nearby = STRtree(targets)
+    for homes,*_ in blocks.values():
+        for h in homes:
+            if len(h)==7 and h[5] in ('villa','flats') and nearby.query(
+                    Point(*h[:2]),predicate='dwithin',distance=3900).size:
+                h.append(1)
+                counts['garden fronts']+=1
+    i,j = STRtree(additions).query(additions,predicate='intersects')
+    assert (i==j).all()

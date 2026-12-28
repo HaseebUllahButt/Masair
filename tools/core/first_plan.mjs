@@ -10,13 +10,26 @@ async function start(plan) {
   const wait = new Map(); let n = 0; globalThis.postMessage = d => { const [ok, no] = wait.get(d.key); d.error ? no(new Error(d.error)) : ok(d); };
   const W = await import('../../src/city/worker.js'), ask = q => new Promise((ok, no) => { q.key = ++n; wait.set(q.key, [ok, no]); globalThis.onmessage({ data: q }); }); globalThis.onmessage({ data: { base: '' } });
   const { buildRoute } = await import('../../src/core/route.js'), { FIRST_R, SECOND } = await import('../../src/city/desk.js'), route = buildRoute(JSON.parse(readFileSync(new URL('public/map/route.json', here)))), at = route.loop.at(route.toLoop('north', 160) + (plan === 2 ? SECOND.on : 0));
-  return { W, ask, first: { kind: 'window', x: at.x, z: at.z, r: plan === 2 ? SECOND.r : FIRST_R } };
+  return { W, ask, at, first: { kind: 'window', x: at.x, z: at.z, r: plan === 2 ? SECOND.r : FIRST_R } };
 }
 async function make(n) {
-  const { W, ask, first } = await start(n), { packPlan, drawnPlace } = await import('../../src/city/first-plan.js'), o = await ask(first), w = W.lastPlan, raw = id => JSON.parse(readFileSync(new URL(`public/map/chunks/${id}.json`, here))).buildings;
+  const { W, ask, first, at } = await start(n), { packPlan, drawnPlace } = await import('../../src/city/first-plan.js'), o = await ask(first), w = W.lastPlan, raw = id => JSON.parse(readFileSync(new URL(`public/map/chunks/${id}.json`, here))).buildings;
   const cells = o.cells.map(id => { const c = w.cells.get(id); return [id, { ...c, back: c.back?.filter(b => !(b.k === 'g' && b.gone)) }]; }), behind = {}, changed = {};
   for (const id of o.chunks) { if (w.behind[id]) behind[id] = w.behind[id]; const was = raw(id); changed[id] = w.data.find(d => d.id === id).d.buildings.map((b, i) => { const c = {}; for (const k in b) if (!['x', 'z'].includes(k) && JSON.stringify(b[k]) !== JSON.stringify(was[i][k] ?? (k === 'shops' ? [] : undefined))) c[k] = b[k]; return Object.keys(c).length ? c : 0; }); }
-  return { at: [first.x, first.z, first.r], plan: packPlan({ cells, landmarks: w.landmarks, spots: w.spots.map(drawnPlace), behind, changed, strips: o.strips }) };
+  // Keep the street ahead and the blocks around both sides of the rider.
+  // ID order matters for wires. The check joins both parts in the old order.
+  const near = [], later = [], order = [];
+  const { CELL } = await import('../../src/city/sizes.js');
+  for (const pair of cells) {
+    const [i,j] = pair[0].split('_').map(Number);
+    const dx = (i+.5)*CELL-at.x, dz = (j+.5)*CELL-at.z;
+    const forward = dx*at.dx + dz*at.dz, side = Math.abs(dx*at.rx + dz*at.rz);
+    if (n === 1 && Math.hypot(dx,dz) > 135 && (forward < -55 || side > 100 + forward*.55 || forward > 390)) {
+      order.push(1); later.push(pair);
+    } else { order.push(0); near.push(pair); }
+  }
+  return { at: [first.x, first.z, first.r], ...(later.length ? { later: packPlan(later), order } : {}),
+    plan: packPlan({ cells:near, landmarks: w.landmarks, spots: w.spots.map(drawnPlace), behind, changed, strips: o.strips }) };
 }
 /** as text, from a process of its own: the build goes on meanwhile */
 export const plan = (n = 1) => new Promise((ok, no) => execFile(process.execPath, [me, '--print', '--plan=' + n], { maxBuffer: 1e8 }, (e, out) => e ? no(e) : ok(out)));

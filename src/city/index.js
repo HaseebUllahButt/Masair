@@ -78,7 +78,18 @@ export async function createCity(ctx) {
   const gap = p => { let b = 1e9; for (const o of open) b = Math.min(b, Math.hypot(o[0] - p.x, o[1] - p.z)); return b; }; // metres to the nearest place without a plan
   // the plan after the first one comes with the game too, when the ride begins where every new ride begins
   const from = ctx.route?.loop && ctx.route.toLoop('north', 160), at2 = windows && from != null ? ctx.route.loop.at(from + SECOND.on, {}) : null, second = at2 && { x: at2.x, z: at2.z, r: SECOND.r, first: 2 }, there = second && Math.hypot(ctx.route.loop.at(from, {}).x - P0.x, ctx.route.loop.at(from, {}).z - P0.z) < 20;
+  // Finish the same plan before adding another window. No cell is placed twice.
+  let sides = !!plan.split;
+  if (sides) {
+    const finish = () => ask({ kind:'sides' }).then(d => {
+      if (gone) return;
+      known(d); lines.push(...d.wires.map(hang)); full.x = 1e9;
+      sides = false; changed = true;
+    }, e => { console.warn(e); if (!gone) setTimeout(finish, 2000); });
+    if (ctx.startScreen && ctx.started) ctx.started.then(finish); else finish();
+  }
   function more(p, now = false) {
+    if (sides) return;
     if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < Math.min(o[2] ?? AHEAD, started || now ? AHEAD : 300 + ctx.startAhead) && k < bs) { bs = k; bd = d; best = o; } }
     const safe = Math.min(view - 20, 300 + cost * FAST); if (best && bd > safe && !now) for (const c of cells) if (!c.lod[0] && !c.lod[1] && box(c, CELL / 2, p) < safe) return; // while the worker plans, it builds no houses: those the rider reaches in that time come first
     if (!best || bd > view + 250 && !now && (busy || done.length)) return; // blocks for the view come first, unless the plan itself is close to its end
@@ -124,7 +135,7 @@ export async function createCity(ctx) {
     /** is the plan of this place still to come? A test that jumps far waits for it */
     planned: pos => !windows || gap(pos) >= Math.min(view, 420),
     ready(pos, reach = 0) { // reach: only this many metres count (the start). Without it: all that a picture of this place needs
-      const R = reach || Math.min(view, 420); return !(windows && gap(pos) < R) && (reach || !done.length) && marks.ready(pos, reach || view) && (spots?.ready(pos, R) ?? true) && !blank(pos, Math.min(R, 300)) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > R || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > (reach || 380) || c.mesh); },
+      const R = reach || Math.min(view, 420); return (!sides || !!reach && ctx.startScreen) && !(windows && gap(pos) < R) && (reach || !done.length) && marks.ready(pos, reach || view) && (spots?.ready(pos, R) ?? true) && !blank(pos, Math.min(R, 300)) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > R || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > (reach || 380) || c.mesh); },
     dispose() { gone = true; worker.terminate(); feed.dispose(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); parked.dispose(); bikes.dispose(); steam.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); spots?.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
   };
   let life = null; try { const { createLife } = await retryImport(() => import('./life.js')); if (!ctx.route) { const { buildRoute } = await retryImport(() => import('../core/route.js')); ctx.route = buildRoute(await ctx.loadMap('route')); } life = await createLife(ctx, group, mat, toGeometry, plan.strips); api.life = life; group.userData.peopleNear = life.near; } catch (e) { console.error('city life', e); if (/import/.test(e?.message)) globalThis.rideLoad?.fail(); }

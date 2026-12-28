@@ -377,3 +377,32 @@ The pictures do not cover every camera position. The sign locations, lights, par
 The first picture check sampled both directions every 300 m, with 43 views by day and 43 at night.
 See `shots/lead/isb/blue.jpg` for 15 comparisons before the new planting. Traffic changes between pictures.
 The road team corrected the six places where terrain covered the busway in 28aaa4d.
+
+## Rider views every 100 m, 28 December 2026
+
+Run `../.pindi-play/tools/pq pic node tools/isb_eyes.mjs` from the project root with the test server in BASE.
+It opens one medium PC page and takes a golden and night pair at each stop without riding.
+It checks both directions on two-way streets, one on each one-way road, and skips closed roads.
+Each street has a stop within 50 m of both ends. Short links have one stop in the middle.
+The 153 open street sections gave 686 pairs. The file `shots/eyes/points.json` lists the camera positions in metres.
+Use `--only=555,563` for selected rows or `--resume` after an interrupted check of the same copy.
+
+These ten places had long empty edges or no activity in front of the buildings.
+The comparison sheet is in `shots/lead/isb/eyes/ten.jpg`. Traffic and the shared tree shapes also changed between checks.
+
+| Place | Camera x, z | What the rider sees |
+|---|---|---|
+| Street 1 | 926, -7032 | Lamps, hedges and bikes by the flats |
+| Street 11 | 169, -7119 | People on the walk, parked cars and low planting |
+| Street 45 | 209, -7787 | Hedges between the road and the gardens |
+| Street 58 | 67, -7418 | Trees, parked cars and bikes along the wide verge |
+| Street 65 | 1022, -7712 | Garden fronts and shade at the park edge |
+| Street 104 | 752, -7074 | Small groups of trees and parking near the flats |
+| I-8 Markaz | 937, -7561 | Shoppers, bikes, bins and tea kiosks along the shop rows |
+| Service Road South H8 | 584, -8487 | People, trees and guard posts between the entrances |
+| Jaffar Khan Jamali Road | 674, -9010 | Broken hedge rows and trees along the open lawn |
+| East turn at Faisal Mosque | -2108, -14149 | Trees on both sides of the view beyond the barrier |
+
+The map gives the buildings and walks. The planting, people, guards, lighting and parking positions are estimates.
+The first plan now also reads `../.pindi-data/ride-city.json` for Pindi roads and building space.
+Keep this file with the map sources when you run `scenery.py`.

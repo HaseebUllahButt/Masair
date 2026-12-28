@@ -92,34 +92,56 @@ export async function packed(renderer, colour, bumps, aniso, shaders) {
 // Keep the same layer numbers. Change the shared uniform only after all the
 // sharper layers are on the card. A lost connection leaves a complete image.
 const previews = new Set(typeof __PREVIEWS__ === 'undefined' ? [] : __PREVIEWS__);
+// The concrete relief belongs to a shared model texture. Keep the dimensions
+// fixed so the full image can replace the first one without a new material.
+export async function modelPicture(tex, file, started) {
+  const name = 'models/' + file, first = started && previews.has(name);
+  const put = async path => {
+    tex.image = await picture(path, { imageOrientation:'flipY', resizeWidth:512, resizeHeight:512 });
+    tex.needsUpdate = true;
+  };
+  if (first) {
+    try { await put('first/' + file); }
+    catch { return put(name); }
+    started.then(() => put(name)).catch(e => console.warn('Keeping concrete preview', e));
+  } else await put(name);
+}
 let detail = Promise.resolve();
+// A uniform is shared by all copies of the material. Swap only after the
+// complete texture and its smaller mip levels are on the graphics card.
+export function firstPicture(ctx, name, load) {
+  if (!ctx.started || !ctx.startScreen || !previews.has(name)) return coming(load(name));
+  let upgrade = true;
+  const u = coming(load(name.replace('low/', 'first/')).catch(() => {
+    upgrade = false;
+    return load(name);
+  }));
+  u.detail = Promise.all([ctx.started, u.ready]).then(async () => {
+    if (!upgrade) return;
+    const old = u.value;
+    u.value = await load(name);
+    (old.renderTarget ?? old).dispose();
+  });
+  u.detail.catch(e => console.warn('Keeping preview of ' + name, e));
+  return u;
+}
+
 export function firstStack(ctx, size, srgb, aniso, names, across) {
   const full = stream => stack(size, ctx.renderer, srgb, aniso, names, across, stream);
-  // The first street has grass only in small patches. Keep its layer
-  // and all the other surfaces in place. Replace just that layer after Ride.
-  if (ctx.startScreen && ctx.started && /^core\/lay3(_nr)?$/.test(names[3])) {
-    const first = names.slice();
-    first[3] = first[3].replace('core/', 'low/');
-    let upgrade = true;
-    const u = coming(stack(size, ctx.renderer, srgb, aniso, first)
-      .catch(() => { upgrade = false; return full(); }));
-    u.detail = Promise.all([ctx.started, u.ready]).then(async () => {
-      if (!upgrade) return;
-      const { list } = await points({ names: [names[3]], size });
-      const next = detail.then(async () => {
-        await stripes(ctx.renderer, u.value, list, size, 1, 3);
-        mipmaps(ctx.renderer, u.value);
-      });
-      detail = next.catch(() => {});
-      return next;
-    });
-    u.detail.catch(e => console.warn('Keeping the first grass picture', e));
-    return u;
-  }
-  if (!ctx.started || !names.some(n => previews.has(n))) return coming(full());
-  const small = names.map(n => previews.has(n) ? n.replace('low/', 'first/') : n);
+  // Keep asphalt, paving and walls sharp. Dirt and grass are small distant
+  // patches at Saddar. Use the checked phone previews for them on PC too.
+  const first = name => {
+    if (previews.has(name)) return name.replace('low/', 'first/');
+    if (!ctx.startScreen || !name.startsWith('core/')) return name;
+    const low = name.replace('core/', 'low/');
+    if (name === 'core/lay0_nr') return low;
+    return /^core\/lay[23](_nr)?$/.test(name) && previews.has(low)
+      ? low.replace('low/', 'first/') : name;
+  };
+  const small = names.map(first);
+  if (!ctx.started || small.every((n,i) => n === names[i])) return coming(full());
   let upgrade = true;
-  const u = coming(stack(across ? 128 : size, ctx.renderer, srgb, aniso, small, across)
+  const u = coming(stack(across ? 80 : size, ctx.renderer, srgb, aniso, small, across)
     .catch(() => { upgrade = false; return full(); }));
   u.detail = Promise.all([ctx.started, u.ready]).then(() => {
     if (!upgrade) return;
