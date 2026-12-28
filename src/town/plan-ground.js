@@ -202,11 +202,11 @@ export function spacesOf(claims) {
     const m = poly.length; if (m * 2 > Q.length) { Q = new Float64Array(m * 4); T = new Float64Array(m * 4); } for (let i = 0; i < m; i++) { Q[i * 2] = poly[i][0]; Q[i * 2 + 1] = poly[i][1]; } draw(m); const b = search(y0 + .01, y1 - .01, skip);
     if ((asked++ & 4095) === 0 && b !== !!claims.hit(poly, y0, y1, skip)) throw Error('plan-ground.js: blocked() is not hit() at ' + JSON.stringify([poly, y0, y1])); return b;
   };
-  /** The same for a thing with the ground f = [left, right, back, front, height] at (x, z), when its foot is somewhere between least and most:
+  /** The same for a thing with the ground f = [left, right, back, front, height] at (x, z), `deep` metres into the land, when the land there is between least and most:
    *  true = something is in the way at each of these heights. false = ask blocked() with the true height */
-  const surely = (x, z, rx, rz, f, least, most, skip) => {
+  const surely = (x, z, rx, rz, f, least, most, skip, deep = .2) => {
     const a = f[0], b = f[1], c = f[2], d = f[3]; Q[0] = x + rx * a - rz * c; Q[1] = z + rz * a + rx * c; Q[2] = x + rx * b - rz * c; Q[3] = z + rz * b + rx * c; Q[4] = x + rx * b - rz * d; Q[5] = z + rz * b + rx * d; Q[6] = x + rx * a - rz * d; Q[7] = z + rz * a + rx * d; draw(4);
-    return search(most - .2 + .01 + 1e-6, least + f[4] - .01 - 1e-6, skip);
+    return search(most - deep + .01 + 1e-6, least + f[4] - .01 - 1e-6, skip);
   };
   return { at: at(cells, false), ground: at(solid, true), blocked, surely };
 }
