@@ -193,6 +193,10 @@ export class Town {
   }
   streetBed(x,z,y,floor,upper=false) {
     let join = false, approach = false, edge = Infinity, bore = Infinity, decks, low = Infinity;
+    // The carriageways and slips at the Faisal Avenue crossing are
+    // nearly flat. The same clearance as at a ramp keeps the narrow
+    // islands against the kerbs even on the diagonal of a 4 m cell.
+    const iqbal = x > -2025 && x < -1880 && z > -13555 && z < -13450;
     for (const q of this.near(x,z)) {
       if (q.S.pack !== 'isb' && !this.index.structures) continue;
       if (q.S.level > 0 && q.e < 10) {
@@ -214,8 +218,15 @@ export class Town {
         // road seven metres below. Cut all four grid corners under
         // the lower road before the ramp lifts the land beside it.
         // At Murree Road the main crown already sets the shared grade.
-        if (floor && q.e < 12 && !q.S.a.join && !q.S.b.join)
-          low = Math.min(low,q.y - (q.S.toTunnel ? .10 : .14) + 9*smooth(6,12,q.e));
+        if (floor && q.e < 12 && !q.S.a.join && !q.S.b.join) {
+          // At Khayaban-e-Iqbal the lower slip and through lane sit
+          // just 25 cm below the other pair. Follow their edge, then
+          // ease up across the small islands instead of cutting a ditch.
+          const way = q.S.edges[0][15];
+          const fill = way === 51724300 || way === 158507048 || way === 158507050
+            ? .25*smooth(.25,2.15,q.e) : 0;
+          low = Math.min(low,q.y - (q.S.toTunnel || iqbal ? .10 : .14) + fill + 9*smooth(6,12,q.e));
+        }
       }
     }
     const bed = (l,d,base) => {
@@ -224,7 +235,7 @@ export class Town {
       const cut = h < base-1 || l < 0;
       // Keep the verge within one kerb height of an ordinary street.
       // Retain the deeper cut under elevated spans and tunnel floors.
-      const inset = l || join ? .22 : approach ? .10 : .14;
+      const inset = l || join ? .22 : approach || iqbal ? .10 : .14;
       const ground = h + (floor ? -inset : .03);
       return ground + (base-ground)*smooth(cut ? 6 : 3,cut ? 13 : 24,d);
     };
