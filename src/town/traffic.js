@@ -314,10 +314,9 @@ export class Locals {
   }
   /** c moves over from a ramp into the lane where the rider comes up beside him: how fast may he still be? He falls back behind the rider */
   beside5(c, o) {
-    const r = this.D.rider; if (!(r.v > .8) || c.u + c.hl < o.a || c.u - c.hl > o.b || Math.abs(r.x - c.x) > 30 || Math.abs(r.z - c.z) > 30) return 99;
-    const T = c.line, i = clamp(Math.round(o.b), 2, T.x.length - 1), h = Math.atan2(T.z[i] - T.z[i - 2], T.x[i] - T.x[i - 2]), C = Math.cos(h), Z = Math.sin(h);
-    if (Math.abs((r.z - T.z[i]) * C - (r.x - T.x[i]) * Z) > c.hw + .9 || Math.abs((r.z - c.z) * c.ch - (r.x - c.x) * c.sh) < c.hw + .2 /* right behind him: he follows */) return 99;
-    const on = (r.x - c.x) * C + (r.z - c.z) * Z; return on > -c.hl - 2.5 - Math.max(0, r.v - c.v) * 1.5 && on < c.hl + 2 ? Math.max(0, r.v - 2.5) : 99;
+    const r = this.D.rider, g = Math.hypot(r.gx, r.gz); if (!(r.v > .8) || !(g > .1) || c.u + c.hl < o.a || c.u - c.hl > o.b || Math.abs(r.x - c.x) > 30 || Math.abs(r.z - c.z) > 30) return 99;
+    const C = r.gx / g, Z = r.gz / g, on = (r.x - c.x) * C + (r.z - c.z) * Z, lat = (x, z) => (z - r.z) * C - (x - r.x) * Z, now = lat(c.x, c.z); if (Math.abs(now) < c.hw + .2 /* right behind him: he follows */ || C * c.ch + Z * c.sh < .5 || on < -c.hl - 2.5 - Math.max(0, r.v - c.v) * 1.5 || on > c.hl + 2) return 99;
+    const T = c.line, n = T.x.length - 1; for (let i = Math.max(1, Math.round(c.u)); i < c.u + c.hl + 14 && i <= n; i += 2) { const dx = T.x[i] - T.x[i - 1], dz = T.z[i] - T.z[i - 1], l = Math.hypot(dx, dz) || 1, q = lat(T.x[i] - dz / l * c.side, T.z[i] + dx / l * c.side); if (Math.abs(q) < c.hw + .8 || q * now < 0) return Math.max(0, r.v - 2.5); } return 99;
   }
   slanted(c, o) { return !!c.leg?.S.pack && o.road < 0 && o.nodes.every(N => this.beside4(N)); }
   /** does the rider go first at the crossing o? Gives the reason, or null */
