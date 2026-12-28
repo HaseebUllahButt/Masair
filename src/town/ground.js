@@ -480,12 +480,19 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
               }
             }
           }
-          // On the 7th Avenue bridge the high slip starts over a
-          // lower road. Do not run a soil wedge out under the deck.
-          const landing = isb && !level && town.near(...p).some(o =>
-            o.S.edges[0][15] === 697522945 && o.s < 6 && o.e < .12);
-          if (landing && town.near(...p).some(o => o.S.edges[0][15] === 697522946 && o.e < 7))
-            return [...p,0];
+          // At the 7th Avenue abutment the end of the high slip
+          // joins a bridge. Its bank must end at the lower road,
+          // including the rounded corner beyond the centre line.
+          if (isb && !level && !walk && town.near(...p).some(o =>
+              o.S.edges[0][15] === 697522945 && o.s < 6 && o.e < 1.2)) {
+            const lower = town.near(...p).find(o => o.S.edges[0][15] === 697522946);
+            if (lower && lower.e < 7 && lower.e > 1) {
+              const foot=lower.S.path.at(lower.s);
+              const u=p[0]+(foot.x-p[0])*(lower.e-.1)/lower.d;
+              const v=p[1]+(foot.z-p[1])*(lower.e-.1)/lower.d;
+              return [u,v,y-lower.y+.08];
+            }
+          }
           let d = drop || high || seat ? 4 : isb ? 2 : 1;
           // Carry the bank past the edge of the coarse hillside
           // where the 7th Avenue slip runs over the rising land.
@@ -519,7 +526,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           // Where a short bank meets the neighbouring pavement, keep
           // the toe clear of the paving without folding a steep triangle
           // into the gap at a corner of the kerb.
-          if (walk && !level && isb && cut === Infinity && !seat)
+          if (walk && !level && isb && (grit(...p) || p[1] < -11700) && cut === Infinity && !seat)
             depth = Math.min(depth,Math.max(.03,d*(grit(...p) ? .22 : .30)-KERB));
           if (drop && !walk && town.near(...p).some(o => o.S.edges[0][15] === 693578258))
             depth = Math.min(depth,.42*d);

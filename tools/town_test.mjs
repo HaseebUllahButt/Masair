@@ -174,6 +174,9 @@ function behindWall(p, lateral) {
   if (Math.abs(lateral) <= Math.abs(edge)) return false;
   const x = p.x+p.rx*edge, z = p.z+p.rz*edge, y = p.y+.5;
   const dx = p.rx*(lateral-edge), dz = p.rz*(lateral-edge);
+  return vertical(x,y,z,dx,dz);
+}
+function vertical(x,y,z,dx,dz) {
   world.find(Math.min(x,x+dx),y,Math.min(z,z+dz),Math.max(x,x+dx),y,Math.max(z,z+dz),faces);
   for (let k=0; k<faces.n; k++) {
     const v=faces.t[k], i=faces.i[k];
@@ -181,6 +184,14 @@ function behindWall(p, lateral) {
     if (Math.abs(ny)<1e-6 && crosses(v,i,x,y,z,dx,0,dz)<=1) return true;
   }
   return false;
+}
+// At the end of a bridge the ray can run along the parapet and
+// land on its cap. Verify a vertical side within one wall width.
+function wallTop(p,l,y) {
+  if (y < p.y+.7 || Math.abs(l)<p.w/2) return false;
+  const x=p.x+p.rx*l, z=p.z+p.rz*l;
+  return vertical(x,y-.36,z,.35,0) || vertical(x,y-.36,z,-.35,0) ||
+    vertical(x,y-.36,z,0,.35) || vertical(x,y-.36,z,0,-.35);
 }
 // A ground ray from saddle height also hits the underside of a deck.
 // Only an upward face supports a wheel on the shoulder below it.
@@ -206,9 +217,9 @@ if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = [
         const x = p.x+p.rx*l, z = p.z+p.rz*l;
         a.set(x, p.y+1.2, z);
         b.set(x, p.y-1.5, z);
-        const t = world.cast(a,b,false);
-        let y = t >= 1 ? null : 1.2-2.7*t+p.y;
-        if (arg.isb && Math.abs(l) >= p.w/2 && y > p.y+.7) y = shoulder(x,p.y,z);
+        const outside = arg.isb && Math.abs(l) >= p.w/2;
+        const t = outside ? null : world.cast(a,b,false);
+        const y = outside ? shoulder(x,p.y,z) : t >= 1 ? null : 1.2-2.7*t+p.y;
         const at = () => `${S.name || 'lane '+S.id} ${s.toFixed(0)} side ${l.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})`;
         n++;
         if (y === null) {
@@ -218,7 +229,8 @@ if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = [
           if (Math.abs(y-h) > .035) over.push(`${((y-h)*100).toFixed(0)} cm ${at()}`);
         } else if (last !== null && Math.abs(y-last) > .34 &&
                    !wall(x-p.rx*.5,z-p.rz*.5,x,z,Math.max(y,last)+.5) &&
-                   !(arg.isb && behindWall(p,l < 0 ? l-.5 : l))) {
+                   !(arg.isb && (behindWall(p,l < 0 ? l-.5 : l) ||
+                     wallTop(p,l,y) || wallTop(p,l-.5,last)))) {
           step_.push(`${((y-last)*100).toFixed(0)} cm ${at()}`);
         }
         last = y;
