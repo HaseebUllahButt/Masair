@@ -1,10 +1,10 @@
 // Maps beside the town: Islamabad has files of its own (public/map/isb, docs/ISB.md) in the form of the town, and they load only when the
 // rider comes near. Its streets then join the same network (Town.add in net.js). There is no other page and no menu: one just rides there.
-// The switch: with ON = false the game asks for none of these files. ?isb=1 opens the map for a test, ?isb=0 keeps it shut.
+// The switch: ON = true since 27 December 2026, for the part from Faizabad to Zero Point and I-8 (isb-part.js). ?isb=0 keeps the map shut, ?isb=all opens every road for a test.
 import { unpack } from '../core/maps.js';
 import { redBed } from './red.js';
 import { shut } from './isb-part.js';
-const ON = false;
+const ON = true;
 /** box: the streets of the map [x0, z0, x1, z1]. near: metres to it where the files load: before the city plans its houses there. The entry at Faizabad is on its edge */
 export const PACKS = { isb: { box: [-2700, -14450, 2650, -6950], near: 2600 } };
 export const FIRST = 1400; // metres: nearer than this no land is built before the map is there. The ground looks 1.3 km ahead
