@@ -19,7 +19,11 @@ if (result) {
   console.log(result);
   process.exit(0);
 }
-const old = await kept(input), P = old ?? await plan(), t1 = performance.now(), { claims, w, town, outside } = P;
+const old = await kept(input), P = old ?? await plan(), t1 = performance.now(), { claims, w, town } = P;
+// A wall or pole has many points above the same ground. Check every height,
+// but ask about the asphalt once per exact (x, z). Collisions only cost time.
+const ground = distances((_, x, z) => P.outside(x, z));
+const outside = (x, z) => ground(P, x, z);
 const { signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, net } = w;
 const { count, faults, fault, measure, combine } = report({ plots: 0, things: 0, points: 0, wires: 0, people: 0, triangles: 0 });
 const scratch = new Mesh(16384);
@@ -42,7 +46,7 @@ const road = (x, y, z, own, what, free) => { const e = outside(x, z); if (e > -.
 // 1. claimed spaces of the town against everything
 const mine = c => c.n % parts === part - 1, fresh = c => /^(town|main|back|far|gap|st\d|wall|p?st|ttree|\w+st\d)/.test(c.own ?? '') || c.tag === 'person';
 const wired = /^(wire|pole|transformer)/, thin = c => (c.in ??= tuck(c.poly, .07)), apart = (c, q) => q === c || q.own === c.own || q.tag === 'gone' || /^walk/.test(q.tag) || q.tag === 'landmark room' && /^rajaWalk/.test(q.own) && /mk[ABCp]/.test(c.own) /* the market on the paving of the walking street */ || wired.test(c.tag) && wired.test(q.tag) || c.to && c.to === q.own || q.to && q.to === c.own || c.from && c.from === q.own || q.from && q.from === c.own || (q.tag === 'plot' ? q.y1 - 5.5 : q.y1) <= c.y0 + .06 || (c.tag === 'plot' ? c.y1 - 5.5 : c.y1) <= q.y0 + .06;
-if (!group) for (const c of claims.all) { if (c.tag === 'gone' || !mine(c) || !fresh(c)) continue; const seen = new Set(), b = bounds(c.poly); claims.each(c.poly, k => { for (const q of claims.grid.get(k) ?? []) { if (seen.has(q)) continue; seen.add(q); if (apart(c, q) || q.box[0] > b[1] || q.box[1] < b[0] || q.box[2] > b[3] || q.box[3] < b[2] || !meet(thin(c), thin(q)) || !meet(c.poly, q.poly)) continue; /* the thinner outline of a very pointed plot can reach out of the plot */ fault(`${c.tag} meets ${q.tag}`, `${c.own} / ${q.own} ${where(...c.poly[0])}`); } return false; }); }
+if (!group) for (const c of claims.all) { if (c.tag === 'gone' || !mine(c) || !fresh(c)) continue; const seen = new Set(), b = bounds(c.poly); claims.each(c.poly, k => { for (const q of claims.grid.get(k) ?? []) { if (seen.has(q)) continue; seen.add(q); if (q.box[0] > b[1] || q.box[1] < b[0] || q.box[2] > b[3] || q.box[3] < b[2] || apart(c, q) || !meet(thin(c), thin(q)) || !meet(c.poly, q.poly)) continue; /* the thinner outline of a very pointed plot can reach out of the plot */ fault(`${c.tag} meets ${q.tag}`, `${c.own} / ${q.own} ${where(...c.poly[0])}`); } return false; }); }
 // 2. what is drawn
 const read = blocks('town-blocks', key);
 const selected = files.filter((_, n) => n % parts === part - 1);
@@ -59,7 +63,9 @@ combine(await split(import.meta.url, 'town', jobs, ({ id, data }) => read(id, da
     for (let i = 0; i < c.people.length; i += 9) { const bad = streetAt(c.people[i + 1], c.people[i + 3], .15); if (bad) fault(`person on ${bad}`, where(c.people[i + 1], c.people[i + 3])); }
     for (const it of c.items) { count.things++; const M = emptyMesh(), k = FOOT[it.t]; drawItem(M, it, 0, signs); let out = 0, r = 0; for (let i = 0; i < M.n; i++) { const x = M.pos[i * 3], y = M.pos[i * 3 + 1], z = M.pos[i * 3 + 2], u = (x - it.x) * it.rx + (z - it.z) * it.rz, d = -(x - it.x) * it.rz + (z - it.z) * it.rx; if (!/pole|transformer/.test(it.t)) out = Math.max(out, k[0] - u, u - k[1], k[2] - d, d - k[3]); r ||= it.t !== 'chowk' && road(x, y, z, it.t + it.seed, it.t, it.t === 'umbrella' ? 2.85 : 5); } if (out > .06) fault(`${it.t} larger than its space`, `${out.toFixed(2)} m ${where(it.x, it.z)}`); }
     for (let i = 0; i < c.people.length; i += 9) { count.people++; const [, x, y, z] = c.people.slice(i, i + 4); if (outside(x, z) < .15) fault('person on the road', where(x, z)); }
-    if (c.wires.length) { const M = emptyMesh(); cables(M, { wires: c.wires }); count.wires += c.wires.length; for (let i = 0; i < M.n; i++) { const x = M.pos[i * 3], y = M.pos[i * 3 + 1], z = M.pos[i * 3 + 2]; if (outside(x, z) < 0 && y - town.height(x, z) < (/Sarafa|Kartarpura|Charpai|Landa|Urdu|Kalan|Sootar|Tal Wali|Qasai|Sabzi Mandi|Narankari|Dalgiran|Namak|Naswari|Talwaran|Bohar|Ganj Mandi/.test(where(x, z)) ? 3.6 : 4.95) /* the low bundles of the crowded lane */) { fault('wire too low over the road', `${where(x, z)} ${(y - town.height(x, z)).toFixed(1)} m`); break; } } }
+    if (c.wires.length) { const M = emptyMesh(); cables(M, { wires: c.wires }); count.wires += c.wires.length; for (let i = 0; i < M.n; i++) { const x = M.pos[i * 3], y = M.pos[i * 3 + 1], z = M.pos[i * 3 + 2]; if (!(outside(x, z) < 0)) continue;
+      const height = y - town.height(x, z);
+      if (height < 4.95 && height < (/Sarafa|Kartarpura|Charpai|Landa|Urdu|Kalan|Sootar|Tal Wali|Qasai|Sabzi Mandi|Narankari|Dalgiran|Namak|Naswari|Talwaran|Bohar|Ganj Mandi/.test(where(x, z)) ? 3.6 : 4.95) /* the low bundles of the crowded lane */) { fault('wire too low over the road', `${where(x, z)} ${(y - town.height(x, z)).toFixed(1)} m`); break; } } }
 })), !!old));
 let all = 0; for (const [k, l] of [...faults].sort((a, b) => b[1].length - a[1].length)) { all += l.length; console.log(l.length, k, arg.show ? '\n   ' + l.slice(0, 4).join('\n   ') : l[0]); }
 const line = `part ${part}/${parts}: ${all} faults in ${JSON.stringify(count)}, ${old ? 'saved plan read' : 'planned'} in ${Math.round((t1 - t0) / 1e3)} s, checked in ${Math.round((performance.now() - t1) / 1e3)} s`;
