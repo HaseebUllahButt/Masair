@@ -32,7 +32,7 @@ const first = json('isb/scenery'), north = json('isb/blue');
 const list = blocks(first.concat(north), json('isb/ramp'), [centaurus, ...blueArea]);
 assert.equal(list.filter(b => b.place).length, 6);
 for (const kind of ['office', 'glass', 'government']) assert(north.some(b => b[2].some(p => p[5] === kind)));
-for (const kind of ['person', 'car', 'bike']) assert(north.some(b => b[7].some(p => p[0] === kind)));
+for (const kind of ['screen','visitor','guard','kiosk','queue','bin','hedge','car','bike']) assert(north.some(b => b[7].some(p => p[0] === kind)));
 let houses = 0, trees = 0, broad = 0, paths = 0, lamps = 0, signs = 0;
 for (const b of list) {
   for (const [, , , , label] of b.posts ?? []) label ? signs++ : lamps++;
@@ -56,7 +56,7 @@ for (const phone of [false, true]) {
     for (const lod of [0, 1, 2]) {
       const { g, parked, trees, lights, garden, boards, people } = buildBlock(b, lod, sheet, height, true, pavement);
       const count = (...kinds) => b.life?.filter(p => kinds.includes(p[0])).length ?? 0;
-      assert.equal(people.length, 9*count('person','path','fruit'));
+      assert.equal(people.length, 9*(count('person','path','fruit','visitor','guard','kiosk') + 3*count('queue')));
       assert(people.every(Number.isFinite));
       assert.equal(boards.length, count('markaz') + (b.posts?.filter(p => p[4]).length ?? 0) +
         (b.ramp?.filter(p => p[3] === 3).length ?? 0));
@@ -150,3 +150,20 @@ for (const phone of [false,true]) {
   }
 }
 console.log('Checked',bank.length,'ramp objects and both pack orders');
+
+// The planner uses half sizes in centimetres. Check the meshes, with signs
+// and leaves, and leave room for the shoulders of each waiting passenger.
+const { streetLife } = await import('../src/town/isb-life.js');
+handheld.on = false;
+const space = { car:[262,114], bike:[117,57], kiosk:[216,162], guard:[164,108],
+  bin:[42,42], visitor:[47,47], queue:[247,106], hedge:[226,64], flowers:[151,76], screen:[433,172] };
+for (const [kind,[w,d]] of Object.entries(space)) {
+  for (const lod of [0,1,2]) for (const seed of [0,1,2,3]) {
+    const m = new Mesh(), people = [];
+    streetLife(m, [[kind,seed*100,0,0]], lod, () => 0, () => 0, [], people, [], sheet);
+    const inside = (x,z,r) => Math.abs(x-seed)*100+r <= w && Math.abs(z)*100+r <= d;
+    for (let i=0; i<m.n; i++) assert(inside(m.pos[3*i],m.pos[3*i+2],0),kind);
+    for (let i=0; i<people.length; i+=9) assert(inside(people[i+1],people[i+3],39),kind);
+  }
+}
+console.log('Checked the avenue models against their spaces');

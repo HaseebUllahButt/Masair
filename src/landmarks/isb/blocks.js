@@ -145,11 +145,18 @@ export function block(F, { kind, w, d, n, random, solid, sides: party, sheet, se
         const a = -half+.45+j*bay;
         board(S,sheet,['office','health','print'][j],variant*5+j+i,a,a+bay-.22,7.22,.65,-.013,58,lod);
       }
-      if (!lod && half>5) {
+      if (sector === 4 && n >= 4 && half > 5 && (i + variant) % 2) {
+        board(S,sheet,'modern',variant+i,-half*.68,half*.68,10.67,.69,-.013,68,lod);
+      }
+      if ((!lod || sector === 4) && half>5) {
         const mid = half*(variant%2 ? .44 : -.44);
-        for (const x of [mid-2.24,mid+2.24]) S.box(x-.04,x+.04,h-.19,h+1.6,-.34,-.18,steel,'u');
+        if (!lod) for (const x of [mid-2.24,mid+2.24]) S.box(x-.04,x+.04,h-.19,h+1.6,-.34,-.18,steel,'u');
         board(S,sheet,'modern',i+variant,mid-2.6,mid+2.6,h+.28,1.33,-.15,69,lod);
       }
+    }
+    if (sector === 4 && glass && half > 4 && i && n >= 5) {
+      // A tenant name on the top band facing the avenue.
+      board(S,sheet,'office',variant+i,-3.4,3.4,h-1.77,1.35,-.013,67,lod);
     }
     // Leave the openings between the stone arches clear.
     const finTop = civic && !i ? h - step : h;
