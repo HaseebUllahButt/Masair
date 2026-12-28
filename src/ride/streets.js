@@ -15,14 +15,16 @@ export class Streets {
     f.prev = this.goesOn(S.a, S) ? f : null; f.next = this.goesOn(S.b, S) ? f : null; if (this.town.part) f.bars = [this.barred(S.a, S), this.barred(S.b, S)]; this.frames.set(S.id, f); return f; // a street that just stops is the end of the road: the bike rolls out there
   }
   /** does the widest way on lie behind barriers (isb-part.js)? Then he slows down in time for the slip road beside them */
-  barred(n, S) { let open = 0, shut = 0; for (const e of this.town.edges) if ((e[1] === n.id || e[2] === n.id) && this.town.by[e[0]] !== S) { if (this.town.by[e[0]].shut) shut = Math.max(shut, e[6]); else open = Math.max(open, e[6]); } return shut > open; }
+  /** 3: a ring ahead, with still hands he slows down before its island. 2: he slows down and moves over. 1: the way on is as wide as the closed one beside it, he only moves over. 0: nothing */
+  barred(n, S) { if (S.a === S.b) return 0; let open = 0, shut = 0; for (const e of this.town.edges) if ((e[1] === n.id || e[2] === n.id) && this.town.by[e[0]] !== S) { if (this.town.by[e[0]].shut) shut = Math.max(shut, e[6]); else open = Math.max(open, e[6]); } if (S.pack && n.kind === 'roundabout' && (S.a === n ? S.b : S.a).kind !== 'roundabout') return 3; return shut > open ? 2 : shut && shut === open ? 1 : 0; }
   /** how far a bike with still hands has to move over before such an end (metres to the right, never more than it takes to reach the way that is open) */
   over(n, S, lat) {
+    if (this.barred(n, S) > 2) return 0;
     let b = null, w = 0; const p = this.f ??= {}; for (const { S: B, s } of n.ends) if (B !== S && (s < 1 || !B.oneway) && B.edges[0][6] > w) { w = B.edges[0][6]; b = [B, s]; } if (!b) return 0;
-    const N = S.b === n ? S.path.at(S.path.length, p) : S.path.at(0, p), g = S.b === n ? 1 : -1, { x, z } = N, rx = N.rx * g, rz = N.rz * g; b[0].path.at(b[1] < 1 ? Math.min(12, b[0].path.length) : Math.max(0, b[1] - 12), p); const to = (p.x - x) * rx + (p.z - z) * rz, off = to - lat; return Math.abs(off) < 1.2 || Math.sign(off) !== Math.sign(to) ? 0 : off - Math.sign(off) * 1.2;
+    const N = S.b === n ? S.path.at(S.path.length, p) : S.path.at(0, p), g = S.b === n ? 1 : -1, { x, z } = N, rx = N.rx * g, rz = N.rz * g; b[0].path.at(b[1] < 1 ? Math.min(12, b[0].path.length) : Math.max(0, b[1] - 12), p); const to = (p.x - x) * rx + (p.z - z) * rz, off = to - lat, free = this.barred(n, S) === 2 ? 1.2 : Math.max(1.2, p.w / 2 - 1.8); return Math.abs(off) < free || Math.sign(off) !== Math.sign(to) ? 0 : off - Math.sign(off) * free;
   }
   /** a join counts too: Murree Road begins there */
-  goesOn(n, S) { return !!n.join || this.town.edges.some(e => this.town.by[e[0]] !== S && !this.town.by[e[0]].shut && (e[1] === n.id || e[2] === n.id)) || S.edges.some(e => e[1] === n.id && e !== S.edges[0]); }
+  goesOn(n, S) { return !!n.join || S.a === S.b /* a ring goes on with itself */ || this.town.edges.some(e => this.town.by[e[0]] !== S && !this.town.by[e[0]].shut && (e[1] === n.id || e[2] === n.id)) || S.edges.some(e => e[1] === n.id && e !== S.edges[0]); }
   beside() { const { x, z } = this.ride.pos; let b = null, d = 1e18; for (const n of this.town.joins) { const k = (n.x - x) ** 2 + (n.z - z) ** 2; if (k < d) { d = k; b = n; } } if (!b) return 0; const w = this.ride.route.ways?.find(w => w.id === b.join.road), R = this.ride.route; return w ? R.toLoop(w.dir, w.from + (w.to - w.from) * b.join.s / w.path.length) : R.toLoop(b.join.road, b.join.s); }
   /** the ride road at a join near the bike: { road, s, e, a, y } */
   main() {
@@ -121,7 +123,7 @@ export class Streets {
   /** the same road goes on as the next street (a bridge, a new name): it has the bike at once */
   on2(S) {
     const r = this.ride, N = r.dir > 0 ? S.b : S.a, way = r.p.a + (r.dir > 0 ? 0 : Math.PI), key = this.calm, o = this.m; let b = null, m = .35;
-    for (const { S: T, s } of N.ends) for (const g of [1, -1]) { if (T === S || g < 0 && (T.oneway || s < 20) || g > 0 && s > T.path.length - 20) continue; const k = Math.abs(wrap(T.path.at(clamp(s + g * 6, 0, T.path.length - 1), o).a + (g < 0 ? Math.PI : 0) - way)); if (k < m) { m = k; b = T; } }
+    for (const { S: T, s } of N.ends) for (const g of [1, -1]) { if (T === S && S.a !== S.b /* a ring goes on with itself */ || g < 0 && (T.oneway || s < 20) || g > 0 && s > T.path.length - 20) continue; const k = Math.abs(wrap(T.path.at(clamp(s + g * 6, 0, T.path.length - 1), o).a + (g < 0 ? Math.PI : 0) - way)); if (k < m) { m = k; b = T; } }
     if (!b || !this.glide(b, .7)) return false; this.calm = Math.max(key, this.side ? .4 : 0); return true;
   }
   /** puts the bike on a street: for a saved place and for tests */

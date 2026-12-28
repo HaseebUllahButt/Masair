@@ -23,7 +23,7 @@ function gates(town, S) {
   return [[S.a, 0, 1, at[1]], ...mid.flatMap(([N, s], i) => [[N, s, -1, s - at[i]], [N, s, 1, at[i + 2] - s]]), [S.b, L, -1, L - at.at(-2)]];
 }
 /** the rows of a street: for each closed end a line of points [x, z] */
-function rows(town, S) {
+export function rows(town, S) {
   const out = [], P = S.path, p = {};
   for (const [N, s0, g, L] of gates(town, S)) {
     const at = m => P.at(s0 + g * m, p);
