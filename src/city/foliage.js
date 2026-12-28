@@ -10,7 +10,7 @@ const norm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }
 const mix = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * sat(t) | 0; return f(16) << 16 | f(8) << 8 | f(0); }, byte = x => Math.max(0, Math.min(255, Math.round(x * 64 + 128)));
 
 /** small plants. One unit is their half width, and their height */
-export const PLANTS = ['bush', 'bloom', 'tuft']; const ROOM = { bush: [0, 1.12, -.2, 1.06], bloom: [0, 1.12, -.2, 1.06], tuft: [0, .75, -.1, 1.02] };
+export const PLANTS = ['bush', 'bloom', 'tuft', 'thicket', 'hedge']; const ROOM = { thicket: [0, 1.16, -.2, 1.04], hedge: [0, 1.45, -.2, 1.06], bush: [0, 1.12, -.2, 1.06], bloom: [0, 1.12, -.2, 1.06], tuft: [0, .75, -.1, 1.02] };
 export class Foliage {
   /** k: number of the species in sizes.js. Nothing leaves its room there */
   constructor(M, R, k, level) { this.M = M; this.R = R; this.level = level; this.near = !level; /* 0 near, 1 far, 2 flat */ this.n = 0; [this.foot, this.wide, this.low, this.high] = TREE[k] ?? ROOM[k]; this.low /= .92; this.shades = []; }
@@ -33,6 +33,12 @@ export class Foliage {
     }
     const [a, b, e, f, g, h] = id, q = (i, j, k) => this.M.tri(i, j, k); if (near) { q(a, f, b); q(b, f, g); q(b, g, e); q(e, g, h); } else { q(a, e, b); q(b, e, f); }
     if (keep >= Math.max(1, level)) this.shades.push([c, d, side, size * all[Math.max(1, level)]]);
+  }
+  /** the dark inside of thick green, so that nobody looks through it. rows: [height, half width, half depth], from the ground up */
+  core(rows, n, c, turn = 0) {
+    let old = null; for (const [y, w, d] of rows) { const ring = Array.from({ length: n }, (_, i) => { const a = turn + i / n * 6.2832, x = Math.cos(a), z = Math.sin(a), t = sat(y); return this.put([x * w, y, z * d], norm([x, .35 + t * .6, z]), BARK.rough + .01 + (i & 1) * .1, y * .5, c, .62 + .3 * t, [0, 0, 0], 0); });
+      if (old) for (let i = 0; i < n; i++) { const j = (i + 1) % n; this.M.tri(old[i], ring[i], old[j]); this.M.tri(old[j], ring[i], ring[j]); } old = ring; }
+    for (let i = 1; i + 1 < n; i++) this.M.tri(old[0], old[i + 1], old[i]);
   }
   /** leaves on uneven masses [x, y, z, rx, ry, rz]. o: tile list, count, size, hang 0 to 1, colours from the inside out */
   crown(masses, o) {
@@ -130,6 +136,19 @@ const SMALL = {
   bush: (f, v) => bush(f, v, [[0x34502a, 0x86a04c], [0x3a5430, 0x93a65a], [0x2f4a2c, 0x7c9850]][v]),
   bloom: (f, v) => bush(f, v, [0x34502a, 0x86a04c], [[0xb35a14, 0xf0a030], [0xa8431c, 0xee8a34], [0xa02a60, 0xec6aa0]][v]),
   tuft(f, v) { const { R } = f; f.same = true; for (let i = 0; i < 6; i++) { const a = i * 1.07 + v, h = R.in(.78, 1), c = R.in(0, .12); f.card([Math.cos(a) * c, h * .48, Math.sin(a) * c], norm([R.in(-.12, .12), 1, R.in(-.12, .12)]), norm([Math.cos(a), 0, Math.sin(a)]), h, TILE.grass[0], p => ({ n: norm([p[0] * .5, .9, p[2] * .5]), ao: .35 + .65 * sat(p[1] * 1.3), c: mix([0x5f6a34, 0x6f7040, 0x56682f][v], [0xb4b468, 0xcabd80, 0x9db05a][v], p[1]) }), 60); } return f.M.t; },
+  /** one tree of a thick wood, green down to the ground */
+  thicket(f, v) {
+    const { R } = f, M = [[0, .62, 0, .62, .40, .62]]; for (let i = 0; i < 5; i++) { const a = i * 1.257 + R.in(-.3, .3) + v, r = R.in(.36, .46); M.push([Math.cos(a) * .58, i % 2 ? R.in(.24, .34) : R.in(.5, .68), Math.sin(a) * .58, r, r * .66, r]); }
+    f.crown(M, { tiles: [TILE.round, TILE.glossy][v], count: 104, size: .50, hang: .3, sway: 22, col: [[0x3a562f, 0x7f994c], [0x365032, 0x74904e]][v] }); f.core([[-.1, .40, .40], [.36, .50, .50], [.72, .22, .22]], 5, 0x4d6a38, v); return f.M.t;
+  },
+  /** a clipped hedge, 1.5 m of it: leaves all over a flat top and two flat sides */
+  hedge(f, v) {
+    const { R } = f, n = 44, col = [[0x31502b, 0x7a9a48], [0x35542d, 0x86a04e]][v]; for (let i = 0; i < n; i++) {
+      const k = i % 11, top = k > 6 && k < 10, end = k === 10, e = i % 2 ? 1 : -1, x = end ? e * .94 : ((i * .61803) % 1 * 2 - 1) * .95, y = top ? .90 : .1 + (i * .7549) % 1 * .78, z = top || end ? R.in(-.7, .7) : e * .80, o = top ? [0, 1, 0] : end ? [e, 0, 0] : [0, 0, e];
+      const d = norm(top ? [R.in(-1, 1), .22, R.in(-1, 1)] : [R.in(-.6, .6) + o[0] * .3, R.in(.3, 1), R.in(-.2, .2) + o[2] * .3]), s = cross(d, norm([o[0] + R.in(-.3, .3), o[1] + R.in(-.3, .3), o[2] + R.in(-.3, .3)])), tone = R.in(-.2, .2);
+      f.card([x, y, z], d, norm(s), .52 * R.in(.85, 1.15), TILE.round[0], p => ({ n: norm([o[0] + p[0] * .15, o[1] + .35, o[2] + p[2] * .3]), ao: .42 + .58 * sat(p[1] * 1.1), c: mix(col[0], col[1], .15 + sat(p[1]) * .6 + tone) }), 8); }
+    f.core([[-.1, 1.02, .98], [.84, 1.02, .98]], 4, 0x30492a, .7854); return f.M.t;
+  },
 };
 /** a small plant: name of PLANTS, level 0 near, 1 far, 2 flat, one of its forms */
 export function smallPlant(M, R, name, level, v) { const f = new Foliage(M, R, name, level); return f.done(SMALL[name](f, v)); }

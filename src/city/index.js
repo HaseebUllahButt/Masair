@@ -86,7 +86,7 @@ export async function createCity(ctx) {
   }
   const wait = there && plan.given ? cost / 5 : cost; // a ready plan takes a fifth of the time and less
   ctx.startAhead = Math.max(40, Math.min(view - 310, 10 + 2.5 * (wait / 1000) ** 2, 10 + 24 * wait / 1000)); // metres that a rider at full throttle covers before the next plan is there. So far in front of the bike all must stand too before Ride
-  const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);
+  const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed, trees.beds);
   const api = {
     windows, hide: true, // hide: a test may show the hidden blocks
     /** the start gets no further: nothing waits for Ride any more */

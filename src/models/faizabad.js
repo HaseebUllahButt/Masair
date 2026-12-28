@@ -205,26 +205,23 @@ function planting(){
     const a=i*Math.PI/20,b=(i+1)*Math.PI/20;
     k.quad(arc(b,.01,.02),arc(b,6.9,.02),arc(a,6.9,.02),arc(a,.01,.02),i%2?0x759343:0x819e48);
     k.quad(arc(b,.01,.035),arc(b,4.32,.035),arc(a,4.32,.035),arc(a,.01,.035),0x627d31);
-    if(i%20<3||i%20>16)continue;
-    for(const [r,h] of [[5.84,.68],[3.84,.39]]){
-      const [x,,z]=arc(a,r,0);
-      k.box(x,h/2,z,r*.158,h,.78,i%2?0x406730:0x517b32,0,'body',0,a);
-      if(h<.5)k.geo(new T.IcosahedronGeometry(.16,0).translate(x,h+.05,z),i%3?ochre:0xd95534);
-    }
-  }
-  for(const [x,z] of [[0,0],[1.62,.73],[-1.43,-.89]]){
-    for(let i=0;i<15;i++){
-      const a=i*2.4, h=i===0?1.34:.55+.46*Math.sin(i*3.7)**2;
-      const point=(u,v,y)=>[x+u*Math.cos(a)-v*Math.sin(a),y,z+u*Math.sin(a)+v*Math.cos(a)];
-      k.quad(point(0,0,.05),point(.34,-.16,h*.64),point(1.1,0,h),point(.34,.16,h*.64),i%2?0x3c7843:0x84a342);
-    }
   }
   return finish(k);
+}
+
+/** the green of the garden in the loop: two clipped rings, flowers on the inner one and some loose bushes. The page draws them with the trees (city/trees.js): kind, foot, half widths and height, turn, tone */
+function gardenPlants(){
+  const all=[], ring=(r,h,n)=>{for(let i=0;i<n;i++){const a=(i+.5)*2*Math.PI/n;if(Math.abs(Math.sin(a))<.42)continue;
+    all.push(4,r*Math.sin(a),0,r*Math.cos(a),r*Math.PI/n*1.04,h,.42,a,i*.37%1);
+    if(h<.5)all.push(1,r*Math.sin(a),h*.7,r*Math.cos(a),.42,.42,.42,a*3,i*.61%1)}};
+  ring(5.84,.68,26); ring(3.84,.39,18);
+  for(const [x,z,r,h] of [[0,0,1.05,1.3],[1.62,.73,.8,.9],[-1.43,-.89,.85,1],[.5,-1.7,.6,.6],[-.9,1.4,.65,.7]])all.push(0,x,0,z,r,h,r,x+z,Math.abs(x*.7+z*.3)%1);
+  return all;
 }
 
 export const faizabad={
   coachTerminal:entry(36,6.85,24,terminal),
   roadsideHotel:entry(18,15.89,12,hotel),
   workshops:entry(24,4.715,10,workshops),
-  loopGarden:entry(13.8,1.34,13.8,planting),
+  loopGarden:{...entry(13.8,1.34,13.8,planting),plants:gardenPlants},
 };

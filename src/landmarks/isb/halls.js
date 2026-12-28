@@ -1,10 +1,11 @@
 // The white wedding halls before Rawal Chowk and the gate of the disaster office (NDMA). Shape and colours from street pictures of April 2026.
+import { shrub } from '../../city/isb.js';
 import { L, mat, night } from '../../city/placekit.js';
 const WHITE = mat(L.PLASTER, 0xf1eee8), SOFT = mat(L.PLASTER, 0xe2ddd3), GREY = mat(L.PLASTER, 0xa9a59d), GLASS = mat(L.OFFICE, 0x6b7a80), RED = mat(L.METAL, 0xc21f3a, night(1, 2)), LEAF = mat(L.LEAF, 0x3f6a30), KERB = [mat(L.CONCRETE, 0xb8443c), mat(L.CONCRETE, 0xe6e2da)], ROOF = mat(L.SHEET, 0xb7bcbe);
 // letters of the red name, as strokes in a box of 1 x 1
 const LETTER = { T: [[0, 1, 1, 1], [.5, 0, .5, 1]], U: [[0, .1, 0, 1], [0, 0, 1, 0], [1, .1, 1, 1]], L: [[0, 0, 0, 1], [0, 0, 1, 0]], I: [[.5, 0, .5, 1]], P: [[0, 0, 0, 1], [0, 1, 1, 1], [1, .5, 1, 1], [0, .5, 1, .5]] };
 function word(F, s, u, v, h, d) { const w = h * .62; for (const ch of s) { for (const [a, b, c, e] of LETTER[ch]) F.box(u + Math.min(a, c) * w - .07, u + Math.max(a, c) * w + .07, v + Math.min(b, e) * h - .07, v + Math.max(b, e) * h + .07, d, d + .12, RED, 'b'); u += w + h * .3; } }
-function shrubs(F, list) { for (const [u, d, r, h] of list) { F.lathe(u, d, [[r * .5, 0], [r, h * .3], [r * .92, h * .6], [r * .5, h * .9], [0, h]], 7, LEAF, .8); } }
+function shrubs(F, list) { for (const [u, d, r, h] of list) { const [x, y, z] = F.at(u, 0, d); shrub(F.m, { x, y, z, r: r * .9, h }); } }
 function tulip(F, lod) {
   const D = -20; F.box(-23, 23, 0, 6.4, D, 0, WHITE, 'u', 1, .85); F.box(-23.2, 23.2, 6.4, 6.8, D - .2, .2, SOFT, 'd'); F.box(-23.2, 23.2, 0, .5, 0, .25, GREY, 'bd');
   F.box(-7, 7, 0, 8, -2, 1.6, WHITE, 'b', 1, .85); F.box(-7.2, 7.2, 8, 8.4, -2.2, 1.8, SOFT, ''); F.box(-5, 5, .02, 5.6, 1.62, 1.7, GREY, 'b'); F.wall(-4.1, 4.1, 0, 4.6, 1.74, mat(L.GRILLE, 0x5b4a40, night(.8, 1))); word(F, 'TULIP', -3.5, 6.15, 1.45, 1.72);

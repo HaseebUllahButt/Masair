@@ -141,8 +141,8 @@ const FENCE = {
   /** a plastered garden wall with a cap; every sixth piece is a gate between two posts */
   yard(F, b, lod, R) { const c = { l: L.PLASTER, c: [0xd9d2c2, 0xcfc4ae, 0xe2ddd2][b.i / 6 % 3 | 0], g: 0 }, open = b.i % 6 === 2; for (const [u0, u1] of open ? [[0, 1], [5, b.w]] : [[0, b.w]]) { F.box(u0, u1, -.6, b.h, -.1, .1, c, 'u', 1, .7); F.box(u0, u1, b.h, b.h + .1, -.15, .15, CEMENT, 'lr'); } if (open) gate(F, b, 1, 5, b.h, R); },
   stone(F, b) { F.box(0, b.w, -.3, b.h, -.13, .13, { l: L.STONE, c: 0xa9a093, g: 0 }, 'u', 1, .7); },
-  hedge(F, b, lod, R) { const n = lod ? 1 : 4, c = R.of([0x35552a, 0x3b5c2c, 0x30502b]); for (let i = 0; i < n; i++) F.box(b.w * i / n, b.w * (i + 1) / n, 0, b.h * R.in(.95, 1), -R.in(.46, .55), R.in(.46, .55), { l: L.LEAF, c, g: 0 }, lod ? 'lr' : '', 1, .6); },
-  agave(F, b, lod, R) { for (let k = 0, n = lod ? 3 : 5; k < n; k++) { const u0 = (k + .5) * b.w / n, m = lod ? 5 : 9; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + R(), c = Math.cos(a), s = Math.sin(a), l = b.h * R.in(.55, .72), P = [[u0 - s * .05, 0, c * .05], [u0 + c * l * .5 - s * .07, b.h * .55, s * l * .5 + c * .07], [u0 + c * l, b.h * R.in(.75, 1), s * l * .9], [u0 + c * l * .5 + s * .07, b.h * .55, s * l * .5 - c * .07]].map(p => F.at(...p)), t = P.map((_, j) => [0, j / 3]); F.m.face(P, t, 0x5f8045, .9, L.LEAF); F.m.face(P.slice().reverse(), t, 0x4c6c3a, .7, L.LEAF); } } },
+  hedge(F, b) { const n = Math.max(1, Math.round(b.w / 1.5)), l = b.w / n; for (let i = 0; i < n; i++) clip(F, l * i, l * (i + 1), 0, b.h, .5, 'hem'); },
+  agave(F, b, lod) { for (let k = 0, n = lod ? 3 : 5; k < n; k++) spears(F, (k + .5) * b.w / n, 0, 0, b.h, lod); },
 };
 const IRON = { l: L.METAL, c: 0x8d9192, g: 0 }, CEMENT = { l: L.CONCRETE, c: 0xb4aea2, g: 0 };
 /** a steel gate of two leaves between two posts with a lamp on each */
@@ -159,6 +159,17 @@ export function villaFront(F, l, h, lv, R) {
   for (let v = 1; v <= lv; v++) { const y = .5 + v * fh - .1; F.box(a, a + w, y - .1, y + .1, 0, 1.05, white, 'b'); if (v < lv) { F.box(a, a + w, y + .1, y + .95, .97, 1.05, white, 'u'); F.wall(a + .3, a + w - .3, y + .2, y + fh - .45, .02, R.is(.4) ? { l: L.OFFICE, c: 0x5e6f78, g: atNight(.75, 1) } : { l: L.METAL, c: 0x5f7886, g: 0 }); } }
   const p = [a + .06, a + w - .24]; for (const q of p) F.box(q, q + .18, -.4, .4 + fh, .84, 1.02, white, 'tu'); // posts of the porch
   F.wall(a + w / 2 - .65, a + w / 2 + .65, .3, 2.6, .03, { l: L.WOOD, c: 0x7a4a2c, g: 0 }); F.box(a + w / 2 - 1.1, a + w / 2 + 1.1, -.3, .3, 0, .8, CEMENT, 'bu');
+}
+/** a clipped hedge from u0 to u1, at most about 2 m long, half as deep as d. The page draws its leaves (foliage.js) */
+export function clip(F, u0, u1, y, h, d, seed, v = 0) {
+  const [x, Y, z] = F.at((u0 + u1) / 2, y, v), [ax, , az] = F.at(u0, y, v), w = (u1 - u0) / 2, R = dice(seed + x.toFixed(1) + z.toFixed(1)); F.m.plant(4, x, Y, z, w, h * R.in(.95, 1), d, -Math.atan2(z - az, x - ax), R()); if (outline.on) F.box(u0, u1, y, y + h, v - d, v + d, { l: L.LEAF, c: 0, g: 0 }, 'u');
+}
+/** an agave: many stiff grey-green blades from one foot, the inner ones upright */
+export function spears(F, u, y, d, h, lod) {
+  const R = dice('spears' + F.at(u, y, d).map(q => q.toFixed(1))), n = lod ? 9 : 17; for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), a = i * 2.39996 + R(), c = Math.cos(a), s = Math.sin(a), l = h * (.78 - t * .55) * R.in(.85, 1.1), up = h * (.42 + t * .55) * R.in(.92, 1), w = h * (lod ? .085 : .065), at = (k, q, v) => F.at(u + c * k - s * q, y + v, d + s * k + c * q);
+    const A = at(.03, 0, -.03), B = at(l * .5, w, up * .62), C = at(l, 0, up), D = at(l * .5, -w, up * .62), E = at(l * .54, 0, up * .56), uv = [[0, 0], [.1, .4], [.05, .8]], col = R.of([0x8fa583, 0x83997a, 0x9aad88]);
+    for (const [p, q, r_, k] of [[A, E, B, .9], [B, E, C, 1], [A, D, E, .8], [D, C, E, .92]]) { F.m.face([p, q, r_], uv, col, k, L.PLASTER, 0, 0, 0); if (!lod) F.m.face([p, r_, q], uv, 0x6d8468, k * .75, L.PLASTER, 0, 0, 0); } }
 }
 /** one piece of 6 m of a fence, hedge or screen */
 export function hem(mesh, b, lod) { const F = new Frame(mesh, b.x, b.y + b.dy * .5, b.z, b.rx, b.rz); FENCE[b.kind](F, b, lod, dice(b.kind + b.x.toFixed(1))); }
@@ -180,7 +191,7 @@ export function tower(mesh, w) {
 
 /** checks measure corner points: with this on, a small plant leaves the outline of its room there */
 export const outline = { on: false };
-function rim(mesh, x, y, z, r, h) { if (outline.on) for (let i = 0; i < 16; i++) { const a = (i >> 1) / 8 * 6.283; mesh.v(x + Math.cos(a) * r, y + (i & 1) * h, z + Math.sin(a) * r, 0, 1, 0, 0, 0, 0, 1, L.LEAF); } }
+export function rim(mesh, x, y, z, r, h) { if (outline.on) for (let i = 0; i < 16; i++) { const a = (i >> 1) / 8 * 6.283; mesh.v(x + Math.cos(a) * r, y + (i & 1) * h, z + Math.sin(a) * r, 0, 1, 0, 0, 0, 0, 1, L.LEAF); } }
 /** a low round bush, half sunk in the grass. The page draws it from leaf cards, near and far (foliage.js) */
 export function shrub(mesh, b, lod) {
   if (b.tiers) return tiers(mesh, b, lod);
@@ -191,11 +202,6 @@ export function tuft(mesh, x, y, z, h, seed) { const R = dice('tuft' + seed); me
 
 /** a juniper cut into round plates one above the other, as they stand in the middle strip after Rawal Chowk */
 function tiers(mesh, b, lod) {
-  const R = dice('tiers' + b.x.toFixed(1) + b.z.toFixed(1)), n = 5, k = lod ? 6 : 9, tone = R.of([0x3c5a26, 0x466631, 0x35512a]);
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.3 + R(), q = i / n, cx = b.x + Math.cos(a) * b.r * .22, cz = b.z + Math.sin(a) * b.r * .22, r = b.r * (.82 - q * .42) * R.in(.9, 1.1), y = b.y + b.h * (.1 + q * .82), h = b.h * .1;
-    const v = (x, Y, z, nx, ny, nz, c, ao) => mesh.v(x, Y, z, nx, ny, nz, x, z, c, ao, L.LEAF, 0, 0, 10), top = v(cx, Math.min(b.y + b.h, y + h), cz, 0, 1, 0, 0x7d9a4a, 1), low = v(cx, y - h * .9, cz, 0, -1, 0, 0x1f2f1a, .5), ring = [];
-    for (let j = 0; j < k; j++) { const t = j / k * 6.283, c = Math.cos(t), e = Math.sin(t), w = Math.min(b.r, r * R.in(.86, 1.12)); ring.push(v(cx + c * w, y + h * R.in(-.25, .25), cz + e * w, c * .8, .6, e * .8, tone, .85)); }
-    for (let j = 0; j < k; j++) { const u = ring[j], w = ring[(j + 1) % k]; mesh.tri(top, w, u); mesh.tri(low, u, w); }
-  }
+  const R = dice('tiers' + b.x.toFixed(1) + b.z.toFixed(1)), n = 4, F = new Frame(mesh, b.x, b.y, b.z, 1, 0); F.tube(0, 0, -.1, b.h * .8, .05, .03, 4, { l: L.BARK, c: 0x6a5342, g: 0 }, false, .6, .8);
+  for (let i = 0; i < n; i++) { const a = i * 2.3 + R(), r = b.r * (.84 - i * .14) * R.in(.92, 1.04), o = i ? b.r * .16 : 0; mesh.plant(0, b.x + Math.cos(a) * o, b.y + b.h * (.08 + i * .225), b.z + Math.sin(a) * o, r, b.h * .2, r, R() * 6.28, R() * .5); } rim(mesh, b.x, b.y, b.z, b.r, b.h);
 }
