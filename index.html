@@ -22,7 +22,7 @@
     img.onerror = () => { img.hidden = true; };
     setTimeout(() => { if (window.startView === img) img.src += '&retry=1'; }, 350);
   };
-  img.src = './still/' + img.dataset.time + '.webp?still=dev';
+  img.src = './still/' + img.dataset.time /* stillSize */ + '.webp?still=dev';
 })();
 </script>
 <link rel="preload" as="fetch" crossorigin href="./map/route.json">
