@@ -193,7 +193,7 @@ export class Town {
     return this.red ? this.red.bed(x,z,ground) : ground;
   }
   streetBed(x,z,y,floor,upper=false) {
-    let join = false, approach = false, edge = Infinity, bore = Infinity, decks, low = Infinity;
+    let join = false, apron = 0, approach = false, edge = Infinity, bore = Infinity, decks, low = Infinity;
     // The carriageways and slips at the Faisal Avenue crossing are
     // nearly flat. The same clearance as at a ramp keeps the narrow
     // islands against the kerbs even on the diagonal of a 4 m cell.
@@ -210,6 +210,10 @@ export class Town {
       if (q.S.level === 0) {
         edge = Math.min(edge,q.e);
         if (q.S.a.join || q.S.b.join) join = true;
+        // At the north Faizabad fork the old slip road ends beside
+        // the new one. Continue the shared 14 cm bed past that end.
+        if (floor && q.S.edges[0][15] === 5191348)
+          apron = smooth(30,42,q.s)*(1-smooth(55,70,q.s));
         if (q.e < 8 && q.S.toTunnel) approach = true;
         // A shared cap takes the deck grade. Keep the verge at the
         // lower approach until it leaves that road's paved width.
@@ -236,7 +240,7 @@ export class Town {
       const cut = h < base-1 || l < 0;
       // Keep the verge within one kerb height of an ordinary street.
       // Retain the deeper cut under elevated spans and tunnel floors.
-      const inset = l || join ? .22 : approach || iqbal ? .10 : .14;
+      const inset = l ? .22 : join ? .22-.08*apron : approach || iqbal ? .10 : .14;
       const ground = h + (floor ? -inset : .03);
       return ground + (base-ground)*smooth(cut ? 6 : 3,cut ? 13 : 24,d);
     };
