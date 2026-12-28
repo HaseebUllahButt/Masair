@@ -43,7 +43,9 @@ export class Town {
     };
     // Number existing streets and their rings first. A ring has no start.
     // Opening a cut also creates a new street, even on an old way.
-    const extra = e => index.loopWays?.includes(e[15]) || index.cuts?.includes(e[0] - e0);
+    // All that follows the cut on its way belongs to that new street.
+    const rest = new Set(); for (const c of index.cuts ?? []) for (let e = E.find(o => o[0] === c + e0); e && !rest.has(e[0]); e = first.get(way(e) + e[2])?.[0]) rest.add(e[0]);
+    const extra = e => index.loopWays?.includes(e[15]) || rest.has(e[0]);
     for (const e of E) if (!used.has(e[0]) && !extra(e) && start(e)) run(e);
     for (const e of E) if (!used.has(e[0]) && !extra(e)) run(e);
     for (const e of E) if (!used.has(e[0])) run(e);
