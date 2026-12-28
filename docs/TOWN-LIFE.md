@@ -18,7 +18,7 @@ The game only reads the result, so nothing is decided while somebody rides, and 
     node tools/map/town/life.mjs                          # after a change of the map, of the plan or of the city beside it
     node tools/map/town/check_life.mjs --show --part=1/4  # to 4/4
 
-life.mjs takes about 3 minutes from nothing on the PC (it was 19), 2 minutes after a change, and half a second when nothing changed.
+life.mjs takes about 4 minutes from nothing on the PC (it was 50), 3 minutes after a change, and under a second when nothing changed.
 It keeps three things in `~/.cache/pindi-checks`: the plan of Murree Road (`city-*`), what a rider sees from each square of 128 m (`sight`)
 and its own result with all claimed spaces (`plan-*`), so each part of the check starts in seconds. When a source, a map file or a saved
 cell that the plan reads has changed (inputs.mjs lists them), it plans again by itself. `--all` makes everything again.
