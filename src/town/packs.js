@@ -23,7 +23,7 @@ export async function openPack(name, { town, land, load, bytes }) {
   const [index, red] = await Promise.all([load(name + '/index'), (all || BLUE) && name === 'isb' && load('isb/red'),
     land && addLand(land, name, load, bytes)]);
   if (red) town.red = redBed(red);
-  town.add(index, name, n => load(name + '/' + n), all ? null : S => shut(S, index.loopWays)); return index;
+  town.add(index, name, n => load(name + '/' + n), all ? null : S => shut(S, index)); return index;
 }
 
 /** the page: which maps are there, and who has to know. off: `left` is empty, and every question ends at once */
