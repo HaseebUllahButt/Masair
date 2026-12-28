@@ -173,7 +173,7 @@ export async function simulate(args) {
       if (stopped && now - stopped.start > longest) { longest = now - stopped.start; where = stopped.place; }
       if (stopped && now - stopped.start > 1000 * +(args.stand ?? 10)) {
         const kind = L.stops.length > stopped.stops ? 'stop' : (L.queues?.length ?? 0) > stopped.queues ? 'queue' : 'mouth';
-        log.push('WAIT ' + kind + ' ' + stopped.place + ' ' + ((now-stopped.start)/1000).toFixed(2) + 's ' + (stopped.why ?? ''));
+        log.push('WAIT ' + kind + ' ' + stopped.place + ' ' + ((now-stopped.start)/1000).toFixed(2) + 's ' + (args.stand != null ? intersection(town, stopped.x, stopped.z) : '') + (stopped.why ?? ''));
       }
       stopped = null;
     } else if (!stopped) {
@@ -227,8 +227,10 @@ export async function simulate(args) {
     log.push('WAIT CHECK', 'LONGEST '+(longest/1000).toFixed(1)+' s '+where);
   }
   const o = result(game);
+  if (o.lock) jams.push(o.lock);
+  if (o.lost) log.push('LOST ' + o.farAt + ', ' + o.far + ' m off the line');
   log.push(...jams);
-  if (!o.done && !o.lost && !o.fell.length) log.push('Time limit '+max+' s at '+(ride.frame.street?.name || 'Murree Road')+' '+ride.at.toFixed(0));
+  if (!o.done && !o.lost && !o.lock && !o.fell.length) log.push('Time limit '+max+' s at '+(ride.frame.street?.name || 'Murree Road')+' '+ride.at.toFixed(0));
   const ok = o.done && !jams.length && !crawls.length && !o.fell.length && !o.stops.length && (!args.strict || !o.touches);
   log.push((ok?'ok  ':'FAULT ')+describe(o,args)+', crawls '+(crawls.join('; ')||0)+', jams '+jams.length);
   for(const h of o.hits) log.push('  touch: '+h);

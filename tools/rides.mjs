@@ -81,7 +81,7 @@ async function batch() {
         save(join(out, `${slug}-${job.seed}-${job.part}.txt`), [job.legs, ...r.log, ''].join('\n'));
         total += r.seconds;
         if (!r.ok) faults++;
-        console.log(`${r.ok?'ok   ':'FAULT'} ${label(job)}: ${r.seconds.toFixed(1)} s in ${r.real.toFixed(2)} s${!r.done && !r.fell.length ? r.lost ? ', LOST' : ', TIME LIMIT' : ''}, behind vehicles ${r.held} s, touches ${r.touches}, falls ${r.fell.join('; ')||0}, long stops ${r.stops.join('; ')||0}, crawls ${r.crawls.join('; ')||0}`);
+        console.log(`${r.ok?'ok   ':'FAULT'} ${label(job)}: ${r.seconds.toFixed(1)} s in ${r.real.toFixed(2)} s${!r.done && !r.fell.length ? r.lost ? ', LOST ' + r.farAt : r.lock ? ', ' + r.lock : ', TIME LIMIT' : ''}, behind vehicles ${r.held} s, touches ${r.touches}, falls ${r.fell.join('; ')||0}, long stops ${r.stops.join('; ')||0}, crawls ${r.crawls.join('; ')||0}`);
       }
     } finally { await worker.close(); }
   }

@@ -7,6 +7,16 @@ import { open, args } from './browser.mjs';
 import { parseLegs } from './tours.mjs';
 import { prepareTour, startTour, result, describe } from './tour_rider.mjs';
 const base = process.env.BASE ?? 'http://127.0.0.1:5200', [w, h] = (args.size ?? '1280x720').split('x').map(Number), { browser, page, errors } = await open({ w, h }), legs = parseLegs(args.tour); let bad = 0; const say = (ok, t) => { console.log(ok ? '  ok ' : 'FAULT', t); if (!ok) bad++; };
+// Close only this page. This also interrupts startup and pending waits.
+let failure;
+function abort(reason) {
+  if (failure) return;
+  failure = new Error('FAULT page error: ' + reason);
+  void page.close({ reason: failure.message }).catch(() => {});
+}
+page.once('pageerror', e => abort(e.message));
+page.once('crash', () => abort('page crashed'));
+page.on('console', m => { if (m.type() === 'error') abort(m.text()); });
 if (args.pics) mkdirSync(args.pics, { recursive: true });
 try {
   // The game gets the animation callback before the driver. Read its counters
@@ -53,5 +63,8 @@ try {
   const later = o.late.filter(l => l[4] > 10);
   console.log('  after 10 s: worst recorded above 25 ms', later.reduce((n,l) => Math.max(n,l[0]),0), 'over 50 ms', later.filter(l => l[0] > 50).length);
   console.log(`  frames ${o.frames}: median ${o.median}, 99 percent ${o.p99}, worst ${o.worst} ms, over 25 ms ${o.late.length}, over 50 ms ${o.over50}`); for (const l of o.late.filter(l => l[0] > 40).sort((a,b) => b[0]-a[0]).slice(0, 30)) console.log(`  ${l[0]} ms at ${l[4]} s, leg ${l[1]}, place ${l[2]}: [${l[3]}]`); if (args.strict) say(!o.over50, 'no picture over 50 ms');
+} catch (error) {
+  if (!failure) throw error;
+  say(false, failure.message);
 } finally { await browser.close(); }
 if (errors.length) { console.log('page errors', [...new Set(errors)].slice(0, 5)); bad++; } console.log(bad ? `FAULTS ${bad}` : 'no faults'); process.exitCode = bad ? 1 : 0;
