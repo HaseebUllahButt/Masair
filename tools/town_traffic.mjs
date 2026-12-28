@@ -3,6 +3,7 @@
 // not touch him, not touch each other, stay on the asphalt, not appear in sight and not stand for ever.
 //   node tools/town_traffic.mjs [--level=normal|rush|quiet] [--at=circular|sixth|sixthin|sixthout|banni|saidpur|market|asghar|mouth|road5|road4|cross5|sarafa|masjid] [--min=3] [--how=ride|stand|wrong|cross|beside] [--seed=7]
 //   node tools/town_traffic.mjs --at=road4 --passes=10    he rides the same way into the crossing at the end of the street again and again: how long does he stand behind a row?
+//   node tools/town_traffic.mjs --rings [--level=rush]   watch every open roundabout with two seeds
 //   node tools/town_traffic.mjs --set=1/2     the usual scenes, two at a time (1/2 and 2/2 are all of them; --more=100 gives other seeds)
 import { parentPort, workerData } from 'node:worker_threads';
 import { format } from 'node:util';
@@ -11,7 +12,22 @@ import { check, savedResult, readInput } from './checks/finished.mjs';
 const parse = argv => Object.fromEntries(argv.map(a => a.slice(2).split('=')));
 const arg = parse(process.argv.slice(2));
 const SCENES = ['market beside normal 5', 'saidpur beside rush 5', 'sixthin ride rush 3', 'sixthout ride normal 4', 'sixthin stand rush 5', 'sixthout wrong normal 6', 'mouth ride normal 8', 'banni ride normal 9', 'banni stand rush 10', 'circular wrong rush 12', 'saidpur ride rush 13', 'saidpur stand normal 14', 'market ride normal 15', 'market wrong rush 16', 'asghar ride rush 17', 'asghar stand normal 18', 'road5 ride rush 19', 'road5 stand normal 20', 'circular ride quiet 21', 'saidpur wrong normal 22', 'mouth stand rush 23', 'mouth ride rush 7', 'road4 ride rush 1', 'road4 stand normal 3', 'cross5 stand normal 8', 'cross5 ride rush 6', 'sarafa ride normal 2', 'sarafa stand rush 3', 'masjid ride rush 4'];
-if (arg.set) {
+if (process.argv.includes('--rings')) {
+  const { town } = await import('./drawn.mjs');
+  const { Locals } = await import('../src/town/traffic.js');
+  const T = new Locals(null, town, {});
+  T.read();
+  const streets = town.streets.filter(s => !s.shut && T.rings.has(s));
+  if (!streets.length) throw Error('No open roundabouts');
+  let failed = false;
+  for (const s of streets) for (const seed of [1, 2]) {
+    const args = [`--ring=${s.id}`, '--how=stand', '--hold=1', '--off=-2', `--seed=${seed}`,
+      `--level=${arg.level ?? 'normal'}`, `--min=${arg.min ?? 2}`];
+    args.push('--all'); // A cached single scene exits its process. Run all rings here.
+    if (await scene(args, console.log)) failed = true;
+  }
+  process.exitCode = +failed;
+} else if (arg.set) {
   const [i, n] = arg.set.split('/').map(Number);
   const list = SCENES.filter((x, k) => k % n === i - 1), known = new Map();
   let failed = 0;
@@ -37,8 +53,7 @@ if (arg.set) {
   await Promise.all(process.env.PQ_WORKERS === '2' ? [one(), one()] : [one()]);
   console.log(failed ? `FAULTS in ${failed} scenes` : 'no faults');
   process.exit(failed ? 1 : 0);
-}
-if (workerData?.scenes) {
+} else if (workerData?.scenes) {
   parentPort.on('message', async argv => {
     const lines = [];
     const failed = await scene(argv, (...args) => lines.push(format(...args)));
@@ -59,7 +74,18 @@ const { Drivers, KINDS, lanesOf } = await import('../src/ride/drivers.js');
 const { Locals } = await import('../src/town/traffic.js');
 const PLACES = { circular: ['Circular Road', 300], sixth: ['Sixth Road', 300], banni: ['Circular Road', 540], saidpur: ['Saidpur Road', 200], market: ['Commercial Market Road', 200], asghar: ['Asghar Mall Road', 200], mouth: ['Circular Road', 20], sixthout: ['Sixth Road', 770, 6], sixthin: ['Sixth Road', 40, 7], road5: ['Fifth Road', 700], road4: ['Fourth B Road', 640, 9], road4in: ['Fourth B Road', 560, 9], sarafa: ['Sarafa Bazar', 300], tight: ['Sarafa Bazar', 180] /* 2.6 m wide, two crossings close together */, masjid: ['Jamia Masjid Road', 150], circle: ['Commercial Market Road', 560, 11], circleback: ['Commercial Market Road', 60, 12], nose: ['', 229, 15], nose2: ['', 226, 15], pair: ['Commercial Market Road', 612, 11] /* two crossings 10 m apart, 59 and 60 */, cross5: ['Saidpur Road', 90, 3] /* towards the Fifth Road crossing */ };
 const sizes = Object.fromEntries(Object.entries(KINDS).map(([id, k]) => [id, k.size])), D = new Drivers(lanesOf(route), { sizes, seed: +(arg.seed ?? 7) }), T = new Locals(D, town, sizes, +(arg.seed ?? 7)); D.locals = T; D.use(Object.keys(KINDS), !!arg.night); D.level = level; let gone = 0; D.gone = () => { gone++; };
-const way = /^way\/(-?\d+)\/(\d+)$/.exec(arg.at ?? '') /* --isb --at=way/<OSM way>/<metres>: a street of Islamabad */, [name, s0, id] = way ? (S => [S.name || S.cls, +way[2], S.id])(town.streets.find(S => S.pack && S.edges[0][15] === +way[1])) : PLACES[arg.at ?? 'circular'], S0 = id != null ? town.streets[id] : town.streets.filter(S => S.name === name).sort((a, b) => b.path.length - a.path.length)[0], p = {}; T.read();
+T.read();
+const ring = T.rings.get(town.streets[+arg.ring]);
+if (arg.ring != null) {
+  if (!ring) throw Error('No roundabout on ' + arg.ring);
+  // Park off the road on a long approach. Leave the entry and both lanes free.
+  const road = ring.out.map(o => o.e).filter(e => !e.S.shut && e.S.lanes && e.s > 25)
+    .sort((a,b) => b.s - a.s)[0];
+  if (!road) throw Error('No approach to ' + ring.id);
+  arg.at = 'ring';
+  PLACES.ring = [ring.id, Math.max(1, road.s - 45), road.S.id];
+}
+const way = /^way\/(-?\d+)\/(\d+)$/.exec(arg.at ?? '') /* --isb --at=way/<OSM way>/<metres>: a street of Islamabad */, [name, s0, id] = way ? (S => [S.name || S.cls, +way[2], S.id])(town.streets.find(S => S.pack && S.edges[0][15] === +way[1])) : PLACES[arg.at ?? 'circular'], S0 = id != null ? town.streets[id] : town.streets.filter(S => S.name === name).sort((a, b) => b.path.length - a.path.length)[0], p = {};
 // the rider: along the streets on the left side like everybody else, on the way that goes on; or he stands; or he keeps to the wrong side; or he turns into every side street
 const R = { S: S0, s: Math.min(s0, S0.path.length - 20), d: 1, v: how === 'stand' ? 0 : 9, out: 0, still: 0, x: 0, z: 0, h: 0, i: 0, k: 0, bend: 0 }, rnd = (() => { let s = 77 + +(arg.seed ?? 7); return () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 2 ** 32; })();
 const place = () => { const q = R.S.path.at(R.s, p), side = (how === 'wrong' && !R.S.oneway && !(R.off > 0) ? 1 : -1) * Math.max(.6, q.w / 2 - (how === 'stand' ? +(arg.off ?? 1) : q.w / 4 + (.6 - q.w / 4) * R.out)); R.x = q.x + q.rx * side * R.d; R.z = q.z + q.rz * side * R.d; if (town.layered) R.y = q.y; R.h = q.a + (R.d < 0 ? Math.PI : 0); }; place();
@@ -104,6 +130,28 @@ const SIDE = { n: 0, left: 0, late: [], most: 0 }, beside = t => {
   const k = SIDE.n % 2 ? 1 : -1, turn = [0, 25, 60][SIDE.n % 3], h = c.h - k * turn / 57.3, off = c.hw + .47 + .6 * Math.sin(turn / 57.3), on = c.hl * [.5, .1, .7][(SIDE.n >> 1) % 3]; c.v = 0; R.x = c.x + c.ch * on - c.sh * off * k; R.z = c.z + c.sh * on + c.ch * off * k; if (T.cars.some(q => q !== c && Math.hypot(q.x - R.x, q.z - R.z) < q.hl + 1)) { place(); return; } R.h = h; SIDE.n++; R.at = { c, x0: R.x, z0: R.z, x: c.x, z: c.z, ch: c.ch, sh: c.sh, t, k, turn, mine: 0, other: 0 }; };
 const passes = +(arg.passes ?? 0), stands = []; let again = -9, pass = { t: 0, most: 0, all: 0, at: '' };
 { const readFileSync = readInput; await T.walkers.read(async n => JSON.parse(readFileSync(new URL(`../public/map/${n}.json`, import.meta.url))), [...town.cells.keys()]); }
+// A long moving queue is different from a closed chain of drivers who
+// wait for each other. Count a lock only after ten continuous seconds.
+const cycles = new Map(), passed = new Set();
+let longestCycle = 0;
+function watchRings(t) {
+  for (const c of T.cars) {
+    const zone = c.zones.find(o => o.held && o.nodes.some(n => n.open != null));
+    if (!zone) continue;
+    if (ring && zone.nodes.includes(ring) && c.u >= zone.b) passed.add(zone);
+    if (c.v > .3 || !T.waits(c,c)) continue;
+    const record = cycles.get(c) ?? { since:t };
+    record.last = t;
+    cycles.set(c, record);
+    const { since } = record;
+    longestCycle = Math.max(longestCycle, t-since);
+    if (t-since > 10 && !state.lock) {
+      state.lock = true;
+      fault('roundabout lock', `${zone.N.id}, ${c.id} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)} from second ${since.toFixed(1)}`);
+    }
+  }
+  for (const [c,record] of cycles) if (record.last !== t) cycles.delete(c);
+}
 const island = new Map(), seen = new Set(); let folk = 0, crossing = 0, by = 0, shops = 0; let sum = 0, near = 0, n = 0, most = 0, longest = 0, moved = 0, into = 0, out = 0, slow = 0, worst = 0, cost = 0, born = 0; const passing = new Map(), old = new Map(), t0 = performance.now(), was = { enter: T.enter, leave: T.leave }; T.enter = function (c, I) { into++; return was.enter.call(this, c, I); }; T.leave = function (c, o) { out++; old.delete(c.id); return was.leave.call(this, c, o); };
 const top = {}; for (const k of ['read', 'crowd', 'mouths', 'extend', 'add', 'room', 'leads']) { const f = T[k]; T[k] = function (...a) { const s = performance.now(), v = f.apply(this, a), e = performance.now() - s; if (n > 200 && e > (top[k] ?? 0)) top[k] = e; return v; }; }
 if (LINE) along(); for (let t = 0; passes && !LINE ? stands.length < passes : t < minutes * 60; t += H) {
@@ -116,6 +164,8 @@ if (LINE) along(); for (let t = 0; passes && !LINE ? stands.length < passes : t 
   } else if (n % 1600 === 1599 && !arg.hold) { nextStand(); }
   const x = LINE ? R.ox ?? R.x : oldX, z = LINE ? R.oz ?? R.z : oldZ; if (!LINE && !R.at) place(); R.ox = R.x; R.oz = R.z; const hop = how === 'beside' ? 0 : Math.hypot(R.x - x, R.z - z), jump = hop > 6 || !n; if (hop > .5) for (const c of T.cars.slice()) if (Math.hypot(c.x - R.x, c.z - R.z) < c.hl + 5) T.remove(c); /* at a crossing he is put into his new lane */ if (jump) D.locate(R.x, R.z, R.v, R.h, true, null); D.locate(R.x, R.z, R.v, R.h, false, null); if (jump && n) for (const c of T.cars.slice()) if (Math.hypot(c.x - R.x, c.z - R.z) < c.hl + 14) T.remove(c);
   if (town.layered) D.rider.y = R.y; const a = performance.now(); D.step(H); for (const c of D.cars) { const q = D.roads[c.road].at(c.s, p); c.x = q.x + q.rx * c.lat; c.z = q.z + q.rz * c.lat; c.h = q.a + c.yaw; c.ch = Math.cos(c.h); c.sh = Math.sin(c.h); } const b = performance.now(); draw(n * .37 % 1), T.step(H, { heading: R.h }), T.cars.forEach(c => T.set(c, c.u, c.side)); const e = performance.now() - b; cost += e; if (n > 200) worst = Math.max(worst, e); if (n % 40 === 0) for (const N of town.joins) if (Math.hypot(N.x - R.x, N.z - R.z) < 240) { const i = D.roads.findIndex((r, i) => (r.way?.id ?? (i ? 'south' : 'north')) === N.join.road); passing.set(N.join.road, (passing.get(N.join.road) ?? 0) + D.lists[i].filter(c => Math.abs(c.s - N.join.s) < 60).length); } void a; n++; sum += T.cars.length; most = Math.max(most, T.cars.length);
+  if (n % 10 === 0 && T.claims.length) watchRings(t);
+  else if (!T.claims.length) cycles.clear();
   if (arg.why && n % 16 === 0) for (const c of T.cars) { const l = (state.trail ??= new Map()).get(c.id) ?? []; l.push(t.toFixed(1) + ' ' + T.tell(c.x, c.z, .01)[0]); if (l.length > 12) l.shift(); state.trail.set(c.id, l); }
   if (arg.why) for (const c of T.cars) if (c.zones.some(o => o.held && o.road >= 0)) for (const q of D.cars) if (Math.abs(q.x - c.x) < 12 && Math.abs(q.z - c.z) < 12) { const k = c.id + ' ' + q.id, w = (state.near2 ??= {})[k] ??= []; if (w.done) continue; w.push(`${t.toFixed(1)}: ${c.kind.id} ${c.x.toFixed(1)}, ${c.z.toFixed(1)} to ${(c.h * 57.3).toFixed(0)} v ${c.v.toFixed(1)} side ${c.side.toFixed(1)} by ${c.by} lets ${c.lets.toFixed(1)} | ${q.kind.id} ${q.x.toFixed(1)}, ${q.z.toFixed(1)} v ${q.v.toFixed(1)} lat ${q.lat.toFixed(1)} yaw ${q.yaw.toFixed(2)} by ${q.why ?? ''}`); if (hits(box(c), box(q))) { w.done = true; console.log('touch on the big road\n' + w.filter((x, i) => (w.length - 1 - i) % 16 === 0).slice(-9).join('\n')); } }
   if (arg.why && R.still > 30 && R.still - H <= 30 || arg.why && T.cars.some(c => c.still > 38 && c.still - H <= 38) && (state.dumps = (state.dumps ?? 0) + 1) < 2) { console.log(`--- at ${t.toFixed(0)} s the rider stands ${R.still.toFixed(0)} s at ${R.x.toFixed(1)}, ${R.z.toFixed(1)} to ${(R.h * 57.3).toFixed(0)}`); const at = T.cars.reduce((a, b) => b.still > a.still ? b : a); console.log(T.tell(at.x, at.z).join('\n')); } // --why: who waits for whom
@@ -142,6 +192,10 @@ if (LINE) along(); for (let t = 0; passes && !LINE ? stands.length < passes : t 
 if (arg.flow) { const F = state.flow, all = [...F.roots.values()].reduce((a, b) => a + b, 0); console.log(`flow within 90 m: ${(F.v / F.n * 3.6).toFixed(1)} km/h, slow ${(all / F.n * 100).toFixed(0)} percent of the time`); console.log('km/h on each 50 m: ' + [...F.bins].filter(([, b]) => b[1] > 60).sort().map(([k, b]) => `${k} ${(b[0] / b[1] * 3.6).toFixed(0)}`).join(' | ')); for (const [k, v] of [...F.roots].sort((a, b) => b[1] - a[1]).slice(0, 16)) console.log(`  ${(v / all * 100).toFixed(0).padStart(3)} %  ${k}`); }
 if (how === 'beside') { console.log(`${SIDE.left} of ${SIDE.n} vehicles drove on past the rider beside them, the slowest after ${SIDE.most.toFixed(1)} s`); if (SIDE.late.length) fault('waits for the rider beside it', SIDE.late.join('; ')); if (SIDE.n < 4) fault('too few vehicles', SIDE.n); }
 if (passes || LINE) { if (LINE) stands.push(pass); const l = stands.map(p => p.most).sort((a, b) => a - b); console.log(`the rider's longest stand on each way: ${stands.map(p => p.most.toFixed(0)).join(' ')} s, whole way ${stands.map(p => p.t.toFixed(0)).join(' ')} s`); for (const p of stands.filter(p => p.most > (LINE ? level === 'rush' ? 30 : 20 /* a polite rider waits a while for a gap in the stream; the real rider just goes. tools/tour.mjs checks him, with 10 s */ : 10)).slice(0, 5)) fault('the rider stands for more than 10 s', `${p.most.toFixed(0)} s at ${p.at}`); void l; }
+if (ring) {
+  if (!passed.size) fault('no vehicle through', ring.id);
+  console.log(ring.id, 'seed', arg.seed, 'through', passed.size, 'longest cycle', longestCycle.toFixed(2), 's');
+}
 for (const [k, [m, l]] of bad) console.log(`FAULT ${k}: ${m} times: ${l.join(' | ')}`); console.log(`${bad.size ? 'FAULTS' : 'ok'} ${name} ${how} ${level}: ${minutes} min, ${(sum / n).toFixed(1)} vehicles (most ${most}, wanted ${T.want}), ${(near / n).toFixed(1)} within 40 m, ${(folk / n * 2).toFixed(0)} walkers (${(by / n * 2).toFixed(1)} within 25 m, ${(crossing / n * 2).toFixed(1)} cross, ${(shops / n * 2).toFixed(1)} at shops, wanted ${T.walkers.want}), mean speed ${(moved / (sum * H) * 3.6).toFixed(0)} km/h, longest wait ${longest.toFixed(0)} s, nose to nose at most ${(state.nose ?? 0).toFixed(0)} s, turned in from the big road ${into}, went out ${out}, at the mouths ${[...passing].map(e => e.join(' ')).join(', ')}, a step ${(cost / n).toFixed(3)} ms, worst ${worst.toFixed(1)} [${Object.entries(top).map(e => e[0] + ' ' + e[1].toFixed(1)).join(', ')}] (${((performance.now() - t0) / 1000).toFixed(0)} s)`);
 finish(!bad.size, true);
 return !!bad.size;
