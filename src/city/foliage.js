@@ -22,7 +22,7 @@ export class Foliage {
   }
   /** c: middle, d: the way the twig hangs, side: across it. light( p ) gives the normal, the shade and the colour at a corner */
   card(c, d, side, size, tile, light, sway) {
-    const stays = this.n++ % STAY === 0; if (!stays && !this.near) return; const R = this.R, z = cross(d, side), big = stays ? GROW : 1, u0 = tile % 3 * .25, v0 = Math.floor(tile / 3) * .25, flip = R.is(.5) ? -1 : 1, fold = R.in(.10, .24) * (R.is(.5) ? 1 : -1), id = [];
+    const stays = this.n++ % STAY === 0; if (!stays && !this.near) return; c = this.room(c); const R = this.R, z = cross(d, side), big = stays ? GROW : 1, u0 = tile % 3 * .25, v0 = Math.floor(tile / 3) * .25, flip = R.is(.5) ? -1 : 1, fold = R.in(.10, .24) * (R.is(.5) ? 1 : -1), id = [];
     for (const t of [0, 1]) for (const s of [-1, 0, 1]) {
       const full = this.room([0, 1, 2].map(i => c[i] + size * big * (d[i] * (t - .5) + side[i] * s * .5 + z[i] * (s ? -.5 : .5) * fold))), o = full.map((q, i) => (q - c[i]) / big), p = this.near ? o.map((q, i) => c[i] + q) : full, L = light(full);
       id.push(this.put(p, L.n, u0 + .003 + (s * flip + 1) * .122, v0 + .003 + t * .244, L.c, L.ao, this.near ? o : [0, 0, 0], (this.near && stays ? 128 : 0) + Math.min(127, sway * (.35 + .65 * t))));
