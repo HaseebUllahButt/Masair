@@ -159,7 +159,7 @@ export function proof(ground, net, town, outside) {
 const GROUND = /^(plot|landmark|back|metro)/, FINE = 2, fine = (i, j) => (i + 32768) * 65536 + j + 32768;
 /** The claimed spaces in squares of 2 m, each made from the square of 8 m when somebody asks for it. A bazaar claims hundreds of small things in 8 m */
 export function spacesOf(claims) {
-  const cells = new Map(), solid = new Map(); let marks = new Uint32Array(Math.max(1024, claims.all.length * 2)), mark = 0, Q = new Float64Array(64), T = new Float64Array(64);
+  const cells = new Map(), solid = new Map(); let marks = new Uint32Array(Math.max(1024, claims.all.length * 2)), mark = 0, T = new Float64Array(64);
   const touches = (c, i, j) => c.box[0] <= (i + 1) * FINE && c.box[1] >= i * FINE && c.box[2] <= (j + 1) * FINE && c.box[3] >= j * FINE;
   const build = (map, k, i, j, ground) => { const L = (claims.grid.get((i >> 2) * 100003 + (j >> 2)) ?? []).filter(c => touches(c, i, j) && (!ground || GROUND.test(c.tag))); map.set(k, L); return L; };
   const add = claims.add.bind(claims);
@@ -173,40 +173,43 @@ export function spacesOf(claims) {
   const insideFlat = (p, n, x, z) => { let c = false; for (let i = 0, j = n - 2; i < n; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
   /** claims.at(x, z, test): the same thing, the first in the same order */
   const at = (map, ground) => (x, z, test) => { const i = Math.floor(x / FINE), j = Math.floor(z / FINE), k = fine(i, j), L = map.get(k) ?? build(map, k, i, j, ground); for (let n = 0; n < L.length; n++) { const c = L[n], b = c.box; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3] && (!test || test(c)) && inside(c.poly, x, z)) return c; } return null; };
-  /** does the outline in T (n numbers) share ground with p? meet() in claims.js */
+  /** does the outline in T (n numbers, middle mx, mz) share ground with p? meet() in claims.js, the quick questions first */
   const meets = (n, mx, mz, p) => {
     const m = p.length; if (inside(p, mx, mz)) return true;
     for (let i = 0; i < n; i += 2) { const k = i + 2 === n ? 0 : i + 2, ax = T[i], az = T[i + 1], ux = T[k] - ax, uz = T[k + 1] - az, bx = T[k], bz = T[k + 1]; let c = p[0], cs = ux * (c[1] - az) - uz * (c[0] - ax);
       for (let j = 0; j < m; j++) { const d = p[j + 1 === m ? 0 : j + 1], ds = ux * (d[1] - az) - uz * (d[0] - ax); if (cs * ds < 0) { const vx = d[0] - c[0], vz = d[1] - c[1]; if ((vx * (az - c[1]) - vz * (ax - c[0])) * (vx * (bz - c[1]) - vz * (bx - c[0])) < 0) return true; } c = d; cs = ds; } }
     if (inside(p, T[0], T[1]) || insideFlat(T, n, p[0][0], p[0][1])) return true; let sx = 0, sz = 0; for (let j = 0; j < m; j++) { sx += p[j][0]; sz += p[j][1]; } return insideFlat(T, n, sx / m, sz / m);
   };
-  let x0 = 0, x1 = 0, z0 = 0, z1 = 0, mx = 0, mz = 0, count = 0, recent = null, asked = 0;
-  /** takes the outline in Q, drawn in by 3 cm as tuck() does it, into T, with its box and its middle */
-  const draw = m => {
-    count = m * 2; let sx = 0, sz = 0; for (let i = 0; i < count; i += 2) { sx += Q[i]; sz += Q[i + 1]; } sx /= m; sz /= m; x0 = z0 = Infinity; x1 = z1 = -Infinity; mx = mz = 0;
-    for (let i = 0; i < count; i += 2) { const px = Q[i], pz = Q[i + 1], dx = sx - px, dz = sz - pz, l = hyp(dx, dz) || 1, t = Math.min(.03 * 1.42, l * .5), x = px + dx / l * t, z = pz + dz / l * t; T[i] = x; T[i + 1] = z; mx += x; mz += z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    mx /= m; mz /= m; x0 -= .01; x1 += .01; z0 -= .01; z1 += .01;
-  };
-  const inWay = (c, lo, hi, skip) => { if (c.y1 <= lo || c.y0 >= hi) return false; const b = c.box; return !(b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0) && !(skip !== undefined && skip(c)) && meets(count, mx, mz, c.poly); };
-  /** is there a thing on this ground whose top is above lo and whose foot is below hi? */
-  const search = (lo, hi, skip) => {
-    if (recent !== null && inWay(recent, lo, hi, skip)) return true; // often the thing that was in the way a moment ago
-    if (claims.all.length >= marks.length) { const o = marks; marks = new Uint32Array(claims.all.length * 2); marks.set(o); } mark++;
+  let recent = null, asked = 0; // recent: what was in the way the last time. Often it still is
+  const inWay = (c, lo, hi, skip, n, x0, x1, z0, z1, mx, mz) => { if (c.y1 <= lo || c.y0 >= hi) return false; const b = c.box; return !(b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0) && !(skip !== undefined && skip(c)) && meets(n, mx, mz, c.poly); };
+  /** Is there a thing on the ground T whose top is above lo and whose foot is below hi? x0 to z1: the box round T, mx and mz: its middle.
+   *  These numbers go from hand to hand on purpose: kept in variables beside the functions they would cost more than the search */
+  const search = (lo, hi, skip, n, x0, x1, z0, z1, mx, mz) => {
+    if (recent !== null && inWay(recent, lo, hi, skip, n, x0, x1, z0, z1, mx, mz)) return true;
+    if (claims.all.length >= marks.length) { const o = marks; marks = new Uint32Array(claims.all.length * 2); marks.set(o); } const now = ++mark, seen = marks;
     const big = x1 - x0 > 10 || z1 - z0 > 10, S = big ? 8 : FINE, i1 = Math.floor(x1 / S), j1 = Math.floor(z1 / S);
     for (let i = Math.floor(x0 / S); i <= i1; i++) for (let j = Math.floor(z0 / S); j <= j1; j++) { let L; if (big) { L = claims.grid.get(i * 100003 + j); if (!L) continue; } else { const k = fine(i, j); L = cells.get(k) ?? build(cells, k, i, j, false); }
-      for (let q = 0; q < L.length; q++) { const c = L[q]; if (c.y1 <= lo || c.y0 >= hi || marks[c.n] === mark) continue; marks[c.n] = mark; if (inWay(c, lo, hi, skip)) { recent = c; return true; } } }
+      for (let q = 0; q < L.length; q++) { const c = L[q]; if (c.y1 <= lo || c.y0 >= hi || seen[c.n] === now) continue; seen[c.n] = now; if (inWay(c, lo, hi, skip, n, x0, x1, z0, z1, mx, mz)) { recent = c; return true; } } }
     return false;
   };
-  /** is something in the way? The same as !!claims.hit(poly, y0, y1, skip) */
+  /** the same as !!claims.hit(poly, y0, y1, skip): draws the outline in by 3 cm as tuck() does it, and looks */
   const blocked = (poly, y0, y1, skip) => {
-    const m = poly.length; if (m * 2 > Q.length) { Q = new Float64Array(m * 4); T = new Float64Array(m * 4); } for (let i = 0; i < m; i++) { Q[i * 2] = poly[i][0]; Q[i * 2 + 1] = poly[i][1]; } draw(m); const b = search(y0 + .01, y1 - .01, skip);
+    const m = poly.length, n = m * 2; if (n > T.length) T = new Float64Array(n * 2); const t = T; let sx = 0, sz = 0; for (let i = 0; i < m; i++) { sx += poly[i][0]; sz += poly[i][1]; } sx /= m; sz /= m; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, mx = 0, mz = 0;
+    for (let i = 0; i < m; i++) { const q = poly[i], px = q[0], pz = q[1], dx = sx - px, dz = sz - pz, l = hyp(dx, dz) || 1, k = Math.min(.03 * 1.42, l * .5), x = px + dx / l * k, z = pz + dz / l * k; t[i * 2] = x; t[i * 2 + 1] = z; mx += x; mz += z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    const b = search(y0 + .01, y1 - .01, skip, n, x0 - .01, x1 + .01, z0 - .01, z1 + .01, mx / m, mz / m);
     if ((asked++ & 4095) === 0 && b !== !!claims.hit(poly, y0, y1, skip)) throw Error('plan-ground.js: blocked() is not hit() at ' + JSON.stringify([poly, y0, y1])); return b;
   };
+  /** Is the place (x, z) well inside this outline? Closer than a hair to the line of an edge the answer is no */
+  const within = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j], az = a[1], bz = b[1], ux = b[0] - a[0], uz = bz - az, s = ux * (z - az) - uz * (x - a[0]); if (s < 1e-6 && s > -1e-6) return false; if (az > z !== bz > z && (uz > 0 ? s > 0 : s < 0)) c = !c; } return c; };
   /** The same for a thing with the ground f = [left, right, back, front, height] at (x, z), `deep` metres into the land, when the land there is between least and most:
    *  true = something is in the way at each of these heights. false = ask blocked() with the true height */
   const surely = (x, z, rx, rz, f, least, most, skip, deep = .2) => {
-    const a = f[0], b = f[1], c = f[2], d = f[3]; Q[0] = x + rx * a - rz * c; Q[1] = z + rz * a + rx * c; Q[2] = x + rx * b - rz * c; Q[3] = z + rz * b + rx * c; Q[4] = x + rx * b - rz * d; Q[5] = z + rz * b + rx * d; Q[6] = x + rx * a - rz * d; Q[7] = z + rz * a + rx * d; draw(4);
-    return search(most - deep + .01 + 1e-6, least + f[4] - .01 - 1e-6, skip);
+    const lo = most - deep + .01 + 1e-6, hi = least + f[4] - .01 - 1e-6; if (!(lo < Infinity)) return false; const a = f[0], b = f[1], c = f[2], d = f[3], r = recent;
+    if (r !== null && r.y1 > lo && r.y0 < hi) { const u = (a + b) / 2, v = (c + d) / 2; if (within(r.poly, x + rx * u - rz * v, z + rz * u + rx * v) && !(skip !== undefined && skip(r))) return true; }
+    const t = T; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, mx = 0, mz = 0, sx = 0, sz = 0; t[0] = x + rx * a - rz * c; t[1] = z + rz * a + rx * c; t[2] = x + rx * b - rz * c; t[3] = z + rz * b + rx * c; t[4] = x + rx * b - rz * d; t[5] = z + rz * b + rx * d; t[6] = x + rx * a - rz * d; t[7] = z + rz * a + rx * d;
+    for (let i = 0; i < 8; i += 2) { sx += t[i]; sz += t[i + 1]; } sx /= 4; sz /= 4;
+    for (let i = 0; i < 8; i += 2) { const px = t[i], pz = t[i + 1], dx = sx - px, dz = sz - pz, l = hyp(dx, dz) || 1, k = Math.min(.03 * 1.42, l * .5), q = px + dx / l * k, w = pz + dz / l * k; t[i] = q; t[i + 1] = w; mx += q; mz += w; if (q < x0) x0 = q; if (q > x1) x1 = q; if (w < z0) z0 = w; if (w > z1) z1 = w; }
+    return search(lo, hi, skip, 8, x0 - .01, x1 + .01, z0 - .01, z1 + .01, mx / 4, mz / 4);
   };
   return { at: at(cells, false), ground: at(solid, true), blocked, surely };
 }
