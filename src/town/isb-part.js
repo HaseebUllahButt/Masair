@@ -8,7 +8,7 @@ export const BLUE = true;
 export const MOSQUE = true;
 /** the loop by 7th Avenue and Srinagar Highway. The map lists its new ways in index.loopWays, with their sign: a piece with a minus is a street of its own.
  * index.loopEnds are the side streets where the map stops: they stay closed also when the loop is open */
-export const LOOP = false;
+export const LOOP = true;
 const LINE = -10440; // north of this line (z) all is shut, except these ways of the interchange
 const OPEN = new Set([574613226, 386637925, 129195492, 723381366, 23523322, 203474499,
   709496387, 709496386, 809715981, 1164110044, 809715979, 279034762, // Faisal Avenue from Zero Point to Jinnah Avenue
