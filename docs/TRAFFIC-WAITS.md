@@ -157,3 +157,26 @@ They now allow time for a passing vehicle to clear the turn. A driver farther ba
 At 414 m, an oncoming bike can steer left while it rolls back to let another vehicle pass.
 All six rides finished without a touch, fall, jam or crawl. The traffic settings and vehicle limits stayed the same.
 The number of street vehicles at the finish varied from 11 to 14, compared with 13 to 14 before.
+
+## Bikes on narrow two-way streets
+
+Run `node tools/rides.mjs 57:8-510 --whole --first=3 --seeds=1 --q=medium --waits --strict`.
+Repeat with `--night`. The table uses the same seed on both builds.
+
+| Bohar Bazaar | 4307bd5e | 5a97aa98 |
+|---|---|---|
+| Day | Blocked at 437 m, 11 contacts | Finished in 81.3 s, longest stop 2.6 s, no contacts |
+| Night | Stopped 10.2 s at 406 m, one contact | Finished in 68.7 s, longest stop 0.1 s, no contacts |
+
+Bikes keep near the left kerb in the 3.5 m lane. The test rider also keeps left on bends.
+Use `node tools/gap_test.mjs` to check the space between bikes and the usual line on 3.6 m streets.
+The six Asghar Mall Road runs above gave the same longest stops on 4307bd5e and 5a97aa98 as the before and after columns.
+
+## Other reported waits to check
+
+These are reports from 4307bd5e. Test each direction separately with seeds 1 to 5.
+
+| Street | Route | Place | Report |
+|---|---|---|---|
+| Kohati Bazaar | `40:240-20` | 193 to 199 m | 12 to 19 s in three rides |
+| Imam Barra Road | `39:280-80` | 145 to 146 m | 10 and 23 s in two rides |
