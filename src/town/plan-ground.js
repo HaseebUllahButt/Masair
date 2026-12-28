@@ -148,15 +148,17 @@ export function spacesOf(claims) {
       for (let j = 0; j < m; j++) { const d = p[j + 1 === m ? 0 : j + 1], ds = ux * (d[1] - az) - uz * (d[0] - ax); if (cs * ds < 0) { const vx = d[0] - c[0], vz = d[1] - c[1]; if ((vx * (az - c[1]) - vz * (ax - c[0])) * (vx * (bz - c[1]) - vz * (bx - c[0])) < 0) return true; } c = d; cs = ds; } }
     if (inside(p, T[0], T[1]) || insideFlat(T, n, p[0][0], p[0][1]) || inside(p, mx, mz)) return true; let sx = 0, sz = 0; for (let j = 0; j < m; j++) { sx += p[j][0]; sz += p[j][1]; } return insideFlat(T, n, sx / m, sz / m);
   };
+  const meetsBox = (b, x0, x1, z0, z1) => !(b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0); let recent = null;
   /** is something in the way? The same as !!claims.hit(poly, y0, y1, skip) */
   const blocked = (poly, y0, y1, skip) => {
     const m = poly.length, n = m * 2; if (n > T.length) T = new Float64Array(n * 2); let sx = 0, sz = 0; for (let i = 0; i < m; i++) { sx += poly[i][0]; sz += poly[i][1]; } sx /= m; sz /= m;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, mx = 0, mz = 0; // drawn in by 3 cm, as tuck() does it
     for (let i = 0; i < m; i++) { const q = poly[i], dx = sx - q[0], dz = sz - q[1], l = hyp(dx, dz) || 1, t = Math.min(.03 * 1.42, l * .5), x = q[0] + dx / l * t, z = q[1] + dz / l * t; T[i * 2] = x; T[i * 2 + 1] = z; mx += x; mz += z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
     mx /= m; mz /= m; x0 -= .01; x1 += .01; z0 -= .01; z1 += .01; const lo = y0 + .01, hi = y1 - .01; if (claims.all.length >= marks.length) { const o = marks; marks = new Uint32Array(claims.all.length * 2); marks.set(o); } mark++;
+    if (recent !== null && recent.y1 > lo && recent.y0 < hi && meetsBox(recent.box, x0, x1, z0, z1) && (skip === undefined || !skip(recent)) && meets(n, mx, mz, recent.poly)) return true; // often the thing that was in the way a moment ago
     const big = x1 - x0 > 10 || z1 - z0 > 10, S = big ? 8 : FINE, i1 = Math.floor(x1 / S), j1 = Math.floor(z1 / S);
     for (let i = Math.floor(x0 / S); i <= i1; i++) for (let j = Math.floor(z0 / S); j <= j1; j++) { let L; if (big) { L = claims.grid.get(i * 100003 + j); if (!L) continue; } else { const k = fine(i, j); L = cells.get(k) ?? build(cells, k, i, j, false); }
-      for (let q = 0; q < L.length; q++) { const c = L[q]; if (c.y1 <= lo || c.y0 >= hi) continue; const b = c.box; if (b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0 || marks[c.n] === mark) continue; marks[c.n] = mark; if (skip !== undefined && skip(c)) continue; if (meets(n, mx, mz, c.poly)) return true; } }
+      for (let q = 0; q < L.length; q++) { const c = L[q]; if (c.y1 <= lo || c.y0 >= hi) continue; const b = c.box; if (b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0 || marks[c.n] === mark) continue; marks[c.n] = mark; if (skip !== undefined && skip(c)) continue; if (meets(n, mx, mz, c.poly)) { recent = c; return true; } } }
     return false;
   };
   return { at: at(cells, false), ground: at(solid, true), blocked };
