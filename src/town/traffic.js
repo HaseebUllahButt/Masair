@@ -128,7 +128,13 @@ export class Locals {
           this.curve(c, N.x, N.z, h - A.bend / 2);
           this.put(c, N.x, N.z);
         }
-        this.curve(c, x, z, h); if (L.at.N.back) this.put(c, x, z); c.leg = new Leg(A.S, A.d, s, null, M && Math.abs(M.s - s) <= 5 ? M : null /* the next crossing is only some metres away */); }
+        // On the same street a bike can move closer to the kerb just
+        // before a crossing. Use the road heading so that this small
+        // sideways move cannot send it down a side street.
+        const straight = c.bike && !A.ring && !O && A.S === S && Math.abs(A.bend) < .35 &&
+          S.path.at(L.at.s, this.p).w < 3.6;
+        this.curve(c, x, z, h, straight ? this.spot(c, S, L.s, d)[2] : null);
+        if (L.at.N.back) this.put(c, x, z); c.leg = new Leg(A.S, A.d, s, null, M && Math.abs(M.s - s) <= 5 ? M : null /* the next crossing is only some metres away */); }
       if (!L.at.N.back) { const T = c.line; const from = Math.max(1, a - 2, T.v.length + 2, Math.ceil(c.u + c.hl) + 1); for (let k = 0; k < 3; k++) { for (const v of [T.x, T.z]) for (let i = from; i < T.x.length - 1; i++) v[i] = (v[i - 1] + 2 * v[i] + v[i + 1]) / 4; if (k < 2) for (let i = from; i < T.x.length - 1; i++) [T.x[i], T.z[i]] = this.keep(c, T.x[i], T.z[i]); } } // no kink where the pieces meet
       zone.b = c.line.x.length - 1; const last = c.zones.at(-1); if (last && !last.held && last.b >= zone.a - c.hl * 2 - 2) { last.b = zone.b; last.nodes.push(...zone.nodes); if (Math.abs(zone.bend) > Math.abs(last.bend)) last.bend = zone.bend; if (zone.road >= 0) { last.road = zone.road; last.s = zone.s; last.N = zone.N; } } /* no place to stop between two crossings: one passage */ else c.zones.push(zone);
     }
