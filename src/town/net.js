@@ -152,8 +152,9 @@ export class Town {
   near(x, z, level) {
     const out = (this.found ??= []); if (this.fx === x && this.fz === z && this.fv === this.version && this.fl === level) return out; this.fl = level; this.cap = null; this.fx = x; this.fz = z; this.fv = this.version; out.length = 0;
     const L = this.grid.get(key(Math.floor(x / BOX), Math.floor(z / BOX))); if (!L) return out;
+    // make() files every block of a street together. Only the last hit can share this street.
     for (const b of L) {
-      const dx = Math.max(b.x0 - x, 0, x - b.x1), dz = Math.max(b.z0 - z, 0, z - b.z1); let o = null; for (const q of out) if (q.S === b.S) { o = q; break; } const cap = o ? o.d2 : REACH * REACH; if (dx * dx + dz * dz >= cap) continue;
+      const dx = Math.max(b.x0 - x, 0, x - b.x1), dz = Math.max(b.z0 - z, 0, z - b.z1); let o = out[out.length - 1]; if (o?.S !== b.S) o = null; const cap = o ? o.d2 : REACH * REACH; if (dx * dx + dz * dz >= cap) continue;
       const { P } = b; let d2 = cap, i = -1, t = 0; for (let k = b.i; k < b.to; k++) { const ax = P.x[k], az = P.z[k], bx = P.x[k + 1] - ax, bz = P.z[k + 1] - az; let u = ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1e-9); u = u < 0 ? 0 : u > 1 ? 1 : u; const p = x - ax - bx * u, q = z - az - bz * u, d = p * p + q * q; if (d < d2) { d2 = d; i = k; t = u; } }
       if (i < 0) continue; if (!o) out.push(o = { S: b.S }); const ax = P.x[i], az = P.z[i], bx = P.x[i + 1] - ax, bz = P.z[i + 1] - az;
       o.d2 = d2; o.d = Math.sqrt(d2); o.s = i + t; o.y = P.y[i] + (P.y[i + 1] - P.y[i]) * t; o.w = P.w[i] + (P.w[i + 1] - P.w[i]) * t; o.e = o.d - o.w / 2; o.lat = (bx * (z - az) - bz * (x - ax) >= 0 ? 1 : -1) * o.d;
