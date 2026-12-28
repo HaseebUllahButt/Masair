@@ -6,7 +6,7 @@ import { dice } from '../city/mesh.js';
 import { prep } from '../city/building.js';
 import { split } from '../city/plots.js';
 import { inside, centre, area, carve, whole, tuck } from '../city/claims.js';
-import { groundOf, spacesOf } from './plan-ground.js';
+import { groundOf, proof, spacesOf } from './plan-ground.js';
 import { lines } from '../city/lines.js';
 import { CELL as BLOCK, FOOT, TREE, SPECIES } from '../city/sizes.js';
 import { CM } from './net.js';
@@ -27,7 +27,8 @@ const rect = (x, z, rx, rz, u0, u1, d0, d1) => [[x + rx * u0 - rz * d0, z + rz *
 /** w: the finished plan of the city with its claims. town: Town with all cells loaded. net: the old roads. zoneOf(z) */
 const ARCADE = .85; // metres of the brick arcade outside the paving of the walking street
 export function planTown({ w, town, net, route, zoneOf }) {
-  const { claims } = w, { street, outside, below, brushes, mayCross, crossed, byRoad, height, land } = groundOf(net, town), space = spacesOf(claims), { blocked } = space, blocks = new Map(), drop = new Set(town.index.replaceBacks), far = [], count = { plots: 0, fill: 0, walls: 0, items: 0, people: 0, poles: 0, wires: 0, trees: 0 };
+  const ground = groundOf(net, town); proof(ground, net, town, outsideOf(net, town));
+  const { claims } = w, { street, outside, below, brushes, mayCross, crossed, byRoad, height, land } = ground, space = spacesOf(claims), { blocked } = space, blocks = new Map(), drop = new Set(town.index.replaceBacks), far = [], count = { plots: 0, fill: 0, walls: 0, items: 0, people: 0, poles: 0, wires: 0, trees: 0 };
   const block = (x, z) => { const id = Math.floor(x / BLOCK) + '_' + Math.floor(z / BLOCK); let c = blocks.get(id); if (!c) blocks.set(id, c = { plots: [], items: [], trees: [], people: [], wires: [], back: [] }); return c; };
   const forget = own => { for (const c of claims.all) if (own.has(c.own)) { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } };
   const nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b && { ...b }; };

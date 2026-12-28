@@ -1,6 +1,7 @@
 // Quick answers for the planner of the town streets (street-plan.js): how far is a point from every road, how high is the land,
 // is a space free. Each answer is the same number, to the last bit, as from town/net.js, city/roads.js and city/claims.js.
 // Only what cannot matter near a place is left out. For the planner alone: all streets are loaded and no road changes any more.
+// Every run compares a sample of the answers with those files (proof() and blocked()) and stops at the first difference.
 import { smooth } from '../core/ground/net.js';
 
 const REACH = 30, ROUND = 1e-6, NONE = 99, TILE = 64 /* metres of one tile of answers */;
@@ -127,6 +128,16 @@ export function groundOf(net, town) {
   return { street, outside, below, brushes, mayCross, crossed, byRoad, height, land };
 }
 
+/** compares the answers at places along all streets with the slow ones. outside: outsideOf() in street-plan.js */
+export function proof(ground, net, town, outside) {
+  let seed = 1; const random = () => (seed = seed * 48271 % 2147483647) / 2147483647, streets = town.streets.filter(S => S.path);
+  for (let n = 0; n < 3000; n++) {
+    const S = streets[n % streets.length], p = S.path.at(random() * S.path.length), e = (random() - .5) * (n % 3 ? 26 : 90), x = p.x + p.rx * e, z = p.z + p.rz * e, o = outside(x, z), r = net.near(x, z);
+    const crossed = town.near(x, z).some(q => q.S !== S && q.e < 1.3), pairs = { street: [ground.street(x, z), town.outside(x, z)], outside: [ground.outside(x, z), o], below: [ground.below(x, z, .3), o < .3], height: [ground.height(x, z), town.height(x, z)], land: [ground.land(x, z), town.land(x, z, net.land(x, z))], crossed: [ground.crossed(x, z, S), crossed], byRoad: [ground.byRoad(x, z), !!r && r.e < 1], mayCross: [ground.mayCross(x, z, S) || !(crossed || r && r.e < 1), true] };
+    for (const k in pairs) if (!Object.is(...pairs[k])) throw Error(`plan-ground.js: ${k}(${x}, ${z}) is ${pairs[k][0]}, not ${pairs[k][1]}`);
+  }
+}
+
 // ---- free space
 const GROUND = /^(plot|landmark|back|metro)/, FINE = 2, fine = (i, j) => (i + 32768) * 65536 + j + 32768;
 /** The claimed spaces in squares of 2 m, each made from the square of 8 m when somebody asks for it. A bazaar claims hundreds of small things in 8 m */
@@ -154,7 +165,8 @@ export function spacesOf(claims) {
   };
   const meetsBox = (b, x0, x1, z0, z1) => !(b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0); let recent = null;
   /** is something in the way? The same as !!claims.hit(poly, y0, y1, skip) */
-  const blocked = (poly, y0, y1, skip) => {
+  let asked = 0; const blocked = (poly, y0, y1, skip) => { const b = search(poly, y0, y1, skip); if ((asked++ & 4095) === 0 && b !== !!claims.hit(poly, y0, y1, skip)) throw Error('plan-ground.js: blocked() is not hit() at ' + JSON.stringify([poly, y0, y1])); return b; };
+  const search = (poly, y0, y1, skip) => {
     const m = poly.length, n = m * 2; if (n > T.length) T = new Float64Array(n * 2); let sx = 0, sz = 0; for (let i = 0; i < m; i++) { sx += poly[i][0]; sz += poly[i][1]; } sx /= m; sz /= m;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, mx = 0, mz = 0; // drawn in by 3 cm, as tuck() does it
     for (let i = 0; i < m; i++) { const q = poly[i], dx = sx - q[0], dz = sz - q[1], l = hyp(dx, dz) || 1, t = Math.min(.03 * 1.42, l * .5), x = q[0] + dx / l * t, z = q[1] + dz / l * t; T[i * 2] = x; T[i * 2 + 1] = z; mx += x; mz += z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
