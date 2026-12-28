@@ -58,7 +58,8 @@ export async function simulateWays(args, G, T, around, readGaps) {
   }
   t.locals.read();
   await readGaps(t.locals.walkers);
-  r.go(G.route.toLoop('north', +(args.s ?? 8560)), -1);
+  const start = G.route.toLoop('north', +(args.s ?? 8560));
+  r.go(start, 1.1 - r.path.at(start).w/2);
   for (const [n,[from,to]] of pairs(args.rides).entries()) {
     const plan = wayOf(from,to);
     if (!plan) { say(false, 'no way from '+from+' to '+to); continue; }
