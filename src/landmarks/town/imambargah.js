@@ -1,7 +1,7 @@
 // Markazi Imambargah Qadeem on Imam Barra Road: the front of small gold tiles with a tall pointed gate under a gable, blue bands with white writing, arched windows in blue frames, two minarets, a pale dome with a blue belt and black flags.
 // Look and widths are read from a visitor's picture of March 2025, the place from the map pin, good to about 5 m; heights are good to about 10 percent. The side walls, the back and the tops of the minarets are partly a guess.
 import { L, mat, night, round, dome, sideOf, sideWall, lit, roll, BULBS } from '../road/parts.js'; import { letters } from './letters.js'; import { ahead, IRON } from './yard.js';
-const GOLD = mat(L.TILE, 0xb98a3e), DEEP = mat(L.TILE, 0x9c7030), SHINE = mat(L.METAL, 0xd9ad50, night(.32, 1)), BLUE = mat(L.TILE, 0x28409a), NAVY = mat(L.PLASTER, 0x1f2f78), PALE = mat(L.PLASTER, 0xc4cdd2), SHADE = mat(L.PLASTER, 0x1e1a18), LOUVRE = mat(L.SHUTTER, 0xb8b4a8), WHITE = mat(L.PLASTER, 0xe6e4da), STRING = mat(L.METAL, 0xf4e2b0, BULBS), BLACK = mat(L.CLOTH, 0x18181a), GREEN = mat(L.METAL, 0x2fae6a, night(.7, 4));
+const GOLD = mat(L.TILE, 0xd2a04c), DEEP = mat(L.TILE, 0xb08038), SHINE = mat(L.METAL, 0xd9ad50, night(.32, 1)), BLUE = mat(L.TILE, 0x28409a), NAVY = mat(L.PLASTER, 0x1f2f78), PALE = mat(L.PLASTER, 0xc4cdd2), SHADE = mat(L.PLASTER, 0x1e1a18), LOUVRE = mat(L.SHUTTER, 0xb8b4a8), WHITE = mat(L.PLASTER, 0xe6e4da), STRING = mat(L.METAL, 0xf4e2b0, BULBS), BLACK = mat(L.CLOTH, 0x18181a), GREEN = mat(L.METAL, 0x2fae6a, night(.7, 4));
 const W = 10.4, H = 9.4;
 /** pointed arch line: from left foot over the top to right foot */
 const point = (u, r, s, t, k) => Array.from({ length: 2 * k + 1 }, (_, j) => { const x = j / k - 1; return [u + x * r, s + (t - s) * (1 - Math.abs(x)) ** .58]; });

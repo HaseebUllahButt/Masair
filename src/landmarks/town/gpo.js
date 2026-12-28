@@ -30,6 +30,6 @@ export default ahead({
   room: [[-22, 22, .7, 18]],
   things: [{ t: 'van', u: -18.6, d: 7, turn: 90 }, { t: 'van', u: -18.6, d: 12.4, turn: 90 }, ...[-10, -9, -8, -7].map(u => ({ t: 'bike', u, d: 14.6, turn: 88 })), { t: 'bench', u: 12, d: 3.2, turn: 0 }],
   people: [{ kind: 'man', pose: 'stand', u: -5.6, d: 5, look: 150 }, { kind: 'elder', pose: 'talk', u: -10, d: 5.4, look: 70 }, { kind: 'man', pose: 'talk', u: -9, d: 5.5, look: -70 }, { kind: 'woman', pose: 'stand', u: 2.6, d: 4.2, look: 160 }],
-  trees: [{ kind: 'neem', u: 18, d: 9, size: 1 }, { kind: 'ashok', u: 6, d: 9, size: 1 }],
+  trees: [{ kind: 'neem', u: 18, d: 9, size: 1 }, { kind: 'ashok', u: 2.6, d: 9, size: 1 }],
   lights: [{ u: -9, v: 0, d: 2.6, colour: 0xf4f8ff, power: 1.1, radius: 10 }, { u: 10, v: 0, d: 2, colour: 0xf4f8ff, power: 1, radius: 11 }, { u: 13, v: 6.5, d: 2.5, colour: 0xfff0e0, power: 1.4, radius: 10 }, { u: -16, v: 0, d: 13, colour: 0xffe2b0, power: .7, radius: 9 }],
 }, 18);
