@@ -6,6 +6,8 @@ import { cellOf } from './net.js';
 export const BLUE = true;
 /** the way on from the Jinnah ring to Faisal Mosque is open */
 export const MOSQUE = true;
+/** the loop by 7th Avenue and Srinagar Highway. The map lists its new ways in index.loopWays, with their sign: a piece with a minus is a street of its own */
+export const LOOP = false;
 const LINE = -10440; // north of this line (z) all is shut, except these ways of the interchange
 const OPEN = new Set([574613226, 386637925, 129195492, 723381366, 23523322, 203474499,
   709496387, 709496386, 809715981, 1164110044, 809715979, 279034762, // Faisal Avenue from Zero Point to Jinnah Avenue
@@ -19,7 +21,7 @@ if (MOSQUE) for (const way of [158494590, 279034763, 158494586, 279034764, // Fa
   270122789, 288860217, 859086411, 270122790]) OPEN.add(way); // up to the small ring before the mosque, where one turns back
 // Srinagar Highway behind the last slip road back, the slip roads that lead only there, and Link Road
 const SHUT = new Set([1164110035, 386637893, 23046822, 7973914, 386637908, 709496384, 709496385, 878726642, 878726643, 129195834]);
-export const shut = S => { const way = Math.abs(S.edges[0][15]); return SHUT.has(way) || (S.a.z + S.b.z) / 2 < LINE && !OPEN.has(way); };
+export const shut = (S, loop) => { const id = S.edges[0][15], way = Math.abs(id); if (loop?.includes(id)) return !LOOP; return SHUT.has(way) || (S.a.z + S.b.z) / 2 < LINE && !OPEN.has(way); };
 
 const RED = [.62, .13, .10], PALE = [.86, .84, .78], LONG = 1.9;
 /** where a street begins, ends, and crosses an open one: [node, metres along the street, direction away from it, metres to the next such place] */
