@@ -124,7 +124,7 @@ export class Locals {
   }
   /** metres before the crossing where the turn begins */
   cut(c, L) {
-    const A = L.arm, far = Math.abs(L.at.s - L.s); if (!A) return .5; if (L.at.N.back) return Math.min(2, far); let m = L.at.N.island ? 10 : A.ring ? 8 : Math.abs(A.bend) < .7 ? 9 : 7; if (A.road != null) for (; m < 20; m++) { const [x, z] = this.spot(c, L.S, L.at.s - L.d * m, L.d); if (this.town.main(L.at.N, x, z).e > c.hw + .5) break; } else if (Math.abs(A.bend) < .7 && this.wide2(A.S) && !this.wide2(L.S)) for (; m < Math.min(60, far); m += 2) { const [x, z] = this.spot(c, L.S, L.at.s - L.d * m, L.d); if (!((this.town.near(x, z).find(q => q.S === A.S)?.e ?? 9) < c.hw + .3)) break; } // the line to wait at lies beside the big road, not on it
+    const A = L.arm, far = Math.abs(L.at.s - L.s); if (!A) return .5; if (L.at.N.back) return Math.min(2, far); let m = L.at.N.island ? 10 : A.ring ? 8 : Math.abs(A.bend) < .7 ? 9 : 7; if (A.road != null) for (; m < 20; m++) { const [x, z] = this.spot(c, L.S, L.at.s - L.d * m, L.d); if (this.town.main(L.at.N, x, z).e > c.hw + .5) break; } else if (Math.abs(A.bend) < .7 && this.wide2(A.S) && !this.wide2(L.S)) for (; m < Math.min(60, far); m += 2) { const [x, z] = this.spot(c, L.S, L.at.s - L.d * m, L.d), y = this.p.y; if (!this.town.near(x, z).some(q => q.e < c.hw + .3 && Math.abs(q.y - y) < 3 && (q.S === A.S || q.S !== L.S && this.wide2(q.S) && L.at.N.ends.some(e => e.S === q.S)))) break; } // the line to wait at lies beside the big road, not on it. Also beside the wide road that ends at the same place: Faisal Avenue at Zero Point
     return Math.min(m, far);
   }
   choose(c, N, S, d) {
