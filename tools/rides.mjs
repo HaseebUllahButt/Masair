@@ -1,9 +1,12 @@
 // pq cpu node tools/rides.mjs market,saidpur --seeds=3 [--jobs=4] [--first=1] [--out=folder] [--q=medium] [--night]
+// Restart the same command to resume. --full repeats saved rides. --stand=8 reports waits over eight seconds.
+// --see=begin,end,interval,radius prints nearby traffic. Bare --see reads SEE.
 // --whole keeps long queues. Otherwise --piece=500 splits with 80 m overlap. --list shows the legs, --part=2 selects one.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { save } from './checks/blocks.mjs';
+import { mkdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { simulate } from './ride_sim.mjs';
+import { rideSlot } from './ride_sim.mjs';
 import { TOURS, parseLegs } from './tours.mjs';
 
 function split(tour, size) {
@@ -39,6 +42,8 @@ async function batch() {
     if (!value.startsWith('--')) names.push(...value.split(','));
     else { const [key, val] = value.slice(2).split('='); args[key] = val ?? true; }
   }
+  if (args.see === true) args.see = process.env.SEE ?? '0,10,1,20';
+  if (args.stand != null) args.waits = true;
   if (args.tour) names.push(args.tour);
   if (args.scene) throw Error('Use tools/ride_sim.mjs for a fixed scene');
   const size = +(args.piece ?? 500), count = +(args.seeds ?? 1), first = +(args.first ?? args.seed ?? 1);
@@ -65,15 +70,20 @@ async function batch() {
   let next = 0, total = 0, faults = 0;
   console.log(`${jobs.length} rides, ${room} at a time`);
   async function run() {
-    while (next < jobs.length) {
-      const job = jobs[next++];
-      const r = await simulate({ ...args, seed: job.seed, tour: job.legs });
-      const slug = job.name.replace(/[^a-z0-9_-]+/gi,'_');
-      writeFileSync(join(out, `${slug}-${job.seed}-${job.part}.txt`), [job.legs, ...r.log, ''].join('\n'));
-      total += r.seconds;
-      if (!r.ok) faults++;
-      console.log(`${r.ok?'ok   ':'FAULT'} ${label(job)}: ${r.seconds.toFixed(1)} s in ${r.real.toFixed(2)} s${!r.done && !r.fell.length ? r.lost ? ', LOST' : ', TIME LIMIT' : ''}, behind vehicles ${r.held} s, touches ${r.touches}, falls ${r.fell.join('; ')||0}, long stops ${r.stops.join('; ')||0}, crawls ${r.crawls.join('; ')||0}`);
-    }
+    const worker = rideSlot(args);
+    try {
+      while (next < jobs.length) {
+        const job = jobs[next++];
+        const r = await worker.run({ ...args, seed: job.seed, tour: job.legs });
+        if (r.reused) console.error('Reused', label(job));
+        for (const line of r.nearby ?? []) console.log(line);
+        const slug = job.name.replace(/[^a-z0-9_-]+/gi,'_');
+        save(join(out, `${slug}-${job.seed}-${job.part}.txt`), [job.legs, ...r.log, ''].join('\n'));
+        total += r.seconds;
+        if (!r.ok) faults++;
+        console.log(`${r.ok?'ok   ':'FAULT'} ${label(job)}: ${r.seconds.toFixed(1)} s in ${r.real.toFixed(2)} s${!r.done && !r.fell.length ? r.lost ? ', LOST ' + r.farAt : r.lock ? ', ' + r.lock : ', TIME LIMIT' : ''}, behind vehicles ${r.held} s, touches ${r.touches}, falls ${r.fell.join('; ')||0}, long stops ${r.stops.join('; ')||0}, crawls ${r.crawls.join('; ')||0}`);
+      }
+    } finally { await worker.close(); }
   }
   await Promise.all(Array.from({length:room},run));
   const elapsed = (performance.now()-start)/1000;
