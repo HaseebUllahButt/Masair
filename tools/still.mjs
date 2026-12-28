@@ -16,14 +16,14 @@ for (const file of readdirSync(root,{recursive:true,withFileTypes:true}).sort((a
 }
 const key = hash.digest('hex').slice(0,16)
 const dir = join(root,'still'), cache = join('node_modules/.cache/pindi-still',key)
-const times = ['golden','night']
+const times = ['golden','night'], files = times.flatMap(t => [t, t+'-tall', t+'-small'])
 if (process.argv.includes('--check')) {
-  for (const time of times) if (!readFileSync(join(cache,time+'.webp')).equals(readFileSync(join(dir,time+'.webp')))) throw Error('Stale '+time+' picture')
+  for (const time of files) if (!readFileSync(join(cache,time+'.webp')).equals(readFileSync(join(dir,time+'.webp')))) throw Error('Stale '+time+' picture')
   console.log('Street pictures match',key)
   process.exit(0)
 }
 const shaders=join(cache,'shaders.json')
-if (!times.every(t=>existsSync(join(cache,t+'.webp'))) || !existsSync(shaders)) {
+if (!files.every(t=>existsSync(join(cache,t+'.webp'))) || !existsSync(shaders)) {
   mkdirSync(cache,{recursive:true})
   const server = await serve(root)
   let browser
@@ -56,6 +56,14 @@ if (!times.every(t=>existsSync(join(cache,t+'.webp'))) || !existsSync(shaders)) 
         if(data.length<=40000)break
       }
       writeFileSync(join(cache,time+'.webp'),data)
+      // object-fit: cover already clips the two sides on an upright phone.
+      // Capture the same centre directly so the browser can skip those bytes.
+      for (const [id,x,width,scale] of [['tall',460,360,1],['small',0,1280,.6]]) {
+        const shot = await camera.send('Page.captureScreenshot', {
+          format:'webp', quality:55, clip:{ x, y:0, width, height:600, scale }
+        })
+        writeFileSync(join(cache,time+'-'+id+'.webp'),Buffer.from(shot.data,'base64'))
+      }
     }
     // and the first shaders of a usual start. Without them a start is 0.1 s slower, no more
     await page.close()
@@ -63,8 +71,8 @@ if (!times.every(t=>existsSync(join(cache,t+'.webp'))) || !existsSync(shaders)) 
   } finally { await browser?.close(); server.close() }
 }
 mkdirSync(dir,{recursive:true})
-for(const time of times)writeFileSync(join(dir,time+'.webp'),readFileSync(join(cache,time+'.webp')))
+for(const time of files)writeFileSync(join(dir,time+'.webp'),readFileSync(join(cache,time+'.webp')))
 const index=join(root,'index.html'), first=readFileSync(shaders,'utf8'), link=/<link id="firstShaders"[^>]*>\n/
 if(first)writeFileSync(join(dir,'shaders.json'),first)
-writeFileSync(index,readFileSync(index,'utf8').replace(/\.webp\?still=[\w-]+/g,'.webp?still='+key).replace(link,'').replace('<link rel="preload"',all=>(first?`<link id="firstShaders" rel="preload" as="fetch" crossorigin media="(pointer: fine)" href="./still/shaders.json?still=${key}">\n`:'')+all))
+writeFileSync(index,readFileSync(index,'utf8').replace('/* stillSize */', `+ (matchMedia('(pointer: coarse)').matches ? innerWidth / innerHeight <= .6 ? '-tall' : '-small' : '')`).replace(/\.webp\?still=[\w-]+/g,'.webp?still='+key).replace(link,'').replace('<link rel="preload"',all=>(first?`<link id="firstShaders" rel="preload" as="fetch" crossorigin media="(pointer: fine)" href="./still/shaders.json?still=${key}">\n`:'')+all))
 console.log('Street pictures',key)

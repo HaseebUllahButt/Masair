@@ -37,7 +37,9 @@ const q = new URLSearchParams(location.search), $ = id => document.getElementByI
 const phoneLike = isPhone(), test = q.has('shot') || q.has('bench') || q.has('auto');
 
 async function start() {
-  const rhythm = pulse(); signsFrom(painting); // before the work begins
+  let started;
+  const start = new Promise(resolve => { started = resolve; });
+  const rhythm = pulse(); signsFrom(painting, phoneLike && !test ? start : null); // before the work begins
   const mark = name => performance.mark('ride-'+name);
   // Workers and downloads first: they go on while the page makes the picture ready
   if (!test && !['s', 'street', 'whole', 'bare'].some(k => q.has(k)) && !savedPlace()) usualStart();
@@ -62,8 +64,7 @@ async function start() {
   ctx.sky.begun.then(() => mark('sky')); ctx.shaders.begin(); if (!test) ctx.unseen.begin(); // from here on every shader is made on the side, as soon as something needs it
   // the large ones are asked for before their things are built: the card has time in the first second, and none at the end
   modules[0]?.then(m => m?.wallPictures?.(ctx, true)); modules[1]?.then(m => m?.modelShaders?.(ctx.shaders)); // vehicles, bike and rider use the same one (look/solid.js)
-  let started;
-  ctx.started = new Promise(resolve => { started = resolve; });
+  ctx.started = start;
   ctx.packs = new Packs(q.has('notown') ? [] : packsOf(q), q.get('isb') === 'all'); // Islamabad and other maps beside the town: nothing of them loads before the rider is near
   const terrain = ctx.loadMap('terrain'), index = ctx.loadMap('index');
   ctx.loadMap('metro');
