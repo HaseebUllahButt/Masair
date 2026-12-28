@@ -25,11 +25,12 @@ export function recording(base, tool, args) {
   if (tool === './audit/sweep.mjs' && !out) return;
   const key = hash(JSON.stringify([environment(base), script, flags, !!out]));
   const path = join(store, key + '.json');
-  // Vite expands imports and can bundle workers. Include their sources, plus
-  // inputs read by vite.config.js before the first page request.
+  // Requests include worker imports. Track the files read by vite.config.js
+  // before the first request too. New source files can change import.meta.glob.
   const files = new Set(['tools/browser.mjs', 'tools/checks/browser.mjs', 'tools/checks/page-record.mjs',
     script, 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'tools/core',
-    'src', 'public/map/index.json', 'public/map/route.json', 'public/map/terrain.json', 'public/map/height.bin']);
+    'tools/map/steps.mjs', 'src/core/small.js', 'src/core/route.js', 'src/city/sizes.js', 'src/core/maps.js',
+    'src/look/palette.js', 'public/map/index.json', 'public/map/route.json', 'public/map/terrain.json', 'public/map/height.bin']);
   const git = (...words) => execFileSync('git', words, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   const revision = git('rev-parse', 'HEAD');
   const outputs = new Map();
@@ -57,6 +58,7 @@ export function recording(base, tool, args) {
         const { data, checksum } = JSON.parse(readFileSync(path));
         if (hash(JSON.stringify(data)) !== checksum || data.key !== key) return false;
         git('--literal-pathspecs', 'diff', '--quiet', data.revision, '--', ...data.files);
+        git('diff', '--quiet', '--no-renames', '--diff-filter=A', data.revision, '--', 'src');
         for (const [name, bytes] of data.outputs) {
           const file = name === 'report' ? out : name;
           mkdirSync(dirname(file), { recursive: true });

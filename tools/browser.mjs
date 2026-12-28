@@ -1,7 +1,7 @@
 // Shared by the test tools: headless Chromium on the real GPU. Run every tool through
 //   ../.pindi-play/tools/pq pic node tools/<tool>.mjs ...
 import { chromium } from 'playwright';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { homedir } from 'node:os'; import { dirname, join } from 'node:path';
 export const base = process.env.BASE ?? 'http://127.0.0.1:5200';
 const flags = words => Object.fromEntries(words.filter(a => a.startsWith('--')).map(a => { const [k, ...v] = a.slice(2).split('='); return [k, v.join('=') || '1']; }));
@@ -39,11 +39,20 @@ async function gatePage(look) {
   } } };
 }
 export async function picture(page, options) {
-  await page.screenshot(options);
+  if (reusePage && args.mobile) {
+    // Capture on the same session that sets the phone scale. A screenshot
+    // on Playwright's desktop session resets the tab to one dot per pixel.
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const { width, height } = page.viewportSize();
+    const { data } = await gate.session.send('Page.captureScreenshot', {
+      format: 'png', clip: { x: 0, y: 0, width, height, scale: 1 },
+    });
+    writeFileSync(options.path, data, 'base64');
+  } else await page.screenshot(options);
   record?.picture(options.path);
 }
 
-// Start Chromium once. Each test gets a separate page, storage and listeners.
+// Start Chromium once. Only the fixed gate sequence shares a tab.
 // A first-download measurement needs a new browser as well as a new context.
 export async function batch(jobs, singlePage = false) {
   const recording = singlePage && (await import('./checks/page-record.mjs')).recording;
@@ -57,7 +66,7 @@ export async function batch(jobs, singlePage = false) {
       console.log('Checking', tool, ...words);
       const log = console.log;
       try {
-        record = recording && recording(base, tool, args);
+        record = recording ? recording(base, tool, args) : undefined;
         if (!record?.replay()) {
           if (process.env.PINDI_REPLAY_ONLY && singlePage) return false;
           if (record) console.log = (...words) => { record.log(...words); log(...words); };
@@ -69,8 +78,7 @@ export async function batch(jobs, singlePage = false) {
         if (gate) await gate.page.close().catch(() => {});
         console.error(error);
         process.exitCode = 1;
-      }
-      finally { console.log = log; record = null; reusePage = false; }
+      } finally { console.log = log; record = null; reusePage = false; }
       failed ||= !!process.exitCode;
       console.log('Finished', tool, ...words, 'exit', process.exitCode);
     }
