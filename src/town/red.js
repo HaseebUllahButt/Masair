@@ -10,7 +10,28 @@ export function redPath({start, step, track}) {
     const f = j => a[j]+(b[j]-a[j])*(t-i);
     return {x: -f(1)+dir*f(2), y:f(0), half:f(2)+1.81};
   }
-  return {start, end, step, at};
+  // Wall tops above the bus lane at each change of bank slope.
+  // The two banks differ beside Faisal Avenue and 7th Avenue.
+  function cap(s,side) {
+    if (s>=3510) return Math.max(.84,75.9-at(s).y);
+    const bank = s>=-470 && s<=-310 ? [
+      [-470,.84,.84],[-450,3.2,1.1],[-440,4.8,1.7],[-420,4.8,1.7],
+      [-400,4,1.7],[-380,3.2,2],[-360,2.4,2],[-330,1.2,1.2],[-310,.84,.84],
+    ] : s>=360 && s<=500 ? [
+      [360,.84,.84],[390,2.8,2.5],[420,2.7,2.6],[470,1.25,1.4],[500,.84,.84],
+    ] : s>=1690 && s<=1870 ? [
+      [1690,.84,.84],[1720,.84,2.2],[1770,.84,2.2],[1850,.84,1.7],
+      [1860,.84,1.4],[1870,.84,.84],
+    ] : null;
+    if (!bank) return .84;
+    const col=side<0 ? 1 : 2;
+    for (let i=1;i<bank.length;i++) {
+      const a=bank[i-1], b=bank[i];
+      if (s<=b[0]) return a[col]+(b[col]-a[col])*(s-a[0])/(b[0]-a[0]);
+    }
+    return .84;
+  }
+  return {start, end, step, at, cap};
 }
 
 // Use the same frame as the station and bus models, including the
@@ -34,7 +55,11 @@ export function redBed(data) {
     const p = path.at(s);
     return Math.abs(l-p.x) <= p.half-.1 ? Math.min(y,p.y-.16) : y;
   }
-  return { ...path, local, touches, bed };
+  function point(s,side) {
+    const p=path.at(s), l=p.x+side*p.half;
+    return {x:X+A*s+B*l, z:Z+B*s-A*l, y:p.y, nx:side*B, nz:-side*A};
+  }
+  return { ...path, local, touches, bed, point };
 }
 
 // A 4 m terrain triangle can span both the high bank and the Metro
@@ -105,4 +130,33 @@ export function redBank(red, hard, x0, z0, size) {
     }
     return true;
   };
+}
+
+// The visible outer faces and the tunnel roof also stop the rider.
+// Build them once in the ground mesh. The bus model keeps the insides,
+// the coping and the elevated spans that pass above the roads.
+export function redWalls(red, hard, x, z, size) {
+  if (!red?.touches(x,z,size)) return;
+  const cement = [.76,.74,.69], joint = [.7,.68,.62];
+  for (let s=red.start; s<red.end; s+=red.step) {
+    if (s>=-310 && s<360 || s>=1870 && s<1970) continue;
+    const end=s+red.step, mid=red.point((s+end)/2,0);
+    if (mid.x<x || mid.x>=x+size || mid.z<z || mid.z>=z+size) continue;
+    for (const side of [-1,1]) {
+      const v=(t,top) => {
+        const p=red.point(t,side), h=top ? red.cap(t,side) : -2;
+        return hard.v(p.x,p.y+h,p.z,p.nx,0,p.nz,t,h,s%30 ? cement : joint,top ? .94 : .68);
+      };
+      hard.q(v(s,false),v(end,false),v(end,true),v(s,true));
+    }
+    if (s>=3640) {
+      const v=(t,side) => {
+        const p=red.point(t,side);
+        return hard.v(p.x,75.8,p.z,0,1,0,p.x,p.z,cement,.96);
+      };
+      // Cover the extra 25 cm cut behind the final bus sample.
+      const far=end===red.end ? end+.25 : end;
+      hard.q(v(s,-1),v(far,-1),v(far,1),v(s,1));
+    }
+  }
 }
