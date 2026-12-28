@@ -8,6 +8,7 @@ import { Mesh, Frame } from './mesh.js';
 import { BIKE_PAINT, bike, bikePlain, bikeLight, bikeBox } from './props.js';
 
 const FULL = [8, 20, 24, 30], PLAIN = [16, 32, 42, 60], MOST = [6, 34, 44, 60], CAP = [60, 200, 520, 420], BOX = 26; // the forms: full, plain, light, and the light ones in the mirrors
+const REAR = 55; // metres: farther back a bike is a few points in the mirror
 const MARK = 0xff00ff, C = BIKE_PAINT.map(c => new THREE.Color(c)); // in the shapes the paint is a colour that no other part has
 /** one form in two shapes: what is painted (white here, each bike gives the colour) and all the rest */
 function shape(draw) {
@@ -25,7 +26,7 @@ export class Bikes {
   /** cells: the blocks of the city. Those shown in full have .bikes: x, y, z, rx, rz, paint (+ 10: it stands behind other things) */
   update(p, dir, cells) {
     if (!this.dirty && this.at.distanceToSquared(p) < 4 && this.look.dot(dir) > .985) return; this.dirty = false; this.at.copy(p); this.look.copy(dir); const n = [0, 0, 0, 0], { level } = this, all = this.all ??= []; all.length = 0;
-    for (const c of cells) if (c.show === 0 && !c.hid && c.bikes) for (let a = c.bikes, i = 0; i < a.length; i += 6) { const x = a[i] - p.x, z = a[i + 2] - p.z, f = x * dir.x + z * dir.z, side = Math.abs(x * dir.z - z * dir.x), d = Math.hypot(x, z); if (d > 9 && f > 0 && side > 10 + f * 1.7 || !level && d > 9 && f < -2) continue; /* a phone has no mirrors */ all.push([d, f < -5, a, i]); }
+    for (const c of cells) if (c.show === 0 && !c.hid && c.bikes) for (let a = c.bikes, i = 0; i < a.length; i += 6) { const x = a[i] - p.x, z = a[i + 2] - p.z, f = x * dir.x + z * dir.z, side = Math.abs(x * dir.z - z * dir.x), d = Math.hypot(x, z); if (d > 9 && f > 0 && side > 10 + f * 1.7 || (level ? d > REAR && f < -5 : d > 9 && f < -2)) continue; /* a phone has no mirrors */ all.push([d, f < -5, a, i]); }
     all.sort((a, b) => a[0] - b[0]);
     for (const [d, behind, a, i] of all) {
       const t = a[i + 5], k = !level ? d < FULL[0] && t < 10 && n[0] < MOST[0] ? 0 : d < PLAIN[0] ? 1 : d < BOX ? 2 : 3 : behind ? 3 : d < FULL[level] && t < 10 && n[0] < MOST[level] ? 0 : d < PLAIN[level] && n[1] < CAP[1] ? 1 : 2; if (n[k] >= CAP[k]) continue; const o = n[k]++ * 16, q = C[t % 10];
