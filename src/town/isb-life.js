@@ -1,9 +1,10 @@
 // Only the stationary street details go into these meshes. The city draws
 // people and parked cars from the lists attached to their block.
-import { PlaceFrame, dice, mat, L } from '../city/placekit.js';
+import { PlaceFrame, dice, mat, night, L } from '../city/placekit.js';
 import { PARKED } from '../city/sizes.js';
-import { bike, bikeBox, cart } from '../city/props.js';
+import { bike, bikeBox, cart, dustbin } from '../city/props.js';
 import { handheld } from '../city/mesh.js';
+import { board } from '../landmarks/isb/streetParts.js';
 import { shrub } from '../city/isb.js';
 
 const gravel = mat(L.ROAD, 0x837662), steel = mat(L.METAL, 0x686b68);
@@ -36,11 +37,128 @@ function flowerRow(F, height, lod, R) {
   }
 }
 
-export function streetLife(mesh, rows, lod, height, pavement, boards, people, cars) {
+const white = mat(L.METAL, 0xddd9ca), red = mat(L.METAL, 0xa6342a);
+const glass = mat(L.OFFICE, 0x72a9ae, night(.19)), tube = mat(L.METAL, 0xfff2db, night(.9));
+
+// Round leaf sprays along the clipped sides. Sample the ground at each root.
+function hedge(F, height, R, lod) {
+  const h = R.in(.57,.89), bloom = R.is(.16);
+  if (!lod && !handheld.on) {
+    for (const u of [-1.68,-.84,0,.84,1.68]) {
+      const [x,,z] = F.at(u,0,R.in(-.04,.04));
+      shrub(F.m,{ x,y:height(x,z),z,r:.49,h:h*R.in(.91,1.11),bloom },true);
+    }
+  } else {
+    const leaf = mat(L.LEAF, bloom ? 0x777a39 : R.of([0x476130,0x526b35,0x3e5d31]));
+    for (const u of [-1.44,0,1.44]) {
+      const [x,,z] = F.at(u,0,0), y = height(x,z)-F.o[1];
+      F.box(u-.72,u+.72,y-.25,y+h*.78,-.37,.37,leaf,'u');
+    }
+  }
+}
+
+// A national flag on the ring display. Two circular arcs form the crescent.
+function chowk(F, height, lod, fill) {
+  const black = mat(L.METAL,0x252929), green = mat(L.METAL,0x086444,night(.56));
+  const ivory = mat(L.METAL,0xe9f5ef,night(.87));
+  for (const u of [-2.92,2.92]) {
+    F.box(u-.15,u+.15,-.64,3.68,-.22,.08,black,'u');
+    if (lod < 2) F.bar([u,0,-1.45],[u,6.92,-.33],.09,black);
+  }
+  F.box(-4.18,4.18,3.68,8.92,-.34,.21,black,'u');
+  F.wall(-4.03,4.03,3.83,8.77,.23,green);
+  F.wall(-4.03,-2.03,3.83,8.77,.245,ivory);
+  const r = 1.47, inner = 1.31, offset = .52, n = lod === 2 ? 12 : 26;
+  const a = Math.acos((r*r + offset*offset - inner*inner)/(2*r*offset));
+  const b = Math.acos((r*Math.cos(a)-offset)/inner);
+  const point = (x,y) => [.94+.8*x-.6*y,6.3+.6*x+.8*y,.251];
+  const arc = (i,t,r,x) => {
+    const p = t+(2*Math.PI-2*t)*i/n;
+    return point(x+r*Math.cos(p),r*Math.sin(p));
+  };
+  for (let i=0;i<n;i++) {
+    const band = [arc(i,a,r,0),arc(i+1,a,r,0)];
+    if (i<n-1) band.push(arc(i+1,b,inner,offset));
+    if (i) band.push(arc(i,b,inner,offset));
+    F.face(band,ivory);
+  }
+  const ray = i => {
+    const p = Math.PI*i/5, size = i%2 ? .24 : .62;
+    return point(1.22+size*Math.cos(p),size*Math.sin(p));
+  };
+  for (let i=0;i<10;i++) F.face([point(1.22,0),ray(i),ray(i+1)],ivory);
+  if (fill) F.m.light(...F.at(0,3,1),0xcfffcf,.86,9);
+  if (lod === 2) return;
+  const clay = mat(L.PLASTER,0xa35e39), petals = mat(L.LEAF,0xf1a521);
+  for (const u of [-3.45,-1.72,0,1.72,3.45]) {
+    const [x,,z] = F.at(u,0,.96), y = height(x,z)-F.o[1];
+    F.tube(u,.96,y-.08,y+.43,.36,.65,9,clay);
+    F.tube(u,.96,y+.43,y+.5,.68,.68,9,clay);
+    for (const side of [-.35,0,.35]) {
+      F.tube(u+side,.96,y+.5,y+.78,.27,.18,6,petals);
+    }
+  }
+}
+
+function stand(tag, F, R, angle, lod, height, sheet, people) {
+  const person = (u,d,kind,turn=0) => people?.push(kind,...F.at(u,.01,d),
+    -angle+turn+R.in(-.22,.22),0,R(),kind===1 ? .65 : R(),.45);
+  if (tag === 'queue') {
+    apron(F,2.44,1.04,height);
+    for (const u of [-1.84,1.84]) F.box(u-.06,u+.06,0,2.64,-.68,-.56,steel,'ut');
+    F.box(-2.11,2.11,2.64,2.86,-.87,.98,red,'u');
+    F.box(-1.76,1.76,.43,2.51,-.7,-.64,glass,'u');
+    if (lod < 2) {
+      F.box(-1.29,1.29,.42,.5,-.6,-.25,white,'u');
+      for (const u of [-1,1]) F.box(u-.05,u+.05,0,.42,-.56,-.3,steel,'ut');
+      F.box(-1.82,1.82,2.56,2.64,.63,.69,tube,'t');
+    }
+    for (const u of [-1.34,-.12,1.45]) person(u,.27,R.of([0,2,3,4,5]));
+  } else if (tag === 'guard') {
+    apron(F,1.61,1.06,height);
+    F.box(-1.24,.17,0,1,-.72,.66,white,'ut');
+    F.box(-1.24,.17,1,2.13,-.72,.66,glass,'ut');
+    F.box(-1.43,.36,2.13,2.41,-.93,.94,dark,'u');
+    if (lod < 2) {
+      F.wall(-1.24,.17,.62,.82,.67,dark);
+      for (const u of [-1.2,-.55,.13]) F.box(u-.04,u+.04,1,2.13,.66,.7,steel,'ut');
+    }
+    person(.86,0,1);
+  } else {
+    apron(F,2.14,1.6,height);
+    const trim = R.of([dark,red]);
+    F.box(-1.63,1.63,0,1,-1.12,.23,trim,'u');
+    F.box(-1.63,1.63,1,2.27,-1.12,-.72,steel,'ut');
+    F.box(-1.89,1.89,2.27,2.48,-1.33,1.12,trim,'u');
+    F.box(-1.8,1.8,2.48,3.08,.9,1.09,trim,'u');
+    if (lod < 2) {
+      F.wall(-1.55,1.55,1.06,2.26,-.71,mat(L.SWEETS,0xffe2ad,74));
+      F.box(-1.61,1.61,2.21,2.27,.41,.47,tube,'t');
+      for (const u of [-1.54,1.54]) F.box(u-.04,u+.04,1,2.27,.11,.19,white,'ut');
+      board(F,sheet,'tea',Math.floor(R()*71),-1.74,1.74,2.51,.54,1.1,76,lod);
+      F.box(-1.71,1.71,.93,1.03,.23,.37,white,'u');
+    }
+    person(.74,.86,2,Math.PI);
+  }
+  if (people) F.m.light(...F.at(0,2.08,.83),0xffe2b1,.45,5);
+}
+
+export function streetLife(mesh, rows, lod, height, pavement, boards, people, cars, sheet) {
   for (const [tag,u,v,angle] of rows) {
     const x = u/100, z = v/100, R = dice('sector'+u+'/'+v);
-    const F = new PlaceFrame(mesh,x,height(x,z),z,Math.cos(angle),Math.sin(angle));
-    if (tag === 'person' || tag === 'path') {
+    const F = new PlaceFrame(mesh,x,height(x,z),z,Math.cos(angle),Math.sin(angle),sheet);
+    if (tag === 'screen') {
+      chowk(F,height,lod,!!people);
+    } else if (tag === 'hedge') {
+      hedge(F,height,R,lod);
+    } else if (tag === 'queue' || tag === 'guard' || tag === 'kiosk') {
+      stand(tag,F,R,angle,lod,height,sheet,people);
+    } else if (tag === 'bin') {
+      if (lod || handheld.on) F.tube(0,0,0,1,.21,.27,6,dark);
+      else dustbin(F,R);
+    } else if (tag === 'visitor') {
+      people?.push(R.of([0,2,3,4,5]),x,F.o[1]+.01,z,-angle+R.in(-.61,.61),0,R(),R(),.45);
+    } else if (tag === 'person' || tag === 'path') {
       const y = tag === 'path' ? F.o[1]+.11 : pavement(x,z)+.15;
       people?.push(R.of([0,2,3,4,5]),x,y+.01,z,Math.PI/2-angle+R.in(-.45,.45),
         R.of([0,0,3,6]),R(),R(),.45);
