@@ -231,5 +231,5 @@ export function planTown({ w, town, net, route, zoneOf }) {
   for (const c of blocks.values()) count.wires += c.wires.length;
   for (const c of claims.all) if (c.tag === 'way') { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } // the gaps stay empty, they are no things
   delete claims.add; // the quick squares end here
-  return { blocks, drop: [...drop], far, claims, count, plots, outside, land };
+  return { blocks, drop: [...drop], far, claims, count, plots, outside, land: (x, z) => town.land(x, z, net.land(x, z)) }; // for a few places far apart the plain question is quicker
 }

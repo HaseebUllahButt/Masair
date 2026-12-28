@@ -32,10 +32,14 @@ export function groundOf(net, town) {
   }
   const away = (n, x, z) => { const ax = G[n], az = G[n + 1], bx = G[n + 2], bz = G[n + 3]; let t = ((x - ax) * bx + (z - az) * bz) / G[n + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = x - ax - bx * t, dz = z - az - bz * t; return Math.sqrt(dx * dx + dz * dz); };
   const least = (l, x, z) => { let d = Infinity; for (let r = 0; r < l.length; r += 2) for (let n = l[r]; n < l[r + 1]; n += N) { const e = away(n, x, z); if (e < d) d = e; } return d; };
-  /** the pieces of the roads of net.js that can be the nearest within `half` of (x, z) */
+  // the pieces of the roads of net.js in one table: a line (from, way, length squared) and half the width
+  let H = new Float64Array(6 * 4096), used = 0; const slots = new Map(), slot = g => { let n = slots.get(g); if (n !== undefined) return n; slots.set(g, n = used); if (n + 6 > H.length) { const o = H; H = new Float64Array(o.length * 2); H.set(o); } H[n] = g.ax; H[n + 1] = g.az; H[n + 2] = g.bx; H[n + 3] = g.bz; H[n + 4] = g.l2; H[n + 5] = g.hw; used += 6; return n; };
+  let E = new Float64Array(1024);
+  /** those of a list that can be the nearest within `half` of (x, z), or null */
   function pick(list, x, z, half) {
-    let best = Infinity; const E = list.map(g => { let t = ((x - g.ax) * g.bx + (z - g.az) * g.bz) / g.l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = x - g.ax - g.bx * t, dz = z - g.az - g.bz * t, e = Math.sqrt(dx * dx + dz * dz) - g.hw; if (e < best) best = e; return e; });
-    return best - half > NONE ? [] : list.filter((_, n) => E[n] <= best + 2 * half);
+    if (list === null) return null; const m = list.length; if (m > E.length) E = new Float64Array(m * 2); let best = Infinity;
+    for (let i = 0; i < m; i++) { const n = list[i], ax = H[n], az = H[n + 1], bx = H[n + 2], bz = H[n + 3]; let t = ((x - ax) * bx + (z - az) * bz) / H[n + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = x - ax - bx * t, dz = z - az - bz * t, e = Math.sqrt(dx * dx + dz * dz) - H[n + 5]; E[i] = e; if (e < best) best = e; }
+    if (best - half > NONE) return null; const out = [], most = best + 2 * half; for (let i = 0; i < m; i++) if (E[i] <= most) out.push(list[i]); return out.length ? out : null;
   }
   /** In which order does town.near() find the streets? By the first box of each that is within 30 m. null: not the same everywhere within `half` of (x, z) */
   function order(list, x, z, half) {
@@ -47,18 +51,18 @@ export function groundOf(net, town) {
     const k = key(i, j); let b = blocks.get(k); if (b) return b; const x = (i + .5) * BLOCK, z = (j + .5) * BLOCK, half = BLOCK * Math.SQRT1_2 + ROUND, all = net.grid.get(Math.floor(x / 24) * 100003 + Math.floor(z / 24)) ?? [], by = new Map();
     (town.grid.get((Math.floor(x / 16) + 4096) * 8192 + Math.floor(z / 16) + 4096) ?? []).forEach(({ S, P, i, to }, rank) => { const f = first.get(P) * N, run = [f + i * N, f + to * N]; let s = by.get(P); if (!s) by.set(P, s = { id: S.id, slack: longest.get(P) / 4 + ROUND, boxes: [], run: [] }); s.boxes.push({ rank, run }); if (s.run.at(-1) === run[0]) s.run[s.run.length - 1] = run[1]; else s.run.push(...run); });
     const list = [...by.values()].filter(s => least(s.run, x, z) - half < REACH); for (const s of list) { s.boxes = s.boxes.filter(b => least(b.run, x, z) - half < REACH); s.run = runs(s.slack, s.run, x, z, BLOCK, []); }
-    blocks.set(k, b = { other: pick(all.filter(g => !OLDER(g.r)), x, z, half), older: pick(all.filter(g => OLDER(g.r)), x, z, half), list, order: order(list, x, z, half), joins: town.joins.filter(n => (n.x - x) ** 2 + (n.z - z) ** 2 < (REACH + half) ** 2) }); return b;
+    const sort = [[], []]; for (const g of all) sort[OLDER(g.r) ? 1 : 0].push(slot(g)); blocks.set(k, b = { other: pick(sort[0], x, z, half), older: pick(sort[1], x, z, half), list, order: order(list, x, z, half), joins: town.joins.filter(n => (n.x - x) ** 2 + (n.z - z) ** 2 < (REACH + half) ** 2) }); return b;
   }
   /** what is near a square of 2 m */
   function square(i, j) {
-    const x = (i + .5) * SQUARE, z = (j + .5) * SQUARE, b = blockAt(i >> 2, j >> 2), flat = l => l.length ? new Float64Array(l.flatMap(g => [g.ax, g.az, g.bx, g.bz, g.l2, g.hw])) : null, near = []; let cap = REACH;
+    const x = (i + .5) * SQUARE, z = (j + .5) * SQUARE, b = blockAt(i >> 2, j >> 2), near = []; let cap = REACH;
     for (const s of b.list) { const l = runs(s.slack, s.run, x, z, SQUARE, [s.id]), d = least(l.slice(1), x, z); if (d - HALF >= REACH) continue; let wide = 0; for (let r = 1; r < l.length; r += 2) for (let n = l[r]; n < l[r + 1]; n += N) wide = Math.max(wide, G[n + 5], G[n + 5] + G[n + 6]); cap = Math.min(cap, d + HALF); near.push([d - HALF - wide / 2 - ROUND, l]); }
-    const list = near.filter(n => n[0] <= cap).map(n => n[1]); return { streets: list.length ? list : null, other: flat(pick(b.other, x, z, HALF)), older: flat(pick(b.older, x, z, HALF)), high: undefined };
+    const list = near.filter(n => n[0] <= cap).map(n => n[1]); return { streets: list.length ? list : null, other: pick(b.other, x, z, HALF), older: pick(b.older, x, z, HALF), high: undefined };
   }
 
   // ---- tiles of 64 m. For each 2 m the pieces that are near, and for each square metre the least and the most that outside() can be in it
   let ti = NaN, tj = NaN, tile = null;
-  const tileAt = (i, j) => { const a = i >> 6, b = j >> 6; if (a === ti && b === tj) return tile; ti = a; tj = b; const k = key(a, b); tile = tiles.get(k); if (!tile) { const n = TILE * TILE; tiles.set(k, tile = { lo: new Float64Array(n).fill(NaN), hi: new Float64Array(n), town: new Float64Array(n), cross: new Int32Array(n), squares: new Array(SQUARES * SQUARES).fill(null) }); } return tile; };
+  const tileAt = (i, j) => { const a = i >> 6, b = j >> 6; if (a === ti && b === tj) return tile; ti = a; tj = b; const k = key(a, b); tile = tiles.get(k); if (!tile) tiles.set(k, tile = { lo: null, hi: null, town: null, cross: null, squares: new Array(SQUARES * SQUARES).fill(null) }); return tile; };
   const at = (x, z) => { const i = Math.floor(x / SQUARE), j = Math.floor(z / SQUARE), T = tileAt(i * SQUARE, j * SQUARE), n = (i & SQUARES - 1) * SQUARES + (j & SQUARES - 1); return T.squares[n] ?? (T.squares[n] = square(i, j)); };
   const edge = (list, x, z) => { let e = NONE;
     for (let s = 0; s < list.length; s++) { const l = list[s]; let d2 = REACH * REACH, w = -1;
@@ -70,8 +74,8 @@ export function groundOf(net, town) {
   let px = 0, pz = 0; /* the nearest point of the last nearestOf() */
   const nearestOf = (L, x, z) => {
     let bd = 1e9, bt = 0, b = 0;
-    for (let n = 0; n < L.length; n += 6) { const ax = L[n], az = L[n + 1], bx = L[n + 2], bz = L[n + 3]; let t = ((x - ax) * bx + (z - az) * bz) / L[n + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = x - ax - bx * t, dz = z - az - bz * t, e = Math.sqrt(dx * dx + dz * dz) - L[n + 5]; if (e < bd) { bd = e; b = n; bt = t; } }
-    px = L[b] + L[b + 2] * bt; pz = L[b + 1] + L[b + 3] * bt; return bd;
+    for (let i = 0; i < L.length; i++) { const n = L[i], ax = H[n], az = H[n + 1], bx = H[n + 2], bz = H[n + 3]; let t = ((x - ax) * bx + (z - az) * bz) / H[n + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = x - ax - bx * t, dz = z - az - bz * t, e = Math.sqrt(dx * dx + dz * dz) - H[n + 5]; if (e < bd) { bd = e; b = n; bt = t; } }
+    px = H[b] + H[b + 2] * bt; pz = H[b + 1] + H[b + 3] * bt; return bd;
   };
   /** metres outside every road, old or new. An older side street whose middle lies on the asphalt of a town street is that same street once more: it does not count */
   const outside = (x, z) => {
@@ -88,7 +92,7 @@ export function groundOf(net, town) {
     T.town[m] = hi; for (const L of [q.other, q.older]) { if (L === null) continue; const e = nearestOf(L, x, z); if (e - NEAR < lo) lo = e - NEAR; if (L === q.other && e + NEAR < hi) hi = e + NEAR; if (e - NEAR < 1) cross = -2; }
     T.lo[m] = lo; T.hi[m] = hi; T.cross[m] = cross;
   }
-  let cell = 0; const metre = (x, z) => { const i = Math.floor(x), j = Math.floor(z), T = tileAt(i, j), n = cell = (i & 63) << 6 | j & 63; if (T.lo[n] !== T.lo[n]) measure(T, n, i, j); return T; };
+  let cell = 0; const metre = (x, z) => { const i = Math.floor(x), j = Math.floor(z), T = tileAt(i, j), n = cell = (i & 63) << 6 | j & 63; if (T.lo === null) { const m = TILE * TILE; T.lo = new Float64Array(m).fill(NaN); T.hi = new Float64Array(m); T.town = new Float64Array(m); T.cross = new Int32Array(m); } if (T.lo[n] !== T.lo[n]) measure(T, n, i, j); return T; };
   /** the same as outside(x, z) < k */
   const below = (x, z, k) => { const T = metre(x, z), n = cell; return T.lo[n] >= k ? false : T.hi[n] < k ? true : outside(x, z) < k; };
   /** surely not more than 6 m outside a street: there the land is as high as the street, whatever the exact distance is */

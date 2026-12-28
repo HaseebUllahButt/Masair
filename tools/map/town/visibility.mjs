@@ -3,7 +3,7 @@ import { Worker, workerData, parentPort } from 'node:worker_threads';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { trace } from '../../../src/town/sees.js';
+import { trace } from '../../../src/town/look-round.js';
 import { blocks, hash } from '../../checks/blocks.mjs';
 
 function run({ map, jobs, key, high, force }) {
@@ -19,7 +19,7 @@ if (parentPort && workerData?.sight) parentPort.postMessage(run(workerData));
 export async function visibility(map, stands, high) {
   const { x0, z0, R, TW, TH, GW, GH, wall, top, who, wide, floor, names, rays } = map;
   const key = [process.version, x0, z0, R, rays, [...high], ...[
-    './visibility.mjs', '../../../src/town/sees.js', '../../../src/city/sizes.js', '../../checks/blocks.mjs'
+    './visibility.mjs', '../../../src/town/look-round.js', '../../../src/city/sizes.js', '../../checks/blocks.mjs'
   ].map(path => hash(readFileSync(new URL(path, import.meta.url))))];
   const side = 128, reach = Math.ceil((R + 16) / side);
   const tiles = new Map();
