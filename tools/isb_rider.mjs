@@ -79,13 +79,20 @@ export async function simulateWays(args, G, T, around, readGaps) {
     ground();
     const { tick, down, D } = drive(G,W,false);
     const max = Math.ceil(plan.len/6+60);
-    let steps = 0;
+    let steps = 0, seen = 0;
+    const past = [];
     for (let f=1; D.run && f<=max*hz; f++) {
       const now = clock(f), end = Math.floor(now*.12+1e-7);
       move(end-steps,+!!down.ArrowRight-!!down.ArrowLeft,+!!down.ArrowUp,+!!down.ArrowDown);
       steps = end;
       tick(now);
-      if (args.row && f%hz===0 && D.still>=+args.row) log.push(`STANDS ${D.still.toFixed(1)} s, t ${(f/hz).toFixed(0)} at ${r.pos.x.toFixed(1)}, ${r.pos.z.toFixed(1)} heading ${r.heading.toFixed(2)} v ${r.v.toFixed(1)} street ${r.frame.street?.id} ${r.s.toFixed(0)}\n   `+t.locals.tell(r.pos.x,r.pos.z,45).join('\n   '));
+      if (args.row) {
+        const near = () => `t ${(f/hz).toFixed(1)} at ${r.pos.x.toFixed(1)}, ${r.pos.z.toFixed(1)} to ${(r.heading*57.3).toFixed(0)} v ${r.v.toFixed(1)} street ${r.frame.street?.id}\n   `+t.locals.tell(r.pos.x,r.pos.z,45).join('\n   ');
+        const hits = (D.hits?.length ?? 0)+(D.fell ?? 0);
+        if (f%hz===0 && D.still>=+args.row) log.push(`STANDS ${D.still.toFixed(1)} s, `+near());
+        if (hits>seen) { log.push(...past.map(q=>'BEFORE THE HIT '+q), 'HIT '+near()); seen = hits; past.length = 0; }
+        if (f%(hz/2)===0 && past.push(near())>6) past.shift();
+      }
       if (args.trace && f%hz===0) log.push([f/hz,r.at.toFixed(1),r.v.toFixed(2),r.frame.street?.id,t.bodies.length].join(" "));
       if (args.pics && f%hz===0) {
         const s=f/hz-1, up=r.frame.street?.level>0;
