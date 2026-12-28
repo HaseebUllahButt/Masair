@@ -111,8 +111,8 @@ function nextStand() {
     if (s < 1 || s > length - 1) continue;
     R.s = s;
     place();
-    const bike = {x:R.x, z:R.z, c:Math.cos(R.h), s:Math.sin(R.h), l:1.05, w:.45};
-    const blocked = T.walkers.list.filter(w => hits(bike, {x:w.x, z:w.z, c:Math.cos(w.h), s:Math.sin(w.h), l:.14, w:.2}, .1));
+    const bike = {x:R.x, z:R.z, c:Math.cos(R.h), s:Math.sin(R.h), l:1, w:.35};
+    const blocked = T.walkers.list.filter(w => hits(bike, {x:w.x, z:w.z, c:Math.cos(w.h), s:Math.sin(w.h), l:.14, w:.2}));
     if (arg.why && !i && blocked.length) console.log('occupied before jump', site, blocked.map(w => [w.id,w.mode,w.s,w.lat]));
     if (!blocked.length) {
       if (arg.why && i) console.log('standing at', s);
