@@ -22,6 +22,31 @@ function cut(S,s) {
   return 0;
 }
 
+const faisalCut = way => way === 386695988 || way === 279034765;
+
+// At the narrow end of the Faisal Avenue cut the two footpaths share
+// a mesh. Keep each steep triangle and its winding, but wrap concrete
+// up its face instead of stretching the pavers over six vertical metres.
+export function cutFace(hard,town,start) {
+  const {i,p} = hard, a = i[start]*3, b = i[start+1]*3, c = i[start+2]*3;
+  const rise = Math.max(p[a+1],p[b+1],p[c+1])-Math.min(p[a+1],p[b+1],p[c+1]);
+  if (rise < .12) return;
+  // A narrow sliver along a sloping path can have little width.
+  // Check the plane itself before giving it a wall finish.
+  const x1=p[b]-p[a], y1=p[b+1]-p[a+1], z1=p[b+2]-p[a+2];
+  const x2=p[c]-p[a], y2=p[c+1]-p[a+1], z2=p[c+2]-p[a+2];
+  if (Math.hypot(y1*z2-z1*y2,x1*y2-y1*x2) <= 2*Math.abs(x1*z2-z1*x2)) return;
+  const q = town.near(p[a],p[a+2]).find(r => r.e < 2 && faisalCut(r.S.edges[0][15]));
+  if (!q) return;
+  const t = q.S.path.at(q.s);
+  const k = q.lat < 0 ? 1 : -1, n = [k*t.rx,0,k*t.rz];
+  for (let j=start;j<start+3;j++) {
+    const at = 3*i[j], x = p[at], y = p[at+1], z = p[at+2];
+    const u = t.s+(x-t.x)*t.dx+(z-t.z)*t.dz;
+    i[j] = hard.v(x,y,z,n,u,y,concrete,.79-.16*Math.sin(u*1.4)**8);
+  }
+}
+
 // Pots on the outside wall of the Faisal Avenue approach. The flat
 // back sits against the wall. The rim projects 26 cm over the footpath.
 function planter(hard,x,y,z,ox,oz,seed) {
@@ -94,7 +119,7 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   if (inset) panel(0,inset,0,0,.12,.12,[-ox,.33,-oz],concrete,.85);
   const start = inset ? .12 : toe;
   const way = Math.abs(S.edges[0][15]);
-  if ((way === 386695988 || way === 279034765) && Math.min(ha,hb) > .65) {
+  if (faisalCut(way) && Math.min(ha,hb) > .65) {
     const face = [-ox,0,-oz], l = lb-la;
     // Runoff darkens the foot and the joint below the coping.
     const stain = Math.sin(q.s*1.4)**8;
