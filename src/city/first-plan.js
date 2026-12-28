@@ -33,7 +33,7 @@ const turned = (q, n, e) => { const a = q * Math.PI / 2 + n / TURN + e / FINE; r
 /** a thing of a town street as a row; undefined when it has another form */
 function thingRow(C, v) {
   const form = Object.keys(v).join(), flags = form === THING; if (!flags && form !== PLAIN || typeof v.seed !== 'string' || flags && FLAGS.some(f => typeof v[f] !== 'boolean')) return; const xyz = [v.x, v.y, v.z].map(mm), n = v.seed.match(/\d+/g) ?? []; if (xyz.includes(null) || n.some(d => String(+d) !== d || +d > 1e12) || v.seed.includes('#') || Math.abs(Math.hypot(v.rx, v.rz) - 1) > 1e-3) return;
-  const A = Math.atan2(v.rz, v.rx), q = Math.floor(A / (Math.PI / 2)), a = A - q * Math.PI / 2, n_ = Math.round(a * TURN), e_ = Math.round((a - n_ / TURN) * FINE), e = ROUGH.has(v.t) ? 0 : [0, 1, -1, 2, -2].map(k => e_ + k).find(k => { const [x, z] = turned(q, n_, k); return x === v.rx && z === v.rz; }); if (e === undefined) return;
+  const A = Math.atan2(v.rz, v.rx), q = Math.floor(A / (Math.PI / 2)), a = A - q * Math.PI / 2, n_ = Math.round(a * TURN), e_ = Math.round((a - n_ / TURN) * FINE), e = ROUGH.has(v.t) ? 0 : [0, 1, -1, 2, -2].map(k => e_ + k).find(k => { const [x, z] = turned(q, n_, k); return x === short(v.rx) && z === short(v.rz); }); if (e === undefined) return;
   C.word('t', v.t); C.place(xyz); C.add('q', q); C.step('a', n_); if (!ROUGH.has(v.t)) C.add('e', e);
   const w = C.word('s', v.seed.replace(/\d+/g, '#')); n.forEach((d, i) => C.step('n' + w + '_' + i, +d)); C.add('f', flags ? FLAGS.reduce((b, f, i) => b + (v[f] ? 1 << i : 0), 0) : 16); return C.rows++;
 }
