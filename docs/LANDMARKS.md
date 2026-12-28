@@ -103,6 +103,22 @@ Raja Bazaar between Fowara Chowk and Dingi Khoi Chowk is a walking street since 
 
 Heights are good to about 10 percent. Backs, most side walls and rooms are guesses everywhere. Names that a visitor would not see on the photos are invented.
 
+## Six known places of the city and Saddar (`src/landmarks/town/`, 27 December 2026)
+
+The position is that of the house. `ahead(model, k)` in `yard.js` moves the zero line of the model k metres to the front, so that its yard lies inside its size.
+The outlines come from OpenStreetMap and Microsoft buildings. Names are plain lettering. The pictures are not in the project.
+
+| Place | x, z, heading | Size | What a rider knows it by | Pictures | Good to |
+| --- | --- | --- | --- | --- | --- |
+| Railway Station (`railwayStation`) | -1549.7, -395.7, 196.5 | 185 x 66 x 19 | brown stone porch with nine arches, three pointed gables, green board, red name, old engine and garden | June 2020 to July 2023; press on the repair of 2026 | outline 2 m, engine a guess |
+| General Post Office (`rwpGpo`) | -1287.1, 568.5, 312.3 | 44 x 58 x 13 | white wall, round arches with red edges, long red band with G P O | October 2025, July 2022 | outline 2 m, side to Haider Road a guess |
+| Gordon College (`gordonCollege`) | -324, -889.5, 216.4 | 144 x 88 x 15 | red gate, long wall under trees, orange hall with its name on the roof, old red house with white arches | August 2026 (street), about 2023 (yard) | gate 3 m, houses 4 m |
+| Kalyan Das Temple (`kalyanDas`) | -156, -2416.2, 171.8 | 33 x 39 x 25 | carved spire with four small ones over the red school with the balcony | August, September 2026 (street), March 2025 (spire) | outline 2 m, spire height 15 percent |
+| Poonch House (`poonchHouse`) | -979.9, 468.3, 223.8 | 73 x 88 x 42 | old brick mansion with pointed arches and two eight-sided towers on a lawn, ten-floor block beside it | April 2023 (house), January 2021 (block) | 4 m |
+| Markazi Imambargah Qadeem (`imambargahQadeem`) | -589.7, -2462, 109.6 | 22 x 22 x 21 | front of gold tiles, tall pointed gate, blue bands, dome, two minarets, black flags | March 2025 | map pin, 5 m |
+
+Holy Family Hospital is not built: its red tower stands 200 m from the open end of Fifth Road and looks the other way.
+
 ## Islamabad (`src/landmarks/isb/`)
 
 Read from street pictures of February to September 2026. Sizes are good to about 10 to 20 percent.
