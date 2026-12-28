@@ -446,7 +446,10 @@ export class Locals {
     if (c.pass?.slow) crawl = Math.min(crawl, 3);
     // two side by side where the road gets narrower: the one whose nose is behind falls back
     if ((this.n + c.id) % 4 === 0) c.pinch = c.v > 1 && c.near !== false ? this.pinched(c) : null; if (c.pinch != null) crawl = Math.min(crawl, Math.max(.6, c.pinch - 1.4));
-    if (who?.c && c.queued > 2 && c.v < .6 && who.v < .6 && gap < 5 && lead < .4 && !c.halt && !c.rest && (this.n + c.id) % 5 === 0 && who.ch * c.ch + who.sh * c.sh < -.5) this.apart(c, who, B, n);
+    // In a narrow lane two bikes can meet at the centre. Look for room
+    // on our own left even if the bike facing us is the player.
+    const facingRider = who?.soft === 1 && c.bike && c.narrow && this.rs > 1;
+    if ((who?.c || facingRider) && c.queued > 2 && c.v < .6 && who.v < .6 && gap < 5 && lead < .4 && !c.halt && !c.rest && (this.n + c.id) % 5 === 0 && who.ch * c.ch + who.sh * c.sh < -.5) this.apart(c, who, B, n);
     if (who?.person && !c.pass && !c.rest && !c.halt && leg && c.queued > 1.5 && gap < 6 && (this.n + c.id) % 8 === 0 && !(zone && zone.a - c.u - c.hl < 12)) this.aside(c, who, B, n);
     // nose to nose, or it began to pull out and has no room to steer: it rolls back a little, as drivers do, and then goes round
     if (c.rev > 0 && !this.tail(c, B, n)) c.rev = 0; if ((c.rested = (c.rested ?? 0) - dt) < 0 && !(c.rev > 0) && c.still > 3.5 && leg && (!c.ask || c.still > 12 && c.pass || who?.soft === 1 && who.ch * c.ch + who.sh * c.sh < -.3 /* nose to nose with the rider, also at a crossing */) && !c.halt && !c.rest && (c.pass ? Math.abs(aim - c.side) > .14 : who && gap < 4 && (who.soft === 1 || who.soft === 2 && c.bike && c.still > 8 || who.c && who.ch * c.ch + who.sh * c.sh < -.5 && !(who.c.rev > 0) && (who.c.id < c.id || c.still > 14)))) { if (this.tail(c, B, n)) { c.rev = c.bike ? 1.8 : 3; c.rested = 7; } else { let q = this.after; for (let i = 0; q && i < 8; i++) { if (q.still < 1 || q.ch * c.ch + q.sh * c.sh < .3) break; if (this.tail(q, B, n)) { if (!(q.rev > 0)) { q.rev = 2.2; q.rested = 5; q.room4 = 9; /* it stays there until the one in front has used the room */ } break; } q = this.after; } c.rested = 1.5; } } /* the row behind it makes room, the last one first */
