@@ -64,19 +64,19 @@ export function savedResult(url, words, known = new Map()) {
 
 // A block depends on the inputs already loaded by the common setup.
 // A caller must add its local data and any later imports before taking this snapshot.
-export function inputKey(extra = []) {
+export function inputKey(extra = [], local = []) {
   if (!active) return;
   for (const path of extra) if (!inputs.has(path)) inputs.set(path, digest(path));
-  return hash(JSON.stringify([process.version, [...inputs].sort(([a], [b]) => a.localeCompare(b))]));
+  return hash(JSON.stringify([process.version, [...inputs].filter(([p]) => !local.includes(p)).sort(([a], [b]) => a.localeCompare(b))]));
 }
 
-export function check(url, extra = [], worker = false, words = process.argv.slice(2), print = console.log) {
+export function check(url, extra = [], worker = false, words = process.argv.slice(2), print = console.log, replay = console.log) {
   const { entry, args, file, bypass } = options(url, words);
   if (bypass) return { log: print, finish() {}, part: (_, run) => run() };
   const prior = !worker && savedResult(url, words);
   if (prior) {
     console.error('Reused', entry, args.join(' '), '(saved times, --full runs again)');
-    for (const line of prior.lines) console.log(line);
+    for (const line of prior.lines) replay(line);
     process.exit(prior.failed ? 1 : 0);
   }
   try { rmSync(file, { force: true }); } catch { /* read-only directory */ }
