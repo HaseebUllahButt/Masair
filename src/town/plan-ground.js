@@ -58,7 +58,7 @@ export function groundOf(net, town) {
   function square(i, j) {
     const x = (i + .5) * SQUARE, z = (j + .5) * SQUARE, b = blockAt(i >> 2, j >> 2), near = []; let cap = REACH;
     for (const s of b.list) { const l = runs(s.slack, s.run, x, z, SQUARE, [s.id]), d = least(l.slice(1), x, z); if (d - HALF >= REACH) continue; let wide = 0; for (let r = 1; r < l.length; r += 2) for (let n = l[r]; n < l[r + 1]; n += N) wide = Math.max(wide, G[n + 5], G[n + 5] + G[n + 6]); cap = Math.min(cap, d + HALF); near.push([d - HALF - wide / 2 - ROUND, l]); }
-    const list = near.filter(n => n[0] <= cap).map(n => n[1]); return { route: b.route, streets: list.length ? list : null, other: pick(b.other, x, z, HALF), older: pick(b.older, x, z, HALF), high: undefined };
+    const list = near.filter(n => n[0] <= cap).map(n => n[1]); return { route: b.route, streets: list.length ? list : null, other: pick(b.other, x, z, HALF), older: pick(b.older, x, z, HALF), high: undefined, least: NaN, most: NaN };
   }
 
   // ---- tiles of 64 m. For each 2 m the pieces that are near, and for each square metre the least and the most that outside() can be in it
@@ -123,9 +123,25 @@ export function groundOf(net, town) {
       if (d2 < REACH * REACH) { const f = 1 - Math.sqrt(d2) / REACH, w = f * f / (d2 * d2 + .3); W += w; Y += w * y; } }
     if (!W) return null; let y = Y / W; for (const n of joins) { const dx = x - n.x, dz = z - n.z; if (dx * dx + dz * dz > 900) continue; const m = town.main(n, x, z); y = m.y + (y - m.y) * smooth(0, 6, m.e) * 1; } return y;
   };
+  // ---- between which heights does the land lie in a square of 2 m? Only beside a street and away from Murree Road, elsewhere the answer is: anything
+  /** the lowest and the highest point of the terrain that can count in a box: the land between its points is never beyond them */
+  const terrainIn = (t, x0, x1, z0, z1, out) => {
+    for (const f of t.fine ?? []) if (x1 >= f.x0 && z1 >= f.z0 && x0 <= f.x0 + f.nx * f.step && z0 <= f.z0 + f.nz * f.step) terrainIn(f, x0, x1, z0, z1, out); const cut = (v, n) => Math.min(n - 1, Math.max(0, v));
+    for (let j = cut(Math.floor((z0 - t.z0) / t.step) - 1, t.nz), e = cut(Math.floor((z1 - t.z0) / t.step) + 2, t.nz); j <= e; j++) for (let i = cut(Math.floor((x0 - t.x0) / t.step) - 1, t.nx), l = cut(Math.floor((x1 - t.x0) / t.step) + 2, t.nx); i <= l; i++) { const v = t.data[j * t.nx + i]; if (v < out[0]) out[0] = v; if (v > out[1]) out[1] = v; } return out;
+  };
+  const weight = d => { if (d >= REACH) return 0; const f = 1 - d / REACH; return f * f / (d * d * d * d + .3); };
+  function levels(q, i, j) {
+    q.least = -Infinity; q.most = Infinity; if (!plain || q.route) return; if (q.high === undefined) q.high = high(i, j); const { streets, joins } = q.high, x = (i + .5) * SQUARE, z = (j + .5) * SQUARE; if (streets === null || joins.length) return;
+    const S = []; let edge = Infinity; for (const l of streets) { let y0 = Infinity, y1 = -Infinity, thin = Infinity; for (let r = 0; r < l.length; r += 2) for (let n = l[r]; n < l[r + 1]; n += N) { const a = G[n + 7], b = a + G[n + 8]; y0 = Math.min(y0, a, b); y1 = Math.max(y1, a, b); thin = Math.min(thin, G[n + 5], G[n + 5] + G[n + 6]); } const d = least(l, x, z); if (d - HALF >= REACH) continue; if (d + HALF < REACH) edge = Math.min(edge, d + HALF - thin / 2); S.push({ y0, y1, a: weight(d + HALF), b: weight(Math.max(0, d - HALF)) }); }
+    if (!(edge < 6)) return; // the height is a mean of the streets. It is highest when the high ones count as much as they can and the low ones as little
+    const mean = (y, up) => { let best = up ? -Infinity : Infinity; const l = [...S].sort((p, q) => up ? q[y] - p[y] : p[y] - q[y]); for (let k = 0; k < l.length; k++) { let W = 0, Y = 0; l.forEach((s, n) => { const w = n <= k ? s.b : s.a; W += w; Y += w * s[y]; }); if (W > 0) best = up ? Math.max(best, Y / W) : Math.min(best, Y / W); } return best; };
+    const lo = mean('y0', false) - ROUND, hi = mean('y1', true) + ROUND, t = terrainIn(net.terrain, x - 1, x + 1, z - 1, z + 1, [Infinity, -Infinity]); if (hi + .03 - t[0] < 2.99 && t[1] - lo - .03 < 2.99) { q.least = lo; q.most = hi; }
+  }
+  /** height() lies between least and most here, and land() 3 cm above it. Numbers that say nothing where that is not sure */
+  const span = (x, z) => { const q = at(x, z); if (q.least !== q.least) levels(q, Math.floor(x / SQUARE), Math.floor(z / SQUARE)); return q; };
   /** the land beside the streets, level with them: town.land() over net.land() */
   const land = (x, z) => { const y = at(x, z).route ? net.land(x, z) : net.terrain.height(x, z) /* far from Murree Road net.land() is that */; if (!plain) return town.land(x, z, y); if (beside(x, z)) { const h = height(x, z) + .03; return Math.abs(h - y) > 3 ? y : h; } const e = street(x, z); if (e > 24) return y; const h = height(x, z) + .03; return Math.abs(h - y) > 3 ? y : h + (y - h) * smooth(6, 24, e); };
-  return { street, outside, below, brushes, mayCross, crossed, byRoad, height, land };
+  return { street, outside, below, brushes, mayCross, crossed, byRoad, height, span, land };
 }
 
 /** compares the answers at places along all streets with the slow ones. outside: outsideOf() in street-plan.js */
@@ -134,6 +150,7 @@ export function proof(ground, net, town, outside) {
   for (let n = 0; n < 3000 && streets.length; n++) {
     const S = streets[n % streets.length], p = S.path.at(random() * S.path.length), e = (random() - .5) * (n % 3 ? 26 : 90), x = p.x + p.rx * e, z = p.z + p.rz * e, o = outside(x, z), r = net.near(x, z);
     const crossed = town.near(x, z).some(q => q.S !== S && q.e < 1.3), pairs = { street: [ground.street(x, z), town.outside(x, z)], outside: [ground.outside(x, z), o], below: [ground.below(x, z, .3), o < .3], height: [ground.height(x, z), town.height(x, z)], land: [ground.land(x, z), town.land(x, z, net.land(x, z))], crossed: [ground.crossed(x, z, S), crossed], byRoad: [ground.byRoad(x, z), !!r && r.e < 1], mayCross: [ground.mayCross(x, z, S) || !(crossed || r && r.e < 1), true] };
+    const y = net.land(x, z), h = ground.height(x, z), l = ground.land(x, z), { least, most } = ground.span(x, z); pairs.span = [!(least > -Infinity) || h >= least && h <= most && l === h + .03 && Math.abs(h - y) < 3.1, true];
     for (const k in pairs) if (!Object.is(...pairs[k])) throw Error(`plan-ground.js: ${k}(${x}, ${z}) is ${pairs[k][0]}, not ${pairs[k][1]}`);
   }
 }
@@ -142,7 +159,7 @@ export function proof(ground, net, town, outside) {
 const GROUND = /^(plot|landmark|back|metro)/, FINE = 2, fine = (i, j) => (i + 32768) * 65536 + j + 32768;
 /** The claimed spaces in squares of 2 m, each made from the square of 8 m when somebody asks for it. A bazaar claims hundreds of small things in 8 m */
 export function spacesOf(claims) {
-  const cells = new Map(), solid = new Map(); let marks = new Uint32Array(Math.max(1024, claims.all.length * 2)), mark = 0, T = new Float64Array(64);
+  const cells = new Map(), solid = new Map(); let marks = new Uint32Array(Math.max(1024, claims.all.length * 2)), mark = 0, Q = new Float64Array(64), T = new Float64Array(64);
   const touches = (c, i, j) => c.box[0] <= (i + 1) * FINE && c.box[1] >= i * FINE && c.box[2] <= (j + 1) * FINE && c.box[3] >= j * FINE;
   const build = (map, k, i, j, ground) => { const L = (claims.grid.get((i >> 2) * 100003 + (j >> 2)) ?? []).filter(c => touches(c, i, j) && (!ground || GROUND.test(c.tag))); map.set(k, L); return L; };
   const add = claims.add.bind(claims);
@@ -158,24 +175,38 @@ export function spacesOf(claims) {
   const at = (map, ground) => (x, z, test) => { const i = Math.floor(x / FINE), j = Math.floor(z / FINE), k = fine(i, j), L = map.get(k) ?? build(map, k, i, j, ground); for (let n = 0; n < L.length; n++) { const c = L[n], b = c.box; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3] && (!test || test(c)) && inside(c.poly, x, z)) return c; } return null; };
   /** does the outline in T (n numbers) share ground with p? meet() in claims.js */
   const meets = (n, mx, mz, p) => {
-    const m = p.length;
+    const m = p.length; if (inside(p, mx, mz)) return true;
     for (let i = 0; i < n; i += 2) { const k = i + 2 === n ? 0 : i + 2, ax = T[i], az = T[i + 1], ux = T[k] - ax, uz = T[k + 1] - az, bx = T[k], bz = T[k + 1]; let c = p[0], cs = ux * (c[1] - az) - uz * (c[0] - ax);
       for (let j = 0; j < m; j++) { const d = p[j + 1 === m ? 0 : j + 1], ds = ux * (d[1] - az) - uz * (d[0] - ax); if (cs * ds < 0) { const vx = d[0] - c[0], vz = d[1] - c[1]; if ((vx * (az - c[1]) - vz * (ax - c[0])) * (vx * (bz - c[1]) - vz * (bx - c[0])) < 0) return true; } c = d; cs = ds; } }
-    if (inside(p, T[0], T[1]) || insideFlat(T, n, p[0][0], p[0][1]) || inside(p, mx, mz)) return true; let sx = 0, sz = 0; for (let j = 0; j < m; j++) { sx += p[j][0]; sz += p[j][1]; } return insideFlat(T, n, sx / m, sz / m);
+    if (inside(p, T[0], T[1]) || insideFlat(T, n, p[0][0], p[0][1])) return true; let sx = 0, sz = 0; for (let j = 0; j < m; j++) { sx += p[j][0]; sz += p[j][1]; } return insideFlat(T, n, sx / m, sz / m);
   };
-  const meetsBox = (b, x0, x1, z0, z1) => !(b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0); let recent = null;
-  /** is something in the way? The same as !!claims.hit(poly, y0, y1, skip) */
-  let asked = 0; const blocked = (poly, y0, y1, skip) => { const b = search(poly, y0, y1, skip); if ((asked++ & 4095) === 0 && b !== !!claims.hit(poly, y0, y1, skip)) throw Error('plan-ground.js: blocked() is not hit() at ' + JSON.stringify([poly, y0, y1])); return b; };
-  const search = (poly, y0, y1, skip) => {
-    const m = poly.length, n = m * 2; if (n > T.length) T = new Float64Array(n * 2); let sx = 0, sz = 0; for (let i = 0; i < m; i++) { sx += poly[i][0]; sz += poly[i][1]; } sx /= m; sz /= m;
-    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, mx = 0, mz = 0; // drawn in by 3 cm, as tuck() does it
-    for (let i = 0; i < m; i++) { const q = poly[i], dx = sx - q[0], dz = sz - q[1], l = hyp(dx, dz) || 1, t = Math.min(.03 * 1.42, l * .5), x = q[0] + dx / l * t, z = q[1] + dz / l * t; T[i * 2] = x; T[i * 2 + 1] = z; mx += x; mz += z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    mx /= m; mz /= m; x0 -= .01; x1 += .01; z0 -= .01; z1 += .01; const lo = y0 + .01, hi = y1 - .01; if (claims.all.length >= marks.length) { const o = marks; marks = new Uint32Array(claims.all.length * 2); marks.set(o); } mark++;
-    if (recent !== null && recent.y1 > lo && recent.y0 < hi && meetsBox(recent.box, x0, x1, z0, z1) && (skip === undefined || !skip(recent)) && meets(n, mx, mz, recent.poly)) return true; // often the thing that was in the way a moment ago
+  let x0 = 0, x1 = 0, z0 = 0, z1 = 0, mx = 0, mz = 0, count = 0, recent = null, asked = 0;
+  /** takes the outline in Q, drawn in by 3 cm as tuck() does it, into T, with its box and its middle */
+  const draw = m => {
+    count = m * 2; let sx = 0, sz = 0; for (let i = 0; i < count; i += 2) { sx += Q[i]; sz += Q[i + 1]; } sx /= m; sz /= m; x0 = z0 = Infinity; x1 = z1 = -Infinity; mx = mz = 0;
+    for (let i = 0; i < count; i += 2) { const px = Q[i], pz = Q[i + 1], dx = sx - px, dz = sz - pz, l = hyp(dx, dz) || 1, t = Math.min(.03 * 1.42, l * .5), x = px + dx / l * t, z = pz + dz / l * t; T[i] = x; T[i + 1] = z; mx += x; mz += z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    mx /= m; mz /= m; x0 -= .01; x1 += .01; z0 -= .01; z1 += .01;
+  };
+  const inWay = (c, lo, hi, skip) => { if (c.y1 <= lo || c.y0 >= hi) return false; const b = c.box; return !(b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0) && !(skip !== undefined && skip(c)) && meets(count, mx, mz, c.poly); };
+  /** is there a thing on this ground whose top is above lo and whose foot is below hi? */
+  const search = (lo, hi, skip) => {
+    if (recent !== null && inWay(recent, lo, hi, skip)) return true; // often the thing that was in the way a moment ago
+    if (claims.all.length >= marks.length) { const o = marks; marks = new Uint32Array(claims.all.length * 2); marks.set(o); } mark++;
     const big = x1 - x0 > 10 || z1 - z0 > 10, S = big ? 8 : FINE, i1 = Math.floor(x1 / S), j1 = Math.floor(z1 / S);
     for (let i = Math.floor(x0 / S); i <= i1; i++) for (let j = Math.floor(z0 / S); j <= j1; j++) { let L; if (big) { L = claims.grid.get(i * 100003 + j); if (!L) continue; } else { const k = fine(i, j); L = cells.get(k) ?? build(cells, k, i, j, false); }
-      for (let q = 0; q < L.length; q++) { const c = L[q]; if (c.y1 <= lo || c.y0 >= hi) continue; const b = c.box; if (b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0 || marks[c.n] === mark) continue; marks[c.n] = mark; if (skip !== undefined && skip(c)) continue; if (meets(n, mx, mz, c.poly)) { recent = c; return true; } } }
+      for (let q = 0; q < L.length; q++) { const c = L[q]; if (c.y1 <= lo || c.y0 >= hi || marks[c.n] === mark) continue; marks[c.n] = mark; if (inWay(c, lo, hi, skip)) { recent = c; return true; } } }
     return false;
   };
-  return { at: at(cells, false), ground: at(solid, true), blocked };
+  /** is something in the way? The same as !!claims.hit(poly, y0, y1, skip) */
+  const blocked = (poly, y0, y1, skip) => {
+    const m = poly.length; if (m * 2 > Q.length) { Q = new Float64Array(m * 4); T = new Float64Array(m * 4); } for (let i = 0; i < m; i++) { Q[i * 2] = poly[i][0]; Q[i * 2 + 1] = poly[i][1]; } draw(m); const b = search(y0 + .01, y1 - .01, skip);
+    if ((asked++ & 4095) === 0 && b !== !!claims.hit(poly, y0, y1, skip)) throw Error('plan-ground.js: blocked() is not hit() at ' + JSON.stringify([poly, y0, y1])); return b;
+  };
+  /** The same for a thing with the ground f = [left, right, back, front, height] at (x, z), when its foot is somewhere between least and most:
+   *  true = something is in the way at each of these heights. false = ask blocked() with the true height */
+  const surely = (x, z, rx, rz, f, least, most, skip) => {
+    const a = f[0], b = f[1], c = f[2], d = f[3]; Q[0] = x + rx * a - rz * c; Q[1] = z + rz * a + rx * c; Q[2] = x + rx * b - rz * c; Q[3] = z + rz * b + rx * c; Q[4] = x + rx * b - rz * d; Q[5] = z + rz * b + rx * d; Q[6] = x + rx * a - rz * d; Q[7] = z + rz * a + rx * d; draw(4);
+    return search(most - .2 + .01 + 1e-6, least + f[4] - .01 - 1e-6, skip);
+  };
+  return { at: at(cells, false), ground: at(solid, true), blocked, surely };
 }
