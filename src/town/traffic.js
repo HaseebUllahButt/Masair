@@ -362,12 +362,12 @@ export class Locals {
   }
   /** does b drive on, with its next crossing already its own? */
   leaves(b) { return !!b?.zones && !b.ask && !this.queue(b) && !b.zones.some(o => !o.held && o.b > b.u && o.a - b.u < 26); }
-  /** is the short piece from the crossing o to the next one long enough for c and for everybody who is in it, also when they all stop at its end? */
+  /** does everybody in the short piece from the crossing o to the next one drive, and is it long enough for them and for c, also when they all stop at its end? */
   holds(c, o) {
     const T = c.line; let end = T.x.length - 1; for (const q of c.zones) if (q !== o && !q.held && q.a > o.b && q.a < end) end = q.a;
     let left = end - o.b - c.hl * 2 - 1.5; if (left < 0) return false;
     for (const b of this.cars) { if (b === c || Math.abs(b.x - c.x) > 45 || Math.abs(b.z - c.z) > 45 || Math.abs(b.y - c.y) > 3) continue; const r = (c.hw + b.hw + .4) ** 2;
-      for (let i = Math.max(1, Math.floor(c.u + c.hl)); i < end; i++) if ((T.x[i] - b.x) ** 2 + (T.z[i] - b.z) ** 2 < r) { if ((T.x[i + 1] - T.x[i - 1]) * b.ch + (T.z[i + 1] - T.z[i - 1]) * b.sh < 0) return false; /* he comes towards c */ left -= b.hl * 2 + 1.2; break; }
+      for (let i = Math.max(1, Math.floor(c.u + c.hl)); i < end; i++) if ((T.x[i] - b.x) ** 2 + (T.z[i] - b.z) ** 2 < r) { if (b.v < 1.5 || (T.x[i + 1] - T.x[i - 1]) * b.ch + (T.z[i + 1] - T.z[i - 1]) * b.sh < 0) return false; /* a queue stands there already, or he comes towards c */ left -= b.hl * 2 + 1.2; break; }
       if (left < 0) return false; } return true;
   }
   /** why a vehicle waits at a crossing, for the tests */
