@@ -58,7 +58,7 @@ export function pullIn(T, c, bodies, count) {
   }
   if (waiting < 3) return;
   const h = T.here(c);
-  if (!h || (h.S.oneway ? h.w : h.w / 2) < 2 * c.hw + width + .65) return;
+  if (!h || free(T, h.S) /* they pass him in the next lane */ || (h.S.oneway ? h.w : h.w / 2) < 2 * c.hw + width + .65) return;
   // The first follower must be clear of the crossing before he may pass.
   // A stop close to its exit locks the crossing behind the cart.
   for (const o of T.stops.get(h.S) ?? []) { const past = (h.s - o.s) * h.d; if (o.N.ends.length > 1 && past > 0 && past < c.hl + 22) return; }
