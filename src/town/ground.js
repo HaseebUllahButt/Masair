@@ -488,7 +488,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           // Where a short bank meets the neighbouring pavement, keep
           // the toe clear of the paving without folding a steep triangle
           // into the gap at a corner of the kerb.
-          if (walk && !level && grit(...p) && cut === Infinity && !seat)
+          if (walk && !level && isb && cut === Infinity && !seat)
             depth = Math.min(depth,Math.max(.03,d*.22-KERB));
           return [p[0]+x*d,p[1]+z*d,depth];
         };
