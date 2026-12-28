@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
-import { parentPort, workerData } from 'node:worker_threads';
+import { readInput as readFileSync } from './checks/finished.mjs';
+import { intersection, observer } from './ride_see.mjs';
 import { rider, around, world, route, town, terrain } from './drawn.mjs';
 import { Drivers, KINDS, busStops, lanesOf } from '../src/ride/drivers.js';
 import { pose, rock, struck } from '../src/ride/vehicle_pose.js';
@@ -54,6 +54,8 @@ function gameFor(args) {
   D.level = args.level ?? 'normal';
   const local = D.locals = new Locals(D, town, dimensions, seed);
   const side = D.crossing = new Crossing(D, sizes);
+  const nearby = [];
+  const observe = args.see && observer(args.see, ride, local, nearby);
   const bodies = [], close = [], visible = [];
   let tick = 0;
   const step = 1/120;
@@ -104,8 +106,9 @@ function gameFor(args) {
       close.push(b);
     }
     crash.meet(step);
+    observe?.(tick);
   }
-  return { ride, route, traffic, advance, rig: { sync() {} }, ui: { playing: true },
+  return { ride, route, traffic, advance, nearby, rig: { sync() {} }, ui: { playing: true },
     ctx: { town: { net: town, near({ x,z }) { around(x,z); } } }, settle() {} };
 }
 
@@ -130,9 +133,9 @@ function slowLeader(ride, bodies) {
   return lead;
 }
 
-async function simulate(args) {
+export async function simulate(args) {
   if (!Number.isSafeInteger(+(args.seed ?? 1))) throw Error('Use an integer seed');
-  for (const key of ['max','warm','kmh']) if (key in args && (!Number.isFinite(+args[key]) || +args[key]<0)) throw Error('Invalid --'+key);
+  for (const key of ['max','warm','kmh','stand']) if (key in args && (!Number.isFinite(+args[key]) || +args[key]<0)) throw Error('Invalid --'+key);
   const legs = parseLegs(args.scene ? scenes[args.scene] : args.tour);
   const game = gameFor(args), { ride, advance, traffic } = game;
   await prepareTour({ legs, game });
@@ -167,13 +170,13 @@ async function simulate(args) {
   const pause = (now, moving) => {
     if (moving) {
       if (stopped && now - stopped.start > longest) { longest = now - stopped.start; where = stopped.place; }
-      if (stopped && now - stopped.start > 10000) {
+      if (stopped && now - stopped.start > 1000 * +(args.stand ?? 10)) {
         const kind = L.stops.length > stopped.stops ? 'stop' : (L.queues?.length ?? 0) > stopped.queues ? 'queue' : 'mouth';
         log.push('WAIT ' + kind + ' ' + stopped.place + ' ' + ((now-stopped.start)/1000).toFixed(2) + 's ' + (stopped.why ?? ''));
       }
       stopped = null;
     } else if (!stopped) {
-      stopped = {start:now, stops:L.stops.length, queues:L.queues?.length ?? 0, place:(ride.frame.street?.name || 'Murree Road')+' '+ride.at.toFixed(0)};
+      stopped = {start:now, x:ride.pos.x, z:ride.pos.z, stops:L.stops.length, queues:L.queues?.length ?? 0, place:(ride.frame.street?.name || 'Murree Road')+' '+ride.at.toFixed(0)};
     } else if (now - stopped.start >= 7500 && stopped.why === undefined) {
       const T = traffic.locals;
       const row = T.cars.filter(c => c.ask && c.v < 1 && T.led(c)).sort((a,b) => b.still - a.still);
@@ -229,7 +232,5 @@ async function simulate(args) {
   log.push((ok?'ok  ':'FAULT ')+describe(o,args)+', crawls '+(crawls.join('; ')||0)+', jams '+jams.length);
   for(const h of o.hits) log.push('  touch: '+h);
   if(o.why) log.push('  he stands: '+o.why);
-  return { ...o, ok, longest: longest/1000, log, crawls, jams, seconds: stand ? max : frames/hz };
+  return { ...o, ok, ...(args.see && { nearby: game.nearby }), longest: longest/1000, log, crawls, jams, seconds: stand ? max : frames/hz };
 }
-
-parentPort.postMessage(await simulate(workerData));

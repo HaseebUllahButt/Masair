@@ -3,23 +3,29 @@
 // pq cpu node tools/ride_sim.mjs --tour=sixth --seed=3 [--night] [--level=rush] [--strict] [--trace]
 // --tour also accepts a quoted list of legs. Fixed tests: --scene=saidpur, --scene=pair --seed=4 --level=rush.
 // --exact uses even keyboard intervals. By default --hz=60 uses the browser clock rounded to 0.1 ms.
+import { piece } from './checks/pieces.mjs';
 import { Worker } from 'node:worker_threads';
 import { pathToFileURL } from 'node:url';
 
 // One worker per ride. Do not carry ground, traffic or a module cache into
 // the next test. Wait for exit before starting another ride in this slot.
-export function simulate(args = {}) {
+export async function simulate(args = {}, remember = false) {
   const start = performance.now();
+  const saved = remember ? piece(args) : {};
+  if (saved.report) return { ...saved.report, real: (performance.now() - start) / 1000, reused: true };
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./ride_worker.mjs', import.meta.url), {
-      workerData: args, argv: args.isb ? ['--isb'] : [],
+    const worker = new Worker(new URL('./checks/piece_worker.mjs', import.meta.url), {
+      workerData: { args, record: !!saved.store }, argv: args.isb ? ['--isb'] : [],
     });
     let report;
     worker.once('message', r => { report = r; });
     worker.once('error', reject);
     worker.once('exit', code => {
       if (code || !report) reject(Error('Ride worker ended without a report, exit ' + code));
-      else resolve({ ...report, real: (performance.now() - start) / 1000 });
+      else {
+        saved.store?.(report.report, report.files);
+        resolve({ ...report.report, real: (performance.now() - start) / 1000 });
+      }
     });
   });
 }

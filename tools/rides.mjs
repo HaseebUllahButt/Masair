@@ -1,4 +1,6 @@
 // pq cpu node tools/rides.mjs market,saidpur --seeds=3 [--jobs=4] [--first=1] [--out=folder] [--q=medium] [--night]
+// --full repeats saved rides. --stand=8 reports waits over eight seconds.
+// --see=begin,end,interval,radius prints nearby traffic. Bare --see reads SEE.
 // --whole keeps long queues. Otherwise --piece=500 splits with 80 m overlap. --list shows the legs, --part=2 selects one.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -39,6 +41,8 @@ async function batch() {
     if (!value.startsWith('--')) names.push(...value.split(','));
     else { const [key, val] = value.slice(2).split('='); args[key] = val ?? true; }
   }
+  if (args.see === true) args.see = process.env.SEE ?? '0,10,1,20';
+  if (args.stand != null) args.waits = true;
   if (args.tour) names.push(args.tour);
   if (args.scene) throw Error('Use tools/ride_sim.mjs for a fixed scene');
   const size = +(args.piece ?? 500), count = +(args.seeds ?? 1), first = +(args.first ?? args.seed ?? 1);
@@ -67,7 +71,9 @@ async function batch() {
   async function run() {
     while (next < jobs.length) {
       const job = jobs[next++];
-      const r = await simulate({ ...args, seed: job.seed, tour: job.legs });
+      const r = await simulate({ ...args, seed: job.seed, tour: job.legs }, true);
+      if (r.reused) console.error('Reused', label(job));
+      for (const line of r.nearby ?? []) console.log(line);
       const slug = job.name.replace(/[^a-z0-9_-]+/gi,'_');
       writeFileSync(join(out, `${slug}-${job.seed}-${job.part}.txt`), [job.legs, ...r.log, ''].join('\n'));
       total += r.seconds;
