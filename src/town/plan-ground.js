@@ -131,7 +131,7 @@ export function groundOf(net, town) {
 /** compares the answers at places along all streets with the slow ones. outside: outsideOf() in street-plan.js */
 export function proof(ground, net, town, outside) {
   let seed = 1; const random = () => (seed = seed * 48271 % 2147483647) / 2147483647, streets = town.streets.filter(S => S.path);
-  for (let n = 0; n < 3000; n++) {
+  for (let n = 0; n < 3000 && streets.length; n++) {
     const S = streets[n % streets.length], p = S.path.at(random() * S.path.length), e = (random() - .5) * (n % 3 ? 26 : 90), x = p.x + p.rx * e, z = p.z + p.rz * e, o = outside(x, z), r = net.near(x, z);
     const crossed = town.near(x, z).some(q => q.S !== S && q.e < 1.3), pairs = { street: [ground.street(x, z), town.outside(x, z)], outside: [ground.outside(x, z), o], below: [ground.below(x, z, .3), o < .3], height: [ground.height(x, z), town.height(x, z)], land: [ground.land(x, z), town.land(x, z, net.land(x, z))], crossed: [ground.crossed(x, z, S), crossed], byRoad: [ground.byRoad(x, z), !!r && r.e < 1], mayCross: [ground.mayCross(x, z, S) || !(crossed || r && r.e < 1), true] };
     for (const k in pairs) if (!Object.is(...pairs[k])) throw Error(`plan-ground.js: ${k}(${x}, ${z}) is ${pairs[k][0]}, not ${pairs[k][1]}`);
