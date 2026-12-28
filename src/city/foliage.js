@@ -15,9 +15,9 @@ export class Foliage {
   room(p) { const r = Math.hypot(p[0], p[2]), m = this.wide * .985, q = r > m ? m / r : 1; return [p[0] * q, Math.min(this.high * .995, Math.max(this.low * 1.01, p[1])), p[2] * q]; }
   /** a round limb through points, smooth at its joints */
   limb(pts, r, bark, c, n = 6) {
-    n = this.near ? n : n > 7 ? 6 : 4; /* even: the bark is mirrored half way round */ let old = null, up = 0; for (let i = 0; i < pts.length; i++) {
+    n = this.near ? n : n > 7 ? 6 : 4;  let old = null, up = 0; for (let i = 0; i < pts.length; i++) {
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), s = norm(cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), t = cross(s, d); if (i) up += Math.hypot(...pts[i].map((q, j) => q - pts[i - 1][j]));
-      const ring = Array.from({ length: n + 1 }, (_, j) => { const w = j / n * 6.2832, x = Math.cos(w), y = Math.sin(w), m = [0, 1, 2].map(q => s[q] * x + t[q] * y), e = Math.abs(j / n * 2 - 1); return this.put(pts[i].map((q, z) => q + m[z] * r[i]), m, bark + .006 + e * .113, (pts[i][1] + up) * .125, c, .55 + .45 * sat(pts[i][1] / 1.2) - .25 * sat((pts[i][1] - this.low) / 3), [0, 0, 0], 0); });
+      const ring = Array.from({ length: n + 1 }, (_, j) => { const w = j / n * 6.2832, x = Math.cos(w), y = Math.sin(w), m = [0, 1, 2].map(q => s[q] * x + t[q] * y), e = j / n; return this.put(pts[i].map((q, z) => q + m[z] * r[i]), m, bark + .001 + e * .123, (pts[i][1] + up) * .125, c, .55 + .45 * sat(pts[i][1] / 1.2) - .25 * sat((pts[i][1] - this.low) / 3), [0, 0, 0], 0); });
       if (old) for (let j = 0; j < n; j++) { this.M.tri(old[j], ring[j], old[j + 1]); this.M.tri(old[j + 1], ring[j], ring[j + 1]); } old = ring; }
   }
   /** c: middle, d: the way the twig hangs, side: across it. light( p ) gives the normal, the shade and the colour at a corner */

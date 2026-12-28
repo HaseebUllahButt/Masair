@@ -46,7 +46,9 @@ const FRAGMENT = /* glsl */`
 #include <fog_pars_fragment>
 uniform sampler2D leafT; varying vec2 vAt; varying vec3 vLit, vThru; varying float vCut;
 void main() {
-  vec4 t = texture2D( leafT, vAt ); float a = ( t.a - vCut ) / max( fwidth( t.a ), 0.02 ) + 0.5;
+  vec3 flat_ = cross( dFdx( vHaze ), dFdy( vHaze ) ); float face = abs( dot( flat_, vHaze ) ) * inversesqrt( dot( flat_, flat_ ) * dot( vHaze, vHaze ) + 1e-20 ), cut = vCut;
+  if ( vAt.x < 0.75 ) cut += 0.8 * ( 1.0 - smoothstep( 0.10, 0.34, face ) ); // a card seen from its edge would be a streak: its leaves grow small and go
+  vec4 t = texture2D( leafT, vAt ); float a = ( t.a - cut ) / max( fwidth( t.a ), 0.02 ) + 0.5;
   #ifdef SOFT_EDGE
     if ( a <= 0.02 ) discard; a = min( a, 1.0 );
   #else
