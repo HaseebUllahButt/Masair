@@ -5,9 +5,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 export const V = (...a) => new T.Vector3(...a);
 const materials = new Map();
 export const pending = [];
-let painting = null;
+let painting = null, detail;
 /** f = painting() of core/pictures.js. Only the page has it, a worker sends its shapes with the name of the sign */
-export function signsFrom(f) { painting = f; }
+export function signsFrom(f, started) { painting = f; detail = started; }
 export function material(name) {
   if (materials.has(name)) return materials.get(name);
   const opts = { name, vertexColors: true, roughness: 0.49, metalness: 0.13, side: T.DoubleSide };
@@ -33,7 +33,7 @@ export function material(name) {
     if (typeof document !== 'undefined')
       for (const [key, file] of Object.entries({ map: 'diff', roughnessMap: 'rough', normalMap: 'nor_gl' })) {
         const tex = new T.Texture(); // the first row of the picture lies at the bottom
-        pending.push(import('../core/pictures.js').then((m) => m.picture('models/' + file, { imageOrientation: 'flipY' })).then((im) => { tex.image = im; tex.needsUpdate = true; return true; }, () => false));
+        pending.push(import('../core/pictures.js').then(m => m.modelPicture(tex, file, detail)).then(() => true, () => false));
         if (key === 'map') tex.colorSpace = T.LinearSRGBColorSpace;
         tex.wrapS = tex.wrapT = T.RepeatWrapping;
         if (key === 'map') opts.color = new T.Color(1.47, 1.52, 1.72);
