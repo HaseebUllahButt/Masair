@@ -92,8 +92,8 @@ def bark(seed, pale):
     step = lambda q, at, soft: 1 / (1 + np.exp(-(q - at) / soft))
     if pale: # smooth and cream, with grey and tan patches where the skin peels
         c = np.array([.80, .77, .70]) + .05 * noise(50, 14); k = step(noise(90, 22), .22, .05); c = c * (1 - k) + np.array([.60, .58, .53]) * k; k = step(noise(60, 16), .5, .05) * .8; c = c * (1 - k) + np.array([.62, .50, .39]) * k; c = c + .03 * noise(6, 2)
-    else: # furrows that part and meet again
-        q = np.abs(noise(46, 6)); c = np.array([.80, .74, .67]) * (.38 + .62 * np.clip(q * 2.6, 0, 1) ** .6) * (1 + .10 * noise(5, 3))
+    else: # fine shallow furrows that part and meet again
+        q = np.abs(noise(30, 3)); c = np.array([.76, .71, .65]) * (.70 + .30 * np.clip(q * 2.2, 0, 1) ** .7) * (1 + .07 * noise(70, 20)) * (1 + .06 * noise(4, 2))
     return np.concatenate([np.clip(c, 0, 1) * 255, np.full((h, w, 1), 255.)], -1)
 
 TILES = [lambda: eucalyptus(3), lambda: eucalyptus(11), lambda: bough(5, 430, .066, .66, 'oval'),

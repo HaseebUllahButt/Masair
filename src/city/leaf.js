@@ -6,7 +6,7 @@ import { withPieces, forPieces } from '../core/pool.js';
 import { picture } from '../core/pictures.js';
 import { send } from '../core/sends.js';
 import { direct } from '../look/film.js';
-import { GROW } from './foliage.js';
+import { GROW, FLAT } from './foliage.js';
 
 const VERTEX = /* glsl */`
 #define TINY
@@ -24,7 +24,8 @@ void main() {
   #include <uv_vertex> // the place of this tree: core/many.js
   #include <begin_vertex>
   vec3 root = many_[ 3 ].xyz; float far = distance( root, cameraPosition ), stays = step( 128.0, aux.w ), wind = aux.w - 128.0 * stays, leaf = step( wuv.x, 0.7499 );
-  transformed += ( aux.xyz - 128.0 ) * 0.015625 * ( mix( 1.0, stays > 0.5 ? ${GROW.toFixed(2)} : 0.0, smoothstep( uNear * 0.5, uNear - 7.0, far ) ) - 1.0 ); // the far form takes over with the same outline
+  bool near = wuv.y < 1.0; float at = near ? uNear : ${FLAT.toFixed(1)}; // the next simpler form takes over with the same outline
+  transformed += ( aux.xyz - 128.0 ) * 0.015625 * ( mix( 1.0, stays > 0.5 ? near ? ${GROW[0]} : ${GROW[1].toFixed(2)} : 0.0, smoothstep( at * 0.5, at - 7.0, far ) ) - 1.0 );
   vec3 wp = ( many_ * vec4( transformed, 1.0 ) ).xyz; float sw = sin( uTime * 1.1 + root.x * 0.35 + root.z * 0.27 + wp.y * 0.25 ) + 0.45 * sin( uTime * 2.7 + wp.x * 1.3 + wp.z * 1.1 );
   wp += vec3( 0.6, 0.18, 0.5 ) * sw * wind * 0.00055; vec4 mvPosition = viewMatrix * vec4( wp, 1.0 ); gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
