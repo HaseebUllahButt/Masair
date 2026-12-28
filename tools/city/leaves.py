@@ -148,8 +148,21 @@ def bark(seed, pale):
         q = np.abs(noise(30, 3)); c = np.array([.76, .71, .65]) * (.70 + .30 * np.clip(q * 2.2, 0, 1) ** .7) * (1 + .07 * noise(70, 20)) * (1 + .06 * noise(4, 2))
     return np.concatenate([np.clip(c, 0, 1) * 255, np.full((h, w, 1), 255.)], -1)
 
+def frond(seed):
+    """one long leaf of a palm: a rib with two rows of narrow leaflets that bend to the tip"""
+    t = Tile(seed); R = t.R; n = 46
+    for i in range(n):
+        k = i / (n - 1); y = .10 + k * .74; l = .36 * math.sin(math.pi * (.12 + .80 * k)) ** .7
+        for e in (-1, 1): a = math.pi / 2 - e * (1.12 - .72 * k + R.uniform(-.09, .09)); t.leaf(.5, y, a, l * R.uniform(.88, 1.04), .026, .48 + .36 * R.random(), 'lance', e * -.22, R.uniform(.3, .9) if R.random() < .06 else 0)
+    t.twig((.5, .02), (.5, .92), .014, 0, .62); return t.done()
+def fan(seed):
+    """one leaf of a fan palm: a stalk and a half round of pointed blades"""
+    t = Tile(seed); R = t.R; t.twig((.5, .02), (.5, .36), .018, 0, .55)
+    for i in range(31): a = math.pi / 2 + (i / 30 - .5) * 3.7; t.leaf(.5, .40, a, (.52 - .10 * abs(i / 15 - 1)) * R.uniform(.92, 1), .040, .50 + .34 * R.random(), 'lance', R.uniform(-.1, .1), R.uniform(.3, .9) if R.random() < .08 else 0)
+    return t.done()
+
 TILES = [lambda: eucalyptus(3), lambda: eucalyptus(11), lambda: bough(5, 430, .066, .66, 'oval'),
-         lambda: bough(8, 360, .080, .74, 'heart', size=.25), lambda: pine(4), lambda: grass(6), lambda: blossom(9), lambda: feathers(12), lambda: bough(14, 210, .105, .60, 'heart', warm=.05, back=.34, size=.26), lambda: ribbons(16), None, None]
+         lambda: bough(8, 360, .080, .74, 'heart', size=.25), lambda: pine(4), lambda: grass(6), lambda: blossom(9), lambda: feathers(12), lambda: bough(14, 210, .105, .60, 'heart', warm=.05, back=.34, size=.26), lambda: ribbons(16), lambda: frond(21), lambda: fan(22)]
 def pack(im, folder, quality): # AVIF beside the WebP, and its number in the list that vite.config.js reads
     at = ROOT.replace('/tex/city/', f'/tex/{folder}/'); im.save(at[:-5] + '.avif', quality=quality, subsampling='4:2:0', speed=2); LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../core/avif.json')
     known = json.load(open(LIST)); known[folder + '/leaves'] = hashlib.sha256(open(at, 'rb').read()).hexdigest()[:12]; json.dump(dict(sorted(known.items())), open(LIST, 'w'), indent=1); open(LIST, 'a').write('\n'); print(at[:-5], os.path.getsize(at[:-5] + '.avif'))

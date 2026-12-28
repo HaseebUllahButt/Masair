@@ -1,5 +1,6 @@
 // The front of Liaquat Bagh, north 2043 to 2085, left: the water office gate, the kiosks under the green and red roof, the two swan pots, the brick lattice and the park gate.
 // Shape and order from street pictures of July and September 2026 and a park picture of March 2023. The park gate stands here by a guess: its picture has no exact place.
+import { fronds } from '../../city/isb.js';
 import { L, mat, fence, disc, windows, round } from './parts.js';
 const BRICK = mat(L.BRICK, 0xa85c48), OLD = mat(L.STONE, 0xa39886), GREEN = mat(L.SHEET, 0x4a9a45), REDR = mat(L.SHEET, 0xc0564a), GREY = mat(L.STAIN, 0x9aa09c), IRON = mat(L.METAL, 0x25302c), CREAM = mat(L.PLASTER, 0xe4dcc8), LAWN = mat(L.LEAF, 0x6d9446), LEAF = mat(L.LEAF, 0x5e8040);
 /** stone pot in the form of a swan, with grass on its back */
@@ -9,7 +10,7 @@ function swan(F, u, d, lod) {
   for (const s of [-1, 1]) F.face([[u + s * .62, .95, d + .3], [u + s * .7, 1.1, d - .5], [u + s * .66, 1.62, d - .82], [u + s * .6, 1.5, d + .2]].sort(() => 0), OLD); F.fine(() => { for (let i = 0; i < 18; i++) { const a = i * 2.4, r = .2 + i % 3 * .16, x = Math.cos(a), y = Math.sin(a); F.face([[u + x * r - y * .05, 1.45, d + y * r + x * .05], [u + x * r + y * .05, 1.45, d + y * r - x * .05], [u + x * (r + .42), 1.95 - i % 4 * .12, d + y * (r + .42)]], LEAF); } });
 }
 /** white fluted pot with a small palm */
-function palmPot(F, u, d, lod) { F.tube(u, d, 0, .85, .38, .5, lod ? 6 : 10, CREAM); for (let i = 0; i < (lod ? 5 : 10); i++) { const a = i * (lod ? 1.256 : .628), x = Math.cos(a), y = Math.sin(a), k = 1 + i % 3 * .14; F.face([[u + y * .07, .85, d - x * .07], [u - y * .07, .85, d + x * .07], [u - y * .12 + x * .55 * k, 1.75 * k, d + x * .12 + y * .55 * k], [u + y * .12 + x * .55 * k, 1.75 * k, d - x * .12 + y * .55 * k]], LEAF); F.face([[u + y * .12 + x * .55 * k, 1.75 * k, d - x * .12 + y * .55 * k], [u - y * .12 + x * .55 * k, 1.75 * k, d + x * .12 + y * .55 * k], [u + x * 1.05 * k, 1.7 * k, d + y * 1.05 * k]], LEAF); } }
+function palmPot(F, u, d, lod) { F.tube(u, d, 0, .85, .38, .5, lod ? 6 : 10, CREAM); fronds(F, u, .85, d, 1.0, 1.2); }
 function office(F, lod) { // the gate of the water office
   for (const u of [-20.6, -14.4]) { F.box(u - .55, u + .55, 0, 3, -5.6, -4.5, BRICK, 'u', 1, .75); F.box(u - .65, u + .65, 3, 3.2, -5.7, -4.4, CREAM, 'u'); } F.box(-21, -14, 3.6, 5.0, -5.2, -4.95, mat(L.METAL, 0xeeeeea, 25), ''); for (const u of [-20.6, -14.4]) F.box(u - .08, u + .08, 3.2, 3.6, -5.15, -5, IRON, 'tu');
   F.box(-20, -15, .1, 2.6, -5.1, -5, mat(L.SHEET, 0xb9bec0), ''); F.box(-14, -13.2, 0, 2.4, -5.4, -5.1, GREY, 'u'); if (lod < 2) { F.board('wasa', -20.6, 3.68, 4.9, -4.95, 45); disc(F, -14.85, 4.3, -4.93, .56, mat(L.METAL, 0x2f7fb0, 40)); disc(F, -14.85, 4.3, -4.92, .3, mat(L.METAL, 0xeeeeea, 25)); }

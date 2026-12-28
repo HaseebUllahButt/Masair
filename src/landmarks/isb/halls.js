@@ -1,5 +1,5 @@
 // The white wedding halls before Rawal Chowk and the gate of the disaster office (NDMA). Shape and colours from street pictures of April 2026.
-import { shrub } from '../../city/isb.js';
+import { shrub, fronds } from '../../city/isb.js';
 import { L, mat, night } from '../../city/placekit.js';
 const WHITE = mat(L.PLASTER, 0xf1eee8), SOFT = mat(L.PLASTER, 0xe2ddd3), GREY = mat(L.PLASTER, 0xa9a59d), GLASS = mat(L.OFFICE, 0x6b7a80), RED = mat(L.METAL, 0xc21f3a, night(1, 2)), LEAF = mat(L.LEAF, 0x3f6a30), KERB = [mat(L.CONCRETE, 0xb8443c), mat(L.CONCRETE, 0xe6e2da)], ROOF = mat(L.SHEET, 0xb7bcbe);
 // letters of the red name, as strokes in a box of 1 x 1
@@ -13,7 +13,7 @@ function tulip(F, lod) {
   if (lod > 1) return; for (const u of [-21, -17.4, -13.8, -10.2, 9.6, 18.6]) for (const v of [1, 3.9]) { F.wall(u - .7, u + .7, v, v + 1.5, .03, GLASS); if (!lod) F.box(u - .9, u + .9, v + 1.5, v + 1.72, 0, .22, SOFT, 'b'); }
   // the yard between the two drives: red and white kerb, clipped shrubs, palms with short trunks
   F.plain(() => { const n = lod ? 12 : 36; for (let i = 0; i < n; i++) F.box(-25 + i * 50 / n, -25 + (i + 1) * 50 / n, 0, .22, 30.4, 30.7, KERB[i % 2], 'lr'); }); shrubs(F, Array.from({ length: lod ? 7 : 12 }, (_, i) => [-23 + i * (lod ? 7.6 : 4.1), 28.6 - (i % 3) * .8, .8 + (i * 7 % 4) * .12, 1.5 + (i * 5 % 4) * .22]));
-  for (const u of PALMS) { F.tube(u, 23, 0, 2.6, .24, .17, 6, mat(L.BARK, 0x7c6248)); const n = lod ? 7 : 13; for (let i = 0; i < n; i++) { const a = i / n * 6.283, c = Math.cos(a), s = Math.sin(a), P = [[u, 2.6, 23], [u + c * 1.1 - s * .22, 3.5, 23 + s * 1.1 + c * .22], [u + c * 2.2, 2.7 + (i % 3) * .3, 23 + s * 2.2], [u + c * 1.1 + s * .22, 3.5, 23 + s * 1.1 - c * .22]]; F.face(P, LEAF); F.face(P.slice().reverse(), LEAF); } }
+  for (const u of PALMS) { F.tube(u, 23, 0, 2.6, .24, .17, 6, mat(L.BARK, 0x7c6248)); fronds(F, u, 2.6, 23, 2.0, 1.7); }
 }
 const PALMS = [-21, -11, 11, 20];
 /** the long pale halls next to it, low, with grey sheet roofs */

@@ -200,6 +200,8 @@ export function shrub(mesh, b, lod) {
   if (b.tiers) return tiers(mesh, b, lod);
   const R = dice('shrub' + b.x.toFixed(1) + b.z.toFixed(1)), r = b.r * 1.02; mesh.plant(b.bloom === 1 ? 5 : b.bloom ? 1 : 0, b.x, b.y, b.z, r, b.h * .94, r, R() * 6.28, b.bloom === 1 ? 500.5 / 997 : R()); /* 1: a bed of marigolds */ rim(mesh, b.x, b.y, b.z, r * 1.12, b.h);
 }
+/** the head of a palm on top of its trunk, r wide each way. fan: round leaves on stalks */
+export function fronds(F, u, v, d, r, h = r, fan = 0) { const [x, y, z] = F.at(u, v, d); F.m.plant(6, x, y, z, r, h, r, Math.abs(x * 3.7 + z) % 6.28, (498.5 + fan) / 997); if (!F.w) rim(F.m, x, y - h * .5, z, r, h * 1.5); }
 /** a tuft of long grass, partly dry */
 export function tuft(mesh, x, y, z, h, seed) { const R = dice('tuft' + seed); mesh.plant(2, x, y - .03, z, h * R.in(.75, 1), h, h * R.in(.75, 1), R() * 6.28, R()); rim(mesh, x, y, z, h * .5, h); }
 
