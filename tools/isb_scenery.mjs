@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import centaurus from '../src/landmarks/isb/centaurus.js';
+import mosque from '../src/landmarks/isb/faisal.js';
 import blueArea from '../src/landmarks/isb/blueArea.js';
 import { blocks, buildBlock } from '../src/town/isb-plots.js';
 import { handheld, openSheet } from '../src/city/mesh.js';
@@ -23,16 +24,17 @@ if (Town.prototype.add) {
   const { openPack } = await import('../src/town/packs.js');
   const town = new Town(json('town/index'), buildRoute(json('route')), n => load('town/' + n));
   const land = readTerrain(root);
-  await openPack('isb', { town, land, load, bytes });
+  await openPack('isb!', { town, land, load, bytes });
   await town.need(town.within(-2700, -14900, 2900, -6600));
   pavement = (x, z) => town.height(x, z, 0);
   height = (x, z) => town.land(x, z, land.height(x, z));
 } else console.log('Map alone. Checking model geometry on flat ground.');
-const first = json('isb/scenery'), north = json('isb/blue');
-const list = blocks(first.concat(north), json('isb/ramp'), [centaurus, ...blueArea]);
-assert.equal(list.filter(b => b.place).length, 6);
+const first = json('isb/scenery'), north = json('isb/blue'), approach = json('isb/mosque');
+const list = blocks(first.concat(north, approach), json('isb/ramp'), [centaurus, ...blueArea, mosque]);
+assert.equal(list.filter(b => b.place).length, 7);
 for (const kind of ['office', 'glass', 'government']) assert(north.some(b => b[2].some(p => p[5] === kind)));
-for (const kind of ['person', 'car', 'bike']) assert(north.some(b => b[7].some(p => p[0] === kind)));
+for (const kind of ['screen','visitor','guard','kiosk','queue','bin','hedge','car','bike']) assert(north.some(b => b[7].some(p => p[0] === kind)));
+assert.equal(approach.flatMap(b=>b[7]).filter(p=>p[0]==='shade').length,1);
 let houses = 0, trees = 0, broad = 0, paths = 0, lamps = 0, signs = 0;
 for (const b of list) {
   for (const [, , , , label] of b.posts ?? []) label ? signs++ : lamps++;
@@ -47,7 +49,7 @@ for (const b of list) {
 }
 console.log(paths, 'path sections,',lamps,'lamps,', signs,'road signs');
 assert(paths && lamps && signs);
-console.log(list.length, 'blocks including six landmarks,', houses, 'houses,', trees, 'trees,', broad, 'broad');
+console.log(list.length, 'blocks including seven landmarks,', houses, 'houses,', trees, 'trees,', broad, 'broad');
 assert(houses && broad / trees > .62 && broad / trees < .71);
 for (const phone of [false, true]) {
   handheld.on = phone;
@@ -56,7 +58,7 @@ for (const phone of [false, true]) {
     for (const lod of [0, 1, 2]) {
       const { g, parked, trees, lights, garden, boards, people } = buildBlock(b, lod, sheet, height, true, pavement);
       const count = (...kinds) => b.life?.filter(p => kinds.includes(p[0])).length ?? 0;
-      assert.equal(people.length, 9*count('person','path','fruit'));
+      assert.equal(people.length, 9*(count('person','path','fruit','visitor','guard','kiosk') + 3*count('queue') + (b.place === mosque ? 15 : 0)));
       assert(people.every(Number.isFinite));
       assert.equal(boards.length, count('markaz') + (b.posts?.filter(p => p[4]).length ?? 0) +
         (b.ramp?.filter(p => p[3] === 3).length ?? 0));
@@ -150,3 +152,20 @@ for (const phone of [false,true]) {
   }
 }
 console.log('Checked',bank.length,'ramp objects and both pack orders');
+
+// The planner uses half sizes in centimetres. Check the meshes, with signs
+// and leaves, and leave room for the shoulders of each waiting passenger.
+const { streetLife } = await import('../src/town/isb-life.js');
+handheld.on = false;
+const space = { car:[262,114], bike:[117,57], kiosk:[216,162], guard:[164,108],
+  bin:[42,42], visitor:[47,47], queue:[247,106], hedge:[226,64], flowers:[151,76], screen:[433,172], shade:[940,455] };
+for (const [kind,[w,d]] of Object.entries(space)) {
+  for (const lod of [0,1,2]) for (const seed of [0,1,2,3]) {
+    const m = new Mesh(), people = [];
+    streetLife(m, [[kind,seed*100,0,0]], lod, () => 0, () => 0, [], people, [], sheet);
+    const inside = (x,z,r) => Math.abs(x-seed)*100+r <= w && Math.abs(z)*100+r <= d;
+    for (let i=0; i<m.n; i++) assert(inside(m.pos[3*i],m.pos[3*i+2],0),kind);
+    for (let i=0; i<people.length; i+=9) assert(inside(people[i+1],people[i+3],39),kind);
+  }
+}
+console.log('Checked the avenue models against their spaces');

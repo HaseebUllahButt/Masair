@@ -146,13 +146,14 @@ The builder keeps new houses out of both. It allows an existing street to cross 
   Its kept blocks have the prefix `isb `, so houses with and without the map do not mix.
 * Leaves do not stop a bike in Islamabad: `firm()` in `isb-worker.js` puts them last, and `solids.js` uses only the first part (`userData.firm`).
 
-The open part (`src/town/isb-part.js`): Faizabad to Zero Point with I-8 and Garden Avenue, and Blue Area behind it.
-Blue Area is Faisal Avenue to Jinnah Avenue, then Jinnah Avenue to D-Chowk, both ways. `BLUE = false` closes it again. The other roads are drawn, but closed.
+The open part (`src/town/isb-part.js`): Faizabad to Zero Point with I-8 and Garden Avenue, Blue Area behind it, and Faisal Avenue to Faisal Mosque.
+Blue Area is Faisal Avenue to Jinnah Avenue, then Jinnah Avenue to D-Chowk, both ways. `BLUE = false` closes it again.
+The mosque road is Faisal Avenue from the Jinnah ring to its end, a part of Faisal Mosque Road, and the link to the small ring before the mosque. `MOSQUE = false` closes it again. The other roads are drawn, but closed.
 * A closed street has `S.shut = true`. It belongs to no crossing, so no rider, vehicle or walker finds the way into it.
 * Red and white barriers stand across its open end. They are part of the ground, so wheels and falls meet them in the game and in the tests.
   A row follows the edge of the slip road beside it and keeps 1 m from open asphalt.
 * A red board, "Road Closed" in English and Urdu, stands behind each row (`signAt`, drawn by `closed()` in `isb-faizabad.js`).
-* The rider turns back on the ring under the Jinnah bridge and on the ring at D-Chowk. A ring street goes on at its seam (`goesOn` in `streets.js`).
+* The rider turns back on the ring under the Jinnah bridge, on the ring at D-Chowk and on the small ring before the mosque. A ring street goes on at its seam (`goesOn` in `streets.js`).
 * The slip roads of Zero Point lead back to Faizabad. Before the barriers the bike slows down, and with still hands it moves over to the open side (`barred`, `over`).
 * Who gets behind a row over the grass can only go at walking speed, and no further than 12 m from an open road.
 * `?isb=all` in the page and `--isb=all` in the tools open everything. The workers get the name `isb!` for that.
