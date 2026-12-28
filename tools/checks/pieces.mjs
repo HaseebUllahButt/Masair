@@ -37,13 +37,17 @@ export function piece(args) {
       }
     } catch { /* missing, changed or incomplete */ }
   }
-  return { store(report, files) {
-    if (!files) return;
-    try {
-      if (!files.every(current)) return;
-      const data = serialize({ key, files, report });
-      mkdirSync(dir, { recursive: true });
-      save(file, Buffer.concat([Buffer.from(hash(data)), data]));
-    } catch (err) { console.error('Cannot save ride:', err.message); }
-  } };
+  return { key };
+}
+
+// Commit in the worker before it announces completion. Another process
+// can recover the piece even if the parent dies before writing its log.
+export function checkpoint(key, report, files) {
+  if (!key || !files) return;
+  try {
+    if (!files.every(current)) return;
+    const data = serialize({ key, files, report });
+    mkdirSync(dir, { recursive: true });
+    save(join(dir, key), Buffer.concat([Buffer.from(hash(data)), data]));
+  } catch (err) { console.error('Cannot save ride:', err.message); }
 }

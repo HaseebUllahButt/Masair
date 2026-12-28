@@ -17,8 +17,7 @@ export function rideSlot(options) {
       const start = performance.now();
       const saved = remember ? piece(args) : {};
       if (saved.report) return { ...saved.report, real: (performance.now() - start) / 1000, reused: true };
-      const { report, files } = await worker.run(args);
-      saved.store?.(report, files);
+      const report = await worker.run({ args, key: saved.key });
       return { ...report, real: (performance.now() - start) / 1000 };
     },
     close: worker.close,

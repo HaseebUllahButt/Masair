@@ -1,8 +1,9 @@
 // pq cpu node tools/rides.mjs market,saidpur --seeds=3 [--jobs=4] [--first=1] [--out=folder] [--q=medium] [--night]
-// --full repeats saved rides. --stand=8 reports waits over eight seconds.
+// Restart the same command to resume. --full repeats saved rides. --stand=8 reports waits over eight seconds.
 // --see=begin,end,interval,radius prints nearby traffic. Bare --see reads SEE.
 // --whole keeps long queues. Otherwise --piece=500 splits with 80 m overlap. --list shows the legs, --part=2 selects one.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { save } from './checks/blocks.mjs';
+import { mkdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { rideSlot } from './ride_sim.mjs';
@@ -77,7 +78,7 @@ async function batch() {
         if (r.reused) console.error('Reused', label(job));
         for (const line of r.nearby ?? []) console.log(line);
         const slug = job.name.replace(/[^a-z0-9_-]+/gi,'_');
-        writeFileSync(join(out, `${slug}-${job.seed}-${job.part}.txt`), [job.legs, ...r.log, ''].join('\n'));
+        save(join(out, `${slug}-${job.seed}-${job.part}.txt`), [job.legs, ...r.log, ''].join('\n'));
         total += r.seconds;
         if (!r.ok) faults++;
         console.log(`${r.ok?'ok   ':'FAULT'} ${label(job)}: ${r.seconds.toFixed(1)} s in ${r.real.toFixed(2)} s${!r.done && !r.fell.length ? r.lost ? ', LOST' : ', TIME LIMIT' : ''}, behind vehicles ${r.held} s, touches ${r.touches}, falls ${r.fell.join('; ')||0}, long stops ${r.stops.join('; ')||0}, crawls ${r.crawls.join('; ')||0}`);
