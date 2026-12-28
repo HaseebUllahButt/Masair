@@ -19,14 +19,14 @@ import { Roads, ROUTE } from './roads.js';
 import { Town } from '../town/net.js';
 import { addHouses, dropToo } from '../town/houses.js';
 
-let town, stops, shops, land, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
+let town, land, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
 // Files are named from the page, but in a built game this worker lives in assets/: the page says where it stands.
 let low = false; // low = a phone: the far houses have no backs
 let here; const placed = new Promise(r => { here = r; }), raw = globalThis.fetch; let base = null; if (globalThis.location) globalThis.fetch = (u, o) => raw(new URL(u, base ?? undefined), o);
 const ready = (async () => {
   await placed;
-  const [r, t, k, ix] = await Promise.all([...['route', 'terrain', 'metro', 'index'].map(loadMap), loadBacks(loadMap).catch(e => console.warn('no far roofs', e.message))]);
-  stops = await loadMap('stops').catch(() => []); shops = (await loadMap('shops')).shops; const t0 = performance.now(); land = t; route = buildRoute(r); net = new Roads(route, t, k); netTime = performance.now() - t0; ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k; town = await loadMap('town/index').then(i => new Town(i, route, n => loadMap('town/' + n))).catch(e => { console.warn('no town streets', e.message); return null; });
+  const [r, t, k, ix] = await Promise.all(['route', 'terrain', 'metro', 'index'].map(loadMap));
+  const t0 = performance.now(); land = t; route = buildRoute(r); net = new Roads(route, t, k); netTime = performance.now() - t0; ids = new Set(ix.chunks); chunkSize = ix.chunkSize; metro = k; town = await loadMap('town/index').then(i => new Town(i, route, n => loadMap('town/' + n))).catch(e => { console.warn('no town streets', e.message); return null; });
   signs = openSheet(await (await fetch((import.meta.env?.BASE_URL ?? '/') + 'tex/city/sheet.json')).json());
 })();
 /** all that only a new plan needs. The first start has its plan ready (first-plan.js), so this loads after Ride */
@@ -53,9 +53,15 @@ async function layout(known = true) { if (world) return world; await ready; cons
 async function pieces(win) {
   const list = [...ids].filter(id => !win || dist(id, win) < win.r), data = (await Promise.all(list.map(id => loadMap('chunks/' + id)))).map((d, i) => ({ id: list[i], d })); for (const { id, d } of data) await chunk(id, d); net.seal(); return data;
 }
+// A saved window already contains the roof and shop choices. Only the
+// first window planned on this device needs their source lists.
+let roofs;
 async function planned(win, known) {
   await land.whole();
-  const [{ makeLayout, PLACED, SPOTS }, data] = await Promise.all([planner(), pieces(win)]);
+  const [{ makeLayout, PLACED, SPOTS }, data, stops, { shops }] = await Promise.all([
+    planner(), pieces(win), loadMap('stops').catch(() => []), loadMap('shops'),
+    roofs ??= loadBacks(loadMap).catch(e => console.warn('no far roofs', e.message)),
+  ]);
   // planning writes into the buildings, and the next window needs them untouched
   if (win) for (const q of data) q.d = { ...q.d, buildings: q.d.buildings.map(b => ({ ...b, shops: b.shops.map(s => ({ ...s })) })) };
   return { ...makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops, win, known: known ? PLACED : null, spots: SPOTS, shops }), data };
@@ -80,7 +86,7 @@ async function window_({ x, z, r, first }) {
   await ready; const t = performance.now(); parts ??= { cells: new Map() }; world = parts; const w = lastPlan = await given({ x, z, r, first }) ?? await planned({ x, z, r: r + MARGIN }, true); parts.spots ??= w.spots; origin ??= { x, z }; if (town && !w.given /* the ready plan holds the houses of the town streets too */) await addHouses(w, { x, z, r: r + CELL }, loadMap, zoneOf).catch(e => console.error('town houses', e)); if (!w.strips) w.strips = (await planner()).STRIPS; const cells = [], chunks_ = [], fresh = new Map();
   for (const [id, c] of w.cells) { const [a, b] = middle(id, CELL); if (Math.hypot(a - x, b - z) > r || parts.cells.has(id)) continue; parts.cells.set(id, c); fresh.set(id, c); cells.push(id); }
   for (const { id, d } of w.data) { const [a, b] = middle(id, chunkSize); if (blocks.has(id) || Math.hypot(Math.abs(a - x) + chunkSize / 2, Math.abs(b - z) + chunkSize / 2) > r + MARGIN - 40) continue; blocks.set(id, d.buildings); if (w.behind[id]) (parts.behind ??= {})[id] = w.behind[id]; chunks_.push(id); }
-  return { cells, chunks: chunks_, strips: w.strips, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh), given: w.given, ...(w.split ? { split:true } : {}), cost: Math.max(performance.now() - t, w.given ? PLAN * netTime : 0) }; 
+  return { cells, chunks: chunks_, strips: w.strips, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh), given: w.given, ...(w.split ? { split:true } : {}), cost: Math.max(performance.now() - t, w.given ? PLAN * netTime : 0) };
 }
 
 /** the crowd of Saddar on a phone: about half of the loose goods at the walls and of the people who only stand there. Bikes, stalls, sellers and sitters stay */
