@@ -1,9 +1,11 @@
-// The part of Islamabad that is open: Faizabad to Zero Point with I-8, and from there Faisal Avenue and Jinnah Avenue through Blue Area to D-Chowk.
-// One turns back at the ring of D-Chowk, at the ring under the Jinnah bridge, and by the slip roads of Zero Point. The other roads are drawn, but
+// The part of Islamabad that is open: Faizabad to Zero Point with I-8, and from there Faisal Avenue and Jinnah Avenue through Blue Area to D-Chowk,
+// and Faisal Avenue to Faisal Mosque. One turns back at the ring of D-Chowk, at the ring before the mosque, at the ring under the Jinnah bridge, and by the slip roads of Zero Point. The other roads are drawn, but
 // nobody rides there: rows of concrete barriers stand across them. ?isb=all (tools: --isb=all) opens everything.
 import { cellOf } from './net.js';
 /** Blue Area is open: its houses and the Red Line load too */
 export const BLUE = true;
+/** the way on from the Jinnah ring to Faisal Mosque is open */
+export const MOSQUE = true;
 const LINE = -10440; // north of this line (z) all is shut, except these ways of the interchange
 const OPEN = new Set([574613226, 386637925, 129195492, 723381366, 23523322, 203474499,
   709496387, 709496386, 809715981, 1164110044, 809715979, 279034762, // Faisal Avenue from Zero Point to Jinnah Avenue
@@ -12,6 +14,9 @@ const OPEN = new Set([574613226, 386637925, 129195492, 723381366, 23523322, 2034
   158494909, 158493317, 477974096, 477974095, 12528359, 406821099, 406821097, 442021458, 326060895, // Jinnah Avenue to D-Chowk, on the level of the shops
   1393065321, 1393065322, 93774524, 450280041, // the ring at D-Chowk
   993254952, 442021538, 406821098, 477974098, 477974097, 13787347, 158494589]); // and back
+if (MOSQUE) for (const way of [158494590, 279034763, 158494586, 279034764, // Faisal Avenue from the Jinnah ring to the mosque, and back
+  22811965, 288860216, 23657578, 23657583, // Faisal Mosque Road across its end, and the two links to it
+  270122789, 288860217, 859086411, 270122790]) OPEN.add(way); // up to the small ring before the mosque, where one turns back
 // Srinagar Highway behind the last slip road back, the slip roads that lead only there, and Link Road
 const SHUT = new Set([1164110035, 386637893, 23046822, 7973914, 386637908, 709496384, 709496385, 878726642, 878726643, 129195834]);
 export const shut = S => { const way = Math.abs(S.edges[0][15]); return SHUT.has(way) || (S.a.z + S.b.z) / 2 < LINE && !OPEN.has(way); };
