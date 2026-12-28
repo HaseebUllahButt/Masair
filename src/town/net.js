@@ -41,7 +41,12 @@ export class Town {
       const S = { id: this.streets.length, edges: list, name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) }; if (pack) S.pack = pack; if (shut?.(S, list[0][0] - e0)) S.shut = this.part = true; /* drawn, but closed (isb-part.js): it is at no crossing, so nobody finds the way into it */
       this.streets.push(S); for (const o of list) this.by[o[0]] = S; for (const c of S.cells) this.of.set(c, [...(this.of.get(c) ?? []), S]);
     };
-    for (const e of E) if (!used.has(e[0]) && start(e)) run(e); for (const e of E) if (!used.has(e[0])) run(e); // a ring has no start
+    // Number existing streets and their rings first. A ring has no start.
+    // Opening a cut also creates a new street, even on an old way.
+    const extra = e => index.loopWays?.includes(e[15]) || index.cuts?.includes(e[0] - e0);
+    for (const e of E) if (!used.has(e[0]) && !extra(e) && start(e)) run(e);
+    for (const e of E) if (!used.has(e[0]) && !extra(e)) run(e);
+    for (const e of E) if (!used.has(e[0])) run(e);
     if (index.structures) this.levels(index.structures, e0); this.version++;
   }
   /** the street of an edge number as a cell has it */
