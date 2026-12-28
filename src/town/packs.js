@@ -3,7 +3,7 @@
 // The switch: ON = true since 27 December 2026, for the part from Faizabad to Zero Point and I-8 (isb-part.js). ?isb=0 keeps the map shut, ?isb=all opens every road for a test.
 import { unpack } from '../core/maps.js';
 import { redBed } from './red.js';
-import { BLUE, shut } from './isb-part.js';
+import { BLUE, CUTS, LOOP, shut } from './isb-part.js';
 const ON = true;
 /** box: the streets of the map [x0, z0, x1, z1]. near: metres to it where the files load: before the city plans its houses there. The entry at Faizabad is on its edge */
 export const PACKS = { isb: { box: [-2700, -14450, 2650, -6950], near: 2600 } };
@@ -23,7 +23,8 @@ export async function openPack(name, { town, land, load, bytes }) {
   const [index, red] = await Promise.all([load(name + '/index'), (all || BLUE) && name === 'isb' && load('isb/red'),
     land && addLand(land, name, load, bytes)]);
   if (red) town.red = redBed(red);
-  town.add(index, name, n => load(name + '/' + n), all ? null : S => shut(S, index)); return index;
+  if (LOOP) index.cuts = CUTS;
+  town.add(index, name, n => load(name + '/' + n), all ? null : (S, e) => shut(S, index, e)); return index;
 }
 
 /** the page: which maps are there, and who has to know. off: `left` is empty, and every question ends at once */
