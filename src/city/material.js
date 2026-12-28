@@ -5,7 +5,7 @@ import { BEND } from './people.js';
 import { send } from '../core/sends.js';
 import { simple, pixel } from '../look/simple.js';
 import * as THREE from 'three';
-import { picture, firstStack, coming } from '../core/pictures.js';
+import { picture, firstStack, firstPicture } from '../core/pictures.js';
 import { signSheets } from './sheets.js';
 import { leafMaterial } from './trees.js';
 
@@ -28,7 +28,7 @@ let early = null; const folder = level => level === 0 ? 'low/' : 'city/'; // pho
 export function wallPictures(ctx, soon = false) {
   const { quality, renderer: R } = ctx;
   const level = quality?.level ?? 2, dir = folder(level), size = [256, 320, 384, 512][level]; // 384 keeps the city under 200 MB on high
-  const all = early ?? [cut(dir + 'walls_c', size, true, ctx), cut(dir + 'walls_n', 256, false, ctx), coming(flat(dir + 'boards', R))]; early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
+  const all = early ?? [cut(dir + 'walls_c', size, true, ctx), cut(dir + 'walls_n', 256, false, ctx), firstPicture(ctx, dir + 'boards', name => flat(name, R))]; early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
 }
 /** Houses, trees, birds and people share one shader (core/share.js). x: may have signs, y: smooth parts mirror the sky, z: it flaps its wings, w: its joints bend (life.js) */
 const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], bikes: [0, 1, 0, 0], birds: [0, 1, 1, 0], people: [0, 1, 0, 1] };

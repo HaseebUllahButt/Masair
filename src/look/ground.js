@@ -4,7 +4,7 @@ import { forPieces, withPieces } from '../core/pool.js';
 import { concrete, cover, market, raja } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
-import { packed, repeated, firstStack, coming } from '../core/pictures.js';
+import { packed, repeated, firstStack, firstPicture, coming } from '../core/pictures.js';
 
 const NOISE = /* glsl */`float h21( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }`;
 // sky light reaches a spot only where it can see the sky
@@ -191,7 +191,7 @@ const TILES = /* glsl */`
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
   const path = name => (ctx.quality.level ? 'core/' : 'low/') + name;
-  const one = (name, srgb) => coming(repeated(path(name), ctx.renderer, srgb, an)), four = (end, srgb, looks = an) => firstStack(ctx, sz, srgb, looks, [0, 1, 2, 3].map(i => path('lay' + i + end)));
+  const one = (name, srgb) => firstPicture(ctx, path(name), n => repeated(n, ctx.renderer, srgb, an)), four = (end, srgb, looks = an) => firstStack(ctx, sz, srgb, looks, [0, 1, 2, 3].map(i => path('lay' + i + end)));
   const tar = coming(Promise.all([['asphalt', true], ['asphalt_nr']].map(([n, srgb]) => repeated(path(n), ctx.renderer, srgb, 1))).then(l => packed(ctx.renderer, ...l, an, ctx.shaders))), maps = [tar, one('wear'), four('', true), four('_nr', false, Math.min(an, 2))], [, wear, lay, layN] = maps;
 
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';

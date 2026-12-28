@@ -93,6 +93,25 @@ export async function packed(renderer, colour, bumps, aniso, shaders) {
 // sharper layers are on the card. A lost connection leaves a complete image.
 const previews = new Set(typeof __PREVIEWS__ === 'undefined' ? [] : __PREVIEWS__);
 let detail = Promise.resolve();
+// A uniform is shared by all copies of the material. Swap only after the
+// complete texture and its smaller mip levels are on the graphics card.
+export function firstPicture(ctx, name, load) {
+  if (!ctx.started || !ctx.startScreen || !previews.has(name)) return coming(load(name));
+  let upgrade = true;
+  const u = coming(load(name.replace('low/', 'first/')).catch(() => {
+    upgrade = false;
+    return load(name);
+  }));
+  u.detail = Promise.all([ctx.started, u.ready]).then(async () => {
+    if (!upgrade) return;
+    const old = u.value;
+    u.value = await load(name);
+    old.dispose();
+  });
+  u.detail.catch(e => console.warn('Keeping preview of ' + name, e));
+  return u;
+}
+
 export function firstStack(ctx, size, srgb, aniso, names, across) {
   const full = stream => stack(size, ctx.renderer, srgb, aniso, names, across, stream);
   // Keep asphalt, paving and walls sharp. Dirt and grass are small distant
@@ -108,7 +127,7 @@ export function firstStack(ctx, size, srgb, aniso, names, across) {
   const small = names.map(first);
   if (!ctx.started || small.every((n,i) => n === names[i])) return coming(full());
   let upgrade = true;
-  const u = coming(stack(across ? 128 : size, ctx.renderer, srgb, aniso, small, across)
+  const u = coming(stack(across ? 80 : size, ctx.renderer, srgb, aniso, small, across)
     .catch(() => { upgrade = false; return full(); }));
   u.detail = Promise.all([ctx.started, u.ready]).then(() => {
     if (!upgrade) return;
