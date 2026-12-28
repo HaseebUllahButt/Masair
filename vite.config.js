@@ -50,10 +50,11 @@ function versions(dir = new URL('public/', import.meta.url).pathname, folder = '
 // The pictures that also exist as AVIF. tools/core/avif.json holds a number of the WebP file that each one was made with:
 // a picture that changed since then goes out as WebP until somebody packs it again.
 // Ignore stale phone copies if a wall sheet or ground picture changes.
+const previewSource = name => (['diff', 'nor_gl'].includes(name) ? 'models/' : 'low/') + name;
 const previews = () => Object.entries(JSON.parse(readFileSync(new URL('tools/core/phone.json', import.meta.url))))
   .filter(([name, hash]) => existsSync(new URL('public/tex/first/' + name + '.webp', import.meta.url)) &&
-    createHash('sha256').update(readFileSync(new URL('public/tex/low/' + name + '.webp', import.meta.url))).digest('hex').startsWith(hash))
-  .map(([name]) => 'low/' + name);
+    createHash('sha256').update(readFileSync(new URL('public/tex/' + previewSource(name) + '.webp', import.meta.url))).digest('hex').startsWith(hash))
+  .map(([name]) => previewSource(name));
 const packed = () => { const at = f => new URL(f, import.meta.url), was = JSON.parse(readFileSync(at('tools/core/avif.json'))); return Object.keys(was).filter(n => { const same = existsSync(at(`public/tex/${n}.avif`)) && createHash('sha256').update(readFileSync(at(`public/tex/${n}.webp`))).digest('hex').slice(0, 12) === was[n]; if (!same) console.warn(`${n}.webp changed: pack it again with tools/core/avif.py`); return same; }); };
 if (JSON.parse(readFileSync(new URL('tools/core/sky.json', import.meta.url))).sum !== ['tools/core/sky-paint.js', 'tools/core/sky.py', 'src/look/palette.js'].reduce((h, f) => h.update(readFileSync(new URL(f, import.meta.url))), createHash('sha256')).digest('hex').slice(0, 12)) console.warn('the colours of the sky changed: paint it again with tools/core/sky.mjs');
 /** the map pieces that the usual start needs, as one file: the same window as the first plan (city/desk.js) at the place where a new ride begins (main.js) */

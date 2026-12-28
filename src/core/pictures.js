@@ -92,6 +92,20 @@ export async function packed(renderer, colour, bumps, aniso, shaders) {
 // Keep the same layer numbers. Change the shared uniform only after all the
 // sharper layers are on the card. A lost connection leaves a complete image.
 const previews = new Set(typeof __PREVIEWS__ === 'undefined' ? [] : __PREVIEWS__);
+// The concrete relief belongs to a shared model texture. Keep the dimensions
+// fixed so the full image can replace the first one without a new material.
+export async function modelPicture(tex, file, started) {
+  const name = 'models/' + file, first = started && previews.has(name);
+  const put = async path => {
+    tex.image = await picture(path, { imageOrientation:'flipY', resizeWidth:512, resizeHeight:512 });
+    tex.needsUpdate = true;
+  };
+  if (first) {
+    try { await put('first/' + file); }
+    catch { return put(name); }
+    started.then(() => put(name)).catch(e => console.warn('Keeping concrete preview', e));
+  } else await put(name);
+}
 let detail = Promise.resolve();
 // A uniform is shared by all copies of the material. Swap only after the
 // complete texture and its smaller mip levels are on the graphics card.
@@ -106,7 +120,7 @@ export function firstPicture(ctx, name, load) {
     if (!upgrade) return;
     const old = u.value;
     u.value = await load(name);
-    old.dispose();
+    (old.renderTarget ?? old).dispose();
   });
   u.detail.catch(e => console.warn('Keeping preview of ' + name, e));
   return u;
