@@ -4,6 +4,7 @@
 // A street here is one mapped way with all its pieces between two crossings, as one Path like the main road has
 // (core/route.js): place s, side lat, heading, width, height. It exists as soon as all its cells are loaded, so the numbers never
 // depend on the order in which cells come in.
+import { level } from './isb-ramps.js';
 import { Path } from '../core/route.js';
 export const CELL = 200, CM = .01;
 // names as people say them, and Urdu where the map has none
@@ -66,6 +67,7 @@ export class Town {
       const row = []; for (const c of e[13]) for (const [id, from, list] of this.cells.get(c).edges) if (own + id === e[0]) list.forEach((p, i) => { row[from + i] = p; });
       row.forEach((p, i) => { if (pts.length && !i) { pts.at(-1)[3] = Math.min(pts.at(-1)[3], e[6]); return; } pts.push([p[0] * CM, p[2] * CM, p[1] * CM, e[6], e[7], 'road']); });
     }
+    if (S.pack === 'isb' && (S.a.join || S.b.join)) level(this, S, pts);
     const P = S.path = new Path(pts); P.flat = true; P.tag = 'town ' + S.id; S.box = [Math.min(...P.x), Math.max(...P.x), Math.min(...P.z), Math.max(...P.z)];
     for (const e of S.edges) { const n = this.nodes[e[1]], q = P.nearest(n.x, n.z); S.at.push(q.s); if (!S.shut) n.ends.push({ S, s: q.s }); } S.at.push(P.length); if (!S.shut) S.b.ends.push({ S, s: P.length });
     for (let i = 0; i < P.n - 1; i += RUN) this.file(S, P, i);
