@@ -11,3 +11,13 @@ export function level(town, S, pts) {
     for (let i = 1; i < row.length && far[i] < far[n] + LONG; i++) row[i][1] = i < n ? at[i].y - .05 * far[i] / far[n] : row[i][1] + up * (1 - smooth((far[i] - far[n]) / LONG));
   }
 }
+
+/** Jinnah Avenue beside its bridge: the asphalt is 2.3 m narrower on the right there (docs/ISB.md), and the wall stands on its edge. [way]: from, to, metres */
+const NARROW = { 158494909: [177, 314, 2.3] };
+export function narrow(S, pts) {
+  const n = NARROW[Math.abs(S.edges[0][15])]; if (!n) return; let s = 0; const from = pts.map(p => p.slice());
+  for (let i = 0; i < pts.length; i++) {
+    const a = from[Math.max(0, i - 1)], b = from[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; if (i) s += Math.hypot(from[i][0] - a[0], from[i][2] - a[2]);
+    const k = n[2] * smooth((s - n[0]) / 10 + 1) * (1 - smooth((s - n[1]) / 10)); pts[i][0] += (b[2] - a[2]) / l * k / 2; pts[i][2] -= (b[0] - a[0]) / l * k / 2; pts[i][3] -= k;
+  }
+}

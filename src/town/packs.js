@@ -3,7 +3,7 @@
 // The switch: ON = true since 27 December 2026, for the part from Faizabad to Zero Point and I-8 (isb-part.js). ?isb=0 keeps the map shut, ?isb=all opens every road for a test.
 import { unpack } from '../core/maps.js';
 import { redBed } from './red.js';
-import { shut } from './isb-part.js';
+import { BLUE, shut } from './isb-part.js';
 const ON = true;
 /** box: the streets of the map [x0, z0, x1, z1]. near: metres to it where the files load: before the city plans its houses there. The entry at Faizabad is on its edge */
 export const PACKS = { isb: { box: [-2700, -14450, 2650, -6950], near: 2600 } };
@@ -20,7 +20,7 @@ export async function addLand(land, name, load, bytes) {
 /** puts a pack into the network. The page and each worker with a Town do this once. land: the heights, for whoever builds ground */
 export async function openPack(name, { town, land, load, bytes }) {
   const all = name.endsWith('!'); if (all) name = name.slice(0, -1); // 'isb!': also the roads that are still closed (isb-part.js)
-  const [index, red] = await Promise.all([load(name + '/index'), all && name === 'isb' && load('isb/red'),
+  const [index, red] = await Promise.all([load(name + '/index'), (all || BLUE) && name === 'isb' && load('isb/red'),
     land && addLand(land, name, load, bytes)]);
   if (red) town.red = redBed(red);
   town.add(index, name, n => load(name + '/' + n), all ? null : shut); return index;
