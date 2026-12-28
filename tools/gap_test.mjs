@@ -1,6 +1,7 @@
 // A row is ready to join Murree Road. A stream of passing cars leaves
 // almost enough space, but no gap in the kerb lane lasts three seconds.
 import assert from 'node:assert/strict';
+import { Path } from '../src/core/route.js';
 import { Locals } from '../src/town/traffic.js';
 
 const car = s => ({s, road:0, v:8, acc:0, hw:.8, hl:2, lat:-3, letT:0, noLet:0});
@@ -50,3 +51,14 @@ next.s = 58;
 next.v = 3;
 assert.equal(town.gap(c,o), true, 'only enter after the gap opens');
 console.log('ok: kerb lane yields with room to brake, rider keeps priority');
+
+// Use the same smoothed widths as a street in the game.
+const bike = {bike:true, hw:.4, kind:{id:'cd70'}};
+function offset(name, width) {
+  const path = new Path([[0,0,0,width,1,'road'], [50,0,0,width,1,'road']]);
+  return town.lane(bike, {name, oneway:false}, path.at(25, {}).w);
+}
+const left = offset('Bohar Bazaar', 3.5);
+assert.ok(left - bike.hw > -1.75, 'keep both wheels inside the kerb');
+assert.ok(-2 * (left + bike.hw) > 1, 'leave a metre between oncoming bikes');
+assert.ok(offset('Kartarpura Road', 3.6) > -.9, 'leave the usual kerb space at 3.6 m');
