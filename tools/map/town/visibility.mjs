@@ -2,6 +2,7 @@
 import { Worker, workerData, parentPort } from 'node:worker_threads';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { trace } from '../../../src/town/sees.js';
 import { blocks, hash } from '../../checks/blocks.mjs';
 
@@ -56,7 +57,7 @@ export async function visibility(map, stands, high) {
   }
   const data = { sight: true, map, key, high, force: process.argv.includes('--all') || process.argv.includes('--full') };
   let extra = [];
-  if (process.env.PQ_WORKERS === '2') {
+  if (jobs.length > 1 && (process.env.PQ_WORKERS ?? String(Math.min(2, availableParallelism()))) === '2') {
     const other = jobs.splice(Math.floor(jobs.length / 2));
     const worker = new Worker(new URL(import.meta.url), { workerData: { ...data, jobs: other } });
     extra = new Promise((resolve, reject) => {

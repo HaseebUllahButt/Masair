@@ -34,12 +34,31 @@ export function lookRound({ claims, town, land, homes, roads = [], decks = () =>
   return collect(stands, stands.map(p => trace(map, p, decks)));
 }
 
+// The highest point of `wide` in squares of 64 m, for ends() below.
+const CELLS = 4, RING = 16, peaks = new WeakMap();
+function peaksOf({ wide, GW, GH }) {
+  let p = peaks.get(wide); if (p) return p;
+  const w = Math.ceil(GW / CELLS), h = Math.ceil(GH / CELLS), max = new Float64Array(w * h).fill(-Infinity);
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const k = (j >> 2) * w + (i >> 2); if (wide[j * GW + i] > max[k]) max[k] = wide[j * GW + i]; }
+  peaks.set(wide, p = { w, h, max }); return p;
+}
+/** for each 16 m of distance: how steep a look must already be so that nothing farther away can rise above it. There the look ends */
+function ends(map, x, y, z, out) {
+  const { R, x0, z0 } = map, { w, h, max } = peaksOf(map), S = CELLS * 16, n = Math.ceil(R / RING) + 1, X = x - x0, Z = z - z0; out.fill(-Infinity, 0, n);
+  for (let j = Math.max(0, Math.floor((Z - R) / S)); j <= Math.min(h - 1, Math.floor((Z + R) / S)); j++) for (let i = Math.max(0, Math.floor((X - R) / S)); i <= Math.min(w - 1, Math.floor((X + R) / S)); i++) {
+    const a = Math.max(X - i * S, (i + 1) * S - X), b = Math.max(Z - j * S, (j + 1) * S - Z), k = Math.min(n - 1, Math.floor((Math.sqrt(a * a + b * b) + 1) / RING)), v = max[j * w + i]; if (v > out[k]) out[k] = v; }
+  for (let k = n - 2; k >= 0; k--) if (out[k + 1] > out[k]) out[k] = out[k + 1]; // the highest point from here on
+  for (let k = 0; k < n; k++) { const rise = out[k] - y; out[k] = rise > 0 ? rise / (k * RING) : rise / (R + 15); } return out;
+}
+const dirs = new Map(), directions = rays => { let d = dirs.get(rays); if (!d) { d = new Float64Array(rays * 2); for (let r = 0; r < rays; r++) { const a = r / rays * 6.28318; d[r * 2] = Math.cos(a); d[r * 2 + 1] = Math.sin(a); } dirs.set(rays, d); } return d; }, limits = new Float64Array(256);
+
 /** One eye position. Each question reads the same height maps. */
-export function trace({ x0, z0, TW, GW, floor, top, who, wall, names, wide, NONE, R, rays }, [x, y, z], decks) {
+export function trace(map, [x, y, z], decks) {
+  const { x0, z0, TW, GW, floor, top, who, wall, names, wide, NONE, R, rays } = map, D = directions(rays), end = ends(map, x, y, z, limits);
   const found = new Set(), base = new Set(); let id = -1, last = 0, previous;
-    for (let r = 0; r < rays; r++) { const a = r / rays * 6.28318, dx = Math.cos(a), dz = Math.sin(a); let up = -9;
-      for (let d = 1.5, step; d < R; d += step) { step = Math.min(3, Math.max(.5, d / 60)); const px = x + dx * d - x0, pz = z + dz * d - z0, rise = wide[(pz >> 4) * GW + (px >> 4)] - y; if (rise / (rise > 0 ? d : d + 15) <= up) { step = 15; continue; } const i = px | 0, j = pz | 0, g = floor[(pz / 16 + .5 | 0) * GW + (px / 16 + .5 | 0)], t = Math.max(g + 2.4, top[j * TW + i] / 10); 
-        if ((t - y) / d > up) { const b = Math.floor((px + x0) / BLOCK) * 1e5 + Math.floor((pz + z0) / BLOCK); if (previous !== b && ((g + 2.4 - y) / d > up || decks(b))) base.add(previous = b); if (b !== id) found.add(id = b); const n = who[j * TW + i]; if (n && n !== last) { last = n; found.add(names[n]); } } const w = wall[j * TW + i]; if (w !== NONE) up = Math.max(up, (w / 10 - y) / d); } }
+    for (let r = 0; r < rays; r++) { const dx = D[r * 2], dz = D[r * 2 + 1]; let up = -9;
+      for (let d = 1.5, step; d < R; d += step) { step = d < 30 ? .5 : d > 180 ? 3 : d / 60; const px = x + dx * d - x0, pz = z + dz * d - z0, rise = wide[(pz >> 4) * GW + (px >> 4)] - y; if (rise / (rise > 0 ? d : d + 15) <= up) { if (up >= end[d >> 4]) break; step = 15; continue; } const i = px | 0, j = pz | 0, k = j * TW + i, g = floor[(pz / 16 + .5 | 0) * GW + (px / 16 + .5 | 0)], t = Math.max(g + 2.4, top[k] / 10);
+        if ((t - y) / d > up) { const b = Math.floor((px + x0) / BLOCK) * 1e5 + Math.floor((pz + z0) / BLOCK); if (previous !== b && ((g + 2.4 - y) / d > up || decks(b))) base.add(previous = b); if (b !== id) found.add(id = b); const n = who[k]; if (n && n !== last) { last = n; found.add(names[n]); } } const w = wall[k]; if (w !== NONE) { const v = (w / 10 - y) / d; if (v > up) up = v; } } }
 
   return [[...found], [...base]];
 }
