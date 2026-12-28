@@ -1,6 +1,7 @@
 """Cuts the bridge road out of the footpaths of the ground level.
 
 At 7th Avenue the footpath of the lower road runs round its rounded end. There it lay across Jinnah Avenue as a kerb.
+At the Jinnah bridge a strip of 30 cm lay between its lane and the road beside it.
 Run after the map is built: python3 tools/map/isb/bridge_walks.py   (a second run changes nothing)
 """
 import json
@@ -9,8 +10,7 @@ from shapely.geometry import LineString, Polygon
 from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parents[3] / 'public/map/isb'
-WAYS = {477974095, 477974097}  # Jinnah Avenue over 7th Avenue, both directions
-CELLS = ['2_-66', '3_-66', '2_-67', '3_-67']
+WAYS = {477974095, 477974097, 158494909, 158494589}  # Jinnah Avenue over 7th Avenue and over Faisal Avenue
 index = json.loads((ROOT / 'index.json').read_text())
 edges = [e for e in index['edges'] if e[15] in WAYS]
 cells = {c: json.loads((ROOT / f'{c}.json').read_text()) for e in edges for c in e[13]}
