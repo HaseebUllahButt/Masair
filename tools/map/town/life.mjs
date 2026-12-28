@@ -3,7 +3,8 @@
 import { readFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { plan, keep, stamp, previous, TOWN } from './plan.mjs';
 import { pack } from '../../../src/town/street-plan-file.js';
-import { lookRound, ROAD } from '../../../src/town/sees.js';
+import { ROAD } from '../../../src/town/sees.js';
+import { lookRound } from '../../../src/town/look-round.js';
 import { cellOf } from '../../../src/town/net.js';
 import { save } from '../../checks/blocks.mjs';
 import { visibility } from './visibility.mjs';

@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { plan, kept, stamp, TOWN } from './plan.mjs';
 import { unpack } from '../../../src/town/street-plan-file.js';
-import { bounds, within, meet, tuck } from '../../../src/city/claims.js';
+import { bounds, centre, inside, within, meet, tuck } from '../../../src/city/claims.js';
 import { report, blocks, distances, hash } from '../../checks/blocks.mjs';
 import { split, group } from '../../checks/split.mjs';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('=')).map(([k, v]) => [k, v ?? '1'])), [part, parts] = (arg.part ?? '1/1').split('/').map(Number);
@@ -44,9 +44,15 @@ const poke = (x, y, z, own, tol, what, skip) => { count.points++; for (const c o
 const RIDDEN = r => r.route && r.cls !== 'way', WAY = r => r.cls === 'way', OLDER = r => !r.route && r.cls !== 'way'; const streetAt = (x, z, k) => { if ((net.near(x, z, RIDDEN)?.e ?? 9) < k) return 'Murree Road'; if ((net.near(x, z, WAY)?.e ?? 9) < k) return 'a second way'; const o = net.near(x, z, OLDER); if (o && o.e < k && town.outside(o.x, o.z) > 0) return 'an older street'; return town.outside(x, z) < k ? 'a town street' : null; };
 const road = (x, y, z, own, what, free) => { const e = outside(x, z); if (e > -.02) return false; const h = town.height(x, z) ?? net.near(x, z)?.y ?? y; if (y - h > free || y < h - .3) return false; fault(`${what} over the road`, `${own} ${where(x, z)} ${(y - h).toFixed(1)} m up`); return true; };
 // 1. claimed spaces of the town against everything
+// meet() also asks if the middle of the corners of one outline lies in the other. The middle of a hollow house can lie outside that house,
+// in its neighbour, so there it calls two houses that share no ground a fault. Here such a middle counts only if it lies in its own outline
+const middle = p => { const m = centre(p); return inside(p, m[0], m[1]) ? p : null; }, turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), crossed = (A, B) => A.some((a, i) => { const b = A[(i + 1) % A.length]; return B.some((c, j) => { const d = B[(j + 1) % B.length]; return turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0; }); });
+const share = (A, B) => meet(A, B) && (A.some(p => inside(B, p[0], p[1])) || B.some(p => inside(A, p[0], p[1])) || crossed(A, B) || !!middle(A) && inside(B, ...centre(A)) || !!middle(B) && inside(A, ...centre(B)));
+// The outline of a hollow house, pulled in towards its middle, can bulge out at the hollow side. So a fault must also be deeper than 4 cm in both
+const deeper = (A, B, least = .04) => { const a = bounds(A), b = bounds(B), x0 = Math.max(a[0], b[0]), x1 = Math.min(a[1], b[1]), z0 = Math.max(a[2], b[2]), z1 = Math.min(a[3], b[3]); for (let x = x0; x <= x1; x += .04) for (let z = z0; z <= z1; z += .04) if (deep(A, x, z) > least && deep(B, x, z) > least) return true; return false; };
 const mine = c => c.n % parts === part - 1, fresh = c => /^(town|main|back|far|gap|st\d|wall|p?st|ttree|\w+st\d)/.test(c.own ?? '') || c.tag === 'person';
 const wired = /^(wire|pole|transformer)/, thin = c => (c.in ??= tuck(c.poly, .07)), apart = (c, q) => q === c || q.own === c.own || q.tag === 'gone' || /^walk/.test(q.tag) || q.tag === 'landmark room' && /^rajaWalk/.test(q.own) && /mk[ABCp]/.test(c.own) /* the market on the paving of the walking street */ || wired.test(c.tag) && wired.test(q.tag) || c.to && c.to === q.own || q.to && q.to === c.own || c.from && c.from === q.own || q.from && q.from === c.own || (q.tag === 'plot' ? q.y1 - 5.5 : q.y1) <= c.y0 + .06 || (c.tag === 'plot' ? c.y1 - 5.5 : c.y1) <= q.y0 + .06;
-if (!group) for (const c of claims.all) { if (c.tag === 'gone' || !mine(c) || !fresh(c)) continue; const seen = new Set(), b = bounds(c.poly); claims.each(c.poly, k => { for (const q of claims.grid.get(k) ?? []) { if (seen.has(q)) continue; seen.add(q); if (q.box[0] > b[1] || q.box[1] < b[0] || q.box[2] > b[3] || q.box[3] < b[2] || apart(c, q) || !meet(thin(c), thin(q)) || !meet(c.poly, q.poly)) continue; /* the thinner outline of a very pointed plot can reach out of the plot */ fault(`${c.tag} meets ${q.tag}`, `${c.own} / ${q.own} ${where(...c.poly[0])}`); } return false; }); }
+if (!group) for (const c of claims.all) { if (c.tag === 'gone' || !mine(c) || !fresh(c)) continue; const seen = new Set(), b = bounds(c.poly); claims.each(c.poly, k => { for (const q of claims.grid.get(k) ?? []) { if (seen.has(q)) continue; seen.add(q); if (q.box[0] > b[1] || q.box[1] < b[0] || q.box[2] > b[3] || q.box[3] < b[2] || apart(c, q) || !share(thin(c), thin(q)) || !share(c.poly, q.poly) || !deeper(c.poly, q.poly)) continue; /* the thinner outline of a very pointed plot can reach out of the plot */ fault(`${c.tag} meets ${q.tag}`, `${c.own} / ${q.own} ${where(...c.poly[0])}`); } return false; }); }
 // 2. what is drawn
 const read = blocks('town-blocks', key);
 const selected = files.filter((_, n) => n % parts === part - 1);
