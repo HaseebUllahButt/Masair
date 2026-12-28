@@ -136,11 +136,14 @@ pq=../.pindi-play/tools/pq
 mkdir -p shots
 "$pq" cpu node tools/map/town/city.mjs --expanded > shots/isb-city.json
 "$pq" cpu python3 -B tools/map/isb/make.py shots/isb-city.json
+"$pq" cpu python3 -B tools/map/isb/bridge_walks.py
 "$pq" cpu python3 -B tools/map/isb/roofs.py
 "$pq" cpu python3 -B tools/map/isb/fill.py shots/isb-city.json
 "$pq" cpu node tools/map/town/check.mjs --islamabad
 "$pq" cpu python3 -B tools/map/isb/check.py
 ```
+
+`bridge_walks.py` takes the footpaths of 7th Avenue off Jinnah Avenue, which crosses above them. Without it a kerb lies across the bridge road.
 
 ## Buildings and trees
 

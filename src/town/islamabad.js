@@ -48,6 +48,12 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
       hb = Math.max(hb, above+1.05);
     } else return false;
   }
+  // Where a bridge comes down beside another road, its rounded end lies on
+  // that asphalt. No parapet there: it would stand in the lane.
+  if (bridge) {
+    const x = (a[0]+b[0])/2+ox*.3, z = (a[1]+b[1])/2+oz*.3, y = (ya+yb)/2;
+    if (town.near(x,z).some(r => r.S.level !== S.level && r.e < -.3 && Math.abs(r.y-y) < .4)) return false;
+  }
   if (!bridge && Math.max(ha,hb) <= .15) return false;
   const panel = (d,e,ya0,yb0,ya1,yb1,n,colour,sky) => {
     const end = (p,y,k,s,up) => hard.v(p[0]+ox*k,y+up,p[1]+oz*k,n,s,k+up,colour,sky);
