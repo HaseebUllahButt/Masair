@@ -1118,8 +1118,11 @@ export function buildChunk(id, net, near, route) {
     const centre = 1902 + .063*(z+7050) + .34*Math.min(0,z+7330);
     return x > centre-57 && x < centre+80;
   }
-  const sector = (x,z) => net.town?.first?.isb != null && x>500 && x<1250 && z>-7535 &&
-    Math.abs(z+7380-.24*(x-560))<53;
+  const sector = (x,z) => net.town?.first?.isb != null && z>=-7535 && z<-6910 &&
+    x>-266 && x<1280;
+  const schools = (x,z) => net.town?.first?.isb != null &&
+    ((x>96 && x<896 && Math.abs(z+8120+.625*x)<58) ||
+     (z>-9380 && z<-8640 && Math.abs(x-885-.625*(z+8670))<68));
   function bank(x,z,d) {
     if (rampBank(x,z)) {
       // Green on the inside, dry olive outside. Worn gaps and an unpaved
@@ -1130,10 +1133,12 @@ export function buildChunk(id, net, near, route) {
       const turf = [.47+.22*dry,.65+.06*dry,.31+.04*dry];
       return { grass, colour: turf.map((v,k) => COL.land[k]*(1-grass) + v*grass) };
     }
-    // The old city soil stops at the I-8 park. Tipu Sultan Road and
-    // its return lane run along the same grass, south of that cut.
-    if (sector(x,z)) {
-      const grass = .88*smooth(.12,3.5,d);
+    // Garden strips continue south of the park. Along the school lawns
+    // wear a wandering trail into the turf without raising the ground.
+    if (sector(x,z) || schools(x,z)) {
+      const wear = Math.sin(.13*x+.27*z)+Math.cos(.22*x-.11*z);
+      const trail = schools(x,z) ? 1-smooth(.25,2.6,Math.abs(d-5.6-.83*wear)) : 0;
+      const grass = (.94-.28*smooth(.94,2,wear)-.45*trail)*smooth(-.52,2.65,d);
       return {grass, colour: COL.land.map((v,k)=>v+(COL.turf[k]-v)*grass)};
     }
     if(!rampField(x,z) && !(d<4 && greenRoad(x,z)))return null;

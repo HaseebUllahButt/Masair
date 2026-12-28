@@ -11,9 +11,27 @@ from fill import town
 # Half widths and half depths. Include the customer, guard and shade, where present.
 SPACE = {'car':(262,114), 'bike':(117,57), 'kiosk':(216,162), 'guard':(164,108),
          'bin':(42,42), 'visitor':(47,47), 'queue':(247,106), 'hedge':(226,64),
-         'flowers':(151,76), 'screen':(433,172), 'shade':(940,455)}
+         'rail':(490,28), 'wall':(490,28), 'flowers':(151,76), 'screen':(433,172), 'shade':(940,455)}
 D = Point(262200,-1431000)
 NORTH = LineString([(-103200,-1200400),(-234800,-1412100),(-221400,-1415700),(-227700,-1440400)])
+
+
+def boundaries(data, ids, streets, offset, place):
+    """Follow long sides of mapped parcels. Break at drives and planted areas."""
+    for way in data['poi']:
+        if way['type'] != 'way' or way['id'] not in ids:
+            continue
+        points = [complex(*p)*100 for p in town.geom(way)]
+        for a,b in zip(points,points[1:]):
+            if abs(b-a)<2000:
+                continue
+            v = (b-a)/abs(b-a)
+            angle = math.atan2(v.imag,v.real)
+            for u in range(570,int(abs(b-a))-520,1030):
+                p = a+v*complex(u,offset)
+                pt = Point(round(p.real),round(p.imag))
+                if streets.query(pt,predicate='dwithin',distance=8700).size:
+                    place(int(pt.x),int(pt.y),angle)
 
 
 def chowk(blocks, box, accept, counts):
@@ -208,6 +226,13 @@ def dress(blocks, roads, index, data, keep, road, pavement, junction, grass, gat
                     if rng.random()<.43:
                         put('tree',a+520,b-476,angle)
 
+    # Parking and estate boundaries near the east entrance.
+    turn = Point(-226500,-1442500)
+    def wall(x,z,a):
+        if turn.distance(Point(x,z))>5500:
+            put('wall',x,z,a)
+    boundaries(data,{22812867,22933312,270122798},main,85,wall)
+
     # The short residential spur at the east gate looks straight across
     # the empty edge of the map. Keep the access and the turning head clear.
     for e in index['edges']:
@@ -230,6 +255,17 @@ def dress(blocks, roads, index, data, keep, road, pavement, junction, grass, gat
             for d in (-2200,-1260,1100,1930):
                 u = s+rng.randint(-230,230)
                 put('tree',end.x+u*math.cos(a)-d*math.sin(a),end.y+u*math.sin(a)+d*math.cos(a),a)
+
+    # Plant the existing slopes in groups and fill gaps with low scrub.
+    for x,z in [(-2050,-14185),(-1990,-14275),(-1885,-14255),(-1960,-14140),
+                (-2150,-14410),(-2225,-14590),(-2320,-14665),(-2450,-14680)]:
+        for _ in range(135):
+            u,v = round(rng.gauss(x,42)*100),round(rng.gauss(z,37)*100)
+            mid = Point(u,v)
+            if mid.distance(turn)<5800 or hits(junction,mid,1650):
+                continue
+            if not put('tree',u,v,0):
+                put('flowers',u,v,rng.random()*math.pi)
 
 
 def verify(blocks, box, road, gates, sites):

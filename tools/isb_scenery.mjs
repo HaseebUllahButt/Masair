@@ -1,4 +1,4 @@
-// Run with pq cpu. Check all packed blocks without a GPU or a second plan.
+// Run with wy on the committed map. Check all packed blocks without a GPU or a second plan.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import centaurus from '../src/landmarks/isb/centaurus.js';
@@ -6,7 +6,7 @@ import mosque from '../src/landmarks/isb/faisal.js';
 import blueArea from '../src/landmarks/isb/blueArea.js';
 import { blocks, buildBlock } from '../src/town/isb-plots.js';
 import { handheld, openSheet } from '../src/city/mesh.js';
-import { SPECIES } from '../src/city/sizes.js';
+import { SPECIES, TREE } from '../src/city/sizes.js';
 import { KINDS } from '../src/landmarks/isb/streets.js';
 import { buildRoute } from '../src/core/route.js';
 import { readTerrain } from './terrain.mjs';
@@ -115,6 +115,20 @@ const radius = (pos,x,z) => {
 };
 const shapes = allTrees();
 const crowns = shapes.map(forms => Math.max(...forms.flat().map(g => radius(g.pos,0,0))));
+// A canopy may shade the footpath. Leave two metres below the branches
+// and keep the whole trunk inside the metre reserved beside the walk.
+const canopy = first.flatMap(b => b[3]).filter(t => t[5]);
+assert(canopy.length);
+for (const [x,z,r,k] of canopy) {
+  const tree = [], m = new Mesh();
+  woodland(new PlaceFrame(m,x/100,0,z/100,1,0),r/100,k,0,null,tree);
+  const species = tree[0], size = tree[4];
+  assert(!m.n && TREE[species][0]*size < 1 && TREE[species][2]*size >= 2);
+  assert(crowns[species]*size <= r/100);
+}
+console.log('Checked',canopy.length,'trees over walks');
+assert(first.some(b => b[7]?.some(p=>p[0]==='rail')));
+assert(approach.some(b => b[7].some(p=>p[0]==='wall')));
 for (const g of shapes[SPECIES.indexOf("pine")].flat()) {
   let top = 0, trunk = 0;
   for (let i = 0; i < g.pos.length; i += 3) {
@@ -158,7 +172,7 @@ console.log('Checked',bank.length,'ramp objects and both pack orders');
 // and leaves, and leave room for the shoulders of each waiting passenger.
 const { streetLife } = await import('../src/town/isb-life.js');
 handheld.on = false;
-const space = { car:[262,114], bike:[117,57], kiosk:[216,162], guard:[164,108],
+const space = { rail:[490,28], wall:[490,28], car:[262,114], bike:[117,57], kiosk:[216,162], guard:[164,108],
   bin:[42,42], visitor:[47,47], queue:[247,106], hedge:[226,64], flowers:[151,76], screen:[433,172], shade:[940,455] };
 for (const [kind,[w,d]] of Object.entries(space)) {
   for (const lod of [0,1,2]) for (const seed of [0,1,2,3]) {
