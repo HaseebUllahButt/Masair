@@ -11,41 +11,41 @@ const ranges=(args.ranges??(start+'-'+(args.to??start+1024))).split(',').map(r=>
 })
 const from=ranges[0][0]
 // Built copies, remote sites and draft modules must still use their own served files.
-const local=args.metro&&!args.browser&&!args.built&&!args.draft&&!args.pictures&&!args.pairs&&!process.env.BASE
+const local=args.metro&&!process.env.BASE&&Object.keys(args).every(k=>['metro','ranges','from','to','out'].includes(k))
 const params=[ranges,!!args.pairs,!!args.metro]
 const {browser,page,errors}=local?{errors:[]}:await open({w:480,h:270})
 try {
   if(page){
-  // The built copy puts the city material in the shared tree module.
-  // Retain its geometry after upload so the scan sees the same vertices.
-  await page.route(/\/(src\/city\/material|assets\/trees-[^/]+)\.js(\?|$)/,async r=>{
-    const response=await r.fetch()
-    await r.fulfill({response,body:(await response.text()).replace(/this\.array\s*=\s*null;?/,'')})
-  })
-  // A static build omits these test imports. Both are plain ES modules.
-  if(args.built)for(const path of ['tools/audit/contacts.js','src/core/ground/net.js','src/landmarks/underpass/shell.js']){
-    await page.route('**/'+path+'*',r=>r.fulfill({contentType:'application/javascript',body:readFileSync(path)}))
-  }
-  // Keep a single version of the page throughout each run, even on a live dev server.
-  await page.route('**/@vite/client*',r=>r.fulfill({contentType:'application/javascript',body:'export function createHotContext(){return {accept(){},dispose(){},on(){}}} export function updateStyle(){} export function removeStyle(){} export function injectQuery(s){return s}'}))
-  if(args.pictures){
-    mkdirSync(args.pictures,{recursive:true})
-    await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+s+'.jpg',Buffer.from(data.split(',')[1],'base64')))
-  }
-  // pool=0: each piece keeps its own lists. In the game the pieces share a few big ones (src/core/pool.js), and this test reads the shapes
-  await visit(page,'shot=1&whole=1&q=high&pool=0&s='+from+(args.metro?'&bare=1':''))
-  // Return discarded buffers to Chromium during a long scan, not just at page close.
-  const session=await page.context().newCDPSession(page)
-  // The city worker just finished planning the whole route. Let it release
-  // temporary layout data together with the main page's startup allocations.
-  await session.send('Memory.simulatePressureNotification',{level:'critical'}).catch(()=>{})
-  await page.exposeFunction('releaseSweep',async s=>{
-    await session.send('HeapProfiler.collectGarbage')
-    if(args.memory){
-      const {usedSize,backingStorageSize}=await session.send('Runtime.getHeapUsage')
-      console.error('sweep',s,'m, live page MB',Math.round((usedSize+backingStorageSize)/1e6))
+    // The built copy puts the city material in the shared tree module.
+    // Retain its geometry after upload so the scan sees the same vertices.
+    await page.route(/\/(src\/city\/material|assets\/trees-[^/]+)\.js(\?|$)/,async r=>{
+      const response=await r.fetch()
+      await r.fulfill({response,body:(await response.text()).replace(/this\.array\s*=\s*null;?/,'')})
+    })
+    // A static build omits these test imports. Both are plain ES modules.
+    if(args.built)for(const path of ['tools/audit/contacts.js','src/core/ground/net.js','src/landmarks/underpass/shell.js']){
+      await page.route('**/'+path+'*',r=>r.fulfill({contentType:'application/javascript',body:readFileSync(path)}))
     }
-  })
+    // Keep a single version of the page throughout each run, even on a live dev server.
+    await page.route('**/@vite/client*',r=>r.fulfill({contentType:'application/javascript',body:'export function createHotContext(){return {accept(){},dispose(){},on(){}}} export function updateStyle(){} export function removeStyle(){} export function injectQuery(s){return s}'}))
+    if(args.pictures){
+      mkdirSync(args.pictures,{recursive:true})
+      await page.exposeFunction('saveRoadPicture',(s,data)=>writeFileSync(args.pictures+'/'+s+'.jpg',Buffer.from(data.split(',')[1],'base64')))
+    }
+    // pool=0: each piece keeps its own lists. In the game the pieces share a few big ones (src/core/pool.js), and this test reads the shapes
+    await visit(page,'shot=1&whole=1&q=high&pool=0&s='+from+(args.metro?'&bare=1':''))
+    // Return discarded buffers to Chromium during a long scan, not just at page close.
+    const session=await page.context().newCDPSession(page)
+    // The city worker just finished planning the whole route. Let it release
+    // temporary layout data together with the main page's startup allocations.
+    await session.send('Memory.simulatePressureNotification',{level:'critical'}).catch(()=>{})
+    await page.exposeFunction('releaseSweep',async s=>{
+      await session.send('HeapProfiler.collectGarbage')
+      if(args.memory){
+        const {usedSize,backingStorageSize}=await session.send('Runtime.getHeapUsage')
+        console.error('sweep',s,'m, live page MB',Math.round((usedSize+backingStorageSize)/1e6))
+      }
+    })
   }
   const result=page?await page.evaluate(scanRoute,params):await scanRoute(params,(await import('./metro-scene.mjs')).metroScene())
   writeFileSync(args.out||'/tmp/sweep-'+from+'.json',JSON.stringify(result))

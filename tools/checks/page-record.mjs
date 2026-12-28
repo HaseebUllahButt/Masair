@@ -2,7 +2,7 @@
 // Keep screenshots and the sweep report with the log so a hit gives the same files.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { format } from 'node:util';
@@ -53,7 +53,11 @@ export function recording(base, tool, args) {
     error() { valid = false; },
     log(...words) { log.push(format(...words)); },
     replay() {
-      if (process.env.PINDI_FULL) return false;
+      if (process.env.PINDI_FULL) {
+        // A failed forced run must not leave an older pass available.
+        if (!process.env.PINDI_REPLAY_ONLY) rmSync(path, { force: true });
+        return false;
+      }
       try {
         const { data, checksum } = JSON.parse(readFileSync(path));
         if (hash(JSON.stringify(data)) !== checksum || data.key !== key) return false;
@@ -71,6 +75,8 @@ export function recording(base, tool, args) {
     save() {
       if (!valid || !files.has('public/index.html')) return;
       try {
+        // Do not attach a result from a changed working tree to the saved commit.
+        git('--literal-pathspecs', 'diff', '--quiet', revision, '--', ...files);
         const data = { key, revision, files: [...files], log,
           outputs: [...outputs].map(([name, file]) => [name, readFileSync(file, 'base64')]) };
         mkdirSync(store, { recursive: true });
