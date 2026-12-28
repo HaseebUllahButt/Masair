@@ -118,7 +118,23 @@ export class Locals {
       if (A.S === S && Math.abs(A.bend) < .5 && L.at.N.ends.length < 2) { L.at = null; L.s += d * .5; continue; } // no real crossing
       const O = L.at.N.island, a = c.line.x.length - 1, len = L.at.N.back ? L.cut : O ? 10.5 : A.S === S && !A.ring ? 7 : Math.abs(A.bend) < .7 ? (A.S && A.S.path.at(clamp(A.s, 0, A.S.path.length - .01), this.p).w < 4 ? 10 /* a small crossing in the lanes */ : 13) : 7.5, zone = new Zone(A.ring?.J ?? L.at.N, a, 0, A.bend, S.id * 2 + (d > 0 ? 1 : 0), [A.ring?.J ?? L.at.N], A.road ?? -1, false, 0);
       if (A.road != null) { const R = this.D.roads[A.road], s = Math.min(A.s + len + 1, R.length - 12), p = R.at(s, this.p), lat = Drivers.lane(p, 0), h = p.a; zone.s = s; this.curve(c, p.x + p.rx * lat, p.z + p.rz * lat, h); for (let i = 1; i < 8; i++) { const q = R.at(s + i, this.p), l = Drivers.lane(q, 0); this.put(c, q.x + q.rx * l, q.z + q.rz * l); } c.leg = null; }
-      else { this.inner = !!A.ring && A.ring.to - A.ring.from > 30; if (A.ring) for (let s = A.ring.from + 7; s < A.ring.to - 5; s += 5) { const [x, z, h] = this.spot(c, A.ring.J.S, s % A.ring.J.L, 1); this.curve(c, x, z, h); } const M = this.next(A.S, A.s, A.d), room = M ? Math.max(2.5, Math.abs(M.s - A.s) - 5.2) : 99; /* the next crossing may be close */ const s = A.s + A.d * Math.min(len, room, (A.d > 0 ? A.S.path.length - A.s : A.s) - 1), [x, z, h] = this.spot(c, A.S, s, A.d); if (O) this.round(c, O, this.spot(c, S, L.s, d)[2], h); this.curve(c, x, z, h); if (L.at.N.back) this.put(c, x, z); c.leg = new Leg(A.S, A.d, s, null, M && Math.abs(M.s - s) <= 5 ? M : null /* the next crossing is only some metres away */); }
+      else { this.inner = !!A.ring && A.ring.to - A.ring.from > 30; if (A.ring) for (let s = A.ring.from + 7; s < A.ring.to - 5; s += 5) { const [x, z, h] = this.spot(c, A.ring.J.S, s % A.ring.J.L, 1); this.curve(c, x, z, h); } const M = this.next(A.S, A.s, A.d), room = M ? Math.max(2.5, Math.abs(M.s - A.s) - 5.2) : 99; /* the next crossing may be close */ const s = A.s + A.d * Math.min(len, room, (A.d > 0 ? A.S.path.length - A.s : A.s) - 1), [x, z, h] = this.spot(c, A.S, s, A.d);
+        if (O) this.round(c, O, this.spot(c, S, L.s, d)[2], h);
+        else if (c.bike && !A.ring && S !== A.S && Math.abs(A.bend) > Math.PI / 2 &&
+                 Math.min(S.path.at(L.at.s, this.p).w, A.S.path.at(A.s, this.p).w) < 3.6) {
+          // The ends of a tight turn can be close together on opposite
+          // sides of a shop. Take the bike through the actual junction.
+          const N = L.at.N;
+          this.curve(c, N.x, N.z, h - A.bend / 2);
+          this.put(c, N.x, N.z);
+        }
+        // On the same street a bike can move closer to the kerb just
+        // before a crossing. Use the road heading so that this small
+        // sideways move cannot send it down a side street.
+        const straight = c.bike && !A.ring && !O && A.S === S && Math.abs(A.bend) < .35 &&
+          S.path.at(L.at.s, this.p).w < 3.6;
+        this.curve(c, x, z, h, straight ? this.spot(c, S, L.s, d)[2] : null);
+        if (L.at.N.back) this.put(c, x, z); c.leg = new Leg(A.S, A.d, s, null, M && Math.abs(M.s - s) <= 5 ? M : null /* the next crossing is only some metres away */); }
       if (!L.at.N.back) { const T = c.line; const from = Math.max(1, a - 2, T.v.length + 2, Math.ceil(c.u + c.hl) + 1); for (let k = 0; k < 3; k++) { for (const v of [T.x, T.z]) for (let i = from; i < T.x.length - 1; i++) v[i] = (v[i - 1] + 2 * v[i] + v[i + 1]) / 4; if (k < 2) for (let i = from; i < T.x.length - 1; i++) [T.x[i], T.z[i]] = this.keep(c, T.x[i], T.z[i]); } } // no kink where the pieces meet
       zone.b = c.line.x.length - 1; const last = c.zones.at(-1); if (last && !last.held && last.b >= zone.a - c.hl * 2 - 2) { last.b = zone.b; last.nodes.push(...zone.nodes); if (Math.abs(zone.bend) > Math.abs(last.bend)) last.bend = zone.bend; if (zone.road >= 0) { last.road = zone.road; last.s = zone.s; last.N = zone.N; } } /* no place to stop between two crossings: one passage */ else c.zones.push(zone);
     }
