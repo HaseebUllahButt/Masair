@@ -15,11 +15,17 @@ export function trenchBank(town, hard, terrain, x0, z0, size) {
   function sample(i) {
     if (cache.has(i)) return cache.get(i);
     const x=hard.p[3*i], y=hard.p[3*i+1], z=hard.p[3*i+2];
-    let d=30, mouth=30, surface, tunnel=30;
+    let d=30, mouth=30, surface, tunnel=30, bank=-Infinity;
     for (const q of town.near(x,z)) {
       if (q.S.level < 0 || q.S.toTunnel) {
         const walk=q.S.edges[0][q.lat < 0 ? 11 : 12];
         d=Math.min(d,q.e-walk-.21);
+        // At both mouths of the 7th Avenue cut the upper service
+        // roads stand well back. Continue the bank behind the wall,
+        // clear of the sloping approach on the inside of the wall.
+        const way=q.S.edges[0][15];
+        if ((way===1536189513 || way===1536189514) && q.e<10)
+          bank=Math.max(bank,q.y+4.7);
         if (q.S.level<0) tunnel=Math.min(tunnel,q.e);
         else mouth=Math.min(mouth,q.e);
       } else if (!q.S.level && (!surface || q.e < surface.e)) surface=q;
@@ -31,6 +37,8 @@ export function trenchBank(town, hard, terrain, x0, z0, size) {
     // its retaining wall down across the adjacent surface carriageway.
     if (surface && surface.e < 4 && mouth < 13 && tunnel < 15 && surface.y-y > 3)
       rise=Math.max(rise,surface.y-y-.22);
+    if (bank>y && (!surface || surface.e>6))
+      rise=Math.max(rise,Math.min(terrain.height(x,z)-.22,bank)-y);
     const h=y+Math.max(0,rise)*Math.max(0,Math.min(1,(rise-1)/1.5));
     const o={x,y,z,h,d,i,j:h>y+.005 && d>=0 ? top(x,h,z,i) : i};
     cache.set(i,o);
