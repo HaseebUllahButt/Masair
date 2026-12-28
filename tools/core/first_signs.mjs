@@ -19,13 +19,13 @@ for (const id of plan.chunks) if (box(id, S) < SIGNS + 10) take(await ask({ kind
 for (const l of plan.spots) if (Math.hypot(l.cx - at.x, l.cz - at.z) - l.r < SIGNS + 10) for (const lod of [0, 1, 2]) take(await ask({ kind: 'place', id: l.id, lod }));
 // one row after the other, the high ones first. Steps of 8, so that every size of the sheets can hold them
 const { rects } = json('tex/city/sheet.json'), up = v => Math.ceil(v / 8) * 8; function pack(list, W) { let x = 0, y = 0, h = 0; const out = []; for (const r of list.sort((a, b) => b[3] - a[3] || b[2] - a[2])) { if (x + r[2] > W) { x = 0; y += h; h = 0; } out.push([r[0], r[1], r[2], r[3], x, y]); h = Math.max(h, up(r[3] + 4)); x += up(r[2] + 4); } return { w: W, h: y + h, list: out }; }
-const mine = [...ids].sort((a, b) => a - b), small = pack(mine.map(i => rects[i]), 1024);
+const mine = [...ids].sort((a, b) => a - b), once = new Map(mine.map(i => [rects[i].slice(0, 4).join(), rects[i]])), small = pack([...once.values()], 1024); // signs that differ only in colour share one picture
 writeFileSync(here('src/city/first-signs.js'), `// Made by tools/core/first_signs.mjs, do not edit: the signs near the first start, and where they lie on the small sheets.
 // list: [x, y, wide, high] on the whole sheet, then x, y on the small one (w x h). at: the place of the first start. ids: their numbers.
 export const FIRST = ${JSON.stringify({ at: [+at.x.toFixed(1), +at.z.toFixed(1)], ids: mine, ...small })};\n`);
 execFileSync('python3', ['-I', here('tools/core/first_signs.py'), here('public/tex')], { input: JSON.stringify(small) });
 const names = ['city', 'low'].flatMap(d => ['letters', 'marks'].map(k => `${d}/first_${k}`)); execFileSync('python3', ['-I', here('tools/core/avif.py'), '-', here('public/tex'), '/tmp/pindi-first-avif.txt', ...names]);
 execFileSync('python3', ['-I', here('tools/core/avif_again.py'), ...names.filter(n => n.startsWith('low/'))], { stdio: 'inherit' }); // a phone waits for these two
-console.log(mine.length, 'signs near the first start, sheet', small.w, 'x', small.h);
+console.log(mine.length, 'signs near the first start,', once.size, 'pictures, sheet', small.w, 'x', small.h);
 console.log(readFileSync('/tmp/pindi-first-avif.txt', 'utf8'));
 process.exit(0);
