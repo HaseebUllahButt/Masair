@@ -95,13 +95,7 @@ export class Locals {
   /** points from the end of the line to a place with a direction, as a soft curve, one per metre */
   curve(c, x1, z1, h1, h0 = null) {
     const T = c.line, n = T.x.length - 1, x0 = T.x[n], z0 = T.z[n]; h0 ??= n > 0 ? Math.atan2(z0 - T.z[n - 1], x0 - T.x[n - 1]) : c.h; const D = Math.hypot(x1 - x0, z1 - z0), bend = Math.abs(wrap(h1 - h0)), base = .36 + .1 * Math.min(1, bend); let best = null, least = 1e9;
-    // At an acute corner the two kerbs nearly meet. A bike must ride
-    // farther into the crossing before turning. Otherwise keep() can
-    // snap adjacent points to opposite kerbs and cut across the paving.
-    const sharp = c.bike && bend > Math.PI / 2 && bend < 2.9;
-    const pulls = bend < .35 ? [base] : sharp ? [base, .56, .68, .82, 1, 1.2, 1.4, 1.6] : [base, .56, .68, .82];
-    for (const f of pulls) {
-      if (f > .82 && (least <= 0 || f * D > 12)) break;
+    for (const f of bend < .35 ? [base] : [base, .56, .68, .82]) { // a longer pull goes further into the corner and leaves the kerb on the inside alone
       const k = D * f, ax = x0 + Math.cos(h0) * k, az = z0 + Math.sin(h0) * k, bx = x1 - Math.cos(h1) * k, bz = z1 - Math.sin(h1) * k, P = []; let px = x0, pz = z0, run = 0;
       for (let i = 1; i <= 60; i++) { const t = i / 60, q = 1 - t, a = q * q * q, b = 3 * q * q * t, g = 3 * q * t * t, e = t * t * t, x = a * x0 + b * ax + g * bx + e * x1, z = a * z0 + b * az + g * bz + e * z1, l = Math.hypot(x - px, z - pz); run += l; while (run >= 1) { run -= 1; const f = l ? 1 - run / l : 1; P.push(px + (x - px) * f, pz + (z - pz) * f); } px = x; pz = z; }
       let over = -9; if (bend >= .35) for (let i = 0; i < P.length; i += 2) over = Math.max(over, this.off(P[i], P[i + 1])); if (over < least - .02) { least = over; best = P; } if (over < -c.hw - .05) break;
@@ -124,7 +118,17 @@ export class Locals {
       if (A.S === S && Math.abs(A.bend) < .5 && L.at.N.ends.length < 2) { L.at = null; L.s += d * .5; continue; } // no real crossing
       const O = L.at.N.island, a = c.line.x.length - 1, len = L.at.N.back ? L.cut : O ? 10.5 : A.S === S && !A.ring ? 7 : Math.abs(A.bend) < .7 ? (A.S && A.S.path.at(clamp(A.s, 0, A.S.path.length - .01), this.p).w < 4 ? 10 /* a small crossing in the lanes */ : 13) : 7.5, zone = new Zone(A.ring?.J ?? L.at.N, a, 0, A.bend, S.id * 2 + (d > 0 ? 1 : 0), [A.ring?.J ?? L.at.N], A.road ?? -1, false, 0);
       if (A.road != null) { const R = this.D.roads[A.road], s = Math.min(A.s + len + 1, R.length - 12), p = R.at(s, this.p), lat = Drivers.lane(p, 0), h = p.a; zone.s = s; this.curve(c, p.x + p.rx * lat, p.z + p.rz * lat, h); for (let i = 1; i < 8; i++) { const q = R.at(s + i, this.p), l = Drivers.lane(q, 0); this.put(c, q.x + q.rx * l, q.z + q.rz * l); } c.leg = null; }
-      else { this.inner = !!A.ring && A.ring.to - A.ring.from > 30; if (A.ring) for (let s = A.ring.from + 7; s < A.ring.to - 5; s += 5) { const [x, z, h] = this.spot(c, A.ring.J.S, s % A.ring.J.L, 1); this.curve(c, x, z, h); } const M = this.next(A.S, A.s, A.d), room = M ? Math.max(2.5, Math.abs(M.s - A.s) - 5.2) : 99; /* the next crossing may be close */ const s = A.s + A.d * Math.min(len, room, (A.d > 0 ? A.S.path.length - A.s : A.s) - 1), [x, z, h] = this.spot(c, A.S, s, A.d); if (O) this.round(c, O, this.spot(c, S, L.s, d)[2], h); this.curve(c, x, z, h); if (L.at.N.back) this.put(c, x, z); c.leg = new Leg(A.S, A.d, s, null, M && Math.abs(M.s - s) <= 5 ? M : null /* the next crossing is only some metres away */); }
+      else { this.inner = !!A.ring && A.ring.to - A.ring.from > 30; if (A.ring) for (let s = A.ring.from + 7; s < A.ring.to - 5; s += 5) { const [x, z, h] = this.spot(c, A.ring.J.S, s % A.ring.J.L, 1); this.curve(c, x, z, h); } const M = this.next(A.S, A.s, A.d), room = M ? Math.max(2.5, Math.abs(M.s - A.s) - 5.2) : 99; /* the next crossing may be close */ const s = A.s + A.d * Math.min(len, room, (A.d > 0 ? A.S.path.length - A.s : A.s) - 1), [x, z, h] = this.spot(c, A.S, s, A.d);
+        if (O) this.round(c, O, this.spot(c, S, L.s, d)[2], h);
+        else if (c.bike && !A.ring && S !== A.S && Math.abs(A.bend) > Math.PI / 2 &&
+                 Math.min(S.path.at(L.at.s, this.p).w, A.S.path.at(A.s, this.p).w) < 3.6) {
+          // The ends of a tight turn can be close together on opposite
+          // sides of a shop. Take the bike through the actual junction.
+          const N = L.at.N;
+          this.curve(c, N.x, N.z, h - A.bend / 2);
+          this.put(c, N.x, N.z);
+        }
+        this.curve(c, x, z, h); if (L.at.N.back) this.put(c, x, z); c.leg = new Leg(A.S, A.d, s, null, M && Math.abs(M.s - s) <= 5 ? M : null /* the next crossing is only some metres away */); }
       if (!L.at.N.back) { const T = c.line; const from = Math.max(1, a - 2, T.v.length + 2, Math.ceil(c.u + c.hl) + 1); for (let k = 0; k < 3; k++) { for (const v of [T.x, T.z]) for (let i = from; i < T.x.length - 1; i++) v[i] = (v[i - 1] + 2 * v[i] + v[i + 1]) / 4; if (k < 2) for (let i = from; i < T.x.length - 1; i++) [T.x[i], T.z[i]] = this.keep(c, T.x[i], T.z[i]); } } // no kink where the pieces meet
       zone.b = c.line.x.length - 1; const last = c.zones.at(-1); if (last && !last.held && last.b >= zone.a - c.hl * 2 - 2) { last.b = zone.b; last.nodes.push(...zone.nodes); if (Math.abs(zone.bend) > Math.abs(last.bend)) last.bend = zone.bend; if (zone.road >= 0) { last.road = zone.road; last.s = zone.s; last.N = zone.N; } } /* no place to stop between two crossings: one passage */ else c.zones.push(zone);
     }
