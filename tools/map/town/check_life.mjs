@@ -19,7 +19,7 @@ if (result) {
   console.log(result);
   process.exit(0);
 }
-const old = await kept(input), P = old ?? await plan(), t1 = performance.now(),  { claims, w, town } = P;
+const old = await kept(input), P = old ?? await plan(), t1 = performance.now(), { claims, w, town } = P;
 // A wall or pole has many points above the same ground. Check every height,
 // but ask about the asphalt once per exact (x, z). Collisions only cost time.
 const ground = distances((_, x, z) => P.outside(x, z));

@@ -21,8 +21,8 @@ if (arg.lat || arg.s) {
   process.exit(bad ? 1 : 0);
 }
 }
-export async function places({ w, W }, log, id) {
-  const { testPlace } = await import('./placetest.mjs'), list = w.spots.filter(l => !id || l.id === id); let bad = 0;
+export async function places(city, log, id) {
+  const { w } = city, { landmarkChecks } = await import('./placetest.mjs'), testPlace = landmarkChecks(city), list = w.spots.filter(l => !id || l.id === id); let bad = 0;
   if (!list.length) { log(id ? `no landmark ${id} in the lists` : 'no landmarks in the lists'); return id ? 1 : 0; }
-  for (const l of list) { const { faults, info } = testPlace(w, W, l); bad += faults.length; log(`${faults.length ? 'BAD ' : 'ok  '} ${l.id}  x ${n1(l.x)}, z ${n1(l.z)}, heading ${deg(l.nx, l.nz)}`); for (const t of info) log('       ' + t); for (const t of faults) log('  BAD  ' + t); } return bad;
+  for (const l of list) { const { faults, info } = testPlace(l); bad += faults.length; log(`${faults.length ? 'BAD ' : 'ok  '} ${l.id}  x ${n1(l.x)}, z ${n1(l.z)}, heading ${deg(l.nx, l.nz)}`); for (const t of info) log('       ' + t); for (const t of faults) log('  BAD  ' + t); } return bad;
 }

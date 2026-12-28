@@ -1,7 +1,9 @@
 // Fails when a power pole stands without a line (the owner, 25 December 2026: "wires aren't connected").   wq main node src/city/dev/wires.mjs [--list]
 import { check } from '../../../tools/checks/finished.mjs';
 if (import.meta.main) {
-  const { log, finish } = check(import.meta.url);
+  // Any argument requests the extra line, including --full.
+  const words = process.argv.slice(2);
+  const { log, finish } = check(import.meta.url, [], false, words.length ? [...words, '--list'] : words);
   const { loadCity } = await import('./city-inputs.mjs');
   const bad = wires(await loadCity(), log, process.argv[2]);
   finish(!bad);

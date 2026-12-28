@@ -5,7 +5,7 @@
 import { check, readInput as readFileSync } from '../checks/finished.mjs'
 const wideMode=process.argv.includes('--wide')
 const print=line=>line.includes(' points, ')?console.error(line):console.log(line)
-const {log,finish}=check(import.meta.url,[],wideMode,process.argv.slice(2),print)
+const {log,finish}=check(import.meta.url,[],wideMode,process.argv.slice(2),print,print)
 const {buildRoute}=await import('../../src/core/route.js')
 const {Net}=await import('../../src/core/ground/net.js')
 const {buildChunk}=await import('../../src/core/ground/build.js')
