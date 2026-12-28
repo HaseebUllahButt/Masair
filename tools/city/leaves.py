@@ -85,14 +85,16 @@ def bough(seed, n, leaf, wide, shape, warm=.14, back=.40, blobs=7, size=.24, han
     return t.done()
 
 def bark(seed, pale):
-    R = np.random.default_rng(seed); h, w = 1024, 128; g = np.zeros((h, w)); y, x = np.mgrid[0:h, 0:w]
-    for fx, fy, a in ((3, 2, .5), (7, 3, .5), (13, 9, .35), (29, 17, .25)):
-        for _ in range(3): g += a * np.sin(2 * math.pi * (fy * y / h * R.integers(1, 3) + fx * x / w * R.uniform(.6, 1.2)) + R.uniform(0, 6.28) + 1.3 * np.sin(2 * math.pi * y / h * R.integers(1, 5) + R.uniform(0, 6.28))) / 2
-    if pale: # smooth cream with long grey and tan patches where the skin peels
-        k = 1 / (1 + np.exp(-(g - .25) * 5)); k2 = 1 / (1 + np.exp(-(np.roll(g, (331, 40), (0, 1)) - .55) * 7)); c = np.array([.93, .90, .83]) * (1 - k[..., None]) + np.array([.74, .70, .63]) * k[..., None]; c = c * (1 - .6 * k2[..., None]) + np.array([.72, .56, .42]) * .6 * k2[..., None]
-    else: # deep furrows
-        f = np.abs(np.sin(x / w * math.pi * 7 + 1.5 * g)); k = np.clip(f * 1.5, 0, 1) ** .7 * (.86 + .14 * np.sin(y / h * 2 * math.pi * 40 + 5 * g)); c = np.array([.86, .80, .73]) * (.42 + .58 * k[..., None])
-    c = c * (1 + R.normal(0, .025, (h, w, 1))); return np.concatenate([np.clip(c, 0, 1) * 255, np.full((h, w, 1), 255.)], -1)
+    """noise drawn out along the trunk. It repeats downwards"""
+    R = np.random.default_rng(seed); h, w = 1024, 128
+    def noise(tall, wide): # soft spots of this size in points, from -1 to 1
+        fy, fx = np.fft.fftfreq(h)[:, None], np.fft.fftfreq(w)[None]; q = np.fft.ifft2(np.fft.fft2(R.normal(size=(h, w))) * np.exp(-2 * ((fy * tall) ** 2 + (fx * wide) ** 2) * 2.5)).real; return np.clip(q / q.std() / 2, -1, 1)[..., None]
+    step = lambda q, at, soft: 1 / (1 + np.exp(-(q - at) / soft))
+    if pale: # smooth and cream, with grey and tan patches where the skin peels
+        c = np.array([.80, .77, .70]) + .05 * noise(50, 14); k = step(noise(90, 22), .22, .05); c = c * (1 - k) + np.array([.60, .58, .53]) * k; k = step(noise(60, 16), .5, .05) * .8; c = c * (1 - k) + np.array([.62, .50, .39]) * k; c = c + .03 * noise(6, 2)
+    else: # furrows that part and meet again
+        q = np.abs(noise(46, 6)); c = np.array([.80, .74, .67]) * (.38 + .62 * np.clip(q * 2.6, 0, 1) ** .6) * (1 + .10 * noise(5, 3))
+    return np.concatenate([np.clip(c, 0, 1) * 255, np.full((h, w, 1), 255.)], -1)
 
 TILES = [lambda: eucalyptus(3), lambda: eucalyptus(11), lambda: bough(5, 430, .066, .66, 'oval'),
          lambda: bough(8, 360, .080, .74, 'heart', size=.25), None, None, None, None, None, None, None, None]

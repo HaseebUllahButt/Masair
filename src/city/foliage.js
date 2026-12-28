@@ -52,10 +52,10 @@ export class Foliage {
 const about = (R, x, z, by) => [x + R.in(-by, by), z + R.in(-by, by)];
 /** tall and pale. The stem parts into some rising limbs, each one ends in its own hanging cloud of fine leaves, with sky between */
 function eucalyptus(f, v) {
-  const { R } = f, n = [8, 9, 7][v], lean = [.25, -.35, .5][v], turn = R() * 6.28, P = y => [lean * (y / 12) ** 2 * 1.6 + .10 * Math.sin(y * .9 + turn), y, .12 * Math.sin(y * .7 + turn * 2)], masses = [], limbs = [], first = [4.4, 5.2, 3.9][v];
-  for (let i = 0; i < n; i++) { const t = i / (n - 1), y = first + t * 5.4, a = turn + i * 2.3 + R.in(-.3, .3), l = (1 - t * .55) * R.in(1.15, 1.6) * [1, .9, 1.1][v], up = R.in(1.3, 1.9), p = P(y - .2), e = [p[0] + Math.cos(a) * l, y + up, p[2] + Math.sin(a) * l], r = (1 - t * .25) * R.in(.92, 1.14); limbs.push([p, [p[0] + Math.cos(a) * l * .55, y + up * .42, p[2] + Math.sin(a) * l * .55], e, t]); masses.push([e[0], e[1] - .1, e[2], r, r * R.in(1.0, 1.25), r]); }
+  const { R } = f, n = [12, 13, 11][v], lean = [.25, -.35, .5][v], turn = R() * 6.28, P = y => [lean * (y / 12) ** 2 * 1.6 + .10 * Math.sin(y * .9 + turn), y, .12 * Math.sin(y * .7 + turn * 2)], masses = [], limbs = [], first = [4.4, 5.2, 3.9][v];
+  for (let i = 0; i < n; i++) { const t = i / (n - 1), y = first + t * 5.4, a = turn + i * 2.3 + R.in(-.3, .3), l = (1 - t * .55) * R.in(.95, 1.95) * [1, .9, 1.1][v], up = R.in(1.3, 1.9), p = P(y - .2), e = [p[0] + Math.cos(a) * l, y + up, p[2] + Math.sin(a) * l], r = (1 - t * .2) * R.in(.62, .98); limbs.push([p, [p[0] + Math.cos(a) * l * .55, y + up * .42, p[2] + Math.sin(a) * l * .55], e, t]); masses.push([e[0], e[1] - .1, e[2], r, r * R.in(1.0, 1.25), r]); }
   const e = P(11.5); masses.push([e[0], 11.5, e[2], .95, 1.3, .95], [P(8.8)[0], 8.8, P(8.8)[2], .8, 1.1, .8]);
-  f.crown(masses, { tiles: TILE.euca, count: 235, size: 1.34, hang: .72, sway: 110, col: [0x5c7050, 0xb3c184] }); const leaves = f.M.t, c = 0xfff6e6;
+  f.crown(masses, { tiles: TILE.euca, count: 225, size: 1.22, hang: .72, sway: 110, col: [0x3f5846, 0x7d9670] }); const leaves = f.M.t, c = 0xddd3c4;
   f.limb([0, .3, 1.4, 3, 5, 7.2, 9.4, 11.4].map(y => y ? P(y) : [P(0)[0], -.1, P(0)[2]]), [.33, .25, .215, .19, .16, .115, .07, .02], BARK.pale, c, 8); for (const [a, b, e, t] of limbs) f.limb([a, b, e], [.095 - t * .045, .06 - t * .025, .018], BARK.pale, c, 4); return leaves;
 }
 /** a trunk that parts low into limbs, each with some heaps of leaves of different size, and holes between them */
@@ -71,7 +71,7 @@ function broad(f, o) {
 /** the new kinds: three forms of each */
 export const KINDS = {
   eucalyptus,
-  shisham: (f, v) => broad(f, { fork: [2.6, 3.0, 2.3][v], lean: [.25, -.35, .15][v], n: [7, 6, 8][v], reach: [2.3, 2.0, 2.5][v], rise: [2.0, 1.7, 2.1][v], r: 1.12, flat: .8, crownTop: [7.3, 7.5, 6.9][v], tiles: TILE.round, count: 250, size: 1.3, hang: .55, sway: 70, trunk: .21, bark: 0xa8957f, col: [0x4a6636, 0xa3b866] }),
-  mulberry: (f, v) => broad(f, { fork: [1.5, 1.7, 1.4][v], lean: [.1, .2, -.2][v], n: [6, 5, 7][v], reach: [1.9, 1.7, 2.1][v], rise: [1.45, 1.4, 1.5][v], r: 1.02, flat: .8, crownTop: [4.55, 4.7, 4.4][v], tiles: TILE.heart, count: 190, size: 1.16, hang: .45, sway: 60, trunk: .17, bark: 0xb8a68f, col: [0x486a30, 0xa4c05c] }),
+  shisham: (f, v) => broad(f, { fork: [2.6, 3.0, 2.3][v], lean: [.25, -.35, .15][v], n: [7, 6, 8][v], reach: [2.3, 2.0, 2.5][v], rise: [2.0, 1.7, 2.1][v], r: 1.12, flat: .8, crownTop: [7.3, 7.5, 6.9][v], tiles: TILE.round, count: 250, size: 1.3, hang: .55, sway: 70, trunk: .21, bark: 0xa8957f, col: [0x33532f, 0x76944e] }),
+  mulberry: (f, v) => broad(f, { fork: [1.5, 1.7, 1.4][v], lean: [.1, .2, -.2][v], n: [6, 5, 7][v], reach: [1.9, 1.7, 2.1][v], rise: [1.45, 1.4, 1.5][v], r: 1.02, flat: .8, crownTop: [4.55, 4.7, 4.4][v], tiles: TILE.heart, count: 190, size: 1.16, hang: .45, sway: 60, trunk: .17, bark: 0xb8a68f, col: [0x3a5732, 0x74914f] }),
 };
 export function leafyTree(M, R, k, name, near, v) { const f = new Foliage(M, R, k, near); return f.done(KINDS[name](f, v)); }

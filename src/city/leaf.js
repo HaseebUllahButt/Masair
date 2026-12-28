@@ -21,6 +21,7 @@ const VERTEX = /* glsl */`
 #endif
 attribute vec4 tint, aux; attribute vec2 wuv; uniform float uTime, uNear, uSky, envMapIntensity; varying vec2 vAt; varying vec3 vLit, vThru; varying float vCut;
 void main() {
+  #include <uv_vertex> // the place of this tree: core/many.js
   #include <begin_vertex>
   vec3 root = many_[ 3 ].xyz; float far = distance( root, cameraPosition ), stays = step( 128.0, aux.w ), wind = aux.w - 128.0 * stays, leaf = step( wuv.x, 0.7499 );
   transformed += ( aux.xyz - 128.0 ) * 0.015625 * ( mix( 1.0, stays > 0.5 ? ${GROW.toFixed(2)} : 0.0, smoothstep( uNear * 0.5, uNear - 7.0, far ) ) - 1.0 ); // the far form takes over with the same outline
@@ -36,7 +37,7 @@ void main() {
   float nl = dot( n, sunAt ), soft = mix( max( nl, 0.0 ), max( ( nl + 0.4 ) / 1.4, 0.0 ), leaf );
   vLit = skyFit( n ) * envMapIntensity * uSky * mix( 0.16, 1.0, ao * ao ) + sun * s * soft * 0.303 * mix( 0.42, 0.75, ao );
   float th = 0.7 * pow( max( dot( normalize( wp - cameraPosition ), sunAt ), 0.0 ), 3.0 ) + 0.3 * max( - nl, 0.0 );
-  vThru = own * sun * ( leaf * th * ( 0.25 + 0.75 * s ) * ao ) * vec3( 0.30, 0.27, 0.07 ); // the low sun shines through
+  vThru = own * sun * ( leaf * th * ( 0.25 + 0.75 * s ) * ao ) * vec3( 0.26, 0.30, 0.06 ); // the low sun shines through
   if ( lamps > 0.001 ) vLit += lampLight( wp, n );
   vLit *= own;
 }`;
