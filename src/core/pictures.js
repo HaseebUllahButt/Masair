@@ -95,29 +95,18 @@ const previews = new Set(typeof __PREVIEWS__ === 'undefined' ? [] : __PREVIEWS__
 let detail = Promise.resolve();
 export function firstStack(ctx, size, srgb, aniso, names, across) {
   const full = stream => stack(size, ctx.renderer, srgb, aniso, names, across, stream);
-  // The first street has grass only in small patches. Keep its layer
-  // and all the other surfaces in place. Replace just that layer after Ride.
-  if (ctx.startScreen && ctx.started && /^core\/lay3(_nr)?$/.test(names[3])) {
-    const first = names.slice();
-    first[3] = first[3].replace('core/', 'low/');
-    let upgrade = true;
-    const u = coming(stack(size, ctx.renderer, srgb, aniso, first)
-      .catch(() => { upgrade = false; return full(); }));
-    u.detail = Promise.all([ctx.started, u.ready]).then(async () => {
-      if (!upgrade) return;
-      const { list } = await points({ names: [names[3]], size });
-      const next = detail.then(async () => {
-        await stripes(ctx.renderer, u.value, list, size, 1, 3);
-        mipmaps(ctx.renderer, u.value);
-      });
-      detail = next.catch(() => {});
-      return next;
-    });
-    u.detail.catch(e => console.warn('Keeping the first grass picture', e));
-    return u;
-  }
-  if (!ctx.started || !names.some(n => previews.has(n))) return coming(full());
-  const small = names.map(n => previews.has(n) ? n.replace('low/', 'first/') : n);
+  // Keep asphalt, paving and walls sharp. Dirt and grass are small distant
+  // patches at Saddar. Use the checked phone previews for them on PC too.
+  const first = name => {
+    if (previews.has(name)) return name.replace('low/', 'first/');
+    if (!ctx.startScreen || !name.startsWith('core/')) return name;
+    const low = name.replace('core/', 'low/');
+    if (name === 'core/lay0_nr') return low;
+    return /^core\/lay[23](_nr)?$/.test(name) && previews.has(low)
+      ? low.replace('low/', 'first/') : name;
+  };
+  const small = names.map(first);
+  if (!ctx.started || small.every((n,i) => n === names[i])) return coming(full());
   let upgrade = true;
   const u = coming(stack(across ? 128 : size, ctx.renderer, srgb, aniso, small, across)
     .catch(() => { upgrade = false; return full(); }));
