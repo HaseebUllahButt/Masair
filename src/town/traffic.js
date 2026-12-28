@@ -203,7 +203,37 @@ export class Locals {
   zip(c, o) { if (!(Math.abs(o.bend) < .6 && o.N.ends.some(e => e.S.pack))) return null; const i = clamp(Math.round(o.a), 0, c.line.x.length - 1); return (o.s0 ??= Math.min(o.s - 1, this.D.where(o.road, c.line.x[i], c.line.z[i], o.s).s)); }
   gap(c, o) {
     const D = this.D, w = Math.max(c.wait, Math.min(c.queued, 40) * .6) /* the time in the row counts too: he does not start to be patient again at the line */, s0 = this.zip(c, o), merge = s0 !== null /* a ramp that runs into the road beside it: they let each other in like a zip */, need = merge ? (w > 10 ? .5 : w > 4 ? .8 : 1.3) : (w > 14 ? 1.2 : w > 6 ? 1.9 : 3) + Math.max(0, o.b - o.a - 20) / 6 /* a long slanted mouth takes longer */, side = D.roads[o.road].at(o.s, this.p), edge = -side.w / 2 + 2 * c.hw + 1.2, m = D.me[o.road], all = D.lists[o.road]; if (m.seen && m.lat - m.hw < edge + .4 && !(merge && m.lat < -side.w / 2) /* a rider who still stands on the ramp behind him is nobody to wait for */) { const d = o.s - m.s; if (d > -6 && d < 8 + Math.max(0, m.v) * 3.2) { c.nogap = m; return false; } }
-    for (const q of all) { if (q.lat - q.hw > edge) continue; const d = o.s - q.s, d0 = merge ? s0 - q.s : d; if (d > -(q.hl + c.hl + 3) && d0 < q.hl + c.hl + (merge ? w > 6 && q.v < 2 ? .3 /* he stands before the ramp already, or starts slowly: one more goes in before him */ : 3 : w > 9 ? 4 : 12) + q.v * need) { c.nogap = q; return false; } /* after a while a slow row lets him in */ } return true;
+    const waiting = !merge && o.b - o.a > 30 && this.rs > 4 && w > 5 && !m.seen;
+    for (const q of all) {
+      if (q.lat - q.hw > edge) continue;
+      const d = o.s - q.s, d0 = merge ? s0 - q.s : d;
+      const space = merge ? (w > 6 && q.v < 2 ? .3 : 3) : (w > 9 || waiting && q.v < .4 ? 4 : 12);
+      if (d <= -(q.hl + c.hl + 3) || d0 >= q.hl + c.hl + space + q.v * need) continue;
+      // A slowing row can leave room for a turn. Keep braking distance.
+      if (waiting && q.acc < -.75 && d - q.hl - c.hl > 13 + q.v * .7 + q.v * q.v / 4) continue;
+      if (waiting) this.askGap(c, o, all, edge);
+      c.nogap = q;
+      return false;
+    }
+    return true;
+  }
+  // A continuous stream can leave a side street waiting forever. Ask the
+  // next kerb lane driver with braking distance to let one vehicle through.
+  // The side street still has to see a real gap before anybody moves.
+  askGap(c, o, all, edge) {
+    const stop = o.s - 12, rear = stop - c.hl;
+    for (let i = all.length - 1; i >= 0; i--) {
+      const q = all[i], room = rear - q.s - q.hl;
+      if (room > 65 || room < 1 || q.lat - q.hw > edge || q.noLet > 0) continue;
+      if (q.letT > 0) {
+        if (q.letIn?.c === c) q.letT = .5;
+        return;
+      }
+      if (room < 4 + q.v * .7 + q.v * q.v / 4) continue;
+      q.letIn = new Ghost(o.road, c, stop, c.hl, q.lat - q.hw, edge, rear, q.lat, 0);
+      q.letT = .5;
+      return;
+    }
   }
   leave(c, o) {
     const D = this.D, w = D.where(o.road, c.x, c.z, o.s), lim = D.lim[o.road]; this.free(c); this.cars.splice(this.cars.indexOf(c), 1); if (!(w.s > lim[0] && w.s < lim[1]) || D.staged) { D.gone?.(c); return; }

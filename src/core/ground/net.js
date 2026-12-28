@@ -219,7 +219,8 @@ export class Net {
   /** beside the town streets (src/town) the land is level with them, and below them it lies 14 cm lower */
   townFloor(x, z, y) {
     if (this.town.layered && this.town.inPack(x,z)) {
-      const bed = this.town.lower(x,z,y,true), m = this.nearMain(x,z);
+      // The mesh cuts the Red Line separately at its exact width.
+      const bed = this.town.streetBed(x,z,y,true), m = this.nearMain(x,z);
       if (!m || m.e > 10) return bed;
       // Keep the original cut under Murree Road, including both ramps.
       let low = Math.min(y,bed,m.y-.22);

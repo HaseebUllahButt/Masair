@@ -137,7 +137,7 @@ function pane(F, u0, u1, v0, v1, S, kind = 0, hood = true) {
 }
 function ac(F, u, v, S) { if ((S.D ?? 1) > .45) F.m.hush(() => acUnit(F, u, v, S)); }
 function acUnit(F, u, v, S) {
-  const w = .82, h = .56; if (S.lod) { lesser(F.m, () => F.box(u, u + w, v, v + h, .05, .4, m(L.METAL, 0xe4e0d4), 'blu')); return; }
+  const w = .82, h = .56; if (S.lod) { F.m.fine(() => F.box(u, u + w, v, v + h, .05, .4, m(L.METAL, 0xe4e0d4), 'blu')); return; }
   F.box(u, u + w, v, v + h, .1, .42, m(L.METAL, 0xe9e5da), '', .95);
   const c = F.sub(u + .32, v + h / 2, .43), k = 8, pts = [], t = []; for (let i = 0; i < k; i++) { const a = i / k * 6.283; pts.push(c.at(Math.cos(a) * .22, Math.sin(a) * .22, 0)); t.push([0, 0]); } F.m.face(pts, t, 0x34383a, .8, L.METAL); F.m.fine(() => { F.box(u + .6, u + .78, v + .08, v + h - .08, .42, .43, m(L.SHUTTER, 0xb8b4aa), 'b');
   for (const x of [u + .1, u + w - .1]) F.bar([x, v - .02, 0], [x, v - .02, .42], .02, m(L.METAL, 0x5a4a40)); F.bar([u + .7, v, .06], [u + .7, v - 1.1, .04], .018, m(L.METAL, 0xd8d2c4)); });
@@ -328,7 +328,7 @@ function shops(F, e, W, n, bw, gh, S) {
       F.m.fine(() => { F.box(a + w * .2, z - w * .2, head - .1, head - .05, -dep * .55, -dep * .45, m(L.METAL, warm, 255), 'bt');
       if (type !== 'stall' && !S.b.row && !/food|tea|grocery/.test(grp) && q.is(.75) || type === 'glass') { const g = m(L.METAL, bank ? 0xd9dcdc : q.of([0x2f3438, 0xd9dcdc, 0xb08a4a])), dr = a + w * q.of([.12, .55]); for (const x of [a, z - .06, dr, dr + .95]) F.box(x, x + .06, step, head, -.16, -.08, g, 'tu', .9); for (const y of [step, step + 2.15, head - .06]) F.box(a, z, y, y + .06, -.15, -.09, g, 'b', .9); F.bar([dr + .82, step + .8, -.04], [dr + .82, step + 1.4, -.04], .02, m(L.METAL, 0xe8d9a8)); }
       else if (dep > 1.15 && !ware[2]) { F.box(a + .15, z - 1, step, step + .95, -.95, -.35, m(q.is(.5) ? L.TILE : L.WOOD, q.of([0xd9cdb4, WOOD, accent])), 'b', .9, .6); F.box(a + .1, z - .95, step + .95, step + 1, -1, -.3, m(L.STONE, 0x8d8a86), 'b', 1); }
-      if (q.is(.4)) { const one = () => keeper(F, a + w * q.in(.25, .6), step, -dep * (ware[2] && ware[2] !== 'desk' ? .3 : .72), q); if (S.lod) lesser(F.m, one); else one(); } });
+      if (q.is(.4)) { const one = () => keeper(F, a + w * q.in(.25, .6), step, -dep * (ware[2] && ware[2] !== 'desk' ? .3 : .72), q, S.lod > 0); if (S.lod) F.m.fine(one); else one(); } });
     }); if (lod) F.wall(a, z, head - .5, head, -.2, m(L.PLASTER, 0x3a342e), .6);
     F.m.quiet--; if (Dg - D > .85 && q.is(S.look ? .8 : /food|tea|grocery|cloth|auto/.test(grp) ? .7 : .45)) P.awning(F, a, z, head + .02, D, q, lod, Dg - D - .02, !(e.low < Dg));
     if (!lod && Dg > .35 && !(ware[2] && ware[2] !== 'plates' && /home|office|health|phone/.test(grp))) F.m.fine(() => P.hanging(F, a, z, head - .02, Math.min(.12, Dg - .2), grp, strip));
@@ -374,7 +374,7 @@ function roof(mesh, poly, E, main, S) {
   const e = main ?? E.slice().sort((x, z) => z.len - x.len)[0], cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cz = poly.reduce((s, p) => s + p[1], 0) / poly.length, F = new Frame(mesh, cx, y, cz, e.rx, e.rz), small = Math.min(e.len, Math.abs(area(poly)) / e.len);
   if (small < 3) return;
   const at = (hw, hd = hw) => { for (let k = 0; k < 9; k++) { const u = R.in(-.4, .4) * e.len, d = R.in(-.4, .34) * small; if ([[0, 0], [hw, hd], [-hw, hd], [hw, -hd], [-hw, -hd], [hw, 0], [-hw, 0], [0, hd], [0, -hd], [hw * .5, hd], [-hw * .5, hd], [hw * .5, -hd], [-hw * .5, -hd]].every(([a, c]) => { const p = F.at(u + a, 0, d + c); return inside(poly, p[0], p[2]); }) && !poly.some(p => { const x = p[0] - cx, z = p[1] - cz; return Math.abs(x * e.rx + z * e.rz - u) < hw && Math.abs(z * e.rx - x * e.rz - d) < hd; })) return [u, d]; } return null; }; // the whole thing must stand on the roof
-  const roofTank = f => { if (lod === 1) lesser(mesh, () => P.tank(f, R, lo)); else P.tank(f, R, lo); };
+  const roofTank = f => { if (lod === 1) lesser(mesh, () => P.tank(f, R, lo, true)); else P.tank(f, R, lo); };
   let q; const lo = lod > 0 || !!S.look || handheld.on; // roofs of the narrow town streets are hardly seen from the saddle
   if (R.is(.62) && small > 6 && (q = at(1.9, 1.8))) { const w = R.in(2.2, 3.2), g = F.sub(q[0], 0, q[1]), h = 2.5; g.box(-w / 2, w / 2, 0, h, -1.5, 1.5, m(L.PLASTER, shade(S.wall, .93)), 'u', 1, .75); g.box(-w / 2 - .2, w / 2 + .2, h, h + .14, -1.7, 1.7, m(L.CONCRETE, 0xa39a8e), '', 1); if (!lo) g.wall(-.4, .5, 0, 2, 1.52, m(L.WOOD, 0x5f7a6c)); if (R.is(.6)) roofTank(g.sub(R.in(-.2, .2), h + .14, 0)); }
   const tanks = R.of([1, 1, 2, 3]); for (let i = 0; i < tanks; i++) if (q = at(1.05)) roofTank(F.sub(q[0], 0, q[1]));

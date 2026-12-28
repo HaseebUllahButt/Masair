@@ -8,7 +8,7 @@ export const SIZE = [3, 3, 1.5, 1.1, 1.1, 1, 1.2, 1.6, 1.2, 1.5, 1.6, 2.4, 2.4, 
 
 /** on: the builder draws for a phone. Round things get fewer sides, far small things go to the part of a block that is left out from FAR_SMALL metres on.
  *  All dice fall as on a PC, so the street is the same one */
-export const handheld = { on: false }, FAR_SMALL = 90;
+export const handheld = { on: false }, FAR_SMALL = 90, FAR_FINE = 170; // FAR_FINE: the same on a PC. A shopkeeper or an air conditioner is 5 points high there
 export const atNight = (level, kind = 0) => 256 + (Math.max(1, Math.min(15, Math.round(level * 15))) << 3 | kind & 7);
 /** the same answer at every distance: windows are lit or dark by where they are. 0..1 */
 export const chance = (x, y, z) => { const s = Math.sin(Math.round(x * 2) * 12.99 + Math.round(y * 2) * 78.23 + Math.round(z * 2) * 37.72) * 43758.55; return s - Math.floor(s); };

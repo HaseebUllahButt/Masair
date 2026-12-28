@@ -186,6 +186,10 @@ export class Town {
   // Give a cut one extra grid interval on each side so a terrain triangle
   // cannot rise through the asphalt. Outside the cut keep the old grade.
   lower(x,z,y,floor,upper=false) {
+    const ground = this.streetBed(x,z,y,floor,upper);
+    return this.red ? this.red.bed(x,z,ground) : ground;
+  }
+  streetBed(x,z,y,floor,upper=false) {
     let join = false, approach = false, edge = Infinity, bore = Infinity, decks, low = Infinity;
     for (const q of this.near(x,z)) {
       if (q.S.pack !== 'isb' && !this.index.structures) continue;

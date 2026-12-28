@@ -202,6 +202,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   const h = (x, z) => { const k = key(x, z); let y = H.get(k); if (y === undefined) H.set(k, y = town.height(x, z, level) ?? 0); return y; };
   const N = new Map(), slope = (x, z) => { const k = key(x, z); let n = N.get(k); if (!n) { const a = (town.height(x - 1, z, level) ?? 0) - (town.height(x + 1, z, level) ?? 0), b = (town.height(x, z - 1, level) ?? 0) - (town.height(x, z + 1, level) ?? 0), l = Math.hypot(a, 2, b); N.set(k, n = [a / l, 2 / l, b / l]); } return n; };
   const light = new Map(), shade = (x, z, y) => { const k = key(x, z); let v = light.get(k); if (v === undefined) light.set(k, v = sky(x, y + .3, z)); return v; };
+  const metro = isb && !level && town.red;
   const plaza = !isb && town.index.walkZone ? squares(town.index) : null;
   // Use the closest road at the kerb, including the rounded ends at a junction.
   const closest = (x,z) => {
@@ -437,6 +438,17 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             if (ride(p[0]+x*d,p[1]+z*d,.04)) continue;
             if (S.at(p[0]+x*d,p[1]+z*d,blocks)) continue;
             if (!S.at(p[0]+x*d*.5,p[1]+z*d*.5,blocks)) break;
+          }
+          // End a wide shoulder just inside the Metro retaining wall.
+          // Allow one shoulder length beyond the end for a slanted face.
+          if (metro && metro.bed(p[0]+x*d,p[1]+z*d,y,4) < y) {
+            let lo=0, hi=d;
+            for (let i=0;i<9;i++) {
+              const t=(lo+hi)/2;
+              if (metro.bed(p[0]+x*t,p[1]+z*t,y,4) < y) hi=t;
+              else lo=t;
+            }
+            d=lo;
           }
           // Grade a small drop into the low road. Above a deep cut
           // only the retaining wall takes the full change in height.
