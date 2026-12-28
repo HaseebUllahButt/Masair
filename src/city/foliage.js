@@ -75,6 +75,6 @@ function broad(f, o) {
 export const KINDS = {
   eucalyptus,
   shisham: (f, v) => broad(f, { fork: [2.6, 3.0, 2.3][v], lean: [.25, -.35, .15][v], n: [7, 6, 8][v], reach: [2.3, 2.0, 2.5][v], rise: [2.0, 1.7, 2.1][v], r: 1.12, flat: .8, crownTop: [7.3, 7.5, 6.9][v], tiles: TILE.round, count: 250, size: 1.3, hang: .55, sway: 70, trunk: .21, bark: 0xa8957f, col: [0x33532f, 0x76944e] }),
-  mulberry: (f, v) => broad(f, { fork: [1.5, 1.7, 1.4][v], lean: [.1, .2, -.2][v], n: [6, 5, 7][v], reach: [1.9, 1.7, 2.1][v], rise: [1.45, 1.4, 1.5][v], r: .84, flat: .74, loose: .7, crownTop: [4.5, 4.6, 4.35][v], tiles: TILE.heart, count: 165, size: 1.0, hang: .5, sway: 60, trunk: .16, bark: 0xa39a8c, col: [0x2f4a2b, 0x86a357] }),
+  mulberry: (f, v) => broad(f, { fork: [1.5, 1.7, 1.4][v], lean: [.1, .2, -.2][v], n: [6, 5, 7][v], reach: [2.15, 1.95, 2.3][v], rise: [1.35, 1.3, 1.4][v], r: .70, flat: .72, loose: 1, crownTop: [4.5, 4.6, 4.35][v], tiles: TILE.heart, count: 150, size: .88, hang: .5, sway: 60, trunk: .16, bark: 0xa39a8c, col: [0x2f4a2b, 0x86a357] }),
 };
 export function leafyTree(M, R, k, name, level, v) { const f = new Foliage(M, R, k, level); return f.done(KINDS[name](f, v)); }
