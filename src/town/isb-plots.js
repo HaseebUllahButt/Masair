@@ -65,11 +65,33 @@ export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
         height(x + Math.sin(i * Math.PI / 8) * 28, z + Math.cos(i * Math.PI / 8) * 28));
       F.o[1] = Math.max(height(x, z), ...h);
       F.tube(0, -29, Math.min(...h) - F.o[1] - 1, 0, 28, 28, lod === 2 ? 12 : 24, concrete, false);
+    } else if (place.id === 'faisalMosque') {
+      // The model already has a four metre foundation. Sink it into the bank.
+      F.land = height;
+      const corners = [];
+      for (const u of [-68,0,68]) for (const d of [-7,-130,-253]) {
+        const [x,,z] = F.at(u,0,d);
+        corners.push(height(x,z));
+      }
+      F.o[1] = Math.max(...corners)-3.55;
+      const foot = Math.min(...corners)-F.o[1]-.4;
+      if (foot<0) {
+        F.box(-68,68,foot,0,-149,-7,concrete,'ut');
+        F.box(-54,54,foot,0,-253,-149,concrete,'ut');
+      }
     } else if (place !== bridge) {
       pad(F, place.size[0], place.size[1], height);
     }
     place[['near', 'middle', 'far'][lod]](F);
     if (fill) lights(F, place.lights);
+    if (fill && place.id === 'faisalMosque') {
+      // Small groups on the raised marble court, clear of the pool and galleries.
+      const R = dice(place.id);
+      for (const [u,d] of [[-34,-32],[-13,-23],[4,-42],[26,-18],[32,-36]]) {
+        for (const i of [-1,0,1]) people.push(R.of([0,2,3,5]), ...F.at(u+i*1.35,4.01,d+R()),
+          R.in(1,4), R.of([0,0,3]), R(), R(), .45);
+      }
+    }
   } else {
     for (const [u, v, angle, w, d, kind, floors, sector] of b.houses) {
       const F = new PlaceFrame(mesh, u / 100, 0, v / 100, Math.cos(angle), Math.sin(angle), sheet);
@@ -80,7 +102,7 @@ export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
     }
     garden = trees.length;
     verge(mesh, b, lod, height, fill, boards);
-    streetLife(mesh, b.life, lod, height, pavement, boards, fill ? people : null, fill ? parked : null);
+    streetLife(mesh, b.life, lod, height, pavement, boards, fill ? people : null, fill ? parked : null, sheet);
     for (const [u, v, a] of b.closed ?? []) closed(new PlaceFrame(mesh, u, pavement(u, v) ?? height(u, v), v, Math.cos(a), Math.sin(a)), a, boards, lod);
     if (b.ramp) drawRamp(mesh, b.ramp, lod, boards);
     for (const [u, v, r, k, h] of b.trees) {
