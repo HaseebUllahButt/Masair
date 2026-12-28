@@ -22,7 +22,7 @@ export class Locals {
   /** D: drivers.js. town: net.js. sizes: [width, height, length] of each kind */
   constructor(D, town, sizes, seed = 7) { Object.assign(this, { D, town, sizes, seed, cars: [], t: 0, claims: [], goes: new Map(), version: -1, spots: [], nearby: [], spotX: NaN, spotZ: NaN, grid: new Int32Array(256), stops: new Map(), want: 0, fresh: true, tick: 0, p: {}, blocks: [], shown: false, on: true, n: 0, turns: 0, lead: NaN, lead2: NaN, meets: NaN,
     // filled later in the ride. They have their place from the start, or the first use throws away the fast code of all this
-    ...Object.fromEntries(['rings', 'inner', 'walkZone', 'o', 'any', 'list', 'jam', 'jamT', 'own', 'when', 'low', 'bodies', 'gates', 'rh', 'push', 'urged', 'count', 'nb', 'who', 'who2', 'after', 'rs', 'flat'].map(k => [k, undefined])) }); this.walkers = new Walkers(this, seed + 3); }
+    ...Object.fromEntries(['rings', 'inner', 'walkZone', 'o', 'any', 'list', 'jam', 'jamT', 'own', 'when', 'low', 'bodies', 'gates', 'rh', 'push', 'urged', 'count', 'nb', 'who', 'who2', 'after', 'rs', 'others', 'push'].map(k => [k, undefined])) }); this.walkers = new Walkers(this, seed + 3); }
   rnd(a = 0, b = 1) { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return a + this.seed / 4294967296 * (b - a); }
 
   // ---- the streets as the drivers see them ----
@@ -437,8 +437,8 @@ export class Locals {
         const clear = Math.abs(dz * b.ch - dx * b.sh) - b.hw - c.hl * Math.abs(c.ch * b.sh - c.sh * b.ch);
         if (clear > c.hw) pad = Math.min(pad, Math.max(c.hw, clear - .01));
       }
-      for (let i = Math.ceil(u + Math.max(Math.min(.6, c.hl * .3), Math.sqrt(D2) - b.hl - b.hw - pad - Math.abs(side) - .5)) /* the line cannot be there earlier */; i < last; i++) { const ex = T.x[i + 1] - T.x[i - 1 < 0 ? 0 : i - 1], ez = T.z[i + 1] - T.z[i - 1 < 0 ? 0 : i - 1], l = Math.hypot(ex, ez) || 1, x = T.x[i] - ez / l * side - b.x, z = T.z[i] + ex / l * side - b.z, p = Math.max(0, Math.abs(x * b.ch + z * b.sh) - b.hl), q = Math.max(0, Math.abs(z * b.ch - x * b.sh) - b.hw); if (p * p + q * q > pad * pad) { const free = (Math.sqrt(p * p + q * q) - pad) / 1.5; if (free > 2) i += Math.floor(free) - 1; continue; }
-        const g = i - u - c.hl - (p > 0 ? 0 : .5); if (g < best) { best = g; const along = (b.ch * ex + b.sh * ez) / l; this.lead = Math.max(0, b.v * along); this.who = b; this.meets = b.v * along; } break; } }
+      for (let i = Math.ceil(u + Math.max(Math.min(.6, c.hl * .3), Math.sqrt(D2) - b.hl - b.hw - pad - Math.abs(side) - .5)) /* the line cannot be there earlier */; i < last; i++) { const ex = T.x[i + 1] - T.x[i - 1 < 0 ? 0 : i - 1], ez = T.z[i + 1] - T.z[i - 1 < 0 ? 0 : i - 1], l = side === 0 ? 0 : Math.hypot(ex, ez) || 1, x = (l ? T.x[i] - ez / l * side : T.x[i]) - b.x, z = (l ? T.z[i] + ex / l * side : T.z[i]) - b.z, p = Math.max(0, Math.abs(x * b.ch + z * b.sh) - b.hl), q = Math.max(0, Math.abs(z * b.ch - x * b.sh) - b.hw); if (p * p + q * q > pad * pad) { const free = (Math.sqrt(p * p + q * q) - pad) / 1.5; if (free > 2) i += Math.floor(free) - 1; continue; }
+        const g = i - u - c.hl - (p > 0 ? 0 : .5); if (g < best) { best = g; const along = (b.ch * ex + b.sh * ez) / (l || Math.hypot(ex, ez) || 1); this.lead = Math.max(0, b.v * along); this.who = b; this.meets = b.v * along; } break; } }
     return best;
   }
   drive(c, dt, all, count) {
@@ -503,7 +503,11 @@ export class Locals {
       const b = who?.c; if (c.still > 2.5 && b && b.v < .3 && gap < .6 && !c.halt && b.ch * c.ch + b.sh * c.sh > .2) { const dx = b.x - c.x, dz = b.z - c.z, on = dx * (c.ch + b.ch) + dz * (c.sh + b.sh); if (Math.abs(dz * c.ch - dx * c.sh) > .3 && (Math.abs(on) > .4 ? on < 0 : c.id < b.id)) { c.frees = b; c.freeT = this.t + 3; } }
       if (c.frees && this.t < c.freeT) { const L = this.others ??= []; let m = 0; for (let k = 0; k < n; k++) if (B[k].c !== c.frees) L[m++] = B[k]; const now = this.room(c, L, m, c.side, far); if (now > gap) { gap = now; lead = this.lead; crawl = Math.min(crawl, 2); } } else c.frees = null;
     }
-    let v0 = Math.min(c.v0, crawl); for (let i = Math.max(0, Math.floor(c.u)); i < Math.min(T.v.length, c.u + far); i++) v0 = Math.min(v0, Math.sqrt(T.v[i] ** 2 + 3.4 * Math.max(0, i - c.u - 1)));
+    // All bend limits are nonnegative. Take the root only for the tightest bend.
+    let bendLimit = Infinity;
+    for (let i = Math.max(0, Math.floor(c.u)); i < Math.min(T.v.length, c.u + far); i++)
+      bendLimit = Math.min(bendLimit, T.v[i] ** 2 + 3.4 * Math.max(0, i - c.u - 1));
+    let v0 = Math.min(c.v0, crawl, Math.sqrt(bendLimit));
     // the crossing: wait at the edge until it is free and there is room behind it
     if (c.near) for (const o of c.zones) if (o.held && !(o.road >= 0) && !(c.broad && this.slanted(c, o))) { const d = o.a - c.u - c.hl; if (d > .6 + c.v * c.v / 7 && this.rider(c, o) === 'the rider comes') this.release(c, o); } // he has his turn but is not there yet, and the rider has become faster: he can still stop
     if (c.still > 2 && !c.zones.some(o => o.held && o.a - c.u - c.hl <= .5 && o.b > c.u - c.hl)) for (const o of c.zones) if (o.held && o.a - c.u - c.hl > .5) { this.release(c, o); const b = who?.c; if (b?.line && b.after !== c && b.zones.some(q => !q.held && q.way === o.way && this.same(q, o))) { c.after = b; c.afterT = this.t + 9; } } // not in the crossing yet and somebody stands in front: his turn goes back
