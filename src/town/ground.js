@@ -182,7 +182,7 @@ function squares(index) {
 }
 
 /** town: Town with every street of this cell and its neighbours. cell: the data. near: all cells round it with this one first. sky(x, y, z): 0..1 */
-export function buildCell(town, near, sky) {
+export function buildCell(town, near, sky, withBlocks = true) {
   const { S, lists } = shapesOf(near), road = new Mesh(true), hard = new Mesh(false);
   const isb = near[0].pack === 'isb' || !!town.index.structures;
   const levels = isb ? new Set([0,...(near[0].levels ?? []).map(r => r[3])]) : [undefined];
@@ -192,7 +192,7 @@ export function buildCell(town, near, sky) {
       [kind,shapes.filter(o => (o.level ?? 0) === level)])) : lists[0];
     walls = draw({ town, cell: near[0], sky, S, road, hard, isb, level, own });
   }
-  if (isb) { columns(hard,town,near[0]); barriers(hard,town,near[0]); }
+  if (isb) { columns(hard,town,near[0]); if (withBlocks) barriers(hard,town,near[0]); }
   return { road: road.out(), hard: hard.out(isb ? hard.i.length : walls) };
 }
 
@@ -381,6 +381,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     const way = street.edges[0][15];
     // The short west approach to the 7th Avenue flyover has soil
     // behind its parapet up to the first pier, not an open span.
+    if (way === 432454541 || way === 432454513)
+      return clamp((5-(way===432454541 ? s : street.path.length-s))/2,0,1);
     if (way === -804323414) return clamp((11-s)/3,0,1);
     if (way !== 386637898 && way !== 386637901) return 0;
     const length = way === 386637898 ? 6 : 8;
@@ -460,7 +462,43 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             // shallow bank where it reaches the bridge over the expressway.
             if ((q.e > 8 || walk) && y-q.y > 4) high = true;
           }
+          // Between the two east slips at 7th Avenue the upper road
+          // climbs 1.5 m higher in less than four metres of grass.
+          // Run one bank from its edge down to the lower shoulder.
+          if (isb && !level && !walk && !seat && cut === Infinity) {
+            const nearby = town.near(...p);
+            if (nearby.some(q => q.S.edges[0][15] === 693578258 && Math.abs(q.e)<.12)) {
+              const low = nearby.find(q => q.S.edges[0][15] === 159355771);
+              if (low && low.e > .6 && low.e < 11 && y > low.y+.15) {
+                const foot = low.S.path.at(low.s);
+                const cosine = ((foot.x-p[0])*x+(foot.z-p[1])*z)/low.d;
+                if (cosine > .75) {
+                  const run = (low.e-.12)/cosine;
+                  const u=p[0]+x*run, v=p[1]+z*run;
+                  if (!S.at(u,v,blocks)) return [u,v,y-h(u,v)+.08];
+                }
+              }
+            }
+          }
+          // At the 7th Avenue abutment the end of the high slip
+          // joins a bridge. Its bank must end at the lower road,
+          // including the rounded corner beyond the centre line.
+          if (isb && !level && !walk && town.near(...p).some(o =>
+              o.S.edges[0][15] === 697522945 && o.s < 6 && o.e < 1.2)) {
+            const lower = town.near(...p).find(o => o.S.edges[0][15] === 697522946);
+            if (lower && lower.e < 7 && lower.e > 1) {
+              const foot=lower.S.path.at(lower.s);
+              const u=p[0]+(foot.x-p[0])*(lower.e-.1)/lower.d;
+              const v=p[1]+(foot.z-p[1])*(lower.e-.1)/lower.d;
+              return [u,v,y-lower.y+.08];
+            }
+          }
           let d = drop || high || seat ? 4 : isb ? 2 : 1;
+          // Carry the bank past the edge of the coarse hillside
+          // where the 7th Avenue slip runs over the rising land.
+          const slip = isb && !level && town.near(...p).some(q => Math.abs(q.e) < 1 &&
+            (q.S.edges[0][15] === 1536189515 || q.S.edges[0][15] === 564700121));
+          if (slip && d === 2) d = 3;
           if (cut < 6.5) d = Math.min(4,Math.max(0,cut-.18));
           for (; d > .15; d *= .5) {
             if (ride(p[0]+x*d,p[1]+z*d,.04)) continue;
@@ -488,8 +526,15 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           // Where a short bank meets the neighbouring pavement, keep
           // the toe clear of the paving without folding a steep triangle
           // into the gap at a corner of the kerb.
-          if (walk && !level && grit(...p) && cut === Infinity && !seat)
-            depth = Math.min(depth,Math.max(.03,d*.22-KERB));
+          if (walk && !level && isb && cut === Infinity && !seat) {
+            // A broad strip between nearly level roads needs less
+            // slope than a narrow corner on the outside of the ring.
+            const gentle = grit(...p) || (p[1] < -11700 && d > 2 && drop === 1.36);
+            if (gentle || p[1] < -11700)
+              depth = Math.min(depth,Math.max(.03,d*(gentle ? .22 : .30)-KERB));
+          }
+          if (drop && !walk && town.near(...p).some(o => o.S.edges[0][15] === 693578258))
+            depth = Math.min(depth,.42*d);
           return [p[0]+x*d,p[1]+z*d,depth];
         };
         const c = down(a,la), d = down(b,lb), top = walk ? KERB : 0;
