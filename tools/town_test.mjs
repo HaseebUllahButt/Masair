@@ -164,10 +164,48 @@ if (parts.includes('ground') && town.part) {
   drawn.resetGround(true);
   world = drawn.world;
 }
+// A ray straight down can land on the road below a bridge or in
+// the bus trench. Count the drop unless a solid upright face separates
+// the sample from the lane. Two heights distinguish a wall from a bank.
+function behindWall(p, lateral) {
+  const edge = Math.sign(lateral)*(p.w/2-.3);
+  if (Math.abs(lateral) <= Math.abs(edge)) return false;
+  const hit = h => {
+    a.set(p.x+p.rx*edge, p.y+h, p.z+p.rz*edge);
+    b.set(p.x+p.rx*lateral, p.y+h, p.z+p.rz*lateral);
+    return world.cast(a,b,false);
+  };
+  const low = hit(.24), high = hit(.5);
+  return low < 1 && high < 1 && Math.abs((low-high)*(lateral-edge)) < .05;
+}
 if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = []; const list = arg.all ? mine(town.streets, S => S.a) : town.streets.filter(S => S === C || S.edges.some(e => C.edges.some(c => [c[1], c[2]].some(k => k === e[1] || k === e[2]))));
   const rows = await split(import.meta.url, 'ground', list, S => measure('ground-' + S.id, null, () => {
     let n = 0; const hole = [], step_ = [], over = [];
-    const p = {}; for (let s = .5; s < S.path.length; s += 1.5) { S.path.at(s, p); around(p.x, p.z); let last = null; for (let l = -p.w / 2 - 3; l <= p.w / 2 + 3.01; l += .5) { const x = p.x + p.rx * l, z = p.z + p.rz * l; a.set(x, p.y + 1.2, z); b.set(x, p.y - 1.5, z); const t = world.cast(a, b, false), y = t >= 1 ? null : 1.2 - 2.7 * t + p.y, at = `${S.name || 'lane ' + S.id} ${s.toFixed(0)} side ${l.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})`; n++; const bridge = arg.isb && town.near(x, z).some(q => q.S.level || q.S.caps); /* a wall of .9 to 1.1 m and nothing behind it are right on a bridge and beside a cut */ if (y === null) { if (!bridge) hole.push(at); last = null; continue; } if (Math.abs(l) < p.w / 2 - .3 && !town.island(x, z, 2.8)) { const h = town.height(x, z, S.level); if (Math.abs(y - h) > .035) over.push(`${((y - h) * 100).toFixed(0)} cm ${at}`); } else if (last !== null && Math.abs(y - last) > .34 && !(bridge && Math.abs(y - last) > .7) && !wall(x - p.rx * .5, z - p.rz * .5, x, z, Math.max(y, last) + .5)) step_.push(`${((y - last) * 100).toFixed(0)} cm ${at}`); last = y; } }
+    const p = {};
+    for (let s = .5; s < S.path.length; s += 1.5) {
+      S.path.at(s, p);
+      around(p.x, p.z);
+      let last = null;
+      for (let l = -p.w/2-3; l <= p.w/2+3.01; l += .5) {
+        const x = p.x+p.rx*l, z = p.z+p.rz*l;
+        a.set(x, p.y+1.2, z);
+        b.set(x, p.y-1.5, z);
+        const t = world.cast(a,b,false), y = t >= 1 ? null : 1.2-2.7*t+p.y;
+        const at = () => `${S.name || 'lane '+S.id} ${s.toFixed(0)} side ${l.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})`;
+        n++;
+        if (y === null) {
+          if (!arg.isb || !behindWall(p,l)) hole.push(at());
+        } else if (Math.abs(l) < p.w/2-.3 && !town.island(x,z,2.8)) {
+          const h = town.height(x,z,S.level);
+          if (Math.abs(y-h) > .035) over.push(`${((y-h)*100).toFixed(0)} cm ${at()}`);
+        } else if (last !== null && Math.abs(y-last) > .34 &&
+                   !wall(x-p.rx*.5,z-p.rz*.5,x,z,Math.max(y,last)+.5) &&
+                   !(arg.isb && behindWall(p,l < 0 ? l-.5 : l))) {
+          step_.push(`${((y-last)*100).toFixed(0)} cm ${at()}`);
+        }
+        last = y;
+      }
+    }
     return { n, hole, step_, over };
   }));
   for (const row of rows) {

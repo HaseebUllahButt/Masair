@@ -256,7 +256,11 @@ export class Town {
     if (decks) for (const [level,d] of decks) {
       const h = this.height(x,z,level);
       if (h == null) continue;
-      const excess = Math.max(0,ground - (h + (floor ? -.22 : .03)));
+      // The 7th Avenue bridge lands beside a level footpath. Its
+      // narrow island needs the same inset as the surface road.
+      const landing = x>640 && x<705 && z>-12965 && z<-12900 && edge<6 && Math.abs(h-top)<.3;
+      const inset = landing ? .14 : .22;
+      const excess = Math.max(0,ground - (h + (floor ? -inset : .03)));
       ground -= excess * (1 - smooth(6,10,d));
     }
     return Math.min(ground,low);
