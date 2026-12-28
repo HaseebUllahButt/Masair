@@ -30,7 +30,7 @@ export default {
     body(F, 0); const S = F.sub(A, 0, 0, Math.PI / 2); S.board('verse', -15.4, 4.4, 10.4, .02);
     // low brick terrace with a dense bed of palms and shrubs along the footway
     F.box(-14.6, 15.4, 0, .62, -2.3, -.1, mat(L.BRICK, 0xb08068), 'u', 1, .75); F.box(-14.7, 15.5, .62, .72, -2.35, -.05, mat(L.CONCRETE, 0xc9c2b4), 'u');
-    for (let i = 0; i < 19; i++) { const u = -13.6 + i * 1.55, big = i % 4 === 0, R = Math.sin(i * 12.9) * .5 + .5; if (big) fronds(F, u, 1.6, -1.2, 1.4, 1.45); else { const [x, y, z] = F.at(u, .7, -1.2); shrub(F.m, { x, y, z, r: .7, h: .75 + R * .3 }); }
+    for (let i = 0; i < 19; i++) { const u = -13.6 + i * 1.55, big = i % 4 === 0, R = Math.sin(i * 12.9) * .5 + .5; if (big) fronds(F, u, 1.6, -1.2, 1.25, 1.45); else { const [x, y, z] = F.at(u, .7, -1.2); shrub(F.m, { x, y, z, r: .7, h: .75 + R * .3 }); }
       if (big) F.tube(u, -1.2, .7, 1.62, .13, .1, 6, mat(L.BARK, 0x8a7a62), false); }
     F.fine(() => { for (const u of [-12, -4, 4, 12, 20]) F.wall(u, u + .5, 1.1, 1.8, -2.98, mat(L.PANEL, 0xe8b820)); });
   },
