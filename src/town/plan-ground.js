@@ -51,13 +51,13 @@ export function groundOf(net, town) {
     const k = key(i, j); let b = blocks.get(k); if (b) return b; const x = (i + .5) * BLOCK, z = (j + .5) * BLOCK, half = BLOCK * Math.SQRT1_2 + ROUND, all = net.grid.get(Math.floor(x / 24) * 100003 + Math.floor(z / 24)) ?? [], by = new Map();
     (town.grid.get((Math.floor(x / 16) + 4096) * 8192 + Math.floor(z / 16) + 4096) ?? []).forEach(({ S, P, i, to }, rank) => { const f = first.get(P) * N, run = [f + i * N, f + to * N]; let s = by.get(P); if (!s) by.set(P, s = { id: S.id, slack: longest.get(P) / 4 + ROUND, boxes: [], run: [] }); s.boxes.push({ rank, run }); if (s.run.at(-1) === run[0]) s.run[s.run.length - 1] = run[1]; else s.run.push(...run); });
     const list = [...by.values()].filter(s => least(s.run, x, z) - half < REACH); for (const s of list) { s.boxes = s.boxes.filter(b => least(b.run, x, z) - half < REACH); s.run = runs(s.slack, s.run, x, z, BLOCK, []); }
-    const sort = [[], []]; for (const g of all) sort[OLDER(g.r) ? 1 : 0].push(slot(g)); blocks.set(k, b = { other: pick(sort[0], x, z, half), older: pick(sort[1], x, z, half), list, order: order(list, x, z, half), joins: town.joins.filter(n => (n.x - x) ** 2 + (n.z - z) ** 2 < (REACH + half) ** 2) }); return b;
+    const sort = [[], []], route = all.some(g => g.r.route); for (const g of all) sort[OLDER(g.r) ? 1 : 0].push(slot(g)); blocks.set(k, b = { route, other: pick(sort[0], x, z, half), older: pick(sort[1], x, z, half), list, order: order(list, x, z, half), joins: town.joins.filter(n => (n.x - x) ** 2 + (n.z - z) ** 2 < (REACH + half) ** 2) }); return b;
   }
   /** what is near a square of 2 m */
   function square(i, j) {
     const x = (i + .5) * SQUARE, z = (j + .5) * SQUARE, b = blockAt(i >> 2, j >> 2), near = []; let cap = REACH;
     for (const s of b.list) { const l = runs(s.slack, s.run, x, z, SQUARE, [s.id]), d = least(l.slice(1), x, z); if (d - HALF >= REACH) continue; let wide = 0; for (let r = 1; r < l.length; r += 2) for (let n = l[r]; n < l[r + 1]; n += N) wide = Math.max(wide, G[n + 5], G[n + 5] + G[n + 6]); cap = Math.min(cap, d + HALF); near.push([d - HALF - wide / 2 - ROUND, l]); }
-    const list = near.filter(n => n[0] <= cap).map(n => n[1]); return { streets: list.length ? list : null, other: pick(b.other, x, z, HALF), older: pick(b.older, x, z, HALF), high: undefined };
+    const list = near.filter(n => n[0] <= cap).map(n => n[1]); return { route: b.route, streets: list.length ? list : null, other: pick(b.other, x, z, HALF), older: pick(b.older, x, z, HALF), high: undefined };
   }
 
   // ---- tiles of 64 m. For each 2 m the pieces that are near, and for each square metre the least and the most that outside() can be in it
@@ -99,6 +99,10 @@ export function groundOf(net, town) {
   const beside = (x, z) => metre(x, z).town[cell] < 6;
   /** can another road cross street S here? */
   const mayCross = (x, z, S) => { const c = metre(x, z).cross[cell]; return c !== -1 && c !== S.id; };
+  /** does a street other than S come nearer than 1.3 m? A street that square() left out is farther away than that */
+  const crossed = (x, z, S) => { const l = at(x, z).streets; if (l !== null) for (let i = 0; i < l.length; i++) if (l[i][0] !== S.id) { one[0] = l[i]; if (edge(one, x, z) < 1.3) return true; } return false; }, one = [null];
+  /** is a road of net.js nearer than 1 m? */
+  const byRoad = (x, z) => { const { other, older } = at(x, z); return other !== null && nearestOf(other, x, z) < 1 || older !== null && nearestOf(older, x, z) < 1; };
   /** does the outline p come nearer than k to a road? Asks every `step` metres along it */
   const brushes = (p, k, step = .35) => {
     for (let i = 0, m = p.length; i < m; i++) { const a = p[i], b = p[i + 1 === m ? 0 : i + 1], ax = a[0], az = a[1], bx = b[0], bz = b[1], n = Math.max(1, Math.ceil(hyp(bx - ax, bz - az) / step)); for (let j = 0; j < n; j++) if (below(ax + (bx - ax) * j / n, az + (bz - az) * j / n, k)) return true; }
@@ -119,8 +123,8 @@ export function groundOf(net, town) {
     if (!W) return null; let y = Y / W; for (const n of joins) { const dx = x - n.x, dz = z - n.z; if (dx * dx + dz * dz > 900) continue; const m = town.main(n, x, z); y = m.y + (y - m.y) * smooth(0, 6, m.e) * 1; } return y;
   };
   /** the land beside the streets, level with them: town.land() over net.land() */
-  const land = (x, z) => { const y = net.land(x, z); if (!plain) return town.land(x, z, y); if (beside(x, z)) { const h = height(x, z) + .03; return Math.abs(h - y) > 3 ? y : h; } const e = street(x, z); if (e > 24) return y; const h = height(x, z) + .03; return Math.abs(h - y) > 3 ? y : h + (y - h) * smooth(6, 24, e); };
-  return { street, outside, below, brushes, mayCross, height, land };
+  const land = (x, z) => { const y = at(x, z).route ? net.land(x, z) : net.terrain.height(x, z) /* far from Murree Road net.land() is that */; if (!plain) return town.land(x, z, y); if (beside(x, z)) { const h = height(x, z) + .03; return Math.abs(h - y) > 3 ? y : h; } const e = street(x, z); if (e > 24) return y; const h = height(x, z) + .03; return Math.abs(h - y) > 3 ? y : h + (y - h) * smooth(6, 24, e); };
+  return { street, outside, below, brushes, mayCross, crossed, byRoad, height, land };
 }
 
 // ---- free space

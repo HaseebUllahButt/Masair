@@ -77,12 +77,15 @@ export function trace(map, [x, y, z], decks) {
       const px = x + dx * d - x0, pz = z + dz * d - z0, c = (pz >> 4) * GW + (px >> 4), rise = wide[c] - y, far = rise > 0 ? d : d + 15, over = rise - up * far;
       if (over < -CLOSE || over <= CLOSE && rise / far <= up) { if (up >= end[d >> 4]) break; d += 15; continue; }
       const line = y + up * d, all = done[c] - mark; if (walls[c] - line >= -CLOSE || all !== 2 && (all !== 1 || ground[c] - line >= -CLOSE)) {
-        const i = px | 0, j = pz | 0, k = tiles[(j >> 6) * across + (i >> 6)] * 4096 + (j & 62) * 64 + (i & 60) * 2 + ((j & 1) << 2) + (i & 3) << 2, g = floor[(pz / 16 + .5 | 0) * GW + (px / 16 + .5 | 0)] + 2.4, h = cells[k], over = g - line, high = h * .1 - line;
-        if (over > CLOSE || high > CLOSE || (over > -CLOSE || high > -CLOSE) && (Math.max(g, h / 10) - y) / d > up) {
-          const wx = px + x0, wz = pz + z0; if (!(wx >= bx && wx < bx + BLOCK && wz >= bz && wz < bz + BLOCK)) { const u = block(wx), v = block(wz); bx = u * BLOCK; bz = v * BLOCK; b = grid[(v - uz) * BW + u - ux]; }
-          if (previous !== b && (over > CLOSE || over > -CLOSE && (g - y) / d > up || decks(ids[b]))) { previous = b; if (base[b] !== eye) { base[b] = eye; low.push(b); tick++; } }
-          if (b !== id) { id = b; if (found[b] !== eye) { found[b] = eye; seen.push(b); tick++; } }
-          const n = cells[k + 2] & 65535; if (n !== 0 && n !== last) { last = n; const m = kinds[n]; if (found[m] !== eye) { found[m] = eye; seen.push(m); tick++; } }
+        const i = px | 0, j = pz | 0, k = tiles[(j >> 6) * across + (i >> 6)] * 4096 + (j & 62) * 64 + (i & 60) * 2 + ((j & 1) << 2) + (i & 3) << 2;
+        if (all !== 2) {
+          const g = floor[(pz / 16 + .5 | 0) * GW + (px / 16 + .5 | 0)] + 2.4, h = cells[k], over = g - line, high = h * .1 - line;
+          if (over > CLOSE || high > CLOSE || (over > -CLOSE || high > -CLOSE) && (Math.max(g, h / 10) - y) / d > up) {
+            const wx = px + x0, wz = pz + z0; if (!(wx >= bx && wx < bx + BLOCK && wz >= bz && wz < bz + BLOCK)) { const u = block(wx), v = block(wz); bx = u * BLOCK; bz = v * BLOCK; b = grid[(v - uz) * BW + u - ux]; }
+            if (previous !== b && (over > CLOSE || over > -CLOSE && (g - y) / d > up || decks(ids[b]))) { previous = b; if (base[b] !== eye) { base[b] = eye; low.push(b); tick++; } }
+            if (b !== id) { id = b; if (found[b] !== eye) { found[b] = eye; seen.push(b); tick++; } }
+            const n = cells[k + 2] & 65535; if (n !== 0 && n !== last) { last = n; const m = kinds[n]; if (found[m] !== eye) { found[m] = eye; seen.push(m); tick++; } }
+          }
         }
         const w = cells[k + 1]; if (w !== NONE && w * .1 - line > -CLOSE) { const v = (w / 10 - y) / d; if (v > up) up = v; }
         if (all !== 2 && tried[c] !== tick) { tried[c] = tick; const a = full(c); if (a !== 0) done[c] = mark + a; }

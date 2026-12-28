@@ -27,7 +27,7 @@ const rect = (x, z, rx, rz, u0, u1, d0, d1) => [[x + rx * u0 - rz * d0, z + rz *
 /** w: the finished plan of the city with its claims. town: Town with all cells loaded. net: the old roads. zoneOf(z) */
 const ARCADE = .85; // metres of the brick arcade outside the paving of the walking street
 export function planTown({ w, town, net, route, zoneOf }) {
-  const { claims } = w, { street, outside, below, brushes, mayCross, height, land } = groundOf(net, town), space = spacesOf(claims), { blocked } = space, blocks = new Map(), drop = new Set(town.index.replaceBacks), far = [], count = { plots: 0, fill: 0, walls: 0, items: 0, people: 0, poles: 0, wires: 0, trees: 0 };
+  const { claims } = w, { street, outside, below, brushes, mayCross, crossed, byRoad, height, land } = groundOf(net, town), space = spacesOf(claims), { blocked } = space, blocks = new Map(), drop = new Set(town.index.replaceBacks), far = [], count = { plots: 0, fill: 0, walls: 0, items: 0, people: 0, poles: 0, wires: 0, trees: 0 };
   const block = (x, z) => { const id = Math.floor(x / BLOCK) + '_' + Math.floor(z / BLOCK); let c = blocks.get(id); if (!c) blocks.set(id, c = { plots: [], items: [], trees: [], people: [], wires: [], back: [] }); return c; };
   const forget = own => { for (const c of claims.all) if (own.has(c.own)) { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } };
   const nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b && { ...b }; };
@@ -74,9 +74,9 @@ export function planTown({ w, town, net, route, zoneOf }) {
     return { S, P, sg, tag: 'st' + S.id + (sg < 0 ? 'L' : 'R'), spot, base };
   }));
   const areas = [...town.cells.values()].flatMap(c => c.areas).map(a => ({ kind: a[0], poly: a[1][0].map(([x, z]) => [x * CM, z * CM]) })), areaAt = (x, z) => areas.find(a => inside(a.poly, x, z));
-  const crossing = (q, S) => { let o = null; for (const n of town.near(q.x, q.z)) if (n.S !== S && n.e < 1.3) o = n; if (o) return o; const r = net.near(q.x, q.z); return !!r && r.e < 1 && !town.near(r.x, r.z).some(n => n.S === S && n.e < .5); }; // the old map often holds this same street once more: that is no crossing
+  const crossing = (x, z, S) => { if (crossed(x, z, S)) return true; if (!byRoad(x, z)) return false; const r = net.near(x, z); return !!r && r.e < 1 && !town.near(r.x, r.z).some(n => n.S === S && n.e < .5); }; // the old map often holds this same street once more: that is no crossing
   /** closed = the first wall seen from the road, in metres from the asphalt; null = open ground; false = a road goes off here */
-  const look = (T, s, most = 11, thin) => { const { S, sg } = T, { x: ax, z: az, rx, rz, w } = T.base(s), test = thin ? WALLS : SOLID; for (let e = .4; e < most; e += .4) { const l = (w / 2 + e) * sg, x = ax + rx * l, z = az + rz * l; if (e < 7 && mayCross(x, z, S) && crossing({ x, z }, S)) return false; if (space.ground(x, z, test)) return e; } return null; }; // thin: the brick arcade of the walking street is no house, a row stands behind it
+  const look = (T, s, most = 11, thin) => { const { S, sg } = T, { x: ax, z: az, rx, rz, w } = T.base(s), test = thin ? WALLS : SOLID; for (let e = .4; e < most; e += .4) { const l = (w / 2 + e) * sg, x = ax + rx * l, z = az + rz * l; if (e < 7 && mayCross(x, z, S) && crossing(x, z, S)) return false; if (space.ground(x, z, test)) return e; } return null; }; // thin: the brick arcade of the walking street is no house, a row stands behind it
   for (const T of sides) {
     const { S, P, tag, spot } = T, n = Math.floor(P.length), V = Array.from({ length: n + 1 }, (_, s) => { const e = look(T, s, 11, true), back = kindOf(S, s).back; return back && e > back + 3.75 ? null : e; }); // a house far behind the row leaves room for one in the row
     for (let i = 1; i < n; i++) { if (V[i] !== null) continue; let j = i; while (j < n && V[j + 1] === null) j++; const kind = kindOf(S, (i + j) / 2), R = dice(tag + 'gap' + i), a = V[i - 1] || 0, b = V[j + 1] || 0, green = areaAt(...(q => [q.x, q.z])(spot((i + j) / 2, 7)));
