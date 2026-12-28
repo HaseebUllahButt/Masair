@@ -152,12 +152,13 @@ def bark(seed, pale):
 
 TILES = [lambda: eucalyptus(3), lambda: eucalyptus(11), lambda: bough(5, 430, .066, .66, 'oval'),
          lambda: bough(8, 360, .080, .74, 'heart', size=.25), lambda: pine(4), lambda: grass(6), lambda: blossom(9), lambda: feathers(12), lambda: bough(14, 210, .105, .60, 'heart', warm=.05, back=.34, size=.26), lambda: ribbons(16), None, None]
+def pack(im, folder, quality): # AVIF beside the WebP, and its number in the list that vite.config.js reads
+    at = ROOT.replace('/tex/city/', f'/tex/{folder}/'); im.save(at[:-5] + '.avif', quality=quality, subsampling='4:2:0', speed=2); LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../core/avif.json')
+    known = json.load(open(LIST)); known[folder + '/leaves'] = hashlib.sha256(open(at, 'rb').read()).hexdigest()[:12]; json.dump(dict(sorted(known.items())), open(LIST, 'w'), indent=1); open(LIST, 'a').write('\n'); print(at[:-5], os.path.getsize(at[:-5] + '.avif'))
 if __name__ == '__main__':
     A = np.zeros((1024, 1024, 4))
     for i, f in enumerate(TILES):
         if f: x, y = i % 3 * N, i // 3 * N; A[y:y + N, x:x + N] = f()
     A[:, 768:896] = bark(1, False); A[:, 896:] = bark(2, True)
-    im = Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8), 'RGBA'); im.save(ROOT, quality=62, alpha_quality=70, method=6, exact=True); im.save(ROOT[:-5] + '.avif', quality=44, subsampling='4:2:0', speed=2)
-    LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../core/avif.json'); known = json.load(open(LIST)); known['city/leaves'] = hashlib.sha256(open(ROOT, 'rb').read()).hexdigest()[:12]; json.dump(dict(sorted(known.items())), open(LIST, 'w'), indent=1) # vite.config.js sends the AVIF file only while it belongs to the WebP file
-    print(os.path.getsize(ROOT), 'bytes, AVIF', os.path.getsize(ROOT[:-5] + '.avif'))
+    im = Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8), 'RGBA'); im.save(ROOT, quality=62, alpha_quality=70, method=6, exact=True); pack(im, 'city', 34); small = im.resize((512, 512), Image.LANCZOS); small.save(ROOT.replace('/tex/city/', '/tex/low/'), quality=55, alpha_quality=60, method=6, exact=True); pack(small, 'low', 38); print(os.path.getsize(ROOT), 'bytes')
     if len(sys.argv) > 1: bg = Image.new('RGBA', im.size, (150, 170, 190, 255)); T = Image.composite(im, bg, im.getchannel('A')); T.convert('RGB').save(sys.argv[1])
