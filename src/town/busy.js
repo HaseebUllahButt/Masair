@@ -5,9 +5,9 @@ export const WALK = { 'Raja Bazar': 420 };
 const CALM = { cars: 52, folk: 0 };
 // Estimated foot traffic along the new shop fronts. Use the existing
 // vehicle count and give bikes a larger share, even on short links.
-const homes = { cars: CALM.cars, folk: 55, bike: 1.2 };
-const offices = { cars: CALM.cars, folk: 80, bike: 1.25 };
-const shops = { cars: CALM.cars, folk: 110, bike: 1.35 };
+const homes = { cars: CALM.cars, folk: 55, bike: 1.4 };
+const offices = { cars: CALM.cars, folk: 80, bike: 1.5 };
+const shops = { cars: CALM.cars, folk: 110, bike: 1.8 };
 const BUSY = {
   'Sixth Road': offices,
   'Fifth Road': homes,
