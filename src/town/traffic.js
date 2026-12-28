@@ -211,17 +211,19 @@ export class Locals {
       if (d <= -(q.hl + c.hl + 3) || d0 >= q.hl + c.hl + space + q.v * need) continue;
       // A slowing row can leave room for a turn. Keep braking distance.
       if (waiting && q.acc < -.75 && d - q.hl - c.hl > 13 + q.v * .7 + q.v * q.v / 4) continue;
-      if (waiting) this.askGap(c, o, all, edge);
+      if (waiting) this.askGap(c, o, all, edge, o.s - 12);
+      else if (merge && w > 2) this.askGap(c, o, all, edge, s0 - 6); // like a zip: one from the road, one from the ramp
       c.nogap = q;
       return false;
     }
+    if (merge) for (const q of all) if (q.letT > 0 && q.letIn?.c === c) { q.letT = 0; q.noLet = 8; } // he has let one in: the next one asks the driver behind him
     return true;
   }
   // A continuous stream can leave a side street waiting forever. Ask the
   // next kerb lane driver with braking distance to let one vehicle through.
   // The side street still has to see a real gap before anybody moves.
-  askGap(c, o, all, edge) {
-    const stop = o.s - 12, rear = stop - c.hl;
+  askGap(c, o, all, edge, stop) {
+    const rear = stop - c.hl;
     for (let i = all.length - 1; i >= 0; i--) {
       const q = all[i], room = rear - q.s - q.hl;
       if (room > 65 || room < 1 || q.lat - q.hw > edge || q.noLet > 0) continue;
