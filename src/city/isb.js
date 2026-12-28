@@ -178,20 +178,16 @@ export function tower(mesh, w) {
   for (const [v, u] of ARMS) for (const s of [-1, 1]) wire(mesh, P(s * u, v - 1.9, 0), place(n, s * u * turn, v - 1.9, 0), sag, .024, LINE, 10); wire(mesh, P(0, HIGH, 0), place(n, 0, HIGH, 0), sag * .8, .016, LINE, 8);
 }
 
-/** a low round bush, half sunk in the grass: a soft dome with short leafy sprays on it, in the greens of the tree crowns */
-const BUSH = [[0x385c27, 0x92a84c], [0x3f6229, 0x9cae50], [0x345a2c, 0x839b4a]];
+/** checks measure corner points: with this on, a small plant leaves the outline of its room there */
+export const outline = { on: false };
+function rim(mesh, x, y, z, r, h) { if (outline.on) for (let i = 0; i < 16; i++) { const a = (i >> 1) / 8 * 6.283; mesh.v(x + Math.cos(a) * r, y + (i & 1) * h, z + Math.sin(a) * r, 0, 1, 0, 0, 0, 0, 1, L.LEAF); } }
+/** a low round bush, half sunk in the grass. The page draws it from leaf cards, near and far (foliage.js) */
 export function shrub(mesh, b, lod) {
   if (b.tiers) return tiers(mesh, b, lod);
-  const R = dice('shrub' + b.x.toFixed(1) + b.z.toFixed(1)), [dark, pale] = b.bloom ? [0x3f6a2c, 0xe08a1c] : R.of(BUSH), mix = q => { q = Math.min(1, Math.max(0, q)); return [16, 8, 0].reduce((c, k) => c | ((dark >> k & 255) * (1 - q) + (pale >> k & 255) * q | 0) << k, 0); };
-  const k = lod ? 6 : 9, turn = R() * 6, lump = a => 1 + .13 * Math.sin(a * 2 + turn) + .08 * Math.sin(a * 3 - turn), v = (x, y, z, q, ao) => { const l = Math.hypot(x / b.r, .55 + y / b.h, z / b.r) || 1; return mesh.v(b.x + x, b.y + y, b.z + z, x / b.r / l, (.55 + y / b.h) / l, z / b.r / l, (x + z * .4) * .9, y * .9 + z * .3, mix(q), ao, L.LEAF, 0, 0, 5); };
-  const rings = [[.8, -.12, .1, .5], [.88, .3, .3, .75], [.62, .66, .55, .95]].map(([r, y, q, ao], n) => Array.from({ length: k }, (_, i) => { const a = (i + n * .5) / k * 6.283; return v(Math.cos(a) * r * b.r * lump(a), y * b.h, Math.sin(a) * r * b.r * lump(a), q + R.in(-.08, .08), ao); })), top = v(0, b.h * .82, 0, .7, 1);
-  for (let i = 0; i < k; i++) { const j = (i + 1) % k; for (const [A, B] of [[rings[0], rings[1]], [rings[1], rings[2]]]) { mesh.tri(A[i], B[i], A[j]); mesh.tri(A[j], B[i], B[j]); } mesh.tri(rings[2][i], top, rings[2][j]); }
-  // the sprays: short, wide and close to the dome, so that the outline is leafy but round
-  for (let i = 0, n = lod ? 8 : 34; i < n; i++) {
-    const h = .06 + .9 * (i + .5) / n, a = i * 2.4 + R.in(-.3, .3), g = Math.sqrt(1 - h * h), c = Math.cos(a), e = Math.sin(a), m = lump(a) * .8, x = c * g * b.r * m, z = e * g * b.r * m, y = b.h * h * .74, l = Math.min(.34, b.r * .42) * R.in(.8, 1.2) * (lod ? 1.5 : 1), w = l * R.in(.42, .56), o = g * .8 + .1, up = .35 + h * .5, q = .3 + h * .5 + R.in(-.12, .18);
-    const P = [[0, 0], [.55, 1], [1, 0], [.55, -1]].map(([t, u], j) => { let X = x + c * o * l * t - e * w * u, Z = z + e * o * l * t + c * w * u; const f = Math.hypot(X, Z) / (b.r * 1.15); if (f > 1) { X /= f; Z /= f; } return v(X, Math.min(b.h, y + l * t * up + (j === 1 ? .03 : 0)), Z, q + t * .15, .7 + t * .3); }); mesh.quad(...P); mesh.quad(P[3], P[2], P[1], P[0]);
-  }
+  const R = dice('shrub' + b.x.toFixed(1) + b.z.toFixed(1)), r = b.r * 1.02; mesh.plant(b.bloom ? 1 : 0, b.x, b.y, b.z, r, b.h * .94, r, R() * 6.28, R()); rim(mesh, b.x, b.y, b.z, r * 1.12, b.h);
 }
+/** a tuft of long grass, partly dry */
+export function tuft(mesh, x, y, z, h, seed) { const R = dice('tuft' + seed); mesh.plant(2, x, y - .03, z, h * R.in(.75, 1), h, h * R.in(.75, 1), R() * 6.28, R()); rim(mesh, x, y, z, h * .5, h); }
 
 /** a juniper cut into round plates one above the other, as they stand in the middle strip after Rawal Chowk */
 function tiers(mesh, b, lod) {

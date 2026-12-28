@@ -4,7 +4,7 @@
 // Plain numbers only: the city worker builds these shapes while it waits for the map (worker.js).
 import { Mesh, bar, dice, L } from './mesh.js';
 import { SPECIES } from './sizes.js';
-import { KINDS, leafyTree } from './foliage.js';
+import { KINDS, leafyTree, PLANTS, smallPlant } from './foliage.js';
 import { pine } from '../landmarks/isb/pine.js';
 
 const mix = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * t | 0; return f(16) << 16 | f(8) << 8 | f(0); }, sat = x => Math.min(1, Math.max(0, x));
@@ -48,4 +48,5 @@ export const forms = k => KINDS[SPECIES[k]] ? 3 : 1;
 /** near: true, false, or 2 for the flat form of leaf cards for the greatest distance */
 export function treeGeometry(k, near, v = 0) { const M = new Mesh(4096), name = SPECIES[k], R = dice(name + 'leaf' + (v || '')); if (KINDS[name]) return leafyTree(M, R, k, name, near === true ? 0 : near || 1, v); BUILD[name](M, R, near); return M.done(0, 0, 0); }
 /** every form of every species in the order of SPECIES: [species][form][near, far, flat]. The old kinds have no flat one */
-export const allTrees = () => SPECIES.map((_, k) => Array.from({ length: forms(k) }, (_, v) => (KINDS[SPECIES[k]] ? [true, false, 2] : [true, false]).map(near => treeGeometry(k, near, v))));
+const small = () => PLANTS.map(name => [0, 1, 2].map(v => [0, 1, 2].map(level => smallPlant(new Mesh(512), dice(name + v), name, level, v))));
+export const allTrees = () => SPECIES.map((_, k) => Array.from({ length: forms(k) }, (_, v) => (KINDS[SPECIES[k]] ? [true, false, 2] : [true, false]).map(near => treeGeometry(k, near, v)))).concat(small()); // the small plants come after the trees

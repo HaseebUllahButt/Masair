@@ -84,6 +84,40 @@ def bough(seed, n, leaf, wide, shape, warm=.14, back=.40, blobs=7, size=.24, han
         if inside(x + math.cos(w) * l, y + math.sin(w) * l) and inside(x, y): t.leaf(x, y, w, l, l * wide * R.uniform(.72, 1.1), tone, shape, R.uniform(-.4, .4), R.uniform(.2, 1) if R.random() < warm else 0)
     return t.done()
 
+def pine(seed):
+    """tufts of long needles at the ends of short twigs. The needles spread, and the outer ones hang"""
+    t = Tile(seed); R = t.R; C = [(.5, .24)] + [(.5 + math.cos(a) * r * 1.05, .50 + math.sin(a) * r) for a, r in ((i * 2.4 + .4, .15 + .025 * i) for i in range(6))]
+    for x, y in C: t.twig((.5 + R.uniform(-.03, .03), .03), (x, y), .010, -.02, .38)
+    N = []
+    for x, y in C:
+        for _ in range(105): a = R.uniform(0, 6.283); N.append((R.random(), x + R.uniform(-.025, .025), y + R.uniform(-.025, .025), a))
+    N.sort()
+    for z, x, y, a in N:
+        l = R.uniform(.14, .235); w = math.atan2(math.sin(a) + .25, math.cos(a)); b = R.uniform(.1, .7) * (1 if math.cos(w) > 0 else -1)
+        if inside(x + math.cos(w + b * .5) * l, y + math.sin(w + b * .5) * l): t.leaf(x, y, w, l, .0092, .36 + .52 * z + R.uniform(-.06, .06), 'needle', b, R.uniform(.3, 1) if R.random() < .10 else 0)
+    return t.done()
+def grass(seed):
+    """a tuft that stands on the upper edge of its picture: thin blades that part and bend over, some dry, some with seeds"""
+    t = Tile(seed); R = t.R; B = sorted((R.random(), R.uniform(-1, 1)) for _ in range(120))
+    for z, u in B:
+        l = R.uniform(.45, .90) * (1 - .30 * abs(u)); a = math.pi / 2 - u * R.uniform(.25, .75); b = -u * R.uniform(.2, 1.1); dry = R.random() < .28; x = .5 + u * .11 + R.uniform(-.03, .03)
+        ex, ey = x + math.cos(a + b * .5) * l, .012 + math.sin(a + b * .5) * l
+        if not inside(ex, ey): continue
+        t.leaf(x, .006, a, l, R.uniform(.010, .017), .34 + .50 * z, 'needle', b, R.uniform(.6, 1.2) if dry else 0)
+        if dry and R.random() < .4: t.leaf(ex - math.cos(a + b) * .05, ey - math.sin(a + b) * .05, a + b, .085, .017, .82, 'lance', 0, .8)
+    return t.done()
+
+def blossom(seed, n=95):
+    """a bough full of small pale flowers, with a few leaves between them"""
+    t = Tile(seed); R = t.R; C = [(.5 + math.cos(i * 2.4) * .24 * (i / 7) ** .5, .48 + math.sin(i * 2.4) * .24 * (i / 7) ** .5) for i in range(8)]; L = sorted((R.random(), *R.choice(C), R.uniform(0, 6.283), R.random() ** .5 * .17) for _ in range(n + 50))
+    for i, (z, cx, cy, a, q) in enumerate(L):
+        x, y = cx + math.cos(a) * q, cy + math.sin(a) * q
+        if i % 3 == 0: t.leaf(x, y, a, .07, .04, .24 + .2 * z, 'oval'); continue
+        r = R.uniform(.026, .038); k = .55 + .42 * z
+        if not inside(x, y, .05): continue
+        for j in range(5): w = a + j * 1.2566; t.leaf(x, y, w, r, r * .85, k * (1 + .08 * math.cos(w)), 'drop')
+        t.leaf(x - .004, y, 0, .009, .009, .95, 'oval', 0, 2)
+    return t.done()
 def bark(seed, pale):
     """noise drawn out along the trunk. It repeats downwards"""
     R = np.random.default_rng(seed); h, w = 1024, 128
@@ -97,7 +131,7 @@ def bark(seed, pale):
     return np.concatenate([np.clip(c, 0, 1) * 255, np.full((h, w, 1), 255.)], -1)
 
 TILES = [lambda: eucalyptus(3), lambda: eucalyptus(11), lambda: bough(5, 430, .066, .66, 'oval'),
-         lambda: bough(8, 360, .080, .74, 'heart', size=.25), None, None, None, None, None, None, None, None]
+         lambda: bough(8, 360, .080, .74, 'heart', size=.25), lambda: pine(4), lambda: grass(6), lambda: blossom(9), None, None, None, None, None]
 if __name__ == '__main__':
     A = np.zeros((1024, 1024, 4))
     for i, f in enumerate(TILES):

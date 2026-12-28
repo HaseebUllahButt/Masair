@@ -5,13 +5,15 @@
 import { TREE } from './sizes.js';
 export const GROW = [1.95, 1.6], STAY = [4, 12]; // beyond NEAR metres each fourth card stays and grows, beyond FLAT each twelfth one, and that once more
 export const FLAT = 135;
-export const TILE = { euca: [0, 1], round: [2], heart: [3] }, BARK = { rough: .75, pale: .875 };
+export const TILE = { euca: [0, 1], round: [2], heart: [3], needles: [4], grass: [5], flowers: [6] }, BARK = { rough: .75, pale: .875 };
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, sat = x => Math.min(1, Math.max(0, x)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const mix = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * sat(t) | 0; return f(16) << 16 | f(8) << 8 | f(0); }, byte = x => Math.max(0, Math.min(255, Math.round(x * 64 + 128)));
 
+/** small plants. One unit is their half width, and their height */
+export const PLANTS = ['bush', 'bloom', 'tuft']; const ROOM = { bush: [0, 1.12, -.2, 1.06], bloom: [0, 1.12, -.2, 1.06], tuft: [0, .75, -.1, 1.02] };
 export class Foliage {
   /** k: number of the species in sizes.js. Nothing leaves its room there */
-  constructor(M, R, k, level) { this.M = M; this.R = R; this.level = level; this.near = !level; /* 0 near, 1 far, 2 flat */ this.n = 0; [this.foot, this.wide, this.low, this.high] = TREE[k]; this.low /= .92; this.shades = []; }
+  constructor(M, R, k, level) { this.M = M; this.R = R; this.level = level; this.near = !level; /* 0 near, 1 far, 2 flat */ this.n = 0; [this.foot, this.wide, this.low, this.high] = TREE[k] ?? ROOM[k]; this.low /= .92; this.shades = []; }
   put(p, n, u, v, c, ao, arm, last) { const i = this.M.v(p[0], p[1], p[2], n[0], n[1], n[2], u, v, c, ao, 0); this.M.aux.set([byte(arm[0]), byte(arm[1]), byte(arm[2]), last], i * 4); return i; }
   room(p) { const r = Math.hypot(p[0], p[2]), m = this.wide * .985, q = r > m ? m / r : 1; return [p[0] * q, Math.min(this.high * .995, Math.max(this.low * 1.01, p[1])), p[2] * q]; }
   /** a round limb through points, smooth at its joints */
@@ -24,10 +26,10 @@ export class Foliage {
   /** c: middle, d: the way the twig hangs, side: across it. light( p ) gives the normal, the shade and the colour at a corner */
   card(c, d, side, size, tile, light, sway) {
     const { level, near, R } = this, no = this.n++, keep = no % STAY[1] === 0 ? 2 : no % STAY[0] === 0 ? 1 : 0, flip = R.is(.5) ? -1 : 1, fold = R.in(.10, .24) * (R.is(.5) ? 1 : -1); if (keep < level) return; c = this.room(c);
-    const z = cross(d, side), all = [1, GROW[0], GROW[0] * GROW[1]], big = all[keep], own = all[level], u0 = tile % 3 * .25, v0 = Math.floor(tile / 3) * .25 + (near ? 0 : 1), id = []; // the picture repeats downwards: a place one further down says that this is a far form
+    const z = cross(d, side), all = this.same ? [1, 1, 1] : [1, GROW[0], GROW[0] * GROW[1]], big = all[keep], own = all[level], u0 = tile % 3 * .25, v0 = Math.floor(tile / 3) * .25 + (near ? 0 : 1), id = []; // the picture repeats downwards: a place one further down says that this is a far form
     for (const t of [0, 1]) for (const s of near ? [-1, 0, 1] : [-1, 1]) {
       const o = this.room([0, 1, 2].map(i => c[i] + size * big * (d[i] * (t - .5) + side[i] * s * .5 + z[i] * (s ? -.5 : .5) * fold))).map((q, i) => (q - c[i]) / big * own), p = o.map((q, i) => c[i] + q), L = light(o.map((q, i) => c[i] + q / own * big));
-      id.push(this.put(p, L.n, u0 + .003 + (s * flip + 1) * .122, v0 + .003 + t * .244, L.c, L.ao, level < 2 ? o : [0, 0, 0], (keep > level ? 128 : 0) + Math.min(127, sway * (.35 + .65 * t))));
+      id.push(this.put(p, L.n, u0 + .003 + (s * flip + 1) * .122, v0 + .003 + t * .244, L.c, L.ao, level < 2 && !(this.same && keep) ? o : [0, 0, 0], (keep > level ? 128 : 0) + Math.min(127, sway * (.35 + .65 * t))));
     }
     const [a, b, e, f, g, h] = id, q = (i, j, k) => this.M.tri(i, j, k); if (near) { q(a, f, b); q(b, f, g); q(b, g, e); q(e, g, h); } else { q(a, e, b); q(b, e, f); }
     if (keep >= Math.max(1, level)) this.shades.push([c, d, side, size * all[Math.max(1, level)]]);
@@ -71,10 +73,32 @@ function broad(f, o) {
   f.limb([[0, -.1, 0], [lean * .08, .25, 0], [lean * .45 + .04, fork * .5, F[2] * .4], [lean * .8, fork * .82, F[2] * .8], [F[0], fork + .25, F[2]]], [w * 1.5, w * 1.1, w * .9, w * .85, w * .5], BARK.rough, c, 8);
   for (const [e, t] of limbs) { const s = at(.84), m = [F[0] + (e[0] - F[0]) * .45 + R.in(-.15, .15), F[1] + (e[1] - F[1]) * .42, F[2] + (e[2] - F[2]) * .45 + R.in(-.15, .15)], k = 1 - t * .3; f.limb([s, [s[0] * .5 + m[0] * .5 + (m[0] - s[0]) * .08, s[1] * .55 + m[1] * .45, s[2] * .5 + m[2] * .5 + (m[2] - s[2]) * .08], m, e], [w * .62 * k, w * .5 * k, w * .34 * k, w * .08], BARK.rough, c, 6); if (f.near) for (let i = 0; i < 2; i++) { const a = R() * 6.28; f.limb([m, [m[0] + Math.cos(a) * .9, m[1] + R.in(.5, 1.0), m[2] + Math.sin(a) * .9]], [w * .22, w * .04], BARK.rough, c, 4); } } return leaves;
 }
+/** the chir pine: a long bare stem, then whorls of boughs that turn up at their ends, each with its own soft tuft of long needles */
+function pine(f, v) {
+  const { R } = f, turn = R() * 6.28, lean = [.1, -.3, .3][v], P = y => [lean * (y / 9) ** 2, y, .06 * Math.sin(y + turn)], first = [4.7, 5.4, 4.1][v], rings = [5, 4, 6][v], masses = [], limbs = [];
+  for (let i = 0; i < rings; i++) { const t = i / (rings - 1), y = first + (8.7 - first) * t, n = t > .9 ? 2 : t > .5 ? 3 : 4; for (let j = 0; j < n; j++) {
+    const a = turn + i * 1.1 + j / n * 6.283 + R.in(-.3, .3), l = (1.85 - t * 1.25) * R.in(.72, 1.1), p = P(y - .85), e = [p[0] + Math.cos(a) * l, y + R.in(.0, .45), p[2] + Math.sin(a) * l], r = (.74 - t * .16) * R.in(.8, 1.15); limbs.push([p, [p[0] + Math.cos(a) * l * .6, y - .38, p[2] + Math.sin(a) * l * .6], e]); masses.push([e[0], e[1] + .12, e[2], r, r * .62, r]);
+    if (l > 1.2) masses.push([p[0] + Math.cos(a) * l * .5, y + .1, p[2] + Math.sin(a) * l * .5, r * .6, r * .4, r * .6]); } }
+  const e = P(9.2); masses.push([e[0], 9.25, e[2], .55, .6, .55]); f.crown(masses, { tiles: TILE.needles, count: 165, size: .98, hang: .22, sway: 45, col: [0x33482c, 0x8b9c58] }); const leaves = f.M.t;
+  f.limb([0, .3, 1.6, 3.2, 5, 6.8, 8.4, 9.4].map(y => y ? P(y) : [P(0)[0], -.1, P(0)[2]]), [.31, .23, .195, .175, .15, .11, .06, .02], BARK.rough, 0x9c8672, 8); for (const l of limbs) f.limb(l, [.055, .04, .014], BARK.rough, 0x9c8672, 4); return leaves;
+}
 /** the new kinds: three forms of each */
 export const KINDS = {
+  pine,
   eucalyptus,
   shisham: (f, v) => broad(f, { fork: [2.6, 3.0, 2.3][v], lean: [.25, -.35, .15][v], n: [7, 6, 8][v], reach: [2.3, 2.0, 2.5][v], rise: [2.0, 1.7, 2.1][v], r: 1.12, flat: .8, crownTop: [7.3, 7.5, 6.9][v], tiles: TILE.round, count: 250, size: 1.3, hang: .55, sway: 70, trunk: .21, bark: 0xa8957f, col: [0x33532f, 0x76944e] }),
   mulberry: (f, v) => broad(f, { fork: [1.5, 1.7, 1.4][v], lean: [.1, .2, -.2][v], n: [6, 5, 7][v], reach: [2.15, 1.95, 2.3][v], rise: [1.35, 1.3, 1.4][v], r: .70, flat: .72, loose: 1, crownTop: [4.5, 4.6, 4.35][v], tiles: TILE.heart, count: 150, size: .88, hang: .5, sway: 60, trunk: .16, bark: 0xa39a8c, col: [0x2f4a2b, 0x86a357] }),
 };
+/** a loose round bush, low in the grass. Lower leaves are dark */
+const bush = (f, v, col, flowers) => {
+  const { R } = f, masses = [[0, .38, 0, .72, .52, .72]]; for (let i = 0; i < 4; i++) { const a = i * 1.57 + R.in(-.4, .4) + v, r = R.in(.34, .52); masses.push([Math.cos(a) * .52, R.in(.28, .62), Math.sin(a) * .52, r, r * .72, r]); }
+  f.crown(masses, { tiles: TILE.round, count: 34, size: .66, hang: -.12, sway: 14, col }); if (flowers) f.crown(masses.map(m => [...m.slice(0, 3), m[3] * 1.12, m[4] * 1.12, m[5] * 1.12]), { tiles: TILE.flowers, count: 15, size: .5, hang: -.1, sway: 14, col: flowers }); return f.M.t;
+};
+const SMALL = {
+  bush: (f, v) => bush(f, v, [[0x34502a, 0x86a04c], [0x3a5430, 0x93a65a], [0x2f4a2c, 0x7c9850]][v]),
+  bloom: (f, v) => bush(f, v, [0x34502a, 0x86a04c], [[0xb35a14, 0xf0a030], [0xa8431c, 0xee8a34], [0xa02a60, 0xec6aa0]][v]),
+  tuft(f, v) { const { R } = f; f.same = true; for (let i = 0; i < 6; i++) { const a = i * 1.07 + v, h = R.in(.78, 1), c = R.in(0, .12); f.card([Math.cos(a) * c, h * .48, Math.sin(a) * c], norm([R.in(-.12, .12), 1, R.in(-.12, .12)]), norm([Math.cos(a), 0, Math.sin(a)]), h, TILE.grass[0], p => ({ n: norm([p[0] * .5, .9, p[2] * .5]), ao: .35 + .65 * sat(p[1] * 1.3), c: mix([0x5f6a34, 0x6f7040, 0x56682f][v], [0xb4b468, 0xcabd80, 0x9db05a][v], p[1]) }), 60); } return f.M.t; },
+};
+/** a small plant: name of PLANTS, level 0 near, 1 far, 2 flat, one of three forms */
+export function smallPlant(M, R, name, level, v) { const f = new Foliage(M, R, name, level); return f.done(SMALL[name](f, v)); }
 export function leafyTree(M, R, k, name, level, v) { const f = new Foliage(M, R, k, level); return f.done(KINDS[name](f, v)); }

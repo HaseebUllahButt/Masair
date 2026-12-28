@@ -1,6 +1,6 @@
 // Use the lake road shrubs here. CITY draws the taller trees from tree-shapes.js.
 import { L, mat, dice } from '../../city/placekit.js';
-import { shrub } from '../../city/isb.js';
+import { shrub, tuft } from '../../city/isb.js';
 import { spray, trunk } from '../../city/tree-shapes.js';
 import { SPECIES, TREE } from '../../city/sizes.js';
 
@@ -73,23 +73,6 @@ function distant(F, r, k, h, base, R) {
   }
 }
 
-// Long, dry tufts. As in the lake grass, each blade bends further near
-// the tip. Opposite faces keep the cut edges visible in the city material.
-function tuft(M, x, y, z, R) {
-  for (let i = 0; i < 11; i++) {
-    const t = i * 2.4, c = Math.cos(t), s = Math.sin(t), h = R.in(.41, .98);
-    const reach = R.in(.17, .42);
-    const corner = (v, w, colour) => M.v(x + c * (.1 + reach * v * v) - s * w,
-      y + h * v - .09, z + s * (.1 + reach * v * v) + c * w,
-      c * .6, .8, s * .6, w, v, colour, .58 + v * .42, L.LEAF, 0, 0, v * 42);
-    const a = corner(0, -.044, 0x5d652c), b = corner(0, .044, 0x5d652c);
-    const p = corner(.58, -.029, 0xa7a94d), q = corner(.58, .029, 0xa7a94d);
-    const tip = corner(1, 0, 0xd4c681);
-    M.quad(a, b, q, p); M.quad(p, q, b, a);
-    M.tri(p, q, tip); M.tri(tip, q, p);
-  }
-}
-
 // All trees in the two closer forms go through city.guest.fill. That keeps
 // the same leaf material, shade, wind, mirrors and tree detail as in Saddar.
 export function woodland(F, r, k, lod, height, shared) {
@@ -113,6 +96,6 @@ export function woodland(F, r, k, lod, height, shared) {
   shrub(F.m, { x: u, y: v + .03, z: w, r: Math.min(1.15, r * .34),
     h: R.in(.64, 1.48), bloom: R.is(.1) }, lod);
   if (!lod) F.fine(() => {
-    for (let i = 0; i < 3; i++) tuft(F.m, ...point(angle + 1.6 + i * 1.48), R);
+    for (let i = 0; i < 3; i++) { const h = R.in(.5, .95), p = point(angle + 1.6 + i * 1.48); tuft(F.m, ...p, h, p[0].toFixed(1) + p[2].toFixed(1)); }
   });
 }

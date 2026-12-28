@@ -128,6 +128,7 @@ for (const g of shapes[SPECIES.indexOf("pine")].flat()) {
 // Measure leaves as well as roots. The saved circle includes the outer
 // sprays, so testing only the centre would miss a bush above a kerb.
 const { bed } = await import('../src/town/isb-verge.js');
+(await import('../src/city/isb.js')).outline.on = true; // small plants have no corner points of their own
 const beds = list.flatMap(b => b.beds ?? []);
 assert(beds.length);
 console.log(beds.length, 'verge bushes');
