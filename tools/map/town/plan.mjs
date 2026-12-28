@@ -11,12 +11,18 @@ const root = new URL('../../../public/', import.meta.url), used = new Set(), rea
 globalThis.fetch = async p => { const b = read(p); return { ok: true, headers: { get: () => 'application/json' }, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; };
 globalThis.postMessage = d => { if (d.error) throw new Error(d.error); };
 const again = process.argv.includes('--all') || process.argv.includes('--full');
+/** Numbers read from a file sit in lists of a slow kind, and the planner asks for these corners all the time. Makes each corner again, once: a house and the
+ *  space it claims share their outline, and a wall shares its corner with the outline */
+function renew(o) {
+  const made = new Map(); for (const { poly } of o.claims) for (let i = 0; i < poly.length; i++) { const p = poly[i]; let q = made.get(p); if (!q) { made.set(p, q = [p[0], p[1]]); made.set(q, q); } poly[i] = q; }
+  for (const p of new Set([...o.plots, ...[...o.cells.values()].flatMap(c => c.plots)])) for (const e of p.E ?? []) for (const k in e) { const q = Array.isArray(e[k]) && made.get(e[k]); if (q) e[k] = q; } return o;
+}
 /** The plan of the main road and all beside it, without the town. It takes longer than the town and changes seldom, so it is kept:
  *  as long as the code of the city and every file that this plan has read are the same. The roads and the land are made each time */
 export async function city() {
   const code = hash(JSON.stringify([process.version, process.arch, 1, ...modules('src/city/worker.js').map(f => [f, digest(f)]), digest('package-lock.json')])), file = cache + '/city-' + code;
   const W = await import('../../../src/city/worker.js'); used.clear(); let had = null; if (!again) try {
-    const { files, sum } = JSON.parse(readFileSync(file + '.json')); if (files.every(([f, h]) => digest(f) === h)) { const b = readFileSync(file + '.bin'); if (hash(b) === sum) { had = v8.deserialize(b); for (const [f] of files) used.add(f); } }
+    const { files, sum } = JSON.parse(readFileSync(file + '.json')); if (files.every(([f, h]) => digest(f) === h)) { const b = readFileSync(file + '.bin'); if (hash(b) === sum) { had = renew(v8.deserialize(b)); for (const [f] of files) used.add(f); } }
   } catch { /* nothing kept */ }
   globalThis.onmessage({ data: { base: '' } });
   if (had) { const w = await W.bare(), { strips } = await import('../../../src/city/strips.js'), { SPECIES } = await import('../../../src/city/sizes.js'), claims = new Claims(); for (const { poly, y0, y1, tag, own, ...more } of had.claims) Object.assign(claims.add(poly, y0, y1, tag, own), more); return { ...w, strips, SPECIES, ...had, claims }; }
