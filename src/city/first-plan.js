@@ -16,7 +16,6 @@ const PLAIN = 't,x,y,z,rx,rz,seed', THING = PLAIN + ',dark,bare,steel,plain', FL
 /** what only the planner reads of a modelled place: the ready plan leaves it out */
 const DRAWN = new Set(['id', 'x', 'y', 'z', 'rx', 'rz', 'cx', 'cz', 'r', 'steam', 'lights']);
 export const drawnPlace = s => ({ ...Object.fromEntries(Object.entries(s).filter(([k]) => DRAWN.has(k))), base: digits(s.base, 1e3), solids: s.base ? s.solids : [] }); // the solids carry the plain base; where there is none, nobody reads them
-const LEVEL = new Set(['base', 'h', 'top', 'g']); // heights of a house: to a thousandth of a millimetre, so that no floor or window changes
 /** a length in millimetres; null when rounding would change its first digit, which some looks hang on */
 const mm = v => { const n = Math.round(v * 1e3); return Number.isFinite(v) && (n / 1e3).toFixed(1) === v.toFixed(1) ? n : null; };
 const cents = v => { const n = Math.round(v * 100); return Math.abs(v * 100 - n) < 1e-6 ? n : null; }, chance = v => cents(v) ?? 200 + Math.round(v * 1e4);
@@ -67,7 +66,7 @@ export function packPlan(root) {
   const middle = (q, k) => (Math.round(q[0][k] * 1e3) / 1e3 + Math.round(q[1][k] * 1e3) / 1e3 + Math.round(q[2][k] * 1e3) / 1e3 + Math.round(q[3][k] * 1e3) / 1e3) / 4;
   const steady = g => { const q = g.q.map(p => [...p]); for (const [k, v] of [[0, g.x], [1, g.z]]) for (let n = 0; n < 9 && middle(q, k).toFixed(1) !== v.toFixed(1); n++) q[0][k] += Math.sign(v - middle(q, k)) * 1e-3; return q; };
   const patch = g => { let o = owners.indexOf(g.own); if (o < 0) o = owners.push(g.own) - 1; ground.push([o, ...steady(g).map(corner), (g.k4 ? 16 + g.k4.reduce((n, v, i) => n + (v === 1 ? 1 << i : 0), 0) : 0) + (g.gone ? 32 : 0) + (g.close ? 64 : 0) + (g.to ? 128 : 0), ...(g.to ?? []).map(v => Math.round(v * 1e3))]); return { '#': ground.length - 1 }; };
-  const plain = (v, exact) => Array.isArray(v) ? runs(v.map(x => put(x, exact))) : Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== undefined && !(v.a && v.len && 'nx' in v && LEFT.has(k))).map(([k, x]) => [k, typeof x === 'number' && LEVEL.has(k) && typeof v.k !== 'string' ? digits(x, 1e6) : k === 'people' && Array.isArray(x) && typeof (x[0] ?? 0) === 'number' ? crowd(x) : put(x, exact || EXACT.has(k) && !(k === 'h' && typeof v.k === 'string'))] /* a simple house behind the first row has its floors as a number, so a millimetre is enough for its height */));
+  const plain = (v, exact) => Array.isArray(v) ? runs(v.map(x => put(x, exact))) : Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== undefined && !(v.a && v.len && 'nx' in v && LEFT.has(k))).map(([k, x]) => [k, k === 'people' && Array.isArray(x) && typeof (x[0] ?? 0) === 'number' ? crowd(x) : put(x, exact || EXACT.has(k))]));
   const put = (v, exact) => {
     if (typeof v === 'number') return exact ? v : short(v); if (v === undefined) return null; if (v === null || typeof v !== 'object') return v;
     if (v.k === 'g') { if (!at.has(v)) at.set(v, patch(v)); return at.get(v); }
