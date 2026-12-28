@@ -2,11 +2,14 @@
 // node tools/audit/surface.mjs --wide > roadside.tsv  (both verges and eye-level gaps)
 // Road and land share one indexed mesh at all viewing distances (chunks.js).
 // Check the final triangles after clipping and rounding to local float positions.
-import {readFileSync} from 'node:fs'
-import {buildRoute} from '../../src/core/route.js'
-import {Net} from '../../src/core/ground/net.js'
-import {buildChunk} from '../../src/core/ground/build.js'
-import {readTerrain} from '../terrain.mjs'
+import { check, readInput as readFileSync } from '../checks/finished.mjs'
+const wideMode=process.argv.includes('--wide')
+const print=line=>line.includes(' points, ')?console.error(line):console.log(line)
+const {log,finish}=check(import.meta.url,[],wideMode,process.argv.slice(2),print)
+const {buildRoute}=await import('../../src/core/route.js')
+const {Net}=await import('../../src/core/ground/net.js')
+const {buildChunk}=await import('../../src/core/ground/build.js')
+const {readTerrain}=await import('../terrain.mjs')
 
 const root=new URL('../../',import.meta.url)
 const load=name=>JSON.parse(readFileSync(new URL('public/map/'+name+'.json',root)))
@@ -81,7 +84,7 @@ function probe(id,s,p,lat,y=p.y+.05*(1-(2*lat/p.w)**2)){
   console.log([id,s,lat.toFixed(3),x.toFixed(3),z.toFixed(3),y.toFixed(4),top.toFixed(4),
     !hit?'missing':hit.det>0?'down':!hit.road?'land':'height'].join('\t'))
 }
-console.log('road\ts\tlat\tx\tz\tbike\ttop\tfault')
+log('road\ts\tlat\tx\tz\tbike\ttop\tfault')
 for(const id of groups.keys()){
   const [x,z]=id.split('_').map(Number),near=[]
   for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++){
@@ -107,6 +110,7 @@ for(const rows of groups.values())for(const {id,s,p} of rows){
   const n=Math.ceil(p.w/.25)
   for(let i=0;i<n;i++)probe(id,s,p,p.w*((i+.5)/n-.5))
 }
-console.error(samples,'points,',misses,'misses')
+log(samples+' points, '+misses+' misses')
+finish(!misses)
 process.exitCode=misses?1:0
 }

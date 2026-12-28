@@ -1,8 +1,10 @@
 // How the bike rides, in numbers: quick and simple, like the old game (docs/RIDE.md).   node tools/feel.mjs
-import { rider, route } from './drawn.mjs';
-import { B, FEEL, newState, drive } from '../src/ride/handling.js';
-import { autopilot } from '../src/ride/ride.js';
-const dt = 1 / 120, D = 57.2958, k = x => x / 3.6, bad = [], row = (what, is, goal, ok) => { console.log(`${ok ? '  ok ' : 'FAULT'} ${what.padEnd(40)} ${String(is).padEnd(34)} goal: ${goal}`); if (!ok) bad.push(what); };
+import { check } from './checks/finished.mjs';
+const { log, finish } = check(import.meta.url);
+const { rider, route } = await import('./drawn.mjs');
+const { B, FEEL, newState, drive } = await import('../src/ride/handling.js');
+const { autopilot } = await import('../src/ride/ride.js');
+const dt = 1 / 120, D = 57.2958, k = x => x / 3.6, bad = [], row = (what, is, goal, ok) => { log(`${ok ? '  ok ' : 'FAULT'} ${what.padEnd(40)} ${String(is).padEnd(34)} goal: ${goal}`); if (!ok) bad.push(what); };
 const run = (v0, f, pitch = 0) => { const s = newState(); s.v = v0; while (s.gear < 4 && s.v > B.shift[s.gear]) s.gear++; let x = 0, i = 0; for (; i < 120 * 60; i++) { const r = f(s); if (!r) break; drive(s, r[0], r[1], pitch, dt); x += s.v * dt; } return { s, x, t: i * dt }; };
 // engine and brakes
 { const a = run(0, s => s.v < k(50) && [1, 0]).t; row('0 to 50 km/h', a.toFixed(1) + ' s', '3.5 to 4.5 s', a > 3.5 && a < 4.5); const t = run(0, () => [1, 0]).s.v * 3.6, u = run(15, () => [1, 0], 0.04).s.v * 3.6; row('top speed, flat and uphill 4 %', `${t.toFixed(0)} and ${u.toFixed(0)} km/h`, '75 to 80, over 65', t > 75 && t < 80.5 && u > 65); const q = run(k(50), s => s.v > 0 && [0, 1]); row('stop from 50 km/h', `${q.x.toFixed(1)} m, ${q.t.toFixed(1)} s`, '8 to 10 m', q.x > 8 && q.x < 10); }
@@ -26,4 +28,4 @@ for (const [name, hand, falls] of [['a still hand', () => 0, false], ['one key h
 for (const [name, v0, lat, hand, ok] of [['from a stop', 0, 0, 0, a => a.d > 4 && a.d < 9 && a.t < 1], ['out of 30 km/h', 30, 0, 0, a => a.d > 4 && a.d < 11 && a.t < 1], ['with the bar to the right', 0, -1.7, 1, a => a.t < -20], ['into the kerb', 0, -4.5, -1, a => a.last < 0.02]]) { const r = rider(route.toLoop('north', 5000), lat), h = r.heading; r.v = k(v0); let p = null, last = 0; for (let i = 0; i < 120 * (v0 ? 5 : 4); i++) { r.update(dt, { steer: i > 90 ? hand : 0, throttle: 0, brake: 1 }); if (!p && r.back > 0) p = r.pos.clone(); if (i === 120 * 3) last = r.pos.clone(); } const a = { d: p ? p.distanceTo(r.pos) : 0, t: hand ? (r.heading - h) * D : Math.abs(r.heading - h) * D, last: last.distanceTo(r.pos) }; row(`backwards ${name}`, `${a.d.toFixed(1)} m, turned ${a.t.toFixed(0)} degrees`, 'rolls back, no fall', !r.crash.fell && ok(a)); }
 // the scripted rider of the other tests can hold a line
 for (const v of [20, 45, 70]) { const r = at(v); for (let i = 0; i < 300; i++) r.update(dt, autopilot(r, k(v), 1.6)); let off = 0; for (let i = 0; i < 600; i++) { r.update(dt, autopilot(r, k(v), 1.6)); off = Math.max(off, Math.abs(r.lat - 1.6)); } row(`the test rider holds a line at ${v} km/h`, `${off.toFixed(2)} m off`, 'under 0.3 m', off < 0.3); }
-console.log(bad.length ? 'FAULTS ' + bad.length : 'no faults'); process.exitCode = bad.length ? 1 : 0; void FEEL;
+log(bad.length ? 'FAULTS ' + bad.length : 'no faults'); finish(!bad.length); process.exitCode = bad.length ? 1 : 0; void FEEL;
