@@ -32,18 +32,18 @@ export async function createCity(ctx) {
   const P0 = ctx.startPos, NEXT_R = view * 1.25 + 100, windows = P0 && [desk.window ?? { x: P0.x, z: P0.z, r: FIRST_R }];
   const [mat, { shapes }, plan, index] = await Promise.all([cityMaterial(ctx), desk.trees, desk.first ?? ask(P0 ? { kind: 'window', ...windows[0] } : { kind: 'plan' }), ctx.loadMap('index')]); (ctx.materials ??= {}).city = mat; const { sheets } = mat.userData; const S = index.chunkSize ?? 256;
   const leaves = leafCards(ctx, mat, TREE); ctx.shaders?.soon(leaves, 'many'); await leaves.userData.ready;
-  const trees = new Trees(group, mat, toGeometry, TREE, shapes, leaves), parked = new Parked(ctx, group, level), bikes = new Bikes(group, mat, toGeometry, level), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
+  const trees = new Trees(group, mat, toGeometry, TREE, shapes, leaves, level === 0), parked = new Parked(ctx, group, level), bikes = new Bikes(group, mat, toGeometry, level), done = [], stats = { build: 0, upload: 0, worst: 0, cells: 0 };
   // what may be shown, and what is
   const cells = [], chunks = [], unplanned = new Map(windows ? index.chunks.map(id => { const [i, j] = id.split('_').map(Number); return [id, { x: (i + .5) * S, z: (j + .5) * S }]; }) : []), known = p => { for (const id of p.cells) { const [i, j] = id.split('_').map(Number); cells.push({ id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }); } for (const id of p.chunks) { const [i, j] = id.split('_').map(Number); unplanned.delete(id); chunks.push({ id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }); } }; known(plan);
   const box = (c, half, p) => { let x = Math.abs(p.x - c.x) - half, z = Math.abs(p.z - c.z) - half; if (x < 0) x = 0; if (z < 0) z = 0; return Math.sqrt(x * x + z * z); };
   const feed = new Feed(ctx.renderer), MOVING = 320e3, STANDING = 3e6; // bytes for the card in one frame
-  const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(feed.geometry(d.g), mat);  m.position.set(...d.at); m.castShadow = m.receiveShadow = true; const { cast, mid } = d.g; m.userData.fine = true; boxed(m, m.geometry, m.position); m.onBeforeShadow = () => { m.geometry.setDrawRange(0, cast); }; m.onAfterShadow = () => { m.geometry.setDrawRange(0, m.userData.fine ? Infinity : mid); };
+  const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(feed.geometry(d.g), mat);  m.position.set(...d.at); m.castShadow = m.receiveShadow = true; const { cast, mid, plants } = d.g; if (plants) { m.userData.plants = plants; trees.beds.add(m); } m.userData.fine = true; boxed(m, m.geometry, m.position); m.onBeforeShadow = () => { m.geometry.setDrawRange(0, cast); }; m.onAfterShadow = () => { m.geometry.setDrawRange(0, m.userData.fine ? Infinity : mid); };
     let sent = false; m.onBeforeRender = (r, s, camera) => { if (!sent) { sent = true; feed.free(m.geometry); } if (camera.name === 'rear') m.geometry.setDrawRange(0, mid); }; m.onAfterRender = m.onAfterShadow; // the bike's small mirrors need no small parts
     m.userData.detail = on => { if (m.userData.fine !== on) { m.userData.fine = on; m.geometry.setDrawRange(0, on ? Infinity : mid); } }; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.visible = false; return m; };
   // near cells: the solid parts once more, before everything else, depth only
   const first = depthFirst(mat), FIRST = 6; ctx.camera.layers.enable(FIRST);
   const early = (m, n) => { const g = feed.share(m.geometry, ['position', 'aux']); g.setDrawRange(0, n); const e = new THREE.Mesh(g, first); e.name = 'depth first'; e.renderOrder = -10; e.layers.set(FIRST); e.matrixAutoUpdate = false; boxed(e, g, m.position); m.add(e); m.updateMatrixWorld(true); };
-  const drop = m => { if (!m) return; m.removeFromParent(); for (const c of m.children) c.geometry?.dispose(); if (m.geometry) feed.drop(m.geometry); };
+  const drop = m => { if (!m) return; trees.beds.delete(m); m.removeFromParent(); for (const c of m.children) c.geometry?.dispose(); if (m.geometry) feed.drop(m.geometry); };
   const verges = ctx.verges = new Map(), verge = (id, list) => { list ? verges.set('verge ' + id, list) : verges.delete('verge ' + id); ctx.lake?.plants.set('verge ' + id, list); }; // the lake draws them, also those that were here before it
   // pieces with a sign that is not on the small sheets of the first start. Ride waits for the whole sheets when one stands near
   const odd = [], strange = (q, [x, , z]) => { const half = q.kind === 'cell' ? CELL / 2 : q.kind === 'far' ? S / 2 : 30, c = q.kind === 'place' ? 0 : half; odd.push({ x: x + c, z: z + c, half }); }, blank = (p, r) => { if (sheets.full || !odd.some(c => box(c, c.half, p) <= r)) return false; sheets.load(); return true; };
@@ -78,7 +78,18 @@ export async function createCity(ctx) {
   const gap = p => { let b = 1e9; for (const o of open) b = Math.min(b, Math.hypot(o[0] - p.x, o[1] - p.z)); return b; }; // metres to the nearest place without a plan
   // the plan after the first one comes with the game too, when the ride begins where every new ride begins
   const from = ctx.route?.loop && ctx.route.toLoop('north', 160), at2 = windows && from != null ? ctx.route.loop.at(from + SECOND.on, {}) : null, second = at2 && { x: at2.x, z: at2.z, r: SECOND.r, first: 2 }, there = second && Math.hypot(ctx.route.loop.at(from, {}).x - P0.x, ctx.route.loop.at(from, {}).z - P0.z) < 20;
+  // Finish the same plan before adding another window. No cell is placed twice.
+  let sides = !!plan.split;
+  if (sides) {
+    const finish = () => ask({ kind:'sides' }).then(d => {
+      if (gone) return;
+      known(d); lines.push(...d.wires.map(hang)); full.x = 1e9;
+      sides = false; changed = true;
+    }, e => { console.warn(e); if (!gone) setTimeout(finish, 2000); });
+    if (ctx.startScreen && ctx.started) ctx.started.then(finish); else finish();
+  }
   function more(p, now = false) {
+    if (sides) return;
     if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < Math.min(o[2] ?? AHEAD, started || now ? AHEAD : 300 + ctx.startAhead) && k < bs) { bs = k; bd = d; best = o; } }
     const safe = Math.min(view - 20, 300 + cost * FAST); if (best && bd > safe && !now) for (const c of cells) if (!c.lod[0] && !c.lod[1] && box(c, CELL / 2, p) < safe) return; // while the worker plans, it builds no houses: those the rider reaches in that time come first
     if (!best || bd > view + 250 && !now && (busy || done.length)) return; // blocks for the view come first, unless the plan itself is close to its end
@@ -86,7 +97,7 @@ export async function createCity(ctx) {
   }
   const wait = there && plan.given ? cost / 5 : cost; // a ready plan takes a fifth of the time and less
   ctx.startAhead = Math.max(40, Math.min(view - 310, 10 + 2.5 * (wait / 1000) ** 2, 10 + 24 * wait / 1000)); // metres that a rider at full throttle covers before the next plan is there. So far in front of the bike all must stand too before Ride
-  const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed);
+  const marks = await createLandmarks(ctx, group, plan.landmarks, view, feed, trees.beds);
   const api = {
     windows, hide: true, // hide: a test may show the hidden blocks
     /** the start gets no further: nothing waits for Ride any more */
@@ -124,7 +135,7 @@ export async function createCity(ctx) {
     /** is the plan of this place still to come? A test that jumps far waits for it */
     planned: pos => !windows || gap(pos) >= Math.min(view, 420),
     ready(pos, reach = 0) { // reach: only this many metres count (the start). Without it: all that a picture of this place needs
-      const R = reach || Math.min(view, 420); return !(windows && gap(pos) < R) && (reach || !done.length) && marks.ready(pos, reach || view) && (spots?.ready(pos, R) ?? true) && !blank(pos, Math.min(R, 300)) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > R || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > (reach || 380) || c.mesh); },
+      const R = reach || Math.min(view, 420); return (!sides || !!reach && ctx.startScreen) && !(windows && gap(pos) < R) && (reach || !done.length) && marks.ready(pos, reach || view) && (spots?.ready(pos, R) ?? true) && !blank(pos, Math.min(R, 300)) && cells.every(c => { const d = box(c, CELL / 2, pos); return (d > NEAR || c.lod[0]) && (d > R || c.lod[1]); }) && chunks.every(c => box(c, S / 2, pos) > (reach || 380) || c.mesh); },
     dispose() { gone = true; worker.terminate(); feed.dispose(); for (const c of cells) c.lod.forEach(drop); for (const c of chunks) drop(c.mesh); trees.dispose(); parked.dispose(); bikes.dispose(); steam.dispose(); for (const m of lines) drop(m); cable.dispose(); first.dispose(); for (const c of cells) ctx.pools?.set('city ' + c.id, null); life?.dispose(); marks.dispose(); spots?.dispose(); group.removeFromParent(); const u = mat.userData.uniforms; for (const k of ['uWalls', 'uBumps', 'uSigns']) u[k].value.dispose(); mat.dispose(); },
   };
   let life = null; try { const { createLife } = await retryImport(() => import('./life.js')); if (!ctx.route) { const { buildRoute } = await retryImport(() => import('../core/route.js')); ctx.route = buildRoute(await ctx.loadMap('route')); } life = await createLife(ctx, group, mat, toGeometry, plan.strips); api.life = life; group.userData.peopleNear = life.near; } catch (e) { console.error('city life', e); if (/import/.test(e?.message)) globalThis.rideLoad?.fail(); }

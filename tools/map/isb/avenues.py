@@ -208,6 +208,28 @@ def dress(blocks, roads, index, data, keep, road, pavement, junction, grass, gat
                     if rng.random()<.43:
                         put('tree',a+520,b-476,angle)
 
+    # The short residential spur at the east gate looks straight across
+    # the empty edge of the map. Keep the access and the turning head clear.
+    for e in index['edges']:
+        if abs(e[15])!=270122790 or abs(e[15]) in shut:
+            continue
+        line = roads[e[0]]
+        for s in range(450,int(line.length),500):
+            m,t = line.interpolate(s),line.interpolate(s+20)
+            a = math.atan2(t.y-m.y,t.x-m.x)
+            for side in [-1,1]:
+                for distance in [550,1250,2080,3300]:
+                    d = side*(distance+e[6]*50+rng.randint(-115,115))
+                    tag = 'hedge' if distance==550 else 'tree'
+                    put(tag,m.x-d*math.sin(a),m.y+d*math.cos(a),a)
+        # Flank the far view without closing the gap for the real lane.
+        end = line.interpolate(line.length)
+        t = line.interpolate(line.length-100)
+        a = math.atan2(end.y-t.y,end.x-t.x)
+        for s in range(1800,6800,800):
+            for d in (-2200,-1260,1100,1930):
+                u = s+rng.randint(-230,230)
+                put('tree',end.x+u*math.cos(a)-d*math.sin(a),end.y+u*math.sin(a)+d*math.cos(a),a)
 
 
 def verify(blocks, box, road, gates, sites):

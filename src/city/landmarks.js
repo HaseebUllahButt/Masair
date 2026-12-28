@@ -28,12 +28,12 @@ function warm(ctx, all) {
   ctx.scene.add(W); const end = () => { W.removeFromParent(); for (const m of W.children) m.geometry.dispose(); }; return { end, done: () => seen > 30 && (end(), true) };
 }
 
-export async function createLandmarks(ctx, group, list, view, feed) {
+export async function createLandmarks(ctx, group, list, view, feed, beds) {
   const all = [], pending = [], warming = []; ctx.shaders?.later(yardSample);
   const far = (l,p) => Math.hypot(l.x-p.x,l.z-p.z);
   let started = !ctx.startPos;
   ctx.started?.then(()=>{ started=true; });
-  async function build(l) { const M = ctx.models?.[l.id]; if (!M) return; let g; try { g = ctx.placeModel ? await ctx.placeModel(l.id) : M.build(); } catch (e) { console.warn('landmark', l.id, e); if ((l.lost = (l.lost ?? 0) + 1) < 20) setTimeout(() => pending.push(l), 2000); /* a lost download: again in 2 s */ return; } g.name = 'landmark ' + l.id; g.position.set(l.x, l.y, l.z); g.rotation.y = l.turn; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.visible = false; group.add(g); g.updateMatrixWorld(true); const parts = []; g.traverse(o => { if (o.isMesh) parts.push(o.geometry); }); if (started) await ctx.shaders?.have(g); all.push({ ...l, g, parts, sent: false }); }
+  async function build(l) { const M = ctx.models?.[l.id]; if (!M) return; let g; try { g = ctx.placeModel ? await ctx.placeModel(l.id) : M.build(); } catch (e) { console.warn('landmark', l.id, e); if ((l.lost = (l.lost ?? 0) + 1) < 20) setTimeout(() => pending.push(l), 2000); /* a lost download: again in 2 s */ return; } g.name = 'landmark ' + l.id; g.position.set(l.x, l.y, l.z); g.rotation.y = l.turn; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); g.visible = false; group.add(g); g.updateMatrixWorld(true); if (M.plants && beds) { const a = M.plants(), c = Math.cos(l.turn), n = Math.sin(l.turn); for (let i = 0; i < a.length; i += 9) { const [u, d] = [a[i + 1], a[i + 3]]; a[i + 1] = l.x + u * c + d * n; a[i + 2] += l.y; a[i + 3] = l.z - u * n + d * c; a[i + 7] += l.turn; } g.userData.plants = a; beds.add(g); } const parts = []; g.traverse(o => { if (o.isMesh) parts.push(o.geometry); }); if (started) await ctx.shaders?.have(g); all.push({ ...l, g, parts, sent: false }); }
   const initial=[];
   for (const l of list) {
     if (ctx.startPos && far(l,ctx.startPos)>(ctx.startReach?ctx.startReach+ctx.startAhead:view)) pending.push(l); // those come after the start, the nearest first

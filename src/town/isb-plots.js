@@ -56,8 +56,8 @@ function pad(F, width, depth, height) {
 
 export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
   const mesh = new Mesh(lod === 0 ? 16384 : 2048), trees = [], parked = [], people = [], boards = [];
+  let garden = 0; // trees of the houses come first
   const { x, z, place } = b;
-  let garden = 0;
   if (place) {
     const F = new PlaceFrame(mesh, place.at.x, 39.5, place.at.z, b.rx, b.rz, sheet);
     if (place === monument) {
@@ -110,6 +110,7 @@ export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
       woodland(F, r / 100, k, lod, h == null ? height : null, fill ? trees : null);
     }
   }
+  if (!mesh.t) { const i = mesh.v(x, 0, z, 0, 1, 0, 0, 0, 0, 0, 0); mesh.tri(i, i, i); } // a far wood is only a list of trees
   const result = { g: mesh.done(x, 0, z), at: [x, 0, z], lod, boards, signs: [...mesh.ids] };
   if (fill) Object.assign(result, {
     garden, trees: new Float32Array(trees), parked: new Float32Array(parked),

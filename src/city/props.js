@@ -137,15 +137,9 @@ export function rack(F, R, lo) {
     for (const e of [0, Math.PI]) { const g = G.sub(0, 0, 0, e); g.m.face([g.at(-.23, y, .035), g.at(.23, y, .035), g.at(.21, top - .12, .03), g.at(.05, top, .01), g.at(-.05, top, .01), g.at(-.21, top - .12, .03)], [[0, h], [.46, h], [.44, .12], [.28, 0], [.18, 0], [.02, .12]], c, [.75, .75, 1, 1, 1, 1], L.CLOTH, 0, 0, 24); } }
 }
 /** a clipped hedge with orange or pink flowers, for the strip between two roads */
-export function bush(F, R, lo) {
-  const flower = R.of([0xe8761a, 0xe8761a, 0xf09a2a, 0xd23a72]), green = R.of([0x5f8440, 0x6a8f48, 0x56793a]), S = lo ? 4 : 8, K = lo ? 4 : 6, P = [], top = R.in(.62, .8), G = m(L.LEAF, green);
-  for (let i = 0; i <= S; i++) { const e = i === 0 || i === S, u = -1.42 + 2.84 * i / S; P.push(Array.from({ length: K + 1 }, (_, k) => { const a = k / K * Math.PI, w = e ? .45 : R.in(.82, 1.08); return [u + (e ? 0 : R.in(-.07, .07)), Math.max(0, Math.sin(a)) ** .6 * top * w, Math.cos(a) * .4 * Math.min(1, w)]; })); } // a rough clipped mound, flat faces
-  for (let i = 0; i < S; i++) for (let k = 0; k < K; k++) { const q = [P[i][k], P[i + 1][k], P[i + 1][k + 1], P[i][k + 1]]; F.m.face(q.map(p => F.at(...p)), q.map(p => [p[0], p[1] + p[2]]), green, q.map(p => .5 + .5 * Math.min(1, p[1] / top)), G.l, 0, 0, 12); }
-  for (const q of [P[0], [...P[S]].reverse()]) F.m.face(q.map(p => F.at(...p)), q.map(p => [p[2], p[1]]), green, q.map(p => .5 + .5 * Math.min(1, p[1] / top)), G.l, 0, 0, 12);
-  const on = (i, k, s, t) => [0, 1, 2].map(c => (P[i][k][c] * (1 - s) + P[i + 1][k][c] * s) * (1 - t) + (P[i][k + 1][c] * (1 - s) + P[i + 1][k + 1][c] * s) * t);
-  const dot = (r, col, out) => { const i = Math.floor(R() * S), k = Math.floor(R() * K), p = on(i, k, R(), R()), a = Math.atan2(p[1] + .15, p[2]), q = [Math.cos(a), Math.sin(a)], c = [p[0], Math.max(r, p[1] + q[1] * out), p[2] + q[0] * out]; F.m.face([[-r, 0], [0, -r], [r, 0], [0, r]].map(([x, y]) => F.at(c[0] + x, c[1] + y * q[0], c[2] - y * q[1])), [[0, 0], [.1, 0], [.1, .1], [0, .1]], col, 1, L.PLASTER, 0, 0, 20); };
-  for (let j = 0; j < (lo ? 12 : 16); j++) dot(lo ? .075 : .055, flower, .03);
-  if (!lo) F.m.fine(() => { for (let j = 0; j < 26; j++) dot(R.in(.03, .05), flower, .035); for (let j = 0; j < 9; j++) { const u = -1.2 + j * .3 + R.in(-.08, .08); leafy(F, u, top * .8, R.in(-.18, .18), .13, R, 0x7fa653); } });
+export function bush(F, R) {
+  const top = R.in(.62, .78), put = (kind, u, v, w, h, d, tone) => { const [x, y, z] = F.at(u, v, 0); F.m.plant(kind, x, y, z, w, h, d, -Math.atan2(F.rz, F.rx), tone); }; // the page draws the leaves (foliage.js)
+  for (const s of [-1, 1]) put(4, s * .7, 0, .72, top, .42, R()); for (let i = 0; i < 4; i++) put(1, -1.08 + i * .72, top * .45, .36, top * .62, .36, R());
 }
 /** an open wheel from few faces: tyre with rim, and spokes as flat strips seen from both sides */
 function hoop(F, u, n, spokes, tread) {

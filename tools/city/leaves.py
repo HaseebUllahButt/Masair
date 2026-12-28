@@ -84,6 +84,60 @@ def bough(seed, n, leaf, wide, shape, warm=.14, back=.40, blobs=7, size=.24, han
         if inside(x + math.cos(w) * l, y + math.sin(w) * l) and inside(x, y): t.leaf(x, y, w, l, l * wide * R.uniform(.72, 1.1), tone, shape, R.uniform(-.4, .4), R.uniform(.2, 1) if R.random() < warm else 0)
     return t.done()
 
+def pine(seed):
+    """tufts of long needles at the ends of short twigs. The needles spread, and the outer ones hang"""
+    t = Tile(seed); R = t.R; C = [(.5, .24)] + [(.5 + math.cos(a) * r * 1.05, .50 + math.sin(a) * r) for a, r in ((i * 2.4 + .4, .15 + .025 * i) for i in range(6))]
+    for x, y in C: t.twig((.5 + R.uniform(-.03, .03), .03), (x, y), .010, -.02, .38)
+    N = []
+    for x, y in C:
+        for _ in range(62): a = R.uniform(0, 6.283); N.append((R.random(), x + R.uniform(-.025, .025), y + R.uniform(-.025, .025), a))
+    N.sort()
+    for z, x, y, a in N:
+        l = R.uniform(.15, .25); w = math.atan2(math.sin(a) + .25, math.cos(a)); b = R.uniform(.1, .7) * (1 if math.cos(w) > 0 else -1)
+        if inside(x + math.cos(w + b * .5) * l, y + math.sin(w + b * .5) * l): t.leaf(x, y, w, l, .0092, .36 + .52 * z + R.uniform(-.06, .06), 'needle', b, R.uniform(.3, 1) if R.random() < .12 else 0)
+    return t.done()
+def feathers(seed, n=46, small=.040):
+    """neem: long leaves that each carry two rows of small pointed ones, in loose sprays that arch over"""
+    t = Tile(seed); R = t.R; L = []
+    for i in range(n): a = i * 2.39996; r = .30 * ((i + .5) / n) ** .5; L.append((R.random(), .5 + math.cos(a) * r, .40 + math.sin(a) * r * .95, a))
+    t.twig((.5, .05), (.5, .45), .008, 0, .36); L.sort()
+    for z, x, y, a in L:
+        w = math.atan2(math.sin(a) * .8 + .75, math.cos(a) + R.gauss(0, .25)); l = R.uniform(.17, .25); b = (math.pi / 2 - w) * .5; k = .38 + .46 * z; m = 7
+        for j in range(m + 1):
+            q = (j + .6) / (m + .6); c = w + b * q; px, py = x + math.cos(w + b * q * .5) * l * q, y + math.sin(w + b * q * .5) * l * q
+            for s in (-1, 1) if j < m else (0,):
+                u = c + s * R.uniform(.75, 1.0); d = small * (1.15 - .4 * abs(q - .45)) * R.uniform(.9, 1.15)
+                if inside(px + math.cos(u) * d, py + math.sin(u) * d, .015): t.leaf(px, py, u, d, d * .40, k + R.uniform(-.06, .08), 'lance', R.uniform(-.2, .2) + s * -.3, R.uniform(.2, .8) if R.random() < .08 else 0)
+    return t.done()
+def ribbons(seed):
+    """mast ashoka: long wavy leaves that hang close together"""
+    t = Tile(seed); R = t.R; L = sorted((R.random(), .5 + (i * .618 % 1 - .5) * .80, R.uniform(.02, .62)) for i in range(120))
+    for z, x, y in L:
+        l = R.uniform(.24, .34)
+        if y + l < .97 and abs(x - .5) < .46 - .12 * abs(y - .4): t.leaf(x, y, math.pi / 2 + (x - .5) * .5 + R.gauss(0, .16), l, R.uniform(.034, .046), .34 + .50 * z, 'lance', R.uniform(-.5, .5), 0 if R.random() > .06 else .6)
+    return t.done()
+def grass(seed):
+    """a tuft that stands on the upper edge of its picture: thin blades that part and bend over, some dry, some with seeds"""
+    t = Tile(seed); R = t.R; B = sorted((R.random(), R.uniform(-1, 1)) for _ in range(120))
+    for z, u in B:
+        l = R.uniform(.45, .90) * (1 - .30 * abs(u)); a = math.pi / 2 - u * R.uniform(.25, .75); b = -u * R.uniform(.2, 1.1); dry = R.random() < .28; x = .5 + u * .11 + R.uniform(-.03, .03)
+        ex, ey = x + math.cos(a + b * .5) * l, .012 + math.sin(a + b * .5) * l
+        if not inside(ex, ey): continue
+        t.leaf(x, .006, a, l, R.uniform(.010, .017), .34 + .50 * z, 'needle', b, R.uniform(.6, 1.2) if dry else 0)
+        if dry and R.random() < .4: t.leaf(ex - math.cos(a + b) * .05, ey - math.sin(a + b) * .05, a + b, .085, .017, .82, 'lance', 0, .8)
+    return t.done()
+
+def blossom(seed, n=95):
+    """a bough full of small pale flowers, with a few leaves between them"""
+    t = Tile(seed); R = t.R; C = [(.5 + math.cos(i * 2.4) * .24 * (i / 7) ** .5, .48 + math.sin(i * 2.4) * .24 * (i / 7) ** .5) for i in range(8)]; L = sorted((R.random(), *R.choice(C), R.uniform(0, 6.283), R.random() ** .5 * .17) for _ in range(n + 50))
+    for i, (z, cx, cy, a, q) in enumerate(L):
+        x, y = cx + math.cos(a) * q, cy + math.sin(a) * q
+        if i % 3 == 0: t.leaf(x, y, a, .07, .04, .24 + .2 * z, 'oval'); continue
+        r = R.uniform(.026, .038); k = .55 + .42 * z
+        if not inside(x, y, .05): continue
+        for j in range(5): w = a + j * 1.2566; t.leaf(x, y, w, r, r * .85, k * (1 + .08 * math.cos(w)), 'drop')
+        t.leaf(x - .004, y, 0, .009, .009, .95, 'oval', 0, 2)
+    return t.done()
 def bark(seed, pale):
     """noise drawn out along the trunk. It repeats downwards"""
     R = np.random.default_rng(seed); h, w = 1024, 128
@@ -97,7 +151,7 @@ def bark(seed, pale):
     return np.concatenate([np.clip(c, 0, 1) * 255, np.full((h, w, 1), 255.)], -1)
 
 TILES = [lambda: eucalyptus(3), lambda: eucalyptus(11), lambda: bough(5, 430, .066, .66, 'oval'),
-         lambda: bough(8, 360, .080, .74, 'heart', size=.25), None, None, None, None, None, None, None, None]
+         lambda: bough(8, 360, .080, .74, 'heart', size=.25), lambda: pine(4), lambda: grass(6), lambda: blossom(9), lambda: feathers(12), lambda: bough(14, 210, .105, .60, 'heart', warm=.05, back=.34, size=.26), lambda: ribbons(16), None, None]
 def pack(im, folder, quality): # AVIF beside the WebP, and its number in the list that vite.config.js reads
     at = ROOT.replace('/tex/city/', f'/tex/{folder}/'); im.save(at[:-5] + '.avif', quality=quality, subsampling='4:2:0', speed=2); LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../core/avif.json')
     known = json.load(open(LIST)); known[folder + '/leaves'] = hashlib.sha256(open(at, 'rb').read()).hexdigest()[:12]; json.dump(dict(sorted(known.items())), open(LIST, 'w'), indent=1); open(LIST, 'a').write('\n'); print(at[:-5], os.path.getsize(at[:-5] + '.avif'))
