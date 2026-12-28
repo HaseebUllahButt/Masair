@@ -161,11 +161,12 @@ async function simulate(args) {
     watchCrossing(traffic, max, jams);
     L.run = false;
   }
-  let why, slow, stopped;
+  let why, slow, stopped, longest = 0, where = '';
   // A gap at the main road and a moving queue can pass the usual tour.
   // For crossing checks keep all stops over ten seconds, once each.
   const pause = (now, moving) => {
     if (moving) {
+      if (stopped && now - stopped.start > longest) { longest = now - stopped.start; where = stopped.place; }
       if (stopped && now - stopped.start > 10000) {
         const kind = L.stops.length > stopped.stops ? 'stop' : (L.queues?.length ?? 0) > stopped.queues ? 'queue' : 'mouth';
         log.push('WAIT ' + kind + ' ' + stopped.place + ' ' + ((now-stopped.start)/1000).toFixed(2) + 's ' + (stopped.why ?? ''));
@@ -219,7 +220,7 @@ async function simulate(args) {
 
   if (args.waits) {
     pause(clock(frames),true);
-    log.push('WAIT CHECK');
+    log.push('WAIT CHECK', 'LONGEST '+(longest/1000).toFixed(1)+' s '+where);
   }
   const o = result(game);
   log.push(...jams);
@@ -228,7 +229,7 @@ async function simulate(args) {
   log.push((ok?'ok  ':'FAULT ')+describe(o,args)+', crawls '+(crawls.join('; ')||0)+', jams '+jams.length);
   for(const h of o.hits) log.push('  touch: '+h);
   if(o.why) log.push('  he stands: '+o.why);
-  return { ...o, ok, log, crawls, jams, seconds: stand ? max : frames/hz };
+  return { ...o, ok, longest: longest/1000, log, crawls, jams, seconds: stand ? max : frames/hz };
 }
 
 parentPort.postMessage(await simulate(workerData));
