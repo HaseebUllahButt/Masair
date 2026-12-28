@@ -154,14 +154,23 @@ const early = {
 
 // The plan of the streets at the first start and the one after it are made with each build, so they always fit (src/city/first-plan.js). They take
 // 4 and 8 s and stay in node_modules/.cache until the city or its map changes. From the sources the game has none, and the city worker plans itself.
-const PLANS = ['virtual:first-plan', 'virtual:second-plan'], firstPlan = {
+const PLANS = ['virtual:first-plan', 'virtual:second-plan', 'virtual:side-plan'], firstPlan = {
   name: 'first-plan', resolveId: id => PLANS.includes(id) ? id.replace('virtual:', '/virtual/') + '.js' : null,
   async load(id) {
-    const k = PLANS.findIndex(p => id === p.replace('virtual:', '/virtual/') + '.js'); if (k < 0) return null; if (this.meta.watchMode || firstPlan.serve) return 'export default null'; const at = f => new URL(f, import.meta.url).pathname, sum = createHash('sha256');
+    const part = PLANS.findIndex(p => id === p.replace('virtual:', '/virtual/') + '.js'); const k = part === 2 ? 0 : part; if (k < 0) return null; if (this.meta.watchMode || firstPlan.serve) return 'export default null'; const at = f => new URL(f, import.meta.url).pathname, sum = createHash('sha256');
     const all = dir => { for (const f of readdirSync(at(dir), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) if (f.isDirectory()) all(dir + f.name + '/'); else if (/\.(js|mjs|json)$/.test(f.name)) sum.update(dir + f.name).update(readFileSync(at(dir + f.name))); };
     for (const d of ['src/city/', 'src/core/', 'src/landmarks/', 'src/look/lake/', 'public/map/']) all(d); sum.update(readFileSync(at('public/tex/city/sheet.json'))).update(readFileSync(at('tools/core/first_plan.mjs')));
     const store = at('node_modules/.cache/pindi-first-plan/'), kept = `${store}${sum.digest('hex').slice(0, 16)}-${k + 1}.json`; let text = existsSync(kept) ? readFileSync(kept, 'utf8') : '';
-    if (!text) { text = await (await import('./tools/core/first_plan.mjs')).plan(k + 1); mkdirSync(store, { recursive: true }); for (const f of readdirSync(store).slice(12)) rmSync(store + f, { force: true }); writeFileSync(kept, text); }
+    if (!text) {
+      // Both parts of the first window come from the same planning run.
+      const pending = firstPlan.pending ??= new Map();
+      if (!pending.has(kept)) pending.set(kept, import('./tools/core/first_plan.mjs').then(m => m.plan(k + 1)));
+      text = await pending.get(kept);
+      mkdirSync(store, { recursive: true }); for (const f of readdirSync(store).slice(12)) rmSync(store + f, { force: true }); writeFileSync(kept, text); }
+    if (!k) {
+      const { later, order, ...front } = JSON.parse(text);
+      text = JSON.stringify(part === 2 ? later : { ...front, split: true });
+    }
     return `export default JSON.parse(${JSON.stringify(text)})`;
   },
   configResolved(c) { firstPlan.serve = c.command === 'serve'; },

@@ -68,14 +68,19 @@ let netTime = 0; const PLAN = 6; // the first plan takes 4 to 6 times as long as
 /** the plan that came with the game, as planned() returns it */
 async function given({ x, z, r, first }) {
   const f = first && await first; if (!f || Math.hypot(f.at[0] - x, f.at[1] - z) > .02 || f.at[2] !== r) return null; const R = r + MARGIN + chunkSize + 100; await land.need(x - R, z - R, x + R, z + R); const data = await pieces({ x, z, r: r + MARGIN }), { cells, changed, ...o } = unpackPlan(f.plan);
-  for (const q of data) { const c = changed[q.id]; if (c) q.d = { ...q.d, buildings: q.d.buildings.map((b, i) => c[i] ? { ...b, ...c[i] } : b) }; } knowRoad(route); return { ...o, cells: new Map(cells), data, given: true };
+  for (const q of data) { const c = changed[q.id]; if (c) q.d = { ...q.d, buildings: q.d.buildings.map((b, i) => c[i] ? { ...b, ...c[i] } : b) }; } knowRoad(route);
+  if (f.later) { // first_plan --check also compares every deferred block
+    const later = unpackPlan(f.later); let a=0, b=0;
+    return { ...o, cells:new Map(f.order.map(k => k ? later[b++] : cells[a++])), data, given:true };
+  }
+  return { ...o, cells:new Map(cells), data, given:true, split:f.split };
 }
 export let lastPlan = null; // for tools/core/first_plan.mjs
 async function window_({ x, z, r, first }) {
   await ready; const t = performance.now(); parts ??= { cells: new Map() }; world = parts; const w = lastPlan = await given({ x, z, r, first }) ?? await planned({ x, z, r: r + MARGIN }, true); parts.spots ??= w.spots; origin ??= { x, z }; if (town && !w.given /* the ready plan holds the houses of the town streets too */) await addHouses(w, { x, z, r: r + CELL }, loadMap, zoneOf).catch(e => console.error('town houses', e)); if (!w.strips) w.strips = (await planner()).STRIPS; const cells = [], chunks_ = [], fresh = new Map();
   for (const [id, c] of w.cells) { const [a, b] = middle(id, CELL); if (Math.hypot(a - x, b - z) > r || parts.cells.has(id)) continue; parts.cells.set(id, c); fresh.set(id, c); cells.push(id); }
   for (const { id, d } of w.data) { const [a, b] = middle(id, chunkSize); if (blocks.has(id) || Math.hypot(Math.abs(a - x) + chunkSize / 2, Math.abs(b - z) + chunkSize / 2) > r + MARGIN - 40) continue; blocks.set(id, d.buildings); if (w.behind[id]) (parts.behind ??= {})[id] = w.behind[id]; chunks_.push(id); }
-  return { cells, chunks: chunks_, strips: w.strips, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh), given: w.given, cost: Math.max(performance.now() - t, w.given ? PLAN * netTime : 0) }; 
+  return { cells, chunks: chunks_, strips: w.strips, landmarks: w.landmarks, spots: w.spots, wires: hang(fresh), given: w.given, ...(w.split ? { split:true } : {}), cost: Math.max(performance.now() - t, w.given ? PLAN * netTime : 0) }; 
 }
 
 /** the crowd of Saddar on a phone: about half of the loose goods at the walls and of the people who only stand there. Bikes, stalls, sellers and sitters stay */
@@ -114,6 +119,12 @@ let less = ''; /* some houses are left out for a map that is open: these blocks 
 async function answer(q) {
   let o = q.keep ? await kept.get(named(q), q.keep) : null; if (o && q.kind === 'window') owed.push(q); if (o) return o;
   await ready; while (owed.length) { await window_(owed[0]); owed.shift(); } // still owed when the connection breaks here
+  if (q.kind === 'sides') {
+    const extra = unpackPlan((await retryImport(() => import('virtual:side-plan'))).default);
+    const fresh = new Map(extra.filter(([id]) => !parts.cells.has(id)));
+    for (const [id,c] of fresh) parts.cells.set(id,c);
+    return { cells:[...fresh.keys()], chunks:[], wires:hang(fresh) };
+  }
   o = q.kind === 'plan' ? await plan() : q.kind === 'window' ? await window_(q) : q.kind === 'wires' ? await wires() : q.kind === 'far' ? await far(q.id) : q.kind === 'place' ? await place(q.id, q.lod) : await cell(q.id, q.lod); if (q.keep) await kept.put(named(q), o, q.keep); return o;
 }
 // At the start the page is busy for long moments and cannot ask. So the worker goes on by itself after the first plan: it builds the
