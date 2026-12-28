@@ -10,7 +10,11 @@ export function cellChecks(grid, ofOwner, spots) {
   // inspect() plans without known.js. checkCity checks that file separately.
   const common = inputKey([], ['public/map/shops.json', 'src/city/known.js']);
   const read = blocks('city', common), write = blocks('city', common, true);
-  const sums = new Map();
+  const sums = new Map(), owners = new Map();
+  function ownership(id) {
+    if (!owners.has(id)) owners.set(id, hash(serialize(ofOwner.get(id)?.map(q => q.poly))));
+    return owners.get(id);
+  }
   let touched, last, people;
   function nearby(key) {
     if (touched && last !== key) {
@@ -29,7 +33,7 @@ export function cellChecks(grid, ofOwner, spots) {
     if (!common) return run();
     let local;
     try {
-      const own = data.back?.map(b => ofOwner.get(b.own)?.map(q => q.poly));
+      const own = data.back?.map(b => ownership(b.own));
       if (data.people?.length) people ??= hash(serialize(spots?.map(l => [l.x, l.z, l.rx, l.rz, l.nx, l.nz, l.people])));
       local = hash(serialize([data, own, data.people?.length ? people : null]));
     } catch { return run(); } // A new object with a function cannot be saved.

@@ -80,11 +80,41 @@ const mine = c => c.n % parts === part - 1 && (!arg.north || onStretch(Math.floo
 
 const spotOf = (p, M, i, x, z) => (() => { let b = null; p.E.forEach((e, k) => { const u = (x - e.a[0]) * e.rx + (z - e.a[1]) * e.rz, q = (x - e.a[0]) * e.nx + (z - e.a[1]) * e.nz; if (q > 0 && u > -3 && u < e.len + 3 && (!b || q < b.q)) b = { q, t: `wall ${k}${e.street ? ' street' : ''} u ${u.toFixed(2)} of ${e.len.toFixed(1)} d ${q.toFixed(2)}, dg ${e.dg} du ${e.du} ds ${e.ds} hide ${e.hide.toFixed(1)}, layer ${M.aux[i * 4]}` }; }); return b?.t; })();
 const ofOwner = new Map(); for (const q of claims.all) if (q.own != null) (ofOwner.get(q.own) ?? ofOwner.set(q.own, []).get(q.own)).push(q);
-// The owner can have several claims. Most back vertices are inside the
-// first polygon. A point inside passes for any nonnegative edge distance.
-// Outside, keep the old 8 cm margin and check the exact distance.
-const fits = (poly, x, z) => inside(poly, x, z) || depth(poly, x, z) > -.08;
-const backOf = (c, b, e) => { count.back = (count.back ?? 0) + 1; const M = emptyMesh(); drawSides(M, { ...c, back: [b] }, 0, { ...e, net }); if (b.own === 'soil' || b.own === 'track') { for (let i = 0; i < M.n; i++) { const x = M.pos[i * 3], z = M.pos[i * 3 + 2], r = net.near(x, z); if (r && r.e < .05 && Math.abs(r.y - M.pos[i * 3 + 1]) < 1.5) return fault('back: dust on a road', where(x, z)); } return; } if (!b.own) return fault('back: no owner', JSON.stringify(b).slice(0, 120)); const own = ofOwner.get(b.own) ?? []; for (let i = 0; i < M.n; i++) { const x = M.pos[i * 3], y = M.pos[i * 3 + 1], z = M.pos[i * 3 + 2]; if (poke(x, y, z, b.own, .06, 'back')) return; if (!own.some(q => fits(q.poly, x, z))) return fault('back: outside its space', `${b.own} at ${where(x, z)}`); const r = net.near(x, z); if (r && r.e < .1 && Math.abs(r.y - y) < 3) return fault('back: in a road', `${b.own} at ${where(x, z)}`); } };
+// Some owners claim hundreds of separate spaces. Index their polygons once.
+// The extra centimetre keeps the full 8 cm margin across grid boundaries.
+// Include walk rooms too, even though the collision grid leaves them out.
+const regions = new Map();
+function contains(owner) {
+  if (regions.has(owner)) return regions.get(owner);
+  const all = ofOwner.get(owner) ?? [], index = new Map();
+  let useGrid = all.length > 8;
+  if (useGrid) for (const q of all) {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of q.poly) {
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+      z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+    }
+    if (!Number.isFinite(x0 + x1 + z0 + z1) || Math.max(x1 - x0, z1 - z0) > 512) {
+      useGrid = false;
+      break;
+    }
+    for (let i = Math.floor((x0 - .09) / G); i <= Math.floor((x1 + .09) / G); i++) {
+      for (let j = Math.floor((z0 - .09) / G); j <= Math.floor((z1 + .09) / G); j++) {
+        const k = square(i, j);
+        if (!index.has(k)) index.set(k, []);
+        index.get(k).push(q);
+      }
+    }
+  }
+  const fits = (x, z) => {
+    const list = useGrid ? index.get(key(x, z)) : all;
+    if (list) for (const q of list) if (inside(q.poly, x, z) || depth(q.poly, x, z) > -.08) return true;
+    return false;
+  };
+  regions.set(owner, fits);
+  return fits;
+}
+const backOf = (c, b, e) => { count.back = (count.back ?? 0) + 1; const M = emptyMesh(); drawSides(M, { ...c, back: [b] }, 0, { ...e, net }); if (b.own === 'soil' || b.own === 'track') { for (let i = 0; i < M.n; i++) { const x = M.pos[i * 3], z = M.pos[i * 3 + 2], r = net.near(x, z); if (r && r.e < .05 && Math.abs(r.y - M.pos[i * 3 + 1]) < 1.5) return fault('back: dust on a road', where(x, z)); } return; } if (!b.own) return fault('back: no owner', JSON.stringify(b).slice(0, 120)); const fits = contains(b.own); for (let i = 0; i < M.n; i++) { const x = M.pos[i * 3], y = M.pos[i * 3 + 1], z = M.pos[i * 3 + 2]; if (poke(x, y, z, b.own, .06, 'back')) return; if (!fits(x, z)) return fault('back: outside its space', `${b.own} at ${where(x, z)}`); const r = net.near(x, z); if (r && r.e < .1 && Math.abs(r.y - y) < 3) return fault('back: in a road', `${b.own} at ${where(x, z)}`); } };
 const { cell, nearby } = cellChecks(grid, ofOwner, w.spots);
 if (!group) {
   const rows = [];
