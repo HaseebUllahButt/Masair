@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { Locals } from '../src/town/traffic.js';
 
-const car = s => ({s, road:0, v:8, hw:.8, hl:2, lat:-3, letT:0, noLet:0});
-const c = {hw:.65, hl:1.5, wait:6, queued:6};
+const car = s => ({s, road:0, v:8, acc:0, hw:.8, hl:2, lat:-3, letT:0, noLet:0});
+const c = {hw:.65, hl:1.5, wait:0, queued:0};
 const o = {road:0, s:100, a:0, b:45};
 const me = {seen:false, lat:-3, hw:.4, s:82, v:7};
 const close = car(91), next = car(58), inner = {...car(58),lat:1};
@@ -15,6 +15,7 @@ const town = Object.assign(Object.create(Locals.prototype), {D, p:{}});
 assert.equal(town.gap(c,o), false);
 assert.equal(next.letT, 0, "leave moving traffic alone");
 assert.equal(c.nogap,next);
+c.wait = c.queued = 6;
 town.rs = 5;
 town.zip = () => 85;
 next.s = 45;
@@ -24,6 +25,7 @@ next.letT = 0;
 next.letIn = null;
 next.s = 58;
 delete town.zip;
+close.acc = -2; // he may stop in the mouth
 assert.equal(town.gap(c,o), false);
 assert.ok(next.letT > 0, 'ask the next driver for a gap');
 assert.equal(close.letT, 0, 'let the car already at the mouth pass');
@@ -35,7 +37,16 @@ me.seen = true;
 assert.equal(town.gap(c,o), false, 'rider has priority');
 assert.equal(next.letT, 0);
 me.seen = false;
+close.acc = 0;
+town.rs = 0; // the front of the queue has waited, the rider has only just arrived
+assert.equal(town.gap(c,o), true, 'the moving car will clear the long turn before we get there');
+assert.equal(town.gap(c,{...o, b:20}), false, 'the same gap is too short at a short turn');
+close.v = 2;
+assert.equal(town.gap(c,o), false, 'do not count on a crawling vehicle to clear');
 close.s = 110;
+next.s = 78;
+assert.equal(town.gap(c,o), false, 'no room to brake before the reserved lane');
+next.s = 58;
 next.v = 3;
 assert.equal(town.gap(c,o), true, 'only enter after the gap opens');
 console.log('ok: kerb lane yields with room to brake, rider keeps priority');
