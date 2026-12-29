@@ -2,16 +2,20 @@
 import * as T from 'three';
 import { solid } from '../look/solid.js';
 import { kit } from './kit.js';
+import { atOnce } from '../core/parts.js';
 import { VEHICLES } from './vehicles.js';
 import { redPath } from '../town/red.js';
 export { redPath };
 
 const red = 0xaf122e, steel = 0xe3e1d9, dark = 0x343d40, cement = 0xc3bfb1;
 const glass = 'tintedStationGlass';
-function section(path, from, to) {
+// section, hall and redLine give way at every yield (core/parts.js): on the ride the
+// line is built in small steps, one or more in each picture.
+function* section(path, from, to) {
   const k = kit(), C = 'concrete';
   const { cap } = path;
   for (let z=from; z<to; z+=path.step) {
+    yield;
     const end = z+path.step;
     const edge = s => {
       const {x,y,half} = path.at(s);
@@ -45,6 +49,7 @@ function section(path, from, to) {
       const {x,y}=path.at(pier);
       const h=y-(z>1000 ? 58 : 50);
       k.box(x,y-h/2-1,pier,1.55,h-2,2.2,cement,.09,C);
+      yield;
       k.box(x,y-1.69,pier,6.8,.91,2.35,cement,.05,C);
       for (const sign of [-1,1]) {
         k.box(x+sign*2.1,y-1.19,pier,1.1,.2,1.55,dark);
@@ -60,15 +65,17 @@ function section(path, from, to) {
     }
   }
   function hRoof(s) { return 75.8-path.at(s).y; }
+  yield;
   return k.finish();
 }
 
-function hall(p, path, doors) {
+function* hall(p, path, doors) {
   const k=kit(), half=p.length/2, w=2.51;
   const n=Math.ceil(p.length/4);
   const roof=z=>5.25+1.62*Math.cos(2*Math.PI*z/p.length+.28);
   const key=[p.name,p.urdu,'#103960'];
   for(let i=0;i<n;i++) {
+    yield;
     const a=-half+i*p.length/n, b=a+p.length/n, h=roof(a), j=roof(b);
     const panel=x=>k.quad([x,.79,a],[x,h-.23,a],[x,j-.23,b],[x,.79,b],0x376079,glass);
     k.box(0,.36,(a+b)/2,w*2,.78,b-a,cement,0,'concrete');
@@ -125,17 +132,23 @@ function hall(p, path, doors) {
       for (const f of [-1,0,1]) k.box(x,1.63,z-4*side+f*2.35,.045,.43,.045,steel);
     }
   }
+  yield;
   const g=k.finish();
   g.position.set(-p.side,0,p.s);
   // 7th Avenue straddles the bridge approaches. Follow the deck at both ends.
   for(const m of g.children){
+    yield;
     if(m.name.startsWith('sign|')) {
       // Backlight the blue face as well as the lettering. Keep the shared
       // station atlas and leave the Rawalpindi boards unchanged.
       m.material=solid(m.material.clone(),{glow:[.008,.024,.085,1.95]});
     }
     const geo=m.geometry,a=geo.attributes.position;
-    for(let i=0;i<a.count;i++) a.setY(i,a.getY(i)+path.at(p.s+a.getZ(i)).y);
+    for(let i=0;i<a.count;i++) {
+      if (i%2000===1999) yield;
+      a.setY(i,a.getY(i)+path.at(p.s+a.getZ(i)).y);
+    }
+    yield;
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
   }
@@ -168,8 +181,11 @@ export function service(data, dir) {
   return {period,legs,sample};
 }
 
+/** Everything at once, for a check. */
+export const createRedLine=(...a)=>atOnce(redLine(...a));
+
 /** Load only with the Blue Area map. update takes elapsed seconds and rider position. */
-export function createRedLine(ctx,data,model=VEHICLES.isbMetro) {
+export function* redLine(ctx,data,model=VEHICLES.isbMetro) {
   if (!model) throw Error('The Islamabad Metro bus model is required');
   const path=redPath(data), root=new T.Group(), fixed=[], moving=[];
   const angle=Math.atan2(...data.axis);
@@ -177,7 +193,11 @@ export function createRedLine(ctx,data,model=VEHICLES.isbMetro) {
   root.position.set(data.origin[0],0,data.origin[1]);
   root.rotation.y=angle;
   root.updateMatrixWorld(true);
+  // Each piece joins the scene by itself and stays hidden until update()
+  // knows the rider. All in one picture would start the draw list again.
+  ctx.scene.add(root);
   const add=(g,z,r)=>{
+    g.visible=false;
     root.add(g);
     g.updateMatrixWorld(true);
     g.traverse(o=>{o.matrixAutoUpdate=o.matrixWorldAutoUpdate=false;});
@@ -185,23 +205,32 @@ export function createRedLine(ctx,data,model=VEHICLES.isbMetro) {
   };
   for(let s=path.start;s<path.end;s+=200) {
     const end=Math.min(s+200,path.end);
-    add(section(path,s,end),(s+end)/2,(end-s)/2);
+    add(yield* section(path,s,end),(s+end)/2,(end-s)/2);
+    yield;
   }
-  for(const p of data.stops) add(hall(p,path,model.meta.doors??[]),p.s,p.length/2);
+  for(const p of data.stops) {
+    add(yield* hall(p,path,model.meta.doors??[]),p.s,p.length/2);
+    yield;
+  }
 
   for(const dir of [-1,1]){
     const line=service(data,dir);
-    const [near,mid,far]=model.service ? [0,1,2].map(l=>model.service(dir,l)) :
-      [model.build(),model.mid(),model.lod()];
+    const looks=[];
+    for (const l of [0,1,2]) {
+      looks.push(model.service ? yield* model.service(dir,l) : model[['build','mid','lod'][l]]());
+      yield;
+    }
+    const [near,mid,far]=looks;
     for(let i=0;i<5;i++) {
       const g=new T.Group();
+      g.visible=false;
       g.name='Red Line '+dir+' '+i;
       g.add(near.clone(),mid.clone(),far.clone());
       root.add(g);
       moving.push({g,dir,line,offset:line.period*(i+(dir>0 ? .43 : .13))/5});
     }
+    yield;
   }
-  ctx.scene.add(root);
   const eye=new T.Vector3(), view=ctx.quality?.view??900;
   let clock=0;
   function update(dt,pos){
