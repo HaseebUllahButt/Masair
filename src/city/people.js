@@ -6,8 +6,10 @@ export const KINDS = ['man', 'vest', 'elder', 'youth', 'woman', 'chadar', 'boy',
 export const STEP = [1, 1, .85, 1, .85, .62, 1, .9]; // length of step: a chadar and old legs take short ones
 export const SIZE_OF = [1, 1, .97, 1, .93, .92, .74, .76]; // height against a 1.72 m man
 // parts of the body the shader can turn, and what an instance may colour
-export const PART = { body: 0, thighL: 1, thighR: 2, shinL: 3, shinR: 4, armL: 5, armR: 6, foreL: 7, foreR: 8, head: 9, skirt: 10, kettle: 11 };
-const SLOT = { skin: 0, main: 1, second: 2, legs: 3, hair: 4, shoe: 5, white: 6, metal: 7 };
+export const PART = { body: 0, thighL: 1, thighR: 2, shinL: 3, shinR: 4, armL: 5, armR: 6, foreL: 7, foreR: 8, head: 9, skirt: 10, kettle: 11, bag: 12 };
+/** what somebody does who stays at his place (BEND below). They stand for one who looks round, one who talks and so on */
+export const POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, sell: 5, phone: 6, wave: 7, look: 8, fold: 9, crouch: 10, bag: 11, tea: 12, walkBag: 13, ride: 14 };
+const SLOT = { skin: 0, main: 1, second: 2, legs: 3, hair: 4, shoe: 5, white: 6, metal: 7, bag: 8 };
 const J = { hip: .9, knee: .485, shoulder: 1.425, elbow: 1.135, sx: .185, hx: .09, neck: 1.5 };
 
 /** a skin through rings: [height, half width, half depth, forward, across]. Rounded normals, few sides */
@@ -60,6 +62,7 @@ export function body(k, low = false, colours = null) {
   if (kind === 'youth' && !low) { loft(M, [[.98, .1, .05, -.165, 0, .01], [1.12, .125, .066, -.17, 0], [1.34, .12, .06, -.165, 0], [1.42, .075, .035, -.15, 0, .01]], 7, S.second, P.body); for (const s of [-1, 1]) { drape(M, [[1.1, .115 * s, .015], [1.22, .108 * s, .017], [1.34, .1 * s, .018], [1.43, .088 * s, .018], [1.47, .08 * s, .016]], 1, S.second, { cols: 4, fold: 0, lift: .014, edge: .006 }); loft(M, [[1.42, .018, .07, -.02, .1 * s], [1.475, .018, .05, -.02, .088 * s, .004]], 5, S.second, P.body); } }
   if (child && !low) { loft(M, [[.92, .125, .055, -.175, 0, .01], [1.08, .15, .078, -.185, 0], [1.32, .145, .07, -.18, 0], [1.42, .09, .04, -.16, 0, .012]], 7, kind === 'boy' ? S.second : S.shoe, P.body); if (kind === 'boy') { loft(M, [[1.1, .016, .006, .126, 0, .004], [1.42, .01, .008, .108, 0]], 4, S.second, P.body); } }
   if (kind === 'vest' && !low) loft(M, [[.7, .03, .03, .06, J.sx * 1.31, .004], [.72, .075, .075, .06, J.sx * 1.31], [.8, .07, .07, .06, J.sx * 1.31], [.84, .03, .03, .06, J.sx * 1.31, .01]], 8, S.metal, P.kettle); // the chai kettle: seen only while pouring
+  if (low !== 'tiny') loft(M, low ? [[.4, .1, .05, .02, J.sx * -1.36, .01], [.72, .05, .02, .02, J.sx * -1.33]] : [[.4, .1, .06, .02, J.sx * -1.36, .01], [.46, .12, .07, .02, J.sx * -1.36], [.64, .1, .045, .02, J.sx * -1.35], [.79, .02, .015, .02, J.sx * -1.32]], low ? 4 : 6, S.bag, P.bag, null, y => .75 + (y - .4) * .6); // a shopping bag in the left hand
   return M.done(0, 0, 0);
 }
 /** clothes and skin for one person, as twelve bytes: main, second, legs, skin | hair. r, q = two dice */
@@ -90,29 +93,40 @@ export const BEND = /* glsl */`
   void turnY( inout vec3 p, inout vec3 n, float a ) { float c = cos( a ), s = sin( a ); p.xz = vec2( p.x * c + p.z * s, - p.x * s + p.z * c ); n.xz = vec2( n.x * c + n.z * s, - n.x * s + n.z * c ); }
   // minus turns a hanging limb forwards
   void bend( inout vec3 p, inout vec3 n, float part, float w, float time ) {
-    float pose = floor( gait.x + 0.5 ), eyes = ( gait.x - pose ) * 3.0, ph = gait.y, t = time * gait.z + ph, s = sin( t ), hipL = 0.0, hipR = 0.0, kneeL = 0.03, kneeR = 0.03, armL = -0.05, armR = -0.05, elL = -0.18, elR = -0.18, outL = 0.07, outR = 0.07, drop = 0.0, lean = 0.0, nod = 0.0, look = 0.0;
+    float pose = floor( gait.x + 0.5 ), eyes = ( gait.x - pose ) * 3.0, ph = gait.y, t = time * gait.z + ph, s = sin( t ), hipL = 0.0, hipR = 0.0, kneeL = 0.03, kneeR = 0.03, armL = -0.05, armR = -0.05, elL = -0.18, elR = -0.18, outL = 0.07, outR = 0.07, inL = 0.0, inR = 0.0, wide = 0.0, drop = 0.0, lean = 0.0, nod = 0.0, look = 0.0;
     float slow = sin( time * 0.37 + ph * 3.0 ), slow2 = sin( time * 0.23 + ph * 5.0 );
-    if ( pose == 1.0 ) { hipL = -0.43 * gait.w * s - 0.05; hipR = 0.43 * gait.w * s - 0.05; float c = cos( t ); kneeL = 0.10 + 0.85 * gait.w * pow( max( 0.0, c ), 1.4 ); kneeR = 0.10 + 0.85 * gait.w * pow( max( 0.0, - c ), 1.4 ); armL = 0.40 * s; armR = -0.40 * s; elL = -0.32 - 0.16 * max( 0.0, - s ); elR = -0.32 - 0.16 * max( 0.0, s ); drop = -0.040 * gait.w * s * s; lean = 0.04; look = slow2 * 0.25; }
+    bool walks = pose == 1.0 || pose == 13.0;
+    if ( walks ) { hipL = -0.43 * gait.w * s - 0.05; hipR = 0.43 * gait.w * s - 0.05; float c = cos( t ); kneeL = 0.10 + 0.85 * gait.w * pow( max( 0.0, c ), 1.4 ); kneeR = 0.10 + 0.85 * gait.w * pow( max( 0.0, - c ), 1.4 ); armL = 0.40 * s; armR = -0.40 * s; elL = -0.32 - 0.16 * max( 0.0, - s ); elR = -0.32 - 0.16 * max( 0.0, s ); drop = -0.040 * gait.w * s * s; lean = 0.04; look = slow2 * 0.25; if ( pose == 13.0 ) { armL = 0.05 * s; elL = -0.06; outL = 0.10; } }
     else if ( pose == 2.0 ) { hipL = -1.46; hipR = -1.40; kneeL = 1.42 + 0.1 * slow2; kneeR = 1.36; drop = gait.w - 0.80; lean = 0.10; armL = -0.52; armR = -0.62; elL = -0.75; elR = -0.75; float sip = smoothstep( 0.55, 0.95, sin( time * 0.5 + ph * 4.0 ) ); armR = mix( armR, -0.95, sip ); elR = mix( elR, -1.95, sip ); outL = 0.10; outR = -0.06; nod = 0.05 + 0.10 * slow; look = slow2 * 0.6; }
     else if ( pose == 3.0 ) { float g = smoothstep( -0.2, 0.6, slow ); armR = -0.25 - 0.45 * g; elR = -0.4 - g * ( 1.05 + 0.35 * sin( time * 3.1 + ph ) ); outR = 0.12 + 0.10 * g * sin( time * 2.3 + ph ); armL = -0.12; elL = -0.35 - 0.6 * smoothstep( 0.3, 0.9, slow2 ); nod = 0.05 * sin( time * 2.6 + ph ); look = 0.22 * slow2; hipL = 0.02; hipR = -0.06; }
     else if ( pose == 4.0 ) { float h = 0.5 + 0.5 * sin( time * 0.9 + ph ); armR = -1.15 - 0.75 * h; elR = -0.75 + 0.25 * h; outR = 0.12; armL = -0.62; elL = -0.95; outL = -0.12; nod = 0.22; lean = 0.05; }
     else if ( pose == 5.0 ) { armL = -0.62 + 0.10 * s; armR = -0.72 - 0.16 * sin( time * 1.7 + ph ); elL = -0.95; elR = -0.90 + 0.22 * sin( time * 2.1 + ph ); outL = -0.05; outR = -0.08; nod = 0.24; look = slow * 0.3; lean = 0.10; }
     else if ( pose == 6.0 ) { armR = -0.75; elR = -2.15; outR = 0.32; armL = -0.10; elL = -0.6 * smoothstep( 0.0, 0.8, slow ) - 0.2; nod = 0.08; look = slow2 * 0.5; hipL = -0.05; }
     else if ( pose == 7.0 ) { armR = -2.75; elR = -0.35; outR = 0.30 + 0.20 * sin( time * 5.2 + ph ); armL = -0.06; elL = -0.28; look = 0.0; hipL = -0.05; kneeL = 0.10; outL = 0.09; } // waves
-    else { nod = 0.04 * slow; look = slow2 * 0.55; armL = -0.06 + 0.03 * slow; elL = -0.28; hipL = -0.05; kneeL = 0.10; outL = 0.09; }
+    else if ( pose == 8.0 ) { armR = -0.82 - 0.22 * sin( time * 0.8 + ph ); elR = -0.70 + 0.25 * sin( time * 1.3 + ph ); outR = 0.0; armL = -0.10; elL = -0.40; nod = 0.34 + 0.06 * slow; lean = 0.12; look = slow2 * 0.35; hipL = -0.06; kneeL = 0.10; } // looks at goods and takes them in his hand
+    else if ( pose == 9.0 ) { armL = -0.34; armR = -0.30; elL = -1.32; elR = -1.44; inL = 1.22; inR = 1.12; outL = 0.10; outR = 0.10; nod = 0.03 * slow; look = slow2 * 0.55; hipR = -0.06; kneeR = 0.10; } // arms folded
+    else if ( pose == 10.0 ) { hipL = -2.15; hipR = -2.05; kneeL = 2.45; kneeR = 2.38; drop = -0.66; lean = 0.42; armL = -0.95 + 0.06 * s; armR = -1.05 + 0.14 * sin( time * 2.3 + ph ); elL = -0.45; elR = -0.50; inL = 0.25; inR = 0.25; nod = 0.05; look = slow * 0.2; wide = 0.05; } // squats and works with his hands
+    else if ( pose == 11.0 ) { armL = -0.03 + 0.03 * slow; elL = -0.08; outL = 0.10; armR = -0.10; elR = -0.35 - 0.9 * smoothstep( 0.4, 0.9, slow2 ); look = slow2 * 0.6; nod = 0.05 * slow; hipR = -0.05; kneeR = 0.10; } // waits with a bag
+    else if ( pose == 12.0 ) { float sip = smoothstep( 0.55, 0.95, sin( time * 0.5 + ph * 4.0 ) ); armR = mix( -0.45, -0.90, sip ); elR = mix( -1.25, -1.95, sip ); inR = 0.25; armL = -0.12; elL = -0.40; look = slow2 * 0.6 * ( 1.0 - sip ); hipL = -0.05; kneeL = 0.10; } // a glass of tea
+    else if ( pose == 14.0 ) { hipL = -0.36; hipR = -0.30; kneeL = 0.34; kneeR = 0.30; wide = 0.13; drop = -0.03; lean = 0.10; armR = -0.70; elR = -1.65; inR = 0.35; armL = -0.85; elL = -0.35; nod = 0.26; look = slow2 * 0.3; } // astride his parked motorbike with a telephone
+    else { float way = fract( ph * 1.7 ); nod = 0.04 * slow; look = slow2 * 0.55; armL = -0.06 + 0.03 * slow; elL = -0.28; hipL = -0.05; kneeL = 0.10; outL = 0.09;
+      if ( way > 0.72 ) { armL = armR = -0.16; elL = elR = -0.95; inL = inR = 0.92; } // hands together before him
+      else if ( way > 0.50 ) { armR = 0.30; elR = -1.25; outR = 0.62; inR = 0.95; } } // a hand on the hip
     look = mix( look, eyes, min( 1.0, abs( eyes ) * 4.0 ) );
-    if ( part > 0.5 && part < 4.5 ) { bool left = part == 1.0 || part == 3.0; if ( part > 2.5 ) turnX( p, n, 0.485, 0.01, left ? kneeL : kneeR ); turnX( p, n, 0.90, 0.0, left ? hipL : hipR ); }
+    if ( part > 0.5 && part < 4.5 ) { bool left = part == 1.0 || part == 3.0; if ( part > 2.5 ) turnX( p, n, 0.485, 0.01, left ? kneeL : kneeR ); turnX( p, n, 0.90, 0.0, left ? hipL : hipR ); p.x += ( left ? -wide : wide ) * smoothstep( 0.92, 0.70, p.y ); }
     else if ( part > 9.5 && part < 10.5 ) { float side = smoothstep( -0.10, 0.10, p.x ), a = mix( hipL, hipR, side ), f = p.z;
-      if ( pose == 1.0 ) { // cloth lies on the legs: pushed out in front of the leading one and behind the trailing one
+      if ( walks ) { // cloth lies on the legs: pushed out in front of the leading one and behind the trailing one
         vec2 h = vec2( hipL, hipR ), low = h + vec2( kneeL, kneeR ), ky = 0.90 - 0.415 * cos( h ), z = mix( ( p.y - 0.90 ) * tan( h ), - 0.415 * sin( h ) + ( p.y - ky ) * tan( min( low, 1.0 ) ), step( p.y, ky ) );
         vec2 off = 0.3 * vec2( smoothstep( 0.03, 0.13, p.x ), smoothstep( 0.03, 0.13, - p.x ) ); float e = ( abs( p.x ) - 0.10 ) / 0.16, r = 0.128 * sqrt( max( 0.0, 1.0 - e * e ) );
         p.z += mix( z.x, z.y, side ) * 0.6 * w; if ( f >= 0.0 ) p.z = max( p.z, ( max( z.x - off.x, z.y - off.y ) + r ) * w ); else p.z = min( p.z, ( min( z.x + off.x, z.y + off.y ) - r ) * w );
         n.yz = vec2( n.y * cos( a ) - n.z * sin( a ), n.y * sin( a ) + n.z * cos( a ) );
-      } else { turnX( p, n, 0.90, 0.0, a * w ); if ( pose == 2.0 ) { p.y += 0.03 * w; p.y = max( p.y, 0.78 ); } else p.z += 0.02 * w * sin( time * 1.1 + ph ); } }
-    else if ( part > 4.5 && part < 8.5 || part > 10.5 ) { bool left = part == 5.0 || part == 7.0; if ( part > 10.5 && pose != 4.0 ) { p = vec3( 0.0, 1.2, 0.0 ); return; } if ( part > 6.5 ) turnX( p, n, 1.135, 0.0, left ? elL : elR ); turnX( p, n, 1.425, 0.0, left ? armL : armR ); turnZ( p, n, left ? -0.185 : 0.185, 1.425, left ? - outL : outR ); }
+      } else { turnX( p, n, 0.90, 0.0, a * w ); if ( pose == 2.0 ) { p.y += 0.03 * w; p.y = max( p.y, 0.78 ); } else if ( pose == 10.0 ) p.y = max( p.y, 0.70 ); else p.z += 0.02 * w * sin( time * 1.1 + ph ); } }
+    else if ( part > 4.5 && part < 8.5 || part > 10.5 ) { bool left = part == 5.0 || part == 7.0 || part == 12.0; if ( part == 11.0 && pose != 4.0 || part == 12.0 && pose != 11.0 && pose != 13.0 ) { p = vec3( 0.0, 1.2, 0.0 ); return; }
+      if ( part > 6.5 ) { turnX( p, n, 1.135, 0.0, left ? elL : elR ); float q = left ? inL : - inR; if ( q != 0.0 ) { float e = left ? -0.233 : 0.233; p.x -= e; turnY( p, n, q ); p.x += e; } } turnX( p, n, 1.425, 0.0, left ? armL : armR ); turnZ( p, n, left ? -0.185 : 0.185, 1.425, left ? - outL : outR ); }
     else if ( part > 8.5 && part < 9.5 ) { turnX( p, n, 1.50, 0.0, nod ); turnY( p, n, look ); }
     if ( part < 0.5 || part > 4.5 && part < 9.5 || part > 10.5 ) turnX( p, n, 0.92, 0.0, lean );
     p.y += drop;
   }
+  vec3 bagOf( float k ) { return k < 0.38 ? vec3( 0.92, 0.92, 0.89 ) : k < 0.55 ? vec3( 0.82, 0.29, 0.16 ) : k < 0.70 ? vec3( 0.20, 0.36, 0.58 ) : k < 0.84 ? vec3( 0.26, 0.48, 0.30 ) : vec3( 0.13, 0.13, 0.15 ); }
   vec3 wear( float slot, vec3 own ) { float c = slot < 0.5 ? note1.w : slot < 1.5 ? note1.x : slot < 2.5 ? note1.y : slot < 3.5 ? note1.z : note2.x; // 0xrrggbb
-    return slot < 4.5 ? vec3( floor( c / 65536.0 ), mod( floor( c / 256.0 ), 256.0 ), mod( c, 256.0 ) ) / 255.0 : slot < 5.5 ? vec3( 0.23, 0.16, 0.12 ) : slot < 6.5 ? vec3( 0.95, 0.93, 0.88 ) : vec3( 0.72, 0.73, 0.75 ); }`;
+    return slot < 4.5 ? vec3( floor( c / 65536.0 ), mod( floor( c / 256.0 ), 256.0 ), mod( c, 256.0 ) ) / 255.0 : slot < 5.5 ? vec3( 0.23, 0.16, 0.12 ) : slot < 6.5 ? vec3( 0.95, 0.93, 0.88 ) : slot < 7.5 ? vec3( 0.72, 0.73, 0.75 ) : bagOf( fract( gait.y * 3.7 ) ); }`;
