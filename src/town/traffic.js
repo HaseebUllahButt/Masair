@@ -10,7 +10,8 @@ import { WalkZone } from './walk-zone.js';
 import { bazaar, busy, WALK } from './busy.js';
 import { Walkers } from './walkers.js';
 /** Srinagar Highway towards Zero Point: its three lanes end at the barrier and all must take one narrow slip road, so only part of the usual vehicles drive there */
-const FEW = { 723381366: .45, 129195493: .45, 129195488: .45, 129195494: .45, 21059195: .7 }; // the last two: the slip road itself, and Fazlul Haq Road before its U-turn
+const FEW = { 723381366: .45, 129195493: .45, 129195488: .45, 129195494: .45,
+  21059195: .7, 564700121: .7, 697522946: .5, 804323422: .5 }; // Fazlul Haq Road before its U-turn, and the narrow slip road from there to Jinnah Avenue
 const LIVE = 215, GONE = 270, FAR = 165, LOOK = 72, CORNER = 2.1; // metres round the rider with vehicles, where they go, where a new one may come in sight; metres of line ahead; sideways push in a bend
 const LEVEL = { quiet: [.36, 18], normal: [1.1, 68], rush: [1.45, 84] }; // part of the vehicles in busy.js, and how many at most
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
