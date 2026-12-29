@@ -51,7 +51,7 @@ Run it again after every change of the map or of the Metro.
 - Far: rows behind the first one, 75 m or more from the road. Blocks with a window picture.
 - People: full bodies within 32 m on high, light ones to 135 m. Trees: full within 40 m on high.
 - Low (phones) also leaves out the back walls of far houses and the depth-first drawing.
-- Parked bikes keep a simple form of 50 triangles far away.
+- Parked bikes keep a simple form of a few boxes far away, in their own colour.
 
 All come from the same dice (the plot id), so a building keeps its look when it changes level.
 
@@ -316,7 +316,8 @@ Read from pictures of 2026 between north 2040 and 6240, then used on the whole c
 - **Closed rows:** `fillRows` puts guessed houses into holes of at most 64 m between two neighbours. Side roads, parks and other open ground of the map, landmarks and the Metro stay free.
 - **Boards:** one shop, one board over its whole front. The ends of the drawing run on to the ends of the board. Many upper floors carry piles of boards, some crooked. Every sign is bleached a little, by its place.
 - **Colour:** walls are dust, cream and grey. Street things are sun-bleached; only motorbikes keep clear colours. Goods in shops are toned down in material.js.
-- **Motorbikes:** before nearly every shop with 2.6 m of free ground, at an angle, two rows deep before car part shops with 4.9 m. On narrow pavements they stand along the wall.
+- **Motorbikes:** before nearly every shop with 2.6 m of free ground, two rows deep before car part shops with 4.9 m. Each has its own model, colours, angle and gap (`bikeshapes.js`). On narrow pavements they stand along the wall.
+- **People alone** wait at the kerb with a bag, read the phone or look into a shop (`ALONE` in layout.js). All others stand in twos and threes.
 
 Later corrections, from the list of rough edges:
 
@@ -391,7 +392,7 @@ cut into plots of 7 to 14 m, each of which may gain or lose a floor when the map
 Only at quality low. The picture of a PC does not change, and all dice fall the same, so it is the same street.
 - `handheld.on` (src/city/mesh.js), set by the worker: round things get fewer sides, wires fewer bends, shopkeepers and far bikes their simplest shape, upper windows no frames.
 - In the middle form, roof tanks, parked bikes and small goods end `FAR_SMALL` = 90 m away. Poles, umbrellas, cloth roofs and boards stay.
-- People (life.js): full up to 18 m for the nearest 26, then the simplest body `tiny` (about 110 triangles). Nobody is drawn outside the view: a phone has no mirrors. The same for parked bikes (bikes.js, `bikeBox` from 26 m on).
+- People (life.js): full up to 18 m for the nearest 26, then the simplest body `tiny` (about 110 triangles). Nobody is drawn outside the view: a phone has no mirrors. The same for parked bikes (bikes.js, a few boxes from 26 m on).
 - Wires come in pieces of 128 m and end at about 170 m. Full houses begin at 22 m, their smallest parts at 15 m.
 - src/town/sees.js has a second list for the ground (`hides.flat`): behind the first row a roof still shows, the ground does not. It works on a PC too. Blocks with a road on a bridge count as ground wherever they are seen.
 - Count: `node tools/town_cost.mjs --q=low --at=31/118,n3400`. The city part went from 270 to 510 k down to 160 to 275 k triangles.

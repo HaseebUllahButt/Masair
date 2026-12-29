@@ -33,6 +33,26 @@ Asphalt stays free. Wires hang at least 5 m above it. A gap longer than 2.6 m ge
 House forms: `LOOKS` in src/city/building.js (`bikes` = grey plaster and balconies, `lane` = old brick, `market` = modern).
 Shop trades: groups in src/city/dev/sign-names.js, goods in src/city/wares.js. All names are general; no real shop.
 
+## Parked bikes, cars and people (`src/town/street-life.js`)
+Nothing stands there without a reason. The rules read `shopsOf` (src/city/open.js), so they know each door and each closed shop.
+- **Doors:** a free way of about 1 m from the road to each open door. Nothing is parked in it. People may stand in it.
+- **Dealers** (trade `bikes`): one tight row, nose to the road, all on the side stand and clean (`it.sale`).
+- **Visitors:** 1 to 6 bikes near an open shop, each at its own angle and gap. A few before homes and closed shops. None before a blank wall.
+- **Cars:** nose in or at a slant where there is room, else along the road.
+- **People:** buyers face the goods, the seller faces them. Others talk in twos and threes, look into a window, sit, drink tea, wait at the kerb with a bag, read the phone, or sit on their bike. A mechanic squats beside a bike.
+- **How many:** `COUNT`, for each kind of street: bikes, cars and people for each 20 m of one side. A stretch of 20 m gets 0.6 to 1.4 times that number, so no two look the same.
+
+What is known, and what is a guess:
+
+| Numbers | Status |
+| --- | --- |
+| Commercial Market Road and its arches: bikes, cars, people | counted in the film of November 2026 (night). Day not seen |
+| Shares of the four bike models and of the colours (`shares`, `BIKE_PAINT` in bikeshapes.js) | estimated from the films |
+| Share of people with a jacket or sweater (`COATED` in people.js) | estimated from the same film |
+| All other rows of `COUNT` | estimated, until the street is counted |
+
+`src/city/bikeshapes.js` draws four models (70 cc, 125 cc, sports 150, scooter) in four forms. `bikeLooks` gives each bike its paint, stripes, dust, handlebar angle and stand. Two bikes side by side are never the same.
+
 ## What was seen, and where
 Single frames of street films, looked at on 25 December 2026. The frames are not in the game and not in git.
 
@@ -94,7 +114,7 @@ Guessed: which shop stands where, heights that the map does not know, the houses
 - Light on the street at night always comes from the simple form of a house (lod 1). A new form of house must give its lights there (`far` in building.js does not). One night picture holds 4,000 lights (`MAX` in src/look/night.js); above that whole blocks stay dark. The most counted is about 3,100.
 - A house belongs to the 64 m block of its front on the busiest street. A long house with fronts more than 20 m apart is saved in parts (`part`): each far front lies in its own block, the roof and the walls only in the first. Else a shop next to the rider would stay in its simple form.
 - `plain` bikes (the simple form) only where another thing stands between them and the road.
-- Parked bikes near the rider: src/city/bikes.js. Each bike has the form that fits its own distance (full, plain, light), two draws for each form. The plan and the far form did not change. Plain boxes stand for them in the touch test (`walls` in parked.js). Test: `node tools/bikes_live.mjs`. Commercial Market went from 1.29 to 0.92 M triangles with this and the next line.
+- Parked bikes near the rider: src/city/bikes.js. Each bike has the form that fits its own distance: near, middle or light. One draw for each model and form. Plain boxes stand for them in the touch test (`walls` in parked.js). Test: `node tools/bikes_live.mjs`. Commercial Market went from 1.29 to 0.92 M triangles with this and the next line.
 - People in full: at most 26, 48, 80 or 130 (low to ultra), the nearest first (`MOST` in life.js). The others have the far form.
 - From 18, 55, 66 or 90 m on (low to ultra) people have the simplest body, about 110 triangles (`TINY` in life.js).
 - Every third frame also draws one bike mirror, a picture of 192 x 192 points. It shows near people in the plain form and parked bikes up to 55 m (`REAR` in bikes.js). `most` in town_cost.mjs is such a frame.
