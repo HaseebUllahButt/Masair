@@ -2,11 +2,13 @@
 import { forPieces, withPieces } from '../core/pool.js';
 import { oneWay } from '../core/share.js';
 import { BEND } from './people.js';
+import { PARK } from './bikeshapes.js';
 import { send } from '../core/sends.js';
 import { simple, pixel } from '../look/simple.js';
 import * as THREE from 'three';
 import { picture, firstStack, firstPicture } from '../core/pictures.js';
 import { signSheets } from './sheets.js';
+import { sheets as addPrints } from './mesh.js';
 import { leafMaterial } from './trees.js';
 
 const root = (import.meta.env?.BASE_URL ?? '/') + 'tex/';
@@ -19,7 +21,7 @@ const cut = (name, size, srgb, ctx) => firstStack(ctx, size, srgb, Math.min(4, c
 async function flat(name, renderer) { const t = new THREE.Texture(await picture(name)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; await send(renderer, () => renderer.initTexture(t)); return t; }
 /** the three colours of every sign: ground, writing, second colour */
 function inks(rects) {
-  const w = 2048, d = new Uint8Array(w * 3 * 4).fill(255); rects.forEach((r, i) => { for (let k = 0; k < 3; k++) { const c = parseInt(r[4 + k].slice(1), 16), o = (k * w + i) * 4; d[o] = c >> 16; d[o + 1] = c >> 8 & 255; d[o + 2] = c & 255; } });
+  const w = 4096, d = new Uint8Array(w * 3 * 4).fill(255); rects.forEach((r, i) => { for (let k = 0; k < 3; k++) { const c = parseInt(r[4 + k].slice(1), 16), o = (k * w + i) * 4; d[o] = c >> 16; d[o + 1] = c >> 8 & 255; d[o + 2] = c & 255; } });
   const t = new THREE.DataTexture(d, w, 3); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
 }
 
@@ -31,7 +33,7 @@ export function wallPictures(ctx, soon = false) {
   const all = early ?? [cut(dir + 'walls_c', size, true, ctx), cut(dir + 'walls_n', 256, false, ctx), firstPicture(ctx, dir + 'boards', name => flat(name, R))]; early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
 }
 /** Houses, trees, birds and people share one shader (core/share.js). x: may have signs, y: smooth parts mirror the sky, z: it flaps its wings, w: its joints bend (life.js) */
-const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], bikes: [0, 1, 0, 0], birds: [0, 1, 1, 0], people: [0, 1, 0, 1] };
+const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], bikes: [0, 1, .3, 0], birds: [0, 1, 1, 0], people: [0, 1, 0, 1] };
 function family(p) { oneWay(p); p.opaque = true; p.vertexColors = p.vertexAlphas = p.doubleSided = p.flipSided = false; p.customProgramCacheKey = 'pindi-city'; }
 /** another material with the shader of the houses */
 export function cityLike(mat, kind, name) {
@@ -39,22 +41,23 @@ export function cityLike(mat, kind, name) {
 }
 export async function cityMaterial(ctx) {
   const level = ctx.quality?.level ?? 2, low = level === 0, dir = folder(level), R = ctx.renderer;
-  const sheets = signSheets(ctx, R.capabilities.maxTextureSize < 5120 ? 'low/' : dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = wallPictures(ctx), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(s.rects); });
+  const sheets = signSheets(ctx, R.capabilities.maxTextureSize < 5120 ? 'low/' : dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = wallPictures(ctx), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(addPrints(s).rects); });
   const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: colours, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city'; m.tune = family; m.customProgramCacheKey = () => 'pindi-city'; const uKind = { value: new THREE.Vector4(...KIND.houses) };
   forPieces(m).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, u); s.uniforms.uKind = uKind;
     // vA = [texture place, shade, own light]   vB = [layer or number of the sign, 0 wall 1 sign 2 painted advert, light at night, kind of that light]
     s.vertexShader = (s.all ? '#define NOTES gl_InstanceID\n' : '') + s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 tint; attribute vec4 aux; attribute vec2 wuv; uniform vec4 uKind; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; uniform float uTime, uLit, uLamps;` + (s.all ? BEND : ''))
-      .replace('#include <beginnormal_vertex>', s.all ? 'vec3 objectNormal = normal, bent = position; if ( uKind.w > 0.5 ) bend( bent, objectNormal, aux.w, aux.z / 255.0, uTime );' : '#include <beginnormal_vertex>')
+      attribute vec4 tint; attribute vec4 aux; attribute vec2 wuv; uniform vec4 uKind; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; uniform float uTime, uLit, uLamps;` + (s.all ? BEND + PARK : ''))
+      .replace('#include <beginnormal_vertex>', s.all ? 'vec3 objectNormal = normal, bent = position; if ( uKind.w > 0.5 ) bend( bent, objectNormal, aux.w, aux.z / 255.0, uTime ); else if ( uKind.z > 0.2 && uKind.z < 0.5 ) parkTurn( bent, objectNormal, aux.w, manyC );' : '#include <beginnormal_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef MANY_WAYS
       if ( uKind.z > 0.5 ) { transformed.y += wuv.x * ( 0.5 + 0.5 * sin( uTime * manyC.x + manyC.y ) ); manyC = vec3( 1.0 ); } // a bird: how far this corner goes up, and in place of a colour how fast it flaps and since when
       #endif
       vec3 own = tint.rgb; vec4 key = aux;
       #ifdef MANY_WAYS
-      if ( uKind.w > 0.5 ) { transformed = bent; own = wear( aux.y, own ); key = vec4( aux.x, 0.0, 0.0, 0.0 ); }
+      if ( uKind.w > 0.5 ) { transformed = bent; own = wear( aux.y, own, aux.w ); key = vec4( aux.x, 0.0, 0.0, 0.0 ); }
+      else if ( uKind.z > 0.2 && uKind.z < 0.5 ) { transformed = bent; own = parkPaint( aux.y, own, manyC, position.y ); key = vec4( aux.x, 0.0, aux.z, 0.0 ); manyC = vec3( 1.0 ); } // a parked bike: bikeshapes.js
       #endif
       vTint = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 );
       #ifdef MANY_WAYS

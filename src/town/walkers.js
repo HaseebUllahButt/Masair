@@ -47,7 +47,7 @@ export class Walkers {
     const q = w.S.path.at(w.s, this.p), over = Math.abs(w.lat) - q.w / 2;
     w.x = q.x + q.rx * w.lat; w.z = q.z + q.rz * w.lat;
     const ground = w.lat === w.pl && T.version === w.pv ? this.ground(w) : T.height(w.x, w.z, w.S.level); w.ps = w.s; w.pl = w.lat; w.pv = T.version;
-    w.y = (ground ?? w.y ?? 0) + (over > -.06 && w.S.walk ? Math.min(.15, (over + .06) * 1.9) : 0) + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
+    w.y = (ground ?? w.y ?? 0) + (over > -.06 && w.S.walk && (!w.S.flatApron || (w.S.marketMedian && w.lat > 0)) ? Math.min(.15, (over + .06) * 1.9) : 0) + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
   }
   // The height of the ground is the dearest part of a step. Who walks straight on asks for it
   // once a metre, one metre ahead (from ga to gb along the street), and goes evenly between the two.
@@ -162,7 +162,20 @@ export class Walkers {
   }
   /** he looks at the goods for a while and comes back */
   shop(w, O, dt, half, a, base) {
-    const g = w.gap, to = w.side * (half + g.deep - .1); w.wait -= dt; if (w.wait > 0) { const m = clamp(to - w.lat, -.9 * dt, .9 * dt); w.lat += m; w.go = Math.abs(m) / dt; this.face = a + w.side * Math.PI / 2; return; }
+    const g = w.gap, to = w.side * (half + g.deep - .1); w.wait -= dt;
+    if (w.wait > 0) {
+      // Check the next step with the same shoulder clearance as meet().
+      // A shopper who is already close can still step away.
+      let m = clamp(to - w.lat, -.9 * dt, .9 * dt);
+      for (let i = 0; m && i < this.m; i++) {
+        const o = this.close[i];
+        if (o.S !== w.S) continue;
+        const along = o.s - w.s, side = o.lat - w.lat;
+        if (Math.abs(side - m) < Math.abs(side) && along * along + (side - m) ** 2 < .38 ** 2) m = 0;
+      }
+      w.lat += m; w.go = Math.abs(m) / dt; this.face = a + w.side * Math.PI / 2;
+      return;
+    }
     const m = clamp(base - w.lat, -.9 * dt, .9 * dt), ok = Math.abs(w.lat) > half + .5 || this.clear(w, O, 0, m) && !this.taken(w, m); /* first he lets others walk by */ this.face = a - w.side * Math.PI / 2; w.go = 0; if (ok) { w.lat += m; w.go = Math.abs(m) / dt; } else if (w.wait < -3) w.wait = this.rnd(4, 9); /* somebody waits there for him: he steps back to the goods and lets him pass */ if (Math.abs(w.lat - base) < .05) { g.who = null; w.last = g; w.gap = null; w.mode = 'walk'; w.wait = 0; }
   }
   taken(w, m) { for (let i = 0; i < this.m; i++) { const o = this.close[i]; if (o.S === w.S && Math.abs(o.s - w.s) < .5 && Math.abs(o.lat - w.lat - m) < .5 && (o.lat - w.lat) * m > 0) return true; } return false; }

@@ -33,10 +33,39 @@ Asphalt stays free. Wires hang at least 5 m above it. A gap longer than 2.6 m ge
 House forms: `LOOKS` in src/city/building.js (`bikes` = grey plaster and balconies, `lane` = old brick, `market` = modern).
 Shop trades: groups in src/city/dev/sign-names.js, goods in src/city/wares.js. All names are general; no real shop.
 
+## Parked bikes, cars and people (`src/town/street-life.js`)
+Nothing stands there without a reason. The rules read `shopsOf` (src/city/open.js), so they know each door and each closed shop.
+- **Doors:** a free way of about 1 m from the road to each open door. Nothing is parked in it. People may stand in it.
+- **Dealers** (trade `bikes`): one or two tight rows, nose to the road, straight or at up to 40 degrees, a whole row on the main stand or on the side stand, clean (`it.sale`). A gap of 60 cm at the door.
+- **The bike market of Circular Road** (`market()`, film GrGy3WJ6Aic, 00:11 to 01:50 and 04:57 to 06:14): before each open bike shop and parts shop stands a tight row at the glass, nose to the road, and a second row at the edge of the asphalt, turned by 20 to 80 degrees, as little as the ground allows. 12 to 22 bikes for 20 m. Some new ones still have plastic on the seat (`cover`). Men sit on chairs at the glass, a mechanic squats beside a bike, here and there a white Mehran stands at the edge. The filled houses and the real shops there stand 5.4 m from the asphalt (`back`, `least`), so that two rows and a way for people fit as at 06:14; the metres are an estimate. No fruit carts.
+- **Restaurants** have some bikes with a yellow or black box behind the seat (photo of Commercial Market Road, July 2024).
+- **The strip between two roads:** nobody strolls there. In the shade of a tree one or two men squat (same photos).
+- **Visitors:** groups of 1 to 7 bikes near an open shop. A group shares one direction, each bike has its own angle and gap. A few before homes and closed shops. None before a blank wall.
+- **Cars:** nose in or at a slant where there is room, else along the road.
+- **People:** buyers face the goods, the seller faces them. Others talk in twos and threes, look into a window, sit, drink tea, wait at the kerb with a bag, read the phone, or sit on their bike. A mechanic squats beside a bike.
+- **How many:** `COUNT`, for each kind of street: bikes, cars and people for each 20 m of one side. A stretch of 20 m gets 0.6 to 1.4 times that number, so no two look the same.
+- **By night** (`NIGHT`, `night()`): Commercial Market gets more bikes, cars and people when the lamps go on. They are a list of their own in the file of a block (key `n`: things, people) and take only ground that the day leaves free. The page adds and removes them (`lampsTurn` in src/city/index.js). A phone shows half of these people.
+
+What is known, and what is a guess:
+
+| Numbers | Status |
+| --- | --- |
+| Commercial Market Road and its arches: bikes, cars, people | counted: film of November 2026 (night, 6 to 16 bikes and 8 to 15 people for 20 m), eleven photos of July 2024 (noon, about 2 bikes and 1 to 2 people). The day takes a number between them, the night (`NIGHT`) that of the film |
+| Circular Road: bikes, cars, people, share of men | counted by day in two films, their date is not read. Night not seen |
+| Sixth Road | counted at the flyover (November 2025, night). The inner road is not seen |
+| Shares of the four bike models and of the colours (`shares`, `BIKE_PAINT` in bikeshapes.js) | estimated from the films |
+| Share of people with a jacket or sweater (`COATED` in people.js) | estimated from the same film |
+| Share of bikes on the main stand (40 %), colours of seat covers | estimated; bikes on both stands are seen |
+| All other rows of `COUNT` | estimated, until the street is counted |
+
+`node tools/map/town/part.mjs "Circular Road" --map=0:200-250` plans only the ground of one street in 15 s, counts it and draws it from above. `--night`: with those who come by night.
+
+`src/city/bikeshapes.js` draws four models (70 cc, 125 cc, sports 150, scooter) in four forms. `bikeLooks` gives each bike its paint, stripes, dust, handlebar angle and stand. Two bikes side by side are never the same.
+
 ## What was seen, and where
 Single frames of street films, looked at on 25 December 2026. The frames are not in the game and not in git.
 
-- **Circular Road** (film GrGy3WJ6Aic "Market View", 6vLalxe4Hiw): motorcycle market. Two to four joined floors, grey plaster, bare concrete, little
+- **Circular Road** (film GrGy3WJ6Aic "Market View", 6vLalxe4Hiw): motorcycle market. The camera of GrGy3WJ6Aic looks to the right of the rider on both ways: out from Murree Road (to 02:56) it shows the east side, back (from 03:07) the west side. Fixed points of the map: police station 93 m west, side street 237 m west (05:19), Islamia High School 242 m east. Two to four joined floors, grey plaster, bare concrete, little
   brick, a balcony on every floor. Dark open shops, pillars painted blue below and white above, one wide board over the front and often a second one,
   awnings with a waved edge. One or two rows of motorbikes before nearly every shop. Steel lattice poles and concrete poles, thick bundles of wire.
   Towards Banni: printers, wedding cards, sports goods, a pharmacy.
@@ -94,13 +123,17 @@ Guessed: which shop stands where, heights that the map does not know, the houses
 - Light on the street at night always comes from the simple form of a house (lod 1). A new form of house must give its lights there (`far` in building.js does not). One night picture holds 4,000 lights (`MAX` in src/look/night.js); above that whole blocks stay dark. The most counted is about 3,100.
 - A house belongs to the 64 m block of its front on the busiest street. A long house with fronts more than 20 m apart is saved in parts (`part`): each far front lies in its own block, the roof and the walls only in the first. Else a shop next to the rider would stay in its simple form.
 - `plain` bikes (the simple form) only where another thing stands between them and the road.
-- Parked bikes near the rider: src/city/bikes.js. Each bike has the form that fits its own distance (full, plain, light), two draws for each form. The plan and the far form did not change. Plain boxes stand for them in the touch test (`walls` in parked.js). Test: `node tools/bikes_live.mjs`. Commercial Market went from 1.29 to 0.92 M triangles with this and the next line.
+- Parked bikes near the rider: src/city/bikes.js. Each bike has the form that fits its own distance: near, middle or light. One draw for each model and form. Plain boxes stand for them in the touch test (`walls` in parked.js). Test: `node tools/bikes_live.mjs`. Commercial Market went from 1.29 to 0.92 M triangles with this and the next line.
 - People in full: at most 26, 48, 80 or 130 (low to ultra), the nearest first (`MOST` in life.js). The others have the far form.
 - From 18, 55, 66 or 90 m on (low to ultra) people have the simplest body, about 110 triangles (`TINY` in life.js).
 - Every third frame also draws one bike mirror, a picture of 192 x 192 points. It shows near people in the plain form and parked bikes up to 55 m (`REAR` in bikes.js). `most` in town_cost.mjs is such a frame.
 - Beyond 170 m on a PC the smallest parts of a house are left out (`FAR_FINE` in mesh.js): shopkeepers and air conditioners.
 - Commercial Market (kind `market`): clothes racks, walls of shoes (`shoewall`), printed cloth on frames (`swatch`), shop dummies (`dummies`), more women and children (`folk`), dark glass above. Seen in the film of November 2026.
-- The rebuilt part with brick arches (kind `arches`): `arcade` pieces of 4.42 m, black boards with bright letters (sign group `neon`: known letters in new colours, no room on the sheet needed), black lamp posts, benches, plants. The film shows it, but not where it is. The part of Commercial Market Road east of the round crossing is a guess (`PART` in street-kinds.js).
+- White verandas of Commercial Market (`veranda` in fronts.js, `verandaOf` and `floorOf` in open.js, `veranda()` in building.js): the wall line carries round white pillars, a floor of tiles 0.16 to 0.62 m high runs up to 1.7 m inwards, the glass shops lie behind. Four steps where 1.2 m of ground are free. Facts: .pindi-data/real/commercial-market.md. How much of the road has verandas is an estimate (58 of 100 fronts). They stand only north of z -3950: the photos of 2024 show none south of it. Their exact place is a guess.
+- Goods (`GOODS` in fronts.js) stand only before an open shop that sells them (`soldAt` in open.js). A folding board carries the trade of its shop in its seed, after `~`.
+- Yard walls: a wall right before a row of shops goes away, a house behind another wall is a home without boards (`yards` in open.js). No wall and no house stands on the strip between the two roads of one street (`onStrip` in street-plan.js).
+- The street before the busiest front decides the trade and the look of a house, also when the house belongs to a lane behind.
+- The brick arches, black lamp posts and circles of stones of the film of November 2026 stand nowhere now: no picture proves their place, and OpenStreetMap puts Commercial Market about 600 m north of streets 13 and 14. The pieces (`arcade`, `lamppost`, `steelbench`, `slatbox`) are still in `src/city/bazaar.js`. The kind `arches` is only the short quiet part east of the round crossing.
 - The other old lanes are crowded too: Urdu Bazar (`books`: paper, wedding cards, wedding cloth), Landa Bazaar (`used`: racks, heaps, shoes), Bazaar Kalan (`kalan`: wedding dresses, jewellery, electronics), Sootar Gali and Tal Wali Gali (`bazaar`: spices, pots, sacks). No film seen. What they sell was read in newspapers of 2018 to 2026 (Dawn, Express Tribune); for the last two nothing was found, so they are a guess. `back` moves the guessed houses there 1.3 to 1.5 m from the asphalt, else nothing fits outside. Unnamed lanes have more bikes, wires and goods, but no full rows.
 - Shops of the new market (`look: 'mall'`) have white light at night, three of four.
 
@@ -121,9 +154,28 @@ What each street sells comes from lists and newspapers. How it looks close by is
 | Hamilton Road, City Saddar Road, Kashmiri Bazaar, Gordon College Road, College Road, Bazar Talwaran | `mixed`, `bazaar` | mixed trade | a guess, no source found |
 
 - The walking street is a packed market (`market: true`): sellers on cloths, handcarts, fruit carts, stools, sacks and shoppers stand on the paving on both sides. A free strip for the bike stays open along the whole street, at least 2.5 m wide. The arcade itself stays clear: `walkZone.outline`, 0.85 m wider. Houses begin behind it. Its shops have no boards that lean forward, no wires, no parked bikes.
-- `kerb`: a loaded cart at the kerb every 40 to 60 m, on one side after the other. It is on Commercial Market Road, 0.3 m or more from the asphalt.
+- `kerb`: a loaded cart at the kerb. Commercial Market Road and Circular Road have no carts and no stalls, because the photos and the film by day show none. A cart, generator or cooler that a picture shows belongs to its real front (`things` in real-shops.js).
 - Standing people more than 20 m away are left out in blocks that the houses hide (`hide` in src/city/life.js).
 - `parks` in street-kinds.js: loaded pickups, trucks, Qingqis, donkey carts, handcarts and loaded bikes (`src/models/kerb.js`). They get their place at the kerb first, because they need the longest one. The water tanker is too wide for all of these pavements.
 - Cable bundles in the narrow lanes hang from 3.6 m up, on the wider streets from 4.95 m.
 - Side roads that are not open: the plan closes the view with rows of real houses 10 to 26 m deep (`endst…`). Where no house fits, a painted closing wall stands (`wallst…`, drawn by `streetWall()` in src/city/sides.js).
 - Far houses inside the town (`amid()` in src/city/sides.js) have all four walls, because a rider sees them from the town streets too, not only from Murree Road.
+
+## Side roads, hidden houses and wire ends (round 16)
+- Old side roads that a rider looks into but cannot ride have rows of houses on both sides for up to 85 m (`LANE`) and one house at the end. Their ids start with `row`. All places and trades there are guesses.
+- `show` in `public/map/town/life/index.json`: old houses that Murree Road cannot see but a town street can (up to 150 m, `SIGHT`). `src/town/houses.js` draws them again.
+- `TURNS` in `src/town/street-plan.js`: free ground to turn round at the closed end of a street. Today only the end of Holy Family Road.
+- The trades of Holy Family Road (kind `clinics`) are a guess from the hospital near it.
+- `node tools/map/town/wire_ends.mjs` finds wires over the lanes with no drawn wall at their end.
+
+## Real shops and the strip of Commercial Market Road (round 18)
+- `src/town/real-shops.js` holds the real shops (FRONTS and SCOUT fill it). `src/town/real-place.js` finds the road and the side, keeps the order, pushes overlapping places apart, and sets the front in line with the houses of the map. The other houses are cut round them. A house that finds no room moves up to 6 m along the street, or as far as `near` of its entry says (Circular Road: 20 m), but never past its neighbour. After that it tries smaller depths (13, 10, 7, then 5 and 3.5 m), the shallow ones also up to 2.4 m nearer to the road.
+- An entry with `face` is drawn by `src/city/plaza.js`: skin, windows, strips, and all boards of the entry. An entry without `face` keeps the look of its street and only its board and trade are real. `open: false` has no shop; `levels: 0` is a yard wall. Numbers of floors, colours, names and order come from the source named at the head of the list. Never write a phone number.
+- Ground floors after the pictures: plazas stand on dark polished stone with glass from the floor to 3.3 m and no goods outside (`open: 1` for halls without glass). Real fronts and the bike market have deep rooms that are dark by day, with a few bright lamps. The bike market has blue lower walls up to 1 m, white above, thick wires along the first floor (`bundle`), old striped cloth over some doors, coolers and meters. `bays`: more doors under one board. `wall: 1`: a white wall with painted words.
+- `node tools/map/town/real.mjs` draws every real front alone and finds bad numbers and boards without a drawing. `node tools/pairs.mjs --list=places.json --out=folder` takes a game picture at the place and in the direction of a real photo.
+- After a change of a name or board: run `src/city/dev/make_signs.mjs` (it draws the letters, then the start signs), then a new town plan. A name that is not on the sheet falls back to a made-up one. The sheet has about 370 of 5120 rows left; the colour table (`inks` in material.js) has 4096 places.
+- Roads without paving stones and without a painted kerb: `edgeOf` in surfaces.js (Circular Road, both ways of Commercial Market Road, and the brick street with a plain kerb).
+- The id of such a house is `real:<street>:<name>`, so the plan file holds no copy of the entry. The drawing gets the entry as `p.real`. After a change of place, width or name in the list the plan must be made again. `life.mjs` prints `REAL SHOP LEFT OUT` for an entry with no room.
+- Between a real front and the asphalt, over its width plus 1 m on each side, no made-up house and no yard wall may stand (`court` in real-place.js). Bikes, cars and people may. A real front that shows less than 85 % of its width is printed as `REAL SHOP LEFT OUT`.
+- `shady` in street-kinds.js: the strip between the two roads has shade trees (their crowns begin 3.3 m above the ground), clipped bushes (`shrub`), lamps with two arms (`polelamp`) and nothing else. Seen: photos of 1 July 2024. The distances (about 16 m between trees, 33 m between lamps) are estimated.
+- `OPENINGS` in street-plan.js: where vehicles turn through that strip.

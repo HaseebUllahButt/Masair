@@ -756,7 +756,14 @@ export function buildChunk(id, net, near, route) {
   };
   for (const r of net.ribs) alongStreet(r);
   /** the town has its own asphalt here (src/town/ground.js) */
-  function onTown(r, c) { return !!net.town && r.cls !== 'uturn' && net.town.line(c[0], c[2]) < 1.2; }
+  function onTown(r, c) {
+    if (!net.town || r.cls === 'uturn') return false;
+    // The last panel of this side road crosses the Commercial Market
+    // median. The town now paves the whole turn, including the middle
+    // where neither carriageway centre line is close.
+    if (r.id === '304777481-0' && c[0] <= 521.28 && net.town.cells.get('2_-20')?.divider) return true;
+    return net.town.line(c[0], c[2]) < 1.2;
+  }
   function sect(r, i, lift) {
     const p = r.pts, c = p[i];
     let q0 = p[Math.max(0,i-1)], q1 = p[Math.min(p.length-1,i+1)], mate;
@@ -827,6 +834,10 @@ export function buildChunk(id, net, near, route) {
       if (r.id.startsWith?.("lake-844101753-") && join && join.e < 3.8 && Math.abs(y-join.y)<1.5) y=Math.min(y,join.y-.015);
       if(localTurns.length && join?.side>0 && Math.abs(join.y-y)<1.5)y=underTurn(x,z,y,1.5,.018);
       const distance=join && Math.abs(y-join.y)<1.5 ? clamp(join.e/8,0,1) : 1;
+      if (net.town && r.id === '304777481-0' && x < 544) {
+        const h = net.town.height(x,z);
+        if (h != null) y += (h-.05-y)*(1-smooth(539,544,x));
+      }
       if (net.town && !high && r.cls !== 'uturn') { const e = net.town.outside(x, z); if (e < 4) { const h = net.town.height(x, z); if (Math.abs(h - y) < 1.5) y += (h - .015 - y) * (1 - smooth(0, 4, e)); } } // an old side road ends just below a town street
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, distance, .5, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
     });

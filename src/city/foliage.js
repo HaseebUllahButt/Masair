@@ -139,6 +139,8 @@ export const KINDS = {
   bougainvillea,
   shisham: (f, v) => broad(f, { fork: [2.6, 3.0, 2.3][v], lean: [.25, -.35, .15][v], n: [7, 6, 8][v], reach: [2.3, 2.0, 2.5][v], rise: [2.0, 1.7, 2.1][v], r: 1.12, flat: .8, crownTop: [7.3, 7.5, 6.9][v], tiles: TILE.round, count: 250, size: 1.3, hang: .55, sway: 70, trunk: .21, bark: 0x9a9890, col: [0x33532f, 0x76944e] }),
   mulberry: (f, v) => broad(f, { fork: [1.5, 1.7, 1.4][v], lean: [.1, .2, -.2][v], n: [6, 5, 7][v], reach: [2.15, 1.95, 2.3][v], rise: [1.35, 1.3, 1.4][v], r: .70, flat: .72, loose: 1, crownTop: [4.5, 4.6, 4.35][v], tiles: TILE.heart, count: 150, size: .88, hang: .5, sway: 60, trunk: .16, bark: 0x9d9b93, col: [0x2f4a2b, 0x86a357] }),
+  /** the shade tree of the middle strips (Commercial Market Road, photos of July 2024): a slim grey-brown trunk and a wide flat crown over half of each road. */
+  chatin: (f, v) => broad(f, { fork: [2.9, 3.1, 2.8][v], lean: [.2, -.25, .1][v], n: [8, 7, 8][v], reach: [3.7, 3.5, 3.8][v], rise: [1.5, 1.5, 1.6][v], r: 1.28, flat: .62, loose: .3, crownTop: [7.2, 7.4, 6.9][v], tiles: TILE.glossy, count: 270, size: 1.3, hang: .4, sway: 70, trunk: .135, bark: 0x86847d, col: [0x33562f, 0x82a552] }),
 };
 /** a loose round bush, low in the grass. Lower leaves are dark */
 const bush = (f, v, col, flowers) => {
