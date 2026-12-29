@@ -36,8 +36,10 @@ Shop trades: groups in src/city/dev/sign-names.js, goods in src/city/wares.js. A
 ## Parked bikes, cars and people (`src/town/street-life.js`)
 Nothing stands there without a reason. The rules read `shopsOf` (src/city/open.js), so they know each door and each closed shop.
 - **Doors:** a free way of about 1 m from the road to each open door. Nothing is parked in it. People may stand in it.
-- **Dealers** (trade `bikes`): one tight row, nose to the road, all on the side stand and clean (`it.sale`).
-- **Visitors:** 1 to 6 bikes near an open shop, each at its own angle and gap. A few before homes and closed shops. None before a blank wall.
+- **Dealers** (trade `bikes`): one or two tight rows, nose to the road, straight or at up to 40 degrees, a whole row on the main stand or on the side stand, clean (`it.sale`). A gap of 60 cm at the door.
+- **Restaurants** have some bikes with a yellow or black box behind the seat (photo of Commercial Market Road, July 2024).
+- **The strip between two roads:** nobody strolls there. In the shade of a tree one or two men squat (same photos).
+- **Visitors:** groups of 1 to 7 bikes near an open shop. A group shares one direction, each bike has its own angle and gap. A few before homes and closed shops. None before a blank wall.
 - **Cars:** nose in or at a slant where there is room, else along the road.
 - **People:** buyers face the goods, the seller faces them. Others talk in twos and threes, look into a window, sit, drink tea, wait at the kerb with a bag, read the phone, or sit on their bike. A mechanic squats beside a bike.
 - **How many:** `COUNT`, for each kind of street: bikes, cars and people for each 20 m of one side. A stretch of 20 m gets 0.6 to 1.4 times that number, so no two look the same.
@@ -46,10 +48,15 @@ What is known, and what is a guess:
 
 | Numbers | Status |
 | --- | --- |
-| Commercial Market Road and its arches: bikes, cars, people | counted in the film of November 2026 (night). Day not seen |
+| Commercial Market Road and its arches: bikes, cars, people | counted: film of November 2026 (night, 6 to 16 bikes and 8 to 15 people for 20 m), eleven photos of July 2024 (noon, about 2 bikes and 1 to 2 people). The plan takes a number between them |
+| Circular Road: bikes, cars, people, share of men | counted by day in two films, their date is not read. Night not seen |
+| Sixth Road | counted at the flyover (November 2025, night). The inner road is not seen |
 | Shares of the four bike models and of the colours (`shares`, `BIKE_PAINT` in bikeshapes.js) | estimated from the films |
 | Share of people with a jacket or sweater (`COATED` in people.js) | estimated from the same film |
+| Share of bikes on the main stand (40 %), colours of seat covers | estimated; bikes on both stands are seen |
 | All other rows of `COUNT` | estimated, until the street is counted |
+
+`node tools/map/town/part.mjs "Circular Road" --map=0:200-250` plans only the ground of one street in 15 s, counts it and draws it from above.
 
 `src/city/bikeshapes.js` draws four models (70 cc, 125 cc, sports 150, scooter) in four forms. `bikeLooks` gives each bike its paint, stripes, dust, handlebar angle and stand. Two bikes side by side are never the same.
 
