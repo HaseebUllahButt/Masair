@@ -180,3 +180,68 @@ These are reports from 4307bd5e. Test each direction separately with seeds 1 to 
 |---|---|---|---|
 | Kohati Bazaar | `40:240-20` | 193 to 199 m | 12 to 19 s in three rides |
 | Imam Barra Road | `39:280-80` | 145 to 146 m | 10 and 23 s in two rides |
+
+## Sarafa Bazar and roundabouts, 28 December
+
+At Sarafa Bazar crossing 111, a bike that moved towards the kerb used that angle to cross a side road.
+It went up to 1.13 m off the asphalt. Bikes now follow the street heading through the crossing.
+For a sharp turn into a narrow street they pass through the junction first.
+
+Both two-minute scenes passed on `7c1d9d20`, merged in `c924458d`.
+The ride had 32 vehicles and 53 walkers on average. The stationary test had 35.4 vehicles and 70 walkers.
+When this test moves the rider to another site, it first checks for a walker under the bike.
+If necessary, it moves along the same kerb in steps of 0.5 m. Contact checks still run after the move.
+
+```sh
+node tools/town_traffic.mjs --at=sarafa --how=ride --level=normal --seed=2 --min=2 --all
+node tools/town_traffic.mjs --at=sarafa --how=stand --level=rush --seed=3 --min=2 --all --why=1
+```
+
+The roundabout check on `d1ff7ca9` watched traffic from beside an approach for two minutes per seed.
+Run `node tools/town_traffic.mjs --rings`. The check samples the drivers every quarter second.
+It reports a lock if a driver in the roundabout waits in a closed chain for more than ten seconds.
+It also fails if no vehicle gets through.
+
+| Roundabout | Street ID | Vehicles through, seed 1 | Vehicles through, seed 2 | Longest closed wait |
+|---|---|---|---|---|
+| Commercial Market | 10 | 55 | 55 | 0 s |
+| Sixth Road | 217 | 28 | 30 | 0 s |
+| Fowara Chowk | 219 | 28 | 24 | 0 s |
+
+## Open streets, 28 December
+
+The day check on `d1ff7ca9` used normal traffic and medium detail. Each ride followed the street in map order.
+Seed 1 ran first. A stop over eight seconds triggered seed 2. The table includes all stops over ten seconds.
+RIDE checked street 1 separately after the Saidpur Road repair in `b973a586`. RIDE reported no lock in 12 rides across both directions.
+
+Run `node tools/town_sweep.mjs --set=1/5 --jobs=2 --skip=1` for groups 1 to 5.
+Use `--list` to see the routes. Reproduce a stop with `node tools/rides.mjs 98:8-353 --whole --waits --stand=10 --first=1`, using the route and seed for that stop.
+
+The location is where the stop began. MAIN means near a main road entrance. BIG means near two wide roads.
+A queue or a wait to join traffic can end without a lock. The driver report records the crossing and the reason at 7.5 seconds.
+
+The 234 rides on 219 streets had 15 stops over ten seconds, 20 contacts and no falls.
+The two queue stops at crossing 17 were under the 20-second allowance for a moving queue.
+The rider passed all three roundabouts without a contact or a stop over eight seconds.
+
+Two rides ended early. On Railway Road (`87:8-1149`, seed 1) the ride reached the 620-second limit without a continuous stop over eight seconds.
+On Kashmir Road (`98:8-353`, seed 1) the bike stood still for 60 seconds. The table includes that stop.
+Neither result covers the rest of that route.
+
+| Street ID | Seed | Place and metre | Seconds | Type | Near | x,z | Driver report |
+|---|---|---|---|---|---|---|---|
+| 3 | 1 | Saidpur Road 1669 | 11.22 | queue | BIG | -294,-3121 | 17 crosses 3202 |
+| 6 | 1 | Sixth Road 797 | 25.68 | stop | MAIN | 1064,-4640 | 49 no room behind 263 |
+| 6 | 1 | Sixth Road 807 | 11.30 | mouth | MAIN | 1073,-4637 | 49 no room behind 270 |
+| 6 | 2 | Sixth Road 802 | 26.55 | stop | MAIN | 1068,-4640 | 49 crosses 292 |
+| 6 | 2 | Sixth Road 805 | 17.15 | mouth | MAIN | 1072,-4639 | 49 no gap |
+| 16 | 1 | Fifth Road 339 | 17.28 | stop | BIG | -195,-4569 | 35 crosses 309 |
+| 16 | 1 | Fifth Road 355 | 27.90 | stop | BIG | -179,-4568 | 35 crosses 475 |
+| 16 | 1 | Fifth Road 369 | 16.00 | stop | BIG | -165,-4567 | 35 crosses 442 |
+| 16 | 2 | Fifth Road 369 | 18.88 | stop | BIG | -165,-4565 | 35 crosses 552 |
+| 19 | 1 | Asghar Mall Road 1002 | 13.13 | queue | BIG | -319,-3101 | 17 crosses 131332 |
+| 19 | 2 | Asghar Mall Road 627 | 13.83 | stop | small | -678,-2996 | None |
+| 81 | 1 | City Saddar Road 313 | 19.07 | stop | BIG | -777,-255 | 233 no room behind 272 |
+| 98 | 1 | Kashmir Road (Dalhousie Road) 190 | 60.00 | stop | small | -1250,492 | 267 crosses 82 |
+| 99 | 1 | Kashmir Road (Dalhousie Road) 140 | 15.77 | stop | small | -1294,524 | 271 crosses 139 |
+| 108 | 1 | Police Station Road 136 | 10.52 | stop | small | -1638,227 | None |
