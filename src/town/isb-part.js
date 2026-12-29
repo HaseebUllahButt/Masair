@@ -65,13 +65,20 @@ export function signAt(town, S, n, g) {
 }
 /** the barriers of one cell. They belong to the ground, so wheels and falls meet them like every wall */
 export function barriers(hard, town, cell) {
-  const seen = new Set();
+  const seen = new Set(), prefix = cell.pack ? cell.pack + ':' : '';
   for (const [e] of cell.edges) {
-    const S = town.streetOf(cell, e); if (!S?.path || seen.has(S) || !town.part) continue; seen.add(S);
-    for (const { pts } of rows(town, S)) {
+    if (cell.pack ? !town.part : !town.index.stops?.includes(e)) continue;
+    const S = town.streetOf(cell, e); if (!S?.path || seen.has(S)) continue; seen.add(S);
+    // Pindi stops at the last surveyed point. Do not depend on which
+    // streets at the other end of the road have loaded in this worker.
+    const end = () => {
+      const p = S.path.at(S.path.length), h = p.w / 2 + .3;
+      return [{ pts: [-h, h].map(l => [S.b.x + p.rx * l, S.b.z + p.rz * l]) }];
+    };
+    for (const { pts } of cell.pack ? rows(town, S) : end()) {
       let len = 0; const far = [0]; for (let i = 1; i < pts.length; i++) far.push(len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const n = Math.max(1, Math.round(len / LONG));
       const on = m => { let i = 1; while (i < far.length - 1 && far[i] < m) i++; const t = (m - far[i - 1]) / (far[i] - far[i - 1] || 1); return [0, 1].map(k => pts[i - 1][k] + (pts[i][k] - pts[i - 1][k]) * t); };
-      for (let i = 0; i < n; i++) { const a = on(len * i / n), b = on(len * (i + 1) / n), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; if (town.cells.get(cell.pack + ':' + cellOf(x, z)) !== cell) continue; block(hard, town, S, a, b, i % 2 ? PALE : RED, i % 3 === 1); }
+      for (let i = 0; i < n; i++) { const a = on(len * i / n), b = on(len * (i + 1) / n), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; if (town.cells.get(prefix + cellOf(x, z)) !== cell) continue; block(hard, town, S, a, b, i % 2 ? PALE : RED, i % 3 === 1); }
     }
   }
 }
