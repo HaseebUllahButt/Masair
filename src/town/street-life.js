@@ -8,12 +8,13 @@ import { FOOT } from '../city/sizes.js';
 import { KINDS, kindOf } from './street-kinds.js';
 import { shopsOf } from '../city/open.js';
 import { POSE } from '../city/people.js';
+import { paintFor } from '../ride/mix.js';
 
 /** for 20 m of one side of the street: motorbikes of visitors where shops are open (for the streets of the bike market with the rows of the dealers), parked cars and rickshaws,
  *  people who stand or sit (walkers come on top). Commercial Market has 6 to 16 bikes and 8 to 15 people at night (November 2026), but 2 bikes and 1 to 2 people
  *  at noon (eleven photos of July 2024): the plan takes a number between them. market, arches, bikes, print, chowk, sixth: from counts in films (docs/TOWN-LIFE.md). All others: an estimate */
 const COUNT = {
-  market: [5.5, 5, 7], arches: [1, 0, 9], bikes: [13, 2.2, 9], print: [5, 3.4, 9], kohati: [6, .5, 9], jamia: [6, .6, 9], carts: [6, .9, 8], avenue: [4, 2.6, 4], asghar: [6, 1, 9], sixth: [6, 3.4, 10], homes: [3.5, 1.2, 5], chowk: [2.5, 1.6, 13], kartar: [5, 0, 13], beds: [4, 0, 9],
+  market: [5.5, 5, 7], arches: [1, 0, 9], bikes: [16, 1.2, 10], print: [5, 3.4, 9], kohati: [6, .5, 9], jamia: [6, .6, 9], carts: [6, .9, 8], avenue: [4, 2.6, 4], asghar: [6, 1, 9], sixth: [6, 3.4, 10], homes: [3.5, 1.2, 5], chowk: [2.5, 1.6, 13], kartar: [5, 0, 13], beds: [4, 0, 9],
   street: [6, .9, 8], trunk: [6, .8, 9], kashmir: [9, 1.6, 9], haider: [8, 1.5, 9], adamjee: [9, 1.1, 10], carpets: [6, .9, 8], station: [6, 1.4, 9], clinics: [8, 1.3, 9], saddar: [8, 1.1, 9], gold: [6, 0, 12], books: [6, 0, 11], used: [4, 0, 13], bazaar: [5, 0, 11], kalan: [5, 0, 13], walk: [0, 0, 99],
   grain: [4, .5, 10], sweets: [4, .3, 12], medicine: [8, .4, 11], greens: [3, .5, 12], electric: [9, 1.2, 10], parts: [7, 1.4, 7], mixed: [7, .9, 9], lane: [3, .1, 5],
 };
@@ -21,6 +22,8 @@ const nameOf = new Map(Object.entries(KINDS).map(([k, v]) => [v, k]));
 /** how many buyers a thing has, and how far its front is from its middle */
 const BUYERS = { fruitcart: [0, 1, 1, 2, 2], rehri: [0, 1, 1, 2], cart: [0, 1, 1, 2], fruit: [1, 1, 2], juice: [1, 2, 2, 3], tikka: [1, 2, 2, 3], chai: [0, 1], degh: [1, 1, 2, 3], umbrella: [0, 1, 1, 2], rack: [0, 1, 1, 2], shoewall: [0, 1, 1, 2], swatch: [0, 1, 1, 2], dummies: [0, 0, 1, 2], glasscase: [0, 1, 1, 2], heap: [1, 1, 2, 3], shoerow: [0, 1, 1, 2], bookpile: [0, 1, 1, 2], trunks: [0, 0, 1], rugs: [0, 0, 1, 2], charpai: [0, 0, 1], pots: [0, 0, 1], sacks: [0, 0, 1], crates: [0, 0, 1], spread: [0, 1, 2, 2], barrow: [0, 1, 1] };
 const FRONT = { umbrella: .4, chai: 1.5 }, CARTS = /^(fruitcart|rehri|cart|fruit|barrow|umbrella)$/, LADIES = /^(rack|shoewall|swatch|dummies|glasscase|heap|shoerow)$/;
+/** a white or pale Mehran: a seed for which choose() of city/parked.js takes that model and that paint */
+const FIRST = 5 / 28, paleCar = seed => { for (let n = 0; n < 90; n++) { const id = seed + '-' + n, q = dice('parked' + (dice('car' + id)() * 1e6 | 0)); if (q() >= FIRST) continue; const c = paintFor('mehran', q); if (Math.min(c >> 16, c >> 8 & 255, c & 255) > 190) return id; } return seed; };
 const MEN = [0, 0, 0, 1, 1, 2, 3, 3], ALL = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6], WORK = [0, 0, 3, 3, 6], PI = Math.PI;
 
 /** somebody rests in the shade of a tree on the middle strip: he squats at the trunk and looks at the road (photos of Commercial Market Road, July 2024) */
@@ -55,13 +58,37 @@ export function lifeOf(K) {
   /** he waits on his bike, stands beside it, or a mechanic squats there. The bike is the thing `it` */
   function rider(it, T, R, id, repairs) {
     const S = T.S, side = R.is(.75) ? -1 : 1, w = { with: 'bike' + it.seed, S }, fx = it.rz, fz = -it.rx;
-    if (repairs) { const x = it.x + it.rx * side * .74 + fx * R.in(-.25, .3), z = it.z + it.rz * side * .74 + fz * R.in(-.25, .3); if (!say(R.of([0, 3, 3]), x, z, to(x, z, it.x + fx * .1, it.z + fz * .1), POSE.crouch, id + 'fix', { S })) return; it.up = true; if (R.is(.6)) { const a = it.x + it.rx * side * 1.05 - fx * .95, b = it.z + it.rz * side * 1.05 - fz * .95; say(R.of(MEN), a, b, to(a, b, x, z), R.of([POSE.fold, POSE.stand, POSE.phone]), id + 'watch', { S }); } return; }
+    if (repairs) { const f = R.in(-.25, .3), ok = [side, -side].find(b => { const x = it.x + it.rx * b * .74 + fx * f, z = it.z + it.rz * b * .74 + fz * f; return say(R.of([0, 3, 3]), x, z, to(x, z, it.x + fx * .1, it.z + fz * .1), POSE.crouch, id + 'fix', { S }); }); if (!ok) return false; const x = it.x + it.rx * ok * .74, z = it.z + it.rz * ok * .74; it.up = true; if (R.is(.6)) { const a = it.x + it.rx * ok * 1.05 - fx * .95, b = it.z + it.rz * ok * 1.05 - fz * .95; say(R.of(MEN), a, b, to(a, b, x, z), R.of([POSE.fold, POSE.stand, POSE.phone]), id + 'watch', { S }); } return true; }
     if (R.is(.5)) { if (say(R.of([0, 0, 3, 3, 1]), it.x - fx * .24, it.z - fz * .24, Math.atan2(fx, fz), POSE.ride, id + 'on', w)) it.up = true; }
     else { const f = R.in(-.35, .25), x = it.x + it.rx * side * .8 + fx * f, z = it.z + it.rz * side * .8 + fz * f; say(R.of([0, 0, 1, 3, 3]), x, z, to(x, z, it.x + fx * .3, it.z + fz * .3), R.of([POSE.look, POSE.look, POSE.phone, POSE.stand]), id + 'own', { S }); }
   }
+  /** the bike market of Circular Road (film GrGy3WJ6Aic, 00:11 to 01:50 and 04:57 to 06:14): before nearly every bay new and used bikes stand handlebar to handlebar, the nose to
+   *  the road. A second row stands turned at the edge of the asphalt. Between them men sit on chairs and look at the bikes, a mechanic squats beside one, and here and there a white
+   *  Mehran takes a place at the edge. 12 to 22 bikes for 20 m. stock: how many stand on each 10 m of a side, for visitors() */
+  const stock = new Map(), bucket = (n, s) => `${n.S.id}${n.lat < 0 ? 'l' : 'r'}${Math.floor(s / 10)}`, note = it => { const n = K.nearest(it.x, it.z); if (n) { const k = bucket(n, n.s); stock.set(k, (stock.get(k) ?? 0) + 1); } };
+  function market(q) {
+    const { p, e, u } = q, id = `${p.id}:M${e.a[0] | 0}:${u.i}`, R = dice(id), low = (e.low ?? .1) + .1, W = u.u1 - u.u0, S = p.S, o = { S, kerb: .14, foot: NARROW }, wide = a => .98 * Math.abs(Math.cos(a)) + .34 * Math.abs(Math.sin(a));
+    const reach = t => { let d = low; for (; d < 8; d += .1) { const a = X(e, u.u0 + W * t, d + .1); if (K.outside(...a) < .16 || space.ground(...a, c => c.tag !== 'gone' && c.tag !== 'door')) break; } return d - low; }, deep = Math.max(reach(.2), reach(.5), reach(.8)); if (deep < 1.2 || W < 1.4) return;
+    const bike = (s, d, a, name) => { const c = Math.cos(a), n = Math.sin(a), [x, z] = X(e, s, d), it = put('bike', x, z, -(e.rx * c + e.nx * n), -(e.rz * c + e.nz * n), `${id}${name}${Math.round(s * 100)}`, o); if (it) note(it); return it; };
+    const quota = Math.max(2, Math.round(W / 20 * R.in(17, 25))), a1 = [R.is(.7) ? R.in(-.07, .07) : R.of([1, -1]) * R.in(.16, .34), .8, 1, 1.15, 1.35].find(a => wide(a) * 2 <= deep) ?? 1.45, inner = wide(a1) * 2, left = deep - inner, a2 = [.78, .92, 1.05, 1.18, 1.32, 1.45].find(a => wide(a) * 2 + .1 <= left), two = a2 !== undefined;
+    // chairs first, at one end of the front: who sits there has the bikes before him
+    const end = R.is(.5) ? 1 : -1; if (W > 3.4 && R.is(.62)) { const it = put('chairs', ...X(e, end > 0 ? u.u1 - .82 : u.u0 + .82, low + .42 + R.in(0, .5)), e.rx, e.rz, id + 'seat', { S }); if (it) sitters(it, S, id); }
+    /** one row, from one end to the other: groups without a gap, then room for a man */
+    const row = (most, from, to, step, name, place) => { const all = []; let run = R.of([5, 6, 7, 8, 9]); for (let s = from, dir = Math.sign(to - from), i = 0; (to - s) * dir > 0 && all.length < most;) { const it = place(s, i); if (!it) { s += .12 * dir; continue; } all.push(it); i++; s += (step + R.in(-.01, .05)) * dir; if (!--run) { run = R.of([4, 5, 6, 7]); s += R.in(.5, 1.3) * dir; } } return all; };
+    const up = R.is(.72), n1 = two ? Math.ceil(quota * .62) : quota, A = [u.u0 + .22, u.u1 - .22], [f, t] = end > 0 ? A : [A[1], A[0]], first = row(n1, f, t, Math.min(.62 / Math.cos(a1), 1.98 / Math.max(.1, Math.abs(Math.sin(a1)))), 'a', (s, i) => { const it = bike(s, low + inner / 2 + (i & 1 ? .05 : 0), a1 + R.in(-.025, .025), 'a'); if (it) { it.sale = true; it.up = up; if (two && i % 2) it.plain = true; } return it; });
+    let second = []; if (two) {
+      const d = low + deep - wide(a2) - .02, way = R.of([1, -1]) * (R.is(.6) ? 1 : -1); // a used bike on its side stand, each a little different
+      if (left > 1.9 && W > 5.4 && (p.real ? R.is(.5) : R.is(.22))) { const [x, z] = X(e, u.u0 + W / 2 + R.in(-.5, .5) * (W - 5.2), low + deep - .97), r = R.is(.8) ? 1 : -1; put('car', x, z, e.rx * r, e.rz * r, paleCar(id), { S, kerb: .14 }); }
+      const nose = R.is(.6) ? 0 : PI; second = row(quota - first.length, t, f, Math.min(.62 / Math.cos(a2), 1.98 / Math.sin(a2)), 'b', (s, i) => { const h = dice(id + 'b' + Math.round(s * 100)); for (const back of [0, .12, .26]) { const it = bike(s, d - back, way * a2 + h.in(-.05, .05) + nose + (h.is(.08) ? PI : 0), 'b'); if (it) { it.up = h.is(.3); it.sale = h.is(.25); return it; } } return null; });
+    }
+    // at the bikes: a mechanic, somebody on his seat, men who look at one and talk about the price
+    const T = { S }, all = [...second, ...first]; if (all.length > 2 && R.is(.34)) for (const it of [second.at(-1), first.at(-1), second[0], first[0]]) if (it && rider(it, T, R, id + 'fix' + it.seed, true)) break;
+    if (second.length && R.is(.3)) rider(R.of(second), T, R, id + 'own');
+    if (R.is(.7)) { const n = R.of([1, 2, 2, 3]), m = R.in(u.u0 + .7, u.u1 - .7), d = low + inner + (two ? Math.max(.3, (left - wide(a2) * 2) / 2) : .34); for (let i = 0; i < n; i++) { const [x, z] = X(e, m + (i - (n - 1) / 2) * .62, d + (i & 1) * .1), talks = n > 1 && i === n - 1, [ax, az] = talks ? X(e, m - .3, d) : X(e, m, d - 1.3); say(R.of([0, 0, 1, 3, 2]), x, z, to(x, z, ax, az), talks ? POSE.talk : R.of([POSE.look, POSE.fold, POSE.look]), id + 'buy' + i, { S }); } }
+  }
   /** dealers: new and used bikes close together before the glass, front to the road, all with the same turn of the handlebar */
   function dealers() {
-    for (const q of shops) { if (!q.open || !dealer(q)) continue; const { p, e, u } = q, R = dice(p.id + 'deal' + e.a[0] + u.u0), low = (e.low ?? .1) + .1; let deep = 0; for (let d = low; d < 9; d += .3) { const a = X(e, (u.u0 + u.u1) / 2, d); if (K.outside(...a) < .35 || space.ground(...a, c => c.tag !== 'gone' && c.tag !== 'door')) break; deep = d; } deep -= low; if (deep < 1.2) continue;
+    for (const q of shops) { if (q.open && q.p.kind === KINDS.bikes && /^(bikes|auto)$/.test(trade(q))) { market(q); continue; } if (!q.open || !dealer(q)) continue; const { p, e, u } = q, R = dice(p.id + 'deal' + e.a[0] + u.u0), low = (e.low ?? .1) + .1; let deep = 0; for (let d = low; d < 9; d += .3) { const a = X(e, (u.u0 + u.u1) / 2, d); if (K.outside(...a) < .35 || space.ground(...a, c => c.tag !== 'gone' && c.tag !== 'door')) break; deep = d; } deep -= low; if (deep < 1.2) continue;
       const up = R.is(.6), wide = a => .98 * Math.cos(a) + .34 * Math.abs(Math.sin(a)), a1 = R.is(.4) ? R.in(-.1, .1) : R.of([1, -1]) * R.in(.26, .72), a0 = [a1, a1 * .6, R.in(-.05, .05)].find(a => wide(a) * 2 < deep) ?? R.of([.95, 1.05, -.95]), row = (d, share, step, name, back) => { for (let s = u.u0 + .1, i = 0; s < u.u1 - .08;) { if (!R.is(share)) { s += step * R.in(.8, 1.5); continue; } // sold: a gap
         const a = a0 + R.in(-.03, .03), c = Math.cos(a), n = Math.sin(a), [x, z] = X(e, s, d + (i & 1 ? .07 : -.05)), it = put('bike', x, z, -(e.rx * c + e.nx * n), -(e.rz * c + e.nz * n), `${p.id}:${name}${e.a[0] | 0}:${u.i}:${Math.round(s * 100)}`, { S: p.S, kerb: .35, foot: NARROW }); if (!it) { s += .14; continue; } it.sale = true; it.up = up; if (back && i % 2) it.plain = true; i++; s += step / Math.cos(a0) + R.in(-.02, .06); } };
       const h = wide(a0), two = deep > h * 4 + .5 && R.is(.75); row(low + h, .94, .62, 'n', two); if (two) row(low + h * 3 + .12, .8, .66, 'm');
@@ -75,9 +102,9 @@ export function lifeOf(K) {
   const frontAt = (T, s) => { const w = room(T, s, 7.5), c = T.spot(s, Math.max(.4, Math.min(w, 4))), q = before(c.x, c.z, 7.5, .2); return { w, q, deep: q ? Math.max(.4, Math.min(w, 4)) + q.d - (q.e.low ?? 0) - .06 : w - .06 }; };
   /** visitors: alone, in twos and threes, each at his own angle, near an open shop. A house without a shop has one bike now and then */
   function visitors() {
-    for (const T of sides) { const { S, P, tag } = T; let wait = 1, want = dice(tag + 'm')() * 2, had = 0; for (let s = 1.2; s < P.length - 1.6; s += .5) {
+    for (const T of sides) { const { S, P, tag } = T; let wait = 1, want = dice(tag + 'm')() * 2, had = 0, ten = -1; for (let s = 1.2; s < P.length - 1.6; s += .5) { if (Math.floor(s / 10) !== ten) { ten = Math.floor(s / 10); const c = T.spot(Math.min(P.length - .5, ten * 10 + 5), 1), n = K.nearest(c.x, c.z); if (n?.S === S) had += stock.get(bucket(n, s)) ?? 0; }
       const kind = kindOf(S, s), per = of(kind)[0]; if (!per || K.strip(T, s)) continue; want = Math.min(want + per / 40, had + 14); const { w, q, deep } = frontAt(T, s); if (deep < 1.3) continue; const open = q?.open, near = !open && [-3.6, 3.6].some(d => frontAt(T, s + d).q?.open);
-      let share = open ? 1.2 : q ? near ? .5 : .1 : 0; if (!q && w < 6) { const a = T.spot(s, w + .25); if (space.at(a.x, a.z, c => c.tag === 'plot')) share = near ? .3 : .08; }
+      let share = open ? 1.2 : q ? near ? per > 9 ? .95 : .5 : .1 : 0; if (!q && w < 6) { const a = T.spot(s, w + .25); if (space.at(a.x, a.z, c => c.tag === 'plot')) share = near ? .3 : .08; }
       // what is still missing on this side comes before the next open shops, in groups with a gap between them
       const owed = want - had; if (!share || owed < wait) continue; const R = dice(tag + 'moto' + Math.round(s * 10)), n = Math.max(1, Math.min(share < .5 ? 1 : 7, Math.round(owed))); if (share < 1 && !R.is(share * .3)) continue;
       // a small group shares one direction. Most have the back to the road; where the ground is narrow they stand more along it
