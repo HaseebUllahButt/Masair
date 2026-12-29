@@ -470,7 +470,7 @@ of `tools/map/isb/avenue-gates.mjs` as the first argument. Both copies must use 
 The worker reads `isb/loop-side.json` only with LOOP or `?isb=all`. The file stays outside the cell list.
 
 The planner reserves the two merges, the divider at the turn to Fazlul Haq Road and the ends of bridges and tunnels.
-Lamp arms can extend above the walk. Bases and trees stay at least 3 m beyond it.
+Lamp arms can extend above the walk. The first pass keeps bases and trees at least 3 m beyond it.
 The plants, 317 buildings, 225 lamps and 11 wall sections use the existing city models.
 The [avenue view](https://ittehad.com.pk/project/7th-avenue-islamabad/) and
 [view from above](https://commons.wikimedia.org/wiki/File:7th_Avenue_Islamabad.JPG)
@@ -480,6 +480,20 @@ The lamp spacing, exact wall runs, tree sizes and plant positions are estimates.
 I checked 135 stops on 36 streets with the loop barriers from 46277382.
 The strip behind the lamps on Fazlul Huq Road had no mapped tree rows.
 A second pass placed 78 trees on free ground there, outside the mapped driveways and plots.
+
+### Walks and shelters on the loop
+
+Run `tools/isb_eyes.mjs --loop` with the loop open. It includes both sides of Jinnah Avenue at the junction.
+The second pass adds shade and low planting closer to the walks on 7th Avenue and Fazlul Haq Road.
+It keeps the U-turn at (503, -12828) clear. It leaves room for traffic at the merges.
+The benches and pedestrians use small paved bays beside the walks. Five people stand beyond the last steps of the footbridges.
+The side gates, benches, passengers and planting are estimates.
+
+Two white roofs on [World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)
+match OpenStreetMap ways 1305947424 and 1305947425.
+They are the [CDA Green Line stops](https://pakbus.app/cities/rawalpindi/stations/cda-near-abpara) near Aabpara.
+The planner fits each shelter inside its roof outline. The photo has no date.
+The frame, lights and seats are estimates. The game loads no photos.
 
 ### 7th Avenue footbridges and two Jinnah Avenue landmarks
 
