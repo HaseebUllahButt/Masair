@@ -136,12 +136,11 @@ function side(F, e, h, S) {
   nearOnly(F, S, () => F.m.fine(() => { const pc = m(L.METAL, R.of([0x8b8f92, 0xb9b0a0, 0x7a4a36])); if (D > .2) for (let i = 0, k = R.of([1, 2, 3]); i < k; i++) { const u = R.in(.3, W - .3); F.bar([u, 0, .06], [u, h, .06], .04, pc); if (R.is(.5) && D > .2) F.bar([u, h * .6, .08], [Math.min(W - .1, u + R.in(.6, 2)), h * .6 - .1, .08], .035, pc); } if (D > .2) { const u = R.in(.4, Math.max(.5, W - 1.6)); if (!(m1 > 1.6 && m0 < 2.2 && u < a1 && u + 1.2 > a0)) for (let i = 0; i < 4; i++) F.box(u + i * .3, u + i * .3 + .24, 1.7, 2.1, .02, .14, m(L.METAL, 0xb9b6ac), 'b'); P.cableSwag(F, u + .5, Math.min(W, u + 5), 3.1, .06, R, 2); } }));
 }
 
-/** the lower part of a side wall in an old lane is never empty: a small shop with its shutter, a name in paint, posters over posters, meters, an air conditioner */
+/** the lower part of a side wall in an old lane is never empty: a small shop with its shutter and its board, posters over posters, meters, an air conditioner */
 function oldWall(F, S, W, D, G) {
   const q = dice('old' + S.b.id + W.toFixed(1)), n = Math.max(1, Math.floor(W / 2.75)), bw = W / n; if (W < 1.7) return;
   for (let i = 0; i < n; i++) { const u = i * bw + .2, w = bw - .4, k = q(), id = pickSign({ ...S, R: q }, G.group[S.b.trade && q.is(.7) ? S.b.trade : q.of(MIX[S.zone])], F, u, i);
     if (k < .46 && w > 1.5) { const h = Math.min(.62, w / 4); F.wall(u, u + w, .12, 2.35, .05, m(L.SHUTTER, q.of(SHUT)), .72, .7); F.m.hush(() => { for (const x of [u - .1, u + w]) F.wall(x, x + .1, .05, 2.5, .052, m(L.PLASTER, S.trim), .9, .6); }); F.sign(u, u + h * 4, 2.5, 2.5 + h, .056, G.rects[id], D > .2 ? 45 : 0); }
-    else if (k < .7 && w > 1.2) { const s = Math.min(w, 2.6); F.sign(u, u + s, 1.35, 1.35 + s / 4, .054, G.rects[id], 0); F.m.hush(() => F.wall(u + .1, u + s - .2, 2.1, 2.75, .05, m(L.POSTERS, 0xd9d0bc), .85, .9, [s / 1.4, .5])); }
     else F.m.hush(() => { for (let j = 0; j < 3; j++) { const x = u + q.in(0, Math.max(.05, w - .9)), y = .75 + j * .62; F.wall(x, Math.min(u + w, x + q.in(.7, 1.5)), y, y + q.in(.5, .75), .05 + j * .003, m(L.POSTERS, q.of([0xe9e2d2, 0xcfc4ae, 0xf0e6d0])), .85, .92, [q.in(.5, 1.1), .5]); } });
     if (D >= .14) nearOnly(F, S, () => F.m.fine(() => { if (q.is(.4)) P.meters(F, u + w * .5, 3.35, Math.min(D - .02, .2), q); })); if (D > .45 && q.is(.6)) F.m.hush(() => acUnit(F, u + .1, q.in(3.3, 3.8), S)); }
 }

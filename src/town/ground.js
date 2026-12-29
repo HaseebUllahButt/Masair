@@ -470,7 +470,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             continue;
           }
           const street = plaza && closest(x,z)?.S, style = street && (approach(street) ?? edgeOf(street));
-          const flag = (kind === 'kerb' && lip(x,z)) || (style && !style.paint ? 0 : PAINT);
+          // A lane has plain concrete too. Its stone is laid by the map, so on a standing face it ran down in stripes like wood.
+          const flag = kind === 'kerb' && lip(x,z) || style && !style.paint ? 0 : PAINT;
           // Keep the full riding lip. Dust hides its foot. Individual exposed
           // stones take different amounts of grit and dark chipped concrete.
           const chip = Math.abs(Math.sin(38.13*x + 52.67*z));
@@ -479,7 +480,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             const light = up > 0 || kind === 'ride' ? s : s*.8;
             if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up,WHITE,light,0,0,0,flag);
             return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up*2+chip,[grey,grey*.96,grey*.91],light,
-              LAY.concrete,LAY.dirt,style.dirt*(up > 0 ? .24*chip : .98));
+              LAY.concrete,LAY.dirt,(style?.dirt ?? .6)*(up > 0 ? .24*chip : .98));
           };
           // The last kerb of the Jinnah approach meets the rounded
           // deck at a shallow angle. Seat the paving under that kerb.
