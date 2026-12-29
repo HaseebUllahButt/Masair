@@ -46,6 +46,12 @@ export function shapesOf(cells) {
     const turns = [];
     const walk = p => {
       const rings = metres(p);
+      // The two footpaths leave a small detached tip in the Zero Point
+      // turn. Keep the outline and pave it at the road height.
+      if (p.length===1 && p[0].length===7 && p[0].some(([x,z]) => x===2736 && z===-1061768)) {
+        turns.push(S.add(rings,'cross'));
+        return null;
+      }
       if (p.length===1 && p[0].some(([x,z]) => x===164452 && z===-1354128)) {
         turns.push(S.add([half(rings[0],0,1633,1)],'cross'));
         rings[0] = half(rings[0],0,1633,-1);
@@ -60,6 +66,7 @@ export function shapesOf(cells) {
     for (const [kind,i,n,l] of c.levels ?? []) for (let j=i; j<i+n; j++) {
       if (parts[kind][j]) parts[kind][j].level = l;
     }
+    if (turns.length) parts.walks = parts.walks.filter(Boolean);
     parts.junctions = parts.junctions.filter(Boolean).concat(turns);
     return parts;
   });

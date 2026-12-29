@@ -113,6 +113,9 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   // between them, rather than a full pavement width into the slip.
   if (S.edges[0][15] === -386695988 && q.lat < 0) return true;
   const bridge = S.level > 0;
+  // The return slip and the Jinnah deck share flat asphalt at the fork.
+  // Start the left parapet after the slip clears the rounded deck end.
+  const fork = S.edges[0][15]===1008712784 && q.lat<0;
   const span = retaining(q);
   const bank = span && q.s>=span[0] && q.s<=span[1];
   const height = (p,y) => {
@@ -123,9 +126,11 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
       const crest = walk ? Math.max(.15,S.path.point(S.path.y,s)-y) : 0;
       return crest+.72+.16*Math.max(0,Math.min(1,(s-span[0])/3,(span[1]-s)/3));
     }
+    if (fork) return .89*Math.min(1,Math.max(0,(s-5)/2));
     return zeroPoint ? .70 : bridge ? .89 : Math.max(walk ? .15 : 0,cut(S,s));
   };
   let ha = height(a,ya), hb = height(b,yb);
+  if (fork && !ha && !hb) return false;
   // The open approaches need a parapet above the upper footpath, too.
   // Follow the street on this side of the cut until the two grades meet.
   if (S.toTunnel || (S.level < 0 && S.edges[0][15] < 0)) {
