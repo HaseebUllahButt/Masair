@@ -443,3 +443,16 @@ I ranked them by eye. The ranking includes clear sight lines that must stay open
 | 410 | Service Road South H8 | 859, -8659 | There is little cover behind the junction. |
 | 607 | Zero Point ramp 129195492 | -222, -10455 | There is open land beyond the right shoulder. |
 | 72 | Islamabad Expressway | 1440, -8125 | The left edge has a hedge with little behind it. |
+
+### The backs of the verges, views 11 to 20
+
+`tools/map/isb/belts.py` tries three staggered rows along the high roads and slip roads.
+It measures from each road edge. It rejects crowns within 6.5 m of any carriageway or 11 m of a junction.
+Existing plots, side lanes, walking paths, wires, signs and bus stops keep their space.
+The first row gets the city's low shrubs and grass. The other rows use the shared tree list alone.
+The city reduces the leaves at about 32 m and again at 135 m. This keeps the trees cheap beyond 60 m.
+
+The map gives the buildings and open spaces at Street 58 and the west corner of I-8 Markaz.
+The tree lines, hedge lengths, short garden paths and bench positions are estimates.
+The two gardens add six benches and 66 hedge sections. The woods and gardens together add 1,297 trees.
+The plan keeps the previous scenery northeast of block (8, -163) for the separate 7th Avenue pass.

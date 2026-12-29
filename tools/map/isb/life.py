@@ -18,7 +18,7 @@ APPROACH = {23014000, 1164110046, 386637895, 25497694, 19910433, 8891351,
             1164110036, 723381366, 23523322, 203474499, 574613226, 386637925, 129195492}
 
 
-def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, counts):
+def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, counts, woods):
     rng = Random(350542250)
     streets = STRtree([roads[e[0]] for e in edges if e[3] in SECTOR])
     # Honour the same service lanes, reserved places and paths as the
@@ -281,6 +281,7 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
     # Include long trails and service roads whose centre is outside the
     # housing pass. Keep first-pass rows and their random choices stable.
     reserves = STRtree(masks+reserved)
+    obstacles = woods
     plant_belts(edges,roads,shut,put,sample)
     i,j = STRtree(additions).query(additions,predicate='intersects')
     assert (i==j).all()

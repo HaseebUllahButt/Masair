@@ -63,8 +63,17 @@ def plant_belts(edges, roads, shut, put, sample):
             (232,-10248,1.1,260)]:
         grove(x*100,z*100,complex(math.cos(angle),math.sin(angle)),length*100,3)
 
+    # Behind the slips, use the wide scrub bank to screen the exposed
+    # horizon. Leave the central triangle of each fork open.
+    for x,z,angle,length in [
+            (-442,-10415,1.42,390), (-288,-10460,1.78,260),
+            (618,-8520,-.58,228), (702,-8750,1.03,155),
+            (1420,-8505,.98,225), (1700,-7680,1.1,192)]:
+        grove(x*100,z*100,complex(math.cos(angle),math.sin(angle)),length*100,3)
+
     # Small public gardens between mapped house and shop plots. Try a
     # short paved walk and seat first, then fill the free strips around it.
+    rng = Random('I-8 gardens')
     for x,z,angle in [(332,-7585,-.56),(912,-7467,.23)]:
         centre = complex(x*100,z*100)
         axis = complex(math.cos(angle),math.sin(angle))

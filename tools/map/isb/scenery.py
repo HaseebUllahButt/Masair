@@ -171,7 +171,7 @@ def haroon(blocks, counts, overhead, paving):
 
 def verges(cells, edges, roads, blocks, counts, structures):
     """Place bases off the paving. Keep the lamp arms and signs above clear ground or road."""
-    hard, overhead = [], []
+    hard, overhead, scrub = [], [], []
     for _, trees, *_ in blocks.values():
         for x, z, r, _ in trees:
             overhead.append(Point(x, z).buffer(r + 12))
@@ -183,8 +183,12 @@ def verges(cells, edges, roads, blocks, counts, structures):
         overhead.extend(Polygon(p[0]) for p in cell['plots'])
         overhead.extend(Point(*p[:2]).buffer(100) for p in cell['poles'])
         overhead.extend(LineString(p).buffer(200) for p in cell['wires'])
-        for kind, rings, *_ in cell['areas']:
-            if kind not in ('grass', 'tree_row', 'park', 'wood', 'forest'):
+        for kind, rings, way, *_ in cell['areas']:
+            # Keep the mapped scrub west of Zero Point free of paths and
+            # furniture. It can carry the second line of trees.
+            if kind == 'scrub' and way == 721263192:
+                scrub.append(Polygon(rings[0], rings[1:]))
+            elif kind not in ('grass', 'tree_row', 'park', 'wood', 'forest'):
                 overhead.append(Polygon(rings[0], rings[1:]))
     # The Islamabad map cuts the model sites from its planting polygons.
     # Other road furniture must keep clear of the same two reserves.
@@ -194,7 +198,7 @@ def verges(cells, edges, roads, blocks, counts, structures):
             overhead.append(roads[edge].buffer(edges[edge][6]*50 + 100))
     paving = STRtree(hard)
     haroon(blocks, counts, overhead, paving)
-    obstacles = STRtree(overhead)
+    obstacles = STRtree(overhead + scrub)
     def clear(index, p):
         return not index.query(p, predicate='intersects').size
 
@@ -279,7 +283,7 @@ def verges(cells, edges, roads, blocks, counts, structures):
             for s in range(1850 if side == -1 else 3220, int(line.length)-1050, 3450):
                 put(edge,line,s,side)
     plant_edges(blocks, cells, edges, roads, paving, obstacles, paths, sample, counts)
-    place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, counts)
+    place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, counts, STRtree(overhead))
 
 
 def main():
@@ -315,6 +319,13 @@ def main():
     verges(cells, index['edges'], roads, blocks, counts, index['structures'])
     print(len(blocks), 'blocks', counts, 'too small', skipped)
     rows = [[i, j, *blocks[i, j]] for i, j in sorted(blocks)]
+    # The 7th Avenue pack starts inside the east end of the old pass.
+    # A south rebuild must not add its new parcels to both files.
+    if index.get('loopWays') and (ROOT/'scenery.json').exists():
+        def east(row):
+            return row[0] >= 8 and row[1] <= -163
+        old = json.loads((ROOT/'scenery.json').read_text())
+        rows = sorted([b for b in rows if not east(b)] + [b for b in old if east(b)])
     (ROOT/'scenery.json').write_text('[\n'+',\n'.join(json.dumps(o, separators=(',', ':')) for o in rows)+'\n]\n')
 
 
