@@ -404,9 +404,15 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   const lift = (shape,x,z) => {
     if (shape.apron) return 0;
     if (isb || shape.divider) return KERB;
-    const street = closest(x,z)?.S;
-    if (!street?.flatApron) return KERB;
-    return street.marketMedian ? KERB * clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
+    // A side lane can be nearer than Circular Road at the corner.
+    // Keep the whole mouth flat, then rise along the side road.
+    let rise = KERB;
+    for (const q of town.near(x,z,level)) {
+      if (!q.S.flatApron) continue;
+      const end = q.S.marketMedian ? clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
+      rise = Math.min(rise,KERB * Math.max(end,clamp((q.e-2)/3,0,1)));
+    }
+    return rise;
   };
   // ---- pavements ----
   for (const shape of own.walks) {
@@ -430,12 +436,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         }
         const y = walkGrade(x,z), dust = grit(x,z);
         const sand = dust && dust*(.29+.16*Math.sin(x*.67+z*.52));
-        const near = !isb && closest(x,z)?.S;
-        if (near && edgeOf(near)?.bare) {
-          pts.set(k,hard.v(x,y+lift(shape,x,z),z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
+        const rise = lift(shape,x,z);
+        if (rise < KERB || (!isb && closest(x,z)?.S.flatApron)) {
+          pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
           return pts.get(k);
         }
-        pts.set(k,hard.v(x,y+lift(shape,x,z),z,slope(x,z),x,z,PAVER,shade(x,z,y),
+        pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,PAVER,shade(x,z,y),
           LAY.paver,isb ? LAY.dirt : LAY.paver,sand,lip(x,z)));
       }
       return pts.get(k);
