@@ -37,7 +37,7 @@ const details = loop.flatMap(b => b[7]);
 assert.equal(details.filter(p => p[0] === 'cda').length,2);
 for (const tag of ['gardenGate','walkBay','path']) assert(details.some(p => p[0] === tag));
 const list = blocks(first.concat(north, approach, loop), json('isb/ramp'), [centaurus, ...blueArea, ...avenue, mosque]);
-assert.equal(list.filter(b => b.place).length, 7);
+assert.equal(list.filter(b => b.place).length, 7 + avenue.length);
 for (const kind of ['office', 'glass', 'government']) assert(north.some(b => b[2].some(p => p[5] === kind)));
 for (const kind of ['screen','visitor','guard','kiosk','queue','bin','hedge','car','bike']) assert(north.some(b => b[7].some(p => p[0] === kind)));
 assert.equal(approach.flatMap(b=>b[7]).filter(p=>p[0]==='shade').length,1);
