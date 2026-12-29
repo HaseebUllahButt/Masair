@@ -238,7 +238,7 @@ export class Net {
     }
     const e = this.town.outside(x, z); if (e > 24) return y; const h = this.town.height(x, z), m = this.nearMain(x, z), far = m && Math.abs(m.y - h) < 3 ? smooth(3, 10, m.e) : 1; if (Math.abs(h - y) > 3) return y;
     // Cover the full shop apron, including the terrain grid diagonal.
-    if (e < 18 && this.town.near(x,z).some(q => q.S.flatApron && q.lat < 0 && q.e < 18))
+    if (e < 18 && this.town.near(x,z).some(q => q.S.marketMedian && q.lat < 0 && q.e < 18))
       return Math.min(y,h-.14);
     const t = h + .03, level = t + (y - t) * smooth(6, 24, e); return Math.min(y + (level - y) * far, h - .14 + .17 * smooth(1.8, 5.5, e) + 9 * smooth(5.5, 7, e));
   }
