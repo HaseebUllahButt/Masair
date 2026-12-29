@@ -14,7 +14,7 @@ import { paintFor } from '../ride/mix.js';
  *  people who stand or sit (walkers come on top). Commercial Market has 6 to 16 bikes and 8 to 15 people at night (November 2026), but 2 bikes and 1 to 2 people
  *  at noon (eleven photos of July 2024): the plan takes a number between them. market, arches, bikes, print, chowk, sixth: from counts in films (docs/TOWN-LIFE.md). All others: an estimate */
 const COUNT = {
-  market: [5.5, 5, 7], arches: [1, 0, 9], bikes: [20, 1.4, 10], print: [5, 3.4, 9], kohati: [6, .5, 9], jamia: [6, .6, 9], carts: [6, .9, 8], avenue: [4, 2.6, 4], asghar: [6, 1, 9], sixth: [6, 3.4, 10], homes: [3.5, 1.2, 5], chowk: [2.5, 1.6, 13], kartar: [5, 0, 13], beds: [4, 0, 9],
+  market: [5.5, 5, 7], arches: [1, 0, 9], bikes: [20, 1.4, 6.5], print: [5, 3.4, 9], kohati: [6, .5, 9], jamia: [6, .6, 9], carts: [6, .9, 8], avenue: [4, 2.6, 4], asghar: [6, 1, 9], sixth: [6, 3.4, 10], homes: [3.5, 1.2, 5], chowk: [2.5, 1.6, 13], kartar: [5, 0, 13], beds: [4, 0, 9],
   street: [6, .9, 8], trunk: [6, .8, 9], kashmir: [9, 1.6, 9], haider: [8, 1.5, 9], adamjee: [9, 1.1, 10], carpets: [6, .9, 8], station: [6, 1.4, 9], clinics: [8, 1.3, 9], saddar: [8, 1.1, 9], gold: [6, 0, 12], books: [6, 0, 11], used: [4, 0, 13], bazaar: [5, 0, 11], kalan: [5, 0, 13], walk: [0, 0, 99],
   grain: [4, .5, 10], sweets: [4, .3, 12], medicine: [8, .4, 11], greens: [3, .5, 12], electric: [9, 1.2, 10], parts: [7, 1.4, 7], mixed: [7, .9, 9], lane: [3, .1, 5],
 };
@@ -75,6 +75,8 @@ export function lifeOf(K) {
     const reach = t => { let d = low; for (; d < 8; d += .1) { const a = X(e, u.u0 + W * t, d + .1); if (K.outside(...a) < .16 || space.ground(...a, c => c.tag !== 'gone' && c.tag !== 'door')) break; } return d - low; }, deep = Math.max(reach(.2), reach(.5), reach(.8)); if (deep < 1.2 || W < 1.4) return;
     const bike = (s, d, a, name) => { const c = Math.cos(a), n = Math.sin(a), [x, z] = X(e, s, d), it = put('bike', x, z, -(e.rx * c + e.nx * n), -(e.rz * c + e.nz * n), `${id}${name}${Math.round(s * 100)}`, o); if (it) note(it, stock); return it; };
     const own = q.open && /^(bikes|auto)$/.test(trade(q)), quota = Math.max(2, Math.round(W / 20 * (own ? R.in(27, 37) : R.in(16, 26)))), a1 = [R.is(.7) ? R.in(-.07, .07) : R.of([1, -1]) * R.in(.16, .34), .8, 1, 1.15, 1.35].find(a => wide(a) * 2 <= deep) ?? 1.45, inner = wide(a1) * 2, left = deep - inner, fits = [.35, .5, .65, .8, .95, 1.1, 1.25, 1.45].filter(a => wide(a) * 2 + .1 <= left), two = fits.length > 0, a2 = two ? R.of(fits.slice(0, 3)) : 0; // turned as little as the ground allows, so that they stand close
+    // the car of the film. Where the ground before the shop is too shallow it stands beside the shop, at the same edge
+    if (p.real?.edge === 'mehran') { const own = R.is(.8) ? 1 : -1; for (const m of [...(left > 1.9 ? [W / 2] : []), -2.5, W + 2.5, -3.2, W + 3.2, -4, W + 4, -5, W + 5, -6.5, W + 6.5]) if ([.97, 1.2, 1.5].some(back => put('car', ...X(e, u.u0 + m, low + deep - back), e.rx * own, e.rz * own, paleCar(id), { S, kerb: .14 }))) break; }
     // chairs first, at one end of the front: who sits there has the bikes before him
     const end = R.is(.5) ? 1 : -1; if (q.open && W > 3.4 && R.is(.62)) { const it = put('chairs', ...X(e, end > 0 ? u.u1 - .82 : u.u0 + .82, low + .42 + R.in(0, .5)), e.rx, e.rz, id + 'seat', { S }); if (it) sitters(it, S, id); }
     /** one row, from one end to the other: groups without a gap, then room for a man */
@@ -82,7 +84,7 @@ export function lifeOf(K) {
     const up = R.is(.72), n1 = two ? Math.ceil(quota * .55) : quota, A = [u.u0 + .22, u.u1 - .22], [f, t] = end > 0 ? A : [A[1], A[0]], first = row(n1, f, t, Math.min(.62 / Math.cos(a1), 1.98 / Math.max(.1, Math.abs(Math.sin(a1)))), 'a', (s, i) => { const it = bike(s, low + inner / 2 + (i & 1 ? .05 : 0), a1 + R.in(-.025, .025), 'a'); if (it) { it.sale = own; it.up = own ? up : R.is(.4); if (two && i % 2) it.plain = true; } return it; });
     let second = []; if (two) {
       const d = low + deep - wide(a2) - .02, way = R.of([1, -1]) * (R.is(.6) ? 1 : -1); // a used bike on its side stand, each a little different
-      if (left > 1.9 && W > 5.4 && (p.real ? p.real.edge === 'mehran' : R.is(.2))) { // before a real shop only where the film shows one
+      if (left > 1.9 && W > 5.4 && !p.real && R.is(.2)) { // before a real shop only where the film shows one: above
         const [x, z] = X(e, u.u0 + W / 2 + R.in(-.5, .5) * (W - 5.2), low + deep - .97), r = R.is(.8) ? 1 : -1; put('car', x, z, e.rx * r, e.rz * r, paleCar(id), { S, kerb: .14 }); }
       const nose = R.is(.6) ? 0 : PI; second = row(quota - first.length, t, f, Math.min(.62 / Math.cos(a2), 1.98 / Math.sin(a2)), 'b', (s, i) => { const h = dice(id + 'b' + Math.round(s * 100)); for (const back of [0, .12, .26]) { const it = bike(s, d - back, way * a2 + h.in(-.05, .05) + nose + (h.is(.08) ? PI : 0), 'b'); if (it) { it.up = h.is(.3); it.sale = h.is(.25); return it; } } return null; });
     }
