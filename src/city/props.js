@@ -144,7 +144,7 @@ export function bush(F, R) {
   for (const s of [-1, 1]) put(4, s * .7, 0, .72, top, .42, R()); for (let i = 0; i < 4; i++) put(1, -1.08 + i * .72, top * .45, .36, top * .62, .36, R());
 }
 /** a big clipped bush, as high as a man and as wide */
-export function shrub(F, R) { const [x, y, z] = F.at(0, 0, 0), r = R.in(.8, 1.02); F.m.plant(4, x, y, z, r, R.in(1.15, 1.6), r, -Math.atan2(F.rz, F.rx), R()); }
+export function shrub(F, R) { const [x, y, z] = F.at(0, 0, 0), r = R.in(.8, .98), h = R.in(1.1, 1.5), a = -Math.atan2(F.rz, F.rx); F.m.plant(4, x, y, z, r * .92, h * .9, r * .78, a, R()); F.m.plant(4, x, y, z, r * .8, h * .78, r * .92, a + .79, R()); F.m.plant(0, x, y + h * .42, z, r * .82, h * .66, r * .82, a, R()); } // two boxes across each other and a round top
 /** a high steel lamp with one arm over each of two roads */
 export function lampTwo(F, R, lo) {
   const k = m(L.METAL, 0x8d9294), c = R.is(.3) ? 0xffb765 : 0xfff2e0; F.box(-.17, .17, 0, .5, -.17, .17, m(L.CONCRETE, 0x9a948a), 'u'); F.tube(0, 0, .5, 8.8, .085, .05, lo ? 4 : 7, k, false);
