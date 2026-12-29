@@ -88,6 +88,21 @@ function planter(hard,x,y,z,ox,oz,seed) {
   }
 }
 
+// Along the covered part of Khayaban the crossing roads sit up to
+// seven metres above the cut. Keep the banks behind a solid parapet.
+// The lengths include the open ends where the road runs above a slip.
+function retaining(q) {
+  const left = q.lat<0;
+  switch (q.S.edges[0][15]) {
+    case 19888208: return left && [826,901];
+    case 6356260: return left && [68,116];
+    case 159360536: return [197,265];
+    case 398067764: return left ? [212,315] : [200,311];
+    case 159360534: return !left && [154,205];
+    case 159360544: return !left && [48,104];
+  }
+}
+
 export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   const S = q.S;
   const zeroPoint = zero.has(S.edges[0][15]);
@@ -98,8 +113,11 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   // between them, rather than a full pavement width into the slip.
   if (S.edges[0][15] === -386695988 && q.lat < 0) return true;
   const bridge = S.level > 0;
+  const span = retaining(q);
+  const bank = span && q.s>span[0]-4 && q.s<span[1]+4;
   const height = p => {
     const s = q.s+(p[0]-t.x)*t.dx+(p[1]-t.z)*t.dz;
+    if (bank) return (walk ? .15 : 0)+.88*Math.max(0,Math.min(1,(s-span[0])/3,(span[1]-s)/3));
     return zeroPoint ? .70 : bridge ? .89 : Math.max(walk ? .15 : 0,cut(S,s));
   };
   let ha = height(a), hb = height(b);
@@ -130,6 +148,23 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   }
   // Where a bridge comes down beside another road, its rounded end lies on
   // that asphalt. No parapet there: it would stand in the lane.
+  if (bridge && (S.edges[0][15] === 804323413 || S.edges[0][15] === 477974095)) {
+    // The gap between the two decks tapers to a few centimetres.
+    // Join the common edge; opposing parapets would cross both lanes.
+    const neighbour = S.edges[0][15] === 804323413 ? 477974095 : 804323413;
+    const x=(a[0]+b[0])/2, z=(a[1]+b[1])/2;
+    const other=town.near(x,z).find(r=>r.S.edges[0][15]===neighbour);
+    if (other && other.e<.62) {
+      const u=other.S.path.at(other.s);
+      if ((u.x-x)*ox+(u.z-z)*oz>0) {
+        if (neighbour===477974095) {
+          const edge=(p,y,d) => hard.v(p[0]+ox*d,y-.012,p[1]+oz*d,[0,1,0],p[0],p[1],base,.94);
+          hard.q(edge(a,ya,0),edge(b,yb,0),edge(b,yb,.76),edge(a,ya,.76));
+        }
+        return true;
+      }
+    }
+  }
   if (bridge) {
     const x = (a[0]+b[0])/2+ox*.3, z = (a[1]+b[1])/2+oz*.3, y = (ya+yb)/2;
     if (town.near(x,z).some(r => r.S.level !== S.level && r.e < -.3 && Math.abs(r.y-y) < .4)) return false;
@@ -160,7 +195,7 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
     }
   } else panel(inset,inset,start,start,ha,hb,[-ox,0,-oz],concrete,bridge ? .91 : .69);
   panel(inset,width,ha,hb,ha,hb,[0,1,0],lip,.96);
-  const foot = zeroPoint ? 0 : bridge ? -.79 : -.36;
+  const foot = zeroPoint ? 0 : bridge ? -.79 : bank ? -2.6 : -.36;
   panel(width,width,foot,foot,ha,hb,[ox,0,oz],concrete,.81);
   panel(0,width,foot,foot,foot,foot,[0,-1,0],base,.48);
   return true;
