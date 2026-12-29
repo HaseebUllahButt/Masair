@@ -32,6 +32,18 @@ Widths and distances along a road use metres.
   Use the same heights on shared boundaries. Replace the existing side road pieces for these OSM ways where the town covers them.
   Keep the existing road on the Murree Road side of each join.
 
+## Holy Family Road
+
+The first 200 m run north from the signal on Asghar Mall Road, opposite Imam Barra Road.
+The line follows OpenStreetMap way 23872300 in reverse. The extract calls it Govt. Colleg Road.
+It has no width tag. The 6 m width comes from a satellite estimate at the college.
+The walks and the 5 m radius turn space 9 m before the barrier are game estimates.
+The west side stays clear for the college wall, gate and garden.
+
+In the town index, `cuts` puts the new street after the old rings.
+Each edge in `stops` ends at a temporary row of solid blocks.
+Run `node tools/holy.mjs` to check the junction, lanes, blocks and both U-turns.
+
 ## Circular Road
 
 The first section follows OpenStreetMap way 23013908 to the shared Banni Chowk point.

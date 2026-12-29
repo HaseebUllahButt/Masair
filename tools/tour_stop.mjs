@@ -21,7 +21,7 @@ function test({ big = false, cycle = false, timed = false } = {}) {
   const advance = seconds => {
     for (let i = 0; tour.run && i < seconds * 10; i++) tick(t += 100);
   };
-  return { tour, ride, advance, report: () => result(game), skip: ms => tick(t += ms) };
+  return { tour, ride, cars, advance, report: () => result(game), skip: ms => tick(t += ms) };
 }
 const still = test();
 still.advance(59);
@@ -48,4 +48,23 @@ assert(moving.tour.run);
 moving.ride.pos.z = 50;
 moving.advance(1);
 assert(!moving.tour.run && moving.report().lost);
-console.log('OK: lost bike, stationary bike, big crossing, timed yield, closed row, movement and pause');
+// Saidpur Road. A gap beyond the Alto looks clear, but there is
+// too little road to move across before its rear corner.
+function pass(withCar) {
+  const scene = test();
+  scene.ride.v = 4.4;
+  scene.cars.push({ id: 1, x: 15, z: .5, h: 0, v: 0, hw: .65, hl: 1.3 });
+  if (withCar) scene.cars.push({ id: 2, x: 10, z: 2, h: 0, v: 0, hw: .74, hl: 1.7 });
+  scene.advance(.1);
+  return scene.tour.over;
+}
+assert.equal(pass(true), 0, 'do not steer across the stopped car');
+assert(pass(false) > 0, 'use the clear lane without the car');
+
+// The route clears the van but the bike is still to the right of its line.
+const van = test();
+van.ride.pos.z = .42;
+van.cars.push({ id: 1, x: 2.9, z: 1.5, h: 0, v: 0, hw: .73, hl: 1.7 });
+van.advance(3);
+assert.equal(van.tour.want, 0, 'do not creep into the van');
+console.log('OK: lost bike, stationary bike, big crossing, timed yield, closed row, movement, pause and passing a stopped row');
