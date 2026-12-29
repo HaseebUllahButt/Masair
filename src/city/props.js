@@ -143,6 +143,13 @@ export function bush(F, R) {
   const top = R.in(.62, .78), put = (kind, u, v, w, h, d, tone) => { const [x, y, z] = F.at(u, v, 0); F.m.plant(kind, x, y, z, w, h, d, -Math.atan2(F.rz, F.rx), tone); }; // the page draws the leaves (foliage.js)
   for (const s of [-1, 1]) put(4, s * .7, 0, .72, top, .42, R()); for (let i = 0; i < 4; i++) put(1, -1.08 + i * .72, top * .45, .36, top * .62, .36, R());
 }
+/** a big clipped bush, as high as a man and as wide */
+export function shrub(F, R) { const [x, y, z] = F.at(0, 0, 0), r = R.in(.8, 1.02); F.m.plant(4, x, y, z, r, R.in(1.15, 1.6), r, -Math.atan2(F.rz, F.rx), R()); }
+/** a high steel lamp with one arm over each of two roads */
+export function lampTwo(F, R, lo) {
+  const k = m(L.METAL, 0x8d9294), c = R.is(.3) ? 0xffb765 : 0xfff2e0; F.box(-.17, .17, 0, .5, -.17, .17, m(L.CONCRETE, 0x9a948a), 'u'); F.tube(0, 0, .5, 8.8, .085, .05, lo ? 4 : 7, k, false);
+  for (const e of [-1, 1]) { F.m.hush(() => { F.bar([0, 8.75, 0], [0, 9.05, e * 1.5], .035, k); const a = e * 1.72; F.box(-.11, .11, 9.02, 9.12, a - .3, a + .3, k, ''); F.box(-.08, .08, 8.98, 9.02, a - .26, a + .26, m(L.METAL, c, atNight(1)), 't'); }); if (lo) F.m.light(...F.at(0, 3.6, e * 2.4), c, 1.35, 19); }
+}
 /** an open wheel from few faces: tyre with rim, and spokes as flat strips seen from both sides */
 function hoop(F, u, n, spokes, tread) {
   const o = [0, 0], T = [o, o, o, o], at = (t, r, d) => F.at(u + Math.cos(t) * r, .3 + Math.sin(t) * r, d), both = (q, c) => { F.m.face(q, T, c, .95, L.METAL); F.m.face(q.slice().reverse(), T, c, .95, L.METAL); };

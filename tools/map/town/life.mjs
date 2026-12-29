@@ -50,6 +50,7 @@ const output = files.map(([n, d]) => {
 write(output);
 const lines = [], log = (...args) => { lines.push(args.join(' ')); console.log(...args); };
 log(JSON.stringify(P.count), 'cells', out.size, 'KB', bytes >> 10, 'largest', most[0] >> 10, most[1], 'dropped', P.drop.length, P.far.length, 'shown again', P.show.length, Math.round(performance.now() - t), 'ms');
+for (const l of P.lost ?? []) log('REAL SHOP LEFT OUT', l);
 log('squares', squares.length, 'blocks seen from one', (squares.reduce((n, s) => n + (s.indexOf('|') >> 1), 0) / squares.length).toFixed(1), 'ground', (squares.reduce((n, s) => n + s.length - s.indexOf('|') - 1, 0) / squares.length).toFixed(1), 'bridges', high.size, 'KB', JSON.stringify(sees).length >> 10, 'after', Math.round(t2), 'ms');
 log('plan', Math.round(t1 / 1e3), 's, look round', Math.round((t2 - t1) / 1e3), 's, all', Math.round((performance.now() - t) / 1e3), 's');
 if (!process.argv.includes('--dry')) keep(P, before, output, lines);
