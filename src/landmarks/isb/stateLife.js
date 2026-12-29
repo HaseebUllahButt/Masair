@@ -11,7 +11,7 @@ import { letters, reach } from './letters.js';
 const H = 3.65, CAP = 3 * H + .6, SLOPE = .7, C = 1.4;
 const STONE = mat(L.PLASTER, 0xdacdba), EDGE = mat(L.PLASTER, 0xd1bfa8), SHADE = mat(L.PLASTER, 0xa4937f), PIER = mat(L.PLASTER, 0xceb69b), PINK = mat(L.PLASTER, 0xd9ad90), LINE = mat(L.PLASTER, 0xe3c6ab), BRICK = mat(L.BRICK, 0xe0b48c), JALI = mat(L.JALI, 0xb98a64);
 const FRAME = mat(L.METAL, 0x1f2f40), ROOF = mat(L.CONCRETE, 0xab9d8b), RED = mat(L.METAL, 0xc32836, night(.75)), BLUE = mat(L.METAL, 0x2b6fae, night(.6)), WHITE = mat(L.METAL, 0xe9e7e0), DARK = mat(L.METAL, 0x2a2724);
-const SKY = [0x4a9ac8, 0x3f8cbc, 0x5aa8d2, 0x3a80ae].map(c => mat(L.METAL, c, night(.06))), CORE = mat(L.METAL, 0x34708f, night(.05)), DIM = [0x39506a, 0x2f6c98, 0x45536a, 0x2d5f8a];
+const SKY = [0x4a9ac8, 0x3f8cbc, 0x5aa8d2, 0x3a80ae].map(c => mat(L.METAL, c)), CORE = mat(L.METAL, 0x34708f), DIM = [0x39506a, 0x2f6c98, 0x45536a, 0x2d5f8a];
 const pick = (...a) => Math.abs(a.reduce((s, v) => (s * 31 + Math.round(v * 10) * 17) % 1009, 7));
 const pane = (list, n) => n % 9 === 0 ? cool : list === SKY ? SKY[n % 4] : tinted(list[n % list.length]);
 
