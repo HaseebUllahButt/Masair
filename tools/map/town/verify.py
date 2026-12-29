@@ -39,7 +39,7 @@ def check(report):
     index = load('index')
     raw = read('roads')
     ways = {w['id']:w for w in raw}
-    new = raja.WAYS
+    new = [*raja.WAYS, raja.HOLY]
     rows, spans = defaultdict(dict), defaultdict(list)
     area, houses, roadway = [], [], []
     services = []
@@ -79,6 +79,8 @@ def check(report):
         samples = sh.points(line.segmentize(.5).coords)
         offset = max(sh.distance(LineString(geom(way)),samples))
         raw_worst = max(offset,raw_worst)
+        if key == raja.HOLY and (offset > .02 or abs(line.length - 200) > .02 or start != 73):
+            errors.append('Check the 200 m from Asghar Mall to the college on Holy Family Road')
         if key == 23493944:
             source_line = LineString([xy(**p) for p in raja.road_geometry(way)])
             offset = max(sh.distance(source_line,samples))
