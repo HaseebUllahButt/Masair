@@ -23,7 +23,9 @@ NAMES = {236165574:'Raja Bazar',230172022:'Haider Road',230172024:'Haider Road',
 
 # Width review in docs/EXPANSION.md. Key by OSM way and the start node
 # in centimetres so new sections elsewhere cannot move an estimate.
+HOLY = 23872300
 WIDTHS = {
+    (HOLY,-51378,-303988): (6.0,'photo'),  # College frontage, satellite estimate
     (318321580,-39379,-150303): (6.0,'photo'),     # Iqbal, College Road approach
     (236165577,-104945,-157234): (6.0,'spacing'),  # Ganj Mandi, northbound
     (236165578,-119632,-168653): (6.0,'spacing'),  # Ganj Mandi, southbound
