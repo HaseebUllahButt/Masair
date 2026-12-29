@@ -16,12 +16,18 @@ export class Streets {
   }
   /** does the widest way on lie behind barriers (isb-part.js)? Then he slows down in time for the slip road beside them */
   /** 3: a ring ahead, with still hands he slows down before its island. 2: he slows down and moves over. 1: the way on is as wide as the closed one beside it, he only moves over. 0: nothing */
-  barred(n, S) { if (S.a === S.b) return 0; let open = 0, shut = 0; for (const e of this.town.edges) if ((e[1] === n.id || e[2] === n.id) && this.town.by[e[0]] !== S) { if (this.town.by[e[0]].shut) shut = Math.max(shut, e[6]); else open = Math.max(open, e[6]); } if (S.pack && n.kind === 'roundabout' && (S.a === n ? S.b : S.a).kind !== 'roundabout') return 3; return shut > open ? 2 : shut && shut === open ? 1 : 0; }
+  barred(n, S) { if (S.a === S.b) return 0; let open = 0, shut = 0; for (const e of this.town.edges) if ((e[1] === n.id || e[2] === n.id) && this.town.by[e[0]] !== S) { if (this.town.by[e[0]].shut) shut = Math.max(shut, e[6]); else open = Math.max(open, e[6]); } if (S.pack && n.kind === 'roundabout' && (S.a === n ? S.b : S.a).kind !== 'roundabout') return 3; if (shut >= open && this.corner(n, S)) return 3; return shut > open ? 2 : shut && shut === open ? 1 : 0; }
+  /** is the only open way on a short street round a real corner? To move over towards it would lead him into the kerb: he slows down and waits for the key */
+  corner(n, S) {
+    const T = this.town, out = n.ends.filter(e => e.S !== S && (e.s < 1 || !e.S.oneway)); if (!S.pack || out.length !== 1) return false;
+    const far = (B, first) => { const e = first ? B.edges[0] : B.edges.at(-1); return T.nodes[e[1]] === n ? T.nodes[e[2]] : T.nodes[e[1]]; }, me = far(S, S.a === n), to = far(out[0].S, out[0].s < 1), x = to.x - n.x, z = to.z - n.z, u = n.x - me.x, v = n.z - me.z, l = Math.hypot(x, z);
+    return l < 40 && x * u + z * v < .5 * l * Math.hypot(u, v);
+  }
   /** how far a bike with still hands has to move over before such an end (metres to the right, never more than it takes to reach the way that is open) */
   over(n, S, lat) {
     if (this.barred(n, S) > 2) return 0;
     let b = null, w = 0; const p = this.f ??= {}; for (const { S: B, s } of n.ends) if (B !== S && (s < 1 || !B.oneway) && B.edges[0][6] > w) { w = B.edges[0][6]; b = [B, s]; } if (!b) return 0;
-    const N = S.b === n ? S.path.at(S.path.length, p) : S.path.at(0, p), g = S.b === n ? 1 : -1, { x, z } = N, rx = N.rx * g, rz = N.rz * g; b[0].path.at(b[1] < 1 ? Math.min(12, b[0].path.length) : Math.max(0, b[1] - 12), p); const to = (p.x - x) * rx + (p.z - z) * rz, off = to - lat, free = this.barred(n, S) === 2 ? 1.2 : Math.max(1.2, p.w / 2 - 1.8); return Math.abs(off) < free || Math.sign(off) !== Math.sign(to) ? 0 : off - Math.sign(off) * free;
+    const N = S.b === n ? S.path.at(S.path.length, p) : S.path.at(0, p), g = S.b === n ? 1 : -1, { x, z, w: N0 } = N, rx = N.rx * g, rz = N.rz * g; b[0].path.at(b[1] < 1 ? Math.min(12, b[0].path.length) : Math.max(0, b[1] - 12), p); let to = (p.x - x) * rx + (p.z - z) * rz; if (S.edges[0][6] < 7) to = clamp(to, 1 - N0 / 2, N0 / 2 - 1); /* a road of two lanes: he stays on it, for the slip road bends away at its very end */ const off = to - lat, free = this.barred(n, S) === 2 ? 1.2 : Math.max(1.2, p.w / 2 - 1.8); return Math.abs(off) < free || Math.sign(off) !== Math.sign(to) ? 0 : off - Math.sign(off) * free;
   }
   /** a join counts too: Murree Road begins there */
   goesOn(n, S) { return !!n.join || S.a === S.b /* a ring goes on with itself */ || this.town.edges.some(e => this.town.by[e[0]] !== S && !this.town.by[e[0]].shut && (e[1] === n.id || e[2] === n.id)) || S.edges.some(e => e[1] === n.id && e !== S.edges[0]); }
