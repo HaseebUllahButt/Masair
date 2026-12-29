@@ -74,12 +74,19 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
     if (b.real?.face && !e.street) { flank(F, e, h, S); continue; }
     if (lod && lk && !e.street) { const lo = Math.max(0, (e.hide ?? 0) - .3); F.wall(0, e.len, lo, h, 0, m(e.len < 2.5 ? L.PLASTER : L.FARWALL, S.wall), .66, 1, e.len < 2.5 ? undefined : [Math.max(1, Math.round(e.len / 3.6)), Math.max(1, Math.round((h - lo) / h * lv))]); if (!lo) F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6); continue; } // in the town the back and side walls are seen only between two houses
     if (S.mosque && e.street && !(e.hide > 2)) mosqueFront(F, e, h, S); else if (e.street && !(e.hide > 2) && (!b.real || e === main)) { S.shopish = shopish && !e.yard && b.real?.open !== false; front(F, e, h, S, e === main); S.shopish = shopish; } else side(F, e, h, S);
+    if (b.paint && !e.street && lod < 2 && e.len > 2.5 && e.nx * b.paint[0] + e.nz * b.paint[1] > .65 && !(e.hide > 1)) painted(F, e, S);
   }
   if (S.mosque && main && !b.part) mosqueRoof(mesh, poly, main, top, S);
   if (b.real && !b.real.levels) { const T = clip(poly), base = mesh.n; for (const p of poly) mesh.v(p[0], b.base + .05, p[1], 0, 1, 0, p[0] / 3, p[1] / 3, 0x9a8a68, .8, L.CONCRETE); for (let i = 0; i < T.length; i += 3) mesh.tri(base + T[i], base + T[i + 1], base + T[i + 2]); } // bare ground behind a yard wall
   else if (!b.part) roof(mesh, poly, E, main, S); // a part is one far front of a long house
 }
 
+/** the back of a house at the bike market of Circular Road (film GrGy3WJ6Aic, 00:11): white paint to the first floor, a blue foot, the words of the bike makers in blue by hand */
+function painted(F, e, S) {
+  const W = e.len, q = dice(S.b.id + 'painted' + e.a[0]), H = Math.min(3.15, (S.h ?? 4) - .3), words = ['real:circular-road:haji-sons-autos/s1', 'real:circular-road:haji-sons-autos/s2'].map(k => S.c.signs.shops[k]).filter(Boolean);
+  F.box(0, W, -.3, H, 0, .025, m(L.STAIN, q.of([0xe6e3da, 0xdedbd1])), '', .95); F.box(0, W, -.3, 1.05, .02, .045, m(L.PLASTER, 0x2a62a0), 'u', .9); if (S.lod || !words.length) return;
+  for (let u = q.in(.5, 1.1), i = q() * 2 | 0; u + 2.2 < W; u += q.in(3.1, 4.2), i++) F.sign(u, u + 2.2, 1.45, 2.05, .05, words[i % words.length], 70);
+}
 function far(F, e, h, S) {
   const nb = Math.max(1, Math.round(e.len / 3.6)), nf = Math.max(1, S.lv), w = m(L.FARWALL, S.wall), gh = S.shopish && e.street && !e.yard ? Math.min(4, h / nf * 1.15) : 0;
   if (e.len < 2.5) { F.wall(0, e.len, -1, h + .9, 0, m(L.PLASTER, S.wall), .7, 1); return; }
