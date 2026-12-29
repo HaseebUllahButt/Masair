@@ -60,7 +60,9 @@ export function pullIn(T, c, bodies, count) {
       if (c.ch * b.ch + c.sh * b.sh > .85 && Math.abs(right) < c.hw + b.hw + .2 &&
           (b.c ? b.c.still > 2 && b.c.front === c : T.rs > 2)) stuck = true;
     }
-    if (stuck && !T.full(c, bodies, count, 1)) c.rest.t = 0;
+    // Resume along the kerb. The usual side check keeps the load there
+    // until the rider is clear of its rear corner.
+    if (stuck) c.rest.t = 0;
     return;
   }
   if (c.pass || c.hit > 0 || c.zones.some(o => o.b > c.u - c.hl - 4 && o.a < c.u + c.hl + 15)) return;
