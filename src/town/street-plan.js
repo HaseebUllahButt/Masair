@@ -16,6 +16,7 @@ import { lifeOf, restAt } from './street-life.js';
 import { POSE } from '../city/people.js';
 import { realPlaces } from './real-place.js';
 import { edgeOf } from './surfaces.js';
+import { byStrip } from './market.js';
 import { stripRoad, stripAt, stretch } from './strips.js';
 
 const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWalk/.test(c.own); // of the things that space.ground() knows
@@ -42,7 +43,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   const forget = own => { for (const c of claims.all) if (own.has(c.own)) { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } };
   const nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b && { ...b }; };
   // what a thing stands on: a pavement is 15 cm higher than the road. On an apron (`flat` in surfaces.js) the ground goes level from the road to the shops, only the strip between the two ways keeps its kerb
-  const apron = (x, z) => { const q = nearest(x, z); return !!q && q.e < (q.S.marketMedian ? 13 : 6) && !!edgeOf(q.S)?.flat && !(q.S.marketMedian && q.lat > 0); };
+  const apron = (x, z) => { const q = nearest(x, z); return !!q && q.e < (q.S.marketMedian ? 13 : 6) && !!edgeOf(q.S)?.flat && !byStrip(q); };
   const foot = (x, z, S, strip) => strip ? height(x,z) + .15 : apron(x, z) ? height(x, z) + .02 : S?.walk && street(x, z) < 1 ? height(x, z) + .15 : land(x, z) + .02;
   // the walking street of Raja Bazaar: paving, arcades and all that stands there are landmarks. Houses begin behind the arcade; nothing of this plan stands or hangs before them
   const quiet = town.index.walkZone?.outline?.map(p => p.map(v => v * CM)); if (quiet) { const n = quiet.length, turn = Math.sign(quiet.reduce((s, p, i) => s + p[0] * quiet[(i + 1) % n][1] - quiet[(i + 1) % n][0] * p[1], 0)), out = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dz / l * turn, -dx / l * turn]; };
@@ -98,7 +99,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // no made-up house and no yard wall stands between a real front and the asphalt. The ground is free again for bikes, cars and people when all houses stand
   const courts_ = courts.map(([id, poly]) => { const ys = poly.map(q => land(...q)); return claims.add(poly, Math.min(...ys) - 3, Math.max(...ys) + 12, 'way', 'court' + id); });
   // on a street with a flat shop side the made-up houses keep the front free too: a house that stands nearer to the asphalt loses that part, so that a row of bikes finds room there
-  const FRONT = 2.5; for (const S of town.streets) if (S.path && edgeOf(S)?.flat) for (const sg of S.marketMedian ? [-1] : [-1, 1]) { const P = S.path, n = Math.ceil(P.length / 14), at = s => { const p = P.at(s), l = p.w / 2 * sg, k = (p.w / 2 + Math.max(FRONT, kindOf(S, s).least ?? 0)) * sg; return [[p.x + p.rx * l, p.z + p.rz * l], [p.x + p.rx * k, p.z + p.rz * k]]; };
+  const FRONT = 2.5; for (const S of town.streets) if (S.path && edgeOf(S)?.flat) for (const sg of S.marketMedian || S.flatPair ? [-1] : [-1, 1]) { if (kindOf(S, S.path.length / 2).narrow) continue; /* the gold lane: its houses stand where the map has them */ const P = S.path, n = Math.ceil(P.length / 14), at = s => { const p = P.at(s), l = p.w / 2 * sg, k = (p.w / 2 + Math.max(FRONT, kindOf(S, s).least ?? 0)) * sg; return [[p.x + p.rx * l, p.z + p.rz * l], [p.x + p.rx * k, p.z + p.rz * k]]; };
     for (let i = 0; i < n; i++) { const [a, d] = at(P.length * i / n), [b, c] = at(P.length * (i + 1) / n), poly = sg > 0 ? [a, b, c, d] : [d, c, b, a] /* the same way round as rect() */, ys = poly.map(q => land(...q)); courts_.push(claims.add(poly, Math.min(...ys) - 3, Math.max(...ys) + 12, 'way', 'front' + S.id + sg + i)); } }
   // a map house beside a lane of arches looks to another street and would show the lane its plain side: it leaves this ground, and the row of houses behind the arches takes it
   const DEEP = 13, lane_ = []; for (const S of town.streets) if (S.path && kindOf(S, S.path.length / 2).arcade) for (const sg of [-1, 1]) { const P = S.path, n = Math.ceil(P.length / 14), at = s => { const p = P.at(s), l = p.w / 2 * sg, k = (p.w / 2 + DEEP) * sg; return [[p.x + p.rx * l, p.z + p.rz * l], [p.x + p.rx * k, p.z + p.rz * k]]; };
