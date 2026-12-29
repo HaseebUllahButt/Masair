@@ -10,7 +10,7 @@ import { WalkZone } from './walk-zone.js';
 import { busy, WALK } from './busy.js';
 import { Walkers } from './walkers.js';
 /** Srinagar Highway towards Zero Point: its three lanes end at the barrier and all must take one narrow slip road, so only part of the usual vehicles drive there */
-const FEW = { 723381366: .45, 129195493: .45, 129195488: .45 };
+const FEW = { 723381366: .45, 129195493: .45, 129195488: .45, 129195494: .45, 21059195: .7 }; // the last two: the slip road itself, and Fazlul Haq Road before its U-turn
 const LIVE = 215, GONE = 270, FAR = 165, LOOK = 72, CORNER = 2.1; // metres round the rider with vehicles, where they go, where a new one may come in sight; metres of line ahead; sideways push in a bend
 const LEVEL = { quiet: [.36, 18], normal: [1.1, 68], rush: [1.45, 84] }; // part of the vehicles in busy.js, and how many at most
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
@@ -78,7 +78,9 @@ export class Locals {
     return out.filter(o => { if (!o.S || o === on || this.wide2(o.S)) return true; const [u, v] = far(o), side = Math.sign((v - z) * Math.cos(h) - (u - x) * Math.sin(h)); return side * lane > w / 2 - 3.8; });
   }
   /** does the street go on at its next crossing? A vehicle does not turn into a dead end */
-  leads(c, S, s, d, deep = 4) { const N = this.next(S, s, d); if (!N) return false; if (N.N.back) return this.canReturn(c, S, N.N) && this.wide(c, S, s, d); const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k); if (o === undefined) this.goes.set(k, o = this.wide(c, S, s, d) && this.arms(c, N.N, S, d, true).some(a => a.road != null || (deep ? this.leads(c, a.S, a.s, a.d, deep - 1) : this.wide(c, a.S, a.s, a.d)))); return o; }
+  // In Islamabad he looks further ahead: a feeder bus or a tanker must not come to the closed end of a wide road,
+  // where the only way on is a slip road that is too narrow for it.
+  leads(c, S, s, d, deep = S.pack ? 14 : 4) { const N = this.next(S, s, d); if (!N) return false; if (N.N.back) return this.canReturn(c, S, N.N) && this.wide(c, S, s, d); const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k); if (o === undefined) this.goes.set(k, o = this.wide(c, S, s, d) && this.arms(c, N.N, S, d, true).some(a => a.road != null || (deep ? this.leads(c, a.S, a.s, a.d, deep - 1) : this.wide(c, a.S, a.s, a.d)))); return o; }
   /** does c fit all the way to the next crossing? */
   wide(c, S, s, d) { const N = this.next(S, s, d), end = N ? N.s : d > 0 ? S.path.length : 0; for (let u = s + d * 4; (end - u) * d > 0; u += d * 6) if (!this.fits(c.kind, S, u)) return false; return true; }
   /** the next crossing on S from s on, in direction d */
