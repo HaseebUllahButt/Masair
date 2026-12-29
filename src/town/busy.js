@@ -7,7 +7,7 @@ const CALM = { cars: 52, folk: 0 };
 // vehicle count and give bikes a larger share, even on short links.
 const offices = { cars: CALM.cars, folk: 80, bike: 1.5 };
 const shops = { cars: CALM.cars, folk: 110, bike: 1.8 };
-const BUSY = {
+const FRONTAGES = {
   'Sixth Road': offices,
   'Fifth Road': offices,
   'Fourth B Road': offices,
@@ -31,6 +31,10 @@ const BUSY = {
   'Police Station Road': shops,
   'Hari Road': shops,
   'Garden Road': shops,
+};
+// Only the original bazaars reserve more traffic for the rider's own road.
+// A new row of shop fronts does not reduce traffic in neighbouring streets.
+const BUSY = {
   // Raja Bazaar estimates. Leave room for bikes to pass in the three lanes under 3.3 m.
   'Ganj Mandi Road': { cars: 85, folk: 230 },
   'Dalgiran Bazar': { cars: 75, folk: 290 },
@@ -42,4 +46,5 @@ const BUSY = {
   'Sarafa Bazar': { cars: 85, folk: 330 }, 'New Sarafa Bazar': { cars: 75, folk: 310 }, 'Urdu Bazar': { cars: 85, folk: 270 }, 'Landa Bazaar': { cars: 80, folk: 330 }, 'Bazaar Kalan': { cars: 80, folk: 300 }, 'Sootar Gali': { cars: 55, folk: 270 }, 'Tal Wali Gali': { cars: 50, folk: 230 },
   'Circular Road': { cars: 105, folk: 115 }, 'Kohati Bazaar': { cars: 105, folk: 170 }, 'Saidpur Road': { cars: 95, folk: 105 }, 'Jamia Masjid Road': { cars: 90, folk: 120 }, 'Kartarpura Road': { cars: 80, folk: 160 }, 'Commercial Market Road': { cars: 95, folk: 125 },
 };
-export const busy = S => BUSY[S.name] ?? CALM;
+export const busy = S => BUSY[S.name] ?? FRONTAGES[S.name] ?? CALM;
+export const bazaar = name => !!BUSY[name];
