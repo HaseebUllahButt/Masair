@@ -148,6 +148,7 @@ export const STREETS = {
   'Railway Road': [{ to: 1, kind: 'station' }],
   'Station Road': [{ to: 1, kind: 'station' }],
   'Hospital Road': [{ to: 1, kind: 'clinics' }],
+  'Holy Family Road': [{ to: 1, kind: 'clinics' }], // the hospital stands farther along it: a guess, no picture seen
   'Bakery Road': [{ to: 1, kind: 'saddar' }],
   'Brownlow Street': [{ to: 1, kind: 'saddar' }],
   'Nashtar Street (Lytton Street)': [{ to: 1, kind: 'saddar' }],

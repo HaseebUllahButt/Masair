@@ -163,6 +163,12 @@ def roads(city):
             line = line.reverse()
         lines[key] = [snap(p) for p in line.coords]
         assert line.hausdorff_distance(LineString(lines[key])) < .02
+    if EXPANDED:
+        # The survey runs south. Start at the existing Asghar Mall signal.
+        way = ways[raja.HOLY]
+        line = substring(LineString(geom(way)[::-1]), 0, 200)
+        way['tags']['name:en'] = 'Holy Family Road'
+        lines[raja.HOLY] = [snap(p) for p in line.coords]
     counts = Counter(p for pts in lines.values() for p in pts)
     edges = []
     for key, pts in lines.items():
@@ -353,6 +359,8 @@ def build(city):
             attrs[0],source = review
             if 'lanes' not in t:
                 attrs[1] = 2 if attrs[0]>=5.2 else 1
+        if EXPANDED and key == raja.HOLY:
+            attrs[-2:] = [.9, .9]
         w, walk = attrs[0], attrs[-1]
         # Retain the game’s fixed front row. Narrow the estimate to fit.
         nearest = reserved.nearest(line)
@@ -369,6 +377,14 @@ def build(city):
         soft = ridden(line).simplify(.025)
         surface = line.buffer(w/2, quad_segs=6).union(soft.buffer(w/2, quad_segs=6))
         outer = line.buffer(w/2+walk, quad_segs=6).union(soft.buffer(w/2+walk, quad_segs=6))
+        if EXPANDED and key == raja.HOLY:
+            # Number the new street after the existing rings. Allow a bike
+            # to turn just before the temporary barrier at the north end.
+            index['cuts'] = [i]
+            index['stops'] = [i]
+            turn = line.interpolate(-9)
+            surface = surface.union(turn.buffer(5, quad_segs=8))
+            outer = outer.union(turn.buffer(5+walk, quad_segs=8))
         # Bohar narrows west of Urdu Bazar. Carry the kerb inward over
         # twelve metres so a rider leaving the wide section can centre.
         if EXPANDED and key==23013722 and cm(pts[0])==[-70103,-171489]:
