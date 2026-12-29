@@ -65,7 +65,7 @@ What is known, and what is a guess:
 ## What was seen, and where
 Single frames of street films, looked at on 25 December 2026. The frames are not in the game and not in git.
 
-- **Circular Road** (film GrGy3WJ6Aic "Market View", 6vLalxe4Hiw): motorcycle market. Two to four joined floors, grey plaster, bare concrete, little
+- **Circular Road** (film GrGy3WJ6Aic "Market View", 6vLalxe4Hiw): motorcycle market. The camera of GrGy3WJ6Aic looks to the right of the rider on both ways: out from Murree Road (to 02:56) it shows the east side, back (from 03:07) the west side. Fixed points of the map: police station 93 m west, side street 237 m west (05:19), Islamia High School 242 m east. Two to four joined floors, grey plaster, bare concrete, little
   brick, a balcony on every floor. Dark open shops, pillars painted blue below and white above, one wide board over the front and often a second one,
   awnings with a waved edge. One or two rows of motorbikes before nearly every shop. Steel lattice poles and concrete poles, thick bundles of wire.
   Towards Banni: printers, wedding cards, sports goods, a pharmacy.
