@@ -318,20 +318,23 @@ export class Locals {
   waits(b, c) { for (let q = b, i = 0; i < 12; i++) { if (q.v > .3 || !(q = q.front ?? (q.leg?.S.pack && q.ask && !q.ask.held && q.why?.startsWith('row behind') ? q.ahead : null) /* he stands beside the first of his row: that one is not in front of him, but he waits for it */)) return false; if (q === c) return true; } return false; }
   /** b waits for one who crosses his way and who himself stands behind c: if c lets b go first, nobody ever moves */
   stuck(b, c) { return !!b.crossed && !!b.why?.startsWith('crosses') && this.cars.includes(b.crossed) && this.waits(b.crossed, c); }
-  /** Only the mouth of a very narrow lane, and nobody uses it now: the row may close up in front of it and need not keep it clear. */
+  /** Only the mouth of a very narrow lane, or of two close together, and nobody uses it now: the row may close up in front of it and need not keep it clear. */
   quiet(c, o) {
-    const N = o.nodes[0], road = o.way >> 1;
-    if (o.nodes.length > 1 || N.open != null || Math.abs(o.bend) > .4) return false;
-    let thin = this.thin.get(N);
-    if (thin === undefined) {
-      thin = N.ends.every(e => e.S.id === road || e.S.path.at(clamp(e.s, 0, e.S.path.length - .01), {}).w < 2.4);
-      this.thin.set(N, thin);
+    const road = o.way >> 1;
+    if (Math.abs(o.bend) > .4) return false;
+    for (const N of o.nodes) {
+      if (N.open != null) return false;
+      let thin = this.thin.get(N);
+      if (thin === undefined) {
+        thin = N.ends.every(e => e.S.id === road || e.S.path.at(clamp(e.s, 0, e.S.path.length - .01), {}).w < 2.5);
+        this.thin.set(N, thin);
+      }
+      if (!thin) return false;
     }
-    if (!thin) return false;
     for (const b of this.cars) {
       if (b === c) continue;
-      if (b.leg && b.leg.S.id !== road && N.ends.some(e => e.S === b.leg.S)) return false; // somebody drives in the lane
-      for (const q of b.zones) if (q.nodes.includes(N) && (q.way >> 1 !== road || Math.abs(q.bend) > .4) && q.b > b.u - b.hl) return false; // or turns into it
+      if (b.leg && b.leg.S.id !== road) for (const N of o.nodes) for (const e of N.ends) if (e.S === b.leg.S) return false; // somebody drives in the lane
+      for (const q of b.zones) if ((q.way >> 1 !== road || Math.abs(q.bend) > .4) && q.b > b.u - b.hl && this.same(o, q)) return false; // or turns into it
     }
     return true;
   }
