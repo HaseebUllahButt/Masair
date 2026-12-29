@@ -399,7 +399,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         const sand = dust && dust*(.29+.16*Math.sin(x*.67+z*.52));
         const near = plaza && closest(x,z)?.S;
         if (near && edgeOf(near)?.bare) {
-          pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.5+.3*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
+          pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
           return pts.get(k);
         }
         pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,PAVER,shade(x,z,y),

@@ -18,7 +18,7 @@ const market = { dirt: 1, paint: false }, liaqat = { dirt: .83, paint: true, str
 const shops = { dirt: .54, paint: false }, kashmir = { dirt: .43, paint: true };
 /** the edge of a street outside the bazaars. bare: no paving stones and no painted kerb, only dusty concrete up to the shop steps (Circular Road, film
  *  GrGy3WJ6Aic). The brick street of Commercial Market has clean stones and a plain kerb (film yHsts0tdhkU, November 2026) */
-export const edgeOf = street => street.name === 'Circular Road' ? { dirt: .9, paint: false, bare: true } : street.name === 'Commercial Market Road' && street.path?.w[0] < 5 ? { dirt: .08, paint: false } : null;
+export const edgeOf = street => street.name === 'Circular Road' ? { dirt: .3, paint: false, bare: true } : street.name === 'Commercial Market Road' && street.path?.w[0] < 5 ? { dirt: .08, paint: false } : null;
 export function approach(street) {
   const id = street.edges[0][15];
   if (bazaar.has(id)) return street.name === 'Liaqat Road' || street.name === 'Liaquat Road' ? liaqat : market;
