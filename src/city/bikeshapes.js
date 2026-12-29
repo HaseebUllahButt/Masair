@@ -1,14 +1,14 @@
 // The parked motorbikes of the streets: four models, three forms by distance, and what makes one bike differ from the next.
-// Seen in the street films (docs/TOWN-LIFE.md): most stand on the side stand and lean to the left, the handlebar is turned to the left,
-// the front mudguard is often chrome, and the tank has coloured stripes. Real sizes: maker's sheets of the CD 70, CG 125 and YBR 125.
+// Seen in films and photos (docs/TOWN-LIFE.md): some stand on the side stand and lean to the left, some on the main stand. The handlebar is turned, the front
+// mudguard is often chrome, the tank has coloured stripes, the seat its own cover. Riders of restaurants have a large yellow or black box behind the seat (photo of July 2024). Real sizes: maker's sheets of the CD 70, CG 125 and YBR 125.
 import { L, Mesh, Frame, dice } from './mesh.js';
 
 const m = (l, c) => ({ l, c }), M = c => m(L.METAL, c), O = [[0, 0], [0, 0], [0, 0], [0, 0]];
 const TYRE = 0x262527, BLACK = 0x232225, CHROME = 0xc4c7c9, STEEL = 0x8f9294, DARK = 0x3b3d40;
 // colours that no part has: each bike puts its own colour there
-const PAINT = 0xff00ff, TRIM = 0x00ffff, GUARD = 0xffff00, SLOTS = [PAINT, TRIM, GUARD];
+const PAINT = 0xff00ff, TRIM = 0x00ffff, GUARD = 0xffff00, SEAT = 0x00ff01, BOX = 0x0100ff, SLOTS = [PAINT, TRIM, GUARD, SEAT, BOX];
 /** parts that a bike shows, hides or turns: the number stands with every corner */
-const PART = { turns: 1, side: 2, centre: 3, bag: 4, helmet: 5 };
+const PART = { turns: 1, side: 2, centre: 3, bag: 4, helmet: 5, box: 6 };
 export const MODELS = ['cd70', 'cg125', 'sport', 'scooter'];
 
 function part(F, id, fn) { const a = F.m.n; fn(); for (let i = a; i < F.m.n; i++) F.m.aux[i * 4 + 3] = id; }
@@ -57,7 +57,7 @@ function motor(F, K, near) {
   pod(F, K.tank, PAINT, c); if (near) { // the stripes on the tank and its cap
     const [, a, b, d] = K.tank; for (const s of [-1, 1]) for (const [k, h, col] of [[0, .062, TRIM], [.07, .026, 0xece9e0]]) { const at = (S, y, out) => F.at(S[0], S[1] + S[2] * y, s * (S[3] * Math.sqrt(1 - y * y) + out)); const y0 = -.35 + k * 6, y1 = y0 + h * 9, q = [at(a, y0 - .25, .012), at(b, y0, .014), at(d, y0 + .35, .014), at(d, Math.min(.85, y1 + .3), .014), at(b, y1, .016), at(a, y1 - .25, .012)], f = s > 0 ? q : q.reverse(); F.m.face(f, f.map(() => [0, 0]), col, 1, L.METAL); }
     const t = K.tank[2]; F.box(t[0] - .03, t[0] + .035, t[1] + t[2] - .004, t[1] + t[2] + .018, -.032, .032, M(CHROME), 'b'); }
-  pod(F, K.seat, BLACK, near ? 7 : 5, L.PLASTER);
+  pod(F, K.seat, SEAT, near ? 7 : 5, L.PLASTER);
   // rail, tail lamp and plate
   const t = K.tail, back = K.seat[0][0]; if (near) { for (const s of [-.11, .11]) F.bar([back + .2, t + .06, s], [back - .1, t + .16, s], .011, M(CHROME)); F.bar([back - .1, t + .16, -.11], [back - .1, t + .16, .11], .011, M(CHROME)); if (K.cast) F.box(back - .02, back + .22, t, t + .07, -.09, .09, M(PAINT), 'r', .95); }
   F.box(back - .135, back - .065, t - .03, t + .05, -.05, .05, M(0xc8342c), 'r'); F.box(back - .14, back - .13, t - .2, t - .07, -.085, .085, M(0xf2efe4), 'btr'); F.box(back - .07, back + .2, t - .01, t + .05, -.045, .045, M(BLACK), 'lr', .8);
@@ -70,6 +70,7 @@ function motor(F, K, near) {
     const [lu, lv, lr] = K.lamp; if (near) { pod(F, [[lu - .13, lv, lr * .5, lr * .5], [lu - .06, lv, lr, lr], [lu, lv, lr * 1.04, lr * 1.04]], K.cast ? PAINT : BLACK, 7); pod(F, [[lu, lv, lr, lr], [lu + .025, lv, lr * .6, lr * .6], [lu + .03, lv, .004, .004]], 0xf0ecdc, 7); F.box(lu - .12, lu - .05, lv + lr, lv + lr + .07, -.07, .07, M(BLACK), 'b'); if (K.cast) both(F, [F.at(lu - .02, lv + .08, -.1), F.at(lu - .02, lv + .08, .1), F.at(lu - .13, lv + .24, .07), F.at(lu - .13, lv + .24, -.07)], 0x2c3136); }
     else F.box(lu - .1, lu + .01, lv - lr * .9, lv + lr * .9, -lr * .9, lr * .9, M(0xe6e3d6), 'l');
   });
+  part(F, PART.box, () => { const b = K.seat[0][0] - .16, t = K.tail + .17; F.box(b, b + .44, t, t + .44, -.23, .23, m(L.PLASTER, BOX), 'b', .95); if (near) F.box(b - .012, b + .452, t + .37, t + .41, -.242, .242, m(L.PLASTER, BLACK), 'b', .9); });
   if (near) {
     part(F, PART.side, () => F.bar([-.02, .28, -.1], [-.09, .035, -.25], .014, M(BLACK)));
     part(F, PART.centre, () => { for (const s of [-1, 1]) F.bar([-.12, .27, s * .09], [-.2, .015, s * .17], .015, M(BLACK)); });
@@ -81,7 +82,7 @@ function motor(F, K, near) {
 function bag(F, v) { const S = [[0, .02], [.1, .05], [.22, .12], [.36, .13], [.4, .05]], n = 6; for (let k = 0; k + 1 < S.length; k++) for (let i = 0; i < n; i++) { const p = (j, t) => { const a = t / n * 6.2832; return F.at(Math.cos(a) * S[j][1] * .7, v - S[j][0], Math.sin(a) * S[j][1]); }; F.m.face([p(k + 1, i), p(k, i), p(k, i + 1), p(k + 1, i + 1)], O, 0xe3c53a, [.7, 1, 1, .7], L.PLASTER); } }
 /** a Vespa and its likes: a step for the feet, a round tail over the engine, small wheels */
 function scooter(F, near) {
-  const n = near ? 14 : 9, c = near ? 8 : 6; wheel(F, -.52, .215, .05, n, 3, true); pod(F, [[-.8, .56, .05, .06], [-.7, .55, .17, .15], [-.45, .52, .21, .19], [-.2, .5, .18, .13], [-.12, .48, .06, .06]], PAINT, c); pod(F, [[-.7, .79, .02, .06], [-.6, .79, .045, .13], [-.25, .78, .045, .13], [-.1, .77, .02, .06]], BLACK, near ? 7 : 5, L.PLASTER);
+  const n = near ? 14 : 9, c = near ? 8 : 6; wheel(F, -.52, .215, .05, n, 3, true); pod(F, [[-.8, .56, .05, .06], [-.7, .55, .17, .15], [-.45, .52, .21, .19], [-.2, .5, .18, .13], [-.12, .48, .06, .06]], PAINT, c); pod(F, [[-.7, .79, .02, .06], [-.6, .79, .045, .13], [-.25, .78, .045, .13], [-.1, .77, .02, .06]], SEAT, near ? 7 : 5, L.PLASTER);
   F.box(-.2, .34, .24, .3, -.17, .17, M(PAINT), 'l', .85); both(F, [F.at(.3, .28, -.2), F.at(.3, .28, .2), F.at(.44, .84, .16), F.at(.44, .84, -.16)], PAINT); F.box(-.86, -.79, .58, .65, -.05, .05, M(0xc8342c), 'l'); F.box(-.875, -.865, .36, .49, -.085, .085, M(0xf2efe4), 'btr'); if (near) { F.bar([-.15, .2, .15], [-.62, .24, .17], .035, M(BLACK)); for (const s of [-1, 1]) { const q = [F.at(-.66, .5, s * .185), F.at(-.3, .5, s * .185), F.at(-.3, .56, s * .188), F.at(-.66, .56, s * .188)]; F.m.face(s > 0 ? q : q.reverse(), O, TRIM, 1, L.METAL); } }
   part(F, PART.turns, () => { wheel(F, .6, .215, .048, n, 3, true); guard(F, .6, .215, .25, .1, 2.9, .07, PAINT, near ? 7 : 3); F.bar([.6, .23, .06], [.45, .84, 0], .026, M(STEEL)); pod(F, [[.33, .95, .03, .05], [.38, .95, .075, .12], [.48, .94, .07, .085], [.5, .94, .03, .04]], PAINT, c); F.box(.37, .4, .94, .97, -.33, .33, M(BLACK), near ? '' : 'tb'); if (near) { pod(F, [[.485, .94, .055, .055], [.51, .94, .004, .004]], 0xf0ecdc, 7); for (const s of [-1, 1]) { F.bar([.39, .96, s * .2], [.36, 1.13, s * .27], .007, M(BLACK)); F.box(.35, .37, 1.1, 1.18, s * .28 - .05, s * .28 + .05, M(BLACK), 'tb'); } } });
   if (near) { part(F, PART.side, () => F.bar([-.1, .24, -.12], [-.16, .035, -.24], .014, M(BLACK))); part(F, PART.centre, () => { for (const s of [-1, 1]) F.bar([-.15, .24, s * .09], [-.24, .015, s * .15], .015, M(BLACK)); }); part(F, PART.bag, () => bag(F.sub(.3, 0, 0), .78)); part(F, PART.helmet, () => pod(F, [[-.13, 0, .03, .04], [-.1, 0, .1, .1], [0, .01, .135, .125], [.1, -.01, .1, .1], [.13, -.02, .03, .05]].map(([x, y, p, q]) => [-.35 + x, .93 + y, p, q]), TRIM, 8)); }
@@ -102,33 +103,35 @@ export function bikeShape(model, form) {
 
 // ---- what one bike looks like
 const REDS = [0, 0, 0, 1, 1, 2, 3], BLACKS = [4, 4, 5, 6];
+const SEATS = [0x232225, 0x232225, 0x2b2a2e, 0x1f1e22, 0x4a2a20, 0x5a1f26, 0x2c3550, 0x6e5a44], BOXES = [0xe8b81c, 0x222126]; // covers: most black, some brown, dark red, blue or tan (shares estimated)
+const seatOf = k => ((k >> 2 & 15) * 5 + (k >> 6 & 7) * 3 + (k >> 9 & 15)) % 8;
 /** paint of the tank: reds, blacks, then the colours that one sees now and then */
 export const BIKE_PAINT = [0xb3202a, 0xa31c25, 0xc22b24, 0x7d1a22, 0x1c1c20, 0x17181d, 0x2a2a2f, 0x1e4f86, 0x2a3f6e, 0x9ea3a8, 0x4b4f55, 0x2f6b3c, 0xd9a520, 0xc4552a, 0xdedbd2, 0x6fa6b8];
 const TRIMS = [0xe9e6dc, 0xb9bdc1, 0xd9a840, 0x4a9ad0, 0x3f9a5a, 0xe0702a, 0xb3202a, 0x1c1c20];
 const RED = [0, 0, 2, 3, 4, 7], BLACK_ = [3, 3, 4, 6, 1, 2, 0], OTHER = [0, 1, 7, 7];
 const shares = { any: [58, 21, 17, 4], sale: [62, 14, 22, 2] }; // percent of each model: an estimate from the films, docs/TOWN-LIFE.md
-/** the numbers of all bikes of one block, in the order of the list: { model, paint, trim, steer, dust, lean, bag, helmet, chrome }. Two bikes side by side are never twins. it.sale: new and for sale. it.up: on its main stand */
+/** the numbers of all bikes of one block, in the order of the list: { model, paint, trim, steer, dust, lean, bag, helmet, chrome }. Two bikes side by side are never twins. it.sale: new and for sale. it.up: on its main stand. it.box: it brings food to houses */
 export function bikeLooks(items) {
   const out = []; for (const it of items) { if (it.t !== 'bike') continue; const R = dice('bike' + it.seed), near = out.filter(o => (o.x - it.x) ** 2 + (o.z - it.z) ** 2 < 6.3); let o = null, worst = 9;
     for (let k = 0; k < 7 && worst; k++) { const S = it.sale ? shares.sale : shares.any; let r = R() * 100, model = 0; while ((r -= S[model]) > 0 && model < 3) model++;
       const hue = model === 3 ? R.of([9, 14, 15, 0, 4, 7]) : (q => it.sale ? q < .5 ? R.of([0, 0, 1, 2]) : q < .65 ? 3 : q < .9 ? R.of(BLACKS) : R.of([7, 7, 8, 9, 11]) : q < (model === 2 ? .3 : .5) ? R.of(REDS) : q < (model === 2 ? .72 : .84) ? R.of(BLACKS) : model === 0 ? R.of([7, 8, 8, 11, 12, 10]) : R.of([7, 8, 9, 10, 13, 14]))(R()), trim = R.of(hue < 4 || hue === 13 ? RED : hue < 7 ? BLACK_ : OTHER);
       const like = near.filter(q => q.model === model && q.group === (hue < 4 ? 0 : hue < 7 ? 1 : hue)), same = like.some(q => q.trim === trim) ? 3 : like.length > 1 ? 1 : 0; if (same < worst) { worst = same; o = { model, hue, group: hue < 4 ? 0 : hue < 7 ? 1 : hue, trim }; } }
-    const lean = !it.up; out.push({ it, x: it.x, z: it.z, model: o.model, paint: o.hue, group: o.group, trim: o.trim, lean, steer: it.sale ? 10 + (R() * 2 | 0) : !lean ? 2 + (R() * 3 | 0) : R.is(.45) ? 11 + (R() * 4 | 0) : R.is(.62) ? 5 + (R() * 5 | 0) : R() * 4 | 0, dust: it.sale ? 0 : [0, 1, 1, 2, 2, 3, 4, 5, 6, 7][R() * 10 | 0], bag: !it.sale && R.is(.05), helmet: !it.sale && R.is(.09), chrome: o.model === 1 || R.is(o.group === 1 ? .35 : .8), tilt: lean ? R.in(.15, .22) : 0 }); } return out;
+    const lean = !it.up; out.push({ it, x: it.x, z: it.z, model: o.model, paint: o.hue, group: o.group, trim: o.trim, lean, steer: it.sale ? 10 + (R() * 2 | 0) : !lean ? 2 + (R() * 3 | 0) : R.is(.45) ? 11 + (R() * 4 | 0) : R.is(.62) ? 5 + (R() * 5 | 0) : R() * 4 | 0, dust: it.sale ? 0 : [0, 1, 1, 2, 2, 3, 4, 5, 6, 7][R() * 10 | 0], bag: !it.sale && !it.box && R.is(.05), box: it.box && o.model < 3 ? R.is(.65) ? 1 : 2 : 0, helmet: !it.sale && R.is(.09), chrome: o.model === 1 || R.is(o.group === 1 ? .35 : .8), tilt: lean ? R.in(.15, .22) : 0 }); } return out;
 }
 /** one bike as a number that a list of small floats keeps whole */
-export const packLook = o => o.model | o.paint << 2 | o.trim << 6 | o.steer << 9 | o.dust << 13 | (o.lean ? 1 : 0) << 16 | (o.bag ? 1 : 0) << 17 | (o.helmet ? 1 : 0) << 18 | (o.chrome ? 1 : 0) << 19 | (o.it.plain ? 1 : 0) << 20;
+export const packLook = o => o.model | o.paint << 2 | o.trim << 6 | o.steer << 9 | o.dust << 13 | (o.lean ? 1 : 0) << 16 | (o.bag ? 1 : 0) << 17 | (o.helmet ? 1 : 0) << 18 | (o.chrome ? 1 : 0) << 19 | (o.it.plain ? 1 : 0) << 20 | (o.box ? 1 : 0) << 21 | (o.box === 2 ? 1 : 0) << 22;
 export const modelOf = k => k & 3, plainOf = k => k >> 20 & 1, leans = k => k >> 16 & 1;
 const PAINTED = BIKE_PAINT.map(c => [c >> 16, c >> 8 & 255, c & 255]);
 /** the three numbers of the shader (PARK below): paint in the low 8 bits, above it steer, dust and stripes, parts */
-export function inks(k, out, i) { const c = PAINTED[k >> 2 & 15]; out[i] = c[0] + 256 * (16 + (k >> 9 & 15)); out[i + 1] = c[1] + 256 * ((k >> 13 & 7) + 8 * (k >> 6 & 7)); out[i + 2] = c[2] + 256 * (k >> 16 & 15); }
+export function inks(k, out, i) { const c = PAINTED[k >> 2 & 15]; out[i] = c[0] + 256 * (16 + (k >> 9 & 15)); out[i + 1] = c[1] + 256 * ((k >> 13 & 7) + 8 * (k >> 6 & 7)); out[i + 2] = c[2] + 256 * ((k >> 16 & 15) + (k >> 21 & 3) * 16 + seatOf(k) * 64); }
 const vec = c => `vec3( ${[c >> 16, c >> 8 & 255, c & 255].map(v => (v / 255).toFixed(3)).join(', ')} )`;
 export const LEAN = .175, SHIFT = .8; // the lean on the side stand; the wheels then stand a little to the right, so that the bike keeps the middle of its place
 const shapes = [], A = [0, .954, .3], Q = [0, .3, -.62];
 /** one bike with its own look as part of a larger mesh, forward = -d of the frame: what PARK does on the graphics card */
 export function bakeBike(F, o, form = 0) {
   const g = shapes[o.model * 4 + form] ??= bikeShape(o.model, form), M = F.m, c = Math.cos((o.steer - 3) * .055), s = Math.sin((o.steer - 3) * .055), t = o.lean ? LEAN : 0, ct = Math.cos(t), st = Math.sin(t), at = M.n, turn = v => { const k = v[0] * A[0] + v[1] * A[1] + v[2] * A[2], x = [A[1] * v[2] - A[2] * v[1], A[2] * v[0] - A[0] * v[2], A[0] * v[1] - A[1] * v[0]]; return v.map((e, j) => e * c + x[j] * s + A[j] * k * (1 - c)); };
-  const inks_ = [0, BIKE_PAINT[o.paint], TRIMS[o.trim], o.chrome ? CHROME : BIKE_PAINT[o.paint]]; for (let i = 0; i < g.pos.length / 3; i++) {
-    let p = [g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]], n = [g.nor[i * 4] / 127, g.nor[i * 4 + 1] / 127, g.nor[i * 4 + 2] / 127]; const k = g.aux[i * 4 + 3], slot = g.aux[i * 4 + 1]; if (k === 2 && !o.lean || k === 3 && o.lean || k === 4 && !o.bag || k === 5 && !o.helmet) p = [0, .4, 0]; else if (k === 1 || k === 4) { p = turn(p.map((v, j) => v - Q[j])).map((v, j) => v + Q[j]); n = turn(n); }
+  const inks_ = [0, BIKE_PAINT[o.paint], TRIMS[o.trim], o.chrome ? CHROME : BIKE_PAINT[o.paint], SEATS[seatOf(packLook(o))], BOXES[o.box === 2 ? 1 : 0]]; for (let i = 0; i < g.pos.length / 3; i++) {
+    let p = [g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]], n = [g.nor[i * 4] / 127, g.nor[i * 4 + 1] / 127, g.nor[i * 4 + 2] / 127]; const k = g.aux[i * 4 + 3], slot = g.aux[i * 4 + 1]; if (k === 2 && !o.lean || k === 3 && o.lean || k === 4 && !o.bag || k === 5 && !o.helmet || k === 6 && !o.box) p = [0, .4, 0]; else if (k === 1 || k === 4) { p = turn(p.map((v, j) => v - Q[j])).map((v, j) => v + Q[j]); n = turn(n); }
     const x = p[0] * ct - p[1] * st + st * SHIFT, y = p[1] * ct + p[0] * st, nx = n[0] * ct - n[1] * st, ny = n[1] * ct + n[0] * st, q = i * 4; let col = slot ? inks_[slot] : g.col[q] << 16 | g.col[q + 1] << 8 | g.col[q + 2]; const d = o.dust / 7 * (.5 - .34 * Math.min(1, Math.max(0, (y - .1) / .8))), mix = (a, b) => a + (b - a) * d | 0; col = mix(col >> 16, 140) << 16 | mix(col >> 8 & 255, 125) << 8 | mix(col & 255, 102);
     M.v(...F.at(x, y, p[2]), F.rx * nx + F.nx * n[2], ny, F.rz * nx + F.nz * n[2], 0, 0, col, g.col[q + 3] / 255, g.aux[q], 0, 0); }
   for (let i = 0; i < g.idx.length; i += 3) M.tri(at + g.idx[i], at + g.idx[i + 1], at + g.idx[i + 2]);
@@ -137,12 +140,12 @@ export function bakeBike(F, o, form = 0) {
 export const PARK = /* glsl */`
   void parkTurn( inout vec3 p, inout vec3 n, float part, vec3 ink ) {
     float bits = floor( ink.z / 256.0 ), leans = mod( bits, 2.0 );
-    if ( part == 2.0 && leans < 0.5 || part == 3.0 && leans > 0.5 || part == 4.0 && mod( floor( bits * 0.5 ), 2.0 ) < 0.5 || part == 5.0 && mod( floor( bits * 0.25 ), 2.0 ) < 0.5 ) { p = vec3( 0.0, 0.4, 0.0 ); return; }
+    if ( part == 2.0 && leans < 0.5 || part == 3.0 && leans > 0.5 || part == 4.0 && mod( floor( bits * 0.5 ), 2.0 ) < 0.5 || part == 5.0 && mod( floor( bits * 0.25 ), 2.0 ) < 0.5 || part == 6.0 && mod( floor( bits / 16.0 ), 2.0 ) < 0.5 ) { p = vec3( 0.0, 0.4, 0.0 ); return; }
     if ( part != 1.0 && part != 4.0 ) return;
     float a = ( floor( ink.x / 256.0 ) - 19.0 ) * 0.055, c = cos( a ), s = sin( a ); vec3 A = vec3( 0.0, 0.954, 0.300 ), Q = vec3( 0.0, 0.30, -0.62 ), v = p - Q;
     p = Q + v * c + cross( A, v ) * s + A * dot( A, v ) * ( 1.0 - c ); n = n * c + cross( A, n ) * s + A * dot( A, n ) * ( 1.0 - c ); }
-  const vec3 PARK_TRIM[ 8 ] = vec3[ 8 ]( ${TRIMS.map(vec).join(', ')} );
+  const vec3 PARK_TRIM[ 8 ] = vec3[ 8 ]( ${TRIMS.map(vec).join(', ')} ), PARK_SEAT[ 8 ] = vec3[ 8 ]( ${SEATS.map(vec).join(', ')} );
   vec3 parkPaint( float slot, vec3 own, vec3 ink, float y ) {
     vec3 c = mod( ink, 256.0 ) / 255.0; float more = floor( ink.y / 256.0 ), dust = mod( more, 8.0 ) / 7.0;
-    if ( slot > 0.5 ) own = slot < 1.5 ? c : slot < 2.5 ? PARK_TRIM[ int( more / 8.0 ) ] : mod( floor( ink.z / 2048.0 ), 2.0 ) > 0.5 ? vec3( 0.77, 0.78, 0.79 ) : c;
+    if ( slot > 0.5 ) own = slot < 1.5 ? c : slot < 2.5 ? PARK_TRIM[ int( more / 8.0 ) ] : slot > 4.5 ? mod( floor( ink.z / 8192.0 ), 2.0 ) > 0.5 ? ${vec(BOXES[1])} : ${vec(BOXES[0])} : slot > 3.5 ? PARK_SEAT[ int( ink.z / 16384.0 ) ] : mod( floor( ink.z / 2048.0 ), 2.0 ) > 0.5 ? vec3( 0.77, 0.78, 0.79 ) : c;
     return mix( own, vec3( 0.55, 0.49, 0.40 ), dust * mix( 0.50, 0.16, smoothstep( 0.1, 0.9, y ) ) ); }`;
