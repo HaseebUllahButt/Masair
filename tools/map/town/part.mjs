@@ -1,19 +1,23 @@
 // Plans only the town around a few streets and counts what stands there: about 15 s instead of 80. For tests of the rules, the files stay as they are.
 //   pq cpu node tools/map/town/part.mjs "Circular Road,Commercial Market Road" [--map=0:200-250,12:280-330]
+// --write: puts this small plan into public/map/town/life, for pictures of these streets without a full plan (then node tools/with_server.mjs tools/critic.mjs). Never for main.
 // --map: also prints a picture (SVG) from above of street 0 from 200 to 250 m, with all that has claimed its place, one line for each: SVG 0_200 <svg...
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { city } from './plan.mjs';
 import { indexStreets } from './near.mjs';
 import { Town, cellOf } from '../../../src/town/net.js';
 import { planTown } from '../../../src/town/street-plan.js';
 import { KINDS, kindOf } from '../../../src/town/street-kinds.js';
 import { shopsOf } from '../../../src/city/open.js';
+import { pack } from '../../../src/town/street-plan-file.js';
 const names = process.argv[2].split(','), maps = (process.argv.find(a => a.startsWith('--map=')) ?? '').slice(6).split(',').filter(Boolean);
 const json = n => JSON.parse(readFileSync(new URL('../../../public/map/' + n + '.json', import.meta.url))), w = await city(), t0 = performance.now(), make = () => new Town(json('town/index'), w.route, async n => json('town/' + n));
 const all = make(), NIGHT = process.argv.includes('--night'); await all.need(all.index.cells); const mine = S => S.path && names.includes(S.name), want = new Set(); for (const S of all.streets) if (mine(S)) for (let s = 0; s <= S.path.length; s += 20) { const p = S.path.at(s); for (const x of [-60, 0, 60]) for (const z of [-60, 0, 60]) want.add(String(cellOf(p.x + x, p.z + z))); }
 const town = make(), cells = town.index.cells.filter(c => want.has(String(c))); await town.need(cells); indexStreets(town);
 for (const c of town.cells.values()) c.plots = c.plots.filter(p => { try { return Number.isFinite(town.along(p[1]) + town.length(p[1])); } catch { return false; } }); // houses whose street is not loaded
-const P = planTown({ w, town, net: w.net, route: w.route, zoneOf: z => w.env(z).zone }), sum = new Map(); if (NIGHT) for (const c of P.blocks.values()) if (c.lateItems || c.latePeople) { c.items = c.items.concat(c.lateItems ?? []); c.people = c.people.concat(c.latePeople ?? []); } console.log(JSON.stringify(P.count), cells.length, 'cells,', Math.round(performance.now() - t0), 'ms');
+const P = planTown({ w, town, net: w.net, route: w.route, zoneOf: z => w.env(z).zone }), sum = new Map();
+if (process.argv.includes('--write')) { const out = new Map(cells.map(c => [String(c), {}])); for (const [id, c] of P.blocks) { const [i, j] = id.split('_').map(Number), n = String(cellOf((i + .5) * 64, (j + .5) * 64)); if (out.has(n)) out.get(n)[id] = pack(c); } for (const [n, d] of out) writeFileSync(new URL(`../../../public/map/town/life/${n}.json`, import.meta.url), JSON.stringify(d)); console.log('TRIAL FILES of', out.size, 'cells written. At their edge houses are missing: only for pictures, never for main'); }
+if (NIGHT) for (const c of P.blocks.values()) if (c.lateItems || c.latePeople) { c.items = c.items.concat(c.lateItems ?? []); c.people = c.people.concat(c.latePeople ?? []); } console.log(JSON.stringify(P.count), cells.length, 'cells,', Math.round(performance.now() - t0), 'ms');
 for (const l of P.lost ?? []) console.log('REAL SHOP LEFT OUT', l);
 for (const S of all.streets) if (mine(S)) { const o = sum.get(S.name) ?? sum.set(S.name, { len: 0, bikes: 0, cars: 0, people: 0, alone: 0, things: 0 }).get(S.name); for (let s = 1; s < S.path.length; s += 2) for (const sg of [1, -1]) { const p = S.path.at(s), strip = [3, 6, 9, 12].some(e => { const k = (p.w / 2 + e) * sg; return town.near(p.x + p.rx * k, p.z + p.rz * k).some(q => q.S !== S && q.S.name === S.name && q.e < 0); }); if (strip) continue; o.len += 1; for (let e = .3; e < 11; e += .4) { const k = (p.w / 2 + e) * sg, y = p.y; const c = w.claims.at(p.x + p.rx * k, p.z + p.rz * k, c => /^(front|plot|back|wall)$/.test(c.tag)); if (!c) continue; if (c.tag === 'front') o.shops = (o.shops ?? 0) + 1; else if (c.tag === 'plot') o.plain = (o.plain ?? 0) + 1; else o.walls = (o.walls ?? 0) + 1; break; } } } // a side that is the strip between two roads has no shops: it does not count
 const at = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b && sum.get(b.S.name); }, CAR = /^(car|van|rickshaw|pickup|truck|hiace|qingqi)$/;
