@@ -457,7 +457,7 @@ export class Locals {
       const on = dx * c.ch + dz * c.sh, comes = on < 0 && b.ch * c.ch + b.sh * c.sh > .5 ? clamp((b.v - c.v) * .9, 0, 3.5) : 0; /* somebody faster comes up from behind: first he goes past */
       // When a car pulls out, its rear corner swings the other way.
       // Leave space there for a bike or a walker beside the tail.
-      if (!c.bike && c.v < 2 && side < 0 && on < 0 && (b.c?.bike || b.soft)) {
+      if (!c.bike && c.v < 3.5 && side < 0 && on < 0 && (b.c?.bike || b.soft)) {
         const reach = b.hl * C + b.hw * S;
         if (-on + reach > c.hl * .5 && -on < c.hl + reach + .1 &&
             -side < c.hw + b.hw * C + b.hl * S + Math.min(.5, c.hl * .22)) return true;
