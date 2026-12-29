@@ -47,7 +47,7 @@ export class Walkers {
     const q = w.S.path.at(w.s, this.p), over = Math.abs(w.lat) - q.w / 2;
     w.x = q.x + q.rx * w.lat; w.z = q.z + q.rz * w.lat;
     const ground = w.lat === w.pl && T.version === w.pv ? this.ground(w) : T.height(w.x, w.z, w.S.level); w.ps = w.s; w.pl = w.lat; w.pv = T.version;
-    w.y = (ground ?? w.y ?? 0) + (over > -.06 && w.S.walk ? Math.min(.15, (over + .06) * 1.9) : 0) + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
+    w.y = (ground ?? w.y ?? 0) + (over > -.06 && w.S.walk && (!w.S.flatApron || (w.S.marketMedian && w.lat > 0)) ? Math.min(.15, (over + .06) * 1.9) : 0) + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
   }
   // The height of the ground is the dearest part of a step. Who walks straight on asks for it
   // once a metre, one metre ahead (from ga to gb along the street), and goes evenly between the two.
