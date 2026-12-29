@@ -144,6 +144,27 @@ def main():
                 x,z,r,_ = t
                 if hits(corridor,Point(x,z),15000):
                     add(Point(x,z).buffer(r+8),1,t,'tree')
+    # Fazlul Huq Road has no mapped green polygons between the lamps
+    # and the first garden walls. Leave every side lane and drive open.
+    rng = Random('Fazlul Huq verge')
+    for e in route:
+        if e[15] not in (21059195,564700121) or e[0] in cuts:
+            continue
+        line = roads[e[0]]
+        s = rng.randint(900,1700)
+        while s < line.length-800:
+            m,b = line.interpolate(s),line.interpolate(s+60)
+            right = complex(m.y-b.y,b.x-m.x)
+            right /= abs(right)
+            edge = e[6]*50 + 100*e[11]
+            for depth in (920,1580,2410):
+                r = rng.randint(295,415)
+                p = complex(m.x,m.y)-right*(edge+depth+rng.randint(-95,95))
+                x,z = round(p.real),round(p.imag)
+                t = [x,z,r,rng.choice([0,0,0,0,1,2])]
+                if add(Point(x,z).buffer(r+8),1,t,'verge'):
+                    break
+            s += rng.randint(890,1490)
     verify(blocks,box,road,gates,[])
     print(len(blocks),'loop blocks',counts)
     rows = [[i,j,*blocks[i,j]] for i,j in sorted(blocks)]
