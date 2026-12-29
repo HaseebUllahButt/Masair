@@ -26,10 +26,12 @@ export function wire(mesh, a, b, sag, r = .016, c = 0x1d1c1f, n = 6) { // a flat
   for (let i = 0; i <= n; i++) { const p = P(i / n), q = P(Math.min(1, i / n + .02)), s = P(Math.max(0, i / n - .02)), l = Math.hypot(q[0] - s[0], q[1] - s[1], q[2] - s[2]) || 1, d = [0, 1, 2].map(k => (q[k] - s[k]) / l), e = [-1, 1].map(k => mesh.v(...p, ...d, k, r, c, 1, L.CLOTH, 0, 0, 255)); if (o) { mesh.tri(o[0], o[1], e[1]); mesh.tri(o[0], e[1], e[0]); } o = e; }
 }
 
-export function awning(F, a, z, v, d, R, lod, max = 2.1, feet = true) {
-  const D = Math.min(max, R.in(1.3, 2.1)), drop = Math.max(.06, Math.min(R.in(.35, .7), v - 2.1)), c = R.of([0x9a4a42, 0x4a7060, 0x5a7690, 0xc09a5c, 0xdcd0b4, 0x8a5a50, 0xa9a08c]), sheet = R.is(.45), mt = sheet ? m(L.SHEET, R.of([0x9a9c98, 0x96705a, 0x7f8a84, 0xaaa496])) : C(c), y0 = v, y1 = v - drop, u = (z - a) / 1.5, w = D / 1.5;
+const EDGE = [0xd9782a, 0x2f5f9a, 0xe0b83a, 0xb83a30, 0xf4ead2, 0x3f7a52, 0x8a4a7a], CANVAS = [0xd6cab0, 0xc4b494, 0xa8967a, 0xe2d9c4, 0x8f7f68];
+/** canvas: plain cream or brown cloth with an edge of many colours, as before the shops of Circular Road */
+export function awning(F, a, z, v, d, R, lod, max = 2.1, feet = true, canvas = false) {
+  const D = Math.min(max, R.in(1.3, 2.1)), drop = Math.max(.06, Math.min(R.in(.35, .7), v - 2.1)), c = R.of([0x9a4a42, 0x4a7060, 0x5a7690, 0xc09a5c, 0xdcd0b4, 0x8a5a50, 0xa9a08c].map((k, i) => canvas ? CANVAS[i % 5] : k)), many = canvas && R.is(.6), sheet = R.is(canvas ? .15 : .45), mt = sheet ? m(L.SHEET, R.of([0x9a9c98, 0x96705a, 0x7f8a84, 0xaaa496])) : C(c), y0 = v, y1 = v - drop, u = (z - a) / 1.5, w = D / 1.5;
   F.m.face([F.at(a, y1, d + D), F.at(z, y1, d + D), F.at(z, y0, d), F.at(a, y0, d)], [[0, w], [u, w], [u, 0], [0, 0]], mt.c, 1, mt.l, 0, 0, sheet ? 0 : 8); F.m.face([F.at(a, y0 - .02, d), F.at(z, y0 - .02, d), F.at(z, y1 - .02, d + D), F.at(a, y1 - .02, d + D)], [[0, 0], [u, 0], [u, w], [0, w]], mt.c, .5, mt.l, 0, sheet ? 0 : 14, sheet ? 0 : 8);
-  if (!sheet) { const n = lod ? 1 : Math.max(3, Math.round((z - a) / .38)), s = (z - a) / n; for (let i = 0; i < n; i++) F.m.face([F.at(a + i * s, y1 - .1, d + D + .005), F.at(a + (i + .5) * s, y1 - .24, d + D + .005), F.at(a + (i + 1) * s, y1 - .1, d + D + .005), F.at(a + (i + 1) * s, y1, d + D + .005), F.at(a + i * s, y1, d + D + .005)], [[0, .1], [.1, .2], [.2, .1], [.2, 0], [0, 0]], i % 2 ? c : 0xf4ead2, 1, L.CLOTH, 0, 0, 20); }
+  if (!sheet) { const n = lod ? 1 : Math.max(3, Math.round((z - a) / .38)), s = (z - a) / n; for (let i = 0; i < n; i++) F.m.face([F.at(a + i * s, y1 - .1, d + D + .005), F.at(a + (i + .5) * s, y1 - .24, d + D + .005), F.at(a + (i + 1) * s, y1 - .1, d + D + .005), F.at(a + (i + 1) * s, y1, d + D + .005), F.at(a + i * s, y1, d + D + .005)], [[0, .1], [.1, .2], [.2, .1], [.2, 0], [0, 0]], many ? EDGE[i % 7] : i % 2 ? c : canvas ? 0xe9e0cc : 0xf4ead2, 1, L.CLOTH, 0, 0, 20); }
   if (!lod) for (const x of [a + .04, z - .04]) if (R.is(.6) && feet) F.bar([x, y1, d + D - .05], [x, -.05, d + D - .05], .022, M(0x6a6460)); else F.bar([x, y1, d + D - .05], [x, y1 - .5, d], .018, M(0x4a4644));
 }
 

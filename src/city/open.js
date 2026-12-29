@@ -1,0 +1,44 @@
+// The shops of one front: where each one is, what it sells, if it is open, where its door is and how many boards it has. The drawing
+// (building.js) and the plan of the town streets (src/town/street-plan.js) ask here, so a customer never stands before a closed shop.
+import { dice } from './mesh.js';
+import { groupOf } from './kinds.js';
+import { FRONTS, MIX, LOOK_MIX } from './fronts.js';
+
+export const factsOf = p => FRONTS[p.street] ?? FRONTS[p.look] ?? FRONTS[p.zone] ?? FRONTS.any;
+/** width of one shop of this house, in metres, before it is fitted to the front */
+export const pitchOf = p => dice(p.id + 'pitch').of([2.9, 3.3, 3.7, 4.2]);
+const pick = (q, [a, b]) => { const v = q(); return v < a ? 0 : v < a + b ? 1 : 2; }, STATE = ['open', 'half', 'shut'];
+
+/** p = a house of prep(), e = one of its walls. u0, u1 and door: metres along the wall from e.a. shop: the real shop of shops.json, if one hangs here.
+ *  boards: how many over each other. spare: real shops that found no door. [] for a wall without shops */
+export function shopsOf(p, e) {
+  if (!p.shopish || p.civic || !e.street || e.yard || e.hide > 2) return [];
+  if (e.units) return e.units; const W = e.len, K = factsOf(p), n = Math.max(1, Math.round(W / pitchOf(p))), bw = W / n, slot = Array(n).fill(null), spare = [], units = [], seen = [];
+  for (const s of e.shops.slice().sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1))) { let i = Math.min(n - 1, Math.max(0, Math.floor(s.t * n))), k = 0; while (slot[i] && k++ < n) i = (i + 1) % n; if (slot[i]) spare.push(s); else slot[i] = s; }
+  for (let i = 0; i < n; i++) { const shop = slot[i], u = { i, k: 1, shop }; if (shop?.big && bw < 5) { if (i + 1 < n && !slot[i + 1]) { u.k = 2; i++; } else if (units.length && !units.at(-1).shop && units.at(-1).k === 1) { units.pop(); u.i--; u.k = 2; } } units.push(u); } // a big shop takes two bays
+  if (!p.board && n > 1 && n < 4 && W < 9.5 && units.filter(u => u.shop).length < 2 && dice(p.id + 'one').is(K.one)) { const shop = units.find(u => u.shop)?.shop ?? null; units.length = 0; units.push({ i: 0, k: n, shop }); } // one owner, one board over the whole front
+  for (const u of units) {
+    const q = dice(p.id + ':' + e.a[0].toFixed(1) + u.i), type = u.shop?.front; u.u0 = u.i * bw; u.u1 = (u.i + u.k) * bw; u.trade = u.shop ? groupOf(u.shop.kind) : tradeOf(p, q, seen);
+    u.state = (e.inner ?? 9) < .6 ? 'shut' : type === 'glass' || type === 'stall' ? 'open' : type === 'shutter' ? q.is(.6) ? 'open' : 'shut' : STATE[pick(q, K.open)];
+    const w = u.u1 - u.u0 - .34, d = Math.min(w, q.in(.95, 1.5)), a = u.u0 + .17 + (w - d) * q.of([.15, .5, .5, .85]); u.door = u.state === 'open' && !(p.look === 'market' || p.look === 'mall') ? [u.u0 + .17, u.u1 - .17] : [a, a + d]; // an open shop without glass is open from wall to wall
+    const v = q(), [one, two, three] = K.boards; u.boards = u.shop ? Math.max(1, v < one ? 1 : v < one + two ? 2 : 1) : v < one ? 1 : v < one + two ? 2 : v < one + two + three ? 3 : 0;
+  }
+  Object.defineProperty(units, 'spare', { value: spare }); Object.defineProperty(e, 'units', { value: units, configurable: true }); return units; // not part of the saved plan
+}
+/** neighbouring shops sell different things, but a street keeps to its trade */
+function tradeOf(p, q, seen) {
+  const own = p.trade; if (p.look) return q.is(.84) && own ? own : q.of(LOOK_MIX[p.look] ?? MIX.mid); if (own && q.is(p.row ? .85 : .55)) return own;
+  const list = MIX[p.zone] ?? MIX.mid; let k = q.of(list); for (let i = 0; i < 5 && seen.slice(-3).includes(k); i++) k = q.of(list); seen.push(k); return k;
+}
+
+/** Yard walls and shop fronts do not go together. A wall right before a row of shops goes away: the ground before the shops is open, as
+ *  before the plazas of the real streets. A wall that hides only a part of a front stays, and the house behind it is a home: no shop, no board.
+ *  Returns the walls that go. walls: things { k: 'w', x, z, rx, rz, w } of the plan */
+export function yards(plots, walls) {
+  const F = plots.flatMap(p => p.E.filter(e => e.street && p.shopish && !p.civic && !(e.hide > 2)).map(e => ({ p, e, x: e.a[0] + e.rx * e.len / 2, z: e.a[1] + e.rz * e.len / 2 }))), gone = new Set(), of = new Map();
+  for (const o of walls) { if (o.k !== 'w') continue; const mx = o.x + o.rx * o.w / 2, mz = o.z + o.rz * o.w / 2, hit = [];
+    for (const f of F) { const { e } = f; if (Math.hypot(f.x - mx, f.z - mz) > 14 + (e.len + o.w) / 2) continue; const at = (x, z) => { const a = x - e.a[0], b = z - e.a[1]; return [a * e.rx + b * e.rz, a * e.nx + b * e.nz]; }, [u0, d0] = at(o.x, o.z), [u1, d1] = at(o.x + o.rx * o.w, o.z + o.rz * o.w); if (Math.max(d0, d1) < .15 || Math.min(d0, d1) < -.6 || Math.min(d0, d1) > 11 || Math.abs(o.rx * e.rx + o.rz * e.rz) < .7) continue; const a = Math.max(0, Math.min(u0, u1)), b = Math.min(e.len, Math.max(u0, u1)); if (b - a > .4) hit.push([f, a, b]); }
+    if (!hit.length) continue; of.set(o, hit); if (hit.reduce((n, [, a, b]) => n + b - a, 0) > o.w - .7) gone.add(o); }
+  for (const [o, hit] of of) if (!gone.has(o)) for (const [f, a, b] of hit) if (b - a > Math.min(1.2, f.e.len * .3)) f.e.yard = true;
+  return gone;
+}

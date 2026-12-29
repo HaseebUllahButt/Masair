@@ -97,6 +97,7 @@ export const KINDS = {
   // side lanes without a film: small shops under homes, some neighbours who talk, a cart now and then, goods and pots at the doors, cloth between the houses
   lane: { trade: ['grocery', 'tea', 'cloth', 'home', 'food', 'health'], share: .62, look: 'lane', floors: [2, 3, 3, 4], bikes: .45, rows: 1, stalls: .25, cars: 0, people: .8, crowd: .62, web: .75, line: .4, full: .45, shade: .22, tarp: .3, spots: ['fruitcart', 'rehri', 'fruitcart', 'umbrella'], every: [26, 48], wares: ['chairs', 'sacks', 'cartons', 'water', 'plants', 'crates', 'pots', 'bundle'], edge: ['bike', 'bike', 'plants', 'chairs', 'sacks', 'drum'], things: ['plants', 'plants', 'drum', 'dustbin', 'sacks', 'cartons', 'water', 'chairs', 'bundle'] },
 };
+for (const k in KINDS) KINDS[k].name = k;
 /** English name of the street in the map (and its class, where the parts differ) -> its stretches */
 export const STREETS = {
   'Kohati Bazaar': [{ to: .13, kind: 'chowk' }, { to: 1, kind: 'kohati' }],

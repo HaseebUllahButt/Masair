@@ -11,6 +11,7 @@ import { lines } from '../city/lines.js';
 import { CELL as BLOCK, FOOT, TREE, SPECIES } from '../city/sizes.js';
 import { CM } from './net.js';
 import { kindOf } from './street-kinds.js';
+import { yards } from '../city/open.js';
 import { SIZE_OF } from '../city/people.js';
 
 const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWalk/.test(c.own); // of the things that space.ground() knows
@@ -67,7 +68,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
     let poly = q.poly; for (let k = 0; k < 12; k++) { const y = land(...centre(poly)), hit = claims.hit(poly, y - 1, y + q.h + 1, c => /^(wire|walk)/.test(c.tag)); if (!hit) break; poly = whole(carve(poly, hit.poly, .06)); if (poly.length < 3 || k === 11) return null; }
     if (Math.abs(area(poly)) < (poly.length < 4 ? 24 : 12) || knotted(poly) || blocked(poly, land(...centre(poly)), land(...centre(poly)) + q.h + .5, c => !/^wire/.test(c.tag) || c.to && c.to === q.was)) return null; // too small, crosses itself, or an old wire hangs through it
     if (brushes(poly, .3)) return null;
-    const p = prep({ ...q, poly, front: -1, shops: [], source: 'osm', dist: Math.max(0, Math.min(street(...centre(poly)), 12 + Math.min(...near8(poly, 3).map(p => street(...p))))) }, c); /* the middle of a long house may be far from the road */ if (!p.E.length) return null; p.look = kind.look; p.S = S; p.kind = kind; claims.add(p.poly, p.base - 2, p.base + p.h + 5.5, 'plot', p.id); plots.push(p); return p;
+    const p = prep({ ...q, poly, front: -1, shops: [], source: 'osm', dist: Math.max(0, Math.min(street(...centre(poly)), 12 + Math.min(...near8(poly, 3).map(p => street(...p))))) }, c); /* the middle of a long house may be far from the road */ if (!p.E.length) return null; p.look = kind.look; p.street = kind.name; p.S = S; p.kind = kind; claims.add(p.poly, p.base - 2, p.base + p.h + 5.5, 'plot', p.id); plots.push(p); return p;
   };
   const tall = (o, kind) => { const R = dice(o.id + 'floors'), lv = R.of(kind.floors); return { levels: lv, h: lv * 3.15 + R.in(-.2, .9) }; };
   for (const o of all.sort((a, b) => (/^town/.test(b.id) ? 1 : 0) - (/^town/.test(a.id) ? 1 : 0))) {
@@ -125,6 +126,8 @@ export function planTown({ w, town, net, route, zoneOf }) {
   }
   // a front with a neighbour directly before it has no room for a shop: it is a plain wall
   for (const { p, e } of fronts) if (!e.dg && !e.du && [.06, .25, .5, .75, .94].some(t => beside(p, e, e.len * t))) { e.street = false; if (p.main === e) p.main = p.E.filter(e => e.street).sort((a, b) => b.len - a.len)[0]; }
+  // no board over a yard wall: a wall right before a row of shops goes, a house behind another wall is a home (city/open.js)
+  { const all = [...blocks.values()], gone = yards(plots, all.flatMap(c => c.back)); for (const c of all) c.back = c.back.filter(o => !gone.has(o)); forget(new Set([...gone].map(o => o.own))); count.walls -= gone.size; }
   for (const p of plots) for (const e of p.E) if (!e.street && e.len > 2.5 && e.hide < p.h - 1.5) for (const d of [.62, .26]) { const b = box(e, .1, e.len - .1, .02, d); if (clear(b, .3) && !blocked(box(e, -.12, e.len + .12, .2, d + .18), e.g + Math.max(e.hide, .1), e.g + p.h + 1, c => c.own === p.id || c.tag !== 'plot') && take(b, e.g + Math.max(e.hide, .1), e.g + p.h + 1, 'wall', p.id, own(p))) { e.ds = d; break; } }
   // a house belongs to the block of its front: a deep house reaches far back, and its shops must be there in full when the rider is near them
   // with several fronts the busiest street counts, then the longest front
