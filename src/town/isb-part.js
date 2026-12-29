@@ -20,9 +20,17 @@ const OPEN = new Set([574613226, 386637925, 129195492, 723381366, 23523322, 2034
 if (MOSQUE) for (const way of [158494590, 279034763, 158494586, 279034764, // Faisal Avenue from the Jinnah ring to the mosque, and back
   22811965, 288860216, 23657578, 23657583, // Faisal Mosque Road across its end, and the two links to it
   270122789, 288860217, 859086411, 270122790]) OPEN.add(way); // up to the small ring before the mosque, where one turns back
+if (LOOP) for (const way of [1164110045, // Srinagar Highway from Zero Point towards 7th Avenue
+  159355760, 159355781, 21059195, 708187008, 159728119, 730464132, 564700121, 697522946, 804323422, // 7th Avenue north, Fazlul Haq Road with its two U-turns, Jinnah Avenue
+  23865952, 709363741, 477974103, 159355778, 1536189515]) OPEN.add(way); // from D-Chowk back by Fazlul Haq Road to 7th Avenue south
+// The loop: these edges of the map begin a street of their own, so that the road can end there, and these pieces are closed:
+// 7th Avenue behind the slip road to Fazlul Haq Road, and Srinagar Highway east of the junction with 7th Avenue, both sides
+export const CUTS = [442, 526, 531];
+const PIECES = new Set([442, 526, 529]);
 // Srinagar Highway behind the last slip road back, the slip roads that lead only there, and Link Road
-const SHUT = new Set([1164110035, 386637893, 23046822, 7973914, 386637908, 709496384, 709496385, 878726642, 878726643, 129195834]);
-export const shut = (S, { loopWays, loopEnds } = {}, loop = LOOP) => { const id = S.edges[0][15], way = Math.abs(id); if (loopEnds?.includes(id)) return true; if (loopWays?.includes(id)) return !loop; return SHUT.has(way) || (S.a.z + S.b.z) / 2 < LINE && !OPEN.has(way); };
+const SHUT = new Set([1164110035, 386637893, 23046822, 7973914, 386637908, 709496384, 709496385, 878726642, 878726643, 129195834,
+  1116065432, 1116065433, 159360541, 159360539, 159360536]); // and the ramps at 7th Avenue that lead only south and east
+export const shut = (S, { loopWays, loopEnds } = {}, edge = -1, loop = LOOP) => { const id = S.edges[0][15], way = Math.abs(id); if (loopEnds?.includes(id) || loop && (PIECES.has(edge) || SHUT.has(way))) return true; if (loopWays?.includes(id)) return !loop; return SHUT.has(way) || (S.a.z + S.b.z) / 2 < LINE && !OPEN.has(way); };
 
 const RED = [.62, .13, .10], PALE = [.86, .84, .78], LONG = 1.9;
 /** where a street begins, ends, and crosses an open one: [node, metres along the street, direction away from it, metres to the next such place] */
