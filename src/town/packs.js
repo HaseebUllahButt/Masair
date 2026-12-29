@@ -1,7 +1,8 @@
 // Maps beside the town: Islamabad has files of its own (public/map/isb, docs/ISB.md) in the form of the town, and they load only when the
 // rider comes near. Its streets then join the same network (Town.add in net.js). There is no other page and no menu: one just rides there.
 // The switch: ON = true since 27 December 2026, for the part from Faizabad to Zero Point and I-8 (isb-part.js). ?isb=0 keeps the map shut, ?isb=all opens every road for a test.
-import { unpack } from '../core/maps.js';
+import { unpacking } from '../core/maps.js';
+import { atOnce } from '../core/parts.js';
 import { redBed } from './red.js';
 import { BLUE, CUTS, LOOP, shut } from './isb-part.js';
 const ON = true;
@@ -13,18 +14,19 @@ export const packsOf = q => ['1', 'all'].includes(q.get('isb') ?? (ON ? '1' : '0
 export const away = (name, p) => { const [x0, z0, x1, z1] = PACKS[name].box; return Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1)); };
 
 /** the land under the streets of a pack: the wide grid holds real heights only near Murree Road and the lake */
-export async function addLand(land, name, load, bytes) {
-  if (land.packs?.has(name)) return; const [meta, buf] = await Promise.all([load(name + '/land'), bytes(name + '/land.bin')]);
-  if (!land.packs?.has(name)) { (land.packs ??= new Set()).add(name); land.more({ ...meta, data: unpack(meta, buf) }); }
+export async function addLand(land, name, load, bytes, run = atOnce) {
+  if (land.packs?.has(name)) return; const [meta, buf] = await Promise.all([load(name + '/land'), bytes(name + '/land.bin')]), data = await run(unpacking(meta, buf));
+  if (!land.packs?.has(name)) { (land.packs ??= new Set()).add(name); land.more({ ...meta, data }); }
 }
-/** puts a pack into the network. The page and each worker with a Town do this once. land: the heights, for whoever builds ground */
-export async function openPack(name, { town, land, load, bytes }) {
+/** puts a pack into the network. The page and each worker with a Town do this once. land: the heights, for whoever builds ground.
+ *  slow: parts() of core/parts.js, when somebody rides: the land, the streets and what follows then come in different pictures */
+export async function openPack(name, { town, land, load, bytes, slow }) {
   const all = name.endsWith('!'); if (all) name = name.slice(0, -1); // 'isb!': also the roads that are still closed (isb-part.js)
   const [index, red] = await Promise.all([load(name + '/index'), (all || BLUE) && name === 'isb' && load('isb/red'),
-    land && addLand(land, name, load, bytes)]);
+    land && addLand(land, name, load, bytes, slow?.run)]);
   if (red) town.red = redBed(red);
   if (LOOP) index.cuts = CUTS;
-  town.add(index, name, n => load(name + '/' + n), all ? null : (S, e) => shut(S, index, e)); return index;
+  await slow?.rest(); town.add(index, name, n => load(name + '/' + n), all ? null : (S, e) => shut(S, index, e)); await slow?.rest(); return index;
 }
 
 /** the page: which maps are there, and who has to know. off: `left` is empty, and every question ends at once */

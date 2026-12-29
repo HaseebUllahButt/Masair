@@ -30,7 +30,8 @@ void main() {
   wp += vec3( 0.6, 0.18, 0.5 ) * sw * wind * 0.00055; vec4 mvPosition = viewMatrix * vec4( wp, 1.0 ); gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
   vAt = wuv; vCut = mix( 0.5, 0.30, smoothstep( 15.0, 160.0, far ) ); // small copies of the picture lose their thin parts: cut less there
-  vec3 n = normalize( mat3( many_ ) * normal ), own = tint.rgb; own = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 ) * manyC; float ao = tint.a;
+  vec3 n = normalize( mat3( many_ ) * normal ), own = tint.rgb; float road = step( 3.0, manyC.x ); manyC.x -= 4.0 * road; own = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 ) * manyC; float ao = tint.a; // 4 more red: this one stands in Pindi (trees.js)
+  own = mix( own, vec3( 0.30, 0.255, 0.19 ) * ( 0.35 + 0.65 * ao ), leaf * mix( 0.12, 0.42, road ) * ( 1.0 - smoothstep( 1.0, 5.5, wp.y - root.y ) ) ); // dust on the low leaves
   vec3 sunAt = directionalLights[ 0 ].direction * mat3( viewMatrix ), sun = directionalLights[ 0 ].color; float s = 1.0;
   #if NUM_DIR_LIGHT_SHADOWS == 2
     s = shadeAt( wp + n * 0.12 );
@@ -39,7 +40,7 @@ void main() {
   vLit = skyFit( n ) * envMapIntensity * uSky * mix( 0.16, 1.0, ao * ao ) + sun * s * soft * 0.303 * mix( 0.42, 0.75, ao );
   float th = 0.7 * pow( max( dot( normalize( wp - cameraPosition ), sunAt ), 0.0 ), 3.0 ) + 0.3 * max( - nl, 0.0 );
   vThru = own * sun * ( leaf * th * ( 0.25 + 0.75 * s ) * ao ) * vec3( 0.26, 0.30, 0.06 ); // the low sun shines through
-  if ( lamps > 0.001 ) vLit += lampLight( wp, n );
+  if ( lamps > 0.001 ) vLit += lampLight( wp, n ) * mix( 1.0, 0.3 + 0.25 * ao, leaf ); // leaves shade each other
   vLit *= own;
 }`;
 const FRAGMENT = /* glsl */`
