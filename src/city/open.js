@@ -10,8 +10,10 @@ export const factsOf = p => FRONTS[p.street] ?? (p.look ? p.look === 'lane' ? FR
 export const pierOf = p => p.street === 'bikes' ? .3 : .17;
 /** width of one shop of this house, in metres, before it is fitted to the front */
 export const pitchOf = p => dice(p.id + 'pitch').of([2.9, 3.3, 3.7, 4.2]);
+/** the white verandas of Commercial Market are in the film of November 2026. The photos of 2024 show none south of this line, so they stand north of it. The exact place is a guess */
+const NORTH = -3950;
 /** depth of the veranda with white pillars before the shops of this front, 0 without one. The floor (floorOf) reaches from the wall line inwards */
-export const verandaOf = (p, e) => { const K = factsOf(p), deep = (e.inner ?? 3) - 1.15; return K.veranda && p.lv > 1 && deep > .95 && e.len > 3 && e.dg > .3 && dice(p.id + 'veranda').is(K.veranda) ? Math.min(1.7, deep) : 0; };
+export const verandaOf = (p, e) => { if (p.real || e.a[1] > NORTH && p.street === 'market') return 0; const K = factsOf(p), deep = (e.inner ?? 3) - 1.15; return K.veranda && p.lv > 1 && deep > .95 && e.len > 3 && e.dg > .3 && dice(p.id + 'veranda').is(K.veranda) ? Math.min(1.7, deep) : 0; };
 /** height of that floor above the ground: four steps where there is room for them */
 export const floorOf = e => { const low = e.low ?? 9; return low > 1.2 ? .62 : low > .74 ? .46 : low > .36 ? .31 : .16; };
 const pick = (q, [a, b]) => { const v = q(); return v < a ? 0 : v < a + b ? 1 : 2; }, STATE = ['open', 'half', 'shut'];
@@ -23,12 +25,13 @@ export function shopsOf(p, e) {
   if (e.units) return e.units; const W = e.len, K = factsOf(p), n = Math.max(1, Math.round(W / pitchOf(p))), bw = W / n, slot = Array(n).fill(null), spare = [], units = [], seen = [];
   for (const s of e.shops.slice().sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1))) { let i = Math.min(n - 1, Math.max(0, Math.floor(s.t * n))), k = 0; while (slot[i] && k++ < n) i = (i + 1) % n; if (slot[i]) spare.push(s); else slot[i] = s; }
   for (let i = 0; i < n; i++) { const shop = slot[i], u = { i, k: 1, shop }; if (shop?.big && bw < 5) { if (i + 1 < n && !slot[i + 1]) { u.k = 2; i++; } else if (units.length && !units.at(-1).shop && units.at(-1).k === 1) { units.pop(); u.i--; u.k = 2; } } units.push(u); } // a big shop takes two bays
-  if (!p.board && n > 1 && n < 4 && W < 9.5 && units.filter(u => u.shop).length < 2 && dice(p.id + 'one').is(K.one)) { const shop = units.find(u => u.shop)?.shop ?? null; units.length = 0; units.push({ i: 0, k: n, shop }); } // one owner, one board over the whole front
+  if (p.real) { units.length = 0; const k = W / p.real.w; if (e === p.main && p.real.open !== false) p.real.shops?.forEach((s, i) => units.push({ i, k: 1, real: s, u0: s.u[0] * k, u1: i === p.real.shops.length - 1 ? W : s.u[1] * k, shop: s.board ? { id: p.id + '/s' + i, front: /food|tea|auto|grocery|home/.test(s.trade) ? undefined : 'glass' } : null })); } // a building of src/town/real-shops.js
+  if (!p.real && !p.board && n > 1 && n < 4 && W < 9.5 && units.filter(u => u.shop).length < 2 && dice(p.id + 'one').is(K.one)) { const shop = units.find(u => u.shop)?.shop ?? null; units.length = 0; units.push({ i: 0, k: n, shop }); } // one owner, one board over the whole front
   for (const u of units) {
-    const q = dice(p.id + ':' + e.a[0].toFixed(1) + u.i), type = u.shop?.front; u.u0 = u.i * bw; u.u1 = (u.i + u.k) * bw; u.trade = u.shop ? groupOf(u.shop.kind) : tradeOf(p, q, seen, K);
-    u.state = (e.inner ?? 9) < .6 ? 'shut' : type === 'glass' || type === 'stall' ? 'open' : type === 'shutter' ? q.is(.6) ? 'open' : 'shut' : STATE[pick(q, K.open)];
+    const q = dice(p.id + ':' + e.a[0].toFixed(1) + u.i), type = u.shop?.front; if (!u.real) { u.u0 = u.i * bw; u.u1 = (u.i + u.k) * bw; } u.trade = u.real ? u.real.trade : u.shop ? groupOf(u.shop.kind) : tradeOf(p, q, seen, K);
+    u.state = (e.inner ?? 9) < .6 ? 'shut' : u.real?.state ? u.real.state : u.real && u.shop ? 'open' : type === 'glass' || type === 'stall' ? 'open' : type === 'shutter' ? q.is(.6) ? 'open' : 'shut' : STATE[pick(q, K.open)];
     const o = pierOf(p), w = u.u1 - u.u0 - o * 2, d = Math.min(w, q.in(.95, 1.5)), a = u.u0 + o + (w - d) * q.of([.15, .5, .5, .85]); u.glass = type === 'glass' || type !== 'stall' && (verandaOf(p, e) > 0 || p.look === 'lane' && u.trade === 'jewel' || !/food|tea|grocery|auto|landa/.test(u.trade) && !(p.row && !p.look) && q.is(K.glass)); u.door = u.state === 'open' && !u.glass ? [u.u0 + o, u.u1 - o] : [a, a + d]; // an open shop without glass is open from wall to wall
-    const v = q(), [one, two, three] = K.boards; u.boards = u.shop ? Math.max(1, v < one ? 1 : v < one + two ? 2 : 1) : v < one ? 1 : v < one + two ? 2 : v < one + two + three ? 3 : 0;
+    const v = q(), [one, two, three] = K.boards; u.boards = u.real ? 1 : u.shop ? Math.max(1, v < one ? 1 : v < one + two ? 2 : 1) : v < one ? 1 : v < one + two ? 2 : v < one + two + three ? 3 : 0;
   }
   Object.defineProperty(units, 'spare', { value: spare }); Object.defineProperty(e, 'units', { value: units, configurable: true }); return units; // not part of the saved plan
 }

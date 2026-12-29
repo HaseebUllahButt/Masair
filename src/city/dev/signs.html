@@ -4,6 +4,9 @@
 import { EVERYDAY, ROW, TALL, BOARDS, MURALS, ADS, DARK } from './sign-names.js';
 import { groupOf } from '../kinds.js';
 import { SPOTS } from '../../landmarks/index.js';
+import { REAL, boardsOf } from '../../town/real-shops.js';
+import { ids } from '../../town/real-place.js';
+import { formOf } from '../plaza.js';
 // Draws every sign once. make_signs.mjs saves the results into public/tex/city.
 // Letters are stored as distance to their edge, not as colours: they stay sharp when the rider comes close, and one
 // drawing can be shown in any colours. letters = the writing, marks = the second colour (bands, borders, corners; half
@@ -99,6 +102,11 @@ const block = (en, ur, k = .53125) => make(256, 128, k, () => { g = A; if (ur &&
 const STYLE = { glass: [1, 4, 4, 1], plaza: [4, 4, 1], shutter: [0, 2, 3, 0], stall: [0, 2], arcade: [0, 1, 2, 3] }, drawn = new Map(), once = (k, f) => drawn.get(k) ?? drawn.set(k, f()).get(k);
 // the real shops, in their own colours
 for (const s of (await (await fetch('/map/shops.json')).json()).shops) { const grp = groupOf(s.kind), list = STYLE[s.front] ?? STYLE.arcade, st = grp === 'bank' ? 1 : list[hash(s.name) % list.length], r = once(s.name + s.ur + st, () => sign(s.name, s.ur, grp, st, s.big ? .6875 : .59375)); out.shops[s.id] = add(r, s.bg, s.fg, s.c2 ?? s.fg); }
+// the boards of the real buildings of the town streets, plain letters in the colours that the photos show
+const halves = en => { const a = en.split(' '); if (a.length < 2) return [en]; let b = 1, d = 1e9; for (let i = 1; i < a.length; i++) { const k = Math.abs(a.slice(0, i).join(' ').length - a.slice(i).join(' ').length); if (k < d) { d = k; b = i; } } return [a.slice(0, b).join(' '), a.slice(b).join(' ')]; };
+const lines = (w, h, k, en, inset) => make(w, h, k, () => { g = A; const L = halves(en), s = (h - inset * 2) / L.length; L.forEach((t, i) => fit(t, lat, w - inset * 2, s * (L.length > 1 ? .62 : .66), w / 2, inset + s * (i + .5), 'center', false)); });
+const plain = b => { const form = formOf(b); return once(form + b.en + b.ur, () => form === 'stack' ? make(128, 384, .5625, () => { g = A; const L = [...b.en], s = 360 / L.length; L.forEach((c, i) => fit(c, lat, 84, Math.min(80, s * .7), 64, 12 + s * (i + .5), 'center', false)); }) : form === 'tall' ? tall(b.en, b.ur, .5625) : form === 'block' ? lines(256, 128, .5625, b.en, 12) : form === 'disc' ? lines(128, 128, .75, b.en, 14) : form === 'urdu' ? sign('', b.ur, '', 6, .5) : form === 'two' ? make(512, 128, .5625, () => { g = A; fit(b.en, latC, 250, 52, 14, 62, 'left', false); fit(b.ur, urd, 214, 88, 498, 64, 'right', true); }) : make(512, 128, .5625, () => { g = A; fit(b.en, lat, 480, 78, 256, 64, 'center', false, .8); })); };
+ids(REAL).forEach((id, i) => { for (const [k, b] of boardsOf(REAL[i])) out.shops[id + '/' + k] = add(plain(b), b.ground, b.letters, b.mark ?? b.letters); });
 // the signs of the modelled places
 for (const m of SPOTS) for (const [k, s] of Object.entries(m.signs ?? {})) { const q = s.shape ?? 4, r = once(s.en + s.ur + q, () => q < 1 ? tall(s.en, s.ur) : q < 3 ? block(s.en, s.ur) : sign(s.en, s.ur, '', !s.en ? 6 : s.ur ? 1 : 4, s.res ?? .53125)); out.places[m.id + ':' + k] = add(r, s.bg, s.fg, s.c2 ?? s.fg); }
 // everyday names: each is drawn once and comes in several colours
