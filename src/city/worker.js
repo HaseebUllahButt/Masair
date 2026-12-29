@@ -10,7 +10,7 @@ import { unpackPlan } from './first-plan.js';
 import { retryImport } from '../core/retry-import.js';
 import { loadMap } from '../core/maps.js';
 import { allTrees } from './tree-shapes.js';
-import { BIKE_PAINT } from './props.js';
+import { bikeLooks, packLook } from './bikeshapes.js';
 import saddar from '../landmarks/saddar/index.js';
 import { PlaceFrame, mat, L } from './placekit.js';
 import { buildRoute } from '../core/route.js';
@@ -99,8 +99,8 @@ async function cell(id, lod) {
 }
 /** the parked vehicles of a cell: place, way of the nose, sort, and a number that picks model and paint */
 const standing = c => new Float32Array(c.items.filter(i => PARKED.includes(i.t)).flatMap(i => [i.x, i.y, i.z, i.rx, i.rz, PARKED.indexOf(i.t), dice(i.t + i.seed)() * 1e6 | 0]));
-/** the parked bikes of a cell: place, direction, paint (the same as in the far form); + 10 for one behind other things */
-const bikesOf = c => new Float32Array(c.items.filter(i => i.t === 'bike').flatMap(i => [i.x, i.y, i.z, i.rx, i.rz, BIKE_PAINT.indexOf(dice(i.t + i.seed).of(BIKE_PAINT)) + (i.plain ? 10 : 0)]));
+/** the parked bikes of a cell: place, direction, look (the same paint as in the far form) */
+const bikesOf = c => new Float32Array(bikeLooks(c.items).flatMap(o => [o.it.x, o.it.y, o.it.z, o.it.rx, o.it.rz, packLook(o)]));
 /** one modelled landmark in one of its three forms, on a plain base where the ground falls away */
 export function drawPlace(m, l, lod, signs) {
   const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own); F.land = (x, z) => net.land(x, z);

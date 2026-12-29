@@ -2,6 +2,7 @@
 import { forPieces, withPieces } from '../core/pool.js';
 import { oneWay } from '../core/share.js';
 import { BEND } from './people.js';
+import { PARK } from './bikeshapes.js';
 import { send } from '../core/sends.js';
 import { simple, pixel } from '../look/simple.js';
 import * as THREE from 'three';
@@ -32,7 +33,7 @@ export function wallPictures(ctx, soon = false) {
   const all = early ?? [cut(dir + 'walls_c', size, true, ctx), cut(dir + 'walls_n', 256, false, ctx), firstPicture(ctx, dir + 'boards', name => flat(name, R))]; early = soon ? all : null; if (soon) for (const u of all) u.ready.catch(() => {}); return all;
 }
 /** Houses, trees, birds and people share one shader (core/share.js). x: may have signs, y: smooth parts mirror the sky, z: it flaps its wings, w: its joints bend (life.js) */
-const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], bikes: [0, 1, 0, 0], birds: [0, 1, 1, 0], people: [0, 1, 0, 1] };
+const KIND = { houses: [1, 1, 0, 0], trees: [0, 0, 0, 0], bikes: [0, 1, .3, 0], birds: [0, 1, 1, 0], people: [0, 1, 0, 1] };
 function family(p) { oneWay(p); p.opaque = true; p.vertexColors = p.vertexAlphas = p.doubleSided = p.flipSided = false; p.customProgramCacheKey = 'pindi-city'; }
 /** another material with the shader of the houses */
 export function cityLike(mat, kind, name) {
@@ -47,15 +48,16 @@ export async function cityMaterial(ctx) {
     Object.assign(s.uniforms, u); s.uniforms.uKind = uKind;
     // vA = [texture place, shade, own light]   vB = [layer or number of the sign, 0 wall 1 sign 2 painted advert, light at night, kind of that light]
     s.vertexShader = (s.all ? '#define NOTES gl_InstanceID\n' : '') + s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 tint; attribute vec4 aux; attribute vec2 wuv; uniform vec4 uKind; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; uniform float uTime, uLit, uLamps;` + (s.all ? BEND : ''))
-      .replace('#include <beginnormal_vertex>', s.all ? 'vec3 objectNormal = normal, bent = position; if ( uKind.w > 0.5 ) bend( bent, objectNormal, aux.w, aux.z / 255.0, uTime );' : '#include <beginnormal_vertex>')
+      attribute vec4 tint; attribute vec4 aux; attribute vec2 wuv; uniform vec4 uKind; varying vec3 vTint; varying vec4 vA; flat varying vec4 vB; uniform float uTime, uLit, uLamps;` + (s.all ? BEND + PARK : ''))
+      .replace('#include <beginnormal_vertex>', s.all ? 'vec3 objectNormal = normal, bent = position; if ( uKind.w > 0.5 ) bend( bent, objectNormal, aux.w, aux.z / 255.0, uTime ); else if ( uKind.z > 0.2 && uKind.z < 0.5 ) parkTurn( bent, objectNormal, aux.w, manyC );' : '#include <beginnormal_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef MANY_WAYS
       if ( uKind.z > 0.5 ) { transformed.y += wuv.x * ( 0.5 + 0.5 * sin( uTime * manyC.x + manyC.y ) ); manyC = vec3( 1.0 ); } // a bird: how far this corner goes up, and in place of a colour how fast it flaps and since when
       #endif
       vec3 own = tint.rgb; vec4 key = aux;
       #ifdef MANY_WAYS
-      if ( uKind.w > 0.5 ) { transformed = bent; own = wear( aux.y, own ); key = vec4( aux.x, 0.0, 0.0, 0.0 ); }
+      if ( uKind.w > 0.5 ) { transformed = bent; own = wear( aux.y, own, aux.w ); key = vec4( aux.x, 0.0, 0.0, 0.0 ); }
+      else if ( uKind.z > 0.2 && uKind.z < 0.5 ) { transformed = bent; own = parkPaint( aux.y, own, manyC, position.y ); key = vec4( aux.x, 0.0, aux.z, 0.0 ); manyC = vec3( 1.0 ); } // a parked bike: bikeshapes.js
       #endif
       vTint = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 );
       #ifdef MANY_WAYS
