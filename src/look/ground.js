@@ -1,7 +1,7 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
 import { forPieces, withPieces } from '../core/pool.js';
-import { concrete, cover, raja } from './bazaar.js';
+import { concrete, cover, market, raja } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { packed, repeated, firstStack, firstPicture } from '../core/pictures.js';
@@ -209,7 +209,7 @@ export async function groundMaterials(ctx) {
         gl_Position.z -= ( vType < 1.5 ? 3.0 : vType < 3.5 ? 2.0 : 1.0 ) * 0.00000024 * gl_Position.w;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
-      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${raja}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -275,7 +275,7 @@ export async function groundMaterials(ctx) {
         float paint = 0.0, rim = 1.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
         // how far is the nearest line? Nine points in ten have none near them and leave all this out
         float line = ( clamp( floor( lp + 0.5 ), 1.0, max( min( ceil( lanes ) - 1.0, 4.0 ), 1.0 ) ) ) * lw - hw + bay + 0.25, toLine = 9.0;
-        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( ((vType > 2.5 && vType < 3.5) || vType > 7.6) && hw > 3.0 ) toLine = abs( lat );
+        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( ((vType > 2.5 && vType < 3.5) || vType > 7.7) && hw > 3.0 ) toLine = abs( lat );
         if ( toLine < 0.08 + aa.x ) {
         if ( vType < 1.5 ) {
           if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
@@ -307,7 +307,7 @@ export async function groundMaterials(ctx) {
         if (vType > 7.25 || apron)
           tar = repairedTar(tar,w0.rgb,w1.rgb,24.*a.r,sand);
         if (vType > 7.25) {
-          if (vType > 7.6) {
+          if (vType > 7.7 || (vType > 7.6 && lat > 0.)) {
             float left = smoothstep(.29,.63,w0.b+.25*wavy-.43*w0.g-.31*w1.r);
             float stripe = band(hw-abs(lat),.32,.048,aa.x)*left*.69;
             if (stripe > paint) pc = vec3(.79,.51,.13);
@@ -316,6 +316,9 @@ export async function groundMaterials(ctx) {
         } else if (vType > 6.5) {
           tar = rajaBlocks(vRoad.xy,dl,24.*a.r,age,lamps);
           rough = .87;
+        } else if (vType > 5.5) {
+          tar = marketPavers(vRoad.xy,dl,24.*a.r,age,lamps);
+          rough = .84;
         } else if (stone > 0.0 || banni > 0.0) {
           float side = hw-abs(lat);
           float inside = smoothstep(.03,.37+.31*w0.b,side);
