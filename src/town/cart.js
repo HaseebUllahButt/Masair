@@ -8,10 +8,10 @@ const spacing = 150;
 
 // A driver has already picked the next 72 m of road. Reserve that approach
 // while turning, too. Opposing carts would meet, so let only one enter.
-// The wide one-way roads of Islamabad have two or three lanes: carts never meet
+// The one-way roads of Islamabad with two or three lanes: carts never meet
 // there and everybody gets past. A loaded bike without a next street would stop
 // for good in the lane.
-const free = (T, S) => S.oneway && T.wide2(S);
+const free = (T, S) => S.oneway && (T.wide2(S) || !!S.pack && S.edges[0][6] > 6);
 export function cartSpace(T, S, s, d, self = null) {
   if (free(T, S)) return true;
   for (const other of T.cars) {

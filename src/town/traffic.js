@@ -327,7 +327,7 @@ export class Locals {
   }
   /** c comes from a ramp: is the lane free where his line meets the wide road? After some seconds a smaller gap is enough */
   slips(c, o) {
-    const T = c.line, at = i => { i = clamp(Math.round(i), 1, T.x.length - 1); const x = T.x[i], z = T.z[i], h = Math.atan2(z - T.z[i - 1], x - T.x[i - 1]); return [x, z, Math.cos(h), Math.sin(h)]; }, [x, z, C, Z] = at(o.b), w = Math.max(c.wait, c.still), long = (o.b - o.a) * (w > 8 ? .35 : w > 3 ? .6 : 1), need = w > 8 ? .3 : w > 3 ? .8 : 1.6;
+    const T = c.line, at = i => { i = clamp(Math.round(i), 1, T.x.length - 1); const x = T.x[i], z = T.z[i], h = Math.atan2(z - T.z[i - 1], x - T.x[i - 1]); return [x, z, Math.cos(h), Math.sin(h)]; }, [x, z, C, Z] = at(o.b), w = Math.max(c.wait, c.still), long = (o.b - o.a) * (w > 5 ? .35 : w > 2 ? .6 : 1), need = w > 5 ? .3 : w > 2 ? .8 : 1.6;
     for (const b of this.cars) { if (b === c || !b.broad || Math.abs(b.x - x) > 90 || Math.abs(b.z - z) > 90 || Math.abs(b.y - c.y) > 3) continue; const dx = b.x - x, dz = b.z - z, on = dx * C + dz * Z, lat = dz * C - dx * Z; if (Math.abs(lat) < c.hw + b.hw + .6 && on > -long - b.hl - 2 - b.v * need && on < b.hl) return false; } return true;
   }
   /** c moves over from a ramp into the lane where the rider comes up beside him: how fast may he still be? He falls back behind the rider */
