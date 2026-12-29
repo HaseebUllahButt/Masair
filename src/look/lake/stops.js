@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { Mesh, Frame, L, bar, dice, atNight } from '../../city/mesh.js';
 import { toGeometry } from '../../city/material.js';
-import { growCrown, spray } from '../../city/trees.js';
 import { chaiStall } from '../../city/props.js';
 import { PILLARS, TREE_AT, LEVEL, SIGN } from './plan.js';
 import { MIRROR } from './water.js';
@@ -74,12 +73,10 @@ function stem(M, pts, radii, n, c, flare = 0) {
 function* bigTree(M, side, R) {
   const bark = 0x6f5a48, X = p => [p[0] * side, p[1], p[2]], base = X([.12, 3.3, .75]); stem(M, [[0, .05, 0], X([.16, 1.1, .06]), X([.02, 2.2, .34]), base], [.40, .34, .30, .27], 14, bark, .75);
   const tips = [[-3.6, 5.5, 2.4], [-5.6, 6.2, .6], [-1.6, 6.0, 4.6], [2.6, 5.8, 2.0], [1.6, 6.6, -2.6], [-2.4, 7.4, -1.4], [.2, 8.0, .8]].map(X); for (const l of tips) { yield; const mid = [base[0] + (l[0] - base[0]) * .42 + R.in(-.2, .2), base[1] + (l[1] - base[1]) * .62, base[2] + (l[2] - base[2]) * .42 + R.in(-.2, .2)]; stem(M, [[base[0], base[1] - .25, base[2]], mid, l], [.19, .115, .035], 8, bark); for (let i = 0; i < 4; i++) { const t = R.in(.35, .95), p = mid.map((v, k) => v + (l[k] - v) * t), a = R() * 6.283; stem(M, [p, [p[0] + Math.cos(a) * .55, p[1] + R.in(.25, .6), p[2] + Math.sin(a) * .55], [p[0] + Math.cos(a) * 1.15, p[1] + R.in(.3, .9), p[2] + Math.sin(a) * 1.15]], [.045, .028, .008], 5, bark); } }
-  const masses = [[-3.7, 5.9, 2.3, 1.9, 1.15, 1.8], [-5.8, 6.5, .6, 1.6, 1.0, 1.7], [-1.6, 6.3, 4.5, 1.7, 1.0, 1.5], [2.7, 6.1, 2.0, 1.9, 1.2, 1.8], [1.6, 6.9, -2.6, 2.0, 1.3, 1.9], [-2.4, 7.7, -1.4, 2.2, 1.4, 2.1], [.2, 8.3, .8, 2.2, 1.35, 2.1], [-4.4, 6.9, -1.6, 1.6, 1.1, 1.6]].map(q => [q[0] * side, ...q.slice(1)]); yield* growCrown(M, R, masses, { col: [0x2b4f20, 0x93ab40], count: 1150, size: .56, droop: .75, wide: .80, up: .05, core: .40, flat: .55 }, true);
-  // the hanging twigs
-  for (let i = 0; i < 46; i++) { yield; const q = masses[[0, 0, 1, 2, 3, 0, 2, 1][i % 8]], a = R() * 6.283, r = Math.sqrt(R()) * .92, x = q[0] + Math.cos(a) * r * q[3], z = q[2] + Math.sin(a) * r * q[5], y = q[1] - q[4] * .42, len = R.in(.7, 2.1), sx = R.in(-.16, .16), sz = R.in(-.16, .16); let p = [x, y, z]; const n = Math.max(3, Math.round(len / .24));
-    for (let k = 1; k <= n; k++) { const t = k / n, w = [x + sx * t * t * len, y - len * t, z + sz * t * t * len]; bar(M, p, w, .014 * (1.15 - t), { l: L.BARK, c: 0x54452f, r1: .012 * (1 - t) + .003 }, .8, 20 + 60 * t, 3); for (const e of [0, 1]) { const b = R() * 6.283; spray(M, w, [Math.cos(b) * .75, -.66, Math.sin(b) * .75], [Math.cos(b) * .5, .8, Math.sin(b) * .5], R.in(.20, .34) * (1.15 - t * .4), .62, mixed(R), .62 + .3 * R(), true, .5, R.in(-.4, .4)); } p = w; } }
+  const masses = [[-3.7, 5.9, 2.3, 1.9, 1.15, 1.8], [-5.8, 6.5, .6, 1.6, 1.0, 1.7], [-1.6, 6.3, 4.5, 1.7, 1.0, 1.5], [2.7, 6.1, 2.0, 1.9, 1.2, 1.8], [1.6, 6.9, -2.6, 2.0, 1.3, 1.9], [-2.4, 7.7, -1.4, 2.2, 1.4, 2.1], [.2, 8.3, .8, 2.2, 1.35, 2.1], [-4.4, 6.9, -1.6, 1.6, 1.1, 1.6]].map(q => [q[0] * side, ...q.slice(1)]);
+  // the page draws the leaves with the trees of the city (city/foliage.js): kind, foot, half widths and height, turn, tone
+  const all = []; for (const [i, q] of masses.entries()) for (const [e, o] of [[.92, 0], [.62, .8]]) { const a = i * 2.4 + 1; all.push(7, q[0] + Math.cos(a) * o * q[3], q[1] - q[4] * .55, q[2] + Math.sin(a) * o * q[5], q[3] * e, q[4] * 1.35 * e, q[5] * e, a * 1.7 + o, (i * .37 + o * .3) % 1); } return all;
 }
-const mixed = R => { const t = R(), f = (a, b) => a + (b - a) * t | 0; return f(0x35, 0x9c) << 16 | f(0x58, 0xb2) << 8 | f(0x1f, 0x40); };
 
 export function* createStop(ctx, s, group, trees) {
   const R = dice('lake' + s.id), M = new Mesh(24000), F = new Frame(M, 0, 0, 0, 1, 0), west = s.id === 'west', P = PILLARS[s.id], glow = [], T = TREE_AT[s.id];
@@ -90,11 +87,13 @@ export function* createStop(ctx, s, group, trees) {
   } else { balustrade(F, P); yield; bench(F, -6.0, -4.1, -1.98); bench(F, 5.0, 6.9, -1.98); lampPost(F, -11.9, -1.4); lampPost(F, 8.2, -1.4); yield; pavilion(F, -44, 9.6, -3.2); glow.push([-11.9, 3.05, -1.4, .8, 1], [8.2, 3.05, -1.4, .8, 1], [-44, 2.4, 9.6, 1.1, 1.4]); }
   const root = new THREE.Group(); root.name = 'stop ' + s.id; root.position.set(s.wall.x, s.top, s.wall.z); root.rotation.y = Math.atan2(-s.fz, s.fx); group.add(root);
   yield; const g = M.done(0, 0, 0), lights = M.lights; const body = new THREE.Mesh(toGeometry(g), ctx.materials.city); body.name = 'stop'; const { cast } = g; body.onBeforeShadow = () => body.geometry.setDrawRange(0, cast); body.onAfterShadow = () => body.geometry.setDrawRange(0, Infinity);
-  yield; const N = new Mesh(24000); yield* bigTree(N, west ? 1 : -1, dice('laketree' + s.id)); yield; const tree = new THREE.Mesh(toGeometry(N.done(0, 0, 0)), trees); tree.name = 'old tree'; tree.position.set(T[0], 0, T[1]);
+  yield; const N = new Mesh(24000); const leaves = yield* bigTree(N, west ? 1 : -1, dice('laketree' + s.id)); yield; const tree = new THREE.Mesh(toGeometry(N.done(0, 0, 0)), trees); tree.name = 'old tree'; tree.position.set(T[0], 0, T[1]);
   for (const o of [body, tree]) { o.castShadow = o.receiveShadow = true; o.layers.enable(MIRROR); root.add(o); } root.updateMatrixWorld(true);
+  { const p = new THREE.Vector3(); for (let i = 0; i < leaves.length; i += 9) { p.set(leaves[i + 1], leaves[i + 2], leaves[i + 3]).applyMatrix4(tree.matrixWorld); leaves[i + 1] = p.x; leaves[i + 2] = p.y; leaves[i + 3] = p.z; leaves[i + 7] += root.rotation.y; } }
+  const crown = { get visible() { return root.visible && !!root.parent?.visible; }, userData: { plants: leaves } };
   const world = (u, v, h) => { const [x, z] = s.at(u, h); return [x, s.top + v, z]; };
   ctx.pools.set('lake ' + s.id, west ? [...world(13.4, 0, -3.4), 2.3, 1.15, .45, 7, ...world(17.8, 0, -1.3), 1.5, .85, .38, 8, ...world(11, 0, -3), 1.0, .55, .22, 7, ...world(12.5, 0, 16.6), 1.2, .65, .28, 6] : [...world(-11.9, 0, -1.4), 1.6, .92, .42, 8.5, ...world(8.2, 0, -1.4), 1.6, .92, .42, 8.5, ...world(-44, 0, 9.6), 2.0, 1.05, .42, 8]); void lights; void LEVEL;
-  return { root, body, tree, glow: glow.map(([u, v, d, size, k]) => [...world(u, v, d), size, k]) };
+  return { root, body, tree, crown, glow: glow.map(([u, v, d, size, k]) => [...world(u, v, d), size, k]) };
 }
 
 /** a brown board by the road with the name of the place in both languages */
