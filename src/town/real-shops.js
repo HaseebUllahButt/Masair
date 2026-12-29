@@ -6,7 +6,7 @@
 //   face      skin panel | plaster | stain | ribbed | timber | stone, wall colour, win square | band | full | arch | few | none, glass, frame,
 //             pier (upright strips between the windows), belt (a strip on each floor), edge (one coloured edge), rail (on the roof)
 //   shops     the ground floor from left to right as a buyer sees it, u: metres from the left end. No name: made up. trade: kinds.js
-//   boards    more boards on the front: at u, v metres (left end, height above the ground), w wide. form wide | big (the first word over the others) | two | urdu | stack | tall | block | disc.
+//   boards    more boards on the front: at u, v metres (left end, height above the ground), w wide. form wide | big (the first word over the others) | bike (the same with a motorbike beside it, as on a printed sheet) | flash (Urdu over a corner and a strip in the colour mark) | two | urdu | stack | tall | block | disc.
 //             free: letters without a box. out: stands out from the wall across the pavement
 //   shops also bays: so many openings under one board. open: no glass before it. awning: old cloth over it. wall: a white wall with painted words, no shop
 //   things    what the photo or the film shows before this front: t (src/city/sizes.js), u metres from the left end, d metres before the front, turn: 1 along the road, 2 across it
@@ -76,7 +76,7 @@ export const REAL = [
   circ('west', 32, -1987, 8, 2, { name: 'Haji Sons Autos', shops: [{ u: [0, 2.6], trade: 'bikes', wall: 1, board: B(null, 'ہمیشہ کا ساتھ', '#e4e0d4', '#2a78a8') }, { u: [2.6, 5.4], trade: 'bikes', board: B(null, 'حاجی سنز آٹوز', '#eef0ee', '#2a78b0') }, { u: [5.4, 8], trade: 'bikes', wall: 1, board: B(null, 'یونیک موٹر سائیکل', '#e4e0d4', '#2a78a8') }] }), // 0:11
   circ('west', 13, -2052, 5, 2, { name: 'Al Majeed Autos', shops: [{ u: [0, 5], trade: 'bikes', open: 1, awning: 1, board: B(null, 'المجید آٹوز', '#5ab9c6', '#17343e') }] }), // 0:33
   circ('west', 3, -2084, 6, 2, { name: 'Azeem Autos', shops: [{ u: [0, 6], trade: 'bikes', bays: 2, awning: 1, board: B('Azeem Autos', 'عظیم آٹوز', '#e3dcd8', '#3a3f58') }] }), // 0:44
-  circ('west', -39, -2174, 26, 2, { name: 'Islamia High School', open: false, face: { skin: 'brick', wall: 0xc4582e, win: 'arch', frame: 0x5e2f20, bays: 8, gate: [19.6, 3.4, 0xd9a02c, 3.2] }, boards: [B(null, 'گورنمنٹ اسلامیہ ہائی سکول', '#2c6a4a', '#eef2dc', { u: 5.4, v: 3.9, w: 6 }), B(null, 'اسلامیہ ہائی سکول', '#2c6a4a', '#eef2dc', { u: 18.6, v: 4.25, w: 5.4 })], things: [{ t: 'transformer', u: 14.6, d: 2.5, turn: 2 }] }), // 1:17
+  circ('west', -39, -2174, 26, 2, { name: 'Islamia High School', open: false, face: { skin: 'brick', wall: 0xbd7a54, win: 'arch', frame: 0x5e2f20, bays: 8, gate: [19.6, 3.4, 0xd9a02c, 3.2] }, boards: [B(null, 'گورنمنٹ اسلامیہ ہائی سکول', '#2c6a4a', '#eef2dc', { u: 5.4, v: 3.9, w: 6 }), B(null, 'اسلامیہ ہائی سکول', '#2c6a4a', '#eef2dc', { u: 18.6, v: 4.25, w: 5.4 })], things: [{ t: 'transformer', u: 14.6, d: 2.5, turn: 2 }] }), // 1:17
   circ('west', -61, -2198, 8, 3, { name: 'Ahmed Autos', shops: [{ u: [0, 8], trade: 'bikes', bays: 2, awning: 1, board: B('Ahmed Autos', null, '#d2c9a4', '#46607e') }] }), // 1:28
   circ('west', -105, -2249, 10, 2, { name: 'Saleem Autos', shops: [{ u: [0, 10], trade: 'bikes', open: 1, bays: 3, awning: 1, board: B('UNION STAR', 'سلیم آٹوز', '#e6dcb8', '#2b5c94') }] }), // 1:50
   circ('west', -179, -2317, 6, 3, { name: 'Ali Card', shops: [{ u: [0, 6], trade: 'print', bays: 2, awning: 1, board: B('ali card', null, '#4a4d48', '#bcd63a') }] }), // 2:23
@@ -96,8 +96,8 @@ export const REAL = [
   circ('east', -116, -2279, 14, 2, { name: 'White mosque front', open: false, face: { skin: 'plaster', wall: 0xf0eee6, win: 'arch', frame: 0x8f979a, bays: 5 } }), // 4:13
   circ('east', -62, -2221, 22, 1, { name: 'Old school front', open: false, face: { skin: 'stain', wall: 0xcf8648, win: 'arch', frame: 0x6f5238, bays: 9 } }), // 4:46
   circ('east', -28, -2181, 5, 2, { name: 'Vespa', shops: [{ u: [0, 5], trade: 'bikes', awning: 1, board: B('Vespa', null, '#d3dcd8', '#568a86') }] }), // 5:08
-  circ('east', 15, -2089, 5, 2, { name: 'Adeel Autos', shops: [{ u: [0, 5], trade: 'bikes', board: B(null, 'عدیل آٹوز', '#cdd6de', '#25418f') }] }), // 5:50
-  circ('east', 17, -2082, 7, 2, { name: 'Butt Bargain Center', edge: 'mehran', shops: [{ u: [0, 7], trade: 'bikes', bays: 2, board: B('BUTT BARGAIN CENTER', null, '#f2eee4', '#df722a', { form: 'big' }) }] }), // 5:53
+  circ('east', 15, -2089, 5, 2, { name: 'Adeel Autos', shops: [{ u: [0, 5], trade: 'bikes', board: B(null, 'عدیل آٹوز', '#e4e8ec', '#b5333c', { form: 'flash', mark: '#2b4f96' }) }] }), // 5:50
+  circ('east', 17, -2082, 7, 2, { name: 'Butt Bargain Center', edge: 'mehran', shops: [{ u: [0, 7], trade: 'bikes', bays: 2, board: B('BUTT BARGAIN CENTER', null, '#e9e0cd', '#dd7d34', { form: 'bike', mark: '#46443f' }) }] }), // 5:53
   circ('east', 31, -2036, 5, 2, { name: 'Samar Autos', shops: [{ u: [0, 5], trade: 'bikes', board: B('SAMAR AUTOS', null, '#f1dad6', '#bf2a30') }] }), // 6:13
   circ('east', 32, -2032, 5, 2, { name: 'Al Iman Autos', shops: [{ u: [0, 5], trade: 'bikes', board: B(null, 'الایمان آٹوز', '#efe6e2', '#bf2a30') }], boards: [B(null, 'نصر آٹوز', '#f0f0ec', '#23252b', { u: .4, v: 4.5, w: 4 })] }), // 6:14
   circ('east', 33, -2029, 5, 2, { name: 'Union Star', shops: [{ u: [0, 5], trade: 'bikes', board: B('UNION STAR', null, '#bfd8e6', '#2a5c9c') }] }), // 6:16
