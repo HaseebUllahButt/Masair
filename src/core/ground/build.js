@@ -1111,30 +1111,26 @@ export function buildChunk(id, net, near, route) {
   }
   // On the outbound Faizabad ramp the open bank continues past the
   // flyovers. The outer edge runs against the yards west of the road.
-  const faiz = net.town?.first?.isb != null && x0 < 2240 && x0+S > 1750 && z0 < -6990 && z0+S > -7560;
+  const isb = net.town?.first?.isb != null;
   function rampBank(x,z) {
-    if (!faiz || z > -6990 || z < -7560) return false;
+    if (z > -6990 || z < -7560) return false;
     if (x >= 1890 && x < 2230 && z > -7490 && z < -7345) return true;
-    const centre = 1902 + .063*(z+7050) + .34*Math.min(0,z+7330);
-    return x > centre-57 && x < centre+80;
+    const centre = 1913.5 + .063*(z+7050) + .34*Math.min(0,z+7330);
+    return Math.abs(x-centre)<68.5;
   }
-  const sector = (x,z) => net.town?.first?.isb != null && x>500 && x<1250 && z>-7535 &&
-    Math.abs(z+7380-.24*(x-560))<53;
   function bank(x,z,d) {
-    if (rampBank(x,z)) {
+    // The same grass runs through the gardens and campus lawns west of
+    // the interchange. Wear a trail parallel to the H-8 footpaths.
+    const campus = x>100 && z>-9400 && Math.abs(Math.max(z+8120+.625*x,x-885-.625*(z+8670)))<65;
+    if (isb && (rampBank(x,z) || campus || x>-266 && x<1280 && z>=-7535 && z<-6910)) {
       // Green on the inside, dry olive outside. Worn gaps and an unpaved
       // shoulder interrupt the grass, with no extra layer of geometry.
       const wear = Math.sin(.23*x+.09*z) + Math.cos(.18*z-.11*x) + .52*Math.sin(.41*z+.31*x);
-      const grass = (.96-.73*smooth(1.03,1.98,wear))*smooth(-.6,3.3,d);
+      const trail = campus ? 1-smooth(.25,2.6,Math.abs(d-5.6-.83*wear)) : 0;
+      const grass = (.96-Math.max(.47*trail,.73*smooth(1.03,1.98,wear)))*smooth(-.6,3.3,d);
       const dry = smooth(-1.4,1.8,wear+.44*Math.sin(.06*z));
       const turf = [.47+.22*dry,.65+.06*dry,.31+.04*dry];
       return { grass, colour: turf.map((v,k) => COL.land[k]*(1-grass) + v*grass) };
-    }
-    // The old city soil stops at the I-8 park. Tipu Sultan Road and
-    // its return lane run along the same grass, south of that cut.
-    if (sector(x,z)) {
-      const grass = .88*smooth(.12,3.5,d);
-      return {grass, colour: COL.land.map((v,k)=>v+(COL.turf[k]-v)*grass)};
     }
     if(!rampField(x,z) && !(d<4 && greenRoad(x,z)))return null;
     const grass=clamp(.5+(d-1.35)/5,0,.92);
@@ -1168,7 +1164,7 @@ export function buildChunk(id, net, near, route) {
       }
     }
     let paving = 0; // Blend the lane surface out beyond the shop steps.
-    if(net.town && !park){
+    if(net.town && !park && !verge){
       const f=1-smooth(4.5,9,net.town.lane(x,z));
       paving = Math.round(32 * f);
       if(f>0){ colour=colour.map((c,k)=>c+(COL.worn[k]-c)*f); mix+=(.95-mix)*f; }
@@ -1205,7 +1201,7 @@ export function buildChunk(id, net, near, route) {
   function landPoint(x,z,like){
     const col=hard.c,lay=hard.l,k=like*4
     // Extra vertices on tile seams need their own distance too.
-    if(lay[k+1]===LAY.grass && (rampField(x,z) || greenRoad(x,z) || rampBank(x,z) || sector(x,z))){
+    if(lay[k+1]===LAY.grass){
       const d=Math.min(net.near(x,z)?.e??40,net.town?.outside(x,z)??99);
       const verge=bank(x,z,d);
       if(verge)return hard.v(x,landHeight(x,z),z,0,1,0,x,z,verge.colour,col[k+3]/255,LAY.dirt,LAY.grass,verge.grass);

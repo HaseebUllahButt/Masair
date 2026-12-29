@@ -22,6 +22,7 @@ const BELTS = [
 ];
 /** young trees in rows on the grass, and clipped round ones before the wedding halls: side, from, to, metres from the kerb, step, size */
 /** thick wood and scrub, low and simple, that closes the view behind and between the trees: side, from, to, first and last metre from the kerb, how thick, height */
+/** a wood with trees under so many metres is a field of single bushes, a higher one grows together */ const LOW = 4.5;
 const WOODS = [
   ['L', 9450, 9700, 30, 92, .6, 6], ['L', 9700, 9960, 24, 92, .7, 7], ['L', 9960, 10600, 64, 104, .9, 7.5], ['L', 10600, 11060, 7, 74, .62, 4.2], ['L', 11060, 11480, 34, 96, .7, 7], ['L', 11480, 11700, 26, 90, .7, 6.5], ['L', 11700, 12060, 62, 100, .7, 7], ['L', 12060, 12480, 60, 100, .7, 7],
   ['R', 9450, 10180, 22, 92, .62, 6], ['R', 10180, 10620, 40, 96, .7, 6], ['R', 10620, 11620, 16, 88, .66, 5.5], ['R', 11620, 11900, 14, 84, .8, 6], ['R', 11900, 12480, 70, 112, .8, 7],
@@ -109,7 +110,10 @@ export function planGreen({ route, sides, claims, cell, land, tree, net, here })
   // ---- the woods behind
   for (const { Q, on } of sides.slice(0, 2)) { const side = Q === N ? 'L' : 'R';
     for (let s = 8; s < Q.length - 8; s += 5.2) { if (!on(s)) continue; const p0 = Q.at(s, {}); if (p0.z > GREEN_Z) continue; const n = side === 'L' ? s : N.nearest(p0.x, p0.z).s; if (!planted(n)) continue; for (const b of WOODS) { if (b[0] !== side || n < b[1] || n >= b[2]) continue;
-      for (let o = b[3], row = 0; o < b[4]; o += 5.6, row++) { const own = 'wood' + side, R = dice(`${own}${Math.round(s)}_${row}`); if (!R.is(b[5] * (1.05 + .5 * wave(s, o)))) continue; const q = spotAt(Q, s + R.in(-2.4, 2.4), o + R.in(-2, 2)), h = b[6] * R.in(.7, 1.3), r = b[6] < 3 ? h * R.in(.7, .95) : Math.min(5.2, Math.max(2.2, h * R.in(.55, .8))), k = r * 1.22, y = land(q.x, q.z), poly = rect(q.x, q.z, 1, 0, -k, k, -k, k);
+      const own = 'wood' + side, one = (s, row) => { const o = b[3] + row * 5.6, R = dice(`${own}${Math.round(s)}_${row}`); if (row < 0 || o >= b[4] || !R.is(b[5] * (1.05 + .5 * wave(s, o)))) return null; const q = spotAt(Q, s + R.in(-2.4, 2.4), o + R.in(-2, 2)), h = b[6] * R.in(.7, 1.3); return { q, h, r: b[6] < 3 ? h * R.in(.7, .95) : Math.min(5.2, Math.max(2.2, h * R.in(.55, .8))) }; };
+      for (let o = b[3], row = 0; o < b[4]; o += 5.6, row++) { const t = one(s, row); if (!t) continue; const { q } = t; let fit = 1;
+        if (b[6] < LOW) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = (i || j) && one(s + i * 5.2, row + j); if (a) fit = Math.min(fit, Math.hypot(a.q.x - q.x, a.q.z - q.z) / (a.r + t.r) / 1.16); } // two low bushes that would stand in each other are smaller: they only touch
+        const h = t.h * (.4 + .6 * fit), r = t.r * fit, k = r * 1.22, y = land(q.x, q.z), poly = rect(q.x, q.z, 1, 0, -k, k, -k, k);
         if (!here(q.x, q.z) || (net.near(q.x, q.z)?.e ?? 99) < k * 1.42 + 1 || claims.hit(poly, y - .5, y + h + .3, c => c.own === own)) continue; claims.add(poly, y - .5, y + h + .3, 'back', own); woods.push([q.x, q.z, { own, k: b[6] < 3 ? 'j' : 'c', x: q.x, y, z: q.z, r, h, close2: o < 24, back2: o > 60 }]); } } } }
   // ---- fences, hedges and screens beside the road, in pieces that follow the ground; graves; marigolds
   const along = (side, from, to, step, fn) => { const south = side === 'R' || side === 'W', Q = south ? route.south : N, a = !south ? [from, to] : [to, from].map(m => { const p = N.at(m, {}); return Q.nearest(p.x, p.z).s; }); for (let s = a[0], i = 0; s + step <= a[1]; s += step, i++) { const p = Q.at(s, {}); if (here(p.x, p.z)) fn(Q, s, i); } };
@@ -141,7 +145,10 @@ const FENCE = {
   /** a plastered garden wall with a cap; every sixth piece is a gate between two posts */
   yard(F, b, lod, R) { const c = { l: L.PLASTER, c: [0xd9d2c2, 0xcfc4ae, 0xe2ddd2][b.i / 6 % 3 | 0], g: 0 }, open = b.i % 6 === 2; for (const [u0, u1] of open ? [[0, 1], [5, b.w]] : [[0, b.w]]) { F.box(u0, u1, -.6, b.h, -.1, .1, c, 'u', 1, .7); F.box(u0, u1, b.h, b.h + .1, -.15, .15, CEMENT, 'lr'); } if (open) gate(F, b, 1, 5, b.h, R); },
   stone(F, b) { F.box(0, b.w, -.3, b.h, -.13, .13, { l: L.STONE, c: 0xa9a093, g: 0 }, 'u', 1, .7); },
-  hedge(F, b) { const n = Math.max(1, Math.round(b.w / 1.5)), l = b.w / n; for (let i = 0; i < n; i++) if (b.h < 1.4) clip(F, l * i, l * (i + 1), 0, b.h, .5, 'hem'); else clip(F, l * i, l * (i + 1), 0, b.h * .55, .5, 'low'); if (b.h >= 1.4) for (let i = 0; i <= n; i++) clip(F, l * Math.max(0, i - .5), l * Math.min(n, i + .5), b.h * .47, b.h * .53, .5, 'top'); /* the joints of the two rows do not meet */ },
+  hedge(F, b, lod, R) {
+    const n = Math.max(1, Math.round(b.w / 1.5)), l = b.w / n; if (b.h < 1.4) { for (let i = 0; i < n; i++) clip(F, l * i, l * (i + 1), 0, b.h, .5, 'hem'); return; }
+    for (let i = 0; i < n; i++) clip(F, l * i, l * (i + 1), 0, b.h * R.in(.5, .74), R.in(.44, .54), 'low', R.in(-.03, .03)); for (let i = 0, u = 0; u < b.w - .1; i++) { let e = u + R.in(.9, 1.7); if (e > b.w - .6) e = b.w; const y = b.h * R.in(.26, .48); clip(F, u, e, y, b.h - y, R.in(.42, .54), 'top', R.in(-.03, .03)); u = e; } // no straight joint between low and high
+  },
   agave(F, b, lod) { for (let k = 0, n = lod ? 3 : 5; k < n; k++) spears(F, (k + .5) * b.w / n, 0, 0, b.h, lod); },
 };
 const IRON = { l: L.METAL, c: 0x8d9192, g: 0 }, CEMENT = { l: L.CONCRETE, c: 0xb4aea2, g: 0 };
@@ -195,8 +202,10 @@ export function rim(mesh, x, y, z, r, h) { if (outline.on) for (let i = 0; i < 1
 /** a low round bush, half sunk in the grass. The page draws it from leaf cards, near and far (foliage.js) */
 export function shrub(mesh, b, lod) {
   if (b.tiers) return tiers(mesh, b, lod);
-  const R = dice('shrub' + b.x.toFixed(1) + b.z.toFixed(1)), r = b.r * 1.02; mesh.plant(b.bloom ? 1 : 0, b.x, b.y, b.z, r, b.h * .94, r, R() * 6.28, R()); rim(mesh, b.x, b.y, b.z, r * 1.12, b.h);
+  const R = dice('shrub' + b.x.toFixed(1) + b.z.toFixed(1)), r = b.r * 1.02; mesh.plant(b.bloom === 1 ? 5 : b.bloom ? 1 : 0, b.x, b.y, b.z, r, b.h * .94, r, R() * 6.28, b.bloom === 1 ? 500.5 / 997 : R()); /* 1: a bed of marigolds */ rim(mesh, b.x, b.y, b.z, r * 1.12, b.h);
 }
+/** the head of a palm on top of its trunk, r wide each way. fan: round leaves on stalks */
+export function fronds(F, u, v, d, r, h = r, fan = 0) { const [x, y, z] = F.at(u, v, d); F.m.plant(6, x, y, z, r, h, r, Math.abs(x * 3.7 + z) % 6.28, (498.5 + fan) / 997); if (!F.w) rim(F.m, x, y - h * .5, z, r, h * 1.5); }
 /** a tuft of long grass, partly dry */
 export function tuft(mesh, x, y, z, h, seed) { const R = dice('tuft' + seed); mesh.plant(2, x, y - .03, z, h * R.in(.75, 1), h, h * R.in(.75, 1), R() * 6.28, R()); rim(mesh, x, y, z, h * .5, h); }
 

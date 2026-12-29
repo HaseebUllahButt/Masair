@@ -33,7 +33,7 @@ try {
       const roots = ctx.scene.children.filter(o => ['ground', 'city', 'street', 'lake'].includes(o.name)).sort((a, b) => (b.name === 'ground') - (a.name === 'ground'));
       for (const root of roots) root.traverseVisible(o => { if (o.isMesh && o.geometry?.attributes.position && !o.userData.background && !o.material.transparent && !/far land|water|mist|flock|plants|reed|kans|tuft|flower|litter|pads|^people mirror|^bikes mirror/i.test(o.name)) scan(o, root.name); }); // the mirror bodies are the same people and bikes, drawn only by the camera of the bike's mirrors
       return { n, names, list: C.results() }; }, id); all[id] = r;
-    console.log(id, r.n, 'triangles', r.list.length, 'contacts'); console.log('  drawn:', JSON.stringify(r.names)); const by = {}, meant = /^lake:stop intersects city:people|^lake:old tree intersects lake:stop/; let odd = 0; // people sit on the benches, the tree grows out of its planter
+    console.log(id, r.n, 'triangles', r.list.length, 'contacts'); console.log('  drawn:', JSON.stringify(r.names)); const by = {}, meant = /^lake:stop intersects city:people|^lake:old tree intersects lake:stop|^(lake:old tree|city:trees bough\d* near(#\d+)?) intersects city:trees bough/; let odd = 0; // people sit on the benches, the tree grows out of its planter, and its boughs are one crown
     for (const h of r.list) { if (!meant.test(h.name)) odd++; const k = h.name.replace(/#\d+/g, ''); (by[k] ??= []).push(`${h.x.toFixed(1)},${h.y.toFixed(1)},${h.z.toFixed(1)}`); } for (const k in by) console.log('  ', by[k].length, k, by[k].slice(0, 4).join(' | ')); console.log('  not meant:', odd); bad += odd;
   }
   if (args.out) writeFileSync(args.out, JSON.stringify(all)); if (errors.length || bad) process.exitCode = 1;
