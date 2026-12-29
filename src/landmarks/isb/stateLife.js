@@ -59,7 +59,7 @@ function step(F, box, top, seen, low, lod, id) {
     const [S, w] = turned(F, box, i), open = seen.includes(i), n = seen.includes((i + 1) % 4);
     if (open) { cap(S, w, y, lod, id + i); low(S, w, y, i); }
     if (open || n) S.face([[w - C, y, 0], [w, y, -C], [w, t, -C], [w - C, t, 0]], EDGE, .95);
-    if (open && lod < 2) { S.face([[-w, y, -C], [w, y, -C], [w - C, y, 0], [-w + C, y, 0]], SHADE, .5); for (const s of [-1, 1]) S.bar([s * (w - 1.6), y - 1.7, -.75], [s * (w - .5), y + .1, -.55], .26, PIER); }
+    if (open && lod < 2) { S.face([[-w, y, -C], [w, y, -C], [w - C, y, 0], [-w + C, y, 0]], SHADE, .5); if (!lod) for (const s of [-1, 1]) S.bar([s * (w - 1.6), y - 1.7, -.75], [s * (w - .5), y + .1, -.55], .26, PIER); }
     S.face([[-w + C, t, 0], [w - C, t, 0], [w - C - .4, top, -.95], [-w + C + .4, top, -.95]], EDGE); S.face([[w - C, t, 0], [w, t, -C], [w - .95, top, -C - .4], [w - C - .4, top, -.95]], EDGE);
     lid.push(S.at(-w + C + .4, top, -.95), S.at(w - C - .4, top, -.95));
   }
