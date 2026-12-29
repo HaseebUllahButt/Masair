@@ -43,6 +43,9 @@ export const KINDS = {
   market: { stands: false, shady: true, trade: ['modern', 'modern', 'cloth', 'cloth', 'shoes', 'shoes', 'jewel', 'food', 'phone'], back: 5.2, share: .97, look: 'mall', floors: [2, 2, 3, 3, 4], bikes: .4, rows: 2, stalls: 0, angled: true, cars: .62, people: .9, things: ['plants', 'board'], crowd: .85, line: .7, full: .4, shade: 0, tarp: 0, folk: [0, 0, 0, 1, 2, 3, 3, 3, 4, 4, 5, 6], wares: ['plants', 'chairs', 'board', 'plants'], edge: ['bike', 'bike', 'plants', 'board'] },
   // the short narrow part of Commercial Market Road east of the round crossing. No picture shows it: shops of the market, few people and no parked rows are a guess
   arches: { stands: false, trade: ['modern', 'modern', 'cloth', 'cloth', 'shoes', 'jewel'], back: 5.2, share: 1, look: 'mall', floors: [2, 3, 3, 4], bikes: .12, rows: 1, stalls: 0, cars: 0, people: 1, crowd: .95, line: .18, full: .3, poles: false, shade: 0, tarp: 0, folk: [0, 0, 1, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 7], wares: ['plants', 'chairs', 'board'], edge: ['plants', 'board'], things: ['plants', 'board'] },
+  // the rebuilt walking lane of Commercial Market, from the Al Janat Mall to T2 Plaza: brick arches with one dark board each, black lamp posts, benches, planters, wooden boxes,
+  // families. No vehicles, no poles, no wires. Film yHsts0tdhkU of November 2026, about 12 m between the arches. SCOUT has proved the area; the lane runs on the south side of the mall, the exact line is estimated
+  archlane: { trade: ['modern', 'modern', 'cloth', 'cloth', 'shoes', 'jewel', 'books'], back: 3.2, share: 1, look: 'mall', floors: [3, 3, 4, 4], arcade: true, bikes: 0, rows: 1, stalls: 0, cars: 0, people: 1, crowd: .95, line: 0, full: .3, poles: false, shade: 0, tarp: 0, folk: [0, 0, 1, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 7], spots: ['steelbench', 'lamppost', 'planter', 'steelbench', 'wheelbin', 'lamppost', 'planter', 'slatbox'], every: [5, 9], wares: ['dummies', 'rack', 'shoewall', 'glasscase'], edge: ['steelbench', 'planter', 'wheelbin', 'planter', 'steelbench'], things: ['planter', 'steelbench', 'wheelbin'] },
   // Sixth Road: two roads with a planted strip, food, clinics, schools and offices
   sixth: { folk: [0, 0, 0, 1, 1, 2, 3, 3, 3, 4, 5, 6], trade: ['phone', 'food', 'health', 'office', 'modern', 'phone', 'food', 'print', 'home'], back: 5.8, median: .62, fence: .5, angled: true, share: .86, look: 'market', floors: [2, 3, 3, 4], bikes: .4, rows: 2, stalls: .3, cars: .62, people: .75, crowd: .62, web: 0, line: .5, full: .52, shade: .14, tarp: 0, spots: ['juice', 'fruitcart', 'umbrella', 'tikka', 'cart', 'plants'], every: [13, 22], wares: ['chairs', 'chairs', 'glasscase', 'cartons', 'plants', 'cooler', 'water', 'board', 'degh', 'dummies'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'fruitcart', 'board', 'plants', 'chairs', 'rehri'], things: ['plants', 'board', 'dustbin', 'cooler', 'bench'] },
   // Fifth Road and Road 4B: homes with a yard, clinics and offices between them
@@ -108,6 +111,7 @@ export const STREETS = {
   'Saidpur Road|tertiary': [{ to: .92, kind: 'carts' }, { to: 1, kind: 'chowk' }],
   'Saidpur Road|secondary': [{ to: 1, kind: 'avenue' }],
   'Asghar Mall Road': [{ to: 1, kind: 'asghar' }],
+  'Commercial Market lane': [{ to: 1, kind: 'archlane' }],
   'Commercial Market Road': [{ to: 1, kind: 'market' }], // the short part east of the round crossing is narrow and quiet: PART below
   '|secondary': [{ to: 1, kind: 'market' }], // the roads round the market have no name in the map
   'Sixth Road': [{ to: 1, kind: 'sixth' }],

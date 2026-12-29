@@ -14,7 +14,7 @@ import { paintFor } from '../ride/mix.js';
  *  people who stand or sit (walkers come on top). Commercial Market has 6 to 16 bikes and 8 to 15 people at night (November 2026), but 2 bikes and 1 to 2 people
  *  at noon (eleven photos of July 2024): the plan takes a number between them. market, arches, bikes, print, chowk, sixth: from counts in films (docs/TOWN-LIFE.md). All others: an estimate */
 const COUNT = {
-  market: [5.5, 5, 7], arches: [1, 0, 9], bikes: [20, 1.4, 6.5], print: [5, 3.4, 9], kohati: [6, .5, 9], jamia: [6, .6, 9], carts: [6, .9, 8], avenue: [4, 2.6, 4], asghar: [6, 1, 9], sixth: [6, 3.4, 10], homes: [3.5, 1.2, 5], chowk: [2.5, 1.6, 13], kartar: [5, 0, 13], beds: [4, 0, 9],
+  market: [5.5, 5, 7], arches: [1, 0, 9], archlane: [0, 0, 14], bikes: [20, 1.4, 6.5], print: [5, 3.4, 9], kohati: [6, .5, 9], jamia: [6, .6, 9], carts: [6, .9, 8], avenue: [4, 2.6, 4], asghar: [6, 1, 9], sixth: [6, 3.4, 10], homes: [3.5, 1.2, 5], chowk: [2.5, 1.6, 13], kartar: [5, 0, 13], beds: [4, 0, 9],
   street: [6, .9, 8], trunk: [6, .8, 9], kashmir: [9, 1.6, 9], haider: [8, 1.5, 9], adamjee: [9, 1.1, 10], carpets: [6, .9, 8], station: [6, 1.4, 9], clinics: [8, 1.3, 9], saddar: [8, 1.1, 9], gold: [6, 0, 12], books: [6, 0, 11], used: [4, 0, 13], bazaar: [5, 0, 11], kalan: [5, 0, 13], walk: [0, 0, 99],
   grain: [4, .5, 10], sweets: [4, .3, 12], medicine: [8, .4, 11], greens: [3, .5, 12], electric: [9, 1.2, 10], parts: [7, 1.4, 7], mixed: [7, .9, 9], lane: [3, .1, 5],
 };
