@@ -17,10 +17,11 @@ const ANY = { boards: [.6, .24, .05], open: [.8, .05, .15], one: .45, pale: .4, 
 const row = o => ({ ...ANY, ...o });
 export const FRONTS = {
   any: ANY,
-  // Circular Road, bike market. Film GrGy3WJ6Aic by day, 26 fronts counted: 18 with one board, 5 with two, 3 with none, no front with three; 18 of 23 boards pale; about 10 awnings. Floors above: bare grey plaster
-  bikes: row({ boards: [.69, .19, 0], open: [.86, .03, .11], one: .62, pale: .76, blade: .1, roof: .05, awning: .42, painted: .7, feet: .6, glass: .45, seen: 'film GrGy3WJ6Aic' }),
-  // the same film, the printers near Banni Chowk, 20 fronts counted: 11 with one board, 7 with two, 1 with three, 1 with none; about half of them pale
-  print: row({ boards: [.55, .35, .05], open: [.88, .02, .1], one: .5, pale: .52, blade: .2, roof: .08, awning: .4, painted: .08, feet: .25, seen: 'film GrGy3WJ6Aic' }),
+  // Circular Road, bike market. Film GrGy3WJ6Aic by day, 26 fronts counted: 18 with one board, 5 with two, 3 with none; 18 of 23 boards pale; about 10 awnings.
+  // SCOUT counted a second board on 40 of 100 fronts (.pindi-data/real/circular-road.md), I on 19: the number here lies between. 90 of 100 shops open
+  bikes: row({ mix: ['auto', 'auto', 'food', 'tea', 'grocery'], boards: [.61, .29, .01], open: [.88, .02, .1], one: .62, pale: .76, blade: .1, roof: .05, awning: .42, painted: .7, feet: .6, glass: .45, seen: 'film GrGy3WJ6Aic' }),
+  // the same film, the printers near Banni Chowk, 20 fronts counted: 11 with one board, 7 with two, 1 with three, 1 with none; about half of them pale. SCOUT: a second board on half of them, 80 to 85 of 100 open
+  print: row({ mix: ['food', 'tea', 'grocery', 'health', 'phone'], boards: [.51, .41, .04], open: [.82, .03, .15], one: .5, pale: .52, blade: .2, roof: .08, awning: .4, painted: .08, feet: .25, seen: 'film GrGy3WJ6Aic' }),
   // Commercial Market, counted in .pindi-data/real/commercial-market.md (film yHsts0tdhkU, November 2026, night): one lit board over a shop, no second one but on rare corners;
   // in the white verandas none, or a small box across the walk; 85 to 95 of 100 shops open. How much of the road has verandas is an estimate
   market: row({ boards: [.9, .05, 0], open: [.92, .02, .06], one: .7, pale: .16, blade: .04, roof: .05, awning: .02, painted: 0, feet: 0, glass: 1, veranda: .58, seen: 'film yHsts0tdhkU' }),
@@ -48,6 +49,8 @@ export const LOOK_MIX = {
 export const UPSTAIRS = ['office', 'office', 'office', 'health', 'health', 'phone', 'cloth', 'hotel'];
 /** printed sheets as they hang in the bike market and beside the wide roads: ground, letters, second colour */
 export const PRINTS = [['#eef0ee', '#1c4f9a', '#c4231f'], ['#f3efe2', '#b3202a', '#1f4a7a'], ['#dfe8ec', '#17456a', '#c8342c'], ['#f4f1ea', '#22222a', '#c4231f'], ['#cfe3ea', '#1b4f6e', '#b3202a'], ['#ece6d6', '#7a1f28', '#1f5a4a'], ['#e6e2d8', '#1f5a4a', '#b3202a'], ['#d9dfe2', '#8a1f24', '#22304a']];
+/** trades whose names can hang as such a sheet */
+export const PRINTED = ['bikes', 'auto', 'row', 'print', 'phone', 'health', 'food', 'tea', 'grocery', 'home', 'cloth', 'shoes', 'modern', 'office'];
 /** what each kind of shop puts out before its door (src/town/street-plan.js). A thing of this table never stands before another shop, a home or a wall */
 export const GOODS = {
   bikes: ['tyres', 'tyres', 'cartons', 'drum', 'chairs', 'board'], auto: ['tyres', 'tyres', 'drum', 'cartons'], print: ['board', 'board', 'cartons', 'bundle', 'chairs'], food: ['degh', 'chairs', 'chairs', 'cooler', 'crates', 'water'], tea: ['chairs', 'chairs', 'cooler', 'water'], grocery: ['sacks', 'crates', 'cartons', 'cooler', 'water'],

@@ -4,7 +4,10 @@ import { dice } from './mesh.js';
 import { groupOf } from './kinds.js';
 import { FRONTS, MIX, LOOK_MIX, GOODS, SOLD } from './fronts.js';
 
-export const factsOf = p => FRONTS[p.street] ?? FRONTS[p.look] ?? FRONTS[p.zone] ?? FRONTS.any;
+/** a town street without a row of its own takes the row of the old lanes or the general one */
+export const factsOf = p => FRONTS[p.street] ?? (p.look ? p.look === 'lane' ? FRONTS.lane : FRONTS.any : FRONTS[p.zone]) ?? FRONTS.any;
+/** half the width of the wall between two doors: wide and painted in the bike market */
+export const pierOf = p => p.street === 'bikes' ? .3 : .17;
 /** width of one shop of this house, in metres, before it is fitted to the front */
 export const pitchOf = p => dice(p.id + 'pitch').of([2.9, 3.3, 3.7, 4.2]);
 /** depth of the veranda with white pillars before the shops of this front, 0 without one. The floor (floorOf) reaches from the wall line inwards */
@@ -22,16 +25,16 @@ export function shopsOf(p, e) {
   for (let i = 0; i < n; i++) { const shop = slot[i], u = { i, k: 1, shop }; if (shop?.big && bw < 5) { if (i + 1 < n && !slot[i + 1]) { u.k = 2; i++; } else if (units.length && !units.at(-1).shop && units.at(-1).k === 1) { units.pop(); u.i--; u.k = 2; } } units.push(u); } // a big shop takes two bays
   if (!p.board && n > 1 && n < 4 && W < 9.5 && units.filter(u => u.shop).length < 2 && dice(p.id + 'one').is(K.one)) { const shop = units.find(u => u.shop)?.shop ?? null; units.length = 0; units.push({ i: 0, k: n, shop }); } // one owner, one board over the whole front
   for (const u of units) {
-    const q = dice(p.id + ':' + e.a[0].toFixed(1) + u.i), type = u.shop?.front; u.u0 = u.i * bw; u.u1 = (u.i + u.k) * bw; u.trade = u.shop ? groupOf(u.shop.kind) : tradeOf(p, q, seen);
+    const q = dice(p.id + ':' + e.a[0].toFixed(1) + u.i), type = u.shop?.front; u.u0 = u.i * bw; u.u1 = (u.i + u.k) * bw; u.trade = u.shop ? groupOf(u.shop.kind) : tradeOf(p, q, seen, K);
     u.state = (e.inner ?? 9) < .6 ? 'shut' : type === 'glass' || type === 'stall' ? 'open' : type === 'shutter' ? q.is(.6) ? 'open' : 'shut' : STATE[pick(q, K.open)];
-    const w = u.u1 - u.u0 - .34, d = Math.min(w, q.in(.95, 1.5)), a = u.u0 + .17 + (w - d) * q.of([.15, .5, .5, .85]); u.glass = type === 'glass' || type !== 'stall' && (verandaOf(p, e) > 0 || p.look === 'lane' && u.trade === 'jewel' || !/food|tea|grocery|auto|landa/.test(u.trade) && !(p.row && !p.look) && q.is(K.glass)); u.door = u.state === 'open' && !u.glass ? [u.u0 + .17, u.u1 - .17] : [a, a + d]; // an open shop without glass is open from wall to wall
+    const o = pierOf(p), w = u.u1 - u.u0 - o * 2, d = Math.min(w, q.in(.95, 1.5)), a = u.u0 + o + (w - d) * q.of([.15, .5, .5, .85]); u.glass = type === 'glass' || type !== 'stall' && (verandaOf(p, e) > 0 || p.look === 'lane' && u.trade === 'jewel' || !/food|tea|grocery|auto|landa/.test(u.trade) && !(p.row && !p.look) && q.is(K.glass)); u.door = u.state === 'open' && !u.glass ? [u.u0 + o, u.u1 - o] : [a, a + d]; // an open shop without glass is open from wall to wall
     const v = q(), [one, two, three] = K.boards; u.boards = u.shop ? Math.max(1, v < one ? 1 : v < one + two ? 2 : 1) : v < one ? 1 : v < one + two ? 2 : v < one + two + three ? 3 : 0;
   }
   Object.defineProperty(units, 'spare', { value: spare }); Object.defineProperty(e, 'units', { value: units, configurable: true }); return units; // not part of the saved plan
 }
 /** neighbouring shops sell different things, but a street keeps to its trade */
-function tradeOf(p, q, seen) {
-  const own = p.trade; if (p.look) return q.is(.84) && own ? own : q.of(LOOK_MIX[p.look] ?? MIX.mid); if (own && q.is(p.row ? .85 : .55)) return own;
+function tradeOf(p, q, seen, K) {
+  const own = p.trade; if (p.look) return q.is(.84) && own ? own : q.of(K.mix ?? LOOK_MIX[p.look] ?? MIX.mid); if (own && q.is(p.row ? .85 : .55)) return own;
   const list = MIX[p.zone] ?? MIX.mid; let k = q.of(list); for (let i = 0; i < 5 && seen.slice(-3).includes(k); i++) k = q.of(list); seen.push(k); return k;
 }
 
