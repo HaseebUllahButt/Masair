@@ -2,11 +2,15 @@
 // (building.js) and the plan of the town streets (src/town/street-plan.js) ask here, so a customer never stands before a closed shop.
 import { dice } from './mesh.js';
 import { groupOf } from './kinds.js';
-import { FRONTS, MIX, LOOK_MIX } from './fronts.js';
+import { FRONTS, MIX, LOOK_MIX, GOODS, SOLD } from './fronts.js';
 
 export const factsOf = p => FRONTS[p.street] ?? FRONTS[p.look] ?? FRONTS[p.zone] ?? FRONTS.any;
 /** width of one shop of this house, in metres, before it is fitted to the front */
 export const pitchOf = p => dice(p.id + 'pitch').of([2.9, 3.3, 3.7, 4.2]);
+/** depth of the veranda with white pillars before the shops of this front, 0 without one. The floor (floorOf) reaches from the wall line inwards */
+export const verandaOf = (p, e) => { const K = factsOf(p), deep = (e.inner ?? 3) - 1.15; return K.veranda && p.lv > 1 && deep > .95 && e.len > 3 && e.dg > .3 && dice(p.id + 'veranda').is(K.veranda) ? Math.min(1.7, deep) : 0; };
+/** height of that floor above the ground: four steps where there is room for them */
+export const floorOf = e => { const low = e.low ?? 9; return low > 1.2 ? .62 : low > .74 ? .46 : low > .36 ? .31 : .16; };
 const pick = (q, [a, b]) => { const v = q(); return v < a ? 0 : v < a + b ? 1 : 2; }, STATE = ['open', 'half', 'shut'];
 
 /** p = a house of prep(), e = one of its walls. u0, u1 and door: metres along the wall from e.a. shop: the real shop of shops.json, if one hangs here.
@@ -20,7 +24,7 @@ export function shopsOf(p, e) {
   for (const u of units) {
     const q = dice(p.id + ':' + e.a[0].toFixed(1) + u.i), type = u.shop?.front; u.u0 = u.i * bw; u.u1 = (u.i + u.k) * bw; u.trade = u.shop ? groupOf(u.shop.kind) : tradeOf(p, q, seen);
     u.state = (e.inner ?? 9) < .6 ? 'shut' : type === 'glass' || type === 'stall' ? 'open' : type === 'shutter' ? q.is(.6) ? 'open' : 'shut' : STATE[pick(q, K.open)];
-    const w = u.u1 - u.u0 - .34, d = Math.min(w, q.in(.95, 1.5)), a = u.u0 + .17 + (w - d) * q.of([.15, .5, .5, .85]); u.door = u.state === 'open' && !(p.look === 'market' || p.look === 'mall') ? [u.u0 + .17, u.u1 - .17] : [a, a + d]; // an open shop without glass is open from wall to wall
+    const w = u.u1 - u.u0 - .34, d = Math.min(w, q.in(.95, 1.5)), a = u.u0 + .17 + (w - d) * q.of([.15, .5, .5, .85]); u.glass = type === 'glass' || type !== 'stall' && (verandaOf(p, e) > 0 || p.look === 'lane' && u.trade === 'jewel' || !/food|tea|grocery|auto|landa/.test(u.trade) && !(p.row && !p.look) && q.is(K.glass)); u.door = u.state === 'open' && !u.glass ? [u.u0 + .17, u.u1 - .17] : [a, a + d]; // an open shop without glass is open from wall to wall
     const v = q(), [one, two, three] = K.boards; u.boards = u.shop ? Math.max(1, v < one ? 1 : v < one + two ? 2 : 1) : v < one ? 1 : v < one + two ? 2 : v < one + two + three ? 3 : 0;
   }
   Object.defineProperty(units, 'spare', { value: spare }); Object.defineProperty(e, 'units', { value: units, configurable: true }); return units; // not part of the saved plan
@@ -42,3 +46,12 @@ export function yards(plots, walls) {
   for (const [o, hit] of of) if (!gone.has(o)) for (const [f, a, b] of hit) if (b - a > Math.min(1.2, f.e.len * .3)) f.e.yard = true;
   return gone;
 }
+
+/** finds the open shop that a place on the ground lies before, up to 7 m from its door. fronts: [{ p, e }] */
+export function shopFinder(fronts) {
+  const G = 8, grid = new Map(), key = (x, z) => Math.floor(x / G) * 100003 + Math.floor(z / G);
+  for (const { p, e } of fronts) for (const u of shopsOf(p, e)) { if (u.state === 'shut') continue; const o = { p, e, u }, had = new Set(); for (let a = u.u0; a <= u.u1 + .01; a += (u.u1 - u.u0) / 3) for (let d = 0; d <= 7; d += 3.5) { const k = key(e.a[0] + e.rx * a + e.nx * d, e.a[1] + e.rz * a + e.nz * d); if (!had.has(k)) { had.add(k); (grid.get(k) ?? grid.set(k, []).get(k)).push(o); } } }
+  return (x, z) => { let b = null, bd = 7; for (const o of grid.get(key(x, z)) ?? []) { const { e, u } = o, a = x - e.a[0], c = z - e.a[1], v = a * e.rx + c * e.rz, d = a * e.nx + c * e.nz; if (d > 0 && d < bd && v > u.u0 - .1 && v < u.u1 + .1) { bd = d; b = o; } } return b; };
+}
+/** the thing t for a place before this shop: itself, another thing that the shop sells, or null where nothing is sold. kinds: what the street has at all */
+export const soldAt = (shop, t, R, kinds) => { if (!SOLD.has(t)) return t; const own = shop && GOODS[shop.u.trade]; if (!own) return null; if (own.includes(t)) return t; const both = own.filter(k => kinds.includes(k)); return both.length ? R.of(both) : own.length && R.is(.5) ? R.of(own) : null; };

@@ -9,20 +9,25 @@
 // lean     [how often big boards lean over the street, how many over each other at most]
 // roof     how often a large advert or a board stands on the roof
 // awning   how often a cloth roof hangs under the board
-// painted  how often the name is painted on the wall in blue or red letters
+// painted  how often a shop without a board has its name painted on the wall in blue or red letters
+// glass    how often an open shop has a glass front with a door. The others are open from wall to wall
 // feet     how often the lower wall is painted blue, or another colour, with white above
 // veranda  the shops lie behind white pillars, on a tiled floor with steps
-const ANY = { boards: [.6, .24, .05], open: [.7, .06, .24], one: .45, pale: .4, blade: .3, lean: [0, 0], roof: .12, awning: .45, painted: .08, feet: .3 };
+const ANY = { boards: [.6, .24, .05], open: [.8, .05, .15], one: .45, pale: .4, blade: .3, lean: [0, 0], roof: .12, awning: .45, painted: .4, feet: .3, glass: .6 };
 const row = o => ({ ...ANY, ...o });
 export const FRONTS = {
   any: ANY,
-  // Circular Road, bike market. Film GrGy3WJ6Aic, about 40 fronts between Murree Road and the school: one wide pale printed board over the awning, bare grey floors above
-  bikes: row({ boards: [.6, .28, .05], open: [.86, .03, .11], one: .62, pale: .62, blade: .12, roof: .05, awning: .55, painted: .22, feet: .6, seen: 'film GrGy3WJ6Aic' }),
-  // the same film, the printers near Banni Chowk: more boards, more colours, a second board before the first floor
-  print: row({ boards: [.46, .4, .1], open: [.88, .02, .1], one: .5, pale: .42, blade: .2, roof: .08, awning: .42, painted: .08, feet: .25, seen: 'film GrGy3WJ6Aic' }),
-  // Commercial Market. Film yHsts0tdhkU, November 2026, night: white verandas, a small lit board over each door, large names only on the glass plazas
-  market: row({ boards: [.8, .1, 0], open: [.95, .01, .04], one: .4, pale: .3, blade: .06, roof: .06, awning: .06, painted: 0, feet: 0, veranda: .72, seen: 'film yHsts0tdhkU' }),
-  arches: row({ boards: [.7, .06, 0], open: [.96, .01, .03], one: .4, pale: .3, blade: 0, roof: 0, awning: 0, painted: 0, feet: 0, seen: 'film yHsts0tdhkU' }),
+  // Circular Road, bike market. Film GrGy3WJ6Aic by day, 26 fronts counted: 18 with one board, 5 with two, 3 with none, no front with three; 18 of 23 boards pale; about 10 awnings. Floors above: bare grey plaster
+  bikes: row({ boards: [.69, .19, 0], open: [.86, .03, .11], one: .62, pale: .76, blade: .1, roof: .05, awning: .42, painted: .7, feet: .6, glass: .45, seen: 'film GrGy3WJ6Aic' }),
+  // the same film, the printers near Banni Chowk, 20 fronts counted: 11 with one board, 7 with two, 1 with three, 1 with none; about half of them pale
+  print: row({ boards: [.55, .35, .05], open: [.88, .02, .1], one: .5, pale: .52, blade: .2, roof: .08, awning: .4, painted: .08, feet: .25, seen: 'film GrGy3WJ6Aic' }),
+  // Commercial Market, counted in .pindi-data/real/commercial-market.md (film yHsts0tdhkU, November 2026, night): one lit board over a shop, no second one but on rare corners;
+  // in the white verandas none, or a small box across the walk; 85 to 95 of 100 shops open. How much of the road has verandas is an estimate
+  market: row({ boards: [.9, .05, 0], open: [.92, .02, .06], one: .7, pale: .16, blade: .04, roof: .05, awning: .02, painted: 0, feet: 0, glass: 1, veranda: .58, seen: 'film yHsts0tdhkU' }),
+  // the brick street: the arch before the shop carries the board, the shop behind has none
+  arches: row({ boards: [.06, 0, 0], open: [.94, .01, .05], one: .4, pale: .1, blade: 0, roof: 0, awning: 0, painted: 0, feet: 0, glass: 1, seen: 'film yHsts0tdhkU' }),
+  // Banni Chowk, film 6vLalxe4Hiw by day: large pale boards on the roof edge of low shops, nearly all shops open
+  chowk: row({ boards: [.66, .24, .02], open: [.88, .03, .09], pale: .55, blade: .1, awning: .5 }),
   // wide roads with plazas set back (film euoOVKo0HQc of Saidpur Road): a board over the door, now and then a clinic or an academy above it
   avenue: row({ boards: [.56, .16, .03], pale: .45, blade: .15, awning: .15, feet: .05, roof: .1 }), sixth: row({ boards: [.58, .2, .04], pale: .45, blade: .15, awning: .18, feet: .05 }), homes: row({ boards: [.55, .12, .02], pale: .45, blade: .1, awning: .15, feet: .05 }),
   // Sarafa Bazar, film idvK3c8V_9Q, July 2025: a dark board with gold letters over the glass, a small lit name box across the lane
@@ -43,3 +48,10 @@ export const LOOK_MIX = {
 export const UPSTAIRS = ['office', 'office', 'office', 'health', 'health', 'phone', 'cloth', 'hotel'];
 /** printed sheets as they hang in the bike market and beside the wide roads: ground, letters, second colour */
 export const PRINTS = [['#eef0ee', '#1c4f9a', '#c4231f'], ['#f3efe2', '#b3202a', '#1f4a7a'], ['#dfe8ec', '#17456a', '#c8342c'], ['#f4f1ea', '#22222a', '#c4231f'], ['#cfe3ea', '#1b4f6e', '#b3202a'], ['#ece6d6', '#7a1f28', '#1f5a4a'], ['#e6e2d8', '#1f5a4a', '#b3202a'], ['#d9dfe2', '#8a1f24', '#22304a']];
+/** what each kind of shop puts out before its door (src/town/street-plan.js). A thing of this table never stands before another shop, a home or a wall */
+export const GOODS = {
+  bikes: ['tyres', 'tyres', 'cartons', 'drum', 'chairs', 'board'], auto: ['tyres', 'tyres', 'drum', 'cartons'], print: ['board', 'board', 'cartons', 'bundle', 'chairs'], food: ['degh', 'chairs', 'chairs', 'cooler', 'crates', 'water'], tea: ['chairs', 'chairs', 'cooler', 'water'], grocery: ['sacks', 'crates', 'cartons', 'cooler', 'water'],
+  cloth: ['rack', 'dummies', 'swatch', 'bundle', 'heap'], shoes: ['shoewall', 'shoerow', 'shoerow', 'cartons'], jewel: ['glasscase', 'chairs'], health: ['board', 'chairs', 'water'], phone: ['glasscase', 'glasscase', 'board', 'cartons'], home: ['chairs', 'pots', 'cartons', 'trunks', 'rugs', 'charpai'], office: ['board'], bank: [], hotel: ['chairs', 'board', 'water'],
+  books: ['bookpile', 'bookpile', 'cartons', 'board'], landa: ['heap', 'bundle', 'rack', 'shoerow'], spice: ['sacks', 'sacks', 'pots', 'bundle'], modern: ['rack', 'dummies', 'swatch', 'board'],
+};
+export const SOLD = new Set(Object.values(GOODS).flat());
