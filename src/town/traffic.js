@@ -500,7 +500,19 @@ export class Locals {
         if (clear > c.hw) pad = Math.min(pad, Math.max(c.hw, clear - .01));
       }
       for (let i = Math.ceil(u + Math.max(Math.min(.6, c.hl * .3), Math.sqrt(D2) - b.hl - b.hw - pad - Math.abs(side) - .5)) /* the line cannot be there earlier */; i < last; i++) { const ex = T.x[i + 1] - T.x[i - 1 < 0 ? 0 : i - 1], ez = T.z[i + 1] - T.z[i - 1 < 0 ? 0 : i - 1], l = side === 0 ? 0 : Math.hypot(ex, ez) || 1, x = (l ? T.x[i] - ez / l * side : T.x[i]) - b.x, z = (l ? T.z[i] + ex / l * side : T.z[i]) - b.z, p = Math.max(0, Math.abs(x * b.ch + z * b.sh) - b.hl), q = Math.max(0, Math.abs(z * b.ch - x * b.sh) - b.hw); if (p * p + q * q > pad * pad) { const free = (Math.sqrt(p * p + q * q) - pad) / 1.5; if (free > 2) i += Math.floor(free) - 1; continue; }
-        const g = i - u - c.hl - (p > 0 ? 0 : .5); if (g < best) { best = g; const along = (b.ch * ex + b.sh * ez) / (l || Math.hypot(ex, ez) || 1); this.lead = Math.max(0, b.v * along); this.who = b; this.meets = b.v * along; } break; } }
+        const g = i - u - c.hl - (p > 0 ? 0 : .5); if (g < best) { best = g; const along = (b.ch * ex + b.sh * ez) / (l || Math.hypot(ex, ez) || 1); this.lead = Math.max(0, b.v * along); this.who = b; this.meets = b.v * along; } break; }
+      // On a tight bend a walker can stand in front of the bike
+      // between two metre marks. Check the bars if the line missed them.
+      if (c.bike && c.narrow && b.soft === 2 && D2 < 4 && this.who !== b && side === c.side) {
+        const front = dx * c.ch + dz * c.sh - c.hl;
+        if (front >= 0 && front < .75 && Math.abs(dz * c.ch - dx * c.sh) < c.hw + .26 && front < best) {
+          best = front;
+          this.meets = b.v * (b.ch * c.ch + b.sh * c.sh);
+          this.lead = Math.max(0, this.meets);
+          this.who = b;
+        }
+      }
+    }
     return best;
   }
   drive(c, dt, all, count) {
