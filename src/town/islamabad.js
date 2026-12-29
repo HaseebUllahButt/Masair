@@ -95,11 +95,11 @@ function retaining(q) {
   const left = q.lat<0;
   switch (q.S.edges[0][15]) {
     case 477974098: return left && [q.S.path.length-12,q.S.path.length+4];
-    case 19888208: return left && [826,878];
+    case 19888208: return left && [826,891];
     case 6356260: return left && [68,116];
     case 159360536: return [189,303];
     case 398067764: return left ? [212,315] : [200,311];
-    case 159360534: return !left && [154,182];
+    case 159360534: return !left && [154,195];
   }
 }
 
@@ -114,10 +114,10 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   if (S.edges[0][15] === -386695988 && q.lat < 0) return true;
   const bridge = S.level > 0;
   const span = retaining(q);
-  const bank = span && q.s>span[0]-4 && q.s<span[1]+4;
+  const bank = span && q.s>=span[0] && q.s<=span[1];
   const height = p => {
     const s = q.s+(p[0]-t.x)*t.dx+(p[1]-t.z)*t.dz;
-    if (bank) return (walk ? .15 : 0)+.88*Math.max(0,Math.min(1,(s-span[0])/3,(span[1]-s)/3));
+    if (bank) return (walk ? .15 : 0)+.72+.16*Math.max(0,Math.min(1,(s-span[0])/3,(span[1]-s)/3));
     return zeroPoint ? .70 : bridge ? .89 : Math.max(walk ? .15 : 0,cut(S,s));
   };
   let ha = height(a), hb = height(b);
@@ -170,6 +170,7 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
     if (town.near(x,z).some(r => r.S.level !== S.level && r.e < -.3 && Math.abs(r.y-y) < .4)) return false;
   }
   if (!bridge && Math.max(ha,hb) <= .15) return false;
+  const way = Math.abs(S.edges[0][15]);
   const panel = (d,e,ya0,yb0,ya1,yb1,n,colour,sky) => {
     // At the split the two outside corners meet at a point. Bring
     // the backs together there instead of projecting into the next lane.
@@ -180,12 +181,11 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
     };
     hard.q(end(a,ya,d,la,ya0),end(b,yb,d,lb,yb0),end(b,yb,e,lb,yb1),end(a,ya,e,la,ya1));
   };
-  const toe = walk ? .15 : 0, width = zeroPoint ? .36 : bridge ? .24 : .34; // the Jinnah map reserves .25 m
+  const toe = walk ? .15 : 0, width = zeroPoint ? .36 : bridge ? .24 : bank ? .17 : .34; // the Jinnah map reserves .25 m
   // A bevel keeps the concrete face clear of the last strip of asphalt.
   const inset = zeroPoint ? .04 : 0;
   if (inset) panel(0,inset,0,0,.12,.12,[-ox,.33,-oz],concrete,.85);
   const start = inset ? .12 : toe;
-  const way = Math.abs(S.edges[0][15]);
   if ((faisalCut(way) || khayaban.has(way) || jinnah.has(way)) && Math.min(ha,hb) > .65) {
     const face = [-ox,0,-oz], l = lb-la;
     // Runoff darkens the foot and the joint below the coping.
@@ -204,9 +204,18 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   const foot = zeroPoint ? 0 : bridge ? -.79 : bank ? -2.6 : -.36;
   panel(width,width,foot,foot,ha,hb,[ox,0,oz],concrete,.81);
   panel(0,width,foot,foot,foot,foot,[0,-1,0],base,.48);
-  // Below the sloping nose a wheel can still reach the verge.
-  // Keep its normal bank until a full-height wall protects it.
-  return !bank || Math.min(ha,hb) > toe+.74;
+  // Close the sloping ends. The concrete must stay above wheel
+  // height until it reaches a continuous bank on the far side.
+  if (bank && Math.min(q.s-span[0],span[1]-q.s)<4) {
+    const cap=(p,y,h,k) => {
+      const v=(d,f)=>hard.v(p[0]+ox*d,y+f,p[1]+oz*d,[k*oz,0,-k*ox],d,f,concrete,.76);
+      hard.q(v(0,foot),v(width,foot),v(width,h),v(0,h));
+    };
+    const k = (a[0]-b[0])*oz-(a[1]-b[1])*ox > 0 ? 1 : -1;
+    cap(a,ya,ha,k);
+    cap(b,yb,hb,-k);
+  }
+  return true;
 }
 
 // At the Jinnah ring the two tubes have ceilings at 55.22 m. The
