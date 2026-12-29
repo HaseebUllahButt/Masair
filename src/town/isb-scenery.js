@@ -4,6 +4,7 @@ import { kit } from '../models/kit.js';
 import { NEAR, NEXT } from '../city/desk.js';
 import { shareMaps } from '../core/maps.js';
 import { startWorker } from '../core/start-worker.js';
+import { parts } from '../core/parts.js';
 import { BLUE } from './isb-part.js';
 
 // kit.sign uses the same worker-painted English and Urdu signs as the Pindi gantries.
@@ -33,11 +34,18 @@ export async function createScenery(ctx) {
   // The busway comes with Blue Area. Use game time so buses
   // stay still when the menu pauses the ride or the camera settles.
   const all = ctx.packs?.all === '!', blue = BLUE || all;
-  let red, previous;
+  let red, previous, laying = blue, hurry = false;
   if (blue) {
-    const [{ createRedLine }, line] = await Promise.all([import('../models/isb-red.js'), ctx.loadMap('isb/red')]);
-    red = createRedLine(ctx, line);
-    previous = ctx.uniforms.time.value;
+    // The line stands on Jinnah Avenue, kilometres from the place where the
+    // map opens. It is built beside the ride, 2 ms in each picture. At the
+    // start and after a jump the pictures wait for it, so it may take more.
+    Promise.all([import('../models/isb-red.js'), ctx.loadMap('isb/red')])
+      .then(([{ redLine }, line]) => parts(() => hurry ? 40 : 2).run(redLine(ctx, line)))
+      .then(line => {
+        if (closed) { line.dispose(); return; }
+        red = line;
+        previous = ctx.uniforms.time.value;
+      }).catch(e => console.error('red line', e)).finally(() => { laying = false; });
   }
   const worker = startWorker(() => new Worker(new URL('./isb-worker.js', import.meta.url), { type: 'module' }), shareMaps);
   let blocks, guest, busy = 0, queue = [], changed = false, closed = false, retry = Infinity;
@@ -147,7 +155,8 @@ export async function createScenery(ctx) {
     // World listens for childadded and childremoved on the city group.
     // guest.take marks the two lighter forms before the group receives them.
     join() {},
-    update(p, dir) {
+    update(p, dir, burst) {
+      hurry = !!burst;
       if (red && !closed) {
         const time = ctx.uniforms.time.value;
         red.update(time - previous, p);
@@ -168,6 +177,7 @@ export async function createScenery(ctx) {
       return added;
     },
     ready(p, metres = 300) {
+      if (laying) return false;
       if (closed || (ctx.city && !ctx.city.guest)) return true;
       if (!blocks || !guest) return false;
       return blocks.every(b => {

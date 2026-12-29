@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Scene, Vector3 } from 'three';
 import { redPath, service, createRedLine } from '../../../src/models/isb-red.js';
+import { atOnce } from '../../../src/core/parts.js';
 import { VEHICLES } from '../../../src/models/vehicles.js';
 
 const data=JSON.parse(readFileSync('public/map/isb/red.json')), path=redPath(data);
@@ -33,7 +34,7 @@ assert.equal(model.meta.doorSide,-1);
 assert.equal(model.meta.doors.length,4);
 assert.deepEqual(data.stops.map(p=>p.name),['PIMS','Stock Exchange','7th Avenue','Shaheed-e-Millat','Parade Ground']);
 for(const dir of [-1,1])for(const lod of [0,1,2]){
-  const bus=model.service(dir,lod);
+  const bus=atOnce(model.service(dir,lod));
   const bulbs=bus.getObjectByName('redLineBulb'), windows=bus.getObjectByName('redLineGlass');
   assert(bulbs && windows);
   const g=bulbs.geometry;
