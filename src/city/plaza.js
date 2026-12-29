@@ -42,11 +42,13 @@ export function plaza(F, e, h, S, Du, gh, fh, board) {
   if (f.poster != null) { const w = Math.min(W * .72, (h - y0 - 1) * .8), a = (W - w) / 2, v = y0 + .5, t = h - .4, H = t - v, X = (c, u0, u1, v0, v1, d) => F.wall(a + u0 * w, a + u1 * w, v + v0 * H, v + v1 * H, d, m(L.PANEL, c, atNight(.3, 4))); F.m.hush(() => { X(0xe9e3ea, 0, 1, 0, 1, .03); X(f.poster, .08, .92, .5, .94, .04); X(0xd9667a, .16, .44, 0, .46, .04); X(0xc4b6cf, .5, .8, 0, .4, .04); }); } // a dress shop's poster, two people as plain shapes of cloth
   F.box(0, W, h - .12, h + .08, 0, Math.min(Du, .16), m(L.PANEL, dark(f.wall, .92)), 'b', 1);
   if (f.rail != null && lod < 2) F.m.fine(() => { const c = m(L.METAL, f.rail); for (const v of [.55, 1.05]) F.bar([0, h + .9 + v, -.05], [W, h + .9 + v, -.05], .025, c); for (let u = 0; u <= W + .01; u += W / Math.round(W / 1.5)) F.bar([Math.min(u, W), h + .85, -.05], [Math.min(u, W), h + 1.95, -.05], .025, c); });
+  if (f.gate) { const [u, w, c, tall] = f.gate, d = Math.min(.3, Du), k = m(skin.l, dark(f.wall, .82)), t = tall ?? 3.1; F.wall(u, u + w, .05, t, .03, m(L.SHEET, c), .9, .75); if (d > .05) { for (const x of [u - .5, u + w]) F.box(x, x + .5, 0, t + .9, 0, d, k, 'bu', 1, .7); F.box(u - .7, u + w + .7, t + .1, t + .75, 0, d + .04, k, '', 1); F.box(u - .8, u + w + .8, t + .75, t + .87, 0, d + .1, m(L.STONE, 0xcfc4ae), '', 1); }
+    if (lod < 2) F.m.fine(() => { const b = m(L.METAL, dark(c, .55)); F.box(u + w / 2 - .02, u + w / 2 + .02, .05, t, .03, .07, b, 'btu'); for (const v of [.12, 1.1, t - .1]) F.box(u, u + w, v, v + .06, .03, .06, b, 'b'); for (let x = u + .4; x < u + w - .2; x += .42) F.box(x, x + .025, .1, t, .03, .05, b, 'btu'); }); } // the steel gate of a school between two brick pillars
   hung(F, W, S, Du, board);
 }
 
 /** the boards of the entry on its front */
-function hung(F, W, S, Du, board) {
+export function hung(F, W, S, Du, board) {
   const { b, lod } = S, G = S.c.signs, k_ = W / b.real.w; for (const [key, o] of boardsOf(b.real)) { if (key[0] !== 'b') continue; const id = G.shops[b.id + '/' + key]; if (id == null) continue; const rect = G.rects[id], form = formOf(o), w = Math.min(o.w, W - .1), hh = w / FORM[form], u = Math.min(W - w - .04, Math.max(.04, o.u * k_)), v = o.v, c = parseInt(o.ground.slice(1), 16);
     if (o.out && Du > .5) { const w_ = Math.min(w, Du - .12), t = w_ / FORM[form], y = v + hh - t, B = F.sub(Math.max(.1, u), y, .1, Math.PI / 2);
       if (form === 'disc') { disc(F.sub(Math.max(w_ / 2 + .05, u + w_ / 2), y + t / 2, Math.min(.3, Du - .1)), w_ / 2, rect, c, lod); continue; }
