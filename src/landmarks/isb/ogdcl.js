@@ -9,8 +9,8 @@ import { tinted, cool, lobby } from './windows.js';
 import { letters } from './letters.js';
 
 const H = 3.7, A = 10.1, W = A * Math.tan(Math.PI / 8), CROWN = 5.6;
-const PALE = mat(L.CONCRETE, 0xe9ddc8), PALE2 = mat(L.CONCRETE, 0xe2d5bf), JOINT = mat(L.CONCRETE, 0xb5a891), SLIT = [0x2c4a63, 0x35566f, 0x274056], RIM = mat(L.METAL, 0x9fb6b4), ROOF = mat(L.CONCRETE, 0xb9ae9c), NAME = mat(L.METAL, 0x2f6f9f, night(.7)), DARK = mat(L.METAL, 0x20262b);
-const GREEN = [0x3f7a80, 0x4d8b8e, 0x356c74, 0x2f5b66];
+const PALE = mat(L.PLASTER, 0xe6dcc9), PALE2 = mat(L.PLASTER, 0xdfd4bf), JOINT = mat(L.CONCRETE, 0xb5a891), SLIT = [0x2c4a63, 0x35566f, 0x274056], RIM = mat(L.METAL, 0x9fb6b4), ROOF = mat(L.CONCRETE, 0xb9ae9c), NAME = mat(L.METAL, 0x1f6ea8, night(.7)), DARK = mat(L.METAL, 0x20262b);
+const GREEN = [0x4b8f93, 0x5a9fa0, 0x3f7f88, 0x376f7c].map(c => mat(L.METAL, c, night(.1)));
 
 /** one tower with its middle at u 0, d 0 of C */
 function tower(C, floors, lod, seed, name = []) {
@@ -27,12 +27,12 @@ function tower(C, floors, lod, seed, name = []) {
     if (!lod) S.fine(P => { for (let v = H + .3; v < y; v += H) P.box(-W, W, v - .03, v + .03, 0, .012, JOINT, 'blrtu'); for (const u of [-W + 2.3, 0, W - 2.3]) P.box(u - .03, u + .03, 0, y, 0, .012, JOINT, 'blrtu'); });
     // the crown stands out a little: two rows of glass with a rim
     const K = C.sub(0, 0, 0, -i * Math.PI / 4).sub(0, 0, half);
-    K.face([[-W, y - .45, -.35], [W, y - .45, -.35], [wide, y, 0], [-wide, y, 0]], DARK, .6);
-    if (lod === 2) K.wall(-wide, wide, y, top - .5, 0, tinted(GREEN[i % 4]));
-    else for (let r = 0; r < 2; r++) for (let n = 0; n < 2; n++) { const h = (CROWN - .5) / 2, a = -wide + n * wide; K.wall(a, a + wide, y + r * h, y + (r + 1) * h, 0, (i * 7 + r * 3 + n * 5 + seed) % 9 === 0 ? cool : tinted(GREEN[(i + r * 2 + n) % 4]), r ? 1 : .8); }
-    K.box(-wide, wide, top - .5, top, -.4, .08, RIM, 'blr'); if (lod < 2) K.box(-wide, wide, y + (CROWN - .5) / 2 - .08, y + (CROWN - .5) / 2 + .08, 0, .07, RIM, 'blr');
+    if (lod < 2) K.face([[-W, y - .45, -.35], [W, y - .45, -.35], [wide, y, 0], [-wide, y, 0]], DARK, .6);
+    if (lod === 2) K.wall(-wide, wide, y, top, 0, GREEN[i % 4]);
+    else for (let r = 0; r < 2; r++) for (let n = 0; n < 2; n++) { const h = (CROWN - .5) / 2, a = -wide + n * wide; K.wall(a, a + wide, y + r * h, y + (r + 1) * h, 0, (i * 7 + r * 3 + n * 5 + seed) % 9 === 0 ? cool : GREEN[(i + r * 2 + n) % 4], r ? 1 : .8); }
+    if (lod < 2) K.box(-wide, wide, top - .5, top, -.4, .08, RIM, 'blr'); if (lod < 2) K.box(-wide, wide, y + (CROWN - .5) / 2 - .08, y + (CROWN - .5) / 2 + .08, 0, .07, RIM, 'blr');
     if (!lod) K.fine(P => { for (let n = 1; n < 6; n++) { const u = -wide + n * wide / 3; P.box(u - .04, u + .04, y, top - .5, 0, .07, RIM, 'btu'); } });
-    if (name.includes(i)) letters(S, 'OGDCL', -.62, y - 5.6, 0, 1.85, NAME, { down: true, step: 2, thick: lod ? .04 : .2, wide: .5 });
+    if (lod < 2 && name.includes(i)) letters(S, 'OGDCL', -.75, y - 5.2, 0, 2.1, NAME, { down: true, step: 1.76, thick: lod ? .04 : .2, wide: .55 });
     lid.push(K.at(-wide, top, 0), K.at(wide, top, 0));
   }
   const ring = lid.filter((_, i) => i % 2 === 0); C.m.face(ring, ring.map(p => [p[0] / 3, p[2] / 3]), ROOF.c, 1, ROOF.l);
@@ -40,7 +40,7 @@ function tower(C, floors, lod, seed, name = []) {
 }
 
 function draw(F, lod) {
-  const C = F.sub(0, 0, -23), u = 14.7, d = 12.5;
+  const C = F.sub(0, 0, -23), u = 14.6, d = 12.5;
   tower(C.sub(0, 0, d), 12, lod, 1, [1, 7]); tower(C.sub(u, 0, 0), 14, lod, 5); tower(C.sub(0, 0, -d), 10, lod, 8); tower(C.sub(-u, 0, 0), 16.5, lod, 3);
   // the core, and lower blocks in the corners between the towers; each has one column of small square windows
   C.box(-8.2, 8.2, 0, 62.5, -8.2, 8.2, PALE2, 'u'); C.box(-6, -1, 62.5, 65.2, -3, 4, PALE, 'u');

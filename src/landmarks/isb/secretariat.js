@@ -6,7 +6,7 @@ import { L, mat } from '../../city/placekit.js';
 import { landmark, sides } from './stone.js';
 import { tinted, warm } from './windows.js';
 
-const WALL = mat(L.CONCRETE, 0xc9a983), BAND = mat(L.CONCRETE, 0xbf9f7a), FIN = mat(L.CONCRETE, 0xd0b18b), SOFFIT = mat(L.CONCRETE, 0x8a6f55), STAIN = mat(L.CONCRETE, 0x9a7b5e), BLOCK = mat(L.PLASTER, 0xcfb08c);
+const WALL = mat(L.PLASTER, 0xccb290), BAND = mat(L.PLASTER, 0xc0a583), FIN = mat(L.PLASTER, 0xd3ba98), SOFFIT = mat(L.CONCRETE, 0x8a6f55), STAIN = mat(L.PLASTER, 0xa38a6e), BLOCK = mat(L.PLASTER, 0xd0b897);
 const GLASS = [0x3b4549, 0x465257, 0x333c42, 0x51595a], AC = mat(L.METAL, 0xd9d6cc), FRAME = mat(L.METAL, 0x4a4138), ROOF = mat(L.CONCRETE, 0x9c8a73);
 const ROWS = 14, FLOOR = 3.5, FOOT = 12.5, TOP = FOOT + ROWS * FLOOR, HIGH = TOP + 3, BAY = 5.1, HALF = 2 * BAY, SIDE = 16.9, CUT = (2 * SIDE - (SIDE - HALF)) / Math.SQRT2, DEEP = .95;
 const pick = (i, j, k) => (i * 7 + j * 13 + k * 5 + i * j * 3) % 17;
