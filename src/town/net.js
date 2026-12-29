@@ -18,6 +18,26 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { 
 const key = (i, j) => (i + 4096) * 8192 + j + 4096;
 export const cellOf = (x, z) => `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}`;
 
+// The last way before each steep join on 7th Avenue.
+const gradeEnds = new Set([1527616485,159358043,6356260,19887284,1116368170,159360530]);
+
+// Smoothing each path separately shortens both ends. Continue the
+// grade through the last few metres to the common map height, even
+// where the nearest point on the shortened line is its endpoint.
+function approachHeight(q,x,z) {
+  const {S,s}=q, P=S.path;
+  const start=S.gradeStart && s<6;
+  if (!start && !(S.gradeEnd && P.length-s<6)) return q.y;
+  const node=start ? S.a : S.b;
+  const dx=x-node.x, dz=z-node.z, d2=dx*dx+dz*dz;
+  if (d2>=36) return q.y;
+  const i=start ? 6 : P.length-6;
+  const u=P.x[i]-node.x, v=P.z[i]-node.z;
+  if (u*u+v*v<1) return q.y;
+  const y=node.y+(P.y[i]-node.y)*(dx*u+dz*v)/(u*u+v*v);
+  return y+(q.y-y)*smooth(2,6,Math.sqrt(d2));
+}
+
 export class Town {
   /** index: public/map/town/index.json. route: core/route.js. load(name) gives one cell */
   constructor(index, route, load) {
@@ -107,6 +127,12 @@ export class Town {
     }
     for (const cap of links.values()) {
       const levels = new Set([...cap.streets].map(s => s.level));
+      if ([...cap.streets].some(S=>S.b===cap.node && gradeEnds.has(S.edges[0][15]))) {
+        for (const S of cap.streets) {
+          if (S.a===cap.node) S.gradeStart=true;
+          if (S.b===cap.node) S.gradeEnd=true;
+        }
+      }
       if (levels.size < 2) continue;
       for (const S of cap.streets) {
         (S.caps ??= []).push(cap);
@@ -166,7 +192,10 @@ export class Town {
       // four times farther away. Let its edge set the grade on that side.
       if (!cap && own && q.w*2 < nearest.w && q.e > 0)
         q.weight *= 1 - .92*smooth(0,1.15,q.e);
-      if (q.weight > 0) out[n++] = q;
+      if (q.weight > 0) {
+        if ((q.S.gradeStart || q.S.gradeEnd) && q.S.path.length>=12) q.y=approachHeight(q,x,z);
+        out[n++] = q;
+      }
     }
     out.length = n;
   }
