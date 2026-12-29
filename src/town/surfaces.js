@@ -1,3 +1,4 @@
+import { flatEdge } from './market.js';
 // OSM ways in tools/map/town/raja.py. The same way can have many edges.
 // Keep the walk and the concrete square on their own mapped outlines.
 const bazaar = new Set([
@@ -16,6 +17,10 @@ const saddar = new Set([
 
 const market = { dirt: 1, paint: false }, liaqat = { dirt: .83, paint: true, stripe: true };
 const shops = { dirt: .54, paint: false }, kashmir = { dirt: .43, paint: true };
+// Concrete runs up to the shops in the Circular Road film GrGy3WJ6Aic
+// and the Commercial Market ride of 1 July 2024.
+const FLAT = { dirt: .3, paint: false, bare: true, flat: true };
+export const edgeOf = street => flatEdge(street.edges[0][15]) ? FLAT : null;
 export function approach(street) {
   const id = street.edges[0][15];
   if (bazaar.has(id)) return street.name === 'Liaqat Road' || street.name === 'Liaquat Road' ? liaqat : market;

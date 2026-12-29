@@ -2,6 +2,7 @@
 // One vertex = position, normal, uv, colour (sRGB) + shade, and [layer, sign?, glow, sway].
 // glow 0..255 shines by day too (and more at night). atNight(level 0..1, kind 0..7) shines only with the lamps:
 // kind 0 to 3 warm bulbs, 4 and 5 white tubes, 6 a string of small lights, 7 a television; on plain layers the own colour shines.
+import { PRINTS, PRINTED } from './fronts.js';
 export const L = { PLASTER: 0, CONCRETE: 1, BRICK: 2, TILE: 3, SHUTTER: 4, WINDOW: 5, SHEET: 6, STONE: 7, WOOD: 8, CLOTH: 9, PAVE: 10, GROCERY: 11, CLOTHES: 12, MEDS: 13, KITCHEN: 14, METAL: 15, PHONES: 16, GOLD: 17, POSTERS: 18, PANEL: 19, BARK: 20, LEAF: 21, OFFICE: 22, STAIN: 23, FARWALL: 24, FARSHOP: 25, GRILLE: 26, ARCH: 27, SWEETS: 28, ROLLS: 29, SHOES: 30, TOOLS: 31, BOOKS: 32, BARBER: 33, JALI: 34, ROAD: 35 };
 // metres covered by one repeat of each layer
 export const SIZE = [3, 3, 1.5, 1.1, 1.1, 1, 1.2, 1.6, 1.2, 1.5, 1.6, 2.4, 2.4, 2.4, 2.4, 2, 2, 2, 3, 2.4, 1.2, 1.6, 1, 3, 1, 1, 1, 1, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4, .8, 3];
@@ -55,7 +56,14 @@ export class Mesh {
 }
 
 /** gives every sign its number: the shader finds the colours by it */
-export const openSheet = s => { s.rects.forEach((r, i) => { r.id = i; }); return s; };
+export const openSheet = s => { sheets(s); s.rects.forEach((r, i) => { r.id = i; }); return s; };
+/** the names of the trades below hang as printed sheets too: the same letters in the colours of PRINTS (fronts.js), as new rows at the end of the colour
+ *  table (4096 rows in material.js). s.prints: place of a name on the sheet -> its new rows. The page and the workers both call this, so the numbers agree */
+export function sheets(s) {
+  if (s.prints) return s; s.prints = new Map(); let n = 0;
+  for (const g of PRINTED) for (const i of s.group[g] ?? []) { const [x, y, w, h] = s.rects[i], at = x + '_' + y; if (s.prints.has(at)) continue; const own = []; n++; for (let k = 0; k < 6; k++) { own.push(s.rects.length); s.rects.push(Object.assign([x, y, w, h, ...PRINTS[(n * 3 + k) % PRINTS.length]], { from: i })); } own.push(s.rects.length); s.rects.push(Object.assign([x, y, w, h, '#b3202a', '#ffffff', '#ffffff'], { from: i })); s.prints.set(at, own); }
+  if (s.rects.length > 4096) throw new Error('more signs than the colour table holds'); return s;
+}
 const GLASS = new Set([L.WINDOW, L.GRILLE, L.OFFICE, L.FARWALL]), KINDS = [0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 7];
 /** white and cream signs shine less after dark, or their text drowns in the light. Yellow is a colour, not pale */
 const pale = c => !!c && [1, 3, 5].every(i => parseInt(c.slice(i, i + 2), 16) > 153);
@@ -78,7 +86,7 @@ export class Frame {
   picture(u0, u1, v0, v1, d, r, glow, back = false) { const P = [this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)]; this.stamp(back ? P.reverse() : P, r, glow, back); }
   /** a sign on any four corners: low left, low right, high right, high left. r[7] = a painted advert from the other sheet */
   stamp(P, r, glow, back = false) {
-    if (!r[7]) this.m.ids.add(r.id); const e = r[7] ? 1.5 : 0, W = r[7] ? 2048 : 4096, H = r[7] ? 1536 : 5120, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
+    if (!r[7]) this.m.ids.add(r.from ?? r.id); const e = r[7] ? 1.5 : 0, W = r[7] ? 2048 : 4096, H = r[7] ? 1536 : 5120, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
     this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0x010101 * (r[7] ? 170 + chance(P[0][0], 0, P[0][2]) * 70 | 0 : 200 + chance(P[0][0], 0, P[0][2]) * 55 | 0), 1, r.id & 255, 1 | (pale(r[4]) ? 2 : 0) | (r[7] ? 4 : 0) | r.id >> 8 << 3, glow);
   }
   /** box between two corners. skip = letters of faces to leave out: f(ront) b(ack) l r t(op) u(nderside) */
