@@ -178,7 +178,7 @@ console.log('Checked',bank.length,'ramp objects and both pack orders');
 // and leaves, and leave room for the shoulders of each waiting passenger.
 const { streetLife } = await import('../src/town/isb-life.js');
 handheld.on = false;
-const space = { seat:[452,132], rail:[490,28], wall:[490,28], car:[262,114], bike:[117,57], kiosk:[216,162], guard:[164,108],
+const space = { trail:[518,128], brush:[194,88], reed:[137,58], seat:[452,132], rail:[490,28], wall:[490,28], car:[262,114], bike:[117,57], kiosk:[216,162], guard:[164,108],
   bin:[42,42], visitor:[47,47], queue:[247,106], hedge:[226,64], flowers:[151,76], screen:[433,172], shade:[940,455] };
 for (const [kind,[w,d]] of Object.entries(space)) {
   for (const lod of [0,1,2]) for (const seed of [0,1,2,3]) {
