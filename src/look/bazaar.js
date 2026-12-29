@@ -25,6 +25,21 @@ vec3 marketPavers(vec2 p, vec2 dl, float grain, float dust, float night) {
   float fade = 1.-smoothstep(.025,.14,px);
   vec3 stone = mix(vec3(.409,.405,.391),vec3(.658,.65,.63),light);
   stone *= 1.+(.19*(h21(id)-.5)-.47*grout)*fade;
+  // Flat stone channels beside the arches (comm3_02 at 02:00).
+  // Estimate the width and grate spacing. Keep the shop walks level.
+  float edge = abs(abs(p.x)-4.8);
+  if (edge < .20+px && p.y > 6.) {
+    float seam = abs(mod(p.y,.8)-.4);
+    float cut = min(abs(edge-.185),seam);
+    vec3 drain = vec3(.36,.35,.33) * (1.-.38*(1.-smoothstep(.003,.012+px,cut))*fade);
+    float end = abs(mod(p.y,12.8)-6.4);
+    if (end < .32+px) {
+      float slot = 1.-smoothstep(.009,.024+px,abs(mod(p.x,.08)-.04));
+      vec3 iron = vec3(.135,.124,.115) * (1.-.8*slot*fade);
+      drain = mix(drain,iron,1.-smoothstep(-px,px,max(edge-.15,end-.27)));
+    }
+    stone = mix(stone,drain,1.-smoothstep(.20-px,.20+px,edge));
+  }
   return stone*(.71+.16*grain+.25*dust)*mix(1.,.56,night);
 }`;
 
