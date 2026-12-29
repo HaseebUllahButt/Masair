@@ -80,6 +80,7 @@ export function shapesOf(cells) {
       junctions: c.junctions.map(([node,r]) => r.length ? Object.assign(S.add(metres(r),'cross'),{node}) : null),
       walks: c.walks.map(walk)
     };
+    for (const [i, layer] of c.divider ?? []) parts.walks[i].divider = layer;
     for (const [kind,i,n,l] of c.levels ?? []) for (let j=i; j<i+n; j++) {
       if (parts[kind][j]) parts[kind][j].level = l;
     }
@@ -303,16 +304,18 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       // The two narrow streets under the market arches, as in street-kinds.js.
       // Allow the curved kerbs. Skip the two detached strips beyond Murree Road.
       const market = st.name === 'Commercial Market Road' && P.w[0] < 5 && q.e < 1;
+      // Both halves carry two lanes. The July 2024 ride shows no centre paint.
+      const divided = st.edges[0][15] === 229815097 || st.edges[0][15] === 233822661;
       const style = plaza && approach(st);
       const repaired = style ? (style.stripe ? 7.75 : tightLane(st,q.w) ? 5 : 7.5) : 0;
-      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : repaired || (market ? 6 : tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
+      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : divided ? 4 : repaired || (market ? 6 : tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
         let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z);
         // Separate wear on the white shoulder line and the yellow median line.
         const dust = grit(x,z);
         const left = !isb ? 1 - (style?.dirt ?? 0) : dust && dust*(.24+.19*Math.sin(s*.25+x*.13));
         const right = dust ? dust*(.21+.16*Math.sin(s*.43+z*.18)) : 0;
-        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, isb ? Math.max(1,o.lanes) : st.oneway ? 1 : st.lanes, left, right, shade(x, z, y), type)); } return i; }));
+        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, isb ? Math.max(1,o.lanes) : st.oneway && !divided ? 1 : st.lanes, left, right, shade(x, z, y), type)); } return i; }));
     }
   }
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
@@ -395,6 +398,14 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     const point = ([x,z]) => {
       const k = key(x,z);
       if (!pts.has(k)) {
+        if (shape.divider) {
+          const y = walkGrade(x,z), soil = shape.divider === 'soil';
+          const layer = soil ? LAY.dirt : LAY.paver;
+          const tint = soil ? [.93,.73,.54] : [.98,.95,.90];
+          pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,tint,shade(x,z,y),
+            layer,layer,0,soil ? 0 : 64));
+          return pts.get(k);
+        }
         const y = walkGrade(x,z), dust = grit(x,z);
         const sand = dust && dust*(.29+.16*Math.sin(x*.67+z*.52));
         pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,PAVER,shade(x,z,y),
@@ -446,6 +457,13 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         }
         if (kind === 'kerb' || (kind === 'ride' && walk)) {
           const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
+          if (shape.divider) {
+            // Unpainted concrete blocks. The very top meets the pavers.
+            const v = (p,y,up,s,l) => hard.v(p[0],y+up,p[1],[ox,0,oz],l,up,
+              [.85,.83,.78],s*(up > 0 ? .98 : .64));
+            hard.q(v(a,ya,-.06,sa,la),v(b,yb,-.06,sb,lb),v(b,yb,KERB,sb,lb),v(a,ya,KERB,sa,la));
+            continue;
+          }
           const street = plaza && closest(x,z)?.S, style = street && approach(street);
           const flag = (kind === 'kerb' && lip(x,z)) || (style && !style.paint ? 0 : PAINT);
           // Keep the full riding lip. Dust hides its foot. Individual exposed
