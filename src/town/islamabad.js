@@ -115,12 +115,17 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   const bridge = S.level > 0;
   const span = retaining(q);
   const bank = span && q.s>=span[0] && q.s<=span[1];
-  const height = p => {
+  const height = (p,y) => {
     const s = q.s+(p[0]-t.x)*t.dx+(p[1]-t.z)*t.dz;
-    if (bank) return (walk ? .15 : 0)+.72+.16*Math.max(0,Math.min(1,(s-span[0])/3,(span[1]-s)/3));
+    if (bank) {
+      // The shared footpath drops towards the lower slip. Follow
+      // the upper lane with the coping until the two roads meet.
+      const crest = walk ? Math.max(.15,S.path.point(S.path.y,s)-y) : 0;
+      return crest+.72+.16*Math.max(0,Math.min(1,(s-span[0])/3,(span[1]-s)/3));
+    }
     return zeroPoint ? .70 : bridge ? .89 : Math.max(walk ? .15 : 0,cut(S,s));
   };
-  let ha = height(a), hb = height(b);
+  let ha = height(a,ya), hb = height(b,yb);
   // The open approaches need a parapet above the upper footpath, too.
   // Follow the street on this side of the cut until the two grades meet.
   if (S.toTunnel || (S.level < 0 && S.edges[0][15] < 0)) {
