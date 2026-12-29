@@ -82,7 +82,8 @@ export function lifeOf(K) {
     const up = R.is(.72), n1 = two ? Math.ceil(quota * .62) : quota, A = [u.u0 + .22, u.u1 - .22], [f, t] = end > 0 ? A : [A[1], A[0]], first = row(n1, f, t, Math.min(.62 / Math.cos(a1), 1.98 / Math.max(.1, Math.abs(Math.sin(a1)))), 'a', (s, i) => { const it = bike(s, low + inner / 2 + (i & 1 ? .05 : 0), a1 + R.in(-.025, .025), 'a'); if (it) { it.sale = true; it.up = up; if (two && i % 2) it.plain = true; } return it; });
     let second = []; if (two) {
       const d = low + deep - wide(a2) - .02, way = R.of([1, -1]) * (R.is(.6) ? 1 : -1); // a used bike on its side stand, each a little different
-      if (left > 1.9 && W > 5.4 && (p.real ? R.is(.5) : R.is(.22))) { const [x, z] = X(e, u.u0 + W / 2 + R.in(-.5, .5) * (W - 5.2), low + deep - .97), r = R.is(.8) ? 1 : -1; put('car', x, z, e.rx * r, e.rz * r, paleCar(id), { S, kerb: .14 }); }
+      if (left > 1.9 && W > 5.4 && (p.real ? p.real.edge === 'mehran' : R.is(.2))) { // before a real shop only where the film shows one
+        const [x, z] = X(e, u.u0 + W / 2 + R.in(-.5, .5) * (W - 5.2), low + deep - .97), r = R.is(.8) ? 1 : -1; put('car', x, z, e.rx * r, e.rz * r, paleCar(id), { S, kerb: .14 }); }
       const nose = R.is(.6) ? 0 : PI; second = row(quota - first.length, t, f, Math.min(.62 / Math.cos(a2), 1.98 / Math.sin(a2)), 'b', (s, i) => { const h = dice(id + 'b' + Math.round(s * 100)); for (const back of [0, .12, .26]) { const it = bike(s, d - back, way * a2 + h.in(-.05, .05) + nose + (h.is(.08) ? PI : 0), 'b'); if (it) { it.up = h.is(.3); it.sale = h.is(.25); return it; } } return null; });
     }
     // at the bikes: a mechanic, somebody on his seat, men who look at one and talk about the price
