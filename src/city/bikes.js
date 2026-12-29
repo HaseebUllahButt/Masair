@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { ownDepth } from '../core/kinds.js';
 import { cityLike } from './material.js';
-import { MODELS, bikeShape, inks, modelOf, plainOf, leans, LEAN, SHIFT } from './bikeshapes.js';
+import { MODELS, bikeShape, inks, modelOf, plainOf, leans, tipOf, LEAN, SHIFT, TIP, UP } from './bikeshapes.js';
 
 const FULL = [8, 20, 24, 30], PLAIN = [16, 32, 42, 60], MOST = [6, 34, 44, 60], BOX = 26; // the forms: near, middle, light, and the light ones in the mirrors
 const REAR = 55; // metres: farther back a bike is a few points in the mirror
@@ -26,6 +26,7 @@ export class Bikes {
       const look = a[i + 5], model = modelOf(look), near = d < FULL[level] && !plainOf(look) && full < MOST[level]; let k = level && behind ? MIRROR : near && n[model] < CAP[model] ? model : d < PLAIN[level] && n[4 + model] < CAP[4 + model] ? 4 + model : level || d < BOX ? LIGHT : MIRROR; if (n[k] >= CAP[k]) continue; if (k < 4) full++; const o = n[k]++, m = this.sets[k], e = m.instanceMatrix.array, q = o * 16;
       // on the side stand it leans to the left; the wheels then stand a little to the right, so that the bike keeps the middle of its place
       const rx = a[i + 3], rz = a[i + 4], t = leans(look) ? LEAN + (i % 5 - 2) * .012 : 0, c = Math.cos(t), s = Math.sin(t), off = s * SHIFT; e[q] = rx * c; e[q + 1] = s; e[q + 2] = rz * c; e[q + 4] = -rx * s; e[q + 5] = c; e[q + 6] = -rz * s; e[q + 8] = -rz; e[q + 9] = 0; e[q + 10] = rx; e[q + 12] = a[i] + rx * off; e[q + 13] = a[i + 1]; e[q + 14] = a[i + 2] + rz * off; e[q + 15] = 1; e[q + 3] = e[q + 7] = e[q + 11] = 0; inks(look, m.instanceColor.array, o * 3);
+      const tip = tipOf(look); if (tip) { const u = Math.cos(TIP), v = Math.sin(TIP) * tip; for (let j = 4; j < 7; j++) { const up = e[q + j], back = e[q + j + 4]; e[q + j] = up * u + back * v; e[q + j + 4] = back * u - up * v; } e[q + 13] += UP; } // one wheel on the raised strip
       if (level && !behind && d < 12 && f_(a, i, p, dir) < 2 && n[MIRROR] < CAP[MIRROR]) this.copy(m, o, n[MIRROR]++); // beside the rider: the mirrors show it too
     }
     this.sets.forEach((m, k) => { if (!n[k] && this.warm) { m.instanceMatrix.array.fill(0, 0, 16); m.count = 1; } else m.count = n[k]; /* in the first pictures one without size, so nothing is new for the card during the ride */ m.userData.all = m.count; m.visible = m.count > 0; for (const l of [m.instanceMatrix, m.instanceColor]) { l.clearUpdateRanges(); l.addUpdateRange(0, m.count * l.itemSize); l.needsUpdate = true; } });
