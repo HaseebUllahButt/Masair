@@ -5,12 +5,12 @@ import * as THREE from 'three';
 import { FIRST } from './first-signs.js';
 import { picture, points, coming } from '../core/pictures.js';
 import { send } from '../core/sends.js';
-const NAMES = ['letters', 'marks'], known = new Set(FIRST.ids), STRIP = 256e3; // bytes for the card in one picture
+const NAMES = ['letters', 'marks'], known = new Set(FIRST.ids), STRIP = 256e3, HIGH = 1.25; // bytes for the card in one picture; a sheet is this much higher than wide (4096 x 5120)
 
 const look = (t, R) => { t.format = THREE.RedFormat; t.flipY = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); return t; };
 async function whole(name, R) { const t = look(new THREE.Texture(await picture(name)), R); t.needsUpdate = true; await send(R, () => R.initTexture(t)); return t; }
 /** room for a sheet on the card, still empty: 0 means no letter */
-function room(size, R) { const t = look(new THREE.DataTexture(null, size, size), R); t.mipmapsAutoUpdate = false; t.source.dataReady = false; t.needsUpdate = true; R.initTexture(t); return t; }
+function room(size, R) { const t = look(new THREE.DataTexture(null, size, size * HIGH), R); t.mipmapsAutoUpdate = false; t.source.dataReady = false; t.needsUpdate = true; R.initTexture(t); return t; }
 /** one piece of a sheet goes to its place. list = one number for each point; from, wide: where it lies in the list */
 function put(R, t, list, x, y, w, h, from = 0, wide = w) {
   const gl = R.getContext(), S = R.state; S.bindTexture(gl.TEXTURE_2D, R.properties.get(t).__webglTexture); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); S.pixelStorei(gl.UNPACK_ALIGNMENT, 1); S.pixelStorei(gl.UNPACK_ROW_LENGTH, wide);
@@ -29,9 +29,9 @@ export function signSheets(ctx, dir) {
   let job = null, full = !first, done; const all = first ? new Promise(ok => { done = ok; }) : Promise.resolve();
   async function rest() {
     for (const [i, name] of NAMES.entries()) if (!maps[i].value.whole) {
-      const W = size[i], rows = Math.floor(STRIP / W), t = room(W, R);
-      const get = y => { const p = y < W ? points({ name: dir + name, y, h: Math.min(rows, W - y) }) : null; p?.catch(() => {}); return p; }, ahead = [0, 1, 2, 3].map(k => get(k * rows)); // some strips ahead, so that no picture waits for one
-      try { for (let y = 0; y < W; y += rows) { const { list } = await ahead.shift(); ahead.push(get(y + 4 * rows)); await turn(); put(R, t, list, 0, y, W, list.length / W); } } catch (e) { t.dispose(); throw e; }
+      const W = size[i], H = W * HIGH, rows = Math.floor(STRIP / W), t = room(W, R);
+      const get = y => { const p = y < H ? points({ name: dir + name, y, h: Math.min(rows, H - y) }) : null; p?.catch(() => {}); return p; }, ahead = [0, 1, 2, 3].map(k => get(k * rows)); // some strips ahead, so that no picture waits for one
+      try { for (let y = 0; y < H; y += rows) { const { list } = await ahead.shift(); ahead.push(get(y + 4 * rows)); await turn(); put(R, t, list, 0, y, W, list.length / W); } } catch (e) { t.dispose(); throw e; }
       await turn(); smaller(R, t); await turn(); await turn(); const old = maps[i].value; maps[i].value = t; t.whole = true; old.dispose();
     }
     full = true; done();
