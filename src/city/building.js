@@ -347,7 +347,7 @@ function shops(F, e, W, gh, S, units) {
       else if (dep > 1.15 && !ware[2]) { F.box(a + .15, z - 1, step, step + .95, -.95, -.35, m(q.is(.5) ? L.TILE : L.WOOD, q.of([0xd9cdb4, WOOD, accent])), 'b', .9, .6); F.box(a + .1, z - .95, step + .95, step + 1, -1, -.3, m(L.STONE, 0x8d8a86), 'b', 1); }
       if (q.is(.4)) { const one = () => keeper(F, a + w * q.in(.25, .6), step, -dep * (ware[2] && ware[2] !== 'desk' ? .3 : .72), q, S.lod > 0); if (S.lod) F.m.fine(one); else one(); } });
     }); if (lod) F.wall(a, z, head - .5, head, -.2, m(L.PLASTER, 0x3a342e), .6);
-    F.m.quiet--; if (!V && Dg - D > .85 && q.is(K.awning)) P.awning(F, a, z, head + .02, D, q, lod, Dg - D - .02, !(e.low < Dg), /bikes|print/.test(S.b.street));
+    F.m.quiet--; if (!V && Dg - D > (/bikes|print/.test(S.b.street) ? .58 : .85) && q.is(K.awning)) P.awning(F, a, z, head + .02, D, q, lod, Dg - D - .02, !(e.low < Dg), /bikes|print/.test(S.b.street));
     if (!lod && !V && Dg > .35 && !(ware[2] && ware[2] !== 'plates' && /home|office|health|phone/.test(grp))) F.m.fine(() => P.hanging(F, a, z, head - .02, Math.min(.12, Dg - .2), grp, strip));
     if (!lod && !V && Dg > .9 && (e.low ?? 9) > .9) F.m.fine(() => P.goods(F, a, z, .95, grp, q, Math.min(Dg, e.low ?? 9), ware[2]));
     })(V ? F.sub(0, 0, -V) : F, V ? { ...e, inner: (e.inner ?? 3) - V } : e);
