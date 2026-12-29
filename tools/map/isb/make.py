@@ -11,6 +11,7 @@ from shapely import LineString, Point, Polygon, STRtree
 from shapely.ops import substring
 
 import source
+import loop
 from grade import heights, layer, extend, SEVENTH
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'town'))
@@ -93,12 +94,21 @@ def empty():
 
 def paving(cells,index,edges,joins,cuts,profiles,reserved,y,signals):
     # Keep existing node numbers. Only append the new level boundaries.
+    start = next(i for i,(k,_,_) in enumerate(edges) if k in loop.WAYS)
+    extra,attrs = edges[start:],profiles[start:]
+    del edges[start:],profiles[start:]
     degree = Counter(p for _,_,pts in edges for p in (pts[0],pts[-1]))
     extend(edges,profiles)
     for _,t,pts in edges:
         if 'extension' in t:
             for p in (pts[0],pts[-1]):
                 degree.setdefault(p,2)
+    assert len(edges)==521 and len(degree)==397
+    index['loopWays'] = loop.WAYS
+    index['loopEnds'] = loop.CLOSED
+    degree.update(p for _,_,pts in extra for p in (pts[0],pts[-1]))
+    edges.extend(extra)
+    profiles.extend(attrs)
     circles = {p for _,t,pts in edges if t.get('junction')=='roundabout' for p in (pts[0],pts[-1])}
     ids = {p:i for i,p in enumerate(degree)}
     for p,i in ids.items():
