@@ -119,6 +119,25 @@ The outlines come from OpenStreetMap and Microsoft buildings. Names are plain le
 
 Holy Family Hospital is not built: its red tower stands 200 m from the open end of Fifth Road and looks the other way.
 
+## Known places of the bazaars and Satellite Town (28 December 2026)
+
+| Place | x, z, heading | Size | What a rider knows it by | Pictures | Good to |
+| --- | --- | --- | --- | --- | --- |
+| Mohan Temple and Muhammadi mosque (`mohanTemple`) | -420.5, -1631.4, 80 | 17 x 11 x 26 | black carved spire with a bush on top, brown wooden bay, beside it the white tiled mosque with purple lines and one minaret | October 2026 (film), about 2012 (whole spire) | place 3 m, heights 15 percent; backs and ground floor of the temple are a guess |
+| Rasheed Sweets (`rasheedSweets`) | 524, -4051.4, 266 | 17 x 15 x 18 | cream house just south of the aljanat mall with two long red boards | August 2026 (street), May 2025 (night) | place 3 m, heights 10 percent; sides and goods are a guess |
+
+Looked at and left out, because no rider can see them from an open street:
+
+| Place | Why |
+| --- | --- |
+| Asghar Mall College | its front with the three spires looks east onto Holy Family Road, which is closed. From Asghar Mall Road houses hide it. It would show if the first 200 m of Holy Family Road opened |
+| Holy Family Hospital | the same closed road; 200 m from the open end of Fifth Road |
+| Eidgah Sharif | the domed shrine stands 170 m behind Asghar Mall Road |
+| Rawalpindi Medical University | the old campus is on Tipu Road, the new block behind Holy Family Hospital; both roads are closed |
+| Nawaz Sharif Park | the old name of Allama Iqbal Park. Its gate on Murree Road is built (`iqbalPark`) |
+
+The sign sheet is 4096 x 5120 since this round. About 970 rows are free, room for some 190 names of landmarks. To make it higher again, change H in `signs.html`, HIGH in `sheets.js`, the height in `mesh.js` and the factor in `material.js`.
+
 ## Islamabad (`src/landmarks/isb/`)
 
 Read from street pictures of February to September 2026. Sizes are good to about 10 to 20 percent.
@@ -166,7 +185,6 @@ BWP Mosque of the map is a room of the hotel at 12100 left (`premierHotel`).
 | Rawalpindi Arts Council | off the road. Not checked from the road |
 | Siddeeq Public School, Sixth Road (`siddeeqSchool`) | live, in `src/landmarks/town/`. North side, 33.64304, 73.06997, 66 x 46 x 8.6 m. Two white houses: D-2 (west) and the one with arched windows (east). Place and widths from the view from above and two map pins that agree within 25 m; look from photos of October 2025 and August 2021. Heights good to about 10 percent; backs, side walls and most of the arched house front are partly a guess. The branch on Asghar Mall Road (33.6267, 73.0681) is another house |
 | Bambino Hotel (map: 33.61209, 73.06568) | a hotel in the second row, on Umar Road behind Hotel Abbasi Palace; street pictures of July to September 2026 from Murree Road do not show it. No source names a Bambino cinema in Rawalpindi; the one with that name was in Karachi |
-| Nawaz Sharif Park, Rawalpindi Medical University | not looked at closely |
 | Block with the green pattern at Committee Chowk, beam "Let's keep the city clean" near the hospital, Rescue 1122, green and white minaret at Faizabad | seen in pictures, next in line |
 | Old cinemas | not looked for closely |
 

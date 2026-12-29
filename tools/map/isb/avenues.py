@@ -9,7 +9,8 @@ from shapely import Point, Polygon, LineString, STRtree
 from fill import town
 
 # Half widths and half depths. Include the customer, guard and shade, where present.
-SPACE = {'car':(262,114), 'bike':(117,57), 'kiosk':(216,162), 'guard':(164,108),
+SPACE = {'trail':(518,128), 'brush':(194,88), 'reed':(137,58),
+         'car':(262,114), 'bike':(117,57), 'kiosk':(216,162), 'guard':(164,108),
          'bin':(42,42), 'visitor':(47,47), 'queue':(247,106), 'hedge':(226,64),
          'seat':(452,132), 'rail':(490,28), 'wall':(490,28), 'flowers':(151,76), 'screen':(433,172), 'shade':(940,455)}
 D = Point(262200,-1431000)

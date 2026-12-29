@@ -5,7 +5,7 @@ import { PARKED } from '../city/sizes.js';
 import { bench, bike, bikeBox, cart, dustbin } from '../city/props.js';
 import { handheld } from '../city/mesh.js';
 import { board } from '../landmarks/isb/streetParts.js';
-import { shrub, clip } from '../city/isb.js';
+import { shrub, clip, tuft } from '../city/isb.js';
 
 const gravel = mat(L.ROAD, 0x837662), steel = mat(L.METAL, 0x686b68);
 const dark = mat(L.METAL, 0x215747), fruitWood = mat(L.WOOD, 0x825638);
@@ -136,6 +136,43 @@ function stand(tag, F, R, angle, lod, height, sheet, people) {
   if (people) F.m.light(...F.at(0,2.08,.83),0xffe2b1,.45,5);
 }
 
+// Keep the split between lanes low. Only the strips farther from a
+// junction carry a woody centre or a foot track.
+const earth = mat(L.ROAD,0x887858);
+function meadow(F, tag, height, lod, R) {
+  if (lod === 2) return;
+  const grass = (u,d,h) => {
+    const [x,,z] = F.at(u,0,d);
+    tuft(F.m,x,height(x,z),z,h,x.toFixed(2)+'/'+z.toFixed(2));
+  };
+  if (tag === 'trail') {
+    let a,b;
+    const bend = R.in(-.22,.22);
+    for (let i=-5; i<=5; i++) {
+      const mid = bend*(1-i*i/25)+R.in(-.05,.05);
+      const r = R.in(.36,.53)*Math.min(1,(5.2-Math.abs(i))*.56);
+      const at = d => {
+        const [x,,z] = F.at(i,0,d);
+        return [i,height(x,z)-F.o[1]+.055,d];
+      };
+      const c = at(mid+r), d = at(mid-r);
+      if (a) F.face([a,c,d,b],earth,R.in(.87,1));
+      a = c; b = d;
+      if (!lod && !handheld.on && R.is(.76))
+        grass(i*.92,(i%2 ? 1 : -1)*R.in(.92,.99),R.in(.28,.51));
+    }
+  } else if (tag === 'brush') {
+    const [x,,z] = F.at(-.44,0,0);
+    shrub(F.m,{x,y:height(x,z),z,r:R.in(.42,.69),h:R.in(.51,.95)},lod);
+    if (lod || handheld.on) return;
+    for (const u of [-1.57,.81,1.56]) for (const d of [-.35,.35])
+      grass(u,d,R.in(.39,.65));
+  } else if (!lod && !handheld.on) {
+    for (let i=-2; i<=2; i++)
+      grass(i*.54,R.in(-.27,.27),R.in(.23,.39));
+  }
+}
+
 // A path through the garden with a small bay for the bench. Sample the
 // ridge on both sides so that the path follows the fall of the lawn.
 const pavers = mat(L.PAVE,0xc2ad94);
@@ -195,7 +232,9 @@ export function streetLife(mesh, rows, lod, height, pavement, boards, people, ca
   for (const [tag,u,v,angle] of rows) {
     const x = u/100, z = v/100, R = dice('sector'+u+'/'+v);
     const F = new PlaceFrame(mesh,x,height(x,z),z,Math.cos(angle),Math.sin(angle),sheet);
-    if (tag === 'seat') {
+    if (tag === 'reed' || tag === 'brush' || tag === 'trail') {
+      meadow(F,tag,height,lod,R);
+    } else if (tag === 'seat') {
       garden(F,height,lod,R);
     } else if (tag === 'rail' || tag === 'wall') {
       boundary(F,height,lod,tag === 'rail');
