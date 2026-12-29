@@ -20,11 +20,11 @@ async function start(low, blue, all) {
   town = new Town(index, buildRoute(route), n => loadMap('town/' + n));
   await openPack(all ? 'isb!' : 'isb', { town, land, load: loadMap, bytes: mapBytes });
   if (blue) {
-    const [north, { default: mall }, { default: towers }, loop] = await Promise.all([
-      loadMap('isb/blue'), import('../landmarks/isb/centaurus.js'), import('../landmarks/isb/blueArea.js'),
+    const [north, { default: mall }, { default: towers }, { default: avenue }, loop] = await Promise.all([
+      loadMap('isb/blue'), import('../landmarks/isb/centaurus.js'), import('../landmarks/isb/blueArea.js'), import('../landmarks/isb/avenue.js'),
       LOOP || all ? loadMap('isb/loop-side') : [],
     ]);
-    const places = [mall, ...towers];
+    const places = [mall, ...towers, ...avenue];
     if (LOOP || all) {
       const { loopPlaces } = await import('../landmarks/isb/loop.js');
       places.push(...loopPlaces(north));

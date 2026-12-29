@@ -10,7 +10,7 @@ import { unpackPlan } from './first-plan.js';
 import { retryImport } from '../core/retry-import.js';
 import { loadMap } from '../core/maps.js';
 import { allTrees } from './tree-shapes.js';
-import { BIKE_PAINT } from './props.js';
+import { bikeLooks, packLook } from './bikeshapes.js';
 import saddar from '../landmarks/saddar/index.js';
 import { PlaceFrame, mat, L } from './placekit.js';
 import { buildRoute } from '../core/route.js';
@@ -95,12 +95,14 @@ async function cell(id, lod) {
   const w = await layout(), [i, j] = id.split('_').map(Number), x0 = i * CELL, z0 = j * CELL, whole = w.cells.get(id), c = whole && low && z0 > 40 && z0 < 990 && Math.abs(x0) < 1100 ? thin(whole) : whole, mesh = new Mesh(lod ? 8192 : 49152), e = env(z0 + CELL / 2); if (!c) return { g: null, at: [x0, 0, z0], n: 0, trees: new Float32Array(0), people: new Float32Array(0) };
   const hid = !!origin && Math.hypot(x0 + CELL / 2 - origin.x, z0 + CELL / 2 - origin.z) > ROUND;
   for (const p of c.plots) { const was = hid && p.look ? new Set(mesh.ids) : null; drawPlot(mesh, p, { ...e, zone: p.zone }, lod); if (was) mesh.ids = was; } roadside(mesh, c, lod, signs, net); mesh.dim = 0; if (c.back?.length) drawSides(mesh, c, lod, { ...e, net, low });
-  return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people), parked: standing(c), bikes: lod ? null : bikesOf(c), verge: new Float32Array(c.verge ?? 0) };
+  return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids], lights: lod ? mesh.lights : null, n: c.plots.length, trees: new Float32Array(c.trees), people: new Float32Array(c.people), parked: standing(c), bikes: lod ? null : bikesOf(c), late: later(c, lod), verge: new Float32Array(c.verge ?? 0) };
 }
+/** what comes to this block when the lamps are on (night() in town/street-life.js). A phone shows every second person */
+const later = (c, lod) => { if (!c.lateItems?.length && !c.latePeople?.length) return null; const L = { items: c.lateItems ?? [] }, m = c.latePeople ?? []; return { people: new Float32Array(low ? m.filter((_, i) => (i / 9 | 0) % 2 === 0) : m), parked: standing(L), bikes: lod ? null : bikesOf(L) }; };
 /** the parked vehicles of a cell: place, way of the nose, sort, and a number that picks model and paint */
 const standing = c => new Float32Array(c.items.filter(i => PARKED.includes(i.t)).flatMap(i => [i.x, i.y, i.z, i.rx, i.rz, PARKED.indexOf(i.t), dice(i.t + i.seed)() * 1e6 | 0]));
-/** the parked bikes of a cell: place, direction, paint (the same as in the far form); + 10 for one behind other things */
-const bikesOf = c => new Float32Array(c.items.filter(i => i.t === 'bike').flatMap(i => [i.x, i.y, i.z, i.rx, i.rz, BIKE_PAINT.indexOf(dice(i.t + i.seed).of(BIKE_PAINT)) + (i.plain ? 10 : 0)]));
+/** the parked bikes of a cell: place, direction, look (the same paint as in the far form) */
+const bikesOf = c => new Float32Array(bikeLooks(c.items).flatMap(o => [o.it.x, o.it.y, o.it.z, o.it.rx, o.it.rz, packLook(o)]));
 /** one modelled landmark in one of its three forms, on a plain base where the ground falls away */
 export function drawPlace(m, l, lod, signs) {
   const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own); F.land = (x, z) => net.land(x, z);

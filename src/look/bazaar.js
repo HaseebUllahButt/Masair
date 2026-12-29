@@ -65,36 +65,6 @@ vec3 drain( vec3 base, vec4 road, float aa, float grit, bool lane, inout float r
   return base;
 }`;
 
-// Commercial Market. The light rings are courses of individual stones.
-// Local metres keep the pattern centred between the kerbs as the street bends.
-export const market = /* glsl */`
-vec3 marketPavers(vec2 p, float grain, float dust, float night) {
-  float pitch = 4.40;
-  float bay = floor(p.y/pitch);
-  vec2 d = vec2(p.x + .27*(mod(bay,2.)*2.-1.), mod(p.y,pitch)-pitch*.5);
-  float radius = length(d), row = radius/.12;
-  float px = max(.002,.5*length(fwidth(p)));
-  // Stagger the rectangular stones outside each circle.
-  vec2 tile = p / vec2(.12,.20);
-  tile.y += .5*mod(floor(tile.x),2.);
-  vec2 size = vec2(.12,.20);
-  vec2 id = floor(tile);
-  if (row < 14.) {
-    float count = 4.*floor(row)+2.;
-    float sector = (atan(d.y,d.x+.00001)/6.2831853+.5)*count + .5*mod(floor(row),2.);
-    tile = vec2(row,sector);
-    id = vec2(floor(row)+bay*17.,mod(floor(sector),count));
-  }
-  vec2 joint = (.5-abs(fract(tile)-.5))*size;
-  float grout = (1.-smoothstep(.004-px,.004+px,min(joint.x,joint.y)))*min(1.,.008/px);
-  float light = 1.-smoothstep(.058-px,.058+px,abs(mod(radius,.48)-.18));
-  light *= 1.-smoothstep(1.68-px,1.68+px,radius);
-  float fade = 1.-smoothstep(.025,.14,px);
-  vec3 stone = mix(vec3(.397,.382,.35),vec3(.658,.634,.578),light);
-  stone *= 1.+(.19*(h21(id)-.5)-.47*grout)*fade;
-  return stone*(.71+.16*grain+.25*dust)*mix(1.,.56,night);
-}`;
-
 // Raja Bazaar. One grid runs through both former carriageways and the crossings.
 // Pale blocks with brick borders, an estimate from the colour of the arcades.
 export const raja = /* glsl */`

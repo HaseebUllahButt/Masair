@@ -1,7 +1,7 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
 import { forPieces, withPieces } from '../core/pool.js';
-import { concrete, cover, market, raja } from './bazaar.js';
+import { concrete, cover, raja } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { packed, repeated, firstStack, firstPicture } from '../core/pictures.js';
@@ -209,7 +209,7 @@ export async function groundMaterials(ctx) {
         gl_Position.z -= ( vType < 1.5 ? 3.0 : vType < 3.5 ? 2.0 : 1.0 ) * 0.00000024 * gl_Position.w;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
-      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${raja}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -262,6 +262,11 @@ export async function groundMaterials(ctx) {
             sand = mix( sand, worn, fade );
             dust = mix( dust, worn, fade );
           }
+          // Unmarked grey asphalt with dusty margins at Commercial Market.
+          if (abs(vType-3.75)<.01) {
+            float dirt = smoothstep(0.,1.,sand+.16*w0.b);
+            pale = mix(pale*vec3(1.44,1.49,1.53),vec3(.235,.214,.181)*(.7+.3*grain),.54*dirt);
+          }
           pale *= mix( 1.0, dim, lamps );
           tar = mix( tar, pale, city );
         }
@@ -311,9 +316,6 @@ export async function groundMaterials(ctx) {
         } else if (vType > 6.5) {
           tar = rajaBlocks(vRoad.xy,dl,24.*a.r,age,lamps);
           rough = .87;
-        } else if (vType > 5.5) {
-          tar = marketPavers(vRoad.xy,24.*a.r,age,lamps);
-          rough = .84;
         } else if (stone > 0.0 || banni > 0.0) {
           float side = hw-abs(lat);
           float inside = smoothstep(.03,.37+.31*w0.b,side);
@@ -406,6 +408,17 @@ export async function groundMaterials(ctx) {
           if ( lb == 1 ) { cb = mix( cb, BLOCKS, calm * 0.9 ); nb = mix( nb, FLAT, calm ); }
           if ( urban && lb == 2 && la == 1 ) cb = cityDust( cb );
           float m = smoothstep( 0.30, 0.70, vMix.x + ( w0.b - 0.5 ) * 0.75 * ( 1.0 - abs( vMix.x * 2.0 - 1.0 ) ) + ( ca.g - 0.4 ) * 0.25 ); if ( vMix.x > 0.995 ) m = 1.0; ca = mix( ca, cb, m ); na = mix( na, nb, m ); }
+        // Grey hexagons on the south part of the Commercial Market divider.
+        // Two staggered rows. Fade the joints before they become smaller than a pixel.
+        if ( vMix.y > .24 && vMix.y < .26 && vXZ.y > -3750. && vXZ.y < -3650. ) {
+          vec2 period = vec2(.24, .415692);
+          vec2 p = mod(vU, period) - period*.5, q = mod(vU + period*.5, period) - period*.5;
+          vec2 r = abs(dot(p,p) < dot(q,q) ? p : q);
+          float edge = .12 - max(r.x, dot(r, vec2(.5,.866025)));
+          float joint = (1. - smoothstep(.001,.005 + calm*.014,edge)) * (1. - calm);
+          ca = vec3(.32,.30,.27) * (.74 + .42*w0.b - .38*joint);
+          na = FLAT;
+        }
         ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
         if ( vMix.y > 0.8 ) { // painted kerb: black and yellow blocks, chipped
           float f = fract( vU.x / 2.0 ), aa = fwidth( vU.x ) * 0.5; float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
@@ -425,6 +438,22 @@ export async function groundMaterials(ctx) {
           diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps), stone);
           gN.xy = mix(na.xy,vec2(.5),stone*.8);
           gR = mix(gR,.85,stone);
+        } else if (abs(vMix.y - 48./255.) < .001) {
+          // Commercial Market shop fronts. Cars park across the apron.
+          // Vary the angle and length of each pair of tyre marks in metres.
+          vec2 bay = vec2(7.1, 3.6);
+          vec2 cell = floor(vXZ / bay);
+          float id = h21(cell);
+          vec2 p = mod(vXZ,bay) - .5*bay;
+          p.y += (.34*id-.17)*p.x + .42*(w0.b-.5);
+          float tyre = 1.-smoothstep(.045,.145,abs(abs(p.y)-.74));
+          tyre *= 1.-smoothstep(.45,3.4,abs(p.x)+.86*w0.b);
+          vec2 leak = p - vec2(3.*fract(id*5.7)-1.5,id-.5);
+          float oil = 1.-smoothstep(.08,.23,length(leak)+.22*(w0.b-.5));
+          vec3 slab = concreteAt(vXZ,0.,1.,lamps);
+          float wear = smoothstep(.2,.8,id) * (.29*tyre + .57*oil);
+          diffuseColor.rgb = mix(slab,ca*mix(1.,.46,lamps),.23) * (1.-wear-.24*w0.r);
+          gR = .88;
         }
         ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );

@@ -2,7 +2,9 @@
 // people and parked cars from the lists attached to their block.
 import { PlaceFrame, dice, mat, night, L } from '../city/placekit.js';
 import { PARKED } from '../city/sizes.js';
-import { bench, bike, bikeBox, cart, dustbin } from '../city/props.js';
+import { bench, cart, dustbin } from '../city/props.js';
+import { bakeBike, bikeLooks } from '../city/bikeshapes.js';
+import { POSE } from '../city/people.js';
 import { handheld } from '../city/mesh.js';
 import { board } from '../landmarks/isb/streetParts.js';
 import { shrub, clip, tuft } from '../city/isb.js';
@@ -255,6 +257,8 @@ function boundary(F, height, lod, tag) {
 }
 
 export function streetLife(mesh, rows, lod, height, pavement, boards, people, cars, sheet) {
+  const place = (u,v) => u + '/' + v, parked = rows.filter(r => r[0] === 'bike').map(([,u,v]) => ({ t: 'bike', x: u/100, z: v/100, seed: 'sector'+u+'/'+v }));
+  const looks = new Map(bikeLooks(parked).map(o => [place(Math.round(o.it.x*100),Math.round(o.it.z*100)),o]));
   for (const [tag,u,v,angle] of rows) {
     const x = u/100, z = v/100, R = dice('sector'+u+'/'+v);
     const F = new PlaceFrame(mesh,x,height(x,z),z,Math.cos(angle),Math.sin(angle),sheet);
@@ -296,16 +300,21 @@ export function streetLife(mesh, rows, lod, height, pavement, boards, people, ca
       people?.push(R.of([0,2,3,4,5]),x,F.o[1]+.01,z,-angle+R.in(-.61,.61),0,R(),R(),.45);
     } else if (tag === 'person' || tag === 'path') {
       const y = tag === 'path' ? F.o[1]+.11 : pavement(x,z)+.15;
-      people?.push(R.of([0,2,3,4,5]),x,y+.01,z,Math.PI/2-angle+R.in(-.45,.45),
-        R.of([0,0,3,6]),R(),R(),.45);
+      const ahead = Math.PI/2-angle, one = (u,face,pose,kind) => people?.push(kind,
+        x+F.rx*u,y+.01,z+F.rz*u,face,pose,R(),R(),.45);
+      // two friends who talk, a man on his phone, or one who waits with a bag
+      if (R.is(.6)) {
+        const women = R.is(.3), who = () => R.of(women ? [4,4,5] : [0,2,0,3]);
+        one(-.41,ahead+R.in(-.35,.35),R.of([POSE.talk,POSE.fold]),who());
+        one(.41,ahead+Math.PI+R.in(-.35,.35),R.of([POSE.stand,POSE.talk]),who());
+      } else one(0,ahead+R.in(-.4,.4),R.of([POSE.phone,POSE.phone,POSE.bag]),R.of([0,2,2,3]));
     } else if (tag === 'car') {
       apron(F,2.57,1.1,height);
       cars?.push(x,F.o[1],z,F.rx,F.rz,PARKED.indexOf('car'),Math.floor(R()*1e6));
     } else if (tag === 'bike') {
       if (lod === 2) continue;
       apron(F,1.13,.52,height);
-      if (lod || handheld.on) bikeBox(F,0,R);
-      else bike(F,0,0,0,R);
+      bakeBike(F.sub(0,0,0,Math.PI/2),looks.get(place(u,v)),lod || handheld.on ? 3 : 1);
     } else if (tag === 'fruit') {
       apron(F,2.2,1.55,height);
       // The seller stands at the end clear of both handles and umbrella.

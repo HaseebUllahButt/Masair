@@ -27,6 +27,18 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math
 /** is c further along the big road than q? */
 const D_ahead = (D, c, q, o) => D.where(q.road, c.x, c.z, o.N.join.s).s > q.s;
 
+// On a bend the rear wheel follows the inside of the turn. Check the
+// bike beside the walker just before the rear wheel goes past.
+function tailClose(c, b, front) {
+  const T = c.line, u = c.u + front + 1.8 * c.hl;
+  const e = clamp(c.hl, 1.35, 1.6); // Same heading as set().
+  if (u < e || u + e >= T.x.length - 1) return false;
+  const dx = sample(T.x, u + e) - sample(T.x, u - e);
+  const dz = sample(T.z, u + e) - sample(T.z, u - e);
+  const x = b.x - sample(T.x, u), z = b.z - sample(T.z, u);
+  return Math.abs((z * dx - x * dz) / (Math.hypot(dx, dz) || 1) - c.side) < c.hw + .26;
+}
+
 function sample(values, q) { const i = Math.floor(q); return values[i] + (values[i + 1] - values[i]) * (q - i); }
 const SIDE = 25; // metres of one cell in the search for neighbours
 const NEAR = [0, 2.5], AHEAD = [0, 2.5, 5, 8]; // metres ahead where a vehicle looks for the edge of the asphalt
@@ -676,7 +688,9 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
       // between two metre marks. Check the bars if the line missed them.
       if (c.bike && c.narrow && b.soft === 2 && D2 < 4 && this.who !== b && side === c.side) {
         const front = dx * c.ch + dz * c.sh - c.hl;
-        if (front >= 0 && front < .75 && Math.abs(dz * c.ch - dx * c.sh) < c.hw + .26 && front < best) {
+        const across = Math.abs(dz * c.ch - dx * c.sh);
+        if (front >= 0 && front < .75 && front < best &&
+            (across < c.hw + .26 || across < c.hw + .5 && tailClose(c, b, front))) {
           best = front;
           this.meets = b.v * (b.ch * c.ch + b.sh * c.sh);
           this.lead = Math.max(0, this.meets);
