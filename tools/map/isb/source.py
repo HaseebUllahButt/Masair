@@ -1,5 +1,6 @@
 """Prepare a small extract for the Islamabad streets, from OpenStreetMap map API tiles."""
 import json
+import loop
 from pathlib import Path
 
 ROOT = Path('../.pindi-data')
@@ -21,7 +22,8 @@ def data():
     nodes, ways, pois = {}, {}, {}
     # The eastern end of Jinnah Avenue is in the lake extract.
     east = ROOT/'lake/map-73.085,33.717,73.115,33.743.json'
-    elements = json.loads(east.read_bytes())['elements']
+    junction = ROOT/'lake/map-73.085,33.691,73.115,33.717.json'
+    elements = json.loads(junction.read_bytes())['elements'] + json.loads(east.read_bytes())['elements']
     for chunk in [elements, *(json.loads((ROOT/'isb'/('map-'+b+'.json')).read_bytes()) for b in tiles)]:
         for item in chunk:
             if item['type']=='relation':
@@ -146,7 +148,7 @@ BLUE.extend([697522959,6356255,8678797,159723563,
              1536189512,19887259,1536189515,1536189509,22662028,847712315,1391914739,1391914740,
              159355778,159355771,159355767,693578257,693578258,159355773,159355781,697522945,697522946])
 MOSQUE.extend([158502051,51724300,19885534,158507048,158507050,158507051,158507053])
-WAYS = BASE+I8+ZERO+BLUE+MOSQUE
+WAYS = BASE+I8+ZERO+BLUE+MOSQUE+loop.WAYS
 # Stop on surveyed vertices on the far side of the last connection.
 LIMITS = {
     23014000: (9,None), 23046822: (0,4), 723381366: (38,None), 1164110045: (0,4),
@@ -156,6 +158,7 @@ LIMITS = {
 
 
 def select(ways):
+    loop.select(ways)
     for key, span in LIMITS.items():
         ways[key]['geometry'] = ways[key]['geometry'][slice(*span)]
     for key, cross, end in [(19910433,5191348,0),(8891351,23012258,-1)]:
