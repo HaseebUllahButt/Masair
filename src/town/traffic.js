@@ -80,7 +80,7 @@ export class Locals {
   /** does the street go on at its next crossing? A vehicle does not turn into a dead end */
   // In Islamabad he looks further ahead: a feeder bus or a tanker must not come to the closed end of a wide road,
   // where the only way on is a slip road that is too narrow for it.
-  leads(c, S, s, d, deep = S.pack ? 14 : 4) { const N = this.next(S, s, d); if (!N) return false; if (N.N.back) return this.canReturn(c, S, N.N) && this.wide(c, S, s, d); const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k); if (o === undefined) this.goes.set(k, o = this.wide(c, S, s, d) && this.arms(c, N.N, S, d, true).some(a => a.road != null || (deep ? this.leads(c, a.S, a.s, a.d, deep - 1) : this.wide(c, a.S, a.s, a.d)))); return o; }
+  leads(c, S, s, d, deep = S.pack ? 24 : 4) { const N = this.next(S, s, d); if (!N) return false; if (N.N.back) return this.canReturn(c, S, N.N) && this.wide(c, S, s, d); const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k); if (o === undefined) this.goes.set(k, o = this.wide(c, S, s, d) && this.arms(c, N.N, S, d, true).some(a => a.road != null || (deep ? this.leads(c, a.S, a.s, a.d, deep - 1) : this.wide(c, a.S, a.s, a.d)))); return o; }
   /** does c fit all the way to the next crossing? */
   wide(c, S, s, d) { const N = this.next(S, s, d), end = N ? N.s : d > 0 ? S.path.length : 0; for (let u = s + d * 4; (end - u) * d > 0; u += d * 6) if (!this.fits(c.kind, S, u)) return false; return true; }
   /** the next crossing on S from s on, in direction d */
