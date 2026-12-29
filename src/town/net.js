@@ -18,8 +18,12 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { 
 const key = (i, j) => (i + 4096) * 8192 + j + 4096;
 export const cellOf = (x, z) => `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}`;
 
-// The last way before each steep join on 7th Avenue.
-const gradeEnds = new Set([1527616485,159358043,6356260,19887284,1116368170,159360530]);
+// The last way before each steep join. Signed IDs distinguish deck extensions.
+const gradeEnds = new Set([
+  1527616485,159358043,6356260,19887284,1116368170,159360530, // 7th Avenue
+  9894449, // Zero Point
+  477974097,13787347,804323418,-804323422,697522946, // Jinnah Avenue
+]);
 
 // Smoothing each path separately shortens both ends. Continue the
 // grade through the last few metres to the common map height, even
@@ -128,6 +132,7 @@ export class Town {
     for (const cap of links.values()) {
       const levels = new Set([...cap.streets].map(s => s.level));
       if ([...cap.streets].some(S=>S.b===cap.node && gradeEnds.has(S.edges[0][15]))) {
+        cap.sloped=true;
         for (const S of cap.streets) {
           if (S.a===cap.node) S.gradeStart=true;
           if (S.b===cap.node) S.gradeEnd=true;
@@ -220,7 +225,9 @@ export class Town {
     // The centre lines stop at the join. Their last few metres are
     // smoothed separately. Anchor both to the mapped node so triangles
     // across the join do not connect those two slightly different grades.
-    if (this.cap) {
+    // A shared slope already passes through the node. A flat centre
+    // would move the step to the rim of a narrow bridge end.
+    if (this.cap && !this.cap.sloped) {
       const {node,radius,reach} = this.cap;
       const d = Math.hypot(x-node.x,z-node.z);
       y = node.y + (y-node.y)*smooth(Math.min(3,.7*radius),reach,d);
