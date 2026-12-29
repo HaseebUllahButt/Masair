@@ -265,11 +265,25 @@ function topping(F, y, w, d, R) {
   else { const x = -sx * R.in(0, a - 1.4), z = -sz * R.in(.4, b - 1.2); box(x - .95, x + .95, z - .5, z + .5, .3, .42, m(L.WOOD, 0x9a7650)); box(x - .95, x + .95, z - .5, z - .42, 0, .3, m(L.WOOD, 0x7a5a3c)); } // a rope bed
 }
 const roofTop = (mesh, b) => topping(new Frame(mesh, b.x, 0, b.z, b.rx, b.rz), b.y, b.w, b.d, dice('roof' + b.own));
-function wall(mesh, b, lod) {
+function wall(mesh, b, lod, e) {
   const F = new Frame(mesh, b.x, b.y, b.z, b.rx, b.rz), R = dice('wall' + b.own), l = b.w, h = b.h; if (b.sort === 3) { const g = m(L.METAL, 0x2f6b45), n = lod ? 4 : 14; F.box(0, l, -.5, .55, -.14, .14, m(L.PLASTER, 0xc99a8c), '', 1, .7); for (const v of [.75, h - .25]) F.box(0, l, v, v + .06, -.03, .03, g, 'lr'); for (let i = 0; i <= n; i++) { const u = i * (l - .08) / n; F.box(u, u + (i % 7 ? .035 : .08), .55, i % 7 ? h - .1 : h, -.02, .02, g, 'u'); } return; } // the green railing of a park
   const t = [m(L.PLASTER, 0xc6b89f), m(L.BRICK, 0xa8705a), m(L.PLASTER, 0xb1aba0)][b.sort];
+  if (/^wallst/.test(b.own)) { streetWall(F, l, h - 2.1, b, lod, e?.signs, 'bay'); streetWall(F.sub(l, 0, 0, Math.PI), l, h - 2.1, b, lod, e?.signs, 'behind'); } // street-plan.js lets its front look at the road; between two lanes of one road the rider sees the back too
   F.box(0, l, -.6, h, -.1, .1, t, 'lru', .98, .62); F.box(0, l, h, h + .1, -.15, .15, m(L.CONCRETE, 0xb4aca0), 'lr');
   if (!lod) { F.box(0, .32, -.6, h + .02, -.17, .17, m(L.CONCRETE, 0xa79f92), 'u', 1, .7); if (b.sort !== 1 && R.is(.3)) mesh.hush(() => { const u = R.in(.8, Math.max(.9, l - 3)); F.wall(u, Math.min(l - .1, u + 2.2), .8, 1.65, .112, m(L.POSTERS, 0xe9e2d2), .85, .9, [1.7, .75]); }); }
+}
+
+/** the street side of a wall that closes a gap in a town street: names painted on the plaster, a steel gate, old posters, bare brick. F looks at the street */
+const FIELDS = [0x2f6f8f, 0x1f5a4a, 0xa83a2c, 0xd8b23a, 0xe6e0d0, 0x2c4a86, 0xc8743a, 0x7fa68c], GATES = [0x1f4a3c, 0x5a1f22, 0x24405c, 0x3a3a3e, 0x6a6256];
+function streetWall(F, l, lo, b, lod, signs, side) {
+  const n = Math.max(1, Math.round(l / 3.1)), bw = l / n; let last = '';
+  for (let i = 0; i < n; i++) { const R = dice(b.own + side + i), a = i * bw + .2, w = bw - .4; if (w < 1.1) continue; let k = R.of(['name', 'name', 'name', 'gate', 'posters', 'brick', 'band']); if (k === last || k === 'gate' && w < 2.2) k = last === 'posters' ? 'name' : 'posters'; last = k;
+    if (k !== 'name' && R.is(.6)) F.wall(a - .2, a + w + .2, lo - .3, lo + R.of([.45, .6, .8]), .102, m(L.PLASTER, R.of(FIELDS)), .6, .85); // a painted foot
+    if (k === 'gate') { const g = m(L.PANEL, R.of(GATES)), c = a + (w - 2.2) / 2; F.wall(c, c + 2.2, lo + .04, lo + 1.98, .13, g, .7, .95); F.box(c - .2, c, lo - .4, lo + 2.3, .1, .2, m(L.PLASTER, 0xcfc3ab), 'blru', 1, .7); F.box(c + 2.2, c + 2.4, lo - .4, lo + 2.3, .1, .2, m(L.PLASTER, 0xcfc3ab), 'blru', 1, .7); if (!lod) F.wall(c + 1.08, c + 1.12, lo + .04, lo + 1.98, .134, m(L.METAL, 0x1c1c1e), .8); continue; }
+    if (k === 'name') { const c = R.of(FIELDS); F.wall(a, a + w, lo + .3, lo + 1.92, .105, m(L.PLASTER, c), .74, .95); if (lod || !signs) continue; const r = signs.rects[R.of(signs.group.faded)], s = Math.min(w - .24, 1.25 * r[2] / r[3], 2.9), v = s * r[3] / r[2], u = a + (w - s) / 2, y = lo + 1.12 - v / 2; F.sign(u, u + s, y, y + v, .112, r, 0); continue; }
+    if (k === 'brick') { F.m.hush(() => { F.wall(a + R.in(0, w * .3), a + w * R.in(.6, 1), lo + R.in(.1, .7), lo + R.in(1.1, 1.8), .105, m(L.BRICK, 0xa06a54), .8, .92); if (!lod) F.wall(a, a + w, lo + 1.5, lo + 2.08, .108, m(L.STAIN, 0x8d8371), .95, .9, [w / 2, .6]); }); continue; }
+    if (k === 'band') F.wall(a - .2, a + w + .2, lo - .3, lo + R.of([.6, .8, 1]), .105, m(L.PLASTER, R.of(FIELDS)), .62, .85);
+    if (!lod) F.m.hush(() => { for (let j = 0, q = R.of([4, 5, 6]); j < q; j++) { const p = R.in(.5, 1.05), u = a + (j + R()) / q * Math.max(.05, w - p), y = lo + R.in(.85, 1.25); F.wall(u, Math.min(a + w, u + p), y, y + p * .8, .112 + j * .003, m(L.POSTERS, R.of([0xe9e2d2, 0xcfc4ae, 0xf0e6d0])), .85, .92, [p / 1.3, .5]); } }); }
 }
 
 /** a minaret (m) or a water tower (t) */
