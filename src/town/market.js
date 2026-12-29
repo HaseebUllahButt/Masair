@@ -4,6 +4,9 @@
 export const NORTH = -4166, SOUTH = -3580;
 export const marketWay = id => id === 229815097 || id === 233822661;
 
+export const marketStreet = id => marketWay(id) || id === 230847140 || id === 230847142;
+export const flatEdge = id => marketStreet(id) || id === 23013908;
+
 export function aprons(roads) {
   const lines = [], cuts = new Set();
   for (const {rings:[ring]} of roads) {
@@ -15,6 +18,9 @@ export function aprons(roads) {
       lines.push([a,b]);
       cuts.add(lo);
       cuts.add(hi);
+      // Long straight sides have no intermediate vertices. End the taper
+      // after six metres even on an unbroken hundred-metre segment.
+      for (const end of [NORTH+6,SOUTH-6]) if (lo < end && end < hi) cuts.add(end);
     }
   }
   const edges = [[],[]];
@@ -33,7 +39,7 @@ export function aprons(roads) {
   // at the two ends. Match the width on either side of a cell boundary.
   return edges.map((edge,i) => {
     const outer = edge.map(([x,z]) => {
-      const width = Math.min(13,1+Math.min(z-NORTH,SOUTH-z));
+      const width = Math.min(13,1+2*Math.min(z-NORTH,SOUTH-z));
       return [x+(i ? width : -width),z];
     });
     return edge.concat(outer.reverse());
