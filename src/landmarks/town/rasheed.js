@@ -29,7 +29,7 @@ export default {
   id: 'rasheedSweets', at: { x: 524, z: -4051.4, heading: 266 }, size: [16.7, 15, 18.4],
   signs: { sweets: { en: 'Rasheed Sweets', ur: '', bg: '#b3202c', fg: '#ffffff', c2: '#ffffff', shape: 4 }, long: { en: 'Rasheed Sweets & Refreshment Centre', ur: '', bg: '#b3202c', fg: '#ffffff', c2: '#ffffff', shape: 4 }, ghani: { en: 'Saeed Ghani', ur: '', bg: '#ece8e0', fg: '#26221e', c2: '#26221e', shape: 4 } },
   near: lay(0), middle: lay(1), far: lay(2),
-  solid: [{ box: [-8.3, 8.3, -14.9, -.8], y1: 17.2 }, { box: [-6.2, 6.7, -10, -5.9], y0: 17.2, y1: 18.4 }, { box: [-7.8, 7.8, -.9, -.1], y0: 3, y1: 10 }, { box: [-7.7, 7.7, -.9, -.1], y1: 1.2 }], room: [[-7.8, 7.8, -.1, 3]],
+  solid: [{ box: [-8.3, 8.3, -14.9, -.8], y1: 17.2 }, { box: [-6.2, 6.7, -10, -5.9], y0: 17.2, y1: 18.4 }, { box: [-7.8, 7.8, -.9, -.1], y0: 3, y1: 10.9 }, { box: [-7.7, 7.7, -.9, -.1], y1: 1.2 }], room: [[-7.8, 7.8, -.1, 3]],
   things: [{ t: 'bike', u: -4.4, d: 1, turn: 82 }, { t: 'bike', u: -3.4, d: 1, turn: 88 }, { t: 'bike', u: 1.6, d: 1, turn: 80 }, { t: 'bike', u: 5.8, d: 1, turn: 86 }],
   people: [{ kind: 'man', pose: 'stand', u: 2.9, d: .5, look: 20 }, { kind: 'chadar', pose: 'talk', u: -1.4, d: .6, look: 80 }, { kind: 'woman', pose: 'talk', u: -.6, d: .6, look: 262 }],
   lights: [{ u: 1, v: 0, d: .6, colour: 0xfff0dc, power: 1.3, radius: 10 }, { u: -4, v: 0, d: .6, colour: 0xf4f8ff, power: .8, radius: 7 }, { u: 6, v: 0, d: .6, colour: 0xf0dcff, power: .7, radius: 7 }],
