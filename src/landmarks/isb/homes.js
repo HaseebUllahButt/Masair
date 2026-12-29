@@ -101,16 +101,30 @@ export function home(F, options, lod) {
   if (!sector) return house(F,options,lod);
   const villa = kind === 'villa';
   const side = w >= 11 ? 1.48 : 0;
-  const front = villa && d >= 10 ? 1.11 : 0;
+  const front = d >= (villa ? 10 : 7.2) ? 1.11 : 0;
   const W = w/2-side;
   const shift = (a,b,c,e,y,h) => solid(a,b,c-front,e-front,y,h);
   house(F?.sub(0,0,-front), { ...options, w: W*2, d: d-front, solid:shift, inset:side }, lod);
   if (out) for (const list of [out.things,out.trees,out.lights]) for (const item of list) item.d -= front;
-  if (!villa) return;
   if (front) {
-    const a = Math.min(5.4, W*.96)-W+.46;
+    const end = Math.min(5.4,W*.96)-W, a = end+.46;
     solid(a,W-.08,-front,0,0,1.55);
-    if (F && lod<2) strip(F.sub(0,0,-front),a,W-.08,lod,random);
+    if (!villa) solid(-W,W,-front-.44,-front-.07,0,2.42);
+    if (F && lod<2) {
+      const S = F.sub(0,0,-front);
+      if (!villa) yard(S,W,end,paint[1],lod,0,1);
+      strip(S,a,W-.08,lod,random);
+      // Slope the tiled apron down from the gate to the edge of the plot.
+      const l = .38-W, r = end-.04;
+      S.face([[l,.012,front],[r,.012,front],[r,.135,0],[l,.135,0]],fronts[1]);
+      for (const x of [l,r]) {
+        const u = x===l ? x-.1 : x+.1;
+        const edge = [[x,.012,front],[u,.012,front],[u,.135,0],[x,.135,0]];
+        S.face(u>x ? edge : edge.reverse(),ivory);
+        const lip = [[u,0,front],[u,.012,front],[u,.135,0],[u,0,0]];
+        S.face(u<x ? lip : lip.reverse(),ivory);
+      }
+    }
   }
   if (!side) return;
   for (const sign of [-1,1]) {

@@ -105,9 +105,9 @@ export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
     streetLife(mesh, b.life, lod, height, pavement, boards, fill ? people : null, fill ? parked : null, sheet);
     for (const [u, v, a] of b.closed ?? []) closed(new PlaceFrame(mesh, u, pavement(u, v) ?? height(u, v), v, Math.cos(a), Math.sin(a)), a, boards, lod);
     if (b.ramp) drawRamp(mesh, b.ramp, lod, boards);
-    for (const [u, v, r, k, h] of b.trees) {
+    for (const [u, v, r, k, h, canopy] of b.trees) {
       const F = new PlaceFrame(mesh, u / 100, h == null ? height(u / 100, v / 100) : h / 1000, v / 100, 1, 0);
-      woodland(F, r / 100, k, lod, h == null ? height : null, fill ? trees : null);
+      woodland(F, r / 100, k, lod, h == null && !canopy ? height : null, fill ? trees : null);
     }
   }
   if (!mesh.t) { const i = mesh.v(x, 0, z, 0, 1, 0, 0, 0, 0, 0, 0); mesh.tri(i, i, i); } // a far wood is only a list of trees

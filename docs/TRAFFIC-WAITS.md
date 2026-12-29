@@ -245,3 +245,48 @@ Neither result covers the rest of that route.
 | 98 | 1 | Kashmir Road (Dalhousie Road) 190 | 60.00 | stop | small | -1250,492 | 267 crosses 82 |
 | 99 | 1 | Kashmir Road (Dalhousie Road) 140 | 15.77 | stop | small | -1294,524 | 271 crosses 139 |
 | 108 | 1 | Police Station Road 136 | 10.52 | stop | small | -1638,227 | None |
+
+## Stops on other routes before the crowd change
+
+These reports use other start points or seeds. They are separate from the street total above.
+
+| Report | Route | Seed | Place and time |
+|---|---|---|---|
+| CITY on `9955c830` | `8:20-816` part 2 | 1 | Fourth B Road 423 m, 11 s |
+| CITY on `9955c830` | `16:20-1557` part 1 | 1 | Fifth Road 348 m, 45 s and 355 m, 27 s |
+| CITY on `9955c830` | `16:20-1557` part 1 | 3 | Fifth Road 354 m, 17 s |
+| CITY on `9955c830` | `98:20-331` | 3 | Kashmir Road 200 m, 12 s |
+| CITY on `9955c830` | `31:20-500` | 6 | Sarafa Bazar 292 m, 19 s |
+| LANDMARKS on `aeb53f50` | `98:120-340` | 5 | Kashmir Road 197 m, 16 s by day and 200 m, 60 s at night |
+
+## Walkers and bikes outside the shops
+
+On 23 streets we kept the target of 52 vehicles per kilometre and increased the share of bikes.
+We estimated 80 walkers per kilometre outside the markets and 110 in the markets.
+The first check outside the post office on `be65ac61` used `98:120-340` with seed 5.
+Both rides finished without contact. The rider waited 11.20 s by day and had no long stop at night.
+
+On `4af47725`, all 16 day rides finished. One rider clipped a vehicle on Railway Road.
+There were no falls or crawls. The table includes queues and waits to join a main road.
+
+```sh
+node tools/rides.mjs 16:8-1580,9:8-829,26:8-1205,87:8-1149,6:8-812,101:8-442,98:8-353,108:8-273 --whole --waits --stand=10 --seeds=2 --jobs=2 --q=medium
+```
+
+| Street | Seed | Metre | Seconds | Reason |
+|---|---|---|---|---|
+| Fifth Road | 1 | 368 | 13.65 | Queue at crossing 35 |
+| Fifth Road | 2 | 362 | 17.13 | Traffic at crossing 35 |
+| Fifth Road | 2 | 368 | 11.48 | Queue at crossing 35 |
+| Jamia Masjid al-Hanan Road | 1 | 762 | 11.85 | Small crossing |
+| Police Station Road | 2 | 135 | 11.22 | Small crossing |
+| Sixth Road | 1 | 805 | 14.70 | No gap at crossing 49 |
+| Railway Road | 2 | 242 | 14.23 | Queue |
+
+The six roundabout checks on `4af47725` had 184 vehicles through and no closed waits.
+Fowara Chowk seed 2 failed the contact checks. The same check on `dcf97f3c` before the crowd change gave the same result.
+A Shehzore touched an old Corolla in 11 samples near (-89, -793). Two walkers overlapped in two samples.
+
+```sh
+node tools/town_traffic.mjs --ring=219 --how=stand --hold=1 --off=-2 --seed=2 --level=normal --min=2 --all
+```
