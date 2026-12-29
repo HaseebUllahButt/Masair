@@ -40,15 +40,27 @@ const metres = rings => rings.map(r => r.map(([x, z]) => [x * CM, z * CM]));
 /** all ground shapes of some cells */
 export function shapesOf(cells) {
   const S = new Shapes(), lists = cells.map(c => {
+    // The narrow divider at China Chowk used to start in the
+    // turn. Pave its tip up to the barrier on the underpass road.
+    // Split before indexing so the exposed end keeps its kerb.
+    const turns = [];
+    const walk = p => {
+      const rings = metres(p);
+      if (p.length===1 && p[0].some(([x,z]) => x===164452 && z===-1354128)) {
+        turns.push(S.add([half(rings[0],0,1633,1)],'cross'));
+        rings[0] = half(rings[0],0,1633,-1);
+      }
+      return S.add(rings,'walk');
+    };
     const parts = {
       asphalt: c.asphalt.map(p => S.add(metres(p), 'road')),
       junctions: c.junctions.map(([node,r]) => r.length ? Object.assign(S.add(metres(r),'cross'),{node}) : null),
-      walks: c.walks.map(p => S.add(metres(p), 'walk'))
+      walks: c.walks.map(walk)
     };
     for (const [kind,i,n,l] of c.levels ?? []) for (let j=i; j<i+n; j++) {
       if (parts[kind][j]) parts[kind][j].level = l;
     }
-    parts.junctions = parts.junctions.filter(Boolean);
+    parts.junctions = parts.junctions.filter(Boolean).concat(turns);
     return parts;
   });
   return { S, lists };
