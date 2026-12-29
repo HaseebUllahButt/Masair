@@ -22,11 +22,13 @@ if (MOSQUE) for (const way of [158494590, 279034763, 158494586, 279034764, // Fa
   270122789, 288860217, 859086411, 270122790]) OPEN.add(way); // up to the small ring before the mosque, where one turns back
 if (LOOP) for (const way of [1164110045, // Srinagar Highway from Zero Point towards 7th Avenue
   159355760, 159355781, 21059195, 708187008, 159728119, 730464132, 564700121, 697522946, 804323422, // 7th Avenue north, Fazlul Haq Road with its two U-turns, Jinnah Avenue
-  23865952, 709363741, 93773101 /* 20 m beside the corner: nobody comes from there, but the turn needs its asphalt */, 477974103, 159355778, 1536189515]) OPEN.add(way); // from D-Chowk back by Fazlul Haq Road to 7th Avenue south
+  23865952, 709363741, 477974103, 159355778, 1536189515]) OPEN.add(way); // from D-Chowk back by Fazlul Haq Road to 7th Avenue south
 // The loop: these edges of the map begin a street of their own, so that the road can end there, and these pieces are closed:
 // the last metres of Fazlul Haq Road behind the slip road to Jinnah Avenue, behind the U-turn in the west and behind the slip road to 7th Avenue,
 // 7th Avenue behind the slip road to Fazlul Haq Road, and Srinagar Highway east of the junction with 7th Avenue, both sides
 export const CUTS = [395, 400, 407, 442, 526, 531];
+/** 20 m of closed road beside the corner from D-Chowk to Fazlul Haq Road: its row stands this far back, for the turn needs the asphalt */
+const ROOM = { 93773101: 12 };
 const PIECES = new Set([395, 400, 407, 442, 526, 529]);
 // Srinagar Highway behind the last slip road back, the slip roads that lead only there, and Link Road
 const SHUT = new Set([1164110035, 386637893, 23046822, 7973914, 386637908, 709496384, 709496385, 878726642, 878726643, 129195834,
@@ -48,7 +50,7 @@ export function rows(town, S) {
     if (!N.ends.length) continue; // the row follows the edge of the road that stays open
     const h = at(12).w / 2 + .3, { rx, rz } = p, dx = (p.x - N.x) / 12, dz = (p.z - N.z) / 12, q = {}; let lat = 0, wide = h; for (const { S: B, s } of N.ends) for (const m of [s - 20, s + 20]) { if (m < 0 || m > B.path.length) continue; B.path.at(m, q); if (s < 1 || s > B.path.length - 1) wide = Math.max(wide, q.w / 2 + .3); const x = q.x - N.x, z = q.z - N.z, l = x * rx + z * rz; if (x * dx + z * dz > 2 && Math.abs(l) > Math.abs(lat)) lat = l; } // which side has the open road? On the other side the row goes on over the verge
     const pts = [], lo = lat > 0 ? -wide - 2.5 : -h, hi = lat > 0 ? h : wide + 2.5, n = Math.ceil((hi - lo) * 2), clear = (x, z) => { for (const q of town.near(x, z)) if (!q.S.shut && q.e < 1.3 && Math.abs(q.y - p.y) < 3) return false; return true; };
-    for (let i = 0; i <= n; i++) { const l = lo + (hi - lo) * i / n; let m = Math.min(80, L - 2); at(m); if (!clear(p.x + p.rx * l, p.z + p.rz * l)) continue; for (; m > 1.5; m -= .5) { at(m - .5); if (!clear(p.x + p.rx * l, p.z + p.rz * l)) break; } at(m); pts.push([p.x + p.rx * l, p.z + p.rz * l]); } // from far away towards the crossing, so it never comes out on the other side of the slip road
+    for (let i = 0; i <= n; i++) { const l = lo + (hi - lo) * i / n; let m = Math.min(80, L - 2); at(m); if (!clear(p.x + p.rx * l, p.z + p.rz * l)) continue; for (; m > (ROOM[S.edges[0][15]] ?? 1.5); m -= .5) { at(m - .5); if (!clear(p.x + p.rx * l, p.z + p.rz * l)) break; } at(m); pts.push([p.x + p.rx * l, p.z + p.rz * l]); } // from far away towards the crossing, so it never comes out on the other side of the slip road
     if (pts.length > 1) out.push({ pts, N, g, dx, dz }); // none in the short gap between two open carriageways
   }
   return out;
