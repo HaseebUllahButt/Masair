@@ -7,6 +7,7 @@ import { structure, wall, columns, cutFace } from './islamabad.js';
 import { barriers } from './isb-part.js';
 import { NORTH, SOUTH, aprons, marketStreet } from './market.js';
 import { approach, edgeOf } from './surfaces.js';
+import { stripRoad, yellowEdge, stripAt, fillStrips } from './strips.js';
 export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
 const byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -236,6 +237,10 @@ export function buildCell(town, near, sky, withBlocks = true) {
   const { S, lists } = shapesOf(near), road = new Mesh(true), hard = new Mesh(false);
   const isb = near[0].pack === 'isb' || !!town.index.structures;
   const levels = isb ? new Set([0,...(near[0].levels ?? []).map(r => r[3])]) : [undefined];
+  if (!isb) {
+    const kind = near[0].edges.map(([e]) => town.by[e] && stripRoad(town.by[e])).find(Boolean);
+    if (kind) fillStrips(town,S,lists,CELL,half,kind === 'bakery');
+  }
   // Keep temporary road ends in the solid part of the Pindi mesh.
   if (!isb && withBlocks && town.index.stops) barriers(hard, town, near[0]);
   let walls = 0;
@@ -323,7 +328,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       // The July 2024 ride shows dusty asphalt without centre paint.
       const market = marketStreet(st.edges[0][15]);
       const style = plaza && approach(st);
-      const repaired = style ? (style.stripe ? 7.75 : tightLane(st,q.w) ? 5 : 7.5) : 0;
+      const yellow = !isb && yellowEdge(stripRoad(st),cx,cz);
+      const repaired = yellow ? 7.625 : style ? (style.stripe ? 7.75 : tightLane(st,q.w) ? 5 : 7.5) : 0;
       const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : market ? 3.75 : repaired || (tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
         let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z);
@@ -446,6 +452,14 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         }
         const y = walkGrade(x,z), dust = grit(x,z);
         const sand = dust && dust*(.29+.16*Math.sin(x*.67+z*.52));
+        const strip = !isb && stripAt(town,x,z);
+        if (strip) {
+          const grass = strip === 'fourth', brick = strip === 'bakery' || strip === 'sixth';
+          const layer = grass ? LAY.grass : brick ? LAY.paver : LAY.concrete;
+          const tint = grass ? [.72,.87,.58] : brick ? [.92,.86,.79] : [.78,.76,.71];
+          pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,tint,shade(x,z,y),layer,LAY.dirt,grass ? .17 : .28));
+          return pts.get(k);
+        }
         const rise = lift(shape,x,z);
         if (rise < KERB || (!isb && closest(x,z)?.S.flatApron)) {
           pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
@@ -492,6 +506,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           (!isb || (o.level ?? 0) === level || Math.abs(h(x,z)-town.height(x,z,o.level ?? 0)) < .05)); if (o) return walk && o.kind !== 'walk' ? ['kerb', ox, oz] : null; } if (ride(x + ox * .1, z + oz * .1, .12)) return ['ride', ox, oz]; return ['end', ox, oz]; };
       for (let i = 0; i < n; i++) {
         const w = what(i); if (!w) continue; const [kind, ox, oz] = w, a = line[i], b = line[(i + 1) % n], ya = grade(...a), yb = grade(...b), sa = shade(...a, ya), sb = shade(...b, yb), la = at[i], lb = i + 1 < n ? at[i + 1] : L;
+        if (shape.fill && kind !== 'kerb') continue;
         if (isb && kind === 'end') {
           const q = closest((a[0]+b[0])/2,(a[1]+b[1])/2);
           if (q && wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town)) {
@@ -510,7 +525,9 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           }
           const street = plaza && closest(x,z)?.S, style = street && (approach(street) ?? edgeOf(street));
           // A lane has plain concrete too. Its stone is laid by the map, so on a standing face it ran down in stripes like wood.
-          const flag = kind === 'kerb' && lip(x,z) || style && !style.paint ? 0 : PAINT;
+          const strip = !isb && stripAt(town,x,z);
+          const flag = strip ? (strip==='sixth' || yellowEdge(strip,x,z) ? PAINT : 0)
+            : kind === 'kerb' && lip(x,z) || style && !style.paint ? 0 : PAINT;
           // Keep the full riding lip. Dust hides its foot. Individual exposed
           // stones take different amounts of grit and dark chipped concrete.
           const chip = Math.abs(Math.sin(38.13*x + 52.67*z));
@@ -677,7 +694,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       }
     }
   };
-  for (const s of own.walks) rim(s, true);
+  for (const s of own.walks) if (!s.fill || s.kerb) rim(s, true);
   const walls = hard.i.length;
   for (const s of [...own.asphalt, ...own.junctions]) rim(s, false);
   return walls;

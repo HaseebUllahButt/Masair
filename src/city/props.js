@@ -144,8 +144,22 @@ export function bush(F, R) {
 /** a big clipped bush, as high as a man and as wide */
 export function shrub(F, R) { const [x, y, z] = F.at(0, 0, 0), r = R.in(.8, .98), h = R.in(1.1, 1.5), a = -Math.atan2(F.rz, F.rx); F.m.plant(4, x, y, z, r * .92, h * .9, r * .78, a, R()); F.m.plant(4, x, y, z, r * .8, h * .78, r * .92, a + .79, R()); F.m.plant(0, x, y + h * .42, z, r * .82, h * .66, r * .82, a, R()); } // two boxes across each other and a round top
 /** a high steel lamp with one arm over each of two roads */
-export function lampTwo(F, R, lo) {
-  const k = m(L.METAL, 0x8d9294), c = R.is(.3) ? 0xffb765 : 0xfff2e0; F.box(-.17, .17, 0, .5, -.17, .17, m(L.CONCRETE, 0x9a948a), 'u'); F.tube(0, 0, .5, 8.8, .085, .05, lo ? 4 : 7, k, false);
+export function lampTwo(F, R, lo, signs, item) {
+  const k = m(L.METAL, 0x8d9294), c = R.is(.3) ? 0xffb765 : 0xfff2e0; F.box(-.17, .17, 0, .5, -.17, .17, m(L.CONCRETE, 0x9a948a), 'u');
+  if (!lo && item?.steel) {
+    // Fourth B. Four angle bars with diagonal braces on the two road faces.
+    const point = (u,d,i) => [u*(.14-.008*i), .5+.83*i, d*(.14-.008*i)];
+    for (const d of [-1,1]) {
+      for (const u of [-1,1]) F.bar(point(u,d,0), point(u,d,10), .023, k);
+      F.m.fine(() => {
+        for (let i=0;i<10;i++) {
+          const u = i%2 ? 1 : -1;
+          F.bar(point(u,d,i), point(-u,d,i+1), .016, k);
+        }
+      });
+    }
+    F.box(-.09,.09,8.68,8.82,-.09,.09,k,'');
+  } else F.tube(0, 0, .5, 8.8, .085, .05, lo ? 4 : 7, k, false);
   for (const e of [-1, 1]) { F.m.hush(() => { F.bar([0, 8.75, 0], [0, 9.05, e * 1.5], .035, k); const a = e * 1.72; F.box(-.11, .11, 9.02, 9.12, a - .3, a + .3, k, ''); F.box(-.08, .08, 8.98, 9.02, a - .26, a + .26, m(L.METAL, c, atNight(1)), 't'); }); if (lo) F.m.light(...F.at(0, 3.6, e * 2.4), c, 1.35, 19); }
 }
 /** Banni Chowk: eight brick pillars with diamond lattice between them, pointed heads, a flat roof, and a steel mast with the name

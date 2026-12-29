@@ -16,6 +16,7 @@ import { lifeOf, restAt } from './street-life.js';
 import { POSE } from '../city/people.js';
 import { realPlaces } from './real-place.js';
 import { edgeOf } from './surfaces.js';
+import { stripRoad, stripAt, stretch } from './strips.js';
 
 const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWalk/.test(c.own); // of the things that space.ground() knows
 const BODY = [-.27, .27, -.27, .27, 1.8]; // the ground and the height of a person, see PR
@@ -42,7 +43,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   const nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b && { ...b }; };
   // what a thing stands on: a pavement is 15 cm higher than the road. On an apron (`flat` in surfaces.js) the ground goes level from the road to the shops, only the strip between the two ways keeps its kerb
   const apron = (x, z) => { const q = nearest(x, z); return !!q && q.e < (q.S.marketMedian ? 13 : 6) && !!edgeOf(q.S)?.flat && !(q.S.marketMedian && q.lat > 0); };
-  const foot = (x, z, S) => apron(x, z) ? height(x, z) + .02 : S?.walk && street(x, z) < 1 ? height(x, z) + .15 : land(x, z) + .02;
+  const foot = (x, z, S, strip) => strip ? height(x,z) + .15 : apron(x, z) ? height(x, z) + .02 : S?.walk && street(x, z) < 1 ? height(x, z) + .15 : land(x, z) + .02;
   // the walking street of Raja Bazaar: paving, arcades and all that stands there are landmarks. Houses begin behind the arcade; nothing of this plan stands or hangs before them
   const quiet = town.index.walkZone?.outline?.map(p => p.map(v => v * CM)); if (quiet) { const n = quiet.length, turn = Math.sign(quiet.reduce((s, p, i) => s + p[0] * quiet[(i + 1) % n][1] - quiet[(i + 1) % n][0] * p[1], 0)), out = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dz / l * turn, -dx / l * turn]; };
     const wide = quiet.map((p, i) => { const a = out(quiet[(i + n - 1) % n], p), b = out(p, quiet[(i + 1) % n]), k = ARCADE / (1 + a[0] * b[0] + a[1] * b[1]); return [p[0] + (a[0] + b[0]) * k, p[1] + (a[1] + b[1]) * k]; }), ys = wide.map(p => land(...p)); claims.add(wide, Math.min(...ys) - 4, Math.max(...ys) + 16, 'walking street', 'walk zone'); }
@@ -226,6 +227,55 @@ export function planTown({ w, town, net, route, zoneOf }) {
     if (i % 4 === 1 && R.is(.86) && over(q.x, q.z, y, R, id + 't')) continue;
     if (R.is(.74)) put(soil > 2.05 ? 'shrub' : 'bush', ...turned(T, s, e, soil > 2.05 ? R.in(-.2, .2) : 0), id, o); }
     for (let s = 1; s < P.length - 1; s += 2) { const gap = between(T, s); if (gap < .8) continue; const q = T.spot(s, 0), k = turned(T, s, 0, 0), y = height(q.x, q.z) ?? land(q.x, q.z), f = T.spot(s, 1), d = (f.x - q.x) * -k[3] + (f.z - q.z) * k[2] < 0 ? -1 : 1; claims.add(rect(q.x, q.z, k[2], k[3], -1.05, 1.05, Math.min(0, d * gap), Math.max(0, d * gap)), y - 3, y + 2.6, 'way', 'strip' + tag); } } // no market and no parked bikes on this strip
+  // Use the first of each opposing pair. The mapped openings and any
+  // crossing pavement take priority even when the strip is very wide.
+  for (const T of sides) {
+    const { S, P, tag } = T, kind = stripRoad(S);
+    if (!kind || T.sg < 0) continue;
+    const step = kind === 'bakery' ? 1.92 : kind === 'liaqat' ? 2.4 : 3.36;
+    const middle = s => {
+      const p = T.spot(s,0);
+      if (!stretch(kind,p.x,p.z)) return;
+      const gap = between(T,s);
+      if (gap < .65) return;
+      const q = T.spot(s,gap/2);
+      if (stripAt(town,q.x,q.z) !== kind || street(q.x,q.z) < .3) return;
+      return { ...q, gap };
+    };
+    for (let s=4, i=0; s<P.length-3; s+=step, i++) {
+      if (kind === 'liaqat' && i && i % 5 === 0) s += .92; // a clear gap after each five boxes
+      const q = middle(s);
+      if (!q) continue;
+      const { x, z, gap } = q, y = foot(x,z,S,true), id = tag+'bed'+i;
+      const place = t => put(t,...turned(T,s,gap/2,0),id,{ S, y });
+      if (kind === 'bakery') {
+        if (z > 42 && z < 78) place('kerbBlock');
+        else if (i % 8 === 2) over(x,z,y,dice(id),id);
+      } else if (kind === 'kashmir' && z > 510) {
+        if (i % 10 === 2) place('polelamp');
+      } else if (kind === 'sixth') {
+        if (i % 12 === 3) place('polelamp');
+        else if (i % 8 === 6) place('shortPalm');
+        else if (i % 4 === 1) over(x,z,y,dice(id),id);
+        else place(gap > 2.9 ? 'shrub' : 'bush');
+      } else if (kind === 'haider' || kind === 'liaqat' || kind === 'fourth') {
+        if (i % (kind === 'liaqat' ? 13 : 10) === 2) {
+          const post = place('polelamp');
+          if (post && kind === 'fourth') post.steel = true;
+        } else if (kind === 'liaqat') {
+          if (x > -735) place('palmBox');
+        } else if (kind === 'fourth' && i % 3 === 0) place('shortPalm');
+        else place(gap > 2.9 ? 'shrub' : 'bush');
+      }
+    }
+    // Keep vendors and parked cars out, also on the bare strips.
+    for (let s=1; s<P.length; s+=2) {
+      const q = middle(s);
+      if (!q) continue;
+      const {x,z,rx,rz,gap} = q, y = height(x,z);
+      claims.add(rect(x,z,rx,rz,-1.05,1.05,-gap/2,gap/2), y-3, y+2.6,'way','bed'+tag);
+    }
+  }
   // poles first: lattice masts and concrete poles close to the houses, their wires over everything else
   const L = lines({ claims: { hit: blocked, add: claims.add }, net: { onOther: (x, z, y, self, m, tol) => net.onOther(x, z, y, self, m, tol) || street(x, z) < .6 && y < height(x, z) + WIRE, nearMain: (x, z) => net.nearMain(x, z) }, cell: block }), hung = [];
   for (const T of sides) { const { S, P, sg, tag } = T, kind = kindOf(S, P.length / 2); if (kind.poles === false || kind.look !== 'lane' && P.length < 40 || sg !== (S.id % 2 ? 1 : -1)) continue; let last = null; // one side of each street
@@ -309,6 +359,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // the strip between the two roads of a wide street: flower bushes, dark ashoka trees where it is wide, an iron fence, some who rest there. A strip of 6.5 m and more is a car park (lot)
   const ashoka = (x, z, y, R, id) => { const size = R.in(.8, .98), Q = TREE[3], t = Q[0] * size, r = Q[1] * size * 1.09, tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, k) => [x + Math.cos(k * .785 + .39) * r, z + Math.sin(k * .785 + .39) * r]); if (outside(x, z) < r + .3 || blocked(tr, y, y + Q[2] * size + .5) || blocked(oct, y + Q[2] * size, y + Q[3] * size)) return false; claims.add(tr, y, y + Q[2] * size, 'trunk', id); claims.add(oct, y + Q[2] * size, y + Q[3] * size, 'crown', id); block(x, z).trees.push(3, x, y, z, size, R() * 6.28, R() - 2); count.trees++; restAt(person, x, z, t, y, null, id, dice(id + 'shade')); return true; };
   for (const T of sides) { const { P, S, tag } = T; if (![.1, .5, .9].some(k => kindOf(S, P.length * k).median)) continue; for (let s = 4, i = 0; s < P.length - 4; s += 3.55, i++) { const kind = kindOf(S, s), R = dice(tag + 'bush' + i); if (!kind.median) continue; const gap = between(T, s); if (gap < .8) continue; const q = T.spot(s, gap / 2), y = (height(q.x, q.z) ?? land(q.x, q.z)) + .15, id = tag + 'bush' + Math.round(s), o = { S, y };
+    if (T.sg > 0 && stretch(stripRoad(S), q.x, q.z)) continue;
     if (kind.lot && gap > 6.5) { // two rows face to face, or cars at an angle, with a man who minds them and carts between
       if (R.is(.3)) { put(R.of(['car', 'car', 'car', 'van']), ...turned(T, s, gap / 2, R.of([.95, -.95])), id + 'c', o); continue; } if (R.is(.12)) { const t = R.of(['fruitcart', 'rehri', 'umbrella']), it = t === 'umbrella' ? null : put(t, ...turned(T, s, 1.2, 0), id, o); if (it) seller(it, t, R, id, S); } if (R.is(.16) && ashoka(q.x, q.z, y, R, id + 't')) continue;
       for (const [e, a] of [[1.5, 0], [gap - 1.5, Math.PI]]) if (R.is(.85)) { const lean_ = R.in(-.3, .3); for (let k = 0, u = s - 1.5; k < 4; k++, u += R.in(.86, 1.05)) if (R.is(.88)) { const it = put('bike', ...turned(T, u, e + R.in(-.1, .1), a + lean_ + R.in(-.1, .1) + (R.is(.12) ? Math.PI : 0)), id + 'b' + (a ? 1 : 0) + k, o); if (it) it.up = R.is(.2); } } if (R.is(.35)) { const h = turned(T, s, gap / 2, 0), side_ = R.of([1, -1]), v = [q.x + h[2] * .42, q.z + h[3] * .42]; person(R.of(MEN), q.x - h[2] * .42, q.z - h[3] * .42, Math.atan2(h[2], h[3]), R.is(.5) ? 3 : 0, id + 'm', o); person(R.of(MEN), ...v, Math.atan2(-h[2], -h[3]) + side_ * .2, R.of([0, 9, 3]), id + 'n', o); } continue; }

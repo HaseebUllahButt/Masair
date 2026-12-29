@@ -1,0 +1,85 @@
+// The photographed parts of the paired Pindi streets. Distances and
+// sources are in docs/TOWN-LIFE.md. Never put a strip on the shop side.
+const roads = new Map();
+function pair(kind, ...ways) { for (const id of ways) roads.set(id,kind); }
+pair('sixth',318323095,318323098);
+pair('haider',10316238,230172024);
+pair('kashmir',203048384,230805727,203058393,688983175);
+pair('liaqat',230824100,230824103);
+pair('bakery',230805723,773659568,264416235);
+pair('iqbal',22703379,318321579);
+pair('fourth',22752409,230847141);
+
+export const stripRoad = S => roads.get(S.edges[0][15]);
+export const yellowEdge = (kind,x,z) => (kind === 'haider' || kind === 'kashmir' && z > 510) && stretch(kind,x,z);
+// Split at the limits of the photographed section too. Otherwise a
+// long pavement edge can leave a gap in the last metre of the bed.
+const limits = {
+  sixth: [280,1083], haider: [-1446,-1280], kashmir: [-618,-352],
+  liaqat: [-882,-497], bakery: [-36,151], iqbal: [-394,-15], fourth: [163,548]
+};
+const mall = [-1356,-1278];
+export function stretch(kind,x,z) {
+  if (!kind) return false;
+  const ends = kind === 'kashmir' && z > 510 ? mall : limits[kind];
+  const t = kind === 'bakery' ? z : x;
+  return t > ends[0] && t < ends[1];
+}
+
+// Require the two facing halves. A side road or a turn can pass through
+// this area too. The map supplies the outline of every opening.
+export function stripAt(town,x,z) {
+  let first;
+  for (const q of town.near(x,z)) {
+    if (q.lat <= 0 || q.e > 10) continue;
+    const k = stripRoad(q.S);
+    if (!stretch(k,x,z)) continue;
+    if (first === k) return k;
+    first = k;
+  }
+}
+
+// The map supplies two 90 cm footpaths. Where they do not meet,
+// fill only the empty part between their inside edges. Slice the cell
+// at each outline vertex. Between slices every edge is a straight line.
+export function fillStrips(town, S, lists, size, half, vertical) {
+  const own = lists[0], w = own.walks[0];
+  if (!w) return;
+  // Bakery Road runs almost north. Cut across it, not along it.
+  const u = vertical ? 1 : 0, v = 1-u;
+  const origin = [(w.x0+w.x1)/2,(w.z0+w.z1)/2].map(t => size*Math.floor(t/size));
+  const x0 = origin[u], z0 = origin[v], x1 = x0+size, z1 = z0+size;
+  const edges = [], cuts = new Set([x0,x1]);
+  const ends = vertical ? limits.bakery : [...Object.values(limits).flat(), ...mall];
+  for (const end of ends) if (end > x0 && end < x1) cuts.add(end);
+  // The opposite pavement may be just over the cell boundary.
+  for (const list of lists) for (const shape of [...list.walks,...list.asphalt,...list.junctions]) {
+    for (const ring of shape.rings) for (let i=0;i<ring.length;i++) {
+      const a=ring[i], b=ring[(i+1)%ring.length];
+      if (Math.min(a[u],b[u])>=x1 || Math.max(a[u],b[u])<=x0 ||
+          Math.min(a[v],b[v])>z1+12 || Math.max(a[v],b[v])<z0-12) continue;
+      if (a[u]>x0 && a[u]<x1) cuts.add(a[u]);
+      if (b[u]>x0 && b[u]<x1) cuts.add(b[u]);
+      if (a[u] !== b[u]) edges.push({a,b,walk:shape.kind==='walk'});
+    }
+  }
+  const at = ({a,b},x) => a[v]+(b[v]-a[v])*(x-a[u])/(b[u]-a[u]);
+  const point = (x,z) => vertical ? [z,x] : [x,z];
+  const xs = [...cuts].sort((a,b)=>a-b);
+  for (let i=1;i<xs.length;i++) {
+    const lo=xs[i-1], hi=xs[i], x=(lo+hi)*.5;
+    const lines=edges.filter(({a,b})=>(a[u]<x)!==(b[u]<x)).sort((a,b)=>at(a,x)-at(b,x));
+    for (let j=1;j<lines.length;j++) {
+      const a=lines[j-1], b=lines[j];
+      // Sometimes the saved walk stops short. In that case the
+      // asphalt itself bounds the strip and needs a kerb face.
+      const start=at(a,x), end=at(b,x);
+      if (end-start<.0001 || end-start>12) continue;
+      const mid=point(x,(start+end)*.5);
+      if (S.at(...mid) || !stripAt(town,...mid)) continue;
+      let ring=[point(lo,at(a,lo)),point(hi,at(a,hi)),point(hi,at(b,hi)),point(lo,at(b,lo))];
+      ring = half(half(ring,v,z0,1),v,z1,-1);
+      if (ring.length >= 3) own.walks.push(Object.assign(S.add([ring],'walk'),{fill:true, kerb:!a.walk || !b.walk}));
+    }
+  }
+}
