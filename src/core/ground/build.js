@@ -8,7 +8,7 @@ import { deckWall, underside } from '../../landmarks/flyover/deck.js';
 import { smooth, Blocks } from './net.js';
 import { turns, openingAt } from './turns.js';
 import { laneArrow, turnSign } from './turn-marks.js';
-import { hedgeDetails } from '../../models/hedge.js';
+import { groundOf, plantStrip, stripAt } from '../../models/strip.js';
 import { medianAt, GREEN } from '../../models/median-placement.js';
 import { covered, shell, hanging } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x);
@@ -71,7 +71,7 @@ export function buildChunk(id, net, near, route) {
   const blocks = new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings)), T = net.terrain;
   const lakeRamp=route.north.at(16720);
   const nearRamp=Math.abs(lakeRamp.x-x0-S/2)<S/2+64 && Math.abs(lakeRamp.z-z0-S/2)<S/2+64;
-  const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], hedge: [], planter: [] };
+  const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], green: [], planter: [] };
   // below a flyover it is dark: 1 in the open, about .4 in the middle under the deck
   const wayHere = net.ways.some(w => w.P.nearest(x0 + S / 2, z0 + S / 2).d < S), deck = r => r.route === 1 || r.route === 2;
   const below = (x, y, z) => { if (!wayHere) return 1; const q = net.near(x, z, deck); return !q || q.y - y < 3.4 ? 1 : 1 - .62 * smooth(3.5, -2.5, q.e); };
@@ -648,13 +648,13 @@ export function buildChunk(id, net, near, route) {
     }
     const cutting = covered(route.north) && a.p.kind === 'underpass' && a.e < .6; // Committee Chowk: a strip of grey dusty earth with bushes between the two ways, like the land in the city
     const soil = !city && a.e < 1 && a.e > -1 && A.gap > 1.6;
-    const bed=city && !saddar && medianAt(a.s+1).hedge;
+    const bed=city ? stripAt(a.s) : null;
     const surface=saddar ? [.76,.82,.91] : cutting ? COL.land : city ? [.55,.52,.47] : soil ? a.s>11850 && a.s<12260 ? COL.soil : COL.turf : COL.conc; // red chips of bark before Rawal Chowk, grass elsewhere
     const layer=saddar ? LAY.paver : soil || cutting ? LAY.dirt : LAY.concrete;
     const blend=cutting ? LAY.grass : city && !saddar ? LAY.dirt : soil ? LAY.grass : layer;
     // Leave the two concrete strips in order even on the 76 cm Club Road island.
     const topRow=gap=>{
-      const edge=(city?.25:.24)/gap, inner=Math.max(.3,edge+.03);
+      const edge=(city?.25:.24)/gap, inner=bed ? Math.min(.3,Math.max(edge+.01,groundOf(bed)[1]/gap)) : Math.max(.3,edge+.03);
       return [edge,inner,1-inner,1-edge];
     };
     const ts=topRow(A.gap),tb=topRow(B.gap);
@@ -666,18 +666,36 @@ export function buildChunk(id, net, near, route) {
         // Keep a concrete lip on each side of the planted earth.
         if(bed && i===1){
           const tone=.36+.065*Math.sin(o.s*.76+j*2);
-          return v(o,...p,0,1,0,[tone,tone*.82,tone*.64],sk,p[0],p[2],LAY.dirt,0,LAY.grass,mix);
+          const grass=groundOf(bed)[0]; // thin or thick, never the same for long
+          return v(o,...p,0,1,0,[tone*(1.3-grass*.3),tone*(1.07+grass*.13),tone*.8],sk,p[0],p[2],LAY.dirt,0,LAY.grass,clamp(grass+.12*Math.sin(o.s*.47+j*2.1),0,1));
         }
         return v(o,...p,0,1,0,surface,sk,p[0],p[2],layer,0,blend,mix);
       };
       hard.q(f(a, A, i, HA, ts, sa), f(a, A, i + 1, HA, ts, sa), f(b, B, i + 1, HB, tb, sb), f(b, B, i, HB, tb, sb));
     }
-    net.inspectMedian?.(a.s,first,hard.count);
+    net.inspectMedian?.(a.s,first,hard.count,A.gap);
     // things standing on the median
     const start=mid(a,A,.5,HA),end=mid(b,B,.5,HB);
     const step = Math.round(a.s / 2), [mx,my,mz]=start.map((v,i)=>(v+end[i])/2), rot = Math.atan2(a.p.dx, a.p.dz), clear = A.k > 0.9 && B.k > 0.9 && A.gap > 1.0;
     if(lidAt(a)||lidAt(b))return; // no plants in the dark strip between the two boxes
     if(localTurns.length && openingAt('north',a.s+1,-2.6))return;
+    // the plants of the strip: each one is tested on its own against piers, stairs, posts and the lanes
+    if(bed && A.gap>1.2 && Math.abs(A.dy)<.5 && !localTurns.some(t=>t.type==='opening' && Math.abs(t.north.lo-a.s-6)<=2)){
+      const post=step%medianAt(a.s+1).lamps===medianAt(a.s+1).lamps-8, k=(sa+sb)/2;
+      plantStrip({s:a.s,gap:Math.min(A.gap,B.gap),rot,
+        at:(u,t)=>[mx+u*a.p.dx+t*A.ox,my,mz+u*a.p.dz+t*A.oz],
+        free(x,z,r){
+          if(post && Math.hypot(x-mx,z-mz)<r+.45)return false;
+          const q=net.near(x,z);
+          return !(q && q.e<r+.12) && !net.footings.some(([l,R,t,b])=>x>l-r-.12&&x<R+r+.12&&z>t-r-.12&&z<b+r+.12);
+        },
+        put:(...p)=>slots.green.push(...p),
+        stem(x,y,z,h,r,c){
+          const col=[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255],n=r<.03?3:4,ring=[];
+          for(let i=0;i<=n;i++){const w=i/n*6.2832,u=Math.cos(w),q=Math.sin(w);ring.push([0,1].map(j=>hard.v(x+u*r*(1-j*.35),y-.03+j*h,z+q*r*(1-j*.35),u,.1,q,i*.1,j*h,col,k*(.7+j*.2))));}
+          for(let i=0;i<n;i++)hard.q(ring[i][0],ring[i+1][0],ring[i+1][1],ring[i][1]);
+        }});
+    }
     // Test the whole four-metre panel, including leaves and both ends.
     if (clear && Math.min(A.gap,B.gap)>1.65 && Math.abs(A.dy)<.32 && Math.abs(B.dy)<.32 && Math.abs(a.p.k)<.035) {
       for(const u of [-2.1,-1,0,1,2.1]){
@@ -696,14 +714,6 @@ export function buildChunk(id, net, near, route) {
       // A lamp or planter occupies its own bay.
       const style=medianAt(a.s+1);
       const lamp=step%style.lamps===style.lamps-8 && met.d>12;
-      if(style.hedge && step%2===0 && !lamp){
-        const sheltered=met.d<5, dry=sheltered && step%26===6;
-        if(!dry){
-          slots.hedge.push(mx,my,mz,rot,sheltered?1:0);
-          const tall=((a.s>=7210 && a.s<7250) || cutting) && step%10===4;
-          hedgeDetails(hard,mx,my,mz,rot,step,sheltered,tall);
-        }
-      }
       if(style.fence && step%2===0 && step%15!==7 && step%5!==2)
         slots.fence.push(mx,my,mz,rot,tight?1:0);
       if(lamp)slots.lamp.push(mx,my,mz,rot,0);

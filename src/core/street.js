@@ -22,15 +22,12 @@ export async function createStreet(ctx, { ground, ride }) {
   const def = (name, farG, nNear, nFar, radius) => { const near = []; if (M[name]) try { M[name].build().traverse(o => { if (o.isMesh) near.push(inst(o.geometry, o.material, nNear)); }); } catch (e) { console.warn('street model', name, e); } sets[name] = { near, far: farG ? inst(farG, mat, nFar, false) : null, radius: near.length ? radius : 0 }; };
   // the fine model does not draw its own shadow: the light copy, seen only by the sun, casts it
   const lend = (name, farG, n) => { const s = sets[name]; if (!s.near.length) return; for (const i of s.near) i.castShadow = false; const i = inst(farG, mat, n); i.layers.set(ctx.shadowLayer); s.near.push(i); };
-  const bed = { visible: true, userData: { plants: [] } }; // the hedges: the page draws their leaves with the trees (city/trees.js)
+  const bed = { visible: true, userData: { plants: [] } }; // the plants of the strip (models/strip.js): the page draws them with the trees (city/trees.js)
   def('fence', cheapFence(), 28, 900, NEAR); def('lamp', cheapLamp(), 10, 160, 130); def('planter', null, 60, 0, 70); lend('fence', cheapFence(), 28);
   const last = new THREE.Vector3(1e9, 0, 0); let dirty = true; ground.on('add', () => { dirty = true; }); ground.on('drop', () => { dirty = true; });
   function refresh() {
     last.copy(ride.pos); dirty = false; const poles = []; for (const k in sets) for (const i of [...sets[k].near, sets[k].far]) if (i) i.count = 0;
-    const green = []; for (const c of ground.live.values()) { const a = c.slots?.hedge; if (!a) continue; for (let i = 0; i < a.length; i += 5) {
-      if (Math.hypot(a[i] - last.x, a[i + 2] - last.z) > 260) continue; const seed = Math.imul(Math.round(a[i] * 31 + a[i + 2] * 109), 0x45d9f3b) >>> 0, low = a[i + 4] === 1, u = Math.sin(a[i + 3]), v = Math.cos(a[i + 3]);
-      for (let k = -1; k < 2; k++) { const q = seed >>> (k + 1) * 7 & 127; green.push(4, a[i] + u * k * 1.33, a[i + 1] - .02, a[i + 2] + v * k * 1.33, .69, (low ? .46 : .54) + q * .0009, low ? .25 : .30, a[i + 3] + (q & 1 ? 1.5708 : -1.5708), .4 + q * .0016); }
-    } }
+    const green = []; for (const c of ground.live.values()) { const a = c.slots?.green; if (!a) continue; for (let i = 0; i < a.length; i += 9) if (Math.hypot(a[i + 1] - last.x, a[i + 3] - last.z) < 270) for (let j = 0; j < 9; j++) green.push(a[i + j]); }
     const trees = ctx.city?.trees; if (trees) { bed.userData.plants = green; trees.beds.add(bed); trees.dirty = true; } else dirty = true;
     for (const c of ground.live.values()) for (const k in sets) { const a = c.slots?.[k]; if (!a) continue; const s = sets[k]; for (let i = 0; i < a.length; i += 5) {
       const d = Math.hypot(a[i] - last.x, a[i + 2] - last.z), near = d < s.radius; if (!near && !s.far) continue; if (d > 760) continue; if (k === 'lamp') poles.push(a[i], a[i + 1], a[i + 2], a[i + 3]); m4.compose(pos.set(a[i], a[i + 1], a[i + 2]), q.setFromAxisAngle(up, a[i + 3]), one);
