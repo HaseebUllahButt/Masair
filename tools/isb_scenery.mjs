@@ -30,7 +30,9 @@ if (Town.prototype.add) {
   height = (x, z) => town.land(x, z, land.height(x, z));
 } else console.log('Map alone. Checking model geometry on flat ground.');
 const first = json('isb/scenery'), north = json('isb/blue'), approach = json('isb/mosque');
-const list = blocks(first.concat(north, approach), json('isb/ramp'), [centaurus, ...blueArea, mosque]);
+const loop = json('isb/loop-side');
+for (const part of [2, 3, 4, 7]) assert(loop.some(b => b[part].length));
+const list = blocks(first.concat(north, approach, loop), json('isb/ramp'), [centaurus, ...blueArea, mosque]);
 assert.equal(list.filter(b => b.place).length, 7);
 for (const kind of ['office', 'glass', 'government']) assert(north.some(b => b[2].some(p => p[5] === kind)));
 for (const kind of ['screen','visitor','guard','kiosk','queue','bin','hedge','car','bike']) assert(north.some(b => b[7].some(p => p[0] === kind)));
