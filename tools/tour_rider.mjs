@@ -126,6 +126,11 @@ export function startTour({ vmax, game, rough }) {
           if (across > Math.abs(move) + width + .65) continue;
           const ahead = dx * ch + dz * sh, closing = v - b.v * cos;
           if (ahead < -length - 1.3 - Math.max(0, -closing) * .7) continue;
+          // He can pull out from behind a car, but cannot cut across
+          // a stopped car in the next lane. At .2 radians he needs
+          // about five metres of road for each metre across.
+          if (ahead > 0 && b.v < .5 && across > width + .35 && across < Math.abs(move) &&
+              ahead - length < 1.3 + 5 * (across + width + .55)) return false;
           if (ahead > length + 1.6 + Math.max(v * .65, closing * .9)) continue;
           // He can pull away from a vehicle directly ahead, without crossing its centre.
           if (across < .3 && ahead > length + 1.3 && Math.abs(move) > width + .65) continue;
@@ -167,7 +172,8 @@ export function startTour({ vmax, game, rough }) {
       // On a one-way street keep the slow start into a clear passing lane.
       if (L.stop > 2.5 && (way && !way.oneway ? own > .45 && !L.over : best > .16))
         L.steer = now + 2500;
-      if (now < (L.steer ?? 0) && targetGap > 1.3) want = Math.max(want, 1.1);
+      // His intended line can clear a van while the bars still point at it.
+      if (now < (L.steer ?? 0) && Math.min(near, targetGap) > 1.3) want = Math.max(want, 1.1);
       // With the bars turned the bike still needs to roll to start the pass.
       // Only creep past a stopped load that already pulled to our left.
       if ((L.stop > 2.5 || now < L.roll) && !want && L.over > 0 && free_(L.over) > 8 && clearTo(L.over)) {
