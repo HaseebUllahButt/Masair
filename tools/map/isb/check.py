@@ -157,6 +157,7 @@ def check():
     assert index['active'] is False
     levels = {i:l for i,l,_ in index['structures']}
     rows,lanes = defaultdict(dict),defaultdict(list)
+    pavement = []
     plots,areas,errors,ids = [],[],[],[]
     uses = {}
     power = json.loads((source.ROOT/'isb/power.json').read_bytes())['elements']
@@ -185,6 +186,8 @@ def check():
                 if p.is_empty or not p.is_valid:
                     errors.append(('invalid',name,kind))
                 lanes[tiers.get((kind,i),0)].append(p)
+                if kind!='walks':
+                    pavement.append(p)
         for row in c['plots']:
             p = polygon([row[0]])
             if not p.is_valid or p.is_empty:
@@ -239,6 +242,7 @@ def check():
     for p in [*platform,METRO_CUT,*reserves()]:
         if len(land.query(p,predicate='intersects')):
             errors.append(('reserved space',p.centroid))
+    paved = STRtree(pavement)
     lines,totals = [],Counter()
     graph,reverse = defaultdict(set),defaultdict(set)
     joins = {}
@@ -248,6 +252,14 @@ def check():
         k = abs(key)
         line = LineString([p for _,p in sorted(rows[i].items())])
         lines.append(line)
+        if key in loop.WAYS:
+            # A kerb can cross into a cell with no samples on the centre line.
+            # Check the whole lane to 10 cm inside the edges, including corners.
+            path = town.ridden(sh.force_2d(line).simplify(.025))
+            strip = path.buffer(w/2-.10,cap_style='flat')
+            missing = strip.difference(sh.union_all(paved.geometries[paved.query(strip)]))
+            if missing.area>1e-6:
+                errors.append(('missing loop paving',i,key,missing.bounds))
         tags = ways[k]['tags']
         raw = LineString(town.geom(ways[k]))
         gap = max(sh.distance(raw,sh.points(sh.get_coordinates(line.segmentize(.5)))))
