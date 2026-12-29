@@ -22,8 +22,8 @@ const FEEL = { saddar: { life: .75, park: .75 }, old: { life: 1, park: .6 }, mid
 /** south of this line lies the city, north of it the green road to the lake */
 const CITY = GREEN_Z;
 /** trees beside Murree Road that pictures of 2026 show, outside the parks of the map: side, from, to in north metres, distance from the kerb.
- *  The last pair is the size, for the tall old trees behind the long garden wall. The first ones are read from a ride film, so their places are good to about 40 m */
-const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 848, 946, [9.5, 15], [1.25, 1.6]], ['north', 946, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]]];
+ *  The first three are read from a ride film, so their places are good to about 40 m */
+const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6, bag: 11 };
 const STEP = 34; // metres between poles
 /** the busiest parts of the road, in north metres (round 12). What stands there is a guess after the crowded bazaars of the town: no street picture shows these pavements.
@@ -227,7 +227,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
 
   // ---- trees. The lake road has them everywhere. In the city only where a picture shows them; parks come further down
   for (const { Q, spot, tag, free, on } of sides) for (let k = 0; k * 9 < Q.length - 6; k++) { if (!on(k * 9)) continue; const R = dice(tag + 'tree' + k), s = k * 9 + 3 + R.in(-2, 2), q0 = spot(s, 3); if (isGreen(route, q0)) continue; const w = free(s), city = q0.z > CITY, north = city ? route.north.nearest(q0.x, q0.z).s : 0, seen = city && SEEN_TREES.find(t => route[t[0]] === Q && north > t[1] && north < t[2]);
-    if (!city || seen) { const isb = !city && isGreen(route, q0, LAST), sp = R.of(seen ? [0, 5, 0, 1] : isb ? [0, 0, 1, 5, 5, 1, 6] : [0, 0, 1, 2, 5, 3, 6]); for (const [t, z] of (seen?.[4] ? [[sp, R.in(...seen[4])], [sp, 1.1], [R.of([1, 5]), 1], [0, .8]] : [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [seen ? 0 : isb ? 1 : 3, .62]])) { const o = t === 6 ? 7 : seen ? R.in(...seen[3]) : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } continue; }
+    if (!city || seen) { const isb = !city && isGreen(route, q0, LAST), sp = R.of(seen ? [0, 5, 0, 1] : isb ? [0, 0, 1, 5, 5, 1, 6] : [0, 0, 1, 2, 5, 3, 6]); for (const [t, z] of [[sp, R.in(.78, 1.15)], [sp, .66], [R.of([1, 5]), .7], [seen ? 0 : isb ? 1 : 3, .62]]) { const o = t === 6 ? 7 : seen ? R.in(...seen[3]) : R.in(2.9, Math.min(8, Math.max(3.4, w - 5))), q = spot(s, o); if (t === 6 && w < 14) continue; if (tree(t, q.x, q.z, z, tag + k)) break; } continue; }
     if (!q0.flat || w < 4.2 || !R.is(.42)) continue; const id = tag + 'k' + k, set = (t, o, turn = 0, ds = 0) => { const p = spot(s + ds, o), c = Math.cos(turn), n = Math.sin(turn); return put(t, p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, id + ds); }, r = R(); // the rest of the kerb: what really stands there
     if (r < .36) for (let i = 0, n = R.of([2, 3, 4, 6]); i < n; i++) set('bike', R.in(2.98, 3.25), R.in(-.3, .3), i * R.in(.84, 1.1)); else if (r < .5) { const it = set('cart', 3.6, Math.PI); if (it) vendor(it, R); } else if (r < .8) set(R.of(q0.zone === 'old' ? ['tyres', 'drum', 'bricks', 'plants', 'tyres', 'board'] : ['board', 'bricks', 'bricks', 'plants', 'dustbin', 'drum']), R.in(2.6, 3)); else { const p = spot(s, R.in(2.7, Math.min(4, w - 1.5))); group(p.x, p.z, R.of([2, 3]), R, id); } }
 
