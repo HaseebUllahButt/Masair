@@ -90,6 +90,7 @@ function crossing(id, x, z, angle, width, left, right) {
       const foot = u => F.ground(p+s*u,-half);
       B.box(p-.45,p+.45,foot(0)-.55,-.99,-.88,.88,pier,'ut',1,.66);
       B.box(p-.67,p+.67,-.99,-.8,-half,half,coping,'t');
+      B.sub(p,0,0,s < 0 ? Math.PI : 0).box(.65,1.7,-.46,-.23,-half,half,pier,'t');
       B.box(left-.65,right+.65,-.8,-.23,d-.095,d+.095,girder,'t');
       B.box(left-.65,right+.65,-.805,-.73,d-.12,d+.12,trim,'');
       if (lod !== 2) {

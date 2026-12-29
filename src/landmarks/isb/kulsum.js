@@ -1,10 +1,12 @@
 // OSM 1596772682. The return at the east end leaves the rear footway free.
 import { L, mat, night } from '../../city/placekit.js';
 import { landmark } from './stone.js';
-import { officePane, tinted } from './windows.js';
+import { tinted } from './windows.js';
 
 const red = mat(L.METAL,0xc82035,night(.35)), white = mat(L.METAL,0xfffaf2,night(.88));
 const frame = mat(L.METAL,0x243847), reveal = mat(L.METAL,0x172737);
+const panes = [0x457699,0x538bb4,0x33658a,0x4989b6,0x659fc3].map((c,i) =>
+  mat(L.METAL,c,night([.16,.32,.06,.22,.28][i],4)));
 const plinth = mat(L.CONCRETE,0xb8b4a9);
 const outline = [[-10.28,-.18],[10.28,-.18],[10.28,-16.12],[-4.17,-16.12],[-4.17,-11.46],[-10.28,-11.46]];
 
@@ -37,16 +39,16 @@ function draw(F,lod) {
     const w = Math.hypot(x-u,z-d), S = F.sub(u,0,d,Math.atan2(z-d,x-u));
     for (let j=0; j<5; j++) {
       const y = j*3.4, depth = j < 3 ? .032 : .082;
-      S.wall(.02,w-.02,y+.07,y+3.34,depth,officePane(j<3 ? 0x316c97 : 0x549acd,j,1),.72,1,[w/3,1]);
+      S.wall(.02,w-.02,y+.07,y+3.34,depth,panes[j],.72,1,[w/3,1]);
       if (lod===2) continue;
       S.wall(0,w,y+1.54,y+1.61,depth+.008,frame);
       if (!lod) {
-        const panes = Math.ceil(w/1.08);
-        for (let n=0;n<panes;n++) S.wall(w*n/panes,w*n/panes+.052,y,y+3.4,depth+.014,frame);
+        const count = Math.ceil(w/1.08);
+        for (let n=0;n<count;n++) S.wall(w*n/count,w*n/count+.052,y,y+3.4,depth+.014,frame);
       }
     }
     S.box(0,w,17.1,18.6,0,.088,red,'blr');
-    if (lod!==2 && (i===0 || i===5)) S.plain(() => letters(S,i ? 'KULSUM' : 'KULSUM INTERNATIONAL HOSPITAL',i ? .9 : .66));
+    if (lod!==2 && (i===0 || i===5)) S.plain(() => letters(S.sub(w/2,0,0),i ? 'KULSUM' : 'KULSUM INTERNATIONAL HOSPITAL',i ? .9 : .66));
   }
   for (const [x,w,d] of [[-6.8,1.8,-6],[0,3.8,-10],[7,1.6,-7]]) {
     F.box(x-w,x+w,18.6,21.25,d-1.65,d+1.65,tinted(0x6796a8),'u');
@@ -54,7 +56,7 @@ function draw(F,lod) {
   }
   if (lod===2) return;
   const S = F.sub(10.28,0,-7.2,-Math.PI/2);
-  S.box(-3.5,3.5,3.06,3.33,.04,.24,red);
+  S.box(-3.5,3.5,3.06,3.33,.04,.18,red);
   S.wall(-2.6,2.6,.02,3.06,.06,mat(L.METAL,0xacc6c9,night(.32)));
   for (const x of [-2.6,-1.25,0,1.25,2.6]) S.wall(x-.055,x+.055,.02,3.06,.08,frame);
 }
