@@ -484,6 +484,17 @@ export class Locals {
     const T = c.line, u = c.u, reach = c.hl + far; let best = far; this.lead = 0; this.who = null; let mine = null; for (const o of c.zones) if (o.held && o.b > u) { mine = o; break; } for (let k = 0; k < n; k++) {
       const b = B[k]; if (b.c === c) continue; const slim = b.c && b.c === c.skip && c.lets > 0; const dx = b.x - c.x, dz = b.z - c.z, R = reach + b.hl + 2, D2 = dx * dx + dz * dz; if (D2 > R * R || mine && this.behind(c, mine, b.c)) continue; if ((b.soft === 1 || c.bike && !b.c?.pass) && dx * c.ch + dz * c.sh + b.hl * Math.abs(b.ch * c.ch + b.sh * c.sh) + b.hw * Math.abs(b.ch * c.sh - b.sh * c.ch) < Math.min(.2, c.hl * .2) && Math.abs(side - c.side) < .15) continue; /* all of it is behind his middle: it does not stop him, also when it touches his tail */ let pad = c.hw + (slim ? .3 : b.soft === 2 ? .1 : b.soft ? (c.bike && c.narrow ? .1 /* in a tight lane two bikes pass each other closely */ : side ? .28 : .4) : b.c?.road >= 0 ? .42 : c.bike && b.c?.bike ? .15 /* bikes pass each other with a hand's width */ : c.bike && c.narrow && b.c && Math.abs(b.v) < 1 ? .12 /* in a tight lane also past a car that stands: else both wait nose to nose for ever */ : .22) + (c.swing ? .2 : 0) + (b.c?.swing ? .2 : 0), last = Math.min(T.x.length - 1, Math.ceil(u + c.hl + best + 1));
       const beside = b.soft === 1 && c.vex > 2 && Math.abs(b.v) < .5 && Math.abs(dz * c.ch - dx * c.sh) > c.hw + .2 && dx * c.ch + dz * c.sh < c.hl + .2; if (beside) c.vex = Math.max(c.vex, 2.6); /* the rider stands at his side and not in front: after two seconds he drives on past him, as far as his way is free */
+      // The front of a bike can swing past the line between two metre
+      // marks. Check the actual bars before moving past a walker.
+      if (c.bike && b.soft === 2 && side === c.side && D2 < 4) {
+        const front = dx * c.ch + dz * c.sh - c.hl;
+        if (front >= 0 && front < .75 && Math.abs(dz * c.ch - dx * c.sh) < c.hw + .26 && front < best) {
+          best = front;
+          this.meets = b.v * (b.ch * c.ch + b.sh * c.sh);
+          this.lead = Math.max(0, this.meets);
+          this.who = b;
+        }
+      }
       // An offset car about to turn into the ring swings its rear corner
       // into the next lane. Leave that space before drawing alongside.
       const turn = b.c?.ask;
