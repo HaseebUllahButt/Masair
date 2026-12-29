@@ -42,6 +42,99 @@ def earlier():
                     yield box(x,z,a,*SPACE.get(kind,(340,240)))
 
 
+def fronts(blocks, corridor, lots, add):
+    # Villas already have a street gate. Close only the exposed garden sides.
+    # Flats get a gate facing their walk. Never extend across a drive.
+    homes = [h for rows in blocks.values() for h in rows[0]]
+    for h in homes:
+        x,z,a,w,d,kind = h[:6]
+        if kind not in ('villa','flats'):
+            continue
+        shape = home(h)
+        owner = lots.nearest(shape)
+        front = complex(x,z)
+        right = complex(math.cos(a),math.sin(a))
+        faces = []
+        if kind == 'flats' and w >= 980:
+            faces.append((front+right*95j,a))
+        if d >= 980:
+            for side in [-1,1]:
+                faces.append((front+right*(side*(w/2+85)-500j),a-side*math.pi/2))
+        for centre,angle in faces:
+            u,v = round(centre.real),round(centre.imag)
+            near = corridor.geometries[corridor.nearest(Point(u,v))]
+            # Fit the gate on the side facing the avenue.
+            if near.distance(Point(u,v)) > 7800 or near.distance(Point(u,v)) > near.distance(shape)+550:
+                continue
+            tag = 'gardenGate'
+            angle = round(angle,6)
+            face = box(u,v,angle,*SPACE[tag])
+            if any(k != owner for k in lots.query(face,predicate='intersects')):
+                continue
+            if add(face,5,[tag,u,v,angle],tag,margin=90):
+                break
+
+
+def greens(route, roads, cuts, add):
+    # South and north carriageways, the Green Line stops, and the approaches
+    # to Jinnah. Work outwards from the left kerb. Do not plant the islands.
+    avenue = {159344348,1527616486,1527616485,19888208,6356260,159358054,1527616484,1527616483}
+    huq = {477974103,21059195,564700121,730464132,709363741}
+    verges = avenue | huq | {804323422,1536189515,159355760,-1164110045,-723381366}
+    for e in route:
+        way = e[15]
+        if e[0] in cuts or way not in verges:
+            continue
+        rng = Random('avenue edge/'+str(e[0]))
+        line = roads[e[0]]
+        edge = e[6]*50 + e[11]*100
+        s = rng.randint(320,720)
+        while s < line.length-250:
+            m,b = line.interpolate(s),line.interpolate(s+60)
+            s += rng.randint(660,1150)
+            if way < 0 and not 107000 < m.x < 138000:
+                continue
+            if way in avenue and (m.y > -1157000 or abs(m.y+1223000)<6900):
+                continue
+            tangent = complex(b.x-m.x,b.y-m.y)
+            tangent /= abs(tangent)
+            o = complex(m.x,m.y)-tangent*edge*1j
+            a = round(math.atan2(tangent.imag,tangent.real),6)
+
+            def detail(tag,depth,shift=0):
+                p = o+tangent*complex(shift,-depth)
+                x,z = round(p.real),round(p.imag)
+                return add(box(x,z,a,*SPACE[tag]),5,[tag,x,z,a],tag,margin=20)
+
+            # Short paved bays with a bench and pedestrians beside the walk.
+            if e[11] and rng.random() < (.17 if way in huq else .09):
+                if detail('walkBay',185):
+                    continue
+            if rng.random() < .76:
+                for depth in (rng.randint(510,760),rng.randint(1080,1580),rng.randint(1820,2650)):
+                    r = rng.randint(251,378)
+                    p = o-tangent*depth*1j
+                    x,z = round(p.real),round(p.imag)
+                    t = [x,z,r,rng.choice([0,0,0,0,1,2])]
+                    if add(Point(x,z).buffer(r+8),1,t,'shade trees',margin=62):
+                        break
+            tag = rng.choice(['brush','brush','reed','flowers' if way in huq else 'brush'])
+            if not detail(tag,rng.randint(157,246),rng.randint(-275,275)) and way == 804323422:
+                for depth in (340,520,920,1440):
+                    if detail('brush',depth):
+                        break
+            # Behind the slip road the lawn widens as far as the U-turn.
+            # Keep the triangle in front clear. Stagger the second row.
+            if way == 804323422:
+                for depth in (3110,3960,4830):
+                    p = o+tangent*complex(330,-depth)
+                    x,z = round(p.real),round(p.imag)
+                    r = rng.randint(315,410)
+                    t = [x,z,r,rng.choice([0,0,1])]
+                    if add(Point(x,z).buffer(r+8),1,t,'outer trees'):
+                        break
+
+
 def main():
     index = json.loads((ROOT/'index.json').read_text())
     cells = {k:json.loads((ROOT/(k+'.json')).read_text()) for k in sorted(index['cells'])}
@@ -87,9 +180,9 @@ def main():
     def hits(tree,p,d):
         return tree.query(p,predicate='dwithin',distance=d).size
 
-    def add(shape,slot,part,tag,arm=None):
+    def add(shape,slot,part,tag,arm=None,margin=310):
         # Measure the base against pavement. Check the full lamp arm against everything else.
-        if hits(road,shape,125) or hits(walk,shape,310) or hits(corner,shape,1150):
+        if hits(road,shape,125) or hits(walk,shape,margin) or hits(corner,shape,1150):
             return False
         p = shape if arm is None else arm
         if hits(gates,p,1260) or hits(keep,p,25):
@@ -165,6 +258,41 @@ def main():
                 if add(Point(x,z).buffer(r+8),1,t,'verge'):
                     break
             s += rng.randint(890,1490)
+    # From here, also protect the U-turn and the four hand-built places.
+    fixed.extend([Point(50300,-1282800).buffer(4500),Point(71700,-1305400).buffer(1780),
+                  Point(66452,-1304486).buffer(400)])
+    # The last 17.5 m from each pier are steps. Stand people on the
+    # continuation of the path only. The west end of the north span is too short.
+    spans = [(136546,-1184085,-32.16546,4174.5,[-3690,3000,3210]),
+             (88346,-1261545,-32.25447,4021.5,[2160,2360])]
+    # Exclude only the two mapped footways from their own pedestrian test.
+    footways = [LineString(town.geom(w)).buffer(1,quad_segs=2) for w in data['roads']
+                if w['id'] in (1527977505,1527977500)]
+    paths = [scale(l,100,100,origin=(0,0)) for l in footways]
+    keep = STRtree([p for p in fixed if not any(p.equals(q) for q in paths)]+plots)
+    for x,z,angle,half,waiting in spans:
+        a = math.radians(angle)
+        for u in waiting:
+            i,j = round(x+math.cos(a)*u),round(z+math.sin(a)*u)
+            add(box(i,j,a,*SPACE['path']),5,['path',i,j,round(a,6)],'path',margin=0)
+        fixed.append(box(x,z,a,half+20,155))
+    keep = STRtree(fixed)
+    # Both Green Line shelters have mapped roofs. Align each long side
+    # with its carriageway and leave the boarding side open.
+    for cell in cells.values():
+        for site in cell['plots']:
+            if site[10] not in (1305947424,1305947425):
+                continue
+            roof = Polygon(site[0])
+            x,z = round(roof.centroid.x),round(roof.centroid.y)
+            a = round(math.radians(-29.7 if site[10]==1305947424 else 150.3),6)
+            shape = box(x,z,a,*SPACE['cda'])
+            assert roof.contains_properly(shape)
+            add(shape,5,['cda',x,z,a],'cda',margin=12)
+    assert counts['path']==5 and counts['cda']==2, counts
+    fronts(blocks,corridor,STRtree(plots),add)
+    keep = STRtree(fixed+plots)
+    greens(route,roads,cuts,add)
     verify(blocks,box,road,gates,[])
     print(len(blocks),'loop blocks',counts)
     rows = [[i,j,*blocks[i,j]] for i,j in sorted(blocks)]
