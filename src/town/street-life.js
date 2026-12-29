@@ -42,7 +42,7 @@ export function lifeOf(K) {
   /** how much of a crowd are women */
   const ladies = kind => { const f = kind.folk ?? ALL; return f.filter(k => k === 4 || k === 5).length / f.length; };
   /** some who belong together */
-  const together = (R, kind, n) => { const w = ladies(kind); if (R.is(w * 1.3)) return (n > 2 ? R.of([[4, 5, 6], [4, 4, 7], [0, 4, 7], [5, 4, 4], [4, 0, 6]]) : R.of([[4, 5], [4, 4], [0, 4], [4, 7], [5, 6], [0, 5]])); return n > 3 ? [0, 1, 3, 0] : n > 2 ? R.of([[0, 1, 0], [3, 3, 3], [0, 2, 1], [0, 0, 6], [3, 0, 1]]) : R.of([[0, 1], [0, 0], [3, 3], [2, 0], [1, 1], [0, 3], [2, 1]]); };
+  const together = (R, kind, n) => { const w = ladies(kind); if (R.is(w * 1.3)) return (n > 3 ? R.of([[4, 5, 6, 0], [4, 4, 7, 5], [0, 4, 7, 6], [5, 4, 4, 5]]) : n > 2 ? R.of([[4, 5, 6], [4, 4, 7], [0, 4, 7], [5, 4, 4], [4, 0, 6]]) : R.of([[4, 5], [4, 4], [0, 4], [4, 7], [5, 6], [0, 5]])); return n > 3 ? [0, 1, 3, 0] : n > 2 ? R.of([[0, 1, 0], [3, 3, 3], [0, 2, 1], [0, 0, 6], [3, 0, 1]]) : R.of([[0, 1], [0, 0], [3, 3], [2, 0], [1, 1], [0, 3], [2, 1]]); };
   const lone = (R, kind) => R.of((kind.folk ?? ALL).filter(k => k < 6));
 
   /** first of all: the way to each open door stays free of bikes and goods. People may stand there */
