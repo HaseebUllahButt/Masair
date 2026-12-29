@@ -10,6 +10,7 @@ import { ROUTE, SIDE } from './roads.js';
 import { groupOf, signKey } from './kinds.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
+import { murreeHouses, MURREE } from '../town/real-murree.js';
 import { planSides } from './sides.js'; import { lines } from './lines.js';
 import { planGreen, isGreen, GREEN_Z, LAST, STOPS as ISB_STOPS } from './isb.js';
 import { belowDeck, openDeck } from './below.js';
@@ -22,7 +23,7 @@ const FEEL = { saddar: { life: .75, park: .75 }, old: { life: 1, park: .6 }, mid
 const CITY = GREEN_Z;
 /** trees beside Murree Road that pictures of 2026 show, outside the parks of the map: side, from, to in north metres, distance from the kerb.
  *  The first three are read from a ride film, so their places are good to about 40 m */
-const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['north', 7000, 7270, [3.4, 7]]];
+const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6, bag: 11 };
 const STEP = 34; // metres between poles
 /** the busiest parts of the road, in north metres (round 12). What stands there is a guess after the crowded bazaars of the town: no street picture shows these pavements.
@@ -49,10 +50,10 @@ const TRADES = new Set(['auto', 'jewel', 'home', 'phone', 'cloth', 'food']); // 
 /** gives every real shop of shops.json a front: the nearest one with room. A plaza gets the name on top of the whole
  *  building. The buildings round a shop take up its trade. Returns the shops that found no front */
 function hangNames({ shops, plots, modelled }) {
-  const lost = [], own = s => modelled.some(m => m.owns?.includes(s.id) || Math.hypot(m.at.x - s.x, m.at.z - s.z) < 90 && Object.values(m.signs ?? {}).some(q => signKey(q.en) === signKey(s.name)));
+  const lost = [], own = s => MURREE.some(r => r.owns?.includes(s.id)) || modelled.some(m => m.owns?.includes(s.id) || Math.hypot(m.at.x - s.x, m.at.z - s.z) < 90 && Object.values(m.signs ?? {}).some(q => signKey(q.en) === signKey(s.name)));
   const list = shops.map(s => ({ ...s, own: own(s) })), mids = plots.map(p => centre(p.poly));
   for (const s of list.filter(s => !s.own).sort((a, b) => !!b.big - !!a.big || (a.id < b.id ? -1 : 1))) {
-    let to = null, bd = 62; plots.forEach((p, i) => { if (p.civic || Math.hypot(mids[i][0] - s.x, mids[i][1] - s.z) > 110) return; const plaza = s.front === 'plaza' && p.lv > 1 && !p.board, low = s.front === 'plaza' ? Math.max(0, 4 - p.lv) * 4 : 0;
+    let to = null, bd = 62; plots.forEach((p, i) => { if (p.civic || p.real || Math.hypot(mids[i][0] - s.x, mids[i][1] - s.z) > 110) return; const plaza = s.front === 'plaza' && p.lv > 1 && !p.board, low = s.front === 'plaza' ? Math.max(0, 4 - p.lv) * 4 : 0;
       for (const e of p.E) { if (!e.street || e.hide > 2 || e.len < 3) continue; const x = s.x - e.a[0], z = s.z - e.a[1], u = Math.min(e.len, Math.max(0, x * e.rx + z * e.rz)), d = Math.hypot(x - e.rx * u, z - e.rz * u) + (plaza ? e.len > 6 ? 0 : 5 : Math.max(0, e.shops.length + 1 - Math.floor(e.len / 3.4)) * 9 + (p.board ? 2 : 0)) + (s.front === 'plaza' && !plaza ? 14 : 0) + low + (e === p.main ? 0 : 4); if (d < bd) { bd = d; to = { p, e, t: u / e.len, plaza }; } } });
     if (!to) { if (s.sure !== false) lost.push(s); continue; } // a shop whose place is only a guess may be left out
     to.p.shopish = true; if (to.plaza) { to.p.board = s; to.p.main = to.e; } else to.e.shops.push({ ...s, t: to.t });
@@ -87,7 +88,8 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
 
   // ---- buildings: the best known outlines first, then the guessed ones round them
   for (const b of buildings) { b.name = ''; b.shops = b.shops.filter(s => s.kind === 'bus_stop'); } // the names come from shops.json
-  const rank = b => ({ osm: 0, ml: 2, infill: 4 }[b.source] ?? 2), near = buildings.filter(b => b.dist < 75 && !b.gone).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1)), plots = []; let dropped = 0;
+  { const own = new Set(MURREE.flatMap(r => r.replaces ?? [])); for (const b of buildings) if (own.has(b.id)) b.gone = true; buildings.push(...murreeHouses(route, land).filter(b => here(b.x, b.z, 40))); }
+  const rank = b => ({ real: -1, osm: 0, ml: 2, infill: 4 }[b.source] ?? 2), near = buildings.filter(b => b.dist < 75 && !b.gone).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1)), plots = []; let dropped = 0;
   for (const b of near) for (const p0 of split(widen(b), { toRoad, zone: zoneOf(b.z) })) { const p = fit(p0, claims, net); if (!p) { dropped++; continue; } claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); }
   for (const b of fillRows({ net, route, claims, areas: data.flatMap(d => d.d.areas ?? []), views, here })) { const p = fit({ ...b, ...rowHeight(b, zoneOf(b.z)) }, claims, net); if (!p) continue; claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); }
   for (const b of buildings) if (b.dist >= 75 && !b.gone && b.dist < 260) { const base = Number.isFinite(b.base) ? b.base : land(b.x, b.z); if (claims.hit(b.poly, base, base + b.h + 3)) { b.gone = true; continue; } claims.add(b.poly, base - 2, base + b.h + 3, 'plot', b.id); }
