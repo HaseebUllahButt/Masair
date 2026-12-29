@@ -125,3 +125,5 @@ What each street sells comes from lists and newspapers. How it looks close by is
 - Standing people more than 20 m away are left out in blocks that the houses hide (`hide` in src/city/life.js).
 - `parks` in street-kinds.js: loaded pickups, trucks, Qingqis, donkey carts, handcarts and loaded bikes (`src/models/kerb.js`). They get their place at the kerb first, because they need the longest one. The water tanker is too wide for all of these pavements.
 - Cable bundles in the narrow lanes hang from 3.6 m up, on the wider streets from 4.95 m.
+- Side roads that are not open: the plan closes the view with rows of real houses 10 to 26 m deep (`endst…`). Where no house fits, a painted closing wall stands (`wallst…`, drawn by `streetWall()` in src/city/sides.js).
+- Far houses inside the town (`amid()` in src/city/sides.js) have all four walls, because a rider sees them from the town streets too, not only from Murree Road.
