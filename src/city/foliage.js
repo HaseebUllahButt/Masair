@@ -99,7 +99,7 @@ function pine(f, v) {
   for (let i = jobs.length; i > 1;) { const j = Math.floor(R() * i--); [jobs[i], jobs[j]] = [jobs[j], jobs[i]]; }
   for (const [e, u, r, c, o] of jobs) { const d = norm([o[0] * .8 + u[0] * .5 + R.in(-.3, .3), R.in(.35, .95), o[2] * .8 + u[2] * .5 + R.in(-.3, .3)]), s = norm(cross(d, [R.in(-1, 1), R.in(-.4, .4), R.in(-1, 1)])), tone = R.in(-.18, .18); // tufts point out and up from a flat layer
     f.card(c, d, s, .92 * R.in(.85, 1.15), TILE.needles[0], p => { const h = sat((p[1] - e[1] + .3) / .8), w = sat(len(p[0] - e[0], p[2] - e[2]) / (r + .4)); return { n: norm([(p[0] - e[0]) * .8, .55 + (p[1] - e[1]) * .5, (p[2] - e[2]) * .8]), ao: .32 + .68 * sat(h * .65 + w * .35), c: mix(0x2c4232, 0x7d9a62, h * .6 + w * .25 + tone) }; }, 30); }
-  const leaves = f.mark(); f.limb([0, .3, 1.6, 3.2, 5, 6.8, 8.4, 9.2].map(y => y ? P(y) : [P(0)[0], -.1, P(0)[2]]), [.31, .23, .195, .175, .15, .11, .06, .02], BARK.rough, [0x5e5048, 0x94796a], 8); for (const l of limbs) f.limb(l, [.06, .045, .016], BARK.rough, 0x86705f, 4); return leaves;
+  const leaves = f.mark(); f.limb([0, .3, 1.6, 3.2, 5, 6.8, 8.4, 9.2].map(y => y ? P(y) : [P(0)[0], -.1, P(0)[2]]), [.31, .23, .195, .175, .15, .11, .06, .02], BARK.rough, [0x8f7d70, 0xb89a88], 8); for (const l of limbs) f.limb(l, [.06, .045, .016], BARK.rough, 0xa08878, 4); return leaves;
 }
 /** how many forms: the neem has two more, the jacaranda (violet) and the amaltas (yellow chains). They take its place here and there in Islamabad (trees.js) */
 export const FORMS = { neem: 5 };
