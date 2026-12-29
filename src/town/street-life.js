@@ -14,7 +14,7 @@ import { paintFor } from '../ride/mix.js';
  *  people who stand or sit (walkers come on top). Commercial Market has 6 to 16 bikes and 8 to 15 people at night (November 2026), but 2 bikes and 1 to 2 people
  *  at noon (eleven photos of July 2024): the plan takes a number between them. market, arches, bikes, print, chowk, sixth, avenue, leafy, carts, gold: from counts in films and photos (docs/TOWN-LIFE.md; .pindi-data/real/). All others: an estimate */
 const COUNT = {
-  market: [5.5, 5, 7], arches: [1, 0, 9], archlane: [0, 0, 14], bikes: [20, 1.4, 6.5], print: [5, 3.4, 9], kohati: [6, .5, 9], jamia: [6, .6, 9], carts: [5.5, 2, 10], avenue: [3.4, 5.5, 4.5], leafy: [2.6, 2.4, 7], asghar: [6, 1, 9], sixth: [8, 4.2, 7], homes: [3.5, 1.2, 5], chowk: [2.5, 1.6, 13], kartar: [5, 0, 13], beds: [4, 0, 9],
+  market: [5.5, 5, 7], arches: [1, 0, 9], archlane: [0, 0, 14], bikes: [20, 1.4, 6.5], print: [5, 3.4, 9], kohati: [6, .5, 9], jamia: [6, .6, 9], carts: [5.5, 2, 10], avenue: [3.4, 4.4, 4.5], leafy: [2.6, 2.6, 7], asghar: [6, 1, 9], sixth: [8, 3.8, 7], homes: [3.5, 1.2, 5], chowk: [2.5, 1.6, 13], kartar: [5, 0, 13], beds: [4, 0, 9],
   street: [6, .9, 8], trunk: [6, .8, 9], kashmir: [9, 1.6, 9], haider: [8, 1.5, 9], adamjee: [9, 1.1, 10], carpets: [6, .9, 8], station: [6, 1.4, 9], clinics: [8, 1.3, 9], saddar: [8, 1.1, 9], gold: [6, .1, 8.5], books: [6, 0, 11], used: [4, 0, 13], bazaar: [5, 0, 11], kalan: [5, 0, 13], walk: [0, 0, 99],
   grain: [4, .5, 10], sweets: [4, .3, 12], medicine: [8, .4, 11], greens: [3, .5, 12], electric: [9, 1.2, 10], parts: [7, 1.4, 7], mixed: [7, .9, 9], lane: [3, .1, 5],
 };
@@ -59,7 +59,7 @@ export function lifeOf(K) {
 
   /** first of all: the way to each open door stays free of bikes and goods. People may stand there */
   function doors() {
-    for (const q of shops) { if (!q.open) continue; const { p, e, u } = q, R = dice(p.id + 'door' + e.a[0] + u.u0), w = Math.min(dealer(q) ? .3 : .42, (u.door[1] - u.door[0]) / 2), c = u.door[1] - u.door[0] > 1.7 ? R.in(u.door[0] + w + .1, u.door[1] - w - .1) : (u.door[0] + u.door[1]) / 2; q.way = [c - w, c + w]; const first = p.kind?.level ? .7 : 1; let deep = first; const full = R.is(p.kind?.level ? .16 : .28) ? 5 : first; /* one shop in four also keeps the way to the road open */ for (; deep < full; deep += .3) { const a = X(e, c, (e.low ?? 0) + deep); if (K.outside(...a) < .3 || space.ground(...a, c => c.tag !== 'gone')) break; }
+    for (const q of shops) { if (!q.open) continue; const { p, e, u } = q, R = dice(p.id + 'door' + e.a[0] + u.u0), w = Math.min(dealer(q) ? .3 : .42, (u.door[1] - u.door[0]) / 2), c = u.door[1] - u.door[0] > 1.7 ? R.in(u.door[0] + w + .1, u.door[1] - w - .1) : (u.door[0] + u.door[1]) / 2; q.way = [c - w, c + w]; const first = !p.kind?.level ? 1 : p.kind.back < 4 ? .45 : .7; let deep = first; const full = R.is(p.kind?.level ? .16 : .28) ? 5 : first; /* one shop in four also keeps the way to the road open */ for (; deep < full; deep += .3) { const a = X(e, c, (e.low ?? 0) + deep); if (K.outside(...a) < .3 || space.ground(...a, c => c.tag !== 'gone')) break; }
       const a = X(e, c - w, (e.low ?? 0) + .03), b = X(e, c + w, (e.low ?? 0) + .03), poly = [a, b, [b[0] + e.nx * deep, b[1] + e.nz * deep], [a[0] + e.nx * deep, a[1] + e.nz * deep]], y = land(...a); claims.add(poly, y - .3, y + 1.9, 'door', 'door' + p.id); } }
 
   // ---- motorbikes
@@ -138,7 +138,7 @@ export function lifeOf(K) {
       const reach = t => (2.32 * Math.sin(t) + .93 * Math.cos(t)) * 2 + .3, turn = [1.35, 1.1, .85, .62].find(t => reach(t) < deep - (kind.level ? .55 : 0) && (t < 1.3 || R.is(.5))), wish = kind.parks?.filter(t => !/^(loadbike|barrow|donkey)$/.test(t)), near = kind.level ? .16 : .36;
       if (turn && R.is(kind.angled ? .9 : .6)) { const n = Math.min(Math.ceil(owed), R.of([2, 3, 3, 4, 5])), way = R.of([1, 1, -1]); let t = R.of(kind.mix ?? MIX), sort = another(t, id + 'a0', last); /* he waits for the next free place, also when he needs a long one */ for (let i = 0, miss = 0; i < n && miss < (kind.level ? 9 : 4);) { const a = way * turn + R.in(-.06, .06) + (R.is(.3) ? PI : 0), at = frontAt(T, u + 1.2), ok = park(t, T, u + 1.2, [a], .16 + R.in(0, .2), Math.min(at.deep, 7.4), sort); if (!ok) { u += .4; miss++; continue; } if (!by) note(ok.it, day.car); last = carLook(t, sort); i++; some++; t = R.of(kind.mix ?? MIX); sort = another(t, id + 'a' + i, last); u += 1.86 / Math.sin(turn) + R.in(.3, .8); } }
       if (!some) { const t = wish?.length && R.is(.5) ? R.of(wish) : R.of(kind.mix ?? MIX), l = FOOT[t][1], sort = another(t, id, last), ok = park(t, T, s + l, [(R.is(.85) ? 0 : PI) + R.in(-.035, .035)], near + R.in(0, kind.level ? .06 : .14), Math.min(deep, 3.2), sort); if (ok) { if (!by) note(ok.it, day.car); last = carLook(t, sort); some = 1; u = s + l * 2 + R.in(.4, 1.2); } }
-      if (some) { had += some; wait = R.of([1, 1, 1, 2, 3]); s = u; } } } }
+      if (some) { had += some; wait = kind.level ? R.of([1, 1, 2]) : R.of([1, 1, 1, 2, 3]); if (kind.level) want += (u - s) * per / 20; /* the metres that they take count too, or only half of them would come */ s = u; } } } }
 
   // ---- people
   /** those who buy at a thing: before it, or at the two ends of a cart that stands at the kerb */
