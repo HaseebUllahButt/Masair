@@ -1,0 +1,66 @@
+// The fronts of the real buildings of src/town/real-shops.js: skin, windows, strips and boards as the photos show them. Every board is drawn by us
+// (src/city/dev/signs.html); its place on the sheet is signs.shops['<id of the house>/<s or b><number>'].
+import { L, atNight, chance } from './mesh.js';
+import { boardsOf } from '../town/real-shops.js';
+import * as P from './props.js';
+const m = (l, c, g = 0) => ({ l, c, g }), dark = (c, k) => ((c >> 16 & 255) * k | 0) << 16 | ((c >> 8 & 255) * k | 0) << 8 | (c & 255) * k | 0;
+const SKIN = { panel: L.PANEL, ribbed: L.PANEL, plaster: L.PLASTER, stain: L.STAIN, timber: L.WOOD, stone: L.TILE, concrete: L.CONCRETE, brick: L.BRICK }, FORM = { wide: 4, two: 4, urdu: 4, block: 2, disc: 1, tall: 1 / 3, stack: 1 / 3 };
+export const formOf = b => b.form ?? (b.en && b.ur ? 'two' : b.en ? 'wide' : 'urdu');
+
+/** the walls of a real building take the colours of its entry */
+export function dress(S) { const f = S.b.real.face; S.style = 'house'; S.wall = f.wall; S.skin = m(SKIN[f.skin] ?? L.PLASTER, f.wall); S.trim = f.frame ?? dark(f.wall, .8); S.K = { ...S.K, roof: 0, blade: 0, lean: [0, 0], feet: 0, painted: 0 }; }
+
+/** the front above the shops, from the height gh up. Without shops from the ground up. board: the drawer of one sign on a box (building.js) */
+export function plaza(F, e, h, S, Du, gh, fh, board) {
+  const { b, lod, lv } = S, r = b.real, f = r.face, W = e.len, first = r.open === false ? 0 : 1, y0 = first ? gh : 0, step = first ? fh : h / lv, skin = S.skin, n = f.bays ?? Math.max(1, Math.round(W / 3.4)), bw = W / n, fr = m(L.METAL, f.frame ?? 0xd9d4c8), near = lod === 0, D = Math.min(.24, Du), at = (i, k) => chance(e.a[0] + i * 1.7, k * 3 + 1, e.a[1] + i);
+  F.wall(0, W, y0, h, 0, skin, 1, .92); if (!first) F.wall(0, W, -1.5, 0, 0, m(L.CONCRETE, 0x8d857b), .5);
+  if (near && f.skin === 'panel') F.m.fine(() => F.m.hush(() => { const k = m(L.METAL, dark(f.wall, .72)); for (let v = y0 + 1.2; v < h - .3; v += 1.2) F.wall(0, W, v, v + .025, .006, k); for (let i = 1; i < n * 2; i++) F.wall(i * bw / 2 - .012, i * bw / 2 + .012, y0, h, .006, k); }));
+  if (f.skin === 'ribbed') { const k = m(L.PANEL, dark(f.wall, .86)), p = lod ? 1.6 : .55; F.m.fine(() => { for (let u = p; u < W - .1; u += p) F.box(u - .05, u + .05, y0 + .1, h - .1, 0, .05, k, 'btu'); }); }
+  for (let i = first; i < lv; i++) { const v = y0 + (i - first) * step, t = v + step, shut = f.win === 'none';
+    if (f.belt) F.box(0, W, v - .05, v + .75, 0, Math.min(.12, Du), m(L.PANEL, f.belt), 'b', 1);
+    if (shut) continue;
+    if (f.win === 'band' || f.win === 'full') { const a = f.win === 'full' ? .3 : .95, z = f.win === 'full' ? .04 : .3; F.wall(.12, W - .12, v + a, t - z, .02, m(L.OFFICE, f.glass), .95, 1, [n * 2, 1]);
+      for (let k = 0; k < n * 2; k++) if (at(k, i) < .3) F.m.hush(() => F.wall(.12 + k * (W - .24) / n / 2, .12 + (k + 1) * (W - .24) / n / 2, v + a, t - z, .03, m(L.OFFICE, f.glass, atNight(.34 + at(k, i) * .8, 4)), .95));
+      F.box(0, W, v + a - .1, v + a, 0, Math.min(.14, Du), fr, 'b'); if (lod < 2) for (let k = 0; k <= n * (near ? 2 : 1); k++) { const u = Math.min(W - .16, Math.max(.1, k * W / n / (near ? 2 : 1) - .03)); F.box(u, u + .06, v + a, t - z, .02, .09, fr, 'btu'); } continue; }
+    for (let k = 0; k < n; k++) { const mid = (k + .5) * bw; let w = Math.min(bw * .62, 2.1), a = .85, z = .5; if (f.win === 'few' && at(k, i) > .55) continue; if (f.win === 'hole') { w = bw * .74; a = i ? .5 : .15; z = .35; }
+      const u0 = mid - w / 2, u1 = mid + w / 2, lit = at(k, i + 7) < .34 ? atNight(.4, 4) : 0;
+      if (f.win === 'arch' && k % 2) { for (const c of [mid - bw * .24, mid + bw * .24]) { const q = Math.min(.42, bw * .17); F.wall(c - q, c + q, v + .7, t - .35, .03, m(L.ARCH, f.frame), 1, .95, [1, 1]); } continue; }
+      if (f.win === 'arch') { F.wall(u0, u1, v + .7, t - .25, .03, m(L.ARCH, f.frame), 1, .95, [1, 1]); F.box(u0 - .12, u1 + .12, v + .56, v + .68, 0, Math.min(.2, Du), m(L.PLASTER, dark(f.wall, .8)), 'b'); continue; }
+      const open = f.win === 'hole'; F.wall(u0, u1, v + a, t - z, .02, open ? at(k, i) < .45 && f.fill ? m(L.BRICK, f.fill) : m(L.CONCRETE, 0x2b2a28) : m(L.OFFICE, f.glass, lit), .9, .8, open ? undefined : [Math.max(1, Math.round(w)), 1]);
+      if (lod > 1) continue; const q = open ? m(skin.l, dark(f.wall, .9)) : fr, o = Math.min(open ? .16 : .08, Du || .02); F.box(u0 - .08, u1 + .08, v + a - .1, v + a, 0, o + .03, q, 'b'); F.box(u0 - .08, u1 + .08, t - z, t - z + .08, 0, o, q, 'b'); for (const u of [u0 - .08, u1]) F.box(u, u + .08, v + a, t - z, 0, o, q, 'btu');
+      if (near && !open) F.m.fine(() => { F.box(mid - .025, mid + .025, v + a, t - z, .02, .06, q, 'btu'); F.box(u0, u1, v + a + (step - a - z) * .62, v + a + (step - a - z) * .62 + .05, .02, .06, q, 'b'); });
+      if (near && f.skin === 'timber') { const c = m(L.WOOD, f.frame); F.m.fine(() => { F.box(u0 - .2, u1 + .2, v + a - .5, v + a - .42, 0, D + .1, c, 'b'); F.box(u0 - .2, u1 + .2, v + a + .02, v + a + .1, 0, D + .1, c, 'b'); for (let x = 0; x < 3; x++) { const x0 = u0 - .15 + x * (w + .3) / 3, x1 = x0 + (w + .3) / 3; F.bar([x0, v + a - .42, D + .06], [x1, v + a + .02, D + .06], .03, c); F.bar([x0, v + a + .02, D + .06], [x1, v + a - .42, D + .06], .03, c); } }); } } }
+  if (f.pier != null && D > .04) for (let i = 0; i <= n; i++) { const u = Math.min(W - .3, Math.max(0, i * bw - .15)); F.box(u, u + .3, y0, h, 0, D, m(L.PANEL, f.pier), 'bu', 1, .95); }
+  if (f.fin != null && D > .04) for (let i = 0; i <= n; i += 2) { const u = Math.min(W - .4, Math.max(0, i * bw - .2)); F.box(u, u + .4, y0, h + .5, 0, Math.min(.4, Du), m(L.PANEL, f.fin), 'bu', 1, .95); }
+  if (f.edge != null) F.box(0, .55, y0, h + .2, 0, Math.min(.3, Du), m(L.PANEL, f.edge), 'bu', 1, .95);
+  if (f.top != null) F.box(0, W, h - 1, h - .68, 0, .05, m(L.PLASTER, f.top), 'b');
+  if (f.louvre) { const [a, z] = f.louvre.map(k => k * W), c = m(L.PANEL, dark(f.wall, .45)); F.wall(a, z, y0 + .5, h - .5, .025, c, .8); F.m.fine(() => { for (let v = y0 + .6; v < h - .6; v += lod ? .9 : .42) F.box(a, z, v, v + .13, .02, Math.min(.2, Du || .03), m(L.PANEL, dark(f.wall, 1)), 'b'); }); }
+  if (f.wave) for (let k = 0, q = 12, d = (h - y0 - .6) / q; k < q; k++) { const u = W * .44 + Math.sin(k * .75) * .55, w = .7 + .35 * Math.sin(k * 1.5 + 1); F.wall(u, u + w, y0 + .3 + k * d, y0 + .3 + (k + 1) * d, .1, m(L.OFFICE, 0x39444d), .9); if (near) for (const x of [u - .12, u + w]) F.box(x, x + .12, y0 + .3 + k * d, y0 + .3 + (k + 1) * d, .02, .14, m(L.PANEL, 0xdfe3e4), 'btu'); }
+  if (f.box && Du > .15) { const d = Math.min(.5, Du), a = W * .06, z = W * .74, c = (a + z) / 2; F.box(a, z, y0 + .05, y0 + step * 1.15, 0, d, m(L.PANEL, f.box[0]), 'b', 1, .9); for (const [w, v0, v1, k, s] of [[1.1, .7, 3, d + .02, m(L.PANEL, f.box[1])], [.62, 1.15, 2.6, d + .035, m(L.OFFICE, 0x4d3a3c, atNight(.4, 4))]]) F.wall(c - w, c + w, y0 + v0, y0 + v1, k, s); }
+  if (f.slats != null) F.m.fine(() => { for (let u = .15; u < W * .6; u += lod ? .6 : .26) F.box(u, u + .1, y0 + .1, y0 + step - .1, 0, Math.min(.14, Du || .03), m(L.WOOD, f.slats), 'bu'); });
+  if (f.eave != null && Du > .3) { const d = Math.min(1.2, Du), q = m(L.SHEET, f.eave), P_ = [[0, h - .75, d], [W, h - .75, d], [W, h + .05, 0], [0, h + .05, 0]].map(p => F.at(...p)); F.m.face(P_, [[0, 0], [W / 1.2, 0], [W / 1.2, 1], [0, 1]], q.c, 1, q.l); F.m.face(P_.slice().reverse(), [[0, 1], [W / 1.2, 1], [W / 1.2, 0], [0, 0]], dark(q.c, .6), .7, q.l); }
+  if (f.poster != null) { const w = Math.min(W * .72, (h - y0 - 1) * .8), a = (W - w) / 2, v = y0 + .5, t = h - .4, H = t - v, X = (c, u0, u1, v0, v1, d) => F.wall(a + u0 * w, a + u1 * w, v + v0 * H, v + v1 * H, d, m(L.PANEL, c, atNight(.3, 4))); F.m.hush(() => { X(0xe9e3ea, 0, 1, 0, 1, .03); X(f.poster, .08, .92, .5, .94, .04); X(0xd9667a, .16, .44, 0, .46, .04); X(0xc4b6cf, .5, .8, 0, .4, .04); }); } // a dress shop's poster, two people as plain shapes of cloth
+  F.box(0, W, h - .12, h + .08, 0, Math.min(Du, .16), m(L.PANEL, dark(f.wall, .92)), 'b', 1);
+  if (f.rail != null && lod < 2) F.m.fine(() => { const c = m(L.METAL, f.rail); for (const v of [.55, 1.05]) F.bar([0, h + .9 + v, -.05], [W, h + .9 + v, -.05], .025, c); for (let u = 0; u <= W + .01; u += W / Math.round(W / 1.5)) F.bar([Math.min(u, W), h + .85, -.05], [Math.min(u, W), h + 1.95, -.05], .025, c); });
+  hung(F, W, S, Du, board);
+}
+
+/** the boards of the entry on its front */
+function hung(F, W, S, Du, board) {
+  const { b, lod } = S, G = S.c.signs, k_ = W / b.real.w; for (const [key, o] of boardsOf(b.real)) { if (key[0] !== 'b') continue; const id = G.shops[b.id + '/' + key]; if (id == null) continue; const rect = G.rects[id], form = formOf(o), w = Math.min(o.w, W - .1), hh = w / FORM[form], u = Math.min(W - w - .04, Math.max(.04, o.u * k_)), v = o.v, c = parseInt(o.ground.slice(1), 16);
+    if (o.out && Du > .5) { const w_ = Math.min(w, Du - .12), t = w_ / FORM[form], y = v + hh - t, B = F.sub(Math.max(.1, u), y, .1, Math.PI / 2);
+      if (form === 'disc') { disc(F.sub(Math.max(w_ / 2 + .05, u + w_ / 2), y + t / 2, Math.min(.3, Du - .1)), w_ / 2, rect, c, lod); continue; }
+      B.box(0, w_, 0, t, 0, .16, m(L.METAL, dark(c, .8)), 'fb', 1); B.sign(0, w_, 0, t, .165, rect, 95); B.sign(0, w_, 0, t, -.004, rect, 95, true); continue; }
+    if (form === 'disc') { disc(F.sub(u + w / 2, v + hh / 2, .12), w / 2, rect, c, lod); continue; }
+    if (o.free || Du < .1) F.sign(u, u + w, v, v + hh, lod ? .07 : .05, rect, 70); else { const d = Math.min(.1, Du - .05); board(F, u, u + w, v, v + hh, d, Math.min(d + .14, Du), id, S, 80); } }
+}
+function disc(F, r, rect, c, lod) { const n = lod ? 10 : 20, p = i => { const a = i / n * 2 * Math.PI; return F.at(Math.cos(a) * r, Math.sin(a) * r, 0); }, o = F.at(0, 0, 0); for (let i = 0; i < n; i++) F.m.face([o, p(i), p(i + 1)], [[0, 0], [.2, 0], [.2, .2]], c, 1, L.PANEL, atNight(.4, 4)); const q = r * .7; F.sign(-q, q, -q, q, lod ? .05 : .02, rect, 90); }
+
+/** an entry without a house: the wall of a yard, with its gate, painted words or a hedge */
+export function yardWall(F, e, S) {
+  const { b, lod } = S, f = b.real.face, W = e.len, c = m(SKIN[f.skin] ?? L.PLASTER, f.wall), H = 2.1, g0 = f.gate != null ? W * .35 : W, g1 = Math.min(W, g0 + 3.2);
+  for (const [a, z] of [[0, g0], [g1, W]]) if (z - a > .2) { F.box(a, z, -1, H, -.2, 0, c, '', 1, .65); F.box(a, z, H, H + .1, -.26, .05, m(L.STONE, 0xb0a695), '', 1); }
+  if (f.gate != null) { F.box(g0, g1, .06, H + .3, -.12, -.05, m(L.SHEET, f.gate), '', 1, .7); for (const u of [g0 - .3, g1]) F.box(Math.max(0, u), Math.min(W, u + .3), -1, H + .45, -.24, .04, c, '', 1, .65); }
+  if (f.hedge) P.leafy && F.m.fine(() => { const R = S.R; for (let u = .5; u < W - .4; u += lod ? 1.5 : .62) P.leafy(F, u, H + R.in(-.1, .35), -.35 + R.in(-.1, .1), R.in(.4, .62), R, R.is(.08) ? 0xd9803a : 0x40702f); });
+  hung(F, W, S, 0, null);
+}

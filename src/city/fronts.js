@@ -19,9 +19,9 @@ export const FRONTS = {
   any: ANY,
   // Circular Road, bike market. Film GrGy3WJ6Aic by day, 26 fronts counted: 18 with one board, 5 with two, 3 with none; 18 of 23 boards pale; about 10 awnings.
   // SCOUT counted a second board on 40 of 100 fronts (.pindi-data/real/circular-road.md), I on 19: the number here lies between. 90 of 100 shops open
-  bikes: row({ mix: ['auto', 'auto', 'food', 'tea', 'grocery'], boards: [.61, .29, .01], open: [.88, .02, .1], one: .62, pale: .76, blade: .1, roof: .05, awning: .42, painted: .7, feet: .6, glass: .45, seen: 'film GrGy3WJ6Aic' }),
+  bikes: row({ mix: ['auto', 'auto', 'food', 'tea', 'grocery'], boards: [.61, .29, .01], open: [.88, .02, .1], one: .62, pale: .76, blade: .1, roof: .05, awning: .5, painted: .7, feet: .6, glass: .45, seen: 'film GrGy3WJ6Aic' }),
   // the same film, the printers near Banni Chowk, 20 fronts counted: 11 with one board, 7 with two, 1 with three, 1 with none; about half of them pale. SCOUT: a second board on half of them, 80 to 85 of 100 open
-  print: row({ mix: ['food', 'tea', 'grocery', 'health', 'phone'], boards: [.51, .41, .04], open: [.82, .03, .15], one: .5, pale: .52, blade: .2, roof: .08, awning: .4, painted: .08, feet: .25, seen: 'film GrGy3WJ6Aic' }),
+  print: row({ mix: ['food', 'tea', 'grocery', 'health', 'phone'], boards: [.51, .41, .04], open: [.82, .03, .15], one: .5, pale: .52, blade: .2, roof: .08, awning: .5, painted: .08, feet: .25, seen: 'film GrGy3WJ6Aic' }),
   // Commercial Market, counted in .pindi-data/real/commercial-market.md (film yHsts0tdhkU, November 2026, night): one lit board over a shop, no second one but on rare corners;
   // in the white verandas none, or a small box across the walk; 85 to 95 of 100 shops open. How much of the road has verandas is an estimate
   market: row({ boards: [.9, .05, 0], open: [.92, .02, .06], one: .7, pale: .16, blade: .04, roof: .05, awning: .02, painted: 0, feet: 0, glass: 1, veranda: .58, seen: 'film yHsts0tdhkU' }),

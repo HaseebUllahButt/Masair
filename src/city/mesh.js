@@ -58,11 +58,11 @@ export class Mesh {
 /** gives every sign its number: the shader finds the colours by it */
 export const openSheet = s => { sheets(s); s.rects.forEach((r, i) => { r.id = i; }); return s; };
 /** the names of the trades below hang as printed sheets too: the same letters in the colours of PRINTS (fronts.js), as new rows at the end of the colour
- *  table (2048 rows in material.js). s.prints: place of a name on the sheet -> its new rows. The page and the workers both call this, so the numbers agree */
+ *  table (4096 rows in material.js). s.prints: place of a name on the sheet -> its new rows. The page and the workers both call this, so the numbers agree */
 export function sheets(s) {
   if (s.prints) return s; s.prints = new Map(); let n = 0;
   for (const g of PRINTED) for (const i of s.group[g] ?? []) { const [x, y, w, h] = s.rects[i], at = x + '_' + y; if (s.prints.has(at)) continue; const own = []; n++; for (let k = 0; k < 6; k++) { own.push(s.rects.length); s.rects.push(Object.assign([x, y, w, h, ...PRINTS[(n * 3 + k) % PRINTS.length]], { from: i })); } own.push(s.rects.length); s.rects.push(Object.assign([x, y, w, h, '#b3202a', '#ffffff', '#ffffff'], { from: i })); s.prints.set(at, own); }
-  if (s.rects.length > 2048) throw new Error('more signs than the colour table holds'); return s;
+  if (s.rects.length > 4096) throw new Error('more signs than the colour table holds'); return s;
 }
 const GLASS = new Set([L.WINDOW, L.GRILLE, L.OFFICE, L.FARWALL]), KINDS = [0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 7];
 /** white and cream signs shine less after dark, or their text drowns in the light. Yellow is a colour, not pale */

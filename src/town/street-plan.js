@@ -79,8 +79,17 @@ export function planTown({ w, town, net, route, zoneOf }) {
   const tall = (o, kind) => { const R = dice(o.id + 'floors'), lv = R.of(kind.floors); return { levels: lv, h: lv * 3.15 + R.in(-.2, .9) }; };
   // the real shops come first: the houses of the map give way to them
   const real_ = realPlaces(town.streets, all.filter(o => /^town/.test(o.id)).map(o => o.poly)); count.real = 0;
-  for (const q of real_.places) { let p = null; for (const by of [0, 1, -1, 2, -2, 3, -3, 4.5, -4.5, 6, -6]) { const s = q.s + by, kind = zoneAt(q.S, s); if (p = house({ id: q.id, poly: q.at(by), use: 'retail', levels: q.levels, h: q.levels * 3.3 + .3, name: '', trade: q.real.trade ?? dice(q.id + 'trade').of(kind.trade), real: q.real }, q.S, s, kind)) break; } // the place is some metres wrong: a house that would close a side road goes along the street
+  const courts = [];
+  /** a real house has its front at its own street only: a corner house does not turn to the lane beside it */
+  const ahead = (S, s) => { const P = S.path; return (x, z) => { const i = P.nearest(x, z, Math.max(0, s - 90), Math.min(P.length, s + 90)).s, dx = P.x[i] - x, dz = P.z[i] - z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, d, y: P.y[i] }; }; };
+  const roomy_ = poly => { const y = land(...centre(poly)); return !brushes(poly, .5) && !blocked(poly, y - 1, y + 9, c => /^walk/.test(c.tag)); };
+  for (const q of real_.places) { let p = null; const build = (by, deep, nearer) => { const s = q.s + by, kind = zoneAt(q.S, s); p = house({ id: q.id, poly: q.at(by, deep, nearer), use: 'retail', levels: q.levels, h: q.levels * 3.3 + .3, name: '', trade: q.real.trade ?? dice(q.id + 'trade').of(kind.trade), real: q.real, face: ahead(q.S, s) }, q.S, s, kind); if (p) { q.stands(by); courts.push([q.id, q.court(by, nearer)]); } return !!p; };
+    // the place is some metres wrong: a house that finds no room moves along the street. First with its full ground, then a shallow one, also a little nearer to the road; at last its neighbours may cut it
+    search: for (const [depths, steps] of [[[13, 10, 7], [0]], [[5, 3.5], [0, 1.3, 2.4]]]) for (const by of q.moves) if (q.fits(by)) for (const nearer of steps) for (const deep of depths) if (roomy_(q.at(by, deep, nearer)) && build(by, deep, nearer)) break search;
+    if (!p) for (const by of q.moves) if (Math.abs(by) <= 6 && q.fits(by) && build(by)) break;
     if (!p) { real_.lost.push(q.id + ' finds no room'); continue; } count.plots++; count.real++; }
+  // no made-up house and no yard wall stands between a real front and the asphalt. The ground is free again for bikes, cars and people when all houses stand
+  const courts_ = courts.map(([id, poly]) => { const ys = poly.map(q => land(...q)); return claims.add(poly, Math.min(...ys) - 3, Math.max(...ys) + 12, 'way', 'court' + id); });
   for (const o of all.sort((a, b) => (/^town/.test(b.id) ? 1 : 0) - (/^town/.test(a.id) ? 1 : 0))) {
     const kind = zoneAt(o.S, Math.min(o.S.path.length, Math.max(0, (o.from + o.to) / 2))), R = dice(o.id + 'use'); let use = USE[o.use] ?? o.use; if ((use === 'house' || use === 'residential' || use === 'yes' || !use) && R.is(kind.share)) use = 'retail';
     const P = o.S.path, toRoad = (x, z) => { const s = P.nearest(x, z, Math.max(0, o.from), o.to).s, dx = P.x[s] - x, dz = P.z[s] - z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, d, y: P.y[s] }; }, b = { id: o.id, poly: o.poly, front: -1, use, source: 'map', levels: o.levels, h: o.h, dist: Math.max(0, street(...o.m)), base: NaN, shops: [], name: o.name ?? '' };
@@ -138,6 +147,8 @@ export function planTown({ w, town, net, route, zoneOf }) {
       views.push({ S, tag: `lane${tag}:${at}`, hw: r.hw, long: Math.min(far_, 62), at: s => point(s0 + dir * s) });
       if (far_ < LANE) { const p = point(dir > 0 ? all : 0), ux = p.dx * dir, uz = p.dz * dir; for (const e of [2, 5, 9]) if (lot([[-5, e], [5, e], [5, e + 8], [-5, e + 8]].map(([u, v]) => [p.x - uz * u + ux * v, p.z + ux * u + uz * v]), `row${tag}:${at}:end`, m_)) break; } } }
 
+  for (const c of courts_) { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; }
+
   // ---- 3. walls: what hides them, how far boards, balconies and awnings may reach out
   const box = (e, u0, u1, d0, d1) => rect(e.a[0], e.a[1], e.rx, e.rz, u0, u1, d0, d1), clear = (poly, k) => !brushes(poly, k, .45), own = p => c => c.own === p.id;
   const beside = (p, e, u) => { for (const d of [.13, .4]) { const c = space.at(e.a[0] + e.rx * u + e.nx * d, e.a[1] + e.rz * u + e.nz * d, c => c.tag === 'plot' && c.own !== p.id); if (c) return c; } return null; };
@@ -149,7 +160,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // with several fronts the busiest street counts, then the longest front
   const busy = e => { const n = nearest(e.a[0] + e.rx * e.len / 2 + e.nx * 2, e.a[1] + e.rz * e.len / 2 + e.nz * 2); return e.len + (!n || n.e > BESIDE ? 0 : kindOf(n.S, n.s).full ? 2000 : /primary|secondary|tertiary/.test(n.S.cls) ? 1000 : 0); };
   // the street before the busiest front says what a house sells and how it looks, also when the house belongs to a lane behind
-  for (const p of plots) { const F = p.E.filter(e => e.street && e.hide < 2), e = F.sort((a, b) => busy(b) - busy(a))[0]; if (!e || p.civic) continue; const n = nearest(e.a[0] + e.rx * e.len / 2 + e.nx * 2, e.a[1] + e.rz * e.len / 2 + e.nz * 2), kind = n && n.e < BESIDE && kindOf(n.S, n.s); if (!kind || kind === p.kind) continue; p.kind = kind; p.S = n.S; p.street = kind.name; p.look = kind.look; p.trade = dice(p.id + 'trade').of(kind.trade); p.row = kind.trade[0] === 'bikes' || undefined; }
+  for (const p of plots) { const F = p.E.filter(e => e.street && e.hide < 2), e = F.sort((a, b) => busy(b) - busy(a))[0]; if (!e || p.civic || p.real) continue; const n = nearest(e.a[0] + e.rx * e.len / 2 + e.nx * 2, e.a[1] + e.rz * e.len / 2 + e.nz * 2), kind = n && n.e < BESIDE && kindOf(n.S, n.s); if (!kind || kind === p.kind) continue; p.kind = kind; p.S = n.S; p.street = kind.name; p.look = kind.look; p.trade = dice(p.id + 'trade').of(kind.trade); p.row = kind.trade[0] === 'bikes' || undefined; }
   const fronts = plots.flatMap(p => p.E.filter(e => e.street && e.hide < p.h - 2.5).map(e => ({ p, e }))).sort((a, b) => (b.e === b.p.main) - (a.e === a.p.main) || b.e.len - a.e.len || (a.p.id < b.p.id ? -1 : 1));
   for (const { p, e } of fronts) {
     for (const u of [.17, e.len - .17]) for (let d = .15; d < e.inner; d += .15) if (!inside(p.poly, e.a[0] + e.rx * u - e.nx * d, e.a[1] + e.rz * u - e.nz * d)) { e.inner = Math.max(.16, d - .15); break; }
@@ -171,6 +182,8 @@ export function planTown({ w, town, net, route, zoneOf }) {
   for (const p of plots) { const F = p.E.filter(e => e.street).map(e => [busy(e), e]).sort((a, b) => b[0] - a[0]).map(o => o[1]), at = F.length ? midOf(F[0]) : centre(p.poly), home = block(...at), parts = new Map();
     for (const e of F.slice(1)) { const q = midOf(e), c = block(...q); if (c !== home && Math.hypot(q[0] - at[0], q[1] - at[1]) > 20) parts.set(c, [...(parts.get(c) ?? []), e]); }
     for (const [c, E] of parts) { c.plots.push({ ...p, E, main: E[0], part: true }); p.E = p.E.filter(e => !E.includes(e)); count.parts = (count.parts ?? 0) + 1; } home.plots.push(p); }
+
+  for (const p of plots) if (p.real?.levels) { const l = Math.max(0, ...p.E.filter(e => e.street && e.hide < 1).map(e => e.len)); if (l < p.real.w * .85) real_.lost.push(`${p.id} shows ${l.toFixed(1)} of ${p.real.w} m`); }
 
   // ---- 4. loose things. (rx, rz) is the right hand of a thing, its back looks to (-rz, rx)
   const shopAt = shopFinder(fronts), named = (id, t, shop) => t === 'board' && shop ? id + '~' + shop.u.trade : id; // goods stand only before the open shop that sells them. A folding board carries the trade of its shop
