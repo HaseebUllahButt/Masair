@@ -693,7 +693,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     if (c.bike) this.against(c, P, dt);
     if (c.run != null) this.stopsFor(c, P, dt);
     if (c.rest) this.resting(c, P, dt);
-    if (c.pass) this.onward(c, P);
+    if (c.pass) this.keepPassing(c, P);
     if (c.bike || c.back != null) this.ownSide(c, P);
     this.steer(c, P, dt);
     if (c.pass || c.rest) this.pullOut(c, P);
@@ -778,7 +778,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     if (c.rest) { const e = c.rest; if (e.t <= 0 || zone && zone.a - c.u - c.hl < 3 || c.hit > 0) { c.rest = null; c.run = cart(c.kind) ? 30 : c.kind.id === 'isbFeeder' ? this.rnd(180, 300) : this.rnd(90, 260); } else if (Math.abs(this.kept(c, e.side) - c.side) < .12 || e.t < 3 && c.v < .2) { P.rests = true; if (c.v < .2) e.t -= dt; } else { P.crawl = Math.min(P.crawl, 2.6); if (c.v < .3) e.t -= dt * .3; } }
   }
   /** is the way straight on free again while he pulls out? */
-  onward(c, P) {
+  keepPassing(c, P) {
     const { B, n, far } = P;
     if (c.pass && c.still > 1.5 && Math.abs(c.pass.side - c.side) > .15 && (this.n + c.id) % 5 === 0 && !(this.t < c.straight) && this.room(c, B, n, c.side, 12) > 8) { c.straight = this.t + 3; c.pass.side = c.side; c.pass.over = null; c.pass.to = c.u + 9; P.gap = Math.min(far, 8); P.lead = 0; } /* the way straight on is free again: he goes */
   }
