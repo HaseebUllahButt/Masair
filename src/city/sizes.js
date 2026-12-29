@@ -6,6 +6,14 @@ export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok',
 export const TREE = [[.55,3.86,2.90,8.6],[.55,3.60,1.88,5.6],[.55,3.19,2.04,13],[.55,1.33,.38,9.6],[.55,1.71,.15,2.72],[.55,4.27,2.68,7.6],[.95,6.79,-.05,10],[.38,2.65,1.8,10],[.38,5.9,2.95,8.8]];
 /** the vehicles that stand still: parked.js draws them with the models of the traffic */
 export const PARKED = ['car', 'van', 'rickshaw', 'coach', 'pickup', 'truck', 'tanker', 'hiace', 'qingqi', 'donkey', 'barrow', 'loadbike'];
+/** which models may stand on a place, and how often: those that fit its footprint in layout.js (guessed from docs/TRAFFIC.md) */
+export const FIT = {
+  car: { mehran: 5, cultus: 5, corolla: 5, oldcorolla: 3, bolan: 2, alto: 3, city: 2, civic: 1, wagonr: 1, swift: 1 },
+  van: { bolan: 6, every: 3, 'park-raviLoad': 4, mehran: 3, alto: 1 }, rickshaw: { 'park-auto': 1 }, coach: { coach: 1 },
+  // models/kerb.js: they only stand, nobody drives them
+  pickup: { 'park-raviLoad': 1 }, truck: { 'park-shehzore': 1 }, tanker: { 'park-tanker': 1 }, hiace: { 'park-hiaceDoor': 1 }, qingqi: { 'park-qingqiFull': 1 }, donkey: { 'park-donkey': 1 }, barrow: { 'park-handcart': 1 },
+  loadbike: { 'park-family': 3, 'park-bikeLoad': 4, 'park-scooter': 2, 'park-delivery': 2 },
+};
 /** footprint of every loose thing in its own frame: u from, to, d from, to, height */
 export const FOOT = {
   pickup: [-1.64, 1.64, -.72, .72, 2.08], truck: [-2.6, 2.6, -.95, .95, 2.5], tanker: [-3.25, 3.25, -1.15, 1.15, 2.96], hiace: [-2.72, 2.72, -1.05, 1.05, 2.3], qingqi: [-1.59, 1.59, -.74, .74, 1.88], donkey: [-1.95, 1.95, -.76, .76, 1.78], barrow: [-1.18, 1.18, -.56, .56, 1.23], loadbike: [-1.08, 1.08, -.51, .51, 1.85],
