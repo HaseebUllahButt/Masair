@@ -1,10 +1,10 @@
 // Can the rider hit the parked bikes? They are drawn many at once (src/city/bikes.js), so plain boxes stand for them in the touch test.
-// A line at the height of the engine must hit each bike that stands within 24 m.   pq pic node tools/bikes_live.mjs --at=11/200,s690
+// A line at the height of the engine must hit each bike that stands within 24 m.   pq pic node tools/bikes_live.mjs --at=11/200,s690 [--time=night]
 // A place: street/metres in the town, or n / s and metres on Murree Road.
 import { args, open, visit } from './browser.mjs';
 const { browser, page, errors } = await open({ w: 900, h: 506 }); let bad = 0;
 try {
-  await visit(page, `shot=1&clean=1&q=${args.q ?? 'medium'}&time=golden&dir=north&s=3340`);
+  await visit(page, `shot=1&clean=1&q=${args.q ?? 'medium'}&time=${args.time ?? 'golden'}&dir=north&s=3340`);
   for (const at of (args.at ?? '11/200').split(',')) {
     const o = await page.evaluate(async at => {
       const G = __game, { ride, rig, ctx, route, THREE } = G, T = ctx.town.net, k = /^(\d+)\/(\d+)$/.exec(at), m = /^([ns])(\d+)$/.exec(at);
