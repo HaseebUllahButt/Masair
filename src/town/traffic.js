@@ -455,9 +455,9 @@ export class Locals {
     for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c) continue; const dx = b.x - c.x, dz = b.z - c.z; if (dx * dx + dz * dz > 90) continue;
       const C = Math.abs(b.ch * c.ch + b.sh * c.sh), S = Math.sqrt(Math.max(0, 1 - C * C)), side = (dz * c.ch - dx * c.sh) * way;
       const on = dx * c.ch + dz * c.sh, comes = on < 0 && b.ch * c.ch + b.sh * c.sh > .5 ? clamp((b.v - c.v) * .9, 0, 3.5) : 0; /* somebody faster comes up from behind: first he goes past */
-      // A truck steering out points away from its tail. Check the tail
+      // A driver steering out points away from the tail. Check the tail
       // in the following car's direction too, until it clears the car.
-      if (on < 0 && !c.bike && b.c && c.ch * b.ch + c.sh * b.sh > .94) {
+      if (on < 0 && b.c && (!c.bike || b.c.bike && b.c.pass) && c.ch * b.ch + c.sh * b.sh > .94) {
         const across = (dz * b.ch - dx * b.sh) * way;
         if (across > 0 && across < b.hw + c.hw * C + c.hl * S + .5 &&
             -(dx * b.ch + dz * b.sh) < b.hl + c.hl * C + c.hw * S + .5 + comes) return true;
