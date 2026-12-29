@@ -254,8 +254,10 @@ export function planTown({ w, town, net, route, zoneOf }) {
         else if (i % 4 === 1) over(x,z,y,dice(id),id);
         else place(gap > 2.9 ? 'shrub' : 'bush');
       } else if (kind === 'haider' || kind === 'liaqat' || kind === 'fourth') {
-        if (i % (kind === 'liaqat' ? 13 : 10) === 2) place('polelamp');
-        else if (kind === 'liaqat') {
+        if (i % (kind === 'liaqat' ? 13 : 10) === 2) {
+          const post = place('polelamp');
+          if (post && kind === 'fourth') post.steel = true;
+        } else if (kind === 'liaqat') {
           if (x > -735) place('palmBox');
         } else if (kind === 'fourth' && i % 3 === 0) place('shortPalm');
         else place(gap > 2.9 ? 'shrub' : 'bush');

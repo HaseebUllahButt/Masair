@@ -192,10 +192,10 @@ and U-turn. Street numbers below refer to the Pindi pack.
 | Haider 100/102 | KartaView 1999536073, 1999536089 on 30 June 2024 near the GPO. Yellow line, black and yellow kerb, round clipped shrubs and lamps with two arms. | x -1446 to -1280 |
 | Kashmir 93/96 | KartaView 2000069113, 2000069145 on 1 July 2024, west from 33.60021, 73.06093. Narrow dusty concrete strip. | x -618 to -352 |
 | Kashmir 98/99 | KartaView 1999533993 on 30 June 2024 at 33.594737, 73.050441. Yellow line, bare black and yellow kerb, lamp posts. The short palms stand on the outside pavement. | x -1356 to -1278 south of Haider. |
-| Liaqat 69/70 | July 2026 street views l1 near Fowara and mo2, m1 near Moti Masjid. Plain kerb near Fowara. Dark stone boxes, palms, shrubs and lamps near the mosque. KartaView 1999501177 on 30 June 2024 also shows the boxes. | x -882 to -497. The boxes start near x -735. |
-| Bakery 84/85/86 | KartaView 2000069753, 2000069785, 2000069833 on 1 July 2024. Pavers and trees, then concrete blocks. | z -36 to 151. Blocks near z 42 to 78. |
+| Liaqat 69/70 | July 2026 street views l1 near Fowara and mo2, m1 near Moti Masjid. Plain kerb near Fowara. KartaView 1999553225 and 1999501177 on 30 June 2024 show dark concrete boxes with raised diamonds, palms, shrubs and twin lamps near the mosque. | x -882 to -497. The boxes start near x -735. |
+| Bakery 84/85/86 | KartaView 2000069753, 2000069785, 2000069833 on 1 July 2024. Brick paving, grey kerb and trees, then low concrete barriers. | z -36 to 151. Blocks near z 42 to 78. |
 | Iqbal 28/29 | KartaView 2000077289, 2000077305 on 1 July 2024, east from 33.61328, 73.06325. Bare low kerb up to the opening. | x -394 to -15 |
-| Fourth B 8/9 | KartaView 2014034313, 2014034361 on 19 July 2024 near 33.63318, 73.06739. Grass, short palms, clipped shrubs and lamps with two arms. | x 163 to 548 |
+| Fourth B 8/9 | KartaView 2014034313, 2014034361 on 19 July 2024 near 33.63318, 73.06739. Grass, plain kerb, short palms, clipped shrubs, a steel lattice post and a twin lamp. | x 163 to 548. Repeating the lattice on each lamp is an estimate. |
 
 The photos prove only the visible part. Between a photo and the next
 crossing the finish, plant spacing and lamp spacing are estimates.

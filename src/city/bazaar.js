@@ -152,7 +152,18 @@ export function shortPalm(F,R,lo) {
   palm(F,R,lo,y,.71,.71);
 }
 export function palmBox(F,R,lo) {
-  F.box(-1.09,1.09,0,.58,-.21,.21,m(L.STONE,0x564f47),'u',.93,.6);
+  F.box(-1.09,1.09,0,.58,-.21,.21,m(L.CONCRETE,0x524e4c),'u',.93,.6);
+  // Shallow cast diamonds on the long faces at Moti Masjid.
+  if (!lo) F.m.fine(() => {
+    for (const d of [-1,1]) for (let i=-2;i<=2;i++) {
+      const x = .428*i;
+      const diamond = [[0,.02],[.207*d,.27],[0,.524],[-.207*d,.27]];
+      const base = diamond.map(([u,v]) => F.at(x+u,v,.21*d));
+      const tip = F.at(x,.27,.236*d);
+      for (let j=0;j<4;j++)
+        F.m.face([base[j],base[(j+1)%4],tip], [[0,0],[.2,0],[.1,.18]], 0x6d6864, [.72,.72,1], L.CONCRETE);
+    }
+  });
   if (!lo) {
     F.box(-1.12,1.12,.54,.63,-.24,.24,m(L.CONCRETE,0x95897a),'u',1,.7);
     F.box(-1.04,1.04,.628,.64,-.18,.18,m(L.STONE,0x503622),'u');
