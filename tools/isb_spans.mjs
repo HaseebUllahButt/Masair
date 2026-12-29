@@ -7,7 +7,7 @@ import { Town } from '../src/town/net.js';
 import { addLand } from '../src/town/packs.js';
 import { CUTS, rows, doors, signAt, shut } from '../src/town/isb-part.js';
 import { blocks, buildBlock } from '../src/town/isb-plots.js';
-import spans from '../src/landmarks/isb/footbridges.js';
+import { loopPlaces } from '../src/landmarks/isb/loop.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const read = name => readFileSync(root+'public/map/'+name);
@@ -20,13 +20,26 @@ await town.need(index.cells.map(k => 'isb:'+k));
 const height = (x,z) => town.land(x,z,land.height(x,z)), road = (x,z) => town.height(x,z,0);
 const signs = doors(town).map(d => signAt(town,...d.slice(2))).filter(Boolean);
 const gates = town.streets.filter(s => s.pack).flatMap(s => rows(town,s).flatMap(r => r.pts));
-const plan = json('isb/blue').concat(json('isb/loop-side'),json('isb/scenery'));
-const list = blocks(plan,null,spans);
-for (const b of list.filter(b => spans.includes(b.place))) {
-  const {place,rx,rz,x,z} = b, [left,right] = place.posts;
+const blue = json('isb/blue');
+const count = i => blue.reduce((n,row) => n+row[i].length,0);
+const old = [count(2),count(3)], places = loopPlaces(blue);
+assert.deepEqual([count(2),count(3)],old.map(n => n-1));
+const plan = blue.concat(json('isb/loop-side'),json('isb/scenery'));
+const list = blocks(plan,null,places);
+const plot = json('isb/3_-66').plots.find(p => p[10] === 1596772682)[0];
+function inside(x,z) {
+  let yes = false;
+  for (let i=0;i<plot.length;i++) {
+    const [a,b] = plot[i], [c,d] = plot[(i+1)%plot.length];
+    if ((b>z)!==(d>z) && x<a+(c-a)*(z-b)/(d-b)) yes = !yes;
+  }
+  return yes;
+}
+for (const b of list.filter(b => places.includes(b.place))) {
+  const {place,rx,rz,x,z} = b;
   const at = (u,d) => [x+u*rx-d*rz,z+u*rz+d*rx];
   const gap = (a,c) => Math.hypot(Math.max(0,Math.abs((a-x)*rx+(c-z)*rz)-place.size[0]/2),
-    Math.max(0,Math.abs((c-z)*rx-(a-x)*rz)-1.2));
+    Math.max(0,Math.abs((c-z)*rx-(a-x)*rz)-Math.max(1.2,place.size[1]/2)));
   for (const [u,v] of gates) assert(gap(u,v)>.45,'barrier '+[u,v]);
   for (const [u,v] of signs) assert(gap(u,v)>1.5,'board '+[u,v]);
   for (const {trees,posts} of list) {
@@ -34,6 +47,22 @@ for (const b of list.filter(b => spans.includes(b.place))) {
     for (const [u,v,a,,sign] of posts ?? []) for (let k=0; k<=(sign?12:4); k+=.2)
       assert(gap(u/100+k*Math.cos(a),v/100+k*Math.sin(a))>.55,'mast '+[u,v]);
   }
+  if (!place.posts) {
+    for (const lod of [0,1,2]) {
+      const {g} = buildBlock(b,lod,{},height,true,road);
+      for (let i=0; i<g.pos.length; i+=3) {
+        const u = x+g.pos[i], v = z+g.pos[i+2];
+        assert(Number.isFinite(u+v+g.pos[i+1]));
+        if (place.id==='kulsum') assert(inside(u*100,v*100),'outside plot '+[u,v]);
+        else assert(Math.hypot(u-x,v-z)<3.3);
+        assert(!town.near(u,v).some(q => q.e<1),'road '+[u,v]);
+      }
+      console.log(place.id,lod,g.idx.length/3,'triangles, inside site');
+      assert(g.idx.length/3 <= [25000,4000,400][lod]);
+    }
+    continue;
+  }
+  const [left,right] = place.posts;
   let side = Infinity, high = -Infinity, samples = 0;
   for (let u=-place.size[0]/2; u<=place.size[0]/2; u+=.1) for (let d=-1.2; d<=1.21; d+=.1) {
     const p = at(u,d);

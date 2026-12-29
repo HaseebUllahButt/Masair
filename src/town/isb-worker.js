@@ -26,8 +26,8 @@ async function start(low, blue, all) {
     ]);
     const places = [mall, ...towers];
     if (LOOP || all) {
-      const { default: crossings } = await import('../landmarks/isb/footbridges.js');
-      places.push(...crossings);
+      const { loopPlaces } = await import('../landmarks/isb/loop.js');
+      places.push(...loopPlaces(north));
     }
     if (MOSQUE || all) {
       const [approach, { default: mosque }] = await Promise.all([
