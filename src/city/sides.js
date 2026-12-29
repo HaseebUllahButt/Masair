@@ -229,7 +229,7 @@ const roofOf = (F, w, d, h, t) => F.m.face([F.at(-w / 2, h, d / 2), F.at(w / 2, 
 function house(mesh, b, lod, e) {
   const v = b.to && b.z < GREEN_Z && !e.low && villa(b); if (v) b = v;
   const F = new Frame(mesh, b.x, b.y, b.z, b.rx, b.rz), R = dice('house' + b.own), brick = R.is(.42), c = R.of(brick ? BRICKS : WALLS), { w, d, h, lv } = b, trim = m(L.PLASTER, brick ? 0xb9ae9e : shade(c, .82)), body = m(brick ? L.BRICK : R.is(.3) ? L.STAIN : L.PLASTER, c), W = around(F, w, d), coat = R.of(WALLS), glazed = m(L.FARWALL, brick ? coat : c), n = 3.6;
-  if (b.to) { plain(F, b, W, R, brick, glazed, body, trim, n); if (v) villaFront(...W[v.side], h, lv, dice('villa' + b.own)); return; }
+  if (b.to) { plain(F, b, W, R, brick, glazed, body, trim, n, e); if (v) villaFront(...W[v.side], h, lv, dice('villa' + b.own)); return; }
   W.forEach(([f, l], i) => {
     if (e.low && i === 2 || b.to && f.nx * b.to[0] + f.nz * b.to[1] < -.35) return; f.wall(0, l, -b.dig, .5, .0, m(L.CONCRETE, 0x9c9388), .5, .7);
     const blank = brick && i !== 0 && R.is(.2), nb = Math.max(1, Math.round(l / n)); // many side walls are bare brick
@@ -248,8 +248,8 @@ function house(mesh, b, lod, e) {
 
 const md = b => last?.(b.x, b.z).d ?? 1e9;
 /** the form in the far pieces: the walls that look towards the road, a roof, and one thing on it. About 20 triangles */
-function plain(F, b, W, R, brick, glazed, body, trim, n) {
-  const { w, d, h, lv } = b, far = md(b) > 130; W.forEach(([f, l], i) => { if (f.nx * b.to[0] + f.nz * b.to[1] < -.35) return; const raw = brick && i && far; f.wall(0, l, -b.dig, h, 0, raw ? body : glazed, .7, 1, raw ? undefined : [Math.max(1, Math.round(l / n)), lv]); f.wall(0, l, h, h + .85, 0, trim); });
+function plain(F, b, W, R, brick, glazed, body, trim, n, e) {
+  const { w, d, h, lv } = b, far = md(b) > 130; W.forEach(([f, l], i) => { if (!amid(b, e) && f.nx * b.to[0] + f.nz * b.to[1] < -.35) return; const raw = brick && i && far; f.wall(0, l, -b.dig, h, 0, raw ? body : glazed, .7, 1, raw ? undefined : [Math.max(1, Math.round(l / n)), lv]); f.wall(0, l, h, h + .85, 0, trim); });
   roofOf(F, w, d, h, m(L.CONCRETE, 0xa39a8d)); const u = R.in(-w / 2 + 1.6, w / 2 - 1.6), v = R.in(-d / 2 + 1.6, d / 2 - 1.6);
   if (md(b) < 130) { const [f, l] = W[0]; if (f.nx * b.to[0] + f.nz * b.to[1] > -.35) f.wall(l * .1, l * .1 + 2, .05, 2.4, .02, m(L.SHUTTER, R.of([0x3f5f4e, 0x5a4a40, 0x47617c, 0x7d3a30, 0x8d9294])), .8, .8); }
   if (b.roof) topping(F, h, w - .5, d - .5, R); else if (R.is(.45)) F.box(u - 1.4, u + 1.4, h, h + 2.3, v - 1.2, v + 1.2, trim, 'u', 1, .8); else if (R.is(.8)) F.box(u - .55, u + .55, h + .5, h + 2, v - .55, v + .55, m(L.METAL, R.of([0x2f5f9e, 0x1f1f22, 0x1f1f22, 0xb9b2a6])), 'u');
@@ -344,7 +344,9 @@ const DRAW = { j: shrub, q: hem, i: (M, b, lod, e) => drawItem(M, b.it, lod, e.s
 export function drawFar(mesh, list, e) { mesh.hush(() => { for (const b of list) DRAW[b.k](mesh, b, b.close && !e.low && /[gi]/.test(b.k) ? 0 : 1, e); }); }
 function roofBox(mesh, b, lod, e) {
   const y = e.net.terrain.height(b.x, b.z), F = new Frame(mesh, b.x, y, b.z, Math.cos(b.t), Math.sin(b.t)), R = dice('far' + b.x + '_' + b.z), h = b.lv * 3.2, t = m(L.FARWALL, R.of(R.is(.3) ? BRICKS : WALLS)), to = b.to ??= road(b.x, b.z);
-  for (const [f, l] of around(F, b.w, b.d)) if (!to || f.nx * to[0] + f.nz * to[1] > -.25) { f.wall(0, l, -2, h, 0, t, .7, 1, [Math.max(1, Math.round(l / 3.8)), b.lv]); f.wall(0, l, h, h + .8, 0, m(L.PLASTER, shade(t.c, .9))); }
+  for (const [f, l] of around(F, b.w, b.d)) if (!to || amid(b, e) || f.nx * to[0] + f.nz * to[1] > -.25) { f.wall(0, l, -2, h, 0, t, .7, 1, [Math.max(1, Math.round(l / 3.8)), b.lv]); f.wall(0, l, h, h + .8, 0, m(L.PLASTER, shade(t.c, .9))); }
   if (R.is(.5)) F.box(-.7, .7, h, h + 2.1, -.7, .7, m(L.METAL, R.of([0x2f5f9e, 0x26262a, 0xb9b2a6])), 'bu');
 }
+/** inside the town its streets show a far house from every side */
+const amid = (b, e) => !e?.low && b.x > -1800 && b.x < 1200 && b.z > -4800 && b.z < 1000;
 const road = (x, z) => { const q = last?.(x, z); return q?.p ? [(q.p[0] - x) / q.d, (q.p[1] - z) / q.d] : null; };
