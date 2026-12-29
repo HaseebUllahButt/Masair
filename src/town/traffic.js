@@ -27,20 +27,6 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math
 /** is c further along the big road than q? */
 const D_ahead = (D, c, q, o) => D.where(q.road, c.x, c.z, o.N.join.s).s > q.s;
 
-// The turn reserves these last metres of the kerb lane in ghosts().
-const stopLine = (c, o) => o.s - c.hl - 10;
-
-/** Leave the lane clear for a vehicle already past the stop line.
- * Its nose can still be short of the turn when the side street gets its turn.
- * Project both front corners of c onto the lane until the other vehicle passes. */
-function entryGap(c, o, b, dx, dz) {
-  if (b.c.s + b.hl <= stopLine(c, o)) return Infinity;
-  const cross = c.sh * b.ch - c.ch * b.sh, along = -dx * b.ch - dz * b.sh;
-  if (Math.abs(cross) <= .35 || along <= -b.hl - c.hl || along >= b.hl + 1.5 + b.v) return Infinity;
-  const across = (dz * b.ch - dx * b.sh) * Math.sign(cross);
-  return (across - b.hw - c.hw * Math.abs(b.ch * c.ch + b.sh * c.sh)) / Math.abs(cross) - c.hl;
-}
-
 // On a bend the rear wheel follows the inside of the turn. Check the
 // bike beside the walker just before the rear wheel goes past.
 function tailClose(c, b, front) {
@@ -349,7 +335,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
   }
   /** what the drivers of the big road see of the vehicles in a mouth */
   ghosts(G) {
-    this.zipIn(G); if (!this.cars.length) return; const D = this.D; for (const c of this.cars) for (const o of c.zones) { const road = o.road >= 0 ? o.road : o.from ?? -1; if (road < 0 || !o.held) continue; const w = D.where(road, c.x, c.z, o.N.join.s), a = Math.abs(Math.cos(wrap(c.h - D.roads[road].at(w.s, this.p).a))), q = Math.sqrt(1 - a * a), hl = c.hl * a + c.hw * q, hw = c.hw * a + c.hl * q; const s0 = o.road >= 0 ? this.zip(c, o) : null; if (s0 !== null) { const s = Math.max(w.s, s0); G.push(new Ghost(road, c, s, c.hl, -w.w / 2, -w.w / 2 + 2 * c.hw + 1, s - c.hl - 1.5, -w.w / 2, c.v, true)); } /* who comes behind follows him in */ else if (o.road >= 0 && !(c.lets > 0)) G.push(new Ghost(road, c, o.s - 5, c.hl + 5, -w.w / 2, -w.w / 2 + 2 * c.hw + (c.bike ? .7 : 1.5) /* a car swings wide in the turn */, stopLine(c, o), -w.w / 2, c.v, true)); if (w.lat + hw < -w.w / 2 || w.lat - hw > w.w / 2) continue; G.push(new Ghost(road, c, w.s, hl, w.lat - hw, w.lat + hw, w.s - hl, w.lat - hw, c.v * a, true)); }
+    this.zipIn(G); if (!this.cars.length) return; const D = this.D; for (const c of this.cars) for (const o of c.zones) { const road = o.road >= 0 ? o.road : o.from ?? -1; if (road < 0 || !o.held) continue; const w = D.where(road, c.x, c.z, o.N.join.s), a = Math.abs(Math.cos(wrap(c.h - D.roads[road].at(w.s, this.p).a))), q = Math.sqrt(1 - a * a), hl = c.hl * a + c.hw * q, hw = c.hw * a + c.hl * q; const s0 = o.road >= 0 ? this.zip(c, o) : null; if (s0 !== null) { const s = Math.max(w.s, s0); G.push(new Ghost(road, c, s, c.hl, -w.w / 2, -w.w / 2 + 2 * c.hw + 1, s - c.hl - 1.5, -w.w / 2, c.v, true)); } /* who comes behind follows him in */ else if (o.road >= 0 && !(c.lets > 0)) G.push(new Ghost(road, c, o.s - 5, c.hl + 5, -w.w / 2, -w.w / 2 + 2 * c.hw + (c.bike ? .7 : 1.5) /* a car swings wide in the turn */, o.s - c.hl - 10, -w.w / 2, c.v, true)); if (w.lat + hw < -w.w / 2 || w.lat - hw > w.w / 2) continue; G.push(new Ghost(road, c, w.s, hl, w.lat - hw, w.lat + hw, w.s - hl, w.lat - hw, c.v * a, true)); }
   }
 
   // ---- crossings ----
@@ -680,12 +666,6 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     const own = B === this.nb && c === this.nbOf && far <= this.nbSight, p = own ? this.nbOthers : n, F = this.nbFolk; if (own) n = p + this.nbFolks;
     const T = c.line, u = c.u, reach = c.hl + far; let best = far, seen = 0; this.lead = 0; this.who = null; let mine = null; for (const o of c.zones) if (o.held && o.b > u) { mine = o; break; } for (let k = 0; k < n; k++) {
       const b = k < p ? B[k] : F[k - p]; if (b.c === c) continue; const slim = b.c && b.c === c.skip && c.lets > 0; const dx = b.x - c.x, dz = b.z - c.z, R = reach + b.hl + 2, D2 = dx * dx + dz * dz; if (D2 > R * R || b.soft === 2 && !(D2 < 4 && c.bike && c.narrow) /* the check of the bars below needs him */ && this.besideLine(c, b, dx, dz, side, far, seen++) || mine && this.behind(c, mine, b.c)) continue; if ((b.soft === 1 || c.bike && !b.c?.pass) && dx * c.ch + dz * c.sh + b.hl * Math.abs(b.ch * c.ch + b.sh * c.sh) + b.hw * Math.abs(b.ch * c.sh - b.sh * c.ch) < Math.min(.2, c.hl * .2) && Math.abs(side - c.side) < .15) continue; /* all of it is behind his middle: it does not stop him, also when it touches his tail */ let pad = c.hw + (slim ? .3 : b.soft === 2 ? .1 : b.soft ? (c.bike && c.narrow ? .1 /* in a tight lane two bikes pass each other closely */ : side ? .28 : .4) : b.c?.road >= 0 ? .42 : c.bike && b.c?.bike ? .15 /* bikes pass each other with a hand's width */ : c.bike && c.narrow && b.c && Math.abs(b.v) < 1 ? .12 /* in a tight lane also past a car that stands: else both wait nose to nose for ever */ : .22) + (c.swing ? .2 : 0) + (b.c?.swing ? .2 : 0), last = Math.min(T.x.length - 1, Math.ceil(u + c.hl + best + 1));
-      if (mine?.road >= 0 && b.c?.road === mine.road && side === c.side && D2 < 100) {
-        const gap = entryGap(c, mine, b, dx, dz);
-        if (gap >= 0 && gap < best) {
-          best = gap; this.lead = 0; this.who = b; this.meets = 0;
-        }
-      }
       const beside = b.soft === 1 && c.vex > 2 && Math.abs(b.v) < .5 && Math.abs(dz * c.ch - dx * c.sh) > c.hw + .2 && dx * c.ch + dz * c.sh < c.hl + .2; if (beside) c.vex = Math.max(c.vex, 2.6); /* the rider stands at his side and not in front: after two seconds he drives on past him, as far as his way is free */
       // An offset car about to turn into the ring swings its rear corner
       // into the next lane. Leave that space before drawing alongside.
