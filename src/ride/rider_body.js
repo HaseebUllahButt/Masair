@@ -10,7 +10,9 @@ const o3 = new Float64Array(3), w3 = new Float64Array(3), a3 = new Float64Array(
 
 export class Body {
   constructor(name, m, inertia, com) {
-    Object.assign(this, { name, im: 1 / m, ii: 1 / inertia, com, x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0, rw: 1, near: { t: [], i: [], n: 0 }, box: new Float64Array(384), close: [], balls: [], rad: 0.1, touch: 0 });
+    // Field by field: after one bulk copy the browser keeps a body as a table and searches it at every read.
+    this.name = name; this.im = 1 / m; this.ii = 1 / inertia; this.com = com; this.x = 0; this.y = 0; this.z = 0; this.qx = 0; this.qy = 0; this.qz = 0; this.qw = 1; this.vx = 0; this.vy = 0; this.vz = 0; this.wx = 0; this.wy = 0; this.wz = 0;
+    this.px = 0; this.py = 0; this.pz = 0; this.rx = 0; this.ry = 0; this.rz = 0; this.rw = 1; this.near = { t: [], i: [], n: 0 }; this.box = new Float64Array(384); this.close = []; this.balls = []; this.rad = 0.1; this.touch = 0;
     this.old = new Float64Array(7); this.now = new Float64Array(7);
   }
   /** contact ball at a point of bike space */
