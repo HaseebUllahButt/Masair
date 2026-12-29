@@ -1,5 +1,5 @@
 // One page. Look from each open street in each legal direction. No riding.
-// ../.pindi-play/tools/pq pic node tools/isb_eyes.mjs [--only=1,2] [--out=shots/eyes]
+// ../.pindi-play/tools/pq pic node tools/isb_eyes.mjs [--loop] [--only=1,2] [--out=shots/eyes]
 import { open, visit, args } from './browser.mjs';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 
@@ -8,10 +8,17 @@ mkdirSync(out, { recursive: true });
 const { browser, page, errors } = await open({ w: 640, h: 360 });
 try {
   await visit(page, 'shot=1&clean=1&q=medium&time=golden&dir=north&s=8560&isb=1');
-  const spots = await page.evaluate(async () => {
+  // LOOP must already be open. Include both through carriageways at the Jinnah junction.
+  const loop = args.loop && [
+    ...JSON.parse(readFileSync('public/map/isb/index.json')).loopWays,
+    1164110045,159355760,159355781,21059195,708187008,159728119,730464132,564700121,
+    697522946,804323422,23865952,709363741,477974103,159355778,1536189515,
+    12528359,406821099,406821098,477974098,477974097,
+  ];
+  const spots = await page.evaluate(async ways => {
     const { ctx } = window.__game;
     await ctx.packs.need({ x: 1889, z: -6954 });
-    const T = ctx.town.net, streets = T.streets.filter(s => s.pack === 'isb' && !s.shut);
+    const T = ctx.town.net, streets = T.streets.filter(s => s.pack === 'isb' && !s.shut && (!ways || ways.includes(s.edges[0][15])));
     await T.need([...new Set(streets.flatMap(s => s.cells))]);
     const points = [];
     for (const S of streets) {
@@ -24,7 +31,8 @@ try {
       }
     }
     return points;
-  });
+  }, loop);
+  if (loop && !spots.some(p => p.way === 6356260)) throw Error('Open LOOP first');
   if (!spots.length) throw Error('No streets');
   const index = out + '/points.json', data = JSON.stringify(spots, null, 1);
   if (args.resume && readFileSync(index, 'utf8') !== data) throw Error('The road list changed');

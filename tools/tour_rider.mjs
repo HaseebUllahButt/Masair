@@ -18,10 +18,10 @@ export async function prepareTour({ legs, level, game }) {
         // On short one-lane links take the turn from the centre. A line
         // close to the left kerb cuts the inside of the next bend.
         const offset = typeof id === 'number' && one && P.length < 30 && q.w <= 4.2 ? 0 : lat;
-        L.pts.push([q.x + q.rx * offset, q.z + q.rz * offset, k]);
+        L.pts.push([q.x + q.rx * offset, q.z + q.rz * offset, k, q.w]);
       }
     });
-    const pts = []; for (const q of L.pts) { const o = pts.at(-1); if (o) { const l = Math.hypot(q[0] - o[0], q[1] - o[1]), n = Math.floor(l / 1.5); for (let i = 1; i < n; i++) pts.push([o[0] + (q[0] - o[0]) * i / n, o[1] + (q[1] - o[1]) * i / n, q[2]]); } pts.push(q); } // a soft line that never comes nearer than 1.1 m to the edge of the asphalt
+    const pts = []; for (const q of L.pts) { const o = pts.at(-1); if (o) { const l = Math.hypot(q[0] - o[0], q[1] - o[1]), n = Math.floor(l / 1.5); for (let i = 1; i < n; i++) pts.push([o[0] + (q[0] - o[0]) * i / n, o[1] + (q[1] - o[1]) * i / n, q[2], q[3]]); } pts.push(q); } // a soft line that never comes nearer than 1.1 m to the edge of the asphalt
     const inside = q => { const O = T.island(q[0], q[1], 12); if (O) { const dx = q[0] - O.x, dz = q[1] - O.z, d = Math.hypot(dx, dz) || 1, m = d < O.r + 1.3 ? O.r + 1.3 : d < O.rim && d > O.rim - 1.1 ? O.rim - 1.1 : d; q[0] = O.x + dx / d * m; q[1] = O.z + dz / d * m; if (d < O.rim) return; } let e = 9, b = null, x = 0, z = 0; for (const o of T.near(q[0], q[1])) if (o.e < e) { e = o.e; b = o; } if (b) { const a = T.dir(b), l = Math.sign(b.lat); x = Math.sin(a) * l; z = -Math.cos(a) * l; } for (const N of T.joins) if ((N.x - q[0]) ** 2 + (N.z - q[1]) ** 2 < 900) { const m = T.main(N, q[0], q[1]); if (m.e <= 0 && e > -1.1) return; /* on Murree Road */ } const edge = b && b.S.path.at(b.s, {}).w < 3.4 ? .7 /* in a tight lane close to his own wall, as everybody */ : 1.1; if (b && e > -edge) { const l = Math.min(e + edge, b.d); q[0] += x * l; q[1] += z * l; } };
     const half = q => { const l = legs[q[2]], S = typeof l[0] === 'number' && T.streets[l[0]]; if (!S || S.oneway) return; const o = T.near(q[0], q[1]).find(o => o.S === S); if (!o) return; const w = S.path.at(o.s, {}).w; if (w >= 3.55) return; const d = l[2] > l[1] ? 1 : -1, m = o.lat * d + Math.min(.6, w / 2 - .7); if (m > 0) { const a = T.dir(o); q[0] += Math.sin(a) * m * d; q[1] -= Math.cos(a) * m * d; } }; // in a tight lane the line does not cut a bend over the middle
     for (let n = 0; n < 30; n++) { for (let i = 1; i < pts.length - 1; i++) for (const c of [0, 1]) pts[i][c] = (pts[i - 1][c] + 2 * pts[i][c] + pts[i + 1][c]) / 4; if (n > 9) for (const q of pts) { half(q); inside(q); } } L.pts = pts;
@@ -137,16 +137,23 @@ export function startTour({ vmax, game, rough }) {
       if ((now_ < 16 && v < vmax * .8 || L.over) && (L.wait = (L.wait ?? 0) + ms) > 700) {
         L.wait = 0;
         let target = 0, d = free_(0) + 6;
+        // Check the next 60 m on a two-way street. He needs room to
+        // pass the row and return before the road narrows.
+        let width = w;
+        if (way && !way.oneway) {
+          for (let j = bi; j < P.length && j <= bi + 40 && P[j][2] === P[bi][2]; j++)
+            width = Math.min(width, P[j][3]);
+        }
         const choices = way?.oneway && w < 4.4 ? [1.1, 1.7, 2] : [1.1, 1.7, 2.3, 2.9, 3.5];
         if (P[Math.min(P.length - 1, bi + 20)][2] === P[bi][2]) for (const k of choices) {
           if (k > most) continue;
           const space = free_(k);
           // On a two-way street the tour line is a quarter width left of
           // centre. Keep room for a bike coming round the next bend.
-          if (way && !way.oneway && k + .45 > w / 4) {
+          if (way && !way.oneway && k + .45 > width / 4) {
             // On a wide straight a moving rider can use the middle to
             // pass a slow pair if there is space to come back.
-            if (w < 7.8 || v < 3.5 || space < 30 || k > 2.9) continue;
+            if (width < 7.8 || v < 3.5 || space < 30 || k > 2.9) continue;
           }
           if (space > d + 6) { d = space; target = k; }
         }

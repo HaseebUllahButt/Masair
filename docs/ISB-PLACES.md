@@ -470,7 +470,7 @@ of `tools/map/isb/avenue-gates.mjs` as the first argument. Both copies must use 
 The worker reads `isb/loop-side.json` only with LOOP or `?isb=all`. The file stays outside the cell list.
 
 The planner reserves the two merges, the divider at the turn to Fazlul Haq Road and the ends of bridges and tunnels.
-Lamp arms can extend above the walk. Bases and trees stay at least 3 m beyond it.
+Lamp arms can extend above the walk. The first pass keeps bases and trees at least 3 m beyond it.
 The plants, 317 buildings, 225 lamps and 11 wall sections use the existing city models.
 The [avenue view](https://ittehad.com.pk/project/7th-avenue-islamabad/) and
 [view from above](https://commons.wikimedia.org/wiki/File:7th_Avenue_Islamabad.JPG)
@@ -480,3 +480,46 @@ The lamp spacing, exact wall runs, tree sizes and plant positions are estimates.
 I checked 135 stops on 36 streets with the loop barriers from 46277382.
 The strip behind the lamps on Fazlul Huq Road had no mapped tree rows.
 A second pass placed 78 trees on free ground there, outside the mapped driveways and plots.
+
+### Walks and shelters on the loop
+
+Run `tools/isb_eyes.mjs --loop` with the loop open. It includes both sides of Jinnah Avenue at the junction.
+The second pass adds shade and low planting closer to the walks on 7th Avenue and Fazlul Haq Road.
+It keeps the U-turn at (503, -12828) clear. It leaves room for traffic at the merges.
+The benches and pedestrians use small paved bays beside the walks. Five people stand beyond the last steps of the footbridges.
+The side gates, benches, passengers and planting are estimates.
+
+Two white roofs on [World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)
+match OpenStreetMap ways 1305947424 and 1305947425.
+They are the [CDA Green Line stops](https://pakbus.app/cities/rawalpindi/stations/cda-near-abpara) near Aabpara.
+The planner fits each shelter inside its roof outline. The photo has no date.
+The frame, lights and seats are estimates. The game loads no photos.
+
+### 7th Avenue footbridges and two Jinnah Avenue landmarks
+
+The Islamabad worker loads these four places only when LOOP opens or with `?isb=all`.
+The switch replaces the generic building on the hospital site and a tree on the monument.
+It leaves the closed map and the city sign sheet alone.
+
+| OpenStreetMap feature | What the rider sees | Map centre in game metres |
+| --- | --- | --- |
+| Way 1527977505 | South footbridge towards Aabpara | 1365.46, -11840.85 |
+| Way 1527977500 | North footbridge near Fazlul Haq Road | 883.46, -12615.45 |
+| Way 1596772682 | Kulsum International Hospital | 717, -13054 |
+| Node 6511668888 | Pakistan–Romania Friendship Monument | 664.52, -13044.86 |
+
+The [March 2025 photograph](https://www.app.com.pk/photos-section/an-attractive-view-of-pedestrian-bridge-over-7th-avenue-beautifully-decorated-with-lights-in-the-holy-fasting-month-of-ramadan/)
+shows an arch on 7th Avenue. It does not identify the crossing. Both models use straight girders.
+The mapped footways give the line and the ends. The stairs, rail spacing and lights are estimates.
+Each stair runs away from the kerb to its own paved walk. No pier stands in the median.
+
+The [hospital exterior](https://kih.com.pk/overview) shows the blue glass, dark mullions and red band.
+The picture has no date. The number of floors and the glazed roof rooms are estimates.
+Use the mapped return in the rear wall to keep the walk clear. The lettering uses plain strokes.
+
+The [January 2026 photograph](https://islamabadpost.com.pk/floral-tribute-at-pakistan-romania-friendship-monument-in-capital/)
+shows the two pale arms and the gold column. The model uses the [reported 20 foot height](https://www.dawn.com/news/379941/commemorative-stamps-on-iqbal-eminescu).
+The width, orientation and night lights are estimates. Both bronze panels are blank.
+
+Run `node tools/isb_spans.mjs` through wy. It checks the road below each span every 10 cm,
+the piers, barriers, signs, lamps, tree crowns and the hospital outline at all three distances.

@@ -96,7 +96,24 @@ function chowk(F, height, lod, fill) {
 function stand(tag, F, R, angle, lod, height, sheet, people) {
   const person = (u,d,kind,turn=0) => people?.push(kind,...F.at(u,.01,d),
     -angle+turn+R.in(-.22,.22),0,R(),kind===1 ? .65 : R(),.45);
-  if (tag === 'queue') {
+  if (tag === 'cda') {
+    // White roofs at the two Green Line stops on Srinagar Highway.
+    apron(F,3.88,2.46,height);
+    F.box(-3.85,3.85,3.04,3.23,-2.39,2.39,white);
+    F.box(-3.85,3.85,2.85,3.04,-2.38,2.38,dark,'u');
+    for (const u of [-3.04,3.04]) for (const d of [-1.64,1.64])
+      F.box(u-.09,u+.09,0,2.85,d-.09,d+.09,steel,'ut');
+    if (lod < 2) {
+      F.box(-2.95,2.95,.22,2.77,-1.68,-1.6,glass);
+      for (const u of [-1,1]) F.box(u-.04,u+.04,0,2.85,-1.72,-1.56,steel,'ut');
+      for (const u of [-1.9,1.9]) {
+        F.box(u-1.17,u+1.17,2.78,2.85,.46,.6,tube,'u');
+        bench(F,u-.85,0,-1.02,R);
+      }
+      if (people) F.m.light(...F.at(0,2.73,.54),0xfff2db,.56,8);
+    }
+    for (const u of [-2.13,-.62,1.64]) person(u,R.in(.16,1.13),R.of([0,2,3,4,5]));
+  } else if (tag === 'queue') {
     apron(F,2.44,1.04,height);
     for (const u of [-1.84,1.84]) F.box(u-.06,u+.06,0,2.64,-.68,-.56,steel,'ut');
     F.box(-2.11,2.11,2.64,2.86,-.87,.98,red,'u');
@@ -201,7 +218,8 @@ function garden(F,height,lod,R) {
 
 // Short stepped panels follow the banks at school and car park boundaries.
 const plaster = mat(L.PLASTER,0xdecfb5), cap = mat(L.STONE,0x998c78);
-function boundary(F, height, lod, rail) {
+function boundary(F, height, lod, tag) {
+  const rail = tag === 'rail';
   const level = u => {
     const [x,,z] = F.at(u,0,0);
     return height(x,z)-F.o[1];
@@ -211,6 +229,14 @@ function boundary(F, height, lod, rail) {
     const a = (i-1)*4.66+.17, b = i*4.66-.17;
     const base = Math.min(y[i],y[i+1])-.6;
     const top = Math.max(y[i],y[i+1])+(rail ? .64 : 1.62);
+    if (tag === 'gardenGate' && !i) {
+      F.box(a,b,base,top+.14,-.08,.08,dark);
+      if (!lod) {
+        for (let u=a+.12; u<b-.04; u+=.23) F.wall(u,u+.048,base,top+.14,.089,steel);
+        for (const u of [a+.15,b-.15]) F.box(u-.09,u+.09,top-.24,top-.16,.09,.18,tube);
+      }
+      continue;
+    }
     F.box(a,b,base,top,-.11,.11,plaster,'u');
     if (lod===2) continue;
     F.box(a,b,top,top+.09,-.15,.15,cap,'u');
@@ -234,10 +260,17 @@ export function streetLife(mesh, rows, lod, height, pavement, boards, people, ca
     const F = new PlaceFrame(mesh,x,height(x,z),z,Math.cos(angle),Math.sin(angle),sheet);
     if (tag === 'reed' || tag === 'brush' || tag === 'trail') {
       meadow(F,tag,height,lod,R);
-    } else if (tag === 'seat') {
+    } else if (tag === 'seat' || tag === 'walkBay') {
       garden(F,height,lod,R);
-    } else if (tag === 'rail' || tag === 'wall') {
-      boundary(F,height,lod,tag === 'rail');
+      if (people && tag === 'walkBay') {
+        for (const t of [R.in(-3,-.68),R.in(.68,3)]) {
+          const [px,,pz] = F.at(t,0,.51);
+          people.push(R.of([0,2,3,4,5]),px,height(px,pz)+.07,pz,
+            Math.sign(-t)*Math.PI/2-angle+R.in(-.3,.3),R.of([0,3,6]),R(),R(),.45);
+        }
+      }
+    } else if (tag === 'rail' || tag === 'wall' || tag === 'gardenGate') {
+      boundary(F,height,lod,tag);
     } else if (tag === 'shade') {
       // The east entrance has two open sides and narrow metal roofs.
       apron(F,9.35,4.5,height);
@@ -254,7 +287,7 @@ export function streetLife(mesh, rows, lod, height, pavement, boards, people, ca
       chowk(F,height,lod,!!people);
     } else if (tag === 'hedge') {
       hedge(F,height,R);
-    } else if (tag === 'queue' || tag === 'guard' || tag === 'kiosk') {
+    } else if (tag === 'cda' || tag === 'queue' || tag === 'guard' || tag === 'kiosk') {
       stand(tag,F,R,angle,lod,height,sheet,people);
     } else if (tag === 'bin') {
       if (lod || handheld.on) F.tube(0,0,0,1,.21,.27,6,dark);
