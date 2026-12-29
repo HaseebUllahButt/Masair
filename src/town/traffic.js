@@ -317,9 +317,9 @@ export class Locals {
   /** does b stand in the row behind c? */
   waits(b, c) { for (let q = b, i = 0; i < 12; i++) { if (q.v > .3 || !(q = q.front ?? (q.leg?.S.pack && q.ask && !q.ask.held && q.why?.startsWith('row behind') ? q.ahead : null) /* he stands beside the first of his row: that one is not in front of him, but he waits for it */)) return false; if (q === c) return true; } return false; }
   /** b stands behind c, or right against him, or behind the rider who has stood in the row behind c for some seconds: he cannot move before c does */
-  behind(b, c) { return this.waits(b, c) || b.v < .5 && (b.by === c.id && b.still > 3 && c.still > 3 || b.by === 'rider' && this.rs > 3 && this.fore(c) && !this.fore(b)); }
+  blocked(b, c) { return this.waits(b, c) || !!c.leg?.S.pack /* not in the bazaars */ && b.v < .5 && (b.by === c.id && b.still > 3 && c.still > 3 || b.by === 'rider' && this.rs > 3 && this.fore(c) && !this.fore(b)); }
   /** b waits for one who crosses his way and who himself stands behind c: if c lets b go first, nobody ever moves */
-  stuck(b, c) { return !!b.crossed && !!b.why?.startsWith('crosses') && this.cars.includes(b.crossed) && this.behind(b.crossed, c); }
+  stuck(b, c) { return !!b.crossed && !!b.why?.startsWith('crosses') && this.cars.includes(b.crossed) && this.blocked(b.crossed, c); }
   /** b has no room only because somebody has just turned in before him and still drives away: he goes next, or one after the other slips in from the side */
   clears(b) { return !!b.why?.startsWith('no room') && !!b.full && b.full.v > 1 && this.cars.includes(b.full); }
   /** the rider has stood for some seconds: does c stand in the row in front of him? This row then goes first, so that he never waits long */
@@ -362,7 +362,7 @@ export class Locals {
     // somebody still stands in the middle of this passage and waits for his next crossing: he goes first
     for (const b of this.cars) if (b !== c && b.v < 4 && b.ask && !b.ask.held && b.ask.way !== o.way /* who stands beside him at the same mouth is his row */ && this.same(o, b.ask)) for (let i = Math.max(0, Math.floor(o.a)), T = c.line; i <= o.b; i++) if ((T.x[i] - b.x) ** 2 + (T.z[i] - b.z) ** 2 < (c.hw + b.hw + (c.bike ? .3 : .75)) ** 2) { o.ready = false; return this.no(c, 'stands in the way: ' + b.id); }
     if (slant && !this.slips(c, o)) { o.ready = false; return this.no(c, 'no gap'); }
-    for (const [b, q] of this.claims) if (b !== c && !(slant && b.broad) && !this.behind(b, c) && Math.abs(b.x - c.x) < 90 && Math.abs(b.z - c.z) < 90) {
+    for (const [b, q] of this.claims) if (b !== c && !(slant && b.broad) && !this.blocked(b, c) && Math.abs(b.x - c.x) < 90 && Math.abs(b.z - c.z) < 90) {
       o.seen = this.t; if (this.same(o, q)) { if (!(q.way === o.way && (Math.abs(q.bend - o.bend) < .35 && q.a - b.u + b.hl < mine - .2 || b.v > .8 && (b.x - c.x) * c.ch + (b.z - c.z) * c.sh > b.hl + c.hl + .4 && !this.over(c, o, b, q) /* out of his own row and in front of him, driving: he follows, else one bike after the other goes in and the car waits for all of them */)) && this.cuts(c, o, b, q)) { c.crossed = b; return this.no(c, 'crosses ' + b.id); } } // out of the same street and the same way: they follow each other
       else if (this.meet(c, o, b, q)) return this.no(c, 'meets ' + b.id); } // crossings that lie close together
     for (const b of this.cars) if (b !== c && !(slant && b.broad) && !(led && !this.led(b))) { const k = b.ask; if (k && !k.held && (k.ready || this.t - (k.seen ?? -9) < 2.5) /* ready now, or a moment ago */ && k.way !== o.way && k.since < o.since && !this.stuck(b, c) && (this.same(o, k) ? this.cuts(c, o, b, k) : b.still > 8 && Math.abs(b.x - c.x) < 90 && Math.abs(b.z - c.z) < 90 && this.meet(c, o, b, k)) /* also at the crossing beside it, or a stream there never lets him go */) { o.seen = this.t; return this.no(c, 'came later than ' + b.id); } } // first come, first served
