@@ -31,7 +31,7 @@ export function shopsOf(p, e) {
     const q = dice(p.id + ':' + e.a[0].toFixed(1) + u.i), type = u.shop?.front; if (!u.real) { u.u0 = u.i * bw; u.u1 = (u.i + u.k) * bw; } u.trade = u.real ? u.real.trade : u.shop ? groupOf(u.shop.kind) : tradeOf(p, q, seen, K);
     u.state = (e.inner ?? 9) < .6 ? 'shut' : u.real?.state ? u.real.state : u.real && u.shop ? 'open' : type === 'glass' || type === 'stall' ? 'open' : type === 'shutter' ? q.is(.6) ? 'open' : 'shut' : STATE[pick(q, K.open)];
     const o = pierOf(p), w = u.u1 - u.u0 - o * 2, d = Math.min(w, q.in(.95, 1.5)), a = u.u0 + o + (w - d) * q.of([.15, .5, .5, .85]); u.glass = type === 'glass' || type !== 'stall' && (verandaOf(p, e) > 0 || p.look === 'lane' && u.trade === 'jewel' || !/food|tea|grocery|auto|landa/.test(u.trade) && !(p.row && !p.look) && q.is(K.glass)); u.door = u.state === 'open' && !u.glass ? [u.u0 + o, u.u1 - o] : [a, a + d]; // an open shop without glass is open from wall to wall
-    const v = q(), [one, two, three] = K.boards; u.boards = u.real ? 1 : u.shop ? Math.max(1, v < one ? 1 : v < one + two ? 2 : 1) : v < one ? 1 : v < one + two ? 2 : v < one + two + three ? 3 : 0;
+    const v = q(), [one, two, three] = K.boards; u.boards = u.real && p.real.face ? 1 : u.shop ? Math.max(1, v < one ? 1 : v < one + two ? 2 : 1) : v < one ? 1 : v < one + two ? 2 : v < one + two + three ? 3 : 0;
   }
   Object.defineProperty(units, 'spare', { value: spare }); Object.defineProperty(e, 'units', { value: units, configurable: true }); return units; // not part of the saved plan
 }

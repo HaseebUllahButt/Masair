@@ -20,7 +20,7 @@ const cut = (name, size, srgb, ctx) => firstStack(ctx, size, srgb, Math.min(4, c
 async function flat(name, renderer) { const t = new THREE.Texture(await picture(name)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; await send(renderer, () => renderer.initTexture(t)); return t; }
 /** the three colours of every sign: ground, writing, second colour */
 function inks(rects) {
-  const w = 2048, d = new Uint8Array(w * 3 * 4).fill(255); rects.forEach((r, i) => { for (let k = 0; k < 3; k++) { const c = parseInt(r[4 + k].slice(1), 16), o = (k * w + i) * 4; d[o] = c >> 16; d[o + 1] = c >> 8 & 255; d[o + 2] = c & 255; } });
+  const w = 4096, d = new Uint8Array(w * 3 * 4).fill(255); rects.forEach((r, i) => { for (let k = 0; k < 3; k++) { const c = parseInt(r[4 + k].slice(1), 16), o = (k * w + i) * 4; d[o] = c >> 16; d[o + 1] = c >> 8 & 255; d[o + 2] = c & 255; } });
   const t = new THREE.DataTexture(d, w, 3); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
 }
 
