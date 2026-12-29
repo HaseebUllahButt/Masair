@@ -27,6 +27,8 @@ export const FRONTS = {
   market: row({ boards: [.9, .05, 0], open: [.92, .02, .06], one: .7, pale: .16, blade: .04, roof: .05, awning: .02, painted: 0, feet: 0, glass: 1, veranda: .58, seen: 'film yHsts0tdhkU' }),
   // the short part of Commercial Market Road east of the round crossing: no picture shows it. One board for each shop as in the photos of the road beside it (estimated)
   arches: row({ boards: [.92, .04, 0], open: [.92, .02, .06], one: .4, pale: .16, blade: .02, roof: 0, awning: 0, painted: 0, feet: 0, glass: 1, seen: 'estimated' }),
+  // the lane with the brick arches: the arch before the shop carries the board, the shop behind it has none
+  archlane: row({ boards: [.06, 0, 0], open: [.94, .01, .05], one: .4, pale: .1, blade: 0, roof: 0, awning: 0, painted: 0, feet: 0, glass: 1, seen: 'film yHsts0tdhkU' }),
   // Banni Chowk, film 6vLalxe4Hiw by day: large pale boards on the roof edge of low shops, nearly all shops open
   chowk: row({ boards: [.66, .24, .02], open: [.88, .03, .09], pale: .55, blade: .1, awning: .5 }),
   // wide roads with plazas set back (film euoOVKo0HQc of Saidpur Road): a board over the door, now and then a clinic or an academy above it
