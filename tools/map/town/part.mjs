@@ -12,6 +12,7 @@ const all = make(); await all.need(all.index.cells); const mine = S => S.path &&
 const town = make(), cells = town.index.cells.filter(c => want.has(String(c))); await town.need(cells); indexStreets(town);
 for (const c of town.cells.values()) c.plots = c.plots.filter(p => { try { return Number.isFinite(town.along(p[1]) + town.length(p[1])); } catch { return false; } }); // houses whose street is not loaded
 const P = planTown({ w, town, net: w.net, route: w.route, zoneOf: z => w.env(z).zone }), sum = new Map(); console.log(JSON.stringify(P.count), cells.length, 'cells,', Math.round(performance.now() - t0), 'ms');
+for (const l of P.lost ?? []) console.log('REAL SHOP LEFT OUT', l);
 for (const S of all.streets) if (mine(S)) { const o = sum.get(S.name) ?? sum.set(S.name, { len: 0, bikes: 0, cars: 0, people: 0, alone: 0, things: 0 }).get(S.name); o.len += S.path.length; }
 const at = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b && sum.get(b.S.name); }, CAR = /^(car|van|rickshaw|pickup|truck|hiace|qingqi)$/;
 for (const c of P.blocks.values()) {
