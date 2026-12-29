@@ -326,11 +326,13 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       if (!q) continue;
       const st = q.S, P = st.path, s0 = q.s, o = {};
       // The July 2024 ride shows dusty asphalt without centre paint.
-      const market = marketStreet(st.edges[0][15]);
+      // Use ordinary unmarked tar on both sides of the median. Only the
+      // two side streets keep the lighter finish.
+      const market = st.marketMedian ? 4 : marketStreet(st.edges[0][15]) ? 3.75 : 0;
       const style = plaza && approach(st);
       const yellow = !isb && yellowEdge(stripRoad(st),cx,cz);
       const repaired = yellow ? 7.625 : style ? (style.stripe ? 7.75 : tightLane(st,q.w) ? 5 : 7.5) : 0;
-      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : market ? 3.75 : repaired || (tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
+      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : market || repaired || (tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
         let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z);
         // Separate wear on the white shoulder line and the yellow median line.
@@ -439,7 +441,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         if (shape.apron) {
           const y = h(x,z);
           const mix = .19 + .12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23);
-          pts.set(k,hard.v(x,y,z,slope(x,z),x,z,[.80,.78,.74],shade(x,z,y),LAY.concrete,LAY.dirt,mix));
+          pts.set(k,hard.v(x,y,z,slope(x,z),x,z,[.47,.46,.44],shade(x,z,y),LAY.concrete,LAY.dirt,mix,48));
           return pts.get(k);
         }
         if (shape.divider) {
