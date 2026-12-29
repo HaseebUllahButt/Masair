@@ -12,12 +12,18 @@ export function level(town, S, pts) {
   }
 }
 
-/** Jinnah Avenue beside its bridge: the asphalt is 2.3 m narrower on the right there (docs/ISB.md), and the wall stands on its edge. [way]: from, to, metres */
-const NARROW = { 158494909: [177, 314, 2.3] };
+// The saved paving cuts both Jinnah slips back from the bridge wall.
+// Move only the right edge. Keep the left edge and all height samples.
+// Distances follow the original centre line, before smoothing.
+const narrowBy = {
+  158494909: s => 2.3 * smooth((s-177)/10+1) * (1-smooth((s-314)/10)),
+  // The return slip converges gradually, then clears the wall.
+  158494589: s => 1.05 * smooth((s-128)/62) * (1-smooth((s-198)/14))
+};
 export function narrow(S, pts) {
-  const n = NARROW[Math.abs(S.edges[0][15])]; if (!n) return; let s = 0; const from = pts.map(p => p.slice());
+  const amount = narrowBy[Math.abs(S.edges[0][15])]; if (!amount) return; let s = 0; const from = pts.map(p => p.slice());
   for (let i = 0; i < pts.length; i++) {
     const a = from[Math.max(0, i - 1)], b = from[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; if (i) s += Math.hypot(from[i][0] - a[0], from[i][2] - a[2]);
-    const k = n[2] * smooth((s - n[0]) / 10 + 1) * (1 - smooth((s - n[1]) / 10)); pts[i][0] += (b[2] - a[2]) / l * k / 2; pts[i][2] -= (b[0] - a[0]) / l * k / 2; pts[i][3] -= k;
+    const k = amount(s); pts[i][0] += (b[2] - a[2]) / l * k / 2; pts[i][2] -= (b[0] - a[0]) / l * k / 2; pts[i][3] -= k;
   }
 }
