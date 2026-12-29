@@ -25,6 +25,10 @@ async function start(low, blue, all) {
       LOOP || all ? loadMap('isb/loop-side') : [],
     ]);
     const places = [mall, ...towers];
+    if (LOOP || all) {
+      const { loopPlaces } = await import('../landmarks/isb/loop.js');
+      places.push(...loopPlaces(north));
+    }
     if (MOSQUE || all) {
       const [approach, { default: mosque }] = await Promise.all([
         loadMap('isb/mosque'), import('../landmarks/isb/faisal.js'),

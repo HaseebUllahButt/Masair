@@ -480,3 +480,32 @@ The lamp spacing, exact wall runs, tree sizes and plant positions are estimates.
 I checked 135 stops on 36 streets with the loop barriers from 46277382.
 The strip behind the lamps on Fazlul Huq Road had no mapped tree rows.
 A second pass placed 78 trees on free ground there, outside the mapped driveways and plots.
+
+### 7th Avenue footbridges and two Jinnah Avenue landmarks
+
+The Islamabad worker loads these four places only when LOOP opens or with `?isb=all`.
+The switch replaces the generic building on the hospital site and a tree on the monument.
+It leaves the closed map and the city sign sheet alone.
+
+| OpenStreetMap feature | What the rider sees | Map centre in game metres |
+| --- | --- | --- |
+| Way 1527977505 | South footbridge towards Aabpara | 1365.46, -11840.85 |
+| Way 1527977500 | North footbridge near Fazlul Haq Road | 883.46, -12615.45 |
+| Way 1596772682 | Kulsum International Hospital | 717, -13054 |
+| Node 6511668888 | Pakistan–Romania Friendship Monument | 664.52, -13044.86 |
+
+The [March 2025 photograph](https://www.app.com.pk/photos-section/an-attractive-view-of-pedestrian-bridge-over-7th-avenue-beautifully-decorated-with-lights-in-the-holy-fasting-month-of-ramadan/)
+shows an arch on 7th Avenue. It does not identify the crossing. Both models use straight girders.
+The mapped footways give the line and the ends. The stairs, rail spacing and lights are estimates.
+Each stair runs away from the kerb to its own paved walk. No pier stands in the median.
+
+The [hospital exterior](https://kih.com.pk/overview) shows the blue glass, dark mullions and red band.
+The picture has no date. The number of floors and the glazed roof rooms are estimates.
+Use the mapped return in the rear wall to keep the walk clear. The lettering uses plain strokes.
+
+The [January 2026 photograph](https://islamabadpost.com.pk/floral-tribute-at-pakistan-romania-friendship-monument-in-capital/)
+shows the two pale arms and the gold column. The model uses the [reported 20 foot height](https://www.dawn.com/news/379941/commemorative-stamps-on-iqbal-eminescu).
+The width, orientation and night lights are estimates. Both bronze panels are blank.
+
+Run `node tools/isb_spans.mjs` through wy. It checks the road below each span every 10 cm,
+the piers, barriers, signs, lamps, tree crowns and the hospital outline at all three distances.

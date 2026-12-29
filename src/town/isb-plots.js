@@ -79,6 +79,8 @@ export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
         F.box(-68,68,foot,0,-149,-7,concrete,'ut');
         F.box(-54,54,foot,0,-253,-149,concrete,'ut');
       }
+    } else if (place.foundation) {
+      place.foundation(F, height, pavement);
     } else if (place !== bridge) {
       pad(F, place.size[0], place.size[1], height);
     }
