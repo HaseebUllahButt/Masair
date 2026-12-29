@@ -134,6 +134,21 @@ export class Town {
       const d = distance-c.reach;
       if (d < gap) { cap = c; gap = d; }
     }
+    // At the inside of this hairpin both arms can be equally near.
+    // Use their common grade across the bend. The nearest point alone
+    // jumps several metres along the descending ramp at the bisector.
+    if (!level && x>610 && x<626 && z<-12928 && z>-12944) {
+      const blend = 1-smooth(4,8,Math.hypot(x-618,z+12936));
+      for (const q of out) if (blend && q.S.edges[0][15]===697522945 && q.d>1) {
+        const P=q.S.path;
+        let sum=0, total=0;
+        for (let i=0; i<P.n; i++) {
+          const f=1-((P.x[i]-x)**2+(P.z[i]-z)**2)/100;
+          if (f>0) { sum+=P.y[i]*f**3; total+=f**3; }
+        }
+        if (total) q.y+=(sum/total-q.y)*smooth(1,3.5,q.d)*blend;
+      }
+    }
     this.cap = cap;
     const fade = smooth(0,4,gap);
     let n = 0;

@@ -420,6 +420,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up*2+chip,[grey,grey*.96,grey*.91],light,
               LAY.concrete,LAY.dirt,style.dirt*(up > 0 ? .24*chip : .98));
           };
+          // The last kerb of the Jinnah approach meets the rounded
+          // deck at a shallow angle. Seat the paving under that kerb.
+          if (isb && x>644 && x<648 && z>-13058 && z<-13055) {
+            const bed = (p,y,k) => hard.v(p[0]+k*ox,y-.01,p[1]+k*oz,[0,1,0],p[0],p[1],DUST,.72);
+            hard.q(bed(a,ya,0),bed(b,yb,0),bed(b,yb,.12),bed(a,ya,.12));
+          }
           hard.q(v(a,ya,-.06,sa,la), v(b,yb,-.06,sb,lb), v(b,yb,KERB,sb,lb), v(a,ya,KERB,sa,la));
           continue;
         }
@@ -429,6 +435,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         // On the Islamabad ramps carry the shoulder down to the
         // hillside, stopping before the next footpath or road.
         const down = (p, m) => {
+          // The end of the footpath on Fazlul Haq Road shares this
+          // corner with the bare road edge. Both banks need one toe.
+          if (isb && Math.abs(p[0]-611.31)<.001 && Math.abs(p[1]+12897.28)<.001)
+            return [611.226,-12893.281,1.2];
           const [x,z] = outward(m);
           // A bridge above a street does not cut its shoulder short.
           // Do not project a surface bank into an open tunnel mouth.
@@ -535,6 +545,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           }
           if (drop && !walk && town.near(...p).some(o => o.S.edges[0][15] === 693578258))
             depth = Math.min(depth,.42*d);
+          // The upper slip curves over the outside edge of the
+          // lower one. Sink the toe below the lower asphalt.
+          if (isb && !level && p[0]>530 && p[0]<550 && p[1]<-12978 && p[1]>-12988) {
+            const lower = town.near(p[0]+x*d,p[1]+z*d).find(q=>q.S.edges[0][15]===697522946);
+            if (lower && lower.e<1 && y>lower.y+.2) depth=Math.max(depth,y-lower.y+.2);
+          }
           return [p[0]+x*d,p[1]+z*d,depth];
         };
         const c = down(a,la), d = down(b,lb), top = walk ? KERB : 0;
