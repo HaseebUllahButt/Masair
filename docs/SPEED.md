@@ -195,7 +195,7 @@ Things that come later in the ride give small samples of their materials (`shade
 the later things are ready after 10 s of menu. Whoever rides earlier may see single stops of 0.1 to 0.3 s, once.
 `tools/beat.mjs --first --menu=6` rides like a computer that never saw the game, and names each first draw (`--query=draws=1`).
 
-Tests: `tools/beat.mjs` (a real ride under load: every late picture with its cause), `tools/mini.mjs` (a small scene, seconds), `tools/same.mjs` (the real game, both ways, point for point, also
+Tests: `tools/beat.mjs` (a real ride under load: every late picture with its cause; `--tour=70:20-1100` rides along town streets), `tools/mini.mjs` (a small scene, seconds), `tools/same.mjs` (the real game, both ways, point for point, also
 `--fade` from day to night), `tools/solids_same.mjs` and `tools/crowd.mjs` (old against new code, no browser),
 `tools/parts.mjs` (graphics time of each part, in pairs).
 
