@@ -16,6 +16,7 @@ const near = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b |
 for (const f of readdirSync(new URL('map/town/life/', root)).filter(f => !/index|sees/.test(f))) for (const [id, c] of Object.entries(J('map/town/life/' + f))) {
   const q = unpack(c, 'old');
   for (const p of q.plots) {
+    if (arg.street && !p.E.some(e => { if (!e.street || e.hide > 2) return false; const n = near(e.a[0] + e.rx * e.len / 2 + e.nx * 2, e.a[1] + e.rz * e.len / 2 + e.nz * 2); return n && n.e < 15 && (n.S.name || '').startsWith(arg.street); })) continue;
     seen = []; M.n = M.t = M.quiet = M.small = M.off = 0; M.soft.length = M.tiny.length = M.lights.length = 0; M.ids.clear();
     drawPlot(M, p, { signs, land: () => p.base, toRoad: () => ({ x: 0, z: 1, d: 9, y: p.base }), zone: 'old' }, 0);
     for (const e of p.E) { if (!e.street || e.hide > 2) continue; const mx = e.a[0] + e.rx * e.len / 2 + e.nx * 2, mz = e.a[1] + e.rz * e.len / 2 + e.nz * 2, n = near(mx, mz); if (!n || n.e > 15) continue;
