@@ -27,7 +27,7 @@
 // shade      how often a cloth roof on posts stands before the shops, for each 3.4 m. tarp: how often a cloth hangs from house to house, for each 6 m
 const MEN_ = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 6, 5]; // the bike market and the printers of Circular Road: 95 to 98 of 100 are men (counted, .pindi-data/real/circular-road.md)
 export const KINDS = {
-  bikes: { stands: false, folk: MEN_, trade: ['bikes', 'bikes', 'bikes', 'auto'], back: 5.4, least: 5.4, share: .97, look: 'bikes', floors: [2, 2, 3, 3, 4], bikes: .95, rows: 2, stalls: 0, cars: .3, people: .5, things: ['tyres', 'tyres', 'drum', 'board'], crowd: .65, web: .5, line: .9, full: .72, shade: 0, tarp: 0, wares: ['tyres', 'tyres', 'cartons', 'drum', 'cooler', 'water', 'chairs', 'bundle', 'board'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'bike', 'chairs', 'board', 'drum'] },
+  bikes: { stands: false, folk: MEN_, trade: ['bikes', 'bikes', 'bikes', 'auto'], back: 5.4, least: 5.4, share: .97, look: 'bikes', floors: [2, 2, 3, 3, 4], bikes: .95, rows: 2, stalls: 0, cars: .3, people: .5, things: ['tyres', 'tyres', 'water', 'board'], crowd: .65, web: .5, line: .9, full: .72, shade: 0, tarp: 0, wares: ['tyres', 'tyres', 'cartons', 'tyres', 'cooler', 'water', 'chairs', 'bundle', 'board'], edge: ['bike', 'bike', 'bike', 'bike', 'bike', 'bike', 'chairs', 'board', 'tyres'] },
   print: { stands: false, folk: MEN_, trade: ['print', 'print', 'print', 'food', 'home'], back: 2.9, share: .95, look: 'bikes', floors: [2, 3, 3, 4], bikes: .65, rows: 1, stalls: 0, cars: .35, people: .6, things: ['board', 'board', 'cooler', 'plants'], crowd: .7, web: .5, line: .7, full: .75, shade: .1, tarp: 0, wares: ['cartons', 'cartons', 'bundle', 'board', 'plants', 'cooler', 'water', 'chairs', 'bookpile'], edge: ['bike', 'bike', 'bike', 'bike', 'board', 'chairs', 'sacks'] },
   // Kohati Bazaar: shoes, used goods, furniture, tiled steps. Cream and brown houses of three floors
   kohati: { trade: ['shoes', 'shoes', 'landa', 'home', 'grocery', 'tea'], back: 2.3, share: .96, look: 'cream', floors: [2, 3, 3, 3, 4], bikes: .4, rows: 1, stalls: .2, cars: .3, people: .8, crowd: .7, web: .5, line: .75, full: .8, shade: .4, tarp: 0, spots: ['umbrella', 'rehri', 'fruitcart', 'cart'], every: [12, 19], wares: ['shoerow', 'shoerow', 'heap', 'heap', 'cartons', 'bundle', 'glasscase', 'chairs', 'rack', 'cooler', 'water'], edge: ['bike', 'bike', 'bike', 'bike', 'rehri', 'board', 'chairs', 'sacks', 'shoerow'], things: ['sacks', 'crates', 'board', 'bench', 'cooler'] },
@@ -164,7 +164,7 @@ export const STREETS = {
   'Police Station Road': [{ to: 1, kind: 'saddar' }],
   'Hari Road': [{ to: 1, kind: 'saddar' }],
   'Garden Road': [{ to: 1, kind: 'saddar' }],
-  'Circular Road': [{ to: .74, kind: 'bikes' }, { to: .93, kind: 'print' }, { to: 1, kind: 'chowk' }],
+  'Circular Road': [{ to: .66, kind: 'bikes' }, { to: .93, kind: 'print' }, { to: 1, kind: 'chowk' }],
 };
 /** streets of one name that differ: by where they start */
 const PART = (S, s) => S.name === 'Commercial Market Road' && S.path.w[0] < 5 ? 'arches' : null;
