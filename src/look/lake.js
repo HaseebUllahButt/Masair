@@ -52,10 +52,11 @@ export async function createLake(ctx, { ride, route, rig, ground, background = f
     for (const t of [water.uniforms.tShore.value, water.uniforms.tWave.value, ...signs.map(o => o.map)]) { await rest(); ctx.renderer.initTexture(t); }
     await ctx.shaders.have(group); if (ride.pos.z > SHOW) { later.push(...group.children); group.clear(); }
   }
+  let lent = false; const lend = () => { const t = ctx.city?.trees; if (lent || !t) return; lent = true; for (const o of built) t.beds.add(o.crown); t.dirty = true; };
   const surface = (x, z, y) => y + .055, visit = createVisit(ctx, { ride, route, rig, stops, surface }), look = new THREE.Vector3(); void ground;
   const api = { group, water, woods, stops, gauge, visit, plants, life, built, later,
     update(dt, playing) {
-      const { x, z } = ride.pos, cam = ctx.camera; api.drew = ctx.sunRig.wet = false; group.visible = z < SHOW && x < 8720; if (group.visible && later.length) group.add(later.shift()); visit.look(dt, playing && !window.__game?.menu?.open); if (ctx.city) ctx.city.look = null; if (!group.visible) return;
+      lend(); const { x, z } = ride.pos, cam = ctx.camera; api.drew = ctx.sunRig.wet = false; group.visible = z < SHOW && x < 8720; if (group.visible && later.length) group.add(later.shift()); visit.look(dt, playing && !window.__game?.menu?.open); if (ctx.city) ctx.city.look = null; if (!group.visible) return;
       visit.camera(cam, dt, ctx.uniforms.time.value); if (visit.resting && !api.was) life.arrive(ctx.uniforms.time.value); api.was = visit.resting; look.set(0, 0, -1).applyQuaternion(cam.quaternion); look.y = 0; look.normalize(); const s = visit.at, near = stops.find(o => Math.hypot(o.ex - x, o.ez - z) < 420);
       if (s && ctx.city) ctx.city.look = look; for (const o of signs) { o.root.visible = o.root.position.distanceToSquared(ride.pos) < 250 ** 2; o.glow(ctx.time.lamps); } built.forEach((o, i) => { o.root.visible = Math.hypot(stops[i].ex - x, stops[i].ez - z) < 900; });
       plants.update(s ? cam.position : ride.pos, look); if (api.near !== !!s) { api.near = !!s; for (const m of plants.mesh) if (s) m.layers.enable(MIRROR); else m.layers.disable(MIRROR); } // reeds stand in the reflection only where the rider is close to it

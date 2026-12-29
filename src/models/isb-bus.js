@@ -1,6 +1,7 @@
 // The Red Line uses centre platforms. The shorter electric bus boards at the kerb.
 // Local +Z is the nose, +X the left side. Distances are metres from the centre.
 import { solid } from '../look/solid.js';
+import { atOnce } from '../core/parts.js';
 import { kit,entry } from './kit.js';
 import { vehicle,transport,tyre,silver,trim } from './vehicle.js';
 
@@ -39,7 +40,8 @@ function serviceLights(k,z,far=false){
     }
   }
 }
-function cityBus(spec,low,route) {
+// It gives way at every yield: the Red Line builds its buses during the ride.
+function* cityBus(spec,low,route) {
   const {paint,length,side,doors,axles,sections}=spec;
   const articulated=sections.length===2, f=length/2, w=1.215;
   const k=vehicle(low,paint), {box,rod,quad,wheel,lights}=k;
@@ -57,10 +59,12 @@ function cityBus(spec,low,route) {
     box(0,(waist+.339)/2,z,2*w,waist-.339,d-.12,paint,low?0:.114);
     box(0,(top+waist)/2,z,2*w-.012,top-waist+.025,d-.17,ink,low?0:.121);
     box(0,top+.079,z,2*w,.242,d-.229,paint,low?0:.091);
+    yield;
     box(0,.345,z,2.324,.173,d-.211,paint);
     box(0,roof+.085,z,1.896,.227,Math.min(4.05,d-.722),paint,low?0:.097);
     if(!low)for(let j=-5;j<=5;j++)box(j*.139,roof+.196,z,.064,.009,1.94,trim);
     for(const s of sides){
+      yield;
       const near=doors.filter(t=>s===side && t>a && t<b);
       const n=Math.round((d-.53)/1.34);
       for(let i=0;i<n;i++){
@@ -118,6 +122,7 @@ function cityBus(spec,low,route) {
       box(0,3.051,z,2.27,.012,.032,0x707778);
     }
   }
+  yield;
   // Broad black mask, a tapered lower edge and a separate destination board.
   const front=(x,y)=>[x,y,f-.035-.021*(y-cab)];
   quad(front(-1.124,cab+.285),front(-.802,cab),front(.802,cab),front(1.124,cab+.285),ink);
@@ -130,6 +135,7 @@ function cityBus(spec,low,route) {
     destination(k,f-.049,route,true);
     serviceLights(k,f-.004);
   }
+  yield;
   if(!low){
     if(!route)destination(k,f-.049,articulated?'SADDAR':'PIMS');
     for(const s of sides){
@@ -143,6 +149,7 @@ function cityBus(spec,low,route) {
     box(0,cab+.189,f-.015,1.426,.025,.022,silver);
   }
   for(const s of sides){
+    yield;
     if(!low){
       const p=(x,y)=>[s*x,y,f-.038];
       quad(p(.79,.444),p(1.115,.417),p(1.162,1.123),p(.868,.872),articulated?ink:0x509e9d);
@@ -161,6 +168,7 @@ function cityBus(spec,low,route) {
       }
     }
   }
+  yield;
   return k.finish();
 }
 
@@ -183,9 +191,11 @@ function far(spec,route){
   return finish();
 }
 
-function serviceBus(dir,lod){
+function* serviceSteps(dir,lod){
   const spec=routes.isbMetro, route=dir>0?'PAK SEC':'SADDAR';
-  const g=entry(2.55,spec.height,spec.length,()=>lod===2 ? far(spec,route) : cityBus(spec,lod===1,route)).build();
+  const whole=lod===2 ? far(spec,route) : yield* cityBus(spec,lod===1,route);
+  yield;
+  const g=entry(2.55,spec.height,spec.length,()=>whole).build();
   for(const m of g.children){
     if(m.name==='redLineGlass') m.material=solid(m.material.clone(),{glow:[.42,.29,.15,0]});
     if(m.name==='redLineBulb') m.material=solid(m.material.clone(),{glow:[0,0,0,2.4]});
@@ -194,9 +204,9 @@ function serviceBus(dir,lod){
 }
 
 export const isbBus=Object.fromEntries(Object.entries(routes).map(([id,s])=>{
-  const model=transport(2.55,s.height,s.length,low=>cityBus(s,low),s.paint);
+  const model=transport(2.55,s.height,s.length,low=>atOnce(cityBus(s,low)),s.paint);
   model.lod=entry(2.55,s.height,s.length,()=>far(s)).build;
-  if(id==='isbMetro')model.service=serviceBus;
+  if(id==='isbMetro')model.service=serviceSteps;
   model.meta.doors=s.doors;
   model.meta.doorSide=s.side;
   if(s.sections.length>1)model.meta.joint=-1.69;
