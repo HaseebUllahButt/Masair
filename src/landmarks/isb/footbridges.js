@@ -38,33 +38,33 @@ function rail(F, a, b, y, h, lod, span = false) {
 }
 
 function stair(F, end, ground, lod) {
-  const bottom = ground(17.65) + .09;
+  const bottom = ground(17.5) + .09;
   if (lod === 2) {
-    slab(F,.9,17.65,0,bottom,.36,half,pier);
-    rail(F,.9,17.65,0,bottom,lod);
+    slab(F,1.7,17.5,0,bottom,.36,half,pier);
+    rail(F,1.7,17.5,0,bottom,lod);
     return;
   }
   // Three equal rises. Landings bear on piers at 6.7 and 12.5 metres.
   for (let i = 0; i < 3; i++) {
-    const a = .9 + i*5.8, b = a + 4.9, y = bottom*i/3, h = bottom*(i+1)/3;
+    const a = 1.7 + i*5.8, b = a + 4.2, y = bottom*i/3, h = bottom*(i+1)/3;
     const n = Math.max(10, Math.ceil((y-h)/.17));
-    slab(F,a,b,y-.16,h-.16,.22,half,pier);
+    slab(F,a,b,y-(y-h)/n,h-(y-h)/n,.22,half,pier);
     if (!lod) for (let j = 0; j < n; j++) {
       const v = y+(h-y)*j/n;
-      F.box(a+4.9*j/n,a+4.9*(j+1)/n,v-.35,v,-half+.06,half-.06,coping,'lu');
+      F.box(a+4.2*j/n,a+4.2*(j+1)/n,v-.35,v,-half+.06,half-.06,coping,'lu');
     }
     rail(F,a,b,y,h,lod);
     if (i === 2) break;
-    const p = b+.9;
-    F.box(b,b+.9,h-.38,h,-half,half,pier,'lr');
+    const p = b+.8;
+    F.box(b,b+1.6,h-.38,h,-half,half,pier,'lr');
     F.box(p-.28,p+.28,ground(p)-.4,h-.38,-.7,.7,pier,'ut');
-    rail(F,b,p,h,h,lod);
+    rail(F,b,b+1.6,h,h,lod);
   }
   // The footpath continues out to the surveyed end of the crossing.
-  const n = Math.ceil((end-17.4)/1.5);
+  const n = Math.ceil((end-17.5)/1.5);
   let y = bottom;
   for (let i = 0; i < n; i++) {
-    const a = 17.4+(end-17.4)*i/n, b = 17.4+(end-17.4)*(i+1)/n;
+    const a = 17.5+(end-17.5)*i/n, b = 17.5+(end-17.5)*(i+1)/n;
     const h = ground(b)+.085;
     slab(F,a,b,y,h,.42,1.02,pier);
     y = h;
@@ -84,7 +84,7 @@ function crossing(id, x, z, angle, width, left, right) {
   }
   function draw(F, lod) {
     const B = F.sub(0,0,-half);
-    B.box(left-.9,right+.9,-.23,0,-half,half,deck,'');
+    B.box(left-1.7,right+1.7,-.23,0,-half,half,deck,'');
     for (const s of [-1,1]) {
       const p = s < 0 ? left : right, d = s*(half-.12);
       const foot = u => F.ground(p+s*u,-half);
@@ -102,7 +102,7 @@ function crossing(id, x, z, angle, width, left, right) {
       }
       stair(B.sub(p,0,0,s < 0 ? Math.PI : 0),width/2-Math.abs(p),foot,lod);
     }
-    rail(B,left-.9,right+.9,0,0,lod,true);
+    rail(B,left-1.7,right+1.7,0,0,lod,true);
     if (lod === 2) return;
     const n = Math.ceil((right-left)/2.3);
     for (let i = 0; i <= n; i++) {
