@@ -22,16 +22,17 @@ def samples(a, b):
 # Straight axis from the veranda to T2 Plaza. Use the same line in both cells.
 DX, DZ = 8600, -9100
 L = hypot(DX, DZ)
+RIM = 500 + 320  # half the lane plus the walk under the arches
 
 
 def point(u, side):
-    return [round(52800+u), round(-406250+(DZ*u+side*500*L)/DX)]
+    return [round(52800+u), round(-406250+(DZ*u+side*RIM*L)/DX)]
 
 
 def cross(a, b, side, offset=0):
     # Intersection of the paving edge with the existing road or shop apron.
     slope = (b[0]-a[0])/(b[1]-a[1])
-    x = a[0]-52800 + offset + slope*(-406250-a[1]+side*500*L/DX)
+    x = a[0]-52800 + offset + slope*(-406250-a[1]+side*RIM*L/DX)
     return point(x/(1-slope*DZ/DX), side)
 
 
@@ -42,7 +43,7 @@ def paving(road):
     for side in (-1, 1):
         j = 3 if side < 0 else 1
         sides.append([cross(road[1],road[2],side), cross(road[j],road[j+1],side,1300),
-                      point(7200,side), point(DX-side*500*DZ/L,side)])
+                      point(7200,side), point(DX-side*RIM*DZ/L,side)])
     north, south = sides
     road[2:2] = [south[0],north[0]]
     # The first and last pairs give both cuts across the shop apron.
