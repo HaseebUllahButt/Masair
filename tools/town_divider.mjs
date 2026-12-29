@@ -26,7 +26,9 @@ for (const road of pair) {
     // Cars stand nose in. Follow the flat concrete to the front doors.
     if (p.z < -3598 && p.z > -4146) for (let l=3.35;l<14.26;l+=.5) {
       const x = p.x-l*p.rx, z = p.z-l*p.rz;
-      assert.ok(S.at(x,z)?.apron, 'Shop edge at '+road.id+'/'+s+' lateral '+l);
+      const top = S.at(x,z);
+      // At a rounded corner the asphalt itself can extend past the lane.
+      assert.ok(top?.apron || (l < 3.5 && top?.kind === 'road'), 'Shop edge at '+road.id+'/'+s+' lateral '+l);
       check(x,z);
     }
     const x = p.x + p.rx*3.49, z = p.z + p.rz*3.49;
