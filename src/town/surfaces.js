@@ -1,4 +1,4 @@
-import { marketWay } from './market.js';
+import { flatEdge } from './market.js';
 // OSM ways in tools/map/town/raja.py. The same way can have many edges.
 // Keep the walk and the concrete square on their own mapped outlines.
 const bazaar = new Set([
@@ -17,12 +17,10 @@ const saddar = new Set([
 
 const market = { dirt: 1, paint: false }, liaqat = { dirt: .83, paint: true, stripe: true };
 const shops = { dirt: .54, paint: false }, kashmir = { dirt: .43, paint: true };
-/** the edge of a street outside the bazaars. bare: no paving stones and no painted kerb, only grey concrete up to the shop steps: Circular Road (film
- *  GrGy3WJ6Aic) and the two ways of Commercial Market Road (street photos of 1 July 2024). The brick street of Commercial Market has clean stones and a
- *  plain kerb (film yHsts0tdhkU, November 2026) */
-const BARE = { dirt: .3, paint: false, bare: true }, BRICK = { dirt: .08, paint: false };
-const FLAT = { ...BARE, flat: true };
-export const edgeOf = street => marketWay(street.edges?.[0]?.[15]) ? FLAT : street.name === 'Circular Road' ? BARE : street.name === 'Commercial Market Road' ? street.path?.w[0] < 5 ? BRICK : BARE : null;
+// Concrete runs up to the shops in the Circular Road film GrGy3WJ6Aic
+// and the Commercial Market ride of 1 July 2024.
+const FLAT = { dirt: .3, paint: false, bare: true, flat: true };
+export const edgeOf = street => flatEdge(street.edges[0][15]) ? FLAT : null;
 export function approach(street) {
   const id = street.edges[0][15];
   if (bazaar.has(id)) return street.name === 'Liaqat Road' || street.name === 'Liaquat Road' ? liaqat : market;

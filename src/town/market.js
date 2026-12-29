@@ -4,6 +4,9 @@
 export const NORTH = -4166, SOUTH = -3580;
 export const marketWay = id => id === 229815097 || id === 233822661;
 
+export const marketStreet = id => marketWay(id) || id === 230847140 || id === 230847142;
+export const flatEdge = id => marketStreet(id) || id === 23013908;
+
 export function aprons(roads) {
   const lines = [], cuts = new Set();
   for (const {rings:[ring]} of roads) {

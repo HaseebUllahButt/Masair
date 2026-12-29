@@ -1,7 +1,7 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
 import { forPieces, withPieces } from '../core/pool.js';
-import { concrete, cover, market, raja } from './bazaar.js';
+import { concrete, cover, raja } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { packed, repeated, firstStack, firstPicture } from '../core/pictures.js';
@@ -209,7 +209,7 @@ export async function groundMaterials(ctx) {
         gl_Position.z -= ( vType < 1.5 ? 3.0 : vType < 3.5 ? 2.0 : 1.0 ) * 0.00000024 * gl_Position.w;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
-      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${raja}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -316,9 +316,6 @@ export async function groundMaterials(ctx) {
         } else if (vType > 6.5) {
           tar = rajaBlocks(vRoad.xy,dl,24.*a.r,age,lamps);
           rough = .87;
-        } else if (vType > 5.5) {
-          tar = marketPavers(vRoad.xy,24.*a.r,age,lamps);
-          rough = .84;
         } else if (stone > 0.0 || banni > 0.0) {
           float side = hw-abs(lat);
           float inside = smoothstep(.03,.37+.31*w0.b,side);
