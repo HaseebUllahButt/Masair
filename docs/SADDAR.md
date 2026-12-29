@@ -37,8 +37,8 @@ Metres are along the northbound side. Left is north-west, right is south-east.
 | 717 to 741 | white block of seven floors, blue windows, coolers, blue bank board | |
 | 743 to 799 | long grey row of two floors, part of it under a teal board | 752 to 782: brick block, three floors, red Lasania letters on the corner |
 | 812 to 846 | fuel stop: white, thick yellow roof edge. A grey block of slats behind it | 791 to 846: long block with yellow bands, louvres and a blue part, car dealers below |
-| 858 to 958 | high grey garden wall with big trees | |
-| 962 to 1000 | rough high wall: stone below, peeled plaster above | |
+| 858 to 958 | high grey garden wall with big trees | 848 to 893: long low row of car dealers, two floors, a dark band of windows: a black board, SK Motors in black on white, a blue board. 893 to 912: cream yard wall, very tall trees behind it. 913 to 943: grey plaza of three floors, set back, light blue band along the roof edge, solar panels on top, red food fronts below |
+| 962 to 1000 | rough high wall: stone below, peeled plaster above | 943 to 957: cream house with green arched windows, yellow board with red letters. 957 to 982: dark grey block of three floors, long orange board over shut shutters, a green and a white board. 982 to 1005: low pink wall, wall painted yellow and blue, low glass front under a dark blue band. Then a side road with two poles |
 | 1010 to 1053 | **bare concrete building**, four floors with slanting fins | |
 | 1064 to 1099 | block hut, orange container, white wall | |
 | 1109 to 1123 | white building with fat green edges and round corners | |
@@ -92,8 +92,10 @@ The paving is dull paving stone in blocks of about 20 cm. Do not use the wall ti
 ## Guessed or changed
 
 - Which shops stand next to each other in detail, all interiors, and the Urdu on the food cabins. Names come from the films or the map, except Kids Zone, Fresh Juice, Mobiles, Mobile Point, Fries Point and Pindi Chaat, which are ours. Nobody checked the shop order on the spot.
-- North 589 to 1123: the order, shapes and colours come from the film of November 2026, the footprints from the map. The north value of a front can be 15 m off. Heights are read from pictures. On the low shops only the board colours are real, the names are ours (Fashion House, Camera Centre, Shoe Point, Book Corner, Boutique, Zone One, Tyres & Batteries, Tyre Shop, Medical).
-- On the right side Royal Motors, Pindi Motors, City Motors and Banquet Hall are our names. The right side north of 846 is the city's own work.
+- North 589 to 1123: the order, shapes and colours come from the film of November 2026, the footprints from the map. The north value of a front can be 15 m off. Heights are read from pictures. On the low shops only the board colours are real, the names are ours (Fashion House, Book Corner, Boutique, Zone One, Tyres & Batteries, Tyre Shop).
+- On the right side Royal Motors, Pindi Motors, City Motors and Banquet Hall are our names.
+- Right side, 848 to 1005: the fronts stand in `src/town/real-murree.js`, not in the landmarks. Order, floors and colours come from the film frames t047 to t057, each place is about 8 m wrong. SK Motors is clear. Prince Motors and Credit Motors are read from blurred letters. Kazmi Corporation and foodpanda come from the map: the film shows a pink wall where the map has foodpanda. The other names there are ours. The right side north of 1005 is the city's own work. Check: `pq cpu node tools/map/murree.mjs`.
+- Samba Bank, Nikon and MARKAZ (the end of a longer name) are read from the film. FOCUS OPTICS is half a guess: only "US OPTICS" can be read.
 - The hotel behind the wall: its look and exact spot. Its low wings also take the place of one guessed 17 m block.
 - One gate leaf is always open, so that the bike can roll in. In reality the gate stops vehicles.
 - The poster shows the railway station, drawn by us in flat shapes. The real poster changes often.
