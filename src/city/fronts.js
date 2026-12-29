@@ -43,3 +43,10 @@ export const LOOK_MIX = {
 export const UPSTAIRS = ['office', 'office', 'office', 'health', 'health', 'phone', 'cloth', 'hotel'];
 /** printed sheets as they hang in the bike market and beside the wide roads: ground, letters, second colour */
 export const PRINTS = [['#eef0ee', '#1c4f9a', '#c4231f'], ['#f3efe2', '#b3202a', '#1f4a7a'], ['#dfe8ec', '#17456a', '#c8342c'], ['#f4f1ea', '#22222a', '#c4231f'], ['#cfe3ea', '#1b4f6e', '#b3202a'], ['#ece6d6', '#7a1f28', '#1f5a4a'], ['#e6e2d8', '#1f5a4a', '#b3202a'], ['#d9dfe2', '#8a1f24', '#22304a']];
+/** what each kind of shop puts out before its door (src/town/street-plan.js). A thing of this table never stands before another shop, a home or a wall */
+export const GOODS = {
+  bikes: ['tyres', 'tyres', 'cartons', 'drum', 'chairs', 'board'], auto: ['tyres', 'tyres', 'drum', 'cartons'], print: ['board', 'board', 'cartons', 'bundle', 'chairs'], food: ['degh', 'chairs', 'chairs', 'cooler', 'crates', 'water'], tea: ['chairs', 'chairs', 'cooler', 'water'], grocery: ['sacks', 'crates', 'cartons', 'cooler', 'water'],
+  cloth: ['rack', 'dummies', 'swatch', 'bundle', 'heap'], shoes: ['shoewall', 'shoerow', 'shoerow', 'cartons'], jewel: ['glasscase', 'chairs'], health: ['board', 'chairs', 'water'], phone: ['glasscase', 'glasscase', 'board', 'cartons'], home: ['chairs', 'pots', 'cartons', 'trunks', 'rugs', 'charpai'], office: ['board'], bank: [], hotel: ['chairs', 'board', 'water'],
+  books: ['bookpile', 'bookpile', 'cartons', 'board'], landa: ['heap', 'bundle', 'rack', 'shoerow'], spice: ['sacks', 'sacks', 'pots', 'bundle'], modern: ['rack', 'dummies', 'swatch', 'board'],
+};
+export const SOLD = new Set(Object.values(GOODS).flat());

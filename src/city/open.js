@@ -2,7 +2,7 @@
 // (building.js) and the plan of the town streets (src/town/street-plan.js) ask here, so a customer never stands before a closed shop.
 import { dice } from './mesh.js';
 import { groupOf } from './kinds.js';
-import { FRONTS, MIX, LOOK_MIX } from './fronts.js';
+import { FRONTS, MIX, LOOK_MIX, GOODS, SOLD } from './fronts.js';
 
 export const factsOf = p => FRONTS[p.street] ?? FRONTS[p.look] ?? FRONTS[p.zone] ?? FRONTS.any;
 /** width of one shop of this house, in metres, before it is fitted to the front */
@@ -42,3 +42,12 @@ export function yards(plots, walls) {
   for (const [o, hit] of of) if (!gone.has(o)) for (const [f, a, b] of hit) if (b - a > Math.min(1.2, f.e.len * .3)) f.e.yard = true;
   return gone;
 }
+
+/** finds the open shop that a place on the ground lies before, up to 7 m from its door. fronts: [{ p, e }] */
+export function shopFinder(fronts) {
+  const G = 8, grid = new Map(), key = (x, z) => Math.floor(x / G) * 100003 + Math.floor(z / G);
+  for (const { p, e } of fronts) for (const u of shopsOf(p, e)) { if (u.state === 'shut') continue; const o = { p, e, u }, had = new Set(); for (let a = u.u0; a <= u.u1 + .01; a += (u.u1 - u.u0) / 3) for (let d = 0; d <= 7; d += 3.5) { const k = key(e.a[0] + e.rx * a + e.nx * d, e.a[1] + e.rz * a + e.nz * d); if (!had.has(k)) { had.add(k); (grid.get(k) ?? grid.set(k, []).get(k)).push(o); } } }
+  return (x, z) => { let b = null, bd = 7; for (const o of grid.get(key(x, z)) ?? []) { const { e, u } = o, a = x - e.a[0], c = z - e.a[1], v = a * e.rx + c * e.rz, d = a * e.nx + c * e.nz; if (d > 0 && d < bd && v > u.u0 - .1 && v < u.u1 + .1) { bd = d; b = o; } } return b; };
+}
+/** the thing t for a place before this shop: itself, another thing that the shop sells, or null where nothing is sold. kinds: what the street has at all */
+export const soldAt = (shop, t, R, kinds) => { if (!SOLD.has(t)) return t; const own = shop && GOODS[shop.u.trade]; if (!own) return null; if (own.includes(t)) return t; const both = own.filter(k => kinds.includes(k)); return both.length ? R.of(both) : own.length && R.is(.5) ? R.of(own) : null; };
