@@ -19,7 +19,7 @@ const COUNT = {
   grain: [4, .5, 10], sweets: [4, .3, 12], medicine: [8, .4, 11], greens: [3, .5, 12], electric: [9, 1.2, 10], parts: [7, 1.4, 7], mixed: [7, .9, 9], lane: [3, .1, 5],
 };
 /** the same by night, where it is much fuller than by day: Commercial Market (film yHsts0tdhkU of November 2026, 06:10 to 06:35: 6 to 16 bikes, 3 to 6 cars, 8 to 15 people for 20 m) */
-const NIGHT = { market: [11, 4.5, 13] };
+const NIGHT = { market: [16, 4.5, 13] };
 const nameOf = new Map(Object.entries(KINDS).map(([k, v]) => [v, k]));
 /** how many buyers a thing has, and how far its front is from its middle */
 const BUYERS = { fruitcart: [0, 1, 1, 2, 2], rehri: [0, 1, 1, 2], cart: [0, 1, 1, 2], fruit: [1, 1, 2], juice: [1, 2, 2, 3], tikka: [1, 2, 2, 3], chai: [0, 1], degh: [1, 1, 2, 3], umbrella: [0, 1, 1, 2], rack: [0, 1, 1, 2], shoewall: [0, 1, 1, 2], swatch: [0, 1, 1, 2], dummies: [0, 0, 1, 2], glasscase: [0, 1, 1, 2], heap: [1, 1, 2, 3], shoerow: [0, 1, 1, 2], bookpile: [0, 1, 1, 2], trunks: [0, 0, 1], rugs: [0, 0, 1, 2], charpai: [0, 0, 1], pots: [0, 0, 1], sacks: [0, 0, 1], crates: [0, 0, 1], spread: [0, 1, 2, 2], barrow: [0, 1, 1] };
