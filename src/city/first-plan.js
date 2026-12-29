@@ -11,7 +11,8 @@ const short = v => { if (Number.isInteger(v)) return v; const k = Math.abs(v) < 
 const SET = [...Array(94)].map((_, i) => String.fromCharCode(33 + i)).filter(c => !'"\\\'`'.includes(c)), HALF = 45, WHERE = new Map(SET.map((c, i) => [c, i]));
 const letters = v => { let n = v < 0 ? -2 * v - 1 : 2 * v, t = ''; for (; n >= HALF; n = Math.floor(n / HALF)) t += SET[HALF + n % HALF]; return t + SET[n]; };
 function numbers(text) { const out = []; let n = 0, k = 1; for (const c of text) { const i = WHERE.get(c); n += i % HALF * k; if (i >= HALF) k *= HALF; else { out.push(n % 2 ? -(n + 1) / 2 : n / 2); n = 0; k = 1; } } return out; }
-const PLAIN = 't,x,y,z,rx,rz,seed', THING = PLAIN + ',dark,bare,steel,plain', FLAGS = ['dark', 'bare', 'steel', 'plain'], MEN = 9, TURN = 250; // MEN: numbers of one person. TURN: steps in a radian
+const PLAIN = 't,x,y,z,rx,rz,seed', THING = PLAIN + ',dark,bare,steel,plain', FLAGS = ['dark', 'bare', 'steel', 'plain'], MEN = 9, TURN = 250, FINE = 2e4,
+  EXACT_TURN = new Set(['board', 'shelter', 'chowk', 'hoarding']); // the shade of writing hangs on the place of its corner, rounded to half a metre: these keep the exact turn, all others turn in steps of 0.2 degrees
 /** what only the planner reads of a modelled place: the ready plan leaves it out */
 const DRAWN = new Set(['id', 'x', 'y', 'z', 'rx', 'rz', 'cx', 'cz', 'r', 'steam', 'lights']);
 export const drawnPlace = s => ({ ...Object.fromEntries(Object.entries(s).filter(([k]) => DRAWN.has(k))), base: digits(s.base, 1e3), solids: s.base ? s.solids : [] }); // the solids carry the plain base; where there is none, nobody reads them
@@ -28,15 +29,17 @@ class Columns {
   place(l) { const fine = l.some(v => v % 10); this.add('u', fine ? 1 : 0); l.forEach((v, i) => { const c = Math.floor(v / 10); this.step('xyz'[i], c); if (fine) this.add('m', v - c * 10); }); }
   done() { return { rows: this.rows, words: this.words, cols: Object.fromEntries(Object.entries(this.cols).map(([k, l]) => [k, l.join('')])) }; }
 }
+const turned = (q, n, e) => { const a = q * Math.PI / 2 + n / TURN + e / FINE; return [+Math.cos(a).toFixed(4), +Math.sin(a).toFixed(4)]; };
 /** a thing of a town street as a row; undefined when it has another form */
 function thingRow(C, v) {
   const form = Object.keys(v).join(), flags = form === THING; if (!flags && form !== PLAIN || typeof v.seed !== 'string' || flags && FLAGS.some(f => typeof v[f] !== 'boolean')) return; const xyz = [v.x, v.y, v.z].map(mm), n = v.seed.match(/\d+/g) ?? []; if (xyz.includes(null) || n.some(d => String(+d) !== d || +d > 1e12) || v.seed.includes('#') || Math.abs(Math.hypot(v.rx, v.rz) - 1) > 1e-3) return;
-  C.word('t', v.t); C.place(xyz); const a = Math.round(Math.atan2(v.rz, v.rx) * TURN), q = Math.floor(a / (Math.PI / 2 * TURN)); C.add('q', q); C.step('a', Math.round(a - q * Math.PI / 2 * TURN));
+  const A = Math.atan2(v.rz, v.rx), q = Math.floor(A / (Math.PI / 2)), a = A - q * Math.PI / 2, n_ = Math.round(a * TURN), e_ = Math.round((a - n_ / TURN) * FINE), e = !EXACT_TURN.has(v.t) ? 0 : [0, 1, -1, 2, -2].map(k => e_ + k).find(k => { const [x, z] = turned(q, n_, k); return x === short(v.rx) && z === short(v.rz); }); if (e === undefined) return;
+  C.word('t', v.t); C.place(xyz); C.add('q', q); C.step('a', n_); if (EXACT_TURN.has(v.t)) C.add('e', e);
   const w = C.word('s', v.seed.replace(/\d+/g, '#')); n.forEach((d, i) => C.step('n' + w + '_' + i, +d)); C.add('f', flags ? FLAGS.reduce((b, f, i) => b + (v[f] ? 1 << i : 0), 0) : 16); return C.rows++;
 }
 function things({ rows, words, cols }) {
   const c = {}, last = {}; for (const k in cols) c[k] = numbers(cols[k]).values(); const get = k => c[k].next().value, step = k => last[k] = (last[k] ?? 0) + get(k);
-  return Array.from({ length: rows }, () => { const v = { t: words[get('t')] }; [v.x, v.y, v.z] = placed(get, step); const a = get('q') * Math.PI / 2 + step('a') / TURN, w = get('s'); let i = 0; v.rx = +Math.cos(a).toFixed(4); v.rz = +Math.sin(a).toFixed(4); v.seed = words[w].replace(/#/g, () => step('n' + w + '_' + i++)); const f = get('f'); if (f < 16) FLAGS.forEach((k, j) => { v[k] = !!(f & 1 << j); }); return v; });
+  return Array.from({ length: rows }, () => { const v = { t: words[get('t')] }; [v.x, v.y, v.z] = placed(get, step); const [rx, rz] = turned(get('q'), step('a'), !EXACT_TURN.has(v.t) ? 0 : get('e')), w = get('s'); let i = 0; v.rx = rx; v.rz = rz; v.seed = words[w].replace(/#/g, () => step('n' + w + '_' + i++)); const f = get('f'); if (f < 16) FLAGS.forEach((k, j) => { v[k] = !!(f & 1 << j); }); return v; });
 }
 /** one person: kind, x, y, z, face, pose, two chances, seat */
 function manRow(C, [kind, x, y, z, face, pose, r1, r2, seat]) {
