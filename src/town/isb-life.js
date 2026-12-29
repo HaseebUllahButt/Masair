@@ -2,7 +2,7 @@
 // people and parked cars from the lists attached to their block.
 import { PlaceFrame, dice, mat, night, L } from '../city/placekit.js';
 import { PARKED } from '../city/sizes.js';
-import { bike, bikeBox, cart, dustbin } from '../city/props.js';
+import { bench, bike, bikeBox, cart, dustbin } from '../city/props.js';
 import { handheld } from '../city/mesh.js';
 import { board } from '../landmarks/isb/streetParts.js';
 import { shrub, clip } from '../city/isb.js';
@@ -136,6 +136,32 @@ function stand(tag, F, R, angle, lod, height, sheet, people) {
   if (people) F.m.light(...F.at(0,2.08,.83),0xffe2b1,.45,5);
 }
 
+// A path through the garden with a small bay for the bench. Sample the
+// ridge on both sides so that the path follows the fall of the lawn.
+const pavers = mat(L.PAVE,0xc2ad94);
+function garden(F,height,lod,R) {
+  const at = (u,d) => {
+    const [x,,z] = F.at(u,0,d);
+    return [u,height(x,z)-F.o[1]+.065,d];
+  };
+  let a = at(-4.45,1.2), b = at(-4.45,-.22);
+  for (const u of [-2.25,0,2.25,4.45]) {
+    const c = at(u,1.2), d = at(u,-.22);
+    F.face([a,c,d,b],pavers);
+    a = c; b = d;
+  }
+  const bay = F.sub(0,0,-.76);
+  apron(bay,1.23,.50,height);
+  if (lod===2) return;
+  bench(bay,-.85,0,-.15,R);
+  for (const u of [-.71,.71]) bay.box(u-.035,u+.035,.46,.93,-.15,-.08,steel);
+  for (const y of [.58,.78]) bay.box(-.85,.85,y,y+.13,-.08,-.015,fruitWood);
+  for (const u of [-3.56,-2.43,2.43,3.56]) {
+    const [x,,z] = F.at(u,0,-.77);
+    shrub(F.m,{x,y:height(x,z),z,r:.41,h:R.in(.49,.82),bloom:true},lod);
+  }
+}
+
 // Short stepped panels follow the banks at school and car park boundaries.
 const plaster = mat(L.PLASTER,0xdecfb5), cap = mat(L.STONE,0x998c78);
 function boundary(F, height, lod, rail) {
@@ -169,7 +195,9 @@ export function streetLife(mesh, rows, lod, height, pavement, boards, people, ca
   for (const [tag,u,v,angle] of rows) {
     const x = u/100, z = v/100, R = dice('sector'+u+'/'+v);
     const F = new PlaceFrame(mesh,x,height(x,z),z,Math.cos(angle),Math.sin(angle),sheet);
-    if (tag === 'rail' || tag === 'wall') {
+    if (tag === 'seat') {
+      garden(F,height,lod,R);
+    } else if (tag === 'rail' || tag === 'wall') {
       boundary(F,height,lod,tag === 'rail');
     } else if (tag === 'shade') {
       // The east entrance has two open sides and narrow metal roofs.

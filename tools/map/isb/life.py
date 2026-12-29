@@ -9,6 +9,7 @@ from shapely.affinity import scale
 
 from fill import bases, context, source, town
 from avenues import limits, SPACE, boundaries
+from belts import plant_belts
 
 SECTOR = {'Mir Chakar Khan Road', 'Haji Abdullah Haroon Road', 'Tipu Sultan Road'}
 ZERO = Point(3300, -1038200)
@@ -74,7 +75,7 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
         corners = [complex(x,z)+vec*complex(u*half,v*depth) for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]]
         p = Polygon([(q.real,q.imag) for q in corners])
         shade = tag == 'canopy'
-        if tag in ('tree', 'canopy'):
+        if tag in ('tree', 'canopy', 'belt'):
             p = mid.buffer(half)
         if street is not None:
             if gates.query(p,predicate='dwithin',distance=1250).size:
@@ -119,9 +120,10 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
                 row[2].append([x,z,round(angle+math.pi/2,5),8.2,0])
                 poles.append(complex(x,z))
                 return True
-            if shade:
+            if shade or tag=='belt':
                 # Null keeps live terrain sampling. The last flag omits undergrowth.
-                row[1].append([x,z,half-10,rng.choice([0,0,0,1]),None,1])
+                k = rng.choice([0,0,0,1] if shade else [0,0,0,1,2])
+                row[1].append([x,z,half-10,k,None,1 if shade else 2])
                 return True
             if tag=='tree':
                 row[1].append([x,z,half-10,rng.choice([0,0,0,1,2])])
@@ -276,5 +278,9 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
                     Point(*h[:2]),predicate='dwithin',distance=6000).size:
                 h.append(1)
                 counts['garden fronts']+=1
+    # Include long trails and service roads whose centre is outside the
+    # housing pass. Keep first-pass rows and their random choices stable.
+    reserves = STRtree(masks+reserved)
+    plant_belts(edges,roads,shut,put,sample)
     i,j = STRtree(additions).query(additions,predicate='intersects')
     assert (i==j).all()
