@@ -96,11 +96,12 @@ export function planTown({ w, town, net, route, zoneOf }) {
 
   // a side road of the old map that is not open ends after some metres in an empty field. Houses close the view at the end of a small yard, as in a real lane
   count.ends = 0; for (const T of sides) { const { S, P, tag, spot } = T, n = Math.floor(P.length);
-    for (let i = 2; i < n - 2; i++) { if (look(T, i) !== false) continue; let j = i; while (j < n - 2 && look(T, j + 1) === false) j++; const from = Math.max(1, i - 4), to = Math.min(n - 1, j + 4), mid = spot((i + j) / 2, 3), at = i; i = j + 1;
+    for (let i = 2; i < n - 2; i++) { if (look(T, i) !== false) continue; let j = i; while (j < n - 2 && look(T, j + 1) === false) j++; const mid = spot((i + j) / 2, 3), at = i; i = j + 1;
       if ((net.near(mid.x, mid.z, r => r.route)?.e ?? 99) < 45 || [3, 8, 13].some(e => { const q = spot((at + j) / 2, e); return town.near(q.x, q.z).some(o => o.S !== S && o.e < 4); })) continue; // a mouth at Murree Road, or a street one can ride into
-      const k = Math.max(1, Math.round((to - from) / 6.4)), wd = (to - from) / k; for (const D of [10, 12.5, 15, 18]) { let done = 0; for (let u = 0; u < k; u++) for (const deep of [8, 6, 4]) { const a = from + u * wd, c = [[a + .03, D], [a + wd - .03, D], [a + wd - .03, D + deep], [a + .03, D + deep]].map(([v, e]) => { const q = spot(v, e); return [q.x, q.z]; }), m = a + wd / 2, kind = kindOf(S, m), id = `end${tag}:${Math.round(m)}`;
-          if (brushes(c, .5) || blocked(c, land(...c[0]) - 1, land(...c[0]) + 9, c => /^wire/.test(c.tag))) continue; if (house({ id, poly: c, use: 'retail', name: '', trade: dice(id + 'trade').of(kind.trade), row: kind.trade[0] === 'bikes' || undefined, ...tall({ id }, kind) }, S, m, kind)) { done++; count.ends++; break; } }
-        if (done) break; } } }
+      // the farther back, the wider the opening shows: the row reaches 9 m past both sides, behind the houses beside the mouth
+      const a0 = Math.max(.5, at - 9), a1 = Math.min(P.length - .5, j + 9), k = Math.max(1, Math.round((a1 - a0) / 6.4)), wd = (a1 - a0) / k, piece = (u, D, deep) => [[u * wd + .03, D], [(u + 1) * wd - .03, D], [(u + 1) * wd - .03, D + deep], [u * wd + .03, D + deep]].map(([v, e]) => { const q = spot(a0 + v, e); return [q.x, q.z]; }), DEEP = [8, 6, 4];
+      const free = (u, D) => DEEP.map(d => piece(u, D, d)).find(c => !brushes(c, .5) && !blocked(c, land(...c[0]) - 1, land(...c[0]) + 9, c => /^wire/.test(c.tag))), ROWS = [10, 12, 14, 16, 19, 22, 26], best = ROWS.map(D => Array.from({ length: k }, (_, u) => free(u, D) ? 1 : 0).reduce((n, v) => n + v, 0)), first = best.indexOf(Math.max(...best));
+      for (let u = 0; u < k; u++) for (const D of [ROWS[first], ...ROWS.slice(first + 1), ...ROWS.slice(0, first).reverse()]) { const c = free(u, D); if (!c) continue; const m = a0 + (u + .5) * wd, kind = kindOf(S, m), id = `end${tag}:${Math.round(m)}`; if (house({ id, poly: c, use: 'retail', name: '', trade: dice(id + 'trade').of(kind.trade), row: kind.trade[0] === 'bikes' || undefined, ...tall({ id }, kind) }, S, m, kind)) { count.ends++; break; } } } }
 
   // ---- 3. walls: what hides them, how far boards, balconies and awnings may reach out
   const box = (e, u0, u1, d0, d1) => rect(e.a[0], e.a[1], e.rx, e.rz, u0, u1, d0, d1), clear = (poly, k) => !brushes(poly, k, .45), own = p => c => c.own === p.id;
