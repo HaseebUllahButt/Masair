@@ -75,24 +75,25 @@ export function lifeOf(K) {
   const frontAt = (T, s) => { const w = room(T, s, 7.5), c = T.spot(s, Math.max(.4, Math.min(w, 4))), q = before(c.x, c.z, 7.5, .2); return { w, q, deep: q ? Math.max(.4, Math.min(w, 4)) + q.d - (q.e.low ?? 0) - .06 : w - .06 }; };
   /** visitors: alone, in twos and threes, each at his own angle, near an open shop. A house without a shop has one bike now and then */
   function visitors() {
-    for (const T of sides) { const { S, P, tag } = T; let owed = dice(tag + 'm')() * 2, wait = 1; for (let s = 1.2; s < P.length - 1.6; s += .5) {
-      const kind = kindOf(S, s), per = of(kind)[0]; if (!per) { owed = 0; continue; } const { w, q, deep } = frontAt(T, s); if (deep < 1.3) continue; const open = q?.open, near = !open && [-3.6, 3.6].some(d => frontAt(T, s + d).q?.open);
+    for (const T of sides) { const { S, P, tag } = T; let wait = 1, want = dice(tag + 'm')() * 2, had = 0; for (let s = 1.2; s < P.length - 1.6; s += .5) {
+      const kind = kindOf(S, s), per = of(kind)[0]; if (!per || K.strip(T, s)) continue; want = Math.min(want + per / 40, had + 14); const { w, q, deep } = frontAt(T, s); if (deep < 1.3) continue; const open = q?.open, near = !open && [-3.6, 3.6].some(d => frontAt(T, s + d).q?.open);
       let share = open ? 1.2 : q ? near ? .5 : .1 : 0; if (!q && w < 6) { const a = T.spot(s, w + .25); if (space.at(a.x, a.z, c => c.tag === 'plot')) share = near ? .3 : .08; }
-      owed = Math.min(owed + 1.1 * per / 20 * share, 7); /* twice what is wanted: half of the places turn out to be taken */ if (!share || owed < wait) continue; const R = dice(tag + 'moto' + Math.round(s * 10)), n = Math.max(1, Math.min(share < .3 ? 1 : 7, Math.round(owed)));
+      // what is still missing on this side comes before the next open shops, in groups with a gap between them
+      const owed = want - had; if (!share || owed < wait) continue; const R = dice(tag + 'moto' + Math.round(s * 10)), n = Math.max(1, Math.min(share < .5 ? 1 : 7, Math.round(owed))); if (share < 1 && !R.is(share * .3)) continue;
       // a small group shares one direction. Most have the back to the road; where the ground is narrow they stand more along it
       const base = deep < 2 ? R.of([1, -1]) * R.in(1.1, 1.5) : R.is(.62) ? R.of([1, -1]) * R.in(.35, 1.05) : R.is(.7) ? R.in(-.22, .22) : R.of([1, -1]) * R.in(1.3, 1.6), nose = R.is(kind === KINDS.market ? .65 : .36) ? 0 : PI, food = open && /^(food|modern)$/.test(trade(q)) && R.is(trade(q) === 'food' ? .22 : .05), back = R.is(.4), side = Math.sign(base || 1); let u = s, some = 0;
       for (let i = 0, miss = 0; i < n && miss < 24;) { const flip = nose + (R.is(.1) ? PI : 0), own = R.in(-.17, .17), at = frontAt(T, u + .5), P1 = at.deep > 1.3 && park('bike', T, u + .45, [base + own + flip, side * 1.05 + own + flip, side * PI / 2 + own * .4 + flip], .34 + R.in(0, .12), Math.min(at.deep, 6.4), `${tag}v${Math.round(s * 10)}-${i}`, back !== R.is(.15));
         if (!P1) { u += .2; miss++; continue; } const { it, a } = P1, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)); i++; some++; it.up = R.is(.4); if (food && R.is(.75)) it.box = true; u += Math.min(ca > .15 ? .84 / ca : 9, sa > .15 ? 1.96 / sa : 9) - .1 + (R.is(.7) ? R.in(0, .3) : R.in(.4, 1.1)); if (open) { const job = /^(bikes|auto)$/.test(trade(q)) ? .13 : 0, r = R(); if (r < job) rider(it, T, R, it.seed, true); else if (r < job + .1) rider(it, T, R, it.seed); } }
-      owed -= some; wait = Math.min(R.of([1, 1, 2, 3, 3, 4, 5]), Math.max(1, per / 2.4)); if (some) s = u + (R.is(.5) ? .2 : 1.2); } } }
+      had += some; wait = Math.min(R.of([1, 1, 2, 3, 3, 4, 5]), Math.max(1, per / 2.4)); if (some) s = u + (per > 9 ? R.in(.1, .8) : R.in(.4, 3)); } } }
 
   /** cars, vans, rickshaws at the kerb, or side by side at an angle where there is room for it: some with the nose to the shops, some with the back */
   function cars() {
-    for (const T of sides) { const { S, P, tag } = T; let owed = dice(tag + 'c')(), wait = 1; for (let s = 1.4; s < P.length - 3; s += .5) { const kind = kindOf(S, s), per = of(kind)[1]; if (!per) { owed = 0; continue; }
-      const { q, deep, w } = frontAt(T, s + 2), some_ = q ? 1.25 : w > 5 ? 1 : .5; owed = Math.min(owed + 1.1 * per / 20 * some_, 6); if (owed < wait || deep < 2.3) continue; const R = dice(tag + 'car' + Math.round(s * 10)), id = `${tag}k${Math.round(s * 10)}`; let u = s, some = 0;
+    for (const T of sides) { const { S, P, tag } = T; let wait = 1, want = dice(tag + 'c')(), had = 0; for (let s = 1.4; s < P.length - 3; s += .5) { const kind = kindOf(S, s), per = of(kind)[1]; if (!per) continue;
+      const { q, deep, w } = frontAt(T, s + 2); want = Math.min(want + per / 40, had + 8); const owed = want - had; if (owed < wait || deep < 2.3) continue; const R = dice(tag + 'car' + Math.round(s * 10)), id = `${tag}k${Math.round(s * 10)}`; let u = s, some = 0;
       const reach = t => (2.32 * Math.sin(t) + .93 * Math.cos(t)) * 2 + .3, turn = [1.35, 1.1, .85, .62].find(t => reach(t) < deep && (t < 1.3 || R.is(.5))), wish = kind.parks?.filter(t => !/^(loadbike|barrow|donkey)$/.test(t));
       if (turn && R.is(kind.angled ? .9 : .6)) { const n = Math.min(Math.ceil(owed), R.of([2, 3, 3, 4, 5])), way = R.of([1, 1, -1]); for (let i = 0, miss = 0; i < n && miss < 4;) { const a = way * turn + R.in(-.06, .06) + (R.is(.3) ? PI : 0), at = frontAt(T, u + 1.2), ok = park(R.of(['car', 'car', 'car', 'car', 'car', 'van', 'rickshaw']), T, u + 1.2, [a], .16 + R.in(0, .2), Math.min(at.deep, 7.4), id + 'a' + i); if (!ok) { u += .4; miss++; continue; } i++; some++; u += 1.86 / Math.sin(turn) + R.in(.3, .8); } }
       if (!some) { const t = wish?.length && R.is(.5) ? R.of(wish) : R.of(['car', 'car', 'car', 'car', 'car', 'van', 'rickshaw']), l = FOOT[t][1]; if (park(t, T, s + l, [(R.is(.85) ? 0 : PI) + R.in(-.035, .035)], .36 + R.in(0, .14), Math.min(deep, 3.2), id)) { some = 1; u = s + l * 2 + R.in(.4, 1.2); } }
-      if (some) { owed -= some; wait = R.of([1, 1, 1, 2, 3]); s = u; } } } }
+      if (some) { had += some; wait = R.of([1, 1, 1, 2, 3]); s = u; } } } }
 
   // ---- people
   /** those who buy at a thing: before it, or at the two ends of a cart that stands at the kerb */
