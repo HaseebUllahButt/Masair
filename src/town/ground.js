@@ -5,7 +5,7 @@ import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, tightLane } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
 import { barriers } from './isb-part.js';
-import { approach } from './surfaces.js';
+import { approach, edgeOf } from './surfaces.js';
 export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
 const byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -397,6 +397,11 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       if (!pts.has(k)) {
         const y = walkGrade(x,z), dust = grit(x,z);
         const sand = dust && dust*(.29+.16*Math.sin(x*.67+z*.52));
+        const near = plaza && closest(x,z)?.S;
+        if (near && edgeOf(near)?.bare) {
+          pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
+          return pts.get(k);
+        }
         pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,PAVER,shade(x,z,y),
           LAY.paver,isb ? LAY.dirt : LAY.paver,sand,lip(x,z)));
       }
@@ -446,7 +451,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         }
         if (kind === 'kerb' || (kind === 'ride' && walk)) {
           const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
-          const street = plaza && closest(x,z)?.S, style = street && approach(street);
+          const street = plaza && closest(x,z)?.S, style = street && (approach(street) ?? edgeOf(street));
           const flag = (kind === 'kerb' && lip(x,z)) || (style && !style.paint ? 0 : PAINT);
           // Keep the full riding lip. Dust hides its foot. Individual exposed
           // stones take different amounts of grit and dark chipped concrete.

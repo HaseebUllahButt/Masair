@@ -314,7 +314,9 @@ check.mjs prints the shops that found no front. A shop with `sure: false` and no
 Read from pictures of 2026 between north 2040 and 6240, then used on the whole city road.
 - **Heights:** where the map only guesses a height, a shop row has one to three floors (more in the north), each house its own (`FLOORS`, `rowHeight` in plots.js). About a third of the roofs carry nothing; many parapets are broken.
 - **Closed rows:** `fillRows` puts guessed houses into holes of at most 64 m between two neighbours. Side roads, parks and other open ground of the map, landmarks and the Metro stay free.
-- **Boards:** one shop, one board over its whole front. The ends of the drawing run on to the ends of the board. Many upper floors carry piles of boards, some crooked. Every sign is bleached a little, by its place.
+- **Boards:** one shop, one board over its whole front. The ends of the drawing run on to the ends of the board. A second board hangs over it only as often as the pictures of that street type show: `src/city/fronts.js` holds the shares, with the source or the word estimate. A board is never wider than its shop, and none hangs on a home or over a yard wall.
+- **Shops:** `shopsOf(plot, edge)` in `src/city/open.js` says for each shop of a front: where it is, its trade, open, half or shut, the door, the number of boards. The drawing and the town plan both ask it. Count the result with `node tools/map/town/boards.mjs --street="Circular Road"`.
+- Every sign is bleached a little, by its place.
 - **Colour:** walls are dust, cream and grey. Street things are sun-bleached; only motorbikes keep clear colours. Goods in shops are toned down in material.js.
 - **Motorbikes:** before nearly every shop with 2.6 m of free ground, at an angle, two rows deep before car part shops with 4.9 m. On narrow pavements they stand along the wall.
 
