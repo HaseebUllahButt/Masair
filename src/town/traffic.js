@@ -18,6 +18,7 @@ const D_ahead = (D, c, q, o) => D.where(q.road, c.x, c.z, o.N.join.s).s > q.s;
 
 function sample(values, q) { const i = Math.floor(q); return values[i] + (values[i + 1] - values[i]) * (q - i); }
 const NEAR = [0, 2.5], AHEAD = [0, 2.5, 5, 8]; // metres ahead where a vehicle looks for the edge of the asphalt
+const ANY = { id: 'cd70', v: 9 }; // where this motorbike may not go, nobody drives
 export class Locals {
   /** D: drivers.js. town: net.js. sizes: [width, height, length] of each kind */
   constructor(D, town, sizes, seed = 7) { Object.assign(this, { thin: new Map(), D, town, sizes, seed, cars: [], t: 0, claims: [], goes: new Map(), version: -1, spots: [], nearby: [], spotX: NaN, spotZ: NaN, grid: new Int32Array(256), stops: new Map(), want: 0, fresh: true, tick: 0, p: {}, blocks: [], shown: false, on: true, n: 0, turns: 0, lead: NaN, lead2: NaN, meets: NaN,
@@ -318,7 +319,7 @@ export class Locals {
   waits(b, c) { for (let q = b, i = 0; i < 12; i++) { if (q.v > .3 || !(q = q.front ?? (q.leg?.S.pack && q.ask && !q.ask.held && q.why?.startsWith('row behind') ? q.ahead : null) /* he stands beside the first of his row: that one is not in front of him, but he waits for it */)) return false; if (q === c) return true; } return false; }
   /** b waits for one who crosses his way and who himself stands behind c: if c lets b go first, nobody ever moves */
   stuck(b, c) { return !!b.crossed && !!b.why?.startsWith('crosses') && this.cars.includes(b.crossed) && this.waits(b.crossed, c); }
-  /** Only the mouth of a very narrow lane, or of two close together, and nobody uses it now: the row may close up in front of it and need not keep it clear. */
+  /** Only the mouth of a very narrow lane or of one for walkers alone, or of two close together, and nobody uses it now: the row may close up in front of it and need not keep it clear. */
   quiet(c, o) {
     const road = o.way >> 1;
     if (Math.abs(o.bend) > .4) return false;
@@ -326,7 +327,7 @@ export class Locals {
       if (N.open != null) return false;
       let thin = this.thin.get(N);
       if (thin === undefined) {
-        thin = N.ends.every(e => e.S.id === road || e.S.path.at(clamp(e.s, 0, e.S.path.length - .01), {}).w < 2.5);
+        thin = N.ends.every(e => e.S.id === road || !allowed(ANY, e.S, this.town) || e.S.path.at(clamp(e.s, 0, e.S.path.length - .01), {}).w < 2.5);
         this.thin.set(N, thin);
       }
       if (!thin) return false;
