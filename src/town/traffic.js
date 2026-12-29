@@ -472,7 +472,9 @@ export class Locals {
     if (o.held && o.nodes[0].open != null && b?.line && b.v < .3 && b.by === c.id && b.zones.some(q => q.held && q.nodes[0] === o.nodes[0])) { const J = o.nodes[0], a = Math.atan2(c.z - J.z, c.x - J.x), e = wrap(Math.atan2(b.z - J.z, b.x - J.x) - a), way = J.way; if (e * way < 0 && Math.hypot(b.x - c.x, b.z - c.z) > c.hw + b.hw + .3) return true; } /* in a ring both wait for each other: who is further round goes first */
     if (!b?.line || b.road >= 0 || (b.x - c.x) * c.ch + (b.z - c.z) * c.sh > -.5 || (c.x - b.x) * b.ch + (c.z - b.z) * b.sh < .5) return false; for (const q of b.zones) if (q.held && q.way === o.way && this.same(q, o) && q.way >= 0) return true; return false; }
   /** two passages out of the same street into the same one: there they drive one behind the other, in the order of their turns */
-  row(c, o, b, q) { return q.way === o.way && q.way >= 0 && this.same(q, o) && Math.abs(q.bend - o.bend) < .35; }
+  // Distances from different entries cannot put two drivers in order.
+  // Use their positions instead when only the end of a crossing is shared.
+  row(c, o, b, q) { return q.way === o.way && q.way >= 0 && o.nodes[0] === q.nodes[0] && Math.abs(q.bend - o.bend) < .35; }
   /** who of the two drives in front: the nose that is clearly further on, else the earlier turn */
   first(c, o, b, q) { const d = c.u + c.hl - o.a - (b.u + b.hl - q.a); return Math.abs(d) > .8 ? d > 0 : o.turn < q.turn; }
   /** metres to the one who went into this passage before c */
