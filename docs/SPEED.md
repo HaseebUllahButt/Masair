@@ -195,7 +195,11 @@ Things that come later in the ride give small samples of their materials (`shade
 the later things are ready after 10 s of menu. Whoever rides earlier may see single stops of 0.1 to 0.3 s, once.
 `tools/beat.mjs --first --menu=6` rides like a computer that never saw the game, and names each first draw (`--query=draws=1`).
 
-Tests: `tools/beat.mjs` (a real ride under load: every late picture with its cause), `tools/mini.mjs` (a small scene, seconds), `tools/same.mjs` (the real game, both ways, point for point, also
+**A map that opens on the ride comes in small steps.** The Islamabad map opens at Faizabad, 2.6 km before its first street. Its land, its streets and the red bus line on Jinnah Avenue
+come one after the other, with 2 ms in each picture (`parts()` in core/parts.js; models/isb-red.js and models/isb-bus.js give way at every `yield`). All at once they stopped the picture for 100 to 240 ms.
+At the start of a ride and after a jump nothing moves yet, so there they may take 40 ms in each picture. New models for such a map: write the builder as a `function*` in the same way, and add its pieces to the scene one by one.
+
+Tests: `tools/beat.mjs` (a real ride under load: every late picture with its cause; `--tour=70:20-1100` rides along town streets), `tools/mini.mjs` (a small scene, seconds), `tools/same.mjs` (the real game, both ways, point for point, also
 `--fade` from day to night), `tools/solids_same.mjs` and `tools/crowd.mjs` (old against new code, no browser),
 `tools/parts.mjs` (graphics time of each part, in pairs).
 

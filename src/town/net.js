@@ -18,6 +18,30 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { 
 const key = (i, j) => (i + 4096) * 8192 + j + 4096;
 export const cellOf = (x, z) => `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}`;
 
+// The last way before each steep join. Signed IDs distinguish deck extensions.
+const gradeEnds = new Set([
+  1527616485,159358043,6356260,19887284,1116368170,159360530, // 7th Avenue
+  9894449, // Zero Point
+  477974097,13787347,804323418,-804323422,697522946, // Jinnah Avenue
+]);
+
+// Smoothing each path separately shortens both ends. Continue the
+// grade through the last few metres to the common map height, even
+// where the nearest point on the shortened line is its endpoint.
+function approachHeight(q,x,z) {
+  const {S,s}=q, P=S.path;
+  const start=S.gradeStart && s<6;
+  if (!start && !(S.gradeEnd && P.length-s<6)) return q.y;
+  const node=start ? S.a : S.b;
+  const dx=x-node.x, dz=z-node.z, d2=dx*dx+dz*dz;
+  if (d2>=36) return q.y;
+  const i=start ? 6 : P.length-6;
+  const u=P.x[i]-node.x, v=P.z[i]-node.z;
+  if (u*u+v*v<1) return q.y;
+  const y=node.y+(P.y[i]-node.y)*(dx*u+dz*v)/(u*u+v*v);
+  return y+(q.y-y)*smooth(2,6,Math.sqrt(d2));
+}
+
 export class Town {
   /** index: public/map/town/index.json. route: core/route.js. load(name) gives one cell */
   constructor(index, route, load) {
@@ -34,8 +58,8 @@ export class Town {
     const nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id: n0 + id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] })); for (const n of nodes) this.nodes.push(n);
     this.islands.push(...ISLANDS.flatMap(([x, z, r, rim]) => { const N = nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x, z: N.z, r, rim }] : []; }));
     this.joins.push(...nodes.filter(n => n.join && this.route[n.join.road]));
-    const E = pack ? index.edges.map(e => { e = e.slice(); e[0] += e0; e[1] += n0; e[2] += n0; e[13] = e[13].map(c => mark + c); return e; }) : index.edges, high = new Map((index.structures ?? []).map(([i, l]) => [e0 + i, l])), way = e => e[15] + ' ' + (high.get(e[0]) ?? 0) + ' ' /* a street has one level: where a way climbs onto a bridge, the bridge is a street of its own */, first = new Map(); for (const e of E) { const k = way(e) + e[1]; this.edges.push(e); first.set(k, [...(first.get(k) ?? []), e]); }
-    const used = new Set(), start = e => !E.some(o => o[15] === e[15] && o[2] === e[1] && o !== e && way(o) === way(e));
+    const E = pack ? index.edges.map(e => { e = e.slice(); e[0] += e0; e[1] += n0; e[2] += n0; e[13] = e[13].map(c => mark + c); return e; }) : index.edges, high = new Map((index.structures ?? []).map(([i, l]) => [e0 + i, l])), ways = new Map(E.map(e => [e, e[15] + ' ' + (high.get(e[0]) ?? 0) + ' '])), way = e => ways.get(e) /* a street has one level: where a way climbs onto a bridge, the bridge is a street of its own */, first = new Map(); for (const e of E) { const k = way(e) + e[1]; this.edges.push(e); first.set(k, [...(first.get(k) ?? []), e]); }
+    const used = new Set(), into = new Map(); for (const e of E) { const k = way(e) + e[2]; into.set(k, (into.get(k) ?? 0) + 1); } const start = e => (into.get(way(e) + e[1]) ?? 0) === (e[1] === e[2] ? 1 : 0); // no other piece of the way ends where this one begins
     const run = e => {
       const list = [e]; used.add(e[0]); let n; while ((n = (first.get(way(e) + e[2]) ?? []).find(o => !used.has(o[0]) && !index.cuts?.includes(o[0] - e0 /* here a new street begins */)))) { used.add(n[0]); list.push(n); e = n; }
       const S = { id: this.streets.length, edges: list, name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) }; if (pack) S.pack = pack; if (shut?.(S, list[0][0] - e0)) S.shut = this.part = true; /* drawn, but closed (isb-part.js): it is at no crossing, so nobody finds the way into it */
@@ -107,6 +131,13 @@ export class Town {
     }
     for (const cap of links.values()) {
       const levels = new Set([...cap.streets].map(s => s.level));
+      if ([...cap.streets].some(S=>S.b===cap.node && gradeEnds.has(S.edges[0][15]))) {
+        cap.sloped=true;
+        for (const S of cap.streets) {
+          if (S.a===cap.node) S.gradeStart=true;
+          if (S.b===cap.node) S.gradeEnd=true;
+        }
+      }
       if (levels.size < 2) continue;
       for (const S of cap.streets) {
         (S.caps ??= []).push(cap);
@@ -134,6 +165,21 @@ export class Town {
       const d = distance-c.reach;
       if (d < gap) { cap = c; gap = d; }
     }
+    // At the inside of this hairpin both arms can be equally near.
+    // Use their common grade across the bend. The nearest point alone
+    // jumps several metres along the descending ramp at the bisector.
+    if (!level && x>610 && x<626 && z<-12928 && z>-12944) {
+      const blend = 1-smooth(4,8,Math.hypot(x-618,z+12936));
+      for (const q of out) if (blend && q.S.edges[0][15]===697522945 && q.d>1) {
+        const P=q.S.path;
+        let sum=0, total=0;
+        for (let i=0; i<P.n; i++) {
+          const f=1-((P.x[i]-x)**2+(P.z[i]-z)**2)/100;
+          if (f>0) { sum+=P.y[i]*f**3; total+=f**3; }
+        }
+        if (total) q.y+=(sum/total-q.y)*smooth(1,3.5,q.d)*blend;
+      }
+    }
     this.cap = cap;
     const fade = smooth(0,4,gap);
     let n = 0;
@@ -151,7 +197,10 @@ export class Town {
       // four times farther away. Let its edge set the grade on that side.
       if (!cap && own && q.w*2 < nearest.w && q.e > 0)
         q.weight *= 1 - .92*smooth(0,1.15,q.e);
-      if (q.weight > 0) out[n++] = q;
+      if (q.weight > 0) {
+        if ((q.S.gradeStart || q.S.gradeEnd) && q.S.path.length>=12) q.y=approachHeight(q,x,z);
+        out[n++] = q;
+      }
     }
     out.length = n;
   }
@@ -176,7 +225,9 @@ export class Town {
     // The centre lines stop at the join. Their last few metres are
     // smoothed separately. Anchor both to the mapped node so triangles
     // across the join do not connect those two slightly different grades.
-    if (this.cap) {
+    // A shared slope already passes through the node. A flat centre
+    // would move the step to the rim of a narrow bridge end.
+    if (this.cap && !this.cap.sloped) {
       const {node,radius,reach} = this.cap;
       const d = Math.hypot(x-node.x,z-node.z);
       y = node.y + (y-node.y)*smooth(Math.min(3,.7*radius),reach,d);

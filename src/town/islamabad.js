@@ -3,21 +3,33 @@ import { cellOf } from './net.js';
 // The two main Zero Point spans already include the soffit, piers and
 // upper rails in landmarks/isb/zeroPoint.js. The road owns the solid base.
 const zero = new Set([25497666,129195493]);
+const khayaban = new Set([1116065431,1116065426,1116065427,1116065430]);
+const jinnah = new Set([1536189513,1536189514]);
+const seventh = new Set([1116368167,1116368168]);
 const concrete = [.78,.76,.71], lip = [.92,.91,.84], base = [.55,.53,.49];
 // Negative way numbers continue the separate levels along the ramps.
 // A bridge still needs its underside there. A tunnel approach is open.
-export const structure = S => S.level && !zero.has(S.edges[0][15]) &&
+export const structure = S => S.level && !zero.has(S.edges[0][15]) && !khayaban.has(S.edges[0][15]) && !jinnah.has(S.edges[0][15]) &&
   (S.level > 0 || S.edges[0][15] > 0);
 
 // The cuts run on beyond the covered parts. Follow the changing height
 // along each approach until the retaining wall has sunk into the kerb.
 function cut(S,s) {
-  if (S.level < 0) return 5.22;
+  if (S.level < 0) {
+    const way = S.edges[0][15];
+    if (!khayaban.has(way)) return 5.22;
+    // The two outside ends dip into open cuts. Lower the wall gradually
+    // into the bank. Keep full headroom under all four crossing roads.
+    const west = way === 1116065431 || way === 1116065430;
+    const start = way === 1116065431 || way === 1116065427;
+    const distance = start ? s : S.path.length-s;
+    return .85+4.37*Math.min(1,Math.max(0,distance/(west ? 125 : 98)));
+  }
   if (!S.caps || S.level) return 0;
   for (const c of S.caps) for (const road of c.streets) {
     if (road.level >= 0) continue;
     const d = c.node === S.a ? s : S.path.length-s;
-    return 5.22*Math.max(0,1-d/98);
+    return (khayaban.has(road.edges[0][15]) ? .85 : 5.22)*Math.max(0,1-d/98);
   }
   return 0;
 }
@@ -76,6 +88,21 @@ function planter(hard,x,y,z,ox,oz,seed) {
   }
 }
 
+// Along the covered part of Khayaban the crossing roads sit up to
+// seven metres above the cut. Keep the banks behind a solid parapet.
+// The lengths include the open ends where the road runs above a slip.
+function retaining(q) {
+  const left = q.lat<0;
+  switch (q.S.edges[0][15]) {
+    case 477974098: return left && [q.S.path.length-12,q.S.path.length+4];
+    case 19888208: return left && [826,891];
+    case 6356260: return left && [68,116];
+    case 159360536: return [189,303];
+    case 398067764: return left ? [212,315] : [200,311];
+    case 159360534: return !left && [154,195];
+  }
+}
+
 export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   const S = q.S;
   const zeroPoint = zero.has(S.edges[0][15]);
@@ -86,51 +113,92 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   // between them, rather than a full pavement width into the slip.
   if (S.edges[0][15] === -386695988 && q.lat < 0) return true;
   const bridge = S.level > 0;
-  const height = p => {
+  const span = retaining(q);
+  const bank = span && q.s>=span[0] && q.s<=span[1];
+  const height = (p,y) => {
     const s = q.s+(p[0]-t.x)*t.dx+(p[1]-t.z)*t.dz;
+    if (bank) {
+      // The shared footpath drops towards the lower slip. Follow
+      // the upper lane with the coping until the two roads meet.
+      const crest = walk ? Math.max(.15,S.path.point(S.path.y,s)-y) : 0;
+      return crest+.72+.16*Math.max(0,Math.min(1,(s-span[0])/3,(span[1]-s)/3));
+    }
     return zeroPoint ? .70 : bridge ? .89 : Math.max(walk ? .15 : 0,cut(S,s));
   };
-  let ha = height(a), hb = height(b);
+  let ha = height(a,ya), hb = height(b,yb);
   // The open approaches need a parapet above the upper footpath, too.
   // Follow the street on this side of the cut until the two grades meet.
   if (S.toTunnel || (S.level < 0 && S.edges[0][15] < 0)) {
     const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
     let above = 0;
-    for (const r of town.near(x,z)) {
+    // At Jinnah the median narrows until the two footpaths touch.
+    // Taper the divider before that point, leaving a low kerb there.
+    const way = S.edges[0][15];
+    const middle = (way === 19887259 || way === 159344340) && q.lat > 0;
+    if (middle) {
+      const distance = p => Math.hypot(p[0]-621.44,p[1]+13018.05);
+      const limit = p => .15+5.07*Math.min(1,Math.max(0,(21-distance(p))/14));
+      ha = Math.min(ha,limit(a));
+      hb = Math.min(hb,limit(b));
+    }
+    if (!middle) for (const r of town.near(x,z)) {
       if (r.S === S || r.S.level !== 0 || r.e > 5) continue;
       const p = r.S.path.at(r.s);
       if ((p.x-x)*ox+(p.z-z)*oz > 0) above = Math.max(above,r.y-(ya+yb)/2);
     }
-    if (above > .5 || Math.max(ha,hb) > .75) {
+    if (!middle && (above > .5 || Math.max(ha,hb) > .75)) {
       ha = Math.max(ha, above+1.05);
       hb = Math.max(hb, above+1.05);
-    } else return false;
+    } else if (!middle) return false;
   }
   // Where a bridge comes down beside another road, its rounded end lies on
   // that asphalt. No parapet there: it would stand in the lane.
+  if (bridge && (S.edges[0][15] === 804323413 || S.edges[0][15] === 477974095)) {
+    // The gap between the two decks tapers to a few centimetres.
+    // Join the common edge; opposing parapets would cross both lanes.
+    const neighbour = S.edges[0][15] === 804323413 ? 477974095 : 804323413;
+    const x=(a[0]+b[0])/2, z=(a[1]+b[1])/2;
+    const other=town.near(x,z).find(r=>r.S.edges[0][15]===neighbour);
+    if (other && other.e<.62) {
+      const u=other.S.path.at(other.s);
+      if ((u.x-x)*ox+(u.z-z)*oz>0) {
+        if (neighbour===477974095) {
+          const edge=(p,y,d) => hard.v(p[0]+ox*d,y-.012,p[1]+oz*d,[0,1,0],p[0],p[1],base,.94);
+          hard.q(edge(a,ya,0),edge(b,yb,0),edge(b,yb,.76),edge(a,ya,.76));
+        }
+        return true;
+      }
+    }
+  }
   if (bridge) {
     const x = (a[0]+b[0])/2+ox*.3, z = (a[1]+b[1])/2+oz*.3, y = (ya+yb)/2;
     if (town.near(x,z).some(r => r.S.level !== S.level && r.e < -.3 && Math.abs(r.y-y) < .4)) return false;
   }
   if (!bridge && Math.max(ha,hb) <= .15) return false;
+  const way = Math.abs(S.edges[0][15]);
   const panel = (d,e,ya0,yb0,ya1,yb1,n,colour,sky) => {
-    const end = (p,y,k,s,up) => hard.v(p[0]+ox*k,y+up,p[1]+oz*k,n,s,k+up,colour,sky);
+    // At the split the two outside corners meet at a point. Bring
+    // the backs together there instead of projecting into the next lane.
+    const end = (p,y,k,s,up) => {
+      if (bridge && (way === 804323422 || way === 697522945))
+        k *= Math.min(1,Math.hypot(p[0]-569.79,p[1]+12999.02));
+      return hard.v(p[0]+ox*k,y+up,p[1]+oz*k,n,s,k+up,colour,sky);
+    };
     hard.q(end(a,ya,d,la,ya0),end(b,yb,d,lb,yb0),end(b,yb,e,lb,yb1),end(a,ya,e,la,ya1));
   };
-  const toe = walk ? .15 : 0, width = zeroPoint ? .36 : bridge ? .24 : .34; // the Jinnah map reserves .25 m
+  const toe = walk ? .15 : 0, width = zeroPoint ? .36 : bridge ? .24 : bank ? .17 : .34; // the Jinnah map reserves .25 m
   // A bevel keeps the concrete face clear of the last strip of asphalt.
   const inset = zeroPoint ? .04 : 0;
   if (inset) panel(0,inset,0,0,.12,.12,[-ox,.33,-oz],concrete,.85);
   const start = inset ? .12 : toe;
-  const way = Math.abs(S.edges[0][15]);
-  if (faisalCut(way) && Math.min(ha,hb) > .65) {
+  if ((faisalCut(way) || khayaban.has(way) || jinnah.has(way)) && Math.min(ha,hb) > .65) {
     const face = [-ox,0,-oz], l = lb-la;
     // Runoff darkens the foot and the joint below the coping.
     const stain = Math.sin(q.s*1.4)**8;
     panel(0,0,start,start,.42,.42,face,base,.64);
     panel(0,0,.42,.42,ha-.18,hb-.18,face,concrete,.81-.17*stain);
     panel(0,0,ha-.18,hb-.18,ha,hb,face,lip,.76);
-    if (walk && q.lat < 0 && q.e > .6 && Math.min(ha,hb) > 2) {
+    if (faisalCut(way) && walk && q.lat < 0 && q.e > .6 && Math.min(ha,hb) > 2) {
       for (let s=Math.ceil((la-1)/2)*2+1;s<lb;s+=2) {
         const f = (s-la)/l;
         planter(hard,a[0]+(b[0]-a[0])*f,ya+(yb-ya)*f+1.25,a[1]+(b[1]-a[1])*f,ox,oz,Math.sin(s)**2);
@@ -138,9 +206,20 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
     }
   } else panel(inset,inset,start,start,ha,hb,[-ox,0,-oz],concrete,bridge ? .91 : .69);
   panel(inset,width,ha,hb,ha,hb,[0,1,0],lip,.96);
-  const foot = zeroPoint ? 0 : bridge ? -.79 : -.36;
+  const foot = zeroPoint ? 0 : bridge ? -.79 : bank ? -2.6 : -.36;
   panel(width,width,foot,foot,ha,hb,[ox,0,oz],concrete,.81);
   panel(0,width,foot,foot,foot,foot,[0,-1,0],base,.48);
+  // Close the sloping ends. The concrete must stay above wheel
+  // height until it reaches a continuous bank on the far side.
+  if (bank && Math.min(q.s-span[0],span[1]-q.s)<4) {
+    const cap=(p,y,h,k) => {
+      const v=(d,f)=>hard.v(p[0]+ox*d,y+f,p[1]+oz*d,[k*oz,0,-k*ox],d,f,concrete,.76);
+      hard.q(v(0,foot),v(width,foot),v(width,h),v(0,h));
+    };
+    const k = (a[0]-b[0])*oz-(a[1]-b[1])*ox > 0 ? 1 : -1;
+    cap(a,ya,ha,k);
+    cap(b,yb,hb,-k);
+  }
   return true;
 }
 
@@ -194,6 +273,13 @@ function ring(hard,town,cell) {
 // crossing road, plus room for its pavement, free under every bridge.
 export function columns(hard,town,cell) {
   ring(hard,town,cell);
+  // Use one solid lid per pair of tunnels. Keep the cut open on
+  // approach, with the roof beyond the outermost crossing lane.
+  const ways = cell.edges.map(([e]) => town.streetOf(cell,e)?.edges[0][15]);
+  if (ways.some(w => khayaban.has(w)))
+    roof(hard,town,cell,1587.5,-11459.62,.85,-1,-40,112,9.2,42.5,48.9);
+  if (ways.some(w => jinnah.has(w)))
+    roof(hard,town,cell,580.96,-13083.59,.525,1,-.6,77.6,11.45,59,65.86);
   const used = new Set();
   for (const [e] of cell.edges) {
     const S = town.by[(town.first?.[cell.pack] ?? 0)+e];
@@ -210,7 +296,11 @@ export function columns(hard,town,cell) {
         if (town.near(p.x,p.z).some(q => q.y < p.y-1 && q.e < 3)) continue;
         if (town.cells.get(prefix+cellOf(p.x,p.z)) === cell) {
           p.y = town.height(p.x,p.z,S.level);
-          pier(hard,p);
+          // The four banks below the 7th Avenue decks need a full
+          // bearing face. A narrow pier left daylight through the end.
+          if (seventh.has(S.edges[0][15]) && (j === 0 || j === spans))
+            bearing(hard,p,j === 0 ? 1 : -1);
+          else pier(hard,p);
         }
         break;
       }
@@ -232,4 +322,55 @@ function pier(m,p) {
   row(stem,stem,-15,-2.1,concrete);
   row(stem,cap,-2.1,-1.18,base);
   row(cap,cap,-1.18,-.77,concrete);
+}
+
+// Close each end into its bank. The exposed face stays at the old
+// pier position. The return walls run back under the deck.
+function bearing(m,p,dir) {
+  const half=p.w/2-.06;
+  const v=(d,l,h,n,c,sky) => m.v(p.x+dir*d*p.dx+l*p.rx,p.y+h,p.z+dir*d*p.dz+l*p.rz,
+    [dir*n[0]*p.dx+n[1]*p.rx,0,dir*n[0]*p.dz+n[1]*p.rz],d+l,h,c,sky);
+  const band=(lo,hi,c,light) => {
+    const face=[1,0];
+    m.q(v(0,-half,lo,face,c,light),v(0,half,lo,face,c,light),
+      v(0,half,hi,face,c,light),v(0,-half,hi,face,c,light));
+    for (const k of [-1,1]) {
+      const side=[0,k], l=k*half;
+      m.q(v(0,l,lo,side,c,light),v(-3,l,lo,side,c,light),
+        v(-3,l,hi,side,c,light),v(0,l,hi,side,c,light));
+    }
+  };
+  band(-10,-2,concrete,.74);
+  band(-2,-1.2,base,.62);
+  band(-1.2,-.79,lip,.68);
+}
+
+// Coordinates follow the centre of the two tubes. The roof ends at
+// Jinnah match the map. At Khayaban they are estimates from the ramps.
+function roof(m,town,cell,x,z,dx,sign,from,to,half,floor,top) {
+  const key = cell.pack === 'isb' ? 'isb:' : '';
+  const dz=sign*Math.sqrt(1-dx*dx);
+  const point=(s,l)=>[x+dx*s-dz*l,z+dz*s+dx*l];
+  const here=s=>town.cells.get(key+cellOf(...point(s,0)))===cell;
+  const y=floor+5.22;
+  const v=(s,l,h,n,c,sky) => {
+    const [u,w]=point(s,l);
+    return m.v(u,h,w,n,n[1] ? s : s+l,n[1] ? l : h,c,sky);
+  };
+  const face=(a,b,c,d,n,col,light)=>m.q(...[a,b,c,d].map(p=>v(...p,n,col,light)));
+  for (let s=from;s<to;s+=4) {
+    const t=Math.min(s+4,to);
+    if (!here((s+t)/2)) continue;
+    face([s,-half,y],[s,half,y],[t,half,y],[t,-half,y],[0,-1,0],base,.55);
+    face([s,-half,top],[s,half,top],[t,half,top],[t,-half,top],[0,1,0],concrete,.84);
+    for (const k of [-1,1]) {
+      const l=k*half;
+      face([s,l,y],[t,l,y],[t,l,top],[s,l,top],[-dz*k,0,dx*k],concrete,.78);
+      if (k<0 ? s===from : t===to) {
+        const u=k<0 ? s : t, normal=[dx*k,0,dz*k];
+        face([u,-half,y],[u,half,y],[u,half,top-.2],[u,-half,top-.2],normal,concrete,.79);
+        face([u,-half,top-.2],[u,half,top-.2],[u,half,top],[u,-half,top],normal,lip,.93);
+      }
+    }
+  }
 }
