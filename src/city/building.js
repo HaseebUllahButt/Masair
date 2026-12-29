@@ -61,13 +61,15 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
   if (lk) { const q = dice(b.id + 'skin'); S.skin = q.is(lk.bricks) ? m(L.BRICK, 0) : m(S.style === 'frame' ? L.CONCRETE : q.is(.6) ? L.STAIN : L.PLASTER, S.wall); }
   if (S.skin.l === L.BRICK) { S.wall = lk ? dice(b.id + 'brick').of(lk.brick) : R.of([0xb07c5e, 0xa66f54, 0xb88f6c, 0x9d6f5a]); S.skin.c = S.wall; } S.trim = R.is(.5) ? R.of([0xd8ccb2, 0xcbbfa8, 0xe0d6c0]) : shade(S.wall, .72);
   S.top = top; S.name = b.board && c.signs.shops[b.board.id];
+  if (S.mosque = b.use === 'mosque') { S.style = 'house'; S.wall = 0xeee8da; S.trim = 0x2f7a55; S.skin = m(L.PLASTER, S.wall); }
   for (const e of E) {
     const F = new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), h = top - e.g; S.h = h; F.w = e.len;
     if (lod === 2) { if (!c.front || e.k > -.35) far(F, e, h, S); continue; } if ((e.hide ?? 0) > h - .25) continue; // a neighbour covers it
     if (lod && b.look === 'lane' && e.street) { far(F, e, h, S); if (S.shopish && (e.hide ?? 0) < 2) { const n = Math.max(1, Math.round(e.len / 3.4)), bw = e.len / n; for (let i = 0; i < n; i++) { const q = dice('lane light' + b.id + e.a[0] + i), c = warmth(b.trade, false); F.m.light(...F.at((i + .5) * bw, 0, 1.8), c, q.in(.5, .95), 7); F.m.light(...F.at((i + .5) * bw + q.in(-.8, .8), -100, q.in(1.8, 2.8)), c, q.in(.8, 1.3), q.in(5, 7)); } } continue; } // far away, a front in a lane is seen only from its side. The light on the street always comes from this simple form, so it gives the light of its shops too
     if (lod && lk && !e.street) { const lo = Math.max(0, (e.hide ?? 0) - .3); F.wall(0, e.len, lo, h, 0, m(e.len < 2.5 ? L.PLASTER : L.FARWALL, S.wall), .66, 1, e.len < 2.5 ? undefined : [Math.max(1, Math.round(e.len / 3.6)), Math.max(1, Math.round((h - lo) / h * lv))]); if (!lo) F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6); continue; } // in the town the back and side walls are seen only between two houses
-    if (e.street && !(e.hide > 2)) front(F, e, h, S, e === main); else side(F, e, h, S);
+    if (S.mosque && e.street && !(e.hide > 2)) mosqueFront(F, e, h, S); else if (e.street && !(e.hide > 2)) front(F, e, h, S, e === main); else side(F, e, h, S);
   }
+  if (S.mosque && main && !b.part) mosqueRoof(mesh, poly, main, top, S);
   if (!b.part) roof(mesh, poly, E, main, S); // a part is one far front of a long house
 }
 
@@ -76,6 +78,23 @@ function far(F, e, h, S) {
   if (e.len < 2.5) { F.wall(0, e.len, -1, h + .9, 0, m(L.PLASTER, S.wall), .7, 1); return; }
   if (gh) F.wall(0, e.len, 0, gh, 0, m(L.FARSHOP, 0xffffff), .7, .9, [nb, 1]);
   F.wall(0, e.len, gh, h, 0, w, gh ? .9 : .62, 1, [nb, Math.max(1, nf - (gh ? 1 : 0))]); F.wall(0, e.len, h, h + .9, 0, m(L.PLASTER, shade(S.wall, .94))); F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6);
+}
+
+/** the street side of a mosque: white plaster on a green tiled foot, a row of tall pointed arches, a gate in the middle, a green band under the roof */
+function mosqueFront(F, e, h, S) {
+  const { lod } = S, W = e.len, d = Math.max(.04, Math.min(.28, e.du ?? 0, e.dg ?? 0)), white = m(L.PLASTER, 0xf4efe2), green = m(L.PLASTER, 0x2f7a55), n = Math.max(1, Math.round(W / 3.7)), bw = W / n, gate = W > 6 ? n >> 1 : -1, top = Math.min(h - 1.5, 5.6), tall = h - top > 3.6;
+  F.wall(0, W, -1.5, .02, 0, m(L.CONCRETE, 0x9a9186), .5); F.wall(0, W, .02, h, 0, S.skin, .72, 1); F.m.hush(() => F.wall(0, W, .02, 1, .008, m(L.TILE, 0x3a8a66), .7, .9));
+  for (let i = 0; i < n; i++) { const a = i * bw + .42, z = (i + 1) * bw - .42, low = i === gate ? .04 : 1.15; if (z - a < .7) continue;
+    F.m.hush(() => { F.wall(a - .16, z + .16, low, top + .2, .014, i === gate ? green : white, .9, 1); F.wall(a, z, low, top, .026, m(L.ARCH, i === gate ? 0x9fd0b4 : 0xf2ead2), .8, .95, [1, 1]); if (tall) F.wall((a + z) / 2 - .5, (a + z) / 2 + .5, top + .9, Math.min(h - 1.1, top + 2.7), .02, m(L.ARCH, 0xf2ead2), .85, .95, [1, 1]); });
+    F.m.light(...F.at((a + z) / 2, 0, 2), 0xe6fff0, i === gate ? .9 : .4, 7); }
+  for (let i = 0; i <= n; i++) { const u = Math.min(W - .24, Math.max(0, i * bw - .12)); F.box(u, u + .24, 0, h - .5, 0, d, white, lod ? 'btu' : 'b', .95, .7); }
+  F.box(0, W, h - .62, h - .3, 0, d + .02, green, 'b', 1); if (top < h - 1.4) F.box(0, W, top + .38, top + .5, 0, d, green, 'b', 1);
+}
+/** a dome behind the front, a minaret at each end of it. They stay under the 5.5 m that a house claims above its roof */
+function mosqueRoof(mesh, poly, e, y, S) {
+  const F = new Frame(mesh, e.a[0], y, e.a[1], e.rx, e.rz), n = S.lod ? 7 : 12, white = m(L.PLASTER, 0xf4efe2), green = m(L.PLASTER, 0x2f7a55), gold = m(L.METAL, 0xd9b45a, 60), free = (u, d, r) => [[-r, -r], [r, -r], [r, r], [-r, r]].every(([a, b]) => { const p = F.at(u + a, 0, d + b); return inside(poly, p[0], p[2]); });
+  for (const u of [.95, e.len - .95]) { if (e.len < 6 || !free(u, -.95, .8)) continue; F.tube(u, -.95, 0, 2.5, .62, .54, n, white, false); F.tube(u, -.95, 2.5, 2.75, .86, .86, n, green); F.tube(u, -.95, 2.75, 3.7, .46, .46, n, white, false); F.tube(u, -.95, 3.7, 3.85, .7, .7, n, green); P.dome(F, u, 3.98, -.95, .52, green, n); if (!S.lod) F.tube(u, -.95, 4.45, 5.1, .04, .02, 4, gold, false); }
+  for (const [r, d] of [[2.6, 4], [2.2, 3.2], [1.6, 2.5]]) if (free(e.len / 2, -d, r)) { F.tube(e.len / 2, -d, 0, 1.3, r * .96, r * .96, n + 4, white, false); F.tube(e.len / 2, -d, 1.3, 1.5, r * 1.05, r * 1.05, n + 4, green); P.dome(F, e.len / 2, 1.5 + r * .24, -d, r, green, n + 4); if (!S.lod) F.tube(e.len / 2, -d, 1.4 + r * 1.2, 2.1 + r * 1.2, .05, .02, 4, gold, false); break; }
 }
 
 /** walls that do not face the road. Close to the street they are never left blank: painted adverts, bare

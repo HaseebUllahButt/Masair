@@ -3,7 +3,34 @@
 // Only on the walking strips. The part still open to traffic keeps its usual numbers.
 export const WALK = { 'Raja Bazar': 420 };
 const CALM = { cars: 52, folk: 0 };
+// Estimated foot traffic along the new shop fronts. Use the existing
+// vehicle count and give bikes a larger share, even on short links.
+const offices = { cars: CALM.cars, folk: 80, bike: 1.5 };
+const shops = { cars: CALM.cars, folk: 110, bike: 1.8 };
 const BUSY = {
+  'Sixth Road': offices,
+  'Fifth Road': offices,
+  'Fourth B Road': offices,
+  'Asghar Mall Road': offices,
+  'Jamia Masjid al-Hanan Road': offices,
+  'Imam Barra Road': offices,
+  'Iqbal Road': shops,
+  'Kashmir Road (Dalhousie Road)': shops,
+  'Haider Road (Lawrence Road)': shops,
+  'Haider Road': shops,
+  'Adamjee Street': shops,
+  'Mackeson Road': shops,
+  'Naseer ud Din Road (Canning Road)': shops,
+  'Railway Road': offices,
+  'Station Road': offices,
+  'Hospital Road': offices,
+  'Bakery Road': shops,
+  'Brownlow Street': shops,
+  'Nashtar Street (Lytton Street)': shops,
+  'Burton Road': shops,
+  'Police Station Road': shops,
+  'Hari Road': shops,
+  'Garden Road': shops,
   // Raja Bazaar estimates. Leave room for bikes to pass in the three lanes under 3.3 m.
   'Ganj Mandi Road': { cars: 85, folk: 230 },
   'Dalgiran Bazar': { cars: 75, folk: 290 },

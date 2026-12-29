@@ -8,7 +8,7 @@ from shapely import LineString, Point, Polygon, STRtree
 from shapely.affinity import scale
 
 from fill import bases, context, source, town
-from avenues import limits, SPACE
+from avenues import limits, SPACE, boundaries
 
 SECTOR = {'Mir Chakar Khan Road', 'Haji Abdullah Haroon Road', 'Tipu Sultan Road'}
 ZERO = Point(3300, -1038200)
@@ -51,6 +51,7 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
             fixed.append(Point(x,z).buffer(r+12))
         if len(row)>4:
             fixed.extend(Point(x,z).buffer(r+10) for x,z,r in row[4])
+    asphalt = STRtree([Polygon(r[0], r[1:]) for cell in cells.values() for r in cell['asphalt']])
     ways, junctions, planted, furniture = map(STRtree, (walks, corners, green, fixed))
     grid = defaultdict(list)
     signs = []
@@ -72,6 +73,9 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
         vec = complex(math.cos(angle), math.sin(angle))
         corners = [complex(x,z)+vec*complex(u*half,v*depth) for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]]
         p = Polygon([(q.real,q.imag) for q in corners])
+        shade = tag == 'canopy'
+        if tag in ('tree', 'canopy'):
+            p = mid.buffer(half)
         if street is not None:
             if gates.query(p,predicate='dwithin',distance=1250).size:
                 return False
@@ -79,9 +83,15 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
                 return False
             if tag in ('car','bike') and planted.query(p,predicate='intersects').size:
                 return False
-            if tag!='person' and paving.query(p,predicate='dwithin',distance=105).size:
+            if tag!='person' and not shade and paving.query(p,predicate='dwithin',distance=105).size:
                 return False
-        if tag == 'person':
+        if shade:
+            # Only a high crown may cross the walk. Keep its centre a metre away.
+            if (asphalt.query(p,predicate='dwithin',distance=22).size or
+                ways.query(mid,predicate='dwithin',distance=100).size or
+                paths.query(p,predicate='intersects').size):
+                return False
+        elif tag == 'person':
             if not ways.query(p, predicate='within').size:
                 return False
         elif tag == 'path':
@@ -108,6 +118,10 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
             if tag=='lamp':
                 row[2].append([x,z,round(angle+math.pi/2,5),8.2,0])
                 poles.append(complex(x,z))
+                return True
+            if shade:
+                # Null keeps live terrain sampling. The last flag omits undergrowth.
+                row[1].append([x,z,half-10,rng.choice([0,0,0,1]),None,1])
                 return True
             if tag=='tree':
                 row[1].append([x,z,half-10,rng.choice([0,0,0,1,2])])
@@ -179,20 +193,46 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
     rng = Random(23040053)
     market = {556437810,23006212,23006208,23006233}
     local = {'Street 1','Street 11','Street 45','Street 58','Street 65','Street 104'}
+    local.update({'Street 78','Sahabzada Abdul Qayyum Road','Nusrat Fateh Ali Khan Road',
+                  'Rehman Baba Road','Pitras Bukhari Road'})
+    lawns = {'Service Road South H8','Jaffar Khan Jamali Road'}
+    campus_roads = STRtree([roads[e[0]] for e in edges if e[3] in lawns])
+    boundaries(data,{25000803,25000809,1309658631,1309658632,1309658636},campus_roads,0,
+               lambda x,z,a: put('rail',x,z,a,*SPACE['rail'],street='H8'))
+
+    # Try the verge first, then a second line inside the lawn.
     targets = []
     for e in edges:
         label = 'Markaz' if abs(e[15]) in market else e[3]
-        if abs(e[15]) in shut or label not in local | {'Service Road South H8','Jaffar Khan Jamali Road','Markaz'}:
+        if abs(e[15]) in shut or label not in local | SECTOR | lawns | {'Markaz'}:
             continue
         line = roads[e[0]]
         if label in local | {'Markaz'}:
             targets.append(line)
+        rng = Random('verges/'+str(e[0]))
         outer = [-1] if e[8] else [-1,1]
         for side in outer:
             w = e[6]*50
             walk = e[11 if side<0 else 12]*100
             shops = label=='Markaz'
-            campus = label in ('Service Road South H8','Jaffar Khan Jamali Road')
+            campus = label in lawns
+            s = rng.randint(1190,1720)
+            while s < line.length-1110:
+                r = rng.randint(443,489)
+                for tag,radius,offset in [('canopy',r,r+32), ('tree',318,walk+438),
+                                          ('tree',213,walk+330), ('tree',370,walk+1010)]:
+                    x,z,_ = sample(line,s,side*(w+offset))
+                    if put(tag,x,z,0,radius,radius,street=label):
+                        break
+                if campus:
+                    for delta in (1330,2440,3640):
+                        if rng.random()<.74:
+                            x,z,_ = sample(line,s+rng.randint(-310,310),side*(w+delta+rng.randint(-270,270)))
+                            r = rng.randint(295,490)
+                            put('tree',x,z,0,r,r,street=label)
+                s += rng.randint(735,1260)
+            if label in SECTOR:
+                continue
             booth = False
             for s in range(900,int(line.length)-750,380 if shops else 525):
                 x,z,right = sample(line,s,side*(w+walk))
@@ -210,13 +250,13 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
                 if not booth and s>2200:
                     if shops:
                         booth = offer('kiosk',350)
-                    elif campus and all(abs(g-pos)>14000 for g in guards):
+                    elif (campus or rng.random()<.12) and all(abs(g-pos)>18500 for g in guards):
                         booth = offer('guard',350)
                         if booth:
                             guards.append(pos)
                 if shops and rng.random()<.16:
                     offer('bin',154)
-                if rng.random() < (.67 if shops else .13 if campus else .29):
+                if rng.random() < (.67 if shops else .13 if campus else .51):
                     if shops or rng.random()<.47:
                         offer('bike',185)
                     else:
@@ -233,7 +273,7 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
     for homes,*_ in blocks.values():
         for h in homes:
             if len(h)==7 and h[5] in ('villa','flats') and nearby.query(
-                    Point(*h[:2]),predicate='dwithin',distance=3900).size:
+                    Point(*h[:2]),predicate='dwithin',distance=6000).size:
                 h.append(1)
                 counts['garden fronts']+=1
     i,j = STRtree(additions).query(additions,predicate='intersects')
