@@ -26,6 +26,10 @@ export function blocks(rows, ramp, landmarks = []) {
       const p = u / 100 + Math.sin(turn) * d / 200 - x, q = v / 100 - Math.cos(turn) * d / 200 - z, deep = p * rz - q * rx;
       return Math.abs(p * rx + q * rz) > place.clears[0] / 2 || deep < 0 || deep > place.clears[1];
     });
+    for (const [x, z, r] of place.pines ?? []) { // its own trees join the block of the map they stand in
+      const b = list.find(b => b.houses && Math.abs(x - b.x) <= 32 && Math.abs(z - b.z) <= 32);
+      if (b) b.trees = [...b.trees, [x * 100, z * 100, r * 100, 2]];
+    }
   }
   return list;
 }

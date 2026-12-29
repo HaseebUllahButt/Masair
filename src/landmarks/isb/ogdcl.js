@@ -8,6 +8,14 @@ import { landmark, sides } from './stone.js';
 import { tinted, cool, lobby } from './windows.js';
 import { letters } from './letters.js';
 
+// The chir pines on the strip before it: seen on the avenue photos of 2005 and May 2016 (Commons "Blue Area, Islamabad"), and the trees still stand on the satellite view of December 2026:
+// a loose row from the green tower in the west to here, a thick group on the east side, a gap, then a few before the Secretariat. The spots are estimated to about 5 m, the sizes too.
+const PINES = [ // x, z, crown radius
+  [1298.4, -13519.2, 2.68], [1312.7, -13529.1, 2.57], [1319.7, -13535.2, 2.97], [1331.2, -13541.4, 2.38], [1336.1, -13545.7, 2.38], [1342.2, -13548.8, 2.44], [1359.8, -13560.6, 2.36], [1370.5, -13567.2, 2.67], [1375.5, -13568.9, 2.42], [1382.5, -13574.8, 2.22],
+  [1403.2, -13598.5, 2.41], [1409.1, -13604.3, 2.67], [1409.9, -13593.3, 2.45], [1415.6, -13599.1, 2.91], [1423.3, -13604.6, 2.52], [1426.7, -13611.5, 2.47], [1431.6, -13616.3, 2.67], [1434.5, -13610.6, 3.29], [1436.5, -13620.6, 2.81], [1441.0, -13610.9, 2.75], [1445.4, -13623.3, 2.65], [1446.2, -13614.4, 2.97], [1452.5, -13632.5, 3.24], [1453.2, -13622.3, 2.64], [1459.0, -13624.8, 2.44],
+  [1486.6, -13639.4, 2.64], [1492.8, -13642.1, 2.75], [1498.3, -13646.2, 2.36],
+];
+
 const H = 3.7, A = 10.1, W = A * Math.tan(Math.PI / 8), CROWN = 5.6;
 const PALE = mat(L.PLASTER, 0xe6dcc9), PALE2 = mat(L.PLASTER, 0xdfd4bf), JOINT = mat(L.CONCRETE, 0xb5a891), SLIT = [0x2c4a63, 0x35566f, 0x274056], RIM = mat(L.METAL, 0x9fb6b4), ROOF = mat(L.CONCRETE, 0xb9ae9c), NAME = mat(L.METAL, 0x1f6ea8, night(.7)), DARK = mat(L.METAL, 0x20262b);
 const GREEN = [0x4b8f93, 0x5a9fa0, 0x3f7f88, 0x376f7c].map(c => mat(L.METAL, c));
@@ -59,6 +67,6 @@ function draw(F, lod) {
 }
 
 export default landmark('ogdclHouse', 1374.05, -13592.4, 148.8, [50.2, 46.2, 68], draw, {
-  clears: [50.2, 46.2],
+  clears: [50.2, 46.2], pines: PINES,
   lights: [{ u: 0, v: 0, d: 2, colour: 0xffdfab, power: .8, radius: 10 }],
 });

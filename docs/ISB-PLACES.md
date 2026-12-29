@@ -51,6 +51,8 @@ Whole office floors light up in cool white. The hotel and flats use groups of wa
 `node tools/isb_place.mjs` checks their weight and size, and that one plain block makes way for each. The head of each file says what the photos show and what is estimated.
 Visitors' photos on Google Maps (looked at in December 2026) show the Secretariat (August 2020), all sides but the back of State Life Tower, the north west of OGDCL House, and the fronts of Fortune Plaza.
 A [view along the avenue](https://commons.wikimedia.org/wiki/File:City_Boulevard_(Islamabad,_Pakistan).jpg) of 2005 shows OGDCL House from the east. Tender papers of the two owners give 18 and 16 floors above the ground floor.
+A [photo of May 2016](https://commons.wikimedia.org/wiki/File:Blue_Area,_Islamabad.png) and the one of 2005 show chir pines on the strip before OGDCL House. The satellite view of December 2026 still shows the trees, thickest on its east side. `pines` in ogdcl.js lists 28; spots and sizes are estimates.
+The flags on the lamp posts in 2005 belong to an event. The posts are bare in 2016 and [May 2021](https://commons.wikimedia.org/wiki/File:Blue_Area_Skyline.jpg), so the game has none.
 The names are block letters ([letters.js](../src/landmarks/isb/letters.js)), so they need no room on the sign sheet. Emblems, adverts and a second brand are left out.
 
 ### Zero Point and Shakarparian
