@@ -160,7 +160,7 @@ export const STREETS = {
   'Police Station Road': [{ to: 1, kind: 'saddar' }],
   'Hari Road': [{ to: 1, kind: 'saddar' }],
   'Garden Road': [{ to: 1, kind: 'saddar' }],
-  'Circular Road': [{ to: .74, kind: 'bikes' }, { to: .93, kind: 'print' }, { to: 1, kind: 'chowk' }],
+  'Circular Road': [{ to: .66, kind: 'bikes' }, { to: .93, kind: 'print' }, { to: 1, kind: 'chowk' }],
 };
 /** streets of one name that differ: by where they start */
 const PART = (S, s) => S.name === 'Commercial Market Road' && S.path.w[0] < 5 ? 'arches' : null;

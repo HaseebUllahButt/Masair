@@ -1,6 +1,6 @@
 // Takes a game picture at the place and in the direction of a real photo or film picture, cut to the same angle of view, so that both lie side by side.
 //   node tools/pairs.mjs --list=places.json --out=folder [--w=1600] [--q=medium]
-// places.json: [{ name, street, x, z or s, back, turn, wide, time }]. street: number in the town map. back: the rider goes down the street. turn: degrees from the
+// places.json: [{ name, street, x, z or s, back, turn, wide, time }], on Murree Road [{ name, way: 'north' or 'south', s, lat, turn, wide, time }]. street: number in the town map. back: the rider goes down the street. turn: degrees from the
 // way of the road, + right. wide: degrees that the real camera sees from left to right (66 for a phone). The picture is <name>_<time>.jpg
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { args, open, visit } from './browser.mjs';
@@ -12,8 +12,9 @@ try {
     const r = await page.evaluate(async o => {
       const G = __game, { ride, rig, ctx } = G, T = ctx.town.net, time = o.time ?? 'golden';
       if (ctx.time.id !== time) { const end = performance.now() + 60000; while (!ctx.sky.prepare(time, 6)) { if (performance.now() > end) throw Error('no sky'); await new Promise(requestAnimationFrame); } ctx.time.set(time, true); }
-      const S = T.streets[o.street]; await ctx.town.near({ x: S.a.x, z: S.a.z }); await ctx.town.near({ x: S.b.x, z: S.b.z }); const m = o.s ?? S.path.nearest(o.x, o.z).s, q = S.path.at(m), d = o.back ? -1 : 1; await ctx.town.near(q);
-      ride.streets.put(S, m, o.side ?? (S.oneway ? -q.w / 5 : -d * q.w / 4), d); ride.v = 0; ride.gaze = 0; rig.sync(true); if (!await G.settle()) return { bad: 'not settled' };
+      if (o.way) { const m = G.route.toLoop(o.way, o.s), q = ride.path.at(m); await ctx.town.near(q); ride.go(m, o.lat ?? -1.7); } // Murree Road: way north or south, s in metres of that road
+      const S = o.way ? null : T.streets[o.street], m = S ? o.s ?? S.path.nearest(o.x, o.z).s : o.s, q = S ? S.path.at(m) : ride.path.at(G.route.toLoop(o.way, o.s)); if (S) { const d = o.back ? -1 : 1; await ctx.town.near({ x: S.a.x, z: S.a.z }); await ctx.town.near({ x: S.b.x, z: S.b.z }); await ctx.town.near(q);
+      ride.streets.put(S, m, o.side ?? (S.oneway ? -q.w / 5 : -d * q.w / 4), d); } ride.v = 0; ride.gaze = 0; rig.sync(true); if (!await G.settle()) return { bad: 'not settled' };
       if (G.traffic?.locals) { G.traffic.locals.reset(); G.traffic.warp(9); }
       ctx.sunRig.force = 2; ride.gaze = (o.turn ?? 0) * Math.PI / 180; rig.sync(true); for (let n = 0; n < 4; n++) G.frame(1e-4, false);
       const cv = document.querySelector('canvas'), all = 2 * Math.tan(rig.camera.fov * Math.PI / 360) * cv.width / cv.height, k = Math.min(1, 2 * Math.tan((o.wide ?? 66) * Math.PI / 360) / all), w = Math.round(cv.width * k), h = Math.round(cv.height * k), c = Object.assign(document.createElement('canvas'), { width: 960, height: 540 }), g = c.getContext('2d');
