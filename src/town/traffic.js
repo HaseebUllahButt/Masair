@@ -13,6 +13,9 @@ import { Walkers } from './walkers.js';
 const FEW = { 723381366: .45, 129195493: .45, 129195488: .45, 129195494: .45,
   21059195: .7, 564700121: .7, 697522946: .5, 804323422: .5 }; // Fazlul Haq Road before its U-turn, and the narrow slip road from there to Jinnah Avenue
 const LIVE = 215, GONE = 270, FAR = 165, LOOK = 72, CORNER = 2.1; // metres round the rider with vehicles, where they go, where a new one may come in sight; metres of line ahead; sideways push in a bend
+/** The first U-turn on Fazlul Haq Road is only for the rider. Vehicles turn at the second one, 600 m further west, where nobody comes straight on:
+ *  here each one stopped the whole stream */
+const SMALL = new Set([708187008]);
 const LEVEL = { quiet: [.36, 18], normal: [1.1, 68], rush: [1.45, 84] }; // part of the vehicles in busy.js, and how many at most
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
@@ -60,7 +63,7 @@ export class Locals {
   arms(c, N, S, d, last = false, most = 2.3) {
     const out = [], h = S ? S.path.at(clamp(N.ends.find(e => e.S === S)?.s ?? 0, 1, S.path.length - 1), this.p).a + (d < 0 ? Math.PI : 0) : null;
     const J = S && this.rings.get(N), at = J && N.ends.find(e => e.S === J.S).s;
-    for (const { e, way } of J ? J.out.map(o => ({ e: o.e, way: J.open ? o.at - at : (o.at - at + J.L) % J.L })) : N.ends.map(e => ({ e }))) for (const g of [1, -1]) { const len = g > 0 ? e.S.path.length - e.s : e.s; const link = len < 14 && len > 5 && !J && !!this.stops.get(e.S)?.some(o => (o.s - e.s) * g > 5 && o.N.ends.length > 1); /* a short piece that leads to the next street */ if (len < 14 && !link || g < 0 && e.S.oneway || !J && e.S === S && g === -d || J && way < 1 || !this.fits(c.kind, e.S, e.s + g * 8)) continue;
+    for (const { e, way } of J ? J.out.map(o => ({ e: o.e, way: J.open ? o.at - at : (o.at - at + J.L) % J.L })) : N.ends.map(e => ({ e }))) for (const g of [1, -1]) { const len = g > 0 ? e.S.path.length - e.s : e.s; const link = len < 14 && len > 5 && !J && !!this.stops.get(e.S)?.some(o => (o.s - e.s) * g > 5 && o.N.ends.length > 1); /* a short piece that leads to the next street */ if (len < 14 && !link || SMALL.has(e.S.edges[0][15]) || g < 0 && e.S.oneway || !J && e.S === S && g === -d || J && way < 1 || !this.fits(c.kind, e.S, e.s + g * 8)) continue;
       const a = e.S.path.at(clamp(e.s + g * 6, 0, e.S.path.length - 1), this.p).a + (g < 0 ? Math.PI : 0), w = this.p.w, bend = h === null ? 0 : wrap(a - h); if (!c.bike && c.hw > .6 && w < 4.7 && Math.abs(bend) > 1.1 && !this.any) continue; /* a lane corner that is too narrow for four wheels */
       if (J && !allowed(c.kind, J.S, this.town)) continue;
       if (cart(c.kind) && S !== e.S && !cartSpace(this, e.S, e.s, g, c)) continue;
