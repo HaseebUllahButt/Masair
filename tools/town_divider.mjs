@@ -23,6 +23,12 @@ for (const road of pair) {
     around(p.x,p.z);
     for (let l = -3.2; l <= 3.21; l += .2) check(p.x+l*p.rx,p.z+l*p.rz);
     if (s < 30 || road.path.length-s < 15) continue;
+    // Cars stand nose in. Follow the flat concrete to the front doors.
+    if (p.z < -3598 && p.z > -4146) for (let l=3.35;l<14.26;l+=.5) {
+      const x = p.x-l*p.rx, z = p.z-l*p.rz;
+      assert.ok(S.at(x,z)?.apron, 'Shop edge at '+road.id+'/'+s+' lateral '+l);
+      check(x,z);
+    }
     const x = p.x + p.rx*3.49, z = p.z + p.rz*3.49;
     check(x,z);
     if (Math.abs(z+3874)<8 || Math.abs(z+4059)<10) continue;

@@ -834,6 +834,10 @@ export function buildChunk(id, net, near, route) {
       if (r.id.startsWith?.("lake-844101753-") && join && join.e < 3.8 && Math.abs(y-join.y)<1.5) y=Math.min(y,join.y-.015);
       if(localTurns.length && join?.side>0 && Math.abs(join.y-y)<1.5)y=underTurn(x,z,y,1.5,.018);
       const distance=join && Math.abs(y-join.y)<1.5 ? clamp(join.e/8,0,1) : 1;
+      if (net.town && r.id === '304777481-0' && x < 544) {
+        const h = net.town.height(x,z);
+        if (h != null) y += (h-.05-y)*(1-smooth(539,544,x));
+      }
       if (net.town && !high && r.cls !== 'uturn') { const e = net.town.outside(x, z); if (e < 4) { const h = net.town.height(x, z); if (Math.abs(h - y) < 1.5) y += (h - .015 - y) * (1 - smooth(0, 4, e)); } } // an old side road ends just below a town street
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, distance, .5, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
     });
