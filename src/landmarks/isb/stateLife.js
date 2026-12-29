@@ -9,11 +9,11 @@ import { tinted, cool } from './windows.js';
 import { letters, reach } from './letters.js';
 
 const H = 3.65, CAP = 3 * H + .6, SLOPE = .7, C = 1.4;
-const STONE = mat(L.PLASTER, 0xdacdba), EDGE = mat(L.PLASTER, 0xd1bfa8), SHADE = mat(L.PLASTER, 0xa4937f), PIER = mat(L.PLASTER, 0xceb69b), PINK = mat(L.PLASTER, 0xd9ad90), LINE = mat(L.PLASTER, 0xe3c6ab), BRICK = mat(L.BRICK, 0xc79a76), JALI = mat(L.JALI, 0xb98a64);
+const STONE = mat(L.PLASTER, 0xdacdba), EDGE = mat(L.PLASTER, 0xd1bfa8), SHADE = mat(L.PLASTER, 0xa4937f), PIER = mat(L.PLASTER, 0xceb69b), PINK = mat(L.PLASTER, 0xd9ad90), LINE = mat(L.PLASTER, 0xe3c6ab), BRICK = mat(L.BRICK, 0xe0b48c), JALI = mat(L.JALI, 0xb98a64);
 const FRAME = mat(L.METAL, 0x1f2f40), ROOF = mat(L.CONCRETE, 0xab9d8b), RED = mat(L.METAL, 0xc32836, night(.75)), BLUE = mat(L.METAL, 0x2b6fae, night(.6)), WHITE = mat(L.METAL, 0xe9e7e0), DARK = mat(L.METAL, 0x2a2724);
-const SKY = [0x3e86b4, 0x357aa8, 0x4b93bd, 0x2f6c98], DIM = [0x39506a, 0x2f6c98, 0x45536a, 0x2d5f8a];
+const SKY = [0x4a9ac8, 0x3f8cbc, 0x5aa8d2, 0x3a80ae].map(c => mat(L.METAL, c, night(.06))), CORE = mat(L.METAL, 0x34708f, night(.05)), DIM = [0x39506a, 0x2f6c98, 0x45536a, 0x2d5f8a];
 const pick = (...a) => Math.abs(a.reduce((s, v) => (s * 31 + Math.round(v * 10) * 17) % 1009, 7));
-const pane = (list, n) => n % 9 === 0 ? cool : tinted(list[n % list.length]);
+const pane = (list, n) => n % 9 === 0 ? cool : list === SKY ? SKY[n % 4] : tinted(list[n % list.length]);
 
 /** a stone cap on one side: half width w, foot y */
 function cap(S, w, y, lod, id) {
@@ -26,6 +26,7 @@ function cap(S, w, y, lod, id) {
     S.wall(u - a, u + a, v, t, -deep, pane(DIM, n), .75, .55);
     if (!lod) S.fine(P => { P.box(u - a, u + a, v + 1.7, v + 1.82, -deep, -deep + .07, FRAME, 'blrtu'); for (const e of [-.42, .42]) P.box(u + e * a * 1.2 - .05, u + e * a * 1.2 + .05, v, t, -deep, -deep + .07, FRAME, 'btu'); P.box(u - .45 * k, u + .45 * k, v + 1.82, v + 2.3, -deep, -deep + .1, FRAME, 'b'); });
   }
+  S.wall(-w + 1.1, w - 1.1, y - .1, y + H, -.98, SKY[id % 4], .7, .55); // the glass goes on behind the zigzag
   zigzag(S, y, k, o, STONE, lod);
 }
 /** the edge below a cap: from both corners straight, then up to a point in the middle, with the small lily under it */
@@ -43,7 +44,7 @@ function zigzag(S, y, k, o, stone, lod) {
 /** blue glass between two stone posts, y0 to y1 */
 function glass(S, w, y0, y1, lod, id, d = -.95, post = 1.05) {
   const g = w - 2.15, n = Math.max(1, Math.round((y1 - y0) / H)), h = (y1 - y0) / n;
-  for (let j = 0; j < (lod === 2 ? 1 : n); j++) S.wall(-g, g, y0 + (lod === 2 ? 0 : j * h), lod === 2 ? y1 : y0 + (j + 1) * h, d, pane(SKY, pick(id, j, w) + 1), .95, .8);
+  for (let j = 0; j < (lod === 2 ? 1 : n); j++) if (lod) S.wall(-g, g, y0 + (lod === 2 ? 0 : j * h), lod === 2 ? y1 : y0 + (j + 1) * h, d, SKY[pick(id, j, w) % 4], .95, .8); else for (let i = 0; i < 3; i++) S.wall(-g + i * g * 2 / 3, -g + (i + 1) * g * 2 / 3, y0 + j * h, y0 + (j + 1) * h, d, pane(SKY, pick(id, j, w, i)), .95, .8);
   if (post && lod < 2) for (const s of [-1, 1]) S.box(s < 0 ? -g - post : g, s < 0 ? -g : g + post, y0, y1, d - .2, d + .4, PIER, lod ? 'btu' : 'btu');
   if (lod) return;
   S.fine(P => { for (let j = 0; j < n; j++) { const y = y0 + j * h; for (const v of [.05, .8, 2.9]) P.box(-g, g, y + v, y + v + .07, d, d + .06, FRAME, 'blrtu'); for (const i of [-1, 0, 1]) { const u = i * g * .66; for (const e of [-.95, .95]) P.box(u + e - .035, u + e + .035, y, y + h, d, d + .06, FRAME, 'blrtu'); P.box(u - .55, u + .55, y + 1.9, y + 2.5, d, d + .09, FRAME, 'blrtu'); } } });
@@ -53,6 +54,7 @@ const turned = (F, [u0, u1, d0, d1], i) => { const wide = i % 2 ? d1 - d0 : u1 -
 function step(F, box, top, seen, low, lod, id) {
   const y = top - SLOPE - CAP, t = y + CAP, lid = [];
   if (lod === 2) { for (const i of seen) { const [S, w] = turned(F, box, i), o = w * .65; S.wall(-w, w, y, top - .4, 0, STONE); for (const r of [1, 2]) S.wall(-o, o, y + r * H + .3, y + (r + 1) * H - .35, .06, tinted(DIM[r])); low(S, w, y, i); } const [a, b, d0, d1] = box; F.box(a, b, top - .5, top - .4, d0, d1, ROOF, 'fblru'); return; }
+  F.box(box[0] + 1.15, box[1] - 1.15, 0, top - .8, box[2] + 1.15, box[3] - 1.15, CORE, 'tu', .7); // the body behind the glass
   for (let i = 0; i < 4; i++) {
     const [S, w] = turned(F, box, i), open = seen.includes(i), n = seen.includes((i + 1) % 4);
     if (open) { cap(S, w, y, lod, id + i); low(S, w, y, i); }
@@ -98,7 +100,7 @@ function draw(F, lod) {
   const B = F.sub(0, 0, -9), X = 20.6, IN = 7.8;
   // front step: caps left, middle and right; under the outer ones glass, a carved band, a second small zigzag and glass to the ground
   const front = (S, w, y, i) => { glass(S, w, 13.9, y, lod, i); const o = w - 1.1;
-    if (lod === 2) { S.wall(-w + 1, w - 1, 0, 13.9, -.5, tinted(SKY[1]), .7); return; }
+    if (lod === 2) { S.wall(-w + 1, w - 1, 0, 13.9, -.5, SKY[1], .7); return; }
     S.box(-o, o, 12.2, 13.9, -.95, -.3, PINK, 'b'); if (!lod) for (const e of [-1, 0, 1]) S.wall(e * o * .62 - 1.4, e * o * .62 + 1.4, 12.5, 13.6, -.27, JALI);
     const P = S.sub(0, 0, -.3); for (const s of [-1, 1]) P.box(s < 0 ? -o : 4.65, s < 0 ? -4.65 : o, 8.6, 12.2, -.65, 0, PINK, 'bt'); zigzag(P, 8.6, 1, 4.65, PINK, lod); glass(S, w, 0, 12.2, lod, i + 3); };
   for (const s of [-1, 1]) {
@@ -110,11 +112,12 @@ function draw(F, lod) {
     B.box(...(s < 0 ? [-X + .4, -IN] : [IN, X - .4]), 49, 49.8, -35, -23, ROOF, 'bu'); B.box(...(s < 0 ? [-X + .4, -IN] : [IN, X - .4]), 32.6, 33.4, -23, -13, ROOF, 'bu');
     // blind shafts and the strip of glass between them and the middle tower
     B.prism((s < 0 ? [[-11.6, -17], [-10.4, -15.8], [-6, -15.8], [-6, -25], [-11.6, -25]] : [[6, -15.8], [10.4, -15.8], [11.6, -17], [11.6, -25], [6, -25]]), 49, 67.6, PIER);
-    const G = B.sub(s * 7, 0, -7.4); G.wall(-.95, .95, 32, 62, 0, tinted(SKY[0]), .8); if (!lod) G.fine(P => { for (let y = 34; y < 62; y += H / 3) P.box(-.95, .95, y, y + .07, 0, .05, FRAME, 'blrtu'); });
+    const G = B.sub(s * 7, 0, -7.4); G.wall(-.95, .95, 32, 62, 0, SKY[0], .8); if (!lod) G.fine(P => { for (let y = 34; y < 62; y += H / 3) P.box(-.95, .95, y, y + .07, 0, .05, FRAME, 'blrtu'); });
   }
   step(B, [-6.3, 6.3, -12, .9], 34.2, [0], (S, w, y) => glass(S, w, 0, y, lod, 21), lod, 20);
   step(B, [-6.6, 6.6, -17, -4], 70.9, [0, 1, 3], (S, w, y, i) => { if (i) return glass(S, w, 48, y, lod, 24 + i); brace(S, w, y, lod); }, lod, 24);
   B.box(-5.6, 5.6, 60, 74.2, -31, -16.5, PIER, 'u'); B.box(-7.4, 7.4, 0, 63, -35.4, -30, PIER, 'fu');
+  B.box(-8, 8, 0, 33, -12, -1.7, CORE, 'btu', .8); B.box(-9.5, 9.5, 33, 63, -21, -7.6, CORE, 'btu', .8); // glass between the blocks
   // the name on the front step
   const h = 1.75, text = 'STATE LIFE', wide = reach(text, h); if (lod === 2) return; letters(B, text, -wide / 2 + 1, 34.4, .2, h, RED, { thick: lod ? 0 : .22 });
   B.face([[-wide / 2 - 1.5, 34.4, .3], [-wide / 2 + .3, 34.4, .3], [-wide / 2 + .3, 36.1, .3], [-wide / 2 - 1.5, 36.1, .3]], BLUE);
