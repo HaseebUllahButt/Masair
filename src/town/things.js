@@ -12,5 +12,5 @@ export class Pass {
 /** he stands at the edge for t seconds. last: the one he lets by (cart.js) */
 export class Rest { constructor(side, t, last = undefined) { this.side = side; this.t = t; this.last = last; } }
 /** the street he is on: direction d, the place s up to which his line is drawn, the next crossing there */
-export class Leg { constructor(S, d, s, at = null, near = undefined) { this.S = S; this.d = d; this.s = s; this.at = at; this.near = near; } }
+export class Leg { constructor(S, d, s, at = null, near = undefined) { this.S = S; this.d = d; this.s = s; this.at = at; this.near = near; this.soon = false; } }
 warm(Zone.first = new Zone(null, 1, 1, 0, 1, null, 1, false, 0), /^(a|b|way|road)$/); warm(Pass.first = new Pass(0, false, 0), /^$/); warm(Leg.first = new Leg(null, 1, 0), /^d$/); warm(Rest.first = new Rest(0, 0), /^$/);
