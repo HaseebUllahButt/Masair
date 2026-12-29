@@ -30,6 +30,7 @@ const D_ahead = (D, c, q, o) => D.where(q.road, c.x, c.z, o.N.join.s).s > q.s;
 function sample(values, q) { const i = Math.floor(q); return values[i] + (values[i + 1] - values[i]) * (q - i); }
 const SIDE = 25; // metres of one cell in the search for neighbours
 const NEAR = [0, 2.5], AHEAD = [0, 2.5, 5, 8]; // metres ahead where a vehicle looks for the edge of the asphalt
+const ANY = { id: 'cd70', v: 9 }; // where this motorbike may not go, nobody drives
 export class Locals {
   /** D: drivers.js. town: net.js. sizes: [width, height, length] of each kind */
   // Every field by its own name, not in one bulk copy: after a bulk copy the browser keeps this object as a table and searches it at every read.
@@ -371,7 +372,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
       if (N.open != null) return false;
       let thin = this.thin.get(N);
       if (thin === undefined) {
-        thin = N.ends.every(e => e.S.id === road || e.S.path.at(clamp(e.s, 0, e.S.path.length - .01), {}).w < 2.5);
+        thin = N.ends.every(e => e.S.id === road || !allowed(ANY, e.S, this.town) || e.S.path.at(clamp(e.s, 0, e.S.path.length - .01), {}).w < 2.5);
         this.thin.set(N, thin);
       }
       if (!thin) return false;
@@ -579,6 +580,17 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
   behind2(c, B, n, side) {
     for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c || b.soft === 2) continue; const dx = b.x - c.x, dz = b.z - c.z, on = dx * c.ch + dz * c.sh, lat = dz * c.ch - dx * c.sh - (side - c.side); if (on < 0 && on > -c.hl - b.hl - 4 - Math.max(0, b.v - c.v) * 3 && Math.abs(lat) < c.hw + b.hw + .5) return true; } return false;
   }
+  /** a bike wants to go over to `side`: does somebody faster already ride there, and reach him before he is past? */
+  passer(c, B, n, side) {
+    for (let k = 0; k < n; k++) {
+      const b = B[k];
+      if (b.c === c || b.soft === 2 || b.v < c.v + 1 || b.ch * c.ch + b.sh * c.sh < .9) continue;
+      const dx = b.x - c.x, dz = b.z - c.z, on = dx * c.ch + dz * c.sh;
+      if (on > 0 || on < -c.hl - b.hl - 1 - (b.v - c.v) * 2.5) continue;
+      if (Math.abs(dz * c.ch - dx * c.sh - (side - c.side)) < c.hw + b.hw + .4) return true;
+    }
+    return false;
+  }
   full(c, B, n, way) {
     const own = B === this.nb && c === this.nbOf, p = own ? this.nbOthers : n, F = this.nbFolk; if (own) n = p + this.nbFolks;
     for (let k = 0; k < n; k++) { const b = k < p ? B[k] : F[k - p]; if (b.c === c) continue; const dx = b.x - c.x, dz = b.z - c.z; if (dx * dx + dz * dz > 90) continue;
@@ -757,7 +769,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     // a bike squeezes past whoever is slower, on the side where there is room
     if (!c.open && c.lane2) { if (c.pass === c.lane2) c.pass = null; const off = Math.abs(c.side); if (off < .3) c.lane2 = null; else P.crawl = Math.min(P.crawl, off > 1 ? 4 : 7); } /* he changed lanes, and now his ramp comes: he falls back until he is in line again */ const wide = c.open && !c.bike && c.v > 4 && who?.c && !who.soft && P.gap > 9 /* on a wide road of Islamabad a car changes lanes too, early and in one long move */; if (!behindLoad && !load && !c.pass && !c.rest && (c.bike || wide) && leg && (who?.c || who?.soft === 2) && who.soft !== 1 && P.gap < (wide ? 34 : 11) && this.meets > -.3 && P.lead < c.v0 - (wide ? 1.2 : .7) && (this.n + c.id) % 5 === 0 && !c.zones.some(o => o.held && o.b > c.u - c.hl) && (!zone || zone.a - c.u - c.hl > (wide ? 40 : 14))) { const H = this.here(c); if (H && !(H.S.pack && H.S.b.join) /* the row on the ramp to Murree Road: who squeezes past takes the turn of those in front */) {
       const { S, w } = H, own = H.abs - c.side, b = who.c ?? who, dx = b.x - c.x, dz = b.z - c.z, mid = H.abs - dx * c.sh + dz * c.ch, C = Math.abs(b.ch * c.ch + b.sh * c.sh), half = b.hw * C + b.hl * Math.sqrt(Math.max(0, 1 - C * C)) + c.hw + (b.bike ? .34 : .4 /* its corner swings out in a turn */), long = clamp((P.gap + b.hl * 2 + c.hl * 2) * c.v0 / Math.max(.8, c.v0 - P.lead), 9, 40); let best = null;
-      for (const to of [mid - half, mid + half]) { if (Math.abs(to) + c.hw > w / 2 - .18) continue; const over = to + c.hw > -.25 && !S.oneway, need = over ? Math.min(far, long * 1.9 + 6) : Math.min(far, P.gap + b.hl * 2 + 6); if (over && to + c.hw > .12 && who.c && (this.soon(c, H, 55) || !this.landing(b, c))) continue; /* into the other half only far from a crossing and with a free place in his own row before b. Else he ends at the crossing in front of those who come out of it, and nobody moves any more */ if (over && w < 4.4) continue; /* a tight lane: people step aside, nobody rides into the other row */ if (over && (long > 24 || zone && zone.a - c.u - c.hl < long + 8 || w < 4.4 && who.c /* a lane for one row each way: whoever overtakes there stands in front of the other row */)) continue; const side = to - own; if (Math.abs(side - c.side) > (wide ? 4.6 : 2.6) || wide && this.behind2(c, B, n, side) || this.full(c, B, n, Math.sign(side - c.side)) || this.room(c, B, n, side, over ? Math.max(far, need) : far) < need - .5) continue; if (!best || Math.abs(side - c.side) < Math.abs(best - c.side)) best = side; }
+      for (const to of [mid - half, mid + half]) { if (Math.abs(to) + c.hw > w / 2 - .18) continue; const over = to + c.hw > -.25 && !S.oneway, need = over ? Math.min(far, long * 1.9 + 6) : Math.min(far, P.gap + b.hl * 2 + 6); if (over && to + c.hw > .12 && who.c && (this.soon(c, H, 55) || !this.landing(b, c))) continue; /* into the other half only far from a crossing and with a free place in his own row before b. Else he ends at the crossing in front of those who come out of it, and nobody moves any more */ if (over && w < 4.4) continue; /* a tight lane: people step aside, nobody rides into the other row */ if (over && (long > 24 || zone && zone.a - c.u - c.hl < long + 8 || w < 4.4 && who.c /* a lane for one row each way: whoever overtakes there stands in front of the other row */)) continue; const side = to - own; if (Math.abs(side - c.side) > (wide ? 4.6 : 2.6) || (wide ? this.behind2(c, B, n, side) : this.passer(c, B, n, side)) || this.full(c, B, n, Math.sign(side - c.side)) || this.room(c, B, n, side, over ? Math.max(far, need) : far) < need - .5) continue; if (!best || Math.abs(side - c.side) < Math.abs(best - c.side)) best = side; }
       if (best !== null) { c.how = 'bike' + (who.soft ?? 0) + ' to ' + (best + own).toFixed(1); c.pass = new Pass(best, !wide, c.u + (who.c ? 40 : P.gap + c.hl * 2 + 2), undefined, who.c ? b : null, Math.min(c.u + (wide ? 160 : 60), zone ? zone.a - (wide ? 25 : 6) : 1e9)); if (wide) c.lane2 = c.pass; P.gap = this.room(c, B, n, c.side, far); P.lead = this.lead; } } }
   }
   /** a bike on the wrong side */
