@@ -1,5 +1,6 @@
 // Relative weights on town streets. See docs/TRAFFIC.md for the estimates.
 // Split the small bikes, vans and rickshaws among their different loads.
+import { busy } from './busy.js';
 import { KINDS } from '../ride/mix.js';
 
 const minimum = 11 / 3.6;
@@ -26,7 +27,7 @@ export function streetList(drivers) {
 const LIVELY = new Set(['Commercial Market Road']);
 export const lively = S => LIVELY.has(S?.name);
 export function liking(k, S) {
-  if (!LIVELY.has(S?.name)) return 1;
+  if (!LIVELY.has(S?.name)) return k.bike && S ? busy(S).bike ?? 1 : 1;
   return k.bike ? 1.2 : k.id === 'auto' || k.id === 'qingqi' || k.id === 'qingqiFull' ? 1.4 : .4;
 }
 
