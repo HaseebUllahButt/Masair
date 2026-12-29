@@ -35,6 +35,6 @@ export function realPlaces(streets, outlines, list = REAL) {
       const at = (by, deep = DEEP, nearer = 0) => { const s = q.s + by, e = Math.max(FRONT[0], front(by) - nearer), box = [[-q.w / 2, e], [q.w / 2, e], [q.w / 2, e + deep], [-q.w / 2, e + deep]].map(([u, d]) => corner(q, s, u, d)); return q.sg > 0 ? box : box.reverse(); };
       const court = (by, nearer = 0) => { const h = q.w / 2 + 1, e = Math.max(FRONT[0], front(by) - nearer) - .05; return [[-h, 0], [h, 0], [h, e], [-h, e]].map(([u, d]) => corner(q, q.s + by, u, d)); }; // the free ground from the asphalt to its front
       const fits = by => q.s + by > 0 && q.s + by < q.S.path.length && placed.every(o => (o.i < i ? 1 : -1) * (q.s + by - o.s) > (o.w + q.w) / 2 - .3), stands = by => placed.push({ i, s: q.s + by, w: q.w });
-      out.push({ id: q.id, court, at, fits, stands, moves: MOVES.filter(m => Math.abs(m) <= Math.max(6, q.r.near ?? 0)), S: q.S, s: q.s, real: q.r, levels: q.r.levels ?? 3 }); }); }
+      out.push({ id: q.id, least, court, at, fits, stands, moves: MOVES.filter(m => Math.abs(m) <= Math.max(6, q.r.near ?? 0)), S: q.S, s: q.s, real: q.r, levels: q.r.levels ?? 3 }); }); }
   return { places: out, lost };
 }
