@@ -17,7 +17,7 @@ const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWal
 const BODY = [-.27, .27, -.27, .27, 1.8]; // the ground and the height of a person, see PR
 const HEAD = 1.74; // height of the top of a head in people.js, before the size of the person
 
-const USE = { shop: 'retail', house: 'house', commercial: 'retail' }, BESIDE = 15, POLES = 31, PR = .27, WIRE = 5.1;
+const USE = { shop: 'retail', house: 'house', commercial: 'retail' }, BESIDE = 15, SIGHT = 150, POLES = 31, PR = .27, WIRE = 5.1;
 const GROUND = /^(plot|landmark|back|metro)/, near8 = (poly, k = .35) => { const o = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / k)); for (let j = 0; j < n; j++) o.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); } return o; };
 
 const turnOf = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), knotted = p => { for (let i = 0, n = p.length; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; const a = p[i], b = p[i + 1], c = p[j], d = p[(j + 1) % n]; if (turnOf(a, b, c) * turnOf(a, b, d) < 0 && turnOf(c, d, a) * turnOf(c, d, b) < 0) return true; } return false; };
@@ -51,7 +51,9 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // a large building of the old map can reach over the asphalt, or pass the street with a long wall and no corner near it. The town map has it in its true
   // form, or the gaps are filled: the old one goes, or it would be drawn a second time inside the new houses. The same for one close to the street that found no place in the row: it only kept the ground empty
   const double = poly => near8(poly).some(p => street(...p) < 9) || all.some(o => /^town/.test(o.id) && Math.hypot(o.m[0] - poly[0][0], o.m[1] - poly[0][1]) < 120 && (inside(poly, ...o.m) || inside(o.poly, ...centre(poly))));
-  for (const { d } of w.data) for (const b of d.buildings) if (b.dist >= 75 && !b.gone && (old('far' + b.id, b.poly, { use: b.use, levels: b.levels || Math.max(1, Math.round(b.h / 3.3)), h: b.h, name: b.name }) || double(b.poly))) { far.push(b.id); taken.add(b.id); }
+  // sides.js leaves out the houses of the map that nobody sees from Murree Road, but their ground stays claimed. A town street shows them: beside it they become real houses, farther back the game draws them again
+  const kept = new Set(claims.all.filter(c => c.tag === 'plot').map(c => c.own)), show = [], unseen = b => b.gone && kept.has(b.id), posts = town.streets.filter(S => S.path).flatMap(S => Array.from({ length: Math.ceil(S.path.length / 20) + 1 }, (_, i) => { const p = S.path.at(Math.min(S.path.length, i * 20)); return [p.x, p.z]; })), sight = (x, z) => posts.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < SIGHT ** 2);
+  for (const { d } of w.data) for (const b of d.buildings) if (b.dist >= 75 && (!b.gone || unseen(b)) && (old('far' + b.id, b.poly, { use: b.use, levels: b.levels || Math.max(1, Math.round(b.h / 3.3)), h: b.h, name: b.name }) || double(b.poly))) { far.push(b.id); taken.add(b.id); } else if (unseen(b)) { if (sight(...centre(b.poly))) show.push(b.id); else taken.add(b.id); }
   // second-row houses of Murree Road beside a street: they turn their front to it. Those with a real shop name stay
   for (const c of w.cells.values()) for (const p of c.plots) if (p.E && !p.civic && p.dist >= 38 && !p.shops.length && !p.E.some(e => e.shops.length) && !drop.has(p.id) && old('main' + p.id, p.poly, { use: p.use, levels: p.lv, h: p.h, name: '', was: p.id })) { drop.add(p.id); taken.add(p.id); }
   // sides.js leaves out houses that nobody sees from Murree Road, but their ground stays claimed: it is free for the street
@@ -260,5 +262,5 @@ export function planTown({ w, town, net, route, zoneOf }) {
   for (const c of blocks.values()) count.wires += c.wires.length;
   for (const c of claims.all) if (c.tag === 'way') { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } // the gaps stay empty, they are no things
   delete claims.add; // the quick squares end here
-  return { blocks, drop: [...drop], far, claims, count, plots, outside, land: (x, z) => town.land(x, z, net.land(x, z)) }; // for a few places far apart the plain question is quicker
+  return { blocks, drop: [...drop], far, show, claims, count, plots, outside, land: (x, z) => town.land(x, z, net.land(x, z)) }; // for a few places far apart the plain question is quicker
 }

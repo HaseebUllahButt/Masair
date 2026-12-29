@@ -48,7 +48,7 @@ export function dropToo(names) {
 
 /** w: a plan of the city ({ cells, behind, data }), round: { x, z, r }, load(name): a file of the map */
 export async function addHouses(w, { x, z, r }, load, zoneOf) {
-  index ??= load('town/life/index').then(o => ({ names: new Set(o.cells), drop: new Set(o.drop), far: new Set(o.far) }), e => { index = null; throw e; }); const { names, drop, far } = await index; for (const n of also) drop.add(n);
+  index ??= load('town/life/index').then(o => ({ names: new Set(o.cells), drop: new Set(o.drop), far: new Set(o.far), show: new Set(o.show) }), e => { index = null; throw e; }); const { names, drop, far, show } = await index; for (const n of also) drop.add(n);
   // the plain houses behind Murree Road that a street now shows in full, or that stood in its way
   const keep = list => {
     const rest = list.filter(o => !drop.has(o.own) && !falseHouse(o));
@@ -65,7 +65,7 @@ export async function addHouses(w, { x, z, r }, load, zoneOf) {
     if (c.plots.some(p => !c.town && drop.has(p.id))) c.plots = c.plots.filter(p => !drop.has(p.id));
   }
   for (const id in w.behind ?? {}) w.behind[id] = keep(w.behind[id]);
-  for (const { d } of w.data ?? []) for (const b of d.buildings) if (far.has(b.id)) b.gone = true;
+  for (const { d } of w.data ?? []) for (const b of d.buildings) if (far.has(b.id)) b.gone = true; else if (show.has(b.id)) b.gone = false; // a town street shows it
   const want = new Map(), near = v => [Math.floor((v - r) / BLOCK), Math.floor((v + r) / BLOCK)];
   if (r > 5000) for (const n of names) want.set(n, null); else { const [i0, i1] = near(x), [j0, j1] = near(z); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const n = cellOf((i + .5) * BLOCK, (j + .5) * BLOCK); if (names.has(n)) want.set(n, null); } }
   await Promise.all([...want.keys()].map(async n => { if (!files.has(n)) { const p = load('town/life/' + n); files.set(n, p); p.catch(() => files.delete(n)); } want.set(n, await files.get(n)); }));

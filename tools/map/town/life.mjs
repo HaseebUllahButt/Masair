@@ -40,7 +40,7 @@ for (const { path } of route.ways ?? []) { const q = path.at(path.length / 2), a
 // a road on a bridge shows above the houses: its blocks count as ground wherever they are seen
 const high = new Set(), SIDE = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24]]; for (const Q of [route.north, route.south, ...(route.ways ?? []).map(w => w.path), ...P.town.streets.filter(s => s.path).map(s => s.path)]) for (let s = 0; s < Q.length; s += 6) { const q = Q.at(s); if (q.y > P.land(q.x, q.z) + 2) for (const [a, b] of SIDE) high.add(Math.floor((q.x + a) / S) * 1e5 + Math.floor((q.z + b) / S)); }
 const sees = await lookRound({ batch: (map, stands) => visibility(map, stands, high), roads, decks: b => high.has(b), claims: P.claims, town: P.town, land: P.land, homes }), t2 = performance.now() - t, squares = Object.values(sees);
-const files = [['index', { cells: [...out.keys()], drop: P.drop, far: P.far }], ['sees', sees], ...out];
+const files = [['index', { cells: [...out.keys()], drop: P.drop, far: P.far, show: P.show }], ['sees', sees], ...out];
 const output = files.map(([n, d]) => {
   const s = JSON.stringify(d);
   bytes += s.length;
@@ -49,7 +49,7 @@ const output = files.map(([n, d]) => {
 });
 write(output);
 const lines = [], log = (...args) => { lines.push(args.join(' ')); console.log(...args); };
-log(JSON.stringify(P.count), 'cells', out.size, 'KB', bytes >> 10, 'largest', most[0] >> 10, most[1], 'dropped', P.drop.length, P.far.length, Math.round(performance.now() - t), 'ms');
+log(JSON.stringify(P.count), 'cells', out.size, 'KB', bytes >> 10, 'largest', most[0] >> 10, most[1], 'dropped', P.drop.length, P.far.length, 'shown again', P.show.length, Math.round(performance.now() - t), 'ms');
 log('squares', squares.length, 'blocks seen from one', (squares.reduce((n, s) => n + (s.indexOf('|') >> 1), 0) / squares.length).toFixed(1), 'ground', (squares.reduce((n, s) => n + s.length - s.indexOf('|') - 1, 0) / squares.length).toFixed(1), 'bridges', high.size, 'KB', JSON.stringify(sees).length >> 10, 'after', Math.round(t2), 'ms');
 log('plan', Math.round(t1 / 1e3), 's, look round', Math.round((t2 - t1) / 1e3), 's, all', Math.round((performance.now() - t) / 1e3), 's');
 if (!process.argv.includes('--dry')) keep(P, before, output, lines);
