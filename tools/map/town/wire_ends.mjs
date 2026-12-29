@@ -1,10 +1,11 @@
 // Finds the wires over the lanes that end in the air: draws the houses at both ends and measures the way from the end to the nearest drawn wall.
-//   node tools/map/town/wire_ends.mjs [--least=0.5]
+// An end lies up to 0.55 m inside its wall, and the wires of the tower at Fowara Chowk hang on its mast: both are right.
+//   node tools/map/town/wire_ends.mjs [--least=0.6]
 import { readFileSync, readdirSync } from 'node:fs';
 import { plan, kept, stamp, TOWN } from './plan.mjs';
 import { unpack } from '../../../src/town/street-plan-file.js';
 import { bounds } from '../../../src/city/claims.js';
-const least = +(process.argv.find(a => a.startsWith('--least='))?.slice(8) ?? .5), P = await kept(stamp(false)) ?? await plan(), { w } = P, { env, drawPlot, Mesh } = w;
+const least = +(process.argv.find(a => a.startsWith('--least='))?.slice(8) ?? .6), P = await kept(stamp(false)) ?? await plan(), { w } = P, { env, drawPlot, Mesh } = w;
 const dir = new URL(`../../../public/map/${TOWN}/life/`, import.meta.url), plots = [], ends = [], cell = new Map(), key = (x, z) => Math.floor(x / 16) + '_' + Math.floor(z / 16);
 const add = (p, e) => { const b = bounds(p.poly), o = { p, e }; plots.push(o); for (let X = Math.floor((b[0] - 1) / 16); X <= Math.floor((b[1] + 1) / 16); X++) for (let Z = Math.floor((b[2] - 1) / 16); Z <= Math.floor((b[3] + 1) / 16); Z++) { const k = X + '_' + Z; if (!cell.has(k)) cell.set(k, []); cell.get(k).push(o); } };
 for (const f of readdirSync(dir).filter(f => !/index|sees/.test(f)).sort()) { const J = JSON.parse(readFileSync(new URL(f, dir))); for (const id in J) { const e = env((+id.split('_')[1] + .5) * 64), c = unpack(J[id], e.zone); for (const p of c.plots) add(p, e);
@@ -19,5 +20,5 @@ const near = (M, X, Y, Z) => { let best = 1e9; const g = i => [M.pos[i * 3] - X,
 const M = new Mesh(16384), todo = new Map(); ends.forEach((q, i) => { q.d = 9; for (const o of cell.get(key(q[1], q[3])) ?? []) { const b = o.b ??= bounds(o.p.poly); if (q[1] < b[0] - 1 || q[1] > b[1] + 1 || q[3] < b[2] - 1 || q[3] > b[3] + 1) continue; if (!todo.has(o)) todo.set(o, []); todo.get(o).push(q); } });
 if (!M.idx) throw Error('the mesh has no index list: ' + Object.keys(M));
 for (const [o, L] of todo) { M.n = M.t = M.quiet = M.small = M.off = 0; M.soft.length = M.tiny.length = M.lights.length = 0; M.ids.clear(); drawPlot(M, o.p, { ...o.e, zone: o.p.zone }, 0); for (const q of L) { const d = near(M, q[1], q[2], q[3]); if (d < q.d) { q.d = d; q.own = o.p.id; } } }
-const bad = ends.filter(q => q.d > least).sort((a, b) => b.d - a.d); console.log(ends.length / 2, 'wires,', bad.length, 'ends in the air'); for (const q of bad.slice(0, 60)) console.log(q[0], q.slice(1, 4).map(v => v.toFixed(1)).join(' '), 'nearest wall', q.d.toFixed(2), q.own ?? '-');
+const bad = ends.filter(q => q.d > least && !q[0].startsWith('chowk')).sort((a, b) => b.d - a.d); console.log(ends.length / 2, 'wires,', bad.length, 'ends in the air'); for (const q of bad.slice(0, 60)) console.log(q[0], q.slice(1, 4).map(v => v.toFixed(1)).join(' '), 'nearest wall', q.d.toFixed(2), q.own ?? '-');
 process.exit(bad.length ? 1 : 0);
