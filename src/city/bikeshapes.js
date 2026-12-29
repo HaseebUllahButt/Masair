@@ -1,6 +1,6 @@
 // The parked motorbikes of the streets: four models, three forms by distance, and what makes one bike differ from the next.
 // Seen in films and photos (docs/TOWN-LIFE.md): some stand on the side stand and lean to the left, some on the main stand. The handlebar is turned, the front
-// mudguard is often chrome, the tank has coloured stripes, the seat its own cover. Riders of restaurants have a large yellow or black box behind the seat (photo of July 2024). Real sizes: maker's sheets of the CD 70, CG 125 and YBR 125.
+// mudguard is often chrome, the tank has coloured stripes, the seat is black. A few tanks are bright green or yellow. Riders of restaurants have a large yellow or black box behind the seat (photo of July 2024). Real sizes: maker's sheets of the CD 70, CG 125 and YBR 125.
 import { L, Mesh, Frame, dice } from './mesh.js';
 
 const m = (l, c) => ({ l, c }), M = c => m(L.METAL, c), O = [[0, 0], [0, 0], [0, 0], [0, 0]];
@@ -103,10 +103,10 @@ export function bikeShape(model, form) {
 
 // ---- what one bike looks like
 const REDS = [0, 0, 0, 1, 1, 2, 3], BLACKS = [4, 4, 5, 6];
-const SEATS = [0x232225, 0x232225, 0x2b2a2e, 0x1f1e22, 0x4a2a20, 0x5a1f26, 0x2c3550, 0x6e5a44], BOXES = [0xe8b81c, 0x222126]; // covers: most black, some brown, dark red, blue or tan (shares estimated)
+const SEATS = [0x232225, 0x232225, 0x2b2a2e, 0x1f1e22, 0x29272b, 0x1b1a1d, 0x4a2a20, 0x4f1d23], BOXES = [0xe8b81c, 0x222126]; // covers: black in all frames where one can see it, the brown and dark red ones are an estimate
 const seatOf = k => ((k >> 2 & 15) * 5 + (k >> 6 & 7) * 3 + (k >> 9 & 15)) % 8;
 /** paint of the tank: reds, blacks, then the colours that one sees now and then */
-export const BIKE_PAINT = [0xb3202a, 0xa31c25, 0xc22b24, 0x7d1a22, 0x1c1c20, 0x17181d, 0x2a2a2f, 0x1e4f86, 0x2a3f6e, 0x9ea3a8, 0x4b4f55, 0x2f6b3c, 0xd9a520, 0xc4552a, 0xdedbd2, 0x6fa6b8];
+export const BIKE_PAINT = [0xb3202a, 0xa31c25, 0xc22b24, 0x7d1a22, 0x1c1c20, 0x17181d, 0x2a2a2f, 0x1e4f86, 0x2a3f6e, 0x9ea3a8, 0x4b4f55, 0x1f9e45, 0xd9bd2c, 0xc4552a, 0xdedbd2, 0x6fa6b8];
 const TRIMS = [0xe9e6dc, 0xb9bdc1, 0xd9a840, 0x4a9ad0, 0x3f9a5a, 0xe0702a, 0xb3202a, 0x1c1c20];
 const RED = [0, 0, 2, 3, 4, 7], BLACK_ = [3, 3, 4, 6, 1, 2, 0], OTHER = [0, 1, 7, 7];
 const shares = { any: [58, 21, 17, 4], sale: [62, 14, 22, 2] }; // percent of each model: an estimate from the films, docs/TOWN-LIFE.md
