@@ -302,10 +302,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   };
   // Junctions and ordinary road shapes take the same finish in the walk
   // and on the apron at Lal Haveli. Neither needs a second layer of paving.
-  // Use one axis for the rings on both sides of the cell boundary.
+  // Follow both corners and keep the rings continuous across the cell boundary.
   const arcade = (x,z) => {
-    const u = x-528, v = z+4062.5, length = Math.hypot(86,91);
-    return [(91*u+86*v)/length, (86*u-91*v)/length];
+    const q = town.near(x,z).find(o => o.S.name === 'Commercial Market lane');
+    return [q.lat,q.s];
   };
   const square = (poly, pts, type, distance) => fan(road, poly.map(([x,z]) => {
     const k = key(x,z);

@@ -39,14 +39,16 @@ SCOUT placed the market between Al Jannat Mall and T2 Plaza.
 The exact line, width, height and end are estimates. OpenStreetMap way 125848951 outlines the market building.
 The negative number -125848951 identifies the estimated path in the game.
 
-Street 221 starts on street 12 south of the mall at (513.28, -4046.92).
-It passes (528, -4062.5) and ends at (614, -4153.5).
+Street 221 starts on street 12 between Al Janat Mall and Rasheed Sweets at (510.64, -4063.31).
+It passes (523, -4065.6) and (546, -4079.8) and ends at (614, -4153.5).
 The rider and walkers share all 10 m. Drivers stay on the road.
-The same stones continue 3.2 m under each row of arches to the shop walls.
+The walks fit between the two existing buildings. They widen from 0.7 m to 3.2 m
+after 25 m on the mall side and 20 m on the Rasheed side.
 Only the middle of the lane has the rings seen in the film.
 Edges 66 and 469 keep the same one-way street. Edge 470 adds the lane after all old streets.
 The cell field `arcade` gives the asphalt polygon that takes the stone rings.
-Its first and last pairs of points cut the shop apron at the entrance.
+The first three points cut the mall side of the apron. The other cut ends
+two points before the end of the ring. Those two points follow the road bend.
 
 Run `python3 tools/map/town/arch.py` once on the saved map after the market divider.
 Run `node tools/arch_lane.mjs` to check the street numbers, road join, paving and driver rule.

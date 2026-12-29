@@ -48,10 +48,11 @@ export function aprons(roads, lane) {
     if (!i || !lane) return [edge.concat(outer)];
     // Both sides of the lane meet the concrete at an angle. Keep each
     // shared corner from the map, including the bend on the shop side.
-    const r = lane.rings[0], [a,b] = r, [c,d] = r.slice(-2);
+    // Each cut has a bend. The last two vertices follow the main road.
+    const r = lane.rings[0], [a,m,b] = r, [c,n,d] = r.slice(-5,-2);
     return [
-      [...edge.filter(p => p[1]<a[1]), a,b, ...outer.filter(p => p[1]<b[1])],
-      [d, ...edge.filter(p => p[1]>d[1]), ...outer.filter(p => p[1]>c[1]), c]
+      [...edge.filter(p => p[1]<a[1]), a,m,b, ...outer.filter(p => p[1]<b[1])],
+      [d, ...edge.filter(p => p[1]>d[1]), ...outer.filter(p => p[1]>c[1]), c,n]
     ];
   });
 }

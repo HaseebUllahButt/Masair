@@ -32,7 +32,7 @@ for (const {S: street, s} of S.a.ends) {
     if (lane) assert.equal(p.w, 10);
     around(p.x, p.z);
     // Check the full walk under the arches once clear of the one-way street.
-    const half = lane && m >= 10 ? 8.2 : p.w/2;
+    const half = lane && m >= 28 ? 8.2 : p.w/2;
     for (let l = .05-half; l < half; l += .2) {
       const x = p.x+p.rx*l, z = p.z+p.rz*l, y = town.height(x,z);
       const t = world.cast(a.set(x,y+1.2,z), b.set(x,y-1.5,z), false);
