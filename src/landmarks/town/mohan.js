@@ -1,7 +1,7 @@
 // Mohan Temple and the Muhammadi mosque in Landa Bazaar, wall to wall: left the old temple with its black carved spire, cream walls and brown wooden bay over the street, right the white tiled mosque with pointed windows, purple lines and one minaret.
 // From a visitor's film of October 2026, a picture of about 2012 (the whole spire) and the view from above. A bush grows on the top of the spire. Heights are good to about 15 percent; backs, the north wall and the ground floor of the temple are partly a guess. The panels with holy writing stay empty.
 import { L, mat, night, round, taper, sideOf, sideWall, lit, BULBS } from '../road/parts.js'; import { letters } from './letters.js'; import { ahead, IRON } from './yard.js';
-const CREAM = mat(L.STAIN, 0xdfc89c), OLD = mat(L.STAIN, 0xbca47c), SOOT = mat(L.STAIN, 0x6c6252), CARVED = mat(L.STONE, 0x8a7c66), PALE = mat(L.STAIN, 0xb4a284), DARK = mat(L.PLASTER, 0x2a2420), WOOD = mat(L.WOOD, 0x5c4434), PLANK = mat(L.WOOD, 0x46342a), TIN = mat(L.SHEET, 0x7a6a5c), GROUND = mat(L.STAIN, 0x8e8478);
+const DIM = night(.07, 1), CREAM = mat(L.STAIN, 0xdfc89c, DIM), OLD = mat(L.STAIN, 0xbca47c), SOOT = mat(L.STAIN, 0x6c6252), CARVED = mat(L.STONE, 0x8a7c66, DIM), PALE = mat(L.STAIN, 0xb4a284, DIM), DARK = mat(L.PLASTER, 0x2a2420), WOOD = mat(L.WOOD, 0x5c4434), PLANK = mat(L.WOOD, 0x46342a), TIN = mat(L.SHEET, 0x7a6a5c), GROUND = mat(L.STAIN, 0x8e8478);
 const TILE = mat(L.TILE, 0xe6e4dc), PURPLE = mat(L.TILE, 0x7e3a5c), NAVY = mat(L.TILE, 0x2c3a96), RED = mat(L.METAL, 0xb02c34), SHUT = mat(L.METAL, 0x6e6a66), GLASS = mat(L.GRILLE, 0x54504c), WHITE = mat(L.PLASTER, 0xecebe6), GREY = mat(L.TILE, 0x9aa2b4), ROUGH = mat(L.CONCRETE, 0x9c978e), DOOR = mat(L.WOOD, 0x3c5a52), BUSH = mat(L.LEAF, 0x4c6a2c), STRING = mat(L.METAL, 0xf4e2b0, BULBS);
 /** pointed arch line from the left foot over the top to the right foot */
 const point = (u, r, s, t, k) => Array.from({ length: 2 * k + 1 }, (_, j) => { const x = j / k - 1; return [u + x * r, s + (t - s) * (1 - Math.abs(x)) ** .6]; });
@@ -53,13 +53,17 @@ function mosque(F, lod) {
   F.box(2.75, 2.95, 0, 4.6, 0, .14, RED, 'b'); F.box(7.35, 7.55, 0, 4.6, 0, .14, RED, 'b'); F.box(2.75, 7.55, 4.45, 4.62, 0, .14, RED, 'b'); fill(F, 5.15, 1.75, .1, 2.6, 3.95, .03, mat(L.OFFICE, 0x8a8470, night(.75, 1)), lod ? 2 : 6); edge(F, 5.15, 1.75, 2.6, 3.95, 0, .12, .24, NAVY, lod ? 2 : 6); for (const x of [-1, 1]) F.box(5.15 + x * 1.87 - .12, 5.15 + x * 1.87 + .12, 0, 2.6, 0, .12, NAVY, 'b');
   if (!lod) { for (const p of point(5.15, 1.84, 2.6, 4.02, 7)) F.box(p[0] - .13, p[0] + .13, p[1] - .13, p[1] + .13, .02, .17, NAVY, 'b'); F.wall(4.2, 6.1, .1, 2.7, .05, mat(L.WOOD, 0x4a3426, night(.2, 1))); F.box(5.12, 5.18, .1, 2.7, .05, .09, PALE, 'b'); F.box(3.2, 7.1, 0, .14, 0, .62, mat(L.PAVE, 0xc4beb0), 'b'); for (const u of [.75, 4.9]) F.bar([u - .5, 4.35, .05], [u - .5, 4.5, .55], .025, IRON); F.box(.1, .42, 4.3, 4.44, .45, .7, mat(L.METAL, 0xf2f6ff, night(1, 4)), 'b'); F.box(4.3, 4.62, 4.3, 4.44, .45, .7, mat(L.METAL, 0xf2f6ff, night(1, 4)), 'b'); }
 }
-function build(F, lod) { temple(F, lod); mosque(F, lod); }
+/** the small square left of the temple, as in the film: pale paving, a tall lattice pole, a drinks stand */
+function square(F, lod) { if (lod > 1) return; F.paving(-15.5, -8, -9, 3.6, mat(L.PAVE, 0xb4a890), .05); F.paving(-8, 8, 0, 3.6, mat(L.PAVE, 0xb4a890), .05); const u = -9.6, d = .4; for (const [x, z] of [[-.16, -.16], [.16, -.16], [.16, .16], [-.16, .16]]) F.bar([u + x, 0, d + z], [u + x * .6, 9.4, d + z * .6], .03, IRON); if (!lod) for (let i = 0; i < 12; i++) { const s = i & 1 ? 1 : -1; F.bar([u - .15 * s, .3 + i * .75, d + .15], [u + .15 * s, 1.05 + i * .75, d + .15], .02, IRON); F.bar([u + .15, .3 + i * .75, d - .15 * s], [u + .15, 1.05 + i * .75, d + .15 * s], .02, IRON); } F.box(u - .9, u + .9, 9.2, 9.32, d - .05, d + .05, IRON, ''); }
+function build(F, lod) { temple(F, lod); mosque(F, lod); square(F, lod); }
 export default ahead({
-  id: 'mohanTemple', at: { x: -420.5, z: -1631.4, heading: 80 }, size: [17, 10.6, 26], up: 1,
+  id: 'mohanTemple', at: { x: -422.6, z: -1631.8, heading: 80 }, size: [22, 10.6, 26], up: 1,
   signs: { name: { en: '', ur: 'جامع مسجد محمدی', bg: '#ecebe6', fg: '#1c1a20', c2: '#7e3a5c', shape: 4 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-8.45, 8.45, -10.4, 0], y1: 11.6 }, { box: [-1.7, 8.45, -10.4, 0], y0: 11.6, y1: 16.1 }, { box: [-8.2, -1.7, -6.2, 0], y0: 11.6, y1: 26 }, { box: [1.1, 3.7, -2.9, -.3], y0: 16.1, y1: 25.2 }, { box: [-7.8, -1.8, 0, 1.7], y0: 3, y1: 6.9 }, { box: [-1.6, 8, 0, .8], y0: 3.4, y1: 15 }, { box: [-2.8, -1.7, 0, .65], y1: 1 }],
-  room: [[-8, 8, 0, 1.4]],
+  solid: [{ box: [-8.45, 8.45, -10.4, 0], y1: 11.6 }, { box: [-1.7, 8.45, -10.4, 0], y0: 11.6, y1: 16.1 }, { box: [-8.2, -1.7, -6.2, 0], y0: 11.6, y1: 26 }, { box: [1.1, 3.7, -2.9, -.3], y0: 16.1, y1: 25.2 }, { box: [-7.8, -1.8, 0, 1.7], y0: 3, y1: 6.9 }, { box: [-1.6, 8, 0, .8], y0: 3.4, y1: 15 }, { box: [-2.8, -1.7, 0, .65], y1: 1 }, { box: [-9.85, -9.35, .15, .65], y1: 9.4 }, { box: [-10.6, -8.6, .15, .65], y0: 9, y1: 9.5 }],
+  room: [[-8, 9, 0, 3.6], [-15.5, -8, -9, 3.6]],
+  trees: [{ kind: 'mulberry', u: -13, d: -6, size: 1.1 }],
+  things: [{ t: 'bike', u: -6.6, d: 1.4, turn: 84 }, { t: 'bike', u: -5.4, d: 1.4, turn: 90 }, { t: 'bike', u: -12.2, d: 1.2, turn: 78 }, { t: 'bike', u: -11, d: 1.2, turn: 86 }, { t: 'chai', u: -12.6, d: -2.6, turn: 0 }],
   people: [{ kind: 'man', pose: 'stand', u: 4.2, d: .95, look: 25 }, { kind: 'man', pose: 'stand', u: 5.6, d: 1.05, look: -30 }],
-  lights: [{ u: 5.1, v: 0, d: 1, colour: 0xf4f0e0, power: 1, radius: 8 }, { u: -5, v: 0, d: 1, colour: 0xffd8a0, power: .8, radius: 7 }, { u: -5, v: 7.2, d: .6, colour: 0xffc890, power: 1.2, radius: 9 }],
+  lights: [{ u: -11.5, v: 0, d: -1, colour: 0xffd8a0, power: 1, radius: 9 }, { u: 5.1, v: 0, d: 1, colour: 0xf4f0e0, power: 1, radius: 8 }, { u: -5, v: 0, d: 1, colour: 0xffd8a0, power: .8, radius: 7 }, { u: -5, v: 7.2, d: .6, colour: 0xffc890, power: 1.2, radius: 9 }],
 }, 1.7);
