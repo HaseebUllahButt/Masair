@@ -179,3 +179,27 @@ What each street sells comes from lists and newspapers. How it looks close by is
 - Between a real front and the asphalt, over its width plus 1 m on each side, no made-up house and no yard wall may stand (`court` in real-place.js). Bikes, cars and people may. A real front that shows less than 85 % of its width is printed as `REAL SHOP LEFT OUT`.
 - `shady` in street-kinds.js: the strip between the two roads has shade trees (their crowns begin 3.3 m above the ground), clipped bushes (`shrub`), lamps with two arms (`polelamp`) and nothing else. Seen: photos of 1 July 2024. The distances (about 16 m between trees, 33 m between lamps) are estimated.
 - `OPENINGS` in street-plan.js: where vehicles turn through that strip.
+
+### Seven divided roads, second town plan
+
+The two directions already use separate one-way streets. Use the space
+between the two inside kerbs. Keep the asphalt at every mapped crossing
+and U-turn. Street numbers below refer to the Pindi pack.
+
+| Street | Daylight evidence, seen | Extent in game metres, estimated |
+| --- | --- | --- |
+| Sixth 6/7 | KartaView 1999471049 on 30 June and 2000081801, 2000081849 and 2000081881 on 1 July 2024, west of the flyover. Paving, black and yellow kerb, shade trees, palms, bushes and lamps with two arms. | x 280 to 1083 |
+| Haider 100/102 | KartaView 1999536073, 1999536089 on 30 June 2024 near the GPO. Yellow line, black and yellow kerb, round clipped shrubs and lamps with two arms. | x -1446 to -1280 |
+| Kashmir 93/96 | KartaView 2000069113, 2000069145 on 1 July 2024, west from 33.60021, 73.06093. Narrow dusty concrete strip. | x -618 to -352 |
+| Kashmir 98/99 | KartaView 1999533993 on 30 June 2024 at 33.594737, 73.050441. Yellow line, bare black and yellow kerb, lamp posts. The short palms stand on the outside pavement. | x -1356 to -1278 south of Haider. |
+| Liaqat 69/70 | July 2026 street views l1 near Fowara and mo2, m1 near Moti Masjid. Plain kerb near Fowara. Dark stone boxes, palms, shrubs and lamps near the mosque. KartaView 1999501177 on 30 June 2024 also shows the boxes. | x -882 to -497. The boxes start near x -735. |
+| Bakery 84/85/86 | KartaView 2000069753, 2000069785, 2000069833 on 1 July 2024. Pavers and trees, then concrete blocks. | z -36 to 151. Blocks near z 42 to 78. |
+| Iqbal 28/29 | KartaView 2000077289, 2000077305 on 1 July 2024, east from 33.61328, 73.06325. Bare low kerb up to the opening. | x -394 to -15 |
+| Fourth B 8/9 | KartaView 2014034313, 2014034361 on 19 July 2024 near 33.63318, 73.06739. Grass, short palms, clipped shrubs and lamps with two arms. | x 163 to 548 |
+
+The photos prove only the visible part. Between a photo and the next
+crossing the finish, plant spacing and lamp spacing are estimates.
+The night appearance is an estimate. The black and yellow paint on Sixth
+Road agrees with the flyover pictures in sixth-road.md. The pink brick
+and small trees in saddar.md (2000049913 and 2000049721) belong to a
+section beyond the mapped road ends at nodes 269 and 270. Fifth Road was not seen.

@@ -131,3 +131,37 @@ export function planter(F, R, lo) { const g = m(L.CONCRETE, R.of([0x9aa0a4, 0x8d
   const leaf = [0x3f6f35, 0x4f7f3a, 0x35602f]; if (tall) { F.bar([0, .7, 0], [0, 1.4, 0], .03, W(0x6a5038)); for (let i = 0; i < (lo ? 2 : 4); i++) heap(F, 0, 1.0 + i * .34, 0, .3 - i * .05, .5, m(L.LEAF, leaf[i % 3]), lo ? 5 : 7); } else for (const [u, d] of lo ? [[0, 0]] : [[-.2, -.18], [.22, -.1], [0, .22]]) heap(F, u, .7, d, lo ? .4 : .26, R.in(.35, .6), m(L.LEAF, R.of(leaf)), lo ? 5 : 7); }
 /** the brown boxes of wooden slats that hide the cables and meters under the lamps */
 export function slatBox(F, R, lo) { const c = W(0xa06a36), k = W(0x7a4c26), n = lo ? 5 : 15; F.box(-1.6, 1.6, 0, 2.05, -.6, .6, k, 'u', .8, .6); F.box(-1.66, 1.66, 2.05, 2.12, -.66, .66, c, ''); for (const u of [-1.62, -.03, 1.56]) for (const d of [-.62, .56]) F.box(u, u + .07, 0, 2.05, d, d + .06, c, 'tu'); const all = () => { for (let i = 0; i < n; i++) { const v = .08 + i * 1.95 / n, h = 1.95 / n * .62; F.box(-1.58, 1.58, v, v + h, .6, .63, c, 'blr'); F.box(-1.58, 1.58, v, v + h, -.63, -.6, c, 'flr'); for (const s of [-1, 1]) F.box(s < 0 ? -1.63 : 1.6, s < 0 ? -1.6 : 1.63, v, v + h, -.58, .58, c, s < 0 ? 'rfb' : 'lfb'); } }; if (lo) all(); else F.m.fine(all); }
+
+// The narrow box at Moti Masjid limits the spread across the road.
+function palm(F, R, lo, y, w, d) {
+  F.tube(0, 0, y - 1, y, .084, .054, lo ? 4 : 6, W(0x755438), false, .64, .92);
+  const n = lo ? 5 : 10, start = R() * 6.28;
+  for (let i = 0; i < n; i++) {
+    const a = start + i * 6.283 / n, x = Math.cos(a), z = Math.sin(a);
+    const lift = i % 2 ? .31 : -.19, c = R.of([0x617f37, 0x425f25, 0x75883f]);
+    const point = (t, h, b) => F.at((x*t-z*b)*w, y+h, (z*t+x*b)*d);
+    const q = [point(0,0,0), point(.54,.22+lift*.6,.16), point(1,lift,0), point(.54,.22+lift*.6,-.16)];
+    const uv = [[0,0],[.5,1],[1,0],[.5,-1]];
+    F.m.face(q, uv, c, .96, L.LEAF);
+    F.m.face(q.reverse(), uv.reverse(), c, .72, L.LEAF);
+  }
+}
+export function shortPalm(F,R,lo) {
+  const y = R.in(1.7,2.4);
+  F.tube(0, 0, 0, y-.98, .11, .085, 5, W(0x63482e), false, .56, .88);
+  palm(F,R,lo,y,.71,.71);
+}
+export function palmBox(F,R,lo) {
+  F.box(-1.09,1.09,0,.58,-.21,.21,m(L.STONE,0x564f47),'u',.93,.6);
+  if (!lo) {
+    F.box(-1.12,1.12,.54,.63,-.24,.24,m(L.CONCRETE,0x95897a),'u',1,.7);
+    F.box(-1.04,1.04,.628,.64,-.18,.18,m(L.STONE,0x503622),'u');
+  }
+  palm(F,R,lo,1.62,.81,.23);
+  if (!lo) for (const u of [-.74,.74]) heap(F,u,.61,0,.21,.39,m(L.LEAF,0x49622b),5);
+}
+export function kerbBlock(F,R,lo) {
+  const stone = m(L.CONCRETE,R.of([0xaba497,0xb8b1a4,0x989487]));
+  F.box(-.82,.82,0,.78,-.105,.105,stone,'u',1,.72);
+  if (!lo) F.box(-.84,.84,0,.22,-.23,.23,stone,'u',.9,.55);
+}
