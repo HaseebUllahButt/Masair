@@ -35,7 +35,7 @@ let joins=0, worst=0;
 function checkJoin(S,node,end) {
   const P=S.path, p=P.at(end ? P.length : 0), sign=end ? -1 : 1;
   around(node.x,node.z);
-  let peak=0, where;
+  let peak=0, where=[];
   for (let l=-1;l<=1;l+=.25) {
     let prev;
     for (let j=-4;j<=16;j++) {
@@ -48,9 +48,9 @@ function checkJoin(S,node,end) {
   }
   joins++;
   worst=Math.max(worst,peak);
-  if (peak>.03) {
+  if (peak>.03 || process.argv.includes('--show')) {
     console.log('join',S.edges[0][15],end?'end':'start',peak.toFixed(4),...where);
-    faults++;
+    if (peak>.03) faults++;
   }
 }
 const seen = new Set();
@@ -60,7 +60,6 @@ for (const S of town.streets) {
   seen.add(way);
   length += S.path.length;
   for (const node of [S.a,S.b]) {
-    if (!node.ends.some(t=>t.S.name.startsWith("7th Avenue"))) continue;
     if (node.ends.some(t=>t.S!==S)) checkJoin(S,node,node===S.b);
   }
   if (process.argv.includes('--joins')) continue;
