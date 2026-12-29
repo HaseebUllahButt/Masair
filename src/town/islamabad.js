@@ -94,12 +94,12 @@ function planter(hard,x,y,z,ox,oz,seed) {
 function retaining(q) {
   const left = q.lat<0;
   switch (q.S.edges[0][15]) {
-    case 19888208: return left && [826,901];
+    case 477974098: return left && [q.S.path.length-12,q.S.path.length+4];
+    case 19888208: return left && [826,878];
     case 6356260: return left && [68,116];
-    case 159360536: return [197,265];
+    case 159360536: return [189,303];
     case 398067764: return left ? [212,315] : [200,311];
-    case 159360534: return !left && [154,205];
-    case 159360544: return !left && [48,104];
+    case 159360534: return !left && [154,182];
   }
 }
 
@@ -171,7 +171,13 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   }
   if (!bridge && Math.max(ha,hb) <= .15) return false;
   const panel = (d,e,ya0,yb0,ya1,yb1,n,colour,sky) => {
-    const end = (p,y,k,s,up) => hard.v(p[0]+ox*k,y+up,p[1]+oz*k,n,s,k+up,colour,sky);
+    // At the split the two outside corners meet at a point. Bring
+    // the backs together there instead of projecting into the next lane.
+    const end = (p,y,k,s,up) => {
+      if (bridge && (way === 804323422 || way === 697522945))
+        k *= Math.min(1,Math.hypot(p[0]-569.79,p[1]+12999.02));
+      return hard.v(p[0]+ox*k,y+up,p[1]+oz*k,n,s,k+up,colour,sky);
+    };
     hard.q(end(a,ya,d,la,ya0),end(b,yb,d,lb,yb0),end(b,yb,e,lb,yb1),end(a,ya,e,la,ya1));
   };
   const toe = walk ? .15 : 0, width = zeroPoint ? .36 : bridge ? .24 : .34; // the Jinnah map reserves .25 m
@@ -198,7 +204,9 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   const foot = zeroPoint ? 0 : bridge ? -.79 : bank ? -2.6 : -.36;
   panel(width,width,foot,foot,ha,hb,[ox,0,oz],concrete,.81);
   panel(0,width,foot,foot,foot,foot,[0,-1,0],base,.48);
-  return true;
+  // Below the sloping nose a wheel can still reach the verge.
+  // Keep its normal bank until a full-height wall protects it.
+  return !bank || Math.min(ha,hb) > toe+.74;
 }
 
 // At the Jinnah ring the two tubes have ceilings at 55.22 m. The
