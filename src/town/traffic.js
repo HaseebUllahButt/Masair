@@ -452,7 +452,19 @@ export class Locals {
     for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c || b.soft === 2) continue; const dx = b.x - c.x, dz = b.z - c.z, on = dx * c.ch + dz * c.sh, lat = dz * c.ch - dx * c.sh - (side - c.side); if (on < 0 && on > -c.hl - b.hl - 4 - Math.max(0, b.v - c.v) * 3 && Math.abs(lat) < c.hw + b.hw + .5) return true; } return false;
   }
   full(c, B, n, way) {
-    for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c) continue; const dx = b.x - c.x, dz = b.z - c.z; if (dx * dx + dz * dz > 90) continue; const C = Math.abs(b.ch * c.ch + b.sh * c.sh), S = Math.sqrt(Math.max(0, 1 - C * C)), side = (dz * c.ch - dx * c.sh) * way; const on = dx * c.ch + dz * c.sh, comes = on < 0 && b.ch * c.ch + b.sh * c.sh > .5 ? clamp((b.v - c.v) * .9, 0, 3.5) : 0; /* somebody faster comes up from behind: first he goes past */ if (side < .1 || Math.abs(on) > c.hl + b.hl * C + b.hw * S + .5 + comes) continue; if (side < c.hw + b.hw * C + b.hl * S + .32) return true; }
+    for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c) continue; const dx = b.x - c.x, dz = b.z - c.z; if (dx * dx + dz * dz > 90) continue;
+      const C = Math.abs(b.ch * c.ch + b.sh * c.sh), S = Math.sqrt(Math.max(0, 1 - C * C)), side = (dz * c.ch - dx * c.sh) * way;
+      const on = dx * c.ch + dz * c.sh, comes = on < 0 && b.ch * c.ch + b.sh * c.sh > .5 ? clamp((b.v - c.v) * .9, 0, 3.5) : 0; /* somebody faster comes up from behind: first he goes past */
+      // A truck steering out points away from its tail. Check the tail
+      // in the following car's direction too, until it clears the car.
+      if (on < 0 && !c.bike && b.c && c.ch * b.ch + c.sh * b.sh > .94) {
+        const across = (dz * b.ch - dx * b.sh) * way;
+        if (across > 0 && across < b.hw + c.hw * C + c.hl * S + .5 &&
+            -(dx * b.ch + dz * b.sh) < b.hl + c.hl * C + c.hw * S + .5 + comes) return true;
+      }
+      if (side < .1 || Math.abs(on) > c.hl + b.hl * C + b.hw * S + .5 + comes) continue;
+      if (side < c.hw + b.hw * C + b.hl * S + .32) return true;
+    }
     return false;
   }
   /** is b behind c in the same bend? Then b waits, not c */
