@@ -316,14 +316,16 @@ export class Locals {
   meet(a, oa, b, ob) { const A = a.line, B = b.line, r = (a.hw + b.hw + .45) ** 2, way = (T, i) => { const p = Math.max(0, i - 1), q = Math.min(T.x.length - 1, i + 1); return Math.atan2(T.z[q] - T.z[p], T.x[q] - T.x[p]); }; for (let i = Math.max(0, Math.floor(oa.a)); i <= oa.b; i++) for (let j = Math.max(0, Math.floor(Math.max(ob.a, b.u - b.hl))); j <= ob.b; j++) if ((A.x[i] - B.x[j]) ** 2 + (A.z[i] - B.z[j]) ** 2 < r) return Math.abs(wrap(way(A, i) - way(B, j))) > .6; return false; }
   /** does b stand in the row behind c? */
   waits(b, c) { for (let q = b, i = 0; i < 12; i++) { if (q.v > .3 || !(q = q.front ?? (q.leg?.S.pack && q.ask && !q.ask.held && q.why?.startsWith('row behind') ? q.ahead : null) /* he stands beside the first of his row: that one is not in front of him, but he waits for it */)) return false; if (q === c) return true; } return false; }
-  /** b stands behind c, or behind the rider who has stood in the row behind c for some seconds: he cannot move before c does */
-  behind(b, c) { return this.waits(b, c) || b.by === 'rider' && b.v < .5 && this.led(c) && !this.led(b); }
+  /** b stands behind c, or right against him, or behind the rider who has stood in the row behind c for some seconds: he cannot move before c does */
+  behind(b, c) { return this.waits(b, c) || b.v < .5 && (b.by === c.id && b.still > 3 && c.still > 3 || b.by === 'rider' && this.rs > 3 && this.fore(c) && !this.fore(b)); }
   /** b waits for one who crosses his way and who himself stands behind c: if c lets b go first, nobody ever moves */
   stuck(b, c) { return !!b.crossed && !!b.why?.startsWith('crosses') && this.cars.includes(b.crossed) && this.behind(b.crossed, c); }
   /** b has no room only because somebody has just turned in before him and still drives away: he goes next, or one after the other slips in from the side */
   clears(b) { return !!b.why?.startsWith('no room') && !!b.full && b.full.v > 1 && this.cars.includes(b.full); }
   /** the rider has stood for some seconds: does c stand in the row in front of him? This row then goes first, so that he never waits long */
-  led(c) { if (!this.urged) return false; const r = this.D.rider, C = Math.cos(this.rh), Z = Math.sin(this.rh), dx = c.x - r.x, dz = c.z - r.z, a = dx * C + dz * Z; return a > 0 && a < 70 && Math.abs(dz * C - dx * Z) < 5 && c.ch * C + c.sh * Z > .5; }
+  led(c) { return this.urged && this.fore(c); }
+  /** does c stand in the row in front of the rider? */
+  fore(c) { const r = this.D.rider, C = Math.cos(this.rh), Z = Math.sin(this.rh), dx = c.x - r.x, dz = c.z - r.z, a = dx * C + dz * Z; return a > 0 && a < 70 && Math.abs(dz * C - dx * Z) < 5 && c.ch * C + c.sh * Z > .5; }
   /** Only ramps beside a wide road of Islamabad: all ways run the same way there, and nobody crosses anybody */
   beside4(N) {
     if (N.slant !== undefined) return N.slant; const on = N.ends.find(e => this.wide2(e.S)), way = e => { const b = e.s > e.S.path.length / 2 && e.s > e.S.path.length - 8 ? -1 : 1; return e.S.path.at(clamp(e.s + b * 6, 0, e.S.path.length - 1), {}).a; };
