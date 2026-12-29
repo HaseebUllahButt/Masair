@@ -1,3 +1,4 @@
+import { marketWay } from './market.js';
 // OSM ways in tools/map/town/raja.py. The same way can have many edges.
 // Keep the walk and the concrete square on their own mapped outlines.
 const bazaar = new Set([
@@ -20,7 +21,8 @@ const shops = { dirt: .54, paint: false }, kashmir = { dirt: .43, paint: true };
  *  GrGy3WJ6Aic) and the two ways of Commercial Market Road (street photos of 1 July 2024). The brick street of Commercial Market has clean stones and a
  *  plain kerb (film yHsts0tdhkU, November 2026) */
 const BARE = { dirt: .3, paint: false, bare: true }, BRICK = { dirt: .08, paint: false };
-export const edgeOf = street => street.name === 'Circular Road' ? BARE : street.name === 'Commercial Market Road' ? street.path?.w[0] < 5 ? BRICK : BARE : null;
+const FLAT = { ...BARE, flat: true };
+export const edgeOf = street => marketWay(street.edges?.[0]?.[15]) ? FLAT : street.name === 'Circular Road' ? BARE : street.name === 'Commercial Market Road' ? street.path?.w[0] < 5 ? BRICK : BARE : null;
 export function approach(street) {
   const id = street.edges[0][15];
   if (bazaar.has(id)) return street.name === 'Liaqat Road' || street.name === 'Liaquat Road' ? liaqat : market;

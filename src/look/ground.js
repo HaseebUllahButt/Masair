@@ -262,6 +262,11 @@ export async function groundMaterials(ctx) {
             sand = mix( sand, worn, fade );
             dust = mix( dust, worn, fade );
           }
+          // Unmarked grey asphalt with dusty margins at Commercial Market.
+          if (abs(vType-3.75)<.01) {
+            float dirt = smoothstep(0.,1.,sand+.16*w0.b);
+            pale = mix(pale*vec3(1.44,1.49,1.53),vec3(.235,.214,.181)*(.7+.3*grain),.54*dirt);
+          }
           pale *= mix( 1.0, dim, lamps );
           tar = mix( tar, pale, city );
         }

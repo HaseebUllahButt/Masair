@@ -30,7 +30,7 @@ void main() {
   wp += vec3( 0.6, 0.18, 0.5 ) * sw * wind * 0.00055; vec4 mvPosition = viewMatrix * vec4( wp, 1.0 ); gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
   vAt = wuv; vCut = mix( 0.5, 0.30, smoothstep( 15.0, 160.0, far ) ); // small copies of the picture lose their thin parts: cut less there
-  vec3 n = normalize( mat3( many_ ) * normal ), own = tint.rgb; float road = step( 3.0, manyC.x ); manyC.x -= 4.0 * road; own = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 ) * manyC; float ao = tint.a; // 4 more red: this one stands in Pindi (trees.js)
+  vec3 n = normalize( mat3( many_ ) * normal ), own = tint.rgb; float road = step( 3.0, manyC.x ); manyC.x -= 4.0 * road; vec3 dust = mix( vec3( dot( manyC, vec3( 0.3, 0.59, 0.11 ) ) ), manyC, leaf ); own = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 ) * dust; float ao = tint.a; // 4 more red: this one stands in Pindi (trees.js). The colour of the dust is for the leaves, bark only gets its brightness
   own = mix( own, vec3( 0.30, 0.255, 0.19 ) * ( 0.35 + 0.65 * ao ), leaf * mix( 0.12, 0.42, road ) * ( 1.0 - smoothstep( 1.0, 5.5, wp.y - root.y ) ) ); // dust on the low leaves
   vec3 sunAt = directionalLights[ 0 ].direction * mat3( viewMatrix ), sun = directionalLights[ 0 ].color; float s = 1.0;
   #if NUM_DIR_LIGHT_SHADOWS == 2
