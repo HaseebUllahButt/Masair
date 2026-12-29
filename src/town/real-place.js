@@ -28,6 +28,7 @@ export function realPlaces(streets, outlines, list = REAL) {
       hits.sort((a, b) => a - b); q.e = hits.length ? hits[hits.length >> 1] : null; }
     row.forEach((q, i) => { if (q.e === undefined) return; if (q.e == null) { const by = [row[i - 1], row[i + 1]].filter(o => o?.e > 0 && Math.abs(o.s - q.s) < 30); q.e = by.length ? by[0].e : USUAL; }
       const poly = by => { const p = q.S.path.at(Math.min(q.S.path.length, Math.max(0, q.s + by))), l = p.w / 2 + q.e, box = [[-q.w / 2, 0], [q.w / 2, 0], [q.w / 2, DEEP], [-q.w / 2, DEEP]].map(([u, d]) => [p.x + p.dx * u + p.rx * (l + d) * q.sg, p.z + p.dz * u + p.rz * (l + d) * q.sg]); return q.sg > 0 ? box : box.reverse(); };
-      out.push({ id: q.id, at: poly, S: q.S, s: q.s, real: q.r, levels: q.r.levels ?? 3 }); }); }
+      const court = by => { const p = q.S.path.at(Math.min(q.S.path.length, Math.max(0, q.s + by))), h = q.w / 2 + 1, l = p.w / 2; return [[-h, l], [h, l], [h, l + q.e - .05], [-h, l + q.e - .05]].map(([u, d]) => [p.x + p.dx * u + p.rx * d * q.sg, p.z + p.dz * u + p.rz * d * q.sg]); }; // the free ground from the asphalt to its front
+      out.push({ id: q.id, court, at: poly, S: q.S, s: q.s, real: q.r, levels: q.r.levels ?? 3 }); }); }
   return { places: out, lost };
 }
