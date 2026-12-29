@@ -15,7 +15,7 @@ const rows = JSON.parse(readFileSync('public/map/isb/blue.json')), houses = l =>
 console.log(gone, 'plain blocks make way for', avenue.length, 'places'); if (gone < avenue.length) bad++;
 const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), flat = blocks(rows), all = flat.flatMap(b => b.trees ?? []).map(t => [t[0] / 100, t[1] / 100, t[2] / 100]), posts = flat.flatMap(b => b.posts ?? []).map(t => [t[0] / 100, t[1] / 100, .5]), beds = flat.flatMap(b => b.beds ?? []).map(t => [t[0] / 100, t[1] / 100, t[2] / 100]);
 for (const p of avenue) if (p.pines) {
-  const more = blocks(rows, null, avenue).reduce((n, b) => n + (b.trees?.length ?? 0), 0) - all.length, hit = p.pines.filter((t, i) => [...all, ...posts, ...p.pines.slice(0, i)].some(o => near(t, o) < t[2] + o[2]) || beds.some(b => near(t, b) < b[2] + .4));
+  const more = blocks(rows, null, avenue).reduce((n, b) => n + (b.trees?.length ?? 0), 0) - all.length, hit = p.pines.filter((t, i) => [...all, ...posts].some(o => near(t, o) < t[2] + o[2]) || p.pines.slice(0, i).some(o => near(t, o) < 1.8) || beds.some(b => near(t, b) < b[2] + .4));
   console.log(p.id, p.pines.length, 'pines,', more, 'planted,', hit.length, 'inside another tree, a shrub or a lamp post', hit.join(' ')); if (more !== p.pines.length || hit.length) bad++;
 }
 console.log(bad ? 'FAULTS ' + bad : 'ok'); process.exit(bad ? 1 : 0);
