@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 import shapely as sh
-from shapely import Polygon, STRtree
+from shapely import LineString, Polygon, STRtree
 
 from fill import OUT, read, town
 
@@ -58,6 +58,21 @@ def clear_roofs(cells):
         c['areas'] = areas
 
 
+def paving_cells(index,cells,first):
+    # The centre line can miss a tile that contains part of the kerb or road.
+    # Use the full width on both sides of each new run, including the walks.
+    names = set()
+    for c in cells.values():
+        for i,_,run in c['edges']:
+            if i<first:
+                continue
+            edge = index['edges'][i]
+            half = edge[6]/2 + max(edge[11:13])
+            strip = LineString([(x/100,z/100) for x,z,_ in run]).buffer(half)
+            names.update(name for name,_ in town.tiles(strip))
+    return names
+
+
 def finish(folder):
     def prior(name):
         return json.loads((folder/(name+'.json')).read_bytes())
@@ -74,6 +89,7 @@ def finish(folder):
         now[3] = node[3]
         heights[tuple(node[1:3])] = node[3]
 
+    paving = paving_cells(index,cells,first)
     for n in old['cells']:
         saved = prior(n)
         c = cells[n]
@@ -81,9 +97,9 @@ def finish(folder):
         # The loop and its 150 m view are east of Zero Point and south of Jinnah.
         # Keep the hand cuts, plot order and paving of all other neighbourhoods.
         if x<2 or z < -65 or z > -52:
-            assert not any(i>=first for i,_,_ in c['edges'])
+            assert n not in paving
             cells[n] = saved
-        elif not any(i>=first for i,_,_ in c['edges']):
+        elif n not in paving:
             for k in ('edges','asphalt','walks','junctions','levels'):
                 if k in saved:
                     c[k] = saved[k]

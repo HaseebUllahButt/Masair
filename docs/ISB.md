@@ -31,6 +31,8 @@ The full list of ways is in [loop.py](../tools/map/isb/loop.py). The saved map l
 The original 521 edges, 397 node positions, 330 cell names and street numbers keep their order.
 The extension starts at edge 521. Edges 521 to 613 stay closed by default.
 The two new highway pieces have negative way numbers so that the barriers can close each piece separately.
+Keep the full road width across cell boundaries. The highway crosses corners of `4_-56` and `3_-54` even where the new centre lines miss them.
+The map check follows each new lane to 10 cm inside both edges.
 
 | Part | Length | Connection |
 | --- | ---: | --- |
