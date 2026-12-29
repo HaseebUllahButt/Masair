@@ -9,7 +9,7 @@
 //   boards    more boards on the front: at u, v metres (left end, height above the ground), w wide. form wide | two | urdu | stack | tall | block | disc.
 //             free: letters without a box. out: stands out from the wall across the pavement
 //   shops also bays: so many openings under one board. open: no glass before it. awning: old cloth over it. wall: a white wall with painted words, no shop
-//   things    what the photo or the film shows before this front: t (src/city/sizes.js), u metres from the left end, d metres before the front, turn: along the road
+//   things    what the photo or the film shows before this front: t (src/city/sizes.js), u metres from the left end, d metres before the front, turn: 1 along the road, 2 across it
 //   face.gate [u, width, colour, height] a steel gate. face.foot: colour of the ground floor
 const road = 'Commercial Market Road', west = (z, w, levels, o) => ({ street: road, side: 'west', x: 499, z, w, levels, ...o }), east = (z, w, levels, o) => ({ street: road, side: 'east', x: 531, z, w, levels, ...o });
 const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
@@ -74,16 +74,16 @@ export const REAL = [
   circ('west', 32, -1987, 8, 2, { name: 'Haji Sons Autos', shops: [{ u: [0, 2.6], trade: 'bikes', wall: 1, board: B(null, 'ہمیشہ کا ساتھ', '#e4e0d4', '#2a78a8') }, { u: [2.6, 5.4], trade: 'bikes', board: B(null, 'حاجی سنز آٹوز', '#eef0ee', '#2a78b0') }, { u: [5.4, 8], trade: 'bikes', wall: 1, board: B(null, 'یونیک موٹر سائیکل', '#e4e0d4', '#2a78a8') }] }), // 0:11
   circ('west', 13, -2052, 5, 2, { name: 'Al Majeed Autos', shops: [{ u: [0, 5], trade: 'bikes', open: 1, awning: 1, board: B(null, 'المجید آٹوز', '#5ab9c6', '#17343e') }] }), // 0:33
   circ('west', 3, -2084, 6, 2, { name: 'Azeem Autos', shops: [{ u: [0, 6], trade: 'bikes', bays: 2, awning: 1, board: B('Azeem Autos', 'عظیم آٹوز', '#e3dcd8', '#3a3f58') }] }), // 0:44
-  circ('west', -39, -2174, 26, 2, { name: 'Islamia High School', open: false, face: { skin: 'brick', wall: 0xc4582e, win: 'arch', frame: 0x5e2f20, bays: 8, gate: [19.6, 3.4, 0xd9a02c, 3.2] }, boards: [B(null, 'گورنمنٹ اسلامیہ ہائی سکول', '#2c6a4a', '#eef2dc', { u: 5.4, v: 3.9, w: 6 }), B(null, 'اسلامیہ ہائی سکول', '#2c6a4a', '#eef2dc', { u: 18.6, v: 4.25, w: 5.4 })], things: [{ t: 'transformer', u: 14.6, d: 2.2, turn: 1 }] }), // 1:17
+  circ('west', -39, -2174, 26, 2, { name: 'Islamia High School', open: false, face: { skin: 'brick', wall: 0xc4582e, win: 'arch', frame: 0x5e2f20, bays: 8, gate: [19.6, 3.4, 0xd9a02c, 3.2] }, boards: [B(null, 'گورنمنٹ اسلامیہ ہائی سکول', '#2c6a4a', '#eef2dc', { u: 5.4, v: 3.9, w: 6 }), B(null, 'اسلامیہ ہائی سکول', '#2c6a4a', '#eef2dc', { u: 18.6, v: 4.25, w: 5.4 })], things: [{ t: 'transformer', u: 14.6, d: 2.5, turn: 2 }] }), // 1:17
   circ('west', -61, -2198, 8, 3, { name: 'Ahmed Autos', shops: [{ u: [0, 8], trade: 'bikes', bays: 2, awning: 1, board: B('Ahmed Autos', null, '#d2c9a4', '#46607e') }] }), // 1:28
   circ('west', -105, -2249, 10, 2, { name: 'Saleem Autos', shops: [{ u: [0, 10], trade: 'bikes', open: 1, bays: 3, awning: 1, board: B('UNION STAR', 'سلیم آٹوز', '#e6dcb8', '#2b5c94') }] }), // 1:50
   circ('west', -179, -2317, 6, 3, { name: 'Ali Card', shops: [{ u: [0, 6], trade: 'print', bays: 2, awning: 1, board: B('ali card', null, '#4a4d48', '#bcd63a') }] }), // 2:23
   circ('west', -205, -2338, 6, 2, { name: 'Alif Printers', shops: [{ u: [0, 6], trade: 'print', board: B('ALIF PRINTERS & SHADI CARD', null, '#2b3f7c', '#ffffff') }] }), // 2:34
-  circ('west', -226, -2354, 6, 2, { name: 'Corner Hotel', things: [{ t: 'cart', u: 3, d: 3.2 }], shops: [{ u: [0, 6], trade: 'tea', awning: 1, board: B('Corner Hotel', 'کارنر ہوٹل', '#858b93', '#f4f4f0') }] }), // 2:43
+  circ('west', -226, -2354, 6, 2, { name: 'Corner Hotel', things: [{ t: 'rehri', u: 3, d: 2.8 }], shops: [{ u: [0, 6], trade: 'tea', awning: 1, board: B('Corner Hotel', 'کارنر ہوٹل', '#858b93', '#f4f4f0') }] }), // 2:43
   circ('west', -240, -2361, 6, 1, { name: 'Mr Adi', things: [{ t: 'board', u: 1.4, d: 2.4 }], shops: [{ u: [0, 6], trade: 'print', awning: 1, board: B('MR ADI', 'شادی کارڈ', '#efe8e0', '#c2262f') }] }), // 2:48
   circ('west', -262, -2372, 9, 3, { name: 'Rahat Pharmacy', shops: [{ u: [0, 9], trade: 'health', board: B('RAHAT PHARMACY', null, '#1f6b4d', '#f3f0e2') }] }), // 2:56
   // Circular Road, the other side, seen on the ride back
-  circ('east', -240, -2377, 6, 2, { name: 'Tyre Hub', things: [{ t: 'rehri', u: 3, d: 3.4 }], shops: [{ u: [0, 6], trade: 'auto', board: B('TYRE HUB', null, '#dcd8ce', '#2c2c30') }] }), // 3:07
+  circ('east', -240, -2377, 6, 2, { name: 'Tyre Hub', shops: [{ u: [0, 6], trade: 'auto', board: B('TYRE HUB', null, '#dcd8ce', '#2c2c30') }] }), // 3:07
   circ('east', -222, -2367, 5, 2, { name: 'Mana Printers', shops: [{ u: [0, 5], trade: 'print', board: B('MANA PRINTERS', null, '#ebe6dc', '#2c6c9c') }] }), // 3:16
   circ('east', -213, -2361, 7, 2, { name: 'Qaiser Panaflex', shops: [{ u: [0, 7], trade: 'print', board: B(null, 'قیصر پینا فلیکس', '#c2242c', '#ffffff') }] }), // 3:20
   circ('east', -200, -2350, 5, 2, { name: 'Fine Printers', shops: [{ u: [0, 5], trade: 'print', board: B('Fine Printers', 'فائن پرنٹرز', '#7b2a22', '#f1d9a0') }] }), // 3:27
