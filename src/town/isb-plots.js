@@ -24,7 +24,7 @@ export function blocks(rows, ramp, landmarks = []) {
     list.push({ x: x + rz * half, z: z - rx * half, pad: place === bridge ? 58 : place === monument ? 30 : Math.ceil(Math.hypot(place.size[0] / 2, half)), place, rx, rz });
     if (place.clears) for (const b of list) b.houses = b.houses?.filter(([u, v, turn, , d]) => { // the plain block of the map makes way
       const p = u / 100 + Math.sin(turn) * d / 200 - x, q = v / 100 - Math.cos(turn) * d / 200 - z, deep = p * rz - q * rx;
-      return Math.abs(p * rx + q * rz) > place.size[0] / 2 || deep < 0 || deep > place.size[1];
+      return Math.abs(p * rx + q * rz) > place.clears[0] / 2 || deep < 0 || deep > place.clears[1];
     });
   }
   return list;

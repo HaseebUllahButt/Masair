@@ -70,5 +70,6 @@ function draw(F, lod) {
 }
 
 export default landmark('millatSecretariat', 1501.4, -13670.5, 148.2, [46.7, 47.4, 69], draw, {
+  clears: [46.7, 47.4],
   lights: [{ u: 0, v: 0, d: 2, colour: 0xffdfab, power: .7, radius: 9 }],
 });
