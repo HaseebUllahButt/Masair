@@ -476,3 +476,7 @@ The [avenue view](https://ittehad.com.pk/project/7th-avenue-islamabad/) and
 [view from above](https://commons.wikimedia.org/wiki/File:7th_Avenue_Islamabad.JPG)
 show high lamps and mixed planting along broad grass strips. These are older views.
 The lamp spacing, exact wall runs, tree sizes and plant positions are estimates.
+
+I checked 135 stops on 36 streets with the loop barriers from 46277382.
+The strip behind the lamps on Fazlul Huq Road had no mapped tree rows.
+A second pass placed 78 trees on free ground there, outside the mapped driveways and plots.
