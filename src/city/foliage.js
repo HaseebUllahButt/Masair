@@ -167,7 +167,7 @@ const SMALL = {
   /** one tree of a thick wood, green down to the ground */
   thicket(f, v) {
     const { R } = f, M = [[0, .62, 0, .62, .40, .62]]; for (let i = 0; i < 5; i++) { const a = i * 1.257 + R.in(-.3, .3) + v, r = R.in(.36, .46); M.push([Math.cos(a) * .58, i % 2 ? R.in(.24, .34) : R.in(.5, .68), Math.sin(a) * .58, r, r * .66, r]); }
-    f.crown(M, { tiles: [TILE.round, TILE.glossy][v], count: 104, size: .50, hang: .3, sway: 22, col: [[0x3a562f, 0x7f994c], [0x365032, 0x74904e]][v] }); f.core([[-.1, .40, .40], [.36, .50, .50], [.72, .22, .22]], 5, 0x4d6a38, v); return f.mark();
+    f.crown(M, { tiles: [TILE.round, TILE.glossy][v], count: 104, size: .50, hang: .3, sway: 22, col: [[0x3a562f, 0x7f994c], [0x365032, 0x74904e]][v] }); f.core([[-.1, .16, .16], [.20, .36, .36], [.42, .48, .48], [.72, .22, .22]], 5, 0x4d6a38, v); return f.mark();
   },
   /** a clipped hedge, 1.5 m of it: leaves all over a flat top and two flat sides */
   hedge(f, v) {
