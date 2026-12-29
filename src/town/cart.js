@@ -44,7 +44,28 @@ export function cartPace(T, c) {
 // driver checks the space beside the cart before moving into it.
 export function pullIn(T, c, bodies, count) {
   if (c.run < 1e8) return; // it has just let a row by: first it drives on for some metres
-  if (c.rest || c.pass || c.hit > 0 || c.zones.some(o => o.b > c.u - c.hl - 4 && o.a < c.u + c.hl + 15)) return;
+  if (c.rest) {
+    // The first follower may be too wide to pass, even after a load
+    // reaches the kerb. Move on if the queue has stopped behind it.
+    if (c.still < 4 || c.hit > 0 || Math.abs(c.side - c.rest.side) > .12) return;
+    let stuck = false;
+    for (let i = 0; i < count; i++) {
+      const b = bodies[i];
+      if (b.c === c || !b.c && b.soft !== 1) continue;
+      const dx = c.x - b.x, dz = c.z - b.z;
+      const gap = dx * c.ch + dz * c.sh - c.hl - b.hl;
+      const right = dx * c.sh - dz * c.ch;
+      if (gap < -2 * (c.hl + b.hl) || gap > 4 || Math.abs(right) > c.hw + b.hw + 1.1) continue;
+      if (gap < 0 || b.v > .5 || b.c?.pass) return; // somebody is going past
+      if (c.ch * b.ch + c.sh * b.sh > .85 && Math.abs(right) < c.hw + b.hw + .2 &&
+          (b.c ? b.c.still > 2 && b.c.front === c : T.rs > 2)) stuck = true;
+    }
+    // Resume along the kerb. The usual side check keeps the load there
+    // until the rider is clear of its rear corner.
+    if (stuck) c.rest.t = 0;
+    return;
+  }
+  if (c.pass || c.hit > 0 || c.zones.some(o => o.b > c.u - c.hl - 4 && o.a < c.u + c.hl + 15)) return;
   let waiting = 0, nearest = Infinity, width = 0, last = null, far = 0;
   for (let i = 0; i < count; i++) {
     const b = bodies[i];
