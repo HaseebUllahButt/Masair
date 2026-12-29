@@ -74,7 +74,7 @@ function draw(F, lod) {
   for (let i = 0; i < 4; i++) for (const [y, e] of [[.8, 3.1], [3.5, 5.6], [7.2, 8.9], [10.6, 12.6], [13.9, 15.9], [17.2, 19.2]]) { if (y < 1 && i === 3) continue; S.wall(-w + .4 + i * 3.7, -w + 3.8 + i * 3.7, y, e, .03, pane(y < 9 ? SEA : AIR, i * 3 + (y | 0) + 2)); }
   S.box(-w + .2, 6.6, 5.75, 7, 0, .2, BOARD, 'b');
   if (lod < 2) { hand(S, name, -w + 1.2, 5.94, .2, .92, VIOLET, PALE, lod ? .03 : .14); S.box(3.4, 6.6, 0, 3, 0, .12, BRICK, 'b'); S.wall(4.1, 5.9, .1, 2.1, .14, DARK); S.face([[2.6, 3.3, 2], [7, 3.3, 2], [7, 4.5, .05], [2.6, 4.5, .05]], YELLOW); S.face([[7, 3.26, 2], [2.6, 3.26, 2], [2.6, 4.46, .05], [7, 4.46, .05]], YELLOW, .6); for (const x of [2.7, 6.9]) S.bar([x, 3.3, 1.95], [x, 2.6, .05], .04, DARK); }
-  if (lod < 2) for (const [u, d, h] of [[-5.6, -.55, 1.15], [-4.1, -.8, 1.5], [-2.7, -.5, 1], [5.6, -.6, .9], [12.6, -.7, .8]]) palm(F, u, d, h, u);
+  if (lod < 2) for (const [u, d, h] of [[-5.6, -1.65, 1.15], [-4.1, -1.8, 1.5], [-2.7, -1.6, 1], [5.6, -1.7, .9], [12.6, -1.75, .8]]) palm(F, u, d, h, u);
   // the back and the other end
   const B = F.sub(0, 0, BACK, Math.PI); for (let f = 0; f < 6; f++) for (let i = 0; i < (lod === 2 ? 1 : 9); i++) { const y = 1.2 + f * 3.4, a = lod === 2 ? -16 : -16.6 + i * 3.8, b = lod === 2 ? 16 : a + 1.9; B.wall(a, b, y, y + 1.6, .03, pane(SEA, f * 4 + i * 3 + 1)); }
   if (!lod) F.fine(() => { // rail at the steps, coolers on the plinth
