@@ -1,13 +1,13 @@
 # Islamabad streets
 
-The new streets are off. The current ride loads no Islamabad cells.
+The new 7th Avenue loop stays closed. The rest of Islamabad uses the existing road switches.
 `public/map/isb/index.json` has its own street numbers and `active: false`.
 Keep the old road on the Murree Road side of each opening. Replace matching side road pieces only when this map opens.
 Use the [town file format](TOWN.md) and its 200 m cells.
 
 ## Distances
 
-The 275 source ways cover 81.36 km of centre lines. Rows with both directions count each side of a divided road separately.
+The 334 source ways cover 94.72 km of centre lines. Rows with both directions count each side of a divided road separately.
 
 | Section | Length | What the map covers |
 | --- | ---: | --- |
@@ -24,6 +24,37 @@ The return ramp tip follows the game ramp, about 5.4 cm from the original map li
 The map stops on source vertices beyond the selected turns. An end can mean that the road continues outside this map.
 A mapped one-way rule describes the road layout. The map cannot confirm temporary barriers or permission to enter D-Chowk.
 
+## 7th Avenue loop
+
+The extension adds 13.35 km across 93 sections. The two sides of each road count separately.
+The full list of ways is in [loop.py](../tools/map/isb/loop.py). The saved map lists them in `index.loopWays`.
+The original 521 edges, 397 node positions, 330 cell names and street numbers keep their order.
+The extension starts at edge 521. Edges 521 to 613 stay closed by default.
+The two new highway pieces have negative way numbers so that the barriers can close each piece separately.
+
+| Part | Length | Connection |
+| --- | ---: | --- |
+| Srinagar Highway east | 1,485 m | Node 226 to the east end, way `-1164110045` |
+| Srinagar Highway west | 1,494 m | East end to node 227, way `-723381366` |
+| 7th Avenue south | 1,604 m | Node 358 to the loop ramp, over bridge 1116368167 |
+| 7th Avenue north | 1,605 m | South approach to node 353, over bridge 1116368168 |
+| Highway ramps and links | 2,908 m | Four inner loops, four outer turns and the Khayaban links |
+| Other streets | 4,259 m | Khayaban tunnel, sector slips, Khushal Khan Khattak bridges and short side streets |
+
+From Zero Point use ramp 398067764 to go north. In the other direction use ramp 159360533 to go west.
+The return from Jinnah Avenue uses D-Chowk, Fazlul Haq Road and slip 159355778.
+The map shows no direct turn across the 11 m median between 159355771 and 159355778.
+The first mapped crossing farther east is outside the selected turns.
+The side streets in `loopEnds` stay closed. The switch in [isb-part.js](../src/town/isb-part.js) also closes ramps that lead out of the map.
+
+The roads, lanes and direction tags come from the saved OpenStreetMap extracts. The eastern lake extract completes the edge of the junction.
+The map uses three lanes on each 7th Avenue carriageway and four on each Srinagar carriageway where tagged.
+Widths, missing lane counts, walk widths and the ends of the side streets are estimates.
+The two Khushal Khan Khattak bridges carry the adjoining short approaches on the bridge level.
+OpenStreetMap marks both Khayaban carriageways as tunnels. It does not give precise roof limits.
+The 150 m strip adds 728 plots. Roof outlines come from OpenStreetMap and Microsoft. The new floor counts and tree types are estimates.
+The land grid covers 316 pieces of 256 m each.
+
 ## Heights and separate roads
 
 All heights use metres above the same 500 m reference as Murree Road. The files store them in centimetres.
@@ -37,6 +68,9 @@ These deck heights are estimates. Each pair leaves 7 m between driving surfaces,
 | Eastern loop crossings | 51 | | 44 |
 | Jinnah Avenue, surface circle and Faisal Avenue | 64 | 57 | 50 |
 | Jinnah Avenue and 7th Avenue | 73 | 66 | 59 |
+| Khushal Khan Khattak Road above 7th Avenue | 62 | | 55 |
+| 7th Avenue above Srinagar Highway | 49.5 | | 42.5 |
+| 7th Avenue and its ramps above the Khayaban tunnel | 49.5 | | 42.5 |
 
 * Both sides of Khayaban-e-Suhrwardy follow the same low surface under the curved Zero Point ramp.
   The median narrows to about 1.4 m. The two 0.9 m footpaths share one strip where they meet.
@@ -98,25 +132,25 @@ Keep © OpenStreetMap contributors and the [Open Database License](https://www.o
 
 ## Saved checks
 
-The town check found zero faults in 330 cells, 521 street sections, 397 nodes, two joins and 3,109 plots.
-The largest cell used 15,611 bytes after compression. The steepest grade was 6.6 percent.
-The separate Islamabad check found zero faults. It checked the 48 crossings on separate levels, with at least 7 m between centre lines.
-It also checked the 10 wire spans and six supports against their map records.
-The check compared 3,859 pairs of fork heights at 1 m intervals.
+The town check found zero faults in 372 cells, 614 street sections, 475 nodes, two joins and 3,837 plots.
+The largest compressed cell used less than 16 kB. The steepest grade was 6.6 percent.
+The separate Islamabad check found zero faults. It checked the 64 crossings on separate levels, with at least 7 m between centre lines.
+It also checked the 12 wire spans and seven supports against their map records.
+The check compared 4,816 pairs of fork heights at 1 m intervals.
 The largest difference was 0.30 m. All four Jinnah flyover forks matched within 1 cm.
 The check compared 409 pairs of heights on ways 1232725834 and 307541278 where the median is at most 2.4 m wide.
 Both sides matched to the centimetre.
 The Red Line check found space for all 479 samples at five stations and between them.
-The ground tests used the road surface helper’s working copy with the new heights.
+Before the loop extension, the ground tests used the road surface helper’s working copy with the new heights.
 They found zero faults across 67 changes of level, 1,749 road samples and 525,696 triangle sides.
 The roadside test used ground.js version `1c7d5938`.
 It found no steps on section 319 and two on the outer shoulder of section 315 near x = 64 m.
 The previous map had 40 and 41 steps respectively in the same test.
 The Faizabad ground stayed below the road at 7,954 points across both openings.
 All 9,320 tree crowns in the first scenery file fit inside the saved green areas.
-OpenStreetMap supplied 1,164 plots. Microsoft roof outlines supplied 1,945. The 1,763 pieces of open ground include 405 tree rows and 344 park sections.
-The map has 2,374 house models, 367 flats models, 277 offices, 85 public buildings and six glass building plots.
-Four plots have floor counts from map tags, two from photos and one from a building document. The other 3,102 counts are estimates.
+OpenStreetMap supplied 1,480 plots. Microsoft roof outlines supplied 2,357. The 2,150 pieces of open ground include 505 tree rows and 392 park sections.
+The map has 3,057 house models, 398 flats models, 277 offices, 99 public buildings and six glass building plots.
+Four plots have floor counts from map tags, two from photos and one from a building document. The other 3,830 counts are estimates.
 
 The Jinnah Avenue check accounted for 246 building outlines within 150 m.
 Of these, 184 have their own plots and 35 overlap existing mapped plots by at least half their area.
@@ -128,19 +162,23 @@ These checks use the saved map only. They do not cover the future ride, traffic,
 ## Rebuild and check
 
 Use the Python environment for the town tools with Shapely 2.2 and Pillow. Use the local source folders under `../.pindi-data`.
-Keep the nine `isb/map-*.json` extracts, `isb/power.json`, the eastern lake tile, `osm`, `bldgs` and `dem-far`.
-Run these from the project root on the laptop.
+Keep the nine `isb/map-*.json` extracts, `isb/power.json`, both eastern lake tiles at longitude 73.085 and latitudes 33.691 and 33.717, `osm`, `bldgs` and `dem-far`.
+Run the data tools from the project root on the laptop. The last step keeps the original cell order and hand cuts from aeb53f50.
+Run the two Node checks on the committed map with the shared number check queue.
 
 ```sh
 pq=../.pindi-play/tools/pq
-mkdir -p shots
+mkdir -p shots/before
+git archive aeb53f50 public/map/isb | tar -x -C shots/before
 "$pq" cpu node tools/map/town/city.mjs --expanded > shots/isb-city.json
 "$pq" cpu python3 -B tools/map/isb/make.py shots/isb-city.json
 "$pq" cpu python3 -B tools/map/isb/bridge_walks.py
 "$pq" cpu python3 -B tools/map/isb/roofs.py
 "$pq" cpu python3 -B tools/map/isb/fill.py shots/isb-city.json
-"$pq" cpu node tools/map/town/check.mjs --islamabad
+"$pq" cpu python3 -B tools/map/isb/finish.py shots/before/public/map/isb
+"$pq" cpu python3 -B tools/map/isb/land.py
 "$pq" cpu python3 -B tools/map/isb/check.py
+WY_JOB="R16 ISBMAP merge" ../.pindi-play/tools/wy "$(git rev-parse HEAD)" bash -ec 'node tools/map/town/check.mjs --islamabad && node tools/map/isb/loop-check.mjs'
 ```
 
 `bridge_walks.py` takes the footpaths of 7th Avenue off Jinnah Avenue, which crosses above them. Without it a kerb lies across the bridge road.

@@ -8,6 +8,7 @@ from shapely import LineString, Polygon, STRtree, Point
 import shapely as sh
 
 import source
+import loop
 from make import OUT, town, direction, reserves
 from grade import layer, EXTENSIONS
 from fill import PLOTS, PHOTO, DOCUMENT, STATIONS, METRO_CUT, special
@@ -242,7 +243,7 @@ def check():
     graph,reverse = defaultdict(set),defaultdict(set)
     joins = {}
     largest = 0
-    assert {-e[15] for e in edges if e[15]<0}==set(EXTENSIONS)
+    assert {-e[15] for e in edges if e[15]<0 and e[15] not in loop.HIGHWAY}==set(EXTENSIONS)
     for i,a,b,en,_,cls,w,n,one,*_,origin,key in edges:
         k = abs(key)
         line = LineString([p for _,p in sorted(rows[i].items())])
@@ -259,7 +260,7 @@ def check():
         if one and raw.project(Point(line.coords[-1]))<raw.project(Point(line.coords[0])) and not raw.is_ring:
             errors.append(('backwards',k))
         expected_level = layer(k,tags)
-        if key<0:
+        if key<0 and key not in loop.HIGHWAY:
             deck = EXTENSIONS[k]
             expected_level = layer(deck,ways[deck]['tags'])
             # At 7th Avenue a short link connects the deck to two arms.
@@ -282,7 +283,9 @@ def check():
             joins[k] = a if k==5191348 else b
         totals[en or cls] += line.length
     blue_area(raw_data,[lines[e[0]] for e in edges if 'Jinnah Avenue' in e[3]],plots,ids,errors)
-    assert set(source.WAYS)=={abs(e[15]) for e in edges}
+    assert set(map(abs,source.WAYS))=={abs(e[15]) for e in edges}
+    assert set(index['loopWays'])==set(loop.WAYS)=={e[15] for e in edges[521:]}
+    assert not set(loop.WAYS).intersection(e[15] for e in edges[:521])
     check_forks(edges,lines,levels,errors)
     check_suhrwardy(edges,lines,errors)
     outward,back = reachable(joins[5191348],graph),reachable(joins[23012258],reverse)
