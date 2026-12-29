@@ -1,10 +1,10 @@
 // The fronts of the real buildings of src/town/real-shops.js: skin, windows, strips and boards as the photos show them. Every board is drawn by us
 // (src/city/dev/signs.html); its place on the sheet is signs.shops['<id of the house>/<s or b><number>'].
-import { L, atNight, chance } from './mesh.js';
+import { L, atNight, chance, dice } from './mesh.js';
 import { boardsOf } from '../town/real-shops.js';
 import * as P from './props.js';
 const m = (l, c, g = 0) => ({ l, c, g }), dark = (c, k) => ((c >> 16 & 255) * k | 0) << 16 | ((c >> 8 & 255) * k | 0) << 8 | (c & 255) * k | 0;
-const SKIN = { panel: L.PANEL, ribbed: L.PANEL, plaster: L.PLASTER, stain: L.STAIN, timber: L.WOOD, stone: L.TILE, concrete: L.CONCRETE, brick: L.BRICK }, FORM = { wide: 4, two: 4, urdu: 4, block: 2, disc: 1, tall: 1 / 3, stack: 1 / 3 };
+const SKIN = { panel: L.PANEL, ribbed: L.PANEL, plaster: L.PLASTER, stain: L.STAIN, timber: L.WOOD, stone: L.TILE, concrete: L.CONCRETE, brick: L.BRICK, sheet: L.SHEET }, FORM = { wide: 4, big: 4, two: 4, urdu: 4, block: 2, disc: 1, tall: 1 / 3, stack: 1 / 3 };
 export const formOf = b => b.form ?? (b.en && b.ur ? 'two' : b.en ? 'wide' : 'urdu');
 
 /** the walls of a real building take the colours of its entry */
@@ -47,6 +47,16 @@ export function plaza(F, e, h, S, Du, gh, fh, board) {
   hung(F, W, S, Du, board);
 }
 
+/** the side wall of a real building over the roof of its neighbour: bare cement with patches, pipes and dark streaks, or (face.flank) windows in the glass of the front */
+export function flank(F, e, h, S) {
+  const { b, lod, lv } = S, f = b.real.face, W = e.len, lo = Math.max(0, (e.hide ?? 0) - .3), q = dice(b.id + 'flank' + e.a[0].toFixed(0)), step = h / lv, D = e.ds ?? 0, k = f.flank ? S.skin : m(f.skin === 'brick' ? L.BRICK : L.STAIN, f.skin === 'brick' ? f.wall : q.of([0xb7b0a3, 0xaaa396, 0xc0b8a8]));
+  if (lo < .1) F.wall(0, W, -1.5, .4, 0, m(L.CONCRETE, 0x8d857b), .5, .7); F.wall(0, W, Math.max(.4, lo), h, 0, k, .8, 1, k.l === L.STAIN ? [Math.max(1, W / 5), Math.max(1, (h - lo) / 6)] : undefined); if (W < 2.4) return;
+  if (f.flank) { const n = Math.max(1, Math.round(W / 4.4)), bw = W / n, w = m(L.METAL, 0xeef0f0); for (let i = 0; i < lv; i++) { const v = i * step; if (v < lo) continue; for (let j = 0; j < n; j++) { const u0 = (j + .5) * bw - 1.5, u1 = u0 + 3, c = (u0 + u1) / 2; if (u0 < .1) continue; F.wall(u0, u1, v + .8, v + 2.6, .02, m(L.OFFICE, f.glass, chance(j, i, W) < .3 ? atNight(.4, 4) : 0), .95, 1, [3, 1]); if (lod) continue; F.box(u0 - .06, u1 + .06, v + .7, v + .8, 0, Math.min(.12, Math.max(.03, D)), m(L.PLASTER, dark(f.wall, .9)), 'b'); F.m.fine(() => { for (const x of [c - .5, c - .03, c + .44]) F.box(x, x + .06, v + .85, v + 1.75, .02, .06, w, 'b'); for (const y of [.85, 1.7]) F.box(c - .5, c + .5, v + y, v + y + .06, .02, .06, w, 'b'); }); } } return; }
+  if (lod) return; F.m.fine(() => { for (let i = 0, n = Math.ceil(W / 2.6); i < n; i++) { const w = q.in(.6, 2.2), a = q.in(0, Math.max(.01, W - w)), v = q.in(Math.max(.5, lo), Math.max(.6, h - 1.4)); F.wall(a, a + w, v, Math.min(h - .05, v + q.in(.5, 1.5)), .006, m(L.PLASTER, dark(k.c, q.of([.84, .92, 1]))), .92); }
+    for (let i = 0, n = Math.ceil(W / 1.8); i < n; i++) { const w = q.in(.15, .5), a = q.in(0, W - w), l = Math.min(h - lo - .2, q.in(1, 4)); F.wall(a, a + w, h - l, h - .02, .009, m(L.PLASTER, dark(k.c, .62)), .95, .85); }
+    for (let i = 0; i < 2; i++) { const u = q.in(.2, W - .2); F.bar([u, Math.max(.2, lo), .06], [u, h, .06], .045, m(L.METAL, q.of([0x8b8f92, 0x7a4a36]))); } });
+}
+
 /** the boards of the entry on its front */
 export function hung(F, W, S, Du, board) {
   const { b, lod } = S, G = S.c.signs, k_ = W / b.real.w; for (const [key, o] of boardsOf(b.real)) { if (key[0] !== 'b') continue; const id = G.shops[b.id + '/' + key]; if (id == null) continue; const rect = G.rects[id], form = formOf(o), w = Math.min(o.w, W - .1), hh = w / FORM[form], u = Math.min(W - w - .04, Math.max(.04, o.u * k_)), v = o.v, c = parseInt(o.ground.slice(1), 16);
@@ -61,7 +71,8 @@ function disc(F, r, rect, c, lod) { const n = lod ? 10 : 20, p = i => { const a 
 /** an entry without a house: the wall of a yard, with its gate, painted words or a hedge */
 export function yardWall(F, e, S) {
   const { b, lod } = S, f = b.real.face, W = e.len, c = m(SKIN[f.skin] ?? L.PLASTER, f.wall), H = 2.1, g0 = f.gate != null ? W * .35 : W, g1 = Math.min(W, g0 + 3.2);
-  for (const [a, z] of [[0, g0], [g1, W]]) if (z - a > .2) { F.box(a, z, -1, H, -.2, 0, c, '', 1, .65); F.box(a, z, H, H + .1, -.26, .05, m(L.STONE, 0xb0a695), '', 1); }
+  if (f.skin === 'sheet') { const n = Math.max(1, Math.round(W / 1.1)), t = W / n; for (let i = 0; i < n; i++) { const c0 = chance(e.a[0] + i, 3, i * 2), y = H - .12 + c0 * .3; F.box(i * t, (i + 1) * t - .01, -.6, y, -.05, 0, m(L.SHEET, c0 < .3 ? 0x8a5238 : dark(f.wall, .8 + c0 * .25)), '', 1, .7); } if (!lod) for (let i = 0; i <= n; i += 3) F.bar([Math.min(W, i * t), -.4, -.09], [Math.min(W, i * t), H + .35, -.09], .04, m(L.METAL, 0x6a6460)); } // old corrugated sheets, some of them all rust
+  else for (const [a, z] of [[0, g0], [g1, W]]) if (z - a > .2) { F.box(a, z, -1, H, -.2, 0, c, '', 1, .65); F.box(a, z, H, H + .1, -.26, .05, m(L.STONE, 0xb0a695), '', 1); }
   if (f.gate != null) { F.box(g0, g1, .06, H + .3, -.12, -.05, m(L.SHEET, f.gate), '', 1, .7); for (const u of [g0 - .3, g1]) F.box(Math.max(0, u), Math.min(W, u + .3), -1, H + .45, -.24, .04, c, '', 1, .65); }
   if (f.hedge) P.leafy && F.m.fine(() => { const R = S.R; for (let u = .5; u < W - .4; u += lod ? 1.5 : .62) P.leafy(F, u, H + R.in(-.1, .35), -.35 + R.in(-.1, .1), R.in(.4, .62), R, R.is(.08) ? 0xd9803a : 0x40702f); });
   hung(F, W, S, 0, null);

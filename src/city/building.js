@@ -12,7 +12,7 @@ import { dummies, swatch, shoeWall, glassCase } from './bazaar.js';
 import { waresOf, stock } from './wares.js';
 import { shopsOf, factsOf, pitchOf, verandaOf, floorOf, pierOf } from './open.js';
 import { MIX, UPSTAIRS, PRINTS } from './fronts.js';
-import { dress, hung, plaza, yardWall } from './plaza.js';
+import { dress, flank, hung, plaza, yardWall } from './plaza.js';
 
 export const m = (l, c, g = 0) => ({ l, c, g });
 const WALL = { // wall colours per part of the road
@@ -44,7 +44,7 @@ export function farBuilding(mesh, b, c) { for (const p of split(b, c)) { if (p.p
 
 /** house forms of the town streets, read from street films (src/town/street-kinds.js): walls, brick, forms */
 const LOOKS = {
-  bikes: { walls: [0xb7b1a5, 0xc4bcab, 0xa9a79f, 0xcfc8b8, 0xb3a690, 0xd6d0c2, 0xa39a8c, 0xbfae92], brick: [0xa8907c, 0x9c8672, 0xb09a86], bricks: .16, forms: ['gallery', 'gallery', 'gallery', 'house', 'boxed', 'frame', 'jali', 'old'], feet: [0x2f6aa8, 0x2f6aa8, 0x3a7f8c, 0x9c4038, 0x6f7a80] },
+  bikes: { walls: [0xb7b1a5, 0xc4bcab, 0xa9a79f, 0xcfc8b8, 0xb3a690, 0xd6d0c2, 0xa39a8c, 0xbfae92], brick: [0xa8907c, 0x9c8672, 0xb09a86], bricks: .16, forms: ['gallery', 'gallery', 'gallery', 'house', 'boxed', 'frame', 'jali', 'old'], feet: [0x2f6aa8, 0x2f6aa8, 0x2a62a0, 0x3a78b2, 0x2f6aa8] },
   lane: { walls: [0xb39a7c, 0xc2ab88, 0xa8a297, 0xbf9a80, 0xcdbd9c, 0x9d9488], brick: [0xa27a64, 0x94705c, 0xae8670, 0x8a6e5e], bricks: .5, forms: ['old', 'old', 'gallery', 'jali', 'house'], feet: [0x7d3a30, 0x2f5a4a, 0x6b7a80] },
   cream: { walls: [0xd9c9a6, 0xcdb88e, 0xc9bda6, 0xb79f7e, 0xd6cfbf, 0xb8a894, 0xd2b27c, 0x9fb4bb], brick: [0xa98a70, 0x9c7a62, 0xb5967a], bricks: .24, forms: ['gallery', 'gallery', 'house', 'boxed', 'jali', 'old', 'frame'], feet: [0x7d3a30, 0x2f6aa8, 0xb03a34, 0x6f7a80] },
   brown: { walls: [0xa08a72, 0x8f7c68, 0xb39c80, 0x9a8f82, 0xbfae92, 0x86786a, 0xc4b69c], brick: [0x9a735a, 0x8c6852, 0xa67e64, 0x846450], bricks: .42, forms: ['old', 'old', 'gallery', 'gallery', 'jali', 'house'], feet: [0x5f3a2c, 0x2f5a4a, 0x7d3a30, 0x55606a] },
@@ -70,6 +70,7 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
     if (b.real && !b.real.levels) { if (e === main) yardWall(F, e, S); continue; }
     if (lod === 2) { if (!c.front || e.k > -.35) far(F, e, h, S); continue; } if ((e.hide ?? 0) > h - .25) continue; // a neighbour covers it
     if (lod && b.look === 'lane' && e.street) { far(F, e, h, S); if (S.shopish && !e.yard && (e.hide ?? 0) < 2) { const n = Math.max(1, Math.round(e.len / 3.4)), bw = e.len / n; for (let i = 0; i < n; i++) { const q = dice('lane light' + b.id + e.a[0] + i), c = warmth(b.trade, false); F.m.light(...F.at((i + .5) * bw, 0, 1.8), c, q.in(.5, .95), 7); F.m.light(...F.at((i + .5) * bw + q.in(-.8, .8), -100, q.in(1.8, 2.8)), c, q.in(.8, 1.3), q.in(5, 7)); } } continue; } // far away, a front in a lane is seen only from its side. The light on the street always comes from this simple form, so it gives the light of its shops too
+    if (b.real?.face && !e.street) { flank(F, e, h, S); continue; }
     if (lod && lk && !e.street) { const lo = Math.max(0, (e.hide ?? 0) - .3); F.wall(0, e.len, lo, h, 0, m(e.len < 2.5 ? L.PLASTER : L.FARWALL, S.wall), .66, 1, e.len < 2.5 ? undefined : [Math.max(1, Math.round(e.len / 3.6)), Math.max(1, Math.round((h - lo) / h * lv))]); if (!lo) F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6); continue; } // in the town the back and side walls are seen only between two houses
     if (S.mosque && e.street && !(e.hide > 2)) mosqueFront(F, e, h, S); else if (e.street && !(e.hide > 2) && (!b.real || e === main)) { S.shopish = shopish && !e.yard && b.real?.open !== false; front(F, e, h, S, e === main); S.shopish = shopish; } else side(F, e, h, S);
   }
@@ -338,9 +339,9 @@ function shops(F, e, W, gh, S, units) {
     F.m.light(...F.at((a + z) / 2, 0, 1.9), tone, 1.05, 8); F.m.light(...F.at((a + z) / 2, 0, 3.4), sc_, .5, 7);
     { const far = dice('spill' + S.b.id + i + e.a[0]); if (old || far.is(.8)) F.m.light(...F.at((a + z) / 2 + far.in(-1, 1), -100, old ? far.in(1.6, 2.6) : far.in(5.5, 9)), tone, old ? far.in(1, 1.5) : far.in(.4, 1), old ? far.in(5, 7) : far.in(9, 13)); } // it falls on the pavement and the lane too, from each shop as strong as its lamps. 100 m down: light on the ground only, no halo
     const dusk = old || bazaar || !!S.b.real, lit_ = x => dusk ? atNight(Math.min(1, x / 78)) : x, il = (q(), ware[0]), glow = q.of([70, 90, 110]), dim = grp === 'jewel' || grp === 'phone' || grp === 'health' ? .9 : q.in(.52, .72), deep = shopDepth(F, a, z, Math.min(e.inner ?? 9, dusk ? q.in(2.7, 4) : q.in(1.8, 2.6)), S.rooms ??= []), dep = lod ? Math.min(deep, .5) : deep, warm = bank ? 0xb8b1a2 : white || grp === 'health' || grp === 'phone' ? 0xf4f8ff : 0xffe6bd;
-    F.wall(a, z, step, head, -dep, m(il, ware[1] ?? shade(warm, dim), lit_(ware[1] ? glow * .3 | 0 : PALE.has(il) ? glow * .5 | 0 : glow)), old ? .5 : dusk ? .34 : .8, old ? .62 : dusk ? .4 : 1, [Math.max(1, Math.round(w / 2.4)), 1]);
+    F.wall(a, z, step, head, -dep, m(il, dusk && !old ? shade(ware[1] ?? shade(warm, dim), .7) : ware[1] ?? shade(warm, dim), lit_(ware[1] ? glow * .3 | 0 : PALE.has(il) ? glow * .5 | 0 : glow)), old ? .5 : dusk ? .26 : .8, old ? .62 : dusk ? .32 : 1, [Math.max(1, Math.round(w / 2.4)), 1]);
     nearOnly(F, S, () => { const dep = deep; // room: floor, ceiling, sides, a lamp, a counter
-      const I = F, bare = ware[1] || ware[2], rm = m(L.PLASTER, old ? shade(warm, bare ? .5 : .6) : bare ? shade(warm, .74) : warm, lit_(glow * (bare ? .2 : .35) | 0)), /* plain walls shine more than shelves full of goods, so they get less light */ Q = (p, l) => F.m.face(p.map(k => I.at(...k)), [[0, 0], [1, 0], [1, 1], [0, 1]], l.c, old ? .52 : dusk ? .4 : .8, l.l, 0, l.g);
+      const I = F, bare = ware[1] || ware[2], rm = m(L.PLASTER, dusk ? shade(warm, bare ? .5 : .6) : bare ? shade(warm, .74) : warm, lit_(glow * (bare ? .2 : .35) | 0)), /* plain walls shine more than shelves full of goods, so they get less light */ Q = (p, l) => F.m.face(p.map(k => I.at(...k)), [[0, 0], [1, 0], [1, 1], [0, 1]], l.c, old ? .52 : dusk ? .4 : .8, l.l, 0, l.g);
       Q([[a, step, 0], [z, step, 0], [z, step, -dep], [a, step, -dep]], m(L.STONE, 0xcbbfa8, lit_(16))); Q([[a, head, -dep], [z, head, -dep], [z, head, 0], [a, head, 0]], rm); Q([[a, step, 0], [a, step, -dep], [a, head, -dep], [a, head, 0]], ware[1] || ware[2] ? rm : m(il, shade(warm, dim * .85), lit_(glow * (PALE.has(il) ? .3 : .6) | 0))); Q([[z, step, -dep], [z, step, 0], [z, head, 0], [z, head, -dep]], ware[1] || ware[2] ? rm : m(il, shade(warm, dim * .85), lit_(glow * (PALE.has(il) ? .3 : .6) | 0)));
       if (old && bare && dep > .9) for (const x of [a + .012, z - .012]) { const s = x < (a + z) / 2, y0 = step + .55, y1 = Math.min(head - .15, step + 2.25), p = [[x, y0, -.15], [x, y0, -dep + .1], [x, y1, -dep + .1], [x, y1, -.15]]; Q(s ? p : [p[1], p[0], p[3], p[2]], m(q.is(.6) ? L.GROCERY : L.POSTERS, 0xb9ad94, lit_(34))); } // pictures and shelves on the side walls of a bare room
       if (ware[2]) stock(F, ware[2], a, z, step, head - .12, -dep, dice('ware' + S.b.id + i + e.a[0]), glow);
