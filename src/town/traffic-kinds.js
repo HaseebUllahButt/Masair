@@ -34,6 +34,7 @@ export function liking(k, S) {
 // Test every piece, even short links that the driver's six metre look-ahead
 // can skip. Keep the same limits on a driver's last choice at a crossing.
 export function allowed(k, S, town) {
+  if (S.name === 'Commercial Market lane') return false;
   if (k.id === 'isbFeeder') {
     const isb = S.pack === 'isb' || town.index.stage === 'Islamabad';
     return isb && S.edges.every(e => e[6] >= 6.5);
