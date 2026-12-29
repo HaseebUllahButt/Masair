@@ -190,3 +190,26 @@ BASE=... node tools/isb_shot.mjs --at=way/432454513/8      # pictures, one page 
 BASE=... node tools/isb_rides.mjs --time=night             # whole ways with real keys, over a bridge and back to Murree Road
 BASE=... node tools/isb_start.mjs                          # rides that begin beside or inside Islamabad
 ```
+
+## Commercial Market Road
+
+OpenStreetMap ways 229815097 and 233822661 run in opposite directions.
+They already have separate lanes. The old map gave each a narrow pavement.
+It left the centre to the land and the shop planner. The old secondary road
+paint also put a white dash down the middle of each carriageway.
+
+KartaView frames 2000080329 through 2000080569, 1 July 2024 at 07:10,
+show a grey kerb, dusty blocks, exposed earth and an unmarked road.
+Frame 2000080441 shows hexagons. Frame 2000080569 shows the opening
+at way 304777481. Frame 2000080601 faces the side street, so it does
+not establish the next stretch. No matching night view of the strip was seen.
+
+`tools/map/town/market.py` uses the space enclosed by the existing roads.
+It leaves the roundabout and the north turn clear. It also leaves two
+openings at the shared map points on ways 304777481 and 23985575.
+These are rideable gaps. They add no traffic route. The 10 m openings,
+33 cm margin, 88 cm edging, 15 cm kerb, extent of the hexagons and
+continuation north of the photos are estimates. Each `divider` entry
+gives a walk index and either `edge` or `soil`. Plant inside the soil only.
+
+Run `node tools/town_divider.mjs` for both lanes, the bed and the openings.
