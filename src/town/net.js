@@ -14,6 +14,7 @@ const ISLANDS = [[-275.2, -2392.78, 2.6, 7.4]]; // Banni Chowk
 const LANES = new Set(['living_street', 'service', 'residential', 'pedestrian', 'footway']);
 export const tightLane = (S, w) => LANES.has(S.cls) || S.cls === 'tertiary' && w < 3.6;
 const BOX = 16, REACH = 30, RUN = 16; // metres: squares of the search, how far a street counts for the ground, pieces in one search block
+const outlines = L => { const A = L.box = new Float64Array(L.length * 4); L.forEach((b, i) => A.set([b.x0, b.x1, b.z0, b.z1], i * 4)); return A; };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const key = (i, j) => (i + 4096) * 8192 + j + 4096;
 export const cellOf = (x, z) => `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}`;
@@ -209,10 +210,13 @@ export class Town {
     const out = (this.found ??= []); if (this.fx === x && this.fz === z && this.fv === this.version && this.fl === level) return out; this.fl = level; this.cap = null; this.fx = x; this.fz = z; this.fv = this.version; out.length = 0;
     const L = this.grid.get(key(Math.floor(x / BOX), Math.floor(z / BOX))); if (!L) return out;
     // make() files every block of a street together. Only the last hit can share this street.
-    for (const b of L) {
-      const dx = Math.max(b.x0 - x, 0, x - b.x1), dz = Math.max(b.z0 - z, 0, z - b.z1); let o = out[out.length - 1]; if (o?.S !== b.S) o = null; const cap = o ? o.d2 : REACH * REACH; if (dx * dx + dz * dz >= cap) continue;
+    // The outlines stand side by side in one row of numbers: most blocks of a square are too far away, and that is all one has to read of them.
+    const A = L.box?.length === L.length * 4 ? L.box : outlines(L); let last = null;
+    for (let j = 0, m = 0; m < L.length; m++, j += 4) {
+      const dx = Math.max(A[j] - x, 0, x - A[j + 1]), dz = Math.max(A[j + 2] - z, 0, z - A[j + 3]), far = dx * dx + dz * dz; if (far >= REACH * REACH) continue;
+      const b = L[m]; let o = last !== null && last.S === b.S ? last : null; const cap = o ? o.d2 : REACH * REACH; if (far >= cap) continue;
       const { P } = b; let d2 = cap, i = -1, t = 0; for (let k = b.i; k < b.to; k++) { const ax = P.x[k], az = P.z[k], bx = P.x[k + 1] - ax, bz = P.z[k + 1] - az; let u = ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1e-9); u = u < 0 ? 0 : u > 1 ? 1 : u; const p = x - ax - bx * u, q = z - az - bz * u, d = p * p + q * q; if (d < d2) { d2 = d; i = k; t = u; } }
-      if (i < 0) continue; if (!o) out.push(o = { S: b.S }); const ax = P.x[i], az = P.z[i], bx = P.x[i + 1] - ax, bz = P.z[i + 1] - az;
+      if (i < 0) continue; if (!o) out.push(last = o = { S: b.S, d2: 0, d: 0, s: 0, y: 0, w: 0, e: 0, lat: 0, weight: 1 }); const ax = P.x[i], az = P.z[i], bx = P.x[i + 1] - ax, bz = P.z[i + 1] - az;
       o.d2 = d2; o.d = Math.sqrt(d2); o.s = i + t; o.y = P.y[i] + (P.y[i + 1] - P.y[i]) * t; o.w = P.w[i] + (P.w[i + 1] - P.w[i]) * t; o.e = o.d - o.w / 2; o.lat = (bx * (z - az) - bz * (x - ax) >= 0 ? 1 : -1) * o.d;
     }
     if (level !== undefined) this.onLevel(out,x,z,level);
