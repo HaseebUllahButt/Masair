@@ -87,12 +87,12 @@ def bough(seed, n, leaf, wide, shape, warm=.14, back=.40, blobs=7, size=.24, han
 def pine(seed):
     """one tuft at the end of a twig: very long needles that spread from it, the outer ones bend down"""
     t = Tile(seed); R = t.R; t.twig((.5, .02), (.5, .40), .020, 0, .40); N = []
-    for i in range(150): N.append((R.random(), .5 + R.uniform(-.018, .018), .20 + .22 * R.random() ** .6, math.pi / 2 + R.gauss(0, .72)))
+    for i in range(125): N.append((R.random(), .5 + R.uniform(-.018, .018), .14 + .22 * R.random() ** .6, math.pi / 2 + R.gauss(0, .72)))
     N.sort()
     for z, x, y, a in N:
-        a = max(-.35, min(math.pi + .35, a)); l = R.uniform(.38, .54) * (1 - .22 * abs(math.cos(a))); b = -.55 * math.cos(a) * R.uniform(.4, 1.2) * -1
+        a = max(-.35, min(math.pi + .35, a)); l = R.uniform(.50, .74) * (1 - .30 * abs(math.cos(a))); b = -.55 * math.cos(a) * R.uniform(.4, 1.2) * -1
         while l > .1 and not inside(x + math.cos(a - b * .5) * l, y + math.sin(a - b * .5) * l): l *= .94
-        t.leaf(x, y, a, l, .013, .40 + .50 * z + R.uniform(-.06, .06), 'needle', -b, R.uniform(.3, 1) if R.random() < .10 else 0)
+        t.leaf(x, y, a, l, .0095, .40 + .50 * z + R.uniform(-.06, .06), 'needle', -b, R.uniform(.3, 1) if R.random() < .10 else 0)
     return t.done()
 def feathers(seed, n=46, small=.040):
     """neem: long leaves that each carry two rows of small pointed ones, in loose sprays that arch over"""
@@ -171,5 +171,5 @@ if __name__ == '__main__':
     for i, f in enumerate(TILES):
         if f: x, y = i % 3 * N, i // 3 * N; A[y:y + N, x:x + N] = f()
     A[:, 768:896] = bark(1, False); A[:, 896:] = bark(2, True)
-    im = Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8), 'RGBA'); im.save(ROOT, quality=62, alpha_quality=70, method=6, exact=True); pack(im, 'city', 34); small = im.resize((512, 512), Image.LANCZOS); small.save(ROOT.replace('/tex/city/', '/tex/low/'), quality=55, alpha_quality=60, method=6, exact=True); pack(small, 'low', 38); print(os.path.getsize(ROOT), 'bytes')
+    im = Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8), 'RGBA'); im.save(ROOT, quality=62, alpha_quality=70, method=6, exact=True); pack(im, 'city', 33); small = im.resize((512, 512), Image.LANCZOS); small.save(ROOT.replace('/tex/city/', '/tex/low/'), quality=55, alpha_quality=60, method=6, exact=True); pack(small, 'low', 36); print(os.path.getsize(ROOT), 'bytes')
     if len(sys.argv) > 1: bg = Image.new('RGBA', im.size, (150, 170, 190, 255)); T = Image.composite(im, bg, im.getchannel('A')); T.convert('RGB').save(sys.argv[1])

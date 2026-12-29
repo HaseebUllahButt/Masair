@@ -18,10 +18,11 @@ export class Foliage {
   room(p) { const r = len(p[0], p[2]), m = this.wide * .985, q = r > m ? m / r : 1; return [p[0] * q, Math.min(this.high * .995, Math.max(this.low * 1.01, p[1])), p[2] * q]; }
   /** a round limb through points, smooth at its joints */
   limb(...a) { this.ops.push(() => this.drawLimb(...a)); }
+  /** c: its colour, or [ at the foot, from 2.5 m up ] */
   drawLimb(pts, r, bark, c, n = 6) {
     if (this.level > 1 && n < 8) { if (n < 5 && pts.length < 3) return; pts = [pts[0], pts.at(-1)]; r = [r[0], r.at(-1)]; } /* far away a limb is one straight piece */ n = this.near ? n : n > 7 ? 6 - this.level : 3;  let old = null, up = 0; for (let i = 0; i < pts.length; i++) {
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), s = norm(cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), t = cross(s, d); if (i) up += Math.hypot(...pts[i].map((q, j) => q - pts[i - 1][j]));
-      const ring = Array.from({ length: n + 1 }, (_, j) => { const w = j / n * 6.2832, x = Math.cos(w), y = Math.sin(w), m = [0, 1, 2].map(q => s[q] * x + t[q] * y), e = j / n; return this.put(pts[i].map((q, z) => q + m[z] * r[i]), m, bark + .001 + e * .123, (pts[i][1] + up) * .125, c, .55 + .45 * sat(pts[i][1] / 1.2) - .25 * sat((pts[i][1] - this.low) / 3), [0, 0, 0], 0); });
+      const ring = Array.from({ length: n + 1 }, (_, j) => { const w = j / n * 6.2832, x = Math.cos(w), y = Math.sin(w), m = [0, 1, 2].map(q => s[q] * x + t[q] * y), e = j / n; return this.put(pts[i].map((q, z) => q + m[z] * r[i]), m, bark + .001 + e * .123, (pts[i][1] + up) * .125, Array.isArray(c) ? mix(c[0], c[1], sat(pts[i][1] / 2.5)) : c, .55 + .45 * sat(pts[i][1] / 1.2) - .25 * sat((pts[i][1] - this.low) / 3), [0, 0, 0], 0); });
       if (old) for (let j = 0; j < n; j++) { this.M.tri(old[j], ring[j], old[j + 1]); this.M.tri(old[j + 1], ring[j], ring[j + 1]); } old = ring; }
   }
   /** c: middle, d: the way the twig hangs, side: across it. light( p ) gives the normal, the shade and the colour at a corner */
@@ -98,7 +99,7 @@ function pine(f, v) {
   for (let i = jobs.length; i > 1;) { const j = Math.floor(R() * i--); [jobs[i], jobs[j]] = [jobs[j], jobs[i]]; }
   for (const [e, u, r, c, o] of jobs) { const d = norm([o[0] * .8 + u[0] * .5 + R.in(-.3, .3), R.in(.35, .95), o[2] * .8 + u[2] * .5 + R.in(-.3, .3)]), s = norm(cross(d, [R.in(-1, 1), R.in(-.4, .4), R.in(-1, 1)])), tone = R.in(-.18, .18); // tufts point out and up from a flat layer
     f.card(c, d, s, .92 * R.in(.85, 1.15), TILE.needles[0], p => { const h = sat((p[1] - e[1] + .3) / .8), w = sat(len(p[0] - e[0], p[2] - e[2]) / (r + .4)); return { n: norm([(p[0] - e[0]) * .8, .55 + (p[1] - e[1]) * .5, (p[2] - e[2]) * .8]), ao: .32 + .68 * sat(h * .65 + w * .35), c: mix(0x2c4232, 0x7d9a62, h * .6 + w * .25 + tone) }; }, 30); }
-  const leaves = f.mark(); f.limb([0, .3, 1.6, 3.2, 5, 6.8, 8.4, 9.2].map(y => y ? P(y) : [P(0)[0], -.1, P(0)[2]]), [.31, .23, .195, .175, .15, .11, .06, .02], BARK.rough, 0xb87a58, 8); for (const l of limbs) f.limb(l, [.06, .045, .016], BARK.rough, 0xa8745a, 4); return leaves;
+  const leaves = f.mark(); f.limb([0, .3, 1.6, 3.2, 5, 6.8, 8.4, 9.2].map(y => y ? P(y) : [P(0)[0], -.1, P(0)[2]]), [.31, .23, .195, .175, .15, .11, .06, .02], BARK.rough, [0x5e5048, 0x94796a], 8); for (const l of limbs) f.limb(l, [.06, .045, .016], BARK.rough, 0x86705f, 4); return leaves;
 }
 /** how many forms: the neem has two more, the jacaranda (violet) and the amaltas (yellow chains). They take its place here and there in Islamabad (trees.js) */
 export const FORMS = { neem: 5 };
