@@ -407,6 +407,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     // A side lane can be nearer than Circular Road at the corner.
     // Keep the whole mouth flat, then rise along the side road.
     let rise = KERB;
+    // At Banni the other streets keep their own kerbs around the island.
+    if (Math.hypot(x+275.2,z+2392.78)<20 && !closest(x,z)?.S.flatApron) return KERB;
     for (const q of town.near(x,z,level)) {
       if (!q.S.flatApron) continue;
       const end = q.S.marketMedian ? clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
