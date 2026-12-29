@@ -406,6 +406,17 @@ export async function groundMaterials(ctx) {
           if ( lb == 1 ) { cb = mix( cb, BLOCKS, calm * 0.9 ); nb = mix( nb, FLAT, calm ); }
           if ( urban && lb == 2 && la == 1 ) cb = cityDust( cb );
           float m = smoothstep( 0.30, 0.70, vMix.x + ( w0.b - 0.5 ) * 0.75 * ( 1.0 - abs( vMix.x * 2.0 - 1.0 ) ) + ( ca.g - 0.4 ) * 0.25 ); if ( vMix.x > 0.995 ) m = 1.0; ca = mix( ca, cb, m ); na = mix( na, nb, m ); }
+        // Grey hexagons on the south part of the Commercial Market divider.
+        // Two staggered rows. Fade the joints before they become smaller than a pixel.
+        if ( vMix.y > .24 && vMix.y < .26 && vXZ.y > -3750. && vXZ.y < -3650. ) {
+          vec2 period = vec2(.24, .415692);
+          vec2 p = mod(vU, period) - period*.5, q = mod(vU + period*.5, period) - period*.5;
+          vec2 r = abs(dot(p,p) < dot(q,q) ? p : q);
+          float edge = .12 - max(r.x, dot(r, vec2(.5,.866025)));
+          float joint = (1. - smoothstep(.001,.005 + calm*.014,edge)) * (1. - calm);
+          ca = vec3(.32,.30,.27) * (.74 + .42*w0.b - .38*joint);
+          na = FLAT;
+        }
         ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
         if ( vMix.y > 0.8 ) { // painted kerb: black and yellow blocks, chipped
           float f = fract( vU.x / 2.0 ), aa = fwidth( vU.x ) * 0.5; float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
