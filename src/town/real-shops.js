@@ -13,7 +13,7 @@ const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
 // Circular Road from Murree Road (Waris Khan) to Banni Chowk: read from the film GrGy3WJ6Aic (YouTube, by day, date not known), one ride out and back at an even
 // speed. The order and the names are seen. The place of each shop is worked out from its time in the film: some 20 m wrong. Boards of makers (Union Star, Vespa)
 // are plain letters. The house itself is drawn like its neighbours (no face), only the two school fronts and the mosque have their own form.
-const circ = (side, x, z, w, levels, o) => ({ street: 'Circular Road', side, x, z, w, levels, ...o });
+const circ = (side, x, z, w, levels, o) => ({ street: 'Circular Road', near: 20, side, x, z, w, levels, ...o });
 export const REAL = [
   // Commercial Market Road, the west side, from the south
   { ...west(-3612, 14, 4, { name: 'Building shell', open: false, face: { skin: 'concrete', wall: 0xb9b2a4, win: 'hole', fill: 0xa8694c } }), x: 519 },

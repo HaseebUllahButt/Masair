@@ -10,6 +10,7 @@ const BY = new Map(ids(REAL).map((id, i) => [id, REAL[i]]));
 /** the entry of a house of the plan, or nothing */
 export const realOf = id => (id.startsWith('real:') ? BY.get(id) : undefined);
 
+const MOVES = [0, 1, 2, 3, 4.5, 6, 8, 10, 12, 14, 16, 18, 20].flatMap(m => (m ? [m, -m] : [0])); // how far a house may go along the road to find room: 6 m, or `near` metres of its entry
 const DEEP = 13, FRONT = [1.6, 11], USUAL = 5.2; // metres: how deep such a house is, where its front may stand beside the asphalt, and where it stands with no house near it
 /** streets: those of the town. outlines: the houses of the map. Returns the houses to build and what found no place */
 export function realPlaces(streets, outlines, list = REAL) {
@@ -22,13 +23,17 @@ export function realPlaces(streets, outlines, list = REAL) {
   for (const row of rows.values()) { row.sort((a, b) => a.s - b.s);
     // places from photos are some metres wrong and may overlap; the order is right. Neighbours push each other apart by the same way
     for (let k = 0; k < 400; k++) { let moved = 0; for (let i = 1; i < row.length; i++) { const a = row[i - 1], b = row[i], d = (a.w + b.w) / 2 + .02 - (b.s - a.s); if (d > .001) { a.s -= d / 2; b.s += d / 2; moved = Math.max(moved, d); } } if (!moved) break; }
-    for (const q of row) { const P = q.S.path, at = (s, e) => { const p = P.at(Math.min(P.length, Math.max(0, s))), l = (p.w / 2 + e) * q.sg; return [p.x + p.rx * l, p.z + p.rz * l]; };
-      if (q.s < 0 || q.s > P.length) { lost.push(q.id + ' lies behind the end of the road'); continue; }
-      const near = outlines.filter(o => Math.hypot(o[0][0] - q.r.x, o[0][1] - q.r.z) < 120), hits = []; for (const t of [-.4, 0, .4]) for (let e = FRONT[0]; e < FRONT[1]; e += .25) if (near.some(o => inside(o, ...at(q.s + t * q.w, e)))) { hits.push(e); break; }
-      hits.sort((a, b) => a - b); q.e = hits.length ? hits[hits.length >> 1] : null; }
+    const corner = (q, s, u, d) => { const p = q.S.path.at(Math.min(q.S.path.length, Math.max(0, s))), l = p.w / 2 + d; return [p.x + p.dx * u + p.rx * l * q.sg, p.z + p.dz * u + p.rz * l * q.sg]; }; // u metres along the road from its middle, d metres outside the asphalt
+    /** where the houses of the map have their front at this place, or null */
+    const line = (q, s) => { const c = corner(q, s, 0, 5), near = outlines.filter(o => Math.hypot(o[0][0] - c[0], o[0][1] - c[1]) < 120), hits = []; for (const t of [-.4, 0, .4]) for (let e = FRONT[0]; e < FRONT[1]; e += .25) if (near.some(o => inside(o, ...corner(q, s + t * q.w, 0, e)))) { hits.push(e); break; } hits.sort((a, b) => a - b); return hits.length ? hits[hits.length >> 1] : null; };
+    for (const q of row) if (q.s < 0 || q.s > q.S.path.length) lost.push(q.id + ' lies behind the end of the road'); else q.e = line(q, q.s);
+    const placed = []; // what stands already on this side: a house that moves along the road passes nobody, so the order stays right
     row.forEach((q, i) => { if (q.e === undefined) return; if (q.e == null) { const by = [row[i - 1], row[i + 1]].filter(o => o?.e > 0 && Math.abs(o.s - q.s) < 30); q.e = by.length ? by[0].e : USUAL; }
-      const poly = by => { const p = q.S.path.at(Math.min(q.S.path.length, Math.max(0, q.s + by))), l = p.w / 2 + q.e, box = [[-q.w / 2, 0], [q.w / 2, 0], [q.w / 2, DEEP], [-q.w / 2, DEEP]].map(([u, d]) => [p.x + p.dx * u + p.rx * (l + d) * q.sg, p.z + p.dz * u + p.rz * (l + d) * q.sg]); return q.sg > 0 ? box : box.reverse(); };
-      const court = by => { const p = q.S.path.at(Math.min(q.S.path.length, Math.max(0, q.s + by))), h = q.w / 2 + 1, l = p.w / 2; return [[-h, l], [h, l], [h, l + q.e - .05], [-h, l + q.e - .05]].map(([u, d]) => [p.x + p.dx * u + p.rx * d * q.sg, p.z + p.dz * u + p.rz * d * q.sg]); }; // the free ground from the asphalt to its front
-      out.push({ id: q.id, court, at: poly, S: q.S, s: q.s, real: q.r, levels: q.r.levels ?? 3 }); }); }
+      const front = by => (Math.abs(by) > 6 ? line(q, q.s + by) ?? q.e : q.e);
+      /** its ground, moved along the road by some metres, with another depth and nearer to the asphalt */
+      const at = (by, deep = DEEP, nearer = 0) => { const s = q.s + by, e = Math.max(FRONT[0], front(by) - nearer), box = [[-q.w / 2, e], [q.w / 2, e], [q.w / 2, e + deep], [-q.w / 2, e + deep]].map(([u, d]) => corner(q, s, u, d)); return q.sg > 0 ? box : box.reverse(); };
+      const court = (by, nearer = 0) => { const h = q.w / 2 + 1, e = Math.max(FRONT[0], front(by) - nearer) - .05; return [[-h, 0], [h, 0], [h, e], [-h, e]].map(([u, d]) => corner(q, q.s + by, u, d)); }; // the free ground from the asphalt to its front
+      const fits = by => q.s + by > 0 && q.s + by < q.S.path.length && placed.every(o => (o.i < i ? 1 : -1) * (q.s + by - o.s) > (o.w + q.w) / 2 - .3), stands = by => placed.push({ i, s: q.s + by, w: q.w });
+      out.push({ id: q.id, court, at, fits, stands, moves: MOVES.filter(m => Math.abs(m) <= Math.max(6, q.r.near ?? 0)), S: q.S, s: q.s, real: q.r, levels: q.r.levels ?? 3 }); }); }
   return { places: out, lost };
 }

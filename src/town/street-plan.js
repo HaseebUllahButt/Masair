@@ -80,7 +80,11 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // the real shops come first: the houses of the map give way to them
   const real_ = realPlaces(town.streets, all.filter(o => /^town/.test(o.id)).map(o => o.poly)); count.real = 0;
   const courts = [];
-  for (const q of real_.places) { let p = null; for (const by of [0, 1, -1, 2, -2, 3, -3, 4.5, -4.5, 6, -6]) { const s = q.s + by, kind = zoneAt(q.S, s); if (p = house({ id: q.id, poly: q.at(by), use: 'retail', levels: q.levels, h: q.levels * 3.3 + .3, name: '', trade: q.real.trade ?? dice(q.id + 'trade').of(kind.trade), real: q.real }, q.S, s, kind)) { courts.push([q.id, q.court(by)]); break; } } // the place is some metres wrong: a house that would close a side road goes along the street
+  const roomy_ = poly => { const y = land(...centre(poly)); return !brushes(poly, .5) && !blocked(poly, y - 1, y + 9, c => /^walk/.test(c.tag)); };
+  for (const q of real_.places) { let p = null; const build = (by, deep, nearer) => { const s = q.s + by, kind = zoneAt(q.S, s); p = house({ id: q.id, poly: q.at(by, deep, nearer), use: 'retail', levels: q.levels, h: q.levels * 3.3 + .3, name: '', trade: q.real.trade ?? dice(q.id + 'trade').of(kind.trade), real: q.real }, q.S, s, kind); if (p) { q.stands(by); courts.push([q.id, q.court(by, nearer)]); } return !!p; };
+    // the place is some metres wrong: a house that finds no room moves along the street. First with its full ground, then a shallow one, also a little nearer to the road; at last its neighbours may cut it
+    search: for (const [depths, steps] of [[[13, 10, 7], [0]], [[5, 3.5], [0, 1.3, 2.4]]]) for (const by of q.moves) if (q.fits(by)) for (const nearer of steps) for (const deep of depths) if (roomy_(q.at(by, deep, nearer)) && build(by, deep, nearer)) break search;
+    if (!p) for (const by of q.moves) if (Math.abs(by) <= 6 && q.fits(by) && build(by)) break;
     if (!p) { real_.lost.push(q.id + ' finds no room'); continue; } count.plots++; count.real++; }
   // no made-up house and no yard wall stands between a real front and the asphalt. The ground is free again for bikes, cars and people when all houses stand
   const courts_ = courts.map(([id, poly]) => { const ys = poly.map(q => land(...q)); return claims.add(poly, Math.min(...ys) - 3, Math.max(...ys) + 12, 'way', 'court' + id); });
