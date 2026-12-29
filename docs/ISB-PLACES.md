@@ -19,6 +19,10 @@ For the mosque, the front includes the open court. The towers on Jinnah Avenue e
 | Ufone Tower | -700.5, -12312.5, 148 | 33.9, 63.1, 113.3 | [Tower](https://www.openstreetmap.org/way/556429377) |
 | ISE Tower | -655.4, -12340.8, 147.4 | 39.7, 65.2, 76.2 | [Stock exchange](https://www.openstreetmap.org/way/556429376) |
 | Saudi Pak Tower | -122.9, -12668.8, 147.1 | 31, 73.8, 72 | [Tower](https://www.openstreetmap.org/way/23520214) |
+| Shaheed-e-Millat Secretariat | 1501.4, -13670.5, 148.2 | 46.7, 47.4, 69 | [Outline](https://www.openstreetmap.org/way/23511360) |
+| State Life Tower | -33.7, -12704, 148.2 | 42, 46, 75 | [Plot](https://www.openstreetmap.org/way/1094064531) |
+| OGDCL House | 1374.05, -13592.4, 148.8 | 50.2, 46.2, 68 | [Outline](https://www.openstreetmap.org/way/23511383) |
+| Fortune Plaza with Savour Foods | -152.4, -12525.5, 328.1 | 39.4, 21.2, 23.2 | [Building](https://www.openstreetmap.org/way/564698830), [restaurant](https://www.openstreetmap.org/node/1732632465) |
 | Pakistan Monument | 332.85, -10311.15, 128 | 58, 58, 18.1 | [Petal](https://www.openstreetmap.org/way/472047468), 472047469, 472047471, 721098565 and entrance walk 472047455 |
 
 ### Faisal Mosque
@@ -40,6 +44,16 @@ The model uses published [tower heights](https://en.wikipedia.org/wiki/List_of_t
 The map gives outlines and some floor counts. The roof curves, exact floor heights, rear walls and lit offices are estimates.
 
 Whole office floors light up in cool white. The hotel and flats use groups of warm windows.
+
+### Four more addresses on Jinnah Avenue
+
+[avenue.js](../src/landmarks/isb/avenue.js) lists them. Each stands where the map has a plain block; `clears` gives the width and depth in which `blocks()` leaves that block out.
+`node tools/isb_place.mjs` checks their weight and size, and that one plain block makes way for each. The head of each file says what the photos show and what is estimated.
+Visitors' photos on Google Maps (looked at in December 2026) show the Secretariat (August 2020), all sides but the back of State Life Tower, the north west of OGDCL House, and the fronts of Fortune Plaza.
+A [view along the avenue](https://commons.wikimedia.org/wiki/File:City_Boulevard_(Islamabad,_Pakistan).jpg) of 2005 shows OGDCL House from the east. Tender papers of the two owners give 18 and 16 floors above the ground floor.
+A [photo of May 2016](https://commons.wikimedia.org/wiki/File:Blue_Area,_Islamabad.png) and the one of 2005 show chir pines on the strip before OGDCL House. The satellite view of December 2026 still shows the trees, thickest on its east side. `trees` in ogdcl.js lists 58 pines and 16 broad trees among them; number, spots and sizes are estimates.
+The flags on the lamp posts in 2005 belong to an event. The posts are bare in 2016 and [May 2021](https://commons.wikimedia.org/wiki/File:Blue_Area_Skyline.jpg), so the game has none.
+The names are block letters ([letters.js](../src/landmarks/isb/letters.js)), so they need no room on the sign sheet. Emblems, adverts and a second brand are left out.
 
 ### Zero Point and Shakarparian
 
