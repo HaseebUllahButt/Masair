@@ -222,6 +222,8 @@ export function buildCell(town, near, sky, withBlocks = true) {
   const { S, lists } = shapesOf(near), road = new Mesh(true), hard = new Mesh(false);
   const isb = near[0].pack === 'isb' || !!town.index.structures;
   const levels = isb ? new Set([0,...(near[0].levels ?? []).map(r => r[3])]) : [undefined];
+  // Keep temporary road ends in the solid part of the Pindi mesh.
+  if (!isb && withBlocks && town.index.stops) barriers(hard, town, near[0]);
   let walls = 0;
   for (const level of levels) {
     const own = isb ? Object.fromEntries(Object.entries(lists[0]).map(([kind,shapes]) =>

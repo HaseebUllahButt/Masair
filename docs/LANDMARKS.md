@@ -128,13 +128,13 @@ Holy Family Hospital is not built: its red tower stands 200 m from the open end 
 | First Presbyterian Church, Fowara Chowk (`fowaraChurch`, `churchRowIqbal`, `churchRowLiaqat`) | -829.1, -1416.4, 292 | 25 x 34 x 16 | red tiled roofs in the shape of a cross and a small bell above low shops; a gate on Iqbal Road and one on Liaqat Road | October 2020 (from above), view from above | place 1.5 m, heights 15 percent; the far end, the gates and the shops are a guess |
 | Imtiaz store, Sixth Road (`imtiazStore`) | 640.6, -4754.2, 183 | 28 x 53 x 21 | tall cream block, two bands of glass, black screen, blue canopy | October 2026 | place 2 m, heights 10 percent; the star of the trade mark is not copied |
 | Old carved house, Sarafa Bazar (`carvedHouse`) | -237.35, -1896.3, 9 | 15 x 11 x 14 | old thin bricks, seven round-topped windows with rags, a creeper | October 2026 | the exact plot is not proven: the picture belongs to the Do Manzila mosque |
+| Government Graduate College Asghar Mall (`asgharCollege`) | -510.6, -3155.6, 97.5 | 67 x 30 (garden 21) x 23 | ochre walls, deep red ledges, middle tower with a red pyramid, two lattice towers with red cones, fan palms | 2023 to 2026 (front, towers), 2021 (back) | place 2 m, heights 15 percent; the two ends, the gate and the garden wall are partly a guess |
 
 Looked at and left out, because no rider can see them from an open street:
 
 | Place | Why |
 | --- | --- |
-| Asghar Mall College | its front with the three spires looks east onto Holy Family Road, which is closed. From Asghar Mall Road houses hide it. It would show if the first 200 m of Holy Family Road opened |
-| Holy Family Hospital | the same closed road; 200 m from the open end of Fifth Road |
+| Holy Family Hospital | the far part of Holy Family Road is closed; 200 m from the open end of Fifth Road |
 | Eidgah Sharif | the domed shrine stands 170 m behind Asghar Mall Road |
 | Rawalpindi Medical University | the old campus is on Tipu Road, the new block behind Holy Family Hospital; both roads are closed |
 | Satellite Town College | the front stands 70 m behind trees and a car park on Fifth Road |
