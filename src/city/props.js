@@ -98,25 +98,6 @@ function pod(F, S, mt, n = 8) {
   S.forEach((r, k) => { const a = S[Math.max(0, k - 1)], b = S[Math.min(S.length - 1, k + 1)], tilt = (a[2] + a[3] - b[2] - b[3]) / 2 / Math.max(.01, b[0] - a[0]); for (let i = 0; i < n; i++) { const t = i / n * 6.2832, c = Math.cos(t), e = Math.sin(t), q = F.at(r[0], r[1] + e * r[2], c * r[3]), k2 = Math.hypot(e / r[2], c / r[3]), w = dir(tilt, e / r[2] / k2, c / r[3] / k2); id.push(m.v(q[0], q[1], q[2], w[0], w[1], w[2], i / n, r[0], mt.c, e < -.3 ? .6 : 1, mt.l)); } });
   for (let k = 0; k + 1 < S.length; k++) for (let i = 0; i < n; i++) { const a = id[k * n + i], b = id[k * n + (i + 1) % n], c = id[(k + 1) * n + i], d = id[(k + 1) * n + (i + 1) % n]; m.tri(a, c, b); m.tri(b, c, d); }
 }
-/** a curved strip over a wheel, from angle a0 to a1 (0 = towards +u, upwards) */
-function guard(F, r, a0, a1, w, mt, n = 5) { for (let i = 0; i < n; i++) { const p = (k, d) => { const a = a0 + (a1 - a0) * k / n; return F.at(Math.cos(a) * r, Math.sin(a) * r, d); }, q = [p(i, w), p(i, -w), p(i + 1, -w), p(i + 1, w)], t = q.map(() => [0, 0]); F.m.face(q, t, mt.c, 1, mt.l); F.m.face(q.slice().reverse(), t, mt.c, .5, mt.l); } }
-/** red, black and some blue, as they stand in the streets */
-export const BIKE_PAINT = [0xb3202a, 0xb3202a, 0xa31c25, 0x1c1c20, 0x1c1c20, 0x1e4f86];
-/** A parked 70 cc motorbike on its side stand, 1.9 m long, front wheel towards +u. */
-export function bike(F0, u, d, turn, R) {
-  const F = F0.sub(u, 0, d, turn), c = M(R.of(BIKE_PAINT)), k = M(0x232225), ch = M(0xc4c7c9), al = M(0x8f9294), lamp = M(0xf4f0e0); wheel(F.sub(-.6, .3, -.04), .3, .08, false, 18); wheel(F.sub(.62, .3, -.04), .3, .08, false, 18);
-  guard(F.sub(.62, .3, 0), .345, .15, 2.35, .055, c, 8); guard(F.sub(-.6, .3, 0), .35, .55, 3.0, .06, c, 8); // mudguards follow the wheels
-  F.m.fine(() => { for (const e of [-.075, .075]) { F.bar([.62, .3, e], [.42, .92, e * .8], .02, ch); F.bar([-.6, .3, e * 1.25], [-.42, .7, e * 1.5], .024, ch); F.bar([-.6, .3, e], [-.05, .34, e], .02, k); } }); // fork, springs, swing arm
-  F.m.fine(() => { F.bar([.4, .82, 0], [-.35, .66, 0], .03, k); F.bar([.4, .8, 0], [.16, .34, 0], .028, k); F.bar([-.08, .66, 0], [-.05, .3, 0], .028, k); });
-  pod(F, [[-.12, .33, .02, .03], [-.1, .33, .09, .11], [.06, .33, .1, .12], [.12, .34, .02, .03]], al); F.m.fine(() => { for (let i = 0; i < 4; i++) F.box(.1 + i * .035, .118 + i * .035, .3 + i * .012, .46 + i * .012, -.075, .075, al, '', .8); }); // crank case, then the finned cylinder
-  F.bar([.22, .36, .06], [.16, .2, .12], .02, ch); F.bar([.16, .2, .12], [-.3, .24, .14], .02, ch); F.bar([-.3, .24, .14], [-.82, .36, .15], .038, ch);
-  pod(F, [[-.09, .77, .03, .05], [-.04, .78, .075, .09], [.12, .8, .1, .125], [.28, .82, .09, .115], [.36, .83, .03, .05]], c); F.box(.1, .17, .895, .915, -.03, .03, ch, 'b'); // tank and its cap
-  pod(F, [[-.74, .8, .02, .08], [-.7, .8, .045, .12], [-.35, .78, .05, .125], [-.1, .77, .035, .09], [-.06, .77, .01, .04]], k, 6); for (const e of [-.1, .1]) F.box(-.4, -.14, .5, .68, Math.min(e, e * 1.15), Math.max(e, e * 1.15), c, '', .9);
-  F.m.fine(() => { F.bar([-.72, .74, -.1], [-.94, .78, -.1], .012, ch); F.bar([-.72, .74, .1], [-.94, .78, .1], .012, ch); F.bar([-.94, .78, -.1], [-.94, .78, .1], .012, ch); }); F.box(-.95, -.89, .62, .7, -.05, .05, M(0xd0342c), ''); F.box(-.965, -.955, .44, .56, -.09, .09, M(0xf2efe4), '');
-  pod(F, [[.4, .9, .03, .03], [.45, .9, .08, .08], [.53, .9, .09, .09]], k); pod(F, [[.53, .9, .085, .085], [.56, .9, .05, .05], [.565, .9, .005, .005]], lamp); // lamp
-  F.bar([.4, 1.02, -.13], [.33, 1.03, -.34], .015, k); F.bar([.4, 1.02, .13], [.33, 1.03, .34], .015, k); F.bar([.4, 1.02, -.13], [.4, 1.02, .13], .014, ch); F.bar([.4, .9, 0], [.4, 1.02, 0], .02, ch);
-  F.m.fine(() => { for (const e of [-1, 1]) { F.bar([.37, 1.02, e * .22], [.34, 1.2, e * .3], .007, k); F.box(.33, .35, 1.16, 1.25, e * .3 - .055, e * .3 + .055, k, ''); F.bar([.02, .24, e * .08], [.02, .24, e * .22], .016, k); } F.bar([0, .3, .1], [-.05, 0, .3], .014, k); });
-}
 /** Roof water tank: blue or black plastic, or steel, on bricks. */
 export function tank(F, R, lo, away = false) { const c = R.of([M(0x1f63a8), M(0x1f63a8), M(0x26272b), M(0xc7cbcd), m(L.CONCRETE, 0xb0a698)]), r = R.in(.5, .72), h = R.in(1.1, 1.6), b = R.in(.35, 1.4), n = lo ? 7 : 12; if ((handheld.on || away) && lo) { const s = away ? 6 : n; F.box(-r, r, 0, b, -r, r, m(b > .8 ? L.CONCRETE : L.BRICK, b > .8 ? 0xa79f94 : 0xa8573c), 'tu', 1, .8); F.tube(0, 0, b, b + h, r * .97, r, s, c, false, .8, 1); F.tube(0, 0, b + h, b + h + .26, r, r * .3, s, c, !away); return; } F.box(-r, r, 0, b, -r, r, m(b > .8 ? L.CONCRETE : L.BRICK, b > .8 ? 0xa79f94 : 0xa8573c), 'u', 1, .8); F.tube(0, 0, b, b + h, r * .97, r, n, c, false, .8, 1); F.tube(0, 0, b + h, b + h + .2, r, r * .35, n, c, false); F.tube(0, 0, b + h + .2, b + h + .3, r * .35, r * .33, n, c, true); if (!lo) { for (let i = 1; i < 4; i++) F.tube(0, 0, b + h * i / 4, b + h * i / 4 + .04, r * 1.03, r * 1.03, n, c, false, .8); F.bar([r + .06, 0, 0], [r + .06, b + .3, 0], .025, M(0x8b8f92)); } }
 /** Big advert on a steel frame. u from 0 to w */
@@ -142,29 +123,6 @@ export function rack(F, R, lo) {
 export function bush(F, R) {
   const top = R.in(.62, .78), put = (kind, u, v, w, h, d, tone) => { const [x, y, z] = F.at(u, v, 0); F.m.plant(kind, x, y, z, w, h, d, -Math.atan2(F.rz, F.rx), tone); }; // the page draws the leaves (foliage.js)
   for (const s of [-1, 1]) put(4, s * .7, 0, .72, top, .42, R()); for (let i = 0; i < 4; i++) put(1, -1.08 + i * .72, top * .45, .36, top * .62, .36, R());
-}
-/** an open wheel from few faces: tyre with rim, and spokes as flat strips seen from both sides */
-function hoop(F, u, n, spokes, tread) {
-  const o = [0, 0], T = [o, o, o, o], at = (t, r, d) => F.at(u + Math.cos(t) * r, .3 + Math.sin(t) * r, d), both = (q, c) => { F.m.face(q, T, c, .95, L.METAL); F.m.face(q.slice().reverse(), T, c, .95, L.METAL); };
-  for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; for (const s of [1, -1]) { const q = [at(a, .305, .035 * s), at(b, .305, .035 * s), at(b, .225, .035 * s), at(a, .225, .035 * s)]; F.m.face(s < 0 ? q.reverse() : q, T, 0x262527, .95, L.METAL); } if (tread) F.m.face([at(a, .305, .035), at(b, .305, .035), at(b, .305, -.035), at(a, .305, -.035)].reverse(), T, 0x262527, .9, L.METAL); }
-  for (let i = 0; i < spokes; i++) { const a = i / spokes * 3.1416 + .3, w = .055; both([at(a - w, .23, 0), at(a + w, .23, 0), at(a + 3.1416 - w, .23, 0), at(a + 3.1416 + w, .23, 0)], 0xaeb1b3); }
-}
-/** a parked bike inside a long row: the same shape and colours as bike() with a quarter of its parts */
-export function bikePlain(F0, turn, R) {
-  const F = F0.sub(0, 0, 0, turn), c = M(R.of(BIKE_PAINT)), k = M(0x232225), ch = M(0xb4b7b9), n = 14;
-  for (const u of [-.6, .62]) hoop(F, u, n, 4, true);
-  pod(F, [[-.1, .78, .03, .05], [.06, .8, .1, .12], [.28, .82, .09, .115], [.36, .83, .03, .05]], c, 6); pod(F, [[-.74, .8, .02, .08], [-.6, .79, .05, .12], [-.12, .77, .04, .1], [-.06, .77, .01, .04]], k, 5);
-  F.box(-.14, .12, .22, .36, -.09, .09, M(0x77797a), ''); F.box(.0, .15, .36, .52, -.06, .06, M(0x55585a), ''); F.box(-.38, -.16, .52, .68, -.1, .1, c, 'tu'); F.m.fine(() => { F.bar([.38, .78, 0], [-.4, .62, 0], .03, k); F.bar([-.6, .3, .07], [-.42, .7, .09], .024, ch); F.bar([-.6, .3, 0], [-.05, .32, 0], .03, k); }); for (const [u, w] of [[-.6, .055], [.62, .045]]) { const at = (a, e) => F.at(u + Math.cos(a) * .345, .3 + Math.sin(a) * .345, e); for (const a of u < 0 ? [.75, 1.45, 2.15] : [.55, 1.2, 1.85]) F.m.face([at(a, w), at(a + (u < 0 ? .7 : .65), w), at(a + (u < 0 ? .7 : .65), -w), at(a, -w)].reverse(), [[0, 0], [0, 0], [0, 0], [0, 0]], c.c, 1, L.METAL); }
-  F.bar([.62, .3, 0], [.4, 1.0, 0], .036, ch); F.bar([-.3, .24, .13], [-.84, .36, .15], .036, ch); F.bar([.35, 1.02, -.33], [.35, 1.02, .33], .016, k); F.box(.46, .56, .82, .98, -.08, .08, M(0xe9e6da), 'b'); F.box(-.95, -.89, .62, .7, -.05, .05, M(0xd0342c), ''); F.box(-.965, -.955, .44, .56, -.09, .09, M(0xf2efe4), '');
-}
-/** a parked bike some 30 m away: round wheels, tank, seat, engine, exhaust and handlebar, nothing else */
-/** far on a phone: one dark shape for the wheels and the engine, one in the colour of the tank */
-export function bikeBox(F0, turn, R) { const F = F0.sub(0, 0, 0, turn), c = M(R.of(BIKE_PAINT)), k = M(0x26262a); F.box(-.88, .86, .06, .58, -.05, .05, k, 'tu'); F.box(-.42, .42, .5, .9, -.1, .1, c, 'u'); F.box(.36, .42, .95, 1.03, -.32, .32, k, 'u'); }
-export function bikeLight(F0, turn, R) {
-  const F = F0.sub(0, 0, 0, turn), c = M(R.of(BIKE_PAINT)), k = M(0x232225), ch = M(0xb4b7b9), n = 9, o = [0, 0];
-  for (const u of [-.6, .62]) { hoop(F, u, n, 3, false); const q = [F.at(u - .27, .5, .05), F.at(u + .2, .6, .05), F.at(u + .2, .6, -.05), F.at(u - .27, .5, -.05)]; F.m.face(q, [o, o, o, o], c.c, 1, L.METAL); F.box(u - .1, u + .1, .59, .61, -.045, .045, k, ''); }
-  pod(F, [[-.08, .78, .05, .06], [.14, .81, .11, .12], [.36, .83, .03, .05]], c, 5); F.box(-.72, -.06, .72, .84, -.1, .1, k, 'b'); F.box(-.14, .14, .2, .54, -.08, .08, M(0x6c6f71), 'u'); F.box(-.38, -.16, .52, .7, -.1, .1, c, 'tu');
-  F.bar([.62, .3, 0], [.4, 1.0, 0], .034, ch); F.box(-.84, -.2, .24, .31, .1, .16, ch, ''); F.box(.33, .37, 1.0, 1.035, -.33, .33, k, ''); F.box(.46, .56, .82, .98, -.08, .08, M(0xe9e6da), 'b'); F.box(-.96, -.9, .46, .7, -.07, .07, M(0xc8362c), 'b');
 }
 /** Banni Chowk: eight brick pillars with diamond lattice between them, pointed heads, a flat roof, and a steel mast with the name
  *  board that comes out of the top. Read from two street films (2025 and older); sizes are guesses. No part is wider than 2 m */
