@@ -46,20 +46,44 @@ export function shapesOf(cells) {
     const turns = [];
     const walk = p => {
       const rings = metres(p);
+      // The two footpaths leave a small detached tip in the Zero Point
+      // turn. Keep the outline and pave it at the road height.
+      if (p.length===1 && p[0].length===7 && p[0].some(([x,z]) => x===2736 && z===-1061768)) {
+        turns.push(S.add(rings,'cross'));
+        return null;
+      }
       if (p.length===1 && p[0].some(([x,z]) => x===164452 && z===-1354128)) {
         turns.push(S.add([half(rings[0],0,1633,1)],'cross'));
         rings[0] = half(rings[0],0,1633,-1);
       }
       return S.add(rings,'walk');
     };
+    const asphalt = p => {
+      const rings = metres(p);
+      // At the Jinnah fork the rounded slip edge leaves a notch before
+      // the roads separate. Follow the deck up to the first wall panel.
+      if (p[0][0][0]===-68882 && p[0][0][1]===-1222784) {
+        const start=p[0].findIndex(([x,z])=>x===-71528 && z===-1221022);
+        const end=p[0].findIndex(([x,z])=>x===-71878 && z===-1220771);
+        if (start>=0 && end>start) {
+          const deck=[[-715.32,-12210.19],[-716.04,-12209.73],[-717.89,-12208.56]];
+          const tip=lerpAt(deck[2],[-731.41,-12200],0,-720);
+          // Fill only the gap. Keep the existing lane triangles intact.
+          const corner=rings[0].slice(start-1,end+1);
+          turns.push(S.add([[...corner,tip,...deck.reverse()]],'cross'));
+        }
+      }
+      return S.add(rings,'road');
+    };
     const parts = {
-      asphalt: c.asphalt.map(p => S.add(metres(p), 'road')),
+      asphalt: c.asphalt.map(asphalt),
       junctions: c.junctions.map(([node,r]) => r.length ? Object.assign(S.add(metres(r),'cross'),{node}) : null),
       walks: c.walks.map(walk)
     };
     for (const [kind,i,n,l] of c.levels ?? []) for (let j=i; j<i+n; j++) {
       if (parts[kind][j]) parts[kind][j].level = l;
     }
+    if (turns.length) parts.walks = parts.walks.filter(Boolean);
     parts.junctions = parts.junctions.filter(Boolean).concat(turns);
     return parts;
   });
