@@ -438,6 +438,22 @@ export async function groundMaterials(ctx) {
           diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps), stone);
           gN.xy = mix(na.xy,vec2(.5),stone*.8);
           gR = mix(gR,.85,stone);
+        } else if (abs(vMix.y - 48./255.) < .001) {
+          // Commercial Market shop fronts. Cars park across the apron.
+          // Vary the angle and length of each pair of tyre marks in metres.
+          vec2 bay = vec2(7.1, 3.6);
+          vec2 cell = floor(vXZ / bay);
+          float id = h21(cell);
+          vec2 p = mod(vXZ,bay) - .5*bay;
+          p.y += (.34*id-.17)*p.x + .42*(w0.b-.5);
+          float tyre = 1.-smoothstep(.045,.145,abs(abs(p.y)-.74));
+          tyre *= 1.-smoothstep(.45,3.4,abs(p.x)+.86*w0.b);
+          vec2 leak = p - vec2(3.*fract(id*5.7)-1.5,id-.5);
+          float oil = 1.-smoothstep(.08,.23,length(leak)+.22*(w0.b-.5));
+          vec3 slab = concreteAt(vXZ,0.,1.,lamps);
+          float wear = smoothstep(.2,.8,id) * (.29*tyre + .57*oil);
+          diffuseColor.rgb = mix(slab,ca*mix(1.,.46,lamps),.23) * (1.-wear-.24*w0.r);
+          gR = .88;
         }
         ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );
