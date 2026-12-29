@@ -290,3 +290,50 @@ A Shehzore touched an old Corolla in 11 samples near (-89, -793). Two walkers ov
 ```sh
 node tools/town_traffic.mjs --ring=219 --how=stand --hold=1 --off=-2 --seed=2 --level=normal --min=2 --all
 ```
+
+### Which of the seven stops blocked the road?
+
+I used `--see=0,360,1,42` on the six rides above that had long stops. Each trace shows nearby traffic once a second.
+I checked the first five waits below on `e9d404c9`. I also used the original `4af47725` for the last two.
+A new street plan had changed the last two rides.
+
+| Road, metre and seed | Time | Result from the trace |
+|---|---|---|
+| Fifth 368, seed 1 | 13.65 s | Moving queue. Cars 273 and 295 let 430 in, then waited for 458 before entering crossing 35. |
+| Fifth 362, seed 2 | 17.13 s | Moving queue. Bikes 260 and 340 waited for 398. Bike 260 then moved across in front of 340. |
+| Fifth 368, seed 2 | 11.48 s | Moving queue. Bike 284 drove out before the rickshaw and car behind it. |
+| Police Station 135, seed 2 | 11.22 s | Moving queue. Rickshaw 69 waited for 62 and 98 in turn at crossing 281. |
+| Sixth 805, seed 1 | 14.70 s | Moving queue. Bike 411 waited for a gap, then turned onto the main road. |
+| Jamia Masjid al-Hanan 762, seed 1 | 11.85 s | Blocked. Loaded bike 275 waited at the kerb with the rider stopped about 2 m behind it. |
+| Railway 242, seed 2 | 14.23 s | Blocked. Car 88 stood behind loaded bike 121. The bike waited for the car to pass. |
+
+The five moving queues need no change to the crossing rules.
+The loads waited up to 18 seconds even when the first follower could not pass.
+Now a load checks after four seconds at the kerb. It moves on if the first follower has stopped behind it and nobody is passing.
+The normal steering check still stops it from pulling across another vehicle.
+
+Both blocked rides finished without a long stop or a fall on `8cbc6f88` with the original map and on `91fdb4a9` with the newer map.
+Railway Road still had one contact. Jamia Masjid al-Hanan Road had none.
+
+### Fowara Chowk contact checks
+
+The original seed 2 faults on `dcf97f3c` also occurred with the extra trace on `fe9f8523`.
+The Shehzore steered out while the Corolla passed its rear corner. The truck now checks the corner along the other car's heading.
+The two walkers used opposite carriageways of Liaqat Road, streets 69 and 70. Their footpaths share a divider.
+They now check the distance on the ground across both paths. The old map passed with the two repairs on `676e61c3`.
+The average counts stayed at 47 vehicles and 111 walkers.
+
+In day seed 5 an Alto edged up beside a Civic just before the Civic turned into the ring.
+The following driver now leaves space for the rear corner before the turn.
+All 12 two-minute checks on `bfd307ed` passed without a contact or a closed wait. The table counts vehicles through the ring.
+
+| Light | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Day | 30 | 25 | 29 | 20 | 31 | 30 |
+| Night | 31 | 23 | 26 | 20 | 27 | 29 |
+
+Run the following with seeds 1 to 6. Add `--night=1` for night traffic.
+
+```sh
+node tools/town_traffic.mjs --ring=219 --how=stand --hold=1 --off=-2 --seed=5 --level=normal --min=2 --all --why=1
+```
