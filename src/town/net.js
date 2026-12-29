@@ -5,7 +5,7 @@
 // (core/route.js): place s, side lat, heading, width, height. It exists as soon as all its cells are loaded, so the numbers never
 // depend on the order in which cells come in.
 import { level, narrow } from './isb-ramps.js';
-import { marketWay } from './market.js';
+import { marketWay, flatEdge } from './market.js';
 import { Path } from '../core/route.js';
 export const CELL = 200, CM = .01;
 // names as people say them, and Urdu where the map has none
@@ -63,7 +63,7 @@ export class Town {
     const used = new Set(), into = new Map(); for (const e of E) { const k = way(e) + e[2]; into.set(k, (into.get(k) ?? 0) + 1); } const start = e => (into.get(way(e) + e[1]) ?? 0) === (e[1] === e[2] ? 1 : 0); // no other piece of the way ends where this one begins
     const run = e => {
       const list = [e]; used.add(e[0]); let n; while ((n = (first.get(way(e) + e[2]) ?? []).find(o => !used.has(o[0]) && !index.cuts?.includes(o[0] - e0 /* here a new street begins */)))) { used.add(n[0]); list.push(n); e = n; }
-      const S = { id: this.streets.length, edges: list, flatApron: marketWay(list[0][15]), name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) }; if (pack) S.pack = pack; if (shut?.(S, list[0][0] - e0)) S.shut = this.part = true; /* drawn, but closed (isb-part.js): it is at no crossing, so nobody finds the way into it */
+      const S = { id: this.streets.length, edges: list, flatApron: flatEdge(list[0][15]), marketMedian: marketWay(list[0][15]), name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) }; if (pack) S.pack = pack; if (shut?.(S, list[0][0] - e0)) S.shut = this.part = true; /* drawn, but closed (isb-part.js): it is at no crossing, so nobody finds the way into it */
       this.streets.push(S); for (const o of list) this.by[o[0]] = S; for (const c of S.cells) this.of.set(c, [...(this.of.get(c) ?? []), S]);
     };
     // Number existing streets and their rings first. A ring has no start.
