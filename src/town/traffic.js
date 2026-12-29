@@ -317,7 +317,9 @@ export class Locals {
   /** does b stand in the row behind c? */
   waits(b, c) { for (let q = b, i = 0; i < 12; i++) { if (q.v > .3 || !(q = q.front ?? (q.leg?.S.pack && q.ask && !q.ask.held && q.why?.startsWith('row behind') ? q.ahead : null) /* he stands beside the first of his row: that one is not in front of him, but he waits for it */)) return false; if (q === c) return true; } return false; }
   /** b stands behind c, or right against him, or behind the rider who has stood in the row behind c for some seconds: he cannot move before c does */
-  blocked(b, c) { return this.waits(b, c) || !!c.leg?.S.pack /* not in the bazaars */ && b.v < .5 && (b.by === c.id && b.still > 3 && c.still > 3 || b.by === 'rider' && this.rs > 3 && this.fore(c) && !this.fore(b)); }
+  blocked(b, c) { return this.waits(b, c) || !!c.leg?.S.pack /* not in the bazaars */ && b.v < .5 && (b.by === c.id && b.still > 3 && c.still > 3 || (b.by === 'rider' || b.still > 3) && this.rs > 3 && this.fore(c) && this.back(b)); }
+  /** does b stand behind the rider? */
+  back(b) { const r = this.D.rider; return (b.x - r.x) * Math.cos(this.rh) + (b.z - r.z) * Math.sin(this.rh) < 0; }
   /** b waits for one who crosses his way and who himself stands behind c: if c lets b go first, nobody ever moves */
   stuck(b, c) { return !!b.crossed && !!b.why?.startsWith('crosses') && this.cars.includes(b.crossed) && this.blocked(b.crossed, c); }
   /** b has no room only because somebody has just turned in before him and still drives away: he goes next, or one after the other slips in from the side */
