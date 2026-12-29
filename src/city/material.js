@@ -39,7 +39,7 @@ export function cityLike(mat, kind, name) {
 }
 export async function cityMaterial(ctx) {
   const level = ctx.quality?.level ?? 2, low = level === 0, dir = folder(level), R = ctx.renderer;
-  const sheets = signSheets(ctx, dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = wallPictures(ctx), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(s.rects); });
+  const sheets = signSheets(ctx, R.capabilities.maxTextureSize < 5120 ? 'low/' : dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = wallPictures(ctx), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(s.rects); });
   const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: colours, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city'; m.tune = family; m.customProgramCacheKey = () => 'pindi-city'; const uKind = { value: new THREE.Vector4(...KIND.houses) };
   forPieces(m).onBeforeCompile = s => { withPieces(s);

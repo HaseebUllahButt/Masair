@@ -5,7 +5,7 @@ import { openSheet, handheld, L } from '../city/mesh.js';
 import { Town } from './net.js';
 import { openPack } from './packs.js';
 import { blocks, buildBlock } from './isb-plots.js';
-import { doors, signAt, MOSQUE } from './isb-part.js';
+import { doors, signAt, MOSQUE, LOOP } from './isb-part.js';
 
 let town, land, sheet, list;
 async function start(low, blue, all) {
@@ -20,8 +20,9 @@ async function start(low, blue, all) {
   town = new Town(index, buildRoute(route), n => loadMap('town/' + n));
   await openPack(all ? 'isb!' : 'isb', { town, land, load: loadMap, bytes: mapBytes });
   if (blue) {
-    const [north, { default: mall }, { default: towers }] = await Promise.all([
+    const [north, { default: mall }, { default: towers }, loop] = await Promise.all([
       loadMap('isb/blue'), import('../landmarks/isb/centaurus.js'), import('../landmarks/isb/blueArea.js'),
+      LOOP || all ? loadMap('isb/loop-side') : [],
     ]);
     const places = [mall, ...towers];
     if (MOSQUE || all) {
@@ -31,7 +32,7 @@ async function start(low, blue, all) {
       north.push(...approach);
       places.push(mosque);
     }
-    list = blocks(rows.concat(north), ramp, places);
+    list = blocks(rows.concat(north, loop), ramp, places);
   } else list = blocks(rows, ramp);
   for (const [x, z, ...door] of doors(town)) { // each closed road has a sign, drawn with the block beside it
     let near, best = 90;

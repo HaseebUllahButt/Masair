@@ -28,12 +28,41 @@ function top(x,y,z) {
 }
 
 let lanes = 0, banks = 0, length = 0, faults = 0;
+// Separate paths stop short of their shared node after smoothing.
+// Probe the gap as well as the last four metres of both approaches.
+// A height check against Town.height alone misses a dent in that height.
+let joins=0, worst=0;
+function checkJoin(S,node,end) {
+  const P=S.path, p=P.at(end ? P.length : 0), sign=end ? -1 : 1;
+  around(node.x,node.z);
+  let peak=0, where=[];
+  for (let l=-1;l<=1;l+=.25) {
+    let prev;
+    for (let j=-4;j<=16;j++) {
+      const s=j*.25*sign, x=node.x+s*p.dx+l*p.rx, z=node.z+s*p.dz+l*p.rz;
+      const y=top(x,node.y,z);
+      const delta=Number.isFinite(y) ? Math.abs(y-prev) : Infinity;
+      if (delta>peak) { peak=delta; where=[s,l,x,z].map(v=>v.toFixed(2)); }
+      prev=y;
+    }
+  }
+  joins++;
+  worst=Math.max(worst,peak);
+  if (peak>.03 || process.argv.includes('--show')) {
+    console.log('join',S.edges[0][15],end?'end':'start',peak.toFixed(4),...where);
+    if (peak>.03) faults++;
+  }
+}
 const seen = new Set();
 for (const S of town.streets) {
   const way = Math.abs(S.edges[0][15]);
   if (!S.pack || !ways.has(way)) continue;
   seen.add(way);
   length += S.path.length;
+  for (const node of [S.a,S.b]) {
+    if (node.ends.some(t=>t.S!==S)) checkJoin(S,node,node===S.b);
+  }
+  if (process.argv.includes('--joins')) continue;
   const n = Math.ceil(S.path.length/.5);
   const errors = new Map();
   for (let j=0;j<=n;j++) {
@@ -82,5 +111,5 @@ for (const S of town.streets) {
   for (const [what,g] of errors) console.log(S.id,S.edges[0][15],what,g.count,g.first.toFixed(1),g.last.toFixed(1),g.worst.toFixed(3),g.at);
 }
 for (const id of ways) if (!seen.has(id)) throw Error('Missing way '+id);
-console.log({ways:seen.size,length,lanes,banks,faults});
+console.log({ways:seen.size,length,lanes,banks,joins,worst,faults});
 if (faults) process.exitCode=1;
