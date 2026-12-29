@@ -58,8 +58,25 @@ export function shapesOf(cells) {
       }
       return S.add(rings,'walk');
     };
+    const asphalt = p => {
+      const rings = metres(p);
+      // At the Jinnah fork the rounded slip edge leaves a notch before
+      // the roads separate. Follow the deck up to the first wall panel.
+      if (p[0][0][0]===-68882 && p[0][0][1]===-1222784) {
+        const start=p[0].findIndex(([x,z])=>x===-71528 && z===-1221022);
+        const end=p[0].findIndex(([x,z])=>x===-71878 && z===-1220771);
+        if (start>=0 && end>start) {
+          const deck=[[-715.32,-12210.19],[-716.04,-12209.73],[-717.89,-12208.56]];
+          const tip=lerpAt(deck[2],[-731.41,-12200],0,-720);
+          // Fill only the gap. Keep the existing lane triangles intact.
+          const corner=rings[0].slice(start-1,end+1);
+          turns.push(S.add([[...corner,tip,...deck.reverse()]],'cross'));
+        }
+      }
+      return S.add(rings,'road');
+    };
     const parts = {
-      asphalt: c.asphalt.map(p => S.add(metres(p), 'road')),
+      asphalt: c.asphalt.map(asphalt),
       junctions: c.junctions.map(([node,r]) => r.length ? Object.assign(S.add(metres(r),'cross'),{node}) : null),
       walks: c.walks.map(walk)
     };

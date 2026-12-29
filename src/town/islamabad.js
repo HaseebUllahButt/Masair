@@ -126,11 +126,11 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
       const crest = walk ? Math.max(.15,S.path.point(S.path.y,s)-y) : 0;
       return crest+.72+.16*Math.max(0,Math.min(1,(s-span[0])/3,(span[1]-s)/3));
     }
-    if (fork) return .89*Math.min(1,Math.max(0,(s-5)/2));
+    if (fork) return .65+.24*Math.min(1,Math.max(0,(s-5)/2));
     return zeroPoint ? .70 : bridge ? .89 : Math.max(walk ? .15 : 0,cut(S,s));
   };
   let ha = height(a,ya), hb = height(b,yb);
-  if (fork && !ha && !hb) return false;
+  if (fork && q.s<4) return false;
   // The open approaches need a parapet above the upper footpath, too.
   // Follow the street on this side of the cut until the two grades meet.
   if (S.toTunnel || (S.level < 0 && S.edges[0][15] < 0)) {
@@ -216,14 +216,14 @@ export function wall(hard,q,a,b,ya,yb,ox,oz,la,lb,walk,town) {
   panel(0,width,foot,foot,foot,foot,[0,-1,0],base,.48);
   // Close the sloping ends. The concrete must stay above wheel
   // height until it reaches a continuous bank on the far side.
-  if (bank && Math.min(q.s-span[0],span[1]-q.s)<4) {
+  if ((bank && Math.min(q.s-span[0],span[1]-q.s)<4) || (fork && q.s<8)) {
     const cap=(p,y,h,k) => {
       const v=(d,f)=>hard.v(p[0]+ox*d,y+f,p[1]+oz*d,[k*oz,0,-k*ox],d,f,concrete,.76);
       hard.q(v(0,foot),v(width,foot),v(width,h),v(0,h));
     };
     const k = (a[0]-b[0])*oz-(a[1]-b[1])*ox > 0 ? 1 : -1;
-    cap(a,ya,ha,k);
-    cap(b,yb,hb,-k);
+    if (!fork || a[0]===-720) cap(a,ya,ha,k);
+    if (!fork || b[0]===-720) cap(b,yb,hb,-k);
   }
   return true;
 }
