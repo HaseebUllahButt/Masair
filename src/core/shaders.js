@@ -34,7 +34,7 @@ export function shaderMaker(renderer, scene, camera) {
     d.side = side; d.map = map; d.alphaMap = alpha; return d;
   }
   function look(o, hidden, all) {
-    hidden ||= !all && !o.visible; if (o.material && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { add(o, m, scene, hidden || !o.layers.test(camera.layers)); if (o.castShadow && o.isMesh) { add(o, caster(o, m), dark, hidden); if (m.map && m.side === DoubleSide && !(m.alphaTest > 0) && !o.customDepthMaterial && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh) { first.map = m.map; add(o, first, dark, hidden); } } }
+    hidden ||= !all && !o.visible; if (o.material && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { add(o, m, scene, hidden || !o.layers.test(camera.layers)); if ((o.castShadow || o.userData.casts) && o.isMesh) { add(o, caster(o, m), dark, hidden || !o.castShadow); /* casts: it throws a shadow only at times, as a tree far away. Its shader is made after the start, not when the first one comes near */ if (m.map && m.side === DoubleSide && !(m.alphaTest > 0) && !o.customDepthMaterial && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh) { first.map = m.map; add(o, first, dark, hidden); } } }
     for (const c of o.children) look(c, hidden, all);
   }
   function want(root) { look(root, false); go(); }
