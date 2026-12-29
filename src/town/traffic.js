@@ -16,6 +16,11 @@ const LIVE = 215, GONE = 270, FAR = 165, LOOK = 72, CORNER = 2.1; // metres roun
 /** The first U-turn on Fazlul Haq Road is only for the rider. Vehicles turn at the second one, 600 m further west, where nobody comes straight on:
  *  here each one stopped the whole stream */
 const SMALL = new Set([708187008]);
+/** The list of roads has no angles. These roads look open in it, but the only turn on from them is too tight:
+ *  the 7th Avenue loop towards Zero Point for the widest vehicles, and Faisal Avenue to the small ring at the mosque for everything on four or three wheels.
+ *  tools/isb_ways.mjs compares the list with the loaded map */
+const TIGHT = new Set([1116065435, 1116368167, 1116368168, 1116368170, 1164110045, 1164110046, 1527616485, 1527616486, 1536189515, 159344348, 159355778, 159358043, 159360530,
+  159360533, 159360534, 159360544, 19888208, 23014000, 23865952, 25497666, 25497694, 386637895, 477974103, 6356260, 723381366]), RING = new Set([158494590, 22811965, 270122789, 279034763, 288860217]);
 const LEVEL = { quiet: [.36, 18], normal: [1.1, 68], rush: [1.45, 84] }; // part of the vehicles in busy.js, and how many at most
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
@@ -28,7 +33,7 @@ export class Locals {
   /** D: drivers.js. town: net.js. sizes: [width, height, length] of each kind */
   constructor(D, town, sizes, seed = 7) { Object.assign(this, { D, town, sizes, seed, cars: [], t: 0, claims: [], goes: new Map(), version: -1, spots: [], nearby: [], spotX: NaN, spotZ: NaN, grid: new Int32Array(256), stops: new Map(), want: 0, fresh: true, tick: 0, p: {}, blocks: [], shown: false, on: true, n: 0, turns: 0, lead: NaN, lead2: NaN, meets: NaN,
     // filled later in the ride. They have their place from the start, or the first use throws away the fast code of all this
-    ...Object.fromEntries(['rings', 'inner', 'walkZone', 'o', 'any', 'list', 'jam', 'jamT', 'own', 'when', 'low', 'bodies', 'gates', 'rh', 'push', 'urged', 'count', 'nb', 'who', 'who2', 'after', 'rs', 'others', 'push'].map(k => [k, undefined])) }); this.walkers = new Walkers(this, seed + 3); }
+    ...Object.fromEntries(['known', 'ways', 'from', 'rings', 'inner', 'walkZone', 'o', 'any', 'list', 'jam', 'jamT', 'own', 'when', 'low', 'bodies', 'gates', 'rh', 'push', 'urged', 'count', 'nb', 'who', 'who2', 'after', 'rs', 'others', 'push'].map(k => [k, undefined])) }); this.walkers = new Walkers(this, seed + 3); }
   rnd(a = 0, b = 1) { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return a + this.seed / 4294967296 * (b - a); }
 
   // ---- the streets as the drivers see them ----
@@ -84,7 +89,23 @@ export class Locals {
   /** does the street go on at its next crossing? A vehicle does not turn into a dead end */
   // In Islamabad he looks further ahead: a feeder bus or a tanker must not come to the closed end of a wide road,
   // where the only way on is a slip road that is too narrow for it.
-  leads(c, S, s, d, deep = S.pack ? 24 : 4) { const N = this.next(S, s, d); if (!N) return false; if (N.N.back) return this.canReturn(c, S, N.N) && this.wide(c, S, s, d); const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k); if (o === undefined) this.goes.set(k, o = this.wide(c, S, s, d) && this.arms(c, N.N, S, d, true).some(a => a.road != null || (deep ? this.leads(c, a.S, a.s, a.d, deep - 1) : this.wide(c, a.S, a.s, a.d)))); return o; }
+leads(c, S, s, d, deep = S.pack ? 24 : 4) {
+    const N = this.next(S, s, d); if (!N) return !!S.pack && this.wide(c, S, s, d) && this.onward(c, d > 0 ? S.b : S.a, S); if (N.N.back) return this.canReturn(c, S, N.N) && this.wide(c, S, s, d);
+    const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k);
+    if (o === undefined) this.goes.set(k, o = this.wide(c, S, s, d) && (this.arms(c, N.N, S, d, true).some(a => a.road != null || (deep ? this.leads(c, a.S, a.s, a.d, deep - 1) : this.wide(c, a.S, a.s, a.d))) || !!S.pack && this.onward(c, N.N, S)));
+    return o;
+  }
+  /** Islamabad: does a street that is not loaded yet lead on from N? The browser loads only what is near, but the list of all roads is always there.
+   *  Without it nobody drives where the way on is still far away, and the wide roads stay empty */
+  onward(c, N, S) { const T = this.town, good = this.through(c); return this.from.get(N.id).some(([e, d]) => T.by[e[0]] !== S && !T.by[e[0]].path && good.has(d * (e[0] + 1))); }
+  /** all pieces of road, with their direction, on which this kind of vehicle never comes to a closed end */
+  through(c) {
+    const T = this.town, E = T.edges, k = c.kind, w = c.size[0], big = k.id === 'isbFeeder' || k.id === 'shehzore' || k.id === 'tanker'; if (this.known !== E.length) { this.known = E.length; this.ways = new Map(); this.from = new Map(T.nodes.map(N => [N.id, []])); for (const e of E) { this.from.get(e[1]).push([e, 1]); if (!e[8]) this.from.get(e[2]).push([e, -1]); } }
+    let good = this.ways.get(k.id); if (good) return good; this.ways.set(k.id, good = new Set());
+    for (const e of E) { const S = T.by[e[0]]; if (!S.shut && !SMALL.has(S.edges[0][15]) && !(big && TIGHT.has(Math.abs(e[15]))) && !(!k.bike && RING.has(e[15])) && allowed(k, S, T) && e[6] > (e[8] ? w + 1.2 : w * 2 + .95)) { good.add(e[0] + 1); if (!e[8]) good.add(-e[0] - 1); } }
+    for (let more = true; more;) { more = false; for (const q of good) { const e = E[Math.abs(q) - 1], N = T.nodes[q > 0 ? e[2] : e[1]]; if (T.by[e[0]].pack && !(N.join && k.share > 0) && !this.from.get(N.id).some(([o, d]) => o !== e && good.has(d * (o[0] + 1)))) { good.delete(q); more = true; } } }
+    return good;
+  }
   /** does c fit all the way to the next crossing? */
   wide(c, S, s, d) { const N = this.next(S, s, d), end = N ? N.s : d > 0 ? S.path.length : 0; for (let u = s + d * 4; (end - u) * d > 0; u += d * 6) if (!this.fits(c.kind, S, u)) return false; return true; }
   /** the next crossing on S from s on, in direction d */
@@ -119,12 +140,12 @@ export class Locals {
   spot(c, S, s, d) { const p = S.path.at(clamp(s, 0, S.path.length - .01), this.p), l = this.lane(c, S, p.w) * d; return [p.x + p.rx * l, p.z + p.rz * l, p.a + (d < 0 ? Math.PI : 0)]; }
   /** Does the road go on in a street that is not loaded yet? Then this is no dead end: he asks again,
    *  else he stands there for good in the middle of the road */
-  unread(L) { const T = this.town, N = L.at.N ?? (L.d > 0 ? L.S.b : L.S.a); return T.edges.some(e => (e[1] === N.id || e[2] === N.id) && T.by[e[0]] !== L.S && !T.by[e[0]].path && !T.by[e[0]].shut); }
+  unread(c, L) { const T = this.town, N = L.at.N ?? (L.d > 0 ? L.S.b : L.S.a); if (L.S.pack) return this.onward(c, N, L.S); return T.edges.some(e => (e[1] === N.id || e[2] === N.id) && T.by[e[0]] !== L.S && !T.by[e[0]].path && !T.by[e[0]].shut); }
   /** makes the line longer until it reaches LOOK metres ahead. A leg is a street, a direction and the place up to which the line runs */
   extend(c, look = LOOK) {
     if (c.leg) c.end = false;
     for (let guard = 0; guard < 160 && c.line.x.length - 1 - c.u < look && c.leg; guard++) {
-      const L = c.leg, { S, d } = L; if (!L.at) { L.at = L.near ?? this.next(S, L.s, d) ?? { N: null, s: d > 0 ? S.path.length : 0 }; L.arm = L.at.N ? this.choose(c, L.at.N, S, d) : null; L.cut = this.cut(c, L); L.soon = !L.arm && this.unread(L); if (L.soon) L.cut = Math.max(L.cut, 14); }
+      const L = c.leg, { S, d } = L; if (!L.at) { L.at = L.near ?? this.next(S, L.s, d) ?? { N: null, s: d > 0 ? S.path.length : 0 }; L.arm = L.at.N ? this.choose(c, L.at.N, S, d) : null; L.cut = this.cut(c, L); L.soon = !L.arm && this.unread(c, L); if (L.soon) L.cut = Math.max(L.cut, 14); }
       const left = (L.at.s - L.s) * d; if (left > L.cut) { L.s += d * Math.min(1, left - L.cut); const [x, z] = this.spot(c, S, L.s, d); this.put(c, x, z); if (left - L.cut < 1.01) L.cut = Math.max(L.cut, left - 1 + 1e-6); continue; }
       const A = L.arm; if (!A) { if (L.soon) L.at = null; else c.leg = null; c.end = true; return; }
       if (A.S === S && Math.abs(A.bend) < .5 && L.at.N.ends.length < 2) { L.at = null; L.s += d * .5; continue; } // no real crossing
