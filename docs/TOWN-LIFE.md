@@ -151,3 +151,16 @@ What each street sells comes from lists and newspapers. How it looks close by is
 - Cable bundles in the narrow lanes hang from 3.6 m up, on the wider streets from 4.95 m.
 - Side roads that are not open: the plan closes the view with rows of real houses 10 to 26 m deep (`endst…`). Where no house fits, a painted closing wall stands (`wallst…`, drawn by `streetWall()` in src/city/sides.js).
 - Far houses inside the town (`amid()` in src/city/sides.js) have all four walls, because a rider sees them from the town streets too, not only from Murree Road.
+
+## Side roads, hidden houses and wire ends (round 16)
+- Old side roads that a rider looks into but cannot ride have rows of houses on both sides for up to 85 m (`LANE`) and one house at the end. Their ids start with `row`. All places and trades there are guesses.
+- `show` in `public/map/town/life/index.json`: old houses that Murree Road cannot see but a town street can (up to 150 m, `SIGHT`). `src/town/houses.js` draws them again.
+- `TURNS` in `src/town/street-plan.js`: free ground to turn round at the closed end of a street. Today only the end of Holy Family Road.
+- The trades of Holy Family Road (kind `clinics`) are a guess from the hospital near it.
+- `node tools/map/town/wire_ends.mjs` finds wires over the lanes with no drawn wall at their end.
+
+## Real shops and the strip of Commercial Market Road (round 18)
+- `src/town/real-shops.js` holds the real shops (FRONTS and SCOUT fill it). `src/town/real-place.js` finds the road and the side, keeps the order, pushes overlapping places apart, and sets the front in line with the houses of the map. The other houses are cut round them. If a house would close a side road, it moves up to 6 m along the street.
+- The id of such a house is `real:<street>:<name>`, so the plan file holds no copy of the entry. The drawing gets the entry as `p.real`. After a change of place, width or name in the list the plan must be made again. `life.mjs` prints `REAL SHOP LEFT OUT` for an entry with no room.
+- `shady` in street-kinds.js: the strip between the two roads has shade trees (their crowns begin 3.3 m above the ground), clipped bushes (`shrub`), lamps with two arms (`polelamp`) and nothing else. Seen: photos of 1 July 2024. The distances (about 16 m between trees, 33 m between lamps) are estimated.
+- `OPENINGS` in street-plan.js: where vehicles turn through that strip.

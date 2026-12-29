@@ -23,6 +23,9 @@ const BUYERS = { fruitcart: [0, 1, 1, 2, 2], rehri: [0, 1, 1, 2], cart: [0, 1, 1
 const FRONT = { umbrella: .4, chai: 1.5 }, CARTS = /^(fruitcart|rehri|cart|fruit|barrow|umbrella)$/, LADIES = /^(rack|shoewall|swatch|dummies|glasscase|heap|shoerow)$/;
 const MEN = [0, 0, 0, 1, 1, 2, 3, 3], ALL = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6], WORK = [0, 0, 3, 3, 6], PI = Math.PI;
 
+/** somebody rests in the shade of a tree on the middle strip: he squats at the trunk and looks at the road (photos of Commercial Market Road, July 2024) */
+export function restAt(person, x, z, trunk, y, S, id, R) { if (!R.is(.4)) return; const n = R.of([1, 1, 1, 2]), a0 = R() * 6.28; for (let i = 0; i < n; i++) { const a = a0 + i * 1.1, r = trunk + .42; person(R.of([0, 0, 1, 2, 3]), x + Math.sin(a) * r, z + Math.cos(a) * r, a + (n > 1 ? (i ? -.5 : .5) : 0), POSE.crouch, id + 'rest' + i, { S, y }); } }
+
 export function lifeOf(K) {
   const { sides, fronts, put, person, turned, look, space, claims, land, count } = K, DOOR = c => c.tag === 'door', tally = new Map(), of = kind => COUNT[nameOf.get(kind)] ?? COUNT.street;
   /** one person, as long as this part of the street is not full */
@@ -123,9 +126,7 @@ export function lifeOf(K) {
       for (let k = 0; k < 4; k++) { const e = R.in(.62, w - .34), m = s + R.in(-.4, .4), id = tag + name + s.toFixed(1); if (w > 1.5 && R.is(.45)) { if (circle(T, m, e, R, id, R.of(w > 2.2 ? [2, 2, 2, 3, 3, 4] : [2]))) break; continue; } const q = T.spot(m, e), why = reason(q.x, q.z, R); if (why && say(lone(R, kind), q.x, q.z, why.face, why.pose, id, { S })) break; } } } }
   /** they want to cross, or wait for a rickshaw: at the kerb, with their eyes on the vehicles that come */
   function waiting() { for (const T of sides) { const { S, P, tag } = T; if (P.w[0] < 5) continue; for (let s = 9 + dice(tag + 'w')() * 30; s < P.length - 8;) { const kind = kindOf(S, s), R = dice(tag + 'wait' + Math.round(s)); if (kind.crowd && room(T, s, 3) > 1.1) { const [x, z, rx, rz] = turned(T, s, .64, 0), face = Math.atan2(rx * .85 + rz * .5, rz * .85 - rx * .5), g = R.is(.5) ? [lone(R, kind)] : together(R, kind, 2); g.forEach((k, i) => say(k, x + rx * i * -.6, z + rz * i * -.6, face + R.in(-.2, .2), k > 5 ? POSE.stand : R.of([POSE.bag, POSE.stand, POSE.phone]), `${tag}w${Math.round(s)}-${i}`, { S })); } s += R.in(30, 64); } } }
-  /** somebody rests in the shade of a tree on the middle strip: he squats at the trunk and looks at the road (photos of Commercial Market Road, July 2024) */
-  function shade(x, z, trunk, y, S, id, R) { if (!R.is(.4)) return; const n = R.of([1, 1, 1, 2]), a0 = R() * 6.28; for (let i = 0; i < n; i++) { const a = a0 + i * 1.1, r = trunk + .42; person(R.of([0, 0, 1, 2, 3]), x + Math.sin(a) * r, z + Math.cos(a) * r, a + (n > 1 ? (i ? -.5 : .5) : 0), POSE.crouch, id + 'rest' + i, { S, y }); } }
   /** men on the step of an open shop */
   function steps() { for (const q of shops) { const { p, e, u } = q; if (!q.open || !p.kind?.full || (e.low ?? 0) < .45) continue; const R = dice(p.id + 'step' + e.a[0] + u.u0); if (!R.is(p.kind.crowd * .5)) continue; const n = R.of([1, 1, 2]), m = R.in(u.u0 + .5, u.u1 - .5), d = e.low - .2; for (let i = 0; i < n; i++) { const [x, z] = X(e, m + (i ? .72 : 0), d), [ax, az] = X(e, m + (i ? 0 : .72), d); say(R.of(MEN), x, z, n > 1 ? to(x, z, ax, az) + (i ? .5 : -.5) : Math.atan2(e.nx, e.nz) + R.in(-.5, .5), n > 1 && !i ? POSE.talk : R.of([POSE.fold, POSE.stand, POSE.phone, POSE.tea]), `${p.id}step${u.i}${i}`, { S: p.S, y: e.g + .24, with: p.id }); } } }
-  return { doors, dealers, visitors, cars, buyers, sitters, shoppers, mingle, waiting, steps, shade, circle, reason, before, DOOR };
+  return { doors, dealers, visitors, cars, buyers, sitters, shoppers, mingle, waiting, steps, circle, reason, before, DOOR };
 }

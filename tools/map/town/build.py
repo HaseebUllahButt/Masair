@@ -462,6 +462,9 @@ def build(city):
         for edge in index['edges']:
             if edge[15] in raja.WALK:
                 edge[6] = 3.4
+    if EXPANDED:
+        from market import divide
+        divide(cells,index)
     index['cells'] = sorted(cells)
     print(Counter(p[7] for c in cells.values() for p in c['plots']))
     OUT.mkdir(exist_ok=True,parents=True)

@@ -124,6 +124,13 @@ export function bush(F, R) {
   const top = R.in(.62, .78), put = (kind, u, v, w, h, d, tone) => { const [x, y, z] = F.at(u, v, 0); F.m.plant(kind, x, y, z, w, h, d, -Math.atan2(F.rz, F.rx), tone); }; // the page draws the leaves (foliage.js)
   for (const s of [-1, 1]) put(4, s * .7, 0, .72, top, .42, R()); for (let i = 0; i < 4; i++) put(1, -1.08 + i * .72, top * .45, .36, top * .62, .36, R());
 }
+/** a big clipped bush, as high as a man and as wide */
+export function shrub(F, R) { const [x, y, z] = F.at(0, 0, 0), r = R.in(.8, .98), h = R.in(1.1, 1.5), a = -Math.atan2(F.rz, F.rx); F.m.plant(4, x, y, z, r * .92, h * .9, r * .78, a, R()); F.m.plant(4, x, y, z, r * .8, h * .78, r * .92, a + .79, R()); F.m.plant(0, x, y + h * .42, z, r * .82, h * .66, r * .82, a, R()); } // two boxes across each other and a round top
+/** a high steel lamp with one arm over each of two roads */
+export function lampTwo(F, R, lo) {
+  const k = m(L.METAL, 0x8d9294), c = R.is(.3) ? 0xffb765 : 0xfff2e0; F.box(-.17, .17, 0, .5, -.17, .17, m(L.CONCRETE, 0x9a948a), 'u'); F.tube(0, 0, .5, 8.8, .085, .05, lo ? 4 : 7, k, false);
+  for (const e of [-1, 1]) { F.m.hush(() => { F.bar([0, 8.75, 0], [0, 9.05, e * 1.5], .035, k); const a = e * 1.72; F.box(-.11, .11, 9.02, 9.12, a - .3, a + .3, k, ''); F.box(-.08, .08, 8.98, 9.02, a - .26, a + .26, m(L.METAL, c, atNight(1)), 't'); }); if (lo) F.m.light(...F.at(0, 3.6, e * 2.4), c, 1.35, 19); }
+}
 /** Banni Chowk: eight brick pillars with diamond lattice between them, pointed heads, a flat roof, and a steel mast with the name
  *  board that comes out of the top. Read from two street films (2025 and older); sizes are guesses. No part is wider than 2 m */
 export function chowkTower(F, lo, name) {
