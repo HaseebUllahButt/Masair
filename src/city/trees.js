@@ -37,12 +37,10 @@ export class Trees {
   /** bushes and tufts of grass. One that ends grows smaller first */
   small(p, dir, part, n, N) {
     for (const bed of this.beds) { if (!bed.visible) continue; const a = bed.userData.plants; for (let i = 0; i < a.length; i += 9) {
-      const dx = a[i + 1] - p.x, dz = a[i + 3] - p.z, d = dx * dx + dz * dz, f = dx * dir.x + dz * dir.z, grass = a[i] === 2, end = grass ? 75 + 45 * (a[i + 5] > 1.2) /* reeds */ : a[i] === 3 || a[i] === 7 ? 620 : 260; if (d > end * end || d > 900 && f < 0 || (f < 8 ? 0 : !grass && d < 3600 ? 1 : 2) !== part) continue;
+      const dx = a[i + 1] - p.x, dz = a[i + 3] - p.z, d = dx * dx + dz * dz, f = dx * dir.x + dz * dir.z, grass = a[i] === 2, end = grass ? 75 : a[i] === 3 || a[i] === 7 ? 620 : a[i] === 4 ? 160 : 260; if (d > end * end || d > 900 && f < 0 || (f < 8 ? 0 : !grass && d < 3600 ? 1 : 2) !== part) continue;
       const tone = a[i + 8], turn = a[i + 7], k = this.first[SPECIES.length + a[i]] + (tone * 997 | 0) % this.forms[SPECIES.length + a[i]], s = this.sets[k], l = d < N && n[k][0] < 96 ? 0 : 1, m = s[l], j = n[k][l]; if (j >= m.instanceMatrix.count) continue; n[k][l]++;
       const q = Math.min(1, (end - Math.sqrt(d)) / (end * .2)), c = Math.cos(turn) * q, e = Math.sin(turn) * q, w = a[i + 4], t = a[i + 6], M = m.instanceMatrix.array, o = j * 16, C = m.instanceColor.array, g = .84 + tone * .3; M[o] = c * w; M[o + 1] = 0; M[o + 2] = -e * w; M[o + 3] = 0; M[o + 4] = 0; M[o + 5] = a[i + 5] * q; M[o + 6] = M[o + 7] = 0; M[o + 8] = e * t; M[o + 9] = 0; M[o + 10] = c * t; M[o + 11] = 0; M[o + 12] = a[i + 1]; M[o + 13] = a[i + 2]; M[o + 14] = a[i + 3]; M[o + 15] = 1; C[j * 3] = g * (.92 + (tone * 7.3 % 1) * .2) + (a[i + 3] > PINDI && a[i] !== 5 ? 4 : 0); C[j * 3 + 1] = g; C[j * 3 + 2] = g * .95;
     } }
   }
-  /** water shows the boughs of the old trees beside it and the reeds, on this layer */
-  mirror(layer) { for (const k of [2, 7]) for (let v = 0, a = SPECIES.length + k; v < this.forms[a]; v++) for (const m of this.sets[this.first[a] + v]) m.layers.enable(layer); }
   dispose() { for (const s of this.sets) for (const m of s) { m.removeFromParent(); m.geometry.dispose(); m.dispose(); } this.mat.dispose(); this.leaves?.dispose(); }
 }

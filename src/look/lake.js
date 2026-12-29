@@ -52,7 +52,7 @@ export async function createLake(ctx, { ride, route, rig, ground, background = f
     for (const t of [water.uniforms.tShore.value, water.uniforms.tWave.value, ...signs.map(o => o.map)]) { await rest(); ctx.renderer.initTexture(t); }
     await ctx.shaders.have(group); if (ride.pos.z > SHOW) { later.push(...group.children); group.clear(); }
   }
-  let lent = false; const lend = () => { const t = ctx.city?.trees; if (lent || !t) return; lent = true; for (const o of built) t.beds.add(o.crown); plants.lend(t); t.mirror(MIRROR); t.dirty = true; };
+  let lent = false; const lend = () => { const t = ctx.city?.trees; if (lent || !t) return; lent = true; for (const o of built) t.beds.add(o.crown); t.dirty = true; };
   const surface = (x, z, y) => y + .055, visit = createVisit(ctx, { ride, route, rig, stops, surface }), look = new THREE.Vector3(); void ground;
   const api = { group, water, woods, stops, gauge, visit, plants, life, built, later,
     update(dt, playing) {

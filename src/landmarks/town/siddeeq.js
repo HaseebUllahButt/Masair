@@ -48,7 +48,7 @@ function arched(F, lod) { // the second house: two deep roof edges with cream ti
   const [N, w] = sideOf(F, [B0, BACK], [B0, K]); sideWall(N, w, h, 2, 0xdedcd4, lod, { seed: 5 }); const [E, e] = sideOf(F, [B1, K], [B1, BACK]); sideWall(E, e, h, 2, 0xdedcd4, lod, { seed: 6, small: false });
 }
 function palm(F, u, d, lod) { // the fan palm at the kerb: a rough trunk, fans of narrow pointed blades above, dry fans that hang down the trunk
-  const g = F.ground(u, d) - .05; round(F, u, d, [[.33, g], [.25, .5], [.23, 1.9], [.33, 2.7], [.4, 3.3], [.24, 3.9], [.1, 4.3]], lod ? 5 : 9, TRUNK); fronds(F, u, 4.1, d, 1.65, 1.6, 1);
+  const g = F.ground(u, d) - .05; round(F, u, d, [[.33, g], [.25, .5], [.23, 1.9], [.33, 2.7], [.4, 3.3], [.24, 3.9], [.1, 4.3]], lod ? 5 : 9, TRUNK); fronds(F, u, 4.0, d, 1.95, 1.9, 1);
 }
 function grounds(F, lod) {
   F.paving(-33, 32, W, -.05, EARTH, .04); if (lod > 1) return; F.paving(-25.6, -3, H, W - .2, LAWN, .05); F.paving(-33, -25.6, H, W - .2, COURT, .05); F.paving(-3, 3.4, BACK + 1, W - .2, COURT, .05); F.paving(3.4, 20, K, W - .2, LAWN, .05); F.paving(20, 32, K, W - .2, COURT, .05);
