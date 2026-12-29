@@ -8,7 +8,12 @@ const spacing = 150;
 
 // A driver has already picked the next 72 m of road. Reserve that approach
 // while turning, too. Opposing carts would meet, so let only one enter.
+// The wide one-way roads of Islamabad have two or three lanes: carts never meet
+// there and everybody gets past. A loaded bike without a next street would stop
+// for good in the lane.
+const free = (T, S) => S.oneway && T.wide2(S);
 export function cartSpace(T, S, s, d, self = null) {
+  if (free(T, S)) return true;
   for (const other of T.cars) {
     if (other === self || !cart(other.kind)) continue;
     const here = T.here(other);
@@ -27,7 +32,7 @@ export function cartPace(T, c) {
   for (const b of T.cars) {
     if (c === b || !cart(b.kind) || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > (spacing + 30) ** 2) continue;
     const h = T.here(c), q = T.here(b);
-    if (!h || q?.S !== h.S || h.d !== q.d) continue;
+    if (!h || q?.S !== h.S || h.d !== q.d || free(T, h.S)) continue;
     const ahead = (q.s - h.s) * h.d;
     if (ahead > 0) pace = Math.min(pace, Math.max(0, (ahead - spacing - 1) * .5));
   }
@@ -53,7 +58,7 @@ export function pullIn(T, c, bodies, count) {
   }
   if (waiting < 3) return;
   const h = T.here(c);
-  if (!h || (h.S.oneway ? h.w : h.w / 2) < 2 * c.hw + width + .65) return;
+  if (!h || free(T, h.S) /* they pass him in the next lane */ || (h.S.oneway ? h.w : h.w / 2) < 2 * c.hw + width + .65) return;
   // The first follower must be clear of the crossing before he may pass.
   // A stop close to its exit locks the crossing behind the cart.
   for (const o of T.stops.get(h.S) ?? []) { const past = (h.s - o.s) * h.d; if (o.N.ends.length > 1 && past > 0 && past < c.hl + 22) return; }
