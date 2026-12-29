@@ -94,7 +94,9 @@ export function shapesOf(cells) {
       if (parts[kind][j]) parts[kind][j].level = l;
     }
     if (turns.length || c.divider) parts.walks = parts.walks.filter(Boolean);
-    if (c.divider) for (const ring of aprons(parts.asphalt))
+    const lane = parts.asphalt[c.arcade];
+    if (lane) lane.finish = 6;
+    if (c.divider) for (const ring of aprons(parts.asphalt, lane))
       parts.walks.push(Object.assign(S.add([ring],'walk'),{apron:true}));
     parts.junctions = parts.junctions.filter(Boolean).concat(turns);
     return parts;
@@ -262,6 +264,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     let q = null;
     for (const o of town.near(x,z,level)) {
       if (isb && o.S.level !== level) continue;
+      if (o.S.name === 'Commercial Market lane') continue; // the lane has its own paving
       if (!q || o.e < q.e) q = o;
     }
     return q;
@@ -269,7 +272,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   const pieces = function* (shape) {
     const [outer, ...holes] = shape.rings.map(r => r.map(p => new Vector2(p[0], p[1]))), all = shape.rings.flat();
     const triangles = ShapeUtils.triangulateShape(outer, holes);
-    if (plaza && shape.kind !== 'walk') shape.finish = plaza.finish(triangles, all);
+    if (plaza && !shape.finish && shape.kind !== 'walk') shape.finish = plaza.finish(triangles, all);
     if (shape.finish === APRON) shape.distance = apronDistance(shape, S, plaza.concrete);
     for (const t of triangles) for (const a of slabs(t.map(i => all[i]), 0)) for (const strip of slabs(a, 1))
     for (const b of isb && shape.kind !== 'grass' ? refine(strip,h) : [strip]) {
@@ -294,10 +297,15 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   };
   // Junctions and ordinary road shapes take the same finish in the walk
   // and on the apron at Lal Haveli. Neither needs a second layer of paving.
+  // Follow both corners and keep the rings continuous across the cell boundary.
+  const arcade = (x,z) => {
+    const q = town.near(x,z).find(o => o.S.name === 'Commercial Market lane');
+    return [q.lat,q.s];
+  };
   const square = (poly, pts, type, distance) => fan(road, poly.map(([x,z]) => {
     const k = key(x,z);
     if (!pts.has(k)) {
-      const y = h(x,z), [lat,s] = type === 7 ? plaza.local(x,z) : [0,distance ? distance(x,z) : x+z];
+      const y = h(x,z), [lat,s] = type === 7 ? plaza.local(x,z) : type === 6 ? arcade(x,z) : [0,distance ? distance(x,z) : x+z];
       pts.set(k, road.r(x,y,z,slope(x,z),lat,s,10,1,1,1,shade(x,z,y),type));
     }
     return pts.get(k);
