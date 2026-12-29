@@ -5,15 +5,14 @@ export const WALK = { 'Raja Bazar': 420 };
 const CALM = { cars: 52, folk: 0 };
 // Estimated foot traffic along the new shop fronts. Use the existing
 // vehicle count and give bikes a larger share, even on short links.
-const homes = { cars: CALM.cars, folk: 55, bike: 1.5 };
 const offices = { cars: CALM.cars, folk: 80, bike: 1.5 };
 const shops = { cars: CALM.cars, folk: 110, bike: 1.8 };
 const BUSY = {
   'Sixth Road': offices,
-  'Fifth Road': homes,
-  'Fourth B Road': homes,
+  'Fifth Road': offices,
+  'Fourth B Road': offices,
   'Asghar Mall Road': offices,
-  'Jamia Masjid al-Hanan Road': homes,
+  'Jamia Masjid al-Hanan Road': offices,
   'Imam Barra Road': offices,
   'Iqbal Road': shops,
   'Kashmir Road (Dalhousie Road)': shops,
