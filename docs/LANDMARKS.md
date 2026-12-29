@@ -127,7 +127,7 @@ Holy Family Hospital is not built: its red tower stands 200 m from the open end 
 | Rasheed Sweets (`rasheedSweets`) | 524, -4051.4, 266 | 17 x 15 x 18 | cream house just south of the aljanat mall with two long red boards | August 2026 (street), May 2025 (night) | place 3 m, heights 10 percent; sides and goods are a guess |
 | First Presbyterian Church, Fowara Chowk (`fowaraChurch`, `churchRowIqbal`, `churchRowLiaqat`) | -829.1, -1416.4, 292 | 25 x 34 x 16 | red tiled roofs in the shape of a cross and a small bell above low shops; a gate on Iqbal Road and one on Liaqat Road | October 2020 (from above), view from above | place 1.5 m, heights 15 percent; the far end, the gates and the shops are a guess |
 | Imtiaz store, Sixth Road (`imtiazStore`) | 640.6, -4754.2, 183 | 28 x 53 x 21 | tall cream block, two bands of glass, black screen, blue canopy | October 2026 | place 2 m, heights 10 percent; the star of the trade mark is not copied |
-| Old carved house, Sarafa Bazar (`carvedHouse`) | -237.3, -1896.6, 9 | 15 x 11 x 14 | old thin bricks, seven round-topped windows with rags, a creeper | October 2026 | the exact plot is not proven: the picture belongs to the Do Manzila mosque |
+| Old carved house, Sarafa Bazar (`carvedHouse`) | -237.35, -1896.3, 9 | 15 x 11 x 14 | old thin bricks, seven round-topped windows with rags, a creeper | October 2026 | the exact plot is not proven: the picture belongs to the Do Manzila mosque |
 
 Looked at and left out, because no rider can see them from an open street:
 

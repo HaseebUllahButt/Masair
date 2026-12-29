@@ -25,7 +25,7 @@ function front(F, lod) {
 function ground(F, lod) { if (lod > 1) { F.box(A, B, 0, V, BACK, 0, mat(L.FARSHOP, 0xb0a494, night(.5, 1)), 'u'); return; } F.box(A, B, 0, V, BACK, -2.4, DARKB, 'fu'); F.box(A, B, V - .1, V, -2.4, 0, SOOT, 'fbt'); shops(F, A + .14, B - .14, 0, 2.75, 3.55, -2.4, -.15, [L.GOLD, L.TOOLS, 0, L.CLOTHES, L.GOLD], [0x8a2a28, 0x2c4c74, 0x6a5a3c, 0x24583e, 0x54342a], { lod, seed: 4 }); F.box(A, B, 3.55, V, -.3, .02, SOOT, 'b'); if (!lod) for (const [a, b, c] of [[A + .3, -4.7, 0x8c8478], [-1.3, 1.5, 0x4c6a7c]]) F.face([[a, 3, 1.5], [b, 3, 1.5], [b, 3.6, .05], [a, 3.6, .05]], mat(L.CLOTH, c)); }
 function build(F, lod) { front(F, lod); ground(F, lod); for (const [p, q, s] of [[[A, BACK], [A, 0], 3], [[B, 0], [B, BACK], 7]]) { const [G, w] = sideOf(F, p, q); sideWall(G, w, H, 3, 0x9a7a64, lod, { seed: s }); } }
 export default {
-  id: 'carvedHouse', at: { x: -237.3, z: -1896.6, heading: 9.2 }, size: [17, 12.8, 14.7], up: 1,
+  id: 'carvedHouse', at: { x: -237.35, z: -1896.3, heading: 9.2 }, size: [17, 12.8, 14.7], up: 1,
   near(F) { build(F.sub(0, 0, -1.6), 0); }, middle(F) { build(F.sub(0, 0, -1.6), 1); }, far(F) { build(F.sub(0, 0, -1.6), 2); },
   solid: [{ box: [-7.7, 7.7, -12.75, -1.35], y1: 14.6 }, { box: [-8.3, -5, -2.4, -.4], y0: 6, y1: 12.6 }, { box: [5.4, 8, -2.4, -.7], y0: 11.7, y1: 14.7 }, { box: [-7.4, 1.8, -1.6, 0], y0: 2.8, y1: 3.7 }], room: [[-7.6, 7.6, -1.4, .2]],
   lights: [{ u: -5, v: 0, d: -.6, colour: 0xffe0b0, power: .9, radius: 8 }, { u: 3.5, v: 0, d: -.6, colour: 0xffe8c8, power: .9, radius: 8 }, { u: 0, v: 5.4, d: -.3, colour: 0xffc080, power: .9, radius: 7 }],
