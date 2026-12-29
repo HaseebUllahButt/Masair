@@ -9,6 +9,7 @@ import sys
 import shapely as sh
 from shapely import LineString, Point, Polygon, STRtree
 
+import loop
 from make import OUT, empty, reserves, source, town
 from plots import Space, frame
 
@@ -291,7 +292,7 @@ def green(cells,index,streets,masks,zones,south):
             continue
         if e[5]=='tertiary' and e[3] not in ('Mir Chakar Khan Road','Tipu Sultan Road','Nusrat Fateh Ali Khan Road'):
             continue
-        if e[3] not in ('Islamabad Expressway','Srinagar Highway','Faisal Avenue','Jinnah Avenue',
+        if e[15] not in loop.SOUTH+loop.NORTH and e[3] not in ('Islamabad Expressway','Srinagar Highway','Faisal Avenue','Jinnah Avenue',
                          'Mir Chakar Khan Road','Tipu Sultan Road','Nusrat Fateh Ali Khan Road'):
             continue
         w = e[6]/2+e[11]
@@ -311,7 +312,7 @@ def green(cells,index,streets,masks,zones,south):
     # Median grass only where opposite carriageways leave a gap. Avoid bus lanes.
     for a,b in [((19910433,1164110036),(8891351,)),((279034763,),(158494586,)),
                 ((1164110044,809715979),(279034761,)),((23014000,1164110046),(23046822,)),
-                ((1164110045,),(723381366,))]:
+                ((1164110045,-1164110045),(723381366,-723381366)),(loop.NORTH,loop.SOUTH)]:
         def belt(keys):
             return sh.union_all([streets.geometries[e[0]].buffer(17,cap_style='flat')
                                  for e in index['edges'] if e[15] in keys])
