@@ -40,15 +40,27 @@ const metres = rings => rings.map(r => r.map(([x, z]) => [x * CM, z * CM]));
 /** all ground shapes of some cells */
 export function shapesOf(cells) {
   const S = new Shapes(), lists = cells.map(c => {
+    // The narrow divider at China Chowk used to start in the
+    // turn. Pave its tip up to the barrier on the underpass road.
+    // Split before indexing so the exposed end keeps its kerb.
+    const turns = [];
+    const walk = p => {
+      const rings = metres(p);
+      if (p.length===1 && p[0].some(([x,z]) => x===164452 && z===-1354128)) {
+        turns.push(S.add([half(rings[0],0,1633,1)],'cross'));
+        rings[0] = half(rings[0],0,1633,-1);
+      }
+      return S.add(rings,'walk');
+    };
     const parts = {
       asphalt: c.asphalt.map(p => S.add(metres(p), 'road')),
       junctions: c.junctions.map(([node,r]) => r.length ? Object.assign(S.add(metres(r),'cross'),{node}) : null),
-      walks: c.walks.map(p => S.add(metres(p), 'walk'))
+      walks: c.walks.map(walk)
     };
     for (const [kind,i,n,l] of c.levels ?? []) for (let j=i; j<i+n; j++) {
       if (parts[kind][j]) parts[kind][j].level = l;
     }
-    parts.junctions = parts.junctions.filter(Boolean);
+    parts.junctions = parts.junctions.filter(Boolean).concat(turns);
     return parts;
   });
   return { S, lists };
@@ -420,6 +432,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up*2+chip,[grey,grey*.96,grey*.91],light,
               LAY.concrete,LAY.dirt,style.dirt*(up > 0 ? .24*chip : .98));
           };
+          // The last kerb of the Jinnah approach meets the rounded
+          // deck at a shallow angle. Seat the paving under that kerb.
+          if (isb && x>644 && x<648 && z>-13058 && z<-13055) {
+            const bed = (p,y,k) => hard.v(p[0]+k*ox,y-.01,p[1]+k*oz,[0,1,0],p[0],p[1],DUST,.72);
+            hard.q(bed(a,ya,0),bed(b,yb,0),bed(b,yb,.12),bed(a,ya,.12));
+          }
           hard.q(v(a,ya,-.06,sa,la), v(b,yb,-.06,sb,lb), v(b,yb,KERB,sb,lb), v(a,ya,KERB,sa,la));
           continue;
         }
@@ -429,6 +447,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         // On the Islamabad ramps carry the shoulder down to the
         // hillside, stopping before the next footpath or road.
         const down = (p, m) => {
+          // The end of the footpath on Fazlul Haq Road shares this
+          // corner with the bare road edge. Both banks need one toe.
+          if (isb && Math.abs(p[0]-611.31)<.001 && Math.abs(p[1]+12897.28)<.001)
+            return [611.226,-12893.281,1.2];
           const [x,z] = outward(m);
           // A bridge above a street does not cut its shoulder short.
           // Do not project a surface bank into an open tunnel mouth.
@@ -535,6 +557,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           }
           if (drop && !walk && town.near(...p).some(o => o.S.edges[0][15] === 693578258))
             depth = Math.min(depth,.42*d);
+          // The upper slip curves over the outside edge of the
+          // lower one. Sink the toe below the lower asphalt.
+          if (isb && !level && p[0]>530 && p[0]<550 && p[1]<-12978 && p[1]>-12988) {
+            const lower = town.near(p[0]+x*d,p[1]+z*d).find(q=>q.S.edges[0][15]===697522946);
+            if (lower && lower.e<1 && y>lower.y+.2) depth=Math.max(depth,y-lower.y+.2);
+          }
           return [p[0]+x*d,p[1]+z*d,depth];
         };
         const c = down(a,la), d = down(b,lb), top = walk ? KERB : 0;

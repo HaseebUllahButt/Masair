@@ -85,16 +85,14 @@ def bough(seed, n, leaf, wide, shape, warm=.14, back=.40, blobs=7, size=.24, han
     return t.done()
 
 def pine(seed):
-    """tufts of long needles at the ends of short twigs. The needles spread, and the outer ones hang"""
-    t = Tile(seed); R = t.R; C = [(.5, .24)] + [(.5 + math.cos(a) * r * 1.05, .50 + math.sin(a) * r) for a, r in ((i * 2.4 + .4, .15 + .025 * i) for i in range(6))]
-    for x, y in C: t.twig((.5 + R.uniform(-.03, .03), .03), (x, y), .010, -.02, .38)
-    N = []
-    for x, y in C:
-        for _ in range(62): a = R.uniform(0, 6.283); N.append((R.random(), x + R.uniform(-.025, .025), y + R.uniform(-.025, .025), a))
+    """one tuft at the end of a twig: very long needles that spread from it, the outer ones bend down"""
+    t = Tile(seed); R = t.R; t.twig((.5, .02), (.5, .40), .020, 0, .40); N = []
+    for i in range(125): N.append((R.random(), .5 + R.uniform(-.018, .018), .14 + .22 * R.random() ** .6, math.pi / 2 + R.gauss(0, .72)))
     N.sort()
     for z, x, y, a in N:
-        l = R.uniform(.15, .25); w = math.atan2(math.sin(a) + .25, math.cos(a)); b = R.uniform(.1, .7) * (1 if math.cos(w) > 0 else -1)
-        if inside(x + math.cos(w + b * .5) * l, y + math.sin(w + b * .5) * l): t.leaf(x, y, w, l, .0092, .36 + .52 * z + R.uniform(-.06, .06), 'needle', b, R.uniform(.3, 1) if R.random() < .12 else 0)
+        a = max(-.35, min(math.pi + .35, a)); l = R.uniform(.50, .74) * (1 - .30 * abs(math.cos(a))); b = -.55 * math.cos(a) * R.uniform(.4, 1.2) * -1
+        while l > .1 and not inside(x + math.cos(a - b * .5) * l, y + math.sin(a - b * .5) * l): l *= .94
+        t.leaf(x, y, a, l, .0095, .40 + .50 * z + R.uniform(-.06, .06), 'needle', -b, R.uniform(.3, 1) if R.random() < .10 else 0)
     return t.done()
 def feathers(seed, n=46, small=.040):
     """neem: long leaves that each carry two rows of small pointed ones, in loose sprays that arch over"""
@@ -150,8 +148,21 @@ def bark(seed, pale):
         q = np.abs(noise(30, 3)); c = np.array([.76, .71, .65]) * (.70 + .30 * np.clip(q * 2.2, 0, 1) ** .7) * (1 + .07 * noise(70, 20)) * (1 + .06 * noise(4, 2))
     return np.concatenate([np.clip(c, 0, 1) * 255, np.full((h, w, 1), 255.)], -1)
 
+def frond(seed):
+    """one long leaf of a palm: a rib with two rows of narrow leaflets that bend to the tip"""
+    t = Tile(seed); R = t.R; n = 46
+    for i in range(n):
+        k = i / (n - 1); y = .10 + k * .74; l = .36 * math.sin(math.pi * (.12 + .80 * k)) ** .7
+        for e in (-1, 1): a = math.pi / 2 - e * (1.12 - .72 * k + R.uniform(-.09, .09)); t.leaf(.5, y, a, l * R.uniform(.88, 1.04), .026, .48 + .36 * R.random(), 'lance', e * -.22, R.uniform(.3, .9) if R.random() < .06 else 0)
+    t.twig((.5, .02), (.5, .92), .014, 0, .62); return t.done()
+def fan(seed):
+    """one leaf of a fan palm: a stalk and a half round of pointed blades"""
+    t = Tile(seed); R = t.R; t.twig((.5, .02), (.5, .36), .018, 0, .55)
+    for i in range(31): a = math.pi / 2 + (i / 30 - .5) * 3.7; t.leaf(.5, .40, a, (.52 - .10 * abs(i / 15 - 1)) * R.uniform(.92, 1), .040, .50 + .34 * R.random(), 'lance', R.uniform(-.1, .1), R.uniform(.3, .9) if R.random() < .08 else 0)
+    return t.done()
+
 TILES = [lambda: eucalyptus(3), lambda: eucalyptus(11), lambda: bough(5, 430, .066, .66, 'oval'),
-         lambda: bough(8, 360, .080, .74, 'heart', size=.25), lambda: pine(4), lambda: grass(6), lambda: blossom(9), lambda: feathers(12), lambda: bough(14, 210, .105, .60, 'heart', warm=.05, back=.34, size=.26), lambda: ribbons(16), None, None]
+         lambda: bough(8, 360, .080, .74, 'heart', size=.25), lambda: pine(4), lambda: grass(6), lambda: blossom(9), lambda: feathers(12), lambda: bough(14, 210, .105, .60, 'heart', warm=.05, back=.34, size=.26), lambda: ribbons(16), lambda: frond(21), lambda: fan(22)]
 def pack(im, folder, quality): # AVIF beside the WebP, and its number in the list that vite.config.js reads
     at = ROOT.replace('/tex/city/', f'/tex/{folder}/'); im.save(at[:-5] + '.avif', quality=quality, subsampling='4:2:0', speed=2); LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../core/avif.json')
     known = json.load(open(LIST)); known[folder + '/leaves'] = hashlib.sha256(open(at, 'rb').read()).hexdigest()[:12]; json.dump(dict(sorted(known.items())), open(LIST, 'w'), indent=1); open(LIST, 'a').write('\n'); print(at[:-5], os.path.getsize(at[:-5] + '.avif'))
@@ -160,5 +171,5 @@ if __name__ == '__main__':
     for i, f in enumerate(TILES):
         if f: x, y = i % 3 * N, i // 3 * N; A[y:y + N, x:x + N] = f()
     A[:, 768:896] = bark(1, False); A[:, 896:] = bark(2, True)
-    im = Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8), 'RGBA'); im.save(ROOT, quality=62, alpha_quality=70, method=6, exact=True); pack(im, 'city', 34); small = im.resize((512, 512), Image.LANCZOS); small.save(ROOT.replace('/tex/city/', '/tex/low/'), quality=55, alpha_quality=60, method=6, exact=True); pack(small, 'low', 38); print(os.path.getsize(ROOT), 'bytes')
+    im = Image.fromarray(np.clip(A + .5, 0, 255).astype(np.uint8), 'RGBA'); im.save(ROOT, quality=62, alpha_quality=70, method=6, exact=True); pack(im, 'city', 33); small = im.resize((512, 512), Image.LANCZOS); small.save(ROOT.replace('/tex/city/', '/tex/low/'), quality=55, alpha_quality=60, method=6, exact=True); pack(small, 'low', 36); print(os.path.getsize(ROOT), 'bytes')
     if len(sys.argv) > 1: bg = Image.new('RGBA', im.size, (150, 170, 190, 255)); T = Image.composite(im, bg, im.getchannel('A')); T.convert('RGB').save(sys.argv[1])
