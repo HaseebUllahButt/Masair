@@ -41,6 +41,21 @@ function gates(town, S) {
   const L = S.path.length, mid = !S.shut ? [] : S.edges.slice(1).map((e, i) => [town.nodes[e[1]], S.at[i + 1]]).filter(([N]) => N.ends.length), at = [0, ...mid.map(m => m[1]), L];
   return [[S.a, 0, 1, at[1]], ...mid.flatMap(([N, s], i) => [[N, s, -1, s - at[i]], [N, s, 1, at[i + 2] - s]]), [S.b, L, -1, L - at.at(-2)]];
 }
+/** Beside these rows lies open grass, and a rider could go round their end. There the blocks go on beside the open road:
+ * [x and z of the row's end, metres, about this way in x and z] */
+const TAILS = [[-1959.4, -13548.4, 20, -.5, -.85], [305.4, -10574.7, 35, -.85, .5], [1652.9, -13538.6, 20, -.85, .5],
+  [1302.7, -11180.7, 15, -.9, .4], [1312.8, -11185.3, 58, .9, -.45] /* on to the row of the next slip road */, [1699.8, -11285.9, 35, 0, 1]];
+/** a line that keeps 1.5 m beside the asphalt of the open roads, from the point a on, about the way hx, hz */
+function tail(town, a, metres, hx, hz, y) {
+  const off = (x, z) => { let e = 9; for (const q of town.near(x, z)) if (!q.S.shut && Math.abs(q.y - y) < 3) e = Math.min(e, q.e); return e; }, pts = [a];
+  let [x, z] = a;
+  for (let i = 0; i < metres; i++) {
+    const e = off(x, z), gx = off(x + .4, z) - off(x - .4, z), gz = off(x, z + .4) - off(x, z - .4), g = Math.hypot(gx, gz); if (e > 8 || g < .1) break;
+    const nx = gx / g, nz = gz / g, way = -nz * hx + nx * hz >= 0 ? 1 : -1, back = Math.max(-.6, Math.min(.6, 1.5 - e));
+    hx = -nz * way; hz = nx * way; x += hx + nx * back; z += hz + nz * back; pts.push([x, z]);
+  }
+  return pts;
+}
 /** the rows of a street: for each closed end a line of points [x, z] */
 export function rows(town, S) {
   const out = [], P = S.path, p = {};
@@ -53,6 +68,7 @@ export function rows(town, S) {
     const pts = [], lo = lat > 0 ? -wide - 2.5 : -h, hi = lat > 0 ? h : wide + 2.5, n = Math.ceil((hi - lo) * 2), clear = (x, z) => { for (const q of town.near(x, z)) if (!q.S.shut && q.e < 1.3 && Math.abs(q.y - p.y) < 3) return false; return true; };
     for (let i = 0; i <= n; i++) { const l = lo + (hi - lo) * i / n; let m = Math.min(80, L - 2); at(m); if (!clear(p.x + p.rx * l, p.z + p.rz * l)) continue; for (; m > (ROOM[S.edges[0][15]] ?? 1.5); m -= .5) { at(m - .5); if (!clear(p.x + p.rx * l, p.z + p.rz * l)) break; } at(m); pts.push([p.x + p.rx * l, p.z + p.rz * l]); } // from far away towards the crossing, so it never comes out on the other side of the slip road
     if (pts.length > 1) out.push({ pts, N, g, dx, dz }); // none in the short gap between two open carriageways
+    if (pts.length > 1) for (const a of [pts[0], pts.at(-1)]) for (const [x, z, m, hx, hz] of TAILS) if (Math.hypot(a[0] - x, a[1] - z) < 1.5) out.push({ pts:tail(town, a, m, hx, hz, p.y) });
   }
   return out;
 }
