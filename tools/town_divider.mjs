@@ -44,6 +44,17 @@ for (const road of pair) {
     top++;
   }
 }
+// Small triangles at lane mouths used to stand above Circular Road.
+// Check both sides all the way round the two corners in the film.
+const circular = town.streets.find(s => s.edges[0][15] === 23013908);
+for (let s=230; s<=289; s+=.16) {
+  const p = circular.path.at(s);
+  around(p.x,p.z);
+  for (const sign of [-1,1]) for (let e=0;e<=.9;e+=.1) {
+    const l = sign*(p.w/2+e), x = p.x+l*p.rx, z = p.z+l*p.rz;
+    if (S.at(x,z)) check(x,z);
+  }
+}
 // Test the full crossing between lane centres, with space on both sides
 // for the approach and exit arcs. End turns use the existing road network.
 for (const [x,z,u,v] of [[509.02,-3874.84,521.28,-3873.71],[501.24,-4057.23,511.39,-4061.16]]) {
