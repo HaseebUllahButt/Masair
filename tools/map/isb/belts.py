@@ -94,3 +94,47 @@ def plant_belts(edges, roads, shut, put, sample):
                         break
                 else:
                     put('hedge',round(p.real),round(p.imag),angle,*SPACE['hedge'],street='garden')
+
+    # Local strips in front of the woods. The centre triangle of each
+    # fork stays clear. The paths narrow to a point before the pavement.
+    for name,x,z,angle in [
+            ('Mir',1593,-7621,1.02), ('H8',884,-8577,-.57),
+            ('South',821,-8649,-.57), ('Zero',-270,-10423,1.67)]:
+        rng = Random('edge/'+name)
+        axis = complex(math.cos(angle),math.sin(angle))
+        centre = complex(x,z)*100
+
+        def at(u,d):
+            q = centre+axis*complex(u,d)
+            return round(q.real),round(q.imag)
+
+        # A crown needs the full 11 m junction clearance. Keep smaller
+        # trees in separate groups well back from each fork.
+        placed = []
+        for u,d in [(-2300,-1500),(1800,1170),(2600,-1900),(-600,2050)]:
+            for _ in range(12):
+                a,b = at(u+rng.randint(-960,960),d+rng.randint(-750,750))
+                if len(placed)>=9 or sum(abs(complex(a,b)-p)<1200 for p in placed)>=3:
+                    continue
+                r = rng.randint(215,345)
+                if traffic.query(Point(a,b),predicate='dwithin',distance=r+360).size:
+                    continue
+                if put('tree',a,b,0,r,r,street=name):
+                    placed.append(complex(a,b))
+
+        # Look along the grass next to the kerbs first. Only low tufts
+        # can stand near the crossings, never woody growth.
+        tracks = []
+        for u in (0,-1200,1200,-2350,2350,3600,-3600):
+            for d in (0,610,-610,1340,-1340,2220,-2220):
+                a,b = at(u,d)
+                if len(tracks)>=5 or any(abs(complex(a,b)-p)<1160 for p in tracks):
+                    continue
+                if put('trail',a,b,angle+rng.uniform(-.16,.16),*SPACE['trail'],street=name):
+                    tracks.append(complex(a,b))
+        for u in range(-4200,4200,440):
+            for d in range(-3200,3200,350):
+                a,b = at(u+rng.randint(-95,95),d+rng.randint(-130,130))
+                tag = 'reed' if rng.random()<.48 else 'brush'
+                if not put(tag,a,b,angle+rng.uniform(-.37,.37),*SPACE[tag],street=name) and tag=='brush':
+                    put('reed',a,b,angle,*SPACE['reed'],street=name)

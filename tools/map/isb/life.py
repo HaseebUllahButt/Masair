@@ -103,7 +103,7 @@ def place_life(blocks, cells, edges, roads, paving, obstacles, paths, sample, co
                 return False
             if tag == 'flowers' and not planted.query(p,predicate='within').size:
                 return False
-        for index, space in [(junctions,1100), (obstacles,18), (furniture,12)]:
+        for index, space in [(junctions,300 if tag=='reed' else 1100), (obstacles,18), (furniture,12)]:
             if index.query(p, predicate='dwithin', distance=space).size:
                 return False
         i,j = x//1000,z//1000
