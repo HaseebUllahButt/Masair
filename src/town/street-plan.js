@@ -94,6 +94,14 @@ export function planTown({ w, town, net, route, zoneOf }) {
       i = j; }
   }
 
+  // a side road of the old map that is not open ends after some metres in an empty field. Houses close the view at the end of a small yard, as in a real lane
+  count.ends = 0; for (const T of sides) { const { S, P, tag, spot } = T, n = Math.floor(P.length);
+    for (let i = 2; i < n - 2; i++) { if (look(T, i) !== false) continue; let j = i; while (j < n - 2 && look(T, j + 1) === false) j++; const from = Math.max(1, i - 4), to = Math.min(n - 1, j + 4), mid = spot((i + j) / 2, 3), at = i; i = j + 1;
+      if ((net.near(mid.x, mid.z, r => r.route)?.e ?? 99) < 45 || [3, 8, 13].some(e => { const q = spot((at + j) / 2, e); return town.near(q.x, q.z).some(o => o.S !== S && o.e < 4); })) continue; // a mouth at Murree Road, or a street one can ride into
+      const k = Math.max(1, Math.round((to - from) / 6.4)), wd = (to - from) / k; for (const D of [10, 12.5, 15, 18]) { let done = 0; for (let u = 0; u < k; u++) for (const deep of [8, 6, 4]) { const a = from + u * wd, c = [[a + .03, D], [a + wd - .03, D], [a + wd - .03, D + deep], [a + .03, D + deep]].map(([v, e]) => { const q = spot(v, e); return [q.x, q.z]; }), m = a + wd / 2, kind = kindOf(S, m), id = `end${tag}:${Math.round(m)}`;
+          if (brushes(c, .5) || blocked(c, land(...c[0]) - 1, land(...c[0]) + 9, c => /^wire/.test(c.tag))) continue; if (house({ id, poly: c, use: 'retail', name: '', trade: dice(id + 'trade').of(kind.trade), row: kind.trade[0] === 'bikes' || undefined, ...tall({ id }, kind) }, S, m, kind)) { done++; count.ends++; break; } }
+        if (done) break; } } }
+
   // ---- 3. walls: what hides them, how far boards, balconies and awnings may reach out
   const box = (e, u0, u1, d0, d1) => rect(e.a[0], e.a[1], e.rx, e.rz, u0, u1, d0, d1), clear = (poly, k) => !brushes(poly, k, .45), own = p => c => c.own === p.id;
   const beside = (p, e, u) => { for (const d of [.13, .4]) { const c = space.at(e.a[0] + e.rx * u + e.nx * d, e.a[1] + e.rz * u + e.nz * d, c => c.tag === 'plot' && c.own !== p.id); if (c) return c; } return null; };
