@@ -406,3 +406,77 @@ The comparison sheet is in `shots/lead/isb/eyes/ten.jpg`. Traffic and the shared
 The map gives the buildings and walks. The planting, people, guards, lighting and parking positions are estimates.
 The first plan now also reads `../.pindi-data/ride-city.json` for Pindi roads and building space.
 Keep this file with the map sources when you run `scenery.py`.
+
+## Gardens and school lawns, 28 December 2026
+
+The I-8 pass tries both sides of the small streets. It leaves gaps at plots, junctions, lamps and barrier rows.
+A tree row with a sixth value of 1 has a high crown and a bare trunk above the walk edge.
+Its fifth value is null so that the trunk uses the current land height.
+The tree needs a clear metre from the walk to the centre of its trunk.
+Only the crown can extend over the walk. The scenery check allows at least two metres below its branches.
+The shorter trees and their bushes stand farther back.
+
+The map gives the plot edges, school grounds, car park and side roads.
+The school railings follow the outlines of the educational sites. The pale wall sections follow parts of the car park and housing edges.
+The photographs do not give exact wall lengths, heights, gate locations, foot tracks or planting positions.
+The foot of the hills keeps the map heights. Groups of trees and low shrubs fill the open ground behind the east gate.
+The new garden details use the existing textures and tree models.
+
+I used the I-8/2 and Kachnar Park house photos for the gates, railings and planted strips. Both photos lack dates.
+The January 2026 Faisal Avenue photo and April 2026 mosque photo show the lawns and wooded slopes.
+The private references are i83, kachnar, hills and ff5 in the isb-streets, isb-verges and isb-places folders under ../.pindi-data/ref.
+
+The second survey covers 686 positions on 153 open street sections in golden light and at night.
+View 62 on Islamabad Expressway had the highest count, 995,052 triangles on medium PC settings.
+The first ten rows of `shots/lead/isb/eyes/gardens.jpg` repeat the stops above. The next ten show the most open views.
+I ranked them by eye. The ranking includes clear sight lines that must stay open at crossings.
+
+| View | Street or map way | Camera x, z | What still looks bare |
+|---|---|---|---|
+| 386 | Expressway ramp 534752595 | 1231, -8663 | The lawn on the outside of the curve extends to the horizon. |
+| 322 | Mir Chakar Khan Road | 1556, -7600 | A single building stands across the field beyond the junction. |
+| 252 | H-8 interchange 534717749 | 910, -8601 | Both edges between the junction and distant buildings look thin. |
+| 490 | Street 58 | 320, -7578 | There is a long open strip beyond the right corner. |
+| 382 | Expressway ramp 534722425 | 1144, -8627 | The path ends beside a wide field. |
+| 397 | Jaffar Khan Jamali Road | 886, -8684 | A few trees stand far apart on the inside of the bend. |
+| 682 | I-8 Markaz 556437811 | 918, -7465 | The shophouses stop short of the left corner. |
+| 410 | Service Road South H8 | 859, -8659 | There is little cover behind the junction. |
+| 607 | Zero Point ramp 129195492 | -222, -10455 | There is open land beyond the right shoulder. |
+| 72 | Islamabad Expressway | 1440, -8125 | The left edge has a hedge with little behind it. |
+
+### The backs of the verges, views 11 to 20
+
+`tools/map/isb/belts.py` tries three staggered rows along the high roads and slip roads.
+It measures from each road edge. It rejects crowns within 6.5 m of any carriageway or 11 m of a junction.
+Existing plots, side lanes, walking paths, wires, signs and bus stops keep their space.
+The first row gets the city's low shrubs and grass. The other rows use the shared tree list alone.
+The city reduces the leaves at about 32 m and again at 135 m. This keeps the trees cheap beyond 60 m.
+
+The map gives the buildings and open spaces at Street 58 and the west corner of I-8 Markaz.
+The tree lines, hedge lengths, short garden paths and bench positions are estimates.
+The two gardens add six benches and 66 hedge sections. The woods and gardens together add 1,297 trees.
+The plan keeps the previous scenery northeast of block (8, -163) for the separate 7th Avenue pass.
+
+The third survey repeats the 686 stops at 100 m intervals in both directions where legal.
+View 396 on Jaffar Khan Jamali Road had the highest count, 1,021,034 triangles at medium on PC.
+See `shots/lead/isb/eyes/belts.jpg` for the same ten pairs before and after.
+
+### 7th Avenue and Srinagar Highway
+
+`tools/map/isb/loop-side.py` reads the plots, tree rows, green spaces, campus outlines and street edges.
+Run it after the south and north plans. It keeps their houses, lamps and plants in place.
+The gate tool needs the version with LOOP on. For a staged opening pass the path to that copy
+of `tools/map/isb/avenue-gates.mjs` as the first argument. Both copies must use the same map.
+The worker reads `isb/loop-side.json` only with LOOP or `?isb=all`. The file stays outside the cell list.
+
+The planner reserves the two merges, the divider at the turn to Fazlul Haq Road and the ends of bridges and tunnels.
+Lamp arms can extend above the walk. Bases and trees stay at least 3 m beyond it.
+The plants, 317 buildings, 225 lamps and 11 wall sections use the existing city models.
+The [avenue view](https://ittehad.com.pk/project/7th-avenue-islamabad/) and
+[view from above](https://commons.wikimedia.org/wiki/File:7th_Avenue_Islamabad.JPG)
+show high lamps and mixed planting along broad grass strips. These are older views.
+The lamp spacing, exact wall runs, tree sizes and plant positions are estimates.
+
+I checked 135 stops on 36 streets with the loop barriers from 46277382.
+The strip behind the lamps on Fazlul Huq Road had no mapped tree rows.
+A second pass placed 78 trees on free ground there, outside the mapped driveways and plots.

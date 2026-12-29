@@ -2,7 +2,7 @@
 // people and parked cars from the lists attached to their block.
 import { PlaceFrame, dice, mat, night, L } from '../city/placekit.js';
 import { PARKED } from '../city/sizes.js';
-import { bike, bikeBox, cart, dustbin } from '../city/props.js';
+import { bench, bike, bikeBox, cart, dustbin } from '../city/props.js';
 import { handheld } from '../city/mesh.js';
 import { board } from '../landmarks/isb/streetParts.js';
 import { shrub, clip } from '../city/isb.js';
@@ -136,11 +136,70 @@ function stand(tag, F, R, angle, lod, height, sheet, people) {
   if (people) F.m.light(...F.at(0,2.08,.83),0xffe2b1,.45,5);
 }
 
+// A path through the garden with a small bay for the bench. Sample the
+// ridge on both sides so that the path follows the fall of the lawn.
+const pavers = mat(L.PAVE,0xc2ad94);
+function garden(F,height,lod,R) {
+  const at = (u,d) => {
+    const [x,,z] = F.at(u,0,d);
+    return [u,height(x,z)-F.o[1]+.065,d];
+  };
+  let a = at(-4.45,1.2), b = at(-4.45,-.22);
+  for (const u of [-2.25,0,2.25,4.45]) {
+    const c = at(u,1.2), d = at(u,-.22);
+    F.face([a,c,d,b],pavers);
+    a = c; b = d;
+  }
+  const bay = F.sub(0,0,-.76);
+  apron(bay,1.23,.50,height);
+  if (lod===2) return;
+  bench(bay,-.85,0,-.15,R);
+  for (const u of [-.71,.71]) bay.box(u-.035,u+.035,.46,.93,-.15,-.08,steel);
+  for (const y of [.58,.78]) bay.box(-.85,.85,y,y+.13,-.08,-.015,fruitWood);
+  for (const u of [-3.56,-2.43,2.43,3.56]) {
+    const [x,,z] = F.at(u,0,-.77);
+    shrub(F.m,{x,y:height(x,z),z,r:.41,h:R.in(.49,.82),bloom:true},lod);
+  }
+}
+
+// Short stepped panels follow the banks at school and car park boundaries.
+const plaster = mat(L.PLASTER,0xdecfb5), cap = mat(L.STONE,0x998c78);
+function boundary(F, height, lod, rail) {
+  const level = u => {
+    const [x,,z] = F.at(u,0,0);
+    return height(x,z)-F.o[1];
+  };
+  const y = [-4.66,0,4.66].map(level);
+  for (let i=0; i<2; i++) {
+    const a = (i-1)*4.66+.17, b = i*4.66-.17;
+    const base = Math.min(y[i],y[i+1])-.6;
+    const top = Math.max(y[i],y[i+1])+(rail ? .64 : 1.62);
+    F.box(a,b,base,top,-.11,.11,plaster,'u');
+    if (lod===2) continue;
+    F.box(a,b,top,top+.09,-.15,.15,cap,'u');
+    if (!rail) continue;
+    for (const h of [.24,1.06]) F.box(a,b,top+h,top+h+.06,-.05,.05,dark);
+    for (let u=a+.12; u<b-.06; u+=lod ? .56 : .18) {
+      F.wall(u-.024,u+.024,top+.09,top+1.23,0,dark);
+      F.face([[u+.024,top+.09,0],[u-.024,top+.09,0],[u-.024,top+1.23,0],[u+.024,top+1.23,0]],dark);
+    }
+  }
+  for (let i=0; i<3; i++) {
+    const u = (i-1)*4.66, top = Math.max(...y)+1.94;
+    F.box(u-.17,u+.17,y[i]-.65,top,-.18,.18,plaster,'u');
+    if (lod!==2) F.box(u-.21,u+.21,top,top+.1,-.22,.22,cap,'u');
+  }
+}
+
 export function streetLife(mesh, rows, lod, height, pavement, boards, people, cars, sheet) {
   for (const [tag,u,v,angle] of rows) {
     const x = u/100, z = v/100, R = dice('sector'+u+'/'+v);
     const F = new PlaceFrame(mesh,x,height(x,z),z,Math.cos(angle),Math.sin(angle),sheet);
-    if (tag === 'shade') {
+    if (tag === 'seat') {
+      garden(F,height,lod,R);
+    } else if (tag === 'rail' || tag === 'wall') {
+      boundary(F,height,lod,tag === 'rail');
+    } else if (tag === 'shade') {
       // The east entrance has two open sides and narrow metal roofs.
       apron(F,9.35,4.5,height);
       for (const d of [-2.3,2.3]) {

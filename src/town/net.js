@@ -34,8 +34,8 @@ export class Town {
     const nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id: n0 + id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] })); for (const n of nodes) this.nodes.push(n);
     this.islands.push(...ISLANDS.flatMap(([x, z, r, rim]) => { const N = nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x, z: N.z, r, rim }] : []; }));
     this.joins.push(...nodes.filter(n => n.join && this.route[n.join.road]));
-    const E = pack ? index.edges.map(e => { e = e.slice(); e[0] += e0; e[1] += n0; e[2] += n0; e[13] = e[13].map(c => mark + c); return e; }) : index.edges, high = new Map((index.structures ?? []).map(([i, l]) => [e0 + i, l])), way = e => e[15] + ' ' + (high.get(e[0]) ?? 0) + ' ' /* a street has one level: where a way climbs onto a bridge, the bridge is a street of its own */, first = new Map(); for (const e of E) { const k = way(e) + e[1]; this.edges.push(e); first.set(k, [...(first.get(k) ?? []), e]); }
-    const used = new Set(), start = e => !E.some(o => o[15] === e[15] && o[2] === e[1] && o !== e && way(o) === way(e));
+    const E = pack ? index.edges.map(e => { e = e.slice(); e[0] += e0; e[1] += n0; e[2] += n0; e[13] = e[13].map(c => mark + c); return e; }) : index.edges, high = new Map((index.structures ?? []).map(([i, l]) => [e0 + i, l])), ways = new Map(E.map(e => [e, e[15] + ' ' + (high.get(e[0]) ?? 0) + ' '])), way = e => ways.get(e) /* a street has one level: where a way climbs onto a bridge, the bridge is a street of its own */, first = new Map(); for (const e of E) { const k = way(e) + e[1]; this.edges.push(e); first.set(k, [...(first.get(k) ?? []), e]); }
+    const used = new Set(), into = new Map(); for (const e of E) { const k = way(e) + e[2]; into.set(k, (into.get(k) ?? 0) + 1); } const start = e => (into.get(way(e) + e[1]) ?? 0) === (e[1] === e[2] ? 1 : 0); // no other piece of the way ends where this one begins
     const run = e => {
       const list = [e]; used.add(e[0]); let n; while ((n = (first.get(way(e) + e[2]) ?? []).find(o => !used.has(o[0]) && !index.cuts?.includes(o[0] - e0 /* here a new street begins */)))) { used.add(n[0]); list.push(n); e = n; }
       const S = { id: this.streets.length, edges: list, name: NAMES[list[0][3]]?.[0] ?? list[0][3], urdu: NAMES[list[0][3]]?.[1] ?? list[0][4], cls: list[0][5], lanes: list[0][7], oneway: !!list[0][8], a: this.nodes[list[0][1]], b: this.nodes[list.at(-1)[2]], cells: [...new Set(list.flatMap(o => o[13]))], path: null, walk: list.some(o => o[11] > 0 || o[12] > 0) }; if (pack) S.pack = pack; if (shut?.(S, list[0][0] - e0)) S.shut = this.part = true; /* drawn, but closed (isb-part.js): it is at no crossing, so nobody finds the way into it */
@@ -133,6 +133,21 @@ export class Town {
       if (!c.streets.has(nearest.S) && Math.abs(nearest.y-c.node.y) > 1.2) continue;
       const d = distance-c.reach;
       if (d < gap) { cap = c; gap = d; }
+    }
+    // At the inside of this hairpin both arms can be equally near.
+    // Use their common grade across the bend. The nearest point alone
+    // jumps several metres along the descending ramp at the bisector.
+    if (!level && x>610 && x<626 && z<-12928 && z>-12944) {
+      const blend = 1-smooth(4,8,Math.hypot(x-618,z+12936));
+      for (const q of out) if (blend && q.S.edges[0][15]===697522945 && q.d>1) {
+        const P=q.S.path;
+        let sum=0, total=0;
+        for (let i=0; i<P.n; i++) {
+          const f=1-((P.x[i]-x)**2+(P.z[i]-z)**2)/100;
+          if (f>0) { sum+=P.y[i]*f**3; total+=f**3; }
+        }
+        if (total) q.y+=(sum/total-q.y)*smooth(1,3.5,q.d)*blend;
+      }
     }
     this.cap = cap;
     const fade = smooth(0,4,gap);
