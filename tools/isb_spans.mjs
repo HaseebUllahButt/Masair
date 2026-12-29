@@ -54,9 +54,10 @@ for (const b of list.filter(b => places.includes(b.place))) {
         const u = x+g.pos[i], v = z+g.pos[i+2];
         assert(Number.isFinite(u+v+g.pos[i+1]));
         if (place.id==='kulsum') assert(inside(u*100,v*100),'outside plot '+[u,v]);
-        else assert(Math.hypot(u-x,v-z)<3.3);
+        else assert(Math.hypot(u-x,v-z)<2.45);
         assert(!town.near(u,v).some(q => q.e<1),'road '+[u,v]);
       }
+      if (place.id==='friendship') assert(Math.abs(g.box[4]-height(x,z)-6.096)<.01);
       console.log(place.id,lod,g.idx.length/3,'triangles, inside site');
       assert(g.idx.length/3 <= [25000,4000,400][lod]);
     }
