@@ -5,6 +5,7 @@ import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, tightLane } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
 import { barriers } from './isb-part.js';
+import { NORTH, SOUTH, aprons } from './market.js';
 import { approach, edgeOf } from './surfaces.js';
 export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
@@ -44,8 +45,16 @@ export function shapesOf(cells) {
     // turn. Pave its tip up to the barrier on the underpass road.
     // Split before indexing so the exposed end keeps its kerb.
     const turns = [];
-    const walk = p => {
+    const divider = c.divider && new Map(c.divider);
+    const walk = (p,index) => {
       const rings = metres(p);
+      if (c.divider && !divider.has(index)) {
+        // Keep the short walks round the end crossings.
+        const ring = rings[0];
+        const end = ring.some(p => p[1] < NORTH) ? half(ring,1,NORTH,-1) : half(ring,1,SOUTH,1);
+        if (end.length < 3) return null;
+        rings[0] = end;
+      }
       // The two footpaths leave a small detached tip in the Zero Point
       // turn. Keep the outline and pave it at the road height.
       if (p.length===1 && p[0].length===7 && p[0].some(([x,z]) => x===2736 && z===-1061768)) {
@@ -84,7 +93,9 @@ export function shapesOf(cells) {
     for (const [kind,i,n,l] of c.levels ?? []) for (let j=i; j<i+n; j++) {
       if (parts[kind][j]) parts[kind][j].level = l;
     }
-    if (turns.length) parts.walks = parts.walks.filter(Boolean);
+    if (turns.length || c.divider) parts.walks = parts.walks.filter(Boolean);
+    if (c.divider) for (const ring of aprons(parts.asphalt))
+      parts.walks.push(Object.assign(S.add([ring],'walk'),{apron:true}));
     parts.junctions = parts.junctions.filter(Boolean).concat(turns);
     return parts;
   });
@@ -305,10 +316,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       // Allow the curved kerbs. Skip the two detached strips beyond Murree Road.
       const market = st.name === 'Commercial Market Road' && P.w[0] < 5 && q.e < 1;
       // Both halves carry two lanes. The July 2024 ride shows no centre paint.
-      const divided = st.edges[0][15] === 229815097 || st.edges[0][15] === 233822661;
+      const divided = st.flatApron;
       const style = plaza && approach(st);
       const repaired = style ? (style.stripe ? 7.75 : tightLane(st,q.w) ? 5 : 7.5) : 0;
-      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : divided ? 4 : repaired || (market ? 6 : tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
+      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : divided ? 3.75 : repaired || (market ? 6 : tightLane(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
         let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z);
         // Separate wear on the white shoulder line and the yellow median line.
@@ -392,12 +403,21 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     const t = clamp((upper.y-ramp.y-.4)/.5,0,1);
     return y + (upper.y-y)*t;
   };
+  // Taper the remaining cross street kerb down to the shop forecourt.
+  const lift = (shape,z) => shape.apron ? 0 : cell.divider && !shape.divider ?
+    KERB * clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : KERB;
   // ---- pavements ----
   for (const shape of own.walks) {
     const pts = new Map();
     const point = ([x,z]) => {
       const k = key(x,z);
       if (!pts.has(k)) {
+        if (shape.apron) {
+          const y = h(x,z);
+          const mix = .19 + .12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23);
+          pts.set(k,hard.v(x,y,z,slope(x,z),x,z,[.80,.78,.74],shade(x,z,y),LAY.concrete,LAY.dirt,mix));
+          return pts.get(k);
+        }
         if (shape.divider) {
           const y = walkGrade(x,z), soil = shape.divider === 'soil';
           const layer = soil ? LAY.dirt : LAY.paver;
@@ -410,10 +430,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         const sand = dust && dust*(.29+.16*Math.sin(x*.67+z*.52));
         const near = plaza && closest(x,z)?.S;
         if (near && edgeOf(near)?.bare) {
-          pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
+          pts.set(k,hard.v(x,y+lift(shape,z),z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
           return pts.get(k);
         }
-        pts.set(k,hard.v(x,y+KERB,z,slope(x,z),x,z,PAVER,shade(x,z,y),
+        pts.set(k,hard.v(x,y+lift(shape,z),z,slope(x,z),x,z,PAVER,shade(x,z,y),
           LAY.paver,isb ? LAY.dirt : LAY.paver,sand,lip(x,z)));
       }
       return pts.get(k);
@@ -462,6 +482,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         }
         if (kind === 'kerb' || (kind === 'ride' && walk)) {
           const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
+          if (shape.apron) continue;
           if (shape.divider) {
             // Unpainted concrete blocks. The very top meets the pavers.
             const v = (p,y,up,s,l) => hard.v(p[0],y+up,p[1],[ox,0,oz],l,up,
@@ -470,7 +491,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             continue;
           }
           const street = plaza && closest(x,z)?.S, style = street && (approach(street) ?? edgeOf(street));
-          const flag = (kind === 'kerb' && lip(x,z)) || (style && !style.paint ? 0 : PAINT);
+          // A lane has plain concrete too. Its stone is laid by the map, so on a standing face it ran down in stripes like wood.
+          const flag = kind === 'kerb' && lip(x,z) || style && !style.paint ? 0 : PAINT;
           // Keep the full riding lip. Dust hides its foot. Individual exposed
           // stones take different amounts of grit and dark chipped concrete.
           const chip = Math.abs(Math.sin(38.13*x + 52.67*z));
@@ -479,7 +501,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             const light = up > 0 || kind === 'ride' ? s : s*.8;
             if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up,WHITE,light,0,0,0,flag);
             return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up*2+chip,[grey,grey*.96,grey*.91],light,
-              LAY.concrete,LAY.dirt,style.dirt*(up > 0 ? .24*chip : .98));
+              LAY.concrete,LAY.dirt,(style?.dirt ?? .6)*(up > 0 ? .24*chip : .98));
           };
           // The last kerb of the Jinnah approach meets the rounded
           // deck at a shallow angle. Seat the paving under that kerb.
@@ -487,7 +509,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             const bed = (p,y,k) => hard.v(p[0]+k*ox,y-.01,p[1]+k*oz,[0,1,0],p[0],p[1],DUST,.72);
             hard.q(bed(a,ya,0),bed(b,yb,0),bed(b,yb,.12),bed(a,ya,.12));
           }
-          hard.q(v(a,ya,-.06,sa,la), v(b,yb,-.06,sb,lb), v(b,yb,KERB,sb,lb), v(a,ya,KERB,sa,la));
+          hard.q(v(a,ya,-.06,sa,la), v(b,yb,-.06,sb,lb), v(b,yb,lift(shape,b[1]),sb,lb), v(a,ya,lift(shape,a[1]),sa,la));
           continue;
         }
         if (kind === 'ride') { // under the edge of Murree Road
@@ -614,7 +636,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           }
           return [p[0]+x*d,p[1]+z*d,depth];
         };
-        const c = down(a,la), d = down(b,lb), top = walk ? KERB : 0;
+        const c = down(a,la), d = down(b,lb), topA = walk ? lift(shape,a[1]) : 0, topB = walk ? lift(shape,b[1]) : 0;
         // The flat footpath ends at the bank. Use the land texture on
         // the slope so that the line where the two meshes meet disappears.
         const bank = isb && a[1] < -7535;
@@ -627,10 +649,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           if (bank) return hard.v(p[0],y,p[1],n,p[0],p[1],
             outer ? [.62,.78,.45] : [.74,.74,.58],s,LAY.dirt,LAY.grass,outer ? .92 : .50);
           return hard.v(p[0],y,p[1],n,p[0],p[1],tight ? WORN : DUST,s,
-            walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt,
+            shape.apron ? LAY.concrete : walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt,
             tight ? LAY.concrete : LAY.dirt,outer || !walk ? 1 : 0,tight ? 32 : 0);
         };
-        hard.q(v(a,ya+top,sa,false),v(b,yb+top,sb,false),
+        hard.q(v(a,ya+topA,sa,false),v(b,yb+topB,sb,false),
           v(d,yb-d[2],sb,true),v(c,ya-c[2],sa,true));
       }
     }
