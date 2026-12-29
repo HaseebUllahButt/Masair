@@ -1,6 +1,6 @@
 # Islamabad streets
 
-The new 7th Avenue loop stays closed. The rest of Islamabad uses the existing road switches.
+The 7th Avenue loop is open (`LOOP` in [isb-part.js](../src/town/isb-part.js)). The rest of Islamabad uses the existing road switches.
 `public/map/isb/index.json` has its own street numbers and `active: false`.
 Keep the old road on the Murree Road side of each opening. Replace matching side road pieces only when this map opens.
 Use the [town file format](TOWN.md) and its 200 m cells.
@@ -29,7 +29,10 @@ A mapped one-way rule describes the road layout. The map cannot confirm temporar
 The extension adds 13.35 km across 93 sections. The two sides of each road count separately.
 The full list of ways is in [loop.py](../tools/map/isb/loop.py). The saved map lists them in `index.loopWays`.
 The original 521 edges, 397 node positions, 330 cell names and street numbers keep their order.
-The extension starts at edge 521. Edges 521 to 613 stay closed by default.
+The extension starts at edge 521. `LOOP` opens its through roads. Side streets and roads that lead out of the map stay closed.
+From Jinnah Avenue eastbound there is no direct turn to 7th Avenue south. The way is D-Chowk, back to Fazlul Haq Road, and then 7th Avenue.
+From 7th Avenue north the way to Jinnah Avenue goes by the U-turn on Fazlul Haq Road.
+Feeder buses, tankers and loaded trucks stay off roads whose only way on is too narrow for them.
 The two new highway pieces have negative way numbers so that the barriers can close each piece separately.
 Keep the full road width across cell boundaries. The highway crosses corners of `4_-56` and `3_-54` even where the new centre lines miss them.
 The map check follows each new lane to 10 cm inside both edges.

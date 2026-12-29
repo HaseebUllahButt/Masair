@@ -1,0 +1,9 @@
+// node tools/isb_ways.mjs: does the list of all roads (Locals.through) say the same as the loaded map (Locals.leads)? Eight differences are known: the small ring at the mosque and one short link
+import { readFileSync } from 'node:fs'; process.argv.push('--isb'); const i = p => import(process.cwd() + p);
+const { town: T } = await i('/tools/drawn.mjs'), { Locals } = await i('/src/town/traffic.js'), { KINDS: K, lanesOf, Drivers } = await i('/src/ride/drivers.js'), { buildRoute } = await i('/src/core/route.js');
+const sizes = Object.fromEntries(Object.entries(K).map(([id, k]) => [id, k.size])), R = new Drivers(lanesOf(buildRoute(JSON.parse(readFileSync('public/map/route.json')))), { sizes }).roads, L = new Locals({ roads: R, id: 1 }, T, sizes); L.read();
+console.log('ids', T.edges.every((e, n) => e[0] === n), T.nodes.every((N, n) => N.id === n)); const bad = new Map(); let n = 0, slow = 0;
+for (const id in K) { const c = { kind: { ...K[id], id, share: .1 }, size: sizes[id], hw: sizes[id][0] / 2, hl: sizes[id][2] / 2, bike: !!K[id].bike, side: 0, like: .5, zones: [] }; const t0 = performance.now(), g = L.through(c); slow = Math.max(slow, performance.now() - t0);
+  for (const S of T.streets) if (S.pack && !S.shut && S.path?.length > 30 && L.fits(c.kind, S, S.path.length / 2)) S.edges.forEach((e, j) => { const s = S.at[j] + 1, to = S.at[j + 1] ?? S.path.length; if (to - s < 15) return; n++; const a = L.leads(c, S, to - 8, 1), b = g.has(e[0] + 1); if (a !== b) { const k = `${S.name || S.cls} ${S.edges[0][15]} piece ${j} road list ${b} map ${a}`; bad.set(k, [...(bad.get(k) ?? []), id]); } }); }
+console.log(n, 'checked, differ', bad.size, 'slowest kind', slow.toFixed(1), 'ms'); for (const [k, l] of bad) console.log(k, l.length, l.slice(0, 5).join(' '));
+process.exitCode = bad.size > 8 ? 1 : 0;
