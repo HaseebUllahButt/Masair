@@ -756,7 +756,14 @@ export function buildChunk(id, net, near, route) {
   };
   for (const r of net.ribs) alongStreet(r);
   /** the town has its own asphalt here (src/town/ground.js) */
-  function onTown(r, c) { return !!net.town && r.cls !== 'uturn' && net.town.line(c[0], c[2]) < 1.2; }
+  function onTown(r, c) {
+    if (!net.town || r.cls === 'uturn') return false;
+    // The last panel of this side road crosses the Commercial Market
+    // median. The town now paves the whole turn, including the middle
+    // where neither carriageway centre line is close.
+    if (r.id === '304777481-0' && c[0] <= 521.28 && net.town.cells.get('2_-20')?.divider) return true;
+    return net.town.line(c[0], c[2]) < 1.2;
+  }
   function sect(r, i, lift) {
     const p = r.pts, c = p[i];
     let q0 = p[Math.max(0,i-1)], q1 = p[Math.min(p.length-1,i+1)], mate;
