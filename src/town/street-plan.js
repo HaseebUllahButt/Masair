@@ -18,6 +18,7 @@ const BODY = [-.27, .27, -.27, .27, 1.8]; // the ground and the height of a pers
 const HEAD = 1.74; // height of the top of a head in people.js, before the size of the person
 
 const USE = { shop: 'retail', house: 'house', commercial: 'retail' }, BESIDE = 15, SIGHT = 150, LANE = 85, POLES = 31, PR = .27, WIRE = 5.1;
+const TURNS = [[-479.35, -3226.3, 5.7]]; // the end of the open part of Holy Family Road: x, z, metres
 const GROUND = /^(plot|landmark|back|metro)/, near8 = (poly, k = .35) => { const o = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / k)); for (let j = 0; j < n; j++) o.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); } return o; };
 
 const turnOf = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), knotted = p => { for (let i = 0, n = p.length; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; const a = p[i], b = p[i + 1], c = p[j], d = p[(j + 1) % n]; if (turnOf(a, b, c) * turnOf(a, b, d) < 0 && turnOf(c, d, a) * turnOf(c, d, b) < 0) return true; } return false; };
@@ -40,6 +41,9 @@ export function planTown({ w, town, net, route, zoneOf }) {
   const take = (poly, y0, y1, tag, own, skip) => blocked(poly, y0, y1, skip) ? null : claims.add(poly, y0, y1, tag, own);
   /** does it cross a wall? hit() draws an outline in by some centimetres, which misses the corner of a house with a notch */
   const firm = (poly, y0, y1, own) => blocked(tuck(poly, -.03), y0, y1, c => c.tag !== 'plot' || c.own === own);
+
+  // ground where a rider turns round at the end of a street stays free (the claim goes at the end, like the gaps)
+  for (const [x, z, r] of TURNS) if (town.near(x, z).length) { const y = land(x, z); claims.add(Array.from({ length: 12 }, (_, i) => [x + Math.cos(i * .5236) * r, z + Math.sin(i * .5236) * r]), y - 3, y + 12, 'way', 'turn' + Math.round(x)); }
 
   // ---- 1. houses. Those of the town map, and those behind Murree Road that now stand beside a street
   const all = [], add = (id, poly, S, from, to, o) => { all.push({ id, poly, m: centre(poly), S, from, to, ...o }); return true; };
@@ -177,6 +181,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // busy streets: first the umbrellas and carts at the road edge, because the bikes would take all the room
   const seller = (it, t, R, seed, S, skip) => person(R.of(MEN), it.x + it.rz * (t === 'degh' ? .86 : .9), it.z - it.rx * (t === 'degh' ? .86 : .9), Math.atan2(-it.rz, it.rx), 5, seed + 'v', { with: t + it.seed, S, skip });
   // life along the side roads that a rider only looks into: parked bikes, neighbours who talk, goods at the doors
+  for (const { S, tag, hw, long, at } of views) { let last = null; const sg = dice(tag + 'pole').of([-1, 1]); for (let s = 9; s < long; s += 25) { let it = null; for (const [ds, e] of [[0, .6], [3, .6], [-3, .6], [0, 1.1], [5, .6]]) { const p = at(s + ds), nx = -p.dz * sg, nz = p.dx * sg; if (it = put('pole', p.x + nx * (hw + e), p.z + nz * (hw + e), -nx, -nz, tag + 'l' + s, { S })) break; } if (it) { count.poles++; if (last && Math.hypot(it.x - last.x, it.z - last.z) < 36 && L.hang(last, it, tag, tag + 'l' + s)) count.wires++; } last = it; } } // poles with a lamp, so that the side road is not a black hole at night
   for (const { S, tag, hw, long, at } of views) for (const sg of [-1, 1]) for (let s = 5; s < long;) { const id = tag + (sg < 0 ? 'l' : 'r') + Math.round(s * 10), R = dice(id), spot = (m, e) => { const p = at(m), nx = -p.dz * sg, nz = p.dx * sg; return { x: p.x + nx * (hw + e), z: p.z + nz * (hw + e), nx, nz }; }, k = R();
     if (k < .42) { const n = R.of([1, 2, 2, 3, 4]); for (let i = 0; i < n; i++, s += 2.05) { const q = spot(s, .8); put('bike', q.x, q.z, q.nx, q.nz, id + 'b' + i, { S }); } s += .6; }
     else if (k < .7) { const n = R.of([1, 2, 2, 3]), m = R() * 6.28, c = spot(s, .95); for (let i = 0; i < n; i++) { const a = m + i * 6.28 / n, r = n > 1 ? .44 : 0, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; person(R.of(ALL), x, z, n > 1 ? Math.atan2(c.x - x, c.z - z) : Math.atan2(-c.nx, -c.nz) + R.in(-.6, .6), R.of([0, 0, 3, 6]), id + 'p' + i, { S }); } s += 2.4; }
