@@ -65,6 +65,9 @@ for (const S of town.streets) {
       if (!Number.isFinite(last)) continue;
       // Start on the lane side. Stop only at a physical barrier.
       const a = { x:p.x+edge*dx, y:p.y+.5, z:p.z+edge*dz };
+      // A tall wall can run between downward rays or above their origin.
+      const hit = world.cast({ x:p.x, y:a.y, z:p.z },a,false);
+      if (hit < 1) miss('wall',edge*hit,.5);
       const b = { x:a.x+3.1*dx, y:a.y, z:a.z+3.1*dz };
       const end = world.cast(a,b,false)*3.1;
       for (let u=.2;u<end;u+=.25) {
