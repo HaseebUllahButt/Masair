@@ -275,7 +275,7 @@ export async function groundMaterials(ctx) {
         float paint = 0.0, rim = 1.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
         // how far is the nearest line? Nine points in ten have none near them and leave all this out
         float line = ( clamp( floor( lp + 0.5 ), 1.0, max( min( ceil( lanes ) - 1.0, 4.0 ), 1.0 ) ) ) * lw - hw + bay + 0.25, toLine = 9.0;
-        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( ((vType > 2.5 && vType < 3.5) || vType > 7.6) && hw > 3.0 ) toLine = abs( lat );
+        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( ((vType > 2.5 && vType < 3.5) || vType > 7.7) && hw > 3.0 ) toLine = abs( lat );
         if ( toLine < 0.08 + aa.x ) {
         if ( vType < 1.5 ) {
           if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
@@ -307,7 +307,7 @@ export async function groundMaterials(ctx) {
         if (vType > 7.25 || apron)
           tar = repairedTar(tar,w0.rgb,w1.rgb,24.*a.r,sand);
         if (vType > 7.25) {
-          if (vType > 7.6) {
+          if (vType > 7.7 || (vType > 7.6 && lat > 0.)) {
             float left = smoothstep(.29,.63,w0.b+.25*wavy-.43*w0.g-.31*w1.r);
             float stripe = band(hw-abs(lat),.32,.048,aa.x)*left*.69;
             if (stripe > paint) pc = vec3(.79,.51,.13);
