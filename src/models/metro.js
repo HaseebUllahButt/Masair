@@ -667,10 +667,12 @@ export function serviceStair(k,marir,lod,waris=false){
           else k.quad([x+u,r,e],[x+u,r+1.09,e],[x+u,r+1.09,e+.029],[x+u,r,e+.029],steel,C);
         }
       }
-      const bottom=base(b),levels=Math.ceil((h-bottom)/3.25);
+      // Liaquat q10 shows a single braced upper landing above white posts.
+      const liaquat=!waris&&!marir;
+      const bottom=base(b),levels=liaquat?(i===runs-1?1:0):Math.ceil((h-bottom)/3.25);
       for(const e of [b,d]){
         const foot=base(e)-.14;
-        box(u,(foot+h)/2,e,.163,h-foot,.17,pale);
+        box(u,(foot+h)/2,e,liaquat?.22:.163,h-foot,liaquat?.22:.17,pale);
         box(u,foot+.09,e,.245,.22,.29,warm);
       }
       for(let j=0;j<levels;j++){
@@ -856,7 +858,8 @@ function accessHall(k,entry,s,glass,board,lod){
   const {box,quad,rod,sign}=k;
   const [x,z,width,rise,landingRise,ground,run]=entry;
   const link=run!=null&&/Committee/.test(board[0]), gate=link?-40:z;
-  const posts=/Saddar|Shamsabad/.test(board[0]);
+  const saddar=/Saddar/.test(board[0]);
+  const posts=saddar||/Shamsabad/.test(board[0]);
   const open=posts||link||/Marir|Liaquat|Waris/.test(board[0]);
   const slim=width<2, half=slim?.95:1.8, end=z+(run??(slim?17:26)), top=z+1.5;
   const floor=9-rise+.09, liftFloor=9-landingRise, crest=9.6, mid=(floor+crest)/2;
@@ -920,11 +923,13 @@ function accessHall(k,entry,s,glass,board,lod){
     const [a,y]=path[j-1],[b,h]=path[j];
     deck(x,half*2+.12,a,b,y+3.07,h+3.07,.29,red);
     if(!lod){
-      plate(x,half*2-.12,a,b,y+2.77,h+2.77,0xe1d6c2);
+      plate(x,half*2-.12,a,b,y+2.77,h+2.77,saddar?0x514c4a:0xe1d6c2);
       if(open && h>y){
-        // The two stringers carry the treads. Keep the underside open.
-        for(const t of [-1,1])deck(x+t*(half-.19),.19,a,b,y-.13,h-.13,.32,steel,pier);
-        if(!slim)deck(x,.2,a,b,y-.13,h-.13,.32,steel,pier);
+        if(saddar)plate(x,half*2-.18,a,b,y-.12,h-.12,0x47494c);
+        // White beams carry the dark soffit seen in Saddar t020.
+        const beamColor=saddar?0xffffff:steel, surface=saddar?'body':pier;
+        for(const t of [-1,1])deck(x+t*(half-.19),.19,a,b,y-.13,h-.13,.32,beamColor,surface);
+        if(!slim)deck(x,.2,a,b,y-.13,h-.13,.32,beamColor,surface);
       }else deck(x,2*half,a,b,y-.21,h-.21,.23,open?steel:iron,pier);
     }else plate(x,2*half,a,b,y,h,zinc);
     for(const t of [-1,1]){
@@ -998,7 +1003,7 @@ function accessHall(k,entry,s,glass,board,lod){
     for(const t of [-1,1]){
       const u=x+t*(half-.085),base=heightAt(u,d)-.16;
       const width=posts?.24:.154;
-      box(u,(base+cross)/2,d,width,cross-base,posts?.24:.16,steel,0,pier);
+      box(u,(base+cross)/2,d,width,cross-base,posts?.24:.16,saddar?0xffffff:steel,0,saddar?'body':pier);
       if(open && !posts && j<bays){
         const next=d-(end-top)/bays;
         const low=heightAt(u,next)+.16,high=slope(d)-.46;

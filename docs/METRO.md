@@ -302,3 +302,9 @@ The Saddar ride of 6 November 2026 (frames t019 and t020) shows open
 rails, white posts and a red canopy. The September 2026 view at Shamsabad
 shows the roof and the crossed bridge. Trees hide part of the flight.
 I used the Saddar post spacing there as an estimate.
+
+Liaquat Bagh frame q10 shows crossed steel at the upper landing of
+the middle stair. The lower flights use plain posts. Saddar t020 shows
+a dark underside between the white edge beams. The Faizabad station
+walk shows the black and yellow board above the roof edge. Its arrows
+and symbols are drawn by hand. The board size is an estimate.
