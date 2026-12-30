@@ -9,7 +9,7 @@ import { FOOT } from '../../../src/city/sizes.js';
 import { dice } from '../../../src/city/mesh.js';
 import { CARTS, guessed } from '../../../src/city/carts.js';
 import { betweenRoads, mayStand } from '../../../src/town/strips.js';
-import { COUNTED } from '../../../src/town/counts.js';
+import { counted } from '../../../src/town/counts.js';
 const ROOT = new URL('../../../public/map/', import.meta.url), LIFE = new URL('town/life/', ROOT), read = n => JSON.parse(readFileSync(new URL(n + '.json', ROOT))), CM = .01, write = process.argv.includes('--write');
 /** wires across the street stay only here: films idvK3c8V_9Q (Sarafa) and GrGy3WJ6Aic (Circular Road, with the net from the tower of Banni Chowk) */
 const WIRES = /^(Sarafa Bazar|Circular Road)$/;
@@ -53,9 +53,9 @@ const crowd = new Map(); count.people.many = 0;
 for (const [, J] of all) for (const id in J) { const c = J[id]; if (c.n) { count.people.many += c.n[1].length / 9; c.n[1] = []; }
   for (let i = 0; i < c.m.length; i += 9) { const p = { c, i, x: c.m[i + 1] * CM, z: c.m[i + 3] * CM, group: null }; into(crowd, p); } }
 const people = [...crowd.values()].flat(), street = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b; };
-const groups = []; for (const p of people) { if (p.group) continue; const g = [p], q = street(p.x, p.z); p.group = g; for (const a of g) for (const b of round(crowd, a.x, a.z)) if (!b.group && Math.hypot(a.x - b.x, a.z - b.z) < 1.15 && g.length < 4) { b.group = g; g.push(b); } g.name = q?.S.name; g.part = q && q.S.id + '_' + Math.floor(q.s / 60); g.luck = g.some(a => round(shown, a.x, a.z).some(q => to(q, a.x, a.z, 0).far < .9)) ? -1 : dice('few' + p.x.toFixed(2) + p.z.toFixed(2))(); g.len = q ? Math.min(60, q.S.path.length - Math.floor(q.s / 60) * 60) * (q.S.oneway ? .5 : 1) : 0; groups.push(g); }
-const parts = new Map(), stay = new Set(); for (const g of groups) if (COUNTED[g.name]) (parts.get(g.part) ?? parts.set(g.part, []).get(g.part)).push(g);
-for (const l of parts.values()) { const most = Math.round(COUNTED[l[0].name][0] * l[0].len / 20); let n = 0; for (const g of l.sort((a, b) => a.luck - b.luck)) if (g.luck < 0 || n + g.length <= most) { n += g.length; for (const p of g) stay.add(p); } }
+const groups = []; for (const p of people) { if (p.group) continue; const g = [p], q = street(p.x, p.z); p.group = g; for (const a of g) for (const b of round(crowd, a.x, a.z)) if (!b.group && Math.hypot(a.x - b.x, a.z - b.z) < 1.15 && g.length < 4) { b.group = g; g.push(b); } g.name = q?.S.name; g.part = q && q.S.id + '_' + Math.floor(q.s / 60); g.q = q; g.luck = g.some(a => round(shown, a.x, a.z).some(q => to(q, a.x, a.z, 0).far < .9)) ? -1 : dice('few' + p.x.toFixed(2) + p.z.toFixed(2))(); groups.push(g); }
+const parts = new Map(), stay = new Set(); for (const g of groups) if (g.part) (parts.get(g.part) ?? parts.set(g.part, []).get(g.part)).push(g);
+for (const l of parts.values()) { const { S, s } = l[0].q, s0 = Math.floor(s / 60) * 60; let most = 0; for (let u = s0 + 2; u < Math.min(s0 + 60, S.path.length); u += 4) most += counted(S, u)[0] / 5; most = Math.floor(most + dice('most' + l[0].part)()); let n = 0; for (const g of l.sort((a, b) => a.luck - b.luck)) if (g.luck < 0 || n + g.length <= most) { n += g.length; for (const p of g) stay.add(p); } }
 const kept = new Map(); for (const p of stay) (kept.get(p.c) ?? kept.set(p.c, new Set()).get(p.c)).add(p.i);
 for (const [, J] of all) for (const id in J) { const c = J[id], k = kept.get(c), m = []; for (let i = 0; i < c.m.length; i += 9) if (k?.has(i)) m.push(...c.m.slice(i, i + 9)); else count.people.many++; c.m = m; }
 const by = {}; for (const p of stay) tally(by, p.group.name);

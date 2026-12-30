@@ -1,14 +1,26 @@
-// Owner fault 17: "too many random people everywhere". People on foot only where a film or a photo of that street was counted, and only so many.
-// [who stands or sits, who walks] for 20 m of the whole street by day, the low end of the count. A street that is not here has nobody.
-// tools/map/town/cut.mjs thins the saved plan with the first number, busy.js gives walkers.js the second one.
-export const COUNTED = {
-  'Circular Road': [4, 2], // films GrGy3WJ6Aic and 6vLalxe4Hiw: 6 to 12 before the shops of the bike market
-  'Sarafa Bazar': [3.5, 2], // film idvK3c8V_9Q: 5 to 10 in the lane, 6 to 12 in the wider part, 1 to 4 of them in the middle for 30 m
-  'Kohati Bazaar': [4, 2], // film uZ-BjU6WA_I: 8 to 15 round the corners and carts; the carts are gone
-  'Commercial Market Road': [1.5, 1], // eleven photos of July 2024, noon: 1 to 4
-  'Saidpur Road': [1.5, 1], // films _Q4QXtnsSo4 and euoOVKo0HQc: 2 to 6 along the wide part, 4 to 8 under the trees
-  'Sixth Road': [2.5, 1.5], // photos of KartaView 2024: 4 to 10
-  'Kashmir Road (Dalhousie Road)': [.7, .4], 'Haider Road (Lawrence Road)': [.7, .4], 'Haider Road': [.7, .4], // 24 photos of June and July 2024: 0 to 3
+// Owner fault 17: "too many random people everywhere". People on foot only where a film or a photo was counted, and only so many.
+// Counted in films and photos of 2024 to 2026 for 20 m, about plus or minus 1. A place that is not here has nobody.
+
+/** streets: [who stands, sits or works, who walks] for 20 m of the whole street by day. `way`: a way of the map with its own count, `to`: up to this metre of the street */
+const STREETS = {
+  'Circular Road': [{ to: 380, n: [3, 1] }, { n: [2, 2] }], // bike shops, then printers: films GrGy3WJ6Aic and 6vLalxe4Hiw
+  'Sarafa Bazar': [{ n: [1, 1.5] }], // film idvK3c8V_9Q
+  'Commercial Market Road': [{ n: [1.5, .5] }], // twelve photos of July 2024: men rest in the shade of the trees in the middle
+  'Saidpur Road': [{ way: 23013762, to: 351, n: [1, .5] }, { way: 23013762, n: [1, 1] }, { n: [0, 1] }], // films _Q4QXtnsSo4 and euoOVKo0HQc: old leafy part, towards Banni Chowk, the wide part
+  'Sixth Road': [{ n: [1, .5] }], // twelve photos of 2024
+  'Kashmir Road (Dalhousie Road)': [{ n: [1, 1] }], 'Haider Road (Lawrence Road)': [{ n: [1, 1] }], 'Haider Road': [{ n: [1, 1] }], // 24 photos of June and July 2024; along the walls fewer: busy.js
 };
-/** Murree Road, both sides together. The ride film (f024 to f102) shows 66 people on foot: one or two in a view */
-export const MURREE_FOLK = { stand: 1.2, walk: 300 }; // who stands, for 100 m; metres of pavement from one walker to the next
+/** [standing, walking] for 20 m at metre s of this street. Each road of a pair has half of them */
+export function counted(S, s) { const r = STREETS[S.name]?.find(r => (!r.way || r.way === Math.abs(S.edges[0][15])) && (r.to === undefined || s < r.to)); return r ? r.n.map(v => S.oneway ? v / 2 : v) : [0, 0]; }
+/** the people who walk, for each km: the mean of the street */
+export function walkers(S) { let n = 0; for (let s = 5; s < S.path.length; s += 10) n += counted(S, s)[1]; return Math.round(n / Math.max(1, Math.ceil((S.path.length - 5) / 10)) * 50); }
+
+/** Murree Road north, left side by day, films of 6 November 2026: [from, to, who walks, who works or waits] for 20 m. The right side is hidden behind the Metro and nobody counted it */
+export const MURREE = [
+  [226, 298, 3, 1], [298, 347, 4, 2], [347, 387, 2, 3], [387, 440, .5, .5], [440, 590, .5, 0], [590, 700, 1, 0], [700, 820, .5, 0], [820, 840, 2, 0], [930, 990, 3, 2], [990, 1100, .5, 0],
+  [2220, 2300, 1, 1], [2300, 2415, 0, 1], [2415, 2460, 1, 0], [2500, 2700, 1, 1], [3130, 3175, .5, 1], [3175, 3215, 1, 2], [3215, 3260, 1, 1], [3260, 3400, .5, .5], [3417, 3490, 1, 1],
+  [3600, 3735, .5, .5], [3735, 3757, 2, 1], [3757, 3797, 1, 0], [3797, 3842, 1, 2], [3842, 3866, 0, 1], [3866, 3890, 2, 2], [3890, 3960, 1, 1], [3960, 4056, 1, 0], [4056, 4235, .5, 0],
+  [4235, 4263, 2, 0], [4385, 4525, .5, .5], [4525, 4560, .5, 2], [4560, 4640, 1, 1],
+];
+/** how many people walk on this piece of the pavement of Murree Road */
+export const strollers = (side, s0, s1) => side === 'north' ? MURREE.reduce((n, [a, b, walk]) => n + Math.max(0, Math.min(b, s1) - Math.max(a, s0)) / 20 * walk, 0) : 0;
