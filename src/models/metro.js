@@ -8,20 +8,20 @@ const soot = 0x867e6f, seam = 0x635f57, zinc = 0x838982;
 
 // Retain the surveyed footprint at road level. The two branches meet only
 // at the cap. The gap between them is visible along the full row of piers.
-function shaft(k,x,y,z,a,h,lod,index=0,painted=false) {
+function shaft(k,x,y,z,a,h,lod,index=0,style='plain') {
   const c=Math.cos(a),s=Math.sin(a);
   const b=(u,v,w,width,height,depth,col,r=0) =>
     k.box(x+u*c+w*s,y+v,z+w*c-u*s,width,height,depth,col,r,'concrete',0,a);
   b(0,h/2,0,1.26,h,2.19,warm,lod ? 0 : .105);
   if(lod===2)return;
   // The approach from Saddar has a grey wash and dark empty sign cases.
-  const grey=index<45 && !painted;
+  const grey=index<36;
   const wash=grey?0x646970:0xa09b89;
   b(0,.36,0,1.36,.72,2.32,wash);
   if(grey)b(0,1.86,0,1.27,2.28,2.2,wash);
   for(const side of [-1,1]){
     // Raised moulding casts a reveal around the inset arch on each face.
-    if(!painted){
+    if(h>1.2){
       const n=lod?4:8, crown=h-.46;
       const arch=(i,r,d)=>{
         const t=Math.PI*Math.max(0,Math.min(n,i))/n;
@@ -40,39 +40,29 @@ function shaft(k,x,y,z,a,h,lod,index=0,painted=false) {
     for(let j=1;j<h-1;j+=1.32)
       b(.631*side,j,0,.01,.016,1.95,0xaea99b);
     b(.633*side,.85,0,.012,.42,1.97,0x8b8878);
-    const tint=[0x56816b,0x9c6451,0x57808a,0x7b8351][index%4];
-    const face=(u,v)=>[x+side*(u*c+1.126*s),y+v,z+side*(1.126*c-u*s)];
-    const tile=(a,b,c,d,tint)=>k.quad(face(...a),face(...b),face(...c),face(...d),tint,'concrete');
-    if(!grey){
-      b(.633*side,1.41,0,.009,.67,1.99,0xa19682);
-      for(let j=0;j<5;j++){
-        const u=-.54+j*.216,v=1.52+.44*Math.sin(index+j*37);
-        tile([u,.71],[u+.216,.71],[u+.216,v+.12],[u,v],j%2?0x968c7d:0xa39a8a);
-      }
-    }
-    if(painted && h>3.6){
-      b(0,h*.55,side*1.115,1.09,h*.76,.015,0xf4e7bf);
-      for(let j=0;j<7;j++){
-        const v=h*(.23+j*.105);
-        for(const u of [-.33,0,.33])
-          tile([u-.158,v],[u,v+.19],[u+.158,v],[u,v-.19],u===0?0x206c60:j%2?0xb59040:0x408542);
-      }
-      for(const u of [-.38,.38]){
-        b(u,2.12,1.16*side,.29,.22,.18,0x915735);
-        for(let j=-1;j<=1;j++)b(u+j*.088,2.32-.04*Math.abs(j),1.2*side,.09,.24,.08,0x507635);
-      }
-    }else if(grey){
+    const face=([u,v])=>[x+side*(u*c+1.101*s),y+v,z+side*(1.101*c-u*s)];
+    const draw=(a,b,c,d,tint)=>k.quad(face(a),face(b),face(c),face(d),tint,'concrete');
+    if(grey){
       b(0,1.86,side*1.117,.67,2.28,.015,0x595e63);
       b(0,2.95,side*1.18,.86,1.63,.06,0x383d40);
       b(0,2.95,side*1.218,.78,1.55,.02,0x525961);
-    }else if(index%3!==0 && h>3.2){
-      b(0,2.04,side*1.146,.96,1.5,.018,0xe4d5af);
-      b(0,2.5,side*1.164,.93,.48,.014,tint);
-      for(let j=0;j<4;j++) b(0,2.1-j*.175,side*1.165,.71-j*.09,.063,.016,j%2?tint:seam);
-    }
-    if(!grey && !painted){
-      b(.38,1.43,side*1.14,.19,.31,.012,0xc7bda3);
-      b(-.14,1.34,side*1.142,.27,.12,.013,0xd9ceb6);
+    }else if(style==='weave'){
+      // Faded diagonal strokes confined to the recessed panel.
+      for(let v=.75;v<h-1.14;v+=.34)for(const dir of [-1,1]){
+        const l=.337*dir;
+        draw([-l,v],[l,v+.63],[l,v+.65],[-l,v+.02],0xc2b89e);
+      }
+    }else if(style==='vine'){
+      for(const sign of [-1,1]){
+        for(let i=0;i<4;i++){
+          const v=.75+.36*i,x=.14*sign;
+          draw([x-.014,v],[x+.014,v],[x+.014,v+.36],[x-.014,v+.36],leafGreen);
+          leaf(draw,x,v,sign*.185,.29,.064,olive);
+          leaf(draw,x,v+.13,-sign*.127,.24,.048,leafGreen);
+        }
+        for(let j=0;j<3;j++)
+          leaf(draw,0,h-1.05,sign*(.06+.1*j),.4-.095*j,.042,leafGreen);
+      }
     }
     const X=.518*side;
     b(X,h*.5,1.091*side,.088,h,.106,zinc);
@@ -80,19 +70,49 @@ function shaft(k,x,y,z,a,h,lod,index=0,painted=false) {
   }
 }
 
-// Continue the column diamonds up both arms and across the crosshead.
-function paintedHead(k, matrix){
-  const point=(x,y,z)=>V(x,y,z).applyMatrix4(matrix).toArray();
-  function diamond(x,y,z,w,h,col){
-    k.quad(point(x-w,y,z),point(x,y+h,z),point(x+w,y,z),point(x,y-h,z),col,'concrete');
-  }
+// Map Z limits follow individual supports. The busway turns west at Faizabad.
+// Later film takes precedence over the 2024 sponsorship paint.
+function finishAt(x,z){
+  if(z<-600 && z>-1190 || z<-5430 && z>-6050)return 'weave';
+  if(z<-2390 && z>-2650)return 'trim';
+  if(x>1500 && (z<-5780 && z>-5965 || z<-6060 && z>-6460))return 'vine';
+  return 'plain';
+}
+
+const leafGreen=0x446c41, olive=0x85994e;
+function leaf(draw,x,y,u,v,w,col){
+  const r=w/Math.hypot(u,v);
+  draw([x,y],[x+u*.36-v*r,y+v*.36+u*r],[x+u,y+v],[x+u*.65+v*r,y+v*.65-u*r],col);
+}
+
+// Draw on the solid web below the opening. The sign and its strokes share
+// the concrete batch. Coordinates are measured on the face of the Y.
+function paintedHead(k,matrix,style){
   for(const side of [-1,1]){
+    const point=([x,y],d)=>V(side*x,y,side*d).applyMatrix4(matrix).toArray();
+    const draw=(a,b,c,d,col,depth=1.076)=>k.quad(point(a,depth),point(b,depth),point(c,depth),point(d,depth),col,'concrete');
+    const arm=[[.34,-4.44],[.41,-4.03],[.52,-3.68],[.77,-3.39],[1.07,-3.1],[1.44,-2.78],[1.83,-2.48],[2.26,-2.18]];
     for(const sign of [-1,1]){
-      const arm=[[.29,-4.49],[.39,-4.08],[.57,-3.69],[.89,-3.34],[1.24,-3],[1.64,-2.68],[2.09,-2.41]];
-      arm.forEach(([x,y],i)=>diamond(x*sign,y,side*1.085,.22,.18,i%2?0xb59336:0x217550));
+      for(let i=1;i<arm.length;i++){
+        const [x,y]=arm[i-1],[u,v]=arm[i],w=style==='trim' ? .045:.019;
+        draw([x*sign-w,y],[x*sign+w,y],[u*sign+w,v],[u*sign-w,v],style==='trim'?0x90a480:leafGreen);
+        if(style!=='vine')continue;
+        leaf(draw,x*sign,y,sign*.23,.04,.065,leafGreen);
+        leaf(draw,x*sign,y,sign*.105,.226,.063,olive);
+      }
     }
-    for(let i=-8;i<=8;i++)
-      diamond(i*.35,-1.805,side*1.075,.17,.115,i%2?0x22634b:0xa39136);
+    if(style!=='vine')continue;
+    draw([-.59,-4.49],[.59,-4.49],[.59,-4.18],[-.59,-4.18],0x496c37,1.082);
+    // Compact hand lettering. Each digit gives a point on a 3 by 3 grid.
+    const letters=['61 18 35','206854','2068 34','6082','2068','047 24','025368','147'];
+    letters.forEach((glyph,j)=>{
+      const xy=n=>[-.524+j*.135+(n%3)*.048,-4.24-Math.floor(n/3)*.092];
+      for(const stroke of glyph.split(' '))for(let i=1;i<stroke.length;i++){
+        const [x,y]=xy(stroke[i-1]),[u,v]=xy(stroke[i]),r=.012/Math.hypot(u-x,v-y);
+        const dx=(v-y)*r,dy=(x-u)*r;
+        draw([x-dx,y-dy],[u-dx,v-dy],[u+dx,v+dy],[x+dx,y+dy],0xf2edcf,1.088);
+      }
+    });
   }
 }
 function head(k,lod){
@@ -373,7 +393,7 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
         if(pierIndex===10)saddarStair(k,lod);
         const c=Math.cos(angle),s=Math.sin(angle),offset=legs[0];
         const px=xx+offset*c,pz=zz-offset*s,h=riseAt(px,top,pz)+.55;
-        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,shamsabad(p));
+        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finishAt(px,pz));
         const beam=(x,y,w,height,d,col)=>k.box(xx+x*c,top+y,zz-x*s,w,height,d,col,0,'concrete',0,angle);
         // Broad terminal deck. The flare meets a shallow rib, not a deep crosshead.
         const right=4.6+6.6*Math.max(0,Math.min(1,(nextPier+along-31)/31,(278-nextPier-along)/30));
@@ -389,10 +409,11 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       } else if (legs.length === 1 && Math.abs(legs[0]) <= 1.5) {
         const px=xx+legs[0]*Math.cos(angle), pz=zz-legs[0]*Math.sin(angle);
         const h = riseAt(px, top, pz) + 0.55;
-        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,shamsabad(p));
+        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finishAt(px,pz));
         const matrix=new T.Matrix4().makeRotationY(angle).setPosition(px,top,pz);
         heads.push(matrix);
-        if(!lod && shamsabad(p))paintedHead(k,matrix);
+        const finish=finishAt(px,pz);
+        if(!lod && (finish==='vine'||finish==='trim'))paintedHead(k,matrix,finish);
       } else {
         const span = stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50) ? 7 : 2.7;
         const lo = Math.min(-span,...legs)-.85, hi = Math.max(span,...legs)+.85;

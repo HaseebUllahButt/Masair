@@ -65,7 +65,7 @@ These frame ranges identify sections. Traffic hides some feet. I found no clear 
 
 The two Sixth Road repair photos show a crest, a lower central roof with white frames above it, and a high end. I used that profile on the common station model. The roof rises about 4.5 to 11 m above the running surface. The lift cap reaches about 8.7 m above it. The heights are estimates. The Saddar side view supports its own flatter profile. The November film shows other stations mainly from below. I could not verify the full side profile of each one.
 
-The March 2025 Shamsabad photo shows closely spaced bars, a diagonal rail pattern and painted supports. Gold and green diamonds cover the shafts, arms and heads. Small plants sit on the shafts. The model does not reproduce portraits. The 350 m treatment radius is an estimate.
+The March 2025 Shamsabad photo shows closely spaced bars, a diagonal rail pattern and painted supports. The later street views below set the pier colours. The railing still follows the March photo.
 
 ## City median
 
@@ -140,3 +140,24 @@ repeating the Shamsabad artwork there. I kept the separate painted treatment
 near Shamsabad. The night references from the [8 November 2025 walk](https://www.youtube.com/watch?v=7OATHLOfSpY)
 show the Sixth Road area from the street edge. They establish light and colour.
 They do not establish the exact rider position or the night finish of the Saddar stair.
+
+## Pier paint on Murree Road
+
+Distances are approximate northbound metres. I used the newest clear view of each face.
+I estimated the joins between views. Plain means cream concrete with seams and dirt.
+
+| North m | Finish | Evidence |
+|---|---|---|
+| 0–1,200 | Dark grey feet and sign cases from the start of the viaduct | [6 Nov 2026 ride](https://www.youtube.com/watch?v=xAq9K0RZY0I), t012–065 |
+| 1,200–2,040 | Plain | Same ride q01–12 and August 2026 street view at 1,960 |
+| 2,040–2,620 | Faint buff diagonal lines inside the arch | q13–20, clearest at q19 |
+| 2,620–3,820 | Plain | q21–39, August 2026 views around Committee Chowk |
+| 3,820–4,125 | Faded green trim along the fork | q41–47, especially q47 |
+| 4,125–7,140 | Plain where visible | q48–75 and street views at 4,380 and 4,450. The flyovers hide some faces. The November ride supersedes the June 2024 PHA RWP and S-UK paint near 7,010. |
+| 7,140–7,490 and 7,690–7,790 | Cream with a faint panel pattern | [September 2026 at 7,230](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.650051,73.080086&heading=319) and [7,730](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.654340,73.081790&heading=319) |
+| 7,490–7,690 and 7,790–8,210 | Painted leaves and a green AGENCY21 plate | KartaView 1999429865, 1999429961, 1999430057, 1999430297, 1999421913 and 1999421833, 30 June 2024. The newer 7,730 view takes precedence on its visible piers. |
+| 8,210–9,000 | Plain by default | KartaView 1999421673–1999421433 and the September views near Faizabad do not resolve the paint. |
+
+The older vine and green arch descriptions cover much longer runs than the film proves.
+The leaves and lettering are drawn by hand. No private portraits or sponsor artwork are used.
+I rejected KartaView 1999422233 because the rider obscures the pier. The 2015 construction photos do not establish present paint.
