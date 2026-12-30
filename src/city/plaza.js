@@ -87,7 +87,7 @@ export function yardWall(F, e, S) {
   if (f.hedge) P.leafy && F.m.fine(() => { const R = S.R; for (let u = .5; u < W - .4; u += lod ? 1.5 : .62) P.leafy(F, u, H + R.in(-.1, .35), -.35 + R.in(-.1, .1), R.in(.4, .62), R, R.is(.08) ? 0xd9803a : 0x40702f); });
   if (f.wood) { // a dark wood in the yard behind the wall, two rows deep: thickets that the page draws with the trees. f.wood = its height
     const R = dice(b.id + 'wood'), deep = Math.max(...b.poly.map(([x, z]) => (e.a[0] - x) * e.nx + (e.a[1] - z) * e.nz));
-    for (const [d, r0, step, up] of [[2.4, 1.8, 2.9, 1], [6.4, 2.7, 4.2, 1.3]]) if (deep > d + r0) for (let u = Math.min(step * .55, W / 2); u < W - .8; u += step) { const h = f.wood * up * R.in(.7, 1.12), r = r0 * R.in(.86, 1), [x, y, z] = F.at(u + R.in(-.4, .4), .9, -d); F.m.plant(3, x, y, z, r, h - 1.2, r, R() * 6.28, R() * .7); }
+    for (const [d, r0, step, up] of [[2.4, 1.8, 3.4, 1], [6.4, 2.7, 5.2, 1.3]]) if (deep > d + r0) for (let u = Math.min(step * .55, W / 2); u < W - .8; u += step) { const h = f.wood * up * R.in(.7, 1.12), r = r0 * R.in(.86, 1), [x, y, z] = F.at(u + R.in(-.4, .4), .9, -d); F.m.plant(3, x, y, z, r * 1.5, h - 1.2, r, -Math.atan2(F.rz, F.rx) + (R.is(.5) ? Math.PI : 0), R() * .7); }
   }
   hung(F, W, S, 0, null);
 }
