@@ -50,7 +50,7 @@ function advert(F, lod) {
 }
 /** the tall blind hall: red brick below with small framed windows, weathered pale plates above with rust-brown slits (frames f028 and f029) */
 function hall(F, lod) {
-  const W = 10.8, H = 14.2, B = P(L.BRICK, 0x9c5f50), PLATE = P(L.STAIN, 0xb9b3a0), RUST = P(L.PLASTER, 0x6e4636), HOLE = P(L.PLASTER, 0x3a3029); F.box(-W, W, 0, 4.7, -12, 0, B, 'u', 1, .78); F.box(-W, W, 4.7, H, -12, -.25, PLATE, 'b', 1, .92); F.box(-W, W, H, H + .5, -12, .06, SLAB, ''); if (lod > 1) return;
+  const W = 10.8, H = 14.2, B = P(L.BRICK, 0xa1857c), PLATE = P(L.STAIN, 0xb9b3a0), RUST = P(L.PLASTER, 0x6e4636), HOLE = P(L.PLASTER, 0x3a3029); F.box(-W, W, 0, 4.7, -12, 0, B, 'u', 1, .78); F.box(-W, W, 4.7, H, -12, -.25, PLATE, 'b', 1, .92); F.box(-W, W, H, H + .5, -12, .06, SLAB, ''); if (lod > 1) return;
   F.box(-W, W, 4.6, 4.85, -.25, .07, SLAB, ''); for (let i = 0; i < 7; i++) { const u = -W + 1.4 + i * 3; F.box(u - .3, u + .3, 5.6, H - .5, -.25, -.1, RUST, 'b'); if (!lod) F.wall(u - .12, u + .12, 5.9, H - .9, -.09, HOLE); if (i % 2 === 0) { F.wall(u + .5, u + 1.7, 2.1, 3.5, .02, HOLE); F.box(u + .4, u + 1.8, 3.5, 3.62, 0, .07, SLAB, ''); F.box(u + .4, u + 1.8, 1.98, 2.1, 0, .07, SLAB, ''); } }
   F.box(W - 3.6, W - 1.4, .1, 2.9, .01, .08, P(L.SHEET, 0x5b625f), 'b');
 }
@@ -62,5 +62,7 @@ export default [
   ...[['hallSkipA', at(2.2, -1711.7, 96.9)], ['hallSkipB', at(2.7, -1714.7, 96.9)]].map(([id, a]) => ({ id, at: a, size: [2.5, 1.5, 1.6], signs: {}, ...forms(skip(0x4fc22e)), solid: [{ box: [-1.2, 1.2, -1.4, 0], y0: 0, y1: 1.5 }] })),
   { id: 'chowkPole', at: at(-14.5, -1592.4, 185.2), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] },
   { id: 'palacePole', at: at(61.4, -2099.2, 96.4), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // north of the red Honda bays (f049)
+  { id: 'hallPole', at: at(7.1, -1726.4, 104.5), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // before the blue glass house (f032)
+  { id: 'paanPole', at: at(28.1, -1847.4, 99.3), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // at the dark tall house (f039)
   { id: 'rideAdvert', at: at(-19.7, -1530.7, 182.2), size: [7.5, 1.4, 13.6], signs: { ride: sg('SAFE RIDES, FAIR FARES', '#2b4663', '#ffffff', '#9ad04a', 'محفوظ سواری، مناسب کرایہ') }, ...forms(advert), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 9.6 }, { box: [-3.7, 3.7, -1.2, -.2], y0: 9.4, y1: 13.5 }] },
 ];

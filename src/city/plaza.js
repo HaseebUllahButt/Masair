@@ -4,7 +4,7 @@ import { L, atNight, chance, dice } from './mesh.js';
 import { boardsOf } from '../town/real-shops.js';
 import * as P from './props.js';
 const m = (l, c, g = 0) => ({ l, c, g }), dark = (c, k) => ((c >> 16 & 255) * k | 0) << 16 | ((c >> 8 & 255) * k | 0) << 8 | (c & 255) * k | 0;
-const SKIN = { panel: L.PANEL, ribbed: L.PANEL, plaster: L.PLASTER, stain: L.STAIN, timber: L.WOOD, stone: L.TILE, concrete: L.CONCRETE, brick: L.BRICK, sheet: L.SHEET }, FORM = { wide: 4, big: 4, bike: 4, flash: 4, two: 4, urdu: 4, block: 2, disc: 1, tall: 1 / 3, stack: 1 / 3 };
+const SKIN = { panel: L.PANEL, ribbed: L.PANEL, plaster: L.PLASTER, stain: L.STAIN, timber: L.WOOD, stone: L.TILE, concrete: L.CONCRETE, brick: L.BRICK, sheet: L.SHEET }, FORM = { wide: 4, big: 4, bike: 4, flash: 4, two: 4, urdu: 4, block: 2, wing: 2, disc: 1, tall: 1 / 3, stack: 1 / 3 };
 export const formOf = b => b.form ?? (b.en && b.ur ? 'two' : b.en ? 'wide' : 'urdu');
 
 /** the walls of a real building take the colours of its entry */

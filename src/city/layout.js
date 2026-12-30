@@ -25,7 +25,7 @@ const FEEL = { saddar: { life: .75, park: .75 }, old: { life: 1, park: .6 }, mid
 const CITY = GREEN_Z;
 /** trees beside Murree Road that pictures of 2026 show, outside the parks of the map: side, from, to in north metres, distance from the kerb.
  *  The first three are read from a ride film, so their places are good to about 40 m */
-const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]]];
+const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]], ['north', 3148, 3160, [5, 9]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6, bag: 11 };
 const STEP = 34; // metres between poles
 // houses that must go. m3618: see below. 23628078: Moti Plaza, now two models. The others are made up, and the photos of 2022 and 2024 show open ground there: slopes beside the railway, the park, the apron of the helmet shops
@@ -97,6 +97,12 @@ const BAZAAR = [
   { from: 1880, to: 2290, spots: ['fruitcart', 'umbrella', 'juice', 'rehri', 'tikka', 'umbrella', 'fruitcart'], line: .7, wares: ['cartons', 'chairs', 'water', 'board', 'glasscase', 'rack', 'plants', 'bookpile'] }, // Liaquat Bagh: snacks, papers, travellers
   { from: 2988, to: 3052, side: 'committee-n', cars: 1, spots: ['fruitcart'], line: .3, kerb: 3.2, wares: ['cartons', 'sacks', 'cone'], busy: .4, wall: .4 }, // cars, vans and rickshaws wait before the round tower (photos 2000077577, 1999556681)
   { from: 2922, to: 3052, side: 'committee-n', cars: .85, spots: ['fruitcart', 'rehri'], line: .5, kerb: 3.2, wares: ['cartons', 'sacks', 'chairs', 'rack', 'cone'], busy: .6, wall: .5 }, // parked cars, pickups and rickshaws before the shops (photo 2000077497)
+  { from: 3076, to: 3158, side: 'committee-n', cars: .35, spots: [], line: .5, kerb: 3.2, wares: ['cartons', 'cone'], busy: .4, wall: .3 }, // rickshaws and bikes before the bank and the blind hall (f027, f028)
+  { from: 3076, to: 3158, side: 'north', cars: .35, spots: [], line: .5, kerb: 3.2, wares: ['cartons', 'cone'], busy: .4, wall: .3 }, // rickshaws and bikes before the bank and the blind hall (f027, f028)
+  { from: 3158, to: 3190, side: 'north', cars: 0, spots: [], line: .35, kerb: 3.2, wares: ['chairs', 'chairs', 'cartons'], busy: .4, wall: 1 }, // steel furniture: rows of chairs outside (f033)
+  { from: 3190, to: 3326, side: 'north', cars: .05, spots: ['rehri'], line: .85, kerb: 3.2, wares: ['cartons', 'water', 'tyres', 'rack'], busy: .5, wall: .7 }, // food, paan and helmets: bikes at the kerb, few walkers (f035 to f041)
+  { from: 3326, to: 3372, side: 'north', cars: 0, spots: [], line: .7, kerb: 3.2, wares: ['chairs', 'chairs', 'chairs', 'cartons'], busy: .45, wall: 1 }, // piles of coloured plastic chairs (f042, f043)
+  { from: 3372, to: 3400, side: 'north', cars: .3, spots: [], line: .6, kerb: 3.2, wares: ['chairs', 'cartons'], busy: .4, wall: .4 }, // (f044)
   { from: 2900, to: 3200, spots: ['umbrella', 'fruitcart', 'rehri', 'degh', 'juice', 'umbrella'], line: .8, wares: ['cartons', 'bundle', 'chairs', 'water', 'heap', 'shoerow', 'rack', 'cone', 'sacks'] }, // Committee Chowk: hotels, coach passengers
   { from: 3418, to: 3506, side: 'north', cars: .05, spots: ['umbrella', 'rehri'], line: 1, kerb: 3.2, wares: ['tyres', 'rack', 'drum', 'chairs'], busy: 1, wall: .9 }, // motorbike parts: bikes in rows, men at work on the walk (f046, f047, photo 2000078121)
   { from: 3506, to: 3668, side: 'north', cars: .3, spots: ['rehri'], line: .5, kerb: 3.2, wares: ['chairs', 'cartons', 'rack'], busy: .55, wall: .35 }, // lamps and furniture: a few bikes, a van (f049 to f053)
