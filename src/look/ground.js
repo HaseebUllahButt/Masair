@@ -200,14 +200,20 @@ export async function groundMaterials(ctx) {
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
   forPieces(road).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tA: tar, tW: wear }, direct.on ? shine : {});
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType;`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying vec2 vMark; varying float vSky; varying vec2 vXZ; varying float vType;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;
-        vInfo = vec3( aInfo.xy, 1.0 - smoothstep(32.,72.,length(vXZ-vec2(-275.2,-2392.78))) );`)
+        vInfo = vec3( aInfo.xy, 1.0 - smoothstep(32.,72.,length(vXZ-vec2(-275.2,-2392.78))) );
+        vMark = vec2(1.);
+        if (vType < 1.5) {
+          vInfo.xy = step(.5, aInfo.xy);
+          vMark = max(vec2(0.), 1. - 2.55 * abs(aInfo.xy - vInfo.xy));
+        }`)
       // Reserve distinct depth values for the lane, side asphalt and dirt
       // where they meet at a shallow angle. Leave the actual road level alone.
       .replace('#include <project_vertex>', `#include <project_vertex>
         gl_Position.z -= ( vType < 1.5 ? 3.0 : vType < 3.5 ? 2.0 : 1.0 ) * 0.00000024 * gl_Position.w;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
+      varying vec2 vMark;
       ${MOONLESS}
       uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
@@ -281,9 +287,11 @@ export async function groundMaterials(ctx) {
           if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
           if ( lanes > 1.0 ) { float d = mod( along, 9.0 ); paint = max( paint, band( lat, line, 0.075, aa.x ) * smoothstep( 0.0, aa.y * 2.0, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y * 2.0, d ) ) ); if ( paint > 0.0 ) rim = min( 0.075 - abs( lat - line ), 0.16 * min( d, 3.0 - d ) ); }
           float eL = band( lat, -hw + 0.34, 0.075, aa.x ) * max( 1.0 - smoothstep( 0.1, 0.9, vInfo.x ), 0.62 * city * smoothstep( 0.0, aa.y * 2.0, mod( along, 2.0 ) ) * ( 1.0 - smoothstep( 1.1, 1.1 + aa.y * 2.0, mod( along, 2.0 ) ) ) ), eR = band( lat, hw - 0.30, 0.075, aa.x ) * ( 1.0 - smoothstep( 0.1, 0.9, vInfo.y ) );
+          eL *= vMark.y; eR *= vMark.y;
+          paint *= vMark.x;
           paint = max( paint, eL ); if ( eR > paint ) pc = vec3( 0.88, 0.60, 0.16 ); paint = max( paint, eR ); if ( max( eL, eR ) > 0.0 ) rim = 0.075 - min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) );
           // cat's eyes sit between the dashes
-          float ce = mod( along + 3.0, 9.0 ) - 4.5; if ( lanes > 1.0 ) paint = max( paint, band( lat, line, 0.06, aa.x ) * band( ce, 0.0, 0.055, aa.y ) );
+          float ce = mod( along + 3.0, 9.0 ) - 4.5; if ( lanes > 1.0 ) paint = max( paint, vMark.x * band( lat, line, 0.06, aa.x ) * band( ce, 0.0, 0.055, aa.y ) );
         } else {
           float d = mod( along, 9.0 ); paint = band( lat, 0.0, 0.06, aa.x ) * smoothstep( 0.0, aa.y, d ) * ( 1.0 - smoothstep( 3.0, 3.0 + aa.y, d ) );
         }
@@ -423,15 +431,16 @@ export async function groundMaterials(ctx) {
           na = FLAT;
         }
         ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
-        if ( vMix.y > 0.8 ) { // painted kerb: black and yellow blocks, chipped
+        if ( vMix.y > 0.8 && vMix.x < .999 ) { // painted kerb: black and yellow blocks, chipped
           float f = fract( vU.x / 2.0 ), aa = fwidth( vU.x ) * 0.5; float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
           vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); float paint = 0.86 * chip + 0.10;
           if ( urban ) {
             float worn = smoothstep( 0.27, 0.83, 0.7*w1.b + 0.48*w0.b );
-            paint *= 0.76 - 0.36*worn; // dull and dusty, but the bands still read, as in the ride film
-            pk = mix( pk, vec3( 0.20, 0.17, 0.13 ), 0.22 + 0.25*worn );
+            paint *= 0.76 - 0.36*worn;
+            pk = mix( pk, vec3( 0.20, 0.17, 0.13 ), (0.22 + 0.25*worn)*(1.-vMix.x) );
             ca *= vec3( 1.0, 0.94, 0.85 );
           }
+          paint = mix(paint, .81+.16*chip-.1*w0.g, vMix.x);
           ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), paint ); }
         ${tiles ? 'if ( code >= 45 && code <= 50 ) { ca = rampPanel(vU,fwidth(vU),vC,ca,w1.b,code); na = vec3(mix(vec2(.5),na.xy,code>=47 ? .27 : .055),.87); } else if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
         // dirt gathers low on walls and in patches everywhere

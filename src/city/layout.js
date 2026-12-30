@@ -7,6 +7,7 @@ import { Claims, rect, inside, centre, bounds, within } from './claims.js';
 import { split, fit, metroSpaces, fillRows, widen, rowHeight } from './plots.js';
 import { prep } from './building.js';
 import { ROUTE, SIDE } from './roads.js';
+import { walkRise } from '../core/ground/murree.js';
 import { groupOf, signKey } from './kinds.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
@@ -162,7 +163,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   for (const s of lakeStops) FOLK[s.id].forEach(([kind, u, v, look, pose, up, seat], i) => { const [x, z] = s.at(u, v), a = look * Math.PI / 180, dx = s.rx * Math.cos(a) + s.fx * Math.sin(a), dz = s.rz * Math.cos(a) + s.fz * Math.sin(a), R = dice('folk' + s.id + i); cell(x, z).people.push(kind, x, s.top + up + .005, z, Math.atan2(dx, dz), pose, R(), R(), seat ?? .45); });
   const beside = Q => route.ways.filter(w => route[w.dir] === Q); // where a road runs below a flyover, its kerb is the kerb with the shops
   const sides = [route.north, route.south, ...route.ways.map(w => w.path)].map(Q => { const cut = beside(Q);
-    const at = {}, spot = (s, o) => { const p = Q.at(s, at), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, flat = p.kind !== 'bridge' && p.kind !== 'underpass' && Math.abs(p.y - net.terrain.height(p.x, p.z)) < 1; return { x, z, flat, y: flat && o < 1.9 ? p.y + .165 : land(x, z) + .02, py: p.y, rx: -p.dx, rz: -p.dz, dx: p.dx, dz: p.dz, a: p.a, zone: zoneOf(p.z) }; }; // the frame looks away from the road: turn a stall by Math.PI
+    const at = {}, spot = (s, o) => { const p = Q.at(s, at), k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k, flat = p.kind !== 'bridge' && p.kind !== 'underpass' && Math.abs(p.y - net.terrain.height(p.x, p.z)) < 1; return { x, z, flat, y: flat && o < 1.9 ? p.y + walkRise(Q.tag, s) : land(x, z) + .02, py: p.y, rx: -p.dx, rz: -p.dz, dx: p.dx, dz: p.dz, a: p.a, zone: zoneOf(p.z) }; }; // the frame looks away from the road: turn a stall by Math.PI
     const free = (s, max = 32) => { const p = Q.at(s, {}); if(p.z < CITY) return 0; for (let o = 2.3; o < max; o += .7) { const k = p.w / 2 + o, x = p.x - p.rx * k, z = p.z - p.rz * k; if (claims.at(x, z, c => c.tag === 'plot' || c.tag === 'landmark') || o > 3 && (net.near(x, z)?.e ?? 9) < .2) return o; } return max; };
     const near = win && Uint8Array.from({ length: Math.ceil(Q.length / 4) + 2 }, (_, i) => { const p = Q.at(Math.min(Q.length, i * 4), {}); return here(p.x, p.z) ? 1 : 0; }), on = s => !cut.some(w => s > w.from && s < w.to) && (!win || near[Math.max(0, Math.min(near.length - 1, Math.round(s / 4)))] === 1); // is this place of the road in the window?
     return { Q, spot, free, on, tag: Q.tag };
