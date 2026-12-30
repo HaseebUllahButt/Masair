@@ -198,10 +198,11 @@ In rush seed 2 the separate test rider spent about four seconds below 2.5 m/s.
 
 ### Crossing the start of timed arrivals
 
-The base `cf439a12` and the trial both had two abrupt speed changes in normal traffic and six in rush traffic.
+All eight `CHANGE` rows matched byte for byte between base `cf439a12` and trial `c4a2cadc`.
+Both runs recorded two abrupt speed changes in normal traffic and six in rush traffic.
 The check used seed 3, `--from=6795 --speed=14 --min=.35`, once per setting. It started at north 6,900 m.
 It flagged a speed change above 1.8 km/h in one 25 ms step.
-The base trace placed all eight changes between north 6,903 and 6,916 m, before the 7,000 m line.
+All eight changes occurred while the rider was between north 6,903 and 6,916 m, before the 7,000 m line.
 
 | Traffic | Vehicle | Distance from rider | Speed drops in two successive 25 ms steps, km/h |
 |---|---|---|---|
