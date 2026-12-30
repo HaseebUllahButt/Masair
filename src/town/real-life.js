@@ -20,7 +20,8 @@ const VANS = [ // the open corner between Kohati Bazaar and Circular Road: k10_9
 ];
 const BIKES = [ // r = red, b = black
   // before the shacks of Kohati Bazaar, close together, the back to the road: aug26_kohati_84 and 129, k38_270
-  ...[[30.6, 'b', 158], [31.6, 'b', 150], [33.2, 'r', 146], [34.1, 'r', 152], [35.1, 'r', 140], [36.6, 'b', 150], [37.6, 'r', 144], [38.6, 'r', 155], [40.2, 'r', 148], [41.3, 'b', 160]].map(([e, c, h], i) => [c, e, 1.14 - (e - 30) * .195 + (i % 3 - 1) * .07, h]),
+  // counted there: 10 to 12 in the front row, one hand apart, nearly all red. A few more stand behind them, there the shops of the game leave no room
+  ...[[30.4, 'r', 153], [31.3, 'r', 148], [32.2, 'r', 151], [33.1, 'b', 146], [34, 'r', 150], [34.9, 'r', 154], [35.8, 'r', 148], [36.7, 'r', 151], [37.6, 'r', 147], [38.5, 'b', 152], [39.4, 'r', 149], [40.3, 'r', 153]].map(([e, c, h]) => [c, e, 1.1 - (e - 30) * .195, h]),
   ['r', 8.3, -6.6, 8], ['b', 9.3, -6.8, 352], ['b', 10.4, -7.2, 20], ['r', 11.4, -7.5, 350], // Rahat Pharmacy and the printing house: k10_0, aug26_kohati_309. Towards Saidpur Road there is no room beside the asphalt
   ['r', -22.7, 13, 205], ['r', -26.2, 12.9, 214], ['b', -29.4, 12.8, 150], ['b', -17, 15.2, 170], // before the food shops: j21_180, centre_270
   ['r', -24, -2, 12], ['r', -22.9, -2.3, 350], ['b', -21.7, -2.4, 5], // before Al Shifa: centre_270, j21_90
