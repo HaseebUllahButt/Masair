@@ -72,6 +72,10 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
   for (const e of E) {
     const F = new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), h = top - e.g; S.h = h; F.w = e.len;
     if (b.real && !b.real.levels) { if (e === main) yardWall(F, e, S); continue; }
+    // Low sun reaches the open yard through the joint between the two shops.
+    // Keep the hidden part of the party wall below the exposed gable.
+    if (b.id === 'real:jamia-masjid-road:jamia-est-14' && e.hide > .3 && lod !== 2)
+      F.wall(0, e.len, -.3, e.hide - .3, 0, S.skin);
     if (lod === 2) { if (!c.front || e.k > -.35) far(F, e, h, S); continue; } if ((e.hide ?? 0) > h - .25) continue; // a neighbour covers it
     if (lod && b.look === 'lane' && e.street) { far(F, e, h, S); if (S.shopish && !e.yard && (e.hide ?? 0) < 2) { const n = Math.max(1, Math.round(e.len / 3.4)), bw = e.len / n; for (let i = 0; i < n; i++) { const q = dice('lane light' + b.id + e.a[0] + i), c = warmth(b.trade, false); F.m.light(...F.at((i + .5) * bw, 0, 1.8), c, q.in(.5, .95), 7); F.m.light(...F.at((i + .5) * bw + q.in(-.8, .8), -100, q.in(1.8, 2.8)), c, q.in(.8, 1.3), q.in(5, 7)); } } continue; } // far away, a front in a lane is seen only from its side. The light on the street always comes from this simple form, so it gives the light of its shops too
     if (b.real?.face && !e.street) { flank(F, e, h, S); continue; }
