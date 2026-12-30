@@ -43,9 +43,14 @@ export const tipu = r => r.id === '1302809154-0' || r.id === '1302809155-0' || r
 // (1999499945, 1999499993), red bar (1999499849), boards and lamps on
 // the outside of the bend (1999499929, 1999499913). Spacing estimated.
 const grey = [.82,.81,.78], black = [.14,.14,.15], white = [1,1,1];
-const roofY = -5.1, topY = -4.82;
-export function tipuPanel(mesh,net,a,b) {
-  const roof = a.r.kind === 'underpass', w = a.hw;
+const roofY = -5.1, topY = -4.72;
+// The mapped tunnel starts on the approach. Leave it open until even
+// the lower edge of the red bar clears a van by a useful margin.
+const bar = roofY-.1;
+const covered = p => p && p[1] <= bar-3+.001;
+export function tipuPanel(mesh,net,a,b,soil,dirt,sky) {
+  const roof = a.r.kind === 'underpass' && covered(a.c), w = a.hw;
+  const entry = roof && !covered(a.r.pts[a.i-1]);
   const point = (o,d,y,nx,ny,c=grey,light=.7) => mesh.v(
     o.c[0]+o.rx*d,y,o.c[2]+o.rz*d,nx*o.rx,ny,nx*o.rz,
     o.s,ny ? d : y,c,light);
@@ -55,7 +60,8 @@ export function tipuPanel(mesh,net,a,b) {
     // Keep the cap outside the upper roadway, including at the two forks.
     const cap = o => {
       const d = edge+.28*side;
-      if (roof || net.onOther(o.c[0]+o.rx*d,o.c[2]+o.rz*d,-4.65,o.r,.45,1.1)) return lip(o);
+      if (o.r.kind==='underpass' && covered(o.c) ||
+          net.onOther(o.c[0]+o.rx*d,o.c[2]+o.rz*d,-4.65,o.r,.45,1.1)) return lip(o);
       return lip(o)+.93*fade((-4.8-o.c[1])/.65);
     };
     const ca=cap(a), cb=cap(b);
@@ -72,24 +78,30 @@ export function tipuPanel(mesh,net,a,b) {
     mesh.q(point(a,edge,ca,0,1),point(b,edge,cb,0,1),point(b,back,cb,0,1),point(a,back,ca,0,1));
     if (ca>lip(a) || cb>lip(b)) mesh.q(point(a,back,ca,side,0),point(b,back,cb,side,0),
       point(b,back,lip(b),side,0),point(a,back,lip(a),side,0));
-    // Bury the outer edge under the land grid behind the wall.
-    mesh.q(point(a,back,lip(a),0,1),point(b,back,lip(b),0,1),
-      point(b,edge+8*side,-4.78,0,1),point(a,edge+8*side,-4.78,0,1));
+    // Match the land texture in world metres. Carry the bank over the
+    // last lowered cell, then tuck it under the level shop forecourt.
+    const bank = (o,off,drop) => {
+      const d = edge+side*off, x = o.c[0]+o.rx*d, z = o.c[2]+o.rz*d;
+      const y = lip(o)-drop;
+      return mesh.v(x,y,z,0,1,0,x,z,soil,sky(x,y,z),dirt,0,.15);
+    };
+    mesh.q(bank(a,.28,0),bank(b,.28,0),bank(b,8,.04),bank(a,8,.04));
+    mesh.q(bank(a,8,.04),bank(b,8,.04),bank(b,11,.3),bank(a,11,.3));
   }
   if (!roof) return;
   for (const n of [-1,1]) {
     const y=n<0 ? roofY : topY;
     mesh.q(point(a,-w,y,0,n),point(b,-w,y,0,n),point(b,w,y,0,n),point(a,w,y,0,n));
   }
-  if (a.i===0 || b.i===a.r.pts.length-1) {
-    const o=a.i===0?a:b, sign=a.i===0?-1:1;
+  if (entry || b.i===a.r.pts.length-1) {
+    const o=entry?a:b, sign=entry?-1:1;
     const end=(d,y,c)=>mesh.v(o.c[0]+o.rx*d,y,o.c[2]+o.rz*d,
       sign*o.dx,0,sign*o.dz,d,y,c,.8);
     const face=(bottom,top,c)=>mesh.q(end(-w,bottom,c),end(w,bottom,c),end(w,top,c),end(-w,top,c));
     face(roofY,topY,grey);
-    if (a.i===0) face(roofY-.1,roofY,[.72,.07,.04]);
+    if (entry) face(bar,roofY,[.72,.07,.04]);
   }
-  if (a.i%2 || a.s<3) return;
+  if (entry || a.i%2) return;
   // Follow the actual wall chord, even at the two tight bends.
   const x=a.c[0]-w*a.rx,z=a.c[2]-w*a.rz,dx=b.c[0]-w*b.rx-x,dz=b.c[2]-w*b.rz-z;
   const length=Math.hypot(dx,dz), scale=Math.min(1,(length-.04)/1.65);

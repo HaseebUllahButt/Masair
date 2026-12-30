@@ -970,7 +970,7 @@ export function buildChunk(id, net, near, route) {
       road.t(a.row[3],a.shoulder,b.row[3]);
     }
     if (mouths[a.r.id]) faizabadEdge(a,b,mouths[a.r.id]);
-    if (tipu(a.r)) return tipuPanel(hard, net, a, b);
+    if (tipu(a.r)) return tipuPanel(hard, net, a, b, COL.land, LAY.dirt, sky);
     if (!a.high && !b.high) { // over an underpass
       if(a.r.cls!=='uturn'){
         streetBank(a,b,0,-1);
