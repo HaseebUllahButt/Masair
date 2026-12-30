@@ -4,7 +4,7 @@ const CM = .01;
 
 // ---- the plan as a file: one list for each 64 m block. Whole centimetres
 const cm = v => Math.round(v * 100), tenth = v => Math.round(v * 1e4);
-const thing = i => [i.t, cm(i.x), cm(i.y), cm(i.z), tenth(Math.atan2(i.rz, i.rx)), i.seed, (i.dark ? 1 : 0) + (i.bare ? 2 : 0) + (i.steel ? 4 : 0) + (i.plain ? 8 : 0) + (i.sale ? 16 : 0) + (i.up ? 32 : 0) + (i.box ? 64 : 0) + (i.front ? 128 : 0) + (i.rear ? 256 : 0)], unthing = ([t, x, y, z, a, seed, f]) => ({ t, x: x * CM, y: y * CM, z: z * CM, rx: Math.cos(a / 1e4), rz: Math.sin(a / 1e4), seed, dark: !!(f & 1), bare: !!(f & 2), steel: !!(f & 4), plain: !!(f & 8), sale: !!(f & 16), up: !!(f & 32), box: !!(f & 64), front: !!(f & 128), rear: !!(f & 256) });
+const thing = i => [i.t, cm(i.x), cm(i.y), cm(i.z), tenth(Math.atan2(i.rz, i.rx)), i.seed, (i.dark ? 1 : 0) + (i.bare ? 2 : 0) + (i.steel ? 4 : 0) + (i.plain ? 8 : 0) + (i.sale ? 16 : 0) + (i.up ? 32 : 0) + (i.box ? 64 : 0) + (i.front ? 128 : 0) + (i.rear ? 256 : 0), ...(i.pitch || i.roll ? [i.pitch ?? 0, i.roll ?? 0] : [])], unthing = ([t, x, y, z, a, seed, f, pitch, roll]) => ({ ...(pitch && { pitch }), ...(roll && { roll }), /* quarters of a degree: tools/map/town/stand.mjs */ t, x: x * CM, y: y * CM, z: z * CM, rx: Math.cos(a / 1e4), rz: Math.sin(a / 1e4), seed, dark: !!(f & 1), bare: !!(f & 2), steel: !!(f & 4), plain: !!(f & 8), sale: !!(f & 16), up: !!(f & 32), box: !!(f & 64), front: !!(f & 128), rear: !!(f & 256) });
 const folk = list => list.map((v, i) => (i % 9 === 0 || i % 9 === 5 ? v : cm(v))), unfolk = list => list.map((v, i) => (i % 9 === 0 || i % 9 === 5 ? v : v * CM));
 /** n: the things and the people that come only when the lamps are on */
 export const pack = c => ({
