@@ -85,7 +85,7 @@ const EVENING = .4, FULL = .85;
 export const nightOf = S => S.pack ? /^(7th|Jinnah|Faisal) Avenue/.test(S.name ?? '') ? EVENING : FULL : byApron(S) || !BUSY[S.name] ? EVENING : FULL;
 export const paceOf = (S, level) => byApron(S) ? APRON[S.name].pace[level] ?? 1 : 1;
 export const byApron = S => !!S?.oneway && !!APRON[S.name];
-// Jinnah and Faisal Avenue: the survey counted 33,000 to 73,000 vehicles a day for each direction. The game aims at a little over half of that,
+// Jinnah and Faisal Avenue: the survey counted 33,000 to 73,000 vehicles a day for each direction. The game has about half of that,
 // because every vehicle costs drawing time and the rider needs free ways between them (docs/TOWN-FLOW.md).
 // rush: the usual level would give 1.32 times the day, the survey hours give 1.17.
 const JINNAH = { cars: 84, folk: 0, rush: .89 }, FAISAL = { cars: 94, folk: 0, rush: .89 };

@@ -146,10 +146,10 @@ The lead chose about 25 % motorbikes. The 7 to 24 % in the table above is only w
 
 | Avenue, to | Before | Now | Real | Part of the real number, day | rush | night |
 |---|---:|---:|---:|---:|---:|---:|
-| Jinnah Avenue, north-east | 600 | 1,472 | 1,980 | 74 % | 77 % | 53 % |
-| Jinnah Avenue, south-west | 660 | 1,296 | 2,240 | 58 % | 54 % | 58 % |
-| Faisal Avenue, south-east | 1,076 | 1,888 | 3,040 | 62 % | 59 % | 67 % |
-| Faisal Avenue, north-west | 900 | 2,264 | 4,370 | 52 % | 49 % | 55 % |
+| Jinnah Avenue, north-east | 600 | 1,266 | 1,980 | 64 % | 63 % | not counted again |
+| Jinnah Avenue, south-west | 660 | 1,206 | 2,240 | 54 % | 45 % | not counted again |
+| Faisal Avenue, south-east | 1,076 | 1,608 | 3,040 | 53 % | 54 % | not counted again |
+| Faisal Avenue, north-west | 900 | 1,956 | 4,370 | 45 % | 41 % | not counted again |
 
 - Faisal Avenue, north-west: the traffic knew no way out for cars at the small ring of the mosque, so mostly motorbikes drove there. Cars leave by the slip road on the left before the ring.
 - It stays under 60 %, because the game shares the vehicles between both directions, and more of them would fill the other direction too far.
