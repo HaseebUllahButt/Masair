@@ -20,7 +20,7 @@ export class PlaceFrame extends Frame {
   /** parts that throw no shadow */
   plain(fn) { this.m.hush(() => fn(this)); }
   /** any flat shape with straight edges and no dents: points [u, v, d], counter-clockwise as you look at it */
-  face(points, mt, ao = 1) { const a = points[0], n = normal(points), flat = Math.abs(n[1]) > .7, along = Math.abs(n[0]) > Math.abs(n[2]), s = SIZE[mt.l]; void a; this.m.face(points.map(p => this.at(...p)), points.map(p => flat ? [p[0] / s, -p[2] / s] : [(along ? p[2] * -Math.sign(n[0]) : p[0] * (n[2] < 0 ? -1 : 1)) / s, -p[1] / s]), mt.c, ao, mt.l, 0, mt.g); }
+  face(points, mt, ao = 1) { const a = points[0], n = normal(points), flat = Math.abs(n[1]) > .7, along = Math.abs(n[0]) > Math.abs(n[2]), [s, t] = mt.s ?? [SIZE[mt.l], SIZE[mt.l]]; void a; this.m.face(points.map(p => this.at(...p)), points.map(p => flat ? [p[0] / s, -p[2] / t] : [(along ? p[2] * -Math.sign(n[0]) : p[0] * (n[2] < 0 ? -1 : 1)) / s, -p[1] / t]), mt.c, ao, mt.l, 0, mt.g); }
   /** an outline [[u, d], ...] pulled up from v0 to v1. The outline may have dents; walls and top are closed */
   prism(outline, v0, v1, mt, { top = mt, ao = .8 } = {}) {
     let A = 0; outline.forEach((p, i) => { const q = outline[(i + 1) % outline.length]; A += p[0] * q[1] - q[0] * p[1]; }); const o = A > 0 ? outline.slice().reverse() : outline, s = SIZE[mt.l]; let run = 0;

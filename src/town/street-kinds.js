@@ -11,7 +11,7 @@
 // cars       how often a car, van or rickshaw is parked where the edge is wide enough
 // angled     cars stand side by side at an angle, where the edge is wide enough. median: how full of flower bushes the strip between two roads is
 // fence      how much of that strip has an iron fence, where it has no bushes. lot: a strip wider than 6.5 m is full of parked cars and bikes
-// web        how often a bundle of wires crosses the lane from house to house, for each 5 m
+// web        how often a web of wire hangs from house to house, only in the streets of WEBS
 // crowd      people who walk or stand before the shops, for each 3 m of the edge
 // people     how often a group stands or sits at the edge
 // full       a crowded bazaar: how full the free edge is of goods, 0 to 1. wares: what lies at the shops. edge: what stands nearer to the road
@@ -38,7 +38,7 @@ export const KINDS = {
   // Kohati Bazaar: shoes, used goods, furniture, tiled steps. Cream and brown houses of three floors
   kohati: { trade: ['shoes', 'shoes', 'landa', 'home', 'grocery', 'tea'], back: 2.3, share: .96, look: 'cream', floors: [2, 3, 3, 3, 4], bikes: .4, rows: 1, stalls: .2, cars: .3, people: .8, crowd: .7, web: .5, line: .75, full: .8, shade: .4, tarp: 0, spots: ['umbrella', 'rehri', 'fruitcart', 'cart'], every: [12, 19], wares: ['shoerow', 'shoerow', 'heap', 'heap', 'cartons', 'bundle', 'glasscase', 'chairs', 'rack', 'cooler', 'water'], edge: ['bike', 'bike', 'bike', 'bike', 'rehri', 'board', 'chairs', 'sacks', 'shoerow'], things: ['sacks', 'crates', 'board', 'bench', 'cooler'] },
   // Jamia Masjid Road: tall brown houses close together, long balconies on every floor, umbrellas, rickshaws
-  jamia: { trade: ['cloth', 'food', 'grocery', 'spice', 'home', 'jewel'], back: 1.9, share: .97, look: 'brown', floors: [3, 3, 4, 4], bikes: .35, rows: 1, stalls: .35, cars: .35, people: .9, crowd: .85, web: .7, line: .75, full: .85, shade: .45, tarp: 0, spots: ['umbrella', 'umbrella', 'umbrella', 'fruitcart', 'rehri', 'fruit'], every: [9, 15], wares: ['sacks', 'crates', 'heap', 'shoerow', 'chairs', 'cartons', 'bundle', 'pots', 'cooler', 'water', 'glasscase'], edge: ['bike', 'bike', 'bike', 'bike', 'rehri', 'fruitcart', 'sacks', 'crates', 'board'], things: ['crates', 'sacks', 'cooler', 'board'] },
+  jamia: { trade: ['cloth', 'food', 'grocery', 'spice', 'home', 'jewel'], back: 1.9, share: .97, look: 'brown', floors: [3, 3, 4, 4], bikes: .35, rows: 1, stalls: .35, cars: .35, people: .9, crowd: .85, web: 0, line: .75, full: .85, shade: .45, tarp: 0, spots: ['umbrella', 'umbrella', 'umbrella', 'fruitcart', 'rehri', 'fruit'], every: [9, 15], wares: ['sacks', 'crates', 'heap', 'shoerow', 'chairs', 'cartons', 'bundle', 'pots', 'cooler', 'water', 'glasscase'], edge: ['bike', 'bike', 'bike', 'bike', 'rehri', 'fruitcart', 'sacks', 'crates', 'board'], things: ['crates', 'sacks', 'cooler', 'board'] },
   // Saidpur Road near Banni: carts with vegetables, food shops, repair shops
   carts: { trade: ['food', 'food', 'grocery', 'auto', 'home', 'health'], back: 3.2, share: .94, look: 'cream', floors: [2, 2, 3, 3], bikes: .35, rows: 1, stalls: .5, cars: .4, people: .8, crowd: .6, web: .35, line: .65, full: .72, shade: .4, tarp: 0, spots: ['fruitcart', 'cart', 'rehri', 'fruitcart', 'umbrella', 'tikka'], every: [15, 26], wares: ['degh', 'crates', 'sacks', 'chairs', 'cooler', 'water', 'cartons', 'bundle', 'plants', 'glasscase'], edge: ['bike', 'bike', 'bike', 'fruitcart', 'rehri', 'sacks', 'crates', 'board', 'chairs'], things: ['crates', 'sacks', 'bricks', 'bricks', 'wheelbin', 'drum'], level: true, mix: ['car', 'car', 'car', 'car', 'car', 'van', 'van', 'pickup', 'rickshaw', 'rickshaw'] },
   // the wide part of Saidpur Road: plazas set back, cars parked before them
@@ -94,7 +94,7 @@ export const KINDS = {
   kalan: { trade: ['cloth', 'cloth', 'jewel', 'cloth', 'phone', 'modern'], back: 1.5, share: .98, look: 'lane', floors: [3, 3, 4], bikes: .65, rows: 1, stalls: .25, cars: 0, people: .9, crowd: .95, web: 1, line: .6, full: .9, shade: .4, tarp: .6, wares: ['dummies', 'dummies', 'swatch', 'swatch', 'rack', 'glasscase', 'bundle', 'cartons', 'plants', 'chairs', 'water'], edge: ['bike', 'bike', 'bike', 'rehri', 'umbrella', 'swatch', 'plants', 'cone', 'water'], things: ['bench', 'cooler', 'board', 'glasscase'] },
   // Raja Bazaar from Fawara Chowk to Dingi Khoi Chowk: a walking street since November 2026. Brick arcades, gates, planters, benches, lamps and
   // boards come from landmarks/raja. Nothing of ours stands before the house fronts: no goods, bikes, cloth, poles or wires
-  walk: { trade: ['cloth', 'cloth', 'home', 'jewel', 'grocery', 'shoes', 'food', 'modern'], share: 1, look: 'brown', floors: [2, 3, 3, 4], bikes: 0, rows: 0, stalls: 0, cars: 0, people: 0, crowd: 0, web: 0, poles: false, things: [], market: true },
+  walk: { trade: ['cloth', 'cloth', 'home', 'jewel', 'grocery', 'shoes', 'food', 'modern'], share: 1, look: 'raja', floors: [3, 4, 4, 5], bikes: 0, rows: 0, stalls: 0, cars: 0, people: 0, crowd: 0, web: 0, poles: false, things: [], market: true },
   // Ganj Mandi Road, Dalgran Bazaar, Namak Mandi: wholesale of grain, pulses, salt and spices. Sacks in piles, handcarts and porters (trade list of the chamber of commerce, newspapers 2024 to 2026)
   grain: { trade: ['spice', 'grocery', 'spice', 'grocery', 'grocery', 'tea'], back: 1.7, share: .98, look: 'lane', floors: [2, 3, 3, 4], bikes: .45, rows: 1, stalls: .4, cars: .3, parks: ['pickup', 'donkey', 'donkey', 'barrow', 'barrow', 'truck'], people: .9, crowd: .9, web: 1, line: .45, full: .95, shade: .45, tarp: .5, spots: ['cart', 'rehri', 'cart', 'umbrella'], every: [9, 16], wares: ['sacks', 'sacks', 'sacks', 'sacks', 'heap', 'cartons', 'bundle', 'water', 'chairs', 'drum'], edge: ['rehri', 'sacks', 'sacks', 'cart', 'bike', 'bike', 'umbrella', 'cartons'], things: ['sacks', 'drum', 'cartons'] },
   // Narankari Bazaar: more than a thousand small shops, dry fruit, sweets, cosmetics, cartons with foreign goods
@@ -179,6 +179,9 @@ export const STREETS = {
   'Garden Road': [{ to: 1, kind: 'saddar' }],
   'Circular Road': [{ to: .66, kind: 'bikes' }, { to: .93, kind: 'print' }, { to: 1, kind: 'chowk' }],
 };
+/** Webs of thick wire from house to house: only in streets where a film shows them. The number = metres from one try to the next. Films and frames: docs/TOWN-LIFE.md
+ *  Sarafa Bazar idvK3c8V_9Q 00:33, 00:36, 01:15 to 01:30, 02:18. Kohati Bazaar uZ-BjU6WA_I. Circular Road GrGy3WJ6Aic 00:55, 01:17, 02:01 (cables cross the road, the thick bundles hang along the first floor) */
+export const WEBS = { 'Sarafa Bazar': 1.3, 'Kohati Bazaar': 5, 'Circular Road': 9 };
 /** streets of one name that differ: by where they start */
 const PART = (S, s) => S.name === 'Commercial Market Road' && S.path.w[0] < 5 ? 'arches' : S.name === 'Kashmir Road (Dalhousie Road)' && S.path.at(s, at_).x > -630 ? 'verge' : null, at_ = {};
 const BIG = /primary|secondary|tertiary|unclassified/;

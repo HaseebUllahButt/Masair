@@ -338,7 +338,7 @@ export async function groundMaterials(ctx) {
             paint = max(paint,stripe);
           }
         } else if (vType > 6.5) {
-          tar = rajaBlocks(vRoad.xy,dl,24.*a.r,age,lamps);
+          tar = rajaWalk(vRoad.xy,dl,vXZ,tar,24.*a.r,age,lamps);
           rough = .87;
         } else if (vType > 5.5) {
           tar = marketPavers(vRoad.xy,dl,24.*a.r,age,lamps);

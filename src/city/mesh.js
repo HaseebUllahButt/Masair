@@ -96,7 +96,7 @@ export class Frame {
   /** w = the length of a wall: nothing drawn on it may pass its two ends */
   at(u, v, d) { if (this.w !== undefined) u = u < 0 ? 0 : u > this.w ? this.w : u; return [this.o[0] + this.rx * u + this.nx * d, this.o[1] + v, this.o[2] + this.rz * u + this.nz * d]; }
   sub(u, v, d, turn = 0) { const p = this.at(u, v, d), c = Math.cos(turn), s = Math.sin(turn); return new Frame(this.m, p[0], p[1], p[2], this.rx * c + this.nx * s, this.rz * c + this.nz * s); }
-  uv(mat, u, v) { const s = SIZE[mat.l]; return [u / s, -v / s]; }
+  uv(mat, u, v) { if (mat.s) return [u / mat.s[0], -v / mat.s[1]]; const s = SIZE[mat.l]; return [u / s, -v / s]; } // mat.s: this wall has bricks of its own size
   /** upright wall piece facing out. ao = shade at the bottom and at the top */
   wall(u0, u1, v0, v1, d, mat, a0 = 1, a1 = a0, fit) {
     if (u1 - u0 < .01 || v1 - v0 < .01) return;
