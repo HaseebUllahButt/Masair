@@ -137,7 +137,7 @@ const KOHATI = [
     [4.8, 1, 4.4, 'Shahid Hardware', low('stain', 0xa39c8f), [S(0, 4.8, 'home', null, { open: 1, awning: 1, sells: 'Paint House', plain: '#77726a' })], { deep: 7, boards: [B(null, 'شاہد ہارڈویئر پینٹ سٹور', '#5a9cc0', '#ffffff', { u: .2, v: 4.4, w: 4.2, form: 'block' })] }]]),
   ...row('Kohati Bazaar', [34.8, 1.5], [28.2, 2.9], [
     [4, 1, 4.3, 'Bila Anda Tikki', low('stain', 0x9a9388), [S(0, 4, 'food', null, { open: 1, awning: 1, plain: '#8f3a30' })], { deep: 5, boards: [B(null, 'بلا انڈا ٹکی', '#b8241f', '#f6e23a', { u: .1, v: 4.4, w: 3.8 })] }],
-    [2.8, 1, 4.2, 'nan shop', low('concrete', 0x8c877d), [S(0, 2.8, 'food', null, { open: 1, plain: '#a82a24' })], { deep: 4.5, things: [{ t: 'pole', u: 2.4, d: 1.7, steel: 1 }] /* the steel mast at the open corner */, boards: [B(null, 'ماشاءاللہ نان شاپ', '#a3201f', '#f3d63a', { u: .05, v: 4.3, w: 2.65, form: 'block' })] }]]), // then the open corner with the parked vans and the old post office (model)
+    [2.8, 1, 4.2, 'nan shop', low('concrete', 0x8c877d), [S(0, 2.8, 'food', null, { open: 1, plain: '#a82a24' })], { deep: 4.5, things: [{ t: 'pole', u: 3.9, d: 1.7, steel: 1, beside: 1 }] /* the steel mast at the open corner */, boards: [B(null, 'ماشاءاللہ نان شاپ', '#a3201f', '#f3d63a', { u: .05, v: 4.3, w: 2.65, form: 'block' })] }]]), // then the open corner with the parked vans and the old post office (model)
 ];
 // ---- Circular Road, the north-east side
 const CIRCULAR = [
