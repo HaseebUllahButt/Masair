@@ -41,3 +41,16 @@ export function cycle(F, R, lo) {
   const c = M(R.of([0x1c1c20, 0x7d1a22, 0x1e3f6e])), n = lo ? 7 : 16, r = .33; for (const x of [-.53, .53]) for (let i = 0; i < n; i++) { const p = k => { const a = k / n * 6.2832; return [x + Math.cos(a) * r, r + Math.sin(a) * r, 0]; }; F.bar(p(i), p(i + 1), .016, M(DARK)); if (!lo && i % 2) F.bar([x, r, 0], p(i), .004, M(0xb9bcbe)); }
   for (const [a, b] of [[[-.53, r, 0], [-.12, .3, 0]], [[-.53, r, 0], [-.2, .78, 0]], [[-.12, .3, 0], [-.22, .92, 0]], [[-.12, .3, 0], [.36, .8, 0]], [[-.2, .78, 0], [.36, .84, 0]], [[.53, r, 0], [.36, .98, 0]]]) F.bar(a, b, .016, c); F.bar([.34, .99, -.26], [.34, .99, .26], .013, M(0xb9bcbe)); F.box(-.33, -.08, .92, .98, -.07, .07, M(DARK), ''); if (!lo) { F.box(-.8, -.32, .7, .72, -.08, .08, M(DARK), ''); F.bar([-.3, .34, .05], [-.36, .01, .16], .01, M(DARK)); }
 }
+/** a rail with coloured bicycle rims that hang in a row, before the cycle corner (f060) */
+export function rims(F, R, lo) {
+  const steel = M(0x8f9396), n = lo ? 7 : 14, r = .27; for (const u of [-1.05, 1.05]) F.bar([u, 0, 0], [u, 1.98, 0], .02, steel); F.bar([-1.05, 1.98, 0], [1.05, 1.98, 0], .018, steel);
+  for (let i = 0; i < 4; i++) { const u = -.78 + i * .52, y = 1.62 + R.in(-.05, .05), t = R.in(-.35, .35), c = M(R.of([0xe6c81f, 0xe6c81f, 0x4fae3a, 0xc9ccce, 0xd9622a])), p = k => { const a = k / n * 6.2832; return [u + Math.cos(a) * r * Math.cos(t), y + Math.sin(a) * r, Math.cos(a) * r * Math.sin(t)]; }; for (let k = 0; k < n; k++) F.bar(p(k), p(k + 1), .017, c); }
+}
+/** plastic toys on the pavement: nets of balls, helmets, two small slides and two cars for children (f060) */
+export function toys(F, R, lo) {
+  const gay = [0xe6c81f, 0x57b82e, 0xc8322a, 0x2a6fc0, 0xe07a22], n = lo ? 5 : 8, ball = (u, d, y, r, c) => { F.tube(u, d, y, y + r, r * .55, r, n, c, false, .8, 1); F.tube(u, d, y + r, y + 2 * r, r, r * .55, n, c, true, 1, 1); };
+  for (const [u, c] of [[-1.12, 0xe4e8ea], [-.86, 0x3f7fc0]]) { F.box(u - .11, u + .11, 0, 1.34, -.3, -.25, M(c), 'u'); for (const e of [-.11, .08]) F.box(u + e, u + e + .03, 0, 1.34, -.25, -.19, M(c), 'ub'); }
+  for (let i = 0; i < (lo ? 5 : 11); i++) { const col = i % 4, row = i / 4 | 0; ball(-.5 + col * .3 + row * .13 + R.in(-.03, .03), -.18 + R.in(-.05, .05), row * .25, .14, M(R.of(gay))); }
+  for (const [u, c] of [[-.55, 0xc8322a], [.35, 0x2a6fc0]]) { F.box(u - .3, u + .3, .08, .27, .1, .42, M(c), 'u', 1, .85); F.box(u - .2, u + .08, .27, .42, .13, .39, M(0xe6c81f), 'u'); if (!lo) for (const x of [-.2, .2]) for (const d of [.07, .41]) F.box(u + x - .08, u + x + .08, 0, .16, d, d + .05, M(DARK), 'u'); }
+  F.box(.72, 1.2, 0, .5, -.3, .2, M(0x9a7a52), 'u'); for (let i = 0; i < (lo ? 2 : 4); i++) ball(.84 + (i % 2) * .25, -.16 + (i / 2 | 0) * .25, .5, .11, M(R.of(gay)));
+}
