@@ -49,7 +49,7 @@ function far(on, free, nx, ny, nz) {
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) edt(f, ny, k * ny * nx + i, nx, v, z, g); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) edt(f, nz, j * nx + i, nx * ny, v, z, g); return f;
 }
 /** what stands in the middle of the road everywhere, and how fine its grid is */
-export const POSTS = ['fence', 'hedge', 'lamp', 'planter'], POST = { cell: 0.06, top: 3 };
+export const POSTS = ['fence', 'lamp', 'planter'], POST = { cell: 0.06, top: 3 };
 export class Shape {
   /** object: a model in its own space. top: ignore everything above this height. Small steps: the browser makes each of them fast once */
   constructor(object, { cell = 0.07, top = 4.6, fill = true, floor = false } = {}) {
@@ -121,6 +121,15 @@ export class World {
   *begin(ride, given) {
     // only what stands near a carriageway matters: 4 m squares with the road's lowest and highest level
     const { ctx, path } = this, zone = new Map(), p = {}; for (const [P, a, b, st = 3] of [[path, 0, path.length], ...(ctx.route?.ways ?? []).map(w => [w.path, 0, w.path.length, 2]), ...(ctx.route ? [ctx.route.north, ctx.route.south].flatMap(R => [[R, 0, 260], [R, R.length - 260, R.length]]) : [])]) for (let s = a; s < b; s += st) { yield; P.at(s, p); const w = p.w / 2 + 13; for (let l = -w; l <= w; l += 2) { /* not 3: with 3 by 3 metres a square on a slanted road can lie between the points, and a bike goes through the kerb there */ const k = key(Math.floor((p.x + p.rx * l) / 4), Math.floor((p.z + p.rz * l) / 4)), e = zone.get(k); if (!e) zone.set(k, [p.y, p.y]); else { if (p.y < e[0]) e[0] = p.y; if (p.y > e[1]) e[1] = p.y; } } }
+    // At Marir the bed of the Leh and the Tipu turn are below the
+    // usual reach of a fall. Keep their floors in existing road cells.
+    for (let i=-12;i<=21;i++) for(let j=-92;j<=-39;j++){
+      const cell=zone.get(key(i,j));
+      if(!cell)continue;
+      const x=i*4+2,z=j*4+2;
+      if (x>=22 && z<=-238 && z>=-366) cell[0]=Math.min(cell[0],-9.4);
+      if (x<=54 && z>=-300 && Math.abs(z+216-.94*x)<42) cell[0]=Math.min(cell[0],-11.1);
+    }
     yield; this.sieve = new Sieve(zone); yield; if (ride) this.helper = this.helped(); this.jobs = this.jobs.filter(j => this.sieve.nearRoad(j)); this.fresh = true; this.close = []; for (const P of this.streets ?? []) { yield; this.extend(P); } this.streets = null;
     if (ride && !given) for (const k of POSTS) { yield; const form = ctx.models?.[k]?.build(); if (!form) continue; yield; this.known(k, form); } // each of them takes some ms: ready before the first fall. given: the worker of the vehicles makes them (traffic.js)
   }

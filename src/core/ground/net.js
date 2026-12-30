@@ -102,7 +102,11 @@ export class Net {
       let on = 0, n = 0; for (let i = 0; i < o.pts.length; i++) { const p = o.pts[i], q = this.nearMain(p[0], p[2]); n++; if (q && q.d < q.hw * 0.55 && Math.abs(q.y - p[1]) < 1.6) on++; }
       if (n > 2 && on / n > 0.6) continue;
       const width=clamp(o.width || 4,3,24);
-      const samples=densify(o.pts,2);
+      // Start the descent on Tipu Road, outside the southbound lane.
+      // The mapped junction is on the centre line of Murree Road.
+      const samples=o.id==='1302809155-0'
+        ? densify([[81,-4.65,-300.82],[79.6,-4.65,-297.6],[75.55,-5.37,-288.4],...o.pts.slice(2)],2)
+        : densify(o.pts,2);
       // A service lane alongside a rising deck must pass outside its retaining wall.
       const pts=samples.map(([x,y,z],i)=>{
         // Lift the two bypass decks so their 1.1 m soffits clear both lanes.

@@ -11,7 +11,7 @@ const soot = 0x867e6f, seam = 0x635f57, zinc = 0x838982;
 const greyCast = new T.Color(0xcbd1d3);
 const creamCast = new T.Color(0xffedc7).multiplyScalar(1.52);
 const whiteCast = new T.Color(0xfffffc).multiplyScalar(1.74);
-const pierCast = (index,style) => index<36 ? greyCast : style==='vine' ? whiteCast : creamCast;
+const pierCast = (index,style) => index<42 ? greyCast : style==='vine' ? whiteCast : creamCast;
 
 // Retain the surveyed footprint at road level. The two branches meet only
 // at the cap. The gap between them is visible along the full row of piers.
@@ -407,20 +407,25 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       const xx = x + along * Math.sin(angle), zz = z + along * Math.cos(angle);
       const top = y + along * (q.y-p.y)/len;
       const finish=finishAt(xx,zz), cast=pierCast(pierIndex,finish);
-      if (supports && pierIndex>=3 && pierIndex<=10 && legs.length===1){
+      // At Marir the median runs beside the deck. The single shaft
+      // flares into a long eastern arm and a short outer lip.
+      const marir=!!supports && pierIndex>=36 && pierIndex<=41 && legs[0]>0;
+      if (supports && (marir || pierIndex>=3 && pierIndex<=10) && legs.length===1){
         if(pierIndex===10)saddarStair(k,lod);
         const c=Math.cos(angle),s=Math.sin(angle),offset=legs[0];
         const px=xx+offset*c,pz=zz-offset*s,h=riseAt(px,top,pz)+.55;
         shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finish);
         const beam=(x,y,w,height,d,col)=>k.box(xx+x*c,top+y,zz-x*s,w,height,d,col,0,'concrete',0,angle);
         // Broad terminal deck. The flare meets a shallow rib, not a deep crosshead.
-        const right=4.6+6.6*Math.max(0,Math.min(1,(nextPier+along-31)/31,(278-nextPier-along)/30));
+        const right=marir ? offset+1.8 : 4.6+6.6*Math.max(0,Math.min(1,(nextPier+along-31)/31,(278-nextPier-along)/30));
         beam((right-4.6)/2,-1.69,right+4.6,.46,2.18,cast);
         if(lod===2)beam(offset,-3.31,2.4,2.78,2.16,cast);
         else{
           const rim=[[.63,-4.7],[.68,-4.24],[.83,-3.78],[1.08,-3.32],
             [1.45,-2.87],[1.93,-2.48],[2.56,-2.15],[3.24,-1.92]];
-          const shape=new T.Shape([...rim,...rim.slice().reverse().map(([x,y])=>[-x,y])].map(([x,y])=>new T.Vector2(x,y)));
+          const outer=marir ? rim.map(([x,y])=>[.63+(x-.63)*.44,y]) : rim;
+          const inner=marir ? rim.map(([x,y])=>[.63+(x-.63)*1.65,y]) : rim;
+          const shape=new T.Shape([...outer,...inner.slice().reverse().map(([x,y])=>[-x,y])].map(([x,y])=>new T.Vector2(x,y)));
           k.geo(new T.ExtrudeGeometry(shape,{depth:2.16,bevelEnabled:false}).translate(0,0,-1.08).rotateY(angle).translate(px,top,pz),cast,'concrete');
           beam((right-4.6)/2,-1.54,right+4.61,.09,2.21,seam);
         }
@@ -617,9 +622,67 @@ function stationTube(k,board,x,y,z,width,along=false){
   k.geo(g,0xffe5a7,['sign',...board].join('|'));
 }
 
+// White service stairs on the median, separate from the covered street
+// entrances. Station coordinates are in metres. +Z runs towards Faizabad.
+export function serviceStair(k,marir,lod){
+  if(lod===2)return;
+  const x=marir?5.25:8.18, start=marir?-49:-29, runs=marir?4:3;
+  const base=d=>marir?-4.58-.012*(d-start):-1.38+.013*(d-start);
+  const floor=base(start)+.06, top=5.49, span=marir?4.96:5.27, flat=1.42;
+  const pale=0xf5f7f5, dark=0x747c7f, C='concrete';
+  const box=(u,h,d,w,y,l,col,tilt=0)=>k.box(x+u,h,d,w,y,l,col,0,C,tilt);
+  const beam=(u,a,y,b,h,w,t,col)=>box(u,(y+h)/2,(a+b)/2,w,t,
+    Math.hypot(b-a,h-y),col,Math.atan2(y-h,b-a));
+  // Solid treads with open risers. The underside remains visible from below.
+  box(0,floor-.14,start,.99,.28,.42,warm);
+  for(let i=0;i<runs;i++){
+    const a=start+i*span,b=a+span-flat,d=b+flat;
+    const y=floor+(top-floor)*i/runs,h=floor+(top-floor)*(i+1)/runs;
+    const n=Math.ceil((h-y)/.18);
+    if(lod)beam(0,a,y,b,h,1.36,.12,dark);
+    else for(let j=1;j<=n;j++){
+      const e=a+(b-a)*j/n,r=y+(h-y)*j/n;
+      box(0,r-.032,e-(b-a)/n/2,1.34,.064,(b-a)/n+.012,0x93999a);
+    }
+    box(0,h-.094,b+flat/2,1.36,.188,flat,dark);
+    for(const side of [-1,1]){
+      const u=side*.69;
+      for(const [p,v,q,w] of [[a,y,b,h],[b,h,d,h]]){
+        beam(u,p,v,q,w,.11,.26,pale);
+        beam(u,p,v+1.09,q,w+1.09,.065,.065,pale);
+        if(!lod)beam(u,p,v+.75,q,w+.75,.046,.044,steel);
+        const count=Math.ceil((q-p)/(lod?1.1:.16));
+        for(let j=0;j<count;j++){
+          const e=p+(q-p)*j/count,r=v+(w-v)*j/count;
+          if(j%6===0)box(u,r+.54,e,.054,1.09,.054,pale);
+          else k.quad([x+u,r,e],[x+u,r+1.09,e],[x+u,r+1.09,e+.029],[x+u,r,e+.029],steel,C);
+        }
+      }
+      const bottom=base(b),levels=Math.ceil((h-bottom)/3.25);
+      for(const e of [b,d]){
+        const foot=base(e)-.14;
+        box(u,(foot+h)/2,e,.163,h-foot,.17,pale);
+        box(u,foot+.09,e,.245,.22,.29,warm);
+      }
+      for(let j=0;j<levels;j++){
+        const r=bottom+(h-bottom-.14)*j/levels,t=bottom+(h-bottom-.14)*(j+1)/levels;
+        beam(u,b,r,d,t,.083,.115,pale);
+        if(!lod)beam(u+side*.044,b,t,d,r,.07,.115,pale);
+        box(u,t,b+flat/2,.15,.13,flat,steel);
+      }
+    }
+  }
+  const end=start+runs*span;
+  // Recessed service door under the platform on the last landing.
+  box(0,6.98,end,1.56,2.98,.27,pale);
+  box(0,6.59,end-.15,1.21,2.2,.06,0x45515a);
+  box(0,6.59,end-.19,.042,2.2,.04,zinc);
+}
+
 function accessHall(k,entry,s,glass,board,lod){
   const {box,quad,rod,sign}=k;
   const [x,z,width,rise,landingRise,ground]=entry;
+  const open=/Marir|Liaquat/.test(board[0]);
   const slim=width<2, half=slim?.95:1.8, end=z+(slim?17:26), top=z+1.5;
   const floor=9-rise+.09, liftFloor=9-landingRise, crest=9.6, mid=(floor+crest)/2;
   const red=0xa91629, iron=0x414952, tile=0xc9b9a6, trim=0xf1b838;
@@ -661,13 +724,23 @@ function accessHall(k,entry,s,glass,board,lod){
     deck(x,half*2+.12,a,b,y+3.07,h+3.07,.29,red);
     if(!lod){
       plate(x,half*2-.12,a,b,y+2.77,h+2.77,0xe1d6c2);
-      deck(x,2*half,a,b,y-.21,h-.21,.23,iron,pier);
+      deck(x,2*half,a,b,y-.21,h-.21,.23,open?steel:iron,pier);
     }else plate(x,2*half,a,b,y,h,zinc);
     for(const t of [-1,1]){
       const u=x+t*(half-.07);
       const edge=(low,high,col,key)=>quad([u,y+low,a],[u,h+low,b],[u,h+high,b],[u,y+high,a],col,key);
-      edge(-.41,.31,iron);
-      edge(.31,2.76,0x7199ad,glass);
+      if(open){
+        edge(-.46,.08,steel);
+        edge(.08,.18,zinc);
+        for(const h of [.46,.72])edge(h,h+.046,steel);
+        if(!lod)for(let i=0,n=Math.ceil((a-b)/.38);i<n;i++){
+          const e=a+(b-a)*i/n,v=y+(h-y)*i/n;
+          face(u,v+.12,e,e+.042,v+1.02,steel);
+        }
+      }else{
+        edge(-.41,.31,iron);
+        edge(.31,2.76,0x7199ad,glass);
+      }
       if(!lod){
         edge(.31,.38,steel);
         const v=u-t*.05;
@@ -724,6 +797,14 @@ function accessHall(k,entry,s,glass,board,lod){
     for(const t of [-1,1]){
       const u=x+t*(half-.085),base=heightAt(u,d)-.16;
       box(u,(base+cross)/2,d,.154,cross-base,.16,steel,0,pier);
+      if(open && j<bays){
+        const next=d-(end-top)/bays;
+        const low=heightAt(u,next)+.16,high=slope(d)-.46;
+        if(high>low+1.4){
+          rod([u,base+.32,d],[u,slope(next)-.46,next],.085,steel,4,pier);
+          rod([u,high,d],[u,low,next],.085,steel,4,pier);
+        }
+      }
       // Knee braces meet the stair stringer above the pedestrian path.
       const ceiling=slope(d)-.39;
       if(ceiling>base+2.8){
@@ -786,7 +867,8 @@ function accessHall(k,entry,s,glass,board,lod){
     if(span<=0)continue;
     box(u*s,12.12,d,span,.58,.15,red);
     box(u*s,9.8,d,span,.4,.13,steel);
-    quad([7.7*s,10,d],[(7.7+span)*s,10,d],[(7.7+span)*s,11.86,d],[7.7*s,11.86,d],0x87adbd,glass);
+    if(open)for(const y of [10.35,10.65])box(u*s,y,d,span,.068,.08,steel);
+    if(!open)quad([7.7*s,10,d],[(7.7+span)*s,10,d],[(7.7+span)*s,11.86,d],[7.7*s,11.86,d],0x87adbd,glass);
     if(!lod){
       const n=Math.ceil(span/2.45);
       for(let i=0;i<n;i++){
@@ -866,6 +948,7 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
   const screen=access?.length===1 ? C : 'body';
   const board=[name,'میٹرو بس','#103960'];
   const edge=sixth?0x930f29:ruby;
+  if(access && /Marir|Liaquat/.test(name))serviceStair(k,name.includes("Marir"),accessLod);
   if(saddar && access && !lod)saddarLetters(k);
   if(includeDeck)box(0,8.275,0,8.38,1.45,length,warm,0,C);
   if(lod===0){
