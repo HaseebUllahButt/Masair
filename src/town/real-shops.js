@@ -132,8 +132,8 @@ export const REAL = [
   { street: 'Haider Road', side: 'south', x: -1094.5, z: 697.3, w: 9, levels: 1, name: 'Prince Dry Cleaners', near: 10, face: { skin: 'stain', wall: 0x97988c, win: 'none' }, shops: [{ u: [0, 5], trade: 'office', open: 1, board: B('PRINCE DRY CLEANERS', null, '#3f7fc4', '#ffffff') }, { u: [5, 9], trade: 'home', state: 'shut', paint: 0x2f8a5c, plain: '#8f8b80' }] },
   ...yard('Haider Road', 'south', 'Haider dark brick wall', [-1101.7, 690.4], [-1180.6, 616.8], { skin: 'brick', wall: 0x687674 }, 3),
   ...yard('Haider Road', 'south', 'Haider garden wall', [-1183.6, 614.1], [-1281.9, 523.1], { skin: 'stain', wall: 0xa39d8f }, 2),
-  // the north-east side: a wall with bushes, an old house, the bank with the blue board (read in part), the office house of Daewoo Battery, a grey bank before the mosque (its name is ours), trees, a pink wall
-  ...yard('Haider Road (Lawrence Road)', 'north', 'Haider hedge wall', [-1724.0, 79.9], [-1656.1, 142.1], { skin: 'stain', wall: 0x9b9284, hedge: 1 }, 1),
+  // the north-east side: Mahfooz Road (map), then a wall with bushes from photo 1999535593 on, an old house, the bank with the blue board (read in part), the office house of Daewoo Battery, a grey bank before the mosque (its name is ours), trees, a pink wall
+  ...yard('Haider Road (Lawrence Road)', 'north', 'Haider hedge wall', [-1714.3, 88.8], [-1656.1, 142.1], { skin: 'stain', wall: 0x9b9284, hedge: 1 }, 1),
   { street: 'Haider Road (Lawrence Road)', side: 'north', x: -1637.0, z: 159.7, w: 18, levels: 1, name: 'Haider old house', near: 10, open: false, face: { flank: 1, skin: 'plaster', wall: 0xcbbda8, win: 'square', glass: 0x4a4640, frame: 0x8a6a5a, bays: 4 } },
   ...yard('Haider Road (Lawrence Road)', 'north', 'Haider stall wall', [-1616.4, 178.7], [-1575.1, 216.4], { skin: 'stain', wall: 0xa8a296 }, 2),
   { street: 'Haider Road (Lawrence Road)', side: 'north', x: -1549.9, z: 239.3, w: 13, levels: 4, name: 'UBL', near: 10, face: { skin: 'panel', wall: 0x9aa3a6, win: 'full', glass: 0x5f7f8c, frame: 0xb9c0c2, bays: 3 }, shops: [{ u: [0, 13], trade: 'bank', bays: 3, board: B('UBL', null, '#1f63b5', '#ffffff') }] },
