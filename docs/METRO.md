@@ -261,3 +261,8 @@ The November 2021 street view at Committee Chowk (v15) shows the red roof
 descending towards the east pavement. [Way 1302809167](https://www.openstreetmap.org/way/1302809167)
 gives the angle and the two endpoints. The turn beside the hall is an estimate.
 Run `python3 -I tools/map/committee-east.py` after the west entrance pass.
+
+The second row at Shamsabad has four round columns, based on KartaView
+1999429625 from 30 June 2024. The film shows square columns in f022 at
+Committee Chowk and f056 at Waris Khan. Their exact spacing is estimated.
+The three rows share the middle strip with the flared busway piers.
