@@ -12,7 +12,7 @@ export const SIZE = [3, 3, 1.5, 1.1, 1.1, 1, 1.2, 1.6, 1.2, 1.5, 1.6, 2.4, 2.4, 
 export const handheld = { on: false }, FAR_SMALL = 90, FAR_FINE = 170; // FAR_FINE: the same on a PC. A shopkeeper or an air conditioner is 5 points high there
 /** a block far away is drawn without its thin parts: [from so many metres on, parts thinner than so many metres are left out]. There such a part is
  *  smaller than one dot of the screen. Poles, corners of houses and other upright things taller than TALL stay */
-export const SLIM = [[170, .15], [280, .25], [440, .4]], TALL = 5;
+export const SLIM = [[170, .147], [280, .247], [440, .397]], TALL = 4.97; // a little beside round numbers: many parts are exactly 15 cm thick, and rounding in the saved plan must not decide
 export const atNight = (level, kind = 0) => 256 + (Math.max(1, Math.min(15, Math.round(level * 15))) << 3 | kind & 7);
 /** the same answer at every distance: windows are lit or dark by where they are. 0..1 */
 export const chance = (x, y, z) => { const s = Math.sin(Math.round(x * 2) * 12.99 + Math.round(y * 2) * 78.23 + Math.round(z * 2) * 37.72) * 43758.55; return s - Math.floor(s); };
