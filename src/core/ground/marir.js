@@ -39,6 +39,15 @@ export function marirHeight(x,z,base) {
 
 export const tipu = r => r.id === '1302809154-0' || r.id === '1302809155-0' || r.id === '1302809156-0';
 
+// Distances along each carriageway. Keep the parapet at full height
+// past both banks and the two ends of the open cut, then slope it down.
+const northWalls = [[1586,1648],[1678,1686]];
+const southWalls = [[19866,19880],[19904,19966]];
+export function marirWall(dir,s) {
+  if (dir===1 && s>=1586 && s<1686 || dir===2 && s>=19866 && s<19966)
+    return (dir===1 ? northWalls : southWalls).find(([lo,hi])=>s>=lo && s<hi);
+}
+
 // Tipu Road, KartaView 30 June 2024. Grey concrete and band on the ramps
 // (1999499945, 1999499993), red bar (1999499849), boards and lamps on
 // the outside of the bend (1999499929, 1999499913). Spacing estimated.
