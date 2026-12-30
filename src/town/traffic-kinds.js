@@ -26,7 +26,11 @@ export function streetList(drivers) {
 // the lane, fewer cars, more bikes and rickshaws. The number of vehicles stays.
 const LIVELY = new Set(['Commercial Market Road']);
 export const lively = S => LIVELY.has(S?.name);
+// The roads of Islamabad: mostly cars. The lead chose about 25 % motorbikes; the car-size share of the survey points to 7 to 24 %
+// (docs/TOWN-FLOW.md). Few rickshaws: the police stop those that come into the city (docs/TRAFFIC.md, July 2023).
+const AVENUE = { bikes: .22, rickshaws: .09, cars: 1, vans: .55 };
 export function liking(k, S) {
+  if (S?.pack) return AVENUE[k.bike ? 'bikes' : /^(auto|qingqi)/.test(k.id) ? 'rickshaws' : /^(bolan|every|ravi|hiace|shehzore)/.test(k.id) ? 'vans' : 'cars'];
   if (byApron(S) && k.v < minimum) return .25; // the film of the divided part shows no moving cart among 30 vehicles
   if (!LIVELY.has(S?.name)) return k.bike && S ? busy(S).bike ?? 1 : 1;
   return k.bike ? 1.2 : k.id === 'auto' || k.id === 'qingqi' || k.id === 'qingqiFull' ? 1.4 : .4;
