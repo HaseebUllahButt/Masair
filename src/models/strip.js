@@ -27,7 +27,7 @@ const dice = (s, i) => { let h = Math.imul(s | 0, 0x9e3779b1) ^ Math.imul(i + 1,
  * free(x, z, r) nothing stands within r there, put(kind, x, y, z, half length, height, half depth, turn, tone), stem(x, y, z, height, radius, colour)
  */
 export function plantStrip(o) {
-  const bed = stripAt(o.s); if (!bed) return;
+  const bed = stripAt(o.s); if (!bed || o.s >= 438 && o.s < 562 /* grass only: the white Metro stair stands here */) return;
   const n = Math.round(o.s / 2), r = i => dice(n, i), edge = o.gap / 2 - groundOf(bed)[1], along = o.rot - Math.PI / 2, on = (block, i) => dice(Math.floor(n / block), i + 90);
   // w: half width over all. Returns false where a pier, a post or the lane is too near
   const plant = (kind, u, t, half, h, deep, i, { up = 0, turn = r(i) * 6.283, reach = Math.max(half, deep), tone = .08 + r(i + 40) * .88 } = {}) => { const [x, y, z] = o.at(u, t); if (Math.abs(t) + (kind === HEDGE ? deep : reach) > edge + .12 || !o.free(x, z, reach)) return false; o.put(kind, x, y - .02 + up, z, half, h, deep, turn, tone); return true; };
