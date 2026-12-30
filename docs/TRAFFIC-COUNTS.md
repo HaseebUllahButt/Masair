@@ -189,7 +189,8 @@ Southbound traffic has a lower hourly target and no matching film count. The two
 Each moving sample has equal weight. A longer ride contributes more samples. Active vehicles include both carriageways.
 All 24 trial rides and 12 base rides finished without a jam, crawl, contact or fall.
 
-Six separate one-minute checks at north 7450 found no overlap, sudden appearance, blocked path or rider contact.
+Six separate one-minute checks with `traffic_test.mjs --from=7450` found no overlap, sudden appearance, blocked path or rider contact.
+This tool measures from the start of the loop. The rider starts near 7,555 m on the northbound road.
 Rush seed 3 previously showed a rickshaw appearing 144.68 m behind the rider at 59.6 s.
 The repeat passed with the fixed rear entry point. The path stayed open in all 360 samples.
 In rush seed 2 the separate test rider spent about four seconds below 2.5 m/s.
@@ -222,7 +223,7 @@ The comparison disabled the clock for 24 rides. Both sets finished with no close
 Before the trial, the rider stopped for 11.15 seconds at north 7662 at night with seed 3.
 The rider also clipped a coach once going south at night with seed 2.
 The clock gave no contacts and a longest stop of 2.63 seconds in 24 rides.
-One minute each of normal and rush at north 7450 with seed 1 showed no overlap or blocked path.
+One minute each of normal and rush with `--from=7450` with seed 1 showed no overlap or blocked path.
 The independent clock test covered all eight rates, a blocked entrance and a moving observer.
 
 ### Why the Saddar count changes with the position of the line
