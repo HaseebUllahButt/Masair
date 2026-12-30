@@ -160,9 +160,9 @@ const SOUTH = [
 export const JAMIA = [...NORTH, ...SOUTH];
 
 /** The poles of Jamia Masjid Road: [metre, metres from the asphalt, kind], north side and south side. No rule sets one here.
- *  SEEN in the photos of July 2024, good to about 5 m: the two transformers behind the parked cars of the yard (031), the pair of steel masts with a transformer beside Sargodha Tasty Hotel (030, 031), 255 and 281 south (026, 028), 218 north (023), 462 north and 466 south (043), 530 to 603 south (048, 052, 055).
+ *  SEEN in the photos of July 2024, good to about 5 m: the two transformers behind the parked cars of the yard (031), the pair of steel masts with a transformer beside Sargodha Tasty Hotel (030, 031), 255 and 281 south (026, 028), 218 north (023), 462 north and 466 south (043), 530 and 585 south (048, 052).
  *  ESTIMATED: the others, one for about 31 m, close to the shops as the seen ones. None stands on the open ground of the yard from 283 to 345 m */
 export const POLES = {
-  '-1': [[7], [38, 0, 'steel'], [69], [100], [170], [193, 0, 'steel'], [218, 0, 'steel'], [246], [268], [322, 7.6, 'transformer'], [350, 0, 'steel'], [379], [410], [436, 0, 'steel'], [462, 0, 'steel'], [503], [534], [565, 0, 'steel'], [604, 0, 'steel'], [662], [693]],
-  1: [[255], [281], [336.5, 0, 'transformer'], [369, 0, 'steel'], [466], [530, 0, 'steel'], [585, 0, 'steel'], [603]],
+  '-1': [[7], [38, 0, 'steel'], [69], [100], [170], [193, 0, 'steel'], [218, 0, 'steel'], [246], [322, 7.6, 'transformer'], [350, 0, 'steel'], [379], [410], [436, 0, 'steel'], [462, 0, 'steel'], [503], [534], [565, 0, 'steel'], [662], [693]],
+  1: [[255], [281], [336.5, 0, 'transformer'], [379.5, 0, 'steel'], [466], [530, 0, 'steel'], [585, 0, 'steel']],
 };
