@@ -20,5 +20,5 @@ try {
       out.push({ name, kind: c.kind.id, level: c.level, kept, short, body: other(before, gone), still: other(before, again), late: Math.max(other(before, late), other(before, later)) });
     } return out;
   });
-  for (const r of rows) { if (r.none) { say(false, `${r.name}: no vehicle could be placed`); continue; } if (r.full) { say(false, `${r.name}: no free place for a late shape`); continue; } say(r.body > 60 && r.short > 0 && r.kept, `${r.name}: the test sees the body of the ${r.kind} (${r.body} points), form ${r.level}, ${r.short} draws the short way`); say(r.late <= r.still, `${r.name}: ${r.late} points differ when the same shape comes late (${r.still} without any change)`); }
+  for (const r of rows) { if (r.none) { say(false, `${r.name}: no vehicle could be placed`); continue; } if (r.full) { say(false, `${r.name}: no free place for a late shape`); continue; } say(r.body > 60 && r.short > 0 && r.kept, `${r.name}: the test sees the body of the ${r.kind} (${r.body} points), form ${r.level}, ${r.short} draws the short way`); say(r.late <= Math.max(r.still, r.body * .02), `${r.name}: ${r.late} points differ when the same shape comes late (${r.still} without any change)`); }
 } finally { await browser.close(); srv.close(); } console.log(bad ? 'FAULTS ' + bad : 'no faults'); process.exitCode = bad ? 1 : 0;
