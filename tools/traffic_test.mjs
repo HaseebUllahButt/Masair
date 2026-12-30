@@ -1,10 +1,11 @@
 // Hours of traffic without a browser: a scripted rider weaves through it on each level.
 //   node tools/traffic_test.mjs --level=normal [--min=5] [--seed=1] [--speed=22] [--from=0] [--clear: our lane stays empty] [--park: the bike only stands at the kerb]
 //   [--wrong: the rider turns round on the own side every 30 s and rides against the traffic half of the time]
+//   [--stop50: full brake from 50 km/h with a Corolla or Hiace half a second behind, normal and rush, seeds 1 to 3]
 //   [--behind: the rider goes 40, 60 and 76 km/h, crawls, stops in the lane, darts from lane to lane every two seconds, rolls back at 8 km/h and turns through openings; no vehicle may run into the bike]
 import { existsSync, readFileSync, readdirSync } from 'fs';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => (a.replace(/^--/, '') + (a.includes('=') ? '' : '=1')).split('='))), R = new URL('..', import.meta.url).pathname, J = f => JSON.parse(readFileSync(R + 'public/map/' + f));
-const [{ buildRoute }, { Drivers, busStops, lanesOf, WAY }, { Ride }, { Tester, Hand, through }] = await Promise.all(['src/core/route.js', 'src/ride/drivers.js', 'src/ride/ride.js', 'src/ride/tester.js'].map(f => import(R + f)));
+const [{ buildRoute }, { Drivers, busStops, lanesOf, WAY, KINDS }, { Ride }, { Tester, Hand, through }] = await Promise.all(['src/core/route.js', 'src/ride/drivers.js', 'src/ride/ride.js', 'src/ride/tester.js'].map(f => import(R + f)));
 const route = buildRoute(J('route.json')), points = readdirSync(R + 'public/map/chunks').flatMap(f => J('chunks/' + f).points.filter(p => p.kind === 'bus_stop')), stops = busStops(route, points), roads = lanesOf(route), D = new Drivers(roads, { stops, seed: +(arg.seed ?? 1) * 77 }); D.level = arg.level ?? 'normal';
 const sideOf = i => roads[i].way?.side ?? i; // a second way counts as its carriageway
 // the game reads the stops from one small file: it must give the same stops as the map pieces
@@ -13,6 +14,41 @@ const ride = new Ride(route, +(arg.from ?? 100)); ride.v = arg.park ? 0 : 10; if
 // corners of a vehicle in the world, and whether two of them meet
 const box = c => { const p = roads[c.road].at(c.s, {}), h = p.a + c.yaw, x = p.x + p.rx * c.lat, z = p.z + p.rz * c.lat; return { x, z, c: Math.cos(h), s: Math.sin(h), l: c.size[2] / 2, w: c.size[0] / 2, y: p.y }; };
 const meet = (a, b) => { const dx = b.x - a.x, dz = b.z - a.z; for (const [u, v] of [[a, b], [b, a]]) for (const [ax, az, half] of [[u.c, u.s, u.l], [-u.s, u.c, u.w]]) { const o = v.l * Math.abs(v.c * ax + v.s * az) + v.w * Math.abs(-v.s * ax + v.c * az); if (Math.abs(dx * ax + dz * az) > half + o) return false; } return true; };
+// Keep the ordinary traffic around the pair. Give the follower half a second
+// of clear road between its front bumper and the back of the bike.
+if (arg.stop50) {
+  const speed = 50 / 3.6, start = 7850, p = roads[0].at(start, {});
+  const lat = Drivers.lane(p, Math.floor(p.lanes / 2));
+  for (const level of ['normal', 'rush']) for (const kind of ['corolla', 'hiace']) for (const seed of [1, 2, 3]) {
+    const traffic = new Drivers(roads, { stops, seed: seed * 77 }), bike = new Ride(route);
+    traffic.level = level;
+    bike.go(route.toLoop('north', start), lat);
+    bike.v = speed;
+    const locate = jump => traffic.locate(bike.pos.x, bike.pos.z, bike.pace, bike.heading, jump);
+    locate(true);
+    traffic.flow();
+    const m = traffic.me[0], k = KINDS[kind];
+    const car = traffic.add(0, m.s - m.hl - k.size[2] / 2 - speed / 2, k, m.lat, speed);
+    if (!car || !m.on || traffic.main !== 0 || car.v !== speed) throw Error('Cannot set up the following vehicle');
+    let peak = 0, touch = false, stopped = false;
+    for (let i = 0; i < 6 * 40; i++) {
+      for (let j = 0; j < 3; j++) bike.update(dt / 3, { steer: 0, throttle: 0, brake: stopped ? 0 : 1 });
+      stopped ||= bike.v < 0.01;
+      locate(false);
+      const before = car.v;
+      traffic.step(dt);
+      peak = Math.max(peak, (before - car.v) / dt);
+      const rider = { x: bike.pos.x, z: bike.pos.z, c: Math.cos(bike.heading), s: Math.sin(bike.heading), l: m.hl, w: m.hw };
+      for (const c of traffic.cars) {
+        const b = box(c);
+        if (Math.abs(b.y - bike.pos.y) < 3 && meet(rider, b)) touch = true;
+      }
+    }
+    console.log(JSON.stringify({ level, kind, seed, stopped, touch, peak }));
+    if (!stopped || touch || !traffic.cars.includes(car) || !(peak > 0 && peak <= 7 + 1e-6)) process.exitCode = 1;
+  }
+  process.exit(process.exitCode ?? 0);
+}
 const f = { overlap: new Map(), kerb: 0, jam: 0, blocked: 0, pop: 0, jerk: 0 }, seen = new Map(), view = [], kinds = {}; let stopsMade = 0, sum = 0, v = 0, bumps = 0, dist = 0, slow = 0, taps = 0, changes = 0, passes = 0, worstStill = 0, brakes = 0, hits = new Set(); D.onTap = () => taps++; const t0 = performance.now(), dw = new Set(), was = new Map();
 const T = new Tester(ride, D, cruise, { clear: !!arg.clear });
 // a calm rider who comes the wrong way: along one edge, slower behind and in front of others, and a turn by hand now and then
