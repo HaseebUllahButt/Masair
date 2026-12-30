@@ -58,9 +58,9 @@ function store({ w, h, r, draw }) {
   draw(); field(A, letters, r[0] - G, r[1] - G, tw, th, SS); field(B, marks, (r[0] - G) / 2, (r[1] - G) / 2, tw / 2, th / 2, SS * 2); }
 /** a band of the second colour; at the edge of the sign it runs on */
 const band = (x, y, w, h, bw, bh) => { const a = x <= 0 ? -30 : x, b = y <= 0 ? -30 : y; B.fillRect(a, b, (x + w >= bw ? bw + 30 : x + w) - a, (y + h >= bh ? bh + 30 : y + h) - b); };
-function fit(text, font, maxW, maxH, x, y, align, ur, squash = .62) {
+function fit(text, font, maxW, maxH, x, y, align, ur, squash = .62, most = 1.5) {
   let s = maxH; g.direction = ur ? 'rtl' : 'ltr'; g.textAlign = align; g.textBaseline = 'alphabetic'; g.font = font(s); let m = g.measureText(text);
-  const hh = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 1; s = Math.min(maxH * maxH / hh, maxH * 1.5); g.font = font(s); m = g.measureText(text);
+  const hh = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 1; s = Math.min(maxH * maxH / hh, maxH * most); g.font = font(s); m = g.measureText(text);
   if (m.width * squash > maxW) { s *= maxW / (m.width * squash); g.font = font(s); m = g.measureText(text); }
   const k = Math.min(1, maxW / m.width), a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent;
   g.save(); g.translate(x, y + (a - d) / 2); g.scale(k, 1); g.fillText(text, 0, 0); g.restore(); return m.width * k;
@@ -89,7 +89,8 @@ function sign(en, ur, grp, style, k = .6875) {
       B.lineWidth = 6; B.strokeRect(9, 9, w - 18, h - 18); if (ur) { fit(ur, urd, w - 60, 72, w / 2, 45, 'center', true); fit(E, latC, w - 60, 30, w / 2, 100, 'center', false); } else fit(E, lat, w - 60, 54, w / 2, h / 2, 'center', false);
     } else if (style === 3) { // English over Urdu, stripe on the side
       band(w - 26, 0, 26, h, w, h); fit(E, lat, w - 60, ur ? 34 : 58, 18, ur ? 36 : h / 2, 'left', false); if (ur) fit(ur, urd, w - 60, 56, w - 40, 88, 'right', true);
-    } else if (style === 6) fit(ur, urd, w - 36, 104, w / 2, h / 2, 'center', true); // only Urdu
+    } else if (style === 7) fit(ur, urd, w - 40, 104, w / 2, h / 2, 'center', true, .72, 2.8); // only Urdu, as high as the board
+    else if (style === 6) fit(ur, urd, w - 36, 104, w / 2, h / 2, 'center', true); // only Urdu
     else if (style === 5) { // one word in Urdu from end to end, a badge at both sides
       for (const x of [44, w - 44]) { B.beginPath(); B.arc(x, h / 2, 34, 0, 7); B.fill(); icon(x, h / 2, 20); } fit(ur, urd, w - 190, 96, w / 2, h / 2, 'center', true);
     } else { // big single letters, as on a new shop, the other language below, large enough for the half-size sheet of phones
@@ -117,7 +118,7 @@ const plain = (b, k = .5) => { const form = formOf(b); return once(form + b.en +
 for (const r of MURREE) for (const [k, b] of boardsOf(r)) out.shops[idOf(r) + '/' + k] = add(plain(b, .5), b.ground, b.letters, b.mark ?? b.letters);
 ids(REAL).forEach((id, i) => { for (const [k, b] of boardsOf(REAL[i])) out.shops[id + '/' + k] = add(plain(b), b.ground, b.letters, b.mark ?? b.letters); });
 // the signs of the modelled places
-for (const m of SPOTS) for (const [k, s] of Object.entries(m.signs ?? {})) { const q = s.shape ?? 4, r = once(s.en + s.ur + q, () => q < 1 ? tall(s.en, s.ur) : q < 3 ? block(s.en, s.ur) : sign(s.en, s.ur, '', !s.en ? 6 : s.ur ? 1 : 4, s.res ?? .5)); out.places[m.id + ':' + k] = add(r, s.bg, s.fg, s.c2 ?? s.fg); }
+for (const m of SPOTS) for (const [k, s] of Object.entries(m.signs ?? {})) { const q = s.shape ?? 4, r = once(s.en + s.ur + q + (s.full ?? ''), () => q < 1 ? tall(s.en, s.ur) : q < 3 ? block(s.en, s.ur) : sign(s.en, s.ur, '', !s.en ? s.full ? 7 : 6 : s.ur ? 1 : 4, s.res ?? .5)); out.places[m.id + ':' + k] = add(r, s.bg, s.fg, s.c2 ?? s.fg); }
 // everyday names: each is drawn once and comes in several colours
 for (const [grp, list] of Object.entries(EVERYDAY)) { out.group[grp] = []; const at = list.map((n, i) => sign(n[0], n[1], grp, i % 5, .5)), looks = LOOK[grp] ?? LOOK.office; for (let j = 0; j < (looks.length > 4 ? looks.length : 3); j++) at.forEach((r, i) => out.group[grp].push(add(r, ...looks[(i + j) % looks.length]))); }
 { out.group.row = []; const at = ROW.map(ur => sign('', ur, 'auto', 5, .5)), looks = [['#0e7a4c', '#ffffff', '#ffd23f'], ['#13866a', '#ffffff', '#e9f6ee'], ['#0a6350', '#ffffff', '#f0a030'], ['#1c8a4a', '#fffbe0', '#ffffff']]; for (let j = 0; j < 4; j++) at.forEach((r, i) => out.group.row.push(add(r, ...looks[(i + j) % 4]))); }

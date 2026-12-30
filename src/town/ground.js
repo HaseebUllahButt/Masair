@@ -5,7 +5,7 @@ import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, concreteStreet } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
 import { barriers } from './isb-part.js';
-import { JAMIA, NORTH, SOUTH, aprons, marketStreet, wallKerb } from './market.js';
+import { JAMIA, kohatiWalk, NORTH, SOUTH, aprons, marketStreet, wallKerb } from './market.js';
 import { approach, edgeOf } from './surfaces.js';
 import { stripHeight, stripRoad, yellowEdge, stripAt, kashmir94, fillStrips } from './strips.js';
 export const KERB = .15; // height of the pavement
@@ -454,6 +454,11 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     // The other streets keep their kerbs outside the square.
     if (Math.hypot(x+275.2,z+2392.78)<20 && !closest(x,z)?.S.flatApron) return KERB;
     for (const q of town.near(x,z,level)) {
+      const kohati = kohatiWalk(q);
+      if (kohati) {
+        rise = Math.min(rise, KERB * (1 - kohati * clamp((5-q.e)/3,0,1)));
+        continue;
+      }
       if (!flatSide(q)) continue;
       const end = q.S.marketMedian ? clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
       rise = Math.min(rise,KERB * Math.max(end,clamp((q.e-2)/3,0,1)));
@@ -495,6 +500,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           return pts.get(k);
         }
         const rise = lift(shape,x,z);
+        if (!rise && kohatiWalk(closest(x,z))) {
+          pts.set(k,hard.v(x,y,z,slope(x,z),x,z,[.47,.46,.44],shade(x,z,y),LAY.concrete,LAY.dirt,.19,48));
+          return pts.get(k);
+        }
         if (rise < KERB || (!isb && flatSide(closest(x,z)))) {
           pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
           return pts.get(k);

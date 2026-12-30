@@ -1,6 +1,6 @@
 // The town streets without a browser: riding from Murree Road into Circular Road to Banni Chowk and back, turning round there,
 // wild riding in the streets, and the ground: no hole, no step where two pieces meet.
-//   node tools/town_test.mjs [--part=there,mouths,joins,island,round,wild,ground,cells,same] [--all: the whole town, not only Circular Road] [--seed=1] [--min=4]
+//   node tools/town_test.mjs [--part=there,mouths,joins,island,round,ends,wild,ground,cells,same] [--all: the whole town, not only Circular Road] [--seed=1] [--min=4]
 //   --show=999: every fault, not only a few
 //   --isb --all [--box=x0,z0,x1,z1] [--share=1/3]: joins, ground and wild on the streets of Islamabad only
 // --whole selects all streets and keeps saved checks. --all or --full forces a fresh run.
@@ -14,7 +14,7 @@ const { crosses } = await import('../src/ride/solids.js');
 const drawn = await import('./drawn.mjs');
 const { route, town, around, rider } = drawn;
 let { world } = drawn;
-const arg = Object.fromEntries(process.argv.slice(2).map(a => (a.replace(/^--/, '') + (a.includes('=') ? '' : '=1')).split('='))), parts = group ? [group] : (arg.part ?? 'there,mouths,joins,island,round,wild,ground,cells,same').split(','), TICK = 1 / 120, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), t0 = performance.now(), bad = [];
+const arg = Object.fromEntries(process.argv.slice(2).map(a => (a.replace(/^--/, '') + (a.includes('=') ? '' : '=1')).split('='))), parts = group ? [group] : (arg.part ?? 'there,mouths,joins,island,round,ends,wild,ground,cells,same').split(','), TICK = 1 / 120, wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), t0 = performance.now(), bad = [];
 arg.all ??= arg.whole;
 const measure = (() => {
   if (!parts.some(k => ['ground', 'mouths', 'joins'].includes(k))) return;
@@ -41,7 +41,7 @@ function turnInto(r, sd, v, ok, fa, late = 0) { const x0 = r.pos.x, z0 = r.pos.z
 
 // Preserve the original order even for --part=... in a different order.
 let faults = 0;
-for (const name of ['there','mouths','edges','closed','joins','island','round','wild','ground','cells','same','sameline']) {
+for (const name of ['there','mouths','edges','closed','joins','island','round','ends','wild','ground','cells','same','sameline']) {
   if (parts.includes(name)) faults += await part(name, () => run([name]));
 }
 log(faults ? `FAULTS ${faults}` : 'no faults', ((performance.now() - t0) / 1000).toFixed(0) + ' s');
@@ -128,6 +128,59 @@ if (parts.includes('island')) for (const O of town.islands) { let n = 0; const o
 // turning round on the street, from both sides, as on Murree Road
 if (parts.includes('round')) { let n = 0, long = 0; for (const s of [60, 170, 300, 440, 520]) for (const dir of [1, -1]) for (const sd of [1, -1]) for (const v0 of [0, 4, 7]) {
   const r = onStreet(C, s, dir, v0), fa = []; let t = 0, turn = 0, h = r.heading; while (t < 9 && Math.abs(turn) < 2.8) { step(r, { steer: sd, throttle: 1, brake: 0 }, x => fa.push(x)); turn += wrap(r.heading - h); h = r.heading; t += TICK; } n++; long = Math.max(long, t); if (turn * sd < 2.8 || t > 5 || r.crash.fell || fa.length) say(false, `round at ${s}, way ${dir}, hand ${sd}, from ${v0} m/s: ${t.toFixed(1)} s, fell ${r.crash.fell?.kind ?? 'no'}, now ${where(r)} ${[...new Set(fa)].slice(0, 2)}`); } say(true, `${n} turns round on Circular Road, the longest ${long.toFixed(1)} s`); }
+// Ride to both ends of every new town street and turn back. Also try
+// missing the turn at speed, as on lane 179. Map b1d6c7da
+// had 506 edges. Street numbers change when a way splits.
+if (parts.includes('ends') && !arg.isb) {
+  const holes = new Set(), missed = [];
+  let ends = 0, runs = 0;
+  for (const S of town.streets) {
+    const original = S.edges[0][15] === 833367085;
+    if (!original && !S.edges.some(e => e[0] >= 506)) continue;
+    const L = S.path.length;
+    for (const dir of [1, -1]) {
+      const id = S.id + (dir > 0 ? ' end' : ' start'), tip = dir > 0 ? S.b : S.a;
+      const start = (back, v) => {
+        const r = rider(route.toLoop('north', 3387), 0, false);
+        r.streets.put(S, dir > 0 ? L - back : back, 0, dir);
+        around(r.pos.x, r.pos.z);
+        r.v = v;
+        return r;
+      };
+      const note = x => { if (x === 'no ground under the wheels') holes.add(id); };
+      ends++;
+      for (const v of original ? [10, 15.3] : [15.3]) {
+        const r = start(Math.min(20, L - 1), v);
+        let drop = 0;
+        for (let k = 0; k < 480; k++) {
+          const speed = r.v;
+          step(r, { steer: 0, throttle: .5, brake: 0 }, note);
+          drop = Math.max(drop, speed - r.v);
+        }
+        if (original && dir > 0 && drop > 1.5) say(false, `bike stopped beyond ${id} at ${v} m/s`);
+        runs++;
+      }
+      let back = false;
+      // At a fork a held key can select a side street. Try the other
+      // hand and approach speeds. Keep any missing contact on all attempts.
+      turn: for (const [v, lead] of [[2, 1.2], [4, 1.2], [.5, 1.2], [2, 1.8], [4, 1.8], [6, 1.8], [3, 2.5]]) for (const hand of [1, -1]) {
+        const r = start(3, v), heading = r.heading;
+        let near = false;
+        for (let k = 0; k < 720; k++) {
+          const distance = Math.hypot(r.pos.x - tip.x, r.pos.z - tip.z);
+          if (distance > 25) break;
+          near ||= distance < lead;
+          step(r, { steer: near ? hand : 0, throttle: near ? 1 : .3, brake: 0 }, note);
+          if (r.crash.fell) break;
+          if (near && Math.abs(wrap(r.heading - heading)) >= 2.8) { back = true; break turn; }
+        }
+      }
+      if (!back) missed.push(id);
+    }
+  }
+  say(ends && !holes.size, `${ends} ends, ${runs} straight rides, missing ground at ${holes.size}${holes.size ? ' ' + [...holes].join(', ') : ''}`);
+  say(!missed.length, `turned round at ${ends - missed.length} of ${ends} ends${missed.length ? '. Missed ' + missed.join(', ') : ''}`);
+}
 if (parts.includes('wild')) {
   let seed = +(arg.seed ?? 1) * 7919; const rnd = (p = 0, q = 1) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return p + seed / 4294967296 * (q - p); }; const min = +(arg.min ?? 4), found = new Map(), some = arg.all ? mine(town.streets, S => S.a) : town.streets.filter(S => S === C || S.edges.some(e => C.edges.some(c => [c[1], c[2]].some(k => k === e[1] || k === e[2])))); let falls = 0, touches = 0, stuck = 0, n = 0; const spots = [];
   for (let k = 0; k < min * 3; k++) { const S = k % 2 && !arg.all ? C : some[rnd(0, some.length) | 0], r = onStreet(S, rnd(2, S.path.length - 2), rnd() < .5 ? 1 : -1, rnd(2, 7), 0); let inp = { steer: 0, throttle: .5, brake: 0 }, w = 0, held = 0, px = r.pos.x, pz = r.pos.z, back = false;

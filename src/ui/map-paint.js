@@ -2,7 +2,7 @@
 // page only shows finished pictures. The data: tools/ui/roads.mjs.
 const TAU = Math.PI * 2;
 /** each kind of road: colour, width on the small map in pixels, and its real width in metres when the large map is near */
-const ROADS = [['#f8e7c8', 4.4, 11], ['#cfc0aa', 3, 9], ['#b9aa97', 2.4, 6.5], ['#948879', 1.8, 4.5], ['#5f5752', 1.1, 3.5]];
+const ROADS = [['#f8e7c8', 4.4, 11], ['#cfc0aa', 3, 9], ['#b9aa97', 2.4, 6.5], ['#a2968a', 1.8, 4.5], ['#5f5966', 1, 3], ['#77707d', 1.4, 5.5]], ORDER = [4, 5, 3, 2, 1, 0];
 const WATER = '#3d7391', GREEN = '#41603f', RAIL = '#e0483a', CREAM = '#f6e6cb', DARK = '#1a1620', FONT = '"Avenir Next", "Segoe UI", Inter, system-ui, sans-serif';
 /** own small drawings, 16 x 16, for both maps. [colour of the disc, shape in cream] */
 export const SIGNS = {
@@ -15,10 +15,10 @@ const shape = l => { const p = open(l), b = [1e9, 1e9, -1e9, -1e9]; for (let i =
 
 export class Painter {
   constructor(d) {
-    this.names = d.names; this.roads = [[], [], [], [], []]; for (const [kind, , name, ...l] of d.roads) this.roads[kind].push({ ...shape(l), name });
+    this.names = d.names; this.roads = [[], [], [], [], [], []]; for (const [kind, , name, ...l] of d.roads) this.roads[kind].push({ ...shape(l), name });
     this.water = d.areas.water.map(shape); this.green = d.areas.green.map(shape); this.rail = shape(d.rail);
-    this.places = d.places.map(([kind, x, z, name]) => ({ kind, x: x / 2, z: z / 2, name })); this.main = d.main.map(([n, ...l]) => ({ name: d.names[n], p: open(l) }));
-    const all = this.roads.slice(0, 4).flat(); this.box = [0, 1, 2, 3].map(i => (i < 2 ? Math.min : Math.max)(...all.map(r => r.b[i])));
+    this.places = d.places.map(([kind, x, z, name]) => ({ kind, x: x / 2, z: z / 2, name })); this.main = d.main.map(([n, ...l]) => ({ name: d.names[n], p: open(l) })); this.chowks = d.chowks.map(([x, z, name]) => ({ x: x / 2, z: z / 2, name }));
+    const all = this.roads.flat(); this.box = [0, 1, 2, 3].map(i => (i < 2 ? Math.min : Math.max)(...all.map(r => r.b[i])));
   }
   /** what the page has to know itself */
   get facts() { return { main: this.main, box: this.box }; }
@@ -29,7 +29,7 @@ export class Painter {
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(s, 0, 0, s, -x0 * s, -z0 * s); c.lineJoin = c.lineCap = 'round';
     c.globalAlpha = large ? .75 : .8; c.fillStyle = GREEN; trace(seen(this.green), true); c.fill(); c.fillStyle = WATER; trace(seen(this.water), true); c.fill(); c.globalAlpha = 1;
     const thin = large ? Math.min(1, Math.max(.34, (k / .5) ** .6)) : thick;
-    for (let i = 4; i >= 0; i--) { if (i === 4 && k < .11) continue; const [colour, px, m] = ROADS[i]; c.strokeStyle = colour; c.lineWidth = Math.max(px * thin / k, large ? m * .8 : 0); trace(seen(this.roads[i])); c.stroke(); }
+    for (const i of ORDER) { if (i === 4 && k < .06) continue; const [colour, px, m] = ROADS[i]; c.strokeStyle = colour; c.lineWidth = Math.max(px * thin / k, large ? m * .8 : 0); trace(seen(this.roads[i])); c.stroke(); }
     c.strokeStyle = RAIL; c.lineWidth = 1.5 * Math.max(.7, thin) / k; trace([this.rail]); c.stroke();
     if (large) this.words(c, { x0, z0, k, w, h, dpr }, seen);
   }
@@ -43,10 +43,11 @@ export class Painter {
     for (const [, x, y] of here) taken.push([x, y, r]);
     for (const [p, x, y] of here) { const [disc, path] = SIGNS[p.kind]; c.fillStyle = disc; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.save(); c.translate(x, y); c.scale(r / 8, r / 8); c.translate(-8, -8); c.fillStyle = CREAM; c.fill(new Path2D(path), 'evenodd'); c.restore(); }
     for (const [p, x, y] of here) if (p.name && k > .05) { const l = room(p.name, x, y + r + 9, 12, 0); if (free(l)) { taken.push(...l); write(p.name, x, y + r + 9, 12, 0, CREAM); } }
+    if (k > .1) for (const p of this.chowks) { const [x, y] = at(p.x, p.z), l = room(p.name, x, y + 11, 11.5, 0); if (x < -20 || y < -20 || x > w + 20 || y > h + 20 || !free([[x, y, 3], ...l])) continue; taken.push([x, y, 3], ...l); c.fillStyle = DARK; c.beginPath(); c.arc(x, y, 4.2, 0, TAU); c.fill(); c.fillStyle = CREAM; c.beginPath(); c.arc(x, y, 2.4, 0, TAU); c.fill(); write(p.name, x, y + 11, 11.5, 0, '#ded0ba'); }
     // each street name once, on the straightest long part of it that is in the picture
-    const best = new Map(); for (let kind = 0; kind < 4; kind++) { if (kind === 2 && k < .13 || kind === 3 && k < .4) continue; if (kind) for (const l of seen(this.roads[kind])) this.candidate(best, this.names[l.name], l.p, kind, at, w, h); else for (const m of this.main) this.candidate(best, m.name, m.p, 0, at, w, h); }
+    const best = new Map(); for (let kind = 0; kind < 6; kind++) { if ((kind === 2 || kind === 5) && k < .13 || (kind === 3 || kind === 4) && k < .4) continue; if (kind) for (const l of seen(this.roads[kind])) this.candidate(best, this.names[l.name], l.p, kind, at, w, h); else for (const m of this.main) this.candidate(best, m.name, m.p, 0, at, w, h); }
     for (const [name, b] of [...best].sort((a, b) => a[1].kind - b[1].kind || b[1].long - a[1].long)) {
-      const size = b.kind ? 11.5 : 13; c.font = `600 ${size}px ${FONT}`; if (b.long < c.measureText(name).width * .55) continue; const l = room(name, b.x, b.y, size, b.turn); if (free(l)) { taken.push(...l); write(name, b.x, b.y, size, b.turn, b.kind ? '#ded0ba' : CREAM); }
+      const size = b.kind ? 11.5 : 13; c.font = `600 ${size}px ${FONT}`; if (b.long < c.measureText(name).width * .55) continue; const l = room(name, b.x, b.y, size, b.turn); if (free(l)) { taken.push(...l); write(name, b.x, b.y, size, b.turn, b.kind > 3 ? '#a59da8' : b.kind ? '#ded0ba' : CREAM); }
     }
   }
   candidate(best, name, p, kind, at, w, h) {
