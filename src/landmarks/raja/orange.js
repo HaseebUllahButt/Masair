@@ -39,6 +39,6 @@ function house(F, lod) {
 }
 const s = TO - 1.4 + W, l = HALF + .3; // it begins behind the last arch
 export default { id: 'rajaOrange', at: { x: +(A[0] + T[0] * s - N[0] * l).toFixed(2), z: +(A[1] + T[1] * s - N[1] * l).toFixed(2), heading: 93.93 }, size: [2 * W + 1.3, 14.4, 12.4], up: 3, signs: {}, near(F) { house(F, 0); }, middle(F) { house(F, 1); }, far(F) { house(F, 2); },
-  solid: [{ box: [-W, W - OUT, D, -OUT + .1], y1: TOP }, { box: [-W, W + .33, D, 0], y0: LEDGE - .05, y1: TOP + .05 }, { box: [W + .3, W + .62, -5.8, -5.42], y1: 5.4 }],
+  solid: [{ box: [-W, W - OUT, D, -OUT + .1], y1: LEDGE }, { box: [-W, W + .33, D, 0], y0: LEDGE - .05, y1: TOP + .05 }, { box: [W + .3, W + .62, -5.8, -5.42], y1: 5.4 }],
   room: [[W + .35, 13.6, -15, .3], [W + .8, 13.6, 20.9, 35]], // open ground up to Hamilton Road, before this house and before the old corner house across the street
   lights: [{ u: 0, v: 0, d: .4, colour: 0xffe2b8, power: 1.1, radius: 8 }, ...[-3, -11].map(d => ({ u: W + .8, v: 0, d, colour: 0xffe8c8, power: 1.1, radius: 9 }))] };

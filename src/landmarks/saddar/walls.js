@@ -48,7 +48,8 @@ const wallC = wide('flashmanWallC', { x: -978, z: 836.8, heading: 131.7 }, 44, 5
   far(F) { F.box(-22, 22, 0, 2.4, -.3, -.1, mat(L.PLASTER, 0xa3a58e), 'u'); F.box(-28, 8, 0, 5.6, -21, -13, mat(L.PLASTER, 0xc99a86), 'u'); }, trees: row(-17, 17, -5.8, [0, 1], 1.2) });
 
 const CHURCH = { x: -997.7, z: 900, heading: 312.4 };
-const church = wide('churchWall', CHURCH, 50, 8, 7.4, { solid: [], // seen from the road the church stands behind it
+const church = wide('churchWall', CHURCH, 50, 8, 7.4, { solid: [], // St Paul's stands behind it. No dated picture shows it, so its ground stays open: no guessed houses there
+  room: [[-25, 25, -8, -.9], [-25, 25, 0, 3.6], [-8, 37, -50, -8]],
   near(F) { gardenWall(F, -25, -8, -.1, 1.9, { panel: 0xd6d2c6 }); gardenWall(F, -4, 25, -.1, 1.9, { panel: 0xcfcabd }); for (const u of [-8, -4.6]) F.box(u, u + .6, 0, 2.8, -.7, -.05, mat(L.BRICK, 0xa8604a), 'u', 1, .75); },
   middle(F) { gardenWall(F, -25, -8, -.1, 1.9, { panel: 0xd6d2c6, lod: 1 }); gardenWall(F, -4, 25, -.1, 1.9, { panel: 0xcfcabd, lod: 1 }); }, far(F) { F.box(-25, 25, 0, 1.9, -.3, -.1, mat(L.PLASTER, 0xc9c4b4), 'u'); },
   trees: [...row(-21, -11, -4.6, [1]), ...row(7, 22, -4.6, [0, 1])] });

@@ -3,8 +3,7 @@
 import { ROUTE } from './roads.js';
 import { rect, meet, area, centre, cut } from './claims.js';
 
-export const PLACES = { flashmans: [42.5, 15, 9.7], stpauls: [30, 16, 29.2], liaquat: [30, 28, 9.3], hospital: [30, 5, 7], mall: [34.8, 17.4, 19.3], arid: [30, 6, 8], clock: [7.6, 7.6, 19],
-  coachTerminal: [36, 24, 6.9], roadsideHotel: [18, 12, 15.9], workshops: [24, 10, 4.8], loopGarden: [13.8, 13.8, 1.4] };
+export const PLACES = { flashmans: [42.5, 15, 9.7], liaquat: [30, 28, 9.3], hospital: [30, 5, 7], mall: [34.8, 17.4, 19.3], arid: [30, 6, 8], clock: [7.6, 7.6, 19] };
 
 /** known = the answers of an earlier search (known.js), so that a start does not have to look for them again */
 export function findLandmarks({ net, route, claims, buildings, land, known, replaced = [] }) {
@@ -21,24 +20,13 @@ export function findLandmarks({ net, route, claims, buildings, land, known, repl
 
   const police = by('1232837140'); if (police) police.gone = true; // the map draws the whole ground of the traffic police as one house; pictures show trees
   if (known) { const c = by('128511709'), m = by('498798721'); if (c) c.gone = true; if (m) { m.name = ''; m.shops = m.shops.filter(s => !/shopping mall/i.test(s.name)); } for (const k of known) { if (replaced.includes(k.id)) continue; add(k.id, ...k.front, k.how); Object.assign(out.at(-1), k.more); } } else {
-  { const b = by('128511709'); if (b) { // the church stands on its mapped outline, long side to the road
-    let e = null; for (let i = 0; i < b.poly.length; i++) { const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!e || l > e.l) e = { l, r: [(q[0] - p[0]) / l, (q[1] - p[1]) / l] }; }
-    const xs = b.poly.map(p => p[0]), zs = b.poly.map(p => p[1]), m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], t = look(...m); let n = [-e.r[1], e.r[0]]; if (n[0] * t[0] + n[1] * t[1] < 0) n = [-n[0], -n[1]]; b.gone = true; add('stpauls', m[0] + n[0] * 8, m[1] + n[1] * 8, n[0], n[1], 'map outline'); } }
+  { const b = by('128511709'); if (b) b.gone = true; } // St Paul's Church: no picture with a date, so nothing stands there
   { const b = by('498798721'); if (b) { const m = centre(b.poly), t = look(...m); let f = -1e9, lo = 1e9, hi = -1e9; for (const p of b.poly) { f = Math.max(f, p[0] * t[0] + p[1] * t[1]); const u = p[0] * -t[1] + p[1] * t[0]; lo = Math.min(lo, u); hi = Math.max(hi, u); } const u = (lo + hi) / 2, x = t[0] * f - t[1] * u, z = t[1] * f + t[0] * u; b.name = ''; b.shops = b.shops.filter(s => !/shopping mall/i.test(s.name)); add('mall', x, z, t[0], t[1], 'front of the map outline'); } }
   along(route.north, 'flashmans', 95, 165, [5, 7, 10, 14, 18], 125, 'mapped hotel grounds, spot by the hotel point');
   along(route.north, 'liaquat', 2030, 2120, [5, 6, 8, 11], 2080, 'road side of the mapped park');
   { const Q = route.south, from = Q.length - 10363; /* where Faizabad is: the road from the lake comes first */ along(Q, 'hospital', from + 5470, from + 5960, [5, 7, 9, 12], from + 5720, 'road side of the mapped hospital grounds, gate spot guessed'); }
   { const Q = route.south, a = Q.nearest(1450, -5560).s, b = Q.nearest(1290, -5050).s; along(Q, 'arid', Math.min(a, b), Math.max(a, b), [5, 7, 9, 12], (a + b) / 2, 'road side of the mapped campus, gate spot guessed'); }
   { let b = null; const [w, d] = PLACES.clock; for (let x = 1040; x < 1112; x += 3) for (let z = -4690; z < -4590; z += 3) { const p = rect(x, z, 1, 0, -w / 2, w / 2, -d / 2, d / 2), n = net.near(x, z, ROUTE), c = cost(p) + Math.hypot(x - 1082, z + 4640) * .5 + (n && n.e < 7 ? 60 : 0); if (!b || c < b.c) b = { c, x, z }; } const t = look(b.x, b.z); add('clock', b.x + t[0] * d / 2, b.z + t[1] * d / 2, t[0], t[1], 'corner of 6th Road, exact island guessed'); }
-  // Faizabad: wide lots on open ground. They need level ground, a clear metre to every road, and stand on its highest point
-  const lot = (id, x, z, reach, offs, how) => { const [w, d] = PLACES[id]; let b = null, Q = null, n = null; for (const q of [route.north, route.south]) { const m = q.nearest(x, z); if (!n || m.d < n.d) { n = m; Q = q; } }
-    for (let s = Math.max(20, n.s - reach); s <= Math.min(Q.length - 20, n.s + reach); s += 4) for (const o of offs) { const p = Q.at(s, {}), k = p.w / 2 + o, X = p.x - p.rx * k, Z = p.z - p.rz * k; let lo = 1e9, hi = -1e9, free = true; for (let i = 0; i <= 6 && free; i++) for (let j = 0; j <= 4; j++) { const u = (i / 6 - .5) * (w + .8), v = -d * j / 4, ax = X + p.rz * u + p.rx * v, az = Z - p.rx * u + p.rz * v, y = land(ax, az), e = net.near(ax, az); if (e && e.e < 1.2 && Math.abs(e.y - y) < 6) { free = false; break; } lo = Math.min(lo, y); hi = Math.max(hi, y); } if (!free) continue;
-      const c = cost(box(id, X, Z, p.rx, p.rz)) + (hi - lo) * 60 + Math.max(0, Math.abs(hi - p.y) - .6) * 60 + Math.abs(s - n.s) * .12 + o * 2.5; if (!b || c < b.c) b = { c, s, o, Q: Q.tag, x: X, z: Z, nx: p.rx, nz: p.rz, hi, lo }; }
-    if (b && b.c < 400) { if (replaced.includes(id)) return; add(id, b.x, b.z, b.nx, b.nz, how); Object.assign(out.at(-1), { at: `${b.Q} ${b.s | 0} + ${b.o}`, cost: b.c | 0, y: b.hi + .03, drop: b.hi - b.lo + .1 }); } };
-  lot('coachTerminal', 1755, -6870, 120, [5, 7, 10, 14, 18, 24], 'the mapped coach terminal, moved to the road');
-  lot('roadsideHotel', 1764, -6847, 160, [5, 7, 10, 14, 18, 24], 'the mapped row of hotels beside the bus stand');
-  lot('workshops', 1947, -6918, 160, [5, 7, 10, 14, 18, 24], 'the mapped alignment workshop, moved to the road');
-  lot('loopGarden', 2220, -7420, 260, [4, 7, 10, 14], 'grass inside the interchange, exact bed guessed');
   }
   // riders must see them: blocks that the map only guessed do not stand between a landmark and the road
   for (const o of out) { const sn = Math.sin(o.turn), cs = Math.cos(o.turn), at = k => [o.x + sn * o.d / 2 + cs * o.w / 2 * k, o.z + cs * o.d / 2 - sn * o.w / 2 * k]; let Q = null, n = null; for (const q of [route.north, route.south]) { const m = q.nearest(o.x, o.z); if (!n || m.d < n.d) { n = m; Q = q; } } const road = ds => { const p = Q.at(Math.max(1, Math.min(Q.length - 1, n.s + ds)), {}); return [p.x, p.z]; };

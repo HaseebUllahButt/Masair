@@ -1,0 +1,52 @@
+// Street evidence for Rawalpindi. Keys are map ways, never street positions.
+// Metres follow the way. A picture of a corner cannot open a whole road.
+// Wires means a visible crossing. No row grants a cart or a stall.
+const views = {
+  23013908: [
+    [0, 563, 'circ_market_01..02', 'shops bikes cars crowd goods wires'],
+    [489, 563, 'circ_banni_01..02', 'shops bikes crowd']
+  ],
+  23013762: [
+    [0, 351, 'saidpur2_01 02:00..03:48', 'shops cars bikes'],
+    [351, 715, 'banni_saidpur_01..03', 'shops bikes cars crowd goods']
+  ],
+  233822657: [[0, 1686, 'saidpur2_01 00:00..01:48', 'shops cars bikes']],
+  233822658: [[0, 1685, 'saidpur2_01 00:00..01:48', 'shops cars bikes']],
+  229815097: [[40, 330, '2000080329..0601', 'shops bikes cars crowd']],
+  233822661: [
+    [290, 595, '2000080329..0601', 'shops bikes cars crowd'],
+    [116, 136, 'comm3_03 at Al Janat', 'shops bikes crowd']
+  ],
+  '-125848951': [[0, 140, 'comm3_02..03', 'shops goods crowd']],
+  203058393: [[120, 140, '1999537625', 'bikes']],
+  688983175: [[0, 10, '2000065145', 'shops cars']],
+  // Raja Bazaar: pictures of both ends only (n1..n4 and gt3 of August 2026, fa1 and fw1..fw3 of July 2026). The closed row between them is ordered by the lead, its middle is not seen
+  236165574: [[0, 378, 'fa1, gt3, n1..n4: both ends', 'shops crowd']],
+  318321582: [[0, 379, 'fa1, gt3, n1..n4: both ends', 'shops crowd']],
+  263939308: [
+    [0, 405, 'banni_kohati_01..02', 'shops bikes crowd goods cars wires'],
+    [405, 423, 'f063..066', 'bikes crowd']
+  ],
+  203048384: [[180, 200, '2000069065', 'shops cars'], [311, 331, '2000069209', 'crowd']],
+  203058397: [[0, 20, '2000069305', 'cars bikes'], [188, 208, '2000069449', 'shops cars'], [304, 324, '2000069705', 'shops cars bikes']],
+  203048381: [[0, 144, '2000069705 opposite carriageway', '']],
+  230805727: [[0, 206, '2000069369, 2000069449 opposite carriageway', 'shops cars'], [206, 736, '2000069113, 2000069145 opposite carriageway', '']],
+  10316238: [
+    [130, 150, '1999535673', 'shops'], [228, 248, '1999535785', 'shops cars'],
+    [416, 436, '1999535977', 'shops cars'], [519, 539, '1999536073', 'shops'],
+    [640, 660, '1999536473', 'shops cars'], [781, 801, '1999536601', 'shops bikes'],
+    [874, 894, '1999536681', 'cars']
+  ],
+  230172022: [[12, 32, '1999536841', 'cars'], [174, 194, '1999536681', 'shops cars'], [353, 373, '1999536537', 'cars']],
+  230172024: [[78, 98, '1999536073', 'bikes crowd'], [183, 203, '1999535977', 'shops cars']],
+  230172025: [[40, 60, '1999535881', 'shops'], [245, 265, '1999535673', 'cars']]
+};
+
+export function hasProof(S) {
+  return !S.pack && Object.hasOwn(views, S.edges[0][15]);
+}
+
+export function proven(S, s, word) {
+  return !!word && hasProof(S) && views[S.edges[0][15]].some(([a, b, , items]) =>
+    a <= s && s <= b && items.split(' ').includes(word));
+}
