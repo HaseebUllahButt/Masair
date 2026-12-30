@@ -50,7 +50,7 @@ export function shortLane(renderer) {
     if (ix) { if (ix.isGLBufferAttribute) { type = ix.type; size = ix.elementSize; } else { size = ix.array?.BYTES_PER_ELEMENT ?? ix.bytes; /* freed after the upload: city/material.js noted it */ type = size === 4 ? gl.UNSIGNED_INT : size === 2 ? gl.UNSIGNED_SHORT : 0; if (!type) return; } }
     const names = [], lists = [], used = prog.getAttributes(); for (const n in used) if (used[n].location >= 0) { const a = g.attributes[n]; if (!a && n.startsWith('instance')) return; names.push(n); lists.push(a); } // a shader of a whole family (share.js) has lists that this shape may not have: then undefined is noted, and a list that comes later is seen
     if (!holder.lane) { holder.lane = []; if (!holder.laneOut) { holder.laneOut = true; holder.addEventListener('dispose', forget); } }
-    const e = { prog, vao: theirs, g, ix, type, size, names, lists, im: object.instanceMatrix, ic: object.instanceColor, extra: extra(g), dead: false }, i = holder.lane.findIndex(q => q.prog === prog); sources(object, g); if (i < 0) holder.lane.push(e); else { holder.lane[i].dead = true; holder.lane[i] = e; }
+    const e = { prog, vao: theirs, g, ix, turn: ix ? ix.version : 0, type, size, names, lists, im: object.instanceMatrix, ic: object.instanceColor, extra: extra(g), dead: false }, i = holder.lane.findIndex(q => q.prog === prog); sources(object, g); if (i < 0) holder.lane.push(e); else { holder.lane[i].dead = true; holder.lane[i] = e; }
   }
   // Lists whose numbers change (people, lights of the traffic): which buffer of the card they went to, and what was sent last
   const buffers = new WeakMap(), missed = new WeakSet(), own = a => a.data ?? a;
@@ -60,9 +60,12 @@ export function shortLane(renderer) {
   }
   /** the lists that reported a change since the last picture */
   stats.fresh = () => { if (news.lists.size) { for (const q of news.lists) { const s = buffers.get(q); if (s === undefined) missed.add(q); else if (s.version !== q.version) send(q); } news.lists.clear(); } };
+  // The list of corners (index) got new numbers: a kind of vehicle that comes late writes its corners into the batch of all vehicles. Only three.js's own way
+  // sends this list, so the next draw goes that way once and the shape is learned again. Without this its body stays invisible (test: tools/late_shapes.mjs).
+  const old = e => e.ix !== null && e.ix.version !== e.turn;
   function known(holder, object, g) {
     const l = holder.lane; if (l === undefined) return null; let e = null; for (let i = 0; i < l.length; i++) if (l[i].prog === prog) { e = l[i]; break; }
-    if (e === null || e.g !== g || e.ix !== g.index || e.im !== object.instanceMatrix || e.ic !== object.instanceColor) return null; const { names, lists } = e, a = g.attributes; for (let i = 0; i < names.length; i++) if (a[names[i]] !== lists[i]) return null; return e;
+    if (e === null || e.g !== g || e.ix !== g.index || old(e) || e.im !== object.instanceMatrix || e.ic !== object.instanceColor) return null; const { names, lists } = e, a = g.attributes; for (let i = 0; i < names.length; i++) if (a[names[i]] !== lists[i]) return null; return e;
   }
 
   // ---- recipes ----
@@ -212,7 +215,7 @@ export function shortLane(renderer) {
   /** calm: no shape got other lists since the notes were made */
   stats.draw = (e, s, o, m, camera, scene, shifted, calm) => {
     const g = e.g, range = g.drawRange, rec = s.rec; if (range.count === 0) { stats.empty++; return; }
-    if (calm && rec !== null && !rec.dead && rec.ix === g.index && rec.im === o.instanceMatrix && rec.ic === o.instanceColor) {
+    if (calm && rec !== null && !rec.dead && rec.ix === g.index && !old(rec) && rec.im === o.instanceMatrix && rec.ic === o.instanceColor) {
       const all = rec.ix ? rec.ix.count : g.attributes.position.count, from = range.start > 0 ? range.start : 0, n = Math.min(range.start + range.count, all) - from; if (n <= 0 || n === Infinity) return;
       const t = shifted ? false : o.matrixWorld.determinantAffine() < 0;
       if (m === mat && camera === cam && e.k === kind && rec.prog === prog && rec.extra === more && t === turned && o.receiveShadow === lit && m.version === version && m.side === side && info.render.frame === frame && !m.uniformsNeedUpdate) { stats.short++; put(e, o, rec, from, n, shifted); return; }
