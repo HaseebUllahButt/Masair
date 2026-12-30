@@ -63,3 +63,27 @@ It includes stationary vehicles and skips vehicles in U-turns.
 Mean occupancy times ten gives vehicles per km. Road speed weights every vehicle by its time in the strip.
 Line speed weights each crossing once. Mix uses crossing counts.
 The fixed observer does not trigger the extra groups that a moving rider sees.
+
+## First trial after approval
+
+The shared file `src/traffic-data.js` keeps evidence, driving habits and game settings separate.
+These are proposals. The game still uses the old rules.
+
+| Faizabad arrivals per hour | North | South | Basis |
+|---|---:|---:|---|
+| Quiet | 1,540 | 1,330 | Game choice. Keep 60% of normal, close to the current quiet ratio. |
+| Normal | 2,567 | 2,216 | Estimated day hour |
+| Rush | 3,733 | 3,223 | Start at 100% of the estimated peak and check queues before changing this share. |
+| Night | 1,167 | 1,007 | Estimated late evening |
+
+1. Start near Faizabad. Give each direction its own list of arrival times. Keep the current seed and vehicle mix for this trial.
+2. Send groups of vehicles. Use the existing uneven group sizes. A group of six at 2,567 per hour uses about 8.4 seconds of demand. Vary the gaps inside and between groups. Keep the total time budget.
+3. Let a driver enter outside sight when there is room for that vehicle. Check the actual lane and any turning traffic. If blocked, keep the driver first in line. Release the queue at safe intervals. Record unmet demand separately. A blocked entrance must never release the whole backlog at once.
+4. Account for the moving road window. Prepare each unseen section from the same arrival times and expected travel times. Count vehicles already present. Do not send a second group when the rider slows or reverses.
+5. Count actual joins and exits at each junction. Carry through traffic forward, subtract exits and add joins once. Do not use Faizabad totals at every junction. Unknown turn shares stay empty until the films give a split.
+6. Compare both speeds again before changing free speeds. A high speed can give a sparse road even when the hourly count is right. Avoid adding vehicles to correct a speed error.
+7. Keep the current moving groups in Saddar during the first trial. Check the 200 to 900 m film section for about five moving vehicles within 40 m. Use 0.4 rickshaws per view as a game target because the camera follows the same one. Check the other carriageway too.
+
+Keep the existing 1.9 m path check. Flag any normal stop over eight seconds outside a real junction wait.
+Check for contacts, falls and closed queues. Compare the same seeds on both roads before and after each change.
+Check the moving view and frame time on the test PC before any merge. The fixed counter cannot prove 60 frames per second.

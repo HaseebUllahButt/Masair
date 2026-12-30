@@ -61,6 +61,14 @@ export const BEHAVIOUR = {
 
 // Proposed limits for play. Keep these separate from the survey.
 export const GAME = {
+  // Start at the survey scenarios near Faizabad. Quiet keeps about 60% of normal
+  // as in the current fixed counts. No survey value exists for the quiet setting.
+  murree: {
+    quietOfNormal: .60,
+    rushOfEstimate: 1,
+    // Compare with the film while moving. Never force a count in front of a rider.
+    saddarView: { from:200, to:900, metres:40, moving:5, rickshaws:.4 },
+  },
   clearMetres: 1.9,  // Existing WAY in ride/drivers.js.
   standSeconds: 8,   // Review longer normal stops except actual junction waits.
 };
