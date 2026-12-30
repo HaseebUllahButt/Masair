@@ -532,6 +532,12 @@ export function buildChunk(id, net, near, route) {
       if(wing && a.s===guard[0]){
         const end=d=>({x:A.x+A.ox*d,z:A.z+A.oz*d,ox:-a.p.dx,oz:-a.p.dz});
         const reach=10;
+        for(const d of [0,reach]){
+          const sign=d ? 1 : -1;
+          const face=(u,h)=>hard.v(A.x+A.ox*d-u*a.p.dx,a.p.y+h,A.z+A.oz*d-u*a.p.dz,
+            sign*A.ox,0,sign*A.oz,u,h,COL.conc,sa,LAY.concrete);
+          hard.q(face(0,-.32),face(.32,-.32),face(.32,.9),face(0,.9));
+        }
         strip(a,{...a,s:a.s+reach},end(0),end(reach),[[0,-.32],[0,.9],[.32,.9],[.32,-.32]],COL.conc,LAY.concrete,sa,sa);
       }
       const layer = faiz ? 48 : way ? 45 : LAY.concrete;
