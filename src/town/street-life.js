@@ -35,7 +35,7 @@ const alike = (a, b) => a && b && a[0] === b[0] && (a[0] === 'park-auto' ? Math.
 const another = (t, id, last) => { for (let n = 0; n < 9; n++) { const s = id + (n ? '.' + n : ''); if (!alike(carLook(t, s), last)) return s; } return id; };
 const MIX = ['car', 'car', 'car', 'car', 'car', 'van', 'rickshaw'];
 /** nothing is parked along these lines beside the road (x and z of both ends). Haider Road before the old house and the crossing after it: photo 1999535673 */
-const EMPTY = [[-1645.6, 158.9, -1603.7, 197.3]], empty = (x, z) => EMPTY.some(([x0, z0, x1, z1]) => { const dx = x1 - x0, dz = z1 - z0, f = ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz); return f > 0 && f < 1 && Math.hypot(x - x0 - f * dx, z - z0 - f * dz) < 5; });
+const EMPTY = [[-1645.6, 158.9, -1591.2, 208.8]], empty = (x, z) => EMPTY.some(([x0, z0, x1, z1]) => { const dx = x1 - x0, dz = z1 - z0, f = ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz); return f > 0 && f < 1 && Math.hypot(x - x0 - f * dx, z - z0 - f * dz) < 5; });
 const NOBODY = [0, 0, 0], MEN = [0, 0, 0, 1, 1, 2, 3, 3], ALL = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6], WORK = [0, 0, 3, 3, 6], PI = Math.PI;
 
 /** somebody rests in the shade of a tree on the middle strip: he squats at the trunk and looks at the road (photos of Commercial Market Road, July 2024) */
@@ -151,10 +151,10 @@ export function lifeOf(K) {
       had += some; wait = Math.min(R.of([1, 1, 2, 3, 3, 4, 5]), Math.max(1, per / 2.4)); if (some) s = u + (per > 9 ? R.in(.1, .8) : R.in(.4, 3)); } } }
 
   /** clothes that hang under a red cloth on four posts, before a wall: Haider Road after the crossing, photo 1999535673, two stalls about 9 m apart. x and z between the road and the wall */
-  const RAGS = [[-1616.9, 185.2], [-1610.4, 191.4]];
+  const RAGS = [[-1600.8, 200], [-1594.1, 206.1]];
   function rags(roof) {
-    RAGS.forEach(([x, z], i) => { const n = K.nearest(x, z), T = n && sides.find(T => T.S === n.S && T.sg === (n.lat < 0 ? -1 : 1)); if (!T) return; const w = room(T, n.s, 7.5), id = `${T.tag}rags${i}`; let seed = id, it = null; for (let k = 0; (dice('shadeL' + seed)() * 7 | 0) !== 4; k++) seed = id + k; // the first number of the dice is the colour of the cloth: shade() in bazaar.js
-      for (const ds of [0, 1, -1, 2, -2, 3, 4]) { for (let e = i ? Math.min(3, w - 1.2) : w - 1.05; e > 1.3 && !it; e -= .15) { it = roof('shadeL', ...turned(T, n.s + ds, e, PI), seed, n.S); if (it) { const at = (u, d) => [it.x + it.rx * u - it.rz * d, it.z + it.rz * u + it.rx * d]; for (const u of [-.87, .87]) put('rack', ...at(u, -.42), it.rx, it.rz, id + (u < 0 ? 'a' : 'b'), { S: n.S });
+    RAGS.forEach(([x, z], i) => { let n = null, T = null; for (const q of sides) if (q.S.name === 'Haider Road (Lawrence Road)') for (let s = 2; s < q.P.length - 2; s++) { const p = q.spot(s, 3), d = Math.hypot(p.x - x, p.z - z); if (d < 3 && (!n || d < n.d)) { n = { d, s, S: q.S }; T = q; } } if (!T) return; const w = room(T, n.s, 7.5), id = `${T.tag}rags${i}`; let seed = id, it = null; for (let k = 0; (dice('shadeL' + seed)() * 7 | 0) !== 4; k++) seed = id + k; // the first number of the dice is the colour of the cloth: shade() in bazaar.js
+      for (const ds of [0, 1, -1, 2, -2, 3, 4]) { for (let e = i ? Math.min(3, w - 1.2) : w - 1.05; e > 1.3 && !it; e -= .15) { it = roof('shadeL', ...turned(T, n.s + ds, e, PI), seed, n.S); if (it) { const at = (u, d) => [it.x + it.rx * u - it.rz * d, it.z + it.rz * u + it.rx * d]; for (const u of [-.87, .87]) for (const [du, d] of [[0, -.42], [0, -.2], [.06, 0], [-.06, .1]]) if (put('rack', ...at(u + du, d), it.rx, it.rz, id + (u < 0 ? 'a' : 'b'), { S: n.S })) break;
         const face = Math.atan2(-it.rz, it.rx), a = at(.95, .5), b = at(-.5, .75); person(0, ...a, face, POSE.sell, id + 'v', { S: n.S }); person(i ? 1 : 3, ...b, to(...b, ...at(-.6, -.42)), POSE.look, id + 'c', { S: n.S }); } } if (it) break; } count.rags = (count.rags ?? 0) + (it ? 1 : 0); }); }
 
   /** cars, vans, rickshaws at the kerb, or side by side at an angle where there is room for it: some with the nose to the shops, some with the back */
