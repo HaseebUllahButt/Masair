@@ -23,8 +23,8 @@ export function settle(cells, heights) {
   return old;
 }
 export const walkName = w => w.side + Math.round(w.s0);
-/** how far the drawn ground lies over (or under) the pavement line at s metres of a walking strip, o metres from the kerb. rest: decimetres from the start, centimetres at .78 m, centimetres at 1.42 m, and so on */
+/** how far the drawn ground lies over (or under) the pavement line at s metres of a walking strip, o metres from the kerb. rest: decimetres from the start, then centimetres at .78, 1.1 and 1.42 m from the kerb, and so on (walk-heights.js) */
 export function restAt(w, s, o) {
-  const r = w.rest; if (!r) return 0; const d = (s - w.s0) * 10; let i = 0; while (i + 3 < r.length && r[i + 3] < d) i += 3; const j = Math.min(i + 3, r.length - 3), k = j === i ? 0 : Math.max(0, Math.min(1, (d - r[i]) / (r[j] - r[i]))), t = Math.max(0, Math.min(1, (o - .78) / .64));
-  const a = r[i + 1] + (r[j + 1] - r[i + 1]) * k, b = r[i + 2] + (r[j + 2] - r[i + 2]) * k; return (a + (b - a) * t) / 100;
+  const r = w.rest; if (!r) return 0; const d = (s - w.s0) * 10; let i = 0; while (i + 4 < r.length && r[i + 4] < d) i += 4; const j = Math.min(i + 4, r.length - 4), k = j === i ? 0 : Math.max(0, Math.min(1, (d - r[i]) / (r[j] - r[i]))), t = Math.max(0, Math.min(2, (o - .78) / .32)), l = t < 1 ? 1 : 2;
+  const a = r[i + l] + (r[j + l] - r[i + l]) * k, b = r[i + l + 1] + (r[j + l + 1] - r[i + l + 1]) * k; return (a + (b - a) * (t - l + 1)) / 100;
 }
