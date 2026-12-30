@@ -1,3 +1,7 @@
+// Use the same dust on the left pavement, parking area and soil behind them.
+export const SADDAR_DUST = 72;
+export const dustAt = s => s >= 640 && s <= 852 ? SADDAR_DUST : 0;
+
 // Northbound metres on Murree Road. The open forecourt in Saddar has no step.
 // Taper on the same two-metre panels as the paving and keep the house bases.
 export function apron(s) {
