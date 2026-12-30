@@ -253,10 +253,12 @@ export class Drivers {
   /** room to start: the whole way round is played forward against everybody near, and the rider is not in the way */
   canTurn(c, o, g) {
     const near = this.near ??= [], me = this.b0 ??= {}, a = this.b1 ??= {}, la = c.size[2] / 2, wa = c.size[0] / 2, top = Math.min(5, Math.sqrt(2.2 * g.r)); near.length = 0; const op = o.open; if (op && this.comes(o)) return false;
-    for (const q of this.cars) if (q !== c && (q.loop === o || (q.road === o.from ? op ? q.s > o.a - 80 && q.s < o.a + 26 : q.s > o.a - 26 : q.s < o.b + 34 && (!op || q.s > o.b - 200)))) { if (op) { q.pad = 0.25; q.uu = q.u; q.vv = q.v; q.on = 0; near.push(q); continue; } if (!q.loop && q.still > 6 && q.still > c.still && this.t - q.needs < 0.5) return false; /* it needs an empty turn to roll on */ if (!q.loop && q.past && q.v > 0.05 && q.road === o.from) return false; /* it rolls on just now */
-      // A driver behind this row can be waiting for the rider. He cannot claim the turn from there.
-      if (!q.loop && q.road === o.from && q.still > c.still + 5 && q.s > o.a - 13 &&
-          q.s + q.hl >= c.s - la && !(this.t - c.pass < 2)) return false;
+    for (const q of this.cars) if (q !== c && (q.loop === o || (q.road === o.from ? op ? q.s > o.a - 80 && q.s < o.a + 26 : q.s > o.a - 26 : q.s < o.b + 34 && (!op || q.s > o.b - 200)))) { if (op) { q.pad = 0.25; q.uu = q.u; q.vv = q.v; q.on = 0; near.push(q); continue; }
+      // A vehicle that has rolled ahead must clear the turn before the next row can move.
+      const sameRow = !q.loop && q.road === o.from && q.s + q.hl >= c.s - la;
+      if (sameRow && q.still > 6 && q.still > c.still && this.t - q.needs < 0.5) return false;
+      if (!q.loop && q.past && q.v > 0.05 && q.road === o.from) return false; // still rolling forward
+      if (sameRow && q.still > c.still + 5 && q.s > o.a - 13 && !(this.t - c.pass < 2)) return false;
       near.push(q); this.point(g, 0, me); this.body(q, a); if (this.touch(me, la, wa, a, q.size[2] / 2, q.size[0] / 2, 0.16)) { q.pass = c.needs = this.t; return false; } /* shoulder to shoulder: the tail would swing into it */ q.pad = this.touch(me, la, wa, a, q.size[2] / 2, q.size[0] / 2, 0.3) ? 0.12 : 0.3; q.uu = q.u; q.vv = q.v; q.on = 0; }
     if (this.meets(c, g, 0, Math.PI, this.rider.v > 0.5 ? 2.2 : 0.9)) return false; if (this.rider.v > 1) for (const soon of [1.2, 2.4]) if (this.meets(c, g, 0, Math.PI, 1, soon)) return false; if (!near.length) return true;
     let u = 0, v = c.v; for (let t = 0; t < 14 && u < Math.PI; t += 0.2) { v = Math.min(top, v + 0.32); this.point(g, u, me); for (const q of near) { let more = 0; if (q.loop) { const h = q.arc; this.point(h, q.uu, a, q.on); q.vv = Math.min(5, Math.sqrt(2.2 * h.r), q.vv + 0.32); if (q.uu < Math.PI) q.uu = Math.min(Math.PI, q.uu + q.vv * 0.2 / a.d); else q.on += q.vv * 0.2; } else { this.body(q, a); if (q.road === o.to || op) { a.x += a.c * q.v * t; a.z += a.s * q.v * t; } if (op && q.road === o.to) more = q.v * (0.5 + 0.08 * t); /* more than a second in front of it stays free too */ a.x += a.c * more; a.z += a.s * more; } if (this.touch(me, la, wa, a, q.size[2] / 2 + more, q.size[0] / 2, q.pad)) { if (!q.loop && q.road === o.from) q.pass = this.t; /* it stands in the way: it may go first */ return false; } } u += v * 0.2 / me.d; }
@@ -280,10 +282,23 @@ export class Drivers {
   side(c) { return c.sd; }
   /** half the width a vehicle needs, turned as it is */
   half(o) { return o.hw + o.hl * (o.loop ? Math.abs(Math.sin(o.yaw)) : Math.abs(o.yaw)); }
-  /** does somebody turn round at this end just now? */
-  turning(o) { for (const q of this.cars) if (q.loop === o && q.u < 1.4) return true; return false; }
+  // The queue can roll straight ahead once the tail has cleared its lane.
+  // canTurn still checks the whole arc before the vehicle turns.
+  turning(o, c) {
+    for (const q of this.cars) if (q.loop === o && q.u < 1.4 && q.lat - this.half(q) < c.lat + c.hw + .3) return true;
+    return false;
+  }
   /** somebody stands between this one and the median, or close in front */
-  squeezed(c, L) { for (const q of L) if (q !== c && q.s > c.s - 5 && (q.lat > c.lat && q.lat < c.lat + 2.4 || q.s > c.s + 1 && Math.abs(q.lat - c.lat) < 1.9)) return true; return false; }
+  squeezed(c, L) {
+    for (const q of L) {
+      if (q === c || q.s <= c.s - 5) continue;
+      // Keep room for an approaching bike. A stopped one wholly behind cannot block the roll forward.
+      if (q.still > 2.5 && q.s + q.hl < c.s - c.hl) continue;
+      // A bike can stand beside a van without taking any of its lane.
+      if ((q.lat > c.lat || q.s > c.s + 1) && Math.abs(q.lat - c.lat) < c.hw + this.half(q) + .3) return true;
+    }
+    return false;
+  }
   drive(c, i, L, dt) {
     const F = this.plain[c.road], pw = wide(F, c.s), lanes = lanesAt(F, c.s), hw = pw / 2, m = this.me[c.road], w = c.hw, l = c.hl, sd = c.sd; c.age += dt; c.think -= dt; c.yieldT -= dt; c.hit -= dt; if (c.hazard > 0) c.hazard -= dt;
     if (c.flip) { c.acc = c.halt ? -7 : 0; c.braking = !!c.halt; return; }
@@ -315,7 +330,7 @@ export class Drivers {
       if (m.face < 0 && gap < 70 && gap > -2 && side < 1.6) { if (gap < 40) { const top = side < 0.5 ? 3 : 6.5; if (c.v > top) a = Math.min(a, clamp((top - c.v) * 0.9, -4.5, 0)); } if (!c.warned && gap < 58) { c.warned = true; c.flash = 1.3; c.think = Math.min(c.think, 0.15); if (this.t - this.lastTap > 1.1) { this.lastTap = this.t; this.onTap?.(c, true); } } } }
     if (m.s < c.s) c.warned = false; c.flash = Math.max(0, c.flash - dt); if (mine && c.v < 0.4) { c.wait += dt; if (c.wait > 3.5 && this.t - this.lastTap > 4) { c.wait = 0; this.lastTap = this.t; this.onTap?.(c); } } else c.wait = 0;
     // the road ends: up to the start of the half circle, and round when it is free
-    let end = false; for (const o of this.loops) if (o.near && o.from === c.road && c.s > o.a - 90 && c.s < o.a - 3 && !c.fixed) { const d = o.a - (c.past ? LINE - 5.5 : LINE) - c.s; if (d > 20) c.past = false; else if (d < 1 && !c.past && c.still > 2.5 && !this.turning(o) && !this.squeezed(c, L)) c.past = true; /* shoulder to shoulder: the one nearest to the opening goes on a little and then round */ if (c.stopAt != null && c.dwell <= 0) c.stopAt = null; if (d < 45) { c.ind = 1; end = true; if (d > 6 && c.want == null) c.aim = laneAt(pw, lanes, Math.round(((c.lat + hw - 0.25) / (pw - 0.5)) * lanes - 0.5)); } if (d < 1 && c.v < 6) { const g = this.arc(o, c.lat, c.s, c); if (this.canTurn(c, o, g)) { c.loop = o; c.arc = g; c.u = 0; c.want = null; return; } } { const g = Math.max(0.05, d + 1.5), k = press(A, D, T, c.v, up, g, 0, s0); if (k < a) a = k; if (g < room) room = g; } if (d > 1.5) up = spent(c.v, v0 = Math.min(v0, 4 + d * 0.25)); }
+    let end = false; for (const o of this.loops) if (o.near && o.from === c.road && c.s > o.a - 90 && c.s < o.a - 3 && !c.fixed) { const d = o.a - (c.past ? LINE - 5.5 : LINE) - c.s; if (d > 20) c.past = false; else if (d < 1 && !c.past && c.still > 2.5 && !this.turning(o, c) && !this.squeezed(c, L)) c.past = true; /* shoulder to shoulder: the one nearest to the opening goes on a little and then round */ if (c.stopAt != null && c.dwell <= 0) c.stopAt = null; if (d < 45) { c.ind = 1; end = true; if (d > 6 && c.want == null) c.aim = laneAt(pw, lanes, Math.round(((c.lat + hw - 0.25) / (pw - 0.5)) * lanes - 0.5)); } if (d < 1 && c.v < 6) { const g = this.arc(o, c.lat, c.s, c); if (this.canTurn(c, o, g)) { c.loop = o; c.arc = g; c.u = 0; c.want = null; return; } } { const g = Math.max(0.05, d + 1.5), k = press(A, D, T, c.v, up, g, 0, s0); if (k < a) a = k; if (g < room) room = g; } if (d > 1.5) up = spent(c.v, v0 = Math.min(v0, 4 + d * 0.25)); }
     for (let j = 0; j < this.ghosts.length; j++) { const g = this.ghosts[j]; if (g.road !== c.road) continue; const gap = this.gapTo(c, g, sd); if (gap < 85 && gap > -l) { const k = press(A, D, T, c.v, up, gap, g.v, s0); if (k < a) a = k; if (gap < room) room = gap; if (gap < (g.flow ? Math.max(0, c.v - g.v) ** 2 / 9 + 0.4 : c.v * c.v / 9 + 2)) a = Math.min(a, -6); } }
     // an ordinary opening: over to the median lane with the indicator on, wait for a gap, and round. Nobody waits for ever
     if (c.gap) {
