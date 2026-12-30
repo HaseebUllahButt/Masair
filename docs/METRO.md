@@ -164,3 +164,18 @@ Plain supports use light cream. The vines sit on white up to the deck.
 The older vine and green arch descriptions cover much longer runs than the film proves.
 The leaves and lettering are drawn by hand. No private portraits or sponsor artwork are used.
 I rejected KartaView 1999422233 because the rider obscures the pier. The 2015 construction photos do not establish present paint.
+
+### Marir Chowk and Liaquat Bagh stairs
+
+The 6 November 2026 [ride film](https://www.youtube.com/watch?v=xAq9K0RZY0I)
+shows two different structures. Frames q02 and q10 show open white steel
+landing towers on the median. Frames l03, q03, l11 and q11 show red roofs
+and white frames on the public stairs and bridges across the road.
+KartaView 1999531945 and 1999531913 show the Marir frames from the southbound
+lane on 30 June 2024. In 1999500265 that day the red Liaquat Bagh walkway
+is visible, but the median stair is unclear. We used the later film there.
+
+The tower feet fit between the mapped piers at north 1263–1283 m and
+2065–2081 m. The exact positions, number of steps, door under the deck and
+height of each landing are estimates. The street entrances keep their mapped
+footprints. The median stairs have no roof.
