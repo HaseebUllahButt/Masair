@@ -74,9 +74,9 @@ export default [
   { id: 'palacePole', at: at(61.4, -2099.2, 96.4), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // north of the red Honda bays (f049)
   { id: 'kohatiPole', at: at(149.6, -2464.5, 116.2), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // north of Gujranwala Sweets (f064 to f066)
   { id: 'roninPole', at: at(86.6, -2293.3, 104.6), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // before the RONIN shop, with a drum and a web of wires (f054)
-  { id: 'warisMinarA', at: at(145.5, -2322, 0), size: [2.8, 2.8, 18], signs: {}, ...forms(minaret), solid: [{ box: [-1, 1, -2.4, -.4], y0: 0, y1: 18 }] },
-  { id: 'warisMinarB', at: at(164.5, -2376.5, 0), size: [2.8, 2.8, 18], signs: {}, ...forms(minaret), solid: [{ box: [-1, 1, -2.4, -.4], y0: 0, y1: 18 }] },
-  { id: 'warisMinarC', at: at(191.4, -2435.3, 0), size: [2.8, 2.8, 18], signs: {}, ...forms(minaret), solid: [{ box: [-1, 1, -2.4, -.4], y0: 0, y1: 18 }] },
+  { id: 'warisMinarA', at: at(145.5, -2322, 0), size: [2.8, 2.8, 18], signs: {}, ...forms(minaret), solid: [{ box: [-1.35, 1.35, -2.75, -.05], y0: 0, y1: 18 }] },
+  { id: 'warisMinarB', at: at(164.5, -2376.5, 0), size: [2.8, 2.8, 18], signs: {}, ...forms(minaret), solid: [{ box: [-1.35, 1.35, -2.75, -.05], y0: 0, y1: 18 }] },
+  { id: 'warisMinarC', at: at(191.4, -2435.3, 0), size: [2.8, 2.8, 18], signs: {}, ...forms(minaret), solid: [{ box: [-1.35, 1.35, -2.75, -.05], y0: 0, y1: 18 }] },
   { id: 'nazPole', at: at(232.9, -2617.2, 118.8), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // at Naz Cinema, in a web of wires (f083, f084)
   { id: 'stonePlanter', at: at(168.4, -2499.5, 117.8), size: [5.2, 1.2, 2.6], signs: {}, ...forms(planter), solid: [{ box: [-2.5, 2.5, -1.1, 0], y0: 0, y1: 2.35 }] }, // the dark stone bed before the cycle shop (f070, f071)
   { id: 'hallPole', at: at(7.1, -1726.4, 104.5), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // before the blue glass house (f032)
