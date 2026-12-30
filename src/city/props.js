@@ -136,13 +136,29 @@ export function rack(F, R, lo) {
   for (let i = 0; i < n; i++) { const u = -.75 + (i + .5) * w, h = R.in(.75, 1.25), t = R.in(-.35, .35), c = R.of([0x8a2f4a, 0x24476b, 0xd9b04a, 0x3f7a62, 0xe6ded0, 0x2b2a2e, 0xc65a3a, 0x6b4a7a, 0x9fb7a6, 0xb03a34]), G = F.sub(u, 0, 0, Math.PI / 2 - t), top = 1.56, y = top - h;
     for (const e of [0, Math.PI]) { const g = G.sub(0, 0, 0, e); g.m.face([g.at(-.23, y, .035), g.at(.23, y, .035), g.at(.21, top - .12, .03), g.at(.05, top, .01), g.at(-.05, top, .01), g.at(-.21, top - .12, .03)], [[0, h], [.46, h], [.44, .12], [.28, 0], [.18, 0], [.02, .12]], c, [.75, .75, 1, 1, 1, 1], L.CLOTH, 0, 0, 24); } }
 }
+/** Haider Road, photos of June 2024: a full bush from the ground up, 1.1 to 1.4 m high. Most are balls, some of the wide ones
+ * are cut like a box. A dark body stands inside the leaves, so that nobody looks through. */
+export function roundBush(F, R, low, signs, item) {
+  const wide = item.t === 'broadBush', square = wide && R.is(.4), r = (wide ? .72 : .55) * R.in(.94, 1), h = R.in(1.1, 1.38);
+  const leaf = m(L.LEAF, R.of([0x43562b, 0x43552e, 0x535d32])), turn = -Math.atan2(F.rz, F.rx), [x, y, z] = F.at(0, 0, 0);
+  if (square) {
+    F.box(-r * .84, r * .84, 0, h * .76, -r * .58, r * .58, leaf, 'u', .92, .45);
+    F.m.plant(4, x, y, z, r * .93, h * .95, r * .93, turn, R()); return;
+  }
+  const n = low ? 5 : 8, rings = [[0, .56, .42], [.22, .8, .62], [.66, .8, .92], [.93, .36, 1]];
+  for (let i = 1; i < rings.length; i++) { const [v0, a, d0] = rings[i - 1], [v1, b, d1] = rings[i]; F.tube(0, 0, h * v0, h * v1, r * a, r * b, n, leaf, i === 3, d0, d1); }
+  F.m.plant(0, x, y + h * .17, z, r * .89, h * .8, r * .89, R() * 6.28, R()); // the leaves reach 1.12 times as wide, and a fifth of their height below their foot
+}
+
 /** a clipped hedge with orange or pink flowers, for the strip between two roads */
 export function bush(F, R) {
   const top = R.in(.62, .78), put = (kind, u, v, w, h, d, tone) => { const [x, y, z] = F.at(u, v, 0); F.m.plant(kind, x, y, z, w, h, d, -Math.atan2(F.rz, F.rx), tone); }; // the page draws the leaves (foliage.js)
   for (const s of [-1, 1]) put(4, s * .7, 0, .72, top, .42, R()); for (let i = 0; i < 4; i++) put(1, -1.08 + i * .72, top * .45, .36, top * .62, .36, R());
 }
 /** a big clipped bush, as high as a man and as wide */
-export function shrub(F, R) { const [x, y, z] = F.at(0, 0, 0), r = R.in(.8, .98), h = R.in(1.1, 1.5), a = -Math.atan2(F.rz, F.rx); F.m.plant(4, x, y, z, r * .92, h * .9, r * .78, a, R()); F.m.plant(4, x, y, z, r * .8, h * .78, r * .92, a + .79, R()); F.m.plant(0, x, y + h * .42, z, r * .82, h * .66, r * .82, a, R()); } // two boxes across each other and a round top
+export function shrub(F, R) {
+  const [x, y, z] = F.at(0, 0, 0), r = R.in(.8, .98), h = R.in(1.1, 1.5), a = -Math.atan2(F.rz, F.rx);
+  F.m.plant(4, x, y, z, r * .92, h * .9, r * .78, a, R()); F.m.plant(4, x, y, z, r * .8, h * .78, r * .92, a + .79, R()); F.m.plant(0, x, y + h * .42, z, r * .82, h * .66, r * .82, a, R()); } // two boxes across each other and a round top
 /** a high steel lamp with one arm over each of two roads */
 export function lampTwo(F, R, lo, signs, item) {
   const k = m(L.METAL, 0x8d9294), c = R.is(.3) ? 0xffb765 : 0xfff2e0; F.box(-.17, .17, 0, .5, -.17, .17, m(L.CONCRETE, 0x9a948a), 'u');

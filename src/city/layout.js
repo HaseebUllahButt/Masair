@@ -25,7 +25,7 @@ const FEEL = { saddar: { life: .75, park: .75 }, old: { life: 1, park: .6 }, mid
 const CITY = GREEN_Z;
 /** trees beside Murree Road that pictures of 2026 show, outside the parks of the map: side, from, to in north metres, distance from the kerb.
  *  The first three are read from a ride film, so their places are good to about 40 m */
-const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]], ['north', 3148, 3160, [5, 9]]];
+const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]], ['south', 4468, 4514, [6, 10]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6, bag: 11 };
 const STEP = 34; // metres between poles
 // houses that must go. m3618: see below. 23628078: Moti Plaza, now two models. The others are made up, and the photos of 2022 and 2024 show open ground there: slopes beside the railway, the park, the apron of the helmet shops
@@ -50,6 +50,7 @@ const SCENES = [
   { at: 'Sonex Fans', things: [['cartons', .8, 3.2, PI], ['cartons', 2.1, 3.3, PI], ['fridge', 6.2, 3.4, PI], ['bags', 9.6, 2.6, PI]], people: [] },
   { at: 'Pak Electronics', things: [['fans', 1.6, 3.3, PI], ['fans', 3.9, 3.4, PI], ['stools', 6, 3.1, PI], ['cartons', 7.6, 3.4, PI]], people: [['man', 4.8, 2.6, 'look', 3.9, 3.4]] },
   { at: 'Gujranwala Sweets', things: [['bike', 3.4, 2.75, PI / 2], ['bike', 5.6, 2.7, PI / 2 + .12], ['bike', 8, 2.75, PI / 2 - .1]], people: [['man', -.9, 2.8, 'talk', -.1, 2.6], ['youth', -.1, 2.6, 'talk', -.9, 2.8], ['elder', 1.5, 2.6, 'stand', 1.5, 0]] },
+  { at: 'Laboratory row', things: [['bananas', 2, 2.6, PI], ['bananas', 9.4, 2.6, PI], ['bananas', 12.1, 2.6, PI]], people: [['man', .62, 2.6, 'look', 2, 2.5], ['youth', 7.9, 2.6, 'look', 9.4, 2.5], ['man', 13.6, 2.6, 'talk', 14.3, 2.5], ['youth', 14.3, 2.5, 'talk', 13.6, 2.6]] }, // three banana carts at the road edge, a seller at each (f100)
 ];
 /** the shops of SCENES: the film shows what stands before them, so they put out no goods of their own */ const SHOWN = new Set(SCENES.map(S => S.at));
 /** where SCENES says all: nothing else is put at the kerb or along the strip */ const staged = (tag, n) => tag === 'north' && (n > BRIDGE - 48 && n < BRIDGE + 24 || n > 3841 && n < 3853);
