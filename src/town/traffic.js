@@ -921,12 +921,22 @@ export class Locals {
   stopsFor(c, P, dt) {
     const { zone, leg } = P;
     // a rickshaw or a van stops at the edge for somebody, and goes on
-    if (c.run != null && (c.run -= c.v * dt) < 0 && !c.rest) { c.run = this.rnd(8, 20); const many = STOPS[c.kind.id]; if (many && leg && !c.pass && (!zone || zone.a - c.u - c.hl > 26) && !c.zones.some(o => o.b > c.u - c.hl - 14 && o.a < c.u + 26)) { const H = this.here(c), w = H?.w ?? 0; if (w > 6.2 && (!H.S.oneway || c.kind.id === 'isbFeeder') && this.rnd() < many && !this.cars.some(o => o.rest && Math.abs(o.x - c.x) + Math.abs(o.z - c.z) < 30)) c.rest = new Rest(-(w / 2 - c.hw - .16) - (H.abs - c.side), this.rnd(3.5, 8)); } if (!c.rest && !many) c.run = 1e9; }
+    if (c.run != null && (c.run -= c.v * dt) < 0 && !c.rest) { c.run = this.rnd(8, 20); const many = STOPS[c.kind.id]; if (many && leg && !c.pass && (!zone || zone.a - c.u - c.hl > 26) && !c.zones.some(o => o.b > c.u - c.hl - 14 && o.a < c.u + 26)) { const H = this.here(c), w = H?.w ?? 0; if (w > 6.2 && (!H.S.oneway || c.kind.id === 'isbFeeder') && this.rnd() < many && !this.cars.some(o => o.rest && Math.abs(o.x - c.x) + Math.abs(o.z - c.z) < 30)) { const side = -(w / 2 - c.hw - .16) - (H.abs - c.side), t = this.rnd(3.5, 8); if (this.edgeFree(c, P, side, 14)) c.rest = new Rest(side, t); } } if (!c.rest && !many) c.run = 1e9; }
+  }
+  /** is nobody on foot on the strip at the edge where he wants to stand? */
+  edgeFree(c, P, side, ahead) {
+    const to = side - c.side;
+    for (let i = 0; i < P.n; i++) {
+      const b = P.B[i]; if (b.soft !== 2) continue;
+      const dx = b.x - c.x, dz = b.z - c.z, on = dx * c.ch + dz * c.sh, lat = dz * c.ch - dx * c.sh;
+      if (on > -c.hl - .5 && on < c.hl + ahead && lat < Math.max(0, to) + c.hw + .4 && lat > Math.min(0, to) - c.hw - .4) return false;
+    }
+    return true;
   }
   /** he stands at the edge for somebody, or is on his way there */
   resting(c, P, dt) {
     const { zone } = P;
-    if (c.rest) { const e = c.rest; if (e.t <= 0 || zone && zone.a - c.u - c.hl < 3 || c.hit > 0) { c.rest = null; c.run = cart(c.kind) ? 30 : c.kind.id === 'isbFeeder' ? this.rnd(180, 300) : this.rnd(90, 260); } else if (Math.abs(this.kept(c, e.side) - c.side) < .12 || e.t < 3 && c.v < .2) { P.rests = true; if (c.v < .2) e.t -= dt; } else { P.crawl = Math.min(P.crawl, 2.6); if (c.v < .3) e.t -= dt * .3; } }
+    if (c.rest) { const e = c.rest; if (e.t <= 0 || zone && zone.a - c.u - c.hl < 3 || c.hit > 0 || c.v > .5 && Math.abs(e.side - c.side) > .12 && !this.edgeFree(c, P, e.side, 4) /* somebody walks there now */) { c.rest = null; c.run = cart(c.kind) ? 30 : c.kind.id === 'isbFeeder' ? this.rnd(180, 300) : this.rnd(90, 260); } else if (Math.abs(this.kept(c, e.side) - c.side) < .12 || e.t < 3 && c.v < .2) { P.rests = true; if (c.v < .2) e.t -= dt; } else { P.crawl = Math.min(P.crawl, 2.6); if (c.v < .3) e.t -= dt * .3; } }
   }
   /** is the way straight on free again while he pulls out? */
   keepPassing(c, P) {
