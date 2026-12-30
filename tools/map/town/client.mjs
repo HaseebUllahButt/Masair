@@ -18,9 +18,10 @@ export function packCell({edges, junctions, asphalt, walks, plots, ...extra}) {
   }
   const signed = n => (n << 1) ^ (n >> 31);
   const list = (items, write) => { count(items.length); items.forEach(write); };
+  // Each outline starts near the previous one, even far from the map origin.
+  let x = 0, z = 0;
   function ring(points) {
     count(points.length);
-    let x = 0, z = 0;
     for (let i = 0; i < points.length;) {
       const p = points[i], key = p.join(','), prev = known.get(key);
       if (prev) {
@@ -39,13 +40,15 @@ export function packCell({edges, junctions, asphalt, walks, plots, ...extra}) {
     }
   }
   const area = rings => list(rings, ring);
+  const last = [0,0,0];
   list(edges, ([id, start, points]) => {
     count(id); count(start);
     // The centre line advances in regular steps. Store the change in each step.
-    const last = [0,0,0], step = [0,0,0];
-    list(points, p => p.forEach((v, j) => {
+    // A new line starts near the previous end. Reset its direction.
+    const step = [0,0,0];
+    list(points, (p,i) => p.forEach((v, j) => {
       count(signed(v - last[j] - step[j]));
-      step[j] = v - last[j]; last[j] = v;
+      if (i) step[j] = v - last[j]; last[j] = v;
     }));
   });
   list(junctions, ([n, rings]) => { count(n); area(rings); });

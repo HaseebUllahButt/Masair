@@ -319,8 +319,8 @@ The short walks beside Taimur, Raja Khaliqdad and Baba Roda roads are estimates 
 
 ### Road cells in a build
 
-The game loads one `.steps.bin` file per town cell when the rider gets near it.
-The file stores changes in the street centre line in centimetres. The road and pavement share kerb points.
+The game loads one `.steps2.bin` file per town cell when the rider gets near it.
+Each line starts with the distance from the previous end. The file stores changes in centimetres. The road and pavement share kerb points.
 The source JSON stays available to the planner and as a fallback.
 The game gets the road shapes, building outlines, edge numbers and floor counts.
 Shop names and street furniture come from the saved town plan.

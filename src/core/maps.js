@@ -57,7 +57,7 @@ function list(name) {
   if (pieces && inside(name)) return pieces.then(all => all[name.slice(7)] ?? plain());
   if (typeof __FILES__ !== 'undefined') {
     if (SMALL.includes(name)) return get(`${name}.${FORMAT}.bin`, 'bin').then(unpackLists).catch(plain);
-    if (/^town\/-?\d+_-?\d+$/.test(name)) return get(name + '.steps.bin', 'bin').then(unpackCell).catch(plain);
+    if (/^town\/-?\d+_-?\d+$/.test(name)) return get(name + '.steps2.bin', 'bin').then(unpackCell).catch(plain);
   }
   return plain();
 }
