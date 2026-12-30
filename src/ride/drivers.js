@@ -10,6 +10,8 @@ export { KINDS };
 export const LEVELS = { // vehicles in a group, metres between them, metres between groups, speed
   quiet: { near: 3, stands: 1, group: [2, 5], head: [12, 30], gap: [60, 125], pace: 1.04 }, normal: { near: 6, stands: 4, group: [4, 9], head: [7, 17], gap: [30, 70], pace: 0.98 }, rush: { near: 9, stands: 6, group: [7, 14], head: [6, 13], gap: [14, 34], pace: 0.95 },
 };
+const SADDAR = 3, GARDEN = 1100; // Northbound daytime groups, up to the garden wall
+const leavingStation = c => 1.8 + c.phase * 0.22;
 const LINE = 11; // metres before the middle of the last opening where a vehicle waits for its turn round
 export const AHEAD = 460, BEHIND = 200, WAY = 1.9; // the stretch that is alive, and the free width a row must leave
 
@@ -100,12 +102,15 @@ export class Drivers {
   use(ids, night) {
     this.ids = ids; this.night = night; this.mix = [false, true].map(lake => { const kinds = Object.entries(mixFor(lake, night)).filter(([id]) => !ids || ids.includes(id)).map(([id, k]) => ({ id, ...k, size: this.sizes[id] ?? k.size })); return { kinds, total: kinds.reduce((a, k) => a + k.share, 0), dens: dayDensity[lake ? (night ? 'lakeNight' : 'lakeGolden') : night ? 'night' : 'golden'] / dayDensity.golden }; }); this.kinds = this.mix[0].kinds;
     this.market = ['cd70', 'cg125', 'auto', 'auto'].map(id => this.kinds.find(k => k.id === id)).filter(Boolean);
+    this.bikes = this.market.filter(k => k.bike);
   }
   /** is this place on the lake road, north of Faizabad? */
   lake(road, s) { return road > 1 ? false : road ? s < 11175 : s > 10363; }
   // Both carriageways, from Saddar to Faizabad. The approaches to Committee Chowk have the shortest gaps.
   murree(road, s) {
     if (road > 1 || this.level !== 'normal' || this.staged) return 0;
+    // The film shows tight groups from Saddar station to the garden wall.
+    if (road === 0 && !this.night && s <= GARDEN && this.me[road].s <= GARDEN) return SADDAR;
     const north = road === 0 ? s : 21500 - s;
     return north < 300 || north > 9000 ? 0 : (north > 1450 && north < 3850 || north > 4350 && north < 5350) ? 2 : 1;
   }
@@ -166,13 +171,19 @@ export class Drivers {
   gapFor(e) { const L = LEVELS[this.level]; if (e.band > 0) return (e.gap = this.rnd(3.5, 6.5)); if (!(e.left > 0)) { e.left = Math.round(this.between(L.group)); return (e.gap = this.between(L.gap) / (this.thin * (e.dens ?? 1))); } e.left--; return (e.gap = this.between(L.head)); }
   enter(road, s, e, k) {
     // Bikes and rickshaws fill the approaches to the markets. Keep two identical cars out of the same group.
-    if (!this.night && road === this.main && this.murree(road, s) && this.market.length) {
+    const busy = !this.night && road === this.main && this.murree(road, s);
+    if (busy && this.market.length) {
       const small = this.market, L = this.lists[road];
-      if (!k.bike && !k.bus && k.id !== 'auto' && this.rnd() < 0.43) k = small[this.rnd() * small.length | 0];
+      if (busy === SADDAR && this.bikes.length) {
+        // Most vehicles that come up behind a rider on this stretch are bikes.
+        if (!k.bike && k.id !== 'auto' && this.rnd() < (s < 280 ? 0.84 : 0.96)) {
+          k = this.bikes[this.rnd() * this.bikes.length | 0];
+        }
+      } else if (!k.bike && !k.bus && k.id !== 'auto' && this.rnd() < 0.43) k = small[this.rnd() * small.length | 0];
       for (const o of L) {
         if (o.kind.id !== k.id || Math.abs(o.s - s) > (k.bike || k.id === 'auto' ? 12 : 50)) continue;
         candidates: for (const t of small) {
-          if (t.id === k.id) continue;
+          if (t.id === k.id || (busy === SADDAR && k.bike && !t.bike)) continue;
           for (const v of L) if (v.kind === t && Math.abs(v.s - s) < 10) continue candidates;
           k = t;
           break;
@@ -190,8 +201,21 @@ export class Drivers {
       let dens = own ? 0.82 + 0.53 * clamp((this.pal - 4) / 5, 0, 1) - 0.73 * clamp((this.pal - 12) / 6, 0, 1) : 1.5 - 0.25 * clamp(1 - this.pal / 6, 0, 1); /* a rider at 45 has company that stays, so fewer are needed far ahead; a quick one meets more */ // the other side is a little calmer
       // Tighten groups in the daytime. Keep the night and rush-hour spacing.
       const busy = own && up ? this.murree(road, m.s) : 0;
-      if (busy && !this.night && (first || this.pal > 6)) dens *= busy === 2 ? 0.43 : 0.7;
-      if (first) { for (let s = Math.max(first0, lo); s < Math.min(hi, last0); s += this.gapFor(E.a) * dens) if (!own || Math.abs(s - m.s) > Math.max(16, this.keep ?? 0)) { const c = this.enter(road, s, E.a, this.next(E.a, this.lake(road, s))); if (c) c.age = 9; } continue; }
+      if (busy && !this.night && (first || this.pal > 6)) {
+        if (busy === SADDAR) dens *= hi <= GARDEN ? 0.4 : 0.7;
+        else dens *= busy === 2 ? 0.43 : 0.7;
+      }
+      if (first) {
+        for (let s = Math.max(first0, lo); s < Math.min(hi, last0); s += this.gapFor(E.a) * dens) {
+          if (own && Math.abs(s - m.s) <= Math.max(16, this.keep ?? 0)) continue;
+          const c = this.enter(road, s, E.a, this.next(E.a, this.lake(road, s)));
+          if (!c) continue;
+          c.age = 9;
+          // The first group is still leaving the U-turn when the ride starts.
+          if (busy === SADDAR && s < 240 && s > m.s + 32) c.v = c.hold = Math.min(c.v, leavingStation(c));
+        }
+        continue;
+      }
       let min = 1e9, max = -1e9; for (const c of L) { const a = c.s - c.size[2] / 2, b = c.s + c.size[2] / 2; if (a < min) min = a; if (b > max) max = b; }
       const low = Math.max(first0, lo), high = Math.min(hi, last0);
       // the rider has turned round: the road that now lies ahead is empty beyond 200 m; it fills up at once, far away
@@ -261,18 +285,23 @@ export class Drivers {
     if (c.flip) { c.acc = c.halt ? -7 : 0; c.braking = !!c.halt; return; }
     // the way ahead
     const busy = c.road === this.main && m.on && m.face > 0 ? this.murree(c.road, c.s) : 0;
-    const market = busy === 2 && !this.night;
+    const market = busy >= 2 && !this.night;
     const T = market ? (c.bike ? 0.48 : 0.82) : c.bike ? 0.65 : 1.0, s0 = c.bike ? 1.1 : 1.9, B = 2.4, A = c.big ? 0.9 : c.bike ? 2.0 : 1.5, D = 2 * Math.sqrt(A * B); let like = c.co > 0 ? clamp(this.pal * c.co, c.v0 * 0.72, c.v0 * (c.bike ? c.phase > 2 ? 1.42 : 1.12 : 1)) : c.v0; /* two of three on a bike keep up with a quick rider for a while */
     // The queue ahead moves at city speed. Faster traffic can still come up from behind and pass.
     if (busy) {
       const d = c.s - m.s;
-      if (market && c.co > 0) {
+      if (busy === SADDAR && c.s >= 660 && !c.bike && c.kind.id !== 'auto') {
+        // Let cars leave the group before the garden. Bikes and rickshaws stay close.
+        like = Math.min(c.v0, 14);
+      } else if (market && c.co > 0) {
         // Slow on the approach. As the group clears, bikes filter through and pick up speed first.
         const approach = clamp((d - 16) / 13, 0, 1);
         const clear = Math.min(c.v0 * (c.bike || c.kind.id === 'auto' ? 1.38 : 1.15), this.pal + 1.4, c.bike ? 15 : 13.5);
-        like = clear + (7.3 + 0.24 * c.phase - clear) * approach;
+        const pace = busy === SADDAR && c.s < 500 ? 6.1 : 7.3;
+        like = clear + (pace + 0.24 * c.phase - clear) * approach;
       } else if (!c.bike || this.night || d > 42) like = Math.min(like, c.co > 0 ? 9 + 0.4 * c.phase : 16.5);
     }
+    if (busy === SADDAR && c.s < 240 && c.s - m.s > 32) like = Math.min(like, leavingStation(c));
     c.hold += clamp(like - c.hold, -1.3 * dt, 1.3 * dt);
     let v0 = c.road > 1 ? this.fork.yields(c, c.hold) : c.hold; const bend = Math.abs(bendAt(F, c.s + 8 + c.v)); if (bend > 1e-3) v0 = Math.min(v0, Math.sqrt(2.6 / bend)); if (c.yieldT > 0) v0 = Math.min(v0, Math.max(0.8, c.yieldV));
     let up = spent(c.v, v0), a = A * (1 - up), room = 1e9, lead = 1e9, mine = false; const out = Math.abs(c.aim - c.lat) > 0.12 && !c.barred, far = c.bike ? 2.2 : c.big ? 7.5 : 4.4, slip = Math.abs(c.aim - c.lat) > 0.3; // behind something that stands: room to steer out
