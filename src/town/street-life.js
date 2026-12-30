@@ -59,7 +59,7 @@ export function lifeOf(K) {
 
   /** first of all: the way to each open door stays free of bikes and goods. People may stand there */
   function doors() {
-    for (const q of shops) { if (!q.open) continue; const { p, e, u } = q, R = dice(p.id + 'door' + e.a[0] + u.u0), w = Math.min(dealer(q) ? .3 : .42, (u.door[1] - u.door[0]) / 2), c = u.door[1] - u.door[0] > 1.7 ? R.in(u.door[0] + w + .1, u.door[1] - w - .1) : (u.door[0] + u.door[1]) / 2; q.way = [c - w, c + w]; const first = !p.kind?.level ? 1 : p.kind.back < 4 ? .45 : .7; let deep = first; const full = R.is(p.kind?.level ? .16 : .28) && !(p.real && dealer(q)) ? 5 : first; /* before a real bike shop the film shows closed rows */ /* one shop in four also keeps the way to the road open */ for (; deep < full; deep += .3) { const a = X(e, c, (e.low ?? 0) + deep); if (K.outside(...a) < .3 || space.ground(...a, c => c.tag !== 'gone')) break; }
+    for (const q of shops) { if (!q.open) continue; const { p, e, u } = q, R = dice(p.id + 'door' + e.a[0] + u.u0), w = Math.min(dealer(q) ? .3 : .42, (u.door[1] - u.door[0]) / 2), c = u.door[1] - u.door[0] > 1.7 ? R.in(u.door[0] + w + .1, u.door[1] - w - .1) : (u.door[0] + u.door[1]) / 2; q.way = [c - w, c + w]; const first = !p.kind?.level ? 1 : p.kind.back < 4 ? .45 : .7; let deep = first; const full = R.is(p.kind?.level ? .16 : .28) && !(p.real && dealer(q)) && !p.kind?.narrow ? 5 : first; /* before a real bike shop and in Sarafa the films show closed rows */ /* one shop in four also keeps the way to the road open */ for (; deep < full; deep += .3) { const a = X(e, c, (e.low ?? 0) + deep); if (K.outside(...a) < .3 || space.ground(...a, c => c.tag !== 'gone')) break; }
       const a = X(e, c - w, (e.low ?? 0) + .03), b = X(e, c + w, (e.low ?? 0) + .03), poly = [a, b, [b[0] + e.nx * deep, b[1] + e.nz * deep], [a[0] + e.nx * deep, a[1] + e.nz * deep]], y = land(...a); claims.add(poly, y - .3, y + 1.9, 'door', 'door' + p.id); } }
 
   // ---- motorbikes
@@ -116,20 +116,20 @@ export function lifeOf(K) {
   const frontAt = (T, s) => { const w = room(T, s, 7.5), c = T.spot(s, Math.max(.4, Math.min(w, 4))), q = before(c.x, c.z, 7.5, .2); return { w, q, deep: q ? Math.max(.4, Math.min(w, 4)) + q.d - (q.e.low ?? 0) - .06 : w - .06 }; };
   /** Sarafa Bazar (film idvK3c8V_9Q, July 2025): where the lane is narrow, single bikes stand flush at a closed shutter, 1 to 3 for 20 m. Where it is wide, 6 to 12 stand at an angle on
    *  one side and 1 to 3 on the other. true: here this side has the many, the one with more room */
-  const roomy = new Map(), roomOf = (T, k) => { const id = T.tag + k; let v = roomy.get(id); if (v === undefined) { v = 0; for (let s = k * 65 + 3; s < Math.min(T.P.length - 2, k * 65 + 65); s += 6) v += Math.min(5, frontAt(T, s).deep); roomy.set(id, v); } return v; };
-  const rich = (T, s) => { const k = Math.floor(s / 65), o = sides.find(o => o.S === T.S && o.sg !== T.sg); return !o || roomOf(T, k) > roomOf(o, k); };
+  const roomy = new Map(), roomOf = (T, k) => { const id = T.tag + k; let v = roomy.get(id); if (v === undefined) { v = 0; for (let s = Math.max(0, k * 65) + 3; s < Math.min(T.P.length - 2, k * 65 + 65); s += 6) v += Math.min(5, frontAt(T, s).deep); roomy.set(id, v); } return v; };
+  const rich = (T, s) => { const k = Math.floor(s / 65), o = sides.find(o => o.S === T.S && o.sg !== T.sg); const all = T => roomOf(T, k - 1) + roomOf(T, k) * 1.5 + roomOf(T, k + 1); return !o || all(T) > all(o); }; // with the pieces before and after it, so that the long row keeps its side
   /** the long row of Sarafa Bazar, on the side with more room (film idvK3c8V_9Q, 02:15 to 02:33): six to ten bikes almost touch, all at one angle, their wheels in one line at the road, also
-   *  before a shutter or a plain wall. Then a man's width with an orange water can, then the next: 16 to 20 for 20 m. At the start a big green umbrella with a stall and sacks, farther on a red one */
+   *  before a shutter or a plain wall. Then a man's width (the gaps of street-plan.js, each 12 to 15 m), here and there an orange water can, then the next: 16 to 20 for 20 m. A big green umbrella with a stall and sacks, farther on a red one */
   const shaded = (seed, red) => { for (let k = 0; ; k++) { const c = dice('umbrella' + seed + k)() * 6 | 0; if (red ? c === 2 || c === 3 : c < 2) return seed + k; } }; // the first number of the dice is its colour: umbrella() in bazaar.js
   function longRow(roof) {
-    for (const T of sides) { const { S, P } = T; let stall = -99, red = false; for (let s = 1.6, dry = 0; s < P.length - 1.6;) {
-      if (!kindOf(S, s).narrow || !rich(T, s) || K.strip(T, s) || frontAt(T, s).deep < 2.2) { s += .4; dry += .4; continue; }
-      const id = `${T.tag}row${Math.round(s * 10)}`, R = dice(id); if (dry > 25) { stall = -99; red = false; } dry = 0;
-      if (s - stall > 42) { let it = null; for (let e = .9; e < 2.4 && !it; e += .15) it = roof('umbrella', ...turned(T, s + 1.1, e, PI), shaded(id, red), S); if (it) { stall = s; red = true; person(R.of(MEN), it.x + it.rz * .78, it.z - it.rx * .78, to(0, 0, -it.rz, it.rx), 5, id + 'v', { with: 'umbrella' + it.seed, S }); if (R.is(.7)) put('sacks', ...turned(T, s + 2.7, 1, R.in(-.3, .3)), id, { S }); s += R.in(2.3, 3.1); continue; } }
-      const n = R.of([6, 7, 8, 8, 9, 10]), way = R.is(.75) ? 1 : -1, a0 = way * R.in(.4, .72), nose = R.is(.6) ? 0 : PI, line = R.in(.2, .3); let done = 0, u = s;
+    for (const T of sides) { const { S, P } = T; let stall = -99, red = false; for (let s = 1.6; s < P.length - 1.6;) {
+      if (!kindOf(S, s).narrow || !rich(T, s) || K.strip(T, s) || frontAt(T, s).deep < 1.9) { s += .4; continue; }
+      const id = `${T.tag}row${Math.round(s * 10)}`, R = dice(id);
+      if (s - stall > 42) { let it = null; for (let e = .9; e < 2.4 && !it; e += .15) it = roof('umbrella', ...turned(T, s + 1.1, e, PI), shaded(id, red), S); if (it) { stall = s; red = !red; person(R.of(MEN), it.x + it.rz * .78, it.z - it.rx * .78, to(0, 0, -it.rz, it.rx), 5, id + 'v', { with: 'umbrella' + it.seed, S }); if (R.is(.7)) put('sacks', ...turned(T, s + 2.7, 1, R.in(-.3, .3)), id, { S }); s += R.in(2.3, 3.1); continue; } }
+      const n = 30, way = R.is(.75) ? 1 : -1, a0 = way * R.in(.4, .72), nose = R.is(.6) ? 0 : PI, line = R.in(.2, .3); let done = 0, u = s;
       for (let miss = 0; done < n && miss < 12 && u < P.length - 1.6;) { const own = R.in(-.045, .045) + nose + (R.is(.04) ? PI : 0), at = frontAt(T, u), ok = !K.strip(T, u) && at.deep > 1.5 && rich(T, u) && park('bike', T, u, [a0 + own, a0 + way * .28 + own, a0 + way * .55 + own], line + R.in(0, .09), Math.min(at.deep, 3.4), `${id}-${done}`, false, NARROW); if (!ok) { u += .15; miss++; continue; }
         const { it, a } = ok, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)); note(it, stock); it.up = R.is(.35); done++; miss = 0; u += Math.min(.62 / Math.max(.1, ca), 1.96 / Math.max(.1, sa)) + R.in(-.01, .07); if (R.is(.06)) rider(it, T, R, it.seed); }
-      if (!done) { s = u; continue; } if (R.is(.45)) put('water', ...turned(T, u + .15, R.in(.9, 1.5), 0), id, { S }); s = u + R.in(.5, 1.1); } } }
+      if (!done) { s = u; continue; } if (R.is(.45)) put('water', ...turned(T, u + .15, R.in(.9, 1.5), 0), id, { S }); s = u + .1; } } }
   /** visitors: alone, in twos and threes, each at his own angle, near an open shop. A house without a shop has one bike now and then */
   function visitors() {
     for (const T of sides) { const { S, P } = T, tag = T.tag + by; let wait = 1, want = dice(tag + 'm')() * 2, had = 0, ten = -1; for (let s = 1.2; s < P.length - 1.6; s += .5) { if (Math.floor(s / 10) !== ten) { ten = Math.floor(s / 10); had += stood(T, ten, by ? day.bike : stock); }
