@@ -530,7 +530,7 @@ function buildLevel({ track, supports, zones, access, pierSpacing = 28, stations
       stations[i].columns?.map(([u,v])=>{
         const a=Math.PI-heading;
         return [u,v,9-riseAt(x+u*Math.cos(a)+v*Math.sin(a),y,z-u*Math.sin(a)+v*Math.cos(a))-.55];
-      }),
+      }),stations[i].walk,stations[i].walkPosts,
     );
     g.position.set(x, y - 9, z);
     g.rotation.y = Math.PI - heading;
@@ -688,9 +688,63 @@ export function serviceStair(k,marir,lod,waris=false){
   box(0,6.59,end-.19,.042,2.2,.04,zinc);
 }
 
+// The Faizabad hall and both stairs lie on a dogleg, not opposite sides
+// of the platform. Mitre the walkway corners so the roof and deck meet.
+function faizabadWalk(k,access,walk,posts,board,lod){
+  const {box,quad,rod}=k, C=lod===2?'body':'concrete', red=0xc3382b;
+  const axes=walk.slice(1).map(([x,z],i)=>{
+    const u=x-walk[i][0],v=z-walk[i][1],r=Math.hypot(u,v);
+    return [v/r,-u/r];
+  });
+  const sides=walk.map(([x,z],i)=>{
+    const [a,b]=axes[i-1]??axes[0], [c,d]=axes[i]??axes[i-1];
+    const f=1.58/(1+a*c+b*d);
+    return (side,y)=>[x+side*(a+c)*f,y,z+side*(b+d)*f];
+  });
+  for(let i=1;i<walk.length;i++){
+    const a=sides[i-1], b=sides[i];
+    for(const y of [9.08,9.6,12.4,12.64])
+      quad(a(-1,y),a(1,y),b(1,y),b(-1,y),y>12?red:warm,C);
+    for(const t of [-1,1]){
+      const edge=(y,h,col)=>quad(a(t,y),b(t,y),b(t,h),a(t,h),col,C);
+      edge(9.08,9.6,steel);
+      edge(11.99,12.64,red);
+
+      const [x,,z]=a(t,0),[u,,v]=b(t,0),r=Math.hypot(u-x,v-z);
+      const p=(d,y)=>[x+(u-x)*d/r,y,z+(v-z)*d/r];
+      // Leave the opening into the first flight free at the junction.
+      const end=r-(i===2&&t===-1?2:0);
+      const start=i===1&&t===1?3.1:i===3&&t===-1?2:0;
+      rod(p(start,10),p(end,10),.075,steel,4,C);
+      const n=Math.ceil((end-start)/2.65);
+      if(lod<2)for(let j=0;j<n;j++){
+        const l=start+(end-start)*j/n,h=l+(end-start)/n;
+        rod(p(l,9.64),p(h,12.02),.081,steel,4,C);
+        rod(p(l,12.02),p(h,9.64),.081,steel,4,C);
+      }
+    }
+    if(!lod){
+      const [x,z]=walk[i-1],[u,v]=walk[i];
+      for(let d=.04;d<1;d+=5/Math.hypot(u-x,v-z))
+        stationTube(k,board,x+(u-x)*d,12.32,z+(v-z)*d,1.8);
+    }
+  }
+  const [x0,z0]=walk[0];
+  box(x0,10.96,z0,3.16,2.88,.12,steel,0,C);
+  box(-7.74,9.32,32,.3,.54,3.1,warm,0,C);
+  box(-7.74,12.5,32,.3,.27,3.1,red,0,C);
+  for(const [x,z] of posts){
+    const base=access[0][5](x,z)-.35;
+    box(x,(base+8.91)/2,z,.74,8.91-base,.74,steel,0,C);
+    box(x,8.89,z,2.04,.4,2.04,warm,0,C);
+    box(x,base+.36,z,.97,.72,.97,zinc,0,C);
+  }
+  for(const entry of access)skewSteps(k,entry,board,lod,true);
+}
+
 // Committee Chowk east, OSM 1302809167. The stair points south-east.
 // Turn beside the station instead of crossing either bus lane at deck level.
-function eastSteps(k,entry,board,lod){
+function skewSteps(k,entry,board,lod,shared=false){
   const [x,z,half,,,ground,run,angle]=entry;
   const {box,quad,rod}=k, red=0xc3382b, C=lod===2?'body':'concrete';
   const sn=Math.sin(angle),cs=Math.cos(angle);
@@ -713,14 +767,20 @@ function eastSteps(k,entry,board,lod){
       rod(edge(v,9.75),edge(u,11.99),.075,steel,4,C);
     }
   }
-  for(const side of [-1,1]){
-    bridge(-9.2,z,-9.2,-38.5,side);
-    bridge(-9.2,z,x,z,side);
+  if(shared){
+    // The outside half of the square landing closes the turn onto the stairs.
+    box(x,9.32,z,3.7,.54,3.7,warm,0,C,0,angle);
+    box(x,12.56,z,3.7,.26,3.7,red,0,C,0,angle);
+  }else{
+    for(const side of [-1,1]){
+      bridge(-9.2,z,-9.2,-38.5,side);
+      bridge(-9.2,z,x,z,side);
+    }
+    box(-9.2,10.96,-38.55,3,2.8,.11,steel,0,C);
+    box(x-.81,9.33,z,1.62,.54,3,warm,0,C);
+    box(x-.81,12.54,z,1.62,.28,3.11,red,0,C);
+    box(x-1.57,10.96,z+.82,.12,2.72,1.32,steel,0,C);
   }
-  box(-9.2,10.96,-38.55,3,2.8,.11,steel,0,C);
-  box(x-.81,9.33,z,1.62,.54,3,warm,0,C);
-  box(x-.81,12.54,z,1.62,.28,3.11,red,0,C);
-  box(x-1.57,10.96,z+.82,.12,2.72,1.32,steel,0,C);
   const floor=land(0,run)+.12, mid=(9.6+floor)/2;
   const path=[[0,9.6],[1.65,9.6],[run/2-.57,mid],[run/2+.57,mid],[run-.95,floor],[run,floor]];
   for(let i=1;i<path.length;i++){
@@ -788,7 +848,7 @@ function accessHall(k,entry,s,glass,board,lod){
     }
     return;
   }
-  if(entry[7]!=null)return eastSteps(k,entry,board,lod);
+  if(entry[7]!=null)return skewSteps(k,entry,board,lod);
   const {box,quad,rod,sign}=k;
   const [x,z,width,rise,landingRise,ground,run]=entry;
   const link=run!=null&&/Committee/.test(board[0]), gate=link?-40:z;
@@ -1074,7 +1134,7 @@ function accessHall(k,entry,s,glass,board,lod){
   sign(u+s*.13,12.13,gate,2.25,.44,...board,s*Math.PI/2);
 }
 
-export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,access,lod=0,accessLod=lod,columns){
+export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,access,lod=0,accessLod=lod,columns,walk,walkPosts){
   const k=kit(),{box,rod,quad,sign}=k;
   const n=[36,18,10][lod], step=length/n, saddar=/Saddar/i.test(name);
   const roof=z=>saddar ? 14.85+1.65*Math.cos(Math.PI*2*z/length) :
@@ -1141,7 +1201,7 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       }
     }
     const entrance=access ? access.find(([u])=>Math.sign(u)===s) : [s*9.6,-length/2+3,2,rise,rise];
-    const z0=entrance?.[6]!=null&&/Committee/.test(name)?-40:entrance?.[1];
+    const z0=walk?32:entrance?.[6]!=null&&/Committee/.test(name)?-40:entrance?.[1];
     for(let i=0;i<n;i++){
       const z=i*step-length/2,end=z+step,h=roof(z),j=roof(end);
       const face=(x,y,b,u,v,col,key)=>quad([x*s,y,z],[x*s,b,end],[x*s,v,end],[x*s,u,z],col,key);
@@ -1201,7 +1261,8 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       }
     }
     if(lod<2)sign(s*7.86,12.72,Math.abs(z0)<6?9:0,8,1.36,...board,s*Math.PI/2);
-    if(entrance&&name.includes("Waris"))warisEntrance(k,entrance,s,board,accessLod,stationTube);
+    if(walk&&entrance)faizabadWalk(k,access,walk,walkPosts,board,accessLod);
+    else if(entrance&&name.includes("Waris"))warisEntrance(k,entrance,s,board,accessLod,stationTube);
     else if(entrance)accessHall(k,entrance,s,G,board,accessLod);
     if(!access)for(let z=-length/2+3;z<length/2;z+=17)
       box(6.3*s,4+(9-rise)*.5,z,1.65,rise+.05,1.75,warm,0,C);

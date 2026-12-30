@@ -284,3 +284,16 @@ the station. [Bridge 1220364381](https://www.openstreetmap.org/way/1220364381)
 meets paths 1220364380 and 1220364382. I used the long straight parts
 as the stairs and the short bends as footpaths. The east landing sits
 1 m nearer the station to clear the next roof. The stair lengths are estimates.
+
+### Faizabad
+
+[Way 1232510677](https://www.openstreetmap.org/way/1232510677) spans the
+Expressway. Both ends are north of the hall. The offsets +50 and +18
+are projections along the station, not door locations on opposite sides.
+[Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/210029/368578)
+shows the red roof turning from the hall towards this bridge. Its image
+date is unknown. The [walk](https://www.youtube.com/watch?v=2_R-uyLN4Lc)
+shows the white crossed truss and a roof over the stairs and escalator.
+The model follows the two roof runs alongside paths 1232510678 and
+1232510679. I moved the far landing about 3 m towards the hall to clear
+the service road. The door, support positions and flight lengths are estimates.
