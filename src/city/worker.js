@@ -1,6 +1,6 @@
 // Builds the city off the main thread. Asked for a cell (64 m square) at a detail level, or a far chunk.
 import '../core/steady.js';
-import { strips } from './strips.js';
+import { strips } from './strips.js'; import { QUARTER, packTilt } from './settle.js';
 import { Mesh, openSheet, dice, handheld } from './mesh.js';
 import { farBuilding, drawPlot } from './building.js';
 import { roadside, cables, drawItem } from './roadside.js';
@@ -55,15 +55,15 @@ async function pieces(win) {
 // A saved window already contains the roof and shop choices. Only the
 // first window planned on this device needs their source lists.
 let roofs;
-async function planned(win, known) {
+async function planned(win, known, bare) {
   await land.whole();
-  const [{ makeLayout, PLACED, SPOTS }, data, stops, { shops }] = await Promise.all([
+  const [{ makeLayout, PLACED, SPOTS, settle }, data, stops, { shops }] = await Promise.all([
     planner(), pieces(win), loadMap('stops').catch(() => []), loadMap('shops'),
     roofs ??= loadBacks(loadMap).catch(e => console.warn('no far roofs', e.message)),
   ]);
   // planning writes into the buildings, and the next window needs them untouched
   if (win) for (const q of data) q.d = { ...q.d, buildings: q.d.buildings.map(b => ({ ...b, shops: b.shops.map(s => ({ ...s })) })) };
-  return { ...makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops, win, known: known ? PLACED : null, spots: SPOTS, shops }), data };
+  const w = makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stops, win, known: known ? PLACED : null, spots: SPOTS, shops }); return { ...w, data, old: known && !bare ? settle(w.cells) : [] }; // old: blocks whose saved heights no longer fit (tools/feet.mjs)
 }
 const middle = (id, S) => id.split('_').map(v => (+v + .5) * S), dist = (id, p, S = chunkSize) => { const [x, z] = middle(id, S); return Math.hypot(Math.max(0, Math.abs(x - p.x) - S / 2), Math.max(0, Math.abs(z - p.z) - S / 2)); };
 /** plans the road round one place and adds the inner part to the city. What already stands there stays */
@@ -99,9 +99,9 @@ async function cell(id, lod) {
 /** what comes to this block when the lamps are on (night() in town/street-life.js). A phone shows every second person */
 const later = (c, lod) => { if (!c.lateItems?.length && !c.latePeople?.length) return null; const L = { items: c.lateItems ?? [] }, m = c.latePeople ?? []; return { people: new Float32Array(low ? m.filter((_, i) => (i / 9 | 0) % 2 === 0) : m), parked: standing(L), bikes: lod ? null : bikesOf(L) }; };
 /** the parked vehicles of a cell: place, way of the nose, sort, and a number that picks model and paint */
-const standing = c => new Float32Array(c.items.filter(i => PARKED.includes(i.t)).flatMap(i => [i.x, i.y, i.z, i.rx, i.rz, PARKED.indexOf(i.t), dice(i.t + i.seed)() * 1e6 | 0]));
-/** the parked bikes of a cell: place, direction, look (the same paint as in the far form) */
-const bikesOf = c => new Float32Array(bikeLooks(c.items).flatMap(o => [o.it.x, o.it.y, o.it.z, o.it.rx, o.it.rz, packLook(o)]));
+const standing = c => new Float32Array(c.items.filter(i => PARKED.includes(i.t)).flatMap(i => [i.x, i.y, i.z, i.rx, i.rz, packTilt(PARKED.indexOf(i.t), i), dice(i.t + i.seed)() * 1e6 | 0]));
+/** the parked bikes of a cell: place, direction, look (the same paint as in the far form), tilt to the front */
+const bikesOf = c => new Float32Array(bikeLooks(c.items).flatMap(o => [o.it.x, o.it.y, o.it.z, o.it.rx, o.it.rz, packLook(o), (o.it.pitch ?? 0) * QUARTER]));
 /** one modelled landmark in one of its three forms, on a plain base where the ground falls away */
 export function drawPlace(m, l, lod, signs) {
   const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own); F.land = (x, z) => net.land(x, z);
@@ -117,7 +117,7 @@ const wires = async () => ({ list: hang((await layout()).cells) });
 function hang(cells) { const by = new Map(), Z = low ? 2 : 4; for (const [id, c] of cells) { if (!c.wires.length) continue; const k = Math.floor(+id.split('_')[1] / Z) * 1e3 + Math.floor(+id.split('_')[0] / 4); if (!by.has(k)) by.set(k, new Mesh(8192)); cables(by.get(k), c); } return [...by].map(([k, m]) => { const z = Math.round(k / 1e3) * Z * CELL; return { g: m.done(0, 0, z), at: [0, 0, z] }; }); }
 async function plan() { const t = performance.now(), w = await layout(); return { cells: [...w.cells.keys()], chunks: [...ids], walks: w.walks, strips: (await planner()).STRIPS, landmarks: w.landmarks, spots: w.spots, took: performance.now() - t }; }
 /** for the overlap check: the layout itself, with the tools to draw one thing at a time */
-export const planWindow = window_, world_ = () => parts.cells, whole = () => layout(true), /* with the town houses, as the game shows it */ inspect = async () => ({ ...(await layout(false)), strips, net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, SPECIES }),
+export const landNow = (x, z) => env(z).land(x, z), planWindow = window_, world_ = () => parts.cells, whole = () => layout(true), /* with the town houses, as the game shows it */ /** the plan before it takes the saved heights, for tools/feet.mjs */ unsettled = async () => { await ready; return { ...await planned(null, true, true), strips: (await planner()).STRIPS, net, route }; }, inspect = async () => ({ ...(await layout(false)), strips, net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT, SPECIES }),
   /** the same without a plan: roads, land and the means to draw. For tools/map/town/check_life.mjs, which reads a saved plan */ bare = async () => { await ready; await land.whole(); await pieces(null); return { net, route, signs, env, cables, drawItem, drawPlot, drawSides, Mesh, FOOT }; };
 // The blocks of the first place stay in the browser for the next start (q.keep). When the plan itself came from there,
 // it is made later, as soon as a block is asked for that nobody kept.
