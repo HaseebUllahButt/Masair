@@ -12,7 +12,7 @@ export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
 // Wide Saidpur Road, KartaView 1999472217 and 1999475561, 30 June 2024.
 // The half metre blocks and yellow edge line face the planted strip only.
-const STRONG_PAINT = 224, HAIDER_PAINT = 216;
+const STRONG_PAINT = 224, HAIDER_PAINT = 216, TYRE_PAINT = 208;
 const saidpur = street => {
   const id = street.edges[0][15];
   return id === 233822657 || id === 233822658;
@@ -578,7 +578,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           // A lane has plain concrete too. Its stone is laid by the map, so on a standing face it ran down in stripes like wood.
           const strip = !isb && stripAt(town,x,z);
           const wall = street && wallKerb(next);
-          const flag = jamiaAt(a[0],a[1],1.5) || jamiaAt(b[0],b[1],1.5) ? 0 : wall ? (wall==='paint' ? PAINT : 0)
+          // KartaView 2014038521. The short blocks follow the tiled shop round the corner.
+          const tyre = next?.lat > 0 && ((street.edges[0][15] === 23526315 && next.s <= 20)
+            || (street.edges[0][15] === HAMILTON && next.s >= 118));
+          const flag = tyre ? TYRE_PAINT : jamiaAt(a[0],a[1],1.5) || jamiaAt(b[0],b[1],1.5) ? 0 : wall ? (wall==='paint' ? PAINT : 0)
             : strip === 'haider' ? HAIDER_PAINT
             : street && saidpur(street) && next.lat > 0 ? STRONG_PAINT
             : strip ? (strip==='paved' || strip==='sixth' || yellowEdge(strip,x,z) ? PAINT : 0)
@@ -589,7 +592,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           const grey = .81 - .49*chip**6;
           const v = (p,y,up,s,l) => {
             const light = up > 0 || kind === 'ride' ? s : s*.8;
-            if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],flag === STRONG_PAINT || flag === HAIDER_PAINT ? 2*l : l,up,WHITE,light,0,0,0,flag);
+            if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],flag === PAINT ? l : 2*l,up,WHITE,light,0,0,0,flag);
             return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up*2+chip,[grey,grey*.96,grey*.91],light,
               LAY.concrete,LAY.dirt,(style?.dirt ?? .6)*(up > 0 ? .24*chip : .98));
           };
