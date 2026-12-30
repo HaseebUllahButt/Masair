@@ -60,6 +60,7 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
   if (zone === 'mid' && shopish && lv > 1 && dice(b.id + 'glass').is(.34)) S.style = R.of(['glass', 'plaza', 'ribbon']); // Chandni Chowk: dark glass over the shops
   if (b.board) S.style = R.of(MODERN); else if (b.row && !civic && shopish) S.style = R.of(['old', 'old', 'house', 'boxed', 'gallery']);
   const lk = S.look = LOOKS[b.look]; if (lk) { const q = dice(b.id + 'look'); S.wall = q.of(lk.walls); if (lk.accent) S.accent = q.of(lk.accent); if (!civic && shopish) S.style = lv < 2 ? 'house' : q.of(lk.forms); }
+  if (b.street === 'archlane') { const q = dice(b.id + 'quiet'); S.pan = m(L.PANEL, q.of([0x8f8c86, 0x6c6b69, 0xa9a59c, 0x7d7468])); S.rb = q.of([0xb3aea4, 0x8d8a86, 0xc4bdb0, 0x9a8f80]); S.gl = q.of([0x5f8f7c, 0x4f6670, 0x445660, 0x5a6a66]); } // behind the arches: grey plaza floors, some green glass (film yHsts0tdhkU, 01:55 to 02:35)
   if (S.style === 'frame') S.wall = R.of([0xb4aca0, 0xa9a298, 0xbdb3a2]); S.skin = m(S.style === 'old' && R.is(.55) ? L.BRICK : R.is(.12) && S.style !== 'frame' ? L.TILE : S.style === 'frame' ? L.CONCRETE : R.is(.5) ? L.STAIN : L.PLASTER, S.wall);
   if (lk) { const q = dice(b.id + 'skin'); S.skin = q.is(lk.bricks) ? m(L.BRICK, 0) : m(S.style === 'frame' ? L.CONCRETE : q.is(.6) ? L.STAIN : L.PLASTER, S.wall); }
   if (S.skin.l === L.BRICK) { S.wall = lk ? dice(b.id + 'brick').of(lk.brick) : R.of([0xb07c5e, 0xa66f54, 0xb88f6c, 0x9d6f5a]); S.skin.c = S.wall; } S.trim = R.is(.5) ? R.of([0xd8ccb2, 0xcbbfa8, 0xe0d6c0]) : shade(S.wall, .72);
@@ -71,14 +72,22 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
     if (lod === 2) { if (!c.front || e.k > -.35) far(F, e, h, S); continue; } if ((e.hide ?? 0) > h - .25) continue; // a neighbour covers it
     if (lod && b.look === 'lane' && e.street) { far(F, e, h, S); if (S.shopish && !e.yard && (e.hide ?? 0) < 2) { const n = Math.max(1, Math.round(e.len / 3.4)), bw = e.len / n; for (let i = 0; i < n; i++) { const q = dice('lane light' + b.id + e.a[0] + i), c = warmth(b.trade, false); F.m.light(...F.at((i + .5) * bw, 0, 1.8), c, q.in(.5, .95), 7); F.m.light(...F.at((i + .5) * bw + q.in(-.8, .8), -100, q.in(1.8, 2.8)), c, q.in(.8, 1.3), q.in(5, 7)); } } continue; } // far away, a front in a lane is seen only from its side. The light on the street always comes from this simple form, so it gives the light of its shops too
     if (b.real?.face && !e.street) { flank(F, e, h, S); continue; }
-    if (lod && lk && !e.street) { const lo = Math.max(0, (e.hide ?? 0) - .3); F.wall(0, e.len, lo, h, 0, m(e.len < 2.5 ? L.PLASTER : L.FARWALL, S.wall), .66, 1, e.len < 2.5 ? undefined : [Math.max(1, Math.round(e.len / 3.6)), Math.max(1, Math.round((h - lo) / h * lv))]); if (!lo) F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6); continue; } // in the town the back and side walls are seen only between two houses
+    S.painted = b.paint && !e.street && e.len > 2.5 && e.nx * b.paint[0] + e.nz * b.paint[1] > .65 && !(e.hide > 1); // its lower part stays free for the paint
+    if (lod && lk && !e.street) { const lo = Math.max(0, (e.hide ?? 0) - .3); F.wall(0, e.len, lo, h, 0, m(e.len < 2.5 ? L.PLASTER : L.FARWALL, S.wall), .66, 1, e.len < 2.5 ? undefined : [Math.max(1, Math.round(e.len / 3.6)), Math.max(1, Math.round((h - lo) / h * lv))]); if (!lo) F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6); if (S.painted) painted(F, e, S); continue; } // in the town the back and side walls are seen only between two houses
     if (S.mosque && e.street && !(e.hide > 2)) mosqueFront(F, e, h, S); else if (e.street && !(e.hide > 2) && (!b.real || e === main)) { S.shopish = shopish && !e.yard && b.real?.open !== false; front(F, e, h, S, e === main); S.shopish = shopish; } else side(F, e, h, S);
+    if (S.painted) painted(F, e, S);
   }
   if (S.mosque && main && !b.part) mosqueRoof(mesh, poly, main, top, S);
   if (b.real && !b.real.levels) { const T = clip(poly), base = mesh.n; for (const p of poly) mesh.v(p[0], b.base + .05, p[1], 0, 1, 0, p[0] / 3, p[1] / 3, 0x9a8a68, .8, L.CONCRETE); for (let i = 0; i < T.length; i += 3) mesh.tri(base + T[i], base + T[i + 1], base + T[i + 2]); } // bare ground behind a yard wall
   else if (!b.part) roof(mesh, poly, E, main, S); // a part is one far front of a long house
 }
 
+/** the back of a house at the bike market of Circular Road (film GrGy3WJ6Aic, 00:11): white paint to the first floor, a blue foot, the words of the bike makers in blue by hand */
+function painted(F, e, S) {
+  const W = e.len, q = dice(S.b.id + 'painted' + e.a[0]), H = Math.min(3.15, (S.h ?? 4) - .3), words = ['real:circular-road:haji-sons-autos/s1', 'real:circular-road:haji-sons-autos/s2'].map(k => S.c.signs.rects[S.c.signs.shops[k]]).filter(Boolean);
+  F.box(0, W, -.3, H, 0, .025, m(L.STAIN, q.of([0xe6e3da, 0xdedbd1])), '', .95); F.box(0, W, -.3, 1.05, .02, .045, m(L.PLASTER, q.of([0x4f7ba6, 0x5a86ad, 0x47719c])), 'u', .9); if (!words.length) return;
+  for (let u = q.in(.5, 1.1), i = q() * 2 | 0; u + 2.2 < W; u += q.in(3.1, 4.2), i++) F.sign(u, u + 2.2, 1.45, 2.05, .05, words[i % words.length], 0);
+}
 function far(F, e, h, S) {
   const nb = Math.max(1, Math.round(e.len / 3.6)), nf = Math.max(1, S.lv), w = m(L.FARWALL, S.wall), gh = S.shopish && e.street && !e.yard ? Math.min(4, h / nf * 1.15) : 0;
   if (e.len < 2.5) { F.wall(0, e.len, -1, h + .9, 0, m(L.PLASTER, S.wall), .7, 1); return; }
@@ -109,8 +118,8 @@ function side(F, e, h, S) {
   const { R, lod, lv } = S, W = e.len, fh = h / lv, D = S.D = e.ds ?? 0, G = S.c.signs, brick = S.skin.l === L.BRICK, lo = Math.max(0, (e.hide ?? 0) - .3), near = S.b.dist < 62, base = lo < .1; S.flat = D < .2;
   const col = brick ? S.wall : R.of([S.wall, S.wall, 0xb9b0a2, shade(S.wall, 1.08), 0xc9bda6]), raw = m(brick ? L.BRICK : L.PLASTER, col), st = m(brick ? L.BRICK : L.STAIN, col);
   if (base) F.wall(0, W, -1.5, .5, 0, m(L.CONCRETE, 0x9a9186), .45, .62); const v0 = base ? .5 : lo, vt = Math.max(v0, h - fh); F.wall(0, W, v0, vt, 0, raw, base ? .68 : .9, .98); F.wall(0, W, vt, h, 0, st, .98, 1, st.l === L.STAIN ? [W / 4, 1] : undefined); if (W < 1.6) return;
-  const n = Math.max(1, Math.round(W / R.of([3.4, 4.2, 5]))), bw = W / n, first = Math.max(0, Math.ceil((lo - .4) / fh)); // floors above the neighbour's roof
-  const kind = !near || W < 3.2 ? 'plain' : R.of(W > 6 && lv > 1 ? ['paint', 'brick', 'flats', 'stair', 'brick', 'paint', S.zone === 'north' ? 'flats' : 'hoard', 'flats'] : ['brick', 'flats', 'paint']);
+  const n = Math.max(1, Math.round(W / R.of([3.4, 4.2, 5]))), bw = W / n, first = Math.max(S.painted ? 1 : 0, Math.ceil((lo - .4) / fh)); // floors above the neighbour's roof
+  const kind = !near || W < 3.2 ? 'plain' : S.painted ? 'flats' : R.of(W > 6 && lv > 1 ? ['paint', 'brick', 'flats', 'stair', 'brick', 'paint', S.zone === 'north' ? 'flats' : 'hoard', 'flats'] : ['brick', 'flats', 'paint']);
   // plaster mended in another shade, and the lines of the floors
   if (!brick && near && kind !== 'brick') for (let i = 0, k = Math.min(9, Math.round(W * h / 34)); i < k; i++) { const w = R.in(.5, 1.9), q = R.in(.4, 1.5), u = R.in(0, Math.max(.05, W - w)), v = R.in(v0, Math.max(v0 + .1, h - q - .3)), bare = R.is(.18), t = m(bare ? L.BRICK : L.PLASTER, bare ? 0xa06a54 : shade(col, R.of([.9, .95, 1.06]))); if (v + q < h) F.m.hush(() => F.wall(u, Math.min(W, u + w), v, v + q, .008, t, .86, .92)); }
   let from = first, m0 = 1e9, m1 = -1e9, a0 = 0, a1 = 0; // first floor with ordinary windows, and the field of a mural
@@ -128,7 +137,7 @@ function side(F, e, h, S) {
   // ordinary windows, never the same grid twice; walls close to the rider have no empty rows
   const close = S.b.dist < 34, plan = Array.from({ length: n }, () => R.of(close ? [1, 1, 2, 3, 3] : [0, 1, 1, 2, 3])); if (n > 1 && !plan.some(Boolean)) plan[0] = 1; const skip = close ? .06 : kind === 'plain' ? .45 : .16, drying = kind === 'flats' && D > .5;
   for (let f = Math.max(from, first); f < lv; f++) for (let i = 0; i < n; i++) { if (!plan[i] || R.is(skip)) continue; const k = plan[i], w = Math.min(bw - .5, k === 1 ? 1.25 : k === 2 ? .6 : 1.9), hh = k === 2 ? .55 : k === 3 ? 1.3 : 1.2, u = (i + .5) * bw - w / 2, v = f * fh + (k === 2 ? 1.75 : 1.05); if (w < .4 || v + hh > h - .3 || v < m1 && v + hh > m0 && u < a1 && u + w > a0) continue; opening(F, u, u + w, v, v + hh, S, k === 3 || R.is(.3) ? 0 : 1); if (near && D > .5 && R.is(.3) && u + w + 1.2 < W) ac(F, u + w + .28, v, S); else if (drying && R.is(.2)) nearOnly(F, S, () => P.laundry(F, u, Math.min(W - .1, u + 2.2), v - .15, .4, R)); }
-  if (!near || !base) return;
+  if (!near || !base || S.painted) return;
   // the lower part: a painted band, posters, a corner shop with its shutter
   if (R.is(close ? .85 : .55)) F.wall(0, W, .5, R.of([1.2, 1.5, 2.1]), .006, m(R.is(.3) ? L.TILE : L.PLASTER, R.of([S.accent, shade(S.wall, .7), 0x7d3a30, 0x2f5a4a, 0xd9cdb4])), .7, .9);
   F.m.hush(() => { for (let i = 0, k = Math.min(4, W / 3 | 0); i < k; i++) if (R.is(close ? .8 : .55)) { const w = R.in(.8, 2.4), u = R.in(.1, Math.max(.2, W - w - .1)); F.wall(u, u + w, 1.1, 1.1 + R.in(.6, 1.1), .016, m(L.POSTERS, 0xe9e2d2), .85, .9, [w / 1.3, .75]); } });

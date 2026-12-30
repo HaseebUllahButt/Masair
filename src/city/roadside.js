@@ -23,7 +23,7 @@ export function drawItem(mesh, it, lod, signs, look) {
   if (it.t === 'chowk') { for (const [u, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (lod) mesh.light(...F.at(u * 6.5, 0, d * 6.5), 0xffe0b4, 1.1, 11); mesh.hush(() => F.box(u * .42 - .16, u * .42 + .16, 6.9, 7.12, d * .42 - .16, d * .42 + .16, m(L.METAL, 0xfff0d2, atNight(1)), '')); } } // four floodlights on the mast light the whole crossing
   const q = LAMPED[it.t]; if (q) { if (lod) mesh.light(...F.at(0, /^tarp/.test(it.t) ? -1.4 : 0, .8), q[0], q[1], q[2]); if (!/^(glasscase|spread)$/.test(it.t) && (lod ? !/^(shade|tarp)/.test(it.t) : /fruit|barber|shelter/.test(it.t))) mesh.hush(() => { const w = /shelter|juice|fruit/.test(it.t) ? .7 : .07; F.box(-w, w, q[3] - .05, q[3] + .04, -.05, .03, m(L.METAL, q[0], atNight(1)), lod ? 'b' : ''); }); }
   if (it.t === 'bike') { const o = look ?? bikeLooks([it])[0]; if (lod) mesh.hush(() => farBike(F, o)); else bakeBike(F, o); return null; }
-  if (!lod) DRAW[it.t]?.(F, R, false, signs, it); else if (/^(clock|bush|shrub|polelamp|chowk)$/.test(it.t) || SIMPLE.test(it.t)) DRAW[it.t](F, R, true, signs); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
+  if (!lod) DRAW[it.t]?.(F, R, false, signs, it); else if (/^(clock|bush|shrub|polelamp|chowk)$/.test(it.t) || SIMPLE.test(it.t)) DRAW[it.t](F, R, true, signs, it); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
 }
 /** light round a stall after dark: colour, power, radius, height of its bulb */
 /** four of five poles carry a street lamp on an arm towards the road: old warm ones and new white ones; the fifth has none */
