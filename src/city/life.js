@@ -7,6 +7,7 @@ import { Mesh, Frame, dice } from './mesh.js';
 import { cityLike } from './material.js';
 import { ownDepth } from '../core/kinds.js';
 import { blocked, walkOn, stepAside, BODY } from './clear.js';
+import { MURREE_FOLK } from '../town/counts.js';
 import { body, clothes, KINDS, SIZE_OF, STEP } from './people.js';
 import { flyer } from './props.js';
 
@@ -24,7 +25,7 @@ export async function createLife(ctx, group, mat, toGeometry, walks) {
   const rear = level ? close.map((c, i) => { const m = new THREE.InstancedMesh(toGeometry(body(i, true)), skin, 1); m.notes = c.notes; m.getMatrixAt = c.m.getMatrixAt; m.name = 'people mirror ' + KINDS[i]; m.frustumCulled = false; m.receiveShadow = true; ownDepth(m); m.layers.set(layer); m.count = 0; group.add(m); return m; }) : [];
   let warm = true, drawn = 0; close.forEach((c, i) => { const mine = r => (_, s, camera) => { if (level && (camera.name === 'rear') !== r) (r ? rear[i] : c.m).count = 0; }; c.m.onBeforeRender = mine(false); c.m.onAfterRender = () => { c.m.count = c.n; if (!i && warm && ++drawn > 30) warm = false; }; if (rear[i]) { rear[i].onBeforeRender = mine(true); rear[i].onAfterRender = () => { rear[i].count = c.n; }; } }); // in the first pictures, while the game loads, a kind with nobody near draws one person without size: nothing is new during the ride
   // walkers: s along the loop of one strip, known at any moment from the clock alone
-  const loops = []; for (const w of walks) { const busy = w.busy ?? 1, len = w.s1 - w.s0, L = 2 * len + 2 * Math.PI * TURN, z = route[w.side].at((w.s0 + w.s1) / 2, {}).z, zone = z > 250 ? 9 : z > -2500 ? 6.5 : z > -3650 ? 7 : 9.5, mean = Math.min(75, zone / Math.max(.05, busy)), R = dice('loop' + w.side + w.s0), gap = () => -Math.log(1 - R() * .98) * mean, list = []; // people come at random, close together before shops, one here and there elsewhere
+  const loops = []; for (const w of walks) { const busy = w.busy ?? 1, len = w.s1 - w.s0, L = 2 * len + 2 * Math.PI * TURN, z = route[w.side].at((w.s0 + w.s1) / 2, {}).z, zone = z > 250 ? 9 : z > -2500 ? 6.5 : z > -3650 ? 7 : 9.5, mean = w.seen ? 2 * zone / busy : MURREE_FOLK.walk / Math.max(.35, busy) /* few people walk: town/counts.js */, R = dice('loop' + w.side + w.s0), gap = () => -Math.log(1 - R() * .98) * mean, list = []; // people come at random, close together before shops, one here and there elsewhere
     for (let d = gap(); d < L - 2.2;) { const n = R.is(.3) ? R.is(.25) ? 3 : 2 : 1; for (let i = 0; i < n && d < L - 2.2; i++) { list.push({ d, e: n > 1 ? (i % 2 ? .12 : -.04) : R.in(-.04, .12), kind: R.of(z > 250 || z < -3650 ? [0, 0, 1, 2, 3, 3, 4, 4, 5, 6, 7] : [0, 0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 7]), r: R(), q: R(), ph: R() * 6.28 }); d += R.in(.95, 1.3); } d += .6 + gap(); } loops.push({ ...w, len, L, v: R.in(.98, 1.26), list, P: route[w.side] }); }
   (ctx?.started ?? Promise.resolve()).then(() => retryImport(() => import('./walk-heights.js'))).then(m => { for (const l of loops) l.rest = m.WALKS[walkName(l)]; }).catch(() => {}); // where the pavement stops or dips; not needed before Ride
   const cells = new Map(), p = {}, last = new THREE.Vector3(1e9, 0, 0); let still = [], dirty = true, t = 0, before = null, spot = null; const aside = new Map();

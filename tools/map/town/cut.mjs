@@ -9,6 +9,7 @@ import { FOOT } from '../../../src/city/sizes.js';
 import { dice } from '../../../src/city/mesh.js';
 import { CARTS, guessed } from '../../../src/city/carts.js';
 import { betweenRoads, mayStand } from '../../../src/town/strips.js';
+import { COUNTED } from '../../../src/town/counts.js';
 const ROOT = new URL('../../../public/map/', import.meta.url), LIFE = new URL('town/life/', ROOT), read = n => JSON.parse(readFileSync(new URL(n + '.json', ROOT))), CM = .01, write = process.argv.includes('--write');
 /** wires across the street stay only here: films idvK3c8V_9Q (Sarafa) and GrGy3WJ6Aic (Circular Road, with the net from the tower of Banni Chowk) */
 const WIRES = /^(Sarafa Bazar|Circular Road)$/;
@@ -19,14 +20,14 @@ const files = readdirSync(LIFE).filter(f => !/index|sees/.test(f)).sort(), all =
 const count = { things: {}, strip: {}, raja: {}, wires: 0, people: { cart: 0, strip: 0, raja: 0 }, gaps: 0 }, tally = (o, t) => { o[t] = (o[t] ?? 0) + 1; };
 
 // 1. the things. gone: a list for each 4 m, for the people round them. stays: what else a seller or a buyer may stand at
-const gone = new Map(), stays = new Map(), key = (x, z) => Math.floor(x / 4) * 100003 + Math.floor(z / 4), into = (M, q) => { const k = key(q.x, q.z); (M.get(k) ?? M.set(k, []).get(k)).push(q); };
+const gone = new Map(), stays = new Map(), shown = new Map(), key = (x, z) => Math.floor(x / 4) * 100003 + Math.floor(z / 4), into = (M, q) => { const k = key(q.x, q.z); (M.get(k) ?? M.set(k, []).get(k)).push(q); };
 const STAND = /^(rack|glasscase|shoewall|swatch|dummies|heap|shoerow|rugs|trunks|bookpile|pots|charpai|crates|sacks|bike|chairs|bench|steelbench|stools|cooler)$/;
 // The film of Sarafa Bazar shows one red umbrella farther on, on the side of the pale one. The plan has one there, 14 m on, but green: a new seed paints it red
 const FILM = 'st31Rrow54000', red = seed => { for (let k = 0; ; k++) if (/[23]/.test(dice('umbrella' + seed + '~film' + k)() * 6 | 0)) return seed + '~film' + k; };
 const cutThings = list => list.filter(o => { if (o[0] === 'umbrella' && o[5] === FILM) o[5] = red(FILM); const [t, cx, , cz, a, seed] = o;
   const x = cx * CM, z = cz * CM, it = { t, seed, x, z, rx: Math.cos(a / 1e4), rz: Math.sin(a / 1e4), f: FOOT[t] };
   const why = guessed(t, seed) ? 'things' : onRaja(x, z) && !/^(pole|transformer|arcade)$/.test(t) ? 'raja' : !mayStand(it) && betweenRoads(town, x, z) ? 'strip' : null;
-  if (!why) { if (STAND.test(t) || CARTS.test(t)) into(stays, it); return true; } it.why = why; tally(count[why], t); into(gone, it); return false;
+  if (!why) { if (STAND.test(t) || CARTS.test(t)) into(stays, it); if (CARTS.test(t) || /rags\d/.test(seed)) into(shown, it); /* what a picture shows keeps its seller: carts.js, and the two red cloth stalls of Haider Road */ return true; } it.why = why; tally(count[why], t); into(gone, it); return false;
 });
 for (const [, J] of all) for (const id in J) { const c = J[id]; c.i = cutThings(c.i); if (c.n) c.n[0] = cutThings(c.n[0]); }
 
@@ -46,11 +47,24 @@ let left = 0, lone = 0;
 for (const [, J] of all) for (const id in J) { const c = J[id]; c.m = cutPeople(c.m); if (c.n) c.n[1] = cutPeople(c.n[1]); c.w = cutWires(c.w);
   if (c.g) { const g = []; for (let i = 0; i < c.g.length; i += 4) if (onRaja(c.g[i] * CM, c.g[i + 1] * CM)) count.gaps++; else g.push(...c.g.slice(i, i + 4)); if (g.length) c.g = g; else delete c.g; } }
 
-// 4. what is left
+// 4. too many people: each 20 m of a counted street keeps as many as its film or photos show (counts.js), every other street none.
+// Those who stand close together stay or go together, so nobody talks to the air. Those of the night go: they come on top of the day
+const crowd = new Map(); count.people.many = 0;
+for (const [, J] of all) for (const id in J) { const c = J[id]; if (c.n) { count.people.many += c.n[1].length / 9; c.n[1] = []; }
+  for (let i = 0; i < c.m.length; i += 9) { const p = { c, i, x: c.m[i + 1] * CM, z: c.m[i + 3] * CM, group: null }; into(crowd, p); } }
+const people = [...crowd.values()].flat(), street = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b; };
+const groups = []; for (const p of people) { if (p.group) continue; const g = [p], q = street(p.x, p.z); p.group = g; for (const a of g) for (const b of round(crowd, a.x, a.z)) if (!b.group && Math.hypot(a.x - b.x, a.z - b.z) < 1.15 && g.length < 4) { b.group = g; g.push(b); } g.name = q?.S.name; g.part = q && q.S.id + '_' + Math.floor(q.s / 60); g.luck = g.some(a => round(shown, a.x, a.z).some(q => to(q, a.x, a.z, 0).far < .9)) ? -1 : dice('few' + p.x.toFixed(2) + p.z.toFixed(2))(); g.len = q ? Math.min(60, q.S.path.length - Math.floor(q.s / 60) * 60) * (q.S.oneway ? .5 : 1) : 0; groups.push(g); }
+const parts = new Map(), stay = new Set(); for (const g of groups) if (COUNTED[g.name]) (parts.get(g.part) ?? parts.set(g.part, []).get(g.part)).push(g);
+for (const l of parts.values()) { const most = Math.round(COUNTED[l[0].name][0] * l[0].len / 20); let n = 0; for (const g of l.sort((a, b) => a.luck - b.luck)) if (g.luck < 0 || n + g.length <= most) { n += g.length; for (const p of g) stay.add(p); } }
+const kept = new Map(); for (const p of stay) (kept.get(p.c) ?? kept.set(p.c, new Set()).get(p.c)).add(p.i);
+for (const [, J] of all) for (const id in J) { const c = J[id], k = kept.get(c), m = []; for (let i = 0; i < c.m.length; i += 9) if (k?.has(i)) m.push(...c.m.slice(i, i + 9)); else count.people.many++; c.m = m; }
+const by = {}; for (const p of stay) tally(by, p.group.name);
+
+// 5. what is left
 const rest = {}, sellers = []; for (const [, J] of all) for (const id in J) { const c = J[id]; for (const L of [c.i, c.n?.[0] ?? []]) for (const [t, x, , z, , seed] of L) { if (CARTS.test(t)) { tally(rest, t); console.log('stays:', t, seed, (x * CM).toFixed(1), (z * CM).toFixed(1)); if (guessed(t, seed)) lone++; } if (betweenRoads(town, x * CM, z * CM) && !mayStand({ t, seed })) left++; }
   for (const m of [c.m, c.n?.[1] ?? []]) for (let i = 0; i < m.length; i += 9) if (m[i + 5] === SELL || m[i + 5] === POUR) { const x = m[i + 1] * CM, z = m[i + 3] * CM; if (!round(stays, x, z).some(q => to(q, x, z, 0).far < 1)) sellers.push([x, z]); } }
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0), list = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ');
-console.log(`carts and stalls ${sum(count.things)}: ${list(count.things)}\non strips ${sum(count.strip)}: ${list(count.strip)}\nmarket of Raja Bazaar ${sum(count.raja)}: ${list(count.raja)}, places to look ${count.gaps}\nwires ${count.wires}\npeople: ${list(count.people)}`);
+console.log(`carts and stalls ${sum(count.things)}: ${list(count.things)}\non strips ${sum(count.strip)}: ${list(count.strip)}\nmarket of Raja Bazaar ${sum(count.raja)}: ${list(count.raja)}, places to look ${count.gaps}\nwires ${count.wires}\npeople that go: ${list(count.people)}\npeople that stay ${stay.size}: ${list(by)}`);
 console.log(`left: ${lone} guessed carts, ${left} things on strips, sellers without a stand ${sellers.length}`, sellers.slice(0, 8).map(p => p.map(v => v.toFixed(1)).join(',')).join(' | '));
 if (write) for (const [f, J] of all) writeFileSync(new URL(f, LIFE), JSON.stringify(J));
 process.exit(lone || left ? 1 : 0);

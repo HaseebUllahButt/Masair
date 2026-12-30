@@ -256,6 +256,7 @@ function boundary(F, height, lod, tag) {
 }
 
 export function streetLife(mesh, rows, lod, height, pavement, boards, people, cars, sheet) {
+  people &&= { push() {} }; // nobody has counted the people of a street in Islamabad yet, so nobody stands there (town/counts.js); the lamps stay
   const place = (u,v) => u + '/' + v, parked = rows.filter(r => r[0] === 'bike').map(([,u,v]) => ({ t: 'bike', x: u/100, z: v/100, seed: 'sector'+u+'/'+v }));
   const looks = new Map(bikeLooks(parked).map(o => [place(Math.round(o.it.x*100),Math.round(o.it.z*100)),o]));
   for (const [tag,u,v,angle] of rows) {
@@ -295,18 +296,6 @@ export function streetLife(mesh, rows, lod, height, pavement, boards, people, ca
     } else if (tag === 'bin') {
       if (lod || handheld.on) F.tube(0,0,0,1,.21,.27,6,dark);
       else dustbin(F,R);
-    } else if (tag === 'visitor') {
-      people?.push(R.of([0,2,3,4,5]),x,F.o[1]+.01,z,-angle+R.in(-.61,.61),0,R(),R(),.45);
-    } else if (tag === 'person' || tag === 'path') {
-      const y = tag === 'path' ? F.o[1]+.11 : pavement(x,z)+.15;
-      const ahead = Math.PI/2-angle, one = (u,face,pose,kind) => people?.push(kind,
-        x+F.rx*u,y+.01,z+F.rz*u,face,pose,R(),R(),.45);
-      // two friends who talk, a man on his phone, or one who waits with a bag
-      if (R.is(.6)) {
-        const women = R.is(.3), who = () => R.of(women ? [4,4,5] : [0,2,0,3]);
-        one(-.41,ahead+R.in(-.35,.35),R.of([POSE.talk,POSE.fold]),who());
-        one(.41,ahead+Math.PI+R.in(-.35,.35),R.of([POSE.stand,POSE.talk]),who());
-      } else one(0,ahead+R.in(-.4,.4),R.of([POSE.phone,POSE.phone,POSE.bag]),R.of([0,2,2,3]));
     } else if (tag === 'car') {
       apron(F,2.57,1.1,height);
       cars?.push(x,F.o[1],z,F.rx,F.rz,PARKED.indexOf('car'),Math.floor(R()*1e6));
