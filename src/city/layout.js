@@ -12,7 +12,6 @@ import { walkRise } from '../core/ground/murree.js';
 import { groupOf, signKey } from './kinds.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
-import { short } from './first-plan.js';
 import { murreeHouses, MURREE } from '../town/real-murree.js';
 import { planSides } from './sides.js'; import { bareWalk } from './strips.js'; import { lines } from './lines.js';
 import { planGreen, isGreen, GREEN_Z, LAST, STOPS as ISB_STOPS } from './isb.js';
@@ -360,6 +359,5 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   for (const [a, b, Q, k] of posts) { const m = Q.at((a.s + b.s) / 2, {}); if (m.z < CITY) continue; const n = route.north.nearest(m.x, m.z).s, R = dice('bundle' + k); if (THIN.some(([t, a, z]) => t === Q.tag && n > a && n < z)) continue; if (!BAZAAR.some(z => z.kerb && n > z.from && n < z.to && z.side === Q.tag)) continue;
     const A = a.it, B = b.it; if (![A, B].every(q => cell(q.x, q.z).items.includes(q))) continue; const dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(dx, dz); for (let i = 0; i < 2; i++) { const h = R.in(4.7, 5.3) + i * .55, u = A.y + h, v = B.y + h + R.in(-.25, .25), poly = rect(A.x, A.z, dx / l, dz / l, 0, l, -.2, .2), lo = Math.min(u, v) - .8, hi = Math.max(u, v) + .25, own = c => c.tag === 'wire' || c.own === A.t + A.seed || c.own === B.t + B.seed;
       if (lowCable([A.x, A.z], [B.x, B.z], lo, .3) || claims.hit(poly, lo, hi, own)) continue; Object.assign(claims.add(poly, lo, hi, 'wire', 'web'), { to: A.t + A.seed, from: B.t + B.seed }); cell(A.x, A.z).wires.push({ a: { t: 'eye', x: A.x, y: u, z: A.z, rx: -dz / l, rz: dx / l, seed: 0 }, to: [B.x, v, B.z], seed: 'bundle' + k + i }); } }
-  for (const s of spots) for (const k of ['x', 'y', 'z', 'rx', 'rz']) s[k] = short(s[k]); // the same digits as in the ready plan of the first start: which windows are lit hangs on the place
   return { claims, cells, walks, wires, plots, landmarks, spots, dropped, lost, behind };
 }
