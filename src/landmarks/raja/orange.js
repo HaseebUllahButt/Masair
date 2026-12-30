@@ -3,8 +3,8 @@
 // Its boards cannot be read, so they stay plain. The depth along Hamilton Road is less sure than the rest.
 import { L, mat, night, roll } from '../road/parts.js';
 import { A, T, N, HALF, TO } from './bays.js';
-const ORANGE = mat(L.PLASTER, 0xcf9d6c), UNDER = mat(L.PLASTER, 0xd8cdb8), GLASS = mat(L.PANEL, 0x2c3237), FRAME = mat(L.METAL, 0x454b50), HOLE = mat(L.PLASTER, 0x2c2723), WIN = mat(L.PANEL, 0x5c6468), RAIL = mat(L.METAL, 0x4e443c), SHUT = mat(L.SHUTTER, 0x858b8d), COUNTER = mat(L.TILE, 0xb9ae98), WALL = mat(L.STAIN, 0xcaa06f), PILLAR = mat(L.CONCRETE, 0xb7a68c),
-  ROOM = [mat(L.GROCERY, 0xc8b48c, night(.55, 4)), mat(L.MEDS, 0xd8e0dc, night(.6, 4))], BOARDS = [0x3f7552, 0x94463c, 0x4a7a58, 0x6d6a62], BOX = mat(L.METAL, 0xdad8d0);
+const ORANGE = mat(L.PLASTER, 0xcfaa88), UNDER = mat(L.PLASTER, 0xd8cdb8), GLASS = mat(L.PANEL, 0x2c3237), FRAME = mat(L.METAL, 0x454b50), HOLE = mat(L.PLASTER, 0x2c2723), WIN = mat(L.PANEL, 0x5c6468), RAIL = mat(L.METAL, 0x4e443c), SHUT = mat(L.SHUTTER, 0x858b8d), COUNTER = mat(L.TILE, 0xb9ae98), WALL = mat(L.STAIN, 0xc2a585), PILLAR = mat(L.CONCRETE, 0xb7a68c),
+  ROOM = [mat(L.GROCERY, 0xc8b48c, night(.55, 4)), mat(L.MEDS, 0xd8e0dc, night(.6, 4))], BOARDS = [0x4f6b58, 0x7d5148, 0x5a7262, 0x6d6a62], BOX = mat(L.METAL, 0xdad8d0);
 const W = 2.75, D = -14, OUT = 1.2, BACK = .85; // half its width along the bazaar, its depth along Hamilton Road, how far the upper floors stand out over the shops, how deep the shops lie behind the wall
 const LEDGE = 5.45, SILL = 6.45, HEAD = 8.4, DECK = 9.1, SLAB = 11.6, TOP = 12.3, SHOP = 2.9, DEEP = 1.7; // heights: under the ledge, the band of glass, the balcony, the roof slab; the shops. DEEP: the balcony
 function house(F, lod) {
@@ -17,7 +17,7 @@ function house(F, lod) {
   // the shops: one opens beside the arches, three to Hamilton Road
   const bay = (G, a, z, i, shut) => { // a room behind the wall: goods on its back, a counter; or a shutter close to the front
     G.box(a, z, 0, .16, -BACK, .05, PILLAR, 'bu', 1, .7); if (shut) G.wall(a, z, .16, SHOP, -.2, SHUT, .75, .5); else { G.wall(a, z, .16, SHOP, .02 - BACK, ROOM[i % 2], .5, .38); G.fine(() => { G.box(a + .25, z - .5, .16, 1.05, -.62, -.3, COUNTER, 'bu', .8, .5); G.box(a + .2, z - .45, 1.05, 1.1, -.66, -.26, PILLAR, 'b'); }); }
-    G.box(a + .1, z - .1, 3.5, 4.4, .02, .14, mat(L.METAL, BOARDS[i % 4]), 'b'); };
+    G.box(a + .1, z - .1, 3.5, 4.4, .02, .14, mat(L.STAIN, BOARDS[i % 4]), 'b'); };
   const posts = (G, list) => { for (const [a, z] of list) G.box(a, z, 0, SHOP, -BACK, 0, WALL, 'btu', 1, .7); };
   const B = F.sub(0, 0, front), S = F.sub(n, 0, 0, -Math.PI / 2), len = -D + front; bay(B, -W + .9, n - .45, 1, false); posts(B, [[-W, -W + .9], [n - .45, n]]);
   const flip = S.at(1, 0, 0), a0 = F.at(n, 0, -1), way = Math.hypot(flip[0] - a0[0], flip[2] - a0[2]) < .1 ? 1 : -1, span = (p, q) => way > 0 ? [p, q] : [-q, -p]; // S looks to Hamilton Road; its u counts from the bazaar to the back

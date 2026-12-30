@@ -2,7 +2,7 @@
 // beside the last arch. Read from the street picture n2 of August 2026, good to about half a metre.
 import { L, mat } from '../road/parts.js';
 import { A, T, N } from './bays.js';
-const FOOT = mat(L.CONCRETE, 0xa39a8c), SLATS = mat(L.WOOD, 0x8a4a34), GAP = mat(L.METAL, 0x3c2620), STEEL = mat(L.METAL, 0xa9a698), DOOR = mat(L.PANEL, 0x8f938a), DARK = mat(L.METAL, 0x3b3f3c);
+const FOOT = mat(L.CONCRETE, 0xa39a8c), SLATS = mat(L.WOOD, 0x80584a), GAP = mat(L.METAL, 0x3c2620), STEEL = mat(L.METAL, 0xa9a698), DOOR = mat(L.PANEL, 0x8f938a), DARK = mat(L.METAL, 0x3b3f3c);
 const s = 366.9, n = 12.4;
 function draw(F, lod) {
   const K = F.sub(.5, 0, -1.4, Math.PI / 4), w = 1, d = .8, top = 2.85, step = lod ? .5 : .15; K.box(-w - .05, w + .05, 0, .85, -d - .05, d + .05, FOOT, 'u', 1, .7); K.box(-w + .05, w - .05, .85, top, -d + .05, d - .05, lod > 1 ? SLATS : GAP, 'u');

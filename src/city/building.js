@@ -278,7 +278,7 @@ function worn(F, W, h, gh, fh, S, Du) {
 }
 /** what an owner hangs on a front for the night: a line of light along the roof edge, or strings of small lamps for a wedding */
 function festive(F, e, W, h, gh, S, Du, style) {
-  const z = dice('night' + S.b.id + e.a[0]); if (!S.shopish || W < 5 || S.lv < 2) return; const out = Math.min(Du, style === 'gallery' ? S.deck + .15 : .32) + .02;
+  const z = dice('night' + S.b.id + e.a[0]); if (S.b.look === 'raja' /* no picture shows any there */ || !S.shopish || W < 5 || S.lv < 2) return; const out = Math.min(Du, style === 'gallery' ? S.deck + .15 : .32) + .02;
   if (z.is(.16)) F.m.hush(() => { const k = m(L.METAL, z.of(NEON), atNight(1)); F.box(0, W, h - .05, h, out, out + .04, k, 'blr'); if (z.is(.5)) for (const u of [0, W - .05]) F.box(u, u + .05, gh + .1, h, out, out + .04, k, 'btu'); });
   else if (S.lv > 2 && z.is(.09)) F.m.hush(() => { const n = Math.round(W / (S.lod ? .9 : .45)), w = S.lod ? .05 : .028, c = z.of([0xffd98a, 0xffd98a, 0xfff2d8, 0xa8d8ff]); for (let i = 0; i <= n; i++) { const u = Math.min(W - w, i * W / n), len = (h - gh) * (.72 + .28 * Math.abs(Math.sin(i * .55))); F.wall(u, u + w, h - len, h, out + .03, m(L.PANEL, c, atNight(1, 6)), 1); } F.m.light(...F.at(W / 2, 0, 2.4), c, .8, 9); });
 }

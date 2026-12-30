@@ -3,6 +3,8 @@
 import { L, mat, night, roll } from '../road/parts.js';
 const thin = c => ({ ...mat(L.BRICK, c), s: [1.2, .95] }), BRICK = thin(0xcfb8ae), RING = thin(0xdcc6ba), INNER = thin(0xb9a196), /* pale pinkish brick in courses of 5 to 6 cm (n1 to n3) */ COPE = mat(L.CONCRETE, 0xb58478), BLACK = mat(L.METAL, 0x1b1c1e), STEEL = mat(L.METAL, 0xb9bdbd), POST = mat(L.METAL, 0x8e9294), LAMP = mat(L.METAL, 0xf4f1e6, night(1, 4)), SOIL = mat(L.PLASTER, 0x5a4636), BUSH = mat(L.LEAF, 0x55683c), SLATS = mat(L.WOOD, 0x9a4e34), GAP = mat(L.METAL, 0x3c2620), GREEN = mat(L.METAL, 0x2f8f4a), TILES = mat(L.PAVE, 0xc4b2a2), BAND = mat(L.PAVE, 0xa8705c), DARK = mat(L.METAL, 0x33291f);
 import { A, T, N, HALF, DEEP, FROM, TO, GAPS, bays, bare, boardOf } from './bays.js';
+// the big old trees behind the low steel roof at Fowara Chowk (fa1): metres from the gate, metres beside the middle (west is below 0). Their number and places are estimated
+const OLD = [[17.5, -20.6, 'eucalyptus', 1.15], [29.2, -23.8, 'shisham', 1.8], [39.5, -38, 'shisham', 1.9]];
 const PARTS = 4, LONG = (TO - FROM) / PARTS, SHUT = mat(L.SHUTTER, 0x7d8386);
 function bay(G, w, h, k, first, last, lod, key, shut) { // front at d 0, the wall goes .9 m back. shut: no house stands behind it, so it has a shutter of its own
   const a = -w / 2, b = w / 2, p = .4, r = b - p, spring = 2.75, top = 4.15, seg = lod ? 3 : 12;
@@ -48,7 +50,7 @@ function part(i) {
   if (i === PARTS - 1) solid.push({ box: [31.6, 34.4, cx - 9.67, cx - 8.33], y1: 2.4 }); // the brown box of slats behind the first arches (n3)
   return {
     id: 'rajaWalk' + i, at: { x: +(A[0] + T[0] * mid + N[0] * (HALF + DEEP)).toFixed(2), z: +(A[1] + T[1] * mid + N[1] * (HALF + DEEP)).toFixed(2), heading: 93.93 }, size: [LONG + 4.4, 2 * (HALF + DEEP), 9.2], up: 3,
-    signs: SIGNS, near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, solid, onGround: true, /* each arch, planter and gate takes the height of its own ground: no plain foundation */ room: [[-LONG / 2, LONG / 2, -2 * HALF - DEEP, -DEEP]], // nobody sits on the benches: no picture shows it
+    signs: SIGNS, near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, solid, trees: i ? [] : OLD.map(([s, l, kind, size]) => ({ kind, u: s - mid, d: l - HALF - DEEP, size })), onGround: true, /* each arch, planter and gate takes the height of its own ground: no plain foundation */ room: [[-LONG / 2, LONG / 2, -2 * HALF - DEEP, -DEEP]], // nobody sits on the benches: no picture shows it
    
     lights: lamps.flatMap(u => [-1, 1].map(s => ({ u, v: 0, d: cx + s * 3, colour: 0xf2f6ff, power: 1.9, radius: 12 }))),
   };

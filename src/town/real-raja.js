@@ -33,12 +33,12 @@ function row(side) {
       const shops = B.map(b => { const k = b[3], key = boardOf(side, k), [trade, sells] = key ? SELLS[key] : NO_BOARD[k % NO_BOARD.length], p = Math.max(a, b[0] - b[1] / 2), q = Math.min(z, b[0] + b[1] / 2), u = sg < 0 ? [p - a, q - a] : [z - q, z - p]; // a buyer before the west row has the south on the left
         return { u: u.map(v => +v.toFixed(2)), trade, sells, open: 1, plain: ['#3a3d40', '#6d6a62', '#4a4238', '#7b7568'][k % 4], ...((k * 7 + (sg > 0 ? 3 : 0)) % 10 < 2 ? { state: 'shut' } : {}) }; }); if (sg > 0) shops.reverse();
       out.push({ street: 'Raja Bazar', side, name: `Arches ${side} ${B[0][3]}`, x: +(A[0] + T[0] * s + N[0] * sg * LINE).toFixed(2), z: +(A[1] + T[1] * s + N[1] * sg * LINE).toFixed(2), w: +(w - .04).toFixed(2), along: T, out: [N[0] * sg, N[1] * sg], levels, ground: levels > 1 ? GROUND : 4.5, h: high ?? (levels > 1 ? +(GROUND + (levels - 1) * FLOOR).toFixed(2) : 4.9), over: 5.65,
-        ...(deep ? { deep } : {}), ...(levels > 1 ? {} : { deep: 5, trees: [[w * .12, -8.8, 2], [w * .36, -9.4, 8], [w * .62, -8.8, 2], [w * .88, -9.4, 8]] }), face: face && { ...face, bays: face.bays ?? n + 1 }, shops });
+        ...(deep ? { deep } : {}), ...(levels > 1 ? {} : { deep: 5 }), face: face && { ...face, bays: face.bays ?? n + 1 }, shops });
     }
   }
   return out;
 }
 /** the old corner house at the east side of the Dingi Khoi gate: stained plaster, a row of pointed windows with blue glass, green boards that cannot be read (n2) */
 const s_ = 363.55, corner = { street: 'Raja Bazar', side: 'east', name: 'Arches east corner', x: +(A[0] + T[0] * s_ + N[0] * (LINE - .3)).toFixed(2), z: +(A[1] + T[1] * s_ + N[1] * (LINE - .3)).toFixed(2), w: 4.4, along: T, out: N, levels: 3, ground: 3.7, h: 8.9, over: 3.2, deep: 9,
-  face: { flank: 1, skin: 'stain', wall: 0xc6c1b3, win: 'pointed', above: 'square', glass: 0x5a93b4, frame: 0x35564f, bays: 3 }, shops: [{ u: [0, 4.4], trade: 'spice', sells: 'Herbal Medicine', state: 'shut', plain: '#3f7a64' }] };
+  face: { flank: 1, skin: 'stain', wall: 0xa39f94, win: 'pointed', above: 'square', glass: 0x5a93b4, frame: 0x35564f, bays: 3 }, shops: [{ u: [0, 4.4], trade: 'spice', sells: 'Herbal Medicine', state: 'shut', plain: '#3f7a64' }] };
 export const RAJA = [...row('west'), ...row('east'), corner];
