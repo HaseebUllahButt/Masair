@@ -3,16 +3,34 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { town, world, around } from '../../drawn.mjs';
-import { hasProof } from '../../../src/town/proof.js';
+import { bare } from '../../../src/town/busy.js';
 import { inside } from '../../../src/city/claims.js';
 
 const reserves = JSON.parse(readFileSync(new URL('reserves.json', import.meta.url)));
 reserves.push({ id: 'Ahl-e-Hadees', poly: [
   [-724.4,-2124.4], [-708,-2148.5], [-723.2,-2153.7], [-734.5,-2131.7]
 ] });
+// Check saved houses as well as map plots. A nearby road can own a shop at a corner.
+const life = name => JSON.parse(readFileSync(new URL('../../../public/map/town/life/'+name+'.json', import.meta.url)));
+const ways = [25514978,744781856,491118043,491118045,26269170];
+const near = new Set();
+for (const S of town.streets) if (ways.includes(S.edges[0][15])) {
+  const [x0,x1,z0,z1] = S.box;
+  for (const key of town.within(x0-100,z0-100,x1+100,z1+100)) near.add(key);
+}
+let houses = 0;
+for (const name of life('index').cells) if (near.has(name)) {
+  for (const block of Object.values(life(name))) for (const [id,xz] of block.p) {
+    const poly = [];
+    for (let i = 0; i < xz.length; i += 2) poly.push([xz[i]/100,xz[i+1]/100]);
+    reserves.push({id, poly, house:true});
+    houses++;
+  }
+}
+console.log('Nearby saved houses', houses);
 const gaps = new Map();
 function clearance({ x, z, w }) {
-  for (const { id, poly } of reserves) {
+  for (const { id, poly, house } of reserves) {
     let gap = Infinity;
     assert(!inside(poly, x, z), id);
     for (let i = 0; i < poly.length; i++) {
@@ -24,14 +42,13 @@ function clearance({ x, z, w }) {
     // Allow the whole pavement and half the distance between samples.
     gap -= w/2 + .9 + .25;
     assert(gap > 0, id + ' at ' + [x,z]);
-    gaps.set(id, Math.min(gaps.get(id) ?? Infinity, gap));
+    if (!house) gaps.set(id, Math.min(gaps.get(id) ?? Infinity, gap));
   }
 }
-const ways = [25514978,744781856,491118043,491118045,26269170];
 for (const [i,way] of ways.entries()) {
   const S = town.streets[222+i];
   assert.equal(S.edges[0][15], way);
-  assert(!S.shut && !hasProof(S));
+  assert(!S.shut && bare(S));
   assert.equal(S.oneway, i > 0 && i < 4);
   const P = S.path, n = Math.ceil(P.length*2);
   for (let k = 0; k <= n; k++) clearance(P.at(P.length*k/n));
