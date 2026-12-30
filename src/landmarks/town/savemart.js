@@ -23,7 +23,7 @@ function porch(F, lod) {
 }
 /** the ground floor: the shop with its big red name on a steel frame, the shops under the porch */
 function shops(F, lod) {
-  F.wall(-W + R, W, 0, F1 - .25, .02, lod > 1 ? mat(L.FARSHOP, 0xd0c8bc, night(.7, 4)) : RED); F.box(-W + R - 1.2, -P, 3.35, 4.7, .95, 1.05, GREY, ''); part(F, 'save', -12.2, 3.5, 6.2, .97, 120, [.12, .12, .76, .78], 1.05); if (lod > 1) return;
+  F.wall(-W + R, W, 0, F1 - .25, .02, lod > 1 ? mat(L.FARSHOP, 0xd0c8bc, night(.7, 4)) : RED); F.box(-W + R - 1.2, -P, 3.35, 4.7, .95, 1.05, GREY, ''); part(F, 'save', -12.9, 3.42, 7.3, .97, 45, [.02, .13, .96, .74], 1.12); if (lod > 1) return;
   part(F, 'real', -9.6, 3.02, 3.1, 1, 90, [.02, .12, .96, .76], 1.6); F.wall(-14.2, -12.4, .85, 3, .05, GLASS); F.wall(-11.9, -8.9, 1.15, 2.95, .06, YELLOW); F.wall(-11.9, -8.9, .1, 1.1, .05, GLASS); F.wall(-8.5, -5.5, .1, 2.9, .05, GLASS); F.face([[-12, 2.75, 1.3], [-8.7, 2.75, 1.3], [-8.7, 3.2, .1], [-12, 3.2, .1]], TARP);
   for (const u of [-14.3, -12.2, -8.7, -5.3]) F.box(u - .14, u + .14, 0, 3.2, 0, .2, OCHRE, 'b'); F.box(-15.4, -12.3, 0, .8, .05, 1.7, CONC, 'b'); for (let i = 0; i < 3; i++) F.box(-12.3, -11.4 + .3 - i * .3, i * .27, i * .27 + .27, .1, 1.6, CONC, 'b'); const G = [L.SHUTTER, L.CLOTHES, L.TOOLS, L.SHOES, L.SHUTTER, L.PHONES, L.GROCERY, L.SHUTTER], w = (W + P - .3) / 8;
   G.forEach((l, i) => { const u = -P + .15 + i * w; F.wall(u + .12, u + w - .12, .1, 3.1, .05, mat(l, l === L.SHUTTER ? 0xb0aca4 : 0xe8e4dc, l === L.SHUTTER ? 0 : night(.8, 4))); F.box(u - .1, u + .1, 0, 3.3, 0, .2, OCHRE, 'b'); }); if (lod) return;
@@ -42,7 +42,7 @@ function build(F, lod) {
 }
 export default {
   id: 'saveMart', at: { x: -197.02, z: -4199.45, heading: 94 }, size: [35.2, 39, 17.6],
-  signs: { save: { en: 'Save Mart', ur: '', bg: '#8f8d88', fg: '#c8202c', c2: '#c8202c', shape: 4 }, real: { en: 'The Real Save', ur: '', bg: '#2c3c8c', fg: '#ffffff', c2: '#ffffff', shape: 4, res: .375 } },
+  signs: { save: { en: 'Save Mart', ur: '', bg: '#84827c', fg: '#c01420', c2: '#c01420', shape: 4 }, real: { en: 'The Real Save', ur: '', bg: '#2c3c8c', fg: '#ffffff', c2: '#ffffff', shape: 4, res: .375 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
   solid: [{ box: [-17.6, -17.2, -38.9, -2.5], y0: 4.3, y1: 12.7 }, { box: [-17.25, 17.25, -38.9, -1.1], y1: 17.3 }, { box: [-15.5, -11, -2.2, -.4], y1: 2 }, { box: [-5.2, 5.2, -4, -.45], y0: 3.8, y1: 17.6 }], room: [[-11, 16.75, -1.1, 0], [-15.5, -11, -.45, 0], [-16.75, -15.5, -1.1, 0]],
   lights: [{ u: -9, v: 3.2, d: -.3, colour: 0xf4f0e4, power: 1.8, radius: 14 }],

@@ -2,7 +2,7 @@
 // The middle of the front is read from a photo of October 2026, the south side and the roof from a street photo of 2024, the board at the gate from a photo of June 2021. Outline from the view from above; it stands 4.5 m further west, like the road there.
 // Guessed: the outer ends of the front, the north side, the back, heights to about 10 percent. The flower of the trade mark is left out.
 import { L, mat, night, lit } from '../road/parts.js'; import { part } from './letters.js';
-const CREAM = mat(L.PLASTER, 0xd2c8ae), PALE = mat(L.PLASTER, 0xddd4bc), LOW = mat(L.PLASTER, 0xc0b59a), STONE = mat(L.STONE, 0x77746e), DARK = mat(L.JALI, 0x4a4440), WOOD = mat(L.WOOD, 0x2c2826), ROOF = mat(L.WOOD, 0x2a2624), GLASS = mat(L.OFFICE, 0x6c7c84, 1), STEEL = mat(L.METAL, 0x54585a), BAR = mat(L.METAL, 0xe4e4e0), LAMP = mat(L.METAL, 0xffe9c0, night(1, 1)), BROWN = mat(L.WOOD, 0x7a4630), PAVE = mat(L.PAVE, 0xa8a094), LEAF = mat(L.LEAF, 0x5a7440), PANEL = mat(L.METAL, 0x3c3834);
+const CREAM = mat(L.PLASTER, 0xd2c8ae), PALE = mat(L.PLASTER, 0xddd4bc), LOW = mat(L.PLASTER, 0xc0b59a), STONE = mat(L.STONE, 0x77746e), DARK = mat(L.JALI, 0x7c7068), WOOD = mat(L.WOOD, 0x4a423c), ROOF = mat(L.WOOD, 0x3c3632), GLASS = mat(L.OFFICE, 0x6c7c84, 1), STEEL = mat(L.METAL, 0x54585a), BAR = mat(L.METAL, 0xe4e4e0), LAMP = mat(L.METAL, 0xffe9c0, night(1, 1)), BROWN = mat(L.WOOD, 0x7a4630), PAVE = mat(L.PAVE, 0xa8a094), LEAF = mat(L.LEAF, 0x5a7440), PANEL = mat(L.METAL, 0x3c3834);
 const W = 19.2, D = -5.6, LONG = 30.4, BACK = D - LONG, EAVE = 12.5, TOP = 14.7, S0 = 6.1, S1 = 15.4;
 /** a turret: a cream or carved shaft under a wide dark roof */
 function turret(F, u, d, w, v0, v1, lod, big = false) {
