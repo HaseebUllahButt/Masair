@@ -45,10 +45,10 @@ export const tipu = r => r.id === '1302809154-0' || r.id === '1302809155-0' || r
 
 // Distances along each carriageway. Keep the parapet at full height
 // past both banks and the two ends of the open cut, then slope it down.
-const northWalls = [[1592,1648],[1676,1686]];
-const southWalls = [[19866,19880],[19904,19958]];
+const northWalls = [[1592,1648]];
+const southWalls = [[19866,19880],[19904,19960]];
 export function marirWall(dir,s) {
-  if (dir===1 && s>=1592 && s<1686 || dir===2 && s>=19866 && s<19958)
+  if (dir===1 && s>=1592 && s<1648 || dir===2 && s>=19866 && s<19960)
     return (dir===1 ? northWalls : southWalls).find(([lo,hi])=>s>=lo && s<hi);
 }
 
@@ -113,6 +113,19 @@ export function tipuPanel(mesh,net,a,b,soil,dirt,sky) {
     const face=(bottom,top,c)=>mesh.q(end(-w,bottom,c),end(w,bottom,c),end(w,top,c),end(-w,top,c));
     face(roofY,topY,grey);
     if (entry) face(bar,roofY,[.72,.07,.04]);
+    else {
+      // Return the two ramp walls across the top of the tunnel portal.
+      // The bridge path stays level and clear up to this wall.
+      const cap=(d,u,y,n,up=0)=>mesh.v(
+        o.c[0]+o.rx*d+o.dx*u,y,o.c[2]+o.rz*d+o.dz*u,
+        o.dx*n,up,o.dz*n,d,y+u,grey,.8);
+      const h=topY+.93, r=w+.28;
+      for (const u of [0,-.32]){
+        const n=u===0?1:-1;
+        mesh.q(cap(-r,u,topY,n),cap(r,u,topY,n),cap(r,u,h,n),cap(-r,u,h,n));
+      }
+      mesh.q(cap(-r,0,h,0,1),cap(r,0,h,0,1),cap(r,-.32,h,0,1),cap(-r,-.32,h,0,1));
+    }
   }
   if (entry || a.i%2) return;
   // Follow the actual wall chord, even at the two tight bends.
