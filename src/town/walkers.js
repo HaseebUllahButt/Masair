@@ -16,7 +16,7 @@ export const newBody = person => ({ y: .5, x: .5, z: .5, ch: .5, sh: .5, hl: .5,
 class Walker {
   constructor(id, S, s, side, d, pace, mid, next, kind, r, q, ph) {
     this.id = id; this.S = S; this.s = s; this.side = side; this.d = d; this.lat = 0; this.mode = 'walk'; this.wait = 0; this.v = 0; this.pace = pace; this.mid = mid; this.next = next; this.kind = kind; this.r = r; this.q = q; this.ph = ph; this.age = 0; this.go = 0;
-    this.x = 0; this.y = 0; this.z = 0; this.h = 0; this.px = 0; this.py = 0; this.pz = 0; this.ph0 = 0; this.speed = 0; this.at = undefined; this.len = .05; this.met = 0; this.pin = 0; this.thin = 0; this.shy = 0; this.yield = 0; this.held = NaN; /* counts only after his first free step aside */ this.asked = 0; this.edge = 0; this.pair = 0; /* he strolls in a wide lane: the number of the first of his group */
+    this.x = 0; this.y = 0; this.z = 0; this.h = 0; this.px = 0; this.py = 0; this.pz = 0; this.ph0 = 0; this.speed = 0; this.at = undefined; this.len = .05; this.met = 0; this.pin = 0; this.thin = 0; this.shy = 0; this.yield = 0; this.held = NaN; /* counts only after his first free step aside */ this.asked = 0; this.asks = 0; this.driver = null; this.strides = false; this.edge = 0; this.pair = 0; /* he strolls in a wide lane: the number of the first of his group */
     this.i = -1; /* number in the list during a step */ this.moved = true; /* since the drivers last looked at him */ this.body = newBody(this); this.ps = NaN; this.pl = NaN; this.pv = -1; /* place, side and map of the last step */ this.ga = NaN; this.gb = NaN; this.ya = NaN; this.yb = NaN; this.gl = NaN; this.gv = -1; /* the metre of the street whose heights he knows */ this.along = undefined; this.dodge = undefined; this.over = undefined; this.gap = undefined; this.last = undefined; this.show = { kind, r, q, ph: ph * 6.28, id, x: 0, y: 0, z: 0, face: 0, pace, go: 0, walk: false };
   }
 }
@@ -86,11 +86,18 @@ export class Walkers {
     if (dl) for (let i = 0; i < this.m; i++) { const o = this.close[i]; if (o.S === w.S && Math.abs(o.s - w.s) < .45 && Math.abs(o.lat - w.lat) < .6 && Math.abs(o.lat - w.lat - dl) < Math.abs(o.lat - w.lat) && Math.hypot(o.s - w.s, o.lat - w.lat - dl) < .46) return false; } return true;
   }
   /** a driver has waited for w: he goes to the nearest edge and stays there for a while */
-  call(w) { w.moved = true; if (w.mode === 'shop') { if (w.wait <= 0) w.wait = 5; return; } if (!(w.yield > 0)) { w.edge = Math.sign(w.lat) || w.side; w.held = 0; } w.yield = 3; }
+  call(w, driver = null) { w.moved = true; w.driver = driver; if (w.mode === 'shop') { if (w.wait <= 0) w.wait = 5; return; } if (!(w.yield > 0)) { w.edge = Math.sign(w.lat) || w.side; w.held = 0; w.asks = 0; } w.yield = 3; }
+  /** w stands at the edge and the driver still waits: his way turns over this corner. Which way along the street leads away from it? 1, -1, or 0 */
+  offLine(w) {
+    const T = w.driver.line, u = Math.max(0, Math.floor(w.driver.u)), L = w.S.path.length;
+    const far = s => { const q = w.S.path.at(clamp(s, .5, L - .5), this.q2 ??= {}), x = q.x + q.rx * w.lat, z = q.z + q.rz * w.lat; let d = 1e9; for (let i = u; i < Math.min(T.x.length, u + 14); i++) d = Math.min(d, (T.x[i] - x) ** 2 + (T.z[i] - z) ** 2); return Math.sqrt(d); };
+    const now = far(w.s), on = far(w.s + 2.5), back = far(w.s - 2.5); return now > w.driver.hw + 1.6 || Math.max(on, back) < now + .2 ? 0 : on > back ? 1 : -1;
+  }
   /** the way out of a crossing for w along his street (1, -1), or 0 when he is in none */
   wayOut(w) { for (const o of this.T.stops.get(w.S) ?? []) if ((o.N.ends.length > 1 || o.N.join) && Math.abs(o.s - w.s) < 10) return o.s < 10 ? 1 : o.s > w.S.path.length - 10 ? -1 : Math.sign(w.s - o.s) || w.d; return 0; }
   aside(w, O, dt, half) {
-    const off = this.wayOut(w); if (off) { /* first out of the crossing, along his street */ w.d = off; const t = off * 1.3 * dt; if (this.apart(w, t) && this.clear(w, O, t, 0)) { w.s = clamp(w.s + t, .5, w.S.path.length - .5); w.go = 1.3; w.v = 0; return; } }
+    const off = this.wayOut(w); if (off) { /* first out of the crossing, along his street */ w.d = off; const t = off * 1.3 * dt; if (this.apart(w, t) && this.clear(w, O, t, 0)) { w.s = clamp(w.s + t, .5, w.S.path.length - .5); w.go = 1.3; w.v = 0; w.strides = true; return; } }
+    w.asks += dt; if (w.asks > 4 && w.driver?.line && Math.abs(w.edge * (half + .22) - w.lat) < .1) { const d = this.offLine(w), t = d * 1.1 * dt; if (d && this.apart(w, t) && this.clear(w, O, t, 0)) { w.yield -= dt; w.thin = 1; w.d = d; w.s = clamp(w.s + t, .5, w.S.path.length - .5); w.go = 1.1; w.v = 0; w.strides = true; return; } }
     w.yield -= dt; w.thin = 1; const to = w.edge * (half + .22), m = clamp(to - w.lat, -.9 * dt, .9 * dt); w.go = 0; w.v = 0;
     if (this.clear(w, O, 0, m)) { w.lat += m; w.go = Math.abs(m) / dt; w.held = 0; } else { w.held += dt; for (const d of [w.d, -w.d]) { const t = d * .7 * dt; if (w.s + t > 1 && w.s + t < w.S.path.length - 1 && this.apart(w, t) && this.clear(w, O, t, 0)) { w.s += t; w.go = .7; break; } } if (w.held > 1.5) { w.edge = -w.edge; w.held = 0; } /* no way to this edge: to the other one */ }
     if (!(w.yield > 0)) { w.mode = 'walk'; w.side = Math.sign(w.lat) || w.side; w.over = w.dodge = null; w.wait = 0; w.pin = 0; w.next = Math.max(w.next ?? 0, 5); }
@@ -117,7 +124,7 @@ export class Walkers {
     w.moved = true;
     w.px = w.x; w.pz = w.z; w.py = w.y; w.ph0 = w.h; w.age += dt; if (w.thin > 0) w.thin -= dt; this.around(w); const startS = w.s, startLat = w.lat, q = w.S.path.at(w.s, this.p), W = q.w, half = W / 2, a = q.a, rows = this.row(w, W), base = w.mode === 'walk' && w.mid != null && !(w.shy > 0) ? w.mid : w.side * (half - rows); let O = this.o;
     if (w.mode !== 'shop' || !(w.wait - dt > 0) || this.crammed(w)) O = this.look(w, q, B, n); else this.k = 0; /* he looks at the goods: the road does not matter to him */ if (w.shy > 0) w.shy -= dt; this.face = NaN; this.twin = null; let goal = 0;
-    if (w.yield > 0 && w.mode !== 'shop') { this.aside(w, O, dt, half); w.speed = w.go; this.put(w); const h = w.go > .1 ? a + w.edge * Math.PI / 2 : a - w.edge * Math.PI / 2; w.h += clamp(wrap(h - w.h), -5 * dt, 5 * dt); return; }
+    if (w.yield > 0 && w.mode !== 'shop') { w.strides = false; this.aside(w, O, dt, half); w.speed = w.go; this.put(w); const h = w.strides ? w.d > 0 ? a : a + Math.PI : w.go > .1 ? a + w.edge * Math.PI / 2 : a - w.edge * Math.PI / 2; w.h += clamp(wrap(h - w.h), -5 * dt, 5 * dt); return; }
     if (w.mode !== 'shop') this.squeeze(w, O, dt, half);
     if (w.mode === 'walk') goal = this.walk(w, O, dt, W, half, a, rows, base);
     else if (w.mode === 'shop') this.shop(w, O, dt, half, a, base);
