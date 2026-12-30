@@ -181,7 +181,7 @@ export function lampTwo(F, R, lo, signs, item) {
 }
 /** Banni Chowk. Six posts with a ring beam, open lattice and a pointed bar in each side, one post to compass 77. Three steel posts stand inside it and
  *  carry the yellow name boards, two street lamps and the bars for the wires. Seen in the film 6vLalxe4Hiw, in a film of 2025 and in the street picture of
- *  August 2026. Measured there: side 1.75 m, ring 3.85 m above the road, top about 12 m. Guessed: the third board. The holy words of the boards are left out. */
+ *  August 2026. Measured there: side 1.75 m, ring 3.85 m above the road, top about 12 m. The pictures show a board on all three sides. Their holy words are left out. */
 const CHOWK = { turn: -1.798, R: 1.75, A: [-.7, .6], B: [.75, .9], C: [1, -.6] };
 /** its two street lamps, u and d in the frame of the thing */
 export const chowkLamps = F => { const G = F.sub(0, 0, 0, CHOWK.turn); return [[-2.45, .6], [2.9, -.1]].map(([u, d]) => G.at(u, 0, d)); };
