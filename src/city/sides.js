@@ -203,6 +203,9 @@ export function planSides(w) {
       for (let j = 0; j < n; j++) flow.push([a[0]+(b[0]-a[0])*j/n, a[1]+(b[1]-a[1])*j/n]);
     }
     flow.push(line.pts.at(-1));
+    // Carry the last reach into the rounded end of the cut. Stop below
+    // dry land so there is no exposed straight edge across the water.
+    if (line === LEH) flow.push([67.6,-157],[77.2,-149]);
     const side = (i,k) => {
       const a = flow[Math.max(0,i-1)], b = flow[Math.min(flow.length-1,i+1)];
       const w = line === LEH ? line.w+2*Math.sin(i*1.3+k) : line.w;
