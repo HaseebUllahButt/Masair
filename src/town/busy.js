@@ -1,8 +1,28 @@
+import { hasProof, proven } from './proof.js';
 // How crowded each street is: vehicles for each km of street on a normal day (cars), and people who walk on the road or cross it (folk).
 // Estimated from still pictures of street films of 2025 (.pindi-data/ref/town): Banni and Circular Road show about 8 to 14 moving vehicles in one view, most of them bikes.
 import { walkers } from './counts.js';
 // Only on the walking strips. The part still open to traffic keeps its usual numbers.
 // The arch lane beside the Al Janat Mall: 4 to 10 people walk on each 20 m in the film yHsts0tdhkU (15 pictures, 01:55 to 03:35, November 2026, evening). Its day is not seen.
+// Only what a picture shows (proof.js): on a street without one nobody drives and nobody walks. Islamabad has its own counts.
+const runs = new WeakMap(), ALL = [[0, Infinity]], NONE = [];
+/** a roundabout on the map joins the roads round it, so it is no street of its own */
+const ring = S => S.oneway && S.path?.length < 90 && S.a.kind === 'roundabout' && S.b.kind === 'roundabout';
+export const bare = S => !S.pack && !ring(S) && !hasProof(S);
+/** the parts of a street, in metres, where a picture shows people on foot */
+export function crowds(S) {
+  if (S.pack) return ALL;
+  if (!S.path || !hasProof(S)) return NONE;
+  let l = runs.get(S);
+  if (!l) {
+    runs.set(S, l = []);
+    for (let s = 0, a = -1; s <= S.path.length + 1; s++) {
+      const on = s <= S.path.length && proven(S, s, 'crowd');
+      if (on && a < 0) a = s; else if (!on && a >= 0) { l.push([a, s - 1]); a = -1; }
+    }
+  }
+  return l;
+}
 // Raja Bazaar: pictures of August 2026 show four to six people on each 20 m of the whole width, with those who sit. It has two ways, so each has half of the moving ones.
 export const WALK = { 'Raja Bazar': 88, 'Commercial Market lane': 350 };
 const CALM = { cars: 52, folk: 0 };
