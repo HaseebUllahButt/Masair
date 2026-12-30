@@ -294,7 +294,8 @@ export class Drivers {
       if (q === c || q.s <= c.s - 5) continue;
       // Keep room for an approaching bike. A stopped one wholly behind cannot block the roll forward.
       if (q.still > 2.5 && q.s + q.hl < c.s - c.hl) continue;
-      if (q.lat > c.lat && q.lat < c.lat + 2.4 || q.s > c.s + 1 && Math.abs(q.lat - c.lat) < 1.9) return true;
+      // A bike can stand beside a van without taking any of its lane.
+      if ((q.lat > c.lat || q.s > c.s + 1) && Math.abs(q.lat - c.lat) < c.hw + this.half(q) + .3) return true;
     }
     return false;
   }
