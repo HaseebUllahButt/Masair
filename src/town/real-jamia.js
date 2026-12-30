@@ -1,6 +1,6 @@
 // Jamia Masjid Road from Dingi Khoi to the houses of Banni Chowk (real-banni.js), house by house. Places in metres east and south of the old mark of the tower at Banni Chowk.
-// From 165 to 690 m of the road: order, floors, colours and boards after 45 photos of one ride on 19 July 2024 (KartaView 9179897, one about every 10 m). A front line is good to about 4 m along the road.
-// ESTIMATED: the depth of all houses, the width of the walks, and every house called est: no picture shows those between 0 and 105 m (north), 0 and 150 m (south) and a few gaps. They look like their neighbours and have no name.
+// From 165 (south: 125) to 690 m of the road: order, floors, colours and boards after 49 photos of one ride on 19 July 2024 (KartaView 9179897, one about every 10 m). A front line is good to about 4 m along the road.
+// ESTIMATED: the depth of all houses, the width of the walks, and every house called est: no picture shows those between 0 and 105 m (north), 0 and 118 m (south) and a few gaps. They look like their neighbours and have no name.
 // The two mosques are models (src/landmarks/raja). A board that cannot be read says what the shop sells, or stays plain. No phone numbers, no faces, no marks of makers: every board is drawn by us in plain letters.
 import { B, S, f, low, oil, pale, rows, shut } from './real-banni.js';
 const place = rows('Jamia'), two = (q, k) => q && [+(q[0] * k).toFixed(2), +(q[1] * k - .05).toFixed(2), ...q.slice(2)];
@@ -145,9 +145,12 @@ const SOUTH = [
   ...row(J, [-482.3, 342.5], [-492.1, 363.3], [
     [9.6, 2, 8.2, 'electronics corner', f('stone', 0xc4bdac, 'square', 0x4a3a2e, 0x8a7c64, { bays: 2, flank: 1 }), [S(0, 9.6, 'phone', B(null, 'الیکٹرونکس سنٹر', '#4a9ab8', '#f2f2ee'), { ...open, ...awn, bays: 3 })], { deep: 4.6 }],
     [8.6, 2, 7.8, 'blue awning shop', f('stain', 0xb3ab9a, 'few', 0x4c5254, 0x857e6e, { bays: 2, sheets: [[.2, 8.4, 5, 7.2, 0x4f9ac0]] }), [S(0, 8.6, 'grocery', null, { ...open, ...awn, bays: 2, plain: '#d9d6cc' })], { deep: 9 }],
-    [7.4, 2, 7.4, 'BNS shop', f('stain', 0xbdb4a2, 'few', 0x4c5254, 0x857e6e, { bays: 2 }), [S(0, 7.4, 'health', B('BNS', null, '#e6e4de', '#b02a2c'), { ...shut, bays: 2, paint: 0x8d887c })], { deep: 9 }]]),
+    [7.4, 2, 7.4, 'BNS shop', f('stain', 0xbdb4a2, 'few', 0x4c5254, 0x857e6e, { bays: 2 }), [S(0, 7.4, 'health', B('BNS BROTHERS', null, '#e6e4de', '#b02a2c'), { ...shut, bays: 2, paint: 0x8d887c })], { deep: 9 }]]),
   ...row(J, [-492.1, 363.3], [-502, 383.2], [
-    est(8, 3, 10.4, 'stain', 0xc4b8a0, 'square', { porch: [.2, 7.8, 0x6a5a48, 'bars', 1, 2] }), est(7.6, 2, 7.4, 'brick', 0xa3876e, 'few'), est(8, 3, 10.8, 'plaster', 0xc6c4b4, 'square'), est(7.6, 2, 7.6, 'stain', 0xb0a590, 'few', { flank: 1 }, undefined, 6)]), // then Tal Wali Gali
+    [7.4, 2, 7.8, 'iron grille shop', f('stain', 0xb7ab94, 'square', 0x4a3626, 0x6d5236, { bays: 3 }), [S(0, 7.4, 'health', null, { ...shut, bays: 2, paint: 0x6d6a64, plain: '#a39a86' })], { deep: 9 }],
+    [6.6, 2, 7.6, 'wood window house', f('stain', 0xaea28a, 'square', 0x4a3626, 0x5c4630, { bays: 3, porch: [.3, 6.3, 0x4a4640, 'bars', 1, 1] }), [S(0, 6.6, 'home', null, { ...shut, ...awn, bays: 2, paint: 0x857f72, plain: '#5f8a70' })], { deep: 9 }],
+    [8.6, 2, 7.8, 'white sewing board house', f('stain', 0xb9ae98, 'square', 0x4a3626, 0x6d5236, { bays: 3 }), [S(0, 8.6, 'home', B(null, 'سلائی مشین ہاؤس', '#e8e9e6', '#3a3f4a'), { ...shut, ...awn, bays: 2, paint: 0x8d8a82 })], { deep: 7, boards: [B(null, 'سلائی مشین ہاؤس', '#e8e9e6', '#3a3f4a', { u: 1, v: 3.95, w: 6.6 })] }],
+    [5, 2, 7.2, 'bag shop at the lane', f('stain', 0xa89c86, 'few', 0x44484a, 0x857e6e, { bays: 1, flank: 1 }), [S(0, 5, 'cloth', null, { ...open, ...awn, bays: 1, plain: '#2f7a5c' })], { deep: 5.5 }]]), // then Tal Wali Gali
   ...row(J, [-505.2, 389.6], [-514.2, 403], [est(6.8, 3, 10.2, 'stain', 0xbbae96, 'square'), est(6.8, 2, 7.4, 'brick', 0x9e8068, 'arch')]),
   ...row(J, [-517.9, 406.5], [-527.7, 415.6], [est(7, 2, 7.6, 'stain', 0xc2b8a4, 'few'), est(7, 3, 10.6, 'stain', 0xb2a78f, 'square', { porch: [.2, 6.8, 0x8a7a64, 'jali', 1, 2] })]),
   ...row(J, [-527.8, 415.7], [-538.6, 425], [est(7, 3, 10.4, 'brick', 0xa88c74, 'square'), est(6.1, 2, 7.2, 'stain', 0xb9b0a0, 'few')]), // then Sootar Gali
