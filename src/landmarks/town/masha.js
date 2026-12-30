@@ -31,6 +31,6 @@ export default {
   id: 'mashaMall', at: { x: -210.53, z: -3730.24, heading: 5.5 }, size: [13.2, 14.2, 14.4],
   signs: { name: { en: 'MASHA ALLAH MALL', ur: '', bg: '#7a2024', fg: '#fff8f0', c2: '#fff8f0', shape: 4 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-6.05, 6.5, -14.1, -1.05], y1: 12.4 }, { box: [-3.8, 1.8, -1.7, -.6], y1: 4.7 }, { box: [-4.7, -1.3, -13, -9.2], y0: 11, y1: 14.3 }], room: [[-3.2, 1.2, -1.1, 0]],
+  solid: [{ box: [-1.7, -.35, -1.1, -.15], y1: 1.85 }, { box: [-6.05, 6.5, -14.1, -1.05], y1: 12.4 }, { box: [-3.8, 1.8, -1.7, -.6], y1: 4.7 }, { box: [-4.7, -1.3, -13, -9.2], y0: 11, y1: 14.3 }], room: [[-3.2, 1.2, -1.1, 0]],
   lights: [{ u: -1, v: 4, d: -.3, colour: 0xf4f6ff, power: 1.8, radius: 14 }],
 };

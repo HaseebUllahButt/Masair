@@ -48,8 +48,8 @@ function build(F, lod) {
 }
 export default {
   id: 'qasrSultan', at: { x: -309.6, z: -3120.5, heading: 90 }, size: [28.8, 33.6, 20.5],
-  signs: { name: { en: 'QASAR E SULTAN', ur: '', bg: '#4a4038', fg: '#ff3a2a', c2: '#ff3a2a', shape: 4 }, urdu: { en: '', ur: 'قصر سلطان', bg: '#23282c', fg: '#ff3a2a', c2: '#ff3a2a', shape: 4 }, roof: { en: '', ur: 'قصر سلطان', bg: '#32181a', fg: '#ff3040', c2: '#ff3040', shape: 2 } },
+  signs: { name: { en: 'QASAR E SULTAN', ur: '', bg: '#4a4038', fg: '#ff3a2a', c2: '#ff3a2a', shape: 4, res: .375 }, urdu: { en: '', ur: 'قصر سلطان', bg: '#23282c', fg: '#ff3a2a', c2: '#ff3a2a', shape: 4, res: .375 }, roof: { en: '', ur: 'قصر سلطان', bg: '#32181a', fg: '#ff3040', c2: '#ff3040', shape: 2 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-12.7, 12.7, -33.6, -2.2], y1: 18.5 }, { box: [-3.6, 3.6, -2.3, 0], y1: 17.6 }, { box: [7.5, 12.8, -7, -1.6], y0: 16, y1: 20.4 }, { box: [-14.4, -13.8, -33.6, -2.6], y1: 2.6 }], room: [[-12.5, 12.5, -2.3, 0]],
+  solid: [{ box: [-12.75, 12.75, -2.3, -1.55], y0: 4.3, y1: 13.6 }, { box: [-12.7, 12.7, -33.6, -2], y1: 18.5 }, { box: [-3.6, 3.6, -2.3, 0], y1: 17.6 }, { box: [7.5, 12.8, -7, -1.6], y0: 16, y1: 20.4 }, { box: [-14.4, -13.8, -33.6, -2.6], y1: 2.6 }], room: [[-12.5, 12.5, -2.3, 0]],
   lights: [{ u: 0, v: 0, d: -.6, colour: 0xffe2b4, power: 1.5, radius: 14 }],
 };

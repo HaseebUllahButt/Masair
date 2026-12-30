@@ -33,6 +33,6 @@ export default {
   id: 'dWatson', at: { x: -172.77, z: -4148.1, heading: 275.8 }, size: [14.6, 25.5, 17.7],
   signs: { name: { en: 'D.Watson', ur: '', bg: '#c02638', fg: '#fbf7ee', c2: '#fbf7ee', shape: 4 }, goods: { en: 'COSMETICS GROCERY', ur: '', bg: '#c02638', fg: '#fbf7ee', c2: '#fbf7ee', shape: 4 }, drugs: { en: 'PHARMACY', ur: '', bg: '#1c8468', fg: '#fbf7ee', c2: '#fbf7ee', shape: 4 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-7.25, 7.05, -25.4, -1.5], y1: 15.7 }, { box: [-7.05, 7.05, -1.9, -.8], y1: .8 }, { box: [-4.4, 6.4, -2.3, -.85], y0: 4, y1: 17.1 }, { box: [.9, 4.6, -14.1, -9.9], y0: 15, y1: 17.7 }], room: [[-7, 7, -.9, 0]],
+  solid: [{ box: [-3.65, -2.95, -1.25, -.8], y1: 1.6 }, { box: [2.85, 3.55, -1.25, -.8], y1: 1.6 }, { box: [-7.25, 7.05, -25.4, -1.5], y1: 15.7 }, { box: [-7.05, 7.05, -1.9, -.8], y1: .8 }, { box: [-4.4, 6.4, -2.3, -.85], y0: 4, y1: 17.1 }, { box: [.9, 4.6, -14.1, -9.9], y0: 15, y1: 17.7 }], room: [[-7, 7, -.9, 0]],
   lights: [{ u: 0, v: 5.2, d: .2 - .4, colour: 0xeef2ff, power: 2, radius: 15 }],
 };

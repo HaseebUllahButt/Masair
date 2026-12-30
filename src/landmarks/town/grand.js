@@ -49,8 +49,8 @@ function build(F, lod) {
 }
 export default {
   id: 'grandAvenue', at: { x: -302.74, z: -3183.84, heading: 95.8 }, size: [39.2, 36.2, 21.6],
-  signs: { grand: { en: 'Grand', ur: '', bg: '#3c3834', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4 }, avenue: { en: 'AVENUE', ur: '', bg: '#3c3834', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4 }, event: { en: 'event complex', ur: '', bg: '#3c3834', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4 }, grand2: { en: 'Grand', ur: '', bg: '#7a4630', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4 }, avenue2: { en: 'AVENUE', ur: '', bg: '#7a4630', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4 }, event2: { en: 'event complex', ur: '', bg: '#7a4630', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4 } },
+  signs: { grand: { en: 'Grand', ur: '', bg: '#3c3834', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4 }, avenue: { en: 'AVENUE', ur: '', bg: '#3c3834', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4 }, event: { en: 'event complex', ur: '', bg: '#3c3834', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4, res: .375 }, grand2: { en: 'Grand', ur: '', bg: '#7a4630', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4 }, avenue2: { en: 'AVENUE', ur: '', bg: '#7a4630', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4 }, event2: { en: 'event complex', ur: '', bg: '#7a4630', fg: '#f4f2ea', c2: '#f4f2ea', shape: 4, res: .375 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-19.55, 19.55, -36.2, -4.3], y1: 18.3 }, { box: [17.7, 18.3, -5.4, -.1], y1: 5.8 }, { box: [13.7, 15.9, -3, -.8], y1: 2.9 }, { box: [2.1, 3.1, -9, -8], y0: 18, y1: 21.6 }], room: [[-19, 13.5, -4.2, 0]],
+  solid: [{ box: [-15.6, 15.6, -4.4, -3.85], y0: 3.5, y1: 12.8 }, { box: [-19.55, 19.55, -36.2, -4.3], y1: 18.3 }, { box: [17.7, 18.3, -5.4, -.1], y1: 5.8 }, { box: [14.1, 16.3, -3, -.8], y1: 2.9 }, { box: [2.1, 3.1, -9, -8], y0: 18, y1: 21.6 }], room: [[-19, 13.5, -4.2, 0]],
   lights: [{ u: 0, v: 5, d: -3, colour: 0xffe2b4, power: 1.4, radius: 14 }],
 };

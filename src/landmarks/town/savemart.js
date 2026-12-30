@@ -41,9 +41,9 @@ function build(F, lod) {
   F.box(-W, W, H - .5, H - .44, BACK, D - R, mat(L.CONCRETE, 0xb8b0a0), 'fblru'); F.box(-W + R, W, H - .5, H - .44, D - R, D, mat(L.CONCRETE, 0xb8b0a0), 'fblru'); if (lod < 2) { for (let i = 0; i < 5; i++) { const d = BACK + 4 + i * 5; F.face([[-W + 5, H + .3, d + 3.2], [W - 4, H + .3, d + 3.2], [W - 4, H + 1.7, d], [-W + 5, H + 1.7, d]], mat(L.METAL, 0x1e2638, 90)); F.box(-W + 5, W - 4, H - .44, H + 1.6, d - .1, d - .02, STEEL, 'fud'); } F.paving(-W, W, D, -.02, PAVE, .05); }
 }
 export default {
-  id: 'saveMart', at: { x: -197.02, z: -4199.45, heading: 94 }, size: [34.6, 39, 17.6],
-  signs: { save: { en: 'Save Mart', ur: '', bg: '#8f8d88', fg: '#c8202c', c2: '#c8202c', shape: 4 }, real: { en: 'The Real Save', ur: '', bg: '#2c3c8c', fg: '#ffffff', c2: '#ffffff', shape: 4 } },
+  id: 'saveMart', at: { x: -197.02, z: -4199.45, heading: 94 }, size: [35.2, 39, 17.6],
+  signs: { save: { en: 'Save Mart', ur: '', bg: '#8f8d88', fg: '#c8202c', c2: '#c8202c', shape: 4 }, real: { en: 'The Real Save', ur: '', bg: '#2c3c8c', fg: '#ffffff', c2: '#ffffff', shape: 4, res: .375 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-17.25, 17.25, -38.9, -1.1], y1: 17.3 }, { box: [-15.5, -11, -2.2, -.4], y1: 2 }, { box: [-5.2, 5.2, -4, -.45], y0: 3.8, y1: 17.6 }], room: [[-11, 16.7, -1.1, 0]],
+  solid: [{ box: [-17.6, -17.2, -38.9, -2.5], y0: 4.3, y1: 12.7 }, { box: [-17.25, 17.25, -38.9, -1.1], y1: 17.3 }, { box: [-15.5, -11, -2.2, -.4], y1: 2 }, { box: [-5.2, 5.2, -4, -.45], y0: 3.8, y1: 17.6 }], room: [[-11, 16.7, -1.1, 0]],
   lights: [{ u: -9, v: 3.2, d: -.3, colour: 0xf4f0e4, power: 1.8, radius: 14 }],
 };
