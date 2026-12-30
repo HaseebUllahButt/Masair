@@ -196,6 +196,22 @@ Rush seed 3 previously showed a rickshaw appearing 144.68 m behind the rider at 
 The repeat passed with the fixed rear entry point. The path stayed open in all 360 samples.
 In rush seed 2 the separate test rider spent about four seconds below 2.5 m/s.
 
+### Crossing the start of timed arrivals
+
+The base `cf439a12` and the trial both had two abrupt speed changes in normal traffic and six in rush traffic.
+The check used seed 3, `--from=6795 --speed=14 --min=.35`, once per setting. It started at north 6,900 m.
+It flagged a speed change above 1.8 km/h in one 25 ms step.
+The base trace placed all eight changes between north 6,903 and 6,916 m, before the 7,000 m line.
+
+| Traffic | Vehicle | Distance from rider | Speed drops in two successive 25 ms steps, km/h |
+|---|---|---|---|
+| Normal | Corolla | 356 m ahead | 32.3 then 16.6 |
+| Rush | Alto | 85 m ahead | 6.1 then 14.9 |
+| Rush | Civic | 140 m behind | 11.7 then 5.8 |
+| Rush | Corolla on the opposite side | 316 m ahead | 15.9 then 2.8 |
+
+No vehicle stopped in these steps. Neither trial ride added a group of vehicles when the rider crossed 7,000 m.
+
 ## Earlier trial with the original targets
 
 The first run used 5.5% for normal, 8% for rush and 2.5% for late evening. Quiet used 60% of normal.
