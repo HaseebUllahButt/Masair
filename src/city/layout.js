@@ -27,8 +27,8 @@ const CITY = GREEN_Z;
 const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6, bag: 11 };
 const STEP = 34; // metres between poles
-const FEW = [['north', 444, 852]], few = (tag, n) => FEW.some(([t, a, b]) => t === tag && n > a && n < b); // here the ride film shows hardly a parked bike and no seller (t025 to t048)
-const NO_POLES = [['north', 832, 926]]; // the garden wall at Saddar: the ride film shows no pole and no wire along it (t048 to t053)
+const FEW = [['north', 426, 852]], few = (tag, n) => FEW.some(([t, a, b]) => t === tag && n > a && n < b); // here the ride film shows hardly a parked bike and no seller (t025 to t048)
+const NO_POLES = [['north', 490, 690], ['north', 745, 926]]; // the garden wall at Saddar: the ride film shows no pole and no wire along it (t048 to t053). Before it only single poles near the transformers (t029 to t047)
 const THIN = [['north', 344, 926]]; // thin power lines only: the ride film shows no thick black bundle here (t020 to t053)
 /** the busiest parts of the road, in north metres (round 12). What stands there is a guess after the crowded bazaars of the town: no street picture shows these pavements.
  *  spots: at the road edge, each some 11 m. line: how full of bikes. wares: before the shops */
@@ -36,8 +36,9 @@ const BAZAAR = [
   // Saddar as the ride film of November 2026 shows it (docs/SADDAR.md): crowds and bike rows at the Metro office, the footbridge and Zarkon Plaza, sellers and parked bikes along the garden walls, shops from the mosque on.
   // side: only there. kerb: metres from the kerb to the middle of a bike in the row. busy, wall: how many people and how many goods, 1 = as in a bazaar. cars: how full the kerb is of parked cars, vans and rickshaws.
   { from: 232, to: 316, side: 'north', spots: ['fruitcart', 'juice', 'rehri', 'umbrella'], line: .8, kerb: 3.2, wares: ['plants', 'plants', 'water', 'bookpile', 'chairs', 'cone'], busy: 1, wall: .55 },
-  { from: 344, to: 444, side: 'north', spots: ['umbrella', 'fruitcart', 'juice', 'rehri', 'tikka', 'umbrella'], line: 1, kerb: 3.2, wares: ['dummies', 'shoerow', 'board', 'rack', 'heap', 'cartons', 'glasscase', 'bookpile'], busy: 1, wall: .75 },
-  // from Adamjee Road to the garden wall, counted in the film frames t025 to t048: cars stand along the edge, hardly a bike, no sellers
+  { from: 344, to: 426, side: 'north', spots: ['umbrella', 'fruitcart', 'juice', 'rehri', 'tikka', 'umbrella'], line: 1, kerb: 3.2, wares: ['dummies', 'shoerow', 'board', 'rack', 'heap', 'cartons', 'glasscase', 'bookpile'], busy: 1, wall: .75 },
+  // from Adamjee Road to the garden wall, counted in the film frames t024 to t048: cars stand along the edge, hardly a bike, no sellers
+  { from: 426, to: 444, side: 'north', cars: 1, spots: [], line: .05, kerb: 3.2, wares: ['cone'], busy: .5, wall: .1 }, // cars before the hoarding (t024)
   { from: 444, to: 470, side: 'north', cars: .25, spots: [], line: .3, kerb: 3.2, wares: ['cone'], busy: .4, wall: .1 },
   { from: 470, to: 528, side: 'north', cars: .6, spots: [], line: .05, kerb: 3.2, wares: ['cone'], busy: .15, wall: .05 },
   { from: 528, to: 640, side: 'north', cars: .8, spots: [], line: .04, kerb: 3.2, wares: ['cone', 'board', 'plants'], busy: .35, wall: .15 },
@@ -204,7 +205,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   const L = lines({ net, claims, cell });
   for (const { Q, spot, tag, on } of sides) { let last = null;
     for (let k = 0; k * STEP + 9 < Q.length - 4; k++) { if (!on(k * STEP + 9) || isGreen(route, Q.at(k * STEP + 9, {}), LAST) || NO_POLES.some(([side, a, b]) => side === Q.tag && k * STEP + 9 > a && k * STEP + 9 < b)) { last = null; continue; } let e = null; const R = dice(tag + 'pole' + k); for (const ds of [0, 5, -5, 10, -10]) { const s = k * STEP + 9 + ds; if (s < 4 || s > Q.length - 5) continue; for (const o of [2.53, 3.1, 4.6, 7]) { const q = spot(s, o); if (!q.flat && o < 4) continue; const it = put(k % 9 === 4 && o > 2.2 ? 'transformer' : 'pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }) ?? put('pole', q.x, q.z, -q.dz, q.dx, tag + k, { y: land(q.x, q.z) }); if (it) { e = { it, q, s, R }; break; } } if (e) break; }
-      if (e && last && e.s - last.s < STEP * 1.7) L.hang(last.it, e.it, tag, tag + k), posts.push([last, e, Q, tag + k]); // the bundle hangs in boxes between two poles (lines.js)
+      if (e && last && e.s - last.s < STEP * 1.7) L.hang(last.it, e.it, tag, tag + k, THIN.some(([t, a, z]) => t === tag && e.s > a && e.s < z)), posts.push([last, e, Q, tag + k]); // the bundle hangs in boxes between two poles (lines.js)
       last = e; if (!e) continue; // service cables from the pole to the houses
       const near = fronts.filter(f => f.e.g != null && Math.abs(f.e.a[0] - e.it.x) < 26 && Math.abs(f.e.a[1] - e.it.z) < 26); for (let i = 0, n = R.of([1, 2, 3, 4]); i < n && near.length; i++) { const { p, e: w } = R.of(near), u = w.len * R.in(.1, .9), x = w.a[0] + w.rx * u + w.nx * .03, z = w.a[1] + w.rz * u + w.nz * .03, dx = x - e.it.x, dz = z - e.it.z, l = Math.hypot(dx, dz), v = w.g + Math.min(p.h - .4, R.in(3.7, 6.2)); if (l < 2 || l > 24 || (dx * w.nx + dz * w.nz) / l > -.25) continue; const y0 = e.it.y + 6.6, P = rect(e.it.x + dx / l * .5, e.it.z + dz / l * .5, dx / l, dz / l, 0, l - .6, -.65, .65); if (lowCable([e.it.x,e.it.z],[x,z],Math.min(v,y0)-.6,.55)||claims.hit(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, c => c.tag === 'wire' || c.own === p.id && c.tag !== 'plot')) continue; claims.add(P, Math.min(v, y0) - .9, Math.max(v, y0) + .1, 'wire', 'wire' + tag).to = p.id; cell(e.it.x, e.it.z).wires.push({ a: e.it, to: [x, v, z], seed: tag + k + 'd' + i }); } } }
 
