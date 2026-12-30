@@ -3,7 +3,7 @@
 import { ROUTE } from './roads.js';
 import { rect, meet, area, centre, cut } from './claims.js';
 
-export const PLACES = { flashmans: [42.5, 15, 9.7], stpauls: [30, 16, 29.2], liaquat: [30, 28, 9.3], hospital: [30, 5, 7], mall: [34.8, 17.4, 19.3], arid: [30, 6, 8], clock: [7.6, 7.6, 19] };
+export const PLACES = { flashmans: [42.5, 15, 9.7], liaquat: [30, 28, 9.3], hospital: [30, 5, 7], mall: [34.8, 17.4, 19.3], arid: [30, 6, 8], clock: [7.6, 7.6, 19] };
 
 /** known = the answers of an earlier search (known.js), so that a start does not have to look for them again */
 export function findLandmarks({ net, route, claims, buildings, land, known, replaced = [] }) {
@@ -20,9 +20,7 @@ export function findLandmarks({ net, route, claims, buildings, land, known, repl
 
   const police = by('1232837140'); if (police) police.gone = true; // the map draws the whole ground of the traffic police as one house; pictures show trees
   if (known) { const c = by('128511709'), m = by('498798721'); if (c) c.gone = true; if (m) { m.name = ''; m.shops = m.shops.filter(s => !/shopping mall/i.test(s.name)); } for (const k of known) { if (replaced.includes(k.id)) continue; add(k.id, ...k.front, k.how); Object.assign(out.at(-1), k.more); } } else {
-  { const b = by('128511709'); if (b) { // the church stands on its mapped outline, long side to the road
-    let e = null; for (let i = 0; i < b.poly.length; i++) { const p = b.poly[i], q = b.poly[(i + 1) % b.poly.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!e || l > e.l) e = { l, r: [(q[0] - p[0]) / l, (q[1] - p[1]) / l] }; }
-    const xs = b.poly.map(p => p[0]), zs = b.poly.map(p => p[1]), m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2], t = look(...m); let n = [-e.r[1], e.r[0]]; if (n[0] * t[0] + n[1] * t[1] < 0) n = [-n[0], -n[1]]; b.gone = true; add('stpauls', m[0] + n[0] * 8, m[1] + n[1] * 8, n[0], n[1], 'map outline'); } }
+  { const b = by('128511709'); if (b) b.gone = true; } // St Paul's Church: no picture with a date, so nothing stands there
   { const b = by('498798721'); if (b) { const m = centre(b.poly), t = look(...m); let f = -1e9, lo = 1e9, hi = -1e9; for (const p of b.poly) { f = Math.max(f, p[0] * t[0] + p[1] * t[1]); const u = p[0] * -t[1] + p[1] * t[0]; lo = Math.min(lo, u); hi = Math.max(hi, u); } const u = (lo + hi) / 2, x = t[0] * f - t[1] * u, z = t[1] * f + t[0] * u; b.name = ''; b.shops = b.shops.filter(s => !/shopping mall/i.test(s.name)); add('mall', x, z, t[0], t[1], 'front of the map outline'); } }
   along(route.north, 'flashmans', 95, 165, [5, 7, 10, 14, 18], 125, 'mapped hotel grounds, spot by the hotel point');
   along(route.north, 'liaquat', 2030, 2120, [5, 6, 8, 11], 2080, 'road side of the mapped park');

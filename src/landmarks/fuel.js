@@ -1,6 +1,6 @@
 // The fuel stations of Murree Road: a wide roof on posts, pumps, a small shop and a tall price board. Names, sides and
 // places are from public/map/shops.json. The shape is the usual one in Pindi; how each lot is laid
-// out is a guess, and each stands at the nearest free ground to its map point (up to 20 m along the road).
+// out is a guess (roof size, pumps, shop, price board, cars), and each stands at the nearest free ground to its map point (up to 20 m along the road). Only stations that a film or street picture shows at their place are listed.
 import { L, mat, night } from '../city/placekit.js';
 const WHITE = mat(L.PANEL, 0xf1eee6), GREY = mat(L.CONCRETE, 0xaaa398), DARK = mat(L.METAL, 0x24272a), STEEL = mat(L.METAL, 0xc4c7c6);
 function station(shop, en, ur, x, z, heading, bg, fg, c2, W = 24) {

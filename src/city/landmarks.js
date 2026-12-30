@@ -6,7 +6,7 @@ import { toGeometry } from './material.js';
 import { yardSample } from '../models/faizabad.js';
 
 /** after dark: [height of the lamps, metres between them, colour, power, radius] along the front of each place */
-const LIT = { flashmans: [3.35, 5.2, 0xffbe78, 1.5, 9], stpauls: [.35, 7, 0xffd9a8, 2.2, 12], liaquat: [.35, 6, 0xfff0d0, 1.7, 10], hospital: [3.2, 6, 0xe2efff, 1.5, 9], mall: [.4, 5.5, 0x9fe8d8, 1.7, 10], arid: [.4, 6, 0xffe0b0, 1.6, 10] };
+const LIT = { flashmans: [3.35, 5.2, 0xffbe78, 1.5, 9], liaquat: [.35, 6, 0xfff0d0, 1.7, 10], hospital: [3.2, 6, 0xe2efff, 1.5, 9], mall: [.4, 5.5, 0x9fe8d8, 1.7, 10], arid: [.4, 6, 0xffe0b0, 1.6, 10] };
 /** wall lamps or ground lights of all places, one small mesh, and their light on the walls and the ground */
 function lamps(ctx, group, list) {
   const S = new Shape(1024), pools = []; for (const l of list) { const q = LIT[l.id]; if (!q) continue; const n = Math.max(2, Math.round(l.w / q[1])), F = new Frame(S, l.x, l.y, l.z, Math.cos(l.turn), -Math.sin(l.turn)); for (let i = 0; i < n; i++) { const u = (i + .5) / n * l.w - l.w / 2, d = l.d / 2 + (q[0] > 1 ? .12 : 1.1); if (q[0]) F.box(u - .1, u + .1, q[0] - .14, q[0] + .14, d - .08, d + .1, { l: L.METAL, c: q[2], g: atNight(1) }, ''); S.light(...F.at(u, 0, l.d / 2 + 1.2), q[2], q[3], q[4]); } }

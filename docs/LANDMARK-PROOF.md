@@ -17,6 +17,7 @@
 | Markazi Jamia Masjid, hall | behind the gate | one visitor, Mar 2024 | good | yes | closed |
 | Imambargah Qadeem | Imam Barra Road | one visitor, Mar 2025 | partly: side walls, minaret tops; place good to 5 m | yes | closed |
 | Raja Bazaar arcades | Raja Bazaar | street pictures of both ends only, Jul and Aug 2026 | partly: the 300 m between the ends are a guess | not | closed |
+| Ganj Mandi | Ganj Mandi Road | two visitors, Dec 2025 | partly: low shop on the right; place 10 m | yes, weak | closed |
 | Second mosque, Ahl-e-Hadees | Jamia Masjid Road | visitors, Mar 2022, Feb and Aug 2025 | never built; pictures are ready | - | - |
 | Dussehra ground | - | none | never a model or a name in the game; plain houses stand there | not | out with its street |
 | TB hospital | - | none | never a model or a name in the game; plain houses stand there | not | out with its street |
@@ -33,6 +34,9 @@
 | Gate of Ankara Park, gate of the Islamabad Club, "Kashmir" letters | road to Rawal Lake | no picture shows them |
 | Mosque in Ankara Park, mosque of the Islamabad Club | road to Rawal Lake | size, dome and minaret are a guess |
 | 65 plain minarets over the roofs | all of the town | a point on the map each, height and shape by chance |
+| Two shop rows before the Presbyterian Church | Iqbal Road, Liaquat Road | seen from above only, no picture of the fronts |
+| St Paul's Church | Saddar, about 60 m | one old picture without a date |
+| Mosque dress on six houses: arches, dome, small minarets | Murree Road and town | use from the map only; they are plain houses now |
 
 ## Town streets: stays
 
@@ -56,12 +60,10 @@
 | UBL corner | Iqbal Road | Jul 2026 | good | yes |
 | Round electric corner | Fowara Chowk | Jul 2026 | good | yes |
 | Presbyterian Church | Iqbal Road | one from above, Oct 2020 | partly: far end, gates | yes |
-| Two shop rows before the church | Iqbal Road, Liaquat Road | seen from above only, Oct 2020 | partly: shop fronts are our own | yes, weak |
 | Lal Haveli | Bohar Bazaar | Aug 2026 | good | yes |
 | Savour Foods | Gordon College Road | Aug, Sep 2026 | good | yes |
 | Moti Masjid | Liaquat Road | Aug 2026, Jun 2021 | partly: shops along the road | yes |
 | Islamia School No. 4 | Liaquat Road | Aug 2026 | good | yes |
-| Ganj Mandi | Ganj Mandi Road | two, Dec 2025 | partly: low shop on the right; place 10 m | yes, weak |
 | Mohan Temple and Muhammadi mosque | Landa Bazaar | film Oct 2026, about 2012 | partly: ground floor of the temple | yes |
 | Kalyan Das Temple | Kohati Bazaar | Aug, Sep 2026, Mar 2025 | partly: the court. The real gate is shut, ours stands open | yes |
 | Gordon College | Liaquat Road | Aug 2026, about 2023 | good | yes |
@@ -84,8 +86,7 @@
 | Saddar: Metro office, footbridge, Bank Road, Zarkon Plaza, bare frame, Masjid Awaisia, walls and fronts to 1,123 m, Monal | film, walks of 2026 | good; places up to 15 m off | yes |
 | 1,008 to 2,010 m: walls, trees, railway bridges, sand plaza, Moti Plaza, white mosque, showroom, urns, poem wall | KV Jun 2024, film | good | yes |
 | 2,181 to 3,150 m: sharbat cart, school wall, fruit carts, two adverts, round tower, brick hall | street view Jul 2026, KV Mar 2022 to Jul 2024, film | good | yes |
-| St Paul's Church | one old picture without a date, outline from the map | partly: side chapel | yes, weak |
-| Fuel: Attock, Safeway, Shell at 1,920 m, Hascol, Total Parco | film, KV Jun 2024 | partly: seen, but the shape is the same for all | yes, weak |
+| Fuel: Attock, Safeway, Shell at 1,920 m, Hascol, Total Parco | film, KV Jun 2024 | seen at their place. Guessed: size of the roof, number and place of the pumps, the shop, the price board, the cars; the shape is the same for all | yes |
 
 ## Islamabad: stays
 
@@ -93,13 +94,12 @@
 |---|---|---|---|
 | Green footbridge, NDMA gate, white halls, Tulip hall, blue boards, Premier hotel | street pictures, Apr 2026 | good | yes |
 | Legend Palace, wedding hall, white hotel, Ramada, police hut, green horse | street pictures, Sep 2026 | good; the white hotel has no name | yes |
-| Islamabad Club house | street picture, Sep 2026 | partly: behind the hedge | yes, weak |
 | One Constitution Avenue | builder's book, Sep 2026 | partly: glass strips, low mall | yes |
+| Islamabad Club house | street picture, Sep 2026 | seen behind its hedge. Guessed: the lower part of the front, the ends, the depth | yes |
+| Shell at Rawal Chowk, Shell at Club Road | seen from far, 2026 | seen at their place. Guessed: all sizes, pumps, shop and price board | yes |
 | Secretariat, State Life, OGDCL, Fortune Plaza | visitors 2020 to 2026, 2005 | good | yes |
 | Faisal Mosque, Centaurus, Zero Point, Ufone, ISE and Saudi Pak towers, Pakistan Monument | see `ISB-PLACES.md`, 2023 to 2025 and without date | good | yes |
-| Shell at Rawal Chowk, Shell at Club Road | seen from far | partly: all sizes | yes, weak |
 
-## Also weak, for the lead to decide
+## Plain public houses
 
-- Three plain mosques on Murree Road's map (one at 26 m from the road, about 2,690 m) and three in the town are houses in mosque dress, from the map only.
-- About 40 plain schools and public houses have the use from the map and a front by chance.
+About 40 houses have the use school, hospital or office from the map. They are plain houses without shops. They carry no sign, gate or flag of a school.
