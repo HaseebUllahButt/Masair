@@ -16,6 +16,24 @@ export const REAL = {
     rush: { share: .08, kmh: 20 },
     night: { share: .025, kmh: 40 },
   },
+  saidpur: {
+    north: reported(11881,7864), // To IJP Road
+    south: reported(11233,8008),
+  },
+  jinnah: {
+    'north-east': reported(33075,30141), // Jinnah Park to Secretariat
+    'south-west': reported(37322,32736),
+  },
+  seventh: {
+    'south-east': reported(19400,17750), // Khayaban-e-Jinnah to Kashmir Highway
+    'north-west': reported(17914,16456),
+  },
+  faisal: {
+    'south-east': reported(50605,48160), // Faisal Masjid to Zero Point
+    'north-west': reported(72758,66507),
+  },
+  // The Rawat survey is south of Faizabad. The game covers the other side.
+  // Leave the Expressway and other streets without a matching count unassigned.
   murree: {
     faizabad: {
       north: reported(46666,42101), // Chandni Chowk to Faizabad
