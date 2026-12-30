@@ -7,7 +7,7 @@ import { Car, Drivers, Ghost } from '../ride/drivers.js';
 import { Leg, Pass, Rest, Zone } from './things.js';
 import { cart, cartPace, cartSpace, passCart, pullIn } from './cart.js';
 import { WalkZone } from './walk-zone.js';
-import { bazaar, busy, WALK, calm } from './busy.js';
+import { bare, bazaar, busy, crowds, WALK, calm } from './busy.js';
 import { Walkers, newBody } from './walkers.js';
 /** Srinagar Highway towards Zero Point, and the other way towards 7th Avenue: its three lanes end at the barrier and all must take one narrow slip road, so only part of the usual vehicles drive there */
 const FEW = { 723381366: .45, 129195493: .45, 129195488: .45, 129195494: .45, 1164110045: .45,
@@ -70,7 +70,7 @@ export class Locals {
       for (const S of T.streets) if (S.path && !this.rings.has(S)) this.walkZone.read(S);
     }
     for (const l of this.stops.values()) l.sort((a, b) => a.s - b.s);
-    for (const S of T.streets) if (S.path && !S.shut && !this.rings.has(S)) for (let s = 6; s < S.path.length - 6; s += 10) { if (this.stops.get(S)?.some(o => (o.N.ends.length > 1 || o.N.join) && Math.abs(o.s - s) < 11)) continue; /* nobody appears in a crossing */ const p = S.path.at(s, this.p); this.spots.push({ S, s, x: p.x, z: p.z, w: p.w, cars: S.lanes === 0 || this.walkZone?.closed(S, p) ? 0 : busy(S).cars * (S.pack && FEW[Math.abs(S.edges[0][15])] || 1), folk: S.lanes === 0 ? WALK[S.name] ?? 300 : busy(S).folk * calm(S, p) }); }
+    for (const S of T.streets) if (S.path && !S.shut && !this.rings.has(S)) for (let s = 6; s < S.path.length - 6; s += 10) { if (this.stops.get(S)?.some(o => (o.N.ends.length > 1 || o.N.join) && Math.abs(o.s - s) < 11)) continue; /* nobody appears in a crossing */ const p = S.path.at(s, this.p); this.spots.push({ S, s, x: p.x, z: p.z, w: p.w, cars: S.lanes === 0 || bare(S) || this.walkZone?.closed(S, p) ? 0 : busy(S).cars * (S.pack && FEW[Math.abs(S.edges[0][15])] || 1), folk: !crowds(S).some(([a, b]) => a <= s && s <= b) ? 0 : S.lanes === 0 ? WALK[S.name] ?? 300 : busy(S).folk * calm(S, p) }); }
   }
   /** is the street wide enough for this vehicle, and for one that comes towards it? */
   fits(k, S, s) { const z = this.sizes[k.id]; if (!z || !allowed(k, S, this.town)) return false; const w = S.path.at(clamp(s, 0, S.path.length - 1), this.p).w; if (this.walkZone?.closed(S, this.p)) return false; return S.oneway ? w > z[0] + 1.2 : w > z[0] * 2 + .95 || this.any === true; }
@@ -89,13 +89,27 @@ export class Locals {
   /** Where the way ends for c, it turns round some metres before the end: the place for that, or null when the street is too narrow for its length.
    *  at = the crossing or the end of the street that he comes to */
   turnAt(c, S, d, at) {
-    if (S.pack || S.oneway || this.rings.has(S)) return null;
+    if (S.pack || this.rings.has(S)) return null; if (S.oneway) return this.turnOver(c, S, at);
     const s = at.s - d * (at.N ? at.N.join ? 12 : 7 : c.hl + 4), key = `${S.id} ${Math.round(s)} ${d}`; if (s < 4.5 || s > S.path.length - 4.5) return null;
     let o = this.turns.get(key); if (!o) { const { x, z } = S.path.at(s, this.p); this.turns.set(key, o = { s, N: { id: 'turn ' + key, x, z, back: d, ends: [{ S, s }] } }); }
     return this.canReturn(c, S, o.N) ? o : null;
   }
+  /** At the end of one half of a wide road he turns over to the other half, when that begins beside it */
+  turnOver(c, S, at) {
+    const key = `${S.id} ${Math.round(at.s)} over`; let o = this.turns.get(key);
+    if (o === undefined) {
+      o = null; const s = at.s - 3, p = S.path.at(clamp(s, 0, S.path.length), {}); let far = 19;
+      if (s > 12) for (const O of this.town.streets) {
+        if (O === S || !O.path || O.pack || O.shut || !O.oneway || bare(O) || O.path.length < 40 || this.rings.has(O)) continue;
+        const q = O.path.nearest(p.x, p.z), h = O.path.at(clamp(q.s, 3, 20), {}); if (q.s > 25 || Math.abs(wrap(h.a - p.a)) < 2.5) continue;
+        const g = O.path.at(Math.max(q.s, 1), {}), l = Math.hypot(g.x - p.x, g.z - p.z); if (l > 6 && l < far) { far = l; o = { s, N: { id: 'turn ' + key, x: (p.x + g.x) / 2, z: (p.z + g.z) / 2, back: 1, to: { S: O, s: Math.max(q.s, 1), d: 1, bend: Math.PI }, ends: [{ S, s }] } }; }
+      }
+      this.turns.set(key, o);
+    }
+    return o && this.fits(c.kind, o.N.to.S, o.N.to.s + 6) ? o : null;
+  }
   /** can he turn round there, and does the way back lead somewhere? */
-  returns(c, S, d, at, deep) { const o = this.turnAt(c, S, d, at); return !!o && (deep < 1 || this.leads(c, S, o.s, -d, deep - 1) > 0); }
+  returns(c, S, d, at, deep) { const o = this.turnAt(c, S, d, at); const to = o?.N.to; return !o ? 0 : deep > 0 && !(to ? this.leads(c, to.S, to.s, 1, deep - 1) : this.leads(c, S, o.s, -d, deep - 1)) ? 0 : to ? 2 : 1; }
   /** the ways out of a crossing for c, which comes along street S in direction d */
   arms(c, N, S, d, last = false, most = 2.3) {
     const out = [], h = S ? S.path.at(clamp(N.ends.find(e => e.S === S)?.s ?? 0, 1, S.path.length - 1), this.p).a + (d < 0 ? Math.PI : 0) : null;
@@ -123,13 +137,13 @@ export class Locals {
   // where the only way on is a slip road that is too narrow for it.
   // 2: the way goes on. 1: only when he turns round at the end. 0: he would stand there for good.
   leads(c, S, s, d, deep = S.pack ? 24 : 10) {
-    const N = this.next(S, s, d); if (!N) return S.pack ? +(this.wide(c, S, s, d) && this.onward(c, d > 0 ? S.b : S.a, S)) * 2 : +(this.wide(c, S, s, d) && this.returns(c, S, d, { N: null, s: d > 0 ? S.path.length : 0 }, deep));
+    const N = this.next(S, s, d); if (!N) return S.pack ? +(this.wide(c, S, s, d) && this.onward(c, d > 0 ? S.b : S.a, S)) * 2 : this.wide(c, S, s, d) ? this.returns(c, S, d, { N: null, s: d > 0 ? S.path.length : 0 }, deep) : 0;
     if (N.N.back) return this.canReturn(c, S, N.N) && this.wide(c, S, s, d) ? 2 : 0;
     const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k);
     if (o === undefined) {
       o = 0; if (this.wide(c, S, s, d)) {
         for (const a of this.arms(c, N.N, S, d, true)) { o = Math.max(o, a.road != null ? 2 : deep ? this.leads(c, a.S, a.s, a.d, deep - 1) : this.wide(c, a.S, a.s, a.d) ? 2 : 0); if (o === 2) break; }
-        if (!o && (S.pack ? this.onward(c, N.N, S) : this.returns(c, S, d, N, deep))) o = S.pack ? 2 : 1;
+        if (!o) o = S.pack ? +this.onward(c, N.N, S) * 2 : this.returns(c, S, d, N, deep);
       }
       this.goes.set(k, o);
     }
@@ -223,7 +237,7 @@ export class Locals {
   }
   turnRound(c, L) { const { S, d } = L, o = this.turnAt(c, S, d, L.at); if (!o || (o.s - L.s) * d < 1) return null; L.at = o; return this.choose(c, o.N, S, d); }
   choose(c, N, S, d, L) {
-    if (N.back) return { S, s: N.ends[0].s, d: -d, bend: Math.PI };
+    if (N.to) return N.to; if (N.back) return { S, s: N.ends[0].s, d: -d, bend: Math.PI };
     let l = this.arms(c, N, S, d); const z = c.zones.at(-1), M = z && !z.held && Math.abs(z.bend) > .7 && z.nodes.at(-1); if (M && Math.hypot(M.x - N.x, M.z - N.z) < 24) { const w = l.filter(a => Math.abs(a.bend) < .5); if (w.length) l = w; } /* one turn in one passage: nobody goes round and round */
     if (!l.length && L) { const o = this.turnRound(c, L); if (o) return o; }
     if (!l.length) { l = this.arms(c, N, S, d, true, 2.9); const w = l.filter(a => a.road != null || this.wide(c, a.S, a.s, a.d)); if (w.length) l = w; } if (!l.length) { this.any = true; l = this.arms(c, N, S, d, true, 2.9); this.any = false; if (!c.bike && l.length > 1) { const w = l.map(a => a.S ? a.S.path.at(clamp(a.s + a.d * 8, 0, a.S.path.length - 1), this.p).w : 9), most = Math.max(...w); l = l.filter((a, i) => w[i] > most - .3); } /* all are too narrow for two cars: he takes the widest, never the lane beside it where he meets the bikes nose to nose */ } /* never without a way out */ let r = this.rnd() * l.reduce((a, o) => a + o.like, 0); const o = l.find(o => (r -= o.like) <= 0) ?? l[0] ?? null; if (o?.S && S?.pack && this.wide2(o.S) && !this.wide2(S)) this.nearLane(c, N, S, d, o); return o; }
