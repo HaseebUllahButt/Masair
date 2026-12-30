@@ -82,7 +82,7 @@ if (!group) for (const c of claims.all) { if (c.tag === 'gone' || !mine(c) || !f
 // 1b. houses of the old map 260 m or more from Murree Road are drawn without a space of their own (layout.js): none may stand inside a house of the town
 if (!group) { const { far } = JSON.parse(readFileSync(new URL(`../../../public/map/${TOWN}/life/index.json`, import.meta.url))), gone = new Set(far), had = new Set(); const chunks = new URL('../../../public/map/chunks/', import.meta.url); for (const f of readdirSync(chunks).sort()) if (f.endsWith('.json')) for (const b of JSON.parse(readFileSync(new URL(f, chunks))).buildings ?? []) { if (b.dist < 260 || gone.has(b.id) || had.has(b.id)) continue; had.add(b.id); if (had.size % parts !== part - 1) continue; const seen = new Set(); claims.each(b.poly, k => { for (const q of claims.grid.get(k) ?? []) { if (seen.has(q)) continue; seen.add(q); if (q.tag === 'plot' && /^(town|gap)/.test(q.own) && share(b.poly, q.poly) && deeper(b.poly, q.poly, .3)) { fault('old far house in a town house', `${b.id} / ${q.own} ${where(...q.poly[0])}`); return true; } } return false; }); } }
 // 2. what is drawn
-const read = blocks('town-blocks', key);
+const read = blocks('town-blocks', [...key, initial]); // a block also counts what stands in the blocks beside it: any change of the saved files measures all again
 const selected = files.filter((_, n) => n % parts === part - 1);
 const jobs = [];
 for (const f of selected) {

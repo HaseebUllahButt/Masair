@@ -353,7 +353,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       const style = plaza && approach(st);
       const yellow = !isb && yellowEdge(stripRoad(st),cx,cz);
       const repaired = yellow ? 7.625 : style ? (style.stripe ? 7.75 : concreteStreet(st,q.w) ? 5 : 7.5) : 0;
-      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : market || repaired || (concreteStreet(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
+      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) :
+        st.edges[0][15] === JAMIA ? 5.0625 : market || repaired || (concreteStreet(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
         let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z);
         // Separate wear on the white shoulder line and the yellow median line.
