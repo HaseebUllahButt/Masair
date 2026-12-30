@@ -737,6 +737,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     if (who) this.noseToNose(c, P);
     this.rollBack(c, P, dt);
     if (who?.person || c.room4 > 0) this.askAside(c, P, dt);
+    if (c.ask && c.v < 3 && !leg?.S.pack) this.tailPasses(c, P);
     if (leg?.S.pack || c.frees || who?.c && c.still > 4) this.leanOn(c, P);
     const bend = this.bendAhead(c, P);
     if (c.near && c.leg?.S.pack) for (const o of c.zones) if (o.held && this.wide2(c.leg.S) && !this.wide2(this.town.streets[o.way >> 1]) && this.slanted(c, o)) P.crawl = Math.min(P.crawl, this.beside5(c, o));
@@ -877,6 +878,15 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
       } else if (c.still > 3) this.walkers.call(person);
     }
     if (c.room4 > 0) { c.room4 -= dt; if (!(c.rev > 0) && P.gap < 6) { P.gap = .05; P.lead = 0; } }
+  }
+  /** a car beside c drives off and turns away from it: its rear corner swings out, so c stands until the car is past */
+  tailPasses(c, P) {
+    for (const b of this.cars) {
+      if (b === c || b.bike || b.v < .1 || Math.abs(b.x - c.x) + Math.abs(b.z - c.z) > 8 || b.ch * c.ch + b.sh * c.sh < .7) continue;
+      const q = b.zones.find(o => o.held && o.b > b.u - b.hl && Math.abs(o.bend) > .7); if (!q) continue;
+      const dx = c.x - b.x, dz = c.z - b.z, k = dz * b.ch - dx * b.sh, a = dx * b.ch + dz * b.sh;
+      if (k * q.bend < 0 && Math.abs(k) < b.hw + c.hw + .7 && a < b.hl + c.hl && a > -b.hl - c.hl - .3) { P.gap = Math.min(P.gap, .05); P.lead = 0; return; }
+    }
   }
   /** two that wait for each other */
   leanOn(c, P) {
