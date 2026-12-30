@@ -226,3 +226,9 @@ Sources: the ride film of 6 November 2026 (f026 to f045 at the metres of the sec
 | 4457 to 4490 | left | blank cream south wall, red `Bata Shoes` with `Arete`, a pink sale sheet | seen 2026 (f097); `Apple Pharmacy` is on the map, its place is estimated |
 | 4494 to 4556 | left | the chemists before the hospital: `ماجد جنرل سٹور`, `عثمان میڈیکوز`, `سردار فارمیسی`, `جواد فارمیسی`, `سٹی لیب`, `Haroon Medical Lab` | seen 2026 (f098 to f100); `پاک ڈائیگناسٹک سنٹر`, `Malik`, `Noor` and `Bait Shifa` are read in part |
 | 4561 to 4623 | left | cream corner house with the large green `سٹی لیب`, black `National Jewellers`, `الرحمن کیمسٹ`, `الدواء`, `خان جوس پوائنٹ` | seen 2026 (f101 to f103), about 5 m wrong; `شفا میڈیکل ہال` is ours |
+| 3929 to 4031 | right | `Al-Asif Traders`, `Al-Hafiz`, chair shop, cream `Primax Foam` plaza, `Dulux`, `Brighto`, `Five Star Flex` | seen 2024 (1999497337, 1999497273) and 2026 (f072 to f077, street view 4,050 m) |
+| 4163 to 4200 | right | low shops with red boards, black `Fashion Ka Ghar`, brown stone house `Fashion Bar` | seen 2024 (1999497161), places estimated |
+| 4201 to 4261 | right | long old row with a roof edge like a castle: `Haier`, `Afzal`, `Farrukh Sons`, dark boards | seen 2026 (f088 to f091) and 2024 (1999497049) |
+| 4277 to 4383 | right | yellow `Patiala` plaza, `Khan Electronics`, `Ittefaq`, `Mega Mall`, black `Prime`, green glass corner | seen 2026 (f091 to f094, street views 4,310 and 4,330 m); `Al Haram` is read in part |
+| 4397 to 4467 | right | corner house with stacked boards `EcoStar`, `Gree`, `AK Electronics`, `Jalal Electronics`; low row with `Dawlance` and `سٹی کیمسٹ` | seen 2026 (f096, f097, street views 4,410 and 4,450 m) |
+| 4470 to 4512 | right | low hospital wall under shade trees, no shop | seen 2026 (street view 4,550 m) |
