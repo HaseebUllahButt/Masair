@@ -8,7 +8,7 @@ function simulate(road, mode, follow = 0, blocked = 0) {
   const admitted = [];
   const D = {
     level:mode==='night'?'normal':mode, night:mode==='night', t:0,
-    rnd:(a,b)=>(a+b)/2, between:([a,b])=>(a+b)/2,
+    rnd:(a=0,b=1)=>(a+b)/2, between:([a,b])=>(a+b)/2,
     kinds:[{id:'cg125',bike:true,share:1},{id:'auto',share:1},{id:'alto',share:1}],
     enter(r,s,e,k) {
       if (D.t<blocked) { held ??= k; return null; }
@@ -46,4 +46,4 @@ assert.equal(simulate(0,'normal',1).admitted.length,0);
 const fast = simulate(0,'normal',2);
 assert.equal(fast.A.back.entered,0);
 assert(Math.abs(fast.A.front.entered-rates.normal[0]/6)<6);
-console.log('ok: directional rates, blocked entry, moving observer');
+console.log('ok: directional rates and vehicle mix, blocked entry, moving observer');
