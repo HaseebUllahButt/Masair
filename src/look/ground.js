@@ -2,7 +2,7 @@
 // textures for kerbs, pavements, concrete and earth.
 import { SADDAR_DUST, SHOP_TAR, SHOP_EDGE, WARIS_WALK } from '../core/ground/murree.js';
 import { forPieces, withPieces } from '../core/pool.js';
-import { concrete, cover, market, raja } from './bazaar.js';
+import { concrete, cover, hamilton, market, raja } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { packed, repeated, firstStack, firstPicture } from '../core/pictures.js';
@@ -216,7 +216,7 @@ export async function groundMaterials(ctx) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       varying vec2 vMark;
       ${MOONLESS}
-      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec4 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec4 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${hamilton} ${cover} ${market} ${raja}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -395,6 +395,7 @@ export async function groundMaterials(ctx) {
           diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.37,.36,.34)*(.53+.84*w0.b),steel);
           rough = mix(rough,.29,steel);
         }
+        diffuseColor.rgb = hamiltonRoad(vXZ,diffuseColor.rgb,lamps,stone,n.xy);
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vType > 1.01 && vType < 1.6 ) { float z6 = mod( - 1444.5 - vXZ.y, 6.0 ) - 3.0, side = hw - abs( lat ); totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - 0.85 * paint ) * vec3( 1.0, 0.66, 0.36 ) * ( 0.22 + 1.3 * exp( - z6 * z6 * 0.16 ) * ( 0.3 + 0.7 * exp( - side * side * 0.10 ) ) ) * mix( 0.4, 0.78, lamps ) * smoothstep( 1.02, 1.28, vType ); } // pools below the lamps of the underpass${direct.on ? `
@@ -433,7 +434,7 @@ export async function groundMaterials(ctx) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
       uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec3 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
-      ${NOISE} ${concrete}
+      ${NOISE} ${concrete} ${hamilton}
       vec3 cityDust( vec3 ca ) {
         // Pale dust on the city verge. Keep the grain and the normal map.
         float grain = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
@@ -545,6 +546,7 @@ export async function groundMaterials(ctx) {
           diffuseColor.rgb = mix(slab,ca*mix(1.,.46,lamps),.23) * (1.-wear-.24*w0.r);
           gR = .88;
         }
+        if (vWN.y > .85) diffuseColor.rgb = hamiltonRoad(vXZ,diffuseColor.rgb,lamps,stone,gN.xy);
         ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );
         ${tiles ? 'if ( code == 41 || code == 42 ) totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 1.0, 0.64, 0.33 ) * boxGlow( vU, roof ) * mix( 0.45, 1.5, lamps ) + vec3( 0.050, 0.052, 0.056 ) );' : ''}`)

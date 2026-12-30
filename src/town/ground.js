@@ -5,7 +5,7 @@ import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, concreteStreet } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
 import { barriers } from './isb-part.js';
-import { JAMIA, kohatiWalk, NORTH, SOUTH, aprons, marketStreet, wallKerb } from './market.js';
+import { HAMILTON, hamiltonEdge, JAMIA, kohatiWalk, NORTH, SOUTH, aprons, marketStreet, wallKerb } from './market.js';
 import { approach, edgeOf } from './surfaces.js';
 import { stripHeight, stripRoad, yellowEdge, stripAt, kashmir94, fillStrips } from './strips.js';
 export const KERB = .15; // height of the pavement
@@ -449,7 +449,9 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     if (median === 'haider') return stripHeight(median);
     // A side lane can be nearer than Circular Road at the corner.
     // Keep the whole mouth flat, then rise along the side road.
-    let rise = KERB;
+    // The level gate spans the junction with Raja Bazaar. Rise to the
+    // tiled walk at Tyre Bazaar over the last four metres of the apron.
+    let rise = KERB * clamp(hamiltonEdge(x,z)/4,0,1);
     if (inBanni(x,z)) return 0;
     // The other streets keep their kerbs outside the square.
     if (Math.hypot(x+275.2,z+2392.78)<20 && !closest(x,z)?.S.flatApron) return KERB;
@@ -459,7 +461,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         rise = Math.min(rise, KERB * (1 - kohati * clamp((5-q.e)/3,0,1)));
         continue;
       }
-      if (!flatSide(q)) continue;
+      if (!flatSide(q) || q.S.edges[0][15] === HAMILTON) continue;
       const end = q.S.marketMedian ? clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
       rise = Math.min(rise,KERB * Math.max(end,clamp((q.e-2)/3,0,1)));
     }
@@ -575,7 +577,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           const style = street && (approach(street) ?? (street.flatPair && next.lat > 0 ? null : edgeOf(street)));
           // A lane has plain concrete too. Its stone is laid by the map, so on a standing face it ran down in stripes like wood.
           const strip = !isb && stripAt(town,x,z);
-          const wall = street?.flatPair && wallKerb(next);
+          const wall = street && wallKerb(next);
           const flag = jamiaAt(a[0],a[1],1.5) || jamiaAt(b[0],b[1],1.5) ? 0 : wall ? (wall==='paint' ? PAINT : 0)
             : strip === 'haider' ? HAIDER_PAINT
             : street && saidpur(street) && next.lat > 0 ? STRONG_PAINT

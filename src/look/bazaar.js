@@ -99,6 +99,41 @@ vec3 concreteAt( vec2 p, float stone, float grain, float night, float grey ) {
   return tint * (1.0 - mix(.62,.26,jamia)*min(1.,cracks)) * mix(vec3(1.),mix(vec3(.46),vec3(.21,.235,.28),stone),night);
 }`;
 
+// Dingi Khoi looking west in August 2026. Use one surface on the lane,
+// both sides of the gate and the open forecourt. Grates sit flush with it.
+export const hamilton = /* glsl */`
+float grate(vec2 d, vec2 halfSize, float px) {
+  vec2 edge = abs(d)-halfSize;
+  float rim = max(edge.x,edge.y);
+  float bars = 1.-smoothstep(.020-px,.028+px,abs(mod(d.y,.092)-.046));
+  float ties = 1.-smoothstep(.012-px,.021+px,abs(mod(d.x,.22)-.11));
+  float slots = mix(max(bars,ties),.55,smoothstep(.012,.055,px));
+  return (1.-smoothstep(-px,px,rim))*(.31+.53*slots*(1.-smoothstep(-.06,-.04,rim)));
+}
+vec3 hamiltonRoad(vec2 world, vec3 base, float night, inout float stone, inout vec2 normalXY) {
+  if (world.x < -1011. || world.x > -857. || world.y < -1841. || world.y > -1808.) return base;
+  vec2 p = mat2(-.99778,.0667,-.0667,-.99778)*(world+vec2(882.01,1824.70));
+  float corner = smoothstep(113.,118.,p.x);
+  float edge = max(-20.-p.x,p.x-126.);
+  edge = max(edge,max(p.y-mix(5.6,3.75,corner),-mix(13.6,3.75,corner)-p.y));
+  float apron = 1.-smoothstep(-.15,mix(1.65,.05,corner),edge);
+  // Give the road and the shop forecourt the same sky light and grain.
+  stone = mix(stone,1.,apron);
+  normalXY = mix(normalXY,vec2(.5),.92*apron);
+  vec3 sand = texture2D(tW,world/5.3).rgb;
+  vec3 grit = texture2D(tW,world/1.27).rgb;
+  float px = max(.002,.5*length(fwidth(p)));
+  vec3 slab = vec3(.399,.366,.322)*(.92+.12*sand.b+.13*(grit.b-.5)-.16*sand.r-.18*grit.g);
+  // Two worn tyre tracks bend out from the south side of the gate.
+  float lane = p.y+2.8+.22*max(0.,-p.x)+.04*(grit.b-.5);
+  float track = 1.-smoothstep(.03,.14+px,abs(abs(lane)-.79));
+  slab *= 1.-track*(.08+.24*sand.b)*(1.-smoothstep(12.,58.,p.x));
+  float iron = grate(p-vec2(-17.,-9.6),vec2(.52,.92),px)
+             + grate(p-vec2(-6.6,-1.4),vec2(.37,.61),px);
+  slab *= 1.-iron*(.94-.37*grit.b);
+  return mix(base,slab*mix(vec3(1.),vec3(.21,.235,.28),night),apron);
+}`;
+
 // One drain per stretch, with a variable setback, side, rust and iron ribs.
 // Use local metres only on the actual lane. Crossing polygons have no distance along a lane.
 export const cover = /* glsl */`
