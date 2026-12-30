@@ -269,6 +269,16 @@ export async function groundMaterials(ctx) {
             sand = mix( sand, worn, fade );
             dust = mix( dust, worn, fade );
           }
+          // Trial only. Fade to the unchanged asphalt within the first metre.
+          // Keep the centre, lane paint, roughness and lamp reflections intact.
+          if ( ${new URLSearchParams(globalThis.location?.search).has('edgeDust') ? 'true' : 'false'}
+            && route > .5 && lat < 0. && vXZ.y > -3200. && vXZ.y < -700.
+            && along > 2040. && along < 4710. ) {
+            float width = .5 + .5*clamp(drift,0.,1.);
+            float rimDust = 1. - smoothstep(.02,width,hw + lat);
+            vec3 warm = vec3(.243,.216,.184) * (.7 + .3*grain);
+            pale = mix(pale, max(pale,warm),rimDust*(.50+.24*w0.b)*(1.-.55*w0.r));
+          }
           // Unmarked grey asphalt with dusty margins at Commercial Market.
           if (abs(vType-3.75)<.01) {
             float dirt = smoothstep(0.,1.,sand+.16*w0.b);
