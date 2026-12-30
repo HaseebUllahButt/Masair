@@ -149,3 +149,34 @@ Sources: street photos of March 2022 and June and July 2024 (KartaView, `1452826
 | 1908 to 1932 | left | Shell fuel station | seen 2024, open map |
 | 1950 to 1989 | left | red-brown wall of the Rawalpindi Development Authority | seen 2024 |
 | 2004 to 2010 | left | white and blue monument | seen 2024 |
+
+## Liaquat Bagh to the edge of Committee Chowk, north 2010 to 3052 m
+
+The row of motorbike parts. Sources: street views of August 2026 (cameras at 2180, 2520, 2690 and 2700), ride film xAq9K0RZY0I of November 2026 (f001 to f021), KartaView photos of March 2022 and June 2024. The shops stand in `src/town/real-murree.js`, the walls and adverts in `src/landmarks/saddar/bagh.js`, HASCOL in `src/landmarks/fuel.js`. The first list had the film frames f001 to f012 up to 100 m too far south: `.pindi-data/real/murree-20-47.md` has the corrected table.
+
+| Metres | Side | What stands there | Source |
+| --- | --- | --- | --- |
+| 2011 to 2041 | right | pharmacy corner with upright boards, Hotel Faisal | seen 2022 |
+| 2137 to 2178 | right | Khan Dawakhana with the white boards on its side wall, cars in the gap behind it | seen 2022. The shops beside it are ours |
+| 2151 to 2228 | left | FORGE, Al Haram, Yaseen, Nayab, Ibrahim, Nasiri, FancyBikes: green Urdu boards, open dark shops | seen 2026, about 3 m exact |
+| 2228 to 2245 | left | Pacha Arcade, blue-grey tiles, three green boards | seen 2026. The blue school board on it is ours |
+| 2255 to 2290 | left | HASCOL with the orange roof edge, a fruit advert on tall posts | seen 2024 and 2026. The advert is our own drawing |
+| 2304 to 2371 | left | weathered house, two balcony houses, brick hall with the Khurshid Fans board | seen 2026. The other wide board says Air Travels, that text is ours |
+| 2334 to 2412 | right | school wall of worn brick red under trees, fruit carts before it, yellow arch | seen 2024. The name comes from the map |
+| 2394 | left | green refuse skip | seen 2026 |
+| 2415 to 2543 | right | bare brick house, cream house of Suzuki Ali Brothers, white block with a red edge, building frame, Hotel Tulip Inn, tan hotel | seen 2022 and 2024. PARK VIEW HOTEL is our name |
+| 2460 to 2511 | left | girls' school: peach wall with an arched gate, blue board, two urns, benches | seen 2024 and 2026 |
+| 2512 to 2618 | left | Right Autos, Zaheer Autos, RecoStar, Honda service, Prince Autos, Tyre House, Rehman Traders, TZM | seen 2026. The first five are about 3 m exact |
+| 2545 to 2652 | right | graveyard wall with pointed niches, old trees, red skip | seen 2022 and 2024 |
+| 2624 to 2736 | left | National Bank, chequered house, Auto Race, two hotels, Capital Autos | seen 2026 |
+| 2686 to 2716 | right | Hafiz Tanki House, Siddique, Qureshi, Wahid | seen 2026, August |
+| 2785 | left | wide pink advert of a kitchen maker | seen 2026. The pots on it are our own drawing |
+| 2787 to 2860 | both | low bike shops, timber stalls, Lahore Restaurant | estimated, only the look is seen |
+| 2926 to 2938 | left, above the underpass | fish house of the map pin `Baba Ji Fish House` | place from the map, look estimated |
+| 2945 to 2958 | left, above the underpass | dark house covered with small boards, blue seed shop. `Planet Air`, `Internet Cafe`, `Wig Center`, `Awan Seeds` are read, names of persons are left out | seen 2024 (`2000077497`), metres about 5 m exact |
+| 2958 to 2984 | left | tan plaza with long window bands, bank HBL of the map pin | seen 2024, shop names ours |
+| 2984 to 2994 | left | red-brown house with balconies | seen 2024 from far, estimated |
+| 2957 and 3018 | left | big advert on a pole of steel bars (text ours), pole with two transformers | seen 2024 |
+| 3040 to 3052 | left | low house with the long white board (text ours), blue cloth on a scaffold, fish board; behind it the round tower with yellow awnings | seen 2024 (`2000077577`), heights read from the photo |
+
+Shops whose board nobody can read get a general name from `src/city/dev/sign-names.js`.
