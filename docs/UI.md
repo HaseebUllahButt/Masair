@@ -27,16 +27,25 @@ One at a time, and each shows one time: speed, steer (or the key lines), then th
 They stand clear of the bike seen from the saddle and of the road ahead: above the horizon, or beside the right mirror (speed and wheelie, phone sideways). Sideways, the mirrors of the CD 70 begin at 63% of the height and end 0.45 of the height from the middle. Upright they begin at 58%. If the bike or the lens changes, measure again and change `parts` in `tools/ui/touch.mjs` and the `.hint` places in `index.html`.
 
 ## Keys and gamepad
-Arrows or WASD ride, Space (or Shift) wheelie, down arrow or S brake, Q and E look left and right, C view, N night, M sound, H horn, Esc or P pause. In the screens: arrows or Tab, Enter, Esc.
+Arrows or WASD ride, Space (or Shift) wheelie, down arrow or S brake, Q and E look left and right, C view, N night, M map, V sound, H horn, Esc or P pause. In the screens: arrows or Tab, Enter, Esc.
 Mouse: hold any button and drag to look; 260 pixels is a full look.
-Gamepad: left stick, right stick to look, triggers (or A and B), right shoulder wheelie, Y view, X horn, Start pause. It also moves through the screens.
+Gamepad: left stick, right stick to look, triggers (or A and B), right shoulder wheelie, Y view, X horn, Back map, Start pause. It also moves through the screens.
 
 A key or thumb that is held before the ride goes on counts as soon as it does.
 
 Space or Shift lifts the front at any speed and holds it up; the down arrow lowers it. During a ride Space presses no button and scrolls nothing.
 
 ## Sound
-M, the speaker mark on the start and pause screens (top left, not on the settings page), and Settings all change `pindi-sound`. While it is `off` the sound never starts, so its files do not load. After M in a ride, "Silent" or "Sound on" shows for one second.
+V, the speaker mark on the start and pause screens (top left, not on the settings page), and Settings all change `pindi-sound`. While it is `off` the sound never starts, so its files do not load. After V in a ride, "Silent" or "Sound on" shows for one second.
+
+## Map
+A small map stands bottom left, on a touch screen top left, above the thumbs. The bike looks up and the map turns. It shows 130 m ahead, and 220 m at full speed.
+- M, Back on a gamepad: small, large, off. A tap on the small map opens the large one. The large one pauses the ride. Settings and the pause screen have it too. The choice is `pindi-map`.
+- Large map: drag, wheel or two fingers, arrows and + -, or stick and triggers. Close, Esc and the back gesture go back to the ride.
+- `src/ui/map.js` moves and turns one finished picture, `map-paint.js` paints it in `map-worker.js`. All of it begins 1.5 s after Ride.
+- `tools/ui/roads.mjs` makes the roads from `public/map` with each build. New roads, stations and names come by themselves. Real roads that one can not ride are darker and thinner.
+- Signs stand only for things in the game: Metro stations, chowks, and the mosques in its list `MOSQUES`. A mosque that leaves the game leaves the map.
+- Names come from the map. After Rawal Lake the main road has the names of the map: Club Road, Srinagar Highway.
 
 ## Pause
 Esc, the corner, the back gesture, leaving full screen, a call or another app. No sound in the pause or while the page is hidden.

@@ -10,6 +10,8 @@ import { MARGIN } from './src/city/sizes.js';
 import { unpack as unpackLand } from './src/core/maps.js';
 import { pack as packLand } from './tools/map/steps.mjs';
 
+import { roads } from './tools/ui/roads.mjs';
+
 const pages = { main: 'index.html' };
 for (const p of ['models.html', 'city.html']) if (existsSync(new URL(p, import.meta.url))) pages[p.split('.')[0]] = p;
 
@@ -31,6 +33,15 @@ const freshMap = {
       r.setHeader('content-type', m[2] === 'json' ? 'application/json' : 'application/octet-stream'); r.setHeader('cache-control', 'no-cache'); r.end(body);
     });
   },
+};
+
+// The roads for the small map as one file, made from the map with each build (tools/ui/roads.mjs). It loads after Ride.
+const roadMap = {
+  name: 'road-map',
+  config(_, { command }) { roadMap.text = command === 'build' ? JSON.stringify(roads().data) : ''; roadMap.file = roadMap.text ? `roads-${createHash('sha256').update(roadMap.text).digest('hex').slice(0, 8)}.json` : 'roads.json'; return { define: { __ROADS__: JSON.stringify(roadMap.file) } }; },
+  configResolved(c) { roadMap.out = c.build.outDir; },
+  configureServer(server) { server.middlewares.use('/map/roads.json', (q, r) => { r.setHeader('content-type', 'application/json'); r.setHeader('cache-control', 'no-cache'); r.end(JSON.stringify(roads().data)); }); },
+  closeBundle() { if (roadMap.text && existsSync(join(roadMap.out, 'index.html'))) writeFileSync(join(roadMap.out, 'map', roadMap.file), roadMap.text); },
 };
 
 // Files in public/ keep their names, so a browser could use an old map with a new game. Each folder gets a number
@@ -179,7 +190,7 @@ const PLANS = ['virtual:first-plan', 'virtual:second-plan', 'virtual:side-plan']
 
 export default defineConfig({
   base: './',
-  plugins: [freshMap, numbered, sharing, lean.plugin, core, coreFile, early, firstPlan],
+  plugins: [roadMap, freshMap, numbered, sharing, lean.plugin, core, coreFile, early, firstPlan],
   define: { __PREVIEWS__: JSON.stringify(previews()), __AVIF__: JSON.stringify(packed()) },
   optimizeDeps: { rolldownOptions: { plugins: [sharing] } }, // the dev server packs three.js by itself
   // the map helpers rewrite many files in public/: do not reload riders' pages for that
