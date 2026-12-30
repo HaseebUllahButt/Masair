@@ -103,14 +103,14 @@ Guessed: which shop stands where, heights that the map does not know, the houses
 - Real places: the plan reads src/landmarks/town/waiting.js and the live list. After a change there, run life.mjs again.
 - Frame times on the "why" PC: `wq <commit> node tools/with_server.mjs tools/town_live.mjs --q=medium --w=1920 --h=1080`.
 - A street finds its kind in street-kinds.js by its exact name on the map. A wrong name gives the plain default kind and no error: this left 22 km almost without people until December 2026.
-- The strip between two roads of one street: `between()` in street-plan.js. Keys `median`, `fence` and `lot` (car park) in street-kinds.js.
+- The strip between two roads of one street, up to 10 m wide: only plants, lamps, poles, signs, fences and a few people who wait there to cross. No stall, cart, umbrella, bike or car, unless a photo shows it (`:real` in its seed). `betweenRoads()` and `mayStand()` in strips.js decide it, `check_life.mjs` fails when something else stands there. Bushes and fence: keys `median` and `fence` in street-kinds.js.
 - `BASE=http://127.0.0.1:port node tools/critic.mjs --out=folder --part=1/12` takes a picture ahead, left and right every 60 m of all open streets, `--time=golden,night`, `--at=street/metres,...`. It skips pictures that exist.
 - Hidden blocks: life.mjs also looks round from every town street (src/town/look-round.js) and saves which 64 m blocks a rider can see from each 16 m square (`life/sees.json`, 55 to 70 KB packed, Murree Road from Liaquat Bagh to Waris Khan included, loaded near the town). The city does not draw the others, but keeps all within 40 m. Close by, a block that nobody sees stays in its simple form. Jamia Masjid Road went from 1.49 to 0.87 M triangles. Test: `node tools/town_sees.mjs` takes each place with and without the hidden blocks and compares the pictures.
 - Ground that sides.js claimed for houses it does not build is free for the town.
 - Wide Saidpur Road: hedges on the strip between its two roads (`median` in street-kinds.js), cars at an angle before the plazas (`angled`).
 - The distance of a house to the road counts from its nearest wall. A long house whose own street is more than 22 m from a wall has a front at the other street too.
 - `crowd` in street-kinds.js: shoppers in twos and threes along a market street.
-- Tight lanes: the kinds `gold`, `books`, `used` and `bazaar` in street-kinds.js. `web` hangs bundles of wire from house to house, 5 m or more above the lane.
+- Tight lanes: the kinds `gold`, `books`, `used` and `bazaar` in street-kinds.js. Webs of wire: see below.
 - Everything the plan places stands 0.3 m or more off the asphalt.
 - `node tools/town_lane.mjs` rides through the lanes and times each frame (on the laptop: `pq speed`). `node tools/town_cost.mjs --at=x:z:degrees` counts the triangles of a normal frame, part by part.
 - Crowded bazaars (`full` in street-kinds.js, first Sarafa Bazar): goods from src/city/bazaar.js along the shops (`wares`) and nearer to the road (`edge`), cloth roofs on posts (`shade`), cloth from house to house (`tarp`), men on the steps, people in the gaps. The shop step is only 0.5 m deep there, and the house puts no goods of its own on the ground.
@@ -158,11 +158,14 @@ What each street sells comes from lists and newspapers. How it looks close by is
 | Gawalmandi Road, Tyre Bazaar | `parts` | car parts, tyres, paint | trade lists |
 | Hamilton Road, City Saddar Road, Kashmiri Bazaar, Gordon College Road, College Road, Bazar Talwaran | `mixed`, `bazaar` | mixed trade | a guess, no source found |
 
-- The walking street is a packed market (`market: true`): sellers on cloths, handcarts, fruit carts, stools, sacks and shoppers stand on the paving on both sides. A free strip for the bike stays open along the whole street, at least 2.5 m wide. The arcade itself stays clear: `walkZone.outline`, 0.85 m wider. Houses begin behind it. Its shops have no boards that lean forward, no wires, no parked bikes.
+- The walking street is open paving (pictures of August 2026, .pindi-data/ref/landmarks/raja n1, n3, n4, gt3): one cart for each 31 to 38 m on both sides together, nobody sells on cloths. About five people for 20 m of the whole width: most walk along the arches (`arch` in walkers.js, `WALK` in busy.js), some sit on the benches, about ten sit in the shade at the gate of Dingi Khoi. The line of the street is in walk-street.js.
 - `kerb`: a loaded cart at the kerb. Commercial Market Road and Circular Road have no carts and no stalls, because the photos and the film by day show none. A cart, generator or cooler that a picture shows belongs to its real front (`things` in real-shops.js).
 - Standing people more than 20 m away are left out in blocks that the houses hide (`hide` in src/city/life.js).
 - `parks` in street-kinds.js: loaded pickups, trucks, Qingqis, donkey carts, handcarts and loaded bikes (`src/models/kerb.js`). They get their place at the kerb first, because they need the longest one. The water tanker is too wide for all of these pavements.
-- Cable bundles in the narrow lanes hang from 3.6 m up, on the wider streets from 4.95 m.
+- Webs of wire from house to house hang only where a film shows them (`WEBS` in street-kinds.js), and no cable in them is thicker than 4 cm:
+  Sarafa Bazar (idvK3c8V_9Q 00:33, 00:36, 01:15 to 01:30, 02:18), Kohati Bazaar (uZ-BjU6WA_I, tangled cables), Circular Road (GrGy3WJ6Aic 00:55, 01:17, 02:01: cables cross the road, the thick bundles hang along the first floor), and the net from the tower of Banni Chowk.
+  They hang from 3.6 m up in Sarafa Bazar and from 4.95 m elsewhere.
+- In the other streets two to four thin wires (1 to 2.5 cm) cross from a pole to a house, at most once in 18 m, each time with another height, angle and number. They end under the roof edge, where no window and no balcony is. Jamia Masjid Road has none: its film shows wires only along the poles.
 - Side roads that are not open: the plan closes the view with rows of real houses 10 to 26 m deep (`endst…`). Where no house fits, a painted closing wall stands (`wallst…`, drawn by `streetWall()` in src/city/sides.js).
 - Far houses inside the town (`amid()` in src/city/sides.js) have all four walls, because a rider sees them from the town streets too, not only from Murree Road.
 
