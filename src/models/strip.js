@@ -6,8 +6,8 @@ const BUSH = 0, BLOOM = 1, TUFT = 2, HEDGE = 4, PALM = 6, YUCCA = 8, FIR = 9;
 const RUNS = [
   [256, 338, 'saddar'],
   [424, 518, 'lawn'], [518, 600, 'boxes'], [600, 636, 'low'], [636, 724, 'lawn'],
-  [732, 846, 'leggy'], [846, 906, 'mixed'], [906, 974, 'spikes'], [1002, 1136, 'leggy'],
-  [1440, 1600, 'dry'], [1760, 1880, 'low'], [1880, 1990, 'fir'], [2020, 2170, 'fir'], [2170, 2320, 'mixed'], [2320, 2560, 'low'], [2560, 2700, 'ragged'],
+  [732, 846, 'leggy'], [846, 906, 'mixed'], [906, 974, 'spikes'], [1002, 1110, 'leggy'], [1110, 1212, 'garden'],
+  [1434, 1552, 'court'], [1558, 1600, 'dry'], [1760, 1880, 'low'], [1880, 1990, 'fir'], [2020, 2170, 'fir'], [2170, 2320, 'mixed'], [2320, 2560, 'low'], [2560, 2700, 'ragged'],
   [2700, 3090, 'cut'], [3120, 3400, 'low'], [3400, 3560, 'low'], [3720, 3900, 'thin'], [3900, 4130, 'mound'], [4130, 4340, 'thin'], [4340, 4430, 'clipped'], [4430, 4500, 'fir'], [4500, 4620, 'clipped'], [4620, 4720, 'fir'],
   [5330, 5980, 'dry'],
   [6590, 6740, 'low'], [6740, 6990, 'balls'], [6990, 7140, 'clipped'],
@@ -17,7 +17,7 @@ const RUNS = [
 /** the white Metro stair stands here over the whole width, north metres: grass only. It is not in metro.json */
 const STAIR = [458, 477];
 /** ground: how much grass grows in the soil, and the width of the paved edge beside the bed (metres) */
-const GROUND = { lawn: [.86, .28], boxes: [.82, .28], low: [.34, .28], dry: [.17, .28], balls: [.40, .3], clipped: [.16, .75], swords: [.08, .85], mound: [.2, .75], mixed: [.16, .4], cut: [.2, .3] };
+const GROUND = { lawn: [.86, .28], boxes: [.82, .28], low: [.34, .28], dry: [.17, .28], balls: [.40, .3], clipped: [.16, .75], swords: [.08, .85], mound: [.2, .75], mixed: [.16, .4], cut: [.2, .3], court: [.2, .6] };
 export const FIRST = RUNS[0][0], LAST = RUNS.at(-1)[1];
 export function stripAt(s) { for (const [a, b, bed] of RUNS) { if (s < a) return null; if (s < b) return bed; } return null; }
 export const groundOf = bed => GROUND[bed] ?? [.14, .34];
@@ -63,6 +63,14 @@ export function plantStrip(o) {
     case 'mixed': // shrubs of all heights with sticks and dry soil between them
       for (const t of rows(.45, 7)) for (const u of o.s < 1000 ? [0] : [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5), k = r(i); if (k < .3) continue; shrub(u, t, .7 + k * .85, i, .36 + k * .14); if (k > .6) sticks(u, t, .5, i, 1); }
       if (n % 5 === 1) yucca(0, (r(1) - .5) * (edge - .6), 1.5 + r(2) * .7, 3); if (n % 15 === 8) tree(0, 0, 3.0, .85, 4); break;
+    case 'garden': // Mareer, a narrow strip: clipped hedge to the waist, dark round heads on stems above it, sword plants in the holes
+      if (n % 9 < 7) { hedge(1.0, .42, 0); if (n % 3 === 1) tree(0, 0, 2.7 + r(1) * .7, .74 + r(2) * .12, 3, 0x5a4c3c); else if (r(4) < .45) yucca(.2, 0, 1.9 + r(5) * .35, 6); }
+      else if (n % 9 === 7) { yucca(0, 0, 2.15 + r(5) * .2, 6); yucca(.9, 0, 1.4, 8); } else shrub(.3, 0, .75, 7, .5); break;
+    case 'court': // before the bridge, a wide strip: clipped hedges along both kerbs; round heads, sword plants, firs and short palms between them
+      for (const t of rows(.42, 99)) if (o.s < 1518) hedge(1.0, .42, t, .2); else for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5); if (plant(BUSH, u, t, .72, 1.25 * (.9 + r(i + 1) * .25), .44, i, { up: .3, tone: .06 + r(i + 40) * .4, turn: along, reach: .5 })) sticks(u, t, .7, i); }
+      { const t = (r(1) - .5) * (edge - 1.6) * 1.5, k = n % 8;
+        if (k === 1 || k === 4) tree(0, t, 2.6 + r(2) * .9, .85 + r(3) * .15, 3, 0x5a4c3c); else if (k === 2 || k === 6) yucca(0, t, 1.8 + r(5) * .6, 6);
+        else if (k === 3) plant(PALM, 0, t, 1.2, 1.15, 1.2, 5, { up: .5, reach: .8 }); else if (k === 7 && n % 16 === 7) { const h = 2.9 + r(1) * .6; plant(FIR, 0, t, h, h, h, 2, { reach: h * .34 }); } else shrub(0, t, .8, 7, .6); } break;
     case 'spikes': // sword plants on bare stems, two to three metres high, small shrubs at their feet
       for (const t of rows(.72, 9)) { const i = Math.round(30 + t * 5); if (r(i) > .2) yucca((r(i + 1) - .5) * .5, t, 1.7 + r(i + 2) * 1.0, i); if (r(i + 3) > (o.s < 1000 ? .5 : .2)) shrub(.75, t, .65, i + 4, .44); } if (n % 14 === 5) tree(0, 0, 2.7, .85, 5); break;
     case 'swords': // the same plants in a closed row
