@@ -13,7 +13,7 @@ import { paintFor } from '../ride/mix.js';
 /** for 20 m of one side of the street: motorbikes of visitors where shops are open (for the streets of the bike market with the rows of the dealers), parked cars and rickshaws,
  *  people who stand or sit (walkers come on top). Commercial Market has 6 to 16 bikes and 8 to 15 people at night (November 2026), but 2 bikes and 1 to 2 people
  *  at noon (eleven photos of July 2024): the plan takes a number between them. market, arches, bikes, print, chowk, sixth, avenue, leafy, carts, gold, kashmir, verge, haider: from counts in films and photos (docs/TOWN-LIFE.md; .pindi-data/real/). All others: an estimate */
-const BARE = [.2, 1.2, .8]; // before the long walls of Haider Road and Kashmir Road: 0 to 4 cars in twelve photos of June and July 2024, mostly none or one, hardly a bike, 0 or 1 person
+const BARE = [.2, .8, .8]; // before the long walls of Haider Road and Kashmir Road: about 12 cars in twelve photos of June and July 2024, six of them show none; hardly a bike, 0 or 1 person
 const COUNT = {
   market: [5.5, 5, 7], arches: [1, 0, 9], archlane: [0, 0, 6], bikes: [20, 1.4, 6.5], print: [5, 3.4, 9], kohati: [6, .5, 9], kohatimouth: [5, 0, 7], jamia: [6, .6, 9], carts: [5.5, 2, 10], avenue: [3.4, 4.4, 4.5], leafy: [2.6, 2.6, 7], asghar: [6, 1, 9], sixth: [8, 3.8, 7], homes: [3.5, 1.2, 5], chowk: [2.5, 1.6, 13], kartar: [5, 0, 13], beds: [4, 0, 9],
   street: [6, .9, 8], trunk: [6, .8, 9], kashmir: [3, 3.8, 5.5], verge: [.8, .9, 2.2], haider: [3, 3.4, 4.5], adamjee: [9, 1.1, 10], carpets: [6, .9, 8], station: [6, 1.4, 9], clinics: [8, 1.3, 9], saddar: [8, 1.1, 9], gold: [6, .1, 8.5], books: [6, 0, 11], used: [4, 0, 13], bazaar: [5, 0, 11], kalan: [5, 0, 13], walk: [0, 0, 99],
@@ -34,6 +34,8 @@ export const carLook = (t, id) => { const q = dice('parked' + (dice(t + id)() * 
 const alike = (a, b) => a && b && a[0] === b[0] && (a[0] === 'park-auto' ? Math.abs(a[1] - b[1]) < .13 : [16, 8, 0].reduce((s, v) => s + Math.abs((a[1] >> v & 255) - (b[1] >> v & 255)), 0) < 110);
 const another = (t, id, last) => { for (let n = 0; n < 9; n++) { const s = id + (n ? '.' + n : ''); if (!alike(carLook(t, s), last)) return s; } return id; };
 const MIX = ['car', 'car', 'car', 'car', 'car', 'van', 'rickshaw'];
+/** nothing is parked along these lines beside the road (x and z of both ends). Haider Road before the old house and the crossing after it: photo 1999535673 */
+const EMPTY = [[-1645.6, 158.9, -1603.7, 197.3]], empty = (x, z) => EMPTY.some(([x0, z0, x1, z1]) => { const dx = x1 - x0, dz = z1 - z0, f = ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz); return f > 0 && f < 1 && Math.hypot(x - x0 - f * dx, z - z0 - f * dz) < 5; });
 const NOBODY = [0, 0, 0], MEN = [0, 0, 0, 1, 1, 2, 3, 3], ALL = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6], WORK = [0, 0, 3, 3, 6], PI = Math.PI;
 
 /** somebody rests in the shade of a tree on the middle strip: he squats at the trunk and looks at the road (photos of Commercial Market Road, July 2024) */
@@ -121,7 +123,7 @@ export function lifeOf(K) {
   /** a real wall without shops stands there (levels 0 in real-shops.js) */
   const known = new Map(), bare = (T, s) => { if (!walls.size) return false; const k = T.tag + Math.round(s); let b = known.get(k); if (b === undefined) { const at = Math.round(s), w = room(T, at, 7.5); b = [.4, 1.4, 2.6, 4].some(o => { const p = T.spot(at, w + o); return walls.has(space.at(p.x, p.z, c => c.tag === 'plot')?.own); }); known.set(k, b); } return b; };
   /** how many for 20 m stand there: bikes, cars, people */
-  const per20 = (T, s, kind) => bare(T, s) ? by ? NOBODY : BARE : of(kind);
+  const per20 = (T, s, kind) => { const n = bare(T, s) ? by ? NOBODY : BARE : of(kind), p = EMPTY.length && T.spot(s, 3); return p && empty(p.x, p.z) ? [0, 0, Math.min(n[2], BARE[2])] : n; };
   const rich = (T, s) => { const k = Math.floor(s / 65), o = sides.find(o => o.S === T.S && o.sg !== T.sg); const all = T => roomOf(T, k - 1) + roomOf(T, k) * 1.5 + roomOf(T, k + 1); return !o || all(T) > all(o); }; // with the pieces before and after it, so that the long row keeps its side
   /** the long row of Sarafa Bazar, on the side with more room (film idvK3c8V_9Q, 02:15 to 02:33): six to ten bikes almost touch, their wheels near one line at the road. After two to five bikes the noses change, about one in four stands clearly more turned than the next (stills 02:12, 02:21, 02:24, 02:33). Also
    *  before a shutter or a plain wall. Then a man's width (the gaps of street-plan.js, each 12 to 15 m), here and there an orange water can, then the next: 16 to 20 for 20 m. A big green umbrella with a stall and sacks, farther on a red one */
