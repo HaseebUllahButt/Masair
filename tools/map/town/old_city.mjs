@@ -1,5 +1,8 @@
 // Check the bare links against the drawn ground and the reserved landmarks.
 // Run tools/map/town/check.mjs too for plots, road joints and access to Murree Road.
+// Pass the first new street and its map ways to check another group.
+import { pack, unpack } from '../../../src/core/small.js';
+import { gzipSync, brotliCompressSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { town, world, around } from '../../drawn.mjs';
@@ -17,7 +20,14 @@ reserves.push({ id: 'Ahl-e-Hadees', poly: [
 ] });
 // Check saved houses as well as map plots. A nearby road can own a shop at a corner.
 const life = name => JSON.parse(readFileSync(new URL('../../../public/map/town/life/'+name+'.json', import.meta.url)));
-const ways = [25514978,744781856,491118043,491118045,26269170];
+const [first = 222, ...ids] = process.argv.slice(2).map(Number);
+const ways = ids.length ? ids : [25514978,744781856,491118043,491118045,26269170];
+const index = JSON.parse(readFileSync('public/map/town/index.json'));
+const bytes = pack(index);
+assert.deepEqual(unpack(bytes.buffer), index);
+console.log('Town index', bytes.length, 'gzip', gzipSync(bytes).length, 'brotli', brotliCompressSync(bytes).length);
+const junctions = new Set();
+
 const near = new Set();
 for (const S of town.streets) if (ways.includes(S.edges[0][15])) {
   const [x0,x1,z0,z1] = S.box;
@@ -34,8 +44,23 @@ for (const name of life('index').cells) if (near.has(name)) {
 }
 console.log('Nearby saved houses', houses);
 const gaps = new Map();
-function clearance({ x, z, w }) {
-  for (const { id, poly, house, margin = 0 } of reserves) {
+const reserveFile = process.env.CITY_SPACES;
+if (reserveFile) {
+  const { spaces, owners } = JSON.parse(readFileSync(reserveFile));
+  spaces.forEach((poly, i) => {
+    const [kind, id] = owners[i];
+    if (/^(plot|landmark|back|front|wall|stairs|pier)/.test(kind))
+      reserves.push({ id: kind + ' ' + id, poly, house: true });
+  });
+}
+for (const r of reserves) {
+  const x = r.poly.map(p => p[0]), z = r.poly.map(p => p[1]);
+  r.bounds = [Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)];
+}
+function clearance({ x, z, w }, walk, halfStep) {
+  for (const { id, poly, house, margin = 0, bounds } of reserves) {
+    const pad = w/2 + walk + halfStep + margin;
+    if (house && (x < bounds[0]-pad || x > bounds[1]+pad || z < bounds[2]-pad || z > bounds[3]+pad)) continue;
     let gap = Infinity;
     assert(!inside(poly, x, z), id);
     for (let i = 0; i < poly.length; i++) {
@@ -45,18 +70,20 @@ function clearance({ x, z, w }) {
       gap = Math.min(gap, Math.hypot(x-a-t*dx, z-b-t*dz));
     }
     // Allow the whole pavement and half the distance between samples.
-    gap -= w/2 + .9 + .25 + margin;
+    gap -= pad;
     assert(gap > 0, id + ' at ' + [x,z]);
     if (!house) gaps.set(id, Math.min(gaps.get(id) ?? Infinity, gap));
   }
 }
 for (const [i,way] of ways.entries()) {
-  const S = town.streets[222+i];
+  const S = town.streets[first+i];
   assert.equal(S.edges[0][15], way);
   assert(!S.shut && bare(S));
-  assert.equal(S.oneway, i > 0 && i < 4);
-  const P = S.path, n = Math.ceil(P.length*2);
-  for (let k = 0; k <= n; k++) clearance(P.at(P.length*k/n));
+  if (!ids.length) assert.equal(S.oneway, i > 0 && i < 4);
+  for (const e of S.edges) { junctions.add(e[1]); junctions.add(e[2]); }
+  const P = S.path, n = Math.ceil(P.length*10);
+  const walk = Math.max(...S.edges.flatMap(e => [e[11], e[12]]));
+  for (let k = 0; k <= n; k++) clearance(P.at(P.length*k/n), walk, P.length/(2*n));
 }
 console.log('Minimum clearance in metres', Object.fromEntries([...gaps].map(([k,v]) => [k, Math.floor(v*10)/10])));
 assert(Math.abs(town.length(171)-20) < 1);
@@ -64,7 +91,8 @@ assert.equal(town.nodes[133].ends.length, 4);
 
 // Sample the actual wheel contact on every arm, including both Chungi turns.
 let samples = 0, peak = 0, holes = 0, steps = 0;
-for (const id of [133,392,393,72,391,389,152,390]) {
+if (!ids.length) junctions.add(152);
+for (const id of junctions) {
   const node = town.nodes[id];
   around(node.x,node.z);
   for (const {S,s} of node.ends) {

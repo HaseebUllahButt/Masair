@@ -1,7 +1,7 @@
 // Long lists of the map (route.json, metro.json) as small files: every column alone, in whole steps, each number as the
 // change from the numbers before it, low bytes first. That packs six times better than the text and gives the same
 // numbers. The build writes the small files from the JSON (vite.config.js), so they can never be old. Dev uses the JSON.
-export const FORMAT = 'v1', SMALL = ['route', 'metro'];
+export const FORMAT = 'v1', SMALL = ['route', 'metro', 'town/index'];
 const MARK = '#', LONG = 40; // shorter lists stay as they are
 
 /** how many steps make one unit. A few odd numbers (one in fifty) may stand beside the list as they are */
@@ -12,9 +12,25 @@ function column(l, put) {
   if (Array.isArray(l[0])) { if (!l.every(p => Array.isArray(p) && p.length < 200)) return null; const inner = table(l.flat(), put), n = column(l.map(p => p.length), put); return inner && n && { n, inner }; }
   const s = scale(l); return s ? { ...s, ...put(l.map(x => Math.round(x * s.k)), 3) } : null;
 }
-function table(l, put) {
+// Town rows also contain flags, optional joins and short lists of cell names.
+// The normal dictionary reader can return these values unchanged.
+function townColumn(values, put) {
+  const ids = new Map(), words = [], indices = [];
+  for (const value of values) {
+    const key = JSON.stringify(value);
+    if (!ids.has(key)) { ids.set(key, words.length); words.push(value); }
+    indices.push(ids.get(key));
+  }
+  return { words, ...put(indices, 1) };
+}
+function table(l, put, town = false) {
   const a = l[0]; if (typeof a !== 'object') return null; const keys = Array.isArray(a) ? null : Object.keys(a), names = keys ?? a.map((_, i) => i), same = r => r && typeof r === 'object' && Object.keys(r).length === names.length && names.every(n => n in r);
-  if (!l.every(same)) return null; const cols = names.map(n => column(l.map(r => r[n]), put)); return cols.every(Boolean) ? { rows: l.length, keys, cols } : null;
+  if (!l.every(same)) return null; const cols = names.map(n => {
+    const values = l.map(r => r[n]);
+    // Large way numbers can exceed the range of a second difference.
+    if (town && values.some(v => typeof v === 'boolean' || typeof v === 'object' || typeof v === 'number' && Math.abs(v) >= 5e8)) return townColumn(values, put);
+    return column(values, put);
+  }); return cols.every(Boolean) ? { rows: l.length, keys, cols } : null;
 }
 export function pack(value) {
   const parts = []; let at = 0;
@@ -23,7 +39,7 @@ export function pack(value) {
     const { o, e } = best, most = e.reduce((a, b) => Math.max(a, b), 0), w = most > 0xffffff ? 4 : most > 0xffff ? 3 : most > 255 ? 2 : 1, out = new Uint8Array(w * e.length); for (let k = 0; k < w; k++) for (let i = 0; i < e.length; i++) out[k * e.length + i] = e[i] >>> 8 * k;
     parts.push(out); const from = at; at += out.length; return { at: from, o, w, rows: l.length };
   };
-  const walk = v => { if (!v || typeof v !== 'object') return v; if (Array.isArray(v) && v.length >= LONG) { const n = parts.length, was = at, t = table(v, put); if (t) return { [MARK]: t }; parts.length = n; at = was; } return Array.isArray(v) ? v.map(walk) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])); };
+  const walk = v => { if (!v || typeof v !== 'object') return v; if (Array.isArray(v) && v.length >= LONG) { const n = parts.length, was = at, t = table(v, put, v === value.nodes || v === value.edges); if (t) return { [MARK]: t }; parts.length = n; at = was; } return Array.isArray(v) ? v.map(walk) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])); };
   const head = new TextEncoder().encode(JSON.stringify(walk(value))), out = new Uint8Array(4 + head.length + at); new DataView(out.buffer).setUint32(0, head.length, true); out.set(head, 4); let p = 4 + head.length; for (const b of parts) { out.set(b, p); p += b.length; } return out;
 }
 export function unpack(buffer) {
