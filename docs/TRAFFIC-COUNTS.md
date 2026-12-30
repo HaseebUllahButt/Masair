@@ -213,6 +213,23 @@ All eight changes occurred while the rider was between north 6,903 and 6,916 m, 
 
 No vehicle stopped in these steps. Neither trial ride added a group of vehicles when the rider crossed 7,000 m.
 
+### Frame rate on the Faizabad approach
+
+Four daytime rides compared `cf439a12` and `c4a2cadc` on the same PC at medium quality.
+Each version ran once per setting, north to 8,250 m. The measurements exclude the first ten seconds.
+
+| Traffic | Version | Frames/s | Frames over 25 ms | Frames over 50 ms | Mean triangles | Active vehicles |
+|---|---|---:|---:|---:|---:|---:|
+| Normal | Base | 60.0 | 0 | 0 | 602,000 | 85 |
+| Normal | Trial | 60.0 | 0 | 0 | 599,000 | 107 |
+| Rush | Base | 59.9 | 8 | 0 | 611,000 | 122 |
+| Rush | Trial | 60.0 | 0 | 0 | 611,000 | 160 |
+
+Neither trial ride had a late frame at 7,000 m.
+Extra processor time per frame was about 0.15 ms in normal traffic and 0.4 ms in rush traffic.
+The rush estimate uses a separate test with fixed time steps. Both estimates fall below the 0.5 ms limit.
+These runs measure frame rate. The longer ride comparison above uses more seeds to measure traffic around the rider.
+
 ## Earlier trial with the original targets
 
 The first run used 5.5% for normal, 8% for rush and 2.5% for late evening. Quiet used 60% of normal.
