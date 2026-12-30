@@ -40,6 +40,23 @@ async function count(road,seed) {
   const side = D.crossing = new Crossing(D,sizes);
   local.read();
   await local.walkers.read(async name => read(name),[...town.cells.keys()]);
+  // Record actual transfers, not intentions. A driver can abandon a turn.
+  const junctions = {};
+  let counting = false, initial = 0;
+  const record = (at,key) => {
+    const row = junctions[Math.round(at)] ??= {joins:0,exits:0};
+    row[key]++;
+  };
+  const {enter,leave} = local;
+  local.enter = function(c,I) {
+    const from = c.road;
+    enter.call(this,c,I);
+    if (counting && from===road && c.road===-1) record(I.N.join.s,'exits');
+  };
+  local.leave = function(c,o) {
+    leave.call(this,c,o);
+    if (counting && c.road===road) record(o.s,'joins');
+  };
   const passed = new Set(), mix = Object.fromEntries(Object.keys(groups).map(k=>[k,0]));
   let samples=0, speed=0, lineSpeed=0;
   for (let tick=-warm*hz;tick<seconds*hz;tick++) {
@@ -48,6 +65,10 @@ async function count(road,seed) {
       assert.equal(D.main,road);
       assert(!D.me[road].on);
       assert(!roads.some(r=>r.way?.side===road && r.way.from<line+50 && r.way.to>line-50),'Choose a line off the fork');
+    }
+    if (!tick) {
+      counting = true;
+      initial = D.edge[road].clock?.back.entered ?? 0;
     }
     side.step(1/hz);
     D.step(1/hz);
@@ -64,9 +85,11 @@ async function count(road,seed) {
       if (c.s>=line-50 && c.s<line+50) { samples++; speed+=c.v; }
     }
   }
-  const n=passed.size;
+  const n=passed.size, gate=D.edge[road].clock?.back;
+  const entry = gate && { admitted:gate.entered-initial, maxDelay:gate.delayed,
+    waitingSeconds:Math.max(0,gate.elapsed-D.edge[road].clock.mean) };
   console.log(JSON.stringify({site,dir:road?'south':'north',line,mode,seed,seconds,n,
     flow:n*3600/seconds,density:samples*10/(hz*seconds),kmh:samples?speed*3.6/samples:null,
-    crossingKmh:n?lineSpeed*3.6/n:null,mix}));
+    crossingKmh:n?lineSpeed*3.6/n:null,mix,entry,junctions}));
 }
 for(let seed=+first;seed<+first + +runs;seed++) for (const road of [0,1]) await count(road,seed);
