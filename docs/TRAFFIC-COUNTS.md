@@ -185,7 +185,8 @@ The fixed counts above still apply.
 | Night | – | – | 1.39 | 2.25 | 1.81 | – | 33.88 | 0.75 |
 
 The northbound rush view matched the northbound film estimate of 5.02. That film showed Saddar.
-Southbound traffic has a lower hourly target and no matching film count. The two directions together fell short of five.
+We accepted 3.61 moving vehicles ahead in southbound rush traffic. No film count covers that direction.
+The southbound hourly target is lower. Both directions together averaged 4.39 moving vehicles ahead.
 Each moving sample has equal weight. A longer ride contributes more samples. Active vehicles include both carriageways.
 All 24 trial rides and 12 base rides finished without a jam, crawl, contact or fall.
 
