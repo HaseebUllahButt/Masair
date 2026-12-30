@@ -1,4 +1,3 @@
-import { hedgeRun } from './hedge.js';
 import * as T from 'three';
 import { entry, kit } from './kit.js';
 const metal = 0x838886,
@@ -85,11 +84,6 @@ function crown(k,x,y,z,r,h,n){
     k.quad(mid,tip,right,base,[0x38462a,0x595e36,0x354329][j%3]);
   }
 }
-function hedge(){
-  const k=kit();
-  hedgeRun(k.quad);
-  return k.finish();
-}
 function planter(){
   const k=kit(),clay=0xc08f79;
   k.rod([0,0,0],[0,.74,0],.395,clay,24,'body',.466);
@@ -106,7 +100,6 @@ function planter(){
   return k.finish();
 }
 export const median = {
-  hedge: entry(.8, .8, 4, hedge),
   lamp: entry(5.76, 11.12, 0.53, lamp),
   kerb: entry(0.27, 0.226, 4, kerb),
   fence: entry(0.98, 1.94, 4, fence),

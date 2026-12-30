@@ -1,6 +1,6 @@
 // The streets round the first start, planned when the game is built (tools/core/first_plan.mjs): planning takes the worker
 // 1 to 3 s, and every new rider begins at the same place. Here the file is made and read. Lengths are whole millimetres.
-const EXACT = new Set(['a', 'poly', 'base', 'h', 'top', 'g', 'changed']); // corners and heights of a house: its windows and signs hang on them, to the last digit
+const EXACT = new Set(['a', 'poly', 'base', 'h', 'top', 'g', 'changed', 'spots']); // corners and heights of a house, and the modelled places: windows, lights and signs hang on them, to the last digit
 const LEFT = new Set(['len', 'rx', 'rz', 'nx', 'nz', 'space', 'room', 'k', 'd']); // of a wall: what follows from the corners, and what only the planning needs
 const SMALL = 2, digits = (v, k) => Math.round(v * k) / k;
 /** the number with 3 digits, or 4 for a small one. Trees and shrubs take their looks from their place with one digit: that one must stay as it was (38.1501 is 38.2, but 38.15 is 38.1) */
