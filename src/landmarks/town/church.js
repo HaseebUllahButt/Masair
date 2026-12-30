@@ -1,6 +1,6 @@
-// First Presbyterian Church at Fowara Chowk, the oldest church of the city (1858), in its yard behind low shops: a gable of patterned brick with a round window, a small bell on top, a porch with three pointed arches, red tiled roofs in the shape of a cross.
-// Look from a visitor's picture of October 2020 taken from above; place and outline from the view from above, good to about 1.5 m, heights to about 15 percent. The far end is a guess. The shops stand where the map shows them; their names and goods are our own.
-import { L, mat, night, taper, sideOf, sideWall, shops, disc, roll } from '../road/parts.js'; import { letters } from './letters.js'; import { ahead, IRON } from './yard.js';
+// First Presbyterian Church at Fowara Chowk, the oldest church of the city (1858), in its yard: a gable of patterned brick with a round window, a small bell on top, a porch with three pointed arches, red tiled roofs in the shape of a cross.
+// Look from a visitor's picture of October 2020 taken from above; place and outline from the view from above, good to about 1.5 m, heights to about 15 percent. The far end is a guess. The shop rows before it are left out: no picture shows their fronts.
+import { L, mat, night, sideOf, disc } from '../road/parts.js'; import { ahead } from './yard.js';
 const DIM = night(.1, 1), BRICK = mat(L.BRICK, 0xc09a7c, DIM), BAND = mat(L.BRICK, 0x7c3a30), RED = mat(L.BRICK, 0x8e3a34), TILES = mat(L.SHEET, 0xb2544a), TILE2 = mat(L.SHEET, 0xa84c44), WHITE = mat(L.PLASTER, 0xe8e4da), COPE = mat(L.PLASTER, 0xcac6bc), BLACK = mat(L.PLASTER, 0x2c2a2c), GLASS = mat(L.GRILLE, 0x5c6064, night(.6, 1)), DARK = mat(L.PLASTER, 0x1e1a1a), FLOOR = mat(L.TILE, 0xa89a88), PORCH = mat(L.CONCRETE, 0xd8d2c4), CROSS = mat(L.METAL, 0xb02a2c, 30), BELL = mat(L.METAL, 0x9a7a3c), WOOD = mat(L.WOOD, 0x6a4430), LAMP = mat(L.METAL, 0xfff0d0, night(1, 1)), YARD = mat(L.PAVE, 0xb8ab98);
 const W = 4.7, E = 4.4, R = 11.2, LONG = -28, X = -17.1, WW = 4.5, WR = 9.6, REACH = 12;
 /** a steep roof over a hall that runs back from d1 to d0: two slopes with a white edge at each end */
@@ -24,17 +24,6 @@ function hall(F, lod) {
     const H = F.sub(s * W, 0, 0, -s * Math.PI / 2); for (const d of [-2.7, -5.9, -9.1]) lancet(H, -s * d, 1.5, .5, 2.9, 3.8, lod); }
   bell(F, lod);
 }
-/** a name on the board of a shop, in the colour of that board */
-const PALE = 0xd8d4c8, YEL = 0xc89a2c, names = (list, colours, seed) => Object.fromEntries(list.map((n, i) => { const c = colours[(i + seed) % colours.length], dark = c === PALE || c === YEL, ink = dark ? '#2a1c18' : '#fff6e4'; return ['s' + i, { en: n[0], ur: n[1], bg: '#' + c.toString(16).padStart(6, '0'), fg: ink, c2: c === PALE ? '#a02428' : ink, shape: 4 }]; }));
-/** low shops with a flat roof; the gate of the yard at one end. gate = the side of the gate: -1 left, 1 right, 0 none */
-function row(F, len, depth, goods, colours, lod, gate, seed) {
-  const a = -len / 2 + (gate < 0 ? 4.4 : 0), b = len / 2 - (gate > 0 ? 4.4 : 0), H = 3.75; F.box(a, b, 0, H, -depth, lod > 1 ? 0 : -2.8, mat(L.STAIN, 0xb4a892), lod > 1 ? 'u' : 'fu'); F.box(a, b, H - .02, H, -depth, 0, mat(L.CONCRETE, 0xa49c8e), 'fblr');
-  if (lod > 1) { F.wall(a, b, 0, 2.7, .02, mat(L.FARSHOP, 0xc8bca4, night(.6, 1))); F.wall(a, b, 2.8, H, .04, mat(L.METAL, colours[1])); } else {
-    const G = F.sub(0, 0, 0); shops(G, a + .14, b - .14, 0, 2.7, 3.6, -2.8, -.1, goods, colours, { lod, seed }); F.box(a, b, 3.6, H + .25, -.35, .02, mat(L.CONCRETE, 0x98907f), ''); const n = goods.length, w = (b - a) / n; for (let i = 0; i < n; i++) { letters(F, 's' + i, a + (i + .5) * w - 1.42, 2.86, 2.84, -.11, 45); if (roll(i, seed + 2) < .45) { const c = [0x4a6a86, 0x8a7c66, 0x6e3a34, 0x4c6a52][i % 4], u = a + i * w; F.face([[u + .1, 2.3, 1.25], [u + w - .1, 2.3, 1.25], [u + w - .1, 2.78, .04], [u + .1, 2.78, .04]], mat(L.CLOTH, c)); F.face([[u + w - .1, 2.3, 1.25], [u + .1, 2.3, 1.25], [u + .1, 2.76, .04], [u + w - .1, 2.76, .04]], mat(L.CLOTH, c), .6); } }
-    if (!lod) for (let i = 0; i < n; i += 2) { const u = a + (i + .4) * w; F.box(u, u + .8, H, H + .55, -1.8, -1.4, mat(L.METAL, 0xd4d6d4), 'u'); F.fine(() => F.box(u + 1.4, u + 1.7, H, H + .3, -3, -2.2, mat(L.WOOD, 0x8a7050), 'u')); } }
-  if (!gate) return; const c = gate * (len / 2 - 2.2); for (const x of [-1.95, 1.95]) { F.box(c + x - .25, c + x + .25, 0, 4.1, -.55, 0, BRICK, 'u'); F.box(c + x - .33, c + x + .33, 4.1, 4.3, -.63, .08, COPE, 'u'); } F.arch(c - 1.7, c + 1.7, 2.6, 4.2, -.4, -.1, { a0: c - 1.66, a1: c + 1.66, spring: 2.65, top: 3.35, pointed: false, seg: lod ? 4 : 8 }, WHITE); if (lod > 1) return;
-  letters(F, 'church', c - 1.6, 3.38, 3.2, -.19, 40); F.box(c - .05, c + .05, 4.2, 5, -.3, -.2, CROSS, ''); F.box(c - .25, c + .25, 4.62, 4.72, -.3, -.2, CROSS, ''); for (const s of [-1, 1]) { const G = F.sub(c + s * 1.66, 0, -.35, s * (Math.PI / 2 - .25)); const [p, q] = s < 0 ? [0, 1.6] : [-1.6, 0]; for (const v of [.15, 1.2, 2.2]) G.box(p, q, v, v + .06, -.03, .03, IRON, ''); for (let i = 0; i <= (lod ? 4 : 11); i++) { const u = p + (q - p) * i / (lod ? 4 : 11); G.box(u - .018, u + .018, .1, 2.35, -.018, .018, IRON, 'u'); } }
-}
 const church = ahead({
   id: 'fowaraChurch', at: { x: -829.1, z: -1416.4, heading: 291.8 }, size: [25.4, 28.6, 15.8], up: 1,
   near(F) { hall(F, 0); porch(F, 0); F.paving(-10, 10, -10, 9, YARD, .05); }, middle(F) { hall(F, 1); porch(F, 1); F.paving(-10, 10, -10, 9, YARD, .05); }, far(F) { hall(F, 2); porch(F, 2); },
@@ -44,21 +33,4 @@ const church = ahead({
   people: [{ kind: 'man', pose: 'stand', u: 2.6, d: 6.6, look: 20 }],
   lights: [{ u: 0, v: 0, d: 6.4, colour: 0xffd8a0, power: 1.2, radius: 10 }, { u: 0, v: 6, d: 7, colour: 0xffe0b0, power: 1.6, radius: 13 }, { u: -8, v: 0, d: -4, colour: 0xffd8a0, power: .8, radius: 9 }],
 }, 5.4);
-const sign = { church: { en: 'First Presbyterian Church', ur: '', bg: '#e8e4da', fg: '#7c1f22', c2: '#7c1f22', shape: 4 } };
-const IN = [['Liaqat Radio House', 'لیاقت ریڈیو ہاؤس'], ['New Punjab Electric', 'نیو پنجاب الیکٹرک'], ['Chowk Fans', 'چوک فین'], ['Iqbal Sewing Machines', ''], ['Potohar Tools', 'پوٹھوہار ٹولز'], ['Al Noor Mobile', 'النور موبائل'], ['Shaheen Garments', ''], ['Khan Cycle Store', 'خان سائیکل سٹور'], ['Madina Hardware', 'مدینہ ہارڈویئر'], ['Star Telecom', ''], ['Gulshan Jewellers', 'گلشن جیولرز']];
-const LN = [['Rawal Electric Centre', 'راول الیکٹرک سنٹر'], ['Fowara Mobile', 'فوارہ موبائل'], ['Naqsh Jewellers', ''], ['Bilal Watch House', 'بلال واچ ہاؤس'], ['Zam Zam Tools', 'زم زم ٹولز'], ['City Sound Centre', ''], ['Sadaf Cloth House', 'صدف کلاتھ ہاؤس'], ['Motor Spare Parts', 'موٹر سپیئر پارٹس'], ['Bismillah Store', 'بسم اللہ سٹور']];
-const iq = [L.PHONES, L.TOOLS, 0, L.PANEL, L.TOOLS, L.PHONES, L.CLOTHES, 0, L.TOOLS, L.PHONES, L.GOLD], IQ = [0x24486e, 0x8a2428, 0xd8d4c8, 0x2a6a48, 0xc89a2c];
-const lq = [L.TOOLS, L.PHONES, L.GOLD, 0, L.TOOLS, L.PHONES, L.CLOTHES, L.TOOLS, 0], LQ = [0x8a2428, 0xc89a2c, 0x24486e, 0xd8d4c8, 0x2a6a48];
-/** the shop row on Iqbal Road, gate at its west end */
-const north = ahead({ id: 'churchRowIqbal', at: { x: -816.2, z: -1435.2, heading: 0 }, size: [43, 7, 5.2], up: 1, signs: { ...sign, ...names(IN, IQ, 3) },
-  near(F) { row(F, 42, 6.4, iq, IQ, 0, 1, 3); }, middle(F) { row(F, 42, 6.4, iq, IQ, 1, 1, 3); }, far(F) { row(F, 42, 6.4, iq, IQ, 2, 1, 3); },
-  solid: [{ box: [-21.1, 16.8, -6.5, .15], y1: 4.6 }, { box: [-21.1, 16.8, 0, 1.35], y0: 2.2, y1: 3.4 }, { box: [16.5, 17.2, -.8, .2], y1: 4.4 }, { box: [20.4, 21.2, -.8, .2], y1: 4.4 }, { box: [16.5, 21.2, -.8, .2], y0: 2.5, y1: 5.1 }, { box: [16.9, 17.5, -2.2, 0], y1: 2.5 }, { box: [20.1, 20.7, -2.2, 0], y1: 2.5 }], room: [[-21, 21, 0, 2.6], [17, 20.6, -9, 0]],
-  things: [{ t: 'cartons', u: -12, d: 1.7, turn: 0 }, { t: 'cooler', u: -3.2, d: 1.6, turn: 0 }, { t: 'cartons', u: 7.6, d: 1.7, turn: 0 }, { t: 'bike', u: 12, d: 1.6, turn: 84 }],
-  lights: [{ u: -14, v: 0, d: 1, colour: 0xf4f8ff, power: .9, radius: 9 }, { u: -3, v: 0, d: 1, colour: 0xffe8c0, power: .9, radius: 9 }, { u: 9, v: 0, d: 1, colour: 0xf4f8ff, power: .9, radius: 9 }, { u: 18.8, v: 0, d: 1, colour: 0xffd8a0, power: .8, radius: 7 }] }, 1.4);
-/** the shop row on Liaqat Road, gate near its north end */
-const south = ahead({ id: 'churchRowLiaqat', at: { x: -836.4, z: -1395.2, heading: 224.8 }, size: [37, 7, 5.2], up: 1, signs: { ...sign, ...names(LN, LQ, 8) },
-  near(F) { row(F, 36, 6.4, lq, LQ, 0, -1, 8); }, middle(F) { row(F, 36, 6.4, lq, LQ, 1, -1, 8); }, far(F) { row(F, 36, 6.4, lq, LQ, 2, -1, 8); },
-  solid: [{ box: [-13.8, 18.1, -6.5, .15], y1: 4.6 }, { box: [-13.8, 18.1, 0, 1.35], y0: 2.2, y1: 3.4 }, { box: [-18.2, -17.4, -.8, .2], y1: 4.4 }, { box: [-14.3, -13.4, -.8, .2], y1: 4.4 }, { box: [-18.2, -13.5, -.8, .2], y0: 2.5, y1: 5.1 }, { box: [-17.7, -17.1, -2.2, 0], y1: 2.5 }, { box: [-14.5, -13.9, -2.2, 0], y1: 2.5 }], room: [[-18, 18, 0, 2.6], [-17.6, -14, -9, 0]],
-  things: [{ t: 'cartons', u: -5, d: 1.7, turn: 0 }, { t: 'glasscase', u: 3.4, d: 1.7, turn: 0 }, { t: 'bike', u: 9, d: 1.6, turn: 84 }, { t: 'bike', u: 10, d: 1.6, turn: 90 }],
-  lights: [{ u: -8, v: 0, d: 1, colour: 0xf4f8ff, power: .9, radius: 9 }, { u: 3, v: 0, d: 1, colour: 0xffe8c0, power: .9, radius: 9 }, { u: 13, v: 0, d: 1, colour: 0xf4f8ff, power: .9, radius: 9 }, { u: -15.8, v: 0, d: 1, colour: 0xffd8a0, power: .8, radius: 7 }] }, 1.4);
-export default [church, north, south];
+export default [church];
