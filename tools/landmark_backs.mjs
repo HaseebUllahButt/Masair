@@ -47,12 +47,13 @@ function look(T, s, side, others, size) {
   for (let i = 0; i < W; i++) {
     let h = 0, gap = 0, low = 1e9, high = 0, n = 0; const deep = []; for (let j = 0; j < H; j++) { const w = way[j * W + i]; if (!w) { if (++gap > 3) break; continue; } gap = 0; h = j + 1; if (w < 0) { n++; low = Math.min(low, j); high = j + 1; deep.push(best[j * W + i]); } }
     const x = a0 + (i + .5) * cw, v1 = Math.min(h * CELL, s.y1), [pu, pd] = unturn[side](x, o1 + .3), hidden = others.some(q => q !== s && q.box[0] <= pu && q.box[1] >= pu && q.box[2] <= pd && q.box[3] >= pd && q.y1 > v1 - .6);
-    if (hidden || n < 3 || v1 < 1.2) { cols.push(null); continue; } open += n * cw * CELL;
+    if (hidden || n < 3 || v1 < 1.2) { const f = []; for (let j = 0; j < h; j++) if (way[j * W + i]) f.push(best[j * W + i]); cols.push({ none: 1, hidden, b: f.length ? median(f) : 1e9 }); continue; } open += n * cw * CELL;
     // a wall from the ground, or only a piece above a closed ground floor. It stands where the mass ends: at the end of the roof and the side walls
     const up = low * CELL > 2.2, v0 = up ? low * CELL : 0; let o = -1e9; for (const [lo, hi, out, top] of big) if (lo < x + .3 && hi > x - .3 && out <= o1 + .02 && top > v0 + .6) o = Math.max(o, out);
     o = Math.min(o, o1 - IN); cols.push({ v0, v1: up ? Math.min(high * CELL, s.y1) : v1, o: Math.min(edge, Math.max(o, Math.max(...deep) + .03)), up, n: n * cw * CELL });
   }
-  const walls = []; for (let i = 0; i < W; i++) { if (!cols[i]) continue; const run = [cols[i]]; let j = i, k = i + 1; for (; k < W && k - j < 4; k++) { const c = cols[k], z = run[run.length - 1]; if (!c) continue; if (c.up !== z.up || Math.abs(c.v1 - z.v1) > .55 || Math.abs(c.o - run[0].o) > .45 || Math.abs(c.v1 - run[0].v1) > 1.1 || c.up && Math.abs(c.v0 - run[0].v0) > .6) break; run.push(c); j = k; }
+  const walls = []; for (let i = 0; i < W; i++) { if (cols[i].none) continue; const run = [cols[i]]; let j = i, k = i + 1; for (; k < W && k - j < 10; k++) { const c = cols[k], z = run[run.length - 1]; if (c.none) { if (c.hidden || k - j > 3 && c.b > run[0].o - .6) break; continue; } /* a pillar deep inside does not close the wall line */ if (c.up !== z.up || Math.abs(c.v1 - z.v1) > .55 || Math.abs(c.o - run[0].o) > .45 || Math.abs(c.v1 - run[0].v1) > 1.1 || c.up && Math.abs(c.v0 - run[0].v0) > .6) break; run.push(c); j = k; }
+    let e = j + 1; while (e < W && e - j < 10 && cols[e].none && !cols[e].hidden && cols[e].b < run[0].o - .6) e++; if (e < W && !cols[e].none) j = e - 1; // the wall goes on to the next piece
     let l = a0 + i * cw, r = a0 + (j + 1) * cw; if (l - a0 < .6) l = a0 + IN; if (a1 - r < .6) r = a1 - IN;
     if (r - l > .45 && run.reduce((n, c) => n + c.n, 0) > 1) { const o = Math.max(...run.map(c => c.o)), v0 = Math.min(...run.map(c => c.v0)), v1 = Math.min(s.y1, median(run.map(c => c.v1))); walls.push([...unturn[side](l, o), ...unturn[side](r, o), v0, v1].map(round)); } i = j; }
   return { open, walls };
