@@ -1,7 +1,11 @@
 // Northbound metres on Murree Road. The open forecourt in Saddar has no step.
 // Taper on the same two-metre panels as the paving and keep the house bases.
 export function apron(s) {
-  return Math.max(0, Math.min(1, (s - 690) / 6, (800 - s) / 6));
+  return Math.max(0, Math.min(1, (s - 700) / 6, (796 - s) / 6));
+}
+
+export function walkRise(side, s) {
+  return side === 'north' ? .165 * (1 - apron(s)) : .165;
 }
 
 export function roadsideRise(q) {
@@ -18,7 +22,7 @@ const stretches = [
   [ 236, 100, 100, faded,  bare],
   [ 344, 100, 100, strong, strong],
   [ 560, 100, 100, worn,   bare],
-  [ 648, 100, 100, strong, bare],
+  [ 638, 100, 100, strong, bare],
   [ 850, 100, 100, strong, strong],
   [ 924, 100, 100, strong, worn],
   [1090, 100, 100, strong, bare],
