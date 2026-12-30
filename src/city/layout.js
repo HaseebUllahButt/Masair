@@ -10,6 +10,7 @@ import { prep } from './building.js';
 import { ROUTE, SIDE } from './roads.js';
 import { walkRise } from '../core/ground/murree.js';
 import { groupOf, signKey } from './kinds.js'; import { owned } from './owned.js';
+import { guessed } from './carts.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
 import { murreeHouses, MURREE } from '../town/real-murree.js';
@@ -239,9 +240,10 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     if(head && claims.hit(head,y+7.1,y+9.55))return null;
     if (!claims.take(poly, y - .2, y + f[4], t, id, o.skip ? c => c.tag === o.skip : undefined)) return null; if(head)claims.add(head,y+7.1,y+9.55,t,id); const it = { t, x, y, z, rx, rz, seed, ...o, roads: undefined };
     if (head) { const arm = rect(x, z, rx, rz, .3, 2.35, -.16, .16), own = c => c.own === id, over = q => q && q.e < .4 && y + 5.8 < q.y + 4.6; if (claims.hit(arm, y + 5.8, y + 6.85, own) || arm.some(p => over(net.near(...p)) || over(net.nearMain(...p)))) it.dark = true; else claims.add(arm, y + 5.8, y + 6.85, t, id); } // the arm of its street lamp; where that finds no room, or hangs lower than 4.6 m over a higher road beside a ramp, there is no lamp
-    cell(x, z).items.push(it); return it; };
-  const PR = .27; // room one person needs
-  const person = (kind, x, z, face, pose, seed, o = {}) => { const y = o.y ?? land(x, z) + .02, poly = rect(x, z, 1, 0, -PR, PR, -PR, PR); if (!o.with && (!offRoad(poly, .3, o.roads) || claims.hit(rect(x, z, 1, 0, -PR - .4, PR + .4, -PR - .4, PR + .4), y, y + 1.8, c => !/^(pole|transformer|trunk)$/.test(c.tag)))) return false; if (!claims.take(poly, y, y + 1.8, 'person', o.with ?? 'p' + seed, c => o.with && c.own === o.with && c.tag !== 'person')) return false; const R = dice(seed + 'who'); cell(x, z).people.push(kind, x, y, z, face, pose, R(), R(), o.seat ?? .45); return true; };
+    // A cart that no picture shows is planned and then left out with its seller and buyers, so nothing else moves
+    if (guessed(t, seed)) left.add(id); else cell(x, z).items.push(it); return it; };
+  const left = new Set(), PR = .27; // room one person needs
+  const person = (kind, x, z, face, pose, seed, o = {}) => { const y = o.y ?? land(x, z) + .02, poly = rect(x, z, 1, 0, -PR, PR, -PR, PR); if (!o.with && (!offRoad(poly, .3, o.roads) || claims.hit(rect(x, z, 1, 0, -PR - .4, PR + .4, -PR - .4, PR + .4), y, y + 1.8, c => !/^(pole|transformer|trunk)$/.test(c.tag)))) return false; if (!claims.take(poly, y, y + 1.8, 'person', o.with ?? 'p' + seed, c => o.with && c.own === o.with && c.tag !== 'person')) return false; if (o.with && left.has(o.with)) return true; const R = dice(seed + 'who'); cell(x, z).people.push(kind, x, y, z, face, pose, R(), R(), o.seat ?? .45); return true; };
   const ALONE = [POSE.phone, POSE.phone, POSE.bag, POSE.bag, 9]; // what one person alone does: reads the phone, waits with a bag, folds the arms (POSE in people.js)
   const WHO = { saddar: [0, 0, 1, 2, 3, 3, 4, 4, 5, 6, 7], old: [0, 0, 0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 7], mid: [0, 0, 1, 2, 3, 4, 4, 4, 5, 5, 6, 7], north: [0, 0, 1, 1, 2, 3, 3, 4, 5, 6, 7] }, MEN = [0, 0, 0, 1, 1, 2, 3, 3], WOMEN = [4, 4, 5];
   const facing = (x, z, tx, tz) => Math.atan2(tx - x, tz - z); // turn round y that looks at a point, 0 = +z
@@ -250,7 +252,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
 
   // what belongs to a modelled landmark: its own benches, stalls and people. They may stand on its ground, but in nothing else
   for (const s of spots) { const at = (u, d) => [s.x + s.rx * u + s.nx * d, s.z + s.rz * u + s.nz * d], own = c => c.own === s.id; if (!here(s.x, s.z, 100)) continue;
-    s.things.forEach((o, i) => { const [x, z] = at(o.u, o.d), a = (o.turn ?? 0) * Math.PI / 180, rx = s.rx * Math.cos(a) + s.nx * Math.sin(a), rz = s.rz * Math.cos(a) + s.nz * Math.sin(a), f = FOOT[o.t]; if (!f) return s.problems.push('unknown thing ' + o.t); const y = o.v === undefined ? land(x, z) + .02 : s.y + o.v, poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), hit = claims.hit(poly, y, y + f[4], own); if (hit) return s.problems.push(`${o.t} ${i} at u ${o.u} d ${o.d} meets ${hit.tag} ${hit.own ?? ''}`); claims.add(poly, y, y + f[4], o.t, s.id); cell(x, z).items.push({ t: o.t, x, y, z, rx, rz, seed: s.id + i, own: s.id }); });
+    s.things.forEach((o, i) => { const [x, z] = at(o.u, o.d), a = (o.turn ?? 0) * Math.PI / 180, rx = s.rx * Math.cos(a) + s.nx * Math.sin(a), rz = s.rz * Math.cos(a) + s.nz * Math.sin(a), f = FOOT[o.t]; if (!f) return s.problems.push('unknown thing ' + o.t); const y = o.v === undefined ? land(x, z) + .02 : s.y + o.v, poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), hit = claims.hit(poly, y, y + f[4], own); if (hit) return s.problems.push(`${o.t} ${i} at u ${o.u} d ${o.d} meets ${hit.tag} ${hit.own ?? ''}`); claims.add(poly, y, y + f[4], o.t, s.id); if (!guessed(o.t, s.id + i)) cell(x, z).items.push({ t: o.t, x, y, z, rx, rz, seed: s.id + i, own: s.id }); });
     s.people.forEach((o, i) => { const [x, z] = at(o.u, o.d), a = (o.look ?? 0) * Math.PI / 180, R = dice('at' + s.id + i); cell(x, z).people.push(PERSON[o.kind ?? 'man'], x, o.v === undefined ? land(x, z) + .02 : s.y + o.v, z, Math.atan2(s.nx, s.nz) + a, POSE[o.pose ?? 'stand'], R(), R(), o.seat ?? .45); claims.add(rect(x, z, 1, 0, -PR, PR, -PR, PR), s.y - 1, s.y + 3, 'person', s.id); }); }
 
   for (const s of lakeStops) FOLK[s.id].forEach(([kind, u, v, look, pose, up, seat], i) => { const [x, z] = s.at(u, v), a = look * Math.PI / 180, dx = s.rx * Math.cos(a) + s.fx * Math.sin(a), dz = s.rz * Math.cos(a) + s.fz * Math.sin(a), R = dice('folk' + s.id + i); cell(x, z).people.push(kind, x, s.top + up + .005, z, Math.atan2(dx, dz), pose, R(), R(), seat ?? .45); });
