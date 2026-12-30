@@ -56,6 +56,21 @@ export function shapesOf(cells) {
     const divider = c.divider && new Map(c.divider);
     const walk = (p,index) => {
       const rings = metres(p);
+      // Tyre Bazaar, east side. The tiled walk runs to the shop wall
+      // (2.8 m from the kerb). Move only its back edge in both cells,
+      // then taper to the ordinary width just past the bikes at 20 m.
+      const corner = p[0].findIndex(([x,z]) => x === -100000 && z === -184191);
+      if (corner >= 0) {
+        const edge = rings[0];
+        edge[corner] = [-1000,-1838.2];
+        const bend = p[0].findIndex(([x,z]) => x === -100285 && z === -183744);
+        if (bend >= 0) edge[bend] = [-1000.58,-1837.29];
+        else {
+          const taper = [[-994.64,-1846.62],[-995.24,-1849.37]];
+          if (edge[(corner+1)%edge.length][0] > -1000) edge.splice(corner+1,0,...taper);
+          else edge.splice(corner,0,...taper.reverse());
+        }
+      }
       if (c.divider && !divider.has(index)) {
         // Keep the short walks round the end crossings.
         const ring = rings[0];
