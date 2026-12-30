@@ -1,5 +1,5 @@
 // Markazi Jamia Masjid on Jamia Masjid Road: the tall gate of white and blue tiles at the end of a small forecourt, the crown of open arches with two slender towers, small carved towers at the corners of the old two-floor shop rows, and behind the court the prayer hall with three domes.
-// Shape from street pictures of September 2026 and a visitor's photo of the hall of March 2024. Place from the view from above and the outline in OpenStreetMap, good to about 3 m; heights to about 10 percent. The rows away from the gate and the back are partly a guess.
+// Shape from street pictures of September 2026 and a visitor's photo of the hall of March 2024. Place from the view from above and the outline in OpenStreetMap, good to about 3 m; heights to about 10 percent. The rows are read from the pictures: eight arches to the right, two to the left; the far roof edge and the backs are less sure.
 import { L, mat, night, round, dome, arc, ribbon, sideOf, sideWall, roll, lit } from '../road/parts.js'; import { cables } from '../road/bazaar.js';
 const TILE = mat(L.TILE, 0xe6e4da), PALE = mat(L.PLASTER, 0xe9e4d4), BLUE = mat(L.TILE, 0x5b8fc4), DEEP = mat(L.TILE, 0x2f62a4), SKY = mat(L.TILE, 0xa8c4dc), IRON = mat(L.METAL, 0x1e56b8, 15), OLD = mat(L.STAIN, 0xc9b998), WORN = mat(L.STAIN, 0xb5a486), CARVED = mat(L.JALI, 0xb8b8a8), DARK = mat(L.PLASTER, 0x3a342c), STONE = mat(L.STONE, 0xc6bba6), SHUT = [0xa58a5a, 0x5d8a86, 0x8d6f4a, 0x7a5a44, 0x4a7d74], GREEN = mat(L.TILE, 0x3f7a66), BRICK = mat(L.BRICK, 0xb89078), WOOD = mat(L.WOOD, 0x7a5c40), GOLD = mat(L.METAL, 0xd8b050);
 /** a many-cornered arch line of a gate: points from left to right */
@@ -27,20 +27,42 @@ function gate(F, lod) { // u 0 = middle of the gate, d 0 = its front
   const T = F.sub(0, 0, -1.6); for (let i = 0; i < 4; i++) T.box(-2 + i * 1.33 - .13, -2 + i * 1.33 + .13, 13.2, 15.2, -.4, .4, TILE, 'u'); for (let i = 0; i < 3; i++) { const G = T.sub(-1.335 + i * 1.33, 0, 0); G.arch(-.665, .665, 13.2, 16.1, -.4, .4, { a0: -.52, a1: .52, spring: 14.5, top: 15.4, pointed: true, seg: lod ? 4 : 8 }, TILE, BLUE); } T.box(-2.3, 2.3, 16.1, 16.35, -.6, .6, SKY, 'u'); for (const x of [-1.33, 0, 1.33]) dome(T, x, 0, 16.35, .5, .65, TILE, { n: lod ? 6 : 10, rings: 3, bulge: .15 });
   for (const s of [-1, 1]) corner(F, s * 3.2, -1.6, 13.2, 17.8, lod, 1.05);
 }
-/** an old row: shops behind columns below, a dark open gallery above */
-function row(F, a, b, H, d1, lod, seed, keys) {
-  const n = Math.round((b - a) / 3.4), w = (b - a) / n; F.box(a, b, 0, H, d1 - 10, d1 - 1.6, OLD, 'fu'); F.box(a, b, H - 1.5, H, d1 - 1.7, d1, OLD, 'bu', 1, .9); F.box(a, b, 3.35, 4.35, d1 - 1.7, d1 + .12, WORN, 'bu'); F.box(a, b, H, H + .15, d1 - 10, d1 + .15, STONE, 'u');
-  if (lod > 1) { F.wall(a, b, 0, 3.4, d1 - 1.5, mat(L.SHUTTER, SHUT[0])); F.wall(a, b, 4.3, H - 1.4, d1 - 1.5, DARK); return; }
-  F.wall(a, b, 4.35, H - 1.5, d1 - 1.58, DARK); F.wall(a, b, 0, 3.35, d1 - 1.58, WORN, .85); F.box(a, b, 3.3, 3.35, d1 - 1.6, d1, WORN, 'bt');
-  for (let i = 0; i <= n; i++) { const u = a + i * w; F.box(u - .16, u + .16, 0, 3.35, d1 - .4, d1, WORN, 'btu', 1, .8); if (!lod) F.box(u - .24, u + .24, 0, .5, d1 - .46, d1 + .06, STONE, 'u'); F.tube(u, d1 - .2, 4.35, H - 1.5, .13, .11, lod ? 5 : 8, WORN, false); if (i < n) { const open = roll(i, seed) > .62; F.wall(u + .3, u + w - .3, .1, 2.8, d1 - 1.55, open ? mat([L.TOOLS, L.ROLLS, L.SHOES][i % 3], 0xffffff, 90) : mat(L.SHUTTER, SHUT[(i + seed) % 5])); F.box(u + .2, u + w - .2, 2.8, 3.25, d1 - 1.58, d1 - 1.5, mat(L.METAL, [0x2f5f9a, 0xd8d0b8, 0x2f6f4a][i % 3], open ? 40 : 0), 'b'); F.box(u + .16, u + w - .16, 5.1, 5.22, d1 - .28, d1 - .12, STONE, 'b'); if (!lod) F.fine(() => { for (let k = 1; k < 8; k++) F.box(u + k * w / 8 - .05, u + k * w / 8 + .05, 4.35, 5.1, d1 - .24, d1 - .16, STONE, 'btu'); }); } }
-  F.box(a, b, 0, .12, d1 - 1.6, d1 + .5, mat(L.CONCRETE, 0xb49a84), 'bu'); keys.forEach(([k, u, v, s]) => F.board(k, u, v, s, d1 + .12, 20));
-  if (!lod) F.fine(() => { for (let i = 0; i < n * 2; i++) if (roll(i, seed + 3) > .4) F.box(a + i * w / 2 - .3, a + i * w / 2 + .5, H - .9 + roll(i, 4) * .3, H - .3, d1, d1 + .02, BRICK, 'blrtu'); });
+// The old shop rows, read from the two street pictures of September 2026 (d4, d5). Heights of the front: beam, top of the balcony wall, top of the open gallery.
+const CLEAR = 3.55, RAIL = 5.3, OPEN = 7.4, WALK = 1.55, SOOT = mat(L.STAIN, 0x8f8474), FACE = mat(L.STAIN, 0xbcab8c), POLE = mat(L.CONCRETE, 0xa39a8a);
+/** One row of n arches from a to b: shops behind round pillars, a balcony wall and a dark open gallery above them, then a high blind wall with worn bands.
+ *  shut: the colour of each shutter, from a to b. All were closed. tops: the height of the roof edge over each arch */
+function row(F, a, b, shut, tops, lod, seed) {
+  const n = shut.length, w = (b - a) / n, U = i => a + i * w, low = Math.min(...tops);
+  F.box(a, b, 0, low, -10, -WALK, OLD, 'fu'); F.box(a, b, CLEAR, RAIL, -WALK, 0, FACE, 'b', 1, .9); F.box(a, b, OPEN, low, -WALK, 0, OLD, 'b', 1, .85); F.wall(a, b, RAIL, OPEN, -WALK + .02, DARK);
+  for (let i = 0; i < n; i++) if (tops[i] > low) F.box(U(i), U(i + 1), low, tops[i], -10, 0, BRICK, 'u', 1, .9);
+  if (lod > 1) { F.wall(a, b, 0, CLEAR, -WALK + .02, mat(L.SHUTTER, shut[1 % n])); return; }
+  F.wall(a, b, 0, CLEAR, -WALK + .02, WORN, .85); F.box(a, b, 0, .14, -WALK, .55, mat(L.CONCRETE, 0xc09a80), 'b'); F.box(a, b, RAIL, RAIL + .1, -.22, .06, STONE, ''); F.box(a, b, CLEAR + .5, CLEAR + .58, 0, .07, STONE, 'b');
+  for (let i = 0; i <= n; i++) {
+    const u = Math.min(Math.max(U(i), a + .22), b - .22), lean = (roll(i, seed) - .5) * .16;
+    if (lod) { F.box(u - .2, u + .2, .14, CLEAR, -.45, -.05, WORN, 'tu'); F.box(u - .13, u + .13, RAIL, OPEN, -.35, -.09, POLE, 'tu'); } else { F.tube(u, -.25, .14, CLEAR, .25, .21, 9, WORN, false); F.box(u - .3, u + .3, CLEAR - .22, CLEAR, -.52, 0, STONE, 't'); F.bar([u, RAIL, -.22], [u + lean, OPEN, -.22], .13, POLE); }
+    if (i === n) break;
+    F.wall(U(i) + .45, U(i + 1) - .4, .14, 3.05, -WALK + .06, mat(L.SHUTTER, shut[i]), .9); F.box(U(i) + .35, U(i + 1) - .3, 3.05, 3.3, -WALK, -WALK + .14, SOOT, 'b');
+  }
+  if (lod) return;
+  F.fine(() => {
+    for (let i = 0; i < n; i++) { // two carved bands and a blind arch on the upper wall, soot under the roof edge, bare brick where the plaster fell
+      const p = U(i) + .3, q = U(i + 1) - .3; F.wall(p, q, OPEN + .18, OPEN + .8, .02, CARVED); F.box(U(i), U(i + 1), OPEN + .92, OPEN + 1, 0, .06, STONE, 'b'); F.box(U(i), U(i + 1), low - .12, low, 0, .08, STONE, 'b');
+      F.wall(p + roll(i, seed + 1) * 1.4, q - roll(i, seed + 2) * 1.2, low - .95, low - .14, .015, SOOT); if (roll(i, seed + 5) > .35) F.wall(p + roll(i, seed + 6), p + 1.3 + roll(i, seed + 7) * 1.6, CLEAR + .75, CLEAR + 1.15 + roll(i, seed + 8) * .4, .012, BRICK);
+    }
+  });
 }
+/** a bush that grows out of an old wall, with its dark stem on the plaster */
+function wildBush(F, u, v, size, seed) { const [x, y, z] = F.at(u, v, .25); F.m.plant(3, x, y, z, size * .55, size, size * .4, roll(seed, 2) * 6.28, roll(seed, 5)); F.fine(() => F.wall(u - .16, u + .12, v - 1.5, v + .3, .03, mat(L.STAIN, 0x4a4238))); }
+const TAN = 0xa88c5e, RUST = 0x7c4236, SEA = 0x3f6a5c, KHAKI = 0xa09276, ASH = 0x8d887c;
 function build(F, lod) {
-  gate(F.sub(1, 0, -11), lod); row(F, 6, 41, 8.4, 0, lod, 2, [['sahib', 7.4, 2.2, 2.6]]); row(F, -16, -4.2, 9.2, 0, lod, 4, [['rashid', -12.4, 5.2, 6.6], ['rashid2', -12, 3.25, 6.4]]);
+  gate(F.sub(1, 0, -11), lod); row(F, 6, 41, [SEA, KHAKI, ASH, 0x55534f, ASH, KHAKI, ASH, KHAKI], [10.7, 10.7, 9.8, 9.8, 9.8, 9.8, 9.8, 9.8], lod, 2); row(F, -12.9, -4.2, [TAN, TAN], [9.8, 9.8], lod, 4); // left of the second arch no picture shows anything
+  F.board('rashid', -8.35, 5.72, 3.8, .16, 20); F.board('rashid2', -8.4, 3.62, 4, .1, 20);
   for (const [p, q, s] of [[[-4.2, 0], [-2.8, -11], 1], [[4.8, -11], [6, 0], 0]]) { const [G, w] = sideOf(F, p, q); G.wall(-w, w, 0, 8.6, 0, OLD, .85, 1); if (lod > 1) continue; for (let i = 0; i < 2; i++) { const u = -w + 1.6 + i * 4.6; G.wall(u, u + 2.4, .1, 2.7, .04, mat(L.SHUTTER, SHUT[(i + s * 2) % 5])); G.wall(u + .4, u + 1.7, 5, 6.7, .04, mat(L.GRILLE, 0xd0c8b8)); G.box(u - .1, u + 2.5, 2.75, 3, 0, .7, WOOD, 'b'); } G.box(-w, w, 3.9, 4.3, 0, .35, BLUE, 'b'); }
   if (lod < 2) { corner(F, -4.2, .25, 2.9, 10.6, lod, 1.2); corner(F, 6, .25, 2.9, 10, lod, 1.2); corner(F, -2.9, -9.6, 3.6, 9.6, lod); corner(F, 5, -9.6, 3.6, 9.6, lod); const G = F.sub(8.3, 0, .1); round(G, 0, 0, [[.2, 3.6], [1.5, 4.5]], lod ? 6 : 12, STONE); G.tube(0, 0, 4.5, 5.4, 1.5, 1.5, lod ? 6 : 12, CARVED, false); for (const x of [-1.3, -.5, .5, 1.3]) G.tube(x, Math.sqrt(2.25 - x * x) - .1, 5.4, 7, .07, .07, 5, SKY, false); G.tube(0, 0, 7, 7.3, 1.65, 1.65, lod ? 6 : 12, STONE); }
-  const [E, e] = sideOf(F, [41, 0], [41, -10]); sideWall(E, e, 8.4, 2, 0xb8aa8e, lod, { seed: 3 }); const [W, w] = sideOf(F, [-16, -10], [-16, 0]); sideWall(W, w, 9.2, 2, 0xb8aa8e, lod, { seed: 5 }); if (lod > 1) return;
+  const [E, e] = sideOf(F, [41, 0], [41, -10]); E.wall(-e, e, 0, 9.8, .02, OLD, .85, 1); const [W, w] = sideOf(F, [-12.9, -10], [-12.9, 0]); W.wall(-w, w, 0, 9.8, .02, OLD, .85, 1); if (lod > 1) return;
+  if (!lod) { wildBush(F, 13.9, 8.6, 2.5, 1); wildBush(F, 38.6, 8.9, 1.5, 2); wildBush(F, 40, 7.4, 1.2, 3); }
+  F.box(3.6, 5.2, 2.3, 3.9, .7, .75, mat(L.METAL, 0x27348c), ''); F.board('sahib', 3.68, 3.3, 1.44, .77, 20); for (const u of [3.95, 4.9]) F.tube(u, .66, 0, 3.7, .045, .045, 5, mat(L.METAL, 0x7a4a34), false); // the name of the mosque on two posts before the forecourt
+  F.bar([11.6, 0, .95], [11, 7.9, .75], .09, POLE); F.bar([11, 7.6, .75], [11.4, 8.1, 2], .035, POLE); F.box(11.3, 11.6, 8.05, 8.2, 1.9, 2.4, DARK, ''); // the leaning post with an old lamp
   F.paving(-3.8, 5.8, -10.2, 0, mat(L.PAVE, 0xbcae98), .05); F.tube(-1.6, .1, 0, 9, .13, .1, lod ? 5 : 8, mat(L.CONCRETE, 0x9c8a76), false); cables(F, [-1.6, 8.6, .1], [-9, 8.8, .1], .7, 5, lod, 2); cables(F, [-1.6, 8.4, .1], [6, 8.2, .2], .5, 6, lod, 4); if (lod) return;
   F.fine(() => { for (const u of [-3, -1, 1, 3, 5]) { F.tube(u, .5, 0, .24, .16, .13, 7, STONE); } });
 }
@@ -48,8 +70,7 @@ const gateSpot = {
   id: 'jamiaMasjid', at: { x: -785.2, z: -2027.1, heading: 115.4 }, size: [58.6, 17.2, 19], up: 1.5,
   signs: { bless: { en: '', ur: 'الصلوٰۃ والسلام علیک یا رسول اللہ', bg: '#2f7f7a', fg: '#fff3c0', c2: '#ffe24a', shape: 4 }, sahib: { en: '', ur: 'مرکزی جامع مسجد حنفیہ', bg: '#27348c', fg: '#ffffff', c2: '#ffffff', shape: 4 }, rashid: { en: '', ur: 'راشد ٹریڈرز', bg: '#a9c4d4', fg: '#d01f3c', c2: '#d01f3c', shape: 4 }, rashid2: { en: 'SPARE PARTS', ur: 'راشد ٹریڈرز', bg: '#8fb4e0', fg: '#c01f3a', c2: '#15161a', shape: 4, res: .4375 } },
   near(F) { build(F.sub(-12.5, 0, -1.8), 0); }, middle(F) { build(F.sub(-12.5, 0, -1.8), 1); }, far(F) { build(F.sub(-12.5, 0, -1.8), 2); },
-  solid: [{ box: [-8.9, -6.4, -12.2, -1.4], y1: 5 }, { box: [-16.8, -14.9, -12.2, -1.4], y1: 5 }, { box: [-7.4, 28.8, -12.2, -1.4], y1: 9 }, { box: [-29, -15.2, -12.2, -1.4], y1: 10.8 }, { box: [-16.2, -6.4, -17, -10.5], y1: 19 }, { box: [-14.4, -13.8, -2, -1.4], y1: 9.2 }, { box: [-29, -5.2, -2.8, -1.2], y0: 7.2, y1: 9.9 }, { box: [-17.8, -15.4, -1.9, 0], y0: 2.8, y1: 11.4 }, { box: [-7.8, -2.2, -1.9, 0], y0: 2.8, y1: 11.4 }], room: [[-28.5, 28.5, -1.4, 1.4], [-15.9, -7.1, -11.6, 1.6]],
-  people: [{ kind: 'man', pose: 'talk', u: -10.7, d: -5.7, look: 70 }, { kind: 'man', pose: 'talk', u: -9.7, d: -5.8, look: -70 }, { kind: 'chadar', pose: 'stand', u: .5, d: .2, look: 30 }],
+  solid: [{ box: [-8.9, -6.4, -12.2, -1.4], y1: 5 }, { box: [-16.8, -14.9, -12.2, -1.4], y1: 5 }, { box: [-6.7, 28.8, -12.2, -1.2], y1: 10.9 }, { box: [-25.6, -16.5, -12.2, -1.2], y1: 10 }, { box: [-16.2, -6.4, -17, -10.5], y1: 19 }, { box: [-14.4, -13.8, -2, -1.4], y1: 9.2 }, { box: [-22, -5.2, -2.8, -1.2], y0: 7.2, y1: 9.9 }, { box: [-9, -7.2, -1.2, -.9], y1: 3.95 }, { box: [-1.8, -.7, -1.2, -.7], y1: 8.3 }, { box: [-1.4, -.8, -1.2, .7], y0: 7.4, y1: 8.4 }, { box: [-17.8, -15.4, -1.9, 0], y0: 2.8, y1: 11.4 }, { box: [-7.8, -2.2, -1.9, 0], y0: 2.8, y1: 11.4 }], room: [[-25.4, 28.5, -1.4, 1.4], [-15.9, -7.1, -11.6, 1.6]], // the pictures show nobody in the forecourt
   lights: [{ u: -11.5, v: 1, d: -9.7, colour: 0xf6fbff, power: 1.3, radius: 10 }, { u: 1.5, v: 0, d: -.2, colour: 0xffe2b0, power: .7, radius: 7 }, { u: 15.5, v: 0, d: -.2, colour: 0xf4f8ff, power: .7, radius: 7 }, { u: -21.5, v: 0, d: -.2, colour: 0xffe2b0, power: .7, radius: 7 }],
 };
 /** the same hall from far away */
