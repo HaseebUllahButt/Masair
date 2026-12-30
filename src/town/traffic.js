@@ -17,10 +17,12 @@ const LIVE = 215, GONE = 270, FAR = 165, LOOK = 72, CORNER = 2.1; // metres roun
  *  here each one stopped the whole stream */
 const SMALL = new Set([708187008]);
 /** The list of roads has no angles. These roads look open in it, but the only turn on from them is too tight:
- *  the 7th Avenue loop towards Zero Point for the widest vehicles, and Faisal Avenue to the small ring at the mosque for everything on four or three wheels.
+ *  the 7th Avenue loop towards Zero Point for the widest vehicles, and the last 100 m of Faisal Avenue at the small ring of the mosque for everything on four or three wheels.
+ *  Before that ring cars leave Faisal Avenue by a slip road on the left.
  *  tools/isb_ways.mjs compares the list with the loaded map */
 const TIGHT = new Set([1116065435, 1116368167, 1116368168, 1116368170, 1164110045, 1164110046, 1527616485, 1527616486, 1536189515, 159344348, 159355778, 159358043, 159360530,
-  159360533, 159360534, 159360544, 19888208, 23014000, 23865952, 25497666, 25497694, 386637895, 477974103, 6356260, 723381366]), RING = new Set([158494590, 22811965, 270122789, 279034763, 288860217]);
+  159360533, 159360534, 159360544, 19888208, 23014000, 23865952, 25497666, 25497694, 386637895, 477974103, 6356260, 723381366]), RING = new Set([270122789]);
+const BIG = new Set(['isbFeeder', 'shehzore', 'tanker']);
 const LEVEL = { quiet: [.36, 18, 18], normal: [1.1, 68, 100], rush: [1.45, 84, 120] }; // part of the vehicles in busy.js, and how many at most in the town and in Islamabad
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
@@ -89,7 +91,7 @@ export class Locals {
     return !S.oneway && S.path.at(N.ends[0].s, this.p).w >= c.size[2] + .39;
   }
   /** the ways out of a crossing for c, which comes along street S in direction d */
-  arms(c, N, S, d, last = false, most = 2.3) {
+  arms(c, N, S, d, last = false, most = 2.3, lanes = true /* false: from every lane, not only from his */) {
     const out = [], h = S ? S.path.at(clamp(N.ends.find(e => e.S === S)?.s ?? 0, 1, S.path.length - 1), this.p).a + (d < 0 ? Math.PI : 0) : null;
     const J = S && this.rings.get(N), at = J && N.ends.find(e => e.S === J.S).s;
     for (const { e, way } of J ? J.out.map(o => ({ e: o.e, way: J.open ? o.at - at : (o.at - at + J.L) % J.L })) : N.ends.map(e => ({ e }))) for (const g of [1, -1]) { const len = g > 0 ? e.S.path.length - e.s : e.s; const link = len < 14 && len > 5 && !J && !!this.stops.get(e.S)?.some(o => (o.s - e.s) * g > 5 && o.N.ends.length > 1); /* a short piece that leads to the next street */ if (len < 14 && !link || SMALL.has(e.S.edges[0][15]) || g < 0 && e.S.oneway || !J && e.S === S && g === -d || J && way < 1 || !this.fits(c.kind, e.S, e.s + g * 8)) continue;
@@ -103,7 +105,7 @@ export class Locals {
       }
       if (!J && Math.abs(bend) > most || !last && !this.leads(c, e.S, e.s, g)) continue; out.push({ S: e.S, s: e.s, d: g, bend, ring: J ? { J, from: at, to: at + way } : null, like: (e.S === S && S.path.length > 90 ? 3 : Math.abs(bend) < .5 ? 2 : 1) * (w > 5.5 ? 1.6 : e.S.oneway && w > 3.8 ? 1.4 : c.bike ? .7 : .25) * (link ? .25 : 1) * (J && Math.abs(bend) > 2.5 ? .08 : 1) /* all the way round and back: rare */ }); }
     const M = N.join; if (M && S && c.kind.share > 0) { const R = this.D.roads.findIndex((r, i) => (r.way?.id ?? (i ? 'south' : 'north')) === M.road); if (R >= 0) { const bend = wrap(this.D.roads[R].at(M.s, this.p).a - h); if (Math.abs(bend) < 2.3) out.push({ road: R, s: M.s, bend, like: 2 }); } }
-    return out.length > 1 && !J && this.wide2(S) ? this.beside3(c, S, h, out) : out;
+    return lanes && out.length > 1 && !J && this.wide2(S) ? this.beside3(c, S, h, out) : out;
   }
   /** Out of a wide road of Islamabad: only the lanes next to a ramp take it. Nobody cuts across the fast lanes */
   beside3(c, S, h, out) {
@@ -116,7 +118,7 @@ export class Locals {
 leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     const N = this.next(S, s, d); if (!N) return !!S.pack && this.wide(c, S, s, d) && this.onward(c, d > 0 ? S.b : S.a, S); if (N.N.back) return this.canReturn(c, S, N.N) && this.wide(c, S, s, d);
     const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k);
-    if (o === undefined) this.goes.set(k, o = this.wide(c, S, s, d) && (this.arms(c, N.N, S, d, true).some(a => a.road != null || (deep ? this.leads(c, a.S, a.s, a.d, deep - 1) : this.wide(c, a.S, a.s, a.d))) || !!S.pack && this.onward(c, N.N, S)));
+    if (o === undefined) this.goes.set(k, o = this.wide(c, S, s, d) && (this.arms(c, N.N, S, d, true, 2.3, BIG.has(c.kind.id) /* the answer is kept for all of his kind, so the lane of this one must not count. The widest vehicles need the strict answer */).some(a => a.road != null || (deep ? this.leads(c, a.S, a.s, a.d, deep - 1) : this.wide(c, a.S, a.s, a.d))) || !!S.pack && this.onward(c, N.N, S)));
     return o;
   }
   /** Islamabad: does a street that is not loaded yet lead on from N? The browser loads only what is near, but the list of all roads is always there.
@@ -124,7 +126,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
   onward(c, N, S) { const T = this.town, good = this.through(c); return this.from.get(N.id).some(([e, d]) => T.by[e[0]] !== S && !T.by[e[0]].path && good.has(d * (e[0] + 1))); }
   /** all pieces of road, with their direction, on which this kind of vehicle never comes to a closed end */
   through(c) {
-    const T = this.town, E = T.edges, k = c.kind, w = c.size[0], big = k.id === 'isbFeeder' || k.id === 'shehzore' || k.id === 'tanker'; if (this.known !== E.length) { this.known = E.length; this.ways = new Map(); this.from = new Map(T.nodes.map(N => [N.id, []])); for (const e of E) { this.from.get(e[1]).push([e, 1]); if (!e[8]) this.from.get(e[2]).push([e, -1]); } }
+    const T = this.town, E = T.edges, k = c.kind, w = c.size[0], big = BIG.has(k.id); if (this.known !== E.length) { this.known = E.length; this.ways = new Map(); this.from = new Map(T.nodes.map(N => [N.id, []])); for (const e of E) { this.from.get(e[1]).push([e, 1]); if (!e[8]) this.from.get(e[2]).push([e, -1]); } }
     let good = this.ways.get(k.id); if (good) return good; this.ways.set(k.id, good = new Set());
     for (const e of E) { const S = T.by[e[0]]; if (!S.shut && !SMALL.has(S.edges[0][15]) && !(big && TIGHT.has(Math.abs(e[15]))) && !(!k.bike && RING.has(e[15])) && allowed(k, S, T) && e[6] > (e[8] ? w + 1.2 : w * 2 + .95)) { good.add(e[0] + 1); if (!e[8]) good.add(-e[0] - 1); } }
     for (let more = true; more;) { more = false; for (const q of good) { const e = E[Math.abs(q) - 1], N = T.nodes[q > 0 ? e[2] : e[1]]; if (T.by[e[0]].pack && !(N.join && k.share > 0) && !this.from.get(N.id).some(([o, d]) => o !== e && good.has(d * (o[0] + 1)))) { good.delete(q); more = true; } } }
