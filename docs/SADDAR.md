@@ -134,6 +134,7 @@ Sources: street photos of March 2022 and June and July 2024 (KartaView, `1452826
 | Metres | Side | What stands there | Proof |
 | --- | --- | --- | --- |
 | 1366 to 1400 | both | two dark red railway bridges on sand walls, earth banks. The text on the banner is ours | seen 2022, 2024 and 2026, clear height estimated |
+| 1352 to 1366 and 1383 to 1391 | left | a row of 14 yellow and black concrete blocks behind the kerb, few people | seen 2024 (`2000068633`), the number is counted, metres estimated; the lane mouth between them stays free |
 | 1446 to 1486 | left | low white motorbike showroom, yard wall | seen 2026 (l05) and map pins `YADEA`, `Legacy 83`, metres estimated |
 | 1492 to 1549 | right | sand plaza with four long bands. `AL MANSOOR INTERIOR` and `CURTAIN PALACE` are read, the other names are ours | seen 2022 and 2024, north end estimated |
 | 1550 to 1582 | right | Moti Plaza with fins. `YAMAHA`, `RAJA VELVET` read | seen 2022 and 2024 |

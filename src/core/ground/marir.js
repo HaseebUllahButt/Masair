@@ -33,7 +33,11 @@ export function marirHeight(x,z,base) {
     * fade((-z-29)/35)*fade((z+594)/40);
   const level = base + (-4.65-base)*weight;
   if (x < -95 || x > 90 || z < -360 || z > -130) return level;
-  const cut = fade((x+95)/46)*fade((z+360)/62)*fade((13-bankDistance(x,z,leh))/9);
+  // The bank below Abdullah Cloth runs steeply up to the pavement.
+  // Keep the channel bed and flatten the approaches on the shop side.
+  const shop = fade((z+208-.76*x)/10)*fade((x+38)/14)*fade((38-x)/16);
+  const bank = bankDistance(x,z,leh);
+  const cut = fade((x+95)/46)*fade((z+360)/62)*fade((13-8*shop-bank)/(9-6*shop));
   return level + (waterLevel-1-level)*cut;
 }
 
@@ -41,10 +45,10 @@ export const tipu = r => r.id === '1302809154-0' || r.id === '1302809155-0' || r
 
 // Distances along each carriageway. Keep the parapet at full height
 // past both banks and the two ends of the open cut, then slope it down.
-const northWalls = [[1586,1648],[1678,1686]];
-const southWalls = [[19866,19880],[19904,19966]];
+const northWalls = [[1592,1648],[1676,1686]];
+const southWalls = [[19866,19880],[19904,19958]];
 export function marirWall(dir,s) {
-  if (dir===1 && s>=1586 && s<1686 || dir===2 && s>=19866 && s<19966)
+  if (dir===1 && s>=1592 && s<1686 || dir===2 && s>=19866 && s<19958)
     return (dir===1 ? northWalls : southWalls).find(([lo,hi])=>s>=lo && s<hi);
 }
 
