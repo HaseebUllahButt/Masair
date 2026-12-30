@@ -285,7 +285,15 @@ export class Drivers {
   /** does somebody turn round at this end just now? */
   turning(o) { for (const q of this.cars) if (q.loop === o && q.u < 1.4) return true; return false; }
   /** somebody stands between this one and the median, or close in front */
-  squeezed(c, L) { for (const q of L) if (q !== c && q.s > c.s - 5 && (q.lat > c.lat && q.lat < c.lat + 2.4 || q.s > c.s + 1 && Math.abs(q.lat - c.lat) < 1.9)) return true; return false; }
+  squeezed(c, L) {
+    for (const q of L) {
+      if (q === c || q.s <= c.s - 5) continue;
+      // Keep room for an approaching bike. A stopped one wholly behind cannot block the roll forward.
+      if (q.still > 2.5 && q.s + q.hl < c.s - c.hl) continue;
+      if (q.lat > c.lat && q.lat < c.lat + 2.4 || q.s > c.s + 1 && Math.abs(q.lat - c.lat) < 1.9) return true;
+    }
+    return false;
+  }
   drive(c, i, L, dt) {
     const F = this.plain[c.road], pw = wide(F, c.s), lanes = lanesAt(F, c.s), hw = pw / 2, m = this.me[c.road], w = c.hw, l = c.hl, sd = c.sd; c.age += dt; c.think -= dt; c.yieldT -= dt; c.hit -= dt; if (c.hazard > 0) c.hazard -= dt;
     if (c.flip) { c.acc = c.halt ? -7 : 0; c.braking = !!c.halt; return; }
