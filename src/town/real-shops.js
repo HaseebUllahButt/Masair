@@ -7,7 +7,7 @@
 //             pier (upright strips between the windows), belt (a strip on each floor), edge (one coloured edge), rail (on the roof)
 //   shops     the ground floor from left to right as a buyer sees it, u: metres from the left end. No name: made up. trade: kinds.js
 //   boards    more boards on the front: at u, v metres (left end, height above the ground), w wide. form wide | big (the first word over the others) | bike (the same with a motorbike beside it, as on a printed sheet) | flash (Urdu over a corner and a strip in the colour mark) | two | urdu | stack | tall | block | disc.
-//             free: letters without a box. out: stands out from the wall across the pavement
+//             side: left | right, the board hangs on the side wall on that hand of a buyer, u metres from the front. free: letters without a box. out: stands out from the wall across the pavement
 //   shops also bays: so many openings under one board. open: no glass before it. awning: old cloth over it. wall: a white wall with painted words, no shop
 //   things    what the photo or the film shows before this front: t (src/city/sizes.js), u metres from the left end, d metres before the front, turn: 1 along the road, 2 across it
 //   tree      a tall tree before it: u, d. face.flank: windows on its side walls too
