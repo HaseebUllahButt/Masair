@@ -14,8 +14,8 @@ const RUNS = [
   [7390, 7630, 'swords'], [7630, 7710, 'mound'], [7710, 7830, 'clipped'], [7830, 7940, 'mixed'],
   [8220, 8300, 'balls'], [8300, 8600, 'clipped'], [8600, 8780, 'bloom'],
 ];
-/** the white Metro stair stands here over the whole width, north metres: grass only. It is not in metro.json */
-const STAIR = [458, 477];
+/** the white Metro stairs (Saddar, Mareer, Liaquat Bagh) stand here over the whole width, north metres: no plants. They are not in metro.json */
+const STAIRS = [[458, 477], [1260, 1290], [2058, 2086]];
 /** ground: how much grass grows in the soil, and the width of the paved edge beside the bed (metres) */
 const GROUND = { lawn: [.86, .28], boxes: [.82, .28], low: [.34, .28], dry: [.17, .28], balls: [.40, .3], clipped: [.16, .75], swords: [.08, .85], mound: [.2, .75], mixed: [.16, .4], cut: [.2, .3], court: [.2, .6] };
 export const FIRST = RUNS[0][0], LAST = RUNS.at(-1)[1];
@@ -29,7 +29,7 @@ const dice = (s, i) => { let h = Math.imul(s | 0, 0x9e3779b1) ^ Math.imul(i + 1,
  * free(x, z, r) nothing stands within r there, put(kind, x, y, z, half length, height, half depth, turn, tone), stem(x, y, z, height, radius, colour)
  */
 export function plantStrip(o) {
-  const bed = stripAt(o.s); if (!bed || o.s >= STAIR[0] - 4 && o.s < STAIR[1] + 2) return;
+  const bed = stripAt(o.s); if (!bed || STAIRS.some(([a, b]) => o.s >= a - 4 && o.s < b + 2)) return;
   const n = Math.round(o.s / 2), r = i => dice(n, i), edge = o.gap / 2 - groundOf(bed)[1], along = o.rot - Math.PI / 2, on = (block, i) => dice(Math.floor(n / block), i + 90);
   // w: half width over all. Returns false where a pier, a post or the lane is too near
   const plant = (kind, u, t, half, h, deep, i, { up = 0, turn = r(i) * 6.283, reach = Math.max(half, deep), tone = .08 + r(i + 40) * .88 } = {}) => { const [x, y, z] = o.at(u, t); if (Math.abs(t) + (kind === HEDGE ? deep : reach) > edge + .12 || !o.free(x, z, reach)) return false; o.put(kind, x, y - .02 + up, z, half, h, deep, turn, tone); return true; };
