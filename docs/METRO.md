@@ -297,3 +297,8 @@ shows the white crossed truss and a roof over the stairs and escalator.
 The model follows the two roof runs alongside paths 1232510678 and
 1232510679. I moved the far landing about 3 m towards the hall to clear
 the service road. The door, support positions and flight lengths are estimates.
+
+The Saddar ride of 6 November 2026 (frames t019 and t020) shows open
+rails, white posts and a red canopy. The September 2026 view at Shamsabad
+shows the roof and the crossed bridge. Trees hide part of the flight.
+I used the Saddar post spacing there as an estimate.

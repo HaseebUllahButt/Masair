@@ -852,7 +852,8 @@ function accessHall(k,entry,s,glass,board,lod){
   const {box,quad,rod,sign}=k;
   const [x,z,width,rise,landingRise,ground,run]=entry;
   const link=run!=null&&/Committee/.test(board[0]), gate=link?-40:z;
-  const open=link||/Marir|Liaquat|Waris|Shamsabad/.test(board[0]);
+  const posts=/Saddar|Shamsabad/.test(board[0]);
+  const open=posts||link||/Marir|Liaquat|Waris/.test(board[0]);
   const slim=width<2, half=slim?.95:1.8, end=z+(run??(slim?17:26)), top=z+1.5;
   const floor=9-rise+.09, liftFloor=9-landingRise, crest=9.6, mid=(floor+crest)/2;
   const red=0xa91629, iron=0x414952, tile=0xc9b9a6, trim=0xf1b838;
@@ -992,8 +993,9 @@ function accessHall(k,entry,s,glass,board,lod){
     box(x,cross,d,2*half,.19,.15,steel);
     for(const t of [-1,1]){
       const u=x+t*(half-.085),base=heightAt(u,d)-.16;
-      box(u,(base+cross)/2,d,.154,cross-base,.16,steel,0,pier);
-      if(open && j<bays){
+      const width=posts?.24:.154;
+      box(u,(base+cross)/2,d,width,cross-base,posts?.24:.16,steel,0,pier);
+      if(open && !posts && j<bays){
         const next=d-(end-top)/bays;
         const low=heightAt(u,next)+.16,high=slope(d)-.46;
         if(high>low+1.4){
