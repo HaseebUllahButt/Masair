@@ -10,6 +10,8 @@ export const ids = list => { const had = new Map(); return list.map(r => { const
 const BY = new Map(ids(REAL).map((id, i) => [id, REAL[i]]));
 /** the entry of a house of the plan, or nothing */
 export const realOf = id => (id.startsWith('real:') ? BY.get(id) : undefined);
+/** the wall with the shops: the one that looks the way the entry says, or else the longest one at a street */
+export const frontOf = p => { const l = p.E.filter(e => e.street).sort((a, b) => b.len - a.len), o = p.real?.out; return o && l.find(e => e.nx * o[0] + e.nz * o[1] < -.8) || l[0]; };
 
 const MOVES = [0, 1, 2, 3, 4.5, 6, 8, 10, 12, 14, 16, 18, 20].flatMap(m => (m ? [m, -m] : [0])); // how far a house may go along the road to find room: 6 m, or `near` metres of its entry
 const DEEP = 13, FRONT = [1.6, 11], USUAL = 5.2; // metres: how deep such a house is, where its front may stand beside the asphalt, and where it stands with no house near it
