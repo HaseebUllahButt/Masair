@@ -142,7 +142,7 @@ The speeds of 20 to 25 km/h by day and 12 to 15 in rush are values for the game,
 **Step 3, mostly cars in Islamabad.** Before: 39 to 66 % motorbikes and 15 to 25 % rickshaws. Now 26 to 30 % motorbikes by day and in rush, 2 to 6 % rickshaws and about 55 % cars.
 The lead chose about 25 % motorbikes. The 7 to 24 % in the table above is only worked out from the car-size share. The police stop rickshaws that come into the city (`docs/TRAFFIC.md`), their exact share is E.
 
-**Step 4, Jinnah and Faisal Avenue.** The game aims at 60 to 70 % of the real number. This is a value for the game: every vehicle costs drawing time, and the rider needs free ways between them.
+**Step 4, Jinnah and Faisal Avenue.** The first aim was 60 to 70 % of the real number. The large roundabout of the two avenues was full then and the rows before it stood 15 to 20 s, so the game now has about 15 % fewer (busy.js: 84 and 94 in place of 98 and 110). This is a value for the game: every vehicle costs drawing time, and the rider needs free ways between them.
 
 | Avenue, to | Before | Now | Real | Part of the real number, day | rush | night |
 |---|---:|---:|---:|---:|---:|---:|
