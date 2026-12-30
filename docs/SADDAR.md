@@ -106,3 +106,46 @@ The paving is dull paving stone in blocks of about 20 cm. Do not use the wall ti
 - Left side, 344 to 852 (December 2026): the stone front of the mosque is about 29 m long. The Little People board stands over the Metro shop, 388 to 404. The transformer rack with three transformers stands at 717 to 733 on open ground. Its banner text is ours. The hoarding at the corner of Adamjee Road is measured in t024 and t025: at 462, 11.3 m wide, 4 m high, its foot 5.8 m over the road. Its picture and words are ours. METRO builds the white steel stair at about 462 to 485.
 - Left side, 444 to 852: the film shows cars along the edge, hardly a parked bike and no seller. `FEW` in `src/city/layout.js` keeps it so.
 - Wires, 344 to 926: the film shows thin power lines only, so no thick black bundle hangs there (`THIN` in `src/city/layout.js`).
+
+## Garden walls and old tracks, north 1005 to 1322 m
+
+Sources: 11 street photos of 30 June 2024 (KartaView 1999531881 to 1999532153, they look south) and the ride film of 6 November 2026 (l01 to l03). The places are about 5 m exact. Module: `src/landmarks/saddar/marrir.js`.
+
+| Metres | Side | What stands there | Proof |
+| --- | --- | --- | --- |
+| 1008 to 1058 | right | grey garden wall, low houses behind, green motorway sign on two posts | seen 2024 |
+| 1058 to 1107 | right | pale wall under large trees, green switch box | seen 2024 |
+| 1107 to 1146 | right | sand wall with piers; a garden restaurant with a striped awning. The name on its board is ours | seen 2024, name estimated |
+| 1146 to 1167 | right | stone gate house with two roofs | seen 2024 |
+| 1167 to 1186 | right | open ground under trees, no parking sign | seen 2024 |
+| 1200 to 1212 | right | red brick wall with wire, dark sheet gate, road blocks, a red snack stand | seen 2024 |
+| 1215 to 1231 | right | low rubble wall, green tin shed, very large tree | seen 2024 |
+| 1240 to 1322 | right | long grey wall of the railway land, wire on top. The last piece stands behind the station stairs | seen 2024, its last 18 m estimated |
+| 1125 to 1158 | left | peeled wall of the hospital, green roof for cars | seen 2026, metres estimated |
+| 1228 to 1254 | left | dusty yard, concrete skip, broken wall, large tree | seen 2026 (l03) |
+| 1296 to 1321 | left | low brick wall with trees behind | seen 2024 |
+
+The pavement is wide and nearly empty: hardly a shop, a parked bike or a seller. Two old railway tracks cross both roads at 1227 and 1262 m (open map). They are flat, and nothing stands on them.
+
+## Railway bridge to Liaquat Bagh, north 1366 to 2010 m
+
+Sources: street photos of March 2022 and June and July 2024 (KartaView, `1452826473` to `1452827113`, `1999499769` to `1999542233`, `2000068633`), the ride film of 6 November 2026 (l04 to l10) and the open map. The road there lies at -4.65 m (`tools/map/marir.mjs`), the Metro goes over the railway (`tools/map/marir-metro.mjs`).
+
+| Metres | Side | What stands there | Proof |
+| --- | --- | --- | --- |
+| 1366 to 1400 | both | two dark red railway bridges on sand walls, earth banks. The text on the banner is ours | seen 2022, 2024 and 2026, clear height estimated |
+| 1352 to 1366 and 1383 to 1391 | left | a row of 14 yellow and black concrete blocks behind the kerb, few people | seen 2024 (`2000068633`), the number is counted, metres estimated; the lane mouth between them stays free |
+| 1446 to 1486 | left | low white motorbike showroom, yard wall | seen 2026 (l05) and map pins `YADEA`, `Legacy 83`, metres estimated |
+| 1492 to 1549 | right | sand plaza with four long bands. `AL MANSOOR INTERIOR` and `CURTAIN PALACE` are read, the other names are ours | seen 2022 and 2024, north end estimated |
+| 1550 to 1582 | right | Moti Plaza with fins. `YAMAHA`, `RAJA VELVET` read | seen 2022 and 2024 |
+| 1521 to 1583 | left | open place with urns and palms | seen 2026 (l06), metres estimated |
+| 1592 to 1640 | both | river Leh in its cut, no house | open map |
+| 1646 to 1674 | left | flower beds, iron fence, black boards. The lines on the boards are ours | seen 2026 (l07), metres estimated |
+| 1724 to 1822 | left | pale blue-grey wall with a stencil, dense trees | seen 2026 (l08), metres estimated |
+| 1784 to 1864 | right | two hotels, a shop row, a cream house, a dark glass plaza. `GULF HOTEL` is read | seen 2022 and 2024 |
+| 1850 to 1890 | left | row of helmet and motorbike shops. `KAYANI` is read | seen 2024 and 2026 |
+| 1884 to 1901 | right | white mosque with ribbed domes | seen 2022 and 2024. Its name on the board is general |
+| 1905 to 1976 | right | one-floor shops with blue shutters. Names are ours | seen 2022 |
+| 1908 to 1932 | left | Shell fuel station | seen 2024, open map |
+| 1950 to 1989 | left | red-brown wall of the Rawalpindi Development Authority | seen 2024 |
+| 2004 to 2010 | left | white and blue monument | seen 2024 |

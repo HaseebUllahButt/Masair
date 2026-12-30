@@ -160,6 +160,6 @@ if (part === 1) { const models = ['landmarks', 'faizabad'].map(f => readFileSync
   for (const l of w.spots ?? []) for (const t of testPlace(l).faults) fault('new landmark', l.id + ': ' + t);
   for (const l of w.landmarks) { const [a, b] = PLACES[l.id]; for (const q of l.poly) { const r = net.near(...q); if (r && r.e < 0 && Math.abs(r.y - l.y) < 4) fault('landmark in a road', l.id + ' ' + where(...q)); } void a; void b; } }
 if (part === 1 && w.lost?.length) log('real shops with no front near them:', w.lost.map(s => `${s.name} (${s.side} ${s.s})`).join(', '));
-let sum = 0; for (const [k, v] of [...faults].sort((a, b) => b[1].length - a[1].length)) { sum += v.length; log(`  ${v.length} x ${k}`); for (const t of v.slice(0, arg.show ? 12 : 2)) log('      ' + t); }
+let sum = 0; for (const [k, v] of [...faults].sort((a, b) => b[1].length - a[1].length)) { sum += v.length; log(`  ${v.length} x ${k}`); for (const t of v.slice(0, arg.show ? 99 : 2)) log('      ' + t); }
 log(`part ${arg.part}:`, sum, 'faults in', JSON.stringify(count)); log(sum ? 'FAULTS FOUND' : 'NO OVERLAP IN ANY CELL'); return sum;
 }
