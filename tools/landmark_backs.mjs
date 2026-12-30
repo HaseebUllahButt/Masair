@@ -59,7 +59,8 @@ function look(T, s, side, others, size) {
   return { open, walls };
 }
 const sheet = ([a, b, c, d, l, h]) => [[[a, l, b], [c, l, d], [c, h, d]], [[a, l, b], [c, h, d], [a, h, b]]];
-const solids = m => (m.solid ?? [{ box: [-m.size[0] / 2, m.size[0] / 2, -m.size[1], 0], y1: m.size[2] }]).filter(s => (s.y0 ?? 0) < .31 && s.y1 > 1.2);
+/** mass = simpler blocks of a place whose solids are many thin strips */
+const solids = m => (m.mass ?? m.solid ?? [{ box: [-m.size[0] / 2, m.size[0] / 2, -m.size[1], 0], y1: m.size[2] }]).filter(s => (s.y0 ?? 0) < .31 && s.y1 > 1.2);
 const wide = s => Math.max(s.box[1] - s.box[0], s.box[3] - s.box[2]) >= 3;
 const all = {}; let left = 0, count = 0;
 for (const m of places) {
