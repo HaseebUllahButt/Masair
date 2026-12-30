@@ -1,6 +1,6 @@
 # Landmarks of Murree Road, north 1200 to Rawal Lake
 
-What a local uses to say where he is, what the game shows, and how sure each fact is.
+What a local uses to say where he is, what the game shows, and how sure each fact is. Which pictures stand behind each place: [LANDMARK-PROOF.md](LANDMARK-PROOF.md). Places of closed streets wait in `town/waiting.js`.
 The models are in `src/landmarks/road/`, one file each. The finished list is `done.js`. The format is in [CITY.md](CITY.md), "New landmarks".
 
 "North 5829" means 5829 m along the north ride. Left is the west side, right is the east side behind the lanes that go to Saddar.
@@ -127,7 +127,6 @@ Holy Family Hospital is not built: its red tower stands 200 m from the open end 
 | Rasheed Sweets (`rasheedSweets`) | 524, -4051.4, 266 | 17 x 15 x 18 | cream house just south of the aljanat mall with two long red boards | August 2026 (street), May 2025 (night) | place 3 m, heights 10 percent; sides and goods are a guess |
 | First Presbyterian Church, Fowara Chowk (`fowaraChurch`, `churchRowIqbal`, `churchRowLiaqat`) | -829.1, -1416.4, 292 | 25 x 34 x 16 | red tiled roofs in the shape of a cross and a small bell above low shops; a gate on Iqbal Road and one on Liaqat Road | October 2020 (from above), view from above | place 1.5 m, heights 15 percent; the far end, the gates and the shops are a guess |
 | Imtiaz store, Sixth Road (`imtiazStore`) | 640.6, -4754.2, 183 | 28 x 53 x 21 | tall cream block, two bands of glass, black screen, blue canopy | October 2026 | place 2 m, heights 10 percent; the star of the trade mark is not copied |
-| Old carved house, Sarafa Bazar (`carvedHouse`) | -237.35, -1896.3, 9 | 15 x 11 x 14 | old thin bricks, seven round-topped windows with rags, a creeper | October 2026 | the exact plot is not proven: the picture belongs to the Do Manzila mosque |
 | Government Graduate College Asghar Mall (`asgharCollege`) | -510.6, -3155.6, 97.5 | 67 x 30 (garden 21) x 23 | ochre walls, deep red ledges, middle tower with a red pyramid, two lattice towers with red cones, fan palms | 2023 to 2026 (front, towers), 2021 (back) | place 2 m, heights 15 percent; the two ends, the gate and the garden wall are partly a guess |
 
 Looked at and left out, because no rider can see them from an open street:
@@ -157,9 +156,6 @@ Read from street pictures of February to September 2026. Sizes are good to about
 | Club house behind the hedge | 14385 | place | shape |
 | Shell at Rawal Chowk (`fuel.js`), seen from the ramp | 12421 right, 154 m | place on the map | all sizes |
 | Shell at Club Road (`fuel.js`) | 14735 | place on the map | all sizes |
-| Gate of Ankara Park, gate of the Islamabad Club, "Kashmir" letters (`park.js`) | 13205 right, 14417 left, 14650 middle strip | places on the map, the club drive | all shapes and colours: no picture shows them |
-| Mosque in Ankara Park with cream kiosks and a blue fountain (`mosques.js`) | 12857 right, 72 m from the south lanes | place (map pin of December 2026), look of kiosks and fountain (visitor's picture) | the mosque itself, where kiosks and fountain stand |
-| Mosque of the Islamabad Club (`mosques.js`) | 14513 left | place (map pin), arched lattice windows | size, dome, minaret |
 | Bus stops (`STOPS` in `src/city/isb.js`) | 11335, 12029, 12857, 14588, 15080 right; 12060, 14450 left | places (map). The real one at 14522 left stands in a road mouth of the game, so ours is 75 m before it | the shelter is the one of the other stops |
 | Two towers of One Constitution Avenue (`towers.js`) | 15216 and 15269 left | outline and height (map), frames above the roof, blank walls, glass strips, bridge (builder's book, street picture of September 2026) | number and width of the glass strips, the low mall between them |
 
@@ -176,7 +172,6 @@ BWP Mosque of the map is a room of the hotel at 12100 left (`premierHotel`).
 | Liaquat Bagh front | replaced by one that follows the pictures |
 | Hospital gate | replaced by one that follows the pictures |
 | Arid university gate | replaced by one that follows the pictures |
-| Faizabad: coach terminal, row of hotels, workshop, loop garden | kept. Not compared with pictures |
 | Saddar: St. Paul's, Flashman's | not in this part of the road, see [SADDAR.md](SADDAR.md) |
 
 ## Known, but not built

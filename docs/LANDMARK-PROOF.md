@@ -101,5 +101,5 @@
 
 ## Also weak, for the lead to decide
 
-- Three plain mosques on Murree Road's map (one at 26 m from the road, about 1,000 m) and three in the town are houses in mosque dress, from the map only.
+- Three plain mosques on Murree Road's map (one at 26 m from the road, about 2,690 m) and three in the town are houses in mosque dress, from the map only.
 - About 40 plain schools and public houses have the use from the map and a front by chance.
