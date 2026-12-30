@@ -23,8 +23,28 @@ class Gate {
     this.s = s;
     this.left = this.pause = this.elapsed = this.retry = 0;
     this.kind = null;
+    this.remaining = this.bikes = this.autos = 0;
     this.entered = this.delayed = 0;
   }
+  // Draw from a hundred arrivals without replacement. The order varies by
+  // seed. A bike can still arrive beside another bike in the same group.
+  choose(D, mix, pools, edge) {
+    if (!this.remaining) {
+      this.remaining = 100;
+      this.bikes = Math.round(mix.bikes * 100);
+      this.autos = Math.round(mix.rickshaws * 100);
+    }
+    const n = D.rnd() * this.remaining--;
+    const pool = n < this.bikes ? pools.bikes : n < this.bikes + this.autos ? pools.autos : pools.rest;
+    if (pool === pools.bikes) this.bikes--;
+    if (pool === pools.autos) this.autos--;
+    edge.with = false;
+    if (!pool.total) return D.pick(false);
+    let r = D.rnd() * pool.total;
+    for (const k of pool.kinds) if ((r -= k.share) < 0) return k;
+    return pool.kinds[0];
+  }
+
   // Spend exactly n mean intervals per group. Save time inside a group and
   // put it into the gap before the next one.
   interval(D, group, mean) {
@@ -48,6 +68,16 @@ export class Arrivals {
     this.night = D.night;
     this.mean = 3600 / hourly(road,D.level,D.night);
     this.speed = travel[D.night && D.level === 'normal' ? 'night' : D.level] / 3.6;
+    this.mix = D.night ? GAME.murree.nightMix : GAME.murree.dayMix;
+    const pool = test => {
+      const kinds = D.kinds.filter(k => k.share && test(k));
+      return { kinds, total:kinds.reduce((sum,k) => sum + k.share,0) };
+    };
+    this.pools = {
+      bikes:pool(k => k.bike),
+      autos:pool(k => k.id === 'auto'),
+      rest:pool(k => !k.bike && k.id !== 'auto'),
+    };
     this.time = D.t;
     this.back = new Gate(low);
     this.front = new Gate(high);
@@ -58,7 +88,7 @@ export class Arrivals {
     const clock = new Gate(a);
     for (let s = a; s < b; s += this.speed * clock.interval(D,this.group,this.mean)) {
       if (Math.abs(s-D.me[this.road].s) <= keep) continue;
-      const c = D.enter(this.road,s,e,D.next(e,false));
+      const c = D.enter(this.road,s,e,clock.choose(D,this.mix,this.pools,e),true);
       if (c) c.age = 9;
     }
   }
@@ -79,7 +109,7 @@ export class Arrivals {
     gate.elapsed += elapsed;
     if (gate.elapsed < this.mean || D.t < gate.retry) return;
     // Keep the same driver first if the lane or a joining vehicle blocks entry.
-    if (!gate.kind) gate.kind = D.entryKind(this.road,s,D.next(e,false));
+    if (!gate.kind) gate.kind = gate.choose(D,this.mix,this.pools,e);
     if (!D.enter(this.road,s,e,gate.kind,true)) {
       gate.retry = D.t + .15;
       gate.delayed = Math.max(gate.delayed,gate.elapsed-this.mean);

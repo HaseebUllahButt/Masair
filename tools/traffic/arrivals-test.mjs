@@ -4,15 +4,16 @@ import { Arrivals, hourly, onApproach } from '../../src/ride/arrivals.js';
 
 const rates = { quiet:[1680,1450], normal:[2800,2417], rush:[3267,2820], night:[1167,1007] };
 function simulate(road, mode, follow = 0, blocked = 0) {
-  let id = 0;
+  let held;
   const admitted = [];
   const D = {
     level:mode==='night'?'normal':mode, night:mode==='night', t:0,
     rnd:(a,b)=>(a+b)/2, between:([a,b])=>(a+b)/2,
-    next:()=>({id:++id}), entryKind:(r,s,k)=>k,
+    kinds:[{id:'cg125',bike:true,share:1},{id:'auto',share:1},{id:'alto',share:1}],
     enter(r,s,e,k) {
-      if (D.t<blocked) return null;
-      admitted.push({id:k.id,t:D.t});
+      if (D.t<blocked) { held ??= k; return null; }
+      if (held) { assert.equal(k,held); held=null; }
+      admitted.push({kind:k.id,t:D.t});
       return k;
     }
   };
@@ -32,11 +33,14 @@ for (const road of [0,1]) {
     const {A,admitted} = simulate(road,mode);
     assert(Math.abs(admitted.length - rates[mode][road]/6) < 6);
     assert.equal(A.front.entered,0);
+    const hundred = admitted.slice(0,100);
+    assert.equal(hundred.filter(k=>k.kind==='cg125').length,mode==='night'?45:57);
+    assert.equal(hundred.filter(k=>k.kind==='auto').length,mode==='night'?7:9);
   }
 }
 const {A,admitted} = simulate(0,'rush',0,15);
 assert(A.back.delayed>10);
-assert.equal(admitted[0].id,1);
+assert(admitted[0].t>=15 && admitted[0].t<15.2);
 for (let i=1;i<admitted.length;i++) assert(admitted[i].t-admitted[i-1].t >= .4-1e-8);
 assert.equal(simulate(0,'normal',1).admitted.length,0);
 const fast = simulate(0,'normal',2);
