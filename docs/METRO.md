@@ -239,7 +239,7 @@ The game column compares city plan 4 with the Waris Khan change.
 | Saddar | ≥1, November ride t019–020 | Unknown | 2 → 2 |
 | Marir Chowk | ≥1, l03 and KartaView 1999531913 | Unknown | 2 → 2 |
 | Liaquat Bagh | ≥1, q10–12 | 2, 1302809159–60 | 2 → 2 |
-| Committee Chowk | East flight in November 2021 street view v15. West approach in KartaView 1999554825. | 2, 1302809164 and 1302809167 | 1 → 1 |
+| Committee Chowk | East flight in November 2021 street view v15. West approach in KartaView 1999554825. | 2, 1302809164 and 1302809167 | 1 → 2 |
 | Waris Khan | 2, November ride f054–057 | 2, 1302809170–71 | 1 → 2 |
 | Chandni Chowk | Unknown. The raised road hides the feet in q056–058. | Unknown | 1 → 1 |
 | Rehmanabad | q64 does not establish both feet | 2, 1331498820 and 1331498823 | 2 → 2 |
@@ -256,3 +256,8 @@ The frame in f053 has exposed stair treads under the deck. Its foot is
 hidden by traffic. The model uses a service stair between the two piers
 at 3,693–3,709 m. The square platform column spacing is an estimate from f056.
 Run `python3 -I tools/map/waris.py` after the map and station pier passes.
+
+The November 2021 street view at Committee Chowk (v15) shows the red roof
+descending towards the east pavement. [Way 1302809167](https://www.openstreetmap.org/way/1302809167)
+gives the angle and the two endpoints. The turn beside the hall is an estimate.
+Run `python3 -I tools/map/committee-east.py` after the west entrance pass.
