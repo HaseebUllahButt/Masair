@@ -334,9 +334,20 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     const { D, town } = this, r = D.rider; for (const N of town.joins) { if ((N.x - r.x) ** 2 + (N.z - r.z) ** 2 > 900 || !(r.v > 1)) continue; const e = N.ends.find(e => e.S.pack && e.S.b === N); if (!e) continue; const q = town.near(r.x, r.z).find(q => q.S === e.S); if (!q || q.e > 0 || e.s - q.s > 24) continue;
       const road = D.roads.findIndex((R, i) => (R.way?.id ?? (i ? 'south' : 'north')) === N.join.road); if (road < 0 || D.me[road].on) continue; const w = D.where(road, r.x, r.z, N.join.s); G.push(new Ghost(road, null, w.s, 1.1, -w.w / 2, -w.w / 2 + 2, w.s - 2, -w.w / 2, r.v, true)); }
   }
+  // A stopped row must give up the same space as its leader. Otherwise
+  // the next bike holds back the main-road vehicle the leader lets pass.
+  yieldsAtMouth(c, o) {
+    if (c.lets > 0) return true;
+    for (let n = 0; n < 10 && c.still > 0 && c.v < .3; n++) {
+      c = c.front;
+      if (!c || c.road >= 0 || !c.zones.some(z => z.held && z.N === o.N && z.road === o.road)) break;
+      if (c.lets > 0) return true;
+    }
+    return false;
+  }
   /** what the drivers of the big road see of the vehicles in a mouth */
   ghosts(G) {
-    this.zipIn(G); if (!this.cars.length) return; const D = this.D; for (const c of this.cars) for (const o of c.zones) { const road = o.road >= 0 ? o.road : o.from ?? -1; if (road < 0 || !o.held) continue; const w = D.where(road, c.x, c.z, o.N.join.s), a = Math.abs(Math.cos(wrap(c.h - D.roads[road].at(w.s, this.p).a))), q = Math.sqrt(1 - a * a), hl = c.hl * a + c.hw * q, hw = c.hw * a + c.hl * q; const s0 = o.road >= 0 ? this.zip(c, o) : null; if (s0 !== null) { const s = Math.max(w.s, s0); G.push(new Ghost(road, c, s, c.hl, -w.w / 2, -w.w / 2 + 2 * c.hw + 1, s - c.hl - 1.5, -w.w / 2, c.v, true)); } /* who comes behind follows him in */ else if (o.road >= 0 && !(c.lets > 0)) G.push(new Ghost(road, c, o.s - 5, c.hl + 5, -w.w / 2, -w.w / 2 + 2 * c.hw + (c.bike ? .7 : 1.5) /* a car swings wide in the turn */, o.s - c.hl - 10, -w.w / 2, c.v, true)); if (w.lat + hw < -w.w / 2 || w.lat - hw > w.w / 2) continue; G.push(new Ghost(road, c, w.s, hl, w.lat - hw, w.lat + hw, w.s - hl, w.lat - hw, c.v * a, true)); }
+    this.zipIn(G); if (!this.cars.length) return; const D = this.D; for (const c of this.cars) for (const o of c.zones) { const road = o.road >= 0 ? o.road : o.from ?? -1; if (road < 0 || !o.held) continue; const w = D.where(road, c.x, c.z, o.N.join.s), a = Math.abs(Math.cos(wrap(c.h - D.roads[road].at(w.s, this.p).a))), q = Math.sqrt(1 - a * a), hl = c.hl * a + c.hw * q, hw = c.hw * a + c.hl * q; const s0 = o.road >= 0 ? this.zip(c, o) : null; if (s0 !== null) { const s = Math.max(w.s, s0); G.push(new Ghost(road, c, s, c.hl, -w.w / 2, -w.w / 2 + 2 * c.hw + 1, s - c.hl - 1.5, -w.w / 2, c.v, true)); } /* who comes behind follows him in */ else if (o.road >= 0 && !this.yieldsAtMouth(c, o)) G.push(new Ghost(road, c, o.s - 5, c.hl + 5, -w.w / 2, -w.w / 2 + 2 * c.hw + (c.bike ? .7 : 1.5) /* a car swings wide in the turn */, o.s - c.hl - 10, -w.w / 2, c.v, true)); if (w.lat + hw < -w.w / 2 || w.lat - hw > w.w / 2) continue; G.push(new Ghost(road, c, w.s, hl, w.lat - hw, w.lat + hw, w.s - hl, w.lat - hw, c.v * a, true)); }
   }
 
   // ---- crossings ----
