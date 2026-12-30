@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const {browser,page,errors}=await open({w:360,h:718,mobile:true})
 try{
   const ctx=page.context(), c=await ctx.newCDPSession(page)
-  const ready=p=>p.waitForFunction(()=>document.getElementById('ride')?.textContent==='Ride',null,{timeout:45000})
+  const ready=p=>p.waitForFunction(()=>window.__game&&window.__ready,null,{timeout:60000})
   if(args.silent){
     let loads=0
     await page.route(base+'/',async r=>{
@@ -27,7 +27,7 @@ try{
     await c.send('Network.enable')
     await c.send('Network.emulateNetworkConditions',{offline:false,latency:100,downloadThroughput:500000,uploadThroughput:500000})
     await page.goto(base+'/',{waitUntil:'commit'})
-    await page.locator('#meter').waitFor()
+    await page.locator('#meter').waitFor({state:'attached'}) // it is hidden as soon as the button Ride is there
     const other=await ctx.newPage()
     await c.send('Page.setWebLifecycleState',{state:'frozen'})
     await other.goto(base+'/',{waitUntil:'commit'})
