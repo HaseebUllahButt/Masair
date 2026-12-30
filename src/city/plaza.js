@@ -90,6 +90,7 @@ export function flank(F, e, h, S) {
   if (lo < .1) F.wall(0, W, -1.5, .4, 0, m(L.CONCRETE, 0x8d857b), .5, .7); F.wall(0, W, Math.max(.4, lo), h, 0, k, .8, 1, k.l === L.STAIN ? [Math.max(1, W / 5), Math.max(1, (h - lo) / 6)] : undefined); if (W < 2.4) return;
   { const G = S.c.signs, i = b.E.indexOf(e), side = b.E[(i + 1) % b.E.length].street ? 'left' : 'right'; // the side that a buyer before the front has on this hand
     for (const [key, o] of boardsOf(b.real)) { const id = o.side === side ? G.shops[b.id + '/' + key] : null; if (id == null || o.v < lo) continue; const w = Math.min(o.w, W - .2), u = side === 'left' ? W - .1 - w - Math.min(o.u, W - .2 - w) : .1 + Math.min(o.u, W - .2 - w); F.sign(u, u + w, o.v, o.v + w / FORM[formOf(o)], .05, G.rects[id], 70); } }
+  if (f.turn && lo < .1) around(F, W, h, S, step, k);
   if (f.tiles && lo < .1) striped(F, 0, W, 3.4, f.tiles, lod, b.id + 'side');
   if (f.show && lo < .1) { const n = Math.max(1, Math.round(W / 3.4)), bw = (W - .8) / n; for (let j = 0; j < n; j++) F.wall(.4 + j * bw + .12, .4 + (j + 1) * bw - .12, .55, 2.95, .03, m(L.OFFICE, f.glass, atNight(.6, 4)), .9, 1, [2, 1]); if (lod < 2) F.m.fine(() => { for (let j = 0; j <= n; j++) F.box(.4 + j * bw - .1, .4 + j * bw + .1, .3, 3.1, 0, .1, m(L.PANEL, f.frame), 'bu'); F.box(.3, W - .3, 3, 3.2, 0, .12, m(L.PANEL, f.frame), 'b'); }); return; } // the glass side of a corner shop
   if (f.flank && f.win === 'pointed' && lo < .1) { oldSide(F, W, h, S, D); return; }
@@ -118,12 +119,21 @@ function hamilton(F, W, S, Du, y0, step, h, first, n, at) {
   if (f.cage != null && Du > .2) { const d = Math.min(.9, Du - .04), c = m(L.METAL, f.cage), slab = m(L.CONCRETE, dark(f.wall, .78));
     for (const [i, v] of floors(first, lv - 1)) { const t = i === first ? v + step - .1 : v + 1.05; F.box(0, W, v - .1, v + .1, 0, d, slab, 'b', 1); if (lod > 1) { F.m.hush(() => F.wall(0, W, v + .1, v + 1, d - .02, c, .7)); continue; }
       F.m.fine(() => { for (const y of i === first ? [v + .95, v + 1.9, t - .04] : [v + .55, t - .04]) F.box(0, W, y, y + .04, d - .05, d - .01, c, ''); for (let u = .02; u < W; u += i === first ? .46 : lod ? .5 : .2) F.box(u, u + .03, v + .1, t, d - .045, d - .015, c, 'btu'); }); } }
+  if (f.hang && Du > .5) garlands(F, W, 3.2, Math.min(.75, Du - .1), b.id, lod);
   if (f.tiles) for (const [a, z] of [[0, b.real.shops[0].u[0] * q], [b.real.shops[0].u[1] * q, W]]) striped(F, a, z, 3.4, f.tiles, lod, b.id);
 }
+/** the short side of a corner house: the bars of its front (face.cage) go on close to the wall, dark doors behind them, a shutter below. Only 9 cm deep: no room is kept there */
+function around(F, W, h, S, step, k) {
+  const { b, lod } = S, f = b.real.face, y0 = b.real.ground ?? 3.7, up = (h - y0) / (S.lv - 1), c = m(L.METAL, f.cage), door = m(L.WOOD, 0x4f3a2c); F.wall(.35, W - .35, .15, 2.75, .02, m(L.SHUTTER ?? L.SHEET, 0x8a8276), .9, .8); F.box(.1, W - .1, 2.95, 3.55, 0, .07, m(L.PANEL, 0x6f6656), 'b', 1);
+  for (let i = 0; i < S.lv - 1; i++) { const v = y0 + i * up; F.box(0, W, v - .1, v + .1, 0, .09, m(L.CONCRETE, dark(f.wall, .78)), 'b', 1); for (const u of [W * .27, W * .73]) F.wall(u - .5, u + .5, v + .12, v + 2.2, .02, door, .85, .7); if (lod) { F.m.hush(() => F.wall(0, W, v + .1, v + 1, .06, c, .6)); continue; }
+    F.m.fine(() => { const t = i ? v + 1.05 : v + up - .1; for (const y of i ? [v + .55, t - .04] : [v + .95, v + 1.9, t - .04]) F.box(0, W, y, y + .04, .05, .09, c, 'b'); for (let u = .02; u < W; u += i ? .2 : .46) F.box(u, u + .03, v + .1, t, .055, .085, c, 'btu'); }); }
+}
+/** paper garlands, ribbons and hearts in strong colours that hang close together under the first floor of the wedding shop (picture of August 2026) */
+function garlands(F, W, top, d, id, lod) { const R = dice(id + 'hang'), C = [0xd0287c, 0xe8c11f, 0xf0ece0, 0xc21f34, 0x2f9fc0, 0xe06a9a, 0xd9782a], step = lod ? .7 : .3; F.m.hush(() => { for (let u = .15; u < W - .3; u += step) { if (R.is(.14)) continue; const w = step * R.in(.45, .8), l = R.in(.55, 1.35), c = m(L.CLOTH, R.of(C)); F.wall(u, u + w, top - l, top, d + R.in(-.06, .06), c, 1, .85); if (!lod && R.is(.12)) { const r = .24, y = top - l - r; F.box(u - .08, u + 2 * r - .08, y - r, y + r, d + .05, d + .1, m(L.CLOTH, R.of(C)), 'b'); F.box(u + .02, u + 2 * r - .18, y - r + .1, y + r - .1, d + .1, d + .13, m(L.CLOTH, 0xf0ece0), 'b'); } } }); }
 /** a wall of narrow tiles in two colours */
-function striped(F, a, z, top, [light, deep], lod, id) {
-  if (z - a < .1) return; F.wall(a, z, .06, top, .014, m(L.PLASTER, light), .95, .9); const R = dice(id + 'tiles' + a.toFixed(1)), k = [m(L.PLASTER, deep), m(L.PLASTER, dark(deep, 1.35))]; if (lod) return;
-  F.m.fine(() => { for (let v = .1; v < top - .1; v += .13) for (let u = a + R.in(0, .5); u < z - .05;) { const w = R.in(.25, .6); F.wall(u, Math.min(z, u + w), v, v + .062, .018, k[R.is(.35) ? 1 : 0], .95); u += w + R.in(.15, .6); } });
+function striped(F, a, z, top, [light, deep, pale = light], lod, id) {
+  if (z - a < .1) return; F.wall(a, z, .06, top, .014, m(L.PLASTER, light), .95, .9); const R = dice(id + 'tiles' + a.toFixed(1)), k = [m(L.PLASTER, deep), m(L.PLASTER, dark(deep, 1.5)), m(L.PLASTER, pale)]; if (lod) return;
+  F.m.fine(() => { for (let v = .1; v < top - .1; v += .1) for (let u = a + R.in(0, .25); u < z - .05;) { const w = R.in(.22, .5); F.wall(u, Math.min(z, u + w), v, v + .085, .018, R.of(k), .95); u += w + R.in(.02, .4); } });
 }
 /** the boards of the entry on its front */
 export function hung(F, W, S, Du, board, before = () => 0) {
