@@ -68,7 +68,6 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
   if (lk) { const q = dice(b.id + 'skin'); S.skin = q.is(b.street === 'gold' ? .14 : lk.bricks) ? /* Sarafa Bazar: weathered plaster, little brick (film idvK3c8V_9Q) */ m(L.BRICK, 0) : m(S.style === 'frame' ? L.CONCRETE : q.is(.6) ? L.STAIN : L.PLASTER, S.wall); }
   if (S.skin.l === L.BRICK) { S.wall = lk ? dice(b.id + 'brick').of(b.street === 'gold' ? DULL : lk.brick) : R.of([0xb07c5e, 0xa66f54, 0xb88f6c, 0x9d6f5a]); S.skin.c = S.wall; } S.trim = R.is(.5) ? R.of([0xd8ccb2, 0xcbbfa8, 0xe0d6c0]) : shade(S.wall, .72);
   S.top = top; S.name = b.board && c.signs.shops[b.board.id]; S.K = factsOf(b); if (b.real?.face) dress(S);
-  if (S.mosque = b.use === 'mosque') { S.style = 'house'; S.wall = 0xeee8da; S.trim = 0x2f7a55; S.skin = m(L.PLASTER, S.wall); }
   for (const e of E) {
     const F = new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), h = top - e.g; S.h = h; F.w = e.len;
     if (b.real && !b.real.levels) { if (e === main) yardWall(F, e, S); continue; }
@@ -77,10 +76,9 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
     if (b.real?.face && !e.street) { flank(F, e, h, S); continue; }
     S.painted = b.paint && !e.street && e.len > .4 && e.nx * b.paint[0] + e.nz * b.paint[1] > .65 && !(e.hide > 1); // its lower part stays free for the paint
     if (lod && lk && !e.street) { const lo = Math.max(0, (e.hide ?? 0) - .3); F.wall(0, e.len, lo, h, 0, m(e.len < 2.5 ? L.PLASTER : L.FARWALL, S.wall), .66, 1, e.len < 2.5 ? undefined : [Math.max(1, Math.round(e.len / 3.6)), Math.max(1, Math.round((h - lo) / h * lv))]); if (!lo) F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6); if (S.painted) painted(F, e, S); continue; } // in the town the back and side walls are seen only between two houses
-    if (S.mosque && e.street && !(e.hide > 2)) mosqueFront(F, e, h, S); else if (e.street && !(e.hide > 2) && (!b.real || e === main)) { S.shopish = shopish && !e.yard && b.real?.open !== false; front(F, e, h, S, e === main); S.shopish = shopish; } else side(F, e, h, S);
+    if (e.street && !(e.hide > 2) && (!b.real || e === main)) { S.shopish = shopish && !e.yard && b.real?.open !== false; front(F, e, h, S, e === main); S.shopish = shopish; } else side(F, e, h, S);
     if (S.painted) painted(F, e, S);
   }
-  if (S.mosque && main && !b.part) mosqueRoof(mesh, poly, main, top, S);
   if (b.real && !b.real.levels) { const T = clip(poly), base = mesh.n; for (const p of poly) mesh.v(p[0], b.base + .05, p[1], 0, 1, 0, p[0] / 3, p[1] / 3, 0x9a8a68, .8, L.CONCRETE); for (let i = 0; i < T.length; i += 3) mesh.tri(base + T[i], base + T[i + 1], base + T[i + 2]); } // bare ground behind a yard wall
   else if (!b.part) roof(mesh, poly, E, main, S); // a part is one far front of a long house
 }
@@ -96,23 +94,6 @@ function far(F, e, h, S) {
   if (e.len < 2.5) { F.wall(0, e.len, -1, h + .9, 0, m(L.PLASTER, S.wall), .7, 1); return; }
   if (gh) F.wall(0, e.len, 0, gh, 0, m(L.FARSHOP, 0xffffff), .7, .9, [nb, 1]);
   F.wall(0, e.len, gh, h, 0, w, gh ? .9 : .62, 1, [nb, Math.max(1, nf - (gh ? 1 : 0))]); F.wall(0, e.len, h, h + .9, 0, m(L.PLASTER, shade(S.wall, .94))); F.wall(0, e.len, -2, 0, 0, m(L.CONCRETE, CONC), .6);
-}
-
-/** the street side of a mosque: white plaster on a green tiled foot, a row of tall pointed arches, a gate in the middle, a green band under the roof */
-function mosqueFront(F, e, h, S) {
-  const { lod } = S, W = e.len, d = Math.max(.04, Math.min(.28, e.du ?? 0, e.dg ?? 0)), white = m(L.PLASTER, 0xf4efe2), green = m(L.PLASTER, 0x2f7a55), n = Math.max(1, Math.round(W / 3.7)), bw = W / n, gate = W > 6 ? n >> 1 : -1, top = Math.min(h - 1.5, 5.6), tall = h - top > 3.6;
-  F.wall(0, W, -1.5, .02, 0, m(L.CONCRETE, 0x9a9186), .5); F.wall(0, W, .02, h, 0, S.skin, .72, 1); F.m.hush(() => F.wall(0, W, .02, 1, .008, m(L.TILE, 0x3a8a66), .7, .9));
-  for (let i = 0; i < n; i++) { const a = i * bw + .42, z = (i + 1) * bw - .42, low = i === gate ? .04 : 1.15; if (z - a < .7) continue;
-    F.m.hush(() => { F.wall(a - .16, z + .16, low, top + .2, .014, i === gate ? green : white, .9, 1); F.wall(a, z, low, top, .026, m(L.ARCH, i === gate ? 0x9fd0b4 : 0xf2ead2), .8, .95, [1, 1]); if (tall) F.wall((a + z) / 2 - .5, (a + z) / 2 + .5, top + .9, Math.min(h - 1.1, top + 2.7), .02, m(L.ARCH, 0xf2ead2), .85, .95, [1, 1]); });
-    F.m.light(...F.at((a + z) / 2, 0, 2), 0xe6fff0, i === gate ? .9 : .4, 7); }
-  for (let i = 0; i <= n; i++) { const u = Math.min(W - .24, Math.max(0, i * bw - .12)); F.box(u, u + .24, 0, h - .5, 0, d, white, lod ? 'btu' : 'b', .95, .7); }
-  F.box(0, W, h - .62, h - .3, 0, d + .02, green, 'b', 1); if (top < h - 1.4) F.box(0, W, top + .38, top + .5, 0, d, green, 'b', 1);
-}
-/** a dome behind the front, a minaret at each end of it. They stay under the 5.5 m that a house claims above its roof */
-function mosqueRoof(mesh, poly, e, y, S) {
-  const F = new Frame(mesh, e.a[0], y, e.a[1], e.rx, e.rz), n = S.lod ? 7 : 12, white = m(L.PLASTER, 0xf4efe2), green = m(L.PLASTER, 0x2f7a55), gold = m(L.METAL, 0xd9b45a, 60), free = (u, d, r) => [[-r, -r], [r, -r], [r, r], [-r, r]].every(([a, b]) => { const p = F.at(u + a, 0, d + b); return inside(poly, p[0], p[2]); });
-  for (const u of [.95, e.len - .95]) { if (e.len < 6 || !free(u, -.95, .8)) continue; F.tube(u, -.95, 0, 2.5, .62, .54, n, white, false); F.tube(u, -.95, 2.5, 2.75, .86, .86, n, green); F.tube(u, -.95, 2.75, 3.7, .46, .46, n, white, false); F.tube(u, -.95, 3.7, 3.85, .7, .7, n, green); P.dome(F, u, 3.98, -.95, .52, green, n); if (!S.lod) F.tube(u, -.95, 4.45, 5.1, .04, .02, 4, gold, false); }
-  for (const [r, d] of [[2.6, 4], [2.2, 3.2], [1.6, 2.5]]) if (free(e.len / 2, -d, r)) { F.tube(e.len / 2, -d, 0, 1.3, r * .96, r * .96, n + 4, white, false); F.tube(e.len / 2, -d, 1.3, 1.5, r * 1.05, r * 1.05, n + 4, green); P.dome(F, e.len / 2, 1.5 + r * .24, -d, r, green, n + 4); if (!S.lod) F.tube(e.len / 2, -d, 1.4 + r * 1.2, 2.1 + r * 1.2, .05, .02, 4, gold, false); break; }
 }
 
 /** walls that do not face the road. Close to the street they are never left blank: painted adverts, bare
@@ -257,7 +238,7 @@ function front(F, e, h, S, main) {
   // real shops that found no room below get a board on the parapet: no real name is dropped
   for (let i = 0; spare.length; i++) { const id = G.shops[spare.shift().id], w = Math.min(3.4, W - .3), a = Math.max(1, Math.floor(W / 3.7)), u = .15 + (i % a) * 3.7, v = h + .12 + Math.floor(i / a) * .95; board(F, u, u + w, v, v + w / 4, -.1, .05, id, S, 60); }
   // a big shop repeats its name on a large board over the first floor; other fronts now and then carry a printed banner
-  { const big = e.shops.find(s => s.big), fit_ = S.shopish && lv > 2 && W > 6 && Du > .45 && !/fins|plaza/.test(style), ad = !big && fit_ && main ? advert(S, 'front', false) : null, id = big ? G.shops[big.id] : ad, some = ad != null, wide = R.of([4.4, 5.6, 7]), up = R.of([1, 2]), a = R(), glow = big ? 80 : 40;
+  { const big = e.shops.find(s => s.big && G.shops[s.id] !== undefined) /* a shop without a drawn board has none */, fit_ = S.shopish && lv > 2 && W > 6 && Du > .45 && !/fins|plaza/.test(style), ad = !big && fit_ && main ? advert(S, 'front', false) : null, id = big ? G.shops[big.id] : ad, some = ad != null, wide = R.of([4.4, 5.6, 7]), up = R.of([1, 2]), a = R(), glow = big ? 80 : 40;
     if (S.shopish && lv > (big ? 1 : 2) && W > (big ? 4 : 6) && Du > .45 && (big || some && !/fins|plaza/.test(style))) { const k = big ? 4 : 2, sh = Math.min(fh * (big ? .8 : 1.25), Math.min(W - .6, big ? 9 : wide) / k), w = sh * k, v = gh + (big || lv < 4 ? 0 : up - 1) * fh + (big ? fh * .55 - sh / 2 : fh + .25), u = big ? Math.min(W - w - .2, Math.max(.2, big.t * W - w / 2)) : .5 + (W - w - 1) * a, d = style === 'gallery' ? 1.42 : Math.min(.46, Du) - .06; if (v + sh < h + .6 && (big || !nails.some(b => b[0] < u + w && b[1] > u && b[2] < v + sh && b[3] > v))) { if (ad != null) S.adDone = true; board(F, u, u + w, v, v + sh, Math.min(d, Du - .02) - .06, Math.min(d, Du - .02), id, S, glow); } } }
   for (const [a, z, v, d] of wash) if (!nails.some(b => b[0] < z + .1 && b[1] > a - .1 && b[2] < v + .1 && b[3] > v - 1.1)) nearOnly(F, S, () => P.laundry(F, a, z, v, d, dice('wash' + S.b.id + a + v)));
   festive(F, e, W, h, gh, S, Du, style);
