@@ -4,7 +4,7 @@
 // Plot from the view from above of 2026, good to about 2 m; it stands 4 m further back and is turned 6 degrees, because the road of the game lies so. Heights are read, good to about 10 percent.
 // Guessed: the back, the rooms, the goods, the number of shops and the roof behind the edge. The holy words on the gate panel are left out; the two names are the real ones in our own letters.
 import { L, mat, night, round, dome, sideOf, fence, shops, roll, WARM, WHITE as LAMP } from '../road/parts.js'; import { cloth, coolers, hanging, dresses } from '../road/bazaar.js';
-const WALL = mat(L.PLASTER, 0xe9e8e0), WHITE = mat(L.PLASTER, 0xf3f2ec), LEAFY = mat(L.PLASTER, 0x5f7d70), DEEP = mat(L.PLASTER, 0x42604f), MAROON = mat(L.PLASTER, 0x84504a), SCREEN = mat(L.JALI, 0xc9cbc6), CARVED = mat(L.JALI, 0xe4e6df), SEA = mat(L.TILE, 0x8fb8a8), PALE = mat(L.TILE, 0xdfe3dc), DARK = mat(L.PLASTER, 0x2c2c2c), IRON = mat(L.METAL, 0x26282a), STEP = mat(L.STONE, 0xb9b2a4), WORN = mat(L.STAIN, 0xc9c4b6), ROOF = mat(L.CONCRETE, 0xa9a498);
+const WALL = mat(L.PLASTER, 0xf0f3f4), WHITE = mat(L.PLASTER, 0xf8fbff), LEAFY = mat(L.PLASTER, 0x8a9a98), DEEP = mat(L.PLASTER, 0x48605a), MAROON = mat(L.PLASTER, 0x84504a), SCREEN = mat(L.JALI, 0xdde8f6), INK = mat(L.PLASTER, 0x525c5e), CARVED = mat(L.JALI, 0xe6eefa), SEA = mat(L.TILE, 0x8fb8a8), PALE = mat(L.TILE, 0xdfe3dc), DARK = mat(L.PLASTER, 0x2c2c2c), IRON = mat(L.METAL, 0x26282a), STEP = mat(L.STONE, 0xb9b2a4), WORN = mat(L.STAIN, 0xc9c4b6), ROOF = mat(L.CONCRETE, 0xa9a498);
 // outline: S south corner, E east corner on the road, N and B behind; the south corner is cut for its own arch
 const W = 14.55, E = [W, 0], N = [10.35, -15.5], B = [-14.1, -12.5], S1 = [-W + 1.45, 0], S2 = [-W + .05, -1.45], G0 = 4.4, B1 = 5.1, R = 3.2, C = B1 + 2 * R, T = C + .6;
 /** the line of a small arch with five soft points, from left to right */
@@ -15,18 +15,18 @@ const rim = (F, c, d, w, m) => { const mid = (c[0][0] + c.at(-1)[0]) / 2, h = Ma
 const leaf = (F, u, v, a, b, d, m) => F.face([[u, v - b, d], [u + a, v, d], [u, v + b, d], [u - a, v, d]], m);
 const OUT = .85; // the shop roofs hang this far over the foot of the wall
 /** the same as fill, with a lattice of small holes: 5 cm in the photos */
-const screen = (F, c, v0, d) => { const k = 3.2; for (let i = 0; i + 1 < c.length; i++) { const P = [[c[i][0], v0], [c[i + 1][0], v0], c[i + 1], c[i]]; F.m.face(P.map(p => F.at(...p, d)), P.map(p => [p[0] * k, -p[1] * k]), SCREEN.c, 1, SCREEN.l); } };
+const screen = (F, c, v0, d) => { const k = 5.2; for (let i = 0; i + 1 < c.length; i++) { const P = [[c[i][0], v0], [c[i + 1][0], v0], c[i + 1], c[i]]; F.m.face(P.map(p => F.at(...p, d)), P.map(p => [p[0] * k, -p[1] * k]), SCREEN.c, 1, SCREEN.l); } };
 /** one latticed arch between two pilasters */
 function bay(F, a, b, v, lod) {
   const c = (a + b) / 2, h = (b - a) / 2 - .2, spring = v + 1.75, top = v + 2.62, P = cusp(c, h, spring, top, lod ? 4 : 10); F.wall(a, b, spring - .1, v + R - .16, .015, LEAFY); screen(F, P, v + .2, .035); if (lod) return;
   rim(F, P, .05, .09, WHITE); for (const s of [-1, 1]) { F.wall(c + s * h - .045, c + s * h + .045, v + .2, spring, .05, WHITE); F.box(c + s * h - .05, c + s * h + .05, spring - .12, spring + .16, .03, .12, MAROON, 'bu'); }
-  F.fine(() => F.plain(() => { for (const s of [-1, 1]) { leaf(F, c + s * h * .82, v + 2.62, .13, .09, .05, WHITE); leaf(F, c + s * h * .4, v + 2.86, .15, .06, .05, WHITE); } leaf(F, c, v + 2.88, .09, .09, .05, WHITE); }));
+  F.fine(() => F.plain(() => { for (const s of [-1, 1]) { leaf(F, c + s * h * .82, v + 2.62, .13, .09, .05, WHITE); leaf(F, c + s * h * .4, v + 2.86, .15, .06, .05, WHITE); } leaf(F, c, v + 2.88, .09, .09, .05, WHITE); for (const s of [-1, 1]) for (const q of [.55, 1.1, 1.65]) leaf(F, c + s * (h + .1), v + q, .035, .1, .055, INK); }));
 }
 /** n arches in two rows on a wall, with pilasters, floor lines, the leaf band below and the cornice above */
 function rows(F, a, b, n, lod) {
   const w = (b - a) / n, stripe = lod ? 0 : 1; if (lod > 1) { for (const v of [B1, B1 + R]) F.wall(a, b, v + .1, v + R - .2, .03, mat(L.ARCH, 0xb9bfba), 1, 1, [n, 1]); return; }
   for (const v of [B1, B1 + R]) { for (let i = 0; i < n; i++) bay(F, a + i * w, a + (i + 1) * w, v, lod); if (stripe) F.box(a, b, v + R - .16, v + R, 0, .06, WHITE, 'blr'); }
-  if (stripe) for (let i = 0; i <= n; i++) { const u = Math.min(b - .08, Math.max(a + .08, a + i * w)); F.box(u - .1, u + .1, B1, C, 0, .1, WHITE, 'btu'); F.fine(() => F.plain(() => { for (let k = 0; k < 16; k++) leaf(F, u + (k & 1 ? .03 : -.03), B1 + .25 + k * .4, .055, .13, .11, MAROON); })); }
+  if (stripe) for (let i = 0; i <= n; i++) { const u = Math.min(b - .08, Math.max(a + .08, a + i * w)); F.box(u - .1, u + .1, B1, C, 0, .1, WHITE, 'btu'); F.fine(() => F.plain(() => { for (let k = 0; k < 24; k++) leaf(F, u + (k & 1 ? .035 : -.035), B1 + .2 + k * .266, .045, .1, .11, k % 6 === 3 ? MAROON : INK); })); }
 }
 function edges(F, a, b, lod, out = .12) {
   if (lod > 1) { F.wall(a, b, G0, B1, out, CARVED); return; } F.box(a, b, G0, B1, -.05, out, DEEP, 'b'); F.box(a, b, C, T, 0, .16, WHITE, 'b'); F.box(a, b, B1 - .04, B1 + .07, 0, out + .04, MAROON, 'b'); F.box(a, b, T - .02, T + .08, 0, .2, MAROON, 'b'); if (lod) return;
