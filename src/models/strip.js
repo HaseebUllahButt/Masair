@@ -58,7 +58,7 @@ export function plantStrip(o) {
       for (const t of rows(.4, 9)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5); if (r(i) < .13 || !plant(BUSH, u, t, .74, 1.14 * (.86 + r(i + 1) * .3), .42, i, { up: .24, tone: .04 + r(i + 40) * .4, turn: o.rot + Math.PI / 2 + (r(i + 3) - .5) * .4, reach: .5 })) continue; sticks(u, t, .62, i); }
       if (n % 11 === 5) tree(0, 0, 2.6 + r(1) * .8, .8, 3); if (n % 17 === 9) plant(PALM, 0, 0, 1.0, .95, 1.0, 5, { up: .55, reach: .6 }); break;
     case 'ragged': // thin old shrubs with holes between them, bare sticks, dry soil
-      for (const t of rows(.4, 9)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5), k = r(i), full = on(7, Math.round(t)) > .3; if (k < (full ? .3 : .8)) { if (k > .1) sticks(u, t, .55 + k, i, 1); continue; } if (plant(BUSH, u, t, .34 + k * .16, .75 + r(i + 1) * .55, .32, i, { up: .22, tone: .04 + r(i + 40) * .5, reach: .48 })) sticks(u, t, .6, i); }
+      for (const t of rows(.4, 9)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5), k = r(i), full = on(7, Math.round(t)) > .3; if (k < (full ? .3 : .8)) { if (k > .1) sticks(u, t, .55 + k, i, 1); continue; } if (plant(BUSH, u + (r(i + 4) - .5) * .4, t, .36 + k * .30, .60 + r(i + 1) * .75, .40, i, { up: .04, tone: .04 + r(i + 40) * .5, reach: .5 })) sticks(u, t, .6, i); }
       if (n % 19 === 7) tree(0, 0, 2.3, .6, 3); break;
     case 'mixed': // shrubs of all heights with sticks and dry soil between them
       for (const t of rows(.45, 7)) for (const u of o.s < 1000 ? [0] : [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5), k = r(i); if (k < .3) continue; shrub(u, t, .7 + k * .85, i, .36 + k * .14); if (k > .6) sticks(u, t, .5, i, 1); }
