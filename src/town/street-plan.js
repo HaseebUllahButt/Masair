@@ -19,7 +19,7 @@ import { edgeOf } from './surfaces.js';
 import { nameShops } from './shop-names.js';
 import { pack, unpack } from './street-plan-file.js';
 import { raisedEdge } from './market.js';
-import { stripRoad, stripAt, stretch } from './strips.js';
+import { stripHeight, stripRoad, stripAt, stretch } from './strips.js';
 
 const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWalk/.test(c.own); // of the things that space.ground() knows
 const BODY = [-.27, .27, -.27, .27, 1.8]; // the ground and the height of a person, see PR
@@ -47,7 +47,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   const nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b && { ...b }; };
   // what a thing stands on: a pavement is 15 cm higher than the road. On an apron (`flat` in surfaces.js) the ground goes level from the road to the shops, the median and the walks at compound walls keep their kerbs
   const apron = (x, z) => { const q = nearest(x, z); return !!q && q.e < (q.S.marketMedian ? 13 : 6) && !!edgeOf(q.S)?.flat && !raisedEdge(q); };
-  const foot = (x, z, S, strip) => strip ? height(x,z) + .15 : apron(x, z) ? height(x, z) + .02 : S?.walk && street(x, z) < 1 ? height(x, z) + .15 : land(x, z) + .02;
+  const foot = (x, z, S, strip) => strip ? height(x,z) + stripHeight(strip) : apron(x, z) ? height(x, z) + .02 : S?.walk && street(x, z) < 1 ? height(x, z) + .15 : land(x, z) + .02;
   // the walking street of Raja Bazaar: paving, arcades and all that stands there are landmarks. Houses begin behind the arcade; nothing of this plan stands or hangs before them
   const quiet = town.index.walkZone?.outline?.map(p => p.map(v => v * CM)); if (quiet) { const n = quiet.length, turn = Math.sign(quiet.reduce((s, p, i) => s + p[0] * quiet[(i + 1) % n][1] - quiet[(i + 1) % n][0] * p[1], 0)), out = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dz / l * turn, -dx / l * turn]; };
     const wide = quiet.map((p, i) => { const a = out(quiet[(i + n - 1) % n], p), b = out(p, quiet[(i + 1) % n]), k = ARCADE / (1 + a[0] * b[0] + a[1] * b[1]); return [p[0] + (a[0] + b[0]) * k, p[1] + (a[1] + b[1]) * k]; }), ys = wide.map(p => land(...p)); claims.add(wide, Math.min(...ys) - 4, Math.max(...ys) + 16, 'walking street', 'walk zone'); }
@@ -256,7 +256,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
       if (kind === 'liaqat' && i && i % 5 === 0) s += .92; // a clear gap after each five boxes
       const q = middle(s);
       if (!q) continue;
-      const { x, z, gap } = q, y = foot(x,z,S,true), id = tag+'bed'+i;
+      const { x, z, gap } = q, y = foot(x,z,S,kind), id = tag+'bed'+i;
       const place = t => put(t,...turned(T,s,gap/2,0),id,{ S, y });
       if (kind === 'bakery') {
         if (z > 42 && z < 78) place('kerbBlock');
@@ -268,7 +268,10 @@ export function planTown({ w, town, net, route, zoneOf }) {
         else if (i % 8 === 6) place('shortPalm');
         else if (i % 4 === 1) over(x,z,y,dice(id),id);
         else place(gap > 2.9 ? 'shrub' : 'bush');
-      } else if (kind === 'haider' || kind === 'liaqat' || kind === 'fourth') {
+      } else if (kind === 'haider') {
+        if (i % 10 === 2) place('polelamp');
+        else if (gap >= 2.9) put('shrub',...turned(T,s,gap/2,0),id+'~round',{ S, y });
+      } else if (kind === 'liaqat' || kind === 'fourth') {
         if (i % (kind === 'liaqat' ? 13 : 10) === 2) {
           const post = place('polelamp');
           if (post && kind === 'fourth') post.steel = true;

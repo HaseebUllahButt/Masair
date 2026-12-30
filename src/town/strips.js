@@ -12,6 +12,8 @@ pair('bakery',230805723,773659568,264416235);
 pair('iqbal',22703379,318321579);
 pair('fourth',22752409,230847141);
 
+// KartaView 1999535785 and 1999536473. The kerb height is an estimate.
+export const stripHeight = kind => kind === 'haider' ? .25 : .15;
 export const stripRoad = S => roads.get(S.edges[0][15]);
 export const yellowEdge = (kind,x,z) => (kind === 'haider' || kind === 'kashmir' && z > 510) && stretch(kind,x,z);
 // Split at the limits of the photographed section too. Otherwise a
@@ -60,7 +62,9 @@ export function fillStrips(town, S, lists, size, half, vertical, haider = false)
   const origin = [(w.x0+w.x1)/2,(w.z0+w.z1)/2].map(t => size*Math.floor(t/size));
   // Haider runs diagonally. A north-south slice misses one of the
   // rounded ends. Cut across both carriageways, then clip to the cell.
-  const skew = haider ? .9 : 0;
+  // The two rounded ends at the crossing run along the diagonal of
+  // the map. Parallel cuts keep the short returns in the same slice.
+  const skew = haider ? 1 : 0;
   const project = p => haider ? [p[0]+skew*p[1],p[1]] : p;
   const z0 = origin[v], z1 = z0+size;
   const x0 = origin[u]+skew*z0, x1 = origin[u]+size+skew*z1;
