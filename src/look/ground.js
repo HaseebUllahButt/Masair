@@ -1,6 +1,7 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
 import { forPieces, withPieces } from '../core/pool.js';
+import { SADDAR_DUST } from '../core/ground/murree.js';
 import { concrete, cover, raja } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
@@ -376,7 +377,13 @@ export async function groundMaterials(ctx) {
   forPieces(hard).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tL: lay, tLN: layN, tW: wear });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0; vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0;
+        // Tint before interpolation. Keep the soil grain and the shade of the viaduct.
+        if ( aLay.w == ${SADDAR_DUST}.0 ) {
+          vC *= vec3( 1.82, 1.67, 1.45 );
+          vMix.y = 0.0;
+        }
+        vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
       uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
