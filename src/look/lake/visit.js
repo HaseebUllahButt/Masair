@@ -29,7 +29,7 @@ export function createVisit(ctx, { ride, route, rig, stops, surface }) {
     ctx.hud.fade(() => { begin(s); ride.st.lat = -30; ride.v = 5; seat(0); rig.sync(true); }); cool = 3; }
   function onward() { if (!now || phase === 'leave') return; phase = 'leave'; T = 0; ctx.hud?.hide?.(); ctx.hud.fade(() => { const p = now.back; stop(); ride.go(p.s, p.lat); ride.v = 3; rig.sync(true); ctx.lakeVisit = null; }); cool = 9; }
   function stop() { if (!now) return; now = phase = null; mix = 0; cool = 9; ride.audio?.zone?.('city'); left = ride.pos.clone(); }
-  if (typeof addEventListener !== 'undefined') { addEventListener('keydown', k => { if (!k.repeat && phase === 'rest' && T > 1.2 && !/Escape|KeyP|KeyN|KeyM|Shift|Control|Alt|Meta|Print/.test(k.code)) onward(); }); addEventListener('pointerdown', k => { if (phase === 'rest' && T > 1.2 && k.target?.id !== 'pauseBtn') onward(); }); }
+  if (typeof addEventListener !== 'undefined') { addEventListener('keydown', k => { if (!k.repeat && phase === 'rest' && T > 1.2 && !/Escape|KeyP|KeyN|KeyM|KeyV|Shift|Control|Alt|Meta|Print/.test(k.code)) onward(); }); addEventListener('pointerdown', k => { if (phase === 'rest' && T > 1.2 && k.target?.id !== 'pauseBtn' && !k.target?.closest?.('#map,#mapBig')) onward(); }); }
   return {
     get stop() { return now ? () => stop() : () => {}; }, get at() { return now?.s ?? null; }, get resting() { return phase === 'rest'; }, get mix() { return mix; }, onward,
     /** tests and pictures: stand at a stop now */
