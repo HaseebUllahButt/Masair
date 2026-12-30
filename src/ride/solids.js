@@ -49,7 +49,7 @@ function far(on, free, nx, ny, nz) {
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) edt(f, ny, k * ny * nx + i, nx, v, z, g); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) edt(f, nz, j * nx + i, nx * ny, v, z, g); return f;
 }
 /** what stands in the middle of the road everywhere, and how fine its grid is */
-export const POSTS = ['fence', 'hedge', 'lamp', 'planter'], POST = { cell: 0.06, top: 3 };
+export const POSTS = ['fence', 'lamp', 'planter'], POST = { cell: 0.06, top: 3 };
 export class Shape {
   /** object: a model in its own space. top: ignore everything above this height. Small steps: the browser makes each of them fast once */
   constructor(object, { cell = 0.07, top = 4.6, fill = true, floor = false } = {}) {
