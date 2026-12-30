@@ -36,9 +36,18 @@ GROUPS = {
     8: [836254542, 219398874, 236359305, 23628135, 60990895, 118676152,
         694830029, 833272112, 833272110, 694829963, 833272117, 625705894,
         625705899, 833369436, 833369437],
+    9: [560532767, 230173318, 230173319, 219398874, 23628311, 273358678,
+        688986858, 230098279, 688986851, 688986852, 230172008, 230172214,
+        1536024482, 1536024483, 836294938, 219401516, 219397567, 219401517,
+        203058394, 219400142],
 }
 MOUTHS = {254853652: ('committee-n', 0), 23526648: ('north', -1)}
 PARTS = {
+    # Surface lanes above the Mall Road underpass. Join Kashmir at the mapped turns.
+    560532767: slice(21, 29), 230172008: slice(0, 11),
+    # Follow all four one-way links around the Sher Khan crossing.
+    219401516: slice(0, 2), 219397567: slice(0, 2),
+    219401517: slice(24, None), 219400142: slice(12, None),
     # Both one-way streets already run as far as Asghar Mall Road.
     491118043: slice(4, None), 491118045: slice(0, 5),
     # Stop on the west side of Commercial Market Road. Beyond this point
@@ -152,6 +161,9 @@ def extend(index, cells, group, city):
     raw = {}
     for w in ids:
         segment = PARTS.get(w, slice(None))
+        if w == 219398874 and group == 9:
+            # Group 8 starts at Lansdowne. This section ends there.
+            segment = slice(0, 5)
         if w == 23131119:
             # Group 2 reaches Holy Family Road. Group 5 continues from that vertex.
             segment = slice(17, None) if group == 5 else slice(0, 18)
