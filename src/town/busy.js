@@ -49,8 +49,12 @@ const BUSY = {
 };
 // The divided part of a road with a wide apron before the shops: people walk on the apron and not on the asphalt.
 // Film saidpur2_01, 00:00 to 01:24: one person crosses in eight pictures, nobody walks along the road, few walk on the apron.
-// cars: about 28 for each km of one half by day, so that 670 to 710 an hour pass at 24 km/h, as the survey counted (docs/TOWN-FLOW.md).
-const APRON = { 'Saidpur Road': { cars: 52, folk: 50 } };
+// cars: about 28 for each km of one half by day, so that 670 to 710 an hour pass at 25 km/h, as the survey counted (docs/TOWN-FLOW.md).
+// rush: how many more there are in rush than the usual level gives. pace: the part of his own speed that a driver takes there.
+// The survey has no speeds. The lead chose 20 to 25 km/h by day and 12 to 15 in rush as values for the game.
+const APRON = { 'Saidpur Road': { cars: 52, folk: 50, rush: 1.55, pace: { normal: .85, rush: .5 } } };
+export const rushOf = S => byApron(S) ? APRON[S.name].rush : 1;
+export const paceOf = (S, level) => byApron(S) ? APRON[S.name].pace[level] ?? 1 : 1;
 export const byApron = S => !!S?.oneway && !!APRON[S.name];
 export const busy = S => (byApron(S) ? APRON[S.name] : BUSY[S.name]) ?? FRONTAGES[S.name] ?? CALM;
 export const bazaar = name => !!BUSY[name];
