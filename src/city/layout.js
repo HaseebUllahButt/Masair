@@ -38,12 +38,12 @@ const NO_POLES = [['north', 490, 690], ['north', 745, 926], ['north', 1165, 1850
 const inLeh = (x, z) => z < -120 && z > -330 && bankDistance(x, z, leh) < 14; // the open cut of the Leh at Marir
 const THIN = [['north', 344, 926], ['north', 1004, 2370], ['north', 2440, 2860], ['north', 3760, 4090], ['south', 1330, 2860]]; // thin power lines only: the ride film shows no thick black bundle here (t020 to t053)
 const PI = Math.PI, BRIDGE = 3776; // north metres of the footbridge at Waris Khan: the south end of its left stair on the map (OSM 1302809170, METRO). The stair goes down to 3,796 m
-/** what a ride film shows at one place, left side of Murree Road: things [thing, metres from the start, metres from the asphalt, turn: 0 looks to the shops, PI to the road, -PI / 2 back at the rider] and people
+/** what a ride film shows at one place, left side of Murree Road: things [thing, metres from the start, metres from the asphalt, turn: 0 looks to the shops, PI to the road, -PI / 2 back at the rider, letters that choose model and paint of a vehicle] and people
  *  [kind, metres, metres from the asphalt, pose, what he looks at: metres, metres]. The start is the footbridge or the south edge of a shop by its name (town/real-murree.js), so a shop that moves takes its goods along.
  *  Frames f052 to f062, 13:21 to 14:11. The walkers need the first 1.8 m, so bins and stalls stand a little farther back than in the film */
 const SCENES = [
   { at: 'Office Master', things: [['water', .2, 3, PI], ['chairs', 2.6, 3.1, PI], ['cycle', 5.4, 2.7, 0]], people: [['elder', 2.25, 3.1, 'sit', 2.25, 0], ['man', 2.95, 3.1, 'sit', 2.25, 1]] },
-  { at: 'bridge', things: [['sapling', -41, 2.98, 0], ['extinguishers', -31.4, 3, PI], ['extinguishers', -29.7, 3.1, PI], ['board', -35.2, 2.7, -PI / 2], ['car', -22.4, 3.05, 0], ['palmpot', -1.7, 3.12, PI], ['cycle', .3, 2.8, .15], ['whitepot', 1.6, 3.5, PI], ['ucbin', 2.7, 2.86, -PI / 2], ['ucbin', 4, 2.9, -PI / 2], ['whitepot', 5.6, 3.5, PI]],
+  { at: 'bridge', things: [['sapling', -41, 2.98, 0], ['extinguishers', -31.4, 3, PI], ['extinguishers', -29.7, 3.1, PI], ['board', -35.2, 2.7, -PI / 2], ['car', -22.4, 3.05, 0, 'k192'] /* a dark blue one, as in f055 */, ['palmpot', -1.7, 3.12, PI], ['cycle', .3, 2.8, .15], ['whitepot', 1.6, 3.5, PI], ['ucbin', 2.7, 2.86, -PI / 2], ['ucbin', 4, 2.9, -PI / 2], ['whitepot', 5.6, 3.5, PI]],
     people: [['youth', -30.6, 2.4, 'crouch', -30.6, 3], ['man', -28.6, 2.4, 'talk', -27.8, 2.6], ['elder', -27.8, 2.6, 'talk', -28.6, 2.4], ['man', 10, 3, 'talk', 10.8, 2.7], ['elder', 10.8, 2.7, 'talk', 10, 3], ['man', 22.4, 5.4, 'stand', 20, 0]] },
   { at: 'Al Habib', things: [['covered', 1.6, 2.72, 0], ['chairs', 6, 3.3, PI], ['chairs', 9.4, 3.4, PI]], people: [['man', 7.15, 2.9, 'talk', 8.2, 2.8], ['elder', 8.2, 2.8, 'talk', 7.15, 2.9], ['man', 11.3, 2.9, 'look', 11.3, 6]] },
   { at: 'Toy corner', things: [['rims', 1.4, 3.3, PI], ['toys', 4.2, 3.3, PI], ['toys', 7.1, 3.4, PI], ['cycle', 9.7, 3.3, .1]], people: [['man', 4.6, 2.42, 'look', 4.4, 3.3], ['boy', 5.6, 2.42, 'look', 5.8, 3.4], ['man', 8.7, 2.6, 'talk', 9.4, 2.4], ['elder', 9.5, 2.45, 'talk', 8.7, 2.6]] },
@@ -52,7 +52,7 @@ const SCENES = [
   { at: 'Gujranwala Sweets', things: [['bike', 3.4, 2.75, PI / 2], ['bike', 5.6, 2.7, PI / 2 + .12], ['bike', 8, 2.75, PI / 2 - .1]], people: [['man', -.9, 2.8, 'talk', -.1, 2.6], ['youth', -.1, 2.6, 'talk', -.9, 2.8], ['elder', 1.5, 2.6, 'stand', 1.5, 0]] },
 ];
 /** the shops of SCENES: the film shows what stands before them, so they put out no goods of their own */ const SHOWN = new Set(SCENES.map(S => S.at));
-/** where SCENES says all: nothing else is put at the kerb or along the strip */ const staged = (tag, n) => tag === 'north' && (n > BRIDGE - 34 && n < BRIDGE + 24 || n > 3841 && n < 3853);
+/** where SCENES says all: nothing else is put at the kerb or along the strip */ const staged = (tag, n) => tag === 'north' && (n > BRIDGE - 48 && n < BRIDGE + 24 || n > 3841 && n < 3853);
 /** the busiest parts of the road, in north metres (round 12). What stands there is a guess after the crowded bazaars of the town: no street picture shows these pavements.
  *  spots: at the road edge, each some 11 m. line: how full of bikes. wares: before the shops */
 const BAZAAR = [
@@ -125,7 +125,7 @@ const BAZAAR = [
   { from: 2900, to: 3200, spots: ['umbrella', 'fruitcart', 'rehri', 'degh', 'juice', 'umbrella'], line: .8, wares: ['cartons', 'bundle', 'chairs', 'water', 'heap', 'shoerow', 'rack', 'cone', 'sacks'] }, // Committee Chowk: hotels, coach passengers
   { from: 3418, to: 3506, side: 'north', cars: .05, spots: ['umbrella', 'rehri'], line: 1, kerb: 3.2, wares: ['tyres', 'rack', 'drum', 'chairs'], busy: .55, wall: .9 }, // motorbike parts: bikes in rows, men at work on the walk (f046, f047, photo 2000078121)
   // Waris Khan, counted for each frame in .pindi-data/real/waris-khan-life.md. No fruit cart and no food stall in f051 to f062
-  { from: 3506, to: 3612, side: 'north', cars: .04, spots: [], line: .12, kerb: 3.2, wares: ['chairs', 'cartons', 'rack'], busy: .08, wall: .25 }, // closed shutters, a nearly empty walk (f051, f052)
+  { from: 3506, to: 3612, side: 'north', cars: .04, spots: [], line: .12, kerb: 3.2, wares: ['chairs', 'cartons'], busy: .08, wall: .25 }, // closed shutters, a nearly empty walk (f051, f052)
   { from: 3612, to: 3668, side: 'north', cars: .25, spots: [], line: .25, kerb: 3.2, wares: ['chairs', 'cartons', 'rack'], busy: .15, wall: .35 }, // a van at the lane, one bike here and there (f052, f053)
   { from: 3668, to: BRIDGE - 48, side: 'north', cars: .3, spots: [], line: .5, kerb: 3.2, wares: ['cone'], busy: .12, wall: .06 }, // bikes before the Honda shop and RONIN, one SUV (f054). FRONTS: Honda at 3,712 m, the round house with the fire extinguishers 3,728 to 3,754
   { from: BRIDGE - 48, to: BRIDGE - 4, side: 'north', cars: .6, spots: [], line: .06, kerb: 3.2, wares: ['cone'], busy: .3, wall: .05 }, // a car along the kerb, men at the fire extinguishers (f055)
@@ -134,9 +134,9 @@ const BAZAAR = [
   { from: 3600, to: 3830, side: 'south', cars: .3, spots: [], line: .2, kerb: 3.2, wares: ['chairs', 'cartons', 'sacks'], busy: .2, wall: .2 }, // furniture shops with cars before them (f054, right side)
   { from: BRIDGE + 24, to: 3841, side: 'north', cars: 0, spots: [], line: .25, kerb: 3.2, wares: ['chairs', 'chairs', 'cartons'], busy: .3, wall: .7 }, // chairs outside, men before the shops (f059)
   { from: 3841, to: 3853, side: 'north', cars: 0, spots: [], line: 0, kerb: 3.2, wares: [], busy: .1, wall: 0 }, // toys and rims: only what SCENES puts there (f060)
-  { from: 3853, to: 3880, side: 'north', cars: 0, spots: [], line: .22, kerb: 3.2, wares: ['cartons', 'rack'], busy: .12, wall: .4 }, // coolers and fans, one bike at the kerb (f061, f062)
-  { from: 3880, to: 3910, side: 'north', cars: 0, spots: [], line: .45, kerb: 3.2, wares: ['cone'], busy: .7, wall: 0 }, // mouth of Kohati Bazar and the glass front of the sweet house: people and a few bikes, no cart (f063 to f066)
-  { from: 3910, to: 3942, side: 'north', cars: .1, spots: [], line: .6, kerb: 3.2, wares: ['cartons', 'rack'], busy: .45, wall: .5 }, // to the band shop (f067 to f069)
+  { from: 3853, to: 3880, side: 'north', cars: 0, spots: [], line: .22, kerb: 3.2, wares: ['cartons'], busy: .12, wall: .4 }, // coolers and fans, one bike at the kerb (f061, f062)
+  { from: 3880, to: 3910, side: 'north', cars: 0, spots: [], line: .45, kerb: 3.2, wares: ['cone'], busy: .2, wall: 0 }, // mouth of Kohati Bazar and the glass front of the sweet house: people and a few bikes, no cart (f063 to f066)
+  { from: 3910, to: 3942, side: 'north', cars: .1, spots: [], line: .6, kerb: 3.2, wares: ['cartons'], busy: .3, wall: .5 }, // to the band shop (f067 to f069)
   { from: 3942, to: 4004, side: 'north', cars: .1, spots: [], line: .4, kerb: 3.2, wares: ['tyres'], busy: .3, wall: .3 }, // cycle shop, planter, fuel station (f070 to f074)
   { from: 4004, to: 4072, side: 'north', cars: .1, spots: ['juice'], line: 1, kerb: 3.2, wares: ['cartons', 'tyres'], busy: .35, wall: .4 }, // rows of bikes, a juice stall (f076 to f083)
   { from: 4072, to: 4384, side: 'north', cars: .15, spots: [], line: .3, kerb: 3.2, wares: ['plants', 'cone'], busy: .08, wall: .08 }, // the jewellers: cars with the nose to the shops, some bikes (f085 to f094)
@@ -368,7 +368,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
 
   // ---- what a film shows at one place comes first (SCENES)
   { const { spot, on } = sides[0]; for (const S of SCENES) { const own = plots.find(p => p.real?.name === S.at && p.real.street === 'Murree Road')?.real, s0 = S.at === 'bridge' ? BRIDGE : own ? own.s - own.w / 2 : null; if (s0 === null) continue;
-    S.things.forEach(([t, u, o, turn], i) => { if (!on(s0 + u)) return; const p = spot(s0 + u, o), c = Math.cos(turn), n = Math.sin(turn); put(t, p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, S.at + i); });
+    S.things.forEach(([t, u, o, turn, look = ''], i) => { if (!on(s0 + u)) return; const p = spot(s0 + u, o), c = Math.cos(turn), n = Math.sin(turn); put(t, p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, S.at + i + look); });
     S.people.forEach(([kind, u, o, pose, u2, o2], i) => { if (!on(s0 + u)) return; const p = spot(s0 + u, o), at = [p.x, p.z], q = spot(s0 + u2, o2), sits = pose === 'sit' && S.things.findIndex(t => t[0] === 'chairs'); if (sits !== false || offRoad(rect(...at, 1, 0, -PR, PR, -PR, PR), .3)) person(PERSON[kind], ...at, facing(...at, q.x, q.z), { look: 8, crouch: 10 }[pose] ?? POSE[pose], S.at + 'who' + i, sits === false ? { with: 'scene' + S.at } : { with: 'chairs' + S.at + sits, seat: .45 }); }); } }
   // ---- the strip between the pavement and the shops: stalls, waiting vehicles, small things, people
   for (const { Q, spot, tag, free, on } of sides) for (let k = 0; k * 7 < Q.length - 8; k++) { if (!on(k * 7)) continue;
