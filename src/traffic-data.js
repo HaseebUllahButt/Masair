@@ -8,15 +8,14 @@ const reported = (vehicles, pcu) => ({
 });
 
 export const REAL = {
-  // Estimated share of one day and mean travel speed. Round 19 scenarios.
-  // No local quiet hour count. These are not measured free speeds.
-  hour: {
-    quiet: null,
-    normal: { share: .055, kmh: 30 },
-    rush: { share: .08, kmh: 20 },
-    night: { share: .025, kmh: 40 },
-  },
+  // Estimated fractions of one day from the Round 19 brief. Quiet is a game setting.
+  hourShare: { quiet:null, normal:.055, rush:.08, night:.025 },
   saidpur: {
+    // Visual counts in docs/TOWN-FLOW.md. These samples combine directions.
+    film: [
+      { frame:'saidpur2_01', time:'day', n:30, percent:{ bikes:47, rickshaws:13, cars:33, vans:7 } },
+      { frame:'banni_saidpur_01', time:'dusk', n:57, percent:{ bikes:65, rickshaws:12, cars:12, vans:5, other:5 } },
+    ],
     north: reported(11881,7864), // To IJP Road
     south: reported(11233,8008),
   },
@@ -35,6 +34,8 @@ export const REAL = {
   // The Rawat survey is south of Faizabad. The game covers the other side.
   // Leave the Expressway and other streets without a matching count unassigned.
   murree: {
+    // Estimated mean traffic speeds for the worked example only.
+    meanKmh: { quiet:null, normal:30, rush:20, night:40 },
     faizabad: {
       north: reported(46666,42101), // Chandni Chowk to Faizabad
       south: reported(40289,37009),
