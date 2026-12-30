@@ -62,8 +62,11 @@ const roofY = -5.1, topY = -4.72;
 const bar = roofY-.1;
 const covered = p => p && p[1] <= bar-3+.001;
 export function tipuPanel(mesh,net,a,b,soil,dirt,sky) {
-  const roof = a.r.kind === 'underpass' && covered(a.c), w = a.hw;
-  const entry = roof && !covered(a.r.pts[a.i-1]);
+  // Take the roof one panel round the bend, until both walls are clear
+  // of the road above. The last panel belongs to the exit ramp.
+  const exit = a.r.id==='1302809154-0' && a.i===0;
+  const roof = exit || a.r.kind === 'underpass' && covered(a.c), w = a.hw;
+  const entry = roof && !exit && !covered(a.r.pts[a.i-1]);
   const point = (o,d,y,nx,ny,c=grey,light=.7) => mesh.v(
     o.c[0]+o.rx*d,y,o.c[2]+o.rz*d,nx*o.rx,ny,nx*o.rz,
     o.s,ny ? d : y,c,light);
@@ -106,28 +109,15 @@ export function tipuPanel(mesh,net,a,b,soil,dirt,sky) {
     const y=n<0 ? roofY : topY;
     mesh.q(point(a,-w,y,0,n),point(b,-w,y,0,n),point(b,w,y,0,n),point(a,w,y,0,n));
   }
-  if (entry || b.i===a.r.pts.length-1) {
+  if (entry || exit) {
     const o=entry?a:b, sign=entry?-1:1;
     const end=(d,y,c)=>mesh.v(o.c[0]+o.rx*d,y,o.c[2]+o.rz*d,
       sign*o.dx,0,sign*o.dz,d,y,c,.8);
     const face=(bottom,top,c)=>mesh.q(end(-w,bottom,c),end(w,bottom,c),end(w,top,c),end(-w,top,c));
     face(roofY,topY,grey);
     if (entry) face(bar,roofY,[.72,.07,.04]);
-    else {
-      // Return the two ramp walls across the top of the tunnel portal.
-      // The bridge path stays level and clear up to this wall.
-      const cap=(d,u,y,n,up=0)=>mesh.v(
-        o.c[0]+o.rx*d+o.dx*u,y,o.c[2]+o.rz*d+o.dz*u,
-        o.dx*n,up,o.dz*n,d,y+u,grey,.8);
-      const h=topY+.93, r=w+.28;
-      for (const u of [0,-.32]){
-        const n=u===0?1:-1;
-        mesh.q(cap(-r,u,topY,n),cap(r,u,topY,n),cap(r,u,h,n),cap(-r,u,h,n));
-      }
-      mesh.q(cap(-r,0,h,0,1),cap(r,0,h,0,1),cap(r,-.32,h,0,1),cap(-r,-.32,h,0,1));
-    }
   }
-  if (entry || a.i%2) return;
+  if (entry || exit || a.i%2) return;
   // Follow the actual wall chord, even at the two tight bends.
   const x=a.c[0]-w*a.rx,z=a.c[2]-w*a.rz,dx=b.c[0]-w*b.rx-x,dz=b.c[2]-w*b.rz-z;
   const length=Math.hypot(dx,dz), scale=Math.min(1,(length-.04)/1.65);
