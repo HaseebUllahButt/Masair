@@ -1,5 +1,6 @@
 // node tools/traffic_wait_test.mjs
 import assert from 'node:assert/strict';
+import { Locals } from '../src/town/traffic.js';
 import { watchWaits } from './traffic_wait.mjs';
 
 const faults = [], reports = [];
@@ -58,4 +59,33 @@ a.ask = null;
 run(119,135);
 assert.equal(reports.length,1);
 assert.equal(faults.length,2);
-console.log('ok: waits at a crossing, a U-turn and on an empty road');
+// Waris Khan. One bike lets a rickshaw pass. Neither bike behind it
+// may keep the kerb lane reserved. Their actual bodies always count.
+const N = { join:{s:30} };
+const queue = [1,2,3].map(id => ({
+  ...car(id), h:0, x:24-2*id, z:-6,
+  zones:[{ N, road:0, s:30, held:true, bend:1 }]
+}));
+const [lead,middle,last] = queue;
+middle.front = lead;
+last.front = middle;
+const street = Object.assign(Object.create(Locals.prototype), {
+  cars:queue, town:{joins:[]},
+  D:{ roads:[{at:()=>({a:0})}], where:(road,x,z)=>({s:x,lat:z,w:10}) }
+});
+function claims() {
+  const list = [];
+  street.ghosts(list);
+  return list.map(g => [g.c.id,g.s]);
+}
+lead.lets = 4;
+assert.deepEqual(claims(),[]);
+last.z = -5.2;
+assert.deepEqual(claims(),[[3,last.x]]);
+last.z = -6;
+last.zones[0].N = {join:{s:30}};
+assert.deepEqual(claims(),[[3,25]]);
+last.zones[0].N = N;
+lead.lets = 0;
+assert.deepEqual(claims(),[[1,25],[2,25],[3,25]]);
+console.log('ok: waits at a crossing, a U-turn, a road entrance and on an empty road');

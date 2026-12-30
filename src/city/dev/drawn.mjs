@@ -1,0 +1,20 @@
+// What the graphics card really draws in the pictures of a ride at a place of Murree Road, for each kind of thing: in the picture, in the mirrors and in the shadow maps.
+//   pq pic node src/city/dev/drawn.mjs --at=n342,n357l22,s17780 [--q=medium] [--time=night] [--list=20]      n342l32: the head turned 32 degrees to the left
+// Blocks are split by their distance. The numbers are thousands of triangles, the mean of the pictures that hold this kind of drawing. BASE: a finished build that is served (served2.sh), or the page of vite
+import { args, open, visit } from '../../../tools/browser.mjs';
+const { browser, page, errors } = await open({ w: 1120, h: 630 });
+try {
+  await visit(page, `shot=1&clean=1&q=${args.q ?? 'medium'}&time=${args.time ?? 'golden'}&dir=north&s=3340&flat=0&lane=0`); // three.js draws each thing by itself
+  for (const at of args.at.split(',')) console.log(await page.evaluate(async ([at, most]) => {
+    const G = __game, { ride, rig, ctx } = G, R = ctx.renderer, I = R.info.render, side = /^[ns]\d+([lr])(\d+)$/.exec(at); rig.glance(0); ride.go(G.route.toLoop(at[0] === 'n' ? 'north' : 'south', parseInt(at.slice(1))), 0); ride.v = 0; rig.sync(true); if (!await G.settle()) return at + ' not settled';
+    rig.glance(side ? (side[1] === 'l' ? -1 : 1) * side[2] / 100 : 0); rig.sync(true); for (let i = 0; i < 40; i++) G.frame(1e-6, false);
+    let way = R.renderBufferDirect; const first = way, sum = new Map(), frames = []; let now = null;
+    const passOf = camera => camera.name === 'rear' ? 'mirror' : camera.isOrthographicCamera ? 'shadow' : 'picture', nameOf = o => { let n = o.userData.kind && o.name.length < 1 ? 'block ' + o.userData.kind : o.name || (o.parent?.userData.kind ? 'block ' + o.parent.userData.kind : o.parent?.name) || o.type, top = o; while (top.parent && top.parent !== ctx.scene) top = top.parent; return (top.name || '?') + '/' + n.replace(/[-\d_:.]+/g, '#') + (/block (mid|near|far)/.test(n) ? ' ' + bandOf(o) : ''); }, bandOf = o => { const b = o.geometry.boundingSphere ?? (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere), c = b.center.clone().applyMatrix4(o.matrixWorld), d = Math.hypot(c.x - ride.pos.x, c.z - ride.pos.z); return '<' + ([120, 180, 250, 350, 500].find(k => d < k) ?? 'more') + ' m'; };
+    const counted = function (camera, scene, g, m, o, group) { const t = I.triangles; way.call(R, camera, scene, g, m, o, group); const n = I.triangles - t; if (!n || !now) return; const p = passOf(camera), k = p + '|' + nameOf(o), q = sum.get(k) ?? { n: 0, d: 0 }; q.n += n; q.d++; sum.set(k, q); now[p] = (now[p] ?? 0) + n; };
+    Object.defineProperty(R, 'renderBufferDirect', { configurable: true, get: () => counted, set: f => { way = f; } }); // look/sun.js changes the way for its shadow maps
+    for (let k = 0; k < 6; k++) { ctx.sunRig.force = 1; for (let i = 0; i < 6; i++) { now = {}; G.frame(1e-6, false); frames.push(now); } } Object.defineProperty(R, 'renderBufferDirect', { configurable: true, writable: true, value: first }); now = null;
+    const held = {}; for (const f of frames) for (const p in f) held[p] = (held[p] ?? 0) + 1; const total = f => Object.values(f).reduce((a, b) => a + b, 0), k3 = n => (n / 1e3).toFixed(0), out = [`${at}: ${frames.length} pictures, heaviest ${k3(Math.max(...frames.map(total)))} = ${JSON.stringify(Object.fromEntries(Object.entries(frames.reduce((a, b) => total(b) > total(a) ? b : a)).map(([p, n]) => [p, +k3(n)])))}`];
+    for (const p of ['picture', 'mirror', 'shadow']) { const L = [...sum].filter(([k]) => k.startsWith(p + '|')).sort((a, b) => b[1].n - a[1].n); out.push(`  ${p} (in ${held[p] ?? 0} of them) ${k3(L.reduce((a, l) => a + l[1].n, 0) / (held[p] || 1))}: ` + L.slice(0, most).map(([k, q]) => `${k.split('|')[1]} ${k3(q.n / held[p])}`).join(', ')); }
+    return out.join('\n'); }, [at, +(args.list ?? 22)]));
+  if (errors.length) { console.log('page errors', [...new Set(errors)].slice(0, 4)); process.exitCode = 1; }
+} finally { await browser.close(); }
