@@ -64,11 +64,11 @@ Mean occupancy times ten gives vehicles per km. Road speed weights every vehicle
 Line speed weights each crossing once. Mix uses crossing counts.
 The fixed observer does not trigger the extra groups that a moving rider sees.
 
-## Revised targets for the next trial
+## Revised Faizabad targets
 
 The shared file `src/traffic-data.js` keeps evidence, driving habits and game settings separate.
 The clock applies from north 7,000 to 9,000 m and on the opposite carriageway.
-The table gives estimated arrivals per hour. These are the new settings for the next run.
+The table gives estimated arrivals per hour.
 
 | Faizabad setting | North | South | Basis |
 |---|---:|---:|---|
@@ -113,10 +113,39 @@ Keep the existing 1.9 m path check. Flag any normal stop over eight seconds outs
 Check for contacts, falls and closed queues. Compare the same seeds on both roads before and after each change.
 Check the moving view and frame time on the test PC before any merge. The fixed counter cannot prove 60 frames per second.
 
+## Short check of the revised arrival rates
+
+On `4e04dd52`, the test PC ran one seed for three minutes after a minute to settle.
+Each vehicle at the line represents 20 vehicles per hour. Groups can enter before the count ends and pass the line later.
+No vehicle waited at either entrance at the end of the count.
+
+| Setting | Direction | Target/h | Entered/h | Count at line | Passed/h | Vehicles/km | Road km/h | Bikes % | Rickshaws % |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Normal | north | 2800 | 2800 | 138 | 2760 | 62.4 | 44.4 | 52.2 | 13.8 |
+| Normal | south | 2417 | 2420 | 121 | 2420 | 60.7 | 40.2 | 45.5 | 16.5 |
+| Rush | north | 3267 | 3300 | 164 | 3280 | 72.8 | 45.3 | 36.6 | 8.5 |
+| Rush | south | 2820 | 2880 | 146 | 2920 | 70.0 | 41.3 | 37.0 | 13.0 |
+
+The largest difference was five vehicles southbound in rush traffic. The short count cannot establish a lasting difference.
+Rush traffic still had about 37% bikes. This step changed only arrival times.
+
+The independent clock check passed for all eight rates, including a blocked entrance and a moving observer.
+Two one-minute rides from north 7,450 m averaged 71 active vehicles in normal traffic and 93 in rush traffic.
+Neither ride showed an overlap, a blocked path or contact with the rider. Each recorded three sudden stops.
+The full three-seed comparison and frame times remain open for the revised rates.
+
+```sh
+node tools/traffic/arrivals-test.mjs
+for mode in normal rush; do
+  node tools/traffic/flow.mjs faizabad "$mode" 1 180
+  node tools/traffic_test.mjs --from=7450 --min=1 --level="$mode" --seed=1
+done
+```
+
 ## Completed step 1 at Faizabad with the original targets
 
 The first run used 5.5% for normal, 8% for rush and 2.5% for late evening. Quiet used 60% of normal.
-The clock brought all eight fixed counts within 0.6% of those original rates. The revised rates still need a road test.
+The clock brought all eight fixed counts within 0.6% of those original rates.
 The hourly rates are estimates from three ten-minute counts in each direction.
 The trial used the same line, settings, warm-up and seeds as the first count.
 The test on HomePC used commit `5a485684`. No game rule changed between `3a4b1d21` and this test.
