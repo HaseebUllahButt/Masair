@@ -257,8 +257,6 @@ export function planTown({ w, town, net, route, zoneOf }) {
     };
     for (let s=4, i=0; s<P.length-3; s+=step, i++) {
       if (kind === 'liaqat' && i && i % 5 === 0) s += .92; // a clear gap after each five boxes
-      // Haider Road. Leave small groups with gaps along the narrow bed.
-      if (kind === 'haider' && i && i % 3 === 0) s += dice(tag+'break'+i).in(.5,1.5);
       const q = middle(s);
       if (!q) continue;
       const { x, z, gap } = q, y = foot(x,z,S,kind), id = tag+'bed'+i;
@@ -276,7 +274,6 @@ export function planTown({ w, town, net, route, zoneOf }) {
       } else if (kind === 'haider') {
         if (i % 10 === 2) place('polelamp');
         else if (gap >= 2.9) put('shrub',...turned(T,s,gap/2,0),id+'~round',{ S, y });
-        else if (gap >= 1.7) put('bush',...turned(T,s,gap/2,0),id+'~round',{ S, y });
       } else if (kind === 'liaqat' || kind === 'fourth') {
         if (i % (kind === 'liaqat' ? 13 : 10) === 2) {
           const post = place('polelamp');

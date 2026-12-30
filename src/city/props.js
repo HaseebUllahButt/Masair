@@ -137,14 +137,7 @@ export function rack(F, R, lo) {
     for (const e of [0, Math.PI]) { const g = G.sub(0, 0, 0, e); g.m.face([g.at(-.23, y, .035), g.at(.23, y, .035), g.at(.21, top - .12, .03), g.at(.05, top, .01), g.at(-.05, top, .01), g.at(-.21, top - .12, .03)], [[0, h], [.46, h], [.44, .12], [.28, 0], [.18, 0], [.02, .12]], c, [.75, .75, 1, 1, 1, 1], L.CLOTH, 0, 0, 24); } }
 }
 /** a clipped hedge with orange or pink flowers, for the strip between two roads */
-export function bush(F, R, low, signs, item) {
-  if (item?.seed?.endsWith('~round')) {
-    // A trimmed crown on a short stem. Keep the leaves inside the 1 m box.
-    const [x,y,z] = F.at(0,.27,0), r = R.in(.39,.44);
-    F.tube(0,0,0,.38,.055,.04,5,m(L.WOOD,0x605037),true);
-    F.m.plant(0,x,y,z,r,R.in(.86,1.02),r,-Math.atan2(F.rz,F.rx),R());
-    return;
-  }
+export function bush(F, R) {
   const top = R.in(.62, .78), put = (kind, u, v, w, h, d, tone) => { const [x, y, z] = F.at(u, v, 0); F.m.plant(kind, x, y, z, w, h, d, -Math.atan2(F.rz, F.rx), tone); }; // the page draws the leaves (foliage.js)
   for (const s of [-1, 1]) put(4, s * .7, 0, .72, top, .42, R()); for (let i = 0; i < 4; i++) put(1, -1.08 + i * .72, top * .45, .36, top * .62, .36, R());
 }
