@@ -62,7 +62,7 @@ const links = LINKS.map(l => { const b = buildRoute({ lines: file.lines, ways })
   const at=(u,v)=>[st.x+c*u+s*v,st.z-s*u+c*v].map(n=>+n.toFixed(2));
   const rect=(u,v,U,V)=>[at(u,v),at(U,v),at(U,V),at(u,V)];
   // OpenStreetMap 1302809165 and 1302809164. The last number is stair run.
-  const u=42.7,v=-56.45,run=20.4;
+  const u=43.4,v=-56.45,run=20.4;
   if(oldU!==u || oldV!==v || entry[3]!==run){
     const near=(kind,[x,z])=>metro.zones.find(o=>o.kind===kind&&o.poly.some(([X,Z])=>Math.hypot(X-x,Z-z)<4));
     const stairs=near('stairs',at(oldU,oldV)), bridge=near('landing',at(oldU,oldV));
