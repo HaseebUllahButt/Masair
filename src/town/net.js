@@ -5,7 +5,7 @@
 // (core/route.js): place s, side lat, heading, width, height. It exists as soon as all its cells are loaded, so the numbers never
 // depend on the order in which cells come in.
 import { level, narrow } from './isb-ramps.js';
-import { marketWay, flatEdge, pairedEdge } from './market.js';
+import { JAMIA, marketWay, flatEdge, pairedEdge } from './market.js';
 import { Path } from '../core/route.js';
 export const CELL = 200, CM = .01;
 // names as people say them, and Urdu where the map has none
@@ -13,7 +13,7 @@ const NAMES = { 'Road 6': ['Sixth Road', 'سکستھ روڈ'], 'Road 5': ['Fifth
 /** round islands in the middle of a crossing: place of the crossing, radius, how far the asphalt goes round it, and how far the island stands from the crossing point (east, south). Traffic keeps left round them */
 const ISLANDS = [[-275.2, -2392.78, 2.25, 7.4, 1.1, 3]]; // Banni Chowk: the kerb is measured in the film 6vLalxe4Hiw, the place in the view from above and in five street pictures of 2026
 const LANES = new Set(['living_street', 'service', 'residential', 'pedestrian', 'footway']);
-export const tightLane = (S, w) => LANES.has(S.cls) || S.cls === 'tertiary' && w < 3.6;
+export const concreteStreet = (S, w) => S.edges[0][15] === JAMIA || LANES.has(S.cls) || S.cls === 'tertiary' && w < 3.6;
 const BOX = 16, REACH = 30, RUN = 16; // metres: squares of the search, how far a street counts for the ground, pieces in one search block
 const outlines = L => { const A = L.box = new Float64Array(L.length * 4); L.forEach((b, i) => A.set([b.x0, b.x1, b.z0, b.z1], i * 4)); return A; };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -346,8 +346,16 @@ export class Town {
   length(e) { const S = this.by[e], i = S.edges.findIndex(o => o[0] === e); return S.at[i + 1] - S.at[i]; }
   /** is there a street in this box? */
   touches(x0, z0, x1, z1) { return this.streets.some(S => S.box && S.box[0] < x1 + 8 && S.box[1] > x0 - 8 && S.box[2] < z1 + 8 && S.box[3] > z0 - 8); }
+  /** Distance outside the worn concrete. The north parking bay extends about three metres farther. */
+  lane(x, z) {
+    let e = 99;
+    for (const q of this.near(x, z)) {
+      if (!concreteStreet(q.S, q.w)) continue;
+      const bay = q.S.edges[0][15] === JAMIA && q.lat < 0 ? 3 * smooth(280, 285, q.s) * (1 - smooth(340, 345, q.s)) : 0;
+      e = Math.min(e, q.e - bay);
+    }
+    return e;
+  }
   /** metres to the middle line of the nearest street */
-  /** metres to the edge of the nearest tight lane (bazaar lanes, small side streets): there the ground is paved from wall to wall */
-  lane(x, z) { let e = 99; for (const q of this.near(x, z)) if (q.e < e && tightLane(q.S, q.w)) e = q.e; return e; }
   line(x, z) { let d = 99; for (const q of this.near(x, z)) if (q.d < d) d = q.d; return d; }
 }
