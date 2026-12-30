@@ -40,5 +40,5 @@ function row(side) {
 }
 /** the old corner house at the east side of the Dingi Khoi gate: stained plaster, a row of pointed windows with blue glass, green boards that cannot be read (n2) */
 const s_ = 366.2, corner = { street: 'Raja Bazar', side: 'east', name: 'Arches east corner', x: +(A[0] + T[0] * s_ + N[0] * (LINE - .3)).toFixed(2), z: +(A[1] + T[1] * s_ + N[1] * (LINE - .3)).toFixed(2), w: 9.8, along: T, out: N, levels: 3, ground: 4.7, h: 11.9, over: 3.2,
-  face: { flank: 1, skin: 'stain', wall: 0xb9b09c, win: 'arch', glass: 0x2f5f68, frame: 0x55625e, bays: 5 }, shops: [{ u: [0, 4.9], trade: 'spice', sells: 'Herbal Medicine', state: 'shut', plain: '#2f7a5c' }, { u: [4.9, 9.8], trade: 'home', sells: 'Crockery Centre', state: 'shut', plain: '#6d6a62' }] };
+  face: { flank: 1, skin: 'stain', wall: 0xc6c1b3, win: 'pointed', above: 'square', glass: 0x5a93b4, frame: 0x35564f, bays: 4 }, shops: [{ u: [0, 4.9], trade: 'spice', sells: 'Herbal Medicine', state: 'shut', plain: '#2f7a5c' }, { u: [4.9, 9.8], trade: 'home', sells: 'Crockery Centre', state: 'shut', plain: '#6d6a62' }] };
 export const RAJA = [...row('west'), ...row('east'), corner];

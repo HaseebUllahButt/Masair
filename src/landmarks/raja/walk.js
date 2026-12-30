@@ -1,7 +1,7 @@
 // Raja Bazaar, the walking street from Fowara Chowk to Dingi Khoi Chowk (open since November 2026): red brick arcades in front of the shops on both sides, boards in one style, planters, benches, lamp posts with two arms, and an iron gate with steel rings at each end. The gates stand open.
 // Shape from street pictures of July and August 2026 at both ends. The length and the side lanes follow OpenStreetMap. The number of bays, planters and benches between the ends is a guess.
-import { L, mat, night, round, roll } from '../road/parts.js';
-const BRICK = mat(L.BRICK, 0xc07a64), RING = mat(L.BRICK, 0xa85c48), INNER = mat(L.BRICK, 0x9a6050), COPE = mat(L.CONCRETE, 0xb06a54), BLACK = mat(L.METAL, 0x1b1c1e), STEEL = mat(L.METAL, 0xb9bdbd), POST = mat(L.METAL, 0x8e9294), LAMP = mat(L.METAL, 0xf4f1e6, night(1, 4)), SOIL = mat(L.PLASTER, 0x5a4636), BUSH = mat(L.LEAF, 0x7f9a4c), PALM = mat(L.LEAF, 0x93a858), SLATS = mat(L.WOOD, 0x9a4e34), GAP = mat(L.METAL, 0x3c2620), GREEN = mat(L.METAL, 0x2f8f4a), TILES = mat(L.PAVE, 0xc4b2a2), BAND = mat(L.PAVE, 0xa8705c), DARK = mat(L.METAL, 0x33291f);
+import { L, mat, night, roll } from '../road/parts.js';
+const thin = c => ({ ...mat(L.BRICK, c), s: [1.2, .95] }), BRICK = thin(0xcfb8ae), RING = thin(0xdcc6ba), INNER = thin(0xb9a196), /* pale pinkish brick in courses of 5 to 6 cm (n1 to n3) */ COPE = mat(L.CONCRETE, 0xb58478), BLACK = mat(L.METAL, 0x1b1c1e), STEEL = mat(L.METAL, 0xb9bdbd), POST = mat(L.METAL, 0x8e9294), LAMP = mat(L.METAL, 0xf4f1e6, night(1, 4)), SOIL = mat(L.PLASTER, 0x5a4636), BUSH = mat(L.LEAF, 0x55683c), SLATS = mat(L.WOOD, 0x9a4e34), GAP = mat(L.METAL, 0x3c2620), GREEN = mat(L.METAL, 0x2f8f4a), TILES = mat(L.PAVE, 0xc4b2a2), BAND = mat(L.PAVE, 0xa8705c), DARK = mat(L.METAL, 0x33291f);
 import { A, T, N, HALF, DEEP, FROM, TO, GAPS, bays, bare, boardOf } from './bays.js';
 const PARTS = 4, LONG = (TO - FROM) / PARTS, SHUT = mat(L.SHUTTER, 0x7d8386);
 function bay(G, w, h, k, first, last, lod, key, shut) { // front at d 0, the wall goes .9 m back. shut: no house stands behind it, so it has a shutter of its own
@@ -17,7 +17,7 @@ function bay(G, w, h, k, first, last, lod, key, shut) { // front at d 0, the wal
 }
 function planter(F, u, y, d, lod, seed) { // a brick box with bushes
   const G = F.sub(u, y, d); G.box(-1.3, 1.3, 0, .5, -.4, .4, BRICK, 'u', 1, .8); if (lod) { G.box(-1.1, 1.1, .5, .95, -.3, .3, BUSH, 'u'); return; } G.box(-1.36, 1.36, .5, .56, -.46, .46, COPE, 'u'); G.box(-1.2, 1.2, .56, .57, -.3, .3, SOIL, 'fblru');
-  for (const [i, x] of [-.8, 0, .8].entries()) { const h = .5 + roll(seed, i) * .35, r = .3 + roll(seed, i + 5) * .1; round(G, x, 0, [[.05, .56], [r, .56 + h * .35], [r * .85, .56 + h * .75], [.03, .56 + h]], 7, i === 1 ? PALM : BUSH); }
+  for (const [i, x] of [-.8, 0, .8].entries()) { const h = .5 + roll(seed, i) * .35, r = .27 + roll(seed, i + 5) * .06, [a, b, c] = G.at(x, .56, 0); G.box(x - .08, x + .08, .56, .56 + h * .6, -.08, .08, BUSH, 'u', .9, .5); G.m.plant(3, a, b, c, r, h, r, roll(seed, i + 9) * 6.28, roll(seed, i + 13)); } // the page draws the leaves
 }
 function bench(F, u, y, d, turn) { const G = F.sub(u, y, d, turn); for (const x of [-.7, .7]) G.box(x - .04, x + .04, 0, .44, -.2, .2, BLACK, 'u'); G.fine(() => { for (const z of [-.17, 0, .17]) G.box(-.9, .9, .44, .48, z - .07, z + .07, SLATS, ''); for (const v of [.62, .8]) G.box(-.9, .9, v, v + .12, -.27, -.23, SLATS, ''); for (const x of [-.7, .7]) G.box(x - .03, x + .03, .44, .92, -.3, -.26, BLACK, 'u'); }); }
 function lampPost(F, u, y, lod) { // two arms across the street
@@ -48,7 +48,7 @@ function part(i) {
   if (i === PARTS - 1) for (const e of [-1, 1]) solid.push({ box: [31.6, 34.4, cx + e * 9 - .67, cx + e * 9 + .67], y1: 2.4 });
   return {
     id: 'rajaWalk' + i, at: { x: +(A[0] + T[0] * mid + N[0] * (HALF + DEEP)).toFixed(2), z: +(A[1] + T[1] * mid + N[1] * (HALF + DEEP)).toFixed(2), heading: 93.93 }, size: [LONG + 4.4, 2 * (HALF + DEEP), 9.2], up: 3,
-    signs: SIGNS, near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, solid, room: [[-LONG / 2, LONG / 2, -2 * HALF - DEEP, -DEEP]], // nobody sits on the benches: no picture shows it
+    signs: SIGNS, near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, solid, onGround: true, /* each arch, planter and gate takes the height of its own ground: no plain foundation */ room: [[-LONG / 2, LONG / 2, -2 * HALF - DEEP, -DEEP]], // nobody sits on the benches: no picture shows it
    
     lights: lamps.flatMap(u => [-1, 1].map(s => ({ u, v: 0, d: cx + s * 3, colour: 0xf2f6ff, power: 1.9, radius: 12 }))),
   };
