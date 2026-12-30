@@ -113,36 +113,42 @@ Keep the existing 1.9 m path check. Flag any normal stop over eight seconds outs
 Check for contacts, falls and closed queues. Compare the same seeds on both roads before and after each change.
 Check the moving view and frame time on the test PC before any merge. The fixed counter cannot prove 60 frames per second.
 
-## Short check of the revised arrival rates
+## Step 1. Timed arrivals near Faizabad
 
-On `4e04dd52`, the test PC ran one seed for three minutes after a minute to settle.
-Each vehicle at the line represents 20 vehicles per hour. Groups can enter before the count ends and pass the line later.
-No vehicle waited at either entrance at the end of the count.
+Masair `d8e5d541` uses the revised hours on the map from `86316d65`.
+Each direction and setting has three ten-minute counts after one minute to settle. Seeds 1 to 3 gave 8,285 crossings.
+The estimated hourly rates differ from their targets by at most 0.5%. No entrance had a backlog at the end.
+The entrance and the count line are some distance apart. A group can enter before the count ends and cross later.
 
-| Setting | Direction | Target/h | Entered/h | Count at line | Passed/h | Vehicles/km | Road km/h | Bikes % | Rickshaws % |
+| Setting | Direction | Target/h | Entered/h | Passed/h | Vehicles/km | Road km/h | Line km/h | Bikes % | Rickshaws % |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Normal | north | 2800 | 2800 | 138 | 2760 | 62.4 | 44.4 | 52.2 | 13.8 |
-| Normal | south | 2417 | 2420 | 121 | 2420 | 60.7 | 40.2 | 45.5 | 16.5 |
-| Rush | north | 3267 | 3300 | 164 | 3280 | 72.8 | 45.3 | 36.6 | 8.5 |
-| Rush | south | 2820 | 2880 | 146 | 2920 | 70.0 | 41.3 | 37.0 | 13.0 |
+| Quiet | north | 1680 | 1678 | 1680 | 31.4 | 53.6 | 57.8 | 37.0 | 8.2 |
+| Quiet | south | 1450 | 1448 | 1446 | 26.3 | 55.0 | 59.5 | 37.1 | 6.9 |
+| Normal | north | 2800 | 2806 | 2786 | 64.0 | 43.6 | 47.1 | 51.5 | 15.4 |
+| Normal | south | 2417 | 2414 | 2408 | 55.4 | 43.6 | 47.9 | 49.1 | 15.9 |
+| Rush | north | 3267 | 3266 | 3260 | 74.7 | 43.6 | 46.9 | 35.5 | 9.0 |
+| Rush | south | 2820 | 2828 | 2820 | 61.8 | 45.6 | 49.1 | 36.5 | 9.1 |
+| Night | north | 1167 | 1160 | 1162 | 21.8 | 53.3 | 58.7 | 31.5 | 7.1 |
+| Night | south | 1007 | 1008 | 1008 | 18.6 | 54.2 | 58.8 | 31.7 | 7.9 |
 
-The largest difference was five vehicles southbound in rush traffic. The short count cannot establish a lasting difference.
-Rush traffic still had about 37% bikes. This step changed only arrival times.
+The independent clock test passed for all eight rates, a blocked entrance and a moving observer.
+The moving test used medium quality, north 7450 to 8250 and south 13294 to 14094.
+All 24 rides finished with no contact, fall, crawl or closed queue.
+The view counts moving vehicles on the rider's side within 40 m and 44 degrees either side of the heading.
+It samples every 0.2 seconds of movement and includes vehicles behind other vehicles.
+This measures how full the road is. The camera can hide some vehicles.
 
-The independent clock check passed for all eight rates, including a blocked entrance and a moving observer.
-Two one-minute rides from north 7,450 m averaged 71 active vehicles in normal traffic and 93 in rush traffic.
-Neither ride showed an overlap, a blocked path or contact with the rider. Each recorded three sudden stops.
-The full three-seed comparison and frame times remain open for the revised rates.
+| Setting | Rides | Longest stop, s | Active vehicles | Moving ahead | Bikes ahead | Rickshaws ahead |
+|---|---:|---:|---:|---:|---:|---:|
+| Quiet | 6 | 1.58 | 41.6 | 1.43 | 0.42 | 0.08 |
+| Normal | 6 | 2.63 | 83.7 | 2.80 | 1.32 | 0.35 |
+| Rush | 6 | 2.57 | 98.2 | 2.56 | 0.84 | 0.12 |
+| Night | 6 | 0.15 | 32.5 | 1.85 | 0.71 | 0.04 |
 
-```sh
-node tools/traffic/arrivals-test.mjs
-for mode in normal rush; do
-  node tools/traffic/flow.mjs faizabad "$mode" 1 180
-  node tools/traffic_test.mjs --from=7450 --min=1 --level="$mode" --seed=1
-done
-```
+Rush traffic had fewer moving vehicles ahead than normal traffic. Only 35% to 36% of the vehicles at the line were bikes.
+The first trial changed only arrivals. Vehicle mix, driving speed and frame time need separate checks.
 
-## Completed step 1 at Faizabad with the original targets
+## Earlier trial with the original targets
 
 The first run used 5.5% for normal, 8% for rush and 2.5% for late evening. Quiet used 60% of normal.
 The clock brought all eight fixed counts within 0.6% of those original rates.
