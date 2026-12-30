@@ -591,7 +591,13 @@ export function buildChunk(id, net, near, route) {
     if (fa===1 && fb===1) {
       // Asphalt and dirt round their positions on different grids. Tuck
       // the inside edge 2 cm under the asphalt to close the join for tyres.
-      const dirt=(o,E,d,sk)=>mk(o,E,d,d<0 ? -.003 : 0,0,1,0,LAY.dirt,COL.dust,sk);
+      // The sloping ends have a split at 24 cm. Extend under that split too.
+      const dirt=(o,E,d,sk)=>{
+        const sign=o===a ? -1 : 1;
+        const along=apron(o.s+sign*2)<1 ? sign*.02 : 0;
+        return hard.v(E.x+E.ox*d+o.p.dx*along, o.p.y-(along || d<0 ? .003 : 0),
+          E.z+E.oz*d+o.p.dz*along, 0,1,0,o.s,d,COL.dust,sk,LAY.dirt,LAY.dirt);
+      };
       hard.q(dirt(a,A,-.02,sa),dirt(a,A,wa,sa*.95),dirt(b,B,wb,sb*.95),dirt(b,B,-.02,sb));
     } else {
       hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, ta, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, tb, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
