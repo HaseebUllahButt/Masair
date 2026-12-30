@@ -43,10 +43,20 @@ export class Crash {
     for (const [k, sg] of [['L', -1], ['R', 1]]) {
       let at = hw - 0.35, kind = 'open'; const old = E[k];
       for (const [h, half, name] of [[0.09, 0.09, 'kerb'], [0.5, 0.27, 'wall'], [1.0, 0.45, 'wall']]) {
-        const from = Math.max(0, hw - 3) * sg, to = (hw + 0.9) * sg; a.set(p.x + p.rx * from, p.y + h, p.z + p.rz * from); b.set(p.x + p.rx * to, p.y + h, p.z + p.rz * to); const t = this.world.cast(a, b, false); if (t >= 1) continue; const lim = Math.abs(from + (to - from) * t) - half; if (kind === 'open' ? lim < at + 0.45 : lim < at) { at = lim; kind = name; }
+        const from = Math.max(0, hw - 3) * sg, to = (hw + 0.9) * sg; a.set(p.x + p.rx * from, p.y + h, p.z + p.rz * from); b.set(p.x + p.rx * to, p.y + h, p.z + p.rz * to); const t = name === 'kerb' ? this.kerb(a, b) : this.world.cast(a, b, false); if (t >= 1) continue; const lim = Math.abs(from + (to - from) * t) - half; if (kind === 'open' ? lim < at + 0.45 : lim < at) { at = lim; kind = name; }
       }
       E[k] = { at: old && old.kind !== 'open' && Math.abs(d) < 3 ? clamp(at, old.at - 0.25, old.at + 0.25) : at, kind, y: p.y };
     } r.ways?.open(E); return E;
+  }
+  /** the first real step on the level line a -> b, 0..1. Asphalt that climbs to the side also meets this line. A step stands upright: a line 4 cm lower or higher meets it at the same place, but a slope far from there. On a slope the line goes on, as high above the ground as before */
+  kerb(a, b) {
+    const W = this.world, L = a.distanceTo(b), from = (this.kc ??= V()).copy(a), p = (this.ka ??= V()), q = (this.kb ??= V());
+    const at = (u, y) => { p.set(from.x, y, from.z); q.set(b.x, y, b.z); return u + (1 - u) * W.cast(p, q, false); };
+    for (let n = 0, u = 0, y = a.y; n < 6; n++, y += 0.09) {
+      const t = at(u, y); if (t >= 1) return 1; if (Math.abs(at(u, y - 0.04) - t) * L < 0.12 || Math.abs(at(u, y + 0.04) - t) * L < 0.12) return t;
+      u = Math.max(u, t - 0.02 / L); from.lerpVectors(a, b, u);
+    }
+    return 1;
   }
   get probes() { return PROBES; }
   matrix(lean = 0.72) { const r = this.ride, a = r.wheelie.a, [bk, up] = r.wheelie.shift(a), at = (this.bikeAtPoint ??= V()).copy(r.pos); at.x -= Math.cos(r.heading) * bk; at.z -= Math.sin(r.heading) * bk; at.y += up; this.e.set(r.pitch + a, -r.heading - Math.PI / 2, -(r.leanTotal + (r.lift ?? 0)) * lean); return this.m.compose(at, this.q.setFromEuler(this.e), this.one ??= V(1, 1, 1)); }
