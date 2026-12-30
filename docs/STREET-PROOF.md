@@ -1,246 +1,252 @@
 # Masair street evidence
 
-Lengths follow the map in metres. The way number comes from OpenStreetMap. The market lane uses the negative market outline number.
-Each row covers one game street. A photo proves only the part in view.
-The access column closes incomplete links and isolated streets. A rejected street counts as none.
-Murree Road stays open. The Islamabad list changes no access.
+All Rawalpindi streets stay open. Murree Road stays open. Islamabad has no change.
+Map lengths are in metres. A negative way number can mark a local copy or a lane inside a mapped area.
+Every street has its own row, including each unnamed road and each side of a divided road.
 
-Read the frame names in ref/town/raw, ref/landmarks/raja, ref/widths and ref/isb-verges.
-Photo numbers refer to KartaView. See real/saddar-places.md, real/middle-of-road.md and the street notes in real.
-Text only means the trade or name comes from a written source in TOWN-LIFE.md.
-A view of a building alone does not prove a street.
+* **pictures of this part** means the picture shows only the part named. Use only the items and distances in `src/town/proof.js`.
+* **one end only** means a view of a junction or approach. It cannot establish the rest of the road.
+* **text only** means a written source in TOWN-LIFE.md without a view of the road.
+* **none** means no matched view or a road the owner rejected.
+
+Bare means no automatic street plan. A picture without a location or with only a road surface gives no shop or crowd.
+Individual places have a separate list in LANDMARK-PROOF.md. There is no permission for random carts or stalls.
+
+Numbers refer to KartaView photos. See real/saddar-places.md, real/middle-of-road.md and the notes for each street.
+The film sheets are in ref/town/raw and real/murree-20-47. The other views are in ref/landmarks/raja and ref/widths.
+The school, hospital and ground near Asghar Mall have no permission. Both roads at the Dingi Khoi gate stay bare.
 
 
 ## Rawalpindi
 
-| ID | Street | m | Way | Evidence | Part and source | Access |
+| ID | Street | m | Way | Evidence | Part and source | Plan |
 |---:|---|---:|---:|---|---|---|
-| 0 | Circular Road | 563 | 23013908 | pictures of this part | circ_market_01..02, Murree to Banni and back. circ_banni_01..02 at node 16 | open |
-| 1 | Saidpur Road | 715 | 23013762 | pictures of this part | banni_saidpur_01..03 from Banni. saidpur2_01, 02:00 to 03:48 on the old leafy road | open |
-| 2 | Saidpur Road | 1686 | 233822657 | pictures of this part | saidpur2_01, divided road to old road. 1999475433 and 1999475641 at the pharmacy and school | open |
-| 3 | Saidpur Road | 1685 | 233822658 | pictures of this part | saidpur2_01, divided road to old road. 1999493097 near the pharmacy | open |
-| 4 | Sixth Road | 390 | 217317592 | none |  | closed |
-| 5 | Sixth Road | 392 | 233822656 | none |  | closed |
-| 6 | Sixth Road | 820 | 318323095 | one end only | 1999471049, 1999471113, 2000081881. Last 250 m towards the Sixth Road flyover | closed |
-| 7 | Sixth Road | 817 | 318323098 | one end only | 1999426489, 1999471161, 2000081849. First 250 m from the flyover | closed |
-| 8 | Fourth B Road | 847 | 22752409 | none | Owner excluded | closed |
-| 9 | Fourth B Road | 838 | 230847141 | none | Owner excluded | closed |
-| 10 | Unnamed | 62 | 229815098 | none |  | closed |
-| 11 | Commercial Market Road | 630 | 229815097 | pictures of this part | 2000080329..0601, south at 40 to 330 m. comm3_03 near the mall. Gap north of the tyre shop | closed |
-| 12 | Commercial Market Road | 626 | 233822661 | pictures of this part | 2000080329..0601, south at 290 to 595 m. comm3_03 near the mall. No full link | closed |
-| 13 | Commercial Market Road | 138 | 230847140 | none |  | closed |
-| 14 | Commercial Market Road | 140 | 230847142 | none |  | closed |
-| 15 | Unnamed | 392 | 22574937 | none |  | closed |
-| 16 | Fifth Road | 1589 | 125707404 | none | Owner excluded | closed |
-| 17 | Fifth Road | 1621 | 192889598 | none | Owner excluded | closed |
-| 18 | Unnamed | 10 | 125707394 | none | Owner excluded | closed |
-| 19 | Asghar Mall Road | 1026 | 23013759 | none | Owner excluded | closed |
-| 20 | Asghar Mall Road | 727 | 233822659 | none | Owner excluded | closed |
-| 21 | Asghar Mall Road | 21 | 1596164925 | none | Owner excluded | closed |
-| 22 | Asghar Mall Road | 21 | 1596164926 | none | Owner excluded | closed |
-| 23 | Asghar Mall Road | 398 | 386960847 | none | Owner excluded | closed |
-| 24 | Kartarpura Road | 259 | 26269196 | one end only | ref/landmarks/sources.md, Kala Khan corner at Banni only | closed |
-| 25 | Kartarpura Road | 424 | 125956281 | none |  | closed |
-| 26 | Jamia Masjid al-Hanan Road | 1214 | 23871411 | none |  | closed |
-| 27 | Baba Roda Road | 220 | 833791777 | none |  | closed |
-| 28 | Iqbal Road | 383 | 22703379 | one end only | 2000077289, 2000077305, divider near Committee | closed |
-| 29 | Iqbal Road | 383 | 318321579 | one end only | 2000077289, 2000077305 towards Committee | closed |
-| 30 | Iqbal Road | 494 | 318321580 | pictures of this part | 2000076729 and 2000076873 near x -600 to -488. Gap to Committee | closed |
-| 31 | Sarafa Bazar | 778 | 23494137 | pictures of this part | sarafa1_01..03, gold lane and outer jewellers. The film does not locate the full route to Murree | closed |
-| 32 | New Sarafa Bazar | 75 | 625705901 | text only |  | closed |
-| 33 | New Sarafa Bazar | 107 | 625705929 | text only |  | closed |
-| 34 | Landa Bazaar | 351 | 625705888 | text only |  | closed |
-| 35 | Bazaar Kalan | 156 | 23494051 | text only |  | closed |
-| 36 | Purana Qilla Road | 244 | 23494088 | text only |  | closed |
-| 37 | Urdu Bazar | 121 | 23493966 | none | Owner excluded | closed |
-| 38 | Jamia Masjid Road | 792 | 836341712 | none | Owner excluded | closed |
-| 39 | Imam Barra Road | 776 | 26269186 | none | Owner excluded | closed |
-| 40 | Kohati Bazaar | 423 | 263939308 | pictures of this part | banni_kohati_01..02, Banni to Murree. f063..066 at the last 21 m | open |
-| 41 | Dakhi | 147 | 377881437 | none |  | closed |
-| 42 | Allahdaad Road | 165 | 263939460 | none |  | closed |
-| 43 | Charpai Bazaar | 346 | 26269176 | none |  | closed |
-| 44 | Raja Bazar | 378 | 236165574 | none | Owner excluded | closed |
-| 45 | Raja Bazar | 379 | 318321582 | none | Owner excluded | closed |
-| 46 | Raja Bazar | 20 | 23130966 | none | Owner excluded | closed |
-| 47 | Hamilton Road | 130 | 1020614430 | none | Owner excluded | closed |
-| 48 | Hamilton Road | 339 | 23013731 | one end only | 2000075241, Hamilton at Ganj Mandi | closed |
-| 49 | Ganj Mandi Road | 90 | 14181413 | one end only | 2000075241, Hamilton crossing | closed |
-| 50 | Ganj Mandi Road | 14 | 318321583 | one end only | 2000075241, Hamilton crossing | closed |
-| 51 | Ganj Mandi Road | 582 | 236165577 | pictures of this part | 2000075465 and 2000075817, centre near Hamilton. No complete route | closed |
-| 52 | Ganj Mandi Road | 582 | 236165578 | pictures of this part | 2000075465 and 2000075817, same middle stretch. No complete route | closed |
-| 53 | Unnamed | 9 | 236165580 | none |  | closed |
-| 54 | Ganj Mandi Road | 70 | 14184756 | none |  | closed |
-| 55 | Unnamed | 111 | 23013695 | none | Owner excluded | closed |
-| 56 | Tyre Bazaar | 169 | 23526315 | none | Owner excluded | closed |
-| 57 | Bohar Bazaar | 520 | 23013722 | pictures of this part | bohar.jpg and lal_0, Lal Haveli frontage only | closed |
-| 58 | Bazar Talwaran | 272 | 23493944 | none |  | closed |
-| 59 | Kashmiri Bazaar Road | 769 | 23615369 | text only |  | closed |
-| 60 | Old Sabzi Mandi Road | 191 | 236165575 | none |  | closed |
-| 61 | Namak Mandi Bazar | 222 | 263937064 | text only |  | closed |
-| 62 | Naswari Bazaar | 269 | 625708805 | text only |  | closed |
-| 63 | Dalgiran Bazar | 162 | 625708806 | text only |  | closed |
-| 64 | Narankari Bazaar | 188 | 833369430 | text only |  | closed |
-| 65 | Unnamed | 27 | 833429412 | none |  | closed |
-| 66 | Qasai Gali | 148 | 833429402 | none |  | closed |
-| 67 | Unnamed | 112 | 833369431 | none |  | closed |
-| 68 | Unnamed | 61 | 833369433 | none |  | closed |
-| 69 | Liaqat Road | 1115 | 230824100 | pictures of this part | l1 near Fowara, mo2 at Moti Masjid, 1999553225 near the planters. Gap to Murree | closed |
-| 70 | Liaqat Road | 1121 | 230824103 | pictures of this part | m1 and 1999501177 at the mosque and planters. Gap to Murree | closed |
-| 71 | Liaqat Road | 59 | 230824101 | none |  | closed |
-| 72 | Liaqat Road | 83 | 1385915866 | one end only | sc3, sc4 and 1999554057 near Murree | closed |
-| 73 | Gordon College Road | 583 | 230824102 | none |  | closed |
-| 74 | Gordon College Road | 634 | 318321577 | none |  | closed |
-| 75 | College Road | 313 | 22703444 | none |  | closed |
-| 76 | Gawalmandi Road | 94 | 22703664 | text only |  | closed |
-| 77 | Gawalmandi Road | 64 | 22733364 | text only |  | closed |
-| 78 | Gawalmandi Road | 725 | 836294937 | text only |  | closed |
-| 79 | City Saddar Road | 916 | 23013702 | none |  | closed |
-| 80 | City Saddar Road | 82 | 23013697 | none |  | closed |
-| 81 | City Saddar Road | 337 | 23013698 | none |  | closed |
-| 82 | Bakery Road | 204 | 230805725 | none |  | closed |
-| 83 | Unnamed | 23 | 1119690772 | none |  | closed |
-| 84 | Bakery Road | 193 | 230805723 | pictures of this part | 2000069753 and 2000069833 near z 115 to 63, divider only | closed |
-| 85 | Bakery Road | 173 | 773659568 | pictures of this part | 2000069753 and 2000069833 near z 115 to 63, divider only | closed |
-| 86 | Bakery Road | 49 | 264416235 | one end only | 2000069753 at the planted strip | closed |
-| 87 | Railway Road | 1158 | 23013694 | none | Owner excluded | closed |
-| 88 | Railway Road | 464 | 23526688 | none | Owner excluded | closed |
-| 89 | Brownlow Street | 499 | 23628119 | none |  | closed |
-| 90 | Nashtar Street (Lytton Street) | 388 | 23628133 | none |  | closed |
-| 91 | Unnamed | 159 | 23628137 | none |  | closed |
-| 92 | Adamjee Street | 711 | 10316403 | text only |  | closed |
-| 93 | Kashmir Road (Dalhousie Road) | 448 | 203048384 | pictures of this part | 2000068873, 2000069065, 2000069113, 2000069145, 2000069209, from the tank to the ruins | open |
-| 94 | Kashmir Road (Dalhousie Road) | 421 | 203058397 | pictures of this part | 2000069305, 2000069369, 2000069449 and 2000069705 at 10, 94, 198 and 314 m | open |
-| 95 | Kashmir Road (Dalhousie Road) | 144 | 203048381 | pictures of this part | 2000069705, opposite side near the planted median | open |
-| 96 | Kashmir Road (Dalhousie Road) | 736 | 230805727 | pictures of this part | 2000069369, 2000069449 and 2000069113..9145, opposite side and divider towards Murree | open |
-| 97 | Kashmir Road (Dalhousie Road) | 205 | 203058395 | none |  | closed |
-| 98 | Kashmir Road (Dalhousie Road) | 362 | 203058393 | pictures of this part | 1999537625 at 130 m and 1999533993 south of Haider, gap to the Mall | closed |
-| 99 | Kashmir Road (Dalhousie Road) | 385 | 688983175 | pictures of this part | 2000065145 at the Mall and 1999533993 near Haider. No long view of the north part | closed |
-| 100 | Haider Road (Lawrence Road) | 1070 | 10316238 | pictures of this part | 1999535593..6841, twelve stops from 45 to 1046 m. See saddar-places.md | open |
-| 101 | Haider Road | 450 | 230172022 | pictures of this part | 1999536473..6841 from the garden wall to Murree, 419 to 22 m | open |
-| 102 | Haider Road | 223 | 230172024 | pictures of this part | 1999535977, 1999536073 and 1999536089 from the shops to the post office | open |
-| 103 | Haider Road (Lawrence Road) | 396 | 230172025 | pictures of this part | 1999535593..5881 from the petrol station to the corner shops, 350 to 50 m | open |
-| 104 | Hospital Road | 563 | 23526839 | none |  | closed |
-| 105 | Burton Road | 347 | 11019979 | none |  | closed |
-| 106 | Naseer ud Din Road (Canning Road) | 363 | 10316231 | text only |  | closed |
-| 107 | Mackeson Road | 440 | 1445828280 | none |  | closed |
-| 108 | Police Station Road | 281 | 23013611 | none |  | closed |
-| 109 | Police Station Road | 370 | 836294936 | none |  | closed |
-| 110 | Hari Road | 187 | 836294935 | none |  | closed |
-| 111 | Station Road | 282 | 10316241 | none |  | closed |
-| 112 | Unnamed | 15 | 264416970 | none |  | closed |
-| 113 | Garden Road | 356 | 23130990 | none |  | closed |
-| 114 | Unnamed | 60 | 377879745 | none |  | closed |
-| 115 | Unnamed | 143 | 377881436 | none |  | closed |
-| 116 | Unnamed | 130 | 377881440 | none |  | closed |
-| 117 | Unnamed | 124 | 377881929 | none |  | closed |
-| 118 | Unnamed | 227 | 377883327 | none |  | closed |
-| 119 | Unnamed | 124 | 377883549 | none |  | closed |
-| 120 | Unnamed | 168 | 377883550 | none |  | closed |
-| 121 | Unnamed | 118 | 578953797 | none |  | closed |
-| 122 | Unnamed | 102 | 578978395 | none |  | closed |
-| 123 | Unnamed | 257 | 578978401 | none |  | closed |
-| 124 | Unnamed | 146 | 578978406 | none |  | closed |
-| 125 | Unnamed | 185 | 578978414 | none |  | closed |
-| 126 | Unnamed | 115 | 578978422 | none |  | closed |
-| 127 | Unnamed | 83 | 585475183 | none |  | closed |
-| 128 | Unnamed | 156 | 585475185 | none |  | closed |
-| 129 | Unnamed | 165 | 585475188 | none |  | closed |
-| 130 | Unnamed | 56 | 585475189 | none |  | closed |
-| 131 | Unnamed | 158 | 585475198 | none |  | closed |
-| 132 | Unnamed | 75 | 585475199 | none |  | closed |
-| 133 | Unnamed | 190 | 585475201 | none |  | closed |
-| 134 | Unnamed | 107 | 585477063 | none |  | closed |
-| 135 | Unnamed | 109 | 585477071 | none |  | closed |
-| 136 | Unnamed | 87 | 585477073 | none |  | closed |
-| 137 | Unnamed | 175 | 585477076 | none |  | closed |
-| 138 | Street 1 | 134 | 625705889 | none |  | closed |
-| 139 | Street 2 | 136 | 625705890 | none |  | closed |
-| 140 | Street 3 | 140 | 625705891 | none |  | closed |
-| 141 | Farooqui Street | 143 | 625705902 | none |  | closed |
-| 142 | Sootar Gali | 160 | 625705927 | none |  | closed |
-| 143 | Unnamed | 88 | 684436793 | none | Owner excluded | closed |
-| 144 | Unnamed | 113 | 684436794 | none |  | closed |
-| 145 | Unnamed | 289 | 684436796 | none |  | closed |
-| 146 | Unnamed | 89 | 760118249 | none |  | closed |
-| 147 | Gali Shah Haq Chiragh | 70 | 780495835 | none |  | closed |
-| 148 | Unnamed | 90 | 780498664 | none |  | closed |
-| 149 | Unnamed | 69 | 780498665 | none |  | closed |
-| 150 | Unnamed | 20 | 780501639 | none |  | closed |
-| 151 | Unnamed | 149 | 780861077 | none |  | closed |
-| 152 | Tal Wali Gali | 179 | 781190760 | none |  | closed |
-| 153 | Unnamed | 124 | 781190761 | none |  | closed |
-| 154 | Dakhi | 64 | 781190762 | none |  | closed |
-| 155 | Unnamed | 90 | 781302145 | none |  | closed |
-| 156 | Unnamed | 33 | 781302148 | none |  | closed |
-| 157 | Unnamed | 87 | 781302149 | none |  | closed |
-| 158 | Unnamed | 277 | 833272124 | none |  | closed |
-| 159 | Unnamed | 94 | 833360058 | none |  | closed |
-| 160 | Unnamed | 54 | 833360062 | none |  | closed |
-| 161 | Unnamed | 36 | 833360064 | none |  | closed |
-| 162 | Unnamed | 76 | 833360065 | none |  | closed |
-| 163 | Unnamed | 82 | 833360066 | none |  | closed |
-| 164 | Unnamed | 117 | 833360071 | none |  | closed |
-| 165 | Unnamed | 106 | 833362130 | none |  | closed |
-| 166 | Unnamed | 95 | 833362131 | none |  | closed |
-| 167 | Unnamed | 149 | 833362135 | none |  | closed |
-| 168 | Unnamed | 62 | 833362139 | none |  | closed |
-| 169 | Unnamed | 87 | 833362141 | none |  | closed |
-| 170 | Unnamed | 41 | 833362144 | none |  | closed |
-| 171 | Unnamed | 52 | 833362145 | none |  | closed |
-| 172 | Unnamed | 54 | 833362146 | none |  | closed |
-| 173 | Unnamed | 39 | 833362147 | none |  | closed |
-| 174 | Unnamed | 28 | 833362148 | none |  | closed |
-| 175 | Unnamed | 29 | 833362149 | none |  | closed |
-| 176 | Unnamed | 50 | 833362151 | none |  | closed |
-| 177 | Unnamed | 107 | 833362161 | none |  | closed |
-| 178 | Unnamed | 77 | 833367078 | none |  | closed |
-| 179 | Unnamed | 65 | 833367085 | none |  | closed |
-| 180 | Unnamed | 156 | 833367086 | none |  | closed |
-| 181 | Unnamed | 207 | 833367126 | none |  | closed |
-| 182 | Unnamed | 145 | 833367127 | none |  | closed |
-| 183 | Unnamed | 154 | 833367128 | none |  | closed |
-| 184 | Unnamed | 138 | 833367130 | none |  | closed |
-| 185 | Unnamed | 122 | 833367133 | none |  | closed |
-| 186 | Unnamed | 57 | 833367137 | none |  | closed |
-| 187 | Unnamed | 91 | 833367138 | none |  | closed |
-| 188 | Unnamed | 13 | 833367140 | none |  | closed |
-| 189 | Unnamed | 75 | 833367141 | none |  | closed |
-| 190 | Unnamed | 46 | 833367142 | none |  | closed |
-| 191 | Unnamed | 45 | 833369412 | none |  | closed |
-| 192 | Unnamed | 211 | 833369426 | none |  | closed |
-| 193 | Unnamed | 108 | 833369428 | none |  | closed |
-| 194 | Unnamed | 113 | 833371173 | none |  | closed |
-| 195 | Unnamed | 35 | 833429456 | none |  | closed |
-| 196 | Unnamed | 58 | 833774146 | none |  | closed |
-| 197 | Unnamed | 42 | 833774182 | none |  | closed |
-| 198 | Unnamed | 50 | 833774186 | none |  | closed |
-| 199 | Unnamed | 49 | 833774190 | none |  | closed |
-| 200 | Unnamed | 63 | 833774217 | none |  | closed |
-| 201 | Unnamed | 51 | 833774219 | none |  | closed |
-| 202 | Unnamed | 116 | 833774222 | none |  | closed |
-| 203 | Unnamed | 46 | 833774225 | none |  | closed |
-| 204 | Unnamed | 78 | 833774234 | none |  | closed |
-| 205 | Unnamed | 95 | 833774241 | none |  | closed |
-| 206 | Unnamed | 86 | 833774245 | none |  | closed |
-| 207 | Unnamed | 89 | 833774247 | none |  | closed |
-| 208 | Unnamed | 35 | 833791775 | none |  | closed |
-| 209 | Unnamed | 101 | 833791787 | none |  | closed |
-| 210 | Unnamed | 25 | 833791791 | none |  | closed |
-| 211 | Unnamed | 88 | 833791793 | none |  | closed |
-| 212 | Unnamed | 42 | 833791796 | none |  | closed |
-| 213 | Unnamed | 58 | 833791797 | none |  | closed |
-| 214 | Unnamed | 36 | 834302036 | none |  | closed |
-| 215 | Kucha Shah Wali Allah | 95 | 1590611176 | none |  | closed |
-| 216 | Street 11 | 100 | 1590611178 | none |  | closed |
-| 217 | Unnamed | 63 | 376412150 | none |  | closed |
-| 218 | Fowara Chowk | 98 | 318321576 | pictures of this part | chowk.jpg and 2000076153, Fowara ring | closed |
-| 219 | Unnamed | 49 | 230824098 | none |  | closed |
-| 220 | Holy Family Road | 200 | 23872300 | none | Owner excluded | closed |
-| 221 | Commercial Market lane | 140 | -125848951 | pictures of this part | comm3_02..03, arch walk to the mall, 01:55 to 03:45 | closed |
+| 0 | Circular Road | 563 | 23013908 | pictures of this part | circ_market_01..02, Murree to Banni and back. circ_banni_01..02 at node 16 | listed parts |
+| 1 | Saidpur Road | 715 | 23013762 | pictures of this part | banni_saidpur_01..03 from Banni. saidpur2_01, 02:00 to 03:48 on the old leafy road | listed parts |
+| 2 | Saidpur Road | 1686 | 233822657 | pictures of this part | saidpur2_01, divided road to old road. 1999475433 and 1999475641 at the pharmacy and school | listed parts |
+| 3 | Saidpur Road | 1685 | 233822658 | pictures of this part | saidpur2_01, divided road to old road. 1999493097 near the pharmacy | listed parts |
+| 4 | Sixth Road | 390 | 217317592 | none |  | bare |
+| 5 | Sixth Road | 392 | 233822656 | none |  | bare |
+| 6 | Sixth Road | 820 | 318323095 | one end only | 1999471049, 1999471113, 2000081881. Last 250 m towards the Sixth Road flyover | bare |
+| 7 | Sixth Road | 817 | 318323098 | one end only | 1999426489, 1999471161, 2000081849. First 250 m from the flyover | bare |
+| 8 | Fourth B Road | 847 | 22752409 | none | Owner excluded | bare |
+| 9 | Fourth B Road | 838 | 230847141 | none | Owner excluded | bare |
+| 10 | Unnamed | 62 | 229815098 | none |  | bare |
+| 11 | Commercial Market Road | 630 | 229815097 | pictures of this part | 2000080329..0601, south at 40 to 330 m. comm3_03 near the mall. Gap north of the tyre shop | listed parts |
+| 12 | Commercial Market Road | 626 | 233822661 | pictures of this part | 2000080329..0601, south at 290 to 595 m. comm3_03 near the mall. No full link | listed parts |
+| 13 | Commercial Market Road | 138 | 230847140 | none |  | bare |
+| 14 | Commercial Market Road | 140 | 230847142 | none |  | bare |
+| 15 | Unnamed | 392 | 22574937 | none |  | bare |
+| 16 | Fifth Road | 1589 | 125707404 | none | Owner excluded | bare |
+| 17 | Fifth Road | 1621 | 192889598 | none | Owner excluded | bare |
+| 18 | Unnamed | 10 | 125707394 | none | Owner excluded | bare |
+| 19 | Asghar Mall Road | 1026 | 23013759 | none | Owner excluded | bare |
+| 20 | Asghar Mall Road | 727 | 233822659 | none | Owner excluded | bare |
+| 21 | Asghar Mall Road | 21 | 1596164925 | none | Owner excluded | bare |
+| 22 | Asghar Mall Road | 21 | 1596164926 | none | Owner excluded | bare |
+| 23 | Asghar Mall Road | 398 | 386960847 | none | Owner excluded | bare |
+| 24 | Kartarpura Road | 259 | 26269196 | one end only | ref/landmarks/sources.md, Kala Khan corner at Banni only | bare |
+| 25 | Kartarpura Road | 424 | 125956281 | none |  | bare |
+| 26 | Jamia Masjid al-Hanan Road | 1214 | 23871411 | none |  | bare |
+| 27 | Baba Roda Road | 220 | 833791777 | none |  | bare |
+| 28 | Iqbal Road | 383 | 22703379 | one end only | 2000077289, 2000077305, divider near Committee | bare |
+| 29 | Iqbal Road | 383 | 318321579 | one end only | 2000077289, 2000077305 towards Committee | bare |
+| 30 | Iqbal Road | 494 | 318321580 | pictures of this part | 2000076729 and 2000076873 near x -600 to -488. Gap to Committee | bare |
+| 31 | Sarafa Bazar | 778 | 23494137 | pictures of this part | sarafa1_01..03, gold lane and outer jewellers. The film does not locate the full route to Murree | bare |
+| 32 | New Sarafa Bazar | 75 | 625705901 | text only |  | bare |
+| 33 | New Sarafa Bazar | 107 | 625705929 | text only |  | bare |
+| 34 | Landa Bazaar | 351 | 625705888 | text only |  | bare |
+| 35 | Bazaar Kalan | 156 | 23494051 | text only |  | bare |
+| 36 | Purana Qilla Road | 244 | 23494088 | text only |  | bare |
+| 37 | Urdu Bazar | 121 | 23493966 | none | Owner excluded | bare |
+| 38 | Jamia Masjid Road | 792 | 836341712 | none | Owner excluded | bare |
+| 39 | Imam Barra Road | 776 | 26269186 | none | Owner excluded | bare |
+| 40 | Kohati Bazaar | 423 | 263939308 | pictures of this part | banni_kohati_01..02, Banni to Murree. f063..066 at the last 21 m | listed parts |
+| 41 | Dakhi | 147 | 377881437 | none |  | bare |
+| 42 | Allahdaad Road | 165 | 263939460 | none |  | bare |
+| 43 | Charpai Bazaar | 346 | 26269176 | none |  | bare |
+| 44 | Raja Bazar | 378 | 236165574 | none | Owner excluded | bare |
+| 45 | Raja Bazar | 379 | 318321582 | none | Owner excluded | bare |
+| 46 | Raja Bazar | 20 | 23130966 | none | Owner excluded | bare |
+| 47 | Hamilton Road | 130 | 1020614430 | none | Owner excluded | bare |
+| 48 | Hamilton Road | 339 | 23013731 | one end only | 2000075241, Hamilton at Ganj Mandi | bare |
+| 49 | Ganj Mandi Road | 90 | 14181413 | one end only | 2000075241, Hamilton crossing | bare |
+| 50 | Ganj Mandi Road | 14 | 318321583 | one end only | 2000075241, Hamilton crossing | bare |
+| 51 | Ganj Mandi Road | 582 | 236165577 | pictures of this part | 2000075465 and 2000075817, centre near Hamilton. No complete route | bare |
+| 52 | Ganj Mandi Road | 582 | 236165578 | pictures of this part | 2000075465 and 2000075817, same middle stretch. No complete route | bare |
+| 53 | Unnamed | 9 | 236165580 | none |  | bare |
+| 54 | Ganj Mandi Road | 70 | 14184756 | none |  | bare |
+| 55 | Unnamed | 111 | 23013695 | none | Owner excluded | bare |
+| 56 | Tyre Bazaar | 169 | 23526315 | none | Owner excluded | bare |
+| 57 | Bohar Bazaar | 520 | 23013722 | pictures of this part | bohar.jpg and lal_0, Lal Haveli frontage only | bare |
+| 58 | Bazar Talwaran | 272 | 23493944 | none |  | bare |
+| 59 | Kashmiri Bazaar Road | 769 | 23615369 | text only |  | bare |
+| 60 | Old Sabzi Mandi Road | 191 | 236165575 | none |  | bare |
+| 61 | Namak Mandi Bazar | 222 | 263937064 | text only |  | bare |
+| 62 | Naswari Bazaar | 269 | 625708805 | text only |  | bare |
+| 63 | Dalgiran Bazar | 162 | 625708806 | text only |  | bare |
+| 64 | Narankari Bazaar | 188 | 833369430 | text only |  | bare |
+| 65 | Unnamed | 27 | 833429412 | none |  | bare |
+| 66 | Qasai Gali | 148 | 833429402 | none |  | bare |
+| 67 | Unnamed | 112 | 833369431 | none |  | bare |
+| 68 | Unnamed | 61 | 833369433 | none |  | bare |
+| 69 | Liaqat Road | 1115 | 230824100 | pictures of this part | l1 near Fowara, mo2 at Moti Masjid, 1999553225 near the planters. Gap to Murree | bare |
+| 70 | Liaqat Road | 1121 | 230824103 | pictures of this part | m1 and 1999501177 at the mosque and planters. Gap to Murree | bare |
+| 71 | Liaqat Road | 59 | 230824101 | none |  | bare |
+| 72 | Liaqat Road | 83 | 1385915866 | one end only | sc3, sc4 and 1999554057 near Murree | bare |
+| 73 | Gordon College Road | 583 | 230824102 | none |  | bare |
+| 74 | Gordon College Road | 634 | 318321577 | none |  | bare |
+| 75 | College Road | 313 | 22703444 | none |  | bare |
+| 76 | Gawalmandi Road | 94 | 22703664 | text only |  | bare |
+| 77 | Gawalmandi Road | 64 | 22733364 | text only |  | bare |
+| 78 | Gawalmandi Road | 725 | 836294937 | text only |  | bare |
+| 79 | City Saddar Road | 916 | 23013702 | none |  | bare |
+| 80 | City Saddar Road | 82 | 23013697 | none |  | bare |
+| 81 | City Saddar Road | 337 | 23013698 | none |  | bare |
+| 82 | Bakery Road | 204 | 230805725 | none |  | bare |
+| 83 | Unnamed | 23 | 1119690772 | none |  | bare |
+| 84 | Bakery Road | 193 | 230805723 | pictures of this part | 2000069753 and 2000069833 near z 115 to 63, divider only | bare |
+| 85 | Bakery Road | 173 | 773659568 | pictures of this part | 2000069753 and 2000069833 near z 115 to 63, divider only | bare |
+| 86 | Bakery Road | 49 | 264416235 | one end only | 2000069753 at the planted strip | bare |
+| 87 | Railway Road | 1158 | 23013694 | none | Owner excluded | bare |
+| 88 | Railway Road | 464 | 23526688 | none | Owner excluded | bare |
+| 89 | Brownlow Street | 499 | 23628119 | none |  | bare |
+| 90 | Nashtar Street (Lytton Street) | 388 | 23628133 | none |  | bare |
+| 91 | Unnamed | 159 | 23628137 | none |  | bare |
+| 92 | Adamjee Street | 711 | 10316403 | text only |  | bare |
+| 93 | Kashmir Road (Dalhousie Road) | 448 | 203048384 | pictures of this part | 2000068873, 2000069065, 2000069113, 2000069145, 2000069209, from the tank to the ruins | listed parts |
+| 94 | Kashmir Road (Dalhousie Road) | 421 | 203058397 | pictures of this part | 2000069305, 2000069369, 2000069449 and 2000069705 at 10, 94, 198 and 314 m | listed parts |
+| 95 | Kashmir Road (Dalhousie Road) | 144 | 203048381 | pictures of this part | 2000069705, opposite side near the planted median | listed parts |
+| 96 | Kashmir Road (Dalhousie Road) | 736 | 230805727 | pictures of this part | 2000069369, 2000069449 and 2000069113..9145, opposite side and divider towards Murree | listed parts |
+| 97 | Kashmir Road (Dalhousie Road) | 205 | 203058395 | none |  | bare |
+| 98 | Kashmir Road (Dalhousie Road) | 362 | 203058393 | pictures of this part | 1999537625 at 130 m and 1999533993 south of Haider, gap to the Mall | listed parts |
+| 99 | Kashmir Road (Dalhousie Road) | 385 | 688983175 | pictures of this part | 2000065145 at the Mall and 1999533993 near Haider. No long view of the north part | listed parts |
+| 100 | Haider Road (Lawrence Road) | 1070 | 10316238 | pictures of this part | 1999535593..6841, twelve stops from 45 to 1046 m. See saddar-places.md | listed parts |
+| 101 | Haider Road | 450 | 230172022 | pictures of this part | 1999536473..6841 from the garden wall to Murree, 419 to 22 m | listed parts |
+| 102 | Haider Road | 223 | 230172024 | pictures of this part | 1999535977, 1999536073 and 1999536089 from the shops to the post office | listed parts |
+| 103 | Haider Road (Lawrence Road) | 396 | 230172025 | pictures of this part | 1999535593..5881 from the petrol station to the corner shops, 350 to 50 m | listed parts |
+| 104 | Hospital Road | 563 | 23526839 | none |  | bare |
+| 105 | Burton Road | 347 | 11019979 | none |  | bare |
+| 106 | Naseer ud Din Road (Canning Road) | 363 | 10316231 | text only |  | bare |
+| 107 | Mackeson Road | 440 | 1445828280 | none |  | bare |
+| 108 | Police Station Road | 281 | 23013611 | none |  | bare |
+| 109 | Police Station Road | 370 | 836294936 | none |  | bare |
+| 110 | Hari Road | 187 | 836294935 | none |  | bare |
+| 111 | Station Road | 282 | 10316241 | none |  | bare |
+| 112 | Unnamed | 15 | 264416970 | none |  | bare |
+| 113 | Garden Road | 356 | 23130990 | none |  | bare |
+| 114 | Unnamed | 60 | 377879745 | none |  | bare |
+| 115 | Unnamed | 143 | 377881436 | none |  | bare |
+| 116 | Unnamed | 130 | 377881440 | none |  | bare |
+| 117 | Unnamed | 124 | 377881929 | none |  | bare |
+| 118 | Unnamed | 227 | 377883327 | none |  | bare |
+| 119 | Unnamed | 124 | 377883549 | none |  | bare |
+| 120 | Unnamed | 168 | 377883550 | none |  | bare |
+| 121 | Unnamed | 118 | 578953797 | none |  | bare |
+| 122 | Unnamed | 102 | 578978395 | none |  | bare |
+| 123 | Unnamed | 257 | 578978401 | none |  | bare |
+| 124 | Unnamed | 146 | 578978406 | none |  | bare |
+| 125 | Unnamed | 185 | 578978414 | none |  | bare |
+| 126 | Unnamed | 115 | 578978422 | none |  | bare |
+| 127 | Unnamed | 83 | 585475183 | none |  | bare |
+| 128 | Unnamed | 156 | 585475185 | none |  | bare |
+| 129 | Unnamed | 165 | 585475188 | none |  | bare |
+| 130 | Unnamed | 56 | 585475189 | none |  | bare |
+| 131 | Unnamed | 158 | 585475198 | none |  | bare |
+| 132 | Unnamed | 75 | 585475199 | none |  | bare |
+| 133 | Unnamed | 190 | 585475201 | none |  | bare |
+| 134 | Unnamed | 107 | 585477063 | none |  | bare |
+| 135 | Unnamed | 109 | 585477071 | none |  | bare |
+| 136 | Unnamed | 87 | 585477073 | none |  | bare |
+| 137 | Unnamed | 175 | 585477076 | none |  | bare |
+| 138 | Street 1 | 134 | 625705889 | none |  | bare |
+| 139 | Street 2 | 136 | 625705890 | none |  | bare |
+| 140 | Street 3 | 140 | 625705891 | none |  | bare |
+| 141 | Farooqui Street | 143 | 625705902 | none |  | bare |
+| 142 | Sootar Gali | 160 | 625705927 | none |  | bare |
+| 143 | Unnamed | 88 | 684436793 | none | Owner excluded | bare |
+| 144 | Unnamed | 113 | 684436794 | none |  | bare |
+| 145 | Unnamed | 289 | 684436796 | none |  | bare |
+| 146 | Unnamed | 89 | 760118249 | none |  | bare |
+| 147 | Gali Shah Haq Chiragh | 70 | 780495835 | none |  | bare |
+| 148 | Unnamed | 90 | 780498664 | none |  | bare |
+| 149 | Unnamed | 69 | 780498665 | none |  | bare |
+| 150 | Unnamed | 20 | 780501639 | none |  | bare |
+| 151 | Unnamed | 149 | 780861077 | none |  | bare |
+| 152 | Tal Wali Gali | 179 | 781190760 | none |  | bare |
+| 153 | Unnamed | 124 | 781190761 | none |  | bare |
+| 154 | Dakhi | 64 | 781190762 | none |  | bare |
+| 155 | Unnamed | 90 | 781302145 | none |  | bare |
+| 156 | Unnamed | 33 | 781302148 | none |  | bare |
+| 157 | Unnamed | 87 | 781302149 | none |  | bare |
+| 158 | Unnamed | 277 | 833272124 | none |  | bare |
+| 159 | Unnamed | 94 | 833360058 | none |  | bare |
+| 160 | Unnamed | 54 | 833360062 | none |  | bare |
+| 161 | Unnamed | 36 | 833360064 | none |  | bare |
+| 162 | Unnamed | 76 | 833360065 | none |  | bare |
+| 163 | Unnamed | 82 | 833360066 | none |  | bare |
+| 164 | Unnamed | 117 | 833360071 | none |  | bare |
+| 165 | Unnamed | 106 | 833362130 | none |  | bare |
+| 166 | Unnamed | 95 | 833362131 | none |  | bare |
+| 167 | Unnamed | 149 | 833362135 | none |  | bare |
+| 168 | Unnamed | 62 | 833362139 | none |  | bare |
+| 169 | Unnamed | 87 | 833362141 | none |  | bare |
+| 170 | Unnamed | 41 | 833362144 | none |  | bare |
+| 171 | Unnamed | 52 | 833362145 | none |  | bare |
+| 172 | Unnamed | 54 | 833362146 | none |  | bare |
+| 173 | Unnamed | 39 | 833362147 | none |  | bare |
+| 174 | Unnamed | 28 | 833362148 | none |  | bare |
+| 175 | Unnamed | 29 | 833362149 | none |  | bare |
+| 176 | Unnamed | 50 | 833362151 | none |  | bare |
+| 177 | Unnamed | 107 | 833362161 | none |  | bare |
+| 178 | Unnamed | 77 | 833367078 | none |  | bare |
+| 179 | Unnamed | 65 | 833367085 | none |  | bare |
+| 180 | Unnamed | 156 | 833367086 | none |  | bare |
+| 181 | Unnamed | 207 | 833367126 | none |  | bare |
+| 182 | Unnamed | 145 | 833367127 | none |  | bare |
+| 183 | Unnamed | 154 | 833367128 | none |  | bare |
+| 184 | Unnamed | 138 | 833367130 | none |  | bare |
+| 185 | Unnamed | 122 | 833367133 | none |  | bare |
+| 186 | Unnamed | 57 | 833367137 | none |  | bare |
+| 187 | Unnamed | 91 | 833367138 | none |  | bare |
+| 188 | Unnamed | 13 | 833367140 | none |  | bare |
+| 189 | Unnamed | 75 | 833367141 | none |  | bare |
+| 190 | Unnamed | 46 | 833367142 | none |  | bare |
+| 191 | Unnamed | 45 | 833369412 | none |  | bare |
+| 192 | Unnamed | 211 | 833369426 | none |  | bare |
+| 193 | Unnamed | 108 | 833369428 | none |  | bare |
+| 194 | Unnamed | 113 | 833371173 | none |  | bare |
+| 195 | Unnamed | 35 | 833429456 | none |  | bare |
+| 196 | Unnamed | 58 | 833774146 | none |  | bare |
+| 197 | Unnamed | 42 | 833774182 | none |  | bare |
+| 198 | Unnamed | 50 | 833774186 | none |  | bare |
+| 199 | Unnamed | 49 | 833774190 | none |  | bare |
+| 200 | Unnamed | 63 | 833774217 | none |  | bare |
+| 201 | Unnamed | 51 | 833774219 | none |  | bare |
+| 202 | Unnamed | 116 | 833774222 | none |  | bare |
+| 203 | Unnamed | 46 | 833774225 | none |  | bare |
+| 204 | Unnamed | 78 | 833774234 | none |  | bare |
+| 205 | Unnamed | 95 | 833774241 | none |  | bare |
+| 206 | Unnamed | 86 | 833774245 | none |  | bare |
+| 207 | Unnamed | 89 | 833774247 | none |  | bare |
+| 208 | Unnamed | 35 | 833791775 | none |  | bare |
+| 209 | Unnamed | 101 | 833791787 | none |  | bare |
+| 210 | Unnamed | 25 | 833791791 | none |  | bare |
+| 211 | Unnamed | 88 | 833791793 | none |  | bare |
+| 212 | Unnamed | 42 | 833791796 | none |  | bare |
+| 213 | Unnamed | 58 | 833791797 | none |  | bare |
+| 214 | Unnamed | 36 | 834302036 | none |  | bare |
+| 215 | Kucha Shah Wali Allah | 95 | 1590611176 | none |  | bare |
+| 216 | Street 11 | 100 | 1590611178 | none |  | bare |
+| 217 | Unnamed | 63 | 376412150 | none |  | bare |
+| 218 | Fowara Chowk | 98 | 318321576 | pictures of this part | chowk.jpg and 2000076153, Fowara ring | bare |
+| 219 | Unnamed | 49 | 230824098 | none |  | bare |
+| 220 | Holy Family Road | 200 | 23872300 | none | Owner excluded | bare |
+| 221 | Commercial Market lane | 140 | -125848951 | pictures of this part | comm3_02..03, arch walk to the mall, 01:55 to 03:45 | listed parts |
 
 ## Islamabad
 
-| ID | Street | m | Way | Evidence | Part and source | Access |
+| ID | Street | m | Way | Evidence | Part and source | Plan |
 |---:|---|---:|---:|---|---|---|
 | 222 | Unnamed | 522 | 5191348 | one end only | isb-verges/faiz.jpg at Faizabad | unchanged |
 | 223 | Unnamed | 415 | 23012258 | one end only | isb-verges/faiz.jpg at Faizabad | unchanged |
@@ -595,117 +601,3 @@ A view of a building alone does not prove a street.
 | 572 | Khushal Khan Khattak Road | 55 | 25421112 | none |  | unchanged |
 | 573 | Khushal Khan Khattak Road | 53 | 16787419 | none |  | unchanged |
 | 574 | Saddar Road | 56 | 16787533 | none |  | unchanged |
-
-## Missing links
-
-Shortest extra map distance to a node of each closed street with pictures. Open streets cost zero. Both directions count. These are survey routes only. A zero means an end touches an open road but coverage is incomplete.
-
-| ID | m | Ways to check from Murree Road by street ID |
-|---:|---:|---|
-| 11 | 170 | 14 Commercial Market Road, 10 unnamed |
-| 12 | 160 | 13 Commercial Market Road, 10 unnamed |
-| 30 | 383 | 28 Iqbal Road |
-| 31 | 0 |  |
-| 51 | 898 | 28 Iqbal Road, 30 Iqbal Road, 218 Fowara Chowk |
-| 52 | 908 | 28 Iqbal Road, 30 Iqbal Road, 218 Fowara Chowk |
-| 57 | 477 | 28 Iqbal Road, 30 Iqbal Road |
-| 69 | 103 | 72 Liaqat Road, 219 unnamed |
-| 70 | 87 | 72 Liaqat Road, 219 unnamed |
-| 84 | 0 |  |
-| 85 | 40 | 86 Bakery Road |
-| 98 | 0 |  |
-| 99 | 0 |  |
-| 218 | 877 | 28 Iqbal Road, 30 Iqbal Road |
-| 221 | 660 | 13 Commercial Market Road, 10 unnamed, 12 Commercial Market Road |
-
-## Closed turns
-
-| Node | From | Closed street IDs |
-|---:|---|---|
-| 1 | 0 | 125 |
-| 2 | 0 | 124 |
-| 3 | 0 | 151 |
-| 4 | 0 | 176 |
-| 5 | 0 | 42, 123 |
-| 6 | 0 | 180 |
-| 7 | 0 | 170 |
-| 8 | 0 | 169 |
-| 9 | 0 | 168 |
-| 10 | 0 | 179 |
-| 11 | 0 | 175 |
-| 12 | 0 | 216 |
-| 13 | 0 | 174 |
-| 14 | 0 | 172 |
-| 15 | 0 | 178 |
-| 16 | 0, 1, 40 | 38 |
-| 17 | 1, 2, 3 | 19, 20 |
-| 18 | 1 | 164 |
-| 19 | 1 | 132 |
-| 20 | 1 | 163 |
-| 21 | 1 | 131 |
-| 22 | 1 | 162 |
-| 23 | 1 | 161 |
-| 24 | 1 | 129 |
-| 25 | 1 | 128 |
-| 26 | 1 | 160 |
-| 27 | 1 | 127 |
-| 28 | 1 | 159 |
-| 29 | 1 | 137 |
-| 30 | 1 | 24 |
-| 31 | 1 | 210 |
-| 32 | 1 | 43 |
-| 33 | 2 | 8, 9 |
-| 34 | 2 | 17 |
-| 35 | 2 | 16 |
-| 36 | 2 | 5 |
-| 37 | 2 | 4 |
-| 38 | 3 | 4 |
-| 39 | 3 | 5 |
-| 40 | 3 | 16 |
-| 41 | 3 | 17 |
-| 42 | 3 | 9 |
-| 43 | 3 | 8 |
-| 49 | Murree or service road | 6 |
-| 50 | Murree or service road | 7 |
-| 61 | Murree or service road | 13 |
-| 62 | Murree or service road | 14 |
-| 70 | Murree or service road | 17 |
-| 71 | Murree or service road | 18 |
-| 76 | Murree or service road | 21 |
-| 77 | Murree or service road | 22 |
-| 82 | Murree or service road | 28 |
-| 84 | Murree or service road | 29 |
-| 116 | Murree or service road | 31 |
-| 171 | 40 | 211 |
-| 172 | 40 | 173 |
-| 173 | 40 | 171 |
-| 174 | 40 | 212 |
-| 175 | 40 | 177 |
-| 176 | 40 | 167 |
-| 177 | 40 | 213 |
-| 178 | 40 | 166 |
-| 179 | 40 | 165 |
-| 180 | 40 | 158 |
-| 183 | Murree or service road | 42 |
-| 228 | Murree or service road | 72 |
-| 239 | 95 | 84 |
-| 240 | 94 | 84 |
-| 243 | 94 | 86 |
-| 244 | 95 | 86 |
-| 251 | 93 | 88 |
-| 252 | 96 | 88 |
-| 262 | 94 | 105 |
-| 263 | 94, 95 | 97 |
-| 265 | 96 | 105 |
-| 267 | 100 | 98 |
-| 268 | 101 | 98 |
-| 271 | 101, 102 | 99 |
-| 272 | 100 | 99 |
-| 274 | 100 | 108 |
-| 275 | 100 | 104 |
-| 276 | 100 | 106 |
-| 279 | 101 | 106 |
-| 280 | 102, 103 | 104 |
-| 281 | 103 | 108 |
-| 284 | Murree or service road | 105 |
-| 287 | Murree or service road | 107 |
