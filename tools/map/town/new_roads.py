@@ -206,6 +206,12 @@ def extend(index, cells, group, city):
             lip = sh.LineString([u,[a+(a-b)*7/dist(u,v) for a,b in zip(u,v)]])
             road.append(lip.buffer(width/2,cap_style='flat'))
             outer.append(lip.buffer(width/2+walk,cap_style='flat'))
+    if group == 3:
+        # Round off the south kerb at College Road. The bend of the existing
+        # lane cuts across the pointed corner beside D.A.V. College Road.
+        road.append(sh.Polygon([(-282.18, -1270.90), (-282.0, -1271.30),
+                                (-280.78, -1270.04), (-281.0, -1269.70)]))
+
     def merge(parts):
         shape = sh.union_all(parts).difference(sh.union_all(clips))
         return sh.set_precision(sh.transform(shape,lambda p:p*100),1)
