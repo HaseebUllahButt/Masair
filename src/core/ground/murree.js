@@ -21,7 +21,8 @@ export function apron(s) {
   if (s < 3250) return ramp(s,3176,3208);
   if (s < 3300) return ramp(s,3256,3290);
   if (s < 3700) return ramp(s,3394,3456);
-  if (s < 3800) return ramp(s,3724,3766);
+  // The lane mouth runs through 3766. Raise the walk on its far side.
+  if (s < 3800) return ramp(s,3724,3772);
   return ramp(s,3830,4716);
 }
 
