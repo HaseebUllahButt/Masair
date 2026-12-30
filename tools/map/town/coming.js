@@ -15,3 +15,5 @@ export const ROADS = [
   [4.15, [[-1611.6, -36.3], [-1627.1, -17.9], [-1711.1, 74.4], [-1726.5, 91.3], [-1735.5, 101.1]]]];
 /** x and z from, x and z to. On Saidpur Road: Qasr-e-Sultan, Grand Avenue, Masha Allah Mall, D. Watson, Save Mart plaza */
 export const PLACES = [[-344, -3135.5, -309, -3105.5], [-339.5, -3203.8, -302, -3163.8], [-217.5, -3730.8, -203.5, -3715.7], [-173.3, -4156, -146.3, -4140.2], [-236.5, -4217.5, -196.5, -4181.5]];
+/** ground that photos show without houses: guessed houses and the vehicles before them go, poles and bushes stay. Between Qasr-e-Sultan and Grand Avenue (photos of 2024 and 2026) */
+export const OPEN = [[-314.8, -3163.9, -302, -3136.9]];
