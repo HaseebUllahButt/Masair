@@ -61,9 +61,9 @@ export function floors(mesh, cell, lod, net) {
   mesh.hush(() => { for (const f of cell.floor) if (f.lane) laneFloor(mesh, f, net); else if (f.yard) mesh.face(f.yard.map(p => [p[0], net.land(...p) + .045, p[1]]), f.yard.map(p => [p[0] / 3, p[1] / 3]), f.tone, .95, L.ROAD); else if (f.patch) patch(mesh, f, net); else forecourt(mesh, f, lod, net); });
 }
 
-/** the bundle over a narrow lane, from a hook in one wall to a hook in the other: thin and thick strands that sag differently, some tied together */
-function web(mesh, { a, to }, R) { const n = R.of([2, 3, 4, 5, 6, 8]); for (let i = 0; i < n; i++) { const k = R.in(-.16, .16); P.wire(mesh, [a.x + a.rx * k, a.y + R.in(-.12, .12), a.z + a.rz * k], [to[0] + a.rx * k, to[1] + R.in(-.12, .12), to[2] + a.rz * k], R.in(.08, .5), i > 1 ? R.in(.014, .03) : R.in(.035, .07), 0x1d1c1f, 6); }
-  if (n > 3) { const t = R.in(.12, .3), r = R.in(.16, .26), dx = to[0] - a.x, dy = to[1] - a.y, dz = to[2] - a.z, l = Math.hypot(dx, dz), c = [a.x + dx * t, a.y + dy * t - 1.2 * t * (1 - t) - r, a.z + dz * t]; let p = null; for (let j = 0; j <= 10; j++) { const g = j / 10 * 6.283, q = [c[0] + dx / l * Math.cos(g) * r, c[1] + Math.sin(g) * r * 1.2, c[2] + dz / l * Math.cos(g) * r]; if (p) P.wire(mesh, p, q, 0, .022, 0x1d1c1f, 1); p = q; } } } // a roll of spare wire tied to the bundle
+/** the bundle over a narrow lane, from a hook in one wall to a hook in the other: thin and thicker strands that sag differently, some tied together. None is thicker than 4 cm (the number in P.wire is half of it) */
+function web(mesh, { a, to }, R) { const n = R.of([2, 3, 4, 5, 6, 8]); for (let i = 0; i < n; i++) { const k = R.in(-.16, .16); P.wire(mesh, [a.x + a.rx * k, a.y + R.in(-.12, .12), a.z + a.rz * k], [to[0] + a.rx * k, to[1] + R.in(-.12, .12), to[2] + a.rz * k], R.in(.08, .5), i > 1 ? R.in(.005, .012) : R.in(.012, .02), 0x1d1c1f, 6); }
+  if (n > 3) { const t = R.in(.12, .3), r = R.in(.16, .26), dx = to[0] - a.x, dy = to[1] - a.y, dz = to[2] - a.z, l = Math.hypot(dx, dz), c = [a.x + dx * t, a.y + dy * t - 1.2 * t * (1 - t) - r, a.z + dz * t]; let p = null; for (let j = 0; j <= 10; j++) { const g = j / 10 * 6.283, q = [c[0] + dx / l * Math.cos(g) * r, c[1] + Math.sin(g) * r * 1.2, c[2] + dz / l * Math.cos(g) * r]; if (p) P.wire(mesh, p, q, 0, .01, 0x1d1c1f, 1); p = q; } } } // a roll of spare wire tied to the bundle
 
 /** all wires of one cell, into a mesh of their own (thin things need see-through edges) */
 export function cables(mesh, cell) {
