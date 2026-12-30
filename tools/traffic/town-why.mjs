@@ -13,7 +13,7 @@ const D = new Drivers(lanesOf(route), { sizes, seed }), T = D.locals = new Local
 D.use(Object.keys(KINDS), mode === 'night'); D.level = mode === 'night' ? 'normal' : mode;
 await T.walkers.read(async n => JSON.parse(readFileSync(new URL('../../public/map/' + n + '.json', import.meta.url))), [...town.cells.keys()]);
 
-const p = S.path.at(at, {}), off = p.w / 2 + 2.5, now = new Map(); let set = '';
+const p = S.path.at(at, {}), off = p.w / 2 + 2.5, now = new WeakMap(); let set = '';
 // Who lowers the speed limit of this moment? Watch each step of drive() that can do it
 for (const name of ['carts', 'goRound', 'passing', 'squeeze', 'against', 'resting', 'keepPassing', 'ownSide', 'pullOut', 'slowFor', 'noseToNose', 'rollBack', 'askAside', 'tailPasses', 'leanOn', 'bendAhead']) {
   const was = T[name]; T[name] = function (c, P, ...rest) { const before = P?.crawl; if (name === 'carts') set = ''; const out = was.call(this, c, P, ...rest); if (P?.crawl < before) set = name; return out; };
@@ -25,7 +25,7 @@ const reason = (c, o) => {
   if (o.rests) return ['stops at the edge for somebody (' + c.kind.id + ')'];
   const wantGap = 1.3 + c.v + Math.max(0, c.v * (c.v - o.lead) / 3.6), near = o.gap < Math.max(6, wantGap * 1.6);
   if (near && o.who?.c && o.who.c !== c) return [null, o.who.c];
-  if (near && o.who?.person) return ['a person: ' + (o.who.person.lane ? 'on the road' : 'at the edge')];
+  if (near && o.who?.person) { const w = o.who.person; return ['a person: ' + w.mode + ', ' + (Math.abs((w.x - c.x) * -c.sh + (w.z - c.z) * c.ch) < c.hw + .2 ? 'in front of him' : 'beside his way')]; }
   if (near && o.who?.soft === 1) return ['the rider'];
   if (near && o.who) return ['a thing: ' + (o.who.kind ?? o.who.what ?? (o.who.soft ? 'soft ' + o.who.soft : 'solid'))];
   if (near && o.zone < o.gap + 4) return ['the crossing'];
@@ -35,7 +35,7 @@ const reason = (c, o) => {
 };
 const sum = new Map(), kinds = new Map(), bins = new Map(); let samples = 0, speed = 0, want = 0, lost = 0;
 for (let tick = -60 * hz; tick < seconds * hz; tick++) {
-  D.locate(p.x - p.rx * off, p.z - p.rz * off, 0, p.a, tick === -60 * hz, p.y); now.clear(); D.step(1 / hz); T.step(1 / hz, { heading: p.a });
+  D.locate(p.x - p.rx * off, p.z - p.rz * off, 0, p.a, tick === -60 * hz, p.y); D.step(1 / hz); T.step(1 / hz, { heading: p.a });
   if (tick < 0 || tick % 8) continue;
   for (const c of T.cars) {
     const q = S.path.nearest(c.x, c.z); if (Math.abs(q.s - at) > half) continue; const e = S.path.at(q.s, {}); if (q.d > e.w / 2 + .4 || Math.abs(c.ch * Math.cos(e.a) + c.sh * Math.sin(e.a)) < .5) continue;
