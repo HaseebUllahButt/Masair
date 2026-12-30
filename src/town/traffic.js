@@ -39,6 +39,20 @@ function tailClose(c, b, front) {
   return Math.abs((z * dx - x * dz) / (Math.hypot(dx, dz) || 1) - c.side) < c.hw + .26;
 }
 
+// How fast (1/s) the nose comes straight again after a move to the side: a car needs about 1.2 m for it, a bus twice that.
+const straight = (c, v) => Math.min(5, v / (c.hl * .6));
+
+// The free space between a vehicle at x, z and somebody at bx, bz; below 0 they touch.
+function apart(x, z, ch, sh, c, b, bx, bz) {
+  const dx = bx - x, dz = bz - z, cc = Math.abs(b.ch * ch + b.sh * sh), ss = Math.abs(b.sh * ch - b.ch * sh);
+  return Math.max(
+    Math.abs(dx * ch + dz * sh) - c.hl - b.hl * cc - b.hw * ss,
+    Math.abs(dz * ch - dx * sh) - c.hw - b.hw * cc - b.hl * ss,
+    Math.abs(dx * b.ch + dz * b.sh) - b.hl - c.hl * cc - c.hw * ss,
+    Math.abs(dz * b.ch - dx * b.sh) - b.hw - c.hw * cc - c.hl * ss,
+  );
+}
+
 function sample(values, q) { const i = Math.floor(q); return values[i] + (values[i + 1] - values[i]) * (q - i); }
 const inRing = o => o.held && o.nodes[0].open != null;
 const SIDE = 25; // metres of one cell in the search for neighbours
@@ -498,7 +512,9 @@ export class Locals {
     // somebody still stands in the middle of this passage and waits for his next crossing: he goes first
     for (const b of this.cars) if (b !== c && b.v < 4 && b.ask && !b.ask.held && b.ask.way !== o.way /* who stands beside him at the same mouth is his row */ && this.same(o, b.ask)) for (let i = Math.max(0, Math.floor(o.a)), T = c.line; i <= o.b; i++) if ((T.x[i] - b.x) ** 2 + (T.z[i] - b.z) ** 2 < (c.hw + b.hw + (c.bike ? .3 : .75)) ** 2) { o.ready = false; return this.no(c, 'stands in the way: ' + b.id); }
     if (slant && !this.slips(c, o)) { o.ready = false; return this.no(c, 'no gap'); }
-    if (this.uTurn(o)) for (const b of this.cars) if (b !== c && b.v < 2 && b.after !== c && (b.z - c.z) * c.ch - (b.x - c.x) * c.sh < -.2 && b.still < 40 && this.beside2(c, b, .6) && b.zones.some(q => !q.held && q.way === o.way && q.nodes[0] === o.nodes[0])) return this.no(c, 'row beside ' + b.id); /* b stands close on his left. In a U-turn to the right his tail swings out to the left and meets b: b goes first */
+    // he turns round in his street: whoever comes up on the other side drives past first. That one has no crossing here and would see him late
+    if ((o.nodes[0].back || this.uTurn(o)) && !c.leg?.S.pack) { const at = o.nodes[0], S = c.leg?.S; for (const b of this.cars) if (b !== c && b.v > 1 && b.leg?.S === S && b.ch * c.ch + b.sh * c.sh < -.5) { const on = (at.x - b.x) * b.ch + (at.z - b.z) * b.sh; if (on > -b.hl - 3 && on < b.v * (c.still > 25 ? 2 : 3.5) + 4) return this.no(c, 'somebody comes: ' + b.id); } }
+    if (this.uTurn(o)) for (const b of this.cars) if (b !== c && b.v < 2 && b.after !== c && (b.z - c.z) * c.ch - (b.x - c.x) * c.sh < -.2 && b.still < 12 /* three can wait in a circle */ && this.beside2(c, b, .6) && b.zones.some(q => !q.held && q.way === o.way && q.nodes[0] === o.nodes[0])) return this.no(c, 'row beside ' + b.id); /* b stands close on his left. In a U-turn to the right his tail swings out to the left and meets b: b goes first */
     for (const [b, q] of this.claims) if (b !== c && !(slant && b.broad) && !this.blocked(b, c) && Math.abs(b.x - c.x) < 90 && Math.abs(b.z - c.z) < 90) {
       o.seen = this.t; if (q.way === o.way && this.uTurn(o) && this.uTurn(q) && q.nodes[0] === o.nodes[0] && b.u - b.hl - q.a < 6 && b.u < q.b) return this.no(c, 'row in the turn ' + b.id); /* two bikes side by side cut each other off when they turn over to the other half: one after the other */
       if (this.same(o, q)) { if (!(q.way === o.way && (Math.abs(q.bend - o.bend) < .35 && q.a - b.u + b.hl < mine - .2 || b.v > .8 && (b.x - c.x) * c.ch + (b.z - c.z) * c.sh > b.hl + c.hl + .4 && !this.over(c, o, b, q) /* out of his own row and in front of him, driving: he follows, else one bike after the other goes in and the car waits for all of them */)) && this.cuts(c, o, b, q)) { c.crossed = b; return this.no(c, 'crosses ' + b.id); } } // out of the same street and the same way: they follow each other
@@ -687,7 +703,7 @@ export class Locals {
             -(dx * b.ch + dz * b.sh) < b.hl + c.hl * C + c.hw * S + .5 + comes) return true;
       }
       if (side < .1 || Math.abs(on) > c.hl + b.hl * C + b.hw * S + .5 + comes) continue;
-      if (side < c.hw + b.hw * C + b.hl * S + .32) return true;
+      if (side < c.hw + b.hw * C + b.hl * S + .32 + (c.bike && b.c?.bike && comes > .7 ? .6 : 0) /* a faster bike comes from behind on that side: he sees it before he leans over */) return true;
     }
     return false;
   }
@@ -802,10 +818,11 @@ export class Locals {
     this.giveBack(c, P);
     this.indicate(c, P);
     if (c.near && Math.abs(this.D.rider.x - c.x) + Math.abs(this.D.rider.z - c.z) < 60) this.giveWay(c, P);
-    if (zone && this.uTurn(zone) && zone.a - c.u < 24) this.behindTail(c, P, zone);
+    if (zone && (this.uTurn(zone) || Math.abs(zone.bend) > 2.2) && zone.a - c.u < 24) this.behindTail(c, P, zone);
     if (c.bike) this.besideTurn(c, P);
     if (zone) this.askTurn(c, P);
     if (c.end) { const d = T.x.length - 1 - c.u - c.hl - 1; if (d < P.gap) { P.gap = Math.max(.05, d); P.lead = 0; } }
+    if (c.patient < 0) c.patient = Math.min(0, c.patient + dt); else if (c.v < 4 && P.gap > .05) { const tight = c.zones.some(o => Math.abs(o.bend) > 2.2 && o.a - c.u < 3 && o.b > c.u); if ((tight || c.near) && this.brushes(c, P, tight)) { if ((c.patient += dt) > (c.near && this.who?.soft === 1 || !tight ? 5 : 60 /* the row on the big road moves in the end */)) c.patient = -6; /* not without end: the other one may wait for him too. Then he has six seconds to get past */ } else c.patient = Math.max(0, c.patient - dt); }
     if (who?.soft) this.horn(c, P);
     this.advance(c, P, dt, v0);
     this.leaveZones(c);
@@ -887,7 +904,7 @@ export class Locals {
   /** how far to the side he wants to be, and one step of it */
   steer(c, P, dt) {
     const { who, B, n } = P; if (c.pass && c.bike && c.zones.some(o => this.uTurn(o) && o.a > c.u && o.a - c.u < 24)) c.pass = null; /* before a U-turn he goes back into the row */
-    const aim0 = this.kept(c, c.back != null && !c.pass && !c.rest ? c.back : c.rest ? c.rest.side : c.pass ? c.pass.side : Math.abs(c.side) > .1 && ((e, f) => e < 8 && f > e - .5)(this.room(c, B, n, 0, 9), this.room(c, B, n, c.side, 9)) ? c.side /* the next one stands there too */ : 0), aim = aim0, wish = c.pass ?? c.rest, turned = wish && Math.abs(wish.side - aim0) > .02 ? (wish.side = aim0, true) : false, move = Math.abs(aim - c.side) > .02 && this.full(c, B, n, Math.sign(aim - c.side)) ? 0 : clamp((aim - c.side) * 1.6, -1.2, 1.2) * Math.min(1, c.pass?.tight ? (c.rev > 0 && c.bike && (who?.soft === 1 || c.pass?.apart && aim < c.side) ? Math.max(c.v, .6) /* it also steers aside while it rolls back */ : c.v) * (c.bike ? 1.25 : c.steep > 1 ? 1.3 : c.steep ? .85 : .5) : c.v / 2); c.side += move * dt; if (Math.abs(aim - c.side) < .01) c.side = aim; c.latV = (c.latV || 0) + clamp((move - (c.latV || 0)) * Math.min(1, dt * 5), -3 * dt, 3 * dt); /* the nose never swings in a jerk */ P.aim = aim; P.off = turned;
+    const aim0 = this.kept(c, c.back != null && !c.pass && !c.rest ? c.back : c.rest ? c.rest.side : c.pass ? c.pass.side : Math.abs(c.side) > .1 && ((e, f) => e < 8 && f > e - .5)(this.room(c, B, n, 0, 9), this.room(c, B, n, c.side, 9)) ? c.side /* the next one stands there too */ : 0), aim = aim0, wish = c.pass ?? c.rest, turned = wish && Math.abs(wish.side - aim0) > .02 ? (wish.side = aim0, true) : false, move = Math.abs(aim - c.side) > .02 && this.full(c, B, n, Math.sign(aim - c.side)) ? 0 : clamp((aim - c.side) * 1.6, -1.2, 1.2) * Math.min(1, c.pass?.tight ? (c.rev > 0 && c.bike && (who?.soft === 1 || c.pass?.apart && aim < c.side) ? Math.max(c.v, .6) /* it also steers aside while it rolls back */ : c.v) * (c.bike ? 1.25 : c.steep > 1 ? 1.3 : c.steep ? .85 : .5) : c.v / 2); c.side += move * dt; if (Math.abs(aim - c.side) < .01) c.side = aim; c.latV = (c.latV || 0) + clamp((move - (c.latV || 0)) * Math.min(1, dt * (move ? 5 : straight(c, c.v))) /* the nose only turns while the wheels roll, and a long one slowly */, -3 * dt, 3 * dt); /* the nose never swings in a jerk */ P.aim = aim; P.off = turned;
   }
   /** he pulls out: is there room for it? */
   pullOut(c, P) {
@@ -1030,6 +1047,22 @@ export class Locals {
       const gap = Math.max(.05, on - 3.4); if (gap < P.gap) { P.gap = gap; P.lead = 0; }
     }
   }
+  /** the rider stands or creeps close beside c: c does not drive on while its side or its tail would swing into him. In a sharp turn (tight) this holds for everybody who stands there */
+  brushes(c, P, tight) {
+    const { B, n } = P; for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c || b.soft === 2 || (b.soft === 1 ? !c.near || b.v > 3 : !tight || b.v > .8 && !(b.c?.road >= 0) /* those of the big road also while they drive */) || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > (c.hl + b.hl + 2) ** 2) continue; if (this.swings(c, b)) { P.gap = .05; P.lead = 0; return true; } }
+    return false;
+  }
+  swings(c, b) {
+    const T = c.line, e = clamp(c.hl, 1.35, 1.6), v = Math.max(c.v, .8), C = b.ch, S = b.sh, nose = c.latV ? Math.atan2(c.latV, Math.max(1.6, c.vs ?? c.v)) * .8 : 0, now = apart(c.x, c.z, c.ch, c.sh, c, b, b.x, b.z); if (now < 0) return false;
+    for (let t = .3; t < 1.3; t += .3) {
+      const u = c.u + v * t; if (u < e || u + e >= T.x.length - 1) return false;
+      let ch = sample(T.x, u + e) - sample(T.x, u - e), sh = sample(T.z, u + e) - sample(T.z, u - e); const l = Math.hypot(ch, sh) || 1; ch /= l; sh /= l;
+      const side = c.side, x = sample(T.x, u) - sh * side, z = sample(T.z, u) + ch * side, a = nose * Math.exp(-straight(c, v) * t), k = Math.cos(a), q = Math.sin(a);
+      const gap = apart(x, z, ch * k - sh * q, sh * k + ch * q, c, b, b.x + C * b.v * t, b.z + S * b.v * t);
+      if (gap < .06 && gap < now - .02) return true;
+    }
+    return false;
+  }
   /** b ahead turns off to the side where c would pass: c stays behind him */
   besideTurn(c, P) {
     const o = c.zones.find(o => o.b > c.u && o.a - c.u < 24); if (!o || o.road >= 0 || o.nodes[0].open != null) return;
@@ -1045,7 +1078,7 @@ export class Locals {
     for (const b of this.cars) {
       if (b === c || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > 200 || b.ch * c.ch + b.sh * c.sh < .5) continue;
       const on = (b.x - c.x) * c.ch + (b.z - c.z) * c.sh, side = Math.abs((b.z - c.z) * c.ch - (b.x - c.x) * c.sh), gap = on - b.hl - c.hl;
-      if (gap > -.3 && gap < P.gap && side < b.hw + c.hw + .7 && b.zones.some(q => q.way === zone.way && q.nodes[0] === zone.nodes[0])) { P.gap = Math.max(.05, gap - .3); P.lead = b.v; }
+      if (gap > -.3 && gap < P.gap && side < b.hw + c.hw + .7 && b.zones.some(q => q.way === zone.way && q.nodes[0] === zone.nodes[0] || Math.abs(q.bend) > 2.2 && q.a - b.u < 24 && q.b > b.u)) { P.gap = Math.max(.05, gap - .3); P.lead = b.v; }
     }
   }
   askTurn(c, P) {
