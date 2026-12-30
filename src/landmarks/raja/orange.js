@@ -1,6 +1,6 @@
 // The orange corner house at the Dingi Khoi end of Raja Bazaar, the west side of the gate: shops below, a wide ledge, one floor of dark glass round the corner, above it a deep balcony
 // under a thick roof slab that looks to Hamilton Road. Read from two street pictures of August 2026 (n3, gt3). Its boards cannot be read, so they stay plain. The depth is estimated.
-import { L, mat, night, roll } from '../road/parts.js';
+import { L, mat, night } from '../road/parts.js';
 import { A, T, N, HALF, TO } from './bays.js';
 const ORANGE = mat(L.PLASTER, 0xcf9d6c), UNDER = mat(L.PLASTER, 0xd8cdb8), GLASS = mat(L.PANEL, 0x2c3237), FRAME = mat(L.METAL, 0x454b50), HOLE = mat(L.PLASTER, 0x2c2723), WIN = mat(L.PANEL, 0x5c6468), RAIL = mat(L.METAL, 0x4e443c), SHUT = mat(L.SHUTTER, 0x858b8d), WALL = mat(L.STAIN, 0xc2a581), PILLAR = mat(L.CONCRETE, 0xb7a68c),
   ROOM = [mat(L.GROCERY, 0xc8b48c, night(.55, 4)), mat(L.MEDS, 0xd8e0dc, night(.6, 4))], BOARDS = [0x2f7a4c, 0xa8322c, 0x2f7a4c, 0x6d6a62], BOX = mat(L.METAL, 0xdad8d0);
@@ -28,7 +28,6 @@ function house(F, lod) {
     for (const v of [11.05, 11.9]) F.box(W - .07, W - .02, v, v + .05, D + 1.1, -.1, RAIL, ''); for (let d = D + 1.2; d < -.1; d += .16) F.box(W - .055, W - .03, 11.05, 11.9, d - .012, d + .012, RAIL, 'tu'); for (let u = W - 1.9; u < W; u += .16) F.box(u - .012, u + .012, 11.05, 11.9, -.09, -.065, RAIL, 'tu'); F.box(W - 2, W, 11.9, 11.95, -.1, -.05, RAIL, '');
     for (let i = 0; i < 4; i++) { const d = D + 2 + i * 3.3; F.box(W - 2, W + .1, 13.35, 13.6, d - .12, d + .12, ORANGE, 't'); } // beams under the slab
     for (const [d, v] of [[-3.4, 5.9], [-10.8, 5.8], [-7.6, 12.4]]) F.box(v > 9 ? W - 1.98 : W, v > 9 ? W - 1.6 : W + .32, v, v + .6, d - .42, d + .42, BOX, 'l'); // air coolers
-    for (let i = 0; i < 7; i++) { const d = -1 - i * 1.7; F.bar([W + .06, 5.3 - roll(i, 3) * .5, d], [W + .06, 5.2 - roll(i, 5) * .7, d - 1.7], .018, HOLE); }
   });
 }
 const s = TO + .12 + W, l = HALF + .3;
