@@ -42,7 +42,7 @@ const fore = (ahead, o) => {
   return { ...o, at: { x: +(o.at.x + Math.sin(h) * ahead).toFixed(2), z: +(o.at.z - Math.cos(h) * ahead).toFixed(2), heading: o.at.heading }, near: F => o.near(shift(F)), middle: F => o.middle(shift(F)), far: F => o.far(shift(F)), solid: o.solid.map(q => ({ ...q, box: box(q.box) })), lights: o.lights.map(back) };
 };
 const S = 7, S2 = 5, south = bridge({ D: 5, a: [-21.8, -.6], z: [19.4, -.16], m: [-2.6, -.34], v: 5.25, g: 1.75, L: -38, R: 50, S: [S, S], B: [.3, 5],
-  more(F, lod, { at, a, v }) { if (lod) return; F.board('clean', -17, v + .1, 15.6, .14); const u = at(a, 0); for (let i = 0; i < 7; i++) { const w = u - 3.6 - i * 1.3; F.box(w, w + 1.22, -.3, .8, 1.2 + i * .75, 1.75 + i * .75, i % 2 ? YELLOW : BLACK, 'u'); } } });
+  more(F, lod, { at, a, v }) { if (lod) return; F.board('clean', -23, v + .1, 15.6, .14); const u = at(a, 0); for (let i = 0; i < 7; i++) { const w = u - 3.6 - i * 1.3; F.box(w, w + 1.22, -.3, .8, 1.2 + i * .75, 1.75 + i * .75, i % 2 ? YELLOW : BLACK, 'u'); } } });
 const north = bridge({ D: 10, a: [-26, -.54], z: [15.3, -.4], m: [-6.3, -.53], v: 4.75, g: 1.9, L: -66, R: 60, S: [.3, S2], B: [7, 7] });
 const lamp = (u, d) => ({ u, d, v: 4.6, colour: 0xffe2b4, power: .7, radius: 10 });
 export default [
