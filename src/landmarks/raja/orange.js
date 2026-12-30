@@ -10,7 +10,7 @@ const LEDGE = 5.45, SILL = 6.45, HEAD = 8.4, DECK = 9.1, SLAB = 11.6, TOP = 12.3
 function house(F, lod) {
   const n = W - OUT, front = -OUT + .1; // the ground floor: u up to n, d back from front
   F.box(-W, n - BACK, 0, LEDGE + .1, D, front - BACK, WALL, 'u', 1, .8); F.box(-W, n, SHOP, LEDGE + .1, front - BACK, front, WALL, '', 1, .8); F.box(n - BACK, n, SHOP, LEDGE + .1, D, front - BACK, WALL, 'f', 1, .8);
-  F.box(-W, W, LEDGE, SILL, D, 0, ORANGE, 'u', 1, .9); F.box(-W + .02, W - .02, LEDGE - .02, LEDGE + .02, D, -.02, UNDER, 'flrtu');
+  F.box(-W, W, LEDGE, SILL, D, 0, ORANGE, 'u', 1, .9); F.box(-W + .02, W - .02, LEDGE - .02, LEDGE + .02, D, -.02, UNDER, 'bflrt');
   F.box(-W, W - .06, SILL, HEAD, D, -.06, GLASS, 'btu', 1, .9); F.box(-W, W, HEAD, DECK, D, 0, ORANGE, 'u', 1, .92);
   F.box(-W, W - DEEP, DECK, SLAB, D, 0, ORANGE, 'bu', 1, .8); F.box(-W - .02, W + .25, SLAB, TOP, D, 0, ORANGE, '', 1, .9);
   F.box(W - DEEP, W, DECK, SLAB, D, D + 1.1, ORANGE, 'btu', 1, .85); if (lod > 1) return;
