@@ -512,6 +512,8 @@ export class Locals {
     // somebody still stands in the middle of this passage and waits for his next crossing: he goes first
     for (const b of this.cars) if (b !== c && b.v < 4 && b.ask && !b.ask.held && b.ask.way !== o.way /* who stands beside him at the same mouth is his row */ && this.same(o, b.ask)) for (let i = Math.max(0, Math.floor(o.a)), T = c.line; i <= o.b; i++) if ((T.x[i] - b.x) ** 2 + (T.z[i] - b.z) ** 2 < (c.hw + b.hw + (c.bike ? .3 : .75)) ** 2) { o.ready = false; return this.no(c, 'stands in the way: ' + b.id); }
     if (slant && !this.slips(c, o)) { o.ready = false; return this.no(c, 'no gap'); }
+    // he turns round in his street: whoever comes up on the other side drives past first. That one has no crossing here and would see him late
+    if ((o.nodes[0].back || this.uTurn(o)) && !c.leg?.S.pack) { const at = o.nodes[0], S = c.leg?.S; for (const b of this.cars) if (b !== c && b.v > 1 && b.leg?.S === S && b.ch * c.ch + b.sh * c.sh < -.5) { const on = (at.x - b.x) * b.ch + (at.z - b.z) * b.sh; if (on > -b.hl - 3 && on < b.v * (c.still > 25 ? 2 : 3.5) + 4) return this.no(c, 'somebody comes: ' + b.id); } }
     if (this.uTurn(o)) for (const b of this.cars) if (b !== c && b.v < 2 && b.after !== c && (b.z - c.z) * c.ch - (b.x - c.x) * c.sh < -.2 && b.still < 12 /* three can wait in a circle */ && this.beside2(c, b, .6) && b.zones.some(q => !q.held && q.way === o.way && q.nodes[0] === o.nodes[0])) return this.no(c, 'row beside ' + b.id); /* b stands close on his left. In a U-turn to the right his tail swings out to the left and meets b: b goes first */
     for (const [b, q] of this.claims) if (b !== c && !(slant && b.broad) && !this.blocked(b, c) && Math.abs(b.x - c.x) < 90 && Math.abs(b.z - c.z) < 90) {
       o.seen = this.t; if (q.way === o.way && this.uTurn(o) && this.uTurn(q) && q.nodes[0] === o.nodes[0] && b.u - b.hl - q.a < 6 && b.u < q.b) return this.no(c, 'row in the turn ' + b.id); /* two bikes side by side cut each other off when they turn over to the other half: one after the other */
@@ -1047,7 +1049,7 @@ export class Locals {
   }
   /** the rider stands or creeps close beside c: c does not drive on while its side or its tail would swing into him. In a sharp turn (tight) this holds for everybody who stands there */
   brushes(c, P, tight) {
-    const { B, n } = P; for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c || b.soft === 2 || (b.soft === 1 ? !c.near || b.v > 3 : !tight || b.v > .8) || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > (c.hl + b.hl + 2) ** 2) continue; if (this.swings(c, b)) { P.gap = .05; P.lead = 0; return true; } }
+    const { B, n } = P; for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c || b.soft === 2 || (b.soft === 1 ? !c.near || b.v > 3 : !tight || b.v > .8 && !(b.c?.road >= 0) /* those of the big road also while they drive */) || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > (c.hl + b.hl + 2) ** 2) continue; if (this.swings(c, b)) { P.gap = .05; P.lead = 0; return true; } }
     return false;
   }
   swings(c, b) {
