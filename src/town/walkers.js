@@ -3,7 +3,7 @@
 // wait in the middle of the road for the other half. The rider always goes first; a driver has to brake for them.
 import { busy } from './busy.js';
 import { warm } from '../ride/drivers.js';
-import { byStrip } from './market.js';
+import { raisedEdge } from './market.js';
 import { lively } from './traffic-kinds.js';
 const LIVE = 165, GONE = 200, R = .22, LEVEL = { quiet: [.5, 30], normal: [1, 110], rush: [1.2, 135] }; // metres round the rider; radius of a body; part of the people in busy.js and the most at once
 const NEAR = 12; // metres. Two people 1 m apart along a street are never further apart than this, also in a sharp bend 6 m beside the middle
@@ -53,7 +53,7 @@ export class Walkers {
     const q = w.S.path.at(w.s, this.p), over = Math.abs(w.lat) - q.w / 2;
     w.x = q.x + q.rx * w.lat; w.z = q.z + q.rz * w.lat;
     const ground = w.lat === w.pl && T.version === w.pv ? this.ground(w) : T.height(w.x, w.z, w.S.level); w.ps = w.s; w.pl = w.lat; w.pv = T.version;
-    w.y = (ground ?? w.y ?? 0) + (over > -.06 && w.S.walk && (!w.S.flatApron || byStrip(w)) ? Math.min(.15, (over + .06) * 1.9) : 0) + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
+    w.y = (ground ?? w.y ?? 0) + (over > -.06 && w.S.walk && (!w.S.flatApron || raisedEdge(w)) ? Math.min(.15, (over + .06) * 1.9) : 0) + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
   }
   // The height of the ground is the dearest part of a step. Who walks straight on asks for it
   // once a metre, one metre ahead (from ga to gb along the street), and goes evenly between the two.
