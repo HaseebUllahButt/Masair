@@ -334,6 +334,7 @@ export class Drivers {
     if (c.flip) { c.acc = c.halt ? -7 : 0; c.braking = !!c.halt; return; }
     // the way ahead
     const busy = c.road === this.main && m.on && m.face > 0 ? this.murree(c.road, c.s) : 0;
+    const arrivals = this.edge[c.road].clock;
     const market = busy >= 2 && !this.night;
     const T = market ? (c.bike ? 0.48 : 0.82) : c.bike ? 0.65 : 1.0, s0 = c.bike ? 1.1 : 1.9, B = 2.4, A = c.big ? 0.9 : c.bike ? 2.0 : 1.5, D = 2 * Math.sqrt(A * B); let like = c.co > 0 ? clamp(this.pal * c.co, c.v0 * 0.72, c.v0 * (c.bike ? c.phase > 2 ? 1.42 : 1.12 : 1)) : c.v0; /* two of three on a bike keep up with a quick rider for a while */
     // The queue ahead moves at city speed. Faster traffic can still come up from behind and pass.
@@ -342,16 +343,17 @@ export class Drivers {
       if (busy === SADDAR && c.s >= 660 && !c.bike && c.kind.id !== 'auto') {
         // Let cars leave the group before the garden. Bikes and rickshaws stay close.
         like = Math.min(c.v0, 14);
-      } else if (market && c.co > 0) {
+      } else if (c.co > 0 && (market || arrivals?.cruise && d < 140)) {
         // Slow on the approach. As the group clears, bikes filter through and pick up speed first.
         const approach = clamp((d - 16) / 13, 0, 1);
         const clear = Math.min(c.v0 * (c.bike || c.kind.id === 'auto' ? 1.38 : 1.15), this.pal + 1.4, c.bike ? 15 : 13.5);
         const pace = busy === SADDAR && c.s < 500 ? 6.1 : 7.3;
-        like = clear + (pace + 0.24 * c.phase - clear) * approach;
+        const group = clear + (pace + 0.24 * c.phase - clear) * approach;
+        // Near Faizabad only the next group bunches up. Keep the approach speed beyond it.
+        like = market ? group : group + (arrivals.limit(c, like) - group) * clamp((d - 90) / 50, 0, 1);
       } else if (!c.bike || this.night || d > 42) like = Math.min(like, c.co > 0 ? 9 + 0.4 * c.phase : 16.5);
     }
     if (busy === SADDAR && c.s < 240 && c.s - m.s > 32) like = Math.min(like, leavingStation(c));
-    const arrivals = this.edge[c.road].clock;
     if (arrivals) like = arrivals.limit(c, like);
     c.hold += clamp(like - c.hold, -1.3 * dt, 1.3 * dt);
     let v0 = c.road > 1 ? this.fork.yields(c, c.hold) : c.hold; const bend = Math.abs(bendAt(F, c.s + 8 + c.v)); if (bend > 1e-3) v0 = Math.min(v0, Math.sqrt(2.6 / bend)); if (c.yieldT > 0) v0 = Math.min(v0, Math.max(0.8, c.yieldV));
