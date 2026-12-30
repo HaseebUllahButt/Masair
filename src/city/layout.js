@@ -97,6 +97,9 @@ const BAZAAR = [
   { from: 1880, to: 2290, spots: ['fruitcart', 'umbrella', 'juice', 'rehri', 'tikka', 'umbrella', 'fruitcart'], line: .7, wares: ['cartons', 'chairs', 'water', 'board', 'glasscase', 'rack', 'plants', 'bookpile'] }, // Liaquat Bagh: snacks, papers, travellers
   { from: 2922, to: 3052, side: 'committee-n', cars: .85, spots: ['fruitcart', 'rehri'], line: .5, kerb: 3.2, wares: ['cartons', 'sacks', 'chairs', 'rack', 'cone'], busy: .6, wall: .5 }, // parked cars, pickups and rickshaws before the shops (photo 2000077497)
   { from: 2900, to: 3200, spots: ['umbrella', 'fruitcart', 'rehri', 'degh', 'juice', 'umbrella'], line: .8, wares: ['cartons', 'bundle', 'chairs', 'water', 'heap', 'shoerow', 'rack', 'cone', 'sacks'] }, // Committee Chowk: hotels, coach passengers
+  { from: 3418, to: 3506, side: 'north', cars: .05, spots: ['umbrella', 'rehri'], line: 1, kerb: 3.2, wares: ['tyres', 'rack', 'drum', 'chairs'], busy: 1, wall: .9 }, // motorbike parts: bikes in rows, men at work on the walk (f046, f047, photo 2000078121)
+  { from: 3506, to: 3668, side: 'north', cars: .3, spots: ['rehri'], line: .5, kerb: 3.2, wares: ['chairs', 'cartons', 'rack'], busy: .55, wall: .35 }, // lamps and furniture: a few bikes, a van (f049 to f053)
+  { from: 3464, to: 3600, side: 'south', cars: .1, spots: ['rehri'], line: .3, kerb: 3.2, wares: ['chairs', 'cartons', 'sacks'], busy: .4, wall: .2 }, // the wide, nearly empty walk of the right side (photos 1999497817, 1999497753)
   { from: 3290, to: 3830, spots: ['rehri', 'umbrella', 'fruitcart', 'rehri', 'degh', 'umbrella'], line: .92, wares: ['chairs', 'chairs', 'cartons', 'bundle', 'pots', 'water', 'tyres', 'sacks', 'heap', 'cone'] }, // Waris Khan: bikes, chairs, tools
 ];
 

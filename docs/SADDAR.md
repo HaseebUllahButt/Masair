@@ -198,3 +198,12 @@ Sources: the ride film of 6 November 2026 (f026 to f045 at the metres of the sec
 | 3259 to 3300 | right | `Cake Planet`, painted wall of Daud Dawakhana, bicycle shops, `Al Mashhoor` | seen 2024 and 2026 (f037) |
 | 3324 to 3365 | right | `Ali Center` in folded dark plates, open concrete frame with `HabibMetro`, car park board | seen 2024 and 2026 (f040, f041) |
 | 3402 to 3419 | right | `Shah Group` with an orange edge | seen 2026 (f045) |
+| 3421 to 3466 | left | `Saad Autos`, `Javed Autos`, `New Boby Autos` with a very large motorbike picture above, `Potohar Autos`, `Al Rehman Autos`, a dark tall house | seen 2026 (f046, f047, street view of August 2026) |
+| 3466 to 3504 | left | blue and white helmet board, low row with a green cloth, bare concrete frame, small house with a yellow and a brown sign | seen 2024 (photo 2000078121); the names of the low row and of the small house are ours (estimated) |
+| 3514 to 3532 | left | two red `Honda` bays, a pole of steel bars with transformers | seen 2026 (f049) |
+| 3529 to 3567 | left | `Nawaz Lights`, `Lajwab Furniture`, `Khan Furniture`, `Modern Living` | seen 2026 (f050) |
+| 3567 to 3604 | left | grey house with grilles, white blind house, `Potohar Hotel` from the map | walls seen 2026 (f051), colours of the hotel estimated |
+| 3617 to 3667 | left | yellow `Office M...` board (read in part, `Office Master` is ours), blue-grey `Saab` house, worn row, dark house with arched balconies and a long yellow board | seen 2026 (f052, f053); the words of the long board are ours |
+| 3465 to 3537 | right | worn cream rows behind a wide walk, `Servis` and `Honda World` from the map | rows seen 2024 (photos 1999497897, 1999497817), colours of the two boards estimated |
+| 3537 to 3599 | right | brick upper rooms, yellow `Cleopa...` board (read in part), carved cupboards on the walk | seen 2024 (photo 1999497753), metres estimated |
+| 3633 to 3653 | right | `Allied Furniture` from the map, yellow `Super Ten` | seen 2024 (photo 1999557577), metres estimated |
