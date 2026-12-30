@@ -1,3 +1,22 @@
+// Use the same dust on the left pavement, parking area and soil behind them.
+export const SADDAR_DUST = 72;
+export const dustAt = s => s >= 640 && s <= 852 ? SADDAR_DUST : 0;
+
+// Northbound metres on Murree Road. The open forecourt in Saddar has no step.
+// Taper on the same two-metre panels as the paving and keep the house bases.
+export function apron(s) {
+  return Math.max(0, Math.min(1, (s - 700) / 6, (796 - s) / 6));
+}
+
+export function walkRise(side, s) {
+  return side === 'north' ? .165 * (1 - apron(s)) : .165;
+}
+
+export function roadsideRise(q) {
+  if (q.r.route !== 1 || q.side >= 0 || q.e >= 7) return .10;
+  return .10 * (1 - apron(2 * (q.i + q.t)) * Math.min(1, (7 - q.e) / 3));
+}
+
 // See docs/MURREE-PAINT.md. Lane and edge values are percent lost.
 // A kerb uses the spare blend weight of its single concrete layer.
 // Zero keeps the old wear. One means bare concrete.

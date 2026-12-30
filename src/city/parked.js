@@ -7,17 +7,9 @@ import { patch } from '../core/pictures.js';
 import { simple } from '../look/simple.js';
 import { paintFor } from '../ride/mix.js';
 import { dice } from './mesh.js';
-import { PARKED } from './sizes.js';
+import { PARKED, FIT } from './sizes.js';
 import { bikeBoxes } from './bikes.js';
 
-/** which models may stand on a place, and how often: those that fit its footprint in layout.js (guessed from docs/TRAFFIC.md) */
-export const FIT = {
-  car: { mehran: 5, cultus: 5, corolla: 5, oldcorolla: 3, bolan: 2, alto: 3, city: 2, civic: 1, wagonr: 1, swift: 1 },
-  van: { bolan: 6, every: 3, 'park-raviLoad': 4, mehran: 3, alto: 1 }, rickshaw: { 'park-auto': 1 }, coach: { coach: 1 },
-  // models/kerb.js: they only stand, nobody drives them
-  pickup: { 'park-raviLoad': 1 }, truck: { 'park-shehzore': 1 }, tanker: { 'park-tanker': 1 }, hiace: { 'park-hiaceDoor': 1 }, qingqi: { 'park-qingqiFull': 1 }, donkey: { 'park-donkey': 1 }, barrow: { 'park-handcart': 1 },
-  loadbike: { 'park-family': 3, 'park-bikeLoad': 4, 'park-scooter': 2, 'park-delivery': 2 },
-};
 export const SHRINK = { coach: .94, 'park-raviLoad': .97 }; // by place or by model
 const scale = (type, id) => SHRINK[id] ?? SHRINK[type] ?? 1;
 /** parked rickshaws: [body, canvas]. Greens of several ages, some blue, some yellow roofs */

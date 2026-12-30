@@ -1,7 +1,8 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
+import { SADDAR_DUST } from '../core/ground/murree.js';
 import { forPieces, withPieces } from '../core/pool.js';
-import { concrete, cover, raja } from './bazaar.js';
+import { concrete, cover, market, raja } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { packed, repeated, firstStack, firstPicture } from '../core/pictures.js';
@@ -215,7 +216,7 @@ export async function groundMaterials(ctx) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       varying vec2 vMark;
       ${MOONLESS}
-      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${raja}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -281,7 +282,7 @@ export async function groundMaterials(ctx) {
         float paint = 0.0, rim = 1.0; vec3 pc = vec3( 0.86, 0.79, 0.64 ), aa = vec3( max( dl.x, 0.004 ), max( dl.y, 0.01 ), 0.0 );
         // how far is the nearest line? Nine points in ten have none near them and leave all this out
         float line = ( clamp( floor( lp + 0.5 ), 1.0, max( min( ceil( lanes ) - 1.0, 4.0 ), 1.0 ) ) ) * lw - hw + bay + 0.25, toLine = 9.0;
-        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( ((vType > 2.5 && vType < 3.5) || vType > 7.6) && hw > 3.0 ) toLine = abs( lat );
+        if ( vType < 1.5 ) toLine = min( min( lanes > 1.0 ? abs( lat - line ) : 9.0, bay > 0.1 ? abs( lat - bay + hw - 0.25 ) : 9.0 ), min( abs( lat + hw - 0.34 ), abs( lat - hw + 0.30 ) ) ); else if ( ((vType > 2.5 && vType < 3.5) || vType > 7.7) && hw > 3.0 ) toLine = abs( lat );
         if ( toLine < 0.08 + aa.x ) {
         if ( vType < 1.5 ) {
           if(bay>.1) paint=max(paint,band(lat,bay-hw+.25,.062,aa.x)*smoothstep(.2,1.8,bay));
@@ -304,6 +305,12 @@ export async function groundMaterials(ctx) {
           float chip = mix( smoothstep( eaten - aa.x, eaten + 0.014 + aa.x, rim ) * ( 0.70 + 0.30 * smoothstep( 0.25, 0.7, bits ) ), 0.55 + 0.45 * left, smoothstep( 0.03, 0.16, dl.x ) );
           paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
         }
+        // Keep the dusty Saidpur line on the median side. The junctions use plain tar.
+        if (abs(vType-3.25)<.01 && lat > 0.) {
+          float stripe = band(hw-lat,.32,.055,aa.x) * (.69+.22*w0.b-.17*w0.g);
+          if (stripe > paint) pc = vec3(.86,.58,.16);
+          paint = max(paint,stripe);
+        }
         // Banni keeps its wide grey road and centre line. Dust and repairs
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
@@ -315,7 +322,7 @@ export async function groundMaterials(ctx) {
         if (vType > 7.25 || apron)
           tar = repairedTar(tar,w0.rgb,w1.rgb,24.*a.r,sand);
         if (vType > 7.25) {
-          if (vType > 7.6) {
+          if (vType > 7.7 || (vType > 7.6 && lat > 0.)) {
             float left = smoothstep(.29,.63,w0.b+.25*wavy-.43*w0.g-.31*w1.r);
             float stripe = band(hw-abs(lat),.32,.048,aa.x)*left*.69;
             if (stripe > paint) pc = vec3(.79,.51,.13);
@@ -324,6 +331,9 @@ export async function groundMaterials(ctx) {
         } else if (vType > 6.5) {
           tar = rajaBlocks(vRoad.xy,dl,24.*a.r,age,lamps);
           rough = .87;
+        } else if (vType > 5.5) {
+          tar = marketPavers(vRoad.xy,dl,24.*a.r,age,lamps);
+          rough = .84;
         } else if (stone > 0.0 || banni > 0.0) {
           float side = hw-abs(lat);
           float inside = smoothstep(.03,.37+.31*w0.b,side);
@@ -376,7 +386,13 @@ export async function groundMaterials(ctx) {
   forPieces(hard).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tL: lay, tLN: layN, tW: wear });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0; vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0;
+        // Tint before interpolation. Keep the soil grain and the shade of the viaduct.
+        if ( aLay.w == ${SADDAR_DUST}.0 ) {
+          vC *= vec3( 1.82, 1.67, 1.45 );
+          vMix.y = 0.0;
+        }
+        vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
       uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
@@ -433,7 +449,10 @@ export async function groundMaterials(ctx) {
           float pair = vU.x * (vMix.x > 0. ? 1. : .5);
           float f = fract(pair), aa = fwidth(pair); float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
           vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); float paint = 0.86 * chip + 0.10;
-          if ( urban ) {
+          if (abs(vMix.y - 224./255.) < .001) {
+            // Saidpur: dust on the blocks, with paint still visible through it.
+            paint = .82 + .16 * chip - .09 * w0.g;
+          } else if ( urban ) {
             float worn = smoothstep( 0.27, 0.83, 0.7*w1.b + 0.48*w0.b );
             paint *= 0.76 - 0.36*worn;
             pk = mix( pk, vec3( 0.20, 0.17, 0.13 ), (0.22 + 0.25*worn)*(1.-vMix.x) );

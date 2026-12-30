@@ -1,5 +1,6 @@
 // Everything the ground needs to know about a place: which road surface is here, how high the land
 // lies, what stands around it. Pure numbers, runs in the worker.
+import { roadsideRise } from './murree.js';
 import { covered } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -187,7 +188,7 @@ export class Net {
   land(x, z) {
     const T = this.terrain.height(x, z), q = this.nearMain(x, z); if (!q) return T;
     const e = q.y - this.terrain.height(q.x, q.z), g = 1 - smooth(0.5, 1.3, Math.abs(e)); if (g <= 0) return T;
-    return T + (q.y + (q.r.deep ? 0.04 : 0.10) - T) * g * (1 - smooth(6, 24, q.e));
+    return T + (q.y + (q.r.deep ? 0.04 : roadsideRise(q)) - T) * g * (1 - smooth(6, 24, q.e));
   }
   /** the ground mesh: as land(), but tucked under road and pavement and cut away in an underpass */
   floor(x, z) {
@@ -238,7 +239,8 @@ export class Net {
     }
     const e = this.town.outside(x, z); if (e > 24) return y; const h = this.town.height(x, z), m = this.nearMain(x, z), far = m && Math.abs(m.y - h) < 3 ? smooth(3, 10, m.e) : 1; if (Math.abs(h - y) > 3) return y;
     // Cover the full shop apron, including the terrain grid diagonal.
-    if (e < 18 && this.town.near(x,z).some(q => q.S.marketMedian && q.lat < 0 && q.e < 18))
+    if (e < 18 && this.town.near(x,z).some(q => (q.S.marketMedian && q.lat < 0 && q.e < 18) ||
+      (q.S.name === 'Commercial Market lane' && q.e < 10)))
       return Math.min(y,h-.14);
     const t = h + .03, level = t + (y - t) * smooth(6, 24, e); return Math.min(y + (level - y) * far, h - .14 + .17 * smooth(1.8, 5.5, e) + 9 * smooth(5.5, 7, e));
   }
