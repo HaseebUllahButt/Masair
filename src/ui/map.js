@@ -29,7 +29,7 @@ export function createMap(ride, on) {
 
   // ---- the small map ----
   function fit() {
-    W = hole.clientWidth; H = hole.clientHeight; if (!W || !facts) return; k0 = BIKE * H / AHEAD; arrow.style.top = H * BIKE + 'px'; was.x = 1e9; const v = { w: W, h: H, dpr: Math.min(2, devicePixelRatio || 1), sign: matchMedia('(pointer: coarse)').matches ? 13 : 15 };
+    W = hole.clientWidth; H = hole.clientHeight; if (!W || !facts) return; k0 = BIKE * H / AHEAD; arrow.style.top = H * BIKE + 'px'; was.x = 1e9; const v = { w: W, h: H, dpr: Math.min(2, devicePixelRatio || 1), ...(matchMedia('(pointer: coarse)').matches ? { sign: 13, thick: 1 } : { sign: 21, thick: 1.6 }) };
     if (first) { first = false; hole.querySelector('canvas')?.remove(); const c = document.createElement('canvas'); hole.prepend(c); v.hole = worker ? c.transferControlToOffscreen() : c; small.classList.add('ready'); }
     if (worker) worker.postMessage(v, v.hole ? [v.hole] : []); else own.fit(v);
   }

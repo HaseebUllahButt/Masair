@@ -23,12 +23,12 @@ export class Painter {
   /** what the page has to know itself */
   get facts() { return { main: this.main, box: this.box }; }
   /** x, z: the middle. k: pixels of the screen in a metre. w, h: pixels of the screen. dpr: dots in a pixel. large: with names and signs */
-  paint(c, { x, z, k, w, h, dpr, large }) {
+  paint(c, { x, z, k, w, h, dpr, large, thick = 1 }) {
     const s = k * dpr, x0 = x - w / 2 / k, z0 = z - h / 2 / k, x1 = x + w / 2 / k, z1 = z + h / 2 / k, seen = l => l.filter(({ b }) => b[0] < x1 && b[2] > x0 && b[1] < z1 && b[3] > z0);
     const trace = (list, shut) => { c.beginPath(); for (const { p } of list) { c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); if (shut) c.closePath(); } };
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(s, 0, 0, s, -x0 * s, -z0 * s); c.lineJoin = c.lineCap = 'round';
     c.globalAlpha = large ? .75 : .8; c.fillStyle = GREEN; trace(seen(this.green), true); c.fill(); c.fillStyle = WATER; trace(seen(this.water), true); c.fill(); c.globalAlpha = 1;
-    const thin = large ? Math.min(1, Math.max(.34, (k / .5) ** .6)) : 1;
+    const thin = large ? Math.min(1, Math.max(.34, (k / .5) ** .6)) : thick;
     for (let i = 4; i >= 0; i--) { if (i === 4 && k < .11) continue; const [colour, px, m] = ROADS[i]; c.strokeStyle = colour; c.lineWidth = Math.max(px * thin / k, large ? m * .8 : 0); trace(seen(this.roads[i])); c.stroke(); }
     c.strokeStyle = RAIL; c.lineWidth = 1.5 * Math.max(.7, thin) / k; trace([this.rail]); c.stroke();
     if (large) this.words(c, { x0, z0, k, w, h, dpr }, seen);
@@ -66,18 +66,18 @@ export async function desk(address) {
     facts: P.facts,
     /** the large map: a finished picture */
     async picture(v) { canvas.width = Math.round(v.w * v.dpr); canvas.height = Math.round(v.h * v.dpr); P.paint(c, v); return canvas.transferToImageBitmap?.() ?? createImageBitmap(canvas); },
-    /** the small map: its canvas (once), its size in pixels, dots in a pixel, the size of a sign */
+    /** the small map: its canvas (once), its size in pixels, dots in a pixel, the size of a sign, how much thicker the roads are */
     fit(v) { if (v.hole) { hole = v.hole; h = hole.getContext('2d'); } S = { ...v, k: BIKE * v.h / AHEAD, size: Math.ceil(2 * (Math.hypot(v.w / 2, BIKE * v.h) / FAR + SPARE)) }; hole.width = Math.round(S.w * S.dpr); hole.height = Math.round(S.h * S.dpr); sheet.width = sheet.height = Math.round(S.size * S.dpr); has = null; },
     /** the bike at x, z, looks along a (0 is north, clockwise), all is zoom times smaller. The roads are painted anew only after some 60 m */
     turn(x, z, a, zoom) {
-      const { w, h: H, dpr, k: k0, size, sign } = S, k = k0 * zoom, s = Math.sin(a), co = Math.cos(a), my = H * BIKE;
-      if (!has || Math.hypot(x - has.x, z - has.z) * k0 > SPARE * .62) { const on = has ? SPARE * .55 / k0 : 0; has = { x: x + s * on, z: z - co * on }; P.paint(b, { ...has, k: k0, w: size, h: size, dpr }); }
+      const { w, h: H, dpr, k: k0, size, sign, thick } = S, k = k0 * zoom, s = Math.sin(a), co = Math.cos(a), my = H * BIKE;
+      if (!has || Math.hypot(x - has.x, z - has.z) * k0 > SPARE * .62) { const on = has ? SPARE * .55 / k0 : 0; has = { x: x + s * on, z: z - co * on }; P.paint(b, { ...has, k: k0, w: size, h: size, dpr, thick }); }
       h.setTransform(dpr, 0, 0, dpr, 0, 0); h.clearRect(0, 0, w, H); h.translate(w / 2, my); h.rotate(-a); h.scale(zoom, zoom); h.drawImage(sheet, (has.x - x) * k0 - size / 2, (has.z - z) * k0 - size / 2, size, size);
       const disc = (px, py, r, colour) => { h.setTransform(dpr, 0, 0, dpr, px * dpr, py * dpr); h.fillStyle = colour; h.beginPath(); h.arc(0, 0, r, 0, TAU); h.fill(); };
       for (const p of P.places) { const u = (p.x - x) * k, v = (p.z - z) * k, px = w / 2 + u * co + v * s, py = my - u * s + v * co; if (px < -9 || py < -9 || px > w + 9 || py > H + 9) continue; disc(px, py, sign / 2, SIGNS[p.kind][0]); h.scale(sign / 16, sign / 16); h.translate(-8, -8); h.fillStyle = CREAM; h.fill(shapes[p.kind], 'evenodd'); }
       // N at the edge, where north is
       const nx = -s, ny = -co, t = Math.min(nx > 0 ? (w / 2 - 10) / nx : nx < 0 ? (w / 2 - 10) / -nx : 1e9, ny > 0 ? (H - my - 9) / ny : ny < 0 ? (my - 10) / -ny : 1e9);
-      disc(w / 2 + nx * t, my + ny * t, 8, DARK); h.fillStyle = CREAM; h.font = `700 11px ${FONT}`; h.textAlign = 'center'; h.textBaseline = 'middle'; h.fillText('N', 0, .5);
+      disc(w / 2 + nx * t, my + ny * t, 7 + thick, DARK); h.fillStyle = CREAM; h.font = `700 ${Math.round(7 + 4 * thick)}px ${FONT}`; h.textAlign = 'center'; h.textBaseline = 'middle'; h.fillText('N', 0, .5);
     },
   };
 }

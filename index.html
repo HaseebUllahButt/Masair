@@ -109,14 +109,14 @@
   @media (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.88), rgba(14,11,18,.58) 34%, rgba(14,11,18,0) 70%); } h1 { font-size: 2.4rem; } #hintSteer, #hintLook, #hintSpeed, #hintLift, #hintKeys, #hintLookKeys, #hintLiftKeys { bottom: 54vh; translate: -50% 0; } #hintSpeed, #hintLift { left: 75%; } }
   @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.52) 55%, rgba(14,11,18,.06)); } .foot { margin-top: .2em; } .set { min-height: 45px; gap: .7em; } .set b { white-space: nowrap; } .list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.8rem), 1fr)); gap: 0 .8rem; } }
   /* the map (src/ui/map.js): bottom left; where thumbs ride it lies above them, top left. A tap opens the large one */
-  #map { position: fixed; z-index: 3; left: max(18px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: calc(var(--h) * 1.3); padding: 0; background: none; border-radius: 0; color: var(--cream); font-weight: 500; text-align: left; opacity: 0; visibility: hidden; transition: opacity .5s; --h: clamp(100px, 17vh, 260px); }
+  #map { position: fixed; z-index: 3; left: max(18px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: calc(var(--h) * 1.3); padding: 0; background: none; border-radius: 0; color: var(--cream); font-weight: 500; text-align: left; opacity: 0; visibility: hidden; transition: opacity .5s; --h: min(clamp(140px, 24vh, 364px), 15vw); }
   #pause .foot.main { justify-content: flex-start; }
   .riding #map.ready { opacity: .94; visibility: visible; } .nomap #map { display: none; }
   #map .hole { display: block; position: relative; height: var(--h); overflow: hidden; border-radius: 14px; background: rgba(26,22,32,.7); contain: strict; }
   #map canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-  #map svg, #mapBig .arrow svg { display: block; width: 100%; height: 100%; } #map .arrow { position: absolute; left: 50%; width: 20px; height: 20px; margin: -10px; }
-  #map span { display: block; height: 1.35em; margin-top: 4px; font-size: .84rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 3px rgba(10,8,14,.9), 0 1px 6px rgba(10,8,14,.9); }
-  @media (pointer: coarse) { #map { --h: clamp(76px, 21vmin, 110px); bottom: auto; top: max(12px, env(safe-area-inset-top)); } #map span { font-size: .72rem; margin-top: 2px; } }
+  #map svg, #mapBig .arrow svg { display: block; width: 100%; height: 100%; } #map .arrow { position: absolute; left: 50%; width: 34px; height: 34px; margin: -17px; }
+  #map span { display: block; height: 1.35em; margin-top: 5px; font-size: 1.18rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 3px rgba(10,8,14,.9), 0 1px 6px rgba(10,8,14,.9); }
+  @media (pointer: coarse) { #map { --h: clamp(76px, 21vmin, 110px); bottom: auto; top: max(12px, env(safe-area-inset-top)); } #map span { font-size: .72rem; margin-top: 2px; } #map .arrow { width: 20px; height: 20px; margin: -10px; } }
   @media (pointer: coarse) and (orientation: portrait) { #map { top: calc(max(9vh, env(safe-area-inset-top) + 8px) + 62px); } }
   #mapBig { position: fixed; inset: 0; z-index: 7; display: none; overflow: hidden; background: #201b27; touch-action: none; } #mapBig.on { display: block; }
   #mapBig canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: grab; touch-action: none; } #mapBig canvas:active { cursor: grabbing; } #mapBig .arrow { position: absolute; left: 0; top: 0; width: 32px; height: 32px; margin: -16px; pointer-events: none; }

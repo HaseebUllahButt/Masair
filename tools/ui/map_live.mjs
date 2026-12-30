@@ -4,7 +4,7 @@
 import { open, base, args } from '../browser.mjs';
 import { mkdirSync } from 'node:fs';
 const out = args.out ?? 'shots/map', part = args.part ?? 'views'; mkdirSync(out, { recursive: true }); let bad = 0; const ok = (n, y, note = '') => { if (!y) bad++; console.log(y ? 'ok   ' : 'FAULT', n, note); };
-const VIEWS = { saddar: ['s=420&dir=north&time=golden', 4], waris: ['s=3250&dir=north&time=night', 6], bazaar: ['street=-497.3,-1513.4,-1.94&time=golden', 2.5], islamabad: ['street=-1295,-12425.5,-2.12&time=golden', 5], large: ['s=2100&dir=north&time=golden', 3], phone: ['s=2100&dir=north&time=golden', 5], tall: ['s=2100&dir=north&time=night', 5] };
+const VIEWS = { sardaran: ['street=-1059.78,-2456.91,-1.9&time=golden', 3], choa: ['street=-749.02,-2730.62,-2.36&time=golden', 2.5], saddar: ['s=420&dir=north&time=golden', 4], waris: ['s=3250&dir=north&time=night', 6], bazaar: ['street=-497.3,-1513.4,-1.94&time=golden', 2.5], islamabad: ['street=-1295,-12425.5,-2.12&time=golden', 5], large: ['s=2100&dir=north&time=golden', 3], phone: ['s=2100&dir=north&time=golden', 5], tall: ['s=2100&dir=north&time=night', 5] };
 const seen = () => { for (const k of ['pindi-hints', 'pindi-look', 'pindi-keys', 'pindi-lift']) localStorage.setItem(k, 'seen'); localStorage.setItem('pindi-sound', 'off'); localStorage.setItem('pindi-falls', 'gentle'); };
 async function begin(query, { w = 1920, h = 1080, mobile = false, q = args.q ?? 'high' } = {}) {
   const o = await open({ w, h, mobile }), { page } = o; await page.addInitScript(seen); await page.goto(`${base}/index.html?q=${q}&${query}`); await page.waitForFunction(() => document.getElementById('start')?.classList.contains('ready') || window.__failed, null, { timeout: 200000 });
