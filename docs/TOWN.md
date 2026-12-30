@@ -310,6 +310,16 @@ The numbers and ranges refer to the 24 December map.
 | 5 | 282 | The rest of way 23131119 from Holy Family Road across Saidpur Road, and Malik Asif Road |
 | 6 | 284 | Road 6 west, Deputy Feroze Lane, 6th Rd St, Shafi St, Akalgarh Road, Jangalat Road and their links |
 | 7 | 302 | Road 7, Road 6 east, Mahfooz from Haider Road and the west end of Kashmir Road |
+| 8 | 314 | Safe Road, Lansdowne Road, Mandir Gali, Streets 1 to 4 and Gali 1 and 2 |
 
 Use the mapped direction for a one-way street. Ride both ways on a two-way street.
 The short walks beside Taimur, Raja Khaliqdad and Baba Roda roads are estimates from the available space.
+
+
+### Road cells in a build
+
+The game loads one `.steps.json` file per town cell when the rider gets near it.
+The first point of each line gives the position in centimetres. Each later point gives the change from the previous point.
+The source JSON stays available to the planner and as a fallback.
+The game gets the road shapes, building outlines, edge numbers and floor counts.
+Shop names and street furniture come from the saved town plan.
