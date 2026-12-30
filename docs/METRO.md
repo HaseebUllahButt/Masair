@@ -179,3 +179,21 @@ The tower feet fit between the mapped piers at north 1263–1283 m and
 2065–2081 m. The exact positions, number of steps, door under the deck and
 height of each landing are estimates. The street entrances keep their mapped
 footprints. The median stairs have no roof.
+
+### Station columns
+
+Run `node tools/map/station-piers.mjs` after the Marir Metro map step.
+It keeps the middle feet and replaces 20 outer legs with arms under the deck.
+The numbers below start at zero in the support list.
+
+| Station | Supports | Evidence |
+| --- | --- | --- |
+| Liaquat Bagh | 64–68 | Ride film q10 and q12, 6 November 2026. KartaView 1452826441 looks back at the approach in 2022. |
+| Committee Chowk | 91–101 | Same film, f019–024. Single columns show on both sides of the covered road. The cover hides the middle. |
+| Waris Khan | 123–128 | Same film, f052–060. The footbridge has short paired posts. The visible deck columns flare from the middle strip. |
+| Shamsabad | 252–256 | Street View at 7,230 m, September 2026. KartaView 1999429625, 30 June 2024. |
+
+The pictures do not prove each hidden support or the length of its arms.
+Chandni Chowk, Rehmanabad, Sixth Road and Faizabad already have single
+columns at the platforms. The flyovers hide some feet in the first three
+views. The Faizabad approach does not show the station feet clearly.
