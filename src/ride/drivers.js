@@ -347,14 +347,14 @@ export class Drivers {
       if (busy === SADDAR && c.s >= 660 && !c.bike && c.kind.id !== 'auto') {
         // Let cars leave the group before the garden. Bikes and rickshaws stay close.
         like = Math.min(c.v0, 14);
-      } else if (c.co > 0 && (market || arrivals?.cruise && d < 140)) {
+      } else if (c.co > 0 && (market || arrivals?.cruise && d < 200)) {
         // Slow on the approach. As the group clears, bikes filter through and pick up speed first.
         const approach = clamp((d - 16) / 13, 0, 1);
         const clear = Math.min(c.v0 * (c.bike || c.kind.id === 'auto' ? 1.38 : 1.15), this.pal + 1.4, c.bike ? 15 : 13.5);
         const pace = busy === SADDAR && c.s < 500 ? 6.1 : 7.3;
         const group = clear + (pace + 0.24 * c.phase - clear) * approach;
         // Near Faizabad only the next group bunches up. Keep the approach speed beyond it.
-        like = market ? group : group + (arrivals.limit(c, like) - group) * clamp((d - 90) / 50, 0, 1);
+        like = market ? group : group + (arrivals.limit(c, like) - group) * clamp((d - 135) / 65, 0, 1);
       } else if (!c.bike || this.night || d > 42) like = Math.min(like, c.co > 0 ? 9 + 0.4 * c.phase : 16.5);
     }
     if (busy === SADDAR && c.s < 240 && c.s - m.s > 32) like = Math.min(like, leavingStation(c));
