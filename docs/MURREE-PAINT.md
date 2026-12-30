@@ -7,11 +7,11 @@ The table describes the visible blocks. Black and yellow means alternating block
 
 | Metres | Left edge | Right edge | White lane dashes | Evidence |
 |---|---|---|---|---|
-| 0–236 | Plain, dusty | Black and yellow, faded near the turn | None | t001–008 |
+| 0–236 | Dust on paving at the Mall, plain kerb up to Haider Road | Black and yellow, faded near the turn | None | t001–008 |
 | 236–344 | Black and yellow, little wear near Bank Road | Black and yellow, little wear | None | t009–018 |
-| 344–560 | Plain at the shop entrances, parked cars hide parts | Grey barriers, then worn black and yellow blocks below the stairs | None | t019–033 |
-| 560–638 | Plain or open at the shops | Black and yellow, little wear | None | t034–037 |
-| 638–706 | Black and yellow, little wear | Black and yellow, little wear | None | t038–041 |
+| 344–560 | Worn concrete at the shops, parked cars hide parts | Grey barriers, then worn black and yellow blocks below the stairs | None | t019–033 |
+| 560–638 | Dusty concrete or open at the shops | Black and yellow, little wear | None | t034–037 |
+| 638–706 | Dusty walk, black and yellow kerb with little wear | Black and yellow, little wear | None | t038–041 |
 | 706–790 | Open dusty parking edge, with short slopes at the ends | Black and yellow, little wear | None | t042–046 |
 | 790–850 | Black and yellow, then a flat fuel entrance | Black and yellow, little wear | None | t047–048 |
 | 850–924 | Worn black and yellow along the wall | Black and yellow, little wear | None | t049–052 |
