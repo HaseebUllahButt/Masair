@@ -42,7 +42,7 @@ Nothing stands there without a reason. The rules read `shopsOf` (src/city/open.j
 - **The strip between two roads:** nobody strolls there. In the shade of a tree one or two men squat (same photos).
 - **Visitors:** groups of 1 to 7 bikes near an open shop. A group shares one direction, each bike has its own angle and gap. A few before homes and closed shops. None before a blank wall.
 - **Cars:** nose in or at a slant where there is room, else along the road. Where the concrete lies level with the road (`level` in street-kinds.js, `flatEdge` in market.js) they stand from the edge of the asphalt on, so that the doors stay free. No two of the same model and nearly the same paint stand side by side (`another()`).
-- **Sarafa Bazar** (`narrow`): where there is less than 2.1 m before the shops, single bikes stand flush at closed shutters. Where there is more, each 65 m has its many bikes on one side and a few on the other.
+- **Sarafa Bazar** (`narrow`): where there is less than 2.1 m before the shops, single bikes stand flush at closed shutters. Where there is more, one long close row stands along the road on one side, all bikes of a piece at one angle, about 16 for 20 m (film idvK3c8V_9Q, 02:15 to 02:33; the number is an estimate from the stills). It breaks only at the gaps for people, at doors, poles and lane mouths. Green and red umbrella stalls take turns in it, 42 m or more apart. The other side has a few bikes.
 - **People:** buyers face the goods, the seller faces them. Others talk in twos and threes, look into a window, sit, drink tea, wait at the kerb with a bag, read the phone, or sit on their bike. A mechanic squats beside a bike.
 - **How many:** `COUNT`, for each kind of street: bikes, cars and people for each 20 m of one side. A stretch of 20 m gets 0.6 to 1.4 times that number, so no two look the same.
 - **By night** (`NIGHT`, `night()`): Commercial Market gets more bikes, cars and people when the lamps go on. They are a list of their own in the file of a block (key `n`: things, people) and take only ground that the day leaves free. The page adds and removes them (`lampsTurn` in src/city/index.js). A phone shows half of these people.
@@ -89,7 +89,7 @@ Single frames of street films, looked at on 25 December 2026. The frames are not
 **Read, not seen** (newspapers and Wikipedia "Saddar, Rawalpindi", looked at on 27 December 2026):
 - **Iqbal Road:** the old Trunk Bazaar (dawn.com/news/1725551 and 1356734). So it has piles of painted steel trunks.
 - **Kashmir Road:** ready-made clothes, car parts, tailors. **Canning Road:** carpets and handmade goods. **Adamjee Road:** spare parts and phones.
-- **Haider Road:** banks, photocopy shops, handicrafts, and the parking of Saddar (dawn.com/news/1879800). So its wide middle strip holds rows of bikes and cars.
+- **Haider Road:** banks, photocopy shops, handicrafts, and the parking of Saddar (dawn.com/news/1879800). Cars park at an angle beside the shops. The middle strip has clipped bushes.
 - **Railway, Station and Hospital Road, the other Saddar streets, Jamia Masjid al-Hanan, Imam Barra and Purana Qilla Road:** a guess.
 
 Guessed: which shop stands where, heights that the map does not know, the houses in the gaps, every pole, bike, stall and person.
@@ -194,7 +194,7 @@ and U-turn. Street numbers below refer to the Pindi pack.
 | Street | Daylight evidence, seen | Extent in game metres, estimated |
 | --- | --- | --- |
 | Sixth 6/7 | KartaView 1999471049 on 30 June and 2000081801, 2000081849 and 2000081881 on 1 July 2024, west of the flyover. Paving, black and yellow kerb, shade trees, palms, bushes and lamps with two arms. | x 280 to 1083 |
-| Haider 100/102 | KartaView 1999536073, 1999536089 on 30 June 2024 near the GPO. Yellow line, black and yellow kerb, round clipped shrubs and lamps with two arms. | x -1446 to -1280 |
+| Haider 100 to 103 | KartaView 1999535785, 1999536073, 1999536089, 1999536601 and 1999536681 on 30 June 2024. Yellow line, black and yellow kerb, round clipped shrubs and lamps with two arms. | Full divided length of Haider Road and Haider Road (Lawrence Road). Paint between photos is estimated. Keep the mapped gaps. |
 | Kashmir 93/96 | KartaView 2000069113, 2000069145 on 1 July 2024, west from 33.60021, 73.06093. Narrow dusty concrete strip. | x -618 to -352 |
 | Kashmir 98/99 | KartaView 1999533993 on 30 June 2024 at 33.594737, 73.050441. Yellow line, bare black and yellow kerb, lamp posts. The short palms stand on the outside pavement. | x -1356 to -1278 south of Haider. |
 | Liaqat 69/70 | July 2026 street views l1 near Fowara and mo2, m1 near Moti Masjid. Plain kerb near Fowara. KartaView 1999553225 and 1999501177 on 30 June 2024 show dark concrete boxes with raised diamonds, palms, shrubs and twin lamps near the mosque. | x -882 to -497. The boxes start near x -735. |
