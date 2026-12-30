@@ -13,7 +13,7 @@ export function createUi(ctx, { ride, rig, bike, traffic, audio, quality, change
   let playing = false, busy = false, label = 'Ride';
 
   // ---- sound: soft behind a screen, silent when the page is away, for example in a call ----
-  const loud = () => get('pindi-sound', 'on') === 'on', volume = () => audio.setMaster(!loud() || document.hidden || menu.open ? 0 : 1);
+  const loud = () => get('pindi-sound', 'on') === 'on', volume = () => document.hidden ? audio.off() : audio.setMaster(!loud() || menu.open ? 0 : 1);
   // silent from the start: the sound files stay where they are until the sound is wanted
   const wake = () => { if (loud()) audio.start().then(volume).catch(e => console.warn('sound', e)); };
   /** the key M, the speaker mark and the setting all come here */
