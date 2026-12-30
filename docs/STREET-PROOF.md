@@ -21,8 +21,8 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 
 | ID | Street | m | Way | Evidence | Part and source | Plan |
 |---:|---|---:|---:|---|---|---|
-| 0 | Circular Road | 563 | 23013908 | pictures of this part | circ_market_01..02, Murree to Banni and back. circ_banni_01..02 at node 16 | listed parts |
-| 1 | Saidpur Road | 715 | 23013762 | pictures of this part | banni_saidpur_01..03 from Banni. saidpur2_01, 02:00 to 03:48 on the old leafy road | listed parts |
+| 0 | Circular Road | 563 | 23013908 | pictures of this part | circ_market_01..02, Murree to Banni and back. circ_banni_01..02 at node 16. Last 100 m house by house: src/town/real-banni.js | listed parts |
+| 1 | Saidpur Road | 715 | 23013762 | pictures of this part | banni_saidpur_01..03 from Banni. saidpur2_01, 02:00 to 03:48 on the old leafy road. Last 85 m house by house after KartaView 2014039753..897, July 2024: src/town/real-banni.js | listed parts |
 | 2 | Saidpur Road | 1686 | 233822657 | pictures of this part | saidpur2_01, divided road to old road. 1999475433 and 1999475641 at the pharmacy and school | listed parts |
 | 3 | Saidpur Road | 1685 | 233822658 | pictures of this part | saidpur2_01, divided road to old road. 1999493097 near the pharmacy | listed parts |
 | 4 | Sixth Road | 390 | 217317592 | none |  | bare |
@@ -59,14 +59,14 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 35 | Bazaar Kalan | 156 | 23494051 | text only |  | bare |
 | 36 | Purana Qilla Road | 244 | 23494088 | text only |  | bare |
 | 37 | Urdu Bazar | 121 | 23493966 | none | Owner excluded | bare |
-| 38 | Jamia Masjid Road | 792 | 836341712 | pictures of this part | North side 112 to 165 m: two street pictures of Sep 2026. North side 247 to 278 m: visitors of 2022 and 2025. Both are landmarks (LANDMARK-PROOF.md). Film mVHYnd3e-dg (2023) shows more, but its frames lie too far apart to build from | only the two mosques; all else bare |
+| 38 | Jamia Masjid Road | 792 | 836341712 | pictures of this part | 142 to 786 m: 50 KartaView photos of 19 July 2024 (ride 9179897), about one each 10 m. 112 to 165 m, north: two street pictures of Sep 2026. 247 to 278 m, north: visitors of 2022 and 2025. Last 100 m before Banni: street pictures of Aug and Sep 2026 | listed houses: src/town/real-banni.js and the two mosques |
 | 39 | Imam Barra Road | 776 | 26269186 | none | Owner excluded | bare |
-| 40 | Kohati Bazaar | 423 | 263939308 | pictures of this part | banni_kohati_01..02, Banni to Murree. f063..066 at the last 21 m | listed parts |
+| 40 | Kohati Bazaar | 423 | 263939308 | pictures of this part | banni_kohati_01..02, Banni to Murree. f063..066 at the last 21 m. First 104 m house by house after street pictures of Aug and Sep 2026: src/town/real-banni.js | listed parts |
 | 41 | Dakhi | 147 | 377881437 | none |  | bare |
 | 42 | Allahdaad Road | 165 | 263939460 | none |  | bare |
 | 43 | Charpai Bazaar | 346 | 26269176 | none |  | bare |
-| 44 | Raja Bazar | 378 | 236165574 | both ends | n1..n4 and gt3 (Aug 2026), fa1 and fw1..fw3 (Jul 2026). The first street that is filled again. Its houses are in real-raja.js one by one; the middle is not seen and stays empty | people at both ends |
-| 45 | Raja Bazar | 379 | 318321582 | both ends | n1..n4 and gt3 (Aug 2026), fa1 and fw1..fw3 (Jul 2026). The first street that is filled again. Its houses are in real-raja.js one by one; the middle is not seen and stays empty | people at both ends |
+| 44 | Raja Bazar | 378 | 236165574 | both ends | n1..n4 and gt3 (Aug 2026), fa1 and fw1..fw3 (Jul 2026). The first street that is filled again. Its houses are in real-raja.js one by one; the middle is not seen: ordinary houses in the style of both ends, estimated | people at both ends |
+| 45 | Raja Bazar | 379 | 318321582 | both ends | n1..n4 and gt3 (Aug 2026), fa1 and fw1..fw3 (Jul 2026). The first street that is filled again. Its houses are in real-raja.js one by one; the middle is not seen: ordinary houses in the style of both ends, estimated | people at both ends |
 | 46 | Raja Bazar | 20 | 23130966 | none | Owner excluded | bare |
 | 47 | Hamilton Road | 130 | 1020614430 | none | Owner excluded | bare |
 | 48 | Hamilton Road | 339 | 23013731 | one end only | 2000075241, Hamilton at Ganj Mandi | bare |

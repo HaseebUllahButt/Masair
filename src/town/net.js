@@ -10,8 +10,8 @@ import { Path } from '../core/route.js';
 export const CELL = 200, CM = .01;
 // names as people say them, and Urdu where the map has none
 const NAMES = { 'Road 6': ['Sixth Road', 'سکستھ روڈ'], 'Road 5': ['Fifth Road', 'ففتھ روڈ'], 'Road 4B': ['Fourth B Road', 'فورتھ بی روڈ'], 'Saidpur Road': [, 'سید پور روڈ'], 'Asghar Mall Road': [, 'اصغر مال روڈ'], 'Kartarpura Road': [, 'کرتارپورہ روڈ'], 'Iqbal Road': [, 'اقبال روڈ'], 'Kohati Bazaar': [, 'کوہاٹی بازار'], 'Jamia Masjid Road': [, 'جامع مسجد روڈ'], 'Imam Barra Road': [, 'امام باڑہ روڈ'], 'Sarafa Bazar': [, 'صرافہ بازار'], 'New Sarafa Bazar': [, 'نیا صرافہ بازار'], 'Purana Qilla Road': [, 'پرانا قلعہ روڈ'], 'Landa Bazaar': [, 'لنڈا بازار'], 'Urdu Bazar': [, 'اردو بازار'], 'Fowara Chowk': [, 'فوارہ چوک'] };
-/** round islands in the middle of a crossing: place, radius, and how far the asphalt goes round it. Traffic keeps left round them */
-const ISLANDS = [[-275.2, -2392.78, 2.6, 7.4]]; // Banni Chowk
+/** round islands in the middle of a crossing: place of the crossing, radius, how far the asphalt goes round it, and how far the island stands from the crossing point (east, south). Traffic keeps left round them */
+const ISLANDS = [[-275.2, -2392.78, 2.25, 7.4, 1.1, 3]]; // Banni Chowk: the kerb is measured in the film 6vLalxe4Hiw, the place in the view from above and in five street pictures of 2026
 const LANES = new Set(['living_street', 'service', 'residential', 'pedestrian', 'footway']);
 export const tightLane = (S, w) => LANES.has(S.cls) || S.cls === 'tertiary' && w < 3.6;
 const BOX = 16, REACH = 30, RUN = 16; // metres: squares of the search, how far a street counts for the ground, pieces in one search block
@@ -58,7 +58,7 @@ export class Town {
   add(index, pack, load, shut) {
     if (this.packs.some(p => p.name === pack)) return; const mark = pack && pack + ':', n0 = this.nodes.length, e0 = this.edges.length; this.packs.push({ name: pack, mark, load }); if (pack) this.first[pack] = e0; for (const c of index.cells) this.names.add(mark + c);
     const nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id: n0 + id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] })); for (const n of nodes) this.nodes.push(n);
-    this.islands.push(...ISLANDS.flatMap(([x, z, r, rim]) => { const N = nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x, z: N.z, r, rim }] : []; }));
+    this.islands.push(...ISLANDS.flatMap(([x, z, r, rim, dx, dz]) => { const N = nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x + dx, z: N.z + dz, r, rim }] : []; }));
     this.joins.push(...nodes.filter(n => n.join && this.route[n.join.road]));
     const E = pack ? index.edges.map(e => { e = e.slice(); e[0] += e0; e[1] += n0; e[2] += n0; e[13] = e[13].map(c => mark + c); return e; }) : index.edges, high = new Map((index.structures ?? []).map(([i, l]) => [e0 + i, l])), ways = new Map(E.map(e => [e, e[15] + ' ' + (high.get(e[0]) ?? 0) + ' '])), way = e => ways.get(e) /* a street has one level: where a way climbs onto a bridge, the bridge is a street of its own */, first = new Map(); for (const e of E) { const k = way(e) + e[1]; this.edges.push(e); first.set(k, [...(first.get(k) ?? []), e]); }
     const used = new Set(), into = new Map(); for (const e of E) { const k = way(e) + e[2]; into.set(k, (into.get(k) ?? 0) + 1); } const start = e => (into.get(way(e) + e[1]) ?? 0) === (e[1] === e[2] ? 1 : 0); // no other piece of the way ends where this one begins
