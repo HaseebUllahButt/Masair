@@ -118,6 +118,18 @@ export function lifeOf(K) {
    *  one side and 1 to 3 on the other. true: here this side has the many, the one with more room */
   const roomy = new Map(), roomOf = (T, k) => { const id = T.tag + k; let v = roomy.get(id); if (v === undefined) { v = 0; for (let s = k * 65 + 3; s < Math.min(T.P.length - 2, k * 65 + 65); s += 6) v += Math.min(5, frontAt(T, s).deep); roomy.set(id, v); } return v; };
   const rich = (T, s) => { const k = Math.floor(s / 65), o = sides.find(o => o.S === T.S && o.sg !== T.sg); return !o || roomOf(T, k) > roomOf(o, k); };
+  /** the long row of Sarafa Bazar, on the side with more room (film idvK3c8V_9Q, 02:15 to 02:33): six to ten bikes almost touch, all at one angle, their wheels in one line at the road, also
+   *  before a shutter or a plain wall. Then a man's width with an orange water can, then the next: 16 to 20 for 20 m. At the start a big green umbrella with a stall and sacks, farther on a red one */
+  const shaded = (seed, red) => { for (let k = 0; ; k++) { const c = dice('umbrella' + seed + k)() * 6 | 0; if (red ? c === 2 || c === 3 : c < 2) return seed + k; } }; // the first number of the dice is its colour: umbrella() in bazaar.js
+  function longRow(roof) {
+    for (const T of sides) { const { S, P } = T; let stall = -99, red = false; for (let s = 1.6, dry = 0; s < P.length - 1.6;) {
+      if (!kindOf(S, s).narrow || !rich(T, s) || K.strip(T, s) || frontAt(T, s).deep < 2.2) { s += .4; dry += .4; continue; }
+      const id = `${T.tag}row${Math.round(s * 10)}`, R = dice(id); if (dry > 25) { stall = -99; red = false; } dry = 0;
+      if (s - stall > 42) { let it = null; for (let e = .9; e < 2.4 && !it; e += .15) it = roof('umbrella', ...turned(T, s + 1.1, e, PI), shaded(id, red), S); if (it) { stall = s; red = true; person(R.of(MEN), it.x + it.rz * .78, it.z - it.rx * .78, to(0, 0, -it.rz, it.rx), 5, id + 'v', { with: 'umbrella' + it.seed, S }); if (R.is(.7)) put('sacks', ...turned(T, s + 2.7, 1, R.in(-.3, .3)), id, { S }); s += R.in(2.3, 3.1); continue; } }
+      const n = R.of([6, 7, 8, 8, 9, 10]), way = R.is(.75) ? 1 : -1, a0 = way * R.in(.4, .72), nose = R.is(.6) ? 0 : PI, line = R.in(.2, .3); let done = 0, u = s;
+      for (let miss = 0; done < n && miss < 12 && u < P.length - 1.6;) { const own = R.in(-.045, .045) + nose + (R.is(.04) ? PI : 0), at = frontAt(T, u), ok = !K.strip(T, u) && at.deep > 1.5 && rich(T, u) && park('bike', T, u, [a0 + own, a0 + way * .28 + own, a0 + way * .55 + own], line + R.in(0, .09), Math.min(at.deep, 3.4), `${id}-${done}`, false, NARROW); if (!ok) { u += .15; miss++; continue; }
+        const { it, a } = ok, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)); note(it, stock); it.up = R.is(.35); done++; miss = 0; u += Math.min(.62 / Math.max(.1, ca), 1.96 / Math.max(.1, sa)) + R.in(-.01, .07); if (R.is(.06)) rider(it, T, R, it.seed); }
+      if (!done) { s = u; continue; } if (R.is(.45)) put('water', ...turned(T, u + .15, R.in(.9, 1.5), 0), id, { S }); s = u + R.in(.5, 1.1); } } }
   /** visitors: alone, in twos and threes, each at his own angle, near an open shop. A house without a shop has one bike now and then */
   function visitors() {
     for (const T of sides) { const { S, P } = T, tag = T.tag + by; let wait = 1, want = dice(tag + 'm')() * 2, had = 0, ten = -1; for (let s = 1.2; s < P.length - 1.6; s += .5) { if (Math.floor(s / 10) !== ten) { ten = Math.floor(s / 10); had += stood(T, ten, by ? day.bike : stock); }
@@ -177,5 +189,5 @@ export function lifeOf(K) {
   function steps() { for (const q of shops) { const { p, e, u } = q; if (!q.open || !p.kind?.full || (e.low ?? 0) < .45) continue; const R = dice(p.id + 'step' + e.a[0] + u.u0); if (!R.is(p.kind.crowd * .5)) continue; const n = R.of([1, 1, 2]), m = R.in(u.u0 + .5, u.u1 - .5), d = e.low - .2; for (let i = 0; i < n; i++) { const [x, z] = X(e, m + (i ? .72 : 0), d), [ax, az] = X(e, m + (i ? 0 : .72), d); say(R.of(MEN), x, z, n > 1 ? to(x, z, ax, az) + (i ? .5 : -.5) : Math.atan2(e.nx, e.nz) + R.in(-.5, .5), n > 1 && !i ? POSE.talk : R.of([POSE.fold, POSE.stand, POSE.phone, POSE.tea]), `${p.id}step${u.i}${i}`, { S: p.S, y: e.g + .24, with: p.id }); } } }
   /** when the lamps are on, more come to the streets of NIGHT: first the cars, then the bikes, then those who shop. They take only the ground that the day leaves free */
   function night() { by = 'n'; K.late(true); cars(); visitors(); shoppers(1); mingle('nightA', 1, 2.5); mingle('nightB', .9, .65); K.late(false); by = ''; }
-  return { doors, night, dealers, visitors, cars, buyers, sitters, shoppers, mingle, waiting, steps, circle, reason, before, DOOR };
+  return { doors, night, dealers, longRow, visitors, cars, buyers, sitters, shoppers, mingle, waiting, steps, circle, reason, before, DOOR };
 }
