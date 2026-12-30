@@ -1,11 +1,13 @@
 """Run from repository root with python3 -I tools/map/build.py."""
-import math,json,collections,re,gzip,heapq
+import math,json,collections,re,gzip,heapq,sys
 import shapely as sh
 from shapely import LineString,Point,Polygon,STRtree
 from shapely.geometry.polygon import orient
 from pathlib import Path
 import numpy as np
 from PIL import Image
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from phones import without_phone
 D=Path('../.pindi-data')
 O=Path('public/map')
 (O/'chunks').mkdir(parents=True,exist_ok=True)
@@ -18,7 +20,7 @@ def xy(lon,lat):
 def geom(e):
     return [xy(**p) for p in e['geometry']]
 def name(t):
-    return t.get('name:en') or t.get('name','')
+    return without_phone(t.get('name:en') or t.get('name',''))
 roads={e['id']:e for e in read('roads')}
 def map_coordinates(h,coords,**kwargs):
     y,x=[np.clip(c,0,n-1.00001) for c,n in zip(coords,h.shape)]
@@ -387,7 +389,7 @@ for point,t,kind in shops:
         edge=min(range(len(p)),key=lambda j:edges[j].distance(point)+(0 if j==edge else 4)+max(0,4-edges[j].length))
     line=edges[edge]
     f=round(max(.1,min(.9,line.project(point,normalized=True))),2)
-    ur=t.get('name:ur') or (t.get('name','') if re.search('[؀-ۿ]',t.get('name','')) else '')
+    ur=without_phone(t.get('name:ur') or (t.get('name','') if re.search('[؀-ۿ]',t.get('name','')) else ''))
     if not any(s['name']==name(t) and s['kind']==kind for s in obj['shops']):
         obj['shops'].append(dict(name=name(t),nameUr=ur,kind=kind,edge=edge,t=f))
 for poly,obj in buildings:
