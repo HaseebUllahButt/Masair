@@ -589,9 +589,10 @@ export function buildChunk(id, net, near, route) {
     const outside = A.sg<0 ? a.paint?.outside : a.paint?.middle;
     const h = k => 0.165 * smooth(0, 1, k), wa = A.room ?? 1.6, wb = B.room ?? 1.6, mk = (o, E, d, y, nx, ny, nz, lay, c, sk, f = 0, l2 = lay, mx = 0) => hard.v(E.x + E.ox * d, o.p.y + y, E.z + E.oz * d, nx, ny, nz, o.s, d + y, c, sk, lay, l2, f===KERB ? outside ?? 0 : mx, f), HA = h(ka)*(1-fa), HB = h(kb)*(1-fb);
     if (fa===1 && fb===1) {
-      // One flat sheet up to the asphalt. Reuse its outside edge for the bank.
-      const dirt=(o,E,d,sk)=>mk(o,E,d,0,0,1,0,LAY.dirt,COL.dust,sk);
-      hard.q(dirt(a,A,0,sa),dirt(a,A,wa,sa*.95),dirt(b,B,wb,sb*.95),dirt(b,B,0,sb));
+      // Asphalt and dirt round their positions on different grids. Tuck
+      // the inside edge 2 cm under the asphalt to close the join for tyres.
+      const dirt=(o,E,d,sk)=>mk(o,E,d,d<0 ? -.003 : 0,0,1,0,LAY.dirt,COL.dust,sk);
+      hard.q(dirt(a,A,-.02,sa),dirt(a,A,wa,sa*.95),dirt(b,B,wb,sb*.95),dirt(b,B,-.02,sb));
     } else {
       hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, ta, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, tb, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
       hard.q(mk(a, A, ta, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, tb, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));
