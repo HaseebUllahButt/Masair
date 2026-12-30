@@ -1,4 +1,4 @@
-import { leh as LEH, drain, bankDistance, waterLevel } from '../core/ground/marir.js';
+import { leh as LEH, drain as CANAL, bankDistance, waterLevel } from '../core/ground/marir.js';
 // What stands behind the front row: back houses, boundary walls, open plots, side streets, and the low roofs far away.
 // Owner: SIDES. How the three functions are called: docs/CITY.md, "Behind the front row".
 // Near (to 262 m): rows of plain houses on both sides of the side roads, then houses, yards and trees on the ground that is
@@ -196,7 +196,7 @@ export function planSides(w) {
   for (const [n, b] of BARE.entries()) { if (!b.wood) continue; inZone(b, 0, 0); const G = b.big ? 10 : 7, [x0, x1, z0, z1] = b.box, own = 'wood' + n; if (!here((x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) / 2)) continue;
     for (let i = Math.floor(x0 / G); i * G < x1; i++) for (let j = Math.floor(z0 / G); j * G < z1; j++) { const R = dice(own + i + '_' + j), x = (i + R.in(.15, .85)) * G, z = (j + R.in(.15, .85)) * G, r = b.small ? R.in(1.5, 3) : b.big ? R.in(5, 7) : b.high ? R.in(3.4, 5) : R.in(3.2, 5), h = b.small ? r * R.in(1, 1.7) : b.high ? R.in(7, 11.5) : R.in(5, 10.5) * (r / 8 + .5);
       if (!R.is(b.wood) || !inZone(b, x, z) || !here(x, z) || water(x, z) < r) continue; const q = r * 1.22, poly = rect(x, z, 1, 0, -q, q, -q, q), y = land(x, z); if (main(x, z).d > 330 || seen(x, z) || !clearOf(poly, b.off ?? 1.2) || hides(x, z) || claims.hit(poly, y + (b.high ? h * .36 - .4 : -.5), y + h + .3, c => c.own === own)) continue; if (b.high) { const t = rect(x, z, 1, 0, -.35, .35, -.35, .35); if (!claims.take(t, y - .5, y + h * .36 - .4, 'back', own, c => c.own === own)) continue; } claims.add(poly, y + (b.high ? h * .36 - .4 : -.5), y + h + .3, 'back', own); wait.push([x, z, { own, k: 'c', x, y, z, r, h, high: b.high, close2: main(x, z).d < 45 && !b.small, back2: main(x, z).d > 100 }]); } }
-  for (const line of [LEH, drain]) {
+  for (const line of [LEH, CANAL]) {
     const flow = [];
     for (let i = 1; i < line.pts.length; i++) {
       const a = line.pts[i-1], b = line.pts[i], n = Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1])/14);
