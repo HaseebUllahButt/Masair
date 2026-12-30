@@ -54,6 +54,11 @@ const BUSY = {
 // The survey has no speeds. The lead chose 20 to 25 km/h by day and 12 to 15 in rush as values for the game.
 const APRON = { 'Saidpur Road': { cars: 52, folk: 50, rush: 1.55, pace: { normal: .85, rush: .5 } } };
 export const rushOf = S => byApron(S) ? APRON[S.name].rush : 1;
+// Late evening: the part of the vehicles by day. A Lahore study gives 2.5 % of a day in such an hour and 6 % by day, so .42 of them pass.
+// They drive a little faster, so fewer are on the road at one time. The bazaars stay as full as their evening films.
+// Jinnah and Faisal Avenue and the roads that feed them have fewer vehicles by day than the real evening, so they keep theirs.
+const EVENING = .4, FULL = .85;
+export const nightOf = S => S.pack ? /^(7th|Seventh) Avenue/.test(S.name ?? '') ? EVENING : FULL : byApron(S) || !BUSY[S.name] ? EVENING : FULL;
 export const paceOf = (S, level) => byApron(S) ? APRON[S.name].pace[level] ?? 1 : 1;
 export const byApron = S => !!S?.oneway && !!APRON[S.name];
 export const busy = S => (byApron(S) ? APRON[S.name] : BUSY[S.name]) ?? FRONTAGES[S.name] ?? CALM;
