@@ -235,3 +235,46 @@ continuation north of the photos are estimates. Each `divider` entry
 gives a walk index and either `edge` or `soil`. Plant inside the soil only.
 
 Run `node tools/town_divider.mjs` for both lanes, the bed and the openings.
+
+## Old city links
+
+Run `python3 tools/map/town/old_city.py` once after `arch.py` with the December 2026 map.
+This adds five bare streets. It keeps the existing Rawalpindi street numbers.
+It splits two roads at three mapped junctions. Both halves keep the same way number.
+No new house, shop, tree, stall or cable comes with a road.
+
+* Bagh Sardaran Road starts at node 133. Way 25514978 runs 471 m to the fork.
+  Follow ways 744781856 and 491118043 to Asghar Mall Road at node 72, 751 m from the start.
+  The [Punjab list, page 31, point 8](https://pitb.gov.pk/system/files?file=PQ-SC-RWP-03OCT23.pdf#page=31) puts Chungi No. 4 within 1 m of that crossing.
+  The return uses way 491118045 from node 391 to the fork. The map separates these two turns by 6 m.
+* Pir Choa Chowk has four arms at two turns. On Imam Barra Road the signal is at OpenStreetMap node 287734092.
+  Way 26269170 starts there and runs 471 m to Asghar Mall Road.
+  Charpai Bazaar joins Imam Barra Road 20 m south at node 152. The signal is node 389 in the game.
+  The name of the north-west road is absent from the map.
+
+### Junction survey
+
+Bearings are clockwise from north, looking out of the crossing. The road width excludes the walks.
+The source is the OpenStreetMap survey of 24 December 2026. These roads have no width tags.
+All widths are estimates from the road class or the space between mapped buildings.
+The positions agree within 1 cm and the bearings within 0.2 degrees.
+
+| Crossing | Arm | Way | Map degrees | Game degrees | Width m |
+|---|---|---:|---:|---:|---:|
+| Dingi Khoi | Raja Bazar | 23130966 | 102.5 | 102.4 | 7 |
+| Dingi Khoi | Hamilton | 1020614430 | 273.8 | 273.9 | 7.5 |
+| Dingi Khoi | North | 23013695 | 0.4 | 0.4 | 7 |
+| Jamia start | Jamia Masjid | 836341712 | 58.3 | 58.3 | 6.5 |
+| Jamia start | South | 23013695 | 180.4 | 180.5 | 7 |
+| Jamia start | Tyre Bazaar | 23526315 | 239.8 | 239.8 | 7.5 |
+| Jamia start | Bagh Sardaran | 25514978 | 342.8 | 342.8 | 7 |
+| Banni | Circular | 23013908 | 145.6 | 145.6 | 7.5 |
+| Banni | Saidpur | 23013762 | 348.4 | 348.4 | 7.9 |
+| Banni | Jamia Masjid | 836341712 | 260.1 | 260.1 | 9 |
+| Banni | Kohati | 263939308 | 82.6 | 82.7 | 8.5 |
+| Pir Choa | North-west | 26269170 | 287.5 | 287.6 | 6.5 |
+| Pir Choa | Charpai Bazaar | 26269176 | 130.4 | 130.4 | 2.6 |
+
+At the north gate of Raja Bazaar the rider follows the short turn west to node 199.
+The entrance to way 23013695 lies west of the walking street. The map has no straight road on the gate axis.
+See [other named ways in the town area](TOWN-GAPS.md).
