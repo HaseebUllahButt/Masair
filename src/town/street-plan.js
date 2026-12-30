@@ -45,7 +45,8 @@ export function planTown({ w, town, net, route, zoneOf }) {
   /** where a thing or a person is noted: some come only when the lamps are on (night() in street-life.js) */
   let late = false; const into = (x, z) => { const c = block(x, z); return late ? { items: c.lateItems ??= [], people: c.latePeople ??= [] } : c; };
   const forget = own => { for (const c of claims.all) if (own.has(c.own)) { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } };
-  const nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b && { ...b }; };
+  // a closed street (S.shut, net.js) keeps its place on the map, but nothing is built beside it: no house, no pole, no life
+  const streets = town.streets.filter(S => !S.shut), nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!q.S.shut && (!b || q.e < b.e)) b = q; return b && { ...b }; };
   // what a thing stands on: a pavement is 15 cm higher than the road. On an apron (`flat` in surfaces.js) the ground goes level from the road to the shops, the median and the walks at compound walls keep their kerbs
   const apron = (x, z) => { const q = nearest(x, z); return !!q && q.e < (q.S.marketMedian ? 13 : 6) && !!edgeOf(q.S)?.flat && !raisedEdge(q); };
   const foot = (x, z, S, strip) => strip ? height(x,z) + stripHeight(strip) : apron(x, z) ? height(x, z) + .02 : S?.walk && street(x, z) < 1 ? height(x, z) + .15 : land(x, z) + .02;
@@ -62,7 +63,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
 
   // ---- 1. houses. Those of the town map, and those behind Murree Road that now stand beside a street
   const all = [], add = (id, poly, S, from, to, o) => { all.push({ id, poly, m: centre(poly), S, from, to, ...o }); return true; };
-  for (const [n, c] of town.cells) c.plots.forEach((p, i) => p[7] === 'estimate' && kindOf(town.by[p[1]], town.along(p[1]) + p[3] * CM).back || add(`town${n}:${i}`, p[0].map(([x, z]) => [x * CM, z * CM]), town.by[p[1]], town.along(p[1]) - 60, town.along(p[1]) + town.length(p[1]) + 60, { use: p[6], levels: p[5], h: p[5] * 3.25, whole: p[7] === 'estimate' }));
+  for (const [n, c] of town.cells) c.plots.forEach((p, i) => town.by[p[1]].shut || p[7] === 'estimate' && kindOf(town.by[p[1]], town.along(p[1]) + p[3] * CM).back || add(`town${n}:${i}`, p[0].map(([x, z]) => [x * CM, z * CM]), town.by[p[1]], town.along(p[1]) - 60, town.along(p[1]) + town.length(p[1]) + 60, { use: p[6], levels: p[5], h: p[5] * 3.25, whole: p[7] === 'estimate' }));
   const old = (id, poly, o) => { let q = null; for (const [a, b] of poly) { const n = nearest(a, b); if (n && (!q || n.e < q.e)) q = n; } return !!q && q.e < BESIDE && q.e > 0 && add(id, poly, q.S, q.s - 60, q.s + 60, o); }, taken = new Set(drop);
   const plain = o => { if (drop.has(o.own)) return; if (/^high/.test(o.own ?? '')) { if (street(o.x, o.z) < 28) { drop.add(o.own); taken.add(o.own); } return; } /* a tower shape for the far skyline of Murree Road is too plain to stand beside a street */ if ((o.k === 'h' || o.k === 'p') && old('back' + o.own, rect(o.x, o.z, o.rx, o.rz, -o.w / 2 + .3, o.w / 2 - .3, -o.d / 2 + .3, o.d / 2 - .3), { use: 'house', levels: o.lv ?? 2, h: o.h })) { drop.add(o.own); taken.add(o.own); } else if (o.k === 'f') { /* a far house has walls only towards Murree Road: from a street behind it the rider sees through it, so it becomes a real house there */
       const c = Math.cos(o.t), n = Math.sin(o.t), box = k => rect(o.x, o.z, c, n, -o.w / 2 + k, o.w / 2 - k, -o.d / 2 + k, o.d / 2 - k); if (old('back' + o.own, box(.3), { use: 'house', levels: o.lv, h: o.lv * 3.2 }) || near8(box(0)).some(p => street(...p) < 9)) { drop.add(o.own); taken.add(o.own); } } else if (o.k === 'w' && street(o.x, o.z) < BESIDE && o.own != null) { drop.add(o.own); taken.add(o.own); } };
@@ -71,7 +72,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // form, or the gaps are filled: the old one goes, or it would be drawn a second time inside the new houses. The same for one close to the street that found no place in the row: it only kept the ground empty
   const double = poly => near8(poly).some(p => street(...p) < 9) || all.some(o => /^town/.test(o.id) && Math.hypot(o.m[0] - poly[0][0], o.m[1] - poly[0][1]) < 120 && (inside(poly, ...o.m) || inside(o.poly, ...centre(poly))));
   // sides.js leaves out the houses of the map that nobody sees from Murree Road, but their ground stays claimed. A town street shows them: beside it they become real houses, farther back the game draws them again
-  const kept = new Set(claims.all.filter(c => c.tag === 'plot').map(c => c.own)), show = [], unseen = b => b.gone && kept.has(b.id), posts = town.streets.filter(S => S.path).flatMap(S => Array.from({ length: Math.ceil(S.path.length / 20) + 1 }, (_, i) => { const p = S.path.at(Math.min(S.path.length, i * 20)); return [p.x, p.z]; })), sight = (x, z) => posts.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < SIGHT ** 2);
+  const kept = new Set(claims.all.filter(c => c.tag === 'plot').map(c => c.own)), show = [], unseen = b => b.gone && kept.has(b.id), posts = streets.filter(S => S.path).flatMap(S => Array.from({ length: Math.ceil(S.path.length / 20) + 1 }, (_, i) => { const p = S.path.at(Math.min(S.path.length, i * 20)); return [p.x, p.z]; })), sight = (x, z) => posts.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < SIGHT ** 2);
   for (const { d } of w.data) for (const b of d.buildings) if (b.dist >= 75 && (!b.gone || unseen(b)) && (old('far' + b.id, b.poly, { use: b.use, levels: b.levels || Math.max(1, Math.round(b.h / 3.3)), h: b.h, name: b.name }) || double(b.poly))) { far.push(b.id); taken.add(b.id); } else if (unseen(b)) { if (sight(...centre(b.poly))) show.push(b.id); else taken.add(b.id); }
   // second-row houses of Murree Road beside a street: they turn their front to it. Those with a real shop name stay
   for (const c of w.cells.values()) for (const p of c.plots) if (p.E && !p.civic && p.dist >= 38 && !p.shops.length && !p.E.some(e => e.shops.length) && !drop.has(p.id) && old('main' + p.id, p.poly, { use: p.use, levels: p.lv, h: p.h, name: '', was: p.id })) { drop.add(p.id); taken.add(p.id); }
@@ -90,7 +91,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   };
   const tall = (o, kind) => { const R = dice(o.id + 'floors'), lv = R.of(kind.floors); return { levels: lv, h: lv * 3.15 + R.in(-.2, .9) }; };
   // the real shops come first: the houses of the map give way to them
-  const real_ = realPlaces(town.streets, all.filter(o => /^town/.test(o.id)).map(o => o.poly)); count.real = 0;
+  const real_ = realPlaces(streets, all.filter(o => /^town/.test(o.id)).map(o => o.poly)); count.real = 0;
   const courts = [];
   /** a real house has its front at its own street only: a corner house does not turn to the lane beside it */
   const ahead = (S, s) => { const P = S.path; return (x, z) => { const i = P.nearest(x, z, Math.max(0, s - 90), Math.min(P.length, s + 90)).s, dx = P.x[i] - x, dz = P.z[i] - z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, d, y: P.y[i] }; }; };
@@ -103,10 +104,10 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // no made-up house and no yard wall stands between a real front and the asphalt. The ground is free again for bikes, cars and people when all houses stand
   const courts_ = courts.map(([id, poly]) => { const ys = poly.map(q => land(...q)); return claims.add(poly, Math.min(...ys) - 3, Math.max(...ys) + 12, 'way', 'court' + id); });
   // on a street with a flat shop side the made-up houses keep the front free too: a house that stands nearer to the asphalt loses that part, so that a row of bikes finds room there
-  const FRONT = 2.5; for (const S of town.streets) if (S.path && edgeOf(S)?.flat) for (const sg of S.marketMedian || S.flatPair ? [-1] : [-1, 1]) { if (kindOf(S, S.path.length / 2).narrow) continue; /* the gold lane: its houses stand where the map has them */ const P = S.path, n = Math.ceil(P.length / 14), at = s => { const p = P.at(s), l = p.w / 2 * sg, k = (p.w / 2 + Math.max(FRONT, kindOf(S, s).least ?? 0)) * sg; return [[p.x + p.rx * l, p.z + p.rz * l], [p.x + p.rx * k, p.z + p.rz * k]]; };
+  const FRONT = 2.5; for (const S of streets) if (S.path && edgeOf(S)?.flat) for (const sg of S.marketMedian || S.flatPair ? [-1] : [-1, 1]) { if (kindOf(S, S.path.length / 2).narrow) continue; /* the gold lane: its houses stand where the map has them */ const P = S.path, n = Math.ceil(P.length / 14), at = s => { const p = P.at(s), l = p.w / 2 * sg, k = (p.w / 2 + Math.max(FRONT, kindOf(S, s).least ?? 0)) * sg; return [[p.x + p.rx * l, p.z + p.rz * l], [p.x + p.rx * k, p.z + p.rz * k]]; };
     for (let i = 0; i < n; i++) { const [a, d] = at(P.length * i / n), [b, c] = at(P.length * (i + 1) / n), poly = sg > 0 ? [a, b, c, d] : [d, c, b, a] /* the same way round as rect() */, ys = poly.map(q => land(...q)); courts_.push(claims.add(poly, Math.min(...ys) - 3, Math.max(...ys) + 12, 'way', 'front' + S.id + sg + i)); } }
   // a map house beside a lane of arches looks to another street and would show the lane its plain side: it leaves this ground, and the row of houses behind the arches takes it
-  const DEEP = 13, lane_ = []; for (const S of town.streets) if (S.path && kindOf(S, S.path.length / 2).arcade) for (const sg of [-1, 1]) { const P = S.path, n = Math.ceil(P.length / 14), at = s => { const p = P.at(s), l = p.w / 2 * sg, k = (p.w / 2 + DEEP) * sg; return [[p.x + p.rx * l, p.z + p.rz * l], [p.x + p.rx * k, p.z + p.rz * k]]; };
+  const DEEP = 13, lane_ = []; for (const S of streets) if (S.path && kindOf(S, S.path.length / 2).arcade) for (const sg of [-1, 1]) { const P = S.path, n = Math.ceil(P.length / 14), at = s => { const p = P.at(s), l = p.w / 2 * sg, k = (p.w / 2 + DEEP) * sg; return [[p.x + p.rx * l, p.z + p.rz * l], [p.x + p.rx * k, p.z + p.rz * k]]; };
     for (let i = 0; i < n; i++) { const [a, d] = at(P.length * i / n), [b, c] = at(P.length * (i + 1) / n), poly = sg > 0 ? [a, b, c, d] : [d, c, b, a], ys = poly.map(q => land(...q)); lane_.push(claims.add(poly, Math.min(...ys) - 3, Math.max(...ys) + 12, 'way', 'lane' + S.id + sg + i)); } }
   for (const o of all.sort((a, b) => (/^town/.test(b.id) ? 1 : 0) - (/^town/.test(a.id) ? 1 : 0))) {
     const kind = zoneAt(o.S, Math.min(o.S.path.length, Math.max(0, (o.from + o.to) / 2))), R = dice(o.id + 'use'); let use = USE[o.use] ?? o.use; if ((use === 'house' || use === 'residential' || use === 'yes' || !use) && R.is(kind.share)) use = 'retail';
@@ -116,7 +117,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
 
   for (const c of lane_) { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; }
   // ---- 2. every street side as a row of places, from the asphalt outwards
-  const sides = town.streets.filter(S => S.path && S.path.length > 12).flatMap(S => [-1, 1].map(sg => {
+  const sides = streets.filter(S => S.path && S.path.length > 12).flatMap(S => [-1, 1].map(sg => {
     const P = S.path, at = {}, spot = (s, e) => { const p = P.at(Math.min(P.length, Math.max(0, s)), at), l = (p.w / 2 + e) * sg, x = p.x + p.rx * l, z = p.z + p.rz * l; return { x, z, rx: p.dx * sg, rz: p.dz * sg, w: p.w }; }, base = s => P.at(Math.min(P.length, Math.max(0, s)), at); // rx, rz: along the street, so that the way out (-rz, rx) leads from the road to the houses
     return { S, P, sg, tag: 'st' + S.id + (sg < 0 ? 'L' : 'R'), spot, base };
   }));
