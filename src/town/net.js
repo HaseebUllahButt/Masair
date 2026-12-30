@@ -11,7 +11,7 @@ export const CELL = 200, CM = .01;
 // names as people say them, and Urdu where the map has none
 const NAMES = { 'Road 6': ['Sixth Road', 'سکستھ روڈ'], 'Road 5': ['Fifth Road', 'ففتھ روڈ'], 'Road 4B': ['Fourth B Road', 'فورتھ بی روڈ'], 'Saidpur Road': [, 'سید پور روڈ'], 'Asghar Mall Road': [, 'اصغر مال روڈ'], 'Kartarpura Road': [, 'کرتارپورہ روڈ'], 'Iqbal Road': [, 'اقبال روڈ'], 'Kohati Bazaar': [, 'کوہاٹی بازار'], 'Jamia Masjid Road': [, 'جامع مسجد روڈ'], 'Imam Barra Road': [, 'امام باڑہ روڈ'], 'Sarafa Bazar': [, 'صرافہ بازار'], 'New Sarafa Bazar': [, 'نیا صرافہ بازار'], 'Purana Qilla Road': [, 'پرانا قلعہ روڈ'], 'Landa Bazaar': [, 'لنڈا بازار'], 'Urdu Bazar': [, 'اردو بازار'], 'Fowara Chowk': [, 'فوارہ چوک'] };
 /** round islands in the middle of a crossing: place, radius, and how far the asphalt goes round it. Traffic keeps left round them */
-const ISLANDS = [[-275.2, -2392.78, 2.6, 7.4]]; // Banni Chowk
+const ISLANDS = [[-275.2, -2392.78, 2.25, 7.4]]; // Banni Chowk: the kerb is measured in the film 6vLalxe4Hiw
 const LANES = new Set(['living_street', 'service', 'residential', 'pedestrian', 'footway']);
 export const tightLane = (S, w) => LANES.has(S.cls) || S.cls === 'tertiary' && w < 3.6;
 const BOX = 16, REACH = 30, RUN = 16; // metres: squares of the search, how far a street counts for the ground, pieces in one search block
