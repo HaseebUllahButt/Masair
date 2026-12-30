@@ -33,7 +33,7 @@ export function shopsOf(p, e) {
     const o = pierOf(p), w = u.u1 - u.u0 - o * 2, d = Math.min(w, q.in(.95, 1.5)), a = u.u0 + o + (w - d) * q.of([.15, .5, .5, .85]); u.glass = type === 'glass' || type !== 'stall' && (verandaOf(p, e) > 0 || p.look === 'lane' && u.trade === 'jewel' || !/food|tea|grocery|auto|landa/.test(u.trade) && !(p.row && !p.look) && q.is(K.glass)); u.door = u.state === 'open' && !u.glass ? [u.u0 + o, u.u1 - o] : [a, a + d]; // an open shop without glass is open from wall to wall
     if (u.real && p.real.face && !u.shop) u.glass = !u.real.open; const v = q(), [one, two, three] = K.boards; u.boards = u.real && p.real.face ? 1 : u.shop ? Math.max(1, v < one ? 1 : v < one + two ? 2 : 1) : v < one ? 1 : v < one + two ? 2 : v < one + two + three ? 3 : 0;
   }
-  if (e.names) units.forEach((u, i) => { const c = e.names[i]; if (c && c !== '-') u.name = parseInt(c, 36); }); // dealt out along the street (src/town/shop-names.js)
+  if (e.names) units.forEach((u, i) => { const c = e.names[i]; if (c && c !== '-') u.name = c < '{' ? parseInt(c, 36) : c.charCodeAt(0) - 220; }); // dealt out along the street (src/town/shop-names.js)
   Object.defineProperty(units, 'spare', { value: spare }); Object.defineProperty(e, 'units', { value: units, configurable: true }); return units; // not part of the saved plan
 }
 /** neighbouring shops sell different things, but a street keeps to its trade */

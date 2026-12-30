@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><body style="margin:0;background:#222">
 <script>for (const k of ["error", "unhandledrejection"]) addEventListener(k, e => { window.__wrong = String(e.message ?? "") + String((e.error ?? e.reason)?.stack ?? e.reason ?? e.filename); });</script>
 <script type="module">
-import { EVERYDAY, ROW, TALL, BOARDS, MURALS, ADS, DARK } from './sign-names.js';
+import { EVERYDAY, ROW, TALL, BOARDS, MURALS, ADS, DARK, GOLDEN } from './sign-names.js';
 import { groupOf } from '../kinds.js';
 import { SPOTS } from '../../landmarks/index.js';
 import { REAL, boardsOf } from '../../town/real-shops.js'; import { ARCH, GLOW } from '../../town/arch-boards.js'; import { MURREE, idOf } from '../../town/real-murree.js'; import { owned } from '../owned.js';
@@ -11,7 +11,7 @@ import { formOf } from '../plaza.js';
 // Letters are stored as distance to their edge, not as colours: they stay sharp when the rider comes close, and one
 // drawing can be shown in any colours. letters = the writing, marks = the second colour (bands, borders, corners; half
 // size). Writing on a mark takes the ground colour. boards = the painted adverts, in full colour.
-const W = 4096, H = 5120, G = 1, SS = 3, SPREAD = 4; // G = free edge round a sign (its drawing has an empty edge of its own), SPREAD = texels from the edge of a letter to full in or out
+const W = 4096, H = 6144, G = 1, SS = 3, SPREAD = 4; // G = free edge round a sign (its drawing has an empty edge of its own), SPREAD = texels from the edge of a letter to full in or out
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; document.body.append(c); c.style.width = '100vw'; const q = c.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, w, h); return q; };
 const letters = sheet(W, H), marks = sheet(W / 2, H / 2), boards = sheet(2048, 1536), work = [0, 1].map(() => { const c = document.createElement('canvas'); return c.getContext('2d', { willReadFrequently: true }); });
 let g = work[0]; const [A, B] = work;
@@ -123,6 +123,9 @@ for (const [grp, list] of Object.entries(EVERYDAY)) { out.group[grp] = []; const
 { out.group.row = []; const at = ROW.map(ur => sign('', ur, 'auto', 5, .5)), looks = [['#0e7a4c', '#ffffff', '#ffd23f'], ['#13866a', '#ffffff', '#e9f6ee'], ['#0a6350', '#ffffff', '#f0a030'], ['#1c8a4a', '#fffbe0', '#ffffff']]; for (let j = 0; j < 4; j++) at.forEach((r, i) => out.group.row.push(add(r, ...looks[(i + j) % 4]))); }
 { out.group.dark = []; out.group.faded = []; const at = [...DARK.map(([en, ur], i) => sign(en, ur, 'jewel', [4, 1, 4, 3][i % 4], .5)), ...EVERYDAY.jewel.map((n, i) => once('dark' + i, () => sign(n[0], n[1], 'jewel', 4, .5)))], looks = [['#0f0f10', '#f2c22e', '#f2c22e'], ['#121011', '#e3b04b', '#e3b04b'], ['#15100d', '#ffe07a', '#c8902c'], ['#0d1420', '#f0c95a', '#f0c95a'], ['#2a0d12', '#f4cf74', '#d8a63f']], old = [['#cdbf9e', '#6a4a34', '#9a7a58'], ['#8f9a92', '#e6dfc8', '#c9c0a4'], ['#5a5148', '#cbb98a', '#a08a5c'], ['#b9a78a', '#5f2f2a', '#8a5a48']]; for (let j = 0; j < 3; j++) at.forEach((r, i) => out.group.dark.push(add(r, ...looks[(i + j * 2) % 5]))); for (let j = 0; j < 2; j++) at.forEach((r, i) => out.group.faded.push(add(r, ...old[(i + j) % 4]))); }
 { out.group.neon = []; const looks = [['#0c0c0e', '#ff4030', '#ff4030'], ['#0c0c0e', '#ffd23f', '#ffd23f'], ['#0c0c0e', '#4dff94', '#4dff94'], ['#0c0c0e', '#ffffff', '#ffb060']]; let k = 0; for (const grp of ['modern', 'cloth', 'shoes']) EVERYDAY[grp].forEach((n, i) => out.group.neon.push(add(out.rects[out.group[grp][i]][0], ...looks[k++ % 4]))); } // glowing letters on black boards: the drawings of these trades once more, so they take no room on the sheet
+// the gold streets: one line for each name and for each trade, src/city/mesh.js puts them together. A name hangs in two of the five colours
+{ const { names, trades, looks } = GOLDEN, line = (text, ur, h) => make(512, h, .4375, () => { g = A; fit(ur ? text : text.toUpperCase(), ur ? urd : h > 60 ? lat : latC, h > 60 ? 470 : 380, h > 60 ? ur ? 76 : 58 : ur ? 44 : 30, 256, h / 2, 'center', ur); });
+  out.gold = { trades: trades.map(two => two.map((t, ur) => { const r = line(t, !!ur, 48); return looks.map(l => add(r, l[0], l[1], l[1])); })), names: names.map((text, n) => { const ur = /[\u0600-\u06ff]/.test(text), r = line(text, ur, 80); return [+ur, ...[n % 5, (n + 2) % 5].map(l => [l, add(r, looks[l][0], looks[l][1], looks[l][1])])]; }), tall: [9, 9 + TALL.length] }; }
 // the boards over the arches of the walking lane at Commercial Market: heavy narrow letters in one line
 out.arch = {}; for (const [side, list] of Object.entries(ARCH)) list.forEach(([en, c], i) => { out.arch[side + i] = add(make(512, 128, .375, () => { g = A; fit(caps(en), latC, 440, 82, 256, 64, 'center', false); }), '#0c0c0e', GLOW[c], GLOW[c]); });
 out.group.chowk = [add(sign('Banni Chowk', 'بنی چوک', '', 1, .5), '#1d4f8c', '#ffffff', '#ffd23f')];

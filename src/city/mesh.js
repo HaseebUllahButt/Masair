@@ -56,7 +56,13 @@ export class Mesh {
 }
 
 /** gives every sign its number: the shader finds the colours by it */
-export const openSheet = s => { sheets(s); s.rects.forEach((r, i) => { r.id = i; }); return s; };
+export const openSheet = s => { sheets(s); s.rects.forEach((r, i) => { r.id = i; }); golden(s); return s; };
+/** The gold streets have some 400 jewellers. Each name of GOLDEN (dev/sign-names.js) with each trade is a board of its own, so no name comes back. The sheet holds every
+ *  line once; such a board only points to its two lines and needs no row in the colour table. The number of a board: trade x names + name, as src/town/shop-names.js deals them */
+function golden(s) {
+  if (!s.gold || s.group.gold) return; const { names, trades } = s.gold, all = s.group.gold = [], at = i => s.rects[i];
+  for (let t = 0; t < trades.length; t++) names.forEach(([ur, ...own], n) => { const [look, id] = own[t % own.length], a = at(id), b = at(trades[(t + n) % trades.length][ur][look]); all.push(s.rects.length); s.rects.push(Object.assign([...a], { id: a.id, lines: [[b, 0, .375], [a, .375, 1]] })); });
+}
 /** the names of the trades below hang as printed sheets too: the same letters in the colours of PRINTS (fronts.js), as new rows at the end of the colour
  *  table (4096 rows in material.js). s.prints: place of a name on the sheet -> its new rows. The page and the workers both call this, so the numbers agree */
 export function sheets(s) {
@@ -86,7 +92,8 @@ export class Frame {
   picture(u0, u1, v0, v1, d, r, glow, back = false) { const P = [this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)]; this.stamp(back ? P.reverse() : P, r, glow, back); }
   /** a sign on any four corners: low left, low right, high right, high left. r[7] = a painted advert from the other sheet */
   stamp(P, r, glow, back = false) {
-    if (!r[7]) this.m.ids.add(r.from ?? r.id); const e = r[7] ? 1.5 : 0, W = r[7] ? 2048 : 4096, H = r[7] ? 1536 : 5120, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
+    if (r.lines) { for (const [one, a, b] of r.lines) this.stamp((back ? [[3, 0, b], [2, 1, b], [2, 1, a], [3, 0, a]] : [[0, 3, a], [1, 2, a], [1, 2, b], [0, 3, b]]).map(([i, j, t]) => P[i].map((v, k) => v + (P[j][k] - v) * t)), one, glow, back); return; } // the name over the trade, each a drawing of its own
+    if (!r[7]) this.m.ids.add(r.from ?? r.id); const e = r[7] ? 1.5 : 0, W = r[7] ? 2048 : 4096, H = r[7] ? 1536 : 6144, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
     this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0x010101 * (r[7] ? 170 + chance(P[0][0], 0, P[0][2]) * 70 | 0 : 200 + chance(P[0][0], 0, P[0][2]) * 55 | 0), 1, r.id & 255, 1 | (pale(r[4]) ? 2 : 0) | (r[7] ? 4 : 0) | r.id >> 8 << 3, glow);
   }
   /** box between two corners. skip = letters of faces to leave out: f(ront) b(ack) l r t(op) u(nderside) */
