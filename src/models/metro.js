@@ -517,11 +517,11 @@ function buildLevel({ track, supports, zones, access, pierSpacing = 28, stations
       name.replace(/^Metro (Bus )?(Terminal|station) (\- )?| Metro Bus Stop$/i, ''),
       false,
       riseAt(x, y, z),
-      access?.[i]?.map(([u,v,w,run,angle])=>{
+      access?.[i]?.map(([u,v,w,run,offset])=>{
         const a=Math.PI-heading, end=v+(run??(w<2?17:26));
         const ground=(offset,d)=>ctx?.terrain?.height ?
           9-y+ctx.terrain.height(x+offset*Math.cos(a)+d*Math.sin(a),z-offset*Math.sin(a)+d*Math.cos(a)) : 9-rise;
-        return [u,v,w,9-ground(u,end),9-ground(u,v),ground,run,angle];
+        return [u,v,w,9-ground(run<0?u+offset:u,end),9-ground(u,v),ground,run,offset];
       }),ctx?.compact && !lod ? 1 : lod, lod,
       stations[i].columns?.map(([u,v])=>{
         const a=Math.PI-heading;
@@ -763,6 +763,27 @@ function eastSteps(k,entry,board,lod){
 }
 
 function accessHall(k,entry,s,glass,board,lod){
+  if(entry[6]<0){
+    // Turn the entire entrance around the hall. Only the flights skew
+    // outwards, past the horizontal landing. Sample each shoe at its foot.
+    const [x,z,w,rise,landingRise,ground,run,offset]=entry, stairs=kit();
+    const shift=d=>offset*Math.max(0,Math.min(1,(d+z-1.5)/(-run-1.5)));
+    const land=(u,d)=>ground(-u+shift(d),-d);
+    accessHall(stairs,[-x,-z,w,rise,landingRise,land,-run],-s,glass,board,lod);
+    for(const {geometry:g,name} of stairs.finish().children){
+      const {position,normal,color}=g.attributes;
+      for(let i=0;i<position.count;i++){
+        const d=position.getZ(i),dx=shift(d);
+        position.setXYZ(i,-position.getX(i)+dx,position.getY(i),-d);
+        const nx=normal.getX(i),ny=normal.getY(i);
+        const slope=d+z>1.5&&d+z< -run?offset/(-run-1.5):0;
+        const nz=-normal.getZ(i)-nx*slope, r=Math.hypot(nx,ny,nz)||1;
+        normal.setXYZ(i,-nx/r,ny/r,nz/r);
+      }
+      k.geo(g,color,name);
+    }
+    return;
+  }
   if(entry[7]!=null)return eastSteps(k,entry,board,lod);
   const {box,quad,rod,sign}=k;
   const [x,z,width,rise,landingRise,ground,run]=entry;

@@ -266,3 +266,12 @@ The second row at Shamsabad has four round columns, based on KartaView
 1999429625 from 30 June 2024. The film shows square columns in f022 at
 Committee Chowk and f056 at Waris Khan. Their exact spacing is estimated.
 The three rows share the middle strip with the flared busway piers.
+
+### Liaquat Bagh
+
+The November ride q10–11 shows the white truss beyond the service stair
+when travelling north. KartaView 1452826297 looks back at the red roof.
+[Way 1302809161](https://www.openstreetmap.org/way/1302809161) joins the upper
+ends of steps 1302809159 and 1302809160. Both descend south. The east
+landing is 16.7 m north of the hall centre and the west one is 18.6 m north.
+Run `python3 -I tools/map/metro-steps.py` after the base map passes.
