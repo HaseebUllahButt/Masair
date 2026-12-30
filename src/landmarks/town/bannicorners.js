@@ -8,6 +8,11 @@ const GLASS = mat(L.OFFICE, 0x2f3638, 1), STEEL = mat(L.METAL, 0xc4c8c8), SHUT =
 /** the underside of a slab or roof */
 const under = (F, P, v, m) => F.face(P.map(([u, d]) => [u, v, d]).reverse(), m, .7);
 
+/** the pale blue cloth in the wide opening of Kausar Medicos (August 2026): it hangs straight down from the beam, from pillar to pillar, in soft folds, its lower edge a little higher on the right */
+function cloth(S, a, z, lod) {
+  const n = lod ? 7 : 26, k = lod ? 1 : 4, W = z - a, at = (i, j) => { const x = i / n, t = j / k, fold = Math.sin(x * 21 + Math.sin(x * 5) * 1.6) * .035 + Math.sin(x * 47 + 1) * .012, top = 2.96 - Math.sin(x * Math.PI) * .07, low = 1.4 + x * .24 - Math.sin(x * Math.PI) * .1; return [a + x * W, top + (low - top) * t, -.02 + fold * (.35 + t) + t * .05]; };
+  S.plain(() => { for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const p = at(i, j + 1), q = at(i + 1, j + 1), slope = (q[2] - p[2]) / (W / n); S.face([p, q, at(i + 1, j), at(i, j)], mat(L.PLASTER, 0x9db0c0), Math.max(.62, Math.min(1, .88 + slope * 1.1))); } });
+}
 // ---- Kausar Medicos
 const KA = [[-6, 1.6], [5.8, -1], [3.7, -15.5], [-6.9, -13.6]];
 function kausar(F, lod) {
@@ -22,8 +27,8 @@ function kausar(F, lod) {
   gallery(E, -e - .9, e - 1.2, 3.75, 6.75, 1.05, 0x5a4636, 0x6d5446, lod); gallery(S, s - 2.1, s + .9, 3.75, 6.75, 1.05, 0x5a4636, 0x6d5446, lod);
   // the ground floor: black tiles, the great green board, glass with blue posters, a cloth against the sun
   S.box(-s, s, 3, 3.72, -.3, .1, BLACK, 'b'); S.box(-s, s - 2.2, 3.72, 5.02, .02, .2, GREEN, 'b'); if (!far) { part(S, 'km', -s + .3, 3.8, 1.7, .1, 60, [.25, .05, .5, .9]); part(S, 'kausar', -s + 2.1, 3.83, 7.2, .1, 60, [0, .2, 1, .6]); } S.wall(-s, s, 0, 3, -1.6, MEDS, .75, 1);
-  S.wall(-s, s, 3, 3.02, -.8, ROOM); for (const u of [-s, -s + 3.9, 0 + 1.6, s - .7]) S.box(u, u + .7, 0, 3, -1.6, .04, BLACK, 'btu', 1, .85); if (!far) { S.box(1.6 - .05, s - .65, .1, 1.05, -.35, -.25, mat(L.METAL, 0x24407c, 30), 'b'); S.box(-s + .75, -s + 3.8, .1, 1.9, -1.2, -.7, mat(L.METAL, 0x2c4a80, 35), 'b'); S.box(-s + 4.7, -s + 5.5, .1, 1.95, -.9, -.3, STEEL, 'b'); S.wall(-s + 4.75, -s + 5.45, .5, 1.85, -.29, GLASS);
-    S.plain(() => S.face([[2.2, 1.55, .5], [s - .9, 1.75, .5], [s - .8, 3, .14], [2.2, 3, .14]], mat(L.PLASTER, 0x7f96aa))); S.box(-s, s, 0, .14, -1.6, .12, mat(L.TILE, 0xb9b2a4), 'b'); }
+  S.wall(-s, s, 3, 3.02, -.8, ROOM); for (const u of [-s, -s + 3.9, .3, s - .7]) S.box(u, u + .7, 0, 3, -1.6, .04, BLACK, 'btu', 1, .85); if (!far) { S.box(.95, s - .65, .1, 1.25, -.35, -.25, mat(L.METAL, 0x24407c, 30), 'b'); S.box((.95 + s - .65) / 2 - .04, (.95 + s - .65) / 2 + .04, .1, 1.3, -.25, -.2, STEEL, 'b'); S.box(-s + .75, -s + 3.8, .1, 1.9, -1.2, -.7, mat(L.METAL, 0x2c4a80, 35), 'b'); S.box(-s + 4.7, -s + 5.5, .1, 1.95, -.9, -.3, STEEL, 'b'); S.wall(-s + 4.75, -s + 5.45, .5, 1.85, -.29, GLASS);
+    cloth(S, 1, s - .7, lod); S.box(-s, s, 0, .14, -1.6, .12, mat(L.TILE, 0xb9b2a4), 'b'); }
   const k = 4, bw = e * 2 / k; for (let i = 0; i < k; i++) { const a = -e + i * bw, z = a + bw; E.wall(a, z, 0, 3.3, -1.9, i % 2 ? FOOD : mat(L.KITCHEN, 0xffffff, night(.6, 1)), .7, .95); E.box(a, a + .3, 0, 3.6, -1.9, .02, OLD, 'btu', 1, .8); E.box(a, z, 3.25, 3.6, -.1, .05, ROOM, ''); if (far) continue; E.wall(a + .3, z, .02, 3.25, -1.88, i % 2 ? FOOD : mat(L.KITCHEN, 0xffffff, night(.6, 1)), .7, .95);
     E.box(a + .4, z - .1, 0, .85, -.9, -.35, mat(L.WOOD, [0x7a5a40, 0x5f6a6a, 0x8a6a48, 0x6a5040][i]), 'b', 1, .8); E.plain(() => E.face([[a + .2, 2.55, 1.3], [z - .1, 2.6 - (i % 2) * .1, 1.3], [z - .1, 3.25, .05], [a + .2, 3.25, .05]], mat(L.PLASTER, [0x8d8474, 0x4a5a56, 0x9a8a70, 0x5d6a72][i]))); }
   if (!far) { E.board('nahari', -e + 1.1, 2.72, 2.6, 1.08, 20); E.board('shop', -e + 8.3, 2.7, 2.2, 1.08, 15); }
