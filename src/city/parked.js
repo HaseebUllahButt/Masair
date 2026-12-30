@@ -8,7 +8,7 @@ import { simple } from '../look/simple.js';
 import { paintFor } from '../ride/mix.js';
 import { dice } from './mesh.js';
 import { PARKED, FIT } from './sizes.js';
-import { bikeBoxes } from './bikes.js';
+import { bikeBoxes } from './bikes.js'; import { tiltOf } from './settle.js';
 
 export const SHRINK = { coach: .94, 'park-raviLoad': .97 }; // by place or by model
 const scale = (type, id) => SHRINK[id] ?? SHRINK[type] ?? 1;
@@ -28,7 +28,7 @@ export class Parked {
   /** list: x, y, z, rx, rz, type, seed for each vehicle of one cell; null = the cell is gone */
   set(id, list) {
     if (!list?.length && !this.cells.has(id)) return; for (const c of this.cells.get(id) ?? []) this.free(c); this.cells.delete(id); this.dirty = true; if (!list?.length) return; const out = [];
-    for (let i = 0; i < list.length; i += 7) { const [x, y, z, rx, rz, t, seed] = list.subarray(i, i + 7), pick = choose(t, seed), k = scale(PARKED[t], pick.id); out.push({ ...pick, x, y, z, slot: -1, level: -1, d: 0, m: new THREE.Matrix4().set(rz * k, 0, rx * k, x, 0, k, 0, y, -rx * k, 0, rz * k, z, 0, 0, 0, 1) }); }
+    for (let i = 0; i < list.length; i += 7) { const [x, y, z, rx, rz, v, seed] = list.subarray(i, i + 7), [t, pitch, roll] = tiltOf(v), pick = choose(t, seed), k = scale(PARKED[t], pick.id), m = new THREE.Matrix4().set(rz * k, 0, rx * k, x, 0, k, 0, y, -rx * k, 0, rz * k, z, 0, 0, 0, 1); if (pitch || roll) m.multiply(LEANS.makeRotationFromEuler(TURNS.set(-pitch, 0, roll))); /* all wheels on the drawn ground (settle.js) */ out.push({ ...pick, x, y, z, slot: -1, level: -1, d: 0, m }); }
     this.cells.set(id, out);
   }
   /** a second list of vehicles on the shapes of the traffic: nothing is sent to the card twice */
@@ -59,10 +59,10 @@ export class Parked {
   }
   /** what the rider and a falling bike can touch: two plain boxes for each vehicle, never drawn */
   walls(list, bikes) {
-    const P = [], I = [], box = ([x, y, z, rx, rz], a, b, y0, y1, w) => { const n = P.length / 3; for (const [u, v, d] of [[a, y0, -w], [b, y0, -w], [b, y0, w], [a, y0, w], [a, y1, -w], [b, y1, -w], [b, y1, w], [a, y1, w]]) P.push(x + rx * u - rz * d, y + v, z + rz * u + rx * d); for (const f of [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]) I.push(n + f[0], n + f[1], n + f[2], n + f[0], n + f[2], n + f[3]); }; if (bikes) bikeBoxes(bikes, box); for (let i = 0; i < list.length; i += 7) { const [x, y, z, rx, rz, t, seed] = list.subarray(i, i + 7), { id } = choose(t, seed), s = this.ctx.models?.[id]?.meta; if (!s) continue; const k = scale(PARKED[t], id), w = s.width / 2 * k - .02, l = s.length / 2 * k - .03, h = s.height * k, tall = h > 1.62;
+    const P = [], I = [], box = ([x, y, z, rx, rz], a, b, y0, y1, w) => { const n = P.length / 3; for (const [u, v, d] of [[a, y0, -w], [b, y0, -w], [b, y0, w], [a, y0, w], [a, y1, -w], [b, y1, -w], [b, y1, w], [a, y1, w]]) P.push(x + rx * u - rz * d, y + v, z + rz * u + rx * d); for (const f of [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]) I.push(n + f[0], n + f[1], n + f[2], n + f[0], n + f[2], n + f[3]); }; if (bikes) bikeBoxes(bikes, box); for (let i = 0; i < list.length; i += 7) { const [x, y, z, rx, rz, v, seed] = list.subarray(i, i + 7), [t] = tiltOf(v), { id } = choose(t, seed), s = this.ctx.models?.[id]?.meta; if (!s) continue; const k = scale(PARKED[t], id), w = s.width / 2 * k - .02, l = s.length / 2 * k - .03, h = s.height * k, tall = h > 1.62;
       for (const [w1, a, b, y0, y1] of tall ? [[w, -l, l, .25, h]] : [[w, -l, l, .22, h * .64], [w * .8, -l * .8, l * .35, h * .64, h]]) box([x, y, z, rx, rz], a, b, y0, y1, w1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); const m = new THREE.Mesh(g, NONE); m.name = 'parked walls'; m.visible = false; return m;
   }
   dispose() { if (!this.fleet) return; for (const b of [this.body, this.glass]) { b.removeFromParent(); b.material.dispose(); b._indirectTexture.dispose(); } this.body._matricesTexture.dispose(); this.data.dispose(); this.shade.removeFromParent(); this.shade.geometry.dispose(); this.shade.material.map.dispose(); this.shade.material.dispose(); this.shade.dispose(); }
 }
-const NONE = simple('picture');
+const NONE = simple('picture'), LEANS = new THREE.Matrix4(), TURNS = new THREE.Euler();

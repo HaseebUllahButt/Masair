@@ -517,12 +517,16 @@ function buildLevel({ track, supports, zones, access, pierSpacing = 28, stations
       name.replace(/^Metro (Bus )?(Terminal|station) (\- )?| Metro Bus Stop$/i, ''),
       false,
       riseAt(x, y, z),
-      access?.[i]?.map(([u,v,w,run])=>{
+      access?.[i]?.map(([u,v,w,run,offset])=>{
         const a=Math.PI-heading, end=v+(run??(w<2?17:26));
         const ground=(offset,d)=>ctx?.terrain?.height ?
           9-y+ctx.terrain.height(x+offset*Math.cos(a)+d*Math.sin(a),z-offset*Math.sin(a)+d*Math.cos(a)) : 9-rise;
-        return [u,v,w,9-ground(u,end),9-ground(u,v),ground,run];
+        return [u,v,w,9-ground(run<0?u+offset:u,end),9-ground(u,v),ground,run,offset];
       }),ctx?.compact && !lod ? 1 : lod, lod,
+      stations[i].columns?.map(([u,v])=>{
+        const a=Math.PI-heading;
+        return [u,v,9-riseAt(x+u*Math.cos(a)+v*Math.sin(a),y,z-u*Math.sin(a)+v*Math.cos(a))-.55];
+      }),
     );
     g.position.set(x, y - 9, z);
     g.rotation.y = Math.PI - heading;
@@ -625,10 +629,10 @@ function stationTube(k,board,x,y,z,width,along=false){
 
 // White service stairs on the median, separate from the covered street
 // entrances. Station coordinates are in metres. +Z runs towards Faizabad.
-export function serviceStair(k,marir,lod){
+export function serviceStair(k,marir,lod,waris=false){
   if(lod===2)return;
-  const x=marir?5.25:8.18, start=marir?-49:-29, runs=marir?4:3;
-  const base=d=>marir?-4.58-.012*(d-start):-1.38+.013*(d-start);
+  const x=waris?6.35:marir?5.25:8.18, start=waris?-45:marir?-49:-29, runs=marir?4:3;
+  const base=d=>waris?-.63-.004*(d-start):marir?-4.58-.012*(d-start):-1.38+.013*(d-start);
   const floor=base(start)+.06, top=5.49, span=marir?4.96:5.27, flat=1.42;
   const pale=0xf5f7f5, dark=0x747c7f, C='concrete';
   const box=(u,h,d,w,y,l,col,tilt=0)=>k.box(x+u,h,d,w,y,l,col,0,C,tilt);
@@ -680,11 +684,111 @@ export function serviceStair(k,marir,lod){
   box(0,6.59,end-.19,.042,2.2,.04,zinc);
 }
 
+// Committee Chowk east, OSM 1302809167. The stair points south-east.
+// Turn beside the station instead of crossing either bus lane at deck level.
+function eastSteps(k,entry,board,lod){
+  const [x,z,half,,,ground,run,angle]=entry;
+  const {box,quad,rod}=k, red=0xc3382b, C=lod===2?'body':'concrete';
+  const sn=Math.sin(angle),cs=Math.cos(angle);
+  const p=(u,y,d)=>[x+cs*u+sn*d,y,z-sn*u+cs*d];
+  const land=(u,d)=>{const [a,,b]=p(u,0,d);return ground(a,b)};
+  function bridge(a,b,c,d,side){
+    const len=Math.hypot(c-a,d-b), yaw=Math.atan2(c-a,d-b);
+    const edge=(t,y)=>[a+t*(c-a)+1.45*side*Math.cos(yaw),y,b+t*(d-b)-1.45*side*Math.sin(yaw)];
+    if(side>0){
+      box((a+c)/2,9.33,(b+d)/2,3,.54,len,0xc3bbad,0,C,0,yaw);
+      box((a+c)/2,12.54,(b+d)/2,3.11,.28,len,red,0,C,0,yaw);
+    }
+    // Both inner rails end at the elbow, leaving the walking line clear.
+    const turn=c===a, inside=turn?side<0:side>0;
+    const lo=(inside?1.46:-1.46)/len,hi=1;
+    for(const y of [9.73,10.5,12.14])rod(edge(lo,y),edge(hi,y),y>12?.26:.089,y>12?red:steel,4,C);
+    if(!lod)for(let j=0,n=Math.ceil(len/2.5);j<n;j++){
+      const u=lo+(hi-lo)*j/n,v=lo+(hi-lo)*(j+1)/n;
+      rod(edge(u,9.75),edge(v,11.99),.075,steel,4,C);
+      rod(edge(v,9.75),edge(u,11.99),.075,steel,4,C);
+    }
+  }
+  for(const side of [-1,1]){
+    bridge(-9.2,z,-9.2,-38.5,side);
+    bridge(-9.2,z,x,z,side);
+  }
+  box(-9.2,10.96,-38.55,3,2.8,.11,steel,0,C);
+  box(x-.81,9.33,z,1.62,.54,3,warm,0,C);
+  box(x-.81,12.54,z,1.62,.28,3.11,red,0,C);
+  box(x-1.57,10.96,z+.82,.12,2.72,1.32,steel,0,C);
+  const floor=land(0,run)+.12, mid=(9.6+floor)/2;
+  const path=[[0,9.6],[1.65,9.6],[run/2-.57,mid],[run/2+.57,mid],[run-.95,floor],[run,floor]];
+  for(let i=1;i<path.length;i++){
+    const [a,y]=path[i-1],[b,h]=path[i];
+    const count=lod?1:Math.max(1,Math.ceil((y-h)/.176));
+    const beam=(u,y0,y1,w,t,col)=>box(...p(u,(y0+y1)/2,(a+b)/2),w,t,
+      Math.hypot(y1-y0,b-a),col,0,C,Math.atan2(y0-y1,b-a),angle);
+    beam(0,y+3,h+3,2*half+.09,.29,red);
+    if(lod)beam(0,y-.1,h-.1,2*half,.22,zinc);
+    else for(let j=0;j<count;j++)
+      box(...p(0,y+(h-y)*(j+.5)/count-.045,a+(b-a)*(j+.5)/count),
+        half*2-.06,.09,(b-a)/count+.01,steel,0,C,0,angle);
+    for(const t of [-1,1]){
+      const u=t*(half-.09);
+      beam(u,y-.15,h-.15,.16,.41,steel);
+      beam(u,y+1,h+1,.077,.09,steel);
+      if(lod<2){
+        beam(u,y+.55,h+.55,.052,.057,zinc);
+        for(let j=1,n=Math.ceil((b-a)/.26);j<n;j++){
+          const v=a+(b-a)*j/n,r=y+(h-y)*j/n;
+          quad(p(u,r,v),p(u,r+1,v),p(u,r+1,v+.034),p(u,r,v+.034),steel,C);
+        }
+      }
+    }
+  }
+  for(const [j,[d,y]] of path.entries())for(const t of [-1,1]){
+    const u=t*(half-.09), foot=land(u,d)-.23;
+    box(...p(u,(foot+y+2.92)/2,d),.19,y+2.92-foot,.19,steel,0,C,0,angle);
+    box(...p(u,foot+.2,d),.37,.42,.39,warm,0,C,0,angle);
+    if(!lod&&j>0&&j<4){
+      const [e,r]=path[j-1];
+      rod(p(u,foot+.46,d),p(u,r-.21,e),.077,steel,4,C);
+      rod(p(u,land(u,e)+.23,e),p(u,y-.21,d),.077,steel,4,C);
+    }
+  }
+  box(...p(0,floor-.23,run-.32),half*2,.45,1.64,warm,0,C,0,angle);
+  if(!lod){
+    k.sign(...p(0,floor+2.6,run+.09),2*half-.12,.57,...board,angle);
+    for(const d of [0,run/2,run]){
+      const [u,y,v]=p(0,(d===0?9.6:d===run?floor:mid)+2.52,d);
+      stationTube(k,board,u,y,v,1.6);
+    }
+  }
+}
+
 function accessHall(k,entry,s,glass,board,lod){
+  if(entry[6]<0){
+    // Turn the entire entrance around the hall. Only the flights skew
+    // outwards, past the horizontal landing. Sample each shoe at its foot.
+    const [x,z,w,rise,landingRise,ground,run,offset]=entry, stairs=kit();
+    const shift=d=>offset*Math.max(0,Math.min(1,(d+z-1.5)/(-run-1.5)));
+    const land=(u,d)=>ground(-u+shift(d),-d);
+    accessHall(stairs,[-x,-z,w,rise,landingRise,land,-run],-s,glass,board,lod);
+    for(const {geometry:g,name} of stairs.finish().children){
+      const {position,normal,color}=g.attributes;
+      for(let i=0;i<position.count;i++){
+        const d=position.getZ(i),dx=shift(d);
+        position.setXYZ(i,-position.getX(i)+dx,position.getY(i),-d);
+        const nx=normal.getX(i),ny=normal.getY(i);
+        const slope=d+z>1.5&&d+z< -run?offset/(-run-1.5):0;
+        const nz=-normal.getZ(i)-nx*slope, r=Math.hypot(nx,ny,nz)||1;
+        normal.setXYZ(i,-nx/r,ny/r,nz/r);
+      }
+      k.geo(g,color,name);
+    }
+    return;
+  }
+  if(entry[7]!=null)return eastSteps(k,entry,board,lod);
   const {box,quad,rod,sign}=k;
   const [x,z,width,rise,landingRise,ground,run]=entry;
-  const link=run!=null, gate=link?-40:z;
-  const open=link||/Marir|Liaquat/.test(board[0]);
+  const link=run!=null&&/Committee/.test(board[0]), gate=link?-40:z;
+  const open=link||/Marir|Liaquat|Waris/.test(board[0]);
   const slim=width<2, half=slim?.95:1.8, end=z+(run??(slim?17:26)), top=z+1.5;
   const floor=9-rise+.09, liftFloor=9-landingRise, crest=9.6, mid=(floor+crest)/2;
   const red=0xa91629, iron=0x414952, tile=0xc9b9a6, trim=0xf1b838;
@@ -748,7 +852,11 @@ function accessHall(k,entry,s,glass,board,lod){
     deck(x,half*2+.12,a,b,y+3.07,h+3.07,.29,red);
     if(!lod){
       plate(x,half*2-.12,a,b,y+2.77,h+2.77,0xe1d6c2);
-      deck(x,2*half,a,b,y-.21,h-.21,.23,open?steel:iron,pier);
+      if(open && h>y){
+        // The two stringers carry the treads. Keep the underside open.
+        for(const t of [-1,1])deck(x+t*(half-.19),.19,a,b,y-.13,h-.13,.32,steel,pier);
+        if(!slim)deck(x,.2,a,b,y-.13,h-.13,.32,steel,pier);
+      }else deck(x,2*half,a,b,y-.21,h-.21,.23,open?steel:iron,pier);
     }else plate(x,2*half,a,b,y,h,zinc);
     for(const t of [-1,1]){
       const u=x+t*(half-.07);
@@ -962,7 +1070,7 @@ function accessHall(k,entry,s,glass,board,lod){
   sign(u+s*.13,12.13,gate,2.25,.44,...board,s*Math.PI/2);
 }
 
-export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,access,lod=0,accessLod=lod){
+export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,access,lod=0,accessLod=lod,columns){
   const k=kit(),{box,rod,quad,sign}=k;
   const n=[36,18,10][lod], step=length/n, saddar=/Saddar/i.test(name);
   const roof=z=>saddar ? 14.85+1.65*Math.cos(Math.PI*2*z/length) :
@@ -972,7 +1080,25 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
   const screen=access?.length===1 ? C : 'body';
   const board=[name,'میٹرو بس','#103960'];
   const edge=sixth?0x930f29:ruby;
-  if(access && /Marir|Liaquat/.test(name))serviceStair(k,name.includes("Marir"),accessLod);
+  if(access && /Marir|Liaquat|Waris/.test(name))serviceStair(k,name.includes("Marir"),accessLod,name.includes("Waris"));
+  if(columns){
+    // Independent platform stringer, beside the bus girders and above the
+    // second row. The square caps project beyond the wall of the hall.
+    const round=name.includes('Shamsabad'), cast=round?greyCast:creamCast;
+    const axis=columns[0][0], edge=Math.max(7.82,axis+1.02);
+    if(edge>7.82)box((7.82+edge)/2,8.78,0,edge-7.82,.61,length,cast,0,C);
+    box(axis,8.15,0,1.87,.67,length,cast,0,C);
+    for(const [x,z,base] of columns){
+      if(round && lod<2)rod([x,base,z],[x,7.56,z],.69,cast,lod?8:16,C);
+      else box(x,(base+7.56)/2,z,1.34,7.56-base,1.34,cast,0,C);
+      box(x,7.68,z,1.79,.31,1.84,cast,0,C);
+      if(!lod){
+        box(x,7.8,z,1.8,.038,1.85,seam,0,C);
+        if(round)rod([x,base,z],[x,base+1.05,z],.71,0x909490,16,C);
+        else box(x,base+.53,z,1.38,1.06,1.38,0xb7aea0,0,C);
+      }
+    }
+  }
   if(saddar && access && !lod)saddarLetters(k);
   if(includeDeck)box(0,8.275,0,8.38,1.45,length,warm,0,C);
   if(lod===0){
@@ -1008,7 +1134,7 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       }
     }
     const entrance=access ? access.find(([u])=>Math.sign(u)===s) : [s*9.6,-length/2+3,2,rise,rise];
-    const z0=entrance?.[6]!=null?-40:entrance?.[1];
+    const z0=entrance?.[6]!=null&&/Committee/.test(name)?-40:entrance?.[1];
     for(let i=0;i<n;i++){
       const z=i*step-length/2,end=z+step,h=roof(z),j=roof(end);
       const face=(x,y,b,u,v,col,key)=>quad([x*s,y,z],[x*s,b,end],[x*s,v,end],[x*s,u,z],col,key);
