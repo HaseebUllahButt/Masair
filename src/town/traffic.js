@@ -21,7 +21,7 @@ const SMALL = new Set([708187008]);
  *  tools/isb_ways.mjs compares the list with the loaded map */
 const TIGHT = new Set([1116065435, 1116368167, 1116368168, 1116368170, 1164110045, 1164110046, 1527616485, 1527616486, 1536189515, 159344348, 159355778, 159358043, 159360530,
   159360533, 159360534, 159360544, 19888208, 23014000, 23865952, 25497666, 25497694, 386637895, 477974103, 6356260, 723381366]), RING = new Set([158494590, 22811965, 270122789, 279034763, 288860217]);
-const LEVEL = { quiet: [.36, 18], normal: [1.1, 68], rush: [1.45, 84] }; // part of the vehicles in busy.js, and how many at most
+const LEVEL = { quiet: [.36, 18, 18], normal: [1.1, 68, 100], rush: [1.45, 84, 120] }; // part of the vehicles in busy.js, and how many at most in the town and in Islamabad
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
 /** is c further along the big road than q? */
@@ -257,7 +257,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
   }
   crowd() {
     const D = this.D, r = D.rider, near = this.places, dist = this.dist, mine = this.own && bazaar(this.own) ? this.own : null, part = o => (D.level === 'rush' ? o.rush : 1) * (D.night ? o.night : 1); let m = 0, many = 0; for (const o of this.nearSpots(r)) { const d = Math.hypot(o.x - r.x, o.z - r.z); if (o.cars && d < (mine && o.S.name !== mine ? 125 : LIVE) && o.w > 2.5) { m += o.cars * (o.S.oneway ? .006 : .01) * part(o); dist[many] = d; near[many++] = o; } }
-    const [per, most] = LEVEL[D.level] ?? LEVEL.normal; this.want = Math.min(most, Math.round(m * per)); let far = 0; const own2 = this.own;
+    const [per, town, isb] = LEVEL[D.level] ?? LEVEL.normal, most = many && near[0].S.pack ? isb : town; this.want = Math.min(most, Math.round(m * per)); let far = 0; const own2 = this.own;
     for (const c of this.cars.slice()) { const d = Math.hypot(c.x - r.x, c.z - r.z); if (d > GONE || c.end && c.v < .3 && d > 60 || c.still > 45 && d > 80) this.remove(c); else if (far < 2 && d > 75 && this.cars.length > this.want * .85 && m * per > most && (c.x - r.x) * c.ch + (c.z - r.z) * c.sh > 0 && !c.zones.some(o => o.held) && (d > 125 || !(own2 && this.town.near(c.x, c.z).some(q => q.S.name === own2 && q.e < 0))) && this.hidden(c.x, c.z)) { far++; this.remove(c); } } // more streets than vehicles: who drives away behind the houses comes back near the rider
     if (!many) { this.fresh = true; return; } let own = null; for (const q of this.town.near(r.x, r.z)) if (!own || q.e < own.e) own = q; this.own = own = own?.S.name; /* most of them drive on the street where he rides */ const g = Math.hypot(r.gx, r.gz) || 1; for (let i = 0; i < (this.fresh ? 400 : 12) && this.cars.length < this.want; i++) {
       const j = this.rnd() * many | 0, d = dist[j], o = near[j], ahead = ((o.x - r.x) * r.gx + (o.z - r.z) * r.gz) / (g * (d || 1)); if (this.rnd() > o.cars * part(o) / 105 * (m * per < most || own && o.S.name === own ? 1 : .12) * (this.fresh ? clamp(1.3 - d / 130, .12, 1) : 1)) continue; if (this.fresh ? d < 16 : d < FAR ? d < 62 || !this.hidden(o.x, o.z) : ahead < -.2 && r.v > 1) continue;
