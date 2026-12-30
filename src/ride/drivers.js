@@ -176,7 +176,7 @@ export class Drivers {
       const small = this.market, L = this.lists[road];
       if (busy === SADDAR && this.bikes.length) {
         // Most vehicles that come up behind a rider on this stretch are bikes.
-        if (!k.bike && k.id !== 'auto' && this.rnd() < (s < 280 ? 0.84 : 0.96)) {
+        if (!k.bike && k.id !== 'auto' && this.rnd() < (s < 280 ? 0.30 : 0.96)) {
           k = this.bikes[this.rnd() * this.bikes.length | 0];
         }
       } else if (!k.bike && !k.bus && k.id !== 'auto' && this.rnd() < 0.43) k = small[this.rnd() * small.length | 0];
