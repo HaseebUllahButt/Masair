@@ -4,7 +4,7 @@
 import { EVERYDAY, ROW, TALL, BOARDS, MURALS, ADS, DARK } from './sign-names.js';
 import { groupOf } from '../kinds.js';
 import { SPOTS } from '../../landmarks/index.js';
-import { REAL, boardsOf } from '../../town/real-shops.js'; import { ARCH, GLOW } from '../../town/arch-boards.js'; import { MURREE, idOf } from '../../town/real-murree.js';
+import { REAL, boardsOf } from '../../town/real-shops.js'; import { ARCH, GLOW } from '../../town/arch-boards.js'; import { MURREE, idOf } from '../../town/real-murree.js'; import { owned } from '../owned.js';
 import { ids } from '../../town/real-place.js';
 import { formOf } from '../plaza.js';
 // Draws every sign once. make_signs.mjs saves the results into public/tex/city.
@@ -101,7 +101,7 @@ const block = (en, ur, k = .53125) => make(256, 128, k, () => { g = A; if (ur &&
 
 const STYLE = { glass: [1, 4, 4, 1], plaza: [4, 4, 1], shutter: [0, 2, 3, 0], stall: [0, 2], arcade: [0, 1, 2, 3] }, drawn = new Map(), once = (k, f) => drawn.get(k) ?? drawn.set(k, f()).get(k);
 // the real shops, in their own colours
-for (const s of (await (await fetch('/map/shops.json')).json()).shops) { const grp = groupOf(s.kind), list = STYLE[s.front] ?? STYLE.arcade, st = grp === 'bank' ? 1 : list[hash(s.name) % list.length], r = once(s.name + s.ur + st, () => sign(s.name, s.ur, grp, st, s.big ? .59375 : .5)); out.shops[s.id] = add(r, s.bg, s.fg, s.c2 ?? s.fg); }
+for (const s of (await (await fetch('/map/shops.json')).json()).shops) { if (owned(s, SPOTS)) continue; const grp = groupOf(s.kind), list = STYLE[s.front] ?? STYLE.arcade, st = grp === 'bank' ? 1 : list[hash(s.name) % list.length], r = once(s.name + s.ur + st, () => sign(s.name, s.ur, grp, st, s.big ? .59375 : .5)); out.shops[s.id] = add(r, s.bg, s.fg, s.c2 ?? s.fg); }
 // the boards of the real buildings of the town streets, plain letters in the colours that the photos show
 const halves = en => { const a = en.split(' '); if (a.length < 2) return [en]; let b = 1, d = 1e9; for (let i = 1; i < a.length; i++) { const k = Math.abs(a.slice(0, i).join(' ').length - a.slice(i).join(' ').length); if (k < d) { d = k; b = i; } } return [a.slice(0, b).join(' '), a.slice(b).join(' ')]; };
 const lines = (w, h, k, en, inset) => make(w, h, k, () => { g = A; const L = halves(en), s = (h - inset * 2) / L.length; L.forEach((t, i) => fit(t, lat, w - inset * 2, s * (L.length > 1 ? .74 : .72), w / 2, inset + s * (i + .5), 'center', false)); });

@@ -9,7 +9,7 @@ import { split, fit, metroSpaces, fillRows, widen, rowHeight } from './plots.js'
 import { prep } from './building.js';
 import { ROUTE, SIDE } from './roads.js';
 import { walkRise } from '../core/ground/murree.js';
-import { groupOf, signKey } from './kinds.js';
+import { groupOf, signKey } from './kinds.js'; import { owned } from './owned.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
 import { murreeHouses, MURREE } from '../town/real-murree.js';
@@ -95,6 +95,7 @@ const BAZAAR = [
   { from: 2606, to: 2860, side: 'committee-n', cars: .15, spots: ['umbrella', 'rehri'], line: .95, kerb: 3.2, wares: ['tyres', 'rack', 'drum', 'cartons'], busy: .9, wall: .8 }, // the shops behind the chequered walls stand on the service roads
   { from: 2656, to: 2860, side: 'committee-s', cars: .3, spots: ['umbrella', 'rehri'], line: .9, kerb: 3.2, wares: ['tyres', 'rack', 'drum', 'cartons'], busy: .8, wall: .6 },
   { from: 1880, to: 2290, spots: ['fruitcart', 'umbrella', 'juice', 'rehri', 'tikka', 'umbrella', 'fruitcart'], line: .7, wares: ['cartons', 'chairs', 'water', 'board', 'glasscase', 'rack', 'plants', 'bookpile'] }, // Liaquat Bagh: snacks, papers, travellers
+  { from: 2922, to: 3052, side: 'committee-n', cars: .85, spots: ['fruitcart', 'rehri'], line: .5, kerb: 3.2, wares: ['cartons', 'sacks', 'chairs', 'rack', 'cone'], busy: .6, wall: .5 }, // parked cars, pickups and rickshaws before the shops (photo 2000077497)
   { from: 2900, to: 3200, spots: ['umbrella', 'fruitcart', 'rehri', 'degh', 'juice', 'umbrella'], line: .8, wares: ['cartons', 'bundle', 'chairs', 'water', 'heap', 'shoerow', 'rack', 'cone', 'sacks'] }, // Committee Chowk: hotels, coach passengers
   { from: 3290, to: 3830, spots: ['rehri', 'umbrella', 'fruitcart', 'rehri', 'degh', 'umbrella'], line: .92, wares: ['chairs', 'chairs', 'cartons', 'bundle', 'pots', 'water', 'tyres', 'sacks', 'heap', 'cone'] }, // Waris Khan: bikes, chairs, tools
 ];
@@ -103,7 +104,7 @@ const TRADES = new Set(['auto', 'jewel', 'home', 'phone', 'cloth', 'food']); // 
 /** gives every real shop of shops.json a front: the nearest one with room. A plaza gets the name on top of the whole
  *  building. The buildings round a shop take up its trade. Returns the shops that found no front */
 function hangNames({ shops, plots, modelled }) {
-  const lost = [], own = s => MURREE.some(r => r.owns?.includes(s.id)) || modelled.some(m => m.owns?.includes(s.id) || Math.hypot(m.at.x - s.x, m.at.z - s.z) < 90 && Object.values(m.signs ?? {}).some(q => signKey(q.en) === signKey(s.name)));
+  const lost = [], own = s => owned(s, modelled);
   const list = shops.map(s => ({ ...s, own: own(s) })), mids = plots.map(p => centre(p.poly));
   for (const s of list.filter(s => !s.own).sort((a, b) => !!b.big - !!a.big || (a.id < b.id ? -1 : 1))) {
     let to = null, bd = 62; plots.forEach((p, i) => { if (p.civic || p.real || Math.hypot(mids[i][0] - s.x, mids[i][1] - s.z) > 110) return; const plaza = s.front === 'plaza' && p.lv > 1 && !p.board, low = s.front === 'plaza' ? Math.max(0, 4 - p.lv) * 4 : 0;
