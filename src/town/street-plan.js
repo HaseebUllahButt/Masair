@@ -328,7 +328,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // what the photos and films show before a real front: its generator, its cart, its cooler. They come first and keep their place
   for (const { p, e } of reals) if (p.real.things) p.real.things.forEach((o, i) => {
     const k = e.len / p.real.w, [rx, rz] = o.turn === 2 ? [e.nx, e.nz] : o.turn ? [e.rx, e.rz] : [-e.rx, -e.rz], id = p.id + ':real' + i + (o.kind ? '~' + o.kind : '');
-    for (const dd of [0, -.5, .5, -1, 1, -1.5, 1.6, -2]) for (const du of [0, .7, -.7, 1.5, -1.5, 2.4, -2.4, 4, -4]) { const u = o.u * k + du, d = o.d + dd; if (u > 0 && u < e.len && d > .4 && put(o.t, e.a[0] + e.rx * u + e.nx * d, e.a[1] + e.rz * u + e.nz * d, rx, rz, id, { S: p.S, real: true })) return; }
+    for (const dd of [0, -.5, .5, -1, 1, -1.5, 1.6, -2]) for (const du of [0, .7, -.7, 1.5, -1.5, 2.4, -2.4, 4, -4]) { const u = o.u * k + du, d = o.d + dd; const it = u > 0 && u < e.len && d > .4 && put(o.t, e.a[0] + e.rx * u + e.nx * d, e.a[1] + e.rz * u + e.nz * d, rx, rz, id, { S: p.S, real: true }); if (!it) continue; if (o.steel) it.steel = true; /* a mast of steel lattice */ if (o.dark) it.dark = true; /* without a lamp */ return; }
     real_.lost.push(id + ' ' + o.t + ' finds no room'); });
   placeList({ put, person, land, items: (x, z) => block(x, z).items, lost: real_.lost }); // Banni Chowk, thing by thing
   // loaded pickups, trucks, donkey carts and handcarts along the kerb of the markets: before all else, they need the longest places
