@@ -46,7 +46,7 @@ vec3 marketPavers(vec2 p, vec2 dl, float grain, float dust, float night) {
 // World coordinates carry the same pour and cracks across the road, the shoulder
 // and the ground under the stalls. Wear channels: old repairs, cracks, mottling.
 export const concrete = /* glsl */`
-vec3 concreteAt( vec2 p, float stone, float grain, float night ) {
+vec3 concreteAt( vec2 p, float stone, float grain, float night, bool jamia ) {
   vec3 slow = texture2D( tW, p / 43.7 ).rgb;
   vec2 q = mat2(.8,.6,-.6,.8) * p;
   vec3 dirt = texture2D( tW, q / 8.2 ).rgb;
@@ -68,7 +68,7 @@ vec3 concreteAt( vec2 p, float stone, float grain, float night ) {
   float sd = max(local.x,local.y) - (.14+.14*fract(id*7.3)) + .013*chip.y;
   float fill = 1.-smoothstep(-.006,.008,sd);
   float lip = 1.-smoothstep(.004,.017,abs(sd));
-  tint *= 1.-step(.58,id)*(.39*lip+(.21+.24*dirt.b)*fill);
+  tint *= 1.-step(jamia ? .97 : .58,id)*(.39*lip+(.21+.24*dirt.b)*fill);
   // Long broken splits follow the old pour. Chips break up the edges and
   // smaller cracks fork away across it. Thin lines fade in the distance.
   float split = p.y + .16*p.x + 1.24*slow.b + .27*dirt.b + .04*grit.b;
@@ -79,19 +79,21 @@ vec3 concreteAt( vec2 p, float stone, float grain, float night ) {
   seam *= smoothstep(.23,.68,forks.b+.18*chip.x);
   float cracks = max( seam, max(scar.g*(.55+.6*forks.b),forks.g*(.25+.64*slow.b)) );
   // At night a dark grey, near the tar of the big roads: the lamps of the shops lie on it as warm pools.
-  return tint * (1.0 - .62*min(1.,cracks)) * mix(vec3(1.),mix(vec3(.46),vec3(.21,.235,.28),stone),night);
+  return tint * (1.0 - (jamia ? .26 : .62)*min(1.,cracks)) * mix(vec3(1.),mix(vec3(.46),vec3(.21,.235,.28),stone),night);
 }`;
 
 // One drain per stretch, with a variable setback, side, rust and iron ribs.
 // Use local metres only on the actual lane. Crossing polygons have no distance along a lane.
 export const cover = /* glsl */`
-vec3 drain( vec3 base, vec4 road, float aa, float grit, bool lane, inout float rough ) {
-  float cell = floor(road.y/15.);
+vec3 drain( vec3 base, vec4 road, float aa, float grit, bool lane, bool jamia, inout float rough ) {
+  // July 2024 views of Jamia Masjid Road show a dry cover every 30 to 40 m.
+  float spacing = jamia ? 35. : 15.;
+  float cell = floor(road.y/spacing);
   float seed = h21(vec2(cell,19.));
   float rust = h21(vec2(cell,63.));
-  vec2 d = vec2(road.x - sign(seed-.5)*(road.z-.42-.32*rust), mod(road.y,15.)-2.-11.*seed);
+  vec2 d = vec2(road.x - sign(seed-.5)*(road.z-.42-.32*rust), mod(road.y,spacing)-(jamia ? 15. : 2.)-(jamia ? 5. : 11.)*seed);
   // Runoff starts at this grate and narrows along the gutter.
-  if (lane && abs(d.y) < 2.) {
+  if (lane && !jamia && abs(d.y) < 2.) {
     float t = abs(d.y-.48)/(1.12+.28*rust);
     float width = (.074+.081*rust)*max(0.,1.-t*t);
     float gap = abs(d.x+.035*d.y+.037*(grit-1.));
@@ -129,7 +131,7 @@ vec3 rajaWalk(vec2 p, vec2 dl, vec2 world, vec3 tar, float grain, float age, flo
   }
   // August 2026, Dingi Khoi. Dust and cracks continue out to the crossing.
   if (p.y > 286.) {
-    vec3 slab = concreteAt(world,1.,grain,night)*vec3(.82,.91,1.07);
+    vec3 slab = concreteAt(world,1.,grain,night,false)*vec3(.82,.91,1.07);
     vec3 wear = texture2D(tW,world/5.3).rgb;
     slab *= 1.-.22*wear.r-.11*wear.g;
     // Broken concrete in front of the gate. Keep the chips flat under the tyres.

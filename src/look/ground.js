@@ -324,6 +324,8 @@ export async function groundMaterials(ctx) {
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
+        // Jamia Masjid Road uses byte 162 for dry concrete with sparse repairs.
+        bool jamia = abs(vType - 5.0625) < .01;
         // Concrete squares store metres from the asphalt in place of
         // distance along the lane. Let the same patched tar show through.
         bool apron = vType > 5.1 && vType < 5.5;
@@ -346,7 +348,7 @@ export async function groundMaterials(ctx) {
         } else if (stone > 0.0 || banni > 0.0) {
           float side = hw-abs(lat);
           float inside = smoothstep(.03,.37+.31*w0.b,side);
-          vec3 slab = concreteAt(vXZ,stone,mix(1.,24.*a.r,inside),lamps);
+          vec3 slab = concreteAt(vXZ,stone,mix(1.,24.*a.r,inside),lamps,jamia);
           // Pale dust collects against the kerb at Banni. A lane has no
           // hard colour break at its edge, just irregular tyre dirt.
           float verge = 1.-smoothstep(.04,.35+w0.b,side);
@@ -362,12 +364,12 @@ export async function groundMaterials(ctx) {
         }
         // Live Sarafa and the expansion share the same concrete lane finish.
         bool lane = vType > 4.99 && vType < 5.5 && vInfo.y < .1;
-        if ((lane || (vType > 4.99 && vInfo.x < .9)) && hw-abs(lat) < 2.) {
+        if (!jamia && (lane || (vType > 4.99 && vInfo.x < .9)) && hw-abs(lat) < 2.) {
           vec2 p = vec2(hw-abs(lat),along+sign(lat)*67.37);
           tar = gutter(tar,p,max(.003,.55*max(dl.x,dl.y)),lane ? .56 : 1.-vInfo.x,24.*a.r,w0.b+wavy*.42,w1.b,lane,rough);
         }
         if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
-          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,rough),vType > 7.25 ? 1. : max(stone,banni));
+          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,jamia,rough),vType > 7.25 ? 1. : max(stone,banni));
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         // Old rail crossings at Marir. Ways 707559497 and 231307804,
         // KartaView 1999531945 and 1999531881. Flush steel and the groove
@@ -511,7 +513,7 @@ export async function groundMaterials(ctx) {
         ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
         float stone = vMix.y < .13 ? min(1.,vMix.y * (255./32.)) : 0.;
         if (stone > 0.) {
-          diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps), stone);
+          diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps,false), stone);
           gN.xy = mix(na.xy,vec2(.5),stone*.8);
           gR = mix(gR,.85,stone);
         } else if (abs(vMix.y - ${SHOP_TAR}./255.) < .001) {
@@ -536,7 +538,7 @@ export async function groundMaterials(ctx) {
           tyre *= 1.-smoothstep(.45,3.4,abs(p.x)+.86*w0.b);
           vec2 leak = p - vec2(3.*fract(id*5.7)-1.5,id-.5);
           float oil = 1.-smoothstep(.08,.23,length(leak)+.22*(w0.b-.5));
-          vec3 slab = concreteAt(vXZ,0.,1.,lamps);
+          vec3 slab = concreteAt(vXZ,0.,1.,lamps,false);
           float wear = smoothstep(.2,.8,id) * (.29*tyre + .57*oil);
           diffuseColor.rgb = mix(slab,ca*mix(1.,.46,lamps),.23) * (1.-wear-.24*w0.r);
           gR = .88;
