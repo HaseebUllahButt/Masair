@@ -60,6 +60,7 @@ All come from the same dice (the plot id), so a building keeps its look when it 
 - A real ride sets `ctx.startPos`. The worker then plans the road in round windows: 480 m round the start first, wider ones (view * 1.25 + 100 m) as the rider goes on, up to 3 km ahead. Tests (shot, bench, auto) set no startPos and get the whole road at once.
 - A window plans 220 m more than it keeps (MARGIN in layout.js). What it keeps is exactly what the plan of the whole road has: `node src/city/dev/windows.mjs` compares every cell. So a dice seed must come from the thing's own place or id, never from its number in a list.
 - `src/city/known.js` holds the known places and the walking strips of the whole road, so no start has to look for them. Run `node src/city/dev/known.mjs` after a change of map or placement; check.mjs fails when the file is old.
+- `src/city/heights.js` holds how far the drawn ground lies over or under the plan at each wheel and foot beside Murree Road (`src/city/settle.js` puts it in after the plan is made; bikes and cars also tilt). Run `node tools/feet.mjs --save` after `known.mjs`, each time houses, things or the ground beside Murree Road changed. `node tools/feet.mjs` fails when the file is old, or when a wheel or foot is more than 3 cm off the drawn ground without a reason. A block that moved without a new file keeps the old smooth heights.
 - `pq pic node src/city/dev/quick.mjs` rides with windows and fails when a block near the rider is missing for more than a second.
 - Low quality loads the small sheets from public/tex/low (tools/map/low.sh makes them).
 
@@ -184,6 +185,7 @@ The index list must go to the card through its own slot (ELEMENT_ARRAY_BUFFER) f
 
 Scenery that is not part of the plan (Islamabad) comes from its own worker. `city.guest` in `index.js` puts it on the card.
 
+- The whole sign sheets come after Ride is shown (`sheets.js`): up to 4 strips in one picture at the start screen, 1 while riding and on a phone, fewer where a strip is slow or the pictures get longer than 50 ms by it. After a fault they go on at the failed strip. Test: `node src/city/dev/signs.mjs <built folder> [--time=night] [--slow=6] [--fault=1] [--phone=1]`.
 - `take(d, then)`: d = `{ g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids], lod }` from the worker (lod 0 near, 1 middle, 2 far: the rider can touch only what is 0). It is sent in small steps, at most one new piece in a frame, then `then(mesh)` gets the mesh. It is in the scene but not visible: show it with `mesh.visible = true`.
 - `mesh.userData.detail(false)` leaves out the parts drawn inside `F.fine`.
 - `fill(id, { trees, people, parked, lights })`: Float32Arrays of a block, as `cell()` in `worker.js` makes them. `fill(id)` takes them away.
@@ -406,6 +408,8 @@ Only at quality low. The picture of a PC does not change, and all dice fall the 
 - Boards that lean over the pavement (`e.lean`, drawn by `leaning()` in building.js), not on a house with a real shop name. Bundles of wire hang in front of awnings and boards.
 - Every choice depends on the place alone, never on where the plan begins. Else a quick start would place other things (windows.mjs).
 - No street picture shows these pavements up close: what stands there is a guess after the town streets.
+- **Waris Khan is not a guess.** `SCENES` in layout.js puts there what the ride film shows (f051 to f066, counted in `.pindi-data/real/waris-khan-life.md`). A scene starts at the footbridge or at the south edge of a shop by its name, so a shop that moves takes its goods along. The shops of a scene put out no goods or bikes of their own (`SHOWN`), and near the stair and the toy corner nothing else is added (`staged()`).
+- Room there: the walkers have the first 2.1 m from the asphalt, the wall stands at about 4.6 m. A thing must fit between them.
 - Saddar (north 232 to 1240) is in the list too, with its own numbers for each side: docs/SADDAR.md, "The crowd".
 - Hidden blocks: from north 1850 to 5400 (`ROAD` in src/town/sees.js), both ways and on the side roads at Committee Chowk and Chandni Chowk, the city leaves out blocks that no rider can see, as in the town (docs/TOWN-LIFE.md). Unlike in a lane, all that is seen keeps its full form as far as ever. The list loads 400 m ahead. Run life.mjs after a change of the houses here. Test: `node tools/town_sees.mjs --road` and `--ways`.
 - Normal frames on medium, 1080p: 0.72 to 1.11 M triangles at 30 places; south 17850 went from 1.24 to 0.92 M.
