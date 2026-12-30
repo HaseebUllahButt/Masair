@@ -183,8 +183,8 @@ export function lampTwo(F, R, lo, signs, item) {
  *  carry the yellow name boards, two street lamps and the bars for the wires. Seen in the film 6vLalxe4Hiw, in a film of 2025 and in the street picture of
  *  August 2026. Measured there: side 1.75 m, ring 3.85 m above the road, top about 12 m. The pictures show a board on all three sides. Their holy words are left out. */
 const CHOWK = { turn: -1.798, R: 1.75, A: [-.7, .6], B: [.75, .9], C: [1, -.6] };
-/** its two street lamps, u and d in the frame of the thing */
-export const chowkLamps = F => { const G = F.sub(0, 0, 0, CHOWK.turn); return [[-2.45, .6], [2.9, -.1]].map(([u, d]) => G.at(u, 0, d)); };
+/** where the light of its two street lamps falls, u and d in the frame of the thing: 6.5 m out on the asphalt, so the tower between them is not glaring */
+export const chowkLamps = F => { const G = F.sub(0, 0, 0, CHOWK.turn); return [[-6.4, 1.2], [6.5, -.4]].map(([u, d]) => G.at(u, 0, d)); };
 export function chowkTower(F, lo, name) {
   const G = F.sub(0, 0, 0, CHOWK.turn), { R, A, B, C } = CHOWK, top = 3.7, red = m(L.PLASTER, 0xcc9076), dark = m(L.PLASTER, 0xa86a52), iron = M(0x5a4238), steel = M(0x4a443f), paper = m(L.POSTERS, 0xd8d2c4), six = Math.PI / 3, w = R / 2 - .14;
   const ring = (k, r, v) => [Math.sin(k * six) * r, v, Math.cos(k * six) * r], quad = (P, mt, ao = 1) => G.m.face(P.map(p => G.at(...p)), [[0, .5], [.6, .5], [.6, 0], [0, 0]], mt.c, ao, mt.l);
