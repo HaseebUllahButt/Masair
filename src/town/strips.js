@@ -52,20 +52,25 @@ export function stripAt(town,x,z) {
 // The map supplies two 90 cm footpaths. Where they do not meet,
 // fill only the empty part between their inside edges. Slice the cell
 // at each outline vertex. Between slices every edge is a straight line.
-export function fillStrips(town, S, lists, size, half, vertical) {
+export function fillStrips(town, S, lists, size, half, vertical, haider = false) {
   const own = lists[0], w = own.walks[0];
   if (!w) return;
   // Bakery Road runs almost north. Cut across it, not along it.
   const u = vertical ? 1 : 0, v = 1-u;
   const origin = [(w.x0+w.x1)/2,(w.z0+w.z1)/2].map(t => size*Math.floor(t/size));
-  const x0 = origin[u], z0 = origin[v], x1 = x0+size, z1 = z0+size;
+  // Haider runs diagonally. A north-south slice misses one of the
+  // rounded ends. Cut across both carriageways, then clip to the cell.
+  const skew = haider ? .9 : 0;
+  const project = p => haider ? [p[0]+skew*p[1],p[1]] : p;
+  const z0 = origin[v], z1 = z0+size;
+  const x0 = origin[u]+skew*z0, x1 = origin[u]+size+skew*z1;
   const edges = [], cuts = new Set([x0,x1]);
-  const ends = vertical ? limits.bakery : [...Object.values(limits).flat(), ...mall];
+  const ends = haider ? [] : vertical ? limits.bakery : [...Object.values(limits).flat(), ...mall];
   for (const end of ends) if (end > x0 && end < x1) cuts.add(end);
   // The opposite pavement may be just over the cell boundary.
   for (const list of lists) for (const shape of [...list.walks,...list.asphalt,...list.junctions]) {
     for (const ring of shape.rings) for (let i=0;i<ring.length;i++) {
-      const a=ring[i], b=ring[(i+1)%ring.length];
+      const a=project(ring[i]), b=project(ring[(i+1)%ring.length]);
       if (Math.min(a[u],b[u])>=x1 || Math.max(a[u],b[u])<=x0 ||
           Math.min(a[v],b[v])>z1+12 || Math.max(a[v],b[v])<z0-12) continue;
       if (a[u]>x0 && a[u]<x1) cuts.add(a[u]);
@@ -74,7 +79,7 @@ export function fillStrips(town, S, lists, size, half, vertical) {
     }
   }
   const at = ({a,b},x) => a[v]+(b[v]-a[v])*(x-a[u])/(b[u]-a[u]);
-  const point = (x,z) => vertical ? [z,x] : [x,z];
+  const point = (x,z) => vertical ? [z,x] : [x-skew*z,z];
   const xs = [...cuts].sort((a,b)=>a-b);
   for (let i=1;i<xs.length;i++) {
     const lo=xs[i-1], hi=xs[i], x=(lo+hi)*.5;
@@ -86,9 +91,12 @@ export function fillStrips(town, S, lists, size, half, vertical) {
       const start=at(a,x), end=at(b,x);
       if (end-start<.0001 || end-start>12) continue;
       const mid=point(x,(start+end)*.5);
-      if (S.at(...mid) || !stripAt(town,...mid)) continue;
+      if (S.at(...mid)) continue;
+      const kind = stripAt(town,...mid);
+      if (!kind || (kind === 'haider') !== haider) continue;
       let ring=[point(lo,at(a,lo)),point(hi,at(a,hi)),point(hi,at(b,hi)),point(lo,at(b,lo))];
       ring = half(half(ring,v,z0,1),v,z1,-1);
+      if (haider) ring = half(half(ring,0,origin[0],1),0,origin[0]+size,-1);
       if (ring.length >= 3) own.walks.push(Object.assign(S.add([ring],'walk'),{fill:true, kerb:!a.walk || !b.walk}));
     }
   }

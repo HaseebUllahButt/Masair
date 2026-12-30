@@ -245,8 +245,9 @@ export function buildCell(town, near, sky, withBlocks = true) {
   const isb = near[0].pack === 'isb' || !!town.index.structures;
   const levels = isb ? new Set([0,...(near[0].levels ?? []).map(r => r[3])]) : [undefined];
   if (!isb) {
-    const kind = near[0].edges.map(([e]) => town.by[e] && stripRoad(town.by[e])).find(Boolean);
-    if (kind) fillStrips(town,S,lists,CELL,half,kind === 'bakery');
+    const kinds = near[0].edges.map(([e]) => town.by[e] && stripRoad(town.by[e])).filter(Boolean);
+    if (kinds.some(k => k !== 'haider')) fillStrips(town,S,lists,CELL,half,kinds.includes('bakery'));
+    if (kinds.includes('haider')) fillStrips(town,S,lists,CELL,half,false,true);
   }
   // Keep temporary road ends in the solid part of the Pindi mesh.
   if (!isb && withBlocks && town.index.stops) barriers(hard, town, near[0]);
