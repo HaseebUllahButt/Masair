@@ -24,7 +24,7 @@ const circ = (side, x, z, w, levels, o) => ({ street: 'Circular Road', near: 20,
 const gold = (side, x, z, w, levels, o) => ({ street: 'Sarafa Bazar', near: 14, side, x, z, w, levels, ...o });
 /** a long yard wall in pieces of some 13 m from one point of the road edge to another. trees: how many tall trees stand behind it on 24 m */
 const yard = (street, side, name, [x0, z0], [x1, z1], face, trees) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 13)), w = L / n, upTo = i => Math.floor(i * w * trees / 24 + .5); return Array.from({ length: n }, (_, i) => { const t = (i + .5) / n, k = i * 7 % 5;
-  return { street, side, x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, w: +(w - .05).toFixed(2), levels: 0, open: false, name: `${name} ${i + 1}`, face: face.gate && i !== n >> 1 ? { ...face, gate: undefined } : face, trees: Array.from({ length: upTo(i + 1) - upTo(i) }, (_, j, a = upTo(i + 1) - upTo(i)) => [w * (j + .5) / a + (k - 2) * .5, -3 - (k + j * 3) % 5]) }; }); };
+  return { street, side, x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, w: +(w - .05).toFixed(2), levels: 0, open: false, name: `${name} ${i + 1}`, face: face.gate && i !== n >> 1 ? { ...face, gate: undefined } : face, trees: trees > 1 ? [[w * .2, -4.6, 0], [w * .72, -5.4, k % 2 ? 0 : 5], [w * .46, -10.8, 2], [w * .98, -11.6, 2], ...(trees > 2 ? [[w * .12, -13, 8]] : [])] : [[w * .5, -4.6, k % 2 ? 0 : 5]].slice(0, upTo(i + 1) - upTo(i)) }; }); }; // behind the first row stands a second one, taller (the photos show a dark wood over the wall)
 export const REAL = [
   // Commercial Market Road, the west side, from the south
   { ...west(-3612, 14, 4, { name: 'Building shell', open: false, face: { skin: 'concrete', wall: 0xb9b2a4, win: 'hole', fill: 0xa8694c } }), x: 519 },
@@ -133,9 +133,9 @@ export const REAL = [
   { street: 'Haider Road (Lawrence Road)', side: 'south', x: -1705.1, z: 142.3, w: 16, levels: 1, name: 'Shell shops', near: 10, face: { skin: 'plaster', wall: 0xc9c5ba, win: 'none' }, shops: [{ u: [0, 5.4], trade: 'grocery', open: 1, board: B('SHELL', null, '#e9c420', '#c3202b') }, { u: [5.4, 10.8], trade: 'phone', open: 1 }, { u: [10.8, 16], trade: 'food', open: 1 }] },
   ...yard('Haider Road (Lawrence Road)', 'south', 'Haider stone wall', [-1715.5, 132.9], [-1746.9, 105.0], { skin: 'stain', wall: 0x86827a }, 2),
   ...yard('Haider Road', 'south', 'Haider white wall', [-963.1, 822.4], [-1003.2, 784.2], { skin: 'plaster', wall: 0xdcdad2 }, 1),
-  ...yard('Haider Road', 'south', 'Haider brick wall', [-1006.1, 781.4], [-1088.7, 702.8], { skin: 'brick', wall: 0x9b7a64 }, 2),
+  ...yard('Haider Road', 'south', 'Haider brick wall', [-1006.1, 781.4], [-1088.7, 702.8], { skin: 'brick', wall: 0x7c6656 }, 2),
   { street: 'Haider Road', side: 'south', x: -1094.5, z: 697.3, w: 9, levels: 1, name: 'Prince Dry Cleaners', near: 10, face: { skin: 'stain', wall: 0x97988c, win: 'none' }, shops: [{ u: [0, 5], trade: 'office', open: 1, board: B('PRINCE DRY CLEANERS', null, '#3f7fc4', '#ffffff') }, { u: [5, 9], trade: 'home', state: 'shut', paint: 0x2f8a5c }] },
-  ...yard('Haider Road', 'south', 'Haider dark brick wall', [-1101.7, 690.4], [-1180.6, 616.8], { skin: 'brick', wall: 0x7f6452 }, 3),
+  ...yard('Haider Road', 'south', 'Haider dark brick wall', [-1101.7, 690.4], [-1180.6, 616.8], { skin: 'brick', wall: 0x675347 }, 3),
   ...yard('Haider Road', 'south', 'Haider garden wall', [-1183.6, 614.1], [-1281.9, 523.1], { skin: 'stain', wall: 0xa39d8f }, 2),
   // the north-east side: a wall with bushes, an old house, the bank with the blue board (read in part), the office house of Daewoo Battery, a grey bank before the mosque (its name is ours), trees, a pink wall
   ...yard('Haider Road (Lawrence Road)', 'north', 'Haider hedge wall', [-1724.0, 79.9], [-1656.1, 142.1], { skin: 'stain', wall: 0x9b9284, hedge: 1 }, 1),
@@ -148,16 +148,16 @@ export const REAL = [
   ...yard('Haider Road (Lawrence Road)', 'north', 'Haider pink wall', [-988.1, 757.0], [-945.9, 796.8], { skin: 'plaster', wall: 0xd5b3a4 }, 1),
   // Kashmir Road, the east end near the Metro: a white tank wall, brick walls, a ruin, a pink house wall on the south side; concrete and brick walls with trees all along the north side
   ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir tank wall', [-202.6, 3.3], [-256.2, -18.7], { skin: 'plaster', wall: 0xdfddd5 }, 1),
-  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir brick wall', [-259.9, -20.2], [-317.6, -25.4], { skin: 'brick', wall: 0x94735f }, 2),
+  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir brick wall', [-259.9, -20.2], [-317.6, -25.4], { skin: 'brick', wall: 0x7d6353 }, 2),
   ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir low wall', [-400.5, -7.1], [-464.7, -9.4], { skin: 'stain', wall: 0xa39d8f }, 2),
-  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir ruin wall', [-468.7, -9.6], [-520.3, -10.9], { skin: 'brick', wall: 0xa9745f }, 0),
+  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir ruin wall', [-468.7, -9.6], [-520.3, -10.9], { skin: 'brick', wall: 0x8d6a5a }, 0),
   ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir tree wall', [-524.3, -10.9], [-604.3, -2.2], { skin: 'stain', wall: 0x9f9888 }, 2),
-  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir pink wall', [-613.1, 1.5], [-651.4, 24.0], { skin: 'plaster', wall: 0xa5634f, gate: 0x8a6a3a }, 1),
+  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir pink wall', [-613.1, 1.5], [-651.4, 24.0], { skin: 'plaster', wall: 0x9c6a5a, gate: 0x8a6a3a }, 1),
   ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir white wall', [-656.3, 27.4], [-733.8, 80.5], { skin: 'stain', wall: 0xcac6ba }, 3),
-  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir red brick wall a', [-659.0, -6.9], [-561.7, -40.7], { skin: 'brick', wall: 0x8c5e4c }, 3),
-  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir red brick wall b', [-561.7, -40.7], [-461.4, -39.0], { skin: 'brick', wall: 0x8c5e4c }, 3),
-  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir low brick wall a', [-457.4, -38.9], [-363.1, -37.6], { skin: 'brick', wall: 0x9d7b66 }, 2),
-  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir low brick wall b', [-363.1, -37.6], [-270.8, -55.3], { skin: 'brick', wall: 0x9d7b66 }, 2),
+  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir red brick wall a', [-659.0, -6.9], [-561.7, -40.7], { skin: 'brick', wall: 0x6e5145 }, 3),
+  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir red brick wall b', [-561.7, -40.7], [-461.4, -39.0], { skin: 'brick', wall: 0x6e5145 }, 3),
+  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir low brick wall a', [-457.4, -38.9], [-363.1, -37.6], { skin: 'brick', wall: 0x81695a }, 2),
+  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir low brick wall b', [-363.1, -37.6], [-270.8, -55.3], { skin: 'brick', wall: 0x81695a }, 2),
   ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir concrete wall', [-266.3, -53.6], [-173.5, -20.3], { skin: 'stain', wall: 0xa39b8c, hedge: 1 }, 2),
   // Kashmir Road at its west end, west side: the shoe shops in one row, from the photo 1999537625
   { street: 'Kashmir Road (Dalhousie Road)', side: 'west', x: -1238.7, z: 442.0, w: 10, levels: 4, name: 'English Shoes', near: 10, face: { skin: 'stain', wall: 0xc6bca4, win: 'arch', glass: 0x3a3c3a, frame: 0xa89c84, bays: 4 }, shops: [{ u: [0, 10], trade: 'shoes', bays: 3, board: B('English Shoes', null, '#17181a', '#e6cf2a') }] },
