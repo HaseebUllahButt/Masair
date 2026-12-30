@@ -3,7 +3,7 @@
 Distances follow the north road in game metres. Left means the outside of the north road. Right means the middle strip.
 The reverse road uses the same stretches. Its outside edge is an estimate except where a southbound view shows it.
 The two sides of one strip have the same paint. Openings stay open. A concrete wall or a station can replace a kerb.
-The table describes the visible blocks. Black and yellow means alternating blocks. The last column gives the source, not a survey of each metre.
+The table describes the visible blocks. Black and yellow means alternating blocks. I estimate each block at half a metre from t039 and t052. The last column gives the source, not a survey of each metre.
 
 | Metres | Left edge | Right edge | White lane dashes | Evidence |
 |---|---|---|---|---|
@@ -34,7 +34,8 @@ The table describes the visible blocks. Black and yellow means alternating block
 | 7390–7950 | Black and yellow | Faded black and yellow, yellow edge line | Clear | 1999561193, 1999561257, 1999430057, 1999430297 |
 | 7950–8190 | Wall and worn low kerb, yellow line | Black and yellow where the strip continues | Faint near the opening | 1999421993 south, 1999430393, 1999421913 south, 1999561737 |
 | 8190–8620 | Worn black and yellow against the wall | Black and yellow, worn | Faint | 1999561865, 1999561945, 1999562057, 1999421593 south |
-| 8620–9000 | Dust and concrete at the ramp | Black and yellow, little wear | Clear at the bridge | 1999421433 south, 1999562393. Estimate after 8758 m |
+| 8620–8750 | Worn black and yellow, partly hidden | Black and yellow, little wear | Clear | 1999421433 south, 1999562281 |
+| 8750–9000 | Dust and concrete at the ramp | Black and yellow, little wear | Clear at the bridge | 1999562393. Estimate after 8758 m |
 
 ## Source limits
 
