@@ -238,6 +238,22 @@ The table counts moving vehicles ahead within 40 m. Each moving sample has equal
 | Rush | 4.39 | 4.42 | 3.92 | 4.18 | 1.72 | 2.73 |
 | Night | 1.81 | 1.17 | 2.02 | 1.58 | 0.75 | 0.67 |
 
+With this repair, the rider saw 4.18 moving vehicles ahead in rush traffic and 4.15 in normal traffic.
+Three seeds per direction are too few to tell the two settings apart from this view.
+The film showed about five ahead in Saddar, a different part of Murree Road.
+
+Both Faizabad counting lines have three lanes in each direction.
+The fixed counts from `8f4571e2` above give these averages per lane, including stopped vehicles in the density.
+We divided each direction's totals by three. Individual lanes can differ.
+
+| Direction | Normal vehicles/h/lane | Rush vehicles/h/lane | Normal vehicles/km/lane | Rush vehicles/km/lane | Increase in density |
+|---|---:|---:|---:|---:|---:|
+| North | 931 | 1,090 | 26.1 | 40.4 | 55% |
+| South | 805 | 939 | 22.3 | 34.1 | 53% |
+
+About 17% more vehicles passed each line per hour in rush traffic.
+They moved more slowly, so each kilometre held 53% to 55% more vehicles.
+
 The frame rate measurements below predate the braking repair.
 
 ### Frame rate on the Faizabad approach
