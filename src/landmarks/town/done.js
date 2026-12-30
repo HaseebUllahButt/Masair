@@ -2,7 +2,7 @@
 import bala from './bala.js'; import lahore from './lahore.js'; import kalaKhan from './kalakhan.js'; import haq from './haqbahoo.js'; import kababish from './kababish.js'; import alSheikh from './alsheikh.js';
 import alJanat from './aljanat.js'; import jazeera from './jazeera.js'; import refreshment from './refreshment.js'; import dehliChaat from './dehlichaat.js'; import sweetMarket from './sweetmarket.js'; import siddeeq from './siddeeq.js';
 import { OPEN, LATER } from '../raja/index.js';
-import qasr from './qasr.js'; import grand from './grand.js'; import masha from './masha.js'; import save from './savemart.js';
+import qasr from './qasr.js'; import grand from './grand.js'; import masha from './masha.js'; import save from './savemart.js'; import watson from './dwatson.js';
 import imtiaz from './imtiaz.js'; import church from './church.js';
 import mohan from './mohan.js'; import rasheed from './rasheed.js'; import station from './station.js'; import gpo from './gpo.js'; import gordon from './gordon.js'; import kalyan from './kalyan.js'; import poonch from './poonch.js';
-export default [bala, lahore, kalaKhan, haq, kababish, alSheikh, alJanat, jazeera, refreshment, dehliChaat, sweetMarket, siddeeq, ...OPEN, ...LATER, station, gpo, gordon, kalyan, poonch, mohan, rasheed, imtiaz, ...church, qasr, grand, masha, save];
+export default [bala, lahore, kalaKhan, haq, kababish, alSheikh, alJanat, jazeera, refreshment, dehliChaat, sweetMarket, siddeeq, ...OPEN, ...LATER, station, gpo, gordon, kalyan, poonch, mohan, rasheed, imtiaz, ...church, qasr, grand, masha, save, watson];
