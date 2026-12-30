@@ -41,7 +41,8 @@ Nothing stands there without a reason. The rules read `shopsOf` (src/city/open.j
 - **Restaurants** have some bikes with a yellow or black box behind the seat (photo of Commercial Market Road, July 2024).
 - **The strip between two roads:** nobody strolls there. In the shade of a tree one or two men squat (same photos).
 - **Visitors:** groups of 1 to 7 bikes near an open shop. A group shares one direction, each bike has its own angle and gap. A few before homes and closed shops. None before a blank wall.
-- **Cars:** nose in or at a slant where there is room, else along the road.
+- **Cars:** nose in or at a slant where there is room, else along the road. Where the concrete lies level with the road (`level` in street-kinds.js, `flatEdge` in market.js) they stand from the edge of the asphalt on, so that the doors stay free. No two of the same model and nearly the same paint stand side by side (`another()`).
+- **Sarafa Bazar** (`narrow`): where there is less than 2.1 m before the shops, single bikes stand flush at closed shutters. Where there is more, each 65 m has its many bikes on one side and a few on the other.
 - **People:** buyers face the goods, the seller faces them. Others talk in twos and threes, look into a window, sit, drink tea, wait at the kerb with a bag, read the phone, or sit on their bike. A mechanic squats beside a bike.
 - **How many:** `COUNT`, for each kind of street: bikes, cars and people for each 20 m of one side. A stretch of 20 m gets 0.6 to 1.4 times that number, so no two look the same.
 - **By night** (`NIGHT`, `night()`): Commercial Market gets more bikes, cars and people when the lamps go on. They are a list of their own in the file of a block (key `n`: things, people) and take only ground that the day leaves free. The page adds and removes them (`lampsTurn` in src/city/index.js). A phone shows half of these people.
@@ -52,7 +53,10 @@ What is known, and what is a guess:
 | --- | --- |
 | Commercial Market Road and its arches: bikes, cars, people | counted: film of November 2026 (night, 6 to 16 bikes and 8 to 15 people for 20 m), eleven photos of July 2024 (noon, about 2 bikes and 1 to 2 people). The day takes a number between them, the night (`NIGHT`) that of the film |
 | Circular Road: bikes, cars, people, share of men | counted by day in two films, their date is not read. Night not seen |
-| Sixth Road | counted at the flyover (November 2025, night). The inner road is not seen |
+| Sixth Road | bikes, cars and people counted by day in seven photos (June and July 2024). By night only the flyover is seen, so the inner road has the numbers of the day |
+| Saidpur Road | wide part (`avenue`) and leafy part (`leafy`) counted by day in one film, the part to Banni (`carts`) at dusk in another. Nights not seen. Where the leafy part ends is a guess |
+| Sarafa Bazar | counted by day in one film (July 2025). Night not seen |
+| Raja Bazaar | nothing counted: no picture after the rebuilding of 2026. No bikes and no cars there is read in the newspapers; how many people walk there is a guess |
 | Shares of the four bike models and of the colours (`shares`, `BIKE_PAINT` in bikeshapes.js) | estimated from the films |
 | Share of people with a jacket or sweater (`COATED` in people.js) | estimated from the same film |
 | Share of bikes on the main stand (40 %), colours of seat covers | estimated; bikes on both stands are seen |
@@ -77,9 +81,10 @@ Single frames of street films, looked at on 25 December 2026. The frames are not
 - **Saidpur Road, wide part** (euoOVKo0HQc, day): plazas of 2 to 5 floors set back, cars parked at an angle, orange flower bushes and palms between the two roads. Old part: big trees, carts with vegetables.
 - **Asghar Mall Road** (vGko6HkGtbk, day): brown houses of 3 floors, wooden balconies, white vans, loader rickshaws, carts with blue and red covers.
 - **Commercial Market** (yHsts0tdhkU, November 2026, night; 7OATHLOfSpY, November 2025, night): glass plazas of 3 to 4 floors, long shop rows with steps, clothes, shoes, cosmetics and jewellery, racks of clothes outside, bikes side by side, parked cars, crowds of shoppers.
-- **Sarafa Bazar** (idvK3c8V_9Q, July 2025, day): a lane of about 3 m, jeweller beside jeweller, glass from wall to wall with warm light, dark boards with gold letters, brown shutters, sheet roofs over the shops, thick wires, single red bikes at the wall.
+- **Sarafa Bazar** (idvK3c8V_9Q, July 2025, day): a lane of about 3 m, jeweller beside jeweller, glass from wall to wall with warm light, dark boards with gold letters, brown shutters, sheet roofs over the shops, thick wires, single red bikes flush at the wall. The same film from 02:12: a street of 7 to 9 m on cracked concrete, a row of bikes at an angle on one side, a few on the other, big umbrellas, orange water coolers, chairs on the steps, one flat handcart. Which part of the map it is, is not known: the plan goes by the width.
 - **Urdu Bazar, Landa Bazaar, New Sarafa Bazar, Bazaar Kalan, Sootar Gali, Tal Wali Gali:** no film seen. What they sell is common knowledge (school books, used clothes, gold, spices, thread, tools). How each shop looks is a guess.
-- **Sixth Road, Fifth Road, Fourth B Road:** no film seen. Computers at Sixth Road is read (The News, 2019). Food, clinics, offices and stalls there are a guess.
+- **Sixth Road** (KartaView photos of 30 June and 1 July 2024, by day; 7OATHLOfSpY, November 2025, only the flyover by night): two roads with a planted strip, plazas of 2 to 4 floors, level worn concrete before the shops, white cars nose-in, bikes in groups at plaza steps, cafes and tea hotels, red plastic chairs, green rickshaws. No fruit cart. The inner road by night is not seen.
+- **Fifth Road, Fourth B Road:** no film seen. Food, clinics, offices and stalls there are a guess.
 
 **Read, not seen** (newspapers and Wikipedia "Saddar, Rawalpindi", looked at on 27 December 2026):
 - **Iqbal Road:** the old Trunk Bazaar (dawn.com/news/1725551 and 1356734). So it has piles of painted steel trunks.

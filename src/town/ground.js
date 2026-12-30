@@ -423,6 +423,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     const t = clamp((upper.y-ramp.y-.4)/.5,0,1);
     return y + (upper.y-y)*t;
   };
+  const flatSide = q => q?.S.flatApron && !(q.S.flatPair && q.lat > 0);
   // Taper the remaining cross street kerb down to the shop forecourt.
   const lift = (shape,x,z) => {
     if (shape.apron) return 0;
@@ -433,7 +434,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     // At Banni the other streets keep their own kerbs around the island.
     if (Math.hypot(x+275.2,z+2392.78)<20 && !closest(x,z)?.S.flatApron) return KERB;
     for (const q of town.near(x,z,level)) {
-      if (!q.S.flatApron) continue;
+      if (!q.S.flatApron || q.S.flatPair && q.lat > 0) continue;
       const end = q.S.marketMedian ? clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
       rise = Math.min(rise,KERB * Math.max(end,clamp((q.e-2)/3,0,1)));
     }
@@ -470,7 +471,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           return pts.get(k);
         }
         const rise = lift(shape,x,z);
-        if (rise < KERB || (!isb && closest(x,z)?.S.flatApron)) {
+        if (rise < KERB || (!isb && flatSide(closest(x,z)))) {
           pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
           return pts.get(k);
         }

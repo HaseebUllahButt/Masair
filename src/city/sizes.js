@@ -6,6 +6,17 @@ export const CELL = 64, SPECIES = ['shisham', 'mulberry', 'eucalyptus', 'ashok',
 export const TREE = [[.55,3.86,2.90,8.6],[.55,3.60,1.88,5.6],[.55,3.19,2.04,13],[.55,1.33,.38,9.6],[.55,1.71,.15,2.72],[.55,4.27,2.68,7.6],[.95,6.79,-.05,10],[.38,2.65,1.8,10],[.38,5.9,2.95,8.8]];
 /** the vehicles that stand still: parked.js draws them with the models of the traffic */
 export const PARKED = ['car', 'van', 'rickshaw', 'coach', 'pickup', 'truck', 'tanker', 'hiace', 'qingqi', 'donkey', 'barrow', 'loadbike'];
+/** which models may stand on a place, and how often: those that fit its footprint in layout.js (guessed from docs/TRAFFIC.md) */
+export const FIT = {
+  car: { mehran: 5, cultus: 5, corolla: 5, oldcorolla: 3, bolan: 2, alto: 3, city: 2, civic: 1, wagonr: 1, swift: 1 },
+  van: { bolan: 6, every: 3, 'park-raviLoad': 4, mehran: 3, alto: 1 }, rickshaw: { 'park-auto': 1 }, coach: { coach: 1 },
+  // models/kerb.js: they only stand, nobody drives them
+  pickup: { 'park-raviLoad': 1 }, truck: { 'park-shehzore': 1 }, tanker: { 'park-tanker': 1 }, hiace: { 'park-hiaceDoor': 1 }, qingqi: { 'park-qingqiFull': 1 }, donkey: { 'park-donkey': 1 }, barrow: { 'park-handcart': 1 },
+  loadbike: { 'park-family': 3, 'park-bikeLoad': 4, 'park-scooter': 2, 'park-delivery': 2 },
+};
+/** true length and height of the parked cars (models/cars.js). A shop's cloth roof begins at 1.8 m: a low car stands with its side below the edge of it, a van does not. A Mehran
+ *  fits between two carts where a Corolla does not */
+export const CARS = { mehran: [3.3, 1.41], alto: [3.4, 1.49], cultus: [3.6, 1.54], corolla: [4.62, 1.48], oldcorolla: [4.53, 1.48], city: [4.44, 1.49], civic: [4.63, 1.44], swift: [3.85, 1.52], wagonr: [3.6, 1.67] };
 /** footprint of every loose thing in its own frame: u from, to, d from, to, height */
 export const FOOT = {
   pickup: [-1.64, 1.64, -.72, .72, 2.08], truck: [-2.6, 2.6, -.95, .95, 2.5], tanker: [-3.25, 3.25, -1.15, 1.15, 2.96], hiace: [-2.72, 2.72, -1.05, 1.05, 2.3], qingqi: [-1.59, 1.59, -.74, .74, 1.88], donkey: [-1.95, 1.95, -.76, .76, 1.78], barrow: [-1.18, 1.18, -.56, .56, 1.23], loadbike: [-1.08, 1.08, -.51, .51, 1.85],
@@ -16,6 +27,6 @@ export const FOOT = {
   steelbench: [-.78, .78, -.3, .4, .9], wheelbin: [-.32, .32, -.42, .36, 1.1], planter: [-.56, .56, -.56, .56, 2.5], slatbox: [-1.68, 1.68, -.68, .68, 2.15],
   load: [-.32, .32, -.32, .32, .36], chowk: [-2, 2, -2, 2, 11.5], umbrella: [-1.06, 1.06, -1.06, 1.06, 3.48], rehri: [-1.15, 1.15, -.58, .58, 1.7], arcade: [-2.21, 2.21, -.44, .5, 4.95], lamppost: [-.42, .42, -.18, .18, 4.3], shoewall: [-.95, .95, -.34, .34, 2.1], swatch: [-.92, .92, -.24, .24, 1.8], dummies: [-.9, .9, -.32, .32, 1.75], fruitcart: [-1.15, 1.15, -.58, .58, 1.4], degh: [-.62, .62, -.55, .55, 1.3], charpai: [-.98, .98, -.5, .5, 1.6], glasscase: [-.75, .75, -.3, .3, 1.1], water: [-.24, .24, -.24, .27, 1.25], chairs: [-.7, .7, -.38, .38, .95], bundle: [-.62, .62, -.4, .4, 1.05], cartons: [-.58, .6, -.36, .36, 1.5], pots: [-.35, .35, -.35, .35, 1.98], cone: [-.21, .21, -.21, .21, .75], trunks: [-.6, .6, -.4, .4, 1.85], rugs: [-.95, .95, -.4, .4, 1.9], rail: [-1.75, 1.75, -.07, .07, 1.1],
   heap: [-.95, .95, -.46, .46, 1.12], shoerow: [-.95, .95, -.46, .46, .95], bookpile: [-.95, .95, -.46, .46, 1.05], shadeS: [-1.12, 1.12, -.72, .72, 3], shadeL: [-1.62, 1.62, -.95, .95, 3], tarp4: [-1.6, 1.6, -2, 2, 1.1], tarp5: [-1.9, 1.9, -2.5, 2.5, 1.1], tarp6: [-2.1, 2.1, -3, 3, 1.1], tarp7: [-2.1, 2.1, -3.5, 3.5, 1.1],
-  palmBox: [-1.12, 1.12, -.24, .24, 2.2], shortPalm: [-.72, .72, -.72, .72, 2.9], kerbBlock: [-.84, .84, -.23, .23, .85],
+  flood: [-.26, .26, -.26, .55, 10.2], floodpole: [-.26, .26, -.26, .26, 12.8], palmBox: [-1.12, 1.12, -.24, .24, 2.2], shortPalm: [-.72, .72, -.72, .72, 2.9], kerbBlock: [-.84, .84, -.23, .23, .85],
 };
 export const MARGIN = 220;
