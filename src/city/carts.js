@@ -5,6 +5,7 @@ export const CARTS = /^(fruitcart|rehri|cart|barrow|donkey|juice|tikka|degh|umbr
 const SEEN = [
   /:real\d/, // town/real-shops.js: each with its film
   /~pale$/, // Sarafa Bazar before Patiala Jewellers, film idvK3c8V_9Q 02:15 to 02:18
+  /~film\d+$/, // Sarafa Bazar, one red umbrella farther on the same side, film idvK3c8V_9Q 02:21 to 02:33
   /^zarkonPlaza/, // Saddar, the open corner before the juice shop: landmarks/saddar/north.js
 ];
 /** is this a cart or a stall that no picture shows? */

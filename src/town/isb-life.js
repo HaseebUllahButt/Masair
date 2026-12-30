@@ -2,7 +2,7 @@
 // people and parked cars from the lists attached to their block.
 import { PlaceFrame, dice, mat, night, L } from '../city/placekit.js';
 import { PARKED } from '../city/sizes.js';
-import { bench, cart, dustbin } from '../city/props.js';
+import { bench, dustbin } from '../city/props.js';
 import { bakeBike, bikeLooks } from '../city/bikeshapes.js';
 import { POSE } from '../city/people.js';
 import { handheld } from '../city/mesh.js';
@@ -11,7 +11,6 @@ import { shrub, clip, tuft } from '../city/isb.js';
 
 const gravel = mat(L.ROAD, 0x837662), steel = mat(L.METAL, 0x686b68);
 const dark = mat(L.METAL, 0x215747), fruitWood = mat(L.WOOD, 0x825638);
-const fruit = [0xad3821, 0xeab644, 0x809236].map(c => mat(L.PLASTER,c));
 
 function apron(F, u, d, height) {
   // Keep the tyres on a level patch. Taper its edges into the verge.
@@ -315,16 +314,6 @@ export function streetLife(mesh, rows, lod, height, pavement, boards, people, ca
       if (lod === 2) continue;
       apron(F,1.13,.52,height);
       bakeBike(F.sub(0,0,0,Math.PI/2),looks.get(place(u,v)),lod || handheld.on ? 3 : 1);
-    } else if (tag === 'fruit') {
-      apron(F,2.2,1.55,height);
-      // The seller stands at the end clear of both handles and umbrella.
-      people?.push(1,...F.at(-1.64,.01,0),Math.PI/2-angle,5,R(),R(),.45);
-      if (!lod && !handheld.on) cart(F,R);
-      else {
-        F.box(-1,1,.65,.93,-.53,.53,fruitWood,'u');
-        for (const i of [-1,0,1]) F.box(.62*i-.29,.62*i+.29,.93,1.08,-.45,.45,fruit[i+1],'u');
-        for (const a of [-.8,.8]) F.box(a-.09,a+.09,0,.65,-.5,.5,steel,'ut');
-      }
     } else if (tag === 'markaz') {
       for (const a of [-1.24,1.24]) F.tube(a,0,-.7,2.85,.068,.052,6,steel);
       F.box(-1.82,1.82,1.68,2.88,.06,.15,dark,'u');
