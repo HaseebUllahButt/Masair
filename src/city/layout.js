@@ -13,7 +13,7 @@ import { groupOf, signKey } from './kinds.js'; import { owned } from './owned.js
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
 import { murreeHouses, MURREE } from '../town/real-murree.js';
-import { planSides } from './sides.js'; import { bareWalk } from './strips.js'; import { lines } from './lines.js';
+import { planSides } from './sides.js'; import { UNEVEN } from './heights.js'; import { bareWalk } from './strips.js'; import { lines } from './lines.js';
 import { planGreen, isGreen, GREEN_Z, LAST, STOPS as ISB_STOPS } from './isb.js';
 import { belowDeck, openDeck } from './below.js';
 import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
@@ -228,7 +228,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   /** puts a thing at (x, z) with its right hand along (rx, rz) if its space is free */
   { const m = landmarks.find(l => l.id === 'clock'); if (m) cell(m.x, m.z).items.push({ t: 'clock', x: m.x, y: m.y, z: m.z, rx: Math.cos(m.turn), rz: -Math.sin(m.turn), seed: '6th' }); }
   const CARS = /^(car|van|rickshaw|coach)$/;
-  const put = (t, x, z, rx, rz, seed, o = {}) => { if (clearView(x,z)) return null; const f = FOOT[t], poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), ys = poly.map(p => land(...p)), y = o.y ?? land(x, z) + .02; if (Math.max(...ys) - Math.min(...ys) > 1.1 || !offRoad(poly, o.kerb ?? .35, o.roads)) return null; const id = t + seed;
+  const put = (t, x, z, rx, rz, seed, o = {}) => { if (clearView(x,z) || (t === 'bike' || CARS.test(t)) && UNEVEN.some(q => q[3] === (t === 'bike' ? 2 : 4) && Math.hypot(q[0] - x, q[1] - z) < q[2]) /* not all wheels could stand here: it looks for the next place */) return null; const f = FOOT[t], poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), ys = poly.map(p => land(...p)), y = o.y ?? land(x, z) + .02; if (Math.max(...ys) - Math.min(...ys) > 1.1 || !offRoad(poly, o.kerb ?? .35, o.roads)) return null; const id = t + seed;
     if (CARS.test(t) || t === 'crates') { const near = rect(x, z, rx, rz, f[0] - .9, f[1] + .9, f[2] - .9, f[3] + .9); if (claims.hit(near, y, y + 2, c => t === 'crates' ? !CARS.test(c.tag) : c.tag !== 'crates')) return null; } // fruit crates and vehicles keep apart
     // The pole head extends past its base. Its upper arms reach 9.5 m.
     const head=t==='pole'?rect(x,z,rx,rz,-.94,.94,-.18,.18):null;

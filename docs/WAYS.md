@@ -33,7 +33,7 @@ A second way is a real road that leaves the main one on the left, runs beside or
 3. Set `nose` to the two places where the island starts and ends.
 4. Run `node tools/map/ways.mjs --check`. It shows the room to houses and columns, and the slope. Then run it without `--check`.
 5. Add the sign text in `src/landmarks/fork/index.js` and the bridge in `deck.js`.
-6. Run `node src/city/dev/known.mjs`, then the checks below.
+6. Run `node src/city/dev/known.mjs` and `node tools/feet.mjs --save`, then the checks below.
 
 ## Checks
 | Check | What must be 0 |
