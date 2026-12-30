@@ -10,13 +10,15 @@ import { prep } from './building.js';
 import { ROUTE, SIDE } from './roads.js';
 import { walkRise } from '../core/ground/murree.js';
 import { groupOf, signKey } from './kinds.js'; import { owned } from './owned.js';
+import { guessed } from './carts.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
 import { murreeHouses, MURREE } from '../town/real-murree.js';
 import { planSides } from './sides.js'; import { UNEVEN } from './heights.js'; import { bareWalk } from './strips.js'; import { lines } from './lines.js';
+import { MURREE as FILMED } from '../town/counts.js';
 import { planGreen, isGreen, GREEN_Z, LAST, STOPS as ISB_STOPS } from './isb.js';
 import { belowDeck, openDeck } from './below.js';
-import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
+import { placeStops, inGlimpse, BOXES, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
 
 export * from './sizes.js';
 // how busy and how full of parked vehicles each part is (docs/CITY.md says which of this comes from photos)
@@ -239,21 +241,24 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     if(head && claims.hit(head,y+7.1,y+9.55))return null;
     if (!claims.take(poly, y - .2, y + f[4], t, id, o.skip ? c => c.tag === o.skip : undefined)) return null; if(head)claims.add(head,y+7.1,y+9.55,t,id); const it = { t, x, y, z, rx, rz, seed, ...o, roads: undefined };
     if (head) { const arm = rect(x, z, rx, rz, .3, 2.35, -.16, .16), own = c => c.own === id, over = q => q && q.e < .4 && y + 5.8 < q.y + 4.6; if (claims.hit(arm, y + 5.8, y + 6.85, own) || arm.some(p => over(net.near(...p)) || over(net.nearMain(...p)))) it.dark = true; else claims.add(arm, y + 5.8, y + 6.85, t, id); } // the arm of its street lamp; where that finds no room, or hangs lower than 4.6 m over a higher road beside a ramp, there is no lamp
-    cell(x, z).items.push(it); return it; };
-  const PR = .27; // room one person needs
-  const person = (kind, x, z, face, pose, seed, o = {}) => { const y = o.y ?? land(x, z) + .02, poly = rect(x, z, 1, 0, -PR, PR, -PR, PR); if (!o.with && (!offRoad(poly, .3, o.roads) || claims.hit(rect(x, z, 1, 0, -PR - .4, PR + .4, -PR - .4, PR + .4), y, y + 1.8, c => !/^(pole|transformer|trunk)$/.test(c.tag)))) return false; if (!claims.take(poly, y, y + 1.8, 'person', o.with ?? 'p' + seed, c => o.with && c.own === o.with && c.tag !== 'person')) return false; const R = dice(seed + 'who'); cell(x, z).people.push(kind, x, y, z, face, pose, R(), R(), o.seat ?? .45); return true; };
+    // A cart that no picture shows is planned and then left out with its seller and buyers, so nothing else moves
+    if (guessed(t, seed)) left.add(id); else cell(x, z).items.push(it); return it; };
+  const left = new Set(), PR = .27; let together = false;
+  /** who comes first when the last step keeps only as many as the film shows: 2 = SCENES shows him, 1 = he has something to do, 0 = he waits alone. Groups that only stand are nowhere in the film */
+  const first = (seed, busy) => /^(scene|chairs)/.test(seed) && SCENES.some(S => seed.includes(S.at)) || SCENES.some(S => seed.startsWith(S.at)) ? 2 : busy ? 1 : 0; // room one person needs
+  const person = (kind, x, z, face, pose, seed, o = {}) => { const y = o.y ?? land(x, z) + .02, poly = rect(x, z, 1, 0, -PR, PR, -PR, PR); if (!o.with && (!offRoad(poly, .3, o.roads) || claims.hit(rect(x, z, 1, 0, -PR - .4, PR + .4, -PR - .4, PR + .4), y, y + 1.8, c => !/^(pole|transformer|trunk)$/.test(c.tag)))) return false; if (!claims.take(poly, y, y + 1.8, 'person', o.with ?? 'p' + seed, c => o.with && c.own === o.with && c.tag !== 'person')) return false; if (o.with && left.has(o.with) || together) return true; const R = dice(seed + 'who'); someone(first(String(o.with ?? seed), o.with), kind, x, y, z, face, pose, R(), R(), o.seat ?? .45); return true; };
+  const someone = (rank, kind, x, ...rest) => { const c = cell(x, rest[1]); c.people.push(kind, x, ...rest); (c.ranks ??= []).push(rank); };
   const ALONE = [POSE.phone, POSE.phone, POSE.bag, POSE.bag, 9]; // what one person alone does: reads the phone, waits with a bag, folds the arms (POSE in people.js)
   const WHO = { saddar: [0, 0, 1, 2, 3, 3, 4, 4, 5, 6, 7], old: [0, 0, 0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 7], mid: [0, 0, 1, 2, 3, 4, 4, 4, 5, 5, 6, 7], north: [0, 0, 1, 1, 2, 3, 3, 4, 5, 6, 7] }, MEN = [0, 0, 0, 1, 1, 2, 3, 3], WOMEN = [4, 4, 5];
   const facing = (x, z, tx, tz) => Math.atan2(tx - x, tz - z); // turn round y that looks at a point, 0 = +z
   /** a few people round a middle point, looking at each other */
-  const group = (x, z, n, R, seed, o = {}) => { const a0 = R() * 6.28, sort = R.is(.72) ? MEN : R.is(.6) ? WOMEN : [6, 6, 7]; let k = 0; for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28 + R.in(-.2, .2), r = n === 2 ? .48 : .55 + n * .06, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (person(R.of(sort), px, pz, facing(px, pz, x, z), i === 0 || R.is(.45) ? POSE.talk : POSE.stand, seed + '_' + i, o)) k++; } return k; };
+  const group = (x, z, n, R, seed, o = {}) => { together = true; const a0 = R() * 6.28, sort = R.is(.72) ? MEN : R.is(.6) ? WOMEN : [6, 6, 7]; let k = 0; for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28 + R.in(-.2, .2), r = n === 2 ? .48 : .55 + n * .06, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (person(R.of(sort), px, pz, facing(px, pz, x, z), i === 0 || R.is(.45) ? POSE.talk : POSE.stand, seed + '_' + i, o)) k++; } together = false; return k; };
 
   // what belongs to a modelled landmark: its own benches, stalls and people. They may stand on its ground, but in nothing else
   for (const s of spots) { const at = (u, d) => [s.x + s.rx * u + s.nx * d, s.z + s.rz * u + s.nz * d], own = c => c.own === s.id; if (!here(s.x, s.z, 100)) continue;
-    s.things.forEach((o, i) => { const [x, z] = at(o.u, o.d), a = (o.turn ?? 0) * Math.PI / 180, rx = s.rx * Math.cos(a) + s.nx * Math.sin(a), rz = s.rz * Math.cos(a) + s.nz * Math.sin(a), f = FOOT[o.t]; if (!f) return s.problems.push('unknown thing ' + o.t); const y = o.v === undefined ? land(x, z) + .02 : s.y + o.v, poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), hit = claims.hit(poly, y, y + f[4], own); if (hit) return s.problems.push(`${o.t} ${i} at u ${o.u} d ${o.d} meets ${hit.tag} ${hit.own ?? ''}`); claims.add(poly, y, y + f[4], o.t, s.id); cell(x, z).items.push({ t: o.t, x, y, z, rx, rz, seed: s.id + i, own: s.id }); });
-    s.people.forEach((o, i) => { const [x, z] = at(o.u, o.d), a = (o.look ?? 0) * Math.PI / 180, R = dice('at' + s.id + i); cell(x, z).people.push(PERSON[o.kind ?? 'man'], x, o.v === undefined ? land(x, z) + .02 : s.y + o.v, z, Math.atan2(s.nx, s.nz) + a, POSE[o.pose ?? 'stand'], R(), R(), o.seat ?? .45); claims.add(rect(x, z, 1, 0, -PR, PR, -PR, PR), s.y - 1, s.y + 3, 'person', s.id); }); }
+    s.things.forEach((o, i) => { const [x, z] = at(o.u, o.d), a = (o.turn ?? 0) * Math.PI / 180, rx = s.rx * Math.cos(a) + s.nx * Math.sin(a), rz = s.rz * Math.cos(a) + s.nz * Math.sin(a), f = FOOT[o.t]; if (!f) return s.problems.push('unknown thing ' + o.t); const y = o.v === undefined ? land(x, z) + .02 : s.y + o.v, poly = rect(x, z, rx, rz, f[0], f[1], f[2], f[3]), hit = claims.hit(poly, y, y + f[4], own); if (hit) return s.problems.push(`${o.t} ${i} at u ${o.u} d ${o.d} meets ${hit.tag} ${hit.own ?? ''}`); claims.add(poly, y, y + f[4], o.t, s.id); if (!guessed(o.t, s.id + i)) cell(x, z).items.push({ t: o.t, x, y, z, rx, rz, seed: s.id + i, own: s.id }); });
+    if (s.id === 'zarkonPlaza') /* the only ones that a picture shows */ s.people.forEach((o, i) => { const [x, z] = at(o.u, o.d), a = (o.look ?? 0) * Math.PI / 180, R = dice('at' + s.id + i); if (s.things.some(t => guessed(t.t, s.id) && Math.hypot(t.u - o.u, t.d - o.d) < 1.6)) return; someone(2, PERSON[o.kind ?? 'man'], x, o.v === undefined ? land(x, z) + .02 : s.y + o.v, z, Math.atan2(s.nx, s.nz) + a, POSE[o.pose ?? 'stand'], R(), R(), o.seat ?? .45); claims.add(rect(x, z, 1, 0, -PR, PR, -PR, PR), s.y - 1, s.y + 3, 'person', s.id); }); }
 
-  for (const s of lakeStops) FOLK[s.id].forEach(([kind, u, v, look, pose, up, seat], i) => { const [x, z] = s.at(u, v), a = look * Math.PI / 180, dx = s.rx * Math.cos(a) + s.fx * Math.sin(a), dz = s.rz * Math.cos(a) + s.fz * Math.sin(a), R = dice('folk' + s.id + i); cell(x, z).people.push(kind, x, s.top + up + .005, z, Math.atan2(dx, dz), pose, R(), R(), seat ?? .45); });
   const beside = Q => route.ways.filter(w => route[w.dir] === Q); // where a road runs below a flyover, its kerb is the kerb with the shops
   const northOf = (Q, m) => { if (!/^(south|committee)/.test(Q.tag)) return m; const p = Q.at(m, {}); return route.north.nearest(p.x, p.z).s; }; // the lists above count along the north road on both sides
   const sides = [route.north, route.south, ...route.ways.map(w => w.path)].map(Q => { const cut = beside(Q);
@@ -431,5 +436,12 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   for (const [a, b, Q, k] of posts) { const m = Q.at((a.s + b.s) / 2, {}); if (m.z < CITY) continue; const n = route.north.nearest(m.x, m.z).s, R = dice('bundle' + k); if (THIN.some(([t, a, z]) => t === Q.tag && n > a && n < z)) continue; if (!BAZAAR.some(z => z.kerb && n > z.from && n < z.to && z.side === Q.tag)) continue;
     const A = a.it, B = b.it; if (![A, B].every(q => cell(q.x, q.z).items.includes(q))) continue; const dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(dx, dz); for (let i = 0; i < 2; i++) { const h = R.in(4.7, 5.3) + i * .55, u = A.y + h, v = B.y + h + R.in(-.25, .25), poly = rect(A.x, A.z, dx / l, dz / l, 0, l, -.2, .2), lo = Math.min(u, v) - .8, hi = Math.max(u, v) + .25, own = c => c.tag === 'wire' || c.own === A.t + A.seed || c.own === B.t + B.seed;
       if (lowCable([A.x, A.z], [B.x, B.z], lo, .3) || claims.hit(poly, lo, hi, own)) continue; Object.assign(claims.add(poly, lo, hi, 'wire', 'web'), { to: A.t + A.seed, from: B.t + B.seed }); cell(A.x, A.z).wires.push({ a: { t: 'eye', x: A.x, y: u, z: A.z, rx: -dz / l, rz: dx / l, seed: 0 }, to: [B.x, v, B.z], seed: 'bundle' + k + i }); } }
+  // ---- people: on each stretch of Murree Road only as many as its film shows (town/counts.js), those with something to do first. Each block of 64 m counts for itself, so a part of the city gives the same as the whole
+  for (const [id, c] of cells) { if (!c.people.length) continue; const rows = new Map(), keep = new Set(), [ci, cj] = id.split('_').map(Number);
+    for (let i = 0; i < c.ranks.length; i++) { const x = c.people[i * 9 + 1], z = c.people[i * 9 + 3], n = route.north.nearest(x, z), p = route.north.at(n.s, {}), row = n.d < 32 && (x - p.x) * p.rx + (z - p.z) * p.rz < 0 && FILMED.find(r => n.s >= r[0] && n.s < r[1]); if (row) (rows.get(row) ?? rows.set(row, []).get(row)).push(i); else if (c.ranks[i] === 2) keep.add(i); }
+    for (const [row, l] of rows) { let m = 0; const p = {}; for (let s = row[0] + 1; s < row[1]; s += 2) { route.north.at(s, p); const k = p.w / 2 + 4; if (Math.floor((p.x - p.rx * k) / CELL) === ci && Math.floor((p.z - p.rz * k) / CELL) === cj) m += 2; }
+      const R = dice('few' + id + row[0]), most = Math.floor(row[3] * m / 20 + R()), luck = new Map(l.map(i => [i, dice('few' + c.people[i * 9 + 1].toFixed(2) + c.people[i * 9 + 3].toFixed(2))()])); let n = 0;
+      for (const i of l.sort((a, b) => c.ranks[b] - c.ranks[a] || luck.get(a) - luck.get(b))) if (c.ranks[i] === 2 || n < most) { keep.add(i); n++; } }
+    c.people = c.ranks.flatMap((_, i) => keep.has(i) ? c.people.slice(i * 9, i * 9 + 9) : []); delete c.ranks; }
   return { claims, cells, walks, wires, plots, landmarks, spots, dropped, lost, behind };
 }

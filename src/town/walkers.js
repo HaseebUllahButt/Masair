@@ -1,7 +1,7 @@
 // People who walk on the road itself in the crowded streets, and cross it between the vehicles. Numbers only: city/life.js draws them,
 // tools/town_traffic.mjs tests them. Everybody walks along one edge, steps aside for whoever comes, looks before he crosses, and may
 // wait in the middle of the road for the other half. The rider always goes first; a driver has to brake for them.
-import { busy } from './busy.js';
+import { busy, crowds } from './busy.js';
 import { warm } from '../ride/drivers.js';
 import { raisedEdge } from './market.js';
 import { stripHeight, stripRoad } from './strips.js';
@@ -33,7 +33,7 @@ export class Walkers {
   rnd(a = 0, b = 1) { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return a + this.seed / 4294967296 * (b - a); }
   reset() { for (const w of this.list) if (w.gap) w.gap.who = null; this.list.length = 0; this.fresh = true; }
   /** metres to the next crossing or the end of the street, on the way d */
-  left(S, s, d, back = 9 /* a crossing that far behind counts too. 0: only what lies ahead, or he who stands in a crossing never comes out */) { let m = d > 0 ? S.path.length - s : s; for (const o of this.T.stops.get(S) ?? []) if (o.N.ends.length > 1 || o.N.join) { const k = (o.s - s) * d; if (k > -back && k < m) m = Math.max(0, k); } return m; }
+  left(S, s, d, back = 9 /* a crossing that far behind counts too. 0: only what lies ahead, or he who stands in a crossing never comes out */) { let m = d > 0 ? S.path.length - s : s; for (const o of this.T.stops.get(S) ?? []) if (o.N.ends.length > 1 || o.N.join) { const k = (o.s - s) * d; if (k > -back && k < m) m = Math.max(0, k); } for (const [a, b] of crowds(S)) if (a <= s && s <= b) return Math.min(m, d > 0 ? b - s : s - a); return 0; }
   /** where on the street: the outer row goes one way, the inner row the other way. A tight lane has one row */
   /** a narrow street where all drive one way, or a full street that must move: the vehicles keep left up to the edge, so people walk beside the asphalt */
   beside(S, width) { return !!S.oneway && width >= 3.3 && width < 5 || width > 5.6 && lively(S); }
