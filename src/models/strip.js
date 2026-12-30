@@ -51,15 +51,17 @@ export function plantStrip(o) {
     case 'cut': // Committee Chowk, beside the open cut: bright shrubs close together
       for (const t of rows(.5, 4.4)) for (const u of [-.5, .5]) shrub(u, t, .72, Math.round(20 + u * 2 + t * 5), .52); break;
     case 'leggy': // an old hedge to the chest: leaves above, bare stems below, holes
+      if (o.s >= 940) if (o.s < 1000) { // the same hedge from half as many, wider bushes: the busiest place of the road
+        if (r(30) > .1 && plant(BUSH, 0, 0, 1.12, 1.14 * (.86 + r(31) * .3), .42, 32, { up: .2, tone: .04 + r(33) * .4, turn: along, reach: .5 }) && n % 2) sticks(0, 0, .6, 34, 1); break; }
       for (const t of rows(.4, 9)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5); if (r(i) < .13 || !plant(BUSH, u, t, .74, 1.14 * (.86 + r(i + 1) * .3), .42, i, { up: .24, tone: .04 + r(i + 40) * .4, turn: o.rot + Math.PI / 2 + (r(i + 3) - .5) * .4, reach: .5 })) continue; sticks(u, t, .62, i); }
       if (n % 11 === 5) tree(0, 0, 2.6 + r(1) * .8, .8, 3); if (n % 17 === 9) plant(PALM, 0, 0, 1.0, .95, 1.0, 5, { up: .55, reach: .6 }); break;
     case 'mixed': // shrubs of all heights with sticks and dry soil between them
-      for (const t of rows(.45, 7)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5), k = r(i); if (k < .3) continue; shrub(u, t, .7 + k * .85, i, .36 + k * .14); if (k > .6) sticks(u, t, .5, i, 1); }
+      for (const t of rows(.45, 7)) for (const u of o.s < 1062 ? [0] : [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5), k = r(i); if (k < .3) continue; shrub(u, t, .7 + k * .85, i, .36 + k * .14); if (k > .6) sticks(u, t, .5, i, 1); }
       if (n % 5 === 1) yucca(0, (r(1) - .5) * (edge - .6), 1.5 + r(2) * .7, 3); if (n % 15 === 8) tree(0, 0, 3.0, .85, 4); break;
     case 'spikes': // sword plants on bare stems, two to three metres high, small shrubs at their feet
-      for (const t of rows(.72, 9)) { const i = Math.round(30 + t * 5); if (r(i) > .2) yucca((r(i + 1) - .5) * .5, t, 1.7 + r(i + 2) * 1.0, i); if (r(i + 3) > .2) shrub(.75, t, .65, i + 4, .44); } if (n % 14 === 5) tree(0, 0, 2.7, .85, 5); break;
+      for (const t of rows(.72, 9)) { const i = Math.round(30 + t * 5); if (r(i) > .2) yucca((r(i + 1) - .5) * .5, t, 1.7 + r(i + 2) * 1.0, i); if (r(i + 3) > (o.s < 1140 ? .6 : .2)) shrub(.75, t, .65, i + 4, .44); } if (n % 14 === 5) tree(0, 0, 2.7, .85, 5); break;
     case 'swords': // the same plants in a closed row
-      for (const t of rows(.66, 6.4)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5); if (r(i) > .16) yucca(u, t, 1.55 + r(i + 2) * .75, i); } if (n % 3 === 0) for (const t of rows(.4, 9)) shrub(0, t * .72, .5, 61, .4); break;
+      for (const t of rows(.66, 6.4)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5); if (r(i) > .16) yucca(u, t, 1.55 + r(i + 2) * .75, i); if (r(i + 6) > .35) yucca(u + .25, t * .86, .95 + r(i + 7) * .25, i + 8); } if (n % 3 === 0) for (const t of rows(.4, 9)) shrub(0, t * .72, .5, 61, .4); break;
     case 'fir': // tiered dark firs near the piers over low shrubs
       for (const t of rows(.5)) if (on(4, Math.round(t)) > .3) for (const u of [-.52, .52]) if (r(u * 2 + t * 3 + 12) > .2) shrub(u, t, .7, Math.round(20 + u * 2 + t * 5), .5);
       if (n % 10 === 4) { const h = Math.min(3.2 + r(1) * 1.2, edge / .33); plant(FIR, 0, 0, h, h, h, 2, { reach: h * .34 }); } break;
