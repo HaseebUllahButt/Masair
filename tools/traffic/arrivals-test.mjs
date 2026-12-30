@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { Arrivals, hourly, onApproach } from '../../src/ride/arrivals.js';
 
-const rates = { quiet:[1540,1330], normal:[2567,2216], rush:[3733,3223], night:[1167,1007] };
+const rates = { quiet:[1680,1450], normal:[2800,2417], rush:[3267,2820], night:[1167,1007] };
 function simulate(road, mode, follow = 0, blocked = 0) {
   let id = 0;
   const admitted = [];

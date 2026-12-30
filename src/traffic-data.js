@@ -15,8 +15,9 @@ const townCount = (vehicles, pcu, min, max) => ({
 const avenueSpeed = () => ({ quiet:null, normal:50, rush:35, night:60 });
 
 export const REAL = {
-  // Estimated fractions of one day from the Round 19 brief. Quiet is a game setting.
-  hourShare: { quiet:null, normal:.055, rush:.08, night:.025 },
+  // Estimate a share of the day from JICA's 2012 Lahore study, figures 2.5.2 to 2.5.5.
+  // Rawalpindi has no hourly split here. Night means one late evening hour.
+  hourShare: { quiet:null, normal:.06, rush:.07, night:.025 },
   saidpur: {
     meanKmh: { quiet:null, normal:30, rush:20, night:40 },
     // Visual counts in docs/TOWN-FLOW.md. These samples combine directions.
@@ -45,6 +46,12 @@ export const REAL = {
   // The Rawat survey is south of Faizabad. The game covers the other side.
   // Leave the Expressway and other streets without a matching count unassigned.
   murree: {
+    // Counts by eye in 20 northbound frames on 6 November 2026. A vehicle can appear twice.
+    // Keep the film classes intact. The hourly counter groups pickups with vans.
+    filmNorth: {
+      from:2135, to:4684, frames:20, n:147,
+      counts:{ bikes:84, cars:31, rickshaws:12, pickupsAndTrucks:11, wagons:7, cyclesAndCarts:2, buses:0 },
+    },
     // Estimated mean traffic speeds for the worked example only.
     meanKmh: { quiet:null, normal:30, rush:20, night:40 },
     faizabad: {
@@ -77,8 +84,11 @@ export const GAME = {
   murree: {
     quietOfNormal: .60,
     rushOfEstimate: 1,
+    // Target shares for the mix trial. Apply the northbound film estimate both ways.
+    dayMix: { bikes:.57, rickshaws:.09 },
+    nightMix: { bikes:.45 }, // Estimated. The film covers daylight only.
     // Compare with the film while moving. Never force a count in front of a rider.
-    saddarView: { from:200, to:900, metres:40, moving:5, rickshaws:.4 },
+    saddarView: { from:200, to:900, metres:40, moving:5, rickshaws:.4, bikeShare:.62 },
   },
   clearMetres: 1.9,  // Existing WAY in ride/drivers.js.
   standSeconds: 8,   // Review longer normal stops except actual junction waits.
