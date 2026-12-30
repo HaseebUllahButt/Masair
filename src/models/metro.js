@@ -1,3 +1,4 @@
+import { warisEntrance } from './waris.js';
 import { footAt } from '../landmarks/underpass/shell.js';
 import { bus } from './vehicle.js';
 import * as T from 'three';
@@ -415,7 +416,10 @@ function buildLevel({ track, supports, zones, access, pierSpacing = 28, stations
         if(pierIndex===10)saddarStair(k,lod);
         const c=Math.cos(angle),s=Math.sin(angle),offset=legs[0];
         const px=xx+offset*c,pz=zz-offset*s,h=riseAt(px,top,pz)+.55;
-        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finish);
+        // Waris has a plain cast shaft under the flared head.
+        if(pierIndex>=124&&pierIndex<=129&&lod<2)
+          k.rod([px,top-h,pz],[px,top-4.69,pz],.65,greyCast,lod?8:16,'concrete');
+        else shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finish);
         const beam=(x,y,w,height,d,col)=>k.box(xx+x*c,top+y,zz-x*s,w,height,d,col,0,'concrete',0,angle);
         // Broad terminal deck. The flare meets a shallow rib, not a deep crosshead.
         const right=offsetArm ? offset+1.8 : 4.6+6.6*Math.max(0,Math.min(1,(nextPier+along-31)/31,(278-nextPier-along)/30));
@@ -1084,16 +1088,19 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
   if(columns){
     // Independent platform stringer, beside the bus girders and above the
     // second row. The square caps project beyond the wall of the hall.
-    const round=name.includes('Shamsabad'), cast=round?greyCast:creamCast;
+    const pair=name.includes('Waris'), round=pair||name.includes('Shamsabad'), cast=round?greyCast:creamCast;
     const axis=columns[0][0], edge=Math.max(7.82,axis+1.02);
     if(edge>7.82)box((7.82+edge)/2,8.78,0,edge-7.82,.61,length,cast,0,C);
     box(axis,8.15,0,1.87,.67,length,cast,0,C);
     for(const [x,z,base] of columns){
-      if(round && lod<2)rod([x,base,z],[x,7.56,z],.69,cast,lod?8:16,C);
+      if(pair && lod<2){
+        for(const dz of [-.38,.38])rod([x,base,z+dz],[x,7.56,z+dz],.35,cast,lod?6:14,C);
+      }else if(round && lod<2)rod([x,base,z],[x,7.56,z],.69,cast,lod?8:16,C);
       else box(x,(base+7.56)/2,z,1.34,7.56-base,1.34,cast,0,C);
       box(x,7.68,z,1.79,.31,1.84,cast,0,C);
       if(!lod){
         box(x,7.8,z,1.8,.038,1.85,seam,0,C);
+        if(pair)continue;
         if(round)rod([x,base,z],[x,base+1.05,z],.71,0x909490,16,C);
         else box(x,base+.53,z,1.38,1.06,1.38,0xb7aea0,0,C);
       }
@@ -1194,7 +1201,8 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       }
     }
     if(lod<2)sign(s*7.86,12.72,Math.abs(z0)<6?9:0,8,1.36,...board,s*Math.PI/2);
-    if(entrance)accessHall(k,entrance,s,G,board,accessLod);
+    if(entrance&&name.includes("Waris"))warisEntrance(k,entrance,s,board,accessLod,stationTube);
+    else if(entrance)accessHall(k,entrance,s,G,board,accessLod);
     if(!access)for(let z=-length/2+3;z<length/2;z+=17)
       box(6.3*s,4+(9-rise)*.5,z,1.65,rise+.05,1.75,warm,0,C);
   }

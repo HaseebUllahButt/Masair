@@ -19,9 +19,10 @@ export function extinguishers(F, R, lo) {
 export function potPlant(F, R, lo, palm) {
   const g = m(L.CONCRETE, palm ? 0x9d978a : 0xd9dbd8), r = palm ? .5 : .32, h = palm ? .78 : .5, n = lo ? 6 : 10; F.tube(0, 0, 0, h, r * .8, r, n, g, false, .75, 1); F.tube(0, 0, h - .02, h, r, r * .8, n, m(L.PLASTER, 0x5a4532), true, .7, .7);
   if (!lo) F.m.fine(() => { for (let i = 0; i < 10; i++) { const a = i * .6283, c = Math.cos(a), s = Math.sin(a); F.bar([c * r * .82, .02, s * r * .82], [c * r * 1.01, h - .03, s * r * 1.01], .02, g); } });
-  if (!palm) F.bar([0, h, 0], [.02, h + .6, 0], .025, W(0x7a6a50)); const k = lo ? 6 : palm ? 13 : 15, top = palm ? h : h + .6;
-  for (let i = 0; i < k; i++) { const a = i * 2.4 + R() * .5, x = Math.cos(a), z = Math.sin(a), l = palm ? R.in(.54, .72) : R.in(.3, .41), up = palm ? R.in(.35, 1.05) : R.in(.05, .5), w = palm ? .14 : .05, c = R.of(palm ? [0x4f7a32, 0x5f8a3a, 0x3f6528] : [0x4a7a3a, 0x5a8a44]), at = (t, v, b) => F.at((x * t - z * b) * l, top + v, (z * t + x * b) * l);
-    const q = [at(0, 0, 0), at(.55, up, w / l), at(1, up * .55, 0), at(.55, up, -w / l)], uv = [[0, 0], [.5, 1], [1, 0], [.5, -1]]; F.m.face(q, uv, c, .96, L.LEAF); F.m.face([...q].reverse(), [...uv].reverse(), c, .72, L.LEAF); }
+  if (!palm) F.bar([0, h, 0], [.02, h + .6, 0], .025, W(0x7a6a50)); const k = lo ? 9 : palm ? 26 : 22, top = palm ? h : h + .6;
+  for (let i = 0; i < k; i++) { // a long thin leaf that rises and bends down at its end, in three pieces
+    const a = i * 2.4 + R() * .5, x = Math.cos(a), z = Math.sin(a), l = palm ? R.in(.5, .72) : R.in(.28, .4), up = palm ? R.in(.3, 1.05) : R.in(.1, .5), w = (palm ? .05 : .026) * (lo ? 1.7 : 1), c = R.of(palm ? [0x4f7a32, 0x5f8a3a, 0x3f6528, 0x6d9440] : [0x4a7a3a, 0x5a8a44, 0x3f6a30]), at = (t, v, b) => F.at(x * t * l - z * b, top + v, z * t * l + x * b), S = [[0, 0, w * .5], [.4, up * .72, w], [.78, up, w * .8], [1, up * .8, 0]];
+    for (let j = 0; j < 3; j++) { const [p, q] = [S[j], S[j + 1]], f = q[2] ? [at(p[0], p[1], p[2]), at(q[0], q[1], q[2]), at(q[0], q[1], -q[2]), at(p[0], p[1], -p[2])] : [at(p[0], p[1], p[2]), at(q[0], q[1], 0), at(p[0], p[1], -p[2])], uv = f.map((_, n) => [n / 4, n % 2]), g = .7 + j * .13; F.m.face(f, uv, c, g, L.PLASTER); F.m.face([...f].reverse(), [...uv].reverse(), c, g * .78, L.PLASTER); } }
 }
 /** a closed stall under a grey cloth that hangs to the ground (f059) */
 export function covered(F, R, lo) {
