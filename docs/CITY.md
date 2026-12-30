@@ -233,7 +233,6 @@ pq = the one queue for all test jobs: ../.pindi-play/tools/pq
 **Old places:** a modelled landmark lists the older ones it takes over in `replaces`. Those are no longer drawn.
 Guessed (infill) blocks that would hide a landmark from the road are left out, and no tree or bus shelter stands in that view.
 
-The loop garden (north 9511) is guessed. `lot()` in places.js looks for level ground at road height, one metre clear of every road. A low concrete base fills the slope.
 
 ## Islamabad: from Faizabad to Rawal Lake
 
