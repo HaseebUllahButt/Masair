@@ -60,7 +60,7 @@ let far = {}, last = null, high = [], home = () => null;
 export const knowRoad = route => last = mainRoad(route);
 export async function loadBacks(loadMap) {
   const [q, index] = await Promise.all([loadMap('backs'), loadMap('index')]), S = index.chunkSize ?? 256, b = Uint8Array.from(atob(q.b), c => c.charCodeAt(0)), v = new DataView(b.buffer), full = index.chunks.filter(id => !q.bare?.includes(id)), mid = full.map(id => [id, ...id.split('_').map(k => (+k + .5) * S)]); far = {}; home = (x, z) => { const id = Math.floor(x / S) + '_' + Math.floor(z / S); if (full.includes(id)) return id; let to = null, bd = 1e9; for (const [k, a, c] of mid) { const d = Math.hypot(a - x, c - z); if (d < bd) { bd = d; to = k; } } return to; }; // the piece of the map a thing is drawn with
-  high = [...(q.mosques ?? []).map(p => ['m', ...p]), ...(q.towers ?? []).map(p => ['t', ...p])];
+  high = q.towers ?? [];
   for (let i = 0; i < q.n; i++) { const x = v.getInt16(i * 8, true) * q.step, z = v.getInt16(i * 8 + 2, true) * q.step; 
     (far[home(x, z)] ??= []).push({ k: 'f', own: `f${x}_${z}`, x, z, w: b[i * 8 + 4] * q.step, d: b[i * 8 + 5] * q.step, t: b[i * 8 + 6] / 256 * Math.PI, lv: b[i * 8 + 7] }); }
 }
@@ -132,8 +132,8 @@ export function planSides(w) {
     let free = true; for (let o = 13; o < 34 && free; o += 2.5) { const c = spot(s + 4, o); if (claims.at(c.x, c.z, c => /^(plot|landmark|metro)/.test(c.tag))) free = false; } if (!free) continue;
     const dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz); if (l < 4 || l > 12) continue; const block = dice('back' + tag + 'wall' + Math.floor(k / 6)); wall(`${tag}w${k}`, p.x, p.z, dx / l, dz / l, l - .02, .8, block.of([0, 0, 1, 2]), 12);
   }
-  // ---- 1b. minarets and water towers: at their real place, or on the nearest free ground
-  for (const [k, x0, z0] of high) { if (!here(x0, z0)) continue; const own = `high${x0}_${z0}`, R = dice('back' + own), r = k === 'm' ? 1.5 : 5.2, h = k === 'm' ? R.in(17, 25) : R.in(19, 23);
+  // ---- 1b. water towers: at their real place, or on the nearest free ground
+  for (const [x0, z0] of high) { if (!here(x0, z0)) continue; const own = `high${x0}_${z0}`, R = dice('back' + own), k = 't', r = 5.2, h = R.in(19, 23);
     for (const [a, b] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7], [13, 0], [-13, 0], [0, 13], [0, -13], [14, 14], [-14, -14], [14, -14], [-14, 14], [24, 0], [-24, 0], [0, 24], [0, -24]]) { const x = x0 + a, z = z0 + b, poly = rect(x, z, 1, 0, -r, r, -r, r); if (claims.at(x, z, full) || !may(poly, 1, false)) continue; const [y, y1] = level(poly); if (y1 - y > 2 || !claims.take(poly, y - 1, y + h + 5, 'back', own)) continue; note(x, z, { own, k, x, y, z, rx: 1, rz: 0, w: r, h }); break; } }
   // ---- the ground: dust in uneven tones over the bare plate, in squares of 4 m whose corners move a little
   const asked = new Map(), bareSoil = (x, z) => { const k = x + '_' + z; let v = asked.get(k); if (v === undefined) asked.set(k, v = soilAt(x, z)); return v; }, soilAt = (x, z) => !claims.at(x, z, c => /^(plot|landmark$|back|metro|retaining|lane|walk|front)/.test(c.tag)) && edge(x, z) > .22, nodes = q => { const c = centre(q); if (!bareSoil(...c) || !q.every(p => bareSoil(...p))) return false; if (edge(...c) > 4.4) return true; // near a lane: 9 by 9 points
@@ -301,12 +301,10 @@ function streetWall(F, l, lo, b, lod, signs, side) {
     if (!lod) F.m.hush(() => { for (let j = 0, q = R.of([4, 5, 6]); j < q; j++) { const p = R.in(.5, 1.05), u = a + (j + R()) / q * Math.max(.05, w - p), y = lo + R.in(.85, 1.25); F.wall(u, Math.min(a + w, u + p), y, y + p * .8, .112 + j * .003, m(L.POSTERS, R.of([0xe9e2d2, 0xcfc4ae, 0xf0e6d0])), .85, .92, [p / 1.3, .5]); } }); }
 }
 
-/** a minaret (m) or a water tower (t) */
+/** a water tower */
 function tall(mesh, b, lod) {
-  const F = new Frame(mesh, b.x, b.y, b.z, 1, 0), R = dice('tall' + b.own), h = b.h, n = lod ? 6 : 10;
-  if (b.k === 't') { const c = m(L.CONCRETE, 0xb9b1a4), q = h - 6; for (let i = 0; i < 6; i++) { const a = i * 1.047; F.bar([Math.cos(a) * 3.2, -1, Math.sin(a) * 3.2], [Math.cos(a) * 3.2, q, Math.sin(a) * 3.2], .3, c); } F.tube(0, 0, -1, q, .9, .9, 6, c, false); F.tube(0, 0, q, q + 1.4, 3.4, 4.8, n + 2, c, false, .55, .8); F.tube(0, 0, q + 1.4, h, 4.8, 4.8, n + 2, c, false); F.tube(0, 0, h, h + 1.3, 4.9, .6, n + 2, m(L.CONCRETE, 0xa89f92)); return; }
-  const c = m(L.PLASTER, R.of([0xe4dfd2, 0xe4dfd2, 0xd8cfba, 0xcfe0d2])), g = m(L.PLASTER, R.of([0x2f7a55, 0x2f7a55, 0xb98c42, 0x3a7f86])); F.box(-1.3, 1.3, -1, 4, -1.3, 1.3, c, 'u', 1, .7); F.tube(0, 0, 4, h * .72, .95, .8, n, c, false);
-  for (const v of [h * .45, h * .72]) F.tube(0, 0, v, v + .7, 1.35, 1.45, n, v > h * .5 ? g : c); F.tube(0, 0, h * .72 + .7, h, .7, .7, n, c, false); F.tube(0, 0, h, h + .4, 1.05, 1.05, n, g); F.tube(0, 0, h + .4, h + 1.4, .85, .7, n, g, false); F.tube(0, 0, h + 1.4, h + 2.6, .7, .05, n, g, false); if (!lod) F.tube(0, 0, h + 2.6, h + 3.6, .05, .03, 4, m(L.METAL, 0xd9b45a), false);
+  const F = new Frame(mesh, b.x, b.y, b.z, 1, 0), h = b.h, n = lod ? 6 : 10;
+  const c = m(L.CONCRETE, 0xb9b1a4), q = h - 6; for (let i = 0; i < 6; i++) { const a = i * 1.047; F.bar([Math.cos(a) * 3.2, -1, Math.sin(a) * 3.2], [Math.cos(a) * 3.2, q, Math.sin(a) * 3.2], .3, c); } F.tube(0, 0, -1, q, .9, .9, 6, c, false); F.tube(0, 0, q, q + 1.4, 3.4, 4.8, n + 2, c, false, .55, .8); F.tube(0, 0, q + 1.4, h, 4.8, 4.8, n + 2, c, false); F.tube(0, 0, h, h + 1.3, 4.9, .6, n + 2, m(L.CONCRETE, 0xa89f92));
 }
 
 // ---- the ground
