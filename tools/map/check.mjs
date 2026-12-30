@@ -12,8 +12,8 @@ const meta=json('terrain'), {nx,nz}=meta
 // height.bin holds the land under the pieces of the map, height_lake.bin the wide view at the lake: both exact
 const bytes=f=>{const b=readFileSync(dir+f);return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}
 const data=new Float32Array(bytes('terrain.bin')), sent=unpack(meta,bytes('height.bin')), lake=meta.lake, far=unpack(lake,bytes('height_lake.bin'))
-for(const id of chunks){
-  const [a,b]=id.split('_').map(Number), S=json('index').chunkSize, m=48
+for(const [ids,S] of [[chunks,json('index').chunkSize],[json('town/index').cells,200]])for(const id of ids){
+  const [a,b]=id.split('_').map(Number), m=48
   for(let j=Math.max(0,Math.ceil((b*S-m-meta.z0)/meta.step));j<nz&&meta.z0+j*meta.step<=(b+1)*S+m;j++)
     for(let i=Math.max(0,Math.ceil((a*S-m-meta.x0)/meta.step));i<nx&&meta.x0+i*meta.step<=(a+1)*S+m;i++)assert.equal(sent[j*nx+i],data[j*nx+i],'run node tools/map/pack.mjs')
 }
