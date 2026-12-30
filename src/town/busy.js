@@ -46,7 +46,7 @@ const BUSY = {
   'Narankari Bazaar': { cars: 48, folk: 290 },
   'Bohar Bazaar': { cars: 80, folk: 310 },
   'Liaqat Road': { cars: 85, folk: 230 },
-  'Sarafa Bazar': { cars: 85, folk: 330 }, 'New Sarafa Bazar': { cars: 75, folk: 310 }, 'Urdu Bazar': { cars: 85, folk: 270 }, 'Landa Bazaar': { cars: 80, folk: 330 }, 'Bazaar Kalan': { cars: 80, folk: 300 }, 'Sootar Gali': { cars: 55, folk: 270 }, 'Tal Wali Gali': { cars: 50, folk: 230 },
+  'Sarafa Bazar': { cars: 85, folk: 330, day: .3 /* film idvK3c8V_9Q, July 2025: by day 1 to 4 people in the middle for 30 m, the others at the doors. Its night is not seen */ }, 'New Sarafa Bazar': { cars: 75, folk: 310 }, 'Urdu Bazar': { cars: 85, folk: 270 }, 'Landa Bazaar': { cars: 80, folk: 330 }, 'Bazaar Kalan': { cars: 80, folk: 300 }, 'Sootar Gali': { cars: 55, folk: 270 }, 'Tal Wali Gali': { cars: 50, folk: 230 },
   'Circular Road': { cars: 105, folk: 115 }, 'Kohati Bazaar': { cars: 105, folk: 170 }, 'Saidpur Road': { cars: 95, folk: 105 }, 'Jamia Masjid Road': { cars: 90, folk: 120 }, 'Kartarpura Road': { cars: 80, folk: 160 }, 'Commercial Market Road': { cars: 95, folk: 125 },
 };
 // Haider Road and Kashmir Road: long walls without shops, ends as x and z (real-shops.js). 24 photos of June and July 2024 show 0 or 1 person there
