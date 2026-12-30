@@ -316,7 +316,17 @@ function shops(F, e, W, gh, S, units) {
   // wall over the openings
   F.wall(0, W, head, gh, 0, face ? col : m(L.PLASTER, V ? 0xf2efe8 : shade(S.wall, .9)), V ? 1 : .75, V ? .95 : .6); const Dg = S.dg, most = Math.max(.04, Math.min(S.D - .06, Dg - .06, 1.3, e.low < .9 ? e.low - .04 : 9)), stand = Math.min(most, S.b.row ? 1.05 : R.of([.24, .34, .55, .8, 1.05])), ledge = Math.min(S.D, gh < 3.5 ? Dg : 9, Math.max(stand + .12, R.is(.5) ? 1.3 : .75)), step = V ? floorOf(e) : Dg < .3 ? .04 : .24, sd = Math.min(.95, Dg, e.low < .9 ? e.low : 9);
   if (V) veranda(F, W, n, bw, V, step, head, S, e);
-  if (Dg > .3 && !V) F.box(0, W, 0, step, 0, sd, m(L.STONE, 0xa59c8e), 'bu', .85, .5); if (!lod && !V && Dg > 1.28 && !(e.low < 1.28)) F.box(0, W, 0, step * .5, .95, 1.25, m(L.CONCRETE, 0x9b9286), 'bu', .85, .5);
+  if (Dg > .3 && !V) {
+    const kohati = S.b.real?.street === 'Kohati Bazaar' && S.b.real.name?.startsWith('Banni ');
+    F.box(0, W, 0, step, 0, sd, kohati ? m(L.CONCRETE, 0xa39e93) : m(L.STONE, 0xa59c8e), 'bu', .85, .5);
+    // Keep the shop floor and its edge. A short step at each entrance
+    // leaves the ends free for the bench and parked bikes.
+    if (kohati && !lod && sd >= .4 && sd < .9 && Dg >= sd + .24) for (const { u0, u1 } of units) {
+      const mid = (u0+u1)/2, half = Math.min(.56, (u1-u0)*.4);
+      F.box(mid-half, mid+half, -.06, step*.5, sd, sd+.24, m(L.CONCRETE, 0x928c81), 'bu', .82, .5);
+    }
+  }
+  if (!lod && !V && Dg > 1.28 && !(e.low < 1.28)) F.box(0, W, 0, step * .5, .95, 1.25, m(L.CONCRETE, 0x9b9286), 'bu', .85, .5);
   if (ledge > .1) F.box(0, W, gh - .12, gh + .06, 0, V ? Math.min(ledge, .35) : ledge, m(L.PLASTER, V ? 0xe9e6de : S.trim), 'b', 1); if (stand > .5) F.box(0, W, head - .06, head + .02, 0, stand + .05, m(L.CONCRETE, 0x8f877c), 'b', .8); // the slab that carries the signs
   const pw = pierOf(S.b) * 2, cuts = S.b.real ? [...units.flatMap(u => Array.from({ length: u.real.bays ?? 1 }, (_, j) => u.u0 + (u.u1 - u.u0) * j / (u.real.bays ?? 1))), W] : Array.from({ length: n + 1 }, (_, i) => i * bw); if (!V) for (const [i, x] of cuts.entries()) { const u = Math.min(W - pw, Math.max(0, x - pw / 2)); F.box(u, u + pw, step, head, -Math.min(.3, (e.inner ?? 9) * .5), Math.min(.1, S.dg), col, 'btu', .8, .55); if (!lod) { const k = chance(e.a[0] + i, gh, e.a[1]), y = Math.min(.1, S.dg) + .006; F.m.fine(() => { F.wall(u, u + pw, step, step + .3 + k * .35, y, m(L.CONCRETE, 0x5d5248), .6, .85); if (k < .42) F.wall(u + .03, u + .31, step + .95, step + 1.4 + k, y + .004, m(L.POSTERS, 0xe9e2d2), .9, .9, [.12, .3 + k * .3]); if (k > .72) F.wall(u + .04, u + .3, step + 1.3, step + 1.62, y + .004, m(L.PANEL, [0xe0b030, 0xd8d0c0, 0x3f7a9a][k * 90 % 3 | 0]), .95); }); } } // dirt at the foot, a poster, a painted number
   if (S.look && !V && dice(S.b.id + 'feet').is(K.feet)) { const k = dice(S.b.id + 'foot').of(S.look.feet), y = Math.min(.1, S.dg) + .004; for (const x of cuts) { const u = Math.min(W - pw, Math.max(0, x - pw / 2)); F.m.hush(() => { F.wall(u, u + pw, step, step + 1.05, y, m(L.PLASTER, k), .8, .95); F.wall(u, u + pw, step + 1.05, head, y, m(L.PLASTER, 0xe6e2d6), .95, .9); }); } } // blue feet and white above, as before many shops of the bike market

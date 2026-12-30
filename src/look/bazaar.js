@@ -78,6 +78,10 @@ vec3 concreteAt( vec2 p, float stone, float grain, float night ) {
   seam += .26*(1.0-smoothstep(.0,.062,d));
   seam *= smoothstep(.23,.68,forks.b+.18*chip.x);
   float cracks = max( seam, max(scar.g*(.55+.6*forks.b),forks.g*(.25+.64*slow.b)) );
+  // August and September 2026. Only faint, short cracks show through
+  // the dust in Banni Chowk, including the concrete outside the shops.
+  float square = 1. - smoothstep(36., 62., length(p - vec2(-275.2,-2392.78)));
+  cracks *= mix(1., .23 * smoothstep(.38,.74,slow.b), square);
   // At night a dark grey, near the tar of the big roads: the lamps of the shops lie on it as warm pools.
   return tint * (1.0 - .62*min(1.,cracks)) * mix(vec3(1.),mix(vec3(.46),vec3(.21,.235,.28),stone),night);
 }`;
