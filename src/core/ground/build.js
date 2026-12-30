@@ -613,8 +613,10 @@ export function buildChunk(id, net, near, route) {
     const mb = A.sg < 0 ? shopMetres(side,b.s) : -1;
     const fa = apron(ma), fb = apron(mb);
     const ta=toe(a,A)*(1-fa),tb=toe(b,B)*(1-fb);
-    // The brick walk north of Circular Road has painted kerbs on the shop side only.
-    const outside = ma >= 3456 && ma < 3604 ? .68 : A.sg < 0 ? a.paint?.outside : a.paint?.middle;
+    // Waris Khan. Dust hides much of the old yellow and black paint.
+    // The wall and the station entrance have plain concrete beyond it.
+    const waris = ma >= 3450 && ma < 3876;
+    const outside = ma >= 3456 && ma < 3498 ? .26 : A.sg < 0 ? a.paint?.outside : a.paint?.middle;
     const h = (o,k) => (A.sg < 0 ? walkRise(side,o.s) : .165) * smooth(0,1,k);
     const wa = A.room ?? 1.6, wb = B.room ?? 1.6, HA = h(a,ka), HB = h(b,kb);
     const mk = (o, E, d, y, nx, ny, nz, lay, c, sk, f = 0, l2 = lay, mx = 0) => hard.v(E.x + E.ox * d, o.p.y + y, E.z + E.oz * d, nx, ny, nz, o.s, d + y, c, sk, lay, l2, f===KERB ? outside ?? 0 : mx, f);
@@ -633,7 +635,10 @@ export function buildChunk(id, net, near, route) {
     } else {
       hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, ta, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, tb, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
       hard.q(mk(a, A, ta, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, tb, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));
-      const walk=(o,E,d,y,sk,f)=>mk(o,E,d,y,0,1,0,LAY.paver,COL.paver,sk,dustAt(o===a ? ma : mb),LAY.dirt,f);
+      // Keep the same outline and blend the concrete into patches of grit.
+      const walk=(o,E,d,y,sk,f)=>waris
+        ? mk(o,E,d,y,0,1,0,LAY.concrete,COL.conc,sk,0,LAY.dirt,.42+.58*f)
+        : mk(o,E,d,y,0,1,0,LAY.paver,COL.paver,sk,dustAt(o===a ? ma : mb),LAY.dirt,f);
       hard.q(walk(a,A,.24,HA,sa,fa),walk(a,A,wa,HA,sa*.95,fa),walk(b,B,wb,HB,sb*.95,fb),walk(b,B,.24,HB,sb,fb));
     }
     // Behind a wide divider pavement the lowered grid may still
@@ -645,10 +650,15 @@ export function buildChunk(id, net, near, route) {
       const wide=E.sg>0 && E.gap>=10 && E.gap<32 && !o.rib.way;
       let d=outer ? w+(wide?2.8:.9) : w;
       const shop = fa===1 && fb===1 && ma>=924;
-      if (shop && outer) {
+      // The four-metre terrain grid dips under the road. Behind these
+      // raised walks carry the slope out to firm ground on the next row.
+      const m=o===a ? ma : mb;
+      const fill=side==='north' && (m>=1300 && m<=1370 || m>=1430 && m<=1460 ||
+        m>=1840 && m<=1870 || m>=3570 && m<=3700);
+      if ((shop || fill) && outer) {
         // Use this same pair of triangles up to the steps. Stop before
         // any side street so its own asphalt stays clear.
-        const limit = Math.min(7,11.5-o.hw);
+        const limit = shop ? Math.min(7,11.5-o.hw) : 6.5;
         for (let k=d+.5; k<=limit; k+=.5) {
           const u=E.x+E.ox*k, v=E.z+E.oz*k;
           if (net.onOther(u,v,o.p.y,o.rib,.65) || net.town?.outside(u,v,o.p.y)<.65) break;
@@ -662,8 +672,11 @@ export function buildChunk(id, net, near, route) {
       if(outer){
         const ground=wide ? net.floor(x,z)-.08 : net.land(E.x+E.ox*(w+.3),E.z+E.oz*(w+.3))+.03;
         y=Math.min(h,ground-o.p.y)-.02;
+        if (fill && d>w+.9) y=Math.min(y,net.land(x,z)-o.p.y-.01);
       }
       if(gravel)return hard.v(x,o.p.y+y,z,0,1,0,x,z,outer?COL.turf:COL.dust,sk*.95,LAY.dirt,LAY.grass,outer ? .76 : 0);
+      if (waris) return mk(o,E,d,y,0,1,0,LAY.concrete,COL.conc,sk*(outer ? .9 : .95),
+        0,LAY.dirt,outer ? 1 : .42+.58*(o===a ? fa : fb));
       return mk(o,E,d,y,0,1,0,LAY.paver,COL.dust,sk*(outer ? .9 : .95),dustAt(o===a ? ma : mb),LAY.dirt,outer?1:o===a?fa:fb);
     };
     hard.q(shoulder(a,A,wa,HA,sa,false),shoulder(a,A,wa,HA,sa,true),shoulder(b,B,wb,HB,sb,true),shoulder(b,B,wb,HB,sb,false));

@@ -48,9 +48,11 @@ The underpass and flyover keep their walls. The ends slope over six metres.
 | 2040–2590 | Worn asphalt and dust to the shop steps | Street views at 2180 and 2520, film f001–015 |
 | 3090–3102 | Keep the tiled wall | f026–027 |
 | 3103–3455 | Open at 3103–3156, 3181–3203, 3262–3284 and 3399–3455. Low worn kerbs between them. | f027–048 and street view at 3429 |
-| 3456–3604 | Brick walk with a worn black and yellow kerb | KartaView 2000078121, 1 July 2024 |
-| 3730–3835 | Flat beside the shops, grey kerb from about 3766 | f055–064 |
-| 3836–4710 | Worn asphalt and dust along the shops. Keep the planter near 3950 and the separate flyover wall. | f065–104 |
+| 3456–3498 | Dusty grey walk with a low, worn black and yellow kerb. The paint limit is an estimate. | KartaView 2000078121, 1 July 2024 and f049 |
+| 3498–3704 | Low plain concrete kerb and dusty walk. Height estimated at 8 to 12 cm. | f049–054 |
+| 3704–3766 | Level at the showroom and stair entrance | f054–056 |
+| 3766–3876 | Low grey kerb with worn sections before Kohati Bazar | f059–062 |
+| 3876–4710 | Worn asphalt and dust along the shops. Keep the planter near 3950 and the separate flyover wall. | f065–104 |
 
 The f frames come from real/murree-20-47. They show the same ride as the q frames.
 The camera position and traffic hide parts of the kerbs. The limits can differ by about 10 m.
