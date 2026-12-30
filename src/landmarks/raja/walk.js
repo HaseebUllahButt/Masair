@@ -54,7 +54,7 @@ function part(i) {
   const end = i === 0 ? FROM + 2 - mid : i === PARTS - 1 ? TO - 2 - mid : null; if (end !== null) for (const s of [-1, 1]) { solid.push({ box: [Math.min(end - .25, i ? end - 4.5 : end), Math.max(end + .25, i ? end : end + 4.5), cx + s * 5.2 - .2, cx + s * 5.2 + .2], y1: 2 }); for (let k = 0; k < 4; k++) { const e = cx + s * (6.1 + k * 1); solid.push({ box: [end - .14, end + .14, e - .14, e + .14], y1: 1.05 }); } }
   if (i === PARTS - 1) solid.push({ box: [31.6, 34.4, cx - 9.67, cx - 8.33], y1: 2.4 }, { box: [35.3, 35.9, cx - 9.3, cx - 8.7], y1: .95 }); // the brown box of slats behind the first arches (n3)
   return {
-    id: 'rajaWalk' + i, at: { x: +(A[0] + T[0] * mid + N[0] * (HALF + DEEP)).toFixed(2), z: +(A[1] + T[1] * mid + N[1] * (HALF + DEEP)).toFixed(2), heading: 93.93 }, size: [LONG + 4.4, 2 * (HALF + DEEP), 9.2], up: 3,
+    id: 'rajaWalk' + i, at: { x: +(A[0] + T[0] * mid + N[0] * (HALF + DEEP)).toFixed(2), z: +(A[1] + T[1] * mid + N[1] * (HALF + DEEP)).toFixed(2), heading: 93.93 }, size: [LONG + 4.4, 2 * (HALF + DEEP), i === PARTS - 1 ? 10.6 : 9.2], up: 3,
     signs: SIGNS, near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, solid, trees: i ? [] : OLD.map(([s, l, kind, size]) => ({ kind, u: s - mid, d: l - HALF - DEEP, size })), onGround: true, /* each arch, lamp and gate takes the height of its own ground: no plain foundation */ room: [[-LONG / 2, LONG / 2, -2 * HALF - DEEP, -DEEP]],
     lights: lamps.map(([u, d]) => ({ u, v: 0, d: d + (d < cx ? 2.4 : -2.4), colour: 0xf2f6ff, power: 1.9, radius: 12 })),
   };

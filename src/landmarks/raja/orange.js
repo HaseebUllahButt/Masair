@@ -2,7 +2,7 @@
 // under a thick roof slab that looks to Hamilton Road. Read from two street pictures of August 2026 (n3, gt3), its size too: they see about 100 degrees from left to right.
 // Its boards cannot be read, so they stay plain. The depth along Hamilton Road is less sure than the rest.
 import { L, mat, night, roll } from '../road/parts.js';
-import { A, T, N, HALF, TO } from './bays.js';
+import { A, T, N, HALF, DEEP as ARCH, TO } from './bays.js';
 const ORANGE = mat(L.PLASTER, 0xcfaa88), UNDER = mat(L.PLASTER, 0xd8cdb8), GLASS = mat(L.PANEL, 0x2c3237), FRAME = mat(L.METAL, 0x454b50), HOLE = mat(L.PLASTER, 0x2c2723), WIN = mat(L.PANEL, 0x5c6468), RAIL = mat(L.METAL, 0x4e443c), SHUT = mat(L.SHUTTER, 0x858b8d), COUNTER = mat(L.TILE, 0xb9ae98), WALL = mat(L.STAIN, 0xc2a585), PILLAR = mat(L.CONCRETE, 0xb7a68c),
   ROOM = [mat(L.GROCERY, 0xc8b48c, night(.55, 4)), mat(L.MEDS, 0xd8e0dc, night(.6, 4))], BOARDS = [0x4f6b58, 0x7d5148, 0x5a7262, 0x6d6a62], BOX = mat(L.METAL, 0xdad8d0);
 const W = 2.75, D = -14, OUT = 1.2, BACK = .85; // half its width along the bazaar, its depth along Hamilton Road, how far the upper floors stand out over the shops, how deep the shops lie behind the wall
@@ -37,7 +37,7 @@ function house(F, lod) {
     for (const [d, v] of [[-3.4, 5.7], [-10.8, 5.7], [-7.6, 10.4]]) F.box(v > 9 ? w + .02 : W, v > 9 ? w + .4 : W + .32, v, v + .6, d - .42, d + .42, BOX, 'l'); // air coolers
   });
 }
-const s = TO - 1.4 + W, l = HALF + .3; // it begins behind the last arch
+const s = TO - 1.4 + W, l = HALF + ARCH + .12; // it begins behind the last arch, in line with its neighbours
 export default { id: 'rajaOrange', at: { x: +(A[0] + T[0] * s - N[0] * l).toFixed(2), z: +(A[1] + T[1] * s - N[1] * l).toFixed(2), heading: 93.93 }, size: [2 * W + 1.3, 14.4, 12.4], up: 3, signs: {}, near(F) { house(F, 0); }, middle(F) { house(F, 1); }, far(F) { house(F, 2); },
   solid: [{ box: [-W, W - OUT, D, -OUT + .1], y1: LEDGE }, { box: [-W, W + .33, D, 0], y0: LEDGE - .05, y1: TOP + .05 }, { box: [W + .3, W + .62, -5.8, -5.42], y1: 5.4 }],
   room: [[W + .35, 13.6, -15, .3], [W + .8, 13.6, 20.9, 35]], // open ground up to Hamilton Road, before this house and before the old corner house across the street
