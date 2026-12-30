@@ -2,8 +2,8 @@
 // middle strip and earth banks on both sides. The lines come from the open map (one track at 1378, two at 1394 and 1399), the look from street
 // photos of March 2022 and July 2024 (KartaView 1452827033, 2000068633, 2000068665). The clear height is estimated: 5 m, the least that the game allows.
 import { L, mat } from '../../city/placekit.js';
-import { bush } from './bushes.js';
-const P = (l, c, g) => mat(l, c, g), RED = P(L.PLASTER, 0x64302f), RIB = P(L.PLASTER, 0x4c2425), CAP = P(L.PLASTER, 0x8a3a38), SAND = P(L.PLASTER, 0xbfae8e), SAND2 = P(L.PLASTER, 0xb8a27c), SOFFIT = P(L.CONCRETE, 0x5a5550), BANK = P(L.CONCRETE, 0x8d8058), YELLOW = P(L.PANEL, 0xe0a81e), BLACK = P(L.PANEL, 0x1d1d1f);
+import { scrub } from './bushes.js'; import { roll } from '../road/parts.js';
+const P = (l, c, g) => mat(l, c, g), RED = P(L.PLASTER, 0x64302f), RIB = P(L.PLASTER, 0x4c2425), CAP = P(L.PLASTER, 0x8a3a38), SAND = P(L.PLASTER, 0xbfae8e), SAND2 = P(L.PLASTER, 0xb8a27c), SOFFIT = P(L.CONCRETE, 0x5a5550), BANK = P(L.CONCRETE, 0xa8946c), YELLOW = P(L.PANEL, 0xe0a81e), BLACK = P(L.PANEL, 0x1d1d1f);
 const forms = fn => ({ near: F => fn(F, 0), middle: F => fn(F, 1), far: F => fn(F, 2) });
 /** o: depth D. a, z: the road side of the left and right wall at the front, and how it moves for each metre towards you (the road crosses at an angle).
  *  m: the same for the support. v: height below the beams. g: height of a beam. L, R: where the banks end. S: how far the left and the right bank slope out before the front, B: behind the back */
@@ -26,7 +26,9 @@ function bridge(o) {
       const e = end - g_ * 6, T = [[U(0, 1.9), 0], [U(-D, 1.9), -D]]; F.face(order([[T[1][0], rail, -D], [e, rail, -D], [e, rail, 0], [T[0][0], rail, 0]]).slice().reverse(), BANK);
       F.face(order([[e, rail, 0], [end, -.5, S], [U(S, 1.9), -.5, S], [T[0][0], rail, 0]]), BANK, .9); F.face(order([[T[1][0], rail, -D], [U(-D - B, 1.9), -.5, -D - B], [end, -.5, -D - B], [e, rail, -D]]), BANK, .8); F.face(order([[e, rail, -D], [end, -.5, -D - B], [end, -.5, S], [e, rail, 0]]), BANK, .85);
       for (const [d, q] of [[0, S], [-D, -D - B]]) { const tri = [[U(d, 1.5), rail + .3, d], [U(q, 1.5), -.5, q], [U(d, 1.5), -.5, d]], back = tri.slice().reverse(); F.face(tri, SAND, .9); F.face(back, SAND, .9); if (lod) continue; F.plain(() => F.bar([U(d, 1.5), rail + .34, d], [U(q, 1.5), -.4, q - Math.sign(q - d) * .2], .13, SAND2)); }
-      if (lod < 2) for (let i = 0, n = Math.floor(Math.abs(e - T[0][0]) / (lod ? 3.4 : 1.9)); i < n; i++) for (const [s, q0, q1] of [[1, 0, S], [-1, -D, -D - B]]) { if (Math.abs(q1 - q0) < 1) continue; for (const [lo, hi] of [[.04, .34], [.42, .72]]) { const t = ((i * 37 + (s > 0 ? 11 : 29) + lo * 100) % 10) / 10, k = lo + t * (hi - lo), r = .8 + t * .6, u = U(q0 + (q1 - q0) * k, 3.4 + r) + g_ * (i + t * .7) * (lod ? 3.4 : 1.9); if (g_ * (end - u) > 2) bush(F, lod, i, u, q0 + (q1 - q0) * k, rail * (1 - k) - .5, r, r * 1.35 + .5); } }
+      // wild scrub: close together in some places, bare earth in others. The same places near and far, or the bushes jump
+      for (const [s, q0, q1] of [[1, 0, S], [-1, -D, -D - B]]) { const wide = Math.abs(q1 - q0); if (wide < 1) continue; const len = Math.abs(e - T[0][0]), side = s * 5 + g_ * 13 + D, ground = d => rail + (-.5 - rail) * Math.min(1, Math.max(0, (d - q0) / (q1 - q0))); let x = 1; for (let i = 0; x < len; i++) { x += roll(i, side) < .24 ? 2.4 + roll(i, side + 1) * 2.4 : .4 + roll(i, side + 1) * .8; // a clump, then a bare place
+        const size = .75 + roll(i, side + 2) ** 2 * 1.15, d = q0 + (q1 - q0) * (.14 + roll(i, side + 3) * .72), u = U(d, 2.6 + size) + g_ * x; if (g_ * (end - u) > 2.4 + (s > 0 ? S : B) * .5) { scrub(F, u, d, ground, size, i * 3 + side); } } }
     }
     if (o.more) o.more(F, lod, { at, a, z, v, top });
   };
@@ -46,10 +48,13 @@ const S = 7, S2 = 5, south = bridge({ D: 5, a: [-21.8, -.6], z: [19.4, -.16], m:
 const north = bridge({ D: 10, a: [-26, -.54], z: [15.3, -.4], m: [-6.3, -.53], v: 4.75, g: 1.9, L: -66, R: 60, S: [.3, S2], B: [7, 7] });
 // the row of yellow and black concrete blocks along the left kerb under the bridge (photo 2000068633 of July 2024): each at its own place, a little out of line. Where the kerb opens there is none
 const BLOCKS = [[-18.59, 1.9], [-17.02, 1.79], [-15.45, 1.67], [-13.88, 1.59], [-12.3, 1.51], [-10.73, 1.37], [-9.15, 1.22], [-7.57, 1.11], [-5.98, 1.01], [-4.39, .85], [13.53, -.12], [15.2, -.11], [16.87, -.08], [18.54, -.08]], jog = i => (i * 7 % 5 - 2) * .02 - .3;
-const blocks = (F, lod) => BLOCKS.forEach(([u, q], i) => {
-  const d = q + jog(i); if (lod > 1) { const n = BLOCKS[i + 1]; if (i % 2 && u - BLOCKS[i - 1][0] < 2) return; F.box(u - .75, (n && n[0] - u < 2 ? n[0] : u) + .75, 0, .84, d - .15, d + .15, i % 4 ? YELLOW : BLACK, ''); return; }
-  for (let k = 0; k < 4; k++) { const a = u - .75 + k * .375, b = a + .375, m = (k + i) % 2 ? YELLOW : BLACK; for (const g of [1, -1]) for (const [v, w, e, f] of [[0, .3, .28, .24], [.3, .84, .24, .1]]) { const c = [[a, v, d + g * e], [b, v, d + g * e], [b, w, d + g * f], [a, w, d + g * f]]; F.face(g > 0 ? c : c.slice().reverse(), m); } F.face([[a, .84, d + .1], [b, .84, d + .1], [b, .84, d - .1], [a, .84, d - .1]], m); }
-  if (!lod) for (const g of [1, -1]) { const x = u + g * .75, c = [[x, 0, d + .28], [x, 0, d - .28], [x, .3, d - .24], [x, .84, d - .1], [x, .84, d + .1], [x, .3, d + .24]]; F.face(g > 0 ? c : c.slice().reverse(), BLACK); }
+const RAW = P(L.CONCRETE, 0xa59d90); const blocks = (F, lod) => BLOCKS.forEach(([u, q], i) => {
+  const z = q + jog(i), k0 = i * 7 % 5, L2 = .6 + k0 % 3 * .02, h = .8 + k0 * .012, G = F.sub(u + (i * 3 % 5 - 2) * .025, 0, z, (i * 11 % 7 - 3) * .034); // each one a little turned, with a gap to the next
+  if (lod > 1) { G.box(-L2, L2, 0, h, -.17, .17, i % 2 ? YELLOW : BLACK, ''); return; }
+  const n = 3, w = 2 * L2 / n; for (let k = 0; k < n; k++) { const a = -L2 + k * w, b = a + w, m = (k + i) % 2 ? YELLOW : BLACK; for (const g of [1, -1]) for (const [v, y, e, f] of [[0, .28, .28, .24], [.28, h, .24, .1]]) { const c = [[a, v, g * e], [b, v, g * e], [b, y, g * f], [a, y, g * f]]; G.face(g > 0 ? c : c.slice().reverse(), m, v ? 1 : .72); } G.face([[a, h, .1], [b, h, .1], [b, h, -.1], [a, h, -.1]], m); }
+  for (const g of [1, -1]) { const x = g * L2, c = [[x, 0, .28], [x, 0, -.28], [x, .28, -.24], [x, h, -.1], [x, h, .1], [x, .28, .24]]; G.face(g > 0 ? c : c.slice().reverse(), RAW); }
+  if (lod) return; const at = y => (y < .28 ? .28 - y * .143 : .24 - (y - .28) * .14 / (h - .28)) + .006; // the paint is off at the edges, and the concrete shows
+  for (const [x, y, a, b] of [[-L2 + .1, h - .1, .1, .1], [L2 - .16, h - .07, .15, .07], [(k0 - 2) * .17, .1, .2, .1], [L2 - .1, .3 + k0 * .05, .09, .12]].filter((_, k) => (k + i) % 3)) for (const g of [1, -1]) { const c = [[x - a, y - b * .6, 0], [x + a * .3, y - b, 0], [x + a, y + b * .2, 0], [x + a * .5, y + b, 0], [x - a * .7, y + b * .7, 0]].map(([p, t]) => [p, Math.max(0, t), g * at(Math.max(0, t))]); G.face(g > 0 ? c : c.slice().reverse(), RAW); }
 });
 const lamp = (u, d) => ({ u, d, v: 4.6, colour: 0xffe2b4, power: .7, radius: 10 });
 export default [

@@ -41,7 +41,7 @@ export function cityLike(mat, kind, name) {
 }
 export async function cityMaterial(ctx) {
   const level = ctx.quality?.level ?? 2, low = level === 0, dir = folder(level), R = ctx.renderer;
-  const sheets = signSheets(ctx, R.capabilities.maxTextureSize < 5120 ? 'low/' : dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = wallPictures(ctx), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(addPrints(s).rects); });
+  const sheets = signSheets(ctx, R.capabilities.maxTextureSize < 6144 ? 'low/' : dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = wallPictures(ctx), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(addPrints(s).rects); });
   const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: colours, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city'; m.tune = family; m.customProgramCacheKey = () => 'pindi-city'; const uKind = { value: new THREE.Vector4(...KIND.houses) };
   forPieces(m).onBeforeCompile = s => { withPieces(s);
@@ -80,8 +80,8 @@ export async function cityMaterial(ctx) {
         // all four pixels of a group belong to one triangle, so the branch does not disturb the choice of sharpness
         if ( sign_ ) { bumpN = vec3( 0.5, 0.5, 0.42 ); // only the picture that is needed is read
           if ( vB.y > 1.5 ) baseC = texture( uBoards, vA.xy ).rgb;
-          else { // half a pixel of softness on each side of an edge, at any distance. The sheet is 4096 x 5120 and counts 8 texels from out to in
-            float soft = clamp( 320.0 * sqrt( length( dFdx( vA.xy ) * vec2( 1.0, 1.25 ) ) * length( dFdy( vA.xy ) * vec2( 1.0, 1.25 ) ) ), 0.03, 0.5 ), thin = ${low ? '0.455' : '0.5'}, f = smoothstep( thin - soft, thin + soft, texture( uLetters, vA.xy ).r ), g = smoothstep( 0.5 - soft * 0.5, 0.5 + soft * 0.5, texture( uMarks, vA.xy ).r ); int id = int( vB.x + 0.5 );
+          else { // half a pixel of softness on each side of an edge, at any distance. The sheet is 4096 x 6144 and counts 8 texels from out to in
+            float soft = clamp( 320.0 * sqrt( length( dFdx( vA.xy ) * vec2( 1.0, 1.5 ) ) * length( dFdy( vA.xy ) * vec2( 1.0, 1.5 ) ) ), 0.03, 0.5 ), thin = ${low ? '0.455' : '0.5'}, f = smoothstep( thin - soft, thin + soft, texture( uLetters, vA.xy ).r ), g = smoothstep( 0.5 - soft * 0.5, 0.5 + soft * 0.5, texture( uMarks, vA.xy ).r ); int id = int( vB.x + 0.5 );
             vec3 ground = texelFetch( uInks, ivec2( id, 0 ), 0 ).rgb; baseC = mix( mix( ground, texelFetch( uInks, ivec2( id, 2 ), 0 ).rgb, g ), mix( texelFetch( uInks, ivec2( id, 1 ), 0 ).rgb, ground, g ), f ); }
           baseC = mix( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) * vec3( 0.78, 0.74, 0.66 ) + 0.07, baseC, vTint.x ); } // bleached by the sun
         else { baseC = texture( uWalls, wuvl ).rgb; if ( vB.x > 27.5 && vB.x < 33.5 || vB.x > 10.5 && vB.x < 18.5 && vB.x != 15.0 && vB.x != 17.0 ) baseC = mix( vec3( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) ), baseC, 0.62 ) * vec3( 1.0, 0.97, 0.90 ); baseC *= vTint; bumpN = farOff < 42.0 ? texture( uBumps, wuvl ).xyz : vec3( 0.5, 0.5, vB.x == 22.0 ? 0.12 : 0.75 ); }
