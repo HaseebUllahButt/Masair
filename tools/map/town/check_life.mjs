@@ -1,13 +1,18 @@
 // Fails when anything beside the town streets overlaps anything else or stands on the asphalt. Draws every house, thing and wire
 // from the saved files (public/map/town/life) and tests the real corner points against all claimed spaces.
-//   node tools/map/town/check_life.mjs [--part=1/2] [--show]
+//   node tools/map/town/check_life.mjs [--part=1/2] [--show] [--plan: against the claims of a new full plan, right after life.mjs]
 import { readFileSync, readdirSync } from 'node:fs';
-import { plan, kept, stamp, TOWN } from './plan.mjs';
+import { plan, city, reserve, stamp, TOWN } from './plan.mjs';
+import { Town } from '../../../src/town/net.js';
+import { outsideOf } from '../../../src/town/street-plan.js';
+import { rect } from '../../../src/city/claims.js';
+import { TREE, FOOT as SIZE } from '../../../src/city/sizes.js';
 import { unpack } from '../../../src/town/street-plan-file.js';
 import { carLook } from '../../../src/town/street-life.js';
 import { CARS } from '../../../src/city/sizes.js';
 import { betweenRoads, mayStand } from '../../../src/town/strips.js';
 import { bounds, centre, inside, within, meet, tuck } from '../../../src/city/claims.js';
+import { indexStreets } from './near.mjs';
 import { report, blocks, distances, hash } from '../../checks/blocks.mjs';
 import { split, group } from '../../checks/split.mjs';
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.slice(2).split('=')).map(([k, v]) => [k, v ?? '1'])), [part, parts] = (arg.part ?? '1/1').split('/').map(Number);
@@ -22,7 +27,20 @@ if (result) {
   console.log(result);
   process.exit(0);
 }
-const old = await kept(input), P = old ?? await plan(), t1 = performance.now(), { claims, w, town } = P;
+/** the ground as the saved files take it. Not the claims of the plan: after it cut.mjs, bare.mjs and deep.mjs change the files */
+async function truth() {
+  const json = n => JSON.parse(readFileSync(new URL('../../../public/map/' + n + '.json', import.meta.url))), w = await city(), town = new Town(json(TOWN + '/index'), w.route, async n => json(TOWN + '/' + n)); await town.need(town.index.cells); indexStreets(town); await reserve(w, town);
+  const { claims } = w, I = json(TOWN + '/life/index'), away = new Set([...I.drop, ...I.far]), drawn = new Set(); for (const c of w.cells.values()) for (const o of c.back ?? []) drawn.add(o.own); for (const l of Object.values(w.behind ?? {})) for (const o of l) drawn.add(o.own);
+  for (const c of claims.all) if (away.has(c.own) || c.tag === 'back' && !drawn.has(c.own) && /:\d+[lr]$|end-?1$|^f-?[\d.]+_-?[\d.]+$/.test(c.own ?? '')) { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; }
+  const show = new Set(I.show); for (const { d } of w.data) for (const b of d.buildings) if (show.has(b.id)) claims.add(b.poly, -90, 900, 'old house', b.id);
+  for (const f of readdirSync(new URL(`../../../public/map/${TOWN}/life/`, import.meta.url)).filter(f => !/index|sees/.test(f)).sort()) { const J = json(TOWN + '/life/' + f.slice(0, -5)); for (const id in J) { const c = unpack(J[id], null);
+    for (const p of c.plots) claims.add(p.poly, p.base - 2, p.base + p.h + 5.5, 'plot', p.id);
+    for (const it of [...c.items, ...c.lateItems ?? []]) { let k = SIZE[it.t]; if (it.t === 'car') { const l = CARS[carLook('car', it.seed)[0]]?.[0] / 2 + .08; if (l) k = [-l, l, k[2], k[3], k[4]]; /* the car that is drawn */ } if (k && !/^(tarp|shade|umbrella|arcade|chowk)/.test(it.t)) claims.add(rect(it.x, it.z, it.rx, it.rz, ...k.slice(0, 4)), it.y, it.y + k[4], it.t, it.t + it.seed); }
+    for (const [n, m] of [c.people, c.latePeople ?? []].entries()) for (let i = 0; i < m.length; i += 9) claims.add(rect(m[i + 1], m[i + 3], 1, 0, -.25, .25, -.25, .25), m[i + 2], m[i + 2] + 1.7, 'person', 'person' + id + n + '_' + i);
+    for (let i = 0; i < c.trees.length; i += 7) { const [k, x, y, z, size] = c.trees.slice(i, i + 5), Q = TREE[k], t = Q[0] * size * .95, q = Q[1] * size, own = 'ttree' + id + i; claims.add(rect(x, z, 1, 0, -t, t, -t, t), y, y + Q[2] * size, 'trunk', own); claims.add(Array.from({ length: 8 }, (_, j) => [x + Math.cos(j * .785 + .39) * q, z + Math.sin(j * .785 + .39) * q]), y + Q[2] * size, y + Q[3] * size * .98, 'crown', own); } } }
+  return { claims, w, town, outside: outsideOf(w.net, town) };
+}
+const old = null, P = arg.plan ? await plan() : await truth(), t1 = performance.now(), { claims, w, town } = P;
 // A wall or pole has many points above the same ground. Check every height,
 // but ask about the asphalt once per exact (x, z). Collisions only cost time.
 const ground = distances((_, x, z) => P.outside(x, z));
@@ -59,7 +77,7 @@ const deeper = (A, B, least = .02) => { const a = bounds(A), b = bounds(B), x0 =
   const look = (x, z, h) => { const d = Math.min(deep(A, x, z), deep(B, x, z)); if (d > least) return true; if (d + h * 1.4143 <= least || h < .0005) return false; const q = h / 2; return look(x - q, z - q, q) || look(x + q, z - q, q) || look(x - q, z + q, q) || look(x + q, z + q, q); };
   for (let x = x0; x < x1; x += size) for (let z = z0; z < z1; z += size) if (look(x + size / 2, z + size / 2, size / 2)) return true; return false; };
 const mine = c => c.n % parts === part - 1, fresh = c => /^(town|main|back|far|gap|st\d|wall|p?st|ttree|\w+st\d)/.test(c.own ?? '') || c.tag === 'person';
-const wired = /^(wire|pole|transformer)/, thin = c => (c.in ??= tuck(c.poly, .07)), apart = (c, q) => q === c || q.own === c.own || q.tag === 'gone' || /^walk/.test(q.tag) || q.tag === 'landmark room' && /^rajaWalk/.test(q.own) && /mk[ABCp]/.test(c.own) /* the market on the paving of the walking street */ || wired.test(c.tag) && wired.test(q.tag) || c.to && c.to === q.own || q.to && q.to === c.own || c.from && c.from === q.own || q.from && q.from === c.own || (q.tag === 'plot' ? q.y1 - 5.5 : q.y1) <= c.y0 + .06 || (c.tag === 'plot' ? c.y1 - 5.5 : c.y1) <= q.y0 + .06;
+const wired = /^(wire|pole|transformer)/, thin = c => (c.in ??= tuck(c.poly, .07)), SOLID = /^(plot|landmark|metro|back|old house|retaining|crown|trunk|lake)/, apart = (c, q) => q === c || !arg.plan && !SOLID.test(c.tag) && !SOLID.test(q.tag) /* thing beside thing: bikes in a row lean into each other's box. The plan places them with the finer rules of street-life.js, and nothing moves them later */ || q.own === c.own || q.tag === 'gone' || /^walk/.test(q.tag) || q.tag === 'landmark room' && /^rajaWalk/.test(q.own) && /mk[ABCp]/.test(c.own) /* the market on the paving of the walking street */ || wired.test(c.tag) && wired.test(q.tag) || c.to && c.to === q.own || q.to && q.to === c.own || c.from && c.from === q.own || q.from && q.from === c.own || (q.tag === 'plot' ? q.y1 - 5.5 : q.y1) <= c.y0 + .06 || (c.tag === 'plot' ? c.y1 - 5.5 : c.y1) <= q.y0 + .06;
 if (!group) for (const c of claims.all) { if (c.tag === 'gone' || !mine(c) || !fresh(c)) continue; const seen = new Set(), b = bounds(c.poly); claims.each(c.poly, k => { for (const q of claims.grid.get(k) ?? []) { if (seen.has(q)) continue; seen.add(q); if (q.box[0] > b[1] || q.box[1] < b[0] || q.box[2] > b[3] || q.box[3] < b[2] || apart(c, q) || !share(thin(c), thin(q)) || !share(c.poly, q.poly) || (hollow(c.poly) || hollow(q.poly)) && !deeper(c.poly, q.poly)) continue; /* the thinner outline of a very pointed plot can reach out of the plot */ fault(`${c.tag} meets ${q.tag}`, `${c.own} / ${q.own} ${where(...c.poly[0])}`); } return false; }); }
 // 1b. houses of the old map 260 m or more from Murree Road are drawn without a space of their own (layout.js): none may stand inside a house of the town
 if (!group) { const { far } = JSON.parse(readFileSync(new URL(`../../../public/map/${TOWN}/life/index.json`, import.meta.url))), gone = new Set(far), had = new Set(); const chunks = new URL('../../../public/map/chunks/', import.meta.url); for (const f of readdirSync(chunks).sort()) if (f.endsWith('.json')) for (const b of JSON.parse(readFileSync(new URL(f, chunks))).buildings ?? []) { if (b.dist < 260 || gone.has(b.id) || had.has(b.id)) continue; had.add(b.id); if (had.size % parts !== part - 1) continue; const seen = new Set(); claims.each(b.poly, k => { for (const q of claims.grid.get(k) ?? []) { if (seen.has(q)) continue; seen.add(q); if (q.tag === 'plot' && /^(town|gap)/.test(q.own) && share(b.poly, q.poly) && deeper(b.poly, q.poly, .3)) { fault('old far house in a town house', `${b.id} / ${q.own} ${where(...q.poly[0])}`); return true; } } return false; }); } }

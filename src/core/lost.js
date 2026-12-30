@@ -18,7 +18,7 @@ export function createKeeper(canvas, renderer) {
   function say(title, text, button) {
     let box = document.getElementById('lost'); if (!box) { box = document.createElement('div'); box.id = 'lost'; box.className = 'veil'; box.style.cssText = 'z-index:9;background:#16121a;grid-template-columns:1fr;align-content:center;justify-items:center;text-align:center'; box.setAttribute('role', 'status'); document.body.append(box); }
     const h = document.createElement('h1'), p = document.createElement('p'), d = document.createElement('div'); h.textContent = title; h.style.justifyContent = 'center'; p.textContent = text; d.append(h, p);
-    if (button) { const b = document.createElement('button'); b.textContent = 'Ride on'; b.onclick = () => { b.disabled = true; b.textContent = 'One moment'; location.reload(); }; d.append(b); } box.replaceChildren(d); box.querySelector('button')?.focus();
+    if (button) { const b = document.createElement('button'); b.textContent = button === true ? 'Ride on' : button; b.onclick = () => { b.disabled = true; b.textContent = 'One moment'; location.reload(); }; d.append(b); } box.replaceChildren(d); box.querySelector('button')?.focus();
   }
   function stop() { over = true; renderer.setAnimationLoop(null); save(); try { api.onStop?.(); } catch { /* the sound may be gone too */ } }
   function lost() {
@@ -29,6 +29,13 @@ export function createKeeper(canvas, renderer) {
       else say('A short rest', 'Your phone is busy with other things. Close some apps, then ride on from the same place.', true); }; go();
   }
   canvas.addEventListener('webglcontextlost', lost);
+  /** a newer page of the game has begun (tabs.js): this one stops, is silent and gives the graphics card free. A click begins it again at the same place */
+  api.rest = () => {
+    globalThis.rideLoad?.finish(); // a page that still loads must not begin again by itself: it would stop the newer one (index.html)
+    if (!over) stop(); say('Masair runs in another tab', 'Click to go on here.', 'Go on here'); const box = document.getElementById('lost'); box.style.cursor = 'pointer'; box.onclick = e => { if (e.target.tagName !== 'BUTTON') box.querySelector('button').click(); };
+    addEventListener('keydown', e => e.stopPropagation(), true); // the keys of the ride sleep too. The button still takes Enter
+    try { renderer.forceContextLoss(); } catch { /* it was lost before */ }
+  };
   /** the same loop, but the first fault that comes twice ends it */
   api.guard = loop => now => {
     if (over) return; if (now > next) { next = now + 3000; save(); }

@@ -86,18 +86,21 @@ export async function createCity(ctx) {
   // the plan after the first one comes with the game too, when the ride begins where every new ride begins
   const from = ctx.route?.loop && ctx.route.toLoop('north', 160), at2 = windows && from != null ? ctx.route.loop.at(from + SECOND.on, {}) : null, second = at2 && { x: at2.x, z: at2.z, r: SECOND.r, first: 2 }, there = second && Math.hypot(ctx.route.loop.at(from, {}).x - P0.x, ctx.route.loop.at(from, {}).z - P0.z) < 20;
   // Finish the same plan before adding another window. No cell is placed twice.
-  let sides = !!plan.split;
+  let sides = !!plan.split, sidesNow = null; // sidesNow: fetches them before Ride
   if (sides) {
     const finish = () => ask({ kind:'sides' }).then(d => {
       if (gone) return;
       known(d); lines.push(...d.wires.map(hang)); full.x = 1e9;
       sides = false; changed = true;
     }, e => { console.warn(e); if (!gone) setTimeout(finish, 2000); });
-    if (ctx.startScreen && ctx.started) ctx.started.then(finish); else finish();
+    if (ctx.startScreen && ctx.started) { sidesNow = () => { sidesNow = null; finish(); }; ctx.started.then(() => sidesNow?.()); } else finish();
   }
+  // Before Ride only the plans that Ride waits for: round the bike, and round the place in front of it. Only the first two plans come
+  // with the game. One more takes a slow computer a minute, and all houses of the start would wait behind it
+  let loads = !!ctx.startReach; const spot = () => ctx.startSpot, awaited = (o, d) => !loads || d < ctx.startReach || !!spot() && Math.hypot(o[0] - spot().x, o[1] - spot().z) < ctx.startReach;
   function more(p, now = false) {
-    if (sides) return;
-    if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < Math.min(o[2] ?? AHEAD, started || now ? AHEAD : 300 + ctx.startAhead) && k < bs) { bs = k; bd = d; best = o; } }
+    if (sides) { if (sidesNow && loads && spot() && gap(spot()) < ctx.startReach) sidesNow(); return; } // or Ride waits for this plan, the plan for the sides, and the sides for Ride
+    if (planning || !open.length) return; let best = null, bs = 1e9, bd = 1e9; for (const o of open) { const dx = o[0] - p.x, dz = o[1] - p.z, d = Math.hypot(dx, dz) || 1, k = d * (1.25 - .35 * (dx * dir.x + dz * dir.z) / d); if (d < Math.min(o[2] ?? AHEAD, started || now ? AHEAD : 300 + ctx.startAhead) && (started || now || awaited(o, d)) && k < bs) { bs = k; bd = d; best = o; } }
     const safe = Math.min(view - 20, 300 + cost * FAST); if (best && bd > safe && !now) for (const c of cells) if (!c.lod[0] && !c.lod[1] && box(c, CELL / 2, p) < safe) return; // while the worker plans, it builds no houses: those the rider reaches in that time come first
     if (!best || bd > view + 250 && !now && (busy || done.length)) return; // blocks for the view come first, unless the plan itself is close to its end
     planning = true; const w = second && !windows.includes(second) && Math.hypot(best[0] - second.x, best[1] - second.z) < second.r * .9 ? second : { x: best[0], z: best[1], r: NEXT_R }; ask({ kind: 'window', ...w }).then(d => { planning = short = false; if (gone) return; cost = w.cost = d.cost; windows.push(w); cover(w); known(d); full.x = 1e9; lines.push(...d.wires.map(hang)); changed = true; }, e => { console.error(e); setTimeout(() => { planning = false; if (++failed > 20) cover(w); }, 2000); }); // a lost download: the same plan again in 2 s
@@ -108,10 +111,10 @@ export async function createCity(ctx) {
   const api = {
     windows, hide: true, // hide: a test may show the hidden blocks
     /** the start gets no further: nothing waits for Ride any more */
-    unstick() { started = short = true; full.x = 1e9; },
+    unstick() { if (busy || planning || done.length) return false; sidesNow?.(); started = short = true; full.x = 1e9; return true; }, // false: the worker is only slow
     /** the first place stands. While the last shaders are made the worker has time: it plans the next stretch, before Ride is there.
      *  When the first plan came with the game, the code that plans is not here yet: it comes when Ride is shown */
-    goOn(p, shown = false) { if (windows && (shown || !plan.given)) more(p, true); },
+    goOn(p, shown = false) { if (shown) loads = false; if (windows && (shown || !plan.given)) more(p, true); },
     /** Ride is shown: the rest of the signs may come */
     allSigns() { return sheets.load(); },
     landmarks: plan.landmarks, spots,
@@ -135,7 +138,7 @@ export async function createCity(ctx) {
     missing: (pos, r) => parked.missing(pos, r),
     /** is there a plan, and every house in some form, everywhere within r metres? */
     lacks(pos, r) { // the first thing that is missing within r metres, by name
-      if (windows && gap(pos) < r) return `plan at ${gap(pos) | 0} m`; for (const c of unplanned.values()) if (box(c, S / 2, pos) <= r) { short = true; return `a block without a plan at ${box(c, S / 2, pos) | 0} m`; } const c = cells.find(c => !c.lod[0] && !c.lod[1] && box(c, CELL / 2, pos) <= r) ?? chunks.find(c => !c.mesh && box(c, S / 2, pos) <= r);
+      if (windows && gap(pos) < r) return `plan at ${gap(pos) | 0} m`; if (!loads) /* a far block beside the road that no plan holds yet: Ride does not wait for it */ for (const c of unplanned.values()) if (box(c, S / 2, pos) <= r) { short = true; return `a block without a plan at ${box(c, S / 2, pos) | 0} m`; } const c = cells.find(c => !c.lod[0] && !c.lod[1] && box(c, CELL / 2, pos) <= r) ?? chunks.find(c => !c.mesh && box(c, S / 2, pos) <= r);
       return c ? `${c.lod ? 'houses' : 'far houses'} at ${box(c, (c.lod ? CELL : S) / 2, pos) | 0} m` : !marks.ready(pos, r) ? 'landmark ' + marks.lacks(pos, r) : spots && !spots.whole(pos, r) ? 'a place' : ''; },
     whole(pos, r) { return !api.lacks(pos, r); },
     /** true when everything near and the view in front is there */

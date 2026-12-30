@@ -297,3 +297,18 @@ node tools/map/town/check.mjs
 node tools/map/town/old_city.mjs 227 23526301 263937153 254853652 256127044 256127045 491118043 491118047 491118045
 node tools/closed_ways.mjs
 ```
+
+For each later group use the current road heights from the city export.
+Run the same checks. Give `old_city.mjs` the first new street and the way numbers in group order.
+The numbers and ranges refer to the 24 December map.
+
+| Group | First street | Extent |
+|---|---:|---|
+| 2 | 235 | Stephenson Road east of Railway Road, Holy Family to Fifth Road, Taimur Road |
+| 3 | 241 | Fourth Road west of Commercial Market, Ratta Road, D.A.V. College Road and connecting lanes |
+| 4 | 260 | Hilal Masjid, Baba Roda, Astabal, Street 1 and the links in Saddar, Chungi and Saidpur |
+| 5 | 282 | The rest of way 23131119 from Holy Family Road across Saidpur Road, and Malik Asif Road |
+| 6 | 284 | Road 6 west, Deputy Feroze Lane, 6th Rd St, Shafi St, Akalgarh Road, Jangalat Road and their links |
+
+Use the mapped direction for a one-way street. Ride both ways on a two-way street.
+The short walks beside Taimur, Raja Khaliqdad and Baba Roda roads are estimates from the available space.
