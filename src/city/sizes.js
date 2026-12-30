@@ -31,6 +31,7 @@ export const FOOT = {
   sapling: [-.84, .84, -.84, .84, 3.5], rims: [-1.1, 1.1, -.3, .3, 2], toys: [-1.25, 1.25, -.35, .5, 1.36],
   ucbin: [-.7, .7, -.5, .5, 1.26], extinguishers: [-.76, .76, -.3, .32, .75], palmpot: [-.73, .73, -.73, .73, 1.9], whitepot: [-.4, .4, -.4, .4, 1.6], covered: [-1.3, 1.3, -.55, .55, 1.56], fans: [-.95, .95, -.3, .3, 1.78], fridge: [-.38, .38, -.34, .36, 1.88], cycle: [-.88, .88, -.28, .28, 1.02],
   shortPalm: [-.72, .72, -.72, .72, 2.9], kerbBlock: [-.84, .84, -.23, .23, .85],
+  roundBush: [-.56, .56, -.56, .56, 1.5], broadBush: [-.73, .73, -.73, .73, 1.5],
 };
 export const MARGIN = 220;
 /** the part of the city at a place: its houses, trades and names */

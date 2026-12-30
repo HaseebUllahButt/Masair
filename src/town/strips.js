@@ -31,12 +31,24 @@ export function stretch(kind,x,z) {
   return t > ends[0] && t < ends[1];
 }
 
+// Kashmir Road 94 faces 96 and then 95. The narrow part has room
+// only for stone. The wider part has small paving blocks and bushes.
+export const kashmir94 = S => S.edges[0][15] === 203058397;
+export const kashmirBed = s => s >= 94 && s <= 198 ? 'stone'
+  : s >= 250 && s <= 400 ? 'paved' : undefined;
+
 // Require the two facing halves. A side road or a turn can pass through
 // this area too. The map supplies the outline of every opening.
 export function stripAt(town,x,z) {
-  let first, haiderSide;
+  let first, haiderSide, bed, facing;
   for (const q of town.near(x,z)) {
     if (q.lat <= 0 || q.e > 10) continue;
+    if (x < -680 && x > -960 && z > 20 && z < 240 && q.e <= 4) {
+      if (kashmir94(q.S)) bed = kashmirBed(q.s);
+      const way = q.S.edges[0][15];
+      if (way === 230805727 || way === 203048381) facing = true;
+      if (bed && facing) return bed;
+    }
     const k = stripRoad(q.S);
     if (!stretch(k,x,z)) continue;
     if (k === 'haider') {

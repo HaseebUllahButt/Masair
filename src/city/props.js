@@ -136,19 +136,30 @@ export function rack(F, R, lo) {
   for (let i = 0; i < n; i++) { const u = -.75 + (i + .5) * w, h = R.in(.75, 1.25), t = R.in(-.35, .35), c = R.of([0x8a2f4a, 0x24476b, 0xd9b04a, 0x3f7a62, 0xe6ded0, 0x2b2a2e, 0xc65a3a, 0x6b4a7a, 0x9fb7a6, 0xb03a34]), G = F.sub(u, 0, 0, Math.PI / 2 - t), top = 1.56, y = top - h;
     for (const e of [0, Math.PI]) { const g = G.sub(0, 0, 0, e); g.m.face([g.at(-.23, y, .035), g.at(.23, y, .035), g.at(.21, top - .12, .03), g.at(.05, top, .01), g.at(-.05, top, .01), g.at(-.21, top - .12, .03)], [[0, h], [.46, h], [.44, .12], [.28, 0], [.18, 0], [.02, .12]], c, [.75, .75, 1, 1, 1, 1], L.CLOTH, 0, 0, 24); } }
 }
+/** Haider Road, photos 1999535785 and 1999536601. The short stem
+ * disappears into a dark core. Leaves soften its outline in the sun. */
+export function roundBush(F, R, low, signs, item) {
+  const wide = item.t === 'broadBush';
+  const r = (wide ? .72 : .55) * R.in(.94,1);
+  const h = R.in(.94,1.09), base = R.in(.22,.3);
+  const n = low ? 5 : 8, leaf = m(L.LEAF, R.of([0x43562b,0x43552e,0x535d32]));
+  F.tube(0,0,0,base+.16,.05,.034,5,W(0x605037),false);
+  F.tube(0,0,base,base+h*.38,r*.27,r*.79,n,leaf,false,.47,.78);
+  F.tube(0,0,base+h*.38,base+h*.72,r*.79,r*.81,n,leaf,false,.78,.96);
+  F.tube(0,0,base+h*.72,base+h*.95,r*.81,r*.38,n,leaf,true,.96,1);
+  // The foliage mesh extends up to 1.12 times the given radius.
+  const [x,y,z] = F.at(0,base+h*.14,0);
+  F.m.plant(0,x,y,z,r*.89,h*.85,r*.89,R()*6.28,R());
+}
+
 /** a clipped hedge with orange or pink flowers, for the strip between two roads */
 export function bush(F, R) {
   const top = R.in(.62, .78), put = (kind, u, v, w, h, d, tone) => { const [x, y, z] = F.at(u, v, 0); F.m.plant(kind, x, y, z, w, h, d, -Math.atan2(F.rz, F.rx), tone); }; // the page draws the leaves (foliage.js)
   for (const s of [-1, 1]) put(4, s * .7, 0, .72, top, .42, R()); for (let i = 0; i < 4; i++) put(1, -1.08 + i * .72, top * .45, .36, top * .62, .36, R());
 }
 /** a big clipped bush, as high as a man and as wide */
-export function shrub(F, R, low, signs, item) {
+export function shrub(F, R) {
   const [x, y, z] = F.at(0, 0, 0), r = R.in(.8, .98), h = R.in(1.1, 1.5), a = -Math.atan2(F.rz, F.rx);
-  if (item?.seed?.endsWith('~round')) {
-    // A single round crown with soil visible between bushes on Haider Road.
-    F.m.plant(0, x, y, z, r * .86, h, r * .86, a, R());
-    return;
-  }
   F.m.plant(4, x, y, z, r * .92, h * .9, r * .78, a, R()); F.m.plant(4, x, y, z, r * .8, h * .78, r * .92, a + .79, R()); F.m.plant(0, x, y + h * .42, z, r * .82, h * .66, r * .82, a, R()); } // two boxes across each other and a round top
 /** a high steel lamp with one arm over each of two roads */
 export function lampTwo(F, R, lo, signs, item) {

@@ -488,7 +488,14 @@ export async function groundMaterials(ctx) {
           float pair = vU.x * (vMix.x > 0. ? 1. : .5);
           float f = fract(pair), aa = fwidth(pair); float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
           vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); float paint = 0.86 * chip + 0.10;
-          if (abs(vMix.y - 224./255.) < .001) {
+          if (abs(vMix.y - 216./255.) < .001) {
+            // Haider Road, KartaView 1999535785. Older ochre and charcoal
+            // blocks lose paint at the top and along the dusty lower edge.
+            float lip = smoothstep(.19,.25,vU.y) + 1. - smoothstep(.0,.065,vU.y);
+            float flecks = smoothstep(.28,.52,w0.b - .28*w0.g - .13*lip);
+            pk = mix(vec3(.055,.052,.048),vec3(.51,.315,.075),blk);
+            paint = .57 + .29*flecks - .19*lip - .12*w0.g;
+          } else if (abs(vMix.y - 224./255.) < .001) {
             // Saidpur: dust on the blocks, with paint still visible through it.
             paint = .82 + .16 * chip - .09 * w0.g;
           } else if ( urban ) {

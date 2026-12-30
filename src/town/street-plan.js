@@ -19,7 +19,7 @@ import { edgeOf } from './surfaces.js';
 import { nameShops } from './shop-names.js';
 import { pack, unpack } from './street-plan-file.js';
 import { raisedEdge } from './market.js';
-import { stripHeight, stripRoad, stripAt, stretch } from './strips.js';
+import { stripHeight, stripRoad, stripAt, stretch, kashmir94, kashmirBed } from './strips.js';
 
 const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWalk/.test(c.own); // of the things that space.ground() knows
 const BODY = [-.27, .27, -.27, .27, 1.8]; // the ground and the height of a person, see PR
@@ -257,6 +257,8 @@ export function planTown({ w, town, net, route, zoneOf }) {
     };
     for (let s=4, i=0; s<P.length-3; s+=step, i++) {
       if (kind === 'liaqat' && i && i % 5 === 0) s += .92; // a clear gap after each five boxes
+      // Haider Road. Leave small groups with gaps along the narrow bed.
+      if (kind === 'haider' && i && i % 3 === 0) s += dice(tag+'break'+i).in(.5,1.5);
       const q = middle(s);
       if (!q) continue;
       const { x, z, gap } = q, y = foot(x,z,S,kind), id = tag+'bed'+i;
@@ -273,7 +275,9 @@ export function planTown({ w, town, net, route, zoneOf }) {
         else place(gap > 2.9 ? 'shrub' : 'bush');
       } else if (kind === 'haider') {
         if (i % 10 === 2) place('polelamp');
-        else if (gap >= 2.9) put('shrub',...turned(T,s,gap/2,0),id+'~round',{ S, y });
+        else if (gap >= 1.7) {
+          if (gap < 2.06 || !place('broadBush')) place('roundBush');
+        }
       } else if (kind === 'liaqat' || kind === 'fourth') {
         if (i % (kind === 'liaqat' ? 13 : 10) === 2) {
           const post = place('polelamp');
@@ -373,9 +377,17 @@ export function planTown({ w, town, net, route, zoneOf }) {
   life.shoppers(1); life.waiting(); for (const more of later) more(); life.mingle('crowd', 1, 3); life.mingle('gap', .9, .65, true); life.mingle('last', .7, .65, true);
   life.steps(); life.night();
   // the strip between the two roads of a wide street: flower bushes, dark ashoka trees where it is wide, an iron fence, some who rest there. A strip of 6.5 m and more is a car park (lot)
-  const ashoka = (x, z, y, R, id) => { const size = R.in(.8, .98), Q = TREE[3], t = Q[0] * size, r = Q[1] * size * 1.09, tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, k) => [x + Math.cos(k * .785 + .39) * r, z + Math.sin(k * .785 + .39) * r]); if (outside(x, z) < r + .3 || blocked(tr, y, y + Q[2] * size + .5) || blocked(oct, y + Q[2] * size, y + Q[3] * size)) return false; claims.add(tr, y, y + Q[2] * size, 'trunk', id); claims.add(oct, y + Q[2] * size, y + Q[3] * size, 'crown', id); block(x, z).trees.push(3, x, y, z, size, R() * 6.28, R() - 2); count.trees++; restAt(person, x, z, t, y, null, id, dice(id + 'shade')); return true; };
+  const ashoka = (x, z, y, R, id, young = false) => { const size = young ? R.in(.43, .53) : R.in(.8, .98), Q = TREE[3], t = Q[0] * size, r = Q[1] * size * 1.09, tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, k) => [x + Math.cos(k * .785 + .39) * r, z + Math.sin(k * .785 + .39) * r]); if (outside(x, z) < r + .3 || blocked(tr, y, y + Q[2] * size + .5) || blocked(oct, y + Q[2] * size, y + Q[3] * size)) return false; claims.add(tr, y, y + Q[2] * size, 'trunk', id); claims.add(oct, y + Q[2] * size, y + Q[3] * size, 'crown', id); block(x, z).trees.push(3, x, y, z, size, R() * 6.28, R() - 2); count.trees++; if (!young) restAt(person, x, z, t, y, null, id, dice(id + 'shade')); return true; };
   for (const T of sides) { const { P, S, tag } = T; if (![.1, .5, .9].some(k => kindOf(S, P.length * k).median)) continue; for (let s = 4, i = 0; s < P.length - 4; s += 3.55, i++) { const kind = kindOf(S, s), R = dice(tag + 'bush' + i); if (!kind.median) continue; const gap = between(T, s); if (gap < .8) continue; const q = T.spot(s, gap / 2), y = (height(q.x, q.z) ?? land(q.x, q.z)) + .15, id = tag + 'bush' + Math.round(s), o = { S, y };
     if (T.sg > 0 && stretch(stripRoad(S), q.x, q.z)) continue;
+    if (T.sg > 0 && kashmir94(S) && kashmirBed(s)) {
+      if (gap < 1.72 || stripAt(town,q.x,q.z) !== 'paved') continue;
+      if (i % 11 === 0 && ashoka(q.x, q.z, y, R, id+'t', true)) continue;
+      if (i % 3 === 0) continue;
+      const place = t => put(t, ...turned(T,s,gap/2,0), id, { S, y, kerb: .31 });
+      if (gap < 2.08 || !place('broadBush')) place('roundBush');
+      continue;
+    }
     if (kind.lot && gap > 6.5) { // two rows face to face, or cars at an angle, with a man who minds them and carts between
       if (R.is(.3)) { put(R.of(['car', 'car', 'car', 'van']), ...turned(T, s, gap / 2, R.of([.95, -.95])), id + 'c', o); continue; } if (R.is(.12)) { const t = R.of(['fruitcart', 'rehri', 'umbrella']), it = t === 'umbrella' ? null : put(t, ...turned(T, s, 1.2, 0), id, o); if (it) seller(it, t, R, id, S); } if (R.is(.16) && ashoka(q.x, q.z, y, R, id + 't')) continue;
       for (const [e, a] of [[1.5, 0], [gap - 1.5, Math.PI]]) if (R.is(.85)) { const lean_ = R.in(-.3, .3); for (let k = 0, u = s - 1.5; k < 4; k++, u += R.in(.86, 1.05)) if (R.is(.88)) { const it = put('bike', ...turned(T, u, e + R.in(-.1, .1), a + lean_ + R.in(-.1, .1) + (R.is(.12) ? Math.PI : 0)), id + 'b' + (a ? 1 : 0) + k, o); if (it) it.up = R.is(.2); } } if (R.is(.35)) { const h = turned(T, s, gap / 2, 0), side_ = R.of([1, -1]), v = [q.x + h[2] * .42, q.z + h[3] * .42]; person(R.of(MEN), q.x - h[2] * .42, q.z - h[3] * .42, Math.atan2(h[2], h[3]), R.is(.5) ? 3 : 0, id + 'm', o); person(R.of(MEN), ...v, Math.atan2(-h[2], -h[3]) + side_ * .2, R.of([0, 9, 3]), id + 'n', o); } continue; }
