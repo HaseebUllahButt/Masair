@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { town, around, world } from './drawn.mjs';
 import { shapesOf, KERB } from '../src/town/ground.js';
-import { stripAt, stripRoad, stretch } from '../src/town/strips.js';
+import { stripAt, stripRoad, stretch, yellowEdge } from '../src/town/strips.js';
 
 const { S } = shapesOf([...town.cells.values()]);
 const a = new Vector3(), b = new Vector3();
@@ -53,5 +53,15 @@ for (const road of streets) {
 }
 console.log(counts,faults);
 assert.equal(counts.size,7);
+// Check both road names and the parts beyond the GPO. The photos show
+// the yellow line at the bank, the brick wall and the dry cleaner.
+assert.equal(counts.get('haider').roads.size,4);
+for (const [id,s] of [[100,238],[101,278],[101,184]]) {
+  const road = town.streets[id], p = road.path.at(s);
+  assert.ok(yellowEdge(stripRoad(road),p.x,p.z));
+  const d = p.w/2 + .25;
+  assert.equal(stripAt(town,p.x+p.rx*d,p.z+p.rz*d),'haider');
+  assert.notEqual(stripAt(town,p.x-p.rx*d,p.z-p.rz*d),'haider');
+}
 for (const c of counts.values()) assert.ok(c.roads.size >= 2 && c.bed && c.lane);
 assert.equal(faults.size,0);
