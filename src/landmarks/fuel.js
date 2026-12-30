@@ -37,9 +37,6 @@ export default [
   station('marir-shell', 'Shell', 'شیل', 71, -492.8, 87.4, '#ffd633', '#b7191c', '#b7191c', 24), // north 1920, left: open map and street photos of June 2024
   station('murree-hascol', 'HASCOL', 'ہیسکول', 42.0, -845.3, 85.5, '#e2632c', '#ffffff', '#1f3a6e', 32), // north 2270, left: street photo 1999554265 of June 2024 and film frames f002, f003
   station('n29263gd', 'Total PARCO', 'ٹوٹل پارکو', 187.6, -2537.5, 118.3, '#edeae0', '#b31f29', '#157ba2'),
-  station('n290vxvv', 'PSO', 'پی ایس او', 1586.6, -6148.4, 109, '#123a72', '#ffffff', '#78b730', 23),
-  station('g1qi-j7-tj', 'PSO', 'پی ایس او', 106.4, -574.4, 265.7, '#156643', '#fff7e3', '#f0c030', 22),
   station('osm-249166537', 'Shell', 'شیل', 3693.8, -12015.7, 86, '#ffd633', '#b7191c', '#b7191c', 26), // Club Road, north 14735: seen from Kashmir Chowk
   station('osm-263824917', 'Shell', 'شیل', 4250, -9746.2, 345, '#ffd633', '#b7191c', '#b7191c', 18), // Rawal Chowk, north 12421: seen from the ramp to Pindi
-  station('g6r2-e6-px', 'Shell', 'شیل', 1852.9, -6808.7, 290.9, '#ffd633', '#b7191c', '#b7191c', 26),
 ];
