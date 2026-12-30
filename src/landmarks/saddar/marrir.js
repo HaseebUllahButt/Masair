@@ -12,7 +12,7 @@ function wall(F, lod, a, z, h, m, { cap = CONC, post = 0, pier = m, d = 0 } = {}
   if (post && !lod) for (let n = Math.max(1, Math.round((z - a) / post)), i = 0; i <= n; i++) { const u = Math.min(z - .4, Math.max(a, a + i * (z - a) / n - .2)); F.box(u, u + .4, 0, h + .02, d - .02, d + .1, pier, 'bu', 1, .7); }
 }
 /** the wide walk before the walls: worn pinkish tiles, a strip of earth at the wall */
-const walk = (F, lod, W, to = 4.7) => { if (lod) return; F.paving(-W, W, .9, to, WALK, .04, 4); F.paving(-W, W, 0, .9, EARTH, .03, 4); };
+const walk = (F, lod, W, to = 4.7, start = -W) => { if (lod) return; F.paving(start, W, .9, to, WALK, .04, 4); F.paving(start, W, 0, .9, EARTH, .03, 4); };
 const coil = (F, a, z, h) => F.fine(() => { for (let u = a; u < z - .3; u += .55) for (let k = 0; k < 5; k++) { const p = k / 5 * 6.283, q = p + 1.257; F.bar([u + k * .11, h + .32 + Math.sin(p) * .22, -.13 + Math.cos(p) * .2], [u + (k + 1) * .11, h + .32 + Math.sin(q) * .22, -.13 + Math.cos(q) * .2], .012, STEEL); } });
 /** weeds and small bushes at the foot of a wall */
 const low = (F, lod, a, z, h, d, m, glass = 0x6a7478) => { F.box(a, z, 0, h, d - 8, d, m, 'u', 1, .85); F.box(a - .2, z + .2, h, h + .25, d - 8.2, d + .3, CONC, ''); if (!lod) for (let u = a + 1.2; u < z - 1.8; u += 3.4) F.wall(u, u + 1.3, 1, 2.3, d + .02, P(L.WINDOW, glass), 1, 1, [1, 1]); };
@@ -46,7 +46,7 @@ function brick(F, lod) {
 /** the corner beside the old track: a low rubble wall, a rusty rail, a blue-green tin shed under a very large tree */
 function corner(F, lod) { const W = 8, R = P(L.METAL, 0x7a5a44); F.box(-W, W, 0, .7, -.45, 0, P(L.STONE, 0xa89c88), 'u', 1, .75); F.box(-6, 4, 0, 3.8, -16, -11, P(L.SHEET, 0x3d8f92), 'u', 1, .85); if (lod) return; for (const v of [1, 1.5]) F.box(-W, W, v, v + .05, -.26, -.21, R, ''); for (let u = -W; u < W; u += 1.6) F.box(u, u + .06, .7, 1.6, -.27, -.2, R, 'tu'); walk(F, lod, W); }
 /** the long wall of the railway land: grey brick, a coping, wire on top, dark trees behind */
-const RAIL = P(L.BRICK, 0x9a978e), rail = (W, to = 4.7) => (F, lod) => { wall(F, lod, -W, W, 2.2, RAIL, { post: 4.6, pier: P(L.CONCRETE, 0x96918a) }); if (to) green(F, lod, -W, W, 2.2, 1.9); if (!lod) coil(F, -W, W - .3, 2.3); if (to) walk(F, lod, W, to); };
+const RAIL = P(L.BRICK, 0x9a978e), rail = (W, to = 4.7, start = -W) => (F, lod) => { wall(F, lod, -W, W, 2.2, RAIL, { post: 4.6, pier: P(L.CONCRETE, 0x96918a) }); if (to) green(F, lod, -W, W, 2.2, 1.9); if (!lod) coil(F, -W, W - .3, 2.3); if (to) walk(F, lod, W, to, start); };
 
 // ---- the left side
 /** the wall of the Al Ihsan Hospital: peeled cream plaster, a green roof for cars at the south end */
@@ -62,7 +62,7 @@ function yard(F, lod) {
 function lowBrick(F, lod) { const W = 12.5; wall(F, lod, -W, W, 1.5, P(L.BRICK, 0xa8765c), { d: -2.6 }); if (lod) return; F.paving(-W, W, -2.6, 4.6, EARTH, .03, 4); for (const [u, d, r] of [[-9, -1.6, .5], [-8, -1.1, .35], [-7.1, -1.7, .45], [5.4, -1.5, .4]]) F.tube(u, d, 0, r * .9, r, r * .55, 6, P(L.STONE, 0xb4a893)); }
 
 /** a place whose front line is the wall, though things stand up to `ahead` metres before it: the front line moves to them and all else back by the same length */
-const fore = (ahead, o) => {
+export const fore = (ahead, o) => {
   const a = o.at.heading * Math.PI / 180, box = b => [b[0], b[1], b[2] - ahead, b[3] - ahead], back = q => ({ ...q, d: q.d - ahead }), shift = F => { const f = F.sub(0, 0, -ahead); f.land = F.land; return f; };
   return { ...o, at: { x: +(o.at.x + Math.sin(a) * ahead).toFixed(2), z: +(o.at.z - Math.cos(a) * ahead).toFixed(2), heading: o.at.heading }, size: [o.size[0], o.size[1] + ahead, o.size[2]], near: F => o.near(shift(F)), middle: F => o.middle(shift(F)), far: F => o.far(shift(F)),
     solid: o.solid.map(q => ({ ...q, box: box(q.box) })), room: o.room.map(box), trees: (o.trees ?? []).map(back), things: (o.things ?? []).map(back), people: (o.people ?? []).map(back), lights: (o.lights ?? []).map(back) };
@@ -77,7 +77,8 @@ export default [
   fore(4.8, { id: 'eastBrick', at: at(-246.9, 104, 313.6), size: [12.4, 13.2, 6.7], signs: {}, ...forms(brick), solid: [{ box: [-1.4, 6.2, -.6, .15], y0: 0, y1: 3.5 }, { box: [-6.2, -1.3, -1.5, -1.2], y0: 0, y1: 2.8 }, { box: [-1.8, 6.2, -13.2, -4.8], y0: 0, y1: 6.7 }, { box: [-5.9, -.6, .8, 1.6], y0: 0, y1: .9 }, { box: [2.8, 4.7, 1.5, 2.8], y0: 0, y1: 2.2 }], room: [[-6.2, 6.2, -13.4, 4.7]], people: [{ kind: 'man', pose: 'stand', u: 5.4, d: 2.2, look: 270 }] }),
   fore(4.8, { id: 'eastCorner', at: at(-231.5, 88, 313.9), size: [16, 16, 4], signs: {}, ...forms(corner), solid: [block(16, 1.6, -.45, 0), { box: [-6, 4, -16, -11], y0: 0, y1: 3.9 }], room: [[-8, 8, -16.2, 4.7]], trees: [T(8, -.5, -5.2, 1.22)] }),
   fore(4.8, { id: 'eastRailA', at: at(-221.8, 78.5, 313.7), size: [10, 8, 4.5], signs: {}, ...forms(rail(5)), solid: [block(10, 2.8), BUSH(10, 2.2, 1.9)], room: [[-5, 5, -12, 4.7]], trees: [T(0, 0, -6, 1.05)] }),
-  fore(4.8, { id: 'eastRailB', at: at(-210, 65.4, 312.9), size: [24.6, 8, 4.5], signs: {}, ...forms(rail(12.3)), solid: [block(24.6, 2.8), BUSH(24.6, 2.2, 1.9)], room: [[-12.3, 12.3, -12, 4.7]], trees: [T(5, -7, -6.4, 1.2), T(0, 4.6, -6.4, 1.25)] }),
+  // Stop the raised walk before Marir Choke (231307805). The wall continues behind the junction.
+  fore(4.8, { id: 'eastRailB', at: at(-210, 65.4, 312.9), size: [24.6, 8, 4.5], signs: {}, ...forms(rail(12.3, 4.7, -4)), solid: [block(24.6, 2.8), BUSH(24.6, 2.2, 1.9)], room: [[-12.3, 12.3, -12, 4.7]], trees: [T(5, -7, -6.4, 1.2), T(0, 4.6, -6.4, 1.25)] }),
   fore(.5, { id: 'eastRailC', at: at(-177.3, 37.1, 313.5), size: [18.4, 8, 4.5], signs: {}, ...forms(rail(9.2, 0)), solid: [block(18.4, 2.8)], room: [[-9.2, 9.2, -10, .5]], trees: [T(0, -4.4, -6.2, .95)] }),
   fore(4.7, { id: 'ahsanWall', at: at(-319.5, 137.5, 133.9), size: [33.4, 7, 2.95], signs: {}, ...forms(ahsan), solid: [{ box: [-16.7, 16.7, -7, -6.1], y0: 0, y1: 2.6 }, { box: [-16.5, -4.5, -6.5, -.55], y0: 2.4, y1: 2.95 }], room: [[-16.7, 16.7, -13, 4.6]], things: [{ t: 'car', u: -13.4, d: -3.4, turn: 90 }, { t: 'car', u: -8, d: -3.4, turn: 90 }], trees: [T(5, 1.4, -11, 1.15), T(0, 11.4, -11, 1.2)] }),
   fore(4.8, { id: 'dustyYard', at: at(-249.2, 64, 133.9), size: [25.8, 9.4, 1.8], signs: { rcb: sg('RCB', '#9b988e', '#2b2d2c', '#2b2d2c', '', 2) }, ...forms(yard), solid: [{ box: [-12.9, -3, -9.4, -8.9], y0: 0, y1: 1.7 }, { box: [1, 12.9, -9.4, -8.9], y0: 0, y1: 1.2 }, { box: [-1.4, 1.4, -2.8, -.7], y0: 0, y1: 1.75 }, { box: [-9.1, -5.2, -6.6, -4.7], y0: 0, y1: .8 }], room: [[-12.9, 12.9, -13, 4.8]], trees: [T(8, 7, -5.4, 1.1), T(1, -8.6, -12, .9)] }),

@@ -149,3 +149,76 @@ Sources: street photos of March 2022 and June and July 2024 (KartaView, `1452826
 | 1908 to 1932 | left | Shell fuel station | seen 2024, open map |
 | 1950 to 1989 | left | red-brown wall of the Rawalpindi Development Authority | seen 2024 |
 | 2004 to 2010 | left | white and blue monument | seen 2024 |
+
+## Liaquat Bagh to the edge of Committee Chowk, north 2010 to 3052 m
+
+The row of motorbike parts. Sources: street views of August 2026 (cameras at 2180, 2520, 2690 and 2700), ride film xAq9K0RZY0I of November 2026 (f001 to f021), KartaView photos of March 2022 and June 2024. The shops stand in `src/town/real-murree.js`, the walls and adverts in `src/landmarks/saddar/bagh.js`, HASCOL in `src/landmarks/fuel.js`. The first list had the film frames f001 to f012 up to 100 m too far south: `.pindi-data/real/murree-20-47.md` has the corrected table.
+
+| Metres | Side | What stands there | Source |
+| --- | --- | --- | --- |
+| 2011 to 2041 | right | pharmacy corner with upright boards, Hotel Faisal | seen 2022 |
+| 2137 to 2178 | right | Khan Dawakhana with the white boards on its side wall, cars in the gap behind it | seen 2022. The shops beside it are ours |
+| 2151 to 2228 | left | FORGE, Al Haram, Yaseen, Nayab, Ibrahim, Nasiri, FancyBikes: green Urdu boards, open dark shops | seen 2026, about 3 m exact |
+| 2228 to 2245 | left | Pacha Arcade, blue-grey tiles, three green boards | seen 2026. The blue school board on it is ours |
+| 2255 to 2290 | left | HASCOL with the orange roof edge, a fruit advert on tall posts | seen 2024 and 2026. The advert is our own drawing |
+| 2304 to 2371 | left | weathered house, two balcony houses, brick hall with the Khurshid Fans board | seen 2026. The other wide board says Air Travels, that text is ours |
+| 2334 to 2412 | right | school wall of worn brick red under trees, fruit carts before it, yellow arch | seen 2024. The name comes from the map |
+| 2394 | left | green refuse skip | seen 2026 |
+| 2415 to 2543 | right | bare brick house, cream house of Suzuki Ali Brothers, white block with a red edge, building frame, Hotel Tulip Inn, tan hotel | seen 2022 and 2024. PARK VIEW HOTEL is our name |
+| 2460 to 2511 | left | girls' school: peach wall with an arched gate, blue board, two urns, benches | seen 2024 and 2026 |
+| 2512 to 2618 | left | Right Autos, Zaheer Autos, RecoStar, Honda service, Prince Autos, Tyre House, Rehman Traders, TZM | seen 2026. The first five are about 3 m exact |
+| 2545 to 2652 | right | graveyard wall with pointed niches, old trees, red skip | seen 2022 and 2024 |
+| 2624 to 2736 | left | National Bank, chequered house, Auto Race, two hotels, Capital Autos | seen 2026 |
+| 2686 to 2716 | right | Hafiz Tanki House, Siddique, Qureshi, Wahid | seen 2026, August |
+| 2785 | left | wide pink advert of a kitchen maker | seen 2026. The pots on it are our own drawing |
+| 2787 to 2860 | both | low bike shops, timber stalls, Lahore Restaurant | estimated, only the look is seen |
+| 2926 to 2938 | left, above the underpass | fish house of the map pin `Baba Ji Fish House` | place from the map, look estimated |
+| 2945 to 2958 | left, above the underpass | dark house covered with small boards, blue seed shop. `Planet Air`, `Internet Cafe`, `Wig Center`, `Awan Seeds` are read, names of persons are left out | seen 2024 (`2000077497`), metres about 5 m exact |
+| 2958 to 2984 | left | tan plaza with long window bands, bank HBL of the map pin | seen 2024, shop names ours |
+| 2984 to 2994 | left | red-brown house with balconies | seen 2024 from far, estimated |
+| 2957 and 3018 | left | big advert on a pole of steel bars (text ours), pole with two transformers | seen 2024 |
+| 3040 to 3052 | left | low house with the long white board (text ours), blue cloth on a scaffold, fish board; behind it the round tower with yellow awnings | seen 2024 (`2000077577`), heights read from the photo |
+
+Shops whose board nobody can read get a general name from `src/city/dev/sign-names.js`.
+
+## Committee Chowk to Circular Road, north 3075 to 3420 m
+
+Sources: the ride film of 6 November 2026 (f026 to f045 at the metres of the second correction in `murree-20-47.md`), street photos of June and July 2024 (KartaView) and the open map. The mouth of Circular Road is at 3400 to 3417 m, left. Places are about 10 m exact.
+
+| Metres | Side | What stands there | Proof |
+| --- | --- | --- | --- |
+| 3079 to 3108 | left, behind the tiled wall | `Hamza Electronics` and a blue-green board (read in part), `Toto Plastic Furniture` from the map | seen 2026 (f026), floors estimated |
+| 3108 to 3128 | left | grey house with tall blue glass, `HBL Islamic`, medicine shop with a red board | seen 2026 (f027) |
+| 3129 to 3150 | left | tall blind hall, brick below, grey plates above, two green skips | seen 2024 and 2026 (f028) |
+| 3158 to 3187 | left | blue glass in a red frame, `Sajid Steel Furniture` with chairs outside, `Ishaq Hotel` from the map | seen 2026 (f032, f033) |
+| 3204 to 3229 | left | green cloth over tea shops, pan shop | seen 2026 (f035, f037) |
+| 3254 to 3317 | left | `Lateef Paan Shop`, `Moonlight Bakers` from the map, dark tall house, helmet shops | seen 2026 (f038 to f040), order sure, metres estimated |
+| 3355 to 3396 | left | `Super Star Enterprises`, furniture, rusty sheet house, `Karachi Nimko Center` at the corner | seen 2026 (f042 to f044) |
+| 3168 to 3226 | right | `ABDT Traders`, red `Afzal Electronics`, shops with fans and coolers | seen 2024 and 2026 (f032, f034) |
+| 3259 to 3300 | right | `Cake Planet`, painted wall of Daud Dawakhana, bicycle shops, `Al Mashhoor` | seen 2024 and 2026 (f037) |
+| 3324 to 3365 | right | `Ali Center` in folded dark plates, open concrete frame with `HabibMetro`, car park board | seen 2024 and 2026 (f040, f041) |
+| 3402 to 3419 | right | `Shah Group` with an orange edge | seen 2026 (f045) |
+| 3421 to 3466 | left | `Saad Autos`, `Javed Autos`, `New Boby Autos` with a very large motorbike picture above, `Potohar Autos`, `Al Rehman Autos`, a dark tall house | seen 2026 (f046, f047, street view of August 2026) |
+| 3466 to 3504 | left | blue and white helmet board, low row with a green cloth, bare concrete frame, small house with a yellow and a brown sign | seen 2024 (photo 2000078121); the names of the low row and of the small house are ours (estimated) |
+| 3514 to 3532 | left | two red `Honda` bays, a pole of steel bars with transformers | seen 2026 (f049) |
+| 3529 to 3567 | left | `Nawaz Lights`, `Lajwab Furniture`, `Khan Furniture`, `Modern Living` | seen 2026 (f050) |
+| 3567 to 3604 | left | grey house with grilles, white blind house, `Potohar Hotel` from the map | walls seen 2026 (f051), colours of the hotel estimated |
+| 3617 to 3667 | left | yellow `Office M...` board (read in part, `Office Master` is ours), blue-grey `Saab` house, worn row, dark house with arched balconies and a long yellow board | seen 2026 (f052, f053); the words of the long board are ours |
+| 3465 to 3537 | right | worn cream rows behind a wide walk, `Servis` and `Honda World` from the map | rows seen 2024 (photos 1999497897, 1999497817), colours of the two boards estimated |
+| 3537 to 3603 | right | grey strip house, beige house with a wide red `Honda` board, brown stone house of four floors with `... Trolley & Furniture House`, `Ah Interior`, grey house with a second `Honda` board, cream house with yellow curtains and `Cleopa...`, carved cupboards on the walk | seen 2026 (f049, f050) and 2024 (photo 1999497753), metres about 8 m exact; the lower red board, `Furniture Mart` in Urdu and the cupboard board are ours |
+| 3633 to 3653 | right | `Allied Furniture` from the map, yellow `Super Ten` | seen 2024 (photo 1999557577), metres estimated |
+| 3757 to 3797 | left | low grey shop with the yellow `Interior Solutions` board, behind it ochre flats of five floors with stacks of small balconies on grey strips; the Metro stair stands before them | seen 2026 (f055 to f057); rooms behind the stair estimated |
+| 3798 to 3833 | left | tan house with a wall of pierced blocks between two towers, `Capital Traders` (seen 2024), `Saran Out Door`, `Al-Habib` and a third yellow board on an old arched house | seen 2026 (f058, f059); two Urdu boards are ours |
+| 3833 to 3877 | left | yellow board that ends in HERS (`New Brothers` is ours), passage with a red awning, toy and cycle corner, `Faria`, `Sonex Fans`, `Sodaspot`, `Pak Electronics`, a low cooler shop | seen 2026 (f060 to f063); toy boards, electric house and the cooler shop are ours or read in part |
+| 3880 to 3890 | left | mouth of Kohati Bazar | open map, seen 2026 (f064) |
+| 3891 to 3909 | left | `Gujranwala Sweets` on the north corner: dark plates, glass and red letters on its long south wall; grey corner shops, a pole of steel bars | seen 2026 (f063 to f066) |
+| 3603 to 3633 | right | worn corner house, cream house with steel on its roof, tall narrow house with pink balconies | seen 2026 over the traffic (f051, f052), metres about 10 m exact, shops estimated |
+| 3729 to 3768 | right | yellow `Furniture ...` board under a wide window, the low yellow-green mosque row with a green board and `Aqua Dew`, white minarets behind | seen 2026 (f054); the words of the green board are ours |
+| 3801 to 3874 | right | low stalls, `Al-Noor Traders`, `Asad Steel Co`, dark glass house with grey-blue flats behind, `Hamza Traders`, teal curtain house, arches house with a turquoise top | seen 2024 (photos 1999497465, 1999497401) and 2026 (f058 to f061); `Feroze` and `New Mart` are read in part, metres about 8 m exact |
+| 3874 to 3929 | right | yellow-green house with a red `Saab` sign, a pink and a dark burnt house, `Vega Moulded Furniture`, `Prince Furniture` (read in part), pale row | seen 2026 (f062 to f066); `First Choice`, `Royal Sofa` and two Urdu boards are ours, the pale row is estimated |
+| 3927 to 3955 | left | `3 Star Military Band`, `Al Farooq Toys`, `Guddu Umer Cycle Shop`, `Baby Land Toys`, `Master`, a dark stone bed with yuccas | seen 2026 (f068 to f071) |
+| 4010 to 4033 | left | white wall with a green plaque (its words are ours), `Suzuki`, `Fauji Band` on brick, a juice stall with green cloths | seen 2026 (f075 to f078) |
+| 4038 to 4071 | left | `Fakhri Brothers` (the first letters are hidden), blue board of an institute, brown strip, `MCB Bank` | seen 2026 (f080 to f083), the bank is on the map |
+| 4077 to 4164 | left | dark house with blue glass in a web of wires, `Guldoci Boutique`, `Zewar House`, `Gold Fashion`, bare grey plaza, `Gold Jewellery Center`, `Anwar`, `Ruby` | seen 2026 (f084 to f088) |
+| 4171 to 4239 | left | `Zeenat`, `Saleem`, `Mehr`, `Comits`, arched white house, red strip house, open frame, `Ali Hassan`, `Khushi Muhammad`, `Al-Madina` | seen 2026 (f089 to f091); `Faiz` is read in part, `Al Noor` is ours |
+| 4245 to 4372 | left | `Al-Abid`, `Rajput`, `Patiala`, `Usman`, `Asia`, `Al Karam`, `Arham`, `Haji Hashim Ali`, `Continental`, `Zyrf Solutions`, `United` | seen 2026 (f092 to f094); `Golden`, `Ar-Rahim`, `Madras`, `Jewellery Point`, `Ambassador` and `Marwa Marriage Hall` from the map, their looks estimated |

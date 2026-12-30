@@ -57,6 +57,23 @@ export function metroSpaces(metro) {
   for (const s of metro.stations) { const rx = Math.sin(s.heading), rz = -Math.cos(s.heading); out.push({ poly: rect(s.x, s.z, rx, rz, -s.length / 2 - .5, s.length / 2 + .5, -8.6, 8.6), y0: s.y - 3.2, low: s.y - 1.45, y1: s.y + 12, tag: 'metro station', gap: .4 }); }
   const T = metro.track; for (let i = 0; i + 1 < T.length; i += 3) { const a = T[i], b = T[Math.min(T.length - 1, i + 3)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); if (l < .1) continue; out.push({ poly: rect(a[0], a[2], (b[0] - a[0]) / l, (b[2] - a[2]) / l, -.4, l + .4, -5.5, 5.5), y0: Math.min(a[1], b[1]) - 3.4, low: Math.min(a[1], b[1]) - 1.65, y1: Math.max(a[1], b[1]) + 9, tag: 'metro track', gap: .6 }); } return out;
 }
+// These deep map plots reach well past the level shop apron. Take the
+// step from the closest shop face, 40 cm in front of the door.
+function entranceLevel(poly, net, fallback) {
+  let best = 20, level = fallback;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
+    const q = net.nearMain(x, z);
+    if (!q || q.d >= best || q.d < .4 || Math.hypot(a[0] - b[0], a[1] - b[1]) < 2.2) continue;
+    best = q.d;
+    const ground = net.land(x + .4 * (q.x - x) / q.d, z + .4 * (q.z - z) / q.d);
+    const step = fallback - ground;
+    level = step > .32 || step < -.20 ? ground + .08 : fallback;
+  }
+  return level;
+}
+
 /** fits one plot between everything already claimed; returns null when too little is left */
 export function fit(p, claims, net) {
   const base = Number.isFinite(p.base) ? p.base : net.terrain.height(...centre(p.poly)), A0 = Math.abs(area(p.poly)); let poly = offRoads(p.poly, net, base), h = p.h; if (poly.length < 3) return null;
@@ -64,5 +81,7 @@ export function fit(p, claims, net) {
     if ((Math.abs(area(q)) < A0 * .4 || q.length < 3) && low > 3.1 && c.tag.startsWith('metro')) { h = Math.min(h, low); p = { ...p, levels: Math.max(1, Math.min(p.levels || 1, Math.floor(h / 3))), low: true }; if (h < 3.1 || k === 13) return null; continue; } if (q.length < 3) return null; poly = q; if (k === 13) return null; }
   poly = whole(poly); if (poly.length < 3) return null; let w = 1e9; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 2) continue; let far = 0; for (const q of poly) far = Math.max(far, Math.abs((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) / l); w = Math.min(w, far); }
   if (Math.abs(area(poly)) < 16 || w < 2.6) return null; const top = w * 2.1 + 2.4; if (p.source !== 'osm' && !p.low && h > top) { const lv = Math.max(1, Math.floor(top / 3.2)); h = lv === 1 ? 4 : lv * 3.2; p = { ...p, levels: lv }; } // a narrow plot carries no tower
-  return { ...p, poly, h, front: poly === p.poly ? p.front : -1, base };
+  // Apply only to the two deep map blocks. New measured shops supply their own floors.
+  const step = !p.real && (/^m(3688|5366)\//.test(p.id));
+  return { ...p, poly, h, front: poly === p.poly ? p.front : -1, base: step ? entranceLevel(poly, net, base) : base };
 }

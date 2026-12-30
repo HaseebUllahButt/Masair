@@ -197,3 +197,81 @@ The pictures do not prove each hidden support or the length of its arms.
 Chandni Chowk, Rehmanabad, Sixth Road and Faizabad already have single
 columns at the platforms. The flyovers hide some feet in the first three
 views. The Faizabad approach does not show the station feet clearly.
+
+### Footbridge positions before the Committee Chowk move
+
+I compared the 24 December 2026 OpenStreetMap road extract with the game.
+Each offset is in metres along the station from its centre. Positive goes
+towards Faizabad on Murree Road. The two map numbers are the ends of a
+crossing, including its skew. Game numbers give the links to each entrance.
+A missing map way does not prove the absence of a bridge.
+
+| Station | Game offsets | Mapped offsets | OpenStreetMap way |
+| --- | --- | --- | --- |
+| Saddar | 0, −7 | No crossing tagged | The Bank Road footbridge is separate. |
+| Marir | −12, −39 | No crossing tagged | |
+| Liaquat Bagh | −39, −33 | +19, +17 | 1302809161 |
+| Committee Chowk | +6 | −56, −54 | 1302809165 |
+| Waris Khan | −39 | +37, +36 | 1302809172 |
+| Chandni Chowk | −39 | No crossing tagged | |
+| Rehmanabad | −6, −9 | −4, −12 | 1331498822 |
+| Sixth Road | −21 | No crossing tagged | |
+| Shamsabad | −39, −39 | −17, −18 | 1220364381 |
+| Faizabad | +6, −36 | +50, +18 | 1232510677 stays outside the hall. It may be a separate crossing. |
+
+The 6 November 2026 film shows the approach and covered road in f020–021.
+The walls hide the west stair. Frames f022–023 show no crossing ahead
+after the tunnel. KartaView 1999554825 shows the red crossing ahead at
+2,842 m. Views 2000077497 and 1999556601 at 2,919 m put it behind the rider.
+The pictures bound the crossing. Way 1302809165 locates it at about
+2,905 m and steps 1302809164 lead north along the west side to 2,925 m.
+
+### Roadside stairs at the ten Murree Road stations
+
+Counts are roadside flights, one per side. A paired escalator counts with its stair.
+The separate steel flights on the middle strip do not count here.
+The photo column gives the minimum visible. A hidden side is unknown.
+The map column gives stair ways from the 24 December 2026 OpenStreetMap extract.
+The game column compares city plan 4 with the Waris Khan change.
+
+| Station | Photo evidence | Map stairs | Game before → after |
+| --- | --- | --- | --- |
+| Saddar | ≥1, November ride t019–020 | Unknown | 2 → 2 |
+| Marir Chowk | ≥1, l03 and KartaView 1999531913 | Unknown | 2 → 2 |
+| Liaquat Bagh | ≥1, q10–12 | 2, 1302809159–60 | 2 → 2 |
+| Committee Chowk | East flight in November 2021 street view v15. West approach in KartaView 1999554825. | 2, 1302809164 and 1302809167 | 1 → 2 |
+| Waris Khan | 2, November ride f054–057 | 2, 1302809170–71 | 1 → 2 |
+| Chandni Chowk | Unknown. The raised road hides the feet in q056–058. | Unknown | 1 → 1 |
+| Rehmanabad | q64 does not establish both feet | 2, 1331498820 and 1331498823 | 2 → 2 |
+| Sixth Road | Unknown. The raised road hides the feet in q068–070. | Unknown | 1 → 1 |
+| Shamsabad | ≥1, September 2026 north view at 7,230 m | Unknown | 2 → 2 |
+| Faizabad | ≥1, station walk linked above | Unknown | 2 → 2 |
+
+The [6 November 2026 ride](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=821s)
+shows the two red roofs and white crossed frames at Waris Khan. The rider
+passes under the bridge before reaching the lower steps. The crossing
+[1302809172](https://www.openstreetmap.org/way/1302809172) is at north
+3,776 m. The station centre is at 3,737 m. Both flights descend north.
+The frame in f053 has exposed stair treads under the deck. Its foot is
+hidden by traffic. The model uses a service stair between the two piers
+at 3,693–3,709 m. The square platform column spacing is an estimate from f056.
+Run `python3 -I tools/map/waris.py` after the map and station pier passes.
+
+The November 2021 street view at Committee Chowk (v15) shows the red roof
+descending towards the east pavement. [Way 1302809167](https://www.openstreetmap.org/way/1302809167)
+gives the angle and the two endpoints. The turn beside the hall is an estimate.
+Run `python3 -I tools/map/committee-east.py` after the west entrance pass.
+
+The second row at Shamsabad has four round columns, based on KartaView
+1999429625 from 30 June 2024. The film shows square columns in f022 at
+Committee Chowk and f056 at Waris Khan. Their exact spacing is estimated.
+The three rows share the middle strip with the flared busway piers.
+
+### Liaquat Bagh
+
+The November ride q10–11 shows the white truss beyond the service stair
+when travelling north. KartaView 1452826297 looks back at the red roof.
+[Way 1302809161](https://www.openstreetmap.org/way/1302809161) joins the upper
+ends of steps 1302809159 and 1302809160. Both descend south. The east
+landing is 16.7 m north of the hall centre and the west one is 18.6 m north.
+Run `python3 -I tools/map/metro-steps.py` after the base map passes.

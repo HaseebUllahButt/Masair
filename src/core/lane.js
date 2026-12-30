@@ -41,15 +41,14 @@ export function shortLane(renderer) {
   const multi = gl.getExtension('WEBGL_multi_draw'), kindOf = o => !o.isMesh ? -1 : o.isBatchedMesh ? multi && o._colorsTexture === null ? 3 : -1 : o.isSkinnedMesh ? 4 : !o.isInstancedMesh ? 0 : o.morphTexture ? -1 : o.instanceColor ? 2 : 1;
   /** colours with see-through and tangents need another program */
   const extra = g => (g.attributes.color?.itemSize === 4 ? 1 : 0) + (g.attributes.tangent ? 2 : 0);
-  const forget = e => { const t = e.target; stats.dead++; for (const q of t.lane ?? []) { q.dead = true; for (const a of q.lists) buffers.delete(own(a)); if (q.im) buffers.delete(own(q.im)); if (q.ic) buffers.delete(own(q.ic)); } t.lane = undefined; };
+  const forget = e => { const t = e.target; stats.dead++; for (const q of t.lane ?? []) { q.dead = true; for (const a of q.lists) if (a) buffers.delete(own(a)); if (q.im) buffers.delete(own(q.im)); if (q.ic) buffers.delete(own(q.ic)); } t.lane = undefined; };
 
-  const MAY_MISS = new Set(['aSlot', 'uv', 'color']); // a shader of a whole family (share.js) has lists that this shape may not have
   /** remember how this shape was set up by three.js, right after its first draw */
   function learn(holder, object, g) {
     const m = g.morphAttributes; if (m.position || m.normal || m.color || g.isInstancedBufferGeometry || !theirs) return;
     const ix = g.index; let type = 0, size = 1;
     if (ix) { if (ix.isGLBufferAttribute) { type = ix.type; size = ix.elementSize; } else { size = ix.array?.BYTES_PER_ELEMENT ?? ix.bytes; /* freed after the upload: city/material.js noted it */ type = size === 4 ? gl.UNSIGNED_INT : size === 2 ? gl.UNSIGNED_SHORT : 0; if (!type) return; } }
-    const names = [], lists = [], used = prog.getAttributes(); for (const n in used) if (used[n].location >= 0) { const a = g.attributes[n]; if (a) { names.push(n); lists.push(a); } else if (!MAY_MISS.has(n)) return; }
+    const names = [], lists = [], used = prog.getAttributes(); for (const n in used) if (used[n].location >= 0) { const a = g.attributes[n]; if (!a && n.startsWith('instance')) return; names.push(n); lists.push(a); } // a shader of a whole family (share.js) has lists that this shape may not have: then undefined is noted, and a list that comes later is seen
     if (!holder.lane) { holder.lane = []; if (!holder.laneOut) { holder.laneOut = true; holder.addEventListener('dispose', forget); } }
     const e = { prog, vao: theirs, g, ix, type, size, names, lists, im: object.instanceMatrix, ic: object.instanceColor, extra: extra(g), dead: false }, i = holder.lane.findIndex(q => q.prog === prog); sources(object, g); if (i < 0) holder.lane.push(e); else { holder.lane[i].dead = true; holder.lane[i] = e; }
   }
