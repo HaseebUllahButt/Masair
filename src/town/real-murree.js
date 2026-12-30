@@ -303,6 +303,9 @@ export const MURREE = [
   // the edge of the hospital: a low wall under tall shade trees, no shop (sv_opp_4550_60)
   ...[[4470, 'r1-17075', 'r1-17069'], [4484, 'i1-5887'], [4498, 'i1-5873']].map(([a, ...replaces]) => r(a, a + 13.6, 0, 'Hospital edge ' + a, { open: false, off: 27, deep: 5, replaces, face: { skin: 'plaster', wall: 0xcfc7b0 } })),
 ];
+// 2,900 to 3,935 m: a shop whose name no picture shows gets a worn board without a name (the lead, 30 December 2026). The furniture and helmet row has green boards (f040 to f043)
+{ const WORN = ['#5f6f62', '#7a3f3a', '#46607c', '#b7ab90', '#6f6b63', '#a58a42', '#8b8678', '#3c574c', '#93503c', '#c8c0ab'], GREEN = ['#2f6456', '#3d6b58', '#54685a'];
+  for (const r of MURREE) if (r.s > 2900 && r.s < 3935) r.shops?.forEach((s, i) => { if (s.board || s.wall || s.plain) return; const C = r.side === 'left' && r.s > 3255 && r.s < 3372 ? GREEN : WORN; s.plain = C[(r.name.length * 7 + Math.round(r.s) + i * 3) % C.length]; }); }
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 /** the id of the house of an entry: the names of its boards on the sign sheet begin with it */
 export const idOf = r => 'real:murree-road:' + slug(r.name);

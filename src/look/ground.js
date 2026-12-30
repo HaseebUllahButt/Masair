@@ -139,12 +139,12 @@ const TILES = /* glsl */`
         float seam = max(joint.x*.026/(.026+px.x),joint.y*.024/(.024+px.y));
         return base*(.91+.13*tileH(floor((p-vec2(0.,.54))/cell)))*(1.-.56*seam)*(1.-.31*water);
       }
-      const vec3 T_CREAM = vec3( 0.62, 0.55, 0.42 ), T_WHITE = vec3( 0.69, 0.64, 0.54 ), T_SAND = vec3( 0.48, 0.32, 0.17 ), T_BROWN = vec3( 0.156, 0.102, 0.065 ), T_BLACK = vec3( 0.024, 0.023, 0.025 ), T_BLUE = vec3( 0.014, 0.018, 0.030 ), T_CLAY = vec3( 0.39, 0.125, 0.045 ), T_GREY = vec3( 0.26, 0.25, 0.24 );
+      const vec3 T_CREAM = vec3( 0.47, 0.39, 0.27 ), T_WHITE = vec3( 0.52, 0.46, 0.34 ), T_SAND = vec3( 0.42, 0.30, 0.165 ), T_BROWN = vec3( 0.156, 0.102, 0.065 ), T_BLACK = vec3( 0.024, 0.023, 0.025 ), T_BLUE = vec3( 0.014, 0.018, 0.030 ), T_CLAY = vec3( 0.43, 0.215, 0.07 ), T_GREY = vec3( 0.26, 0.25, 0.24 );
       vec3 tiles( vec2 p, vec2 px, out float sheen ) {
         vec2 size, id, q, aa; vec3 c, mean; float r, up = clamp( ( p.y - 1.35 ) / 3.0, 0.0, 1.0 ), bay = mod( p.x, 24.0 ), post = min( min( bay, 24.0 - bay ), abs( bay - 10.0 ) ), from = bay < 10.0 ? 0.225 : 10.225; sheen = 0.45; vec2 at = vec2( p.x, p.y );
         if ( p.y >= 1.35 && post < 0.225 ) { // a column of large plates stands where two patterns meet, so both end with whole tiles
           size = vec2( 0.45 ); at.x = bay < 5.0 ? bay + 0.225 : bay < 12.0 ? bay - 9.775 : bay - 23.775; id = vec2( floor( ( p.x + 0.3 ) / 24.0 ) * 2.0 + step( 5.0, mod( p.x + 0.3, 24.0 ) ), floor( p.y / 0.45 ) ); c = mod( id.y, 2.0 ) < 1.0 ? T_BROWN * 1.25 : T_SAND * 0.95; mean = T_BROWN * 0.62 + T_SAND * 0.47; }
-        else if ( p.y < 1.35 ) { size = vec2( 0.45 ); id = floor( p / size ); r = tileH( id ); c = r < 0.46 ? T_WHITE : r < 0.68 ? T_SAND : r < 0.84 ? T_BROWN : T_BLACK; mean = T_WHITE * 0.46 + T_SAND * 0.22 + T_BROWN * 0.16 + T_BLACK * 0.16; }
+        else if ( p.y < 1.35 ) { size = vec2( 0.45 ); id = floor( p / size ); r = tileH( id ); c = r < 0.52 ? T_WHITE : r < 0.72 ? T_SAND : r < 0.90 ? T_BROWN : T_BLACK; mean = T_WHITE * 0.52 + T_SAND * 0.20 + T_BROWN * 0.18 + T_BLACK * 0.10; }
         else if ( bay < 10.0 ) { size = vec2( 0.43409, 0.20 ); at.x = bay - from; id = floor( at / size ); id.x += 40.0 * floor( p.x / 24.0 ); float k = mod( id.x + 2.0 * mod( id.y, 2.0 ), 4.0 ); c = k < 1.0 ? T_BLACK : k < 2.0 ? T_SAND : k < 3.0 ? T_BROWN * 1.5 : T_CREAM * 0.8; if ( tileH( id + 31.0 ) < 0.14 ) c = T_GREY; mean = ( T_BLACK + T_SAND + T_BROWN * 1.5 + T_CREAM * 0.8 ) * 0.215 + T_GREY * 0.14;
           vec2 e = abs( p - vec2( p.x - bay + 5.0, 2.85 ) ); if ( e.x < 2.5 && e.y < 1.0 ) { // the green panel: rings of ovals, light on dark
             vec2 cell = vec2( 1.667, 1.0 ), q0 = vec2( bay - 2.5, p.y - 1.85 ) / cell, g = ( fract( q0 + vec2( 0.5 * mod( floor( q0.y ), 2.0 ), 0.0 ) ) - 0.5 ) * vec2( 1.25, 1.0 ); float w = max( px.x, px.y ), o = length( g ), an = atan( g.y, g.x );
@@ -153,13 +153,13 @@ const TILES = /* glsl */`
         else { size = vec2( 0.15056, 0.15 ); at.x = bay - from; id = floor( at / size ); id.x += 100.0 * floor( p.x / 24.0 ); r = tileH( id );
           // dark at the foot, a loose mix of clay, grey and black half way, cream at the top
           vec3 w = vec3( 1.0 - smoothstep( 0.02, 0.62, up ) * 0.92, 0.42 * smoothstep( 0.05, 0.30, up ) * ( 1.0 - smoothstep( 0.45, 0.95, up ) * 0.8 ), 0.16 * smoothstep( 0.1, 0.4, up ) ); w.y = min( w.y, ( 1.0 - w.x ) * 0.6 ); w.z = min( w.z, ( 1.0 - w.x ) * 0.3 );
-          if ( tileH( vec2( floor( p.x / 24.0 ), 3.0 ) ) < 0.55 ) w = vec3( ( 1.0 - smoothstep( 0.0, 0.42, up ) ) * 0.88 + 0.03, 0.03, 0.07 ); // the pale parts: cream, with dark dots only near the foot
+          if ( tileH( vec2( floor( p.x / 24.0 ), 3.0 ) ) < 0.25 ) w = vec3( ( 1.0 - smoothstep( 0.0, 0.42, up ) ) * 0.88 + 0.03, 0.03, 0.07 ); // the pale parts: cream, with dark dots only near the foot
           c = r < w.x ? T_BLUE : r < w.x + w.y ? T_CLAY : r < w.x + w.y + w.z ? T_GREY : T_CREAM; mean = T_BLUE * w.x + T_CLAY * w.y + T_GREY * w.z + T_CREAM * ( 1.0 - w.x - w.y - w.z );
           vec2 big = vec2( 0.60, 0.45 ); float r2 = tileH( floor( p / big ) + 53.0 ); // from far, groups of tiles still show as larger dots
           mean = mix( mean, r2 < w.x ? T_BLUE : r2 < w.x + w.y ? T_CLAY : r2 < w.x + w.y + w.z ? T_GREY : T_CREAM, 0.38 * ( 1.0 - smoothstep( 0.4, 1.0, max( px.x / big.x, px.y / big.y ) ) ) ); }
         c *= 0.86 + 0.28 * tileH( id + 7.0 ); aa = px / size; q = abs( fract( at / size ) - 0.5 );
         float line = max( smoothstep( 0.5 - 0.012 / size.x - aa.x, 0.5 - 0.006 / size.x, q.x ), smoothstep( 0.5 - 0.012 / size.y - aa.y, 0.5 - 0.006 / size.y, q.y ) ) * ( 1.0 - smoothstep( 0.25, 0.7, max( aa.x, aa.y ) ) );
-        return mix( mix( c, vec3( 0.20, 0.18, 0.15 ), line * 0.8 ), mean, smoothstep( 0.45, 1.1, max( aa.x, aa.y ) ) );
+        return mix( mix( c, vec3( 0.050, 0.044, 0.036 ), line * 0.8 ), mean, smoothstep( 0.45, 1.1, max( aa.x, aa.y ) ) );
       }
       // Walls and roof of the box below Iqbal Road, and its two faces. The codes are listed in landmarks/underpass/shell.js.
       // ca comes in as plain concrete. slow = two values of the wear map, run = the same map drawn out downwards, for rain marks.

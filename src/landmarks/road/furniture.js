@@ -9,7 +9,7 @@ function house(F, lod) {
   if (lod > 1) { F.wall(X0, X1, .1, V, WALL, mat(L.FARSHOP, 0xffffff, 30)); F.box(X0, X1, 3.15, 4.6, WALL, -.62, GREEN, 'b'); F.wall(X0 + .6, X1 - .6, 6.7, 9.5, WALL + .03, GLASS); return; }
   for (const [a, b] of [[X0, X0 + .7], [MID - .35, MID + .35], [X1 - .7, X1]]) F.box(a, b, 4.6, TOP, WALL, WALL + .22, PILLAR, 'bu'); for (const v of [6.15, 9.6]) F.box(X0, X1, v, v + .4, WALL, WALL + .26, SLAB, 'b'); F.box(X0, X1, TOP, TOP + .5, WALL - .2, WALL, SLAB, 'u'); F.box(X0, X1, TOP, TOP + .5, BACK, BACK + .2, SLAB, 'u');
   for (const [a, b] of [[X0 + .7, MID - .35], [MID + .35, X1 - .7]]) for (const [v, h, n] of [[4.75, 1.35, 5], [6.6, 2.95, 3]]) { const w = (b - a) / n; F.wall(a, b, v, v + h, WALL + .02, GLASS); for (let i = 0; i <= n; i++) F.box(a + i * w - .03, a + i * w + .03, v, v + h, WALL + .02, WALL + .09, BAR, 'btu'); if (h > 2) F.box(a, b, v + .75, v + .8, WALL + .02, WALL + .08, BAR, 'blr'); }
-  sideWall(F.sub(X0, 0, (BACK + WALL) / 2, Math.PI / 2), (WALL - BACK) / 2, TOP, 3, 0xaaa090, lod, { seed: 5 }); if (lod) return; round(F, -5.5, -10, [[.75, TOP], [.75, TOP + .55], [.3, TOP + .7]], 14, mat(L.METAL, 0x31649e));
+  sideWall(F.sub(X0, 0, (BACK + WALL) / 2, Math.PI / 2), (WALL - BACK) / 2, TOP, 3, 0x927c63, lod, { seed: 5 }); if (lod) return; round(F, -5.5, -10, [[.75, TOP], [.75, TOP + .55], [.3, TOP + .7]], 14, mat(L.METAL, 0x31649e));
   F.fine(() => { for (let i = 0; i < 9; i++) F.bar([X0 + 1.2 + i * 1.9, 6.5, WALL + .2], [X0 + 1.5 + i * 1.9, 6.75, -.1], .014, DARK); for (const v of [4.78, 6.4]) F.bar([X0, v + .1, -.45], [X1, v - .05, -.4], .014, DARK); });
 }
 function shut(F, lod) { // the left shop: two green shutters under a tin roof
