@@ -857,6 +857,7 @@ export class Locals {
     if (c.bike) this.besideTurn(c, P);
     if (zone) this.askTurn(c, P);
     if (c.end) { const d = T.x.length - 1 - c.u - c.hl - 1; if (d < P.gap) { P.gap = Math.max(.05, d); P.lead = 0; } }
+    if (this.rounds.size && c.leg?.S.pack && P.gap > .05 && c.zones.some(o => o.held && o.b > c.u && this.roundOf(o))) this.sideBy(c, P);
     if (c.patient < 0) c.patient = Math.min(0, c.patient + dt); else if (c.v < 4 && P.gap > .05) { const tight = c.zones.some(o => Math.abs(o.bend) > 2.2 && o.a - c.u < 3 && o.b > c.u); if ((tight || c.near) && this.brushes(c, P, tight)) { if ((c.patient += dt) > (c.near && this.who?.soft === 1 || !tight ? 5 : 60 /* the row on the big road moves in the end */)) c.patient = -6; /* not without end: the other one may wait for him too. Then he has six seconds to get past */ } else c.patient = Math.max(0, c.patient - dt); }
     if (who?.soft) this.horn(c, P);
     this.advance(c, P, dt, v0);
@@ -1005,8 +1006,8 @@ export class Locals {
     const { who, leg, B, n, far } = P;
     // Islamabad: two that run the same way lean on each other, and each waits for the other. The one in front drives out slowly
     if (leg?.S.pack) {
-      const b = who?.c; if (c.still > 2.5 && b && b.v < .3 && P.gap < (c.still > 6 && b.front === c ? 1.5 /* each stands because of the other, also with a gap between them */ : .6) && !c.halt && b.ch * c.ch + b.sh * c.sh > .2) { const dx = b.x - c.x, dz = b.z - c.z, on = dx * (c.ch + b.ch) + dz * (c.sh + b.sh); if (Math.abs(dz * c.ch - dx * c.sh) > .3 && (Math.abs(on) > .4 ? on < 0 : c.id < b.id)) { c.frees = b; c.freeT = this.t + 3; } }
-      if (c.frees && this.t < c.freeT) { const L = this.others ??= []; let m = 0; for (let k = 0; k < n; k++) if (B[k].c !== c.frees) L[m++] = B[k]; const now = this.room(c, L, m, c.side, far); if (now > P.gap) { P.gap = now; P.lead = this.lead; P.crawl = Math.min(P.crawl, 2); } } else c.frees = null;
+      const b = who?.c; if (c.still > 2.5 && b && b.v < .3 && P.gap < (c.still > 6 && b.front === c ? 1.5 /* each stands because of the other, also with a gap between them */ : .6) && !c.halt && b.ch * c.ch + b.sh * c.sh > .2) { const dx = b.x - c.x, dz = b.z - c.z, on = dx * (c.ch + b.ch) + dz * (c.sh + b.sh); if (Math.abs(dz * c.ch - dx * c.sh) > .3) { if (Math.abs(on) > .4 ? on < 0 : c.id < b.id) { c.forced = c.still > 16; if (c.forced || !this.swings(c, b)) { c.frees = b; c.freeT = this.t + 3; } } else if (!(c.rev > 0) && !(c.rested > 0) && b.still > 2.5 && this.swings(b, c) && this.tail(c, B, n)) { c.rev = 1.2; c.rested = 3; /* the front one would drive into his corner: he makes room */ } } }
+      if (c.frees && this.t < c.freeT && (c.forced || !this.swings(c, c.frees))) { const L = this.others ??= []; let m = 0; for (let k = 0; k < n; k++) if (B[k].c !== c.frees) L[m++] = B[k]; const now = this.room(c, L, m, c.side, far); if (now > P.gap) { P.gap = now; P.lead = this.lead; P.crawl = Math.min(P.crawl, 2); } } else c.frees = null;
       return;
     }
     // Elsewhere two can end nose to flank where their ways join. Whoever can
@@ -1086,6 +1087,14 @@ export class Locals {
   brushes(c, P, tight) {
     const { B, n } = P; for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c || b.soft === 2 || (b.soft === 1 ? !c.near || b.v > 3 : !tight || b.v > .8) || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > (c.hl + b.hl + 2) ** 2) continue; if (this.swings(c, b)) { P.gap = .05; P.lead = 0; return true; } }
     return false;
+  }
+  /** on a roundabout two come together side by side, one from outside and one who drives round: the one whose nose is behind lets the other one go ahead */
+  sideBy(c, P) {
+    const { B, n } = P; for (let k = 0; k < n; k++) {
+      const b = B[k]; if (!b.c || b.c === c || b.ch * c.ch + b.sh * c.sh < .3 || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > (c.hl + b.hl + 3) ** 2) continue;
+      const on = (b.x - c.x) * (c.ch + b.ch) + (b.z - c.z) * (c.sh + b.sh); if (Math.abs(on) > .4 ? on < 0 : c.id < b.c.id) continue;
+      if (this.swings(c, b)) { P.gap = .05; P.lead = 0; return; }
+    }
   }
   swings(c, b) {
     const T = c.line, e = clamp(c.hl, 1.35, 1.6), v = Math.max(c.v, .8), C = b.ch, S = b.sh, nose = c.latV ? Math.atan2(c.latV, Math.max(1.6, c.vs ?? c.v)) * .8 : 0, now = apart(c.x, c.z, c.ch, c.sh, c, b, b.x, b.z); if (now < 0) return false;
