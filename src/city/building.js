@@ -54,6 +54,7 @@ const LOOKS = {
 };
 const MODERN = ['glass', 'glass', 'plaza', 'plaza', 'ribbon', 'fins'];
 const STYLES = { old: ['old', 'old', 'gallery', 'house', 'boxed', 'frame', 'jali'], saddar: ['old', 'gallery', 'glass', 'fins', 'ribbon', 'house', 'plaza'], tall: ['gallery', 'glass', 'frame', 'house', 'fins', 'ribbon', 'boxed', 'plaza', 'jali'], low: ['gallery', 'frame', 'house', 'house', 'boxed', 'jali', 'ribbon', 'glass'] };
+const DULL = [0x8a8a80, 0x7c7f78, 0x98948a]; // old brick, brown and grey with soot: the picture of the bricks is orange
 const DIM = { lane: .54, bikes: .5, cream: .64, brown: .58, mall: .8, market: .8, saddar: .74 };
 export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its lamps: mesh.light
   const R = dice(b.id), { zone, civic, shopish, lv, top, E, main, poly } = b, S = { b, R, zone, lod, lv, H: b.h, shopish, civic, c, wall: R.of(WALL[zone]), accent: R.of(ACCENT) };
@@ -64,8 +65,8 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
   if (b.street === 'archlane') { const q = dice(b.id + 'quiet'); S.pan = m(L.PANEL, q.of([0x8f8c86, 0x6c6b69, 0xa9a59c, 0x7d7468])); S.rb = q.of([0xb3aea4, 0x8d8a86, 0xc4bdb0, 0x9a8f80]); S.gl = q.of([0x5f8f7c, 0x4f6670, 0x445660, 0x5a6a66]); } // behind the arches: grey plaza floors, some green glass (film yHsts0tdhkU, 01:55 to 02:35)
   if (b.look === 'saddar') { const q = dice(b.id + 'quiet'); S.pan = m(L.PANEL, q.of([0x8f8c86, 0xa9a59c, 0xb8b2a6, 0x6c6b69])); S.rb = q.of([0xb3aea4, 0x9a958b, 0xc4bdb0, 0xcfc4ae]); S.gl = q.of([0x4f6670, 0x445660, 0x3f4a50, 0x5f6f74]); }
   if (S.style === 'frame') S.wall = R.of([0xb4aca0, 0xa9a298, 0xbdb3a2]); S.skin = m(S.style === 'old' && R.is(.55) ? L.BRICK : R.is(.12) && S.style !== 'frame' ? L.TILE : S.style === 'frame' ? L.CONCRETE : R.is(.5) ? L.STAIN : L.PLASTER, S.wall);
-  if (lk) { const q = dice(b.id + 'skin'); S.skin = q.is(lk.bricks) ? m(L.BRICK, 0) : m(S.style === 'frame' ? L.CONCRETE : q.is(.6) ? L.STAIN : L.PLASTER, S.wall); }
-  if (S.skin.l === L.BRICK) { S.wall = lk ? dice(b.id + 'brick').of(lk.brick) : R.of([0xb07c5e, 0xa66f54, 0xb88f6c, 0x9d6f5a]); S.skin.c = S.wall; } S.trim = R.is(.5) ? R.of([0xd8ccb2, 0xcbbfa8, 0xe0d6c0]) : shade(S.wall, .72);
+  if (lk) { const q = dice(b.id + 'skin'); S.skin = q.is(b.street === 'gold' ? .14 : lk.bricks) ? /* Sarafa Bazar: weathered plaster, little brick (film idvK3c8V_9Q) */ m(L.BRICK, 0) : m(S.style === 'frame' ? L.CONCRETE : q.is(.6) ? L.STAIN : L.PLASTER, S.wall); }
+  if (S.skin.l === L.BRICK) { S.wall = lk ? dice(b.id + 'brick').of(b.street === 'gold' ? DULL : lk.brick) : R.of([0xb07c5e, 0xa66f54, 0xb88f6c, 0x9d6f5a]); S.skin.c = S.wall; } S.trim = R.is(.5) ? R.of([0xd8ccb2, 0xcbbfa8, 0xe0d6c0]) : shade(S.wall, .72);
   S.top = top; S.name = b.board && c.signs.shops[b.board.id]; S.K = factsOf(b); if (b.real?.face) dress(S);
   if (S.mosque = b.use === 'mosque') { S.style = 'house'; S.wall = 0xeee8da; S.trim = 0x2f7a55; S.skin = m(L.PLASTER, S.wall); }
   for (const e of E) {
@@ -125,7 +126,7 @@ function side(F, e, h, S) {
   // plaster mended in another shade, and the lines of the floors
   if (!brick && near && kind !== 'brick') for (let i = 0, k = Math.min(9, Math.round(W * h / 34)); i < k; i++) { const w = R.in(.5, 1.9), q = R.in(.4, 1.5), u = R.in(0, Math.max(.05, W - w)), v = R.in(v0, Math.max(v0 + .1, h - q - .3)), bare = R.is(.18), t = m(bare ? L.BRICK : L.PLASTER, bare ? 0xa06a54 : shade(col, R.of([.9, .95, 1.06]))); if (v + q < h) F.m.hush(() => F.wall(u, Math.min(W, u + w), v, v + q, .008, t, .86, .92)); }
   let from = first, m0 = 1e9, m1 = -1e9, a0 = 0, a1 = 0; // first floor with ordinary windows, and the field of a mural
-  if (kind === 'brick') { F.wall(0, W, Math.max(v0, fh * (R.is(.5) ? 1 : 0) + .5), h - .1, .012, m(L.BRICK, S.look ? (R(), dice(S.b.id + 'side').of(S.look.brick)) : R.of([0xa56048, 0x9c5c46, 0xac6c50, 0xb87a58])), .8, .95); const k = m(L.CONCRETE, 0xaaa195), q = Math.max(1, Math.round(W / R.of([3.2, 4, 5]))); for (let f = Math.max(1, first); f <= lv; f++) F.box(0, W, f * fh - .28, f * fh, 0, .045, k, lod ? 'bltu' : 'b', 1); for (let i = 0; i <= q; i++) { const u = Math.min(W - .3, i * W / q); F.box(u, u + .3, lo, h, 0, .045, k, 'btu', .95, .6); } }
+  if (kind === 'brick') { F.wall(0, W, Math.max(v0, fh * (R.is(.5) ? 1 : 0) + .5), h - .1, .012, m(L.BRICK, S.look ? (R(), dice(S.b.id + 'side').of(S.b.street === 'gold' ? DULL : S.look.brick)) : R.of([0xa56048, 0x9c5c46, 0xac6c50, 0xb87a58])), .8, .95); const k = m(L.CONCRETE, 0xaaa195), q = Math.max(1, Math.round(W / R.of([3.2, 4, 5]))); for (let f = Math.max(1, first); f <= lv; f++) F.box(0, W, f * fh - .28, f * fh, 0, .045, k, lod ? 'bltu' : 'b', 1); for (let i = 0; i <= q; i++) { const u = Math.min(W - .3, i * W / q); F.box(u, u + .3, lo, h, 0, .045, k, 'btu', .95, .6); } }
   const paintAd = kind === 'paint' && h - lo > 4.5 ? advert(S, 'wall') : null;
   if (kind === 'hoard' && base && D >= .2) { const v = 3.3; for (const ad of [advert(S, 'wall')]) { if (v > h - 1.5 || ad == null && (S.own == null || !dice(S.b.id + 'hoard' + e.a[0]).is(.4))) break; const k = ad == null ? 4 : 2, id = ad ?? S.own, w = Math.min(W - .5, (h - v - .2) * k, k > 2 ? R.of([3.2, 4, 4.8]) : R.of([5, 6.4, 8])), u = Math.min(W - w - .06, (W - w) * R.of([0, .5, 1]) * .9 + .2); board(F, u, u + w, v, v + w / k, .02, .18, id, S, R.of([0, 45, 60])); } from = 99; }
   if (kind === 'paint' && h - lo > 4.5 && paintAd == null) { // the name of a shop of this house painted on the plaster, most walls without one
