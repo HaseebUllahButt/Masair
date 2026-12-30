@@ -667,7 +667,7 @@ export function buildChunk(id, net, near, route) {
         if(bed && i===1){
           const tone=.36+.065*Math.sin(o.s*.76+j*2);
           const grass=groundOf(bed)[0]; // thin or thick, never the same for long
-          return v(o,...p,0,1,0,[tone*(1.3-grass*.3),tone*(1.07+grass*.13),tone*.8],sk,p[0],p[2],LAY.dirt,0,LAY.grass,clamp(grass+.12*Math.sin(o.s*.47+j*2.1),0,1));
+          return v(o,...p,0,1,0,[tone*(1.78-grass*.75),tone*(1.40-grass*.2),tone*(1.02-grass*.2)],sk,p[0],p[2],LAY.dirt,0,LAY.grass,clamp(grass+.12*Math.sin(o.s*.47+j*2.1),0,1));
         }
         return v(o,...p,0,1,0,surface,sk,p[0],p[2],layer,0,blend,mix);
       };

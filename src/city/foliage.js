@@ -170,12 +170,14 @@ const SMALL = {
   yucca(f, v) {
     const { R } = f, heads = [[[.02, .74, .01, .27], [-.13, .50, .07, .22], [.12, .40, -.09, .20]], [[-.03, .72, -.02, .28], [.13, .46, .06, .22]]][v]; f.same = true; f.most = 2;
     for (const [x, y, z, r] of heads) for (let i = 0; i < 13; i++) { const e = 1.25 - i / 12 * 2.0, a = i * 2.39996 + R.in(-.2, .2), d = norm([Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]), l = r * R.in(.95, 1.15), tone = R.in(-.15, .15); f.card([x + d[0] * l * .5, y + d[1] * l * .5, z + d[2] * l * .5], d, [-Math.sin(a), 0, Math.cos(a)], l, TILE.grass[0], p => { const q = sat(Math.hypot(p[0] - x, p[1] - y, p[2] - z) / r); return { n: norm([p[0] - x, .22 + p[1] - y, p[2] - z]), ao: .35 + .65 * sat(q * .8 + e * .25 + .1), c: i > 10 ? mix(0x6d6040, 0x9a8a5c, q) : mix(0x34502e, 0x86a065, q * .55 + e * .2 + tone + .1) }; }, 18); }
-    const n = f.mark(); for (const [x, y, z] of heads) f.limb([[x * .3, -.08, z * .3], [x, y, z]], [.022, .015], BARK.rough, 0x7d7058, 4); return n;
+    const n = f.mark(); for (const [x, y, z] of heads) f.limb([[x * .3, -.08, z * .3], [x, y, z]], [.020, .013], BARK.rough, 0xb5a68c, 4); return n;
   },
   /** a tiered dark fir of the parks: flat rings of branches round one straight stem. One high */
   fir(f, v) {
-    const { R } = f; f.same = true; f.most = 2; for (let k = 0; k < 7; k++) { const y = .16 + k * .125, r = .34 * (1 - k / 7.6), n = 7 - (k >> 1); for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + k * 1.1 + v, d = norm([Math.cos(a), .10 + k * .03, Math.sin(a)]), tone = R.in(-.18, .18); f.card([d[0] * r * .52, y + d[1] * r * .5, d[2] * r * .52], d, [-Math.sin(a), 0, Math.cos(a)], r * 1.12, TILE.needles[0], p => { const q = sat(len(p[0], p[2]) / .34); return { n: norm([p[0], .55, p[2]]), ao: .35 + .65 * sat(q * 1.2), c: mix(0x213d28, 0x5b7c4a, .15 + q * .6 + tone) }; }, 14); } }
-    const n = f.mark(); f.limb([[0, -.08, 0], [0, .97, 0]], [.022, .006], BARK.rough, 0x6b5c4c, 5); return n;
+    const { R } = f, M = []; for (let k = 0; k < 9; k++) { const q = k / 8, r = .33 * (1 - q * .86) * R.in(.9, 1.08); M.push([R.in(-.02, .02), .15 + q * .77, R.in(-.02, .02), r, .042, r]); }
+    f.crown(M, { tiles: TILE.feathers, count: 104 + v * 8, size: .21, hang: .12, sway: 12, col: [0x1f3d2a, 0x5f8450] });
+    for (let i = 0; i < 4; i++) f.card([0, .93 + i * .012, 0], [0, 1, 0], [Math.cos(i * .8), 0, Math.sin(i * .8)], .12, TILE.needles[0], () => ({ n: [0, 1, 0], ao: .9, c: 0x4f7446 }), 8);
+    const n = f.mark(); f.limb([[0, -.08, 0], [0, .94, 0]], [.015, .005], BARK.rough, 0x8b7a66, 5); return n;
   },
   tuft(f, v) { const { R } = f; f.same = true; for (let i = 0; i < 6; i++) { const a = i * 1.07 + v, h = R.in(.78, 1), c = R.in(0, .12); f.card([Math.cos(a) * c, h * .48, Math.sin(a) * c], norm([R.in(-.12, .12), 1, R.in(-.12, .12)]), norm([Math.cos(a), 0, Math.sin(a)]), h, TILE.grass[0], p => ({ n: norm([p[0] * .5, .9, p[2] * .5]), ao: .35 + .65 * sat(p[1] * 1.3), c: mix([0x5f6a34, 0x6f7040, 0x56682f][v], [0xb4b468, 0xcabd80, 0x9db05a][v], p[1]) }), 60); } return f.mark(); },
   /** one tree of a thick wood, green down to the ground */

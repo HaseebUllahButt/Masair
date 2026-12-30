@@ -30,7 +30,7 @@ export function plantStrip(o) {
   const bed = stripAt(o.s); if (!bed) return;
   const n = Math.round(o.s / 2), r = i => dice(n, i), edge = o.gap / 2 - groundOf(bed)[1], along = o.rot - Math.PI / 2, on = (block, i) => dice(Math.floor(n / block), i + 90);
   // w: half width over all. Returns false where a pier, a post or the lane is too near
-  const plant = (kind, u, t, half, h, deep, i, { up = 0, turn = r(i) * 6.283, reach = Math.max(half, deep) } = {}) => { const [x, y, z] = o.at(u, t); if (Math.abs(t) + (kind === HEDGE ? deep : reach) > edge + .12 || !o.free(x, z, reach)) return false; o.put(kind, x, y - .02 + up, z, half, h, deep, turn, .08 + r(i + 40) * .88); return true; };
+  const plant = (kind, u, t, half, h, deep, i, { up = 0, turn = r(i) * 6.283, reach = Math.max(half, deep), tone = .08 + r(i + 40) * .88 } = {}) => { const [x, y, z] = o.at(u, t); if (Math.abs(t) + (kind === HEDGE ? deep : reach) > edge + .12 || !o.free(x, z, reach)) return false; o.put(kind, x, y - .02 + up, z, half, h, deep, turn, tone); return true; };
   /** where the rows stand: one in the middle of a narrow strip, else one on each side; middle: a third one in a wide strip */
   const rows = (half, middle = 5.2) => { const e = edge - half; return e < half * 1.35 ? [0] : o.gap > middle ? [-e, 0, e] : [-e, e]; };
   const sticks = (u, t, h, i, k = 2) => { for (let j = 0; j < k; j++) { const [x, y, z] = o.at(u + (r(i + j) - .5) * .7, t + (r(i + j + 7) - .5) * .2); o.stem(x, y, z, h, .016 + r(i + j) * .01, 0x5d5142); } };
@@ -51,13 +51,13 @@ export function plantStrip(o) {
     case 'cut': // Committee Chowk, beside the open cut: bright shrubs close together
       for (const t of rows(.5, 4.4)) for (const u of [-.5, .5]) shrub(u, t, .72, Math.round(20 + u * 2 + t * 5), .52); break;
     case 'leggy': // an old hedge to the chest: leaves above, bare stems below, holes
-      for (const t of rows(.4, 9)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5); if (r(i) < .13 || !plant(BUSH, u, t, .60, 1.12 * (.88 + r(i + 1) * .3), .40, i, { up: .26, turn: o.rot + Math.PI / 2 + (r(i + 3) - .5) * .4, reach: .5 })) continue; sticks(u, t, .62, i); }
+      for (const t of rows(.4, 9)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5); if (r(i) < .13 || !plant(BUSH, u, t, .74, 1.14 * (.86 + r(i + 1) * .3), .42, i, { up: .24, tone: .04 + r(i + 40) * .4, turn: o.rot + Math.PI / 2 + (r(i + 3) - .5) * .4, reach: .5 })) continue; sticks(u, t, .62, i); }
       if (n % 11 === 5) tree(0, 0, 2.6 + r(1) * .8, .8, 3); if (n % 17 === 9) plant(PALM, 0, 0, 1.0, .95, 1.0, 5, { up: .55, reach: .6 }); break;
     case 'mixed': // shrubs of all heights with sticks and dry soil between them
       for (const t of rows(.45, 7)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5), k = r(i); if (k < .3) continue; shrub(u, t, .7 + k * .85, i, .36 + k * .14); if (k > .6) sticks(u, t, .5, i, 1); }
       if (n % 5 === 1) yucca(0, (r(1) - .5) * (edge - .6), 1.5 + r(2) * .7, 3); if (n % 15 === 8) tree(0, 0, 3.0, .85, 4); break;
     case 'spikes': // sword plants on bare stems, two to three metres high, small shrubs at their feet
-      for (const t of rows(.72, 9)) { const i = Math.round(30 + t * 5); if (r(i) > .2) yucca((r(i + 1) - .5) * .5, t, 1.7 + r(i + 2) * 1.0, i); if (r(i + 3) > .35) shrub(.75, t, .6, i + 4, .4); } if (n % 14 === 5) tree(0, 0, 2.7, .85, 5); break;
+      for (const t of rows(.72, 9)) { const i = Math.round(30 + t * 5); if (r(i) > .2) yucca((r(i + 1) - .5) * .5, t, 1.7 + r(i + 2) * 1.0, i); if (r(i + 3) > .2) shrub(.75, t, .65, i + 4, .44); } if (n % 14 === 5) tree(0, 0, 2.7, .85, 5); break;
     case 'swords': // the same plants in a closed row
       for (const t of rows(.66, 6.4)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5); if (r(i) > .16) yucca(u, t, 1.55 + r(i + 2) * .75, i); } if (n % 3 === 0) for (const t of rows(.4, 9)) shrub(0, t * .72, .5, 61, .4); break;
     case 'fir': // tiered dark firs near the piers over low shrubs
@@ -73,8 +73,8 @@ export function plantStrip(o) {
       for (const t of rows(.46, 9)) for (const u of [-.5, .5]) if (r(u * 2 + t * 3 + 12) > .2) shrub(u, t, .55, Math.round(20 + u * 2 + t * 5), .46);
       if (n % 3 === 0) tree(0, edge * (n % 2 ? .35 : -.35), 2.5 + r(1) * .5, .88, 3, 0x7a6f60); if (n % 11 === 4) plant(PALM, .4, 0, 1.0, .95, 1.0, 5, { up: .25, reach: .7 }); break;
     case 'dry': // brown soil with thin grass: clipped bushes in two steps, thin young trees, a short palm
-      if (n % 8 === 2) { const t = (r(1) - .5) * edge * .7; if (plant(BUSH, 0, t, .62, .78, .62, 2, { reach: .7 })) plant(BUSH, 0, t, .42, .60, .42, 3, { up: .72, reach: .45 }); }
-      if (n % 8 === 6) tree(0, (r(3) - .5) * edge, 2.5 + r(4) * 1.1, .8, 5); if (n % 24 === 13) plant(PALM, 0, 0, 1.45, 1.35, 1.45, 5, { up: 1.0, reach: .9 }); if (r(8) < .45) plant(TUFT, r(9) - .5, (r(10) - .5) * edge * 1.7, .3, .24, .3, 11); break;
+      if (n % 6 === 2) { const t = (r(1) - .5) * edge * .7; if (plant(BUSH, 0, t, .62, .78, .62, 2, { reach: .7 })) plant(BUSH, 0, t, .42, .60, .42, 3, { up: .72, reach: .45 }); }
+      if (n % 6 === 5) tree(0, (r(3) - .5) * edge, 2.5 + r(4) * 1.1, .8, 5); if (n % 24 === 13) plant(PALM, 0, 0, 1.45, 1.35, 1.45, 5, { up: 1.0, reach: .9 }); if (r(8) < .8) plant(TUFT, r(9) - .5, (r(10) - .5) * edge * 1.7, .3, .24, .3, 11); break;
     case 'bloom': // Faizabad: a thick hedge with red tips
       for (const t of rows(.5, 8)) for (const u of [-.52, .52]) { const i = Math.round(30 + u * 2 + t * 5); if (r(i) > .08) plant(r(i + 5) < .3 ? BLOOM : BUSH, u, t, .56, 1.05 + r(i + 1) * .25, .48, i, { reach: .55 }); } if (n % 9 === 3) tree(0, 0, 2.7, .85, 4); break;
   }
