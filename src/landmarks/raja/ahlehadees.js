@@ -4,7 +4,7 @@
 // Plot from the view from above of 2026, good to about 2 m; it stands 4 m further back and is turned 6 degrees, because the road of the game lies so. Heights are read, good to about 10 percent.
 // Guessed: the back, the rooms, the goods, the number of shops and the roof behind the edge. The holy words on the gate panel are left out; the two names are the real ones in our own letters.
 import { L, mat, night, round, dome, sideOf, fence, shops, roll, WARM, WHITE as LAMP } from '../road/parts.js'; import { cloth, coolers, hanging, dresses } from '../road/bazaar.js';
-const WALL = mat(L.PLASTER, 0xe9e8e0), WHITE = mat(L.PLASTER, 0xf3f2ec), LEAFY = mat(L.PLASTER, 0x3a5f4d), DEEP = mat(L.PLASTER, 0x27493a), MAROON = mat(L.PLASTER, 0x7c2a2c), SCREEN = mat(L.JALI, 0xc9cbc6), CARVED = mat(L.JALI, 0xe4e6df), SEA = mat(L.TILE, 0x8fb8a8), PALE = mat(L.TILE, 0xdfe3dc), DARK = mat(L.PLASTER, 0x2c2c2c), IRON = mat(L.METAL, 0x26282a), STEP = mat(L.STONE, 0xb9b2a4), WORN = mat(L.STAIN, 0xc9c4b6), ROOF = mat(L.CONCRETE, 0xa9a498);
+const WALL = mat(L.PLASTER, 0xe9e8e0), WHITE = mat(L.PLASTER, 0xf3f2ec), LEAFY = mat(L.PLASTER, 0x5f7d70), DEEP = mat(L.PLASTER, 0x42604f), MAROON = mat(L.PLASTER, 0x84504a), SCREEN = mat(L.JALI, 0xc9cbc6), CARVED = mat(L.JALI, 0xe4e6df), SEA = mat(L.TILE, 0x8fb8a8), PALE = mat(L.TILE, 0xdfe3dc), DARK = mat(L.PLASTER, 0x2c2c2c), IRON = mat(L.METAL, 0x26282a), STEP = mat(L.STONE, 0xb9b2a4), WORN = mat(L.STAIN, 0xc9c4b6), ROOF = mat(L.CONCRETE, 0xa9a498);
 // outline: S south corner, E east corner on the road, N and B behind; the south corner is cut for its own arch
 const W = 14.55, E = [W, 0], N = [10.35, -15.5], B = [-14.1, -12.5], S1 = [-W + 1.45, 0], S2 = [-W + .05, -1.45], G0 = 4.4, B1 = 5.1, R = 3.2, C = B1 + 2 * R, T = C + .6;
 /** the line of a small arch with five soft points, from left to right */
@@ -40,6 +40,8 @@ function ring(F, u, d, v0, v1, r0, r1, m, on) {
   const at = (i, r) => { const a = (i + .5) * .7854; return [u + Math.cos(a) * r, d + Math.sin(a) * r]; }; for (let i = 0; i < 8; i++) { const p = at(i + 1, r0), q = at(i, r0), x = at(i, r1), y = at(i + 1, r1); F.face([[p[0], v0, p[1]], [q[0], v0, q[1]], [x[0], v1, x[1]], [y[0], v1, y[1]]], m);
     if (on) { const z = (t, k) => { const a = at(i + 1, r0 + (r1 - r0) * k + .03), b = at(i, r0 + (r1 - r0) * k + .03); return [a[0] + (b[0] - a[0]) * t, v0 + (v1 - v0) * k, a[1] + (b[1] - a[1]) * t]; }; on(z, i); } }
 }
+/** the underside of a floor with this outline */
+const under = (F, P, v, m) => { const a = P.reduce((n, p, i) => { const q = P[(i + 1) % P.length]; return n + p[0] * q[1] - p[1] * q[0]; }, 0); F.face((a > 0 ? P : P.slice().reverse()).map(([u, d]) => [u, v, d]), m); };
 const lid = (F, u, d, v, r, m) => F.face(Array.from({ length: 8 }, (_, i) => { const a = -(i + .5) * .7854; return [u + Math.cos(a) * r, v, d + Math.sin(a) * r]; }), m);
 const petals = (F, n) => z => F.plain(() => { for (let k = 0; k < n; k++) { const t = (k + .5) / n, w = .42 / n; F.face([z(t - w * .5, .04), z(t + w * .5, .04), z(t + w, .6), z(t, .96), z(t - w, .6)], WHITE); } });
 /** a balcony of the great minaret: a flare with leaves, a floor, a rail */
@@ -96,7 +98,7 @@ function solar(F, c, a, len, lod) {
   const m = mat(L.METAL, 0xa9aeb0); for (const i of [-.85, .85]) { F.bar(p(i, -1, v - .12), p(i, 1, v - .12), .05, m); for (const j of [-.9, 0, .9]) { const t = p(i, j, v - .1); F.bar([t[0], T, t[2]], t, .045, m); } } if (!lod) for (let k = 1; k < 5; k++) F.bar(p(-1, k * .4 - 1, v - .07), p(1, k * .4 - 1, v - .07), .03, m);
 }
 function build(F, lod) {
-  F.prism([S1, E, N, B, S2], G0, T, WALL, { top: ROOF, ao: 1 }); F.box(-W + .2, W - .3, G0 - .02, G0, -12, 0, ROOF, 'tbflr'); // the floor over the shops
+  F.prism([S1, E, N, B, S2], G0, T, WALL, { top: ROOF, ao: 1 }); under(F, [S1, E, N, B, S2], G0 - .02, ROOF); // the floor over the shops
   F.prism([[-11.2, -3.6], [13.57, -3.6], N, [-11.2, -12.85]], 0, G0, WALL, { top: null }); F.prism([[11.2, -3.6], [11.2, -.95], [14.29, -.95], [13.57, -3.6]], 0, G0, PALE, { top: null }); F.prism([[-12.9, -3.6], [-12.9, -1.3], [-11.9, -1.3], [-11.2, -3.6]], 0, G0, WORN, { top: null });
   const [A, a] = sideOf(F, S1, E), [D, c] = sideOf(F, S2, S1), [H, h] = sideOf(F, B, S2), [Q, q] = sideOf(F, E, N), [K, k] = sideOf(F, N, B);
   edges(A, -a, a, lod); rows(A, -a, a, 18, lod); edges(D, -c, c, lod); rows(D, -c + .05, c - .05, 1, lod); edges(H, -h, h, lod); rows(H, -h, h, 8, lod); front(Q, q, lod);
