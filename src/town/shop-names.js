@@ -3,6 +3,7 @@
 import { dice } from '../city/mesh.js';
 import { shopsOf } from '../city/open.js';
 import { WARES } from '../city/wares.js';
+const ONCE = new Set(['haider', 'kashmir', 'verge']); // kinds of street-kinds.js where a name comes only once
 const ROW = 14, NEAR = 3, HARD = 1e6; // ROW: how many names the row of auto shops has. NEAR: so many fronts to each side have other names
 /** which list a shop takes its name from, and how many names that list has */
 export const listOf = (p, u) => p.row && u.trade === 'auto' ? 'row' : u.trade, namesIn = g => !g ? 0 : g === 'row' ? ROW : Object.keys(WARES[g] ?? {}).length;
@@ -20,7 +21,10 @@ export function nameShops(plots) {
     const R = dice('name' + o.p.id + o.e.a[0].toFixed(1) + o.i + (turn || '')), free = turn > 3 ? 4000 : 3; let least = Infinity; for (let k = 0; k < n; k++) { const v = bad[k] + R() * free; if (v < least) { least = v; o.name = k; } } return true; };
   for (const o of all) if (o.g) { deal(o, 0); count++; }
   for (let turn = 1; turn < 40; turn++) { let moved = 0; for (const o of all) if (o.g && deal(o, turn)) moved++; if (!moved) break; } // the first round did not know the shops that come later
+  // Saddar: the lead wants each name once in a street. The shops that get it stand evenly along the road; the others have no board
+  { const rows = new Map(); for (const o of all) if (o.g && ONCE.has(o.p.street)) { const k = o.p.street + o.g; (rows.get(k) ?? rows.set(k, []).get(k)).push(o); }
+    for (const [k, row] of rows) { row.sort((a, b) => a.x - b.x || a.z - b.z); const n = namesIn(row[0].g), R = dice('once' + k), order = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; } for (const o of row) o.name = -2; const m = Math.min(n, row.length); for (let i = 0; i < m; i++) row[Math.floor((i + .5) * row.length / m)].name = order[i]; } }
   for (const o of all) if (o.g) o.u.name = o.name;
-  for (const { e, u } of all) { const { units } = e; if (!e.dealt) { e.dealt = true; if (units.some(u => u.name >= 0)) e.names = units.map(u => u.name >= 0 ? u.name.toString(36) : '-').join(''); } }
+  for (const { e, u } of all) { const { units } = e; if (!e.dealt) { e.dealt = true; if (units.some(u => u.name >= 0 || u.name === -2)) e.names = units.map(u => u.name >= 0 ? u.name.toString(36) : u.name === -2 ? '_' : '-').join(''); } }
   return count;
 }
