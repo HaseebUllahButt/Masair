@@ -26,6 +26,7 @@ GROUPS = {
         318321585, 318321584, 625708809, 1413323772, 772543952,
         386961729, 386961728, 833774204, 833774205, 835982009,
         884838980, 884838979, 780155230, 884838978, 884838977, 23627932],
+    5: [23131119, 833360043],
 }
 MOUTHS = {254853652: ('committee-n', 0), 23526648: ('north', -1)}
 PARTS = {
@@ -41,7 +42,6 @@ PARTS = {
     833774204: slice(5, None), 835982009: slice(23, None),
     23627932: slice(0, 2),
     236032062: slice(19, None),  # From Railway Road, inside the terrain.
-    23131119: slice(0, 18),  # Stop at the Holy Family crossing before the Saidpur houses.
 }
 
 
@@ -134,7 +134,11 @@ def extend(index, cells, group, city):
 
     raw = {}
     for w in ids:
-        line = sh.LineString(build.geom(ways[w])[PARTS.get(w, slice(None))])
+        segment = PARTS.get(w, slice(None))
+        if w == 23131119:
+            # Group 2 reaches Holy Family Road. Group 5 continues from that vertex.
+            segment = slice(17, None) if group == 5 else slice(0, 18)
+        line = sh.LineString(build.geom(ways[w])[segment])
         points = list(line.coords)
         if w == 23872300:
             # The first 200 m of Holy Family Road run south to north in the game.
@@ -172,6 +176,9 @@ def extend(index, cells, group, city):
         line = sh.LineString(pts)
         link = next((joins[tuple(build.cm(p))] for p in (pts[0],pts[-1]) if tuple(build.cm(p)) in joins),None)
         dims,source = build.dimensions(line,t,link,sh.STRtree([]))
+        if w == 833360043:
+            # Match the width of the Malik Asif Road sections in the city map.
+            dims[:2] = [4.8, 2]
         if w in (125860080, 125956284, 833791800):
             # The existing houses leave about half a metre beyond the road.
             dims[5:] = [.35, .35]
