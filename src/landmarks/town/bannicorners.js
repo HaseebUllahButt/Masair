@@ -2,7 +2,7 @@
 // Kausar Medicos, Rahat Pharmacy, Al Karim Pharmacy: looks and floors from street pictures of August and September 2026, a photo of July 2024 and a film of the round place; the corners are read from a view from above, good to 1 m.
 // The house with the hip roof stands alone on the open corner; only its roof and its dark walls are seen. Rooms and backs are a guess. No marks, faces or phone numbers.
 import { L, mat, night, ribbon, shelf, arc, sideOf, disc, roll } from '../road/parts.js'; import { letters, part } from './letters.js'; import { gallery } from '../../city/gallery.js';
-const BRICK = mat(L.BRICK, 0x9a7d68), OLD = mat(L.BRICK, 0x7d6350), BLACK = mat(L.PANEL, 0x24282a), GREEN = mat(L.METAL, 0x1c6b4a, 40), ROOM = mat(L.PLASTER, 0x4a423a), WOOD = mat(L.WOOD, 0x5a4636), GREY = mat(L.CONCRETE, 0x8f8a80), WHITE = mat(L.STAIN, 0xd6d3ca), PLAST = mat(L.PLASTER, 0xe2e1dc);
+const BRICK = mat(L.BRICK, 0x9aa49f), OLD = mat(L.BRICK, 0x7d827a), BLACK = mat(L.PANEL, 0x24282a), GREEN = mat(L.METAL, 0x1c6b4a, 40), ROOM = mat(L.PLASTER, 0x4a423a), WOOD = mat(L.WOOD, 0x5a4636), GREY = mat(L.CONCRETE, 0x8f8a80), WHITE = mat(L.STAIN, 0xd6d3ca), PLAST = mat(L.PLASTER, 0xe2e1dc);
 const GLASS = mat(L.OFFICE, 0x2f3638, 1), STEEL = mat(L.METAL, 0xc4c8c8), SHUT = c => mat(L.SHUTTER, c), MEDS = mat(L.MEDS, 0xffffff, night(.7, 4)), FOOD = mat(L.GROCERY, 0xffffff, night(.6, 1));
 
 /** the underside of a slab or roof */
@@ -83,7 +83,14 @@ const place = (id, e, s, turn, [cu, k], f, size, [P, y1, n], boxes, { signs, lig
     lights: lights.map(([u, d, colour, power, radius = 9]) => { const [x, y] = rot([u, d]); return { u: W2(x), v: 0, d: W2(y), colour, power, radius }; }),
     near(F) { f(F_(F), 0); }, middle(F) { f(F_(F), 1); }, far(F) { f(F_(F), 2); } };
 };
+/** a thin stand with n yellow rings, one above the other, on an old tyre: three of them stand before the bank and the card shops (k10_180, September 2026) */
+const stand = (n, top) => (F, lod) => {
+  const YELLOW = mat(L.METAL, 0xd8b81e), k = lod ? 6 : 10; F.tube(0, 0, 0, top, .022, .022, lod ? 3 : 5, BLACK, false); F.box(-.24, .24, 0, .14, -.24, .24, BLACK, 'b'); if (lod > 1) return;
+  for (let i = 0; i < n; i++) { const v = top - .34 - i * .62, P = Array.from({ length: k }, (_, j) => { const a = j / k * 6.2832; return [Math.cos(a) * .26, v + Math.sin(a) * .26, .06]; }); P.forEach((q, j) => F.bar(q, P[(j + 1) % k], .05, YELLOW)); }
+};
+const rings = (id, e, s, n, top) => place(id, e, s, 0, [0, .36], stand(n, top), [.72, .72, top + .1], [[], 0, 0], [[-.32, .32, -.3, .3, 0, top]], {});
 export default [
+  rings('banniRingsA', 13.5, 24.1, 3, 2.3), rings('banniRingsB', 7.3, 21, 5, 3.8), rings('banniRingsC', 2.5, 18.4, 3, 2.4),
   place('banniKausar', -15, -6, -12.43, [1.03, 1.62], kausar, [14.8, 16.8, 12.9], [KA, 12.8, 6], [[-6.3, 6, 0, .7, 0, 10.6], [5.8, 8.3, -14.9, 1.6, 2.4, 8.5], [3, 8.3, .1, 1.6, 2.4, 7.2], [1, 8.3, -15.1, -8, 10.3, 12.9]], {
     signs: { km: sign('KM', '', '#1c6b4a', '#f2f4f0'), kausar: sign('KAUSAR MEDICOS', '', '#1c6b4a', '#f2f4f0'), nahari: sign('', 'موسیٰ نہاری سنٹر', '#e6cf2a', '#a3261f'), shop: sign('', 'مشروبات', '#b0323c', '#f4ead8') },
     lights: [[0, 2.2, 0xf2f8ff, 1.1, 10], [5.6, -8, 0xffe6c0, .8]] }),
