@@ -69,7 +69,7 @@ export class Locals {
     this.thin = new Map(); this.D = D; this.town = town; this.sizes = sizes; this.seed = seed; this.cars = []; this.t = 0; this.claims = []; this.goes = new Map(); this.uturns = new Map(); this.bareMouths = new Map(); this.version = -1; this.spots = []; this.nearby = []; this.places = []; this.dist = []; this.pool = []; this.nb = [];
     this.plan = { gap: .5, lead: .5, crawl: .5, seen: .5, far: .5, aim: .5, n: 0, off: false, rests: false, load: false, behindLoad: false, who: null, fore: null, zone: undefined, leg: null, T: null, B: null };
     this.nbFolk = []; this.nbFolks = 0; this.nbOthers = 0; this.nbSight = 0; this.nbOf = null; this.firstFolk = 0; this.count = 0; this.strip = new Float64Array(4); this.bx = new Float64Array(256); this.bz = new Float64Array(256); this.spotX = NaN; this.spotZ = NaN; this.grid = new Int32Array(256); this.stops = new Map();
-    this.want = 0; this.fresh = true; this.tick = 0; this.p = {}; this.blocks = []; this.shown = false; this.on = true; this.n = 0; this.turns = 0; this.lead = NaN; this.lead2 = NaN; this.meets = NaN;
+    this.want = 0; this.fresh = true; this.tick = 0; this.p = {}; this.blocks = []; this.shown = false; this.on = true; this.n = 0; this.turns = 0; this.onFoot = false; this.lead = NaN; this.lead2 = NaN; this.meets = NaN;
     // filled later in the ride. They have their place from the start, or the first use throws away the fast code of all this
     this.rounds = this.known = this.ways = this.from = this.rings = this.inner = this.walkZone = this.o = this.any = this.list = this.jam = this.jamT = this.own = this.when = this.low = this.bodies = this.gates = this.rh = this.push = this.urged = this.who = this.who2 = this.after = this.rs = this.others = undefined;
     this.walkers = new Walkers(this, seed + 3);
@@ -860,7 +860,7 @@ export class Locals {
     if (zone) this.askTurn(c, P);
     if (c.end) { const d = T.x.length - 1 - c.u - c.hl - 1; if (d < P.gap) { P.gap = Math.max(.05, d); P.lead = 0; } }
     if (this.rounds.size && c.leg?.S.pack && P.gap > .05 && (this.rounds.has(c.leg.S) || c.zones.some(o => o.held && o.b > c.u && this.roundOf(o)))) this.sideBy(c, P);
-    if (c.patient < 0) c.patient = Math.min(0, c.patient + dt); else if (c.v < 4 && P.gap > .05) { const tight = c.zones.some(o => Math.abs(o.bend) > 2.2 && o.a - c.u < 3 && o.b > c.u); if ((tight || c.near) && this.brushes(c, P, tight)) { if ((c.patient += dt) > (c.near && this.who?.soft === 1 || !tight ? 5 : 60 /* the row on the big road moves in the end */)) c.patient = -6; /* not without end: the other one may wait for him too. Then he has six seconds to get past */ } else c.patient = Math.max(0, c.patient - dt); }
+    if (c.patient < 0) c.patient = Math.min(0, c.patient + dt); else if (c.v < 4 && P.gap > .05) { const tight = c.zones.some(o => Math.abs(o.bend) > 2.2 && o.a - c.u < 3 && o.b > c.u); if ((tight || c.near) && this.brushes(c, P, tight)) { if ((c.patient += dt) > (c.near && this.who?.soft === 1 || !tight || this.onFoot ? 5 : 60 /* the row on the big road moves in the end */)) c.patient = -6; /* not without end: the other one may wait for him too. Then he has six seconds to get past */ } else c.patient = Math.max(0, c.patient - dt); }
     if (who?.soft) this.horn(c, P);
     this.advance(c, P, dt, v0);
     this.leaveZones(c);
@@ -1095,9 +1095,9 @@ export class Locals {
       const gap = Math.max(.05, on - 3.4); if (gap < P.gap) { P.gap = gap; P.lead = 0; }
     }
   }
-  /** the rider stands or creeps close beside c: c does not drive on while its side or its tail would swing into him. In a sharp turn (tight) this holds for everybody who stands there */
+  /** the rider stands or creeps close beside c: c does not drive on while its side or its tail would swing into him. In a sharp turn (tight) this holds for everybody who is there, also on foot */
   brushes(c, P, tight) {
-    const { B, n } = P; for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c || b.soft === 2 || (b.soft === 1 ? !c.near || b.v > 3 : !tight || b.v > .8 && !(b.c?.road >= 0) /* those of the big road also while they drive */) || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > (c.hl + b.hl + 2) ** 2) continue; if (this.swings(c, b)) { P.gap = .05; P.lead = 0; return true; } }
+    const { B, n } = P; for (let k = 0; k < n; k++) { const b = B[k]; if (b.c === c || (b.soft === 2 ? !tight || !b.person : b.soft === 1 ? !c.near || b.v > 3 : !tight || b.v > .8 && !(b.c?.road >= 0) /* those of the big road also while they drive */) || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > (c.hl + b.hl + 2) ** 2) continue; if (this.swings(c, b)) { if (b.person) this.walkers.call(b.person, c); /* the tail comes round to somebody at the edge: he asks for a step to the side */ this.onFoot = !!b.person; P.gap = .05; P.lead = 0; return true; } }
     return false;
   }
   /** on a roundabout two come together side by side, one from outside and one who drives round: the one whose nose is behind lets the other one go ahead */
