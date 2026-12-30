@@ -1,4 +1,4 @@
-import { apron, dustAt, roadPaint, shopMetres, walkRise, SHOP_TAR } from './murree.js';
+import { apron, dustAt, roadPaint, shopMetres, walkRise, SHOP_TAR, SHOP_EDGE, WARIS_WALK } from './murree.js';
 import { redBank, redWalls } from '../../town/red.js';
 import { trenchBank } from './trench.js';
 import { spans, approach, rampField, mouths, pierIslands } from './faizabad.js';
@@ -71,6 +71,7 @@ export const paintedLanes = (P, s) => P.at(Math.min(P.length - 1, Math.max(0, Ma
 export function buildChunk(id, net, near, route) {
   const [cx, cz] = id.split('_').map(Number), S = 256, x0 = cx * S, z0 = cz * S, inside = (x, z) => x >= x0 && x < x0 + S && z >= z0 && z < z0 + S;
   const blocks = new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings)), T = net.terrain;
+  let shops;
   const lakeRamp=route.north.at(16720);
   const nearRamp=Math.abs(lakeRamp.x-x0-S/2)<S/2+64 && Math.abs(lakeRamp.z-z0-S/2)<S/2+64;
   const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], green: [], planter: [] };
@@ -166,6 +167,22 @@ export function buildChunk(id, net, near, route) {
   };
   for (const rib of [...net.route, ...net.ways]) alongRib(rib);
 
+  // Only the outer edge at street level collects shop dust. At a fork
+  // follow the surface road, leaving the flyover and the tunnel alone.
+  function asphalt(o, north) {
+    if (!o.rib.way && lidAt(o)) return 1.3;
+    const L = o.L;
+    if (north > 9000 || L.mode !== 'kerb' || L.hide || L.shared || L.beside || L.open) return 1;
+    // The shop rows in the film include fronts missing from the map.
+    if (o.rib.route === 1 && (north >= 232 && north < 704 || north >= 2040 && north < 2404 ||
+        north >= 2460 && north < 2590 || north >= 3102 && north < 4710)) return SHOP_EDGE;
+    // Elsewhere estimate from nearby shop plots on this side of the road.
+    shops ??= new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings.filter(b =>
+      b.shops?.length || b.use === 'commercial' || b.use === 'retail' ||
+      b.dist < 42 && !/school|college|hospital|government|mosque|stadium|train|station/.test(b.use))));
+    return shops.room(L.x,L.z,L.ox,L.oz,14) < 14 ? SHOP_EDGE : 1;
+  }
+
   function section(P, rib, other, s, p) {
     // Include the terminal cross sections even after coordinates are rounded.
     if(!rib.way && (s===0 || s===P.length)){
@@ -213,6 +230,7 @@ export function buildChunk(id, net, near, route) {
     // The opposite road runs backwards. Its closest segment uses two-metre stations.
     const north = rib.route===1 ? s : o.north ?? P.length-s;
     o.paint = roadPaint(north);
+    const type = asphalt(o, north);
     // The top bit of each opening byte still tells which side is open.
     // Store lane and edge wear in the spare range. Decode before interpolation.
     const left = (o.L.open>.4 ? 255-o.paint.lane : o.paint.lane)/255;
@@ -222,7 +240,7 @@ export function buildChunk(id, net, near, route) {
       // adding the whole crown of the second road at the first road's edge.
       if((o.R.gap<0 || o.L.gap<0) && Math.abs(o.R.dy)<.1)y-=.004*(1-t*t);
       if(o.L.shared && t<0)y+=.009*t*t;
-      return road.r(p.x + p.rx * l, y, p.z + p.rz * l, nx + p.rx * t * 0.018, ny, nz + p.rz * t * 0.018, l, s, hw, lanes, left, right, k, lidAt(o) ? 1.3 : 1); });
+      return road.r(p.x + p.rx * l, y, p.z + p.rz * l, nx + p.rx * t * 0.018, ny, nz + p.rz * t * 0.018, l, s, hw, lanes, left, right, k, type); });
     return o;
   }
 
@@ -250,7 +268,9 @@ export function buildChunk(id, net, near, route) {
     const { p, hw, s, rib, L, R } = o, at = l => { const t = l / hw; let x = p.x + p.rx * l, z = p.z + p.rz * l, y = p.y + .05 * (1 - t * t), k = l; const q = net.near(x, z, r => r === rib.main);
       if (q && q.e < 0) { const m = rib.main.P.at((q.i + q.t) * 2), h = m.w / 2; x = m.x - m.rx * h; z = m.z - m.rz * h; y = m.y+.009; k = (x - p.x) * p.rx + (z - p.z) * p.rz; } return [x, y, z, k, q && q.e < 0]; };
     const pts = [-hw, -hw + .7, -hw / 3, hw / 3, hw - .7, hw].map(at); o.gone = pts.every(q => q[4]); o.sk = [sky(L.x, p.y, L.z), sky(p.x, p.y, p.z), sky(R.x, p.y, R.z)];
-    o.row = pts.map(([x, y, z, l]) => { const t = l / hw, k = t < 0 ? o.sk[1] + (o.sk[0] - o.sk[1]) * -t : o.sk[1] + (o.sk[2] - o.sk[1]) * t; return road.r(x, y, z, o.nx + p.rx * t * .018, o.ny, o.nz + p.rz * t * .018, l, s, hw, lanes, L.open > .4 || L.hide ? 1 : 0, R.open > .4 || R.hide ? 1 : 0, k, 1); });
+    const station = rib.way.from + s;
+    const type = asphalt(o, rib.way.side === 0 ? station : route.south.length - station);
+    o.row = pts.map(([x, y, z, l]) => { const t = l / hw, k = t < 0 ? o.sk[1] + (o.sk[0] - o.sk[1]) * -t : o.sk[1] + (o.sk[2] - o.sk[1]) * t; return road.r(x, y, z, o.nx + p.rx * t * .018, o.ny, o.nz + p.rz * t * .018, l, s, hw, lanes, L.open > .4 || L.hide ? 1 : 0, R.open > .4 || R.hide ? 1 : 0, k, type); });
     return o;
   }
   /** between the way and the ramp: plain asphalt up to the nose, then an island with a painted kerb */
@@ -535,14 +555,15 @@ export function buildChunk(id, net, near, route) {
         [[0,0],[.02,.24*f],[.14,.42*f],[.18,.92*f],[.42,.92*f],[.42,-.05]];
       if(wing && a.s===guard[0]){
         const end=d=>({x:A.x+A.ox*d,z:A.z+A.oz*d,ox:-a.p.dx,oz:-a.p.dz});
-        const reach=10;
-        for(const d of [0,reach]){
-          const sign=d ? 1 : -1;
+        // Start inside the parapet. Its return projects back over a bend in the road edge.
+        const inset=.16, reach=10;
+        for(const d of [inset,reach]){
+          const sign=d===reach ? 1 : -1;
           const face=(u,h)=>hard.v(A.x+A.ox*d-u*a.p.dx,a.p.y+h,A.z+A.oz*d-u*a.p.dz,
             sign*A.ox,0,sign*A.oz,u,h,COL.conc,sa,LAY.concrete);
           hard.q(face(0,-.32),face(.32,-.32),face(.32,.9),face(0,.9));
         }
-        strip(a,{...a,s:a.s+reach},end(0),end(reach),[[0,-.32],[0,.9],[.32,.9],[.32,-.32]],COL.conc,LAY.concrete,sa,sa);
+        strip(a,{...a,s:a.s+reach},end(inset),end(reach),[[0,-.32],[0,.9],[.32,.9],[.32,-.32]],COL.conc,LAY.concrete,sa,sa);
       }
       const layer = faiz ? 48 : way ? 45 : LAY.concrete;
       if (A.sg < 0 && exposedEnd(a)) parapetEnd(a,b,A,B,sa,sb,profile,layer);
@@ -637,7 +658,7 @@ export function buildChunk(id, net, near, route) {
       hard.q(mk(a, A, ta, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, tb, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));
       // Keep the same outline and blend the concrete into patches of grit.
       const walk=(o,E,d,y,sk,f)=>waris
-        ? mk(o,E,d,y,0,1,0,LAY.concrete,COL.conc,sk,0,LAY.dirt,.42+.58*f)
+        ? mk(o,E,d,y,0,1,0,LAY.concrete,COL.conc,sk,WARIS_WALK,LAY.dirt,.42+.58*f)
         : mk(o,E,d,y,0,1,0,LAY.paver,COL.paver,sk,dustAt(o===a ? ma : mb),LAY.dirt,f);
       hard.q(walk(a,A,.24,HA,sa,fa),walk(a,A,wa,HA,sa*.95,fa),walk(b,B,wb,HB,sb*.95,fb),walk(b,B,.24,HB,sb,fb));
     }
@@ -676,7 +697,7 @@ export function buildChunk(id, net, near, route) {
       }
       if(gravel)return hard.v(x,o.p.y+y,z,0,1,0,x,z,outer?COL.turf:COL.dust,sk*.95,LAY.dirt,LAY.grass,outer ? .76 : 0);
       if (waris) return mk(o,E,d,y,0,1,0,LAY.concrete,COL.conc,sk*(outer ? .9 : .95),
-        0,LAY.dirt,outer ? 1 : .42+.58*(o===a ? fa : fb));
+        WARIS_WALK,LAY.dirt,outer ? 1 : .42+.58*(o===a ? fa : fb));
       return mk(o,E,d,y,0,1,0,LAY.paver,COL.dust,sk*(outer ? .9 : .95),dustAt(o===a ? ma : mb),LAY.dirt,outer?1:o===a?fa:fb);
     };
     hard.q(shoulder(a,A,wa,HA,sa,false),shoulder(a,A,wa,HA,sa,true),shoulder(b,B,wb,HB,sb,true),shoulder(b,B,wb,HB,sb,false));

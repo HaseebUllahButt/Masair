@@ -54,6 +54,10 @@ const hooks = (mesh, it) => { const n = mesh.n, t = mesh.t, s = mesh.soft.length
 export function roadside(mesh, cell, lod, signs, net) { // wires: see cables()
   const small = lod === 1 && handheld.on, looks = new Map(lod ? bikeLooks(cell.items).map(o => [o.it, o]) : []), tall = /^(pole|transformer|chowk|flood|umbrella|shade|tarp|shelter|bill)/;
   for (const it of cell.items) if (lod || it.t !== 'bike') { if (small && !tall.test(it.t)) mesh.fine(() => drawItem(mesh, it, lod, signs, looks.get(it))); else drawItem(mesh, it, lod, signs, looks.get(it)); } // near bikes: bikes.js
+  floors(mesh, cell, lod, net);
+}
+/** what lies on the ground: the paving before the shops, the service lane, yards and patches. tools/feet.mjs measures it too */
+export function floors(mesh, cell, lod, net) {
   mesh.hush(() => { for (const f of cell.floor) if (f.lane) laneFloor(mesh, f, net); else if (f.yard) mesh.face(f.yard.map(p => [p[0], net.land(...p) + .045, p[1]]), f.yard.map(p => [p[0] / 3, p[1] / 3]), f.tone, .95, L.ROAD); else if (f.patch) patch(mesh, f, net); else forecourt(mesh, f, lod, net); });
 }
 
