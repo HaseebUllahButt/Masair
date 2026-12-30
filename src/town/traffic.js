@@ -48,7 +48,7 @@ export class Locals {
   /** D: drivers.js. town: net.js. sizes: [width, height, length] of each kind */
   // Every field by its own name, not in one bulk copy: after a bulk copy the browser keeps this object as a table and searches it at every read.
   constructor(D, town, sizes, seed = 7) {
-    this.thin = new Map(); this.D = D; this.town = town; this.sizes = sizes; this.seed = seed; this.cars = []; this.t = 0; this.claims = []; this.goes = new Map(); this.turns = new Map(); this.version = -1; this.spots = []; this.nearby = []; this.places = []; this.dist = []; this.pool = []; this.nb = [];
+    this.thin = new Map(); this.D = D; this.town = town; this.sizes = sizes; this.seed = seed; this.cars = []; this.t = 0; this.claims = []; this.goes = new Map(); this.uturns = new Map(); this.version = -1; this.spots = []; this.nearby = []; this.places = []; this.dist = []; this.pool = []; this.nb = [];
     this.plan = { gap: .5, lead: .5, crawl: .5, seen: .5, far: .5, aim: .5, n: 0, off: false, rests: false, load: false, behindLoad: false, who: null, fore: null, zone: undefined, leg: null, T: null, B: null };
     this.nbFolk = []; this.nbFolks = 0; this.nbOthers = 0; this.nbSight = 0; this.nbOf = null; this.firstFolk = 0; this.count = 0; this.strip = new Float64Array(4); this.bx = new Float64Array(256); this.bz = new Float64Array(256); this.spotX = NaN; this.spotZ = NaN; this.grid = new Int32Array(256); this.stops = new Map();
     this.want = 0; this.fresh = true; this.tick = 0; this.p = {}; this.blocks = []; this.shown = false; this.on = true; this.n = 0; this.turns = 0; this.lead = NaN; this.lead2 = NaN; this.meets = NaN;
@@ -61,7 +61,7 @@ export class Locals {
   // ---- the streets as the drivers see them ----
   /** once for each new street: its crossings in order, and a point every 10 m for the places where somebody may appear */
   read() {
-    const T = this.town; if (this.version === T.version) return; this.version = T.version; this.stops.clear(); this.goes.clear(); this.turns = new Map(); this.spots.length = 0; this.spotX = NaN; this.rings = new Map();
+    const T = this.town; if (this.version === T.version) return; this.version = T.version; this.stops.clear(); this.goes.clear(); this.uturns = new Map(); this.spots.length = 0; this.spotX = NaN; this.rings = new Map();
     // a small roundabout is one crossing with ways through it: its own street is no street for the traffic
     for (const S of T.streets) if (S.path && S.oneway && S.path.length < 90 && (S.a === S.b || S.a.kind === 'roundabout' && S.b.kind === 'roundabout' && Math.hypot(S.a.x - S.b.x, S.a.z - S.b.z) < 15 /* the one at Commercial Market has a gap: nobody drives over it */)) { const J = { id: 'ring ' + S.id, S, open: S.a !== S.b, L: S.path.length, x: 0, z: 0, r: S.path.length / 2 / Math.PI, out: [], ends: [] }, l = T.nodes.filter(N => N.ends.some(e => e.S === S)); let n = 0; for (let s = 0; s < J.L; s += 2, n++) { const p = S.path.at(s, this.p); J.x += p.x; J.z += p.z; } J.x /= n; J.z /= n; J.way = Math.sign(wrap(S.path.at(1, this.p).a - Math.atan2(this.p.z - J.z, this.p.x - J.x))); for (const N of l) { const at = N.ends.find(e => e.S === S).s; for (const e of N.ends) if (e.S !== S) J.out.push({ e, at }); this.rings.set(N, J); } this.rings.set(S, J); }
     for (const N of T.nodes) for (const e of N.ends) { let l = this.stops.get(e.S); if (!l) this.stops.set(e.S, l = []); if (!l.some(o => o.N === N && Math.abs(o.s - e.s) < 1)) l.push({ N, s: e.s }); } // a ring that begins and ends at one crossing meets it twice: at its start and at its end
@@ -89,27 +89,29 @@ export class Locals {
   /** Where the way ends for c, it turns round some metres before the end: the place for that, or null when the street is too narrow for its length.
    *  at = the crossing or the end of the street that he comes to */
   turnAt(c, S, d, at) {
-    if (S.pack || this.rings.has(S)) return null; if (S.oneway) return this.turnOver(c, S, at);
-    const s = at.s - d * (at.N ? at.N.join ? 12 : 7 : c.hl + 4), key = `${S.id} ${Math.round(s)} ${d}`; if (s < 4.5 || s > S.path.length - 4.5) return null;
-    let o = this.turns.get(key); if (!o) { const { x, z } = S.path.at(s, this.p); this.turns.set(key, o = { s, N: { id: 'turn ' + key, x, z, back: d, ends: [{ S, s }] } }); }
+    if (S.pack || S.oneway || this.rings.has(S)) return null;
+    const s = at.s - d * (at.N ? at.N.island ? 18 : at.N.join ? 12 : 7 : c.hl + 4), key = `${S.id} ${Math.round(s)} ${d}`; if (s < 4.5 || s > S.path.length - 4.5) return null;
+    let o = this.uturns.get(key); if (!o) { const { x, z } = S.path.at(s, this.p); this.uturns.set(key, o = { s, N: { id: 'turn ' + key, x, z, back: d, ends: [{ S, s }] } }); }
     return this.canReturn(c, S, o.N) ? o : null;
   }
-  /** At the end of one half of a wide road he turns over to the other half, when that begins beside it */
-  turnOver(c, S, at) {
-    const key = `${S.id} ${Math.round(at.s)} over`; let o = this.turns.get(key);
+  /** From one half of a wide road through a real gap to the other half: at the crossing N itself, or over the short piece of a side street between the two.
+   *  Used only when the way ahead leads nowhere */
+  crossOver(c, S, N) {
+    if (S.pack || !S.oneway || this.rings.has(S)) return null; const key = `over ${S.id} ${N.id}`; let o = this.uturns.get(key);
     if (o === undefined) {
-      o = null; const s = at.s - 3, p = S.path.at(clamp(s, 0, S.path.length), {}); let far = 19;
-      if (s > 12) for (const O of this.town.streets) {
-        if (O === S || !O.path || O.pack || O.shut || !O.oneway || bare(O) || O.path.length < 40 || this.rings.has(O)) continue;
-        const q = O.path.nearest(p.x, p.z), h = O.path.at(clamp(q.s, 3, 20), {}); if (q.s > 25 || Math.abs(wrap(h.a - p.a)) < 2.5) continue;
-        const g = O.path.at(Math.max(q.s, 1), {}), l = Math.hypot(g.x - p.x, g.z - p.z); if (l > 6 && l < far) { far = l; o = { s, N: { id: 'turn ' + key, x: (p.x + g.x) / 2, z: (p.z + g.z) / 2, back: 1, to: { S: O, s: Math.max(q.s, 1), d: 1, bend: Math.PI }, ends: [{ S, s }] } }; }
+      o = null; const at = N.ends.find(e => e.S === S)?.s ?? 0, h = S.path.at(clamp(at - 12, 1, S.path.length - 1), this.p).a, list = [[N, 0]];
+      for (const e of N.ends) if (e.S !== S) for (const q of this.stops.get(e.S) ?? []) { const l = q.s - e.s; if (q.N !== N && Math.abs(l) < 20 && !(e.S.oneway && l < 0)) list.push([q.N, Math.abs(l)]); }
+      for (const [M, l] of list) for (const e of M.ends) {
+        const O = e.S; if (O === S || !O.path || !O.oneway || O.pack || bare(O) || this.rings.has(O) || O.path.length - e.s < 40 || o && o.l <= l) continue;
+        const q = O.path.at(clamp(e.s + 14, 0, O.path.length - 1), this.p), bend = wrap(q.a - h); if (Math.abs(bend) < 2.5) continue;
+        o = { S: O, s: e.s, d: 1, bend, M, l };
       }
-      this.turns.set(key, o);
+      this.uturns.set(key, o);
     }
-    return o && this.fits(c.kind, o.N.to.S, o.N.to.s + 6) ? o : null;
+    return o && this.fits(c.kind, o.S, o.s + 6) ? o : null;
   }
   /** can he turn round there, and does the way back lead somewhere? */
-  returns(c, S, d, at, deep) { const o = this.turnAt(c, S, d, at); const to = o?.N.to; return !o ? 0 : deep > 0 && !(to ? this.leads(c, to.S, to.s, 1, deep - 1) : this.leads(c, S, o.s, -d, deep - 1)) ? 0 : to ? 2 : 1; }
+  returns(c, S, d, at, deep) { const q = at.N && this.crossOver(c, S, at.N); if (q && (deep < 1 || this.leads(c, q.S, q.s, 1, deep - 1))) return 2; const o = this.turnAt(c, S, d, at); return o && (deep < 1 || this.leads(c, S, o.s, -d, deep - 1)) ? 1 : 0; }
   /** the ways out of a crossing for c, which comes along street S in direction d */
   arms(c, N, S, d, last = false, most = 2.3) {
     const out = [], h = S ? S.path.at(clamp(N.ends.find(e => e.S === S)?.s ?? 0, 1, S.path.length - 1), this.p).a + (d < 0 ? Math.PI : 0) : null;
@@ -204,7 +206,7 @@ export class Locals {
       const left = (L.at.s - L.s) * d; if (left > L.cut) { L.s += d * Math.min(1, left - L.cut); const [x, z] = this.spot(c, S, L.s, d); this.put(c, x, z); if (left - L.cut < 1.01) L.cut = Math.max(L.cut, left - 1 + 1e-6); continue; }
       const A = L.arm; if (!A) { if (L.soon) L.at = null; else c.leg = null; c.end = true; return; }
       if (A.S === S && Math.abs(A.bend) < .5 && L.at.N.ends.length < 2) { L.at = null; L.s += d * .5; continue; } // no real crossing
-      const O = L.at.N.island, a = c.line.x.length - 1, len = L.at.N.back ? L.cut : O ? 10.5 : A.S === S && !A.ring ? 7 : Math.abs(A.bend) < .7 ? (A.S && A.S.path.at(clamp(A.s, 0, A.S.path.length - .01), this.p).w < 4 ? 10 /* a small crossing in the lanes */ : 13) : 7.5, zone = new Zone(A.ring?.J ?? L.at.N, a, 0, A.bend, S.id * 2 + (d > 0 ? 1 : 0), [A.ring?.J ?? L.at.N], A.road ?? -1, false, 0);
+      const O = L.at.N.island, a = c.line.x.length - 1, len = L.at.N.back ? L.cut : O ? 10.5 : A.S === S && !A.ring ? 7 : Math.abs(A.bend) < .7 ? (A.S && A.S.path.at(clamp(A.s, 0, A.S.path.length - .01), this.p).w < 4 ? 10 /* a small crossing in the lanes */ : 13) : 7.5, zone = new Zone(A.ring?.J ?? L.at.N, a, 0, A.bend, S.id * 2 + (d > 0 ? 1 : 0), A.M && A.M !== L.at.N ? [L.at.N, A.M] : [A.ring?.J ?? L.at.N], A.road ?? -1, false, 0);
       if (A.road != null) { const R = this.D.roads[A.road], s = Math.min(A.s + len + 1, R.length - 12), p = R.at(s, this.p), lat = Drivers.lane(p, 0), h = p.a; zone.s = s; this.curve(c, p.x + p.rx * lat, p.z + p.rz * lat, h); for (let i = 1; i < 8; i++) { const q = R.at(s + i, this.p), l = Drivers.lane(q, 0); this.put(c, q.x + q.rx * l, q.z + q.rz * l); } c.leg = null; }
       else { this.inner = !!A.ring && A.ring.to - A.ring.from > 30; if (A.ring) for (let s = A.ring.from + 7; s < A.ring.to - 5; s += 5) { const [x, z, h] = this.spot(c, A.ring.J.S, s % A.ring.J.L, 1); this.curve(c, x, z, h); } const M = this.next(A.S, A.s, A.d), room = M ? Math.max(2.5, Math.abs(M.s - A.s) - 5.2) : 99; /* the next crossing may be close */ const s = A.s + A.d * Math.min(len, room, (A.d > 0 ? A.S.path.length - A.s : A.s) - 1), [x, z, h] = this.spot(c, A.S, s, A.d);
         if (O) this.round(c, O, this.spot(c, S, L.s, d)[2], h);
@@ -235,9 +237,9 @@ export class Locals {
     const A = L.arm, far = Math.abs(L.at.s - L.s); if (!A) return .5; if (L.at.N.back) return Math.min(2, far); let m = L.at.N.island ? 10 : A.ring ? 8 : Math.abs(A.bend) < .7 ? 9 : 7; if (A.road != null) for (; m < 20; m++) { const [x, z] = this.spot(c, L.S, L.at.s - L.d * m, L.d); if (this.town.main(L.at.N, x, z).e > c.hw + .5) break; } else if (Math.abs(A.bend) < .7 && this.wide2(A.S) && !this.wide2(L.S)) for (; m < Math.min(60, far); m += 2) { const [x, z] = this.spot(c, L.S, L.at.s - L.d * m, L.d), y = this.p.y; if (!this.town.near(x, z).some(q => q.e < c.hw + .3 && Math.abs(q.y - y) < 3 && (q.S === A.S || q.S !== L.S && this.wide2(q.S) && L.at.N.ends.some(e => e.S === q.S)))) break; } // the line to wait at lies beside the big road, not on it. Also beside the wide road that ends at the same place: Faisal Avenue at Zero Point
     return Math.min(m, far);
   }
-  turnRound(c, L) { const { S, d } = L, o = this.turnAt(c, S, d, L.at); if (!o || (o.s - L.s) * d < 1) return null; L.at = o; return this.choose(c, o.N, S, d); }
+  turnRound(c, L) { const { S, d } = L, q = L.at.N && this.crossOver(c, S, L.at.N); if (q) return q; const o = this.turnAt(c, S, d, L.at); if (!o || (o.s - L.s) * d < 1) return null; L.at = o; return this.choose(c, o.N, S, d); }
   choose(c, N, S, d, L) {
-    if (N.to) return N.to; if (N.back) return { S, s: N.ends[0].s, d: -d, bend: Math.PI };
+    if (N.back) return { S, s: N.ends[0].s, d: -d, bend: Math.PI };
     let l = this.arms(c, N, S, d); const z = c.zones.at(-1), M = z && !z.held && Math.abs(z.bend) > .7 && z.nodes.at(-1); if (M && Math.hypot(M.x - N.x, M.z - N.z) < 24) { const w = l.filter(a => Math.abs(a.bend) < .5); if (w.length) l = w; } /* one turn in one passage: nobody goes round and round */
     if (!l.length && L) { const o = this.turnRound(c, L); if (o) return o; }
     if (!l.length) { l = this.arms(c, N, S, d, true, 2.9); const w = l.filter(a => a.road != null || this.wide(c, a.S, a.s, a.d)); if (w.length) l = w; } if (!l.length) { this.any = true; l = this.arms(c, N, S, d, true, 2.9); this.any = false; if (!c.bike && l.length > 1) { const w = l.map(a => a.S ? a.S.path.at(clamp(a.s + a.d * 8, 0, a.S.path.length - 1), this.p).w : 9), most = Math.max(...w); l = l.filter((a, i) => w[i] > most - .3); } /* all are too narrow for two cars: he takes the widest, never the lane beside it where he meets the bikes nose to nose */ } /* never without a way out */ let r = this.rnd() * l.reduce((a, o) => a + o.like, 0); const o = l.find(o => (r -= o.like) <= 0) ?? l[0] ?? null; if (o?.S && S?.pack && this.wide2(o.S) && !this.wide2(S)) this.nearLane(c, N, S, d, o); return o; }
@@ -489,8 +491,10 @@ export class Locals {
     // somebody still stands in the middle of this passage and waits for his next crossing: he goes first
     for (const b of this.cars) if (b !== c && b.v < 4 && b.ask && !b.ask.held && b.ask.way !== o.way /* who stands beside him at the same mouth is his row */ && this.same(o, b.ask)) for (let i = Math.max(0, Math.floor(o.a)), T = c.line; i <= o.b; i++) if ((T.x[i] - b.x) ** 2 + (T.z[i] - b.z) ** 2 < (c.hw + b.hw + (c.bike ? .3 : .75)) ** 2) { o.ready = false; return this.no(c, 'stands in the way: ' + b.id); }
     if (slant && !this.slips(c, o)) { o.ready = false; return this.no(c, 'no gap'); }
+    if (this.uTurn(o)) for (const b of this.cars) if (b !== c && b.v < 2 && b.after !== c && (b.z - c.z) * c.ch - (b.x - c.x) * c.sh < -.2 && b.still < 40 && this.beside2(c, b, .6) && b.zones.some(q => !q.held && q.way === o.way && q.nodes[0] === o.nodes[0])) return this.no(c, 'row beside ' + b.id); /* b stands close on his left. In a U-turn to the right his tail swings out to the left and meets b: b goes first */
     for (const [b, q] of this.claims) if (b !== c && !(slant && b.broad) && !this.blocked(b, c) && Math.abs(b.x - c.x) < 90 && Math.abs(b.z - c.z) < 90) {
-      o.seen = this.t; if (this.same(o, q)) { if (!(q.way === o.way && (Math.abs(q.bend - o.bend) < .35 && q.a - b.u + b.hl < mine - .2 || b.v > .8 && (b.x - c.x) * c.ch + (b.z - c.z) * c.sh > b.hl + c.hl + .4 && !this.over(c, o, b, q) /* out of his own row and in front of him, driving: he follows, else one bike after the other goes in and the car waits for all of them */)) && this.cuts(c, o, b, q)) { c.crossed = b; return this.no(c, 'crosses ' + b.id); } } // out of the same street and the same way: they follow each other
+      o.seen = this.t; if (q.way === o.way && this.uTurn(o) && this.uTurn(q) && q.nodes[0] === o.nodes[0] && b.u - b.hl - q.a < 6 && b.u < q.b) return this.no(c, 'row in the turn ' + b.id); /* two bikes side by side cut each other off when they turn over to the other half: one after the other */
+      if (this.same(o, q)) { if (!(q.way === o.way && (Math.abs(q.bend - o.bend) < .35 && q.a - b.u + b.hl < mine - .2 || b.v > .8 && (b.x - c.x) * c.ch + (b.z - c.z) * c.sh > b.hl + c.hl + .4 && !this.over(c, o, b, q) /* out of his own row and in front of him, driving: he follows, else one bike after the other goes in and the car waits for all of them */)) && this.cuts(c, o, b, q)) { c.crossed = b; return this.no(c, 'crosses ' + b.id); } } // out of the same street and the same way: they follow each other
       else if (this.meet(c, o, b, q)) return this.no(c, 'meets ' + b.id); } // crossings that lie close together
     for (const b of this.cars) if (b !== c && !(slant && b.broad) && !(led && !this.led(b))) { const k = b.ask; if (k && !k.held && (k.ready || this.t - (k.seen ?? -9) < 2.5) /* ready now, or a moment ago */ && k.way !== o.way && k.since < o.since && !this.heeds(b, c) && !this.stuck(b, c) && !(c.leg?.S.pack && this.waits(b, c)) /* his row stands because of c */ && (this.same(o, k) ? this.cuts(c, o, b, k) : b.still > 8 && Math.abs(b.x - c.x) < 90 && Math.abs(b.z - c.z) < 90 && this.meet(c, o, b, k)) /* also at the crossing beside it, or a stream there never lets him go */) { o.seen = this.t; return this.no(c, 'came later than ' + b.id); } } // first come, first served
     if (o.nodes[0].open != null && this.claims.filter(e => e[1].nodes[0] === o.nodes[0]).length > 9) return this.no(c, 'the ring is full');
@@ -790,6 +794,7 @@ export class Locals {
     const v0 = Math.min(c.v0, P.crawl, Math.sqrt(bend));
     this.giveBack(c, P);
     this.indicate(c, P);
+    if (zone && this.uTurn(zone) && zone.a - c.u < 24) this.behindTail(c, P, zone);
     if (zone) this.askTurn(c, P);
     if (c.end) { const d = T.x.length - 1 - c.u - c.hl - 1; if (d < P.gap) { P.gap = Math.max(.05, d); P.lead = 0; } }
     if (who?.soft) this.horn(c, P);
@@ -872,7 +877,7 @@ export class Locals {
   }
   /** how far to the side he wants to be, and one step of it */
   steer(c, P, dt) {
-    const { who, B, n } = P;
+    const { who, B, n } = P; if (c.pass && c.bike && c.zones.some(o => this.uTurn(o) && o.a > c.u && o.a - c.u < 24)) c.pass = null; /* before a U-turn he goes back into the row */
     const aim0 = this.kept(c, c.back != null && !c.pass && !c.rest ? c.back : c.rest ? c.rest.side : c.pass ? c.pass.side : Math.abs(c.side) > .1 && ((e, f) => e < 8 && f > e - .5)(this.room(c, B, n, 0, 9), this.room(c, B, n, c.side, 9)) ? c.side /* the next one stands there too */ : 0), aim = aim0, wish = c.pass ?? c.rest, turned = wish && Math.abs(wish.side - aim0) > .02 ? (wish.side = aim0, true) : false, move = Math.abs(aim - c.side) > .02 && this.full(c, B, n, Math.sign(aim - c.side)) ? 0 : clamp((aim - c.side) * 1.6, -1.2, 1.2) * Math.min(1, c.pass?.tight ? (c.rev > 0 && c.bike && (who?.soft === 1 || c.pass?.apart && aim < c.side) ? Math.max(c.v, .6) /* it also steers aside while it rolls back */ : c.v) * (c.bike ? 1.25 : c.steep > 1 ? 1.3 : c.steep ? .85 : .5) : c.v / 2); c.side += move * dt; if (Math.abs(aim - c.side) < .01) c.side = aim; c.latV = (c.latV || 0) + (move - (c.latV || 0)) * Math.min(1, dt * 5); P.aim = aim; P.off = turned;
   }
   /** he pulls out: is there room for it? */
@@ -1001,6 +1006,16 @@ export class Locals {
     c.ask = null; c.ind = c.rest ? -1 : c.pass ? (c.side < aim - .2 ? 1 : 0) : c.age > 3 && aim - c.side > .25 && !c.bike ? 1 : 0; for (const o of c.zones) { const d = o.a - c.u - c.hl; if (o.b > c.u && d < 24 && Math.abs(o.bend) > .35) c.ind = Math.sign(o.bend); if (o.road >= 0 && d < 24) c.ind = Math.sign(o.bend) || 1; }
   }
   /** a crossing ahead: is it his turn, and is there room behind it? */
+  /** a turn over to the other half of a wide road (crossOver) */
+  uTurn(o) { return Math.abs(o.bend) > 2.5 && o.road < 0 && !o.nodes[0].back && o.nodes[0].open == null; }
+  /** before a U-turn nobody drives up beside the one ahead: the tail of that one swings out */
+  behindTail(c, P, zone) {
+    for (const b of this.cars) {
+      if (b === c || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > 200 || b.ch * c.ch + b.sh * c.sh < .5) continue;
+      const on = (b.x - c.x) * c.ch + (b.z - c.z) * c.sh, side = Math.abs((b.z - c.z) * c.ch - (b.x - c.x) * c.sh), gap = on - b.hl - c.hl;
+      if (gap > -.3 && gap < P.gap && side < b.hw + c.hw + .7 && b.zones.some(q => q.way === zone.way && q.nodes[0] === zone.nodes[0])) { P.gap = Math.max(.05, gap - .3); P.lead = b.v; }
+    }
+  }
   askTurn(c, P) {
     const { who, zone, B, n, far, T } = P;
     if (zone) { const d = zone.a - c.u - c.hl; if (d < 5 + c.v * c.v / 3.5) { if (!zone.since) zone.since = this.t - Math.min(c.queued ?? 0, 25); /* the time in the row counts too, or newcomers from the other streets always go before the row */ c.ask = zone; const now = (this.n + c.id) % 4 === 0; /* asking costs time: every fourth step */ if (now) zone.ready = !!who?.c?.zones?.some(q => q.held && this.same(q, zone)); /* it waits only for somebody who is in the crossing */ const short = now && c.zones.some(o => o !== zone && !o.held && o.a > zone.a && o.a - zone.b < 22) /* a short piece to the next crossing: only with room for the whole vehicle behind this one, or it stands in this one */, full = zone.b - c.u + c.hl + 1, free = short ? this.room(c, B, n, c.side, full + 1) : 0, go = now && P.gap > d + c.hl * 2 + 1.5 && this.quiet(c, zone) || now && c.still > 6 && (short ? this.who : who)?.c?.v > .4 && (short ? free : P.gap) > d + c.hl * 2 + 3 && zone.road < 0 && !c.leg?.S.pack && zone.nodes.every(N => N.ends.length < 3 && N.open == null) /* past small side lanes he follows a row that moves, also at the pace of a handcart: waiting until it had passed three lanes took over a minute */ || (short ? free >= full || this.lead > 2 && !!this.who?.c && (this.leaves(this.who.c) /* the one in front drives on and does not stop in this piece */ || this.holds(c, zone)) || this.who?.soft === 2 && c.still > 4 && free > d + 5 : P.gap > d + Math.min(zone.b - zone.a + c.hl * 2 + 1, far - d - 1) || P.lead > 2.5 || who?.soft === 2 && c.still > 4 && P.gap > d + 5 /* people cross at the far side: he drives up to them, they are gone when he comes */); if (now) for (let i = 0; i < 3 && c.leg && T.x.length - 1 < zone.b + c.hl * 2 + 24; i++) this.extend(c, zone.b - c.u + c.hl * 2 + 25); /* the whole passage must be known */ if (now && !go && c.still > 3) { const w = (short ? this.who : who)?.person; if (w) this.walkers.call(w, c); } /* people leave the crossing for him */ if (now && !go) c.full = (short ? this.who : who)?.c ?? null, this.no(c, 'no room behind ' + ((short ? this.who : who)?.c?.id ?? ((short ? this.who : who)?.soft === 1 ? 'the rider' : (short ? this.who : who) ? 'people' : 'nobody'))); if (now && go && !(c.side > 1.4 && c.still < 3) /* first back on his own side, if there is room */ && this.may(c, zone)) { this.hold(c, zone); c.ask = null; c.still = Math.min(c.still, .5); c.stood = this.t; /* he starts now: not at once back in the row */ } else if (d + .3 < P.gap) { P.gap = Math.max(.05, d - .2); P.lead = 0; } } }

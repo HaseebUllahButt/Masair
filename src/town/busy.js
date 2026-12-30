@@ -5,7 +5,9 @@ import { hasProof, proven } from './proof.js';
 // The arch lane beside the Al Janat Mall: 4 to 10 people walk on each 20 m in the film yHsts0tdhkU (15 pictures, 01:55 to 03:35, November 2026, evening). Its day is not seen.
 // Only what a picture shows (proof.js): on a street without one nobody drives and nobody walks. Islamabad has its own counts.
 const runs = new WeakMap(), ALL = [[0, Infinity]], NONE = [];
-export const bare = S => !S.pack && !hasProof(S);
+/** a roundabout on the map joins the roads round it, so it is no street of its own */
+const ring = S => S.oneway && S.path?.length < 90 && S.a.kind === 'roundabout' && S.b.kind === 'roundabout';
+export const bare = S => !S.pack && !ring(S) && !hasProof(S);
 /** the parts of a street, in metres, where a picture shows people on foot */
 export function crowds(S) {
   if (S.pack) return ALL;

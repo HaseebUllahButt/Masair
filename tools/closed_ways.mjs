@@ -35,7 +35,10 @@ for (const [kind] of streetList(D)) {
     const { S, s, d, at, from } = list[i]; ways++;
     used.add(S); if (bare(S)) fault('drives into a bare street', `${name(S)}, from ${from}`, id);
     if (S.shut) fault('drives into a closed street', `${name(S)}, from ${from}`, id);
-    const turn = () => { const o = T.turnAt(c, S, d, at ?? { N: null, s: d > 0 ? S.path.length : 0 }); if (o) { turns.set(name(S), (turns.get(name(S)) ?? new Set()).add(id)); if (o.N.to) go(o.N.to.S, o.N.to.s, 1, name(S) + ' (turned over)'); else go(S, o.s, -d, name(S) + ' (turned round)'); } return !!o; };
+    const turn = () => {
+      const note = () => turns.set(name(S), (turns.get(name(S)) ?? new Set()).add(id)), q = at && T.crossOver(c, S, at.N); if (q) { note(); go(q.S, q.s, 1, name(S) + ' (turned over)'); return true; }
+      const o = T.turnAt(c, S, d, at ?? { N: null, s: d > 0 ? S.path.length : 0 }); if (o) { note(); go(S, o.s, -d, name(S) + ' (turned round)'); } return !!o;
+    };
     if (!at) { if (!turn()) fault('comes to an end', `${name(S)} ${d > 0 ? 'up' : 'down'}, from ${from}`, id); continue; }
     if (at.N.back) { if (!T.canReturn(c, S, at.N)) fault('cannot turn round', `${name(S)}`, id); continue; }
     let l = T.arms(c, at.N, S, d), forced = false;
