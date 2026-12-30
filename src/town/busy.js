@@ -47,5 +47,9 @@ const BUSY = {
   'Sarafa Bazar': { cars: 85, folk: 330 }, 'New Sarafa Bazar': { cars: 75, folk: 310 }, 'Urdu Bazar': { cars: 85, folk: 270 }, 'Landa Bazaar': { cars: 80, folk: 330 }, 'Bazaar Kalan': { cars: 80, folk: 300 }, 'Sootar Gali': { cars: 55, folk: 270 }, 'Tal Wali Gali': { cars: 50, folk: 230 },
   'Circular Road': { cars: 105, folk: 115 }, 'Kohati Bazaar': { cars: 105, folk: 170 }, 'Saidpur Road': { cars: 95, folk: 105 }, 'Jamia Masjid Road': { cars: 90, folk: 120 }, 'Kartarpura Road': { cars: 80, folk: 160 }, 'Commercial Market Road': { cars: 95, folk: 125 },
 };
-export const busy = S => BUSY[S.name] ?? FRONTAGES[S.name] ?? CALM;
+// The divided part of a road with a wide apron before the shops: people walk on the apron and not on the asphalt.
+// Film saidpur2_01, 00:00 to 01:24: one person crosses in eight pictures, nobody walks along the road, few walk on the apron.
+const APRON = { 'Saidpur Road': { cars: 95, folk: 50 } };
+export const byApron = S => !!S?.oneway && !!APRON[S.name];
+export const busy = S => (byApron(S) ? APRON[S.name] : BUSY[S.name]) ?? FRONTAGES[S.name] ?? CALM;
 export const bazaar = name => !!BUSY[name];

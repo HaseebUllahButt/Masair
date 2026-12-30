@@ -2,12 +2,12 @@
 // of points in front of it, one per metre: along the left side of its street, round the corner, along the next street. It drives on
 // that line and stops for whatever stands on it: other vehicles, the rider, somebody who fell. One crossing is for one of two lines that
 // cut each other. At the mouths of Murree Road a vehicle keeps its body and only changes its list: here it is ours, there of drivers.js.
-import { byApron, STOPS, allowed, streetList, streetSpeed, liking, lively } from './traffic-kinds.js';
+import { STOPS, allowed, streetList, streetSpeed, liking, lively } from './traffic-kinds.js';
 import { Car, Drivers, Ghost } from '../ride/drivers.js';
 import { Leg, Pass, Rest, Zone } from './things.js';
 import { cart, cartPace, cartSpace, passCart, pullIn } from './cart.js';
 import { WalkZone } from './walk-zone.js';
-import { bazaar, busy, WALK } from './busy.js';
+import { bazaar, busy, WALK, byApron } from './busy.js';
 import { Walkers, newBody } from './walkers.js';
 /** Srinagar Highway towards Zero Point, and the other way towards 7th Avenue: its three lanes end at the barrier and all must take one narrow slip road, so only part of the usual vehicles drive there */
 const FEW = { 723381366: .45, 129195493: .45, 129195488: .45, 129195494: .45, 1164110045: .45,
@@ -81,7 +81,9 @@ export class Locals {
     // Widths are smoothed. Split at the midpoint so a mapped 3.6 m lane
     // does not count as 3.5 m because of rounding at a bend.
     if (c.bike && !S.oneway && w < 3.55) return -Math.max(.1, w / 2 - c.hw - .16);
-    const most = w / 2 - c.hw - .35; if (c.bike && !S.oneway && w > 5) { const a = c.hw + .4, out = busy(S).folk ? most - .5 : most; return -(a + (out - a) * clamp(c.like, .04, .88)); } /* bikes use the whole width of their half */ return S.oneway ? -most + 2 * most * clamp(c.like * .8, 0, .85) * (w > 5.4 ? 1 : .08 /* a narrow one-way street: all keep left, and a bike gets past the row on the right */) : -clamp(w / 4 + (busy(S).folk ? w < 4.7 ? -.25 : 0 : .1), Math.min(c.hw + .25, most), most); }
+    // On the divided road of the counts the slower ones keep left and the faster ones right, so a rickshaw holds up no car
+    const apron = byApron(S), most = w / 2 - c.hw - (apron ? .6 /* room for the people beside the asphalt */ : .35); if (apron && !c.bike) return c.v0 < 8.6 ? -most : most * .75;
+    if (c.bike && !S.oneway && w > 5) { const a = c.hw + .4, out = busy(S).folk ? most - .5 : most; return -(a + (out - a) * clamp(c.like, .04, .88)); } /* bikes use the whole width of their half */ return S.oneway ? -most + 2 * most * clamp(c.like * .8, 0, .85) * (w > 5.4 ? 1 : .08 /* a narrow one-way street: all keep left, and a bike gets past the row on the right */) : -clamp(w / 4 + (busy(S).folk ? w < 4.7 ? -.25 : 0 : .1), Math.min(c.hw + .25, most), most); }
   // Only allow a vehicle into a blind approach if it can turn across it.
   canReturn(c, S, N) {
     return !S.oneway && S.path.at(N.ends[0].s, this.p).w >= c.size[2] + .39;

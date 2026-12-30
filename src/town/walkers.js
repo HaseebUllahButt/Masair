@@ -1,10 +1,10 @@
 // People who walk on the road itself in the crowded streets, and cross it between the vehicles. Numbers only: city/life.js draws them,
 // tools/town_traffic.mjs tests them. Everybody walks along one edge, steps aside for whoever comes, looks before he crosses, and may
 // wait in the middle of the road for the other half. The rider always goes first; a driver has to brake for them.
-import { busy } from './busy.js';
+import { busy, byApron } from './busy.js';
 import { warm } from '../ride/drivers.js';
 import { byStrip } from './market.js';
-import { byApron, lively } from './traffic-kinds.js';
+import { lively } from './traffic-kinds.js';
 const LIVE = 165, GONE = 200, R = .22, LEVEL = { quiet: [.5, 30], normal: [1, 110], rush: [1.2, 135] }; // metres round the rider; radius of a body; part of the people in busy.js and the most at once
 const NEAR = 12; // metres. Two people 1 m apart along a street are never further apart than this, also in a sharp bend 6 m beside the middle
 const KIND = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7], FAMILY = [0, 0, 0, 1, 3, 3, 3, 4, 4, 4, 5, 5], SIDE = .68, /* metres between two who walk side by side */ clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
@@ -35,7 +35,7 @@ export class Walkers {
   /** where on the street: the outer row goes one way, the inner row the other way. A tight lane has one row */
   /** a narrow street where all drive one way, or a full street that must move: the vehicles keep left up to the edge, so people walk beside the asphalt */
   beside(S, width) { return !!S.oneway && width >= 3.3 && width < 5 || width > 5.6 && lively(S) || byApron(S); }
-  row(w, width) { return byApron(w.S) ? -.14 : this.beside(w.S, width) ? !w.S.oneway || w.side < 0 || (w.d > 0) === (w.side > 0) ? -.14 : .3 : width < 3.3 ? .26 : (w.d > 0) === (w.side > 0) ? .28 : .76; }
+  row(w, width) { return byApron(w.S) ? -.3 : this.beside(w.S, width) ? !w.S.oneway || w.side < 0 || (w.d > 0) === (w.side > 0) ? -.14 : .3 : width < 3.3 ? .26 : (w.d > 0) === (w.side > 0) ? .28 : .76; }
   /** a wide lane without drivers, like the arch lane of Commercial Market: most people stroll over its whole width, alone or two and three side by side */
   strolls(S, width) { return S.lanes === 0 && width > 5; }
   /** metres until he crosses such a road: seldom from the shops, soon from the middle strip. An estimate from the film */
@@ -54,7 +54,7 @@ export class Walkers {
   put(w) {
     const T = this.T.town; if (w.s === w.ps && w.lat === w.pl && T.version === w.pv) return; // he stands
     const q = w.S.path.at(w.s, this.p), over = Math.abs(w.lat) - q.w / 2;
-    w.x = q.x + q.rx * w.lat; w.z = q.z + q.rz * w.lat; w.off = over > .05 && byApron(w.S);
+    w.x = q.x + q.rx * w.lat; w.z = q.z + q.rz * w.lat; w.off = over > -.3 && byApron(w.S);
     const ground = w.lat === w.pl && T.version === w.pv ? this.ground(w) : T.height(w.x, w.z, w.S.level); w.ps = w.s; w.pl = w.lat; w.pv = T.version;
     w.y = (ground ?? w.y ?? 0) + (over > -.06 && w.S.walk && (!w.S.flatApron || byStrip(w)) ? Math.min(.15, (over + .06) * 1.9) : 0) + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
   }
@@ -160,7 +160,7 @@ export class Walkers {
         // Their distances along the road run in opposite directions.
         if (w.S.oneway && Math.abs(o.x - w.x) < .7 && Math.abs(o.z - w.z) < .7 &&
           (!twin || (o.x - w.x) ** 2 + (o.z - w.z) ** 2 < (twin.x - w.x) ** 2 + (twin.z - w.z) ** 2)) twin = o;
-      } else if (Math.abs(o.lat - w.lat) < R * 2) { const g = (o.s - w.s) * w.d; if (g > 0 && g < 1.05) { v = Math.min(v, o.d === w.d && o.mode === 'walk' ? Math.max(0, o.v - (g < .8 ? .4 : 0)) : 0); if (v < .1) { w.met = (w.met ?? 0) + dt; if (w.met > .4 && w.met < 2.5 && w.id > o.id) { const to = o.lat - Math.sign(o.lat || w.side) * .56; if (Math.abs(to) < half) w.dodge = to; } else if (w.met > 2.5 + (w.id % 5) * .3) { w.met = 0; w.dodge = null; w.d = -w.d; } } } } }
+      } else if (Math.abs(o.lat - w.lat) < R * 2) { const g = (o.s - w.s) * w.d; if (g > 0 && g < 1.05) { v = Math.min(v, o.d === w.d && o.mode === 'walk' ? Math.max(0, o.v - (g < .8 ? .4 : 0)) : 0); if (v < .1) { w.met = (w.met ?? 0) + dt; if (w.met > .4 && w.met < 2.5 && w.id > o.id) { const to = o.lat - Math.sign(o.lat || w.side) * (byApron(w.S) ? .5 : .56); if (Math.abs(to) < half) w.dodge = to; } else if (w.met > 2.5 + (w.id % 5) * .3) { w.met = 0; w.dodge = null; w.d = -w.d; } } } } }
     this.twin = twin; if (v > .2) w.met = Math.max(0, (w.met ?? 0) - dt); if (w.dodge != null && !(w.met > 0)) w.dodge = null; return v;
   }
   /** he walks round something: is it still there? */
@@ -195,7 +195,7 @@ export class Walkers {
     const m = clamp(base - w.lat, -.9 * dt, .9 * dt), ok = Math.abs(w.lat) > half + .5 || this.clear(w, O, 0, m) && !this.taken(w, m); /* first he lets others walk by */ this.face = a - w.side * Math.PI / 2; w.go = 0; if (ok) { w.lat += m; w.go = Math.abs(m) / dt; } else if (w.wait < -3) w.wait = this.rnd(4, 9); /* somebody waits there for him: he steps back to the goods and lets him pass */ if (Math.abs(w.lat - base) < .05) { g.who = null; w.last = g; w.gap = null; w.mode = 'walk'; w.wait = 0; }
   }
   taken(w, m) { for (let i = 0; i < this.m; i++) { const o = this.close[i]; if (o.S === w.S && Math.abs(o.s - w.s) < .5 && Math.abs(o.lat - w.lat - m) < .5 && (o.lat - w.lat) * m > 0) return true; } return false; }
-  turnBack(w, O, dt, W, half) { const lat = w.pair ? w.mid : w.side * (W < 3.7 ? half + .08 : half - .1), m = clamp(lat - w.lat, -.5 * dt, .5 * dt); if (this.clear(w, O, 0, m)) w.lat += m; w.wait -= dt; if (w.wait < 0) { w.d = -w.d; w.mode = 'walk'; w.wait = 0; if (W < 3.3) { w.mode = 'edge'; w.next = 0; } } }
+  turnBack(w, O, dt, W, half) { const lat = w.pair ? w.mid : w.side * (W < 3.7 ? half + .08 : byApron(w.S) ? half + .3 : half - .1), m = clamp(lat - w.lat, -.5 * dt, .5 * dt); if (this.clear(w, O, 0, m)) w.lat += m; w.wait -= dt; if (w.wait < 0) { w.d = -w.d; w.mode = 'walk'; w.wait = 0; if (W < 3.3) { w.mode = 'edge'; w.next = 0; } } }
   /** at the edge: he waits until the way over the road is free */
   wayOver(w, O, dt, W, half, a) {
     w.wait += dt; this.face = a - w.side * Math.PI / 2; const half1 = W > 5 ? 0 : -w.side * (half - .26); { const m = clamp(w.side * (W < 3.7 ? half + .08 /* a tight lane: beside the road, out of the way of the bikes */ : half - .12) - w.lat, -.5 * dt, .5 * dt); if (this.clear(w, O, 0, m)) w.lat += m; } if (this.free(w, O, w.lat, half1) && !this.crossing(w)) { w.mode = 'cross'; w.go = 0; w.wait = 0; } else if (w.wait > 14) { w.mode = 'walk'; w.next = this.rnd(4, 12); w.wait = 0; }
