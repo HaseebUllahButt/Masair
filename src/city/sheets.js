@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { FIRST } from './first-signs.js';
 import { picture, points, coming } from '../core/pictures.js';
 import { send } from '../core/sends.js';
-const NAMES = ['letters', 'marks'], known = new Set(FIRST.ids), STRIP = 256e3, HIGH = 1.25; // bytes for the card in one picture; a sheet is this much higher than wide (4096 x 5120)
+const NAMES = ['letters', 'marks'], known = new Set(FIRST.ids), STRIP = 256e3, HIGH = 1.5; // bytes for the card in one picture; a sheet is this much higher than wide (4096 x 6144)
 
 const look = (t, R) => { t.format = THREE.RedFormat; t.flipY = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); return t; };
 async function whole(name, R) { const t = look(new THREE.Texture(await picture(name)), R); t.needsUpdate = true; await send(R, () => R.initTexture(t)); return t; }
