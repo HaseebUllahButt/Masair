@@ -20,7 +20,7 @@ export function potPlant(F, R, lo, palm) {
   const g = m(L.CONCRETE, palm ? 0x9d978a : 0xd9dbd8), r = palm ? .5 : .32, h = palm ? .78 : .5, n = lo ? 6 : 10; F.tube(0, 0, 0, h, r * .8, r, n, g, false, .75, 1); F.tube(0, 0, h - .02, h, r, r * .8, n, m(L.PLASTER, 0x5a4532), true, .7, .7);
   if (!lo) F.m.fine(() => { for (let i = 0; i < 10; i++) { const a = i * .6283, c = Math.cos(a), s = Math.sin(a); F.bar([c * r * .82, .02, s * r * .82], [c * r * 1.01, h - .03, s * r * 1.01], .02, g); } });
   if (!palm) F.bar([0, h, 0], [.02, h + .6, 0], .025, W(0x7a6a50)); const k = lo ? 6 : palm ? 13 : 15, top = palm ? h : h + .6;
-  for (let i = 0; i < k; i++) { const a = i * 2.4 + R() * .5, x = Math.cos(a), z = Math.sin(a), l = palm ? R.in(.62, .86) : R.in(.34, .46), up = palm ? R.in(.35, 1.05) : R.in(.05, .5), w = palm ? .14 : .05, c = R.of(palm ? [0x4f7a32, 0x5f8a3a, 0x3f6528] : [0x4a7a3a, 0x5a8a44]), at = (t, v, b) => F.at((x * t - z * b) * l, top + v, (z * t + x * b) * l);
+  for (let i = 0; i < k; i++) { const a = i * 2.4 + R() * .5, x = Math.cos(a), z = Math.sin(a), l = palm ? R.in(.54, .72) : R.in(.3, .41), up = palm ? R.in(.35, 1.05) : R.in(.05, .5), w = palm ? .14 : .05, c = R.of(palm ? [0x4f7a32, 0x5f8a3a, 0x3f6528] : [0x4a7a3a, 0x5a8a44]), at = (t, v, b) => F.at((x * t - z * b) * l, top + v, (z * t + x * b) * l);
     const q = [at(0, 0, 0), at(.55, up, w / l), at(1, up * .55, 0), at(.55, up, -w / l)], uv = [[0, 0], [.5, 1], [1, 0], [.5, -1]]; F.m.face(q, uv, c, .96, L.LEAF); F.m.face([...q].reverse(), [...uv].reverse(), c, .72, L.LEAF); }
 }
 /** a closed stall under a grey cloth that hangs to the ground (f059) */
@@ -53,4 +53,9 @@ export function toys(F, R, lo) {
   for (let i = 0; i < (lo ? 5 : 11); i++) { const col = i % 4, row = i / 4 | 0; ball(-.5 + col * .3 + row * .13 + R.in(-.03, .03), -.18 + R.in(-.05, .05), row * .25, .14, M(R.of(gay))); }
   for (const [u, c] of [[-.55, 0xc8322a], [.35, 0x2a6fc0]]) { F.box(u - .3, u + .3, .08, .27, .1, .42, M(c), 'u', 1, .85); F.box(u - .2, u + .08, .27, .42, .13, .39, M(0xe6c81f), 'u'); if (!lo) for (const x of [-.2, .2]) for (const d of [.07, .41]) F.box(u + x - .08, u + x + .08, 0, .16, d, d + .05, M(DARK), 'u'); }
   F.box(.72, 1.2, 0, .5, -.3, .2, M(0x9a7a52), 'u'); for (let i = 0; i < (lo ? 2 : 4); i++) ball(.84 + (i % 2) * .25, -.16 + (i / 2 | 0) * .25, .5, .11, M(R.of(gay)));
+}
+/** a small round street tree on a thin trunk; one can walk past below its leaves (f054, before the Suzuki house) */
+export function sapling(F, R, lo) {
+  const bark = W(0x6b5a48), top = R.in(1.75, 1.9), [x, y, z] = F.at(0, 0, 0), a = -Math.atan2(F.rz, F.rx); F.tube(0, 0, 0, top + .3, .065, .045, lo ? 4 : 6, bark, false, .8, 1); if (!lo) for (const s of [-1, 1]) F.bar([0, top - .1, 0], [s * .32, top + .5, s * .12], .022, bark);
+  F.m.plant(0, x, y + top - .15, z, .78, 1.3, .78, a, R()); F.m.plant(0, x, y + top + .35, z, .6, 1.15, .6, a + .8, R());
 }
