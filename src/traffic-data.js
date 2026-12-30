@@ -1,4 +1,4 @@
-// Masair traffic reference. No game code reads these proposals yet.
+// Masair traffic. Only the Faizabad arrival trial reads these values.
 // Haque & Anwar (2024), Pakistan Development Review 63:2, table 5, p.334.
 // https://file.pide.org.pk/pdfpdr/2024/325-352.pdf
 // MTSSRI reported vehicles and passenger car units (PCU). The table gives no
@@ -59,7 +59,7 @@ export const BEHAVIOUR = {
   },
 };
 
-// Proposed limits for play. Keep these separate from the survey.
+// Settings for play. Keep these separate from the survey.
 export const GAME = {
   // Start at the survey scenarios near Faizabad. Quiet keeps about 60% of normal
   // as in the current fixed counts. No survey value exists for the quiet setting.

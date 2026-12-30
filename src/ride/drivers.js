@@ -4,6 +4,7 @@
 // in every step and not left to luck: nobody moves into a taken place, and a row never closes the whole road.
 import { KINDS, mixFor, dayDensity } from './mix.js'; // which vehicles drive here, how fast and where they stop: docs/TRAFFIC.md
 import { turns } from '../core/ground/turns.js';
+import { Arrivals, onApproach } from './arrivals.js';
 import { Branches } from './branches.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export { KINDS };
@@ -169,7 +170,7 @@ export class Drivers {
   between([a, b]) { return this.rnd(a, b) / 1; }
   /** metres to the next vehicle at an edge: short inside a group, long after it */
   gapFor(e) { const L = LEVELS[this.level]; if (e.band > 0) return (e.gap = this.rnd(3.5, 6.5)); if (!(e.left > 0)) { e.left = Math.round(this.between(L.group)); return (e.gap = this.between(L.gap) / (this.thin * (e.dens ?? 1))); } e.left--; return (e.gap = this.between(L.head)); }
-  enter(road, s, e, k) {
+  entryKind(road, s, k) {
     // Bikes and rickshaws fill the approaches to the markets. Keep two identical cars out of the same group.
     const busy = !this.night && road === this.main && this.murree(road, s);
     if (busy && this.market.length) {
@@ -191,6 +192,10 @@ export class Drivers {
         break;
       }
     }
+    return k;
+  }
+  enter(road, s, e, k, chosen = false) {
+    if (!chosen) k = this.entryKind(road,s,k);
     const c = this.add(road, s, k); if (!c) return c; if (e.with && e.pace) c.v0 = e.pace * this.rnd(0.98, 1.03); if (c.bike) e.pace = c.v0; c.v = Math.min(c.v, c.v0); c.hold = c.v0; if (this.pal > 6 && road === this.main && s > this.me[road].s && this.me[road].face > 0) { c.co = 0.8; c.hold = clamp(this.pal * 0.8, c.v0 * 0.72, c.v0); c.v = Math.min(c.v, c.hold); } return c; }
   flow() {
     if (this.staged || !this.mix[0].kinds.length) return; const first = this.fresh !== false; this.fresh = false; if (first) this.filled = this.t;
@@ -198,6 +203,21 @@ export class Drivers {
     for (const road of [0, 1]) {
       const m = this.me[road], L = this.lists[road], own = road === this.main, up = m.face > 0, back = this.pal > 9 ? Math.max(100, BEHIND - (this.pal - 9) * 11) : BEHIND, lo = m.s - (up ? BEHIND : AHEAD), hi = m.s + (up ? AHEAD : own ? BEHIND : Math.max(130, back)), E = this.edge[road], out = this.loops.find(o => o.near && o.from === road), into = this.loops.find(o => o.near && o.to === road), first0 = into ? into.b + 14 : this.lim[road][0], last0 = out ? out.a - 24 : this.lim[road][1]; E.a ??= {}; E.b ??= {}; E.a.dens = E.b.dens = this.mix[+this.lake(road, m.s)].dens;
       for (let i = L.length - 1; i >= 0; i--) { const c = L[i]; if (c.loop) continue; if (own && up) { const d = c.s - m.s; if (d > 0) c.led = true; else if (c.led && d < -back && c.v < m.v - 1) { this.remove(c); continue; } } /* a quick rider has left it behind for good: its place is needed in front */ if (c.s < lo - 45 || c.s > hi + 45 || c.s > (out ? out.a + 6 : last0 + 2) || c.s < (into ? into.b - 6 : first0 - 3)) this.remove(c); }
+      if (!this.free && onApproach(road,m.s)) {
+        const flip = m.was !== undefined && m.was !== m.face;
+        m.was = m.face;
+        if (!E.clock || flip || E.clock.night !== this.night || E.clock.level !== this.level) {
+          E.clock = new Arrivals(this,road,LEVELS[this.level].group,lo,hi);
+        }
+        if (first) E.clock.fill(this,lo,hi,E.a,own ? Math.max(16,this.keep) : 0);
+        else if (flip) {
+          // Keep existing vehicles, including the 45 m margin outside the old window.
+          if (up) E.clock.fill(this,m.s+BEHIND+45,hi,E.b,190);
+          else E.clock.fill(this,lo,m.s-BEHIND-45,E.a,190);
+        } else E.clock.advance(this,lo,hi,E);
+        continue;
+      }
+      if (E.clock) E.clock = null;
       let dens = own ? 0.82 + 0.53 * clamp((this.pal - 4) / 5, 0, 1) - 0.73 * clamp((this.pal - 12) / 6, 0, 1) : 1.5 - 0.25 * clamp(1 - this.pal / 6, 0, 1); /* a rider at 45 has company that stays, so fewer are needed far ahead; a quick one meets more */ // the other side is a little calmer
       // Tighten groups in the daytime. Keep the night and rush-hour spacing.
       const busy = own && up ? this.murree(road, m.s) : 0;
