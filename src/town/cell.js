@@ -1,31 +1,45 @@
-// Street points carry x, z and height. All other outlines use x and z.
-// Both operations take a fresh cell and replace only its coordinate lists.
-function lines(cell, change) {
-  for (const edge of cell.edges) edge[2] = change(edge[2], 3);
-  for (const plot of cell.plots) plot[0] = change(plot[0], 2);
-  function rings(area) {
-    for (let i = 0; i < area.length; i++) area[i] = change(area[i], 2);
+// The build writes one file per cell. See packCell in tools/map/town/client.mjs.
+export function unpackCell(buffer) {
+  const b = new Uint8Array(buffer), known = [];
+  let at = 0;
+  function count() {
+    let n = 0, shift = 0;
+    do {
+      if (at === b.length || shift > 28) throw Error('Bad road cell');
+      n |= (b[at] & 127) << shift;
+      shift += 7;
+    } while (b[at++] & 128);
+    return n;
   }
-  for (const area of cell.asphalt) rings(area);
-  for (const area of cell.walks) rings(area);
-  for (const [, area] of cell.junctions) rings(area);
-  return cell;
-}
-
-// Store the first point in centimetres and the short steps to the next points.
-export function packCell(cell) {
-  return lines(cell, (points, stride) => {
-    const steps = points.flat();
-    for (let i = steps.length - 1; i >= stride; i--) steps[i] -= steps[i - stride];
-    return steps;
-  });
-}
-
-export function unpackCell(cell) {
-  return lines(cell, (steps, stride) => {
-    for (let i = stride; i < steps.length; i++) steps[i] += steps[i - stride];
-    const points = [];
-    for (let i = 0; i < steps.length; i += stride) points.push(steps.slice(i, i + stride));
+  const signed = n => (n >>> 1) ^ -(n & 1);
+  const list = read => Array.from({length: count()}, read);
+  function ring() {
+    const n = count(), points = [];
+    while (points.length < n) {
+      const tag = count();
+      if (tag & 1) {
+        // Walk back along the adjoining surface. Copy each point for the mesh builder.
+        const [other, i] = known[known.length - (tag + 1) / 2];
+        const m = count();
+        for (let j = 0; j <= m; j++) points.push(other[i - j].slice());
+      } else {
+        known.push([points, points.length]);
+        const [x,z] = points.at(-1) ?? [0,0];
+        points.push([x + signed(tag / 2), z + signed(count())]);
+      }
+    }
     return points;
+  }
+  const area = () => list(ring);
+  const edges = list(() => {
+    const last = [0,0,0], step = [0,0,0];
+    return [count(), count(), list(() => last.map((v, j) => {
+      step[j] += signed(count());
+      return last[j] = v + step[j];
+    }))];
   });
+  const junctions = list(() => [count(), area()]), asphalt = list(area), walks = list(area);
+  const plots = list(() => [ring(), count(), null, null, null, count()]);
+  const extra = at < b.length ? JSON.parse(new TextDecoder().decode(b.subarray(at))) : {};
+  return {edges, junctions, asphalt, walks, plots, ...extra};
 }
