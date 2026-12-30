@@ -1,8 +1,8 @@
 // The houses behind the brick arches of Raja Bazaar, the walking street, each with its metres along the street (bays.js), its height and its colours. One whole row on both sides, open only at the side lanes of the map.
 // SEEN one by one in street pictures: from the Dingi Khoi gate (n1 to n4, August 2026) the west side back to 270 m and the east side back to 313 m; from the Fowara gate (fa1, fw1, July 2026) the west side up to 133 m. Good to 1 m at the gates and to about 5 m at the far ends.
 // ESTIMATED: the houses between them (WEST_MID, EAST_MID). The pictures show that the row goes on, not which house stands where. They are ordinary houses with the heights, widths and faces of the seen ones beside them. They have no name and no board.
-// The ground floor lies behind the arches and cannot be seen: closed shutters.
-import { A, T, N, HALF, DEEP } from '../landmarks/raja/bays.js';
+// The ground floor lies behind the arches. Behind an open arch (bays.js) stands an open shop as wide as the arch from pillar to pillar, all goods inside the house; behind the others closed shutters.
+import { A, T, N, HALF, DEEP, BAY, bays, shopsOf } from '../landmarks/raja/bays.js';
 const LINE = HALF + DEEP + .12, GROUND = 5.8;
 const f = (skin, wall, win, glass, frame, more) => ({ skin, wall, win, glass, frame, ...more });
 // from, to in metres, floors, height, face, depth
@@ -46,7 +46,14 @@ const EAST_MID = [
   ...fill(164.6, 263.8, [[6, 3, 10.8, sand], [7.6, 4, 13.1, balcony], [4.6, 3, 9.7, cement], [5.8, 3, 10.4, cream], [8.4, 4, 12.8, black], [4.8, 2, 8.5, brown], [6.6, 3, 11.1, white], [5.2, 4, 12.5, rose], [7.2, 3, 10.2, worn], [6.2, 3, 10.9, slate], [4.4, 3, 9.5, hollow], [8.2, 4, 13.3, pale], [5.6, 3, 10.5, sage], [6.8, 3, 10, ash], [5, 4, 12.3, green]]), // then a lane
   ...fill(270.2, 303.6, [[6.4, 3, 10.6, cream], [5, 3, 9.8, brown], [8, 4, 12.7, worn], [4.8, 2, 8.3, white], [6.6, 3, 10.4, cement]]), // then Bohar Bazaar
 ];
+// what an open shop shows: the trade and the goods of a shop without a name (city/wares.js)
+const GOODS = { c: [['cloth', 'Al-Karam Cloth House'], ['cloth', 'Raja Garments']], s: [['shoes', 'Pak Shoes']], k: [['home', 'Crockery Centre']], d: [['grocery', 'Kashmir Dry Fruits']], p: [['spice', 'Herbal Medicine']] };
+/** the ground floor of a house from a to z metres along the street: one shop for each arch that stands before it. u is counted from the left as a buyer sees it: from the south on the west side, from the north on the east side */
+const behind = (side, a, z) => {
+  const S = shopsOf(side), L = bays(side).map(([m], k) => ({ ...S[k], m, k })).filter(q => q.m > a + .3 && q.m < z - .3), cut = [a, ...L.slice(1).map((q, i) => (q.m + L[i].m) / 2), z];
+  return (L.length ? L : [{}]).map((q, i) => { const [from, to] = q.open ? [Math.max(cut[i], q.m - BAY / 2), Math.min(cut[i + 1], q.m + BAY / 2)] : [cut[i], cut[i + 1]], [trade, sells] = GOODS[q.kind ?? 'c'][q.k % GOODS[q.kind ?? 'c'].length || 0]; const w = z - a - .04, u = [from - a, Math.min(w, to - a)], own = side === 'west' ? u : [w - u[1], w - u[0]]; return { u: own.map(x => +Math.max(0, x).toFixed(2)), trade, plain: '#2f2c28', ...(q.open ? { state: 'open', open: 1, sells } : { state: 'shut' }) }; }).sort((p, q) => p.u[0] - q.u[0]);
+};
 const row = (side, list) => list.map(([a, z, levels, h, face, deep, own = {}]) => { const s = (a + z) / 2, l = (LINE + (own.line ?? 0)) * (side === 'west' ? -1 : 1), w = +(z - a - .04).toFixed(2), sg = Math.sign(l), n = Math.max(1, Math.round(w / 3.7));
   return { street: 'Raja Bazar', side, name: `Arches ${side} ${Math.round(s)}`, x: +(A[0] + T[0] * s + N[0] * l).toFixed(2), z: +(A[1] + T[1] * s + N[1] * l).toFixed(2), w, along: T, out: [N[0] * sg, N[1] * sg], levels, h, ground: own.ground ?? (levels > 1 ? GROUND : 4.5), over: own.over ?? 5.65, ...(deep ? { deep } : {}), face,
-    shops: Array.from({ length: n }, (_, i) => ({ u: [+(w * i / n).toFixed(2), +(w * (i + 1) / n).toFixed(2)], trade: own.trade ?? 'cloth', ...(own.sells ? { sells: own.sells } : {}), state: 'shut', plain: own.plain ?? '#5f5c56' })) }; });
+    shops: !own.trade ? behind(side, a, z) : Array.from({ length: n }, (_, i) => ({ u: [+(w * i / n).toFixed(2), +(w * (i + 1) / n).toFixed(2)], trade: own.trade, ...(own.sells ? { sells: own.sells } : {}), state: 'shut', plain: own.plain })) }; });
 export const RAJA = [...row('west', [...WEST, ...WEST_MID]), ...row('east', [...EAST, ...EAST_MID])];

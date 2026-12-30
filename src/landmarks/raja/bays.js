@@ -10,3 +10,13 @@ export const ROWS = {
 };
 /** the arches of one side: [middle, first, last of its group], in metres along the street */
 export const bays = side => ROWS[side].flatMap(([a, n]) => Array.from({ length: n }, (_, i) => [a + (i + .5) * BAY, i === 0, i === n - 1]));
+/** what is behind each arch, group by group as in ROWS. First letter: the kind of shop, C cloth, S shoes, K crockery, D dry fruit, P spices; a capital is an open shop, a small letter a closed shutter.
+ *  Second letter: the colour of the words on the black board over the arch, Y yellow, R red, W white, G green, - no board. SEEN at both gates: almost every arch has such a board, and the colours of the first ones.
+ *  ESTIMATED: which arch is open (about half), what it sells, all colours between the gates. The words can be read on one board only (Ham Dam Dawakhana), so the others say just the kind of shop. */
+const KINDS = {
+  west: 'kR CY KG KW, kY CR PY CW, cG pY CW cY, CW sY CR cW, DR PY PR pW, SY DG SW cY, CG PW PY pG, sW SG kR, CW cR PG pY, CW cG CY KR, kW KG pW pR, PG cY cG CW, pG dW, DY dR cW SY, SW sY C- cY, SW sY SR pW, pR PY CG cY, CW KY kY kR, cW CW cW, SG dW dW CR k-',
+  east: 'kY kG dY sR, sW SR cW cY, CR PW kR kW, K- sW DY dW, CY SW SR cY, cW D- cY CW, SY sG CY KW, kR KY sR SY, CW kR, CG cY D- DY, dW SY sW SG, CY c- KG kY, kW CR sG DY, pW P- SW SY, sR c- CY, DW dY C- sG, sR SY kG KY, DW sG SY SR, cW CY kG kW sR sY',
+};
+export const SELLS = { c: 'cloth', s: 'shoes', k: 'crockery', d: 'dryfruit', p: 'spices' };
+/** the shops of one side, in the order of bays(): { kind, open, ink } */
+export const shopsOf = side => KINDS[side].match(/[a-z][A-Z-]/gi).map(q => ({ kind: q[0].toLowerCase(), open: q[0] !== q[0].toLowerCase(), ink: q[1] === '-' ? null : q[1] }));
