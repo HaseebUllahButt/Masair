@@ -1,7 +1,8 @@
 // How crowded each street is: vehicles for each km of street on a normal day (cars), and people who walk on the road or cross it (folk).
 // Estimated from still pictures of street films of 2025 (.pindi-data/ref/town): Banni and Circular Road show about 8 to 14 moving vehicles in one view, most of them bikes.
 // Only on the walking strips. The part still open to traffic keeps its usual numbers.
-export const WALK = { 'Raja Bazar': 420 };
+// The arch lane beside the Al Janat Mall: 4 to 10 people walk on each 20 m in the film yHsts0tdhkU (15 pictures, 01:55 to 03:35, November 2026, evening). Its day is not seen.
+export const WALK = { 'Raja Bazar': 420, 'Commercial Market lane': 420 };
 const CALM = { cars: 52, folk: 0 };
 // Estimated foot traffic along the new shop fronts. Use the existing
 // vehicle count and give bikes a larger share, even on short links.

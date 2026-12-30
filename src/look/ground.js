@@ -305,6 +305,12 @@ export async function groundMaterials(ctx) {
           float chip = mix( smoothstep( eaten - aa.x, eaten + 0.014 + aa.x, rim ) * ( 0.70 + 0.30 * smoothstep( 0.25, 0.7, bits ) ), 0.55 + 0.45 * left, smoothstep( 0.03, 0.16, dl.x ) );
           paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
         }
+        // Keep the dusty Saidpur line on the median side. The junctions use plain tar.
+        if (abs(vType-3.25)<.01 && lat > 0.) {
+          float stripe = band(hw-lat,.32,.055,aa.x) * (.69+.22*w0.b-.17*w0.g);
+          if (stripe > paint) pc = vec3(.86,.58,.16);
+          paint = max(paint,stripe);
+        }
         // Banni keeps its wide grey road and centre line. Dust and repairs
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
@@ -443,7 +449,10 @@ export async function groundMaterials(ctx) {
           float pair = vU.x * (vMix.x > 0. ? 1. : .5);
           float f = fract(pair), aa = fwidth(pair); float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
           vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); float paint = 0.86 * chip + 0.10;
-          if ( urban ) {
+          if (abs(vMix.y - 224./255.) < .001) {
+            // Saidpur: dust on the blocks, with paint still visible through it.
+            paint = .82 + .16 * chip - .09 * w0.g;
+          } else if ( urban ) {
             float worn = smoothstep( 0.27, 0.83, 0.7*w1.b + 0.48*w0.b );
             paint *= 0.76 - 0.36*worn;
             pk = mix( pk, vec3( 0.20, 0.17, 0.13 ), (0.22 + 0.25*worn)*(1.-vMix.x) );
