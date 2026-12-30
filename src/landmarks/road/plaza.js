@@ -1,5 +1,5 @@
 // The open concrete shop plaza beside the education office, north 2375, left: bare frame, shops with green boards on two floors, an outside stair.
-// Shape from street pictures of August 2026. The far (south) end is not in the pictures, so the width is a guess.
+// Shape from street pictures of August 2026, the names on the boards from the ride film of November 2026 (f006, f007). The far (south) end is not in the pictures, so the width is a guess.
 import { L, mat, fence, shops } from './parts.js';
 const CON = mat(L.CONCRETE, 0x9d9b95), OLD = mat(L.STAIN, 0x8b8983), GREEN = 0x1f7a45, RAIL = mat(L.METAL, 0xb8bcbb), DARK = mat(L.PLASTER, 0x37383a), W = 12, FL = [0, 3.7, 7.1, 10.4], TOP = 13.6;
 function build(F, lod) {
@@ -16,7 +16,7 @@ function build(F, lod) {
 }
 export default {
   id: 'sparesPlaza', at: { x: 24.7, z: -964.3, heading: 83.3 }, size: [24.8, 17.6, 14.5],
-  signs: { spares: { en: 'Auto Spares', ur: 'آٹو سپیئرز', bg: '#1f7a45', fg: '#ffffff', c2: '#ffe08a', shape: 4 }, bikes: { en: 'Bike Wrapping', ur: 'بائیک ڈیزائن', bg: '#1f7a45', fg: '#ffffff', c2: '#c9f29a', shape: 4 }, covers: { en: 'Seat Covers', ur: 'سیٹ کور', bg: '#1f7a45', fg: '#ffffff', c2: '#ffffff', shape: 4 }, sound: { en: 'Batteries', ur: 'بیٹری', bg: '#2a8a50', fg: '#ffffff', c2: '#ffe08a', shape: 4 } },
+  signs: { spares: { en: '', ur: 'ندیم آٹوز', bg: '#17584a', fg: '#ffffff', c2: '#ffe08a', shape: 4 }, bikes: { en: '', ur: 'ابوبکر آٹوز', bg: '#17584a', fg: '#ffffff', c2: '#c9f29a', shape: 4 }, covers: { en: 'MS', ur: 'ایم ایس آٹوز', bg: '#17584a', fg: '#ffffff', c2: '#ffffff', shape: 4 }, sound: { en: 'AL-FAZAL', ur: '', bg: '#3a4a44', fg: '#ffffff', c2: '#ffe08a', shape: 4 } },
   near(F) { build(F.sub(0, 0, -.3), 0); }, middle(F) { build(F.sub(0, 0, -.3), 1); }, far(F) { build(F.sub(0, 0, -.3), 2); },
   lights: [-8, 0, 8].map(u => ({ u, v: 0, d: 1.2, colour: 0xeaf4ff, power: .8, radius: 8 })),
 };
