@@ -1,3 +1,4 @@
+import { marirHeight } from './ground/marir.js';
 import {routeSamples} from './route.js';
 import { FORMAT, SMALL, unpack as unpackLists } from './small.js';
 // Loads files from public/map/ once each. A stand-in road is used only if the map is missing.
@@ -116,7 +117,8 @@ export function withHeight(t) {
     for (const f of fine) if (x >= f.x0 && z >= f.z0 && x < f.x0 + (f.nx - 1) * f.step && z < f.z0 + (f.nz - 1) * f.step) return f.height(x, z);
     const u = Math.min(nx - 1.001, Math.max(0, (x - x0) / step)), v = Math.min(nz - 1.001, Math.max(0, (z - z0) / step));
     const i = u | 0, j = v | 0, f = u - i, g = v - j, a = j * nx + i, b = a + nx;
-    return (data[a] * (1 - f) + data[a + 1] * f) * (1 - g) + (data[b] * (1 - f) + data[b + 1] * f) * g;
+    const base = (data[a] * (1 - f) + data[a + 1] * f) * (1 - g) + (data[b] * (1 - f) + data[b + 1] * f) * g;
+    return x > -235 && x < 220 && z > -594 && z < -29 ? marirHeight(x,z,base) : base;
   };
   /** one more piece over the wide grid (src/town/packs.js) */
   t.more = p => { fine.push(withHeight(p)); };
