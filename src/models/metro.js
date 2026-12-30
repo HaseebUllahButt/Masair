@@ -92,7 +92,7 @@ function paintedHead(k, matrix){
       arm.forEach(([x,y],i)=>diamond(x*sign,y,side*1.085,.22,.18,i%2?0xb59336:0x217550));
     }
     for(let i=-8;i<=8;i++)
-      diamond(i*.35,-1.94,side*1.085,.17,.19,i%2?0x22634b:0xa39136);
+      diamond(i*.35,-1.805,side*1.075,.17,.115,i%2?0x22634b:0xa39136);
   }
 }
 function head(k,lod){
