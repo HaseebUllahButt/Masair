@@ -1,5 +1,6 @@
 // Everything the ground needs to know about a place: which road surface is here, how high the land
 // lies, what stands around it. Pure numbers, runs in the worker.
+import { roadsideRise } from './murree.js';
 import { covered } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -187,7 +188,7 @@ export class Net {
   land(x, z) {
     const T = this.terrain.height(x, z), q = this.nearMain(x, z); if (!q) return T;
     const e = q.y - this.terrain.height(q.x, q.z), g = 1 - smooth(0.5, 1.3, Math.abs(e)); if (g <= 0) return T;
-    return T + (q.y + (q.r.deep ? 0.04 : 0.10) - T) * g * (1 - smooth(6, 24, q.e));
+    return T + (q.y + (q.r.deep ? 0.04 : roadsideRise(q)) - T) * g * (1 - smooth(6, 24, q.e));
   }
   /** the ground mesh: as land(), but tucked under road and pavement and cut away in an underpass */
   floor(x, z) {

@@ -12,7 +12,7 @@ export function lines({ net, claims, cell }) {
     for (let i = 0; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N, lo = Math.min(low(t0), low(t1), low((t0 + t1) / 2)), hi = Math.max(h(t0), h(t1)) + 9.5, P = rect(a.x + rx * l * t0, a.z + rz * l * t0, rx, rz, i ? 0 : .45, l / N - (i === N - 1 ? .45 : 0), -1.2, 1.2); if (claims.hit(P, lo, hi, own)) return null; ps.push([P, lo, hi]); }
     for (let j = 0, n = Math.ceil(l); j <= n; j++) { const t = j / n; if (net.onOther(a.x + rx * l * t, a.z + rz * l * t, low(t), null, 1.25, 5.35)) return null; } return ps;
   };
-  const hang = (a, b, tag, seed) => { for (const how of HANG) { const ps = way(a, b, how); if (!ps) continue; for (const p of ps) claims.add(...p, 'wire', 'wire' + tag); cell(a.x, a.z).wires.push({ a, b, seed, tight: how.tight, high: how.high }); return true; } return false; };
+  const hang = (a, b, tag, seed, thin) => { for (const how of HANG) { const ps = way(a, b, how); if (!ps) continue; for (const p of ps) claims.add(...p, 'wire', 'wire' + tag); cell(a.x, a.z).wires.push({ a, b, seed, tight: how.tight, high: how.high || thin }); /* thin: only the six upper strands, no black bundle */ return true; } return false; };
   /** after everything stands: loose poles find the next one, and nobody stays alone */
   const join = (cells, fronts) => {
     const poles = [], to = new Map(); for (const c of cells.values()) for (const p of c.items) if (p.t === 'pole' && !p.bare || p.t === 'transformer') { poles.push(p); to.set(p, []); }
