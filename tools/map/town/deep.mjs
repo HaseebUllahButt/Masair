@@ -8,7 +8,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { Claims, area, centre, inside, rect } from '../../../src/city/claims.js';
 import { unpack } from '../../../src/town/street-plan-file.js';
-const ROOT = new URL('../../../public/map/', import.meta.url), LIFE = new URL('town/life/', ROOT), read = n => JSON.parse(readFileSync(new URL(n + '.json', ROOT))), CM = .01, has = a => process.argv.includes('--' + a);
+const ROOT = new URL('../../../public/map/', import.meta.url), LIFE = new URL('town/life/', ROOT), read = n => JSON.parse(readFileSync(new URL(n + '.json', ROOT))), CM = .01, has = a => process.argv.includes('--' + a), only = process.argv.find(a => a.startsWith('--only='))?.slice(7), chosen = ps => only ? ps.filter(p => p.id.startsWith(only)) : ps;
 export const DEEP = 9, LEAST = 5, WANT = DEEP + .15;
 const files = readdirSync(LIFE).filter(f => !/index|sees/.test(f)).sort(), saved = files.map(f => [f, JSON.parse(readFileSync(new URL(f, LIFE)))]), index = read('town/life/index');
 
@@ -93,7 +93,7 @@ if (has('main')) {
   console.log(JSON.stringify(report), 'gone', gone.length, gone.map(p => p.id).join(' '), '| pictured, no room', short.map(p => p.id).join(' '));
   const text = `// Made by tools/map/town/deep.mjs --main: the houses beside Murree Road with a deeper body behind their front, in cm, the front first. 0: a thin house that finds no room is not built.\nexport const DEEPER = ${JSON.stringify(out, Object.keys(out).sort()).replace(/(\]|:0),/g, '$1,\n')};\n`; if (has('write')) writeFileSync(new URL('../../../src/city/deep.js', import.meta.url), text); console.log(Object.keys(out).length, 'entries', text.length >> 10, 'KB');
 } else if (has('write')) {
-  const { city } = await import('./plan.mjs'), w = await city(), G = await taken(w, false), { made, gone, short } = work(town, G, w), out = new Set(gone.map(p => p.id)), ids = new Map([...made].map(([p, b]) => [p.id, [p, b]])), cm = v => Math.round(v * 100), all = list(town.map(p => ({ ...p, poly: ids.get(p.id)?.[1].poly ?? p.poly })).filter(p => !out.has(p.id))), near = [], grown = new Claims(); for (const [p, b] of made) grown.add(b.poly, -99, 999, 'plot', p.id);
+  const { city } = await import('./plan.mjs'), w = await city(), G = await taken(w, false), { made, gone, short } = work(chosen(town), G, w), out = new Set(gone.map(p => p.id)), ids = new Map([...made].map(([p, b]) => [p.id, [p, b]])), cm = v => Math.round(v * 100), all = list(town.map(p => ({ ...p, poly: ids.get(p.id)?.[1].poly ?? p.poly })).filter(p => !out.has(p.id))), near = [], grown = new Claims(); for (const [p, b] of made) grown.add(b.poly, -99, 999, 'plot', p.id);
   for (const p of gone) for (const e of p.E) if (e.street) near.push(rect(e.a[0], e.a[1], e.rx, e.rz, -.3, e.len + .3, -.5, 3.6));
   const before = (x, z) => near.some(P => inside(P, x, z)), KEEP = /^(bike|loadbike|car|van|rickshaw|qingqi|pickup|hiace|truck|pole|polelamp|transformer|lamppost|flood|floodpole|bush|broadBush|roundBush|shrub|palmBox|shortPalm|kerbBlock|chowk|rail)$/;
   for (const [, J] of saved) for (const id in J) { const c = J[id]; c.p = c.p.filter(q => !out.has(q[0]));
