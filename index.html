@@ -107,16 +107,16 @@
   #hintSpeed, #hintLift { left: max(75%, 50% + 45vh + 45px); bottom: max(6px, 32vh - 97px); translate: -50% 0; }
   #hintKeys, #hintLookKeys, #hintLiftKeys { left: 50%; bottom: 64vh; translate: -50% 0; width: max-content; max-width: 90vw; font-size: 1rem; }
   @media (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.88), rgba(14,11,18,.58) 34%, rgba(14,11,18,0) 70%); } h1 { font-size: 2.4rem; } #hintSteer, #hintLook, #hintSpeed, #hintLift, #hintKeys, #hintLookKeys, #hintLiftKeys { bottom: 54vh; translate: -50% 0; } #hintSpeed, #hintLift { left: 75%; } }
-  @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.52) 55%, rgba(14,11,18,.06)); } .foot { margin-top: .2em; } .set { min-height: 45px; } }
+  @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.52) 55%, rgba(14,11,18,.06)); } .foot { margin-top: .2em; } .set { min-height: 45px; } .list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 17rem)); gap: 0 1rem; } }
   /* the map (src/ui/map.js): bottom left; where thumbs ride it lies above them, top left. A tap opens the large one */
   #map { position: fixed; z-index: 3; left: max(18px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: calc(var(--h) * 1.3); padding: 0; background: none; border-radius: 0; color: var(--cream); font-weight: 500; text-align: left; opacity: 0; visibility: hidden; transition: opacity .5s; --h: clamp(100px, 17vh, 260px); }
+  #pause .foot.main { justify-content: flex-start; }
   .riding #map.ready { opacity: .94; visibility: visible; } .nomap #map { display: none; }
   #map .hole { display: block; position: relative; height: var(--h); overflow: hidden; border-radius: 14px; background: rgba(26,22,32,.7); contain: strict; }
-  #map canvas { position: absolute; will-change: transform; } #map .hole > div { position: absolute; left: 0; top: 0; }
-  #map .sign { width: 15px; height: 15px; margin: -7.5px; visibility: hidden; } #map .sign.on { visibility: visible; will-change: transform; } #map svg, #mapBig .arrow svg { display: block; width: 100%; height: 100%; }
-  #map .north { width: 16px; height: 16px; margin: -8px; font: 700 11px/16px "Avenir Next", "Segoe UI", Inter, system-ui, sans-serif; text-align: center; border-radius: 50%; background: #1a1620; will-change: transform; } #map .hole > .arrow { left: 50%; width: 20px; height: 20px; margin: -10px; }
+  #map canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #map svg, #mapBig .arrow svg { display: block; width: 100%; height: 100%; } #map .arrow { position: absolute; left: 50%; width: 20px; height: 20px; margin: -10px; }
   #map span { display: block; height: 1.35em; margin-top: 4px; font-size: .84rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 3px rgba(10,8,14,.9), 0 1px 6px rgba(10,8,14,.9); }
-  @media (pointer: coarse) { #map { --h: clamp(76px, 21vmin, 110px); bottom: auto; top: max(12px, env(safe-area-inset-top)); } #map span { font-size: .72rem; margin-top: 2px; } #map .sign { width: 13px; height: 13px; margin: -6.5px; } }
+  @media (pointer: coarse) { #map { --h: clamp(76px, 21vmin, 110px); bottom: auto; top: max(12px, env(safe-area-inset-top)); } #map span { font-size: .72rem; margin-top: 2px; } }
   @media (pointer: coarse) and (orientation: portrait) { #map { top: calc(max(9vh, env(safe-area-inset-top) + 8px) + 62px); } }
   #mapBig { position: fixed; inset: 0; z-index: 7; display: none; overflow: hidden; background: #201b27; touch-action: none; } #mapBig.on { display: block; }
   #mapBig canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: grab; touch-action: none; } #mapBig canvas:active { cursor: grabbing; } #mapBig .arrow { position: absolute; left: 0; top: 0; width: 32px; height: 32px; margin: -16px; pointer-events: none; }
@@ -161,7 +161,7 @@
 <div id="pause" class="veil off" role="dialog" aria-label="Paused">
   <div class="card">
     <div class="lead"><button id="resume" type="button">Ride on</button></div>
-    <div class="foot main"><button type="button" class="word" data-id="map" id="mapBtn">Map</button><button type="button" class="word" data-id="settings" data-open="settings">Settings</button></div>
+    <div class="foot main"><button type="button" class="word" data-id="settings" data-open="settings">Settings</button><button type="button" class="word" data-id="map" id="mapBtn">Map</button></div>
     <div class="panel"></div>
   </div>
 </div>

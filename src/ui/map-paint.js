@@ -21,7 +21,7 @@ export class Painter {
     const all = this.roads.slice(0, 4).flat(); this.box = [0, 1, 2, 3].map(i => (i < 2 ? Math.min : Math.max)(...all.map(r => r.b[i])));
   }
   /** what the page has to know itself */
-  get facts() { return { places: this.places, main: this.main, box: this.box }; }
+  get facts() { return { main: this.main, box: this.box }; }
   /** x, z: the middle. k: pixels of the screen in a metre. w, h: pixels of the screen. dpr: dots in a pixel. large: with names and signs */
   paint(c, { x, z, k, w, h, dpr, large }) {
     const s = k * dpr, x0 = x - w / 2 / k, z0 = z - h / 2 / k, x1 = x + w / 2 / k, z1 = z + h / 2 / k, seen = l => l.filter(({ b }) => b[0] < x1 && b[2] > x0 && b[1] < z1 && b[3] > z0);
@@ -57,8 +57,27 @@ export class Painter {
     }
   }
 }
-/** the same desk for a worker and for a page without such workers: gives a finished picture */
+/** The same desk for a worker and for a page without such workers. BIKE: where the bike stands in the height. SPARE: pixels that the picture of the roads is larger than needed */
+export const BIKE = .66, AHEAD = 130, FAR = .58, SPARE = 90;
 export async function desk(address) {
-  const r = await fetch(address); if (!r.ok) throw Error('map ' + r.status); const P = new Painter(await r.json()), canvas = globalThis.OffscreenCanvas ? new OffscreenCanvas(8, 8) : document.createElement('canvas'); const c = canvas.getContext('2d');
-  return { facts: P.facts, async picture(v) { canvas.width = Math.round(v.w * v.dpr); canvas.height = Math.round(v.h * v.dpr); P.paint(c, v); return canvas.transferToImageBitmap?.() ?? createImageBitmap(canvas); } };
+  const r = await fetch(address); if (!r.ok) throw Error('map ' + r.status); const P = new Painter(await r.json()), page = () => globalThis.OffscreenCanvas ? new OffscreenCanvas(8, 8) : document.createElement('canvas'), canvas = page(), c = canvas.getContext('2d'), sheet = page(), b = sheet.getContext('2d'), shapes = Object.fromEntries(Object.entries(SIGNS).map(([k, s]) => [k, new Path2D(s[1])]));
+  let hole = null, h = null, S = null, has = null;
+  return {
+    facts: P.facts,
+    /** the large map: a finished picture */
+    async picture(v) { canvas.width = Math.round(v.w * v.dpr); canvas.height = Math.round(v.h * v.dpr); P.paint(c, v); return canvas.transferToImageBitmap?.() ?? createImageBitmap(canvas); },
+    /** the small map: its canvas (once), its size in pixels, dots in a pixel, the size of a sign */
+    fit(v) { if (v.hole) { hole = v.hole; h = hole.getContext('2d'); } S = { ...v, k: BIKE * v.h / AHEAD, size: Math.ceil(2 * (Math.hypot(v.w / 2, BIKE * v.h) / FAR + SPARE)) }; hole.width = Math.round(S.w * S.dpr); hole.height = Math.round(S.h * S.dpr); sheet.width = sheet.height = Math.round(S.size * S.dpr); has = null; },
+    /** the bike at x, z, looks along a (0 is north, clockwise), all is zoom times smaller. The roads are painted anew only after some 60 m */
+    turn(x, z, a, zoom) {
+      const { w, h: H, dpr, k: k0, size, sign } = S, k = k0 * zoom, s = Math.sin(a), co = Math.cos(a), my = H * BIKE;
+      if (!has || Math.hypot(x - has.x, z - has.z) * k0 > SPARE * .62) { const on = has ? SPARE * .55 / k0 : 0; has = { x: x + s * on, z: z - co * on }; P.paint(b, { ...has, k: k0, w: size, h: size, dpr }); }
+      h.setTransform(dpr, 0, 0, dpr, 0, 0); h.clearRect(0, 0, w, H); h.translate(w / 2, my); h.rotate(-a); h.scale(zoom, zoom); h.drawImage(sheet, (has.x - x) * k0 - size / 2, (has.z - z) * k0 - size / 2, size, size);
+      const disc = (px, py, r, colour) => { h.setTransform(dpr, 0, 0, dpr, px * dpr, py * dpr); h.fillStyle = colour; h.beginPath(); h.arc(0, 0, r, 0, TAU); h.fill(); };
+      for (const p of P.places) { const u = (p.x - x) * k, v = (p.z - z) * k, px = w / 2 + u * co + v * s, py = my - u * s + v * co; if (px < -9 || py < -9 || px > w + 9 || py > H + 9) continue; disc(px, py, sign / 2, SIGNS[p.kind][0]); h.scale(sign / 16, sign / 16); h.translate(-8, -8); h.fillStyle = CREAM; h.fill(shapes[p.kind], 'evenodd'); }
+      // N at the edge, where north is
+      const nx = -s, ny = -co, t = Math.min(nx > 0 ? (w / 2 - 10) / nx : nx < 0 ? (w / 2 - 10) / -nx : 1e9, ny > 0 ? (H - my - 9) / ny : ny < 0 ? (my - 10) / -ny : 1e9);
+      disc(w / 2 + nx * t, my + ny * t, 8, DARK); h.fillStyle = CREAM; h.font = `700 11px ${FONT}`; h.textAlign = 'center'; h.textBaseline = 'middle'; h.fillText('N', 0, .5);
+    },
+  };
 }

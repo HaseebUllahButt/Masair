@@ -42,7 +42,7 @@ V, the speaker mark on the start and pause screens (top left, not on the setting
 A small map stands bottom left, on a touch screen top left, above the thumbs. The bike looks up and the map turns. It shows 130 m ahead, and 220 m at full speed.
 - M, Back on a gamepad: small, large, off. A tap on the small map opens the large one. The large one pauses the ride. Settings and the pause screen have it too. The choice is `pindi-map`.
 - Large map: drag, wheel or two fingers, arrows and + -, or stick and triggers. Close, Esc and the back gesture go back to the ride.
-- `src/ui/map.js` moves and turns one finished picture, `map-paint.js` paints it in `map-worker.js`. All of it begins 1.5 s after Ride.
+- `src/ui/map.js` only tells `map-worker.js` where the bike is. The worker draws the map with `map-paint.js`: the roads once each 60 m, then it moves and turns that picture. All of it begins 1.5 s after Ride.
 - `tools/ui/roads.mjs` makes the roads from `public/map` with each build. New roads, stations and names come by themselves. Real roads that one can not ride are darker and thinner.
 - Signs stand only for things in the game: Metro stations, chowks, and the mosques in its list `MOSQUES`. A mosque that leaves the game leaves the map.
 - Names come from the map. After Rawal Lake the main road has the names of the map: Club Road, Srinagar Highway.

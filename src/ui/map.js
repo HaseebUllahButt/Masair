@@ -1,42 +1,37 @@
-// The map: small in the corner while riding, large over the pause. The bike looks up, the map turns under it. A worker paints one picture of
-// the roads round the bike (map-paint.js); the page only moves and turns that picture, and only when it would move by a third of a pixel.
+// The map: small in the corner while riding, large over the pause. The bike looks up, the map turns under it. A worker draws both (map-paint.js);
+// the page only tells it where the bike is, and only when the map would move by a third of a pixel.
 // Everything of it loads after Ride. New roads need no change here: tools/ui/roads.mjs.
-import { SIGNS, desk } from './map-paint.js';
+import { AHEAD, BIKE, FAR, desk } from './map-paint.js';
 import { get, put } from './store.js';
 const FILE = typeof __ROADS__ === 'undefined' ? 'roads.json' : __ROADS__;
-const BIKE = .66, AHEAD = 130, FAR = .58, SPARE = 90; // where the bike stands in the height, metres ahead of it when it is slow, how much smaller all is at full speed, pixels that a picture is larger than needed
 const STEP = .35, SIDE = Math.PI / 2, NAME = 'Murree Road';
 const div = (cls, on) => { const e = document.createElement('div'); e.className = cls; on.append(e); return e; };
-const sign = kind => `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="${SIGNS[kind][0]}"/><path fill="#f6e6cb" fill-rule="evenodd" d="${SIGNS[kind][1]}"/></svg>`;
 const ARROW = '<svg viewBox="-10 -10 20 20"><path d="M0-8.5 6.6 7.4 0 3.9-6.6 7.4z" fill="#ffb46b" stroke="#1a1620" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
 /** on: open() and close() of the large map, for the page round it */
 export function createMap(ride, on) {
-  const small = document.getElementById('map'), hole = small.querySelector('.hole'), label = small.querySelector('span'), big = document.getElementById('mapBig'), sheet = big.querySelector('canvas'), M = { big: false, get shown() { return get('pindi-map', 'small') !== 'off'; } };
-  const roads = document.createElement('canvas'), brush = roads.getContext('bitmaprenderer'), press = sheet.getContext('bitmaprenderer'); hole.append(roads);
-  const north = div('north', hole), arrow = div('arrow', hole), me = div('arrow', big); north.textContent = 'N'; arrow.innerHTML = me.innerHTML = ARROW;
-  let W = 0, H = 0, k0 = 1, size = 0, facts = null, worker = null, own = null, begun = false, places = [], zoom = 1, first = true, clock = 0, said = null;
-  let has = null, asked = false, was = { x: 1e9, z: 1e9, a: 0, k: 1 };
+  const small = document.getElementById('map'), hole = small.querySelector('.hole'), label = small.querySelector('span'), big = document.getElementById('mapBig'), sheet = big.querySelector('canvas'), M = { big: false, steps: 0, get shown() { return get('pindi-map', 'small') !== 'off'; } };
+  const press = sheet.getContext('bitmaprenderer'), arrow = div('arrow', hole), me = div('arrow', big); arrow.innerHTML = me.innerHTML = ARROW;
+  let W = 0, H = 0, k0 = 1, facts = null, worker = null, own = null, begun = false, zoom = 1, first = true, clock = 0, said = null; const was = { x: 1e9, z: 1e9, a: 0, k: 1 };
 
   // ---- the painter: a worker, or this page where a worker can not paint ----
   function begin() {
-    if (begun) return; begun = true; const address = new URL('./map/' + FILE, document.baseURI).href, alone = () => { worker = null; desk(address).then(d => { own = d; got({ facts: d.facts }); }).catch(again); };
+    if (begun) return; begun = true; const address = new URL('./map/' + FILE, document.baseURI).href, alone = () => { worker = facts = null; first = true; desk(address).then(d => { own = d; got({ facts: d.facts }); }).catch(again); };
     const again = () => { begun = false; clock = 8; }; // no connection: a little later once more
     if (!globalThis.OffscreenCanvas) return alone();
     try { worker = new Worker(new URL('./map-worker.js', import.meta.url), { type: 'module' }); worker.onmessage = ({ data }) => data.lost ? (worker.terminate(), worker = null, facts ? alone() : again()) : got(data); worker.onerror = () => { worker?.terminate(); alone(); }; worker.postMessage({ address }); } catch { alone(); }
   }
   const ask = v => { if (worker) worker.postMessage(v); else own?.picture(v).then(image => got({ image, view: v })); };
   function got({ facts: f, image, view }) {
-    if (f) { asked = drawing = false; facts = f; if (!places.length) places = f.places.map(p => { const el = div('sign', hole); el.innerHTML = sign(p.kind); return { ...p, el, on: false }; }); if (M.big) look(); return; }
-    if (view.large) { drawing = false; if (!M.big) return image.close(); sheet.width = image.width; sheet.height = image.height; press.transferFromImageBitmap(image); drawn = view; place(); if (stale) look(); return; }
-    asked = false; if (view.k !== k0) return image.close(); // the window changed meanwhile
-    if (roads.width !== image.width) { roads.width = roads.height = image.width; } brush.transferFromImageBitmap(image); has = view; was.x = 1e9; if (first) { first = false; small.classList.add('ready'); }
+    if (f) { drawing = false; facts = f; fit(); if (M.big) look(); return; }
+    drawing = false; if (!M.big) return image.close(); sheet.width = image.width; sheet.height = image.height; press.transferFromImageBitmap(image); drawn = view; place(); if (stale) look();
   }
 
   // ---- the small map ----
   function fit() {
-    W = hole.clientWidth; H = hole.clientHeight; if (!W) return; k0 = BIKE * H / AHEAD; size = Math.ceil(2 * (Math.hypot(W / 2, BIKE * H) / FAR + SPARE)); has = null; asked = false;
-    Object.assign(roads.style, { width: size + 'px', height: size + 'px', left: W / 2 - size / 2 + 'px', top: H * BIKE - size / 2 + 'px' }); arrow.style.top = H * BIKE + 'px';
+    W = hole.clientWidth; H = hole.clientHeight; if (!W || !facts) return; k0 = BIKE * H / AHEAD; arrow.style.top = H * BIKE + 'px'; was.x = 1e9; const v = { w: W, h: H, dpr: Math.min(2, devicePixelRatio || 1), sign: matchMedia('(pointer: coarse)').matches ? 13 : 15 };
+    if (first) { first = false; hole.querySelector('canvas')?.remove(); const c = document.createElement('canvas'); hole.prepend(c); v.hole = worker ? c.transferControlToOffscreen() : c; small.classList.add('ready'); }
+    if (worker) worker.postMessage(v, v.hole ? [v.hole] : []); else own.fit(v);
   }
   new ResizeObserver(fit).observe(hole);
   function street() {
@@ -49,13 +44,8 @@ export function createMap(ride, on) {
     if (clock <= 0) { clock = .4; street(); }
     const { x, z } = ride.pos, v = Math.abs(ride.v), want = 1 - (1 - FAR) * Math.min(1, Math.max(0, (v - 4) / 16)); zoom += (want - zoom) * Math.min(1, dt * .7);
     const a = ride.heading + SIDE, k = k0 * zoom;
-    if (!asked && (!has || Math.hypot(x - has.x, z - has.z) * k0 > SPARE * .62)) { asked = true; const on = has ? SPARE * .55 / k0 : 0; ask({ x: x + Math.cos(ride.heading) * on, z: z + Math.sin(ride.heading) * on, k: k0, w: size, h: size, dpr: Math.min(2, devicePixelRatio || 1) }); }
-    if (!has) return; const turn = a - was.a; if (Math.abs(x - was.x) + Math.abs(z - was.z) < STEP / k && Math.abs(turn) * H < STEP * 1.6 && Math.abs(k - was.k) * AHEAD < STEP) return;
-    was.x = x; was.z = z; was.a = a; was.k = k; const c = Math.cos(a), s = Math.sin(a);
-    roads.style.transform = `rotate(${-a}rad) scale(${zoom}) translate(${(has.x - x) * k0}px,${(has.z - z) * k0}px)`;
-    for (const p of places) { const u = (p.x - x) * k, w = (p.z - z) * k, px = W / 2 + u * c + w * s, py = H * BIKE - u * s + w * c, seen = px > -9 && py > -9 && px < W + 9 && py < H + 9; if (seen) p.el.style.transform = `translate(${px}px,${py}px)`; if (seen !== p.on) { p.on = seen; p.el.classList.toggle('on', seen); } }
-    // N at the edge, where north is
-    const nx = -s, ny = -c, t = Math.min(nx > 0 ? (W / 2 - 10) / nx : nx < 0 ? (W / 2 - 10) / -nx : 1e9, ny > 0 ? (H * (1 - BIKE) - 9) / ny : ny < 0 ? (H * BIKE - 10) / -ny : 1e9); north.style.transform = `translate(${W / 2 + nx * t}px,${H * BIKE + ny * t}px)`;
+    const turn = Math.abs(a - was.a); if (Math.abs(x - was.x) + Math.abs(z - was.z) < STEP / k && turn * H < STEP * 1.6 && Math.abs(k - was.k) * AHEAD < STEP) return;
+    was.x = x; was.z = z; was.a = a; was.k = k; M.steps++; if (worker) worker.postMessage([x, z, a, zoom]); else own.turn(x, z, a, zoom);
   };
   M.set = v => { put('pindi-map', v === 'off' ? v : null); document.documentElement.classList.toggle('nomap', v === 'off'); was.x = 1e9; said = null; clock = 0; big.querySelector('[data-id=corner] b').textContent = M.shown ? 'On' : 'Off'; };
 
