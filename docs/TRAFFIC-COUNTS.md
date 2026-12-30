@@ -112,7 +112,7 @@ No entrance carried a backlog at the end. The counter saw no transfers to or fro
 The trial changed no free speeds. With fewer vehicles at night, drivers went faster.
 
 The paired rides used medium, seeds 1 to 3, all four settings, north 7450 to 8250 and south 13294 to 14094.
-The comparison disabled the clock for the first 24 rides. Both sets finished with no closed queue, crawl or fall.
+The comparison disabled the clock for 24 rides. Both sets finished with no closed queue, crawl or fall.
 Before the trial, the rider stopped for 11.15 seconds at north 7662 at night with seed 3.
 The rider also clipped a coach once going south at night with seed 2.
 The clock gave no contacts and a longest stop of 2.63 seconds in 24 rides.
@@ -122,7 +122,7 @@ The independent clock test covered all eight rates, a blocked entrance and a mov
 ### Why the Saddar count changes with the position of the line
 
 At north 600 the old rule places the entrance at 400. One stopped vehicle on the left can hold back all lanes.
-With normal traffic and seed 1, CD70 214 stood at 437.9 from sample second 10 through 130.
+With normal traffic and seed 1, CD70 214 stayed between 437.9 and 438.7 m from sample second 10 through 130.
 The rule needed a gap of 79.4 m to the nearest vehicle in any lane.
 A rickshaw at 436.8 later held the same entrance with a required gap of 50.4 m.
 At 550 the two normal counts averaged 2,196 per hour. At 650 they averaged 636.
