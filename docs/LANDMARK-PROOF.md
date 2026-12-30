@@ -46,6 +46,10 @@
 | Lahore 0 Kilometer corner | Kartarpura Road | Aug 2025, Jun 2024 | good | yes |
 | Kala Khan row | Kartarpura Road | Jun, Dec 2024 | partly: upper floors; place 5 m | yes |
 | Haq Bahoo row | Banni Chowk | Aug 2026, Oct 2025 | good | yes |
+| Kausar Medicos corner | Banni Chowk | Aug, Sep 2026, Jul 2024 | good; back not seen | yes |
+| Rahat Pharmacy corner | Banni Chowk | Aug, Sep 2026, Jul 2024 | good | yes |
+| Al Karim Pharmacy corner | Jamia Masjid Road | Aug, Sep 2026 | partly: side to the lane | yes |
+| Old house with a hipped roof | Banni Chowk | Aug 2026, view from above | partly: doors | yes |
 | Tower on the island | Banni Chowk | Aug 2026, 2025 film, older film | good | yes |
 | Kababish | Circular Road | 2022, Aug 2024 | good | yes |
 | Al Sheikh Tikka | Saidpur Road | Jul 2026 | partly: right half of the ground floor | yes |
