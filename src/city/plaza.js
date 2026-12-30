@@ -49,7 +49,7 @@ export function plaza(F, e, h, S, Du, gh, fh, board) {
   if (f.slats != null) F.m.fine(() => { for (let u = .15; u < W * .6; u += lod ? .6 : .26) F.box(u, u + .1, y0 + .1, y0 + step - .1, 0, Math.min(.14, Du || .03), m(L.WOOD, f.slats), 'bu'); });
   if (f.eave != null && Du > .3) { const d = Math.min(1.2, Du), q = m(L.SHEET, f.eave), P_ = [[0, h - .75, d], [W, h - .75, d], [W, h + .05, 0], [0, h + .05, 0]].map(p => F.at(...p)); F.m.face(P_, [[0, 0], [W / 1.2, 0], [W / 1.2, 1], [0, 1]], q.c, 1, q.l); F.m.face(P_.slice().reverse(), [[0, 1], [W / 1.2, 1], [W / 1.2, 0], [0, 0]], dark(q.c, .6), .7, q.l); }
   if (f.poster != null) { const w = Math.min(W * .72, (h - y0 - 1) * .8), a = (W - w) / 2, v = y0 + .5, t = h - .4, H = t - v, X = (c, u0, u1, v0, v1, d) => F.wall(a + u0 * w, a + u1 * w, v + v0 * H, v + v1 * H, d, m(L.PANEL, c, atNight(.3, 4))); F.m.hush(() => { X(0xe9e3ea, 0, 1, 0, 1, .03); X(f.poster, .08, .92, .5, .94, .04); X(0xd9667a, .16, .44, 0, .46, .04); X(0xc4b6cf, .5, .8, 0, .4, .04); }); } // a dress shop's poster, two people as plain shapes of cloth
-  F.box(0, W, h - .12, h + .08, 0, Math.min(Du, .16), m(L.PANEL, dark(f.wall, .92)), 'b', 1);
+  hamilton(F, W, S, Du, y0, step, h, first, n, at); F.box(0, W, h - .12, h + .08, 0, Math.min(Du, .16), m(L.PANEL, dark(f.wall, .92)), 'b', 1);
   open(F, W, S, Du, y0, step, h, first);
   if (f.rail != null && lod < 2) F.m.fine(() => { const c = m(L.METAL, f.rail); for (const v of [.55, 1.05]) F.bar([0, h + .9 + v, -.05], [W, h + .9 + v, -.05], .025, c); for (let u = 0; u <= W + .01; u += W / Math.round(W / 1.5)) F.bar([Math.min(u, W), h + .85, -.05], [Math.min(u, W), h + 1.95, -.05], .025, c); });
   if (f.gate) { const [u, w, c, tall] = f.gate, d = Math.min(.3, Du), k = m(skin.l, dark(f.wall, .82)), t = tall ?? 3.1; F.wall(u, u + w, .05, t, .03, m(L.SHEET, c), .9, .75); if (d > .05) { for (const x of [u - .5, u + w]) F.box(x, x + .5, 0, t + .9, 0, d, k, 'bu', 1, .7); F.box(u - .7, u + w + .7, t + .1, t + .75, 0, d + .04, k, '', 1); F.box(u - .8, u + w + .8, t + .75, t + .87, 0, d + .1, m(L.STONE, 0xcfc4ae), '', 1); }
@@ -90,6 +90,7 @@ export function flank(F, e, h, S) {
   if (lo < .1) F.wall(0, W, -1.5, .4, 0, m(L.CONCRETE, 0x8d857b), .5, .7); F.wall(0, W, Math.max(.4, lo), h, 0, k, .8, 1, k.l === L.STAIN ? [Math.max(1, W / 5), Math.max(1, (h - lo) / 6)] : undefined); if (W < 2.4) return;
   { const G = S.c.signs, i = b.E.indexOf(e), side = b.E[(i + 1) % b.E.length].street ? 'left' : 'right'; // the side that a buyer before the front has on this hand
     for (const [key, o] of boardsOf(b.real)) { const id = o.side === side ? G.shops[b.id + '/' + key] : null; if (id == null || o.v < lo) continue; const w = Math.min(o.w, W - .2), u = side === 'left' ? W - .1 - w - Math.min(o.u, W - .2 - w) : .1 + Math.min(o.u, W - .2 - w); F.sign(u, u + w, o.v, o.v + w / FORM[formOf(o)], .05, G.rects[id], 70); } }
+  if (f.tiles && lo < .1) striped(F, 0, W, 3.4, f.tiles, lod, b.id + 'side');
   if (f.show && lo < .1) { const n = Math.max(1, Math.round(W / 3.4)), bw = (W - .8) / n; for (let j = 0; j < n; j++) F.wall(.4 + j * bw + .12, .4 + (j + 1) * bw - .12, .55, 2.95, .03, m(L.OFFICE, f.glass, atNight(.6, 4)), .9, 1, [2, 1]); if (lod < 2) F.m.fine(() => { for (let j = 0; j <= n; j++) F.box(.4 + j * bw - .1, .4 + j * bw + .1, .3, 3.1, 0, .1, m(L.PANEL, f.frame), 'bu'); F.box(.3, W - .3, 3, 3.2, 0, .12, m(L.PANEL, f.frame), 'b'); }); return; } // the glass side of a corner shop
   if (f.flank && f.win === 'pointed' && lo < .1) { oldSide(F, W, h, S, D); return; }
   if (f.flank) { const n = Math.max(1, Math.round(W / 4.4)), bw = W / n, w = m(L.METAL, f.frame ?? 0x8d8a82); for (let i = 0; i < lv; i++) { const v = i * step; if (v < lo) continue; for (let j = 0; j < n; j++) { const u0 = (j + .5) * bw - 1.5, u1 = u0 + 3, c = (u0 + u1) / 2; if (u0 < .1) continue; const z0 = c - .75, z1 = c + .75; F.wall(z0, z1, v + .95, v + 2.25, .02, m(L.OFFICE, f.glass, chance(j, i, W) < .3 ? atNight(.4, 4) : 0), .85, 1, [1.5, 1]); if (lod) continue; F.box(z0 - .08, z1 + .08, v + .85, v + .95, 0, Math.min(.12, Math.max(.03, D)), m(L.PLASTER, dark(f.wall, .9)), 'b'); F.m.fine(() => { for (const x of [z0, c - .03, z1 - .06]) F.box(x, x + .06, v + .95, v + 2.25, .02, .06, w, 'b'); for (const y of [.95, 2.19]) F.box(z0, z1, v + y, v + y + .06, .02, .06, w, 'b'); }); } } return; }
@@ -104,6 +105,25 @@ function reach(f, W, S, Du, y0, step, first, lo, hi) {
   if (f.porch) { const [, , , , p = first, q = S.lv - 1] = f.porch; for (let i = p; i <= q; i++) { const v = y0 + (i - first) * step; if (meets(v - .1, v + 1.08)) d = Math.min(.85, Math.max(.06, Du - .04)); } }
   if (f.gallery && meets(y0 - .1, y0 + 1)) d = Math.max(d, Math.min(1.15, Du - .04));
   return d;
+}
+/** shapes that the picture of Hamilton Road shows. boxes [first floor, last floor]: windows as boxes of blue glass before the wall; cage: thin iron bars before the first floor and a rail before the others; sills: a slab at each floor;
+ *  hoods: a stiff cloth over each window; strip [from, to, glass]: one tall window over all floors; room: a small room on the roof; tiles [light, dark]: narrow tiles in two colours on the ground floor */
+function hamilton(F, W, S, Du, y0, step, h, first, n, at) {
+  const { b, lod, lv } = S, f = b.real.face, q = W / b.real.w, bw = W / n, fr = m(L.METAL, f.frame ?? 0xd9d4c8), floors = (a, z) => Array.from({ length: Math.max(0, z - a + 1) }, (_, i) => [a + i, y0 + (a + i - first) * step]);
+  if (f.boxes && Du > .12) for (const [i, v] of floors(...f.boxes)) for (let k = 0; k < n; k++) { const mid = (k + .5) * bw, w = Math.min(bw * .52, 1.2), d = Math.min(.5, Du - .02), y = v + .6, t = v + step - .4; F.box(mid - w / 2, mid + w / 2, y, t, 0, d, fr, 'b', 1); F.wall(mid - w / 2 + .08, mid + w / 2 - .08, y + .1, t - .1, d + .012, m(L.OFFICE, f.glass, at(k, i + 7) < .3 ? atNight(.4, 4) : 0), .95, 1, [1, 2]); }
+  if (f.sills) { const d = Math.min(.42, Du); for (const [, v] of floors(first, lv - 1)) F.box(0, W, v + step - .42, v + step - .3, 0, d, m(L.PLASTER, dark(f.wall, .9)), 'b', 1); }
+  if (f.hoods != null && Du > .12) for (const [, v] of floors(first + 1, lv - 1)) for (let k = 0; k < n; k++) { const mid = (k + .5) * bw, w = Math.min(bw * .62, 2.1) / 2 + .12; F.box(mid - w, mid + w, v + step - .58, v + step - .22, 0, Math.min(.55, Du - .02), m(L.CLOTH, f.hoods), 'b', 1); }
+  if (f.strip) { const [a, z, c] = f.strip, u0 = a * q, u1 = z * q, v0 = y0 + .5, v1 = h - 1.1; F.wall(u0, u1, v0, v1, .03, m(L.OFFICE, c, atNight(.3, 4)), .95, 1, [2, Math.round((v1 - v0) / 1.6)]); if (lod < 2) for (const u of [u0 - .08, (u0 + u1) / 2 - .03, u1]) F.box(u, u + .08, v0, v1, .02, Math.min(.1, Math.max(.05, Du)), fr, 'btu'); F.box(u0 - .08, u1 + .08, v0 - .1, v0, 0, Math.min(.16, Math.max(.05, Du)), fr, 'b'); }
+  if (f.room != null) { F.box(W * .5, W * .5 + 2.3, h, h + 2.3, -2.9, -.35, m(L.PLASTER, f.room), 'u', 1, .9); F.wall(W * .5 + .7, W * .5 + 1.6, h + .9, h + 1.8, -.34, m(L.OFFICE, 0x3c4648), .9); }
+  if (f.cage != null && Du > .2) { const d = Math.min(.9, Du - .04), c = m(L.METAL, f.cage), slab = m(L.CONCRETE, dark(f.wall, .78));
+    for (const [i, v] of floors(first, lv - 1)) { const t = i === first ? v + step - .1 : v + 1.05; F.box(0, W, v - .1, v + .1, 0, d, slab, 'b', 1); if (lod > 1) { F.m.hush(() => F.wall(0, W, v + .1, v + 1, d - .02, c, .7)); continue; }
+      F.m.fine(() => { for (const y of i === first ? [v + .95, v + 1.9, t - .04] : [v + .55, t - .04]) F.box(0, W, y, y + .04, d - .05, d - .01, c, ''); for (let u = .02; u < W; u += i === first ? .46 : lod ? .5 : .2) F.box(u, u + .03, v + .1, t, d - .045, d - .015, c, 'btu'); }); } }
+  if (f.tiles) for (const [a, z] of [[0, b.real.shops[0].u[0] * q], [b.real.shops[0].u[1] * q, W]]) striped(F, a, z, 3.4, f.tiles, lod, b.id);
+}
+/** a wall of narrow tiles in two colours */
+function striped(F, a, z, top, [light, deep], lod, id) {
+  if (z - a < .1) return; F.wall(a, z, .06, top, .014, m(L.PLASTER, light), .95, .9); const R = dice(id + 'tiles' + a.toFixed(1)), k = [m(L.PLASTER, deep), m(L.PLASTER, dark(deep, 1.35))]; if (lod) return;
+  F.m.fine(() => { for (let v = .1; v < top - .1; v += .13) for (let u = a + R.in(0, .5); u < z - .05;) { const w = R.in(.25, .6); F.wall(u, Math.min(z, u + w), v, v + .062, .018, k[R.is(.35) ? 1 : 0], .95); u += w + R.in(.15, .6); } });
 }
 /** the boards of the entry on its front */
 export function hung(F, W, S, Du, board, before = () => 0) {

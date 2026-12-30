@@ -2,11 +2,12 @@
 // its front. Sizes: FOOT in sizes.js. Where they stand: SCENES in layout.js. lo: the simple form for the middle distance
 import { L, bar } from './mesh.js';
 const m = (l, c) => ({ l, c, g: 0 }), M = c => m(L.METAL, c), C = c => m(L.CLOTH, c), W = c => m(L.WOOD, c), DARK = 0x26262a, LIME = 0x57c81e, INK = 0xe8d22a;
-/** the green steel bin of the city with UC 33 in yellow (f056) */
-export function ucBin(F, R, lo) {
-  const side = M(LIME), edge = M(0x3f9c14); F.box(-.62, .62, .16, 1.12, -.44, .44, side, 'u', 1, .8); F.box(-.66, .66, 1.12, 1.2, -.48, .48, edge, ''); if (lo) return;
+/** the green steel bin of the city with UC 33 in yellow (f056). plain: another one, without the number */
+export function ucBin(F, R, lo, g, it) {
+  const plain = /~plain$/.test(it?.seed ?? ''), side = M(plain ? 0x3f9440 : LIME), edge = M(0x3f9c14); F.box(-.62, .62, .16, 1.12, -.44, .44, side, 'u', 1, .8); F.box(-.66, .66, 1.12, 1.2, -.48, .48, edge, ''); if (lo) return;
   F.box(-.58, .58, 1.2, 1.24, -.4, .4, M(0x2f7a12), 'u'); for (const u of [-.5, .42]) for (const d of [-.36, .28]) F.box(u, u + .08, 0, .16, d, d + .08, M(DARK), 'tu');
   F.bar([-.2, .7, .47], [.2, .7, .47], .014, M(DARK)); for (const s of [-1, 1]) F.box(s * .67 - .03, s * .67 + .03, .82, .9, -.1, .1, edge, '');
+  if (plain) return;
   const w = .115, h = .17, t = .026, y = .87, on = (u, k) => { const bar = { l: [0, t, 0, h], r: [w - t, w, 0, h], t: [0, w, h - t, h], b: [0, w, 0, t], m: [.02, w, h / 2 - t / 2, h / 2 + t / 2] }[k]; F.box(u + bar[0], u + bar[1], y + bar[2], y + bar[3], .44, .446, M(INK), 'btlru'); };
   F.m.fine(() => { [[-.52, 'lrb'], [-.36, 'ltb'], [.2, 'rtbm'], [.36, 'rtbm']].forEach(([u, ks]) => { for (const k of ks) on(u, k); }); });
 }
