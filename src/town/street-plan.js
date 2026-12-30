@@ -20,7 +20,6 @@ import { nameShops } from './shop-names.js';
 import { pack, unpack } from './street-plan-file.js';
 import { raisedEdge } from './market.js';
 import { stripHeight, stripRoad, stripAt, stretch, kashmir94, kashmirBed, betweenRoads, mayStand } from './strips.js';
-import { RAJA, rajaAt } from './walk-street.js';
 
 const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWalk/.test(c.own); // of the things that space.ground() knows
 const BODY = [-.27, .27, -.27, .27, 1.8]; // the ground and the height of a person, see PR
@@ -316,25 +315,10 @@ export function planTown({ w, town, net, route, zoneOf }) {
   const seller = (it, t, R, seed, S, skip) => person(R.of(MEN), it.x + it.rz * (t === 'degh' ? .86 : .9), it.z - it.rx * (t === 'degh' ? .86 : .9), Math.atan2(-it.rz, it.rx), 5, seed + 'v', { with: t + it.seed, S, skip });
   const strips = new Map(), strip = (T, s) => { if (!T.S.oneway) return false; const k = T.tag + Math.floor(s / 4); let v = strips.get(k); if (v === undefined) strips.set(k, v = onStrip(T, Math.floor(s / 4) * 4 + 2)); return v; };
   const life = lifeOf({ late: on => { late = on; }, strip, sides, fronts, put, person, turned, look, space, claims, walls: new Set(plots.filter(p => p.real?.levels === 0).map(p => p.id)), blocks, land, outside, nearest, count, kindAt: (x, z) => { const n = nearest(x, z); return n ? kindOf(n.S, n.s) : {}; } }); life.doors(); // who parks and who stands here: street-life.js
-  // life along the side roads that a rider only looks into: parked bikes, neighbours who talk, goods at the doors
+  // the side roads that a rider only looks into
   for (const { S, tag, hw, long, at } of views) { let last = null; const sg = dice(tag + 'pole').of([-1, 1]); for (let s = 9; s < long; s += 25) { let it = null; for (const [ds, e] of [[0, .6], [3, .6], [-3, .6], [0, 1.1], [5, .6]]) { const p = at(s + ds), nx = -p.dz * sg, nz = p.dx * sg; if (it = put('pole', p.x + nx * (hw + e), p.z + nz * (hw + e), -nx, -nz, tag + 'l' + s, { S })) break; } if (it) { count.poles++; if (last && Math.hypot(it.x - last.x, it.z - last.z) < 36 && L.hang(last, it, tag, tag + 'l' + s)) count.wires++; } last = it; } } // poles with a lamp, so that the side road is not a black hole at night
-  for (const { S, tag, hw, long, at } of views) for (const sg of [-1, 1]) for (let s = 5; s < long;) { const id = tag + (sg < 0 ? 'l' : 'r') + Math.round(s * 10), R = dice(id), spot = (m, e) => { const p = at(m), nx = -p.dz * sg, nz = p.dx * sg; return { x: p.x + nx * (hw + e), z: p.z + nz * (hw + e), nx, nz }; }, k = R();
-    if (k < .36) { const n = R.of([1, 1, 1, 2, 2, 3]), a = R.is(.45) ? R.in(-.08, .08) : R.of([1, -1]) * R.in(.5, 1.1), h = .98 * Math.abs(Math.sin(a)) + .42 * Math.abs(Math.cos(a)); for (let i = 0; i < n; i++) { const b = a + R.in(-.12, .12) + (R.is(.15) ? Math.PI : 0), q = spot(s, h + .36 + R.in(0, .25)), c = Math.cos(b), n_ = Math.sin(b), it = put('bike', q.x, q.z, q.nx * c - q.nz * n_, q.nz * c + q.nx * n_, id + 'b' + i, { S }); if (it) it.up = R.is(.2); s += (Math.abs(n_) < .4 ? 2.05 : .9 / Math.abs(n_)) + R.in(.05, .5); } s += R.in(1.5, 6); }
-    else if (k < .62) { const n = R.of([2, 2, 2, 3]), m = R() * 6.28, c = spot(s, 1), g = R.of([[0, 1, 0], [3, 3, 3], [2, 0, 1], [4, 5, 7], [0, 3, 6]]); for (let i = 0; i < n; i++) { const a = m + i * 6.28 / n, r = .44, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; person(g[i], x, z, Math.atan2(c.x - x, c.z - z), i ? R.of([0, 9, 0, 12]) : 3, id + 'p' + i, { S }); } s += 2.4 + R.in(0, 5); }
-    else if (k < .88) { const t = R.of(['sacks', 'crates', 'cartons', 'plants', 'chairs', 'cooler', 'pots', 'fruitcart']), q = spot(s, t === 'fruitcart' ? 1.05 : .95), it = put(t, q.x, q.z, q.nz, -q.nx, id + 'g', { S }); if (it && t === 'fruitcart') seller(it, t, R, id, S); s += 2.6; }
-    else s += 2.2; }
-  // the walking street of Raja Bazaar. Pictures of August 2026: open paving, one or two carts in the first 60 m, nobody sells on cloths. So one cart for each 31 to 38 m,
-  // both sides together, beside the free way. About five people for 20 m: most of them walk along the arches (walkers.js), some sit on the benches of the landmark.
-  // At the gate of Dingi Khoi about ten sit and stand together in the shade
-  const PAVED = c => c.tag === 'walking street' || c.tag === 'landmark room' && /^rajaWalk/.test(c.own), raja = sides.find(T => kindOf(T.S, T.P.length / 2).market)?.S;
-  if (raja) {
-    for (let s = 5; s < RAJA.to; s += 6) for (const sg of [-1, 1]) { const [x, z] = rajaAt(s, sg * 8.6); claims.add(rect(x, z, RAJA.tx, RAJA.tz, -3, 3, -.32, .32), land(x, z) - .2, land(x, z) + 1.9, 'way', 'way' + 'rajaRow' + sg + s); } // here they walk
-    for (let s = 21, k = 0; s < RAJA.to - 12; k++) { const R = dice('rajaCart' + k); let ok = null;
-      for (const ds of [0, 1.5, 3, 4.5, 6, 7.5]) for (const sg of R.is(.5) ? [1, -1] : [-1, 1]) for (const o of [6.7, 6.55, 6.85]) { if (ok) break; const t = R.of(['fruitcart', 'rehri', 'fruitcart', 'barrow']), [x, z] = rajaAt(s + ds, sg * o); ok = put(t, x, z, -sg * RAJA.nz, sg * RAJA.nx, 'rajaCart' + k, { S: raja, skip: PAVED }); }
-      if (ok) { s = (ok.z - RAJA.z) / RAJA.tz; count.market = (count.market ?? 0) + 1; const w = { with: ok.t + ok.seed, S: raja, skip: PAVED }, face = Math.atan2(-ok.rz, ok.rx); person(R.of(MEN), ok.x + ok.rz * .92, ok.z - ok.rx * .92, face, 5, ok.seed + 'v', w); if (R.is(.4)) person(R.of([0, 1, 3, 3, 4]), ok.x - ok.rz * .95, ok.z + ok.rx * .95, face + Math.PI, R.of([8, 11]), ok.seed + 'b', w); }
-      s += R.in(31, 38); }
-    const G = dice('rajaGate'); let n = 0; for (let k = 0; k < 160 && n < 10; k++) { const [x, z] = rajaAt(RAJA.to + G.in(1.2, 6), G.in(5.6, 9.6)), [cx, cz] = rajaAt(RAJA.to + 3.4, 7.4), far = Math.hypot(x - cx, z - cz); if (far < .7 && k < 60) continue; if (person(G.of([0, 0, 0, 1, 1, 2]), x, z, Math.atan2(cx - x, cz - z) + G.in(-.5, .5), n < 7 ? 10 : G.of([3, 0, 9]), 'rajaGate' + k, { S: raja, skip: PAVED })) n++; } count.gate = n;
-  }
+  // no picture shows bikes, goods or people there, so nothing else stands in these side roads
+  // the walking street of Raja Bazaar stays open paving: pictures of August 2026 show one or two carts in the first 60 m
   const reals = plots.filter(p => p.real && p.main).map(p => ({ p, e: p.main })); // also the yard walls, which have no shop front
   for (const { p, e } of reals) if (Array.isArray(p.real.face?.gate)) { const [u, w] = p.real.face.gate, y = land(e.a[0] + e.rx * u + e.nx, e.a[1] + e.rz * u + e.nz); claims.add(box(e, u, u + w, .05, 4), y - .3, y + 1.9, 'door', 'gate' + p.id); } // nothing stands before the gate of a school
   for (const { p, e } of reals) for (const [j, [u0, d, kind = 8]] of (p.real.trees ?? (p.real.tree ? [p.real.tree] : [])).entries()) { const mine = c => c.own === p.id, R = dice(p.id + 'tree' + (j || '')); // the tall old tree before a real front. Its crown hangs over the plot

@@ -158,7 +158,7 @@ What each street sells comes from lists and newspapers. How it looks close by is
 | Gawalmandi Road, Tyre Bazaar | `parts` | car parts, tyres, paint | trade lists |
 | Hamilton Road, City Saddar Road, Kashmiri Bazaar, Gordon College Road, College Road, Bazar Talwaran | `mixed`, `bazaar` | mixed trade | a guess, no source found |
 
-- The walking street is open paving (pictures of August 2026, .pindi-data/ref/landmarks/raja n1, n3, n4, gt3): one cart for each 31 to 38 m on both sides together, nobody sells on cloths. About five people for 20 m of the whole width: most walk along the arches (`arch` in walkers.js, `WALK` in busy.js), some sit on the benches, about ten sit in the shade at the gate of Dingi Khoi. The line of the street is in walk-street.js.
+- The walking street is open paving without carts and sellers (pictures of August 2026, .pindi-data/ref/landmarks/raja n1, n3, n4, gt3). About four people walk on each 20 m (`WALK` in busy.js), and some sit on the benches of the landmark.
 - `kerb`: a loaded cart at the kerb. Commercial Market Road and Circular Road have no carts and no stalls, because the photos and the film by day show none. A cart, generator or cooler that a picture shows belongs to its real front (`things` in real-shops.js).
 - Standing people more than 20 m away are left out in blocks that the houses hide (`hide` in src/city/life.js).
 - `parks` in street-kinds.js: loaded pickups, trucks, Qingqis, donkey carts, handcarts and loaded bikes (`src/models/kerb.js`). They get their place at the kerb first, because they need the longest one. The water tanker is too wide for all of these pavements.
