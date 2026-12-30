@@ -1,15 +1,15 @@
 // The backs of the rickshaws, as a ride film of Murree Road shows them (November 2026, frames f027 to f094), and their plates with invented numbers.
 // Every rickshaw has the same shape with all backs and all plates in it. Each back is a flat piece with a number: 'back3', each plate too: 'plate2'.
 // The shader folds away all pieces that do not carry the number of this vehicle (look/solid.js, ride/fleet.js), so one draw still does for all.
-const gold = 0xffb92f, white = 0xf4f1ea, red = 0xc9241c, ink = 0x1a1a1c, piping = 0xa3987a, yellow = 0xf6cf12, teal = 0x0d6f86, cream = 0xf0e7d6, coral = 0xe0633c, blue = 0x1238c4, brass = 0xc79a2e, rose = 0xc98a80, slate = 0x6f8ba6, khaki = 0xb49a62;
+const gold = 0xffb92f, white = 0xf4f1ea, red = 0xc9241c, ink = 0x1a1a1c, piping = 0xa3987a, yellow = 0xf6cf12, teal = 0x0d6f86, cream = 0xf0e7d6, coral = 0xe0633c, blue = 0x2450ae, brass = 0xb99a55, rose = 0xc98a80, slate = 0x6f8ba6, khaki = 0xb49a62;
 /** share of the rickshaws in percent, colour of the roof and the sides (the canvas), body paint where it is not green */
 export const BACKS = [
-  { share: 15, canvas: 0x164198 }, // 1 blue canvas with lettering (film of Saddar)
-  { share: 25, canvas: 0x24464f }, // 2 two teal fields and a white one, coral piping (f088 to f094)
-  { share: 20, canvas: 0x1f2c25 }, // 3 a yellow advert board (f027 to f048)
-  { share: 20, canvas: 0x16309a }, // 4 shiny blue between bands of brass (f056 to f058)
-  { share: 10, canvas: 0xb9ab8c, paint: 0xd9a21c }, // 5 a cloth curtain under a rolled roof, yellow body (f061 to f066)
-  { share: 10, canvas: 0xa38a55, paint: 0xd9a21c }, // 6 plain canvas with a black diamond, yellow body (f027)
+  { share: 10, canvas: 0x164198 }, // 1 blue canvas with lettering (film of Saddar)
+  { share: 28, canvas: 0x24464f, paint: 0x58a544 }, // 2 two teal fields and a white one, coral piping (f088 to f094)
+  { share: 22, canvas: 0x1f2c25 }, // 3 a yellow advert board (f027 to f048)
+  { share: 14, canvas: 0x24479c, paint: 0x6cb241 }, // 4 shiny blue between bands of brass (f056 to f058)
+  { share: 13, canvas: 0xb9ab8c, paint: 0xd9a21c }, // 5 a cloth curtain under a rolled roof, yellow body (f061 to f066)
+  { share: 13, canvas: 0xa38a55, paint: 0xd9a21c }, // 6 plain canvas with a black diamond, yellow body (f027)
 ];
 export const PLATES = 6;
 const NUMBERS = [[1, 8, 6, 3], [5, 0, 4, 7], [7, 3, 1, 2], [9, 4, 2, 6], [3, 5, 9, 0], [6, 2, 8, 4]], BITS = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
@@ -60,8 +60,11 @@ export function backs(quad, form) {
       salam(b, white, gold, [150, -278, .42], .55); line(b, -190, -280, 380, 70, white); line(b, 0, -395, 900, 38, white);
       for (const x of [-.61, .61]) for (const y of [.985, 1.76]) b.f(x, y, .018, .018, 0x8a8d90, Z - .002);
     } }
-  // 4: shiny blue vinyl in four fields between bands of brass, with bright folds
-  { const b = on('back4'); b.f(0, 1.363, 1.31, .84, blue); for (const x of near ? [-.645, -.325, 0, .325, .645] : [-.325, 0, .325]) b.f(x, 1.363, .024, .84, brass, Z - .001); if (near) { for (const y of [.957, 1.775]) b.f(0, y, 1.31, .024, brass, Z - .001); for (const [x, y, w, h, c] of [[-.51, 1.42, .03, .5, 0x3f63e0], [-.44, 1.2, .018, .4, 0x0b2388], [-.2, 1.5, .022, .42, 0x4a6de6], [-.1, 1.25, .03, .5, 0x0c268f], [.13, 1.4, .02, .6, 0x3a5cd8], [.22, 1.17, .026, .36, 0x0b2388], [.45, 1.45, .034, .52, 0x4467e2], [.55, 1.2, .018, .44, 0x0c268f]]) b.f(x, y, w, h, c, Z - .0008); } }
+  // 4: shiny blue vinyl in three fields between bands of brass. It hangs in folds: pale where the sky shines on it, dark beside that
+  { const b = on('back4'), fold = (x, y, w, h, lean, c, z) => quad([x - w / 2 + lean, y + h / 2, z], [x + w / 2 + lean, y + h / 2, z], [x + w / 6 - lean, y - h / 2, z], [x - w / 6 - lean, y - h / 2, z], c, 'back4'); b.f(0, 1.363, 1.31, .84, blue);
+    for (const x of [-.645, -.215, .215, .645]) b.f(x, 1.363, .02, .84, brass, Z - .001);
+    if (near) { for (const y of [.957, 1.775]) b.f(0, y, 1.31, .02, brass, Z - .001);
+      for (const [x, y, w, h, l, c] of [[-.54, 1.6, .11, .3, .02, 0x6c8fd8], [-.4, 1.36, .07, .76, -.05, 0x173a86], [-.29, 1.55, .05, .4, -.02, 0x5a80d0], [-.12, 1.58, .13, .34, -.03, 0x7f9fe0], [.01, 1.3, .06, .64, .05, 0x173a86], [.12, 1.42, .05, .6, .03, 0x4a72c8], [.33, 1.61, .1, .28, .03, 0x6c8fd8], [.45, 1.33, .07, .7, -.04, 0x173a86], [.56, 1.5, .05, .46, .01, 0x5a80d0]]) fold(x, y, w, h, l, c, Z - .0008); } }
   // 5: a curtain in three bands, with folds, under the rolled canvas of the roof
   { const b = on('back5'); b.f(0, 1.62, 1.24, .17, slate); b.f(0, 1.335, 1.24, .4, rose); b.f(0, 1.04, 1.24, .19, slate); b.f(0, 1.76, 1.31, .13, 0xd3c6a6, Z - .002); if (near) { for (let i = 0; i < 13; i++) { const x = -.57 + i * .095, w = .012 + .01 * Math.abs(Math.sin(i * 2.3)); b.f(x, 1.62, w, .17, i % 2 ? 0x8aa3ba : 0x5a748e, Z - .001); b.f(x, 1.335, w, .4, i % 2 ? 0xd9a096 : 0xb0746b, Z - .001); b.f(x, 1.04, w, .19, i % 2 ? 0x8aa3ba : 0x5a748e, Z - .001); } b.f(0, 1.706, 1.31, .016, 0x9a8d6c, Z - .003); b.f(0, 1.79, 1.31, .02, 0xe6dcc2, Z - .003); } }
   // 6: plain canvas with a black diamond and a red board above
