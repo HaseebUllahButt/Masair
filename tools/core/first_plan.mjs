@@ -51,6 +51,8 @@ if (process.argv[1] === me) {
       const [a, b] = await Promise.all([run('new', T + '-a'), run(T, T + '-b')]).catch(e => { clean(); throw e; }); let bad = 0, far = 0, n = 0;
       const same = (x, y, at) => { if (typeof x === 'number' && typeof y === 'number') { const d = Math.abs(x - y); n++; if (d > (Number.isInteger(x) ? 1 : .01)) { if (bad++ < 12) console.log('other number', at, x, y); } else far = Math.max(far, d); return; } if (x === undefined && y === null || x === null && y === undefined) return; if (typeof x !== typeof y || x === null || y === null || typeof x !== 'object') { if (x !== y && bad++ < 12) console.log('other', at, x, y); return; }
         const kx = Object.keys(x).filter(k => x[k] !== undefined), ky = Object.keys(y).filter(k => y[k] !== undefined && y[k] !== null || x[k] !== undefined); if (kx.length !== ky.length && bad++ < 12) console.log('other size', at, kx.length, ky.length); for (const k of kx) same(x[k], y[k], at + '.' + k); };
+      // the short lists for far away (SLIM, src/city/mesh.js) come from the full list, which must be equal. A part exactly at a limit may be in one of them only: their lengths may differ by 1 %
+      for (const k in a) { const p = a[k]?.g, q = b[k]?.g; if (!p?.slim || !q?.slim) continue; p.slim.forEach((l, i) => { for (const j of [1, 2]) if (Math.abs(l[j] - (q.slim[i]?.[j] ?? 1e9)) > Math.max(60, l[j] * .01) && bad++ < 12) console.log('other short list', k, i, l, q.slim[i]); }); for (const g of [p, q]) { g.idx = g.idx.subarray(0, g.all); delete g.slim; } }
       same(a, b, ''); console.log(Object.keys(a).length, 'answers,', n, 'numbers, the largest difference', far.toFixed(5), bad ? bad + ' ARE OTHERS' : 'ALL THE SAME'); clean(); process.exit(bad ? 1 : 0);
     }
   }

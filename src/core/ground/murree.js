@@ -1,6 +1,8 @@
 // Northbound shop edge. End every slope on a two-metre road section.
 // See docs/MURREE-PAINT.md for photos and estimated limits.
-export const SADDAR_DUST = 72, SHOP_TAR = 73;
+export const SADDAR_DUST = 72, SHOP_TAR = 73, WARIS_WALK = 74;
+// Asphalt type, in steps of 1/32. Between plain route (1) and lake road (<.75).
+export const SHOP_EDGE = 28 / 32;
 const ramp = (s,a,b) => Math.max(0, Math.min(1,(s-a)/6,(b-s)/6));
 
 // The shop edge follows the surface lane at both forks. Its metres
@@ -20,18 +22,27 @@ export function apron(s) {
   if (s < 3160) return ramp(s,3102,3160);
   if (s < 3250) return ramp(s,3176,3208);
   if (s < 3300) return ramp(s,3256,3290);
-  if (s < 3700) return ramp(s,3394,3456);
+  if (s < 3600) return ramp(s,3394,3456);
   // The lane mouth runs through 3766. Raise the walk on its far side.
-  if (s < 3800) return ramp(s,3724,3772);
-  return ramp(s,3830,4716);
+  if (s < 3800) return ramp(s,3698,3772);
+  return ramp(s,3870,4716);
 }
 
 export const dustAt = s => (s >= 640 && s <= 852) || apron(s) > 0 ? SADDAR_DUST : 0;
 
+// A low worn lip outside the parts shops. Match the two-metre panels
+// in build.js so walkers follow the same small changes as the paving.
+const lip = [.11, .105, .115, .09, .105, .11, .12, .115, .10, .08, .105];
+function warisLip(m) {
+  const i = Math.floor(m / 2), a = lip[i % lip.length], b = lip[(i+1) % lip.length];
+  return a + (b-a)*(m/2-i);
+}
+
 export function walkRise(side,s) {
   const m = shopMetres(side,s);
   // The chairs and stalls stand on short worn kerbs after the underpass.
-  const kerb = m >= 3102 && m < 3456 ? .115 : .165;
+  const kerb = m >= 3456 && m < 3876 ? warisLip(m)
+    : m >= 3102 && m < 3456 ? .115 : .165;
   return kerb * (1 - apron(m));
 }
 

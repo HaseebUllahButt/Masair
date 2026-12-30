@@ -2,7 +2,9 @@
 const STEP = 10;
 // What a film shows counts before the shops, in metres of that road. Murree Road north, ride film of 6 November 2026: from 852 to 930 m a bare walk along the garden wall (the houses
 // behind the wall counted as shops), then buyers and people who wait beside the parked loaders and cars.
-const SEEN = [{ side: 'north', s0: 852, s1: 930, busy: .04 }, { side: 'north', s0: 930, s1: 1000, busy: 1 }];
+const SEEN = [{ side: 'north', s0: 852, s1: 930, busy: .04 }, { side: 'north', s0: 930, s1: 1000, busy: 1 },
+  // Waris Khan, f051 to f067, counted in .pindi-data/real/waris-khan-life.md: 0 to 2 people in a frame before the closed shutters, 1 to 4 from the Honda shop to the coolers, 4 to 5 at Kohati Bazar, some of them standing
+  { side: 'north', s0: 3506, s1: 3728, busy: .12 }, { side: 'north', s0: 3728, s1: 3880, busy: .2 }, { side: 'north', s0: 3880, s1: 3942, busy: .35 }];
 /** true where a film shows a pavement with almost nobody: layout.js puts no one there */
 export const bareWalk = (side, s) => SEEN.some(q => q.side === side && q.busy < .1 && s > q.s0 && s < q.s1);
 /** cuts one walk at the ends of the stretches of the film */
