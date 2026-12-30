@@ -792,7 +792,7 @@ function accessHall(k,entry,s,glass,board,lod){
   const {box,quad,rod,sign}=k;
   const [x,z,width,rise,landingRise,ground,run]=entry;
   const link=run!=null&&/Committee/.test(board[0]), gate=link?-40:z;
-  const open=link||/Marir|Liaquat|Waris/.test(board[0]);
+  const open=link||/Marir|Liaquat|Waris|Shamsabad/.test(board[0]);
   const slim=width<2, half=slim?.95:1.8, end=z+(run??(slim?17:26)), top=z+1.5;
   const floor=9-rise+.09, liftFloor=9-landingRise, crest=9.6, mid=(floor+crest)/2;
   const red=0xa91629, iron=0x414952, tile=0xc9b9a6, trim=0xf1b838;

@@ -275,3 +275,12 @@ when travelling north. KartaView 1452826297 looks back at the red roof.
 ends of steps 1302809159 and 1302809160. Both descend south. The east
 landing is 16.7 m north of the hall centre and the west one is 18.6 m north.
 Run `python3 -I tools/map/metro-steps.py` after the base map passes.
+
+### Shamsabad
+
+The September 2026 north view at 7,230 m shows the red band and white
+crosses to the left. KartaView 1999429625 shows the support row beside
+the station. [Bridge 1220364381](https://www.openstreetmap.org/way/1220364381)
+meets paths 1220364380 and 1220364382. I used the long straight parts
+as the stairs and the short bends as footpaths. The east landing sits
+1 m nearer the station to clear the next roof. The stair lengths are estimates.

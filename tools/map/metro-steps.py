@@ -38,4 +38,7 @@ def stairs(name, flights):
 
 # OSM 1302809159 and 1302809160, joined by 1302809161.
 stairs('Liaquat', [(-18.6, 16.7, -15.1, -6.2), (37, 18.6, 39.4, -5)])
+# 1220364381. The last bends in 1220364380/2 are ground paths.
+# Keep the east handrail back from the corner of the adjacent house.
+stairs('Shamsabad', [(-27.1, -18.1, -26.5, -45.7), (36.8, -16.6, 37.8, -46.5)])
 path.write_text(json.dumps(m, separators=(',', ':'), ensure_ascii=False))
