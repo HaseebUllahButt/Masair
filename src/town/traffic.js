@@ -1005,7 +1005,7 @@ export class Locals {
     const { who, leg, B, n, far } = P;
     // Islamabad: two that run the same way lean on each other, and each waits for the other. The one in front drives out slowly
     if (leg?.S.pack) {
-      const b = who?.c; if (c.still > 2.5 && b && b.v < .3 && P.gap < .6 && !c.halt && b.ch * c.ch + b.sh * c.sh > .2) { const dx = b.x - c.x, dz = b.z - c.z, on = dx * (c.ch + b.ch) + dz * (c.sh + b.sh); if (Math.abs(dz * c.ch - dx * c.sh) > .3 && (Math.abs(on) > .4 ? on < 0 : c.id < b.id)) { c.frees = b; c.freeT = this.t + 3; } }
+      const b = who?.c; if (c.still > 2.5 && b && b.v < .3 && P.gap < (c.still > 6 && b.front === c ? 1.5 /* each stands because of the other, also with a gap between them */ : .6) && !c.halt && b.ch * c.ch + b.sh * c.sh > .2) { const dx = b.x - c.x, dz = b.z - c.z, on = dx * (c.ch + b.ch) + dz * (c.sh + b.sh); if (Math.abs(dz * c.ch - dx * c.sh) > .3 && (Math.abs(on) > .4 ? on < 0 : c.id < b.id)) { c.frees = b; c.freeT = this.t + 3; } }
       if (c.frees && this.t < c.freeT) { const L = this.others ??= []; let m = 0; for (let k = 0; k < n; k++) if (B[k].c !== c.frees) L[m++] = B[k]; const now = this.room(c, L, m, c.side, far); if (now > P.gap) { P.gap = now; P.lead = this.lead; P.crawl = Math.min(P.crawl, 2); } } else c.frees = null;
       return;
     }
