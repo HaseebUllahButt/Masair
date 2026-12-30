@@ -204,7 +204,7 @@ only that test browser then loads the draft.
 
 ## Tools
 
-pq = the one queue for all test jobs: /home/haseeb/dev/me/hehe/misc/.pindi-play/tools/pq
+pq = the one queue for all test jobs: ../.pindi-play/tools/pq
 
     python3 -I src/city/dev/make_textures.py ../.pindi-data/city-tex public/tex/city
     pq cpu node src/city/dev/make_signs.mjs                      # run again when shops.json or the signs of a landmark change
