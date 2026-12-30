@@ -4,4 +4,5 @@ import alJanat from './aljanat.js'; import jazeera from './jazeera.js'; import r
 import { OPEN, LATER } from '../raja/index.js';
 import imtiaz from './imtiaz.js'; import church from './church.js';
 import mohan from './mohan.js'; import rasheed from './rasheed.js'; import station from './station.js'; import gpo from './gpo.js'; import gordon from './gordon.js'; import kalyan from './kalyan.js'; import poonch from './poonch.js';
-export default [bala, lahore, kalaKhan, haq, kababish, alSheikh, alJanat, jazeera, refreshment, dehliChaat, sweetMarket, siddeeq, ...OPEN, ...LATER, station, gpo, gordon, kalyan, poonch, mohan, rasheed, imtiaz, ...church];
+import banniCorners from './bannicorners.js';
+export default [bala, lahore, kalaKhan, haq, kababish, alSheikh, alJanat, jazeera, refreshment, dehliChaat, sweetMarket, siddeeq, ...OPEN, ...LATER, station, gpo, gordon, kalyan, poonch, mohan, rasheed, imtiaz, ...church, ...banniCorners];
