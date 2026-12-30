@@ -1,6 +1,8 @@
 // Northbound shop edge. End every slope on a two-metre road section.
 // See docs/MURREE-PAINT.md for photos and estimated limits.
-export const SADDAR_DUST = 72, SHOP_TAR = 73;
+export const SADDAR_DUST = 72, SHOP_TAR = 73, WARIS_WALK = 74;
+// Asphalt type, in steps of 1/32. Between plain route (1) and lake road (<.75).
+export const SHOP_EDGE = 28 / 32;
 const ramp = (s,a,b) => Math.max(0, Math.min(1,(s-a)/6,(b-s)/6));
 
 // The shop edge follows the surface lane at both forks. Its metres
