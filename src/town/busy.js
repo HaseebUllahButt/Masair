@@ -1,9 +1,10 @@
 // How crowded each street is: vehicles for each km of street on a normal day (cars), and people who walk on the road or cross it (folk).
 // Estimated from still pictures of street films of 2025 (.pindi-data/ref/town): Banni and Circular Road show about 8 to 14 moving vehicles in one view, most of them bikes.
+import { walkers } from './counts.js';
 // Only on the walking strips. The part still open to traffic keeps its usual numbers.
 // The arch lane beside the Al Janat Mall: 4 to 10 people walk on each 20 m in the film yHsts0tdhkU (15 pictures, 01:55 to 03:35, November 2026, evening). Its day is not seen.
-// Raja Bazaar: pictures of August 2026 show four to six people on each 20 m of the whole width, with those who stand and sit. It has two ways, so each has half of the moving ones.
-export const WALK = { 'Raja Bazar': 88, 'Commercial Market lane': 420 };
+// Raja Bazaar: pictures of August 2026 show four to six people on each 20 m of the whole width, with those who sit. It has two ways, so each has half of the moving ones.
+export const WALK = { 'Raja Bazar': 88, 'Commercial Market lane': 350 };
 const CALM = { cars: 52, folk: 0 };
 // Estimated foot traffic along the new shop fronts. Use the existing
 // vehicle count and give bikes a larger share, even on short links.
@@ -62,5 +63,7 @@ export function calm(S, p) {
   for (const [x0, z0, x1, z1] of WALLS) { const dx = x1 - x0, dz = z1 - z0, f = ((p.x - x0) * dx + (p.z - z0) * dz) / (dx * dx + dz * dz); if (f > 0 && f < 1 && Math.hypot(p.x - x0 - f * dx, p.z - z0 - f * dz) < p.w / 2 + 9) return .2; }
   return 1;
 }
-export const busy = S => BUSY[S.name] ?? FRONTAGES[S.name] ?? CALM;
+/** the people on foot come from counts.js alone: a street that nobody has counted has none */
+const known = new Map();
+export const busy = S => { let b = known.get(S); if (!b) known.set(S, b = { ...(BUSY[S.name] ?? FRONTAGES[S.name] ?? CALM), day: 1, folk: walkers(S) }); return b; };
 export const bazaar = name => !!BUSY[name];

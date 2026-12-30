@@ -94,14 +94,6 @@ export function buildBlock(b, lod, sheet, height, fill, pavement = height) {
     }
     place[['near', 'middle', 'far'][lod]](F);
     if (fill) lights(F, place.lights);
-    if (fill && place.id === 'faisalMosque') {
-      // Small groups on the raised marble court, clear of the pool and galleries.
-      const R = dice(place.id);
-      for (const [u,d] of [[-34,-32],[-13,-23],[4,-42],[26,-18],[32,-36]]) {
-        for (const i of [-1,0,1]) people.push(R.of([0,2,3,5]), ...F.at(u+i*1.35,4.01,d+R()),
-          R.in(1,4), R.of([0,0,3]), R(), R(), .45);
-      }
-    }
   } else {
     for (const [u, v, angle, w, d, kind, floors, sector] of b.houses) {
       const F = new PlaceFrame(mesh, u / 100, 0, v / 100, Math.cos(angle), Math.sin(angle), sheet);

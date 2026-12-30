@@ -139,7 +139,7 @@ export function rack(F, R, lo) {
 /** Haider Road, photos of June 2024: a full bush from the ground up, 1.1 to 1.4 m high. Most are balls, some of the wide ones
  * are cut like a box. The leaves bring their own dark inside (foliage.js); the small body here only throws the shadow. */
 export function roundBush(F, R, low, signs, item) {
-  const wide = item.t === 'broadBush', square = wide && R.is(.4), r = (wide ? .72 : .55) * R.in(.94, 1), h = R.in(1.1, 1.38), k = r * .42;
+  const wide = item.t === 'broadBush', square = wide && R.is(.4), r = (wide ? .72 : .55) * R.in(.94, 1), h = R.in(1.1, 1.38), k = r * (square ? .42 : .22);
   const leaf = m(L.LEAF, R.of([0x43562b, 0x43552e, 0x535d32])), turn = -Math.atan2(F.rz, F.rx), [x, y, z] = F.at(0, 0, 0);
   F.box(-k, k, 0, h * .6, -k, k, leaf, 'u', .9, .5);
   if (square) for (const a of [0, Math.PI / 2]) F.m.plant(4, x, y, z, r * .66, h * .95, r, turn + a, R()); // two across each other: leaves on all four sides
