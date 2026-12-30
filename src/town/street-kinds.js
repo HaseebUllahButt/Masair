@@ -25,6 +25,7 @@
 // market     the walking street: sellers, handcarts and shoppers stand on the paving on both sides of the free strip
 // no         sellers that never stand there, also not at the mouth of a side lane
 // mix        which vehicles park there, and how often. sells: which stands of sellers, when not all. sparse: metres from one umbrella or handcart to the next
+// median     how often a bush stands on the strip between the two roads of a wide street. 1: only bushes stand there, and nobody parks on it (photos of Saddar)
 // level      worn concrete lies level with the road (flatEdge in market.js): vehicles stand from the edge of the asphalt on
 // narrow     the gold lane: single bikes flush at closed shutters where it is narrow, a row at an angle on one side where it is wide (street-life.js)
 // kerb       a loaded cart at the kerb, one every 40 to 60 m, on one side after the other
