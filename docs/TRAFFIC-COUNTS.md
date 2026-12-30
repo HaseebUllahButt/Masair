@@ -1,6 +1,6 @@
 # Masair traffic on Murree Road
 
-## What passed the line
+## What passed the line before the trial
 
 Near Faizabad the game sends almost the same number each way.
 The survey counted about 16% more northbound vehicles than southbound vehicles.
@@ -64,10 +64,11 @@ Mean occupancy times ten gives vehicles per km. Road speed weights every vehicle
 Line speed weights each crossing once. Mix uses crossing counts.
 The fixed observer does not trigger the extra groups that a moving rider sees.
 
-## First trial after approval
+## First trial near Faizabad
 
 The shared file `src/traffic-data.js` keeps evidence, driving habits and game settings separate.
-These are proposals. The game still uses the old rules.
+The branch applies the clock from north 7,000 to 9,000 m and on the opposite carriageway.
+The first step keeps the old vehicle choices and speeds. Saddar still uses the old entry rule.
 
 | Faizabad arrivals per hour | North | South | Basis |
 |---|---:|---:|---|
@@ -87,3 +88,44 @@ These are proposals. The game still uses the old rules.
 Keep the existing 1.9 m path check. Flag any normal stop over eight seconds outside a real junction wait.
 Check for contacts, falls and closed queues. Compare the same seeds on both roads before and after each change.
 Check the moving view and frame time on the test PC before any merge. The fixed counter cannot prove 60 frames per second.
+
+## Step 1 results at Faizabad
+
+The clock brought all eight fixed counts within 0.6% of the chosen rates.
+The hourly rates are estimates from three ten-minute counts in each direction.
+The trial used the same line, settings, warm-up and seeds as the first count.
+The test on HomePC used commit `5a485684`. No game rule changed between `3a4b1d21` and this test.
+
+| Setting | Direction | Before/h | Target/h | Entered/h | Passed/h | Vehicles/km | Road km/h | Line km/h | Bikes % | Rickshaws % |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Quiet | North | 1656 | 1540 | 1540 | 1532 | 28.7 | 53.6 | 58.2 | 35.5 | 10.4 |
+| Quiet | South | 1650 | 1330 | 1332 | 1324 | 24.6 | 53.9 | 59.1 | 33.7 | 9.5 |
+| Normal | North | 2682 | 2567 | 2568 | 2574 | 58.3 | 44.0 | 47.6 | 51.4 | 15.6 |
+| Normal | South | 2672 | 2216 | 2214 | 2220 | 48.9 | 45.3 | 48.8 | 50.6 | 15.6 |
+| Rush | North | 3806 | 3733 | 3740 | 3724 | 89.9 | 41.4 | 44.5 | 37.1 | 9.7 |
+| Rush | South | 3750 | 3223 | 3236 | 3234 | 71.0 | 45.5 | 48.6 | 37.6 | 8.5 |
+| Night | North | 2678 | 1167 | 1160 | 1162 | 21.8 | 53.3 | 58.7 | 31.5 | 7.1 |
+| Night | South | 2628 | 1007 | 1008 | 1008 | 18.6 | 54.2 | 58.8 | 31.7 | 7.9 |
+
+Entry and crossing times differ. Some groups crossed the line after the count ended.
+No entrance carried a backlog at the end. The counter saw no transfers to or from town streets here.
+The trial changed no free speeds. With fewer vehicles at night, drivers went faster.
+
+The paired rides used medium, seeds 1 to 3, all four settings, north 7450 to 8250 and south 13294 to 14094.
+The comparison disabled the clock for the first 24 rides. Both sets finished with no closed queue, crawl or fall.
+Before the trial, the rider stopped for 11.15 seconds at north 7662 at night with seed 3.
+The rider also clipped a coach once going south at night with seed 2.
+The clock gave no contacts and a longest stop of 2.63 seconds in 24 rides.
+One minute each of normal and rush at north 7450 with seed 1 showed no overlap or blocked path.
+The independent clock test covered all eight rates, a blocked entrance and a moving observer.
+
+### Why the Saddar count changes with the position of the line
+
+At north 600 the old rule places the entrance at 400. One stopped vehicle on the left can hold back all lanes.
+With normal traffic and seed 1, CD70 214 stood at 437.9 from sample second 10 through 130.
+The rule needed a gap of 79.4 m to the nearest vehicle in any lane.
+A rickshaw at 436.8 later held the same entrance with a required gap of 50.4 m.
+At 550 the two normal counts averaged 2,196 per hour. At 650 they averaged 636.
+At 650, nearby town traffic blocked 12,719 of 12,799 requests in seed 1.
+These short checks used 450 seconds per seed. They show how the entrance affects the count.
+They give no real hourly rate for Saddar.
