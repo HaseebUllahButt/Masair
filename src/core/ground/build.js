@@ -772,6 +772,10 @@ export function buildChunk(id, net, near, route) {
     // median. The town now paves the whole turn, including the middle
     // where neither carriageway centre line is close.
     if (r.id === '304777481-0' && c[0] <= 521.28 && net.town.cells.get('2_-20')?.divider) return true;
+    // The old blind road at T2 Plaza ends inside the shop arcade.
+    // Stop its last panels behind the wall. Keep the road outside.
+    if (r.id === '510522218-0' && net.town.cells.get('3_-21')?.arcade != null &&
+        net.town.outside(c[0],c[2]) < 8) return true;
     return net.town.line(c[0], c[2]) < 1.2;
   }
   function sect(r, i, lift) {
