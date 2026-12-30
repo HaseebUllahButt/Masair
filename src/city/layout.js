@@ -32,7 +32,8 @@ const STEP = 34; // metres between poles
 // Waris Khan stair roofs and forecourt, OSM 1302809170, 1302809171 and 1302809172.
 // Committee Chowk east stair, OSM 1302809167, on the estimated roof.
 // Liaquat Bagh stair roofs on OSM steps 1302809159 and 1302809160.
-const OPEN = new Set(['m3821', 'm3657', 'm3569', 'm3838', 'm3958', 'm4013', 'm3618', '23628078', 'i0-1365', 'i0-1393', 'i0-1827', 'i0-1841', 'i0-1855', 'i1-8953', 'i1-8939', 'i1-8015', 'i1-7959', 'r1-19202', 'r1-19197', 'r1-19149', 'r1-19141', 'r1-19123', 'i0-2471', 'r0-2477', 'm3536', 'r1-19357']);
+// Shamsabad stair roofs along OSM 1220364381.
+const OPEN = new Set(['m8699', 'm8611', 'm3821', 'm3657', 'm3569', 'm3838', 'm3958', 'm4013', 'm3618', '23628078', 'i0-1365', 'i0-1393', 'i0-1827', 'i0-1841', 'i0-1855', 'i1-8953', 'i1-8939', 'i1-8015', 'i1-7959', 'r1-19202', 'r1-19197', 'r1-19149', 'r1-19141', 'r1-19123', 'i0-2471', 'r0-2477', 'm3536', 'r1-19357']);
 const FEW = [['north', 426, 852], ['north', 1160, 1330], ['south', 1004, 1330], ['north', 1330, 1845], ['north', 1897, 2012], ['south', 1330, 1600], ['south', 2334, 2412], ['south', 2544, 2650], ['committee-n', 2988, 3052], ['north', 3506, 3896], ['south', 3600, 3830], ['north', 4072, 4384]], few = (tag, n) => FEW.some(([t, a, b]) => t === tag && n > a && n < b); // here the ride film shows hardly a parked bike and no seller (t025 to t048)
 const NO_POLES = [['north', 490, 690], ['north', 745, 926], ['north', 1165, 1850], ['south', 1008, 1870], ['north', 1905, 2012], ['north', 4090, 4384]]; // the garden wall at Saddar: the ride film shows no pole and no wire along it (t048 to t053). Before it only single poles near the transformers (t029 to t047)
 const inLeh = (x, z) => z < -120 && z > -330 && bankDistance(x, z, leh) < 14; // the open cut of the Leh at Marir
