@@ -29,6 +29,7 @@ export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5
 const STEP = 34; // metres between poles
 const FEW = [['north', 444, 852]], few = (tag, n) => FEW.some(([t, a, b]) => t === tag && n > a && n < b); // here the ride film shows hardly a parked bike and no seller (t025 to t048)
 const NO_POLES = [['north', 832, 926]]; // the garden wall at Saddar: the ride film shows no pole and no wire along it (t048 to t053)
+const THIN = [['north', 344, 926]]; // thin power lines only: the ride film shows no thick black bundle here (t020 to t053)
 /** the busiest parts of the road, in north metres (round 12). What stands there is a guess after the crowded bazaars of the town: no street picture shows these pavements.
  *  spots: at the road edge, each some 11 m. line: how full of bikes. wares: before the shops */
 const BAZAAR = [
@@ -334,7 +335,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   // ---- behind the front row: last, so that it can move nothing of the street itself
   const behind = planSides({ net, route, sides, claims, cells, cell, buildings, plots, areas: data.flatMap(d => d.d.areas ?? []), views, land, here, toRoad, zoneOf, offRoad, put, tree, hang: L.hang, woods }) ?? {}; L.join(cells, fronts);
   // Saddar: thick black bundles from pole to pole, lower than the power lines, after join() took away the poles that stood alone. The houses there are modelled places, so nothing hangs on their walls
-  for (const [a, b, Q, k] of posts) { const m = Q.at((a.s + b.s) / 2, {}); if (m.z < CITY) continue; const n = route.north.nearest(m.x, m.z).s, R = dice('bundle' + k); if (!BAZAAR.some(z => z.kerb && n > z.from && n < z.to && z.side === Q.tag)) continue;
+  for (const [a, b, Q, k] of posts) { const m = Q.at((a.s + b.s) / 2, {}); if (m.z < CITY) continue; const n = route.north.nearest(m.x, m.z).s, R = dice('bundle' + k); if (THIN.some(([t, a, z]) => t === Q.tag && n > a && n < z)) continue; if (!BAZAAR.some(z => z.kerb && n > z.from && n < z.to && z.side === Q.tag)) continue;
     const A = a.it, B = b.it; if (![A, B].every(q => cell(q.x, q.z).items.includes(q))) continue; const dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(dx, dz); for (let i = 0; i < 2; i++) { const h = R.in(4.7, 5.3) + i * .55, u = A.y + h, v = B.y + h + R.in(-.25, .25), poly = rect(A.x, A.z, dx / l, dz / l, 0, l, -.2, .2), lo = Math.min(u, v) - .8, hi = Math.max(u, v) + .25, own = c => c.tag === 'wire' || c.own === A.t + A.seed || c.own === B.t + B.seed;
       if (lowCable([A.x, A.z], [B.x, B.z], lo, .3) || claims.hit(poly, lo, hi, own)) continue; Object.assign(claims.add(poly, lo, hi, 'wire', 'web'), { to: A.t + A.seed, from: B.t + B.seed }); cell(A.x, A.z).wires.push({ a: { t: 'eye', x: A.x, y: u, z: A.z, rx: -dz / l, rz: dx / l, seed: 0 }, to: [B.x, v, B.z], seed: 'bundle' + k + i }); } }
   return { claims, cells, walks, wires, plots, landmarks, spots, dropped, lost, behind };

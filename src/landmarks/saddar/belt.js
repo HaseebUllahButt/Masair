@@ -18,7 +18,12 @@ const belt = (id, at, w, trees, art) => ({ id, at, size: [w, .8, 3.5], signs: {}
 const OLD = P(L.STAIN, 0xd9cdb0), house = (F, u0, u1, h, d, lod) => { F.box(u0, u1, 0, h, d - 8, d, OLD, 'u', 1, .85); F.box(u0 - .25, u1 + .25, h, h + .28, d - 8.2, d + .4, CONC, ''); if (lod > 1) return; for (let u = u0 + 1.2; u < u1 - 2; u += 3.6) for (let v = 1; v < h - 2; v += 3) F.wall(u, u + 1.4, v, v + 1.7, d + .02, P(L.WOOD, 0x7a5a3e)); };
 function quarter(F, lod) {
   const W = 20.4, h = 2.4; F.box(-W, W, 0, h, -.45, -.12, OLD, 'u', 1, .7); if (lod < 2) F.box(-W, W, h, h + .12, -.5, -.06, CONC, 'b'); if (!lod) for (let u = -W; u < W - .4; u += 3.6) F.box(u, u + .4, 0, h + .3, -.5, -.04, P(L.PLASTER, 0xcbbd9c), 'u');
-  house(F, -12, 1, 6.2, -7.5, lod); house(F, 6, 17, 5, -7.5, lod);
+  house(F, -11.5, 1, 6.2, -12, lod); house(F, 6, 17, 5, -13, lod); hoarding(F.sub(-13.3, 0, 0, Math.PI / 2), lod);
+}
+/** the wide advertising board at the corner of Adamjee Road, square to the road (t024, t025). Measured: 11.3 m wide, 4 m high, its foot 5.8 m over the road. The picture is ours */
+function hoarding(E, lod) {
+  const a = -17.1, z = -5.8, v = 5.8, h = 4, RED = P(L.PANEL, 0xb3202a), RUST = P(L.METAL, 0x6a5a50); E.box(a, z, v, v + h, -.16, .02, P(L.PANEL, 0x1d3b40), 'u'); for (const u of [-15, -8]) E.box(u - .17, u + .17, 0, v, -.5, -.16, RUST, 'tu'); if (lod > 1) return;
+  E.box(a - .1, z + .1, v - .16, v, -.2, .1, RED, ''); E.plain(() => { E.wall(a, a + 1, v, v + h, .03, RED); E.wall(a + 1, a + 1.5, v, v + h, .03, P(L.PANEL, 0xe8c79a)); E.wall(z - .9, z, v, v + h, .03, RED); E.wall(z - 2.1, z - 1.2, v + .5, v + 2.9, .03, P(L.PANEL, 0xf0e6d2)); }); if (!lod) E.board('dream', a + 1.6, v + .02, 7.5, .03, 70);
 }
 /** then a gate with a small grey guard house, a low hall behind */
 function guard(F, lod) {
@@ -55,7 +60,7 @@ function yellow(F, lod) {
 }
 const lamp = (u, colour = 0xffe0b0, power = .9) => ({ u, d: 1.6, colour, power, radius: 8 });
 export default [
-  { id: 'oldQuarter', at: { x: -779.3, z: 620.2, heading: 134.3 }, size: [40.9, 15.8, 8], signs: {}, ...forms(quarter), solid: [{ box: [-20.4, 20.4, -.6, 0], y0: 0, y1: 2.8 }, { box: [-12.3, 1.3, -15.7, -7.1], y0: 0, y1: 6.6 }, { box: [5.7, 17.3, -15.7, -7.1], y0: 0, y1: 5.4 }], room: [[-20.4, 20.4, -22, 3]], trees: [{ kind: 0, u: -16.6, d: -8, size: 1.5 }, { kind: 5, u: 3.5, d: -12, size: 1.35 }, { kind: 1, u: -5.5, d: -4, size: .75 }, { kind: 1, u: 11.5, d: -4, size: .75 }, { kind: 0, u: -7, d: -20.5, size: 1.4 }, { kind: 5, u: 12, d: -20.5, size: 1.3 }] } /* the film (t026 to t030): dark tree tops over the whole wall */,
+  { id: 'oldQuarter', at: { x: -779.3, z: 620.2, heading: 134.3 }, size: [40.9, 21.2, 9.9], signs: { dream: sg('Dream Homes', '#15323a', '#ffffff', '#ff5a4e', 'خوابوں کا گھر', 2) }, ...forms(quarter), solid: [{ box: [-20.4, 20.4, -.6, 0], y0: 0, y1: 2.8 }, { box: [-11.8, 1.3, -20.2, -11.6], y0: 0, y1: 6.6 }, { box: [5.7, 17.3, -21.2, -12.6], y0: 0, y1: 5.4 }, { box: [-13.8, -13.1, -17.2, -5.7], y0: 5.6, y1: 9.9 }, { box: [-13.2, -12.7, -15.3, -14.7], y0: 0, y1: 5.9 }, { box: [-13.2, -12.7, -8.3, -7.7], y0: 0, y1: 5.9 }], room: [[-20.4, 20.4, -22, 3], [-27, -20.4, -6, 1]], trees: [{ kind: 1, u: -17.4, d: -4.6, size: .78 }, { kind: 0, u: -6, d: -6, size: 1.3 }, { kind: 0, u: 5.6, d: -6.4, size: 1.3 }, { kind: 0, u: 15.9, d: -6, size: 1 }] } /* the film (t026 to t030): dark tree tops over the whole wall */,
   { id: 'guardGate', at: { x: -754.2, z: 594.4, heading: 134.2 }, size: [28.7, 15.8, 8], signs: {}, ...forms(guard), solid: [{ box: [-14.3, 14.3, -.7, 0], y0: 0, y1: 2.8 }, { box: [-2, 3, -5, 0], y0: 0, y1: 3.5 }, { box: [.7, 13.7, -15.7, -7.1], y0: 0, y1: 4.6 }], room: [[-14.3, 14.3, -22, 3]], trees: [{ kind: 0, u: -7, d: -9.5, size: 1.35 }, { kind: 1, u: 9, d: -4, size: .8 }, { kind: 0, u: 6, d: -20.5, size: 1.4 }], lights: [{ u: .5, d: 1, colour: 0xeaf2ff, power: .8, radius: 6 }] },
   belt('paintedWallA', { x: -692.1, z: 581.6, heading: 314.0 }, 23.8, [T('shisham', -6, -6, 1), T('eucalyptus', 4, -7, 1)], true),
   belt('paintedWallB', { x: -675.3, z: 564.2, heading: 314.0 }, 23.8, [T('neem', -8.5, -6.5, 1), T('eucalyptus', 1.5, -7, .95), T('neem', 8.1, -7, .75)], true),
