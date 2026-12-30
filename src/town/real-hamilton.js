@@ -13,26 +13,26 @@ const est = (w, levels, h, skin, wall, win, o, shop = shut, deep = 10) => [w, le
 
 // ---- the south side, from the orange corner house of the gate to the west. About 10 m of bare concrete lie before it
 const SOUTH = row(9.3, 125.8, -13.6, [
-  [1.6, 3, 9.6, 'dark gap house', f('stain', 0x6b655b, 'none', 0x3a3d3e, 0x46403a, { bays: 1, porch: [.05, 1.55, 0x35312d, 'bars', 1, 2] }), [S(0, 1.6, 'home', null, { ...open, bays: 1, plain: '#3c3832' })], { deep: 6 }],
+  [3, 3, 9.6, 'dark gap house', f('stain', 0x6b655b, 'none', 0x3a3d3e, 0x46403a, { bays: 1, porch: [.05, 2.95, 0x35312d, 'bars', 1, 2] }), [S(0, 3, 'home', null, { ...open, bays: 1, plain: '#3c3832' })], { deep: 6 }],
   [4.1, 4, 13, 'box window house', f('stain', 0xa9a598, 'none', 0x6f93ae, 0xd3d6d4, { bays: 2, boxes: [1, 2] }), [S(0, 4.1, 'home', null, { ...shut, ...awn, bays: 1, paint: 0x6d6a62, plain: '#8b877c' })], { deep: 9 }],
   [6.7, 4, 15.3, 'tall box window house', f('stain', 0xb0aca0, 'none', 0x6f93ae, 0xd3d6d4, { bays: 2, boxes: [1, 3], crest: 0xc2beb2 }), [S(0, 6.7, 'home', null, { ...shut, ...awn, bays: 2, paint: 0x6d6a62, plain: '#8b877c' })], { deep: 10 }],
-  [14.4, 3, 11.5, 'cream house', f('stain', 0xd3cab4, 'square', 0x33383a, 0xb5ac98, { bays: 5, sills: 1 }), [S(0, 7.3, 'cloth', null, { ...shut, ...awn, bays: 2, paint: 0x4f4c46, plain: '#b3aa96' }), S(7.3, 14.4, 'home', null, { ...open, bays: 2, plain: '#8f8878' })], { deep: 10 }],
-  [16.3, 4, 16.4, 'grey glass plaza', f('panel', 0xc3c7c7, 'full', 0x6d8488, 0xa9aeae, { bays: 4, fin: 0xe3e3de, crest: 0x4a5054 }), [S(0, 8.2, 'office', null, { bays: 2, plain: '#9aa0a0' }), S(8.2, 16.3, 'home', null, { ...shut, bays: 3, paint: 0x8d9294, plain: '#9aa0a0' })], { deep: 10 }],
+  [13.8, 3, 11.5, 'cream house', f('stain', 0xd3cab4, 'square', 0x33383a, 0xb5ac98, { bays: 5, sills: 1 }), [S(0, 7.3, 'cloth', null, { ...shut, ...awn, bays: 2, paint: 0x4f4c46, plain: '#b3aa96' }), S(7.3, 13.8, 'home', null, { ...open, bays: 2, plain: '#8f8878' })], { deep: 10 }],
+  [15.8, 4, 16.4, 'grey glass plaza', f('panel', 0xc3c7c7, 'full', 0x6d8488, 0xa9aeae, { bays: 4, fin: 0xe3e3de, crest: 0x4a5054 }), [S(0, 8.2, 'office', null, { bays: 2, plain: '#9aa0a0' }), S(8.2, 15.8, 'home', null, { ...shut, bays: 3, paint: 0x8d9294, plain: '#9aa0a0' })], { deep: 10 }],
   [5.1, 4, 14.4, 'narrow grey house', f('panel', 0xb9bfc2, 'square', 0x4c5a62, 0xd9dad6, { bays: 2, pier: 0xd2d3ce }), [S(0, 5.1, 'home', null, { ...shut, bays: 2, paint: 0x7d8285, plain: '#a5a9a9' })], { deep: 10 }],
-  [9, 4, 13.4, 'grey balcony house', f('stain', 0xaaa496, 'square', 0x44494a, 0x7d766a, { bays: 3, porch: [.3, 8.7, 0x5f5a52, 'bars', 2, 3] }), [S(0, 9, 'grocery', null, { ...open, ...awn, bays: 3, plain: '#6f6a5f' })], { deep: 10 }],
+  [8.8, 4, 13.4, 'grey balcony house', f('stain', 0xaaa496, 'square', 0x44494a, 0x7d766a, { bays: 3, porch: [.3, 8.5, 0x5f5a52, 'bars', 2, 3] }), [S(0, 8.8, 'grocery', null, { ...open, ...awn, bays: 3, plain: '#6f6a5f' })], { deep: 10 }],
   [8, 3, 10.8, 'stained grey house', f('concrete', 0xa39d90, 'few', 0x3f4446, 0x7a7468, { bays: 3, flank: 1 }), [S(0, 8, 'home', null, { ...shut, ...awn, bays: 2, paint: 0x5a564e, plain: '#7f796c' })], { deep: 10 }],
   est(9, 3, 10.4, 'stain', 0xbcb29c, 'square', { porch: [.3, 8.7, 0x6d5f4e, 'bars', 1, 2] }, { ...open, ...awn }),
   est(7.8, 2, 7.4, 'stain', 0x9f8f78, 'few', {}, shut),
-  est(9.2, 4, 13.2, 'stain', 0xb3ac9e, 'square', { bays: 3, belt: 0x8f887a }, { ...shut, ...awn }),
-  est(8.3, 3, 10, 'brick', 0x8f7a66, 'square', { porch: [.3, 8, 0x8a8478, 'ledge', 1, 2] }, open),
+  est(9, 4, 13.2, 'stain', 0xb3ac9e, 'square', { bays: 3, belt: 0x8f887a }, { ...shut, ...awn }),
+  est(8.2, 3, 10, 'brick', 0x8f7a66, 'square', { porch: [.3, 7.9, 0x8a8478, 'ledge', 1, 2] }, open),
   [6, 4, 13.4, 'glass front house', f('panel', 0x8b9092, 'full', 0x6f8a8c, 0x4a4d50, { bays: 1, pier: 0x5e2b33 }), [S(0, 6, 'home', B(null, 'توکل', '#23407c', '#f3f3ef'), { ...shut, bays: 2, paint: 0x3b3b3b })], { deep: 10 }],
   [6.4, 4, 14, 'white tile house', f('stone', 0xd9d3c6, 'square', 0x3f4549, 0x5d5a55, { bays: 1, hoods: 0xd9c386 }), [S(0, 6.4, 'home', null, { ...shut, ...awn, bays: 2, paint: 0x8c8e8c, plain: '#bfb79f' })], { deep: 10 }],
-  [4.6, 3, 10.2, 'broken brick house', f('concrete', 0x98948a, 'few', 0x393a39, 0x6f6a60, { bays: 1, side: ['stain', 0xb9a068], sheets: [[.1, 4.5, 2.75, 3.6, 0x8f9696]] }), [S(0, 4.6, 'grocery', null, { ...shut, bays: 1, paint: 0x6f7274, plain: '#8f9696' })], { deep: 10 }],
+  [4.8, 3, 10.2, 'broken brick house', f('concrete', 0x98948a, 'few', 0x393a39, 0x6f6a60, { bays: 1, side: ['stain', 0xb9a068], sheets: [[.1, 4.7, 2.75, 3.6, 0x8f9696]] }), [S(0, 4.8, 'grocery', null, { ...shut, bays: 1, paint: 0x6f7274, plain: '#8f9696' })], { deep: 10 }],
 ]); // then the mouth of Dalgiran Bazar
 
 // ---- the north side, from the junction back to the lane at Dingi Khoi. The back of the first house runs beside Tyre Bazaar
-const WEST = .5632, NORTH = row(114, 10.2, 5.6, [
-  est(8.8, 3, 10, 'stain', 0xa89c86, 'square', { porch: [.3, 8.5, 0x7a7468, 'bars', 1, 2] }, { ...shut, ...awn }),
+const WEST = .5632, NORTH = row(113.05, 10.2, 5.6, [
+  est(7.85, 3, 10, 'stain', 0xa89c86, 'square', { porch: [.3, 7.5, 0x7a7468, 'bars', 1, 2] }, { ...shut, ...awn }),
   est(7.4, 2, 7.2, 'brick', 0x937c66, 'few', {}, open),
   est(9.4, 3, 10.6, 'stain', 0xbab09a, 'square', { porch: [.3, 9.1, 0x5c4a3a, 'bars', 1, 1] }, { ...open, ...awn }),
   est(8.2, 2, 7.6, 'stain', 0x978a76, 'square', { gallery: [.4, 7.8, 0x5c4636, 0x7d7a72] }, shut),
@@ -52,12 +52,12 @@ const CORNER = place('lane', at(6, 5.6), at(6, 13.6), [[8, 3, 10, 'iron bar corn
 /** across that lane: the old house with timber balconies under sloping roofs, a long light blue cloth before its first floor. Garlands and paper flowers for weddings below */
 const GARLANDS = place(H, at(-5, 5.6), at(-14, 5.6), [[9, 3, 11.6, 'garland house', f('stain', 0x8b7c68, 'none', 0x44484a, 0x57432f, { bays: 3, porch: [.1, 8.9, 0x5a4a38, 'bars', 1, 2], eave: 0x544a40, sheets: [[.05, 8.95, 3.35, 4.85, 0x86bccd], [.05, 8.95, 4.85, 5.25, 0xa32c30]] }), [S(0, 9, 'modern', null, { ...open, bays: 3, plain: '#86bccd', sells: 'Toy Shop' })], { deep: 8 }]]);
 /** the corner shop at the junction. Its door looks to Tyre Bazaar, its long side with the striped tiles to Hamilton Road */
-const PLASTIC = place('Tyre Bazaar', at(115.95, 12.4), at(118.4, 8.05), [[5, 2, 7, 'corner plastic shop', f('stain', 0xa99a84, 'few', 0x43423e, 0x6d6252, { bays: 1, tiles: [0xd9cdb8, 0x6e5443] }), [S(.9, 3.9, 'home', B(null, 'نیو کارنر پلاسٹک', '#7a6a55', '#e6c24a'), { ...shut, bays: 1, paint: 0xb4785a })], { deep: 5 }]]);
+const PLASTIC = place('Tyre Bazaar', at(115, 12.4), at(117.45, 8.05), [[5, 2, 7, 'corner plastic shop', f('stain', 0xa99a84, 'few', 0x43423e, 0x6d6252, { bays: 1, tiles: [0xd9cdb8, 0x6e5443] }), [S(.9, 3.9, 'home', B(null, 'نیو کارنر پلاسٹک', '#7a6a55', '#e6c24a'), { ...shut, bays: 1, paint: 0xb4785a })], { deep: 5 }]]);
 export const HAMILTON = [...SOUTH, ...PLASTIC, ...NORTH, ...CORNER, ...GARLANDS];
 
 /** The poles of this part, each between two shops: [metre, metres from the asphalt, kind], north side (1) and south side (-1). SEEN, good to about 2 m: the two steel masts south near 14 and 18 m, the one north near 12 m (August 2026), the one at the mouth of
  *  Dalgiran Bazar (July 2024). ESTIMATED: the others. North there is only 1.8 m before the shops, so a mast stands between two awnings */
 export const POLES = {
   1: [[14.7, .72, 'steel', 1], [48.4, .72, '', 1], [80.2, .72, 'steel', 1], [105.2, .72, '', 1]],
-  '-1': [[15, 7.3, 'steel'], [21.7, 7.3, 'steel'], [52.4, 7.3], [83.5, 7.3, 'steel'], [125.4, 7.3, 'steel']],
+  '-1': [[16.4, 7.3, 'steel', 1], [23.1, 7.3, 'steel', 1], [52.7, 7.3, '', 1], [83.6, 7.3, 'steel', 1], [125.4, 7.3, 'steel']],
 };
