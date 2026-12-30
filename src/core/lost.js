@@ -31,6 +31,7 @@ export function createKeeper(canvas, renderer) {
   canvas.addEventListener('webglcontextlost', lost);
   /** a newer page of the game has begun (tabs.js): this one stops, is silent and gives the graphics card free. A click begins it again at the same place */
   api.rest = () => {
+    globalThis.rideLoad?.finish(); // a page that still loads must not begin again by itself: it would stop the newer one (index.html)
     if (!over) stop(); say('Masair runs in another tab', 'Click to go on here.', 'Go on here'); const box = document.getElementById('lost'); box.style.cursor = 'pointer'; box.onclick = e => { if (e.target.tagName !== 'BUTTON') box.querySelector('button').click(); };
     addEventListener('keydown', e => e.stopPropagation(), true); // the keys of the ride sleep too. The button still takes Enter
     try { renderer.forceContextLoss(); } catch { /* it was lost before */ }

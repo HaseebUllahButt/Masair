@@ -34,9 +34,12 @@ try{
     await page.waitForTimeout(1500)
     await c.send('Page.setWebLifecycleState',{state:'active'})
     await page.bringToFront()
-    await Promise.all([ready(other),ready(page)])
+    // Only the newest tab rides. The older one wakes up, hears of it and waits for a click (src/core/tabs.js).
+    await Promise.all([ready(other),page.locator('#lost button').waitFor({timeout:45000})])
     for(const p of [page,other])assert.equal(await p.evaluate(()=>sessionStorage.getItem('ride-start-retry')),null)
-    console.log('Both tabs ready after freeze and resume')
+    await page.locator('#lost button').click()
+    await Promise.all([ready(page),other.locator('#lost button').waitFor({timeout:45000})])
+    console.log('After freeze and resume the newest tab is ready, and a click brings the older one back')
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
