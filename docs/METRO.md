@@ -197,3 +197,31 @@ The pictures do not prove each hidden support or the length of its arms.
 Chandni Chowk, Rehmanabad, Sixth Road and Faizabad already have single
 columns at the platforms. The flyovers hide some feet in the first three
 views. The Faizabad approach does not show the station feet clearly.
+
+### Footbridge positions before the Committee Chowk move
+
+I compared the 24 December 2026 OpenStreetMap road extract with the game.
+Each offset is in metres along the station from its centre. Positive goes
+towards Faizabad on Murree Road. The two map numbers are the ends of a
+crossing, including its skew. Game numbers give the links to each entrance.
+A missing map way does not prove the absence of a bridge.
+
+| Station | Game offsets | Mapped offsets | OpenStreetMap way |
+| --- | --- | --- | --- |
+| Saddar | 0, −7 | No crossing tagged | The Bank Road footbridge is separate. |
+| Marir | −12, −39 | No crossing tagged | |
+| Liaquat Bagh | −39, −33 | +19, +17 | 1302809161 |
+| Committee Chowk | +6 | −56, −54 | 1302809165 |
+| Waris Khan | −39 | +37, +36 | 1302809172 |
+| Chandni Chowk | −39 | No crossing tagged | |
+| Rehmanabad | −6, −9 | −4, −12 | 1331498822 |
+| Sixth Road | −21 | No crossing tagged | |
+| Shamsabad | −39, −39 | −17, −18 | 1220364381 |
+| Faizabad | +6, −36 | +50, +18 | 1232510677 stays outside the hall. It may be a separate crossing. |
+
+The 6 November 2026 film shows the approach and covered road in f020–021.
+The walls hide the west stair. Frames f022–023 show no crossing ahead
+after the tunnel. KartaView 1999554825 shows the red crossing ahead at
+2,842 m. Views 2000077497 and 1999556601 at 2,919 m put it behind the rider.
+The pictures bound the crossing. Way 1302809165 locates it at about
+2,905 m and steps 1302809164 lead north along the west side to 2,925 m.

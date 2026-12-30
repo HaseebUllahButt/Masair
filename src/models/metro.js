@@ -517,11 +517,11 @@ function buildLevel({ track, supports, zones, access, pierSpacing = 28, stations
       name.replace(/^Metro (Bus )?(Terminal|station) (\- )?| Metro Bus Stop$/i, ''),
       false,
       riseAt(x, y, z),
-      access?.[i]?.map(([u,v,w])=>{
-        const a=Math.PI-heading, end=v+(w<2?17:26);
+      access?.[i]?.map(([u,v,w,run])=>{
+        const a=Math.PI-heading, end=v+(run??(w<2?17:26));
         const ground=(offset,d)=>ctx?.terrain?.height ?
           9-y+ctx.terrain.height(x+offset*Math.cos(a)+d*Math.sin(a),z-offset*Math.sin(a)+d*Math.cos(a)) : 9-rise;
-        return [u,v,w,9-ground(u,end),9-ground(u,v),ground];
+        return [u,v,w,9-ground(u,end),9-ground(u,v),ground,run];
       }),ctx?.compact && !lod ? 1 : lod, lod,
     );
     g.position.set(x, y - 9, z);
@@ -682,9 +682,10 @@ export function serviceStair(k,marir,lod){
 
 function accessHall(k,entry,s,glass,board,lod){
   const {box,quad,rod,sign}=k;
-  const [x,z,width,rise,landingRise,ground]=entry;
-  const open=/Marir|Liaquat/.test(board[0]);
-  const slim=width<2, half=slim?.95:1.8, end=z+(slim?17:26), top=z+1.5;
+  const [x,z,width,rise,landingRise,ground,run]=entry;
+  const link=run!=null, gate=link?-40:z;
+  const open=link||/Marir|Liaquat/.test(board[0]);
+  const slim=width<2, half=slim?.95:1.8, end=z+(run??(slim?17:26)), top=z+1.5;
   const floor=9-rise+.09, liftFloor=9-landingRise, crest=9.6, mid=(floor+crest)/2;
   const red=0xa91629, iron=0x414952, tile=0xc9b9a6, trim=0xf1b838;
   const pier=lod===2?'body':'concrete', size=Math.abs(x)+half-7.7, center=(x+s*(half-7.7))/2;
@@ -698,6 +699,28 @@ function accessHall(k,entry,s,glass,board,lod){
   const path=[[end,floor],[nose,floor],[split+.66,mid],[split-.66,mid],[top,crest]];
   // Keep the far silhouette continuous from pavement to platform.
   box(center,9.33,z,size,.54,3,0xc3bbad,0,pier);
+  if(link){
+    // The west crossing turns north beside the platform. Keep the turn open.
+    const a=z+1.5,b=gate+1.5;
+    box(9.2,9.33,(a+b)/2,3,.54,b-a,0xc3bbad,0,pier);
+    box(9.2,12.54,(a+b)/2,3.12,.27,b-a,red);
+    if(lod<2){
+      const truss=(x1,z1,x2,z2)=>{
+        const n=Math.ceil(Math.hypot(x2-x1,z2-z1)/2.6);
+        const at=(i,y)=>[x1+(x2-x1)*i/n,y,z1+(z2-z1)*i/n];
+        for(const y of [9.79,10.55,12.21])rod(at(0,y),at(n,y),y>12?.21:.09,y>12?red:steel,4);
+        for(let j=0;j<n;j++){
+          rod(at(j,9.64),at(j,12.38),.09,steel,4);
+          rod(at(j,9.85),at(j+1,12.11),.069,steel,4);
+          rod(at(j,12.11),at(j+1,9.85),.069,steel,4);
+        }
+      };
+      truss(7.76,z-1.5,7.76,gate-1.5);
+      truss(10.64,a,10.64,b);
+      truss(7.76,b,10.64,b);
+      if(!lod)for(let v=a+1;v<b;v+=4)tube(9.2,12.33,v,1.7);
+    }
+  }
   const cap=/Saddar/i.test(board[0])?13.48:17.5;
   const towerZ=z-.93,foot=Math.min(liftFloor,heightAt(x,towerZ-.76))-.36;
   // Keep an open shaft behind the glazing. The solid base carries the lift doors.
@@ -861,10 +884,10 @@ function accessHall(k,entry,s,glass,board,lod){
   plate(x,2*half+.12,top,top,crest+2.78,crest+3.07,red);
   // Landing, ticket gates and enclosed bridge. Keep the way to the stair open.
   box(center,12.54,z,size,.27,3.12,red);
-  const length=Math.abs(x)-7.7;
   for(const t of [-1,1]){
-    const d=z+t*1.46,span=t>0?length-half:length-.81;
-    const u=7.7+span*.5;
+    const start=link&&t>0?10.7:7.7;
+    const d=z+t*1.46,span=Math.abs(x)-start-(t>0?half:.81);
+    const u=start+span*.5;
     if(span<=0)continue;
     box(u*s,12.12,d,span,.58,.15,red);
     box(u*s,9.8,d,span,.4,.13,steel);
@@ -873,7 +896,7 @@ function accessHall(k,entry,s,glass,board,lod){
     if(!lod){
       const n=Math.ceil(span/2.45);
       for(let i=0;i<n;i++){
-        const l=s*(7.7+span*i/n),r=l+s*span/n;
+        const l=s*(start+span*i/n),r=l+s*span/n;
         rod([l,9.91,d],[r,11.85,d],.058,steel,4);
         rod([l,11.85,d],[r,9.91,d],.058,steel,4);
       }
@@ -930,13 +953,13 @@ function accessHall(k,entry,s,glass,board,lod){
   tube(x,11.94,z+.02,1.2);
   const u=s*7.7;
   for(const t of [-1,1]){
-    box(u,10.83,z+t*1.13,.23,2.5,.17,steel);
-    box(u,10.82,z+t*.54,.06,2.39,.97,0x467788,0,glass);
-    box(u,10.81,z+t*.043,.1,2.4,.058,zinc);
+    box(u,10.83,gate+t*1.13,.23,2.5,.17,steel);
+    box(u,10.82,gate+t*.54,.06,2.39,.97,0x467788,0,glass);
+    box(u,10.81,gate+t*.043,.1,2.4,.058,zinc);
   }
-  box(u,12.13,z,.23,.45,2.4,0x18426a);
-  tube(u+s*.14,11.88,z,.19);
-  sign(u+s*.13,12.13,z,2.25,.44,...board,s*Math.PI/2);
+  box(u,12.13,gate,.23,.45,2.4,0x18426a);
+  tube(u+s*.14,11.88,gate,.19);
+  sign(u+s*.13,12.13,gate,2.25,.44,...board,s*Math.PI/2);
 }
 
 export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,access,lod=0,accessLod=lod){
@@ -985,7 +1008,7 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
       }
     }
     const entrance=access ? access.find(([u])=>Math.sign(u)===s) : [s*9.6,-length/2+3,2,rise,rise];
-    const z0=entrance?.[1];
+    const z0=entrance?.[6]!=null?-40:entrance?.[1];
     for(let i=0;i<n;i++){
       const z=i*step-length/2,end=z+step,h=roof(z),j=roof(end);
       const face=(x,y,b,u,v,col,key)=>quad([x*s,y,z],[x*s,b,end],[x*s,v,end],[x*s,u,z],col,key);
