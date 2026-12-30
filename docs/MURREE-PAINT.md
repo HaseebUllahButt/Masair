@@ -46,8 +46,8 @@ The underpass and flyover keep their walls. The ends slope over six metres.
 |---|---|---|
 | 924–1090 | Light dusty concrete at road level | t053–062 |
 | 2040–2590 | Worn asphalt and dust to the shop steps | Street views at 2180 and 2520, film f001–015 |
-| 3090–3102 | Keep the tiled wall | f026–027 |
-| 3103–3455 | Open at 3103–3156, 3181–3203, 3262–3284 and 3399–3455. Low worn kerbs between them. | f027–048 and street view at 3429 |
+| 3090–3098 | End the tiled wall before the bank. The shop side slopes down to road level. | f026–027 |
+| 3098–3455 | Open at 3098–3156, 3181–3203, 3262–3284 and 3399–3455. Low worn kerbs between them. | f027–048 and street view at 3429 |
 | 3456–3498 | Dusty grey walk with a low, worn black and yellow kerb. The paint limit is an estimate. | KartaView 2000078121, 1 July 2024 and f049 |
 | 3498–3704 | Low plain concrete kerb and dusty walk. Height estimated at 8 to 12 cm. | f049–054 |
 | 3704–3766 | Level at the showroom and stair entrance | f054–056 |

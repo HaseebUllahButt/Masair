@@ -25,7 +25,7 @@ const FEEL = { saddar: { life: .75, park: .75 }, old: { life: 1, park: .6 }, mid
 const CITY = GREEN_Z;
 /** trees beside Murree Road that pictures of 2026 show, outside the parks of the map: side, from, to in north metres, distance from the kerb.
  *  The first three are read from a ride film, so their places are good to about 40 m */
-const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]], ['north', 3148, 3160, [5, 9]]];
+const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]], ['south', 4468, 4514, [6, 10]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6, bag: 11 };
 const STEP = 34; // metres between poles
 // houses that must go. m3618: see below. 23628078: Moti Plaza, now two models. The others are made up, and the photos of 2022 and 2024 show open ground there: slopes beside the railway, the park, the apron of the helmet shops

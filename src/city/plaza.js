@@ -54,9 +54,9 @@ export function plaza(F, e, h, S, Du, gh, fh, board) {
   hung(F, W, S, Du, board);
 }
 
-/** the side wall of a real building over the roof of its neighbour: bare cement with patches, pipes and dark streaks, or (face.flank) windows in the glass of the front */
+/** the side wall of a real building over the roof of its neighbour: bare cement with patches, pipes and dark streaks, or (face.flank) windows in the glass of the front, or (face.blank) the paint of the front without a window */
 export function flank(F, e, h, S) {
-  const { b, lod, lv } = S, f = b.real.face, W = e.len, lo = Math.max(0, (e.hide ?? 0) - .3), q = dice(b.id + 'flank' + e.a[0].toFixed(0)), step = h / lv, D = e.ds ?? 0, k = f.flank ? S.skin : m(f.skin === 'brick' ? L.BRICK : L.STAIN, f.skin === 'brick' ? f.wall : q.of([0xb7b0a3, 0xaaa396, 0xc0b8a8]));
+  const { b, lod, lv } = S, f = b.real.face, W = e.len, lo = Math.max(0, (e.hide ?? 0) - .3), q = dice(b.id + 'flank' + e.a[0].toFixed(0)), step = h / lv, D = e.ds ?? 0, k = f.flank || f.blank ? S.skin : m(f.skin === 'brick' ? L.BRICK : L.STAIN, f.skin === 'brick' ? f.wall : q.of([0xb7b0a3, 0xaaa396, 0xc0b8a8]));
   if (lo < .1) F.wall(0, W, -1.5, .4, 0, m(L.CONCRETE, 0x8d857b), .5, .7); F.wall(0, W, Math.max(.4, lo), h, 0, k, .8, 1, k.l === L.STAIN ? [Math.max(1, W / 5), Math.max(1, (h - lo) / 6)] : undefined); if (W < 2.4) return;
   { const G = S.c.signs, i = b.E.indexOf(e), side = b.E[(i + 1) % b.E.length].street ? 'left' : 'right'; // the side that a buyer before the front has on this hand
     for (const [key, o] of boardsOf(b.real)) { const id = o.side === side ? G.shops[b.id + '/' + key] : null; if (id == null || o.v < lo) continue; const w = Math.min(o.w, W - .2), u = side === 'left' ? W - .1 - w - Math.min(o.u, W - .2 - w) : .1 + Math.min(o.u, W - .2 - w); F.sign(u, u + w, o.v, o.v + w / FORM[formOf(o)], .05, G.rects[id], 70); } }

@@ -8,6 +8,7 @@
 //   shops     the ground floor from left to right as a buyer sees it, u: metres from the left end. No name: made up. trade: kinds.js
 //   boards    more boards on the front: at u, v metres (left end, height above the ground), w wide. form wide | big (the first word over the others) | bike (the same with a motorbike beside it, as on a printed sheet) | flash (Urdu over a corner and a strip in the colour mark) | two | urdu | stack | tall | block | disc.
 //             side: left | right, the board hangs on the side wall on that hand of a buyer, u metres from the front. free: letters without a box. out: stands out from the wall across the pavement
+//   shops also plain: the colour of a worn board without a name, where the pictures show a board that cannot be read
 //   shops also bays: so many openings under one board. open: no glass before it. awning: old cloth over it. wall: a white wall with painted words, no shop
 //   things    what the photo or the film shows before this front: t (src/city/sizes.js), u metres from the left end, d metres before the front, turn: 1 along the road, 2 across it
 //   tree      a tall tree before it: u, d. trees: more of them, [u, d] each, d below 0: behind the wall. face.flank: windows on its side walls too
@@ -110,8 +111,8 @@ export const REAL = [
   circ('west', -235, -2359, 5, 2, { name: 'Mana Printers', shops: [{ u: [0, 5], trade: 'print', board: B('MANA PRINTERS', null, '#ebe6dc', '#2c6c9c') }] }), // 3:16
   circ('west', -242, -2363, 7, 2, { name: 'Qaiser Panaflex', shops: [{ u: [0, 7], trade: 'print', board: B(null, 'قیصر پینا فلیکس', '#c2242c', '#ffffff') }] }), // 3:20
   circ('west', -259, -2371, 6, 2, { name: 'Tyre Hub', shops: [{ u: [0, 6], trade: 'auto', board: B('TYRE HUB', null, '#dcd8ce', '#2c2c30') }] }), // 3:07
-  // Sarafa Bazar (street 31): jewellers read from the film idvK3c8V_9Q of July 2025. First the narrow lane, walking east (00:00 to 01:24): north is on the left. Then the wide part, walking west
-  // (02:12 to 02:33): north is on the right. Names, colours, sides and order are seen; where along the street is estimated from the walking time, the film shows no point that the map knows
+  // Sarafa Bazar (street 31): jewellers read from the film idvK3c8V_9Q of July 2025. First the narrow lane, walking east (00:00 to 01:24): north is on the left. Then the wide part
+  // (02:12 to 02:33): the row of Saleem Gold is on the right with the long row of bikes, Nawab on the left. Which way he walks there is not proven: here it is east. Names, colours and order are seen; the metres are estimated, the film shows no point that the map knows
   gold('north', -429.5, -1936.4, 4, 3, { name: 'Najmi', shops: [{ u: [0, 4], trade: 'jewel', board: B('NAJMI JEWELLERS', null, '#1a1512', '#e8c877') }] }),
   gold('north', -422.5, -1936.2, 5, 3, { name: 'New Islamabad', shops: [{ u: [0, 5], trade: 'jewel', board: B(null, 'نیو اسلام آباد جیولرز', '#5a1f1f', '#f1ead6') }] }), // 00:21
   gold('north', -416.5, -1936.0, 5, 3, { name: 'Al-Ghousia', shops: [{ u: [0, 5], trade: 'jewel', board: B('AL-GHOUSIA JEWELLERS', null, '#17130f', '#f0d48a') }] }), // 00:24
@@ -121,11 +122,11 @@ export const REAL = [
   gold('north', -378.2, -1931.0, 4, 3, { name: 'Waseem', shops: [{ u: [0, 4], trade: 'jewel', board: B(null, 'وسیم جیولرز اینڈ گولڈ لیب', '#17130f', '#e8b877') }] }), // 01:12
   gold('north', -366.4, -1928.6, 5, 3, { name: 'Fareed', shops: [{ u: [0, 5], trade: 'jewel', board: B(null, 'فرید جیولرز', '#14523c', '#f1ead6') }] }), // 01:24, read in part
   gold('south', -363.1, -1919.2, 5, 3, { name: 'Sohail', shops: [{ u: [0, 5], trade: 'jewel', board: B(null, 'سہیل جیولرز', '#b3a588', '#b8342a') }] }), // 01:24, the corner house
-  gold('south', -254.5, -1896.9, 6, 3, { name: 'Nawab', shops: [{ u: [0, 6], trade: 'jewel', bays: 2, board: B('NAWAB JEWELLERS', null, '#7d7f80', '#efe6cf') }] }), // 02:12, NAW is read, the rest is ours
-  gold('north', -261.0, -1906.7, 6, 3, { name: 'Patiala', shops: [{ u: [0, 6], trade: 'jewel', bays: 2, board: B('Patiala Jewellers', null, '#17130f', '#f4efe2') }] }), // 02:18
-  gold('north', -267.6, -1908.0, 7, 3, { name: 'Saleem Gold', shops: [{ u: [0, 7], trade: 'jewel', bays: 2, board: B('SALEEM GOLD', null, '#121110', '#f2c22e') }], boards: [B(null, 'سلیم گولڈ', '#121110', '#ffffff', { u: .4, v: 5.2, w: 4.6 }), B('SALEEM GOLD', null, '#c9c7c2', '#22201e', { u: 5.2, v: 5, w: 1.5, form: 'disc', out: 1.2 })] }), // 02:18 to 02:30, with its round sign
-  gold('north', -274.4, -1909.7, 5, 3, { name: 'Shad', shops: [{ u: [0, 5], trade: 'jewel', board: B('SHAD JEWELLERS', null, '#8f7a5a', '#2e2018') }] }), // 02:30, SHAD is read
-  gold('north', -280.2, -1911.1, 4, 3, { name: 'Taxila', shops: [{ u: [0, 4], trade: 'jewel', board: B('TAXILA JEWELLERS', null, '#121110', '#e6cf6a') }] }), // 02:33, TAXI is read
+  gold('north', -247.1, -1905.2, 6, 3, { name: 'Nawab', shops: [{ u: [0, 6], trade: 'jewel', bays: 2, board: B('NAWAB JEWELLERS', null, '#7d7f80', '#efe6cf') }] }), // 02:12, NAW is read, the rest is ours
+  gold('south', -211.8, -1889.8, 6, 3, { name: 'Patiala', shops: [{ u: [0, 6], trade: 'jewel', bays: 2, board: B('Patiala Jewellers', null, '#17130f', '#f4efe2') }] }), // 02:18
+  gold('south', -204.9, -1889.1, 7, 3, { name: 'Saleem Gold', face: { skin: 'panel', wall: 0x8f949a, win: 'square', glass: 0x5f7f92, frame: 0xe2c21e, edge: 0xe2c21e, bays: 2 }, shops: [{ u: [0, 7], trade: 'jewel', bays: 2, board: B('SALEEM GOLD', null, '#121110', '#f4f2ea', { mark: '#f2c22e' }) }], boards: [B(null, 'سلیم گولڈ', '#121110', '#f2c22e', { u: .4, v: 5.2, w: 4.6 }), B('SALEEM GOLD', null, '#c9c7c2', '#22201e', { u: 5.2, v: 5, w: 1.5, form: 'disc', out: 1.2 })] }), // 02:18 to 02:30, black board between yellow strips, its round sign; the phone number is left out
+  gold('south', -198.0, -1888.3, 5, 3, { name: 'Shad', shops: [{ u: [0, 5], trade: 'jewel', board: B('SHAD JEWELLERS', null, '#8f7a5a', '#2e2018') }] }), // 02:30, SHAD is read
+  gold('south', -192.0, -1887.6, 4, 3, { name: 'Taxila', shops: [{ u: [0, 4], trade: 'jewel', board: B('TAXILA JEWELLERS', null, '#121110', '#e6cf6a') }] }), // 02:33, TAXI is read
   // (the picture of the bricks is orange: a tint with less red makes the faded brown of the photos)
   // Saddar. Haider Road and Kashmir Road: 25 street photos of 30 June and 1 July 2024 (KartaView, .pindi-data/real/saddar-places.md). Walls, trees and the names that can be read are seen; between two photos the ends of a wall are estimated,
   // places are about 20 m exact. The south-west side of Haider Road: long old walls with tall dark trees behind them

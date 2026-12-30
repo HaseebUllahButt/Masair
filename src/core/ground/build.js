@@ -1,4 +1,4 @@
-import { apron, dustAt, roadPaint, shopMetres, walkRise, SHOP_TAR, SHOP_EDGE, WARIS_WALK } from './murree.js';
+import { apron, COMMITTEE_END, dustAt, roadPaint, shopMetres, walkRise, SHOP_TAR, SHOP_EDGE, WARIS_WALK } from './murree.js';
 import { redBank, redWalls } from '../../town/red.js';
 import { trenchBank } from './trench.js';
 import { spans, approach, rampField, mouths, pierIslands } from './faizabad.js';
@@ -175,7 +175,7 @@ export function buildChunk(id, net, near, route) {
     if (north > 9000 || L.mode !== 'kerb' || L.hide || L.shared || L.beside || L.open) return 1;
     // The shop rows in the film include fronts missing from the map.
     if (o.rib.route === 1 && (north >= 232 && north < 704 || north >= 2040 && north < 2404 ||
-        north >= 2460 && north < 2590 || north >= 3102 && north < 4710)) return SHOP_EDGE;
+        north >= 2460 && north < 2590 || north >= COMMITTEE_END && north < 4710)) return SHOP_EDGE;
     // Elsewhere estimate from nearby shop plots on this side of the road.
     shops ??= new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings.filter(b =>
       b.shops?.length || b.use === 'commercial' || b.use === 'retail' ||
@@ -249,7 +249,12 @@ export function buildChunk(id, net, near, route) {
   // KartaView 1999498761 and 1452825881. At the south merge the 25 cm
   // tiled wall and a plain ledge fit down to a gap of 35 cm. Stay inside
   // the point where a rider can cross to the other lane (nose + 4 m).
-  function splitWidth(way,s) { return way.id==='committee-s' && s>=way.nose[1]-8 && s<=way.nose[1]+4 ? .35 : NOSE; }
+  function splitWidth(way,s) {
+    // Open both faces together. The service road fills the last gap
+    // with asphalt before the two centre lines meet.
+    if (way.id === 'committee-n' && s >= COMMITTEE_END) return Infinity;
+    return way.id==='committee-s' && s>=way.nose[1]-8 && s<=way.nose[1]+4 ? .35 : NOSE;
+  }
   function beside(rib, E, s) {
     const w = net.ways.find(r => r.main === rib && s >= r.way.from - 2 && s <= r.way.to + 2); if (!w) return;
     const q = net.near(E.x, E.z, r => r === w); if (!q) return; const lat = Math.sign(q.side) * q.d; // the edge of the main road, seen from the middle of the way
@@ -590,7 +595,7 @@ export function buildChunk(id, net, near, route) {
       }
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
       // Start at kerb height and raise the parapet as the road descends.
-      const end=way && (way.id==='committee-s' ? way.nose[1]+4 : way.nose[1]+1);
+      const end=way && (way.id==='committee-n' ? COMMITTEE_END : way.id==='committee-s' ? way.nose[1]+4 : way.nose[1]+1);
       const cap=(o,h)=>way ? h*(.12+.88*smooth(way.nose[0]-1,way.nose[0]+7,o.s)*(1-smooth(end-8,end,o.s))) : Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
       // The front of the Committee Chowk wall uses tile coordinates in metres.
       const tiled = a.p.z < -1140 && a.p.z > -1800;
