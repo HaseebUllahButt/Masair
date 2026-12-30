@@ -9,9 +9,10 @@ import { deckWall, underside } from '../../landmarks/flyover/deck.js';
 import { smooth, Blocks } from './net.js';
 import { turns, openingAt } from './turns.js';
 import { laneArrow, turnSign } from './turn-marks.js';
-import { hedgeDetails } from '../../models/hedge.js';
+import { groundOf, plantStrip, stripAt } from '../../models/strip.js';
 import { medianAt, GREEN } from '../../models/median-placement.js';
 import { covered, shell, hanging } from '../../landmarks/underpass/shell.js';
+import { bankDistance, drain, marirWall, tipu, tipuPanel, waterLevel } from './marir.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x);
 
 // surface layers in the shared texture stack (see look/ground.js)
@@ -72,7 +73,7 @@ export function buildChunk(id, net, near, route) {
   const blocks = new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings)), T = net.terrain;
   const lakeRamp=route.north.at(16720);
   const nearRamp=Math.abs(lakeRamp.x-x0-S/2)<S/2+64 && Math.abs(lakeRamp.z-z0-S/2)<S/2+64;
-  const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], hedge: [], planter: [] };
+  const road = new Mesh(true), hard = new Mesh(false), slots = { lamp: [], fence: [], green: [], planter: [] };
   // below a flyover it is dark: 1 in the open, about .4 in the middle under the deck
   const wayHere = net.ways.some(w => w.P.nearest(x0 + S / 2, z0 + S / 2).d < S), deck = r => r.route === 1 || r.route === 2;
   const below = (x, y, z) => { if (!wayHere) return 1; const q = net.near(x, z, deck); return !q || q.y - y < 3.4 ? 1 : 1 - .62 * smooth(3.5, -2.5, q.e); };
@@ -459,7 +460,20 @@ export function buildChunk(id, net, near, route) {
       road.q(v(a,A,sa,-.04),v(a,A,sa,width),v(b,B,sb,width),v(b,B,sb,-.04));
     }
     const joint=join || closeWay || turnEdge;
+    const guard=A.sg<0 && !a.rib.way && marirWall(a.rib.route,a.s);
+    // The lower turn at Marir has its own retaining walls. A normal
+    // footpath or the extended paving at a fork would roof over the ramp.
+    if(!guard && A.sg<0 && A.x>20 && A.x<90 && A.z>-365 && A.z< -240){
+      const cut=E=>net.near(E.x,E.z,tipu);
+      const u=cut(A),v=cut(B);
+      if([u,v].some(q=>q && q.e<6 && q.y< -4.72)){
+        lip(Math.max(.2,Math.min(.8,(u?.e??6)-.32,(v?.e??6)-.32)));
+        return;
+      }
+    }
     if(joint)lip(closeWay ? .52 : .85);
+    // Carry the shoulder into the first pavement panel beyond the parapet.
+    else if(A.sg<0 && !a.rib.way && marirWall(a.rib.route,a.s-2) && !guard)lip(.52);
     if (shared) return; // the way draws the rest of this strip
     if(A.sg===1 && a.rib.route===1)verge(a,b,A,B,sa,sb);
     if(A.sg===1 && localTurns.length){
@@ -485,46 +499,52 @@ export function buildChunk(id, net, near, route) {
       raisedPanel(s) : raisedPanel(2*Math.round(E.q.i+E.q.t)-(E===B?2:0)));
     const ka=A.k || (B.k && m==='kerb' && joinsIsland(A,a.s-2) ? 1 : 0);
     const kb=B.k || (A.k && m==='kerb' && joinsIsland(B,b.s) ? 1 : 0);
-    if (m === 'raised') { // ramp or flyover: parapet, then a wall down to the land or the edge of the deck
-      // At Moti Mahal the bridge and the descending ramp share one wall.
-      // Start it where both edges clear its 42 cm base. Lower the ends at Tipu Road.
-      const moti = a.rib.route === 2 && A.sg === -1 && a.s >= 19802 && a.s < 19900;
-      const fork = moti && a.s >= 19830 && a.s < 19862;
-      const taper = moti ? s => {
-        if (s <= 19820) return 1-smooth(19802,19810,s);
-        if (s < 19874) return smooth(19830,19840,s);
-        return s <= 19887 ? 1-smooth(19874,19882,s) : smooth(19892,19900,s);
-      } : null;
+    if (guard || m === 'raised') { // ramp or flyover: parapet, then a wall down to the land or the edge of the deck
       // beside a second way it starts flat behind the painted nose and rises in one line, and falls again before the merge
       const way = A.beside || B.beside ? net.ways.find(r => r.main === a.rib && a.s >= r.way.from - 2 && a.s <= r.way.to + 2)?.way : null, rise = way && (s => .02 + .98 * smooth(way.nose[0] + 5, way.nose[0] + 15, s) * (1 - smooth(way.nose[1] - 15, way.nose[1] - 5, s)));
-      const forkRoad = A.sg < 0 && (a.rib.route === 1 && a.s >= 1736 && a.s < 1758 ? '1302809154-0' :
-        a.rib.route === 2 && a.s >= 12294 && a.s < 12304 ? '5191351-0' : null);
+      const forkRoad = A.sg < 0 && (a.rib.route === 2 && a.s >= 12294 && a.s < 12304 ? '5191351-0' : null);
       const paved = forkRoad && pavedFork(a,b,A,B,sa,sb,forkRoad);
-      if(!paved && A.sg<0 && !way && !moti && (A.open || B.open))mergeShoulder(a,b,A,B,sa,sb);
+      if(!guard && !paved && A.sg<0 && !way && (A.open || B.open))mergeShoulder(a,b,A,B,sa,sb);
       // A parapet stops one panel before a merge. Keep the paved
       // shoulder under its end, even where the ramp is already lower.
-      const stop=[A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,fork ? .52 : way ? -.4 : 1.75,1.6,way ? 'way' : null));
-      if(stop || (!fork && Math.min(ka,kb)<.4)){
+      const stop=[A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,way ? -.4 : 1.75,1.6,way ? 'way' : null));
+      if(!guard && (stop || Math.min(ka,kb)<.4)){
         if(!way && Math.max(a.e,b.e)<.9)streetApron(a,b,A,B,sa,sb);
         else if(!joint && !way && !paved)lip(.65);
         return;
       }
-      if(!joint && taper && Math.min(taper(a.s),taper(b.s))<.4)lip(.65);
       // Once the lower lane drops away, the nose needs a continuous
       // kerb on the high side, even before the parapet reaches full height.
-      const f = 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e));
-      const nose=rise && (s=>{
+      const f = guard ? 1 : 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e));
+      // Turn the rail across the open bank. A bike
+      // sliding along the pavement would otherwise pass behind the rail.
+      const wing = guard && a.rib.route===1;
+      const nose=guard ? s=>clamp((wing ? guard[1]-s : Math.min(s-guard[0],guard[1]-s))/2,0,1) : rise && (s=>{
         const E=s===a.s?A:B;
         const lower=net.nearMain(E.x,E.z,r=>r.main===a.rib);
         return Math.max(rise(s),lower ? .16/f*smooth(.09,.13,E.y-lower.y) : 0);
       });
       const faiz = a.rib.route === 1 ? a.s >= 8660 && a.s < 9220 : a.rib.route === 2 && a.s >= 12340 && a.s < 12900;
-      const profile = [[0,0],[.02,.24*f],[.14,.42*f],[.18,.92*f],[.42,.92*f],[.42,-.05]];
+      // A straight river wall keeps a falling bike from climbing the
+      // sloping foot of the flyover barrier. The shop end is open.
+      const profile = guard ? [[0,0],[.025,.9],[.33,.9],[.42,-.05]] :
+        [[0,0],[.02,.24*f],[.14,.42*f],[.18,.92*f],[.42,.92*f],[.42,-.05]];
+      if(wing && a.s===guard[0]){
+        const end=d=>({x:A.x+A.ox*d,z:A.z+A.oz*d,ox:-a.p.dx,oz:-a.p.dz});
+        const reach=10;
+        for(const d of [0,reach]){
+          const sign=d ? 1 : -1;
+          const face=(u,h)=>hard.v(A.x+A.ox*d-u*a.p.dx,a.p.y+h,A.z+A.oz*d-u*a.p.dz,
+            sign*A.ox,0,sign*A.oz,u,h,COL.conc,sa,LAY.concrete);
+          hard.q(face(0,-.32),face(.32,-.32),face(.32,.9),face(0,.9));
+        }
+        strip(a,{...a,s:a.s+reach},end(0),end(reach),[[0,-.32],[0,.9],[.32,.9],[.32,-.32]],COL.conc,LAY.concrete,sa,sa);
+      }
       const layer = faiz ? 48 : way ? 45 : LAY.concrete;
       if (A.sg < 0 && exposedEnd(a)) parapetEnd(a,b,A,B,sa,sb,profile,layer);
-      else strip(a,b,A,B,profile,rawal.dark(a.rib,a.s) ?? COL.conc,layer,sa,sb,{taper:nose ?? taper});
+      else strip(a,b,A,B,profile,rawal.dark(a.rib,a.s) ?? COL.conc,layer,sa,sb,{taper:nose});
       if (deckWall(hard,T,a,b,A,B,sa,sb)) return;
-      const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = fork || rawal.full(a.rib, a.s) || Math.max(a.e, b.e) < 4.6, paint = solid && rawal.dark(a.rib, a.s) || COL.wall, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
+      const ga = T.height(A.x, A.z) - a.p.y - 0.4, gb = T.height(B.x, B.z) - b.p.y - 0.4, solid = rawal.full(a.rib, a.s) || Math.max(a.e, b.e) < 4.6, paint = solid && rawal.dark(a.rib, a.s) || COL.wall, da = solid ? ga : -1.55, db = solid ? gb : -1.55;
       const q = [[a, A, 0.42, -0.05, sa], [b, B, 0.42, -0.05, sb], [b, B, 0.42, db, sb], [a, A, 0.42, da, sa]].map(([o, E, d, h, sk]) => hard.v(E.x + E.ox * d, o.p.y + h, E.z + E.oz * d, E.ox, 0, E.oz, o.s, faiz ? (solid ? -h : h) : h + 8, paint, sk * (h < -1 ? 0.8 : 1),
         faiz ? (solid ? 49 : 48) : 0, 0, faiz && solid ? clamp((h-(o===a?ga:gb))/10,0,1) : 0));
       hard.q(...q); return;
@@ -627,6 +647,13 @@ export function buildChunk(id, net, near, route) {
 
   function median(a, b, A, B, sa, sb) {
     if(a.rib.route!==1)return;
+    // Keep a continuous deck under the two kerb toes over the Leh.
+    // There is no earth to close the seam between the kerb and the road.
+    if(a.s>=1582 && a.s<1666){
+      const deck=(o,E,k)=>road.r(E.x+(E.far[0]-E.x)*k,o.p.y-.018,
+        E.z+(E.far[2]-E.z)*k,0,1,0,k,o.s,1,1,1,1,.6,4);
+      road.q(deck(a,A,-.03),deck(a,A,1.03),deck(b,B,1.03),deck(b,B,-.03));
+    }
     // Where the island stops, cover the entire gap with plain, unmarked asphalt.
     if(!raisedPanel(a.s)){
       // Beside the lane to Park Road the asphalt ends after four metres: beyond it the ramp rises.
@@ -674,13 +701,13 @@ export function buildChunk(id, net, near, route) {
     }
     const cutting = covered(route.north) && a.p.kind === 'underpass' && a.e < .6; // Committee Chowk: a strip of grey dusty earth with bushes between the two ways, like the land in the city
     const soil = !city && a.e < 1 && a.e > -1 && A.gap > 1.6;
-    const bed=city && !saddar && medianAt(a.s+1).hedge;
+    const bed=city ? stripAt(a.s) : null;
     const surface=saddar ? [.76,.82,.91] : cutting ? COL.land : city ? [.55,.52,.47] : soil ? a.s>11850 && a.s<12260 ? COL.soil : COL.turf : COL.conc; // red chips of bark before Rawal Chowk, grass elsewhere
     const layer=saddar ? LAY.paver : soil || cutting ? LAY.dirt : LAY.concrete;
     const blend=cutting ? LAY.grass : city && !saddar ? LAY.dirt : soil ? LAY.grass : layer;
     // Leave the two concrete strips in order even on the 76 cm Club Road island.
     const topRow=gap=>{
-      const edge=(city?.25:.24)/gap, inner=Math.max(.3,edge+.03);
+      const edge=(city?.25:.24)/gap, inner=bed ? Math.min(.3,Math.max(edge+.01,groundOf(bed)[1]/gap)) : Math.max(.3,edge+.03);
       return [edge,inner,1-inner,1-edge];
     };
     const ts=topRow(A.gap),tb=topRow(B.gap);
@@ -692,18 +719,36 @@ export function buildChunk(id, net, near, route) {
         // Keep a concrete lip on each side of the planted earth.
         if(bed && i===1){
           const tone=.36+.065*Math.sin(o.s*.76+j*2);
-          return v(o,...p,0,1,0,[tone,tone*.82,tone*.64],sk,p[0],p[2],LAY.dirt,0,LAY.grass,mix);
+          const grass=groundOf(bed)[0]; // thin or thick, never the same for long
+          return v(o,...p,0,1,0,[tone*(1.78-grass*.75),tone*(1.40-grass*.2),tone*(1.02-grass*.2)],sk,p[0],p[2],LAY.dirt,0,LAY.grass,clamp(grass+.12*Math.sin(o.s*.47+j*2.1),0,1));
         }
         return v(o,...p,0,1,0,surface,sk,p[0],p[2],layer,0,blend,mix);
       };
       hard.q(f(a, A, i, HA, ts, sa), f(a, A, i + 1, HA, ts, sa), f(b, B, i + 1, HB, tb, sb), f(b, B, i, HB, tb, sb));
     }
-    net.inspectMedian?.(a.s,first,hard.count);
+    net.inspectMedian?.(a.s,first,hard.count,A.gap);
     // things standing on the median
     const start=mid(a,A,.5,HA),end=mid(b,B,.5,HB);
     const step = Math.round(a.s / 2), [mx,my,mz]=start.map((v,i)=>(v+end[i])/2), rot = Math.atan2(a.p.dx, a.p.dz), clear = A.k > 0.9 && B.k > 0.9 && A.gap > 1.0;
     if(lidAt(a)||lidAt(b))return; // no plants in the dark strip between the two boxes
     if(localTurns.length && openingAt('north',a.s+1,-2.6))return;
+    // the plants of the strip: each one is tested on its own against piers, stairs, posts and the lanes
+    if(bed && A.gap>1.2 && Math.abs(A.dy)<.5 && !localTurns.some(t=>t.type==='opening' && Math.abs(t.north.lo-a.s-6)<=2)){
+      const post=step%medianAt(a.s+1).lamps===medianAt(a.s+1).lamps-8, k=(sa+sb)/2;
+      plantStrip({s:a.s,gap:Math.min(A.gap,B.gap),rot,
+        at:(u,t)=>[mx+u*a.p.dx+t*A.ox,my,mz+u*a.p.dz+t*A.oz],
+        free(x,z,r){
+          if(post && Math.hypot(x-mx,z-mz)<r+.45)return false;
+          const q=net.near(x,z);
+          return !(q && q.e<r+.12) && !net.footings.some(([l,R,t,b])=>x>l-r-.12&&x<R+r+.12&&z>t-r-.12&&z<b+r+.12);
+        },
+        put:(...p)=>slots.green.push(...p),
+        stem(x,y,z,h,r,c){
+          const col=[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255],n=r<.03?3:4,ring=[];
+          for(let i=0;i<=n;i++){const w=i/n*6.2832,u=Math.cos(w),q=Math.sin(w);ring.push([0,1].map(j=>hard.v(x+u*r*(1-j*.35),y-.03+j*h,z+q*r*(1-j*.35),u,.1,q,i*.1,j*h,col,k*(.7+j*.2))));}
+          for(let i=0;i<n;i++)hard.q(ring[i][0],ring[i+1][0],ring[i+1][1],ring[i][1]);
+        }});
+    }
     // Test the whole four-metre panel, including leaves and both ends.
     if (clear && Math.min(A.gap,B.gap)>1.65 && Math.abs(A.dy)<.32 && Math.abs(B.dy)<.32 && Math.abs(a.p.k)<.035) {
       for(const u of [-2.1,-1,0,1,2.1]){
@@ -722,14 +767,6 @@ export function buildChunk(id, net, near, route) {
       // A lamp or planter occupies its own bay.
       const style=medianAt(a.s+1);
       const lamp=step%style.lamps===style.lamps-8 && met.d>12;
-      if(style.hedge && step%2===0 && !lamp){
-        const sheltered=met.d<5, dry=sheltered && step%26===6;
-        if(!dry){
-          slots.hedge.push(mx,my,mz,rot,sheltered?1:0);
-          const tall=((a.s>=7210 && a.s<7250) || cutting) && step%10===4;
-          hedgeDetails(hard,mx,my,mz,rot,step,sheltered,tall);
-        }
-      }
       if(style.fence && step%2===0 && step%15!==7 && step%5!==2)
         slots.fence.push(mx,my,mz,rot,tight?1:0);
       if(lamp)slots.lamp.push(mx,my,mz,rot,0);
@@ -770,6 +807,18 @@ export function buildChunk(id, net, near, route) {
   }
 
   const r0 = e => e.r;
+  // The second crossing is a covered drain. Continue the walks and the
+  // parallel service roads over its lid, with no flyover wall above it.
+  if (inside(...drain.pts[0])) {
+    const [[x,z],[u,v]] = drain.pts, length = Math.hypot(u-x,v-z);
+    const p = (s,d,h,n) => hard.v(x+(s*(u-x)-d*(v-z))/length,h,z+(s*(v-z)+d*(u-x))/length,
+      n ? 0 : Math.sign(d)*(v-z)/length,n,n ? 0 : Math.sign(d)*(x-u)/length,s,d+h,COL.conc,.7,LAY.concrete);
+    const lid = (h,n,w) => hard.q(p(-14,-w,h,n),p(length+14,-w,h,n),p(length+14,w,h,n),p(-14,w,h,n));
+    lid(-4.83,1,14);
+    lid(-5.25,-1,6);
+    for(const d of [-6,6]) hard.q(p(0,d,-5.25,0),p(length,d,-5.25,0),
+      p(length,d,waterLevel-2,0),p(0,d,waterLevel-2,0));
+  }
   // ---------- side roads ----------
   let order = 0;
   const alongStreet = r => {
@@ -799,7 +848,7 @@ export function buildChunk(id, net, near, route) {
     let q0 = p[Math.max(0,i-1)], q1 = p[Math.min(p.length-1,i+1)], mate;
     // A ramp may change map id at a bend. Use both neighbours on each
     // side of the cut so the two end rows and the outer rail coincide.
-    if((i===0 || i===p.length-1) && slip(r) && c[1]-T.height(c[0],c[2])>1.5){
+    if((i===0 || i===p.length-1) && slip(r) && (tipu(r) || c[1]-T.height(c[0],c[2])>1.5)){
       const next=net.near(c[0],c[2],v=>{
         if(v===r || v.cls!==r.cls || v.hw!==r.hw || !slip(v))return false;
         const end=i===0?v.pts.at(-1):v.pts[0];
@@ -823,14 +872,13 @@ export function buildChunk(id, net, near, route) {
         q.e < 4 && Math.abs(q.y-c[1]) < 1.5);
     const high = Math.abs(e) > 1.0 && r.cls !== 'uturn' && !meetsRamp, lats = [-hw, -hw * 0.45, hw * 0.45, hw], ys = [], out = { r, i, c, dx, dz, rx, rz, hw, high, e, mate, s: r.s[i] };
     const mid = net.nearMain(c[0], c[2]);
-    const motiRamp = r.id === '1302809155-0';
     out.row = lats.map(l => {
       let x = c[0] + rx * l, z = c[2] + rz * l, y; { const q = net.nearMain(x, z); if (q && q.e < 0.02 && mid && mid.e > 0 && c[1] - q.y > 0.12) { const m = Math.hypot(c[0] - q.x, c[2] - q.z) || 1, d = q.hw + 0.03; x = q.x + (c[0] - q.x) / m * d; z = q.z + (c[2] - q.z) / m * d; } }
-      if (r.cls === 'uturn') y = c[1] + .05 * (1 - (l / hw) ** 2); else if (high || rawal.isLane(r) && e < -.03) y = c[1];
+      if (r.cls === 'uturn') y = c[1] + .05 * (1 - (l / hw) ** 2); else if (high || tipu(r) || rawal.isLane(r) && e < -.03) y = c[1];
       else { y = net.land(x, z) + lift - (rawal.isLane(r) ? .06 : 0); const q = net.nearMain(x, z); if (q && Math.abs(q.y - T.height(q.x, q.z)) < 1.3) y = q.y - 0.012 + (y - q.y + 0.012) * smooth(0.0, 5.5, q.e); }
       // Bring the entire join to the crowned surface, including the U-turn.
       const join=net.nearMain(x, z);
-      if(join && join.e<5 && Math.abs(join.y-c[1])<1.5){
+      if(join && join.e<5 && Math.abs(join.y-c[1])<1.5 && (!tipu(r) || e>-.08)){
         const cross=Math.min(1,join.d/join.hw);
         // The main crown is flat between its two inner vertices. Keep the
         // crossing sheet below the paint there, with no step at the kerb.
@@ -841,7 +889,7 @@ export function buildChunk(id, net, near, route) {
         const ramp=join.y-T.height(join.x,join.z)>.85 && !r.route && join.side<0;
         const grade=ramp && Math.abs(join.y-c[1])<1.1;
         if(grade && !high)y=c[1];
-        const weight=grade ? 1-smooth(.7,motiRamp?2.6:5,join.e) : blend;
+        const weight=grade ? 1-smooth(.7,5,join.e) : blend;
         // Leave the crossing under the main surface, including the
         // flat centre of the crown, and meet it at the outer edge.
         const inset=.003+.024*(1-smooth(-.45,0,join.e))
@@ -853,6 +901,12 @@ export function buildChunk(id, net, near, route) {
         const far=net.nearMain(x,z,k=>k!==join.r);
         if(far?.side>0 && join.e+far.e<14 && Math.abs(far.y-join.y)<.7)
           y=join.y+(far.y-join.y)*join.e/(join.e+far.e)-.003;
+      }
+      // Keep the crossing flush with the flat start of the Tipu descent.
+      // A normal side street stands above the ramp on the raised verge.
+      if(r.id==='519696644-4'){
+        const atRamp=1-smooth(4,10,Math.abs(x-81));
+        y+=((c[1]-.004)-y)*atRamp;
       }
       // At Chandni the first side-road panel used to break through the
       // crossing as a separate pale slab. Keep it below the island apron.
@@ -871,15 +925,15 @@ export function buildChunk(id, net, near, route) {
       if (net.town && !high && r.cls !== 'uturn') { const e = net.town.outside(x, z); if (e < 4) { const h = net.town.height(x, z); if (Math.abs(h - y) < 1.5) y += (h - .015 - y) * (1 - smooth(0, 4, e)); } } // an old side road ends just below a town street
       ys.push(y); const sk = sky(x, y, z); return road.r(x, y, z, 0, 1, 0, l, r.s[i], hw, r.lanes ?? 1, distance, .5, sk, r.cls === 'uturn' ? 2 : /primary|secondary|trunk|tertiary/.test(r.cls) ? 3 : 4);
     });
-    // At Moti Mahal the ramp splits off. At Faizabad it merges from the
+    // At Faizabad the ramp merges from the
     // left. Start the shoulder between the two walls before they end.
     const mouth=mouths[r.id], faizabadJoin=mouth && i>=mouth.from && i<=mouth.to;
-    if (motiRamp || faizabadJoin) {
+    if (faizabadJoin) {
       const north=mouth?.dir==='north';
       const x=c[0]+rx*hw, z=c[2]+rz*hw, q=net.nearMain(x,z,r=>r===net.route[north?0:1]);
       if (q.e > 0) {
         const p=(north?route.north:route.south).at((q.i+q.t)*2), d=p.w/2-.04;
-        const y=motiRamp ? p.y-.012+(ys[3]-p.y)*smooth(19830,19834,p.s) : p.y-.003;
+        const y=p.y-.003;
         out.shoulder=road.r(p.x-p.rx*d,y,p.z-p.rz*d,0,1,0,0,out.s,1,1,1,1,.7,4);
       }
     }
@@ -938,27 +992,6 @@ export function buildChunk(id, net, near, route) {
     hard.q(bottom(a,-w),bottom(a,w),bottom(b,w),bottom(b,-w));
     return true;
   }
-  // Close each end of the Moti Mahal service bridge back to the main deck.
-  // The two sides of this angled junction leave the road on different rows.
-  function serviceJoint(a,b,sg,k,start,station) {
-    if (a.i < start-2 || a.i >= start) return;
-    const p=route.south.at(station), w=p.w/2+.42;
-    const x=p.x-p.rx*w, z=p.z-p.rz*w;
-    const anchor=road.r(x,p.y,z,0,1,0,0,station,1,1,1,1,.8,4);
-    road.t(anchor,a.row[k],b.row[k]);
-    if (b.i !== start) {
-      const edge=road.r(p.x-p.rx*(w-.46),p.y-.01,p.z-p.rz*(w-.46),0,1,0,0,station,1,1,1,1,.8,4);
-      road.t(anchor,a.row[k],edge);
-      return;
-    }
-    const X=b.c[0]+b.rx*(b.hw+.3)*sg, Z=b.c[2]+b.rz*(b.hw+.3)*sg;
-    const cap=road.r(X,b.ys[k],Z,0,1,0,0,b.s,1,1,1,1,.8,4);
-    road.t(anchor,b.row[k],cap);
-    const len=Math.hypot(X-x,Z-z);
-    const face=(u,h)=>hard.v(u?X:x,(u?b.ys[k]:p.y)+h,u?Z:z,
-      sg*(z-Z)/len,0,sg*(X-x)/len,u*len,h,COL.wall,.74,0);
-    hard.q(face(0,0),face(1,0),face(1,-1.1),face(0,-1.55));
-  }
   // The outside of the Faizabad link disappears into the main deck at an
   // angle. Join the last free ramp rail to the first clear bridge rail.
   function faizabadEdge(a,b,{dir,station,rail,split}) {
@@ -1010,10 +1043,7 @@ export function buildChunk(id, net, near, route) {
       road.t(a.row[3],a.shoulder,b.row[3]);
     }
     if (mouths[a.r.id]) faizabadEdge(a,b,mouths[a.r.id]);
-    if (a.r.id === '23628044-0') {
-      serviceJoint(a,b,-1,0,6,19882);
-      serviceJoint(a,b,1,3,4,19892);
-    }
+    if (tipu(a.r)) return tipuPanel(hard, net, a, b, COL.land, LAY.dirt, sky);
     if (!a.high && !b.high) { // over an underpass
       if(a.r.cls!=='uturn'){
         streetBank(a,b,0,-1);
@@ -1041,8 +1071,6 @@ export function buildChunk(id, net, near, route) {
     const ramp = approach(a.r);
     const solid = ramp || a.high && Math.max(a.e, b.e) < 4.6, dep = o => (solid ? T.height(o.c[0], o.c[2]) - 0.4 - o.c[1] : -1.1);
     for (const [k, sg] of [[0, -1], [3, 1]]) {
-      const motiRamp = a.r.id === '1302809155-0';
-      if (motiRamp && sg === 1) continue;
       // Stop the facing ramp rail at the same clearance as the main
       // parapet. Otherwise its vertical face sticks up through the join.
       if(sg>0 && slip(a.r) && [a,b].some(o=>{
@@ -1060,10 +1088,7 @@ export function buildChunk(id, net, near, route) {
       const seam = outer || a.r.id==='5191353-2' && a.i>=66 || a.r.id==='5191353-3' && a.i===0;
       if (!seam && (!free(a, k, sg) || !free(b, k, sg))) continue;
       if(!seam && [a,b].some(o=>net.onOther(o.c[0]+o.rx*o.hw*sg,o.c[2]+o.rz*o.hw*sg,o.ys[k],a.r,1.1,3.2)))continue;
-      // The two edges of the service road meet the bridge at different angles.
-      const start = motiRamp ? 8 : a.r.id === '23628044-0' ? (sg === 1 ? 8 : 12) : null;
       const top = o => {
-        if(start!==null)return .85*smooth(start,start+8,o.s);
         if(sg>0 && a.r.id==='5191343-0')return .85*smooth(17,21,o.i);
         if(sg>0 && a.r.id==='5191339-0')return .85*smooth(24,28,o.i);
         return .85;
@@ -1116,6 +1141,12 @@ export function buildChunk(id, net, near, route) {
   // tile. The wall conceals the slope behind it.
   function landHeight(x,z){
     let y=net.floor(x,z)
+    if(x>14 && x<98 && z>-389 && z< -229){
+      const r=net.near(x,z,tipu);
+      if(r && r.e<5.8)y=Math.min(y,r.y-.45);
+    }
+    if(x>30 && x<126 && z>-403 && z< -363 && bankDistance(x,z,drain)<5)
+      y=Math.min(y,waterLevel-1);
     const q=net.nearMain(x,z)
     if(q && q.e<6){
       for(const rib of net.route){

@@ -16,7 +16,9 @@ import { lifeOf, restAt } from './street-life.js';
 import { POSE } from '../city/people.js';
 import { realPlaces } from './real-place.js';
 import { edgeOf } from './surfaces.js';
-import { byStrip } from './market.js';
+import { nameShops } from './shop-names.js';
+import { pack, unpack } from './street-plan-file.js';
+import { raisedEdge } from './market.js';
 import { stripRoad, stripAt, stretch } from './strips.js';
 
 const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWalk/.test(c.own); // of the things that space.ground() knows
@@ -42,8 +44,8 @@ export function planTown({ w, town, net, route, zoneOf }) {
   let late = false; const into = (x, z) => { const c = block(x, z); return late ? { items: c.lateItems ??= [], people: c.latePeople ??= [] } : c; };
   const forget = own => { for (const c of claims.all) if (own.has(c.own)) { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } };
   const nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b && { ...b }; };
-  // what a thing stands on: a pavement is 15 cm higher than the road. On an apron (`flat` in surfaces.js) the ground goes level from the road to the shops, only the strip between the two ways keeps its kerb
-  const apron = (x, z) => { const q = nearest(x, z); return !!q && q.e < (q.S.marketMedian ? 13 : 6) && !!edgeOf(q.S)?.flat && !byStrip(q); };
+  // what a thing stands on: a pavement is 15 cm higher than the road. On an apron (`flat` in surfaces.js) the ground goes level from the road to the shops, the median and the walks at compound walls keep their kerbs
+  const apron = (x, z) => { const q = nearest(x, z); return !!q && q.e < (q.S.marketMedian ? 13 : 6) && !!edgeOf(q.S)?.flat && !raisedEdge(q); };
   const foot = (x, z, S, strip) => strip ? height(x,z) + .15 : apron(x, z) ? height(x, z) + .02 : S?.walk && street(x, z) < 1 ? height(x, z) + .15 : land(x, z) + .02;
   // the walking street of Raja Bazaar: paving, arcades and all that stands there are landmarks. Houses begin behind the arcade; nothing of this plan stands or hangs before them
   const quiet = town.index.walkZone?.outline?.map(p => p.map(v => v * CM)); if (quiet) { const n = quiet.length, turn = Math.sign(quiet.reduce((s, p, i) => s + p[0] * quiet[(i + 1) % n][1] - quiet[(i + 1) % n][0] * p[1], 0)), out = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dz / l * turn, -dx / l * turn]; };
@@ -393,6 +395,9 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // the simple form of a bike only where another thing stands between it and the road
   const COVER = /^(bike|rehri|fruitcart|cart|fruit|juice|car|van|rickshaw|umbrella|degh|glasscase|crates|sacks|cartons|heap|shoerow|bundle|tikka|chai)$/;
   for (const c of blocks.values()) for (const it of c.items) if (it.plain) { const n = nearest(it.x, it.z); let hid = false; if (n) { const q = n.S.path.at(n.s), l = Math.hypot(q.x - it.x, q.z - it.z) || 1, dx = (q.x - it.x) / l, dz = (q.z - it.z) / l; for (let d = .5; d < n.e + .4 && !hid; d += .15) hid = !!space.at(it.x + dx * d, it.z + dz * d, c => COVER.test(c.tag) && c.own !== it.t + it.seed); } if (!hid) delete it.plain; }
+  // the names are dealt to the houses as the file gives them back: a corner that is rounded to a centimetre can change what a shop sells
+  { const made = [...blocks], read = made.map(([id, c]) => unpack(pack({ plots: c.plots, items: [], people: [], trees: [], wires: [], back: [] }), zoneOf((+id.split('_')[1] + .5) * BLOCK)).plots); count.names = nameShops(read.flat());
+    made.forEach(([, c], i) => c.plots.forEach((p, j) => p.E.forEach((e, k) => { const n = read[i][j].E[k].names; if (n) e.names = n; }))); }
   for (const c of blocks.values()) count.wires += c.wires.length;
   for (const c of claims.all) if (c.tag === 'way' || c.tag === 'door') { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } // the gaps and the ways to the doors stay empty, they are no things
   delete claims.add; // the quick squares end here

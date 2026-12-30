@@ -1,3 +1,4 @@
+import { leh as LEH, drain as CANAL, bankDistance, waterLevel } from '../core/ground/marir.js';
 // What stands behind the front row: back houses, boundary walls, open plots, side streets, and the low roofs far away.
 // Owner: SIDES. How the three functions are called: docs/CITY.md, "Behind the front row".
 // Near (to 262 m): rows of plain houses on both sides of the side roads, then houses, yards and trees on the ground that is
@@ -46,8 +47,6 @@ const BARE = [
   { pts: [[658, -3690], [658, -3650]], w: 36, trees: .7 }, { pts: [[907, -3870], [907, -3840]], w: 32, trees: .8 }, // the garden and the yards with trees at north 5300
   { pts: [[1275, -5791], [1424, -5765]], w: 20, trees: .7 }, { pts: [[1620, -5634], [1650, -5634]], w: 36, trees: .1 }, // a row of trees and a pitch at north 7450
 ];
-/** the middle line of the Leh, and how wide the water is to each side */
-const LEH = { pts: [[-251, -485], [-186, -445], [-116, -390], [-66, -330], [-37, -272], [-14, -222], [6, -196]], w: 15 };
 /** footpaths of trodden earth or paving in the open ground: in Liaquat Bagh, and in the graveyard */
 const PATHS = [[[-128, -668], [-86, -676], [-40, -664], [8, -668], [30, -664]], [[-86, -676], [-92, -640]], [[-40, -664], [-30, -730]], [[50, -1178], [82, -1184], [112, -1172], [140, -1180]], [[82, -1184], [88, -1236], [80, -1262]]];
 /** men at cricket on the lawn of Liaquat Bagh: kind, x, z, where he looks (x, z), pose */
@@ -103,7 +102,7 @@ export function planSides(w) {
   const box64 = new Map(); for (const [id, c] of w.cells) { if (!c.plots.length && !c.items.length && !c.floor.length) continue; const b = [1e9, 1e9, -1e9, -1e9], add = (x, z, r) => { b[0] = Math.min(b[0], x - r); b[1] = Math.min(b[1], z - r); b[2] = Math.max(b[2], x + r); b[3] = Math.max(b[3], z + r); }; if (!c.plots.length) add(0, 0, 1e6);
     for (const p of c.plots) for (const q of p.poly) add(...q, 0); for (const i of c.items) if (!PARKED.includes(i.t)) add(i.x, i.z, .3); for (const f of c.floor) { for (const q of f.lane ?? f.yard ?? f.p?.poly ?? []) add(...q, 0); if (f.x !== undefined) add(f.x, f.z, 1); } if (c.plots.length) { b[0]++; b[1]++; b[2]--; b[3]--; } box64.set(id, b); }
   const here64 = (x, z, r = 1) => { const b = box64.get(Math.floor(x / 64) + '_' + Math.floor(z / 64)); return !!b && x - r > b[0] && x + r < b[2] && z - r > b[1] && z + r < b[3]; }, behind = {}, close = []; // outlines near the road become houses of ours, the others stay boxes
-  const green = new Set(), water = (x, z) => { let d = 1e9; for (let i = 0; i + 1 < LEH.pts.length; i++) { const p = LEH.pts[i], q = LEH.pts[i + 1], dx = q[0] - p[0], dz = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t)); } return d - LEH.w; }; // metres to the water of the Leh
+  const green = new Set(), water = (x, z) => bankDistance(x, z, LEH);
   const yard = [], wait = [], put_ = (x, z, o) => { if (here64(x, z, Math.max(o.w ?? 4.4, o.d ?? 0) / 2)) (w.cell(x, z).back ??= []).push(o); else { const q = main(x, z).p; if (q) { const l = Math.hypot(q[0] - x, q[1] - z) || 1; o.to = [(q[0] - x) / l, (q[1] - z) / l]; if (l < 30) o.close = 1; } (behind[home(x, z)] ??= []).push(o); } return true; }, note = (x, z, o) => { if (/[hpw]/.test(o.k)) wait.push([x, z, o]); else put_(x, z, o); return true; }; // houses and walls wait for the test at the end: can anybody see them?
   /** a loose thing of the street. Outside the boxes it goes to the far piece too; parked vehicles have their own drawing */
   const loose = (t, x, z, ...o) => { const it = w.put(t, x, z, ...o); if (it && !PARKED.includes(t) && !here64(x, z)) { const l = w.cell(x, z).items; l.splice(l.indexOf(it), 1); put_(x, z, { k: 'i', own: t + it.seed, x, z, it }); } return it; };
@@ -197,8 +196,27 @@ export function planSides(w) {
   for (const [n, b] of BARE.entries()) { if (!b.wood) continue; inZone(b, 0, 0); const G = b.big ? 10 : 7, [x0, x1, z0, z1] = b.box, own = 'wood' + n; if (!here((x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) / 2)) continue;
     for (let i = Math.floor(x0 / G); i * G < x1; i++) for (let j = Math.floor(z0 / G); j * G < z1; j++) { const R = dice(own + i + '_' + j), x = (i + R.in(.15, .85)) * G, z = (j + R.in(.15, .85)) * G, r = b.small ? R.in(1.5, 3) : b.big ? R.in(5, 7) : b.high ? R.in(3.4, 5) : R.in(3.2, 5), h = b.small ? r * R.in(1, 1.7) : b.high ? R.in(7, 11.5) : R.in(5, 10.5) * (r / 8 + .5);
       if (!R.is(b.wood) || !inZone(b, x, z) || !here(x, z) || water(x, z) < r) continue; const q = r * 1.22, poly = rect(x, z, 1, 0, -q, q, -q, q), y = land(x, z); if (main(x, z).d > 330 || seen(x, z) || !clearOf(poly, b.off ?? 1.2) || hides(x, z) || claims.hit(poly, y + (b.high ? h * .36 - .4 : -.5), y + h + .3, c => c.own === own)) continue; if (b.high) { const t = rect(x, z, 1, 0, -.35, .35, -.35, .35); if (!claims.take(t, y - .5, y + h * .36 - .4, 'back', own, c => c.own === own)) continue; } claims.add(poly, y + (b.high ? h * .36 - .4 : -.5), y + h + .3, 'back', own); wait.push([x, z, { own, k: 'c', x, y, z, r, h, high: b.high, close2: main(x, z).d < 45 && !b.small, back2: main(x, z).d > 100 }]); } }
-  { const flow = []; for (let i = 0; i + 1 < LEH.pts.length; i++) { const [a, b] = [LEH.pts[i], LEH.pts[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 14); for (let j = 0; j < n; j++) flow.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); } const side_ = (i, k) => { const a = flow[Math.max(0, i - 1)], b = flow[Math.min(flow.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), o = k * (LEH.w + 2 * Math.sin(i * 1.3 + k)); return [flow[i][0] - (b[1] - a[1]) / l * o, flow[i][1] + (b[0] - a[0]) / l * o]; };
-    for (let i = 0; i + 1 < flow.length; i++) { const m = flow[i]; if (here(...m)) note(...m, { own: 'soil', k: 'r', x: m[0], z: m[1], q: [side_(i, -1), side_(i + 1, -1), side_(i + 1, 1), side_(i, 1)], n: i }); } }
+  for (const line of [LEH, CANAL]) {
+    const flow = [];
+    for (let i = 1; i < line.pts.length; i++) {
+      const a = line.pts[i-1], b = line.pts[i], n = Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1])/14);
+      for (let j = 0; j < n; j++) flow.push([a[0]+(b[0]-a[0])*j/n, a[1]+(b[1]-a[1])*j/n]);
+    }
+    flow.push(line.pts.at(-1));
+    // Carry the last reach into the rounded end of the cut. Stop below
+    // dry land so there is no exposed straight edge across the water.
+    if (line === LEH) flow.push([67.6,-157],[77.2,-149]);
+    const side = (i,k) => {
+      const a = flow[Math.max(0,i-1)], b = flow[Math.min(flow.length-1,i+1)];
+      const w = line === LEH ? line.w+2*Math.sin(i*1.3+k) : line.w;
+      const o = k*w/Math.hypot(b[0]-a[0],b[1]-a[1]);
+      return [flow[i][0]-(b[1]-a[1])*o, flow[i][1]+(b[0]-a[0])*o];
+    };
+    for (let i = 0; i+1 < flow.length; i++) {
+      const [x,z] = flow[i];
+      if (here(x,z)) note(x,z,{ own:'soil', k:'r', x,z, q:[side(i,-1),side(i+1,-1),side(i+1,1),side(i,1)], n:i });
+    }
+  }
   for (const [n, p] of PATHS.entries()) for (let i = 0; i + 1 < p.length; i++) { const a = p[i], b = p[i + 1], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (here(...m)) note(...m, { own: 'soil', k: 'a', x: m[0], z: m[1], a, b, w: n < 3 ? 1.3 : .9 }); }
   for (const [n, [x0, x1, z0, z1]] of GRAVES.entries()) for (let x = x0; x < x1; x += 4.6) for (let z = z0; z < z1; z += 2.7) { const R = dice('grave' + x.toFixed(1) + '_' + z.toFixed(1)), X = x + R.in(-1, 1), Z = z + R.in(-.5, .5), own = `grave${x.toFixed(1)}_${z.toFixed(1)}`; if (!here(X, Z) || !R.is(n ? .3 : .5) || n === 0 && main(X, Z).d > 85 || !open(X, Z)) continue; const poly = rect(X, Z, 1, 0, -1.15, 1.15, -.55, .55), y = land(X, Z); if (clearOf(poly, 1.5) && claims.take(poly, y - .3, y + 1.3, 'back', own)) wait.push([X, Z, { own, k: 'e', x: X, y, z: Z, h: 1 }]); }
   for (const [n, [kind, x, z, tx, tz, pose]] of CRICKET.entries()) { if (!here(x, z) || !w.cells.get(Math.floor(x / 64) + '_' + Math.floor(z / 64))?.plots.length) continue; const y = land(x, z) + .02, R = dice('cricket' + n); if (claims.take(rect(x, z, 1, 0, -.27, .27, -.27, .27), y, y + 1.8, 'person', 'cricket' + n)) w.cell(x, z).people.push(kind, x, y, z, Math.atan2(tx - x, tz - z), pose, R(), R(), .45); }
@@ -321,7 +339,11 @@ function clump(mesh, b, lod) {
 }
 const m_BARK = { l: L.BARK, c: 0x6a5342, g: 0 };
 /** the Leh: dark slow water, and banks that rise from it, grown over and full of litter */
-function water(mesh, b, lod, e) { const [a, c, d, f] = b.q, Y = p => e.land(p[0], p[1]), R = dice('leh' + b.n), out = (p, o, k, up) => { const l = Math.hypot(p[0] - o[0], p[1] - o[1]); return [p[0] + (p[0] - o[0]) / l * k, Y(p) + up, p[1] + (p[1] - o[1]) / l * k]; }, at = (p, up) => [p[0], Y(p) + up, p[1]];
+function water(mesh, b, lod, e) { const [a, c, d, f] = b.q, Y = ([x,z]) => {
+    if (x >= -40 && z > -307 || x > 35 && z < -360) return waterLevel;
+    const t = Math.max(0,Math.min(1,(z+351)/44));
+    return e.land(x,z)*(1-t)+waterLevel*t;
+  }, R = dice('leh' + b.n), out = (p, o, k, up) => { const l = Math.hypot(p[0] - o[0], p[1] - o[1]); return [p[0] + (p[0] - o[0]) / l * k, Y(p) + up, p[1] + (p[1] - o[1]) / l * k]; }, at = (p, up) => [p[0], Y(p) + up, p[1]];
   const flat = (q, col, l, ao) => { const A = (q[1][0] - q[0][0]) * (q[3][2] - q[0][2]) - (q[1][2] - q[0][2]) * (q[3][0] - q[0][0]); if (A > 0) q.reverse(); mesh.face(q, q.map(p => [p[0] / 3, p[2] / 3]), col, ao, l); };
   mesh.hush(() => { flat([at(a, .07), at(c, .07), at(d, .07), at(f, .07)], 0x34332a, L.ROAD, .8); for (const [p, q, o, s] of [[a, c, f, d], [f, d, a, c]]) { flat([at(p, .08), at(q, .08), out(q, s, 2.4, 1.1), out(p, o, 2.4, 1.1)], R.of([0x5a5a34, 0x66603c, 0x4f5a30]), L.LEAF, .7); flat([out(p, o, 2.4, 1.1), out(q, s, 2.4, 1.1), out(q, s, 7, .05), out(p, o, 7, .05)], R.of([0x646b3a, 0x70683f, 0x59683a]), L.LEAF, .95); }
     for (let k = 0; k < 5; k++) { const p = R.is(.5) ? [a, f] : [f, a], [x, y, z] = out(p[0], p[1], R.in(.6, 2), .7), s = R.in(.15, .4), t = R.in(-5, 5); flat([[x - s, y + .1, z + t - s], [x + s, y + .1, z + t - s], [x + s, y + .16, z + t + s], [x - s, y + .16, z + t + s]], R.of([0xd8d4c8, 0x9fb4c0, 0xc4b8a0, 0xb05a48]), L.METAL, .95); } }); }

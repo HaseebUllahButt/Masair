@@ -30,3 +30,5 @@ export const FOOT = {
   flood: [-.26, .26, -.26, .55, 10.2], floodpole: [-.26, .26, -.26, .26, 12.8], palmBox: [-1.12, 1.12, -.24, .24, 2.2], shortPalm: [-.72, .72, -.72, .72, 2.9], kerbBlock: [-.84, .84, -.23, .23, .85],
 };
 export const MARGIN = 220;
+/** the part of the city at a place: its houses, trades and names */
+export const zoneOf = z => z > 250 ? 'saddar' : z > -2500 ? 'old' : z > -3650 ? 'mid' : 'north';
