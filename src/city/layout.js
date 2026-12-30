@@ -11,7 +11,7 @@ import { groupOf, signKey } from './kinds.js';
 import { findLandmarks } from './places.js';
 import { placeSpots } from './spots.js';
 import { murreeHouses, MURREE } from '../town/real-murree.js';
-import { planSides } from './sides.js'; import { lines } from './lines.js';
+import { planSides } from './sides.js'; import { bareWalk } from './strips.js'; import { lines } from './lines.js';
 import { planGreen, isGreen, GREEN_Z, LAST, STOPS as ISB_STOPS } from './isb.js';
 import { belowDeck, openDeck } from './below.js';
 import { placeStops, inGlimpse, BOXES, FOLK, LEVEL, TREE_AT, ACCENTS, SIGN } from '../look/lake/plan.js';
@@ -36,7 +36,7 @@ const BAZAAR = [
   { from: 462, to: 546, side: 'north', spots: ['rehri', 'umbrella', 'fruitcart'], line: .5, kerb: 3.2, wares: ['swatch', 'rack', 'heap', 'shoerow', 'bookpile', 'sacks', 'plants'], busy: .6, wall: .5 },
   { from: 546, to: 852, side: 'north', cars: .3, spots: ['rehri', 'umbrella', 'fruitcart', 'juice', 'degh', 'umbrella'], line: .9, kerb: 3.2, wares: ['cartons', 'chairs', 'water', 'board', 'glasscase', 'rack', 'bundle', 'tyres', 'cone'], busy: 1, wall: .8 },
   // along the long garden wall the film shows a bare walk (t049 to t053), then parked loaders, bikes and buyers (t054 to t056), then cars in a row at the rough wall (t056 to t058)
-  { from: 852, to: 932, side: 'north', cars: .08, spots: [], line: .06, kerb: 3.2, wares: ['cone'], busy: .22, wall: .02 },
+  { from: 852, to: 932, side: 'north', cars: .08, spots: [], line: .06, kerb: 3.2, wares: ['cone'], busy: 0, wall: .02 },
   { from: 932, to: 962, side: 'north', cars: .75, spots: ['rehri'], line: .8, kerb: 3.2, wares: ['sacks', 'cartons', 'plants'], busy: .9, wall: .2 },
   { from: 962, to: 1004, side: 'north', cars: .95, spots: [], line: .3, kerb: 3.2, wares: ['cone', 'sacks'], busy: .4, wall: .08 },
   { from: 1004, to: 1240, side: 'north', cars: .4, spots: ['rehri', 'umbrella', 'fruitcart', 'degh', 'rehri'], line: .85, kerb: 3.2, wares: ['cartons', 'bricks', 'chairs', 'water', 'tyres', 'sacks', 'bundle', 'cone'], busy: 1, wall: .7 },
@@ -273,7 +273,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
 
   // ---- the strip between the pavement and the shops: stalls, waiting vehicles, small things, people
   for (const { Q, spot, tag, free, on } of sides) for (let k = 0; k * 7 < Q.length - 8; k++) { if (!on(k * 7)) continue;
-    const R = dice(tag + 'strip' + k), s = k * 7 + 6 + R.in(-1, 1), w = free(s), q = spot(s, 2.9), F = FEEL[q.zone]; if (!q.flat || w < 4.6) continue; const r = R(), busy = w < 30 ? F.life : F.life * .25, id = tag + 's' + k; if (!R.is(busy)) continue; const at = (t, o, turn = 0) => { const p = spot(s, o), c = Math.cos(turn), n = Math.sin(turn); return put(t, p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, id); };
+    const R = dice(tag + 'strip' + k), s = k * 7 + 6 + R.in(-1, 1), w = free(s), q = spot(s, 2.9), F = FEEL[q.zone]; if (!q.flat || w < 4.6 || bareWalk(tag, s)) continue; const r = R(), busy = w < 30 ? F.life : F.life * .25, id = tag + 's' + k; if (!R.is(busy)) continue; const at = (t, o, turn = 0) => { const p = spot(s, o), c = Math.cos(turn), n = Math.sin(turn); return put(t, p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, id); };
     if (r < .17) { const it = at(R.of(['fruit', 'cart', 'cart', 'juice', 'tikka']), 3.6, Math.PI); if (it) vendor(it, R); } else if (r < .23 && w > 9) { const it = at('chai', 5.2, Math.PI); if (it) teaPeople(it); }
     else if (r < .42 && w > 8) { const n = R.of([1, 2, 3, 4]), kind = R.of(['rickshaw', 'car', 'car', 'van']); for (let i = 0; i < n; i++) { const p = spot(s + i * 5.1, 3.5); put(kind === 'van' && R.is(.4) ? 'car' : kind, p.x, p.z, -p.rx, -p.rz, id + 'v' + i); } } // waiting in a row along the strip
     else if (r < .56) for (let i = 0, n = R.of([3, 4, 5]); i < n; i++) { const p = spot(s + i * .92 + R.in(-.09, .09), 3.1 + R.in(-.12, .15)), a = R.in(-.3, .3), c = Math.cos(a), n = Math.sin(a); put('bike', p.x, p.z, p.rx * c - p.rz * n, p.rz * c + p.rx * n, id + 'b' + i); }
@@ -295,7 +295,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
     run('bl', .78, (s, w, B, R, id) => { const G = dice(tag + 'rowof' + Math.floor(s / 7.8)), lean = G.is(B.line) ? G.of([0, .32, -.32, .45, .14]) : null; if (lean === null) return; const turn = lean + R.in(-.2, .2) + (R.is(.12) ? Math.PI : 0); s += R.in(-.12, .12);
       const kerb = B.kerb ?? 3.2; if (w < kerb + 1.05) { if (Math.round((s - 8) / .78) % 3 === 0) at('bike', s, B.kerb ? 2.55 : 2.27, Math.PI / 2 + R.in(-.03, .03) + (R.is(.4) ? Math.PI : 0), id); return; } /* along the road */ if (!at('bike', s, kerb + R.in(-.12, .14), turn, id) && w > 6.4 || w > 8.5 && R.is(.7)) at('bike', s, kerb + 2.25, turn, id + 'b'); });
     run('bw', 1.25, (s, w, B, R, id) => { const wall = B.wall ?? 1; if (R.is(.85 * wall)) for (const o of [.42, .62, .85, 1.2]) if (w - o > 2.05 && at(R.of(B.wares), s, w - o, Math.PI + R.in(-.06, .06), id)) break; if (w > 6.5 && R.is(.6 * wall)) at(R.of(B.wares), s + .4, R.in(4.3, w - 2.2), Math.PI + R.in(-.3, .3), id + 'm'); });
-    run('bp', 1.3, (s, w, B, R, id) => { if (B.busy && !dice(id + 'busy').is(B.busy)) return; for (const o of [R.in(2.15, Math.max(2.2, Math.min(7, w - .4))), R.in(2.15, Math.max(2.2, Math.min(9, w - .4))), ...(B.kerb && w > 3 ? [w - R.in(.5, 1.3)] : [])]) { const q = spot(s, o); if (w > 3.4 && R.is(.7)) group(q.x, q.z, R.of([2, 2, 3]), R, id + o.toFixed(1)); else person(R.of(WHO.old), q.x, q.z, Math.atan2(-q.rz, q.rx) + (o < 3 ? 0 : Math.PI) + R.in(-.3, .3), R.of(o < 3 ? ALONE : [0, 0, POSE.bag, POSE.phone]), id + o.toFixed(1)); /* at the kerb one waits, farther back one looks at the shops */ } });
+    run('bp', 1.3, (s, w, B, R, id) => { if (B.busy !== undefined && !dice(id + 'busy').is(B.busy)) return; for (const o of [R.in(2.15, Math.max(2.2, Math.min(7, w - .4))), R.in(2.15, Math.max(2.2, Math.min(9, w - .4))), ...(B.kerb && w > 3 ? [w - R.in(.5, 1.3)] : [])]) { const q = spot(s, o); if (w > 3.4 && R.is(.7)) group(q.x, q.z, R.of([2, 2, 3]), R, id + o.toFixed(1)); else person(R.of(WHO.old), q.x, q.z, Math.atan2(-q.rz, q.rx) + (o < 3 ? 0 : Math.PI) + R.in(-.3, .3), R.of(o < 3 ? ALONE : [0, 0, POSE.bag, POSE.phone]), id + o.toFixed(1)); /* at the kerb one waits, farther back one looks at the shops */ } });
   }
   // big old boards that lean over the pavement there, one over the other, as in the bazaars of the town. Not on a house with a real name of its own
   for (const { p, e } of fronts) { if (!p.shopish || p.board || e.shops?.length || e.g == null || e.hide > 2 || e.len < 2.6 || !dice(p.id + 'leans' + e.a[0]).is(.7)) continue; const m = [e.a[0] + e.rx * e.len / 2, e.a[1] + e.rz * e.len / 2]; if (m[1] < CITY) continue; const n = route.north.nearest(...m); if (!BAZAAR.some(b => n.s > b.from && n.s < b.to) || (net.near(...m)?.e ?? 99) > 16) continue;
