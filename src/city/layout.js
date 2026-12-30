@@ -25,14 +25,15 @@ const FEEL = { saddar: { life: .75, park: .75 }, old: { life: 1, park: .6 }, mid
 const CITY = GREEN_Z;
 /** trees beside Murree Road that pictures of 2026 show, outside the parks of the map: side, from, to in north metres, distance from the kerb.
  *  The first three are read from a ride film, so their places are good to about 40 m */
-const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]], ['north', 3148, 3160, [5, 9]]];
+const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]], ['south', 4468, 4514, [6, 10]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6, bag: 11 };
 const STEP = 34; // metres between poles
 // houses that must go. m3618: see below. 23628078: Moti Plaza, now two models. The others are made up, and the photos of 2022 and 2024 show open ground there: slopes beside the railway, the park, the apron of the helmet shops
 // Waris Khan stair roofs and forecourt, OSM 1302809170, 1302809171 and 1302809172.
 // Committee Chowk east stair, OSM 1302809167, on the estimated roof.
 // Liaquat Bagh stair roofs on OSM steps 1302809159 and 1302809160.
-const OPEN = new Set(['m3821', 'm3657', 'm3569', 'm3838', 'm3958', 'm4013', 'm3618', '23628078', 'i0-1365', 'i0-1393', 'i0-1827', 'i0-1841', 'i0-1855', 'i1-8953', 'i1-8939', 'i1-8015', 'i1-7959', 'r1-19202', 'r1-19197', 'r1-19149', 'r1-19141', 'r1-19123', 'i0-2471', 'r0-2477', 'm3536', 'r1-19357']);
+// Shamsabad stair roofs along OSM 1220364381.
+const OPEN = new Set(['m8699', 'm8611', 'm3821', 'm3657', 'm3569', 'm3838', 'm3958', 'm4013', 'm3618', '23628078', 'i0-1365', 'i0-1393', 'i0-1827', 'i0-1841', 'i0-1855', 'i1-8953', 'i1-8939', 'i1-8015', 'i1-7959', 'r1-19202', 'r1-19197', 'r1-19149', 'r1-19141', 'r1-19123', 'i0-2471', 'r0-2477', 'm3536', 'r1-19357']);
 const FEW = [['north', 426, 852], ['north', 1160, 1330], ['south', 1004, 1330], ['north', 1330, 1845], ['north', 1897, 2012], ['south', 1330, 1600], ['south', 2334, 2412], ['south', 2544, 2650], ['committee-n', 2988, 3052], ['north', 3506, 3896], ['south', 3600, 3830], ['north', 4072, 4384]], few = (tag, n) => FEW.some(([t, a, b]) => t === tag && n > a && n < b); // here the ride film shows hardly a parked bike and no seller (t025 to t048)
 const NO_POLES = [['north', 490, 690], ['north', 745, 926], ['north', 1165, 1850], ['south', 1008, 1870], ['north', 1905, 2012], ['north', 4090, 4384]]; // the garden wall at Saddar: the ride film shows no pole and no wire along it (t048 to t053). Before it only single poles near the transformers (t029 to t047)
 const inLeh = (x, z) => z < -120 && z > -330 && bankDistance(x, z, leh) < 14; // the open cut of the Leh at Marir
@@ -50,6 +51,7 @@ const SCENES = [
   { at: 'Sonex Fans', things: [['cartons', .8, 3.2, PI], ['cartons', 2.1, 3.3, PI], ['fridge', 6.2, 3.4, PI], ['bags', 9.6, 2.6, PI]], people: [] },
   { at: 'Pak Electronics', things: [['fans', 1.6, 3.3, PI], ['fans', 3.9, 3.4, PI], ['stools', 6, 3.1, PI], ['cartons', 7.6, 3.4, PI]], people: [['man', 4.8, 2.6, 'look', 3.9, 3.4]] },
   { at: 'Gujranwala Sweets', things: [['bike', 3.4, 2.75, PI / 2], ['bike', 5.6, 2.7, PI / 2 + .12], ['bike', 8, 2.75, PI / 2 - .1]], people: [['man', -.9, 2.8, 'talk', -.1, 2.6], ['youth', -.1, 2.6, 'talk', -.9, 2.8], ['elder', 1.5, 2.6, 'stand', 1.5, 0]] },
+  { at: 'Laboratory row', things: [['bananas', 2, 2.6, PI], ['bananas', 9.4, 2.6, PI], ['bananas', 12.1, 2.6, PI]], people: [['man', .62, 2.6, 'look', 2, 2.5], ['youth', 7.9, 2.6, 'look', 9.4, 2.5], ['man', 13.6, 2.6, 'talk', 14.3, 2.5], ['youth', 14.3, 2.5, 'talk', 13.6, 2.6]] }, // three banana carts at the road edge, a seller at each (f100)
 ];
 /** the shops of SCENES: the film shows what stands before them, so they put out no goods of their own */ const SHOWN = new Set(SCENES.map(S => S.at));
 /** where SCENES says all: nothing else is put at the kerb or along the strip */ const staged = (tag, n) => tag === 'north' && (n > BRIDGE - 48 && n < BRIDGE + 24 || n > 3841 && n < 3853);

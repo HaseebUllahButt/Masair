@@ -1,6 +1,6 @@
 // Things on the pavement of Murree Road that a ride film shows at one place (frames f051 to f062 at Waris Khan, .pindi-data/real/waris-khan-life.md). Each stands on (0, 0) of its frame, +d looks to
 // its front. Sizes: FOOT in sizes.js. Where they stand: SCENES in layout.js. lo: the simple form for the middle distance
-import { L } from './mesh.js';
+import { L, bar } from './mesh.js';
 const m = (l, c) => ({ l, c, g: 0 }), M = c => m(L.METAL, c), C = c => m(L.CLOTH, c), W = c => m(L.WOOD, c), DARK = 0x26262a, LIME = 0x57c81e, INK = 0xe8d22a;
 /** the green steel bin of the city with UC 33 in yellow (f056) */
 export function ucBin(F, R, lo) {
@@ -59,4 +59,16 @@ export function toys(F, R, lo) {
 export function sapling(F, R, lo) {
   const bark = W(0x6b5a48), top = R.in(1.75, 1.9), [x, y, z] = F.at(0, 0, 0), a = -Math.atan2(F.rz, F.rx); F.tube(0, 0, 0, top + .3, .065, .045, lo ? 4 : 6, bark, false, .8, 1); if (!lo) for (const s of [-1, 1]) F.bar([0, top - .1, 0], [s * .32, top + .5, s * .12], .022, bark);
   F.m.plant(0, x, y + top - .15, z, .78, 1.3, .78, a, R()); F.m.plant(0, x, y + top + .35, z, .6, 1.15, .6, a + .8, R());
+}
+/** a flat handcart full of bananas, with sackcloth over its sides, on four bicycle wheels (f100, before the laboratories) */
+export function bananas(F, R, lo) {
+  const sack = C(R.of([0xa79f8f, 0xa79f8f, 0xc9c2b2])), gold = [0xf0cf1c, 0xf0cf1c, 0xe6c41a, 0xd9c22c], Y = k => m(L.PLASTER, k), top = .84;
+  F.box(-.97, .97, .76, top, -.43, .43, W(0x8a6a48), lo ? 'b' : '', 1, .75); for (const d of [-1, 1]) F.box(-.98, .98, R.in(.5, .56), top + .01, d > 0 ? .425 : -.445, d > 0 ? .445 : -.425, sack, 'u', 1, .8); F.box(.965, .985, .54, top, -.43, .43, sack, 'u', 1, .8);
+  // the heap: a low hill with sloping sides
+  const hill = (a, d, h, q) => { const lowr = [[-a, top, d], [a, top, d], [a, top, -d], [-a, top, -d]], up = [[-a * .82, top + h, d * .4], [a * .82, top + h, d * .4], [a * .82, top + h, -d * .4], [-a * .82, top + h, -d * .4]], Z = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; F.m.face([lowr[i], lowr[k], up[k], up[i]].map(p => F.at(...p)), Z, q.c, [.6, .6, .9, .9], q.l); } F.m.face(up.map(p => F.at(...p)), Z, q.c, 1, q.l); };
+  hill(.9, .39, .17, Y(lo ? 0xe0c01f : 0xb8991c)); if (lo) { F.box(-.86, .86, .1, .56, -.38, .38, M(0x3a3836), 'u'); return; }
+  for (const u of [-.6, .6]) { F.bar([u, .3, -.4], [u, .3, .4], .018, M(DARK)); for (const d of [-.4, .4]) { const n = 14, at = (k, r) => [u + Math.cos(k / n * 6.2832) * r, .3 + Math.sin(k / n * 6.2832) * r, d]; for (let k = 0; k < n; k++) { F.bar(at(k, .285), at(k + 1, .285), .017, M(DARK)); if (k % 2) F.m.fine(() => F.bar([u, .3, d], at(k, .27), .006, M(0xa9acae))); } F.bar([u, .3, d], [u, .76, d], .018, M(DARK)); } }
+  // hands of bananas all over it: a few fingers that bend down from one dark stalk
+  const hand = (u, v, d, turn, drop) => { const G = F.sub(u, v, d, turn), c = R.of(gold); for (let i = 0; i < 5; i++) { const x = (i - 2) * .042, q = Y(R.is(.8) ? c : R.of(gold)), b = R.in(-.008, .008); bar(F.m, G.at(x * .45, .055, -.08), G.at(x, .05 + b, .03), .027, q, 1, 0, 3); bar(F.m, G.at(x, .05 + b, .03), G.at(x * 1.35, .05 + b - drop, .13), .023, q, .92, 0, 3); } bar(F.m, G.at(0, .05, -.07), G.at(0, .1, -.11), .015, Y(0x6f6a2a), 1, 0, 3); };
+  F.m.fine(() => { for (let i = 0; i < 8; i++) for (const s of [1, -1]) hand(-.8 + i * .229 + R.in(-.03, .03), .87, s * .27, (s < 0 ? 3.14 : 0) + R.in(-.4, .4), .06); for (let i = 0; i < 7; i++) hand(-.66 + i * .22, 1.0 + R.in(-.01, .02), R.in(-.03, .05), (i % 3 ? 0 : 3.14) + R.in(-.6, .6), .05); for (const s of [-1, 1]) hand(s * .82, .9, 0, s * 1.57 + R.in(-.3, .3), .06); });
 }

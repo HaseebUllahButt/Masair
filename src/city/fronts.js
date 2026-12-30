@@ -34,7 +34,7 @@ export const FRONTS = {
   // wide roads with plazas set back (film euoOVKo0HQc of Saidpur Road): a board over the door, now and then a clinic or an academy above it
   avenue: row({ boards: [.56, .16, .03], pale: .45, blade: .15, awning: .15, feet: .05, roof: .1 }), sixth: row({ boards: [.58, .2, .04], pale: .45, blade: .15, awning: .18, feet: .05 }), homes: row({ boards: [.55, .12, .02], pale: .45, blade: .1, awning: .15, feet: .05 }),
   // Sarafa Bazar, film idvK3c8V_9Q, July 2025: a dark board with gold letters over the glass, a small lit name box across the lane
-  gold: row({ boards: [.78, .16, .02], open: [.92, .02, .06], pale: .05, blade: .4, lean: [.3, 1], awning: .3, painted: 0, feet: 0, seen: 'film idvK3c8V_9Q' }),
+  gold: row({ boards: [.78, .16, .02], open: [.92, .02, .06], pale: .05, blade: .4, lean: [.3, 1], awning: .3, painted: 0, feet: 0, mix: ['jewel', 'jewel', 'jewel', 'spice', 'spice', 'tea'], seen: 'film idvK3c8V_9Q' }),
   lane: row({ boards: [.6, .14, .02], open: [.86, .04, .1], blade: .3, lean: [.15, 1], pale: .3 }),
   // parts of Murree Road
   saddar: row({ boards: [.58, .26, .06], open: [.72, .06, .22] }), old: row({ boards: [.54, .32, .08], open: [.72, .06, .22], blade: .4 }), mid: row({ boards: [.56, .28, .06], open: [.72, .06, .22] }), north: row({ boards: [.6, .22, .04], open: [.72, .06, .22] }),
@@ -45,6 +45,7 @@ export const MIX = {
 };
 /** the same for the looks of the town streets */
 export const LOOK_MIX = {
+  saddar: ['office', 'cloth', 'shoes', 'phone', 'food', 'modern'],
   bikes: ['food', 'tea', 'grocery', 'phone', 'office', 'home'], lane: ['grocery', 'tea', 'cloth', 'home', 'food'], cream: ['shoes', 'food', 'home', 'grocery', 'cloth', 'phone'], brown: ['cloth', 'food', 'jewel', 'grocery', 'home', 'tea'], market: ['cloth', 'shoes', 'food', 'phone', 'health', 'modern'], mall: ['modern', 'cloth', 'shoes', 'phone', 'food'],
 };
 /** who hangs a board before an upper floor */

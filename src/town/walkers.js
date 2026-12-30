@@ -3,8 +3,10 @@
 // wait in the middle of the road for the other half. The rider always goes first; a driver has to brake for them.
 import { busy } from './busy.js';
 import { warm } from '../ride/drivers.js';
-import { byStrip } from './market.js';
+import { raisedEdge } from './market.js';
+import { stripHeight, stripRoad } from './strips.js';
 import { lively } from './traffic-kinds.js';
+import { kindOf } from './street-kinds.js';
 const LIVE = 165, GONE = 200, R = .22, LEVEL = { quiet: [.5, 30], normal: [1, 110], rush: [1.2, 135] }; // metres round the rider; radius of a body; part of the people in busy.js and the most at once
 const NEAR = 12; // metres. Two people 1 m apart along a street are never further apart than this, also in a sharp bend 6 m beside the middle
 const KIND = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7], FAMILY = [0, 0, 0, 1, 3, 3, 3, 4, 4, 4, 5, 5], SIDE = .68, /* metres between two who walk side by side */ clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
@@ -53,7 +55,13 @@ export class Walkers {
     const q = w.S.path.at(w.s, this.p), over = Math.abs(w.lat) - q.w / 2;
     w.x = q.x + q.rx * w.lat; w.z = q.z + q.rz * w.lat;
     const ground = w.lat === w.pl && T.version === w.pv ? this.ground(w) : T.height(w.x, w.z, w.S.level); w.ps = w.s; w.pl = w.lat; w.pv = T.version;
-    w.y = (ground ?? w.y ?? 0) + (over > -.06 && w.S.walk && (!w.S.flatApron || byStrip(w)) ? Math.min(.15, (over + .06) * 1.9) : 0) + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
+    let rise = 0;
+    if (over > -.06 && w.S.walk && (!w.S.flatApron || raisedEdge(w))) {
+      // Haider Road has a higher kerb only on the median side.
+      const lip = w.lat > 0 && w.S.flatPair ? stripHeight(stripRoad(w.S)) : .15;
+      rise = Math.min(lip, (over + .06) * 1.9);
+    }
+    w.y = (ground ?? w.y ?? 0) + rise + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
   }
   // The height of the ground is the dearest part of a step. Who walks straight on asks for it
   // once a metre, one metre ahead (from ga to gb along the street), and goes evenly between the two.
@@ -67,9 +75,9 @@ export class Walkers {
     const y = w.ya + (w.yb - w.ya) * (w.s - w.ga) / (w.gb - w.ga); return y === y ? y : T.height(w.x, w.z, w.S.level);
   }
   crowd() {
-    const T = this.T, unseen = w => T.hidden(w.x, w.z, 3) && T.hidden(w.x + Math.cos(w.h) * 2, w.z + Math.sin(w.h) * 2, 3), D = T.D, r = D.rider, [per, most] = LEVEL[D.level] ?? LEVEL.normal, near = this.spots, dist = this.dist; let m = 0, many = 0; for (const o of T.nearSpots(r)) if (o.folk > 0) { const d = Math.hypot(o.x - r.x, o.z - r.z); if (d < LIVE) { m += o.folk * .01; dist[many] = d; near[many++] = o; } }
+    const T = this.T, unseen = w => T.hidden(w.x, w.z, 3) && T.hidden(w.x + Math.cos(w.h) * 2, w.z + Math.sin(w.h) * 2, 3), D = T.D, r = D.rider, [per, most] = LEVEL[D.level] ?? LEVEL.normal, near = this.spots, dist = this.dist; let m = 0, many = 0; for (const o of T.nearSpots(r)) if (o.folk > 0) { const d = Math.hypot(o.x - r.x, o.z - r.z); if (d < LIVE) { m += o.folk * .01 * (D.night ? 1 : busy(o.S).day ?? 1); dist[many] = d; near[many++] = o; } }
     const want = this.want = Math.min(most, Math.round(m * per * (D.night ? .8 : 1))); let cut = 0; this.list = this.list.filter(w => { const drop = () => { if (w.gap) w.gap.who = null; return false; }, d = Math.hypot(w.x - r.x, w.z - r.z); if (d > GONE) return drop(); if (!cut && d > 85 && this.list.length > want * .85 && m * per > most && T.hidden(w.x, w.z)) { cut++; return drop(); } return true; });
-    if (!many) { this.fresh = true; return; } for (let i = 0; i < (this.fresh ? 900 : 30) && this.list.length < want; i++) { const j = this.rnd() * many | 0, d = dist[j], o = near[j]; if (this.rnd() > o.folk / 330 * (this.fresh ? clamp(1.35 - d / 110, .15, 1) : 1) || !this.fresh && (d < 50 || d < 150 && !T.hidden(o.x, o.z)) || this.fresh && d < 5) continue; if (this.strolls(o.S, o.w) && (!this.fresh && d < 90 || this.full(o.S, o.folk, per * (D.night ? .8 : 1)))) continue; const side = this.rnd() < .5 ? 1 : -1, way = this.rnd() < .5 ? 1 : -1, a = this.add(o.S, clamp(o.s + this.rnd(-4, 4), 2, o.S.path.length - 2), side, way); if (a && !this.fresh && d < 160 && !unseen(a)) { this.list.pop(); continue; } if (a?.pair) { for (let n = 1, more = this.rnd() < .45 ? 0 : this.rnd() < .3 ? 2 : 1; n <= more; n++) { const b = this.add(o.S, a.s, a.side, a.d, a, n); if (b && !this.fresh && d < 160 && !unseen(b)) this.list.pop(); } continue; } if (a && this.rnd() < .4) { const b = this.add(o.S, clamp(a.s - a.d * .95, 1, o.S.path.length - 1), side, a.d); if (b && !this.fresh && d < 160 && !unseen(b)) this.list.pop(); else if (b) { b.next = a.next + .2; } } }
+    if (!many) { this.fresh = true; return; } for (let i = 0; i < (this.fresh ? 900 : 30) && this.list.length < want; i++) { const j = this.rnd() * many | 0, d = dist[j], o = near[j]; if (this.rnd() > o.folk * (D.night ? 1 : busy(o.S).day ?? 1) / 330 * (this.fresh ? clamp(1.35 - d / 110, .15, 1) : 1) || !this.fresh && (d < 50 || d < 150 && !T.hidden(o.x, o.z)) || this.fresh && d < 5) continue; if (this.strolls(o.S, o.w) && (!this.fresh && d < 90 || this.full(o.S, o.folk, per * (D.night ? .8 : 1)))) continue; const side = kindOf(o.S, o.s).median === 1 ? -1 /* nobody walks along the median of Haider Road and Kashmir Road (24 photos) */ : this.rnd() < .5 ? 1 : -1, way = this.rnd() < .5 ? 1 : -1, a = this.add(o.S, clamp(o.s + this.rnd(-4, 4), 2, o.S.path.length - 2), side, way); if (a && !this.fresh && d < 160 && !unseen(a)) { this.list.pop(); continue; } if (a?.pair) { for (let n = 1, more = this.rnd() < .45 ? 0 : this.rnd() < .3 ? 2 : 1; n <= more; n++) { const b = this.add(o.S, a.s, a.side, a.d, a, n); if (b && !this.fresh && d < 160 && !unseen(b)) this.list.pop(); } continue; } if (a && this.rnd() < .4) { const b = this.add(o.S, clamp(a.s - a.d * .95, 1, o.S.path.length - 1), side, a.d); if (b && !this.fresh && d < 160 && !unseen(b)) this.list.pop(); else if (b) { b.next = a.next + .2; } } }
     this.fresh = false;
   }
   /** everybody who moves near w, seen along its street: a = metres ahead on the street (+ is up the street), lat = sideways, va = speed up the street */

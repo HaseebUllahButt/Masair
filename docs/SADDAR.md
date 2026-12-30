@@ -220,5 +220,28 @@ Sources: the ride film of 6 November 2026 (f026 to f045 at the metres of the sec
 | 4010 to 4033 | left | white wall with a green plaque (its words are ours), `Suzuki`, `Fauji Band` on brick, a juice stall with green cloths | seen 2026 (f075 to f078) |
 | 4038 to 4071 | left | `Fakhri Brothers` (the first letters are hidden), blue board of an institute, brown strip, `MCB Bank` | seen 2026 (f080 to f083), the bank is on the map |
 | 4077 to 4164 | left | dark house with blue glass in a web of wires, `Guldoci Boutique`, `Zewar House`, `Gold Fashion`, bare grey plaza, `Gold Jewellery Center`, `Anwar`, `Ruby` | seen 2026 (f084 to f088) |
-| 4171 to 4239 | left | `Zeenat`, `Saleem`, `Mehr`, `Comits`, arched white house, red strip house, open frame, `Ali Hassan`, `Khushi Muhammad`, `Al-Madina` | seen 2026 (f089 to f091); `Faiz` is read in part, `Al Noor` is ours |
+| 4171 to 4239 | left | `Zeenat`, `Saleem`, `Mehr`, `Comits`, arched white house, red strip house, the unfinished house with open floors and the red and white radio mast near 4,310 m (`src/landmarks/road/jewelrow.js`, depth and height estimated), `Ali Hassan`, `Khushi Muhammad`, `Al-Madina` | seen 2026 (f089 to f091); `Faiz` is read in part, `Al Noor` is ours |
 | 4245 to 4372 | left | `Al-Abid`, `Rajput`, `Patiala`, `Usman`, `Asia`, `Al Karam`, `Arham`, `Haji Hashim Ali`, `Continental`, `Zyrf Solutions`, `United` | seen 2026 (f092 to f094); `Golden`, `Ar-Rahim`, `Madras`, `Jewellery Point`, `Ambassador` and `Marwa Marriage Hall` from the map, their looks estimated |
+
+## Haider Road and Kashmir Road
+
+Source: 25 street photos of 30 June and 1 July 2024 (KartaView). Counts and places: `.pindi-data/real/saddar-places.md`. The entries stand at the end of `src/town/real-shops.js`.
+
+| Place | What stands there | Source |
+| --- | --- | --- |
+| Haider Road, south-west side | long plaster and brick walls with tall dark trees behind them, `Shell`, `Prince Dry Cleaners` with a green door | seen 2024; the ends of the walls between two photos are estimated |
+| Haider Road, north-east side | wall with bushes, old house, bank with a blue board (`UBL` is read in part), `Daewoo Battery`, grey bank (`Saddar Bank` is our name), trees, pink wall | seen 2024, about 20 m exact |
+| Kashmir Road, east end | white tank wall, brick walls, a ruin, pink house wall; walls with trees along the whole north side | seen 2024 |
+| Kashmir Road, west end | `English Shoes`, `Tyme & Co`, `Churn Station`, `Servis`, `Stylo`, `Ajanat` in one row | seen 2024 (photo 1999537625) |
+
+All other shops of these two roads have made-up names. Each name comes once in a street (`ONCE` in `src/town/shop-names.js`); a shop without a name has no board.
+| 4431 to 4456 | left | open yard, behind it the slanted house with blue glass: `IDC`, `Zeenat Jewellers`, `Nasir Gold` | seen 2026 (f096, f097), the outline is on the map; the Urdu name of the last shop is ours |
+| 4457 to 4490 | left | blank cream south wall, red `Bata Shoes` with `Arete`, a pink sale sheet | seen 2026 (f097); `Apple Pharmacy` is on the map, its place is estimated |
+| 4494 to 4556 | left | the chemists before the hospital: `ماجد جنرل سٹور`, `عثمان میڈیکوز`, `سردار فارمیسی`, `جواد فارمیسی`, `سٹی لیب`, `Haroon Medical Lab` | seen 2026 (f098 to f100); `پاک ڈائیگناسٹک سنٹر`, `Malik`, `Noor` and `Bait Shifa` are read in part |
+| 4561 to 4623 | left | cream corner house with the large green `سٹی لیب`, black `National Jewellers`, `الرحمن کیمسٹ`, `الدواء`, `خان جوس پوائنٹ` | seen 2026 (f101 to f103), about 5 m wrong; `شفا میڈیکل ہال` is ours |
+| 3929 to 4031 | right | `Al-Asif Traders`, `Al-Hafiz`, chair shop, cream `Primax Foam` plaza, `Dulux`, `Brighto`, `Five Star Flex` | seen 2024 (1999497337, 1999497273) and 2026 (f072 to f077, street view 4,050 m) |
+| 4163 to 4200 | right | low shops with red boards, black `Fashion Ka Ghar`, brown stone house `Fashion Bar` | seen 2024 (1999497161), places estimated |
+| 4201 to 4261 | right | long old row with a roof edge like a castle: `Haier`, `Afzal`, `Farrukh Sons`, dark boards | seen 2026 (f088 to f091) and 2024 (1999497049) |
+| 4277 to 4383 | right | yellow `Patiala` plaza, `Khan Electronics`, `Ittefaq`, `Mega Mall`, black `Prime`, green glass corner | seen 2026 (f091 to f094, street views 4,310 and 4,330 m); `Al Haram` is read in part |
+| 4397 to 4467 | right | corner house with stacked boards `EcoStar`, `Gree`, `AK Electronics`, `Jalal Electronics`; low row with `Dawlance` and `سٹی کیمسٹ` | seen 2026 (f096, f097, street views 4,410 and 4,450 m) |
+| 4470 to 4512 | right | low hospital wall under shade trees, no shop | seen 2026 (street view 4,550 m) |

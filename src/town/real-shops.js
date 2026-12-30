@@ -8,9 +8,10 @@
 //   shops     the ground floor from left to right as a buyer sees it, u: metres from the left end. No name: made up. trade: kinds.js
 //   boards    more boards on the front: at u, v metres (left end, height above the ground), w wide. form wide | big (the first word over the others) | bike (the same with a motorbike beside it, as on a printed sheet) | flash (Urdu over a corner and a strip in the colour mark) | two | urdu | stack | tall | block | disc.
 //             side: left | right, the board hangs on the side wall on that hand of a buyer, u metres from the front. free: letters without a box. out: stands out from the wall across the pavement
+//   shops also plain: the colour of a worn board without a name, where the pictures show a board that cannot be read
 //   shops also bays: so many openings under one board. open: no glass before it. awning: old cloth over it. wall: a white wall with painted words, no shop
 //   things    what the photo or the film shows before this front: t (src/city/sizes.js), u metres from the left end, d metres before the front, turn: 1 along the road, 2 across it
-//   tree      a tall tree before it: u, d. face.flank: windows on its side walls too
+//   tree      a tall tree before it: u, d. trees: more of them, [u, d] each, d below 0: behind the wall. face.flank: windows on its side walls too
 //   face.gate [u, width, colour, height] a steel gate. face.foot: colour of the ground floor
 const road = 'Commercial Market Road', west = (z, w, levels, o) => ({ street: road, side: 'west', x: 499, z, w, levels, ...o }), east = (z, w, levels, o) => ({ street: road, side: 'east', x: 531, z, w, levels, ...o });
 const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
@@ -22,6 +23,9 @@ const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
 // police yard have their own form.
 const circ = (side, x, z, w, levels, o) => ({ street: 'Circular Road', near: 20, side, x, z, w, levels, ...o });
 const gold = (side, x, z, w, levels, o) => ({ street: 'Sarafa Bazar', near: 14, side, x, z, w, levels, ...o });
+/** a long yard wall in pieces of some 13 m from one point of the road edge to another. trees: how many tall trees stand behind it on 24 m; from 2 on a dark wood fills the yard too (plaza.js) */
+const yard = (street, side, name, [x0, z0], [x1, z1], face, trees) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 13)), w = L / n, upTo = i => Math.floor(i * w * trees / 24 + .5); return Array.from({ length: n }, (_, i) => { const t = (i + .5) / n, k = i * 7 % 5;
+  return { street, side, x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, w: +(w - .05).toFixed(2), levels: 0, open: false, name: `${name} ${i + 1}`, face: { ...face, gate: i === n >> 1 ? face.gate : undefined, wood: trees > 1 ? 3.4 + trees : undefined }, trees: trees > 1 ? [[w * .2, -4.6, 0], [w * .72, -5.4, k % 2 ? 0 : 5], [w * .46, -10.8, 2], [w * .98, -11.6, 2], ...(trees > 2 ? [[w * .12, -13, 8]] : [])] : [[w * .5, -4.6, k % 2 ? 0 : 5]].slice(0, upTo(i + 1) - upTo(i)) }; }); }; // behind the first row stands a second one, taller (the photos show a dark wood over the wall)
 export const REAL = [
   // Commercial Market Road, the west side, from the south
   { ...west(-3612, 14, 4, { name: 'Building shell', open: false, face: { skin: 'concrete', wall: 0xb9b2a4, win: 'hole', fill: 0xa8694c } }), x: 519 },
@@ -107,12 +111,62 @@ export const REAL = [
   circ('west', -235, -2359, 5, 2, { name: 'Mana Printers', shops: [{ u: [0, 5], trade: 'print', board: B('MANA PRINTERS', null, '#ebe6dc', '#2c6c9c') }] }), // 3:16
   circ('west', -242, -2363, 7, 2, { name: 'Qaiser Panaflex', shops: [{ u: [0, 7], trade: 'print', board: B(null, 'قیصر پینا فلیکس', '#c2242c', '#ffffff') }] }), // 3:20
   circ('west', -259, -2371, 6, 2, { name: 'Tyre Hub', shops: [{ u: [0, 6], trade: 'auto', board: B('TYRE HUB', null, '#dcd8ce', '#2c2c30') }] }), // 3:07
-  // Sarafa Bazar (street 31): four jewellers read from the film idvK3c8V_9Q of July 2025. Saleem Gold and Patiala stand beside each other in the wide part (02:18 to 02:30, on the right), Najmi (00:00) and
-  // Al-Ghousia (00:24) in the narrow lane. Names, order and colours are seen. Where along the street, and the side of the two in the lane, is estimated: the film shows no point that the map knows
-  gold('south', -270.6, -1902.2, 7, 3, { name: 'Saleem Gold', shops: [{ u: [0, 7], trade: 'jewel', bays: 2, board: B('SALEEM GOLD', null, '#121110', '#f2c22e') }], boards: [B(null, 'سلیم گولڈ', '#121110', '#ffffff', { u: .4, v: 5.2, w: 6.2 })] }),
-  gold('south', -263.6, -1900.9, 6, 3, { name: 'Patiala', shops: [{ u: [0, 6], trade: 'jewel', bays: 2, board: B('Patiala Jewellers', null, '#17130f', '#f4efe2') }] }),
-  gold('north', -430, -1933.9, 4, 3, { name: 'Najmi', shops: [{ u: [0, 4], trade: 'jewel', board: B('NAJMI JEWELLERS', null, '#1a1512', '#e8c877') }] }),
-  gold('north', -417, -1933.6, 5, 3, { name: 'Al-Ghousia', shops: [{ u: [0, 5], trade: 'jewel', board: B('AL-GHOUSIA JEWELLERS', null, '#231a12', '#f0d48a') }] }),
+  // Sarafa Bazar (street 31): jewellers read from the film idvK3c8V_9Q of July 2025. First the narrow lane, walking east (00:00 to 01:24): north is on the left. Then the wide part
+  // (02:12 to 02:33): the row of Saleem Gold is on the right with the long row of bikes, Nawab on the left. Which way he walks there is not proven: here it is east. Names, colours and order are seen; the metres are estimated, the film shows no point that the map knows
+  gold('north', -429.5, -1936.4, 4, 3, { name: 'Najmi', shops: [{ u: [0, 4], trade: 'jewel', board: B('NAJMI JEWELLERS', null, '#1a1512', '#e8c877') }] }),
+  gold('north', -422.5, -1936.2, 5, 3, { name: 'New Islamabad', shops: [{ u: [0, 5], trade: 'jewel', board: B(null, 'نیو اسلام آباد جیولرز', '#5a1f1f', '#f1ead6') }] }), // 00:21
+  gold('north', -416.5, -1936.0, 5, 3, { name: 'Al-Ghousia', shops: [{ u: [0, 5], trade: 'jewel', board: B('AL-GHOUSIA JEWELLERS', null, '#17130f', '#f0d48a') }] }), // 00:24
+  gold('south', -420.8, -1926.6, 4, 3, { name: 'Asad', shops: [{ u: [0, 4], trade: 'jewel', board: B(null, 'اسد جیولرز', '#23233a', '#e9c832') }] }), // 00:12 and 00:18, a second board of it hangs across the lane
+  gold('south', -400.9, -1926.5, 4, 3, { name: 'Naeem Silver', shops: [{ u: [0, 4], trade: 'jewel', board: B(null, 'نعیم سلور ہاؤس', '#111010', '#f2d42e') }] }), // 00:45, the first letters are read in part
+  gold('north', -385.1, -1932.4, 4, 3, { name: 'Al-Hafeez', shops: [{ u: [0, 4], trade: 'jewel', board: B(null, 'الحفیظ جیولرز', '#2a211a', '#d8472e') }] }), // 01:03, red letters on the glass
+  gold('north', -378.2, -1931.0, 4, 3, { name: 'Waseem', shops: [{ u: [0, 4], trade: 'jewel', board: B(null, 'وسیم جیولرز اینڈ گولڈ لیب', '#17130f', '#e8b877') }] }), // 01:12
+  gold('north', -366.4, -1928.6, 5, 3, { name: 'Fareed', shops: [{ u: [0, 5], trade: 'jewel', board: B(null, 'فرید جیولرز', '#14523c', '#f1ead6') }] }), // 01:24, read in part
+  gold('south', -363.1, -1919.2, 5, 3, { name: 'Sohail', shops: [{ u: [0, 5], trade: 'jewel', board: B(null, 'سہیل جیولرز', '#b3a588', '#b8342a') }] }), // 01:24, the corner house
+  gold('north', -247.1, -1905.2, 6, 3, { name: 'Nawab', shops: [{ u: [0, 6], trade: 'jewel', bays: 2, board: B('NAWAB JEWELLERS', null, '#7d7f80', '#efe6cf') }] }), // 02:12, NAW is read, the rest is ours
+  gold('south', -211.8, -1889.8, 6, 3, { name: 'Patiala', shops: [{ u: [0, 6], trade: 'jewel', bays: 2, board: B('Patiala Jewellers', null, '#17130f', '#f4efe2') }] }), // 02:18
+  gold('south', -204.9, -1889.1, 7, 3, { name: 'Saleem Gold', face: { skin: 'panel', wall: 0x8f949a, win: 'square', glass: 0x5f7f92, frame: 0xe2c21e, edge: 0xe2c21e, bays: 2 }, shops: [{ u: [0, 7], trade: 'jewel', bays: 2, board: B('SALEEM GOLD', null, '#121110', '#f4f2ea', { mark: '#f2c22e' }) }], boards: [B(null, 'سلیم گولڈ', '#121110', '#f2c22e', { u: .4, v: 5.2, w: 4.6 }), B('SALEEM GOLD', null, '#c9c7c2', '#22201e', { u: 5.2, v: 5, w: 1.5, form: 'disc', out: 1.2 })] }), // 02:18 to 02:30, black board between yellow strips, its round sign; the phone number is left out
+  gold('south', -198.0, -1888.3, 5, 3, { name: 'Shad', shops: [{ u: [0, 5], trade: 'jewel', board: B('SHAD JEWELLERS', null, '#8f7a5a', '#2e2018') }] }), // 02:30, SHAD is read
+  gold('south', -192.0, -1887.6, 4, 3, { name: 'Taxila', shops: [{ u: [0, 4], trade: 'jewel', board: B('TAXILA JEWELLERS', null, '#121110', '#e6cf6a') }] }), // 02:33, TAXI is read
+  // (the picture of the bricks is orange: a tint with less red makes the faded brown of the photos)
+  // Saddar. Haider Road and Kashmir Road: 25 street photos of 30 June and 1 July 2024 (KartaView, .pindi-data/real/saddar-places.md). Walls, trees and the names that can be read are seen; between two photos the ends of a wall are estimated,
+  // places are about 20 m exact. The south-west side of Haider Road: long old walls with tall dark trees behind them
+  ...yard('Haider Road (Lawrence Road)', 'south', 'Haider long wall', [-1530.4, 300.9], [-1627.8, 211.9], { skin: 'stain', wall: 0xbdb8ac }, 3),
+  ...yard('Haider Road (Lawrence Road)', 'south', 'Haider tree wall', [-1630.8, 209.2], [-1694.7, 151.6], { skin: 'stain', wall: 0x8f8b80, gate: 0x4f5a50 }, 3),
+  { street: 'Haider Road (Lawrence Road)', side: 'south', x: -1705.1, z: 142.3, w: 16, levels: 1, name: 'Shell shops', near: 10, face: { skin: 'plaster', wall: 0xc9c5ba, win: 'none' }, shops: [{ u: [0, 5.4], trade: 'grocery', open: 1, board: B('SHELL', null, '#e9c420', '#c3202b') }, { u: [5.4, 10.8], trade: 'phone', open: 1, plain: '#7d8583' }, { u: [10.8, 16], trade: 'food', open: 1, plain: '#9a8f7c' }] },
+  ...yard('Haider Road (Lawrence Road)', 'south', 'Haider stone wall', [-1715.5, 132.9], [-1746.9, 105.0], { skin: 'stain', wall: 0x86827a }, 2),
+  ...yard('Haider Road', 'south', 'Haider white wall', [-963.1, 822.4], [-1003.2, 784.2], { skin: 'plaster', wall: 0xdcdad2 }, 1),
+  ...yard('Haider Road', 'south', 'Haider brick wall', [-1006.1, 781.4], [-1088.7, 702.8], { skin: 'brick', wall: 0x7c8c8a }, 2),
+  { street: 'Haider Road', side: 'south', x: -1094.5, z: 697.3, w: 9, levels: 1, name: 'Prince Dry Cleaners', near: 10, face: { skin: 'stain', wall: 0x97988c, win: 'none' }, shops: [{ u: [0, 5], trade: 'office', open: 1, board: B('PRINCE DRY CLEANERS', null, '#3f7fc4', '#ffffff') }, { u: [5, 9], trade: 'home', state: 'shut', paint: 0x2f8a5c, plain: '#8f8b80' }] },
+  ...yard('Haider Road', 'south', 'Haider dark brick wall', [-1101.7, 690.4], [-1180.6, 616.8], { skin: 'brick', wall: 0x687674 }, 3),
+  ...yard('Haider Road', 'south', 'Haider garden wall', [-1183.6, 614.1], [-1281.9, 523.1], { skin: 'stain', wall: 0xa39d8f }, 2),
+  // the north-east side: a wall with bushes, an old house, the bank with the blue board (read in part), the office house of Daewoo Battery, a grey bank before the mosque (its name is ours), trees, a pink wall
+  ...yard('Haider Road (Lawrence Road)', 'north', 'Haider hedge wall', [-1724.0, 79.9], [-1656.1, 142.1], { skin: 'stain', wall: 0x9b9284, hedge: 1 }, 1),
+  { street: 'Haider Road (Lawrence Road)', side: 'north', x: -1637.0, z: 159.7, w: 18, levels: 1, name: 'Haider old house', near: 10, open: false, face: { flank: 1, skin: 'plaster', wall: 0xcbbda8, win: 'square', glass: 0x4a4640, frame: 0x8a6a5a, bays: 4 } },
+  ...yard('Haider Road (Lawrence Road)', 'north', 'Haider stall wall', [-1616.4, 178.7], [-1575.1, 216.4], { skin: 'stain', wall: 0xa8a296 }, 2),
+  { street: 'Haider Road (Lawrence Road)', side: 'north', x: -1549.9, z: 239.3, w: 13, levels: 4, name: 'UBL', near: 10, face: { skin: 'panel', wall: 0x9aa3a6, win: 'full', glass: 0x5f7f8c, frame: 0xb9c0c2, bays: 3 }, shops: [{ u: [0, 13], trade: 'bank', bays: 3, board: B('UBL', null, '#1f63b5', '#ffffff') }] },
+  { street: 'Haider Road (Lawrence Road)', side: 'north', x: -1533.6, z: 254.1, w: 17, levels: 3, name: 'Daewoo Battery', near: 10, face: { flank: 1, skin: 'plaster', wall: 0xd6cbb2, win: 'square', glass: 0x3f4548, frame: 0x8a4a3c, belt: 0xa4705c, bays: 5 }, shops: [{ u: [0, 7], trade: 'office', bays: 2, plain: '#7d8583' }, { u: [7, 17], trade: 'auto', bays: 3, board: B('DAEWOO BATTERY', null, '#23456e', '#ffffff') }] },
+  { street: 'Haider Road (Lawrence Road)', side: 'north', x: -1142.2, z: 611.4, w: 20, levels: 2, name: 'Grey bank', near: 10, face: { skin: 'panel', wall: 0x9c9a94, win: 'few', glass: 0x4f575c, frame: 0xc9c7c0, bays: 5 }, shops: [{ u: [0, 20], trade: 'bank', state: 'shut', bays: 4, board: B('SADDAR BANK', null, '#1f2f5c', '#ffffff') }] },
+  ...yard('Haider Road (Lawrence Road)', 'north', 'Haider park wall', [-1105.8, 645.9], [-991.0, 754.3], { skin: 'stain', wall: 0xb5ab98 }, 3),
+  ...yard('Haider Road (Lawrence Road)', 'north', 'Haider pink wall', [-988.1, 757.0], [-945.9, 796.8], { skin: 'plaster', wall: 0xd5b3a4 }, 1),
+  // Kashmir Road, the east end near the Metro: a white tank wall, brick walls, a ruin, a pink house wall on the south side; concrete and brick walls with trees all along the north side
+  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir tank wall', [-202.6, 3.3], [-256.2, -18.7], { skin: 'plaster', wall: 0xdfddd5 }, 1),
+  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir brick wall', [-259.9, -20.2], [-317.6, -25.4], { skin: 'brick', wall: 0x80908c }, 2),
+  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir low wall', [-400.5, -7.1], [-464.7, -9.4], { skin: 'stain', wall: 0xa39d8f }, 2),
+  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir ruin wall', [-468.7, -9.6], [-520.3, -10.9], { skin: 'brick', wall: 0x948f88 }, 0),
+  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir tree wall', [-524.3, -10.9], [-604.3, -2.2], { skin: 'stain', wall: 0x9f9888 }, 2),
+  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir pink wall', [-613.1, 1.5], [-651.4, 24.0], { skin: 'plaster', wall: 0x957668, gate: 0x8a6a3a }, 1),
+  ...yard('Kashmir Road (Dalhousie Road)', 'south', 'Kashmir white wall', [-656.3, 27.4], [-733.8, 80.5], { skin: 'stain', wall: 0xcac6ba }, 3),
+  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir red brick wall a', [-659.0, -6.9], [-561.7, -40.7], { skin: 'brick', wall: 0x737c78 }, 3),
+  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir red brick wall b', [-561.7, -40.7], [-461.4, -39.0], { skin: 'brick', wall: 0x737c78 }, 3),
+  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir low brick wall a', [-457.4, -38.9], [-363.1, -37.6], { skin: 'brick', wall: 0x84908a }, 2),
+  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir low brick wall b', [-363.1, -37.6], [-270.8, -55.3], { skin: 'brick', wall: 0x84908a }, 2),
+  ...yard('Kashmir Road (Dalhousie Road)', 'north', 'Kashmir concrete wall', [-266.3, -53.6], [-173.5, -20.3], { skin: 'stain', wall: 0xa39b8c, hedge: 1 }, 2),
+  // Kashmir Road at its west end, west side: the shoe shops in one row, from the photo 1999537625
+  { street: 'Kashmir Road (Dalhousie Road)', side: 'west', x: -1238.7, z: 442.0, w: 10, levels: 4, name: 'English Shoes', near: 10, face: { skin: 'stain', wall: 0xc6bca4, win: 'arch', glass: 0x3a3c3a, frame: 0xa89c84, bays: 4 }, shops: [{ u: [0, 10], trade: 'shoes', bays: 3, board: B('English Shoes', null, '#17181a', '#e6cf2a') }] },
+  { street: 'Kashmir Road (Dalhousie Road)', side: 'west', x: -1245.4, z: 449.4, w: 9, levels: 3, name: 'Tyme & Co', near: 10, face: { skin: 'stain', wall: 0xb8b0a0, win: 'full', glass: 0x4f5a5e, frame: 0xc9c4b8, bays: 3 }, shops: [{ u: [0, 4.5], trade: 'modern', board: B('TYME & CO', null, '#ddd9ce', '#2a2622') }, { u: [4.5, 9], trade: 'food', board: B('CHURN STATION', null, '#2b5a8a', '#ffffff') }] },
+  { street: 'Kashmir Road (Dalhousie Road)', side: 'west', x: -1252.1, z: 457.1, w: 9, levels: 4, name: 'Servis', near: 10, face: { skin: 'panel', wall: 0xb3262e, win: 'none' }, shops: [{ u: [0, 9], trade: 'shoes', bays: 2, board: B('Servis', null, '#c4242c', '#ffffff') }], boards: [B('Servis', null, '#b3262e', '#ffffff', { u: 1.4, v: 5.6, w: 6, free: 1 })] },
+  { street: 'Kashmir Road (Dalhousie Road)', side: 'west', x: -1258.6, z: 464.7, w: 8, levels: 4, name: 'Stylo', near: 10, face: { skin: 'panel', wall: 0xd9d2cc, win: 'few', glass: 0x8d949a, frame: 0xf0eeea, bays: 2 }, shops: [{ u: [0, 8], trade: 'shoes', bays: 2, board: B('STYLO', null, '#e9e4e0', '#a8324a') }] },
+  { street: 'Kashmir Road (Dalhousie Road)', side: 'west', x: -1270.3, z: 478.4, w: 8, levels: 3, name: 'Ajanat', near: 10, face: { skin: 'panel', wall: 0x9b9a96, win: 'band', glass: 0x3f4a50, frame: 0xc9c7c0, bays: 2 }, shops: [{ u: [0, 8], trade: 'cloth', bays: 2, board: B('Ajanat', null, '#e6e2dc', '#c2303a') }] },
 ];
 /** all boards of an entry with their numbers: [key, board]. Those of the ground floor first */
 export const boardsOf = r => [...(r.shops ?? []).flatMap((s, i) => s.board ? [[`s${i}`, s.board]] : []), ...(r.boards ?? []).map((b, i) => [`b${i}`, b])];
