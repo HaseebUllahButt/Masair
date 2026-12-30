@@ -14,6 +14,7 @@ The game only reads the result, so nothing is decided while somebody rides, and 
 | src/town/houses.js | puts the plan into the 64 m blocks of the city, in the city worker |
 | tools/map/town/life.mjs | makes public/map/town/life (one file for each 200 m cell) |
 | tools/map/town/check_life.mjs | fails on any overlap |
+| tools/map/town/deep.mjs | gives thin houses a body behind their front, and fails when one is thinner than 5 m |
 
     node tools/map/town/life.mjs                          # after a change of the map, of the plan or of the city beside it
     node tools/map/town/check_life.mjs --show --part=1/4  # to 4/4
@@ -213,3 +214,11 @@ The night appearance is an estimate. The black and yellow paint on Sixth
 Road agrees with the flyover pictures in sixth-road.md. The pink brick
 and small trees in saddar.md (2000049913 and 2000049721) belong to a
 section beyond the mapped road ends at nodes 269 and 270. Fifth Road was not seen.
+
+## Houses have a body
+
+The owner saw buildings that were only thin fronts (30 December 2026). A house is at least 9 m deep behind its front where the ground is free. Where less fits, it takes what fits. Under 5 m it is taken out, but not when its back stands against another house or place: then the two are one body. The front, the shop and the board stay as they are. The new walls are plain and closed.
+
+After a new town plan run in this order: cut.mjs, bare.mjs, `deep.mjs --main --write` (twice; it writes src/city/deep.js for the houses beside Murree Road), `deep.mjs --write`, then bare.mjs and `bare.mjs --main`, all with --write. Then `deep.mjs` alone is the check. The depth is measured with eleven lines from the front through the house; at least four must be so long. A real road or a modelled place that waits for its ground goes into COMING or PLACES in deep.mjs.
+
+check_life.mjs now tests the saved files, not the claims of a full plan. With --plan it tests against a new full plan, as before.
