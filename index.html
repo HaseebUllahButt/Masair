@@ -107,7 +107,21 @@
   #hintSpeed, #hintLift { left: max(75%, 50% + 45vh + 45px); bottom: max(6px, 32vh - 97px); translate: -50% 0; }
   #hintKeys, #hintLookKeys, #hintLiftKeys { left: 50%; bottom: 64vh; translate: -50% 0; width: max-content; max-width: 90vw; font-size: 1rem; }
   @media (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.88), rgba(14,11,18,.58) 34%, rgba(14,11,18,0) 70%); } h1 { font-size: 2.4rem; } #hintSteer, #hintLook, #hintSpeed, #hintLift, #hintKeys, #hintLookKeys, #hintLiftKeys { bottom: 54vh; translate: -50% 0; } #hintSpeed, #hintLift { left: 75%; } }
-  @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.52) 55%, rgba(14,11,18,.06)); } .foot { margin-top: .2em; } .set { min-height: 45px; } }
+  @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.52) 55%, rgba(14,11,18,.06)); } .foot { margin-top: .2em; } .set { min-height: 45px; gap: .7em; } .set b { white-space: nowrap; } .list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.8rem), 1fr)); gap: 0 .8rem; } }
+  /* the map (src/ui/map.js): bottom left; where thumbs ride it lies above them, top left. A tap opens the large one */
+  #map { position: fixed; z-index: 3; left: max(18px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: calc(var(--h) * 1.3); padding: 0; background: none; border-radius: 0; color: var(--cream); font-weight: 500; text-align: left; opacity: 0; visibility: hidden; transition: opacity .5s; --h: min(clamp(140px, 24vh, 364px), 15vw); }
+  #pause .foot.main { justify-content: flex-start; }
+  .riding #map.ready { opacity: .94; visibility: visible; } .nomap #map { display: none; }
+  #map .hole { display: block; position: relative; height: var(--h); overflow: hidden; border-radius: 14px; background: rgba(26,22,32,.7); contain: strict; }
+  #map canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #map svg, #mapBig .arrow svg { display: block; width: 100%; height: 100%; } #map .arrow { position: absolute; left: 50%; width: 34px; height: 34px; margin: -17px; }
+  #map span { display: block; height: 1.35em; margin-top: 5px; font-size: 1.18rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 3px rgba(10,8,14,.9), 0 1px 6px rgba(10,8,14,.9); }
+  @media (pointer: coarse) { #map { --h: clamp(76px, 21vmin, 110px); bottom: auto; top: max(12px, env(safe-area-inset-top)); } #map span { font-size: .72rem; margin-top: 2px; } #map .arrow { width: 20px; height: 20px; margin: -10px; } }
+  @media (pointer: coarse) and (orientation: portrait) { #map { top: calc(max(9vh, env(safe-area-inset-top) + 8px) + 62px); } }
+  #mapBig { position: fixed; inset: 0; z-index: 7; display: none; overflow: hidden; background: #201b27; touch-action: none; } #mapBig.on { display: block; }
+  #mapBig canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; cursor: grab; touch-action: none; } #mapBig canvas:active { cursor: grabbing; } #mapBig .arrow { position: absolute; left: 0; top: 0; width: 32px; height: 32px; margin: -16px; pointer-events: none; }
+  #mapBig .foot { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 26px max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); justify-content: flex-start; background: linear-gradient(to top, rgba(26,22,32,.95), rgba(26,22,32,0)); pointer-events: none; } #mapBig button, #mapBig a { pointer-events: auto; } #mapBig b { color: var(--cream); font-weight: 600; }
+  #mapBig small { margin-left: auto; font-size: .69rem; color: var(--soft); } #mapBig a { color: inherit; text-decoration: none; }
   .veil.dark { padding-top: max(22px, env(safe-area-inset-top)); } .dark h1 { display: none; }
   .veil.dark { background: linear-gradient(to top, rgba(14,11,18,.94), rgba(14,11,18,.86) 70%, rgba(14,11,18,.62)); }
   @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
@@ -120,9 +134,11 @@
 <div id="place"><b></b><span></span></div>
 <div id="touch"></div>
 <button id="pauseBtn" type="button" tabindex="-1" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24"><g class="u"><path d="M7 4V20M17 4V20"/></g><g class="u v"><path d="M7 4V20M17 4V20"/></g><g class="u w"><path d="M7 4V20M17 4V20"/></g><path d="M7 4V20M17 4V20"/></svg></button>
+<button id="map" type="button" tabindex="-1" aria-label="Map"><i class="hole"></i><span></span></button>
+<div id="mapBig" role="dialog" aria-label="Map"><canvas></canvas><div class="foot"><button type="button" class="word" data-id="shut">Close</button><button type="button" class="word" data-id="corner">Small map <b>On</b></button><small>Map &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></small></div></div>
 <div id="hintSteer" class="hint"><svg width="110" height="24" viewBox="-55 -12 110 24"><g class="u"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u v"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u w"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></svg>Steer</div>
 <div id="hintSpeed" class="hint">Faster<svg width="24" height="110" viewBox="-12 -55 24 110"><g class="u"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><g class="u v"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><g class="u w"><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></g><path d="M0-46V46M-7-39l7-7 7 7M-7 39l7 7 7-7"/><circle r="7"/></svg>Brake,<br>then back</div>
-<div id="hintKeys" class="hint">Arrow keys ride. Down or S: brake, then back.<br>C view, N night, M sound, H horn, Esc pause.</div>
+<div id="hintKeys" class="hint">Arrow keys ride. Down or S: brake, then back.<br>C view, N night, M map, V sound, H horn, Esc pause.</div>
 <div id="hintLook" class="hint"><svg width="110" height="24" viewBox="-55 -12 110 24"><g class="u"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u v"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><g class="u w"><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></g><path d="M-46 0H46M-39-7l-7 7 7 7M39-7l7 7-7 7"/><circle r="7"/></svg>Look</div>
 <div id="hintLookKeys" class="hint">Q E: look around</div>
 <div id="hintLift" class="hint"><svg width="54" height="96" viewBox="-27 -52 54 96"><g class="u"><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></g><g class="u v"><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></g><g class="u w"><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></g><path d="M-12-22V24a12 12 0 0 0 24 0V-44M4-36l8-8 8 8"/></svg>Wheelie</div>
@@ -145,7 +161,7 @@
 <div id="pause" class="veil off" role="dialog" aria-label="Paused">
   <div class="card">
     <div class="lead"><button id="resume" type="button">Ride on</button></div>
-    <div class="foot main"><button type="button" class="word" data-id="settings" data-open="settings">Settings</button></div>
+    <div class="foot main"><button type="button" class="word" data-id="settings" data-open="settings">Settings</button><button type="button" class="word" data-id="map" id="mapBtn">Map</button></div>
     <div class="panel"></div>
   </div>
 </div>

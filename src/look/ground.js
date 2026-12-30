@@ -201,9 +201,9 @@ export async function groundMaterials(ctx) {
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
   forPieces(road).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tA: tar, tW: wear }, direct.on ? shine : {});
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying vec2 vMark; varying float vSky; varying vec2 vXZ; varying float vType;`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec4 vInfo; varying vec2 vMark; varying float vSky; varying vec2 vXZ; varying float vType;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;
-        vInfo = vec3( aInfo.xy, 1.0 - smoothstep(32.,72.,length(vXZ-vec2(-275.2,-2392.78))) );
+        vInfo = vec4( aInfo.xy, 1.0 - smoothstep(32.,72.,length(vXZ-vec2(-275.2,-2392.78))), abs(vType - 5.0625) < .01 ? 1. : 0. );
         vMark = vec2(1.);
         if (vType < 1.5) {
           vInfo.xy = step(.5, aInfo.xy);
@@ -216,7 +216,7 @@ export async function groundMaterials(ctx) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       varying vec2 vMark;
       ${MOONLESS}
-      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec4 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -324,6 +324,8 @@ export async function groundMaterials(ctx) {
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
+        // Jamia Masjid Road uses byte 162 for grey asphalt with sparse repairs.
+        bool jamia = abs(vType - 5.0625) < .01;
         // Concrete squares store metres from the asphalt in place of
         // distance along the lane. Let the same patched tar show through.
         bool apron = vType > 5.1 && vType < 5.5;
@@ -338,7 +340,7 @@ export async function groundMaterials(ctx) {
             paint = max(paint,stripe);
           }
         } else if (vType > 6.5) {
-          tar = rajaBlocks(vRoad.xy,dl,24.*a.r,age,lamps);
+          tar = rajaWalk(vRoad.xy,dl,vXZ,tar,24.*a.r,age,lamps);
           rough = .87;
         } else if (vType > 5.5) {
           tar = marketPavers(vRoad.xy,dl,24.*a.r,age,lamps);
@@ -346,7 +348,7 @@ export async function groundMaterials(ctx) {
         } else if (stone > 0.0 || banni > 0.0) {
           float side = hw-abs(lat);
           float inside = smoothstep(.03,.37+.31*w0.b,side);
-          vec3 slab = concreteAt(vXZ,stone,mix(1.,24.*a.r,inside),lamps);
+          vec3 slab = concreteAt(vXZ,stone,mix(1.,24.*a.r,inside),lamps,vInfo.w);
           // Pale dust collects against the kerb at Banni. A lane has no
           // hard colour break at its edge, just irregular tyre dirt.
           float verge = 1.-smoothstep(.04,.35+w0.b,side);
@@ -355,19 +357,19 @@ export async function groundMaterials(ctx) {
           if (vInfo.y < .1) {
             float trackLine = abs(abs(lat)-min(.74,hw*.46)+.045*wavy+.026*(w0.b-.5));
             float scuff = 1.-smoothstep(.005,.023,abs(trackLine-.074));
-            slab *= 1.-(.17*(1.-smoothstep(.049,.108,trackLine))+.094*scuff)*(.28+w0.b);
+            slab *= 1.-(jamia ? .29 : 1.)*(.17*(1.-smoothstep(.049,.108,trackLine))+.094*scuff)*(.28+w0.b);
           }
           tar = mix(tar,slab,max(stone,banni));
           rough = mix(rough,.89,max(stone,banni));
         }
         // Live Sarafa and the expansion share the same concrete lane finish.
         bool lane = vType > 4.99 && vType < 5.5 && vInfo.y < .1;
-        if ((lane || (vType > 4.99 && vInfo.x < .9)) && hw-abs(lat) < 2.) {
+        if (!jamia && (lane || (vType > 4.99 && vInfo.x < .9)) && hw-abs(lat) < 2.) {
           vec2 p = vec2(hw-abs(lat),along+sign(lat)*67.37);
           tar = gutter(tar,p,max(.003,.55*max(dl.x,dl.y)),lane ? .56 : 1.-vInfo.x,24.*a.r,w0.b+wavy*.42,w1.b,lane,rough);
         }
         if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
-          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,rough),vType > 7.25 ? 1. : max(stone,banni));
+          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,jamia,rough),vType > 7.25 ? 1. : max(stone,banni));
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         // Old rail crossings at Marir. Ways 707559497 and 231307804,
         // KartaView 1999531945 and 1999531881. Flush steel and the groove
@@ -418,8 +420,10 @@ export async function groundMaterials(ctx) {
   const ground = tiles => { const hard = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }); hard.name = 'hard'; hard.customProgramCacheKey = () => tiles ? 'ground tiles' : 'ground'; hard.last = 0.6;
   forPieces(hard).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tL: lay, tLN: layN, tW: wear });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec3 vMix; flat varying vec2 vL; varying vec3 vWN;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix.xy = aLay.zw / 255.0;
+        // Interpolate the asphalt weight separately from the amount of paving.
+        vMix.z = aLay.w == 33. ? 1. : 0.;
         // Tint before interpolation. Keep the soil grain and the shade of the viaduct.
         if ( aLay.w == ${SADDAR_DUST}.0 ) {
           vC *= vec3( 1.82, 1.67, 1.45 );
@@ -428,7 +432,7 @@ export async function groundMaterials(ctx) {
         vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
-      uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
+      uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec3 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
       ${NOISE} ${concrete}
       vec3 cityDust( vec3 ca ) {
         // Pale dust on the city verge. Keep the grain and the normal map.
@@ -511,7 +515,7 @@ export async function groundMaterials(ctx) {
         ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
         float stone = vMix.y < .13 ? min(1.,vMix.y * (255./32.)) : 0.;
         if (stone > 0.) {
-          diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps), stone);
+          diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps,vMix.z), stone);
           gN.xy = mix(na.xy,vec2(.5),stone*.8);
           gR = mix(gR,.85,stone);
         } else if (abs(vMix.y - ${SHOP_TAR}./255.) < .001) {
@@ -536,7 +540,7 @@ export async function groundMaterials(ctx) {
           tyre *= 1.-smoothstep(.45,3.4,abs(p.x)+.86*w0.b);
           vec2 leak = p - vec2(3.*fract(id*5.7)-1.5,id-.5);
           float oil = 1.-smoothstep(.08,.23,length(leak)+.22*(w0.b-.5));
-          vec3 slab = concreteAt(vXZ,0.,1.,lamps);
+          vec3 slab = concreteAt(vXZ,0.,1.,lamps,0.);
           float wear = smoothstep(.2,.8,id) * (.29*tyre + .57*oil);
           diffuseColor.rgb = mix(slab,ca*mix(1.,.46,lamps),.23) * (1.-wear-.24*w0.r);
           gR = .88;

@@ -1,6 +1,8 @@
 import { apron, COMMITTEE_END, dustAt, roadPaint, shopMetres, walkRise, SHOP_TAR, SHOP_EDGE, WARIS_WALK } from './murree.js';
+import { JAMIA } from '../../town/market.js';
 import { redBank, redWalls } from '../../town/red.js';
 import { trenchBank } from './trench.js';
+import { saidpurGround, saidpurFronts } from './saidpur.js';
 import { spans, approach, rampField, mouths, pierIslands } from './faizabad.js';
 import * as rawal from './rawal.js';
 import { deckWall, underside } from '../../landmarks/flyover/deck.js';
@@ -1211,6 +1213,7 @@ export function buildChunk(id, net, near, route) {
   // tile. The wall conceals the slope behind it.
   function landHeight(x,z){
     let y=net.floor(x,z)
+    if(net.town) y=saidpurGround(net.town,x,z,y);
     if(x>14 && x<98 && z>-389 && z< -229){
       const r=net.near(x,z,tipu);
       if(r && r.e<5.8)y=Math.min(y,r.y-.45);
@@ -1309,6 +1312,8 @@ export function buildChunk(id, net, near, route) {
     if(net.town && !park && !verge){
       const f=1-smooth(4.5,9,net.town.lane(x,z));
       paving = Math.round(32 * f);
+      // Continue the grey finish of Jamia Masjid Road up to the shop steps.
+      if (paving === 32 && net.town.near(x,z).some(q => q.S.edges[0][15] === JAMIA && q.e < 4.5)) paving = 33;
       if(f>0){ colour=colour.map((c,k)=>c+(COL.worn[k]-c)*f); mix+=(.95-mix)*f; }
     }
     if(!paving && q && q.side<0 && q.e<11) paving=dustAt(shopMetres(q.r.id,2*(q.i+q.t)));
@@ -1322,9 +1327,11 @@ export function buildChunk(id, net, near, route) {
   if(hasRoute)rawal.foot({T,inside,lamps:slots.lamp,south:route.south});
   const bankAtTunnel=trenchBank(net.town,hard,T,x0,z0,S);
   const metroBank=redBank(net.town?.red,hard,x0,z0,S);
+  const fronts=net.town && saidpurFronts(x0,z0,S,hard,landPoint);
   function ground(a,b,c){
     if(metroBank?.(a,b,c))return;
     if(bankAtTunnel)return bankAtTunnel(a,b,c);
+    if(fronts)return fronts(a,b,c);
     if(!trench){hard.t(a,b,c);return}
     const P=hard.p,xy=k=>[P[k*3],P[k*3+2]],A=xy(a),B=xy(b),C=xy(c),left=rawal.cut([A,B,C]);
     if(!left){hard.t(a,b,c);return}

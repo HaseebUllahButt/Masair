@@ -16,7 +16,15 @@ const DEEP = 13, FRONT = [1.6, 11], USUAL = 5.2; // metres: how deep such a hous
 /** streets: those of the town. outlines: the houses of the map. Returns the houses to build and what found no place */
 export function realPlaces(streets, outlines, list = REAL) {
   const id = ids(list), rows = new Map(), lost = [], out = [];
+  /** a front on an exact line: it stands there or nowhere. Its road is the one of that name; 'lane' = the closest one, for lanes without a name. court: no made-up house stands in the 4 m before it */
+  const exact = (r, id) => {
+    let best = null; for (const S of streets) if (S.path && (S.name === r.street || r.street === 'lane')) { const q = S.path.nearest(r.x, r.z); if (!best || q.d < best.d) best = { S, s: q.s, d: q.d }; }
+    if (!best || best.d > 25) { lost.push(id + ' no road of that name near it'); return; }
+    const [tx, tz] = r.along, [ox, oz] = r.out, block = (d0, d1) => { const box = [[-r.w / 2, d0], [r.w / 2, d0], [r.w / 2, d1], [-r.w / 2, d1]].map(([u, d]) => [r.x + tx * u + ox * d, r.z + tz * u + oz * d]); return ox * -tz + oz * tx > 0 ? box : box.reverse(); }, at = (by, most = DEEP) => block(0, Math.min(most, r.deep ?? DEEP));
+    out.push({ id, least: 0, court: () => block(-4, -.05), at, fits: () => true, stands() {}, moves: [0], S: best.S, s: best.s, real: r, levels: r.levels });
+  };
   list.forEach((r, i) => { // the nearest road of that name, and the side
+    if (r.along) { exact(r, id[i]); return; }
     let best = null; for (const S of streets) { if (!S.path || S.name !== r.street) continue; const s = S.path.nearest(r.x, r.z).s, p = S.path.at(s), u = (r.x - p.x) * p.rx + (r.z - p.z) * p.rz, e = Math.hypot(r.x - p.x, r.z - p.z) - p.w / 2; if (!best || e < best.e) best = { S, s, e, sg: u < 0 ? -1 : 1, rx: p.rx, rz: p.rz }; }
     if (!best || best.e > 25) { lost.push(id[i] + ' no road of that name near it'); return; }
     const want = { east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1] }[r.side]; if (want && (best.rx * want[0] + best.rz * want[1]) * best.sg < -.3) { lost.push(id[i] + ' lies on the other side than its entry says'); return; }

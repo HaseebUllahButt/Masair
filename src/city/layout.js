@@ -1,6 +1,7 @@
 // Decides once, for the whole road, where everything in the city stands. Each thing claims its space in the
 // shared grid (claims.js) before it may exist, most important first: Metro, landmarks, buildings, shop
 // fronts, the walking strip, poles and wires, trees, stalls, vehicles, people.
+import { DEEPER } from './deep.js';
 import { leh, bankDistance } from '../core/ground/marir.js';
 import { dice } from './mesh.js';
 import { CELL, SPECIES, TREE, PARKED, FOOT, MARGIN } from './sizes.js';
@@ -195,8 +196,10 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   { const own = new Set(MURREE.flatMap(r => r.replaces ?? [])); for (const b of buildings) if (own.has(b.id)) b.gone = true; buildings.push(...murreeHouses(route, land).filter(b => here(b.x, b.z, 40))); }
   for (const b of buildings) if (!b.gone && b.dist < 75 && b.source !== 'osm' && inLeh(b.x, b.z)) b.gone = true; // the open cut of the Leh at Marir: no house stands in the river
   const rank = b => ({ real: -1, osm: 0, ml: 2, infill: 4 }[b.source] ?? 2), near = buildings.filter(b => b.dist < 75 && !b.gone).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1)), plots = []; let dropped = 0;
-  for (const b of near) for (const p0 of split(widen(b), { toRoad, zone: zoneOf(b.z) })) { const p = fit(p0, claims, net); if (!p) { dropped++; continue; } claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; if (/^m3623\/[0-2]$/.test(p.id)) p.paint = [-.75, .67]; /* their backs stand at the start of Circular Road, painted as in the film (building.js, painted) */ plots.push(p); }
-  for (const b of fillRows({ net, route, claims, areas: data.flatMap(d => d.d.areas ?? []), views, here })) { const p = fit({ ...b, ...rowHeight(b, zoneOf(b.z)) }, claims, net); if (!p) continue; claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); }
+  // a house has a body behind its front, not only a thin face (tools/map/town/deep.mjs measures them and finds the free ground)
+  const deeper = p => { const d = p && DEEPER[p.id]; if (d === undefined || !p) return p; if (!d) return null; const a = p.poly[p.front]; p.poly = Array.from({ length: d.length / 2 }, (_, i) => [d[i * 2] / 100, d[i * 2 + 1] / 100]); if (a) p.front = p.poly.reduce((m, q, i) => Math.hypot(q[0] - a[0], q[1] - a[1]) < Math.hypot(p.poly[m][0] - a[0], p.poly[m][1] - a[1]) ? i : m, 0); return p; };
+  for (const b of near) for (const p0 of split(widen(b), { toRoad, zone: zoneOf(b.z) })) { const p = deeper(fit(p0, claims, net)); if (!p) { dropped++; continue; } claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; if (/^m3623\/[0-2]$/.test(p.id)) p.paint = [-.75, .67]; /* their backs stand at the start of Circular Road, painted as in the film (building.js, painted) */ plots.push(p); }
+  for (const b of fillRows({ net, route, claims, areas: data.flatMap(d => d.d.areas ?? []), views, here })) { const p = deeper(fit({ ...b, ...rowHeight(b, zoneOf(b.z)) }, claims, net)); if (!p) continue; claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); }
   for (const b of buildings) if (b.dist >= 75 && !b.gone && b.dist < 260) { const base = Number.isFinite(b.base) ? b.base : land(b.x, b.z); if (claims.hit(b.poly, base, base + b.h + 3)) { b.gone = true; continue; } claims.add(b.poly, base - 2, base + b.h + 3, 'plot', b.id); }
   for (const p of plots) prep(p, { land, toRoad, zone: zoneOf(centre(p.poly)[1]) }); // walls, and which of them face the road
 

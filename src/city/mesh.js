@@ -19,7 +19,7 @@ export const chance = (x, y, z) => { const s = Math.sin(Math.round(x * 2) * 12.9
 
 const WHITE = { 16: 1, 8: .86, 0: .7 };
 export class Mesh {
-  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; this.off = 0; this.ids = new Set(); this.plants = []; } // ids: the written signs on it
+  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; this.off = 0; this.day = false; this.ids = new Set(); this.plants = []; } // ids: the written signs on it
   /** a soft pool of light on the ground: colour as 0xrrggbb, power about 0.5 for a shop, radius in metres */
   /** dim: a street of the town, where the lamps of many shops fall on the same narrow ground. How much of the light stays there, and it is nearer to white, or the road looks like sand and white clothes have no folds */
   light(x, y, z, c, power, radius) { if (this.off) return; if (this.dim) power *= this.dim; const f = i => { const v = ((c >> i & 255) / 255) ** 2.2; return (this.dim ? v + (WHITE[i] - v) * .45 : v) * power; }; this.lights.push(x, y, z, f(16), f(8), f(0), radius); }
@@ -37,6 +37,8 @@ export class Mesh {
   }
   v(x, y, z, nx, ny, nz, u, v, c, ao, layer, sign = 0, glow = 0, sway = 0) {
     if (this.off) return 0; if (this.n === this.cap) this.room(this.cap * 2);
+    // day: a shop room that its tubes light by day too. Every wall, shelf and person in it gets the same light (material.js says how much), and by night it stays as it was
+    if (this.day && !sign && glow !== 255) glow = 263 | Math.round(15 * Math.sqrt(Math.min(1, glow > 255 ? (glow >> 3 & 15) / 15 : (glow / 255) ** 2 * 1.55))) << 3; // kind 7: the light of the night, on a finer scale
     const i = this.n++, p = i * 3, q = i * 4;
     this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z; this.nor[q] = nx * 127; this.nor[q + 1] = ny * 127; this.nor[q + 2] = nz * 127; this.uv[i * 2] = u; this.uv[i * 2 + 1] = v;
     this.col[q] = c >> 16; this.col[q + 1] = c >> 8 & 255; this.col[q + 2] = c & 255; this.col[q + 3] = ao < 0 ? 0 : ao > 1 ? 255 : ao * 255;
@@ -96,7 +98,7 @@ export class Frame {
   /** w = the length of a wall: nothing drawn on it may pass its two ends */
   at(u, v, d) { if (this.w !== undefined) u = u < 0 ? 0 : u > this.w ? this.w : u; return [this.o[0] + this.rx * u + this.nx * d, this.o[1] + v, this.o[2] + this.rz * u + this.nz * d]; }
   sub(u, v, d, turn = 0) { const p = this.at(u, v, d), c = Math.cos(turn), s = Math.sin(turn); return new Frame(this.m, p[0], p[1], p[2], this.rx * c + this.nx * s, this.rz * c + this.nz * s); }
-  uv(mat, u, v) { const s = SIZE[mat.l]; return [u / s, -v / s]; }
+  uv(mat, u, v) { if (mat.s) return [u / mat.s[0], -v / mat.s[1]]; const s = SIZE[mat.l]; return [u / s, -v / s]; } // mat.s: this wall has bricks of its own size
   /** upright wall piece facing out. ao = shade at the bottom and at the top */
   wall(u0, u1, v0, v1, d, mat, a0 = 1, a1 = a0, fit) {
     if (u1 - u0 < .01 || v1 - v0 < .01) return;

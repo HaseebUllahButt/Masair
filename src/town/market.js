@@ -13,7 +13,12 @@ const pairs = new Set([233822657, 233822658, 217317592, 233822656, 318323095, 31
   203048384, 203058397, 203048381, 230805727, 203058393, 688983175]);
 export const pairedEdge = id => pairs.has(id);
 // Circular Road, Saidpur Road to Banni (film _Q4QXtnsSo4), Sarafa Bazar and its two side lanes (film idvK3c8V_9Q): no kerb at all.
-const level = new Set([23013908, 23013762, 23494137, 625705901, 625705929, 203058395]);
+// Jamia Masjid Road, KartaView 9179897. Both edges meet the shop steps at road level.
+export const JAMIA = 836341712;
+// August and September 2026 views from Banni. The concrete meets the
+// shop steps for 100 m. Blend into the raised walk over the next 4 m.
+export const kohatiWalk = q => q?.S.edges[0][15] === 263939308 && q.s > 0 ? Math.min(1, Math.max(0, (104 - q.s) / 4)) : 0;
+const level = new Set([JAMIA, 23013908, 23013762, 23494137, 625705901, 625705929, 203058395]);
 export const flatEdge = id => marketStreet(id) || level.has(id) || pairs.has(id);
 /** true for a place on the side of the planted strip. q: an answer of town.near() */
 export const byStrip = q => (q.S.marketMedian || q.S.flatPair) && q.lat > 0;
