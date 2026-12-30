@@ -13,6 +13,7 @@ export function unpackCell(buffer) {
   }
   const signed = n => (n >>> 1) ^ -(n & 1);
   const list = read => Array.from({length: count()}, read);
+  let x = 0, z = 0;
   function ring() {
     const n = count(), points = [];
     while (points.length < n) {
@@ -24,18 +25,20 @@ export function unpackCell(buffer) {
         for (let j = 0; j <= m; j++) points.push(other[i - j].slice());
       } else {
         known.push([points, points.length]);
-        const [x,z] = points.at(-1) ?? [0,0];
         points.push([x + signed(tag / 2), z + signed(count())]);
       }
+      [x,z] = points.at(-1);
     }
     return points;
   }
   const area = () => list(ring);
+  const last = [0,0,0];
   const edges = list(() => {
-    const last = [0,0,0], step = [0,0,0];
-    return [count(), count(), list(() => last.map((v, j) => {
-      step[j] += signed(count());
-      return last[j] = v + step[j];
+    const step = [0,0,0];
+    return [count(), count(), list((_, i) => last.map((v, j) => {
+      const delta = signed(count()) + step[j];
+      if (i) step[j] = delta;
+      return last[j] = v + delta;
     }))];
   });
   const junctions = list(() => [count(), area()]), asphalt = list(area), walks = list(area);
