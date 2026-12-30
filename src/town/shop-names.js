@@ -1,0 +1,26 @@
+// Deals the everyday names out to the shops of the town streets, so that no two equal boards stand side by side or within three fronts.
+// A name is the number of its place in the list of its trade (city/wares.js, the same order as the sign sheet).
+import { dice } from '../city/mesh.js';
+import { shopsOf } from '../city/open.js';
+import { WARES } from '../city/wares.js';
+const ROW = 14, NEAR = 3, HARD = 1e6; // ROW: how many names the row of auto shops has. NEAR: so many fronts to each side have other names
+/** which list a shop takes its name from, and how many names that list has */
+export const listOf = (p, u) => p.row && u.trade === 'auto' ? 'row' : u.trade, namesIn = g => !g ? 0 : g === 'row' ? ROW : Object.keys(WARES[g] ?? {}).length;
+/** plots: all houses of the streets, as the file gives them back */
+export function nameShops(plots) {
+  const all = [], grid = new Map(), key = (i, j) => i * 100003 + j, G = 24; let count = 0;
+  for (const p of [...plots].sort((a, b) => a.id < b.id ? -1 : 1)) for (const e of p.E) if (e.street && p.shopish && !e.yard) for (const [i, u] of shopsOf(p, e).entries()) { const m = (u.u0 + u.u1) / 2, g = u.real || u.shop ? null : listOf(p, u), x = e.a[0] + e.rx * m, z = e.a[1] + e.rz * m;
+    const o = { p, e, u, i, x, z, g: namesIn(g) ? g : null, at: all.length, name: -1, by: new Map() }, k = key(Math.floor(x / G), Math.floor(z / G)); all.push(o); (grid.get(k) ?? grid.set(k, []).get(k)).push(o); }
+  const around = (o, f) => { const i0 = Math.floor(o.x / G), j0 = Math.floor(o.z / G); for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const c of grid.get(key(i, j)) ?? []) if (c !== o) f(c); };
+  // how bad an equal name is: never within the next three fronts of the same side; farther along less; across the street hardly
+  const pair = (a, b, w) => { if (a.g !== b.g) return; a.by.set(b.at, Math.max(w, a.by.get(b.at) ?? 0)); b.by.set(a.at, Math.max(w, b.by.get(a.at) ?? 0)); };
+  for (const o of all) { if (!o.g) continue; const { e } = o, row = []; around(o, c => { const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz), a = dx * e.rx + dz * e.rz, dot = c.e.nx * e.nx + c.e.nz * e.nz; if (d < 36) pair(o, c, dot > .5 ? d < 15 ? 1000 : d < 24 ? 100 : 8 : d < 18 ? 30 : 3); if (dot >= .6 && a > .3 && Math.abs(dx * e.nx + dz * e.nz) < 6) row.push([a, c]); });
+    row.sort((a, b) => a[0] - b[0]); for (const [a, c] of row.slice(0, NEAR)) if (a < 24) pair(o, c, HARD); }
+  const deal = (o, turn) => { const n = namesIn(o.g), bad = new Float64Array(n); for (const [at, w] of o.by) if (all[at].name >= 0) bad[all[at].name] += w; if (turn && bad[o.name] < HARD) return false;
+    const R = dice('name' + o.p.id + o.e.a[0].toFixed(1) + o.i + (turn || '')), free = turn > 3 ? 4000 : 3; let least = Infinity; for (let k = 0; k < n; k++) { const v = bad[k] + R() * free; if (v < least) { least = v; o.name = k; } } return true; };
+  for (const o of all) if (o.g) { deal(o, 0); count++; }
+  for (let turn = 1; turn < 40; turn++) { let moved = 0; for (const o of all) if (o.g && deal(o, turn)) moved++; if (!moved) break; } // the first round did not know the shops that come later
+  for (const o of all) if (o.g) o.u.name = o.name;
+  for (const { e, u } of all) { const { units } = e; if (!e.dealt) { e.dealt = true; if (units.some(u => u.name >= 0)) e.names = units.map(u => u.name >= 0 ? u.name.toString(36) : '-').join(''); } }
+  return count;
+}

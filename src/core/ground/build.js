@@ -516,7 +516,10 @@ export function buildChunk(id, net, near, route) {
       // Once the lower lane drops away, the nose needs a continuous
       // kerb on the high side, even before the parapet reaches full height.
       const f = guard ? 1 : 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e));
-      const nose=guard ? s=>clamp(Math.min(s-guard[0],guard[1]-s)/2,0,1) : rise && (s=>{
+      // Turn the rail across the open bank. A bike
+      // sliding along the pavement would otherwise pass behind the rail.
+      const wing = guard && a.rib.route===1;
+      const nose=guard ? s=>clamp((wing ? guard[1]-s : Math.min(s-guard[0],guard[1]-s))/2,0,1) : rise && (s=>{
         const E=s===a.s?A:B;
         const lower=net.nearMain(E.x,E.z,r=>r.main===a.rib);
         return Math.max(rise(s),lower ? .16/f*smooth(.09,.13,E.y-lower.y) : 0);
@@ -526,6 +529,17 @@ export function buildChunk(id, net, near, route) {
       // sloping foot of the flyover barrier. The shop end is open.
       const profile = guard ? [[0,0],[.025,.9],[.33,.9],[.42,-.05]] :
         [[0,0],[.02,.24*f],[.14,.42*f],[.18,.92*f],[.42,.92*f],[.42,-.05]];
+      if(wing && a.s===guard[0]){
+        const end=d=>({x:A.x+A.ox*d,z:A.z+A.oz*d,ox:-a.p.dx,oz:-a.p.dz});
+        const reach=10;
+        for(const d of [0,reach]){
+          const sign=d ? 1 : -1;
+          const face=(u,h)=>hard.v(A.x+A.ox*d-u*a.p.dx,a.p.y+h,A.z+A.oz*d-u*a.p.dz,
+            sign*A.ox,0,sign*A.oz,u,h,COL.conc,sa,LAY.concrete);
+          hard.q(face(0,-.32),face(.32,-.32),face(.32,.9),face(0,.9));
+        }
+        strip(a,{...a,s:a.s+reach},end(0),end(reach),[[0,-.32],[0,.9],[.32,.9],[.32,-.32]],COL.conc,LAY.concrete,sa,sa);
+      }
       const layer = faiz ? 48 : way ? 45 : LAY.concrete;
       if (A.sg < 0 && exposedEnd(a)) parapetEnd(a,b,A,B,sa,sb,profile,layer);
       else strip(a,b,A,B,profile,rawal.dark(a.rib,a.s) ?? COL.conc,layer,sa,sb,{taper:nose});

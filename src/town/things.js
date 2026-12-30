@@ -3,7 +3,7 @@ import { warm } from '../ride/drivers.js';
 // Like Car in src/ride/drivers.js: these have every field from birth, and the first one of each kind stays (warm).
 /** one crossing on the way of a vehicle: from a to b on its line. held: it is his now. road: a street of the big road that he crosses or joins */
 export class Zone {
-  constructor(N, a, b, bend, way, nodes, road, held, since, from = undefined) { this.N = N; this.a = a; this.b = b; this.bend = bend; this.way = way; this.nodes = nodes; this.road = road; this.held = held; this.since = since; this.from = from; this.s = NaN; this.turn = undefined; this.ready = undefined; this.seen = undefined; }
+  constructor(N, a, b, bend, way, nodes, road, held, since, from = undefined) { this.N = N; this.a = a; this.b = b; this.bend = bend; this.way = way; this.nodes = nodes; this.road = road; this.held = held; this.since = since; this.from = from; this.s = NaN; this.turn = undefined; this.ready = undefined; this.seen = undefined; this.mark = NaN; this.markD = NaN; this.turnAt = NaN; }
 }
 /** the way round something: how far to the side, and until where on his line */
 export class Pass {
