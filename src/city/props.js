@@ -179,17 +179,47 @@ export function lampTwo(F, R, lo, signs, item) {
   } else F.tube(0, 0, .5, 8.8, .085, .05, lo ? 4 : 7, k, false);
   for (const e of [-1, 1]) { F.m.hush(() => { F.bar([0, 8.75, 0], [0, 9.05, e * 1.5], .035, k); const a = e * 1.72; F.box(-.11, .11, 9.02, 9.12, a - .3, a + .3, k, ''); F.box(-.08, .08, 8.98, 9.02, a - .26, a + .26, m(L.METAL, c, atNight(1)), 't'); }); if (lo) F.m.light(...F.at(0, 3.6, e * 2.4), c, 1.35, 19); }
 }
-/** Banni Chowk: eight brick pillars with diamond lattice between them, pointed heads, a flat roof, and a steel mast with the name
- *  board that comes out of the top. Read from two street films (2025 and older); sizes are guesses. No part is wider than 2 m */
+/** Banni Chowk. Six posts with a ring beam, open lattice and a pointed bar in each side, one post to compass 77. Three steel posts stand inside it and
+ *  carry the yellow name boards, two street lamps and the bars for the wires. Seen in the film 6vLalxe4Hiw, in a film of 2025 and in the street picture of
+ *  August 2026. Measured there: side 1.75 m, ring 3.85 m above the road, top about 12 m. Guessed: the third board. The holy words of the boards are left out. */
+const CHOWK = { turn: -1.798, R: 1.75, A: [-.7, .6], B: [.75, .9], C: [1, -.6] };
+/** its two street lamps, u and d in the frame of the thing */
+export const chowkLamps = F => { const G = F.sub(0, 0, 0, CHOWK.turn); return [[-2.45, .6], [2.9, -.1]].map(([u, d]) => G.at(u, 0, d)); };
 export function chowkTower(F, lo, name) {
-  const b = m(L.BRICK, 0xb8765c), t = m(L.PLASTER, 0x9c5440), n = 8, r = 1.72, H = 3.5, side = r * 2 * Math.sin(Math.PI / n); F.tube(0, 0, -.1, .16, 1.98, 1.98, 16, m(L.STONE, 0xa59c8e), true, .8, 1);
-  for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.2832, g = F.sub(Math.cos(a) * r, 0, Math.sin(a) * r, Math.PI / 2 - a); g.box(-.17, .17, .16, H, -.17, .17, b, 'tu', 1, .7);
-    const q = i / n * 6.2832, w = side / 2 - .15, s = F.sub(Math.cos(q) * r * .924, 0, Math.sin(q) * r * .924, Math.PI / 2 - q); s.box(-w - .02, w + .02, H - .75, H, -.1, .1, t, 'lr'); s.box(-w, w, .16, .34, -.1, .1, t, 'lru');
-    for (const e of [-1, 1]) for (const d of [.101, -.101]) { const P = [s.at(e * w, H - 1.5, d), s.at(0, H - .74, d), s.at(e * w, H - .74, d)]; s.m.face((e < 0) === (d > 0) ? P.reverse() : P, [[0, 0], [.5, .5], [0, .5]], t.c, .95, L.PLASTER); }
-    if (!lo) s.m.fine(() => { const k = m(L.WOOD, 0x5a2c20), step = .27; for (let j = -8; j < 14; j++) for (const e of [-1, 1]) { const v0 = .34 + j * step, at = v => (v - v0) * e * .62 - e * w, a0 = Math.max(.34, v0), top = Math.min(H - .76, v0 + 2 * w / .62); if (top - a0 < .1) continue; s.bar([at(a0), a0, 0], [at(top), top, 0], .017, k); } }); else s.wall(-w, w, .34, H - .74, 0, m(L.JALI, 0xa8806c)); }
-  F.tube(0, 0, H, H + .34, 1.98, 1.98, n, t, true, .9, 1); F.tube(0, 0, H + .34, H + .46, 1.8, 1.7, n, m(L.CONCRETE, 0x9b9286), true, 1, 1); const pts = mastSteel(F.sub(0, H + .3, 0), dice('chowk'), 6.6, lo);
-  if (name) for (const e of [0, Math.PI]) { const g = F.sub(0, 0, 0, e); g.box(-1.05, 1.05, H + 1.1, H + 1.66, .24, .3, M(0x1d4f8c), '', 1); g.sign(-1, 1, H + 1.13, H + 1.63, .312, name, 30); }
-  return pts;
+  const G = F.sub(0, 0, 0, CHOWK.turn), { R, A, B, C } = CHOWK, top = 3.7, red = m(L.PLASTER, 0xa9543a), dark = m(L.PLASTER, 0x8a4430), iron = M(0x46302a), steel = M(0x4a443f), paper = m(L.POSTERS, 0xd8d2c4), six = Math.PI / 3, w = R / 2 - .14;
+  const ring = (k, r, v) => [Math.sin(k * six) * r, v, Math.cos(k * six) * r], quad = (P, mt, ao = 1) => G.m.face(P.map(p => G.at(...p)), [[0, .5], [.6, .5], [.6, 0], [0, 0]], mt.c, ao, mt.l);
+  for (let k = 0; k < 6; k++) {
+    const post = G.sub(...ring(k, R, 0), -k * six), side = G.sub(...ring(k + .5, R * Math.cos(six / 2), 0), -(k + .5) * six), v0 = top - .27, o = 2.02, n = 1.62;
+    post.box(-.145, .145, 0, v0, -.145, .145, red, 'tu', 1, .72);
+    quad([ring(k, o, v0), ring(k + 1, o, v0), ring(k + 1, o, top), ring(k, o, top)], red); quad([ring(k + 1, n, v0), ring(k, n, v0), ring(k, n, top), ring(k + 1, n, top)], dark, .8);
+    quad([ring(k, o, top), ring(k + 1, o, top), ring(k + 1, n, top), ring(k, n, top)], red); quad([ring(k, n, v0), ring(k + 1, n, v0), ring(k + 1, o, v0), ring(k, o, v0)], dark, .7);
+    side.box(-w, w, 0, .2, -.12, .12, m(L.CONCRETE, 0x8f877b), 'lru', 1, .8);
+    for (const e of [-1, 1]) { const P = (a, b, v, z) => [a * e, v + b, z], a = P(w, 0, 2.08, .075), b = P(0, 0, 2.62, .075), c = P(0, 0, 2.82, .075), d = P(w, 0, 2.28, .075), at = q => side.at(...q), back = q => side.at(q[0], q[1], -q[2]), one = (l, ao) => side.m.face(e > 0 ? l.slice().reverse() : l, [[0, 0], [.35, .2], [.35, .27], [0, .07]], red.c, ao, red.l);
+      one([a, b, c, d].map(at), 1); one([b, a, d, c].map(back), .9); one([d, c].map(at).concat([c, d].map(back)), 1); one([b, a].map(at).concat([a, b].map(back)), .6); }
+    if (lo) { side.wall(-w, w, .2, v0, .01, m(L.JALI, 0x6a4436)); side.sub(0, 0, 0, Math.PI).wall(-w, w, .2, v0, .01, m(L.JALI, 0x55382e)); continue; }
+    side.m.fine(() => { const step = .19; for (let j = -8; j < 18; j++) for (const e of [-1, 1]) { const a0 = .2 + j * step, a1 = a0 + 2 * w, lo_ = Math.max(.2, a0), hi = Math.min(v0, a1); if (hi - lo_ < .06) continue; const u = v => (v - a0 - w) * e; side.bar([u(lo_), lo_, e * .008], [u(hi), hi, e * .008], .013, iron); } });
+    if (k % 2) post.m.fine(() => post.wall(-.12, .1, 1.35, 1.85, .15, paper, .95, .95, [.2, .3])); else post.m.fine(() => post.wall(-.1, .12, 1.5, 1.8, .15, paper, .9, .9, [.18, .2]));
+  }
+  // the three posts, the bars between them, the crossed braces
+  const at = (p, v) => [p[0], v, p[1]], bar = (p, q, v, r = .038, e = 0) => { const x = (q[0] - p[0]) * e, z = (q[1] - p[1]) * e; G.bar([p[0] - x, v, p[1] - z], [q[0] + x, v, q[1] + z], r, steel); };
+  for (const [p, h] of [[A, 11.1], [B, 11.3], [C, 11.85]]) G.box(p[0] - .075, p[0] + .075, 0, h, p[1] - .075, p[1] + .075, steel, 'u', 1, .7);
+  for (const v of [8, 8.7, 9.2, 9.65, 10.9]) { bar(A, B, v, .038, .06); bar(A, C, v, .038, .05); } bar(B, C, 8, .038); bar(B, C, 10.75, .038, .25); G.bar([-1.25, 8.35, .6], [.05, 8.35, .55], .04, steel); G.bar([.95, 10.7, -.3], [1.95, 10.7, -.2], .035, steel); G.bar([.75, 6.95, .9], [1.35, 6.95, .85], .04, steel);
+  if (!lo) for (const [p, q] of [[A, B], [B, C], [C, A]]) { G.bar(at(p, 5.8), at(q, 7.75), .035, steel); G.bar(at(q, 5.8), at(p, 7.75), .035, steel); }
+  // a yellow board on each side, with the name in our own letters and plain discs
+  const mid = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
+  for (const [p, q] of [[A, B], [B, C], [C, A]]) {
+    let u = (p[0] + q[0]) / 2, d = (p[1] + q[1]) / 2, l = Math.hypot(q[0] - p[0], q[1] - p[1]), c = (q[0] - p[0]) / l, s = (q[1] - p[1]) / l; if (-s * (u - mid[0]) + c * (d - mid[1]) < 0) { c = -c; s = -s; }
+    const g = G.sub(u - s * .1, 0, d + c * .1, Math.atan2(s, c)); g.box(-.8, .8, 4.18, 5.63, 0, .06, M(0xd9b63c), ''); g.bar([-.82, 5.7, .03], [.82, 5.7, .03], .035, steel);
+    if (name) g.sign(-.78, .78, 4.2, 5.61, .075, name, 14);
+    if (!lo) g.m.fine(() => { for (const [x, y, r, col] of [[-.19, 5.42, .105, 0x2c6246], [.11, 5.42, .105, 0x2c6246], [.54, 5.4, .09, 0xb9838a], [-.62, 5.4, .09, 0xa9bfa0], [-.6, 4.36, .1, 0x5d6496], [.56, 4.36, .1, 0x3d5a86]]) { const P = [], T = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832; P.push(g.at(x + Math.cos(a) * r, y + Math.sin(a) * r, .085)); T.push([Math.cos(a) * .05, Math.sin(a) * .05]); } g.m.face(P, T, col, 1, L.METAL); } });
+  }
+  // two street lamps on pipes along the posts, insulators, bundles of old cable
+  const head = m(L.METAL, 0xf2ead8, atNight(1));
+  for (const way of [[[-.84, 0, .62], [-.84, 7.3, .62], [-1.05, 7.65, .62], [-1.95, 8, .6]], [[1.13, 5.7, -.5], [1.13, 7.2, -.5], [1.3, 7.55, -.45], [2.45, 7.7, -.15]]]) {
+    for (let i = 0; i + 1 < way.length; i++) if (!lo || i) G.bar(way[i], way[i + 1], .03, steel); const [u, v, d] = way.at(-1), e = Math.sign(u), a = Math.min(u, u + e * .75), b = Math.max(u, u + e * .75); G.box(a, b, v, v + .09, d - .12, d + .12, M(0xb9b9b4), 'u'); G.m.hush(() => G.box(a + .1, b - .1, v - .03, v, d - .09, d + .09, head, 't')); }
+  if (!lo) G.m.fine(() => { for (const [u, v, d] of [[-.7, 11.1, .6], [-.3, 10.93, .36], [.35, 10.93, -.1], [.75, 11.3, .9], [1, 11.85, -.6], [1.9, 10.72, -.2]]) G.sub(u, 0, d).tube(0, 0, v, v + .2, .045, .03, 6, M(0x5a3a30), true); G.sub(.15, 0, 0).tube(0, 0, 10.35, 10.75, .05, .05, 6, M(0x5a3a30), true);
+    for (const [p, a, b, r] of [[A, 5.9, 7.6, .13], [B, 5.7, 7.9, .12], [C, 5.8, 8.4, .1], [B, 1.2, 3.4, .11], [C, .8, 3.5, .1]]) G.sub(p[0], 0, p[1]).tube(0, 0, a, b, r, r * .8, 6, M(0x1f1d1f), false, .8, 1); });
+  return [8.7, 9.2, 9.65].flatMap(v => [.2, .5, .8].map(t => G.at(A[0] + (C[0] - A[0]) * t, v + .05, A[1] + (C[1] - A[1]) * t))).concat([G.at(-1.2, 8.4, .6)]);
 }
 /** the narrow steel lattice mast of the old city. Its arms are where those of the concrete pole are, so the same wires fit */
 export function mastSteel(F, R, H = 9.5, lo = false) {

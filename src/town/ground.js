@@ -494,8 +494,13 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     }
   }
   // ---- a round island in a crossing: a kerb and a paved top ----
-  for (const { node } of own.junctions) { const o = !isb && town.islands.find(o => o.N.id === node); if (!o) continue; const n = 32, at = i => { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), x = o.x + c * o.r, z = o.z + s * o.r; return { c, s, x, z, y: h(x, z), l: i / n * 2 * Math.PI * o.r }; }, y0 = h(o.x, o.z), mid = hard.v(o.x, y0 + KERB + .02, o.z, [0, 1, 0], o.x, o.z, PAVER, .8, LAY.paver);
-    for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), side = (p, up) => hard.v(p.x, p.y + up, p.z, [p.c, 0, p.s], p.l, up, WHITE, up > 0 ? 1 : .8, 0, 0, 0, PAINT), top = p => hard.v(p.x, p.y + KERB, p.z, [0, 1, 0], p.x, p.z, PAVER, .95, LAY.paver); hard.q(side(a, -.06), side(b, -.06), side(b, KERB), side(a, KERB)); hard.t(top(a), top(b), mid); } }
+  // Banni Chowk (film 6vLalxe4Hiw): black and yellow stones of about 30 cm, 21 cm high, worn concrete inside, a thin pale ring on the asphalt round it
+  for (const { node } of own.junctions) {
+    const o = !isb && town.islands.find(o => o.N.id === node); if (!o) continue; const n = 44, high = KERB + .06, gray = [.66, .63, .58];
+    const at = (i, r = o.r) => { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), x = o.x + c * r, z = o.z + s * r; return { c, s, x, z, y: h(x, z), l: i }; }, mid = hard.v(o.x, h(o.x, o.z) + high + .01, o.z, [0, 1, 0], o.x, o.z, gray, .8, LAY.concrete);
+    const side = (p, up) => hard.v(p.x, p.y + up, p.z, [p.c, 0, p.s], p.l, up, WHITE, up > 0 ? 1 : .8, 0, 0, 0, PAINT), top = p => hard.v(p.x, p.y + high, p.z, [0, 1, 0], p.x, p.z, gray, .95, LAY.concrete), line = p => hard.v(p.x, p.y + .018, p.z, [0, 1, 0], p.x, p.z, [.86, .85, .82], 1, LAY.concrete);
+    for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), [p, q, r, t] = [at(i, 2.77), at(i + 1, 2.77), at(i + 1, 2.84), at(i, 2.84)].map(line); hard.q(side(a, -.06), side(b, -.06), side(b, high), side(a, high)); hard.t(top(a), top(b), mid); hard.q(p, q, r, t); }
+  }
   // ---- the edges: a kerb between asphalt and pavement, and where a shape ends a slope that goes into the land ----
   const ride = (x, z, m) => town.joins.some(j => Math.abs(j.x - x) < 25 && Math.abs(j.z - z) < 25 && town.main(j, x, z).e < m); // on Murree Road, or nearer to it than m
   // At the two short Zero Point links the soil continues behind the
