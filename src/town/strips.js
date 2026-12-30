@@ -63,6 +63,28 @@ export function stripAt(town,x,z) {
   }
 }
 
+// The ground between the two roads of one street, whichever street it is: the two halves run in opposite directions,
+// lie on opposite sides of the point and leave at most 10 m between them. The owner of the game: nobody parks or sells there.
+const bare = name => name?.replace(/ \(.*/,'');
+export const STRIP = 10;
+export function betweenRoads(town,x,z,most = STRIP) {
+  const near = [];
+  for (const q of town.near(x,z)) {
+    if (!q.S.oneway || !q.S.name || !q.S.path || q.e < -.02 || q.e > most) continue;
+    if (q.s < .5 || q.s > q.S.path.length-.5) continue; // beyond its end
+    const p = q.S.path.at(q.s), l = Math.hypot(p.x-x,p.z-z) || 1;
+    near.push({ q, name: bare(q.S.name), ux: (p.x-x)/l, uz: (p.z-z)/l, dx: p.dx, dz: p.dz });
+  }
+  for (const a of near) for (const b of near) {
+    if (a.q.S === b.q.S || a.name !== b.name || a.q.e+b.q.e > most) continue;
+    if (a.ux*b.ux+a.uz*b.uz < -.85 && a.dx*b.dx+a.dz*b.dz < -.5) return a.q.S;
+  }
+  return null;
+}
+/** what may stand there: plants, lamps, poles, signs, fences and kerb stones. A thing that a photo shows there has ':real' in its seed */
+export const STRIP_THINGS = /^(plants|planter|palmBox|palmpot|whitepot|bush|shrub|roundBush|broadBush|shortPalm|sapling|polelamp|lamppost|pole|transformer|flood|floodpole|rail|bollard|kerbBlock|chowk)$/;
+export const mayStand = it => STRIP_THINGS.test(it.t) || /:real\d/.test(it.seed);
+
 // The map supplies two 90 cm footpaths. Where they do not meet,
 // fill only the empty part between their inside edges. Slice the cell
 // at each outline vertex. Between slices every edge is a straight line.
