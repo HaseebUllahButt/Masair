@@ -132,7 +132,7 @@ export class Locals {
         if (this.walkZone.closed(e.S, e.S.path.at(e.s, this.p))) continue;
       }
       const on = last ? 2 : this.leads(c, e.S, e.s, g); if (!J && Math.abs(bend) > most || !on) continue; out.push({ S: e.S, s: e.s, d: g, bend, ring: J ? { J, from: at, to: at + way } : null, like: (e.S === S && S.path.length > 90 ? 3 : Math.abs(bend) < .5 ? 2 : 1) * (w > 5.5 ? 1.6 : e.S.oneway && w > 3.8 ? 1.4 : c.bike ? .7 : .25) * (link ? .25 : 1) * (on === 1 ? .06 : 1) /* there he must turn round: rare */ * (J && Math.abs(bend) > 2.5 ? .08 : 1) /* all the way round and back: rare */ }); }
-    const M = N.join; if (M && S && c.kind.share > 0) { const R = this.D.roads.findIndex((r, i) => (r.way?.id ?? (i ? 'south' : 'north')) === M.road); if (R >= 0) { const bend = wrap(this.D.roads[R].at(M.s, this.p).a - h); if (Math.abs(bend) < 2.3) out.push({ road: R, s: M.s, bend, like: 2 }); } }
+    const M = N.join; if (M && S && c.kind.share > 0) { const R = this.D.roads.findIndex((r, i) => (r.way?.id ?? (i ? 'south' : 'north')) === M.road); if (R >= 0) { const bend = wrap(this.D.roads[R].at(M.s, this.p).a - h); if (Math.abs(bend) < Math.max(2.3, most)) out.push({ road: R, s: M.s, bend, like: 2 }); } }
     return out.length > 1 && !J && this.wide2(S) ? this.beside3(c, S, h, out) : out;
   }
   /** Out of a wide road of Islamabad: only the lanes next to a ramp take it. Nobody cuts across the fast lanes */
@@ -150,7 +150,7 @@ export class Locals {
     const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k);
     if (o === undefined) {
       o = 0; if (this.wide(c, S, s, d)) {
-        for (const a of this.arms(c, N.N, S, d, true)) { o = Math.max(o, a.road != null ? 2 : deep ? this.leads(c, a.S, a.s, a.d, deep - (S.pack || a.S !== S || S.a === S.b ? 1 : 0) /* small lanes along the same street do not count */) : this.wide(c, a.S, a.s, a.d) ? 2 : 0); if (o === 2) break; }
+        for (const a of this.arms(c, N.N, S, d, true, S.pack ? 2.3 : 2.9)) { o = Math.max(o, a.road != null ? 2 : deep ? this.leads(c, a.S, a.s, a.d, deep - (S.pack || a.S !== S || S.a === S.b ? 1 : 0) /* small lanes along the same street do not count */) : this.wide(c, a.S, a.s, a.d) ? 2 : 0); if (o === 2) break; }
         if (!o) o = S.pack ? +this.onward(c, N.N, S) * 2 : this.returns(c, S, d, N, deep);
       }
       this.goes.set(k, o);
@@ -247,6 +247,7 @@ export class Locals {
   choose(c, N, S, d, L) {
     if (N.back) return { S, s: N.ends[0].s, d: -d, bend: Math.PI };
     let l = this.arms(c, N, S, d); const z = c.zones.at(-1), M = z && !z.held && Math.abs(z.bend) > .7 && z.nodes.at(-1); if (M && Math.hypot(M.x - N.x, M.z - N.z) < 24) { const w = l.filter(a => Math.abs(a.bend) < .5); if (w.length) l = w; } /* one turn in one passage: nobody goes round and round */
+    if (!l.length) l = this.arms(c, N, S, d, false, 2.9); /* a sharp corner that leads on, as from Circular Road into Murree Road */
     if (!l.length && L) { const o = this.turnRound(c, L); if (o) return o; }
     if (!l.length) { l = this.arms(c, N, S, d, true, 2.9); const w = l.filter(a => a.road != null || this.wide(c, a.S, a.s, a.d)); if (w.length) l = w; } if (!l.length) { this.any = true; l = this.arms(c, N, S, d, true, 2.9); this.any = false; if (!c.bike && l.length > 1) { const w = l.map(a => a.S ? a.S.path.at(clamp(a.s + a.d * 8, 0, a.S.path.length - 1), this.p).w : 9), most = Math.max(...w); l = l.filter((a, i) => w[i] > most - .3); } /* all are too narrow for two cars: he takes the widest, never the lane beside it where he meets the bikes nose to nose */ } /* never without a way out */ let r = this.rnd() * l.reduce((a, o) => a + o.like, 0); const o = l.find(o => (r -= o.like) <= 0) ?? l[0] ?? null; if (o?.S && S?.pack && this.wide2(o.S) && !this.wide2(S)) this.nearLane(c, N, S, d, o); return o; }
   /** from a ramp he first drives in the lane beside it, not in the one he likes: he does not cut across the wide road */
@@ -802,6 +803,7 @@ export class Locals {
     this.indicate(c, P);
     if (c.near && Math.abs(this.D.rider.x - c.x) + Math.abs(this.D.rider.z - c.z) < 60) this.giveWay(c, P);
     if (zone && this.uTurn(zone) && zone.a - c.u < 24) this.behindTail(c, P, zone);
+    if (c.bike) this.besideTurn(c, P);
     if (zone) this.askTurn(c, P);
     if (c.end) { const d = T.x.length - 1 - c.u - c.hl - 1; if (d < P.gap) { P.gap = Math.max(.05, d); P.lead = 0; } }
     if (who?.soft) this.horn(c, P);
@@ -1026,6 +1028,16 @@ export class Locals {
       const on = (s - H.s) * H.d - c.hl; if (on < 1.5 || on > 32) continue;
       const dx = r.x - N.x, dz = r.z - N.z, d = Math.hypot(dx, dz); if (r.v > .8 ? d > 7 + r.v * 2.4 || d > 5 && dx * r.gx + dz * r.gz > 0 : d > 6 || c.wait > 5) continue; /* he stands in the mouth: they let him go for some seconds, then they drive on */
       const gap = Math.max(.05, on - 3.4); if (gap < P.gap) { P.gap = gap; P.lead = 0; }
+    }
+  }
+  /** b ahead turns off to the side where c would pass: c stays behind him */
+  besideTurn(c, P) {
+    const o = c.zones.find(o => o.b > c.u && o.a - c.u < 24); if (!o || o.road >= 0 || o.nodes[0].open != null) return;
+    for (const b of this.cars) {
+      if (b === c || b.bike || (b.x - c.x) ** 2 + (b.z - c.z) ** 2 > 200 || b.ch * c.ch + b.sh * c.sh < .5) continue;
+      const q = b.zones.find(q => q.way === o.way && q.nodes[0] === o.nodes[0]); if (!q || Math.abs(q.bend) < .7 || Math.abs(q.bend - o.bend) < .35) continue;
+      const lat = (c.z - b.z) * b.ch - (c.x - b.x) * b.sh, gap = (b.x - c.x) * c.ch + (b.z - c.z) * c.sh - b.hl - c.hl;
+      if (Math.abs(lat) < b.hw + c.hw + (lat * q.bend > 0 ? 2 : .6 /* on the outer side only close by: both may swing the same way first */) && gap > -b.hl && gap < P.gap) { P.gap = Math.max(.05, gap - .3); P.lead = b.v; }
     }
   }
   /** before a U-turn nobody drives up beside the one ahead: the tail of that one swings out */
