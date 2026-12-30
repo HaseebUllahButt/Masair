@@ -35,6 +35,7 @@ export default [
   station('gyq-bv-i8', 'Attock', 'اٹک', -297.7, 118.6, 134, '#b3c42f', '#b3202a', '#ffffff', 18),
   station('n40zpve', 'Safeway CNG', 'سیف وے سی این جی', -264.2, 84.3, 134, '#d2452b', '#ffffff', '#ffffff', 18),
   station('marir-shell', 'Shell', 'شیل', 71, -492.8, 87.4, '#ffd633', '#b7191c', '#b7191c', 24), // north 1920, left: open map and street photos of June 2024
+  station('murree-hascol', 'HASCOL', 'ہیسکول', 42.0, -845.3, 85.5, '#e2632c', '#ffffff', '#1f3a6e', 32), // north 2270, left: street photo 1999554265 of June 2024 and film frames f002, f003
   station('n29263gd', 'Total PARCO', 'ٹوٹل پارکو', 187.6, -2537.5, 118.3, '#edeae0', '#b31f29', '#157ba2'),
   station('n290vxvv', 'PSO', 'پی ایس او', 1586.6, -6148.4, 109, '#123a72', '#ffffff', '#78b730', 23),
   station('g1qi-j7-tj', 'PSO', 'پی ایس او', 106.4, -574.4, 265.7, '#156643', '#fff7e3', '#f0c030', 22),

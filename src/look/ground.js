@@ -1,6 +1,6 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
-import { SADDAR_DUST } from '../core/ground/murree.js';
+import { SADDAR_DUST, SHOP_TAR } from '../core/ground/murree.js';
 import { forPieces, withPieces } from '../core/pool.js';
 import { concrete, cover, market, raja } from './bazaar.js';
 import * as THREE from 'three';
@@ -492,6 +492,16 @@ export async function groundMaterials(ctx) {
           diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps), stone);
           gN.xy = mix(na.xy,vec2(.5),stone*.8);
           gR = mix(gR,.85,stone);
+        } else if (abs(vMix.y - ${SHOP_TAR}./255.) < .001) {
+          // Old asphalt breaks into grit beside the traffic. The joint
+          // wanders along the lane and fades beneath the dust.
+          float edge = vU.y - .38 + .55*(w0.b-.5) + .24*(w1.b-.5);
+          float gap = (1.-smoothstep(.012,.052 + fwidth(edge),abs(edge))) * (1.-calm);
+          float sand = smoothstep(-.55,1.45,edge + 1.8*(w0.b-.5) - .5*w1.g);
+          vec3 worn = vec3(.125,.119,.113)*(.62+.75*w1.b+.37*w0.b);
+          diffuseColor.rgb = mix(worn,ca*vec3(1.67,1.59,1.48),sand)
+            * (1.-.38*gap-.32*w0.r-.19*w1.g);
+          gR = .86;
         } else if (abs(vMix.y - 48./255.) < .001) {
           // Commercial Market shop fronts. Cars park across the apron.
           // Vary the angle and length of each pair of tyre marks in metres.
