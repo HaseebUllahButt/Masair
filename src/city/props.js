@@ -137,17 +137,13 @@ export function rack(F, R, lo) {
     for (const e of [0, Math.PI]) { const g = G.sub(0, 0, 0, e); g.m.face([g.at(-.23, y, .035), g.at(.23, y, .035), g.at(.21, top - .12, .03), g.at(.05, top, .01), g.at(-.05, top, .01), g.at(-.21, top - .12, .03)], [[0, h], [.46, h], [.44, .12], [.28, 0], [.18, 0], [.02, .12]], c, [.75, .75, 1, 1, 1, 1], L.CLOTH, 0, 0, 24); } }
 }
 /** Haider Road, photos of June 2024: a full bush from the ground up, 1.1 to 1.4 m high. Most are balls, some of the wide ones
- * are cut like a box. A dark body stands inside the leaves, so that nobody looks through. */
+ * are cut like a box. The leaves bring their own dark inside (foliage.js); the small body here only throws the shadow. */
 export function roundBush(F, R, low, signs, item) {
-  const wide = item.t === 'broadBush', square = wide && R.is(.4), r = (wide ? .72 : .55) * R.in(.94, 1), h = R.in(1.1, 1.38);
+  const wide = item.t === 'broadBush', square = wide && R.is(.4), r = (wide ? .72 : .55) * R.in(.94, 1), h = R.in(1.1, 1.38), k = r * (square ? .42 : .22);
   const leaf = m(L.LEAF, R.of([0x43562b, 0x43552e, 0x535d32])), turn = -Math.atan2(F.rz, F.rx), [x, y, z] = F.at(0, 0, 0);
-  if (square) {
-    F.box(-r * .84, r * .84, 0, h * .76, -r * .58, r * .58, leaf, 'u', .92, .45);
-    F.m.plant(4, x, y, z, r * .93, h * .95, r * .93, turn, R()); return;
-  }
-  const n = low ? 5 : 8, rings = [[0, .56, .42], [.22, .8, .62], [.66, .8, .92], [.93, .36, 1]];
-  for (let i = 1; i < rings.length; i++) { const [v0, a, d0] = rings[i - 1], [v1, b, d1] = rings[i]; F.tube(0, 0, h * v0, h * v1, r * a, r * b, n, leaf, i === 3, d0, d1); }
-  F.m.plant(0, x, y + h * .17, z, r * .89, h * .8, r * .89, R() * 6.28, R()); // the leaves reach 1.12 times as wide, and a fifth of their height below their foot
+  F.box(-k, k, 0, h * .6, -k, k, leaf, 'u', .9, .5);
+  if (square) for (const a of [0, Math.PI / 2]) F.m.plant(4, x, y, z, r * .66, h * .95, r, turn + a, R()); // two across each other: leaves on all four sides
+  else F.m.plant(3, x, y, z, r * .86, h * .98, r * .86, R() * 6.28, R());
 }
 
 /** a clipped hedge with orange or pink flowers, for the strip between two roads */
