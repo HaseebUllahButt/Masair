@@ -1,4 +1,4 @@
-import { apron, dustAt, roadPaint, shopMetres, walkRise, SHOP_TAR, SHOP_EDGE, WARIS_WALK } from './murree.js';
+import { apron, COMMITTEE_END, dustAt, roadPaint, shopMetres, walkRise, SHOP_TAR, SHOP_EDGE, WARIS_WALK } from './murree.js';
 import { redBank, redWalls } from '../../town/red.js';
 import { trenchBank } from './trench.js';
 import { spans, approach, rampField, mouths, pierIslands } from './faizabad.js';
@@ -175,7 +175,7 @@ export function buildChunk(id, net, near, route) {
     if (north > 9000 || L.mode !== 'kerb' || L.hide || L.shared || L.beside || L.open) return 1;
     // The shop rows in the film include fronts missing from the map.
     if (o.rib.route === 1 && (north >= 232 && north < 704 || north >= 2040 && north < 2404 ||
-        north >= 2460 && north < 2590 || north >= 3102 && north < 4710)) return SHOP_EDGE;
+        north >= 2460 && north < 2590 || north >= COMMITTEE_END && north < 4710)) return SHOP_EDGE;
     // Elsewhere estimate from nearby shop plots on this side of the road.
     shops ??= new Blocks(x0, z0, S, 56, near.flatMap(c => c.buildings.filter(b =>
       b.shops?.length || b.use === 'commercial' || b.use === 'retail' ||
@@ -249,7 +249,12 @@ export function buildChunk(id, net, near, route) {
   // KartaView 1999498761 and 1452825881. At the south merge the 25 cm
   // tiled wall and a plain ledge fit down to a gap of 35 cm. Stay inside
   // the point where a rider can cross to the other lane (nose + 4 m).
-  function splitWidth(way,s) { return way.id==='committee-s' && s>=way.nose[1]-8 && s<=way.nose[1]+4 ? .35 : NOSE; }
+  function splitWidth(way,s) {
+    // Open both faces together. The service road fills the last gap
+    // with asphalt before the two centre lines meet.
+    if (way.id === 'committee-n' && s >= COMMITTEE_END) return Infinity;
+    return way.id==='committee-s' && s>=way.nose[1]-8 && s<=way.nose[1]+4 ? .35 : NOSE;
+  }
   function beside(rib, E, s) {
     const w = net.ways.find(r => r.main === rib && s >= r.way.from - 2 && s <= r.way.to + 2); if (!w) return;
     const q = net.near(E.x, E.z, r => r === w); if (!q) return; const lat = Math.sign(q.side) * q.d; // the edge of the main road, seen from the middle of the way
@@ -590,7 +595,7 @@ export function buildChunk(id, net, near, route) {
       }
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
       // Start at kerb height and raise the parapet as the road descends.
-      const end=way && (way.id==='committee-s' ? way.nose[1]+4 : way.nose[1]+1);
+      const end=way && (way.id==='committee-n' ? COMMITTEE_END : way.id==='committee-s' ? way.nose[1]+4 : way.nose[1]+1);
       const cap=(o,h)=>way ? h*(.12+.88*smooth(way.nose[0]-1,way.nose[0]+7,o.s)*(1-smooth(end-8,end,o.s))) : Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
       // The front of the Committee Chowk wall uses tile coordinates in metres.
       const tiled = a.p.z < -1140 && a.p.z > -1800;
@@ -636,7 +641,14 @@ export function buildChunk(id, net, near, route) {
     const ta=toe(a,A)*(1-fa),tb=toe(b,B)*(1-fb);
     // Waris Khan. Dust hides much of the old yellow and black paint.
     // The wall and the station entrance have plain concrete beyond it.
-    const waris = ma >= 3450 && ma < 3876;
+    // Saddar, t001–008 and t019–051. Keep the paving at the Mall
+    // under dust and the paving at Bank Road clear. The shop fronts
+    // have worn concrete. The flat parking bay keeps its own surface.
+    const mall = ma >= 0 && ma < 216;
+    const saddarWalk = ma >= 344 && ma < 900;
+    const concreteWalk = saddarWalk || ma >= 3450 && ma < 3876;
+    const grit = mall ? .36 : saddarWalk ? .34 : concreteWalk ? .42 : 0;
+    const cover = f => grit + (1-grit)*f;
     const outside = ma >= 3456 && ma < 3498 ? .26 : A.sg < 0 ? a.paint?.outside : a.paint?.middle;
     const h = (o,k) => (A.sg < 0 ? walkRise(side,o.s) : .165) * smooth(0,1,k);
     const wa = A.room ?? 1.6, wb = B.room ?? 1.6, HA = h(a,ka), HB = h(b,kb);
@@ -657,9 +669,9 @@ export function buildChunk(id, net, near, route) {
       hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, ta, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, tb, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
       hard.q(mk(a, A, ta, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, tb, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));
       // Keep the same outline and blend the concrete into patches of grit.
-      const walk=(o,E,d,y,sk,f)=>waris
-        ? mk(o,E,d,y,0,1,0,LAY.concrete,COL.conc,sk,WARIS_WALK,LAY.dirt,.42+.58*f)
-        : mk(o,E,d,y,0,1,0,LAY.paver,COL.paver,sk,dustAt(o===a ? ma : mb),LAY.dirt,f);
+      const walk=(o,E,d,y,sk,f)=>concreteWalk
+        ? mk(o,E,d,y,0,1,0,LAY.concrete,COL.conc,sk,WARIS_WALK,LAY.dirt,cover(f))
+        : mk(o,E,d,y,0,1,0,LAY.paver,COL.paver,sk,dustAt(o===a ? ma : mb),LAY.dirt,cover(f));
       hard.q(walk(a,A,.24,HA,sa,fa),walk(a,A,wa,HA,sa*.95,fa),walk(b,B,wb,HB,sb*.95,fb),walk(b,B,.24,HB,sb,fb));
     }
     // Behind a wide divider pavement the lowered grid may still
@@ -696,9 +708,9 @@ export function buildChunk(id, net, near, route) {
         if (fill && d>w+.9) y=Math.min(y,net.land(x,z)-o.p.y-.01);
       }
       if(gravel)return hard.v(x,o.p.y+y,z,0,1,0,x,z,outer?COL.turf:COL.dust,sk*.95,LAY.dirt,LAY.grass,outer ? .76 : 0);
-      if (waris) return mk(o,E,d,y,0,1,0,LAY.concrete,COL.conc,sk*(outer ? .9 : .95),
-        WARIS_WALK,LAY.dirt,outer ? 1 : .42+.58*(o===a ? fa : fb));
-      return mk(o,E,d,y,0,1,0,LAY.paver,COL.dust,sk*(outer ? .9 : .95),dustAt(o===a ? ma : mb),LAY.dirt,outer?1:o===a?fa:fb);
+      if (concreteWalk) return mk(o,E,d,y,0,1,0,LAY.concrete,COL.conc,sk*(outer ? .9 : .95),
+        WARIS_WALK,LAY.dirt,outer ? 1 : cover(o===a ? fa : fb));
+      return mk(o,E,d,y,0,1,0,LAY.paver,COL.dust,sk*(outer ? .9 : .95),dustAt(o===a ? ma : mb),LAY.dirt,outer?1:cover(o===a?fa:fb));
     };
     hard.q(shoulder(a,A,wa,HA,sa,false),shoulder(a,A,wa,HA,sa,true),shoulder(b,B,wb,HB,sb,true),shoulder(b,B,wb,HB,sb,false));
   }

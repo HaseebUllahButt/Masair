@@ -54,9 +54,9 @@ export function plaza(F, e, h, S, Du, gh, fh, board) {
   hung(F, W, S, Du, board);
 }
 
-/** the side wall of a real building over the roof of its neighbour: bare cement with patches, pipes and dark streaks, or (face.flank) windows in the glass of the front */
+/** the side wall of a real building over the roof of its neighbour: bare cement with patches, pipes and dark streaks, or (face.flank) windows in the glass of the front, or (face.blank) the paint of the front without a window */
 export function flank(F, e, h, S) {
-  const { b, lod, lv } = S, f = b.real.face, W = e.len, lo = Math.max(0, (e.hide ?? 0) - .3), q = dice(b.id + 'flank' + e.a[0].toFixed(0)), step = h / lv, D = e.ds ?? 0, k = f.flank ? S.skin : m(f.skin === 'brick' ? L.BRICK : L.STAIN, f.skin === 'brick' ? f.wall : q.of([0xb7b0a3, 0xaaa396, 0xc0b8a8]));
+  const { b, lod, lv } = S, f = b.real.face, W = e.len, lo = Math.max(0, (e.hide ?? 0) - .3), q = dice(b.id + 'flank' + e.a[0].toFixed(0)), step = h / lv, D = e.ds ?? 0, k = f.flank || f.blank ? S.skin : m(f.skin === 'brick' ? L.BRICK : L.STAIN, f.skin === 'brick' ? f.wall : q.of([0xb7b0a3, 0xaaa396, 0xc0b8a8]));
   if (lo < .1) F.wall(0, W, -1.5, .4, 0, m(L.CONCRETE, 0x8d857b), .5, .7); F.wall(0, W, Math.max(.4, lo), h, 0, k, .8, 1, k.l === L.STAIN ? [Math.max(1, W / 5), Math.max(1, (h - lo) / 6)] : undefined); if (W < 2.4) return;
   { const G = S.c.signs, i = b.E.indexOf(e), side = b.E[(i + 1) % b.E.length].street ? 'left' : 'right'; // the side that a buyer before the front has on this hand
     for (const [key, o] of boardsOf(b.real)) { const id = o.side === side ? G.shops[b.id + '/' + key] : null; if (id == null || o.v < lo) continue; const w = Math.min(o.w, W - .2), u = side === 'left' ? W - .1 - w - Math.min(o.u, W - .2 - w) : .1 + Math.min(o.u, W - .2 - w); F.sign(u, u + w, o.v, o.v + w / FORM[formOf(o)], .05, G.rects[id], 70); } }
@@ -82,8 +82,12 @@ function disc(F, r, rect, c, lod) { const n = lod ? 10 : 20, p = i => { const a 
 export function yardWall(F, e, S) {
   const { b, lod } = S, f = b.real.face, W = e.len, c = m(SKIN[f.skin] ?? L.PLASTER, f.wall), H = 2.1, g0 = f.gate != null ? W * .35 : W, g1 = Math.min(W, g0 + 3.2);
   if (f.skin === 'sheet') { const n = Math.max(1, Math.round(W / 1.1)), t = W / n; for (let i = 0; i < n; i++) { const c0 = chance(e.a[0] + i, 3, i * 2), y = H - .12 + c0 * .3; F.box(i * t, (i + 1) * t - .01, -.6, y, -.05, 0, m(L.SHEET, c0 < .3 ? 0x8a5238 : dark(f.wall, .8 + c0 * .25)), '', 1, .7); } if (!lod) for (let i = 0; i <= n; i += 3) F.bar([Math.min(W, i * t), -.4, -.09], [Math.min(W, i * t), H + .35, -.09], .04, m(L.METAL, 0x6a6460)); } // old corrugated sheets, some of them all rust
-  else for (const [a, z] of [[0, g0], [g1, W]]) if (z - a > .2) { F.box(a, z, -1, H, -.2, 0, c, '', 1, .65); F.box(a, z, H, H + .1, -.26, .05, m(L.STONE, 0xb0a695), '', 1); }
+  else for (const [a, z] of [[0, g0], [g1, W]]) if (z - a > .2) { const thin = f.skin === 'brick'; F.box(a, z, -1, H, -.2, 0, c, thin ? 'f' : '', 1, .65); if (thin) F.wall(a, z, -1, H, 0, c, 1, .65, [Math.max(1, Math.round((z - a) / .84)), 3.7]); /* small old bricks, 7 cm high */ F.box(a, z, H, H + .1, -.26, .05, m(L.STONE, 0xb0a695), '', 1); }
   if (f.gate != null) { F.box(g0, g1, .06, H + .3, -.12, -.05, m(L.SHEET, f.gate), '', 1, .7); for (const u of [g0 - .3, g1]) F.box(Math.max(0, u), Math.min(W, u + .3), -1, H + .45, -.24, .04, c, '', 1, .65); }
   if (f.hedge) P.leafy && F.m.fine(() => { const R = S.R; for (let u = .5; u < W - .4; u += lod ? 1.5 : .62) P.leafy(F, u, H + R.in(-.1, .35), -.35 + R.in(-.1, .1), R.in(.4, .62), R, R.is(.08) ? 0xd9803a : 0x40702f); });
+  if (f.wood) { // a dark wood in the yard behind the wall, two rows deep: thickets that the page draws with the trees. f.wood = its height
+    const R = dice(b.id + 'wood'), deep = Math.max(...b.poly.map(([x, z]) => (e.a[0] - x) * e.nx + (e.a[1] - z) * e.nz));
+    for (const [d, r0, step, up] of [[2.4, 1.8, 3.4, 1], [6.4, 2.7, 5.2, 1.3]]) if (deep > d + r0) for (let u = Math.min(step * .55, W / 2); u < W - .8; u += step) { const h = f.wood * up * R.in(.7, 1.12), r = r0 * R.in(.86, 1), [x, y, z] = F.at(u + R.in(-.4, .4), .9, -d); F.m.plant(3, x, y, z, r * 1.5, h - 1.2, r, -Math.atan2(F.rz, F.rx) + (R.is(.5) ? Math.PI : 0), R() * .7); }
+  }
   hung(F, W, S, 0, null);
 }

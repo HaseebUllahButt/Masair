@@ -48,3 +48,10 @@ export const ADS = [
 
 /** Invented names of jewellers for the big dark boards that lean over the old bazaars. The drawings come again in several colours */
 export const DARK = [['Al-Madina Gold', 'المدینہ گولڈ'], ['Rawal Jewellers', 'راول جیولرز'], ['Sitara Gold House', 'ستارہ گولڈ ہاؤس'], ['Punjab Jewellers', 'پنجاب جیولرز'], ['Moti Mahal', 'موتی محل جیولرز'], ['Kashmir Gold Smith', 'کشمیر گولڈ سمتھ'], ['Taj Bangles', 'تاج چوڑی محل'], ['Zewar Palace', 'زیور پیلس']];
+/** the jewellers of Sarafa Bazar and New Sarafa Bazar (estimated names; those that the film shows stand in src/town/real-shops.js). Name lines, trade lines in both writings,
+ *  and the grounds and letters that the film idvK3c8V_9Q shows: black, brown, deep green and dusty cream */
+export const GOLDEN = {
+  names: ['Rehman', 'مارگلہ', 'Khawaja', 'شاہی', 'Chaudhry', 'شالیمار', 'Mughal', 'ہیرا', 'Sheikh', 'فردوس', 'Malik', 'گلشن', 'Bhatti', 'دلکش', 'Qureshi', 'انمول', 'Ansari', 'الماس', 'Siddiqui', 'فیروزہ', 'Zaman', 'نیلم', 'Hamdan', 'مرجان', 'Ittefaq', 'زیور محل', 'Sitara', 'کندن', 'Mehran', 'دلہن', 'Rawal', 'الفتح', 'Pothohar', 'الکریم', 'Margalla', 'البرکت', 'Shahi', 'الفیصل', 'Shalimar', 'نیو پنجاب', 'Heera', 'ہلال', 'Firdous', 'عثمان', 'Gulshan', 'عمران', 'Dilkash', 'ہارون', 'Anmol', 'جنید', 'Almas', 'بلال', 'Feroza', 'طارق', 'Neelam', 'کامران', 'Marjan', 'عدنان', 'Zewar', 'شاہد', 'Kundan', 'سوہنا', 'Dulhan', 'راجہ', 'Al-Fateh', 'بٹ', 'Al-Karim', 'خواجہ صاحب', 'Al-Barkat', 'چوہدری برادرز', 'Al-Faisal', 'مغلیہ', 'New Punjab', 'میاں جی', 'Crescent', 'ملک برادرز', 'Usman', 'نیو قریشی', 'Imran', 'انصار', 'Haroon', 'صدیق', 'Junaid', 'زمان', 'Bilal', 'حمزہ', 'Tariq', 'اتفاق', 'Kamran', 'ستارہ', 'Adnan', 'مہران', 'Shahid', 'راول', 'Sohna', 'پوٹھوہار'],
+  trades: [['Jewellers', 'جیولرز'], ['& Sons Jewellers', 'اینڈ سنز جیولرز'], ['Gold & Diamonds', 'گولڈ اینڈ ڈائمنڈ'], ['Gold Smith', 'گولڈ سمتھ'], ['Silver House', 'سلور ہاؤس']],
+  looks: [['#111010', '#f2c22e'], ['#17130f', '#f4efe2'], ['#231a12', '#e8c877'], ['#14372c', '#f1ead6'], ['#b5a88e', '#4a2e22']],
+};

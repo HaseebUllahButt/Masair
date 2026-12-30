@@ -188,6 +188,7 @@ Scenery that is not part of the plan (Islamabad) comes from its own worker. `cit
 - The whole sign sheets come after Ride is shown (`sheets.js`): up to 4 strips in one picture at the start screen, 1 while riding and on a phone, fewer where a strip is slow or the pictures get longer than 50 ms by it. After a fault they go on at the failed strip. Test: `node src/city/dev/signs.mjs <built folder> [--time=night] [--slow=6] [--fault=1] [--phone=1]`.
 - `take(d, then)`: d = `{ g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids], lod }` from the worker (lod 0 near, 1 middle, 2 far: the rider can touch only what is 0). It is sent in small steps, at most one new piece in a frame, then `then(mesh)` gets the mesh. It is in the scene but not visible: show it with `mesh.visible = true`.
 - `mesh.userData.detail(false)` leaves out the parts drawn inside `F.fine`.
+- `mesh.userData.detail(on, metres)`: a block in its middle form loses its thin parts far away. `SLIM` (mesh.js) holds the steps: from 170 m on, parts thinner than about 15 cm; from 280 m, 25 cm; from 440 m, 40 cm. There they are smaller than one dot of the screen. Upright things taller than 5 m stay. `node src/city/dev/drawn.mjs --at=n2070` counts what the card draws, by kind and distance.
 - `fill(id, { trees, people, parked, lights })`: Float32Arrays of a block, as `cell()` in `worker.js` makes them. `fill(id)` takes them away.
 - `walls({ parked })`: boxes for touches and falls. Take them away with `drop`, like each mesh.
 - The worker builds with `mesh.js` and `placekit.js` only. One mesh for each 64 m block and form, not one for each house.
@@ -203,7 +204,7 @@ only that test browser then loads the draft.
 
 ## Tools
 
-pq = the one queue for all test jobs: /home/haseeb/dev/me/hehe/misc/.pindi-play/tools/pq
+pq = the one queue for all test jobs: ../.pindi-play/tools/pq
 
     python3 -I src/city/dev/make_textures.py ../.pindi-data/city-tex public/tex/city
     pq cpu node src/city/dev/make_signs.mjs                      # run again when shops.json or the signs of a landmark change
@@ -232,8 +233,6 @@ pq = the one queue for all test jobs: /home/haseeb/dev/me/hehe/misc/.pindi-play/
 **Old places:** a modelled landmark lists the older ones it takes over in `replaces`. Those are no longer drawn.
 Guessed (infill) blocks that would hide a landmark from the road are left out, and no tree or bus shelter stands in that view.
 
-Faizabad lots (models by MODELS): the coach terminal and the guest house stand by the mapped bus stand and hotels (north 8626 and 8567), the workshops by the mapped alignment workshop (south 1648).
-The loop garden (north 9511) is guessed. `lot()` in places.js looks for level ground at road height, one metre clear of every road. A low concrete base fills the slope.
 
 ## Islamabad: from Faizabad to Rawal Lake
 
