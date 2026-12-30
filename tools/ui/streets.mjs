@@ -7,7 +7,7 @@ import { line } from './roads.mjs';
 const J = f => JSON.parse(readFileSync(new URL(`../../../.pindi-data/osm/${f}.json`, import.meta.url), 'utf8')).elements, xz = p => [(p.lon - 73.065) * 111320 * Math.cos(33.6 * Math.PI / 180), (33.6 - p.lat) * 110574];
 const name = t => (t['name:en'] ?? t.name ?? '').split(';')[0].trim().replace(/\s+/g, ' '), ways = J('roads');
 const STREET = /^(trunk|primary|secondary|tertiary|residential|living_street|unclassified|pedestrian|service)(_link)?$/, LARGE = /^(trunk|primary|secondary|tertiary)/, roads = [];
-for (const { id, tags: t, geometry: g } of ways) if (STREET.test(t.highway) && !/parking_aisle|driveway/.test(t.service) && !/^(no|private)$/.test(t.access) && g?.length > 1) roads.push([id, +LARGE.test(t.highway), name(t), ...line(g.map(xz), 1)]);
+for (const { id, tags: t, geometry: g } of ways) if (STREET.test(t.highway) && !/parking_aisle|driveway/.test(t.service) && !(t.highway === 'service' && /^(no|private)$/.test(t.access)) && g?.length > 1) roads.push([id, +LARGE.test(t.highway), name(t), ...line(g.map(xz), 1)]);
 // a chowk is a point or a roundabout with that word in its name, never a shop, a stop or an office beside it. One name stands once
 const bare = n => n.toLowerCase().replace(/[^a-z0-9]|[aeiou]/g, ''), chowks = [], all = [...J('poi').filter(e => e.type === 'node'), ...ways.filter(e => e.tags.junction === 'roundabout')];
 const found = all.filter(({ tags: t = {} }) => /\b(chowk|chock)\b|چوک/i.test(`${t.name} ${t['name:en']}`) && !['amenity', 'office', 'shop', 'public_transport', 'bus', 'building'].some(k => t[k]) && t.highway !== 'bus_stop').map(e => ({ n: name(e.tags), g: (e.geometry ?? [e]).map(xz) }));
