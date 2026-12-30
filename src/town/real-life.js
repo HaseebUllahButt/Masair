@@ -1,17 +1,17 @@
-// Banni Chowk, thing by thing: what stood there in the street pictures of August and September 2026. Inside this circle no rule parks or places anything.
+// Two places thing by thing, as pictures show them: Banni Chowk and Jamia Masjid Road. No rule parks anything there.
+// 1. Banni Chowk, street pictures of August and September 2026. Inside this circle no rule places anything at all.
 // Metres east (e) and south (s) of the old mark of the tower, as in real-banni.js, read by eye with a van or a door as the scale: good to 1 or 2 m. h: the compass direction its front looks to.
 // Seen but not made: a black van with a yellow roof (no such paint), a cart wrapped in cloth beside the parked vans, a goat, and a pickup at Rahat Pharmacy that would stand on the asphalt of the game.
-import { FIT } from '../city/sizes.js';
+import { FIT, FOOT } from '../city/sizes.js';
 import { dice } from '../city/mesh.js';
 import { bikeLooks } from '../city/bikeshapes.js';
 import { paintFor } from '../ride/mix.js';
 import { POSE } from '../city/people.js';
 
 const MARK = [-275.2, -2392.78], ROUND = 50, ID = 'banni:real';
-/** only the list below stands here */
-export const listed = (x, z) => Math.hypot(x - MARK[0], z - MARK[1]) < ROUND;
-/** a thing of the list, by its seed */
-export const onList = seed => String(seed).startsWith(ID);
+const round = (x, z) => Math.hypot(x - MARK[0], z - MARK[1]) < ROUND;
+/** a thing of the two lists, by its seed */
+export const onList = seed => /^(banni|jamia):real/.test(seed);
 
 const VANS = [ // the open corner between Kohati Bazaar and Circular Road: k10_90, k10_180, aug26_kohati_219 and 264
   ['every', 'blue', 25.5, 2.9, 80], ['bolan', 'white', 21.9, 3, 262], ['bolan', 'white', 22.2, 5.1, 258], ['bolan', 'white', 20.4, 9.3, 292], ['park-raviLoad', 'white', 18.2, 3.1, 78],
@@ -39,13 +39,12 @@ const PEOPLE = [
   [0, -11.6, 18.4, 'crouch', -10.8, 18.8], [1, -10.7, 18.9, 'crouch', -11.6, 18.4], // before M Ismail: centre_180
 ];
 const spot = (e, s) => [MARK[0] + e, MARK[1] + s];
-/** does one of these bikes stand right before this front? Then its goods stay inside, on the ground there is no room for them */
-export const flush = f => BIKES.some(([, e, s]) => { const [x, z] = spot(e, s), dx = x - f.a[0], dz = z - f.a[1], u = dx * f.rx + dz * f.rz, d = dx * f.nx + dz * f.nz; return u > -.5 && u < f.len + .5 && d > 0 && d < 2.8; });
 /** is this one of the people of the list? They may stand up to 1 m from their place */
 export const inList = (x, z) => PEOPLE.some(([, e, s]) => Math.hypot(MARK[0] + e - x, MARK[1] + s - z) < 1.1);
 
 /** a seed for which choose() of city/parked.js takes this model and a clean paint of this sort */
-const PAINT = { white: (r, g, b) => Math.min(r, g, b) > 220, cream: (r, g, b) => r > 220 && b < 215, silver: (r, g, b) => Math.abs(r - 180) < 6 && b > r, blue: (r, g, b) => r < 165 && b > r + 15 };
+const PAINT = { white: (r, g, b) => Math.min(r, g, b) > 220, cream: (r, g, b) => r > 220 && b < 215, silver: (r, g, b) => Math.abs(r - 181) < 7 && Math.abs(b - 186) < 9, blue: (r, g, b) => r < 165 && b > r + 15,
+  grey: (r, g, b) => r > 90 && r < 135 && Math.abs(r - b) < 25, dark: (r, g, b) => Math.max(r, g, b) < 85, red: (r, g, b) => r > 130 && g < 90 };
 function carSeed(t, model, paint, id) {
   for (let n = 0; n < 20000; n++) {
     const seed = id + '.' + n, q = dice('parked' + (dice(t + seed)() * 1e6 | 0)), list = Object.entries(FIT[t]); let k = q() * list.reduce((a, b) => a + b[1], 0), m = list[0][0]; for (const [name, v] of list) if ((k -= v) < 0) { m = name; break; }
@@ -58,7 +57,7 @@ function bikeSeed(had, x, z, colour, id) {
 }
 const NARROW = [-.3, .3, -.98, .98, 1.38], NEAR = [0, .2, -.2, .4, -.4, .65, -.65, .9, -.9], STEPS = NEAR.flatMap(a => NEAR.map(b => [a, b])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 /** puts the list on the ground, before any rule. Whatever finds no room within 1.2 m of its place is named in lost */
-export function placeList({ put, person, land, items, lost }) {
+function placeList({ put, person, land, items, lost }) {
   const way = h => [Math.sin(h * Math.PI / 180), -Math.cos(h * Math.PI / 180)], free = c => c.tag === 'door' || c.tag === 'way' && /^way/.test(c.own); // the ways that the rules keep open
   const set = (name, e, s, make) => { for (const [a, b] of STEPS) { const it = make(...spot(e + a, s + b)); if (it) return it; } lost.push(`Banni Chowk: ${name} at ${e.toFixed(1)}, ${s.toFixed(1)} finds no room`); return null; };
   VANS.forEach(([model, paint, e, s, h], i) => { const [a, b] = way(h), seed = carSeed('van', model, paint, ID + i); set(model, e, s, (x, z) => put('van', x, z, a, b, seed, { real: true, kerb: .2, skip: free })); });
@@ -67,4 +66,48 @@ export function placeList({ put, person, land, items, lost }) {
   PEOPLE.forEach(([kind, e, s, pose, e1, s1, seat], i) => { const b = benches[seat], [x1, z1] = spot(e1, s1), face = (x, z) => Math.atan2(x1 - x, z1 - z), o = { real: true, skip: c => free(c) || c.tag === 'front' && c.y0 > land(...spot(e, s)) + 1.6 /* a cloth over his head */ };
     if (seat === undefined) set('person ' + i, e, s, (x, z) => person(kind, x, z, face(x, z), POSE[pose], ID + 'who' + i, o));
     else if (b) { const u = i % 2 ? 1.25 : .42, x = b.x + b.rx * u - b.rz * .15, z = b.z + b.rz * u + b.rx * .15; if (!person(kind, x, z, Math.atan2(-b.rz, b.rx), POSE.sit, ID + 'who' + i, { ...o, with: 'bench' + b.seed, y: b.y, seat: .46 })) lost.push('Banni Chowk: nobody sits on the bench ' + seat); } });
+}
+
+// 2. Jamia Masjid Road. One ride of 19 July 2024 gives a photo about every 10 m (KartaView 9179897, frames 015 to 068), and each parked vehicle and bike below stands in one of them.
+// Metres of the road, counted from its west end, good to about 4 m; the turn is an estimate. In the frames 015 to 018, 022 to 024, 034, 052 and 055 the metres of the map were wrong: the order of the photos gives them.
+// Not made: three jeeps, a dark Hiace and a red loader rickshaw (no such model), the light blue, light green and dark green paint of three cars. The fruit carts and cloth stalls of the photos (north side 200 to 305 m, 370 to 500 m, 600 to 650 m) stay out: the owner wants no carts.
+// No room in the game: a white van at 634 m and a white box truck at 717 m north, a pickup at 688 m south, six bikes at the mouths of side lanes.
+const JAMIA = 'Jamia Masjid Road', END = 741; // from here on the circle of Banni Chowk
+/** [metre, model, paint, how far the nose turns from the road to the shops, in degrees: over 90 it looks against the traffic of its side]. t: another sort of vehicle */
+const NORTH = [[316, 'city', 'silver', 118], [321.5, 'corolla', 'white', 112], [327.5, 'corolla', 'white', 60], [357.5, 'every', 'white', 25], [413.5, 'park-raviLoad', 'white', 150], [420.5, 'bolan', 'white', 165], [426.5, 'park-raviLoad', 'white', 176],
+  [461, 'alto', 'white', 20], [520, 'alto', 'white', 8], [566, 'park-raviLoad', 'white', 172], [583, 'swift', 'white', 10], [607.5, 'corolla', 'dark', 14], [617, 'civic', 'silver', 10], [625, 'alto', 'white', 170]];
+const SOUTH = [[105, 'wagonr', 'grey', 8], [124.5, 'bolan', 'white', 176], [146.5, 'every', 'blue', 4], [153, 'wagonr', 'white', 6], [173, 'corolla', 'grey', 10], [188, 'alto', 'silver', 6],
+  [317, 'mehran', 'dark', 22], [322.5, 'swift', 'dark', 26], [333, 'alto', 'silver', 14], [373, 'mehran', 'dark', 16], [385, 'alto', 'silver', 12], [426, 'bolan', 'white', 10], [434, 'cultus', 'white', 8], [447.5, 'every', 'white', 172],
+  [536, 'mehran', 'grey', 12], [543.5, 'cultus', 'red', 10], [561, 'park-raviLoad', 'white', 170], [566, 'park-raviLoad', 'white', 8], [572.5, 'corolla', 'silver', 8], [585, 'alto', 'white', 6], [628, 'alto', 'silver', 10], [633, 'cultus', 'red', 12],
+  [661, 'park-raviLoad', 'white', 172], [701, 'wagonr', 'dark', 176], [709.5, 'alto', 'grey', 12], [714.5, 'alto', 'white', 14], [727, 'corolla', 'silver', 10]];
+const WAITING = [[1, 289, 'qingqi'], [1, 351, 'rickshaw'], [1, 364.5, 'qingqi'], [1, 368.5, 'rickshaw'], [1, 477.5, 'rickshaw'], [1, 482, 'rickshaw'], [1, 645.5, 'rickshaw'], [1, 649.5, 'rickshaw'], [1, 732, 'rickshaw'], [-1, 543, 'rickshaw']];
+/** bikes, all with the back to the road. Rows: from, to, metres between two. Then the single ones */
+const ROWS = { '-1': [[100, 116, 1.25], [130, 167, 1.3], [352, 362, 1.7]], 1: [[108, 117, 1.15], [127, 139, 1.15]] };
+const SINGLE = { '-1': [214.5, 219, 222, 226, 285, 444, 452, 458, 493, 499, 500.5, 513, 537, 539, 598, 599.5, 674, 677.5, 680.5, 692, 694, 697, 709, 711.5],
+  1: [218, 221, 257, 259, 282, 357, 392.5, 397, 437, 440, 443, 459, 462, 485, 488, 496, 498.5, 501, 509, 511.5, 513, 531, 555, 558.5, 596, 600, 601.5, 603, 667, 669, 671.5, 674, 681] };
+/** ESTIMATED: no photo looks at the first 100 m. A few bikes in threes, as in the photos that follow, so that the road is one whole */
+for (const [sg, at] of [[-1, [18, 43, 69, 88]], [1, [24, 51, 82]]]) for (const s of at) SINGLE[sg].push(s, s + 1.2, s + 2.5);
+
+/** the lists on the ground of this plan: path = the line of Jamia Masjid Road, if the plan holds it */
+export function lists(streets) {
+  const P = streets.find(S => S.name === JAMIA && S.path)?.path, all = BIKES.map(([, e, s]) => spot(e, s)), side = (s, sg, e) => { const p = P.at(s), l = (p.w / 2 + e) * sg; return [p.x + p.rx * l, p.z + p.rz * l]; };
+  const bikes = P ? [-1, 1].flatMap(sg => [...ROWS[sg].flatMap(([a, b, gap], k) => Array.from({ length: Math.floor((b - a) / gap) + 1 }, (_, i) => a + i * gap + dice('row' + sg + k + i).in(-.12, .12))), ...SINGLE[sg]].filter(s => s < Math.min(END, P.length)).map((s, i) => { const R = dice('jamia bike' + sg + i); return { sg, s, a: (sg < 0 ? 62 : 118) + R.in(-16, 16), c: R.is(.46) ? 'r' : R.is(.85) ? 'b' : 'x', id: `jamia:real${sg < 0 ? 'n' : 's'}${i}` }; })) : [];
+  for (const b of bikes) all.push(side(b.s, b.sg, 1.25));
+  const road = (x, z) => { if (!P) return false; const q = P.nearest(x, z); return q.s < END + 1 && q.d < P.at(q.s).w / 2 + 9; };
+  return {
+    /** does only the list decide here? */
+    listed: (x, z, t) => round(x, z) || PARKS.test(t) && road(x, z), round, house: (S, x, z) => S.name === JAMIA || round(x, z),
+    /** does one of the bikes stand right before this front? Then its goods stay inside, on the ground there is no room for them */
+    flush: f => all.some(([x, z]) => { const dx = x - f.a[0], dz = z - f.a[1], u = dx * f.rx + dz * f.rz, d = dx * f.nx + dz * f.nz; return u > -.5 && u < f.len + .5 && d > 0 && d < 2.8; }),
+    place(K) { placeList(K); if (P) street(K, P, side, bikes); },
+  };
+}
+const PARKS = /^(bike|loadbike|car|van|rickshaw|coach|pickup|truck|tanker|hiace|qingqi|donkey|barrow)$/, VAN = /bolan|every|ravi|mehran|alto/;
+const ASIDE = [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3], OUT = [0, .25, .5, .8, 1.2, 1.7];
+function street({ put, land, items, lost }, P, side, bikes) {
+  const free = c => c.tag === 'door' || c.tag === 'landmark room' /* the row west and east of the gate of the Markazi Jamia Masjid; the gate itself has no bikes in ROWS */ || c.tag === 'way' && /^way/.test(c.own), nose = (s, sg, a) => { const p = P.at(s), c = Math.cos(a * Math.PI / 180) * -sg, n = Math.sin(a * Math.PI / 180) * sg; return [p.dx * c + p.rx * n, p.dz * c + p.rz * n]; };
+  const set = (name, s, sg, a, long, wide, aside, make) => { const r = a * Math.PI / 180, e = Math.abs(Math.sin(r)) * long + Math.abs(Math.cos(r)) * wide + .3; for (const o of OUT) for (const d of aside) { const it = make(...side(s + d, sg, e + o), ...nose(s + d, sg, a)); if (it) return true; } if (name !== 'bike' && Math.min(a, 180 - a) > 4) return set(name, s, sg, a > 90 ? 177 : 3, long, wide, aside, make); /* no room at an angle: along the road */ lost.push(`Jamia Masjid Road: ${name} at ${s.toFixed(0)} ${sg < 0 ? 'north' : 'south'} finds no room`); };
+  for (const [sg, list] of [[-1, NORTH], [1, SOUTH]]) list.forEach(([s, model, paint, a], i) => { const t = VAN.test(model) ? 'van' : 'car', low = !/bolan|every|ravi/.test(model), f = FOOT[t], seed = carSeed(t, model, paint, `jamia:real${sg < 0 ? 'N' : 'S'}${i}`); set(model, s, sg, a, f[1], f[3], ASIDE, (x, z, dx, dz) => put(t, x, z, dx, dz, seed, { real: true, kerb: .2, skip: low ? c => free(c) || c.tag === 'front' && c.y0 > land(x, z) + 1.6 /* a cloth roof over a low car */ : free })); });
+  WAITING.forEach(([sg, s, t], i) => { const f = FOOT[t]; set(t, s, sg, 5, f[1], f[3], ASIDE, (x, z, dx, dz) => put(t, x, z, dx, dz, 'jamia:real' + i, { real: true, kerb: .2, skip: free })); });
+  for (const { sg, s, a, c, id } of bikes) set('bike', s, sg, a, .98, .3, ASIDE.slice(0, 5), (x, z, dx, dz) => { const it = put('bike', x, z, -dz, dx, id, { real: true, kerb: .15, foot: NARROW, skip: free }); if (it && c !== 'x') it.seed = bikeSeed(items(x, z).filter(o => o !== it), x, z, c, id); return it; });
 }
