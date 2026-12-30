@@ -15,16 +15,16 @@ The table describes the visible blocks. Black and yellow means alternating block
 | 706–790 | Open dusty parking edge, with short slopes at the ends | Black and yellow, little wear | None | t042–046 |
 | 790–850 | Black and yellow, then a flat fuel entrance | Black and yellow, little wear | None | t047–048 |
 | 850–924 | Worn black and yellow along the wall | Black and yellow, little wear | None | t049–052 |
-| 924–1090 | Dust and open entrances | Black and yellow, little wear | None | t053–062 |
+| 924–1090 | Flat dusty concrete to the wall | Black and yellow, little wear | None | t053–062 |
 | 1090–1160 | A short worn black and yellow kerb | Black and yellow, little wear | None | t063–065, q01 |
 | 1160–1440 | Mostly hidden at the crossing | Black and yellow, high blocks at the rail bridge | None visible | q02–05 |
 | 1440–1890 | Black and yellow, clear at the wall | Black and yellow, little wear | None visible | q06–09 |
 | 1890–2040 | Partly hidden, estimated faded | Black and yellow at the stairs | Faint near the station | q10–11 |
 | 2040–2590 | Dusty open shop edge | Worn black and yellow | None | q12–19, 1999499433 and 1999499273 south, 1999554249 and 1999554329 north |
 | 2590–3090 | Tiled wall, thin edge line | Plain grey kerb under the piers | None visible in the cut | q20–23 |
-| 3090–3560 | Mostly open, parked bikes | Faded black and yellow | None visible | q24–33 |
+| 3090–3560 | Flat entrances and short kerbs, see below | Faded black and yellow | None visible | q24–33 |
 | 3560–3730 | Plain shop edge | Worn black and yellow at the station | None visible | q34–37, 2000078281 |
-| 3730–4710 | Open, dusty | Faded black and yellow where visible | None visible, traffic hides much of the road | q38–55 |
+| 3730–4710 | Open, except for one grey kerb and the planter | Faded black and yellow where visible | None visible, traffic hides much of the road | q38–55 |
 | 4710–5330 | Concrete flyover wall | Concrete divider | Clear, some wear | q56–60, 1999558745, 1999558841, 1999558921, 1999496089 south |
 | 5330–5680 | Black and yellow, clear | Worn black and yellow with a yellow edge line | Clear to worn | q61–63, 1999559273, 1999559337, 1999495753 south, 2000081129 |
 | 5680–5980 | Black and yellow, worn | Worn black and yellow | Faint | q64–66, 1999495609 south, 2000081353 |
@@ -36,6 +36,24 @@ The table describes the visible blocks. Black and yellow means alternating block
 | 8190–8620 | Worn black and yellow against the wall | Black and yellow, worn | Faint | 1999561865, 1999561945, 1999562057, 1999421593 south |
 | 8620–8750 | Worn black and yellow, partly hidden | Black and yellow, little wear | Clear | 1999421433 south, 1999562281 |
 | 8750–9000 | Dust and concrete at the ramp | Black and yellow, little wear | Clear at the bridge | 1999562393. Estimate after 8758 m |
+
+## Northbound shop fronts
+
+These estimates use north road metres. The surface lane carries the shop edge at Committee Chowk and Chandni Chowk.
+The underpass and flyover keep their walls. The ends slope over six metres.
+
+| Metres | Left side | Evidence |
+|---|---|---|
+| 924–1090 | Light dusty concrete at road level | t053–062 |
+| 2040–2590 | Worn asphalt and dust to the shop steps | Street views at 2180 and 2520, film f001–015 |
+| 3090–3102 | Keep the tiled wall | f026–027 |
+| 3103–3455 | Open at 3103–3156, 3181–3203, 3262–3284 and 3399–3455. Low worn kerbs between them. | f027–048 and street view at 3429 |
+| 3456–3604 | Brick walk with a worn black and yellow kerb | KartaView 2000078121, 1 July 2024 |
+| 3730–3835 | Flat beside the shops, grey kerb from about 3766 | f055–064 |
+| 3836–4710 | Worn asphalt and dust along the shops. Keep the planter near 3950 and the separate flyover wall. | f065–104 |
+
+The f frames come from real/murree-20-47. They show the same ride as the q frames.
+The camera position and traffic hide parts of the kerbs. The limits can differ by about 10 m.
 
 ## Source limits
 
