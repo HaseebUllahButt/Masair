@@ -2,7 +2,7 @@
 // of points in front of it, one per metre: along the left side of its street, round the corner, along the next street. It drives on
 // that line and stops for whatever stands on it: other vehicles, the rider, somebody who fell. One crossing is for one of two lines that
 // cut each other. At the mouths of Murree Road a vehicle keeps its body and only changes its list: here it is ours, there of drivers.js.
-import { STOPS, allowed, streetList, streetSpeed, liking, lively } from './traffic-kinds.js';
+import { byApron, STOPS, allowed, streetList, streetSpeed, liking, lively } from './traffic-kinds.js';
 import { Car, Drivers, Ghost } from '../ride/drivers.js';
 import { Leg, Pass, Rest, Zone } from './things.js';
 import { cart, cartPace, cartSpace, passCart, pullIn } from './cart.js';
@@ -968,7 +968,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
   /** his speed, and one step along his line */
   advance(c, P, dt, v0) {
     const { who } = P;
-    const s0 = who?.soft === 2 ? (c.bike ? .8 : 1.1) : who?.soft && P.lead < .3 ? (c.bike ? 2 : 3.6) : c.bike ? .9 : 1.3, want = s0 + Math.max(0, c.v * 1.0 + c.v * (c.v - P.lead) / 3.6); const free = c.open && c.clear && P.gap >= P.seen; /* nobody in sight: the end of his view is not a standing vehicle */ let a = c.halt || c.hit > 0 ? -5 : P.rests ? -1.9 : 1.7 * (1 - (c.v / Math.max(v0, .1)) ** 4 - (free ? 0 : (want / Math.max(P.gap, .25)) ** 2)); a = clamp(a, -6.5, 1.7); const v = clamp(c.v + a * dt, 0, Math.max(Math.min(c.open ? 16 : 14, P.crawl), c.v - 6 * dt)), go = Math.max(0, Math.min(v * dt, P.gap - .35)); c.v = Math.min(v, go / dt + .04); if (c.rev > 0) { const s = Math.min(c.rev, (c.bike ? .8 : 1) * dt); c.rev -= s; c.u -= s + go; c.v = 0; } c.vs = Math.max(c.v, (c.vs ?? c.v) - 9 * dt); c.u += go; c.braking = a < -.9 || c.v < .1; c.wait = c.v < .4 ? c.wait + dt : 0; c.still = c.v < .25 ? c.still + dt : 0; if (!c.still) c.stood = this.t; c.by = who && P.gap < 6 ? who.c?.id ?? (who.soft === 2 ? 'people' : 'rider') : c.ask ? 'crossing ' + c.ask.N.id : '';
+    const s0 = who?.soft === 2 ? (c.bike ? .8 : 1.1) : who?.soft && P.lead < .3 ? (c.bike ? 2 : 3.6) : c.bike ? .9 : 1.3, want = s0 + Math.max(0, c.v * 1.0 + c.v * (c.v - P.lead) / 3.6); const free = (c.open || byApron(c.leg?.S)) && c.clear && P.gap >= P.seen; /* nobody in sight: the end of his view is not a standing vehicle */ let a = c.halt || c.hit > 0 ? -5 : P.rests ? -1.9 : 1.7 * (1 - (c.v / Math.max(v0, .1)) ** 4 - (free ? 0 : (want / Math.max(P.gap, .25)) ** 2)); a = clamp(a, -6.5, 1.7); const v = clamp(c.v + a * dt, 0, Math.max(Math.min(c.open ? 16 : 14, P.crawl), c.v - 6 * dt)), go = Math.max(0, Math.min(v * dt, P.gap - .35)); c.v = Math.min(v, go / dt + .04); if (c.rev > 0) { const s = Math.min(c.rev, (c.bike ? .8 : 1) * dt); c.rev -= s; c.u -= s + go; c.v = 0; } c.vs = Math.max(c.v, (c.vs ?? c.v) - 9 * dt); c.u += go; c.braking = a < -.9 || c.v < .1; c.wait = c.v < .4 ? c.wait + dt : 0; c.still = c.v < .25 ? c.still + dt : 0; if (!c.still) c.stood = this.t; c.by = who && P.gap < 6 ? who.c?.id ?? (who.soft === 2 ? 'people' : 'rider') : c.ask ? 'crossing ' + c.ask.N.id : '';
   }
   /** the crossings that lie behind him */
   leaveZones(c) {
