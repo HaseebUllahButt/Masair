@@ -7,12 +7,12 @@ import { structure, wall, columns, cutFace } from './islamabad.js';
 import { barriers } from './isb-part.js';
 import { NORTH, SOUTH, aprons, marketStreet, wallKerb } from './market.js';
 import { approach, edgeOf } from './surfaces.js';
-import { stripRoad, yellowEdge, stripAt, fillStrips } from './strips.js';
+import { stripHeight, stripRoad, yellowEdge, stripAt, fillStrips } from './strips.js';
 export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
 // Wide Saidpur Road, KartaView 1999472217 and 1999475561, 30 June 2024.
 // The half metre blocks and yellow edge line face the planted strip only.
-const SAIDPUR_PAINT = 224;
+const STRONG_PAINT = 224;
 const saidpur = street => {
   const id = street.edges[0][15];
   return id === 233822657 || id === 233822658;
@@ -429,6 +429,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   const lift = (shape,x,z) => {
     if (shape.apron) return 0;
     if (isb || shape.divider) return KERB;
+    const median = stripAt(town,x,z);
+    if (median === 'haider') return stripHeight(median);
     // A side lane can be nearer than Circular Road at the corner.
     // Keep the whole mouth flat, then rise along the side road.
     let rise = KERB;
@@ -465,6 +467,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         const sand = dust && dust*(.29+.16*Math.sin(x*.67+z*.52));
         const strip = !isb && stripAt(town,x,z);
         if (strip) {
+          if (strip === 'haider') {
+            pts.set(k,hard.v(x,y+stripHeight(strip),z,slope(x,z),x,z,[.93,.73,.54],shade(x,z,y),LAY.dirt));
+            return pts.get(k);
+          }
           const grass = strip === 'fourth', brick = strip === 'bakery' || strip === 'sixth';
           const layer = grass ? LAY.grass : brick ? LAY.paver : LAY.concrete;
           const tint = grass ? [.72,.87,.58] : brick ? [.92,.86,.79] : [.78,.76,.71];
@@ -540,7 +546,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           const strip = !isb && stripAt(town,x,z);
           const wall = street?.flatPair && wallKerb(next);
           const flag = wall ? (wall==='paint' ? PAINT : 0)
-            : street && saidpur(street) && next.lat > 0 ? SAIDPUR_PAINT
+            : strip === 'haider' || street && saidpur(street) && next.lat > 0 ? STRONG_PAINT
             : strip ? (strip==='sixth' || yellowEdge(strip,x,z) ? PAINT : 0)
             : kind === 'kerb' && lip(x,z) || style && !style.paint ? 0 : PAINT;
           // Keep the full riding lip. Dust hides its foot. Individual exposed
@@ -549,7 +555,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           const grey = .81 - .49*chip**6;
           const v = (p,y,up,s,l) => {
             const light = up > 0 || kind === 'ride' ? s : s*.8;
-            if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],flag === SAIDPUR_PAINT ? 2*l : l,up,WHITE,light,0,0,0,flag);
+            if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],flag === STRONG_PAINT ? 2*l : l,up,WHITE,light,0,0,0,flag);
             return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up*2+chip,[grey,grey*.96,grey*.91],light,
               LAY.concrete,LAY.dirt,(style?.dirt ?? .6)*(up > 0 ? .24*chip : .98));
           };
