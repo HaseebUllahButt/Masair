@@ -64,7 +64,7 @@ export async function cityMaterial(ctx) {
       vTint *= manyC;
       #endif
       vA = vec4( uKind.z > 0.5 ? vec2( 0.0 ) : wuv, tint.a, 0.0 ); float sg = step( 0.5, key.y ), pale = mod( floor( key.y * 0.5 ), 2.0 ), pic = mod( floor( key.y * 0.25 ), 2.0 ); vB = vec4( key.x + 256.0 * floor( key.y * 0.125 ), sg + pic, 0.0, 0.0 ); // Frame.picture packs these
-      if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; if ( vB.w > 6.5 && key.x != 5.0 && key.x != 26.0 && key.x != 22.0 && key.x != 24.0 ) vA.w = 0.60 * ( 1.0 - uLamps ); } // kind 7 on a wall: a shop room with tubes, lit by day too (day in mesh.js)
+      if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; if ( vB.w > 6.5 && key.x != 5.0 && key.x != 26.0 && key.x != 22.0 && key.x != 24.0 ) vA.w = 1.3 * ( 1.0 - uLamps ); } // kind 7 on a wall: a shop room with tubes, lit by day too (day in mesh.js)
       else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( pale > 0.5 ? 2.2 : 4.4, pale > 0.5 ? 1.5 : sg > 0.5 ? 5.2 : 7.0, uLamps ) + ( pale > 0.5 ? 0.10 : sg * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
       if ( uKind.w > 0.5 ) vB.y = -1.0;
       ${SWAY}`);
