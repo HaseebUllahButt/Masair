@@ -291,6 +291,8 @@ The game loads the detailed curves and road surfaces with their cells.
 ```sh
 node tools/map/town/city.mjs --expanded > "$CITY_SPACES"
 python3 tools/map/town/new_roads.py 1 --city "$CITY_SPACES"
+node tools/map/pack.mjs
+node tools/map/check.mjs
 node tools/map/town/check.mjs
 node tools/map/town/old_city.mjs 227 23526301 263937153 254853652 256127044 256127045 491118043 491118047 491118045
 node tools/closed_ways.mjs
