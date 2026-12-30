@@ -228,10 +228,14 @@ export function buildChunk(id, net, near, route) {
 
   // ---------- second ways: the road below, from the fork to the merge ----------
   /** the main road beside a way: open while the way still lies against it, a parapet from the nose of the island on */
+  // KartaView 1999498761 and 1452825881. At the south merge the 25 cm
+  // tiled wall and a plain ledge fit down to a gap of 35 cm. Stay inside
+  // the point where a rider can cross to the other lane (nose + 4 m).
+  const splitWidth=(way,s)=>way.id==='committee-s' && s>=way.nose[1]-8 && s<=way.nose[1]+4 ? .35 : NOSE;
   function beside(rib, E, s) {
     const w = net.ways.find(r => r.main === rib && s >= r.way.from - 2 && s <= r.way.to + 2); if (!w) return;
     const q = net.near(E.x, E.z, r => r === w); if (!q) return; const lat = Math.sign(q.side) * q.d; // the edge of the main road, seen from the middle of the way
-    if (lat < -q.hw + .02) return; if (lat < q.hw + NOSE) { E.shared = true; E.open = 1; E.mode = 'kerb'; E.k = 0; } else { E.beside = true; E.open = 0; E.mode = w.deep ? 'sunk' : 'raised'; E.k = 1; }
+    if (lat < -q.hw + .02) return; if (lat < q.hw + splitWidth(w.way,s)) { E.shared = true; E.open = 1; E.mode = 'kerb'; E.k = 0; } else { E.beside = true; E.open = 0; E.mode = w.deep ? 'sunk' : 'raised'; E.k = 1; }
   }
   /** the edges of the way itself: nothing on the left while it lies inside the main road, on the right the island */
   function forkEdge(rib, E, sg) {
@@ -239,7 +243,7 @@ export function buildChunk(id, net, near, route) {
     E.hide = E.gap <= 0; E.cross = net.onOther(E.x + E.ox * .5, E.z + E.oz * .5, E.y, rib, .7, 1.3, 'route') || net.onOther(E.x + E.ox * 1.6, E.z + E.oz * 1.6, E.y, rib, .7, 1.3, 'route');
     E.open = E.gap < NOSE || E.cross ? 1 : 0; E.isl = !E.hide && !E.open; E.wide = q && q.y - E.y > 3.6 ? Math.min(2, E.gap - .1) : E.gap - .43;
     // beside an open cut: a plain ledge up to the back of the wall. Above the covered box the street is one surface: shell.js draws it up to here
-    E.deep = rib.deep; if (E.deep) { E.cross = false; E.open = E.gap < NOSE ? 1 : 0; E.isl = !E.hide && !E.open; E.wide = E.gap - .26; const box = covered(rib.main.P), at = q ? (q.i + q.t) * 2 : -1; if (box && at > box[0] - .01 && at < box[1] + .01) { E.roof = true; E.isl = false; E.open = E.cross = 1; } }
+    E.deep = rib.deep; if (E.deep) { const box = covered(rib.main.P), at = q ? (q.i + q.t) * 2 : -1; E.cross = false; E.open = E.gap < splitWidth(rib.way,at) ? 1 : 0; E.isl = !E.hide && !E.open; E.wide = E.gap - .26; if (box && at > box[0] - .01 && at < box[1] + .01) { E.roof = true; E.isl = false; E.open = E.cross = 1; } }
   }
   function wayRow(o) {
     const lanes = paintedLanes(o.rib.P, o.s);
@@ -565,7 +569,8 @@ export function buildChunk(id, net, near, route) {
       }
       const ha = Math.max(0.2, T.height(A.x, A.z) + 0.16 - a.p.y), hb = Math.max(0.2, T.height(B.x, B.z) + 0.16 - b.p.y);
       // Start at kerb height and raise the parapet as the road descends.
-      const cap=(o,h)=>way ? h*(.12+.88*smooth(way.nose[0]-1,way.nose[0]+7,o.s)*(1-smooth(way.nose[1]-7,way.nose[1]+1,o.s))) : Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
+      const end=way && (way.id==='committee-s' ? way.nose[1]+4 : way.nose[1]+1);
+      const cap=(o,h)=>way ? h*(.12+.88*smooth(way.nose[0]-1,way.nose[0]+7,o.s)*(1-smooth(end-8,end,o.s))) : Math.min(h,.16+(Math.max(.2,-o.e+.16)+.74)*smooth(.30,1.15,-o.e));
       // The front of the Committee Chowk wall uses tile coordinates in metres.
       const tiled = a.p.z < -1140 && a.p.z > -1800;
       const v = (o, E, d, h, nx, ny, nz, c, sk, lay = tiled ? 40 : 0) => hard.v(E.x + E.ox * d, o.p.y + cap(o,h), E.z + E.oz * d, nx, ny, nz, o.s, lay === 40 ? cap(o,h) : h + d, c, sk, lay, lay, 0, 0);
