@@ -21,6 +21,7 @@ const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
 // are about 8 m wrong. Boards of makers (Union Star, Vespa) are plain letters. The house itself is drawn like its neighbours (no face), only schools, mosque and
 // police yard have their own form.
 const circ = (side, x, z, w, levels, o) => ({ street: 'Circular Road', near: 20, side, x, z, w, levels, ...o });
+const gold = (side, x, z, w, levels, o) => ({ street: 'Sarafa Bazar', near: 14, side, x, z, w, levels, ...o });
 export const REAL = [
   // Commercial Market Road, the west side, from the south
   { ...west(-3612, 14, 4, { name: 'Building shell', open: false, face: { skin: 'concrete', wall: 0xb9b2a4, win: 'hole', fill: 0xa8694c } }), x: 519 },
@@ -106,6 +107,12 @@ export const REAL = [
   circ('west', -235, -2359, 5, 2, { name: 'Mana Printers', shops: [{ u: [0, 5], trade: 'print', board: B('MANA PRINTERS', null, '#ebe6dc', '#2c6c9c') }] }), // 3:16
   circ('west', -242, -2363, 7, 2, { name: 'Qaiser Panaflex', shops: [{ u: [0, 7], trade: 'print', board: B(null, 'قیصر پینا فلیکس', '#c2242c', '#ffffff') }] }), // 3:20
   circ('west', -259, -2371, 6, 2, { name: 'Tyre Hub', shops: [{ u: [0, 6], trade: 'auto', board: B('TYRE HUB', null, '#dcd8ce', '#2c2c30') }] }), // 3:07
+  // Sarafa Bazar (street 31): four jewellers read from the film idvK3c8V_9Q of July 2025. Saleem Gold and Patiala stand beside each other in the wide part (02:18 to 02:30, on the right), Najmi (00:00) and
+  // Al-Ghousia (00:24) in the narrow lane. Names, order and colours are seen. Where along the street, and the side of the two in the lane, is estimated: the film shows no point that the map knows
+  gold('south', -270.6, -1902.2, 7, 3, { name: 'Saleem Gold', shops: [{ u: [0, 7], trade: 'jewel', bays: 2, board: B('SALEEM GOLD', null, '#121110', '#f2c22e') }], boards: [B(null, 'سلیم گولڈ', '#121110', '#ffffff', { u: .4, v: 5.2, w: 6.2 })] }),
+  gold('south', -263.6, -1900.9, 6, 3, { name: 'Patiala', shops: [{ u: [0, 6], trade: 'jewel', bays: 2, board: B('Patiala Jewellers', null, '#17130f', '#f4efe2') }] }),
+  gold('north', -430, -1933.9, 4, 3, { name: 'Najmi', shops: [{ u: [0, 4], trade: 'jewel', board: B('NAJMI JEWELLERS', null, '#1a1512', '#e8c877') }] }),
+  gold('north', -417, -1933.6, 5, 3, { name: 'Al-Ghousia', shops: [{ u: [0, 5], trade: 'jewel', board: B('AL-GHOUSIA JEWELLERS', null, '#231a12', '#f0d48a') }] }),
 ];
 /** all boards of an entry with their numbers: [key, board]. Those of the ground floor first */
 export const boardsOf = r => [...(r.shops ?? []).flatMap((s, i) => s.board ? [[`s${i}`, s.board]] : []), ...(r.boards ?? []).map((b, i) => [`b${i}`, b])];

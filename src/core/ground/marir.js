@@ -33,11 +33,24 @@ export function marirHeight(x,z,base) {
     * fade((-z-29)/35)*fade((z+594)/40);
   const level = base + (-4.65-base)*weight;
   if (x < -95 || x > 90 || z < -360 || z > -130) return level;
-  const cut = fade((x+95)/46)*fade((z+360)/62)*fade((13-bankDistance(x,z,leh))/9);
+  // The bank below Abdullah Cloth runs steeply up to the pavement.
+  // Keep the channel bed and flatten the approaches on the shop side.
+  const shop = fade((z+208-.76*x)/10)*fade((x+38)/14)*fade((38-x)/16);
+  const bank = bankDistance(x,z,leh);
+  const cut = fade((x+95)/46)*fade((z+360)/62)*fade((13-8*shop-bank)/(9-6*shop));
   return level + (waterLevel-1-level)*cut;
 }
 
 export const tipu = r => r.id === '1302809154-0' || r.id === '1302809155-0' || r.id === '1302809156-0';
+
+// Distances along each carriageway. Keep the parapet at full height
+// past both banks and the two ends of the open cut, then slope it down.
+const northWalls = [[1592,1648]];
+const southWalls = [[19866,19880],[19904,19960]];
+export function marirWall(dir,s) {
+  if (dir===1 && s>=1592 && s<1648 || dir===2 && s>=19866 && s<19960)
+    return (dir===1 ? northWalls : southWalls).find(([lo,hi])=>s>=lo && s<hi);
+}
 
 // Tipu Road, KartaView 30 June 2024. Grey concrete and band on the ramps
 // (1999499945, 1999499993), red bar (1999499849), boards and lamps on
@@ -100,6 +113,26 @@ export function tipuPanel(mesh,net,a,b,soil,dirt,sky) {
     const face=(bottom,top,c)=>mesh.q(end(-w,bottom,c),end(w,bottom,c),end(w,top,c),end(-w,top,c));
     face(roofY,topY,grey);
     if (entry) face(bar,roofY,[.72,.07,.04]);
+    else {
+      // Return the two ramp walls across the top of the tunnel portal.
+      // The bridge path stays level and clear up to this wall.
+      const cap=(d,u,y,n,up=0)=>mesh.v(
+        o.c[0]+o.rx*d+o.dx*u,y,o.c[2]+o.rz*d+o.dz*u,
+        o.dx*n,up,o.dz*n,d,y+u,grey,.8);
+      const h=topY+.93, r=w+.28;
+      for (const u of [0,-.32]){
+        const n=u===0?1:-1;
+        mesh.q(cap(-r,u,topY,n),cap(r,u,topY,n),cap(r,u,h,n),cap(-r,u,h,n));
+      }
+      // Close both ends where the cross wall meets the ramp walls.
+      for (const side of [-1,1]){
+        const end=(u,y)=>mesh.v(
+          o.c[0]+o.rx*side*r+o.dx*u,y,o.c[2]+o.rz*side*r+o.dz*u,
+          o.rx*side,0,o.rz*side,u,y,grey,.8);
+        mesh.q(end(0,topY),end(-.32,topY),end(-.32,h),end(0,h));
+      }
+      mesh.q(cap(-r,0,h,0,1),cap(r,0,h,0,1),cap(r,-.32,h,0,1),cap(-r,-.32,h,0,1));
+    }
   }
   if (entry || a.i%2) return;
   // Follow the actual wall chord, even at the two tight bends.

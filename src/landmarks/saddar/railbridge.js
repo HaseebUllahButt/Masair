@@ -42,10 +42,18 @@ const fore = (ahead, o) => {
   return { ...o, at: { x: +(o.at.x + Math.sin(h) * ahead).toFixed(2), z: +(o.at.z - Math.cos(h) * ahead).toFixed(2), heading: o.at.heading }, near: F => o.near(shift(F)), middle: F => o.middle(shift(F)), far: F => o.far(shift(F)), solid: o.solid.map(q => ({ ...q, box: box(q.box) })), lights: o.lights.map(back) };
 };
 const S = 7, S2 = 5, south = bridge({ D: 5, a: [-21.8, -.6], z: [19.4, -.16], m: [-2.6, -.34], v: 5.25, g: 1.75, L: -38, R: 50, S: [S, S], B: [.3, 5],
-  more(F, lod, { at, a, v }) { if (lod) return; F.board('clean', -17, v + .1, 15.6, .14); const u = at(a, 0); for (let i = 0; i < 7; i++) { const w = u - 3.6 - i * 1.3; F.box(w, w + 1.22, -.3, .8, 1.2 + i * .75, 1.75 + i * .75, i % 2 ? YELLOW : BLACK, 'u'); } } });
+  more(F, lod, { at, a, v }) { if (lod) return; F.board('clean', -23, v + .1, 15.6, .14); const u = at(a, 0); for (let i = 0; i < 7; i++) { const w = u - 3.6 - i * 1.3; F.box(w, w + 1.22, -.3, .8, 1.2 + i * .75, 1.75 + i * .75, i % 2 ? YELLOW : BLACK, 'u'); } } });
 const north = bridge({ D: 10, a: [-26, -.54], z: [15.3, -.4], m: [-6.3, -.53], v: 4.75, g: 1.9, L: -66, R: 60, S: [.3, S2], B: [7, 7] });
+// the row of yellow and black concrete blocks along the left kerb under the bridge (photo 2000068633 of July 2024): each at its own place, a little out of line. Where the kerb opens there is none
+const BLOCKS = [[-18.59, 1.9], [-17.02, 1.79], [-15.45, 1.67], [-13.88, 1.59], [-12.3, 1.51], [-10.73, 1.37], [-9.15, 1.22], [-7.57, 1.11], [-5.98, 1.01], [-4.39, .85], [13.53, -.12], [15.2, -.11], [16.87, -.08], [18.54, -.08]], jog = i => (i * 7 % 5 - 2) * .02 - .3;
+const blocks = (F, lod) => BLOCKS.forEach(([u, q], i) => {
+  const d = q + jog(i); if (lod > 1) { const n = BLOCKS[i + 1]; if (i % 2 && u - BLOCKS[i - 1][0] < 2) return; F.box(u - .75, (n && n[0] - u < 2 ? n[0] : u) + .75, 0, .84, d - .15, d + .15, i % 4 ? YELLOW : BLACK, ''); return; }
+  for (let k = 0; k < 4; k++) { const a = u - .75 + k * .375, b = a + .375, m = (k + i) % 2 ? YELLOW : BLACK; for (const g of [1, -1]) for (const [v, w, e, f] of [[0, .3, .28, .24], [.3, .84, .24, .1]]) { const c = [[a, v, d + g * e], [b, v, d + g * e], [b, w, d + g * f], [a, w, d + g * f]]; F.face(g > 0 ? c : c.slice().reverse(), m); } F.face([[a, .84, d + .1], [b, .84, d + .1], [b, .84, d - .1], [a, .84, d - .1]], m); }
+  if (!lod) for (const g of [1, -1]) { const x = u + g * .75, c = [[x, 0, d + .28], [x, 0, d - .28], [x, .3, d - .24], [x, .84, d - .1], [x, .84, d + .1], [x, .3, d + .24]]; F.face(g > 0 ? c : c.slice().reverse(), BLACK); }
+});
 const lamp = (u, d) => ({ u, d, v: 4.6, colour: 0xffe2b4, power: .7, radius: 10 });
 export default [
   fore(S, { id: 'railSouth', at: { x: -145.59, z: -22.28, heading: 209.7 }, size: south.size, signs: { clean: { en: 'KEEP RAWALPINDI CLEAN', ur: 'صاف پنڈی، پیارا پنڈی', bg: '#127a78', fg: '#ffffff', c2: '#ffe14a', shape: 10 } }, ...forms(south.draw), solid: south.solid, lights: [lamp(-11, -2.5), lamp(8, -2.5)] }),
   fore(S2, { id: 'railNorth', at: { x: -130.98, z: -33.26, heading: 197.53 }, size: north.size, signs: {}, ...forms(north.draw), solid: north.solid, lights: [lamp(-14, -5), lamp(5, -5)] }),
+  fore(2.3, { id: 'marirBlocks', at: { x: -162.05, z: -27.6, heading: 129.73 }, size: [38.7, 3.2, 1.2], signs: {}, ...forms(blocks), solid: BLOCKS.map(([u, q], i) => ({ box: [u - .75, u + .75, q + jog(i) - .28, q + jog(i) + .28], y0: .05, y1: .85 })), lights: [] }),
 ];
