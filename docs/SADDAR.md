@@ -106,3 +106,23 @@ The paving is dull paving stone in blocks of about 20 cm. Do not use the wall ti
 - Left side, 344 to 852 (December 2026): the stone front of the mosque is about 29 m long. The Little People board stands over the Metro shop, 388 to 404. The transformer rack with three transformers stands at 717 to 733 on open ground. Its banner text is ours. The hoarding at the corner of Adamjee Road is measured in t024 and t025: at 462, 11.3 m wide, 4 m high, its foot 5.8 m over the road. Its picture and words are ours. METRO builds the white steel stair at about 462 to 485.
 - Left side, 444 to 852: the film shows cars along the edge, hardly a parked bike and no seller. `FEW` in `src/city/layout.js` keeps it so.
 - Wires, 344 to 926: the film shows thin power lines only, so no thick black bundle hangs there (`THIN` in `src/city/layout.js`).
+
+## Garden walls and old tracks, north 1005 to 1322 m
+
+Sources: 11 street photos of 30 June 2024 (KartaView 1999531881 to 1999532153, they look south) and the ride film of 6 November 2026 (l01 to l03). The places are about 5 m exact. Module: `src/landmarks/saddar/marrir.js`.
+
+| Metres | Side | What stands there | Proof |
+| --- | --- | --- | --- |
+| 1008 to 1058 | right | grey garden wall, low houses behind, green motorway sign on two posts | seen 2024 |
+| 1058 to 1107 | right | pale wall under large trees, green switch box | seen 2024 |
+| 1107 to 1146 | right | sand wall with piers; a garden restaurant with a striped awning. The name on its board is ours | seen 2024, name estimated |
+| 1146 to 1167 | right | stone gate house with two roofs | seen 2024 |
+| 1167 to 1186 | right | open ground under trees, no parking sign | seen 2024 |
+| 1200 to 1212 | right | red brick wall with wire, dark sheet gate, road blocks, a red snack stand | seen 2024 |
+| 1215 to 1231 | right | low rubble wall, green tin shed, very large tree | seen 2024 |
+| 1240 to 1322 | right | long grey wall of the railway land, wire on top. The last piece stands behind the station stairs | seen 2024, its last 18 m estimated |
+| 1125 to 1158 | left | peeled wall of the hospital, green roof for cars | seen 2026, metres estimated |
+| 1228 to 1254 | left | dusty yard, concrete skip, broken wall, large tree | seen 2026 (l03) |
+| 1296 to 1321 | left | low brick wall with trees behind | seen 2024 |
+
+The pavement is wide and nearly empty: hardly a shop, a parked bike or a seller. Two old railway tracks cross both roads at 1227 and 1262 m (open map). They are flat, and nothing stands on them.

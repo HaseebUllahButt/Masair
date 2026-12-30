@@ -27,9 +27,9 @@ const CITY = GREEN_Z;
 const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6, bag: 11 };
 const STEP = 34; // metres between poles
-const FEW = [['north', 426, 852]], few = (tag, n) => FEW.some(([t, a, b]) => t === tag && n > a && n < b); // here the ride film shows hardly a parked bike and no seller (t025 to t048)
-const NO_POLES = [['north', 490, 690], ['north', 745, 926]]; // the garden wall at Saddar: the ride film shows no pole and no wire along it (t048 to t053). Before it only single poles near the transformers (t029 to t047)
-const THIN = [['north', 344, 926]]; // thin power lines only: the ride film shows no thick black bundle here (t020 to t053)
+const FEW = [['north', 426, 852], ['north', 1160, 1330], ['south', 1004, 1330]], few = (tag, n) => FEW.some(([t, a, b]) => t === tag && n > a && n < b); // here the ride film shows hardly a parked bike and no seller (t025 to t048)
+const NO_POLES = [['north', 490, 690], ['north', 745, 926], ['north', 1165, 1330], ['south', 1008, 1330]]; // the garden wall at Saddar: the ride film shows no pole and no wire along it (t048 to t053). Before it only single poles near the transformers (t029 to t047)
+const THIN = [['north', 344, 926], ['north', 1004, 1330]]; // thin power lines only: the ride film shows no thick black bundle here (t020 to t053)
 /** the busiest parts of the road, in north metres (round 12). What stands there is a guess after the crowded bazaars of the town: no street picture shows these pavements.
  *  spots: at the road edge, each some 11 m. line: how full of bikes. wares: before the shops */
 const BAZAAR = [
@@ -49,13 +49,16 @@ const BAZAAR = [
   { from: 852, to: 932, side: 'north', cars: .08, spots: [], line: .06, kerb: 3.2, wares: ['cone'], busy: 0, wall: .02 },
   { from: 932, to: 962, side: 'north', cars: .75, spots: ['rehri'], line: .8, kerb: 3.2, wares: ['sacks', 'cartons', 'plants'], busy: .9, wall: .2 },
   { from: 962, to: 1004, side: 'north', cars: .95, spots: [], line: .3, kerb: 3.2, wares: ['cone', 'sacks'], busy: .4, wall: .08 },
-  { from: 1004, to: 1240, side: 'north', cars: .4, spots: ['rehri', 'umbrella', 'fruitcart', 'degh', 'rehri'], line: .85, kerb: 3.2, wares: ['cartons', 'bricks', 'chairs', 'water', 'tyres', 'sacks', 'bundle', 'cone'], busy: 1, wall: .7 },
+  // 1004 to 1330, left: cars nose in before the raw concrete house, some bikes at the hospital wall, then two fuel stations and a dusty yard (t059 to t065, l01 to l03, photos of June 2024)
+  { from: 1004, to: 1062, side: 'north', cars: .85, spots: [], line: .08, kerb: 3.2, wares: ['cone', 'bricks'], busy: .35, wall: .08 },
+  { from: 1062, to: 1160, side: 'north', cars: .4, spots: [], line: .3, kerb: 3.2, wares: ['cone', 'plants'], busy: .35, wall: .08 },
+  { from: 1160, to: 1330, side: 'north', cars: 0, spots: [], line: .03, kerb: 3.2, wares: ['cone'], busy: .25, wall: .04 },
   { from: 344, to: 640, side: 'south', cars: .3, spots: ['rehri', 'fruitcart', 'umbrella'], line: .4, kerb: 3.2, wares: ['plants', 'pots', 'bookpile', 'swatch', 'heap'], busy: .5, wall: .35 },
   { from: 746, to: 846, side: 'south', cars: .35, spots: ['umbrella', 'juice', 'fruitcart', 'rehri'], line: .95, kerb: 3.2, wares: ['tyres', 'chairs', 'water', 'cartons', 'board', 'cone', 'drum'], busy: 1, wall: .7 },
   // the car dealers and the cream yard wall: cars in a row, no sellers (t049 to t052). Then the plazas: cars and bikes before them, few sellers (t052 to t057)
   { from: 846, to: 912, side: 'south', cars: .95, spots: [], line: .12, kerb: 3.2, wares: ['cone', 'tyres'], busy: .3, wall: .08 },
   { from: 912, to: 1004, side: 'south', cars: .7, spots: ['rehri'], line: .7, kerb: 3.2, wares: ['cartons', 'chairs', 'water'], busy: .6, wall: .25 },
-  { from: 1004, to: 1240, side: 'south', cars: .4, spots: ['rehri', 'fruitcart', 'umbrella', 'degh'], line: .75, kerb: 3.2, wares: ['cartons', 'chairs', 'tyres', 'sacks', 'water', 'cone'], busy: .75, wall: .6 },
+  { from: 1004, to: 1330, side: 'south', cars: .02, spots: [], line: .01, kerb: 3.2, wares: ['cone'], busy: .12, wall: 0 }, // garden walls and an empty wide walk: the photos of June 2024 show one snack stand and hardly a person
   { from: 1880, to: 2290, spots: ['fruitcart', 'umbrella', 'juice', 'rehri', 'tikka', 'umbrella', 'fruitcart'], line: .7, wares: ['cartons', 'chairs', 'water', 'board', 'glasscase', 'rack', 'plants', 'bookpile'] }, // Liaquat Bagh: snacks, papers, travellers
   { from: 2900, to: 3200, spots: ['umbrella', 'fruitcart', 'rehri', 'degh', 'juice', 'umbrella'], line: .8, wares: ['cartons', 'bundle', 'chairs', 'water', 'heap', 'shoerow', 'rack', 'cone', 'sacks'] }, // Committee Chowk: hotels, coach passengers
   { from: 3290, to: 3830, spots: ['rehri', 'umbrella', 'fruitcart', 'rehri', 'degh', 'umbrella'], line: .92, wares: ['chairs', 'chairs', 'cartons', 'bundle', 'pots', 'water', 'tyres', 'sacks', 'heap', 'cone'] }, // Waris Khan: bikes, chairs, tools

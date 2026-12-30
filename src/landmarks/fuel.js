@@ -32,8 +32,8 @@ function station(shop, en, ur, x, z, heading, bg, fg, c2, W = 24) {
     people: [{ kind: 'youth', pose: 'stand', u: -a * .42 + 1.9, d: -5.3, look: 200 }, { kind: 'man', pose: 'talk', u: a * .42 + .1, d: -3.4, look: 180 }, { kind: 'man', pose: 'stand', u: k0 + kiosk + .4, d: -11.5, look: 20 }] };
 }
 export default [
-  station('gyq-bv-i8', 'Attock', 'اٹک', -297.7, 118.6, 134, '#07644b', '#ffffff', '#f0a030', 18),
-  station('n40zpve', 'Safeway CNG', 'سیف وے سی این جی', -264.2, 84.3, 134, '#15448f', '#ffffff', '#ffffff', 18),
+  station('gyq-bv-i8', 'Attock', 'اٹک', -297.7, 118.6, 134, '#b3c42f', '#b3202a', '#ffffff', 18),
+  station('n40zpve', 'Safeway CNG', 'سیف وے سی این جی', -264.2, 84.3, 134, '#d2452b', '#ffffff', '#ffffff', 18),
   station('n29263gd', 'Total PARCO', 'ٹوٹل پارکو', 187.6, -2537.5, 118.3, '#edeae0', '#b31f29', '#157ba2'),
   station('n290vxvv', 'PSO', 'پی ایس او', 1586.6, -6148.4, 109, '#123a72', '#ffffff', '#78b730', 23),
   station('g1qi-j7-tj', 'PSO', 'پی ایس او', 106.4, -574.4, 265.7, '#156643', '#fff7e3', '#f0c030', 22),
