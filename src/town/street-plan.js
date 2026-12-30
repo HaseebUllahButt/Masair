@@ -17,6 +17,7 @@ import { POSE } from '../city/people.js';
 import { realPlaces } from './real-place.js';
 import { edgeOf } from './surfaces.js';
 import { nameShops } from './shop-names.js';
+import { pack, unpack } from './street-plan-file.js';
 import { byStrip } from './market.js';
 import { stripRoad, stripAt, stretch } from './strips.js';
 
@@ -394,7 +395,9 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // the simple form of a bike only where another thing stands between it and the road
   const COVER = /^(bike|rehri|fruitcart|cart|fruit|juice|car|van|rickshaw|umbrella|degh|glasscase|crates|sacks|cartons|heap|shoerow|bundle|tikka|chai)$/;
   for (const c of blocks.values()) for (const it of c.items) if (it.plain) { const n = nearest(it.x, it.z); let hid = false; if (n) { const q = n.S.path.at(n.s), l = Math.hypot(q.x - it.x, q.z - it.z) || 1, dx = (q.x - it.x) / l, dz = (q.z - it.z) / l; for (let d = .5; d < n.e + .4 && !hid; d += .15) hid = !!space.at(it.x + dx * d, it.z + dz * d, c => COVER.test(c.tag) && c.own !== it.t + it.seed); } if (!hid) delete it.plain; }
-  count.names = nameShops([...blocks.values()].flatMap(c => c.plots), nearest);
+  // the names are dealt to the houses as the file gives them back: a corner that is rounded to a centimetre can change what a shop sells
+  { const made = [...blocks], read = made.map(([id, c]) => unpack(pack({ plots: c.plots, items: [], people: [], trees: [], wires: [], back: [] }), zoneOf((+id.split('_')[1] + .5) * BLOCK)).plots); count.names = nameShops(read.flat(), nearest);
+    made.forEach(([, c], i) => c.plots.forEach((p, j) => p.E.forEach((e, k) => { const n = read[i][j].E[k].names; if (n) e.names = n; }))); }
   for (const c of blocks.values()) count.wires += c.wires.length;
   for (const c of claims.all) if (c.tag === 'way' || c.tag === 'door') { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } // the gaps and the ways to the doors stay empty, they are no things
   delete claims.add; // the quick squares end here

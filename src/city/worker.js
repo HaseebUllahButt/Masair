@@ -5,7 +5,7 @@ import { Mesh, openSheet, dice, handheld } from './mesh.js';
 import { farBuilding, drawPlot } from './building.js';
 import { roadside, cables, drawItem } from './roadside.js';
 import { drawSides, drawFar, loadBacks, knowRoad } from './sides.js';
-import { PARKED, CELL, FOOT, SPECIES, MARGIN } from './sizes.js';
+import { PARKED, CELL, FOOT, SPECIES, MARGIN, zoneOf } from './sizes.js';
 import { unpackPlan } from './first-plan.js';
 import { retryImport } from '../core/retry-import.js';
 import { loadMap } from '../core/maps.js';
@@ -33,7 +33,6 @@ const ready = (async () => {
 const planner = () => retryImport(() => import('./planner.js'));
 /** the plan of the first start and the one after it, made with the game (vite.config.js): 1 and 2. A game that runs from its sources has none, and plans */
 let ahead = n => (n === 2 ? import('virtual:second-plan') : import('virtual:first-plan')).then(m => m.default).catch(() => null); export const setFirst = f => { ahead = async () => f; };
-const zoneOf = z => z > 250 ? 'saddar' : z > -2500 ? 'old' : z > -3650 ? 'mid' : 'north';
 function toRoad(x, z) { let b = 1e9, o = null; for (const l of net.route) { const q = near(l, x, z); if (q && q.d < b) { b = q.d; o = q; } } return o ?? { x: 0, z: 1, d: 1e9 }; }
 function near(l, x, z) { const q = net.line(l, x, z); if (!q) return null; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, d, y: q.y }; }
 
