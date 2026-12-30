@@ -34,7 +34,7 @@ export function prep(b, c) {
     E.push({ a, len, rx, rz, nx, nz, g, k, shops: [], street: b.dist < 80 && (i === f0 || k > .5 && to.d < 80) && len > 2.2, d: to.d });
   }
   b.poly = poly; b.E = E; b.civic = civic; b.shopish = shopish; b.zone = c.zone; b.lv = Math.max(1, b.levels || Math.round(b.h / 3.4)); if (!Number.isFinite(b.base)) b.base = low; b.top = Math.max(b.base, low) + b.h;
-  for (const e of E) if (e.street) { e.inner = 3; for (const t of [.01, .12, .3, .5, .7, .88, .99]) for (let d = .15; d < e.inner; d += .15) if (!inside(poly, e.a[0] + e.rx * e.len * t - e.nx * (d + .15), e.a[1] + e.rz * e.len * t - e.nz * (d + .15))) { e.inner = Math.max(.16, d - .3); break; } } // how deep a shop may go
+  for (const e of E) if (e.street) { e.inner = 3; for (const t of [.01, .12, .3, .5, .7, .88, .99]) for (let d = .15; d < e.inner; d += .15) if (!inside(poly, e.a[0] + e.rx * e.len * t - e.nx * (d + .15), e.a[1] + e.rz * e.len * t - e.nz * (d + .15))) { e.inner = Math.max(.16, Math.round(d * 100 - 30) / 100); break; } } // how deep a shop may go
   b.main = E.filter(e => e.street).sort((x, y) => y.len - x.len)[0]; b.shops = []; // layout.js hangs the real names
   return b;
 }
