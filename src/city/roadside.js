@@ -4,6 +4,7 @@ import { tower } from './isb.js';
 import { Frame, L, dice, atNight, handheld } from './mesh.js';
 import * as P from './props.js';
 import * as B from './bazaar.js';
+import * as V from './pavement.js';
 import { BIKE_PAINT, bakeBike, bikeLooks } from './bikeshapes.js';
 const m = (l, c, g = 0) => ({ l, c, g });
 

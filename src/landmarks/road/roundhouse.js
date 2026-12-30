@@ -30,7 +30,7 @@ function round(F, lod) {
   const [N, n] = sideOf(F, [e, D], [e, -8.5]); sideWall(N, n, 11.6, 3, 0xbfa888, lod, { seed: 9 });
 }
 export default {
-  id: 'roundHouse', at: { x: 90.8, z: -2308.1, heading: 104.6 }, size: [28.2, 13.2, 15.5], solid: [{ box: [-12.8, 11.2, -13.2, 0], y1: 15.5 }, { box: [11.2, 13.8, -8.6, 0], y1: 12.4 }],
+  id: 'roundHouse', at: { x: 89.06, z: -2307.65, heading: 104.6 }, size: [28.2, 13.2, 15.5], solid: [{ box: [-12.8, 11.2, -13.2, 0], y1: 15.5 }, { box: [11.2, 13.8, -8.6, 0], y1: 12.4 }],
   signs: { suzuki: { en: 'SUZUKI', ur: 'سوزوکی', bg: '#e0c62c', fg: '#b3201f', c2: '#22456e', shape: 4 }, furniture: { en: 'FURNITURE', ur: '', bg: '#6a4326', fg: '#f0d48a', c2: '#f0d48a', shape: 4 }, phones: { en: 'RONIN', ur: '', bg: '#26479c', fg: '#ffffff', c2: '#ffffff', shape: 4 }, garden: { en: 'GARDEN CENTRE', ur: 'گارڈن سینٹر', bg: '#e2c62e', fg: '#a8202a', c2: '#2f6d3a', shape: 2 }, fire: { en: 'FIRE SAFETY', ur: 'فائر سیفٹی', bg: '#e0b52c', fg: '#8a1f5a', c2: '#8a1f5a', shape: 4 } },
   near(F) { yellow(F, 0); round(F, 0); }, middle(F) { yellow(F, 1); round(F, 1); }, far(F) { yellow(F, 2); round(F, 2); },
   things: [{ t: 'bike', u: -11.4, d: -1, turn: 80 }, { t: 'bike', u: 12.4, d: .9, turn: 60 }],
