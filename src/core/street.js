@@ -36,7 +36,7 @@ export async function createStreet(ctx, { ground, ride }) {
       const d = Math.hypot(a[i] - last.x, a[i + 2] - last.z), near = d < s.radius; if (!near && !s.far) continue; if (d > 760) continue; if (k === 'lamp') poles.push(a[i], a[i + 1], a[i + 2], a[i + 3]); m4.compose(pos.set(a[i], a[i + 1], a[i + 2]), q.setFromAxisAngle(up, a[i + 3]), one);
       for (const im of near ? s.near : [s.far]) if (im.count < im.instanceMatrix.count) im.setMatrixAt(im.count++, m4);
     } }
-    ctx.lampSlots = poles;
+    const was = ctx.lampSlots; if (!was || was.length !== poles.length || poles.some((v, i) => v !== was[i])) ctx.lampSlots = poles; // the same list: the lights of the night stay as they are
     for (const k in sets) for (const i of [...sets[k].near, sets[k].far]) if (i) { i.instanceMatrix.needsUpdate = true; i.visible = i.count > 0; }
   }
   return { update() { if (dirty || last.distanceToSquared(ride.pos) > 36) refresh(); } };

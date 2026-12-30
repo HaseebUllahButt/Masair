@@ -30,6 +30,16 @@ export class TimeOfDay {
 }
 
 export class Pools {
-  constructor() { this.lists = new Map(); this.changed = this.fixed = true; } // fixed: something other than the traffic has changed
-  set(name, list) { if (list?.length) this.lists.set(name, list); else this.lists.delete(name); this.changed = true; if (name !== 'traffic') this.fixed = true; }
+  /** fixed: something other than the traffic has changed. area: x, z and half the side of the square that night.js has painted from */
+  constructor() { this.lists = new Map(); this.changed = this.fixed = true; this.area = null; }
+  set(name, list) {
+    const was = this.lists.get(name); if (list?.length) this.lists.set(name, list); else this.lists.delete(name); this.changed = true;
+    if (name !== 'traffic' && !this.fixed && (was === list || !this.area || differ(was ?? NONE, list ?? NONE, this.area))) this.fixed = true;
+  }
+}
+const NONE = [];
+/** Do two lists have other lamps inside the square? Every few metres a street lamp far away comes or goes, and nobody has to paint for that */
+function differ(a, b, [x, z, half]) {
+  const next = (l, i) => { while (i < l.length && (Math.abs(l[i] - x) > half + l[i + 6] || Math.abs(l[i + 2] - z) > half + l[i + 6])) i += 7; return i; };
+  for (let i = 0, j = 0; ; i += 7, j += 7) { i = next(a, i); j = next(b, j); if (i >= a.length || j >= b.length) return i < a.length || j < b.length; for (let k = 0; k < 7; k++) if (a[i + k] !== b[j + k]) return true; }
 }
