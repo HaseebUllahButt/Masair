@@ -312,7 +312,9 @@ The numbers and ranges refer to the 24 December map.
 | 7 | 302 | Road 7, Road 6 east, Mahfooz from Haider Road and the west end of Kashmir Road |
 | 8 | 314 | Safe Road, Lansdowne Road, Mandir Gali, Streets 1 to 4 and Gali 1 and 2 |
 | 9 | 329 | Mall Road at Kashmir, Canning Road, Hilal Road, Uniacke Road and the turn at Sher Khan Road |
+| 10 | 349 | Street 7, Street 1, Hikmat Khan, Peshawari, Paris, Baloch, Graveyard, Fourth B and Street 39 with their links |
 
+Run `node tools/town_test.mjs --part=ends --all` to check the ground and the turn at each end.
 Use the mapped direction for a one-way street. Ride both ways on a two-way street.
 The short walks beside Taimur, Raja Khaliqdad and Baba Roda roads are estimates from the available space.
 
