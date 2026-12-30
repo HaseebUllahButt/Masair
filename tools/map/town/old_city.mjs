@@ -6,7 +6,12 @@ import { town, world, around } from '../../drawn.mjs';
 import { bare } from '../../../src/town/busy.js';
 import { inside } from '../../../src/city/claims.js';
 
-const reserves = JSON.parse(readFileSync(new URL('reserves.json', import.meta.url)));
+// Raja Walk stores a centre line. Use its mapped outline and both gate wings.
+const reserves = JSON.parse(readFileSync(new URL('reserves.json', import.meta.url))).flatMap(r => {
+  if (r.id !== 'rajaWalk') return [r];
+  const poly = town.index.walkZone.outline.map(([x,z]) => [x/100,z/100]);
+  return [{id:r.id, poly, margin:r.arcade}, ...r.wings.map(poly => ({id:r.id, poly}))];
+});
 reserves.push({ id: 'Ahl-e-Hadees', poly: [
   [-724.4,-2124.4], [-708,-2148.5], [-723.2,-2153.7], [-734.5,-2131.7]
 ] });
@@ -30,7 +35,7 @@ for (const name of life('index').cells) if (near.has(name)) {
 console.log('Nearby saved houses', houses);
 const gaps = new Map();
 function clearance({ x, z, w }) {
-  for (const { id, poly, house } of reserves) {
+  for (const { id, poly, house, margin = 0 } of reserves) {
     let gap = Infinity;
     assert(!inside(poly, x, z), id);
     for (let i = 0; i < poly.length; i++) {
@@ -40,7 +45,7 @@ function clearance({ x, z, w }) {
       gap = Math.min(gap, Math.hypot(x-a-t*dx, z-b-t*dz));
     }
     // Allow the whole pavement and half the distance between samples.
-    gap -= w/2 + .9 + .25;
+    gap -= w/2 + .9 + .25 + margin;
     assert(gap > 0, id + ' at ' + [x,z]);
     if (!house) gaps.set(id, Math.min(gaps.get(id) ?? Infinity, gap));
   }
