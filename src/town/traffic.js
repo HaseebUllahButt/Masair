@@ -743,7 +743,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     if (leg?.S.pack || c.frees || who?.c && c.still > 4) this.leanOn(c, P);
     const bend = this.bendAhead(c, P);
     if (c.near && c.leg?.S.pack) for (const o of c.zones) if (o.held && this.wide2(c.leg.S) && !this.wide2(this.town.streets[o.way >> 1]) && this.slanted(c, o)) P.crawl = Math.min(P.crawl, this.beside5(c, o));
-    const v0 = Math.min(c.v0 * paceOf(leg?.S, this.D.level), P.crawl, Math.sqrt(bend));
+    const v0 = Math.min(c.v0 < 3 ? c.v0 /* a cart walks as always */ : c.v0 * paceOf(leg?.S, this.D.level), P.crawl, Math.sqrt(bend));
     this.giveBack(c, P);
     this.indicate(c, P);
     if (zone) this.askTurn(c, P);
