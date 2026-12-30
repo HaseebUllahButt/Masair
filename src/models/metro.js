@@ -15,12 +15,26 @@ function shaft(k,x,y,z,a,h,lod,index=0,painted=false) {
   b(0,h/2,0,1.26,h,2.19,warm,lod ? 0 : .105);
   if(lod===2)return;
   // The approach from Saddar has a grey wash and dark empty sign cases.
-  const grey=index<45 && h>3.5;
-  b(0,.36,0,1.36,.72,2.32,grey?0x777a78:0xa09b89);
-  if(grey)b(0,1.45,0,1.27,1.47,2.2,0x808383);
+  const grey=index<45 && !painted;
+  const wash=grey?0x646970:0xa09b89;
+  b(0,.36,0,1.36,.72,2.32,wash);
+  if(grey)b(0,1.86,0,1.27,2.28,2.2,wash);
   for(const side of [-1,1]){
-    b(0,h*.5,1.097*side,.63,h*.9,.012,soot);
-    b(0,h*.49,1.106*side,.55,h*.89,.012,0xcac5b7);
+    // Raised moulding casts a reveal around the inset arch on each face.
+    if(!painted){
+      const n=lod?4:8, crown=h-.46;
+      const arch=(i,r,d)=>{
+        const t=Math.PI*Math.max(0,Math.min(n,i))/n;
+        const u=-r*Math.cos(t),v=i<0||i>n ? .72 : crown+r*Math.sin(t);
+        return [x+u*c+side*d*s,y+v,z-u*s+side*d*c];
+      };
+      for(let i=-1;i<=n;i++){
+        const A=arch(i,.345,1.15),B=arch(i+1,.345,1.15);
+        k.quad(arch(i,.345,1.095),arch(i+1,.345,1.095),B,A,seam,'concrete');
+        k.quad(A,B,arch(i+1,.405,1.15),arch(i,.405,1.15),grey&&(i<0||i===n)?0x939390:warm,'concrete');
+        if(!lod)k.quad(arch(i,.405,1.15),arch(i+1,.405,1.15),arch(i+1,.405,1.085),arch(i,.405,1.085),0xbcb7ab,'concrete');
+      }
+    }
     if(lod)continue;
     // Slender moulded panel, wash marks and local repainting.
     for(let j=1;j<h-1;j+=1.32)
@@ -48,9 +62,9 @@ function shaft(k,x,y,z,a,h,lod,index=0,painted=false) {
         for(let j=-1;j<=1;j++)b(u+j*.088,2.32-.04*Math.abs(j),1.2*side,.09,.24,.08,0x507635);
       }
     }else if(grey){
-      b(0,1.45,side*1.117,.58,1.47,.015,0x707474);
-      b(0,3,side*1.14,.86,1.63,.06,0x383d40);
-      b(0,3,side*1.178,.78,1.55,.02,0x525961);
+      b(0,1.86,side*1.117,.67,2.28,.015,0x595e63);
+      b(0,2.95,side*1.18,.86,1.63,.06,0x383d40);
+      b(0,2.95,side*1.218,.78,1.55,.02,0x525961);
     }else if(index%3!==0 && h>3.2){
       b(0,2.04,side*1.146,.96,1.5,.018,0xe4d5af);
       b(0,2.5,side*1.164,.93,.48,.014,tint);
@@ -78,7 +92,7 @@ function paintedHead(k, matrix){
       arm.forEach(([x,y],i)=>diamond(x*sign,y,side*1.085,.22,.18,i%2?0xb59336:0x217550));
     }
     for(let i=-8;i<=8;i++)
-      diamond(i*.35,-1.94,side*1.225,.17,.19,i%2?0x22634b:0xa39136);
+      diamond(i*.35,-1.94,side*1.085,.17,.19,i%2?0x22634b:0xa39136);
   }
 }
 function head(k,lod){
@@ -88,19 +102,17 @@ function head(k,lod){
       k.quad([-.63,-4.7,z],[.63,-4.7,z],[3.2,-1.46,z],[-3.2,-1.46,z],warm,'concrete');
     return;
   }
-  box(0,-1.96,6.57,.56,2.42,warm);
+  box(0,-1.805,6.24,.25,2.14,warm);
   for(const side of [-1,1]){
     const rim =
-      [[0,-4.71],[.63,-4.71],[.76,-4.23],[1.11,-3.65],[1.84,-2.96],[2.97,-2.23],
-       [1.77,-2.23],[1.11,-2.96],[.66,-3.32],[.28,-3.5],[0,-3.54]];
+      [[0,-4.7],[.63,-4.7],[.67,-4.36],[.78,-4.02],[.96,-3.66],
+       [1.21,-3.32],[1.54,-2.98],[1.94,-2.66],[2.44,-2.33],[3.12,-1.93],
+       [1.96,-1.93],[1.47,-2.53],[.94,-3.04],[.48,-3.37],[.24,-3.47],[0,-3.5]];
     const shape = new T.Shape(rim.map(([u,v])=>new T.Vector2(u*side,v)));
     k.geo(new T.ExtrudeGeometry(shape,{depth:2.14,bevelEnabled:false}).translate(0,0,-1.07),warm,'concrete');
     box(side*2.28,-1.565,.87,.23,1.41,seam);
     box(side*2.28,-1.68,1.06,.08,1.5,soot);
-    if(!lod){
-      box(side*3.04,-2.17,.44,.12,2.45,soot);
-      box(side*3.292,-1.84,.023,.066,2.26,soot);
-    }
+
   }
 }
 
@@ -115,7 +127,7 @@ export function buildPier(height=9){
 
 // Two beams below the slab. Keep the tube lights at +/-2.3 m, 1.52 m down.
 const slab=[[-4.6,0],[4.6,0],[4.6,-.32],[4.41,-.41],[-4.41,-.41],[-4.6,-.32]];
-const girder=[[.92,-.405],[3.71,-.405],[3.37,-.65],[3.2,-1.36],[3.08,-1.45],[1.45,-1.45],[1.32,-1.36],[1.2,-.65]];
+const girder=[[.68,-.41],[4.41,-.41],[3.77,-.69],[3.16,-1.36],[3.04,-1.45],[1.42,-1.45],[1.3,-1.36],[1.04,-.67]];
 function sweep(k,p,q,platform,lod,painted) {
   function band(section,colors) {
     for(let i=0;i<section.length;i++){
@@ -131,6 +143,10 @@ function sweep(k,p,q,platform,lod,painted) {
   for(const side of [-1,1]){
     const mirror=a=>a.map(([x,y])=>[side*x,y]);
     band(mirror(girder),[soot,0xaaa398,warm,0xc7c2b4,0xbab6aa,soot,0x968f80,soot]);
+    if(!lod){
+      for(const x of [1.57,2.24,2.92])
+        k.quad(p(side*x,-1.456),q(side*x,-1.456),q(side*(x+.033),-1.456),p(side*(x+.033),-1.456),seam,'concrete');
+    }
     if(platform)continue;
     band(mirror([[4.12,0],[4.34,.63],[4.37,.99],[4.59,.99],[4.61,-.04]]),[0xbab4a8,warm,warm,0xd5d1c4,soot]);
     const stripe=(x,y,h,col)=>k.quad(p(side*x,y),q(side*x,y),q(side*x,y+h),p(side*x,y+h),col,'concrete');
@@ -159,7 +175,7 @@ function joints(k,at,idx) {
       const edge=(p,f)=>[p[0]+right[1]*(f+shift)/x,p[1],p[2]-right[0]*(f+shift)/x];
       k.quad(edge(a,0),edge(a,w),edge(b,w),edge(b,0),col,'concrete');
     };
-    patch(3.38,-.68,.026,.28,seam);
+    patch(3.78,-.68,.026,.28,seam);
     patch(4.619,-.315,.026,1.3,soot);
     for(let j=0;j<3;j++){
       const d=Math.sin(idx*39+j*7+side);
@@ -354,20 +370,21 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       const xx = x + along * Math.sin(angle), zz = z + along * Math.cos(angle);
       const top = y + along * (q.y-p.y)/len;
       if (supports && pierIndex>=3 && pierIndex<=10 && legs.length===1){
+        if(pierIndex===10)saddarStair(k,lod);
         const c=Math.cos(angle),s=Math.sin(angle),offset=legs[0];
         const px=xx+offset*c,pz=zz-offset*s,h=riseAt(px,top,pz)+.55;
         shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,shamsabad(p));
         const beam=(x,y,w,height,d,col)=>k.box(xx+x*c,top+y,zz-x*s,w,height,d,col,0,'concrete',0,angle);
-        beam(3.3,-2.03,15.55,1.14,2.34,warm);
-        if(lod===2)beam(offset,-3.65,2.4,2.12,2.16,warm);
+        // Broad terminal deck. The flare meets a shallow rib, not a deep crosshead.
+        const right=4.6+6.6*Math.max(0,Math.min(1,(nextPier+along-31)/31,(278-nextPier-along)/30));
+        beam((right-4.6)/2,-1.69,right+4.6,.46,2.18,warm);
+        if(lod===2)beam(offset,-3.31,2.4,2.78,2.16,warm);
         else{
-          const shape=new T.Shape([[-.63,-4.71],[.63,-4.71],[.84,-3.95],[1.45,-3.19],[2.72,-2.59],[-2.72,-2.59],[-1.45,-3.19],[-.84,-3.95]].map(([x,y])=>new T.Vector2(x,y)));
+          const rim=[[.63,-4.7],[.68,-4.24],[.83,-3.78],[1.08,-3.32],
+            [1.45,-2.87],[1.93,-2.48],[2.56,-2.15],[3.24,-1.92]];
+          const shape=new T.Shape([...rim,...rim.slice().reverse().map(([x,y])=>[-x,y])].map(([x,y])=>new T.Vector2(x,y)));
           k.geo(new T.ExtrudeGeometry(shape,{depth:2.16,bevelEnabled:false}).translate(0,0,-1.08).rotateY(angle).translate(px,top,pz),warm,'concrete');
-          beam(3.3,-1.58,15.62,.21,2.48,seam);
-          if(!lod)for(let j=-3;j<=10;j++){
-            const t=.5+.46*Math.sin(j*53+pierIndex);
-            beam(j,-1.69-t*.4,.03+t*.13,.8*t,2.36,j%3?0xa59b87:0x766e60);
-          }
+          beam((right-4.6)/2,-1.54,right+4.61,.09,2.21,seam);
         }
       } else if (legs.length === 1 && Math.abs(legs[0]) <= 1.5) {
         const px=xx+legs[0]*Math.cos(angle), pz=zz-legs[0]*Math.sin(angle);
@@ -462,6 +479,61 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
 }
 
 // Raised letters facing Bank Road. Coordinates run left to right across the sign.
+// White access stair beside Zarkon Plaza. Local z increases to the north.
+function saddarStair(k,lod){
+  if(lod===2)return;
+  const angle=Math.atan2(.698,-.716), C='concrete', chalk=0xe4e6df, shadow=0x777572;
+  const p=(x,y,z)=>[-778.27+x*Math.cos(angle)+z*Math.sin(angle),y,644.30+z*Math.cos(angle)-x*Math.sin(angle)];
+  const box=(x,y,z,w,h,d,col,tilt=0)=>k.box(...p(x,y,z),w,h,d,col,0,C,tilt,angle);
+  function bar(x,y,a,h,b,w,d,col){
+    box(x,(y+h)/2,(a+b)/2,w,d,Math.hypot(h-y,b-a),col,Math.atan2(y-h,b-a));
+  }
+  // The upper doorway is set into the service bay below the running surface.
+  box(0,10.79,.08,1.88,2.20,.16,shadow);
+  box(0,10.76,.17,1.53,2.13,.045,0x424444);
+  box(0,10.76,.2,.045,2.13,.04,zinc);
+  const levels=[[0,9.71],[1.6,9.71],[5.8,7.51],[7.2,7.51],[11.4,5.31],[12.8,5.31],[17,3.07]];
+  for(let i=1;i<levels.length;i++){
+    const [a,y]=levels[i-1],[b,h]=levels[i];
+    const steps=y===h||lod?1:13;
+    if(steps===1)bar(0,y-.095,a,h-.095,b,1.62,.17,shadow);
+    else for(let j=0;j<steps;j++){
+      const t=(j+.5)/steps;
+      box(0,y+(h-y)*j/steps-.037,a+t*(b-a),1.62,.074,(b-a)/steps-.009,0x8c8275);
+    }
+    for(const sign of [-1,1]){
+      const x=sign*.86;
+      bar(x,y-.105,a,h-.105,b,.105,.25,chalk);
+      for(const r of lod?[1.04]:[.13,.78,1.04])
+        bar(x,y+r,a,h+r,b,.061,.056,r===1.04?steel:0xbac1bd);
+      const bars=Math.ceil((b-a)/(lod?1.5:.155));
+      for(let j=0;j<bars;j++){
+        const t=j/bars, post=lod||j%7===0, w=post?.058:.022;
+        box(x,y+(h-y)*t+.51,a+(b-a)*t,w,1.02,w,chalk);
+      }
+    }
+  }
+  for(const sign of [-1,1]){
+    const x=sign*.86;
+    box(x,3.58,17,.062,1.04,.062,chalk);
+    for(const [a,h] of [[0,9.71],[5.8,7.51],[11.4,5.31]]){
+      const base=3.39-a*.016, n=h>7?2:1;
+      for(const z of [a,a+1.4]){
+        box(x,(base+h)/2-.13,z,.16,h-base+.02,.16,chalk);
+        box(x,base-.065,z,.32,.24,.32,0xb9b4a6);
+      }
+      if(lod)continue;
+      for(let i=0;i<n;i++){
+        const v=base+(h-.25-base)*i/n,u=base+(h-.25-base)*(i+1)/n;
+        bar(x,v,a,u,a+1.4,.075,.105,chalk);
+        bar(x+sign*.078,u,a,v,a+1.4,.075,.105,chalk);
+        box(x,u,a+.7,.12,.12,1.4,steel);
+        box(x+sign*.12,(u+v)/2,a+.7,.04,.24,.24,steel);
+      }
+    }
+  }
+}
+
 function saddarLetters(k) {
   const A=[[0,0],[.36,1],[.68,1],[1.04,0],[.76,0],[.69,.22],[.35,.22],[.28,0]];
   const D=[[0,0],[0,1],[.53,1],[.8,.92],[.94,.71],[.94,.29],[.8,.08],[.53,0]];
