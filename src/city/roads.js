@@ -1,7 +1,6 @@
 // The shared road network with a memory: for each 6 m square it keeps only the few road pieces that can be the
 // nearest there. Same answers as Net.near, many times faster, which matters because the layout asks a million times.
-import { roadsideRise } from '../core/ground/murree.js';
-import { Net, smooth, RIDDEN, BESIDE } from '../core/ground/net.js';
+import { Net, RIDDEN, BESIDE } from '../core/ground/net.js';
 const BIG = 24, SMALL = 6, REACH = SMALL * Math.SQRT2 + .01; let FAR = new Float64Array(256);
 export const ROUTE = r => r.route, SIDE = r => !r.route;
 export class Roads extends Net {
@@ -31,5 +30,5 @@ export class Roads extends Net {
     return { r: b.r, d: M.d, e: M.e, hw: b.hw, y: b.ay + b.by * t, x: b.ax + b.bx * t, z: b.az + b.bz * t, i: b.i, t, side: (x - b.ax) * -b.bz + (z - b.az) * b.bx };
   }
   /** same rule as Net.land */
-  land(x, z) { const T = this.terrain.height(x, z), q = this.near(x, z, ROUTE); if (!q) return T; const e = q.y - this.terrain.height(q.x, q.z), g = 1 - smooth(.5, 1.3, Math.abs(e)); return g <= 0 ? T : T + (q.y + roadsideRise(q) - T) * g * (1 - smooth(6, 24, q.e)); }
+  land(x, z) { return this.landAt(x, z, this.near(x, z, ROUTE), .10); }
 }
