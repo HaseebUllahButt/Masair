@@ -69,8 +69,7 @@ const JAMIA = [
   ...row('Jamia Masjid Road', [-70, 13.4], [-52.8, 9.6], [
     [10.3, 3, 9.4, 'Shimla Masala', f('brick', 0xa58e74, 'few', 0x3a3530, 0x6d5c4a, { bays: 3, sheets: [[.4, 9.6, 5.6, 7.9, 0xe2e4e6]] }), [S(0, 10.3, 'spice', B(null, 'شملہ مصالحہ جات اینڈ جنرل سٹور', pale, oil), { bays: 3, sells: 'Spice Merchants' })]],
     [7.3, 2, 7.8, 'Nadeem Brothers', f('brick', 0x94705a, 'hole', 0, 0x7a5c48, { bays: 2 }), [S(0, 5.2, 'grocery', B(null, 'ندیم برادرز مصالحہ جات', pale, oil), { bays: 2, open: 1, awning: 1 }), S(5.2, 7.3, 'home', null, { ...shut, paint: 0x3f7a58, plain: '#2f6ea6' })], { deep: 7 }]]), // then the north lane, then Al Karim (model)
-  ...row('Jamia Masjid Road', [-38.8, 2.6], [-35.8, 1.4], [[3.2, 1, 3.7, 'white shed', low('stain', 0xc9c4b6), [S(0, 3.2, 'home', null, { ...shut, paint: 0xa9a69c, plain: '#b9b4a6' })], { deep: 5 }]]),
-  ...row('Jamia Masjid Road', [-35.7, -.8], [-22.3, -4.1], [
+  ...row('Jamia Masjid Road', [-36.3, -.7], [-22.3, -4.1], [
     [13.8, 3, 9.2, 'Al Shifa house', f('brick', 0x95775f, 'few', 0x2c2824, 0x54432f, { bays: 4, gallery: [.2, 13.4, 0x6a5038, 0x7d5a48] }), [S(0, 3, 'grocery', null, { open: 1, plain: '#a83a4a' }), S(3, 6.8, 'grocery', B(null, 'سرسوں اچاری آئل', '#f0e01e', '#b02a5c'), { ...shut, paint: 0x8d8a82 }), S(6.8, 10.2, 'grocery', B('JIBRAN PAN SHOP', null, '#2f5fa8', '#f4e23a'), { awning: 1 }), S(10.2, 13.8, 'health', B('AL SHIFA PHARMACY', null, '#1f8a48', '#ffffff'), { open: 1 })],
       { deep: 13, ground: 3.5 }]]), // then Kausar Medicos (model)
 ];
@@ -111,7 +110,7 @@ const KOHATI = [
     [3.6, 2, 7.8, 'Fayaz Hardware', f('stain', 0xbab3a5, 'few', 0x44484a, 0x8d867a, { bays: 1 }), [S(0, 3.6, 'home', B(null, 'فیاض ہارڈویئر', '#e6e6e0', '#b0242c'), { open: 1 })], { deep: 9, boards: [B('MOBI PAINTS', null, '#e8862a', '#fbf0a0', { u: .2, v: 4.3, w: 3.1, form: 'block' })] }],
     [3.5, 2, 8, 'Zahid Gul', f('stain', 0xc6bfb0, 'few', 0x44484a, 0x8d867a, { bays: 1 }), [S(0, 3.5, 'home', B(null, 'زاہد گل پینٹ', '#eceeea', '#2a5a8c'), { ...shut, paint: 0xb0282c })], { deep: 9, boards: [B('SPARCO PAINTS', null, '#dfe4e0', '#2a4a7c', { u: .1, v: 6, w: 3.3 })] }],
     [5.2, 3, 10.6, 'white rail corner', f('stain', 0xcbbfa8, 'none', 0x4c5254, 0x8a7f6c, { porch: [.2, 5, 0xe2e2de, 'bars'], belt: 0x5c4050, flank: 1 }), [S(0, 5.2, 'home', B(null, 'موبی پینٹس', '#d8d5ca', '#6a4a2c'), { ...shut, bays: 2, paint: 0xcfcabb })], { deep: 10 }]]), // then the lane
-  ...row('Kohati Bazaar', [75.7, -18.4], [104, -22.4], [
+  ...row('Kohati Bazaar', [76.5, -18.5], [104, -22.4], [
     [7.7, 3, 11, 'Dua Interior', f('brick', 0xbd9080, 'none', 0x4a5054, 0xe4e2dc, { porch: [.1, 7.6, 0xe8e6e0, 'bars'], flank: 1 }), [S(0, 3.9, 'home', B('ARHAM INTERIOR', null, '#e6c832', '#b0242c'), { ...shut, paint: 0x2f57a4, awning: 1 }), S(3.9, 7.7, 'home', B(null, 'ارسلان پینٹ', '#d9d4c6', '#b0342c'), { ...shut, bays: 2, paint: 0xcac4b4 })],
       { deep: 10, boards: [B('Arham Interior', null, '#5c5b58', '#e4e2dc', { u: .3, v: 3.95, w: 3.3 }), B('DUA INTERIOR & WOOD WORK', null, '#3a3b3e', '#eae7dd', { u: 4.1, v: 3.95, w: 3.4 })] }],
     [4.3, 1, 4.4, 'low brick shop', low('brick', 0xa3644f), [S(0, 4.3, 'home', null, { ...shut, bays: 2, paint: 0xb9ae98, plain: '#2f5a94' })], { deep: 8 }],
@@ -135,7 +134,7 @@ const KOHATI = [
     [4.8, 1, 4.4, 'Shahid Hardware', low('stain', 0xa39c8f), [S(0, 4.8, 'home', null, { open: 1, awning: 1, sells: 'Paint House', plain: '#77726a' })], { deep: 7, boards: [B(null, 'شاہد ہارڈویئر پینٹ سٹور', '#5a9cc0', '#ffffff', { u: .2, v: 4.4, w: 4.2, form: 'block' })] }]]),
   ...row('Kohati Bazaar', [34.8, 1.5], [28.2, 2.9], [
     [4, 1, 4.3, 'Bila Anda Tikki', low('stain', 0x9a9388), [S(0, 4, 'food', null, { open: 1, awning: 1, plain: '#8f3a30' })], { deep: 5, boards: [B(null, 'بلا انڈا ٹکی', '#b8241f', '#f6e23a', { u: .1, v: 4.4, w: 3.8 })] }],
-    [2.8, 1, 4.2, 'nan shop', low('concrete', 0x8c877d), [S(0, 2.8, 'food', null, { open: 1, plain: '#a82a24' })], { deep: 3.4, things: [{ t: 'transformer', u: .7, d: 2.6, turn: 1 }], boards: [B(null, 'ماشاءاللہ نان شاپ', '#a3201f', '#f3d63a', { u: .05, v: 4.3, w: 2.65, form: 'block' })] }]]), // then the open corner with the parked vans and the old post office (model)
+    [2.8, 1, 4.2, 'nan shop', low('concrete', 0x8c877d), [S(0, 2.8, 'food', null, { open: 1, plain: '#a82a24' })], { deep: 4.5, things: [{ t: 'transformer', u: .7, d: 2.6, turn: 1 }], boards: [B(null, 'ماشاءاللہ نان شاپ', '#a3201f', '#f3d63a', { u: .05, v: 4.3, w: 2.65, form: 'block' })] }]]), // then the open corner with the parked vans and the old post office (model)
 ];
 // ---- Circular Road, the north-east side
 const CIRCULAR = [
@@ -144,25 +143,24 @@ const CIRCULAR = [
     [5.9, 3, 10.2, 'Janjua Printers', f('stain', 0xcfc6b0, 'square', 0x4c5254, 0x9a917c, { bays: 2 }), [S(0, 5.9, 'print', B('JANJUA PRINTERS', 'جنجوعہ پرنٹرز', '#e6d23a', '#7a2a20'), { bays: 2 })], { deep: 9 }],
     [5.9, 3, 10.6, 'est cream house', f('stain', 0xc2b9a6, 'few', 0x44484a, 0x8d867a, { bays: 2, porch: [.3, 5.6, 0x55504a, 'bars', 1, 1] }), [S(0, 5.9, 'print', null, { bays: 2, plain: '#6f7f4c' })], { deep: 9 }],
     [5.9, 2, 7.8, 'AI Institute', f('concrete', 0xaaa59b, 'square', 0x4c5254, 0x8a857b, { bays: 2 }), [S(0, 5.9, 'office', B('AI INSTITUTE', null, '#25406e', '#f2f2ee'))], { deep: 9 }]]), // then a very narrow gap
-  ...row('Circular Road', [62, 32], [72.6, 42], [
+  ...row('Circular Road', [62, 32], [71.3, 40.8], [
     [7.3, 2, 8, 'Alif Printers', f('stain', 0xbdb6a6, 'few', 0x44484a, 0x8d867a, { bays: 2 }), [S(0, 4, 'print', B('ALIF PRINTERS & SHADI CARD', null, '#2b3f7c', '#ffffff')), S(4, 7.3, 'print', null, { open: 1, plain: '#c9b98c' })], { deep: 10 }],
     [7.3, 2, 8.6, 'Al Jannat Printers', f('stain', 0xc9c1af, 'square', 0x4c5254, 0x9a917c, { bays: 2 }), [S(0, 7.3, 'print', B('AL JANNAT PRINTERS', 'الجنت پرنٹرز', '#e4e6e0', '#2a6a44'), { bays: 2, awning: 1 })], { deep: 10 }]]), // then the lane
-  ...row('Circular Road', [77.2, 45.8], [88.6, 55], [
-    [7.4, 2, 8.2, 'Stylish Wedding Cards', f('stain', 0xc4bcaa, 'square', 0x4c5254, 0x8d867a, { bays: 2 }), [S(0, 7.4, 'print', B('STYLISH WEDDING CARDS', null, '#7a2438', '#f0d8a0'), { bays: 2 })], { deep: 9 }],
-    [7.2, 2, 7.6, 'est printers', f('stain', 0xb3ab9c, 'few', 0x44484a, 0x857e72, { bays: 2 }), [S(0, 7.2, 'print', null, { bays: 2, awning: 1, plain: '#e2ddd0' })], { deep: 9 }]]),
+  ...row('Circular Road', [77.2, 45.8], [82.9, 50.4], [
+    [7.4, 2, 8.2, 'Stylish Wedding Cards', f('stain', 0xc4bcaa, 'square', 0x4c5254, 0x8d867a, { bays: 2 }), [S(0, 7.4, 'print', B('STYLISH WEDDING CARDS', null, '#7a2438', '#f0d8a0'), { bays: 2 })], { deep: 9 }]]),
 ];
 // ---- the first metres of the lanes, so that no lane ends in open land. Only the south lane is seen (from its mouth)
 const est = (w, levels, h, name, wall, shops, o) => [w, levels, h, 'est ' + name, f('stain', wall, 'few', 0x44484a, 0x857e72, o), shops ?? [S(0, w, 'home', null, { ...shut, bays: Math.max(1, Math.round(w / 3.4)), plain: '#857e72' })], { deep: 7 }];
 const LANES = [
-  ...row('Jamia Masjid Road', [-44.8, 23.8], [-43.6, 50], [ // the south lane, east side: the green-grey house with sheet balconies
+  ...row('lane', [-44.8, 23.8], [-43.6, 50], [ // the south lane, east side: the green-grey house with sheet balconies
     [4, 2, 7, 'Shafiq Medicos', f('stain', 0xb3ada0, 'few', 0x44484a, 0x857e72, { bays: 1 }), [S(0, 4, 'health', B('SHAFIQ MEDICOS', null, '#2f7a5c', '#f2f2ee'))], { deep: 7 }],
     [9.5, 3, 10.6, 'sheet balcony house', f('stain', 0x99a07c, 'none', 0x44484a, 0x7a7f62, { porch: [.2, 9.3, 0x8d8f7c, 'bars'] }), [S(0, 5, 'food', B(null, 'فروزن فوڈز', '#ded6c4', '#8c2a20'), { open: 1 }), S(5, 9.5, 'grocery', null, { open: 1, plain: '#6d685c' })], { deep: 8 }],
     est(6.4, 3, 10, 'lane A', 0xc4a49c), est(6.3, 2, 7.6, 'lane B', 0xb9b2a4)]),
-  ...row('Jamia Masjid Road', [-51.2, 50], [-52.3, 31], [est(6, 3, 10.4, 'lane C', 0xb0aa9c), [6.5, 4, 13.2, 'tall plain house', f('stain', 0xbdb8aa, 'few', 0x44484a, 0x857e72, { bays: 2 }), [S(0, 6.5, 'home', null, { ...shut, bays: 2, plain: '#857e72' })], { deep: 8 }], [6.5, 2, 6.4, 'orange brick house', f('brick', 0xb8795a, 'hole', 0, 0x9c644a, { bays: 2, crest: 0x7d5a48 }), [S(0, 6.5, 'grocery', null, { open: 1, bays: 2, awning: 1, plain: '#8a7a66' })], { deep: 8 }]]),
-  ...row('Jamia Masjid Road', [-54.4, 2.2], [-59, -26], [ // the north lane, west side: the long cream market house
+  ...row('lane', [-51.2, 50], [-52.3, 31], [est(6, 3, 10.4, 'lane C', 0xb0aa9c), [6.5, 4, 13.2, 'tall plain house', f('stain', 0xbdb8aa, 'few', 0x44484a, 0x857e72, { bays: 2 }), [S(0, 6.5, 'home', null, { ...shut, bays: 2, plain: '#857e72' })], { deep: 8 }], [6.5, 2, 6.4, 'orange brick house', f('brick', 0xb8795a, 'hole', 0, 0x9c644a, { bays: 2, crest: 0x7d5a48 }), [S(0, 6.5, 'grocery', null, { open: 1, bays: 2, awning: 1, plain: '#8a7a66' })], { deep: 8 }]]),
+  ...row('lane', [-54.4, 2.2], [-59, -26], [ // the north lane, west side: the long cream market house
     [7, 2, 7.6, 'Haji Masala Store', f('stain', 0xd6ceb8, 'square', 0x4c5254, 0x9a917c, { bays: 2 }), [S(0, 7, 'spice', B('HAJI MASALA STORE', 'حاجی مصالحہ سٹور', '#e6e4d8', '#7a3a20'), { bays: 2, open: 1 })], { deep: 9 }],
     [7, 2, 7.6, 'est cream market', f('stain', 0xd6ceb8, 'square', 0x4c5254, 0x9a917c, { bays: 2 }), [S(0, 7, 'grocery', null, { ...shut, bays: 2, plain: '#a39a84' })], { deep: 9 }], est(7.2, 2, 7.2, 'lane D', 0xb9b2a4), est(7.3, 3, 10, 'lane E', 0xc2b9a6)]),
-  ...row('Jamia Masjid Road', [-52, -26.6], [-48.4, -5.2], [ // its east side: low sheds with flower and spice shops
+  ...row('lane', [-52, -26.6], [-48.4, -5.2], [ // its east side: low sheds with flower and spice shops
     [7, 1, 4, 'Chaudhary Flowers', low('stain', 0xa39c8f, { crest: 0xd87a72 }), [S(0, 7, 'modern', B('CHAUDHARY FLOWERS', 'چوہدری فلاورز', '#c8405c', '#f8f0e4'), { bays: 2, open: 1 })], { deep: 6 }],
     [7, 1, 4.2, 'Shah Gee Masala', low('stain', 0xb0a999), [S(0, 7, 'spice', B(null, 'شاہ جی مصالحہ جات', '#e6e4d8', '#2a6a44'), { bays: 2, open: 1 })], { deep: 6 }], est(7.7, 2, 6.8, 'lane F', 0xa8a195)]),
   ...row('Charpai Bazaar', [-21.9, -31.5], [-49, -27.2], [ // Charpai Bazaar, only its mouth is seen
