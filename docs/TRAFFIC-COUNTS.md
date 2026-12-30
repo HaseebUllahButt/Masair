@@ -213,6 +213,33 @@ All eight changes occurred while the rider was between north 6,903 and 6,916 m, 
 
 No vehicle stopped in these steps. Neither trial ride added a group of vehicles when the rider crossed 7,000 m.
 
+### Braking before 7,000 m
+
+On `a0b100da`, the game set the speed of each car before it placed the slower vehicles ahead.
+In normal traffic with seed 3, a Corolla started at 94 km/h only 5.58 m behind a rickshaw at 39 km/h.
+The collision check forced the Corolla to slow by 32.3 km/h in one step.
+
+The repair in `1c9e147b` sets starting speeds from the front of each new group.
+It leaves room to brake at 7 m/s². The collision check still applies.
+The test in `ff88ced9` measures actual speed changes after that check.
+
+Run `node tools/traffic_test.mjs --from=6795 --speed=14 --min=.35 --brake=7 --level=normal --seed=3`.
+Repeat with seeds 1 and 2, then all three in rush traffic.
+Across all six crossings the largest drop was 0.63 km/h in 25 ms, or 7 m/s².
+No vehicle overlapped another, appeared suddenly or blocked the path.
+
+The same 24 rides in both directions finished on `f3f98bac` and `ff88ced9` without jams, crawling, contacts or falls.
+The table counts moving vehicles ahead within 40 m. Each moving sample has equal weight.
+
+| Setting | Before, both ways | After, north | After, south | After, both ways | Longest stop before, s | Longest stop after, s |
+|---|---:|---:|---:|---:|---:|---:|
+| Quiet | 1.43 | 1.71 | 1.27 | 1.49 | 0.20 | 1.20 |
+| Normal | 3.78 | 4.17 | 4.12 | 4.15 | 3.23 | 1.93 |
+| Rush | 4.39 | 4.42 | 3.92 | 4.18 | 1.72 | 2.73 |
+| Night | 1.81 | 1.17 | 2.02 | 1.58 | 0.75 | 0.67 |
+
+The frame rate measurements below predate the braking repair.
+
 ### Frame rate on the Faizabad approach
 
 Four daytime rides compared `cf439a12` and `c4a2cadc` on the same PC at medium quality.
