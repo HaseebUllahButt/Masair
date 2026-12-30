@@ -22,6 +22,10 @@ GROUPS = {
     3: [23985623, 23985575, 318321581, 254851510, 833360042, 728823649, 574157570,
         318321578, 625705893, 625705892, 684436803, 23492700, 444139718,
         625705928, 444139715, 833367135, 1590611179, 625705903, 833367134],
+    4: [23985667, 649328160, 125860080, 52287414, 125956284, 833791800,
+        318321585, 318321584, 625708809, 1413323772, 772543952,
+        386961729, 386961728, 833774204, 833774205, 835982009,
+        884838980, 884838979, 780155230, 884838978, 884838977, 23627932],
 }
 MOUTHS = {254853652: ('committee-n', 0), 23526648: ('north', -1)}
 PARTS = {
@@ -32,6 +36,10 @@ PARTS = {
     23985575: slice(0, 14), 444139715: slice(7, 10),
     684436803: slice(0, 9), 833367135: slice(1, None),
     1590611179: slice(0, 3), 625705903: slice(0, 2), 833367134: slice(0, 2),
+    # End at the last shared vertex of each mapped link.
+    625708809: slice(0, 2), 1413323772: slice(2, None),
+    833774204: slice(5, None), 835982009: slice(23, None),
+    23627932: slice(0, 2),
     236032062: slice(19, None),  # From Railway Road, inside the terrain.
     23131119: slice(0, 18),  # Stop at the Holy Family crossing before the Saidpur houses.
 }
@@ -164,6 +172,9 @@ def extend(index, cells, group, city):
         line = sh.LineString(pts)
         link = next((joins[tuple(build.cm(p))] for p in (pts[0],pts[-1]) if tuple(build.cm(p)) in joins),None)
         dims,source = build.dimensions(line,t,link,sh.STRtree([]))
+        if w in (125860080, 125956284, 833791800):
+            # The existing houses leave about half a metre beyond the road.
+            dims[5:] = [.35, .35]
         if w == 23526648:
             # Leave the mapped mouth full width. A wall limits the walk at Marir.
             dims[5:] = [.45, .45]
