@@ -4,11 +4,11 @@
 
 Near Faizabad the game sends almost the same number each way.
 The survey counted about 16% more northbound vehicles than southbound vehicles.
-In the normal setting, the game approaches the northbound estimate but exceeds the southbound estimate by about 21%.
+Before the trial, normal traffic fell 4% below the revised northbound estimate and exceeded the southbound estimate by 11%.
 At night the game still sends more than twice the estimated evening flow.
-At rush hour the northbound flow is close to the estimate. Higher speeds leave more space between vehicles.
+At rush hour the old flows exceeded the revised estimates by 17% northbound and 33% southbound. Higher speeds left more space between vehicles.
 
-The table compares one direction at a time. Each pair gives **game / survey scenario**.
+The table compares one direction at a time. Each pair gives **original game / revised estimate**.
 A dash means no comparable estimate. The survey gives neither speeds nor a mix by vehicle type.
 The game column for line speed counts only vehicles that pass.
 The road speed includes vehicles that stand still.
@@ -16,12 +16,12 @@ The road speed includes vehicles that stand still.
 | Site | Direction | Setting | Count | Vehicles/h | Vehicles/km | Road km/h | Line km/h | Game mix % |
 |---|---|---|---:|---:|---:|---:|---:|---|
 | Faizabad | north | quiet | 828 | 1656 / – | 30.5 / – | 54.4 / – | 58.6 | 35.9 · 8.3 · 38.9 · 16.2 · 0.7 |
-| Faizabad | north | normal | 1341 | 2682 / 2567 | 60.7 / 85.6 | 44.2 / 30 | 47.8 | 48.9 · 16.7 · 21.9 · 11.5 · 1.0 |
-| Faizabad | north | rush | 1903 | 3806 / 3733 | 87.8 / 186.7 | 43.3 / 20 | 46.0 | 36.7 · 8.2 · 40.3 · 13.9 · 0.9 |
+| Faizabad | north | normal | 1341 | 2682 / 2800 | 60.7 / 93.3 | 44.2 / 30 | 47.8 | 48.9 · 16.7 · 21.9 · 11.5 · 1.0 |
+| Faizabad | north | rush | 1903 | 3806 / 3267 | 87.8 / 163.3 | 43.3 / 20 | 46.0 | 36.7 · 8.2 · 40.3 · 13.9 · 0.9 |
 | Faizabad | north | night | 1339 | 2678 / 1167 | 53.6 / 29.2 | 50.0 / 40 | 53.4 | 31.7 · 6.6 · 49.4 · 10.0 · 2.3 |
 | Faizabad | south | quiet | 825 | 1650 / – | 30.7 / – | 53.6 / – | 58.1 | 39.2 · 9.1 · 39.8 · 11.0 · 1.0 |
-| Faizabad | south | normal | 1336 | 2672 / 2216 | 61.4 / 73.9 | 43.5 / 30 | 47.6 | 47.8 · 18.4 · 22.2 · 10.5 · 1.2 |
-| Faizabad | south | rush | 1875 | 3750 / 3223 | 91.2 / 161.2 | 41.2 / 20 | 44.5 | 35.7 · 9.0 · 40.2 · 13.8 · 1.3 |
+| Faizabad | south | normal | 1336 | 2672 / 2417 | 61.4 / 80.6 | 43.5 / 30 | 47.6 | 47.8 · 18.4 · 22.2 · 10.5 · 1.2 |
+| Faizabad | south | rush | 1875 | 3750 / 2820 | 91.2 / 141.0 | 41.2 / 20 | 44.5 | 35.7 · 9.0 · 40.2 · 13.8 · 1.3 |
 | Faizabad | south | night | 1314 | 2628 / 1007 | 54.1 / 25.2 | 48.7 / 40 | 52.2 | 31.9 · 6.2 · 47.5 · 11.7 · 2.7 |
 | Saddar | north | quiet | 360 | 720 / – | 13.3 / – | 54.0 / – | 58.7 | 39.2 · 9.2 · 39.4 · 11.7 · 0.6 |
 | Saddar | north | normal | 111 | 222 / – | 4.9 / – | 44.7 / – | 45.9 | 82.9 · 9.9 · 4.5 · 2.7 · 0.0 |
@@ -38,8 +38,8 @@ No other vehicles passed. Rounding can change the sum by 0.1 point.
 ## Evidence and limits
 
 * **Reported.** [Haque and Anwar, Table 5, page 334](https://file.pide.org.pk/pdfpdr/2024/325-352.pdf) gives 46,666 vehicles towards Faizabad and 40,289 towards Chandni Chowk. The MTSSRI survey hours and year are unknown. A conversion to passenger car units cannot recover counts for five classes.
-* **Estimated.** The round 19 example treats those totals as one day. It assigns 5.5% to a normal hour, 8% to rush and 2.5% to late evening. It assumes mean speeds of 30, 20 and 40 km/h. None is a measured free speed. Quiet has no survey equivalent.
-* **Worked out.** Multiply each directional count by the hour share. Divide by mean speed for vehicles per km. For example, 46,666 × 0.08 gives 3,733 per hour. At 20 km/h this gives 186.7 per km. These densities assume steady flow.
+* **Estimated hours.** Treat the reported totals as one day. Rawalpindi has no hourly split in this survey. The [JICA Lahore study, figures 2.5.2 to 2.5.5](https://openjicareport.jica.go.jp/pdf/12068110_03.pdf) gives a guide. From 08:00 to 21:00 each hour accounted for about 5.6% to 6.9% of daily motorbike, car and rickshaw traffic. The hour starting at 07:00 was lower at 5.19%. Reading the charts adds about 0.3 to 0.5 percentage points of uncertainty. Use 6% for normal and 7% for rush. Keep 2.5% for one late evening hour. Quiet has no survey equivalent.
+* **Worked out.** Multiply each directional count by the hour share. Divide the unrounded rate by the assumed mean speed to estimate vehicles per km. For example, 46,666 × 0.07 gives about 3,267 per hour. At 20 km/h this gives 163.3 per km. The estimates assume steady flow at 30 km/h by day, 20 in rush and 40 at night.
 * **Counted by eye.** The [Saddar film](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=272s) shows about 5.02 moving vehicles within 40 m in 65 northbound views. That suggests about 125 per km in view. The frames show roughly 62% bikes, 13% rickshaws, 17% cars and 8% vans. The same green rickshaw appears many times. Hidden vehicles, camera speed and the distance estimate all affect this sample. It gives no hourly rate. The count near Faizabad does not apply to Saddar.
 * **Measured in Masair.** HomePC ran the game traffic from main `e0918019` with counter `28b2d1d6` on branch `traffic-counts`. The reference data has no game imports. The 48 runs counted 17,469 crossings. Each row pools three ten-minute samples after a minute to settle. Multiply its count by two for an hourly rate. The seeds measure variation in the game only.
 
@@ -64,18 +64,42 @@ Mean occupancy times ten gives vehicles per km. Road speed weights every vehicle
 Line speed weights each crossing once. Mix uses crossing counts.
 The fixed observer does not trigger the extra groups that a moving rider sees.
 
-## First trial near Faizabad
+## Revised targets for the next trial
 
 The shared file `src/traffic-data.js` keeps evidence, driving habits and game settings separate.
-The branch applies the clock from north 7,000 to 9,000 m and on the opposite carriageway.
-The first step keeps the old vehicle choices and speeds. Saddar still uses the old entry rule.
+The clock applies from north 7,000 to 9,000 m and on the opposite carriageway.
+The table gives estimated arrivals per hour. These are the new settings for the next run.
 
-| Faizabad arrivals per hour | North | South | Basis |
+| Faizabad setting | North | South | Basis |
 |---|---:|---:|---|
-| Quiet | 1,540 | 1,330 | Game choice. Keep 60% of normal, close to the current quiet ratio. |
-| Normal | 2,567 | 2,216 | Estimated day hour |
-| Rush | 3,733 | 3,223 | Start at 100% of the estimated peak and check queues before changing this share. |
-| Night | 1,167 | 1,007 | Estimated late evening |
+| Quiet | 1,680 | 1,450 | 60% of normal before rounding |
+| Normal | 2,800 | 2,417 | 6% of each directional total |
+| Rush | 3,267 | 2,820 | 7% of each directional total |
+| Night | 1,167 | 1,007 | 2.5% of each directional total |
+
+### Daytime mix on Murree Road
+
+SCOUT 2 counted 147 vehicles by eye in 20 northbound film frames from 2,135 to 4,684 m on 6 November 2026.
+Vehicles may appear more than once. The median hid most southbound traffic.
+The film groups pickups with trucks. The game counter groups them with vans.
+
+| Film class | Count | Share |
+|---|---:|---:|
+| Motorbikes | 84 | 57.1% |
+| Cars | 31 | 21.1% |
+| Rickshaws | 12 | 8.2% |
+| Pickups and trucks | 11 | 7.5% |
+| Wagons | 7 | 4.8% |
+| Bicycles and carts | 2 | 1.4% |
+| Buses at road level | 0 | 0% |
+
+The [Lai Expressway study, table 3.3](https://epd.punjab.gov.pk/system/files/9-EIA-22%2C%20Lai%20Expressway.pdf) projected traffic diverted to a proposed road.
+It gave 46.9% motorbikes, 30.8% cars and taxis, and 12.5% rickshaws.
+Use the local film for the daytime mix. Aim for 57% motorbikes and 9% rickshaws in both directions.
+Check for 55% to 58% motorbikes and 8% to 10% rickshaws. The southbound shares are estimates.
+Keep the separate northbound Saddar target of 62% motorbikes in the moving view. Use an estimated 45% motorbikes at night.
+
+## How the arrival trial works
 
 1. Start near Faizabad. Give each direction its own list of arrival times. Keep the current seed and vehicle mix for this trial.
 2. Send groups of vehicles. Use the existing uneven group sizes. A group of six at 2,567 per hour uses about 8.4 seconds of demand. Vary the gaps inside and between groups. Keep the total time budget.
@@ -89,9 +113,10 @@ Keep the existing 1.9 m path check. Flag any normal stop over eight seconds outs
 Check for contacts, falls and closed queues. Compare the same seeds on both roads before and after each change.
 Check the moving view and frame time on the test PC before any merge. The fixed counter cannot prove 60 frames per second.
 
-## Step 1 results at Faizabad
+## Completed step 1 at Faizabad with the original targets
 
-The clock brought all eight fixed counts within 0.6% of the chosen rates.
+The first run used 5.5% for normal, 8% for rush and 2.5% for late evening. Quiet used 60% of normal.
+The clock brought all eight fixed counts within 0.6% of those original rates. The revised rates still need a road test.
 The hourly rates are estimates from three ten-minute counts in each direction.
 The trial used the same line, settings, warm-up and seeds as the first count.
 The test on HomePC used commit `5a485684`. No game rule changed between `3a4b1d21` and this test.
