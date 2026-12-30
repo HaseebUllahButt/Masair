@@ -1,7 +1,7 @@
 // Masair. Count the traffic of one town or Islamabad street from its verge, the way tools/traffic/flow.mjs counts Murree Road:
 // each vehicle once at a fixed line, and the mean of all vehicles in the 100 m round it, standing ones too.
 // node tools/traffic/town-flow.mjs --list [--isb]                 the counted roads that the game has, and the places for a line
-// node tools/traffic/town-flow.mjs --road=saidpur --mode=normal [--isb] [--first=1] [--runs=1] [--seconds=600] [--sites=2]
+// node tools/traffic/town-flow.mjs --road=saidpur --mode=normal [--isb] [--first=1] [--runs=1] [--seconds=600] [--sites=1, for each direction of a divided road]
 import { readFileSync } from 'node:fs';
 import { route, town } from '../drawn.mjs';
 import { Drivers, KINDS, lanesOf } from '../../src/ride/drivers.js';
@@ -29,9 +29,9 @@ function places(T, name) {
     for (let s = Math.min(20, L / 2); s <= Math.max(L - 20, L / 2); s += 5) all.push({ S, s, free: Math.min(L - s, s, ...stops.map(o => Math.abs(o - s))) });
   }
   all.sort((a, b) => b.free - a.free || a.S.id - b.S.id || a.s - b.s);
-  const out = [], heading = o => { const p = o.S.path.at(o.s, {}); return p.a; };
-  // two-way streets: places at least 150 m apart; one-way streets: the same for each direction
-  for (const o of all) { const p = o.S.path.at(o.s, {}); if (out.every(q => { const e = q.S.path.at(q.s, {}); return Math.hypot(p.x - e.x, p.z - e.z) > 150 || o.S.oneway && q.S.oneway && Math.cos(heading(o) - heading(q)) < -.5 && !out.some(r => r !== q && Math.hypot(p.x - r.S.path.at(r.s, {}).x, p.z - r.S.path.at(r.s, {}).z) < 150 && Math.cos(heading(o) - heading(r)) > -.5); })) out.push(o); if (out.length > 9) break; }
+  // At least 150 m apart. A road with two one-way halves gets its places for each half
+  const xz = o => o.S.path.at(o.s, {}), a0 = all.length ? xz(all[0]).a : 0, side = o => o.S.oneway && Math.cos(xz(o).a - a0) < 0 ? 1 : 0, out = [[], []];
+  for (const o of all) { const p = xz(o), L = out[side(o)]; if (L.length < 5 && L.every(q => { const e = xz(q); return Math.hypot(p.x - e.x, p.z - e.z) > 150; })) L.push(o); }
   return out;
 }
 const compass = a => ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][(Math.round(a / (Math.PI / 4)) % 8 + 8) % 8];
@@ -67,9 +67,9 @@ if (arg.list) {
   for (const [name, test] of Object.entries(ROADS)) {
     const L = town.streets.filter(S => open(S) && test.test(S.name ?? '')); if (!L.length) { console.log(`${name}: not in the game${pack ? ' (Islamabad)' : ' (town)'}`); continue; }
     console.log(`${name}: ${[...new Set(L.map(S => S.name))].join(', ')}: ${L.length} pieces, ${Math.round(L.reduce((a, S) => a + S.path.length, 0))} m, one-way ${L.filter(S => S.oneway).length}, lanes ${[...new Set(L.map(S => S.lanes))]}`);
-    for (const o of places(T, name).slice(0, 5)) { const p = o.S.path.at(o.s, {}); console.log(`   street ${o.S.id} at ${Math.round(o.s)} of ${Math.round(o.S.path.length)} m, ${Math.round(p.x)}, ${Math.round(p.z)}, ${o.S.oneway ? 'to ' + compass(p.a) : 'both ways'}, ${p.w.toFixed(1)} m wide, ${Math.round(o.free)} m from a crossing`); }
+    for (const o of places(T, name).flat()) { const p = o.S.path.at(o.s, {}); console.log(`   street ${o.S.id} at ${Math.round(o.s)} of ${Math.round(o.S.path.length)} m, ${Math.round(p.x)}, ${Math.round(p.z)}, ${o.S.oneway ? 'to ' + compass(p.a) : 'both ways'}, ${p.w.toFixed(1)} m wide, ${Math.round(o.free)} m from a crossing`); }
   }
 } else {
   const [, T] = start(1), first = +(arg.first ?? 1);
-  for (const name of String(arg.road).split(',')) for (const o of places(T, name).slice(0, +(arg.sites ?? 2))) for (const mode of String(arg.mode ?? 'normal').split(',')) for (let seed = first; seed < first + +(arg.runs ?? 1); seed++) await count(name, o, mode, seed, +(arg.seconds ?? 600));
+  for (const name of String(arg.road).split(',')) for (const o of places(T, name).flatMap(L => L.slice(0, +(arg.sites ?? 1)))) for (const mode of String(arg.mode ?? 'normal').split(',')) for (let seed = first; seed < first + +(arg.runs ?? 1); seed++) await count(name, o, mode, seed, +(arg.seconds ?? 600));
 }
