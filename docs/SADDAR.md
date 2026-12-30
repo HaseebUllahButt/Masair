@@ -180,3 +180,21 @@ The row of motorbike parts. Sources: street views of August 2026 (cameras at 218
 | 3040 to 3052 | left | low house with the long white board (text ours), blue cloth on a scaffold, fish board; behind it the round tower with yellow awnings | seen 2024 (`2000077577`), heights read from the photo |
 
 Shops whose board nobody can read get a general name from `src/city/dev/sign-names.js`.
+
+## Committee Chowk to Circular Road, north 3075 to 3420 m
+
+Sources: the ride film of 6 November 2026 (f026 to f045 at the metres of the second correction in `murree-20-47.md`), street photos of June and July 2024 (KartaView) and the open map. The mouth of Circular Road is at 3400 to 3417 m, left. Places are about 10 m exact.
+
+| Metres | Side | What stands there | Proof |
+| --- | --- | --- | --- |
+| 3079 to 3108 | left, behind the tiled wall | `Hamza Electronics` and a blue-green board (read in part), `Toto Plastic Furniture` from the map | seen 2026 (f026), floors estimated |
+| 3108 to 3128 | left | grey house with tall blue glass, `HBL Islamic`, medicine shop with a red board | seen 2026 (f027) |
+| 3129 to 3150 | left | tall blind hall, brick below, grey plates above, two green skips | seen 2024 and 2026 (f028) |
+| 3158 to 3187 | left | blue glass in a red frame, `Sajid Steel Furniture` with chairs outside, `Ishaq Hotel` from the map | seen 2026 (f032, f033) |
+| 3204 to 3229 | left | green cloth over tea shops, pan shop | seen 2026 (f035, f037) |
+| 3254 to 3317 | left | `Lateef Paan Shop`, `Moonlight Bakers` from the map, dark tall house, helmet shops | seen 2026 (f038 to f040), order sure, metres estimated |
+| 3355 to 3396 | left | `Super Star Enterprises`, furniture, rusty sheet house, `Karachi Nimko Center` at the corner | seen 2026 (f042 to f044) |
+| 3168 to 3226 | right | `ABDT Traders`, red `Afzal Electronics`, shops with fans and coolers | seen 2024 and 2026 (f032, f034) |
+| 3259 to 3300 | right | `Cake Planet`, painted wall of Daud Dawakhana, bicycle shops, `Al Mashhoor` | seen 2024 and 2026 (f037) |
+| 3324 to 3365 | right | `Ali Center` in folded dark plates, open concrete frame with `HabibMetro`, car park board | seen 2024 and 2026 (f040, f041) |
+| 3402 to 3419 | right | `Shah Group` with an orange edge | seen 2026 (f045) |

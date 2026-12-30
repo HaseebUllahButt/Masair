@@ -47,7 +47,7 @@ const advert = (W, v0, H, key, ground, extra) => (F, lod) => {
   F.box(-W, W, v0, v0 + H, -.35, -.2, P(L.PANEL, ground, night(.35, 4)), ''); if (lod > 1) return; F.board(key, -W * .3, v0 + H * .3, W * 1.2, -.18, 70); if (!lod) F.plain(() => extra(F, W, v0, H));
 };
 /** a steel refuse skip of the city on small wheels, sloping ends, an open top */
-const skip = c => (F, lod) => {
+export const skip = c => (F, lod) => {
   const M = P(L.SHEET, c), I = P(L.METAL, 0x2a2824), a = 1.15, b = .85; for (const [d, s] of [[-.05, 1], [-1.35, -1]]) { const q = [[-b, .28, d], [b, .28, d], [a, 1.35, d], [-a, 1.35, d]]; F.face(s > 0 ? q : q.slice().reverse(), M); } for (const s of [1, -1]) { const q = [[s * b, .28, -.05], [s * b, .28, -1.35], [s * a, 1.35, -1.35], [s * a, 1.35, -.05]]; F.face(s > 0 ? q : q.slice().reverse(), M, .85); }
   F.face([[-a + .05, 1.2, -.08], [a - .05, 1.2, -.08], [a - .05, 1.2, -1.32], [-a + .05, 1.2, -1.32]], I); if (lod > 1) return; F.box(-a - .06, a + .06, 1.3, 1.4, -.06, 0, M, ''); for (const u of [-.6, .6]) for (const d of [-1.15, -.3]) F.box(u - .05, u + .05, 0, .28, d - .1, d + .1, I, 'tu'); if (!lod) for (const u of [-.5, .1]) F.lathe(u, -.7, [[.3, 1.18], [.34, 1.36], [.2, 1.5], [.03, 1.54]], 7, P(L.CLOTH, u < 0 ? 0xcfc8b8 : 0x3a3a40));
 };
