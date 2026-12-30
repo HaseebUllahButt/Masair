@@ -32,10 +32,11 @@ if (process.argv.includes('--main')) {
 
 const files = readdirSync(LIFE).filter(f => !/index|sees/.test(f)).sort(), all = files.map(f => [f, JSON.parse(readFileSync(new URL(f, LIFE)))]), blocks = all.flatMap(([, J]) => Object.values(J)), gone = {}, left = {};
 // 1. houses: one stays where a picture shows the shops of its street, or the house or wall itself (real-shops.js) on a street whose pictures have a sure place
-const kept = [], lost = [], real = [];
+// Sarafa Bazar: the film idvK3c8V_9Q shows these jewellers, but not the whole way, so only they stand there, with what stands right before them
+const kept = [], lost = [], real = [], GOLD = /^real:sarafa-bazar:/, gold = [], beside = (x, z) => gold.some(P => away(P, x, z) < 4);
 for (const c of blocks) c.p = c.p.filter(p => { const P = []; for (let i = 0; i < p[1].length; i += 2) P.push([p[1][i] * CM, p[1][i + 1] * CM]);
-  const sides = p[10].filter(e => e[4] > 0).map(([i, , , , , hide]) => { const a = P[i], b = P[(i + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return { hide, q: street((a[0] + b[0]) / 2 - dz / l * 2, (a[1] + b[1]) / 2 + dx / l * 2) }; }), r = realOf(p[0]), ok = sides.some(e => e.hide < 200 && shown(e.q, 'shops') || r && e.q && hasProof(e.q.S));
-  if (r && !ok) real.push(p[0].replace(/^real:/, '')); if (ok) { kept.push(P); return true; } lost.push(P); return false; });
+  const sides = p[10].filter(e => e[4] > 0).map(([i, , , , , hide]) => { const a = P[i], b = P[(i + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return { hide, q: street((a[0] + b[0]) / 2 - dz / l * 2, (a[1] + b[1]) / 2 + dx / l * 2) }; }), r = realOf(p[0]), ok = sides.some(e => e.hide < 200 && shown(e.q, 'shops') || r && e.q && hasProof(e.q.S)) || GOLD.test(p[0]);
+  if (r && !ok) real.push(p[0].replace(/^real:/, '')); if (ok) { kept.push(P); if (GOLD.test(p[0])) gold.push(P); return true; } lost.push(P); return false; });
 gone.houses = lost.length; left.houses = kept.length;
 const cellOf = (x, z) => (x >> 5) + '_' + (z >> 5), near = new Map(); for (const P of kept) { const X = P.map(p => p[0]), Z = P.map(p => p[1]); for (let i = Math.min(...X) - 3 >> 5; i <= Math.max(...X) + 3 >> 5; i++) for (let j = Math.min(...Z) - 3 >> 5; j <= Math.max(...Z) + 3 >> 5; j++) { const k = i + '_' + j; (near.get(k) ?? near.set(k, []).get(k)).push(P); } }
 const house = (x, z, r = 0) => (near.get(cellOf(x, z)) ?? []).some(P => away(P, x, z) <= r);
@@ -47,15 +48,16 @@ const RAGS = /rags\d/, stalls = []; // the two stalls with red cloth at the firs
 const things = l => l.filter(([t, cx, , cz, , seed]) => { const x = cx * CM, z = cz * CM, q = street(x, z); let ok;
   if (t === 'kerbBlock' || t === 'chowk') ok = true; // the kerb round the island of Banni Chowk, and its tower (film GrGy3WJ6Aic)
   else if (RAGS.test(seed)) { ok = true; stalls.push([x, z]); }
+  else if (t === 'umbrella' || beside(x, z) && !/^(pole|transformer)$/.test(t)) ok = !CLOTH.test(t) || house(x, z, 1.6);
   else if (STRIP.test(t) && betweenRoads(town, x, z)) ok = !!q && hasProof(q.S);
-  else if (t === 'umbrella') ok = shown(q, 'crowd'); else if (BIKES.test(t)) ok = shown(q, 'bikes'); else if (CARS.test(t)) ok = shown(q, 'cars');
+  else if (BIKES.test(t)) ok = shown(q, 'bikes'); else if (CARS.test(t)) ok = shown(q, 'cars');
   else if (CLOTH.test(t) || t === 'arcade') ok = shown(q, 'shops') && house(x, z, t === 'arcade' ? 6 : 1.6); else if (/^(pole|transformer|polelamp|lamppost|flood|floodpole)$/.test(t)) ok = shown(q); else ok = shown(q, 'goods');
   tally(ok ? left : gone, t); if (!ok) cut.push([x, z]); return ok; });
 for (const c of blocks) { c.i = things(c.i); if (c.n) c.n[0] = things(c.n[0]); }
 const cuts = new Map(); for (const p of cut) { const k = Math.floor(p[0] / 4) + '_' + Math.floor(p[1] / 4); (cuts.get(k) ?? cuts.set(k, []).get(k)).push(p); }
 const lonely = (x, z) => { const i = Math.floor(x / 4), j = Math.floor(z / 4); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const p of cuts.get(a + '_' + b) ?? []) if (Math.hypot(p[0] - x, p[1] - z) < .6) return true; return false; };
 // 3. people, the places where walkers look at goods, trees, plain rows
-const folk = m => { const o = []; for (let i = 0; i < m.length; i += 9) { const x = m[i + 1] * CM, z = m[i + 3] * CM, ok = stalls.some(p => Math.hypot(p[0] - x, p[1] - z) < 2) || shown(street(x, z), 'crowd') && !(m[i + 5] !== 0 && m[i + 5] !== 3 && lonely(x, z)); tally(ok ? left : gone, 'people'); if (ok) o.push(...m.slice(i, i + 9)); } return o; };
+const folk = m => { const o = []; for (let i = 0; i < m.length; i += 9) { const x = m[i + 1] * CM, z = m[i + 3] * CM, ok = stalls.some(p => Math.hypot(p[0] - x, p[1] - z) < 2) || beside(x, z) && !lonely(x, z) || shown(street(x, z), 'crowd') && !(m[i + 5] !== 0 && m[i + 5] !== 3 && lonely(x, z)); tally(ok ? left : gone, 'people'); if (ok) o.push(...m.slice(i, i + 9)); } return o; };
 const green = [...town.cells.values()].flatMap(c => c.areas).filter(a => /park|grass|cemetery/.test(a[0])).map(a => ({ poly: a[1][0].map(p => [p[0] * CM, p[1] * CM]) })); // green ground of the map
 for (const c of blocks) { c.m = folk(c.m); if (c.n) c.n[1] = folk(c.n[1]);
   if (c.g) { const g = []; for (let i = 0; i < c.g.length; i += 4) if (shown(street(c.g[i] * CM, c.g[i + 1] * CM), 'goods')) g.push(...c.g.slice(i, i + 4)); if (g.length) c.g = g; else delete c.g; }
@@ -64,6 +66,6 @@ for (const c of blocks) { c.m = folk(c.m); if (c.n) c.n[1] = folk(c.n[1]);
 // 4. wires: both ends need something that holds them. Between houses only where a picture shows them
 const posts = new Set(blocks.flatMap(c => c.i.filter(i => /pole|transformer|flood|chowk/.test(i[0])).map(i => i[5])));
 const holds = (e, seed) => Array.isArray(e) && typeof e[0] === 'string' && e[0] !== 'eye' ? posts.has(e[5]) : house(e.length === 3 ? e[0] * CM : e[1] * CM, e.length === 3 ? e[2] * CM : e[3] * CM, 1.2) || /^chowk/.test(seed);
-for (const c of blocks) c.w = c.w.filter(([a, b, seed]) => { const web = /web|^chowk/.test(seed), q = street(a[1] * CM, a[3] * CM), end = b.length === 3 ? [b[0] * CM, b[2] * CM] : [b[1] * CM, b[3] * CM]; const ok = holds(a, seed) && (/^chowk/.test(seed) && b.length === 3 ? house(...end, 1.2) : holds(b, '')) && (!web || shown(q, 'wires')); tally(ok ? left : gone, web ? 'web' : 'wire'); return ok; });
+for (const c of blocks) c.w = c.w.filter(([a, b, seed]) => { const web = /web|^chowk/.test(seed), q = street(a[1] * CM, a[3] * CM), end = b.length === 3 ? [b[0] * CM, b[2] * CM] : [b[1] * CM, b[3] * CM]; const ok = holds(a, seed) && (/^chowk/.test(seed) && b.length === 3 ? house(...end, 1.2) : holds(b, '')) && (!web || shown(q, 'wires') || beside(a[1] * CM, a[3] * CM) && beside(...end)); tally(ok ? left : gone, web ? 'web' : 'wire'); return ok; });
 console.log('go:', list(gone), '\nstay:', list(left), '\nwalls whole again', walls, '\nreal houses that go', real.length, real.join(' | '));
 if (write) { for (const [f, J] of all) writeFileSync(new URL(f, LIFE), JSON.stringify(J)); writeFileSync(new URL('sees.json', LIFE), '{}'); /* which blocks the houses hide: they are gone, so nothing is hidden */ }
