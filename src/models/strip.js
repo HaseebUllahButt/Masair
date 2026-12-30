@@ -35,7 +35,7 @@ export function plantStrip(o) {
   const rows = (half, middle = 5.2) => { const e = edge - half; return e < half * 1.35 ? [0] : o.gap > middle ? [-e, 0, e] : [-e, e]; };
   const sticks = (u, t, h, i, k = 2) => { for (let j = 0; j < k; j++) { const [x, y, z] = o.at(u + (r(i + j) - .5) * .7, t + (r(i + j + 7) - .5) * .2); o.stem(x, y, z, h, .016 + r(i + j) * .01, 0x5d5142); } };
   const shrub = (u, t, h, i, w = .5) => plant(BUSH, u, t, w * (.85 + r(i) * .3), h * (.85 + r(i + 1) * .35), w * (.8 + r(i + 2) * .3), i, { reach: w * 1.16 });
-  const tree = (u, t, h, w, i, colour = 0x6d6254) => { if (plant(BUSH, u, t, w, w * 1.5, w, i, { up: h - w * 1.2, reach: w * .6 })) { const [x, y, z] = o.at(u, t); o.stem(x, y, z, h - w * .7, .035 + w * .02, colour); } };
+  const tree = (u, t, h, w, i, colour = 0x6d6254) => { if (plant(BUSH, u, t, w, w * 1.5, w, i, { up: h - w * 1.2, reach: Math.min(w, edge) })) { const [x, y, z] = o.at(u, t); o.stem(x, y, z, h - w * .7, .035 + w * .02, colour); } };
   const hedge = (h, deep, t, gap = 0, up = 0) => { if (gap && on(6, 3 + Math.round(t)) < gap) return; for (const u of [-.5, .5]) plant(HEDGE, u, t, .53, h * (.94 + r(u + 5) * .12), deep, u + 5, { up, turn: along + (r(u + 9) < .5 ? Math.PI : 0), reach: .62 }); };
   const yucca = (u, t, h, i) => plant(YUCCA, u, t, h, h, h, i, { reach: h * .3 });
   switch (bed) {
@@ -62,7 +62,7 @@ export function plantStrip(o) {
       for (const t of rows(.66, 6.4)) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5); if (r(i) > .16) yucca(u, t, 1.55 + r(i + 2) * .75, i); } if (n % 3 === 0) for (const t of rows(.4, 9)) shrub(0, t * .72, .5, 61, .4); break;
     case 'fir': // tiered dark firs near the piers over low shrubs
       for (const t of rows(.5)) if (on(4, Math.round(t)) > .3) for (const u of [-.52, .52]) if (r(u * 2 + t * 3 + 12) > .2) shrub(u, t, .7, Math.round(20 + u * 2 + t * 5), .5);
-      if (n % 10 === 4) { const h = 3.0 + r(1) * 1.2; plant(FIR, 0, 0, h, h, h, 2, { reach: Math.min(edge, h * .3) }); } break;
+      if (n % 10 === 4) { const h = Math.min(3.2 + r(1) * 1.2, edge / .33); plant(FIR, 0, 0, h, h, h, 2, { reach: h * .34 }); } break;
     case 'thin': // mostly dry soil, thin flowering shrubs in short groups
       for (const t of rows(.4, 9)) if (on(5, Math.round(t)) > .5) for (const u of [-.5, .5]) { const i = Math.round(30 + u * 2 + t * 5); if (r(i) > .3) plant(r(i + 5) < .16 ? BLOOM : BUSH, u, t, .40, .62 + r(i + 1) * .3, .38, i, { reach: .46 }); } break;
     case 'mound': // broad round mounds of leaves, open soil between
