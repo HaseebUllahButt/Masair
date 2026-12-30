@@ -85,7 +85,7 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
 /** the back of a house at the bike market of Circular Road (film GrGy3WJ6Aic, 00:11): white paint to the first floor, a blue foot, the words of the bike makers in blue by hand */
 function painted(F, e, S) {
   const W = e.len, q = dice(S.b.id + 'painted' + e.a[0]), H = Math.min(3.15, (S.h ?? 4) - .3), words = ['real:circular-road:haji-sons-autos/s1', 'real:circular-road:haji-sons-autos/s2'].map(k => S.c.signs.rects[S.c.signs.shops[k]]).filter(Boolean);
-  F.box(0, W, -.3, H, 0, .025, m(L.STAIN, q.of([0xe6e3da, 0xdedbd1])), '', .95); F.box(0, W, -.3, 1.05, .02, .045, m(L.PLASTER, q.of([0x4f7ba6, 0x5a86ad, 0x47719c])), 'u', .9); if (!words.length) return;
+  F.box(0, W, -.3, H, 0, .025, m(L.STAIN, q.of([0xe6e3da, 0xdedbd1])), '', .95); F.box(-.02, W + .02, -.3, 1.05, 0, .045, m(L.PLASTER, q.of([0x4f7ba6, 0x5a86ad, 0x47719c])), 'u', .9); F.box(0, W, -.3, .08, .04, Math.max(.06, Math.min(.34, e.dg ?? .34)), m(L.CONCRETE, 0x857d72), 'b', .8); /* a low foot closes the strip of bare ground before the pavement */ if (!words.length) return;
   for (let u = q.in(.5, 1.1), i = q() * 2 | 0; u + 2.2 < W; u += q.in(3.1, 4.2), i++) F.sign(u, u + 2.2, 1.45, 2.05, .05, words[i % words.length], 0);
 }
 function far(F, e, h, S) {
