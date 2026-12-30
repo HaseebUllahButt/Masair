@@ -350,6 +350,30 @@ export async function groundMaterials(ctx) {
         if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
           tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,rough),vType > 7.25 ? 1. : max(stone,banni));
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
+        // Old rail crossings at Marir. Ways 707559497 and 231307804,
+        // KartaView 1999531945 and 1999531881. Flush steel and the groove
+        // between the two rails affect only the finish of the asphalt.
+        if (vXZ.x > -259. && vXZ.x < -208. && vXZ.y > 48. && vXZ.y < 106.) {
+          bool west = vXZ.x < -242.;
+          vec4 ends = west ?
+            (vXZ.y < 83.7 ? vec4(-257.,74.5,-253.3,83.7) :
+             vXZ.y < 93.1 ? vec4(-253.3,83.7,-249.4,93.1) : vec4(-249.4,93.1,-244.6,104.9)) :
+            (vXZ.x < -229.3 ? vec4(-240.,49.4,-229.3,58.8) :
+             vXZ.x < -222.6 ? vec4(-229.3,58.8,-222.6,64.7) : vec4(-222.6,64.7,-210.,75.8));
+          vec2 dir = normalize(ends.zw-ends.xy);
+          float rail = abs(dot(vXZ-ends.xy,vec2(-dir.y,dir.x)))-.84;
+          float limit = west ? min(vXZ.y-74.5,104.9-vXZ.y) : min(vXZ.x+240.,-210.-vXZ.x);
+          float fade = smoothstep(0.,1.4,limit);
+          float pixel = max(.002,.5*max(dl.x,dl.y));
+          vec3 edge = clamp((vec3(-.095,-.035,.035)-rail)/(2.*pixel)+.5,0.,1.);
+          float steel = (edge.z-edge.y)*fade;
+          float groove = (edge.y-edge.x)*fade;
+          float soil = (1.-smoothstep(.1,1.2+w0.r,hw-abs(lat)))*(1.-smoothstep(.9,1.65,abs(rail)))*fade;
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.21,.158,.112)*(.5+w0.b),.68*soil);
+          diffuseColor.rgb *= 1.-.85*groove;
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.37,.36,.34)*(.53+.84*w0.b),steel);
+          rough = mix(rough,.29,steel);
+        }
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vType > 1.01 && vType < 1.6 ) { float z6 = mod( - 1444.5 - vXZ.y, 6.0 ) - 3.0, side = hw - abs( lat ); totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - 0.85 * paint ) * vec3( 1.0, 0.66, 0.36 ) * ( 0.22 + 1.3 * exp( - z6 * z6 * 0.16 ) * ( 0.3 + 0.7 * exp( - side * side * 0.10 ) ) ) * mix( 0.4, 0.78, lamps ) * smoothstep( 1.02, 1.28, vType ); } // pools below the lamps of the underpass${direct.on ? `
