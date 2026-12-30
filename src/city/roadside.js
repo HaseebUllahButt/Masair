@@ -4,6 +4,7 @@ import { tower } from './isb.js';
 import { Frame, L, dice, atNight, handheld } from './mesh.js';
 import * as P from './props.js';
 import * as B from './bazaar.js';
+import * as V from './pavement.js';
 import { BIKE_PAINT, bakeBike, bikeLooks } from './bikeshapes.js';
 const m = (l, c, g = 0) => ({ l, c, g });
 
@@ -12,9 +13,10 @@ const DRAW = {
   cooler: P.cooler, bush: P.bush, shrub: P.shrub, polelamp: P.lampTwo, rack: P.rack, plants: P.plants, barber: P.barber, cobbler: P.cobbler, cat: P.cat, dustbin: P.dustbin, bollard: P.bollard, genset: (F, R, lo, g, it) => P.genset(F, R, lo, /~blue$/.test(it?.seed ?? '')), board: (F, R, lo, g, it) => P.shopBoard(F, R, g.rects[R.of(g.group[it?.seed.split('~')[1]] ?? g.ads ?? g.boards)]), clock: (F, R, lo) => P.clockTower(F, lo),
   chowk: (F, R, lo, signs) => P.chowkTower(F, lo, signs?.rects[signs.group.chowk?.[0]]), umbrella: B.umbrella, rehri: (F, R, lo) => B.rehri(F, R, lo) /* no more values: the next one would be fruit on every cart */, fruitcart: (F, R, lo) => B.rehri(F, R, lo, true), degh: B.degh, arcade: (F, R, lo, signs, it) => { const g = signs?.group.neon ?? signs?.group.dark, any = g && g[R() * g.length | 0], i = signs?.arch?.[archBoard(it.seed)] ?? any; B.arcade(F, R, lo, g && Object.assign(signs.rects[i], { id: i })); }, lamppost: B.lampPost, shoewall: B.shoeWall, swatch: B.swatch, dummies: B.dummies, charpai: B.charpai, glasscase: (F, R, lo, signs, it) => B.glassCase(F, R, /~phone$/.test(it?.seed)), water: B.water, chairs: B.chairs, bundle: B.bundle, cartons: B.cartons, pots: B.pots, cone: B.cone, trunks: B.trunks, rugs: B.rugs, rail: B.rail, heap: (F, R, lo) => B.stand(F, R, lo, 0), shoerow: (F, R, lo) => B.stand(F, R, lo, 1), bookpile: (F, R, lo) => B.stand(F, R, lo, 2),
   steelbench: B.steelBench, flood: (F, R, lo) => B.flood(F, R, lo) /* no more values: the next one makes the ring */, floodpole: (F, R, lo) => B.flood(F, R, lo, true), wheelbin: B.wheelBin, planter: B.planter, slatbox: B.slatBox, load: B.load, spread: B.spread, bags: B.bags, stools: B.stools, shadeS: (F, R, lo) => B.shade(F, R, lo, 1.1, .7), shadeL: (F, R, lo) => B.shade(F, R, lo, 1.6, .93), tarp4: (F, R, lo) => B.tarp(F, R, lo, 1.55, 1.98), tarp5: (F, R, lo) => B.tarp(F, R, lo, 1.85, 2.48), tarp6: (F, R, lo) => B.tarp(F, R, lo, 2.05, 2.98), tarp7: (F, R, lo) => B.tarp(F, R, lo, 2.05, 3.48),
+  ucbin: V.ucBin, extinguishers: V.extinguishers, palmpot: (F, R, lo) => V.potPlant(F, R, lo, true), whitepot: (F, R, lo) => V.potPlant(F, R, lo), covered: V.covered, fans: V.fans, fridge: V.fridge, cycle: V.cycle, sapling: V.sapling, rims: V.rims, toys: V.toys,
   palmBox: B.palmBox, shortPalm: B.shortPalm, kerbBlock: B.kerbBlock,
 };
-const SIMPLE = /^(trunks|rugs|rail|umbrella|rehri|fruitcart|degh|charpai|arcade|flood|lamppost|shoewall|swatch|dummies|bundle|cartons|heap|shoerow|bookpile|spread|bags|stools|steelbench|wheelbin|planter|palmBox|shortPalm|kerbBlock|slatbox|shade|tarp)/; // these know a simple form of their own
+const SIMPLE = /^(ucbin|extinguishers|palmpot|whitepot|covered|fans|fridge|cycle|sapling|rims|toys|trunks|rugs|rail|umbrella|rehri|fruitcart|degh|charpai|arcade|flood|lamppost|shoewall|swatch|dummies|bundle|cartons|heap|shoerow|bookpile|spread|bags|stools|steelbench|wheelbin|planter|palmBox|shortPalm|kerbBlock|slatbox|shade|tarp)/; // these know a simple form of their own
 const SEEN_FAR = /genset|glasscase|water|pots|sacks|chairs|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
 
 export function drawItem(mesh, it, lod, signs, look) {

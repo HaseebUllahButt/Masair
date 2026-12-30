@@ -205,13 +205,33 @@ Sources: the ride film of 6 November 2026 (f026 to f045 at the metres of the sec
 | 3567 to 3604 | left | grey house with grilles, white blind house, `Potohar Hotel` from the map | walls seen 2026 (f051), colours of the hotel estimated |
 | 3617 to 3667 | left | yellow `Office M...` board (read in part, `Office Master` is ours), blue-grey `Saab` house, worn row, dark house with arched balconies and a long yellow board | seen 2026 (f052, f053); the words of the long board are ours |
 | 3465 to 3537 | right | worn cream rows behind a wide walk, `Servis` and `Honda World` from the map | rows seen 2024 (photos 1999497897, 1999497817), colours of the two boards estimated |
-| 3537 to 3599 | right | brick upper rooms, yellow `Cleopa...` board (read in part), carved cupboards on the walk | seen 2024 (photo 1999497753), metres estimated |
+| 3537 to 3603 | right | grey strip house, beige house with a wide red `Honda` board, brown stone house of four floors with `... Trolley & Furniture House`, `Ah Interior`, grey house with a second `Honda` board, cream house with yellow curtains and `Cleopa...`, carved cupboards on the walk | seen 2026 (f049, f050) and 2024 (photo 1999497753), metres about 8 m exact; the lower red board, `Furniture Mart` in Urdu and the cupboard board are ours |
 | 3633 to 3653 | right | `Allied Furniture` from the map, yellow `Super Ten` | seen 2024 (photo 1999557577), metres estimated |
-| 3761 to 3831 | left | tan house with a pierced wall, yellow chair boards `Saran Out Door` and `Al-Habib`, a toy and cycle corner, `Sonex Fans` | seen 2026 (f058 to f061); `Chair Traders`, `Toys & Cycles` and three Urdu boards are ours |
-| 3836 to 3875 | left | `Pak Electronics` on a bare frame, `Gujranwala Sweets` in dark grey plates with red letters, a pole of steel bars at Kohati Bazar | seen 2026 (f062 to f066) |
+| 3757 to 3797 | left | low grey shop with the yellow `Interior Solutions` board, behind it ochre flats of five floors with stacks of small balconies on grey strips; the Metro stair stands before them | seen 2026 (f055 to f057); rooms behind the stair estimated |
+| 3798 to 3833 | left | tan house with a wall of pierced blocks between two towers, `Capital Traders` (seen 2024), `Saran Out Door`, `Al-Habib` and a third yellow board on an old arched house | seen 2026 (f058, f059); two Urdu boards are ours |
+| 3833 to 3877 | left | yellow board that ends in HERS (`New Brothers` is ours), passage with a red awning, toy and cycle corner, `Faria`, `Sonex Fans`, `Sodaspot`, `Pak Electronics`, a low cooler shop | seen 2026 (f060 to f063); toy boards, electric house and the cooler shop are ours or read in part |
+| 3880 to 3890 | left | mouth of Kohati Bazar | open map, seen 2026 (f064) |
+| 3891 to 3909 | left | `Gujranwala Sweets` on the north corner: dark plates, glass and red letters on its long south wall; grey corner shops, a pole of steel bars | seen 2026 (f063 to f066) |
+| 3603 to 3633 | right | worn corner house, cream house with steel on its roof, tall narrow house with pink balconies | seen 2026 over the traffic (f051, f052), metres about 10 m exact, shops estimated |
+| 3729 to 3768 | right | yellow `Furniture ...` board under a wide window, the low yellow-green mosque row with a green board and `Aqua Dew`, white minarets behind | seen 2026 (f054); the words of the green board are ours |
+| 3801 to 3874 | right | low stalls, `Al-Noor Traders`, `Asad Steel Co`, dark glass house with grey-blue flats behind, `Hamza Traders`, teal curtain house, arches house with a turquoise top | seen 2024 (photos 1999497465, 1999497401) and 2026 (f058 to f061); `Feroze` and `New Mart` are read in part, metres about 8 m exact |
+| 3874 to 3929 | right | yellow-green house with a red `Saab` sign, a pink and a dark burnt house, `Vega Moulded Furniture`, `Prince Furniture` (read in part), pale row | seen 2026 (f062 to f066); `First Choice`, `Royal Sofa` and two Urdu boards are ours, the pale row is estimated |
 | 3927 to 3955 | left | `3 Star Military Band`, `Al Farooq Toys`, `Guddu Umer Cycle Shop`, `Baby Land Toys`, `Master`, a dark stone bed with yuccas | seen 2026 (f068 to f071) |
 | 4010 to 4033 | left | white wall with a green plaque (its words are ours), `Suzuki`, `Fauji Band` on brick, a juice stall with green cloths | seen 2026 (f075 to f078) |
 | 4038 to 4071 | left | `Fakhri Brothers` (the first letters are hidden), blue board of an institute, brown strip, `MCB Bank` | seen 2026 (f080 to f083), the bank is on the map |
 | 4077 to 4164 | left | dark house with blue glass in a web of wires, `Guldoci Boutique`, `Zewar House`, `Gold Fashion`, bare grey plaza, `Gold Jewellery Center`, `Anwar`, `Ruby` | seen 2026 (f084 to f088) |
 | 4171 to 4239 | left | `Zeenat`, `Saleem`, `Mehr`, `Comits`, arched white house, red strip house, open frame, `Ali Hassan`, `Khushi Muhammad`, `Al-Madina` | seen 2026 (f089 to f091); `Faiz` is read in part, `Al Noor` is ours |
 | 4245 to 4372 | left | `Al-Abid`, `Rajput`, `Patiala`, `Usman`, `Asia`, `Al Karam`, `Arham`, `Haji Hashim Ali`, `Continental`, `Zyrf Solutions`, `United` | seen 2026 (f092 to f094); `Golden`, `Ar-Rahim`, `Madras`, `Jewellery Point`, `Ambassador` and `Marwa Marriage Hall` from the map, their looks estimated |
+
+## Haider Road and Kashmir Road
+
+Source: 25 street photos of 30 June and 1 July 2024 (KartaView). Counts and places: `.pindi-data/real/saddar-places.md`. The entries stand at the end of `src/town/real-shops.js`.
+
+| Place | What stands there | Source |
+| --- | --- | --- |
+| Haider Road, south-west side | long plaster and brick walls with tall dark trees behind them, `Shell`, `Prince Dry Cleaners` with a green door | seen 2024; the ends of the walls between two photos are estimated |
+| Haider Road, north-east side | wall with bushes, old house, bank with a blue board (`UBL` is read in part), `Daewoo Battery`, grey bank (`Saddar Bank` is our name), trees, pink wall | seen 2024, about 20 m exact |
+| Kashmir Road, east end | white tank wall, brick walls, a ruin, pink house wall; walls with trees along the whole north side | seen 2024 |
+| Kashmir Road, west end | `English Shoes`, `Tyme & Co`, `Churn Station`, `Servis`, `Stylo`, `Ajanat` in one row | seen 2024 (photo 1999537625) |
+
+All other shops of these two roads have made-up names. Each name comes once in a street (`ONCE` in `src/town/shop-names.js`); a shop without a name has no board.

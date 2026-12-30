@@ -5,7 +5,7 @@ import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, tightLane } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
 import { barriers } from './isb-part.js';
-import { NORTH, SOUTH, aprons, marketStreet } from './market.js';
+import { NORTH, SOUTH, aprons, marketStreet, wallKerb } from './market.js';
 import { approach, edgeOf } from './surfaces.js';
 import { stripRoad, yellowEdge, stripAt, fillStrips } from './strips.js';
 export const KERB = .15; // height of the pavement
@@ -245,8 +245,9 @@ export function buildCell(town, near, sky, withBlocks = true) {
   const isb = near[0].pack === 'isb' || !!town.index.structures;
   const levels = isb ? new Set([0,...(near[0].levels ?? []).map(r => r[3])]) : [undefined];
   if (!isb) {
-    const kind = near[0].edges.map(([e]) => town.by[e] && stripRoad(town.by[e])).find(Boolean);
-    if (kind) fillStrips(town,S,lists,CELL,half,kind === 'bakery');
+    const kinds = near[0].edges.map(([e]) => town.by[e] && stripRoad(town.by[e])).filter(Boolean);
+    if (kinds.some(k => k !== 'haider')) fillStrips(town,S,lists,CELL,half,kinds.includes('bakery'));
+    if (kinds.includes('haider')) fillStrips(town,S,lists,CELL,half,false,true);
   }
   // Keep temporary road ends in the solid part of the Pindi mesh.
   if (!isb && withBlocks && town.index.stops) barriers(hard, town, near[0]);
@@ -423,7 +424,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     const t = clamp((upper.y-ramp.y-.4)/.5,0,1);
     return y + (upper.y-y)*t;
   };
-  const flatSide = q => q?.S.flatApron && !(q.S.flatPair && q.lat > 0);
+  const flatSide = q => q?.S.flatApron && !(q.S.flatPair && q.lat > 0) && !wallKerb(q);
   // Taper the remaining cross street kerb down to the shop forecourt.
   const lift = (shape,x,z) => {
     if (shape.apron) return 0;
@@ -434,7 +435,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     // At Banni the other streets keep their own kerbs around the island.
     if (Math.hypot(x+275.2,z+2392.78)<20 && !closest(x,z)?.S.flatApron) return KERB;
     for (const q of town.near(x,z,level)) {
-      if (!q.S.flatApron || q.S.flatPair && q.lat > 0) continue;
+      if (!flatSide(q)) continue;
       const end = q.S.marketMedian ? clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
       rise = Math.min(rise,KERB * Math.max(end,clamp((q.e-2)/3,0,1)));
     }
@@ -537,7 +538,9 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           const style = street && (approach(street) ?? (street.flatPair && next.lat > 0 ? null : edgeOf(street)));
           // A lane has plain concrete too. Its stone is laid by the map, so on a standing face it ran down in stripes like wood.
           const strip = !isb && stripAt(town,x,z);
-          const flag = street && saidpur(street) && next.lat > 0 ? SAIDPUR_PAINT
+          const wall = street?.flatPair && wallKerb(next);
+          const flag = wall ? (wall==='paint' ? PAINT : 0)
+            : street && saidpur(street) && next.lat > 0 ? SAIDPUR_PAINT
             : strip ? (strip==='sixth' || yellowEdge(strip,x,z) ? PAINT : 0)
             : kind === 'kerb' && lip(x,z) || style && !style.paint ? 0 : PAINT;
           // Keep the full riding lip. Dust hides its foot. Individual exposed
@@ -633,7 +636,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
               return [u,v,y-lower.y+.08];
             }
           }
-          let d = drop || high || seat ? 4 : isb ? 2 : 1;
+          // Kashmir Road at Murree north 1338. The brick stacks stand on
+          // a level dust strip just outside the walk. Drop behind them.
+          const bricks = !isb && walk && Math.abs(p[0]+186.4)<5 && Math.abs(p[1]+5.27)<3;
+          let d = drop || high || seat ? 4 : isb || bricks ? 2 : 1;
           // Carry the bank past the edge of the coarse hillside
           // where the 7th Avenue slip runs over the rising land.
           const slip = isb && !level && town.near(...p).some(q => Math.abs(q.e) < 1 &&
@@ -681,6 +687,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             const lower = town.near(p[0]+x*d,p[1]+z*d).find(q=>q.S.edges[0][15]===697522946);
             if (lower && lower.e<1 && y>lower.y+.2) depth=Math.max(depth,y-lower.y+.2);
           }
+          if (bricks && d > 1.5) {
+            const u = p[0]+x*1.35, v = p[1]+z*1.35;
+            return [p[0]+x*d,p[1]+z*d,.22,[u,v,h(u,v)+.015]];
+          }
           return [p[0]+x*d,p[1]+z*d,depth];
         };
         const c = down(a,la), d = down(b,lb), topA = walk ? lift(shape,...a) : 0, topB = walk ? lift(shape,...b) : 0;
@@ -701,8 +711,17 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             shape.apron ? LAY.concrete : walk ? LAY.paver : tight ? LAY.concrete : LAY.dirt,
             tight ? LAY.concrete : LAY.dirt,outer || !walk ? 1 : 0,tight ? 32 : 0);
         };
-        hard.q(v(a,ya+topA,sa,false),v(b,yb+topB,sb,false),
-          v(d,yb-d[2],sb,true),v(c,ya-c[2],sa,true));
+        const innerA = v(a,ya+topA,sa,false), innerB = v(b,yb+topB,sb,false);
+        const outerB = v(d,yb-d[2],sb,true), outerA = v(c,ya-c[2],sa,true);
+        if (c[3] || d[3]) {
+          const footA = c[3] ? v(a,ya+.015,sa,true) : innerA;
+          const footB = d[3] ? v(b,yb+.015,sb,true) : innerB;
+          const edgeA = c[3] ? v(c[3],c[3][2],sa,true) : outerA;
+          const edgeB = d[3] ? v(d[3],d[3][2],sb,true) : outerB;
+          hard.q(innerA,innerB,footB,footA);
+          hard.q(footA,footB,edgeB,edgeA);
+          hard.q(edgeA,edgeB,outerB,outerA);
+        } else hard.q(innerA,innerB,outerB,outerA);
       }
     }
   };

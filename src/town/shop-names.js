@@ -3,6 +3,7 @@
 import { dice } from '../city/mesh.js';
 import { shopsOf } from '../city/open.js';
 import { WARES } from '../city/wares.js';
+const ONCE = new Set(['haider', 'kashmir', 'verge']); // kinds of street-kinds.js where a name comes only once
 const ROW = 14, GOLD = 480, NAMES = 96, NEAR = 3, HARD = 1e6; // ROW: how many names the row of auto shops has. GOLD: the boards of the gold streets, 96 names with 5 trades each. NEAR: so many fronts to each side have other names
 /** which list a shop takes its name from, and how many names that list has */
 export const listOf = (p, u) => p.row && u.trade === 'auto' ? 'row' : p.street === 'gold' && u.trade === 'jewel' ? 'gold' : u.trade, namesIn = g => !g ? 0 : g === 'row' ? ROW : g === 'gold' ? GOLD : Object.keys(WARES[g] ?? {}).length;
@@ -24,7 +25,10 @@ export function nameShops(plots) {
   all.filter(o => o.g === 'gold').sort((a, b) => a.x - b.x || a.z - b.z).forEach((o, i) => { o.name = (i / NAMES | 0) % (GOLD / NAMES) * NAMES + i * 37 % NAMES; o.g = null; o.fixed = true; count++; });
   for (const o of all) if (o.g) { deal(o, 0); count++; }
   for (let turn = 1; turn < 40; turn++) { let moved = 0; for (const o of all) if (o.g && deal(o, turn)) moved++; if (!moved) break; } // the first round did not know the shops that come later
+  // Saddar: the lead wants each name once in a street. The shops that get it stand evenly along the road; the others have no board
+  { const rows = new Map(); for (const o of all) if (o.g && ONCE.has(o.p.street)) { const k = o.p.street + o.g; (rows.get(k) ?? rows.set(k, []).get(k)).push(o); }
+    for (const [k, row] of rows) { row.sort((a, b) => a.x - b.x || a.z - b.z); const n = namesIn(row[0].g), R = dice('once' + k), order = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; } for (const o of row) o.name = -2; const m = Math.min(n, row.length); for (let i = 0; i < m; i++) row[Math.floor((i + .5) * row.length / m)].name = order[i]; } }
   for (const o of all) if (o.g || o.fixed) o.u.name = o.name;
-  for (const { e, u } of all) { const { units } = e; if (!e.dealt) { e.dealt = true; if (units.some(u => u.name >= 0)) e.names = units.map(u => u.name >= 0 ? letterOf(u.name) : '-').join(''); } }
+  for (const { e, u } of all) { const { units } = e; if (!e.dealt) { e.dealt = true; if (units.some(u => u.name >= 0 || u.name === -2)) e.names = units.map(u => u.name >= 0 ? letterOf(u.name) : u.name === -2 ? '_' : '-').join(''); } }
   return count;
 }

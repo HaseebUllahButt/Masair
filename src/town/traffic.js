@@ -446,7 +446,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     for (const [b, q] of this.claims) if (b !== c && !(slant && b.broad) && !this.blocked(b, c) && Math.abs(b.x - c.x) < 90 && Math.abs(b.z - c.z) < 90) {
       o.seen = this.t; if (this.same(o, q)) { if (!(q.way === o.way && (Math.abs(q.bend - o.bend) < .35 && q.a - b.u + b.hl < mine - .2 || b.v > .8 && (b.x - c.x) * c.ch + (b.z - c.z) * c.sh > b.hl + c.hl + .4 && !this.over(c, o, b, q) /* out of his own row and in front of him, driving: he follows, else one bike after the other goes in and the car waits for all of them */)) && this.cuts(c, o, b, q)) { c.crossed = b; return this.no(c, 'crosses ' + b.id); } } // out of the same street and the same way: they follow each other
       else if (this.meet(c, o, b, q)) return this.no(c, 'meets ' + b.id); } // crossings that lie close together
-    for (const b of this.cars) if (b !== c && !(slant && b.broad) && !(led && !this.led(b))) { const k = b.ask; if (k && !k.held && (k.ready || this.t - (k.seen ?? -9) < 2.5) /* ready now, or a moment ago */ && k.way !== o.way && k.since < o.since && !this.stuck(b, c) && !(c.leg?.S.pack && this.waits(b, c)) /* his row stands because of c */ && (this.same(o, k) ? this.cuts(c, o, b, k) : b.still > 8 && Math.abs(b.x - c.x) < 90 && Math.abs(b.z - c.z) < 90 && this.meet(c, o, b, k)) /* also at the crossing beside it, or a stream there never lets him go */) { o.seen = this.t; return this.no(c, 'came later than ' + b.id); } } // first come, first served
+    for (const b of this.cars) if (b !== c && !(slant && b.broad) && !(led && !this.led(b))) { const k = b.ask; if (k && !k.held && (k.ready || this.t - (k.seen ?? -9) < 2.5) /* ready now, or a moment ago */ && k.way !== o.way && k.since < o.since && !this.heeds(b, c) && !this.stuck(b, c) && !(c.leg?.S.pack && this.waits(b, c)) /* his row stands because of c */ && (this.same(o, k) ? this.cuts(c, o, b, k) : b.still > 8 && Math.abs(b.x - c.x) < 90 && Math.abs(b.z - c.z) < 90 && this.meet(c, o, b, k)) /* also at the crossing beside it, or a stream there never lets him go */) { o.seen = this.t; return this.no(c, 'came later than ' + b.id); } } // first come, first served
     if (o.nodes[0].open != null && this.claims.filter(e => e[1].nodes[0] === o.nodes[0]).length > 9) return this.no(c, 'the ring is full');
     if (o.road < 0 || this.gap(c, o)) return true; o.ready = false; return this.no(c, 'no gap');
   }
@@ -617,7 +617,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
       const on = dx * c.ch + dz * c.sh, comes = on < 0 && b.ch * c.ch + b.sh * c.sh > .5 ? clamp((b.v - c.v) * .9, 0, 3.5) : 0; /* somebody faster comes up from behind: first he goes past */
       // When a car pulls out, its rear corner swings the other way.
       // Leave space there for a bike or a walker beside the tail.
-      if (!c.bike && c.v < 3.5 && side < 0 && on < 0 && (b.c?.bike || b.soft)) {
+      if (!c.bike && c.v < 3.5 && side < 0 && on < 0 && (b.c?.bike || b.soft || c.hl > 2.8 /* a truck or a bus: also a car */)) {
         const reach = b.hl * C + b.hw * S;
         if (-on + reach > c.hl * .5 && -on < c.hl + reach + .1 &&
             -side < c.hw + b.hw * C + b.hl * S + Math.min(.5, c.hl * .22)) return true;
@@ -737,6 +737,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     if (who) this.noseToNose(c, P);
     this.rollBack(c, P, dt);
     if (who?.person || c.room4 > 0) this.askAside(c, P, dt);
+    if (c.ask && c.v < 3 && !leg?.S.pack) this.tailPasses(c, P);
     if (leg?.S.pack || c.frees || who?.c && c.still > 4) this.leanOn(c, P);
     const bend = this.bendAhead(c, P);
     if (c.near && c.leg?.S.pack) for (const o of c.zones) if (o.held && this.wide2(c.leg.S) && !this.wide2(this.town.streets[o.way >> 1]) && this.slanted(c, o)) P.crawl = Math.min(P.crawl, this.beside5(c, o));
@@ -855,8 +856,8 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     // nose to nose, or it began to pull out and has no room to steer: it rolls back a little, as drivers do, and then goes round
     if (c.rev > 0 && !this.tail(c, B, n)) c.rev = 0; if ((c.rested = (c.rested ?? 0) - dt) < 0 && !(c.rev > 0) && c.still > 3.5 && leg && !(who?.soft !== 1 && c.still < 10 && this.riderAt(c)) /* back there the rider would stand in front of his nose */ && (!c.ask || c.still > 12 && c.pass || who?.soft === 1 && who.ch * c.ch + who.sh * c.sh < -.3 /* nose to nose with the rider, also at a crossing */) && !c.halt && !c.rest && (c.pass ? Math.abs(aim - c.side) > .14 : who && P.gap < 4 && (who.soft === 1 || who.soft === 2 && c.bike && c.still > 8 || who.c && (who.ch * c.ch + who.sh * c.sh < -.5 || who.c.front === c && c.still > 6 && !leg.S.pack /* nose to flank, and neither can drive out: one makes room */) && !(who.c.rev > 0) && (who.c.id < c.id || c.still > 14)))) { if (this.tail(c, B, n)) { c.rev = c.bike ? 1.8 : 3; c.rested = 7; } else { let q = this.after; for (let i = 0; q && i < 8; i++) { if (q.still < 1 || q.ch * c.ch + q.sh * c.sh < .3) break; if (this.tail(q, B, n)) { if (!(q.rev > 0)) { q.rev = 2.2; q.rested = 5; q.room4 = 9; /* it stays there until the one in front has used the room */ } break; } q = this.after; } c.rested = 1.5; } } /* the row behind it makes room, the last one first */
   }
-  /** does b wait for c: for the room behind it, or because c stands in its way? Then c must not wait for b */
-  heeds(b, c) { return this.t - b.whyT < 1 && (b.why === 'no room behind ' + c.id || b.why === 'stands in the way: ' + c.id); }
+  /** does b wait for c: for the room behind it, because c stands in its way, or to let c go first? Then c must not wait for b */
+  heeds(b, c) { return this.t - b.whyT < 1 && (b.why === 'no room behind ' + c.id || b.why === 'stands in the way: ' + c.id || b.why === 'lets in ' + c.id); }
   /** does the rider stand at the side of c? */
   riderAt(c) {
     const r = this.D.rider, dx = r.x - c.x, dz = r.z - c.z, a = dx * c.ch + dz * c.sh;
@@ -873,10 +874,19 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
       if (person.S.oneway && person.S.lanes >= 2 && person.S.path.at(person.s, this.p).w >= 7) {
         const follows = c.queued > 4 && c.v < 2;
         const along = person.mode === 'walk' && who.ch * c.ch + who.sh * c.sh > .5;
-        if (!(person.yield > 0) && (c.still > 3 || follows) && (along || person.mode === 'cross' || person.mode === 'mid')) this.walkers.call(person);
-      } else if (c.still > 3) this.walkers.call(person);
+        if (!(person.yield > 0) && (c.still > 3 || follows) && (along || person.mode === 'cross' || person.mode === 'mid')) this.walkers.call(person, c);
+      } else if (c.still > 3) this.walkers.call(person, c);
     }
     if (c.room4 > 0) { c.room4 -= dt; if (!(c.rev > 0) && P.gap < 6) { P.gap = .05; P.lead = 0; } }
+  }
+  /** a car beside c drives off and turns away from it: its rear corner swings out, so c stands until the car is past */
+  tailPasses(c, P) {
+    for (const b of this.cars) {
+      if (b === c || b.bike || b.v < .1 || Math.abs(b.x - c.x) + Math.abs(b.z - c.z) > 8 || b.ch * c.ch + b.sh * c.sh < .7) continue;
+      const q = b.zones.find(o => o.held && o.b > b.u - b.hl && Math.abs(o.bend) > .7); if (!q) continue;
+      const dx = c.x - b.x, dz = c.z - b.z, k = dz * b.ch - dx * b.sh, a = dx * b.ch + dz * b.sh;
+      if (k * q.bend < 0 && Math.abs(k) < b.hw + c.hw + .7 && a < b.hl + c.hl && a > -b.hl - c.hl - .3) { P.gap = Math.min(P.gap, .05); P.lead = 0; return; }
+    }
   }
   /** two that wait for each other */
   leanOn(c, P) {
@@ -947,7 +957,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
   /** a crossing ahead: is it his turn, and is there room behind it? */
   askTurn(c, P) {
     const { who, zone, B, n, far, T } = P;
-    if (zone) { const d = zone.a - c.u - c.hl; if (d < 5 + c.v * c.v / 3.5) { if (!zone.since) zone.since = this.t - Math.min(c.queued ?? 0, 25); /* the time in the row counts too, or newcomers from the other streets always go before the row */ c.ask = zone; const now = (this.n + c.id) % 4 === 0; /* asking costs time: every fourth step */ if (now) zone.ready = !!who?.c?.zones?.some(q => q.held && this.same(q, zone)); /* it waits only for somebody who is in the crossing */ const short = now && c.zones.some(o => o !== zone && !o.held && o.a > zone.a && o.a - zone.b < 22) /* a short piece to the next crossing: only with room for the whole vehicle behind this one, or it stands in this one */, full = zone.b - c.u + c.hl + 1, free = short ? this.room(c, B, n, c.side, full + 1) : 0, go = now && P.gap > d + c.hl * 2 + 1.5 && this.quiet(c, zone) || (short ? free >= full || this.lead > 2 && !!this.who?.c && (this.leaves(this.who.c) /* the one in front drives on and does not stop in this piece */ || this.holds(c, zone)) || this.who?.soft === 2 && c.still > 4 && free > d + 5 : P.gap > d + Math.min(zone.b - zone.a + c.hl * 2 + 1, far - d - 1) || P.lead > 2.5 || who?.soft === 2 && c.still > 4 && P.gap > d + 5 /* people cross at the far side: he drives up to them, they are gone when he comes */); if (now) for (let i = 0; i < 3 && c.leg && T.x.length - 1 < zone.b + c.hl * 2 + 24; i++) this.extend(c, zone.b - c.u + c.hl * 2 + 25); /* the whole passage must be known */ if (now && !go && c.still > 3) { const w = (short ? this.who : who)?.person; if (w) this.walkers.call(w); } /* people leave the crossing for him */ if (now && !go) c.full = (short ? this.who : who)?.c ?? null, this.no(c, 'no room behind ' + ((short ? this.who : who)?.c?.id ?? ((short ? this.who : who)?.soft === 1 ? 'the rider' : (short ? this.who : who) ? 'people' : 'nobody'))); if (now && go && !(c.side > 1.4 && c.still < 3) /* first back on his own side, if there is room */ && this.may(c, zone)) { this.hold(c, zone); c.ask = null; c.still = Math.min(c.still, .5); c.stood = this.t; /* he starts now: not at once back in the row */ } else if (d + .3 < P.gap) { P.gap = Math.max(.05, d - .2); P.lead = 0; } } }
+    if (zone) { const d = zone.a - c.u - c.hl; if (d < 5 + c.v * c.v / 3.5) { if (!zone.since) zone.since = this.t - Math.min(c.queued ?? 0, 25); /* the time in the row counts too, or newcomers from the other streets always go before the row */ c.ask = zone; const now = (this.n + c.id) % 4 === 0; /* asking costs time: every fourth step */ if (now) zone.ready = !!who?.c?.zones?.some(q => q.held && this.same(q, zone)); /* it waits only for somebody who is in the crossing */ const short = now && c.zones.some(o => o !== zone && !o.held && o.a > zone.a && o.a - zone.b < 22) /* a short piece to the next crossing: only with room for the whole vehicle behind this one, or it stands in this one */, full = zone.b - c.u + c.hl + 1, free = short ? this.room(c, B, n, c.side, full + 1) : 0, go = now && P.gap > d + c.hl * 2 + 1.5 && this.quiet(c, zone) || (short ? free >= full || this.lead > 2 && !!this.who?.c && (this.leaves(this.who.c) /* the one in front drives on and does not stop in this piece */ || this.holds(c, zone)) || this.who?.soft === 2 && c.still > 4 && free > d + 5 : P.gap > d + Math.min(zone.b - zone.a + c.hl * 2 + 1, far - d - 1) || P.lead > 2.5 || who?.soft === 2 && c.still > 4 && P.gap > d + 5 /* people cross at the far side: he drives up to them, they are gone when he comes */); if (now) for (let i = 0; i < 3 && c.leg && T.x.length - 1 < zone.b + c.hl * 2 + 24; i++) this.extend(c, zone.b - c.u + c.hl * 2 + 25); /* the whole passage must be known */ if (now && !go && c.still > 3) { const w = (short ? this.who : who)?.person; if (w) this.walkers.call(w, c); } /* people leave the crossing for him */ if (now && !go) c.full = (short ? this.who : who)?.c ?? null, this.no(c, 'no room behind ' + ((short ? this.who : who)?.c?.id ?? ((short ? this.who : who)?.soft === 1 ? 'the rider' : (short ? this.who : who) ? 'people' : 'nobody'))); if (now && go && !(c.side > 1.4 && c.still < 3) /* first back on his own side, if there is room */ && this.may(c, zone)) { this.hold(c, zone); c.ask = null; c.still = Math.min(c.still, .5); c.stood = this.t; /* he starts now: not at once back in the row */ } else if (d + .3 < P.gap) { P.gap = Math.max(.05, d - .2); P.lead = 0; } } }
   }
   /** light and horn for the rider and for people */
   horn(c, P) {
