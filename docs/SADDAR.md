@@ -222,3 +222,16 @@ Sources: the ride film of 6 November 2026 (f026 to f045 at the metres of the sec
 | 4077 to 4164 | left | dark house with blue glass in a web of wires, `Guldoci Boutique`, `Zewar House`, `Gold Fashion`, bare grey plaza, `Gold Jewellery Center`, `Anwar`, `Ruby` | seen 2026 (f084 to f088) |
 | 4171 to 4239 | left | `Zeenat`, `Saleem`, `Mehr`, `Comits`, arched white house, red strip house, open frame, `Ali Hassan`, `Khushi Muhammad`, `Al-Madina` | seen 2026 (f089 to f091); `Faiz` is read in part, `Al Noor` is ours |
 | 4245 to 4372 | left | `Al-Abid`, `Rajput`, `Patiala`, `Usman`, `Asia`, `Al Karam`, `Arham`, `Haji Hashim Ali`, `Continental`, `Zyrf Solutions`, `United` | seen 2026 (f092 to f094); `Golden`, `Ar-Rahim`, `Madras`, `Jewellery Point`, `Ambassador` and `Marwa Marriage Hall` from the map, their looks estimated |
+
+## Haider Road and Kashmir Road
+
+Source: 25 street photos of 30 June and 1 July 2024 (KartaView). Counts and places: `.pindi-data/real/saddar-places.md`. The entries stand at the end of `src/town/real-shops.js`.
+
+| Place | What stands there | Source |
+| --- | --- | --- |
+| Haider Road, south-west side | long plaster and brick walls with tall dark trees behind them, `Shell`, `Prince Dry Cleaners` with a green door | seen 2024; the ends of the walls between two photos are estimated |
+| Haider Road, north-east side | wall with bushes, old house, bank with a blue board (`UBL` is read in part), `Daewoo Battery`, grey bank (`Saddar Bank` is our name), trees, pink wall | seen 2024, about 20 m exact |
+| Kashmir Road, east end | white tank wall, brick walls, a ruin, pink house wall; walls with trees along the whole north side | seen 2024 |
+| Kashmir Road, west end | `English Shoes`, `Tyme & Co`, `Churn Station`, `Servis`, `Stylo`, `Ajanat` in one row | seen 2024 (photo 1999537625) |
+
+All other shops of these two roads have made-up names. Each name comes once in a street (`ONCE` in `src/town/shop-names.js`); a shop without a name has no board.

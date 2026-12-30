@@ -22,9 +22,9 @@ const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
 // police yard have their own form.
 const circ = (side, x, z, w, levels, o) => ({ street: 'Circular Road', near: 20, side, x, z, w, levels, ...o });
 const gold = (side, x, z, w, levels, o) => ({ street: 'Sarafa Bazar', near: 14, side, x, z, w, levels, ...o });
-/** a long yard wall in pieces of some 24 m from one point of the road edge to another. trees: how many tall trees stand behind each piece */
-const yard = (street, side, name, [x0, z0], [x1, z1], face, trees) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 24)), w = L / n; return Array.from({ length: n }, (_, i) => { const t = (i + .5) / n, k = i * 7 % 5;
-  return { street, side, x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, w: +(w - .05).toFixed(2), levels: 0, open: false, name: `${name} ${i + 1}`, face: face.gate && i !== n >> 1 ? { ...face, gate: undefined } : face, trees: Array.from({ length: trees }, (_, j) => [w * (j + .5) / trees + (k - 2) * .7, -3 - (k + j * 3) % 5]) }; }); };
+/** a long yard wall in pieces of some 13 m from one point of the road edge to another. trees: how many tall trees stand behind it on 24 m */
+const yard = (street, side, name, [x0, z0], [x1, z1], face, trees) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 13)), w = L / n, upTo = i => Math.floor(i * w * trees / 24 + .5); return Array.from({ length: n }, (_, i) => { const t = (i + .5) / n, k = i * 7 % 5;
+  return { street, side, x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, w: +(w - .05).toFixed(2), levels: 0, open: false, name: `${name} ${i + 1}`, face: face.gate && i !== n >> 1 ? { ...face, gate: undefined } : face, trees: Array.from({ length: upTo(i + 1) - upTo(i) }, (_, j, a = upTo(i + 1) - upTo(i)) => [w * (j + .5) / a + (k - 2) * .5, -3 - (k + j * 3) % 5]) }; }); };
 export const REAL = [
   // Commercial Market Road, the west side, from the south
   { ...west(-3612, 14, 4, { name: 'Building shell', open: false, face: { skin: 'concrete', wall: 0xb9b2a4, win: 'hole', fill: 0xa8694c } }), x: 519 },
