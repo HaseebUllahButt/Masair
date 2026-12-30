@@ -103,7 +103,7 @@ const HAM_BIKES = [ // r = red, b = black, c = an old black bicycle
 const HAM_PEOPLE = [
   [5, -12.3, 4.4, 'look', -12.3, 7], [4, -11.4, 4.4, 'look', -11.4, 7], // two women choose paper flowers: gt3
   [3, 5.2, 4.6, 'look', 6.4, 8], [6, 6, 4.8, 'stand', 5.2, 4.6], // a man with a rucksack and a boy at the old corner house: gt3
-  [0, -4.7, -13.4, 'talk', -4.6, -14.2], [1, -4.6, -14.2, 'talk', -4.7, -13.4], [2, -3.4, -14.6, 'crouch', -4.6, -14.2], // men beside the orange house, 1 to 2 m nearer to it than in gt3: the ground there belongs to the walking street
+  [0, -4.7, -14.45, 'talk', -4.7, -15.1], [1, -4.7, -15.1, 'talk', -4.7, -14.45], [2, -3.4, -14.8, 'crouch', -4.7, -14.8], // men beside the orange house: gt3. Its reserved ground ends at -14.1
   [3, 2.4, -14.7, 'look', 2.4, -17], [0, 3.7, -14.8, 'crouch', 3.9, -10], [2, 4.6, -14.7, 'crouch', 3.7, -14.8], // one before the shutter, two rest on the step: gt3
   [0, 116.2, 12.6, 'look', 116.9, 11.7], [3, 118.9, 8.3, 'ride', 0, 0, 8], // the owner of a bike, and one who rests on his: tyre
 ];
