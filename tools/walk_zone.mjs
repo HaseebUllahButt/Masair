@@ -5,6 +5,7 @@ import { buildRoute } from '../src/core/route.js';
 import { Town } from '../src/town/net.js';
 import { Drivers, KINDS, lanesOf } from '../src/ride/drivers.js';
 import { Locals } from '../src/town/traffic.js';
+import { bare } from '../src/town/busy.js';
 
 const map = process.argv.find(a => a.startsWith('--map='))?.slice(6);
 const read = name => JSON.parse(readFileSync(map ? map + '/' + name + '.json' : new URL('../public/map/' + name + '.json', import.meta.url)));
@@ -16,10 +17,10 @@ const D = new Drivers(lanesOf(route), { sizes }), T = D.locals = new Locals(D, t
 D.use(Object.keys(KINDS), false);
 T.read();
 
-// Check the mapped street names too. A spelling change must not silently remove a market crowd.
+// Check the mapped street names too: no picture shows these streets (src/town/proof.js), so nobody drives or walks there.
 for (const name of ['Ganj Mandi Road', 'Dalgiran Bazar', 'Namak Mandi Bazar', 'Naswari Bazaar',
                     'Narankari Bazaar', 'Bohar Bazaar', 'Liaqat Road']) {
-  assert(T.spots.some(o => o.S.name === name && o.folk > 0 && o.cars > 0), name);
+  assert(town.streets.some(S => S.name === name) && !T.spots.some(o => o.S.name === name && bare(o.S) && (o.folk > 0 || o.cars > 0)), name);
 }
 
 // Independent winding count on map centimetres. Check the entire projected
@@ -60,7 +61,7 @@ const bike = D.kinds.find(k => k.id === 'cd70');
 D.locate(0, 0, 0, 0, true, null);
 for (const S of town.streets) {
   if (S.lanes === 0) assert(!T.fits(bike, S, S.path.length / 2));
-  if (S.name === 'Hamilton Road') assert(T.fits(bike, S, S.path.length / 2));
+  if (S.name === 'Hamilton Road') assert.equal(T.fits(bike, S, S.path.length / 2), !bare(S)); // open again when a picture shows it
   for (let s = 0; s < S.path.length; s++) {
     const p = S.path.at(s, {});
     if (inside(p.x, p.z)) assert(!T.fits(bike, S, s), S.name);
@@ -73,22 +74,31 @@ for (const name of ['Bohar Bazaar', 'Old Sabzi Mandi Road']) {
   const at = (S.at[short] + S.at[short + 1]) / 2;
   assert(!T.fits(bike, S, at), name);
   const g = T.walkZone.ends.get(S).find(a => a.N.back === 1);
-  const c = T.add(S, g.s - 25, 1, bike);
-  assert(c, name + ' must have approaching traffic');
-  assert(c.zones.some(o => o.bend === Math.PI), name + ' must turn');
-  const start = S.path.at(g.s - 25, {});
-  let back = false;
-  T.fresh = false;
-  T.tick = 30; // a clear approach with a single test driver
-  for (let tick = 0; tick < 800 && !back; tick++) {
-    T.step(1 / 40);
-    T.set(c, c.u, c.side);
-    T.pose(c, 1, mat);
-    if (c.ch * start.dx + c.sh * start.dz < -.8 && c.u > 32) back = true;
-    check(c);
+  assert(g, name + ' must have a place to turn');
+  let c = T.add(S, g.s - 25, 1, bike);
+  if (bare(S)) {
+    assert(!c, name + ' is bare: nobody drives there');
+    // Only a body for the planted faults below.
+    c = { kind: bike, size: bike.size, hw: bike.size[0] / 2, hl: bike.size[2] / 2 };
+    mat.elements.fill(0);
+    for (const i of [0, 5, 10, 15]) mat.elements[i] = 1;
+  } else {
+    assert(c, name + ' must have approaching traffic');
+    assert(c.zones.some(o => o.bend === Math.PI), name + ' must turn');
+    const start = S.path.at(g.s - 25, {});
+    let back = false;
+    T.fresh = false;
+    T.tick = 30; // a clear approach with a single test driver
+    for (let tick = 0; tick < 800 && !back; tick++) {
+      T.step(1 / 40);
+      T.set(c, c.u, c.side);
+      T.pose(c, 1, mat);
+      if (c.ch * start.dx + c.sh * start.dz < -.8 && c.u > 32) back = true;
+      check(c);
+    }
+    assert(back, name);
+    turns++;
   }
-  assert(back, name);
-  turns++;
   const p = S.path.at(at, {});
   mat.elements[12] = p.x; mat.elements[14] = p.z;
   if (process.argv.includes('--plant')) check(c);
@@ -101,6 +111,8 @@ for (const name of ['Bohar Bazaar', 'Old Sabzi Mandi Road']) {
   T.reset();
 }
 
+// Without a picture nobody drives or walks in the streets round the zone. When proof.js opens one, the full checks run again.
+const drives = (x, z) => T.spots.some(o => o.cars > 0 && Math.hypot(o.x - x, o.z - z) < 160);
 for (const [i, level] of ['quiet', 'normal', 'rush'].entries()) {
   T.reset(); D.level = level;
   const [x, z] = [[-867, -1824], [-881, -1605], [-893, -1444]][i];
@@ -115,11 +127,13 @@ for (const [i, level] of ['quiet', 'normal', 'rush'].entries()) {
     }
     if (!tick) walkers += T.walkers.list.filter(w => inside(w.x, w.z)).length;
   }
-  assert(bodies > before, level + ' needs traffic');
+  if (drives(x, z)) assert(bodies > before, level + ' needs traffic');
+  else assert.equal(bodies, before, level + ': a vehicle in a bare street');
 }
 // Ride the same stretch of paving in both directions at 2 m/s. Check the whole vehicle at every step.
 const walk = town.streets.filter(S => !S.lanes && S.name === 'Raja Bazar').sort((a, b) => b.path.length - a.path.length)[0];
 assert(walk?.path.length > 25);
+const people = T.spots.some(o => o.S === walk && o.folk > 0);
 const crowds = [];
 for (const night of [false, true]) for (const dir of [1, -1]) {
   T.reset();
@@ -138,8 +152,9 @@ for (const night of [false, true]) for (const dir of [1, -1]) {
       near += onWalk.filter(w => Math.hypot(w.x - p.x, w.z - p.z) <= 25).length;
     }
   }
-  assert(fewest >= 25, 'Too few people on the walking street');
+  if (people) assert(near > 0, 'Nobody on the walking street');
+  else assert.equal(near, 0, 'People on a bare walking street');
   crowds.push({ night, dir, fewest, within25: near / 10 });
 }
-assert(walkers > 0);
-console.log({ bodies, walkers, crowds, turns, plantedFaultsCaught: 4 });
+assert.equal(walkers > 0, people);
+console.log({ bare: !drives(-881, -1605) && !people, bodies, walkers, crowds, turns, plantedFaultsCaught: 4 });

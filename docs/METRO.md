@@ -275,3 +275,36 @@ when travelling north. KartaView 1452826297 looks back at the red roof.
 ends of steps 1302809159 and 1302809160. Both descend south. The east
 landing is 16.7 m north of the hall centre and the west one is 18.6 m north.
 Run `python3 -I tools/map/metro-steps.py` after the base map passes.
+
+### Shamsabad
+
+The September 2026 north view at 7,230 m shows the red band and white
+crosses to the left. KartaView 1999429625 shows the support row beside
+the station. [Bridge 1220364381](https://www.openstreetmap.org/way/1220364381)
+meets paths 1220364380 and 1220364382. I used the long straight parts
+as the stairs and the short bends as footpaths. The east landing sits
+1 m nearer the station to clear the next roof. The stair lengths are estimates.
+
+### Faizabad
+
+[Way 1232510677](https://www.openstreetmap.org/way/1232510677) spans the
+Expressway. Both ends are north of the hall. The offsets +50 and +18
+are projections along the station, not door locations on opposite sides.
+[Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/210029/368578)
+shows the red roof turning from the hall towards this bridge. Its image
+date is unknown. The [walk](https://www.youtube.com/watch?v=2_R-uyLN4Lc)
+shows the white crossed truss and a roof over the stairs and escalator.
+The model follows the two roof runs alongside paths 1232510678 and
+1232510679. I moved the far landing about 3 m towards the hall to clear
+the service road. The door, support positions and flight lengths are estimates.
+
+The Saddar ride of 6 November 2026 (frames t019 and t020) shows open
+rails, white posts and a red canopy. The September 2026 view at Shamsabad
+shows the roof and the crossed bridge. Trees hide part of the flight.
+I used the Saddar post spacing there as an estimate.
+
+Liaquat Bagh frame q10 shows crossed steel at the upper landing of
+the middle stair. The lower flights use plain posts. Saddar t020 shows
+a dark underside between the white edge beams. The Faizabad station
+walk shows the black and yellow board above the roof edge. Its arrows
+and symbols are drawn by hand. The board size is an estimate.

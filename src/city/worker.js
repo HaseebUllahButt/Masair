@@ -13,6 +13,7 @@ import { allTrees } from './tree-shapes.js';
 import { bikeLooks, packLook } from './bikeshapes.js';
 import saddar from '../landmarks/saddar/index.js';
 import { PlaceFrame, mat, L } from './placekit.js';
+import closed from '../landmarks/closed.js'; import { closeBacks } from '../landmarks/close.js';
 import { buildRoute } from '../core/route.js';
 import { keeper } from '../core/kept.js';
 import { Roads, ROUTE } from './roads.js';
@@ -105,7 +106,7 @@ const bikesOf = c => new Float32Array(bikeLooks(c.items).flatMap(o => [o.it.x, o
 /** one modelled landmark in one of its three forms, on a plain base where the ground falls away */
 export function drawPlace(m, l, lod, signs) {
   const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own); F.land = (x, z) => net.land(x, z);
-  if (l.base && lod < 2) for (const [a, b, c, d] of l.solids) F.box(a, b, -l.base, .01, c, d, mat(L.CONCRETE, 0xb0a798), 'u', .9, .6); m[['near', 'middle', 'far'][lod]](F); return mesh;
+  if (l.base && lod < 2) for (const [a, b, c, d] of l.solids) F.box(a, b, -l.base, .01, c, d, mat(L.CONCRETE, 0xb0a798), 'u', .9, .6); m[['near', 'middle', 'far'][lod]](F); if (closed[m.id]) closeBacks(F, closed[m.id], lod, l.base ?? 0); return mesh;
 }
 async function place(id, lod) { if (!parts) await layout(); const l = (parts ?? world).spots.find(q => q.id === id), m = saddar.find(q => q.id === id) ?? (await planner()).SPOTS.find(q => q.id === id); const mesh = drawPlace(m, l, lod, signs); return { g: mesh.done(l.x, 0, l.z), at: [l.x, 0, l.z], signs: [...mesh.ids] }; }
 async function far(id) {

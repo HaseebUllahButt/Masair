@@ -7,11 +7,11 @@ The table describes the visible blocks. Black and yellow means alternating block
 
 | Metres | Left edge | Right edge | White lane dashes | Evidence |
 |---|---|---|---|---|
-| 0–236 | Plain, dusty | Black and yellow, faded near the turn | None | t001–008 |
+| 0–236 | Dust on paving at the Mall, plain kerb up to Haider Road | Black and yellow, faded near the turn | None | t001–008 |
 | 236–344 | Black and yellow, little wear near Bank Road | Black and yellow, little wear | None | t009–018 |
-| 344–560 | Plain at the shop entrances, parked cars hide parts | Grey barriers, then worn black and yellow blocks below the stairs | None | t019–033 |
-| 560–638 | Plain or open at the shops | Black and yellow, little wear | None | t034–037 |
-| 638–706 | Black and yellow, little wear | Black and yellow, little wear | None | t038–041 |
+| 344–560 | Worn concrete at the shops, parked cars hide parts | Grey barriers, then worn black and yellow blocks below the stairs | None | t019–033 |
+| 560–638 | Dusty concrete or open at the shops | Black and yellow, little wear | None | t034–037 |
+| 638–706 | Dusty walk, black and yellow kerb with little wear | Black and yellow, little wear | None | t038–041 |
 | 706–790 | Open dusty parking edge, with short slopes at the ends | Black and yellow, little wear | None | t042–046 |
 | 790–850 | Black and yellow, then a flat fuel entrance | Black and yellow, little wear | None | t047–048 |
 | 850–924 | Worn black and yellow along the wall | Black and yellow, little wear | None | t049–052 |
@@ -46,8 +46,8 @@ The underpass and flyover keep their walls. The ends slope over six metres.
 |---|---|---|
 | 924–1090 | Light dusty concrete at road level | t053–062 |
 | 2040–2590 | Worn asphalt and dust to the shop steps | Street views at 2180 and 2520, film f001–015 |
-| 3090–3102 | Keep the tiled wall | f026–027 |
-| 3103–3455 | Open at 3103–3156, 3181–3203, 3262–3284 and 3399–3455. Low worn kerbs between them. | f027–048 and street view at 3429 |
+| 3090–3098 | End the tiled wall before the bank. The shop side slopes down to road level. | f026–027 |
+| 3098–3455 | Open at 3098–3156, 3181–3203, 3262–3284 and 3399–3455. Low worn kerbs between them. | f027–048 and street view at 3429 |
 | 3456–3498 | Dusty grey walk with a low, worn black and yellow kerb. The paint limit is an estimate. | KartaView 2000078121, 1 July 2024 and f049 |
 | 3498–3704 | Low plain concrete kerb and dusty walk. Height estimated at 8 to 12 cm. | f049–054 |
 | 3704–3766 | Level at the showroom and stair entrance | f054–056 |
