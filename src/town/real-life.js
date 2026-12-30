@@ -76,13 +76,13 @@ const JAMIA = 'Jamia Masjid Road', END = 741; // from here on the circle of Bann
 /** [metre, model, paint, how far the nose turns from the road to the shops, in degrees: over 90 it looks against the traffic of its side]. t: another sort of vehicle */
 const NORTH = [[316, 'city', 'silver', 118], [321.5, 'corolla', 'white', 112], [327.5, 'corolla', 'white', 60], [357.5, 'every', 'white', 25], [413.5, 'park-raviLoad', 'white', 150], [420.5, 'bolan', 'white', 165], [426.5, 'park-raviLoad', 'white', 176],
   [461, 'alto', 'white', 20], [520, 'alto', 'white', 8], [566, 'park-raviLoad', 'white', 172], [583, 'swift', 'white', 10], [607.5, 'corolla', 'dark', 14], [617, 'civic', 'silver', 10], [625, 'alto', 'white', 170]];
-const SOUTH = [[105, 'wagonr', 'grey', 8], [124.5, 'bolan', 'white', 176], [146.5, 'every', 'blue', 4], [153, 'wagonr', 'white', 6], [173, 'corolla', 'grey', 10], [188, 'alto', 'silver', 6],
+const SOUTH = [[105, 'wagonr', 'grey', 8], [140.6, 'bolan', 'white', 176], [146.5, 'every', 'blue', 4], [153, 'wagonr', 'white', 6], [173, 'corolla', 'grey', 10], [188, 'alto', 'silver', 6],
   [317, 'mehran', 'dark', 22], [322.5, 'swift', 'dark', 26], [333, 'alto', 'silver', 14], [373, 'mehran', 'dark', 16], [385, 'alto', 'silver', 12], [426, 'bolan', 'white', 10], [434, 'cultus', 'white', 8], [447.5, 'every', 'white', 172],
   [536, 'mehran', 'grey', 12], [543.5, 'cultus', 'red', 10], [561, 'park-raviLoad', 'white', 170], [566, 'park-raviLoad', 'white', 8], [572.5, 'corolla', 'silver', 8], [585, 'alto', 'white', 6], [628, 'alto', 'silver', 10], [633, 'cultus', 'red', 12],
   [661, 'park-raviLoad', 'white', 172], [701, 'wagonr', 'dark', 176], [709.5, 'alto', 'grey', 12], [714.5, 'alto', 'white', 14], [727, 'corolla', 'silver', 10]];
 const WAITING = [[1, 289, 'qingqi'], [1, 351, 'rickshaw'], [1, 364.5, 'qingqi'], [1, 368.5, 'rickshaw'], [1, 477.5, 'rickshaw'], [1, 482, 'rickshaw'], [1, 645.5, 'rickshaw'], [1, 649.5, 'rickshaw'], [1, 732, 'rickshaw'], [-1, 543, 'rickshaw']];
-/** bikes, all with the back to the road. Rows: from, to, metres between two. Then the single ones */
-const ROWS = { '-1': [[100, 116, 1.25], [130, 167, 1.3], [352, 362, 1.7]], 1: [[108, 117, 1.15], [127, 139, 1.15]] };
+/** bikes, all with the back to the road. Rows: from, to, metres between two (under 1 m they stand close together, nearly at one angle, as in the frames 015 to 019). Then the single ones */
+const ROWS = { '-1': [[100, 116.5, .85], [130, 153, .85], [154.5, 167, 1.3], [352, 362, 1.7]], 1: [[107.8, 117, .85], [126.4, 138, .85], [149.2, 150.1, .8]] };
 const SINGLE = { '-1': [214.5, 219, 222, 226, 285, 444, 452, 458, 493, 499, 500.5, 513, 537, 539, 598, 599.5, 674, 677.5, 680.5, 692, 694, 697, 709, 711.5],
   1: [218, 221, 257, 259, 282, 357, 392.5, 397, 437, 440, 443, 459, 462, 485, 488, 496, 498.5, 501, 509, 511.5, 513, 531, 555, 558.5, 596, 600, 601.5, 603, 667, 669, 671.5, 674, 681] };
 /** ESTIMATED: no photo looks at the first 100 m. A few bikes in threes, as in the photos that follow, so that the road is one whole */
@@ -91,12 +91,14 @@ for (const [sg, at] of [[-1, [18, 43, 69, 88]], [1, [24, 51, 82]]]) for (const s
 /** the lists on the ground of this plan: path = the line of Jamia Masjid Road, if the plan holds it */
 export function lists(streets) {
   const P = streets.find(S => S.name === JAMIA && S.path)?.path, all = BIKES.map(([, e, s]) => spot(e, s)), side = (s, sg, e) => { const p = P.at(s), l = (p.w / 2 + e) * sg; return [p.x + p.rx * l, p.z + p.rz * l]; };
-  const bikes = P ? [-1, 1].flatMap(sg => [...ROWS[sg].flatMap(([a, b, gap], k) => Array.from({ length: Math.floor((b - a) / gap) + 1 }, (_, i) => a + i * gap + dice('row' + sg + k + i).in(-.12, .12))), ...SINGLE[sg]].filter(s => s < Math.min(END, P.length)).map((s, i) => { const R = dice('jamia bike' + sg + i); return { sg, s, a: (sg < 0 ? 62 : 118) + R.in(-16, 16), c: R.is(.46) ? 'r' : R.is(.85) ? 'b' : 'x', id: `jamia:real${sg < 0 ? 'n' : 's'}${i}` }; })) : [];
+  const bikes = P ? [-1, 1].flatMap(sg => [...ROWS[sg].flatMap(([a, b, gap], k) => Array.from({ length: Math.floor((b - a) / gap) + 1 }, (_, i) => [a + i * gap + dice('row' + sg + k + i).in(-.12, .12) * (gap < 1 ? .3 : 1), gap < 1 ? 4 : 16])), ...SINGLE[sg].map(s => [s, 16])].filter(([s]) => s < Math.min(END, P.length)).map(([s, turn], i) => { const R = dice('jamia bike' + sg + i); return { sg, s, a: (sg < 0 ? 62 : 118) + R.in(-turn, turn), c: R.is(.46) ? 'r' : R.is(.85) ? 'b' : 'x', id: `jamia:real${sg < 0 ? 'n' : 's'}${i}` }; })) : [];
   for (const b of bikes) all.push(side(b.s, b.sg, 1.25));
   const road = (x, z) => { if (!P) return false; const q = P.nearest(x, z); return q.s < END + 1 && q.d < P.at(q.s).w / 2 + 9; };
   return {
     /** does only the list decide here? */
     listed: (x, z, t) => round(x, z) || PARKS.test(t) && road(x, z), round, house: (S, x, z) => S.name === JAMIA || round(x, z),
+    /** the open ground behind the shops' edge of Jamia Masjid Road, as the car park at 285 to 345 m: in the photos nobody stands about there, only people at the shops and beside the road */
+    yard: (x, z) => { if (!P) return false; const q = P.nearest(x, z); return q.s > 8 && q.s < END - 6 && q.d > P.at(q.s).w / 2 + 5 && q.d < 25; },
     /** does one of the bikes stand right before this front? Then its goods stay inside, on the ground there is no room for them */
     flush: f => all.some(([x, z]) => { const dx = x - f.a[0], dz = z - f.a[1], u = dx * f.rx + dz * f.rz, d = dx * f.nx + dz * f.nz; return u > -.5 && u < f.len + .5 && d > 0 && d < 2.8; }),
     place(K) { placeList(K); if (P) street(K, P, side, bikes); },
