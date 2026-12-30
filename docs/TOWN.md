@@ -50,6 +50,7 @@ The cell field `arcade` gives the asphalt polygon that takes the stone rings.
 The first three points cut the mall side of the apron. The other cut ends
 two points before the end of the ring. Those two points follow the road bend.
 
+Run `python3 tools/map/phones.py` after a rebuild: no name may hold a phone number. The map tools cut them.
 Run `python3 tools/map/town/arch.py` once on the saved map after the market divider.
 Run `node tools/arch_lane.mjs` to check the street numbers, road join, paving and driver rule.
 

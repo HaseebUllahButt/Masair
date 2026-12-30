@@ -5,6 +5,7 @@ import gzip
 import json
 import math
 import subprocess
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -13,6 +14,8 @@ import shapely as sh
 from shapely import LineString, Point, Polygon, STRtree
 from shapely.ops import substring
 
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+from phones import without_phone
 import raja
 from plots import place
 from streets import WAY_IDS, MOUTHS, lanes, dimensions
@@ -225,7 +228,7 @@ def heights(edges, joins):
 
 def names(t):
     n = t.get('name','')
-    return t.get('name:en', n if n.isascii() else ''), t.get('name:ur', '' if n.isascii() else n)
+    return without_phone(t.get('name:en', n if n.isascii() else '')), without_phone(t.get('name:ur', '' if n.isascii() else n))
 
 
 def surfaces(cells, ids, asphalt, paved, cuts, junctions, reserved, materials=()):
