@@ -114,10 +114,12 @@ export const KINDS = {
 };
 // the north half of old Saidpur Road (film euoOVKo0HQc, 02:00 to 03:48, by day): big trees, vegetable carts with red umbrellas, cars along the edge, few shops and few bikes. A car stands wholly beside the road there, so our own houses stand 4.6 m from it (estimated from the film)
 KINDS.leafy = { ...KINDS.carts, back: 4.6, bikes: .2, full: .34, crowd: .45, spots: ['fruitcart', 'umbrella', 'fruitcart', 'rehri', 'umbrella'], every: [11, 19] };
+// the last 21 m of Kohati Bazar before Murree Road: men and a few bikes at the corner, no cart and no stall (ride film, f063 to f066)
+KINDS.kohatimouth = { ...KINDS.kohati, spots: undefined, stands: false, stalls: 0, edge: ['bike', 'bike', 'bike', 'board', 'chairs', 'sacks', 'shoerow'] };
 for (const k in KINDS) KINDS[k].name = k;
 /** English name of the street in the map (and its class, where the parts differ) -> its stretches */
 export const STREETS = {
-  'Kohati Bazaar': [{ to: .13, kind: 'chowk' }, { to: 1, kind: 'kohati' }],
+  'Kohati Bazaar': [{ to: .13, kind: 'chowk' }, { to: .95, kind: 'kohati' }, { to: 1, kind: 'kohatimouth' }],
   'Jamia Masjid Road': [{ to: .93, kind: 'jamia' }, { to: 1, kind: 'chowk' }],
   'Saidpur Road|tertiary': [{ to: .5, kind: 'leafy' }, { to: .92, kind: 'carts' }, { to: 1, kind: 'chowk' }],
   'Saidpur Road|secondary': [{ to: 1, kind: 'avenue' }],
