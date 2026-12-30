@@ -45,6 +45,7 @@ export const MIX = {
 };
 /** the same for the looks of the town streets */
 export const LOOK_MIX = {
+  saddar: ['office', 'cloth', 'shoes', 'phone', 'food', 'modern'],
   bikes: ['food', 'tea', 'grocery', 'phone', 'office', 'home'], lane: ['grocery', 'tea', 'cloth', 'home', 'food'], cream: ['shoes', 'food', 'home', 'grocery', 'cloth', 'phone'], brown: ['cloth', 'food', 'jewel', 'grocery', 'home', 'tea'], market: ['cloth', 'shoes', 'food', 'phone', 'health', 'modern'], mall: ['modern', 'cloth', 'shoes', 'phone', 'food'],
 };
 /** who hangs a board before an upper floor */
