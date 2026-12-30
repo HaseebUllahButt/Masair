@@ -64,7 +64,7 @@ export async function cityMaterial(ctx) {
       vTint *= manyC;
       #endif
       vA = vec4( uKind.z > 0.5 ? vec2( 0.0 ) : wuv, tint.a, 0.0 ); float sg = step( 0.5, key.y ), pale = mod( floor( key.y * 0.5 ), 2.0 ), pic = mod( floor( key.y * 0.25 ), 2.0 ); vB = vec4( key.x + 256.0 * floor( key.y * 0.125 ), sg + pic, 0.0, 0.0 ); // Frame.picture packs these
-      if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; }
+      if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; if ( vB.w > 6.5 && key.x != 5.0 && key.x != 26.0 && key.x != 22.0 && key.x != 24.0 ) vA.w = 1.3 * ( 1.0 - uLamps ); } // kind 7 on a wall: a shop room with tubes, lit by day too (day in mesh.js)
       else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( pale > 0.5 ? 2.2 : 4.4, pale > 0.5 ? 1.5 : sg > 0.5 ? 5.2 : 7.0, uLamps ) + ( pale > 0.5 ? 0.10 : sg * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
       if ( uKind.w > 0.5 ) vB.y = -1.0;
       ${SWAY}`);
@@ -105,14 +105,14 @@ export async function cityMaterial(ctx) {
           #endif
           reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.28, 0.25, 0.07 ); }
         #endif
-        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= sign_ ? 0.12 : mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) ); // a board stays readable along the sun
+        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= sign_ ? 0.02 : mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) ); // a board stays readable along the sun
         if ( lamps > 0.0 ) { float lit = vB.x == 21.0 ? 0.0 : lamps * smoothstep( 0.90, 0.98, FACES.y ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit; reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); } // floors before the shops get the same night as the road: no moon, no blue (NIGHT in look/ground.js)`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vA.w;
         if ( lamps > 0.0 && vB.z > 0.0 ) { float lum = dot( baseC, vec3( 0.34 ) ), k = vB.w, y = fract( vA.y ), b = -1.0, g = vB.z; // windows: the glass shines, bars and curtains stand before it. b: the colour of the bulb, g: how strong
           if ( vB.x == 5.0 || vB.x == 26.0 ) { b = k; g *= mix( 1.25, 0.45, y ) * mix( min( lum * 3.0, 0.7 ), 1.0, smoothstep( 0.10, 0.045, lum ) ); }
           else if ( vB.x == 22.0 || vB.x == 24.0 ) { bool pane = vB.x == 22.0; float w = vA.x / 1.8, r = roll( pane ? vec2( floor( w ), k * 7.0 + 1.0 ) : floor( vA.xy ) + k * 3.0 ); b = floor( r * ( pane ? 17.0 : 19.0 ) );
             g *= r < ( pane ? 0.34 : 0.30 ) ? pane ? ( 0.35 + 5.0 * lum ) * smoothstep( 0.0, 0.05, 0.49 - abs( fract( w ) - 0.5 ) ) : 0.8 * smoothstep( 0.055, 0.03, lum ) : 0.0; }
-          else g *= k > 5.5 && k < 6.5 ? mix( 9.0 * smoothstep( 0.34, 0.16, abs( fract( vA.y * 9.0 ) - 0.5 ) ), 3.0, smoothstep( 8.0, 30.0, farOff ) ) : 4.5;
+          else g *= k > 6.5 ? 4.5 * g : k > 5.5 ? mix( 9.0 * smoothstep( 0.34, 0.16, abs( fract( vA.y * 9.0 ) - 0.5 ) ), 3.0, smoothstep( 8.0, 30.0, farOff ) ) : 4.5;
           totalEmissiveRadiance += ( b < 0.0 ? baseC : bulb( b ) ) * g; }`);
   };
   m.customProgramCacheKey = () => 'pindi-city';
