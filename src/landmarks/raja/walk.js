@@ -46,10 +46,10 @@ function part(i) {
   for (const u of lamps) solid.push({ box: [u - .3, u + .3, cx - .3, cx + .3], y1: 8.6 }, { box: [u - .3, u + .3, cx - 2.7, cx + 2.7], y0: 7.6, y1: 9.1 }); for (const [u, d] of boxes) solid.push({ box: [u - 1.35, u + 1.35, d - .45, d + .45], y1: 1.4 }); boxes.forEach(([u, d], k) => { if (k % 3 === 1) solid.push({ box: [u + 1.75, u + 2.3, d - .27, d + .27], y1: .9 }); }); for (const [u, d] of seats) solid.push({ box: [u - .9, u + .9, d - .3, d + .3], y1: .95 });
   const end = i === 0 ? FROM + 2 - mid : i === PARTS - 1 ? TO - 2 - mid : null; if (end !== null) for (const s of [-1, 1]) { solid.push({ box: [Math.min(end - .25, i ? end - 4.5 : end), Math.max(end + .25, i ? end : end + 4.5), cx + s * 5.2 - .2, cx + s * 5.2 + .2], y1: 2 }); for (let k = 0; k < 4; k++) { const e = cx + s * (6.1 + k * 1); solid.push({ box: [end - .14, end + .14, e - .14, e + .14], y1: 1.05 }); } }
   if (i === PARTS - 1) for (const e of [-1, 1]) solid.push({ box: [31.6, 34.4, cx + e * 9 - .67, cx + e * 9 + .67], y1: 2.4 });
-  const people = seats.flatMap(([u, d, e], k) => k % 3 === 2 ? [] : [{ kind: k % 2 ? 'chadar' : 'man', pose: 'sit', u: u - .4, d: d + e * -.05, look: e < 0 ? 0 : 180, seat: .46 }]);
   return {
     id: 'rajaWalk' + i, at: { x: +(A[0] + T[0] * mid + N[0] * (HALF + DEEP)).toFixed(2), z: +(A[1] + T[1] * mid + N[1] * (HALF + DEEP)).toFixed(2), heading: 93.93 }, size: [LONG + 4.4, 2 * (HALF + DEEP), 9.2], up: 3,
-    signs: SIGNS, near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, solid, room: [[-LONG / 2, LONG / 2, -2 * HALF - DEEP, -DEEP]], people,
+    signs: SIGNS, near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, solid, room: [[-LONG / 2, LONG / 2, -2 * HALF - DEEP, -DEEP]], // nobody sits on the benches: no picture shows it
+   
     lights: lamps.flatMap(u => [-1, 1].map(s => ({ u, v: 0, d: cx + s * 3, colour: 0xf2f6ff, power: 1.9, radius: 12 }))),
   };
 }
