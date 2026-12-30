@@ -153,6 +153,9 @@ The lead chose about 25 % motorbikes. The 7 to 24 % in the table above is only w
 
 - Faisal Avenue, north-west: the traffic knew no way out for cars at the small ring of the mosque, so mostly motorbikes drove there. Cars leave by the slip road on the left before the ring.
 - It stays under 60 %, because the game shares the vehicles between both directions, and more of them would fill the other direction too far.
+- The large roundabout of the two avenues locked with the fuller avenues. The underpass and the bridge are closed in the game, so all must go round.
+  Now who drives round goes first, who comes in waits for a gap, and drivers take their exit. About 1,350 vehicles an hour leave it by day, 135 to 360 before.
+  The last 400 to 600 m before it hold 45 % of the vehicles of the avenue (E, set by trial). `tools/traffic/round.mjs` checks it.
 - Frame time is not measured yet. It decides if these numbers stay.
 
 ## What is left
