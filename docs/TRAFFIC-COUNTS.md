@@ -170,6 +170,30 @@ Each speed sample includes all vehicles in the 100 m strip, including those that
 Across both directions, normal traffic averaged 35.91 km/h and rush traffic averaged 27.25 km/h.
 Southbound normal traffic exceeded the target by 0.15 km/h. The trial left the separate Saddar groups unchanged.
 
+### Moving traffic within 40 m
+
+The rides used the step 1 routes and view angles. Each direction has three rides per setting.
+The base was `cf439a12`. The trial was `9a8bb3aa`. The last two changes only affect a moving rider.
+They keep the rear entry point 200 m back and let groups slow together before the rider catches them.
+The fixed counts above still apply.
+
+| Setting | Target ahead | Base ahead | Trial north | Trial south | Trial both | Base active | Trial active | Longest rider stop, s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Quiet | – | – | 1.25 | 1.62 | 1.43 | – | 43.67 | 0.20 |
+| Normal | 3.5–4 | 3.93 | 3.90 | 3.65 | 3.78 | 91.64 | 106.98 | 3.23 |
+| Rush | About 5 | 4.52 | 5.06 | 3.61 | 4.39 | 114.73 | 170.64 | 1.72 |
+| Night | – | – | 1.39 | 2.25 | 1.81 | – | 33.88 | 0.75 |
+
+The northbound rush view matched the northbound film estimate of 5.02. That film showed Saddar.
+Southbound traffic has a lower hourly target and no matching film count. The two directions together fell short of five.
+Each moving sample has equal weight. A longer ride contributes more samples. Active vehicles include both carriageways.
+All 24 trial rides and 12 base rides finished without a jam, crawl, contact or fall.
+
+Six separate one-minute checks at north 7450 found no overlap, sudden appearance, blocked path or rider contact.
+Rush seed 3 previously showed a rickshaw appearing 144.68 m behind the rider at 59.6 s.
+The repeat passed with the fixed rear entry point. The path stayed open in all 360 samples.
+In rush seed 2 the separate test rider spent about four seconds below 2.5 m/s.
+
 ## Earlier trial with the original targets
 
 The first run used 5.5% for normal, 8% for rush and 2.5% for late evening. Quiet used 60% of normal.
