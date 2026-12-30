@@ -65,7 +65,7 @@ These frame ranges identify sections. Traffic hides some feet. I found no clear 
 
 The two Sixth Road repair photos show a crest, a lower central roof with white frames above it, and a high end. I used that profile on the common station model. The roof rises about 4.5 to 11 m above the running surface. The lift cap reaches about 8.7 m above it. The heights are estimates. The Saddar side view supports its own flatter profile. The November film shows other stations mainly from below. I could not verify the full side profile of each one.
 
-The March 2025 Shamsabad photo shows closely spaced bars, a diagonal rail pattern and painted supports. Gold and green diamonds cover the shafts, arms and heads. Small plants sit on the shafts. The model does not reproduce portraits. The 350 m treatment radius is an estimate.
+The March 2025 Shamsabad photo shows closely spaced bars, a diagonal rail pattern and painted supports. The later street views below set the pier colours. The railing still follows the March photo.
 
 ## City median
 
@@ -111,3 +111,56 @@ At Sixth Road the high road passes in front of the stair in a low side view. I s
 The warm hall glass, tube lights and entrance signs follow the shop lamp fade. Each station uses one sign surface for the boards and tubes. The near tubes also feed the shared ground lighting. The three levels use up to six, four and one draw respectively. The largest near model has 15,384 triangles. Each side has 18 warm tubes behind the glass. The near and middle views use the same spacing so the line of light stays in place.
 
 The extra rider pictures at Sixth Road use the game camera on the raised road. The other detail sheets isolate the geometry and use fixed light. The light in the sheets differs from the full game.
+
+## Saddar median access and pier profiles, 29 December 2026
+
+The [northbound film of 6 November 2026](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=322s)
+shows the stair in frames t025 to t029. The open treads descend north. White posts
+and crossed braces support short landings. There is no red stair roof here.
+[OpenStreetMap way 707559496](https://www.openstreetmap.org/way/707559496)
+marks the station building. Its north end is near 458 m. The map does not give
+the stair dimensions. The revised film positions in SADDAR.md put the rider
+near 464 m at t027 and 475 m at t028. I rejected the old 515–625 m label
+for these frames because it puts the stair beyond the wide deck.
+
+I fitted the stair between the existing piers at north 458–475 m. Allow about
+8 m of uncertainty along the road. The three flights, tread count, top service
+door and white paint are estimates from the film. The door closes the upper
+end below the slab. The model does not include a passage inside the deck.
+TREES reserves north 458–477 for this stair. It has no separate map entrance.
+
+The wide terminal slab in t024 and t029 has thin longitudinal joints and
+a narrow cross beam. In t030 and t037 the road has a narrower deck, sloping
+wings and a clear opening between the arms. The film shows the dark wash,
+sign cases and arched panel on the Saddar approach. The exact wash height
+and the panel depth are estimates. The same film near Liaquat Bagh (q08,
+q10, q12) shows both forked supports and solid station columns. The August
+2026 view at 1960 m shows bare concrete. I found no clear evidence for
+repeating the Shamsabad artwork there. I kept the separate painted treatment
+near Shamsabad. The night references from the [8 November 2025 walk](https://www.youtube.com/watch?v=7OATHLOfSpY)
+show the Sixth Road area from the street edge. They establish light and colour.
+They do not establish the exact rider position or the night finish of the Saddar stair.
+
+## Pier paint on Murree Road
+
+Distances are approximate northbound metres. I used the newest clear view of each face.
+I estimated the joins between views. The shafts have vertical bevels and a continuous face. I compared the lit sides in
+t030, q19, q47, q73 and KartaView 1999430297. The colours are estimates because
+the film and evening game light differ. Saddar uses cool grey with dark feet.
+Plain supports use light cream. The vines sit on white up to the deck.
+
+| North m | Finish | Evidence |
+|---|---|---|
+| 0–1,200 | Dark grey feet and sign cases from the start of the viaduct | [6 Nov 2026 ride](https://www.youtube.com/watch?v=xAq9K0RZY0I), t012–065 |
+| 1,200–2,040 | Plain | Same ride q01–12 and August 2026 street view at 1,960 |
+| 2,040–2,620 | Faint buff diagonal lines inside the arch | q13–20, clearest at q19 |
+| 2,620–3,820 | Plain | q21–39, August 2026 views around Committee Chowk |
+| 3,820–4,125 | Faded green trim along the fork | q41–47, especially q47 |
+| 4,125–7,140 | Plain where visible | q48–75 and street views at 4,380 and 4,450. The flyovers hide some faces. The November ride supersedes the June 2024 PHA RWP and S-UK paint near 7,010. |
+| 7,140–7,490 and 7,690–7,790 | Cream with a faint panel pattern | [September 2026 at 7,230](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.650051,73.080086&heading=319) and [7,730](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=33.654340,73.081790&heading=319) |
+| 7,490–7,690 and 7,790–8,210 | Painted leaves and a green AGENCY21 plate | KartaView 1999429865, 1999429961, 1999430057, 1999430297, 1999421913 and 1999421833, 30 June 2024. The newer 7,730 view takes precedence on its visible piers. |
+| 8,210–9,000 | Plain by default | KartaView 1999421673–1999421433 and the September views near Faizabad do not resolve the paint. |
+
+The older vine and green arch descriptions cover much longer runs than the film proves.
+The leaves and lettering are drawn by hand. No private portraits or sponsor artwork are used.
+I rejected KartaView 1999422233 because the rider obscures the pier. The 2015 construction photos do not establish present paint.
