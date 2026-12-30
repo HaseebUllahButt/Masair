@@ -4,7 +4,7 @@
 // Seen in the films of Circular Road and Commercial Market (docs/TOWN-LIFE.md): dealers put their bikes close together with the front to the road,
 // all on the side stand. Visitors park alone, in twos and threes, at 20 to 70 degrees, most with the back to the road, near the kerb or at the step.
 import { dice } from '../city/mesh.js';
-import { FOOT, FIT } from '../city/sizes.js';
+import { FOOT, FIT, HIGH } from '../city/sizes.js';
 import { KINDS, kindOf } from './street-kinds.js';
 import { shopsOf } from '../city/open.js';
 import { POSE, clothes } from '../city/people.js';
@@ -110,7 +110,7 @@ export function lifeOf(K) {
       if (R.is(.45)) { const d = low + h * (two ? 4 : 2) + .55, m = R.in(u.u0 + .6, u.u1 - .6), n = R.of([1, 2, 2, 3]); for (let i = 0; i < n; i++) { const [x, z] = X(e, m + (i - (n - 1) / 2) * .66, d + (i & 1) * .16), talks = n > 1 && i === n - 1; const [bx, bz] = talks ? X(e, m - .3, d) : X(e, m, d - 1.3); say(R.of([0, 0, 1, 3, 2]), x, z, to(x, z, bx, bz), talks ? POSE.talk : R.of([POSE.look, POSE.fold, POSE.stand]), `${p.id}buy${u.i}${e.a[0] | 0}-${i}`, { S: p.S }); } } } }
   /** the first free place for a vehicle at s metres, between lo and hi metres from the asphalt: from the kerb inwards, or from the shops outwards */
   function park(t, T, s, turns, lo0, hi, seed, back, foot) {
-    const f = foot ?? FOOT[t], l = (f[1] - f[0]) / 2, w = (f[3] - f[2]) / 2, level = kindOf(T.S, s).level; for (const a of turns) { const h = Math.abs(Math.cos(a)) * w + Math.abs(Math.sin(a)) * l, lo = !level && hi - .95 >= h * 2 ? Math.max(.95, lo0) : lo0, a0 = lo + h, a1 = hi - h; /* behind the raised strip at the kerb, where the ground is deep enough. On level concrete from the road on, so that the shop doors stay free */ for (let k = 0; k * .2 <= a1 - a0 + 1e-6; k++) { const it = put(t, ...turned(T, s, back ? a1 - k * .2 : a0 + k * .2, a), seed, { S: T.S, foot, kerb: level && !foot ? .14 : undefined }); if (it) return { it, a }; } } return null;
+    const f = foot ?? FOOT[t], l = (f[1] - f[0]) / 2, w = (f[3] - f[2]) / 2, level = kindOf(T.S, s).level, high = level && t === 'car' ? HIGH[carLook(t, seed)[0]] : 0; for (const a of turns) { const h = Math.abs(Math.cos(a)) * w + Math.abs(Math.sin(a)) * l, lo = !level && hi - .95 >= h * 2 ? Math.max(.95, lo0) : lo0, a0 = lo + h, a1 = hi - h; /* behind the raised strip at the kerb, where the ground is deep enough. On level concrete from the road on, so that the shop doors stay free */ for (let k = 0; k * .2 <= a1 - a0 + 1e-6; k++) { const it = put(t, ...turned(T, s, back ? a1 - k * .2 : a0 + k * .2, a), seed, { S: T.S, foot, high: high && high + .12, kerb: level && !foot ? .14 : undefined }); if (it) return { it, a }; } } return null;
   }
   /** the front before which a place lies, and how far it is from the asphalt to its step */
   const frontAt = (T, s) => { const w = room(T, s, 7.5), c = T.spot(s, Math.max(.4, Math.min(w, 4))), q = before(c.x, c.z, 7.5, .2); return { w, q, deep: q ? Math.max(.4, Math.min(w, 4)) + q.d - (q.e.low ?? 0) - .06 : w - .06 }; };

@@ -14,6 +14,8 @@ export const FIT = {
   pickup: { 'park-raviLoad': 1 }, truck: { 'park-shehzore': 1 }, tanker: { 'park-tanker': 1 }, hiace: { 'park-hiaceDoor': 1 }, qingqi: { 'park-qingqiFull': 1 }, donkey: { 'park-donkey': 1 }, barrow: { 'park-handcart': 1 },
   loadbike: { 'park-family': 3, 'park-bikeLoad': 4, 'park-scooter': 2, 'park-delivery': 2 },
 };
+/** true heights of the parked cars (models/cars.js). A shop's cloth roof begins at 1.8 m: a low car stands with its side below the edge of it, a van does not */
+export const HIGH = { mehran: 1.41, alto: 1.49, cultus: 1.54, corolla: 1.48, oldcorolla: 1.48, city: 1.49, civic: 1.44, swift: 1.52, wagonr: 1.67 };
 /** footprint of every loose thing in its own frame: u from, to, d from, to, height */
 export const FOOT = {
   pickup: [-1.64, 1.64, -.72, .72, 2.08], truck: [-2.6, 2.6, -.95, .95, 2.5], tanker: [-3.25, 3.25, -1.15, 1.15, 2.96], hiace: [-2.72, 2.72, -1.05, 1.05, 2.3], qingqi: [-1.59, 1.59, -.74, .74, 1.88], donkey: [-1.95, 1.95, -.76, .76, 1.78], barrow: [-1.18, 1.18, -.56, .56, 1.23], loadbike: [-1.08, 1.08, -.51, .51, 1.85],
