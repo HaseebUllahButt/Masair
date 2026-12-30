@@ -312,15 +312,17 @@ The numbers and ranges refer to the 24 December map.
 | 7 | 302 | Road 7, Road 6 east, Mahfooz from Haider Road and the west end of Kashmir Road |
 | 8 | 314 | Safe Road, Lansdowne Road, Mandir Gali, Streets 1 to 4 and Gali 1 and 2 |
 | 9 | 329 | Mall Road at Kashmir, Canning Road, Hilal Road, Uniacke Road and the turn at Sher Khan Road |
+| 10 | 349 | Street 7, Street 1, Hikmat Khan, Peshawari, Paris, Baloch, Graveyard, Fourth B and Street 39 with their links |
 
+Run `node tools/town_test.mjs --part=ends --all` to check the ground and the turn at each end.
 Use the mapped direction for a one-way street. Ride both ways on a two-way street.
 The short walks beside Taimur, Raja Khaliqdad and Baba Roda roads are estimates from the available space.
 
 
 ### Road cells in a build
 
-The game loads one `.steps.bin` file per town cell when the rider gets near it.
-The file stores changes in the street centre line in centimetres. The road and pavement share kerb points.
+The game loads one `.steps2.bin` file per town cell when the rider gets near it.
+Each line starts with the distance from the previous end. The file stores changes in centimetres. The road and pavement share kerb points.
 The source JSON stays available to the planner and as a fallback.
 The game gets the road shapes, building outlines, edge numbers and floor counts.
 Shop names and street furniture come from the saved town plan.
