@@ -44,7 +44,7 @@ const WEST = .5632, NORTH = row(113.05, 10.2, 5.6, [
   [10.8, 3, 11, 'stained beige house', f('stain', 0xbbaa8c, 'square', 0x474a48, 0x857660, { bays: 3, porch: [.3, 10.5, 0x7a6a54, 'jali', 1, 2] }), [S(0, 10.8, 'home', null, { ...open, ...awn, bays: 3, plain: '#5d5546' })], { deep: 10 }],
   [5.6, 3, 11, 'house with the orange cloth', f('stain', 0x988a74, 'square', 0x42413c, 0x5f4a38, { bays: 2, porch: [.2, 5.4, 0x55402f, 'bars', 1, 2], sheets: [[2.6, 5.2, 3.9, 6.8, 0xc2502c]] }), [S(0, 5.6, 'home', null, { ...open, ...awn, bays: 1, plain: '#4f463a' })], { deep: 10 }],
   [8.2, 3, 12.8, 'tall blue window house', f('stain', 0xb3a78f, 'few', 0x5f8a94, 0x7d7462, { bays: 2, strip: [4.9, 7.4, 0x5d8c98], room: 0xd2b552 }), [S(0, 8.2, 'home', null, { ...open, ...awn, bays: 2, plain: '#4d473d' })], { deep: 10, things: [{ t: 'kerbBlock', kind: 'warn', u: .9, d: 1.15 }, { t: 'kerbBlock', kind: 'warn', u: 3.3, d: 1.2 }, { t: 'kerbBlock', kind: 'warn', u: 5.6, d: 1.15 }] }],
-  [4.2, 3, 10, 'iron bar house', f('stain', 0xb0a48e, 'square', 0x3f3b36, 0x7a4a3a, { bays: 1, cage: 0x7d4d40 }), [S(0, 4.2, 'print', null, { ...open, ...awn, bays: 1, plain: '#5a5145' })], { deep: 8, things: [{ t: 'kerbBlock', kind: 'warn', u: .9, d: 1.2 }] }],
+  [4.2, 3, 10, 'iron bar house', f('stain', 0xb0a48e, 'square', 0x3f3b36, 0x7a4a3a, { bays: 1, cage: 0x7d4d40 }), [S(0, 4.2, 'print', null, { ...open, ...awn, bays: 1, plain: '#5a5145' })], { deep: 8 }],
 ]);
 NORTH[0].skew = [WEST, 0];
 /** the same corner house from the lane at Dingi Khoi: two floors behind thin brown iron bars, garlands below */
