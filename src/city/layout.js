@@ -28,9 +28,11 @@ const CITY = GREEN_Z;
 const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], ['south', 590, 680, [5, 9]], ['south', 893, 912, [6, 10]], ['north', 7000, 7270, [3.4, 7]]];
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6, bag: 11 };
 const STEP = 34; // metres between poles
-const FEW = [['north', 426, 852], ['north', 1160, 1330], ['south', 1004, 1330]], few = (tag, n) => FEW.some(([t, a, b]) => t === tag && n > a && n < b); // here the ride film shows hardly a parked bike and no seller (t025 to t048)
-const NO_POLES = [['north', 490, 690], ['north', 745, 926], ['north', 1165, 1330], ['south', 1008, 1330]]; // the garden wall at Saddar: the ride film shows no pole and no wire along it (t048 to t053). Before it only single poles near the transformers (t029 to t047)
-const THIN = [['north', 344, 926], ['north', 1004, 1330]]; // thin power lines only: the ride film shows no thick black bundle here (t020 to t053)
+// houses that must go. m3618: see below. 23628078: Moti Plaza, now two models. The others are made up, and the photos of 2022 and 2024 show open ground there: slopes beside the railway, the park, the apron of the helmet shops
+const OPEN = new Set(['m3618', '23628078', 'i0-1365', 'i0-1393', 'i0-1827', 'i0-1841', 'i0-1855', 'i1-8953', 'i1-8939']);
+const FEW = [['north', 426, 852], ['north', 1160, 1330], ['south', 1004, 1330], ['north', 1330, 1845], ['north', 1897, 2012], ['south', 1330, 1600]], few = (tag, n) => FEW.some(([t, a, b]) => t === tag && n > a && n < b); // here the ride film shows hardly a parked bike and no seller (t025 to t048)
+const NO_POLES = [['north', 490, 690], ['north', 745, 926], ['north', 1165, 1850], ['south', 1008, 1600], ['north', 1905, 2012]]; // the garden wall at Saddar: the ride film shows no pole and no wire along it (t048 to t053). Before it only single poles near the transformers (t029 to t047)
+const THIN = [['north', 344, 926], ['north', 1004, 2012], ['south', 1330, 2012]]; // thin power lines only: the ride film shows no thick black bundle here (t020 to t053)
 /** the busiest parts of the road, in north metres (round 12). What stands there is a guess after the crowded bazaars of the town: no street picture shows these pavements.
  *  spots: at the road edge, each some 11 m. line: how full of bikes. wares: before the shops */
 const BAZAAR = [
@@ -61,11 +63,15 @@ const BAZAAR = [
   { from: 912, to: 1004, side: 'south', cars: .7, spots: ['rehri'], line: .7, kerb: 3.2, wares: ['cartons', 'chairs', 'water'], busy: .6, wall: .25 },
   { from: 1004, to: 1330, side: 'south', cars: .02, spots: [], line: .01, kerb: 3.2, wares: ['cone'], busy: .12, wall: 0 }, // garden walls and an empty wide walk: the photos of June 2024 show one snack stand and hardly a person
   // 1430 to 1880 (photos of 2022 and 2024, film l05 to l09): cars before the two plazas, sellers at the hotels, a long row of bikes at the helmet shops, an empty walk along the park walls
+  { from: 1330, to: 1430, side: 'north', cars: .3, spots: [], line: .1, kerb: 3.2, wares: ['cone'], busy: .2, wall: .02 },
+  { from: 1330, to: 1476, side: 'south', cars: .1, spots: [], line: .1, kerb: 3.2, wares: ['cone'], busy: .2, wall: .02 },
   { from: 1430, to: 1504, side: 'north', cars: .2, spots: [], line: .35, kerb: 3.2, wares: ['cone'], busy: .3, wall: .06 },
   { from: 1504, to: 1840, side: 'north', cars: 0, spots: [], line: .02, kerb: 3.2, wares: ['plants'], busy: .15, wall: .02 },
-  { from: 1840, to: 1897, side: 'north', cars: .15, spots: ['umbrella'], line: 1, kerb: 3.2, wares: ['tyres', 'rack', 'drum'], busy: .9, wall: .6 },
+  { from: 1840, to: 1897, side: 'north', cars: .2, spots: [], line: 1, kerb: 3.2, wares: ['tyres', 'rack', 'drum', 'dummies'], busy: .45, wall: .7 },
+  { from: 1897, to: 1940, side: 'north', cars: .1, spots: [], line: .05, kerb: 3.2, wares: ['cone'], busy: .25, wall: .05 },
   { from: 1940, to: 2012, side: 'north', cars: 0, spots: [], line: .04, kerb: 3.2, wares: ['cone'], busy: .3, wall: .02 },
-  { from: 1476, to: 1590, side: 'south', cars: .7, spots: ['juice'], line: .5, kerb: 3.2, wares: ['plants', 'board', 'swatch'], busy: .6, wall: .3 },
+  { from: 1476, to: 1590, side: 'south', cars: .7, spots: [], line: .5, kerb: 3.2, wares: ['plants', 'board', 'swatch'], busy: .4, wall: .2 },
+  { from: 2012, to: 2100, side: 'north', cars: .3, spots: ['umbrella'], line: .2, kerb: 3.2, wares: ['cone', 'plants'], busy: .45, wall: .1 }, // the open corner before the park: grey bins, waiting rickshaws
   { from: 1772, to: 1880, side: 'south', cars: .5, spots: ['fruitcart', 'umbrella', 'tikka'], line: .6, kerb: 3.2, wares: ['cartons', 'chairs', 'water', 'board'], busy: .9, wall: .5 },
   { from: 1880, to: 2290, spots: ['fruitcart', 'umbrella', 'juice', 'rehri', 'tikka', 'umbrella', 'fruitcart'], line: .7, wares: ['cartons', 'chairs', 'water', 'board', 'glasscase', 'rack', 'plants', 'bookpile'] }, // Liaquat Bagh: snacks, papers, travellers
   { from: 2900, to: 3200, spots: ['umbrella', 'fruitcart', 'rehri', 'degh', 'juice', 'umbrella'], line: .8, wares: ['cartons', 'bundle', 'chairs', 'water', 'heap', 'shoerow', 'rack', 'cone', 'sacks'] }, // Committee Chowk: hotels, coach passengers
@@ -116,7 +122,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   for (const b of buildings) { b.name = ''; b.shops = b.shops.filter(s => s.kind === 'bus_stop'); } // the names come from shops.json
   // Two outlines of the machine-made map cover the whole wedge between Murree Road and the start of Circular Road. The house row of Murree Road keeps its front line and
   // is 9 to 16 m deep; the ground behind it belongs to the bike shops of Circular Road (film GrGy3WJ6Aic, 00:11 to 01:00), which the town plan puts there
-  for (const b of buildings) if (b.id === 'm3618' || b.id === '23628078') b.gone = true; else if (b.id === 'm4037') b.poly = [[135.05, -408.98], [147.1, -412.7], [145.6, -417.2], [133.55, -413.38]]; else if (b.id === 'm3623') b.poly = [[41.2, -1992.3], [50.3, -1991.9], [53.1, -2048.8], [50.8, -2048.9], [50.5, -2041.5], [43.2, -2045.2], [47, -2047.5], [47.5, -2056.2], [57.3, -2051.3], [58.8, -2064.2], [64.1, -2170.8], [48.1, -2171.6], [45.4, -2118], [42.8, -2064.9], [42.5, -2058], [38.9, -2056.6], [38.3, -2045.4], [38, -2038], [43.5, -2037.7]];
+  for (const b of buildings) if (OPEN.has(b.id)) b.gone = true; else if (b.id === 'm4037') b.poly = [[135.05, -408.98], [147.1, -412.7], [145.6, -417.2], [133.55, -413.38]]; else if (b.id === 'm3623') b.poly = [[41.2, -1992.3], [50.3, -1991.9], [53.1, -2048.8], [50.8, -2048.9], [50.5, -2041.5], [43.2, -2045.2], [47, -2047.5], [47.5, -2056.2], [57.3, -2051.3], [58.8, -2064.2], [64.1, -2170.8], [48.1, -2171.6], [45.4, -2118], [42.8, -2064.9], [42.5, -2058], [38.9, -2056.6], [38.3, -2045.4], [38, -2038], [43.5, -2037.7]];
   { const own = new Set(MURREE.flatMap(r => r.replaces ?? [])); for (const b of buildings) if (own.has(b.id)) b.gone = true; buildings.push(...murreeHouses(route, land).filter(b => here(b.x, b.z, 40))); }
   for (const b of buildings) if (!b.gone && b.dist < 75 && b.source !== 'osm' && b.z < -120 && b.z > -330 && bankDistance(b.x, b.z, leh) < 14) b.gone = true; // the open cut of the Leh at Marir: no house stands in the river
   const rank = b => ({ real: -1, osm: 0, ml: 2, infill: 4 }[b.source] ?? 2), near = buildings.filter(b => b.dist < 75 && !b.gone).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1)), plots = []; let dropped = 0;
