@@ -62,7 +62,7 @@ function yard(F, lod) {
 function lowBrick(F, lod) { const W = 12.5; wall(F, lod, -W, W, 1.5, P(L.BRICK, 0xa8765c), { d: -2.6 }); if (lod) return; F.paving(-W, W, -2.6, 4.6, EARTH, .03, 4); for (const [u, d, r] of [[-9, -1.6, .5], [-8, -1.1, .35], [-7.1, -1.7, .45], [5.4, -1.5, .4]]) F.tube(u, d, 0, r * .9, r, r * .55, 6, P(L.STONE, 0xb4a893)); }
 
 /** a place whose front line is the wall, though things stand up to `ahead` metres before it: the front line moves to them and all else back by the same length */
-const fore = (ahead, o) => {
+export const fore = (ahead, o) => {
   const a = o.at.heading * Math.PI / 180, box = b => [b[0], b[1], b[2] - ahead, b[3] - ahead], back = q => ({ ...q, d: q.d - ahead }), shift = F => { const f = F.sub(0, 0, -ahead); f.land = F.land; return f; };
   return { ...o, at: { x: +(o.at.x + Math.sin(a) * ahead).toFixed(2), z: +(o.at.z - Math.cos(a) * ahead).toFixed(2), heading: o.at.heading }, size: [o.size[0], o.size[1] + ahead, o.size[2]], near: F => o.near(shift(F)), middle: F => o.middle(shift(F)), far: F => o.far(shift(F)),
     solid: o.solid.map(q => ({ ...q, box: box(q.box) })), room: o.room.map(box), trees: (o.trees ?? []).map(back), things: (o.things ?? []).map(back), people: (o.people ?? []).map(back), lights: (o.lights ?? []).map(back) };
