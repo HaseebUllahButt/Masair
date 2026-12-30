@@ -194,7 +194,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     }
     // the speed that the bends allow
     const T = c.line; for (let i = T.v.length; i < T.x.length - 2; i++) { const k = i < 2 ? 0 : Math.abs(wrap(Math.atan2(T.z[i + 2] - T.z[i], T.x[i + 2] - T.x[i]) - Math.atan2(T.z[i] - T.z[i - 2], T.x[i] - T.x[i - 2]))) / 2; T.v.push(Math.max(1.6, Math.sqrt(CORNER / Math.max(k, .004)))); }
-    if (c.u > 60) { const n = 40; for (const k of ['x', 'z', 'y', 'v']) T[k].splice(0, n); c.u -= n; c.pu -= n; if (c.pass) { c.pass.to -= n; if (c.pass.last != null) c.pass.last -= n; } for (const o of c.zones) { o.a -= n; o.b -= n; } }
+    if (c.u > 60) { const n = 40; for (const k of ['x', 'z', 'y', 'v']) T[k].splice(0, n); c.u -= n; c.pu -= n; if (c.pass) c.pass.to -= n; for (const o of c.zones) { o.a -= n; o.b -= n; } }
   }
   /** metres before the crossing where the turn begins */
   cut(c, L) {
