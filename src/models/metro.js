@@ -6,17 +6,33 @@ import { kit, V, registerStationLamps } from './kit.js';
 const warm = 0xe4dfd1, steel = 0xe1e5df, ruby = 0xc52735;
 const soot = 0x867e6f, seam = 0x635f57, zinc = 0x838982;
 
+// The concrete texture and the shade below the deck reduce the sunlit values.
+// Keep some blue in the grey wash under the warm evening sun.
+const greyCast = new T.Color(0xcbd1d3);
+const creamCast = new T.Color(0xffedc7).multiplyScalar(1.52);
+const whiteCast = new T.Color(0xfffffc).multiplyScalar(1.74);
+const pierCast = (index,style) => index<36 ? greyCast : style==='vine' ? whiteCast : creamCast;
+
 // Retain the surveyed footprint at road level. The two branches meet only
 // at the cap. The gap between them is visible along the full row of piers.
 function shaft(k,x,y,z,a,h,lod,index=0,style='plain') {
   const c=Math.cos(a),s=Math.sin(a);
   const b=(u,v,w,width,height,depth,col,r=0) =>
     k.box(x+u*c+w*s,y+v,z+w*c-u*s,width,height,depth,col,r,'concrete',0,a);
-  b(0,h/2,0,1.26,h,2.19,warm,lod ? 0 : .105);
+  const cast=pierCast(index,style);
+  if(lod)b(0,h/2,0,1.26,h,2.19,cast);
+  else {
+    // Bevel only the vertical corners. A bevel across the top reads as a joint.
+    const plan=[[-.63,-1.04],[-.575,-1.095],[.575,-1.095],[.63,-1.04],
+      [.63,1.04],[.575,1.095],[-.575,1.095],[-.63,1.04]];
+    const outline=new T.Shape(plan.map(([u,v])=>new T.Vector2(u,v)));
+    const g=new T.ExtrudeGeometry(outline,{depth:h,bevelEnabled:false});
+    k.geo(g.rotateX(-Math.PI/2).rotateY(a).translate(x,y,z),cast,'concrete');
+  }
   if(lod===2)return;
   // The approach from Saddar has a grey wash and dark empty sign cases.
-  const grey=index<36;
-  const wash=grey?0x646970:0xa09b89;
+  const grey=cast===greyCast;
+  const wash=grey?0x646970:cast;
   b(0,.36,0,1.36,.72,2.32,wash);
   if(grey)b(0,1.86,0,1.27,2.28,2.2,wash);
   for(const side of [-1,1]){
@@ -31,15 +47,11 @@ function shaft(k,x,y,z,a,h,lod,index=0,style='plain') {
       for(let i=-1;i<=n;i++){
         const A=arch(i,.345,1.15),B=arch(i+1,.345,1.15);
         k.quad(arch(i,.345,1.095),arch(i+1,.345,1.095),B,A,seam,'concrete');
-        k.quad(A,B,arch(i+1,.405,1.15),arch(i,.405,1.15),grey&&(i<0||i===n)?0x939390:warm,'concrete');
+        k.quad(A,B,arch(i+1,.405,1.15),arch(i,.405,1.15),grey&&(i<0||i===n)?0x939390:cast,'concrete');
         if(!lod)k.quad(arch(i,.405,1.15),arch(i+1,.405,1.15),arch(i+1,.405,1.085),arch(i,.405,1.085),0xbcb7ab,'concrete');
       }
     }
     if(lod)continue;
-    // Slender moulded panel, wash marks and local repainting.
-    for(let j=1;j<h-1;j+=1.32)
-      b(.631*side,j,0,.01,.016,1.95,0xaea99b);
-    b(.633*side,.85,0,.012,.42,1.97,0x8b8878);
     const face=([u,v])=>[x+side*(u*c+1.101*s),y+v,z+side*(1.101*c-u*s)];
     const draw=(a,b,c,d,tint)=>k.quad(face(a),face(b),face(c),face(d),tint,'concrete');
     if(grey){
@@ -115,21 +127,25 @@ function paintedHead(k,matrix,style){
     });
   }
 }
-function head(k,lod){
+// The kit shades vertices below 42 cm. A head is built below local zero
+// before it is placed overhead. Undo that factor only on its cast faces.
+const elevated=new Map([greyCast,creamCast,whiteCast].map(c=>[c,c.clone().multiplyScalar(1/.76)]));
+function head(k,lod,cast=greyCast){
+  const base=elevated.get(cast);
   const box=(x,y,w,h,d,col)=>k.box(x,y,0,w,h,d,col,0,'concrete');
   if(lod===2){
     for(const z of [-1.06,1.06])
-      k.quad([-.63,-4.7,z],[.63,-4.7,z],[3.2,-1.46,z],[-3.2,-1.46,z],warm,'concrete');
+      k.quad([-.63,-4.7,z],[.63,-4.7,z],[3.2,-1.46,z],[-3.2,-1.46,z],base,'concrete');
     return;
   }
-  box(0,-1.805,6.24,.25,2.14,warm);
+  box(0,-1.805,6.24,.25,2.14,base);
   for(const side of [-1,1]){
     const rim =
       [[0,-4.7],[.63,-4.7],[.67,-4.36],[.78,-4.02],[.96,-3.66],
        [1.21,-3.32],[1.54,-2.98],[1.94,-2.66],[2.44,-2.33],[3.12,-1.93],
        [1.96,-1.93],[1.47,-2.53],[.94,-3.04],[.48,-3.37],[.24,-3.47],[0,-3.5]];
     const shape = new T.Shape(rim.map(([u,v])=>new T.Vector2(u*side,v)));
-    k.geo(new T.ExtrudeGeometry(shape,{depth:2.14,bevelEnabled:false}).translate(0,0,-1.07),warm,'concrete');
+    k.geo(new T.ExtrudeGeometry(shape,{depth:2.14,bevelEnabled:false}).translate(0,0,-1.07),base,'concrete');
     box(side*2.28,-1.565,.87,.23,1.41,seam);
     box(side*2.28,-1.68,1.06,.08,1.5,soot);
 
@@ -318,6 +334,7 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
   const shams=stations.find(st=>/Shamsabad/i.test(st.name));
   const shamsabad=p=>shams && Math.hypot(p.x-shams.x,p.z-shams.z)<350;
   const heads = [];
+  let headCast;
   const outline=slab;
   for (let i = 1; i < points.length; i++) {
     const p = points[i - 1],
@@ -389,40 +406,49 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       const [along,...legs] = supports?.[pierIndex++] ?? [0,0];
       const xx = x + along * Math.sin(angle), zz = z + along * Math.cos(angle);
       const top = y + along * (q.y-p.y)/len;
+      const finish=finishAt(xx,zz), cast=pierCast(pierIndex,finish);
       if (supports && pierIndex>=3 && pierIndex<=10 && legs.length===1){
         if(pierIndex===10)saddarStair(k,lod);
         const c=Math.cos(angle),s=Math.sin(angle),offset=legs[0];
         const px=xx+offset*c,pz=zz-offset*s,h=riseAt(px,top,pz)+.55;
-        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finishAt(px,pz));
+        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finish);
         const beam=(x,y,w,height,d,col)=>k.box(xx+x*c,top+y,zz-x*s,w,height,d,col,0,'concrete',0,angle);
         // Broad terminal deck. The flare meets a shallow rib, not a deep crosshead.
         const right=4.6+6.6*Math.max(0,Math.min(1,(nextPier+along-31)/31,(278-nextPier-along)/30));
-        beam((right-4.6)/2,-1.69,right+4.6,.46,2.18,warm);
-        if(lod===2)beam(offset,-3.31,2.4,2.78,2.16,warm);
+        beam((right-4.6)/2,-1.69,right+4.6,.46,2.18,cast);
+        if(lod===2)beam(offset,-3.31,2.4,2.78,2.16,cast);
         else{
           const rim=[[.63,-4.7],[.68,-4.24],[.83,-3.78],[1.08,-3.32],
             [1.45,-2.87],[1.93,-2.48],[2.56,-2.15],[3.24,-1.92]];
           const shape=new T.Shape([...rim,...rim.slice().reverse().map(([x,y])=>[-x,y])].map(([x,y])=>new T.Vector2(x,y)));
-          k.geo(new T.ExtrudeGeometry(shape,{depth:2.16,bevelEnabled:false}).translate(0,0,-1.08).rotateY(angle).translate(px,top,pz),warm,'concrete');
+          k.geo(new T.ExtrudeGeometry(shape,{depth:2.16,bevelEnabled:false}).translate(0,0,-1.08).rotateY(angle).translate(px,top,pz),cast,'concrete');
           beam((right-4.6)/2,-1.54,right+4.61,.09,2.21,seam);
         }
       } else if (legs.length === 1 && Math.abs(legs[0]) <= 1.5) {
         const px=xx+legs[0]*Math.cos(angle), pz=zz-legs[0]*Math.sin(angle);
         const h = riseAt(px, top, pz) + 0.55;
-        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finishAt(px,pz));
+        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finish);
         const matrix=new T.Matrix4().makeRotationY(angle).setPosition(px,top,pz);
-        heads.push(matrix);
-        const finish=finishAt(px,pz);
+        // Keep one instanced mesh per span. At a paint boundary bake the
+        // differently coloured heads into the existing concrete mesh.
+        if(!heads.length)headCast=cast;
+        if(cast===headCast)heads.push(matrix);
+        else {
+          const part=kit();
+          head(part,lod,cast);
+          const g=part.finish().children[0].geometry.applyMatrix4(matrix);
+          k.geo(g,g.attributes.color,'concrete');
+        }
         if(!lod && (finish==='vine'||finish==='trim'))paintedHead(k,matrix,finish);
       } else {
         const span = stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50) ? 7 : 2.7;
         const lo = Math.min(-span,...legs)-.85, hi = Math.max(span,...legs)+.85;
         const beam = (offset,y,w,h,d) => {
-          if(lod!==2)return k.box(xx+offset*Math.cos(angle),y,zz-offset*Math.sin(angle),w,h,d,warm,0,'concrete',0,angle);
+          if(lod!==2)return k.box(xx+offset*Math.cos(angle),y,zz-offset*Math.sin(angle),w,h,d,cast,0,'concrete',0,angle);
           const v=(u,v,t)=>[xx+(offset+u)*Math.cos(angle)+t*Math.sin(angle),y+v,zz-(offset+u)*Math.sin(angle)+t*Math.cos(angle)];
           for(const sign of [-1,1]){
-            k.quad(v(-w/2,-h/2,sign*d/2),v(w/2,-h/2,sign*d/2),v(w/2,h/2,sign*d/2),v(-w/2,h/2,sign*d/2),warm,'concrete');
-            k.quad(v(sign*w/2,-h/2,-d/2),v(sign*w/2,-h/2,d/2),v(sign*w/2,h/2,d/2),v(sign*w/2,h/2,-d/2),warm,'concrete');
+            k.quad(v(-w/2,-h/2,sign*d/2),v(w/2,-h/2,sign*d/2),v(w/2,h/2,sign*d/2),v(-w/2,h/2,sign*d/2),cast,'concrete');
+            k.quad(v(sign*w/2,-h/2,-d/2),v(sign*w/2,-h/2,d/2),v(sign*w/2,h/2,d/2),v(sign*w/2,h/2,-d/2),cast,'concrete');
           }
         };
         beam((lo+hi)/2,top-2.46,hi-lo,1.98,2.1);
@@ -457,7 +483,7 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       const g = k.finish();
       if(heads.length){
         const template=kit();
-        head(template,lod);
+        head(template,lod,headCast);
         const m=template.finish().children[0];
         const instances=new T.InstancedMesh(m.geometry,m.material,heads.length);
         instances.name='concrete';

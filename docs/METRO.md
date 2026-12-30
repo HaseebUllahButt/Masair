@@ -144,7 +144,10 @@ They do not establish the exact rider position or the night finish of the Saddar
 ## Pier paint on Murree Road
 
 Distances are approximate northbound metres. I used the newest clear view of each face.
-I estimated the joins between views. Plain means cream concrete with seams and dirt.
+I estimated the joins between views. The shafts have vertical bevels and a continuous face. I compared the lit sides in
+t030, q19, q47, q73 and KartaView 1999430297. The colours are estimates because
+the film and evening game light differ. Saddar uses cool grey with dark feet.
+Plain supports use light cream. The vines sit on white up to the deck.
 
 | North m | Finish | Evidence |
 |---|---|---|
