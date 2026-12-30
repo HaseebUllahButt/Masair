@@ -6,22 +6,38 @@ import { kit, V, registerStationLamps } from './kit.js';
 const warm = 0xe4dfd1, steel = 0xe1e5df, ruby = 0xc52735;
 const soot = 0x867e6f, seam = 0x635f57, zinc = 0x838982;
 
+// The concrete texture and the shade below the deck reduce the sunlit values.
+// Keep some blue in the grey wash under the warm evening sun.
+const greyCast = new T.Color(0xcbd1d3);
+const creamCast = new T.Color(0xffedc7).multiplyScalar(1.52);
+const whiteCast = new T.Color(0xfffffc).multiplyScalar(1.74);
+const pierCast = (index,style) => index<36 ? greyCast : style==='vine' ? whiteCast : creamCast;
+
 // Retain the surveyed footprint at road level. The two branches meet only
 // at the cap. The gap between them is visible along the full row of piers.
-function shaft(k,x,y,z,a,h,lod,index=0,painted=false) {
+function shaft(k,x,y,z,a,h,lod,index=0,style='plain') {
   const c=Math.cos(a),s=Math.sin(a);
   const b=(u,v,w,width,height,depth,col,r=0) =>
     k.box(x+u*c+w*s,y+v,z+w*c-u*s,width,height,depth,col,r,'concrete',0,a);
-  b(0,h/2,0,1.26,h,2.19,warm,lod ? 0 : .105);
+  const cast=pierCast(index,style);
+  if(lod)b(0,h/2,0,1.26,h,2.19,cast);
+  else {
+    // Bevel only the vertical corners. A bevel across the top reads as a joint.
+    const plan=[[-.63,-1.04],[-.575,-1.095],[.575,-1.095],[.63,-1.04],
+      [.63,1.04],[.575,1.095],[-.575,1.095],[-.63,1.04]];
+    const outline=new T.Shape(plan.map(([u,v])=>new T.Vector2(u,v)));
+    const g=new T.ExtrudeGeometry(outline,{depth:h,bevelEnabled:false});
+    k.geo(g.rotateX(-Math.PI/2).rotateY(a).translate(x,y,z),cast,'concrete');
+  }
   if(lod===2)return;
   // The approach from Saddar has a grey wash and dark empty sign cases.
-  const grey=index<45 && !painted;
-  const wash=grey?0x646970:0xa09b89;
+  const grey=cast===greyCast;
+  const wash=grey?0x646970:cast;
   b(0,.36,0,1.36,.72,2.32,wash);
   if(grey)b(0,1.86,0,1.27,2.28,2.2,wash);
   for(const side of [-1,1]){
     // Raised moulding casts a reveal around the inset arch on each face.
-    if(!painted){
+    if(h>1.2){
       const n=lod?4:8, crown=h-.46;
       const arch=(i,r,d)=>{
         const t=Math.PI*Math.max(0,Math.min(n,i))/n;
@@ -31,48 +47,34 @@ function shaft(k,x,y,z,a,h,lod,index=0,painted=false) {
       for(let i=-1;i<=n;i++){
         const A=arch(i,.345,1.15),B=arch(i+1,.345,1.15);
         k.quad(arch(i,.345,1.095),arch(i+1,.345,1.095),B,A,seam,'concrete');
-        k.quad(A,B,arch(i+1,.405,1.15),arch(i,.405,1.15),grey&&(i<0||i===n)?0x939390:warm,'concrete');
+        k.quad(A,B,arch(i+1,.405,1.15),arch(i,.405,1.15),grey&&(i<0||i===n)?0x939390:cast,'concrete');
         if(!lod)k.quad(arch(i,.405,1.15),arch(i+1,.405,1.15),arch(i+1,.405,1.085),arch(i,.405,1.085),0xbcb7ab,'concrete');
       }
     }
     if(lod)continue;
-    // Slender moulded panel, wash marks and local repainting.
-    for(let j=1;j<h-1;j+=1.32)
-      b(.631*side,j,0,.01,.016,1.95,0xaea99b);
-    b(.633*side,.85,0,.012,.42,1.97,0x8b8878);
-    const tint=[0x56816b,0x9c6451,0x57808a,0x7b8351][index%4];
-    const face=(u,v)=>[x+side*(u*c+1.126*s),y+v,z+side*(1.126*c-u*s)];
-    const tile=(a,b,c,d,tint)=>k.quad(face(...a),face(...b),face(...c),face(...d),tint,'concrete');
-    if(!grey){
-      b(.633*side,1.41,0,.009,.67,1.99,0xa19682);
-      for(let j=0;j<5;j++){
-        const u=-.54+j*.216,v=1.52+.44*Math.sin(index+j*37);
-        tile([u,.71],[u+.216,.71],[u+.216,v+.12],[u,v],j%2?0x968c7d:0xa39a8a);
-      }
-    }
-    if(painted && h>3.6){
-      b(0,h*.55,side*1.115,1.09,h*.76,.015,0xf4e7bf);
-      for(let j=0;j<7;j++){
-        const v=h*(.23+j*.105);
-        for(const u of [-.33,0,.33])
-          tile([u-.158,v],[u,v+.19],[u+.158,v],[u,v-.19],u===0?0x206c60:j%2?0xb59040:0x408542);
-      }
-      for(const u of [-.38,.38]){
-        b(u,2.12,1.16*side,.29,.22,.18,0x915735);
-        for(let j=-1;j<=1;j++)b(u+j*.088,2.32-.04*Math.abs(j),1.2*side,.09,.24,.08,0x507635);
-      }
-    }else if(grey){
+    const face=([u,v])=>[x+side*(u*c+1.101*s),y+v,z+side*(1.101*c-u*s)];
+    const draw=(a,b,c,d,tint)=>k.quad(face(a),face(b),face(c),face(d),tint,'concrete');
+    if(grey){
       b(0,1.86,side*1.117,.67,2.28,.015,0x595e63);
       b(0,2.95,side*1.18,.86,1.63,.06,0x383d40);
       b(0,2.95,side*1.218,.78,1.55,.02,0x525961);
-    }else if(index%3!==0 && h>3.2){
-      b(0,2.04,side*1.146,.96,1.5,.018,0xe4d5af);
-      b(0,2.5,side*1.164,.93,.48,.014,tint);
-      for(let j=0;j<4;j++) b(0,2.1-j*.175,side*1.165,.71-j*.09,.063,.016,j%2?tint:seam);
-    }
-    if(!grey && !painted){
-      b(.38,1.43,side*1.14,.19,.31,.012,0xc7bda3);
-      b(-.14,1.34,side*1.142,.27,.12,.013,0xd9ceb6);
+    }else if(style==='weave'){
+      // Faded diagonal strokes confined to the recessed panel.
+      for(let v=.75;v<h-1.14;v+=.34)for(const dir of [-1,1]){
+        const l=.337*dir;
+        draw([-l,v],[l,v+.63],[l,v+.65],[-l,v+.02],0xc2b89e);
+      }
+    }else if(style==='vine'){
+      for(const sign of [-1,1]){
+        for(let i=0;i<4;i++){
+          const v=.75+.36*i,x=.14*sign;
+          draw([x-.014,v],[x+.014,v],[x+.014,v+.36],[x-.014,v+.36],leafGreen);
+          leaf(draw,x,v,sign*.185,.29,.064,olive);
+          leaf(draw,x,v+.13,-sign*.127,.24,.048,leafGreen);
+        }
+        for(let j=0;j<3;j++)
+          leaf(draw,0,h-1.05,sign*(.06+.1*j),.4-.095*j,.042,leafGreen);
+      }
     }
     const X=.518*side;
     b(X,h*.5,1.091*side,.088,h,.106,zinc);
@@ -80,36 +82,70 @@ function shaft(k,x,y,z,a,h,lod,index=0,painted=false) {
   }
 }
 
-// Continue the column diamonds up both arms and across the crosshead.
-function paintedHead(k, matrix){
-  const point=(x,y,z)=>V(x,y,z).applyMatrix4(matrix).toArray();
-  function diamond(x,y,z,w,h,col){
-    k.quad(point(x-w,y,z),point(x,y+h,z),point(x+w,y,z),point(x,y-h,z),col,'concrete');
-  }
+// Map Z limits follow individual supports. The busway turns west at Faizabad.
+// Later film takes precedence over the 2024 sponsorship paint.
+function finishAt(x,z){
+  if(z<-600 && z>-1190 || z<-5430 && z>-6050)return 'weave';
+  if(z<-2390 && z>-2650)return 'trim';
+  if(x>1500 && (z<-5780 && z>-5965 || z<-6060 && z>-6460))return 'vine';
+  return 'plain';
+}
+
+const leafGreen=0x446c41, olive=0x85994e;
+function leaf(draw,x,y,u,v,w,col){
+  const r=w/Math.hypot(u,v);
+  draw([x,y],[x+u*.36-v*r,y+v*.36+u*r],[x+u,y+v],[x+u*.65+v*r,y+v*.65-u*r],col);
+}
+
+// Draw on the solid web below the opening. The sign and its strokes share
+// the concrete batch. Coordinates are measured on the face of the Y.
+function paintedHead(k,matrix,style){
   for(const side of [-1,1]){
+    const point=([x,y],d)=>V(side*x,y,side*d).applyMatrix4(matrix).toArray();
+    const draw=(a,b,c,d,col,depth=1.076)=>k.quad(point(a,depth),point(b,depth),point(c,depth),point(d,depth),col,'concrete');
+    const arm=[[.34,-4.44],[.41,-4.03],[.52,-3.68],[.77,-3.39],[1.07,-3.1],[1.44,-2.78],[1.83,-2.48],[2.26,-2.18]];
     for(const sign of [-1,1]){
-      const arm=[[.29,-4.49],[.39,-4.08],[.57,-3.69],[.89,-3.34],[1.24,-3],[1.64,-2.68],[2.09,-2.41]];
-      arm.forEach(([x,y],i)=>diamond(x*sign,y,side*1.085,.22,.18,i%2?0xb59336:0x217550));
+      for(let i=1;i<arm.length;i++){
+        const [x,y]=arm[i-1],[u,v]=arm[i],w=style==='trim' ? .045:.019;
+        draw([x*sign-w,y],[x*sign+w,y],[u*sign+w,v],[u*sign-w,v],style==='trim'?0x90a480:leafGreen);
+        if(style!=='vine')continue;
+        leaf(draw,x*sign,y,sign*.23,.04,.065,leafGreen);
+        leaf(draw,x*sign,y,sign*.105,.226,.063,olive);
+      }
     }
-    for(let i=-8;i<=8;i++)
-      diamond(i*.35,-1.805,side*1.075,.17,.115,i%2?0x22634b:0xa39136);
+    if(style!=='vine')continue;
+    draw([-.59,-4.49],[.59,-4.49],[.59,-4.18],[-.59,-4.18],0x496c37,1.082);
+    // Compact hand lettering. Each digit gives a point on a 3 by 3 grid.
+    const letters=['61 18 35','206854','2068 34','6082','2068','047 24','025368','147'];
+    letters.forEach((glyph,j)=>{
+      const xy=n=>[-.524+j*.135+(n%3)*.048,-4.24-Math.floor(n/3)*.092];
+      for(const stroke of glyph.split(' '))for(let i=1;i<stroke.length;i++){
+        const [x,y]=xy(stroke[i-1]),[u,v]=xy(stroke[i]),r=.012/Math.hypot(u-x,v-y);
+        const dx=(v-y)*r,dy=(x-u)*r;
+        draw([x-dx,y-dy],[u-dx,v-dy],[u+dx,v+dy],[x+dx,y+dy],0xf2edcf,1.088);
+      }
+    });
   }
 }
-function head(k,lod){
+// The kit shades vertices below 42 cm. A head is built below local zero
+// before it is placed overhead. Undo that factor only on its cast faces.
+const elevated=new Map([greyCast,creamCast,whiteCast].map(c=>[c,c.clone().multiplyScalar(1/.76)]));
+function head(k,lod,cast=greyCast){
+  const base=elevated.get(cast);
   const box=(x,y,w,h,d,col)=>k.box(x,y,0,w,h,d,col,0,'concrete');
   if(lod===2){
     for(const z of [-1.06,1.06])
-      k.quad([-.63,-4.7,z],[.63,-4.7,z],[3.2,-1.46,z],[-3.2,-1.46,z],warm,'concrete');
+      k.quad([-.63,-4.7,z],[.63,-4.7,z],[3.2,-1.46,z],[-3.2,-1.46,z],base,'concrete');
     return;
   }
-  box(0,-1.805,6.24,.25,2.14,warm);
+  box(0,-1.805,6.24,.25,2.14,base);
   for(const side of [-1,1]){
     const rim =
       [[0,-4.7],[.63,-4.7],[.67,-4.36],[.78,-4.02],[.96,-3.66],
        [1.21,-3.32],[1.54,-2.98],[1.94,-2.66],[2.44,-2.33],[3.12,-1.93],
        [1.96,-1.93],[1.47,-2.53],[.94,-3.04],[.48,-3.37],[.24,-3.47],[0,-3.5]];
     const shape = new T.Shape(rim.map(([u,v])=>new T.Vector2(u*side,v)));
-    k.geo(new T.ExtrudeGeometry(shape,{depth:2.14,bevelEnabled:false}).translate(0,0,-1.07),warm,'concrete');
+    k.geo(new T.ExtrudeGeometry(shape,{depth:2.14,bevelEnabled:false}).translate(0,0,-1.07),base,'concrete');
     box(side*2.28,-1.565,.87,.23,1.41,seam);
     box(side*2.28,-1.68,1.06,.08,1.5,soot);
 
@@ -298,6 +334,7 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
   const shams=stations.find(st=>/Shamsabad/i.test(st.name));
   const shamsabad=p=>shams && Math.hypot(p.x-shams.x,p.z-shams.z)<350;
   const heads = [];
+  let headCast;
   const outline=slab;
   for (let i = 1; i < points.length; i++) {
     const p = points[i - 1],
@@ -369,39 +406,49 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       const [along,...legs] = supports?.[pierIndex++] ?? [0,0];
       const xx = x + along * Math.sin(angle), zz = z + along * Math.cos(angle);
       const top = y + along * (q.y-p.y)/len;
+      const finish=finishAt(xx,zz), cast=pierCast(pierIndex,finish);
       if (supports && pierIndex>=3 && pierIndex<=10 && legs.length===1){
         if(pierIndex===10)saddarStair(k,lod);
         const c=Math.cos(angle),s=Math.sin(angle),offset=legs[0];
         const px=xx+offset*c,pz=zz-offset*s,h=riseAt(px,top,pz)+.55;
-        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,shamsabad(p));
+        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finish);
         const beam=(x,y,w,height,d,col)=>k.box(xx+x*c,top+y,zz-x*s,w,height,d,col,0,'concrete',0,angle);
         // Broad terminal deck. The flare meets a shallow rib, not a deep crosshead.
         const right=4.6+6.6*Math.max(0,Math.min(1,(nextPier+along-31)/31,(278-nextPier-along)/30));
-        beam((right-4.6)/2,-1.69,right+4.6,.46,2.18,warm);
-        if(lod===2)beam(offset,-3.31,2.4,2.78,2.16,warm);
+        beam((right-4.6)/2,-1.69,right+4.6,.46,2.18,cast);
+        if(lod===2)beam(offset,-3.31,2.4,2.78,2.16,cast);
         else{
           const rim=[[.63,-4.7],[.68,-4.24],[.83,-3.78],[1.08,-3.32],
             [1.45,-2.87],[1.93,-2.48],[2.56,-2.15],[3.24,-1.92]];
           const shape=new T.Shape([...rim,...rim.slice().reverse().map(([x,y])=>[-x,y])].map(([x,y])=>new T.Vector2(x,y)));
-          k.geo(new T.ExtrudeGeometry(shape,{depth:2.16,bevelEnabled:false}).translate(0,0,-1.08).rotateY(angle).translate(px,top,pz),warm,'concrete');
+          k.geo(new T.ExtrudeGeometry(shape,{depth:2.16,bevelEnabled:false}).translate(0,0,-1.08).rotateY(angle).translate(px,top,pz),cast,'concrete');
           beam((right-4.6)/2,-1.54,right+4.61,.09,2.21,seam);
         }
       } else if (legs.length === 1 && Math.abs(legs[0]) <= 1.5) {
         const px=xx+legs[0]*Math.cos(angle), pz=zz-legs[0]*Math.sin(angle);
         const h = riseAt(px, top, pz) + 0.55;
-        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,shamsabad(p));
+        shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finish);
         const matrix=new T.Matrix4().makeRotationY(angle).setPosition(px,top,pz);
-        heads.push(matrix);
-        if(!lod && shamsabad(p))paintedHead(k,matrix);
+        // Keep one instanced mesh per span. At a paint boundary bake the
+        // differently coloured heads into the existing concrete mesh.
+        if(!heads.length)headCast=cast;
+        if(cast===headCast)heads.push(matrix);
+        else {
+          const part=kit();
+          head(part,lod,cast);
+          const g=part.finish().children[0].geometry.applyMatrix4(matrix);
+          k.geo(g,g.attributes.color,'concrete');
+        }
+        if(!lod && (finish==='vine'||finish==='trim'))paintedHead(k,matrix,finish);
       } else {
         const span = stations.some(st=>Math.hypot(xx-st.x,zz-st.z)<50) ? 7 : 2.7;
         const lo = Math.min(-span,...legs)-.85, hi = Math.max(span,...legs)+.85;
         const beam = (offset,y,w,h,d) => {
-          if(lod!==2)return k.box(xx+offset*Math.cos(angle),y,zz-offset*Math.sin(angle),w,h,d,warm,0,'concrete',0,angle);
+          if(lod!==2)return k.box(xx+offset*Math.cos(angle),y,zz-offset*Math.sin(angle),w,h,d,cast,0,'concrete',0,angle);
           const v=(u,v,t)=>[xx+(offset+u)*Math.cos(angle)+t*Math.sin(angle),y+v,zz-(offset+u)*Math.sin(angle)+t*Math.cos(angle)];
           for(const sign of [-1,1]){
-            k.quad(v(-w/2,-h/2,sign*d/2),v(w/2,-h/2,sign*d/2),v(w/2,h/2,sign*d/2),v(-w/2,h/2,sign*d/2),warm,'concrete');
-            k.quad(v(sign*w/2,-h/2,-d/2),v(sign*w/2,-h/2,d/2),v(sign*w/2,h/2,d/2),v(sign*w/2,h/2,-d/2),warm,'concrete');
+            k.quad(v(-w/2,-h/2,sign*d/2),v(w/2,-h/2,sign*d/2),v(w/2,h/2,sign*d/2),v(-w/2,h/2,sign*d/2),cast,'concrete');
+            k.quad(v(sign*w/2,-h/2,-d/2),v(sign*w/2,-h/2,d/2),v(sign*w/2,h/2,d/2),v(sign*w/2,h/2,-d/2),cast,'concrete');
           }
         };
         beam((lo+hi)/2,top-2.46,hi-lo,1.98,2.1);
@@ -436,7 +483,7 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       const g = k.finish();
       if(heads.length){
         const template=kit();
-        head(template,lod);
+        head(template,lod,headCast);
         const m=template.finish().children[0];
         const instances=new T.InstancedMesh(m.geometry,m.material,heads.length);
         instances.name='concrete';
