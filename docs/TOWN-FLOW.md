@@ -48,32 +48,32 @@ One direction. Game: 3 seeds of 5 minutes for each row. Real vehicles an hour: W
 | Saidpur Road, south | day | 696 | 670 | 27 | 22 | 25 | 30 | 49 % |
 | Saidpur Road, south | rush | 772 | 790 | 52 | 39 | 15 | 20 | 50 % |
 | Saidpur Road, south | night | 292 | 280 | 10 | 7 | 29 | 40 | 44 % |
-| Jinnah Avenue, north-east | day | 600 | 1,980 | 17 | 40 | 36 | 50 | 43 % |
-| Jinnah Avenue, north-east | rush | 884 | 2,320 | 25 | 66 | 36 | 35 | 45 % |
-| Jinnah Avenue, north-east | night | 536 | 830 | 14 | 14 | 37 | 60 | 45 % |
-| Jinnah Avenue, south-west | day | 660 | 2,240 | 17 | 45 | 37 | 50 | 39 % |
-| Jinnah Avenue, south-west | rush | 792 | 2,610 | 22 | 75 | 36 | 35 | 46 % |
-| Jinnah Avenue, south-west | night | 584 | 930 | 16 | 16 | 36 | 60 | 45 % |
-| 7th Avenue, south-east | day | 1,160 | 1,160 | 31 | 23 | 37 | 50 | 47 % |
-| 7th Avenue, south-east | rush | 1,428 | 1,360 | 40 | 39 | 36 | 35 | 47 % |
-| 7th Avenue, south-east | night | 480 | 480 | 12 | 8 | 39 | 60 | 41 % |
-| 7th Avenue, north-west | day | 1,084 | 1,070 | 27 | 21 | 39 | 50 | 49 % |
-| 7th Avenue, north-west | rush | 1,368 | 1,250 | 36 | 36 | 38 | 35 | 51 % |
-| 7th Avenue, north-west | night | 452 | 450 | 11 | 7 | 41 | 60 | 50 % |
-| Faisal Avenue, south-east | day | 1,076 | 3,040 | 30 | 61 | 36 | 50 | 50 % |
-| Faisal Avenue, south-east | rush | 1,368 | 3,540 | 40 | 101 | 34 | 35 | 49 % |
-| Faisal Avenue, south-east | night | 972 | 1,270 | 26 | 21 | 37 | 60 | 48 % |
-| Faisal Avenue, north-west | day | 900 | 4,370 | 24 | 87 | 38 | 50 | 60 % |
-| Faisal Avenue, north-west | rush | 1,148 | 5,090 | 31 | 146 | 36 | 35 | 66 % |
-| Faisal Avenue, north-west | night | 724 | 1,820 | 19 | 30 | 38 | 60 | 65 % |
+| Jinnah Avenue, north-east | day | 1,472 | 1,980 | 39 | 40 | 37 | 50 | 27 % |
+| Jinnah Avenue, north-east | rush | 1,784 | 2,320 | 50 | 66 | 35 | 35 | 27 % |
+| Jinnah Avenue, north-east | night | 444 | 830 | 12 | 14 | 38 | 60 | 21 % |
+| Jinnah Avenue, south-west | day | 1,296 | 2,240 | 37 | 45 | 34 | 50 | 28 % |
+| Jinnah Avenue, south-west | rush | 1,408 | 2,610 | 42 | 75 | 33 | 35 | 26 % |
+| Jinnah Avenue, south-west | night | 544 | 930 | 14 | 16 | 38 | 60 | 21 % |
+| 7th Avenue, south-east | day | 1,184 | 1,160 | 30 | 23 | 39 | 50 | 29 % |
+| 7th Avenue, south-east | rush | 1,576 | 1,360 | 42 | 39 | 37 | 35 | 26 % |
+| 7th Avenue, south-east | night | 524 | 480 | 13 | 8 | 40 | 60 | 35 % |
+| 7th Avenue, north-west | day | 1,156 | 1,070 | 26 | 21 | 44 | 50 | 27 % |
+| 7th Avenue, north-west | rush | 1,476 | 1,250 | 34 | 36 | 43 | 35 | 28 % |
+| 7th Avenue, north-west | night | 504 | 450 | 11 | 7 | 45 | 60 | 22 % |
+| Faisal Avenue, south-east | day | 1,888 | 3,040 | 58 | 61 | 32 | 50 | 26 % |
+| Faisal Avenue, south-east | rush | 2,104 | 3,540 | 67 | 101 | 31 | 35 | 28 % |
+| Faisal Avenue, south-east | night | 848 | 1,270 | 23 | 21 | 36 | 60 | 25 % |
+| Faisal Avenue, north-west | day | 2,264 | 4,370 | 60 | 87 | 37 | 50 | 29 % |
+| Faisal Avenue, north-west | rush | 2,472 | 5,090 | 66 | 146 | 37 | 35 | 30 % |
+| Faisal Avenue, north-west | night | 992 | 1,820 | 25 | 30 | 40 | 60 | 24 % |
 
 ## Streets without a count
 The real value is E: from the nearest counted road and the width of the street. No survey stands behind it.
 
 | Street, to | Hour in the game: day | rush | night | Real day (E) | rush (E) | night (E) | Per km, day | km/h, day | Taken from |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Islamabad Expressway, north-west | 1,256 | 1,648 | 1,108 | 4,370 | 5,090 | 1,820 | 33 | 38 | as Faisal Avenue, which it feeds |
-| Islamabad Expressway, south-east | 1,060 | 1,296 | 928 | 3,040 | 3,540 | 1,270 | 24 | 43 | as Faisal Avenue |
+| Islamabad Expressway, north-west | 1,296 | 1,780 | 1,216 | 4,370 | 5,090 | 1,820 | 30 | 42 | as Faisal Avenue, which it feeds |
+| Islamabad Expressway, south-east | 1,132 | 1,528 | 1,076 | 3,040 | 3,540 | 1,270 | 23 | 48 | as Faisal Avenue |
 | Asghar Mall Road, north-east | 512 | 684 | 312 | 540 | 630 | 220 | 48 | 11 | link between Murree Road and Saidpur Road |
 | Asghar Mall Road, south-west | 0 | 0 | 0 | 540 | 630 | 220 | 0 | 0 | link between Murree Road and Saidpur Road |
 | Circular Road, north-west | 144 | 232 | 132 | 420 | 490 | 180 | 15 | 10 | old town street, one lane each way |
@@ -95,16 +95,16 @@ The real value is E: from the nearest counted road and the width of the street. 
 
 | Road, to | Bikes | Rickshaws | Cars | Vans | Heavy | Other |
 |---|---:|---:|---:|---:|---:|---:|
-| Jinnah Avenue, south-west | 39 | 25 | 25 | 10 | 1 | 0 |
-| Jinnah Avenue, north-east | 43 | 21 | 25 | 10 | 1 | 0 |
-| 7th Avenue, south-east | 47 | 19 | 28 | 6 | 0 | 0 |
-| 7th Avenue, north-west | 49 | 18 | 23 | 10 | 0 | 0 |
+| Jinnah Avenue, south-west | 28 | 6 | 49 | 13 | 4 | 0 |
+| Jinnah Avenue, north-east | 27 | 5 | 55 | 11 | 2 | 0 |
+| 7th Avenue, south-east | 29 | 5 | 58 | 8 | 0 | 0 |
+| 7th Avenue, north-west | 27 | 2 | 62 | 9 | 0 | 0 |
 | Saidpur Road, north | 43 | 16 | 33 | 8 | 1 | 0 |
 | Saidpur Road, south | 49 | 13 | 29 | 9 | 0 | 0 |
-| Islamabad Expressway, north-west | 47 | 19 | 24 | 9 | 1 | 0 |
-| Islamabad Expressway, south-east | 51 | 14 | 28 | 8 | 0 | 0 |
-| Faisal Avenue, south-east | 50 | 15 | 25 | 7 | 3 | 0 |
-| Faisal Avenue, north-west | 60 | 17 | 20 | 4 | 0 | 0 |
+| Islamabad Expressway, north-west | 26 | 6 | 56 | 10 | 3 | 0 |
+| Islamabad Expressway, south-east | 27 | 2 | 62 | 9 | 0 | 0 |
+| Faisal Avenue, south-east | 26 | 3 | 56 | 11 | 4 | 0 |
+| Faisal Avenue, north-west | 29 | 5 | 54 | 12 | 0 | 0 |
 | Asghar Mall Road, north-east | 57 | 18 | 15 | 9 | 1 | 1 |
 | Asghar Mall Road, south-west | 0 | 0 | 0 | 0 | 0 | 0 |
 | Circular Road, north-west | 44 | 19 | 28 | 6 | 0 | 3 |
@@ -123,7 +123,7 @@ The real value is E: from the nearest counted road and the width of the street. 
 | Liaqat Road, west | 58 | 12 | 21 | 7 | 0 | 1 |
 
 ## What was changed
-The tables above show the game after steps 1 and 2. The first counts are in commit 5c1bb08c.
+The tables above show the game after steps 1 to 4. The first counts are in commit 5c1bb08c.
 
 **Step 1, Saidpur Road.** Before: 14 and 11 km/h by day, 8 and 10 in rush. Now 25 by day, 14 and 15 in rush. `tools/traffic/town-why.mjs` names what slows each vehicle. The causes were:
 - Many people walked on the asphalt, also along the middle strip. The film `saidpur2_01` shows one person who crosses in eight pictures. Now people walk before the shops, about half as many as before (E), and few cross.
@@ -136,13 +136,29 @@ The speeds of 20 to 25 km/h by day and 12 to 15 in rush are values for the game,
 
 **Step 2, late evening.** The game had 89 % of the day on the four roads. Now Saidpur Road, 7th Avenue and the ordinary town streets hold 40 % of the vehicles of the day.
 - The bazaars stay as full as their evening films. Circular Road, Liaqat Road and Commercial Market Road are in that list, so they stay above the estimate.
-- Jinnah and Faisal Avenue and the Expressway already had fewer vehicles than the real evening, so they keep theirs until step 4.
+- Jinnah and Faisal Avenue and the Expressway already had fewer vehicles than the real evening, so step 2 did not lower them. Step 4 gave the two avenues the evening share too, and the Expressway keeps its vehicles.
 - `tools/traffic/town-view.mjs` rides at night and looks 120 m ahead. A vehicle was in view 82 to 100 % of the time on Saidpur Road and 7th Avenue, and on the other streets 77 to 100 %, except one ride on Iqbal Road with 53 %. The longest time without one was 18 s.
 
+**Step 3, mostly cars in Islamabad.** Before: 39 to 66 % motorbikes and 15 to 25 % rickshaws. Now 26 to 30 % motorbikes by day and in rush, 2 to 6 % rickshaws and about 55 % cars.
+The lead chose about 25 % motorbikes. The 7 to 24 % in the table above is only worked out from the car-size share. The police stop rickshaws that come into the city (`docs/TRAFFIC.md`), their exact share is E.
+
+**Step 4, Jinnah and Faisal Avenue.** The game aims at 60 to 70 % of the real number. This is a value for the game: every vehicle costs drawing time, and the rider needs free ways between them.
+
+| Avenue, to | Before | Now | Real | Part of the real number, day | rush | night |
+|---|---:|---:|---:|---:|---:|---:|
+| Jinnah Avenue, north-east | 600 | 1,472 | 1,980 | 74 % | 77 % | 53 % |
+| Jinnah Avenue, south-west | 660 | 1,296 | 2,240 | 58 % | 54 % | 58 % |
+| Faisal Avenue, south-east | 1,076 | 1,888 | 3,040 | 62 % | 59 % | 67 % |
+| Faisal Avenue, north-west | 900 | 2,264 | 4,370 | 52 % | 49 % | 55 % |
+
+- Faisal Avenue, north-west: the traffic knew no way out for cars at the small ring of the mosque, so mostly motorbikes drove there. Cars leave by the slip road on the left before the ring.
+- It stays under 60 %, because the game shares the vehicles between both directions, and more of them would fill the other direction too far.
+- Frame time is not measured yet. It decides if these numbers stay.
+
 ## What is left
-1. Jinnah Avenue has 30 % of the real number by day, Faisal Avenue 21 to 35 % (step 4).
-2. The Islamabad avenues have 39 to 66 % motorbikes. The car-size share points to 7 to 24 % (step 3).
+1. Frame time on Jinnah and Faisal Avenue.
+2. The Islamabad Expressway has 30 to 37 % of its estimated number by day.
 3. Sixth Road has 50 to 58 % motorbikes, its photos show 44 %.
 4. Asghar Mall Road: nobody drives south-west, because the street ends there at the edge of the town.
 
-Raw counts: `.pindi-data/real/town-flow-counted.jsonl`, `town-flow-streets.jsonl` and `town-flow-steps-1-2.jsonl`.
+Raw counts: `.pindi-data/real/town-flow-counted.jsonl`, `town-flow-streets.jsonl`, `town-flow-steps-1-2.jsonl` and `town-flow-steps-3-4.jsonl`.
