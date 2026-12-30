@@ -27,4 +27,22 @@ for(const [first,last] of [[252,256],[123,128],[91,101],[64,68]]){
     if(legs.length===2)zones.splice(j+2-keep,1);
   }
 }
+// Separate platform supports. Use the same local axes as the station mesh.
+// Leave the two stair towers and their cross streets clear.
+const bays={
+  Shamsabad:[6.5,[-31,-12,16,37]],
+  Committee:[9.25,[-36,-17,0,17,35]]
+};
+map.zones=zones.filter(z=>!bays[map.stations[z.platform]?.name.split(' ')[3]]);
+for(const [i,st] of map.stations.entries()){
+  const layout=bays[st.name.split(' ')[3]];
+  if(!layout)continue;
+  const [u,row]=layout,a=Math.PI-st.heading,c=Math.cos(a),s=Math.sin(a);
+  st.columns=row.map(v=>[u,v]);
+  for(const v of row){
+    const poly=[[-.74,-.74],[.74,-.74],[.74,.74],[-.74,.74]].map(([du,dv])=>
+      [st.x+(u+du)*c+(v+dv)*s,st.z-(u+du)*s+(v+dv)*c].map(t=>+t.toFixed(2)));
+    map.zones.push({kind:'pier',platform:i,poly,y0:st.y-18,y1:st.y-1});
+  }
+}
 writeFileSync(path,JSON.stringify(map));
