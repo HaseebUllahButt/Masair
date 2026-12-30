@@ -4,16 +4,17 @@
 // ESTIMATED (est): houses that no picture shows, in the lanes and between seen ones. They look like their neighbours and have no name. A board that cannot be read says what the shop sells.
 // No phone numbers, no faces, no marks of makers: every board is drawn by us in plain letters.
 const O = [-275.2, -2392.78], r2 = n => +n.toFixed(2);
-const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
-const f = (skin, wall, win, glass, frame, more) => ({ skin, wall, win, glass, frame, ...more });
+export const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
+export const f = (skin, wall, win, glass, frame, more) => ({ skin, wall, win, glass, frame, ...more });
 /** a row of fronts from the left to the right end as a buyer in the road sees it. Each: [width, floors, height, name, face, shops, more]. The widths are stretched a little to fill the row */
-const row = (street, [e0, s0], [e1, s1], list) => {
+export const rows = mark => (street, [e0, s0], [e1, s1], list) => {
   const L = Math.hypot(e1 - e0, s1 - s0), t = [(e1 - e0) / L, (s1 - s0) / L], out = [t[1], -t[0]], k = L / list.reduce((n, q) => n + q[0], 0), side = Math.abs(out[0]) > Math.abs(out[1]) ? out[0] > 0 ? 'east' : 'west' : out[1] > 0 ? 'south' : 'north'; let a = 0;
   return list.map(([w_, levels, h, name, face, shops, more = {}]) => { const w = w_ * k, c = a + w / 2, W = w - .04; a += w;
-    return { street, side, name: `Banni ${name}`, x: r2(O[0] + e0 + t[0] * c), z: r2(O[1] + s0 + t[1] * c), w: r2(W), along: t, out, levels, h, ground: levels > 1 ? 3.7 : Math.min(3.7, h - .3), ...(shops ? {} : { open: false }), face, shops: (shops ?? []).map(({ u, ...s }) => ({ ...s, u: u.map(x => r2(x * k > W - .3 ? W : x * k)) })), ...more }; });
+    return { street, side, name: `${mark} ${name}`, x: r2(O[0] + e0 + t[0] * c), z: r2(O[1] + s0 + t[1] * c), w: r2(W), along: t, out, levels, h, ground: levels > 1 ? 3.7 : Math.min(3.7, h - .3), ...(shops ? {} : { open: false }), face, shops: (shops ?? []).map(({ u, ...s }) => ({ ...s, u: u.map(x => r2(x * k > W - .3 ? W : x * k)) })), ...more }; });
 };
-const S = (a, z, trade, board, o) => ({ u: [a, z], trade, ...(board ? { board } : {}), ...o }), shut = { state: 'shut' };
-const oil = '#2b7a4c', pale = '#e8ebe4', low = (skin, wall, o) => f(skin, wall, 'none', 0, 0, o);
+const row = rows('Banni');
+export const S = (a, z, trade, board, o) => ({ u: [a, z], trade, ...(board ? { board } : {}), ...o }), shut = { state: 'shut' };
+export const oil = '#2b7a4c', pale = '#e8ebe4', low = (skin, wall, o) => f(skin, wall, 'none', 0, 0, o);
 
 // ---- the south side of the square and of Circular Road, from the lane beside the tall concrete house to the west
 const SOUTH = [
