@@ -818,7 +818,11 @@ function skewSteps(k,entry,board,lod,shared=false){
   }
   box(...p(0,floor-.23,run-.32),half*2,.45,1.64,warm,0,C,0,angle);
   if(!lod){
-    k.sign(...p(0,floor+2.6,run+.09),2*half-.12,.57,...board,angle);
+    if(shared){
+      // Mount the board beyond the roof posts and the last ceiling light.
+      box(...p(0,floor+3.19,run+.18),2.64,1.65,.084,0x171922,0,C,0,angle);
+      k.sign(...p(0,floor+3.19,run+.23),2.64,1.65,...board,angle);
+    }else k.sign(...p(0,floor+2.6,run+.09),2*half-.12,.57,...board,angle);
     for(const d of [0,run/2,run]){
       const [u,y,v]=p(0,(d===0?9.6:d===run?floor:mid)+2.52,d);
       stationTube(k,board,u,y,v,1.6);
@@ -1144,7 +1148,7 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
   const C=lod===2?'body':'concrete', sixth=/Sixth Road/i.test(name), G=sixth?'tintedStationGlass':'stationGlass';
   // Put the glazed platform screen bases into the less full batch.
   const screen=access?.length===1 ? C : 'body';
-  const board=[name,'میٹرو بس','#103960'];
+  const board=walk?['Faizabad Station','فیض آباد اسٹیشن','#103960']:[name,'میٹرو بس','#103960'];
   const edge=sixth?0x930f29:ruby;
   if(access && /Marir|Liaquat|Waris/.test(name))serviceStair(k,name.includes("Marir"),accessLod,name.includes("Waris"));
   if(columns){
@@ -1262,7 +1266,11 @@ export function buildStation(length=62,name='Saddar',includeDeck=true,rise=9,acc
         rod([s*5.2,h+.85,z],[s*7.91,h-.07,z],.056,steel,4);
       }
     }
-    if(lod<2)sign(s*7.86,12.72,Math.abs(z0)<6?9:0,8,1.36,...board,s*Math.PI/2);
+    if(lod<2 && walk){
+      const face=new T.PlaneGeometry(6,1.86), uv=face.attributes.uv;
+      for(let j=0;j<uv.count;j++)uv.setY(j,.5+.5*uv.getY(j));
+      k.geo(face.rotateY(s*Math.PI/2).translate(s*7.86,12.72,0),0xffffff,['sign',...board].join('|'));
+    }else if(lod<2)sign(s*7.86,12.72,Math.abs(z0)<6?9:0,8,1.36,...board,s*Math.PI/2);
     if(walk&&entrance)faizabadWalk(k,access,walk,walkPosts,board,accessLod);
     else if(entrance&&name.includes("Waris"))warisEntrance(k,entrance,s,board,accessLod,stationTube);
     else if(entrance)accessHall(k,entrance,s,G,board,accessLod);
