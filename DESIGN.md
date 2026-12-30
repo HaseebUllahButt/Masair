@@ -1,4 +1,4 @@
-# Pindi Ride: shared plan
+# Masair: shared plan
 
 A calm first-person motorcycle ride through a digital twin of Murree Road,
 Rawalpindi, as it looks today. Inspiration: Cafe Racer (first person, weaving

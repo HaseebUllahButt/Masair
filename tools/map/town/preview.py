@@ -154,7 +154,7 @@ def draw(name,title,cx,cz,scale,width,height):
     d.text((x-step*scale-18,98),f'{step} m',ink,font=face(22),anchor='rm')
     d.rectangle((0,height-82,width,height),paper)
     d.text((38,height-69),'Labels show local street widths. Orange circles mark joins to Murree Road.',ink,font=face(22))
-    d.text((38,height-38),'© OpenStreetMap contributors  /  Microsoft Global ML Building Footprints  /  Pindi Ride',ink,font=face(19))
+    d.text((38,height-38),'© OpenStreetMap contributors  /  Microsoft Global ML Building Footprints  /  Masair',ink,font=face(19))
     im.save(args.out/(name+'.png'))
 
 
