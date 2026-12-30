@@ -11,6 +11,7 @@ import { unpack as unpackLand } from './src/core/maps.js';
 import { pack as packLand } from './tools/map/steps.mjs';
 
 import { roads } from './tools/ui/roads.mjs';
+import { packCell } from './src/town/cell.js';
 
 const pages = { main: 'index.html' };
 for (const p of ['models.html', 'city.html']) if (existsSync(new URL(p, import.meta.url))) pages[p.split('.')[0]] = p;
@@ -85,6 +86,11 @@ const numbered = {
   configResolved(c) { numbered.out = c.build.outDir; },
   transformIndexHtml: html => html.replace('map/height.bin', 'map/' + numbered.usual.land.at.file).replace('<link rel="preload" as="fetch" crossorigin href="./map/fine.bin">\n', '').replace('<link rel="preload" as="fetch" crossorigin href="./map/index.json">', all => all + '\n' + all.replace('index', numbered.usual.file)).replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
   closeBundle() { if (!existsSync(join(numbered.out, 'versions.json')) && !existsSync(join(numbered.out, 'index.html'))) return; /* the build failed: its own message counts */ for (const n of SMALL) writeFileSync(join(numbered.out, `map/${n}.${FORMAT}.bin`), pack(JSON.parse(readFileSync(join(numbered.out, `map/${n}.json`))))); // the long lists as small files
+    const town = join(numbered.out, 'map/town');
+    for (const id of JSON.parse(readFileSync(join(town, 'index.json'))).cells) {
+      const cell = JSON.parse(readFileSync(join(town, id + '.json')));
+      writeFileSync(join(town, id + '.steps.json'), JSON.stringify(packCell(cell)));
+    }
     writeFileSync(join(numbered.out, `map/${numbered.usual.file}.json`), numbered.usual.text); writeFileSync(join(numbered.out, 'map/' + numbered.usual.land.at.file), numbered.usual.land.data);
     { const f = readFileSync(join(numbered.out, 'tex/core/hills.bin')); writeFileSync(join(numbered.out, `tex/core/hills.${FORMAT}.bin`), packHills(f.buffer.slice(f.byteOffset, f.byteOffset + f.length))); }
     for (const f of OFFLINE) rmSync(join(numbered.out, f), { force: true }); writeFileSync(join(numbered.out, 'versions.json'), JSON.stringify(numbered.list));

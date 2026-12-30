@@ -1,4 +1,6 @@
 // Check the files a rider receives. No renderer or web server.
+import assert from 'node:assert/strict';
+import {packCell, unpackCell} from '../../../src/town/cell.js';
 import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {buildRoute} from '../../../src/core/route.js';
@@ -26,6 +28,10 @@ function segmentDistance(p,a,b) {
 let peak=0, packed=0, grade=0, distance=0, joins=0, plots=0;
 for (const id of cells) {
   const raw = load(folder+'/'+id), c = JSON.parse(raw), size = gzipSync(raw).length;
+  if (folder === 'town') {
+    const steps = JSON.stringify(packCell(JSON.parse(raw)));
+    assert.deepEqual(unpackCell(JSON.parse(steps)), c, id);
+  }
   chunks.set(id,c);
   peak=Math.max(peak,size);
   packed+=size;
