@@ -12,7 +12,7 @@ import { laneArrow, turnSign } from './turn-marks.js';
 import { hedgeDetails } from '../../models/hedge.js';
 import { medianAt, GREEN } from '../../models/median-placement.js';
 import { covered, shell, hanging } from '../../landmarks/underpass/shell.js';
-import { bankDistance, drain, tipu, tipuPanel, waterLevel } from './marir.js';
+import { bankDistance, drain, marirWall, tipu, tipuPanel, waterLevel } from './marir.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x);
 
 // surface layers in the shared texture stack (see look/ground.js)
@@ -460,9 +460,10 @@ export function buildChunk(id, net, near, route) {
       road.q(v(a,A,sa,-.04),v(a,A,sa,width),v(b,B,sb,width),v(b,B,sb,-.04));
     }
     const joint=join || closeWay || turnEdge;
+    const guard=A.sg<0 && !a.rib.way && marirWall(a.rib.route,a.s);
     // The lower turn at Marir has its own retaining walls. A normal
     // footpath or the extended paving at a fork would roof over the ramp.
-    if(A.sg<0 && A.x>20 && A.x<90 && A.z>-365 && A.z< -240){
+    if(!guard && A.sg<0 && A.x>20 && A.x<90 && A.z>-365 && A.z< -240){
       const cut=E=>net.near(E.x,E.z,tipu);
       const u=cut(A),v=cut(B);
       if([u,v].some(q=>q && q.e<6 && q.y< -4.72)){
@@ -496,24 +497,24 @@ export function buildChunk(id, net, near, route) {
       raisedPanel(s) : raisedPanel(2*Math.round(E.q.i+E.q.t)-(E===B?2:0)));
     const ka=A.k || (B.k && m==='kerb' && joinsIsland(A,a.s-2) ? 1 : 0);
     const kb=B.k || (A.k && m==='kerb' && joinsIsland(B,b.s) ? 1 : 0);
-    if (m === 'raised') { // ramp or flyover: parapet, then a wall down to the land or the edge of the deck
+    if (guard || m === 'raised') { // ramp or flyover: parapet, then a wall down to the land or the edge of the deck
       // beside a second way it starts flat behind the painted nose and rises in one line, and falls again before the merge
       const way = A.beside || B.beside ? net.ways.find(r => r.main === a.rib && a.s >= r.way.from - 2 && a.s <= r.way.to + 2)?.way : null, rise = way && (s => .02 + .98 * smooth(way.nose[0] + 5, way.nose[0] + 15, s) * (1 - smooth(way.nose[1] - 15, way.nose[1] - 5, s)));
       const forkRoad = A.sg < 0 && (a.rib.route === 2 && a.s >= 12294 && a.s < 12304 ? '5191351-0' : null);
       const paved = forkRoad && pavedFork(a,b,A,B,sa,sb,forkRoad);
-      if(!paved && A.sg<0 && !way && (A.open || B.open))mergeShoulder(a,b,A,B,sa,sb);
+      if(!guard && !paved && A.sg<0 && !way && (A.open || B.open))mergeShoulder(a,b,A,B,sa,sb);
       // A parapet stops one panel before a merge. Keep the paved
       // shoulder under its end, even where the ramp is already lower.
       const stop=[A,B].some(E=>net.onOther(E.x,E.z,E.y,a.rib,way ? -.4 : 1.75,1.6,way ? 'way' : null));
-      if(stop || Math.min(ka,kb)<.4){
+      if(!guard && (stop || Math.min(ka,kb)<.4)){
         if(!way && Math.max(a.e,b.e)<.9)streetApron(a,b,A,B,sa,sb);
         else if(!joint && !way && !paved)lip(.65);
         return;
       }
       // Once the lower lane drops away, the nose needs a continuous
       // kerb on the high side, even before the parapet reaches full height.
-      const f = 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e));
-      const nose=rise && (s=>{
+      const f = guard ? 1 : 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e));
+      const nose=guard ? s=>clamp(Math.min(s-guard[0],guard[1]-s)/2,0,1) : rise && (s=>{
         const E=s===a.s?A:B;
         const lower=net.nearMain(E.x,E.z,r=>r.main===a.rib);
         return Math.max(rise(s),lower ? .16/f*smooth(.09,.13,E.y-lower.y) : 0);
