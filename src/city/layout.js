@@ -29,7 +29,8 @@ const SEEN_TREES = [['north', 440, 545, [6, 10]], ['north', 880, 990, [5, 9]], [
 export const PERSON = { man: 0, vest: 1, elder: 2, youth: 3, woman: 4, chadar: 5, boy: 6, girl: 7 }, POSE = { stand: 0, walk: 1, sit: 2, talk: 3, pour: 4, serve: 5, phone: 6, bag: 11 };
 const STEP = 34; // metres between poles
 // houses that must go. m3618: see below. 23628078: Moti Plaza, now two models. The others are made up, and the photos of 2022 and 2024 show open ground there: slopes beside the railway, the park, the apron of the helmet shops
-const OPEN = new Set(['m3618', '23628078', 'i0-1365', 'i0-1393', 'i0-1827', 'i0-1841', 'i0-1855', 'i1-8953', 'i1-8939', 'i1-8015', 'i1-7959', 'r1-19202', 'r1-19197', 'r1-19149', 'r1-19141', 'r1-19123', 'i0-2471', 'r0-2477', 'm3536', 'r1-19357']);
+// Waris Khan stair roofs and forecourt, OSM 1302809170, 1302809171 and 1302809172.
+const OPEN = new Set(['m3838', 'm3958', 'm4013', 'm3618', '23628078', 'i0-1365', 'i0-1393', 'i0-1827', 'i0-1841', 'i0-1855', 'i1-8953', 'i1-8939', 'i1-8015', 'i1-7959', 'r1-19202', 'r1-19197', 'r1-19149', 'r1-19141', 'r1-19123', 'i0-2471', 'r0-2477', 'm3536', 'r1-19357']);
 const FEW = [['north', 426, 852], ['north', 1160, 1330], ['south', 1004, 1330], ['north', 1330, 1845], ['north', 1897, 2012], ['south', 1330, 1600], ['south', 2334, 2412], ['south', 2544, 2650], ['committee-n', 2988, 3052]], few = (tag, n) => FEW.some(([t, a, b]) => t === tag && n > a && n < b); // here the ride film shows hardly a parked bike and no seller (t025 to t048)
 const NO_POLES = [['north', 490, 690], ['north', 745, 926], ['north', 1165, 1850], ['south', 1008, 1870], ['north', 1905, 2012]]; // the garden wall at Saddar: the ride film shows no pole and no wire along it (t048 to t053). Before it only single poles near the transformers (t029 to t047)
 const inLeh = (x, z) => z < -120 && z > -330 && bankDistance(x, z, leh) < 14; // the open cut of the Leh at Marir
