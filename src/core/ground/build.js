@@ -460,6 +460,16 @@ export function buildChunk(id, net, near, route) {
       road.q(v(a,A,sa,-.04),v(a,A,sa,width),v(b,B,sb,width),v(b,B,sb,-.04));
     }
     const joint=join || closeWay || turnEdge;
+    // The lower turn at Marir has its own retaining walls. A normal
+    // footpath or the extended paving at a fork would roof over the ramp.
+    if(A.sg<0 && A.x>20 && A.x<90 && A.z>-365 && A.z< -240){
+      const cut=E=>net.near(E.x,E.z,tipu);
+      const u=cut(A),v=cut(B);
+      if([u,v].some(q=>q && q.e<6 && q.y< -4.72)){
+        lip(Math.max(.2,Math.min(.8,(u?.e??6)-.32,(v?.e??6)-.32)));
+        return;
+      }
+    }
     if(joint)lip(closeWay ? .52 : .85);
     if (shared) return; // the way draws the rest of this strip
     if(A.sg===1 && a.rib.route===1)verge(a,b,A,B,sa,sb);
@@ -617,6 +627,13 @@ export function buildChunk(id, net, near, route) {
 
   function median(a, b, A, B, sa, sb) {
     if(a.rib.route!==1)return;
+    // Keep a continuous deck under the two kerb toes over the Leh.
+    // There is no earth to close the seam between the kerb and the road.
+    if(a.s>=1582 && a.s<1666){
+      const deck=(o,E,k)=>road.r(E.x+(E.far[0]-E.x)*k,o.p.y-.018,
+        E.z+(E.far[2]-E.z)*k,0,1,0,k,o.s,1,1,1,1,.6,4);
+      road.q(deck(a,A,-.03),deck(a,A,1.03),deck(b,B,1.03),deck(b,B,-.03));
+    }
     // Where the island stops, cover the entire gap with plain, unmarked asphalt.
     if(!raisedPanel(a.s)){
       // Beside the lane to Park Road the asphalt ends after four metres: beyond it the ramp rises.
