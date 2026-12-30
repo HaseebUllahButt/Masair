@@ -623,8 +623,9 @@ function saddarLetters(k) {
 
 // Use the mapped stair reservation from the back of the lift to the last tile.
 // The platform and top landing are 9.60 above the station model's local datum.
-function stationTube(k,board,x,y,z,width,along=false){
+function stationTube(k,board,x,y,z,width,along=false,yaw=0){
   const g=along ? new T.BoxGeometry(.19,.16,width) : new T.BoxGeometry(width,.087,.16);
+  if(yaw)g.rotateY(yaw);
   g.translate(x,y,z);
   g.attributes.uv.array.fill(.012);
   g.attributes.uv.setX(0,.018);
@@ -826,8 +827,10 @@ function skewSteps(k,entry,board,lod,shared=false){
       k.sign(...p(0,floor+3.19,run+.23),2.64,1.65,...board,angle);
     }else k.sign(...p(0,floor+2.6,run+.09),2*half-.12,.57,...board,angle);
     for(const d of [0,run/2,run]){
-      const [u,y,v]=p(0,(d===0?9.6:d===run?floor:mid)+2.52,d);
-      stationTube(k,board,u,y,v,1.6);
+      // Keep both ends of the Faizabad tube inside the angled canopy.
+      const inset=shared && d===run ? .6 : 0;
+      const [u,y,v]=p(0,(d===0?9.6:d===run?floor:mid)+2.52,d-inset);
+      stationTube(k,board,u,y,v,1.6,false,inset?angle:0);
     }
   }
 }
