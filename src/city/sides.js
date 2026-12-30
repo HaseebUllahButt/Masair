@@ -112,7 +112,7 @@ export function planSides(w) {
     if (!claims.take(poly, a - 2, b + h + (real ? 5.6 : 3.4), 'back', own)) return false;     const o = { own, k: 'h', x, y: b, z, rx, rz, w: W, d: D, h, lv, dig: b - a + 1 };
     if (real) { // a plot like those of the front row, a little smaller than its claim, so that sills, pipes and boards stay inside
       const i = .62, p = { id: 'back' + own, poly: rect(x, z, rx, rz, -W / 2 + i, W / 2 - i, -D / 2 + i, D / 2 - i), h, levels: lv, use: gap && dice('shop' + own).is(md < 90 ? .4 : .15) ? 'retail' : 'residential', source: 'osm', front: 2, dist: 60, name: '', shops: [] };
-      prep(p, { land, toRoad: w.toRoad, zone: w.zoneOf(z) }); const q = main(x, z).p, l = q ? Math.hypot(q[0] - x, q[1] - z) || 1 : 1; for (const e of p.E) { e.hide = q && (q[0] - x) / l * e.nx + (q[1] - z) / l * e.nz < -.35 ? 99 : 0; e.dg = e.du = .55; e.ds = .5; } o.k = 'p'; o.p = p; }
+      prep(p, { land, toRoad: w.toRoad, zone: w.zoneOf(z) }); for (const e of p.E) { e.hide = 0; /* a rider in the bare streets behind sees the back too */ e.dg = e.du = .55; e.ds = .5; } o.k = 'p'; o.p = p; }
     note(x, z, o); if (gap && md < 150 && here64(x, z)) { const R = dice('step' + own), nx = -rz, nz = rx; for (let j = 0, n = R.of([0, 0, 0, 1, 2]), u = R.in(-W / 2 + .8, 1); j < n; j++) { const v = D / 2 + gap / 2 + .1, q = u + j * .85; loose('bike', x + rx * q + nx * v, z + rz * q + nz * v, rx, rz, 'back' + own + j, { kerb: .12 }); } }
     return true; };
   /** a piece of boundary wall from (x, z), len metres along (rx, rz) */

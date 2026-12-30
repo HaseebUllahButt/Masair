@@ -3,6 +3,7 @@
 import { CELL as BLOCK } from '../city/sizes.js';
 import { cellOf } from './net.js';
 import { unpack } from './street-plan-file.js';
+const within = (polys, x, z) => polys.some(P => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > z !== P[j][1] > z && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; });
 const files = new Map(), also = new Set(); let index = null;
 // In I-8 the pack replaces these four long background blocks with houses
 // on the local ground. Keep earlier lists until the pack opens too.
@@ -55,6 +56,9 @@ export async function addHouses(w, { x, z, r }, load, zoneOf) {
     woods(rest);
     return rest;
   };
+  // a wall that such a house covered is seen now: the town may have nothing in its place
+  const out = []; for (const c of w.cells.values()) if (!c.town) for (const p of c.plots) if (drop.has(p.id)) out.push(p.poly);
+  if (out.length) for (const c of w.cells.values()) if (!c.town) for (const p of c.plots) if (!drop.has(p.id)) for (const e of p.E ?? []) if (e.hide > 0 && [.06, .3, .5, .7, .94].some(t => within(out, e.a[0] + e.rx * e.len * t + e.nx * .4, e.a[1] + e.rz * e.len * t + e.nz * .4))) e.hide = 0;
   for (const [id, c] of w.cells) {
     if (id === '29_-110') for (const p of c.items) movePole(p);
     for (const wire of c.wires ?? []) {
