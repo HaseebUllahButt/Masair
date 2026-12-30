@@ -191,7 +191,7 @@ async function start() {
   }
   /** are the road and the streets there? reach: round the bike and round a place at least 40 m ahead. Without it: all that belongs to the view */
   const ahead = new THREE.Vector3(); function there(reach) {
-    if (reach) ride.fwd(ahead).multiplyScalar(ctx.startAhead ?? 40).add(ride.pos);
+    if (reach) { ride.fwd(ahead).multiplyScalar(ctx.startAhead ?? 40).add(ride.pos); ctx.startSpot = ahead; }
     ctx.terrain.need(ride.pos.x, ride.pos.z)?.catch(() => {}); return [!ctx.terrain.need(ride.pos.x, ride.pos.z) && ground.ready(reach ? reach + (ctx.startAhead ?? 40) : undefined) && (!town || town.ready(ride.pos, reach || undefined)), !city || city.ready(ride.pos, reach) && (!reach || city.whole(ahead, reach))];
   }
   function checkStart() {
@@ -242,7 +242,7 @@ async function start() {
       while (true) {
         tick();
         if (elapsed >= limit || elapsed - received >= 60000 || unplanned >= 120000) return false; // the time of a plan does not count, up to two minutes
-        if (loading && !helped && elapsed + unplanned - received > 4000) { helped = true; city?.unstick?.(); } // whatever holds it up: a start must not wait for itself
+        if (loading && !helped && elapsed + unplanned - received > 4000) helped = city?.unstick?.() ?? true; // whatever holds it up: a start must not wait for itself. A worker that is only slow is left alone
         const added = [ground.update(ride.pos, quality.view, true), town?.update(ride.pos, true)].some(Boolean);
         const changed = city?.update?.(ride.pos, 0.016, undefined, 8); // completed cells or worker plan, for up to 8 ms
         if (added || changed) {
