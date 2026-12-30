@@ -126,3 +126,25 @@ Sources: 11 street photos of 30 June 2024 (KartaView 1999531881 to 1999532153, t
 | 1296 to 1321 | left | low brick wall with trees behind | seen 2024 |
 
 The pavement is wide and nearly empty: hardly a shop, a parked bike or a seller. Two old railway tracks cross both roads at 1227 and 1262 m (open map). They are flat, and nothing stands on them.
+
+## Railway bridge to Liaquat Bagh, north 1366 to 2010 m
+
+Sources: street photos of March 2022 and June and July 2024 (KartaView, `1452826473` to `1452827113`, `1999499769` to `1999542233`, `2000068633`), the ride film of 6 November 2026 (l04 to l10) and the open map. The road there lies at -4.65 m (`tools/map/marir.mjs`), the Metro goes over the railway (`tools/map/marir-metro.mjs`).
+
+| Metres | Side | What stands there | Proof |
+| --- | --- | --- | --- |
+| 1366 to 1400 | both | two dark red railway bridges on sand walls, earth banks. The text on the banner is ours | seen 2022, 2024 and 2026, clear height estimated |
+| 1446 to 1486 | left | low white motorbike showroom, yard wall | seen 2026 (l05) and map pins `YADEA`, `Legacy 83`, metres estimated |
+| 1492 to 1549 | right | sand plaza with four long bands. `AL MANSOOR INTERIOR` and `CURTAIN PALACE` are read, the other names are ours | seen 2022 and 2024, north end estimated |
+| 1550 to 1582 | right | Moti Plaza with fins. `YAMAHA`, `RAJA VELVET` read | seen 2022 and 2024 |
+| 1521 to 1583 | left | open place with urns and palms | seen 2026 (l06), metres estimated |
+| 1592 to 1640 | both | river Leh in its cut, no house | open map |
+| 1646 to 1674 | left | flower beds, iron fence, black boards. The lines on the boards are ours | seen 2026 (l07), metres estimated |
+| 1724 to 1822 | left | pale blue-grey wall with a stencil, dense trees | seen 2026 (l08), metres estimated |
+| 1784 to 1864 | right | two hotels, a shop row, a cream house, a dark glass plaza. `GULF HOTEL` is read | seen 2022 and 2024 |
+| 1850 to 1890 | left | row of helmet and motorbike shops. `KAYANI` is read | seen 2024 and 2026 |
+| 1884 to 1901 | right | white mosque with ribbed domes | seen 2022 and 2024. Its name on the board is general |
+| 1905 to 1976 | right | one-floor shops with blue shutters. Names are ours | seen 2022 |
+| 1908 to 1932 | left | Shell fuel station | seen 2024, open map |
+| 1950 to 1989 | left | red-brown wall of the Rawalpindi Development Authority | seen 2024 |
+| 2004 to 2010 | left | white and blue monument | seen 2024 |
