@@ -324,7 +324,7 @@ export async function groundMaterials(ctx) {
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
-        // Jamia Masjid Road uses byte 162 for dry concrete with sparse repairs.
+        // Jamia Masjid Road uses byte 162 for grey asphalt with sparse repairs.
         bool jamia = abs(vType - 5.0625) < .01;
         // Concrete squares store metres from the asphalt in place of
         // distance along the lane. Let the same patched tar show through.
@@ -357,7 +357,7 @@ export async function groundMaterials(ctx) {
           if (vInfo.y < .1) {
             float trackLine = abs(abs(lat)-min(.74,hw*.46)+.045*wavy+.026*(w0.b-.5));
             float scuff = 1.-smoothstep(.005,.023,abs(trackLine-.074));
-            slab *= 1.-(.17*(1.-smoothstep(.049,.108,trackLine))+.094*scuff)*(.28+w0.b);
+            slab *= 1.-(jamia ? .29 : 1.)*(.17*(1.-smoothstep(.049,.108,trackLine))+.094*scuff)*(.28+w0.b);
           }
           tar = mix(tar,slab,max(stone,banni));
           rough = mix(rough,.89,max(stone,banni));
@@ -513,7 +513,7 @@ export async function groundMaterials(ctx) {
         ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
         float stone = vMix.y < .13 ? min(1.,vMix.y * (255./32.)) : 0.;
         if (stone > 0.) {
-          diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps,false), stone);
+          diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps,vMix.y > 32.5/255.), stone);
           gN.xy = mix(na.xy,vec2(.5),stone*.8);
           gR = mix(gR,.85,stone);
         } else if (abs(vMix.y - ${SHOP_TAR}./255.) < .001) {
