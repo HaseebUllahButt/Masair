@@ -41,11 +41,15 @@ for (let first = from; first <= to; first += 128) {
   for (const mesh of meshes) {
     const g = mesh.geometry, pos = g.attributes.position.array, ix = g.index.array;
     const { x: ox, y: oy, z: oz } = mesh.position;
+    // Compare at the same world precision as the wheel triangles. Adding
+    // the tile origin in double precision moves the edge of a parapet or
+    // roof by a fraction of a millimetre. Do not widen the wheel probe.
+    const f = Math.fround;
     for (let i = 0; i < ix.length; i += 3) {
       const u = ix[i]*3, v = ix[i+1]*3, w = ix[i+2]*3;
-      const x = ox + pos[u], z = oz + pos[u+2];
-      const dx = pos[v]-pos[u], dz = pos[v+2]-pos[u+2];
-      const ex = pos[w]-pos[u], ez = pos[w+2]-pos[u+2], det = dx*ez - dz*ex;
+      const x = f(ox + pos[u]), z = f(oz + pos[u+2]);
+      const dx = f(ox + pos[v])-x, dz = f(oz + pos[v+2])-z;
+      const ex = f(ox + pos[w])-x, ez = f(oz + pos[w+2])-z, det = dx*ez - dz*ex;
       if (Math.abs(det) < 1e-9) continue;
       const hi = Math.floor((x + Math.max(0, dx, ex))/4), end = Math.floor((z + Math.max(0, dz, ez))/4);
       for (let j = Math.floor((x + Math.min(0, dx, ex))/4); j <= hi; j++)
