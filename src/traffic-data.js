@@ -7,29 +7,40 @@ const reported = (vehicles, pcu) => ({
   vehicles, pcu, mix: null, freeKmh: null, turns: null,
 });
 
+// Rough bike shares from RIDE in docs/TOWN-FLOW.md. Assume 0.33 to 0.5 PCU
+// per bike and 1 per other vehicle. Neither the mix nor the speed was surveyed.
+const townCount = (vehicles, pcu, min, max) => ({
+  ...reported(vehicles, pcu), estimatedBikePercent:[min, max],
+});
+const avenueSpeed = () => ({ quiet:null, normal:50, rush:35, night:60 });
+
 export const REAL = {
   // Estimated fractions of one day from the Round 19 brief. Quiet is a game setting.
   hourShare: { quiet:null, normal:.055, rush:.08, night:.025 },
   saidpur: {
+    meanKmh: { quiet:null, normal:30, rush:20, night:40 },
     // Visual counts in docs/TOWN-FLOW.md. These samples combine directions.
     film: [
       { frame:'saidpur2_01', time:'day', n:30, percent:{ bikes:47, rickshaws:13, cars:33, vans:7 } },
       { frame:'banni_saidpur_01', time:'dusk', n:57, percent:{ bikes:65, rickshaws:12, cars:12, vans:5, other:5 } },
     ],
-    north: reported(11881,7864), // To IJP Road
-    south: reported(11233,8008),
+    north: townCount(11881,7864,51,68), // To IJP Road
+    south: townCount(11233,8008,43,58),
   },
   jinnah: {
-    'north-east': reported(33075,30141), // Jinnah Park to Secretariat
-    'south-west': reported(37322,32736),
+    meanKmh: avenueSpeed(),
+    'north-east': townCount(33075,30141,13,18), // Jinnah Park to Secretariat
+    'south-west': townCount(37322,32736,18,24),
   },
   seventh: {
-    'south-east': reported(19400,17750), // Khayaban-e-Jinnah to Kashmir Highway
-    'north-west': reported(17914,16456),
+    meanKmh: avenueSpeed(),
+    'south-east': townCount(19400,17750,12,18), // Khayaban-e-Jinnah to Kashmir Highway
+    'north-west': townCount(17914,16456,12,18),
   },
   faisal: {
-    'south-east': reported(50605,48160), // Faisal Masjid to Zero Point
-    'north-west': reported(72758,66507),
+    meanKmh: avenueSpeed(),
+    'south-east': townCount(50605,48160,7,10), // Faisal Masjid to Zero Point
+    'north-west': townCount(72758,66507,13,18),
   },
   // The Rawat survey is south of Faizabad. The game covers the other side.
   // Leave the Expressway and other streets without a matching count unassigned.
