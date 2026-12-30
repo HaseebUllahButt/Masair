@@ -10,6 +10,13 @@ import { approach, edgeOf } from './surfaces.js';
 import { stripRoad, yellowEdge, stripAt, fillStrips } from './strips.js';
 export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
+// Wide Saidpur Road, KartaView 1999472217 and 1999475561, 30 June 2024.
+// The half metre blocks and yellow edge line face the planted strip only.
+const SAIDPUR_PAINT = 224;
+const saidpur = street => {
+  const id = street.edges[0][15];
+  return id === 233822657 || id === 233822658;
+};
 const byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 /** points in the form of core/ground/build.js: road = 4 numbers of place and 4 of kind, else 2 and 4 and the layers */
@@ -339,7 +346,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         const dust = grit(x,z);
         const left = !isb ? 1 - (style?.dirt ?? 0) : dust && dust*(.24+.19*Math.sin(s*.25+x*.13));
         const right = dust ? dust*(.21+.16*Math.sin(s*.43+z*.18)) : 0;
-        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, isb ? Math.max(1,o.lanes) : st.oneway && !market ? 1 : st.lanes, left, right, shade(x, z, y), type)); } return i; }));
+        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, isb ? Math.max(1,o.lanes) : st.oneway && !market ? 1 : st.lanes, left, right, shade(x, z, y), saidpur(st) ? 3.25 : type)); } return i; }));
     }
   }
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
@@ -416,6 +423,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     const t = clamp((upper.y-ramp.y-.4)/.5,0,1);
     return y + (upper.y-y)*t;
   };
+  const flatSide = q => q?.S.flatApron && !(q.S.flatPair && q.lat > 0);
   // Taper the remaining cross street kerb down to the shop forecourt.
   const lift = (shape,x,z) => {
     if (shape.apron) return 0;
@@ -426,7 +434,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     // At Banni the other streets keep their own kerbs around the island.
     if (Math.hypot(x+275.2,z+2392.78)<20 && !closest(x,z)?.S.flatApron) return KERB;
     for (const q of town.near(x,z,level)) {
-      if (!q.S.flatApron) continue;
+      if (!q.S.flatApron || q.S.flatPair && q.lat > 0) continue;
       const end = q.S.marketMedian ? clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
       rise = Math.min(rise,KERB * Math.max(end,clamp((q.e-2)/3,0,1)));
     }
@@ -463,7 +471,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           return pts.get(k);
         }
         const rise = lift(shape,x,z);
-        if (rise < KERB || (!isb && closest(x,z)?.S.flatApron)) {
+        if (rise < KERB || (!isb && flatSide(closest(x,z)))) {
           pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
           return pts.get(k);
         }
@@ -525,10 +533,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
             hard.q(v(a,ya,-.06,sa,la),v(b,yb,-.06,sb,lb),v(b,yb,KERB,sb,lb),v(a,ya,KERB,sa,la));
             continue;
           }
-          const street = plaza && closest(x,z)?.S, style = street && (approach(street) ?? edgeOf(street));
+          const next = plaza && closest(x,z), street = next?.S;
+          const style = street && (approach(street) ?? (street.flatPair && next.lat > 0 ? null : edgeOf(street)));
           // A lane has plain concrete too. Its stone is laid by the map, so on a standing face it ran down in stripes like wood.
           const strip = !isb && stripAt(town,x,z);
-          const flag = strip ? (strip==='sixth' || yellowEdge(strip,x,z) ? PAINT : 0)
+          const flag = street && saidpur(street) && next.lat > 0 ? SAIDPUR_PAINT
+            : strip ? (strip==='sixth' || yellowEdge(strip,x,z) ? PAINT : 0)
             : kind === 'kerb' && lip(x,z) || style && !style.paint ? 0 : PAINT;
           // Keep the full riding lip. Dust hides its foot. Individual exposed
           // stones take different amounts of grit and dark chipped concrete.
@@ -536,7 +546,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           const grey = .81 - .49*chip**6;
           const v = (p,y,up,s,l) => {
             const light = up > 0 || kind === 'ride' ? s : s*.8;
-            if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up,WHITE,light,0,0,0,flag);
+            if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],flag === SAIDPUR_PAINT ? 2*l : l,up,WHITE,light,0,0,0,flag);
             return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up*2+chip,[grey,grey*.96,grey*.91],light,
               LAY.concrete,LAY.dirt,(style?.dirt ?? .6)*(up > 0 ? .24*chip : .98));
           };
