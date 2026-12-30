@@ -144,7 +144,7 @@ export class Locals {
     const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k);
     if (o === undefined) {
       o = 0; if (this.wide(c, S, s, d)) {
-        for (const a of this.arms(c, N.N, S, d, true)) { o = Math.max(o, a.road != null ? 2 : deep ? this.leads(c, a.S, a.s, a.d, deep - 1) : this.wide(c, a.S, a.s, a.d) ? 2 : 0); if (o === 2) break; }
+        for (const a of this.arms(c, N.N, S, d, true)) { o = Math.max(o, a.road != null ? 2 : deep ? this.leads(c, a.S, a.s, a.d, deep - (S.pack || a.S !== S || S.a === S.b ? 1 : 0) /* small lanes along the same street do not count */) : this.wide(c, a.S, a.s, a.d) ? 2 : 0); if (o === 2) break; }
         if (!o) o = S.pack ? +this.onward(c, N.N, S) * 2 : this.returns(c, S, d, N, deep);
       }
       this.goes.set(k, o);
