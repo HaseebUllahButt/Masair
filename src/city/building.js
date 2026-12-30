@@ -49,11 +49,12 @@ const LOOKS = {
   cream: { walls: [0xd9c9a6, 0xcdb88e, 0xc9bda6, 0xb79f7e, 0xd6cfbf, 0xb8a894, 0xd2b27c, 0x9fb4bb], brick: [0xa98a70, 0x9c7a62, 0xb5967a], bricks: .24, forms: ['gallery', 'gallery', 'house', 'boxed', 'jali', 'old', 'frame'], feet: [0x7d3a30, 0x2f6aa8, 0xb03a34, 0x6f7a80] },
   brown: { walls: [0xa08a72, 0x8f7c68, 0xb39c80, 0x9a8f82, 0xbfae92, 0x86786a, 0xc4b69c], brick: [0x9a735a, 0x8c6852, 0xa67e64, 0x846450], bricks: .42, forms: ['old', 'old', 'gallery', 'gallery', 'jali', 'house'], feet: [0x5f3a2c, 0x2f5a4a, 0x7d3a30, 0x55606a] },
   market: { walls: [0xcfc8bb, 0xdad3c4, 0xb9b4aa, 0xc7b79c, 0xe0dbd0], brick: [0xa88a78], bricks: .06, forms: ['glass', 'plaza', 'ribbon', 'fins', 'boxed', 'gallery', 'house'], feet: [0x4a4f55, 0x7d3a30] },
+  saddar: { walls: [0xc4beb2, 0xb3aea4, 0xcdc3ae, 0xa6a39c, 0xbfb29a, 0xd2ccc0, 0x9c9990], brick: [0x9d8574, 0xa8907e], accent: [0x5b6064, 0x7a746a, 0x7f5a4e, 0x55636c], bricks: .07, forms: ['plaza', 'ribbon', 'fins', 'boxed', 'glass', 'house', 'house', 'frame'], feet: [0x4a4f55, 0x6f665a] }, // Haider Road and Kashmir Road: grey and cream plazas with dark glass (25 photos, June and July 2024)
   mall: { walls: [0xe4e0d6, 0xd2cfc8, 0xc4c1ba, 0xe9e2d2, 0xb7b9ba], brick: [0xc2b09a, 0xb8a48e, 0xcbbca6], accent: [0x4a4f55, 0x8d9298, 0xcfc8ba, 0x6f7f88], bricks: .03, forms: ['glass', 'glass', 'glass', 'plaza', 'plaza', 'ribbon', 'fins', 'boxed'], feet: [0x4a4f55, 0xe0dcd2] },
 };
 const MODERN = ['glass', 'glass', 'plaza', 'plaza', 'ribbon', 'fins'];
 const STYLES = { old: ['old', 'old', 'gallery', 'house', 'boxed', 'frame', 'jali'], saddar: ['old', 'gallery', 'glass', 'fins', 'ribbon', 'house', 'plaza'], tall: ['gallery', 'glass', 'frame', 'house', 'fins', 'ribbon', 'boxed', 'plaza', 'jali'], low: ['gallery', 'frame', 'house', 'house', 'boxed', 'jali', 'ribbon', 'glass'] };
-const DIM = { lane: .54, bikes: .5, cream: .64, brown: .58, mall: .8, market: .8 };
+const DIM = { lane: .54, bikes: .5, cream: .64, brown: .58, mall: .8, market: .8, saddar: .74 };
 export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its lamps: mesh.light
   const R = dice(b.id), { zone, civic, shopish, lv, top, E, main, poly } = b, S = { b, R, zone, lod, lv, H: b.h, shopish, civic, c, wall: R.of(WALL[zone]), accent: R.of(ACCENT) };
   S.style = civic ? 'house' : !shopish ? (R.is(.8) ? 'house' : 'frame') : R.of(zone === 'old' ? STYLES.old : zone === 'saddar' ? STYLES.saddar : lv >= 4 ? STYLES.tall : STYLES.low);
@@ -61,6 +62,7 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
   if (b.board) S.style = R.of(MODERN); else if (b.row && !civic && shopish) S.style = R.of(['old', 'old', 'house', 'boxed', 'gallery']);
   const lk = S.look = LOOKS[b.look]; if (lk) { const q = dice(b.id + 'look'); S.wall = q.of(lk.walls); if (lk.accent) S.accent = q.of(lk.accent); if (!civic && shopish) S.style = lv < 2 ? 'house' : q.of(lk.forms); }
   if (b.street === 'archlane') { const q = dice(b.id + 'quiet'); S.pan = m(L.PANEL, q.of([0x8f8c86, 0x6c6b69, 0xa9a59c, 0x7d7468])); S.rb = q.of([0xb3aea4, 0x8d8a86, 0xc4bdb0, 0x9a8f80]); S.gl = q.of([0x5f8f7c, 0x4f6670, 0x445660, 0x5a6a66]); } // behind the arches: grey plaza floors, some green glass (film yHsts0tdhkU, 01:55 to 02:35)
+  if (b.look === 'saddar') { const q = dice(b.id + 'quiet'); S.pan = m(L.PANEL, q.of([0x8f8c86, 0xa9a59c, 0xb8b2a6, 0x6c6b69])); S.rb = q.of([0xb3aea4, 0x9a958b, 0xc4bdb0, 0xcfc4ae]); S.gl = q.of([0x4f6670, 0x445660, 0x3f4a50, 0x5f6f74]); }
   if (S.style === 'frame') S.wall = R.of([0xb4aca0, 0xa9a298, 0xbdb3a2]); S.skin = m(S.style === 'old' && R.is(.55) ? L.BRICK : R.is(.12) && S.style !== 'frame' ? L.TILE : S.style === 'frame' ? L.CONCRETE : R.is(.5) ? L.STAIN : L.PLASTER, S.wall);
   if (lk) { const q = dice(b.id + 'skin'); S.skin = q.is(lk.bricks) ? m(L.BRICK, 0) : m(S.style === 'frame' ? L.CONCRETE : q.is(.6) ? L.STAIN : L.PLASTER, S.wall); }
   if (S.skin.l === L.BRICK) { S.wall = lk ? dice(b.id + 'brick').of(lk.brick) : R.of([0xb07c5e, 0xa66f54, 0xb88f6c, 0x9d6f5a]); S.skin.c = S.wall; } S.trim = R.is(.5) ? R.of([0xd8ccb2, 0xcbbfa8, 0xe0d6c0]) : shade(S.wall, .72);
