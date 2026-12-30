@@ -213,7 +213,7 @@ export class Locals {
     for (const f of bend < .35 ? [base] : gap ? [base, .56, .68, .82, .96, 1.1] : [base, .56, .68, .82]) { // a longer pull goes further into the corner and leaves the kerb on the inside alone. A U-turn through a gap round the end of a middle strip needs the longest
       const k = D * f, ax = x0 + Math.cos(h0) * k, az = z0 + Math.sin(h0) * k, bx = x1 - Math.cos(h1) * k, bz = z1 - Math.sin(h1) * k, P = []; let px = x0, pz = z0, run = 0;
       for (let i = 1; i <= 60; i++) { const t = i / 60, q = 1 - t, a = q * q * q, b = 3 * q * q * t, g = 3 * q * t * t, e = t * t * t, x = a * x0 + b * ax + g * bx + e * x1, z = a * z0 + b * az + g * bz + e * z1, l = Math.hypot(x - px, z - pz); run += l; while (run >= 1) { run -= 1; const f = l ? 1 - run / l : 1; P.push(px + (x - px) * f, pz + (z - pz) * f); } px = x; pz = z; }
-      let over = -9; if (bend >= .35) for (let i = 0; i < P.length; i += 2) over = Math.max(over, this.off(P[i], P[i + 1])); if (over < least - .02) { least = over; best = P; } if (over < -c.hw - .05) break;
+      let over = -9; if (bend >= .35) for (let i = 0; i < P.length; i += 2) over = Math.max(over, this.off(P[i], P[i + 1])); if (over < least - .02) { least = over; best = P; } if (over < -c.hw - .05 || f === .82 && over < -c.hw + .45) break; /* the longest pulls reach far into the crossing: only when his side would leave the asphalt */
     }
     for (let i = 0; i < best.length; i += 2) this.put(c, best[i], best[i + 1]);
   }
