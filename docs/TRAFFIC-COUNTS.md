@@ -148,6 +148,28 @@ This measures how full the road is. The camera can hide some vehicles.
 Rush traffic had fewer moving vehicles ahead than normal traffic. Only 35% to 36% of the vehicles at the line were bikes.
 The first trial changed only arrivals. Vehicle mix, driving speed and frame time need separate checks.
 
+## Steps 2 and 3. Vehicle mix and speed near Faizabad
+
+The counter recorded 8,303 vehicles on Masair `8f4571e2`. It used the same lines, seeds and times as step 1.
+Each pair shows the game target first and the count second. A single number gives a measurement.
+The quiet and night settings keep the original speed rules.
+
+| Setting | Direction | Vehicles/h | Vehicles/km | Road km/h | Line km/h | Bikes % | Rickshaws % |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Quiet | North | 1680 / 1692 | 33.9 | 49.75 | 53.64 | 57 / 56.38 | 9 / 8.98 |
+| Quiet | South | 1450 / 1450 | 28.9 | 50.17 | 54.73 | 57 / 55.72 | 9 / 9.10 |
+| Normal | North | 2800 / 2792 | 78.4 | 34–36 / 35.70 | 36.25 | 57 / 57.02 | 9 / 9.10 |
+| Normal | South | 2417 / 2416 | 66.9 | 34–36 / 36.15 | 36.59 | 57 / 57.28 | 9 / 8.77 |
+| Rush | North | 3267 / 3270 | 121.2 | 24–28 / 27.01 | 27.44 | 57 / 57.25 | 9 / 9.11 |
+| Rush | South | 2820 / 2816 | 102.3 | 24–28 / 27.52 | 27.64 | 57 / 57.17 | 9 / 9.02 |
+| Night | North | 1167 / 1162 | 22.9 | 50.87 | 55.64 | 45 / 46.30 | 7 / 6.88 |
+| Night | South | 1007 / 1008 | 19.7 | 51.01 | 55.62 | 45 / 44.64 | 7 / 7.74 |
+
+All eight hourly rates came within 0.8% of their targets. No vehicle waited at either entrance when a count ended.
+Each speed sample includes all vehicles in the 100 m strip, including those that stopped.
+Across both directions, normal traffic averaged 35.91 km/h and rush traffic averaged 27.25 km/h.
+Southbound normal traffic exceeded the target by 0.15 km/h. The trial left the separate Saddar groups unchanged.
+
 ## Earlier trial with the original targets
 
 The first run used 5.5% for normal, 8% for rush and 2.5% for late evening. Quiet used 60% of normal.
