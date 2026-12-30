@@ -213,7 +213,9 @@ async function start() {
     if (window.__ready) line?.update(ride.pos, o => {
       register(o); traffic?.crash.world.add(o); cullMetro();
     });
-    if (tickN++ % 10 === 0) cullMetro(); if (!test && !phoneLike && window.__ready && tickN % (ui?.menu.open ? 2 : 5) === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', ui?.menu.open ? 2 : 1); // the other sky is painted bit by bit, ready for the N key
+    // A photo can jump several kilometres between two frames. Its whole deck is already in memory.
+    if (tickN++ % 10 === 0 || q.has('shot')) cullMetro();
+    if (!test && !phoneLike && window.__ready && tickN % (ui?.menu.open ? 2 : 5) === 0) ctx.sky.prepare(ctx.time.id === 'night' ? 'golden' : 'night', ui?.menu.open ? 2 : 1); // the other sky is painted bit by bit, ready for the N key
     renderer.info.reset(); // from here on everything is counted, the mirrors too
     ground.update(ride.pos); town?.update(ride.pos); city?.update?.(ride.pos, dt, fwd); for (const [, e] of extras) e?.update?.(dt, moving, s); bike.update?.(s, dt);
     if (choosing) checkStart();
