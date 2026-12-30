@@ -1,4 +1,5 @@
 import { apron, COMMITTEE_END, dustAt, roadPaint, shopMetres, walkRise, SHOP_TAR, SHOP_EDGE, WARIS_WALK } from './murree.js';
+import { JAMIA } from '../../town/market.js';
 import { redBank, redWalls } from '../../town/red.js';
 import { trenchBank } from './trench.js';
 import { spans, approach, rampField, mouths, pierIslands } from './faizabad.js';
@@ -1309,6 +1310,8 @@ export function buildChunk(id, net, near, route) {
     if(net.town && !park && !verge){
       const f=1-smooth(4.5,9,net.town.lane(x,z));
       paving = Math.round(32 * f);
+      // Continue the grey finish of Jamia Masjid Road up to the shop steps.
+      if (paving === 32 && net.town.near(x,z).some(q => q.S.edges[0][15] === JAMIA && q.e < 4.5)) paving = 33;
       if(f>0){ colour=colour.map((c,k)=>c+(COL.worn[k]-c)*f); mix+=(.95-mix)*f; }
     }
     if(!paving && q && q.side<0 && q.e<11) paving=dustAt(shopMetres(q.r.id,2*(q.i+q.t)));

@@ -56,7 +56,8 @@ vec3 concreteAt( vec2 p, float stone, float grain, float night, bool jamia ) {
   vec3 scar = texture2D( tW, (p+bend) / vec2(19.3,12.6) ).rgb;
   vec3 forks = texture2D( tW, (q+bend.yx) / 14.9 ).rgb;
   float dust = .49*slow.b + .34*forks.b + .17*dirt.b;
-  vec3 tint = mix( vec3(.174,.163,.15), vec3(.47,.39,.292), stone );
+  // July 2024, Jamia Masjid Road. The dust has the grey of the asphalt.
+  vec3 tint = jamia ? vec3(.349,.357,.363) : mix( vec3(.174,.163,.15), vec3(.47,.39,.292), stone );
   tint *= (.90 + .20*dust + .14*chip.y) * (.76 + .24*grain);
   float speck = h21(floor(p*134.))-.5;
   tint *= 1.+.23*speck*(1.-smoothstep(.005,.025,length(fwidth(p))));
@@ -77,6 +78,13 @@ vec3 concreteAt( vec2 p, float stone, float grain, float night, bool jamia ) {
   float seam = (1.0-smoothstep(.006-px,.011+px,d)) * min(1.,.019/px);
   seam += .26*(1.0-smoothstep(.0,.062,d));
   seam *= smoothstep(.23,.68,forks.b+.18*chip.x);
+  if (jamia) {
+    // No regular concrete joints. Only short stretches of fine cracks show.
+    seam = 0.;
+    float wear = .55 * smoothstep(.38,.74,slow.b);
+    scar.g *= wear;
+    forks.g *= wear;
+  }
   float cracks = max( seam, max(scar.g*(.55+.6*forks.b),forks.g*(.25+.64*slow.b)) );
   // At night a dark grey, near the tar of the big roads: the lamps of the shops lie on it as warm pools.
   return tint * (1.0 - (jamia ? .26 : .62)*min(1.,cracks)) * mix(vec3(1.),mix(vec3(.46),vec3(.21,.235,.28),stone),night);
@@ -106,7 +114,8 @@ vec3 drain( vec3 base, vec4 road, float aa, float grit, bool lane, bool jamia, i
     float ring = smoothstep(.25-aa,.25+aa,r) * (1.-smoothstep(.275-aa,.275+aa,r));
     float slot = (1.-smoothstep(.19,.215,r)) * (1.-smoothstep(.013-aa,.014+aa,abs(mod(d.y,.069)-.0345))) * (1.-smoothstep(.01,.06,aa));
     vec3 iron = mix(vec3(.11,.107,.10),vec3(.16,.095,.055),rust) * (1.-.82*slot-.76*ring);
-    base *= 1.-.38*(1.-smoothstep(.31,.415,r))*(1.-smoothstep(.04,.17,aa));
+    if (jamia) iron = base * (.81-.17*slot-.24*ring);
+    else base *= 1.-.38*(1.-smoothstep(.31,.415,r))*(1.-smoothstep(.04,.17,aa));
     base = mix(base,iron, (1.-smoothstep(.31-aa,.31+aa,r))*(1.-smoothstep(.04,.17,aa)));
   }
   return base;
