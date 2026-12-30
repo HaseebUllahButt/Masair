@@ -112,7 +112,13 @@ export function startTour({ vmax, game, rough }) {
       const link = P[Math.max(0, bi - 5)][2] + 1 < P[Math.min(P.length - 1, bi + 5)][2];
       if (link) want = Math.min(want, 2.5);
       // who is in front? He goes past a slow one on the right when there is room, and comes back
-      const j0 = Math.min(P.length - 3, bi + 1), A0 = (q => Math.abs(wrap(q - r.heading)) < .6 ? q : r.heading)(Math.atan2(P[j0 + 2][1] - P[j0][1], P[j0 + 2][0] - P[j0][0])) /* along the road, not where his front wheel points just now: else each small swing makes the way free or blocked */, ch = Math.cos(A0), sh = Math.sin(A0), own = (z - P[bi][1]) * ch - (x - P[bi][0]) * sh, way = r.frame.street, w = r.road.w, free_ = o => { let d = 60; for (const c of G.traffic.bodies) { if (!sameLevel(c)) continue; const dx = c.x - x, dz = c.z - z, a = dx * ch + dz * sh; if (a < -3.5 || a > 34 || a < 0 && (o === (L.over ?? 0) || o === own)) continue; /* who stands behind him does not hold him up */ const b = dz * ch - dx * sh + own - o, C = Math.abs(Math.cos((c.h ?? A0) - A0)), S = Math.sqrt(1 - C * C); if (a > 0 && a < 16 && Math.abs(o) < .1 && !(L.over > 0) && Math.sqrt(L.best ?? 0) < .8) { /* in a bend he looks along his line */ let q = 1e9; for (let i = bi; i < Math.min(P.length, bi + 14); i++) q = Math.min(q, (P[i][0] - c.x) ** 2 + (P[i][1] - c.z) ** 2); if (Math.sqrt(q) > c.hw * C + c.hl * S + (w < 3.4 ? .6 : .85)) continue; } if (Math.abs(b) < c.hw * C + c.hl * S + (w < 3.4 ? .5 : .65)) d = Math.min(d, a < 0 && o ? 0 : Math.max(0, a - c.hl * C - c.hw * S)); } return d; }, most = way ? (way.oneway ? w * .75 - .9 : w * .5 - .3) : 3.2;
+      const j0 = Math.min(P.length - 3, bi + 1), A0 = (q => Math.abs(wrap(q - r.heading)) < .6 ? q : r.heading)(Math.atan2(P[j0 + 2][1] - P[j0][1], P[j0 + 2][0] - P[j0][0])) /* along the road, not where his front wheel points just now: else each small swing makes the way free or blocked */, ch = Math.cos(A0), sh = Math.sin(A0), own = (z - P[bi][1]) * ch - (x - P[bi][0]) * sh, way = r.frame.street, w = r.road.w, free_ = o => { let d = 60; for (const c of G.traffic.bodies) { if (!sameLevel(c)) continue; const dx = c.x - x, dz = c.z - z, a = dx * ch + dz * sh; if (a < -3.5 || a > 34 || a < 0 && (o === (L.over ?? 0) || o === own)) continue; /* who stands behind him does not hold him up */ const b = dz * ch - dx * sh + own - o, C = Math.abs(Math.cos((c.h ?? A0) - A0)), S = Math.sqrt(1 - C * C); if (a > 0 && a < 16 && Math.abs(o) < .1 && !(L.over > 0) && Math.sqrt(L.best ?? 0) < .8) { /* in a bend he looks along his line */ let q = 1e9; for (let i = bi; i < Math.min(P.length, bi + 14); i++) q = Math.min(q, (P[i][0] - c.x) ** 2 + (P[i][1] - c.z) ** 2); if (Math.sqrt(q) > c.hw * C + c.hl * S + (w < 3.4 ? .6 : .85)) continue; }
+        // At walking speed he can pass a stopped van on his left with 12 cm to spare.
+        // Check the full gap on his chosen line before he rolls forward.
+        const atKerb = !way && now < L.resume && c.dwell > 0 && b < 0 && S < .05 && v < 2 && o === own && L.over > own;
+        const pad = w < 3.4 ? .5 : atKerb ? .55 : .65;
+        if (Math.abs(b) < c.hw * C + c.hl * S + pad) d = Math.min(d, a < 0 && o ? 0 : Math.max(0, a - c.hl * C - c.hw * S));
+      } return d; }, most = way ? (way.oneway ? w * .75 - .9 : w * .5 - .3) : 3.2;
       // A clear destination can still put a bike or car across the move.
       // Check from the rider's actual line, including the return past a row.
       const clearTo = target => {
@@ -164,6 +170,8 @@ export function startTour({ vmax, game, rough }) {
         }
         if (target !== (L.over ?? 0) && clearTo(target)) L.over = target;
       }
+      if (!way && L.stop > 2.5 && L.over > 0 && free_(L.over) > 8 && clearTo(L.over))
+        L.resume = now + 2200;
       const near = free_(own), targetGap = free_(L.over ?? 0);
       if (near < 2 + v * .7) want = Math.min(want, Math.max(0, (near - 1.6) * .8));
       if (targetGap < 26) want = Math.min(want, Math.max(0, (targetGap - 2.4) * .7));

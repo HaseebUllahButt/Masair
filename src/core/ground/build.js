@@ -1,4 +1,4 @@
-import { roadPaint } from './murree.js';
+import { apron, dustAt, roadPaint } from './murree.js';
 import { redBank, redWalls } from '../../town/red.js';
 import { trenchBank } from './trench.js';
 import { spans, approach, rampField, mouths, pierIslands } from './faizabad.js';
@@ -583,12 +583,28 @@ export function buildChunk(id, net, near, route) {
       E.toe=q && q.e<-.09 ? Math.min(.21,-q.e-.035) : .03;
       return E.toe;
     };
-    const ta=toe(a,A),tb=toe(b,B);
+    const left=a.rib.route===1 && A.sg===-1;
+    const fa=left ? apron(a.s) : 0, fb=left ? apron(b.s) : 0;
+    const ta=toe(a,A)*(1-fa),tb=toe(b,B)*(1-fb);
     const outside = A.sg<0 ? a.paint?.outside : a.paint?.middle;
-    const h = k => 0.165 * smooth(0, 1, k), wa = A.room ?? 1.6, wb = B.room ?? 1.6, mk = (o, E, d, y, nx, ny, nz, lay, c, sk, f = 0, l2 = lay, mx = 0) => hard.v(E.x + E.ox * d, o.p.y + y, E.z + E.oz * d, nx, ny, nz, o.s, d + y, c, sk, lay, l2, f===KERB ? outside ?? 0 : mx, f), HA = h(ka), HB = h(kb);
-    hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, ta, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, tb, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
-    hard.q(mk(a, A, ta, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, tb, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));
-    hard.q(mk(a, A, 0.24, HA, 0, 1, 0, LAY.paver, COL.paver, sa), mk(a, A, wa, HA, 0, 1, 0, LAY.paver, COL.paver, sa * 0.95), mk(b, B, wb, HB, 0, 1, 0, LAY.paver, COL.paver, sb * 0.95), mk(b, B, 0.24, HB, 0, 1, 0, LAY.paver, COL.paver, sb));
+    const h = k => 0.165 * smooth(0, 1, k), wa = A.room ?? 1.6, wb = B.room ?? 1.6, mk = (o, E, d, y, nx, ny, nz, lay, c, sk, f = 0, l2 = lay, mx = 0) => hard.v(E.x + E.ox * d, o.p.y + y, E.z + E.oz * d, nx, ny, nz, o.s, d + y, c, sk, lay, l2, f===KERB ? outside ?? 0 : mx, f), HA = h(ka)*(1-fa), HB = h(kb)*(1-fb);
+    if (fa===1 && fb===1) {
+      // Asphalt and dirt round their positions on different grids. Tuck
+      // the inside edge 2 cm under the asphalt to close the join for tyres.
+      // The sloping ends have a split at 24 cm. Extend under that split too.
+      const dirt=(o,E,d,sk)=>{
+        const sign=o===a ? -1 : 1;
+        const along=apron(o.s+sign*2)<1 ? sign*.02 : 0;
+        return hard.v(E.x+E.ox*d+o.p.dx*along, o.p.y-(along || d<0 ? .003 : 0),
+          E.z+E.oz*d+o.p.dz*along, 0,1,0,o.s,d,COL.dust,sk,LAY.dirt,LAY.dirt,0,dustAt(o.s));
+      };
+      hard.q(dirt(a,A,-.02,sa),dirt(a,A,wa,sa*.95),dirt(b,B,wb,sb*.95),dirt(b,B,-.02,sb));
+    } else {
+      hard.q(mk(a, A, 0, -0.04, -A.ox, 0, -A.oz, 0, COL.kerb, sa * 0.8, KERB), mk(a, A, ta, HA, -A.ox, 0.3, -A.oz, 0, COL.kerb, sa, KERB), mk(b, B, tb, HB, -B.ox, 0.3, -B.oz, 0, COL.kerb, sb, KERB), mk(b, B, 0, -0.04, -B.ox, 0, -B.oz, 0, COL.kerb, sb * 0.8, KERB));
+      hard.q(mk(a, A, ta, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(a, A, 0.24, HA, 0, 1, 0, 0, COL.kerb, sa, KERB), mk(b, B, 0.24, HB, 0, 1, 0, 0, COL.kerb, sb, KERB), mk(b, B, tb, HB, 0, 1, 0, 0, COL.kerb, sb, KERB));
+      const walk=(o,E,d,y,sk,f)=>mk(o,E,d,y,0,1,0,LAY.paver,COL.paver,sk,left ? dustAt(o.s) : 0,LAY.dirt,f);
+      hard.q(walk(a,A,.24,HA,sa,fa),walk(a,A,wa,HA,sa*.95,fa),walk(b,B,wb,HB,sb*.95,fb),walk(b,B,.24,HB,sb,fb));
+    }
     // Behind a wide divider pavement the lowered grid may still
     // be well below the paving. Bury the end of the bank in that grid.
     // The paving stops in a straight line. Use the existing sloping
@@ -604,7 +620,7 @@ export function buildChunk(id, net, near, route) {
         y=Math.min(h,ground-o.p.y)-.02;
       }
       if(gravel)return hard.v(x,o.p.y+y,z,0,1,0,x,z,outer?COL.turf:COL.dust,sk*.95,LAY.dirt,LAY.grass,outer ? .76 : 0);
-      return mk(o,E,d,y,0,1,0,LAY.paver,COL.dust,sk*(outer ? .9 : .95),0,LAY.dirt,outer?1:0);
+      return mk(o,E,d,y,0,1,0,LAY.paver,COL.dust,sk*(outer ? .9 : .95),left ? dustAt(o.s) : 0,LAY.dirt,outer?1:o===a?fa:fb);
     };
     hard.q(shoulder(a,A,wa,HA,sa,false),shoulder(a,A,wa,HA,sa,true),shoulder(b,B,wb,HB,sb,true),shoulder(b,B,wb,HB,sb,false));
   }
@@ -791,6 +807,10 @@ export function buildChunk(id, net, near, route) {
     // median. The town now paves the whole turn, including the middle
     // where neither carriageway centre line is close.
     if (r.id === '304777481-0' && c[0] <= 521.28 && net.town.cells.get('2_-20')?.divider) return true;
+    // The old blind road at T2 Plaza ends inside the shop arcade.
+    // Stop its last panels behind the wall. Keep the road outside.
+    if (r.id === '510522218-0' && net.town.cells.get('3_-21')?.arcade != null &&
+        net.town.outside(c[0],c[2]) < 8) return true;
     return net.town.line(c[0], c[2]) < 1.2;
   }
   function sect(r, i, lift) {
@@ -1185,6 +1205,7 @@ export function buildChunk(id, net, near, route) {
       paving = Math.round(32 * f);
       if(f>0){ colour=colour.map((c,k)=>c+(COL.worn[k]-c)*f); mix+=(.95-mix)*f; }
     }
+    if(!paving && q?.r.route===1 && q.side<0 && q.e<11) paving=dustAt(2*(q.i+q.t));
     idx[j * (N + 1) + i] = hard.v(x, y, z, nx / l, 2 * st / l, nz / l, x, z, colour, sk, LAY.dirt, layer, mix, paving);
   } };
   for (let j = 0; j <= N; j++) landRow(j);

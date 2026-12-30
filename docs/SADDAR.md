@@ -37,8 +37,8 @@ Metres are along the northbound side. Left is north-west, right is south-east.
 | 717 to 741 | white block of seven floors, blue windows, coolers, blue bank board | |
 | 743 to 799 | long grey row of two floors, part of it under a teal board | 752 to 782: brick block, three floors, red Lasania letters on the corner |
 | 812 to 846 | fuel stop: white, thick yellow roof edge. A grey block of slats behind it | 791 to 846: long block with yellow bands, louvres and a blue part, car dealers below |
-| 858 to 958 | high grey garden wall with big trees | |
-| 962 to 1000 | rough high wall: stone below, peeled plaster above | |
+| 858 to 958 | high grey garden wall with big trees | 848 to 893: long low row of car dealers, two floors, a dark band of windows: a black board, SK Motors in black on white, a blue board. 893 to 912: cream yard wall, very tall trees behind it. 913 to 943: grey plaza of three floors, set back, light blue band along the roof edge, solar panels on top, red food fronts below |
+| 962 to 1000 | rough high wall: stone below, peeled plaster above | 943 to 957: cream house with green arched windows, yellow board with red letters. 957 to 982: dark grey block of three floors, long orange board over shut shutters, a green and a white board. 982 to 1005: low pink wall, wall painted yellow and blue, low glass front under a dark blue band. Then a side road with two poles |
 | 1010 to 1053 | **bare concrete building**, four floors with slanting fins | |
 | 1064 to 1099 | block hut, orange container, white wall | |
 | 1109 to 1123 | white building with fat green edges and round corners | |
@@ -92,11 +92,17 @@ The paving is dull paving stone in blocks of about 20 cm. Do not use the wall ti
 ## Guessed or changed
 
 - Which shops stand next to each other in detail, all interiors, and the Urdu on the food cabins. Names come from the films or the map, except Kids Zone, Fresh Juice, Mobiles, Mobile Point, Fries Point and Pindi Chaat, which are ours. Nobody checked the shop order on the spot.
-- North 589 to 1123: the order, shapes and colours come from the film of November 2026, the footprints from the map. The north value of a front can be 15 m off. Heights are read from pictures. On the low shops only the board colours are real, the names are ours (Fashion House, Camera Centre, Shoe Point, Book Corner, Boutique, Zone One, Tyres & Batteries, Tyre Shop, Medical).
-- On the right side Royal Motors, Pindi Motors, City Motors and Banquet Hall are our names. The right side north of 846 is the city's own work.
+- North 589 to 1123: the order, shapes and colours come from the film of November 2026, the footprints from the map. The north value of a front can be 15 m off. Heights are read from pictures. On the low shops only the board colours are real, the names are ours (Fashion House, Book Corner, Boutique, Zone One, Tyres & Batteries, Tyre Shop).
+- On the right side Royal Motors, Pindi Motors, City Motors and Banquet Hall are our names.
+- Right side, 848 to 1005: the fronts stand in `src/town/real-murree.js`, not in the landmarks. Order, floors and colours come from the film frames t047 to t057, each place is about 8 m wrong. SK Motors is clear. Prince Motors and Credit Motors are read from blurred letters. Kazmi Corporation and foodpanda come from the map: the film shows a pink wall where the map has foodpanda. The other names there are ours. The right side north of 1005 is the city's own work. Check: `pq cpu node tools/map/murree.mjs`.
+- Samba Bank, Nikon and MARKAZ (the end of a longer name) are read from the film. FOCUS OPTICS is half a guess: only "US OPTICS" can be read.
 - The hotel behind the wall: its look and exact spot. Its low wings also take the place of one guessed 17 m block.
 - One gate leaf is always open, so that the bike can roll in. In reality the gate stops vehicles.
 - The poster shows the railway station, drawn by us in flat shapes. The real poster changes often.
 - The west stair of Saddar station moved from north 315 to 347. It stood across the mouth of Bank Road.
 - The green behind the walls is street trees in rows, thinner than in the film. More crowns do not fit without touching.
 - Trees stand where a crown has room. Kind and size are our choice.
+- **Metre list of the ride film** (rider, north road, matched with a row of game pictures, about 10 m exact, t001 to t003 estimated): t001 35, t002 70, t003 100, t004 125, t005 145, t006 165, t007 184, t008 202, t009 215, t010 226, t011 243, t012 259, t013 275, t014 288, t015 298, t016 308, t017 322, t018 333, t019 340, t020 347, t021 365, t022 387, t023 409, t024 428, t025 441, t026 452, t027 464, t028 475, t029 486, t030 497, t031 512, t032 533, t033 552, t034 570, t035 587, t036 602, t037 618, t038 638, t039 655, t040 677, t041 695, t042 706, t043 712, t044 718, t045 732, t046 768, t047 798, t048 835, t049 862, t050 882, t051 898, t052 911, t053 924, t054 936, t055 948, t056 960, t057 972, t058 985, t059 997, t060 1012, t061 1026, t062 1048, t063 1066, t064 1083, t065 1098.
+- Left side, 344 to 852 (December 2026): the stone front of the mosque is about 29 m long. The Little People board stands over the Metro shop, 388 to 404. The transformer rack with three transformers stands at 717 to 733 on open ground. Its banner text is ours. The hoarding at the corner of Adamjee Road is measured in t024 and t025: at 462, 11.3 m wide, 4 m high, its foot 5.8 m over the road. Its picture and words are ours. METRO builds the white steel stair at about 462 to 485.
+- Left side, 444 to 852: the film shows cars along the edge, hardly a parked bike and no seller. `FEW` in `src/city/layout.js` keeps it so.
+- Wires, 344 to 926: the film shows thin power lines only, so no thick black bundle hangs there (`THIN` in `src/city/layout.js`).

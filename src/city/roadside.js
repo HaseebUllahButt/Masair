@@ -1,4 +1,5 @@
 // Draws what layout.js has placed in one cell: loose things, wires, and the floor in front of the shops.
+import { archBoard } from '../town/arch-boards.js';
 import { tower } from './isb.js';
 import { Frame, L, dice, atNight, handheld } from './mesh.js';
 import * as P from './props.js';
@@ -9,10 +10,11 @@ const m = (l, c, g = 0) => ({ l, c, g });
 const DRAW = {
   chai: P.chaiStall, cart: P.cart, juice: P.juice, fruit: P.fruitStall, tikka: P.tikka, shelter: (F, R, lo, g) => P.shelter(F, R, g.rects[R.of(g.ads ?? g.boards)]), crates: (F, R) => { P.crate(F, -.65, 0, 0, R, true); P.crate(F, .0, 0, .05, R, true); P.crate(F, -.35, .32, 0, R, true); }, sacks: (F, R) => P.sacks(F, 0, 0, 0, R), bench: (F, R) => P.bench(F, 0, 0, 0, R), drum: P.drum, bricks: P.bricks, tyres: P.tyrePile,
   cooler: P.cooler, bush: P.bush, shrub: P.shrub, polelamp: P.lampTwo, rack: P.rack, plants: P.plants, barber: P.barber, cobbler: P.cobbler, cat: P.cat, dustbin: P.dustbin, bollard: P.bollard, genset: (F, R, lo, g, it) => P.genset(F, R, lo, /~blue$/.test(it?.seed ?? '')), board: (F, R, lo, g, it) => P.shopBoard(F, R, g.rects[R.of(g.group[it?.seed.split('~')[1]] ?? g.ads ?? g.boards)]), clock: (F, R, lo) => P.clockTower(F, lo),
-  chowk: (F, R, lo, signs) => P.chowkTower(F, lo, signs?.rects[signs.group.chowk?.[0]]), umbrella: B.umbrella, rehri: (F, R, lo) => B.rehri(F, R, lo) /* no more values: the next one would be fruit on every cart */, fruitcart: (F, R, lo) => B.rehri(F, R, lo, true), degh: B.degh, arcade: (F, R, lo, signs) => { const g = signs?.group.neon ?? signs?.group.dark, i = g && g[R() * g.length | 0]; B.arcade(F, R, lo, g && Object.assign(signs.rects[i], { id: i })); }, lamppost: B.lampPost, shoewall: B.shoeWall, swatch: B.swatch, dummies: B.dummies, charpai: B.charpai, glasscase: B.glassCase, water: B.water, chairs: B.chairs, bundle: B.bundle, cartons: B.cartons, pots: B.pots, cone: B.cone, trunks: B.trunks, rugs: B.rugs, rail: B.rail, heap: (F, R, lo) => B.stand(F, R, lo, 0), shoerow: (F, R, lo) => B.stand(F, R, lo, 1), bookpile: (F, R, lo) => B.stand(F, R, lo, 2),
-  steelbench: B.steelBench, wheelbin: B.wheelBin, planter: B.planter, slatbox: B.slatBox, load: B.load, spread: B.spread, bags: B.bags, stools: B.stools, shadeS: (F, R, lo) => B.shade(F, R, lo, 1.1, .7), shadeL: (F, R, lo) => B.shade(F, R, lo, 1.6, .93), tarp4: (F, R, lo) => B.tarp(F, R, lo, 1.55, 1.98), tarp5: (F, R, lo) => B.tarp(F, R, lo, 1.85, 2.48), tarp6: (F, R, lo) => B.tarp(F, R, lo, 2.05, 2.98), tarp7: (F, R, lo) => B.tarp(F, R, lo, 2.05, 3.48),
+  chowk: (F, R, lo, signs) => P.chowkTower(F, lo, signs?.rects[signs.group.chowk?.[0]]), umbrella: B.umbrella, rehri: (F, R, lo) => B.rehri(F, R, lo) /* no more values: the next one would be fruit on every cart */, fruitcart: (F, R, lo) => B.rehri(F, R, lo, true), degh: B.degh, arcade: (F, R, lo, signs, it) => { const g = signs?.group.neon ?? signs?.group.dark, any = g && g[R() * g.length | 0], i = signs?.arch?.[archBoard(it.seed)] ?? any; B.arcade(F, R, lo, g && Object.assign(signs.rects[i], { id: i })); }, lamppost: B.lampPost, shoewall: B.shoeWall, swatch: B.swatch, dummies: B.dummies, charpai: B.charpai, glasscase: (F, R, lo, signs, it) => B.glassCase(F, R, /~phone$/.test(it?.seed)), water: B.water, chairs: B.chairs, bundle: B.bundle, cartons: B.cartons, pots: B.pots, cone: B.cone, trunks: B.trunks, rugs: B.rugs, rail: B.rail, heap: (F, R, lo) => B.stand(F, R, lo, 0), shoerow: (F, R, lo) => B.stand(F, R, lo, 1), bookpile: (F, R, lo) => B.stand(F, R, lo, 2),
+  steelbench: B.steelBench, flood: (F, R, lo) => B.flood(F, R, lo) /* no more values: the next one makes the ring */, floodpole: (F, R, lo) => B.flood(F, R, lo, true), wheelbin: B.wheelBin, planter: B.planter, slatbox: B.slatBox, load: B.load, spread: B.spread, bags: B.bags, stools: B.stools, shadeS: (F, R, lo) => B.shade(F, R, lo, 1.1, .7), shadeL: (F, R, lo) => B.shade(F, R, lo, 1.6, .93), tarp4: (F, R, lo) => B.tarp(F, R, lo, 1.55, 1.98), tarp5: (F, R, lo) => B.tarp(F, R, lo, 1.85, 2.48), tarp6: (F, R, lo) => B.tarp(F, R, lo, 2.05, 2.98), tarp7: (F, R, lo) => B.tarp(F, R, lo, 2.05, 3.48),
+  palmBox: B.palmBox, shortPalm: B.shortPalm, kerbBlock: B.kerbBlock,
 };
-const SIMPLE = /^(trunks|rugs|rail|umbrella|rehri|fruitcart|degh|charpai|arcade|lamppost|shoewall|swatch|dummies|bundle|cartons|heap|shoerow|bookpile|spread|bags|stools|steelbench|wheelbin|planter|slatbox|shade|tarp)/; // these know a simple form of their own
+const SIMPLE = /^(trunks|rugs|rail|umbrella|rehri|fruitcart|degh|charpai|arcade|flood|lamppost|shoewall|swatch|dummies|bundle|cartons|heap|shoerow|bookpile|spread|bags|stools|steelbench|wheelbin|planter|palmBox|shortPalm|kerbBlock|slatbox|shade|tarp)/; // these know a simple form of their own
 const SEEN_FAR = /genset|glasscase|water|pots|sacks|chairs|chai|cart|juice|fruit|tikka|shelter|clock|barber/; // drawn (simpler) in the middle distance too
 
 export function drawItem(mesh, it, lod, signs, look) {
@@ -21,7 +23,7 @@ export function drawItem(mesh, it, lod, signs, look) {
   if (it.t === 'chowk') { for (const [u, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (lod) mesh.light(...F.at(u * 6.5, 0, d * 6.5), 0xffe0b4, 1.1, 11); mesh.hush(() => F.box(u * .42 - .16, u * .42 + .16, 6.9, 7.12, d * .42 - .16, d * .42 + .16, m(L.METAL, 0xfff0d2, atNight(1)), '')); } } // four floodlights on the mast light the whole crossing
   const q = LAMPED[it.t]; if (q) { if (lod) mesh.light(...F.at(0, /^tarp/.test(it.t) ? -1.4 : 0, .8), q[0], q[1], q[2]); if (!/^(glasscase|spread)$/.test(it.t) && (lod ? !/^(shade|tarp)/.test(it.t) : /fruit|barber|shelter/.test(it.t))) mesh.hush(() => { const w = /shelter|juice|fruit/.test(it.t) ? .7 : .07; F.box(-w, w, q[3] - .05, q[3] + .04, -.05, .03, m(L.METAL, q[0], atNight(1)), lod ? 'b' : ''); }); }
   if (it.t === 'bike') { const o = look ?? bikeLooks([it])[0]; if (lod) mesh.hush(() => farBike(F, o)); else bakeBike(F, o); return null; }
-  if (!lod) DRAW[it.t]?.(F, R, false, signs, it); else if (/^(clock|bush|shrub|polelamp|chowk)$/.test(it.t) || SIMPLE.test(it.t)) DRAW[it.t](F, R, true, signs); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R)); return null;
+  if (!lod) DRAW[it.t]?.(F, R, false, signs, it); else if (/^(clock|bush|shrub|polelamp|chowk)$/.test(it.t) || SIMPLE.test(it.t)) DRAW[it.t](F, R, true, signs, it); else if (SEEN_FAR.test(it.t)) mesh.hush(() => rough(F, it.t, R, /~phone$/.test(it.seed))); return null;
 }
 /** light round a stall after dark: colour, power, radius, height of its bulb */
 /** four of five poles carry a street lamp on an arm towards the road: old warm ones and new white ones; the fifth has none */
@@ -34,9 +36,9 @@ const LAMPED = { spread: [0xeef2ff, .55, 4, .3], chai: [0xffb060, .8, 6, 1.95], 
 /** a parked bike 60 m and more away. A market has hundreds of them */
 function farBike(F, o) { const c = m(L.METAL, BIKE_PAINT[o.paint]), k = m(L.METAL, 0x26262a); if (handheld.on) { F.box(-.05, .05, .06, .58, -.86, .88, k, 'btu'); F.box(-.1, .1, .5, .9, -.42, .42, c, 'u'); return; } for (const z of [-.6, .62]) F.box(-.05, .05, .04, .6, z - .28, z + .28, k, 'btu'); F.box(-.09, .09, .38, .7, -.3, .4, k, 'btu'); F.box(-.1, .1, .7, .92, -.42, .3, c, 'bu'); }
 /** a few boxes in the right colours for things 60 m and more away */
-function rough(F, t, R) {
+function rough(F, t, R, phone) {
   const M = c => m(L.METAL, c), k = M(0x26262a);
-  if (t === 'glasscase') { F.box(-.72, .72, 0, .52, -.27, .27, m(L.WOOD, R.of([0x8a5a30, 0x6a4024, 0xe6ded0])), 'u'); F.m.face([F.at(-.7, .54, .2), F.at(.7, .54, .2), F.at(.7, 1, -.2), F.at(-.7, 1, -.2)], [[0, .34], [1.4, .34], [1.4, 0], [0, 0]], 0xffffff, 1, L.GOLD, 0, 60); return; }
+  if (t === 'glasscase') { F.box(-.72, .72, 0, .52, -.27, .27, m(L.WOOD, R.of([0x8a5a30, 0x6a4024, 0xe6ded0])), 'u'); F.m.face([F.at(-.7, .54, .2), F.at(.7, .54, .2), F.at(.7, 1, -.2), F.at(-.7, 1, -.2)], [[0, .34], [1.4, .34], [1.4, 0], [0, 0]], phone ? 0x59636e : 0xffffff, 1, phone ? L.PLASTER : L.GOLD, 0, 60); return; }
   if (t === 'water') { F.box(-.2, .2, .58, .63, -.2, .2, M(0x8b8f92), 'u'); F.box(-.14, .14, .63, 1.08, -.14, .14, M(R.of([0xe0642a, 0xe0642a, 0x2f6fae, 0xc23a30]))); return; }
   if (t === 'pots') { F.box(-.24, .24, 0, R.in(.6, 1.25), -.24, .24, M(0x8f9397)); return; }
   if (t === 'chairs') { const c = M(R.of([0xb8322a, 0xb8322a, 0x2f5f96, 0xe9e2d2, 0x3f7a5a])); F.box(-.6, -.16, .2, .44, -.21, .21, c, 'u'); F.box(-.6, -.16, .44, .88, -.23, -.19, c, 'u'); return; }
@@ -48,7 +50,7 @@ function rough(F, t, R) {
 const hooks = (mesh, it) => { const n = mesh.n, t = mesh.t, s = mesh.soft.length, y = mesh.tiny.length, p = drawItem(mesh, it, 1); mesh.n = n; mesh.t = t; mesh.soft.length = s; mesh.tiny.length = y; return p; };
 
 export function roadside(mesh, cell, lod, signs, net) { // wires: see cables()
-  const small = lod === 1 && handheld.on, looks = new Map(lod ? bikeLooks(cell.items).map(o => [o.it, o]) : []), tall = /^(pole|transformer|chowk|umbrella|shade|tarp|shelter|bill)/;
+  const small = lod === 1 && handheld.on, looks = new Map(lod ? bikeLooks(cell.items).map(o => [o.it, o]) : []), tall = /^(pole|transformer|chowk|flood|umbrella|shade|tarp|shelter|bill)/;
   for (const it of cell.items) if (lod || it.t !== 'bike') { if (small && !tall.test(it.t)) mesh.fine(() => drawItem(mesh, it, lod, signs, looks.get(it))); else drawItem(mesh, it, lod, signs, looks.get(it)); } // near bikes: bikes.js
   mesh.hush(() => { for (const f of cell.floor) if (f.lane) laneFloor(mesh, f, net); else if (f.yard) mesh.face(f.yard.map(p => [p[0], net.land(...p) + .045, p[1]]), f.yard.map(p => [p[0] / 3, p[1] / 3]), f.tone, .95, L.ROAD); else if (f.patch) patch(mesh, f, net); else forecourt(mesh, f, lod, net); });
 }
