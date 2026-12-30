@@ -480,7 +480,7 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
 
 // Raised letters facing Bank Road. Coordinates run left to right across the sign.
 // White access stair beside Zarkon Plaza. Local z increases to the north.
-function saddarStair(k,lod){
+export function saddarStair(k,lod){
   if(lod===2)return;
   const angle=Math.atan2(.698,-.716), C='concrete', chalk=0xe4e6df, shadow=0x777572;
   const p=(x,y,z)=>[-778.27+x*Math.cos(angle)+z*Math.sin(angle),y,644.30+z*Math.cos(angle)-x*Math.sin(angle)];
