@@ -58,7 +58,7 @@ export async function addHouses(w, { x, z, r }, load, zoneOf) {
   };
   // a wall that such a house covered is seen now: the town may have nothing in its place
   const out = []; for (const c of w.cells.values()) if (!c.town) for (const p of c.plots) if (drop.has(p.id)) out.push(p.poly);
-  if (out.length) for (const c of w.cells.values()) if (!c.town) for (const p of c.plots) if (!drop.has(p.id)) for (const e of p.E ?? []) if (e.hide > 0 && [.06, .3, .5, .7, .94].some(t => within(out, e.a[0] + e.rx * e.len * t + e.nx * .4, e.a[1] + e.rz * e.len * t + e.nz * .4))) e.hide = 0;
+  if (out.length) for (const c of w.cells.values()) if (!c.town) for (const p of c.plots) if (!drop.has(p.id)) for (const e of p.E ?? []) if (e.hide > 0 && [.06, .3, .5, .7, .94].some(t => within(out, e.a[0] + e.rx * e.len * t + e.nx * .4, e.a[1] + e.rz * e.len * t + e.nz * .4))) { if (e.hide > 2 && e !== p.main) e.street = false; /* a plain back wall, no new shop front */ e.hide = 0; }
   for (const [id, c] of w.cells) {
     if (id === '29_-110') for (const p of c.items) movePole(p);
     for (const wire of c.wires ?? []) {
