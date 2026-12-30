@@ -16,6 +16,7 @@
 //             what stands right before it (the arches of Raja Bazaar), so that its balconies hang above that. shops also sells: the goods of a shop without a name (wares.js)
 //   face.gate [u, width, colour, height] a steel gate. face.foot: colour of the ground floor
 import { RAJA } from './real-raja.js';
+import { BANNI } from './real-banni.js';
 const road = 'Commercial Market Road', west = (z, w, levels, o) => ({ street: road, side: 'west', x: 499, z, w, levels, ...o }), east = (z, w, levels, o) => ({ street: road, side: 'east', x: 531, z, w, levels, ...o });
 const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
 // Circular Road from Murree Road (Waris Khan) to Banni Chowk: read from the film GrGy3WJ6Aic (YouTube, by day, date not known), one ride out and back. The camera
@@ -91,10 +92,6 @@ export const REAL = [
   circ('east', -52, -2210, 8, 3, { name: 'Ahmed Autos', shops: [{ u: [0, 8], trade: 'bikes', bays: 2, awning: 1, board: B('Ahmed Autos', null, '#d2c9a4', '#46607e') }] }), // 1:28
   circ('east', -105, -2267, 10, 2, { name: 'Saleem Autos', shops: [{ u: [0, 10], trade: 'bikes', open: 1, bays: 3, awning: 1, board: B('UNION STAR', 'سلیم آٹوز', '#e6dcb8', '#2b5c94') }] }), // 1:50
   circ('east', -181, -2336, 6, 3, { name: 'Ali Card', shops: [{ u: [0, 6], trade: 'print', bays: 2, awning: 1, board: B('ali card', null, '#4a4d48', '#bcd63a') }] }), // 2:23
-  circ('east', -215, -2363, 6, 2, { name: 'Alif Printers', shops: [{ u: [0, 6], trade: 'print', board: B('ALIF PRINTERS & SHADI CARD', null, '#2b3f7c', '#ffffff') }] }), // 2:34
-  circ('east', -240, -2376, 6, 1, { name: 'Mr Adi', things: [{ t: 'board', u: 1.4, d: 2.4 }], shops: [{ u: [0, 6], trade: 'print', awning: 1, board: B('MR ADI', 'شادی کارڈ', '#efe8e0', '#c2262f') }] }), // 2:48
-  circ('east', -246, -2379, 6, 2, { name: 'Corner Hotel', least: 4, things: [{ t: 'rehri', u: 3, d: 2.8 }], shops: [{ u: [0, 6], trade: 'tea', awning: 1, board: B('Corner Hotel', 'کارنر ہوٹل', '#858b93', '#f4f4f0') }] }), // 2:43
-  { ...circ('east', -266, -2407, 9, 3, { name: 'Rahat Pharmacy', shops: [{ u: [0, 9], trade: 'health', board: B('RAHAT PHARMACY', null, '#1f6b4d', '#f3f0e2') }] }), street: 'Saidpur Road', near: 14 }, // 2:56 and a street photo of 19 July 2024: the corner across the junction
   // the left side, seen on the ride back: the west side
   circ('west', 13, -2052, 16, 0, { name: 'Waris Khan Police Station', open: false, tree: [3, 1.2], face: { skin: 'brick', wall: 0xb09078, gate: [9, 3.4, 0x6f7f8f, 2.6] } }), // 6:25, its place comes from the map; its board is not seen
   circ('west', 10, -2062, 5, 2, { name: 'Union Star', shops: [{ u: [0, 5], trade: 'bikes', board: B('UNION STAR', null, '#bfd8e6', '#2a5c9c') }] }), // 6:16
@@ -107,13 +104,6 @@ export const REAL = [
   circ('west', -89, -2231, 22, 1, { name: 'Old school front', open: false, face: { skin: 'stain', wall: 0xcf8648, win: 'arch', frame: 0x6f5238, bays: 9 } }), // 4:46
   circ('west', -143, -2285, 14, 2, { name: 'White mosque front', open: false, face: { skin: 'plaster', wall: 0xf0eee6, win: 'arch', frame: 0x8f979a, bays: 5 } }), // 4:13
   circ('west', -178, -2316, 8, 3, { name: 'Pakistan Printers', shops: [{ u: [0, 8], trade: 'print', bays: 2, board: B(null, 'پاکستان پرنٹرز', '#2b3d7e', '#ffffff') }] }), // 3:51
-  circ('west', -197, -2332, 5, 2, { name: 'Rida Printers', things: [{ t: 'water', u: .8, d: 1.6 }], shops: [{ u: [0, 5], trade: 'print', awning: 1, board: B('RIDA PRINTERS', null, '#da4a28', '#ffffff') }] }), // 3:41
-  circ('west', -201, -2335, 5, 2, { name: 'Javed Sports', shops: [{ u: [0, 5], trade: 'modern', board: B('JAVED SPORTS', 'جاوید سپورٹس', '#e2e9e6', '#38708a') }] }), // 3:39
-  circ('west', -221, -2351, 5, 2, { name: 'Fine Printers', shops: [{ u: [0, 5], trade: 'print', board: B('Fine Printers', 'فائن پرنٹرز', '#7b2a22', '#f1d9a0') }] }), // 3:27
-  circ('west', -225, -2353, 6, 2, { name: 'Idrak Digital Printing', shops: [{ u: [0, 6], trade: 'print', board: B('IDRAK DIGITAL PRINTING', null, '#1e2734', '#ffffff') }] }), // 3:30
-  circ('west', -235, -2359, 5, 2, { name: 'Mana Printers', shops: [{ u: [0, 5], trade: 'print', board: B('MANA PRINTERS', null, '#ebe6dc', '#2c6c9c') }] }), // 3:16
-  circ('west', -242, -2363, 7, 2, { name: 'Qaiser Panaflex', shops: [{ u: [0, 7], trade: 'print', board: B(null, 'قیصر پینا فلیکس', '#c2242c', '#ffffff') }] }), // 3:20
-  circ('west', -259, -2371, 6, 2, { name: 'Tyre Hub', shops: [{ u: [0, 6], trade: 'auto', board: B('TYRE HUB', null, '#dcd8ce', '#2c2c30') }] }), // 3:07
   // Sarafa Bazar (street 31): jewellers read from the film idvK3c8V_9Q of July 2025. First the narrow lane, walking east (00:00 to 01:24): north is on the left. Then the wide part
   // (02:12 to 02:33): the row of Saleem Gold is on the right with the long row of bikes, Nawab on the left. Which way he walks there is not proven: here it is east. Names, colours and order are seen; the metres are estimated, the film shows no point that the map knows
   gold('north', -429.5, -1936.4, 4, 3, { name: 'Najmi', shops: [{ u: [0, 4], trade: 'jewel', board: B('NAJMI JEWELLERS', null, '#1a1512', '#e8c877') }] }),
@@ -171,6 +161,7 @@ export const REAL = [
   { street: 'Kashmir Road (Dalhousie Road)', side: 'west', x: -1258.6, z: 464.7, w: 8, levels: 4, name: 'Stylo', near: 10, face: { skin: 'panel', wall: 0xd9d2cc, win: 'few', glass: 0x8d949a, frame: 0xf0eeea, bays: 2 }, shops: [{ u: [0, 8], trade: 'shoes', bays: 2, board: B('STYLO', null, '#e9e4e0', '#a8324a') }] },
   { street: 'Kashmir Road (Dalhousie Road)', side: 'west', x: -1270.3, z: 478.4, w: 8, levels: 3, name: 'Ajanat', near: 10, face: { skin: 'panel', wall: 0x9b9a96, win: 'band', glass: 0x3f4a50, frame: 0xc9c7c0, bays: 2 }, shops: [{ u: [0, 8], trade: 'cloth', bays: 2, board: B('Ajanat', null, '#e6e2dc', '#c2303a') }] },
   ...RAJA,
+  ...BANNI,
 ];
 /** all boards of an entry with their numbers: [key, board]. Those of the ground floor first */
 export const boardsOf = r => [...(r.shops ?? []).flatMap((s, i) => s.board ? [[`s${i}`, s.board]] : []), ...(r.boards ?? []).map((b, i) => [`b${i}`, b])];

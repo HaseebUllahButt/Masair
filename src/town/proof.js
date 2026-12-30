@@ -3,12 +3,14 @@
 // Wires means a visible crossing. No row grants a cart or a stall.
 const views = {
   23013908: [
-    [0, 563, 'circ_market_01..02', 'shops bikes cars crowd goods wires'],
-    [489, 563, 'circ_banni_01..02', 'shops bikes crowd']
+    // from 455 m on every house stands in real-banni.js, one by one: no row says shops there
+    [0, 455, 'circ_market_01..02', 'shops bikes cars crowd goods wires'],
+    [455, 563, 'circ_banni_01..02, k10 of September 2026', 'bikes cars crowd wires']
   ],
   23013762: [
     [0, 351, 'saidpur2_01 02:00..03:48', 'shops cars bikes'],
-    [351, 715, 'banni_saidpur_01..03', 'shops bikes cars crowd goods']
+    [351, 630, 'banni_saidpur_01..03', 'shops bikes cars crowd goods'],
+    [630, 715, '2014039769..849 of July 2024', 'bikes crowd wires'] // houses: real-banni.js
   ],
   233822657: [[0, 1686, 'saidpur2_01 00:00..01:48', 'shops cars bikes']],
   233822658: [[0, 1685, 'saidpur2_01 00:00..01:48', 'shops cars bikes']],
@@ -23,8 +25,11 @@ const views = {
   // Raja Bazaar: pictures of both ends only (n1..n4 and gt3 of August 2026, fa1 and fw1 of July 2026). Its houses stand in real-raja.js one by one, both ends after the pictures, the middle estimated in the same style. So no row says shops: nothing else may be built there
   236165574: [[0, 60, 'fa1 fw1', 'crowd'], [300, 378, 'n1..n4 gt3', 'crowd']],
   318321582: [[0, 79, 'n1..n4 gt3', 'crowd'], [319, 379, 'fa1 fw1', 'crowd']],
+  836341712: [[690, 791, 'j21 j50 j80 of August and September 2026', 'bikes cars crowd wires']], // Jamia Masjid Road, houses: real-banni.js
+  26269176: [[290, 346, '2014039801 of July 2024, its mouth', 'wires']], // Charpai Bazaar, houses: real-banni.js
   263939308: [
-    [0, 405, 'banni_kohati_01..02', 'shops bikes crowd goods cars wires'],
+    [0, 104, 'k10 k38 k49 k80 of August and September 2026', 'bikes cars crowd wires'], // houses: real-banni.js
+    [104, 405, 'banni_kohati_01..02', 'shops bikes crowd goods cars wires'],
     [405, 423, 'f063..066', 'bikes crowd']
   ],
   203048384: [[180, 200, '2000069065', 'shops cars'], [311, 331, '2000069209', 'crowd']],
