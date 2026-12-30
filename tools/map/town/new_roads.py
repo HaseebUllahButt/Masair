@@ -13,16 +13,33 @@ import shapely as sh
 from shapely.ops import substring
 import build
 from arch import read, write
+from market import polygon
 from old_city import surface
 
 GROUPS = {
     1: [23526301, 263937153, 254853652, 256127044, 256127045, 491118043, 491118047, 491118045],
     2: [236032062, 23872300, 23131129, 23131119, 22752404, 23526648],
+    3: [23985623, 23985575, 318321581, 254851510, 833360042, 728823649, 574157570,
+        318321578, 625705893, 625705892, 684436803, 23492700, 444139718,
+        625705928, 444139715, 833367135, 1590611179, 625705903, 833367134],
+    4: [23985667, 649328160, 125860080, 52287414, 125956284, 833791800,
+        318321585, 318321584, 625708809, 1413323772, 772543952,
+        386961729, 386961728, 833774204, 833774205, 835982009,
+        884838980, 884838979, 780155230, 884838978, 884838977, 23627932],
 }
 MOUTHS = {254853652: ('committee-n', 0), 23526648: ('north', -1)}
 PARTS = {
     # Both one-way streets already run as far as Asghar Mall Road.
     491118043: slice(4, None), 491118045: slice(0, 5),
+    # Stop on the west side of Commercial Market Road. Beyond this point
+    # Fourth Road runs down the middle of the existing walking street.
+    23985575: slice(0, 14), 444139715: slice(7, 10),
+    684436803: slice(0, 9), 833367135: slice(1, None),
+    1590611179: slice(0, 3), 625705903: slice(0, 2), 833367134: slice(0, 2),
+    # End at the last shared vertex of each mapped link.
+    625708809: slice(0, 2), 1413323772: slice(2, None),
+    833774204: slice(5, None), 835982009: slice(23, None),
+    23627932: slice(0, 2),
     236032062: slice(19, None),  # From Railway Road, inside the terrain.
     23131119: slice(0, 18),  # Stop at the Holy Family crossing before the Saidpur houses.
 }
@@ -155,6 +172,9 @@ def extend(index, cells, group, city):
         line = sh.LineString(pts)
         link = next((joins[tuple(build.cm(p))] for p in (pts[0],pts[-1]) if tuple(build.cm(p)) in joins),None)
         dims,source = build.dimensions(line,t,link,sh.STRtree([]))
+        if w in (125860080, 125956284, 833791800):
+            # The existing houses leave about half a metre beyond the road.
+            dims[5:] = [.35, .35]
         if w == 23526648:
             # Leave the mapped mouth full width. A wall limits the walk at Marir.
             dims[5:] = [.45, .45]
@@ -186,6 +206,12 @@ def extend(index, cells, group, city):
             lip = sh.LineString([u,[a+(a-b)*7/dist(u,v) for a,b in zip(u,v)]])
             road.append(lip.buffer(width/2,cap_style='flat'))
             outer.append(lip.buffer(width/2+walk,cap_style='flat'))
+    if group == 3:
+        # Round off the south kerb at College Road. The bend of the existing
+        # lane cuts across the pointed corner beside D.A.V. College Road.
+        road.append(sh.Polygon([(-282.18, -1270.90), (-282.0, -1271.30),
+                                (-280.78, -1270.04), (-281.0, -1269.70)]))
+
     def merge(parts):
         shape = sh.union_all(parts).difference(sh.union_all(clips))
         return sh.set_precision(sh.transform(shape,lambda p:p*100),1)
@@ -194,7 +220,25 @@ def extend(index, cells, group, city):
     for key in sorted(k for k,_ in build.tiles(sh.transform(skirt,lambda p:p/100))):
         i,j = map(int,key.split('_'))
         box = sh.box(i*20000,j*20000,(i+1)*20000,(j+1)*20000)
-        surface(tile(key),box,paving,skirt,disks)
+        c = tile(key)
+        # Commercial Market stores the central strip and the arch lane as
+        # separate shapes with their own finishes. Keep these intact.
+        div = dict(c.get('divider', []))
+        separate = [(c['walks'][n], kind) for n,kind in div.items()]
+        c['walks'] = [p for n,p in enumerate(c['walks']) if n not in div]
+        lane = c['asphalt'].pop(c['arcade']) if 'arcade' in c else None
+        for outline in [p for p,_ in separate] + ([lane] if lane else []):
+            if skirt.intersection(polygon(outline)).area:
+                raise ValueError(f'Road enters protected market space in {key}')
+        surface(c,box,paving,skirt,disks)
+        if lane:
+            c['arcade'] = len(c['asphalt'])
+            c['asphalt'].append(lane)
+        if separate:
+            c['divider'] = []
+            for p,kind in separate:
+                c['divider'].append([len(c['walks']),kind])
+                c['walks'].append(p)
     clear = skirt.buffer(2)
     sh.prepare(clear)
     for c in cells.values():

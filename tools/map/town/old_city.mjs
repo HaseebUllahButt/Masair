@@ -34,7 +34,8 @@ for (const S of town.streets) if (ways.includes(S.edges[0][15])) {
   for (const key of town.within(x0-100,z0-100,x1+100,z1+100)) near.add(key);
 }
 let houses = 0;
-for (const name of life('index').cells) if (near.has(name)) {
+const plan = life('index');
+for (const name of plan.cells) if (near.has(name)) {
   for (const block of Object.values(life(name))) for (const [id,xz] of block.p) {
     const poly = [];
     for (let i = 0; i < xz.length; i += 2) poly.push([xz[i]/100,xz[i+1]/100]);
@@ -47,8 +48,13 @@ const gaps = new Map();
 const reserveFile = process.env.CITY_SPACES;
 if (reserveFile) {
   const { spaces, owners } = JSON.parse(readFileSync(reserveFile));
+  // The city reserves the original footprints before addHouses applies the saved plan.
+  // Check replacements in the saved plots above. Keep every landmark reserve.
+  const removed = new Set(plan.drop), hidden = new Set(plan.far);
   spaces.forEach((poly, i) => {
     const [kind, id] = owners[i];
+    if (kind === 'back' && removed.has(id)) return;
+    if (kind === 'plot' && (removed.has(id) || hidden.has(id))) return;
     if (/^(plot|landmark|back|front|wall|stairs|pier)/.test(kind))
       reserves.push({ id: kind + ' ' + id, poly, house: true });
   });
