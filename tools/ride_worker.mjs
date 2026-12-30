@@ -8,6 +8,7 @@ import { Solid } from '../src/ride/solids.js';
 import { Locals } from '../src/town/traffic.js';
 import { Crossing } from '../src/ride/iqbal.js';
 import { VEHICLES } from '../src/models/vehicles.js';
+import { watchWaits } from './traffic_wait.mjs';
 import { scenes, setup, watchCrossing } from './ride_scenes.mjs';
 import { parseLegs } from './tours.mjs';
 import { prepareTour, startTour, result, describe } from './tour_rider.mjs';
@@ -157,6 +158,7 @@ export async function simulate(args) {
   L.touch = traffic.crash.count.touch;
   if (+args.laps > 1) L.laps = +args.laps;
   const crawls = [], jams = [];
+  const checkWaits = watchWaits(traffic.drivers, traffic.locals, line => jams.push('LOCK ' + line), line => log.push(line));
   // A long tour such as loop still has a kilometre to go at 620 s on a busy day.
   const metres = legs.reduce((sum,[,a,b]) => sum + Math.abs(b-a), 0);
   const stand = args.scene === 'pair', max = +(args.max ?? (stand ? 180 : Math.max(620, Math.ceil(metres/4))));
@@ -195,6 +197,7 @@ export async function simulate(args) {
   for (; frames < max*hz && L.run; frames++) {
     const now = clock(frames);
     tick(now);
+    if (frames % Math.round(hz / 4) === 0) checkWaits(now / 1000);
     if (args.waits) pause(now,ride.v >= .4);
     const lead = slowLeader(ride,traffic.bodies);
     if (!lead) slow = null;
