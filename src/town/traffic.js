@@ -40,6 +40,7 @@ function tailClose(c, b, front) {
 }
 
 function sample(values, q) { const i = Math.floor(q); return values[i] + (values[i + 1] - values[i]) * (q - i); }
+const inRing = o => o.held && o.nodes[0].open != null;
 const SIDE = 25; // metres of one cell in the search for neighbours
 const NEAR = [0, 2.5], AHEAD = [0, 2.5, 5, 8]; // metres ahead where a vehicle looks for the edge of the asphalt
 const ANY = { id: 'cd70', v: 9 }; // where this motorbike may not go, nobody drives
@@ -465,7 +466,9 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
           width = Math.min(width, Math.max(c.hw + hw, Math.abs(dz * c.ch - dx * c.sh) - .01));
       }
       for (const k of [3, 6, 10]) { const p = ahead(T, c.u + k, c.side), q = at(k); if (!q) return false; const dx = q[0] - p[0], dz = q[1] - p[1]; if (Math.abs(dz * p[2] - dx * p[3]) < width && Math.abs(dx * p[2] + dz * p[3]) < c.hl + hl + .4) return true; } return false; };
-    for (const b of this.cars) { const dx = b.x - c.x, dz = b.z - c.z; if (Math.abs(dx) + Math.abs(dz) > 9 || b === c || b.v < 1 || b.ch * c.ch + b.sh * c.sh < .7) continue; const a = dx * c.ch + dz * c.sh + b.hl - c.hl; if (a < 0 || a === 0 && b.id > c.id || a > c.hl * 2 + b.hl * 2 + 1) continue; if (meet(b, b.hl, b.hw, k => ahead(b.line, b.u + k, b.side))) return b.v; }
+    // In a roundabout he comes in at a wide angle: then he gives way to who has been in the ring longer.
+    const ring = c.zones.find(inRing), joins = b => { const q = ring && b.zones?.find(inRing); return !!q && q.nodes[0] === ring.nodes[0] && b.u - q.a > c.u - ring.a + 1; };
+    for (const b of this.cars) { const dx = b.x - c.x, dz = b.z - c.z; if (Math.abs(dx) + Math.abs(dz) > 9 || b === c || b.v < 1) continue; const same = b.ch * c.ch + b.sh * c.sh; if (same < .7 && !(same > .2 && joins(b))) continue; const a = dx * c.ch + dz * c.sh + b.hl - c.hl; if (a < 0 || a === 0 && b.id > c.id || a > c.hl * 2 + b.hl * 2 + 1) continue; if (meet(b, b.hl, b.hw, k => ahead(b.line, b.u + k, b.side))) return b.v; }
     const r = this.D.rider, dx = r.x - c.x, dz = r.z - c.z, g = Math.hypot(r.gx, r.gz); if (r.v < 1 || g < .1 || Math.abs(dx) + Math.abs(dz) > 8 || (r.gx * c.ch + r.gz * c.sh) / g < .7) return null; const a = dx * c.ch + dz * c.sh + 1.05 - c.hl; if (a < -.6 || a > c.hl * 2 + 3) return null;
     const o = this.town.near(r.x, r.z).find(o => o.e < 0 && Math.abs(Math.cos(this.town.dir(o)) * r.gx + Math.sin(this.town.dir(o)) * r.gz) > .8 * g); if (!o) return null; const d = Math.cos(this.town.dir(o)) * r.gx + Math.sin(this.town.dir(o)) * r.gz > 0 ? 1 : -1;
     return meet(null, 1.05, .45, k => { const s = o.s + d * k; if (s < 0 || s > o.S.path.length - .1) return null; const p = o.S.path.at(s, this.p), l = o.lat * p.w / o.w; return [p.x + p.rx * l, p.z + p.rz * l]; }) ? r.v : null;
