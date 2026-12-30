@@ -18,8 +18,8 @@ import { realPlaces } from './real-place.js';
 import { edgeOf } from './surfaces.js';
 import { nameShops } from './shop-names.js';
 import { pack, unpack } from './street-plan-file.js';
-import { byStrip } from './market.js';
-import { stripRoad, stripAt, stretch } from './strips.js';
+import { raisedEdge } from './market.js';
+import { stripHeight, stripRoad, stripAt, stretch } from './strips.js';
 
 const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWalk/.test(c.own); // of the things that space.ground() knows
 const BODY = [-.27, .27, -.27, .27, 1.8]; // the ground and the height of a person, see PR
@@ -45,9 +45,9 @@ export function planTown({ w, town, net, route, zoneOf }) {
   let late = false; const into = (x, z) => { const c = block(x, z); return late ? { items: c.lateItems ??= [], people: c.latePeople ??= [] } : c; };
   const forget = own => { for (const c of claims.all) if (own.has(c.own)) { c.y0 = 1e9; c.y1 = -1e9; c.tag = 'gone'; } };
   const nearest = (x, z) => { let b = null; for (const q of town.near(x, z)) if (!b || q.e < b.e) b = q; return b && { ...b }; };
-  // what a thing stands on: a pavement is 15 cm higher than the road. On an apron (`flat` in surfaces.js) the ground goes level from the road to the shops, only the strip between the two ways keeps its kerb
-  const apron = (x, z) => { const q = nearest(x, z); return !!q && q.e < (q.S.marketMedian ? 13 : 6) && !!edgeOf(q.S)?.flat && !byStrip(q); };
-  const foot = (x, z, S, strip) => strip ? height(x,z) + .15 : apron(x, z) ? height(x, z) + .02 : S?.walk && street(x, z) < 1 ? height(x, z) + .15 : land(x, z) + .02;
+  // what a thing stands on: a pavement is 15 cm higher than the road. On an apron (`flat` in surfaces.js) the ground goes level from the road to the shops, the median and the walks at compound walls keep their kerbs
+  const apron = (x, z) => { const q = nearest(x, z); return !!q && q.e < (q.S.marketMedian ? 13 : 6) && !!edgeOf(q.S)?.flat && !raisedEdge(q); };
+  const foot = (x, z, S, strip) => strip ? height(x,z) + stripHeight(strip) : apron(x, z) ? height(x, z) + .02 : S?.walk && street(x, z) < 1 ? height(x, z) + .15 : land(x, z) + .02;
   // the walking street of Raja Bazaar: paving, arcades and all that stands there are landmarks. Houses begin behind the arcade; nothing of this plan stands or hangs before them
   const quiet = town.index.walkZone?.outline?.map(p => p.map(v => v * CM)); if (quiet) { const n = quiet.length, turn = Math.sign(quiet.reduce((s, p, i) => s + p[0] * quiet[(i + 1) % n][1] - quiet[(i + 1) % n][0] * p[1], 0)), out = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dz / l * turn, -dx / l * turn]; };
     const wide = quiet.map((p, i) => { const a = out(quiet[(i + n - 1) % n], p), b = out(p, quiet[(i + 1) % n]), k = ARCADE / (1 + a[0] * b[0] + a[1] * b[1]); return [p[0] + (a[0] + b[0]) * k, p[1] + (a[1] + b[1]) * k]; }), ys = wide.map(p => land(...p)); claims.add(wide, Math.min(...ys) - 4, Math.max(...ys) + 16, 'walking street', 'walk zone'); }
@@ -124,7 +124,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   /** closed = the first wall seen from the road, in metres from the asphalt; null = open ground; false = a road goes off here */
   const look = (T, s, most = 11, thin) => { const { S, sg } = T, { x: ax, z: az, rx, rz, w } = T.base(s), test = thin ? WALLS : SOLID; for (let e = .4; e < most; e += .4) { const l = (w / 2 + e) * sg, x = ax + rx * l, z = az + rz * l; if (e < 7 && mayCross(x, z, S) && crossing(x, z, S)) return false; if (space.ground(x, z, test)) return e; } return null; }; // thin: the brick arcade of the walking street is no house, a row stands behind it
   /** the strip between the two roads of one street: bushes, trees and a fence stand there, no house and no wall */
-  const onStrip = (T, s) => { if (!T.S.name) return false; for (let e = 1; e < 17; e += .8) { const q = T.spot(s, e); if (town.near(q.x, q.z).some(o => o.S !== T.S && o.S.name === T.S.name && o.e < 0)) return true; } return false; };
+  const onStrip = (T, s) => { if (!T.S.name) return false; const one = n => n?.replace(/ \(.*/, ''), name = one(T.S.name); /* Haider Road and Haider Road (Lawrence Road) are the two sides of one road */ for (let e = 1; e < 17; e += .8) { const q = T.spot(s, e); if (town.near(q.x, q.z).some(o => o.S !== T.S && one(o.S.name) === name && o.e < 0)) return true; } return false; };
   // a house of Murree Road that turns its plain back to this street: a shallow row of shops fits before it
   const ours = new Set(plots.map(p => p.id)), plainBack = (T, s, e) => { const q = T.spot(s, e + .15), c = space.at(q.x, q.z, WALLS); return !!c && c.tag === 'plot' && !ours.has(c.own); };
   /** the largest free ground with four sides behind the line from s to s + wd, e metres from the asphalt: its two ends may have different depths, so it fits beside neighbours at an angle */
@@ -256,7 +256,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
       if (kind === 'liaqat' && i && i % 5 === 0) s += .92; // a clear gap after each five boxes
       const q = middle(s);
       if (!q) continue;
-      const { x, z, gap } = q, y = foot(x,z,S,true), id = tag+'bed'+i;
+      const { x, z, gap } = q, y = foot(x,z,S,kind), id = tag+'bed'+i;
       const place = t => put(t,...turned(T,s,gap/2,0),id,{ S, y });
       if (kind === 'bakery') {
         if (z > 42 && z < 78) place('kerbBlock');
@@ -268,7 +268,10 @@ export function planTown({ w, town, net, route, zoneOf }) {
         else if (i % 8 === 6) place('shortPalm');
         else if (i % 4 === 1) over(x,z,y,dice(id),id);
         else place(gap > 2.9 ? 'shrub' : 'bush');
-      } else if (kind === 'haider' || kind === 'liaqat' || kind === 'fourth') {
+      } else if (kind === 'haider') {
+        if (i % 10 === 2) place('polelamp');
+        else if (gap >= 2.9) put('shrub',...turned(T,s,gap/2,0),id+'~round',{ S, y });
+      } else if (kind === 'liaqat' || kind === 'fourth') {
         if (i % (kind === 'liaqat' ? 13 : 10) === 2) {
           const post = place('polelamp');
           if (post && kind === 'fourth') post.steel = true;
@@ -330,7 +333,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   }
   const reals = plots.filter(p => p.real && p.main).map(p => ({ p, e: p.main })); // also the yard walls, which have no shop front
   for (const { p, e } of reals) if (Array.isArray(p.real.face?.gate)) { const [u, w] = p.real.face.gate, y = land(e.a[0] + e.rx * u + e.nx, e.a[1] + e.rz * u + e.nz); claims.add(box(e, u, u + w, .05, 4), y - .3, y + 1.9, 'door', 'gate' + p.id); } // nothing stands before the gate of a school
-  for (const { p, e } of reals) if (p.real.tree) { const [u0, d] = p.real.tree, mine = c => c.own === p.id, R = dice(p.id + 'tree'); // the tall old tree before a real front. Its crown hangs over the plot
+  for (const { p, e } of reals) for (const [j, [u0, d]] of (p.real.trees ?? (p.real.tree ? [p.real.tree] : [])).entries()) { const mine = c => c.own === p.id, R = dice(p.id + 'tree' + (j || '')); // the tall old tree before a real front. Its crown hangs over the plot
     grow: for (const size of [1.3, 1.15, 1]) for (const du of [0, 1, -1, 2, -2, 3.5, -3.5, 5]) { const u = u0 + du, x = e.a[0] + e.rx * u + e.nx * d, z = e.a[1] + e.rz * u + e.nz * d, y = land(x, z), Q = TREE[8], t = Q[0] * size, r = Q[1] * size, tr = rect(x, z, 1, 0, -t, t, -t, t), oct = Array.from({ length: 8 }, (_, k) => [x + Math.cos(k * .785 + .39) * r, z + Math.sin(k * .785 + .39) * r]), y1 = y + Q[2] * size; if (outside(x, z) < t + .3 || blocked(tr, y, y1 + .5, mine) || blocked(oct, y1, y + Q[3] * size, mine)) continue; claims.add(tr, y, y1, 'trunk', p.id + 'tree'); claims.add(oct, y1, y + Q[3] * size, 'crown', p.id + 'tree'); block(x, z).trees.push(8, x, y, z, size, R() * 6.28, R() - 2); count.trees++; break grow; } }
   // what the photos and films show before a real front: its generator, its cart, its cooler. They come first and keep their place
   for (const { p, e } of reals) if (p.real.things) p.real.things.forEach((o, i) => {
@@ -373,7 +376,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
     if (kind.lot && gap > 6.5) { // two rows face to face, or cars at an angle, with a man who minds them and carts between
       if (R.is(.3)) { put(R.of(['car', 'car', 'car', 'van']), ...turned(T, s, gap / 2, R.of([.95, -.95])), id + 'c', o); continue; } if (R.is(.12)) { const t = R.of(['fruitcart', 'rehri', 'umbrella']), it = t === 'umbrella' ? null : put(t, ...turned(T, s, 1.2, 0), id, o); if (it) seller(it, t, R, id, S); } if (R.is(.16) && ashoka(q.x, q.z, y, R, id + 't')) continue;
       for (const [e, a] of [[1.5, 0], [gap - 1.5, Math.PI]]) if (R.is(.85)) { const lean_ = R.in(-.3, .3); for (let k = 0, u = s - 1.5; k < 4; k++, u += R.in(.86, 1.05)) if (R.is(.88)) { const it = put('bike', ...turned(T, u, e + R.in(-.1, .1), a + lean_ + R.in(-.1, .1) + (R.is(.12) ? Math.PI : 0)), id + 'b' + (a ? 1 : 0) + k, o); if (it) it.up = R.is(.2); } } if (R.is(.35)) { const h = turned(T, s, gap / 2, 0), side_ = R.of([1, -1]), v = [q.x + h[2] * .42, q.z + h[3] * .42]; person(R.of(MEN), q.x - h[2] * .42, q.z - h[3] * .42, Math.atan2(h[2], h[3]), R.is(.5) ? 3 : 0, id + 'm', o); person(R.of(MEN), ...v, Math.atan2(-h[2], -h[3]) + side_ * .2, R.of([0, 9, 3]), id + 'n', o); } continue; }
-    if (gap > 3.6 && i % 4 === 1 && R.is(.8) && ashoka(q.x, q.z, y, R, id + 't')) continue;
+    if (gap > 3.6 && kind.median < 1 && i % 4 === 1 && R.is(.8) && ashoka(q.x, q.z, y, R, id + 't')) continue;
     if (gap >= 1.7 && R.is(kind.median)) { put('bush', ...turned(T, s, gap / 2, 0), id, o); continue; }
     if (R.is(kind.fence ?? 0)) put('rail', ...turned(T, s, gap / 2, 0), id + 'f', o); else if (gap > 1.5 && R.is(.4)) { const n = R.of([1, 2, 2]), way = R.of([0, Math.PI]); for (let k = 0; k < n; k++) { const h = turned(T, s + k * .7, gap / 2, 0); person(R.of(ALL.slice(0, 9)), h[0], h[1], Math.atan2(-h[3], h[2]) + way + R.in(-.3, .3), R.of([0, 0, 9, 11]), id + 'm' + k, o); } }; } }
   // trees only on green ground of the map, behind its wall
