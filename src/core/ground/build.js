@@ -472,6 +472,8 @@ export function buildChunk(id, net, near, route) {
       }
     }
     if(joint)lip(closeWay ? .52 : .85);
+    // Carry the shoulder into the first pavement panel beyond the parapet.
+    else if(A.sg<0 && !a.rib.way && marirWall(a.rib.route,a.s-2) && !guard)lip(.52);
     if (shared) return; // the way draws the rest of this strip
     if(A.sg===1 && a.rib.route===1)verge(a,b,A,B,sa,sb);
     if(A.sg===1 && localTurns.length){
@@ -520,7 +522,10 @@ export function buildChunk(id, net, near, route) {
         return Math.max(rise(s),lower ? .16/f*smooth(.09,.13,E.y-lower.y) : 0);
       });
       const faiz = a.rib.route === 1 ? a.s >= 8660 && a.s < 9220 : a.rib.route === 2 && a.s >= 12340 && a.s < 12900;
-      const profile = [[0,0],[.02,.24*f],[.14,.42*f],[.18,.92*f],[.42,.92*f],[.42,-.05]];
+      // A straight river wall keeps a falling bike from climbing the
+      // sloping foot of the flyover barrier. The shop end is open.
+      const profile = guard ? [[0,0],[.025,.9],[.33,.9],[.42,-.05]] :
+        [[0,0],[.02,.24*f],[.14,.42*f],[.18,.92*f],[.42,.92*f],[.42,-.05]];
       const layer = faiz ? 48 : way ? 45 : LAY.concrete;
       if (A.sg < 0 && exposedEnd(a)) parapetEnd(a,b,A,B,sa,sb,profile,layer);
       else strip(a,b,A,B,profile,rawal.dark(a.rib,a.s) ?? COL.conc,layer,sa,sb,{taper:nose});
@@ -882,6 +887,12 @@ export function buildChunk(id, net, near, route) {
         const far=net.nearMain(x,z,k=>k!==join.r);
         if(far?.side>0 && join.e+far.e<14 && Math.abs(far.y-join.y)<.7)
           y=join.y+(far.y-join.y)*join.e/(join.e+far.e)-.003;
+      }
+      // Keep the crossing flush with the flat start of the Tipu descent.
+      // A normal side street stands above the ramp on the raised verge.
+      if(r.id==='519696644-4'){
+        const atRamp=1-smooth(4,10,Math.abs(x-81));
+        y+=((c[1]-.004)-y)*atRamp;
       }
       // At Chandni the first side-road panel used to break through the
       // crossing as a separate pale slab. Keep it below the island apron.
