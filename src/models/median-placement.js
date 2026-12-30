@@ -8,6 +8,6 @@ const green = { ...bare, lamps: 20 }, lake = { ...bare, fence: true, planter: tr
 export function medianAt(s) {
   if (s > 16500) return lake;
   if (s > GREEN) return green;
-  if (s >= 382 && s <= 456) return pots;
+  if (s >= 350 && s <= 424) return pots;
   return bare;
 }
