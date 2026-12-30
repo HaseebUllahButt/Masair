@@ -294,6 +294,8 @@ export class Drivers {
   squeezed(c, L) {
     for (const q of L) {
       if (q === c || q.s <= c.s - 5) continue;
+      // Only one driver may roll past the line before starting the turn.
+      if (q.past && !q.loop) return true;
       // Keep room for an approaching bike. A stopped one wholly behind cannot block the roll forward.
       if (q.still > 2.5 && q.s + q.hl < c.s - c.hl) continue;
       // A bike can stand beside a van without taking any of its lane.
