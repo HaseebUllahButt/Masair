@@ -12,10 +12,12 @@ export function createAudio() {
   let master = 1;
   let sounding = false;
   let area = 'city';
+  let gone = false; // another tab has the ride now: silent for good
   let live = false; // the ride tells the speed of the engine
   let place, asked = false, wait = 0; // what stands round the rider: known once the map files are read
 
   function start() {
+    if (gone) return new Promise(() => {});
     if (starting) return starting;
     if (mix) { clearTimeout(sleep); return context.resume().then(doze); } // a phone wakes the sound only inside a touch
 
@@ -101,6 +103,8 @@ export function createAudio() {
       mix?.setMaster(master);
       doze();
     },
+    /** silent at once, without a fade: the page is hidden, or (for good) another tab rides now */
+    off(forever = false) { gone ||= forever; master = 0; mix?.setMaster(0); clearTimeout(sleep); context?.suspend().catch(() => {}); },
     zone(name) {
       if (!ZONES.includes(name)) return;
       area = name;

@@ -28,6 +28,7 @@ import { usualStart, fetchMap, shareRoad } from './core/maps.js';
 import { parts } from './core/parts.js';
 import { Desk } from './city/desk.js';
 import { createKeeper, savedPlace } from './core/lost.js';
+import { onlyTab } from './core/tabs.js';
 import { createAudio } from './audio/index.js';
 import { createTown } from './town/index.js';
 import { Packs, packsOf } from './town/packs.js';
@@ -39,6 +40,7 @@ const phoneLike = isPhone(), test = q.has('shot') || q.has('bench') || q.has('au
 async function start() {
   let started;
   const start = new Promise(resolve => { started = resolve; });
+  let newer = false, away = null; if (!test) onlyTab(() => { newer = true; away?.(); }); // before the downloads: an older page gives the card free for this one
   const rhythm = pulse(); signsFrom(painting, phoneLike && !test ? start : null); // before the work begins
   const mark = name => performance.mark('ride-'+name);
   // Workers and downloads first: they go on while the page makes the picture ready
@@ -49,7 +51,7 @@ async function start() {
   // The size of the picture: the best sharpness that this screen and this computer allow, and how much of it the last ride kept
   const sharp = quality => test && !q.has('auto') && !q.has('bench') ? 1 : Math.max(+(q.get('scale') ?? localStorage.getItem('pindi-sharp') ?? quality.scale ?? 0.9), test ? 0 : quality.minScale);
   let post = null; const size = (renderer, quality) => { const { w, h, dpr, k } = dots(quality); if (direct.on) { post = new Direct(renderer, quality); post.scale = post.want = sharp(quality); post.resize(w * k, h * k); } else { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); } };
-  const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas, true, size), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer);
+  const canvas = $('view'), report = q.has('report') ? (await retryImport(() => import('./core/report.js'))).createReport(canvas) : null, ctx = await createCtx(canvas, true, size), { renderer, scene, camera, quality } = ctx, keep = createKeeper(canvas, renderer); away = keep.rest; if (newer) away();
   // Count completed work, including the scene and shader stages after download.
   const progress = (n, stage) => { if (stage == null) mark(n); window.rideLoad.show(n, stage); };
   window.rideLoad.quality(quality.level);
@@ -128,7 +130,7 @@ async function start() {
     metro.push([o, sphere.center, sphere.radius]);
   }
   // While the workers still make the road, the Metro and the streets, the page builds all that needs none of them
-  const audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud;
+  const audio = createAudio(), hud = createHud(ctx, ride); ride.audio = audio; ctx.hud = hud; keep.onStop = () => audio.off(true); if (keep.over) audio.off(true);
   const extra = async (f, path) => { const m = EXTRAS[path]; try { return m && await (await m())[f](ctx, { ride, ground, route, rig }); } catch (e) { console.error(f, e); } }, streetJob = extra('createStreet', './core/street.js');
   const trafficJob = EXTRAS['./ride/traffic.js']().then(m => { mark("traffic"); return m.createTraffic(ctx,{ride,ground,route,rig}); }).then(t => { mark("traffic-built"); progress(64); return t; })
     .catch(e => { window.rideLoad.fail(); console.error('traffic',e); });
@@ -301,7 +303,7 @@ async function start() {
   ui = createUi(ctx, { ride, rig, bike, traffic, audio, quality, changeStart }); ctx.shaders.ride(() => !choosing, () => !ui.playing, () => ctx.time.changing); // Ride is shown: from now on they are made one after the other, softly
   rig.onShift = () => audio.shift();
   if (!window.rideLoad.finish()) throw Error('Incomplete download'); mark('ready'); if (ctx.startReach) city?.goOn(ride.pos, true); city?.allSigns();
-  keep.onStop = () => audio.setMaster(0);
+  keep.onStop = () => { audio.off(true); ui.pause(); }; if (keep.over) return; // another page began while this one was loading
   started(); ctx.shaders.rest(); if (fleet) setTimeout(() => fleet.rest(), 700); const land = () => ctx.terrain.whole(parts(() => 2).run).catch(() => setTimeout(land, 3000)); setTimeout(land, 4000); // the land beyond Saddar, for the page
 
   const bench = q.has('bench') || q.has('auto'), log = []; if (bench) { $('start').remove(); ui.bench(); } else ui.start(keep.back ? 'Ride on' : 'Ride'); const speed = +(q.get('speed') ?? 14); const rider = q.has('bench') && traffic ? new (await retryImport(() => import('./ride/tester.js'))).Tester(ride, traffic.drivers, speed, { clear: q.has('clear') }) : null; if (rider) { if (rider.clear) traffic.reset(); ride.v = speed; rig.sync(true); } let t0 = null, jsPrev = 0, notes = '';
