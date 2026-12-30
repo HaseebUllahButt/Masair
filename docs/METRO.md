@@ -111,3 +111,32 @@ At Sixth Road the high road passes in front of the stair in a low side view. I s
 The warm hall glass, tube lights and entrance signs follow the shop lamp fade. Each station uses one sign surface for the boards and tubes. The near tubes also feed the shared ground lighting. The three levels use up to six, four and one draw respectively. The largest near model has 15,384 triangles. Each side has 18 warm tubes behind the glass. The near and middle views use the same spacing so the line of light stays in place.
 
 The extra rider pictures at Sixth Road use the game camera on the raised road. The other detail sheets isolate the geometry and use fixed light. The light in the sheets differs from the full game.
+
+## Saddar median access and pier profiles, 29 December 2026
+
+The [northbound film of 6 November 2026](https://www.youtube.com/watch?v=xAq9K0RZY0I&t=322s)
+shows the stair in frames t025 to t029. The open treads descend north. White posts
+and crossed braces support short landings. There is no red stair roof here.
+[OpenStreetMap way 707559496](https://www.openstreetmap.org/way/707559496)
+marks the station building. Its north end is near 458 m. The map does not give
+the stair dimensions. The revised film positions in SADDAR.md put the rider
+near 464 m at t027 and 475 m at t028. I rejected the old 515–625 m label
+for these frames because it puts the stair beyond the wide deck.
+
+I fitted the stair between the existing piers at north 458–475 m. Allow about
+8 m of uncertainty along the road. The three flights, tread count, top service
+door and white paint are estimates from the film. The door closes the upper
+end below the slab. The model does not include a passage inside the deck.
+TREES reserves north 458–477 for this stair. It has no separate map entrance.
+
+The wide terminal slab in t024 and t029 has thin longitudinal joints and
+a narrow cross beam. In t030 and t037 the road has a narrower deck, sloping
+wings and a clear opening between the arms. The film shows the dark wash,
+sign cases and arched panel on the Saddar approach. The exact wash height
+and the panel depth are estimates. The same film near Liaquat Bagh (q08,
+q10, q12) shows both forked supports and solid station columns. The August
+2026 view at 1960 m shows bare concrete. I found no clear evidence for
+repeating the Shamsabad artwork there. I kept the separate painted treatment
+near Shamsabad. The night references from the [8 November 2025 walk](https://www.youtube.com/watch?v=7OATHLOfSpY)
+show the Sixth Road area from the street edge. They establish light and colour.
+They do not establish the exact rider position or the night finish of the Saddar stair.

@@ -12,7 +12,8 @@ try {
       }
       ride.go(G.route.toLoop('north',s),0);
       ride.v=0;
-      ride.gaze=s===464?-.43:s===475?-.6:-.17;
+      ride.gaze=s<=475?0:-.17;
+      rig.glance(s===452 ? .3:s===464 ? .65:s===475?1:0,s<=475 ? .7:0);
       rig.sync(true);
       if(!await G.settle())throw Error('Unsettled '+s);
       ctx.sunRig.force=2;

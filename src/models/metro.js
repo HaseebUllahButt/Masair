@@ -483,7 +483,7 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
 export function saddarStair(k,lod){
   if(lod===2)return;
   const angle=Math.atan2(.698,-.716), C='concrete', chalk=0xe4e6df, shadow=0x777572;
-  const p=(x,y,z)=>[-778.27+x*Math.cos(angle)+z*Math.sin(angle),y,644.30+z*Math.cos(angle)-x*Math.sin(angle)];
+  const p=(x,y,z)=>[-778.76+x*Math.cos(angle)+z*Math.sin(angle),y,644.80+z*Math.cos(angle)-x*Math.sin(angle)];
   const box=(x,y,z,w,h,d,col,tilt=0)=>k.box(...p(x,y,z),w,h,d,col,0,C,tilt,angle);
   function bar(x,y,a,h,b,w,d,col){
     box(x,(y+h)/2,(a+b)/2,w,d,Math.hypot(h-y,b-a),col,Math.atan2(y-h,b-a));
@@ -517,7 +517,7 @@ export function saddarStair(k,lod){
     const x=sign*.86;
     box(x,3.58,17,.062,1.04,.062,chalk);
     for(const [a,h] of [[0,9.71],[5.8,7.51],[11.4,5.31]]){
-      const base=3.39-a*.016, n=h>7?2:1;
+      const base=3.40-a*.016, n=h>7?2:1;
       for(const z of [a,a+1.4]){
         box(x,(base+h)/2-.13,z,.16,h-base+.02,.16,chalk);
         box(x,base-.065,z,.32,.24,.32,0xb9b4a6);
