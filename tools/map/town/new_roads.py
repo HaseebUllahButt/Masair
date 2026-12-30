@@ -31,6 +31,8 @@ GROUPS = {
         23871978, 23872170, 23872182, 23871785, 23872186,
         599431825, 254850478, 1485820633, 599431824, 1485820632,
         585477080, 377879808],
+    7: [23985560, 192219206, 386960879, 386960880, 23872223,
+        230792188, 754175628, 264416971, 1413323781, 23013588, 230172012, 836254541],
 }
 MOUTHS = {254853652: ('committee-n', 0), 23526648: ('north', -1)}
 PARTS = {
@@ -46,8 +48,11 @@ PARTS = {
     833774204: slice(5, None), 835982009: slice(23, None),
     23627932: slice(0, 2),
     # The links run between shared junctions of the mapped streets.
-    23872223: slice(0, 6), 292555251: slice(3, 8), 23872182: slice(5, None),
+    292555251: slice(3, 8), 23872182: slice(5, None),
     23871785: slice(0, 2), 585477080: slice(11, None),
+    192219206: slice(0, 4),
+    # Stop Mahfooz at Haider Road. The far end runs beyond the terrain.
+    230792188: slice(5, None), 264416971: slice(0, 5),
     236032062: slice(19, None),  # From Railway Road, inside the terrain.
 }
 
@@ -145,6 +150,9 @@ def extend(index, cells, group, city):
         if w == 23131119:
             # Group 2 reaches Holy Family Road. Group 5 continues from that vertex.
             segment = slice(17, None) if group == 5 else slice(0, 18)
+        if w == 23872223:
+            # Cross the last half of Road 6 when the eastbound side joins.
+            segment = slice(5, 7) if group == 7 else slice(0, 6)
         line = sh.LineString(build.geom(ways[w])[segment])
         points = list(line.coords)
         if w == 23872300:
