@@ -12,6 +12,14 @@ const views = {
   ],
   233822657: [[0, 1686, 'saidpur2_01 00:00..01:48', 'shops cars bikes']],
   233822658: [[0, 1685, 'saidpur2_01 00:00..01:48', 'shops cars bikes']],
+  229815097: [[40, 330, '2000080329..0601', 'shops bikes cars crowd']],
+  233822661: [
+    [290, 595, '2000080329..0601', 'shops bikes cars crowd'],
+    [116, 136, 'comm3_03 at Al Janat', 'shops bikes crowd']
+  ],
+  '-125848951': [[0, 140, 'comm3_02..03', 'shops goods crowd']],
+  203058393: [[120, 140, '1999537625', 'bikes']],
+  688983175: [[0, 10, '2000065145', 'shops cars']],
   263939308: [
     [0, 405, 'banni_kohati_01..02', 'shops bikes crowd goods cars wires'],
     [405, 423, 'f063..066', 'bikes crowd']
