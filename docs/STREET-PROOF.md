@@ -52,7 +52,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 28 | Iqbal Road | 383 | 22703379 | one end only | 2000077289, 2000077305, divider near Committee | bare |
 | 29 | Iqbal Road | 383 | 318321579 | one end only | 2000077289, 2000077305 towards Committee | bare |
 | 30 | Iqbal Road | 494 | 318321580 | pictures of this part | 2000076729 and 2000076873 near x -600 to -488. Gap to Committee | bare |
-| 31 | Sarafa Bazar | 778 | 23494137 | pictures of this part | sarafa1_01..03, gold lane and outer jewellers. The film does not locate the full route to Murree | bare |
+| 31 | Sarafa Bazar | 778 | 23494137 | pictures of this part | Film idvK3c8V_9Q, sarafa1_01..03. Only the 14 jewellers, two umbrellas and items directly in front of the shops | Shop fronts only. The rest stays bare. No vehicles. |
 | 32 | New Sarafa Bazar | 75 | 625705901 | text only |  | bare |
 | 33 | New Sarafa Bazar | 107 | 625705929 | text only |  | bare |
 | 34 | Landa Bazaar | 351 | 625705888 | text only |  | bare |
