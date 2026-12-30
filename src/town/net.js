@@ -96,12 +96,31 @@ export class Town {
   build() { for (const S of this.streets) if (!S.path && S.cells.every(c => this.cells.has(c))) this.make(S); }
   make(S) {
     const pts = [], own = this.first[S.pack] ?? 0; S.at = []; // at: metres along the street where each edge starts
+    const widths = !S.pack && this.index.rightWidths;
     for (const e of S.edges) {
       const row = []; for (const c of e[13]) for (const [id, from, list] of this.cells.get(c).edges) if (own + id === e[0]) list.forEach((p, i) => { row[from + i] = p; });
-      row.forEach((p, i) => { if (pts.length && !i) { pts.at(-1)[3] = Math.min(pts.at(-1)[3], e[6]); return; } pts.push([p[0] * CM, p[2] * CM, p[1] * CM, e[6], e[7], 'road']); });
+      const profile = widths && widths[e[0]];
+      row.forEach((p, i) => {
+        const w = profile ? profile[i] * CM : e[6];
+        if (pts.length && !i) { pts.at(-1)[3] = Math.min(pts.at(-1)[3], w); return; }
+        pts.push([p[0] * CM, p[2] * CM, p[1] * CM, w, e[7], 'road']);
+      });
     }
     if (S.pack === 'isb' && (S.a.join || S.b.join)) level(this, S, pts); else if (S.pack === 'isb') narrow(S, pts);
-    const P = S.path = new Path(pts); P.flat = true; P.tag = 'town ' + S.id; S.box = [Math.min(...P.x), Math.max(...P.x), Math.min(...P.z), Math.max(...P.z)];
+    const P = S.path = new Path(pts); P.flat = true; P.tag = 'town ' + S.id;
+    // Haider Road. Keep each original cross section and its left edge.
+    // Move the centre by half the increase towards the planted strip.
+    if (widths && widths[S.edges[0][0]]) {
+      const base = S.edges[0][6];
+      for (let i = 0; i < P.n; i++) {
+        const w = P.w[i] = Math.round(P.w[i] * 1000) / 1000;
+        const d = (w - base) / 2;
+        P.x[i] -= Math.sin(P.a[i]) * d;
+        P.z[i] += Math.cos(P.a[i]) * d;
+        P.lanes[i] = w >= 5.4 ? 2 : 1;
+      }
+    }
+    S.box = [Math.min(...P.x), Math.max(...P.x), Math.min(...P.z), Math.max(...P.z)];
     for (const e of S.edges) { const n = this.nodes[e[1]], q = P.nearest(n.x, n.z); S.at.push(q.s); if (!S.shut) n.ends.push({ S, s: q.s }); } S.at.push(P.length); if (!S.shut) S.b.ends.push({ S, s: P.length });
     for (let i = 0; i < P.n - 1; i += RUN) this.file(S, P, i);
     this.version++;

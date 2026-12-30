@@ -53,6 +53,24 @@ two points before the end of the ring. Those two points follow the road bend.
 Run `python3 tools/map/town/arch.py` once on the saved map after the market divider.
 Run `node tools/arch_lane.mjs` to check the street numbers, road join, paving and driver rule.
 
+## Haider Road
+
+The widths are estimates. The KartaView photos of 30 June 2024 show about
+6.5 to 7 m at 100/238 (1999535785), 8 m at 100/791 (1999536601) and
+7.7 m at 100/884 (1999536681). The car used for scale gives about 1 m of error.
+The two kerbs enclose a narrow planted strip with groups of round bushes.
+
+Run `python3 tools/map/town/haider.py` once after the town map is made.
+The index keeps the old 4 m width as the reference for the shop edge.
+`rightWidths` gives estimated total widths in cm for each sample of an edge.
+Only the right edge moves. Each side gets up to 7 m. The two sides share
+the free space after allowing 1.92 m for the divider and its asphalt margins.
+The change is at most 1 m in 24 m along the street. Both mouths on Murree
+Road stay at 4 m. The game uses one lane below 5.4 m and two from 5.4 m up.
+
+Run `node tools/map/town/haider-check.mjs` for widths and shop edges.
+Run `node tools/town_test.mjs --part=joins --node=267,268,271,272,274,275,276,279,280,281` for turns.
+
 ## Holy Family Road
 
 The first 200 m run north from the signal on Asghar Mall Road, opposite Imam Barra Road.
