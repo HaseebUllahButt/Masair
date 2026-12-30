@@ -1,6 +1,6 @@
 // Everything the ground needs to know about a place: which road surface is here, how high the land
 // lies, what stands around it. Pure numbers, runs in the worker.
-import { JAMIA } from '../../town/market.js';
+import { JAMIA, kohatiWalk } from '../../town/market.js';
 import { officeLevel, officeLand, roadsideRise } from './murree.js';
 import { covered } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -265,6 +265,10 @@ export class Net {
       for (const q of this.town.near(x,z)) {
         const way = q.S.edges[0][15];
         if (way === JAMIA || way === 23013908) edge = Math.min(edge,q.e);
+        // Keep the Haq Bahoo row on its existing ground at the north corner.
+        const kohati = kohatiWalk(q);
+        if (kohati && (q.lat > 0 || q.s > 40))
+          edge = Math.min(edge, Math.max(q.e, 10 - 4 * kohati));
       }
       if (edge < 10) return bed + (h - .02 + .02*smooth(0,5,e) - bed) * far * (1-smooth(6,10,edge));
     }
