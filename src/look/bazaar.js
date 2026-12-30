@@ -110,23 +110,37 @@ vec3 drain( vec3 base, vec4 road, float aa, float grit, bool lane, inout float r
   return base;
 }`;
 
-// Raja Bazaar. One grid runs through both former carriageways and the crossings.
-// Pale blocks with brick borders, an estimate from the colour of the arcades.
+// Raja Bazaar. Both paths use metres from the south gate. The north gate
+// is at 349 m on this axis, about 359 m along street 44.
 export const raja = /* glsl */`
-vec3 rajaBlocks(vec2 p, vec2 dl, float grain, float age, float night) {
-  vec2 tile = p * vec2(5.,10.);
-  tile.x += .5 * mod(floor(tile.y),2.);
-  vec2 joint = (.5-abs(fract(tile)-.5))*vec2(.20,.10);
+vec3 rajaWalk(vec2 p, vec2 dl, vec2 world, vec3 tar, float grain, float age, float night) {
+  // July 2026, Fowara. Worn asphalt reaches the gate.
+  if (p.y <= 0.) return tar;
   float px = max(.002,.5*max(dl.x,dl.y));
-  float grout = (1.-smoothstep(.003-px,.003+px,min(joint.x,joint.y)))*min(1.,.006/px);
-  // Two runners frame the central lane. Transverse courses line up with whole rows.
-  float border = min(abs(abs(p.x)-6.4),abs(mod(p.y,9.6)-4.8));
-  float red = 1.-smoothstep(.20-px,.20+px,border);
-  float key = 1.-smoothstep(.05-px,.05+px,abs(border-.35));
-  vec3 block = mix(vec3(.394,.377,.342),vec3(.39,.116,.067),red);
-  float fade = 1.-smoothstep(.024,.13,px);
-  block *= 1.+fade*(.24*(h21(floor(tile))-.5)-.49*grout-.39*key);
-  return block*(.67+.18*grain+.31*age)*mix(1.,.57,night);
+  vec3 base = vec3(.394,.377,.342)*(.67+.18*grain+.31*age)*mix(1.,.57,night);
+  if (p.y < 292.) {
+    vec2 tile = p * vec2(5.,10.);
+    tile.x += .5 * mod(floor(tile.y),2.);
+    vec2 joint = (.5-abs(fract(tile)-.5))*vec2(.20,.10);
+    float grout = (1.-smoothstep(.003-px,.003+px,min(joint.x,joint.y)))*min(1.,.006/px);
+    float fade = 1.-smoothstep(.024,.13,px);
+    base *= 1.+fade*(.24*(h21(floor(tile))-.5)-.49*grout);
+    base = mix(tar,base,smoothstep(0.,1.2,p.y));
+  }
+  // August 2026, Dingi Khoi. Dust and cracks continue out to the crossing.
+  if (p.y > 286.) {
+    vec3 slab = concreteAt(world,1.,grain,night)*vec3(.82,.91,1.07);
+    vec3 wear = texture2D(tW,world/5.3).rgb;
+    slab *= 1.-.22*wear.r-.11*wear.g;
+    // Broken concrete in front of the gate. Keep the chips flat under the tyres.
+    vec2 d = p-vec2(-1.7,355.5);
+    float radius = length(vec2(.67*d.x,d.y+.16*d.x))+.46*(wear.b-.5);
+    float rubble = 1.-smoothstep(.52-px,.82+px,radius);
+    float chips = (h21(floor(world*19.))-.5)*(1.-smoothstep(.01,.06,px));
+    slab *= mix(1.,.47+.38*chips+.15*(grain-1.),rubble);
+    base = mix(base,slab,smoothstep(286.,292.,p.y));
+  }
+  return base;
 }
 
 // A dusty gutter, irregular tide marks and oil where vehicles stand.
