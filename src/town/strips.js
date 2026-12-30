@@ -3,7 +3,9 @@
 const roads = new Map();
 function pair(kind, ...ways) { for (const id of ways) roads.set(id,kind); }
 pair('sixth',318323095,318323098);
-pair('haider',10316238,230172024);
+// Haider Road (Lawrence Road) faces three pieces of Haider Road.
+const haiderThrough = 10316238;
+pair('haider',haiderThrough,230172022,230172024,230172025);
 pair('kashmir',203048384,230805727,203058393,688983175);
 pair('liaqat',230824100,230824103);
 pair('bakery',230805723,773659568,264416235);
@@ -15,12 +17,13 @@ export const yellowEdge = (kind,x,z) => (kind === 'haider' || kind === 'kashmir'
 // Split at the limits of the photographed section too. Otherwise a
 // long pavement edge can leave a gap in the last metre of the bed.
 const limits = {
-  sixth: [280,1083], haider: [-1446,-1280], kashmir: [-618,-352],
+  sixth: [280,1083], kashmir: [-618,-352],
   liaqat: [-882,-497], bakery: [-36,151], iqbal: [-394,-15], fourth: [163,548]
 };
 const mall = [-1356,-1278];
 export function stretch(kind,x,z) {
   if (!kind) return false;
+  if (kind === 'haider') return true;
   const ends = kind === 'kashmir' && z > 510 ? mall : limits[kind];
   const t = kind === 'bakery' ? z : x;
   return t > ends[0] && t < ends[1];
@@ -29,11 +32,18 @@ export function stretch(kind,x,z) {
 // Require the two facing halves. A side road or a turn can pass through
 // this area too. The map supplies the outline of every opening.
 export function stripAt(town,x,z) {
-  let first;
+  let first, haiderSide;
   for (const q of town.near(x,z)) {
     if (q.lat <= 0 || q.e > 10) continue;
     const k = stripRoad(q.S);
     if (!stretch(k,x,z)) continue;
+    if (k === 'haider') {
+      // Two pieces on the same side also meet at each junction.
+      const side = q.S.edges[0][15] === haiderThrough;
+      if (haiderSide !== undefined && side !== haiderSide) return k;
+      haiderSide = side;
+      continue;
+    }
     if (first === k) return k;
     first = k;
   }

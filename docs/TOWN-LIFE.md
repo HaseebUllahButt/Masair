@@ -89,7 +89,7 @@ Single frames of street films, looked at on 25 December 2026. The frames are not
 **Read, not seen** (newspapers and Wikipedia "Saddar, Rawalpindi", looked at on 27 December 2026):
 - **Iqbal Road:** the old Trunk Bazaar (dawn.com/news/1725551 and 1356734). So it has piles of painted steel trunks.
 - **Kashmir Road:** ready-made clothes, car parts, tailors. **Canning Road:** carpets and handmade goods. **Adamjee Road:** spare parts and phones.
-- **Haider Road:** banks, photocopy shops, handicrafts, and the parking of Saddar (dawn.com/news/1879800). So its wide middle strip holds rows of bikes and cars.
+- **Haider Road:** banks, photocopy shops, handicrafts, and the parking of Saddar (dawn.com/news/1879800). Cars park at an angle beside the shops. The middle strip has clipped bushes.
 - **Railway, Station and Hospital Road, the other Saddar streets, Jamia Masjid al-Hanan, Imam Barra and Purana Qilla Road:** a guess.
 
 Guessed: which shop stands where, heights that the map does not know, the houses in the gaps, every pole, bike, stall and person.
@@ -194,7 +194,7 @@ and U-turn. Street numbers below refer to the Pindi pack.
 | Street | Daylight evidence, seen | Extent in game metres, estimated |
 | --- | --- | --- |
 | Sixth 6/7 | KartaView 1999471049 on 30 June and 2000081801, 2000081849 and 2000081881 on 1 July 2024, west of the flyover. Paving, black and yellow kerb, shade trees, palms, bushes and lamps with two arms. | x 280 to 1083 |
-| Haider 100/102 | KartaView 1999536073, 1999536089 on 30 June 2024 near the GPO. Yellow line, black and yellow kerb, round clipped shrubs and lamps with two arms. | x -1446 to -1280 |
+| Haider 100 to 103 | KartaView 1999535785, 1999536073, 1999536089, 1999536601 and 1999536681 on 30 June 2024. Yellow line, black and yellow kerb, round clipped shrubs and lamps with two arms. | Full divided length of Haider Road and Haider Road (Lawrence Road). Paint between photos is estimated. Keep the mapped gaps. |
 | Kashmir 93/96 | KartaView 2000069113, 2000069145 on 1 July 2024, west from 33.60021, 73.06093. Narrow dusty concrete strip. | x -618 to -352 |
 | Kashmir 98/99 | KartaView 1999533993 on 30 June 2024 at 33.594737, 73.050441. Yellow line, bare black and yellow kerb, lamp posts. The short palms stand on the outside pavement. | x -1356 to -1278 south of Haider. |
 | Liaqat 69/70 | July 2026 street views l1 near Fowara and mo2, m1 near Moti Masjid. Plain kerb near Fowara. KartaView 1999553225 and 1999501177 on 30 June 2024 show dark concrete boxes with raised diamonds, palms, shrubs and twin lamps near the mosque. | x -882 to -497. The boxes start near x -735. |
