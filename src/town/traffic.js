@@ -730,7 +730,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     if (who) this.noseToNose(c, P);
     this.rollBack(c, P, dt);
     if (who?.person || c.room4 > 0) this.askAside(c, P, dt);
-    if (leg?.S.pack) this.leanOn(c, P);
+    if (leg?.S.pack || c.frees || who?.c && c.still > 4) this.leanOn(c, P);
     const bend = this.bendAhead(c, P);
     if (c.near && c.leg?.S.pack) for (const o of c.zones) if (o.held && this.wide2(c.leg.S) && !this.wide2(this.town.streets[o.way >> 1]) && this.slanted(c, o)) P.crawl = Math.min(P.crawl, this.beside5(c, o));
     const v0 = Math.min(c.v0, P.crawl, Math.sqrt(bend));
@@ -864,14 +864,44 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     }
     if (c.room4 > 0) { c.room4 -= dt; if (!(c.rev > 0) && P.gap < 6) { P.gap = .05; P.lead = 0; } }
   }
-  /** two that wait for each other on a wide road */
+  /** two that wait for each other */
   leanOn(c, P) {
     const { who, leg, B, n, far } = P;
     // Islamabad: two that run the same way lean on each other, and each waits for the other. The one in front drives out slowly
     if (leg?.S.pack) {
       const b = who?.c; if (c.still > 2.5 && b && b.v < .3 && P.gap < .6 && !c.halt && b.ch * c.ch + b.sh * c.sh > .2) { const dx = b.x - c.x, dz = b.z - c.z, on = dx * (c.ch + b.ch) + dz * (c.sh + b.sh); if (Math.abs(dz * c.ch - dx * c.sh) > .3 && (Math.abs(on) > .4 ? on < 0 : c.id < b.id)) { c.frees = b; c.freeT = this.t + 3; } }
       if (c.frees && this.t < c.freeT) { const L = this.others ??= []; let m = 0; for (let k = 0; k < n; k++) if (B[k].c !== c.frees) L[m++] = B[k]; const now = this.room(c, L, m, c.side, far); if (now > P.gap) { P.gap = now; P.lead = this.lead; P.crawl = Math.min(P.crawl, 2); } } else c.frees = null;
+      return;
     }
+    // Elsewhere two can end nose to flank where their ways join. Whoever can
+    // really drive out past the other goes, slowly, and the other one stands.
+    const b = who?.c;
+    if (!c.frees && b && c.still > 4 && b.still > 4 && b.front === c && P.gap < 1.5 && !c.halt && !c.rest && !(b.frees === c && this.t < b.freeT) && this.slips(c, b)) { c.frees = b; c.freeT = this.t + 4; }
+    if (!c.frees) return;
+    if (this.t >= c.freeT || c.frees.v > .3) { c.frees = null; return; }
+    const L = this.others ??= []; let m = 0;
+    for (let k = 0; k < n; k++) if (B[k].c !== c.frees) L[m++] = B[k];
+    const now = this.room(c, L, m, c.side, far);
+    if (now > P.gap) { P.gap = now; P.lead = this.lead; P.crawl = Math.min(P.crawl, 1.5); }
+  }
+  /** can c drive the next 4 m of its line without touching b, who stands? */
+  slips(c, b) {
+    const T = c.line; let first = null;
+    for (let d = 0; d <= 4; d += .25) {
+      const u = c.u + d, i = Math.floor(u), f = u - i;
+      if (i < 1 || i + 2 >= T.x.length) return false;
+      const ex = T.x[i + 1] - T.x[i], ez = T.z[i + 1] - T.z[i], l = Math.hypot(ex, ez) || 1, ch = ex / l, sh = ez / l;
+      const dx = b.x - (T.x[i] + ex * f - sh * c.side), dz = b.z - (T.z[i] + ez * f + ch * c.side);
+      const C = Math.abs(ch * b.ch + sh * b.sh), S = Math.abs(ch * b.sh - sh * b.ch);
+      const apart = Math.max(
+        Math.abs(dx * ch + dz * sh) - c.hl - b.hl * C - b.hw * S,
+        Math.abs(dz * ch - dx * sh) - c.hw - b.hl * S - b.hw * C,
+        Math.abs(dx * b.ch + dz * b.sh) - b.hl - c.hl * C - c.hw * S,
+        Math.abs(dz * b.ch - dx * b.sh) - b.hw - c.hl * S - c.hw * C);
+      first ??= Math.min(.05, apart - .01);
+      if (apart < Math.max(.01, first)) return false;
+    }
+    return true;
   }
   /** the square of the speed that the bends ahead allow */
   bendAhead(c, P) {
