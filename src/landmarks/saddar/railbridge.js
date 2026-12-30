@@ -25,14 +25,14 @@ function bridge(o) {
       const e = end - g_ * 6, T = [[U(0, 1.9), 0], [U(-D, 1.9), -D]]; F.face(order([[T[1][0], rail, -D], [e, rail, -D], [e, rail, 0], [T[0][0], rail, 0]]).slice().reverse(), BANK);
       F.face(order([[e, rail, 0], [end, -.5, S], [U(S, 1.9), -.5, S], [T[0][0], rail, 0]]), BANK, .9); F.face(order([[T[1][0], rail, -D], [U(-D - B, 1.9), -.5, -D - B], [end, -.5, -D - B], [e, rail, -D]]), BANK, .8); F.face(order([[e, rail, -D], [end, -.5, -D - B], [end, -.5, S], [e, rail, 0]]), BANK, .85);
       for (const [d, q] of [[0, S], [-D, -D - B]]) { const tri = [[U(d, 1.5), rail + .3, d], [U(q, 1.5), -.5, q], [U(d, 1.5), -.5, d]], back = tri.slice().reverse(); F.face(tri, SAND, .9); F.face(back, SAND, .9); if (lod) continue; F.plain(() => F.bar([U(d, 1.5), rail + .34, d], [U(q, 1.5), -.4, q - Math.sign(q - d) * .2], .13, SAND2)); }
-      if (lod < 2) for (let i = 0, n = Math.floor(Math.abs(e - T[0][0]) / (lod ? 5 : 2.6)); i < n; i++) for (const [s, q0, q1] of [[1, 0, S], [-1, -D, -D - B]]) { if (Math.abs(q1 - q0) < 1) continue; const t = ((i * 37 + (s > 0 ? 11 : 29)) % 10) / 10, k = .12 + t * .6, u = U(q0 + (q1 - q0) * k, 3.8) + g_ * (i + t) * (lod ? 5 : 2.6), r = .7 + t * .6; F.tube(u, q0 + (q1 - q0) * k, rail * (1 - k) - .5, rail * (1 - k) + r * 1.25, r, r * .4, lod ? 5 : 7, P(L.LEAF, [0x66793c, 0x7c8648, 0x55703a][i % 3])); }
+      if (lod < 2) for (let i = 0, n = Math.floor(Math.abs(e - T[0][0]) / (lod ? 5 : 2.6)); i < n; i++) for (const [s, q0, q1] of [[1, 0, S], [-1, -D, -D - B]]) { if (Math.abs(q1 - q0) < 1) continue; const t = ((i * 37 + (s > 0 ? 11 : 29)) % 10) / 10, k = .12 + t * .6, u = U(q0 + (q1 - q0) * k, 3.8) + g_ * (i + t) * (lod ? 5 : 2.6), r = .65 + t * .5; F.tube(u, q0 + (q1 - q0) * k, rail * (1 - k) - .5, rail * (1 - k) + r * 1.25, r, r * .4, lod ? 5 : 7, P(L.LEAF, [0x66793c, 0x7c8648, 0x55703a][i % 3])); }
     }
     if (o.more) o.more(F, lod, { at, a, z, v, top });
   };
   const solid = [], n = Math.max(2, Math.round(D / 2.5)), cut = (d0, d1, w, g_, o = 0) => { const p = [at(w, d0), at(w, d1)]; return (g_ < 0 ? Math.max(...p) : Math.min(...p)) + g_ * o; };
   for (let i = 0; i < n; i++) { const d0 = -D - .15 + i * (D + .3) / n, d1 = d0 + (D + .3) / n; solid.push({ box: [far0, cut(d0, d1, a, -1), d0, d1], y0: 0, y1: top + .4 }, { box: [cut(d0, d1, z, 1), far1, d0, d1], y0: 0, y1: top + .4 }); const e = [at(m, d0), at(m, d1)]; solid.push({ box: [Math.min(...e) - .6, Math.max(...e) + .6, d0, d1], y0: -.6, y1: v }); }
   for (const [w, g_, end, S, B] of [[a, -1, far0, o.S[0], o.B[0]], [z, 1, far1, o.S[1], o.B[1]]]) for (const [d0, d1] of [[.15, S / 2], [S / 2, S], [-D - .15 - B / 2, -D - .15], [-D - B, -D - .15 - B / 2]]) if (d1 - d0 > .3) solid.push({ box: [end, cut(d0, d1, w, g_, 1), d0, d1].map((q, i, l) => i < 2 && g_ > 0 ? l[1 - i] : q), y0: 0, y1: top });
-  solid.push({ box: [at(a, 0) - 2, at(z, 0) + 2, -D - .2, .2], y0: v, y1: top + .4 });
+  solid.push({ box: [Math.min(at(a, 0), at(a, -D)) - 2, Math.max(at(z, 0), at(z, -D)) + 2, -D - .2, .2], y0: v, y1: top + .4 });
   return { draw, solid, size: [2 * Math.max(-far0, far1) + .2, D + Math.max(...o.B) + Math.max(...o.S) + .2, top + 2.4] };
 }
 /** a place whose front line is the wall, though things stand up to `ahead` metres before it (as in marrir.js) */
