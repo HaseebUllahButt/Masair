@@ -13,12 +13,12 @@
 | Place | Street | Pictures | Shape | Mark | Game |
 |---|---|---|---|---|---|
 | Asghar Mall College | Holy Family Road | visitors, 2023 to 2026 | partly: gate and both ends are a guess | yes | closed |
-| Markazi Jamia Masjid, gate | Jamia Masjid Road | street pictures, Sep 2026 | partly: the shop rows away from the gate | yes | closed |
-| Markazi Jamia Masjid, hall | behind the gate | one visitor, Mar 2024 | good | yes | closed |
+| Markazi Jamia Masjid, gate and shop rows | Jamia Masjid Road | street pictures, Sep 2026 | good; the far end of the right row is small in the picture | yes | stays |
+| Markazi Jamia Masjid, hall | behind the gate | one visitor, Mar 2024 | good | yes | stays |
 | Imambargah Qadeem | Imam Barra Road | one visitor, Mar 2025 | partly: side walls, minaret tops; place good to 5 m | yes | closed |
 | Raja Bazaar arcades | Raja Bazaar | street pictures of both ends only, Jul and Aug 2026 | good at both ends; the middle is estimated in the same style (59 of 94 houses, arches west 153 to 239 m and east 57 to 313 m) | yes for both ends | open, one whole street |
 | Ganj Mandi | Ganj Mandi Road | two visitors, Dec 2025 | partly: low shop on the right; place 10 m | yes, weak | closed |
-| Second mosque, Ahl-e-Hadees | Jamia Masjid Road | visitors, Mar 2022, Feb and Aug 2025 | never built; pictures are ready | - | - |
+| Second mosque, Ahl-e-Hadees | Jamia Masjid Road | visitors, Mar 2022, Feb and Aug 2025; film of 2023 | good; back, rooms and goods are a guess | yes | stays |
 | Dussehra ground | - | none | never a model or a name in the game; plain houses stand there | not | out with its street |
 | TB hospital | - | none | never a model or a name in the game; plain houses stand there | not | out with its street |
 
