@@ -107,7 +107,7 @@
   #hintSpeed, #hintLift { left: max(75%, 50% + 45vh + 45px); bottom: max(6px, 32vh - 97px); translate: -50% 0; }
   #hintKeys, #hintLookKeys, #hintLiftKeys { left: 50%; bottom: 64vh; translate: -50% 0; width: max-content; max-width: 90vw; font-size: 1rem; }
   @media (orientation: portrait) { .veil { background: linear-gradient(to top, rgba(14,11,18,.88), rgba(14,11,18,.58) 34%, rgba(14,11,18,0) 70%); } h1 { font-size: 2.4rem; } #hintSteer, #hintLook, #hintSpeed, #hintLift, #hintKeys, #hintLookKeys, #hintLiftKeys { bottom: 54vh; translate: -50% 0; } #hintSpeed, #hintLift { left: 75%; } }
-  @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.52) 55%, rgba(14,11,18,.06)); } .foot { margin-top: .2em; } .set { min-height: 45px; } .list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: 0 1rem; } }
+  @media (max-height: 460px) { .veil { background: linear-gradient(to top, rgba(14,11,18,.86), rgba(14,11,18,.52) 55%, rgba(14,11,18,.06)); } .foot { margin-top: .2em; } .set { min-height: 45px; gap: .7em; } .set b { white-space: nowrap; } .list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.8rem), 1fr)); gap: 0 .8rem; } }
   /* the map (src/ui/map.js): bottom left; where thumbs ride it lies above them, top left. A tap opens the large one */
   #map { position: fixed; z-index: 3; left: max(18px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: calc(var(--h) * 1.3); padding: 0; background: none; border-radius: 0; color: var(--cream); font-weight: 500; text-align: left; opacity: 0; visibility: hidden; transition: opacity .5s; --h: clamp(100px, 17vh, 260px); }
   #pause .foot.main { justify-content: flex-start; }
