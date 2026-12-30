@@ -63,6 +63,6 @@ export const paceOf = (S, level) => byApron(S) ? APRON[S.name].pace[level] ?? 1 
 export const byApron = S => !!S?.oneway && !!APRON[S.name];
 // Jinnah and Faisal Avenue: the survey counted 33,000 to 73,000 vehicles a day for each direction. The game aims at 60 to 70 % of that,
 // because every vehicle costs drawing time and the rider needs free ways between them (docs/TOWN-FLOW.md).
-const WIDE = { 'Jinnah Avenue': { cars: 85, folk: 0 }, 'Faisal Avenue': { cars: 85, folk: 0 } };
+const WIDE = { 'Jinnah Avenue': { cars: 98, folk: 0 }, 'Faisal Avenue': { cars: 110, folk: 0 } };
 export const busy = S => (S.pack && WIDE[S.name] || (byApron(S) ? APRON[S.name] : BUSY[S.name])) ?? FRONTAGES[S.name] ?? CALM;
 export const bazaar = name => !!BUSY[name];
