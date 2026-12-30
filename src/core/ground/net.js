@@ -1,6 +1,6 @@
 // Everything the ground needs to know about a place: which road surface is here, how high the land
 // lies, what stands around it. Pure numbers, runs in the worker.
-import { roadsideRise } from './murree.js';
+import { officeLevel, officeLand, roadsideRise } from './murree.js';
 import { covered } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -77,6 +77,7 @@ export class Net {
     for (const l of route.links ?? []) this.add({ id: l.id, route: 0, w: l.w, pts: densify(l.pts, 2), cls: 'service', lanes: 2, oneway: false, kind: 'road' });
     this.replaced = new Set((route.ways ?? []).flatMap(w => w.replaces ?? []));
     route.uturns.forEach((u, i) => this.add({ id: 'uturn' + i, route: 0, w: 8.4, pts: u.raw.map(p => [p[0], p[1], p[2]]), cls: 'uturn' }));
+    this.officeLevel = officeLevel(this);
     this.built = true; this.mgrid = new Map(); this.mnear = new Map();
     for (let i = 0; i < metro.track.length; i++) { const t = metro.track[i], k = key(Math.floor(t[0] / CELL), Math.floor(t[2] / CELL)); (this.mgrid.get(k) ?? this.mgrid.set(k, []).get(k)).push(t); }
   }
@@ -190,9 +191,16 @@ export class Net {
   }
   /** the land without cuts: terrain, drawn up or down to meet the ridable road where that lies on the ground */
   land(x, z) {
-    const T = this.terrain.height(x, z), q = this.nearMain(x, z); if (!q) return T;
-    const e = q.y - this.terrain.height(q.x, q.z), g = 1 - smooth(0.5, 1.3, Math.abs(e)); if (g <= 0) return T;
-    return T + (q.y + (q.r.deep ? 0.04 : roadsideRise(q)) - T) * g * (1 - smooth(6, 24, q.e));
+    const q = this.nearMain(x, z);
+    return this.landAt(x, z, q, q?.r.deep ? .04 : .10);
+  }
+  landAt(x, z, q, rise) {
+    let y = this.terrain.height(x, z);
+    if (q) {
+      const e = q.y - this.terrain.height(q.x, q.z), g = 1 - smooth(.5, 1.3, Math.abs(e));
+      if (g > 0) y += (q.y + roadsideRise(q, rise) - y) * g * (1 - smooth(6, 24, q.e));
+    }
+    return z > -1040 && z < -970 && x > -40 && x < 30 ? officeLand(x, z, y, this.officeLevel) : y;
   }
   /** the ground mesh: as land(), but tucked under road and pavement and cut away in an underpass */
   floor(x, z) {
