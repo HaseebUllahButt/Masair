@@ -859,7 +859,7 @@ export class Locals {
     if (c.bike) this.besideTurn(c, P);
     if (zone) this.askTurn(c, P);
     if (c.end) { const d = T.x.length - 1 - c.u - c.hl - 1; if (d < P.gap) { P.gap = Math.max(.05, d); P.lead = 0; } }
-    if (this.rounds.size && c.leg?.S.pack && P.gap > .05 && c.zones.some(o => o.held && o.b > c.u && this.roundOf(o))) this.sideBy(c, P);
+    if (this.rounds.size && c.leg?.S.pack && P.gap > .05 && (this.rounds.has(c.leg.S) || c.zones.some(o => o.held && o.b > c.u && this.roundOf(o)))) this.sideBy(c, P);
     if (c.patient < 0) c.patient = Math.min(0, c.patient + dt); else if (c.v < 4 && P.gap > .05) { const tight = c.zones.some(o => Math.abs(o.bend) > 2.2 && o.a - c.u < 3 && o.b > c.u); if ((tight || c.near) && this.brushes(c, P, tight)) { if ((c.patient += dt) > (c.near && this.who?.soft === 1 || !tight ? 5 : 60 /* the row on the big road moves in the end */)) c.patient = -6; /* not without end: the other one may wait for him too. Then he has six seconds to get past */ } else c.patient = Math.max(0, c.patient - dt); }
     if (who?.soft) this.horn(c, P);
     this.advance(c, P, dt, v0);
@@ -1105,7 +1105,7 @@ export class Locals {
       let ch = sample(T.x, u + e) - sample(T.x, u - e), sh = sample(T.z, u + e) - sample(T.z, u - e); const l = Math.hypot(ch, sh) || 1; ch /= l; sh /= l;
       const side = c.side, x = sample(T.x, u) - sh * side, z = sample(T.z, u) + ch * side, a = nose * Math.exp(-straight(c, v) * t), k = Math.cos(a), q = Math.sin(a);
       const gap = apart(x, z, ch * k - sh * q, sh * k + ch * q, c, b, b.x + C * b.v * t, b.z + S * b.v * t);
-      if (gap < .06 && gap < now - .02) return true;
+      if (gap < .06 && gap < now - .02 && gap < apart(c.x, c.z, c.ch, c.sh, c, b, b.x + C * b.v * t, b.z + S * b.v * t) - .02 /* it is his own move that closes it: else he had better drive on */) return true;
     }
     return false;
   }
