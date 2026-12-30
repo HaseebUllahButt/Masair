@@ -13,16 +13,25 @@ import shapely as sh
 from shapely.ops import substring
 import build
 from arch import read, write
+from market import polygon
 from old_city import surface
 
 GROUPS = {
     1: [23526301, 263937153, 254853652, 256127044, 256127045, 491118043, 491118047, 491118045],
     2: [236032062, 23872300, 23131129, 23131119, 22752404, 23526648],
+    3: [23985623, 23985575, 318321581, 254851510, 833360042, 728823649, 574157570,
+        318321578, 625705893, 625705892, 684436803, 23492700, 444139718,
+        625705928, 444139715, 833367135, 1590611179, 625705903, 833367134],
 }
 MOUTHS = {254853652: ('committee-n', 0), 23526648: ('north', -1)}
 PARTS = {
     # Both one-way streets already run as far as Asghar Mall Road.
     491118043: slice(4, None), 491118045: slice(0, 5),
+    # Stop on the west side of Commercial Market Road. Beyond this point
+    # Fourth Road runs down the middle of the existing walking street.
+    23985575: slice(0, 14), 444139715: slice(7, 10),
+    684436803: slice(0, 9), 833367135: slice(1, None),
+    1590611179: slice(0, 3), 625705903: slice(0, 2), 833367134: slice(0, 2),
     236032062: slice(19, None),  # From Railway Road, inside the terrain.
     23131119: slice(0, 18),  # Stop at the Holy Family crossing before the Saidpur houses.
 }
@@ -194,7 +203,25 @@ def extend(index, cells, group, city):
     for key in sorted(k for k,_ in build.tiles(sh.transform(skirt,lambda p:p/100))):
         i,j = map(int,key.split('_'))
         box = sh.box(i*20000,j*20000,(i+1)*20000,(j+1)*20000)
-        surface(tile(key),box,paving,skirt,disks)
+        c = tile(key)
+        # Commercial Market stores the central strip and the arch lane as
+        # separate shapes with their own finishes. Keep these intact.
+        div = dict(c.get('divider', []))
+        separate = [(c['walks'][n], kind) for n,kind in div.items()]
+        c['walks'] = [p for n,p in enumerate(c['walks']) if n not in div]
+        lane = c['asphalt'].pop(c['arcade']) if 'arcade' in c else None
+        for outline in [p for p,_ in separate] + ([lane] if lane else []):
+            if skirt.intersection(polygon(outline)).area:
+                raise ValueError(f'Road enters protected market space in {key}')
+        surface(c,box,paving,skirt,disks)
+        if lane:
+            c['arcade'] = len(c['asphalt'])
+            c['asphalt'].append(lane)
+        if separate:
+            c['divider'] = []
+            for p,kind in separate:
+                c['divider'].append([len(c['walks']),kind])
+                c['walks'].append(p)
     clear = skirt.buffer(2)
     sh.prepare(clear)
     for c in cells.values():
