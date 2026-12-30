@@ -307,11 +307,12 @@ function splitUpload(section,mesh){
   if(indices.length)flush();
 }
 
-function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], rise = 9.9 }, ctx, lod) {
+function buildLevel({ track, supports, zones, access, pierSpacing = 28, stations = [], rise = 9.9 }, ctx, lod) {
   // The map exports heights of the running surface. Sink the base into the terrain.
   const riseAt = (x, y, z) => (ctx?.terrain?.height ? Math.max(6, y - footAt(x, z, ctx.terrain.height(x, z))) : rise);
   const group = new T.Group();
   group.name = 'metro';
+  const beams=zones?.filter(z=>z.kind==="beam");
   let pierIndex = 0, k = kit(),
     length = 0,
     nextPier = 0,
@@ -407,24 +408,24 @@ function buildLevel({ track, supports, access, pierSpacing = 28, stations = [], 
       const xx = x + along * Math.sin(angle), zz = z + along * Math.cos(angle);
       const top = y + along * (q.y-p.y)/len;
       const finish=finishAt(xx,zz), cast=pierCast(pierIndex,finish);
-      // At Marir the median runs beside the deck. The single shaft
+      // At several stations the median runs beside the deck. The single shaft
       // flares into a long eastern arm and a short outer lip.
-      const marir=!!supports && pierIndex>=36 && pierIndex<=41 && legs[0]>0;
-      if (supports && (marir || pierIndex>=3 && pierIndex<=10) && legs.length===1){
+      const offsetArm=legs[0]>0 && (pierIndex>=36 && pierIndex<=41 || beams?.[pierIndex-1]?.arm);
+      if (supports && (offsetArm || pierIndex>=3 && pierIndex<=10) && legs.length===1){
         if(pierIndex===10)saddarStair(k,lod);
         const c=Math.cos(angle),s=Math.sin(angle),offset=legs[0];
         const px=xx+offset*c,pz=zz-offset*s,h=riseAt(px,top,pz)+.55;
         shaft(k,px,top-h,pz,angle,h-4.7,lod,pierIndex,finish);
         const beam=(x,y,w,height,d,col)=>k.box(xx+x*c,top+y,zz-x*s,w,height,d,col,0,'concrete',0,angle);
         // Broad terminal deck. The flare meets a shallow rib, not a deep crosshead.
-        const right=marir ? offset+1.8 : 4.6+6.6*Math.max(0,Math.min(1,(nextPier+along-31)/31,(278-nextPier-along)/30));
+        const right=offsetArm ? offset+1.8 : 4.6+6.6*Math.max(0,Math.min(1,(nextPier+along-31)/31,(278-nextPier-along)/30));
         beam((right-4.6)/2,-1.69,right+4.6,.46,2.18,cast);
         if(lod===2)beam(offset,-3.31,2.4,2.78,2.16,cast);
         else{
           const rim=[[.63,-4.7],[.68,-4.24],[.83,-3.78],[1.08,-3.32],
             [1.45,-2.87],[1.93,-2.48],[2.56,-2.15],[3.24,-1.92]];
-          const outer=marir ? rim.map(([x,y])=>[.63+(x-.63)*.44,y]) : rim;
-          const inner=marir ? rim.map(([x,y])=>[.63+(x-.63)*1.65,y]) : rim;
+          const outer=offsetArm ? rim.map(([x,y])=>[.63+(x-.63)*.44,y]) : rim;
+          const inner=offsetArm ? rim.map(([x,y])=>[.63+(x-.63)*Math.max(1.65,offset*.29),y]) : rim;
           const shape=new T.Shape([...outer,...inner.slice().reverse().map(([x,y])=>[-x,y])].map(([x,y])=>new T.Vector2(x,y)));
           k.geo(new T.ExtrudeGeometry(shape,{depth:2.16,bevelEnabled:false}).translate(0,0,-1.08).rotateY(angle).translate(px,top,pz),cast,'concrete');
           beam((right-4.6)/2,-1.54,right+4.61,.09,2.21,seam);
