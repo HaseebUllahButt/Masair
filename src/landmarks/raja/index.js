@@ -1,4 +1,4 @@
 // Fowara Chowk, Raja Bazaar, Ganj Mandi and Liaquat Road. A place goes to town/done.js when its street opens; until then it waits in town/waiting.js.
-import walk from './walk.js'; import fowara from './fowara.js'; import bank from './bank.js'; import royal from './royal.js'; import jamia, { hallSpot } from './jamia.js'; import lalHaveli from './lalhaveli.js'; import savour from './savour.js'; import moti from './moti.js'; import islamia from './islamia.js'; import ganjMandi from './ganjmandi.js';
+import walk from './walk.js'; import orange from './orange.js'; import fowara from './fowara.js'; import bank from './bank.js'; import royal from './royal.js'; import jamia, { hallSpot } from './jamia.js'; import lalHaveli from './lalhaveli.js'; import savour from './savour.js'; import moti from './moti.js'; import islamia from './islamia.js'; import ganjMandi from './ganjmandi.js';
 export const OPEN = [jamia, hallSpot, bank, royal, fowara]; // their streets can be ridden now
-export const LATER = [...walk, lalHaveli, savour, moti, islamia, ganjMandi];
+export const LATER = [...walk, orange, lalHaveli, savour, moti, islamia, ganjMandi];

@@ -28,6 +28,7 @@ export const FRONTS = {
   // the short part of Commercial Market Road east of the round crossing: no picture shows it. One board for each shop as in the photos of the road beside it (estimated)
   arches: row({ boards: [.92, .04, 0], open: [.92, .02, .06], one: .4, pale: .16, blade: .02, roof: 0, awning: 0, painted: 0, feet: 0, glass: 1, seen: 'estimated' }),
   // the lane with the brick arches: the arch before the shop carries the board, the shop behind it has none
+  walk: row({ boards: [.5, 0, 0], open: [.8, 0, .2], one: .2, pale: .1, blade: 0, roof: 0, awning: 0, painted: 0, feet: 0, seen: '4 pictures, August 2026' }), // behind the arches of Raja Bazaar
   archlane: row({ boards: [.06, 0, 0], open: [.94, .01, .05], one: .4, pale: .1, blade: 0, roof: 0, awning: 0, painted: 0, feet: 0, glass: 1, seen: 'film yHsts0tdhkU' }),
   // Banni Chowk, film 6vLalxe4Hiw by day: large pale boards on the roof edge of low shops, nearly all shops open
   chowk: row({ boards: [.66, .24, .02], open: [.88, .03, .09], pale: .55, blade: .1, awning: .5 }),
@@ -46,6 +47,7 @@ export const MIX = {
 /** the same for the looks of the town streets */
 export const LOOK_MIX = {
   saddar: ['office', 'cloth', 'shoes', 'phone', 'food', 'modern'],
+  raja: ['cloth', 'shoes', 'jewel', 'home', 'modern', 'grocery'],
   bikes: ['food', 'tea', 'grocery', 'phone', 'office', 'home'], lane: ['grocery', 'tea', 'cloth', 'home', 'food'], cream: ['shoes', 'food', 'home', 'grocery', 'cloth', 'phone'], brown: ['cloth', 'food', 'jewel', 'grocery', 'home', 'tea'], market: ['cloth', 'shoes', 'food', 'phone', 'health', 'modern'], mall: ['modern', 'cloth', 'shoes', 'phone', 'food'],
 };
 /** who hangs a board before an upper floor */

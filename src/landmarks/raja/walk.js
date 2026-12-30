@@ -2,18 +2,17 @@
 // Shape from street pictures of July and August 2026 at both ends. The length and the side lanes follow OpenStreetMap. The number of bays, planters and benches between the ends is a guess.
 import { L, mat, night, round, roll } from '../road/parts.js';
 const BRICK = mat(L.BRICK, 0xc07a64), RING = mat(L.BRICK, 0xa85c48), INNER = mat(L.BRICK, 0x9a6050), COPE = mat(L.CONCRETE, 0xb06a54), BLACK = mat(L.METAL, 0x1b1c1e), STEEL = mat(L.METAL, 0xb9bdbd), POST = mat(L.METAL, 0x8e9294), LAMP = mat(L.METAL, 0xf4f1e6, night(1, 4)), SOIL = mat(L.PLASTER, 0x5a4636), BUSH = mat(L.LEAF, 0x7f9a4c), PALM = mat(L.LEAF, 0x93a858), SLATS = mat(L.WOOD, 0x9a4e34), GAP = mat(L.METAL, 0x3c2620), GREEN = mat(L.METAL, 0x2f8f4a), TILES = mat(L.PAVE, 0xc4b2a2), BAND = mat(L.PAVE, 0xa8705c), DARK = mat(L.METAL, 0x33291f);
-export const A = [-892.2, -1445], T = [.0685, -.99765], N = [.99765, .0685], HALF = 10, DEEP = .9, FROM = 8, TO = 361, PARTS = 4, LONG = (TO - FROM) / PARTS;
-const GAPS = { west: [[144, 153], [223, 231.5]], east: [[156, 164.5], [264, 270], [305, 313], [328, 334]] }, BAY = 3.7, KEYS = ['dawa', 'madina', 'cloth', 'bartan', 'perfume', 'shoes', 'cap', 'dari', 'jewel', 'toys', 'dress', 'store', 'khayyam', 'attar'];
-/** the bays of one side: [middle, width, height, number], in metres along the street */
-function bays(side) { const out = []; let a = FROM; for (const [g, h] of [...GAPS[side], [TO, TO]]) { const n = Math.max(1, Math.round((g - a) / BAY)), w = (g - a) / n; for (let i = 0; i < n; i++) { const k = out.length; out.push([a + (i + .5) * w, w, 5.1 + (Math.floor(k / 5) % 3) * .16, k, i === 0, i === n - 1]); } a = h; } return out; }
-function bay(G, w, h, k, first, last, lod) { // front at d 0, the wall goes .9 m back
+import { A, T, N, HALF, DEEP, FROM, TO, GAPS, bays, bare, boardOf } from './bays.js';
+const PARTS = 4, LONG = (TO - FROM) / PARTS, SHUT = mat(L.SHUTTER, 0x7d8386);
+function bay(G, w, h, k, first, last, lod, key, shut) { // front at d 0, the wall goes .9 m back. shut: no house stands behind it, so it has a shutter of its own
   const a = -w / 2, b = w / 2, p = .4, r = b - p, spring = 2.75, top = 4.15, seg = lod ? 3 : 12;
   if (lod > 1) { G.wall(a, b, 0, h, 0, BRICK); G.wall(-r, r, 0, 3.7, .03, mat(L.FARSHOP, 0xb8a894, night(.5, 4))); return; }
   const c = Array.from({ length: seg + 1 }, (_, i) => { const t = Math.PI * (1 - i / seg); return [Math.cos(t) * r, spring + Math.sin(t) * (top - spring)]; });
   G.box(a, a + p, 0, h, 0, 0, BRICK, 'blrtu', 1, .8); G.box(b - p, b, 0, h, 0, 0, BRICK, 'blrtu', 1, .8); for (let i = 0; i < seg; i++) G.face([[c[i][0], c[i][1], 0], [c[i + 1][0], c[i + 1][1], 0], [c[i + 1][0], h, 0], [c[i][0], h, 0]], BRICK);
   const way = [[-r, 0], ...c, [r, 0]]; for (let i = 0; i + 1 < way.length; i++) { const [p0, q] = [way[i], way[i + 1]]; if (Math.hypot(p0[0] - q[0], p0[1] - q[1]) > 1e-3) G.face([[p0[0], p0[1], -DEEP], [p0[0], p0[1], 0], [q[0], q[1], 0], [q[0], q[1], -DEEP]], INNER, .75); }
   G.box(a, b, h, h + .1, -DEEP, .08, COPE, 'blr'); if (first) G.box(a - .02, a, 0, h + .1, -DEEP, 0, BRICK, 'fbrtu', 1, .8); if (last) G.box(b, b + .02, 0, h + .1, -DEEP, 0, BRICK, 'fbltu', 1, .8);
-  const key = KEYS[(k * 5 + 3) % KEYS.length]; if (k % 7 !== 6) G.board(key, -Math.min(1.2, r), 4.36, Math.min(2.4, r * 2), .02, 80);
+  if (shut) { G.wall(-r, r, 0, 3.05, -DEEP + .03, SHUT, .7, .55); G.wall(-r, r, 3.05, top, -DEEP + .02, INNER, .55); }
+  if (key) G.board(key, -Math.min(1.2, r), 4.36, Math.min(2.4, r * 2), .02, 80);
   if (lod) return; G.fine(() => { G.box(a, a + p + .04, 0, .35, 0, .05, RING, 'bu'); G.box(b - p - .04, b, 0, .35, 0, .05, RING, 'bu'); for (let i = 0; i < seg; i++) { const o = (q, s) => [q[0] * s, spring + (q[1] - spring) * s, .035]; G.face([o(c[i], 1), o(c[i + 1], 1), o(c[i + 1], 1.13), o(c[i], 1.13)], RING); } G.box(-.09, .09, top - .02, top + .2, .03, .07, COPE, 'b'); });
 }
 function planter(F, u, y, d, lod, seed) { // a brick box with bushes
@@ -36,8 +35,8 @@ function part(i) {
   const s0 = FROM + i * LONG, mid = s0 + LONG / 2, cx = -HALF - DEEP, mine = s => s >= s0 && s < s0 + LONG, W = bays('west').filter(b => mine(b[0])), E = bays('east').filter(b => mine(b[0]));
   const lamps = [], boxes = [], seats = []; for (let s = 22; s < TO - 6; s += 27) if (mine(s)) lamps.push(s - mid); for (let s = 17, k = 0; s < TO - 8; s += 13.5, k++) if (mine(s)) for (const e of [-1, 1]) { const side = e < 0 ? 'west' : 'east', free = !GAPS[side].some(g => s > g[0] - 4 && s < g[1] + 4); if (!free) continue; ((k + (e > 0)) % 2 ? boxes : seats).push([s - mid, cx + e * 7.6, e]); }
   const build = (F, lod) => {
-    for (const [s, w, h, k, a, b] of W) bay(F.sub(s - mid, F.ground(s - mid, cx - HALF), cx - HALF), w, h, k, a, b, lod);
-    for (const [s, w, h, k, a, b] of E) bay(F.sub(s - mid, F.ground(s - mid, cx + HALF), cx + HALF, Math.PI), w, h, k + 4, b, a, lod);
+    for (const [s, w, h, k, a, b] of W) bay(F.sub(s - mid, F.ground(s - mid, cx - HALF), cx - HALF), w, h, k, a, b, lod, boardOf('west', k), bare('west', s));
+    for (const [s, w, h, k, a, b] of E) bay(F.sub(s - mid, F.ground(s - mid, cx + HALF), cx + HALF, Math.PI), w, h, k + 4, b, a, lod, boardOf('east', k), bare('east', s));
     if (i === 0) gate(F, FROM + 2 - mid, 1, lod); if (i === PARTS - 1) gate(F, TO - 2 - mid, -1, lod); for (const u of lamps) lampPost(F, u, F.ground(u, cx), lod); if (lod > 1) return;
     boxes.forEach(([u, d, e], k) => { const y = F.ground(u, d); planter(F, u, y, d, lod, k + i * 9); if (k % 3 === 1) F.box(u + 1.8, u + 2.25, y, y + .85, d - .22, d + .22, GREEN, 'u'); });
     seats.forEach(([u, d, e]) => bench(F, u, F.ground(u, d), d, e < 0 ? 0 : Math.PI));
