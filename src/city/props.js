@@ -186,7 +186,7 @@ const CHOWK = { turn: -1.798, R: 1.75, A: [-.7, .6], B: [.75, .9], C: [1, -.6] }
 /** its two street lamps, u and d in the frame of the thing */
 export const chowkLamps = F => { const G = F.sub(0, 0, 0, CHOWK.turn); return [[-2.45, .6], [2.9, -.1]].map(([u, d]) => G.at(u, 0, d)); };
 export function chowkTower(F, lo, name) {
-  const G = F.sub(0, 0, 0, CHOWK.turn), { R, A, B, C } = CHOWK, top = 3.7, red = m(L.PLASTER, 0xa9543a), dark = m(L.PLASTER, 0x8a4430), iron = M(0x46302a), steel = M(0x4a443f), paper = m(L.POSTERS, 0xd8d2c4), six = Math.PI / 3, w = R / 2 - .14;
+  const G = F.sub(0, 0, 0, CHOWK.turn), { R, A, B, C } = CHOWK, top = 3.7, red = m(L.PLASTER, 0xcc9076), dark = m(L.PLASTER, 0xa86a52), iron = M(0x5a4238), steel = M(0x4a443f), paper = m(L.POSTERS, 0xd8d2c4), six = Math.PI / 3, w = R / 2 - .14;
   const ring = (k, r, v) => [Math.sin(k * six) * r, v, Math.cos(k * six) * r], quad = (P, mt, ao = 1) => G.m.face(P.map(p => G.at(...p)), [[0, .5], [.6, .5], [.6, 0], [0, 0]], mt.c, ao, mt.l);
   for (let k = 0; k < 6; k++) {
     const post = G.sub(...ring(k, R, 0), -k * six), side = G.sub(...ring(k + .5, R * Math.cos(six / 2), 0), -(k + .5) * six), v0 = top - .27, o = 2.02, n = 1.62;
