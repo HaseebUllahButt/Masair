@@ -1,6 +1,6 @@
 // Materials of the ground: dark smooth asphalt that catches the low sun, and one shared stack of
 // textures for kerbs, pavements, concrete and earth.
-import { SADDAR_DUST, SHOP_TAR } from '../core/ground/murree.js';
+import { SADDAR_DUST, SHOP_TAR, SHOP_EDGE, WARIS_WALK } from '../core/ground/murree.js';
 import { forPieces, withPieces } from '../core/pool.js';
 import { concrete, cover, market, raja } from './bazaar.js';
 import * as THREE from 'three';
@@ -269,15 +269,14 @@ export async function groundMaterials(ctx) {
             sand = mix( sand, worn, fade );
             dust = mix( dust, worn, fade );
           }
-          // Trial only. Fade to the unchanged asphalt within the first metre.
-          // Keep the centre, lane paint, roughness and lamp reflections intact.
-          if ( ${new URLSearchParams(globalThis.location?.search).has('edgeDust') ? 'true' : 'false'}
-            && route > .5 && lat < 0. && vXZ.y > -3200. && vXZ.y < -700.
-            && along > 2040. && along < 4710. ) {
+          // Fade shop dust over the outer half to one metre. Leave the
+          // centre, lane paint and lamp reflections alone.
+          if (vType > .75 && vType < 1. && lat < 0.) {
+            float shop = clamp((1.-vType)/(1.-${SHOP_EDGE}),0.,1.);
             float width = .5 + .5*clamp(drift,0.,1.);
             float rimDust = 1. - smoothstep(.02,width,hw + lat);
             vec3 warm = vec3(.243,.216,.184) * (.7 + .3*grain);
-            pale = mix(pale, max(pale,warm),rimDust*(.50+.24*w0.b)*(1.-.55*w0.r));
+            pale = mix(pale, max(pale,warm),shop*rimDust*(.50+.24*w0.b)*(1.-.55*w0.r));
           }
           // Unmarked grey asphalt with dusty margins at Commercial Market.
           if (abs(vType-3.75)<.01) {
@@ -466,6 +465,12 @@ export async function groundMaterials(ctx) {
           if ( lb == 1 ) { cb = mix( cb, BLOCKS, calm * 0.9 ); nb = mix( nb, FLAT, calm ); }
           if ( urban && lb == 2 && la == 1 ) cb = cityDust( cb );
           float m = smoothstep( 0.30, 0.70, vMix.x + ( w0.b - 0.5 ) * 0.75 * ( 1.0 - abs( vMix.x * 2.0 - 1.0 ) ) + ( ca.g - 0.4 ) * 0.25 ); if ( vMix.x > 0.995 ) m = 1.0; ca = mix( ca, cb, m ); na = mix( na, nb, m ); }
+        // Waris Khan (2000078121). Keep the texture of grit and broken
+        // concrete, but mute the orange earth under sun and shop lights.
+        if (abs(vMix.y - ${WARIS_WALK}./255.) < .001) {
+          float grey = dot(ca, vec3(.30,.59,.11));
+          ca = vec3(.94,1.02,1.10) * (.86*grey+.018) * (1.-.19*w0.r);
+        }
         // Grey hexagons on the south part of the Commercial Market divider.
         // Two staggered rows. Fade the joints before they become smaller than a pixel.
         if ( vMix.y > .24 && vMix.y < .26 && vXZ.y > -3750. && vXZ.y < -3650. ) {
