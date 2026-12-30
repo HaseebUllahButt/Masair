@@ -185,8 +185,10 @@ The index list must go to the card through its own slot (ELEMENT_ARRAY_BUFFER) f
 
 Scenery that is not part of the plan (Islamabad) comes from its own worker. `city.guest` in `index.js` puts it on the card.
 
+- The whole sign sheets come after Ride is shown (`sheets.js`): up to 4 strips in one picture at the start screen, 1 while riding and on a phone, fewer where a strip is slow or the pictures get longer than 50 ms by it. After a fault they go on at the failed strip. Test: `node src/city/dev/signs.mjs <built folder> [--time=night] [--slow=6] [--fault=1] [--phone=1]`.
 - `take(d, then)`: d = `{ g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids], lod }` from the worker (lod 0 near, 1 middle, 2 far: the rider can touch only what is 0). It is sent in small steps, at most one new piece in a frame, then `then(mesh)` gets the mesh. It is in the scene but not visible: show it with `mesh.visible = true`.
 - `mesh.userData.detail(false)` leaves out the parts drawn inside `F.fine`.
+- `mesh.userData.detail(on, metres)`: a block in its middle form loses its thin parts far away. `SLIM` (mesh.js) holds the steps: from 170 m on, parts thinner than about 15 cm; from 280 m, 25 cm; from 440 m, 40 cm. There they are smaller than one dot of the screen. Upright things taller than 5 m stay. `node src/city/dev/drawn.mjs --at=n2070` counts what the card draws, by kind and distance.
 - `fill(id, { trees, people, parked, lights })`: Float32Arrays of a block, as `cell()` in `worker.js` makes them. `fill(id)` takes them away.
 - `walls({ parked })`: boxes for touches and falls. Take them away with `drop`, like each mesh.
 - The worker builds with `mesh.js` and `placekit.js` only. One mesh for each 64 m block and form, not one for each house.
