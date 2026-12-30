@@ -4,7 +4,7 @@ const EXACT = new Set(['a', 'poly', 'base', 'h', 'top', 'g', 'changed']); // cor
 const LEFT = new Set(['len', 'rx', 'rz', 'nx', 'nz', 'space', 'room', 'k', 'd']); // of a wall: what follows from the corners, and what only the planning needs
 const SMALL = 2, digits = (v, k) => Math.round(v * k) / k;
 /** the number with 3 digits, or 4 for a small one. Trees and shrubs take their looks from their place with one digit: that one must stay as it was (38.1501 is 38.2, but 38.15 is 38.1) */
-const short = v => { if (Number.isInteger(v)) return v; const k = Math.abs(v) < SMALL ? 1e4 : 1e3, r = digits(v, k); return r.toFixed(1) === v.toFixed(1) ? r : digits(r + Math.sign(v - r) / k, k); };
+export const short = v => { if (Number.isInteger(v)) return v; const k = Math.abs(v) < SMALL ? 1e4 : 1e3, r = digits(v, k); return r.toFixed(1) === v.toFixed(1) ? r : digits(r + Math.sign(v - r) / k, k); };
 
 // The things and the people of a town street are thousands of the same form: they are written in columns, one string for each, as steps
 // from the one before. A number is one or more letters of 45 steps; a letter of the second half says that more follow.
