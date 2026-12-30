@@ -12,7 +12,7 @@ import { laneArrow, turnSign } from './turn-marks.js';
 import { hedgeDetails } from '../../models/hedge.js';
 import { medianAt, GREEN } from '../../models/median-placement.js';
 import { covered, shell, hanging } from '../../landmarks/underpass/shell.js';
-import { bankDistance, drain, tipu, waterLevel } from './marir.js';
+import { bankDistance, drain, tipu, tipuPanel, waterLevel } from './marir.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), byte = x => (x = Math.round(x), x < 0 ? 0 : x > 255 ? 255 : x);
 
 // surface layers in the shared texture stack (see look/ground.js)
@@ -990,25 +990,7 @@ export function buildChunk(id, net, near, route) {
       road.t(a.row[3],a.shoulder,b.row[3]);
     }
     if (mouths[a.r.id]) faizabadEdge(a,b,mouths[a.r.id]);
-    if (tipu(a.r)) {
-      // Retain the two sides of the low turn. The street and the plaza
-      // cross above its bend. Keep the roof below the upper asphalt.
-      const roof = a.r.kind === 'underpass';
-      for (const sg of [-1,1]) {
-        const v = (o,d,h,n) => hard.v(o.c[0]+o.rx*d*sg,h,o.c[2]+o.rz*d*sg,
-          -o.rx*sg*n,1-n,-o.rz*sg*n,o.s,h+d,COL.wall,.68,LAY.concrete);
-        const lip = o => Math.max(o.c[1],-4.82);
-        const hw = a.hw;
-        hard.q(v(a,hw,a.c[1]-.15,1),v(b,hw,b.c[1]-.15,1),v(b,hw,lip(b),1),v(a,hw,lip(a),1));
-        hard.q(v(a,hw,lip(a),0),v(b,hw,lip(b),0),v(b,hw+8,-4.78,0),v(a,hw+8,-4.78,0));
-        if (roof && sg===1) {
-          hard.q(v(a,-hw,-4.82,0),v(b,-hw,-4.82,0),v(b,hw,-4.82,0),v(a,hw,-4.82,0));
-          const soffit = (o,d) => hard.v(o.c[0]+o.rx*d,-5.1,o.c[2]+o.rz*d,0,-1,0,o.s,d,COL.under,.4);
-          hard.q(soffit(a,-hw),soffit(a,hw),soffit(b,hw),soffit(b,-hw));
-        }
-      }
-      return;
-    }
+    if (tipu(a.r)) return tipuPanel(hard, net, a, b);
     if (!a.high && !b.high) { // over an underpass
       if(a.r.cls!=='uturn'){
         streetBank(a,b,0,-1);
