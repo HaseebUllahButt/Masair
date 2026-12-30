@@ -208,9 +208,9 @@ export class Locals {
     const x0 = T.x[n - 1], z0 = T.z[n - 1], l = Math.hypot(x - x0, z - z0); if (l < .55) return; const k = Math.max(1, Math.ceil(l - .15)); for (let i = 1; i <= k; i++) add(x0 + (x - x0) * i / k, z0 + (z - z0) * i / k); // one point for each metre: the speed is even
   }
   /** points from the end of the line to a place with a direction, as a soft curve, one per metre */
-  curve(c, x1, z1, h1, h0 = null) {
+  curve(c, x1, z1, h1, h0 = null, gap = false) {
     const T = c.line, n = T.x.length - 1, x0 = T.x[n], z0 = T.z[n]; h0 ??= n > 0 ? Math.atan2(z0 - T.z[n - 1], x0 - T.x[n - 1]) : c.h; const D = Math.hypot(x1 - x0, z1 - z0), bend = Math.abs(wrap(h1 - h0)), base = .36 + .1 * Math.min(1, bend); let best = null, least = 1e9;
-    for (const f of bend < .35 ? [base] : bend > 2.4 ? [base, .56, .68, .82, .96, 1.1] : [base, .56, .68, .82]) { // a longer pull goes further into the corner and leaves the kerb on the inside alone. A U-turn round the end of a middle strip needs the longest
+    for (const f of bend < .35 ? [base] : gap ? [base, .56, .68, .82, .96, 1.1] : [base, .56, .68, .82]) { // a longer pull goes further into the corner and leaves the kerb on the inside alone. A U-turn through a gap round the end of a middle strip needs the longest
       const k = D * f, ax = x0 + Math.cos(h0) * k, az = z0 + Math.sin(h0) * k, bx = x1 - Math.cos(h1) * k, bz = z1 - Math.sin(h1) * k, P = []; let px = x0, pz = z0, run = 0;
       for (let i = 1; i <= 60; i++) { const t = i / 60, q = 1 - t, a = q * q * q, b = 3 * q * q * t, g = 3 * q * t * t, e = t * t * t, x = a * x0 + b * ax + g * bx + e * x1, z = a * z0 + b * az + g * bz + e * z1, l = Math.hypot(x - px, z - pz); run += l; while (run >= 1) { run -= 1; const f = l ? 1 - run / l : 1; P.push(px + (x - px) * f, pz + (z - pz) * f); } px = x; pz = z; }
       let over = -9; if (bend >= .35) for (let i = 0; i < P.length; i += 2) over = Math.max(over, this.off(P[i], P[i + 1])); if (over < least - .02) { least = over; best = P; } if (over < -c.hw - .05) break;
@@ -253,7 +253,7 @@ export class Locals {
         // sideways move cannot send it down a side street.
         const straight = c.bike && !A.ring && !O && A.S === S && Math.abs(A.bend) < .35 &&
           S.path.at(L.at.s, this.p).w < 3.6;
-        this.curve(c, x, z, h, straight ? this.spot(c, S, L.s, d)[2] : null);
+        this.curve(c, x, z, h, straight ? this.spot(c, S, L.s, d)[2] : null, A.M != null && A.l != null /* from gapTo */);
         if (L.at.N.back) this.put(c, x, z); c.leg = new Leg(A.S, A.d, s, null, M && Math.abs(M.s - s) <= 5 ? M : null /* the next crossing is only some metres away */); }
       if (!L.at.N.back) { const T = c.line; const from = Math.max(1, a - 2, T.v.length + 2, Math.ceil(c.u + c.hl) + 1); for (let k = 0; k < 3; k++) { for (const v of [T.x, T.z]) for (let i = from; i < T.x.length - 1; i++) v[i] = (v[i - 1] + 2 * v[i] + v[i + 1]) / 4; if (k < 2) for (let i = from; i < T.x.length - 1; i++) [T.x[i], T.z[i]] = this.keep(c, T.x[i], T.z[i]); } } // no kink where the pieces meet
       zone.b = c.line.x.length - 1; const last = c.zones.at(-1); if (last && !last.held && last.b >= zone.a - c.hl * 2 - 2) { last.b = zone.b; last.nodes.push(...zone.nodes); if (Math.abs(zone.bend) > Math.abs(last.bend)) last.bend = zone.bend; if (zone.road >= 0) { last.road = zone.road; last.s = zone.s; last.N = zone.N; } } /* no place to stop between two crossings: one passage */ else c.zones.push(zone);
