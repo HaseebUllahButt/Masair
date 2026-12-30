@@ -4,7 +4,7 @@ import { L, mat, night, roll } from '../road/parts.js';
 const thin = c => ({ ...mat(L.BRICK, c), s: [1.2, .95] }), BRICK = thin(0xcfb8ae), RING = thin(0xdcc6ba), INNER = thin(0xb9a196), /* pale pinkish brick in courses of 5 to 6 cm (n1 to n3) */ COPE = mat(L.CONCRETE, 0xb58478), BLACK = mat(L.METAL, 0x1b1c1e), STEEL = mat(L.METAL, 0xb9bdbd), POST = mat(L.METAL, 0x8e9294), LAMP = mat(L.METAL, 0xf4f1e6, night(1, 4)), SOIL = mat(L.PLASTER, 0x5a4636), BUSH = mat(L.LEAF, 0x55683c), SLATS = mat(L.WOOD, 0x9a4e34), GAP = mat(L.METAL, 0x3c2620), GREEN = mat(L.METAL, 0x2f8f4a), TILES = mat(L.PAVE, 0xc4b2a2), BAND = mat(L.PAVE, 0xa8705c), DARK = mat(L.METAL, 0x33291f);
 import { A, T, N, HALF, DEEP, FROM, TO, GAPS, bays, bare, boardOf } from './bays.js';
 // the big old trees behind the low steel roof at Fowara Chowk (fa1): metres from the gate, metres beside the middle (west is below 0). Their number and places are estimated
-const OLD = [[17.5, -20.6, 'eucalyptus', 1.15], [29.2, -23.8, 'shisham', 1.8], [39.5, -38, 'shisham', 1.9]];
+const OLD = [[25, -23.9, 'shisham', 1.8], [41.5, -29.6, 'shisham', 2.3], [30, -42, 'shisham', 2]];
 const PARTS = 4, LONG = (TO - FROM) / PARTS, SHUT = mat(L.SHUTTER, 0x7d8386);
 function bay(G, w, h, k, first, last, lod, key, shut) { // front at d 0, the wall goes .9 m back. shut: no house stands behind it, so it has a shutter of its own
   const a = -w / 2, b = w / 2, p = .4, r = b - p, spring = 2.75, top = 4.15, seg = lod ? 3 : 12;

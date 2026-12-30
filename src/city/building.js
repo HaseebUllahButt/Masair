@@ -414,6 +414,7 @@ function houseBase(F, W, n, bw, gh, S) {
 
 function roof(mesh, poly, E, main, S) {
   const { R, lod, top, b } = S, y = top, T = clip(poly), base = mesh.n; for (const p of poly) mesh.v(p[0], y, p[1], 0, 1, 0, p[0] / 3, p[1] / 3, 0xa39a8e, .8, L.CONCRETE); for (let i = 0; i < T.length; i += 3) mesh.tri(base + T[i], base + T[i + 1], base + T[i + 2]);
+  if (b.real?.face?.crest != null) return; // a roof of steel sheets: no wall round it, no tanks
   const ph = lod === 2 ? .9 : R.of([.75, .95, 1.1]), pm = m(S.style === 'glass' ? L.PANEL : L.PLASTER, S.style === 'glass' ? S.trim : shade(S.wall, .96));
   const kind = lod === 2 || b.civic || b.low ? 'solid' : R.of(['solid', 'solid', 'jali', 'rail', main?.len > 6.5 ? 'solid' : 'steps', 'broken', 'broken']);
   if (lod < 2) for (const e of E) { const h = top - e.g; if ((e.hide ?? 0) > h + ph) continue; const F = new Frame(mesh, e.a[0], y, e.a[1], e.rx, e.rz), cap = m(L.PLASTER, S.trim), solid = kind === 'solid' || kind === 'steps' || !e.street;

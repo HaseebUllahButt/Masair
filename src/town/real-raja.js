@@ -15,7 +15,7 @@ const pink = { skin: 'plaster', wall: 0xc79a96, win: 'square', glass: 0x5f6a6a, 
 // [arches, floors, face, depth, height]. No face: the game draws one of its own house forms, with balconies, air coolers and washing (building.js, look raja).
 // Seen: at the Dingi Khoi end the houses beside the two corner houses, at the Fowara end the low steel box with the red edge, the big trees over the arches and the first houses after them
 const NORTH = { west: [[3, 4, glass], [1, 5, blue], [2, 4, grey], [2, 5, white]], east: [[1, 3, { ...cream, win: 'band', glass: 0x3a4347 }], [2, 5, dark], [2, 4, grey], [2, 4]] }; // from the corner to the south
-const SOUTH = { west: [[2, 2, steel, 2.6, 9.6], [6, 1, steel, 5, 5.95], [2, 6, tan], [1, 5, pink], [2, 6, grey], [2, 4], [2, 5, dark]], east: [] }; // from the gate to the north
+const SOUTH = { west: [[2, 2, steel, 2.6, 8.4], [8, 1, steel, 5, 5.95], [2, 6, tan, 8], [1, 5, pink], [2, 6, grey], [2, 4], [2, 5, dark]], east: [] }; // from the gate to the north
 const ROW = [[3, 4], [2, 5], [2, 4, cream], [2, 4], [2, 5, dark], [3, 4], [2, 5], [2, 4, white], [3, 4], [2, 5, raw], [2, 4], [3, 5], [2, 4, grey], [2, 4], [2, 5], [3, 4, glass]]; // estimated
 
 /** Bohar Bazaar and Qasai Gali run at a slant, Ganj Mandi Road passes close by: the orange corner house begins behind the last arch: so many metres the house ends before its arches do. end: 0 its south end, 1 its north end */
