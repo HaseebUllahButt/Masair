@@ -13,7 +13,7 @@ import { leafCards } from './leaf.js';
 import { Parked } from './parked.js';
 import { Bikes } from './bikes.js';
 import { CELL } from './sizes.js';
-import { FAR_SMALL, FAR_FINE } from './mesh.js';
+import { FAR_SMALL, FAR_FINE, SLIM } from './mesh.js';
 import { createLandmarks } from './landmarks.js';
 import { createSpots } from './spots.js';
 import { Steam } from './steam.js';
@@ -37,9 +37,11 @@ export async function createCity(ctx) {
   const cells = [], chunks = [], unplanned = new Map(windows ? index.chunks.map(id => { const [i, j] = id.split('_').map(Number); return [id, { x: (i + .5) * S, z: (j + .5) * S }]; }) : []), known = p => { for (const id of p.cells) { const [i, j] = id.split('_').map(Number); cells.push({ id, x: (i + .5) * CELL, z: (j + .5) * CELL, lod: [null, null], busy: [0, 0], show: -1 }); } for (const id of p.chunks) { const [i, j] = id.split('_').map(Number); unplanned.delete(id); chunks.push({ id, x: (i + .5) * S, z: (j + .5) * S, mesh: null, busy: 0 }); } }; known(plan);
   const box = (c, half, p) => { let x = Math.abs(p.x - c.x) - half, z = Math.abs(p.z - c.z) - half; if (x < 0) x = 0; if (z < 0) z = 0; return Math.sqrt(x * x + z * z); };
   const feed = new Feed(ctx.renderer), MOVING = 320e3, STANDING = 3e6; // bytes for the card in one frame
-  const make = d => { if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(feed.geometry(d.g), mat);  m.position.set(...d.at); m.castShadow = m.receiveShadow = true; const { cast, mid, plants } = d.g; if (plants) { m.userData.plants = plants; trees.beds.add(m); } m.userData.fine = true; boxed(m, m.geometry, m.position); m.onBeforeShadow = () => { m.geometry.setDrawRange(0, cast); }; m.onAfterShadow = () => { m.geometry.setDrawRange(0, m.userData.fine ? Infinity : mid); };
-    let sent = false; m.onBeforeRender = (r, s, camera) => { if (!sent) { sent = true; feed.free(m.geometry); } if (camera.name === 'rear') m.geometry.setDrawRange(0, mid); }; m.onAfterRender = m.onAfterShadow; // the bike's small mirrors need no small parts
-    m.userData.detail = on => { if (m.userData.fine !== on) { m.userData.fine = on; m.geometry.setDrawRange(0, on ? Infinity : mid); } }; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.visible = false; return m; };
+  const make = d => {
+    if (!d.g) return new THREE.Object3D(); const m = new THREE.Mesh(feed.geometry(d.g), mat), u = m.userData, { cast, mid, plants, all = Infinity, slim } = d.g; m.position.set(...d.at); m.castShadow = m.receiveShadow = true; if (plants) { u.plants = plants; trees.beds.add(m); } u.fine = true; let far = null; // far: one of the short lists [from, solid, all], see SLIM
+    const range = (a, n) => m.geometry.setDrawRange(a, n), show = () => { if (far) range(far[0], far[2]); else range(0, u.fine ? all : mid); }; boxed(m, m.geometry, m.position); show(); m.onBeforeShadow = () => { if (far) range(far[0], far[1]); else range(0, cast); }; m.onAfterShadow = show;
+    let sent = false; m.onBeforeRender = (r, s, camera) => { if (!sent) { sent = true; feed.free(m.geometry); } if (camera.name === 'rear' && !far) range(0, mid); }; m.onAfterRender = show; // the bike's small mirrors need no small parts
+    u.detail = (on, d = 0) => { const i = slim ? SLIM.findLastIndex(q => d >= q[0]) : -1, f = i < 0 ? null : slim[i] ?? null; if (u.fine !== on || f !== far) { u.fine = on; far = f; show(); } }; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.visible = false; return m; };
   // near cells: the solid parts once more, before everything else, depth only
   const first = depthFirst(mat), FIRST = 6; ctx.camera.layers.enable(FIRST);
   const early = (m, n) => { const g = feed.share(m.geometry, ['position', 'aux']); g.setDrawRange(0, n); const e = new THREE.Mesh(g, first); e.name = 'depth first'; e.renderOrder = -10; e.layers.set(FIRST); e.matrixAutoUpdate = false; boxed(e, g, m.position); m.add(e); m.updateMatrixWorld(true); };
@@ -71,7 +73,7 @@ export async function createCity(ctx) {
   const unseen = new Unseen(ctx.scene, group);
   function sort(p) {
     bikes.dirty = true; spots?.sort(p); lookAt(p); const lane = !!hides?.lane; api.life?.tight?.(lane); api.life?.hide?.(api.hide && hides?.flat || null); unseen.mark(api.hide ? hides : null);
-    for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR * (lane ? .56 : 1) + (c.show === 0 ? 8 : 0); const out = !!hides && api.hide && d > 0 && hides(c.x, c.z), s = near && c.lod[0] && !(out && c.lod[1]) ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; c.hid = out && d > KEEP; /* close by, a block that nobody sees stays in its simple form and only throws its shadow */ for (const l of [0, 1]) if (c.lod[l]) { const m = c.lod[l]; m.visible = s === l && !c.hid; if (m.unseen !== out) { m.unseen = out; for (const e of m.children) e.unseen = out; } } if (s === 0) { c.lod[0].userData.detail?.(d < FINE * (lane ? .62 : 1)); for (const e of c.lod[0].children) e.visible = d < WALLS; } else if (s === 1) c.lod[1].userData.detail?.(d < (level ? FAR_FINE : FAR_SMALL));
+    for (const c of cells) { const d = box(c, CELL / 2, p), near = d < NEAR * (lane ? .56 : 1) + (c.show === 0 ? 8 : 0); const out = !!hides && api.hide && d > 0 && hides(c.x, c.z), s = near && c.lod[0] && !(out && c.lod[1]) ? 0 : c.lod[1] ? 1 : c.lod[0] ? 0 : -1; c.show = s; c.hid = out && d > KEEP; /* close by, a block that nobody sees stays in its simple form and only throws its shadow */ for (const l of [0, 1]) if (c.lod[l]) { const m = c.lod[l]; m.visible = s === l && !c.hid; if (m.unseen !== out) { m.unseen = out; for (const e of m.children) e.unseen = out; } } if (s === 0) { c.lod[0].userData.detail?.(d < FINE * (lane ? .62 : 1)); for (const e of c.lod[0].children) e.visible = d < WALLS; } else if (s === 1) c.lod[1].userData.detail?.(d < (level ? FAR_FINE : FAR_SMALL), d);
       if (c.lod[0] && d > NEAR + 34 && /* also in a lane: wants() asks for all within NEAR + NEXT, and what goes earlier would be asked for again and again */ (c.lod[1] || d > view)) { drop(c.lod[0]); drop(c.walls); c.lod[0] = c.walls = c.bikes = c.close = null; } if (c.lod[1] && d > view + 180) { full.x = 1e9; drop(c.lod[1]); c.lod[1] = null; c.trees = c.whole = null; ctx.pools?.set('city ' + c.id, null); trees.set(c.id, null); life?.set(c.id, null); parked.set(c.id, null); verge(c.id, null); } }
     for (const c of chunks) if (c.mesh && box(c, S / 2, p) > view * 1.25 + 260) { drop(c.mesh); c.mesh = null; }
   }

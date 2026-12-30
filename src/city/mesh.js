@@ -10,6 +10,9 @@ export const SIZE = [3, 3, 1.5, 1.1, 1.1, 1, 1.2, 1.6, 1.2, 1.5, 1.6, 2.4, 2.4, 
 /** on: the builder draws for a phone. Round things get fewer sides, far small things go to the part of a block that is left out from FAR_SMALL metres on.
  *  All dice fall as on a PC, so the street is the same one */
 export const handheld = { on: false }, FAR_SMALL = 90, FAR_FINE = 170; // FAR_FINE: the same on a PC. A shopkeeper or an air conditioner is 5 points high there
+/** a block far away is drawn without its thin parts: [from so many metres on, parts thinner than so many metres are left out]. There such a part is
+ *  smaller than one dot of the screen. Poles, corners of houses and other upright things taller than TALL stay */
+export const SLIM = [[300, .25], [480, .42]], TALL = 5;
 export const atNight = (level, kind = 0) => 256 + (Math.max(1, Math.min(15, Math.round(level * 15))) << 3 | kind & 7);
 /** the same answer at every distance: windows are lit or dark by where they are. 0..1 */
 export const chance = (x, y, z) => { const s = Math.sin(Math.round(x * 2) * 12.99 + Math.round(y * 2) * 78.23 + Math.round(z * 2) * 37.72) * 43758.55; return s - Math.floor(s); };
@@ -48,10 +51,22 @@ export class Mesh {
     const i = this.n; for (let k = 0; k < P.length; k++) this.v(P[k][0], P[k][1], P[k][2], nx, ny, nz, UV[k][0], UV[k][1], c, ao.length ? ao[k] : ao, layer, sign, glow, sway);
     for (let k = 1; k + 1 < P.length; k++) this.tri(i, i + k, i + k + 1);
   }
-  done(ox, oy, oz) {
-    if (!this.t && this.plants.length) { const i = this.v(ox, oy, oz, 0, 1, 0, 0, 0, 0, 0, 0); this.tri(i, i, i); } /* a piece of nothing but plants still needs a shape */ const n = this.n, big = n > 65535, hard = this.t, all = new (big ? Uint32Array : Uint16Array)(hard + this.soft.length + this.tiny.length); all.set(this.idx.subarray(0, hard)); all.set(this.soft, hard); all.set(this.tiny, hard + this.soft.length); const pos = this.pos.slice(0, n * 3); let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  /** the triangles that are left when thin parts go. The points of one flat piece follow each other and share its first corner */
+  slim(list, n, thin) {
+    const out = [], p = this.pos, d = (a, b) => Math.hypot(p[a] - p[b], p[a + 1] - p[b + 1], p[a + 2] - p[b + 2]);
+    for (let i = 0, e; i < n; i = e) {
+      const a = list[i] * 3; let area = 0, long = 0, rise = 0; e = i;
+      do { const b = list[e + 1] * 3, c = list[e + 2] * 3, x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], X = p[c] - p[a], Y = p[c + 1] - p[a + 1], Z = p[c + 2] - p[a + 2]; area += Math.hypot(y * Z - z * Y, z * X - x * Z, x * Y - y * X) / 2; long = Math.max(long, d(a, b), d(b, c), d(a, c)); rise = Math.max(rise, Math.abs(y), Math.abs(Y)); e += 3; } while (e < n && list[e] === list[i] && list[e + 1] === list[e - 1]);
+      if (area >= thin * long || rise > TALL && rise > long * .9) for (let k = i; k < e; k++) out.push(list[k]);
+    }
+    return out;
+  }
+  /** far: also makes the short lists for a block far away (SLIM). They lie behind the full list; all: where that one ends */
+  done(ox, oy, oz, far = false) {
+    if (!this.t && this.plants.length) { const i = this.v(ox, oy, oz, 0, 1, 0, 0, 0, 0, 0, 0); this.tri(i, i, i); } /* a piece of nothing but plants still needs a shape */ const n = this.n, big = n > 65535, hard = this.t, whole = hard + this.soft.length + this.tiny.length, less = far ? SLIM.map(([, t]) => [this.slim(this.idx, hard, t), this.slim(this.soft, this.soft.length, t)]) : [], slim = [], all = new (big ? Uint32Array : Uint16Array)(less.reduce((k, l) => k + l[0].length + l[1].length, whole)); all.set(this.idx.subarray(0, hard)); all.set(this.soft, hard); all.set(this.tiny, hard + this.soft.length); let at = whole; for (const [a, b] of less) { all.set(a, at); all.set(b, at + a.length); slim.push([at, a.length, a.length + b.length]); at += a.length + b.length; }
+    const pos = this.pos.slice(0, n * 3); let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < n * 3; i += 3) { const x = pos[i] -= ox, y = pos[i + 1] -= oy, z = pos[i + 2] -= oz; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    return n ? { pos, nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), aux: this.aux.slice(0, n * 4), idx: all, cast: hard, mid: hard + this.soft.length, plants: this.plants.length ? new Float32Array(this.plants) : null, box: [x0, y0, z0, x1, y1, z1] } : null;
+    return n ? { pos, nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), col: this.col.slice(0, n * 4), aux: this.aux.slice(0, n * 4), idx: all, cast: hard, mid: hard + this.soft.length, all: whole, slim, plants: this.plants.length ? new Float32Array(this.plants) : null, box: [x0, y0, z0, x1, y1, z1] } : null;
   }
 }
 
