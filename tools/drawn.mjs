@@ -93,7 +93,7 @@ export function resetGround(paving = false) {
   if (town) net.town = town;
   world = freshWorld();
 }
-function root(id, o) { const root = new THREE.Group(); for (const k of ['road', 'hard']) { const d = o?.[k]; if (!d) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setIndex(new THREE.BufferAttribute(d.idx, 1)); const e = new THREE.Mesh(g); e.position.set(...d.at); root.add(e); } built.set(id, root); world.add(root); }
+function root(id, o) { const root = new THREE.Group(); for (const k of ['road', 'hard']) { const d = o?.[k]; if (!d) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setIndex(new THREE.BufferAttribute(d.idx, 1)); const e = new THREE.Mesh(g); e.userData.ground = true; e.position.set(...d.at); root.add(e); } built.set(id, root); world.add(root); }
 /** draws the ground round a place and forgets what is far away */
 export function around(x, z, R = 60) {
   const want = new Set(); for (const a of [-R, R]) for (const b of [-R, R]) want.add(`${Math.floor((x + a) / 256)}_${Math.floor((z + b) / 256)}`); let fresh = false;

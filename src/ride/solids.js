@@ -130,7 +130,17 @@ export class World {
       if (x>=22 && z<=-238 && z>=-366) cell[0]=Math.min(cell[0],-9.4);
       if (x<=54 && z>=-300 && Math.abs(z+216-.94*x)<42) cell[0]=Math.min(cell[0],-11.1);
     }
-    yield; this.sieve = new Sieve(zone); yield; if (ride) this.helper = this.helped(); this.jobs = this.jobs.filter(j => this.sieve.nearRoad(j)); this.fresh = true; this.close = []; for (const P of this.streets ?? []) { yield; this.extend(P); } this.streets = null;
+    // A rider can leave Murree Road across a level shop entrance.
+    // Keep both halves of the ground squares out to 40 m, including
+    // between samples. Do not extend the search for buildings and props.
+    const groundBand = new Set(), north = ctx.route?.north;
+    if (north) for (let s = 0; s <= Math.min(9000, north.length); s += 8) {
+      if (s % 256 === 0) yield;
+      north.at(s, p);
+      const x = Math.floor(p.x / 16), z = Math.floor(p.z / 16);
+      for (let i = x-3; i <= x+3; i++) for (let j = z-3; j <= z+3; j++) groundBand.add(key(i,j));
+    }
+    yield; this.sieve = new Sieve(zone, groundBand); yield; if (ride) this.helper = this.helped(); this.jobs = this.jobs.filter(j => this.sieve.nearRoad(j)); this.fresh = true; this.close = []; for (const P of this.streets ?? []) { yield; this.extend(P); } this.streets = null;
     if (ride && !given) for (const k of POSTS) { yield; const form = ctx.models?.[k]?.build(); if (!form) continue; yield; this.known(k, form); } // each of them takes some ms: ready before the first fall. given: the worker of the vehicles makes them (traffic.js)
   }
   /** a street of the town (src/town): what stands beside it can be hit too. Ground that was sorted before is looked at again */
@@ -143,7 +153,7 @@ export class World {
   }
   /** near: only take it when it is close now (the city sends a finer piece when the rider comes near) */
   // The Metro sends three views of each span. Only its full shape can stop the rider.
-  add(root, near = false) { root.updateMatrixWorld?.(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.lod > 0 || !o.geometry.attributes.position?.array ) return; const ix = o.geometry.index; if (ix && !ix.array || o.userData.firm === 0) return; if (/glass/i.test(o.material.name ?? '')) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), job = { mesh: o, x: c.x, z: c.z, r: o.geometry.boundingSphere.radius, pos: o.geometry.attributes.position.array, ix: ix?.array ?? null, len: ix ? Math.min(o.userData.firm ?? Infinity, ix.array.length) : o.geometry.attributes.position.count, e: o.matrixWorld.elements.slice(), i: 0, out: [], cells: new Map() }; if ((!near || this.away(job) < REACH) && (!this.sieve || this.sieve.nearRoad(job))) { /* most pieces stand behind the first row of houses: no road is under them */ this.jobs.push(job); if (this.close !== this.jobs && this.away(job) < REACH + 8) this.close.push(job); } }); }
+  add(root, near = false) { root.updateMatrixWorld?.(true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.lod > 0 || !o.geometry.attributes.position?.array ) return; const ix = o.geometry.index; if (ix && !ix.array || o.userData.firm === 0) return; if (/glass/i.test(o.material.name ?? '')) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), job = { mesh: o, ground: !!(o.userData.ground || o.geometry.attributes.aRoad || o.geometry.attributes.aLay), x: c.x, z: c.z, r: o.geometry.boundingSphere.radius, pos: o.geometry.attributes.position.array, ix: ix?.array ?? null, len: ix ? Math.min(o.userData.firm ?? Infinity, ix.array.length) : o.geometry.attributes.position.count, e: o.matrixWorld.elements.slice(), i: 0, out: [], cells: new Map() }; if ((!near || this.away(job) < REACH) && (!this.sieve || this.sieve.nearRoad(job))) { /* most pieces stand behind the first row of houses: no road is under them */ this.jobs.push(job); if (this.close !== this.jobs && this.away(job) < REACH + 8) this.close.push(job); } }); }
   away(j) { const p = this.at; if (!p) return 0; const x = j.x - p.x, z = j.z - p.z; return Math.sqrt(x * x + z * z) - j.r; }
   drop(root) { const gone = new Set(); root.traverse(o => { this.parts.delete(o); gone.add(o); }); for (const [id, j] of this.sent) if (gone.has(j.mesh)) this.sent.delete(id); if (this.jobs.some(j => gone.has(j.mesh))) { const left = j => !gone.has(j.mesh); this.close = this.close === this.jobs ? [] : this.close.filter(left); this.fresh ||= !this.close.length; this.jobs = this.jobs.filter(left); if (this.job && gone.has(this.job.mesh)) this.job = null; } }
   /** the waiting pieces close enough to matter. The whole road waits here (every Metro span), so it is looked through again only after 8 m of ride or when a piece comes or goes */
@@ -160,7 +170,7 @@ export class World {
       const w = new Worker(new URL('./solids-worker.js', import.meta.url), { type: 'module' }), zone = this.sieve.zone, keys = new Float64Array(zone.size), levels = new Float64Array(zone.size * 2); let i = 0; for (const [k, [lo, hi]] of zone) { keys[i] = k; levels[i * 2] = lo; levels[i++ * 2 + 1] = hi; }
       w.onmessage = ({ data }) => { const j = this.sent.get(data.id); this.sent.delete(data.id); if (j && data.kept) this.finish(j, { ...data.kept, cells: new Squares(data.kept.cells) }); };
       w.onerror = () => { w.terminate(); this.helper = null; for (const j of this.sent.values()) this.jobs.push(j); this.sent.clear(); this.fresh = true; }; // the page does it itself
-      w.postMessage({ zone: { keys, levels } }, [keys.buffer, levels.buffer]); return w;
+      w.postMessage({ zone: { keys, levels, groundBand: this.sieve.groundBand } }, [keys.buffer, levels.buffer]); return w;
     } catch { return null; }
   }
   /** the nearest waiting piece */
@@ -168,7 +178,7 @@ export class World {
   /** sorts shapes into the grid, the nearest first: in the worker, or here a little at a time */
   work(ms = 0.6) {
     if (this.plan) { const t0 = performance.now(); do if (this.plan.next().done) { this.plan = null; break; } while (ms >= 100 || !this.sieve && performance.now() - t0 < 3); if (!this.sieve) return; }
-    if (this.helper && ms < 100) { while (this.sent.size < 2 && this.jobs.length) { const j = this.next(); if (!j) return; this.done(j); const id = ++this.number, { x, z, r, len, e } = j; this.sent.set(id, j); this.helper.postMessage({ id, x, z, r, len, e, pos: j.pos, ix: j.ix }); } return; }
+    if (this.helper && ms < 100) { while (this.sent.size < 2 && this.jobs.length) { const j = this.next(); if (!j) return; this.done(j); const id = ++this.number, { x, z, r, len, e } = j; this.sent.set(id, j); this.helper.postMessage({ id, x, z, r, len, e, ground: j.ground, pos: j.pos, ix: j.ix }); } return; }
     if (this.sent.size) { for (const j of this.sent.values()) this.jobs.push(j); this.sent.clear(); this.fresh = true; } // somebody needs all of it now
     if (!this.soon().length) return; const t0 = performance.now();
     while (this.jobs.length) {
