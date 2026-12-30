@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-# seven digits or more, with single spaces, dots, strokes or brackets between them: 051 5773509, 0300-1234567, +92 (51) 577 35 09
+# seven digits or more, with single spaces, dots, strokes or brackets between them: 051 5550123, 0300-1234567, +92 (51) 555 01 23
 NUMBER = re.compile(r'(?:\b(?:ph(?:one)?|tel|cell|mob(?:ile)?|call|contact|whatsapp)\b[\s.:#]*(?:no\b)?[\s.:#]*)?[+(]*\d(?:[\s()./\-–]{0,3}\d){6,}\)?', re.I)
 YEARS = re.compile(r'(?:1[89]|20)\d\d[\s\-–/]+(?:1[89]|20)\d\d')  # 1947-2010
 
@@ -28,11 +28,11 @@ def texts(o):
 
 if __name__ == '__main__':
     for a, b in {
-        'New Hamza Jewellers 051 5773509': 'New Hamza Jewellers',
+        'Ali Jewellers 051 5550123': 'Ali Jewellers',
         'Ali Autos, Ph: 0300-1234567': 'Ali Autos',
         'Ali Autos (0300 1234567) Saddar': 'Ali Autos Saddar',
-        '+92 51 577 35 09 / 5773510 Ali Autos': 'Ali Autos',
-        'علی آٹوز ۰۵۱۵۷۷۳۵۰۹': 'علی آٹوز',
+        '+92 51 555 01 23 / 5550124 Ali Autos': 'Ali Autos',
+        'علی آٹوز ۰۵۱۵۵۵۰۱۲۳': 'علی آٹوز',
         'Rescue 1122': 'Rescue 1122', 'Street 16': 'Street 16', 'Since 1947-2010': 'Since 1947-2010', 'Block 6': 'Block 6',
     }.items():
         assert without_phone(a) == b, (a, without_phone(a))
