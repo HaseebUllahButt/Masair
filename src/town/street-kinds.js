@@ -11,7 +11,7 @@
 // cars       how often a car, van or rickshaw is parked where the edge is wide enough
 // angled     cars stand side by side at an angle, where the edge is wide enough. median: how full of flower bushes the strip between two roads is
 // fence      how much of that strip has an iron fence, where it has no bushes. lot: a strip wider than 6.5 m is full of parked cars and bikes
-// web        how often wires cross the street: a few thin ones from a pole, or a web from house to house (WEBS)
+// web        how often a web of wire hangs from house to house, only in the streets of WEBS
 // crowd      people who walk or stand before the shops, for each 3 m of the edge
 // people     how often a group stands or sits at the edge
 // full       a crowded bazaar: how full the free edge is of goods, 0 to 1. wares: what lies at the shops. edge: what stands nearer to the road

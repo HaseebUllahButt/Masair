@@ -165,7 +165,7 @@ What each street sells comes from lists and newspapers. How it looks close by is
 - Webs of wire from house to house hang only where a film shows them (`WEBS` in street-kinds.js), and no cable in them is thicker than 4 cm:
   Sarafa Bazar (idvK3c8V_9Q 00:33, 00:36, 01:15 to 01:30, 02:18), Kohati Bazaar (uZ-BjU6WA_I, tangled cables), Circular Road (GrGy3WJ6Aic 00:55, 01:17, 02:01: cables cross the road, the thick bundles hang along the first floor), and the net from the tower of Banni Chowk.
   They hang from 3.6 m up in Sarafa Bazar and from 4.95 m elsewhere.
-- In the other streets two to four thin wires (1 to 2.5 cm) cross from a pole to a house, at most once in 18 m, each time with another height, angle and number. They end under the roof edge, where no window and no balcony is. Jamia Masjid Road has none: its film shows wires only along the poles.
+- No wire crosses any other street: no picture shows it. Jamia Masjid Road (film mVHYnd3e-dg) has wires only along its poles.
 - Side roads that are not open: the plan closes the view with rows of real houses 10 to 26 m deep (`endst…`). Where no house fits, a painted closing wall stands (`wallst…`, drawn by `streetWall()` in src/city/sides.js).
 - Far houses inside the town (`amid()` in src/city/sides.js) have all four walls, because a rider sees them from the town streets too, not only from Murree Road.
 
