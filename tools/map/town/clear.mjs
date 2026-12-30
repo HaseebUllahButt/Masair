@@ -4,9 +4,9 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { inside, meet, rect } from '../../../src/city/claims.js';
 import { FOOT } from '../../../src/city/sizes.js';
 import { unpack } from '../../../src/town/street-plan-file.js';
-import { PLACES, ROADS } from './coming.js';
+import { OPEN, PLACES, ROADS } from './coming.js';
 const LIFE = new URL('../../../public/map/town/life/', import.meta.url), CM = .01, write = process.argv.includes('--write'), gone = {}, note = (k, n) => { (gone[k] ??= []).push(n); };
-const box = ([x0, z0, x1, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], strips = ROADS.flatMap(([half, line]) => line.slice(1).map((b, i) => { const a = line[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return rect(a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, -half * .3, l + half * .3, -half, half); })), has = a => process.argv.includes('--' + a), all = [...(has('places') ? [] : strips), ...(has('roads') ? [] : PLACES.map(box))], on = P => all.some(Q => meet(P, Q)), at = (x, z) => all.some(Q => inside(Q, x, z));
+const box = ([x0, z0, x1, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], strips = ROADS.flatMap(([half, line]) => line.slice(1).map((b, i) => { const a = line[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return rect(a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, -half * .3, l + half * .3, -half, half); })), has = a => process.argv.includes('--' + a), all = [...(has('places') ? [] : strips), ...(has('roads') ? [] : [...PLACES, ...OPEN].map(box))], bare = has('roads') ? [] : OPEN.map(box) /* poles and bushes stay on open ground */, stays = i => /pole|transformer|bush|shrub/i.test(i.t) && bare.some(Q => inside(Q, i.x, i.z)), on = P => all.some(Q => meet(P, Q)), at = (x, z) => all.some(Q => inside(Q, x, z));
 const before = [], files = new Map(); // before: the ground right in front of a house that goes
 for (const f of readdirSync(LIFE)) if (!/index|sees/.test(f)) files.set(f, JSON.parse(readFileSync(new URL(f, LIFE))));
 for (const J of files.values()) for (const c of Object.values(J)) {
@@ -22,7 +22,7 @@ for (const J of files.values()) for (const c of Object.values(J)) {
 const off = (x, z) => at(x, z) || before.some(Q => inside(Q, x, z)), spot = i => i.t + ' ' + i.x.toFixed(1) + ' ' + i.z.toFixed(1);
 const every = (list, n, keep) => { const o = []; for (let k = 0; k < list.length; k += n) if (keep(list.slice(k, k + n))) o.push(...list.slice(k, k + n)); return o; };
 for (const J of files.values()) for (const c of Object.values(J)) {
-  const things = list => { const u = unpack({ ...c, i: list, n: undefined }, null).items; return list.filter((_, k) => { const i = u[k], [a0, a1, b0, b1] = FOOT[i.t] ?? [-.3, .3, -.3, .3], hit = off(i.x, i.z) || on(rect(i.x, i.z, i.rx, i.rz, a0, a1, b0, b1)); if (hit) note('thing', spot(i)); return !hit; }); };
+  const things = list => { const u = unpack({ ...c, i: list, n: undefined }, null).items; return list.filter((_, k) => { const i = u[k], [a0, a1, b0, b1] = FOOT[i.t] ?? [-.3, .3, -.3, .3], hit = !stays(i) && (off(i.x, i.z) || on(rect(i.x, i.z, i.rx, i.rz, a0, a1, b0, b1))); if (hit) note('thing', spot(i)); return !hit; }); };
   const folk = list => every(list, 9, q => { const hit = off(q[1] * CM, q[3] * CM); if (hit) note('person', q[1] * CM + ' ' + q[3] * CM); return !hit; });
   c.i = things(c.i); c.m = folk(c.m); if (c.n) c.n = [things(c.n[0]), folk(c.n[1])];
   c.t = every(c.t, 7, q => { const hit = at(q[1] * CM, q[3] * CM); if (hit) note('tree', q[1] * CM + ' ' + q[3] * CM); return !hit; });

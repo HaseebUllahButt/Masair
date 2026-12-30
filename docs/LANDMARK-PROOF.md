@@ -53,6 +53,12 @@
 | Tower on the island | Banni Chowk | Aug 2026, 2025 film, older film | good | yes |
 | Kababish | Circular Road | 2022, Aug 2024 | good | yes |
 | Al Sheikh Tikka | Saidpur Road | Jul 2026 | partly: right half of the ground floor | yes |
+| Qasr-e-Sultan | Saidpur Road | Mar 2026 | good | yes |
+| Grand Avenue Event Complex | Saidpur Road | Oct 2026, 2024, Jun 2021 | good for the middle, partly for the ends | yes |
+| Masha Allah Mall | Saidpur Road, 4th Road | Jun 2024, Aug 2025 | good for the front | yes |
+| D. Watson Chemists | Saidpur Road | Nov 2024, Aug 2026 | good for the front | yes |
+| Save Mart plaza | Saidpur Road | Nov 2026 | good for the front | yes |
+| Al-Qaim Hospital | Saidpur Road | one photo without a date | the view from above shows bare ground there now | no |
 | Al Janat Mall | Commercial Market | Jul 2026, Dec 2025 | good | yes |
 | Jazeera Foods | Commercial Market | Jul, Dec 2026 | good | yes |
 | Refreshment Centre | Commercial Market | Jul, Nov 2026 | good | yes |
