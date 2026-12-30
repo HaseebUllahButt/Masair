@@ -424,7 +424,7 @@ function roof(mesh, poly, E, main, S) {
     else if (kind === 'jali') { F.m.hush(() => { F.wall(0, e.len, .38, ph, -.02, m(L.JALI, 0xffffff), 1, 1, [Math.max(1, Math.round(e.len / .8)), 1]); F.m.face([F.at(e.len, .38, -.1), F.at(0, .38, -.1), F.at(0, ph, -.1), F.at(e.len, ph, -.1)], [[0, 1], [e.len / .8, 1], [e.len / .8, 0], [0, 0]], 0xffffff, .8, L.JALI); }); F.box(0, e.len, ph, ph + .09, -.1, .05, cap, '', 1); }
     else railing(F, 0, e.len, .38, -.02, S, 'bars', ph - .3);
   }
-  if (b.look === 'raja' && main && lod < 2 && S.lv > 2 && dice(b.id + 'sun').is(.4)) { P.sunDeck(new Frame(mesh, main.a[0] + main.rx * .3 - main.nx * .3, y, main.a[1] + main.rz * .3 - main.nz * .3, main.rx, main.rz), main.len - .6, dice(b.id + 'deck')); return; } // the frame fills the front of the roof
+  if (b.real?.face?.sun && main && lod < 2) { P.sunDeck(new Frame(mesh, main.a[0] + main.rx * .3 - main.nx * .3, y, main.a[1] + main.rz * .3 - main.nz * .3, main.rx, main.rz), main.len - .6, dice(b.id + 'deck')); return; } // the frame fills the front of the roof
   if (!main && b.dist > 160 && R.is(.5)) return;
   if (b.low || !b.civic && S.shopish && dice(b.id + 'bare').is(.32)) return; // under the Metro no room for anything on a roof. Some roofs carry nothing
   // a frame along the longest side so that roof things stand square to the building

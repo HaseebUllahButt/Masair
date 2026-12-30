@@ -16,7 +16,7 @@
 | Markazi Jamia Masjid, gate | Jamia Masjid Road | street pictures, Sep 2026 | partly: the shop rows away from the gate | yes | closed |
 | Markazi Jamia Masjid, hall | behind the gate | one visitor, Mar 2024 | good | yes | closed |
 | Imambargah Qadeem | Imam Barra Road | one visitor, Mar 2025 | partly: side walls, minaret tops; place good to 5 m | yes | closed |
-| Raja Bazaar arcades | Raja Bazaar | street pictures of both ends only, Jul and Aug 2026 | partly: the 300 m between the ends are a guess | the lead looks at the sheet | open again with the houses behind the arches |
+| Raja Bazaar arcades | Raja Bazaar | street pictures of both ends only, Jul and Aug 2026 | good at both ends; west 153 to 239 m only the line of arches is seen | the lead looks at the sheet | open again, only with what a picture shows |
 | Ganj Mandi | Ganj Mandi Road | two visitors, Dec 2025 | partly: low shop on the right; place 10 m | yes, weak | closed |
 | Second mosque, Ahl-e-Hadees | Jamia Masjid Road | visitors, Mar 2022, Feb and Aug 2025 | never built; pictures are ready | - | - |
 | Dussehra ground | - | none | never a model or a name in the game; plain houses stand there | not | out with its street |
