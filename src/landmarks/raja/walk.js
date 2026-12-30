@@ -63,5 +63,5 @@ function part(i) {
 const one = (en, ur, fg, res = .4375) => ({ en, ur, bg: '#151515', fg, c2: fg, shape: 4, res });
 // the other boards at both ends cannot be read: they say only what the shop sells, in Urdu. Two wordings for each kind, four colours of the words
 const WORDS = { c: ['کپڑے کی دکان', 'زنانہ مردانہ کپڑا'], s: ['جوتے اور چپل', 'جوتوں کی دکان'], k: ['کراکری', 'کراکری اور برتن'], d: ['خشک میوہ جات', 'ڈرائی فروٹ'], p: ['مصالحہ جات', 'گرم مصالحہ'] }, INKS = { Y: '#ffd21f', R: '#ff4a38', W: '#f4f2ea', G: '#3ad07c' };
-const SIGNS = { dawa: one('HAM DAM DAWAKHANA', '', '#ffd21f') }; for (const [k, two] of Object.entries(WORDS)) two.forEach((ur, i) => { for (const [c, ink] of Object.entries(INKS)) SIGNS[k + i + c] = one('', ur, ink, .375); });
+const SIGNS = { dawa: one('HAM DAM DAWAKHANA', '', '#ffd21f') }; for (const [k, two] of Object.entries(WORDS)) two.forEach((ur, i) => { for (const [c, ink] of Object.entries(INKS)) SIGNS[k + i + c] = { ...one('', ur, ink, .375), full: 1 }; });
 export default Array.from({ length: PARTS }, (_, i) => part(i));
