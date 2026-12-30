@@ -9,7 +9,7 @@ function house(F, lod) {
   const n = W - OUT, front = -OUT - .1; // the ground floor: u up to n, d back from front
   F.box(-W, n, 0, 5.5, D, front, WALL, 'u', 1, .8); F.box(-W, W, 5.4, 7.2, D, 0, ORANGE, 'u', 1, .9); F.box(-W + .02, W - .02, 5.38, 5.42, D, -.02, UNDER, 'flrtu');
   F.box(-W, W - .06, 7.2, 9.7, D, -.06, GLASS, 'btu', 1, .9); F.box(-W, W, 9.7, 11, D, 0, ORANGE, 'u', 1, .92);
-  F.box(-W, W - 2, 11, 13.6, D, 0, ORANGE, 'bu', 1, .8); F.box(-W - .02, W + .25, 13.6, 14.3, D, .2, ORANGE, '', 1, .9); // the balcony is 2 m deep, on the side of Hamilton Road
+  F.box(-W, W - 2, 11, 13.6, D, 0, ORANGE, 'bu', 1, .8); F.box(-W - .02, W + .25, 13.6, 14.3, D, 0, ORANGE, '', 1, .9); // the balcony is 2 m deep, on the side of Hamilton Road
   F.box(W - 2, W, 11, 13.6, D, D + 1.1, ORANGE, 'btu', 1, .85); if (lod > 1) return;
   // the shops: two on the bazaar side would be hidden, one opens beside the arches, three to Hamilton Road
   const bay = (G, a, z, i, shut) => { G.wall(a, z, .1, 3, .02, shut ? SHUT : ROOM[i % 2], .8, .6); G.box(a - .1, z + .1, 3.15, 4.35, .02, .16, mat(L.PANEL, BOARDS[i % 4]), 'b'); G.box(a - .22, a, 0, 3.1, 0, .12, PILLAR, 'bu'); };
@@ -21,7 +21,7 @@ function house(F, lod) {
   for (let i = 1; i < 6; i++) { const u = -W + i * 2 * W / 6; F.box(u - .03, u + .03, 7.2, 9.7, -.07, -.03, FRAME, 'btu'); } F.box(-W, W, 8.75, 8.81, -.07, -.03, FRAME, 'u');
   for (let i = 1; i < 11; i++) { const d = D * i / 11; F.box(W - .07, W - .03, 7.2, 9.7, d - .03, d + .03, FRAME, 'btl'); } F.box(W - .07, W - .03, 8.75, 8.81, D, 0, FRAME, 'l');
   for (const u of [-1.9, .8]) F.box(u, u + 1, 7.35, 8.7, -.05, -.035, HOLE, 'u'); for (const i of [2, 6, 8]) { const d = D * (i + .5) / 11; F.box(W - .05, W - .035, 7.35, 8.7, d - .45, d + .45, HOLE, 'l'); }
-  F.box(-W + 1.2, -W + 3, 11.4, 13.1, -.02, .03, WIN, 'bu'); F.box(-W + 1.15, -W + 2, 11.4, 13.1, .02, .05, HOLE, 'bu'); // the window to the bazaar
+  F.box(-W + 1.2, -W + 3, 11.4, 13.1, -.02, .015, WIN, 'bu'); F.box(-W + 1.15, -W + 2, 11.4, 13.1, .01, .02, HOLE, 'bu'); // the window to the bazaar
   F.wall(W - 2, W, 11, 13.6, -1.6, ORANGE, .7); F.box(W - .1, W, 13.05, 13.6, D, -.1, UNDER, 'u'); F.box(W - 2.02, W - 1.98, 11.05, 13, D + 3, D + 4, HOLE, 'l'); F.box(W - 2.02, W - 1.98, 11.05, 13, -6, -5, HOLE, 'l'); F.box(W - 2.02, W - 1.97, 11.7, 13, -9.6, -7.2, WIN, 'l');
   if (lod) { F.box(W - .06, W - .02, 11, 11.95, D + 1.1, -.1, RAIL, 'lu'); return; }
   F.fine(() => {
@@ -33,6 +33,6 @@ function house(F, lod) {
 }
 const s = TO + .12 + W, l = HALF + .3;
 export default { id: 'rajaOrange', at: { x: +(A[0] + T[0] * s - N[0] * l).toFixed(2), z: +(A[1] + T[1] * s - N[1] * l).toFixed(2), heading: 93.93 }, size: [2 * W + .6, 15, 14.4], up: 3, signs: {}, near(F) { house(F, 0); }, middle(F) { house(F, 1); }, far(F) { house(F, 2); },
-  solid: [{ box: [-W, W - OUT, D, -OUT - .1], y1: 14.3 }, { box: [-W, W + .3, D, .2], y0: 5.35, y1: 14.35 }],
+  solid: [{ box: [-W, W - OUT, D, -OUT - .1], y1: 14.3 }, { box: [-W, W + .3, D, 0], y0: 5.35, y1: 14.35 }],
   room: [[W + .35, W + 7.4, -15, .3], [W + 2.7, W + 7.4, 20.9, 35]], // open ground up to Hamilton Road, before this house and before the old corner house across the street
   lights: [{ u: 0, v: 0, d: .8, colour: 0xffe2b8, power: 1.1, radius: 8 }, ...[-3, -11.5].map(d => ({ u: W + .8, v: 0, d, colour: 0xffe8c8, power: 1.1, radius: 9 }))] };
