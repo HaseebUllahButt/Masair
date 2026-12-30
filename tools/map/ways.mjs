@@ -32,7 +32,6 @@ const WAYS = [
 ];
 // Short roads below the deck from one way to the other, where people turn round. Seen on Google's 2026 picture south of the crossing.
 const NARROW = { '230837991-0': 3.4 }; // a one-way side street at Committee Chowk: a Metro column stands between it and the new road
-const STAIRS = 31.4; // metres from the middle of the station at Committee Chowk to its west stairs
 const LINKS = [{ id: 'chandni-turn', from: 'chandni-n', to: 'chandni-s', s: 4840, w: 10 },
   { id: 'sixth-turn', from: 'sixth-n', to: 'sixth-s', s: 6222, w: 8 }]; // OpenStreetMap way 1302809174
 const at = (rows, s) => { let i = 0; while (i < rows.length - 2 && s > rows[i + 1][0]) i++; const a = rows[i], b = rows[i + 1], t = smooth(a[0], b[0], s); return { gap: a[1] + (b[1] - a[1]) * t, w: a[2] + (b[2] - a[2]) * t, lanes: s < (a[0] + b[0]) / 2 ? a[3] : b[3] }; };
@@ -54,9 +53,30 @@ const links = LINKS.map(l => { const b = buildRoute({ lines: file.lines, ways })
   // it starts and ends in the lane beside the island, so that no asphalt lies twice
   const a = [p.x + p.rx * (p.w / 2 - .4), p.y, p.z + p.rz * (p.w / 2 - .4)], c = [q.x + q.rx * (q.w / 2 - .4), q.y, q.z + q.rz * (q.w / 2 - .4)], N = 12, pts = []; for (let i = 0; i <= N; i++) pts.push(a.map((v, k) => r(v + (c[k] - v) * i / N))); return { id: l.id, w: l.w, pts }; });
 
-// The covered stairs at Committee Chowk stood on the new road: 2.4 m further west, on the pavement in front of the houses
-{ const i = metro.stations.findIndex(s => /Committee/.test(s.name)), a = metro.access[i], z = metro.zones.find(z => z.kind === 'stairs' && z.poly.every(p => Math.hypot(p[0] + 13.3, p[1] + 1551) < 20)), l = metro.zones.find(z => z.kind === 'landing' && z.poly.some(p => Math.hypot(p[0] + 13.5, p[1] + 1538.5) < 4)); const e = a.find(e => e[0] > 0), d = e[0] - STAIRS; // the station looks south: its right is the west
-  if (Math.abs(d) > .01) { e[0] = STAIRS; for (const p of z.poly) p[0] = Math.round((p[0] + d) * 100) / 100; for (const p of l.poly) if (p[0] < 0) p[0] = Math.round((p[0] + d) * 100) / 100; moved++; } }
+// Committee west entrance only. Keep all other roads and piers unchanged
+// when updating an existing map with --committee.
+{
+  const i=metro.stations.findIndex(st=>st.name.includes('Committee'));
+  const st=metro.stations[i], a=Math.PI-st.heading, c=Math.cos(a), s=Math.sin(a);
+  const entry=metro.access[i].find(e=>e[0]>0), [oldU,oldV]=entry;
+  const at=(u,v)=>[st.x+c*u+s*v,st.z-s*u+c*v].map(n=>+n.toFixed(2));
+  const rect=(u,v,U,V)=>[at(u,v),at(U,v),at(U,V),at(u,V)];
+  // OpenStreetMap 1302809165 and 1302809164. The last number is stair run.
+  const u=42.7,v=-56.45,run=20.4;
+  if(oldU!==u || oldV!==v || entry[3]!==run){
+    const near=(kind,[x,z])=>metro.zones.find(o=>o.kind===kind&&o.poly.some(([X,Z])=>Math.hypot(X-x,Z-z)<4));
+    const stairs=near('stairs',at(oldU,oldV)), bridge=near('landing',at(oldU,oldV));
+    stairs.poly=rect(u-2,v-1.75,u+2,v+run+.95);
+    bridge.poly=rect(7.7,v-1.6,u,v+1.6);
+    metro.zones.push({...bridge,poly:rect(7.7,v+1.6,10.7,-38.5)});
+    entry.splice(0,entry.length,u,v,2,run);
+    moved++;
+  }
+  if(process.argv.includes('--committee')){
+    if(!check&&moved)writeFileSync('public/map/metro.json',JSON.stringify(metro));
+    process.exit(0);
+  }
+}
 
 // Metro columns: a frame over the road becomes one column when the way leaves room for it
 const built = buildRoute({ lines: file.lines, ways }).ways, roads = [...built.map(w => w.path), route.north, route.south], hits = (poly, pad, list = roads) => list.some(P => poly.some(p => { const n = P.nearest(p[0], p[1]); return n.d < P.w[n.s] / 2 + pad; })), inside = (z, pad) => hits(z.poly, pad, built.map(w => w.path));
