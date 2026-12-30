@@ -278,3 +278,22 @@ The positions agree within 1 cm and the bearings within 0.2 degrees.
 At the north gate of Raja Bazaar the rider follows the short turn west to node 199.
 The entrance to way 23013695 lies west of the walking street. The map has no straight road on the gate axis.
 See [other named ways in the town area](TOWN-GAPS.md).
+
+### Old city road groups
+
+After `old_city.py`, apply each group once in order. Use the same local map source.
+Group 1 connects Shah Allah Ditta Road, Lunda Bazar, the lane from Sarafa to Committee,
+both parts of Kumhar Road and the two directions beyond Chungi No. 4.
+The Committee crossing uses the existing road width. Other widths are estimates by road class.
+Only shared map points make junctions. The index keeps the original street numbers.
+The game loads the detailed curves and road surfaces with their cells.
+
+```sh
+node tools/map/town/city.mjs --expanded > "$CITY_SPACES"
+python3 tools/map/town/new_roads.py 1 --city "$CITY_SPACES"
+node tools/map/pack.mjs
+node tools/map/check.mjs
+node tools/map/town/check.mjs
+node tools/map/town/old_city.mjs 227 23526301 263937153 254853652 256127044 256127045 491118043 491118047 491118045
+node tools/closed_ways.mjs
+```

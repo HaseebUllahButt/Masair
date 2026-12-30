@@ -65,8 +65,8 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 41 | Dakhi | 147 | 377881437 | none |  | bare |
 | 42 | Allahdaad Road | 165 | 263939460 | none |  | bare |
 | 43 | Charpai Bazaar | 346 | 26269176 | none |  | bare |
-| 44 | Raja Bazar | 378 | 236165574 | none | Owner excluded | bare |
-| 45 | Raja Bazar | 379 | 318321582 | none | Owner excluded | bare |
+| 44 | Raja Bazar | 378 | 236165574 | both ends | n1..n4 and gt3 (Aug 2026), fa1 and fw1..fw3 (Jul 2026). The first street that is filled again. Its houses are in real-raja.js one by one; the middle is not seen and stays empty | people at both ends |
+| 45 | Raja Bazar | 379 | 318321582 | both ends | n1..n4 and gt3 (Aug 2026), fa1 and fw1..fw3 (Jul 2026). The first street that is filled again. Its houses are in real-raja.js one by one; the middle is not seen and stays empty | people at both ends |
 | 46 | Raja Bazar | 20 | 23130966 | none | Owner excluded | bare |
 | 47 | Hamilton Road | 130 | 1020614430 | none | Owner excluded | bare |
 | 48 | Hamilton Road | 339 | 23013731 | one end only | 2000075241, Hamilton at Ganj Mandi | bare |

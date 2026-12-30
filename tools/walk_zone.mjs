@@ -5,7 +5,7 @@ import { buildRoute } from '../src/core/route.js';
 import { Town } from '../src/town/net.js';
 import { Drivers, KINDS, lanesOf } from '../src/ride/drivers.js';
 import { Locals } from '../src/town/traffic.js';
-import { bare } from '../src/town/busy.js';
+import { bare, crowds as seen } from '../src/town/busy.js';
 
 const map = process.argv.find(a => a.startsWith('--map='))?.slice(6);
 const read = name => JSON.parse(readFileSync(map ? map + '/' + name + '.json' : new URL('../public/map/' + name + '.json', import.meta.url)));
@@ -134,6 +134,9 @@ for (const [i, level] of ['quiet', 'normal', 'rush'].entries()) {
 const walk = town.streets.filter(S => !S.lanes && S.name === 'Raja Bazar').sort((a, b) => b.path.length - a.path.length)[0];
 assert(walk?.path.length > 25);
 const people = T.spots.some(o => o.S === walk && o.folk > 0);
+// Ride where a picture shows people: the middle of the longest such part (src/town/proof.js). Outside these parts nobody walks.
+const parts = seen(walk).slice().sort((a, b) => b[1] - b[0] - a[1] + a[0]), ride = people ? (parts[0][0] + parts[0][1]) / 2 : walk.path.length / 2;
+assert(!T.spots.some(o => o.S === walk && o.folk > 0 && !parts.some(([a, b]) => a <= o.s && o.s <= b)), 'People where no picture shows them');
 const crowds = [];
 for (const night of [false, true]) for (const dir of [1, -1]) {
   T.reset();
@@ -141,7 +144,7 @@ for (const night of [false, true]) for (const dir of [1, -1]) {
   D.use(Object.keys(KINDS), night);
   let fewest = Infinity, near = 0;
   for (let i = 0; i < 400; i++) {
-    const p = walk.path.at(walk.path.length / 2 + dir * (i / 20 - 10), {});
+    const p = walk.path.at(ride + dir * (i / 20 - 10), {});
     const heading = p.a + (dir < 0 ? Math.PI : 0);
     D.locate(p.x, p.z, 2, heading, i === 0, null);
     T.step(1 / 40, { heading });
