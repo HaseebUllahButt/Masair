@@ -231,7 +231,7 @@ export function buildChunk(id, net, near, route) {
   // KartaView 1999498761 and 1452825881. At the south merge the 25 cm
   // tiled wall and a plain ledge fit down to a gap of 35 cm. Stay inside
   // the point where a rider can cross to the other lane (nose + 4 m).
-  const splitWidth=(way,s)=>way.id==='committee-s' && s>=way.nose[1]-8 && s<=way.nose[1]+4 ? .35 : NOSE;
+  function splitWidth(way,s) { return way.id==='committee-s' && s>=way.nose[1]-8 && s<=way.nose[1]+4 ? .35 : NOSE; }
   function beside(rib, E, s) {
     const w = net.ways.find(r => r.main === rib && s >= r.way.from - 2 && s <= r.way.to + 2); if (!w) return;
     const q = net.near(E.x, E.z, r => r === w); if (!q) return; const lat = Math.sign(q.side) * q.d; // the edge of the main road, seen from the middle of the way
