@@ -49,7 +49,8 @@ const BUSY = {
 };
 // The divided part of a road with a wide apron before the shops: people walk on the apron and not on the asphalt.
 // Film saidpur2_01, 00:00 to 01:24: one person crosses in eight pictures, nobody walks along the road, few walk on the apron.
-const APRON = { 'Saidpur Road': { cars: 95, folk: 50 } };
+// cars: about 28 for each km of one half by day, so that 670 to 710 an hour pass at 24 km/h, as the survey counted (docs/TOWN-FLOW.md).
+const APRON = { 'Saidpur Road': { cars: 52, folk: 50 } };
 export const byApron = S => !!S?.oneway && !!APRON[S.name];
 export const busy = S => (byApron(S) ? APRON[S.name] : BUSY[S.name]) ?? FRONTAGES[S.name] ?? CALM;
 export const bazaar = name => !!BUSY[name];
