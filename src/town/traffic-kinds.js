@@ -26,6 +26,10 @@ export function streetList(drivers) {
 // the lane, fewer cars, more bikes and rickshaws. The number of vehicles stays.
 const LIVELY = new Set(['Commercial Market Road']);
 export const lively = S => LIVELY.has(S?.name);
+// Divided roads with a wide apron before the shops: people walk on the apron and not on the asphalt.
+// Film saidpur2_01, 00:00 to 01:24: one person crosses in eight pictures, and nobody walks along the road.
+const APRON = new Set(['Saidpur Road']);
+export const byApron = S => !!S?.oneway && APRON.has(S.name);
 export function liking(k, S) {
   if (!LIVELY.has(S?.name)) return k.bike && S ? busy(S).bike ?? 1 : 1;
   return k.bike ? 1.2 : k.id === 'auto' || k.id === 'qingqi' || k.id === 'qingqiFull' ? 1.4 : .4;

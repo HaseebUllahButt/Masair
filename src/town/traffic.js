@@ -839,7 +839,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
   slowFor(c, P) {
     const { B } = P;
     // close to people he drives slowly
-    if (c.near) for (let k = this.blocks.length ? 0 : this.nbOthers, p = this.nbOthers; k < p + this.nbFolks; k++) { const b = k < p ? B[k] : this.nbFolk[k - p]; if (b.soft !== 2) continue; const dx = b.x - c.x, dz = b.z - c.z, a = dx * c.ch + dz * c.sh; if (a > -c.hl && a < c.hl + 11 && Math.abs(dz * c.ch - dx * c.sh) < c.hw + .75) { P.crawl = Math.min(P.crawl, c.bike ? 5 : 4.2); break; } }
+    if (c.near) for (let k = this.blocks.length ? 0 : this.nbOthers, p = this.nbOthers; k < p + this.nbFolks; k++) { const b = k < p ? B[k] : this.nbFolk[k - p]; if (b.soft !== 2) continue; const dx = b.x - c.x, dz = b.z - c.z, a = dx * c.ch + dz * c.sh; if (a > -c.hl && a < c.hl + 11 && Math.abs(dz * c.ch - dx * c.sh) < c.hw + (b.person?.off ? .3 : .75)) { P.crawl = Math.min(P.crawl, c.bike ? 5 : 4.2); break; } }
   }
   /** somebody comes towards him and both stand, or a person walks in front of him */
   noseToNose(c, P) {

@@ -4,7 +4,7 @@
 import { busy } from './busy.js';
 import { warm } from '../ride/drivers.js';
 import { byStrip } from './market.js';
-import { lively } from './traffic-kinds.js';
+import { byApron, lively } from './traffic-kinds.js';
 const LIVE = 165, GONE = 200, R = .22, LEVEL = { quiet: [.5, 30], normal: [1, 110], rush: [1.2, 135] }; // metres round the rider; radius of a body; part of the people in busy.js and the most at once
 const NEAR = 12; // metres. Two people 1 m apart along a street are never further apart than this, also in a sharp bend 6 m beside the middle
 const KIND = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7], FAMILY = [0, 0, 0, 1, 3, 3, 3, 4, 4, 4, 5, 5], SIDE = .68, /* metres between two who walk side by side */ clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
@@ -16,7 +16,7 @@ export const newBody = person => ({ y: .5, x: .5, z: .5, ch: .5, sh: .5, hl: .5,
 class Walker {
   constructor(id, S, s, side, d, pace, mid, next, kind, r, q, ph) {
     this.id = id; this.S = S; this.s = s; this.side = side; this.d = d; this.lat = 0; this.mode = 'walk'; this.wait = 0; this.v = 0; this.pace = pace; this.mid = mid; this.next = next; this.kind = kind; this.r = r; this.q = q; this.ph = ph; this.age = 0; this.go = 0;
-    this.x = 0; this.y = 0; this.z = 0; this.h = 0; this.px = 0; this.py = 0; this.pz = 0; this.ph0 = 0; this.speed = 0; this.at = undefined; this.len = .05; this.met = 0; this.pin = 0; this.thin = 0; this.shy = 0; this.yield = 0; this.held = NaN; /* counts only after his first free step aside */ this.asked = 0; this.asks = 0; this.driver = null; this.strides = false; this.edge = 0; this.pair = 0; /* he strolls in a wide lane: the number of the first of his group */
+    this.x = 0; this.y = 0; this.z = 0; this.h = 0; this.px = 0; this.py = 0; this.pz = 0; this.ph0 = 0; this.speed = 0; this.at = undefined; this.len = .05; this.met = 0; this.pin = 0; this.thin = 0; this.shy = 0; this.yield = 0; this.held = NaN; /* counts only after his first free step aside */ this.asked = 0; this.asks = 0; this.driver = null; this.strides = false; this.off = false; /* he walks beside the asphalt */ this.edge = 0; this.pair = 0; /* he strolls in a wide lane: the number of the first of his group */
     this.i = -1; /* number in the list during a step */ this.moved = true; /* since the drivers last looked at him */ this.body = newBody(this); this.ps = NaN; this.pl = NaN; this.pv = -1; /* place, side and map of the last step */ this.ga = NaN; this.gb = NaN; this.ya = NaN; this.yb = NaN; this.gl = NaN; this.gv = -1; /* the metre of the street whose heights he knows */ this.along = undefined; this.dodge = undefined; this.over = undefined; this.gap = undefined; this.last = undefined; this.show = { kind, r, q, ph: ph * 6.28, id, x: 0, y: 0, z: 0, face: 0, pace, go: 0, walk: false };
   }
 }
@@ -34,16 +34,19 @@ export class Walkers {
   left(S, s, d, back = 9 /* a crossing that far behind counts too. 0: only what lies ahead, or he who stands in a crossing never comes out */) { let m = d > 0 ? S.path.length - s : s; for (const o of this.T.stops.get(S) ?? []) if (o.N.ends.length > 1 || o.N.join) { const k = (o.s - s) * d; if (k > -back && k < m) m = Math.max(0, k); } return m; }
   /** where on the street: the outer row goes one way, the inner row the other way. A tight lane has one row */
   /** a narrow street where all drive one way, or a full street that must move: the vehicles keep left up to the edge, so people walk beside the asphalt */
-  beside(S, width) { return !!S.oneway && width >= 3.3 && width < 5 || width > 5.6 && lively(S); }
-  row(w, width) { return this.beside(w.S, width) ? !w.S.oneway || w.side < 0 || (w.d > 0) === (w.side > 0) ? -.14 : .3 : width < 3.3 ? .26 : (w.d > 0) === (w.side > 0) ? .28 : .76; }
+  beside(S, width) { return !!S.oneway && width >= 3.3 && width < 5 || width > 5.6 && lively(S) || byApron(S); }
+  row(w, width) { return byApron(w.S) ? -.14 : this.beside(w.S, width) ? !w.S.oneway || w.side < 0 || (w.d > 0) === (w.side > 0) ? -.14 : .3 : width < 3.3 ? .26 : (w.d > 0) === (w.side > 0) ? .28 : .76; }
   /** a wide lane without drivers, like the arch lane of Commercial Market: most people stroll over its whole width, alone or two and three side by side */
   strolls(S, width) { return S.lanes === 0 && width > 5; }
+  /** metres until he crosses such a road: seldom from the shops, soon from the middle strip. An estimate from the film */
+  rests(w) { return w.side < 0 ? this.rnd(30, 500) : this.rnd(1, 5); }
   /** a group comes at once, and nobody leaves such a lane: has it as many people as busy.js says? */
   full(S, folk, per) { let n = 0; for (const w of this.list) if (w.S === S) n++; return n >= S.path.length * folk / 1000 * per; }
   add(S, s, side, d, like = null, n = 0 /* the how manieth beside `like` */) {
+    if (byApron(S)) side = -1; // nobody walks along the middle strip
     if (this.left(S, s, 1) < 12 || this.left(S, s, -1) < 12) return null; const q = S.path.at(s, this.p), r0 = this.rnd(), w = new Walker(this.id++, S, s, side, q.w < 3.3 ? -side : d, q.w < 5 ? this.rnd(.85, 1.15) : 1.22, q.w > 3 && q.w < 5 && this.rnd() < .45 && !this.beside(S, q.w) ? this.rnd(-.5, .5) : null, this.rnd(3, this.beside(S, q.w) ? 110 : 45), KIND[this.rnd() * KIND.length | 0], r0, this.rnd(), this.rnd());
     if (this.strolls(S, q.w) && (like || this.rnd() < .75)) { const out = q.w / 2 - 1; w.pair = like ? like.pair : w.id; w.mid = like ? like.mid + (like.mid > 0 ? -SIDE : SIDE) * n : this.rnd(-out, out); w.side = Math.sign(w.mid) || side; w.next = 1e9; w.kind = n > 1 ? this.rnd() < .5 ? 6 : 7 : FAMILY[this.rnd() * FAMILY.length | 0]; w.pace = like ? like.pace : this.rnd(.7, 1.1); }
-    else if (w.kind === 5) w.pace = 1.05; w.lat = w.mid ?? w.side * (q.w / 2 - this.row(w, q.w)); this.put(w); w.px = w.x; w.pz = w.z; w.py = w.y; w.h = w.ph0 = q.a + (w.d < 0 ? Math.PI : 0); for (const o of this.list) if ((o.x - w.x) ** 2 + (o.z - w.z) ** 2 < .9 && !(w.pair && o.pair === w.pair)) return null; for (const b of this.T.cars) { const dx = w.x - b.x, dz = w.z - b.z; if (dx * dx + dz * dz < (b.hl + 1) ** 2) return null; } this.list.push(w); return w;
+    else if (w.kind === 5) w.pace = 1.05; if (byApron(S)) w.next = this.rests(w); w.lat = w.mid ?? w.side * (q.w / 2 - this.row(w, q.w)); this.put(w); w.px = w.x; w.pz = w.z; w.py = w.y; w.h = w.ph0 = q.a + (w.d < 0 ? Math.PI : 0); for (const o of this.list) if ((o.x - w.x) ** 2 + (o.z - w.z) ** 2 < .9 && !(w.pair && o.pair === w.pair)) return null; for (const b of this.T.cars) { const dx = w.x - b.x, dz = w.z - b.z; if (dx * dx + dz * dz < (b.hl + 1) ** 2) return null; } this.list.push(w); return w;
   }
   /** the places where one can step off the road between the goods: key g in public/map/town/life, a list of x, z (cm), angle * 10000, depth (cm) for each block */
   async read(load, cells) { this.known ??= new Set(); this.gaps ??= new Map(); const has = new Set((await (this.names ??= load('town/life/index')).catch(() => { this.names = null; return { cells: [] }; })).cells); for (const id of cells) { if (this.known.has(id) || !has.has(id)) continue; this.known.add(id); const life = await load('town/life/' + id).catch(() => null); for (const k in life ?? {}) this.gate(life[k]?.g ?? []); } }
@@ -51,7 +54,7 @@ export class Walkers {
   put(w) {
     const T = this.T.town; if (w.s === w.ps && w.lat === w.pl && T.version === w.pv) return; // he stands
     const q = w.S.path.at(w.s, this.p), over = Math.abs(w.lat) - q.w / 2;
-    w.x = q.x + q.rx * w.lat; w.z = q.z + q.rz * w.lat;
+    w.x = q.x + q.rx * w.lat; w.z = q.z + q.rz * w.lat; w.off = over > .05 && byApron(w.S);
     const ground = w.lat === w.pl && T.version === w.pv ? this.ground(w) : T.height(w.x, w.z, w.S.level); w.ps = w.s; w.pl = w.lat; w.pv = T.version;
     w.y = (ground ?? w.y ?? 0) + (over > -.06 && w.S.walk && (!w.S.flatApron || byStrip(w)) ? Math.min(.15, (over + .06) * 1.9) : 0) + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
   }
@@ -202,7 +205,7 @@ export class Walkers {
     const mid = W > 5 && w.lat * w.side > .05; let v = w.pace * 1.12; for (let i = 0; i < this.k; i++) { const o = O[i]; if (o.a * o.va > 0) continue; const gap = Math.abs(o.a) - o.hl - R, in1 = (o.lat - w.lat) * -w.side - o.hw - R; /* metres to its path */ if (Math.abs(o.va) < .35 && gap > .1) continue; /* it stands: he walks on between them */ if (gap / Math.max(.4, Math.abs(o.va)) < 1.5 || gap < .3) { if (in1 > 0 && in1 < .9) { v = 0; const t = -(Math.sign(o.a) || 1) * .8 * dt; if (Math.abs(o.va) < .35 && this.clear(w, O, t, 0)) w.s = clamp(w.s + t, 4, w.S.path.length - 4); } else if (in1 <= 0 && in1 > -2 * o.hw - 2 * R) v = Math.max(v, 2.3); } }
     for (let i = 0; i < this.m; i++) { const o = this.close[i], d = (o.x - w.x) ** 2 + (o.z - w.z) ** 2; if (d < .42 && (o.lat - w.lat) * -w.side > .1 && !(w.wait > 2 && Math.abs(o.s - w.s) > .47) /* both have waited: there is room to go past him */) v = Math.min(v, d < .34 ? 0 : .25); }
     w.go += clamp(v - w.go, -6 * dt, 4 * dt); if (this.clear(w, O, 0, -w.side * Math.max(.02, w.go * dt))) w.lat -= w.side * w.go * dt; else w.go = 0; const goal = w.go; this.face = a - w.side * Math.PI / 2; w.wait = w.go < .1 ? w.wait + dt : 0; if (w.wait > 2.5) this.stuck(w, O, dt);
-    if (mid && w.lat * w.side < .12) { if (!this.free(w, O, w.lat, -w.side * (half - .28))) { w.mode = 'mid'; w.wait = 0; } } else if (!mid && -w.lat * w.side > half - .34) { w.side = -w.side; w.mode = 'walk'; w.mid = W < 5 && w.mid != null ? this.rnd(-.5, .5) : null; w.next = this.rnd(14, 70) * (this.beside(w.S, W) ? 2 : 1); w.d = W < 3.3 ? -w.side : this.rnd() < .5 ? 1 : -1; w.wait = 0; } return goal;
+    if (mid && w.lat * w.side < .12) { if (!this.free(w, O, w.lat, -w.side * (half - .28))) { w.mode = 'mid'; w.wait = 0; } } else if (!mid && -w.lat * w.side > half - .34) { w.side = -w.side; w.mode = 'walk'; w.mid = W < 5 && w.mid != null ? this.rnd(-.5, .5) : null; w.next = byApron(w.S) ? this.rests(w) : this.rnd(14, 70) * (this.beside(w.S, W) ? 2 : 1); w.d = W < 3.3 ? -w.side : this.rnd() < .5 ? 1 : -1; w.wait = 0; } return goal;
   }
   /** somebody stands in his way over the road: a small step along the road, later back to where he came from */
   stuck(w, O, dt) {
