@@ -45,10 +45,10 @@ export const tipu = r => r.id === '1302809154-0' || r.id === '1302809155-0' || r
 
 // Distances along each carriageway. Keep the parapet at full height
 // past both banks and the two ends of the open cut, then slope it down.
-const northWalls = [[1592,1648],[1676,1686]];
-const southWalls = [[19866,19880],[19904,19958]];
+const northWalls = [[1592,1648],[1680,1686]];
+const southWalls = [[19866,19880],[19904,19960]];
 export function marirWall(dir,s) {
-  if (dir===1 && s>=1592 && s<1686 || dir===2 && s>=19866 && s<19958)
+  if (dir===1 && s>=1592 && s<1686 || dir===2 && s>=19866 && s<19960)
     return (dir===1 ? northWalls : southWalls).find(([lo,hi])=>s>=lo && s<hi);
 }
 
