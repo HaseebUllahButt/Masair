@@ -13,9 +13,12 @@ const cusp = (c, h, spring, top, n) => Array.from({ length: n + 1 }, (_, i) => {
 const fill = (F, c, v0, d, m, ao = 1) => { for (let i = 0; i + 1 < c.length; i++) F.face([[c[i][0], v0, d], [c[i + 1][0], v0, d], [...c[i + 1], d], [...c[i], d]], m, ao); };
 const rim = (F, c, d, w, m) => { const mid = (c[0][0] + c.at(-1)[0]) / 2, h = Math.abs(c[0][0] - mid), o = p => [mid + (p[0] - mid) * (1 + w / h), p[1] + w * .8, d]; for (let i = 0; i + 1 < c.length; i++) F.face([[...c[i], d], [...c[i + 1], d], o(c[i + 1]), o(c[i])], m); };
 const leaf = (F, u, v, a, b, d, m) => F.face([[u, v - b, d], [u + a, v, d], [u, v + b, d], [u - a, v, d]], m);
+const OUT = .85; // the shop roofs hang this far over the foot of the wall
+/** the same as fill, with a lattice of small holes: 5 cm in the photos */
+const screen = (F, c, v0, d) => { const k = 3.2; for (let i = 0; i + 1 < c.length; i++) { const P = [[c[i][0], v0], [c[i + 1][0], v0], c[i + 1], c[i]]; F.m.face(P.map(p => F.at(...p, d)), P.map(p => [p[0] * k, -p[1] * k]), SCREEN.c, 1, SCREEN.l); } };
 /** one latticed arch between two pilasters */
 function bay(F, a, b, v, lod) {
-  const c = (a + b) / 2, h = (b - a) / 2 - .2, spring = v + 1.75, top = v + 2.62, P = cusp(c, h, spring, top, lod ? 4 : 10); F.wall(a, b, spring - .1, v + R - .16, .015, LEAFY); fill(F, P, v + .2, .035, SCREEN); if (lod) return;
+  const c = (a + b) / 2, h = (b - a) / 2 - .2, spring = v + 1.75, top = v + 2.62, P = cusp(c, h, spring, top, lod ? 4 : 10); F.wall(a, b, spring - .1, v + R - .16, .015, LEAFY); screen(F, P, v + .2, .035); if (lod) return;
   rim(F, P, .05, .09, WHITE); for (const s of [-1, 1]) { F.wall(c + s * h - .045, c + s * h + .045, v + .2, spring, .05, WHITE); F.box(c + s * h - .05, c + s * h + .05, spring - .12, spring + .16, .03, .12, MAROON, 'bu'); }
   F.fine(() => F.plain(() => { for (const s of [-1, 1]) { leaf(F, c + s * h * .82, v + 2.62, .13, .09, .05, WHITE); leaf(F, c + s * h * .4, v + 2.86, .15, .06, .05, WHITE); } leaf(F, c, v + 2.88, .09, .09, .05, WHITE); }));
 }
@@ -112,11 +115,11 @@ function build(F, lod) {
   if (!lod) F.fine(() => { for (const u of [-6.2, 2.4, 8.7]) A.box(u - .04, u + .04, G0, C, .12, .2, mat(L.METAL, 0xb8bab4), 'tu'); });
 }
 export default {
-  id: 'ahleHadees', at: { x: -716.2, z: -2136.4, heading: 124.1 }, size: [32.6, 15.7, 25.2], up: .6,
+  id: 'ahleHadees', at: { x: -715.5, z: -2135.92, heading: 124.1 }, size: [32.6, 16.6, 25.2], up: .6,
   signs: { name: { en: '', ur: 'المسجد الجامع اہلحدیث', bg: '#e9ebe4', fg: '#22332c', c2: '#7c2a2c', shape: 4 }, school: { en: '', ur: 'جامعہ تدریس القرآن والحدیث', bg: '#f0efe8', fg: '#1d1d1f', c2: '#7c2a2c', shape: 4 }, hosiery: { en: '', ur: 'ہوزری', bg: '#e0d03c', fg: '#1f6a3c', c2: '#b0302c', shape: 4 } },
-  near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-13.4, 10.3, -12.5, -.95], y1: 13 }, { box: [-1.5, 10.3, -14.3, -12.5], y1: 13 }, { box: [10.3, 13.6, -3.6, -.95], y1: 13 }, { box: [10.3, 12.7, -7, -3.6], y1: 13 }, { box: [10.3, 11.8, -10.5, -7], y1: 13 }, { box: [-14.4, 14.5, -1, .15], y0: 4.4, y1: 13.3 }, { box: [-13.9, -9.3, -5.2, -.6], y0: 13, y1: 25 }, { box: [13, 15.4, -7, -.4], y0: 4.4, y1: 6 }],
-  room: [[-14.4, 14.5, -.95, 1.5], [-16.2, -13.4, -12.5, 1.2], [13.6, 24, -13, 1.2]],
-  people: [{ kind: 'man', pose: 'stand', u: -9.2, d: .9, look: 180 }, { kind: 'chadar', pose: 'stand', u: -3.4, d: .9, look: 170 }, { kind: 'man', pose: 'talk', u: 16.8, d: -2.2, look: 80 }, { kind: 'man', pose: 'talk', u: 17.7, d: -2.1, look: -90 }],
-  lights: [{ u: -9.5, v: 0, d: .2, colour: 0xf4f8ff, power: 1.1, radius: 9 }, { u: -3, v: 0, d: .2, colour: 0xf4f8ff, power: 1.1, radius: 9 }, { u: 9.5, v: 0, d: .2, colour: 0xf4f8ff, power: 1, radius: 9 }, { u: -15.6, v: 0, d: -5, colour: 0xf4f8ff, power: .9, radius: 8 }, { u: 15.6, v: 0, d: -4.6, colour: 0xdfeeff, power: 1.2, radius: 9 }, { u: 14, v: 8, d: -5, colour: 0xffd8a0, power: 1, radius: 12 }, { u: 0, v: 8, d: 3, colour: 0xffd0a0, power: .9, radius: 14 }],
+  near(F) { build(F.sub(0, 0, -OUT), 0); }, middle(F) { build(F.sub(0, 0, -OUT), 1); }, far(F) { build(F.sub(0, 0, -OUT), 2); },
+  solid: [{ box: [-13.4, 14.5, -1.85, 0], y0: 2.3, y1: 4.4 }, { box: [-13.4, 10.3, -13.35, -1.8], y1: 13 }, { box: [-1.5, 10.3, -15.15, -13.35], y1: 13 }, { box: [10.3, 13.6, -4.45, -1.8], y1: 13 }, { box: [10.3, 12.7, -7.85, -4.45], y1: 13 }, { box: [10.3, 11.8, -11.35, -7.85], y1: 13 }, { box: [-14.4, 14.5, -1.85, -0.7], y0: 4.4, y1: 13.3 }, { box: [-13.9, -9.3, -6.05, -1.45], y0: 13, y1: 25 }, { box: [13, 15.4, -7.85, -1.25], y0: 4.4, y1: 6 }],
+  room: [[-14.4, 14.5, -1.8, 0.65], [-16.2, -13.4, -13.35, 0.35], [13.6, 24, -13.85, 0.35]],
+  people: [{ kind: 'man', pose: 'stand', u: -9.2, d: 0.05, look: 180 }, { kind: 'chadar', pose: 'stand', u: -3.4, d: 0.05, look: 170 }, { kind: 'man', pose: 'talk', u: 16.8, d: -3.05, look: 80 }, { kind: 'man', pose: 'talk', u: 17.7, d: -2.95, look: -90 }],
+  lights: [{ u: -9.5, v: 0, d: -0.65, colour: 0xf4f8ff, power: 1.1, radius: 9 }, { u: -3, v: 0, d: -0.65, colour: 0xf4f8ff, power: 1.1, radius: 9 }, { u: 9.5, v: 0, d: -0.65, colour: 0xf4f8ff, power: 1, radius: 9 }, { u: -15.6, v: 0, d: -5.85, colour: 0xf4f8ff, power: .9, radius: 8 }, { u: 15.6, v: 0, d: -5.45, colour: 0xdfeeff, power: 1.2, radius: 9 }, { u: 14, v: 8, d: -5.85, colour: 0xffd8a0, power: 1, radius: 12 }, { u: 0, v: 8, d: 2.15, colour: 0xffd0a0, power: .9, radius: 14 }],
 };
