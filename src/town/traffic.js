@@ -69,6 +69,11 @@ export class Locals {
       this.walkZone ??= new WalkZone(T.index.walkZone.outline);
       for (const S of T.streets) if (S.path && !this.rings.has(S)) this.walkZone.read(S);
     }
+    // The same on one half of a wide road, except at the gaps where drivers turn over to the other half.
+    for (const [S, l] of this.stops) if (S.oneway && !S.pack && S.path && !bare(S) && !this.rings.has(S)) this.stops.set(S, l.filter(o => {
+      if (o.N.join || o.N.island || o.s < 5 || o.s > S.path.length - 5 || !o.N.ends.every(e => e.S === S || bare(e.S)) || this.gapTo(S, o.N)) return true;
+      passed.add(S.id * 1e4 + Math.round(o.s)); return false;
+    }));
     for (const l of this.stops.values()) l.sort((a, b) => a.s - b.s);
     for (const S of T.streets) if (S.path && !S.shut && !this.rings.has(S)) for (let s = 6; s < S.path.length - 6; s += 10) { let mouth = false; for (let k = -10; k < 11; k++) if (passed.has(S.id * 1e4 + s + k)) mouth = true; if (mouth || this.stops.get(S)?.some(o => (o.N.ends.length > 1 || o.N.join) && Math.abs(o.s - s) < 11)) continue; /* nobody appears in a crossing */ const p = S.path.at(s, this.p); this.spots.push({ S, s, x: p.x, z: p.z, w: p.w, cars: S.lanes === 0 || bare(S) || this.walkZone?.closed(S, p) ? 0 : busy(S).cars * (S.pack && FEW[Math.abs(S.edges[0][15])] || 1), folk: !crowds(S).some(([a, b]) => a <= s && s <= b) ? 0 : S.lanes === 0 ? WALK[S.name] ?? 300 : busy(S).folk * calm(S, p) }); }
   }
@@ -96,7 +101,8 @@ export class Locals {
   }
   /** From one half of a wide road through a real gap to the other half: at the crossing N itself, or over the short piece of a side street between the two.
    *  Used only when the way ahead leads nowhere */
-  crossOver(c, S, N) {
+  crossOver(c, S, N) { const o = this.gapTo(S, N); return o && this.fits(c.kind, o.S, o.s + 6) ? o : null; }
+  gapTo(S, N) {
     if (S.pack || !S.oneway || this.rings.has(S)) return null; const key = `over ${S.id} ${N.id}`; let o = this.uturns.get(key);
     if (o === undefined) {
       o = null; const at = N.ends.find(e => e.S === S)?.s ?? 0, h = S.path.at(clamp(at - 12, 1, S.path.length - 1), this.p).a, list = [[N, 0]];
@@ -108,7 +114,7 @@ export class Locals {
       }
       this.uturns.set(key, o);
     }
-    return o && this.fits(c.kind, o.S, o.s + 6) ? o : null;
+    return o;
   }
   /** can he turn round there, and does the way back lead somewhere? */
   returns(c, S, d, at, deep) { const q = at.N && this.crossOver(c, S, at.N); if (q && (deep < 1 || this.leads(c, q.S, q.s, 1, deep - 1))) return 2; const o = this.turnAt(c, S, d, at); return o && (deep < 1 || this.leads(c, S, o.s, -d, deep - 1)) ? 1 : 0; }
