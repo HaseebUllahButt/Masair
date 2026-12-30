@@ -42,6 +42,7 @@ for (const [kind] of streetList(D)) {
     if (!at) { if (!turn()) fault('comes to an end', `${name(S)} ${d > 0 ? 'up' : 'down'}, from ${from}`, id); continue; }
     if (at.N.back) { if (!T.canReturn(c, S, at.N)) fault('cannot turn round', `${name(S)}`, id); continue; }
     let l = T.arms(c, at.N, S, d), forced = false;
+    if (!l.length) l = T.arms(c, at.N, S, d, false, 2.9);
     if (!l.length && turn()) continue;
     if (!l.length) { forced = true; l = T.arms(c, at.N, S, d, true, 2.9); }
     if (!l.length) { T.any = true; l = T.arms(c, at.N, S, d, true, 2.9); T.any = false; }
