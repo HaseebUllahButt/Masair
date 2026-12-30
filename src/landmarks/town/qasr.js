@@ -1,13 +1,15 @@
 // Qasr-e-Sultan, the wedding palace at the crossing of Saidpur Road and Asghar Mall Road: four floors in sand colour, three window bays on each side of a tall arch, nine bays on the long sides.
 // Counted and read from photos of March 2026 (corner, front door, night). Place and size from the view from above. In the game it stands 4.5 m further west and north, like the roads there.
 // Guessed: the back, the rooms, the heights to about 10 percent.
-import { L, mat, night } from '../road/parts.js'; import { letters } from './letters.js';
+import { L, mat, night, lit } from '../road/parts.js'; import { letters } from './letters.js';
 const SAND = mat(L.PLASTER, 0xd8c7a6), PALE = mat(L.PLASTER, 0xe6d9bd), DEEP = mat(L.PLASTER, 0xc2b08e), DARK = mat(L.OFFICE, 0x23282c, 1), IRON = mat(L.METAL, 0x1b1c1d, 25), MARBLE = mat(L.TILE, 0x4c5158), STEP = mat(L.STONE, 0x3c4044), GOLD = mat(L.OFFICE, 0xd9a24a, night(.75, 1)), LAMP = mat(L.METAL, 0xffe9c0, night(1, 1)), WHITE = mat(L.METAL, 0xf8f8ff, night(1, 4)), CONC = mat(L.CONCRETE, 0x9a958a), RED = mat(L.PLASTER, 0x8a4434), FRAME = mat(L.METAL, 0x4a4d50);
 const W = 12, LONG = 30.6, FACE = -2.4, BACK = FACE - LONG, TOP = 16;
+/** the glass of one window. The night photo shows warm light in most windows of the second floor, in about half of the first and in few of the top; here and there a white one */
+const SHARE = [.5, .78, .15], glass = (F, u, v, floor) => { const q = F.at(u, v, 0), g = lit(q[0] * .7 + floor, q[2] * .7, SHARE[floor]); return g ? mat(L.WINDOW, 0x3a3d3e, night(.62, g & 7)) : DARK; };
 /** one bay of windows in a wall: u its middle, w its width */
 function bay(F, u, w, lod, small = false) {
-  const h = small ? .42 : .55; if (lod > 1) { for (const [a, b] of [[5.1, 7.5], [8.7, 11.5], [12.4, 14.5]]) F.wall(u - .55, u + .55, a, b, .02, DARK); return; }
-  for (const [a, b, l] of [[5.1, 7.5, 0], [8.5, 11.5, 1], [12.35, 14.4, 2]]) { if (small && l === 1) continue; F.box(u - h - .16, u + h + .16, a - .1, b + .16, 0, .07, PALE, 'b'); F.wall(u - h, u + h, a, b, .08, DARK); if (l !== 1) F.box(u - h - .25, u + h + .25, b + .28, b + .42, 0, .2, PALE, 'b'); if (!lod) F.fine(() => { F.wall(u - .025, u + .025, a, b, .09, IRON); F.wall(u - h, u + h, a + (b - a) * .68, a + (b - a) * .68 + .05, .09, IRON); if (l === 1) F.wall(u - h, u + h, a, a + .55, .1, mat(L.JALI, 0x3a3634)); }); }
+  const h = small ? .42 : .55; if (lod > 1) { for (const [a, b, l] of [[5.1, 7.5, 0], [8.7, 11.5, 1], [12.4, 14.5, 2]]) F.wall(u - .55, u + .55, a, b, .02, glass(F, u, 5, l)); return; }
+  for (const [a, b, l] of [[5.1, 7.5, 0], [8.5, 11.5, 1], [12.35, 14.4, 2]]) { if (small && l === 1) continue; F.box(u - h - .16, u + h + .16, a - .1, b + .16, 0, .07, PALE, 'b'); F.wall(u - h, u + h, a, b, .08, glass(F, u, 5, l)); if (l !== 1) F.box(u - h - .25, u + h + .25, b + .28, b + .42, 0, .2, PALE, 'b'); if (!lod) F.fine(() => { F.wall(u - .025, u + .025, a, b, .09, IRON); F.wall(u - h, u + h, a + (b - a) * .68, a + (b - a) * .68 + .05, .09, IRON); if (l === 1) F.wall(u - h, u + h, a, a + .55, .1, mat(L.JALI, 0x3a3634)); }); }
   // the stone balcony of the first floor with an iron panel, a lamp beside the upper window
   F.box(u - w / 2 + .12, u + w / 2 - .12, 4.35, 4.6, 0, .65, PALE, 'b'); F.box(u - w / 2 + .12, u + w / 2 - .12, 4.6, 5.35, .52, .65, SAND, 'u'); F.wall(u - h - .1, u + h + .1, 4.68, 5.25, .66, IRON); if (!lod) F.fine(() => F.box(u + w / 2 - .3, u + w / 2 - .14, 13.2, 13.55, .08, .24, LAMP, 'b'));
 }
