@@ -432,7 +432,9 @@ export async function groundMaterials(ctx) {
         }
         ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
         if ( vMix.y > 0.8 && vMix.x < .999 ) { // painted kerb: black and yellow blocks, chipped
-          float f = fract( vU.x / 2.0 ), aa = fwidth( vU.x ) * 0.5; float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
+          // The new Murree blocks are about half a metre long. Keep the concrete grain at its old scale.
+          float pair = vU.x * (vMix.x > 0. ? 1. : .5);
+          float f = fract(pair), aa = fwidth(pair); float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
           vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); float paint = 0.86 * chip + 0.10;
           if ( urban ) {
             float worn = smoothstep( 0.27, 0.83, 0.7*w1.b + 0.48*w0.b );
