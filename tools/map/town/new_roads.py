@@ -17,10 +17,15 @@ from old_city import surface
 
 GROUPS = {
     1: [23526301, 263937153, 254853652, 256127044, 256127045, 491118043, 491118047, 491118045],
+    2: [236032062, 23872300, 23131129, 23131119, 22752404, 23526648],
 }
-MOUTHS = {254853652: ('committee-n', 0)}
-# These ways already run as far as the crossing with Asghar Mall Road.
-PARTS = {491118043: slice(4, None), 491118045: slice(0, 5)}
+MOUTHS = {254853652: ('committee-n', 0), 23526648: ('north', -1)}
+PARTS = {
+    # Both one-way streets already run as far as Asghar Mall Road.
+    491118043: slice(4, None), 491118045: slice(0, 5),
+    236032062: slice(19, None),  # From Railway Road, inside the terrain.
+    23131119: slice(0, 18),  # Stop at the Holy Family crossing before the Saidpur houses.
+}
 
 
 def save_line(edge, path, tile):
@@ -114,6 +119,12 @@ def extend(index, cells, group, city):
     for w in ids:
         line = sh.LineString(build.geom(ways[w])[PARTS.get(w, slice(None))])
         points = list(line.coords)
+        if w == 23872300:
+            # The first 200 m of Holy Family Road run south to north in the game.
+            n = N[next(e[2] for e in E if e[15] == w)]
+            end = tuple(v / 100 for v in n[1:3])
+            points = list(substring(line, line.project(sh.Point(end)), 0).coords)
+            points[0] = end
         if w in MOUTHS:
             name, end = MOUTHS[w]
             build.MOUTHS[w] = (name, end)
@@ -144,6 +155,12 @@ def extend(index, cells, group, city):
         line = sh.LineString(pts)
         link = next((joins[tuple(build.cm(p))] for p in (pts[0],pts[-1]) if tuple(build.cm(p)) in joins),None)
         dims,source = build.dimensions(line,t,link,sh.STRtree([]))
+        if w == 23526648:
+            # Leave the mapped mouth full width. A wall limits the walk at Marir.
+            dims[5:] = [.45, .45]
+        if w == 23872300:
+            dims[0] = 6  # Continue the existing width at the hospital.
+            t = {**t, 'name:en': 'Holy Family Road'}
         width,walk = dims[0],dims[5]
         print(w,round(line.length,1),width,source)
         index['cuts'].append(len(E))
