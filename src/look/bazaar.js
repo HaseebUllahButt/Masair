@@ -1,3 +1,48 @@
+// Commercial Market. The light rings are courses of individual stones.
+// Local metres keep the pattern centred under the arches.
+export const market = /* glsl */`
+vec3 marketPavers(vec2 p, vec2 dl, float grain, float dust, float night) {
+  float pitch = 4.40;
+  float bay = floor(p.y/pitch);
+  vec2 d = vec2(p.x + .27*(mod(bay,2.)*2.-1.), mod(p.y,pitch)-pitch*.5);
+  float radius = length(d), row = radius/.12;
+  float px = max(.002,.5*length(dl));
+  // Stagger the rectangular stones outside each circle.
+  vec2 tile = p / vec2(.12,.20);
+  tile.y += .5*mod(floor(tile.x),2.);
+  vec2 size = vec2(.12,.20);
+  vec2 id = floor(tile);
+  if (row < 14.) {
+    float count = 4.*floor(row)+2.;
+    float sector = (atan(d.y,d.x+.00001)/6.2831853+.5)*count + .5*mod(floor(row),2.);
+    tile = vec2(row,sector);
+    id = vec2(floor(row)+bay*17.,mod(floor(sector),count));
+  }
+  vec2 joint = (.5-abs(fract(tile)-.5))*size;
+  float grout = (1.-smoothstep(.004-px,.004+px,min(joint.x,joint.y)))*min(1.,.008/px);
+  float light = 1.-smoothstep(.058-px,.058+px,abs(mod(radius,.48)-.18));
+  light *= 1.-smoothstep(1.68-px,1.68+px,radius);
+  float fade = 1.-smoothstep(.025,.14,px);
+  vec3 stone = mix(vec3(.409,.405,.391),vec3(.658,.65,.63),light);
+  stone *= 1.+(.19*(h21(id)-.5)-.47*grout)*fade;
+  // Flat stone channels beside the arches (comm3_02 at 02:00).
+  // Estimate the width and grate spacing. Keep the shop walks level.
+  float edge = abs(abs(p.x)-4.8);
+  if (edge < .20+px && p.y > 6.) {
+    float seam = abs(mod(p.y,.8)-.4);
+    float cut = min(abs(edge-.185),seam);
+    vec3 drain = vec3(.36,.35,.33) * (1.-.38*(1.-smoothstep(.003,.012+px,cut))*fade);
+    float end = abs(mod(p.y,12.8)-6.4);
+    if (end < .32+px) {
+      float slot = 1.-smoothstep(.009,.024+px,abs(mod(p.x,.08)-.04));
+      vec3 iron = vec3(.135,.124,.115) * (1.-.8*slot*fade);
+      drain = mix(drain,iron,1.-smoothstep(-px,px,max(edge-.15,end-.27)));
+    }
+    stone = mix(stone,drain,1.-smoothstep(.20-px,.20+px,edge));
+  }
+  return stone*(.71+.16*grain+.25*dust)*mix(1.,.56,night);
+}`;
+
 // World coordinates carry the same pour and cracks across the road, the shoulder
 // and the ground under the stalls. Wear channels: old repairs, cracks, mottling.
 export const concrete = /* glsl */`
