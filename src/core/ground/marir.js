@@ -38,3 +38,71 @@ export function marirHeight(x,z,base) {
 }
 
 export const tipu = r => r.id === '1302809154-0' || r.id === '1302809155-0' || r.id === '1302809156-0';
+
+// Tipu Road, KartaView 30 June 2024. Grey concrete and band on the ramps
+// (1999499945, 1999499993), red bar (1999499849), boards and lamps on
+// the outside of the bend (1999499929, 1999499913). Spacing estimated.
+const grey = [.82,.81,.78], black = [.14,.14,.15], white = [1,1,1];
+const roofY = -5.1, topY = -4.82;
+export function tipuPanel(mesh,net,a,b) {
+  const roof = a.r.kind === 'underpass', w = a.hw;
+  const point = (o,d,y,nx,ny,c=grey,light=.7) => mesh.v(
+    o.c[0]+o.rx*d,y,o.c[2]+o.rz*d,nx*o.rx,ny,nx*o.rz,
+    o.s,ny ? d : y,c,light);
+  for (const side of [-1,1]) {
+    const edge = side*w;
+    const lip = o => Math.max(o.c[1],topY);
+    // Keep the cap outside the upper roadway, including at the two forks.
+    const cap = o => {
+      const d = edge+.28*side;
+      if (roof || net.onOther(o.c[0]+o.rx*d,o.c[2]+o.rz*d,-4.65,o.r,.45,1.1)) return lip(o);
+      return lip(o)+.93*fade((-4.8-o.c[1])/.65);
+    };
+    const ca=cap(a), cb=cap(b);
+    const wall = (u,v,m,n,c) => mesh.q(
+      point(a,edge,u,-side,0,c),point(b,edge,v,-side,0,c),
+      point(b,edge,n,-side,0,c),point(a,edge,m,-side,0,c));
+    const ya=a.c[1]-.15, yb=b.c[1]-.15;
+    if (!roof && Math.min(ca-ya,cb-yb)>.78) {
+      wall(ya,yb,ca-.65,cb-.65,grey);
+      wall(ca-.65,cb-.65,ca-.46,cb-.46,black);
+      wall(ca-.46,cb-.46,ca,cb,grey);
+    } else wall(ya,yb,ca,cb,roof ? [.54,.52,.5] : grey);
+    const back=edge+side*.28;
+    mesh.q(point(a,edge,ca,0,1),point(b,edge,cb,0,1),point(b,back,cb,0,1),point(a,back,ca,0,1));
+    if (ca>lip(a) || cb>lip(b)) mesh.q(point(a,back,ca,side,0),point(b,back,cb,side,0),
+      point(b,back,lip(b),side,0),point(a,back,lip(a),side,0));
+    // Bury the outer edge under the land grid behind the wall.
+    mesh.q(point(a,back,lip(a),0,1),point(b,back,lip(b),0,1),
+      point(b,edge+8*side,-4.78,0,1),point(a,edge+8*side,-4.78,0,1));
+  }
+  if (!roof) return;
+  for (const n of [-1,1]) {
+    const y=n<0 ? roofY : topY;
+    mesh.q(point(a,-w,y,0,n),point(b,-w,y,0,n),point(b,w,y,0,n),point(a,w,y,0,n));
+  }
+  if (a.i===0 || b.i===a.r.pts.length-1) {
+    const o=a.i===0?a:b, sign=a.i===0?-1:1;
+    const end=(d,y,c)=>mesh.v(o.c[0]+o.rx*d,y,o.c[2]+o.rz*d,
+      sign*o.dx,0,sign*o.dz,d,y,c,.8);
+    const face=(bottom,top,c)=>mesh.q(end(-w,bottom,c),end(w,bottom,c),end(w,top,c),end(-w,top,c));
+    face(roofY,topY,grey);
+    if (a.i===0) face(roofY-.1,roofY,[.72,.07,.04]);
+  }
+  if (a.i%2 || a.s<3) return;
+  // Follow the actual wall chord, even at the two tight bends.
+  const x=a.c[0]-w*a.rx,z=a.c[2]-w*a.rz,dx=b.c[0]-w*b.rx-x,dz=b.c[2]-w*b.rz-z;
+  const length=Math.hypot(dx,dz), scale=Math.min(1,(length-.04)/1.65);
+  if (scale<.45) return;
+  const at=(u,y,d,c,lit=0)=>mesh.v(x+.5*dx+(u*scale*dx-d*dz)/length,
+    roofY+y,z+.5*dz+(u*scale*dz+d*dx)/length,
+    -dz/length,lit ? -.7 : 0,dx/length,u,y,c,.92,0,0,0,lit);
+  mesh.q(at(-.82,-.94,.018,white),at(.82,-.94,.018,white),
+    at(.82,-.37,.018,white),at(-.82,-.37,.018,white));
+  for (let i=-2; i<=2; i++) {
+    const p=(u,y)=>at(i*.30+u,y,.027,black);
+    for (const k of [-1,1]) mesh.q(p(-.14,-.65+k*.23),p(-.035,-.65+k*.23),p(.14,-.65),p(.035,-.65));
+  }
+  mesh.q(at(-.16,-.22,.04,white,128),at(.16,-.22,.04,white,128),
+    at(.16,-.06,.2,white,128),at(-.16,-.06,.2,white,128));
+}
