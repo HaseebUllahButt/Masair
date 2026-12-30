@@ -45,7 +45,8 @@
 | Bala Tikka | Saidpur Road | May, Jun 2026 | good | yes |
 | Lahore 0 Kilometer corner | Kartarpura Road | Aug 2025, Jun 2024 | good | yes |
 | Kala Khan row | Kartarpura Road | Jun, Dec 2024 | partly: upper floors; place 5 m | yes |
-| Haq Bahoo row | Banni Chowk | Jul 2026, Oct 2025 | good | yes |
+| Haq Bahoo row | Banni Chowk | Aug 2026, Oct 2025 | good | yes |
+| Tower on the island | Banni Chowk | Aug 2026, 2025 film, older film | good | yes |
 | Kababish | Circular Road | 2022, Aug 2024 | good | yes |
 | Al Sheikh Tikka | Saidpur Road | Jul 2026 | partly: right half of the ground floor | yes |
 | Al Janat Mall | Commercial Market | Jul 2026, Dec 2025 | good | yes |
