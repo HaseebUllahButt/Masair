@@ -10,7 +10,7 @@ const len = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c) /* Math.hypot is s
 const mix = (a, b, t) => { const f = i => (a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * sat(t) | 0; return f(16) << 16 | f(8) << 8 | f(0); }, byte = x => Math.max(0, Math.min(255, Math.round(x * 64 + 128)));
 
 /** small plants. One unit is their half width, and their height */
-export const PLANTS = ['bush', 'bloom', 'tuft', 'thicket', 'hedge', 'posy', 'palm', 'bough', 'yucca', 'fir']; const ROOM = { yucca: [.05, .40, -.1, 1.04], fir: [.05, .36, -.1, 1.03], bough: [0, 1.2, -1.15, 1.06], palm: [0, 1.05, -.62, 1.06], posy: [0, 1.12, -.2, 1.06], thicket: [0, 1.16, -.2, 1.04], hedge: [0, 1.45, -.2, 1.06], bush: [0, 1.12, -.2, 1.06], bloom: [0, 1.12, -.2, 1.06], tuft: [0, .75, -.1, 1.02] };
+export const PLANTS = ['bush', 'bloom', 'tuft', 'thicket', 'hedge', 'posy', 'palm', 'bough', 'yucca', 'fir']; const ROOM = { yucca: [.05, .47, -.1, 1.1], fir: [.05, .36, -.1, 1.03], bough: [0, 1.2, -1.15, 1.06], palm: [0, 1.05, -.62, 1.06], posy: [0, 1.12, -.2, 1.06], thicket: [0, 1.16, -.2, 1.04], hedge: [0, 1.45, -.2, 1.06], bush: [0, 1.12, -.2, 1.06], bloom: [0, 1.12, -.2, 1.06], tuft: [0, .75, -.1, 1.02] };
 export class Foliage {
   /** k: number of the species in sizes.js. Nothing leaves its room there */
   constructor(R, k) { this.R = R; this.ops = []; this.n = 0; [this.foot, this.wide, this.low, this.high] = TREE[k] ?? ROOM[k]; this.low /= .92; this.shades = []; this.tree = !!TREE[k]; }
@@ -168,8 +168,8 @@ const SMALL = {
   },
   /** a sword plant (dracaena, yucca): bare stems from one foot, each with a round head of stiff pointed leaves, dry ones below. One high, in true proportion */
   yucca(f, v) {
-    const { R } = f, heads = [[[.02, .74, .01, .27], [-.13, .50, .07, .22], [.12, .40, -.09, .20]], [[-.03, .72, -.02, .28], [.13, .46, .06, .22]]][v]; f.same = true; f.most = 2;
-    for (const [x, y, z, r] of heads) for (let i = 0; i < 13; i++) { const e = 1.25 - i / 12 * 2.0, a = i * 2.39996 + R.in(-.2, .2), d = norm([Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]), l = r * R.in(.95, 1.15), tone = R.in(-.15, .15); f.card([x + d[0] * l * .5, y + d[1] * l * .5, z + d[2] * l * .5], d, [-Math.sin(a), 0, Math.cos(a)], l, TILE.grass[0], p => { const q = sat(Math.hypot(p[0] - x, p[1] - y, p[2] - z) / r); return { n: norm([p[0] - x, .22 + p[1] - y, p[2] - z]), ao: .35 + .65 * sat(q * .8 + e * .25 + .1), c: i > 10 ? mix(0x6d6040, 0x9a8a5c, q) : mix(0x34502e, 0x86a065, q * .55 + e * .2 + tone + .1) }; }, 18); }
+    const { R } = f, heads = [[[.02, .72, .01, .33], [-.14, .46, .08, .29], [.13, .34, -.10, .27]], [[-.03, .70, -.02, .34], [.14, .42, .06, .29]]][v]; f.same = true; f.most = 2;
+    for (const [x, y, z, r] of heads) for (let i = 0; i < 13; i++) { const e = 1.25 - i / 12 * 2.0, a = i * 2.39996 + R.in(-.2, .2), d = norm([Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]), l = r * R.in(.95, 1.15), tone = R.in(-.15, .15); f.card([x + d[0] * l * .5, y + d[1] * l * .5, z + d[2] * l * .5], d, [-Math.sin(a), 0, Math.cos(a)], l, TILE.grass[0], p => { const q = sat(Math.hypot(p[0] - x, p[1] - y, p[2] - z) / r); return { n: norm([p[0] - x, .22 + p[1] - y, p[2] - z]), ao: .35 + .65 * sat(q * .8 + e * .25 + .1), c: i > 10 ? mix(0x6d6040, 0x9a8a5c, q) : mix(0x3f5a3a, 0x97ad78, q * .55 + e * .2 + tone + .1) }; }, 18); }
     const n = f.mark(); for (const [x, y, z] of heads) f.limb([[x * .3, -.08, z * .3], [x, y, z]], [.020, .013], BARK.rough, 0xb5a68c, 4); return n;
   },
   /** a tiered dark fir of the parks: flat rings of branches round one straight stem. One high */
