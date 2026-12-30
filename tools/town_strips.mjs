@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { town, around, world } from './drawn.mjs';
+import { Walkers } from '../src/town/walkers.js';
 import { shapesOf, KERB } from '../src/town/ground.js';
 import { stripHeight, stripAt, stripRoad, stretch, yellowEdge } from '../src/town/strips.js';
 
@@ -63,6 +64,18 @@ for (const [id,s] of [[100,238],[101,278],[101,184]]) {
   const d = p.w/2 + .25;
   assert.equal(stripAt(town,p.x+p.rx*d,p.z+p.rz*d),'haider');
   assert.notEqual(stripAt(town,p.x-p.rx*d,p.z-p.rz*d),'haider');
+}
+// Compare the soles on the higher median, the flat shops and the wall walk.
+const walkers = new Walkers({town});
+for (const [id,s] of [[100,238],[101,245],[101,184]]) {
+  const road = town.streets[id], p = road.path.at(s);
+  around(p.x,p.z);
+  for (const side of [-1,1]) {
+    const w = {S:road, s, lat:side*(p.w/2+.25), i:-1};
+    walkers.put(w);
+    const hit = world.cast(a.set(w.x,w.y+1,w.z), b.set(w.x,w.y-1,w.z),false);
+    assert.ok(Math.abs(2*hit-1-.015) < .035, `Foot at ${id}/${s} side ${side}: ${2*hit-1} m`);
+  }
 }
 for (const c of counts.values()) assert.ok(c.roads.size >= 2 && c.bed && c.lane);
 assert.equal(faults.size,0);
