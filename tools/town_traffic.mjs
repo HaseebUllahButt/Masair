@@ -133,6 +133,8 @@ const passes = +(arg.passes ?? 0), stands = []; let again = -9, pass = { t: 0, m
 { const readFileSync = readInput; await T.walkers.read(async n => JSON.parse(readFileSync(new URL(`../public/map/${n}.json`, import.meta.url))), [...town.cells.keys()]); }
 // A long moving queue is different from a closed chain of drivers who
 // wait for each other. Count a lock only after ten continuous seconds.
+const { watchWaits } = await import('./traffic_wait.mjs');
+const checkWaits = watchWaits(D, T, line => fault('closed queue', line), console.log);
 const cycles = new Map(), passed = new Set();
 let longestCycle = 0;
 function watchRings(t) {
@@ -173,7 +175,7 @@ if (LINE) along(); for (let t = 0; passes && !LINE ? stands.length < passes : t 
   } else if (n % 1600 === 1599 && !arg.hold) { nextStand(); }
   const x = LINE ? R.ox ?? R.x : oldX, z = LINE ? R.oz ?? R.z : oldZ; if (!LINE && !R.at) place(); R.ox = R.x; R.oz = R.z; const hop = how === 'beside' ? 0 : Math.hypot(R.x - x, R.z - z), jump = hop > 6 || !n; if (how === 'beside' && n && Math.hypot(R.x - x, R.z - z) > 6) again = n; /* the test puts him beside the next vehicle: whoever came a moment ago behind the houses may now be in sight */ if (hop > .5) for (const c of T.cars.slice()) if (Math.hypot(c.x - R.x, c.z - R.z) < c.hl + 5) T.remove(c); /* at a crossing he is put into his new lane */ if (jump) D.locate(R.x, R.z, R.v, R.h, true, null); D.locate(R.x, R.z, R.v, R.h, false, null); if (jump && n) for (const c of T.cars.slice()) if (Math.hypot(c.x - R.x, c.z - R.z) < c.hl + 14) T.remove(c);
   if (town.layered) D.rider.y = R.y; const a = performance.now(); D.step(H); for (const c of D.cars) { const q = D.roads[c.road].at(c.s, p); c.x = q.x + q.rx * c.lat; c.z = q.z + q.rz * c.lat; c.h = q.a + c.yaw; c.ch = Math.cos(c.h); c.sh = Math.sin(c.h); } const b = performance.now(); draw(n * .37 % 1), T.step(H, { heading: R.h }), T.cars.forEach(c => T.set(c, c.u, c.side)); const e = performance.now() - b; cost += e; if (n > 200) worst = Math.max(worst, e); if (n % 40 === 0) for (const N of town.joins) if (Math.hypot(N.x - R.x, N.z - R.z) < 240) { const i = D.roads.findIndex((r, i) => (r.way?.id ?? (i ? 'south' : 'north')) === N.join.road); passing.set(N.join.road, (passing.get(N.join.road) ?? 0) + D.lists[i].filter(c => Math.abs(c.s - N.join.s) < 60).length); } void a; n++; sum += T.cars.length; most = Math.max(most, T.cars.length);
-  if (n % 10 === 0 && T.claims.length) watchRings(t);
+  if (n % 10 === 0) { if (T.claims.length) watchRings(t); checkWaits(t); }
   else if (!T.claims.length) cycles.clear();
   if (arg.why && n % 16 === 0) for (const c of T.cars) { const l = (state.trail ??= new Map()).get(c.id) ?? []; l.push(t.toFixed(1) + ' ' + T.tell(c.x, c.z, .01)[0]); if (l.length > 12) l.shift(); state.trail.set(c.id, l); }
   if (arg.why) for (const c of T.cars) if (c.zones.some(o => o.held && o.road >= 0)) for (const q of D.cars) if (Math.abs(q.x - c.x) < 12 && Math.abs(q.z - c.z) < 12) { const k = c.id + ' ' + q.id, w = (state.near2 ??= {})[k] ??= []; if (w.done) continue; w.push(`${t.toFixed(1)}: ${c.kind.id} ${c.x.toFixed(1)}, ${c.z.toFixed(1)} to ${(c.h * 57.3).toFixed(0)} v ${c.v.toFixed(1)} side ${c.side.toFixed(1)} by ${c.by} lets ${c.lets.toFixed(1)} | ${q.kind.id} ${q.x.toFixed(1)}, ${q.z.toFixed(1)} v ${q.v.toFixed(1)} lat ${q.lat.toFixed(1)} yaw ${q.yaw.toFixed(2)} by ${q.why ?? ''}`); if (hits(box(c), box(q))) { w.done = true; console.log('touch on the big road\n' + w.filter((x, i) => (w.length - 1 - i) % 16 === 0).slice(-9).join('\n')); } }
