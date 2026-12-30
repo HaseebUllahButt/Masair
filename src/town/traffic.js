@@ -885,7 +885,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     // Elsewhere two can end nose to flank where their ways join. Whoever can
     // really drive out past the other goes, slowly, and the other one stands.
     const b = who?.c;
-    if (!c.frees && b && c.still > 4 && b.still > 4 && b.front === c && P.gap < 1.5 && !c.halt && !c.rest && !(b.frees === c && this.t < b.freeT) && this.slips(c, b)) { c.frees = b; c.freeT = this.t + 4; }
+    if (!c.frees && b && c.still > 4 && b.still > 4 && b.front === c && P.gap < 1.5 && !c.halt && !c.rest && !(b.frees === c && this.t < b.freeT) && this.comesFree(c, b)) { c.frees = b; c.freeT = this.t + 4; }
     if (!c.frees) return;
     if (this.t >= c.freeT || c.frees.v > .3) { c.frees = null; return; }
     const L = this.others ??= []; let m = 0;
@@ -894,7 +894,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     if (now > P.gap) { P.gap = now; P.lead = this.lead; P.crawl = Math.min(P.crawl, 1.5); }
   }
   /** can c drive the next 4 m of its line without touching b, who stands? */
-  slips(c, b) {
+  comesFree(c, b) {
     const T = c.line; let first = null;
     for (let d = 0; d <= 4; d += .25) {
       const u = c.u + d, i = Math.floor(u), f = u - i;
