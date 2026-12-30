@@ -59,7 +59,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 35 | Bazaar Kalan | 156 | 23494051 | text only |  | bare |
 | 36 | Purana Qilla Road | 244 | 23494088 | text only |  | bare |
 | 37 | Urdu Bazar | 121 | 23493966 | none | Owner excluded | bare |
-| 38 | Jamia Masjid Road | 792 | 836341712 | none | Owner excluded | bare |
+| 38 | Jamia Masjid Road | 792 | 836341712 | pictures of this part | North side 112 to 165 m: two street pictures of Sep 2026. North side 247 to 278 m: visitors of 2022 and 2025. Both are landmarks (LANDMARK-PROOF.md). Film mVHYnd3e-dg (2023) shows more, but its frames lie too far apart to build from | only the two mosques; all else bare |
 | 39 | Imam Barra Road | 776 | 26269186 | none | Owner excluded | bare |
 | 40 | Kohati Bazaar | 423 | 263939308 | pictures of this part | banni_kohati_01..02, Banni to Murree. f063..066 at the last 21 m | listed parts |
 | 41 | Dakhi | 147 | 377881437 | none |  | bare |
