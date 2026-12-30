@@ -49,8 +49,6 @@ const BARE = [
 ];
 /** footpaths of trodden earth or paving in the open ground: in Liaquat Bagh, and in the graveyard */
 const PATHS = [[[-128, -668], [-86, -676], [-40, -664], [8, -668], [30, -664]], [[-86, -676], [-92, -640]], [[-40, -664], [-30, -730]], [[50, -1178], [82, -1184], [112, -1172], [140, -1180]], [[82, -1184], [88, -1236], [80, -1262]]];
-/** men at cricket on the lawn of Liaquat Bagh: kind, x, z, where he looks (x, z), pose */
-const CRICKET = [[3, -12, -704, 2, -700, 5], [0, 2, -700, -12, -704, 0], [6, 6, -696, -12, -704, 0], [2, -20, -692, -4, -702, 0], [0, 9, -712, -4, -702, 0], [3, -26, -712, -4, -702, 0], [1, 16, -700, -4, -702, 3], [0, 17, -701, 16, -700, 3], [6, -2, -686, -4, -702, 1]];
 /** graves: rows in these outlines, seen through the trees */
 const GRAVES = [[42, 104, -1262, -1112], [134, 182, -1095, -972]];
 const WALLS = [0xc9b394, 0xb9ad9a, 0xd3c7ae, 0xa8a196, 0xb58f74, 0xc4a88a, 0xb3aa9c, 0xd8d0bf, 0x9fa39c], BRICKS = [0xa67a62, 0x9c705a, 0xad836a, 0xa17766], m = (l, c, g = 0) => ({ l, c, g });
@@ -219,7 +217,6 @@ export function planSides(w) {
   }
   for (const [n, p] of PATHS.entries()) for (let i = 0; i + 1 < p.length; i++) { const a = p[i], b = p[i + 1], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (here(...m)) note(...m, { own: 'soil', k: 'a', x: m[0], z: m[1], a, b, w: n < 3 ? 1.3 : .9 }); }
   for (const [n, [x0, x1, z0, z1]] of GRAVES.entries()) for (let x = x0; x < x1; x += 4.6) for (let z = z0; z < z1; z += 2.7) { const R = dice('grave' + x.toFixed(1) + '_' + z.toFixed(1)), X = x + R.in(-1, 1), Z = z + R.in(-.5, .5), own = `grave${x.toFixed(1)}_${z.toFixed(1)}`; if (!here(X, Z) || !R.is(n ? .3 : .5) || n === 0 && main(X, Z).d > 85 || !open(X, Z)) continue; const poly = rect(X, Z, 1, 0, -1.15, 1.15, -.55, .55), y = land(X, Z); if (clearOf(poly, 1.5) && claims.take(poly, y - .3, y + 1.3, 'back', own)) wait.push([X, Z, { own, k: 'e', x: X, y, z: Z, h: 1 }]); }
-  for (const [n, [kind, x, z, tx, tz, pose]] of CRICKET.entries()) { if (!here(x, z) || !w.cells.get(Math.floor(x / 64) + '_' + Math.floor(z / 64))?.plots.length) continue; const y = land(x, z) + .02, R = dice('cricket' + n); if (claims.take(rect(x, z, 1, 0, -.27, .27, -.27, .27), y, y + 1.8, 'person', 'cricket' + n)) w.cell(x, z).people.push(kind, x, y, z, Math.atan2(tx - x, tz - z), pose, R(), R(), .45); }
   // grass and earth in soft patches, so that no green plate of the map ends with a hard edge
   for (const b of BARE) { if (!b.grass) continue; inZone(b, 0, 0); const G = 5, [x0, x1, z0, z1] = b.box; for (let i = Math.floor(x0 / G); i * G < x1; i++) for (let j = Math.floor(z0 / G); j * G < z1; j++) { const x = (i + .5) * G, z = (j + .5) * G, k = i + '_' + j; if (green.has(k) || !inZone(b, x, z) || !here(x, z) || main(x, z).d > 42 || water(x, z) < 4) continue; green.add(k); const at = (a, c) => { const g = dice('turf' + a + '_' + c); return [a * G + g.in(-1, 1), c * G + g.in(-1, 1)]; }, g = soil([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]); if (g) g.turf = 1; } }
   // ---- 6. what no place of Murree Road can see keeps its ground, but is not drawn. A picture of heights in squares of 5 m, and lines from the road over it

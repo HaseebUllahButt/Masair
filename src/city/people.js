@@ -83,7 +83,7 @@ const COUNTED = [
   [1, 28, [[80, -618], [12, -1304], [6, -1502], [17, -1672], [93, -2247], [122, -2361], [172, -2470], [509, -3106]]], // Murree Road
 ];
 /** which count of clothes is true at this place: 0 none, 1 Murree Road, 2 Sarafa and Circular Road */
-export function counted(x, z) {
+export function clothesSeen(x, z) {
   for (const [row, wide, P] of COUNTED) for (let i = 1; i < P.length; i++) { const [x0, z0] = P[i - 1], dx = P[i][0] - x0, dz = P[i][1] - z0, t = Math.min(1, Math.max(0, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz))); if ((x - x0 - t * dx) ** 2 + (z - z0 - t * dz) ** 2 < wide * wide) return row; }
   return 0;
 }
