@@ -194,7 +194,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     }
     // the speed that the bends allow
     const T = c.line; for (let i = T.v.length; i < T.x.length - 2; i++) { const k = i < 2 ? 0 : Math.abs(wrap(Math.atan2(T.z[i + 2] - T.z[i], T.x[i + 2] - T.x[i]) - Math.atan2(T.z[i] - T.z[i - 2], T.x[i] - T.x[i - 2]))) / 2; T.v.push(Math.max(1.6, Math.sqrt(CORNER / Math.max(k, .004)))); }
-    if (c.u > 60) { const n = 40; for (const k of ['x', 'z', 'y', 'v']) T[k].splice(0, n); c.u -= n; c.pu -= n; if (c.pass) c.pass.to -= n; for (const o of c.zones) { o.a -= n; o.b -= n; } }
+    if (c.u > 60) { const n = 40; for (const k of ['x', 'z', 'y', 'v']) T[k].splice(0, n); c.u -= n; c.pu -= n; if (c.pass) { c.pass.to -= n; if (c.pass.last != null) c.pass.last -= n; } for (const o of c.zones) { o.a -= n; o.b -= n; } }
   }
   /** metres before the crossing where the turn begins */
   cut(c, L) {
@@ -712,9 +712,9 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     if (c.pass && c.u - c.hl > c.pass.to) c.pass = null;
     if (c.skip || who?.c?.road >= 0) this.atMouth(c, P);
     this.carts(c, P);
-    if (c.still > 8) c.steep = c.still > 20 ? 2 : c.steep || 1; else if (!c.pass && c.v > 2) c.steep = 0; /* after a long stand he steers as sharply as it goes */ c.vex = who?.soft && c.v < 1 ? (c.vex ?? 0) + dt : Math.max(0, (c.vex ?? 0) - dt * .3); /* how long the rider keeps it waiting, also when it creeps */ c.front = P.gap < 9 && (P.fore ?? who?.c) || null; /* also the one he follows by the order of their turns */
+    const stood = c.still * (c.pass ? 2 : 1) /* he wants to pull out: he turns the wheel sooner */; if (stood > 8) c.steep = stood > 20 ? 2 : c.steep || 1; else if (!c.pass && c.v > 2) c.steep = 0; /* after a long stand he steers as sharply as it goes */ c.vex = who?.soft && c.v < 1 ? (c.vex ?? 0) + dt : Math.max(0, (c.vex ?? 0) - dt * .3); /* how long the rider keeps it waiting, also when it creeps */ c.front = P.gap < 9 && (P.fore ?? who?.c) || null; /* also the one he follows by the order of their turns */
     if (who && !c.pass && P.gap < 8) this.goRound(c, P);
-    if (c.pass) this.passing(c);
+    if (c.pass) this.passing(c, who);
     if (who || c.lane2) this.squeeze(c, P);
     if (c.bike) this.against(c, P, dt);
     if (c.run != null) this.stopsFor(c, P, dt);
@@ -760,6 +760,7 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     const load = P.load = cart(c.kind), behindLoad = P.behindLoad = cart(who?.c?.kind);
     const passing = who?.c?.pass;
     const ahead = behindLoad ? who.c : passing?.cart && passing.over;
+    if (behindLoad && !load && !c.bike && !c.pass && !c.rest) P.gap = Math.max(.05, P.gap - 1.7); // room to steer out when the cart stops
     if (load) {
       P.crawl = Math.min(P.crawl, cartPace(this, c));
       const last = c.rest?.last;
@@ -774,7 +775,8 @@ leads(c, S, s, d, deep = S.pack ? 24 : 4) {
     if (!behindLoad && !c.pass && who && P.gap < 8 && P.lead < .4 && c.still > (who.c?.rest ? .5 : 2.2) && leg && !(leg.S.pack && this.here(c)?.S !== leg.S) /* still on a ramp: the width of the wide road ahead is not his */ && !this.queue(c) && (!zone || zone.a - c.u - c.hl > 12 || c.still > 9 && Math.abs(zone.bend) < .35 && zone.road < 0) && (c.still > 5 || !c.zones.some(o => o.held && o.b > c.u && Math.abs(o.bend) > .35))) { const { S, d } = leg, s = S.path.nearest ? this.nearS(S, c) : 0, w = S.path.at(s, this.p).w, own = this.lane(c, S, w), tight = w < 4.4 && this.comes(c, 18) && !(c.still > 25), dx = who.x - c.x, dz = who.z - c.z, right = own + c.side - dx * c.sh + dz * c.ch, wide = Math.abs(who.ch * c.ch + who.sh * c.sh) > .7 ? who.hw : who.hl, to = right + wide + c.hw + (c.bike ? .5 : .62), sideOf = to - own; if (tight) { /* somebody comes: he waits */ } else if (to + c.hw < w / 2 - .2 && sideOf < 6 && this.room(c, B, n, sideOf, 34) > Math.max(12, (S.oneway ? 14 : 28) - c.still)) { c.how = 'round' + (who.soft ?? 0); c.pass = new Pass(sideOf, c.still > 6, c.u + dx * c.ch + dz * c.sh + who.hl + 2); P.gap = far; P.lead = 0; } else if (c.still > 4 && (this.n + c.id) % 10 === 0 && !(who.soft === 1 && this.cars.some(o => o !== c && o.pass?.slow && o.ch * c.ch + o.sh * c.sh < 0 && Math.abs(o.x - c.x) < 14 && Math.abs(o.z - c.z) < 14)) /* somebody passes the rider from the other side: one after the other */) { /* any gap over the whole width, the nearest one, better on its own half */ let best = null, cost = 99; const need = c.still > 10 ? 6 : 9; for (let to = -w / 2 + c.hw + .15; to < w / 2 - c.hw - .2; to += .35) { const off = to - own, e = Math.abs(off - c.side) + (to > c.hw ? .8 : 0); if (who.soft === 1 && to < right && who.ch * c.ch + who.sh * c.sh > .3) continue; /* never between the rider and his kerb */ if (Math.abs(this.kept(c, off) - off) > .12) continue; if (e < cost && Math.abs(off - c.side) > .3 && this.room(c, B, n, off, 12) > need) { cost = e; best = off; } } if (best !== null) { c.how = 'gap' + (who.soft ?? 0); c.pass = new Pass(best, true, c.u + dx * c.ch + dz * c.sh + who.hl + 2, who.soft === 1); P.gap = far; P.lead = 0; } } }
   }
   /** he is on his way past somebody */
-  passing(c) {
+  passing(c, who) {
+    if (c.pass.cart && who?.c && who.c === c.pass.over && Math.abs(c.pass.side - c.side) < .12) { c.pass = null; return; } // the cart came over in front of him: he looks for a new way
     if (c.pass?.wrong) { const o = c.zones.find(o => o.b > c.u); if (o && o.a - c.u - c.hl < 21) c.pass = null; } if (c.pass?.over) { const b = c.pass.over; c.pass.to = Math.min(c.pass.last, c.u + (b.x - c.x) * c.ch + (b.z - c.z) * c.sh + b.hl + .8); }
   }
   /** past whoever is slower */
