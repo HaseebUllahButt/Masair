@@ -139,7 +139,7 @@ function side(F, e, h, S) {
 function oldWall(F, S, W, D, G) {
   const q = dice('old' + S.b.id + W.toFixed(1)), n = Math.max(1, Math.floor(W / 2.75)), bw = W / n; if (W < 1.7) return;
   for (let i = 0; i < n; i++) { const u = i * bw + .2, w = bw - .4, k = q(), id = pickSign({ ...S, R: q }, G.group[S.b.trade && q.is(.7) ? S.b.trade : q.of(MIX[S.zone])], F, u, i);
-    if (k < .46 && w > 1.5) { const h = Math.min(.62, w / 4); F.wall(u, u + w, .12, 2.35, .05, m(L.SHUTTER, q.of(SHUT)), .72, .7); F.m.hush(() => { for (const x of [u - .1, u + w]) F.wall(x, x + .1, .05, 2.5, .052, m(L.PLASTER, S.trim), .9, .6); }); F.sign(u, u + h * 4, 2.5, 2.5 + h, .056, G.rects[id], D > .2 ? 45 : 0); }
+    if (k < .46 && w > 1.5 && !S.b.real?.face /* no shop with a made-up name on a listed house */) { const h = Math.min(.62, w / 4); F.wall(u, u + w, .12, 2.35, .05, m(L.SHUTTER, q.of(SHUT)), .72, .7); F.m.hush(() => { for (const x of [u - .1, u + w]) F.wall(x, x + .1, .05, 2.5, .052, m(L.PLASTER, S.trim), .9, .6); }); F.sign(u, u + h * 4, 2.5, 2.5 + h, .056, G.rects[id], D > .2 ? 45 : 0); }
     else F.m.hush(() => { for (let j = 0; j < 3; j++) { const x = u + q.in(0, Math.max(.05, w - .9)), y = .75 + j * .62; F.wall(x, Math.min(u + w, x + q.in(.7, 1.5)), y, y + q.in(.5, .75), .05 + j * .003, m(L.POSTERS, q.of([0xe9e2d2, 0xcfc4ae, 0xf0e6d0])), .85, .92, [q.in(.5, 1.1), .5]); } });
     if (D >= .14) nearOnly(F, S, () => F.m.fine(() => { if (q.is(.4)) P.meters(F, u + w * .5, 3.35, Math.min(D - .02, .2), q); })); if (D > .45 && q.is(.6)) F.m.hush(() => acUnit(F, u + .1, q.in(3.3, 3.8), S)); }
 }
