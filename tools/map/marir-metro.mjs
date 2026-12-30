@@ -25,6 +25,14 @@ function blend(i,start,end,from,to){
 // Aim for 14.4 m clear plus the 1.45 m girder over road level -4.65.
 const high=11.2;
 assert(a===137&&b===236);
+  function base(d,i){
+    const s=d.at(-1)*i/(supports.length-1);
+    let j=0;
+    while(j<track.length-2&&d[j+1]<=s)j++;
+    const [x,y,z]=track[j], [X,Y,Z]=track[j+1], t=(s-d[j])/(d[j+1]-d[j]);
+    const len=Math.hypot(X-x,Z-z);
+    return {x:x+t*(X-x),z:z+t*(Z-z),y:y+t*(Y-y),u:(X-x)/len,v:(Z-z)/len,slope:(Y-y)/(d[j+1]-d[j])};
+  }
 if(marir.y!==high){
   // Flat through both 85 m halls. Keep the crest over all three tracks.
   for(let i=a-23;i<=b+18;i++){
@@ -44,14 +52,6 @@ if(marir.y!==high){
   // The renderer spaces supports by 3D distance. Compensate for the
   // change of slope so the rest of the line keeps its surveyed footings.
   const now=distances();
-  function base(d,i){
-    const s=d.at(-1)*i/(supports.length-1);
-    let j=0;
-    while(j<track.length-2&&d[j+1]<=s)j++;
-    const [x,y,z]=track[j], [X,Y,Z]=track[j+1], t=(s-d[j])/(d[j+1]-d[j]);
-    const len=Math.hypot(X-x,Z-z);
-    return {x:x+t*(X-x),z:z+t*(Z-z),y:y+t*(Y-y),u:(X-x)/len,v:(Z-z)/len,slope:(Y-y)/(d[j+1]-d[j])};
-  }
   const beams=zones.flatMap((z,i)=>z.kind==='beam'?[i]:[]);
   for(const [i,support] of supports.entries()){
     const p=base(old,i),q=base(now,i);
@@ -81,5 +81,37 @@ if(marir.y!==high){
       feet[0].poly=rect(support[1],.7,1.18);
     }
   }
-  writeFileSync(file,JSON.stringify(m));
 }
+// KartaView 1999531945, 1999531913, 1999531881 (30 June 2024).
+// Columns run down the central strip. The mapped track bends to the
+// east. Centre each footing on the strip, not on the busway.
+const roads=JSON.parse(readFileSync('public/map/route.json')).lines;
+const d=distances();
+function edge(q,dir){
+  const p=roads.find(l=>l.dir===dir).pts;
+  const along=a=>(a[0]-q.x)*q.u+(a[2]-q.z)*q.v;
+  for(let j=1;j<p.length;j++){
+    const a=p[j-1],b=p[j];
+    if(Math.hypot(a[0]-q.x,a[2]-q.z)>22||along(a)*along(b)>0)continue;
+    const t=along(a)/(along(a)-along(b));
+    const at=k=>a[k]+t*(b[k]-a[k]);
+    return (at(0)-q.x)*q.v-(at(2)-q.z)*q.u+(dir==='north'?-1:1)*at(3)/2;
+  }
+  throw Error('No road at '+q.x);
+}
+for(let i=40;i>=35;i--){
+  const q=base(d,i);
+  const left=edge(q,'north'),right=edge(q,'south');
+  const offset=round((left+right)/2);
+  const beam=zones.filter(z=>z.kind==='beam')[i],j=zones.indexOf(beam);
+  const rect=(l,r,h)=>[[l,-h],[r,-h],[r,h],[l,h]].map(([t,v])=>[
+    round(q.x+v*q.u+t*q.v),round(q.z+v*q.v-t*q.u)
+  ]);
+  const end=offset+1.8;
+  beam.poly=rect(-4.6,end,1.1);
+  if(supports[i].length===3)zones.splice(j+2,1);
+  supports[i]=[0,offset];
+  zones[j+1].poly=rect(offset-.70,offset+.70,1.18);
+
+}
+writeFileSync(file,JSON.stringify(m));
