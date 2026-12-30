@@ -13,6 +13,7 @@ export const CIVIC = /school|college|hospital|government|mosque|stadium|train|st
 
 /** A long front in Pindi is a row of narrow plots, each with its own owner and colours, so long unnamed blocks are cut. */
 export function split(b, c) {
+  if (b.real) return [b]; // a real front keeps the size and the floors of its entry
   const P = b.poly, n = P.length, R = dice(b.id + 'plots');
   const guess = b.source !== 'osm' && b.dist < 75 && c.zone && !CIVIC.test(b.use) && !/warehouse/.test(b.use); // no height in the map
   if (guess) b = { ...b, ...rowHeight(b, c.zone) };

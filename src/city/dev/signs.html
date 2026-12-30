@@ -4,7 +4,7 @@
 import { EVERYDAY, ROW, TALL, BOARDS, MURALS, ADS, DARK } from './sign-names.js';
 import { groupOf } from '../kinds.js';
 import { SPOTS } from '../../landmarks/index.js';
-import { REAL, boardsOf } from '../../town/real-shops.js'; import { ARCH, GLOW } from '../../town/arch-boards.js';
+import { REAL, boardsOf } from '../../town/real-shops.js'; import { ARCH, GLOW } from '../../town/arch-boards.js'; import { MURREE, idOf } from '../../town/real-murree.js';
 import { ids } from '../../town/real-place.js';
 import { formOf } from '../plaza.js';
 // Draws every sign once. make_signs.mjs saves the results into public/tex/city.
@@ -112,6 +112,7 @@ const moto = (q, x, y, r) => { const L = (P, w) => { q.lineWidth = w * r; q.line
 const plain = b => { const form = formOf(b); return once(form + b.en + b.ur, () => form === 'stack' ? make(128, 384, .5625, () => { g = A; const L = [...b.en], s = 360 / L.length; L.forEach((c, i) => fit(c, lat, 84, Math.min(80, s * .7), 64, 12 + s * (i + .5), 'center', false)); }) : form === 'tall' ? tall(b.en, b.ur, .5625) : form === 'block' ? lines(256, 128, .5625, b.en, 12) : form === 'disc' ? lines(128, 128, .75, b.en, 14) : form === 'urdu' ? sign('', b.ur, '', 6, .5) : form === 'big' ? make(512, 128, .5625, () => { g = A; const [a, ...r] = b.en.split(' '); fit(a, lat, 480, 84, 256, 46, 'center', false); fit(r.join(' '), lat, 440, 34, 256, 107, 'center', false); }) : form === 'bike' ? make(512, 128, .8, () => { const [a, ...r] = b.en.split(' '); moto(B, 62, 82, 34); g = A; fit(a, lat, 236, 84, 238, 50, 'center', false); moto(A, 436, 88, 30); g = B; fit(r.join(' '), lat, 270, 30, 246, 110, 'center', false); g = A; }) // a faded print: a dark motorbike, the first word large, the others small and dark, the shadow of a second motorbike
   : form === 'flash' ? make(512, 128, .5625, () => { B.beginPath(); B.moveTo(-30, 8); B.lineTo(150, 100); B.lineTo(542, 100); B.lineTo(542, 158); B.lineTo(-30, 158); B.closePath(); B.fill(); g = A; fit(b.ur, urd, 300, 84, 340, 48, 'center', true); }) // a corner and a strip in the second colour
   : form === 'two' ? make(512, 128, .5625, () => { g = A; fit(b.en, latC, 212, 58, 12, 64, 'left', false); fit(b.ur, urd, 264, 112, 502, 64, 'right', true); }) : make(512, 128, .5625, () => { g = A; fit(b.en, lat, 484, 98, 256, 64, 'center', false, .74); })); };
+for (const r of MURREE) for (const [k, b] of boardsOf(r)) out.shops[idOf(r) + '/' + k] = add(plain(b), b.ground, b.letters, b.mark ?? b.letters);
 ids(REAL).forEach((id, i) => { for (const [k, b] of boardsOf(REAL[i])) out.shops[id + '/' + k] = add(plain(b), b.ground, b.letters, b.mark ?? b.letters); });
 // the signs of the modelled places
 for (const m of SPOTS) for (const [k, s] of Object.entries(m.signs ?? {})) { const q = s.shape ?? 4, r = once(s.en + s.ur + q, () => q < 1 ? tall(s.en, s.ur) : q < 3 ? block(s.en, s.ur) : sign(s.en, s.ur, '', !s.en ? 6 : s.ur ? 1 : 4, s.res ?? .53125)); out.places[m.id + ':' + k] = add(r, s.bg, s.fg, s.c2 ?? s.fg); }
