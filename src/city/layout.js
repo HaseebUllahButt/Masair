@@ -107,6 +107,11 @@ const BAZAAR = [
   { from: 3418, to: 3506, side: 'north', cars: .05, spots: ['umbrella', 'rehri'], line: 1, kerb: 3.2, wares: ['tyres', 'rack', 'drum', 'chairs'], busy: 1, wall: .9 }, // motorbike parts: bikes in rows, men at work on the walk (f046, f047, photo 2000078121)
   { from: 3506, to: 3668, side: 'north', cars: .3, spots: ['rehri'], line: .5, kerb: 3.2, wares: ['chairs', 'cartons', 'rack'], busy: .55, wall: .35 }, // lamps and furniture: a few bikes, a van (f049 to f053)
   { from: 3464, to: 3600, side: 'south', cars: .1, spots: ['rehri'], line: .3, kerb: 3.2, wares: ['chairs', 'cartons', 'sacks'], busy: .4, wall: .2 }, // the wide, nearly empty walk of the right side (photos 1999497817, 1999497753)
+  { from: 3760, to: 3836, side: 'north', cars: 0, spots: [], line: .5, kerb: 3.2, wares: ['chairs', 'chairs', 'tyres', 'cartons'], busy: .45, wall: 1 }, // chairs, toys and rims outside (f059 to f061)
+  { from: 3836, to: 3942, side: 'north', cars: .1, spots: ['rehri'], line: .85, kerb: 3.2, wares: ['cartons', 'rack'], busy: .7, wall: .5 }, // coolers, the sweet house, Kohati Bazar (f062 to f069)
+  { from: 3942, to: 4004, side: 'north', cars: .1, spots: [], line: .4, kerb: 3.2, wares: ['tyres'], busy: .3, wall: .3 }, // cycle shop, planter, fuel station (f070 to f074)
+  { from: 4004, to: 4072, side: 'north', cars: .1, spots: ['juice'], line: 1, kerb: 3.2, wares: ['cartons', 'tyres'], busy: .6, wall: .4 }, // rows of bikes, a juice stall (f076 to f083)
+  { from: 4072, to: 4384, side: 'north', cars: .3, spots: [], line: .3, kerb: 3.2, wares: ['plants', 'cone'], busy: .3, wall: .08 }, // the jewellers: cars with the nose to the shops, some bikes (f085 to f094)
   { from: 3290, to: 3830, spots: ['rehri', 'umbrella', 'fruitcart', 'rehri', 'degh', 'umbrella'], line: .92, wares: ['chairs', 'chairs', 'cartons', 'bundle', 'pots', 'water', 'tyres', 'sacks', 'heap', 'cone'] }, // Waris Khan: bikes, chairs, tools
 ];
 

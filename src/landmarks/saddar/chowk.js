@@ -4,7 +4,7 @@
 import { L, mat, night } from '../../city/placekit.js';
 import { curve, mast, arc, windows } from '../road/parts.js';
 import { fore } from './marrir.js';
-import { skip } from './bagh.js';
+import { skip } from './bagh.js'; import { fronds } from '../../city/isb.js';
 const P = (l, c, g) => mat(l, c, g), sg = (en, bg, fg = '#ffffff', c2 = fg, ur = '', shape = 4) => ({ en, ur, bg, fg, c2, shape });
 const forms = fn => ({ near: F => fn(F, 0), middle: F => fn(F, 1), far: F => fn(F, 2) }), at = (x, z, heading) => ({ x, z, heading });
 const OLIVE = P(L.PLASTER, 0x8c8252), CREAM = P(L.PLASTER, 0xcdc3ac), SLAB = P(L.CONCRETE, 0xb9b4a6), YEL = P(L.PLASTER, 0xd8a62e), CLOTH = P(L.CLOTH, 0xf0b41e), DARK = P(L.OFFICE, 0x33383a, night(.35, 1)), GLASS = P(L.OFFICE, 0x98a3a6, night(.3, 1)), FRAME = P(L.METAL, 0xd2d2ca), STEEL = P(L.METAL, 0x6e6a63), GREY = P(L.CONCRETE, 0x9c968a), BRICK = P(L.BRICK, 0x9a7a62);
@@ -43,6 +43,11 @@ function pole(F, lod) {
   mast(F, 0, -.8, 0, 11.6, .9, STEEL, lod); F.box(-1.5, 1.5, 11.1, 11.25, -.87, -.73, STEEL, ''); F.box(-1.2, 1.2, 7.1, 7.22, -1.1, -.5, STEEL, ''); if (lod > 1) return;
   for (const u of [-.85, .85]) F.lathe(u, -.8, [[.3, 7.22], [.34, 7.4], [.34, 8.25], [.2, 8.4]], lod ? 6 : 10, P(L.METAL, 0x5b6462)); for (const u of [-1.4, 0, 1.4]) F.lathe(u, -.8, [[.05, 11.25], [.1, 11.35], [.05, 11.5]], 5, P(L.PANEL, 0x7a3f2c));
 }
+/** a bed of dark rough stone with yuccas */
+function planter(F, lod) {
+  F.box(-2.5, 2.5, 0, 1, -1.1, 0, P(L.STONE, 0x4b4a47), ''); if (lod > 1) { F.box(-2.3, 2.3, 1, 1.9, -.9, -.2, P(L.LEAF, 0x5a6b3c), ''); return; } F.box(-2.4, 2.4, .96, 1.04, -1, -.1, P(L.PLASTER, 0x6b5a44), 'b');
+  for (let i = 0; i < 6; i++) fronds(F, -1.9 + i * .76, 1.45 + (i % 3) * .12, -.62 + (i % 2) * .06, .46 + (i % 2) * .06, .62);
+}
 /** the big advert on one pole */
 function advert(F, lod) {
   mast(F, 0, -.8, 0, 9.7, .9, STEEL, lod); F.box(-3.7, 3.7, 9.6, 13.4, -.5, -.3, P(L.PANEL, 0x2b4663, night(.35, 4)), ''); F.box(-3.7, 3.7, 9.45, 9.6, -1.1, -.3, STEEL, ''); if (lod > 1) return; F.board('ride', -3.4, 11.3, 6, -.28, 70);
@@ -62,6 +67,9 @@ export default [
   ...[['hallSkipA', at(2.2, -1711.7, 96.9)], ['hallSkipB', at(2.7, -1714.7, 96.9)]].map(([id, a]) => ({ id, at: a, size: [2.5, 1.5, 1.6], signs: {}, ...forms(skip(0x4fc22e)), solid: [{ box: [-1.2, 1.2, -1.4, 0], y0: 0, y1: 1.5 }] })),
   { id: 'chowkPole', at: at(-14.5, -1592.4, 185.2), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] },
   { id: 'palacePole', at: at(61.4, -2099.2, 96.4), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // north of the red Honda bays (f049)
+  { id: 'kohatiPole', at: at(136.5, -2433.9, 114.6), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // at the mouth of Kohati Bazar (f064 to f066)
+  { id: 'nazPole', at: at(232.9, -2617.2, 118.8), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // at Naz Cinema, in a web of wires (f083, f084)
+  { id: 'stonePlanter', at: at(168.4, -2499.5, 117.8), size: [5.2, 1.2, 2.6], signs: {}, ...forms(planter), solid: [{ box: [-2.5, 2.5, -1.1, 0], y0: 0, y1: 1.95 }] }, // the dark stone bed before the cycle shop (f070, f071)
   { id: 'hallPole', at: at(7.1, -1726.4, 104.5), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // before the blue glass house (f032)
   { id: 'paanPole', at: at(28.1, -1847.4, 99.3), size: [3.2, 1.6, 11.8], signs: {}, ...forms(pole), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 11.8 }, { box: [-1.5, 1.5, -1.2, -.4], y0: 7, y1: 11.8 }] }, // at the dark tall house (f039)
   { id: 'rideAdvert', at: at(-19.7, -1530.7, 182.2), size: [7.5, 1.4, 13.6], signs: { ride: sg('SAFE RIDES, FAIR FARES', '#2b4663', '#ffffff', '#9ad04a', 'محفوظ سواری، مناسب کرایہ') }, ...forms(advert), solid: [{ box: [-.5, .5, -1.3, -.3], y0: 0, y1: 9.6 }, { box: [-3.7, 3.7, -1.2, -.2], y0: 9.4, y1: 13.5 }] },

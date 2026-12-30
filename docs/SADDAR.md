@@ -207,3 +207,11 @@ Sources: the ride film of 6 November 2026 (f026 to f045 at the metres of the sec
 | 3465 to 3537 | right | worn cream rows behind a wide walk, `Servis` and `Honda World` from the map | rows seen 2024 (photos 1999497897, 1999497817), colours of the two boards estimated |
 | 3537 to 3599 | right | brick upper rooms, yellow `Cleopa...` board (read in part), carved cupboards on the walk | seen 2024 (photo 1999497753), metres estimated |
 | 3633 to 3653 | right | `Allied Furniture` from the map, yellow `Super Ten` | seen 2024 (photo 1999557577), metres estimated |
+| 3761 to 3831 | left | tan house with a pierced wall, yellow chair boards `Saran Out Door` and `Al-Habib`, a toy and cycle corner, `Sonex Fans` | seen 2026 (f058 to f061); `Chair Traders`, `Toys & Cycles` and three Urdu boards are ours |
+| 3836 to 3875 | left | `Pak Electronics` on a bare frame, `Gujranwala Sweets` in dark grey plates with red letters, a pole of steel bars at Kohati Bazar | seen 2026 (f062 to f066) |
+| 3927 to 3955 | left | `3 Star Military Band`, `Al Farooq Toys`, `Guddu Umer Cycle Shop`, `Baby Land Toys`, `Master`, a dark stone bed with yuccas | seen 2026 (f068 to f071) |
+| 4010 to 4033 | left | white wall with a green plaque (its words are ours), `Suzuki`, `Fauji Band` on brick, a juice stall with green cloths | seen 2026 (f075 to f078) |
+| 4038 to 4071 | left | `Fakhri Brothers` (the first letters are hidden), blue board of an institute, brown strip, `MCB Bank` | seen 2026 (f080 to f083), the bank is on the map |
+| 4077 to 4164 | left | dark house with blue glass in a web of wires, `Guldoci Boutique`, `Zewar House`, `Gold Fashion`, bare grey plaza, `Gold Jewellery Center`, `Anwar`, `Ruby` | seen 2026 (f084 to f088) |
+| 4171 to 4239 | left | `Zeenat`, `Saleem`, `Mehr`, `Comits`, arched white house, red strip house, open frame, `Ali Hassan`, `Khushi Muhammad`, `Al-Madina` | seen 2026 (f089 to f091); `Faiz` is read in part, `Al Noor` is ours |
+| 4245 to 4372 | left | `Al-Abid`, `Rajput`, `Patiala`, `Usman`, `Asia`, `Al Karam`, `Arham`, `Haji Hashim Ali`, `Continental`, `Zyrf Solutions`, `United` | seen 2026 (f092 to f094); `Golden`, `Ar-Rahim`, `Madras`, `Jewellery Point`, `Ambassador` and `Marwa Marriage Hall` from the map, their looks estimated |
