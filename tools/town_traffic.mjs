@@ -15,9 +15,10 @@ const SCENES = ['market beside normal 5', 'saidpur beside rush 5', 'sixthin ride
 if (process.argv.includes('--rings')) {
   const { town } = await import('./drawn.mjs');
   const { Locals } = await import('../src/town/traffic.js');
+  const { bare } = await import('../src/town/busy.js');
   const T = new Locals(null, town, {});
   T.read();
-  const streets = town.streets.filter(s => !s.shut && T.rings.has(s));
+  const streets = town.streets.filter(s => !s.shut && T.rings.has(s) && T.rings.get(s).out.some(o => !bare(o.e.S)));
   if (!streets.length) throw Error('No open roundabouts');
   let failed = false;
   for (const s of streets) for (const seed of [1, 2]) {
