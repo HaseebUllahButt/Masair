@@ -127,7 +127,7 @@ vec3 hamiltonRoad(vec2 world, vec3 base, float night, inout float stone, inout v
   vec3 wear = texture2D(tW,(world+grit.bg*.18)/17.3).rgb;
   float stain = smoothstep(.57,.86,sand.b*.63+grit.b*.37+.26*wear.r);
   float dust = smoothstep(2.,5.,abs(p.y+2.8))*(.42+.58*wear.b);
-  vec3 slab = mix(vec3(.215,.212,.204),vec3(.266,.247,.213),dust);
+  vec3 slab = mix(vec3(.182,.182,.179),vec3(.238,.222,.195),dust);
   slab *= .96+.25*(grit.b-.5)+.16*(wear.b-.5)-.21*stain-.065*sand.r-.23*grit.g;
   // The tracks turn from the gate into the lane and converge on Tyre Bazaar.
   float lane = p.y+2.8*(1.-smoothstep(89.,119.,p.x))+.22*max(0.,-p.x)
