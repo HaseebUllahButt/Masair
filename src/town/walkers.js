@@ -7,6 +7,7 @@ import { raisedEdge } from './market.js';
 import { stripHeight, stripRoad } from './strips.js';
 import { lively } from './traffic-kinds.js';
 import { kindOf } from './street-kinds.js';
+import { onRaja, rajaOff, rajaRow } from './walk-street.js';
 const LIVE = 165, GONE = 200, R = .22, LEVEL = { quiet: [.5, 30], normal: [1, 110], rush: [1.2, 135] }; // metres round the rider; radius of a body; part of the people in busy.js and the most at once
 const NEAR = 12; // metres. Two people 1 m apart along a street are never further apart than this, also in a sharp bend 6 m beside the middle
 const KIND = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7], FAMILY = [0, 0, 0, 1, 3, 3, 3, 4, 4, 4, 5, 5], SIDE = .68, /* metres between two who walk side by side */ clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
@@ -18,7 +19,7 @@ export const newBody = person => ({ y: .5, x: .5, z: .5, ch: .5, sh: .5, hl: .5,
 class Walker {
   constructor(id, S, s, side, d, pace, mid, next, kind, r, q, ph) {
     this.id = id; this.S = S; this.s = s; this.side = side; this.d = d; this.lat = 0; this.mode = 'walk'; this.wait = 0; this.v = 0; this.pace = pace; this.mid = mid; this.next = next; this.kind = kind; this.r = r; this.q = q; this.ph = ph; this.age = 0; this.go = 0;
-    this.x = 0; this.y = 0; this.z = 0; this.h = 0; this.px = 0; this.py = 0; this.pz = 0; this.ph0 = 0; this.speed = 0; this.at = undefined; this.len = .05; this.met = 0; this.pin = 0; this.thin = 0; this.shy = 0; this.yield = 0; this.held = NaN; /* counts only after his first free step aside */ this.asked = 0; this.asks = 0; this.driver = null; this.strides = false; this.edge = 0; this.pair = 0; /* he strolls in a wide lane: the number of the first of his group */
+    this.x = 0; this.y = 0; this.z = 0; this.h = 0; this.px = 0; this.py = 0; this.pz = 0; this.ph0 = 0; this.speed = 0; this.at = undefined; this.len = .05; this.met = 0; this.pin = 0; this.thin = 0; this.shy = 0; this.yield = 0; this.held = NaN; /* counts only after his first free step aside */ this.asked = 0; this.asks = 0; this.driver = null; this.strides = false; this.edge = 0; this.arch = false; /* he walks along the arches of the walking street */ this.pair = 0; /* he strolls in a wide lane: the number of the first of his group */
     this.i = -1; /* number in the list during a step */ this.moved = true; /* since the drivers last looked at him */ this.body = newBody(this); this.ps = NaN; this.pl = NaN; this.pv = -1; /* place, side and map of the last step */ this.ga = NaN; this.gb = NaN; this.ya = NaN; this.yb = NaN; this.gl = NaN; this.gv = -1; /* the metre of the street whose heights he knows */ this.along = undefined; this.dodge = undefined; this.over = undefined; this.gap = undefined; this.last = undefined; this.show = { kind, r, q, ph: ph * 6.28, id, x: 0, y: 0, z: 0, face: 0, pace, go: 0, walk: false };
   }
 }
@@ -37,13 +38,16 @@ export class Walkers {
   /** where on the street: the outer row goes one way, the inner row the other way. A tight lane has one row */
   /** a narrow street where all drive one way, or a full street that must move: the vehicles keep left up to the edge, so people walk beside the asphalt */
   beside(S, width) { return !!S.oneway && width >= 3.3 && width < 5 || width > 5.6 && lively(S); }
-  row(w, width) { return this.beside(w.S, width) ? !w.S.oneway || w.side < 0 || (w.d > 0) === (w.side > 0) ? -.14 : .3 : width < 3.3 ? .26 : (w.d > 0) === (w.side > 0) ? .28 : .76; }
+  /** on which side of its way are the arches of the walking street? 1, -1, or 0 in every other street */
+  arches(S, q) { return onRaja(S) ? Math.sign(rajaOff(q.x, q.z)) * Math.sign(q.rx) : 0; }
+  row(w, width) { if (w.arch) return width / 2 - rajaRow(this.p.z) + Math.abs(rajaOff(this.p.x, this.p.z)); return this.beside(w.S, width) ? !w.S.oneway || w.side < 0 || (w.d > 0) === (w.side > 0) ? -.14 : .3 : width < 3.3 ? .26 : (w.d > 0) === (w.side > 0) ? .28 : .76; }
   /** a wide lane without drivers, like the arch lane of Commercial Market: most people stroll over its whole width, alone or two and three side by side */
   strolls(S, width) { return S.lanes === 0 && width > 5; }
   /** a group comes at once, and nobody leaves such a lane: has it as many people as busy.js says? */
   full(S, folk, per) { let n = 0; for (const w of this.list) if (w.S === S) n++; return n >= S.path.length * folk / 1000 * per; }
   add(S, s, side, d, like = null, n = 0 /* the how manieth beside `like` */) {
     if (this.left(S, s, 1) < 12 || this.left(S, s, -1) < 12) return null; const q = S.path.at(s, this.p), r0 = this.rnd(), w = new Walker(this.id++, S, s, side, q.w < 3.3 ? -side : d, q.w < 5 ? this.rnd(.85, 1.15) : 1.22, q.w > 3 && q.w < 5 && this.rnd() < .45 && !this.beside(S, q.w) ? this.rnd(-.5, .5) : null, this.rnd(3, this.beside(S, q.w) ? 110 : 45), KIND[this.rnd() * KIND.length | 0], r0, this.rnd(), this.rnd());
+    const out = this.arches(S, q); if (out && this.rnd() < .8) { w.arch = true; w.side = out; w.mid = null; w.next = 1e9; w.pace = this.rnd(.85, 1.25); }
     if (this.strolls(S, q.w) && (like || this.rnd() < .75)) { const out = q.w / 2 - 1; w.pair = like ? like.pair : w.id; w.mid = like ? like.mid + (like.mid > 0 ? -SIDE : SIDE) * n : this.rnd(-out, out); w.side = Math.sign(w.mid) || side; w.next = 1e9; w.kind = n > 1 ? this.rnd() < .5 ? 6 : 7 : FAMILY[this.rnd() * FAMILY.length | 0]; w.pace = like ? like.pace : this.rnd(.7, 1.1); }
     else if (w.kind === 5) w.pace = 1.05; w.lat = w.mid ?? w.side * (q.w / 2 - this.row(w, q.w)); this.put(w); w.px = w.x; w.pz = w.z; w.py = w.y; w.h = w.ph0 = q.a + (w.d < 0 ? Math.PI : 0); for (const o of this.list) if ((o.x - w.x) ** 2 + (o.z - w.z) ** 2 < .9 && !(w.pair && o.pair === w.pair)) return null; for (const b of this.T.cars) { const dx = w.x - b.x, dz = w.z - b.z; if (dx * dx + dz * dz < (b.hl + 1) ** 2) return null; } this.list.push(w); return w;
   }
@@ -174,10 +178,10 @@ export class Walkers {
   enter(w) { const L = this.gaps.get(w.S)?.[Math.floor(w.s) + 1]; if (L) for (const g of L) if (g.side === w.side && !g.who && g !== w.last && Math.abs(g.s - w.s) < .12 && g.deep > .5 && this.rnd() < .5) { w.gap = g; g.who = w.id; w.mode = 'shop'; w.wait = this.rnd(7, 26); w.s = g.s; return; } }
   walk(w, O, dt, W, half, a, rows, base) {
     this.traffic(w, O, half); const next = this.left(w.S, w.s, w.d, 0); if (next < 11) { w.mode = 'turn'; w.wait = w.pair ? 1 + w.pair * .618 % 1 * 5 /* a group turns together */ : this.rnd(1, 6); } let v = this.company(w, this.stop ? 0 : w.pace, dt, half); if (w.over != null) v = this.passing(w, O, v, base);
-    let goal = v; const lat = w.over != null ? w.over : w.dodge != null ? w.dodge : this.duck ? w.side * (half + .08 - (rows > .5 ? .46 : 0)) : base;
+    let goal = v; const lat = w.over != null ? w.over : w.dodge != null ? w.dodge : this.duck && !w.arch ? w.side * (half + .08 - (rows > .5 ? .46 : 0)) : base;
     if (w.over == null && w.mid == null && this.gaps?.size && Math.abs(w.lat - base) < .15) this.enter(w);
     if (w.mode !== 'shop') {
-      w.next -= dt; w.wait = v < .1 ? w.wait + dt : 0; if ((w.next < 0 || w.wait > 5) && Math.abs(w.lat - base) < .2 && w.over == null && next > 13) { w.wait = 0; if (w.pair) { const out = half - 1; w.mid = clamp(w.mid + (this.rnd() < .5 ? -1.3 : 1.3), -out, out); w.side = Math.sign(w.mid) || w.side; } /* somebody stands there: he goes past him */ else w.mode = 'edge'; } { const m = clamp(lat - w.lat, -.95 * dt, .95 * dt); if (this.clear(w, O, 0, m)) w.lat += m; }
+      w.next -= dt; w.wait = v < .1 ? w.wait + dt : 0; if ((w.next < 0 || w.wait > 5) && !w.arch && Math.abs(w.lat - base) < .2 && w.over == null && next > 13) { w.wait = 0; if (w.pair) { const out = half - 1; w.mid = clamp(w.mid + (this.rnd() < .5 ? -1.3 : 1.3), -out, out); w.side = Math.sign(w.mid) || w.side; } /* somebody stands there: he goes past him */ else w.mode = 'edge'; } { const m = clamp(lat - w.lat, -.95 * dt, .95 * dt); if (this.clear(w, O, 0, m)) w.lat += m; }
       if (v > 0 && !this.clear(w, O, w.d * .12, 0)) { v = 0; w.v = Math.min(w.v, .1); goal = 0; if ((w.pin = (w.pin ?? 0) + dt) > 1) w.thin = 4; /* he turns his shoulders and goes on between them */ if (w.pin > 2.5) { w.pin = 0; w.d = -w.d; } /* he stands at a wheel: he turns back */ } else w.pin = Math.max(0, (w.pin ?? 0) - dt); this.face = a + (w.d < 0 ? Math.PI : 0);
     } return goal;
   }

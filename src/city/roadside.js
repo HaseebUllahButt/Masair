@@ -67,7 +67,8 @@ function web(mesh, { a, to }, R) { const n = R.of([2, 3, 4, 5, 6, 8]); for (let 
 
 /** all wires of one cell, into a mesh of their own (thin things need see-through edges) */
 export function cables(mesh, cell) {
-  for (const w of cell.wires) { if (w.k === 'tower') { tower(mesh, w); continue; } const R = dice('wire' + w.seed); if (w.a.t === 'eye') { web(mesh, w, R); continue; } const A = hooks(mesh, w.a); if (w.to) { P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5); continue; }
+  for (const w of cell.wires) { if (w.k === 'tower') { tower(mesh, w); continue; } const R = dice('wire' + w.seed); if (w.a.t === 'eye') { web(mesh, w, R); continue; } const A = hooks(mesh, w.a); if (w.to && /drop/.test(w.seed)) { const n = +w.seed.split('~')[1] || 2; for (let i = 0; i < n; i++) P.wire(mesh, A[6 + (R() * 4 | 0)], [w.to[0], w.to[1] - i * R.in(.03, .09), w.to[2]], R.in(.15, .55), R.in(.005, .0125), 0x1d1c1f, 6); continue; }
+    if (w.to) { P.wire(mesh, A[6 + (R() * 4 | 0)], w.to, .35, .012, 0x1d1c1f, 5); continue; }
     const B = hooks(mesh, w.b); for (let i = 0; i < (w.high ? 6 : A.length); i++) P.wire(mesh, A[i], B[i], i >= 6 ? (w.tight ? R.in(.25, .48) : R.in(.5, 1.3)) : w.high || w.tight ? .3 : .45, i >= 6 ? R.in(.022, .042) : .014, 0x1d1c1f, 7); }
 }
 
