@@ -11,8 +11,7 @@ import { unpack as unpackLand } from './src/core/maps.js';
 import { pack as packLand } from './tools/map/steps.mjs';
 
 import { roads } from './tools/ui/roads.mjs';
-import { roadCell } from './tools/map/town/client.mjs';
-import { packCell } from './src/town/cell.js';
+import { roadCell, packCell } from './tools/map/town/client.mjs';
 
 const pages = { main: 'index.html' };
 for (const p of ['models.html', 'city.html']) if (existsSync(new URL(p, import.meta.url))) pages[p.split('.')[0]] = p;
@@ -90,7 +89,7 @@ const numbered = {
     const town = join(numbered.out, 'map/town');
     for (const id of JSON.parse(readFileSync(join(town, 'index.json'))).cells) {
       const cell = JSON.parse(readFileSync(join(town, id + '.json')));
-      writeFileSync(join(town, id + '.steps.json'), JSON.stringify(packCell(roadCell(cell))));
+      writeFileSync(join(town, id + '.steps.bin'), packCell(roadCell(cell)));
     }
     writeFileSync(join(numbered.out, `map/${numbered.usual.file}.json`), numbered.usual.text); writeFileSync(join(numbered.out, 'map/' + numbered.usual.land.at.file), numbered.usual.land.data);
     { const f = readFileSync(join(numbered.out, 'tex/core/hills.bin')); writeFileSync(join(numbered.out, `tex/core/hills.${FORMAT}.bin`), packHills(f.buffer.slice(f.byteOffset, f.byteOffset + f.length))); }
