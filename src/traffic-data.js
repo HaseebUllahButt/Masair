@@ -87,6 +87,8 @@ export const GAME = {
     // Target shares for the mix trial. Apply the northbound film estimate both ways.
     dayMix: { bikes:.57, rickshaws:.09 },
     nightMix: { bikes:.45, rickshaws:.07 }, // Estimated. The film covers daylight only.
+    // Estimated km/h without a queue. Drivers slow further behind other vehicles.
+    cruiseKmh: { normal:38, rush:29 },
     // Compare with the film while moving. Never force a count in front of a rider.
     saddarView: { from:200, to:900, metres:40, moving:5, rickshaws:.4, bikeShare:.62 },
   },

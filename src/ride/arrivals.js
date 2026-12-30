@@ -16,7 +16,7 @@ export function hourly(road, level, night) {
 
 // Mean speed in the 100 m strip, rounded from the fixed line counts.
 // This projects unseen traffic onto the moving window. It never sets a driver's speed.
-const travel = {quiet:54, normal:44, rush:42, night:49};
+const travel = {quiet:54, normal:35, rush:26, night:49};
 
 class Gate {
   constructor(s) {
@@ -68,6 +68,7 @@ export class Arrivals {
     this.night = D.night;
     this.mean = 3600 / hourly(road,D.level,D.night);
     this.speed = travel[D.night && D.level === 'normal' ? 'night' : D.level] / 3.6;
+    this.cruise = !D.night && GAME.murree.cruiseKmh[D.level] / 3.6 || 0;
     this.mix = D.night ? GAME.murree.nightMix : GAME.murree.dayMix;
     const pool = test => {
       const kinds = D.kinds.filter(k => k.share && test(k));
@@ -81,6 +82,12 @@ export class Arrivals {
     this.time = D.t;
     this.back = new Gate(low);
     this.front = new Gate(high);
+  }
+
+  // Keep the spread of speeds, including slower vehicles. Drivers arriving
+  // from outside this section slow down gradually in drive().
+  limit(c, speed) {
+    return this.cruise ? Math.min(speed, this.cruise * (.9 + c.phase / 31.4)) : speed;
   }
 
   // Project earlier groups on startup or into the new strip after turning round.

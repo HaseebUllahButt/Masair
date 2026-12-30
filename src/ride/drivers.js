@@ -196,7 +196,13 @@ export class Drivers {
   }
   enter(road, s, e, k, chosen = false) {
     if (!chosen) k = this.entryKind(road,s,k);
-    const c = this.add(road, s, k); if (!c) return c; if (e.with && e.pace) c.v0 = e.pace * this.rnd(0.98, 1.03); if (c.bike) e.pace = c.v0; c.v = Math.min(c.v, c.v0); c.hold = c.v0; if (this.pal > 6 && road === this.main && s > this.me[road].s && this.me[road].face > 0) { c.co = 0.8; c.hold = clamp(this.pal * 0.8, c.v0 * 0.72, c.v0); c.v = Math.min(c.v, c.hold); } return c; }
+    const c = this.add(road, s, k); if (!c) return c; if (e.with && e.pace) c.v0 = e.pace * this.rnd(0.98, 1.03); if (c.bike) e.pace = c.v0; c.v = Math.min(c.v, c.v0); c.hold = c.v0; if (this.pal > 6 && road === this.main && s > this.me[road].s && this.me[road].face > 0) { c.co = 0.8; c.hold = clamp(this.pal * 0.8, c.v0 * 0.72, c.v0); c.v = Math.min(c.v, c.hold); }
+    if (chosen) {
+      c.hold = this.edge[road].clock.limit(c, c.hold);
+      c.v = Math.min(c.v, c.hold);
+    }
+    return c;
+  }
   flow() {
     if (this.staged || !this.mix[0].kinds.length) return; const first = this.fresh !== false; this.fresh = false; if (first) this.filled = this.t;
     for (const o of this.loops) o.near = Math.min(Math.abs(this.me[o.from].s - o.a), Math.abs(this.me[o.to].s - o.b)) < 200;
@@ -345,6 +351,8 @@ export class Drivers {
       } else if (!c.bike || this.night || d > 42) like = Math.min(like, c.co > 0 ? 9 + 0.4 * c.phase : 16.5);
     }
     if (busy === SADDAR && c.s < 240 && c.s - m.s > 32) like = Math.min(like, leavingStation(c));
+    const arrivals = this.edge[c.road].clock;
+    if (arrivals) like = arrivals.limit(c, like);
     c.hold += clamp(like - c.hold, -1.3 * dt, 1.3 * dt);
     let v0 = c.road > 1 ? this.fork.yields(c, c.hold) : c.hold; const bend = Math.abs(bendAt(F, c.s + 8 + c.v)); if (bend > 1e-3) v0 = Math.min(v0, Math.sqrt(2.6 / bend)); if (c.yieldT > 0) v0 = Math.min(v0, Math.max(0.8, c.yieldV));
     let up = spent(c.v, v0), a = A * (1 - up), room = 1e9, lead = 1e9, mine = false; const out = Math.abs(c.aim - c.lat) > 0.12 && !c.barred, far = c.bike ? 2.2 : c.big ? 7.5 : 4.4, slip = Math.abs(c.aim - c.lat) > 0.3; // behind something that stands: room to steer out
