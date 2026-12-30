@@ -194,5 +194,5 @@ export function lifeOf(K) {
   function steps() { for (const q of shops) { const { p, e, u } = q; if (!q.open || !p.kind?.full || (e.low ?? 0) < .45) continue; const R = dice(p.id + 'step' + e.a[0] + u.u0); if (!R.is(p.kind.crowd * .5)) continue; const n = R.of([1, 1, 2]), m = R.in(u.u0 + .5, u.u1 - .5), d = e.low - .2; for (let i = 0; i < n; i++) { const [x, z] = X(e, m + (i ? .72 : 0), d), [ax, az] = X(e, m + (i ? 0 : .72), d); say(R.of(MEN), x, z, n > 1 ? to(x, z, ax, az) + (i ? .5 : -.5) : Math.atan2(e.nx, e.nz) + R.in(-.5, .5), n > 1 && !i ? POSE.talk : R.of([POSE.fold, POSE.stand, POSE.phone, POSE.tea]), `${p.id}step${u.i}${i}`, { S: p.S, y: e.g + .24, with: p.id }); } } }
   /** when the lamps are on, more come to the streets of NIGHT: first the cars, then the bikes, then those who shop. They take only the ground that the day leaves free */
   function night() { by = 'n'; K.late(true); cars(); visitors(); shoppers(1); mingle('nightA', 1, 2.5); mingle('nightB', .9, .65); K.late(false); by = ''; }
-  return { doors, night, dealers, longRow, visitors, cars, buyers, sitters, shoppers, mingle, waiting, steps, circle, reason, before, DOOR };
+  return { bare, doors, night, dealers, longRow, visitors, cars, buyers, sitters, shoppers, mingle, waiting, steps, circle, reason, before, DOOR };
 }
