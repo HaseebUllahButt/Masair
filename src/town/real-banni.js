@@ -5,7 +5,9 @@
 // No phone numbers, no faces, no marks of makers: every board is drawn by us in plain letters.
 const O = [-275.2, -2392.78], r2 = n => +n.toFixed(2);
 export const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
-export const f = (skin, wall, win, glass, frame, more) => ({ skin, wall, win, glass, frame, ...more });
+// the picture of the bricks is orange: with this tint a brick wall gets the colour that is written here (measured beside the street pictures)
+const brick = c => c & 0xff0000 | Math.min(255, (c >> 8 & 255) * 1.25) << 8 | Math.min(255, (c & 255) * 1.47);
+export const f = (skin, wall, win, glass, frame, { side, ...more } = {}) => ({ skin, wall: skin === 'brick' ? brick(wall) : wall, win, glass, frame, ...more, ...(side && { side: side[0] === 'brick' ? ['brick', brick(side[1])] : side }) });
 /** a row of fronts from the left to the right end as a buyer in the road sees it. Each: [width, floors, height, name, face, shops, more]. The widths are stretched a little to fill the row */
 export const rows = mark => (street, [e0, s0], [e1, s1], list) => {
   const L = Math.hypot(e1 - e0, s1 - s0), t = [(e1 - e0) / L, (s1 - s0) / L], out = [t[1], -t[0]], k = L / list.reduce((n, q) => n + q[0], 0), side = Math.abs(out[0]) > Math.abs(out[1]) ? out[0] > 0 ? 'east' : 'west' : out[1] > 0 ? 'south' : 'north'; let a = 0;
