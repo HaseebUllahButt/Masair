@@ -8,6 +8,8 @@ const CALM = { cars: 52, folk: 0 };
 // vehicle count and give bikes a larger share, even on short links.
 const offices = { cars: CALM.cars, folk: 80, bike: 1.5 };
 const shops = { cars: CALM.cars, folk: 110, bike: 1.8 };
+// before the shops of Saddar the photos show 0 to 3 people for 20 m, those who stand there included
+const saddar = { ...shops, folk: 80, walls: true };
 const FRONTAGES = {
   'Sixth Road': offices,
   'Fifth Road': offices,
@@ -16,9 +18,9 @@ const FRONTAGES = {
   'Jamia Masjid al-Hanan Road': offices,
   'Imam Barra Road': offices,
   'Iqbal Road': shops,
-  'Kashmir Road (Dalhousie Road)': shops,
-  'Haider Road (Lawrence Road)': shops,
-  'Haider Road': shops,
+  'Kashmir Road (Dalhousie Road)': saddar,
+  'Haider Road (Lawrence Road)': saddar,
+  'Haider Road': saddar,
   'Adamjee Street': shops,
   'Mackeson Road': shops,
   'Naseer ud Din Road (Canning Road)': shops,
@@ -47,5 +49,17 @@ const BUSY = {
   'Sarafa Bazar': { cars: 85, folk: 330 }, 'New Sarafa Bazar': { cars: 75, folk: 310 }, 'Urdu Bazar': { cars: 85, folk: 270 }, 'Landa Bazaar': { cars: 80, folk: 330 }, 'Bazaar Kalan': { cars: 80, folk: 300 }, 'Sootar Gali': { cars: 55, folk: 270 }, 'Tal Wali Gali': { cars: 50, folk: 230 },
   'Circular Road': { cars: 105, folk: 115 }, 'Kohati Bazaar': { cars: 105, folk: 170 }, 'Saidpur Road': { cars: 95, folk: 105 }, 'Jamia Masjid Road': { cars: 90, folk: 120 }, 'Kartarpura Road': { cars: 80, folk: 160 }, 'Commercial Market Road': { cars: 95, folk: 125 },
 };
+// Haider Road and Kashmir Road: long walls without shops, ends as x and z (real-shops.js). 24 photos of June and July 2024 show 0 or 1 person there
+const WALLS = [
+  [-1530, 301, -1695, 152], [-1715, 133, -1747, 105], [-963, 822, -1089, 703], [-1102, 690, -1282, 523], [-1724, 80, -1656, 142], [-1616, 179, -1575, 216], [-1106, 646, -946, 797],
+  [-203, 3, -256, -19], [-260, -20, -318, -25], [-400, -7, -520, -11], [-524, -11, -604, -2], [-613, 2, -651, 24], [-656, 27, -734, 80],
+  [-659, -7, -562, -41], [-562, -41, -457, -39], [-457, -39, -363, -38], [-363, -38, -271, -55], [-266, -54, -174, -20],
+];
+/** which part of the usual people walk at this place of the street (x, z and width w of its middle): few along such a wall */
+export function calm(S, p) {
+  if (!FRONTAGES[S.name]?.walls) return 1;
+  for (const [x0, z0, x1, z1] of WALLS) { const dx = x1 - x0, dz = z1 - z0, f = ((p.x - x0) * dx + (p.z - z0) * dz) / (dx * dx + dz * dz); if (f > 0 && f < 1 && Math.hypot(p.x - x0 - f * dx, p.z - z0 - f * dz) < p.w / 2 + 9) return .2; }
+  return 1;
+}
 export const busy = S => BUSY[S.name] ?? FRONTAGES[S.name] ?? CALM;
 export const bazaar = name => !!BUSY[name];
