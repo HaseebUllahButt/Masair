@@ -1,13 +1,16 @@
 // Fails when two equal everyday names stand side by side or within three fronts on a town street. Reads the saved plan only: about 10 s.
-//   node tools/map/town/shop_names.mjs [--show] [--some: shops of an old plan without a number are no fault]
-import { readFileSync, readdirSync } from 'node:fs';
+//   node tools/map/town/shop_names.mjs [--deal: deal the names of the saved plan again first and write them, all else stays] [--show] [--some: shops of an old plan without a number are no fault]
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { unpack } from '../../../src/town/street-plan-file.js';
 import { shopsOf } from '../../../src/city/open.js';
 import { WARES } from '../../../src/city/wares.js';
 import { zoneOf } from '../../../src/city/sizes.js';
-import { listOf } from '../../../src/town/shop-names.js';
+import { listOf, nameShops } from '../../../src/town/shop-names.js';
 const root = new URL('../../../public/map/town/life/', import.meta.url), all = [], grid = new Map(), key = (x, z) => Math.floor(x / 24) * 100003 + Math.floor(z / 24), show = process.argv.includes('--show');
-for (const f of readdirSync(root)) if (!/index|sees/.test(f)) for (const [id, c] of Object.entries(JSON.parse(readFileSync(new URL(f, root))))) for (const p of unpack(c, zoneOf((+id.split('_')[1] + .5) * 64)).plots) for (const e of p.E) if (e.street && p.shopish && !e.yard) for (const u of shopsOf(p, e)) {
+const files = readdirSync(root).filter(f => !/index|sees/.test(f)), zone = id => zoneOf((+id.split('_')[1] + .5) * 64), open = f => JSON.parse(readFileSync(new URL('./' + f, root)));
+if (process.argv.includes('--deal')) { const read = files.map(f => { const raw = open(f); return { f, raw, cells: Object.entries(raw).map(([id, c]) => [c, unpack(c, zone(id)).plots]) }; }), before = files.length; nameShops(read.flatMap(r => r.cells.flatMap(c => c[1])));
+  let changed = 0; for (const { f, raw, cells } of read) { const old = JSON.stringify(raw); for (const [c, plots] of cells) plots.forEach((p, i) => p.E.forEach((e, k) => { if (!e.names) return; const q = c.p[i][10][k]; if (q.length < 11) q.push(0); q[11] = e.names; })); const now = JSON.stringify(raw); if (now !== old) { writeFileSync(new URL('./' + f, root), now); changed++; } } console.log(`names dealt again, ${changed} of ${before} files changed`); }
+for (const f of files) for (const [id, c] of Object.entries(open(f))) for (const p of unpack(c, zone(id)).plots) for (const e of p.E) if (e.street && p.shopish && !e.yard) for (const u of shopsOf(p, e)) {
   const m = (u.u0 + u.u1) / 2, o = { p, e, u, x: e.a[0] + e.rx * m, z: e.a[1] + e.rz * m, name: u.real || u.shop ? null : listOf(p, u) + ' ' + u.name }; all.push(o); const k = key(o.x, o.z); (grid.get(k) ?? grid.set(k, []).get(k)).push(o); }
 let made = 0, without = 0, equal = 0; const seen = new Map();
 for (const o of all) { if (!o.name) continue; made++; if (!(o.u.name >= 0)) { without++; continue; } seen.set(o.name, (seen.get(o.name) ?? 0) + 1); const { e } = o, row = [];
