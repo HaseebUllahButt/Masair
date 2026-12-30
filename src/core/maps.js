@@ -1,3 +1,4 @@
+import { unpackCell } from '../town/cell.js';
 import { marirHeight } from './ground/marir.js';
 import {routeSamples} from './route.js';
 import { FORMAT, SMALL, unpack as unpackLists } from './small.js';
@@ -51,7 +52,15 @@ async function get(path, kind = 'json') {
 }
 
 // a built game has the long lists as small files too (small.js); the text stays beside them for the tools
-const list = name => pieces && inside(name) ? pieces.then(all => all[name.slice(7)] ?? get(name + '.json')) : typeof __FILES__ !== 'undefined' && SMALL.includes(name) ? get(`${name}.${FORMAT}.bin`, 'bin').then(unpackLists).catch(() => get(name + '.json')) : get(name + '.json');
+function list(name) {
+  const plain = () => get(name + '.json');
+  if (pieces && inside(name)) return pieces.then(all => all[name.slice(7)] ?? plain());
+  if (typeof __FILES__ !== 'undefined') {
+    if (SMALL.includes(name)) return get(`${name}.${FORMAT}.bin`, 'bin').then(unpackLists).catch(plain);
+    if (/^town\/-?\d+_-?\d+$/.test(name)) return get(name + '.steps.json').then(unpackCell).catch(plain);
+  }
+  return plain();
+}
 
 /** loadMap('index' | 'route' | 'metro' | 'terrain' | 'chunks/cx_cz'). terrain comes with .data and .height(x, z). */
 export function loadMap(name) {
