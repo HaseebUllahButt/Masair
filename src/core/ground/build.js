@@ -516,7 +516,7 @@ export function buildChunk(id, net, near, route) {
       // Once the lower lane drops away, the nose needs a continuous
       // kerb on the high side, even before the parapet reaches full height.
       const f = guard ? 1 : 0.2 + 0.8 * smooth(0.9, 1.7, Math.min(a.e, b.e));
-      // Turn the rail across the open bank and the tunnel mouth. A bike
+      // Turn the rail across the open bank. A bike
       // sliding along the pavement would otherwise pass behind the rail.
       const wing = guard && a.rib.route===1;
       const nose=guard ? s=>clamp((wing ? guard[1]-s : Math.min(s-guard[0],guard[1]-s))/2,0,1) : rise && (s=>{
@@ -531,8 +531,8 @@ export function buildChunk(id, net, near, route) {
         [[0,0],[.02,.24*f],[.14,.42*f],[.18,.92*f],[.42,.92*f],[.42,-.05]];
       if(wing && a.s===guard[0]){
         const end=d=>({x:A.x+A.ox*d,z:A.z+A.oz*d,ox:-a.p.dx,oz:-a.p.dz});
-        const reach=a.s===1592 ? 10 : 6;
-        strip(a,a,end(0),end(reach),[[0,-.32],[0,.9],[.32,.9],[.32,-.32]],COL.conc,LAY.concrete,sa,sa);
+        const reach=10;
+        strip(a,{...a,s:a.s+reach},end(0),end(reach),[[0,-.32],[0,.9],[.32,.9],[.32,-.32]],COL.conc,LAY.concrete,sa,sa);
       }
       const layer = faiz ? 48 : way ? 45 : LAY.concrete;
       if (A.sg < 0 && exposedEnd(a)) parapetEnd(a,b,A,B,sa,sb,profile,layer);
