@@ -3,6 +3,10 @@
 export const SADDAR_DUST = 72, SHOP_TAR = 73, WARIS_WALK = 74;
 // Asphalt type, in steps of 1/32. Between plain route (1) and lake road (<.75).
 export const SHOP_EDGE = 28 / 32;
+// Film f026–027. The wall ends before the bank. The shop side of
+// the service road is about 2 m ahead in its own station numbers.
+export const COMMITTEE_END = 3098;
+const bankRamp = COMMITTEE_END + 2 - 6;
 const ramp = (s,a,b) => Math.max(0, Math.min(1,(s-a)/6,(b-s)/6));
 
 // The shop edge follows the surface lane at both forks. Its metres
@@ -18,8 +22,8 @@ export function apron(s) {
   if (s < 700 || s >= 4716) return 0;
   if (s < 900) return ramp(s,700,796);
   if (s < 2000) return ramp(s,918,1096);
-  if (s < 3102) return ramp(s,2034,2596);
-  if (s < 3160) return ramp(s,3102,3160);
+  if (s < bankRamp) return ramp(s,2034,2596);
+  if (s < 3160) return ramp(s,bankRamp,3160);
   if (s < 3250) return ramp(s,3176,3208);
   if (s < 3300) return ramp(s,3256,3290);
   if (s < 3600) return ramp(s,3394,3456);

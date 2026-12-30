@@ -8,6 +8,7 @@
 //   shops     the ground floor from left to right as a buyer sees it, u: metres from the left end. No name: made up. trade: kinds.js
 //   boards    more boards on the front: at u, v metres (left end, height above the ground), w wide. form wide | big (the first word over the others) | bike (the same with a motorbike beside it, as on a printed sheet) | flash (Urdu over a corner and a strip in the colour mark) | two | urdu | stack | tall | block | disc.
 //             side: left | right, the board hangs on the side wall on that hand of a buyer, u metres from the front. free: letters without a box. out: stands out from the wall across the pavement
+//   shops also plain: the colour of a worn board without a name, where the pictures show a board that cannot be read
 //   shops also bays: so many openings under one board. open: no glass before it. awning: old cloth over it. wall: a white wall with painted words, no shop
 //   things    what the photo or the film shows before this front: t (src/city/sizes.js), u metres from the left end, d metres before the front, turn: 1 along the road, 2 across it
 //   tree      a tall tree before it: u, d. trees: more of them, [u, d] each, d below 0: behind the wall. face.flank: windows on its side walls too
