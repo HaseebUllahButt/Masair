@@ -7,6 +7,7 @@ const STREETS = {
   'Sarafa Bazar': [{ n: [1, 1.5] }], // film idvK3c8V_9Q
   'Commercial Market Road': [{ n: [1.5, .5] }], // twelve photos of July 2024: men rest in the shade of the trees in the middle
   'Saidpur Road': [{ way: 23013762, to: 351, n: [1, .5] }, { way: 23013762, n: [1, 1] }, { n: [0, 1] }], // films _Q4QXtnsSo4 and euoOVKo0HQc: old leafy part, towards Banni Chowk, the wide part
+  'Kohati Bazaar': [{ to: 273, n: [.5, .5] }, { n: [1, .5] }], // two films of 2022, 27 pictures, from Banni Chowk to Murree Road
   'Sixth Road': [{ n: [1, .5] }], // twelve photos of 2024
   'Kashmir Road (Dalhousie Road)': [{ n: [1, 1] }], 'Haider Road (Lawrence Road)': [{ n: [1, 1] }], 'Haider Road': [{ n: [1, 1] }], // 24 photos of June and July 2024; along the walls fewer: busy.js
 };
