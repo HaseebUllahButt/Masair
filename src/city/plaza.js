@@ -54,18 +54,18 @@ export function plaza(F, e, h, S, Du, gh, fh, board) {
   if (f.rail != null && lod < 2) F.m.fine(() => { const c = m(L.METAL, f.rail); for (const v of [.55, 1.05]) F.bar([0, h + .9 + v, -.05], [W, h + .9 + v, -.05], .025, c); for (let u = 0; u <= W + .01; u += W / Math.round(W / 1.5)) F.bar([Math.min(u, W), h + .85, -.05], [Math.min(u, W), h + 1.95, -.05], .025, c); });
   if (f.gate) { const [u, w, c, tall] = f.gate, d = Math.min(.3, Du), k = m(skin.l, dark(f.wall, .82)), t = tall ?? 3.1; F.wall(u, u + w, .05, t, .03, m(L.SHEET, c), .9, .75); if (d > .05) { for (const x of [u - .5, u + w]) F.box(x, x + .5, 0, t + .9, 0, d, k, 'bu', 1, .7); F.box(u - .7, u + w + .7, t + .1, t + .75, 0, d + .04, k, '', 1); F.box(u - .8, u + w + .8, t + .75, t + .87, 0, d + .1, m(L.STONE, 0xcfc4ae), '', 1); }
     if (lod < 2) F.m.fine(() => { const b = m(L.METAL, dark(c, .55)); F.box(u + w / 2 - .02, u + w / 2 + .02, .05, t, .03, .07, b, 'btu'); for (const v of [.12, 1.1, t - .1]) F.box(u, u + w, v, v + .06, .03, .06, b, 'b'); for (let x = u + .4; x < u + w - .2; x += .42) F.box(x, x + .025, .1, t, .03, .05, b, 'btu'); }); } // the steel gate of a school between two brick pillars
-  hung(F, W, S, Du, board);
+  hung(F, W, S, Du, board, (lo, hi) => reach(f, W, S, Du, y0, step, first, lo, hi));
 }
 
-/** what hangs open before a front, as the pictures of Banni Chowk show it (metres of the entry): porch [from, to, colour of the rail, 'jali' | 'bars', first floor, last floor] open verandas with a rail on the upper floors; gallery [from, to, wood, tin]
+/** what hangs open before a front, as the pictures of Banni Chowk show it (metres of the entry): porch [from, to, colour of the rail, 'jali' | 'bars' | 'ledge', first floor, last floor] open verandas with a rail on the upper floors (a ledge: only the slab and the rail, the wall and its windows stay behind them); gallery [from, to, wood, tin]
  *  an old timber balcony on the first floor under a tin roof; sheets [from, to, foot, top, colour] cloth or tin sheets; bill [from, width, height] an empty steel frame for adverts on the roof */
 function open(F, W, S, Du, y0, step, h, first) {
   const { b, lod, lv } = S, f = b.real.face, q = W / b.real.w, far = lod > 1;
-  if (f.porch) { const [a_, z_, c, kind, lo = first, hi = lv - 1] = f.porch, a = a_ * q, z = z_ * q, d = Math.min(.85, Math.max(.06, Du - .04)), back = m(L.PLASTER, dark(f.wall, .5)), slab = m(L.CONCRETE, dark(f.wall, .84)), rail = m(L.METAL, c), k = Math.max(1, Math.round((z - a) / 3.1));
-    for (let i = lo; i <= hi; i++) { const v = y0 + (i - first) * step, t = v + step; F.wall(a, z, v + .1, t - .3, .012, back, .62, .85); for (let j = 0; j < k; j++) { const u = a + (j + .5) * (z - a) / k; F.wall(u - .5, u + .5, v + .12, v + 2.15, .02, chance(b.real.x + i, j, 3) < .3 ? m(L.OFFICE, f.glass ?? 0x4a5054, atNight(.4, 4)) : m(L.WOOD, 0x4a4038), .8, .7); }
+  if (f.porch) { const [a_, z_, c, kind, lo = first, hi = lv - 1] = f.porch, a = a_ * q, z = z_ * q, d = Math.min(.85, Math.max(.06, Du - .04)), ledge = kind === 'ledge', back = m(L.PLASTER, dark(f.wall, .5)), slab = m(L.CONCRETE, dark(f.wall, .84)), rail = m(L.METAL, c), k = Math.max(1, Math.round((z - a) / 3.1));
+    for (let i = lo; i <= hi; i++) { const v = y0 + (i - first) * step, t = v + step; if (!ledge) F.wall(a, z, v + .1, t - .3, .012, back, .62, .85); if (!ledge) for (let j = 0; j < k; j++) { const u = a + (j + .5) * (z - a) / k; F.wall(u - .5, u + .5, v + .12, v + 2.15, .02, chance(b.real.x + i, j, 3) < .3 ? m(L.OFFICE, f.glass ?? 0x4a5054, atNight(.4, 4)) : m(L.WOOD, 0x4a4038), .8, .7); }
       F.box(a, z, v - .1, v + .1, 0, d, slab, 'b', 1); if (kind === 'jali') { F.wall(a, z, v + .1, v + .98, d - .03, m(L.JALI, c), 1, .95, [Math.max(1, Math.round((z - a) / .8)), 1]); F.box(a, z, v + .98, v + 1.08, Math.max(0, d - .14), d, slab, 'b', 1); }
       else if (far) F.m.hush(() => F.wall(a, z, v + .16, v + 1, d - .02, rail, .8)); else F.m.fine(() => { F.box(a, z, v + 1, v + 1.05, d - .05, d, rail, ''); F.box(a, z, v + .16, v + .2, d - .04, d - .01, rail, ''); for (let u = a + .02; u < z; u += lod ? .5 : .19) F.box(u, u + .025, v + .2, v + 1, d - .035, d - .01, rail, 'btu'); });
-      if (!far) for (let j = 0; j <= k; j++) { const u = Math.min(z - .16, a + j * (z - a) / k); F.box(u, u + .16, v + .1, t - .1, Math.max(0, d - .2), d - .04, m(L.PLASTER, f.wall), 'bt'); } } }
+      if (!far && !ledge) for (let j = 0; j <= k; j++) { const u = Math.min(z - .16, a + j * (z - a) / k); F.box(u, u + .16, v + .1, t - .1, Math.max(0, d - .2), d - .04, m(L.PLASTER, f.wall), 'bt'); } } }
   if (f.gallery) gallery(F, f.gallery[0] * q, f.gallery[1] * q, y0, y0 + step, Math.min(1.15, Du - .04), f.gallery[2], f.gallery[3], lod);
   for (const [a, z, v0, v1, c] of f.sheets ?? []) { const d = Math.min(.95, Math.max(.05, Du - .02)); F.m.hush(() => { const n = far ? 1 : Math.max(1, Math.round((z - a) / .8)), w = (z - a) * q / n; for (let i = 0; i < n; i++) F.wall(a * q + i * w, a * q + (i + 1) * w, v0 + (i % 2 ? .06 : 0), v1, d, m(L.PLASTER, dark(c, i % 2 ? .93 : 1)), .9, .85); }); }
   if (f.bill && lod < 2) { const [u, w, up] = f.bill, c = m(L.METAL, 0x6c6862); F.m.fine(() => { for (const x of [u, u + w / 2, u + w]) for (const d of [-.2, -1.3]) F.bar([x * q, h - .1, d], [x * q, h + up, d], .04, c); for (let v = 1; v <= up; v += (up - 1) / 3) for (const d of [-.2, -1.3]) F.bar([u * q, h + v, d], [(u + w) * q, h + v, d], .03, c); for (const x of [u, u + w]) F.bar([x * q, h + up, -.2], [x * q, h + up, -1.3], .03, c); F.bar([u * q, h + .2, -.2], [(u + w) * q, h + up, -.2], .025, c); }); }
@@ -98,14 +98,21 @@ export function flank(F, e, h, S) {
     for (let i = 0; i < 2; i++) { const u = q.in(.2, W - .2); F.bar([u, Math.max(.2, lo), .06], [u, h, .06], .045, m(L.METAL, q.of([0x8b8f92, 0x7a4a36]))); } });
 }
 
+/** how far a veranda or a timber balcony stands before the front between two heights: a board there hangs before its rail, not behind it */
+function reach(f, W, S, Du, y0, step, first, lo, hi) {
+  const meets = (a, z) => lo < z && hi > a; let d = 0;
+  if (f.porch) { const [, , , , p = first, q = S.lv - 1] = f.porch; for (let i = p; i <= q; i++) { const v = y0 + (i - first) * step; if (meets(v - .1, v + 1.08)) d = Math.min(.85, Math.max(.06, Du - .04)); } }
+  if (f.gallery && meets(y0 - .1, y0 + 1)) d = Math.max(d, Math.min(1.15, Du - .04));
+  return d;
+}
 /** the boards of the entry on its front */
-export function hung(F, W, S, Du, board) {
+export function hung(F, W, S, Du, board, before = () => 0) {
   const { b, lod } = S, G = S.c.signs, k_ = W / b.real.w; for (const [key, o] of boardsOf(b.real)) { if (key[0] !== 'b' || o.side) continue; const id = G.shops[b.id + '/' + key]; if (id == null) continue; const rect = G.rects[id], form = formOf(o), w = Math.min(o.w, W - .1), hh = w / FORM[form], u = Math.min(W - w - .04, Math.max(.04, o.u * k_)), v = o.v, c = parseInt(o.ground.slice(1), 16);
     if (o.out && Du > .5) { const w_ = Math.min(w, Du - .12), t = w_ / FORM[form], y = v + hh - t, B = F.sub(Math.max(.1, u), y, .1, Math.PI / 2);
       if (form === 'disc') { disc(F.sub(Math.max(w_ / 2 + .05, u + w_ / 2), y + t / 2, Math.min(.3, Du - .1)), w_ / 2, rect, c, lod); continue; }
       B.box(0, w_, 0, t, 0, .16, m(L.METAL, dark(c, .8)), 'fb', 1); B.sign(0, w_, 0, t, .165, rect, 95); B.sign(0, w_, 0, t, -.004, rect, 95, true); continue; }
     if (form === 'disc') { disc(F.sub(u + w / 2, v + hh / 2, .12), w / 2, rect, c, lod); continue; }
-    if (o.free || Du < .1) F.sign(u, u + w, v, v + hh, lod ? .07 : .05, rect, 70); else { const d = Math.min(.1, Du - .05); board(F, u, u + w, v, v + hh, d, Math.min(d + .14, Du), id, S, 80); } }
+    if (o.free || Du < .1) F.sign(u, u + w, v, v + hh, lod ? .07 : .05, rect, 70); else { const d = Math.max(Math.min(.1, Du - .05), before(v, v + hh)); board(F, u, u + w, v, v + hh, d, Math.min(d + .14, Du), id, S, 80); } }
 }
 function disc(F, r, rect, c, lod) { const n = lod ? 10 : 20, p = i => { const a = i / n * 2 * Math.PI; return F.at(Math.cos(a) * r, Math.sin(a) * r, 0); }, o = F.at(0, 0, 0); for (let i = 0; i < n; i++) F.m.face([o, p(i), p(i + 1)], [[0, 0], [.2, 0], [.2, .2]], c, 1, L.PANEL, atNight(.4, 4)); const q = r * .7; F.sign(-q, q, -q, q, lod ? .05 : .02, rect, 90); }
 

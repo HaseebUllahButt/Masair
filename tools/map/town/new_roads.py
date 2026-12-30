@@ -26,9 +26,28 @@ GROUPS = {
         318321585, 318321584, 625708809, 1413323772, 772543952,
         386961729, 386961728, 833774204, 833774205, 835982009,
         884838980, 884838979, 780155230, 884838978, 884838977, 23627932],
+    5: [23131119, 833360043],
+    6: [23872223, 292555240, 292555252, 654546393, 292555251, 633820776,
+        23871978, 23872170, 23872182, 23871785, 23872186,
+        599431825, 254850478, 1485820633, 599431824, 1485820632,
+        585477080, 377879808],
+    7: [23985560, 192219206, 386960879, 386960880, 23872223,
+        230792188, 754175628, 264416971, 1413323781, 23013588, 230172012, 836254541],
+    8: [836254542, 219398874, 236359305, 23628135, 60990895, 118676152,
+        694830029, 833272112, 833272110, 694829963, 833272117, 625705894,
+        625705899, 833369436, 833369437],
+    9: [560532767, 230173318, 230173319, 219398874, 23628311, 273358678,
+        688986858, 230098279, 688986851, 688986852, 230172008, 230172214,
+        1536024482, 1536024483, 836294938, 219401516, 219397567, 219401517,
+        203058394, 219400142],
 }
 MOUTHS = {254853652: ('committee-n', 0), 23526648: ('north', -1)}
 PARTS = {
+    # Surface lanes above the Mall Road underpass. Join Kashmir at the mapped turns.
+    560532767: slice(21, 29), 230172008: slice(0, 11),
+    # Follow all four one-way links around the Sher Khan crossing.
+    219401516: slice(0, 2), 219397567: slice(0, 2),
+    219401517: slice(24, None), 219400142: slice(12, None),
     # Both one-way streets already run as far as Asghar Mall Road.
     491118043: slice(4, None), 491118045: slice(0, 5),
     # Stop on the west side of Commercial Market Road. Beyond this point
@@ -40,8 +59,15 @@ PARTS = {
     625708809: slice(0, 2), 1413323772: slice(2, None),
     833774204: slice(5, None), 835982009: slice(23, None),
     23627932: slice(0, 2),
+    # The links run between shared junctions of the mapped streets.
+    292555251: slice(3, 8), 23872182: slice(5, None),
+    23871785: slice(0, 2), 585477080: slice(11, None),
+    192219206: slice(0, 4),
+    836254542: slice(0, 6), 219398874: slice(4, 8), 60990895: slice(4, None),
+    833272117: slice(2, None), 625705899: slice(2, None),
+    # Stop Mahfooz at Haider Road. The far end runs beyond the terrain.
+    230792188: slice(5, None), 264416971: slice(0, 5),
     236032062: slice(19, None),  # From Railway Road, inside the terrain.
-    23131119: slice(0, 18),  # Stop at the Holy Family crossing before the Saidpur houses.
 }
 
 
@@ -134,7 +160,17 @@ def extend(index, cells, group, city):
 
     raw = {}
     for w in ids:
-        line = sh.LineString(build.geom(ways[w])[PARTS.get(w, slice(None))])
+        segment = PARTS.get(w, slice(None))
+        if w == 219398874 and group == 9:
+            # Group 8 starts at Lansdowne. This section ends there.
+            segment = slice(0, 5)
+        if w == 23131119:
+            # Group 2 reaches Holy Family Road. Group 5 continues from that vertex.
+            segment = slice(17, None) if group == 5 else slice(0, 18)
+        if w == 23872223:
+            # Cross the last half of Road 6 when the eastbound side joins.
+            segment = slice(5, 7) if group == 7 else slice(0, 6)
+        line = sh.LineString(build.geom(ways[w])[segment])
         points = list(line.coords)
         if w == 23872300:
             # The first 200 m of Holy Family Road run south to north in the game.
@@ -172,6 +208,9 @@ def extend(index, cells, group, city):
         line = sh.LineString(pts)
         link = next((joins[tuple(build.cm(p))] for p in (pts[0],pts[-1]) if tuple(build.cm(p)) in joins),None)
         dims,source = build.dimensions(line,t,link,sh.STRtree([]))
+        if w == 833360043:
+            # Match the width of the Malik Asif Road sections in the city map.
+            dims[:2] = [4.8, 2]
         if w in (125860080, 125956284, 833791800):
             # The existing houses leave about half a metre beyond the road.
             dims[5:] = [.35, .35]
