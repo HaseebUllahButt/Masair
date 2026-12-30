@@ -53,6 +53,7 @@ assert.equal(reports.length,0);
 D.cars = [];
 T.cars = [a];
 a.road = -1;
+a.pass = null;
 a.ask = null;
 run(119,135);
 assert.equal(reports.length,1);
