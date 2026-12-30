@@ -34,9 +34,14 @@ const BAZAAR = [
   // Saddar as the ride film of November 2026 shows it (docs/SADDAR.md): crowds and bike rows at the Metro office, the footbridge and Zarkon Plaza, sellers and parked bikes along the garden walls, shops from the mosque on.
   // side: only there. kerb: metres from the kerb to the middle of a bike in the row. busy, wall: how many people and how many goods, 1 = as in a bazaar. cars: how full the kerb is of parked cars, vans and rickshaws.
   { from: 232, to: 316, side: 'north', spots: ['fruitcart', 'juice', 'rehri', 'umbrella'], line: .8, kerb: 3.2, wares: ['plants', 'plants', 'water', 'bookpile', 'chairs', 'cone'], busy: 1, wall: .55 },
-  { from: 344, to: 462, side: 'north', spots: ['umbrella', 'fruitcart', 'juice', 'rehri', 'tikka', 'umbrella'], line: 1, kerb: 3.2, wares: ['dummies', 'shoerow', 'board', 'rack', 'heap', 'cartons', 'glasscase', 'bookpile'], busy: 1, wall: .75 },
-  { from: 462, to: 546, side: 'north', spots: ['rehri', 'umbrella', 'fruitcart'], line: .5, kerb: 3.2, wares: ['swatch', 'rack', 'heap', 'shoerow', 'bookpile', 'sacks', 'plants'], busy: .6, wall: .5 },
-  { from: 546, to: 852, side: 'north', cars: .3, spots: ['rehri', 'umbrella', 'fruitcart', 'juice', 'degh', 'umbrella'], line: .9, kerb: 3.2, wares: ['cartons', 'chairs', 'water', 'board', 'glasscase', 'rack', 'bundle', 'tyres', 'cone'], busy: 1, wall: .8 },
+  { from: 344, to: 444, side: 'north', spots: ['umbrella', 'fruitcart', 'juice', 'rehri', 'tikka', 'umbrella'], line: 1, kerb: 3.2, wares: ['dummies', 'shoerow', 'board', 'rack', 'heap', 'cartons', 'glasscase', 'bookpile'], busy: 1, wall: .75 },
+  // from Adamjee Road to the garden wall, counted in the film frames t025 to t048: cars stand along the edge, hardly a bike, no sellers
+  { from: 444, to: 470, side: 'north', cars: .25, spots: [], line: .3, kerb: 3.2, wares: ['cone'], busy: .4, wall: .1 },
+  { from: 470, to: 528, side: 'north', cars: .6, spots: [], line: .05, kerb: 3.2, wares: ['cone'], busy: .15, wall: .05 },
+  { from: 528, to: 640, side: 'north', cars: .7, spots: [], line: .15, kerb: 3.2, wares: ['cone', 'board', 'plants'], busy: .35, wall: .15 },
+  { from: 640, to: 704, side: 'north', cars: 0, spots: [], line: .04, kerb: 3.2, wares: ['plants', 'pots'], busy: .25, wall: .12 },
+  { from: 704, to: 792, side: 'north', cars: 1, spots: [], line: .03, kerb: 3.2, wares: ['cone', 'tyres'], busy: .2, wall: .08 }, // open dusty ground at road level
+  { from: 792, to: 852, side: 'north', cars: .12, spots: [], line: .03, kerb: 3.2, wares: ['cone', 'tyres'], busy: .1, wall: .05 }, // the fuel stop: nobody waits there
   // along the long garden wall the film shows a bare walk (t049 to t053), then parked loaders, bikes and buyers (t054 to t056), then cars in a row at the rough wall (t056 to t058)
   { from: 852, to: 932, side: 'north', cars: .08, spots: [], line: .06, kerb: 3.2, wares: ['cone'], busy: .22, wall: .02 },
   { from: 932, to: 962, side: 'north', cars: .75, spots: ['rehri'], line: .8, kerb: 3.2, wares: ['sacks', 'cartons', 'plants'], busy: .9, wall: .2 },
