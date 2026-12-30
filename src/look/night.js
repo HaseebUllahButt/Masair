@@ -39,7 +39,7 @@ export async function createNight(ctx, { ride }) {
     const t = SIZE / TEX, old = renderer.getRenderTarget(), sh = renderer.shadowMap.enabled, auto = renderer.autoClear; renderer.shadowMap.enabled = false; renderer.autoClear = false;
     if (fixed) {
       const ox = mx, oz = mz; mx = Math.round(x / t) * t; mz = Math.round(z / t) * t; box.set(mx - SIZE / 2, mz - SIZE / 2, 1 / SIZE, y); const dx = Math.round((mx - ox) / t), dz = Math.round((mz - oz) / t), W = Math.abs(dx), H = Math.abs(dz);
-      const anew = ctx.pools.fixed || gx > 1e8 || W >= TEX || H >= TEX; if (anew || Math.max(Math.abs(mx - gx), Math.abs(mz - gz)) > MORE) { some = gather(all, false, mx, mz, MORE); gx = mx; gz = mz; }
+      const anew = ctx.pools.fixed || gx > 1e8 || W >= TEX || H >= TEX; if (anew || Math.max(Math.abs(mx - gx), Math.abs(mz - gz)) > MORE) { some = gather(all, false, mx, mz, MORE); gx = mx; gz = mz; ctx.pools.area = [gx, gz, SIZE / 2 + MORE]; }
       if (anew) lay(0, 0, TEX, TEX); else if (W || H) { copy(kept, spare, dx, dz); [kept, spare] = [spare, kept]; if (W) lay(dx > 0 ? TEX - W : 0, 0, W, TEX); if (H) lay(0, dz > 0 ? TEX - H : 0, TEX, H); } /* it moves on: only the new edge is painted. Two thousand lamps nine times a second were too much */ ctx.pools.fixed = false; }
     copy(kept, rt);
     if (gather(cars, true, mx, mz)) paint(cars); renderer.setRenderTarget(old); renderer.shadowMap.enabled = sh; renderer.autoClear = auto; ctx.pools.changed = false;
@@ -63,19 +63,24 @@ export async function createNight(ctx, { ride }) {
   let dirty = true; ctx.lampSlots ??= []; let seen = null;
   /** lamps = [x, y, z, turn, ...] of the poles that stand now */
   function place(p) {
-    old.copy(p); dirty = false; seen = ctx.lampSlots; let n = 0; const pool = [], pool0 = [], wide = direct.on ? 1.35 : 1, put = (x, y, z, c, s, k) => { if (n >= NG) return; gp[n * 3] = x; gp[n * 3 + 1] = y; gp[n * 3 + 2] = z; gc[n * 4] = c[0] * k; gc[n * 4 + 1] = c[1] * k; gc[n * 4 + 2] = c[2] * k; gc[n * 4 + 3] = s; n++; };
+    const jump = dirty || old.distanceToSquared(p) > 3600; old.copy(p); dirty = false; seen = ctx.lampSlots; let n = 0; const pool = [], pool0 = [], wide = direct.on ? 1.35 : 1, put = (x, y, z, c, s, k) => { if (n >= NG) return; gp[n * 3] = x; gp[n * 3 + 1] = y; gp[n * 3 + 2] = z; gc[n * 4] = c[0] * k; gc[n * 4 + 1] = c[1] * k; gc[n * 4 + 2] = c[2] * k; gc[n * 4 + 3] = s; n++; };
     const L = ctx.lampSlots; for (let i = 0; i < L.length; i += 4) for (const s of [-1, 1]) { const x = L[i] + Math.cos(L[i + 3]) * 2.49 * s, z = L[i + 2] - Math.sin(L[i + 3]) * 2.49 * s; put(x, L[i + 1] + 10.9, z, LAMP, 1.9 * wide, 0.75); pool0.push(x, L[i + 1] + 10.9, z, ...LAMP, 1); pool.push(L[i] + Math.cos(L[i + 3]) * 6.5 * s, L[i + 1], L[i + 2] - Math.sin(L[i + 3]) * 6.5 * s, ...LAMP, 32); }
     let b = 0; for (const [x, y, z, a] of tubes) { const d = Math.hypot(x - p.x, z - p.z); if (d > 640) continue; const c = Math.cos(a), s = Math.sin(a); for (const k of [-1, 1]) { const tx = x + c * 2.3 * k, tz = z - s * 2.3 * k; put(tx, y - 1.52, tz, TUBE, 1.3, 0.5); pool0.push(tx, y - 1.52, tz, ...TUBE, 0.55); if (d < 170 && b < 90) bar.setMatrixAt(b++, m4.compose(v3.set(tx, y - 1.485, tz), q4.setFromEuler(e3.set(0, a, 0)), one)); } if (d < 300) pool.push(x, y - 9, z, ...TUBE, 15.5); }
-    bar.count = b; bar.instanceMatrix.needsUpdate = true; gg.setDrawRange(0, n); gg.attributes.position.needsUpdate = true; gg.attributes.col.needsUpdate = true; ctx.pools.set('street lamps', pool); if (direct.on) { lampsAt = pool0; own = n; turn = 0; }
+    bar.count = b; bar.instanceMatrix.needsUpdate = true; gg.setDrawRange(0, n); gg.attributes.position.needsUpdate = true; gg.attributes.col.needsUpdate = true; ctx.pools.set('street lamps', pool); if (direct.on) { lampsAt = pool0; own = n; if (jump) { turn = 0; work = null; } else showShops(); }
   }
   // ---- the one-pass way has no glow over the whole picture: shop lights get a soft halo of their own, and the nearest
   // lamps and shops shine back from the road (the streaks are in look/ground.js) ----
   let lampsAt = [], own = 0, shops = [], turn = 0; const best = [], near = new Map(); // near: the shops of each square of 4 m
-  function gatherShops(p) {
-    shops = []; near.clear(); let n = own; for (const [name, l] of ctx.pools.lists) { if (!/^(city|place|landmarks|lake)/.test(name)) continue; for (let i = 0; i + 6 < l.length; i += 7) {
-      const d = Math.hypot(l[i] - p.x, l[i + 2] - p.z), power = Math.max(l[i + 3], l[i + 4], l[i + 5]); if (d > 190 || power < 0.2 || l[i + 1] < p.y - 60) continue; const k = Math.min(1, power) * Math.min(1, (190 - d) / 60); const X = Math.floor(l[i] / 4), Z = Math.floor(l[i + 2] / 4); let twin = false; for (let a = -1; a < 2 && !twin; a++) for (let b = -1; b < 2 && !twin; b++) { const c = near.get((X + a) * 1e5 + Z + b); if (c) for (const q of c) if (Math.abs(shops[q] - l[i]) + Math.abs(shops[q + 2] - l[i + 2]) < 4) { twin = true; break; } } if (twin) continue; /* one light for each shop */ { const k = X * 1e5 + Z, c = near.get(k); if (c) c.push(shops.length); else near.set(k, [shops.length]); } shops.push(l[i], l[i + 1] + 2.9, l[i + 2], l[i + 3], l[i + 4], l[i + 5], 0.6);
-      if (n < NG) { gp[n * 3] = l[i]; gp[n * 3 + 1] = l[i + 1] + 2.9; gp[n * 3 + 2] = l[i + 2]; for (let c = 0; c < 3; c++) gc[n * 4 + c] = l[i + 3 + c] / power * 0.75 * k; gc[n * 4 + 3] = -2.8; n++; } } }
-    gg.setDrawRange(0, n); gg.attributes.position.needsUpdate = true; gg.attributes.col.needsUpdate = true;
+  // The bazaars have more than ten thousand shop lights. All 42 pictures they are gathered anew, a part in each picture
+  const PART = 1000, glow = () => ({ at: new Float32Array(NG * 3), col: new Float32Array(NG * 4), n: 0 }); let work = null, made = glow(), next = glow();
+  /** the glows of the shops stand in the list behind those of the street lamps */
+  function showShops() { const n = Math.max(0, Math.min(made.n, NG - own)); gp.set(made.at.subarray(0, n * 3), own * 3); gc.set(made.col.subarray(0, n * 4), own * 4); gg.setDrawRange(0, own + n); gg.attributes.position.needsUpdate = true; gg.attributes.col.needsUpdate = true; }
+  function gatherShops(p, all) {
+    if (!work) { near.clear(); next.n = 0; work = { lists: [], i: 0, shops: [] }; for (const [name, l] of ctx.pools.lists) if (/^(city|place|landmarks|lake)/.test(name)) work.lists.push(l); }
+    const { lists, shops: found } = work, { at, col } = next; let n = next.n, left = all ? Infinity : PART; for (; work.i < lists.length && left > 0; work.i++) { const l = lists[work.i]; left -= l.length / 7; for (let i = 0; i + 6 < l.length; i += 7) {
+      const d = Math.hypot(l[i] - p.x, l[i + 2] - p.z), power = Math.max(l[i + 3], l[i + 4], l[i + 5]); if (d > 190 || power < 0.2 || l[i + 1] < p.y - 60) continue; const k = Math.min(1, power) * Math.min(1, (190 - d) / 60); const X = Math.floor(l[i] / 4), Z = Math.floor(l[i + 2] / 4); let twin = false; for (let a = -1; a < 2 && !twin; a++) for (let b = -1; b < 2 && !twin; b++) { const c = near.get((X + a) * 1e5 + Z + b); if (c) for (const q of c) if (Math.abs(found[q] - l[i]) + Math.abs(found[q + 2] - l[i + 2]) < 4) { twin = true; break; } } if (twin) continue; /* one light for each shop */ { const k = X * 1e5 + Z, c = near.get(k); if (c) c.push(found.length); else near.set(k, [found.length]); } found.push(l[i], l[i + 1] + 2.9, l[i + 2], l[i + 3], l[i + 4], l[i + 5], 0.6);
+      if (n < NG) { at[n * 3] = l[i]; at[n * 3 + 1] = l[i + 1] + 2.9; at[n * 3 + 2] = l[i + 2]; for (let c = 0; c < 3; c++) col[n * 4 + c] = l[i + 3 + c] / power * 0.75 * k; col[n * 4 + 3] = -2.8; n++; } } }
+    next.n = n; if (work.i < lists.length) return; shops = found; work = null; [made, next] = [next, made]; showShops();
   }
   /** the nearest ones before the rider; the last of them is faded out, so none appears or goes suddenly */
   function pick(list, from, count, p) {
@@ -90,7 +95,7 @@ export async function createNight(ctx, { ride }) {
       glows.visible = on; bar.material.emissiveIntensity = k * 5.5; ride.fwd(f); if (!on) { shared.headC.value.setRGB(0, 0, 0); return; }
       glows.material.uniforms.px.value = ctx.post.h * 0.5 * ctx.camera.projectionMatrix.elements[5];
       const cx = p.x + f.x * AHEAD, cz = p.z + f.z * AHEAD, d = Math.hypot(cx - last, cz - (this.lz ?? 0)); const fixed = ctx.pools.fixed || d > 2.5; if (fixed) { last = cx; this.lz = cz; } if (fixed || ctx.pools.changed) draw(cx, cz, p.y, fixed); box.w = p.y;
-      if (direct.on) { if (turn % 42 === 0) gatherShops(p); if (turn++ % 6 === 0) { pick(lampsAt, 0, 7, p); pick(shops, 7, SHINE - 7, p); } }
+      if (direct.on) { if (work || turn % 42 === 0) gatherShops(p, !turn); if (turn++ % 6 === 0) { pick(lampsAt, 0, 7, p); pick(shops, 7, SHINE - 7, p); } }
       const B = ctx.bikeLight ?? head; shared.headP.value.set(p.x + f.x * 0.7 + (B.x || 0), p.y + 0.92, p.z + f.z * 0.7 + (B.z || 0)); shared.headD.value.set(f.x, -0.075, f.z).normalize(); shared.headC.value.setRGB(1.0, 0.86, 0.66).multiplyScalar(k * (ctx.bikeLight?.off ? 0 : 1));
     },
     refresh() { dirty = true; },
