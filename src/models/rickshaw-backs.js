@@ -6,7 +6,7 @@ const gold = 0xffb92f, white = 0xf4f1ea, red = 0xc9241c, ink = 0x1a1a1c, piping 
 export const BACKS = [
   { share: 10, canvas: 0x164198 }, // 1 blue canvas with lettering (film of Saddar)
   { share: 28, canvas: 0x24464f, paint: 0x58a544 }, // 2 two teal fields and a white one, coral piping (f088 to f094)
-  { share: 22, canvas: 0x1f2c25 }, // 3 a yellow advert board (f027 to f048)
+  { share: 22, canvas: 0x1f2c25, paint: 0x4fa23c }, // 3 a yellow advert board (f027 to f048)
   { share: 14, canvas: 0x24479c, paint: 0x6cb241 }, // 4 shiny blue between bands of brass (f056 to f058)
   { share: 13, canvas: 0xb9ab8c, paint: 0xd9a21c }, // 5 a cloth curtain under a rolled roof, yellow body (f061 to f066)
   { share: 13, canvas: 0xa38a55, paint: 0xd9a21c }, // 6 plain canvas with a black diamond, yellow body (f027)
