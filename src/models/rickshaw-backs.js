@@ -13,10 +13,10 @@ export const BACKS = [
 ];
 export const PLATES = 6;
 const NUMBERS = [[1, 8, 6, 3], [5, 0, 4, 7], [7, 3, 1, 2], [9, 4, 2, 6], [3, 5, 9, 0], [6, 2, 8, 4]], BITS = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
-/** which back and which plate a vehicle has: always the same for one number, and no dice of the traffic is used up. Both from 1 up */
-export function backOf(number) {
-  let k = (Math.imul(number + 1, 0x9e3779b1) >>> 0) / 4294967296 * 100, i = 0; while (i < BACKS.length - 1 && (k -= BACKS[i].share) >= 0) i++;
-  return { back: i + 1, plate: 1 + (Math.imul(number + 7, 0x85ebca6b) >>> 8) % PLATES, ...BACKS[i] };
+/** which back and which plate a vehicle has: always the same for one number, and no dice of the traffic is used up. Both from 1 up. near: the ones beside it, it takes another back and plate than these */
+export function backOf(number, near = []) {
+  let i = 0; for (let n = 0; n < 12; n++) { let k = (Math.imul(number + n * 977 + 1, 0x9e3779b1) >>> 0) / 4294967296 * 100; i = 0; while (i < BACKS.length - 1 && (k -= BACKS[i].share) >= 0) i++; if (!near.some(o => o.back === i + 1)) break; }
+  let plate = 1 + (Math.imul(number + 7, 0x85ebca6b) >>> 8) % PLATES; for (let n = 1; n < PLATES && near.some(o => o.plate === plate); n++) plate = plate % PLATES + 1; return { back: i + 1, plate, ...BACKS[i] };
 }
 
 const Z = -1.3365; // just behind the canvas, inside the length of the body
