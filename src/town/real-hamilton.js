@@ -58,6 +58,6 @@ export const HAMILTON = [...SOUTH, ...PLASTIC, ...NORTH, ...CORNER, ...GARLANDS]
 /** The poles of this part, each between two shops: [metre, metres from the asphalt, kind], north side (1) and south side (-1). SEEN, good to about 2 m: the two steel masts south near 14 and 18 m, the one north near 12 m (August 2026), the one at the mouth of
  *  Dalgiran Bazar (July 2024). ESTIMATED: the others. North there is only 1.8 m before the shops, so a mast stands between two awnings */
 export const POLES = {
-  1: [[14.4, .45, 'steel', 1], [48.4, .45, , 1], [80.2, .45, 'steel', 1], [105.2, .45, , 1]],
-  '-1': [[15, 7.8, 'steel'], [21.7, 7.8, 'steel'], [52.4, 7.8], [83.5, 7.8, 'steel'], [125.4, 7.8, 'steel']],
+  1: [[14.7, .72, 'steel', 1], [48.4, .72, '', 1], [80.2, .72, 'steel', 1], [105.2, .72, '', 1]],
+  '-1': [[15, 7.3, 'steel'], [21.7, 7.3, 'steel'], [52.4, 7.3], [83.5, 7.3, 'steel'], [125.4, 7.3, 'steel']],
 };
