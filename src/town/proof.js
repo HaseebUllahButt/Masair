@@ -20,6 +20,9 @@ const views = {
   '-125848951': [[0, 140, 'comm3_02..03', 'shops goods crowd']],
   203058393: [[120, 140, '1999537625', 'bikes']],
   688983175: [[0, 10, '2000065145', 'shops cars']],
+  // Raja Bazaar: pictures of both ends only (n1..n4 and gt3 of August 2026, fa1 and fw1 of July 2026). Its houses stand in real-raja.js one by one, so no row says shops: nothing else may be built there
+  236165574: [[0, 60, 'fa1 fw1', 'crowd'], [300, 378, 'n1..n4 gt3', 'crowd']],
+  318321582: [[0, 79, 'n1..n4 gt3', 'crowd'], [319, 379, 'fa1 fw1', 'crowd']],
   263939308: [
     [0, 405, 'banni_kohati_01..02', 'shops bikes crowd goods cars wires'],
     [405, 423, 'f063..066', 'bikes crowd']
