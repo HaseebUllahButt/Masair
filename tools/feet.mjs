@@ -1,6 +1,6 @@
 // Every wheel and foot beside Murree Road stands on the drawn ground. The plan puts bikes, cars, things and people on a smooth line; this tool measures the drawn ground under each
 // of them and saves the difference in src/city/heights.js, which the plan takes over (src/city/settle.js). It needs no browser.
-//   node tools/feet.mjs --save     measure and save: after src/city/dev/known.mjs and before tools/core/first_plan.mjs, each time the plan, the houses or the ground beside Murree Road changed
+//   node tools/feet.mjs --save     measure and save: after src/city/dev/known.mjs and before the build, each time the plan, the houses or the ground beside Murree Road changed
 //   node tools/feet.mjs            check: fails when the saved file is old, or when a wheel or a foot is more than 3 cm wrong and has no reason
 //   [--jobs=3] so many processes at once (0.9 GB each)   [--all] every wrong point, not only the first 40 of a sort
 import { execFile } from 'node:child_process'; import { readFileSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
