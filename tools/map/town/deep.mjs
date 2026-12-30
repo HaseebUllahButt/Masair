@@ -7,6 +7,7 @@
 // a house whose back stands against another house or place (together they are one body), and pictured houses (real:) without room: these are listed.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { Claims, area, centre, inside, rect } from '../../../src/city/claims.js';
+import { PLACES, ROADS } from './coming.js';
 import { unpack } from '../../../src/town/street-plan-file.js';
 const ROOT = new URL('../../../public/map/', import.meta.url), LIFE = new URL('town/life/', ROOT), read = n => JSON.parse(readFileSync(new URL(n + '.json', ROOT))), CM = .01, has = a => process.argv.includes('--' + a), only = process.argv.find(a => a.startsWith('--only='))?.slice(7), chosen = ps => only ? ps.filter(p => p.id.startsWith(only)) : ps;
 export const DEEP = 9, LEAST = 5, WANT = DEEP + .15;
@@ -25,11 +26,6 @@ const town = saved.flatMap(([, J]) => townHouses(J)), drop = new Set(index.drop)
 const murree = w => [...w.cells.values()].flatMap(c => c.plots).filter(p => p.E?.length && !drop.has(p.id));
 
 // ---- the ground that is taken
-// real roads of the map that wait for their place in the town map: half of the asphalt, the walk and 1.2 m, then the middle line in x, z. The rest of way 23131119:
-const COMING = [[5.6, [[-551.35, -4100.5], [-515.75, -4112.46], [-487.14, -4124.19], [-440.47, -4144.84], [-402.77, -4155.72], [-367.25, -4162.27], [-287.68, -4176.94], [-190.18, -4173.41], [-175.21, -4172.17], [-123.89, -4165.5], [-99.43, -4162.58], [-28.42, -4152.94], [72.28, -4144.35], [127.73, -4149.04], [168.27, -4165.33], [215.99, -4195.72], [327.09, -4243.31]]],
-  [4.45, [[268.2, -3476.5], [279.5, -3450.5], [286.7, -3433.9], [290.3, -3410.5], [264.7, -3309.9], [253.2, -3255.8], [240.1, -3205]]]]; // way 833360043, Malik Asif Road
-// and modelled places that wait for their ground on Saidpur Road: Qasr-e-Sultan, Grand Avenue, Masha Allah Mall, D. Watson, Save Mart
-const PLACES = [[-344, -3135.5, -309, -3105.5], [-339.5, -3203.8, -302, -3163.8], [-217.5, -3730.8, -203.5, -3715.7], [-173.3, -4156, -146.3, -4140.2], [-236.5, -4217.5, -196.5, -4181.5]];
 async function taken(w, forMurree) {
   const { TREE, FOOT } = await import('../../../src/city/sizes.js'), { Town } = await import('../../../src/town/net.js'), { outsideOf } = await import('../../../src/town/street-plan.js'), { reserve } = await import('./plan.mjs');
   const T = new Town(read('town/index'), w.route, async n => read('town/' + n)); await T.need(T.index.cells); await reserve(w, T);
@@ -39,7 +35,7 @@ async function taken(w, forMurree) {
   const had = new Set(w.claims.all.map(c => c.own)); for (const f of readdirSync(new URL('chunks/', ROOT))) for (const b of read('chunks/' + f.slice(0, -5)).buildings ?? []) if (b.dist >= 75 && !had.has(b.id) && !far.has(b.id)) { had.add(b.id); C.add(b.poly, -99, 999, 'old house', b.id); }
   for (const p of town) { C.add(p.poly, -99, 999, 'plot', p.id); for (const e of p.E) { const d = e.street ? Math.max(e.dg, e.du) : e.ds; if (d > .05 && (e.street || forMurree)) C.add(rect(e.a[0], e.a[1], e.rx, e.rz, .05, e.len - .05, .02, d), -99, 999, 'wall', p.id); } } // and what reaches out of its front. A side wall loses its ledges and cooling boxes where a neighbour grows beside it (where the files are written)
   for (const [x0, z0, x1, z1] of PLACES) C.add([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], -99, 999, 'landmark', 'coming place');
-  for (const [half, line] of COMING) for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); C.add(rect(a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, -half, l + half, -half, half), -99, 999, 'way', 'coming road'); }
+  for (const [half, line] of ROADS) for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); C.add(rect(a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, -half - 1.2, l + half + 1.2, -half - 1.2, half + 1.2), -99, 999, 'way', 'coming road'); }
   for (const [, J] of saved) for (const id in J) { const c = unpack(J[id], null);
     for (const it of [...c.items, ...c.lateItems ?? []]) { const k = FOOT[it.t]; if (k && !/^(tarp|shade)/.test(it.t)) C.add(rect(it.x, it.z, it.rx, it.rz, ...k), -99, 999, it.t, it.t + it.seed); }
     for (const m of [c.people, c.latePeople ?? []]) for (let i = 0; i < m.length; i += 9) C.add(rect(m[i + 1], m[i + 3], 1, 0, -.3, .3, -.3, .3), -99, 999, 'person', 'person');
