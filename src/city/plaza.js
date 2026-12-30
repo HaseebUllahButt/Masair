@@ -25,7 +25,7 @@ export function plaza(F, e, h, S, Du, gh, fh, board) {
       F.box(0, W, v + a - .1, v + a, 0, Math.min(.14, Du), fr, 'b'); if (lod < 2) for (let k = 0; k <= n * (near ? 2 : 1); k++) { const u = Math.min(W - .16, Math.max(.1, k * W / n / (near ? 2 : 1) - .03)); F.box(u, u + .06, v + a, t - z, .02, .09, fr, 'btu'); } continue; }
     for (let k = 0; k < n; k++) { const mid = (k + .5) * bw; let w = Math.min(bw * .62, 2.1), a = .85, z = .5; if (win === 'few' && at(k, i) > .55) continue; if (win === 'hole') { w = bw * .74; a = i ? .5 : .15; z = .35; }
       const u0 = mid - w / 2, u1 = mid + w / 2, lit = at(k, i + 7) < .34 ? atNight(.4, 4) : 0;
-      if (win === 'pointed') { for (const c of [mid - bw * .25, mid + bw * .25]) pointed(F, c, Math.min(1.05, bw * .36), v + .55, t - .45, f, lod); continue; }
+      if (win === 'pointed') { for (const c of [mid - bw * .25, mid + bw * .25]) pointed(F, c, Math.min(.92, bw * .36), v + .4, t - .3, f, lod); continue; }
       if (win === 'arch' && k % 2) { for (const c of [mid - bw * .24, mid + bw * .24]) { const q = Math.min(.42, bw * .17); F.wall(c - q, c + q, v + .7, t - .35, .03, m(L.ARCH, f.frame), 1, .95, [1, 1]); } continue; }
       if (win === 'arch') { F.wall(u0, u1, v + .7, t - .25, .03, m(L.ARCH, f.frame), 1, .95, [1, 1]); F.box(u0 - .12, u1 + .12, v + .56, v + .68, 0, Math.min(.2, Du), m(L.PLASTER, dark(f.wall, .8)), 'b'); continue; }
       const open = win === 'hole'; F.wall(u0, u1, v + a, t - z, .02, open ? at(k, i) < .45 && f.fill ? m(L.BRICK, f.fill) : m(L.CONCRETE, 0x2b2a28) : m(L.OFFICE, f.glass, lit), .9, .8, open ? undefined : [Math.max(1, Math.round(w)), 1]);
@@ -35,7 +35,7 @@ export function plaza(F, e, h, S, Du, gh, fh, board) {
   if (f.pier != null && D > .04) for (let i = 0; i <= n; i++) { const u = Math.min(W - .3, Math.max(0, i * bw - .15)); F.box(u, u + .3, y0, h, 0, D, m(L.PANEL, f.pier), 'bu', 1, .95); }
   if (f.fin != null && D > .04) for (let i = 0; i <= n; i += 2) { const u = Math.min(W - .4, Math.max(0, i * bw - .2)); F.box(u, u + .4, y0, h + .5, 0, Math.min(.4, Du), m(L.PANEL, f.fin), 'bu', 1, .95); }
   if (f.edge != null) F.box(0, .55, y0, h + .2, 0, Math.min(.3, Du), m(L.PANEL, f.edge), 'bu', 1, .95);
-  if (f.top != null) F.box(0, W, h - 1, h - .68, 0, .05, m(L.PLASTER, f.top), 'b');
+  if (f.top != null) F.box(0, W, h - 1, h - .68, 0, .05, m(L.PLASTER, f.top), 'b'); if (f.crest != null) F.box(0, W, h - .4, h + .05, 0, Math.min(.12, Math.max(.05, Du)), m(L.PANEL, f.crest), 'b'); // a coloured band right at the roof edge
   if (f.balk != null) { const g = m(L.PLASTER, f.balk), d = Math.min(.6, Du); for (let k = 0; k < n; k++) { const a = (k + .22) * bw, z = (k + .78) * bw; F.wall(a, z, y0, h - .12, .012, g, 1, .95); for (let i = 1; i < lv; i++) { const v = y0 + (i - first) * step;
     F.wall(a + .2, z - .2, v + .14, v + step - .6, .03, m(L.OFFICE, f.glass, at(k, i) < .28 ? atNight(.4, 4) : 0), .9, 1, [2, 1]); F.box(a + .06, z - .06, v, v + .14, 0, d, g, 'b', 1); if (d < .2) continue; if (lod) { F.m.hush(() => F.wall(a + .06, z - .06, v + .3, v + 1.05, d - .02, fr, .8)); continue; }
     F.m.fine(() => { for (const y of [.55, 1]) F.box(a + .06, z - .06, v + y, v + y + .05, d - .05, d, fr, ''); for (let u = a + .06; u < z - .08; u += .3) F.box(u, u + .03, v + .14, v + 1, d - .04, d - .01, fr, 'btu'); for (const u of [a + .2, (a + z) / 2, z - .26]) F.box(u, u + .06, v + .14, v + step - .6, .03, .08, fr, 'btu'); }); } } } // small balconies one over the other on grey strips
@@ -64,10 +64,10 @@ function pointed(F, c, w, v0, v1, f, lod) {
 }
 /** the side of the old corner house: shutters under a green board, a ledge, the pointed windows, plain windows above them */
 function oldSide(F, W, h, S, D) {
-  const { b, lod, lv } = S, f = b.real.face, gh = b.real.ground ?? h / lv, fh = (h - gh) / Math.max(1, lv - 1), out = Math.max(.03, D), n = Math.max(1, Math.round((W - .6) / 2.3)), bw = (W - .6) / n, k = Math.max(1, Math.round(W / 3.4)), sw = W / k, trim = m(L.PLASTER, dark(f.wall, 1.08));
-  for (let i = 0; i < k; i++) { const u0 = i * sw + .28, u1 = (i + 1) * sw - .28; F.wall(u0, u1, .1, 3, .03, m(L.SHUTTER, [0x77706a, 0x5f6a68, 0x6d5a4c][i % 3]), .7, .55); F.box(u0 - .1, u1 + .1, 3.2, 4.15, 0, Math.min(.12, out), m(L.PANEL, i % 3 === 1 ? 0x6d6a62 : 0x3f7a64), 'b', .95); }
-  F.box(0, W, gh - .22, gh, 0, Math.min(.45, out), trim, 'b', 1); for (let i = 0; i < n; i++) pointed(F, .3 + (i + .5) * bw, 1.02, gh + .55, gh + fh - .45, f, lod);
-  for (let l = 2; l < lv; l++) { const v = gh + (l - 1) * fh; F.box(0, W, v - .16, v, 0, Math.min(.25, out), trim, 'b', 1); for (let i = 0; i < n; i += 1) { const c = .3 + (i + .5) * bw; F.wall(c - .5, c + .5, v + .85, v + 2.5, .02, m(L.OFFICE, 0x3a4244, chance(i, l, W) < .3 ? atNight(.4, 4) : 0), .8, .7); if (!lod) F.m.fine(() => { for (const x of [-.5, -.02, .44]) F.box(c + x, c + x + .06, v + .85, v + 2.5, .02, .06, m(L.METAL, 0x55534c), 'b'); }); } }
+  const { b, lod, lv } = S, f = b.real.face, gh = b.real.ground ?? h / lv, fh = (h - gh) / Math.max(1, lv - 1), out = Math.max(.03, D), n = Math.max(1, Math.round((W - .6) / 1.75)), bw = (W - .6) / n, k = Math.max(1, Math.round(W / 3.4)), sw = W / k, trim = m(L.PLASTER, dark(f.wall, 1.08));
+  for (let i = 0; i < k; i++) { const u0 = i * sw + .28, u1 = (i + 1) * sw - .28; F.wall(u0, u1, .1, 2.45, .03, m(L.SHUTTER, [0x77706a, 0x5f6a68, 0x6d5a4c][i % 3]), .7, .55); F.box(u0 - .1, u1 + .1, 2.6, 3.35, 0, Math.min(.12, out), m(L.PANEL, i % 3 === 1 ? 0x6d6a62 : 0x3f7a64), 'b', .95); }
+  F.box(0, W, gh - .22, gh, 0, Math.min(.45, out), trim, 'b', 1); for (let i = 0; i < n; i++) pointed(F, .3 + (i + .5) * bw, .92, gh + .4, gh + fh - .3, f, lod);
+  for (let l = 2; l < lv; l++) { const v = gh + (l - 1) * fh; F.box(0, W, v - .16, v, 0, Math.min(.25, out), trim, 'b', 1); for (let i = 0; i < n; i += 1) { const c = .3 + (i + .5) * bw; F.wall(c - .5, c + .5, v + .75, v + 2.05, .02, m(L.OFFICE, 0x3a4244, chance(i, l, W) < .3 ? atNight(.4, 4) : 0), .8, .7); if (!lod) F.m.fine(() => { for (const x of [-.5, -.02, .44]) F.box(c + x, c + x + .06, v + .75, v + 2.05, .02, .06, m(L.METAL, 0x55534c), 'b'); }); } }
 }
 /** the side wall of a real building over the roof of its neighbour: bare cement with patches, pipes and dark streaks, or (face.flank) windows in the glass of the front, or (face.blank) the paint of the front without a window */
 export function flank(F, e, h, S) {
