@@ -204,7 +204,7 @@ export function yardWall(F, e, S) {
   if (f.hedge) P.leafy && F.m.fine(() => { const R = S.R; for (let u = .5; u < W - .4; u += lod ? 1.5 : .62) P.leafy(F, u, H - (iron ? .9 : 0) + R.in(-.1, .35), (iron ? -.9 : -.35) + R.in(-.1, .1), R.in(.4, .62), R, R.is(.08) ? 0xd9803a : 0x40702f); });
   if (f.net != null) F.box(.05, W - .05, H + .1, H + .95, -.13, -.1, m(L.SHEET, f.net), '', .95, .8); // a coloured net on the wall
   if (f.spikes != null) { const k = m(L.METAL, f.spikes); for (const v of [.3, .95]) F.box(0, W, H + v, H + v + .04, -.12, -.08, k, 'b'); if (lod) F.m.hush(() => F.wall(0, W, H + .1, H + 1.1, -.1, k, .5)); else F.m.fine(() => { for (let u = .06; u < W; u += .2) F.box(u, u + .03, H + .08, H + 1.15, -.115, -.085, k, 'btu'); }); } // an iron fence on the wall
-  for (const u of f.posts ?? []) F.box(u, u + .13, 0, 5, -.36, -.23, m(L.METAL, 0x55504a), 'bu'); // the two posts of a board over the wall
+  for (const u of f.posts ?? []) F.box(u, u + .1, 0, f.tall ?? 5, ...(f.tall ? [.04, .12] : [-.36, -.23]), m(L.METAL, f.tall ? 0x2f3230 : 0x55504a), 'bu'); // the two posts of a board over the wall, or before it up to `tall`
   if (f.bloom) { // a heap of bougainvillea that hangs over the wall: [from, to, height]
     const [a, z, top] = f.bloom, R = dice(b.id + 'bloom'), put = (kind, u, v, d, r, h, tone) => { const [x, y, w] = F.at(u, v, d); F.m.plant(kind, x, y, w, r, h, r, R() * 6.28, tone); };
     for (let u = a + 1.3; u < z - .8; u += 2.3) put(3, u, .9, -2, 1.4, top * R.in(.62, .74), R() * .7);
