@@ -8,6 +8,7 @@ import { crowd, parcels, scooter, distant } from './crowd.js';
 import { workingVan } from './cars.js';
 import { crates, truck } from './goods.js';
 import { cart } from './carts.js';
+import { backs } from './rickshaw-backs.js';
 
 function van(id,low) {
   return workingVan(id,true,k=>{
@@ -57,7 +58,7 @@ function bake(group,width,height,length) {
       }
     }else{
       g.applyMatrix4(part.matrixWorld);
-      k.geo(g,g.attributes.color,part.name==='glass'?'glass':'body');
+      k.geo(g,g.attributes.color,part.name==='glass'||/^(back|plate)\d$/.test(part.name)?part.name:'body'); // the backs of a rickshaw stay apart: each shows one of them
     }
   }
   const out=k.finish();
@@ -67,7 +68,8 @@ function bake(group,width,height,length) {
 }
 
 function autoFar(paint){
-  const {box,rod,finish}=kit(paint);
+  const {box,rod,quad,finish}=kit(paint);
+  backs(quad,'far');
   box(0,.647,-.894,1.32,.574,.88,paint);
   box(0,1.354,-.975,1.32,.841,.733,0x164198);
   box(0,1.743,-.234,1.33,.144,2.212,0x164198);
