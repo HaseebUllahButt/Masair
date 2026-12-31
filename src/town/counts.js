@@ -1,16 +1,17 @@
 // Owner fault 17: "too many random people everywhere". People on foot only where a film or a photo was counted, and only so many.
-// Counted in films and photos of 2024 to 2026 for 20 m, about plus or minus 1. A place that is not here has nobody.
+// Counted in films and photos of 2024 to 2026 for 20 m, about plus or minus 1. A place that is not here has nobody. The game never shows more walkers than the photos do.
 
 /** streets: [who stands, sits or works, who walks] for 20 m of the whole street by day. `way`: a way of the map with its own count, `to`: up to this metre of the street */
 const STREETS = {
   'Circular Road': [{ to: 380, n: [3, 1] }, { n: [2, 2] }], // bike shops, then printers: films GrGy3WJ6Aic and 6vLalxe4Hiw
   'Sarafa Bazar': [{ n: [1, 1.5] }], // film idvK3c8V_9Q
-  'Commercial Market Road': [{ n: [1.5, .5] }], // twelve photos of July 2024: men rest in the shade of the trees in the middle
+  'Commercial Market Road': [{ n: [1.5, .3] }], // twelve photos of July 2024: men rest in the shade of the trees in the middle; .5 walk for 20 m, and .2 to .8 in the game with this number
   'Saidpur Road': [{ way: 23013762, to: 351, n: [1, .5] }, { way: 23013762, n: [1, 1] }, { n: [0, 1] }], // films _Q4QXtnsSo4 and euoOVKo0HQc: old leafy part, towards Banni Chowk, the wide part
   'Kohati Bazaar': [{ to: 273, n: [.5, .5] }, { n: [1, .5] }], // two films of 2022, 27 pictures, from Banni Chowk to Murree Road
-  'Jamia Masjid Road': [{ to: 690, n: [1.2, 1.5] }, { n: [1.5, 1.5] }], // 50 photos of one ride, 19 July 2024: 2 to 6 people on foot in a view, about 3 for 20 m; the first 100 m the same (no photo)
-  'Tyre Bazaar': [{ to: 48, n: [0, 8] }, { to: 108, n: [0, 4] }, { n: [0, 5] }], // 17 photos of Friday 19 July 2024: 3 to 8 walk in a view, 4, 2 and 2.5 for 20 m. Twice that here, as for Hamilton Road. Who stands is named in real-life.js
-  'Hamilton Road': [{ way: 1020614430, n: [0, 5] }], // picture gt3 at the gate, August 2026: 5 or 6 people walk on 45 m, so 2.5 for 20 m. Twice that here, because counted() gives a one-way street only half. Who stands is named in real-life.js
+  'Jamia Masjid Road': [{ to: 690, n: [1.2, 1.1] }, { n: [1.5, 1.1] }], // 50 photos of one ride, 19 July 2024: 2 to 6 people on foot in a view, 1.5 of them walk for 20 m; the first 100 m the same (no photo). Less walks here, because the game puts more people near the rider: measured .9 to 1.5
+  'Tyre Bazaar': [{ to: 48, n: [0, 6] }, { to: 108, n: [0, 2.4] }, { n: [0, 3.2] }], // 17 photos of Friday 19 July 2024: 4, 2 and 3 walk for 20 m of the whole street. Less than twice that stands here, because the game puts more people near the rider: measured with these numbers 2.4 to 2.9 for 20 m, at the busiest place 5. Who stands is named in real-life.js
+  'Hamilton Road': [{ way: 1020614430, n: [0, 3] }], // picture gt3 at the gate, August 2026: 5 or 6 people walk on 45 m, so 2.5 for 20 m. counted() gives a one-way street only half, and the game puts more people near the rider: measured .9 to 2.3 with this number. Who stands is named in real-life.js
+  'Asghar Mall Road': [{ way: 233822659, to: 436, n: [0, 0] }, { way: 233822659, to: 542, n: [0, .7] }, { way: 233822659, to: 577, n: [0, .35] }, { way: 233822659, to: 617, n: [0, 1] }, { way: 233822659, to: 667, n: [0, .7] }, { way: 233822659, to: 707, n: [0, .35] }, { way: 233822659, n: [0, 1.5] }], // 35 photos of Sunday 30 June 2024, 0 to 291 m from Murree Road, where this way of the map ends (metre 727): 1, 1, .5, 1.5, 1, .5 and 3 walk for 20 m from west to east. Less stands here, because the game puts more people near the rider. Who stands is named in real-life.js
   'Sixth Road': [{ n: [1, .5] }], // twelve photos of 2024
   'Kashmir Road (Dalhousie Road)': [{ n: [1, 1] }], 'Haider Road (Lawrence Road)': [{ n: [1, 1] }], 'Haider Road': [{ n: [1, 1] }], // 24 photos of June and July 2024; along the walls fewer: busy.js
 };

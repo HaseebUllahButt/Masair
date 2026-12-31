@@ -9,7 +9,7 @@ const place = rows('Asghar'), ROAD = 'Asghar Mall Road', open = { open: 1 }, awn
 /** the line of the road: metre, x, z and the direction to the west where it turns */
 export const LINE = [[0, 366.6, -2897.2, -.8387, -.5446], [17, 352.31, -2906.48, -.8891, -.4578], [97, 281.22, -2943.16, -.8744, -.4852], [107, 272.48, -2948.01, -.858, -.5137], [127, 255.32, -2958.28, -.8705, -.4923], [137, 246.62, -2963.2, -.8973, -.4414], [217, 174.83, -2998.5, -.8924, -.4512]];
 const at = (m, l) => { const [m0, x, z, c, d] = LINE.findLast(q => m >= q[0]) ?? LINE[0], t = m - m0; return [x + c * t - d * l + 275.2, z + d * t + c * l + 2392.78]; };
-const south = (m0, m1, list, l = 8.8) => place(ROAD, at(m0, -l), at(m1, -l), list), north = (m1, m0, list, l = 8.8) => place(ROAD, at(m1, l), at(m0, l), list); // both from the left to the right as a buyer in the road sees them
+const south = (m0, m1, list, l = 8.7) => place(ROAD, at(m0, -l), at(m1, -l), list), north = (m1, m0, list, l = 8.8) => place(ROAD, at(m1, l), at(m0, l), list); // both from the left to the right as a buyer in the road sees them
 const GREY = 0x8d8c88, DARK = 0x55524d, RUST = 0x6b4d45, BLUE = 0x55697c, GREEN = 0x55705a, wall = (name, w, h, skin, c, more, deep = 3) => [w, 0, h, name, { skin, wall: c, ...more }, [], { open: false, deep }];
 
 // ---- the south side, from the fork to Baba Roda Road: the jewellers
