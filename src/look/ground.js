@@ -204,6 +204,11 @@ export async function groundMaterials(ctx) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec4 vInfo; varying vec2 vMark; varying float vSky; varying vec2 vXZ; varying float vType;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;
         vInfo = vec4( aInfo.xy, 1.0 - smoothstep(32.,72.,length(vXZ-vec2(-275.2,-2392.78))), abs(vType - 5.0625) < .01 ? 1. : 0. );
+        // Blend the same grey into the side roads at the fork and both crossings.
+        if (vType >= 2.5 && vType <= 4. && vXZ.x > 10. && vXZ.x < 385. && vXZ.y > -3090. && vXZ.y < -2879.) {
+          float corner = min(distance(vXZ,vec2(366.6,-2897.2)),min(distance(vXZ,vec2(249.2,-2961.7)),distance(vXZ,vec2(30.91,-3070.51))));
+          vInfo.w = 1.-smoothstep(9.,16.,corner);
+        }
         vMark = vec2(1.);
         if (vType < 1.5) {
           vInfo.xy = step(.5, aInfo.xy);
@@ -315,8 +320,9 @@ export async function groundMaterials(ctx) {
           paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
         }
         // Asghar Mall Road from the Murree fork. KartaView 9103993.
-        // Leave the junction clear. Studs stop before the side roads.
-        if (abs(vType-3.375)<.01) {
+        // Keep both crossings clear. The red and white studs end at 95 m.
+        bool asghar = abs(vType-3.375)<.01;
+        if (asghar) {
           float side = abs(lat);
           float stripe = band(side,.18,.063,aa.x);
           float stud = band(lat,0.,.108,aa.x)*band(mod(along,.42),.21,.15,aa.y)
@@ -325,10 +331,10 @@ export async function groundMaterials(ctx) {
           float edge = band(lat,-5.6,.067,aa.x)*smoothstep(148.,151.,along);
           float zebra = band(along,157.,2.,aa.y)*band(mod(side,.8),.4,.21,aa.x)
             * (1.-smoothstep(5.7,5.95,side));
-          float clear = smoothstep(9.,14.,along)*(1.-smoothstep(279.,291.,along))
-            * smoothstep(7.5,9.,abs(along-134.));
-          float wear = clamp(.52+.31*w0.b-.36*w0.g-.28*w1.r,.22,.94);
-          pc = edge > 0. ? vec3(.91,.63,.15) : stripe > 0. ? vec3(.87,.75,.51) : vec3(.86,.83,.75);
+          float clear = smoothstep(9.,14.,along)*(1.-smoothstep(560.,574.,along))
+            * smoothstep(7.5,9.,abs(along-134.))*smoothstep(5.,7.,abs(along-378.));
+          float wear = clamp(.61+.31*w0.b-.36*w0.g-.28*w1.r,.40,.94);
+          pc = edge > 0. ? vec3(.91,.62,.11) : stripe > 0. ? vec3(.87,.78,.61) : vec3(.86,.86,.85);
           if (stud > 0.) pc = mix(pc,mod(along,.84)<.42 ? vec3(.62,.055,.034) : vec3(.83),stud);
           paint = clear*max(stud*.78,wear*max(max(stripe,dash),max(edge,zebra)));
         }
@@ -342,7 +348,12 @@ export async function groundMaterials(ctx) {
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
-        // Jamia Masjid Road uses byte 162 for grey asphalt with sparse repairs.
+        // Carry the grey of Jamia Masjid Road to the end of the four lanes.
+        float avenue = asghar ? 1.-smoothstep(560.,590.,along) : (vType <= 4. ? vInfo.w : 0.);
+        if (avenue > 0.) {
+          stone = avenue;
+          if (!asghar) paint *= 1.-avenue;
+        }
         bool jamia = abs(vType - 5.0625) < .01;
         // Concrete squares store metres from the asphalt in place of
         // distance along the lane. Let the same patched tar show through.
@@ -366,13 +377,13 @@ export async function groundMaterials(ctx) {
         } else if (stone > 0.0 || banni > 0.0) {
           float side = hw-abs(lat);
           float inside = smoothstep(.03,.37+.31*w0.b,side);
-          vec3 slab = concreteAt(vXZ,stone,mix(1.,24.*a.r,inside),lamps,vInfo.w);
+          vec3 slab = concreteAt(vXZ,stone,mix(1.,24.*a.r,inside),lamps,avenue > 0. ? 1. : vInfo.w);
           // Pale dust collects against the kerb at Banni. A lane has no
           // hard colour break at its edge, just irregular tyre dirt.
           float verge = 1.-smoothstep(.04,.35+w0.b,side);
           slab *= mix(vec3(1.),vec3(1.45,1.32,1.16),banni*(1.-stone)*verge);
           slab *= 1.-.09*stone*inside*verge*smoothstep(.2,.82,w1.b);
-          if (vInfo.y < .1) {
+          if (avenue == 0. && vInfo.y < .1) {
             float trackLine = abs(abs(lat)-min(.74,hw*.46)+.045*wavy+.026*(w0.b-.5));
             float scuff = 1.-smoothstep(.005,.023,abs(trackLine-.074));
             slab *= 1.-(jamia ? .29 : 1.)*(.17*(1.-smoothstep(.049,.108,trackLine))+.094*scuff)*(.28+w0.b);
@@ -386,7 +397,7 @@ export async function groundMaterials(ctx) {
           vec2 p = vec2(hw-abs(lat),along+sign(lat)*67.37);
           tar = gutter(tar,p,max(.003,.55*max(dl.x,dl.y)),lane ? .56 : 1.-vInfo.x,24.*a.r,w0.b+wavy*.42,w1.b,lane,rough);
         }
-        if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
+        if (avenue == 0. && vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
           tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,jamia,rough),vType > 7.25 ? 1. : max(stone,banni));
         // Tyre Bazaar, July 2024. The edge paint stops before the open
         // square. Carry the same unmarked grey across Bansoon Wala Chowk.

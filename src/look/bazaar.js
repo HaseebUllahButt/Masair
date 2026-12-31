@@ -62,7 +62,10 @@ vec3 concreteAt( vec2 p, float stone, float grain, float night, float grey ) {
   float jamia = smoothstep(.03,.97,dustEdge);
   vec3 tint = mix( vec3(.174,.163,.15), vec3(.47,.39,.292), stone );
   tint *= (.90 + .20*dust + .14*chip.y) * (.76 + .24*grain);
-  vec3 asphalt = vec3(.386,.365,.326) * (.977+.046*dust+.052*chip.y) * (.952+.048*grain);
+  // Asghar Mall and Jamia Masjid roads. Keep the road darker than the walk
+  // in low sun. The night tint below still sets the response to lamps.
+  vec3 asphalt = mix(vec3(.204,.206,.202),vec3(.386,.365,.326),night)
+    * (.977+.046*dust+.052*chip.y) * (.952+.048*grain);
   tint = mix(tint,asphalt,jamia);
   float speck = h21(floor(p*134.))-.5;
   tint *= 1.+.23*speck*(1.-smoothstep(.005,.025,length(fwidth(p))));

@@ -8,6 +8,7 @@ import { Leg, Pass, Rest, Zone } from './things.js';
 import { cart, cartPace, cartSpace, passCart, pullIn } from './cart.js';
 import { WalkZone } from './walk-zone.js';
 import { bare, bazaar, busy, crowds, WALK, calm, byApron, paceOf, rushOf, nightOf } from './busy.js';
+import { counted } from './counts.js';
 import { Walkers, newBody } from './walkers.js';
 /** Srinagar Highway towards Zero Point, and the other way towards 7th Avenue: its three lanes end at the barrier and all must take one narrow slip road, so only part of the usual vehicles drive there */
 const FEW = { 723381366: .45, 129195493: .45, 129195488: .45, 129195494: .45, 1164110045: .45,
@@ -97,7 +98,7 @@ export class Locals {
       passed.add(S.id * 1e4 + Math.round(o.s)); aside(S, o.N, o.s); return false;
     }));
     for (const l of this.stops.values()) l.sort((a, b) => a.s - b.s);
-    for (const S of T.streets) if (S.path && !S.shut && !this.rings.has(S)) for (let s = 6; s < S.path.length - 6; s += 10) { let mouth = false; for (let k = -10; k < 11; k++) if (passed.has(S.id * 1e4 + s + k)) mouth = true; if (mouth || this.stops.get(S)?.some(o => (o.N.ends.length > 1 || o.N.join) && Math.abs(o.s - s) < 11)) continue; /* nobody appears in a crossing */ const p = S.path.at(s, this.p); this.spots.push({ S, s, x: p.x, z: p.z, w: p.w, cars: S.lanes === 0 || bare(S) || this.walkZone?.closed(S, p) ? 0 : busy(S).cars * (S.pack && FEW[Math.abs(S.edges[0][15])] || 1), folk: !crowds(S).some(([a, b]) => a <= s && s <= b) ? 0 : S.lanes === 0 ? WALK[S.name] ?? 300 : busy(S).folk * calm(S, p), rush: rushOf(S), night: nightOf(S) }); }
+    for (const S of T.streets) if (S.path && !S.shut && !this.rings.has(S)) for (let s = 6; s < S.path.length - 6; s += 10) { let mouth = false; for (let k = -10; k < 11; k++) if (passed.has(S.id * 1e4 + s + k)) mouth = true; if (mouth || this.stops.get(S)?.some(o => (o.N.ends.length > 1 || o.N.join) && Math.abs(o.s - s) < 11)) continue; /* nobody appears in a crossing */ const p = S.path.at(s, this.p); this.spots.push({ S, s, x: p.x, z: p.z, w: p.w, cars: S.lanes === 0 || bare(S) || this.walkZone?.closed(S, p) ? 0 : busy(S).cars * (S.pack && FEW[Math.abs(S.edges[0][15])] || 1), folk: !crowds(S).some(([a, b]) => a <= s && s <= b) ? 0 : S.lanes === 0 ? WALK[S.name] ?? 300 : counted(S, s)[1] * 50 /* for each km, counted at this metre */ * calm(S, p), rush: rushOf(S), night: nightOf(S) }); }
   }
   /** is the street wide enough for this vehicle, and for one that comes towards it? */
   fits(k, S, s) { const z = this.sizes[k.id]; if (!z || !allowed(k, S, this.town)) return false; const w = S.path.at(clamp(s, 0, S.path.length - 1), this.p).w; if (this.walkZone?.closed(S, this.p)) return false; return S.oneway ? w > z[0] + 1.2 : w > z[0] * 2 + .95 || this.any === true; }
