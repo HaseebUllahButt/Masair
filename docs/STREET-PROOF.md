@@ -41,7 +41,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 17 | Fifth Road | 1621 | 192889598 | none | Owner excluded | bare |
 | 18 | Unnamed | 10 | 125707394 | none | Owner excluded | bare |
 | 19 | Asghar Mall Road | 1026 | 23013759 | none | Owner excluded | bare |
-| 20 | Asghar Mall Road | 727 | 233822659 | 435 to 727 m of the way (0 to 291 m from Murree Road), both sides | KartaView 9103993 (35 photos, 30 Jun 2024). Its houses are in real-asghar.js one by one | bikes, cars, people, poles. The rest is bare |
+| 20 | Asghar Mall Road | 727 | 233822659 | 142 to 727 m of the way (0 to 585 m from Murree Road), both sides | KartaView 9103993 (79 photos, 30 Jun 2024). Its houses are in real-asghar.js and real-asghar-2.js one by one. Four plain houses behind the garden and the open ground (291 to 372 m, north side) are estimated | bikes, cars, people, poles. The rest is bare |
 | 21 | Asghar Mall Road | 21 | 1596164925 | none | Owner excluded | bare |
 | 22 | Asghar Mall Road | 21 | 1596164926 | none | Owner excluded | bare |
 | 23 | Asghar Mall Road | 398 | 386960847 | none | Owner excluded | bare |
