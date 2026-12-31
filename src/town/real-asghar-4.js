@@ -41,8 +41,8 @@ export const part4 = ({ front }) => {
       [4.4, 1, 5, 'shop with coloured banners', f('stain', 0x99928a, 'none', 0x454a4c, 0x6a655c), [S(0, 4.4, 'grocery', null, { ...open, ...awn, bays: 1, plain: '#4a7fae' })], { deep: 7 }]]),
     ...south(1133.4, 1140.8, 14.2, [[7.4, 0, 2.6, 'plain wall in the lane', { skin: 'stain', wall: 0x8f8b82, high: 2.6 }, [], { open: false, deep: 2, far: 30 }]]),
     ...south(1141.2, 1165, W, [
-      [10.9, 0, 2.7, 'pale blue wall with a green gate', { skin: 'plaster', wall: 0xa5c0cf, high: 2.5, gate: [6.6, 2.4, 0x2f5a4a] }, [], { open: false, deep: 2 }],
-      [12.9, 0, 2.7, 'pale blue wall with a brown gate', { skin: 'plaster', wall: 0xa5c0cf, high: 2.5, gate: [4.4, 2, 0xa3835a] }, [], { open: false, deep: 2 }]]),
+      [10.9, 0, 2.7, 'pale blue wall with a green gate', { skin: 'plaster', wall: 0x8fb7cd, high: 2.5, gate: [6.6, 2.4, 0x2f5a4a] }, [], { open: false, deep: 2 }],
+      [12.9, 0, 2.7, 'pale blue wall with a brown gate', { skin: 'plaster', wall: 0x8fb7cd, high: 2.5, gate: [4.4, 2, 0xa3835a] }, [], { open: false, deep: 2 }]]),
     ...south(1144, 1161, 12, [[17, 1, 4.2, 'low house behind the blue wall', f('stain', 0x8a7d6e, 'none', 0x454a4c, 0x6a5f54, { crest: 0x6b5f54 }), [], { open: false, deep: 7, far: 36 }]]),
     ...south(1165.2, 1202.6, W, [
       [7.2, 1, 4.6, 'old house with black stains', f('stain', 0x6f6a62, 'none', 0x2c2d2f, 0x4a4640), [S(0, 3.6, 'home', null, { ...shut, bays: 1, paint: 0x55504a, plain: '#6f6a62' }), S(3.6, 7.2, 'home', null, { ...shut, bays: 1, paint: 0x6b4f3e, plain: '#6f6a62' })], { deep: 7 }],
@@ -70,10 +70,10 @@ export const part4 = ({ front }) => {
     ...north(1376, 1345.2, W, [[30.8, 0, 2.5, 'red brick wall with steel grilles', { skin: 'brick', wall: 0xb88a7a, high: 2.6, panels: 0x5f463f, panel: [2.2, 3.1, 1.2] }, [], { open: false, deep: 2 }]]),
     ...north(1372, 1350, 30, [[22, 3, 12, 'red brick hall far behind', f('brick', 0x8a5e52, 'band', 0x3a3f44, 0x74503f, { bays: 6, flank: 1 }), [], { open: false, deep: 11, far: 60 }]]),
     // the wall bends with the road
-    ...north(1345, 1333.6, W, [[11.4, 0, 2.3, 'red brick wall with tall trees 1', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[2.6, -5.2, 0], [9.6, -9.6, 5]] }]]),
-    ...north(1333.4, 1322.4, W, [[11.0, 0, 2.3, 'red brick wall with tall trees 2', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[3.6, -5, 5], [9.8, -10.6, 0]] }]]),
-    ...north(1322.2, 1311.4, W, [[10.8, 0, 2.3, 'red brick wall with tall trees 3', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[1.4, -5, 0], [8.8, -5.6, 0]] }]]),
-    ...north(1311.2, 1300.4, W, [[10.8, 0, 2.3, 'red brick wall with tall trees 4', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[4.4, -5, 5]] }]]),
+    ...north(1345, 1333.6, W, [[11.4, 0, 2.3, 'red brick wall with tall trees 1', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[2.6, -5.2, 0], [9.6, -9.6, 5], [3, -13.4, 0]] }]]),
+    ...north(1333.4, 1322.4, W, [[11.0, 0, 2.3, 'red brick wall with tall trees 2', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[3.6, -5, 5], [9.8, -10.6, 0], [2.6, -13.4, 0]] }]]),
+    ...north(1322.2, 1311.4, W, [[10.8, 0, 2.3, 'red brick wall with tall trees 3', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[1.4, -5, 0], [8.8, -5.6, 0], [5.2, -12.6, 5]] }]]),
+    ...north(1311.2, 1300.4, W, [[10.8, 0, 2.3, 'red brick wall with tall trees 4', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[4.4, -5, 5], [8.6, -12, 0]] }]]),
     ...north(1300, 1294.2, W, [yard(5.8, 2.6, 'dark steel gate', { skin: 'brick', wall: 0xb88a7a, high: 2.3, gate: 0x24434a })]),
     ...north(1307, 1300.6, 11, [[6.4, 2, 7.2, 'red guard tower', f('plaster', 0xa06a5e, 'square', 0x2c2f33, 0x8a5a50, { bays: 2, flank: 1, crest: 0x9a665a }), [], { open: false, deep: 5, far: 30 }]]),
     ...north(1294, 1284.4, W, [[9.6, 0, 2.1, 'low red wall with trees', { skin: 'stain', wall: 0xa3786c }, [], { open: false, deep: 2, trees: [[4.8, -4.8, 5]] }]]),
@@ -81,7 +81,7 @@ export const part4 = ({ front }) => {
       [18.8, 3, 11, 'olive and beige house with long balconies', f('stain', 0xa39c80, 'few', 0x3b3d3a, 0x77754e, { bays: 5, porch: [.3, 11.6, 0xaea78e, 'ledge', 1, 2], sheets: [[1, 5, 6.2, 7.6, 0xb7ae94], [5.6, 10.4, 6.2, 7.6, 0xb7ae94], [.4, 2.6, 7.9, 10.2, 0x3f7a62]] }), [S(0, 5.4, 'grocery', null, { ...open, ...awn, bays: 1, plain: '#8f8a72' }), S(5.4, 10.6, 'grocery', null, { ...open, ...awn, bays: 1, plain: '#87756a' }), S(10.6, 14.8, 'home', null, { ...shut, bays: 1, paint: BROWN, plain: '#8f8a72' }), S(14.8, 18.8, 'home', null, { ...open, bays: 1, plain: '#4a433c' })], { deep: 10 }],
       [7.2, 5, 16.6, 'unfinished grey house of the pharmacy', f('concrete', 0x98968e, 'hole', 0x26282a, 0x76736c, { bays: 2, flank: 1 }), [S(0, 7.2, 'health', B('B&B PHARMACY', null, '#2f5a4a', '#e6e8e0'), { ...open, ...awn, bays: 2 })], { deep: 10 }],
       [6.6, 4, 13.2, 'dark brick house with arches', f('brick', 0x745c50, 'arch', 0x26282a, 0x574438, { bays: 2, flank: 1 }), [S(0, 6.6, 'office', B('AL-MEHBOOB-UL-KARIM', null, '#33484a', '#d6c05a'), { bays: 2 })], { deep: 10 }]]),
-    ...north(1251, 1230.6, W, [[20.4, 0, 1.8, 'yard wall under the great trees', { skin: 'brick', wall: 0xaaa294, high: 1.8 }, [], { open: false, deep: 2, trees: [[2.6, -4.9, 0], [10.4, -5.2, 0], [18, -4.9, 0], [6.4, -11.4, 0], [14.6, -11.4, 5]] }]]),
+    ...north(1251, 1230.6, W, [[20.4, 0, 1.8, 'yard wall under the great trees', { skin: 'brick', wall: 0xaaa294, high: 1.8, wood: 5.4 }, [], { open: false, deep: 5.4, trees: [[2.6, -8.4, 0], [10.4, -8.6, 0], [18, -8.4, 0], [6.4, -15, 0], [14.6, -15, 5]] }]]),
     ...north(1226, 1216.4, 20, [[9.6, 4, 15, 'white tower with dark square windows', f('panel', 0xb9bab6, 'square', 0x33383e, 0x9a9b98, { bays: 3, flank: 1, crest: 0xb3b4b0 }), [], { open: false, deep: 9, far: 48 }]]),
     ...north(1230.2, 1193, W, [
       [15, 1, 5.4, 'low shops with a long Honda board', f('stain', 0x8d877b, 'none', 0x454a4c, 0x6a655c), [S(0, 9, 'auto', B('HONDA', null, '#b3857c', '#e8e2d8'), { ...shut, bays: 2, paint: 0x8d8478 }), S(9, 15, 'home', null, { ...shut, bays: 1, paint: 0x8d8478, plain: '#c2bcae' })], { deep: 8 }],
@@ -89,8 +89,8 @@ export const part4 = ({ front }) => {
       [10.2, 1, 4.8, 'dark workshop with small boards', f('stain', 0x77716a, 'none', 0x2c2d2f, 0x5a5650), [S(0, 5.2, 'auto', null, { ...open, bays: 1, plain: '#c9c6bc' }), S(5.2, 10.2, 'home', null, { ...open, bays: 1, plain: '#8a4a44' })], { deep: 8 }]]),
     ...north(1192.8, 1188.6, W, [[4.2, 2, 7.4, 'narrow cream house', f('plaster', 0xb5ab90, 'few', 0x4a4a46, 0x8a8270, { bays: 1, flank: 1 }), [S(0, 4.2, 'home', null, { ...shut, bays: 1, paint: 0xb3b0a6, plain: '#b5ab90' })], { deep: 8 }]]),
     ...north(1188.4, 1157.4, W, [
-      [12.8, 0, 2.6, 'cream wall with a pink bush', { skin: 'plaster', wall: 0xc9c0a6, high: 2.6, bloom: [.6, 12, 7] }, [], { open: false, deep: 3.6 }],
-      [18.2, 0, 2.6, 'cream painted brick wall', { skin: 'plaster', wall: 0xc9c0a6, high: 2.6, wood: 5 }, [], { open: false, deep: 5.4 }]]),
+      [17.4, 0, 2.6, 'cream wall with a pink bush', { skin: 'plaster', wall: 0xc9c0a6, high: 2.6, bloom: [.6, 16.8, 7.6] }, [], { open: false, deep: 3.6 }],
+      [13.6, 0, 2.6, 'cream painted brick wall', { skin: 'plaster', wall: 0xc9c0a6, high: 2.6, wood: 5 }, [], { open: false, deep: 5.4 }]]),
     ...north(1177, 1163, 17, [[14, 3, 11, 'cream house behind the wall', f('plaster', 0xb5ac94, 'band', 0x4a4a46, 0x9a927e, { bays: 4, flank: 1, crest: 0xbdb49c }), [], { open: false, deep: 10, far: 44 }]]),
     ...north(1157.2, 1144.4, W, [
       [4.6, 1, 3, 'guard house of Eidgah Sharif', f('plaster', 0xbfb8a2, 'none', 0x3a3d40, 0x8a8270, { dome: [2.3, 1.75], gate: [1.5, 1.1, 0x55463c, 2.1] }), [], { open: false, deep: 4.4 }],
@@ -98,7 +98,7 @@ export const part4 = ({ front }) => {
       [3.4, 1, 3, 'small guard house of Eidgah Sharif', f('plaster', 0xbfb8a2, 'none', 0x3a3d40, 0x8a8270, { dome: [1.7, 1.2] }), [], { open: false, deep: 3.8 }]]),
     ...north(1144, 1103.4, W, [
       [12.6, 2, 8.2, 'cream white house with red-brown windows', f('plaster', 0xbab6a8, 'few', 0x5f3830, 0x8a5a4c, { bays: 3, flank: 1 }), [], { open: false, deep: 10 }],
-      [9.8, 2, 9, 'peach tile house of the salon', f('stone', 0xc29a86, 'octa', 0x2f3032, 0x5a4a42, { bays: 3, crest: 0xb08c7a }), [S(0, 5.4, 'health', B(null, 'ہومیو پیتھک کلینک', '#3f659a', '#dfe3e6'), { ...shut, bays: 1, paint: 0x3f5f8c }), S(5.4, 9.8, 'modern', B('SHERRYS SALONS', null, '#2b2c30', '#dcdcda'), { bays: 1 })], { deep: 10 }],
+      [9.8, 2, 9, 'peach tile house of the salon', f('stone', 0xcaa38f, 'octa', 0x2f3032, 0x5a4a42, { bays: 3, eight: 2.6, crest: 0xb08c7a }), [S(0, 5.4, 'health', B(null, 'ہومیو پیتھک کلینک', '#3f659a', '#dfe3e6'), { ...shut, bays: 1, paint: 0x3f5f8c }), S(5.4, 9.8, 'modern', B('SHERRYS SALONS', null, '#2b2c30', '#dcdcda'), { bays: 1 })], { deep: 10 }],
       [7.8, 3, 10.2, 'bare concrete house with lattice balconies', f('concrete', 0x8a867d, 'few', 0x33353a, 0x6b675f, { bays: 2, porch: [.3, 7.5, 0x8d897f, 'jali', 1, 2] }), [S(0, 3.9, 'home', null, { ...shut, bays: 1, paint: TURQ, plain: '#8a867d' }), S(3.9, 7.8, 'home', null, { ...shut, bays: 1, paint: TURQ, plain: '#8a867d' })], { deep: 9 }],
       [5.8, 2, 7.8, 'pale lavender house', f('plaster', 0xa3a4b3, 'few', 0x3f4248, 0x85868f, { bays: 2, porch: [.3, 5.5, 0xa9aab8, 'jali', 1, 1], gate: [2, 1.3, 0x77777f, 2.2] }), [], { open: false, deep: 9 }],
       [4.6, 2, 7.2, 'dark grey house with a grille', f('stain', 0x7f7f7d, 'square', 0x2c2d2f, 0xaeaeaa, { bays: 1, gate: [1.4, 1.2, 0xb9b9b4, 2.2] }), [], { open: false, deep: 9 }]]),

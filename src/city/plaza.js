@@ -28,7 +28,7 @@ export function plaza(F, e, h, S, Du, gh, fh, board) {
       const u0 = mid - w / 2, u1 = mid + w / 2, lit = at(k, i + 7) < .34 ? atNight(.4, 4) : 0;
       if (win === 'pointed') { for (const c of [mid - bw * .25, mid + bw * .25]) pointed(F, c, Math.min(.92, bw * .36), v + .4, t - .3, f, lod); continue; }
       if (win === 'veranda' || win === 'octa') { // an open veranda with cut upper corners and a white parapet, or (octa) one large window with eight sides
-        const g = win === 'octa'; w = Math.min(bw * .74, 3.3); const a0 = mid - w / 2, a1 = mid + w / 2, lo = v + (g ? .75 : .2), hi = t - .4, c = w * .22, K = m(skin.l, f.wall);
+        const g = win === 'octa'; w = Math.min(bw * .74, 3.3); if (g && f.eight) w = Math.min(w, f.eight * .62); const a0 = mid - w / 2, a1 = mid + w / 2, lo = v + (g ? f.eight ? 1.1 : .75 : .2), hi = g && f.eight ? Math.min(t - .4, lo + f.eight) : t - .4, c = w * .22, K = m(skin.l, f.wall);
         F.wall(a0, a1, lo, hi, .02, g && !f.bare ? m(L.OFFICE, f.glass, lit) : m(L.PLASTER, g ? f.glass : dark(f.wall, .55)), .9, g ? .9 : .7, g && !f.bare ? [3, 2] : undefined); /* bare: open holes without glass */
         if (lod < 2) for (const Q of [[[a0, hi], [a0, hi - c], [a0 + c, hi]], [[a1, hi], [a1 - c, hi], [a1, hi - c]], ...(g ? [[[a0, lo], [a0 + c, lo], [a0, lo + c]], [[a1, lo], [a1, lo + c], [a1 - c, lo]]] : [])]) F.m.face(Q.map(([x, y]) => F.at(x, y, .035)), Q.map(([x, y]) => F.uv(K, x, y)), K.c, [1, 1, 1], K.l);
         if (!g) { F.wall(mid - w * .1, mid + w * .28, lo + .8, hi - .6, .03, m(L.OFFICE, f.glass, lit), .85, .8); F.box(a0 - .05, a1 + .05, lo, lo + .85, 0, Math.min(.1, Du || .02), m(L.PLASTER, f.frame), 'bt'); }
@@ -196,6 +196,8 @@ export function yardWall(F, e, S) {
   if (f.panels != null) { const k = m(L.STAIN, f.panels); const [w, by, lo] = f.panel ?? [1, 2.7, .85]; for (let u = (by - w) / 2; u < W - .4; u += by) F.box(u, Math.min(W, u + w), lo, H - .06, 0, .035, k, 'b'); } // rough panels in another colour, or old white paint between the posts: panel [width, step, foot]. gate: a colour, or [from, width, colour]; high: the height
   if (f.gate != null) { F.box(g0, g1, .06, H + .3, -.12, -.05, m(L.SHEET, G[2]), '', 1, .7); for (const u of [g0 - .3, g1]) F.box(Math.max(0, u), Math.min(W, u + .3), -1, H + .45, -.24, .04, c, '', 1, .65); }
   if (f.hedge) P.leafy && F.m.fine(() => { const R = S.R; for (let u = .5; u < W - .4; u += lod ? 1.5 : .62) P.leafy(F, u, H - (iron ? .9 : 0) + R.in(-.1, .35), (iron ? -.9 : -.35) + R.in(-.1, .1), R.in(.4, .62), R, R.is(.08) ? 0xd9803a : 0x40702f); });
+  if (f.net != null) F.box(.05, W - .05, H + .1, H + .95, -.13, -.1, m(L.SHEET, f.net), '', .95, .8); // a coloured net on the wall
+  if (f.spikes != null) { const k = m(L.METAL, f.spikes); for (const v of [.3, .95]) F.box(0, W, H + v, H + v + .04, -.12, -.08, k, 'b'); if (lod) F.m.hush(() => F.wall(0, W, H + .1, H + 1.1, -.1, k, .5)); else F.m.fine(() => { for (let u = .06; u < W; u += .2) F.box(u, u + .03, H + .08, H + 1.15, -.115, -.085, k, 'btu'); }); } // an iron fence on the wall
   for (const u of f.posts ?? []) F.box(u, u + .13, 0, 5, -.36, -.23, m(L.METAL, 0x55504a), 'bu'); // the two posts of a board over the wall
   if (f.bloom) { // a heap of bougainvillea that hangs over the wall: [from, to, height]
     const [a, z, top] = f.bloom, R = dice(b.id + 'bloom'), put = (kind, u, v, d, r, h, tone) => { const [x, y, w] = F.at(u, v, d); F.m.plant(kind, x, y, w, r, h, r, R() * 6.28, tone); };
