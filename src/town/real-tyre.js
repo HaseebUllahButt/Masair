@@ -6,7 +6,7 @@
 import { B, S, f, rows, shut } from './real-banni.js';
 const place = rows('Tyre'), T = 'Tyre Bazaar', open = { open: 1 }, awn = { awning: 1 }, tyres = { ...open, sells: 'Tyre House' };
 /** the line of the road: its metre, x, z and direction where it turns */
-const LINE = [[0, -1010.99, -1833.32, .5362, -.8440], [35.07, -992.16, -1862.9, .8058, -.5924], [78.84, -956.9, -1888.83, .8097, -.5870], [97.38, -941.89, -1899.71, .8643, -.5030]];
+export const LINE = [[0, -1010.99, -1833.32, .5362, -.8440], [35.07, -992.16, -1862.9, .8058, -.5924], [78.84, -956.9, -1888.83, .8097, -.5870], [97.38, -941.89, -1899.71, .8643, -.5030]];
 const at = (s, l) => { const [s0, x, z, c, d] = LINE.findLast(q => s >= q[0]), t = s - s0; return xz(x + c * t - d * l, z + d * t + c * l); }, xz = (x, z) => [x + 275.2, z + 2392.78];
 const row = (s0, l0, s1, l1, list) => place(T, at(s0, l0), at(s1, l1), list), RUST = 0x66463f, BLUE = 0x4a6076, GREEN = 0x4a7050, GREY = 0x8d8c88, WOOD = 0x54463a, OLD = { foot: 0x968d7e };
 const GHAURI = o => B('GHAURI TYRES', null, '#26282b', '#f1efe6', o);
