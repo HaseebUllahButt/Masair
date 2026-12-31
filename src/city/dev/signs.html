@@ -7,13 +7,14 @@ import { SPOTS } from '../../landmarks/index.js';
 import { REAL, boardsOf } from '../../town/real-shops.js'; import { ARCH, GLOW } from '../../town/arch-boards.js'; import { MURREE, idOf } from '../../town/real-murree.js'; import { owned } from '../owned.js';
 import { ids } from '../../town/real-place.js';
 import { formOf } from '../plaza.js';
+import { BOARDS as FLAT, LETTERS } from '../sheet-size.js';
 // Draws every sign once. make_signs.mjs saves the results into public/tex/city.
 // Letters are stored as distance to their edge, not as colours: they stay sharp when the rider comes close, and one
 // drawing can be shown in any colours. letters = the writing, marks = the second colour (bands, borders, corners; half
 // size). Writing on a mark takes the ground colour. boards = the painted adverts, in full colour.
-const W = 4096, H = 6144, G = 1, SS = 3, SPREAD = 4; // G = free edge round a sign (its drawing has an empty edge of its own), SPREAD = texels from the edge of a letter to full in or out
+const { w: W, h: H } = LETTERS, G = 1, SS = 3, SPREAD = 4; // G = free edge round a sign (its drawing has an empty edge of its own), SPREAD = texels from the edge of a letter to full in or out
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; document.body.append(c); c.style.width = '100vw'; const q = c.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, w, h); return q; };
-const letters = sheet(W, H), marks = sheet(W / 2, H / 2), boards = sheet(2048, 1536), work = [0, 1].map(() => { const c = document.createElement('canvas'); return c.getContext('2d', { willReadFrequently: true }); });
+const letters = sheet(W, H), marks = sheet(W / 2, H / 2), boards = sheet(FLAT.w, FLAT.h), work = [0, 1].map(() => { const c = document.createElement('canvas'); return c.getContext('2d', { willReadFrequently: true }); });
 let g = work[0]; const [A, B] = work;
 await Promise.all(['700 40px "Noto Nastaliq Urdu"', '900 40px "Noto Sans"', '800 condensed 40px "Noto Sans"'].map(f => document.fonts.load(f, 'اردو Aa')));
 let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[R() * a.length | 0], hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
@@ -138,7 +139,7 @@ out.ads = ADS.map(([en, ur, ...look], i) => add(poster(en, ur, i % 4, i >> 2), .
 out.used = pack(); waiting.forEach(store);
 
 // painted adverts in full colour
-g = boards; let bx = 0, by = 0; const picture = () => { const r = [bx, by, 512, 256]; if ((bx += 512) >= 2048) { bx = 0; by += 256; } if (r[1] + 256 > 1536) throw new Error('board sheet is full'); return r; };
+g = boards; let bx = 0, by = 0; const picture = () => { const r = [bx, by, 512, 256]; if ((bx += 512) >= FLAT.w) { bx = 0; by += 256; } if (r[1] + 256 > FLAT.h) throw new Error('board sheet is full'); return r; };
 const ART = {
   cup(x, y) { g.beginPath(); g.moveTo(x - 80, y - 50); g.lineTo(x + 60, y - 50); g.lineTo(x + 36, y + 80); g.lineTo(x - 56, y + 80); g.fill(); g.lineWidth = 18; g.beginPath(); g.arc(x + 62, y, 32, -1.6, 1.8); g.stroke(); },
   cloth(x, y) { for (let i = 0; i < 6; i++) { g.globalAlpha = .4 + i * .12; g.beginPath(); g.ellipse(x - 70 + i * 28, y + 10, 24, 100 - i * 6, .3, 0, 7); g.fill(); } g.globalAlpha = 1; },

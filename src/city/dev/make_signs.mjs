@@ -3,6 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { open } from '../../../tools/browser.mjs';
+import { LETTERS } from '../sheet-size.js';
 const { browser, page, errors } = await open({ width: 800, height: 600 });
 try {
   await page.goto((process.env.BASE ?? 'http://127.0.0.1:5200') + '/src/city/dev/signs.html'); await page.waitForFunction(() => window.__ready || window.__wrong, null, { timeout: 180000 }); const wrong = await page.evaluate(() => window.__wrong); if (wrong) throw new Error(wrong);
@@ -12,5 +13,5 @@ try {
   execFileSync('python3', ['-I', 'tools/core/avif.py', '-', 'public/tex', '/tmp/pindi-signs-avif.txt', ...['city', 'low'].flatMap(d => ['letters', 'marks', 'boards'].map(n => d + '/' + n))]);
   // and the small sheets with the signs near the first start
   console.log(String(execFileSync('node', ['tools/core/first_signs.mjs'])).split('\n')[0]);
-  console.log(o.o.count, 'signs,', Object.keys(o.o.shops).length, 'real shops,', Object.keys(o.o.places).length, 'on landmarks, rows used', o.o.used, 'of 6144, KB', bytes >> 10);
+  console.log(o.o.count, 'signs,', Object.keys(o.o.shops).length, 'real shops,', Object.keys(o.o.places).length, 'on landmarks, rows used', o.o.used, 'of', LETTERS.h, 'KB', bytes >> 10);
 } catch (e) { console.log('FAILED', String(e).slice(0, 300), errors.slice(0, 3)); process.exitCode = 1; } finally { await browser.close(); }
