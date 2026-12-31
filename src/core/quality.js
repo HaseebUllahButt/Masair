@@ -160,7 +160,7 @@ export class Pace {
     if (this.beat > 1) { this.sure = room ? this.sure + span : 0;
       if (this.sure >= this.patience && this.clock >= this.next) { const s = this.heavy ? this.fit(G, this.heavy) : 1; if (s < this.scale - 0.02) this.go(s); this.up = this.clock; return this.turn(1); } if (room) return; } // the size stays while a try is near
     if (gpu && this.scale < min - 0.02) { // the last small size is only for the heavy places. Back too early: it waits twice as long
-      if (this.good < this.soon || this.clock - this.sized < this.soon) return; const s = Math.min(min, this.fit(now, this.lately, 0.76)); if (s > this.scale + 0.06) { this.lifted = this.clock; this.go(s); } return; }
+      if (this.good < this.soon || this.clock - this.sized < this.soon) return; const s = Math.min(min, this.fit(now, this.lately, 0.76)); if (s > this.scale + 0.06 || s === min) { /* just below the clean size the step is short: without this 0.72 to 0.74 stayed for the whole ride */ this.lifted = this.clock; this.go(s); } return; }
     if (this.scale > 0.99 || this.clock - this.sized < 3e4) return;
     if (!gpu) { if (this.sizes > 1 || this.good < 8000) return; const s = Math.min(this.top, this.scale + 0.1); if (s <= this.scale || s < this.scale + 0.05 && s < 0.99) return; this.trial = { up: true, from: this.scale }; return this.go(s); }
     if (this.good < (this.heavy < now * 0.55 ? 8000 : 3e4)) return; const s = Math.min(this.top, 1, this.fit(now, this.heavy, 0.72)); if (s > this.scale + 0.05) { this.raised = true; this.go(s); }
