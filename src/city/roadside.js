@@ -63,8 +63,8 @@ export function floors(mesh, cell, lod, net) {
 
 /** the bundle over a narrow lane, from a hook in one wall to a hook in the other: thin and thicker strands that sag differently, some tied together. None is thicker than 4 cm (the number in P.wire is half of it) */
 function web(mesh, { a, to, walls }, R) { const n = R.of([2, 3, 4, 5, 6, 8]); for (let i = 0; i < n; i++) { const k = R.in(-.16, .16) * (walls ? .2 : 1), t = walls ? .25 : 1; P.wire(mesh, [a.x + a.rx * k, a.y + R.in(-.12, .12) * t, a.z + a.rz * k], [to[0] + a.rx * k, to[1] + R.in(-.12, .12) * t, to[2] + a.rz * k], R.in(.08, .5), i > 1 ? R.in(.005, .012) : R.in(.012, .02), 0x1d1c1f, 6); }
-  if (walls) for (const [[x, y, z], [wx, wz]] of [[[a.x, a.y, a.z], walls[0]], [to, walls[1]]]) { // a pale iron arm from the wall to the end of the bundle, its short strut, and the bundle that turns along it into the house
-    const at = (t, h) => [x + (wx - x) * t, y + h, z + (wz - z) * t]; P.wire(mesh, at(-.08, -.05), at(1.05, -.05), 0, .034, 0x8b8579, 1); P.wire(mesh, at(.55, -.06), at(1.05, -.34), 0, .02, 0x8b8579, 1); P.wire(mesh, at(-.02, .0), at(1.05, .0), .015, .024, 0x1d1c1f, 2); }
+  if (walls) for (const [[x, y, z], [wx, wz]] of [[[a.x, a.y, a.z], walls[0]], [to, walls[1]]]) { // a short iron arm from the wall to the end of the bundle, and the bundle that turns along it into the house
+    const at = (t, h) => [x + (wx - x) * t, y + h, z + (wz - z) * t]; P.wire(mesh, at(-.12, -.035), at(1.1, -.035), 0, .02, 0x8b8579, 1); P.wire(mesh, at(-.02, .0), at(1.1, .03), .015, .02, 0x1d1c1f, 2); }
   if (n > 3) { const t = R.in(.12, .3), r = R.in(.16, .26), dx = to[0] - a.x, dy = to[1] - a.y, dz = to[2] - a.z, l = Math.hypot(dx, dz), c = [a.x + dx * t, a.y + dy * t - 1.2 * t * (1 - t) - r, a.z + dz * t]; let p = null; for (let j = 0; j <= 10; j++) { const g = j / 10 * 6.283, q = [c[0] + dx / l * Math.cos(g) * r, c[1] + Math.sin(g) * r * 1.2, c[2] + dz / l * Math.cos(g) * r]; if (p) P.wire(mesh, p, q, 0, .01, 0x1d1c1f, 1); p = q; } } } // a roll of spare wire tied to the bundle
 
 /** all wires of one cell, into a mesh of their own (thin things need see-through edges) */
