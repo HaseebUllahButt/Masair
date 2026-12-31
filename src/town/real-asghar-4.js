@@ -11,7 +11,7 @@ const spot = m => { const i = Math.max(1, MID.findIndex(q => q[0] >= m)), [a, x0
 export const at4 = (m, l) => { const [x, z] = spot(m), [x0, z0] = spot(m - 5), [x1, z1] = spot(m + 5), d = Math.hypot(x1 - x0, z1 - z0); return [x - (z1 - z0) / d * l, z + (x1 - x0) / d * l]; };
 const open = { open: 1 }, awn = { awning: 1 }, GREY = 0x8d8c88, BROWN = 0x7d6a58, BLUE = 0x4a5f80, TURQ = 0x5f9a98;
 // the high dense green row behind the red wall, 1,284 to 1,345 m: it hangs over the wall. Behind the wall with the grilles the photos show no trees
-const ROWS = [[2.7, 2.7, 3.7, 7.4, 2.3], [7.8, 3.1, 5, 9.8], [13.4, 3.4, 6, 11.4]], GREEN = { skin: 'brick', wall: 0xcdbaad, high: 2.4, piers: 2.7, rows: ROWS };
+const ROWS = [[2.7, 2.7, 3.7, 7.4, 2.3], [7.8, 3.1, 5, 9.8], [13.4, 3.4, 6, 11.4]], GREEN = { skin: 'brick', wall: 0xd0b4a2, high: 2.4, piers: 2.7, rows: ROWS };
 const yard = (w, h, name, face, more = {}) => [w, 0, h, name, face, [], { open: false, deep: Math.max(2, 12.6 / w), ...more }]; // a wall needs 12 square metres of ground
 const W = 7.7; // from the middle to the walls
 export const part4 = ({ front }) => {
@@ -39,7 +39,7 @@ export const part4 = ({ front }) => {
       [8.6, 1, 5.2, 'low hotel with milk cans', f('stain', 0x8d877b, 'none', 0x454a4c, 0x6a655c), [S(0, 4.4, 'food', B('HOTEL', null, '#6d8f98', '#e3e6e2'), { ...open, ...awn, bays: 1 }), S(4.4, 8.6, 'home', null, { ...shut, bays: 1, paint: BROWN, plain: '#9aa24c' })], { deep: 7, far: 34 }],
       [8.6, 1, 5.2, 'spare parts shops at the corner', f('stain', 0x99928a, 'none', 0x454a4c, 0x6a655c), [S(0, 4.3, 'home', null, { ...shut, bays: 1, paint: BLUE, plain: '#8d8a82' }), S(4.3, 8.6, 'auto', B('HONDA', null, '#a4453f', '#ece6dc'), { ...open, bays: 1 })], { deep: 7, far: 34 }]]),
     ...south(1119, 1133, W, [
-      [9.6, 3, 11, 'beige house with a green cloth', f('stain', 0xa59c8b, 'few', 0x3b3d3d, 0x7a7262, { bays: 3, porch: [.2, 9.4, 0xa09684, 'ledge', 1, 2], side: ['brick', 0xa09686], sheets: [[5.4, 7.6, 7, 10, 0x4f8a68]] }), [S(0, 4.4, 'home', null, { ...shut, bays: 1, paint: 0x6b4f3e, plain: '#8d8676' }), S(4.4, 9.6, 'grocery', B('CHAUDHRY GENERAL STORE', null, '#b96a3c', '#ece2d2'), { ...open, bays: 1 })], { deep: 9, boards: [B('HONDA', null, '#99403a', '#d9d2c6', { side: 'left', u: 1.2, v: 3.2, w: 5.4 })] }],
+      [9.6, 3, 11, 'beige house with a green cloth', f('stain', 0xa59c8b, 'few', 0x3b3d3d, 0x7a7262, { bays: 3, porch: [.2, 9.4, 0xa09684, 'ledge', 1, 2], side: ['brick', 0xa09686], sheets: [[5.4, 7.6, 7, 10, 0x4f8a68]] }), [S(0, 4.4, 'home', null, { ...shut, bays: 1, paint: 0x6b4f3e, plain: '#8d8676' }), S(4.4, 9.6, 'grocery', B('CHAUDHRY GENERAL STORE', null, '#b96a3c', '#ece2d2'), { ...open, bays: 1 })], { deep: 9, boards: [B('HONDA', null, '#99403a', '#d9d2c6', { side: 'left', u: .15, v: 3.6, w: 2.8 })] }],
       [4.4, 1, 5, 'shop with coloured banners', f('stain', 0x99928a, 'none', 0x454a4c, 0x6a655c), [S(0, 4.4, 'grocery', null, { ...open, ...awn, bays: 1, plain: '#4a7fae' })], { deep: 7 }]]),
     ...south(1133.4, 1140.8, 14.2, [[7.4, 0, 2.6, 'plain wall in the lane', { skin: 'stain', wall: 0x8f8b82, high: 2.6 }, [], { open: false, deep: 2, far: 30 }]]),
     ...south(1141.2, 1165, W, [
