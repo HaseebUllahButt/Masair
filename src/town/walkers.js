@@ -1,6 +1,7 @@
 // People who walk on the road itself in the crowded streets, and cross it between the vehicles. Numbers only: city/life.js draws them,
 // tools/town_traffic.mjs tests them. Everybody walks along one edge, steps aside for whoever comes, looks before he crosses, and may
 // wait in the middle of the road for the other half. The rider always goes first; a driver has to brake for them.
+import { asgharYard } from './asghar.js';
 import { busy, byApron, crowds } from './busy.js';
 import { warm } from '../ride/drivers.js';
 import { kohatiWalk, raisedEdge } from './market.js';
@@ -64,6 +65,7 @@ export class Walkers {
       const lip = w.lat > 0 && w.S.flatPair ? stripHeight(stripRoad(w.S)) : .15;
       rise = Math.min(lip * (1 - kohatiWalk(w)), (over + .06) * 1.9);
     }
+    if (rise) rise = Math.min(rise, .15*(1-asgharYard(w)));
     w.y = (ground ?? w.y ?? 0) + rise + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
   }
   // The height of the ground is the dearest part of a step. Who walks straight on asks for it

@@ -314,6 +314,24 @@ export async function groundMaterials(ctx) {
           float chip = mix( smoothstep( eaten - aa.x, eaten + 0.014 + aa.x, rim ) * ( 0.70 + 0.30 * smoothstep( 0.25, 0.7, bits ) ), 0.55 + 0.45 * left, smoothstep( 0.03, 0.16, dl.x ) );
           paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
         }
+        // Asghar Mall Road from the Murree fork. KartaView 9103993.
+        // Leave the junction clear. Studs stop before the side roads.
+        if (abs(vType-3.375)<.01) {
+          float side = abs(lat);
+          float stripe = band(side,.18,.063,aa.x);
+          float stud = band(lat,0.,.108,aa.x)*band(mod(along,.42),.21,.15,aa.y)
+            * (1.-smoothstep(93.,95.,along));
+          float dash = band(side,2.8,.07,aa.x)*band(mod(along,8.),1.5,1.34,aa.y);
+          float edge = band(lat,-5.6,.067,aa.x)*smoothstep(148.,151.,along);
+          float zebra = band(along,157.,2.,aa.y)*band(mod(side,.8),.4,.21,aa.x)
+            * (1.-smoothstep(5.7,5.95,side));
+          float clear = smoothstep(9.,14.,along)*(1.-smoothstep(279.,291.,along))
+            * smoothstep(7.5,9.,abs(along-134.));
+          float wear = clamp(.52+.31*w0.b-.36*w0.g-.28*w1.r,.22,.94);
+          pc = edge > 0. ? vec3(.91,.63,.15) : stripe > 0. ? vec3(.87,.75,.51) : vec3(.86,.83,.75);
+          if (stud > 0.) pc = mix(pc,mod(along,.84)<.42 ? vec3(.62,.055,.034) : vec3(.83),stud);
+          paint = clear*max(stud*.78,wear*max(max(stripe,dash),max(edge,zebra)));
+        }
         // Keep the dusty Saidpur line on the median side. The junctions use plain tar.
         if (abs(vType-3.25)<.01 && lat > 0.) {
           float stripe = band(hw-lat,.32,.055,aa.x) * (.69+.22*w0.b-.17*w0.g);
