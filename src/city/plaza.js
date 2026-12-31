@@ -27,6 +27,12 @@ export function plaza(F, e, h, S, Du, gh, fh, board) {
     for (let k = 0; k < n; k++) { const mid = (k + .5) * bw; let w = Math.min(bw * .62, 2.1), a = .85, z = .5; if (win === 'few' && at(k, i) > .55) continue; if (win === 'hole') { w = bw * .74; a = i ? .5 : .15; z = .35; }
       const u0 = mid - w / 2, u1 = mid + w / 2, lit = at(k, i + 7) < .34 ? atNight(.4, 4) : 0;
       if (win === 'pointed') { for (const c of [mid - bw * .25, mid + bw * .25]) pointed(F, c, Math.min(.92, bw * .36), v + .4, t - .3, f, lod); continue; }
+      if (win === 'veranda' || win === 'octa') { // an open veranda with cut upper corners and a white parapet, or (octa) one large window with eight sides
+        const g = win === 'octa'; w = Math.min(bw * .74, 3.3); const a0 = mid - w / 2, a1 = mid + w / 2, lo = v + (g ? .75 : .2), hi = t - .4, c = w * .22, K = m(skin.l, f.wall);
+        F.wall(a0, a1, lo, hi, .02, g ? m(L.OFFICE, f.glass, lit) : m(L.PLASTER, dark(f.wall, .55)), .9, g ? .9 : .7, g ? [3, 2] : undefined);
+        if (lod < 2) for (const Q of [[[a0, hi], [a0, hi - c], [a0 + c, hi]], [[a1, hi], [a1 - c, hi], [a1, hi - c]], ...(g ? [[[a0, lo], [a0 + c, lo], [a0, lo + c]], [[a1, lo], [a1, lo + c], [a1 - c, lo]]] : [])]) F.m.face(Q.map(([x, y]) => F.at(x, y, .035)), Q.map(([x, y]) => [x / 3, y / 3]), K);
+        if (!g) { F.wall(mid - w * .1, mid + w * .28, lo + .8, hi - .6, .03, m(L.OFFICE, f.glass, lit), .85, .8); F.box(a0 - .05, a1 + .05, lo, lo + .85, 0, Math.min(.1, Du || .02), m(L.PLASTER, f.frame), 'bt'); }
+        continue; }
       if (win === 'arch' && k % 2) { for (const c of [mid - bw * .24, mid + bw * .24]) { const q = Math.min(.42, bw * .17); F.wall(c - q, c + q, v + .7, t - .35, .03, m(L.ARCH, f.frame), 1, .95, [1, 1]); } continue; }
       if (win === 'arch') { F.wall(u0, u1, v + .7, t - .25, .03, m(L.ARCH, f.frame), 1, .95, [1, 1]); F.box(u0 - .12, u1 + .12, v + .56, v + .68, 0, Math.min(.2, Du), m(L.PLASTER, dark(f.wall, .8)), 'b'); continue; }
       const open = win === 'hole'; F.wall(u0, u1, v + a, t - z, .02, open ? at(k, i) < .45 && f.fill ? m(L.BRICK, f.fill) : m(L.CONCRETE, 0x2b2a28) : m(L.OFFICE, f.glass, lit), .9, .8, open ? undefined : [Math.max(1, Math.round(w)), 1]);
