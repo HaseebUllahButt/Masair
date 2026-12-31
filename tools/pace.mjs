@@ -50,4 +50,6 @@ function again(what, RIDE, { need, page = 1, card: less = 1, slower = () => 1, f
 }
 again("the owner's ride", RIDE, { need: hot => hot > 1 ? .65 : .8, slower: (i, beat) => beat === 1 && i > 12 && i < 27 ? 1.6 : 1 /* at 60 the page needed 1.6 times as long for a picture as at 30 */, end: 205 });
 again("the owner's night ride", DARK, { need: () => 0, card: opt('card'), page: opt('page'), from: 122, end: 209, most: 10 });
+// A busy start can leave any small size behind. On a calm card each of them must come back to the clean size (0.77) or more within a minute
+for (let from = 60; from < 77; from++) { const gauge = { ms: 0, clear() {} }, p = new Pace({ minScale: 0.77, least: 0.6 }, () => {}, gauge); p.scale = from / 100; for (let t = 0; t < 6e4; t += Hz(60)) { gauge.ms = 12 * work(p.scale); p.due(t); p.add(Hz(60), 5); } if (p.scale < 0.77) { bad++; console.log(`BAD  a calm card, size ${from / 100}: after a minute it is still ${p.scale}`); } }
 console.log(bad ? `${bad} BAD` : 'all good'); process.exitCode = bad ? 1 : 0;
