@@ -12,7 +12,10 @@ export const ROADS = [
   [4.15, [[-1365.8, 618.9], [-1380.7, 634.5]]],
   [2.9, [[-1380.7, 634.5], [-1395.4, 649.2], [-1425.7, 680.9], [-1540.3, 797.7], [-1569.6, 828.9], [-1581.2, 846.3]]],
   // Mahfooz Road to the far side of Haider Road, way 264416971
-  [4.15, [[-1611.6, -36.3], [-1627.1, -17.9], [-1711.1, 74.4], [-1726.5, 91.3], [-1735.5, 101.1]]]];
+  [4.15, [[-1611.6, -36.3], [-1627.1, -17.9], [-1711.1, 74.4], [-1726.5, 91.3], [-1735.5, 101.1]]],
+  // Asghar Mall Road across Saidpur Road on its new line 5 m farther south: four lanes before the crossing, two behind it
+  [8.7, [[-295, -3101.3], [-276.4, -3105.9], [-257, -3110.8]]],
+  [7.5, [[-296.9, -3100.8], [-315.3, -3095.3], [-334.5, -3089.9], [-363.7, -3082.8]]]];
 /** x and z from, x and z to. On Saidpur Road: Qasr-e-Sultan, Grand Avenue, Masha Allah Mall, D. Watson, Save Mart plaza */
 export const PLACES = [[-344, -3135.5, -309, -3105.5], [-339.5, -3203.8, -302, -3163.8], [-217.5, -3730.8, -203.5, -3715.7], [-173.3, -4156, -146.3, -4140.2], [-236.5, -4217.5, -196.5, -4181.5]];
 /** ground that photos show without houses: guessed houses and the vehicles before them go, poles and bushes stay. Between Qasr-e-Sultan and Grand Avenue (photos of 2024 and 2026) */
