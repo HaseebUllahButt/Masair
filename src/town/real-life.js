@@ -1,4 +1,4 @@
-// Five places thing by thing, as pictures show them: Banni Chowk, Jamia Masjid Road, the first 130 m of Hamilton Road, Tyre Bazaar and the first 955 m of Asghar Mall Road. No rule parks anything there.
+// Five places thing by thing, as pictures show them: Banni Chowk, Jamia Masjid Road, the first 130 m of Hamilton Road, Tyre Bazaar and the first 1,383 m of Asghar Mall Road. No rule parks anything there.
 // 1. Banni Chowk, street pictures of August and September 2026. Inside this circle no rule places anything at all.
 // Metres east (e) and south (s) of the old mark of the tower, as in real-banni.js, read by eye with a van or a door as the scale: good to 1 or 2 m. h: the compass direction its front looks to.
 // Seen but not made: a black van with a yellow roof (no such paint), a cart wrapped in cloth beside the parked vans, a goat, and a pickup at Rahat Pharmacy that would stand on the asphalt of the game.
@@ -11,6 +11,7 @@ import { POSE, KAMEEZ } from '../city/people.js';
 import { LINE } from './real-tyre.js';
 import { LINE as FORK } from './real-asghar.js';
 import { at3 } from './real-asghar-3.js';
+import { at4 } from './real-asghar-4.js';
 
 const MARK = [-275.2, -2392.78], ROUND = 50, ID = 'banni:real';
 const round = (x, z) => Math.hypot(x - MARK[0], z - MARK[1]) < ROUND;
@@ -45,7 +46,7 @@ const PEOPLE = [
 ];
 const spot = (e, s) => [MARK[0] + e, MARK[1] + s];
 /** is this one of the people of the lists? They may stand up to 1 m from their place */
-export const inList = (x, z) => PEOPLE.some(([, e, s]) => Math.hypot(MARK[0] + e - x, MARK[1] + s - z) < 1.1) || HAM_PEOPLE.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(ham(s, l))) || TYRE_PEOPLE.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(tyr(s, l))) || ASG.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(asg(s, l))) || ASG3.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(at3(s, l)));
+export const inList = (x, z) => PEOPLE.some(([, e, s]) => Math.hypot(MARK[0] + e - x, MARK[1] + s - z) < 1.1) || HAM_PEOPLE.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(ham(s, l))) || TYRE_PEOPLE.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(tyr(s, l))) || ASG.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(asg(s, l))) || ASG3.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(at3(s, l))) || ASG4.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(at4(s, l)));
 
 /** a seed for which choose() of city/parked.js takes this model and a clean paint of this sort */
 const PAINT = { white: (r, g, b) => Math.min(r, g, b) > 220, cream: (r, g, b) => r > 220 && b < 215, silver: (r, g, b) => Math.abs(r - 181) < 7 && Math.abs(b - 186) < 9, blue: (r, g, b) => r < 165 && b > r + 15,
@@ -229,10 +230,35 @@ const ASGHAR3_PEOPLE = [
   [0, 645.2, -7.35, 'talk', 646, -7.55], [2, 646, -7.55, 'talk', 645.2, -7.35], [1, 694.2, -7.45, 'look', 692.6, -7.45], [3, 704, -7.7, 'stand', 704, 0], [0, 708.6, -6.4, 'ride', 0, 0, 80], [0, 746.2, -6.1, 'look', 745.2, -6.0], [2, 863.4, -6.55, 'stand', 863.4, 0], [5, 880.2, -6.7, 'stand', 880.2, 0], [0, 947.7, -6.45, 'look', 946.6, -6.45],
 ];
 
+// Part 4, 955 to 1,383 m, from Holy Family Road to the side road at 1,383 m: 69 photos of the same ride, both ways, and 34 of 19 July 2024. The same places as at4() in real-asghar-4.js, good to about 6 m.
+// Left out, no such model: a tractor with a blue trailer at 990 m south, two scooters (bikes stand there), dark rickshaw backs. Out by the owner's word: a juice stall, tents with vegetables and sacks, a food stand, a melon cart, clothes on the wall.
+const ASGHAR4_CARS = [
+  [1009, 6.26, 'van', 'bolan', 'white', 180], [1024, 6.2, 'rickshaw', '', 5, 0], [1057, 6.41, 'car', 'city', 'white', 0], [1070, 9, 'car', 'cultus', 'dark', 90], [1091, 6.26, 'van', 'alto', 'silver', 180], [1117, 6.41, 'car', 'corolla', 'dark', 180], [1140, 6.2, 'rickshaw', '', 4, 180], [1178, 6.2, 'rickshaw', '', 2, 180],
+  [1231.5, 6.43, 'truck', '', '', 180], [1257, 6.26, 'van', 'every', 'white', 180], [1272.5, 6.2, 'rickshaw', '', 3, 180], [1280.5, 6.2, 'rickshaw', '', 1, 180], [1287.5, 6.2, 'rickshaw', '', 6, 180], [1294, 6.26, 'van', 'every', 'white', 0], [1312, 6.26, 'van', 'alto', 'silver', 0],
+  [1018, -6.41, 'car', 'corolla', 'dark', 0], [1093, -6.41, 'car', 'corolla', 'white', 0], [1106, -6.26, 'van', 'park-raviLoad', 'white', 180], [1208, -11, 'qingqi', '', '', -70], [1213.8, -9.2, 'van', 'every', 'white', -45], [1219.5, -6.41, 'car', 'city', 'white', 0], [1223.4, -9.8, 'car', 'cultus', 'grey', -50], [1228.4, -10.4, 'truck', '', '', -55],
+  [1262.5, -6.41, 'car', 'cultus', 'red', 0], [1262.2, -9, 'car', 'corolla', 'white', 0], [1262.6, -11.6, 'car', 'city', 'white', 0],
+];
+const ASGHAR4_BIKES = [
+  ['r', 963, 6.42, 36], ['r', 966.5, 6.4, 34], ['b', 971, 6.43, 37], ['b', 974.5, 6.41, 35], ['r', 979, 6.42, 36], ['b', 1005, 6.42, 36], ['b', 1012.4, 6.42, 36], ['r', 1013.5, 6.4, 34], ['r', 1014.6, 6.43, 37], ['b', 1015.7, 6.41, 35], ['b', 1016.8, 6.42, 36], ['b', 1018.2, 6.4, 34], ['r', 1019.3, 6.43, 37], ['b', 1028.2, 6.42, 36], ['b', 1029.3, 6.4, 34], ['r', 1030.4, 6.43, 37], ['b', 1031.5, 6.41, 35],
+  ['r', 1043, 6.42, 36], ['b', 1044.1, 6.4, 34], ['b', 1046, 6.43, 37], ['r', 1048.6, 6.41, 35], ['b', 1050.8, 6.42, 36], ['b', 1051.9, 6.4, 34], ['r', 1064, 6.42, 36], ['b', 1074.6, 6.42, 36], ['b', 1077, 6.4, 34], ['r', 1079.2, 6.43, 37], ['b', 1094.6, 6.42, 36], ['r', 1095.7, 6.4, 34], ['b', 1096.8, 6.43, 37], ['r', 1098.8, 6.41, 35], ['b', 1099.9, 6.42, 36], ['r', 1101, 6.4, 34],
+  ['r', 1121.4, 6.42, 36], ['b', 1122.5, 6.4, 34], ['r', 1124.8, 6.43, 37], ['b', 1127.6, 6.41, 35], ['r', 1159, 6.42, 36], ['b', 1200, 6.42, 36], ['r', 1212.5, 6.42, 36], ['b', 1213.6, 6.4, 34], ['b', 1214.7, 6.43, 37], ['r', 1215.8, 6.41, 35], ['b', 1216.9, 6.42, 36], ['b', 1237.6, 6.42, 36], ['r', 1238.7, 6.4, 34], ['b', 1268, 6.42, 36], ['b', 1276.6, 6.4, 34], ['r', 1345, 6.42, 36],
+  ['r', 964.8, -6.42, -36], ['b', 966, -6.4, -34], ['b', 968.2, -6.43, -37], ['r', 980, -6.42, -36], ['r', 1013.4, -6.42, -36], ['b', 1030, -6.42, -36], ['r', 1034, -6.42, -36], ['b', 1035.1, -6.4, -34], ['r', 1036.2, -6.43, -37], ['b', 1040.4, -6.42, -36], ['b', 1041.5, -6.4, -34], ['r', 1042.6, -6.43, -37], ['b', 1043.7, -6.41, -35], ['b', 1044.8, -6.42, -36], ['r', 1048, -6.42, -36], ['b', 1049.1, -6.4, -34], ['r', 1050.2, -6.43, -37], ['b', 1055.4, -6.41, -35], ['r', 1056.5, -6.42, -36],
+  ['b', 1058.6, -6.42, -36], ['b', 1059.7, -6.4, -34], ['r', 1061, -6.43, -37], ['r', 1066.4, -6.42, -36], ['b', 1067.5, -6.4, -34], ['b', 1068.6, -6.43, -37], ['r', 1072.6, -6.41, -35], ['b', 1073.7, -6.42, -36], ['b', 1080.4, -6.42, -36], ['r', 1084, -6.4, -34], ['b', 1110.4, -6.42, -36], ['b', 1111.5, -6.4, -34], ['r', 1112.6, -6.43, -37], ['r', 1115, -6.41, -35], ['r', 1126.4, -6.42, -36], ['b', 1129.4, -6.4, -34], ['b', 1130.5, -6.43, -37], ['r', 1148, -6.42, -36], ['r', 1177.4, -6.42, -36], ['b', 1183.4, -6.4, -34], ['r', 1192.4, -6.42, -36],
+  ['r', 1271, -6.42, -36], ['b', 1272.1, -6.4, -34], ['b', 1273.2, -6.43, -37], ['r', 1274.3, -6.41, -35], ['r', 1275.4, -6.42, -36], ['b', 1276.8, -6.4, -34], ['b', 1277.9, -6.43, -37], ['r', 1279, -6.41, -35], ['r', 1281, -6.42, -36], ['b', 1283, -6.4, -34], ['b', 1296, -6.42, -36], ['b', 1297.6, -6.4, -34], ['r', 1298.7, -6.43, -37], ['b', 1301, -6.41, -35], ['r', 1303, -6.42, -36], ['b', 1309.8, -6.42, -36], ['r', 1316.6, -6.42, -36], ['r', 1317.7, -6.4, -34], ['b', 1318.8, -6.43, -37], ['r', 1320.6, -6.41, -35], ['r', 1321.7, -6.42, -36], ['r', 1325.6, -6.4, -34], ['b', 1326.7, -6.43, -37], ['r', 1328.4, -6.41, -35], ['b', 1331, -6.42, -36], ['r', 1334.4, -6.4, -34], ['r', 1336, -6.43, -37],
+  ['r', 1357, -6.42, -36], ['r', 1365.8, -6.42, -36], ['r', 1366.9, -6.4, -34], ['b', 1368, -6.43, -37], ['r', 1370.8, -6.41, -35], ['b', 1371.9, -6.42, -36],
+];
+const ASGHAR4_PEOPLE = [
+  [3, 963, 6.4, 'ride', 0, 0, 0], [1, 964.7, 6.45, 'talk', 963.4, 6.4], [2, 1021, 6.95, 'stand', 1021, 0], [0, 1064, 6.4, 'ride', 0, 0, 23], [1, 1074.6, 6.4, 'ride', 0, 0, 24], [3, 1093.4, 7.05, 'stand', 1093.4, 0], [0, 1218.5, 6.45, 'look', 1217.2, 6.4], [2, 1219.4, 6.75, 'talk', 1218.5, 6.45], [1, 1225.6, 6.55, 'stand', 1225.6, 0], [0, 1240.4, 6.45, 'stand', 1240.4, 0], [3, 1260.6, 6.45, 'stand', 1260.6, 0], [0, 1283.2, 6.45, 'talk', 1284.1, 6.65], [1, 1284.1, 6.65, 'talk', 1283.2, 6.45], [2, 1283.6, 7.25, 'talk', 1283.7, 6.55], [0, 1309.4, 6.35, 'look', 1310.6, 6.25],
+  [1, 970, -6.45, 'talk', 970.9, -6.65], [0, 970.9, -6.65, 'talk', 970, -6.45], [2, 1031.8, -6.95, 'stand', 1031.8, 0], [3, 1044.8, -6.4, 'ride', 0, 0, 62], [3, 1052.4, -6.45, 'look', 1051, -6.4], [0, 1053.3, -6.65, 'look', 1054.6, -6.45], [2, 1063, -6.95, 'stand', 1063, 0], [0, 1070.6, -6.45, 'look', 1069.4, -6.4], [2, 1121, -7.15, 'stand', 1121, 0],
+  [0, 1148, -6.4, 'ride', 0, 0, 85], [1, 1171, -7.15, 'stand', 1171, 0], [0, 1194.2, -6.45, 'look', 1193, -6.4], [1, 1216, -6.35, 'look', 1217.6, -6.35], [2, 1285, -6.55, 'crouch', 1283.8, -6.45], [0, 1286.2, -6.75, 'stand', 1286.2, 0], [0, 1323.6, -6.55, 'look', 1322.4, -6.45], [1, 1334.4, -6.4, 'ride', 0, 0, 114], [2, 1371.9, -6.4, 'ride', 0, 0, 121],
+];
+
 const HAM = { name: 'Hamilton Road', id: 'hamilton:real', at: ham, along: () => HAM_LINE.slice(2), bikes: HAM_BIKES, people: HAM_PEOPLE, cars: [] };
 const TYR = { name: 'Tyre Bazaar', id: 'tyre:real', at: tyr, along: s => (LINE.findLast(q => s >= q[0]) ?? LINE[0]).slice(3), bikes: TYRE_BIKES, people: TYRE_PEOPLE, cars: TYRE_CARS };
 const ASG = { name: 'Asghar Mall Road', id: 'asghar:real', at: asg, along: s => (FORK.findLast(q => s >= q[0]) ?? FORK[0]).slice(3), bikes: [...ASGHAR_BIKES, ...ASGHAR2_BIKES], people: [...ASGHAR_PEOPLE, ...ASGHAR2_PEOPLE], cars: [...ASGHAR_CARS, ...ASGHAR2_CARS], long: true /* every car takes its true length */ };
-const ASG3 = { name: 'Asghar Mall Road, part 3', id: 'asghar:real-w', at: at3, along: s => { const [a, b] = at3(s - 5, 0), [c, d] = at3(s + 5, 0), n = Math.hypot(c - a, d - b); return [(c - a) / n, (d - b) / n]; }, bikes: ASGHAR3_BIKES, people: ASGHAR3_PEOPLE, cars: ASGHAR3_CARS, long: true };
+const middle = at => s => { const [a, b] = at(s - 5, 0), [c, d] = at(s + 5, 0), n = Math.hypot(c - a, d - b); return [(c - a) / n, (d - b) / n]; };
+const ASG3 = { name: 'Asghar Mall Road, part 3', id: 'asghar:real-w', at: at3, along: middle(at3), bikes: ASGHAR3_BIKES, people: ASGHAR3_PEOPLE, cars: ASGHAR3_CARS, long: true };
+const ASG4 = { name: 'Asghar Mall Road, part 4', id: 'asghar:real-x', at: at4, along: middle(at4), bikes: ASGHAR4_BIKES, people: ASGHAR4_PEOPLE, cars: ASGHAR4_CARS, long: true };
 /** puts one of these lists on the ground. Whatever finds no room within 1.2 m of its place is named in lost */
 function named({ put, person, items, lost, land }, { name, id, at, along, bikes: B, people, cars, long }) {
   const free = c => c.tag === 'door' || c.tag === 'landmark room' || c.tag === 'way' && /^way/.test(c.own), under = (s, l) => c => free(c) || c.tag === 'front' && c.y0 > land(...at(s, l)) + 1.6, nose = (s, h) => { const a = h * Math.PI / 180, [c, d] = along(s); return [c * Math.cos(a) - d * Math.sin(a), d * Math.cos(a) + c * Math.sin(a)]; };
@@ -255,9 +281,9 @@ export function lists(streets) {
   if (H) for (const [, s, l] of HAM_BIKES) all.push(ham(s, l));
   const T = streets.find(S => S.path && S.edges.some(e => Math.abs(e[15]) === TYRE_WAY))?.path, tyres = (x, z) => { if (!T) return false; const q = T.nearest(x, z); return q.s > 1 && q.s < T.length - 1 && q.d < 12; };
   if (T) for (const [, s, l] of TYRE_BIKES) all.push(tyr(s, l));
-  const way = id => streets.find(S => S.path && S.edges.some(e => Math.abs(e[15]) === id))?.path, A = way(ASGHAR_WAY), W = way(ASGHAR_WEST), fork = (x, z) => { const a = A?.nearest(x, z), w = W?.nearest(x, z); return !!a && a.s > 1 && a.s < A.length - 1 && a.d < 17 || !!w && w.s > 797 && w.s < W.length - 1 && w.d < 17; }; // the first way of the map runs to the fork, the second one to Saidpur Road
+  const way = id => streets.find(S => S.path && S.edges.some(e => Math.abs(e[15]) === id))?.path, A = way(ASGHAR_WAY), W = way(ASGHAR_WEST), fork = (x, z) => { const a = A?.nearest(x, z), w = W?.nearest(x, z); return !!a && a.s > 1 && a.s < A.length - 1 && a.d < 17 || !!w && w.s > 368 && w.s < W.length - 1 && w.d < 17; }; // the first way of the map runs to the fork, the second one to Saidpur Road
   if (A) for (const [s, l] of [...ASG.bikes.map(b => b.slice(1, 3)), ...ASG.cars.flatMap(([s, l]) => [[s - 1.2, l], [s + 1.2, l]])]) all.push(asg(s, l));
-  if (A && W) for (const [s, l] of [...ASG3.bikes.map(b => b.slice(1, 3)), ...ASG3.cars.flatMap(([s, l]) => [[s - 1.2, l], [s + 1.2, l]])]) all.push(at3(s, l));
+  for (const Q of [A && W && ASG3, W && ASG4]) if (Q) for (const [s, l] of [...Q.bikes.map(b => b.slice(1, 3)), ...Q.cars.flatMap(([s, l]) => [[s - 1.2, l], [s + 1.2, l]])]) all.push(Q.at(s, l));
   const road = (x, z) => { if (!P) return false; const q = P.nearest(x, z); return q.s < END + 1 && q.d < P.at(q.s).w / 2 + 9; };
   return {
     /** does only the list decide here? */
@@ -266,7 +292,7 @@ export function lists(streets) {
     yard: (x, z) => { if (west(x, z) || tyres(x, z) || fork(x, z)) return true; if (!P) return false; const q = P.nearest(x, z); return q.s > 8 && q.s < END - 6 && q.d > P.at(q.s).w / 2 + 5 && q.d < 25; },
     /** does one of the bikes, or a car of Asghar Mall Road, stand right before this front? Then its goods stay inside, on the ground there is no room for them */
     flush: f => all.some(([x, z]) => { const dx = x - f.a[0], dz = z - f.a[1], u = dx * f.rx + dz * f.rz, d = dx * f.nx + dz * f.nz; return u > -.5 && u < f.len + .5 && d > 0 && d < 2.8; }),
-    place(K) { placeList(K); if (P) street(K, P, side, bikes); if (H) named(K, HAM); if (T) named(K, TYR); if (A) named(K, ASG); if (A && W) named(K, ASG3); },
+    place(K) { placeList(K); if (P) street(K, P, side, bikes); if (H) named(K, HAM); if (T) named(K, TYR); if (A) named(K, ASG); if (A && W) named(K, ASG3); if (W) named(K, ASG4); },
   };
 }
 const PARKS = /^(bike|loadbike|car|van|rickshaw|coach|pickup|truck|tanker|hiace|qingqi|donkey|barrow)$/, VAN = /bolan|every|ravi|mehran|alto/;
