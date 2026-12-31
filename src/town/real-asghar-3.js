@@ -9,7 +9,7 @@ const MID = [[546, -119.91, -3143.67], [552, -125.54, -3145.3], [558, -131.45, -
 const spot = m => { const i = Math.max(1, MID.findIndex(q => q[0] >= m)), [a, x0, z0] = MID[i - 1], [b, x1, z1] = MID[i], t = (m - a) / (b - a); return [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t]; };
 /** the place at metre m, l metres to the north of the middle */
 export const at3 = (m, l) => { const [x, z] = spot(m), [x0, z0] = spot(m - 5), [x1, z1] = spot(m + 5), d = Math.hypot(x1 - x0, z1 - z0); return [x - (z1 - z0) / d * l, z + (x1 - x0) / d * l]; };
-const E1 = 8.6, W1 = 7.4; // from the middle to the walls: four lanes before Saidpur Road, two after it
+const E1 = 8.7, W1 = 7.7; // from the middle to the walls: four lanes before Saidpur Road, two after it
 export const part3 = ({ wall, front }) => {
   const south = (m0, m1, l, list) => front(at3(m0, -l), at3(m1, -l), list), north = (m1, m0, l, list) => front(at3(m1, l), at3(m0, l), list);
   const yard = (w, h, name, face, more = {}) => [w, 0, h, name, face, [], { open: false, deep: Math.max(2, 12.6 / w), ...more }]; // a wall needs 12 square metres of ground
