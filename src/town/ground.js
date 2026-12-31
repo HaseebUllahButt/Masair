@@ -1,7 +1,7 @@
 // The ground of one town cell: asphalt, crossings, pavements and kerbs from the shapes in public/map/town, in the same materials
 // as the rest (look/ground.js). Runs in the worker. All shapes are cut on one grid of 4 m, so two shapes that share an edge
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
-import { ASGHAR, ASGHAR_WEST, SAIDPUR_CROSSING, asgharYard, brickYard, BED } from './asghar.js';
+import { ASGHAR, ASGHAR_WEST, SAIDPUR_CROSSING, asgharPaint, asgharYard, brickYard, BED } from './asghar.js';
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, concreteStreet } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
@@ -621,7 +621,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           // KartaView 2014038521. The short blocks follow the tiled shop round the corner.
           const tyre = tyreAt(x,z) || (next?.lat > 0 && street.edges[0][15] === HAMILTON && next.s >= 118);
           const flag = tyre ? TYRE_PAINT : jamiaAt(a[0],a[1],1.5) || jamiaAt(b[0],b[1],1.5) ? 0 : wall ? (wall==='paint' ? PAINT : 0)
-            : street && (street.edges[0][15] === ASGHAR || street.edges[0][15] === ASGHAR_WEST) ? ASGHAR_PAINT
+            : street && (street.edges[0][15] === ASGHAR || street.edges[0][15] === ASGHAR_WEST) ? (asgharPaint(next) ? ASGHAR_PAINT : 0)
             : strip === 'haider' ? HAIDER_PAINT
             : street && saidpur(street) && next.lat > 0 ? STRONG_PAINT
             : strip ? (strip==='paved' || strip==='sixth' || yellowEdge(strip,x,z) ? PAINT : 0)
