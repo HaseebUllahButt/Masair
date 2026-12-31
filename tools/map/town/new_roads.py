@@ -168,6 +168,11 @@ def extend(index, cells, group, city):
         if n[3] != y:
             raise ValueError(('height mismatch', n, y))
         if n[4] == 'end':
+            # The next group joins this end. Drop its temporary barrier as well.
+            if 'stops' in index:
+                index['stops'] = [i for i in index['stops'] if E[i][2] != n[0]]
+                if not index['stops']:
+                    del index['stops']
             n[4] = 'plain'
         return n[0]
 

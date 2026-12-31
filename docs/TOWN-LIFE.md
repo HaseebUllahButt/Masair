@@ -173,7 +173,6 @@ What each street sells comes from lists and newspapers. How it looks close by is
 ## Side roads, hidden houses and wire ends (round 16)
 - Old side roads that a rider looks into but cannot ride have rows of houses on both sides for up to 85 m (`LANE`) and one house at the end. Their ids start with `row`. All places and trades there are guesses.
 - `show` in `public/map/town/life/index.json`: old houses that Murree Road cannot see but a town street can (up to 150 m, `SIGHT`). `src/town/houses.js` draws them again.
-- `TURNS` in `src/town/street-plan.js`: free ground to turn round at the closed end of a street. Today only the end of Holy Family Road.
 - The trades of Holy Family Road (kind `clinics`) are a guess from the hospital near it.
 - `node tools/map/town/wire_ends.mjs` finds wires over the lanes with no drawn wall at their end.
 
