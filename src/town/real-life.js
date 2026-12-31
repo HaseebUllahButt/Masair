@@ -6,6 +6,7 @@ import { CARS, FIT, FOOT } from '../city/sizes.js';
 import { dice } from '../city/mesh.js';
 import { bikeLooks } from '../city/bikeshapes.js';
 import { paintFor } from '../ride/mix.js';
+import { backOf } from '../models/rickshaw-backs.js';
 import { POSE, KAMEEZ } from '../city/people.js';
 import { LINE } from './real-tyre.js';
 import { LINE as FORK } from './real-asghar.js';
@@ -54,6 +55,8 @@ function carSeed(t, model, paint, id) {
     if (m !== model) continue; const c = paintFor(m.replace('park-', ''), q); if (PAINT[paint](c >> 16, c >> 8 & 255, c & 255) && !q.is(.5)) return seed;
   } throw Error('no seed for ' + model + ' ' + paint);
 }
+/** the same for a rickshaw with this back (models/rickshaw-backs.js): 1 to 4 have a green body, 5 and 6 a yellow one */
+function autoSeed(back, id) { for (let n = 0; n < 2000; n++) { const seed = id + '.' + n; if (backOf(dice('rickshaw' + seed)() * 1e6 | 0).back === back) return seed; } throw Error('no seed for the back ' + back); }
 /** a seed for a red or a black CD 70 or CG 125. bikeLooks() looks at the bikes that stand there already, so they are asked too */
 function bikeSeed(had, x, z, colour, id) {
   const at = { t: 'bike', x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 }, near = had.filter(o => o.t === 'bike'); for (let n = 0; n < 400; n++) { const o = bikeLooks([...near, { ...at, seed: id + '.' + n }]).at(-1); if (o.model < 2 && (colour === 'r' ? o.paint < 4 : o.paint > 3 && o.paint < 7)) return id + '.' + n; } return id;
@@ -142,7 +145,7 @@ const TYRE_PEOPLE = [
 ];
 
 // 5. Asghar Mall Road, part 1, 0 to 291 m from the fork at Murree Road: 35 photos of one ride, Sunday 30 June 2024, about 18:00, KartaView 9103993. The ride passes both ways, so what stands at one place twice is parked.
-// [metres from the fork, metres beside the middle as in real-asghar.js: north more than 0, ..., the way the nose looks: 0 west, 90 north, 180 to Murree Road], good to about 4 m. The three lanes in the south and the
+// [metres from the fork, metres beside the middle as in real-asghar.js: north more than 0, kind, model, paint (of a rickshaw: its back), the way the nose looks: 0 west, 90 north, 180 to Murree Road], good to about 4 m. The three lanes in the south and the
 // two service roads in the north stay free. Between the asphalt and the walls lie about 2 m: bikes stand at an angle, everything else along the road.
 // Left out, no such model: a double cabin pickup at 160 m north, a white Fortuner with three people behind it at 188 m south, two loader rickshaws. No room: a van and a hatchback in the lanes, a small truck in the lane at 102 m,
 // two pale Mehrans at the lane at 280 m, the second row of the bike shop, five bikes behind the cars at 51 to 60 m. Out by the owner's word: food stalls, a fruit stall, sacks and racks on the walk.
@@ -150,14 +153,14 @@ const asg = onto(FORK);
 const ASGHAR_CARS = [
   [24.8, 7.6, 'van', 'alto', 'white', 180], [21.1, 7.6, 'van', 'mehran', 'white', 180], // at the corner
   [33.4, 7.45, 'qingqi', '', '', 180], [36.7, 7.45, 'qingqi', '', '', 180], [40, 7.45, 'qingqi', '', '', 180], [43.3, 7.45, 'qingqi', '', '', 180], // the Qingqi stand
-  [87.7, 7.5, 'van', 'mehran', 'white', 180], [92, 7.5, 'van', 'bolan', 'cream', 180], [96.8, 7.5, 'rickshaw', '', '', 180], [109, 7.62, 'car', 'swift', 'blue', 180], [117.6, 7.5, 'car', 'city', 'white', 180],
-  [137.4, 7.5, 'rickshaw', '', '', 180], [143.4, 7.6, 'car', 'corolla', 'white', 0], [153, 7.5, 'van', 'park-raviLoad', 'white', 180], [165, 7.6, 'car', 'cultus', 'red', 180], [188, 7.5, 'van', 'mehran', 'cream', 180], [199, 7.6, 'car', 'corolla', 'dark', 180],
+  [87.7, 7.5, 'van', 'mehran', 'white', 180], [92, 7.5, 'van', 'bolan', 'cream', 180], [96.8, 7.5, 'rickshaw', '', 2, 180], [109, 7.62, 'car', 'swift', 'blue', 180], [117.6, 7.5, 'car', 'city', 'white', 180],
+  [137.4, 7.5, 'rickshaw', '', 5, 180], [143.4, 7.6, 'car', 'corolla', 'white', 0], [153, 7.5, 'van', 'park-raviLoad', 'white', 180], [165, 7.6, 'car', 'cultus', 'red', 180], [188, 7.5, 'van', 'mehran', 'cream', 180], [199, 7.6, 'car', 'corolla', 'dark', 180],
   [231, 10.6, 'car', 'wagonr', 'white', 95], [238.4, 8.2, 'van', 'alto', 'white', 176], [243, 8.4, 'van', 'mehran', 'white', 184], // on the open ground before the yellow yard wall
-  [252.8, 10.6, 'car', 'oldcorolla', 'grey', 86], [255.8, 10.9, 'car', 'cultus', 'white', 93], [260.2, 7.45, 'van', 'mehran', 'white', 0], [264.9, 7.42, 'rickshaw', '', '', 180], [270.6, 7.45, 'van', 'mehran', 'red', 180], [279, 7.45, 'van', 'alto', 'white', 180], // the workshop under the trees
+  [252.8, 10.6, 'car', 'oldcorolla', 'grey', 86], [255.8, 10.9, 'car', 'cultus', 'white', 93], [260.2, 7.45, 'van', 'mehran', 'white', 0], [264.9, 7.42, 'rickshaw', '', 4, 180], [270.6, 7.45, 'van', 'mehran', 'red', 180], [279, 7.45, 'van', 'alto', 'white', 180], // the workshop under the trees
   [34.6, -7.4, 'van', 'every', 'white', 180], [41.2, -7.5, 'car', 'swift', 'white', 180], [48, -7.58, 'car', 'civic', 'silver', 180], [53.2, -7.4, 'van', 'alto', 'white', 0], [57.3, -7.58, 'car', 'wagonr', 'dark', 0], [62.6, -7.4, 'van', 'every', 'blue', 0],
   [68, -7.58, 'car', 'wagonr', 'white', 0], [77.6, -7.4, 'van', 'mehran', 'white', 180], [82.2, -7.4, 'van', 'every', 'white', 0], [86, -7.6, 'car', 'swift', 'blue', 180], [90.9, -7.55, 'car', 'corolla', 'dark', 0], // before the jewellers
-  [130.2, -7.4, 'rickshaw', '', '', 180], [155, -7.62, 'car', 'city', 'white', 0], [176.6, -7.62, 'car', 'corolla', 'silver', 0], [233.3, -7.42, 'van', 'bolan', 'blue', 0], [243.4, -7.5, 'rickshaw', '', '', 0],
-  [250.6, -7.5, 'van', 'mehran', 'white', 0], [255, -7.5, 'van', 'mehran', 'cream', 0], [269.4, -7.5, 'rickshaw', '', '', 180], [272.6, -7.5, 'rickshaw', '', '', 180],
+  [130.2, -7.4, 'rickshaw', '', 3, 180], [155, -7.62, 'car', 'city', 'white', 0], [176.6, -7.62, 'car', 'corolla', 'silver', 0], [233.3, -7.42, 'van', 'bolan', 'blue', 0], [243.4, -7.5, 'rickshaw', '', 6, 0],
+  [250.6, -7.5, 'van', 'mehran', 'white', 0], [255, -7.5, 'van', 'mehran', 'cream', 0], [269.4, -7.5, 'rickshaw', '', 6, 180], [272.6, -7.5, 'rickshaw', '', 5, 180],
 ];
 const ASGHAR_BIKES = [
   ['r', 27.4, 8.6, 60], ['r', 28.6, 8.8, 72], // on the paved ground at the corner
@@ -180,12 +183,12 @@ const ASGHAR_PEOPLE = [
 
 // Part 2, 291 to 560 m: 25 more photos of the same ride. Left out, no such model: two loader rickshaws, at 321 and 532 m south. The two cars at 343 and 348 m wear a cloth in the photos.
 const ASGHAR2_CARS = [
-  [301, 7.6, 'car', 'cultus', 'white', 180], [308, 11.4, 'car', 'corolla', 'dark', 100], [342.6, 7.6, 'car', 'cultus', 'grey', 180], [347.6, 7.6, 'car', 'corolla', 'dark', 180], [353.2, 7.5, 'van', 'bolan', 'white', 180], [358.4, 7.8, 'hiace', '', '', 180],
-  [394.8, 7.7, 'car', 'cultus', 'white', 180], [408.6, 7.5, 'rickshaw', '', '', 180], [418.8, 7.7, 'car', 'cultus', 'dark', 180], [433.4, 7.5, 'rickshaw', '', '', 180], [437.4, 7.5, 'rickshaw', '', '', 180], [451.6, 7.7, 'car', 'city', 'white', 180],
-  [468.2, 7.4, 'rickshaw', '', '', 180], [472, 7.4, 'van', 'alto', 'white', 180], [496, 7.7, 'car', 'civic', 'white', 180], [518.4, 7.6, 'car', 'wagonr', 'silver', 0],
-  [288, -7.6, 'car', 'cultus', 'silver', 0], [292.2, -7.5, 'van', 'alto', 'white', 0], [309, -7.5, 'van', 'every', 'white', 0], [329, -7.5, 'rickshaw', '', '', 0], [347.2, -7.6, 'car', 'swift', 'silver', 180], [377, -7.5, 'rickshaw', '', '', 0],
-  [399.8, -7.55, 'car', 'corolla', 'dark', 0], [404.6, -7.55, 'car', 'cultus', 'dark', 0], [423.2, -7.4, 'rickshaw', '', '', 0], [429.6, -7.55, 'car', 'cultus', 'white', 0], [442, -7.55, 'car', 'swift', 'white', 0], [452.6, -7.4, 'rickshaw', '', '', 0],
-  [463.4, -7.5, 'rickshaw', '', '', 0], [466.4, -7.5, 'rickshaw', '', '', 0], [508.6, -7.7, 'car', 'city', 'silver', 180],
+  [301, 7.6, 'car', 'cultus', 'white', 180], [308, 11.4, 'car', 'corolla', 'dark', 100], [342.6, 7.6, 'car', 'cultus', 'grey', 180], [347.6, 7.6, 'car', 'corolla', 'dark', 180], [353.2, 7.5, 'van', 'bolan', 'white', 180], [358.4, 7.8, 'hiace', 'park-hiaceDoor', 'cream', 180],
+  [394.8, 7.7, 'car', 'cultus', 'white', 180], [408.6, 7.5, 'rickshaw', '', 2, 180], [418.8, 7.7, 'car', 'cultus', 'dark', 180], [433.4, 7.5, 'rickshaw', '', 2, 180], [437.4, 7.5, 'rickshaw', '', 3, 180], [451.6, 7.7, 'car', 'city', 'white', 180],
+  [468.2, 7.4, 'rickshaw', '', 5, 180], [472, 7.4, 'van', 'alto', 'white', 180], [496, 7.7, 'car', 'civic', 'white', 180], [518.4, 7.6, 'car', 'wagonr', 'silver', 0],
+  [288, -7.6, 'car', 'cultus', 'silver', 0], [292.2, -7.5, 'van', 'alto', 'white', 0], [309, -7.5, 'van', 'every', 'white', 0], [329, -7.5, 'rickshaw', '', 1, 0], [347.2, -7.6, 'car', 'swift', 'silver', 180], [377, -7.5, 'rickshaw', '', 3, 0],
+  [399.8, -7.55, 'car', 'corolla', 'dark', 0], [404.6, -7.55, 'car', 'cultus', 'dark', 0], [423.2, -7.4, 'rickshaw', '', 4, 0], [429.6, -7.55, 'car', 'cultus', 'white', 0], [442, -7.55, 'car', 'swift', 'white', 0], [452.6, -7.4, 'rickshaw', '', 2, 0],
+  [463.4, -7.5, 'rickshaw', '', 2, 0], [466.4, -7.5, 'rickshaw', '', 4, 0], [508.6, -7.7, 'car', 'city', 'silver', 180],
 ];
 const ASGHAR2_BIKES = [
   ['r', 293, 7.75, 48], ['b', 294.1, 7.75, 44], ['r', 295.2, 7.75, 50], // under the tree
@@ -212,7 +215,7 @@ const ASG = { name: 'Asghar Mall Road', id: 'asghar:real', at: asg, along: s => 
 function named({ put, person, items, lost, land }, { name, id, at, along, bikes: B, people, cars, long }) {
   const free = c => c.tag === 'door' || c.tag === 'landmark room' || c.tag === 'way' && /^way/.test(c.own), under = (s, l) => c => free(c) || c.tag === 'front' && c.y0 > land(...at(s, l)) + 1.6, nose = (s, h) => { const a = h * Math.PI / 180, [c, d] = along(s); return [c * Math.cos(a) - d * Math.sin(a), d * Math.cos(a) + c * Math.sin(a)]; };
   const set = (what, s, l, make) => { for (const [a, b] of STEPS) { const it = make(...at(s + a, l + b)); if (it) return it; } lost.push(`${name}: ${what} at ${s}, ${l} finds no room`); return null; };
-  cars.forEach(([s, l, t, model, paint, h], i) => { const [a, b] = nose(s, h), seed = model ? carSeed(t, model, paint, id + 'car' + i) : id + 'car' + i; set(model || t, s, l, (x, z) => put(t, x, z, a, b, seed, { real: true, kerb: .1, box: long && t === 'car' ? [-CARS[model][0] / 2 - .08, CARS[model][0] / 2 + .08, FOOT.car[2], FOOT.car[3], CARS[model][1] + .12] : undefined, skip: under(s, l) })); });
+  cars.forEach(([s, l, t, model, paint, h], i) => { const [a, b] = nose(s, h), seed = model ? carSeed(t, model, paint, id + 'car' + i) : t === 'rickshaw' && paint ? autoSeed(paint, id + 'car' + i) : id + 'car' + i; set(model || t, s, l, (x, z) => put(t, x, z, a, b, seed, { real: true, kerb: .1, box: long && t === 'car' ? [-CARS[model][0] / 2 - .08, CARS[model][0] / 2 + .08, FOOT.car[2], FOOT.car[3], CARS[model][1] + .12] : undefined, skip: under(s, l) })); });
   const bikes = B.map(([c, s, l, h], i) => { const [a, b] = nose(s, h), key = id + i; if (c === 'c') return set('bicycle', s, l, (x, z) => put('cycle', x, z, a, b, key, { real: true, kerb: .15, skip: free })); return set('bike ' + i, s, l, (x, z) => { const it = put('bike', x, z, -b, a, key, { real: true, kerb: .15, foot: NARROW, skip: free }); if (it) it.seed = bikeSeed(items(x, z).filter(o => o !== it), x, z, c, key); return it; }); });
   // clothes: neighbours within 6 m wear another colour, and nobody the two loud ones at the end of the list, mustard and brick red, which no photo of these streets shows
   const worn = [], dressed = (key, s, l) => { let k = key; for (let n = 0; n < 60; n++) { k = n ? key + '.' + n : key; const c = KAMEEZ[dice(k + 'who')() * KAMEEZ.length | 0]; if (KAMEEZ.indexOf(c) < KAMEEZ.length - 2 && !worn.some(o => o.c === c && Math.hypot(o.s - s, o.l - l) < 6)) { worn.push({ c, s, l }); break; } } return k; };
