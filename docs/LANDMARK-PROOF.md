@@ -58,6 +58,7 @@
 | Masha Allah Mall | Saidpur Road, 4th Road | Jun 2024, Aug 2025 | good for the front | yes |
 | D. Watson Chemists | Saidpur Road | Nov 2024, Aug 2026 | good for the front | yes |
 | Save Mart plaza | Saidpur Road | Nov 2026 | good for the front | yes |
+| PUMA petrol station | Asghar Mall Road | street pictures, Jul 2024 | good for the west half; the east end of the roof and the pumps are estimated | yes |
 | Al-Qaim Hospital | Saidpur Road | one photo without a date | the view from above shows bare ground there now | no |
 | Al Janat Mall | Commercial Market | Jul 2026, Dec 2025 | good | yes |
 | Jazeera Foods | Commercial Market | Jul, Dec 2026 | good | yes |

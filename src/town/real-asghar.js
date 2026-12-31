@@ -4,7 +4,7 @@
 // Three lanes in the south and two narrow service roads in the north are the ones of the open map. They lie up to 3 m beside the gaps of the photos: the road of the map wins, the houses beside them moved by that much.
 // ESTIMATED: the depth of all houses, ground floors that cars hide, and the yards behind the walls.
 // Names stand here only where they can be read. No phone numbers, no faces, no marks of makers: every board is drawn by us in plain letters.
-import { B, S, f, rows, shut } from './real-banni.js'; import { part2, POLES2 } from './real-asghar-2.js'; import { part3, POLES3, POLES3W } from './real-asghar-3.js';
+import { B, S, f, rows, shut } from './real-banni.js'; import { part2, POLES2 } from './real-asghar-2.js'; import { part3, POLES3, POLES3W } from './real-asghar-3.js'; import { part4, POLES4 } from './real-asghar-4.js';
 const place = rows('Asghar'), ROAD = 'Asghar Mall Road', open = { open: 1 }, awn = { awning: 1 }, s = m => 728.3 - m;
 /** the line of the road: metre, x, z and the direction to the west where it turns */
 export const LINE = [[0, 366.6, -2897.2, -.8387, -.5446], [17, 352.31, -2906.48, -.8891, -.4578], [97, 281.22, -2943.16, -.8744, -.4852], [107, 272.48, -2948.01, -.858, -.5137], [127, 255.32, -2958.28, -.8705, -.4923], [137, 246.62, -2963.2, -.8973, -.4414], [217, 174.83, -2998.5, -.8924, -.4512], [290, 109.67, -3031.4, -.8955, -.445], [378, 30.82, -3070.48, -.9243, -.3816], [456, -41.17, -3100.47, -.8594, -.5113], [525, -100.52, -3135.62, -.9245, -.3812]];
@@ -93,9 +93,9 @@ const NORTH = [
     [17.9, 5, 17.6, 'cream plaza, east', f('panel', 0xb7afa0, 'few', 0x454f54, 0xa3967c, { bays: 5 }), [S(0, 5.5, 'modern', null, { bays: 1, plain: '#202021' }), S(5.5, 11, 'modern', null, { bays: 1, plain: '#202021' }), S(11, 17.9, 'home', null, { ...shut, bays: 2, paint: GREY, plain: '#a3967c' })], { deep: 12 }]]),
 ];
 // a house with a veranda stands 0.9 m farther back, so that the veranda ends at the line of the walls and the wires pass before it
-const front = ([x0, z0], [x1, z1], list) => place(ROAD, [x0 + 275.2, z0 + 2392.78], [x1 + 275.2, z1 + 2392.78], list), PART2 = part2({ south, north, wall, front }), PART3 = part3({ wall, front });
-export const ASGHAR_HOUSES = [...SOUTH, ...NORTH, ...PART2, ...PART3].map(r => ({ ...r, calm: 1, keeps: r.face.porch ? .8 : r.face.boxes ? .5 : .2, ...(r.face.porch && r.shops.length && { x: +(r.x + r.out[0] * .9).toFixed(2), z: +(r.z + r.out[1] * .9).toFixed(2) }) }));
-const far = q => [...POLES3[q], ...POLES2[q]].map(([m, ...o]) => [s(m), ...o]), west = q => POLES3W[q].map(([m, ...o]) => [1752 - m, ...o]);
+const front = ([x0, z0], [x1, z1], list) => place(ROAD, [x0 + 275.2, z0 + 2392.78], [x1 + 275.2, z1 + 2392.78], list), PART2 = part2({ south, north, wall, front }), PART3 = part3({ wall, front }), PART4 = part4({ front });
+export const ASGHAR_HOUSES = [...SOUTH, ...NORTH, ...PART2, ...PART3, ...PART4].map(r => ({ ...r, calm: 1, keeps: r.face.porch ? .8 : r.face.boxes ? .5 : .2, ...(r.face.porch && r.shops.length && { x: +(r.x + r.out[0] * .9).toFixed(2), z: +(r.z + r.out[1] * .9).toFixed(2) }) }));
+const far = q => [...POLES3[q], ...POLES2[q]].map(([m, ...o]) => [s(m), ...o]), west = q => [...POLES4[q], ...POLES3W[q]].map(([m, ...o]) => [1752 - m, ...o]);
 /** the masts and poles of the photos: metre of the map way, metres from the asphalt. '-1' = north, 1 = south (the way runs to the east) */
 export const POLES = { along: true, over: [[25, 19]], // the photos show wires across the road only at Murree Road, at 16 to 24 m (street-plan.js)
   '-1': [...far('-1'), [s(248.6), 2, 'steel', 1], [s(218), .7, '', 1], [s(196), .7, 'steel', 1], [s(134.8), .7, '', 1], [s(105), .7, '', 1], [s(76), .7, '', 1], [s(50), .7, '', 1], [s(24), 1, 'steel', 1]],

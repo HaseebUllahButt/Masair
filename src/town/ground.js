@@ -1,7 +1,7 @@
 // The ground of one town cell: asphalt, crossings, pavements and kerbs from the shapes in public/map/town, in the same materials
 // as the rest (look/ground.js). Runs in the worker. All shapes are cut on one grid of 4 m, so two shapes that share an edge
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
-import { ASGHAR, ASGHAR_WEST, SAIDPUR_CROSSING, asgharYard } from './asghar.js';
+import { ASGHAR, ASGHAR_WEST, SAIDPUR_CROSSING, TAPER_END, asgharYard } from './asghar.js';
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, concreteStreet } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
@@ -295,13 +295,13 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     }
     return q;
   };
-  const pieces = function* (shape) {
+  const pieces = function* (shape, grade = isb && shape.kind !== 'grass' ? h : null) {
     const [outer, ...holes] = shape.rings.map(r => r.map(p => new Vector2(p[0], p[1]))), all = shape.rings.flat();
     const triangles = ShapeUtils.triangulateShape(outer, holes);
     if (plaza && !shape.finish && shape.kind !== 'walk') shape.finish = plaza.finish(triangles, all);
     if (shape.finish === APRON) shape.distance = apronDistance(shape, S, plaza.concrete);
     for (const t of triangles) for (const a of slabs(t.map(i => all[i]), 0)) for (const strip of slabs(a, 1))
-    for (const b of isb && shape.kind !== 'grass' ? refine(strip,h) : [strip]) {
+    for (const b of grade ? refine(strip,grade) : [strip]) {
       if (level && shape.kind !== 'walk') {
         const q = closest(...b[0]);
         if (q && structure(q.S)) {
@@ -361,7 +361,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       // Use ordinary unmarked tar on both sides of the median. Only the
       // two side streets keep the lighter finish.
       const west = st.edges[0][15] === ASGHAR_WEST;
-      const asghar = st.edges[0][15] === ASGHAR || (west && P.length - s0 < 258);
+      const asghar = st.edges[0][15] === ASGHAR || (west && P.length - s0 < TAPER_END - SAIDPUR_CROSSING);
       const market = st.marketMedian ? 4 : marketStreet(st.edges[0][15]) ? 3.75 : 0;
       const style = plaza && approach(st);
       const yellow = !isb && yellowEdge(stripRoad(st),cx,cz);
@@ -473,13 +473,17 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         rise = Math.min(rise, KERB * (1 - kohati * clamp((5-q.e)/3,0,1)));
         continue;
       }
-      if (q.S.edges[0][15] === ASGHAR) rise = Math.min(rise, KERB*(1-asgharYard(q)));
+      rise = Math.min(rise, KERB*(1-asgharYard(q)));
       if (!flatSide(q) || q.S.edges[0][15] === HAMILTON) continue;
       const end = q.S.marketMedian ? clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
       rise = Math.min(rise,KERB * Math.max(end,clamp((q.e-2)/3,0,1)));
     }
     return rise;
   };
+  // Use the same low points on the apron and on the upright kerb.
+  // A four metre triangle can span both ends of a short ramp.
+  const mall = !isb && cell.edges.some(([id]) => town.index.edges[id]?.[15] === ASGHAR_WEST);
+  const walkSlope = mall ? (x,z) => KERB*(1-asgharYard(closest(x,z))) : undefined;
   // ---- pavements ----
   for (const shape of own.walks) {
     const pts = new Map();
@@ -523,7 +527,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           pts.set(k,hard.v(x,y,z,slope(x,z),x,z,[.47,.46,.44],shade(x,z,y),LAY.concrete,LAY.dirt,.19,48));
           return pts.get(k);
         }
-        if (rise < KERB && asgharYard(closest(x,z))) {
+        const yard = rise < KERB && closest(x,z);
+        if (yard && asgharYard(yard)) {
+          if (yard.S.edges[0][15] === ASGHAR_WEST) {
+            pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,WORN,shade(x,z,y),LAY.concrete,LAY.dirt,.32,20));
+            return pts.get(k);
+          }
           pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,DUST,shade(x,z,y),LAY.dirt,LAY.concrete,.35));
           return pts.get(k);
         }
@@ -537,7 +546,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       }
       return pts.get(k);
     };
-    for (const poly of pieces(shape)) {
+    for (const poly of pieces(shape, walkSlope)) {
       const start = hard.i.length;
       fan(hard,poly.map(point));
       if (isb && !level && hard.i.length > start) cutFace(hard,town,start);
@@ -568,9 +577,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   };
   const rim = (shape, walk) => {
     const grade = walk ? walkGrade : h;
+    const refineAt = isb ? h : walk && walkSlope;
     for (let r = 0; r < shape.rings.length; r++) {
       const ring = shape.rings[r]; let area = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; area += a[0] * b[1] - b[0] * a[1]; } const sg = (area > 0 ? 1 : -1) * (r ? -1 : 1); // the way out of the shape
-      const line = [], at = []; let L = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], c = isb ? refineLine(along(a,b),h) : along(a,b); for (let k = 0; k < c.length - 1; k++) { line.push(c[k]); at.push(L); L += Math.hypot(c[k + 1][0] - c[k][0], c[k + 1][1] - c[k][1]); } } const n = line.length; if (n < 3 || L < .05) continue;
+      const line = [], at = []; let L = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], c = refineAt ? refineLine(along(a,b),refineAt) : along(a,b); for (let k = 0; k < c.length - 1; k++) { line.push(c[k]); at.push(L); L += Math.hypot(c[k + 1][0] - c[k][0], c[k + 1][1] - c[k][1]); } } const n = line.length; if (n < 3 || L < .05) continue;
       const point = m => { m = ((m % L) + L) % L; let a = 0, b = n - 1; while (a < b) { const c = (a + b + 1) >> 1; if (at[c] <= m) a = c; else b = c - 1; } const p = line[a], q = line[(a + 1) % n], l = (a + 1 < n ? at[a + 1] : L) - at[a]; const f = l > 1e-9 ? (m - at[a]) / l : 0; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
       const outward = m => { const a = point(m - .3), b = point(m + .3), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l * sg, -(b[0] - a[0]) / l * sg]; };
       const what = i => { const a = line[i], b = line[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-4) return null; const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, ox = (b[1] - a[1]) / l * sg, oz = -(b[0] - a[0]) / l * sg;
