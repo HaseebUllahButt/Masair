@@ -1208,10 +1208,11 @@ export class Locals {
   }
   queue(c) { let q = c.front; for (let i = 0; q && i < 12; i++) { if (q.ask || q.zones?.some(o => o.held && o.b > q.u)) return true; q = q.front; } return false; }
   /** Near a place where all turn round, the other half of the road is the
-   *  way back for those who have turned. Does `who` only stand in the row
+   *  way back for those who have turned, and before a round island it is
+   *  the way out for those who come round it. Does `who` only stand in the row
    *  there? Then nobody overtakes him, or both rows stand nose to nose */
   rowBack(c, who) {
-    if (!c.zones.some(o => o.nodes[0].back && o.b > c.u && o.a - c.u < 70)) return false;
+    if (!c.zones.some(o => o.nodes.some(q => q.back || q.island) && o.b > c.u && o.a - c.u < 70)) return false;
     if (who.c) return !!who.c.front && who.c.front.v < 1;
     if (who.soft !== 1) return false;
     return this.cars.some(b => {
