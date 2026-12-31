@@ -614,6 +614,12 @@ export async function groundMaterials(ctx) {
           } else if (abs(vMix.y - 224./255.) < .001) {
             // Saidpur: dust on the blocks, with paint still visible through it.
             paint = .82 + .16 * chip - .09 * w0.g;
+          } else if (abs(vMix.y - 232./255.) < .001) {
+            // Asghar Mall Road, KartaView 2014036441 and 2014036473.
+            // Only some yellow blocks show the concrete through chipped paint.
+            float wear = smoothstep(.65,.9,h21(vec2(floor(pair),7.)));
+            pk = mix(vec3(.012,.013,.015),vec3(.98,.65,.015),blk);
+            paint = .98 - .04*w0.g - .68*blk*wear*(1.-chip);
           } else if ( urban ) {
             float worn = smoothstep( 0.27, 0.83, 0.7*w1.b + 0.48*w0.b );
             paint *= 0.76 - 0.36*worn;

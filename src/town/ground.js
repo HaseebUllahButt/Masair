@@ -14,7 +14,7 @@ export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
 // Wide Saidpur Road, KartaView 1999472217 and 1999475561, 30 June 2024.
 // The half metre blocks and yellow edge line face the planted strip only.
-const STRONG_PAINT = 224, HAIDER_PAINT = 216, TYRE_PAINT = 208;
+const ASGHAR_PAINT = 232, STRONG_PAINT = 224, HAIDER_PAINT = 216, TYRE_PAINT = 208;
 const saidpur = street => {
   const id = street.edges[0][15];
   return id === 233822657 || id === 233822658;
@@ -621,6 +621,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           // KartaView 2014038521. The short blocks follow the tiled shop round the corner.
           const tyre = tyreAt(x,z) || (next?.lat > 0 && street.edges[0][15] === HAMILTON && next.s >= 118);
           const flag = tyre ? TYRE_PAINT : jamiaAt(a[0],a[1],1.5) || jamiaAt(b[0],b[1],1.5) ? 0 : wall ? (wall==='paint' ? PAINT : 0)
+            : street && (street.edges[0][15] === ASGHAR || street.edges[0][15] === ASGHAR_WEST) ? ASGHAR_PAINT
             : strip === 'haider' ? HAIDER_PAINT
             : street && saidpur(street) && next.lat > 0 ? STRONG_PAINT
             : strip ? (strip==='paved' || strip==='sixth' || yellowEdge(strip,x,z) ? PAINT : 0)
@@ -828,7 +829,7 @@ function mallDivider(path, mesh, height) {
     return l => {
       const x = p.x+l*p.rx, z = p.z+l*p.rz;
       return (dy,n=up,paint=true) => mesh.v(x,height(x,z)+dy,z,n,2*s,dy,
-        paint ? WHITE : soil,.92,paint ? LAY.concrete : LAY.dirt,0,0,paint ? PAINT : 0);
+        paint ? WHITE : soil,.92,paint ? LAY.concrete : LAY.dirt,0,0,paint ? ASGHAR_PAINT : 0);
     };
   };
   const inner = BED.half-.14;
