@@ -91,10 +91,6 @@ const paints = {
   coach: [0xe5e6e0, 0xd9cfae, 0xc7d3da],
   bedford: [0xc52026, 0x1d6a4b, 0x1f4f86, 0xd08a1c],
 };
-// On an auto the second tint belongs to the rear canvas. Use the same
-// swatch as the body so a given shade of green always has its own top.
-const tops = [0x164198, 0x20212b, 0x254979];
-export const autoCanvas = swatch => tops[Math.floor(swatch * tops.length)];
 export function paintFor(id, rnd, age = KINDS[id]?.age ?? 0, swatch = rnd()) {
   const palette = paints[id] ?? cars;
   const c = palette[Math.floor(swatch * palette.length)];

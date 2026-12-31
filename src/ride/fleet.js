@@ -7,8 +7,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { ownDepth } from '../core/kinds.js';
 import { solid } from '../look/solid.js';
-import { autoCanvas, paintFor, CLOTH, KINDS } from './mix.js'; // colours of the vehicles seen here
+import { paintFor, CLOTH, KINDS } from './mix.js'; // colours of the vehicles seen here
 
+import { backOf } from '../models/rickshaw-backs.js';
 const NEAR = 40, NEARS = 9, MID = 135, ROW = 3;
 // A low sun turns tan cloth orange. Keep shirts distinct from faces and dark trousers.
 const SHIRTS = [0xc7d6df, 0xe4e6e4, 0x90ada7, 0x618cae, 0xcbd1d9, 0x5d8d85, 0xa6c7e2, 0x7f93b6, 0xadcfc2, 0x879ba5, 0xe1e3df];
@@ -19,12 +20,12 @@ function pack(group, id, paint, level) {
   const body = [], glass = [], P = new THREE.Color(paint ?? 0), C = CLOTH[id] ? new THREE.Color(level === 'far' && id !== 'auto' ? 0x857766 : CLOTH[id]) : null, like = (r, g, b, c) => { const k = (r + g + b) / (c.r + c.g + c.b); return k > 0.55 && k < 1.12 && Math.abs(r - c.r * k) + Math.abs(g - c.g * k) + Math.abs(b - c.b * k) < 0.03 * (r + g + b) + 0.0015 ? k : 0; };
   group.updateMatrixWorld(true); const inv = group.matrixWorld.clone().invert(), m = new THREE.Matrix4();
   group.traverse(o => {
-    if (!o.isMesh) return; const src = o.geometry, g = new THREE.BufferGeometry(), n = src.attributes.position.count, wheel = /^wheel/.test(o.name), type = wheel ? 5 : TYPE[o.name] ?? 0, col = new Float32Array(n * 3), part = new Float32Array(n * 4), c = src.attributes.color, a = src.attributes.position;
+    if (!o.isMesh) return; const src = o.geometry, g = new THREE.BufferGeometry(), n = src.attributes.position.count, wheel = /^wheel/.test(o.name), only = /^(back|plate)(\d)$/.exec(o.name) /* a piece that one rickshaw shows and another not */, type = wheel ? 5 : TYPE[o.name] ?? 0, col = new Float32Array(n * 3), part = new Float32Array(n * 4), c = src.attributes.color, a = src.attributes.position;
     const gait = id === 'handcart' || id === 'donkey' ? src.attributes.uv : null;
     for (let i = 0; i < n; i++) {
       const r = c ? c.getX(i) : 0.5, q = c ? c.getY(i) : 0.5, b = c ? c.getZ(i) : 0.5; col[i * 3] = r; col[i * 3 + 1] = q; col[i * 3 + 2] = b; let t = type, tint = 0;
-      if (type === 0) { tint = paint != null ? like(r, q, b, P) : 0; if (!tint && C) { const k = like(r, q, b, C); if (k && a.getY(i) > 0.35) tint = -k; } if (level === 'mid') { const h = new THREE.Color(r, q, b).getHex(); if (h === 0xa60f1e && a.getZ(i) < 0) t = 2; else if (h === 0xc5ceca && a.getZ(i) > 0) t = 1; } }
-      part[i * 4] = t; part[i * 4 + 1] = wheel ? o.position.y : 0; part[i * 4 + 2] = wheel ? o.position.z : 0; part[i * 4 + 3] = tint;
+      if (type === 0 && !only) { tint = paint != null ? like(r, q, b, P) : 0; if (!tint && C) { const k = like(r, q, b, C); if (k && a.getY(i) > 0.35) tint = -k; } if (level === 'mid') { const h = new THREE.Color(r, q, b).getHex(); if (h === 0xa60f1e && a.getZ(i) < 0) t = 2; else if (h === 0xc5ceca && a.getZ(i) > 0) t = 1; } }
+      part[i * 4] = t; part[i * 4 + 1] = wheel ? o.position.y : only?.[1] === 'back' ? +only[2] : 0; part[i * 4 + 2] = wheel ? o.position.z : only?.[1] === 'plate' ? +only[2] : 0; part[i * 4 + 3] = tint;
       if (gait && gait.getX(i) === -10) {
         part[i * 4] = 7;
         part[i * 4 + 1] = gait.getY(i);
@@ -102,7 +103,8 @@ export function unpackCars(cars){
 // Reserve space for the loaded vehicles only when the mix expands past the original 21 kinds.
 // Static shapes add 77,000 points and 154,000 indices plus 1,000 of each for glass.
 // At 52 bytes a point and up to 4 per index, this adds at most 4.68 MB per copy.
-const ROOM = Object.keys(KINDS).length > 21 ? [365000, 784000, 17000, 17000] : [285000, 634000, 16000, 16000];
+// The six backs of the rickshaws need 9,000 points more (0.5 MB). All shapes together: 366,442 points, 764,856 corners.
+const ROOM = Object.keys(KINDS).length > 21 ? [374000, 784000, 17000, 17000] : [285000, 634000, 16000, 16000];
 
 /** paint or glass of all vehicles. data = the picture with one row for each of them */
 function look(clear, notes, lit) { // paint and glass: the shader of all solid things
@@ -167,9 +169,12 @@ export class Fleet {
     }
     const body = paintFor(id, rnd, c.kind.age, swatch);
     const shirt = SHIRTS[rnd() * SHIRTS.length | 0];
-    const cloth = id === 'auto' ? autoCanvas(swatch) : shirt;
+    const own = id === 'auto' ? backOf(c.id) : null; // the back of a rickshaw, its plate, and the colours that go with it
+    const cloth = own ? own.canvas : shirt;
     if (market && !saved) this.paints.set(c, { body, cloth });
-    col.set(saved?.body ?? body).toArray(a, o+4);
+    col.set(own?.paint ?? saved?.body ?? body).toArray(a, o+4);
+    a[o+7] = own?.back ?? 0;
+    a[o+11] = own?.plate ?? 0;
     col.set(saved?.cloth ?? cloth).toArray(a, o+8);
     this.body.setGeometryIdAt(c.slot, k.ids[2]);
     this.body.setVisibleAt(c.slot, true);

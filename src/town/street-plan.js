@@ -15,7 +15,7 @@ import { yards, shopFinder, soldAt } from '../city/open.js';
 import { lifeOf, restAt } from './street-life.js';
 import { POLES as JAMIA_POLES } from './real-jamia.js'; import { POLES as HAMILTON_POLES } from './real-hamilton.js'; import { lists } from './real-life.js';
 import { POSE } from '../city/people.js';
-import { realPlaces } from './real-place.js';
+import { realPlaces, frontOf } from './real-place.js';
 import { edgeOf } from './surfaces.js';
 import { nameShops } from './shop-names.js';
 import { pack, unpack } from './street-plan-file.js';
@@ -180,7 +180,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
   // a wall that a neighbour covers only in part is cut in two where the neighbour ends: one part is free, one is closed
   for (const p of plots) for (let i = 0; i < p.E.length && p.E.length < 40; i++) { const e = p.E[i]; if (e.len < 1.2) continue; const at = u => !!beside(p, e, u), first = at(.12); let u = .3; while (u < e.len - .1 && at(u) === first) u += .1;
     if (u >= e.len - .5 || u < .5) continue; const cut = [e.a[0] + e.rx * u, e.a[1] + e.rz * u]; p.poly.splice(p.poly.indexOf(e.a) + 1, 0, cut); p.E.splice(i + 1, 0, { ...e, a: cut, len: e.len - u }); e.len = u; for (const q of [e, p.E[i + 1]]) if (q.len < 2.2) q.street = false; }
-  for (const p of plots) p.main = p.E.filter(e => e.street).sort((a, b) => b.len - a.len)[0];
+  for (const p of plots) p.main = frontOf(p);
   for (const p of plots) for (const e of p.E) { let hide = 1e9; for (const t of [.06, .3, .5, .7, .94]) { const c = beside(p, e, e.len * t); hide = Math.min(hide, c ? c.y1 - 5.5 : -1e9); if (hide < -1e8) break; } e.hide = Math.max(0, Math.min(p.h, hide - e.g)); e.dg = e.du = e.ds = 0; }
   // with several fronts the busiest street counts, then the longest front
   const busy = e => { const n = nearest(e.a[0] + e.rx * e.len / 2 + e.nx * 2, e.a[1] + e.rz * e.len / 2 + e.nz * 2); return e.len + (!n || n.e > BESIDE ? 0 : kindOf(n.S, n.s).full ? 2000 : /primary|secondary|tertiary/.test(n.S.cls) ? 1000 : 0); };
@@ -197,7 +197,7 @@ export function planTown({ w, town, net, route, zoneOf }) {
     if (p.kind?.full && !p.kind.arcade && p.kind.look !== 'mall' && p.shopish && !p.real?.calm /* its boards are known: no room for others */ && e.len > 2 && e.hide < 3 && e.du >= .2) lean: for (const [a, z] of [[.08, .92], [.05, .62], [.38, .95], [.05, .45], [.55, .95]].map(k => k.map(v => v * e.len))) for (const k of [.62, .42]) { if (z - a < 1.7) continue; const b = box(e, a, z, e.du, e.du + k), y0 = e.g + 3.5, y1 = e.g + Math.min(p.h + .4, 8.6); if (y1 - y0 > .8 && clear(b, -.45) && take(b, y0, y1, 'lean', p.id, own(p))) { e.lean = [a, z, k, y1 - e.g]; break lean; } }
   }
   // a front with a neighbour directly before it has no room for a shop: it is a plain wall
-  for (const { p, e } of fronts) if (!e.dg && !e.du && [.06, .25, .5, .75, .94].some(t => beside(p, e, e.len * t))) { e.street = false; if (p.main === e) p.main = p.E.filter(e => e.street).sort((a, b) => b.len - a.len)[0]; }
+  for (const { p, e } of fronts) if (!e.dg && !e.du && [.06, .25, .5, .75, .94].some(t => beside(p, e, e.len * t))) { e.street = false; if (p.main === e) p.main = frontOf(p); }
   // no board over a yard wall: a wall right before a row of shops goes, a house behind another wall is a home (city/open.js)
   { const all = [...blocks.values()], gone = yards(plots, all.flatMap(c => c.back)); for (const c of all) c.back = c.back.filter(o => !gone.has(o)); forget(new Set([...gone].map(o => o.own))); count.walls -= gone.size; }
   for (const p of plots) for (const e of p.E) if (!e.street && e.len > 2.5 && e.hide < p.h - 1.5) for (const d of [.62, .26]) { const b = box(e, .1, e.len - .1, .02, d); if (clear(b, .3) && !blocked(box(e, -.12, e.len + .12, .2, d + .18), e.g + Math.max(e.hide, .1), e.g + p.h + 1, c => c.own === p.id || c.tag !== 'plot') && take(b, e.g + Math.max(e.hide, .1), e.g + p.h + 1, 'wall', p.id, own(p))) { e.ds = d; break; } }
