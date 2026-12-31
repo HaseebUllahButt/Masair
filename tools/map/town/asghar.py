@@ -1,10 +1,11 @@
 """Asghar Mall Road from the Murree fork. Run after new_roads.py.
 
 KartaView 9103993, June 2024. Estimated from the two lane lines and kerbs:
-13 m of asphalt and about 2 m of paving on each side. Keep the two short
+13 m of asphalt to Saidpur, 10.6 m beyond, about 2 m of paving. Keep the two short
 one-way roads intact. Taper to the old width beyond the last shop.
 """
 from copy import deepcopy
+from math import dist
 import json
 import subprocess
 
@@ -12,51 +13,99 @@ import shapely as sh
 
 from arch import read, write
 from market import polygon
-from new_roads import split_existing
+from new_roads import save_line, split_existing
 from old_city import surface
+
+
+def samples_of(e, cells):
+    points = {}
+    for key in e[13]:
+        for i, start, row in cells[key]['edges']:
+            if i == e[0]:
+                points.update(enumerate(row, start))
+    return [points[i] for i in range(len(points))]
+
+
+def move_crossing(edges, nodes, cells):
+    # Two KartaView rides (30 June and 19 July 2024) place the painted
+    # centre 4 to 6 m south of the map at Saidpur. Ease in from 580 m
+    # and out by 860 m. Keep the height of every survey point.
+    line = sh.LineString([p[:2] for i in (88,87) for p in reversed(samples_of(edges[i], cells))])
+    start = line.project(sh.Point(nodes[17][1:3]))
+    def smooth(t):
+        t = min(1, max(0, t))
+        return t*t*(3-2*t)
+    def shifted(x,z):
+        p = sh.Point(x,z)
+        m = 727 + (line.project(p)-start)/100
+        # The three branches of Saidpur keep their old line outside 36 m.
+        dz = 500*smooth(min((m-580)/100, (860-m)/110))*smooth((3600-line.distance(p))/2800)
+        return [x, z+round(dz)]
+    for n in [17,597]:
+        nodes[n][1:3] = shifted(*nodes[n][1:3])
+    for i in [16,32,42,87,88,791]:
+        e = edges[i]
+        moved = [[*shifted(x,z), y] for x,z,y in samples_of(e,cells)]
+        path = [moved[0]]
+        for a,b in zip(moved,moved[1:]):
+            if dist(a[:2],b[:2]) > 400:
+                path.append([round((v+w)/2) for v,w in zip(a,b)])
+            path.append(b)
+        for key in set(e[13]):
+            c = cells[key]
+            c['edges'] = [r for r in c['edges'] if r[0] != i]
+        save_line(e, path, cells.__getitem__)
+
+    # Move the existing crossing and the kerbs with the centre. Shared
+    # points on the cell edges must get the same offset on both sides.
+    for key in ('-3_-16','-2_-16','-1_-16'):
+        c = cells[key]
+        for shape in c['walks']+c['asphalt']+[r for _,r in c['junctions']]:
+            for ring in shape:
+                for p in ring:
+                    p[:] = shifted(*p)
 
 
 def widen(index, cells):
     edges, nodes = index['edges'], index['nodes']
     way = 233822659
     assert edges[566][6] == 7.6
-    # Sample in the same order as the photos, starting at the fork.
-    path = []
-    for key in (566, 89, 88):
-        e = edges[key]
-        assert e[15] == way
-        samples = {}
-        for cell in e[13]:
-            for i, start, row in cells[cell]['edges']:
-                if i == key:
-                    samples.update(enumerate(row, start))
-        path.extend(samples[i][:2] for i in reversed(range(len(samples))) if not path or path[-1] != samples[i][:2])
-    line = sh.LineString(path)
-    # One extra edge for the minimap. Keep the old street and junction IDs.
-    cut = min(path, key=lambda p: sh.Point(p).distance(line.interpolate(59000)))
+    def path(ids):
+        return [p[:2] for key in ids for p in samples_of(edges[key],cells)]
+    # Keep the earlier split at 590 m and all street and junction numbers.
+    east = path([88,89,566])
+    line = sh.LineString(east[::-1])
+    cut = min(east, key=lambda p: sh.Point(p).distance(line.interpolate(59000)))
     def node(xz, y):
         n = len(nodes)
         nodes.append([n, *xz, y, 'plain', None])
         return n
     split_existing(edges, cells, node, {way: {tuple(cut)}}, cells.__getitem__)
-    for e in (edges[-1], edges[89], edges[566]):
-        assert e[15] == way
-        e[6:8], e[11:13], e[14] = [13, 4], [2.1, 2.1], 'photo'
+    assert edges[-1][:3] == [791,597,74]
+    move_crossing(edges,nodes,cells)
+    for i in (88,791,89,566,87):
+        e = edges[i]
+        assert e[15] == (23013759 if i == 87 else way)
+        e[6:8], e[11:13], e[14] = [10.6,2] if i == 87 else [13,4], [2.1,2.1], 'photo'
 
-    # Use the ride's own rounded line and width at every metre. Near the
-    # fork, sampling the unsmoothed line can put 20 cm of kerb in a lane.
+    # Take both paths from the ride itself. Each runs east. Walk from
+    # the Murree fork to Saidpur and then on to the Holy Family turn.
     script = """
         import { Path } from './src/core/route.js';
         import { asgharWidth } from './src/town/asghar.js';
         import { readFileSync } from 'node:fs';
-        const points = JSON.parse(readFileSync(0)).reverse();
-        const path = new Path(points.map(([x,z]) => [x/100,0,z/100,7.6,2,'road']));
-        asgharWidth(path);
-        console.log(JSON.stringify(Array.from({length:591}, (_,m) => path.at(path.length-m))));
+        const [a,b] = JSON.parse(readFileSync(0)).map((points,i) => {
+          const path = new Path(points.map(([x,z]) => [x/100,0,z/100,7,2,'road']));
+          asgharWidth(path, i === 1);
+          return Array.from({length:i ? 259 : path.n}, (_,m) => path.at(path.length-m));
+        });
+        console.log(JSON.stringify([a,b]));
     """
-    centre = json.loads(subprocess.check_output(
-        ['node','--input-type=module','-e',script], input=json.dumps(path).encode()))
-
+    paths = [path([88,791,89,566]),path([86,473,472,87])]
+    east, west = json.loads(subprocess.check_output(
+        ['node','--input-type=module','-e',script], input=json.dumps(paths).encode()))
+    centre = east + west[1:]
+    end = len(centre)-1
     def point(m, lat):
         p = centre[m]
         return (100*(p['x']+lat*p['rx']), 100*(p['z']+lat*p['rz']))
@@ -65,20 +114,26 @@ def widen(index, cells):
         points = []
         for m, p in enumerate(centre):
             half = p['w']/2
-            base = 3.95 if m > 378 else 3.8
-            walk = .9 + 1.3*(half-base)/(6.5-base)
+            # Leave room for the house on the north side at 643 m.
+            walk = 2.2 - .3*max(0,min(1,(m-623)/8,(664-m)/8)) if sign < 0 else 2.2
+            if m < 10:
+                walk = .9 + 1.3*(half-3.8)/2.7
+            if m > end-30:
+                walk = .9 + 1.3*(half-3.5)/1.8
             points.append(point(m, sign*(half + (walk if paved else 0))))
-        # Keep the ends of the low kerb at the yard on the north side.
-        cuts = [0, 220, 224, 277, 281, 590] if sign < 0 else [0, 590]
+        cuts = [0, 220, 224, 277, 281, end] if sign < 0 else [0, end]
         out = [points[0]]
         for a,b in zip(cuts,cuts[1:]):
             out.extend(sh.LineString(points[a:b+1]).simplify(1).coords[1:])
         return out
-
     def strip(paved):
         return sh.Polygon(side(1,paved) + side(-1,paved)[::-1])
 
     road, walk = strip(False), strip(True)
+    # A long straight kerb on the southbound approach spans the bend.
+    # Cut it back to the 6.5 m carriageway before drawing the paving.
+    inbound = sh.LineString(path([42])[-31:])
+    road = road.union(inbound.buffer(325,cap_style="flat"))
     # Open the corners to the side roads, keeping their original lines.
     for a,b,sign in [(126,137,-1), (128,141,1)]:
         mouth = sh.Polygon([point(a,sign*6), point(a,sign*6.6), point(a+3,sign*9),
