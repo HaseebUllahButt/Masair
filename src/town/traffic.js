@@ -426,6 +426,17 @@ export class Locals {
     }
     return false;
   }
+  /** Close behind the crossing somebody has waited for a while to turn round, into the lane where c goes on. c lets him in, one for each stop:
+   *  else a steady stream out of the crossing holds the whole row behind him */
+  turner(c, o) {
+    if (o.nodes[0].back || o.road >= 0 || c.still > 12) return null;
+    for (const b of this.cars) {
+      const q = b.ask, N = q?.nodes[0]; if (b === c || !N?.back || b.still < 5 || this.t - b.whyT > 1 || !/^(no room|meets|crosses|somebody)/.test(b.why ?? '')) continue;
+      const T = c.line; for (let i = Math.max(0, Math.round(o.a)); i < Math.min(T.x.length - 1, o.b + 14); i++)
+        if ((T.x[i] - N.x) ** 2 + (T.z[i] - N.z) ** 2 < 9 && (T.x[i + 1] - T.x[i]) * b.ch + (T.z[i + 1] - T.z[i]) * b.sh < -.7) return b;
+    }
+    return null;
+  }
   /** what the drivers of the big road see of the vehicles in a mouth */
   ghosts(G) {
     this.zipIn(G); if (!this.cars.length) return; const D = this.D; for (const c of this.cars) for (const o of c.zones) { const road = o.road >= 0 ? o.road : o.from ?? -1; if (road < 0 || !o.held) continue; const w = D.where(road, c.x, c.z, o.N.join.s), a = Math.abs(Math.cos(wrap(c.h - D.roads[road].at(w.s, this.p).a))), q = Math.sqrt(1 - a * a), hl = c.hl * a + c.hw * q, hw = c.hw * a + c.hl * q; const s0 = o.road >= 0 ? this.zip(c, o) : null; if (s0 !== null) { const s = Math.max(w.s, s0); G.push(new Ghost(road, c, s, c.hl, -w.w / 2, -w.w / 2 + 2 * c.hw + 1, s - c.hl - 1.5, -w.w / 2, c.v, true)); } /* who comes behind follows him in */ else if (o.road >= 0 && !this.yieldsAtMouth(c, o)) G.push(new Ghost(road, c, o.s - 5, c.hl + 5, -w.w / 2, -w.w / 2 + 2 * c.hw + (c.bike ? .7 : 1.5) /* a car swings wide in the turn */, o.s - c.hl - 10, -w.w / 2, c.v, true)); if (w.lat + hw < -w.w / 2 || w.lat - hw > w.w / 2) continue; G.push(new Ghost(road, c, w.s, hl, w.lat - hw, w.lat + hw, w.s - hl, w.lat - hw, c.v * a, true)); }
@@ -524,6 +535,7 @@ export class Locals {
     const slant = this.slanted(c, o); if (slant && c.broad) return (o.ready = true); /* the stream of the wide road never waits for a ramp, and who takes a ramp just leaves it */
     o.ready = true; const him = this.rider(c, o); if (him) return this.no(c, him);
     const led = this.led(c); if (!led && !slant && this.urged) for (const b of this.cars) { const k = b.ask; if (b !== c && k && !k.held && k.way !== o.way && this.led(b) && (!/^(row|no room|after|lets)/.test(b.why ?? '') || this.clears(b)) && !this.stuck(b, c) && this.same(o, k) && this.cuts(c, o, b, k)) { o.ready = false; return this.no(c, 'lets the row of the rider go: ' + b.id); } }
+    if (!led && !slant) { const b = this.turner(c, o); if (b) { o.ready = false; return this.no(c, 'lets in ' + b.id); } }
     const mine = o.a - c.u - c.hl; if (c.after && (this.t > c.afterT || !this.cars.includes(c.after))) c.after = null; if (c.after) { o.ready = false; return this.no(c, 'after ' + c.after.id); } // his neighbour goes first
     // His number for the turn: the moment he stopped, and eight seconds for each metre to the line. He gets it once
     // when he stops. While he waits he still rolls some millimetres, and two who look at each other in turn would
