@@ -9,7 +9,7 @@ const MID = [[546, -119.91, -3143.67], [552, -125.54, -3145.3], [558, -131.45, -
 const spot = m => { const i = Math.max(1, MID.findIndex(q => q[0] >= m)), [a, x0, z0] = MID[i - 1], [b, x1, z1] = MID[i], t = (m - a) / (b - a); return [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t]; };
 /** the place at metre m, l metres to the north of the middle */
 export const at3 = (m, l) => { const [x, z] = spot(m), [x0, z0] = spot(m - 5), [x1, z1] = spot(m + 5), d = Math.hypot(x1 - x0, z1 - z0); return [x - (z1 - z0) / d * l, z + (x1 - x0) / d * l]; };
-const E1 = 8.6, W1 = 7.4; // from the middle to the walls: four lanes before Saidpur Road, two after it
+const E1 = 8.7, W1 = 7.7; // from the middle to the walls: four lanes before Saidpur Road, two after it
 export const part3 = ({ wall, front }) => {
   const south = (m0, m1, l, list) => front(at3(m0, -l), at3(m1, -l), list), north = (m1, m0, l, list) => front(at3(m1, l), at3(m0, l), list);
   const yard = (w, h, name, face, more = {}) => [w, 0, h, name, face, [], { open: false, deep: Math.max(2, 12.6 / w), ...more }]; // a wall needs 12 square metres of ground
@@ -50,7 +50,7 @@ export const part3 = ({ wall, front }) => {
     ...south(690, 712, 23, [[22, 5, 17.8, 'white house with grey strips', f('panel', 0xc9c9c4, 'square', 0x4f5a5e, 0x85868a, { bays: 6, flank: 1, crest: 0xd3d3ce }), [], { open: false, deep: 12, far: 52 }]]),
     // ---- then Saidpur Road
     ...south(736.6, 746, W1, [yard(9.4, 3, 'old wall with posters and a brown gate', { skin: 'stain', wall: 0x9f998a, gate: 0x57412f, wood: 5.6 }, { deep: 5.4 })]),
-    ...south(746, 771, W1, [[16, 0, 2.6, 'long grey wall with old paint', { skin: 'stain', wall: 0x99958b, panels: 0xc2c0ba, panel: [2.35, 2.7, .15], wood: 6.4 }, [], { open: false, deep: 5.4 }], [9, 0, 2.6, 'end of the long grey wall', { skin: 'stain', wall: 0x99958b, panels: 0xc2c0ba, panel: [2.35, 2.7, .15] }, [], { open: false, deep: 2.4 }]]),
+    ...south(746, 771, W1, [[16, 0, 2.6, 'long grey wall with old paint', { skin: 'stain', wall: 0x99958b, panels: 0xc2c0ba, panel: [2.35, 2.7, .15], wood: 6.4 }, [], { open: false, deep: 5.4 }], [9, 0, 2.6, 'end of the long grey wall', { skin: 'stain', wall: 0x99958b, panels: 0xc2c0ba, panel: [2.35, 2.7, .15] }, [], { open: false, deep: 2.1 }]]),
     ...south(742.4, 760, 14.2, [[17.6, 3, 12, 'old cream house with balconies', f('stain', 0xbbad8a, 'square', 0x4a4a44, 0x857558, { bays: 5, flank: 1, porch: [3, 14.6, 0xb3a88c, 'jali', 1, 2], crest: 0xa3967a }), [], { open: false, deep: 10, far: 46 }]]),
     ...south(762.2, 770.8, 10.4, [[8.6, 3, 9.6, 'high house of bare brick', f('brick', 0xa58c70, 'none', 0x454a4c, 0x7a6a5a), [], { open: false, deep: 10, far: 36 }]]),
     ...south(771.2, 805, W1, [
@@ -134,7 +134,7 @@ export const part3 = ({ wall, front }) => {
 /** the masts and poles of the photos as [metre from Murree Road, metres from the asphalt, 'steel' for a lattice mast, wires]: before Saidpur Road and after it */
 export const POLES3 = {
   '-1': [[707.4, .7, '', 1], [680.6, .7, 'steel', 1], [643.6, .7, '', 1], [606, .7, '', 1]],
-  1: [[711.6, .7, '', 1], [686.4, .7, 'steel', 1], [676, .7, 'steel', 1], [642.8, .7, 'steel', 1], [634, .7, '', 1], [609, .7, 'steel', 1], [579, .7, '', 1]],
+  1: [[712.5, .7, '', 1], [686.4, .7, 'steel', 1], [676, .7, 'steel', 1], [642.8, .7, 'steel', 1], [634, .7, '', 1], [609, .7, 'steel', 1], [579, .7, '', 1]],
 };
 export const POLES3W = {
   '-1': [[938, .7, '', 1], [921, .7, '', 1], [907, .7, '', 1], [857.4, .7, 'steel', 1], [830, .7, 'steel', 1], [806.4, .7, 'steel', 1], [775, .7, '', 1]],
