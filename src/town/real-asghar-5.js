@@ -85,7 +85,7 @@ export const part5 = ({ front }) => {
       [3, 4, 13.2, 'narrow peach house', f('plaster', 0xb8998a, 'few', 0x3b3d3d, 0x7a6256, { bays: 1 }), [S(0, 3, 'home', B('Al-Zainab', null, '#4f7f63', '#dfe6da'), { ...shut, bays: 1, paint: 0x9a968c })], { deep: 11 }]]),
     ...north(1653, 1641.4, W5, [
       [11.8, 3, 9.6, 'grey house with a dark red panel', f('concrete', 0x6f6d70, 'few', 0x2c2d2f, 0x8a86a0, { bays: 3, flank: 1, porch: [.3, 7.6, 0x77757a, 'bars', 2, 2], sheets: [[.8, 1.9, 3.8, 7.4, 0xc08a4a], [2.8, 3.9, 3.8, 7.4, 0xc08a4a], [4.6, 7.4, 3.8, 6.6, 0x5f5c58], [7.7, 11.4, 3.8, 6.6, 0x7a3f3c]] }), [S(0, 3.9, 'cloth', B('SEWA GARMENTS', null, '#5a5350', '#d9d4ca'), { ...open, bays: 1 }), S(3.9, 7.8, 'shoes', null, { ...open, bays: 1, plain: '#c9c8c4' }), S(7.8, 11.8, 'cloth', null, { ...open, ...awn, bays: 1, plain: '#c9c8c4' })], { deep: 10 }]]),
-    ...north(1641, 1628.2, W5, [[14.6, 0, 2.8, 'cream wall with a blue gate', { skin: 'plaster', wall: 0xc4b092, high: 2.7, gate: [1, 3.4, 0x2f5f9a] }, [], { open: false, deep: 2 }]]),
+    ...north(1641, 1628.2, W5 + .4, [[14.6, 0, 2.8, 'cream wall with a blue gate', { skin: 'plaster', wall: 0xc4b092, high: 2.7, gate: [1, 3.4, 0x2f5f9a] }, [], { open: false, deep: 2 }]]),
     ...north(1641, 1629, 16, [[14.4, 3, 9.8, 'bare block house behind the cream wall', f('concrete', 0x85827a, 'none', 0x2c2d2f, 0x66625a, { bays: 3, flank: 1 }), [], { open: false, deep: 11, far: 40 }]]),
     ...north(1628, 1619.4, W5, [
       [9, 0, 2.2, 'old brick wall with the green board', { skin: 'brick', wall: 0xb3a596, high: 2 }, [], { open: false, deep: 2, boards: [B(null, 'زچہ بچہ ہسپتال', '#22352f', '#e3e8e2', { u: 1.4, v: 2.2, w: 3 })] }]]),
