@@ -132,8 +132,8 @@ function around(F, W, h, S, step, k) {
 function garlands(F, W, top, d, id, lod) { const R = dice(id + 'hang'), C = [0xd0287c, 0xe8c11f, 0xf0ece0, 0xc21f34, 0x2f9fc0, 0xe06a9a, 0xd9782a], step = lod ? .6 : .2; F.m.hush(() => { for (let u = .12; u < W - .25; u += step) { if (R.is(.06)) continue; const w = step * R.in(.7, 1.05), l = R.in(.8, 1.75), c = m(L.CLOTH, R.of(C)); F.wall(u, u + w, top - l, top, d + R.in(-.1, .06), c, 1, .85); if (!lod && R.is(.1)) { const r = R.in(.2, .32), y = top - R.in(.5, 1.2); F.box(u - .08, u + 2 * r - .08, y - r, y + r, d + .05, d + .1, m(L.CLOTH, R.of(C)), 'b'); F.box(u + .02, u + 2 * r - .18, y - r + .1, y + r - .1, d + .1, d + .13, m(L.CLOTH, 0xf0ece0), 'b'); } } }); }
 /** a wall of narrow tiles in two colours */
 function striped(F, a, z, top, [light, deep, pale = light], lod, id) {
-  if (z - a < .1) return; F.wall(a, z, .06, top, .014, m(L.PLASTER, light), .95, .9); const R = dice(id + 'tiles' + a.toFixed(1)), k = [m(L.PLASTER, deep), m(L.PLASTER, dark(deep, 1.5)), m(L.PLASTER, pale)]; if (lod) return;
-  F.m.fine(() => { for (let v = .1; v < top - .1; v += .1) for (let u = a + R.in(0, .25); u < z - .05;) { const w = R.in(.22, .5); F.wall(u, Math.min(z, u + w), v, v + .085, .018, R.of(k), .95); u += w + R.in(.02, .4); } });
+  if (z - a < .1) return; F.wall(a, z, .06, top, .014, m(L.PLASTER, light), .95, .9); const R = dice(id + 'tiles' + a.toFixed(1)), k = [m(L.PLASTER, deep), m(L.PLASTER, dark(deep, 1.3)), m(L.PLASTER, pale)]; if (lod) return;
+  F.m.fine(() => { for (let v = .1; v < top - .07; v += .07) for (let u = a + R.in(0, .2); u < z - .05;) { const w = R.in(.13, .3); F.wall(u, Math.min(z, u + w), v, v + .066, .018, R.of(k), .95); u += w + R.in(.01, .28); } });
 }
 /** the boards of the entry on its front */
 export function hung(F, W, S, Du, board, before = () => 0) {
