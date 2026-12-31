@@ -68,13 +68,13 @@ const NORTH = [
   ...north(284.6, 259.6, [
     [12.6, 1, 4, 'tyre workshop', f('brick', 0x86705f, 'none', 0x3f4448, 0x6a5f52, { rings: [[.6, 12]] }), [S(0, 5, 'home', null, { wall: 0x9a8a74 }), S(5, 12.6, 'auto', null, { ...open, bays: 2, plain: '#6b6256' })], { deep: 8 }],
     [14, 3, 10.6, 'beige workshop house', f('stain', 0xa9a090, 'few', 0x454a4c, 0x8d836e, { bays: 4 }), [S(0, 9.4, 'auto', null, { ...open, bays: 2, plain: '#8d836e' }), S(9.4, 14, 'auto', null, { ...shut, bays: 1, paint: DARK, plain: '#8d836e' })], { deep: 10 }]], 8.8),
-  ...north(257.6, 250.6, [[7, 3, 12, 'beige stair tower house', f('stain', 0xa8a194, 'square', 0x454a4c, 0x8d836e, { bays: 3, strip: [2.6, 3.8, 0x4a5256] }), [], { open: false, deep: 9 }]], 15),
-  ...north(248, 222, [[26, 0, 2.5, 'yellow yard wall', { skin: 'stain', wall: 0xaa9d78 }, [], { open: false, deep: 4, trees: [[-6.2, 7.1, 0], [5, 3.75, 1], [17, 3.1, 5]] }]], 16.9),
+  ...north(257.6, 250.6, [[7, 3, 12, 'beige stair tower house', f('stain', 0xa8a194, 'square', 0x454a4c, 0x8d836e, { bays: 3, strip: [2.6, 3.8, 0x4a5256] }), [], { open: false, deep: 9 }]], 19.8),
+  ...north(248, 222, [[26, 0, 2.5, 'yellow yard wall', { skin: 'stain', wall: 0xaa9d78 }, [], { open: false, deep: 4, trees: [[-4.8, 2.9, 8], [6.6, 3.75, 1], [17, 3.1, 5]] }]], 16.9),
   ...north(220, 212.5, [wall('bare grey wall', 7.5, 3, 'stain', 0x8f8b84, {}, 4)], 9),
   ...north(212.3, 178, [[34.3, 3, 11.4, 'Razzaq house', f('panel', 0xb0a798, 'band', 0x4a5a64, 0x9c9282, { bays: 9, belt: 0xbfb6a6, side: ['plaster', 0xbcb8ae], clean: 1 }), [S(0, 8, 'office', B('BOOKING OFFICE', null, '#e3dfd2', '#8f3634'), { bays: 2 }), S(8, 20, 'home', null, { ...shut, bays: 3, paint: GREY, plain: '#a89a80' }), S(20, 34.3, 'home', null, { ...shut, bays: 4, paint: GREY, plain: '#a89a80' })], { deep: 11, boards: [B('RAZZAQ', null, '#b0a798', '#c79a35', { u: 14, v: 9.6, w: 6 })] }]], 11.4),
   ...north(195, 177.6, [[17.4, 0, 2.5, 'dark blue picture wall', { skin: 'plaster', wall: 0x56606f }, [], { open: false, deep: 1.8, trees: [[18.8, -4.6, 3]] }]], 9),
-  ...north(177, 160.6, [[16.4, 4, 14.4, 'white and blue school house', f('ribbed', 0xcfd2d3, 'band', 0x4c5a68, 0x8b99a6, { bays: 5, belt: 0x93a3b2 }), [], { open: false, deep: 9 }]], 18.8),
-  ...north(177.2, 158.2, [[19, 0, 2.3, 'painted school wall', { skin: 'plaster', wall: 0x939c92, gate: 0x4f5a64 }, [], { open: false, deep: 1.8, trees: [[12.2, -3.4, 8]] }]], 9), // the biggest tree of the road, measured in four photos: metre 165, 12 m from the middle
+  ...north(177, 160.6, [[16.4, 4, 14.4, 'white and blue school house', f('ribbed', 0xcfd2d3, 'band', 0x4c5a68, 0x8b99a6, { bays: 5, belt: 0x93a3b2 }), [], { open: false, deep: 9 }]], 23),
+  ...north(177.2, 158.2, [[19, 0, 2.3, 'painted school wall', { skin: 'plaster', wall: 0x939c92, gate: 0x4f5a64 }, [], { open: false, deep: 1.8, trees: [[10.8, -6, 8]] }]], 9), // the biggest tree of the road, measured in four photos: metre 165, 12 m from the middle
   ...north(158, 152.2, [[5.8, 2, 7.6, 'light green house', f('plaster', 0xa3aea0, 'square', 0x454a4c, 0x7f8a7c, { bays: 2 }), [], { open: false, deep: 9 }]], 13.2),
   ...north(158, 152.2, [wall('teal gate', 5.8, 2.5, 'plaster', 0x9aa396, { gate: 0x47686a }, 3)], 9),
   ...north(152, 134.6, [[17.4, 3, 11, 'stained concrete house', f('stain', 0x87847d, 'square', 0x34383a, 0x6d6960, { bays: 4, porch: [1, 16, 0x7d7a72, 'ledge', 1, 2] }), [], { open: false, deep: 9 }]], 12.6),
