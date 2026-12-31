@@ -24,7 +24,7 @@ export const part2 = ({ south, north, wall, front }) => {
       [5, 2, 7, 'white painted brick house', f('brick', 0xc0ae94, 'none', 0x454a4c, 0x8d8a82, { side: ['stain', 0xaca698] }), [], { open: false, deep: 7 }]]),
     ...south(412.1, 420, [wall('wall with green cloth', 7.9, 2.4, 'stain', 0x99948a, { gate: 0x48695a }, 2.4)]),
     ...south(420, 440.4, [
-      [4.4, 2, 7.4, 'beige block house', f('stain', 0xb0a48a, 'few', 0x454a4c, 0x8d836e, { bays: 1, low: 0x94866a }), [], { open: false, deep: 9 }],
+      [4.4, 2, 7.4, 'beige block house', f('stain', 0xb0a48a, 'few', 0x454a4c, 0x8d836e, { bays: 1, low: 0x94866a }), [], { open: false, deep: 9, far: 45 }],
       [16, 3, 10.8, 'balcony house with a green cloth', f('plaster', 0xaca799, 'few', 0x454a4c, 0x8d8a82, { bays: 5, porch: [.3, 15.7, 0x99958a, 'bars', 1, 2], sheets: [[3.4, 7.4, 4.6, 10, 0x3a5f4c]] }), [S(0, 4.6, 'home', null, { ...shut, bays: 2, paint: 0x84504a, plain: '#8f8d88' }), S(4.6, 10, 'auto', null, { ...open, ...awn, bays: 2, plain: '#2a2a2c' }), S(10, 16, 'home', null, { ...open, ...awn, bays: 2, plain: '#b9a24c' })], { deep: 10 }]]),
     ...south(440.5, 454.6, [[14.1, 0, 2.8, 'old brick yard wall', { skin: 'brick', wall: 0x9ab1b8 }, [], { open: false, deep: 2, trees: [[7.4, -7, 8]] }]]),
     ...south(454.8, 476.2, [
@@ -84,11 +84,11 @@ export const part2 = ({ south, north, wall, front }) => {
     ...north(330, 301.4, [[28.6, 0, 2.6, 'white stained wall behind the open ground', { skin: 'stain', wall: 0xaeaaa1, gate: 0x6a453c }, [], { open: false, deep: 2, trees: [[9.5, .7, 8], [21, 1.4, 0]] }]], 15),
     // no picture looks behind the trees and the open ground: ordinary houses, so that no empty land shows there
     ...north(329, 301.6, [
-      [12.4, 3, 10.6, 'plain house behind the open ground', f('stain', 0xa59a88, 'square', 0x454a4c, 0x8d836e, { bays: 4, flank: 1 }), [], { open: false, deep: 9 }],
-      [15, 2, 7.4, 'low house behind the open ground', f('plaster', 0xb0a898, 'square', 0x454a4c, 0x8d8a82, { bays: 5, flank: 1 }), [], { open: false, deep: 9 }]], 25),
+      [12.4, 3, 10.6, 'plain house behind the open ground', f('stain', 0xa59a88, 'square', 0x454a4c, 0x8d836e, { bays: 4, flank: 1 }), [], { open: false, deep: 9, far: 45 }],
+      [15, 2, 7.4, 'low house behind the open ground', f('plaster', 0xb0a898, 'square', 0x454a4c, 0x8d8a82, { bays: 5, flank: 1 }), [], { open: false, deep: 9, far: 45 }]], 25),
     ...north(365, 337, [
-      [13, 2, 7.6, 'low house behind the garden', f('plaster', 0xaca392, 'square', 0x454a4c, 0x8d8a82, { bays: 4, flank: 1 }), [], { open: false, deep: 9 }],
-      [15, 3, 10.8, 'plain house behind the garden', f('stain', 0xb2a998, 'square', 0x454a4c, 0x8d836e, { bays: 5, flank: 1 }), [], { open: false, deep: 9 }]], 29),
+      [13, 2, 7.6, 'low house behind the garden', f('plaster', 0xaca392, 'square', 0x454a4c, 0x8d8a82, { bays: 4, flank: 1 }), [], { open: false, deep: 9, far: 45 }],
+      [15, 3, 10.8, 'plain house behind the garden', f('stain', 0xb2a998, 'square', 0x454a4c, 0x8d836e, { bays: 5, flank: 1 }), [], { open: false, deep: 9, far: 45 }]], 29),
   ];
   return [...SOUTH, ...NORTH];
 };
