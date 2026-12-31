@@ -2,6 +2,7 @@
 // One vertex = position, normal, uv, colour (sRGB) + shade, and [layer, sign?, glow, sway].
 // glow 0..255 shines by day too (and more at night). atNight(level 0..1, kind 0..7) shines only with the lamps:
 // kind 0 to 3 warm bulbs, 4 and 5 white tubes, 6 a string of small lights, 7 a television; on plain layers the own colour shines.
+import { BOARDS, LETTERS } from './sheet-size.js';
 import { PRINTS, PRINTED } from './fronts.js';
 export const L = { PLASTER: 0, CONCRETE: 1, BRICK: 2, TILE: 3, SHUTTER: 4, WINDOW: 5, SHEET: 6, STONE: 7, WOOD: 8, CLOTH: 9, PAVE: 10, GROCERY: 11, CLOTHES: 12, MEDS: 13, KITCHEN: 14, METAL: 15, PHONES: 16, GOLD: 17, POSTERS: 18, PANEL: 19, BARK: 20, LEAF: 21, OFFICE: 22, STAIN: 23, FARWALL: 24, FARSHOP: 25, GRILLE: 26, ARCH: 27, SWEETS: 28, ROLLS: 29, SHOES: 30, TOOLS: 31, BOOKS: 32, BARBER: 33, JALI: 34, ROAD: 35 };
 // metres covered by one repeat of each layer
@@ -19,7 +20,7 @@ export const chance = (x, y, z) => { const s = Math.sin(Math.round(x * 2) * 12.9
 
 const WHITE = { 16: 1, 8: .86, 0: .7 };
 export class Mesh {
-  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; this.off = 0; this.ids = new Set(); this.plants = []; } // ids: the written signs on it
+  constructor(n = 4096) { this.n = 0; this.t = 0; this.room(n); this.idx = new Uint32Array(n * 2); this.quiet = 0; this.soft = []; this.lights = []; this.small = 0; this.tiny = []; this.off = 0; this.day = false; this.ids = new Set(); this.plants = []; } // ids: the written signs on it
   /** a soft pool of light on the ground: colour as 0xrrggbb, power about 0.5 for a shop, radius in metres */
   /** dim: a street of the town, where the lamps of many shops fall on the same narrow ground. How much of the light stays there, and it is nearer to white, or the road looks like sand and white clothes have no folds */
   light(x, y, z, c, power, radius) { if (this.off) return; if (this.dim) power *= this.dim; const f = i => { const v = ((c >> i & 255) / 255) ** 2.2; return (this.dim ? v + (WHITE[i] - v) * .45 : v) * power; }; this.lights.push(x, y, z, f(16), f(8), f(0), radius); }
@@ -37,6 +38,8 @@ export class Mesh {
   }
   v(x, y, z, nx, ny, nz, u, v, c, ao, layer, sign = 0, glow = 0, sway = 0) {
     if (this.off) return 0; if (this.n === this.cap) this.room(this.cap * 2);
+    // day: a shop room that its tubes light by day too. Every wall, shelf and person in it gets the same light (material.js says how much), and by night it stays as it was
+    if (this.day && !sign && glow !== 255) glow = 263 | Math.round(15 * Math.sqrt(Math.min(1, glow > 255 ? (glow >> 3 & 15) / 15 : (glow / 255) ** 2 * 1.55))) << 3; // kind 7: the light of the night, on a finer scale
     const i = this.n++, p = i * 3, q = i * 4;
     this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z; this.nor[q] = nx * 127; this.nor[q + 1] = ny * 127; this.nor[q + 2] = nz * 127; this.uv[i * 2] = u; this.uv[i * 2 + 1] = v;
     this.col[q] = c >> 16; this.col[q + 1] = c >> 8 & 255; this.col[q + 2] = c & 255; this.col[q + 3] = ao < 0 ? 0 : ao > 1 ? 255 : ao * 255;
@@ -73,13 +76,7 @@ export class Mesh {
 }
 
 /** gives every sign its number: the shader finds the colours by it */
-export const openSheet = s => { sheets(s); s.rects.forEach((r, i) => { r.id = i; }); golden(s); return s; };
-/** The gold streets have some 400 jewellers. Each name of GOLDEN (dev/sign-names.js) with each trade is a board of its own, so no name comes back. The sheet holds every
- *  line once; such a board only points to its two lines and needs no row in the colour table. The number of a board: trade x names + name, as src/town/shop-names.js deals them */
-function golden(s) {
-  if (!s.gold || s.group.gold) return; const { names, trades } = s.gold, all = s.group.gold = [], at = i => s.rects[i];
-  for (let t = 0; t < trades.length; t++) names.forEach(([ur, ...own], n) => { const [look, id] = own[t % own.length], a = at(id), b = at(trades[(t + n) % trades.length][ur][look]); all.push(s.rects.length); s.rects.push(Object.assign([...a], { id: a.id, lines: [[b, 0, .375], [a, .375, 1]] })); });
-}
+export const openSheet = s => { sheets(s); s.rects.forEach((r, i) => { r.id = i; }); return s; };
 /** the names of the trades below hang as printed sheets too: the same letters in the colours of PRINTS (fronts.js), as new rows at the end of the colour
  *  table (4096 rows in material.js). s.prints: place of a name on the sheet -> its new rows. The page and the workers both call this, so the numbers agree */
 export function sheets(s) {
@@ -96,7 +93,7 @@ export class Frame {
   /** w = the length of a wall: nothing drawn on it may pass its two ends */
   at(u, v, d) { if (this.w !== undefined) u = u < 0 ? 0 : u > this.w ? this.w : u; return [this.o[0] + this.rx * u + this.nx * d, this.o[1] + v, this.o[2] + this.rz * u + this.nz * d]; }
   sub(u, v, d, turn = 0) { const p = this.at(u, v, d), c = Math.cos(turn), s = Math.sin(turn); return new Frame(this.m, p[0], p[1], p[2], this.rx * c + this.nx * s, this.rz * c + this.nz * s); }
-  uv(mat, u, v) { const s = SIZE[mat.l]; return [u / s, -v / s]; }
+  uv(mat, u, v) { if (mat.s) return [u / mat.s[0], -v / mat.s[1]]; const s = SIZE[mat.l]; return [u / s, -v / s]; } // mat.s: this wall has bricks of its own size
   /** upright wall piece facing out. ao = shade at the bottom and at the top */
   wall(u0, u1, v0, v1, d, mat, a0 = 1, a1 = a0, fit) {
     if (u1 - u0 < .01 || v1 - v0 < .01) return;
@@ -109,8 +106,7 @@ export class Frame {
   picture(u0, u1, v0, v1, d, r, glow, back = false) { const P = [this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)]; this.stamp(back ? P.reverse() : P, r, glow, back); }
   /** a sign on any four corners: low left, low right, high right, high left. r[7] = a painted advert from the other sheet */
   stamp(P, r, glow, back = false) {
-    if (r.lines) { for (const [one, a, b] of r.lines) this.stamp((back ? [[3, 0, b], [2, 1, b], [2, 1, a], [3, 0, a]] : [[0, 3, a], [1, 2, a], [1, 2, b], [0, 3, b]]).map(([i, j, t]) => P[i].map((v, k) => v + (P[j][k] - v) * t)), one, glow, back); return; } // the name over the trade, each a drawing of its own
-    if (!r[7]) this.m.ids.add(r.from ?? r.id); const e = r[7] ? 1.5 : 0, W = r[7] ? 2048 : 4096, H = r[7] ? 1536 : 6144, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
+    if (!r[7]) this.m.ids.add(r.from ?? r.id); const e = r[7] ? 1.5 : 0, { w: W, h: H } = r[7] ? BOARDS : LETTERS, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
     this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0x010101 * (r[7] ? 170 + chance(P[0][0], 0, P[0][2]) * 70 | 0 : 200 + chance(P[0][0], 0, P[0][2]) * 55 | 0), 1, r.id & 255, 1 | (pale(r[4]) ? 2 : 0) | (r[7] ? 4 : 0) | r.id >> 8 << 3, glow);
   }
   /** box between two corners. skip = letters of faces to leave out: f(ront) b(ack) l r t(op) u(nderside) */

@@ -8,6 +8,7 @@ import { simple, pixel } from '../look/simple.js';
 import * as THREE from 'three';
 import { picture, firstStack, firstPicture } from '../core/pictures.js';
 import { signSheets } from './sheets.js';
+import { LETTERS } from './sheet-size.js';
 import { sheets as addPrints } from './mesh.js';
 import { leafMaterial } from './trees.js';
 
@@ -41,7 +42,7 @@ export function cityLike(mat, kind, name) {
 }
 export async function cityMaterial(ctx) {
   const level = ctx.quality?.level ?? 2, low = level === 0, dir = folder(level), R = ctx.renderer;
-  const sheets = signSheets(ctx, R.capabilities.maxTextureSize < 6144 ? 'low/' : dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = wallPictures(ctx), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(addPrints(s).rects); });
+  const sheets = signSheets(ctx, R.capabilities.maxTextureSize < LETTERS.h ? 'low/' : dir), [letters, marks] = sheets.maps, [walls, bumps, boards] = wallPictures(ctx), maps = [walls, bumps, boards, letters, marks], colours = { value: null }, sheet = fetch(root + 'city/sheet.json').then(r => r.json()).then(s => { colours.value = inks(addPrints(s).rects); });
   const u = { uWalls: walls, uBumps: bumps, uLetters: letters, uMarks: marks, uBoards: boards, uInks: colours, uTime: ctx.uniforms?.time ?? { value: 0 }, uLit: { value: 1 }, uSky: { value: 2.3 }, uLamps: ctx.uniforms?.lamps ?? { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.name = 'city'; m.tune = family; m.customProgramCacheKey = () => 'pindi-city'; const uKind = { value: new THREE.Vector4(...KIND.houses) };
   forPieces(m).onBeforeCompile = s => { withPieces(s);
@@ -56,7 +57,7 @@ export async function cityMaterial(ctx) {
       #endif
       vec3 own = tint.rgb; vec4 key = aux;
       #ifdef MANY_WAYS
-      if ( uKind.w > 0.5 ) { transformed = bent; own = wear( aux.y, own, aux.w ); key = vec4( aux.x, 0.0, 0.0, 0.0 ); }
+      if ( uKind.w > 0.5 ) { transformed = bent; own = wear( aux.y, own, aux.w, uLamps ); key = vec4( aux.x, 0.0, 0.0, 0.0 ); }
       else if ( uKind.z > 0.2 && uKind.z < 0.5 ) { transformed = bent; own = parkPaint( aux.y, own, manyC, position.y ); key = vec4( aux.x, 0.0, aux.z, 0.0 ); manyC = vec3( 1.0 ); } // a parked bike: bikeshapes.js
       #endif
       vTint = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 );
@@ -64,7 +65,7 @@ export async function cityMaterial(ctx) {
       vTint *= manyC;
       #endif
       vA = vec4( uKind.z > 0.5 ? vec2( 0.0 ) : wuv, tint.a, 0.0 ); float sg = step( 0.5, key.y ), pale = mod( floor( key.y * 0.5 ), 2.0 ), pic = mod( floor( key.y * 0.25 ), 2.0 ); vB = vec4( key.x + 256.0 * floor( key.y * 0.125 ), sg + pic, 0.0, 0.0 ); // Frame.picture packs these
-      if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; }
+      if ( key.z > 127.5 ) { float k = key.z - 128.0; vB.w = mod( k, 8.0 ); vB.z = ( k - vB.w ) / 120.0 * uLamps; if ( vB.w > 6.5 && key.x != 5.0 && key.x != 26.0 && key.x != 22.0 && key.x != 24.0 ) vA.w = 1.3 * ( 1.0 - uLamps ); } // kind 7 on a wall: a shop room with tubes, lit by day too (day in mesh.js)
       else { float k = key.z / 127.5; vA.w = k * k * uLit * mix( pale > 0.5 ? 2.2 : 4.4, pale > 0.5 ? 1.5 : sg > 0.5 ? 5.2 : 7.0, uLamps ) + ( pale > 0.5 ? 0.10 : sg * 0.22 ) * uLamps; } // signs without tubes get a little light from the street
       if ( uKind.w > 0.5 ) vB.y = -1.0;
       ${SWAY}`);
@@ -80,8 +81,8 @@ export async function cityMaterial(ctx) {
         // all four pixels of a group belong to one triangle, so the branch does not disturb the choice of sharpness
         if ( sign_ ) { bumpN = vec3( 0.5, 0.5, 0.42 ); // only the picture that is needed is read
           if ( vB.y > 1.5 ) baseC = texture( uBoards, vA.xy ).rgb;
-          else { // half a pixel of softness on each side of an edge, at any distance. The sheet is 4096 x 6144 and counts 8 texels from out to in
-            float soft = clamp( 320.0 * sqrt( length( dFdx( vA.xy ) * vec2( 1.0, 1.5 ) ) * length( dFdy( vA.xy ) * vec2( 1.0, 1.5 ) ) ), 0.03, 0.5 ), thin = ${low ? '0.455' : '0.5'}, f = smoothstep( thin - soft, thin + soft, texture( uLetters, vA.xy ).r ), g = smoothstep( 0.5 - soft * 0.5, 0.5 + soft * 0.5, texture( uMarks, vA.xy ).r ); int id = int( vB.x + 0.5 );
+          else { // half a pixel of softness on each side of an edge, at any distance. The sheet (sheet-size.js) counts 8 texels from out to in
+            float soft = clamp( 320.0 * sqrt( length( dFdx( vA.xy ) * vec2( 1.0, ${(LETTERS.h / LETTERS.w).toFixed(2)} ) ) * length( dFdy( vA.xy ) * vec2( 1.0, ${(LETTERS.h / LETTERS.w).toFixed(2)} ) ) ), 0.03, 0.5 ), thin = ${low ? '0.455' : '0.5'}, f = smoothstep( thin - soft, thin + soft, texture( uLetters, vA.xy ).r ), g = smoothstep( 0.5 - soft * 0.5, 0.5 + soft * 0.5, texture( uMarks, vA.xy ).r ); int id = int( vB.x + 0.5 );
             vec3 ground = texelFetch( uInks, ivec2( id, 0 ), 0 ).rgb; baseC = mix( mix( ground, texelFetch( uInks, ivec2( id, 2 ), 0 ).rgb, g ), mix( texelFetch( uInks, ivec2( id, 1 ), 0 ).rgb, ground, g ), f ); }
           baseC = mix( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) * vec3( 0.78, 0.74, 0.66 ) + 0.07, baseC, vTint.x ); } // bleached by the sun
         else { baseC = texture( uWalls, wuvl ).rgb; if ( vB.x > 27.5 && vB.x < 33.5 || vB.x > 10.5 && vB.x < 18.5 && vB.x != 15.0 && vB.x != 17.0 ) baseC = mix( vec3( dot( baseC, vec3( 0.3, 0.55, 0.15 ) ) ), baseC, 0.62 ) * vec3( 1.0, 0.97, 0.90 ); baseC *= vTint; bumpN = farOff < 42.0 ? texture( uBumps, wuvl ).xyz : vec3( 0.5, 0.5, vB.x == 22.0 ? 0.12 : 0.75 ); }
@@ -105,14 +106,14 @@ export async function cityMaterial(ctx) {
           #endif
           reflectedLight.directDiffuse += th * sh * diffuseColor.rgb * directionalLights[ 0 ].color * vec3( 0.28, 0.25, 0.07 ); }
         #endif
-        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= sign_ ? 0.12 : mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) ); // a board stays readable along the sun
+        reflectedLight.indirectSpecular *= amb * amb; reflectedLight.directDiffuse *= sign_ ? 0.30 : mix( 0.42, 0.70, vA.z ); reflectedLight.directSpecular *= sign_ ? 0.02 : mix( 1.0, 0.35, smoothstep( 0.3, 0.7, roughnessFactor ) ); // a board stays readable along the sun
         if ( lamps > 0.0 ) { float lit = vB.x == 21.0 ? 0.0 : lamps * smoothstep( 0.90, 0.98, FACES.y ); reflectedLight.directDiffuse *= 1.0 - lit; reflectedLight.directSpecular *= 1.0 - lit; reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.52, 0.98, 0.62 ), lit ); reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 1.30, 1.0, 0.70 ), lit ); } // floors before the shops get the same night as the road: no moon, no blue (NIGHT in look/ground.js)`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += baseC * vA.w;
         if ( lamps > 0.0 && vB.z > 0.0 ) { float lum = dot( baseC, vec3( 0.34 ) ), k = vB.w, y = fract( vA.y ), b = -1.0, g = vB.z; // windows: the glass shines, bars and curtains stand before it. b: the colour of the bulb, g: how strong
           if ( vB.x == 5.0 || vB.x == 26.0 ) { b = k; g *= mix( 1.25, 0.45, y ) * mix( min( lum * 3.0, 0.7 ), 1.0, smoothstep( 0.10, 0.045, lum ) ); }
           else if ( vB.x == 22.0 || vB.x == 24.0 ) { bool pane = vB.x == 22.0; float w = vA.x / 1.8, r = roll( pane ? vec2( floor( w ), k * 7.0 + 1.0 ) : floor( vA.xy ) + k * 3.0 ); b = floor( r * ( pane ? 17.0 : 19.0 ) );
             g *= r < ( pane ? 0.34 : 0.30 ) ? pane ? ( 0.35 + 5.0 * lum ) * smoothstep( 0.0, 0.05, 0.49 - abs( fract( w ) - 0.5 ) ) : 0.8 * smoothstep( 0.055, 0.03, lum ) : 0.0; }
-          else g *= k > 5.5 && k < 6.5 ? mix( 9.0 * smoothstep( 0.34, 0.16, abs( fract( vA.y * 9.0 ) - 0.5 ) ), 3.0, smoothstep( 8.0, 30.0, farOff ) ) : 4.5;
+          else g *= k > 6.5 ? 4.5 * g : k > 5.5 ? mix( 9.0 * smoothstep( 0.34, 0.16, abs( fract( vA.y * 9.0 ) - 0.5 ) ), 3.0, smoothstep( 8.0, 30.0, farOff ) ) : 4.5;
           totalEmissiveRadiance += ( b < 0.0 ? baseC : bulb( b ) ) * g; }`);
   };
   m.customProgramCacheKey = () => 'pindi-city';

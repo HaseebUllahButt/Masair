@@ -4,16 +4,17 @@
 // A street here is one mapped way with all its pieces between two crossings, as one Path like the main road has
 // (core/route.js): place s, side lat, heading, width, height. It exists as soon as all its cells are loaded, so the numbers never
 // depend on the order in which cells come in.
+import { ASGHAR, asgharWidth } from './asghar.js';
 import { level, narrow } from './isb-ramps.js';
-import { marketWay, flatEdge, pairedEdge } from './market.js';
+import { JAMIA, marketWay, flatEdge, pairedEdge } from './market.js';
 import { Path } from '../core/route.js';
 export const CELL = 200, CM = .01;
 // names as people say them, and Urdu where the map has none
 const NAMES = { 'Road 6': ['Sixth Road', 'سکستھ روڈ'], 'Road 5': ['Fifth Road', 'ففتھ روڈ'], 'Road 4B': ['Fourth B Road', 'فورتھ بی روڈ'], 'Saidpur Road': [, 'سید پور روڈ'], 'Asghar Mall Road': [, 'اصغر مال روڈ'], 'Kartarpura Road': [, 'کرتارپورہ روڈ'], 'Iqbal Road': [, 'اقبال روڈ'], 'Kohati Bazaar': [, 'کوہاٹی بازار'], 'Jamia Masjid Road': [, 'جامع مسجد روڈ'], 'Imam Barra Road': [, 'امام باڑہ روڈ'], 'Sarafa Bazar': [, 'صرافہ بازار'], 'New Sarafa Bazar': [, 'نیا صرافہ بازار'], 'Purana Qilla Road': [, 'پرانا قلعہ روڈ'], 'Landa Bazaar': [, 'لنڈا بازار'], 'Urdu Bazar': [, 'اردو بازار'], 'Fowara Chowk': [, 'فوارہ چوک'] };
-/** round islands in the middle of a crossing: place, radius, and how far the asphalt goes round it. Traffic keeps left round them */
-const ISLANDS = [[-275.2, -2392.78, 2.6, 7.4]]; // Banni Chowk
+/** round islands in the middle of a crossing: place of the crossing, radius, how far the asphalt goes round it, and how far the island stands from the crossing point (east, south). Traffic keeps left round them */
+const ISLANDS = [[-275.2, -2392.78, 2.25, 7.4, 1.1, 3]]; // Banni Chowk: the kerb is measured in the film 6vLalxe4Hiw, the place in the view from above and in five street pictures of 2026
 const LANES = new Set(['living_street', 'service', 'residential', 'pedestrian', 'footway']);
-export const tightLane = (S, w) => LANES.has(S.cls) || S.cls === 'tertiary' && w < 3.6;
+export const concreteStreet = (S, w) => S.edges[0][15] === JAMIA || LANES.has(S.cls) || S.cls === 'tertiary' && w < 3.6;
 const BOX = 16, REACH = 30, RUN = 16; // metres: squares of the search, how far a street counts for the ground, pieces in one search block
 const outlines = L => { const A = L.box = new Float64Array(L.length * 4); L.forEach((b, i) => A.set([b.x0, b.x1, b.z0, b.z1], i * 4)); return A; };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -58,7 +59,7 @@ export class Town {
   add(index, pack, load, shut) {
     if (this.packs.some(p => p.name === pack)) return; const mark = pack && pack + ':', n0 = this.nodes.length, e0 = this.edges.length; this.packs.push({ name: pack, mark, load }); if (pack) this.first[pack] = e0; for (const c of index.cells) this.names.add(mark + c);
     const nodes = index.nodes.map(([id, x, z, y, kind, join]) => ({ id: n0 + id, x: x * CM, z: z * CM, y: y * CM, kind, join: join && { road: join[0], s: join[1], old: join[2], w: join[3] }, ends: [] })); for (const n of nodes) this.nodes.push(n);
-    this.islands.push(...ISLANDS.flatMap(([x, z, r, rim]) => { const N = nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x, z: N.z, r, rim }] : []; }));
+    this.islands.push(...ISLANDS.flatMap(([x, z, r, rim, dx, dz]) => { const N = nodes.find(n => Math.hypot(n.x - x, n.z - z) < 2); return N ? [N.island = { N, x: N.x + dx, z: N.z + dz, r, rim }] : []; }));
     this.joins.push(...nodes.filter(n => n.join && this.route[n.join.road]));
     const E = pack ? index.edges.map(e => { e = e.slice(); e[0] += e0; e[1] += n0; e[2] += n0; e[13] = e[13].map(c => mark + c); return e; }) : index.edges, high = new Map((index.structures ?? []).map(([i, l]) => [e0 + i, l])), ways = new Map(E.map(e => [e, e[15] + ' ' + (high.get(e[0]) ?? 0) + ' '])), way = e => ways.get(e) /* a street has one level: where a way climbs onto a bridge, the bridge is a street of its own */, first = new Map(); for (const e of E) { const k = way(e) + e[1]; this.edges.push(e); first.set(k, [...(first.get(k) ?? []), e]); }
     const used = new Set(), into = new Map(); for (const e of E) { const k = way(e) + e[2]; into.set(k, (into.get(k) ?? 0) + 1); } const start = e => (into.get(way(e) + e[1]) ?? 0) === (e[1] === e[2] ? 1 : 0); // no other piece of the way ends where this one begins
@@ -102,6 +103,7 @@ export class Town {
     }
     if (S.pack === 'isb' && (S.a.join || S.b.join)) level(this, S, pts); else if (S.pack === 'isb') narrow(S, pts);
     const P = S.path = new Path(pts); P.flat = true; P.tag = 'town ' + S.id; S.box = [Math.min(...P.x), Math.max(...P.x), Math.min(...P.z), Math.max(...P.z)];
+    if (S.edges[0][15] === ASGHAR) asgharWidth(P);
     for (const e of S.edges) { const n = this.nodes[e[1]], q = P.nearest(n.x, n.z); S.at.push(q.s); if (!S.shut) n.ends.push({ S, s: q.s }); } S.at.push(P.length); if (!S.shut) S.b.ends.push({ S, s: P.length });
     for (let i = 0; i < P.n - 1; i += RUN) this.file(S, P, i);
     this.version++;
@@ -346,8 +348,16 @@ export class Town {
   length(e) { const S = this.by[e], i = S.edges.findIndex(o => o[0] === e); return S.at[i + 1] - S.at[i]; }
   /** is there a street in this box? */
   touches(x0, z0, x1, z1) { return this.streets.some(S => S.box && S.box[0] < x1 + 8 && S.box[1] > x0 - 8 && S.box[2] < z1 + 8 && S.box[3] > z0 - 8); }
+  /** Distance outside the worn concrete. The north parking bay extends about three metres farther. */
+  lane(x, z) {
+    let e = 99;
+    for (const q of this.near(x, z)) {
+      if (!concreteStreet(q.S, q.w)) continue;
+      const bay = q.S.edges[0][15] === JAMIA && q.lat < 0 ? 3 * smooth(280, 285, q.s) * (1 - smooth(340, 345, q.s)) : 0;
+      e = Math.min(e, q.e - bay);
+    }
+    return e;
+  }
   /** metres to the middle line of the nearest street */
-  /** metres to the edge of the nearest tight lane (bazaar lanes, small side streets): there the ground is paved from wall to wall */
-  lane(x, z) { let e = 99; for (const q of this.near(x, z)) if (q.e < e && tightLane(q.S, q.w)) e = q.e; return e; }
   line(x, z) { let d = 99; for (const q of this.near(x, z)) if (q.d < d) d = q.d; return d; }
 }

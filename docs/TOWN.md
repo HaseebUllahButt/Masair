@@ -59,12 +59,13 @@ Run `node tools/arch_lane.mjs` to check the street numbers, road join, paving an
 The first 200 m run north from the signal on Asghar Mall Road, opposite Imam Barra Road.
 The line follows OpenStreetMap way 23872300 in reverse. The extract calls it Govt. Colleg Road.
 It has no width tag. The 6 m width comes from a satellite estimate at the college.
-The walks and the 5 m radius turn space 9 m before the barrier are game estimates.
+The walks and the 5 m radius turn space at 191 m are game estimates.
+At 200 m the road continues for another 884 m to the crossing near Fifth Road.
 The west side stays clear for the college wall, gate and garden.
 
 In the town index, `cuts` puts the new street after the old rings.
 Each edge in `stops` ends at a temporary row of solid blocks.
-Run `node tools/holy.mjs` to check the junction, lanes, blocks and both U-turns.
+Run `node tools/holy.mjs` to check the junction, lanes, open connection and both U-turns.
 
 ## Circular Road
 
@@ -235,3 +236,94 @@ continuation north of the photos are estimates. Each `divider` entry
 gives a walk index and either `edge` or `soil`. Plant inside the soil only.
 
 Run `node tools/town_divider.mjs` for both lanes, the bed and the openings.
+
+## Old city links
+
+Run `python3 tools/map/town/old_city.py` once after `arch.py` with the December 2026 map.
+This adds five bare streets. It keeps the existing Rawalpindi street numbers.
+It splits two roads at three mapped junctions. Both halves keep the same way number.
+No new house, shop, tree, stall or cable comes with a road.
+
+* Bagh Sardaran Road starts at node 133. Way 25514978 runs 471 m to the fork.
+  Follow ways 744781856 and 491118043 to Asghar Mall Road at node 72, 751 m from the start.
+  The [Punjab list, page 31, point 8](https://pitb.gov.pk/system/files?file=PQ-SC-RWP-03OCT23.pdf#page=31) puts Chungi No. 4 within 1 m of that crossing.
+  The return uses way 491118045 from node 391 to the fork. The map separates these two turns by 6 m.
+* Pir Choa Chowk has four arms at two turns. On Imam Barra Road the signal is at OpenStreetMap node 287734092.
+  Way 26269170 starts there and runs 471 m to Asghar Mall Road.
+  Charpai Bazaar joins Imam Barra Road 20 m south at node 152. The signal is node 389 in the game.
+  The name of the north-west road is absent from the map.
+
+### Junction survey
+
+Bearings are clockwise from north, looking out of the crossing. The road width excludes the walks.
+The source is the OpenStreetMap survey of 24 December 2026. These roads have no width tags.
+All widths are estimates from the road class or the space between mapped buildings.
+The positions agree within 1 cm and the bearings within 0.2 degrees.
+
+| Crossing | Arm | Way | Map degrees | Game degrees | Width m |
+|---|---|---:|---:|---:|---:|
+| Dingi Khoi | Raja Bazar | 23130966 | 102.5 | 102.4 | 7 |
+| Dingi Khoi | Hamilton | 1020614430 | 273.8 | 273.9 | 7.5 |
+| Dingi Khoi | North | 23013695 | 0.4 | 0.4 | 7 |
+| Jamia start | Jamia Masjid | 836341712 | 58.3 | 58.3 | 6.5 |
+| Jamia start | South | 23013695 | 180.4 | 180.5 | 7 |
+| Jamia start | Tyre Bazaar | 23526315 | 239.8 | 239.8 | 7.5 |
+| Jamia start | Bagh Sardaran | 25514978 | 342.8 | 342.8 | 7 |
+| Banni | Circular | 23013908 | 145.6 | 145.6 | 7.5 |
+| Banni | Saidpur | 23013762 | 348.4 | 348.4 | 7.9 |
+| Banni | Jamia Masjid | 836341712 | 260.1 | 260.1 | 9 |
+| Banni | Kohati | 263939308 | 82.6 | 82.7 | 8.5 |
+| Pir Choa | North-west | 26269170 | 287.5 | 287.6 | 6.5 |
+| Pir Choa | Charpai Bazaar | 26269176 | 130.4 | 130.4 | 2.6 |
+
+At the north gate of Raja Bazaar the rider follows the short turn west to node 199.
+The entrance to way 23013695 lies west of the walking street. The map has no straight road on the gate axis.
+See [other named ways in the town area](TOWN-GAPS.md).
+
+### Old city road groups
+
+After `old_city.py`, apply each group once in order. Use the same local map source.
+Group 1 connects Shah Allah Ditta Road, Lunda Bazar, the lane from Sarafa to Committee,
+both parts of Kumhar Road and the two directions beyond Chungi No. 4.
+The Committee crossing uses the existing road width. Other widths are estimates by road class.
+Only shared map points make junctions. The index keeps the original street numbers.
+The game loads the detailed curves and road surfaces with their cells.
+
+```sh
+node tools/map/town/city.mjs --expanded > "$CITY_SPACES"
+python3 tools/map/town/new_roads.py 1 --city "$CITY_SPACES"
+node tools/map/pack.mjs
+node tools/map/check.mjs
+node tools/map/town/check.mjs
+node tools/map/town/old_city.mjs 227 23526301 263937153 254853652 256127044 256127045 491118043 491118047 491118045
+node tools/closed_ways.mjs
+```
+
+For each later group use the current road heights from the city export.
+Run the same checks. Give `old_city.mjs` the first new street and the way numbers in group order.
+The numbers and ranges refer to the 24 December map.
+
+| Group | First street | Extent |
+|---|---:|---|
+| 2 | 235 | Stephenson Road east of Railway Road, Holy Family to Fifth Road, Taimur Road |
+| 3 | 241 | Fourth Road west of Commercial Market, Ratta Road, D.A.V. College Road and connecting lanes |
+| 4 | 260 | Hilal Masjid, Baba Roda, Astabal, Street 1 and the links in Saddar, Chungi and Saidpur |
+| 5 | 282 | The rest of way 23131119 from Holy Family Road across Saidpur Road, and Malik Asif Road |
+| 6 | 284 | Road 6 west, Deputy Feroze Lane, 6th Rd St, Shafi St, Akalgarh Road, Jangalat Road and their links |
+| 7 | 302 | Road 7, Road 6 east, Mahfooz from Haider Road and the west end of Kashmir Road |
+| 8 | 314 | Safe Road, Lansdowne Road, Mandir Gali, Streets 1 to 4 and Gali 1 and 2 |
+| 9 | 329 | Mall Road at Kashmir, Canning Road, Hilal Road, Uniacke Road and the turn at Sher Khan Road |
+| 10 | 349 | Street 7, Street 1, Hikmat Khan, Peshawari, Paris, Baloch, Graveyard, Fourth B and Street 39 with their links |
+
+Run `node tools/town_test.mjs --part=ends --all` to check the ground and the turn at each end.
+Use the mapped direction for a one-way street. Ride both ways on a two-way street.
+The short walks beside Taimur, Raja Khaliqdad and Baba Roda roads are estimates from the available space.
+
+
+### Road cells in a build
+
+The game loads one `.steps2.bin` file per town cell when the rider gets near it.
+Each line starts with the distance from the previous end. The file stores changes in centimetres. The road and pavement share kerb points.
+The source JSON stays available to the planner and as a fallback.
+The game gets the road shapes, building outlines, edge numbers and floor counts.
+Shop names and street furniture come from the saved town plan.

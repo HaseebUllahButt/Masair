@@ -1,33 +1,11 @@
-// The blue-backed three-wheeler in the November Saddar film.
+// The three-wheeler in the November films of Saddar and Murree Road. Its backs: rickshaw-backs.js.
 // Paint and canvas have separate tint channels in the traffic batch.
 import * as T from 'three';
-import { silver, trim, tyre, windowTint, white, red } from './vehicle.js';
+import { silver, trim, tyre, windowTint } from './vehicle.js';
+import { backs } from './rickshaw-backs.js';
 
 export const green = 0x259542;
-const canvas = 0x164198, piping = 0xa3987a, gold = 0xffb92f;
-
-// Hand lettering in rear view. The positive X side of the vehicle is
-// on the left of the picture. Coordinates are millimetres on the cloth.
-function lettering(quad) {
-  const point = (x, y) => [-x / 1000, 1.41 + y / 1000, -1.336];
-  function stroke(col, width, ...path) {
-    for (let i = 2; i < path.length; i += 2) {
-      const x = path[i-2], y = path[i-1], u = path[i], v = path[i+1];
-      const a = Math.atan2(v-y,u-x), dx = width * Math.sin(a), dy = width * Math.cos(a);
-      quad(point(x+dx,y-dy), point(u+dx,v-dy), point(u-dx,v+dy), point(x-dx,y+dy), col);
-    }
-  }
-  const dot = (x,y,c) => quad(point(x-10,y),point(x,y-10),point(x+10,y),point(x,y+10),c);
-  // سلام
-  stroke(gold, 6, 156,60, 151,37, 133,35, 123,45, 111,34, 95,34, 87,48, 76,32, 58,32, 43,41, 32,118);
-  stroke(gold, 7, 39,68, 32,36, 2,21, -31,26, -51,37, -29,39, 8,60, -45,105);
-  stroke(gold, 7, -124,20, -91,55, -83,35, -88,22, -115,30, -147,10, -136,-51);
-  // پنڈی
-  stroke(white, 6, 151,-37, 150,-59, 128,-68, 106,-66, 94,-52, 88,-67, 53,-76, 20,-74, 43,-59, 23,-40);
-  dot(138,-88,white); dot(114,-93,white); dot(124,-111,white); dot(84,-31,white);
-  stroke(white, 4, 23,-30, 21,-7, 28,-22, 39,-16, 43,-23, 23,-30);
-  stroke(white, 7, -14,-60, -47,-48, -76,-54, -84,-71, -42,-81, -23,-96, -50,-117, -99,-127, -137,-118, -148,-94, -139,-69);
-}
+const canvas = 0x164198, piping = 0xa3987a;
 
 export function shell(k, low) {
   const {box, quad, rod, lights, wheel, geo} = k;
@@ -68,7 +46,6 @@ export function shell(k, low) {
     bar([s*0.631,0.383,-0.113],[s*0.631,1.69,-0.113],0.02,green);
     lights(s*0.477,0.795,-1.323,0.136,0.09,true);
     rear(s*0.477,0.795,0.185,0.13,-1.32,piping);
-    rear(s*0.196,1.36,0.016,0.846,-1.333,piping);
     if (low) continue;
     box(s*0.6,0.314,0.019,0.139,0.044,1.129,silver);
     box(s*0.644,0.396,-0.136,0.037,0.048,1.55,trim);
@@ -88,24 +65,12 @@ export function shell(k, low) {
     box(s*0.646,1.268,1.025,0.078,0.118,0.039,tyre);
   }
   rear(0,0.949,1.31,0.028,-1.333,piping);
-  rear(0,0.733,0.223,0.143,-1.325,white);
+  // What is sewn or painted on the canvas, and the plate: not the same on each rickshaw.
+  backs(quad, low ? 'mid' : 'near');
   if (!low) {
-    lettering(quad);
-    // Hand-painted rosettes, pressed ribs, plate and handle.
-    for (const y of [1.04,1.714]) {
-      for(let i=0;i<8;i++) {
-        const t=i*Math.PI/4, p=(d,r)=>[r*Math.sin(t+d),y+r*Math.cos(t+d),-1.335];
-        quad(p(0,0.01),p(-0.34,0.046),p(0,0.069),p(0.34,0.046),i%2 ? gold : red);
-      }
-      rear(0,y,0.025,0.025,-1.338,white);
-    }
+    // Handle and pressed rib.
     box(0,0.847,-1.332,0.38,0.037,0.044,silver);
     box(0,0.513,-1.317,1.214,0.028,0.024,green);
-    for (const [i,bits] of [0x5b,0x66,0x07,0x6f].entries()) {
-      for(let j=0;j<7;j++) if (bits & (1<<j))
-        rear(0.067-i*0.045+[0,-1,-1,0,1,1,0][j]*0.014,0.73+[2,1,-1,-2,-1,1,0][j]*0.017,
-          j%3 ? 0.007 : 0.029, j%3 ? 0.034 : 0.007,-1.329,trim);
-    }
   }
   // Sloping windscreen, rounded apron, central headlight and mudguard.
   bar([0,0.264,0.96],[0,0.942,0.744],0.051,trim);

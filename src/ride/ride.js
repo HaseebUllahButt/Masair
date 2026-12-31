@@ -141,6 +141,15 @@ export class Ride {
   seamLoose() { const f = this.frame, n = this.at > f.hi ? f.next : this.at < f.lo ? f.prev : null; if (n) { this.at = n === f.next ? n.lo : n.hi; this.frame = n; this.latNow = this.project(this.pos.x, this.pos.z, this.p); } }
   roam(dt, input) {
     const st = this.st, p = this.near(), l = this.latNow, side = p.w / 2 - Math.abs(l), c = Math.cos(this.heading) * p.dx + Math.sin(this.heading) * p.dz, d = c >= 0 ? 1 : -1, off = wrap(this.heading - p.a - (d < 0 ? Math.PI : 0)), on = side > 0.1; st.heading = off; const T = this.streets; if (T) input = T.hand(dt, input, p); this.swing(dt, input, p); T?.shape(); let throttle = this.tight(input.throttle), brake = Math.max(input.brake, this.slower());
+    // With no road ahead, brake while both wheels still have ground.
+    // Leave walking speed for turning back or rolling up to the edge.
+    if (this.frame.street && st.v > 1 && this.pastEnd(p)) {
+      const stop = 1 + st.v * .1 + st.v * st.v / 14;
+      for (let m = stop; m > 0; m -= 3) {
+        if (this.ground(this.pos.x + Math.cos(this.heading) * m, this.pos.z + Math.sin(this.heading) * m) !== null) continue;
+        throttle = 0; brake = 1; break;
+      }
+    }
     // crossing a road is done at a jog; and a wall right ahead makes a careful rider brake
     if (T?.behind && st.v > 1.5) { throttle = 0; if (st.v > 2.2) brake = Math.max(brake, .4); } if (T?.far) { throttle = 0; brake = 1; }
     if (Math.abs(off) > 0.6) throttle *= clamp(1 - (st.v - 6) * 1.5, 0, 1); if (st.free < 0.5 && st.v > 2 && st.v < 12 && this.ahead2(dt) < 0.45 + st.v * 0.42 && !brake) { throttle = 0; brake = 0.55; }
@@ -164,11 +173,19 @@ export class Ride {
     this.back = follow(this.back, this.walk > 0.2 ? 0.9 : this.hold > 0.45 ? REVERSE : 0, this.hold > 0.45 ? 3 : 8, dt); if (this.back < 0.01) this.back = 0; this.went = this.back; }
   /** height of the drawn ground under a point, or null */
   ground(x, z) { const W = this.crash?.world; if (!W || !W.parts.size) return undefined; const a = (this.ga ??= new THREE.Vector3()).set(x, this.level + 0.5, z), b = (this.gb ??= new THREE.Vector3()).set(x, this.level - 0.9, z), t = W.cast(a, b, false); return t >= 1 ? null : a.y - 1.4 * t; }
+  // The nearest street metre stays at the end even when the bike
+  // rides past it. Adjacent map pieces have a short loading allowance.
+  pastEnd(p) {
+    const s = this.at + (this.pos.x - p.x) * p.dx + (this.pos.z - p.z) * p.dz;
+    return s < -this.frame.more || s > this.frame.P.length + this.frame.more;
+  }
   /** solid things and the height of the ground */
   touchGround(dt) {
-    const pos = this.pos, fx = Math.cos(this.heading), fz = Math.sin(this.heading), p = this.p, l = this.latNow, plane = p.y + ((pos.x - p.x) * p.dx + (pos.z - p.z) * p.dz) * p.grade + 0.05 * (1 - Math.min(1, (l / (p.w / 2)) ** 2)), onRoad = Math.abs(l) < p.w / 2;
+    const pos = this.pos, fx = Math.cos(this.heading), fz = Math.sin(this.heading), p = this.p, l = this.latNow, plane = p.y + ((pos.x - p.x) * p.dx + (pos.z - p.z) * p.dz) * p.grade + 0.05 * (1 - Math.min(1, (l / (p.w / 2)) ** 2));
+    let onRoad = Math.abs(l) < p.w / 2;
     if (this.crash?.world) this.crash.solid(FEET, dt); if (this.crash?.falling) return;
     let a = this.ground(pos.x + fx * 0.62, pos.z + fz * 0.62), b = this.ground(pos.x - fx * 0.62, pos.z - fz * 0.62); if (a === undefined) { this.level = pos.y = onRoad ? plane : follow(pos.y, plane, 6, dt); this.pitch = follow(this.pitch, Math.atan(p.grade) * (fx * p.dx + fz * p.dz), 9, dt); return; }
+    if (onRoad && this.frame.street && (a === null || b === null) && this.pastEnd(p)) onRoad = false;
     if (this.frame.street && !onRoad) { const deep = this.level - 0.45; if (a < deep) a = null; if (b < deep) b = null; if ((a === null || b === null) && !(this.ground(pos.x, pos.z) > deep)) a = b = null; } // beside a street it does not drop off an edge
     if ((a === null || b === null) && (this.ground(pos.x, pos.z) === null || a === b)) { if (onRoad) a = b = plane; else if (!(this.ground(this.old.x, this.old.z) > this.level - 0.45)) a = b = this.level; /* it stands on such a spot already: it may always leave */ else { pos.x = this.old.x; pos.z = this.old.z; this.st.v = 0; this.back = 0; this.nose = 4; return; } } else { a ??= b; b ??= a; } // no ground: the bike does not go there
     this.gf = a; this.gr = b; this.gm = Math.abs(l) > p.w / 2 - 1.2 ? this.ground(pos.x, pos.z) ?? undefined : undefined; this.level = (a + b) / 2; if (Math.abs(a - b) > 0.09) { const c = this.ground(pos.x, pos.z); if (c != null) this.level = Math.max(this.level, c - 0.03); } /* one wheel is down a step: the middle rests on the edge and does not sink into it */ pos.y = follow(pos.y, this.level, 22, dt); this.pitch = follow(this.pitch, clamp(Math.atan((a - b) / 1.24), -0.3, 0.3), 12, dt);

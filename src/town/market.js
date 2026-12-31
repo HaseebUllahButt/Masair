@@ -13,7 +13,21 @@ const pairs = new Set([233822657, 233822658, 217317592, 233822656, 318323095, 31
   203048384, 203058397, 203048381, 230805727, 203058393, 688983175]);
 export const pairedEdge = id => pairs.has(id);
 // Circular Road, Saidpur Road to Banni (film _Q4QXtnsSo4), Sarafa Bazar and its two side lanes (film idvK3c8V_9Q): no kerb at all.
-const level = new Set([23013908, 23013762, 23494137, 625705901, 625705929, 203058395]);
+// Jamia Masjid Road, KartaView 9179897. Both edges meet the shop steps at road level.
+export const JAMIA = 836341712;
+// August and September 2026 views from Banni. The concrete meets the
+// shop steps for 100 m. Blend into the raised walk over the next 4 m.
+export const kohatiWalk = q => q?.S.edges[0][15] === 263939308 && q.s > 0 ? Math.min(1, Math.max(0, (104 - q.s) / 4)) : 0;
+// Hamilton Road from Dingi Khoi to Tyre Bazaar. Local metres west and north
+// of the map node. The open gate lies 20 m east, on the Raja Bazaar side.
+export const HAMILTON = 1020614430;
+export function hamiltonEdge(x,z) {
+  if (x < -1010 || x > -855 || z < -1846 || z > -1803) return Infinity;
+  const dx = x+882.01, dz = z+1824.70;
+  const s = -.99778*dx-.0667*dz, side = .0667*dx-.99778*dz;
+  return Math.max(-21-s,s-114,side-5.6,-13.6-side);
+}
+const level = new Set([HAMILTON, JAMIA, 23013908, 23013762, 23494137, 625705901, 625705929, 203058395]);
 export const flatEdge = id => marketStreet(id) || level.has(id) || pairs.has(id);
 /** true for a place on the side of the planted strip. q: an answer of town.near() */
 export const byStrip = q => (q.S.marketMedian || q.S.flatPair) && q.lat > 0;
@@ -21,6 +35,8 @@ export const byStrip = q => (q.S.marketMedian || q.S.flatPair) && q.lat > 0;
 // Outer walks at the three compound walls. Limits are estimates from
 // KartaView. Keep the existing kerb height where the photo gives no scale.
 export function wallKerb(q) {
+  // KartaView 2014038521 shows tiles and a painted kerb at the last corner.
+  if (q.S.edges[0][15] === HAMILTON && q.s >= 118) return 'paint';
   if (q.lat >= 0) return null;
   const way = q.S.edges[0][15], s = q.s;
   if (way === 230172022) {

@@ -5,7 +5,7 @@
 //   glow     its own light at night: red, green, blue, how much of its own colour, and how much of it in the white corner of a sign (tubes)
 //   lit      its emissive colour is taken times its picture
 //   fin      each corner has its own finish, see finOf: roughness, metal, night glow and lacquer
-//   vehicle  the list uv says what each corner is (ride/fleet.js). notes: a picture with 12 numbers for each vehicle (core/many.js), lit: its lamps burn at night
+//   vehicle  the list uv says what each corner is (ride/fleet.js), and which rickshaw shows it. notes: a picture with 12 numbers for each vehicle (core/many.js), lit: its lamps burn at night
 //   lamp     how much of the lamps' light it takes at night      hands   it takes that light softly, as the rider's own hands do
 import * as THREE from 'three';
 import { plainWhite } from '../core/white.js';
@@ -20,6 +20,8 @@ const HEAD = `#define BONES
 #define NOTES gl_DrawID
 ${DRAW}uniform vec4 uWay; uniform float roughness, metalness, lamps; varying vec4 vFin;
 bool wheel() { return uWay.x > 1.5 && uv.x > 4.5 && uv.x < 5.5; }
+// A back or a plate of another rickshaw: its number does not fit. All three corners fall into one point (models/rickshaw-backs.js).
+bool notMine() { return uWay.x > 1.5 && uv.x < 0.5 && ( uv.y > 0.5 && abs( uv.y - note1.w ) > 0.5 || uv.z > 0.5 && abs( uv.z - note2.w ) > 0.5 ); }
 // Walk at the rate of wheel travel. Opposite feet have opposite phases.
 vec2 stride() {
   float phase = note0.x * 1.36 + uv.y;
@@ -61,7 +63,7 @@ export function solid(m, how = {}) {
     const u = s.uniforms; u.has = has; u.uGlow = uGlow; u.uMore = uMore; u.uWay = uWay; if (!m.map) u.map.value = plainWhite(); u.stoneN = { value: m.normalMap ?? plainWhite() }; u.stoneR = { value: m.roughnessMap ?? plainWhite() }; u.stoneK = { value: m.normalScale };
     if (s.all) s.vertexShader = MANY + HEAD + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>' + FIN)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if ( wheel() ) objectNormal.yz = rolled( objectNormal.yz );')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n if ( wheel() ) transformed.yz = uv.yz + rolled( transformed.yz - uv.yz ); else if ( uWay.x > 1.5 && uv.x > 6.5 ) transformed.yz += stride();');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n if ( notMine() ) transformed = vec3( 0.0 ); else if ( wheel() ) transformed.yz = uv.yz + rolled( transformed.yz - uv.yz ); else if ( uWay.x > 1.5 && uv.x > 6.5 ) transformed.yz += stride();');
     s.fragmentShader = `#undef OPAQUE
       #define TINY_SKY_IF has.z > 0.5
       #define TINY_ROUND_IF has.w > 0.5

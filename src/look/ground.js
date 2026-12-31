@@ -2,7 +2,7 @@
 // textures for kerbs, pavements, concrete and earth.
 import { SADDAR_DUST, SHOP_TAR, SHOP_EDGE, WARIS_WALK } from '../core/ground/murree.js';
 import { forPieces, withPieces } from '../core/pool.js';
-import { concrete, cover, market, raja } from './bazaar.js';
+import { concrete, cover, hamilton, market, raja } from './bazaar.js';
 import * as THREE from 'three';
 import { direct, shine, SHINE } from './film.js';
 import { packed, repeated, firstStack, firstPicture } from '../core/pictures.js';
@@ -201,9 +201,14 @@ export async function groundMaterials(ctx) {
   const road = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }); road.name = 'road';
   forPieces(road).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tA: tar, tW: wear }, direct.on ? shine : {});
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec3 vInfo; varying vec2 vMark; varying float vSky; varying vec2 vXZ; varying float vType;`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aRoad, aInfo; varying vec4 vRoad; varying vec4 vInfo; varying vec2 vMark; varying float vSky; varying vec2 vXZ; varying float vType;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoad = aRoad; vSky = aInfo.z; vType = aInfo.w * 255.0 / 32.0; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;
-        vInfo = vec3( aInfo.xy, 1.0 - smoothstep(32.,72.,length(vXZ-vec2(-275.2,-2392.78))) );
+        vInfo = vec4( aInfo.xy, 1.0 - smoothstep(32.,72.,length(vXZ-vec2(-275.2,-2392.78))), abs(vType - 5.0625) < .01 ? 1. : 0. );
+        // Blend the same grey into the side roads at the fork and both crossings.
+        if (vType >= 2.5 && vType <= 4. && vXZ.x > 10. && vXZ.x < 385. && vXZ.y > -3090. && vXZ.y < -2879.) {
+          float corner = min(distance(vXZ,vec2(366.6,-2897.2)),min(distance(vXZ,vec2(249.2,-2961.7)),distance(vXZ,vec2(30.91,-3070.51))));
+          vInfo.w = 1.-smoothstep(9.,16.,corner);
+        }
         vMark = vec2(1.);
         if (vType < 1.5) {
           vInfo.xy = step(.5, aInfo.xy);
@@ -216,7 +221,7 @@ export async function groundMaterials(ctx) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       varying vec2 vMark;
       ${MOONLESS}
-      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec3 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${cover} ${market} ${raja}
+      uniform sampler2D tA, tW; varying vec4 vRoad; varying vec4 vInfo; varying float vSky; varying vec2 vXZ; varying float vType; ${NOISE} ${concrete} ${hamilton} ${cover} ${market} ${raja}
       float band( float x, float c, float w, float aa ) { return 1.0 - smoothstep( w - aa, w + aa, abs( x - c ) ); }
       // soft noise, one value about every metre of p
       float lump( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f ); return mix( mix( h21( i ), h21( i + vec2( 1.0, 0.0 ) ), f.x ), mix( h21( i + vec2( 0.0, 1.0 ) ), h21( i + 1.0 ), f.x ), f.y ); }
@@ -314,6 +319,25 @@ export async function groundMaterials(ctx) {
           float chip = mix( smoothstep( eaten - aa.x, eaten + 0.014 + aa.x, rim ) * ( 0.70 + 0.30 * smoothstep( 0.25, 0.7, bits ) ), 0.55 + 0.45 * left, smoothstep( 0.03, 0.16, dl.x ) );
           paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
         }
+        // Asghar Mall Road from the Murree fork. KartaView 9103993.
+        // Keep both crossings clear. The red and white studs end at 95 m.
+        bool asghar = abs(vType-3.375)<.01;
+        if (asghar) {
+          float side = abs(lat);
+          float stripe = band(side,.18,.063,aa.x);
+          float stud = band(lat,0.,.108,aa.x)*band(mod(along,.42),.21,.15,aa.y)
+            * (1.-smoothstep(93.,95.,along));
+          float dash = band(side,2.8,.07,aa.x)*band(mod(along,8.),1.5,1.34,aa.y);
+          float edge = band(lat,-5.6,.067,aa.x)*smoothstep(148.,151.,along);
+          float zebra = band(along,157.,2.,aa.y)*band(mod(side,.8),.4,.21,aa.x)
+            * (1.-smoothstep(5.7,5.95,side));
+          float clear = smoothstep(9.,14.,along)*(1.-smoothstep(560.,574.,along))
+            * smoothstep(7.5,9.,abs(along-134.))*smoothstep(5.,7.,abs(along-378.));
+          float wear = clamp(.61+.31*w0.b-.36*w0.g-.28*w1.r,.40,.94);
+          pc = edge > 0. ? vec3(.91,.62,.11) : stripe > 0. ? vec3(.87,.78,.61) : vec3(.86,.86,.85);
+          if (stud > 0.) pc = mix(pc,mod(along,.84)<.42 ? vec3(.62,.055,.034) : vec3(.83),stud);
+          paint = clear*max(stud*.78,wear*max(max(stripe,dash),max(edge,zebra)));
+        }
         // Keep the dusty Saidpur line on the median side. The junctions use plain tar.
         if (abs(vType-3.25)<.01 && lat > 0.) {
           float stripe = band(hw-lat,.32,.055,aa.x) * (.69+.22*w0.b-.17*w0.g);
@@ -324,6 +348,13 @@ export async function groundMaterials(ctx) {
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
+        // Carry the grey of Jamia Masjid Road to the end of the four lanes.
+        float avenue = asghar ? 1.-smoothstep(560.,590.,along) : (vType <= 4. ? vInfo.w : 0.);
+        if (avenue > 0.) {
+          stone = avenue;
+          if (!asghar) paint *= 1.-avenue;
+        }
+        bool jamia = abs(vType - 5.0625) < .01;
         // Concrete squares store metres from the asphalt in place of
         // distance along the lane. Let the same patched tar show through.
         bool apron = vType > 5.1 && vType < 5.5;
@@ -338,7 +369,7 @@ export async function groundMaterials(ctx) {
             paint = max(paint,stripe);
           }
         } else if (vType > 6.5) {
-          tar = rajaBlocks(vRoad.xy,dl,24.*a.r,age,lamps);
+          tar = rajaWalk(vRoad.xy,dl,vXZ,tar,24.*a.r,age,lamps);
           rough = .87;
         } else if (vType > 5.5) {
           tar = marketPavers(vRoad.xy,dl,24.*a.r,age,lamps);
@@ -346,28 +377,58 @@ export async function groundMaterials(ctx) {
         } else if (stone > 0.0 || banni > 0.0) {
           float side = hw-abs(lat);
           float inside = smoothstep(.03,.37+.31*w0.b,side);
-          vec3 slab = concreteAt(vXZ,stone,mix(1.,24.*a.r,inside),lamps);
+          vec3 slab = concreteAt(vXZ,stone,mix(1.,24.*a.r,inside),lamps,avenue > 0. ? 1. : vInfo.w);
           // Pale dust collects against the kerb at Banni. A lane has no
           // hard colour break at its edge, just irregular tyre dirt.
           float verge = 1.-smoothstep(.04,.35+w0.b,side);
           slab *= mix(vec3(1.),vec3(1.45,1.32,1.16),banni*(1.-stone)*verge);
           slab *= 1.-.09*stone*inside*verge*smoothstep(.2,.82,w1.b);
-          if (vInfo.y < .1) {
+          if (avenue == 0. && vInfo.y < .1) {
             float trackLine = abs(abs(lat)-min(.74,hw*.46)+.045*wavy+.026*(w0.b-.5));
             float scuff = 1.-smoothstep(.005,.023,abs(trackLine-.074));
-            slab *= 1.-(.17*(1.-smoothstep(.049,.108,trackLine))+.094*scuff)*(.28+w0.b);
+            slab *= 1.-(jamia ? .29 : 1.)*(.17*(1.-smoothstep(.049,.108,trackLine))+.094*scuff)*(.28+w0.b);
           }
           tar = mix(tar,slab,max(stone,banni));
           rough = mix(rough,.89,max(stone,banni));
         }
         // Live Sarafa and the expansion share the same concrete lane finish.
         bool lane = vType > 4.99 && vType < 5.5 && vInfo.y < .1;
-        if ((lane || (vType > 4.99 && vInfo.x < .9)) && hw-abs(lat) < 2.) {
+        if (!jamia && (lane || (vType > 4.99 && vInfo.x < .9)) && hw-abs(lat) < 2.) {
           vec2 p = vec2(hw-abs(lat),along+sign(lat)*67.37);
           tar = gutter(tar,p,max(.003,.55*max(dl.x,dl.y)),lane ? .56 : 1.-vInfo.x,24.*a.r,w0.b+wavy*.42,w1.b,lane,rough);
         }
-        if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
-          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,rough),vType > 7.25 ? 1. : max(stone,banni));
+        if (avenue == 0. && vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
+          tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,jamia,rough),vType > 7.25 ? 1. : max(stone,banni));
+        // Tyre Bazaar, July 2024. The edge paint stops before the open
+        // square. Carry the same unmarked grey across Bansoon Wala Chowk.
+        bool tyre = abs(vType-3.625) < .01;
+        float square = 1.-smoothstep(10.,18.,length(vXZ+vec2(880.39,1935.49)));
+        if (tyre || square > 0.) {
+          float blend = tyre ? 1. : square;
+          float grain = clamp(24.*a.r,.55,1.45);
+          vec3 grey = vec3(.215,.21,.204)*(.72+.16*grain+.18*age);
+          grey *= 1.-.12*w0.g*smoothstep(.44,.74,w1.b)-.05*w0.r;
+          if (tyre) {
+            float shoulder = 1.-smoothstep(.2,1.25+.32*wavy,hw-abs(lat));
+            shoulder *= 1.-smoothstep(146.,153.,along);
+            grey = mix(grey,vec3(.265,.244,.213)*(.74+.36*w0.b),shoulder);
+            // Round the paint through the bend using the two road tangents.
+            vec2 p = vXZ+vec2(992.16,1862.90);
+            float left = dot(p,vec2(.844,.5362)), right = dot(p,vec2(.5924,.8058));
+            float radius = max(1.-abs(left-right),0.);
+            float mark = mix(min(left,right)-.25*radius*radius,lat,smoothstep(5.,10.,abs(along-35.)));
+            float stripe = band(hw-abs(mark),mark > 0. ? .85 : .38,.061,aa.x);
+            float dash = band(mark,0.,.054,aa.x)*band(mod(along,6.),1.,.86,aa.y);
+            float fade = smoothstep(6.,12.,along)*(1.-smoothstep(146.,151.,along));
+            float wear = smoothstep(.06,.65,.33+.39*w0.b+.23*wavy-.46*w0.g-.43*w1.r);
+            pc = lat > 1. ? vec3(.84,.61,.22) : vec3(.82,.81,.76);
+            paint = max(stripe*.55,dash*.38)*fade*wear;
+          } else paint *= 1.-blend;
+          tar = mix(tar,grey*mix(1.,.55,lamps),blend);
+          rough = mix(rough,.83,blend);
+          stone *= 1.-blend;
+          n.xy = mix(n.xy,vec2(.5),.6*blend);
+        }
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         // Old rail crossings at Marir. Ways 707559497 and 231307804,
         // KartaView 1999531945 and 1999531881. Flush steel and the groove
@@ -393,6 +454,7 @@ export async function groundMaterials(ctx) {
           diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.37,.36,.34)*(.53+.84*w0.b),steel);
           rough = mix(rough,.29,steel);
         }
+        diffuseColor.rgb = hamiltonRoad(vXZ,diffuseColor.rgb,lamps,stone,n.xy);
         gN = n; gR = rough; gW = ( 0.45 + 0.85 * w1.b ) * ( 1.0 - 0.45 * paint ) * ( 1.0 - 0.7 * clamp( dust, 0.0, 1.0 ) );
         ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vType > 1.01 && vType < 1.6 ) { float z6 = mod( - 1444.5 - vXZ.y, 6.0 ) - 3.0, side = hw - abs( lat ); totalEmissiveRadiance += diffuseColor.rgb * ( 1.0 - 0.85 * paint ) * vec3( 1.0, 0.66, 0.36 ) * ( 0.22 + 1.3 * exp( - z6 * z6 * 0.16 ) * ( 0.3 + 0.7 * exp( - side * side * 0.10 ) ) ) * mix( 0.4, 0.78, lamps ) * smoothstep( 1.02, 1.28, vType ); } // pools below the lamps of the underpass${direct.on ? `
@@ -418,8 +480,10 @@ export async function groundMaterials(ctx) {
   const ground = tiles => { const hard = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }); hard.name = 'hard'; hard.customProgramCacheKey = () => tiles ? 'ground tiles' : 'ground'; hard.last = 0.6;
   forPieces(hard).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tL: lay, tLN: layN, tW: wear });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix = aLay.zw / 255.0;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUV; attribute vec4 aCol, aLay; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec3 vMix; flat varying vec2 vL; varying vec3 vWN;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU = aUV; vC = aCol.rgb; vSky = aCol.a; vL = aLay.xy; vMix.xy = aLay.zw / 255.0;
+        // Interpolate the asphalt weight separately from the amount of paving.
+        vMix.z = aLay.w == 33. ? 1. : 0.;
         // Tint before interpolation. Keep the soil grain and the shade of the viaduct.
         if ( aLay.w == ${SADDAR_DUST}.0 ) {
           vC *= vec3( 1.82, 1.67, 1.45 );
@@ -428,8 +492,8 @@ export async function groundMaterials(ctx) {
         vWN = normal; vXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
-      uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec2 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
-      ${NOISE} ${concrete}
+      uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec3 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
+      ${NOISE} ${concrete} ${hamilton}
       vec3 cityDust( vec3 ca ) {
         // Pale dust on the city verge. Keep the grain and the normal map.
         float grain = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
@@ -488,7 +552,16 @@ export async function groundMaterials(ctx) {
           float pair = vU.x * (vMix.x > 0. ? 1. : .5);
           float f = fract(pair), aa = fwidth(pair); float blk = smoothstep( 0.0, aa + 0.004, f ) * ( 1.0 - smoothstep( 0.5, 0.5 + aa + 0.004, f ) ); blk = mix( blk, 0.5, clamp( aa * 1.6 - 0.2, 0.0, 1.0 ) );
           vec3 pk = mix( vec3( 0.045, 0.043, 0.045 ), vec3( 0.80, 0.50, 0.07 ), blk ); float chip = smoothstep( 0.42, 0.60, ca.g + w0.b * 0.32 - w0.g * 0.3 ); float paint = 0.86 * chip + 0.10;
-          if (abs(vMix.y - 216./255.) < .001) {
+          if (abs(vMix.y - 208./255.) < .001) {
+            // At Tyre Bazaar the worn yellow and black give way to grey concrete.
+            pk = mix(vec3(.046,.048,.052),vec3(.61,.49,.18),blk);
+            ca = vec3(.25,.245,.236)*(.74+.5*w0.b);
+            paint = .41+.23*chip-.18*w0.g-.16*smoothstep(.11,.15,vU.y);
+            // Bare grey blocks beneath the old wall (2014038345 to 8377).
+            float wall = dot(vXZ+vec2(941.89,1899.71),vec2(.8643,-.503));
+            if (vXZ.y > -1899.71-.582*(vXZ.x+941.89))
+              paint *= 1.-smoothstep(9.,13.,wall)*(1.-smoothstep(22.,29.,wall));
+          } else if (abs(vMix.y - 216./255.) < .001) {
             // Haider Road, KartaView 1999535785. Older ochre and charcoal
             // blocks lose paint at the top and along the dusty lower edge.
             float lip = smoothstep(.19,.25,vU.y) + 1. - smoothstep(.0,.065,vU.y);
@@ -511,7 +584,7 @@ export async function groundMaterials(ctx) {
         ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
         float stone = vMix.y < .13 ? min(1.,vMix.y * (255./32.)) : 0.;
         if (stone > 0.) {
-          diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps), stone);
+          diffuseColor.rgb = mix(ca, concreteAt(vXZ,1.,1.,lamps,vMix.z), stone);
           gN.xy = mix(na.xy,vec2(.5),stone*.8);
           gR = mix(gR,.85,stone);
         } else if (abs(vMix.y - ${SHOP_TAR}./255.) < .001) {
@@ -536,11 +609,12 @@ export async function groundMaterials(ctx) {
           tyre *= 1.-smoothstep(.45,3.4,abs(p.x)+.86*w0.b);
           vec2 leak = p - vec2(3.*fract(id*5.7)-1.5,id-.5);
           float oil = 1.-smoothstep(.08,.23,length(leak)+.22*(w0.b-.5));
-          vec3 slab = concreteAt(vXZ,0.,1.,lamps);
+          vec3 slab = concreteAt(vXZ,0.,1.,lamps,0.);
           float wear = smoothstep(.2,.8,id) * (.29*tyre + .57*oil);
           diffuseColor.rgb = mix(slab,ca*mix(1.,.46,lamps),.23) * (1.-wear-.24*w0.r);
           gR = .88;
         }
+        if (vWN.y > .85) diffuseColor.rgb = hamiltonRoad(vXZ,diffuseColor.rgb,lamps,stone,gN.xy);
         ${BELOW}`)
       .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );
         ${tiles ? 'if ( code == 41 || code == 42 ) totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 1.0, 0.64, 0.33 ) * boxGlow( vU, roof ) * mix( 0.45, 1.5, lamps ) + vec3( 0.050, 0.052, 0.056 ) );' : ''}`)

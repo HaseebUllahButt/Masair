@@ -32,12 +32,16 @@ export async function city() {
 }
 /** the map of the town below public/map. TOWN=expansion/raja plans a map that is still off */
 export const TOWN = process.env.TOWN ?? 'town';
-export async function plan() {
-  const w = await city(), json = n => JSON.parse(read('/map/' + n + '.json'));
-  const town = new Town(json(TOWN + '/index'), w.route, async n => json(TOWN + '/' + n)); await town.need(town.index.cells); indexStreets(town);
+/** claims the ground of the places that wait for their street */
+export async function reserve(w, town) {
   // real places whose street is not open yet: their ground stays free, as in city.mjs
   const { default: waiting } = await import('../../../src/landmarks/town/waiting.js'), { solidsOf, facing } = await import('../../../src/city/spots.js'), { rect } = await import('../../../src/city/claims.js');
   const owners = new Set(w.claims.all.map(c => c.own)); for (const m of waiting) { if (owners.has(m.id)) continue; owners.add(m.id); const { rx, rz } = facing(m.at.heading), y = town.land(m.at.x, m.at.z, w.net.land(m.at.x, m.at.z)), add = (b, tag) => w.claims.add(rect(m.at.x, m.at.z, rx, rz, ...b.slice(0, 4)), y - 2, y + 24, tag, m.id); for (const s of solidsOf(m)) add(s.box, 'landmark'); for (const b of m.room ?? []) add(b, 'landmark room'); const all = [...solidsOf(m).map(s => s.box), ...(m.room ?? []), [-m.size[0] / 2, m.size[0] / 2, -m.size[1], 0]], side = (i, f) => f(...all.map(b => b[i])); add([side(0, Math.min) - .15, side(1, Math.max) + .15, side(2, Math.min) - .15, side(3, Math.max) + .15], 'landmark room'); } // and its whole outline
+}
+export async function plan() {
+  const w = await city(), json = n => JSON.parse(read('/map/' + n + '.json'));
+  const town = new Town(json(TOWN + '/index'), w.route, async n => json(TOWN + '/' + n)); await town.need(town.index.cells); indexStreets(town);
+  await reserve(w, town);
   return { ...planTown({ w, town, net: w.net, route: w.route, zoneOf: z => w.env(z).zone }), w, town };
 }
 // life.mjs keeps the claimed spaces of its plan, so that each part of check_life.mjs does not plan the town again. The file counts only

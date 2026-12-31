@@ -10,6 +10,9 @@ import { MARGIN } from './src/city/sizes.js';
 import { unpack as unpackLand } from './src/core/maps.js';
 import { pack as packLand } from './tools/map/steps.mjs';
 
+import { roads } from './tools/ui/roads.mjs';
+import { roadCell, packCell } from './tools/map/town/client.mjs';
+
 const pages = { main: 'index.html' };
 for (const p of ['models.html', 'city.html']) if (existsSync(new URL(p, import.meta.url))) pages[p.split('.')[0]] = p;
 
@@ -31,6 +34,15 @@ const freshMap = {
       r.setHeader('content-type', m[2] === 'json' ? 'application/json' : 'application/octet-stream'); r.setHeader('cache-control', 'no-cache'); r.end(body);
     });
   },
+};
+
+// The roads for the small map as one file, made from the map with each build (tools/ui/roads.mjs). It loads after Ride.
+const roadMap = {
+  name: 'road-map',
+  config(_, { command }) { roadMap.text = command === 'build' ? JSON.stringify(roads().data) : ''; roadMap.file = roadMap.text ? `roads-${createHash('sha256').update(roadMap.text).digest('hex').slice(0, 8)}.json` : 'roads.json'; return { define: { __ROADS__: JSON.stringify(roadMap.file) } }; },
+  configResolved(c) { roadMap.out = c.build.outDir; },
+  configureServer(server) { server.middlewares.use('/map/roads.json', (q, r) => { r.setHeader('content-type', 'application/json'); r.setHeader('cache-control', 'no-cache'); r.end(JSON.stringify(roads().data)); }); },
+  closeBundle() { if (roadMap.text && existsSync(join(roadMap.out, 'index.html'))) writeFileSync(join(roadMap.out, 'map', roadMap.file), roadMap.text); },
 };
 
 // Files in public/ keep their names, so a browser could use an old map with a new game. Each folder gets a number
@@ -74,6 +86,11 @@ const numbered = {
   configResolved(c) { numbered.out = c.build.outDir; },
   transformIndexHtml: html => html.replace('map/height.bin', 'map/' + numbered.usual.land.at.file).replace('<link rel="preload" as="fetch" crossorigin href="./map/fine.bin">\n', '').replace('<link rel="preload" as="fetch" crossorigin href="./map/index.json">', all => all + '\n' + all.replace('index', numbered.usual.file)).replace(/map\/(\w+)\.json/g, (all, n) => SMALL.includes(n) ? `map/${n}.${FORMAT}.bin` : all).replace(/(href="\.\/)((?:map|tex|audio)\/(?:\w+\/)*)([\w.-]+)"/g, (all, a, folder, file) => numbered.list[folder] ? `${a}${folder}${file}?v=${numbered.list[folder]}"` : all),
   closeBundle() { if (!existsSync(join(numbered.out, 'versions.json')) && !existsSync(join(numbered.out, 'index.html'))) return; /* the build failed: its own message counts */ for (const n of SMALL) writeFileSync(join(numbered.out, `map/${n}.${FORMAT}.bin`), pack(JSON.parse(readFileSync(join(numbered.out, `map/${n}.json`))))); // the long lists as small files
+    const town = join(numbered.out, 'map/town');
+    for (const id of JSON.parse(readFileSync(join(town, 'index.json'))).cells) {
+      const cell = JSON.parse(readFileSync(join(town, id + '.json')));
+      writeFileSync(join(town, id + '.steps2.bin'), packCell(roadCell(cell)));
+    }
     writeFileSync(join(numbered.out, `map/${numbered.usual.file}.json`), numbered.usual.text); writeFileSync(join(numbered.out, 'map/' + numbered.usual.land.at.file), numbered.usual.land.data);
     { const f = readFileSync(join(numbered.out, 'tex/core/hills.bin')); writeFileSync(join(numbered.out, `tex/core/hills.${FORMAT}.bin`), packHills(f.buffer.slice(f.byteOffset, f.byteOffset + f.length))); }
     for (const f of OFFLINE) rmSync(join(numbered.out, f), { force: true }); writeFileSync(join(numbered.out, 'versions.json'), JSON.stringify(numbered.list));
@@ -179,7 +196,7 @@ const PLANS = ['virtual:first-plan', 'virtual:second-plan', 'virtual:side-plan']
 
 export default defineConfig({
   base: './',
-  plugins: [freshMap, numbered, sharing, lean.plugin, core, coreFile, early, firstPlan],
+  plugins: [roadMap, freshMap, numbered, sharing, lean.plugin, core, coreFile, early, firstPlan],
   define: { __PREVIEWS__: JSON.stringify(previews()), __AVIF__: JSON.stringify(packed()) },
   optimizeDeps: { rolldownOptions: { plugins: [sharing] } }, // the dev server packs three.js by itself
   // the map helpers rewrite many files in public/: do not reload riders' pages for that

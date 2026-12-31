@@ -1,12 +1,13 @@
 // Decides once, for the whole road, where everything in the city stands. Each thing claims its space in the
 // shared grid (claims.js) before it may exist, most important first: Metro, landmarks, buildings, shop
 // fronts, the walking strip, poles and wires, trees, stalls, vehicles, people.
+import { DEEPER } from './deep.js';
 import { leh, bankDistance } from '../core/ground/marir.js';
 import { dice } from './mesh.js';
 import { CELL, SPECIES, TREE, PARKED, FOOT, MARGIN } from './sizes.js';
 import { Claims, rect, inside, centre, bounds, within } from './claims.js';
 import { split, fit, metroSpaces, fillRows, widen, rowHeight } from './plots.js';
-import { prep } from './building.js';
+import { prep } from './building.js'; import { THERE, MEN_THERE } from './people.js';
 import { ROUTE, SIDE } from './roads.js';
 import { walkRise } from '../core/ground/murree.js';
 import { groupOf, signKey } from './kinds.js'; import { owned } from './owned.js';
@@ -47,7 +48,7 @@ const PI = Math.PI, BRIDGE = 3776; // north metres of the footbridge at Waris Kh
 const SCENES = [
   { at: 'Office Master', things: [['water', .2, 3, PI], ['chairs', 2.6, 3.1, PI], ['cycle', 5.4, 2.7, 0]], people: [['elder', 2.25, 3.1, 'sit', 2.25, 0], ['man', 2.95, 3.1, 'sit', 2.25, 1]] },
   { at: 'bridge', things: [['sapling', -41, 2.98, 0], ['extinguishers', -31.4, 3, PI], ['extinguishers', -29.7, 3.1, PI], ['board', -35.2, 2.7, -PI / 2], ['car', -22.4, 3.05, 0, 'k192'] /* a dark blue one, as in f055 */, ['palmpot', -1.7, 3.12, PI], ['cycle', .3, 2.8, .15], ['whitepot', 1.6, 3.5, PI], ['ucbin', 2.7, 2.86, -PI / 2], ['ucbin', 4, 2.9, -PI / 2], ['whitepot', 5.6, 3.5, PI]],
-    people: [['youth', -30.6, 2.4, 'crouch', -30.6, 3], ['man', -28.6, 2.4, 'talk', -27.8, 2.6], ['elder', -27.8, 2.6, 'talk', -28.6, 2.4], ['man', 10, 3, 'talk', 10.8, 2.7], ['elder', 10.8, 2.7, 'talk', 10, 3], ['man', 22.4, 5.4, 'stand', 20, 0]] },
+    people: [['man', -28.6, 2.4, 'talk', -27.8, 2.6], ['elder', -27.8, 2.6, 'talk', -28.6, 2.4], ['man', 10, 3, 'talk', 10.8, 2.7], ['elder', 10.8, 2.7, 'talk', 10, 3], ['man', 22.4, 5.4, 'stand', 20, 0]] },
   { at: 'Al Habib', things: [['covered', 1.6, 2.72, 0], ['chairs', 6, 3.3, PI], ['chairs', 9.4, 3.4, PI]], people: [['man', 7.15, 2.9, 'talk', 8.2, 2.8], ['elder', 8.2, 2.8, 'talk', 7.15, 2.9], ['man', 11.3, 2.9, 'look', 11.3, 6]] },
   { at: 'Toy corner', things: [['rims', 1.4, 3.3, PI], ['toys', 4.2, 3.3, PI], ['toys', 7.1, 3.4, PI], ['cycle', 9.7, 3.3, .1]], people: [['man', 4.6, 2.42, 'look', 4.4, 3.3], ['boy', 5.6, 2.42, 'look', 5.8, 3.4], ['man', 8.7, 2.6, 'talk', 9.4, 2.4], ['elder', 9.5, 2.45, 'talk', 8.7, 2.6]] },
   { at: 'Sonex Fans', things: [['cartons', .8, 3.2, PI], ['cartons', 2.1, 3.3, PI], ['fridge', 6.2, 3.4, PI], ['bags', 9.6, 2.6, PI]], people: [] },
@@ -195,8 +196,10 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   { const own = new Set(MURREE.flatMap(r => r.replaces ?? [])); for (const b of buildings) if (own.has(b.id)) b.gone = true; buildings.push(...murreeHouses(route, land).filter(b => here(b.x, b.z, 40))); }
   for (const b of buildings) if (!b.gone && b.dist < 75 && b.source !== 'osm' && inLeh(b.x, b.z)) b.gone = true; // the open cut of the Leh at Marir: no house stands in the river
   const rank = b => ({ real: -1, osm: 0, ml: 2, infill: 4 }[b.source] ?? 2), near = buildings.filter(b => b.dist < 75 && !b.gone).sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1)), plots = []; let dropped = 0;
-  for (const b of near) for (const p0 of split(widen(b), { toRoad, zone: zoneOf(b.z) })) { const p = fit(p0, claims, net); if (!p) { dropped++; continue; } claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; if (/^m3623\/[0-2]$/.test(p.id)) p.paint = [-.75, .67]; /* their backs stand at the start of Circular Road, painted as in the film (building.js, painted) */ plots.push(p); }
-  for (const b of fillRows({ net, route, claims, areas: data.flatMap(d => d.d.areas ?? []), views, here })) { const p = fit({ ...b, ...rowHeight(b, zoneOf(b.z)) }, claims, net); if (!p) continue; claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); }
+  // a house has a body behind its front, not only a thin face (tools/map/town/deep.mjs measures them and finds the free ground)
+  const deeper = p => { const d = p && DEEPER[p.id]; if (d === undefined || !p) return p; if (!d) return null; const a = p.poly[p.front]; p.poly = Array.from({ length: d.length / 2 }, (_, i) => [d[i * 2] / 100, d[i * 2 + 1] / 100]); if (a) p.front = p.poly.reduce((m, q, i) => Math.hypot(q[0] - a[0], q[1] - a[1]) < Math.hypot(p.poly[m][0] - a[0], p.poly[m][1] - a[1]) ? i : m, 0); return p; };
+  for (const b of near) for (const p0 of split(widen(b), { toRoad, zone: zoneOf(b.z) })) { const p = deeper(fit(p0, claims, net)); if (!p) { dropped++; continue; } claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; if (/^m3623\/[0-2]$/.test(p.id)) p.paint = [-.75, .67]; /* their backs stand at the start of Circular Road, painted as in the film (building.js, painted) */ plots.push(p); }
+  for (const b of fillRows({ net, route, claims, areas: data.flatMap(d => d.d.areas ?? []), views, here })) { const p = deeper(fit({ ...b, ...rowHeight(b, zoneOf(b.z)) }, claims, net)); if (!p) continue; claims.add(p.poly, p.base - 2, p.base + p.h + (p.low ? .9 : 5.5), 'plot', p.id); p.parent = b.id; plots.push(p); }
   for (const b of buildings) if (b.dist >= 75 && !b.gone && b.dist < 260) { const base = Number.isFinite(b.base) ? b.base : land(b.x, b.z); if (claims.hit(b.poly, base, base + b.h + 3)) { b.gone = true; continue; } claims.add(b.poly, base - 2, base + b.h + 3, 'plot', b.id); }
   for (const p of plots) prep(p, { land, toRoad, zone: zoneOf(centre(p.poly)[1]) }); // walls, and which of them face the road
 
@@ -249,7 +252,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   const person = (kind, x, z, face, pose, seed, o = {}) => { const y = o.y ?? land(x, z) + .02, poly = rect(x, z, 1, 0, -PR, PR, -PR, PR); if (!o.with && (!offRoad(poly, .3, o.roads) || claims.hit(rect(x, z, 1, 0, -PR - .4, PR + .4, -PR - .4, PR + .4), y, y + 1.8, c => !/^(pole|transformer|trunk)$/.test(c.tag)))) return false; if (!claims.take(poly, y, y + 1.8, 'person', o.with ?? 'p' + seed, c => o.with && c.own === o.with && c.tag !== 'person')) return false; if (o.with && left.has(o.with) || together) return true; const R = dice(seed + 'who'); someone(first(String(o.with ?? seed), o.with), kind, x, y, z, face, pose, R(), R(), o.seat ?? .45); return true; };
   const someone = (rank, kind, x, ...rest) => { const c = cell(x, rest[1]); c.people.push(kind, x, ...rest); (c.ranks ??= []).push(rank); };
   const ALONE = [POSE.phone, POSE.phone, POSE.bag, POSE.bag, 9]; // what one person alone does: reads the phone, waits with a bag, folds the arms (POSE in people.js)
-  const WHO = { saddar: [0, 0, 1, 2, 3, 3, 4, 4, 5, 6, 7], old: [0, 0, 0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 7], mid: [0, 0, 1, 2, 3, 4, 4, 4, 5, 5, 6, 7], north: [0, 0, 1, 1, 2, 3, 3, 4, 5, 6, 7] }, MEN = [0, 0, 0, 1, 1, 2, 3, 3], WOMEN = [4, 4, 5];
+  const WHO = { saddar: [0, 0, 1, 2, 3, 3, 4, 4, 5, 6, 7], old: THERE, mid: THERE, north: [0, 0, 1, 1, 2, 3, 3, 4, 5, 6, 7] }, MEN = MEN_THERE, WOMEN = [4, 4, 5];
   const facing = (x, z, tx, tz) => Math.atan2(tx - x, tz - z); // turn round y that looks at a point, 0 = +z
   /** a few people round a middle point, looking at each other */
   const group = (x, z, n, R, seed, o = {}) => { together = true; const a0 = R() * 6.28, sort = R.is(.72) ? MEN : R.is(.6) ? WOMEN : [6, 6, 7]; let k = 0; for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28 + R.in(-.2, .2), r = n === 2 ? .48 : .55 + n * .06, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (person(R.of(sort), px, pz, facing(px, pz, x, z), i === 0 || R.is(.45) ? POSE.talk : POSE.stand, seed + '_' + i, o)) k++; } together = false; return k; };
@@ -371,7 +374,7 @@ export function makeLayout({ net, route, metro, data, zoneOf, toRoad, edge, stop
   function loc(it, u, d) { return [it.x + it.rx * u - it.rz * d, it.z + it.rz * u + it.rx * d]; }
   function man(it, u, d, look, pose, kind, seat) { const [x, z] = loc(it, u, d); return person(kind, x, z, Math.atan2(-it.rz, it.rx) + look, pose, it.t + it.seed + u, { with: it.t + it.seed, y: it.y, seat }); } // look 0 = the way the stall faces
   function teaPeople(it) { const R = dice(it.seed + 'tea'); man(it, -.45, -.85, 0, POSE.pour, PERSON.vest); if (R.is(.6)) man(it, .6, -.8, .2, POSE.serve, PERSON.youth); for (const [u, d, l] of [[-2.55, 1.2, .1], [-1.75, 1.2, -.1], [1.6, 2.05, 0], [2.4, 2.05, .1]]) if (R.is(.75)) man(it, u, d, l, POSE.sit, R.of(MEN), .46); if (R.is(.6)) man(it, .3, 1.0, Math.PI + .2, POSE.stand, R.of(MEN)); }
-  function vendor(it, R) { const u = { cart: -.3, fruit: .4, juice: .2, tikka: 0, barber: .62, cobbler: -.35 }[it.t]; if (it.t === 'barber') { man(it, 0, .12, 0, POSE.sit, R.of([0, 2, 3]), .5); man(it, .55, -.35, -1.0, POSE.serve, PERSON.vest); return; } if (it.t === 'cobbler') { man(it, u, -.2, 0, POSE.sit, PERSON.elder, .3); return; } man(it, u, { tikka: -.9, juice: -.8 }[it.t] ?? -1.12, 0, it.t === 'tikka' ? POSE.serve : R.of([POSE.stand, POSE.serve]), R.of([0, 1, 2])); if (R.is(.55)) man(it, u + .5, { tikka: .52, juice: .85 }[it.t] ?? .82, Math.PI + R.in(-.3, .3), POSE.stand, R.of(WHO.old)); }
+  function vendor(it, R) { const u = { cart: -.3, fruit: .4, juice: .2, tikka: 0, barber: .62, cobbler: -.35 }[it.t]; if (it.t === 'barber') { man(it, 0, .12, 0, POSE.sit, R.of([0, 2, 3]), .5); man(it, .55, -.35, -1.0, POSE.serve, PERSON.vest); return; } if (it.t === 'cobbler') { man(it, u, -.2, 0, POSE.sit, PERSON.elder, .3); return; } man(it, u, { tikka: -.9, juice: -.8 }[it.t] ?? -1.12, 0, it.t === 'tikka' ? POSE.serve : R.of([POSE.stand, POSE.serve]), R.of([0, 0, 0, 1, 1, 3])); if (R.is(.55)) man(it, u + .5, { tikka: .52, juice: .85 }[it.t] ?? .82, Math.PI + R.in(-.3, .3), POSE.stand, R.of(WHO.old)); }
 
   // ---- what a film shows at one place comes first (SCENES)
   { const { spot, on } = sides[0]; for (const S of SCENES) { const own = plots.find(p => p.real?.name === S.at && p.real.street === 'Murree Road')?.real, s0 = S.at === 'bridge' ? BRIDGE : own ? own.s - own.w / 2 : null; if (s0 === null) continue;

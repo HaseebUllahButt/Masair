@@ -1,29 +1,35 @@
-// Raja Bazaar, the walking street from Fowara Chowk to Dingi Khoi Chowk (open since November 2026): red brick arcades in front of the shops on both sides, boards in one style, planters, benches, lamp posts with two arms, and an iron gate with steel rings at each end. The gates stand open.
-// Shape from street pictures of July and August 2026 at both ends. The length and the side lanes follow OpenStreetMap. The number of bays, planters and benches between the ends is a guess.
-import { L, mat, night, round, roll } from '../road/parts.js';
-const BRICK = mat(L.BRICK, 0xc07a64), RING = mat(L.BRICK, 0xa85c48), INNER = mat(L.BRICK, 0x9a6050), COPE = mat(L.CONCRETE, 0xb06a54), BLACK = mat(L.METAL, 0x1b1c1e), STEEL = mat(L.METAL, 0xb9bdbd), POST = mat(L.METAL, 0x8e9294), LAMP = mat(L.METAL, 0xf4f1e6, night(1, 4)), SOIL = mat(L.PLASTER, 0x5a4636), BUSH = mat(L.LEAF, 0x7f9a4c), PALM = mat(L.LEAF, 0x93a858), SLATS = mat(L.WOOD, 0x9a4e34), GAP = mat(L.METAL, 0x3c2620), GREEN = mat(L.METAL, 0x2f8f4a), TILES = mat(L.PAVE, 0xc4b2a2), BAND = mat(L.PAVE, 0xa8705c), DARK = mat(L.METAL, 0x33291f);
-export const A = [-892.2, -1445], T = [.0685, -.99765], N = [.99765, .0685], HALF = 10, DEEP = .9, FROM = 8, TO = 361, PARTS = 4, LONG = (TO - FROM) / PARTS;
-const GAPS = { west: [[144, 153], [223, 231.5]], east: [[156, 164.5], [264, 270], [305, 313], [328, 334]] }, BAY = 3.7, KEYS = ['dawa', 'madina', 'cloth', 'bartan', 'perfume', 'shoes', 'cap', 'dari', 'jewel', 'toys', 'dress', 'store', 'khayyam', 'attar'];
-/** the bays of one side: [middle, width, height, number], in metres along the street */
-function bays(side) { const out = []; let a = FROM; for (const [g, h] of [...GAPS[side], [TO, TO]]) { const n = Math.max(1, Math.round((g - a) / BAY)), w = (g - a) / n; for (let i = 0; i < n; i++) { const k = out.length; out.push([a + (i + .5) * w, w, 5.1 + (Math.floor(k / 5) % 3) * .16, k, i === 0, i === n - 1]); } a = h; } return out; }
-function bay(G, w, h, k, first, last, lod) { // front at d 0, the wall goes .9 m back
-  const a = -w / 2, b = w / 2, p = .4, r = b - p, spring = 2.75, top = 4.15, seg = lod ? 3 : 12;
-  if (lod > 1) { G.wall(a, b, 0, h, 0, BRICK); G.wall(-r, r, 0, 3.7, .03, mat(L.FARSHOP, 0xb8a894, night(.5, 4))); return; }
+// Raja Bazaar, the walking street from Fowara Chowk to Dingi Khoi Chowk (open since November 2026): red brick arches in groups on both sides, about half of them open to the shops of the houses behind (town/real-raja.js), the others with closed shutters, a black board over almost every arch, and an iron gate with steel rings at each end. The gates stand open.
+// Street pictures of July and August 2026 show both ends (bays.js says how far): arches, black boards with yellow, red, white and green words (one can be read), dark open shops, lamps, the pole with the cameras, a box of slats, a green bin, small plants, the old trees at Fowara Chowk. Between the ends the arches and lamps go on in the same rhythm (estimated). No picture shows benches or brick flower boxes, so there are none.
+import { L, mat, night, roll } from '../road/parts.js';
+const thin = c => ({ ...mat(L.BRICK, c), s: [1.2, .95] }), BRICK = thin(0xcfb8ae), RING = thin(0xdcc6ba), INNER = thin(0xb9a196), /* pale pinkish brick in courses of 5 to 6 cm (n1 to n3) */ COPE = mat(L.CONCRETE, 0xb58478), BLACK = mat(L.PLASTER, 0x17181a), STEEL = mat(L.METAL, 0xb9bdbd), POST = mat(L.METAL, 0x8e9294), LAMP = mat(L.METAL, 0xf4f1e6, night(1, 4)), SOIL = mat(L.PLASTER, 0x5a4636), BUSH = mat(L.LEAF, 0x55683c), SLATS = mat(L.WOOD, 0x9a4e34), GAP = mat(L.METAL, 0x3c2620), GREEN = mat(L.METAL, 0x2f8f4a), TILES = mat(L.PAVE, 0xc4b2a2), BAND = mat(L.PAVE, 0xa8705c), DARK = mat(L.METAL, 0x33291f);
+import { A, T, N, HALF, DEEP, FROM, TO, HIGH, BAY, bays, shopsOf } from './bays.js';
+// the big old trees behind the low steel roof at Fowara Chowk (fa1): metres from the gate, metres beside the middle (west is below 0). Their number and places are estimated
+const OLD = [[25, -23.9, 'shisham', 1.8], [41.5, -29.6, 'shisham', 2.3]];
+// what stands on the street, [metres along it, metres beside the middle (west is below 0)]: lamps before the arches, the high pole with the cameras in the middle, small trees and dry bushes
+const LAMPS = [[29, -8.7], [17, 8.7], [38, 8.7], [325, -8.7], [348, -8.7], [337, 8.7], [357, 8.7], /* estimated from here: one side, then the other, every 11.5 m as at the gates, none in the mouth of a lane */
+  ...[49.5, 72.5, 95.5, 118.5, 140.5, 164.5, 187, 210, 234.5, 256, 279, 302].map(s => [s, -8.7]), ...[61, 84, 107, 130, 152.5, 175.5, 198.5, 221.5, 244.5, 261.5, 290.5, 315.5].map(s => [s, 8.7])], CAMERAS = 352, PLANTS = [[12.9, -8.4, 1], [17.6, -8.4, 1], [327.2, -9.6, .5], [341.2, -9.6, .5], [353, 8.6, .6]];
+const PARTS = 4, LONG = (TO - FROM) / PARTS, SHUT = mat(L.SHUTTER, 0x7d8386), ROOM = mat(L.PLASTER, 0x3a322a, night(.3, 4)), BOARD = mat(L.METAL, 0x141414);
+function bay(G, first, last, lod, key, open) { // front at d 0, the wall goes .9 m back. Behind an open arch stands the open shop of the house, with all its goods inside
+  const h = HIGH, a = -BAY / 2, b = BAY / 2, p = .4, r = b - p, spring = 2.75, top = 4.15, seg = lod ? 3 : 12;
+  if (lod > 1) { G.wall(a, b, 0, h, 0, BRICK); G.wall(-r, r, 0, 3.7, .03, open ? ROOM : SHUT, .7, .55); if (key) G.wall(-1.2, 1.2, 4.36, 4.96, .03, BOARD); return; }
   const c = Array.from({ length: seg + 1 }, (_, i) => { const t = Math.PI * (1 - i / seg); return [Math.cos(t) * r, spring + Math.sin(t) * (top - spring)]; });
   G.box(a, a + p, 0, h, 0, 0, BRICK, 'blrtu', 1, .8); G.box(b - p, b, 0, h, 0, 0, BRICK, 'blrtu', 1, .8); for (let i = 0; i < seg; i++) G.face([[c[i][0], c[i][1], 0], [c[i + 1][0], c[i + 1][1], 0], [c[i + 1][0], h, 0], [c[i][0], h, 0]], BRICK);
-  const way = [[-r, 0], ...c, [r, 0]]; for (let i = 0; i + 1 < way.length; i++) { const [p0, q] = [way[i], way[i + 1]]; if (Math.hypot(p0[0] - q[0], p0[1] - q[1]) > 1e-3) G.face([[p0[0], p0[1], -DEEP], [p0[0], p0[1], 0], [q[0], q[1], 0], [q[0], q[1], -DEEP]], INNER, .75); }
+  const way = [[-r, 0], ...c, [r, 0]]; for (let i = 0; i + 1 < way.length; i++) { const [p0, q] = [way[i], way[i + 1]]; if (Math.hypot(p0[0] - q[0], p0[1] - q[1]) > 1e-3) G.face([[q[0], q[1], -DEEP], [q[0], q[1], 0], [p0[0], p0[1], 0], [p0[0], p0[1], -DEEP]], INNER, .75); }
   G.box(a, b, h, h + .1, -DEEP, .08, COPE, 'blr'); if (first) G.box(a - .02, a, 0, h + .1, -DEEP, 0, BRICK, 'fbrtu', 1, .8); if (last) G.box(b, b + .02, 0, h + .1, -DEEP, 0, BRICK, 'fbltu', 1, .8);
-  const key = KEYS[(k * 5 + 3) % KEYS.length]; if (k % 7 !== 6) G.board(key, -Math.min(1.2, r), 4.36, Math.min(2.4, r * 2), .02, 80);
+  if (!open) { G.wall(-r, r, 0, 3.05, -DEEP + .03, SHUT, .7, .55); G.wall(-r, r, 3.05, top, -DEEP + .02, INNER, .55); }
+  if (key) G.board(key, -Math.min(1.2, r), 4.36, Math.min(2.4, r * 2), .02, 80);
   if (lod) return; G.fine(() => { G.box(a, a + p + .04, 0, .35, 0, .05, RING, 'bu'); G.box(b - p - .04, b, 0, .35, 0, .05, RING, 'bu'); for (let i = 0; i < seg; i++) { const o = (q, s) => [q[0] * s, spring + (q[1] - spring) * s, .035]; G.face([o(c[i], 1), o(c[i + 1], 1), o(c[i + 1], 1.13), o(c[i], 1.13)], RING); } G.box(-.09, .09, top - .02, top + .2, .03, .07, COPE, 'b'); });
 }
-function planter(F, u, y, d, lod, seed) { // a brick box with bushes
-  const G = F.sub(u, y, d); G.box(-1.3, 1.3, 0, .5, -.4, .4, BRICK, 'u', 1, .8); if (lod) { G.box(-1.1, 1.1, .5, .95, -.3, .3, BUSH, 'u'); return; } G.box(-1.36, 1.36, .5, .56, -.46, .46, COPE, 'u'); G.box(-1.2, 1.2, .56, .57, -.3, .3, SOIL, 'fblru');
-  for (const [i, x] of [-.8, 0, .8].entries()) { const h = .5 + roll(seed, i) * .35, r = .3 + roll(seed, i + 5) * .1; round(G, x, 0, [[.05, .56], [r, .56 + h * .35], [r * .85, .56 + h * .75], [.03, .56 + h]], 7, i === 1 ? PALM : BUSH); }
+function plant(F, u, y, d, size, seed) { // a small tree on a thin stem, or a bush
+  const [a, b, c] = F.at(u, y, d), tree = size >= 1; if (tree) F.tube(u, d, y, y + 1.6, .035, .025, 4, SOIL, false); F.m.plant(3, a, b + (tree ? 1.1 : 0), c, tree ? .55 : .35, tree ? 1.5 : 1.5 * size, tree ? .55 : .35, roll(seed, 9) * 6.28, roll(seed, 13)); // the page draws the leaves
 }
-function bench(F, u, y, d, turn) { const G = F.sub(u, y, d, turn); for (const x of [-.7, .7]) G.box(x - .04, x + .04, 0, .44, -.2, .2, BLACK, 'u'); G.fine(() => { for (const z of [-.17, 0, .17]) G.box(-.9, .9, .44, .48, z - .07, z + .07, SLATS, ''); for (const v of [.62, .8]) G.box(-.9, .9, v, v + .12, -.27, -.23, SLATS, ''); for (const x of [-.7, .7]) G.box(x - .03, x + .03, .44, .92, -.3, -.26, BLACK, 'u'); }); }
-function lampPost(F, u, y, lod) { // two arms across the street
-  const G = F.sub(u, y, -HALF - DEEP); if (lod > 1) { G.tube(0, 0, 0, 8.4, .1, .08, 3, POST, false); G.box(-.05, .05, 8.4, 8.5, -2.4, 2.4, POST, 'uf'); return; } G.tube(0, 0, 0, 8.4, .11, .07, lod ? 4 : 8, POST, false); if (!lod) { G.box(-.26, .26, 0, .3, -.26, .26, POST, 'u'); G.box(-.18, .18, 1, 1.5, .08, .16, mat(L.METAL, 0x4a4e50), 'b'); }
-  for (const s of [-1, 1]) { G.bar([0, 8.1, 0], [0, 8.5, s * 1.9], .045, POST); G.box(-.14, .14, 8.42, 8.52, s * 2.15 - .4, s * 2.15 + .4, POST, 'u'); G.box(-.1, .1, 8.4, 8.42, s * 2.15 - .34, s * 2.15 + .34, LAMP, 't'); }
+function lampPost(F, u, y, d, lod) { // before the arches, a long arm over the street and a short one to the houses
+  const G = F.sub(u, y, d), s = d < -HALF - DEEP ? 1 : -1; if (lod > 1) { G.tube(0, 0, 0, 8.2, .1, .08, 3, POST, false); return; } G.tube(0, 0, 0, 8.2, .1, .06, lod ? 4 : 8, POST, false); if (!lod) G.box(-.2, .2, 0, .25, -.2, .2, POST, 'u');
+  for (const [k, r] of [[s, 1.9], [-s, .8]]) { G.bar([0, 7.8, 0], [0, 8.3, k * r], .04, POST); const e = k * (r + .22); G.box(-.13, .13, 8.24, 8.33, e - .32, e + .32, POST, 'u'); G.box(-.09, .09, 8.22, 8.24, e - .27, e + .27, LAMP, 't'); }
+}
+function cameras(F, u, y, d, lod) { // the high steel pole behind the Dingi Khoi gate (n1 to n4): a cross bar with cameras, a steel box and a ring of cable
+  const G = F.sub(u, y, d); G.tube(0, 0, 0, 10.4, .15, .1, lod ? 4 : 8, POST, false); G.box(-.05, .05, 8.5, 8.6, -2.2, 2.2, POST, lod > 1 ? 'uf' : ''); if (lod) return;
+  G.fine(() => { for (const v of [-1.5, -.35, 1.2]) G.box(-.09, .09, 8.6, 8.76, v - .16, v + .16, BLACK, 'u'); G.tube(0, 2.1, 7.95, 8.5, .15, .17, 8, STEEL); G.box(-.2, .2, 6.3, 7.1, .14, .38, STEEL, 'b'); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, b = (i + 1) / 12 * 6.2832; G.bar([Math.cos(a) * .34, 5.4 + Math.sin(a) * .34, -.2], [Math.cos(b) * .34, 5.4 + Math.sin(b) * .34, -.2], .04, BLACK); } });
 }
 function leaf(F, u, y, d, turn, lod) { // one wing of a gate, 4.4 m, hinge at 0
   const G = F.sub(u, y, d, turn), W = 4.4, H = 1.75; G.box(-.2, .2, 0, 2, -.2, .2, BLACK, 'u'); G.box(.25, .37, .15, H, -.05, .05, BLACK, 'u'); if (lod > 1) { G.box(.25, W, .15, H, -.02, .02, BLACK, 'lru'); return; } G.box(W - .1, W, .15, H, -.05, .05, BLACK, 'u'); for (const v of [.15, H - .1]) G.box(.25, W, v, v + .1, -.05, .05, BLACK, 'lr');
@@ -33,30 +39,29 @@ function gate(F, u, inward, lod) { // both wings stand open, folded along the st
   for (const s of [-1, 1]) { const d = -HALF - DEEP + s * 5.2; leaf(F, u, F.ground(u, d), d, inward > 0 ? 0 : Math.PI, lod); if (lod > 1) continue; for (let i = 0; i < 4; i++) { const e = -HALF - DEEP + s * (6.1 + i * 1), y = F.ground(u, e); F.tube(u, e, y, y + 1.05, .13, .13, lod ? 5 : 10, STEEL); } }
 }
 function part(i) {
-  const s0 = FROM + i * LONG, mid = s0 + LONG / 2, cx = -HALF - DEEP, mine = s => s >= s0 && s < s0 + LONG, W = bays('west').filter(b => mine(b[0])), E = bays('east').filter(b => mine(b[0]));
-  const lamps = [], boxes = [], seats = []; for (let s = 22; s < TO - 6; s += 27) if (mine(s)) lamps.push(s - mid); for (let s = 17, k = 0; s < TO - 8; s += 13.5, k++) if (mine(s)) for (const e of [-1, 1]) { const side = e < 0 ? 'west' : 'east', free = !GAPS[side].some(g => s > g[0] - 4 && s < g[1] + 4); if (!free) continue; ((k + (e > 0)) % 2 ? boxes : seats).push([s - mid, cx + e * 7.6, e]); }
+  const s0 = FROM + i * LONG, mid = s0 + LONG / 2, cx = -HALF - DEEP, mine = s => s >= s0 && s < s0 + LONG, [W, E] = ['west', 'east'].map(side => { const S = shopsOf(side); return bays(side).map((b, k) => [...b, S[k].open, b[0] > TO - BAY && side === 'west' ? 'dawa' : S[k].ink && S[k].kind + k % 2 + S[k].ink]).filter(b => mine(b[0])); });
+  const own = l => l.filter(q => mine(q[0])).map(([s, l, ...more]) => [s - mid, cx + l, ...more]), lamps = own(LAMPS), plants = own(PLANTS), high = own([[CAMERAS, 0]]);
   const build = (F, lod) => {
-    for (const [s, w, h, k, a, b] of W) bay(F.sub(s - mid, F.ground(s - mid, cx - HALF), cx - HALF), w, h, k, a, b, lod);
-    for (const [s, w, h, k, a, b] of E) bay(F.sub(s - mid, F.ground(s - mid, cx + HALF), cx + HALF, Math.PI), w, h, k + 4, b, a, lod);
-    if (i === 0) gate(F, FROM + 2 - mid, 1, lod); if (i === PARTS - 1) gate(F, TO - 2 - mid, -1, lod); for (const u of lamps) lampPost(F, u, F.ground(u, cx), lod); if (lod > 1) return;
-    boxes.forEach(([u, d, e], k) => { const y = F.ground(u, d); planter(F, u, y, d, lod, k + i * 9); if (k % 3 === 1) F.box(u + 1.8, u + 2.25, y, y + .85, d - .22, d + .22, GREEN, 'u'); });
-    seats.forEach(([u, d, e]) => bench(F, u, F.ground(u, d), d, e < 0 ? 0 : Math.PI));
-    if (i === PARTS - 1) for (const e of [-1, 1]) { const u = 33, d = cx + e * 9, y = F.ground(u, d); F.box(u - 1.3, u + 1.3, y, y + 2.3, d - .6, d + .6, GAP, 'u'); for (let j = 0; j < 14; j++) F.box(u - 1.36, u + 1.36, y + .08 + j * .16, y + .18 + j * .16, d - .66, d + .66, SLATS, 'u'); }
+    for (const [s, a, b, open, key] of W) bay(F.sub(s - mid, F.ground(s - mid, cx - HALF), cx - HALF), a, b, lod, key, open);
+    for (const [s, a, b, open, key] of E) bay(F.sub(s - mid, F.ground(s - mid, cx + HALF), cx + HALF, Math.PI), b, a, lod, key, open);
+    if (i === 0) gate(F, FROM + 2 - mid, 1, lod); if (i === PARTS - 1) gate(F, TO - 2 - mid, -1, lod); for (const [u, d] of lamps) lampPost(F, u, F.ground(u, d), d, lod); for (const [u, d] of high) cameras(F, u, F.ground(u, d), d, lod); if (lod > 1) return;
+    if (!lod) plants.forEach(([u, d, size], k) => plant(F, u, F.ground(u, d), d, size, k + i * 9));
+    if (i === PARTS - 1) { const u = 33, d = cx - 9, y = F.ground(u, d); F.box(u - 1.3, u + 1.3, y, y + 2.3, d - .6, d + .6, GAP, 'u'); for (let j = 0; j < 14; j++) F.box(u - 1.36, u + 1.36, y + .08 + j * .16, y + .18 + j * .16, d - .66, d + .66, SLATS, 'u'); const b = F.ground(35.6, d); F.box(35.35, 35.85, b, b + .9, d - .25, d + .25, GREEN, 'u'); }
   };
-  const solid = []; for (const [B, d0, d1] of [[W, cx - HALF - DEEP, cx - HALF], [E, cx + HALF, cx + HALF + DEEP]]) { let run = null; for (const [s, w, , , , last] of B) { run ??= [s - mid - w / 2, 0]; run[1] = s - mid + w / 2; if (last) { solid.push({ box: [run[0], run[1], d0, d1], y1: 5.6 }); run = null; } } if (run) solid.push({ box: [run[0], run[1], d0, d1], y1: 5.6 }); }
-  for (const u of lamps) solid.push({ box: [u - .3, u + .3, cx - .3, cx + .3], y1: 8.6 }, { box: [u - .3, u + .3, cx - 2.7, cx + 2.7], y0: 7.6, y1: 9.1 }); for (const [u, d] of boxes) solid.push({ box: [u - 1.35, u + 1.35, d - .45, d + .45], y1: 1.4 }); boxes.forEach(([u, d], k) => { if (k % 3 === 1) solid.push({ box: [u + 1.75, u + 2.3, d - .27, d + .27], y1: .9 }); }); for (const [u, d] of seats) solid.push({ box: [u - .9, u + .9, d - .3, d + .3], y1: .95 });
+  const solid = []; for (const [B, d0, d1] of [[W, cx - HALF - DEEP, cx - HALF], [E, cx + HALF, cx + HALF + DEEP]]) { let run = null; const end = () => { if (run) solid.push({ box: [run[0], run[1], d0, d1], y1: HIGH + .12 }); run = null; }; for (const [s, , last] of B) { run ??= [s - mid - BAY / 2, 0]; run[1] = s - mid + BAY / 2; if (last) end(); } end(); }
+  for (const [u, d] of lamps) { const s = d < cx ? 1 : -1, a = d + s * 2.5, b = d - s * 1.2; solid.push({ box: [u - .22, u + .22, d - .22, d + .22], y1: 8.2 }, { box: [u - .2, u + .2, Math.min(a, b), Math.max(a, b)], y0: 7.6, y1: 8.5 }); }
+  for (const [u, d] of high) solid.push({ box: [u - .25, u + .25, d - .4, d + .4], y1: 10.5 }, { box: [u - .3, u + .3, d - 2.4, d + 2.4], y0: 7.8, y1: 8.9 });
+  for (const [u, d, size] of plants) { const r = size >= 1 ? .3 : .35; solid.push({ box: [u - r, u + r, d - r, d + r], y1: size >= 1 ? 2.6 : 1 }); }
   const end = i === 0 ? FROM + 2 - mid : i === PARTS - 1 ? TO - 2 - mid : null; if (end !== null) for (const s of [-1, 1]) { solid.push({ box: [Math.min(end - .25, i ? end - 4.5 : end), Math.max(end + .25, i ? end : end + 4.5), cx + s * 5.2 - .2, cx + s * 5.2 + .2], y1: 2 }); for (let k = 0; k < 4; k++) { const e = cx + s * (6.1 + k * 1); solid.push({ box: [end - .14, end + .14, e - .14, e + .14], y1: 1.05 }); } }
-  if (i === PARTS - 1) for (const e of [-1, 1]) solid.push({ box: [31.6, 34.4, cx + e * 9 - .67, cx + e * 9 + .67], y1: 2.4 });
-  const people = seats.flatMap(([u, d, e], k) => k % 3 === 2 ? [] : [{ kind: k % 2 ? 'chadar' : 'man', pose: 'sit', u: u - .4, d: d + e * -.05, look: e < 0 ? 0 : 180, seat: .46 }]);
+  if (i === PARTS - 1) solid.push({ box: [31.6, 34.4, cx - 9.67, cx - 8.33], y1: 2.4 }, { box: [35.3, 35.9, cx - 9.3, cx - 8.7], y1: .95 }); // the brown box of slats behind the first arches (n3)
   return {
-    id: 'rajaWalk' + i, at: { x: +(A[0] + T[0] * mid + N[0] * (HALF + DEEP)).toFixed(2), z: +(A[1] + T[1] * mid + N[1] * (HALF + DEEP)).toFixed(2), heading: 93.93 }, size: [LONG + 4.4, 2 * (HALF + DEEP), 9.2], up: 3,
-    signs: SIGNS, near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, solid, room: [[-LONG / 2, LONG / 2, -2 * HALF - DEEP, -DEEP]], people,
-    lights: lamps.flatMap(u => [-1, 1].map(s => ({ u, v: 0, d: cx + s * 3, colour: 0xf2f6ff, power: 1.9, radius: 12 }))),
+    id: 'rajaWalk' + i, at: { x: +(A[0] + T[0] * mid + N[0] * (HALF + DEEP)).toFixed(2), z: +(A[1] + T[1] * mid + N[1] * (HALF + DEEP)).toFixed(2), heading: 93.93 }, size: [LONG + 4.4, 2 * (HALF + DEEP), i === PARTS - 1 ? 10.6 : 9.2], up: 3,
+    signs: Object.fromEntries([...W, ...E].filter(b => b[4]).map(b => [b[4], SIGNS[b[4]]])), near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); }, solid, trees: i ? [] : OLD.map(([s, l, kind, size]) => ({ kind, u: s - mid, d: l - HALF - DEEP, size })), onGround: true, /* each arch, lamp and gate takes the height of its own ground: no plain foundation */ room: [[-LONG / 2, LONG / 2, -2 * HALF - DEEP, -DEEP]],
+    lights: lamps.map(([u, d]) => ({ u, v: 0, d: d + (d < cx ? 2.4 : -2.4), colour: 0xf2f6ff, power: 1.9, radius: 12 })),
   };
 }
-const one = (en, ur, fg) => ({ en, ur, bg: '#151515', fg, c2: fg, shape: 4, res: .4375 });
-const SIGNS = {
-  dawa: one('HAM DAM DAWAKHANA', '', '#ffd21f'), madina: one('', 'مدینہ کلاتھ مارکیٹ', '#ffffff'), cloth: one('RAJA CLOTH HOUSE', '', '#ff3b30'), bartan: one('', 'برتن بازار', '#ffd21f'), perfume: one('AJMAL PERFUMERY', '', '#ffffff'), shoes: one('SCOUT SHOES', '', '#3fd46a'), cap: one('', 'کراچی کیپ ہاؤس', '#ff5a3c'),
-  dari: one('NAGINA DARI HOUSE', '', '#ffd21f'), jewel: one('', 'نیو راجہ جیولرز', '#ffe08a'), toys: one('CITY GENERAL STORE', '', '#ffffff'), dress: one('', 'لہنگا سنٹر', '#ff3b30'), store: one('PAKISTAN STORE', '', '#3fd46a'), khayyam: one('', 'خیام ریسٹورنٹ', '#ffffff'), attar: one('HAMDARD PANSAR', '', '#ffd21f'),
-};
+const one = (en, ur, fg, res = .4375) => ({ en, ur, bg: '#151515', fg, c2: fg, shape: 4, res });
+// the other boards at both ends cannot be read: they say only what the shop sells, in Urdu. Two wordings for each kind, four colours of the words
+const WORDS = { c: ['کپڑے کی دکان', 'زنانہ مردانہ کپڑا'], s: ['جوتے اور چپل', 'جوتوں کی دکان'], k: ['کراکری', 'کراکری اور برتن'], d: ['خشک میوہ جات', 'ڈرائی فروٹ'], p: ['مصالحہ جات', 'گرم مصالحہ'] }, INKS = { Y: '#ffd21f', R: '#ff4a38', W: '#f4f2ea', G: '#3ad07c' };
+const SIGNS = { dawa: one('HAM DAM DAWAKHANA', '', '#ffd21f') }; for (const [k, two] of Object.entries(WORDS)) two.forEach((ur, i) => { for (const [c, ink] of Object.entries(INKS)) SIGNS[k + i + c] = { ...one('', ur, ink, .375), full: 1 }; });
 export default Array.from({ length: PARTS }, (_, i) => part(i));

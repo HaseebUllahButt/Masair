@@ -1,5 +1,6 @@
 // Everything the ground needs to know about a place: which road surface is here, how high the land
 // lies, what stands around it. Pure numbers, runs in the worker.
+import { hamiltonEdge, JAMIA, kohatiWalk } from '../../town/market.js';
 import { officeLevel, officeLand, roadsideRise } from './murree.js';
 import { covered } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -254,7 +255,27 @@ export class Net {
     if (e < 18 && this.town.near(x,z).some(q => (q.S.marketMedian && q.lat < 0 && q.e < 18) ||
       (q.S.name === 'Commercial Market lane' && q.e < 10)))
       return Math.min(y,h-.14);
-    const t = h + .03, level = t + (y - t) * smooth(6, 24, e); return Math.min(y + (level - y) * far, h - .14 + .17 * smooth(1.8, 5.5, e) + 9 * smooth(5.5, 7, e));
+    const t = h + .03, level = t + (y - t) * smooth(6, 24, e);
+    const bed = Math.min(y + (level - y) * far, h - .14 + .17 * smooth(1.8, 5.5, e) + 9 * smooth(5.5, 7, e));
+    // Jamia Masjid and Circular Roads have level forecourts. The usual 14 cm
+    // cut below the road makes a ditch behind the narrow walk on the 4 m grid.
+    // Leave clearance under the concrete. Blend back behind the shop steps.
+    // The south shop steps on Hamilton Road are 10 m beyond the asphalt.
+    const gate = hamiltonEdge(x,z);
+    if (gate < 4) return bed + (h - .02 + .02*smooth(0,5,e) - bed) * far * (1-smooth(0,4,gate));
+    if (e < 10 && far > 0) {
+      let edge = 10;
+      for (const q of this.town.near(x,z)) {
+        const way = q.S.edges[0][15];
+        if (way === JAMIA || way === 23013908) edge = Math.min(edge,q.e);
+        // Keep the Haq Bahoo row on its existing ground at the north corner.
+        const kohati = kohatiWalk(q);
+        if (kohati && (q.lat > 0 || q.s > 40))
+          edge = Math.min(edge, Math.max(q.e, 10 - 4 * kohati));
+      }
+      if (edge < 10) return bed + (h - .02 + .02*smooth(0,5,e) - bed) * far * (1-smooth(6,10,edge));
+    }
+    return bed;
   }
   /** the open crossing on the roof of an underpass, between the two streets beside it: one plain surface (landmarks/underpass/shell.js) */
   roof(x, z) {
