@@ -1,17 +1,23 @@
-// Asghar Mall Road, KartaView 9103993 (June 2024). Count metres west
-// from the fork at Murree Road. The map way runs in the other direction.
-export const ASGHAR = 233822659;
+// Count west from the Murree fork. The two map ways run east.
+// The June and July 2024 rides show four lanes as far as Saidpur.
+// West of the crossing there is a double line and no lane dashes.
+export const ASGHAR = 233822659, ASGHAR_WEST = 23013759;
+export const SAIDPUR_CROSSING = 727;
 
-// Match the two tapers in tools/map/town/asghar.py. The one-way
-// approaches at the fork keep their original widths.
-export function asgharWidth(P) {
+function rise(t) {
+  t = Math.max(0, Math.min(1, t));
+  return t*t*(3-2*t);
+}
+
+// The map builder uses these same widths to draw the kerbs.
+export function asgharWidth(P, west) {
   for (let i = 0; i < P.n; i++) {
-    const m = P.length - i;
-    if (m > 610) continue;
-    const width = m > 378 ? 7.9 : 7.6;
-    const t = Math.max(0, Math.min(1, m/10, (590-m)/30));
-    P.w[i] = width + (13-width)*t*t*(3-2*t);
-    P.lanes[i] = t > .5 ? 4 : 2;
+    const d = west ? P.length - i : -i;
+    if (d > 258) continue;
+    const fork = rise((P.length-i)/10);
+    const width = 13 - 2.4*rise((d+9)/18);
+    P.w[i] = west ? 7 + (width-7)*rise((258-d)/30) : 7.6 + (width-7.6)*fork;
+    P.lanes[i] = !west && fork > .5 ? 4 : 2;
   }
 }
 
