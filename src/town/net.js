@@ -4,6 +4,7 @@
 // A street here is one mapped way with all its pieces between two crossings, as one Path like the main road has
 // (core/route.js): place s, side lat, heading, width, height. It exists as soon as all its cells are loaded, so the numbers never
 // depend on the order in which cells come in.
+import { ASGHAR, asgharWidth } from './asghar.js';
 import { level, narrow } from './isb-ramps.js';
 import { JAMIA, marketWay, flatEdge, pairedEdge } from './market.js';
 import { Path } from '../core/route.js';
@@ -102,6 +103,7 @@ export class Town {
     }
     if (S.pack === 'isb' && (S.a.join || S.b.join)) level(this, S, pts); else if (S.pack === 'isb') narrow(S, pts);
     const P = S.path = new Path(pts); P.flat = true; P.tag = 'town ' + S.id; S.box = [Math.min(...P.x), Math.max(...P.x), Math.min(...P.z), Math.max(...P.z)];
+    if (S.edges[0][15] === ASGHAR) asgharWidth(P);
     for (const e of S.edges) { const n = this.nodes[e[1]], q = P.nearest(n.x, n.z); S.at.push(q.s); if (!S.shut) n.ends.push({ S, s: q.s }); } S.at.push(P.length); if (!S.shut) S.b.ends.push({ S, s: P.length });
     for (let i = 0; i < P.n - 1; i += RUN) this.file(S, P, i);
     this.version++;
