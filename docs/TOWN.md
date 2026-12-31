@@ -59,12 +59,13 @@ Run `node tools/arch_lane.mjs` to check the street numbers, road join, paving an
 The first 200 m run north from the signal on Asghar Mall Road, opposite Imam Barra Road.
 The line follows OpenStreetMap way 23872300 in reverse. The extract calls it Govt. Colleg Road.
 It has no width tag. The 6 m width comes from a satellite estimate at the college.
-The walks and the 5 m radius turn space 9 m before the barrier are game estimates.
+The walks and the 5 m radius turn space at 191 m are game estimates.
+At 200 m the road continues for another 884 m to the crossing near Fifth Road.
 The west side stays clear for the college wall, gate and garden.
 
 In the town index, `cuts` puts the new street after the old rings.
 Each edge in `stops` ends at a temporary row of solid blocks.
-Run `node tools/holy.mjs` to check the junction, lanes, blocks and both U-turns.
+Run `node tools/holy.mjs` to check the junction, lanes, open connection and both U-turns.
 
 ## Circular Road
 
