@@ -72,10 +72,8 @@ export function drawPlot(mesh, b, c, lod) { mesh.dim = DIM[b.look] ?? 0; // its 
   for (const e of E) {
     const F = new Frame(mesh, e.a[0], e.g, e.a[1], e.rx, e.rz), h = top - e.g; S.h = h; F.w = e.len;
     if (b.real && !b.real.levels) { if (e === main) yardWall(F, e, S); continue; }
-    // Low sun reaches the open yard through the joint between the two shops.
-    // Keep the hidden part of the party wall below the exposed gable.
-    if (b.id === 'real:jamia-masjid-road:jamia-est-14' && e.hide > .3 && lod !== 2)
-      F.wall(0, e.len, -.3, e.hide - .3, 0, S.skin);
+    // Real houses of a row stand 4 cm apart: without the covered part of their side walls the low sun shines through that slit and the empty houses onto the street
+    if (b.real?.along && !e.street && e.hide > .3 && lod !== 2) F.wall(0, e.len, -.3, Math.min(e.hide, h) - .3, 0, S.skin);
     if (lod === 2) { if (!c.front || e.k > -.35) far(F, e, h, S); continue; } if ((e.hide ?? 0) > h - .25) continue; // a neighbour covers it
     if (lod && b.look === 'lane' && e.street) { far(F, e, h, S); if (S.shopish && !e.yard && (e.hide ?? 0) < 2) { const n = Math.max(1, Math.round(e.len / 3.4)), bw = e.len / n; for (let i = 0; i < n; i++) { const q = dice('lane light' + b.id + e.a[0] + i), c = warmth(b.trade, false); F.m.light(...F.at((i + .5) * bw, 0, 1.8), c, q.in(.5, .95), 7); F.m.light(...F.at((i + .5) * bw + q.in(-.8, .8), -100, q.in(1.8, 2.8)), c, q.in(.8, 1.3), q.in(5, 7)); } } continue; } // far away, a front in a lane is seen only from its side. The light on the street always comes from this simple form, so it gives the light of its shops too
     if (b.real?.face && !e.street) { flank(F, e, h, S); continue; }
@@ -139,7 +137,7 @@ function side(F, e, h, S) {
 function oldWall(F, S, W, D, G) {
   const q = dice('old' + S.b.id + W.toFixed(1)), n = Math.max(1, Math.floor(W / 2.75)), bw = W / n; if (W < 1.7) return;
   for (let i = 0; i < n; i++) { const u = i * bw + .2, w = bw - .4, k = q(), id = pickSign({ ...S, R: q }, G.group[S.b.trade && q.is(.7) ? S.b.trade : q.of(MIX[S.zone])], F, u, i);
-    if (k < .46 && w > 1.5 && !S.b.real?.face /* no shop with a made-up name on a listed house */) { const h = Math.min(.62, w / 4); F.wall(u, u + w, .12, 2.35, .05, m(L.SHUTTER, q.of(SHUT)), .72, .7); F.m.hush(() => { for (const x of [u - .1, u + w]) F.wall(x, x + .1, .05, 2.5, .052, m(L.PLASTER, S.trim), .9, .6); }); F.sign(u, u + h * 4, 2.5, 2.5 + h, .056, G.rects[id], D > .2 ? 45 : 0); }
+    if (k < .46 && w > 1.5 && !S.b.real /* no shop with a made-up name on a listed house */) { const h = Math.min(.62, w / 4); F.wall(u, u + w, .12, 2.35, .05, m(L.SHUTTER, q.of(SHUT)), .72, .7); F.m.hush(() => { for (const x of [u - .1, u + w]) F.wall(x, x + .1, .05, 2.5, .052, m(L.PLASTER, S.trim), .9, .6); }); F.sign(u, u + h * 4, 2.5, 2.5 + h, .056, G.rects[id], D > .2 ? 45 : 0); }
     else F.m.hush(() => { for (let j = 0; j < 3; j++) { const x = u + q.in(0, Math.max(.05, w - .9)), y = .75 + j * .62; F.wall(x, Math.min(u + w, x + q.in(.7, 1.5)), y, y + q.in(.5, .75), .05 + j * .003, m(L.POSTERS, q.of([0xe9e2d2, 0xcfc4ae, 0xf0e6d0])), .85, .92, [q.in(.5, 1.1), .5]); } });
     if (D >= .14) nearOnly(F, S, () => F.m.fine(() => { if (q.is(.4)) P.meters(F, u + w * .5, 3.35, Math.min(D - .02, .2), q); })); if (D > .45 && q.is(.6)) F.m.hush(() => acUnit(F, u + .1, q.in(3.3, 3.8), S)); }
 }

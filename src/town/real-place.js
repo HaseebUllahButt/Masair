@@ -22,7 +22,7 @@ export function realPlaces(streets, outlines, list = REAL) {
   const exact = (r, id) => {
     let best = null; for (const S of streets) if (S.path && (S.name === r.street || r.street === 'lane')) { const q = S.path.nearest(r.x, r.z); if (!best || q.d < best.d) best = { S, s: q.s, d: q.d }; }
     if (!best || best.d > 25) { lost.push(id + ' no road of that name near it'); return; }
-    const [tx, tz] = r.along, [ox, oz] = r.out, block = (d0, d1) => { const box = [[-r.w / 2, d0], [r.w / 2, d0], [r.w / 2, d1], [-r.w / 2, d1]].map(([u, d]) => [r.x + tx * u + ox * d, r.z + tz * u + oz * d]); return ox * -tz + oz * tx > 0 ? box : box.reverse(); }, at = (by, most = DEEP) => block(0, Math.min(most, r.deep ?? DEEP));
+    const [tx, tz] = r.along, [ox, oz] = r.out, [sl, sr] = r.skew ?? [0, 0] /* a house at a corner that is not square: so many metres its left and its right side come in for each metre to the back */, block = (d0, d1) => { const back = Math.max(0, d1), box = [[-r.w / 2, d0], [r.w / 2, d0], [r.w / 2 - sr * back, d1], [-r.w / 2 + sl * back, d1]].map(([u, d]) => [r.x + tx * u + ox * d, r.z + tz * u + oz * d]); return ox * -tz + oz * tx > 0 ? box : box.reverse(); }, at = (by, most = DEEP) => block(0, Math.min(most, r.deep ?? DEEP));
     out.push({ id, least: 0, court: () => block(-4, -.05), at, fits: () => true, stands() {}, moves: [0], S: best.S, s: best.s, real: r, levels: r.levels });
   };
   list.forEach((r, i) => { // the nearest road of that name, and the side
