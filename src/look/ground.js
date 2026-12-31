@@ -188,6 +188,15 @@ const TILES = /* glsl */`
       }
       // the lamps stand in two rows, one lamp every six metres: how much of their light falls on this spot of wall or roof
       float boxGlow( vec2 p, bool roof ) { float x = mod( p.x, 6.0 ) - 3.0, y = roof ? p.y * 0.9 : p.y - 4.45; return 0.95 * exp( - x * x * 0.34 - y * y * ( roof ? 0.30 : 0.16 ) ) + 0.55 * exp( - x * x * 1.6 - y * y * 1.1 ) + 0.13; }`;
+// The colour of one dot of a tiled wall. Its stains spread over the wall, not in stripes from top to foot
+const TILE = /* glsl */`
+        int code = int( vL.x + 0.5 ); bool roof = vWN.y < -0.5; const float stone = 0.0; vec4 w0 = texture2D( tW, vU / 11.0 ), w1 = texture2D( tW, vU / 37.0 + 0.2 );
+        vec3 ca = texture( tL, vec3( vU * SCALE[ 0 ], 0.0 ) ).rgb, na = texture( tLN, vec3( vU * SCALE[ 0 ], 0.0 ) ).rgb; ca *= vC * mix( 0.80, 1.14, w1.b ) * mix( 0.90, 1.08, w0.b );
+        if ( code >= 45 ) { ca = rampPanel(vU,fwidth(vU),vC,ca,w1.b,code); na = vec3(mix(vec2(.5),na.xy,code>=47 ? .27 : .055),.87); }
+        else { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }
+        // dirt gathers low on walls and in patches everywhere
+        ca *= 1.0 - 0.22 * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
+`;
 
 export async function groundMaterials(ctx) {
   const an = Math.min(ctx.renderer.capabilities.getMaxAnisotropy(), [4, 4, 8, 16][ctx.quality.level]), sz = ctx.quality.level ? 1024 : 512;
@@ -519,7 +528,8 @@ export async function groundMaterials(ctx) {
         #endif` + NIGHT);
   };
 
-  // The tiled walls of the underpass are half of this shader, and few pieces have them: these get a version of their own
+  // The tiled walls and the panels of the ramps are pieces of their own (tilesApart in core/ground/pieces.js). Their shader has the light of the ground, but none of its
+  // earth, kerbs and shop fronts: a driver needs half as long to make it
   const ground = tiles => { const hard = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 }); hard.name = 'hard'; hard.customProgramCacheKey = () => tiles ? 'ground tiles' : 'ground'; hard.last = 0.6;
   forPieces(hard).onBeforeCompile = s => { withPieces(s);
     Object.assign(s.uniforms, { tL: lay, tLN: layN, tW: wear });
@@ -536,17 +546,15 @@ export async function groundMaterials(ctx) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       ${MOONLESS}
       uniform mediump sampler2DArray tL, tLN; uniform sampler2D tW; varying vec2 vU, vXZ; varying vec3 vC; varying float vSky; varying vec3 vMix; flat varying vec2 vL; varying vec3 vWN; vec3 gN; float gR;
-      ${NOISE} ${concrete} ${hamilton}
+      const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 ); ${tiles ? TILES : `${NOISE} ${concrete} ${hamilton}
       vec3 cityDust( vec3 ca ) {
         // Pale dust on the city verge. Keep the grain and the normal map.
         float grain = dot( ca, vec3( 0.30, 0.59, 0.11 ) );
         return vec3( 0.89, 0.935, 0.93 ) * ( 0.85 * grain + 0.082 );
-      }
-      const vec4 SCALE = vec4( 0.34, 0.625, 0.40, 0.42 ); ${tiles ? TILES : ''}`)
-      .replace('#include <map_fragment>', /* glsl */`
-        int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); ${tiles ? 'int code = la; bool tiled = la >= 40, roof = vWN.y < -0.5; if ( tiled ) la = lb = 0;' : ''} vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
+      }`}`)
+      .replace('#include <map_fragment>', tiles ? TILE + BELOW : /* glsl */`
+        int la = int( vL.x + 0.5 ), lb = int( vL.y + 0.5 ); vec2 ua = vU * SCALE[ la ], ub = vU * SCALE[ lb ];
         vec4 w0 = texture2D( tW, vXZ / 27.0 ), w1 = texture2D( tW, mat2( 0.6, 0.8, -0.8, 0.6 ) * vXZ / 83.0 + 0.2 );
-        ${tiles ? 'if ( tiled ) { w0 = texture2D( tW, vU / 11.0 ); w1 = texture2D( tW, vU / 37.0 + 0.2 ); }' : ''} // stains spread over a wall, not in stripes from top to foot
         vec3 ca = texture( tL, vec3( ua, float( la ) ) ).rgb, na = texture( tLN, vec3( ua, float( la ) ) ).rgb;
         // A paving block is 0.1 m. From ten dots high to two it fades to the mean of all blocks: else light and dark blocks join to zigzag rows that swim.
         vec2 fx = dFdx( vU ), fy = dFdy( vU ); float calm = smoothstep( 0.10, 0.60, 10.0 * sqrt( max( dot( fx, fx ), dot( fy, fy ) ) ) );
@@ -628,7 +636,6 @@ export async function groundMaterials(ctx) {
           }
           paint = mix(paint, .81+.16*chip-.1*w0.g, vMix.x);
           ca = mix( ca * 0.8, pk * ( 0.7 + ca * 0.55 ), paint ); }
-        ${tiles ? 'if ( code >= 45 && code <= 50 ) { ca = rampPanel(vU,fwidth(vU),vC,ca,w1.b,code); na = vec3(mix(vec2(.5),na.xy,code>=47 ? .27 : .055),.87); } else if ( tiled ) { float sheen = 0.9; vec2 px = fwidth( vU ); ca = box( code, vU, px, ca, vec2( texture2D( tW, vU / vec2( 4.3, 3.1 ) ).b, w0.b ), texture2D( tW, vec2( vU.x / 4.7, vU.y / 60.0 + 0.3 ) ).b, roof, sheen ) * ( 0.82 + 0.36 * w0.b ); na = vec3( code == 41 || code == 44 ? na.xy : vec2( 0.5 ), sheen ); }' : ''}
         // dirt gathers low on walls and in patches everywhere
         ca *= 1.0 - ( urban && la == 1 ? 0.03 : 0.22 ) * w0.g; diffuseColor.rgb = ca; gN = na; gR = na.b;
         float stone = vMix.y < .13 ? min(1.,vMix.y * (255./32.)) : 0.;
@@ -665,20 +672,20 @@ export async function groundMaterials(ctx) {
         }
         if (vWN.y > .85) diffuseColor.rgb = hamiltonRoad(vXZ,diffuseColor.rgb,lamps,stone,gN.xy);
         ${BELOW}`)
-      .replace('#include <emissivemap_fragment>', `if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );
-        ${tiles ? 'if ( code == 41 || code == 42 ) totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 1.0, 0.64, 0.33 ) * boxGlow( vU, roof ) * mix( 0.45, 1.5, lamps ) + vec3( 0.050, 0.052, 0.056 ) );' : ''}`)
+      .replace('#include <emissivemap_fragment>', tiles ? 'if ( code == 41 || code == 42 ) totalEmissiveRadiance += diffuseColor.rgb * ( vec3( 1.0, 0.64, 0.33 ) * boxGlow( vU, roof ) * mix( 0.45, 1.5, lamps ) + vec3( 0.050, 0.052, 0.056 ) );'
+        : 'if ( vMix.y > 0.3 && vMix.y < 0.7 ) totalEmissiveRadiance += vec3( 5.2, 3.9, 2.3 ) * mix( 0.22, 1.0, lamps );')
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( gR * 0.55 + 0.42, 0.45, 1.0 );`)
       .replace('#include <normal_fragment_maps>', /* glsl */`{ vec2 b = ( gN.xy * 2.0 - 1.0 ) * 0.85; vec3 wn = normalize( vWN ), t = abs( wn.y ) > 0.7 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( wn.z, 0.0, -wn.x ) ), bt = abs( wn.y ) > 0.7 ? vec3( 0.0, 0.0, -1.0 ) : vec3( 0.0, 1.0, 0.0 );
-        if (wn.y > .9) normal = mix(normal,mat3(viewMatrix)[1],stone);
+        ${tiles ? '' : 'if (wn.y > .9) normal = mix(normal,mat3(viewMatrix)[1],stone);'}
         normal = normalize( normal + ( viewMatrix * vec4( t * b.x + bt * b.y, 0.0 ) ).xyz ); }`)
-      .replace('#include <aomap_fragment>', AO + '\n reflectedLight.directSpecular *= mix( 0.45, 0.08, smoothstep( 20.0, 90.0, DEEP ) );\n if ( vXZ.y < -7535.0 && int( vL.y + 0.5 ) == 3 && vWN.y > 0.7 ) reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 0.66, 0.70, 0.42 ), vMix.x ); // low sun goes through grass instead of bouncing off it like sand' + NIGHT);
+      .replace('#include <aomap_fragment>', AO + '\n reflectedLight.directSpecular *= mix( 0.45, 0.08, smoothstep( 20.0, 90.0, DEEP ) );' + (tiles ? '' : '\n if ( vXZ.y < -7535.0 && int( vL.y + 0.5 ) == 3 && vWN.y > 0.7 ) reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 0.66, 0.70, 0.42 ), vMix.x ); // low sun goes through grass instead of bouncing off it like sand') + NIGHT);
   };
     return hard; };
   const hard = ground(false), tiled = ground(true); road.last = 0.5; // land and road are drawn after the houses and the traffic that hide most of them
   road.tiny = hard.tiny = tiled.tiny = 'SKY PLAIN'; ctx.materials.road = road; ctx.materials.hard = hard; ctx.materials.tiled = tiled;
-  // The shader of the tiles is long, and the first tiles are kilometres away: it is made in a menu, or when the first piece with tiles comes, far ahead. That piece has the plain shader until then
-  const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const sample = new THREE.Mesh(g, tiled); sample.receiveShadow = true; ctx.shaders?.later(() => [sample]);
-  let riding = false; ctx.started?.then(() => { riding = true; }); const wait = [];
+  // The first tiles come 1.2 km after the usual start. Their shader is made and drawn unseen right after Ride is shown, before all others. Until it is ready a piece with tiles has the plain shader
+  const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 4], ['aUV', 2], ['aCol', 4], ['aLay', 4]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k)); const sample = new THREE.Mesh(g, tiled); sample.receiveShadow = true;
+  let riding = false; ctx.started?.then(() => { riding = true; }); ctx.shaders?.next(sample); const wait = [];
   hard.tiles = m => { const p = riding && ctx.renderer.properties.get(tiled).currentProgram; m.material = tiled; if (!riding || p && ctx.shaders.fit.has(p)) return; m.material = hard; wait.push(m); if (wait.length === 1) ctx.shaders.one(sample).then(() => { for (const w of wait.splice(0)) w.material = tiled; }); };
   for (const m of [road, hard]) ctx.shaders?.soon(m); // the shaders are made while the pictures come
   const ready = Promise.all(maps.map(u => u.ready)); ready.catch(() => {}); return { road, hard, ready }; // ready: the pictures are there too
@@ -691,7 +698,7 @@ export function groundMesh(d, mat, isRoad) {
   if (isRoad) { g.setAttribute('aRoad', attr(d.uv, 4)); g.setAttribute('aInfo', attr(d.col, 4, true)); } else { g.setAttribute('aUV', attr(d.uv, 2)); g.setAttribute('aCol', attr(d.col, 4, true)); g.setAttribute('aLay', attr(d.lay, 4)); }
   g.setIndex(attr(d.idx, 1)); if (d.radius == null) g.computeBoundingSphere();
   else g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), d.radius);
-  const m = new THREE.Mesh(g, mat); if (!isRoad && mat.tiles) for (let i = 0; i < d.lay.length; i += 4) if (d.lay[i] >= 40) { mat.tiles(m); break; }
+  const m = new THREE.Mesh(g, mat); if (d.tiles) mat.tiles(m);
   m.renderOrder = mat.last ?? 0; m.position.set(...d.at); m.receiveShadow = true; m.castShadow = !isRoad;
   if (!isRoad) { m.onBeforeShadow = () => g.setDrawRange(0, d.walls); m.onAfterShadow = () => g.setDrawRange(0, Infinity); } // flat land casts nothing
   m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); return m;

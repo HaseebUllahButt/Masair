@@ -33,6 +33,8 @@ const shops = { cars: CALM.cars, folk: 110, bike: 1.8 };
 // before the shops of Saddar the photos show 0 to 3 people for 20 m, those who stand there included
 const saddar = { ...shops, folk: 80, walls: true };
 const FRONTAGES = {
+  // 17 photos of 19 July 2024 show 1 to 4 moving vehicles in a view, so about 5 on the 168 m. A two-way street counts 10 for 6 of a one-way street (crowd() in traffic.js).
+  'Tyre Bazaar': { cars: 31, folk: 0 },
   'Sixth Road': offices,
   'Fifth Road': offices,
   'Fourth B Road': offices,

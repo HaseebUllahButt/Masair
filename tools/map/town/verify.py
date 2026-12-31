@@ -15,7 +15,7 @@ def check_detour(index, errors):
     roads = defaultdict(set)
     endpoints = {}
     for _,a,b,_,_,_,_,_,one,*_,key in index['edges']:
-        if key not in (318321576,236165577,236165578,318321583,23013731,1020614430,23526315,23013695):
+        if key not in (318321576,236165577,236165578,318321583,23013731,1020614430,raja.TYRE,23013695):
             continue
         endpoints[key] = a
         roads[a].add(b)
@@ -91,7 +91,8 @@ def check(report):
             clearance = min(clearance,gap)
             if gap<1.2:
                 errors.append(f'Gate clearance on {key} edge {i} is {gap:.2f} m')
-        if offset>1 or one!=(cls!='walk' and direction(way['tags'])):
+        expected_oneway = cls != 'walk' and key != raja.TYRE and direction(way['tags'])
+        if offset>1 or one != expected_oneway:
             errors.append(f'{key} {name} edge {i} offset {offset:.2f} m or wrong direction')
         spans[key].append((i,name,w,source))
     street = sh.line_merge(sh.MultiLineString(talwaran))
