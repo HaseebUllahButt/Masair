@@ -2,6 +2,12 @@
 // its front. Sizes: FOOT in sizes.js. Where they stand: SCENES in layout.js. lo: the simple form for the middle distance
 import { L, bar } from './mesh.js';
 const m = (l, c) => ({ l, c, g: 0 }), M = c => m(L.METAL, c), C = c => m(L.CLOTH, c), W = c => m(L.WOOD, c), DARK = 0x26262a, LIME = 0x57c81e, INK = 0xe8d22a;
+/** the gas pipes of Tyre Bazaar behind wire on a steel frame (photos of July 2024) */
+export function gasCage(F, R, lo) {
+  const fr = M(0x4a3a30), y = M(0xc9a227), net = M(0x5a5148); for (const u of [-2.3, 0, 2.3]) for (const d of [-.7, .7]) F.box(u - .03, u + .03, 0, 2.3, d - .03, d + .03, fr, 'bu'); for (const d of [-.7, .7]) for (const v of [.06, 2.27]) F.box(-2.3, 2.3, v - .03, v + .03, d - .025, d + .025, fr, '');
+  for (const u of [-2.3, 2.3]) for (const v of [.06, 2.27]) F.box(u - .025, u + .025, v - .03, v + .03, -.7, .7, fr, ''); for (const [u, h] of [[-1.1, 1.5], [1.1, 1.25]]) { F.tube(u, 0, 0, h, .09, .09, lo ? 4 : 7, y, false, 1, 1); if (!lo) F.box(u - .17, u + .17, h * .6, h * .6 + .3, -.17, .17, M(0x2a5f9a), 'u'); } F.bar([-1.1, 1.05, 0], [1.1, 1.05, 0], .075, y);
+  if (!lo) for (let u = -2.2; u < 2.25; u += .2) { F.bar([u, .08, .71], [Math.min(2.3, u + .9), Math.min(2.25, .08 + (Math.min(2.3, u + .9) - u) * 2.4), .71], .006, net); F.bar([u, .08, .71], [Math.max(-2.3, u - .9), Math.min(2.25, .08 + (u - Math.max(-2.3, u - .9)) * 2.4), .71], .006, net); }
+}
 /** the green steel bin of the city with UC 33 in yellow (f056). plain: another one, without the number */
 export function ucBin(F, R, lo, g, it) {
   const plain = /~plain$/.test(it?.seed ?? ''), side = M(plain ? 0x3f9440 : LIME), edge = M(0x3f9c14); F.box(-.62, .62, .16, 1.12, -.44, .44, side, 'u', 1, .8); F.box(-.66, .66, 1.12, 1.2, -.48, .48, edge, ''); if (lo) return;

@@ -19,6 +19,7 @@ import { RAJA } from './real-raja.js';
 import { BANNI } from './real-banni.js';
 import { JAMIA } from './real-jamia.js';
 import { HAMILTON } from './real-hamilton.js';
+import { TYRE } from './real-tyre.js';
 const road = 'Commercial Market Road', west = (z, w, levels, o) => ({ street: road, side: 'west', x: 499, z, w, levels, ...o }), east = (z, w, levels, o) => ({ street: road, side: 'east', x: 531, z, w, levels, ...o });
 const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
 // Circular Road from Murree Road (Waris Khan) to Banni Chowk: read from the film GrGy3WJ6Aic (YouTube, by day, date not known), one ride out and back. The camera
@@ -166,6 +167,7 @@ export const REAL = [
   ...BANNI,
   ...JAMIA,
   ...HAMILTON,
+  ...TYRE,
 ];
 /** all boards of an entry with their numbers: [key, board]. Those of the ground floor first */
 export const boardsOf = r => [...(r.shops ?? []).flatMap((s, i) => s.board ? [[`s${i}`, s.board]] : []), ...(r.boards ?? []).map((b, i) => [`b${i}`, b])];
