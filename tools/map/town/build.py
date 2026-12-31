@@ -362,6 +362,10 @@ def build(city):
             attrs[0],source = review
             if 'lanes' not in t:
                 attrs[1] = 2 if attrs[0]>=5.2 else 1
+        if EXPANDED and key == raja.TYRE:
+            # Tyre Bazaar carries traffic both ways. Keep the 7.5 m width
+            # from the original gap estimate before changing the direction.
+            attrs[2] = False
         if EXPANDED and key == raja.HOLY:
             attrs[-2:] = [.9, .9]
         w, walk = attrs[0], attrs[-1]
