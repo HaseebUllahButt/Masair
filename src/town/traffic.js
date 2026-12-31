@@ -142,7 +142,7 @@ export class Locals {
     return o;
   }
   /** can he turn round there, and does the way back lead somewhere? */
-  returns(c, S, d, at, deep) { const q = at.N && this.crossOver(c, S, at.N); if (q && (deep < 1 || this.leads(c, q.S, q.s, 1, deep - 1))) return 2; const o = this.turnAt(c, S, d, at); return o && (deep < 1 || this.leads(c, S, o.s, -d, deep - 1)) ? 1 : 0; }
+  returns(c, S, d, at, deep, from = null /* where he is: a turning place behind him is none */) { const q = at.N && this.crossOver(c, S, at.N); if (q && (deep < 1 || this.leads(c, q.S, q.s, 1, deep - 1))) return 2; const o = this.turnAt(c, S, d, at); return o && !(from != null && (o.s - from) * d < 1) && (deep < 1 || this.leads(c, S, o.s, -d, deep - 1)) ? 1 : 0; }
   /** the ways out of a crossing for c, which comes along street S in direction d */
   arms(c, N, S, d, last = false, most = 2.3, lanes = true /* false: from every lane, not only from his */) {
     const out = [], h = S ? S.path.at(clamp(N.ends.find(e => e.S === S)?.s ?? 0, 1, S.path.length - 1), this.p).a + (d < 0 ? Math.PI : 0) : null;
@@ -172,11 +172,11 @@ export class Locals {
   leads(c, S, s, d, deep = S.pack ? 24 : 10) {
     const N = this.next(S, s, d); if (!N) return S.pack ? +(this.wide(c, S, s, d) && this.onward(c, d > 0 ? S.b : S.a, S)) * 2 : this.wide(c, S, s, d) ? this.returns(c, S, d, { N: null, s: d > 0 ? S.path.length : 0 }, deep) : 0;
     if (N.N.back) return this.canReturn(c, S, N.N) && this.wide(c, S, s, d) ? 2 : 0;
-    const k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}`; let o = this.goes.get(k);
+    const near = (N.s - s) * d < 14, k = `${S.id} ${N.N.id} ${d} ${c.kind.id} ${deep}${near ? ' near' : ''}`; let o = this.goes.get(k);
     if (o === undefined) {
       o = 0; if (this.wide(c, S, s, d)) {
         for (const a of this.arms(c, N.N, S, d, true, S.pack ? 2.3 : 2.9, BIG.has(c.kind.id) /* the answer is kept for all of his kind, so the lane of this one must not count. The widest vehicles need the strict answer */)) { o = Math.max(o, a.road != null ? 2 : deep ? this.leads(c, a.S, a.s, a.d, deep - (S.pack || a.S !== S || S.a === S.b ? 1 : 0) /* small lanes along the same street do not count */) : this.wide(c, a.S, a.s, a.d) ? 2 : 0); if (o === 2) break; }
-        if (!o) o = S.pack ? +this.onward(c, N.N, S) * 2 : this.returns(c, S, d, N, deep);
+        if (!o) o = S.pack ? +this.onward(c, N.N, S) * 2 : this.returns(c, S, d, N, deep, near ? s : null);
       }
       this.goes.set(k, o);
     }
