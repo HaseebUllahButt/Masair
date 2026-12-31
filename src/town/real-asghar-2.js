@@ -74,14 +74,14 @@ export const part2 = ({ south, north, wall, front }) => {
       [6.8, 2, 7.2, 'beige slab house', f('stain', 0xa69c88, 'few', 0x454a4c, 0x8d836e, { bays: 2, sills: 1, side: ['plaster', 0x9ea0a1] }), [S(0, 6.8, 'home', null, { wall: 0xa9a69e, plain: '#b9a84a' })], { deep: 9 }]]),
     ...north(406, 396, [[10, 3, 11, 'green glass house', f('panel', 0x6f8a7c, 'full', 0x466a5c, 0xb0b8aa, { bays: 4 }), [], { open: false, deep: 9 }]], 17),
     ...north(395.6, 381.4, [[14.2, 3, 11.6, 'Saad Public School', f('plaster', 0xbdb3a1, 'square', 0x46705c, 0xc6bfae, { bays: 4, flank: 1 }), [], { open: false, deep: 11, boards: [B('SAAD PUBLIC SCHOOL', null, '#dde4e0', '#346a80', { side: 'right', u: .8, v: 4.1, w: 5.6 })] }]], 17.4),
-    ...north(406, 380.8, [[25.2, 0, 2.4, 'hedge before the school', { skin: 'plaster', wall: 0x868c7c, hedge: 1 }, [], { open: false, deep: 1.8, trees: [[19.4, -4, 1], [11.8, -4, 1], [4.4, -3.9, 1]] }]], 9.2),
+    ...north(406, 380.8, [[25.2, 0, 2.4, 'hedge before the school', { skin: 'plaster', wall: 0x868c7c, hedge: 1 }, [], { open: false, deep: 1.8, trees: [[20.4, -4, 1], [12.2, -4, 1], [4, -3.9, 1]] }]], 9.2),
     // ---- then Jamia Masjid al-Hanan Road
     ...north(372.2, 336.6, [
       [5.8, 0, 2, 'black fence, corner', { skin: 'stain', wall: 0x8f8b82, fence: 0x2c2f32 }, [], { open: false, deep: 3, trees: [[2, -2.2, 3]] }],
       [12, 0, 2, 'black fence, west', { skin: 'stain', wall: 0x8f8b82, fence: 0x2c2f32 }, [], { open: false, deep: 14, trees: [[5.6, -7, 8]] }],
-      [17.8, 0, 2, 'black fence, east', { skin: 'stain', wall: 0x8f8b82, fence: 0x2c2f32 }, [], { open: false, deep: 14, trees: [[7.6, -7, 8], [17, -2, 3]] }]], 9),
-    ...north(335.6, 330.2, [[5.4, 0, 2.2, 'steel boxes', { skin: 'sheet', wall: 0x4f7884 }, [], { open: false, deep: 3 }]], 9.2),
-    ...north(330, 301.4, [[28.6, 0, 2.6, 'white stained wall behind the open ground', { skin: 'stain', wall: 0xaeaaa1, gate: 0x6a453c }, [], { open: false, deep: 9, trees: [[9.5, 1, 8], [21, 1.4, 0]] }]], 15),
+      [17.8, 0, 2, 'black fence, east', { skin: 'stain', wall: 0x8f8b82, fence: 0x2c2f32 }, [], { open: false, deep: 14, trees: [[9.6, -7, 8]] }]], 9),
+    ...north(335.6, 330.2, [[5.4, 0, 2.2, 'steel boxes', { skin: 'sheet', wall: 0x4f7884 }, [], { open: false, deep: 5, trees: [[1.4, -3.2, 3]] }]], 9.2),
+    ...north(330, 301.4, [[28.6, 0, 2.6, 'white stained wall behind the open ground', { skin: 'stain', wall: 0xaeaaa1, gate: 0x6a453c }, [], { open: false, deep: 9, trees: [[9.5, .7, 8], [21, 1.4, 0]] }]], 15),
   ];
   return [...SOUTH, ...NORTH];
 };
