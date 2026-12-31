@@ -1,7 +1,7 @@
 // The ground of one town cell: asphalt, crossings, pavements and kerbs from the shapes in public/map/town, in the same materials
 // as the rest (look/ground.js). Runs in the worker. All shapes are cut on one grid of 4 m, so two shapes that share an edge
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
-import { ASGHAR, asgharYard } from './asghar.js';
+import { ASGHAR, ASGHAR_WEST, SAIDPUR_CROSSING, asgharYard } from './asghar.js';
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, concreteStreet } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
@@ -360,7 +360,8 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       // The July 2024 ride shows dusty asphalt without centre paint.
       // Use ordinary unmarked tar on both sides of the median. Only the
       // two side streets keep the lighter finish.
-      const asghar = st.edges[0][15] === ASGHAR && P.length - s0 < 590;
+      const west = st.edges[0][15] === ASGHAR_WEST;
+      const asghar = st.edges[0][15] === ASGHAR || (west && P.length - s0 < 258);
       const market = st.marketMedian ? 4 : marketStreet(st.edges[0][15]) ? 3.75 : 0;
       const style = plaza && approach(st);
       const yellow = !isb && yellowEdge(stripRoad(st),cx,cz);
@@ -373,7 +374,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         const dust = grit(x,z);
         const left = !isb ? 1 - (style?.dirt ?? 0) : dust && dust*(.24+.19*Math.sin(s*.25+x*.13));
         const right = dust ? dust*(.21+.16*Math.sin(s*.43+z*.18)) : 0;
-        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, asghar ? P.length - s : s, o.w / 2, asghar ? o.lanes : isb ? Math.max(1,o.lanes) : st.oneway && !market ? 1 : st.lanes, left, right, shade(x, z, y), asghar ? 3.375 : saidpur(st) ? 3.25 : type)); } return i; }));
+        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, asghar ? P.length - s + (west ? SAIDPUR_CROSSING : 0) : s, o.w / 2, asghar ? o.lanes : isb ? Math.max(1,o.lanes) : st.oneway && !market ? 1 : st.lanes, left, right, shade(x, z, y), asghar ? 3.375 : saidpur(st) ? 3.25 : type)); } return i; }));
     }
   }
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
