@@ -80,7 +80,7 @@ export const part2 = ({ south, north, wall, front }) => {
       [17.8, 0, 2, 'black fence, west', { skin: 'stain', wall: 0x8f8b82, fence: 0x2c2f32 }, [], { open: false, deep: 14, trees: [[10, -5.6, 8], [1.6, -2.6, 3]] }],
       [17.8, 0, 2, 'black fence, east', { skin: 'stain', wall: 0x8f8b82, fence: 0x2c2f32 }, [], { open: false, deep: 14, trees: [[7.6, -5.6, 8], [16.4, -3, 3]] }]], 9),
     ...north(335.6, 330.2, [[5.4, 0, 2.2, 'steel boxes', { skin: 'sheet', wall: 0x4f7884 }, [], { open: false, deep: 3 }]], 9.2),
-    ...north(330, 301.4, [[28.6, 0, 2.6, 'white stained wall behind the open ground', { skin: 'stain', wall: 0xaeaaa1, gate: 0x6a453c }, [], { open: false, deep: 9, trees: [[10.4, 1.4, 8], [24, 1.6, 0]] }]], 15),
+    ...north(330, 301.4, [[28.6, 0, 2.6, 'white stained wall behind the open ground', { skin: 'stain', wall: 0xaeaaa1, gate: 0x6a453c }, [], { open: false, deep: 9, trees: [[4.6, 1.4, 8], [18.6, 1.6, 0]] }]], 15),
   ];
   return [...SOUTH, ...NORTH];
 };
