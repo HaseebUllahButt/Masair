@@ -77,7 +77,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 53 | Unnamed | 9 | 236165580 | none |  | bare |
 | 54 | Ganj Mandi Road | 70 | 14184756 | none |  | bare |
 | 55 | Unnamed | 111 | 23013695 | none | Owner excluded | bare |
-| 56 | Tyre Bazaar | 169 | 23526315 | none | Owner excluded | bare |
+| 56 | Tyre Bazaar | 169 | 23526315 | all, both sides | KartaView 2014038201 to 2014038521 (21 photos, 19 Jul 2024). Its houses are in real-tyre.js one by one; 18 to 40 m south-east estimated from the side | bikes, cars, people, poles |
 | 57 | Bohar Bazaar | 520 | 23013722 | pictures of this part | bohar.jpg and lal_0, Lal Haveli frontage only | bare |
 | 58 | Bazar Talwaran | 272 | 23493944 | none |  | bare |
 | 59 | Kashmiri Bazaar Road | 769 | 23615369 | text only |  | bare |

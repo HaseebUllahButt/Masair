@@ -370,6 +370,36 @@ export async function groundMaterials(ctx) {
         }
         if (vInfo.y < .1 && (vType > 7.25 || (vType < 5.5 && max(stone,banni) > 0.)))
           tar = mix(tar,drain(tar,vRoad,max(.003,.55*max(dl.x,dl.y)),24.*a.r,lane,jamia,rough),vType > 7.25 ? 1. : max(stone,banni));
+        // Tyre Bazaar, July 2024. The edge paint stops before the open
+        // square. Carry the same unmarked grey across Bansoon Wala Chowk.
+        bool tyre = abs(vType-3.625) < .01;
+        float square = 1.-smoothstep(10.,18.,length(vXZ+vec2(880.39,1935.49)));
+        if (tyre || square > 0.) {
+          float blend = tyre ? 1. : square;
+          float grain = clamp(24.*a.r,.55,1.45);
+          vec3 grey = vec3(.215,.21,.204)*(.72+.16*grain+.18*age);
+          grey *= 1.-.12*w0.g*smoothstep(.44,.74,w1.b)-.05*w0.r;
+          if (tyre) {
+            float shoulder = 1.-smoothstep(.2,1.25+.32*wavy,hw-abs(lat));
+            shoulder *= 1.-smoothstep(146.,153.,along);
+            grey = mix(grey,vec3(.265,.244,.213)*(.74+.36*w0.b),shoulder);
+            // Round the paint through the bend using the two road tangents.
+            vec2 p = vXZ+vec2(992.16,1862.90);
+            float left = dot(p,vec2(.844,.5362)), right = dot(p,vec2(.5924,.8058));
+            float radius = max(1.-abs(left-right),0.);
+            float mark = mix(min(left,right)-.25*radius*radius,lat,smoothstep(5.,10.,abs(along-35.)));
+            float stripe = band(hw-abs(mark),mark > 0. ? .85 : .38,.061,aa.x);
+            float dash = band(mark,0.,.054,aa.x)*band(mod(along,6.),1.,.86,aa.y);
+            float fade = smoothstep(6.,12.,along)*(1.-smoothstep(146.,151.,along));
+            float wear = smoothstep(.06,.65,.33+.39*w0.b+.23*wavy-.46*w0.g-.43*w1.r);
+            pc = lat > 1. ? vec3(.84,.61,.22) : vec3(.82,.81,.76);
+            paint = max(stripe*.55,dash*.38)*fade*wear;
+          } else paint *= 1.-blend;
+          tar = mix(tar,grey*mix(1.,.55,lamps),blend);
+          rough = mix(rough,.83,blend);
+          stone *= 1.-blend;
+          n.xy = mix(n.xy,vec2(.5),.6*blend);
+        }
         diffuseColor.rgb = mix( tar, pc * ( 0.82 + a * 0.8 ), paint ); rough = mix( rough, 0.62, paint );
         // Old rail crossings at Marir. Ways 707559497 and 231307804,
         // KartaView 1999531945 and 1999531881. Flush steel and the groove
@@ -498,6 +528,10 @@ export async function groundMaterials(ctx) {
             pk = mix(vec3(.046,.048,.052),vec3(.61,.49,.18),blk);
             ca = vec3(.25,.245,.236)*(.74+.5*w0.b);
             paint = .41+.23*chip-.18*w0.g-.16*smoothstep(.11,.15,vU.y);
+            // Bare grey blocks beneath the old wall (2014038345 to 8377).
+            float wall = dot(vXZ+vec2(941.89,1899.71),vec2(.8643,-.503));
+            if (vXZ.y > -1899.71-.582*(vXZ.x+941.89))
+              paint *= 1.-smoothstep(9.,13.,wall)*(1.-smoothstep(22.,29.,wall));
           } else if (abs(vMix.y - 216./255.) < .001) {
             // Haider Road, KartaView 1999535785. Older ochre and charcoal
             // blocks lose paint at the top and along the dusty lower edge.
