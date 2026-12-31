@@ -40,7 +40,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 16 | Fifth Road | 1589 | 125707404 | none | Owner excluded | bare |
 | 17 | Fifth Road | 1621 | 192889598 | none | Owner excluded | bare |
 | 18 | Unnamed | 10 | 125707394 | none | Owner excluded | bare |
-| 19 | Asghar Mall Road | 1026 | 23013759 | 798 to 1026 m of the way (727 to 955 m from Murree Road), both sides | KartaView 9103993 and 9179753 (30 Jun and 19 Jul 2024). Its houses are in real-asghar-3.js one by one. The second rows, the depth of the houses and what cars hide are estimated. Qasr-e-Sultan stands on the north-west corner after pictures of 2026 | bikes, cars, people, poles. The rest is bare |
+| 19 | Asghar Mall Road | 1026 | 23013759 | the whole way (727 to 1,752 m from Murree Road), both sides | KartaView 9103993 and 9179753 (30 Jun and 19 Jul 2024). Its houses are in real-asghar-3.js, -4.js and -5.js one by one. The second rows, the depth of the houses and what cars hide are estimated. Qasr-e-Sultan stands on the north-west corner at Saidpur Road after pictures of 2026. The red brick buildings from about 1,400 m on are the Mother and Child Hospital | bikes, cars, people, poles. The rest is bare |
 | 20 | Asghar Mall Road | 727 | 233822659 | the whole way (0 to 727 m from Murree Road), both sides | KartaView 9103993 and 9179753 (30 Jun and 19 Jul 2024). Its houses are in real-asghar.js, real-asghar-2.js and real-asghar-3.js one by one. Four plain houses behind the garden and the open ground (291 to 372 m, north side) are estimated | bikes, cars, people, poles. The rest is bare |
 | 21 | Asghar Mall Road | 21 | 1596164925 | none | Owner excluded | bare |
 | 22 | Asghar Mall Road | 21 | 1596164926 | none | Owner excluded | bare |
