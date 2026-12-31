@@ -3,6 +3,7 @@
 // wait in the middle of the road for the other half. The rider always goes first; a driver has to brake for them.
 import { busy, byApron, crowds } from './busy.js';
 import { warm } from '../ride/drivers.js';
+import { TYRE, tyreLane } from './tyre.js';
 import { kohatiWalk, raisedEdge } from './market.js';
 import { stripHeight, stripRoad } from './strips.js';
 import { lively } from './traffic-kinds.js';
@@ -62,7 +63,8 @@ export class Walkers {
     if (over > -.06 && w.S.walk && (!w.S.flatApron || raisedEdge(w))) {
       // Haider Road has a higher kerb only on the median side.
       const lip = w.lat > 0 && w.S.flatPair ? stripHeight(stripRoad(w.S)) : .15;
-      rise = Math.min(lip * (1 - kohatiWalk(w)), (over + .06) * 1.9);
+      const low = w.lat > 0 && w.S.edges[0][15] === TYRE ? tyreLane(w.s) : kohatiWalk(w);
+      rise = Math.min(lip * (1 - low), (over + .06) * 1.9);
     }
     w.y = (ground ?? w.y ?? 0) + rise + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
   }
