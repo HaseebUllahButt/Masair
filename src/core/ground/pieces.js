@@ -18,8 +18,21 @@ export function pieces(g) {
     list.push(i);
   }
   if (buckets.size < 2) return [g];
+  return cut(g, buckets.values());
+}
+/** The tiled walls (layer 40 and more) as a piece of their own: they have a short shader, and the rest of the ground needs nothing of it */
+export function tilesApart(g) {
+  if (!g?.lay) return [g];
+  const { idx, lay } = g, plain = [], tiles = [];
+  for (let i = 0; i < idx.length; i += 3) (lay[idx[i] * 4] >= 40 ? tiles : plain).push(i);
+  if (!tiles.length) return [g];
+  const out = cut(g, plain.length ? [plain, tiles] : [tiles]); out.at(-1).tiles = true; return out;
+}
+/** lists: the first index of each triangle, for each piece */
+function cut(g, lists) {
+  const { pos, at, idx } = g;
   const local = new Uint32Array(pos.length / 3), out = [];
-  for (const list of buckets.values()) {
+  for (const list of lists) {
     // Keep the mesh origin. Adjacent pieces must draw their common edge
     // with exactly the same coordinates. Wall indices still precede land.
     const vertices = [], indices = new Uint32Array(list.length * 3);

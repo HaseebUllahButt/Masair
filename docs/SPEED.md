@@ -192,7 +192,13 @@ laptop (Mesa) each new shader stops every picture for 150 to 400 ms, twice, so a
 Now one shader knows both times and skips the lamps by day (`if ( lamps > 0.0 )`): 0 to 5 percent more work for the card.
 One shader also paints both skies. `node tools/night.mjs <built folder>` holds the limits: 1.5 s in a menu, 4 s in a ride.
 Things that come later in the ride give small samples of their materials (`shaders.later`: `yardSample`, lake/samples.js). On a first visit
-the later things are ready after 10 s of menu. Whoever rides earlier may see single stops of 0.1 to 0.3 s, once.
+the later things are ready after some seconds of menu. Then they wait: they are made and drawn only while a menu is open or the
+bike stands or rolls slower than 1 m/s, one after the other (`more()` in shaders.js). With some drivers the picture stops while a
+shader is made (OpenGL), with others at its first draw (Vulkan), so neither may happen in the middle of a ride.
+Tiled walls and ramp panels are pieces of the ground of their own (`tilesApart` in core/ground/pieces.js) with a shorter shader.
+It is the first one after the start: made and drawn as soon as the button is on the screen, 1.2 km before the first tiles.
+`node tools/first_uses.mjs <built folder>` puts a new browser from place to place and names each first draw that takes long
+(`--menu=12` with the preparation, without it as if the rider never stood still).
 `tools/beat.mjs --first --menu=6` rides like a computer that never saw the game, and names each first draw (`--query=draws=1`).
 
 **A map that opens on the ride comes in small steps.** The Islamabad map opens at Faizabad, 2.6 km before its first street. Its land, its streets and the red bus line on Jinnah Avenue

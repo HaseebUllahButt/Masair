@@ -15,5 +15,5 @@ export function samples(ctx) {
   const U = Object.fromEntries(NAMES.map(n => [n, { value: null }])); Object.assign(U, { mirrorM: { value: new THREE.Matrix4() }, mirror: { value: 0 }, fov: { value: new THREE.Vector2(1, 1) }, time: ctx.uniforms.time, night: ctx.uniforms.night, lamps: ctx.uniforms.lamps });
   const plants = thing(plantMaterial(ctx), true, 'position', 'normal', 'color', 'sway'), woods = thing(woodMaterial(), true, 'position', 'normal', 'shade'), land = thing(farMaterial(1), false, 'position', 'normal', 'color');
   const { city } = ctx.materials, boat = thing(city, true, 'position', 'normal'), stop = thing(ctx.city?.trees.mat ?? city, false, 'position', 'normal');
-  for (const o of [plants, boat, stop]) o.castShadow = o.receiveShadow = true; return [thing(waterMaterial(U), false, 'position'), land, woods, plants, boat, stop, ...lifeSamples(ctx)];
+  for (const o of [plants, boat, stop]) o.castShadow = o.receiveShadow = true; return [thing(waterMaterial(U), false, 'position', 'normal' /* a sample needs the same lists as the real thing, or it is another shader */), land, woods, plants, boat, stop, ...lifeSamples(ctx)];
 }
