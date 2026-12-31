@@ -13,7 +13,7 @@ import { CM } from './net.js';
 import { kindOf, WEBS } from './street-kinds.js';
 import { yards, shopFinder, soldAt } from '../city/open.js';
 import { lifeOf, restAt } from './street-life.js';
-import { POLES as JAMIA_POLES } from './real-jamia.js'; import { POLES as HAMILTON_POLES } from './real-hamilton.js'; import { POLES as TYRE_POLES } from './real-tyre.js'; import { lists } from './real-life.js';
+import { POLES as JAMIA_POLES } from './real-jamia.js'; import { POLES as HAMILTON_POLES } from './real-hamilton.js'; import { POLES as TYRE_POLES } from './real-tyre.js'; import { POLES as ASGHAR_POLES } from './real-asghar.js'; import { lists } from './real-life.js';
 import { POSE } from '../city/people.js';
 import { realPlaces, frontOf } from './real-place.js';
 import { edgeOf } from './surfaces.js';
@@ -25,7 +25,7 @@ import { stripHeight, stripRoad, stripAt, stretch, kashmir94, kashmirBed, betwee
 const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWalk/.test(c.own); // of the things that space.ground() knows
 const BODY = [-.27, .27, -.27, .27, 1.8]; // the ground and the height of a person, see PR
 
-const LISTED = { 836341712: JAMIA_POLES, 1020614430: HAMILTON_POLES, 23526315: TYRE_POLES }, listed = S => LISTED[S.edges?.[0]?.[15]]; // streets by their way of the map: here pictures show where the poles stand
+const LISTED = { 836341712: JAMIA_POLES, 1020614430: HAMILTON_POLES, 23526315: TYRE_POLES, 233822659: ASGHAR_POLES }, listed = S => LISTED[S.edges?.[0]?.[15]]; // streets by their way of the map: here pictures show where the poles stand
 const USE = { shop: 'retail', house: 'house', commercial: 'retail' }, BESIDE = 15, SIGHT = 150, LANE = 85, POLES = 31, PR = .27, WIRE = 5.1;
 const OPENINGS = { 'Commercial Market Road': [-3874, -4059] }; // where vehicles turn through its middle strip (z of the middle): 10 m each way stay without trees and bushes
 const TURNS = [[-479.35, -3226.3, 5.7]]; // the end of the open part of Holy Family Road: x, z, metres
