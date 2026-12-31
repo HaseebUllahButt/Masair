@@ -74,12 +74,12 @@ export const part2 = ({ south, north, wall, front }) => {
       [6.8, 2, 7.2, 'beige slab house', f('stain', 0xa69c88, 'few', 0x454a4c, 0x8d836e, { bays: 2, sills: 1, side: ['plaster', 0x9ea0a1] }), [S(0, 6.8, 'home', null, { wall: 0xa9a69e, plain: '#b9a84a' })], { deep: 9 }]]),
     ...north(406, 396, [[10, 3, 11, 'green glass house', f('panel', 0x6f8a7c, 'full', 0x466a5c, 0xb0b8aa, { bays: 4 }), [], { open: false, deep: 9 }]], 17),
     ...north(395.6, 381.4, [[14.2, 3, 11.6, 'Saad Public School', f('plaster', 0xbdb3a1, 'square', 0x46705c, 0xc6bfae, { bays: 4, flank: 1 }), [], { open: false, deep: 11, boards: [B('SAAD PUBLIC SCHOOL', null, '#dde4e0', '#346a80', { side: 'right', u: .8, v: 3.45, w: 5.2 })] }]], 17.4),
-    ...north(406, 380.8, [[25.2, 0, 2.4, 'hedge before the school', { skin: 'plaster', wall: 0x868c7c, hedge: 1 }, [], { open: false, deep: 1.8, trees: [[20.6, -3.8, 0], [12.4, -3.8, 0], [4, -3.8, 0]] }]], 9.2),
+    ...north(406, 380.8, [[25.2, 0, 2.4, 'hedge before the school', { skin: 'plaster', wall: 0x868c7c, hedge: 1 }, [], { open: false, deep: 1.8, trees: [[20.6, -3.8, 0], [12.4, -3.8, 0], [2.4, -3.7, 1]] }]], 9.2),
     // ---- then Jamia Masjid al-Hanan Road
     ...north(372.2, 336.6, [
       [5.8, 0, 2, 'black fence, corner', { skin: 'stain', wall: 0x8f8b82, fence: 0x2c2f32, hedge: 1 }, [], { open: false, deep: 2.4, trees: [[2.2, -4.4, 3]] }],
       [12, 0, 2, 'black fence, west', { skin: 'stain', wall: 0x8f8b82, fence: 0x2c2f32, hedge: 1 }, [], { open: false, deep: 2.4, trees: [[5.4, -4.6, 0]] }],
-      [17.8, 0, 2, 'black fence, east', { skin: 'stain', wall: 0x8f8b82, fence: 0x2c2f32, hedge: 1 }, [], { open: false, deep: 2.4, trees: [[3.6, -4.6, 0], [13.8, -4.6, 0], [-1.5, -16.6, 6], [12.4, -16.6, 6]] }]], 9),
+      [17.8, 0, 2, 'black fence, east', { skin: 'stain', wall: 0x8f8b82, fence: 0x2c2f32, hedge: 1 }, [], { open: false, deep: 2.4, trees: [[3.6, -4.6, 0], [13.8, -4.6, 0], [-1.5, -18.8, 6], [12.4, -16.6, 6]] }]], 9),
     ...north(335.6, 330.2, [[5.4, 0, 2.2, 'steel boxes', { skin: 'sheet', wall: 0x4f7884 }, [], { open: false, deep: 3, trees: [[3, -5, 3]] }]], 9.2),
     ...north(330, 301.4, [[28.6, 0, 2.6, 'white stained wall behind the open ground', { skin: 'stain', wall: 0xaeaaa1, gate: 0x6a453c }, [], { open: false, deep: 2, trees: [[9.5, .7, 8], [21, 1.4, 0]] }]], 15),
     // no picture looks behind the trees and the open ground: ordinary houses, so that no empty land shows there
@@ -87,8 +87,8 @@ export const part2 = ({ south, north, wall, front }) => {
       [12.4, 3, 10.6, 'plain house behind the open ground', f('stain', 0xa59a88, 'square', 0x454a4c, 0x8d836e, { bays: 4, flank: 1 }), [], { open: false, deep: 9, far: 45 }],
       [15, 2, 7.4, 'low house behind the open ground', f('plaster', 0xb0a898, 'square', 0x454a4c, 0x8d8a82, { bays: 5, flank: 1 }), [], { open: false, deep: 9, far: 45 }]], 25),
     ...north(365, 337, [
-      [13, 2, 7.6, 'low house behind the garden', f('plaster', 0xaca392, 'square', 0x454a4c, 0x8d8a82, { bays: 4, flank: 1 }), [], { open: false, deep: 9, far: 45 }],
-      [15, 3, 10.8, 'plain house behind the garden', f('stain', 0xb2a998, 'square', 0x454a4c, 0x8d836e, { bays: 5, flank: 1 }), [], { open: false, deep: 9, far: 45 }]], 33.4),
+      [13, 2, 7.6, 'low house behind the garden', f('plaster', 0xaca392, 'square', 0x454a4c, 0x8d8a82, { bays: 4, flank: 1 }), [], { open: false, deep: 9, far: 48 }],
+      [15, 3, 10.8, 'plain house behind the garden', f('stain', 0xb2a998, 'square', 0x454a4c, 0x8d836e, { bays: 5, flank: 1 }), [], { open: false, deep: 9, far: 48 }]], 35.6),
   ];
   return [...SOUTH, ...NORTH];
 };
