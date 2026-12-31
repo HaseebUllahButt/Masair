@@ -48,7 +48,7 @@ const CARS = /^(car|van|rickshaw|qingqi|pickup|hiace|truck)$/, BIKES = /^(bike|l
 const LISTED = /^real:tyre-bazaar:/, RAGS = /rags\d/, stalls = []; // the two stalls with red cloth at the first crossing of Haider Road: photo 1999535673
 const things = l => l.filter(([t, cx, , cz, , seed]) => { const x = cx * CM, z = cz * CM, q = street(x, z); let ok;
   if (t === 'kerbBlock' || t === 'chowk' || onList(seed)) ok = true; // the kerb round the island of Banni Chowk, and its tower (film GrGy3WJ6Aic)
-  else if (LISTED.test(seed)) ok = true; // the gas pipes and the cooler of Tyre Bazaar: photos 2014038329 and 2014038377
+  else if (LISTED.test(seed)) ok = true; // the gas pipes of Tyre Bazaar: photo 2014038329
   else if (RAGS.test(seed)) { ok = true; stalls.push([x, z]); }
   else if (t === 'umbrella' || beside(x, z) && !/^(pole|transformer)$/.test(t)) ok = !CLOTH.test(t) || house(x, z, 1.6);
   else if (STRIP.test(t) && betweenRoads(town, x, z)) ok = !!q && hasProof(q.S);

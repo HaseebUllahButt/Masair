@@ -133,9 +133,9 @@ function garlands(F, W, top, d, id, lod) { const R = dice(id + 'hang'), C = [0xd
 /** shapes that the photos of Tyre Bazaar show. rings [from, to]: tyres and rims that hang in a row before a shop; chequer [dark, light]: tiles like a chess board up the whole front; blank: so many floors without windows; low: old bare brick up to the first floor */
 function tyre(F, W, S, Du, y0, h) {
   const { b, lod } = S, f = b.real.face, q = W / b.real.w;
-  if (f.low != null) F.wall(0, W, 0, 3.2, .012, m(L.BRICK, f.low), .85, .7); // the bare old wall below
+  if (f.low != null) F.wall(0, W, 0, 3.2, .012, m(L.STAIN, f.low), .8, .62); // the bare old wall below
   if (f.chequer) { const [c, p] = f.chequer.map(k => m(L.TILE, k)), n = Math.round(W / .32), a = W / n, k = Math.round((h - y0 - .3) / .32), t = (h - y0 - .3) / k; if (lod) F.wall(0, W, y0, h - .3, .012, m(L.TILE, dark(f.chequer[1], .84)), 1, .95); else F.m.fine(() => { F.wall(0, W, y0, h - .3, .012, p, 1, .95); for (let i = 0; i < k; i++) for (let j = i % 2; j < n; j += 2) F.wall(j * a, (j + 1) * a, y0 + i * t, y0 + (i + 1) * t, .018, c); }); }
-  if (f.rings && Du > .3 && lod < 2) { const R = dice(b.id + 'rings'), C = [0x1d1d1f, 0x1d1d1f, 0x262628, 0x9a7f42, 0x8f3a3a, 0x3f5f80, 0xa89f8c], d = Math.min(1.05, Du - .12); F.m.fine(() => { for (const [a, z] of f.rings) for (let u = a * q + .35; u < z * q - .3; u += R.in(.5, .85)) { if (R.is(.12)) continue;
+  if (f.rings && Du > .3 && lod < 2) { const R = dice(b.id + 'rings'), C = [0x1d1d1f, 0x1d1d1f, 0x262628, 0x8a7340, 0x6e3c34, 0x3a4a5a, 0x8f8778], d = Math.min(1.05, Du - .12); F.m.fine(() => { for (const [a, z] of f.rings) for (let u = a * q + .35; u < z * q - .3; u += R.in(.5, .85)) { if (R.is(.12)) continue;
     const r = R.in(.26, .34), y = 2.95 - r - R.in(0, .3), n = lod ? 6 : 12, w = R.in(.045, .08), k = R.in(1, 2.4) | 0, turn = R.in(-.35, .35); F.bar([u, y + r, d], [u, 3.1, d], .012, m(L.METAL, 0x2a2a2c));
     for (let j = 0; j <= k; j++) { const c = m(L.CLOTH, R.of(C)), P = i => { const g = i / n * Math.PI * 2; return [u + Math.cos(g) * r * Math.cos(turn), y + Math.sin(g) * r, d - j * .1 + Math.cos(g) * r * Math.sin(turn)]; }; for (let i = 0; i < n; i++) F.bar(P(i), P(i + 1), w, c); } } }); }
 }
