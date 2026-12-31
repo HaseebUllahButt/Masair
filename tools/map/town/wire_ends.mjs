@@ -1,16 +1,20 @@
-// Finds the wires over the lanes that end in the air: draws the houses at both ends and measures the way from the end to the nearest drawn wall.
+// Finds the wires that end in the air, over the lanes and from the masts to the houses: draws the houses at both ends and measures the way from the end to the nearest drawn wall.
+// A bundle that hangs on brackets before the houses must also have a clear way: it touches no house, board or awning, no crown, no Metro.
 // An end lies up to 0.55 m inside its wall, and the wires of the tower at Fowara Chowk hang on its mast: both are right.
-//   node tools/map/town/wire_ends.mjs [--least=0.6]
-import { readFileSync, readdirSync } from 'node:fs';
+//   node tools/map/town/wire_ends.mjs [--least=0.6]      fails on any loose end and on any bundle that touches something
+//   ... --write   puts the wires beside Murree Road that fail into src/city/loose-wires.js, and the game leaves them out. After a change of houses there: empty that list first, then --write
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { plan, kept, stamp, TOWN } from './plan.mjs';
 import { unpack } from '../../../src/town/street-plan-file.js';
 import { bounds } from '../../../src/city/claims.js';
-const least = +(process.argv.find(a => a.startsWith('--least='))?.slice(8) ?? .6), P = await kept(stamp(false)) ?? await plan(), { w } = P, { env, drawPlot, Mesh } = w;
-const dir = new URL(`../../../public/map/${TOWN}/life/`, import.meta.url), plots = [], ends = [], cell = new Map(), key = (x, z) => Math.floor(x / 16) + '_' + Math.floor(z / 16);
+let all = 0; const least = +(process.argv.find(a => a.startsWith('--least='))?.slice(8) ?? .6), P = await kept(stamp(false)) ?? await plan(), { w } = P, { env, drawPlot, Mesh } = w;
+const dir = new URL(`../../../public/map/${TOWN}/life/`, import.meta.url), plots = [], ends = [], masts = [], onMast = [], ways = [], cell = new Map(), key = (x, z) => Math.floor(x / 16) + '_' + Math.floor(z / 16);
 const add = (p, e) => { const b = bounds(p.poly), o = { p, e }; plots.push(o); for (let X = Math.floor((b[0] - 1) / 16); X <= Math.floor((b[1] + 1) / 16); X++) for (let Z = Math.floor((b[2] - 1) / 16); Z <= Math.floor((b[3] + 1) / 16); Z++) { const k = X + '_' + Z; if (!cell.has(k)) cell.set(k, []); cell.get(k).push(o); } };
+const wire = c => { for (const q of c.items ?? []) if (/pole|transfo/.test(q.t)) masts.push(q);
+  for (const q of c.wires ?? []) { all++; if (Array.isArray(q.to)) { const at = (x, y, z, i) => q.walls ? [q.seed, q.walls[i][0], y, q.walls[i][1]] : [q.seed, x, y, z]; if (q.a?.t === 'eye') ends.push(at(q.a.x, q.a.y, q.a.z, 0)); ends.push(at(...q.to, 1)); if (q.walls) ways.push(q); } for (const p of [q.a, q.b]) if (p && p.t !== 'eye') onMast.push([q.seed, p.x, p.y, p.z]); } };
 for (const f of readdirSync(dir).filter(f => !/index|sees/.test(f)).sort()) { const J = JSON.parse(readFileSync(new URL(f, dir))); for (const id in J) { const e = env((+id.split('_')[1] + .5) * 64), c = unpack(J[id], e.zone); for (const p of c.plots) add(p, e);
-  for (const q of c.wires) if (q.a?.t === 'eye' && Array.isArray(q.to)) ends.push([q.seed, q.a.x, q.a.y, q.a.z], [q.seed, ...q.to]); } }
-for (const [id, c] of w.cells ?? []) for (const p of c.plots ?? []) if (!p.gone && !c.town) add(p, env((+id.split('_')[1] + .5) * 64));
+  wire(c); } }
+for (const [id, c] of w.cells ?? []) if (!c.town) { wire(c); for (const p of c.plots ?? []) if (!p.gone) add(p, env((+id.split('_')[1] + .5) * 64)); } // Murree Road and all beside it
 // the nearest point of one triangle, by its three sides and its face
 const near = (M, X, Y, Z) => { let best = 1e9; const g = i => [M.pos[i * 3] - X, M.pos[i * 3 + 1] - Y, M.pos[i * 3 + 2] - Z], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   for (let t = 0; t < M.t; t += 3) { const A = g(M.idx[t]), B = g(M.idx[t + 1]), C = g(M.idx[t + 2]); let out = false; for (let k = 0; k < 3; k++) if (Math.min(A[k], B[k], C[k]) > 2 || Math.max(A[k], B[k], C[k]) < -2) out = true; if (out) continue;
@@ -20,5 +24,15 @@ const near = (M, X, Y, Z) => { let best = 1e9; const g = i => [M.pos[i * 3] - X,
 const M = new Mesh(16384), todo = new Map(); ends.forEach((q, i) => { q.d = 9; for (const o of cell.get(key(q[1], q[3])) ?? []) { const b = o.b ??= bounds(o.p.poly); if (q[1] < b[0] - 1 || q[1] > b[1] + 1 || q[3] < b[2] - 1 || q[3] > b[3] + 1) continue; if (!todo.has(o)) todo.set(o, []); todo.get(o).push(q); } });
 if (!M.idx) throw Error('the mesh has no index list: ' + Object.keys(M));
 for (const [o, L] of todo) { M.n = M.t = M.quiet = M.small = M.off = 0; M.soft.length = M.tiny.length = M.lights.length = 0; M.ids.clear(); drawPlot(M, o.p, { ...o.e, zone: o.p.zone }, 0); for (const q of L) { const d = near(M, q[1], q[2], q[3]); if (d < q.d) { q.d = d; q.own = o.p.id; } } }
-const bad = ends.filter(q => q.d > least && !q[0].startsWith('chowk')).sort((a, b) => b.d - a.d); console.log(ends.length / 2, 'wires,', bad.length, 'ends in the air'); for (const q of bad.slice(0, 60)) console.log(q[0], q.slice(1, 4).map(v => v.toFixed(1)).join(' '), 'nearest wall', q.d.toFixed(2), q.own ?? '-');
-process.exit(bad.length ? 1 : 0);
+// the way of each bundle on brackets, a point every 0.4 m, and its two brackets up to 0.3 m before the wall
+const blocked = []; { const list = new Map(), C = w.claims, SKY = /^(crown|trunk|metro|landmark(?! room)|pole|transformer)/; for (const q of ways) { const [bx, by, bz] = q.to, a = q.a, l = Math.hypot(bx - a.x, bz - a.z), P = []; for (let t = .3; t < l - .3; t += .4) { const k = t / l; P.push([a.x + (bx - a.x) * k, a.y + (by - a.y) * k - 1.2 * k * (1 - k), a.z + (bz - a.z) * k]); } for (const [x, y, z, [wx, wz]] of [[a.x, a.y, a.z, q.walls[0]], [bx, by, bz, q.walls[1]]]) { const d = Math.hypot(wx - x, wz - z); for (let t = 0; t < d - .3; t += .2) P.push([x + (wx - x) * t / d, y, z + (wz - z) * t / d]); }
+    for (const [x, y, z] of P) { const c = C?.at(x, z, c => SKY.test(c.tag) && c.y0 < y + .1 && c.y1 > y - .1); if (c) { blocked.push([q.seed, x, y, z, c.tag + ' ' + c.own]); break; } }
+    for (const [x, y, z] of P) for (const o of cell.get(key(x, z)) ?? []) { const b = o.b ??= bounds(o.p.poly); if (x < b[0] - 2.5 || x > b[1] + 2.5 || z < b[2] - 2.5 || z > b[3] + 2.5) continue; if (!list.has(o)) list.set(o, []); list.get(o).push([q, x, y, z]); } }
+  const seen = new Set(); for (const [o, L] of list) { M.n = M.t = M.quiet = M.small = M.off = 0; M.soft.length = M.tiny.length = M.lights.length = 0; M.ids.clear(); drawPlot(M, o.p, { ...o.e, zone: o.p.zone }, 0); for (const [q, x, y, z] of L) { if (seen.has(q)) continue; const d = near(M, x, y, z); if (d < .1) { seen.add(q); blocked.push([q.seed, x, y, z, 'drawn part of ' + o.p.id]); } } } }
+const street = new Map([...readFileSync(new URL('../../../docs/STREET-PROOF.md', import.meta.url), 'utf8').matchAll(/^\| (\d+) \| ([^|]+) \|/gm)].map(q => [q[1], q[2]])), name = q => { const n = /st(\d+)[LR]/.exec(q[0])?.[1]; return n == null ? '' : (street.get(n) ?? 'street') + ' ' + n; }; // the number of a street and its name
+const lost = onMast.filter(q => !masts.some(p => Math.hypot(p.x - q[1], p.z - q[3]) < .1)), meets = q => masts.some(p => Math.hypot(p.x - q[1], p.z - q[3]) < 1.3) || ends.some(p => p !== q && p[0] !== q[0] && Math.hypot(p[1] - q[1], p[2] - q[2], p[3] - q[3]) < .9) /* a bundle that goes on at a mast or at the next bundle */, bad = [...ends.filter(q => q.d > least && !q[0].startsWith('chowk') && !meets(q)), ...lost].sort((a, b) => (b.d ?? 99) - (a.d ?? 99));
+console.log(all, 'wires,', ends.length, 'ends at walls,', bad.length, 'ends in the air');
+for (const q of bad.slice(0, 60)) console.log(q[0], q.slice(1, 4).map(v => v.toFixed(1)).join(' '), q.own ? `nearest wall ${q.d.toFixed(2)} ${q.own}` : q.d == null ? 'no mast there' : 'no house near', name(q));
+console.log(ways.length, 'bundles on brackets,', blocked.length, 'touch something on their way'); for (const q of blocked) console.log(q[0], q.slice(1, 4).map(v => v.toFixed(1)).join(' '), q[4]);
+if (process.argv.includes('--write')) { const file = new URL('../../../src/city/loose-wires.js', import.meta.url), old = readFileSync(file, 'utf8'), had = JSON.parse(/new Set\((\[.*\])\)/s.exec(old)[1]), all = [...new Set([...had, ...bad.map(q => q[0]).filter(id => !/^(st\d|chowk)/.test(id)), ...blocked.map(q => q[0])])].sort(); writeFileSync(file, old.replace(/new Set\(\[.*\]\)/s, () => 'new Set(' + JSON.stringify(all) + ')')); console.log(all.length, 'wires left out'); }
+process.exit(bad.length || blocked.length ? 1 : 0);

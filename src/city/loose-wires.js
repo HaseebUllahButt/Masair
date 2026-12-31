@@ -1,0 +1,2 @@
+// Made by tools/map/town/wire_ends.mjs --write: wires that miss their wall, or that touch a board, a balcony, a tree or the Metro on their way. The game leaves them out.
+export const LOOSE = new Set(["back734351643-00end0","committee-nbv2394","committee-sbv1146","committee-sbv1210","committee-sbv1370","north55end1","northbv22298","northbv41786","southbv171802","southbv175450","southbv178010","southbv180666","southbv195322"]);

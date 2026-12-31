@@ -62,7 +62,9 @@ export function floors(mesh, cell, lod, net) {
 }
 
 /** the bundle over a narrow lane, from a hook in one wall to a hook in the other: thin and thicker strands that sag differently, some tied together. None is thicker than 4 cm (the number in P.wire is half of it) */
-function web(mesh, { a, to }, R) { const n = R.of([2, 3, 4, 5, 6, 8]); for (let i = 0; i < n; i++) { const k = R.in(-.16, .16); P.wire(mesh, [a.x + a.rx * k, a.y + R.in(-.12, .12), a.z + a.rz * k], [to[0] + a.rx * k, to[1] + R.in(-.12, .12), to[2] + a.rz * k], R.in(.08, .5), i > 1 ? R.in(.005, .012) : R.in(.012, .02), 0x1d1c1f, 6); }
+function web(mesh, { a, to, walls }, R) { const n = R.of([2, 3, 4, 5, 6, 8]); for (let i = 0; i < n; i++) { const k = R.in(-.16, .16); P.wire(mesh, [a.x + a.rx * k, a.y + R.in(-.12, .12), a.z + a.rz * k], [to[0] + a.rx * k, to[1] + R.in(-.12, .12), to[2] + a.rz * k], R.in(.08, .5), i > 1 ? R.in(.005, .012) : R.in(.012, .02), 0x1d1c1f, 6); }
+  if (walls) for (const [[x, y, z], [wx, wz]] of [[[a.x, a.y, a.z], walls[0]], [to, walls[1]]]) { // the iron bracket from the wall to the end of the bundle, its strut, and the wires that turn along it into the house
+    const iron = 0x55504a, at = (t, h) => [x + (wx - x) * t, y + h, z + (wz - z) * t]; P.wire(mesh, at(-.06, .02), at(1.04, .02), 0, .026, iron, 1); P.wire(mesh, at(.3, 0), at(1.04, -.5), 0, .018, iron, 1); P.wire(mesh, at(0, -.03), at(1.04, -.12), .05, .016, 0x1d1c1f, 3); P.wire(mesh, at(0, .06), at(1.04, .1), .03, .01, 0x1d1c1f, 2); }
   if (n > 3) { const t = R.in(.12, .3), r = R.in(.16, .26), dx = to[0] - a.x, dy = to[1] - a.y, dz = to[2] - a.z, l = Math.hypot(dx, dz), c = [a.x + dx * t, a.y + dy * t - 1.2 * t * (1 - t) - r, a.z + dz * t]; let p = null; for (let j = 0; j <= 10; j++) { const g = j / 10 * 6.283, q = [c[0] + dx / l * Math.cos(g) * r, c[1] + Math.sin(g) * r * 1.2, c[2] + dz / l * Math.cos(g) * r]; if (p) P.wire(mesh, p, q, 0, .01, 0x1d1c1f, 1); p = q; } } } // a roll of spare wire tied to the bundle
 
 /** all wires of one cell, into a mesh of their own (thin things need see-through edges) */
