@@ -37,6 +37,7 @@ The two gates are about 349 m apart. The north gate sits at Hamilton Road. Hamil
 ## Sources and estimates
 
 The street lines and one-way tags come from the [OpenStreetMap](https://www.openstreetmap.org/copyright) extract of 24 December 2026.
+Tyre Bazaar (way 23526315) carries traffic both ways in the game. The road keeps its 7.5 m width.
 The landmark walls and rooms follow LANDMARKS snapshot `8d345c1`. The game team supplied the gate positions.
 Of the 144 new sections, 37 use roof gaps and seven use the game opening. Ten use the clear riding width through the market.
 One uses the lane count. Three use photos and four use spacing. The other 82 use class estimates. No new section had a usable width tag.
