@@ -329,7 +329,7 @@ export async function groundMaterials(ctx) {
           paint *= mix( 1.0, ( 0.35 + 0.65 * left ) * chip * ( 1.0 - 0.8 * sand ), city ); pc = mix( pc, pc * vec3( 0.86, 0.85, 0.84 ), city ); }
         }
         // Asghar Mall Road from the Murree fork. KartaView 9103993.
-        // Keep both crossings clear. The red and white studs end at 95 m.
+        // Keep the junctions clear. The red and white studs end at 95 m.
         bool asghar = abs(vType-3.375)<.01;
         if (asghar) {
           float side = abs(lat);
@@ -344,7 +344,19 @@ export async function groundMaterials(ctx) {
           float faded = clamp(.28+.28*w0.b-.33*w0.g-.22*w1.r,.09,.43);
           zebra = max(zebra,faded*band(along,754.,2.,aa.y)*band(mod(side,.8),.4,.21,aa.x)
             * (1.-smoothstep(4.6,4.9,side)));
-          float clear = smoothstep(9.,14.,along)*(1.-smoothstep(938.,946.,along))
+          // Worn crossing at the blue wall (2014036233). Keep the
+          // double line between its two rows of white bars.
+          zebra = max(zebra,.82*band(along,1135.,1.75,aa.y)*band(mod(side,.8),.4,.21,aa.x)
+            * smoothstep(.22,.45,side)*(1.-smoothstep(4.65,4.95,side)));
+          // The yellow edge breaks up at the petrol station entrance.
+          if (along > 1145. && lat > 0.) {
+            float broken = smoothstep(1224.,1228.,along)*(1.-smoothstep(1254.,1258.,along));
+            edge = band(lat,4.96,.065,aa.x)*max(smoothstep(1145.,1155.,along)*(1.-smoothstep(1254.,1258.,along)),
+              smoothstep(1322.,1327.,along)*(1.-smoothstep(1369.,1375.,along)))
+              * mix(1.,band(mod(along,1.8),.45,.36,aa.y),broken);
+          }
+          float clear = smoothstep(9.,14.,along)*(1.-smoothstep(1373.,1378.,along))
+            * smoothstep(7.,10.,abs(along-954.))
             * smoothstep(10.,13.,abs(along-727.))
             * smoothstep(7.5,9.,abs(along-134.))*smoothstep(5.,7.,abs(along-378.));
           float wear = clamp(.61+.31*w0.b-.36*w0.g-.28*w1.r,.40,.94);
@@ -363,8 +375,8 @@ export async function groundMaterials(ctx) {
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
-        // Carry the grey of Jamia Masjid Road to Holy Family Road.
-        float avenue = asghar ? 1.-smoothstep(955.,985.,along) : (vType <= 4. ? vInfo.w : 0.);
+        // Keep the grey asphalt past Holy Family Road to the Pir Choa link.
+        float avenue = asghar ? 1.-smoothstep(1383.,1413.,along) : (vType <= 4. ? vInfo.w : 0.);
         if (avenue > 0.) {
           stone = avenue;
           if (!asghar) paint *= 1.-avenue;
