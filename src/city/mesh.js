@@ -2,6 +2,7 @@
 // One vertex = position, normal, uv, colour (sRGB) + shade, and [layer, sign?, glow, sway].
 // glow 0..255 shines by day too (and more at night). atNight(level 0..1, kind 0..7) shines only with the lamps:
 // kind 0 to 3 warm bulbs, 4 and 5 white tubes, 6 a string of small lights, 7 a television; on plain layers the own colour shines.
+import { BOARDS, LETTERS } from './sheet-size.js';
 import { PRINTS, PRINTED } from './fronts.js';
 export const L = { PLASTER: 0, CONCRETE: 1, BRICK: 2, TILE: 3, SHUTTER: 4, WINDOW: 5, SHEET: 6, STONE: 7, WOOD: 8, CLOTH: 9, PAVE: 10, GROCERY: 11, CLOTHES: 12, MEDS: 13, KITCHEN: 14, METAL: 15, PHONES: 16, GOLD: 17, POSTERS: 18, PANEL: 19, BARK: 20, LEAF: 21, OFFICE: 22, STAIN: 23, FARWALL: 24, FARSHOP: 25, GRILLE: 26, ARCH: 27, SWEETS: 28, ROLLS: 29, SHOES: 30, TOOLS: 31, BOOKS: 32, BARBER: 33, JALI: 34, ROAD: 35 };
 // metres covered by one repeat of each layer
@@ -105,7 +106,7 @@ export class Frame {
   picture(u0, u1, v0, v1, d, r, glow, back = false) { const P = [this.at(u0, v0, d), this.at(u1, v0, d), this.at(u1, v1, d), this.at(u0, v1, d)]; this.stamp(back ? P.reverse() : P, r, glow, back); }
   /** a sign on any four corners: low left, low right, high right, high left. r[7] = a painted advert from the other sheet */
   stamp(P, r, glow, back = false) {
-    if (!r[7]) this.m.ids.add(r.from ?? r.id); const e = r[7] ? 1.5 : 0, W = r[7] ? 2048 : 4096, H = r[7] ? 1536 : 6144, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
+    if (!r[7]) this.m.ids.add(r.from ?? r.id); const e = r[7] ? 1.5 : 0, { w: W, h: H } = r[7] ? BOARDS : LETTERS, a = (r[0] + e) / W, b = (r[0] + r[2] - e) / W, c = (r[1] + e) / H, f = (r[1] + r[3] - e) / H;
     this.m.face(P, back ? [[b, c], [a, c], [a, f], [b, f]] : [[a, f], [b, f], [b, c], [a, c]], 0x010101 * (r[7] ? 170 + chance(P[0][0], 0, P[0][2]) * 70 | 0 : 200 + chance(P[0][0], 0, P[0][2]) * 55 | 0), 1, r.id & 255, 1 | (pale(r[4]) ? 2 : 0) | (r[7] ? 4 : 0) | r.id >> 8 << 3, glow);
   }
   /** box between two corners. skip = letters of faces to leave out: f(ront) b(ack) l r t(op) u(nderside) */
