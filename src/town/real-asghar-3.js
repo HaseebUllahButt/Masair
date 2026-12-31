@@ -30,7 +30,7 @@ export const part3 = ({ wall, front }) => {
     ...south(590, 616, 16.6, [
       [13, 3, 11.4, 'house of bare brick', f('brick', 0xa98a70, 'few', 0x55524a, 0x7a6a5a, { bays: 4, flank: 1 }), [], { open: false, deep: 9, far: 40 }],
       [13, 4, 13.6, 'cream house with a tank', f('stain', 0xb4aa92, 'few', 0x4a4a46, 0x8d836e, { bays: 4, flank: 1 }), [], { open: false, deep: 9, far: 40 }]]),
-    ...south(618.6, 632.4, E1 + .2, [yard(13.8, 1.8, 'garden of the mosque', { skin: 'stain', wall: 0x9a6a60, fence: 0xd6d5ce, hedge: 1 }, { deep: 1.5 })]),
+    ...south(618.6, 632.4, E1 + .2, [yard(13.8, 1.8, 'garden of the mosque', { skin: 'stain', wall: 0x9a6a60, fence: 0xd6d5ce, hedge: 1 }, { deep: 1.1 })]),
     ...south(618, 633, 10.6, [[15, 2, 9.4, 'white mosque with red arches', f('plaster', 0xcfcdc4, 'none', 0x4a5a56, 0x8f3f3e, { clean: 1, blank: 9, arcs: [0x94444a, [2.6, 2.7, 2.2, 6.8], [6.2, 2.7, 2.2, 7.4], [9.8, 2.7, 2.2, 7.4], [13, 2.4, 2.2, 6.8]], tower: [12.6, 21] }), [], { open: false, deep: 12 }]]),
     ...south(633.2, 670, E1, [
       [9.6, 3, 10.6, 'clinic with a blue board', f('stain', 0x99907f, 'few', 0x3f4448, 0x6f6758, { bays: 3, porch: [.2, 9.4, 0x857d6e, 'bars', 1, 2] }), [S(0, 5.8, 'health', B('DENTAL CLINIC', null, '#3f86ac', '#eef0ec'), { bays: 2 }), S(5.8, 9.6, 'home', null, { ...shut, bays: 1, paint: DARK, plain: '#4a7f9e' })], { deep: 9 }],
@@ -50,7 +50,7 @@ export const part3 = ({ wall, front }) => {
     ...south(690, 712, 23, [[22, 5, 17.8, 'white house with grey strips', f('panel', 0xc9c9c4, 'square', 0x4f5a5e, 0x85868a, { bays: 6, flank: 1, crest: 0xd3d3ce }), [], { open: false, deep: 12, far: 52 }]]),
     // ---- then Saidpur Road
     ...south(736.6, 746, W1, [yard(9.4, 3, 'old wall with posters and a brown gate', { skin: 'stain', wall: 0x9f998a, gate: 0x57412f, wood: 5.6 }, { deep: 5.4 })]),
-    ...south(746, 771, W1, [[16, 0, 2.6, 'long grey wall with old paint', { skin: 'stain', wall: 0x99958b, panels: 0xc2c0ba, panel: [2.35, 2.7, .15], wood: 6.4 }, [], { open: false, deep: 5.4 }], [9, 0, 2.6, 'end of the long grey wall', { skin: 'stain', wall: 0x99958b, panels: 0xc2c0ba, panel: [2.35, 2.7, .15] }, [], { open: false, deep: 2.4 }]]),
+    ...south(746, 771, W1, [[16, 0, 2.6, 'long grey wall with old paint', { skin: 'stain', wall: 0x99958b, panels: 0xc2c0ba, panel: [2.35, 2.7, .15], wood: 6.4 }, [], { open: false, deep: 5.4 }], [9, 0, 2.6, 'end of the long grey wall', { skin: 'stain', wall: 0x99958b, panels: 0xc2c0ba, panel: [2.35, 2.7, .15] }, [], { open: false, deep: 2.1 }]]),
     ...south(747.6, 762, 16, [[14.4, 3, 12, 'old cream house with balconies', f('stain', 0xbbad8a, 'square', 0x4a4a44, 0x857558, { bays: 5, flank: 1, porch: [2.4, 12, 0xb3a88c, 'jali', 1, 2], crest: 0xa3967a }), [], { open: false, deep: 10, far: 46 }]]),
     ...south(762.2, 770.8, 10.4, [[8.6, 3, 9.6, 'high house of bare brick', f('brick', 0xa58c70, 'none', 0x454a4c, 0x7a6a5a), [], { open: false, deep: 10, far: 36 }]]),
     ...south(771.2, 805, W1, [
