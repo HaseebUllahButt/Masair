@@ -12,7 +12,7 @@
 
 | Place | Street | Pictures | Shape | Mark | Game |
 |---|---|---|---|---|---|
-| Asghar Mall College | Holy Family Road | visitors, 2023 to 2026 | partly: gate and both ends are a guess | yes | closed |
+| Asghar Mall College | Holy Family Road | visitors: Jan 2021, Feb 2020, Aug 2021, Jul 2023, Apr and Sep 2024, Jun and Dec 2025, Sep 2026 | good for the front, wings, drive, great tree and the closed south gate; the back, the road wall away from the gate and the small trees are estimated; the north way in has no gate because no picture shows it | yes | stays |
 | Markazi Jamia Masjid, gate and shop rows | Jamia Masjid Road | street pictures, Sep 2026 | good; the far end of the right row is small in the picture | yes | stays |
 | Markazi Jamia Masjid, hall | behind the gate | one visitor, Mar 2024 | good | yes | stays |
 | Imambargah Qadeem | Imam Barra Road | one visitor, Mar 2025 | partly: side walls, minaret tops; place good to 5 m | yes | closed |

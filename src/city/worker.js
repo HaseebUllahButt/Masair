@@ -17,7 +17,7 @@ import closed from '../landmarks/closed.js'; import { closeBacks } from '../land
 import { buildRoute } from '../core/route.js';
 import { keeper } from '../core/kept.js';
 import { Roads, ROUTE } from './roads.js';
-import { Town } from '../town/net.js';
+import { Town, cellOf } from '../town/net.js';
 import { addHouses, dropToo } from '../town/houses.js';
 
 let town, land, net, route, metro, ids, signs, chunkSize, world; const chunks = new Map();
@@ -105,10 +105,10 @@ const standing = c => new Float32Array(c.items.filter(i => PARKED.includes(i.t))
 const bikesOf = c => new Float32Array(bikeLooks(c.items).flatMap(o => [o.it.x, o.it.y, o.it.z, o.it.rx, o.it.rz, packLook(o), (o.it.pitch ?? 0) * QUARTER]));
 /** one modelled landmark in one of its three forms, on a plain base where the ground falls away */
 export function drawPlace(m, l, lod, signs) {
-  const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own); F.land = (x, z) => net.land(x, z);
+  const mesh = new Mesh(8192), own = {}; for (const k in m.signs ?? {}) own[k] = { ...m.signs[k], rect: signs.rects[signs.places?.[m.id + ':' + k]] }; const F = new PlaceFrame(mesh, l.x, l.y, l.z, l.rx, l.rz, own); F.land = m.follows ? env(0).land : (x, z) => net.land(x, z); // follows: a yard beside a town street lies on the ground that is drawn there
   if (l.base && lod < 2) for (const [a, b, c, d] of l.solids) F.box(a, b, -l.base, .01, c, d, mat(L.CONCRETE, 0xb0a798), 'u', .9, .6); m[['near', 'middle', 'far'][lod]](F); if (closed[m.id]) closeBacks(F, closed[m.id], lod, l.base ?? 0); return mesh;
 }
-async function place(id, lod) { if (!parts) await layout(); const l = (parts ?? world).spots.find(q => q.id === id), m = saddar.find(q => q.id === id) ?? (await planner()).SPOTS.find(q => q.id === id); const mesh = drawPlace(m, l, lod, signs); return { g: mesh.done(l.x, 0, l.z), at: [l.x, 0, l.z], signs: [...mesh.ids] }; }
+async function place(id, lod) { if (!parts) await layout(); const l = (parts ?? world).spots.find(q => q.id === id), m = saddar.find(q => q.id === id) ?? (await planner()).SPOTS.find(q => q.id === id); if (m.follows && town) await town.need([-90, 0, 90].flatMap(i => [-90, 0, 90].map(j => cellOf(l.x + i, l.z + j)))); const mesh = drawPlace(m, l, lod, signs); return { g: mesh.done(l.x, 0, l.z), at: [l.x, 0, l.z], signs: [...mesh.ids] }; }
 async function far(id) {
   if (!parts) await layout(); const d = blocks.has(id) ? { buildings: blocks.get(id) } : await chunk(id); if (!d) return { g: null }; const [i, j] = id.split('_').map(Number), x0 = i * chunkSize, z0 = j * chunkSize, mesh = new Mesh(16384), c = env(z0 + chunkSize / 2);
   for (const b of d.buildings) if (b.dist >= 75 && !b.gone) farBuilding(mesh, b, low ? { ...c, front: true } : c); const more = (parts ?? world).behind?.[id]; if (more?.length) drawFar(mesh, more, { ...c, net, low }); return { g: mesh.done(x0, 0, z0), at: [x0, 0, z0], signs: [...mesh.ids] };
