@@ -33,13 +33,13 @@ def widen(index, cells):
         path.extend(samples[i][:2] for i in reversed(range(len(samples))) if not path or path[-1] != samples[i][:2])
     line = sh.LineString(path)
     # One extra edge for the minimap. Keep the old street and junction IDs.
-    cut = min(path, key=lambda p: sh.Point(p).distance(line.interpolate(31000)))
+    cut = min(path, key=lambda p: sh.Point(p).distance(line.interpolate(59000)))
     def node(xz, y):
         n = len(nodes)
         nodes.append([n, *xz, y, 'plain', None])
         return n
     split_existing(edges, cells, node, {way: {tuple(cut)}}, cells.__getitem__)
-    for e in (edges[-1], edges[566]):
+    for e in (edges[-1], edges[89], edges[566]):
         assert e[15] == way
         e[6:8], e[11:13], e[14] = [13, 4], [2.1, 2.1], 'photo'
 
@@ -52,7 +52,7 @@ def widen(index, cells):
         const points = JSON.parse(readFileSync(0)).reverse();
         const path = new Path(points.map(([x,z]) => [x/100,0,z/100,7.6,2,'road']));
         asgharWidth(path);
-        console.log(JSON.stringify(Array.from({length:311}, (_,m) => path.at(path.length-m))));
+        console.log(JSON.stringify(Array.from({length:591}, (_,m) => path.at(path.length-m))));
     """
     centre = json.loads(subprocess.check_output(
         ['node','--input-type=module','-e',script], input=json.dumps(path).encode()))
@@ -65,10 +65,11 @@ def widen(index, cells):
         points = []
         for m, p in enumerate(centre):
             half = p['w']/2
-            walk = .9 + 1.3*(half-3.8)/2.7
+            base = 3.95 if m > 378 else 3.8
+            walk = .9 + 1.3*(half-base)/(6.5-base)
             points.append(point(m, sign*(half + (walk if paved else 0))))
         # Keep the ends of the low kerb at the yard on the north side.
-        cuts = [0, 220, 224, 277, 281, 310] if sign < 0 else [0, 310]
+        cuts = [0, 220, 224, 277, 281, 590] if sign < 0 else [0, 590]
         out = [points[0]]
         for a,b in zip(cuts,cuts[1:]):
             out.extend(sh.LineString(points[a:b+1]).simplify(1).coords[1:])

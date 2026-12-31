@@ -360,7 +360,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       // The July 2024 ride shows dusty asphalt without centre paint.
       // Use ordinary unmarked tar on both sides of the median. Only the
       // two side streets keep the lighter finish.
-      const asghar = st.edges[0][15] === ASGHAR && P.length - s0 < 310;
+      const asghar = st.edges[0][15] === ASGHAR && P.length - s0 < 590;
       const market = st.marketMedian ? 4 : marketStreet(st.edges[0][15]) ? 3.75 : 0;
       const style = plaza && approach(st);
       const yellow = !isb && yellowEdge(stripRoad(st),cx,cz);

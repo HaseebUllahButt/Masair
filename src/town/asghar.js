@@ -7,9 +7,10 @@ export const ASGHAR = 233822659;
 export function asgharWidth(P) {
   for (let i = 0; i < P.n; i++) {
     const m = P.length - i;
-    if (m > 330) continue;
-    const t = Math.max(0, Math.min(1, m/10, (310-m)/30));
-    P.w[i] = 7.6 + 5.4*t*t*(3-2*t);
+    if (m > 610) continue;
+    const width = m > 378 ? 7.9 : 7.6;
+    const t = Math.max(0, Math.min(1, m/10, (590-m)/30));
+    P.w[i] = width + (13-width)*t*t*(3-2*t);
     P.lanes[i] = t > .5 ? 4 : 2;
   }
 }
