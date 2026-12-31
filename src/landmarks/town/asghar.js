@@ -65,9 +65,9 @@ function edge(F, lod) {
   if (lod < 2) { const [S, q] = sideOf(F, [-44.7, -6], [-44.7, 17.4]); S.box(-q, q, 0, 2.25, -.24, 0, WALL, 'ulr'); }
   const [G, w] = sideOf(F, [-44.7, 17.4], EDGE[0]); G.box(-w, w, 0, 2.25, -.24, 0, WALL, 'u'); }
 function garden(F, lod) { // the drive along the front, lawns, white fence and hedge, the great tree
-  if (lod > 1) { edge(F, 2); return; } const g = lod ? 22 : 6; edge(F, lod); gate(F, lod);
-  for (const [a, b, c, d] of [[-33, 33, 9.3, 18.4], [-20, -IN, BACK, 5], [IN, 20, BACK, 5]]) F.paving(a, b, c, d, LAWN, .05, g); for (const s of [-1, 1]) F.paving(s > 0 ? 3 : -IN, s > 0 ? IN : -3, 2.4, 5, LAWN, .05, g);
-  for (const [a, b, c, d] of [[-33, 41.4, 5.5, 9.3], [-33, -18, 9.3, 13.6], [-42, -33, 5.5, 17.8], [33, 41.4, 9.3, 18.8]]) F.paving(a, b, c, d, PATH, .08, lod ? 18 : 3);
+  if (lod > 1) { edge(F, 2); return; } const g = lod ? 22 : 6, up = lod ? .13 : .06; edge(F, lod); gate(F, lod);
+  for (const [a, b, c, d] of [[-33, 33, 9.3, 19.2], [-22, 22, 19.2, 20.2], [-20, -IN, BACK, 5], [IN, 20, BACK, 5]]) F.paving(a, b, c, d, LAWN, up, g); for (const s of [-1, 1]) F.paving(s > 0 ? 3 : -IN, s > 0 ? IN : -3, 2.4, 5, LAWN, up, g);
+  for (const [a, b, c, d] of [[-33, 41.4, 5.5, 9.3], [-33, -18, 9.3, 13.6], [-42, -33, 5.5, 17.8], [33, 41.4, 9.3, 18.8]]) F.paving(a, b, c, d, PATH, up + .03, lod ? 18 : 3);
   for (let i = 0; i < 4; i++) F.box(-2.9, 2.9, 0, .15 * (4 - i), 1.5, 2.6 + i * .4, STONE, 'b');
   for (const s of [-1, 1]) { palm(F, s * 5.6, 3.9, 4.6, lod); const a = s > 0 ? 3.2 : -33, b = s > 0 ? 33 : -3.2, n = lod ? 2 : 10; hedge(F, s > 0 ? 7 : -20, s > 0 ? 20 : -7, 4.5, 5, .85); for (const v of [.2, .62]) F.box(a, b, v, v + .04, 5.3, 5.33, WHITE, ''); for (let i = 0; i <= n; i++) F.box(a + (b - a) * i / n - .04, a + (b - a) * i / n + .04, 0, .85, 5.27, 5.35, WHITE, 'u'); if (!lod) F.fine(() => { for (let u = a + .15; u < b; u += .3) F.wall(u - .02, u + .02, .08, .8, 5.34, WHITE); }); }
   F.lathe(GREAT[0], GREAT[1], [[1.95, 0], [1.45, .55], [1.12, 1.05]], lod ? 6 : 10, FOOT); F.lathe(GREAT[0], GREAT[1], [[1.12, 1.05], [.95, 2.2], [.85, 5]], lod ? 6 : 10, TREE); }
@@ -85,6 +85,7 @@ export default ahead({
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
   solid: [{ box: [-11.3, 11.3, -30.1, .9], y1: 9.9 }, { box: [-20.4, -11, -30.1, -4.7], y1: 9.9 }, { box: [11, 20.4, -30.1, -4.7], y1: 9.9 }, { box: [-34.6, -19.4, -30.1, .3], y1: 9.9 }, { box: [19.4, 34.6, -30.1, .3], y1: 9.9 }, { box: [-4.9, 4.9, -7.9, 3], y1: 18.2 }, { box: [-3.8, 3.8, -6.8, 1.2], y0: 18.2, y1: 23.6 }, { box: [-12.3, -6.3, -2.6, 3.4], y1: 18.5 }, { box: [6.3, 12.3, -2.6, 3.4], y1: 18.5 }, { box: [-8.2, -3, 1.3, 6.5], y1: 7 }, { box: [3, 8.2, 1.3, 6.5], y1: 7 }, { box: [-33.1, -3.1, 4.4, 5.4], y1: .95 }, { box: [3.1, 33.1, 4.4, 5.4], y1: .95 }, { box: [8.9, 12.9, 11, 15], y1: 5 },
     { box: [-44.8, -36.2, 17, 19.8], y1: 4 }, { box: [-44.8, -44.3, -6.1, 17.5], y1: 2.5 }, { box: [-36.4, -15.5, 18.9, 20.8], y1: 2.5 }, { box: [-15.7, 15.4, 20.2, 21.05], y1: 2.5 }, { box: [15.2, 36.5, 19.2, 21.05], y1: 2.5 }],
+  follows: true, // the lawns and the drive lie on the ground that is drawn beside the road
   room: [[-44.8, 44.8, -5.6, 21.2]],
   trees: [{ kind: 'banyan', u: 10.9, d: 13, size: 1.75 }, { kind: 'ashok', u: -13.6, d: 3.4, size: 1.25 }, { kind: 'ashok', u: 22.5, d: 2.6, size: 1.1 }, { kind: 'ashok', u: -21.5, d: 3, size: 1.1 }, { kind: 'ashok', u: -31.5, d: 3.4, size: 1.2 }, { kind: 'neem', u: -8.3, d: 12.5, size: 1 }, { kind: 'shisham', u: -17.4, d: 15.8, size: .95 }, { kind: 'shisham', u: -31, d: 16.2, size: 1.2 }, { kind: 'neem', u: 32, d: 12.5, size: 1.1 }],
   lights: [{ u: 0, v: 0, d: 4.6, colour: 0xffd8a0, power: .8, radius: 11 }, { u: 0, v: 8, d: 4.5, colour: 0xffdca8, power: .5, radius: 13 }, { u: -15.5, v: 3, d: 0, colour: 0xffd8a0, power: .6, radius: 11 }, { u: 15.5, v: 3, d: 0, colour: 0xffd8a0, power: .6, radius: 11 }, { u: -27, v: 3, d: 5, colour: 0xffd8a0, power: .6, radius: 11 }],
