@@ -48,9 +48,7 @@ export const part3 = ({ wall, front }) => {
       [5.2, 3, 10.4, 'corner house with a tin roof', f('stain', 0x85735f, 'square', 0x2f2d2a, 0x5a4c40, { bays: 2, flank: 1, crest: 0x4f7c98, sheets: [[2.4, 5, 4.2, 6.8, 0xc7a83e]] }), [S(0, 5.2, 'grocery', null, { ...open, ...awn, bays: 2, plain: '#b8953c' })], { deep: 9 }]]),
     ...south(690, 712, 23, [[22, 5, 17.8, 'white house with grey strips', f('panel', 0xc9c9c4, 'square', 0x4f5a5e, 0x85868a, { bays: 6, flank: 1, crest: 0xd3d3ce }), [], { open: false, deep: 12, far: 52 }]]),
     // ---- then Saidpur Road
-    ...south(735.4, 746, W1, [
-      yard(3.6, 2.6, 'old wall with posters', { skin: 'stain', wall: 0x8c867a }),
-      yard(7, 3, 'brown gate between round pillars', { skin: 'stain', wall: 0x9a9484, gate: 0x57412f })]),
+    ...south(736.6, 746, W1, [yard(9.4, 3, 'old wall with posters and a brown gate', { skin: 'stain', wall: 0x9a9484, gate: 0x57412f })]),
     ...south(746, 771, W1, [[25, 0, 2.6, 'long grey wall with old paint', { skin: 'stain', wall: 0xa09c92 }, [], { open: false, deep: 2, trees: [[3, -4.8, 0], [10.6, -4.8, 0]] }]]),
     ...south(747.6, 762, 16, [[14.4, 3, 12, 'old cream house with balconies', f('stain', 0xbbad8a, 'square', 0x4a4a44, 0x857558, { bays: 5, flank: 1, porch: [2.4, 12, 0xb3a88c, 'jali', 1, 2], crest: 0xa3967a }), [], { open: false, deep: 10, far: 46 }]]),
     ...south(762.2, 770.8, 10.4, [[8.6, 3, 9.6, 'high house of bare brick', f('brick', 0xa58c70, 'none', 0x454a4c, 0x7a6a5a), [], { open: false, deep: 10, far: 36 }]]),
