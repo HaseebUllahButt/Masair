@@ -45,9 +45,10 @@ const house = (x, z, r = 0) => (near.get(cellOf(x, z)) ?? []).some(P => away(P, 
 let walls = 0; for (const c of blocks) for (const p of c.p) { const n = p[1].length / 2; for (const e of p[10]) { if (!e[5]) continue; const a = [p[1][e[0] * 2] * CM, p[1][e[0] * 2 + 1] * CM], k = (e[0] + 1) % n, b = [p[1][k * 2] * CM, p[1][k * 2 + 1] * CM], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; if (![.06, .3, .5, .7, .94].every(t => house(a[0] + dx * t - dz / l * .4, a[1] + dz * t + dx / l * .4))) { e[5] = 0; walls++; } } }
 // 2. things. On the strip between the two roads of a street with pictures, plants, lamps and fences stay: every photo of these streets shows them
 const CARS = /^(car|van|rickshaw|qingqi|pickup|hiace|truck)$/, BIKES = /^(bike|loadbike)$/, STRIP = /^(bush|broadBush|roundBush|shrub|palmBox|shortPalm|planter|rail|polelamp|lamppost|flood|floodpole)$/, CLOTH = /^(shade[SL]|tarp\d)$/, cut = [];
-const RAGS = /rags\d/, stalls = []; // the two stalls with red cloth at the first crossing of Haider Road: photo 1999535673
+const LISTED = /^real:tyre-bazaar:/, RAGS = /rags\d/, stalls = []; // the two stalls with red cloth at the first crossing of Haider Road: photo 1999535673
 const things = l => l.filter(([t, cx, , cz, , seed]) => { const x = cx * CM, z = cz * CM, q = street(x, z); let ok;
   if (t === 'kerbBlock' || t === 'chowk' || onList(seed)) ok = true; // the kerb round the island of Banni Chowk, and its tower (film GrGy3WJ6Aic)
+  else if (LISTED.test(seed)) ok = true; // the gas pipes of Tyre Bazaar: photo 2014038329
   else if (RAGS.test(seed)) { ok = true; stalls.push([x, z]); }
   else if (t === 'umbrella' || beside(x, z) && !/^(pole|transformer)$/.test(t)) ok = !CLOTH.test(t) || house(x, z, 1.6);
   else if (STRIP.test(t) && betweenRoads(town, x, z)) ok = !!q && hasProof(q.S);

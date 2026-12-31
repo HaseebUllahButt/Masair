@@ -68,7 +68,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 44 | Raja Bazar | 378 | 236165574 | both ends | n1..n4 and gt3 (Aug 2026), fa1 and fw1..fw3 (Jul 2026). The first street that is filled again. Its houses are in real-raja.js one by one; the middle is not seen: ordinary houses in the style of both ends, estimated | people at both ends |
 | 45 | Raja Bazar | 379 | 318321582 | both ends | n1..n4 and gt3 (Aug 2026), fa1 and fw1..fw3 (Jul 2026). The first street that is filled again. Its houses are in real-raja.js one by one; the middle is not seen: ordinary houses in the style of both ends, estimated | people at both ends |
 | 46 | Raja Bazar | 20 | 23130966 | none | Owner excluded | bare |
-| 47 | Hamilton Road | 130 | 1020614430 | none | Owner excluded | bare |
+| 47 | Hamilton Road | 130 | 1020614430 | 0 to 75 m, the junction | gt3 (Aug 2026), 2014038521 (Jul 2024). Its houses are in real-hamilton.js one by one; 75 to 109 m estimated in the same style | bikes, people, poles |
 | 48 | Hamilton Road | 339 | 23013731 | one end only | 2000075241, Hamilton at Ganj Mandi | bare |
 | 49 | Ganj Mandi Road | 90 | 14181413 | one end only | 2000075241, Hamilton crossing | bare |
 | 50 | Ganj Mandi Road | 14 | 318321583 | one end only | 2000075241, Hamilton crossing | bare |
@@ -77,7 +77,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 53 | Unnamed | 9 | 236165580 | none |  | bare |
 | 54 | Ganj Mandi Road | 70 | 14184756 | none |  | bare |
 | 55 | Unnamed | 111 | 23013695 | none | Owner excluded | bare |
-| 56 | Tyre Bazaar | 169 | 23526315 | none | Owner excluded | bare |
+| 56 | Tyre Bazaar | 169 | 23526315 | all, both sides | KartaView 2014038201 to 2014038521 (21 photos, 19 Jul 2024). Its houses are in real-tyre.js one by one; 18 to 40 m south-east estimated from the side | bikes, cars, people, poles |
 | 57 | Bohar Bazaar | 520 | 23013722 | pictures of this part | bohar.jpg and lal_0, Lal Haveli frontage only | bare |
 | 58 | Bazar Talwaran | 272 | 23493944 | none |  | bare |
 | 59 | Kashmiri Bazaar Road | 769 | 23615369 | text only |  | bare |

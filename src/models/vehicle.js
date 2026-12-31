@@ -1,6 +1,7 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from 'three';
 import { kit, entry } from './kit.js';
+import { backs } from './rickshaw-backs.js';
 export const tyre = 0x211f20,
   trim = 0x32343a,
   silver = 0xbabec0,
@@ -205,6 +206,7 @@ function distant(width, h, l, color, shape) {
     box(0,0.647,-0.894,1.32,0.574,0.88,color);
     box(0,1.354,-0.975,1.32,0.841,0.733,0x164198);
     box(0,1.743,-0.234,1.33,0.144,2.212,0x164198);
+    backs(quad, 'far');
     box(0,0.749,0.922,1.243,0.712,0.233,color);
     box(0,1.39,0.922,1.22,0.61,0.036,windowTint,0,'body',-0.193);
     box(0,0.407,0,1.3,0.091,1.967,color);

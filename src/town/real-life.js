@@ -1,4 +1,4 @@
-// Two places thing by thing, as pictures show them: Banni Chowk and Jamia Masjid Road. No rule parks anything there.
+// Four places thing by thing, as pictures show them: Banni Chowk, Jamia Masjid Road, the first 130 m of Hamilton Road and Tyre Bazaar. No rule parks anything there.
 // 1. Banni Chowk, street pictures of August and September 2026. Inside this circle no rule places anything at all.
 // Metres east (e) and south (s) of the old mark of the tower, as in real-banni.js, read by eye with a van or a door as the scale: good to 1 or 2 m. h: the compass direction its front looks to.
 // Seen but not made: a black van with a yellow roof (no such paint), a cart wrapped in cloth beside the parked vans, a goat, and a pickup at Rahat Pharmacy that would stand on the asphalt of the game.
@@ -6,12 +6,13 @@ import { FIT, FOOT } from '../city/sizes.js';
 import { dice } from '../city/mesh.js';
 import { bikeLooks } from '../city/bikeshapes.js';
 import { paintFor } from '../ride/mix.js';
-import { POSE } from '../city/people.js';
+import { POSE, KAMEEZ } from '../city/people.js';
+import { LINE } from './real-tyre.js';
 
 const MARK = [-275.2, -2392.78], ROUND = 50, ID = 'banni:real';
 const round = (x, z) => Math.hypot(x - MARK[0], z - MARK[1]) < ROUND;
-/** a thing of the two lists, by its seed */
-export const onList = seed => /^(banni|jamia):real/.test(seed);
+/** a thing of the four lists, by its seed */
+export const onList = seed => /^(banni|jamia|hamilton|tyre):real/.test(seed);
 
 const VANS = [ // the open corner between Kohati Bazaar and Circular Road: k10_90, k10_180, aug26_kohati_219 and 264
   ['every', 'blue', 25.5, 2.9, 80], ['bolan', 'white', 21.9, 3, 262], ['bolan', 'white', 22.2, 5.1, 258], ['bolan', 'white', 20.4, 9.3, 292], ['park-raviLoad', 'white', 18.2, 3.1, 78],
@@ -40,8 +41,8 @@ const PEOPLE = [
   [0, -11.6, 18.4, 'crouch', -10.8, 18.8], [1, -10.7, 18.9, 'crouch', -11.6, 18.4], // before M Ismail: centre_180
 ];
 const spot = (e, s) => [MARK[0] + e, MARK[1] + s];
-/** is this one of the people of the list? They may stand up to 1 m from their place */
-export const inList = (x, z) => PEOPLE.some(([, e, s]) => Math.hypot(MARK[0] + e - x, MARK[1] + s - z) < 1.1);
+/** is this one of the people of the lists? They may stand up to 1 m from their place */
+export const inList = (x, z) => PEOPLE.some(([, e, s]) => Math.hypot(MARK[0] + e - x, MARK[1] + s - z) < 1.1) || HAM_PEOPLE.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(ham(s, l))) || TYRE_PEOPLE.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(tyr(s, l)));
 
 /** a seed for which choose() of city/parked.js takes this model and a clean paint of this sort */
 const PAINT = { white: (r, g, b) => Math.min(r, g, b) > 220, cream: (r, g, b) => r > 220 && b < 215, silver: (r, g, b) => Math.abs(r - 181) < 7 && Math.abs(b - 186) < 9, blue: (r, g, b) => r < 165 && b > r + 15,
@@ -73,7 +74,7 @@ function placeList({ put, person, land, items, lost }) {
 // Metres of the road, counted from its west end, good to about 4 m; the turn is an estimate. In the frames 015 to 018, 022 to 024, 034, 052 and 055 the metres of the map were wrong: the order of the photos gives them.
 // Not made: three jeeps, a dark Hiace and a red loader rickshaw (no such model), the light blue, light green and dark green paint of three cars. The fruit carts and cloth stalls of the photos (north side 200 to 305 m, 370 to 500 m, 600 to 650 m) stay out: the owner wants no carts.
 // No room in the game: a white van at 634 m and a white box truck at 717 m north, a pickup at 688 m south, six bikes at the mouths of side lanes.
-const JAMIA = 'Jamia Masjid Road', END = 741; // from here on the circle of Banni Chowk
+const HAMILTON = 1020614430, TYRE_WAY = 23526315, JAMIA = 'Jamia Masjid Road', END = 741; // from here on the circle of Banni Chowk
 /** [metre, model, paint, how far the nose turns from the road to the shops, in degrees: over 90 it looks against the traffic of its side]. t: another sort of vehicle */
 const NORTH = [[316, 'city', 'silver', 118], [321.5, 'corolla', 'white', 112], [327.5, 'corolla', 'white', 60], [357.5, 'every', 'white', 25], [413.5, 'park-raviLoad', 'white', 150], [420.5, 'bolan', 'white', 165], [426.5, 'park-raviLoad', 'white', 176],
   [461, 'alto', 'white', 20], [520, 'alto', 'white', 8], [566, 'park-raviLoad', 'white', 172], [583, 'swift', 'white', 10], [607.5, 'corolla', 'dark', 14], [617, 'civic', 'silver', 10], [625, 'alto', 'white', 170]];
@@ -89,20 +90,89 @@ const SINGLE = { '-1': [214.5, 219, 222, 226, 285, 444, 452, 458, 493, 499, 500.
 /** ESTIMATED: no photo looks at the first 100 m. A few bikes in threes, as in the photos that follow, so that the road is one whole */
 for (const [sg, at] of [[-1, [18, 43, 69, 88]], [1, [24, 51, 82]]]) for (const s of at) SINGLE[sg].push(s, s + 1.2, s + 2.5);
 
+// 3. Hamilton Road, 0 to 130 m, with the corner at the gate of Raja Bazaar. gt3: picture at the gate, August 2026, looks west. tyre: photo 2014038521 of 19 July 2024, looks from Tyre Bazaar to the crossing at 130 m.
+// [metres west of the start of the road, metres north of its line, ..., the way the nose looks: 0 west, 90 north, -90 south], read by eye, good to 1 or 2 m. In gt3 the traffic runs about 4 m farther south than the
+// asphalt of the game: what stands on that asphalt in the picture stands beside it here, before the same house. Between 30 and 110 m no picture shows what is parked there: nothing.
+// Left out: the carts, umbrellas, workers and their tools (the owner's word), a rickshaw behind the blocks, and a second row of bikes at Tyre Bazaar that would stand on the asphalt.
+const HAM_LINE = [-882.01, -1824.7, -.9978, -.0669], ham = (s, l) => [HAM_LINE[0] + HAM_LINE[2] * s - HAM_LINE[3] * l, HAM_LINE[1] + HAM_LINE[3] * s + HAM_LINE[2] * l];
+const HAM_BIKES = [ // r = red, b = black, c = an old black bicycle
+  ['c', -16.9, 3.6, 95], ['r', -13.9, 3.5, 100], ['r', -8.8, 3.6, -12], // before the shop with the paper flowers: gt3
+  ['r', .8, -12.9, -35], // before the orange corner house: gt3
+  ['c', 116.9, 11.7, -140], ['r', 117.2, 10.7, -145], ['r', 117.8, 9.9, -148], ['b', 118.4, 9.1, -143], ['r', 118.9, 8.3, -146], ['b', 119.5, 7.5, -150], ['r', 120, 6.7, -144], // at the corner of Tyre Bazaar, close together: tyre
+];
+/** who, metres west, metres north, pose, looks to; on: sits on this bike of the list */
+const HAM_PEOPLE = [
+  [5, -12.3, 4.4, 'look', -12.3, 7], [4, -11.4, 4.4, 'look', -11.4, 7], // two women choose paper flowers: gt3
+  [3, 5.2, 4.6, 'look', 6.4, 8], [6, 6, 4.8, 'stand', 5.2, 4.6], // a man with a rucksack and a boy at the old corner house: gt3
+  [0, -4.7, -14.45, 'talk', -4.7, -15.1], [1, -4.7, -15.1, 'talk', -4.7, -14.45], [2, -3.4, -14.8, 'crouch', -4.7, -14.8], // men beside the orange house: gt3. Its reserved ground ends at -14.1
+  [3, 2.4, -14.7, 'look', 2.4, -17], [0, 3.7, -14.8, 'crouch', 3.9, -10], [2, 4.6, -14.7, 'crouch', 3.7, -14.8], // one before the shutter, two rest on the step: gt3
+  [0, 116.2, 12.6, 'look', 116.9, 11.7], [3, 118.9, 8.3, 'ride', 0, 0, 8], // the owner of a bike, and one who rests on his: tyre
+];
+
+// 4. Tyre Bazaar, all 168 m: 17 photos of one ride, Friday 19 July 2024, 14:45, KartaView 2014038265 to 2014038521 (the last three digits stand behind each group). Most shops are shut at this hour.
+// [metres from Hamilton Road, metres beside the line as in real-tyre.js: south-east more than 0, ..., the way the nose looks: 0 to the chowk, 90 south-east, 180 to Hamilton Road, -90 north-west], good to about 3 m.
+// North-west only about 1.2 m lie between the asphalt of the game and the walls, in the photos about 3 m. So the bikes there stand nearly along the road, and three parked vehicles find no room:
+// a white pickup with a high frame at 18 to 23 m, a big blue box truck at 67 to 75 m, an old grey van at 113 to 117 m. Also left out: tyres and tools on the walk, carts and umbrellas (the owner's word), all that drives.
+const tyr = (s, l) => { const [s0, x, z, c, d] = LINE.findLast(q => s >= q[0]) ?? LINE[0]; return [x + c * (s - s0) - d * l, z + d * (s - s0) + c * l]; };
+/** metre, beside, what, model, paint, nose */
+const TYRE_CARS = [
+  [48, 5, 'car', 'swift', 'white', 0], // a small white SUV, its front to the chowk: 409, 425, 441, 457
+  [60, -4.7, 'van', 'alto', 'red', 0], // 409
+];
+const TYRE_BIKES = [
+  ['b', 18.9, 5.3, 74], ['r', 19.9, 5.3, 86], ['b', 21.4, 5.3, 97], ['r', 22.7, 5.3, 80], // four beside the row at the tile house, the back to the road: 473, 489
+  ['r', 42, 5.1, 120], ['b', 43, 5.1, 116], // at the pole before the SUV: 457, 441
+  ['r', 142.4, 6, -70], ['r', 147.8, 6.4, 70], ['r', 151.6, 7, 25], // before the charcoal house and the corner house: 281, 297
+  ['b', 24.2, -4.7, 188], // 489
+  ['b', 28.4, -4.7, -168], ['r', 30.5, -4.7, -172], ['b', 34.7, -4.7, -170], // before the snack shop: 409, 441, 457
+  ['b', 38.6, -4.7, -165], ['r', 42.2, -4.7, 165], // at the pole with the transformer, before the bare wall: 457
+  ['r', 123, -4.6, -172], ['b', 131.9, -4.5, -170], ['b', 134, -4.5, -174], // before the shoe market and the tyre shop: 297, 313
+];
+/** who, metre, beside, pose, looks to */
+const TYRE_PEOPLE = [
+  [0, 41.1, 4.4, 'look', 42, 5.1], [3, 41, 5.2, 'look', 42, 5.1], [2, 40.3, 4.8, 'look', 42, 5.1], [6, 40.2, 5.5, 'look', 42, 5.1], [1, 39.6, 4.3, 'look', 42, 5.1], [3, 39.4, 5.1, 'look', 42, 5.1], [0, 38.8, 4.7, 'look', 42, 5.1], // six men and a boy look at one bike: 457
+  [2, 86, 4.5, 'crouch', 86, 0], [3, 86.9, 4.5, 'crouch', 86, 0], // two rest on the kerb: 361, 393
+  [3, 143.5, 6, 'look', 142.4, 6], [0, 144.4, 5.6, 'talk', 145.4, 6.6], [2, 145.4, 6.6, 'crouch', 144.4, 5.6], [3, 148.6, 6.8, 'look', 147.8, 6.4], // at the bikes before the charcoal house: 281, 297
+  [0, 117.6, -4.5, 'talk', 118.4, -4.5], [3, 118.4, -4.5, 'talk', 117.6, -4.5], // two of the four men who stand before the old van: 313, 345
+  [2, 136, -4.5, 'stand', 136, 0], // in the door of the tyre shop: 297, 313
+  [2, 74.4, -4.6, 'stand', 74.4, 0], [1, 72.6, -5, 'crouch', 72.6, 0], // before the shut shops: 377, 393
+  [0, 56.4, -4.7, 'look', 56.4, -8], // at the shop with the rims: 409
+  [3, 43.7, -4.5, 'talk', 44.5, -4.5], [0, 44.5, -4.5, 'talk', 43.7, -4.5], [2, 40.2, -5, 'crouch', 40.2, 0], [1, 37.4, -4.5, 'phone', 37.4, 0], // at the red bike, before the bare wall, at the pole: 441, 457
+];
+
+const HAM = { name: 'Hamilton Road', id: 'hamilton:real', at: ham, along: () => HAM_LINE.slice(2), bikes: HAM_BIKES, people: HAM_PEOPLE, cars: [] };
+const TYR = { name: 'Tyre Bazaar', id: 'tyre:real', at: tyr, along: s => (LINE.findLast(q => s >= q[0]) ?? LINE[0]).slice(3), bikes: TYRE_BIKES, people: TYRE_PEOPLE, cars: TYRE_CARS };
+/** puts one of these two lists on the ground. Whatever finds no room within 1.2 m of its place is named in lost */
+function named({ put, person, items, lost, land }, { name, id, at, along, bikes: B, people, cars }) {
+  const free = c => c.tag === 'door' || c.tag === 'landmark room' || c.tag === 'way' && /^way/.test(c.own), under = (s, l) => c => free(c) || c.tag === 'front' && c.y0 > land(...at(s, l)) + 1.6, nose = (s, h) => { const a = h * Math.PI / 180, [c, d] = along(s); return [c * Math.cos(a) - d * Math.sin(a), d * Math.cos(a) + c * Math.sin(a)]; };
+  const set = (what, s, l, make) => { for (const [a, b] of STEPS) { const it = make(...at(s + a, l + b)); if (it) return it; } lost.push(`${name}: ${what} at ${s}, ${l} finds no room`); return null; };
+  cars.forEach(([s, l, t, model, paint, h], i) => { const [a, b] = nose(s, h), seed = carSeed(t, model, paint, id + 'car' + i); set(model, s, l, (x, z) => put(t, x, z, a, b, seed, { real: true, kerb: .1, skip: under(s, l) })); });
+  const bikes = B.map(([c, s, l, h], i) => { const [a, b] = nose(s, h), key = id + i; if (c === 'c') return set('bicycle', s, l, (x, z) => put('cycle', x, z, a, b, key, { real: true, kerb: .15, skip: free })); return set('bike ' + i, s, l, (x, z) => { const it = put('bike', x, z, -b, a, key, { real: true, kerb: .15, foot: NARROW, skip: free }); if (it) it.seed = bikeSeed(items(x, z).filter(o => o !== it), x, z, c, key); return it; }); });
+  // clothes: neighbours within 6 m wear another colour, and nobody the two loud ones at the end of the list, mustard and brick red, which no photo of these streets shows
+  const worn = [], dressed = (key, s, l) => { let k = key; for (let n = 0; n < 60; n++) { k = n ? key + '.' + n : key; const c = KAMEEZ[dice(k + 'who')() * KAMEEZ.length | 0]; if (KAMEEZ.indexOf(c) < KAMEEZ.length - 2 && !worn.some(o => o.c === c && Math.hypot(o.s - s, o.l - l) < 6)) { worn.push({ c, s, l }); break; } } return k; };
+  people.forEach(([kind, s, l, pose, s1, l1, on], i) => { const key = dressed(id + 'who' + i, s, l), o = { real: true, skip: under(s, l) };
+    if (on !== undefined) { const b = bikes[on]; if (b && person(kind, b.x - b.rz * .24, b.z + b.rx * .24, Math.atan2(b.rz, -b.rx), POSE.ride, key, { ...o, skip: c => o.skip(c) || c.tag === 'bike', with: 'bike' + b.seed })) b.up = true; else lost.push(name + ': nobody sits on the bike ' + on); return; }
+    const [x1, z1] = at(s1, l1); set('person ' + i, s, l, (x, z) => person(kind, x, z, Math.atan2(x1 - x, z1 - z), POSE[pose], key, o)); });
+}
+
 /** the lists on the ground of this plan: path = the line of Jamia Masjid Road, if the plan holds it */
 export function lists(streets) {
   const P = streets.find(S => S.name === JAMIA && S.path)?.path, all = BIKES.map(([, e, s]) => spot(e, s)), side = (s, sg, e) => { const p = P.at(s), l = (p.w / 2 + e) * sg; return [p.x + p.rx * l, p.z + p.rz * l]; };
   const bikes = P ? [-1, 1].flatMap(sg => [...ROWS[sg].flatMap(([a, b, gap], k) => Array.from({ length: Math.floor((b - a) / gap) + 1 }, (_, i) => [a + i * gap + dice('row' + sg + k + i).in(-.12, .12) * (gap < 1 ? .3 : 1), gap < 1 ? 4 : 16])), ...SINGLE[sg].map(s => [s, 16])].filter(([s]) => s < Math.min(END, P.length)).map(([s, turn], i) => { const R = dice('jamia bike' + sg + i); return { sg, s, a: (sg < 0 ? 62 : 118) + R.in(-turn, turn), c: R.is(.46) ? 'r' : R.is(.85) ? 'b' : 'x', id: `jamia:real${sg < 0 ? 'n' : 's'}${i}` }; })) : [];
   for (const b of bikes) all.push(side(b.s, b.sg, 1.25));
+  const H = streets.some(S => S.path && S.edges.some(e => Math.abs(e[15]) === HAMILTON)), west = (x, z) => { if (!H) return false; const dx = x - HAM_LINE[0], dz = z - HAM_LINE[1], s = dx * HAM_LINE[2] + dz * HAM_LINE[3], l = -dx * HAM_LINE[3] + dz * HAM_LINE[2]; return s > -20 && s < 125 && l > -16 && l < 8 || s > 110 && s < 124 && l > 0 && l < 16; };
+  if (H) for (const [, s, l] of HAM_BIKES) all.push(ham(s, l));
+  const T = streets.find(S => S.path && S.edges.some(e => Math.abs(e[15]) === TYRE_WAY))?.path, tyres = (x, z) => { if (!T) return false; const q = T.nearest(x, z); return q.s > 1 && q.s < T.length - 1 && q.d < 12; };
+  if (T) for (const [, s, l] of TYRE_BIKES) all.push(tyr(s, l));
   const road = (x, z) => { if (!P) return false; const q = P.nearest(x, z); return q.s < END + 1 && q.d < P.at(q.s).w / 2 + 9; };
   return {
     /** does only the list decide here? */
-    listed: (x, z, t) => round(x, z) || PARKS.test(t) && road(x, z), round, house: (S, x, z) => S.name === JAMIA || round(x, z),
+    listed: (x, z, t) => round(x, z) || west(x, z) || tyres(x, z) || PARKS.test(t) && road(x, z), round, house: (S, x, z) => S.name === JAMIA || round(x, z),
     /** the open ground behind the shops' edge of Jamia Masjid Road, as the car park at 285 to 345 m: in the photos nobody stands about there, only people at the shops and beside the road */
-    yard: (x, z) => { if (!P) return false; const q = P.nearest(x, z); return q.s > 8 && q.s < END - 6 && q.d > P.at(q.s).w / 2 + 5 && q.d < 25; },
+    yard: (x, z) => { if (west(x, z) || tyres(x, z)) return true; if (!P) return false; const q = P.nearest(x, z); return q.s > 8 && q.s < END - 6 && q.d > P.at(q.s).w / 2 + 5 && q.d < 25; },
     /** does one of the bikes stand right before this front? Then its goods stay inside, on the ground there is no room for them */
     flush: f => all.some(([x, z]) => { const dx = x - f.a[0], dz = z - f.a[1], u = dx * f.rx + dz * f.rz, d = dx * f.nx + dz * f.nz; return u > -.5 && u < f.len + .5 && d > 0 && d < 2.8; }),
-    place(K) { placeList(K); if (P) street(K, P, side, bikes); },
+    place(K) { placeList(K); if (P) street(K, P, side, bikes); if (H) named(K, HAM); if (T) named(K, TYR); },
   };
 }
 const PARKS = /^(bike|loadbike|car|van|rickshaw|coach|pickup|truck|tanker|hiace|qingqi|donkey|barrow)$/, VAN = /bolan|every|ravi|mehran|alto/;

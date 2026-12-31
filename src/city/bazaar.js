@@ -183,8 +183,9 @@ export function palmBox(F,R,lo) {
   palm(F,R,lo,1.62,.81,.23);
   if (!lo) for (const u of [-.74,.74]) heap(F,u,.61,0,.21,.39,m(L.LEAF,0x49622b),5);
 }
-export function kerbBlock(F,R,lo) {
+export function kerbBlock(F,R,lo,g,it) {
   const stone = m(L.CONCRETE,R.of([0xaba497,0xb8b1a4,0x989487]));
   F.box(-.82,.82,0,.78,-.105,.105,stone,'u',1,.72);
   if (!lo) F.box(-.84,.84,0,.22,-.23,.23,stone,'u',.9,.55);
+  if (/~warn$/.test(it?.seed ?? '')) { const a = R.in(-.8,-.1); for (const [u,w,c] of [[a,.55,0xc9a63c],[a + .55,.24,0x34332f]]) for (const s of [-1,1]) F.sub(0,0,s * .107,s < 0 ? Math.PI : 0).wall(s * u - (s < 0 ? w : 0),s * u + (s < 0 ? 0 : w),.02,.76,0,m(L.PLASTER,c),.85,.7); } // worn yellow and black paint
 }

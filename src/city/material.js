@@ -56,7 +56,7 @@ export async function cityMaterial(ctx) {
       #endif
       vec3 own = tint.rgb; vec4 key = aux;
       #ifdef MANY_WAYS
-      if ( uKind.w > 0.5 ) { transformed = bent; own = wear( aux.y, own, aux.w ); key = vec4( aux.x, 0.0, 0.0, 0.0 ); }
+      if ( uKind.w > 0.5 ) { transformed = bent; own = wear( aux.y, own, aux.w, uLamps ); key = vec4( aux.x, 0.0, 0.0, 0.0 ); }
       else if ( uKind.z > 0.2 && uKind.z < 0.5 ) { transformed = bent; own = parkPaint( aux.y, own, manyC, position.y ); key = vec4( aux.x, 0.0, aux.z, 0.0 ); manyC = vec3( 1.0 ); } // a parked bike: bikeshapes.js
       #endif
       vTint = own * ( own * ( own * 0.305306011 + 0.682171111 ) + 0.012522878 );

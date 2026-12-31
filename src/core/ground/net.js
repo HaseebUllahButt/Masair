@@ -1,6 +1,6 @@
 // Everything the ground needs to know about a place: which road surface is here, how high the land
 // lies, what stands around it. Pure numbers, runs in the worker.
-import { JAMIA, kohatiWalk } from '../../town/market.js';
+import { hamiltonEdge, JAMIA, kohatiWalk } from '../../town/market.js';
 import { officeLevel, officeLand, roadsideRise } from './murree.js';
 import { covered } from '../../landmarks/underpass/shell.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -260,6 +260,9 @@ export class Net {
     // Jamia Masjid and Circular Roads have level forecourts. The usual 14 cm
     // cut below the road makes a ditch behind the narrow walk on the 4 m grid.
     // Leave clearance under the concrete. Blend back behind the shop steps.
+    // The south shop steps on Hamilton Road are 10 m beyond the asphalt.
+    const gate = hamiltonEdge(x,z);
+    if (gate < 4) return bed + (h - .02 + .02*smooth(0,5,e) - bed) * far * (1-smooth(0,4,gate));
     if (e < 10 && far > 0) {
       let edge = 10;
       for (const q of this.town.near(x,z)) {
