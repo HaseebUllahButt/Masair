@@ -6,7 +6,7 @@ import { FIT, FOOT } from '../city/sizes.js';
 import { dice } from '../city/mesh.js';
 import { bikeLooks } from '../city/bikeshapes.js';
 import { paintFor } from '../ride/mix.js';
-import { POSE } from '../city/people.js';
+import { POSE, KAMEEZ } from '../city/people.js';
 import { LINE } from './real-tyre.js';
 
 const MARK = [-275.2, -2392.78], ROUND = 50, ID = 'banni:real';
@@ -120,7 +120,7 @@ const TYRE_CARS = [
   [60, -4.7, 'van', 'alto', 'red', 0], // 409
 ];
 const TYRE_BIKES = [
-  ['r', 18.9, 5.3, 80], ['r', 19.9, 5.3, 84], ['b', 21.4, 5.3, 78], ['r', 22.7, 5.3, 86], // four beside the row at the tile house, the back to the road: 473, 489
+  ['b', 18.9, 5.3, 74], ['r', 19.9, 5.3, 86], ['b', 21.4, 5.3, 97], ['r', 22.7, 5.3, 80], // four beside the row at the tile house, the back to the road: 473, 489
   ['r', 42, 5.1, 120], ['b', 43, 5.1, 116], // at the pole before the SUV: 457, 441
   ['r', 142.4, 6, -70], ['r', 147.8, 6.4, 70], ['r', 151.6, 7, 25], // before the charcoal house and the corner house: 281, 297
   ['b', 24.2, -4.7, 188], // 489
@@ -148,7 +148,9 @@ function named({ put, person, items, lost, land }, { name, id, at, along, bikes:
   const set = (what, s, l, make) => { for (const [a, b] of STEPS) { const it = make(...at(s + a, l + b)); if (it) return it; } lost.push(`${name}: ${what} at ${s}, ${l} finds no room`); return null; };
   cars.forEach(([s, l, t, model, paint, h], i) => { const [a, b] = nose(s, h), seed = carSeed(t, model, paint, id + 'car' + i); set(model, s, l, (x, z) => put(t, x, z, a, b, seed, { real: true, kerb: .1, skip: under(s, l) })); });
   const bikes = B.map(([c, s, l, h], i) => { const [a, b] = nose(s, h), key = id + i; if (c === 'c') return set('bicycle', s, l, (x, z) => put('cycle', x, z, a, b, key, { real: true, kerb: .15, skip: free })); return set('bike ' + i, s, l, (x, z) => { const it = put('bike', x, z, -b, a, key, { real: true, kerb: .15, foot: NARROW, skip: free }); if (it) it.seed = bikeSeed(items(x, z).filter(o => o !== it), x, z, c, key); return it; }); });
-  people.forEach(([kind, s, l, pose, s1, l1, on], i) => { const key = id + 'who' + i, o = { real: true, skip: under(s, l) };
+  // clothes: neighbours within 6 m wear another colour, and nobody the two loud ones at the end of the list, mustard and brick red, which no photo of these streets shows
+  const worn = [], dressed = (key, s, l) => { let k = key; for (let n = 0; n < 60; n++) { k = n ? key + '.' + n : key; const c = KAMEEZ[dice(k + 'who')() * KAMEEZ.length | 0]; if (KAMEEZ.indexOf(c) < KAMEEZ.length - 2 && !worn.some(o => o.c === c && Math.hypot(o.s - s, o.l - l) < 6)) { worn.push({ c, s, l }); break; } } return k; };
+  people.forEach(([kind, s, l, pose, s1, l1, on], i) => { const key = dressed(id + 'who' + i, s, l), o = { real: true, skip: under(s, l) };
     if (on !== undefined) { const b = bikes[on]; if (b && person(kind, b.x - b.rz * .24, b.z + b.rx * .24, Math.atan2(b.rz, -b.rx), POSE.ride, key, { ...o, skip: c => o.skip(c) || c.tag === 'bike', with: 'bike' + b.seed })) b.up = true; else lost.push(name + ': nobody sits on the bike ' + on); return; }
     const [x1, z1] = at(s1, l1); set('person ' + i, s, l, (x, z) => person(kind, x, z, Math.atan2(x1 - x, z1 - z), POSE[pose], key, o)); });
 }
