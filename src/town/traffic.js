@@ -124,6 +124,8 @@ export class Locals {
     let o = this.uturns.get(key); if (!o) { const { x, z } = S.path.at(s, this.p); this.uturns.set(key, o = { s, N: { id: 'turn ' + key, x, z, back: d, ends: [{ S, s }] } }); }
     return this.canReturn(c, S, o.N) ? o : null;
   }
+  /** is this place of the street within 14 m of one where drivers turn round? */
+  turnsBy(S, s) { for (const o of this.uturns?.values() ?? []) if (o?.N?.back && o.N.ends[0].S === S && Math.abs(o.s - s) < 14) return true; return false; }
   /** From one half of a wide road through a real gap to the other half: at the crossing N itself, or over the short piece of a side street between the two.
    *  Used only when the way ahead leads nowhere */
   crossOver(c, S, N) { const o = this.gapTo(S, N); return o && this.fits(c.kind, o.S, o.s + 6) ? o : null; }
@@ -1226,7 +1228,7 @@ export class Locals {
    *  there? Then nobody overtakes him, or both rows stand nose to nose */
   rowBack(c, who) {
     if (!c.zones.some(o => o.nodes.some(q => q.back || q.island) && o.b > c.u && o.a - c.u < 70)) return false;
-    if (who.c) return !!who.c.front && who.c.front.v < 1;
+    if (who.c) return who.c.front ? who.c.front.v < 1 : who.c.v < 1 && /^(rider|people)$/.test(who.c.by ?? ''); // he can also stand behind the rider or somebody on foot
     if (who.soft !== 1) return false;
     return this.cars.some(b => {
       if (b === c || b.v > 1 || b.ch * c.ch + b.sh * c.sh < .7) return false;
