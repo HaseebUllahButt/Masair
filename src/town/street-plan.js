@@ -25,6 +25,7 @@ import { stripHeight, stripRoad, stripAt, stretch, kashmir94, kashmirBed, betwee
 const SOLID = c => c.tag !== 'gone', WALLS = c => c.tag !== 'gone' && !/^rajaWalk/.test(c.own); // of the things that space.ground() knows
 const BODY = [-.27, .27, -.27, .27, 1.8]; // the ground and the height of a person, see PR
 
+const GUESSED = ['m4914/0', 'm4914/1', 'm5077']; // guessed houses of the first map on ground where photos show real ones: the plaza at the mouth of Asghar Mall Road
 const LISTED = { 836341712: JAMIA_POLES, 1020614430: HAMILTON_POLES, 23526315: TYRE_POLES, 233822659: ASGHAR_POLES }, listed = S => LISTED[S.edges?.[0]?.[15]]; // streets by their way of the map: here pictures show where the poles stand
 const USE = { shop: 'retail', house: 'house', commercial: 'retail' }, BESIDE = 15, SIGHT = 150, LANE = 85, POLES = 31, PR = .27, WIRE = 5.1;
 const OPENINGS = { 'Commercial Market Road': [-3874, -4059] }; // where vehicles turn through its middle strip (z of the middle): 10 m each way stay without trees and bushes
@@ -42,7 +43,7 @@ const rect = (x, z, rx, rz, u0, u1, d0, d1) => [[x + rx * u0 - rz * d0, z + rz *
 const ARCADE = .85; // metres of the brick arcade outside the paving of the walking street
 export function planTown({ w, town, net, route, zoneOf }) {
   const ground = groundOf(net, town); proof(ground, net, town, outsideOf(net, town));
-  const { claims } = w, { street, outside, below, brushes, mayCross, crossed, byRoad, height, span, land } = ground, space = spacesOf(claims), { blocked } = space, blocks = new Map(), drop = new Set(town.index.replaceBacks), far = [], count = { plots: 0, fill: 0, walls: 0, items: 0, people: 0, poles: 0, wires: 0, trees: 0 };
+  const { claims } = w, { street, outside, below, brushes, mayCross, crossed, byRoad, height, span, land } = ground, space = spacesOf(claims), { blocked } = space, blocks = new Map(), drop = new Set([...town.index.replaceBacks, ...GUESSED]), far = [], count = { plots: 0, fill: 0, walls: 0, items: 0, people: 0, poles: 0, wires: 0, trees: 0 };
   const block = (x, z) => { const id = Math.floor(x / BLOCK) + '_' + Math.floor(z / BLOCK); let c = blocks.get(id); if (!c) blocks.set(id, c = { plots: [], items: [], trees: [], people: [], wires: [], back: [] }); return c; };
   /** where a thing or a person is noted: some come only when the lamps are on (night() in street-life.js) */
   let late = false; const into = (x, z) => { const c = block(x, z); return late ? { items: c.lateItems ??= [], people: c.latePeople ??= [] } : c; };

@@ -37,20 +37,20 @@ const SOUTH = [
     [7, 2, 7.2, 'cloth and fruit house', f('stain', 0x99958c, 'few', 0x3f4448, 0x6f6b63, { bays: 2 }), [S(0, 3.5, 'cloth', null, { ...open, ...awn, bays: 1, plain: '#8d8778' }), S(3.5, 7, 'grocery', null, { ...open, ...awn, bays: 1, plain: '#7d7768' })], { deep: 9 }],
     [5, 2, 7.8, 'corner cafe', f('stone', 0xc9bea6, 'none', 0x2f2f30, 0x8d8068, { bays: 2 }), [S(0, 5, 'tea', null, { bays: 1, plain: '#b0687c' })], { deep: 8 }]]),
   // ---- then Baba Roda Road
-  ...south(140.2, 162.5, [
-    [6.8, 1, 4.4, 'Muslim General Store', f('stain', 0x77736b, 'none', 0x3f4448, 0x4f6a86), [S(0, 6.8, 'grocery', B(null, 'مسلم جنرل سٹور', '#b03a38', '#f2ead6'), { ...open, bays: 2 })], { deep: 8, skew: [.5, 0] }],
+  ...south(141, 162.5, [
+    [6, 1, 4.4, 'Muslim General Store', f('stain', 0x77736b, 'none', 0x3f4448, 0x4f6a86), [S(0, 6, 'grocery', B(null, 'مسلم جنرل سٹور', '#b03a38', '#f2ead6'), { ...open, bays: 2 })], { deep: 7, skew: [.55, 0] }],
     [15.5, 2, 7.9, 'white grille house', f('plaster', 0xcbc8c0, 'square', 0x3a332e, 0x6b4a3a, { bays: 3 }), [S(0, 5, 'home', null, { ...shut, ...awn, bays: 1, paint: 0xb5b2a8, plain: '#d5d3cb' }), S(5, 10, 'home', null, { ...shut, bays: 1, paint: GREY, plain: '#e0ddd5' }), S(10, 15.5, 'home', B(null, 'سینٹری سٹور', '#2f62a0', '#f0efe8'), { ...open, bays: 1 })], { deep: 10 }]]),
   ...south(162.5, 183, [
     wall('cream garden wall', 8.5, 2.6, 'plaster', 0xc2b8a2, { gate: 0x5f473a, hedge: 1 }, 5),
     [7.5, 0, 2.8, 'old brown wall', { skin: 'stain', wall: 0x8a7a66 }, [], { open: false, deep: 13, trees: [[3.6, -7.5, 8]] }],
     wall('brown brick gate', 4.5, 2.8, 'brick', 0x7f6a5c, { gate: 0x5a4236 }, 5)]),
-  ...south(183, 217, [
+  ...south(183, 216.5, [
     [13, 2, 8, 'modern brown house', f('panel', 0x8a7c6e, 'band', 0x3a3f42, 0xb8a78c, { bays: 3, belt: 0xb5a588 }), [], { open: false, deep: 10 }],
     [6.6, 2, 7.4, 'pierced cream house', f('stain', 0xbdb29b, 'few', 0x454a4c, 0x8d836e, { bays: 2, jali: [.4, 6.2, 0xc4b99f] }), [S(0, 3.4, 'auto', null, { ...open, ...awn, bays: 1, plain: '#77726a' }), S(3.4, 6.6, 'auto', null, { ...shut, bays: 1, paint: GREY, plain: '#8d8778' })], { deep: 9 }],
     [7, 1, 4.7, 'New Yaqoob Autos', f('stain', 0x9a958b, 'none', 0x454a4c, 0x77726a), [S(0, 2.8, 'auto', null, { ...open, bays: 1, plain: '#cfccc2' }), S(2.8, 7, 'auto', B(null, 'نیو یعقوب آٹوز', '#e2e0d8', '#a83c3a'), { ...open, bays: 1 })], { deep: 9 }],
     [8, 3, 11.2, 'two bay house', f('plaster', 0xb8a59b, 'square', 0x454a4c, 0x8d7d74, { bays: 2, boxes: [1, 2], rail: 0xd8d6d0, side: ['stain', 0x98938b] }), [S(0, 8, 'home', null, { ...open, ...awn, bays: 2, plain: '#4f7a62' })], { deep: 9 }]]),
   // then a second lane
-  ...south(222.9, 278.8, [
+  ...south(222.9, 277.8, [
     [14.4, 4, 13.8, 'shell of a new house', f('concrete', 0xa19e97, 'hole', 0x2a2b2c, 0x7d7a73, { bays: 4, sheets: [[.3, 14.1, .3, 2.7, 0x4f7a5e]] }), [], { open: false, deep: 10 }],
     [5.9, 2, 7.6, 'Nafees', f('stain', 0xab9f86, 'few', 0x454a4c, 0x6b5444, { bays: 1, porch: [.3, 5.6, 0x77684f, 'bars', 1, 1] }), [S(0, 5.9, 'modern', B('NAFEES', null, '#1f1f20', '#e4e0d4'), { bays: 1 })], { deep: 9 }],
     [5.1, 2, 7.2, 'old beige house', f('stain', 0xa89d86, 'few', 0x454a4c, 0x77705f, { bays: 1 }), [S(0, 5.1, 'auto', null, { ...open, bays: 1, plain: '#5f5a50' })], { deep: 9 }],
