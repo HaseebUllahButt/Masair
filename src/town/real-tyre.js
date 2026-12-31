@@ -22,8 +22,8 @@ const EAST = [
     [4, 3, 10.4, 'narrow grey corner', f('stain', 0xb9b7b0, 'few', 0x4a5054, 0xd9d8d2, { bays: 1, jali: [.5, 3.5, 0xd2d0c9] }), [S(0, 4, 'home', null, { ...shut, bays: 1, paint: BLUE, plain: '#9b9890' })], { deep: 10 }]]),
   ...row(136.7, 7.7, 109, 7.6, [ // behind an old wall: the yellow house with its iron balcony. No sign says what it is
     [5.2, 0, 3.1, 'old gate wall', { skin: 'brick', wall: 0xa9926c, gate: 0x1e2022 }, [], { open: false, deep: 4 }],
-    [19.5, 2, 9.2, 'yellow balcony house', f('stain', 0xc4ad7e, 'few', 0x3f5f88, 0x7a6a4e, { bays: 5, blank: 1, low: 0x9c9079, porch: [.4, 19.1, 0x5e4438, 'bars', 1, 1] }), [], { open: false, deep: 12, things: [{ t: 'gasCage', u: 3.6, d: 2.15 }] }],
-    [3, 0, 2.6, 'old white wall', { skin: 'brick', wall: 0xc9c2b2 }, [], { open: false, deep: 4 }]]),
+    [19.5, 2, 9.2, 'yellow balcony house', f('stain', 0xc4ad7e, 'few', 0x3f5f88, 0x7a6a4e, { bays: 5, blank: 1, low: 0x9c9079, porch: [.4, 19.1, 0x5e4438, 'bars', 1, 1] }), [], { open: false, deep: 12, things: [{ t: 'gasCage', u: 3.6, d: 1.2, close: 1 }] }],
+    [3, 0, 2.6, 'old white wall', { skin: 'brick', wall: 0xc9c2b2 }, [], { open: false, deep: 6 }]]),
   // then a lane without a name, about 5 m of rough ground
   ...row(103.6, 7.6, 77, 7.5, [
     [8.2, 2, 7.4, 'timber house with blue shutter', f('timber', WOOD, 'few', 0x23211f, 0x57432f, { ...OLD, bays: 3, gallery: [.2, 8, 0x4a3729, 0x5d574f] }), [S(0, 3.9, 'auto', B(null, 'سروس ٹائر', '#6a4540', '#d8b9a8'), { ...shut, bays: 1, paint: RUST }), S(3.9, 8.2, 'auto', B('S.G.T', 'شاہ جی ٹریڈرز', '#9a3a3c', '#e4c558'), { ...shut, ...awn, bays: 1, paint: BLUE })], { deep: 10 }],
@@ -57,13 +57,13 @@ const WEST = [
     [4.6, 5, 16.2, 'tall cream house', f('plaster', 0xc8b79e, 'few', 0x4a4a46, 0xa8967c, { bays: 1, side: ['plaster', 0xc8b79e] }), [S(0, 4.6, 'home', null, { ...shut, bays: 1, paint: GREY, plain: '#8d8072' })], { deep: 10 }]]),
   ...row(76, -5.8, 96.8, -5.7, [
     [10.2, 2, 8, 'dark timber house', f('timber', 0x5b4d40, 'few', 0x24211e, 0x57432f, { ...OLD, bays: 4, gallery: [.2, 10, 0x4a3a2c, 0x4b4640] }), [S(0, 3.4, 'home', null, { ...shut, bays: 1, paint: GREY, plain: '#e2e0d8' }), S(3.4, 6.8, 'home', null, { ...shut, bays: 1, paint: 0x44607c, plain: '#c9c5b8' }), S(6.8, 10.2, 'home', null, { ...shut, ...awn, bays: 1, paint: 0x6a5f54, plain: '#4f7a68' })], { deep: 10 }],
-    [10.6, 4, 13.2, 'pierced wall house', f('brick', 0x9a8272, 'few', 0x3f4244, 0x6d6055, { bays: 3, jali: [.2, 10.4, 0x9c9484] }), [S(0, 2.8, 'home', null, { ...shut, bays: 1, paint: 0x6d3a32, plain: '#77716a' }), S(2.8, 5.4, 'shoes', B(null, 'نزیر شوز', '#a5444a', '#f0ebe0'), { ...shut, bays: 1, paint: 0x4d5c68 }), S(5.4, 8.6, 'shoes', B(null, 'عماد اینڈ لاثانی شوز', '#e2dccf', '#a23a42'), { ...shut, bays: 1, paint: RUST }), S(8.6, 10.6, 'home', null, { ...shut, bays: 1, paint: 0x2a2a2c, plain: '#5d574d' })], { deep: 10, things: [{ t: 'cooler', u: 6.4, d: 1.35 }] }]]),
-  ...row(96.8, -5.7, 114.5, -5.3, [
+    [10.6, 4, 13.2, 'pierced wall house', f('brick', 0x9a8272, 'few', 0x3f4244, 0x6d6055, { bays: 3, jali: [.2, 10.4, 0x9c9484] }), [S(0, 2.8, 'home', null, { ...shut, bays: 1, paint: 0x6d3a32, plain: '#77716a' }), S(2.8, 5.4, 'shoes', B(null, 'نزیر شوز', '#a5444a', '#f0ebe0'), { ...shut, bays: 1, paint: 0x4d5c68 }), S(5.4, 8.6, 'shoes', B(null, 'عماد اینڈ لاثانی شوز', '#e2dccf', '#a23a42'), { ...shut, bays: 1, paint: RUST }), S(8.6, 10.6, 'home', null, { ...shut, bays: 1, paint: 0x2a2a2c, plain: '#5d574d' })], { deep: 10, things: [{ t: 'cooler', u: 6.4, d: .8, close: 1 }] }]]),
+  ...row(96.8, -5.7, 114.5, -5.6, [
     [5, 4, 13.2, 'brown rail house', f('plaster', 0xd9d6cc, 'square', 0x53636c, 0x8a8a84, { bays: 1, porch: [.2, 4.8, 0x6d3a30, 'bars', 1, 3] }), [S(0, 5, 'home', null, { ...shut, ...awn, bays: 1, paint: GREY, plain: '#8d8778' })], { deep: 10 }],
     [3, 4, 12, 'narrow brick house', f('brick', 0x9a7a66, 'square', 0x3f4244, 0x6d6055, { bays: 1 }), [S(0, 3, 'auto', null, { ...shut, ...awn, bays: 1, paint: RUST, plain: '#5d574d' })], { deep: 10 }],
     [6, 4, 13.6, 'white grille house', f('plaster', 0xd8d3c4, 'square', 0x3c4246, 0xe9e6dc, { bays: 2, porch: [.2, 5.8, 0xcfc9ba, 'ledge', 1, 3] }), [S(0, 6, 'auto', null, { ...shut, ...awn, bays: 2, paint: 0x8a7d70, plain: '#77716a' })], { deep: 10, boards: [GHAURI({ u: .5, v: 4.6, w: 5 })] }],
     [3.6, 4, 14, 'blue frame house', f('plaster', 0xb9b5ab, 'square', 0x4f6a8c, 0x5a70b0, { bays: 1, pier: 0x5a70b0, side: ['stain', 0xa39d92] }), [S(0, 3.6, 'auto', null, { ...shut, bays: 1, paint: 0x8a7d70, plain: '#77716a' })], { deep: 10, boards: [B('AL-FAZAL TRADERS', null, '#dcd8c6', '#2c2f33', { u: .3, v: 6.6, w: 3 })] }]]),
-  ...row(114.5, -5.3, 147, -4.9, [
+  ...row(114.5, -5.6, 147, -5.5, [
     [5.6, 1, 4.4, 'low tyre shop', f('brick', 0x92796a, 'none', 0, 0x5d574d, { rings: [[.4, 2.2]] }), [S(0, 5.6, 'auto', null, { ...shut, bays: 2, paint: 0x7d776c, plain: '#2f3a34' })], { deep: 8 }],
     [10.2, 2, 8.4, 'shoe market', f('stain', 0xcdbf9c, 'square', 0x8f8262, 0xd8cba6, { bays: 5 }), [S(0, 3.2, 'shoes', null, { ...open, bays: 1, plain: '#6d675c' }), S(3.2, 10.2, 'shoes', null, { ...shut, bays: 3, paint: 0x3a3c3e, plain: '#6d5a4a' })], { deep: 10, boards: [B(null, 'نوبہار شوز مارکیٹ', '#e6e2d8', '#96343a', { u: 2.2, v: 4.4, w: 4.4 })] }],
     [11, 3, 10.6, 'glass band house', f('panel', 0x8f979c, 'full', 0x6f8c84, 0x5d666c, { bays: 4, above: 'few', rings: [[.4, 5]] }), [S(0, 5.4, 'auto', null, { ...tyres, bays: 2, plain: '#4a5258' }), S(5.4, 11, 'auto', null, { ...shut, bays: 2, paint: 0x8a7468, plain: '#4a5258' })], { deep: 10 }],
@@ -72,8 +72,8 @@ const WEST = [
 export const TYRE = [...CORNER, ...EAST, ...WEST].map(r => ({ ...r, calm: 1 }));
 
 /** The poles, each before a pier: [metre, metres from the asphalt, kind], north-west side (-1) and south-east side (1). SEEN, good to about 3 m: the steel masts (with a transformer in the photos, there is no room for its frame here) at 40, 78, 98 and 125 m north-west,
- *  the pair at 45 m and the round pole at 131 m south-east. ESTIMATED: the others */
+ *  the pair at 45 m, the mast at the corner of the timber house at 103.8 m and the round pole at 131 m south-east. ESTIMATED: the others */
 export const POLES = {
-  '-1': [[23, .72, 'steel', 1], [40.5, .72, 'steel', 1], [55.6, .72, 'steel', 1], [76, .72, 'steel', 1], [96.8, .72, 'steel', 1], [114.5, .72, 'steel', 1], [125, .72, 'steel', 1], [141, .72, '', 1]],
-  1: [[29, 1, '', 1], [45, 1, 'steel', 1], [62, 1, '', 1], [87.2, 1, '', 1], [105.5, 1, 'steel', 1], [131.5, 1, '', 1]],
+  '-1': [[40.5, .72, 'steel', 1], [55.6, .72, 'steel', 1], [74.6, .72, 'steel', 1], [96.8, .72, 'steel', 1], [114.5, .72, 'steel', 1], [125, .72, 'steel', 1]],
+  1: [[29, 1, '', 1], [45, 1, 'steel', 1], [62, 1, '', 1], [87.2, 1, '', 1], [103, 1.8, 'steel', 1], [131.5, 1, '', 1]],
 };
