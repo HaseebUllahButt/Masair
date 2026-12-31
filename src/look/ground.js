@@ -327,14 +327,20 @@ export async function groundMaterials(ctx) {
           float stripe = band(side,.18,.063,aa.x);
           float stud = band(lat,0.,.108,aa.x)*band(mod(along,.42),.21,.15,aa.y)
             * (1.-smoothstep(93.,95.,along));
-          float dash = band(side,2.8,.07,aa.x)*band(mod(along,8.),1.5,1.34,aa.y);
-          float edge = band(lat,-5.6,.067,aa.x)*smoothstep(148.,151.,along);
+          float dash = along > 720. ? 0. : band(side,2.8,.07,aa.x)*band(mod(along,8.),1.5,1.34,aa.y);
+          float edge = along > 720. ? 0. : band(lat,-5.6,.067,aa.x)*smoothstep(148.,151.,along);
           float zebra = band(along,157.,2.,aa.y)*band(mod(side,.8),.4,.21,aa.x)
             * (1.-smoothstep(5.7,5.95,side));
-          float clear = smoothstep(9.,14.,along)*(1.-smoothstep(560.,574.,along))
+          // KartaView 1999490521: only faint patches of paint remain west of Saidpur.
+          float faded = clamp(.28+.28*w0.b-.33*w0.g-.22*w1.r,.09,.43);
+          zebra = max(zebra,faded*band(along,754.,2.,aa.y)*band(mod(side,.8),.4,.21,aa.x)
+            * (1.-smoothstep(4.6,4.9,side)));
+          float clear = smoothstep(9.,14.,along)*(1.-smoothstep(938.,946.,along))
+            * smoothstep(10.,13.,abs(along-727.))
             * smoothstep(7.5,9.,abs(along-134.))*smoothstep(5.,7.,abs(along-378.));
           float wear = clamp(.61+.31*w0.b-.36*w0.g-.28*w1.r,.40,.94);
-          pc = edge > 0. ? vec3(.91,.62,.11) : stripe > 0. ? vec3(.87,.78,.61) : vec3(.86,.86,.85);
+          pc = edge > 0. ? vec3(.91,.62,.11) : stripe > 0. && zebra == 0. ?
+            vec3(.87,.78,.61) : vec3(.86,.86,.85);
           if (stud > 0.) pc = mix(pc,mod(along,.84)<.42 ? vec3(.62,.055,.034) : vec3(.83),stud);
           paint = clear*max(stud*.78,wear*max(max(stripe,dash),max(edge,zebra)));
         }
@@ -348,8 +354,8 @@ export async function groundMaterials(ctx) {
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
-        // Carry the grey of Jamia Masjid Road to the end of the four lanes.
-        float avenue = asghar ? 1.-smoothstep(560.,590.,along) : (vType <= 4. ? vInfo.w : 0.);
+        // Carry the grey of Jamia Masjid Road to Holy Family Road.
+        float avenue = asghar ? 1.-smoothstep(955.,985.,along) : (vType <= 4. ? vInfo.w : 0.);
         if (avenue > 0.) {
           stone = avenue;
           if (!asghar) paint *= 1.-avenue;

@@ -1,11 +1,11 @@
 // Asghar Mall Road, part 1: from the fork at Murree Road (metre 0) to metre 291 (north side 301), house by house, both sides. Part 2, up to the bend: real-asghar-2.js.
-// Metres: m = along the road from the fork to the west, l = beside its middle line, north is more than 0. The way of the map runs the other way: its metre is 727 - m.
+// Metres: m = along the road from the fork to the west, l = beside its middle line, north is more than 0. The way of the map runs the other way: its metre is 728.3 - m.
 // SEEN: 35 photos of one ride on 30 June 2024 (KartaView 9103993). Corners from two or more photos are good to about 2 m, the others to about 5 m.
 // Three lanes in the south and two narrow service roads in the north are the ones of the open map. They lie up to 3 m beside the gaps of the photos: the road of the map wins, the houses beside them moved by that much.
 // ESTIMATED: the depth of all houses, ground floors that cars hide, and the yards behind the walls.
 // Names stand here only where they can be read. No phone numbers, no faces, no marks of makers: every board is drawn by us in plain letters.
 import { B, S, f, rows, shut } from './real-banni.js'; import { part2, POLES2 } from './real-asghar-2.js';
-const place = rows('Asghar'), ROAD = 'Asghar Mall Road', open = { open: 1 }, awn = { awning: 1 }, s = m => 727 - m;
+const place = rows('Asghar'), ROAD = 'Asghar Mall Road', open = { open: 1 }, awn = { awning: 1 }, s = m => 728.3 - m;
 /** the line of the road: metre, x, z and the direction to the west where it turns */
 export const LINE = [[0, 366.6, -2897.2, -.8387, -.5446], [17, 352.31, -2906.48, -.8891, -.4578], [97, 281.22, -2943.16, -.8744, -.4852], [107, 272.48, -2948.01, -.858, -.5137], [127, 255.32, -2958.28, -.8705, -.4923], [137, 246.62, -2963.2, -.8973, -.4414], [217, 174.83, -2998.5, -.8924, -.4512], [290, 109.67, -3031.4, -.8955, -.445], [378, 30.82, -3070.48, -.9243, -.3816], [456, -41.17, -3100.47, -.8594, -.5113], [525, -100.52, -3135.62, -.9245, -.3812]];
 const at = (m, l) => { const [m0, x, z, c, d] = LINE.findLast(q => m >= q[0]) ?? LINE[0], t = m - m0; return [x + c * t - d * l + 275.2, z + d * t + c * l + 2392.78]; };
