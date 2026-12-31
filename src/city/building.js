@@ -31,7 +31,7 @@ export function prep(b, c) {
   for (let i = 0; i < n; i++) {
     const a = poly[i], q = poly[(i + 1) % n], dx = q[0] - a[0], dz = q[1] - a[1], len = Math.hypot(dx, dz); if (len < .05) continue;
     const rx = dx / len, rz = dz / len, nx = -rz, nz = rx, mx = (a[0] + q[0]) / 2, mz = (a[1] + q[1]) / 2, to = c.toRoad(mx, mz), k = nx * to.x + nz * to.z, g = c.land ? c.land(mx + nx * 1.5, mz + nz * 1.5) : b.base; low = Math.min(low, g);
-    E.push({ a, len, rx, rz, nx, nz, g, k, shops: [], street: b.dist < 80 && (i === f0 || k > .5 && to.d < 80) && len > 2.2, d: to.d });
+    E.push({ a, len, rx, rz, nx, nz, g, k, shops: [], street: b.dist < 80 && (i === f0 || k > .5 && to.d < 80 || b.real?.out && nx * b.real.out[0] + nz * b.real.out[1] < -.9) && len > 2.2, d: to.d });
   }
   b.poly = poly; b.E = E; b.civic = civic; b.shopish = shopish; b.zone = c.zone; b.lv = Math.max(1, b.levels || Math.round(b.h / 3.4)); if (!Number.isFinite(b.base)) b.base = low; b.top = Math.max(b.base, low) + b.h;
   for (const e of E) if (e.street) { e.inner = 3; for (const t of [.01, .12, .3, .5, .7, .88, .99]) for (let d = .15; d < e.inner; d += .15) if (!inside(poly, e.a[0] + e.rx * e.len * t - e.nx * (d + .15), e.a[1] + e.rz * e.len * t - e.nz * (d + .15))) { e.inner = Math.max(.16, Math.round(d * 100 - 30) / 100); break; } } // how deep a shop may go
