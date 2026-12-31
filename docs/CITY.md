@@ -39,6 +39,7 @@ Fruit crates stand by stalls and shops, never at the kerb, and 0.9 m from any ve
 The arm of a street lamp claims its space too. A pole without room for the arm has no lamp (`it.dark`).
 
     pq cpu node src/city/dev/check.mjs [--show]    # about a minute, fails on any overlap
+    pq cpu node tools/map/town/wire_ends.mjs       # about two minutes, the whole city: fails on a loose wire end, and on a bundle that touches a board, a tree or the Metro
 
 The check does not trust the grid. It draws every building, object and wire of every cell and tests each corner point
 against everything else. It also tests roads, people, walkers and tree sizes. Not tested: traffic and the median (CORE).

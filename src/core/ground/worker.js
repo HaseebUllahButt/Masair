@@ -3,7 +3,7 @@ import { loadMap, mapBytes, mapped } from '../maps.js';
 import { buildRoute } from '../route.js';
 import { Net } from './net.js';
 import { buildChunk } from './build.js';
-import { pieces } from './pieces.js';
+import { pieces, tilesApart } from './pieces.js';
 import { keeper } from '../kept.js';
 import { Town } from '../../town/net.js';
 import { openPack } from '../../town/packs.js';
@@ -32,6 +32,8 @@ async function answer(id, keep, low) {
     for (const g of o.parts) g.box ??= boxOf(g);
     o.road = o.hard = null;
   }
+  const own = (o.parts ?? [o.road, o.hard]).filter(Boolean).flatMap(tilesApart);
+  if (own.some(g => g.tiles)) { o.parts = own; o.road = o.hard = null; for (const g of own) g.box ??= boxOf(g); }
   const move = []; for (const g of o.parts ?? [o.road, o.hard]) if (g) for (const k in g) if (g[k]?.buffer) move.push(g[k].buffer);
   postMessage(o, move);
 }
