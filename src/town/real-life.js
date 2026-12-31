@@ -155,12 +155,12 @@ const ASGHAR_CARS = [
   [24.8, 7.6, 'van', 'alto', 'white', 180], [21.1, 7.6, 'van', 'mehran', 'white', 180], // at the corner
   [33.4, 7.45, 'qingqi', '', '', 180], [36.7, 7.45, 'qingqi', '', '', 180], [40, 7.45, 'qingqi', '', '', 180], [43.3, 7.45, 'qingqi', '', '', 180], // the Qingqi stand
   [87.7, 7.5, 'van', 'mehran', 'white', 180], [92, 7.5, 'van', 'bolan', 'cream', 180], [96.8, 7.5, 'rickshaw', '', 2, 180], [109, 7.62, 'car', 'swift', 'blue', 180], [117.6, 7.5, 'car', 'city', 'white', 180],
-  [137.4, 7.5, 'rickshaw', '', 5, 180], [143.4, 7.6, 'car', 'corolla', 'white', 0], [153, 7.5, 'van', 'park-raviLoad', 'white', 180], [165, 7.6, 'car', 'cultus', 'red', 180], [188, 7.5, 'van', 'mehran', 'cream', 180], [199, 7.6, 'car', 'corolla', 'dark', 180],
+  [138.4, 7.5, 'rickshaw', '', 5, 180], [143.4, 7.6, 'car', 'corolla', 'white', 0], [153, 7.5, 'van', 'park-raviLoad', 'white', 180], [165, 7.6, 'car', 'cultus', 'red', 180], [188, 7.5, 'van', 'mehran', 'cream', 180], [199, 7.6, 'car', 'corolla', 'dark', 180],
   [231, 10.6, 'car', 'wagonr', 'white', 95], [238.4, 8.2, 'van', 'alto', 'white', 176], [243, 8.4, 'van', 'mehran', 'white', 184], // on the open ground before the yellow yard wall
   [252.8, 10.6, 'car', 'oldcorolla', 'grey', 86], [255.8, 10.9, 'car', 'cultus', 'white', 93], [260.2, 7.45, 'van', 'mehran', 'white', 0], [264.9, 7.42, 'rickshaw', '', 4, 180], [270.6, 7.45, 'van', 'mehran', 'red', 180], [279, 7.45, 'van', 'alto', 'white', 180], // the workshop under the trees
   [34.6, -7.4, 'van', 'every', 'white', 180], [41.2, -7.5, 'car', 'swift', 'white', 180], [48, -7.58, 'car', 'civic', 'silver', 180], [53.2, -7.4, 'van', 'alto', 'white', 0], [57.3, -7.58, 'car', 'wagonr', 'dark', 0], [62.6, -7.4, 'van', 'every', 'blue', 0],
   [68, -7.58, 'car', 'wagonr', 'white', 0], [77.6, -7.4, 'van', 'mehran', 'white', 180], [82.2, -7.4, 'van', 'every', 'white', 0], [86, -7.6, 'car', 'swift', 'blue', 180], [90.9, -7.55, 'car', 'corolla', 'dark', 0], // before the jewellers
-  [130.2, -7.4, 'rickshaw', '', 3, 180], [155, -7.62, 'car', 'city', 'white', 0], [176.6, -7.62, 'car', 'corolla', 'silver', 0], [233.3, -7.42, 'van', 'bolan', 'blue', 0], [243.4, -7.5, 'rickshaw', '', 6, 0],
+  [127.2, -7.4, 'rickshaw', '', 3, 180], [155, -7.62, 'car', 'city', 'white', 0], [176.6, -7.62, 'car', 'corolla', 'silver', 0], [233.3, -7.42, 'van', 'bolan', 'blue', 0], [243.4, -7.5, 'rickshaw', '', 6, 0],
   [250.6, -7.5, 'van', 'mehran', 'white', 0], [255, -7.5, 'van', 'mehran', 'cream', 0], [269.4, -7.5, 'rickshaw', '', 6, 180], [272.6, -7.5, 'rickshaw', '', 5, 180],
 ];
 const ASGHAR_BIKES = [
