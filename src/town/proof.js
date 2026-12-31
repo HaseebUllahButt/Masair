@@ -25,7 +25,10 @@ const views = {
   // Raja Bazaar: pictures of both ends only (n1..n4 and gt3 of August 2026, fa1 and fw1 of July 2026). Its houses stand in real-raja.js one by one, both ends after the pictures, the middle estimated in the same style. So no row says shops: nothing else may be built there
   236165574: [[0, 60, 'fa1 fw1', 'crowd'], [300, 378, 'n1..n4 gt3', 'crowd']],
   318321582: [[0, 79, 'n1..n4 gt3', 'crowd'], [319, 379, 'fa1 fw1', 'crowd']],
-  836341712: [[690, 791, 'j21 j50 j80 of August and September 2026', 'bikes cars crowd wires']], // Jamia Masjid Road, houses: real-banni.js
+  836341712: [[0, 118, 'estimated like the photos that follow', 'bikes crowd wires'], [118, 690, 'KartaView 9179897, 54 photos of 19 July 2024', 'bikes cars crowd wires'], [690, 791, 'j21 j50 j80 of August and September 2026', 'bikes cars crowd wires']], // Jamia Masjid Road, houses: real-jamia.js, the last 100 m real-banni.js
+  1020614430: [[0, 75, 'gt3 of August 2026', 'bikes crowd wires'], [75, 130, 'estimated between gt3 and 2014038521 of July 2024', 'bikes crowd wires']], // Hamilton Road up to Tyre Bazaar, houses: real-hamilton.js
+  23526315: [[0, 168.6, '21 photos of 19 July 2024, 2014038201 to 2014038521', 'bikes cars crowd wires']], // Tyre Bazaar, all of it, houses: real-tyre.js
+  233822659: [[426, 436, '1999491785 and 1999491801 of June 2024, north side', 'trees'], [436, 727, 'KartaView 9103993, 35 photos of 30 June 2024', 'bikes cars crowd wires trees']], // Asghar Mall Road, the first 291 m from Murree Road (the way of the map ends there), houses: real-asghar.js
   26269176: [[290, 346, '2014039801 of July 2024, its mouth', 'wires']], // Charpai Bazaar, houses: real-banni.js
   263939308: [
     [0, 104, 'k10 k38 k49 k80 of August and September 2026', 'bikes cars crowd wires'], // houses: real-banni.js

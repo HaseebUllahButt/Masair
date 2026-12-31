@@ -41,7 +41,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 17 | Fifth Road | 1621 | 192889598 | none | Owner excluded | bare |
 | 18 | Unnamed | 10 | 125707394 | none | Owner excluded | bare |
 | 19 | Asghar Mall Road | 1026 | 23013759 | none | Owner excluded | bare |
-| 20 | Asghar Mall Road | 727 | 233822659 | none | Owner excluded | bare |
+| 20 | Asghar Mall Road | 727 | 233822659 | 435 to 727 m of the way (0 to 291 m from Murree Road), both sides | KartaView 9103993 (35 photos, 30 Jun 2024). Its houses are in real-asghar.js one by one | bikes, cars, people, poles. The rest is bare |
 | 21 | Asghar Mall Road | 21 | 1596164925 | none | Owner excluded | bare |
 | 22 | Asghar Mall Road | 21 | 1596164926 | none | Owner excluded | bare |
 | 23 | Asghar Mall Road | 398 | 386960847 | none | Owner excluded | bare |
@@ -59,7 +59,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 35 | Bazaar Kalan | 156 | 23494051 | text only |  | bare |
 | 36 | Purana Qilla Road | 244 | 23494088 | text only |  | bare |
 | 37 | Urdu Bazar | 121 | 23493966 | none | Owner excluded | bare |
-| 38 | Jamia Masjid Road | 792 | 836341712 | pictures of this part | Street pictures of Aug and Sep 2026 in the last 100 m before Banni: src/town/real-banni.js | bare; only the listed houses stand |
+| 38 | Jamia Masjid Road | 792 | 836341712 | pictures of this part | 142 to 786 m: 50 KartaView photos of 19 July 2024 (ride 9179897), about one each 10 m. 112 to 165 m, north: two street pictures of Sep 2026. 247 to 278 m, north: visitors of 2022 and 2025. Last 100 m before Banni: street pictures of Aug and Sep 2026 | listed houses: src/town/real-jamia.js, src/town/real-banni.js and the two mosques. 0 to 105 m north and 0 to 118 m south: ESTIMATED in the style of the seen houses |
 | 39 | Imam Barra Road | 776 | 26269186 | none | Owner excluded | bare |
 | 40 | Kohati Bazaar | 423 | 263939308 | pictures of this part | banni_kohati_01..02, Banni to Murree. f063..066 at the last 21 m. First 104 m house by house after street pictures of Aug and Sep 2026: src/town/real-banni.js | listed parts |
 | 41 | Dakhi | 147 | 377881437 | none |  | bare |
@@ -68,7 +68,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 44 | Raja Bazar | 378 | 236165574 | both ends | n1..n4 and gt3 (Aug 2026), fa1 and fw1..fw3 (Jul 2026). The first street that is filled again. Its houses are in real-raja.js one by one; the middle is not seen: ordinary houses in the style of both ends, estimated | people at both ends |
 | 45 | Raja Bazar | 379 | 318321582 | both ends | n1..n4 and gt3 (Aug 2026), fa1 and fw1..fw3 (Jul 2026). The first street that is filled again. Its houses are in real-raja.js one by one; the middle is not seen: ordinary houses in the style of both ends, estimated | people at both ends |
 | 46 | Raja Bazar | 20 | 23130966 | none | Owner excluded | bare |
-| 47 | Hamilton Road | 130 | 1020614430 | none | Owner excluded | bare |
+| 47 | Hamilton Road | 130 | 1020614430 | 0 to 75 m, the junction | gt3 (Aug 2026), 2014038521 (Jul 2024). Its houses are in real-hamilton.js one by one; 75 to 109 m estimated in the same style | bikes, people, poles |
 | 48 | Hamilton Road | 339 | 23013731 | one end only | 2000075241, Hamilton at Ganj Mandi | bare |
 | 49 | Ganj Mandi Road | 90 | 14181413 | one end only | 2000075241, Hamilton crossing | bare |
 | 50 | Ganj Mandi Road | 14 | 318321583 | one end only | 2000075241, Hamilton crossing | bare |
@@ -77,7 +77,7 @@ The school, hospital and ground near Asghar Mall have no permission. Both roads 
 | 53 | Unnamed | 9 | 236165580 | none |  | bare |
 | 54 | Ganj Mandi Road | 70 | 14184756 | none |  | bare |
 | 55 | Unnamed | 111 | 23013695 | none | Owner excluded | bare |
-| 56 | Tyre Bazaar | 169 | 23526315 | none | Owner excluded | bare |
+| 56 | Tyre Bazaar | 169 | 23526315 | all, both sides | KartaView 2014038201 to 2014038521 (21 photos, 19 Jul 2024). Its houses are in real-tyre.js one by one; 18 to 40 m south-east estimated from the side | bikes, cars, people, poles |
 | 57 | Bohar Bazaar | 520 | 23013722 | pictures of this part | bohar.jpg and lal_0, Lal Haveli frontage only | bare |
 | 58 | Bazar Talwaran | 272 | 23493944 | none |  | bare |
 | 59 | Kashmiri Bazaar Road | 769 | 23615369 | text only |  | bare |

@@ -1,18 +1,20 @@
 // The ground of one town cell: asphalt, crossings, pavements and kerbs from the shapes in public/map/town, in the same materials
 // as the rest (look/ground.js). Runs in the worker. All shapes are cut on one grid of 4 m, so two shapes that share an edge
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
+import { ASGHAR, asgharYard } from './asghar.js';
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, concreteStreet } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
 import { barriers } from './isb-part.js';
-import { JAMIA, kohatiWalk, NORTH, SOUTH, aprons, marketStreet, wallKerb } from './market.js';
+import { HAMILTON, hamiltonEdge, JAMIA, kohatiWalk, NORTH, SOUTH, aprons, marketStreet, wallKerb } from './market.js';
+import { TYRE, tyreLane, tyreRoad, tyreWalk } from './tyre.js';
 import { approach, edgeOf } from './surfaces.js';
 import { stripHeight, stripRoad, yellowEdge, stripAt, kashmir94, fillStrips } from './strips.js';
 export const KERB = .15; // height of the pavement
 const STEP = 4, PAINT = 255, LAY = { concrete: 0, paver: 1, dirt: 2, grass: 3 }, WHITE = [1, 1, 1], PAVER = [.86, .80, .76], DUST = [.80, .70, .60], WORN = [.40, .385, .365];
 // Wide Saidpur Road, KartaView 1999472217 and 1999475561, 30 June 2024.
 // The half metre blocks and yellow edge line face the planted strip only.
-const STRONG_PAINT = 224, HAIDER_PAINT = 216;
+const STRONG_PAINT = 224, HAIDER_PAINT = 216, TYRE_PAINT = 208;
 const saidpur = street => {
   const id = street.edges[0][15];
   return id === 233822657 || id === 233822658;
@@ -52,10 +54,13 @@ export function shapesOf(cells) {
     // The narrow divider at China Chowk used to start in the
     // turn. Pave its tip up to the barrier on the underpass road.
     // Split before indexing so the exposed end keeps its kerb.
-    const turns = [];
+    const turns = [], extra = [];
     const divider = c.divider && new Map(c.divider);
     const walk = (p,index) => {
       const rings = metres(p);
+      tyreWalk(p[0], rings[0], (ring, lane) => {
+        extra.push(Object.assign(S.add([ring], 'walk'), { tyreMouth: lane }));
+      });
       if (c.divider && !divider.has(index)) {
         // Keep the short walks round the end crossings.
         const ring = rings[0];
@@ -77,6 +82,7 @@ export function shapesOf(cells) {
     };
     const asphalt = p => {
       const rings = metres(p);
+      tyreRoad(p[0], rings[0]);
       // At the Jinnah fork the rounded slip edge leaves a notch before
       // the roads separate. Follow the deck up to the first wall panel.
       if (p[0][0][0]===-68882 && p[0][0][1]===-1222784) {
@@ -102,6 +108,7 @@ export function shapesOf(cells) {
       if (parts[kind][j]) parts[kind][j].level = l;
     }
     if (turns.length || c.divider) parts.walks = parts.walks.filter(Boolean);
+    parts.walks.push(...extra);
     const lane = parts.asphalt[c.arcade];
     if (lane) lane.finish = 6;
     if (c.divider) for (const ring of aprons(parts.asphalt, lane))
@@ -309,14 +316,18 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
 
   // The same worn concrete continues over the lip and the strip up to the shop.
   // Road type 5 and hard surface flag 32 share one world-space pattern.
-  const lip = (x, z) => !isb && town.lane(x, z) < 1.5 ? 32 : 0;
+  // On Jamia Masjid Road use grey asphalt (road byte 162, walk byte 33).
+  const jamiaRoad = 162 / 32;
   const jamia = !isb && town.streets.find(st => st.edges[0][15] === JAMIA)?.box;
   const jamiaAt = (x,z,gap) => jamia && x > jamia[0]-10 && x < jamia[1]+10 && z > jamia[2]-10 && z < jamia[3]+10
     && town.near(x,z).some(q => q.S.edges[0][15] === JAMIA && q.e < gap);
+  const tyreAt = (x,z) => !isb && x>-1014 && x<-883 && z < -1836 && z > -1939 &&
+    town.near(x,z).some(q => q.S.edges[0][15] === TYRE && q.s >= 5 && q.s <= 165);
+  const lip = (x, z) => jamiaAt(x,z,1.5) ? 33 : !isb && town.lane(x,z) < 1.5 ? 32 : 0;
   const paving = (x, z) => {
     const near = town.near(x, z);
-    if (near.some(q => q.S.edges[0][15] === JAMIA && q.e < 1.5)) return true;
-    return near.some(q => concreteStreet(q.S, q.w) && q.e < 1.5) && !near.some(q => !concreteStreet(q.S, q.w) && q.e < 0);
+    if (near.some(q => q.S.edges[0][15] === JAMIA && q.e < 1.5)) return jamiaRoad;
+    return near.some(q => concreteStreet(q.S, q.w) && q.e < 1.5) && !near.some(q => !concreteStreet(q.S, q.w) && q.e < 0) ? 5 : 4;
   };
   // Junctions and ordinary road shapes take the same finish in the walk
   // and on the apron at Lal Haveli. Neither needs a second layer of paving.
@@ -345,29 +356,31 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       if (!q) continue;
       const st = q.S, P = st.path, s0 = q.s, o = {};
       // A corner can belong to the side street but reach into the unmarked road.
-      if (jamia && st.edges[0][15] !== JAMIA && poly.some(([x,z]) => jamiaAt(x,z,0))) { square(poly, pts, 5); continue; }
+      if (jamia && st.edges[0][15] !== JAMIA && poly.some(([x,z]) => jamiaAt(x,z,0))) { square(poly, pts, jamiaRoad); continue; }
       // The July 2024 ride shows dusty asphalt without centre paint.
       // Use ordinary unmarked tar on both sides of the median. Only the
       // two side streets keep the lighter finish.
+      const asghar = st.edges[0][15] === ASGHAR && P.length - s0 < 310;
       const market = st.marketMedian ? 4 : marketStreet(st.edges[0][15]) ? 3.75 : 0;
       const style = plaza && approach(st);
       const yellow = !isb && yellowEdge(stripRoad(st),cx,cz);
       const repaired = yellow ? 7.625 : style ? (style.stripe ? 7.75 : concreteStreet(st,q.w) ? 5 : 7.5) : 0;
-      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) : market || repaired || (concreteStreet(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
+      const type = isb ? (st.lanes > 1 || st.oneway ? .5 : 2.25) :
+        st.edges[0][15] === TYRE ? 3.625 : st.edges[0][15] === JAMIA ? jamiaRoad : market || repaired || (concreteStreet(st, q.w) ? 5 : st.cls === 'secondary' || st.cls === 'tertiary' ? 3 : 4);
       fan(road, poly.map(([x, z]) => { const k = st.id + ' ' + key(x, z); let i = pts.get(k); if (i === undefined) {
         let s = s0; for (let n = 0; n < 2; n++) { P.at(s, o); s += (x - o.x) * o.dx + (z - o.z) * o.dz; } P.at(s, o); const lat = (x - o.x) * o.rx + (z - o.z) * o.rz, y = h(x, z);
         // Separate wear on the white shoulder line and the yellow median line.
         const dust = grit(x,z);
         const left = !isb ? 1 - (style?.dirt ?? 0) : dust && dust*(.24+.19*Math.sin(s*.25+x*.13));
         const right = dust ? dust*(.21+.16*Math.sin(s*.43+z*.18)) : 0;
-        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, isb ? Math.max(1,o.lanes) : st.oneway && !market ? 1 : st.lanes, left, right, shade(x, z, y), saidpur(st) ? 3.25 : type)); } return i; }));
+        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, asghar ? P.length - s : s, o.w / 2, asghar ? o.lanes : isb ? Math.max(1,o.lanes) : st.oneway && !market ? 1 : st.lanes, left, right, shade(x, z, y), asghar ? 3.375 : saidpur(st) ? 3.25 : type)); } return i; }));
     }
   }
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
   for (const shape of own.junctions) { const pts = new Map(), rim = new Set(); for (const r of shape.rings) for (const p of r) if (S.at(p[0], p[1], o => o.kind === 'walk')) rim.add(key(...p));
     for (const poly of pieces(shape)) {
       if (shape.finish) { square(poly, pts, shape.finish, shape.distance); continue; }
-      fan(road, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), rim.has(k) ? 5.6 : 2, x + z, 6, 1, 1, 1, shade(x, z, y), isb ? 2.25 : paving(x, z) ? 5 : 4)); } return i; }));
+      fan(road, poly.map(([x, z]) => { const k = key(x, z); let i = pts.get(k); if (i === undefined) { const y = h(x, z); pts.set(k, i = road.r(x, y, z, slope(x, z), rim.has(k) ? 5.6 : 2, x + z, 6, 1, 1, 1, shade(x, z, y), isb ? 2.25 : paving(x, z))); } return i; }));
     }
   }
   // The survey leaves the central busway out of these planted strips.
@@ -446,17 +459,21 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
     if (median === 'haider') return stripHeight(median);
     // A side lane can be nearer than Circular Road at the corner.
     // Keep the whole mouth flat, then rise along the side road.
-    let rise = KERB;
+    // The level gate spans the junction with Raja Bazaar. Rise to the
+    // tiled walk at Tyre Bazaar over the last four metres of the apron.
+    let rise = KERB * clamp(hamiltonEdge(x,z)/4,0,1);
     if (inBanni(x,z)) return 0;
     // The other streets keep their kerbs outside the square.
     if (Math.hypot(x+275.2,z+2392.78)<20 && !closest(x,z)?.S.flatApron) return KERB;
     for (const q of town.near(x,z,level)) {
+      if (q.S.edges[0][15] === TYRE && q.lat > 0) rise *= 1 - tyreLane(q.s);
       const kohati = kohatiWalk(q);
       if (kohati) {
         rise = Math.min(rise, KERB * (1 - kohati * clamp((5-q.e)/3,0,1)));
         continue;
       }
-      if (!flatSide(q)) continue;
+      if (q.S.edges[0][15] === ASGHAR) rise = Math.min(rise, KERB*(1-asgharYard(q)));
+      if (!flatSide(q) || q.S.edges[0][15] === HAMILTON) continue;
       const end = q.S.marketMedian ? clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
       rise = Math.min(rise,KERB * Math.max(end,clamp((q.e-2)/3,0,1)));
     }
@@ -497,15 +514,24 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           return pts.get(k);
         }
         const rise = lift(shape,x,z);
+        if (shape.tyreMouth) {
+          pts.set(k,hard.v(x,y,z,slope(x,z),x,z,WORN,shade(x,z,y),LAY.concrete,LAY.dirt,.31,20));
+          return pts.get(k);
+        }
         if (!rise && kohatiWalk(closest(x,z))) {
           pts.set(k,hard.v(x,y,z,slope(x,z),x,z,[.47,.46,.44],shade(x,z,y),LAY.concrete,LAY.dirt,.19,48));
+          return pts.get(k);
+        }
+        if (rise < KERB && asgharYard(closest(x,z))) {
+          pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,DUST,shade(x,z,y),LAY.dirt,LAY.concrete,.35));
           return pts.get(k);
         }
         if (rise < KERB || (!isb && flatSide(closest(x,z)))) {
           pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,[.66,.63,.58],shade(x,z,y),LAY.concrete,LAY.dirt,.16+.12*Math.sin(x*.43+z*.61)*Math.sin(x*.17-z*.23),lip(x,z)));
           return pts.get(k);
         }
-        pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,PAVER,shade(x,z,y),
+        const tyre = tyreAt(x,z);
+        pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,tyre ? [.75,.79,.84] : PAVER,shade(x,z,y),
           LAY.paver,isb ? LAY.dirt : LAY.paver,sand,lip(x,z)));
       }
       return pts.get(k);
@@ -560,7 +586,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         }
         if (kind === 'kerb' || (kind === 'ride' && walk)) {
           const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2;
-          if (shape.apron || (!lift(shape,...a) && !lift(shape,...b))) continue;
+          if (shape.apron || shape.tyreMouth || (!lift(shape,...a) && !lift(shape,...b))) continue;
           if (shape.divider) {
             // Unpainted concrete blocks. The very top meets the pavers.
             const v = (p,y,up,s,l) => hard.v(p[0],y+up,p[1],[ox,0,oz],l,up,
@@ -572,8 +598,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           const style = street && (approach(street) ?? (street.flatPair && next.lat > 0 ? null : edgeOf(street)));
           // A lane has plain concrete too. Its stone is laid by the map, so on a standing face it ran down in stripes like wood.
           const strip = !isb && stripAt(town,x,z);
-          const wall = street?.flatPair && wallKerb(next);
-          const flag = jamiaAt(a[0],a[1],1.5) || jamiaAt(b[0],b[1],1.5) ? 0 : wall ? (wall==='paint' ? PAINT : 0)
+          const wall = street && wallKerb(next);
+          // KartaView 2014038521. The short blocks follow the tiled shop round the corner.
+          const tyre = tyreAt(x,z) || (next?.lat > 0 && street.edges[0][15] === HAMILTON && next.s >= 118);
+          const flag = tyre ? TYRE_PAINT : jamiaAt(a[0],a[1],1.5) || jamiaAt(b[0],b[1],1.5) ? 0 : wall ? (wall==='paint' ? PAINT : 0)
             : strip === 'haider' ? HAIDER_PAINT
             : street && saidpur(street) && next.lat > 0 ? STRONG_PAINT
             : strip ? (strip==='paved' || strip==='sixth' || yellowEdge(strip,x,z) ? PAINT : 0)
@@ -584,7 +612,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
           const grey = .81 - .49*chip**6;
           const v = (p,y,up,s,l) => {
             const light = up > 0 || kind === 'ride' ? s : s*.8;
-            if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],flag === STRONG_PAINT || flag === HAIDER_PAINT ? 2*l : l,up,WHITE,light,0,0,0,flag);
+            if (flag) return hard.v(p[0],y+up,p[1],[ox,0,oz],flag === PAINT ? l : 2*l,up,WHITE,light,0,0,0,flag);
             return hard.v(p[0],y+up,p[1],[ox,0,oz],l,up*2+chip,[grey,grey*.96,grey*.91],light,
               LAY.concrete,LAY.dirt,(style?.dirt ?? .6)*(up > 0 ? .24*chip : .98));
           };
@@ -736,10 +764,12 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         const bank = isb && a[1] < -7535;
         const ramp = isb && !bank && a[0] > 1800 && a[0] < 2210;
         const tight = !isb && town.lane((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 1.5;
+        // Use one finish on both edges of the slope to the shop.
+        const greyBank = tight && jamiaAt((a[0]+b[0])/2,(a[1]+b[1])/2,1.5);
         const v = (p,y,s,outer) => {
           const n = [ox*.2,.98,oz*.2];
-          if (walk && jamiaAt(p[0],p[1],1.5))
-            return hard.v(p[0],y,p[1],n,p[0],p[1],WORN,s,LAY.concrete,LAY.dirt,outer ? .45 : .16,32);
+          if (greyBank || (walk && jamiaAt(p[0],p[1],1.5)))
+            return hard.v(p[0],y,p[1],n,p[0],p[1],WORN,s,LAY.concrete,LAY.dirt,outer ? .45 : .16,33);
           if (!isb && walk && !topA && !topB)
             return hard.v(p[0],y,p[1],n,p[0],p[1],[.71,.68,.63],s,LAY.concrete,LAY.dirt,outer ? .55 : .21);
           if (ramp) return hard.v(p[0],y,p[1],n,p[0],p[1],

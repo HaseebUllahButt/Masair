@@ -6,19 +6,20 @@ import { ownDepth } from '../core/kinds.js';
 import { patch } from '../core/pictures.js';
 import { simple } from '../look/simple.js';
 import { paintFor } from '../ride/mix.js';
+import { backOf } from '../models/rickshaw-backs.js';
 import { dice } from './mesh.js';
 import { PARKED, FIT } from './sizes.js';
 import { bikeBoxes } from './bikes.js'; import { tiltOf } from './settle.js';
 
 export const SHRINK = { coach: .94, 'park-raviLoad': .97 }; // by place or by model
 const scale = (type, id) => SHRINK[id] ?? SHRINK[type] ?? 1;
-/** parked rickshaws: [body, canvas]. Greens of several ages, some blue, some yellow roofs */
-const AUTOS = [[0x259542, 0x164198], [0x14643a, 0x20212b], [0x5a9a4c, 0xd2a02a], [0x24598c, 0x20212b], [0x2f6f5e, 0xc9a13a], [0x7c9448, 0x3a4a3c], [0x1f4f7a, 0xd8ab35], [0x1d7a3c, 0x6b5a48]];
+/** body paint of parked rickshaws: greens of several ages, some blue. The back, the canvas and the plate come from the seed too (models/rickshaw-backs.js) */
+const AUTOS = [0x259542, 0x14643a, 0x5a9a4c, 0x24598c, 0x2f6f5e, 0x7c9448, 0x1f4f7a, 0x1d7a3c];
 const SAND = new THREE.Color(0xa3937a), ROW = 3;
-/** one parked vehicle from its place in the layout: always the same model and paint */
-export function choose(type, seed) {
+/** one parked vehicle from its place in the layout: always the same model and paint. near: parked rickshaws within 10 m, their backs must differ */
+export function choose(type, seed, near) {
   const R = dice('parked' + seed), list = Object.entries(FIT[PARKED[type]]); let k = R() * list.reduce((a, b) => a + b[1], 0), id = list[0][0]; for (const [n, share] of list) { if ((k -= share) < 0) { id = n; break; } }
-  const own = id === 'park-auto' ? AUTOS[dice('auto' + seed)() * AUTOS.length | 0] : null, c = new THREE.Color(own ? own[0] : paintFor(id.replace('park-', ''), R)), top = new THREE.Color(own?.[1] ?? 0x4d4a45); if (R.is(.5)) c.lerp(SAND, R.in(.12, .45)); if (own) top.lerp(SAND, R.in(0, .25)); return { id, c, top }; // every second one has stood in the dust for some time
+  const back = id === 'park-auto' ? backOf(Math.round(seed), near) : null, own = back && [back.paint ?? AUTOS[dice('auto' + seed)() * AUTOS.length | 0], back.canvas], c = new THREE.Color(own ? own[0] : paintFor(id.replace('park-', ''), R)), top = new THREE.Color(own?.[1] ?? 0x4d4a45); if (R.is(.5)) c.lerp(SAND, R.in(.12, .45)); if (own) top.lerp(SAND, R.in(0, .25)); return { id, c, top, back: back?.back ?? 0, plate: back?.plate ?? 0 }; // every second one has stood in the dust for some time
 }
 
 export class Parked {
@@ -28,7 +29,7 @@ export class Parked {
   /** list: x, y, z, rx, rz, type, seed for each vehicle of one cell; null = the cell is gone */
   set(id, list) {
     if (!list?.length && !this.cells.has(id)) return; for (const c of this.cells.get(id) ?? []) this.free(c); this.cells.delete(id); this.dirty = true; if (!list?.length) return; const out = [];
-    for (let i = 0; i < list.length; i += 7) { const [x, y, z, rx, rz, v, seed] = list.subarray(i, i + 7), [t, pitch, roll] = tiltOf(v), pick = choose(t, seed), k = scale(PARKED[t], pick.id), m = new THREE.Matrix4().set(rz * k, 0, rx * k, x, 0, k, 0, y, -rx * k, 0, rz * k, z, 0, 0, 0, 1); if (pitch || roll) m.multiply(LEANS.makeRotationFromEuler(TURNS.set(-pitch, 0, roll))); /* all wheels on the drawn ground (settle.js) */ out.push({ ...pick, x, y, z, slot: -1, level: -1, d: 0, m }); }
+    for (let i = 0; i < list.length; i += 7) { const [x, y, z, rx, rz, v, seed] = list.subarray(i, i + 7), [t, pitch, roll] = tiltOf(v), pick = choose(t, seed, out.filter(o => o.back && (o.x - x) ** 2 + (o.z - z) ** 2 < 100)), k = scale(PARKED[t], pick.id), m = new THREE.Matrix4().set(rz * k, 0, rx * k, x, 0, k, 0, y, -rx * k, 0, rz * k, z, 0, 0, 0, 1); if (pitch || roll) m.multiply(LEANS.makeRotationFromEuler(TURNS.set(-pitch, 0, roll))); /* all wheels on the drawn ground (settle.js) */ out.push({ ...pick, x, y, z, slot: -1, level: -1, d: 0, m }); }
     this.cells.set(id, out);
   }
   /** a second list of vehicles on the shapes of the traffic: nothing is sent to the card twice */
@@ -51,7 +52,7 @@ export class Parked {
     for (const L of this.cells.values()) for (const c of L) { c.d = Math.hypot(c.x - p.x, c.z - p.z); if (c.d < this.end + (c.slot < 0 ? 0 : 15)) all.push(c); else if (c.slot >= 0) { this.free(c); } } all.sort((a, b) => a.d - b.d); while (all.length > this.max) this.free(all.pop());
     for (let i = 0; i < all.length; i++) {
       const c = all[i], k = this.fleet.kinds.get(c.id); if (!k) continue; const l = i < this.most && c.d < this.near + (c.level === 0 ? 2 : 0) ? 0 : c.d < this.mid + (c.level === 1 ? 5 : 0) ? 1 : 2;
-      if (c.slot < 0) { if (!this.slots.length) continue; const s = c.slot = this.slots.pop(), a = this.data.image.data, o = s * ROW * 4; a.fill(0, o, o + ROW * 4); a[o + 4] = c.c.r; a[o + 5] = c.c.g; a[o + 6] = c.c.b; if (c.id === 'park-auto') c.top.toArray(a, o + 8); else { a[o + 8] = .3; a[o + 9] = .28; a[o + 10] = .24; } this.data.needsUpdate = true; this.body.setMatrixAt(s, c.m); this.body.setVisibleAt(s, true); news ||= c.d < 160; }
+      if (c.slot < 0) { if (!this.slots.length) continue; const s = c.slot = this.slots.pop(), a = this.data.image.data, o = s * ROW * 4; a.fill(0, o, o + ROW * 4); a[o + 4] = c.c.r; a[o + 5] = c.c.g; a[o + 6] = c.c.b; if (c.id === 'park-auto') { c.top.toArray(a, o + 8); a[o + 7] = c.back; a[o + 11] = c.plate; } else { a[o + 8] = .3; a[o + 9] = .28; a[o + 10] = .24; } this.data.needsUpdate = true; this.body.setMatrixAt(s, c.m); this.body.setVisibleAt(s, true); news ||= c.d < 160; }
       if (l === c.level) continue; c.level = l; this.body.setGeometryIdAt(c.slot, k.ids[l]); if (k.clear >= 0) { if (!l) this.glass.setGeometryIdAt(c.slot, k.clear); this.glass.setVisibleAt(c.slot, !l); }
     }
     const e = new THREE.Matrix4(), b = this.shade; let n = 0; for (const c of all) { if (n >= 64 || c.d > 90) break; const s = this.fleet.kinds.get(c.id)?.size; if (!s || c.slot < 0) continue; e.copy(c.m); const q = e.elements, w = s[0] * 1.22, l = s[2] * 1.12; for (const k of [0, 1, 2]) { q[k] *= w; q[8 + k] *= l; } q[13] += .075; b.setMatrixAt(n++, e); } b.count = n; b.visible = n > 0; b.instanceMatrix.needsUpdate = true;

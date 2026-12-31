@@ -17,6 +17,11 @@
 //   face.gate [u, width, colour, height] a steel gate. face.foot: colour of the ground floor
 import { RAJA } from './real-raja.js';
 import { BANNI } from './real-banni.js';
+import { JAMIA } from './real-jamia.js';
+import { HAMILTON } from './real-hamilton.js';
+import { TYRE } from './real-tyre.js';
+import { TOWER } from './real-tower.js';
+import { ASGHAR_HOUSES } from './real-asghar.js';
 const road = 'Commercial Market Road', west = (z, w, levels, o) => ({ street: road, side: 'west', x: 499, z, w, levels, ...o }), east = (z, w, levels, o) => ({ street: road, side: 'east', x: 531, z, w, levels, ...o });
 const B = (en, ur, ground, letters, o) => ({ en, ur, ground, letters, ...o });
 // Circular Road from Murree Road (Waris Khan) to Banni Chowk: read from the film GrGy3WJ6Aic (YouTube, by day, date not known), one ride out and back. The camera
@@ -162,6 +167,11 @@ export const REAL = [
   { street: 'Kashmir Road (Dalhousie Road)', side: 'west', x: -1270.3, z: 478.4, w: 8, levels: 3, name: 'Ajanat', near: 10, face: { skin: 'panel', wall: 0x9b9a96, win: 'band', glass: 0x3f4a50, frame: 0xc9c7c0, bays: 2 }, shops: [{ u: [0, 8], trade: 'cloth', bays: 2, board: B('Ajanat', null, '#e6e2dc', '#c2303a') }] },
   ...RAJA,
   ...BANNI,
+  ...JAMIA,
+  ...HAMILTON,
+  ...TYRE,
+  ...TOWER,
+  ...ASGHAR_HOUSES,
 ];
 /** all boards of an entry with their numbers: [key, board]. Those of the ground floor first */
 export const boardsOf = r => [...(r.shops ?? []).flatMap((s, i) => s.board ? [[`s${i}`, s.board]] : []), ...(r.boards ?? []).map((b, i) => [`b${i}`, b])];

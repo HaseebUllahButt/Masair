@@ -7,7 +7,7 @@
 // a house whose back stands against another house or place (together they are one body), and pictured houses (real:) without room: these are listed.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { Claims, area, centre, inside, rect } from '../../../src/city/claims.js';
-import { PLACES, ROADS } from './coming.js';
+import { OPEN, PLACES, ROADS } from './coming.js';
 import { unpack } from '../../../src/town/street-plan-file.js';
 const ROOT = new URL('../../../public/map/', import.meta.url), LIFE = new URL('town/life/', ROOT), read = n => JSON.parse(readFileSync(new URL(n + '.json', ROOT))), CM = .01, has = a => process.argv.includes('--' + a), only = process.argv.find(a => a.startsWith('--only='))?.slice(7), chosen = ps => only ? ps.filter(p => p.id.startsWith(only)) : ps;
 export const DEEP = 9, LEAST = 5, WANT = DEEP + .15;
@@ -34,7 +34,7 @@ async function taken(w, forMurree) {
   for (const c of w.claims.all) if (!/^(walk$|walk room|gone)/.test(c.tag) && !drop.has(c.own) && !far.has(c.own) && (!forMurree || HARD.test(c.tag))) C.add(c.poly, c.y0, c.y1, c.tag, c.own);
   const had = new Set(w.claims.all.map(c => c.own)); for (const f of readdirSync(new URL('chunks/', ROOT))) for (const b of read('chunks/' + f.slice(0, -5)).buildings ?? []) if (b.dist >= 75 && !had.has(b.id) && !far.has(b.id)) { had.add(b.id); C.add(b.poly, -99, 999, 'old house', b.id); }
   for (const p of town) { C.add(p.poly, -99, 999, 'plot', p.id); for (const e of p.E) { const d = e.street ? Math.max(e.dg, e.du) : e.ds; if (d > .05 && (e.street || forMurree)) C.add(rect(e.a[0], e.a[1], e.rx, e.rz, .05, e.len - .05, .02, d), -99, 999, 'wall', p.id); } } // and what reaches out of its front. A side wall loses its ledges and cooling boxes where a neighbour grows beside it (where the files are written)
-  for (const [x0, z0, x1, z1] of PLACES) C.add([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], -99, 999, 'landmark', 'coming place');
+  for (const [x0, z0, x1, z1] of [...PLACES, ...OPEN]) C.add([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], -99, 999, 'landmark', 'coming place');
   for (const [half, line] of ROADS) for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); C.add(rect(a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, -half - 1.2, l + half + 1.2, -half - 1.2, half + 1.2), -99, 999, 'way', 'coming road'); }
   for (const [, J] of saved) for (const id in J) { const c = unpack(J[id], null);
     for (const it of [...c.items, ...c.lateItems ?? []]) { const k = FOOT[it.t]; if (k && !/^(tarp|shade)/.test(it.t)) C.add(rect(it.x, it.z, it.rx, it.rz, ...k), -99, 999, it.t, it.t + it.seed); }

@@ -45,9 +45,10 @@ const house = (x, z, r = 0) => (near.get(cellOf(x, z)) ?? []).some(P => away(P, 
 let walls = 0; for (const c of blocks) for (const p of c.p) { const n = p[1].length / 2; for (const e of p[10]) { if (!e[5]) continue; const a = [p[1][e[0] * 2] * CM, p[1][e[0] * 2 + 1] * CM], k = (e[0] + 1) % n, b = [p[1][k * 2] * CM, p[1][k * 2 + 1] * CM], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; if (![.06, .3, .5, .7, .94].every(t => house(a[0] + dx * t - dz / l * .4, a[1] + dz * t + dx / l * .4))) { e[5] = 0; walls++; } } }
 // 2. things. On the strip between the two roads of a street with pictures, plants, lamps and fences stay: every photo of these streets shows them
 const CARS = /^(car|van|rickshaw|qingqi|pickup|hiace|truck)$/, BIKES = /^(bike|loadbike)$/, STRIP = /^(bush|broadBush|roundBush|shrub|palmBox|shortPalm|planter|rail|polelamp|lamppost|flood|floodpole)$/, CLOTH = /^(shade[SL]|tarp\d)$/, cut = [];
-const RAGS = /rags\d/, stalls = []; // the two stalls with red cloth at the first crossing of Haider Road: photo 1999535673
+const LISTED = /^real:tyre-bazaar:/, RAGS = /rags\d/, stalls = []; // the two stalls with red cloth at the first crossing of Haider Road: photo 1999535673
 const things = l => l.filter(([t, cx, , cz, , seed]) => { const x = cx * CM, z = cz * CM, q = street(x, z); let ok;
   if (t === 'kerbBlock' || t === 'chowk' || onList(seed)) ok = true; // the kerb round the island of Banni Chowk, and its tower (film GrGy3WJ6Aic)
+  else if (LISTED.test(seed)) ok = true; // the gas pipes of Tyre Bazaar: photo 2014038329
   else if (RAGS.test(seed)) { ok = true; stalls.push([x, z]); }
   else if (t === 'umbrella' || beside(x, z) && !/^(pole|transformer)$/.test(t)) ok = !CLOTH.test(t) || house(x, z, 1.6);
   else if (STRIP.test(t) && betweenRoads(town, x, z)) ok = !!q && hasProof(q.S);
@@ -62,7 +63,7 @@ const folk = m => { const o = []; for (let i = 0; i < m.length; i += 9) { const 
 const green = [...town.cells.values()].flatMap(c => c.areas).filter(a => /park|grass|cemetery/.test(a[0])).map(a => ({ poly: a[1][0].map(p => [p[0] * CM, p[1] * CM]) })); // green ground of the map
 for (const c of blocks) { c.m = folk(c.m); if (c.n) c.n[1] = folk(c.n[1]);
   if (c.g) { const g = []; for (let i = 0; i < c.g.length; i += 4) if (shown(street(c.g[i] * CM, c.g[i + 1] * CM), 'goods')) g.push(...c.g.slice(i, i + 4)); if (g.length) c.g = g; else delete c.g; }
-  const t = []; for (let i = 0; i < c.t.length; i += 7) { const x = c.t[i + 1] * CM, z = c.t[i + 3] * CM, q = street(x, z), ok = green.some(a => inside(a.poly, x, z)) || (betweenRoads(town, x, z) ? !!q && hasProof(q.S) : shown(q, 'shops')); tally(ok ? left : gone, 'tree'); if (ok) t.push(...c.t.slice(i, i + 7)); } c.t = t;
+  const t = []; for (let i = 0; i < c.t.length; i += 7) { const x = c.t[i + 1] * CM, z = c.t[i + 3] * CM, q = street(x, z), ok = green.some(a => inside(a.poly, x, z)) || (betweenRoads(town, x, z) ? !!q && hasProof(q.S) : shown(q, 'shops') || shown(q, 'trees')); tally(ok ? left : gone, 'tree'); if (ok) t.push(...c.t.slice(i, i + 7)); } c.t = t;
   c.b = c.b.filter(o => { const ok = shown(street(o.x, o.z), 'shops') && house(o.x, o.z, 12); tally(ok ? left : gone, 'row'); return ok; }); }
 // 4. wires: both ends need something that holds them. Between houses only where a picture shows them
 const posts = new Set(blocks.flatMap(c => c.i.filter(i => /pole|transformer|flood|chowk/.test(i[0])).map(i => i[5])));

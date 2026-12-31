@@ -89,7 +89,7 @@ const numbered = {
     const town = join(numbered.out, 'map/town');
     for (const id of JSON.parse(readFileSync(join(town, 'index.json'))).cells) {
       const cell = JSON.parse(readFileSync(join(town, id + '.json')));
-      writeFileSync(join(town, id + '.steps.bin'), packCell(roadCell(cell)));
+      writeFileSync(join(town, id + '.steps2.bin'), packCell(roadCell(cell)));
     }
     writeFileSync(join(numbered.out, `map/${numbered.usual.file}.json`), numbered.usual.text); writeFileSync(join(numbered.out, 'map/' + numbered.usual.land.at.file), numbered.usual.land.data);
     { const f = readFileSync(join(numbered.out, 'tex/core/hills.bin')); writeFileSync(join(numbered.out, `tex/core/hills.${FORMAT}.bin`), packHills(f.buffer.slice(f.byteOffset, f.byteOffset + f.length))); }

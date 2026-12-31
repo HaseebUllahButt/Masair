@@ -7,6 +7,9 @@ import { rampField } from '../core/ground/faizabad.js';
 import { dice, Frame, L } from './mesh.js';
 import { rect, inside, centre } from './claims.js';
 import { ROUTE, SIDE } from './roads.js';
+import { ASGHAR } from '../town/asghar.js';
+/** half of the asphalt of a side street. Asghar Mall Road has four lanes for its first 300 m (town/asghar.js); the first map says 6.5 m */
+const halfOf = r => new RegExp(`^${ASGHAR}-[345]$`).test(r.id) ? 6.5 : r.hw;
 import { prep, drawPlot } from './building.js';
 import { drawItem } from './roadside.js';
 import { PARKED } from './sizes.js';
@@ -140,25 +143,25 @@ export function planSides(w) {
     for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const u = i / 8, v = j / 8, [x, z] = [0, 1].map(k => (q[0][k] * (1 - u) + q[1][k] * u) * (1 - v) + (q[3][k] * (1 - u) + q[2][k] * u) * v); if (edge(x, z) < .28) return false; } return true; };
   const soil = q => { const m = centre(q); if (!nodes(q)) return false; const y = q.map(p => land(...p)); if (Math.max(...y) - Math.min(...y) > 1.6) return false; const g = { own: 'soil', k: 'g', x: m[0], z: m[1], q }; note(...m, g); return g; }, met = new Map(), squares = [];
   /** poles and wires on one side of a side street, dust along its edges, and a house at its end */
-  function street(r, long) {
+  function street(r, long) { const hw = halfOf(r);
     const P = s => { let i = 0; while (i < r.s.length - 2 && r.s[i + 1] < s) i++; const a = r.pts[i], b = r.pts[i + 1], t = (s - r.s[i]) / (r.s[i + 1] - r.s[i] || 1), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return { x: a[0] + (b[0] - a[0]) * t, z: a[2] + (b[2] - a[2]) * t, y: a[1] + (b[1] - a[1]) * t, dx: (b[0] - a[0]) / l, dz: (b[2] - a[2]) / l }; };
     const flat = p => here(p.x, p.z) && p.z > -8500 && Math.abs(p.y - net.terrain.height(p.x, p.z)) < 1.2, v = dice('side' + r.id).is(.5) ? 1 : -1; let last = null; if (long < 14) return;
-    for (let k = 0; k * 28 + 10 < long; k++) { const p = P(k * 28 + 10), x = p.x - p.dz * v * (r.hw + .62), z = p.z + p.dx * v * (r.hw + .62); if (!flat(p) || main(p.x, p.z).d > 170 || !here64(x, z)) { last = null; continue; }
+    for (let k = 0; k * 28 + 10 < long; k++) { const p = P(k * 28 + 10), x = p.x - p.dz * v * (hw + .62), z = p.z + p.dx * v * (hw + .62); if (!flat(p) || main(p.x, p.z).d > 170 || !here64(x, z) || r.id + k === '833360046-13' /* the edge of Asghar Mall Road */) { last = null; continue; }
       const it = loose('pole', x, z, -p.dz * v, p.dx * v, 'back' + r.id + k, { y: land(x, z), kerb: .15 }); if (it && last && Math.hypot(it.x - last.x, it.z - last.z) < 36) w.hang(last, it, 'back', 'back' + r.id + k); last = it; }
-    for (let k = 0; (k + 1) * 4 < long; k++) { const a = P(k * 4), b = P(k * 4 + 4); if (!flat(a) || main(a.x, a.z).d > 150) continue; for (const v of [1, -1]) { const at = (p, o) => [p.x - p.dz * v * (r.hw + o), p.z + p.dx * v * (r.hw + o)], j = (n, t) => dice('edge' + r.id + n + v).in(.36, t); soil([at(a, j(k, .7)), at(b, j(k + 1, .7)), at(b, 2.15), at(a, 2.15)]); } }
+    for (let k = 0; (k + 1) * 4 < long; k++) { const a = P(k * 4), b = P(k * 4 + 4); if (!flat(a) || main(a.x, a.z).d > 150) continue; for (const v of [1, -1]) { const at = (p, o) => [p.x - p.dz * v * (hw + o), p.z + p.dx * v * (hw + o)], j = (n, t) => dice('edge' + r.id + n + v).in(.36, t); soil([at(a, j(k, .7)), at(b, j(k + 1, .7)), at(b, 2.15), at(a, 2.15)]); } }
     for (const [s, d] of [[0, -1], [long - .01, 1]]) { const p = P(s), ex = p.dx * d, ez = p.dz * d, o = net.near(p.x + ex * 7, p.z + ez * 7); if (!flat(p) || o && o.e < 2.5 || main(p.x, p.z).d < 40) continue; house(`${r.id}end${d}`, p.x + ex * 8.6, p.z + ez * 8.6, -ez, ex, 11, 10, dice('end' + r.id + d).of([2, 2, 3]), 1.2); }
   }
   // ---- 2. both sides of every side road: a row of houses, and a wall where no house fits
   for (const r of net.ribs) {
-    if (r.route || r.cls === 'uturn' || r.kind !== 'road') continue; const long = r.s[r.s.length - 1]; let i = 0; street(r, long);
+    if (r.route || r.cls === 'uturn' || r.kind !== 'road') continue; const hw = halfOf(r), long = r.s[r.s.length - 1]; let i = 0; street(r, long);
     for (let k = 0; (k + 1) * SLOT < long; k++) {
       const s = (k + .5) * SLOT; while (r.s[i + 1] < s) i++; const a = r.pts[i], b = r.pts[i + 1], t = (s - r.s[i]) / (r.s[i + 1] - r.s[i] || 1), x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t; if (!here(x, z) || z < -8500) continue; const { d: n, p: near } = main(x, z); if (n > REACH || Math.abs(a[1] - net.terrain.height(x, z)) > 1.2) continue;
       const l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, dx = (b[0] - a[0]) / l, dz = (b[2] - a[2]) / l; if (n < 70 && Math.abs(dx * near[2] + dz * near[3]) > .8) continue; // a lane beside Murree Road
       for (const v of [1, -1]) { const own = `${r.id}:${k}${v > 0 ? 'r' : 'l'}`, R = dice('back' + own), nx = -dz * v, nz = dx * v; // away from the road
-        const D = R.in(9, 12.5), W = R.in(9.6, 11.9), o = r.hw + 2.3, lv = R.of([1, 2, 2, 2, 3, 3]); // the house looks back at the road: (-rz, rx) = (-nx, -nz)
-        if (R.is(.9) && house(own, x + nx * (o + D / 2), z + nz * (o + D / 2), -nz, nx, W, D, lv, 1.2, o - r.hw)) continue;
+        const D = R.in(9, 12.5), W = R.in(9.6, 11.9), o = hw + 2.3, lv = R.of([1, 2, 2, 2, 3, 3]); // the house looks back at the road: (-rz, rx) = (-nx, -nz)
+        if (R.is(.9) && house(own, x + nx * (o + D / 2), z + nz * (o + D / 2), -nz, nx, W, D, lv, 1.2, o - hw)) continue;
         if (R.is(.9) && house(own, x + nx * (o + 3.6), z + nz * (o + 3.6), -nz, nx, R.in(7, 9), 7, Math.min(lv, 2), 1.2)) continue;
-        if (n > 24) wall(own, x - dx * (SLOT / 2 - .03) + nx * (r.hw + 2.1), z - dz * (SLOT / 2 - .03) + nz * (r.hw + 2.1), dx, dz, SLOT - .06, .9, dice('row' + r.id + v + Math.floor(k / 6)).of([0, 0, 1, 2]), 12);
+        if (n > 24) wall(own, x - dx * (SLOT / 2 - .03) + nx * (hw + 2.1), z - dz * (SLOT / 2 - .03) + nz * (hw + 2.1), dx, dz, SLOT - .06, .9, dice('row' + r.id + v + Math.floor(k / 6)).of([0, 0, 1, 2]), 12);
       }
     }
   }

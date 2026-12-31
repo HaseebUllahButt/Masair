@@ -1,8 +1,11 @@
 // People who walk on the road itself in the crowded streets, and cross it between the vehicles. Numbers only: city/life.js draws them,
 // tools/town_traffic.mjs tests them. Everybody walks along one edge, steps aside for whoever comes, looks before he crosses, and may
 // wait in the middle of the road for the other half. The rider always goes first; a driver has to brake for them.
+import { asgharYard } from './asghar.js';
 import { busy, byApron, crowds } from './busy.js';
+import { counted } from './counts.js';
 import { warm } from '../ride/drivers.js';
+import { TYRE, tyreLane } from './tyre.js';
 import { kohatiWalk, raisedEdge } from './market.js';
 import { stripHeight, stripRoad } from './strips.js';
 import { lively } from './traffic-kinds.js';
@@ -44,6 +47,8 @@ export class Walkers {
   rests(w) { return w.side < 0 ? this.rnd(30, 500) : this.rnd(1, 5); }
   /** a group comes at once, and nobody leaves such a lane: has it as many people as busy.js says? */
   full(S, folk, per) { let n = 0; for (const w of this.list) if (w.S === S) n++; return n >= S.path.length * folk / 1000 * per; }
+  /** has the street already its people for the 20 m round s? One and a half times the count is a group, more is a crowd that no photo shows */
+  packed(S, s) { const most = Math.max(2, Math.ceil(counted(S, s)[1] * 1.5)); let n = 0; for (const w of this.list) if (w.S === S && Math.abs(w.s - s) < 10 && ++n >= most) return true; return false; }
   add(S, s, side, d, like = null, n = 0 /* the how manieth beside `like` */) {
     if (byApron(S)) side = -1; // nobody walks along the middle strip
     if (this.left(S, s, 1) < 12 || this.left(S, s, -1) < 12) return null; const q = S.path.at(s, this.p), r0 = this.rnd(), w = new Walker(this.id++, S, s, side, q.w < 3.3 ? -side : d, q.w < 5 ? this.rnd(.85, 1.15) : 1.22, q.w > 3 && q.w < 5 && this.rnd() < .45 && !this.beside(S, q.w) ? this.rnd(-.5, .5) : null, this.rnd(3, this.beside(S, q.w) ? 110 : 45), KIND[this.rnd() * KIND.length | 0], r0, this.rnd(), this.rnd());
@@ -62,8 +67,10 @@ export class Walkers {
     if (over > -.06 && w.S.walk && (!w.S.flatApron || raisedEdge(w))) {
       // Haider Road has a higher kerb only on the median side.
       const lip = w.lat > 0 && w.S.flatPair ? stripHeight(stripRoad(w.S)) : .15;
-      rise = Math.min(lip * (1 - kohatiWalk(w)), (over + .06) * 1.9);
+      const low = w.lat > 0 && w.S.edges[0][15] === TYRE ? tyreLane(w.s) : kohatiWalk(w);
+      rise = Math.min(lip * (1 - low), (over + .06) * 1.9);
     }
+    if (rise) rise = Math.min(rise, .15*(1-asgharYard(w)));
     w.y = (ground ?? w.y ?? 0) + rise + .015; if (w.i >= 0) { this.wx[w.i] = w.x; this.wz[w.i] = w.z; }
   }
   // The height of the ground is the dearest part of a step. Who walks straight on asks for it
@@ -80,7 +87,7 @@ export class Walkers {
   crowd() {
     const T = this.T, unseen = w => T.hidden(w.x, w.z, 3) && T.hidden(w.x + Math.cos(w.h) * 2, w.z + Math.sin(w.h) * 2, 3), D = T.D, r = D.rider, [per, most] = LEVEL[D.level] ?? LEVEL.normal, near = this.spots, dist = this.dist; let m = 0, many = 0; for (const o of T.nearSpots(r)) if (o.folk > 0) { const d = Math.hypot(o.x - r.x, o.z - r.z); if (d < LIVE) { m += o.folk * .01 * (D.night ? 1 : busy(o.S).day ?? 1); dist[many] = d; near[many++] = o; } }
     const want = this.want = Math.min(most, Math.round(m * per * (D.night ? .8 : 1))); let cut = 0; this.list = this.list.filter(w => { const drop = () => { if (w.gap) w.gap.who = null; return false; }, d = Math.hypot(w.x - r.x, w.z - r.z); if (d > GONE) return drop(); if (!cut && d > 85 && this.list.length > want * .85 && m * per > most && T.hidden(w.x, w.z)) { cut++; return drop(); } return true; });
-    if (!many) { this.fresh = true; return; } if (this.fresh) { let least = 1e9; for (let i = 0; i < many; i++) least = Math.min(least, dist[i]); if (least > 100) this.fresh = false; } /* the rider comes from bare streets: they come in as always, not all at once in his sight */ for (let i = 0; i < (this.fresh ? 900 : 30) && this.list.length < want; i++) { const j = this.rnd() * many | 0, d = dist[j], o = near[j]; if (this.rnd() > o.folk * (D.night ? 1 : busy(o.S).day ?? 1) / 330 * (this.fresh ? clamp(1.35 - d / 110, .15, 1) : 1) || !this.fresh && (d < 50 || d < 150 && !T.hidden(o.x, o.z)) || this.fresh && d < 5) continue; if (this.strolls(o.S, o.w) && (!this.fresh && d < 90 || this.full(o.S, o.folk, per * (D.night ? .8 : 1)))) continue; const side = kindOf(o.S, o.s).median === 1 ? -1 /* nobody walks along the median of Haider Road and Kashmir Road (24 photos) */ : this.rnd() < .5 ? 1 : -1, way = this.rnd() < .5 ? 1 : -1, a = this.add(o.S, clamp(o.s + this.rnd(-4, 4), 2, o.S.path.length - 2), side, way); if (a && !this.fresh && d < 160 && !unseen(a)) { this.list.pop(); continue; } if (a?.pair) { for (let n = 1, more = this.rnd() < .45 ? 0 : this.rnd() < .3 ? 2 : 1; n <= more; n++) { const b = this.add(o.S, a.s, a.side, a.d, a, n); if (b && !this.fresh && d < 160 && !unseen(b)) this.list.pop(); } continue; } if (a && this.rnd() < .4) { const b = this.add(o.S, clamp(a.s - a.d * .95, 1, o.S.path.length - 1), side, a.d); if (b && !this.fresh && d < 160 && !unseen(b)) this.list.pop(); else if (b) { b.next = a.next + .2; } } }
+    if (!many) { this.fresh = true; return; } if (this.fresh) { let least = 1e9; for (let i = 0; i < many; i++) least = Math.min(least, dist[i]); if (least > 100) this.fresh = false; } /* the rider comes from bare streets: they come in as always, not all at once in his sight */ for (let i = 0; i < (this.fresh ? 900 : 30) && this.list.length < want; i++) { const j = this.rnd() * many | 0, d = dist[j], o = near[j]; if (this.rnd() > o.folk * (D.night ? 1 : busy(o.S).day ?? 1) / 330 * (this.fresh ? clamp(1.35 - d / 110, .15, 1) : 1) || !this.fresh && (d < 50 || d < 150 && !T.hidden(o.x, o.z)) || this.fresh && d < 5) continue; if (this.strolls(o.S, o.w) && (!this.fresh && d < 90 || this.full(o.S, o.folk, per * (D.night ? .8 : 1)))) continue; if (!this.strolls(o.S, o.w) && this.packed(o.S, o.s)) continue; const side = kindOf(o.S, o.s).median === 1 ? -1 /* nobody walks along the median of Haider Road and Kashmir Road (24 photos) */ : this.rnd() < .5 ? 1 : -1, way = this.rnd() < .5 ? 1 : -1, a = this.add(o.S, clamp(o.s + this.rnd(-4, 4), 2, o.S.path.length - 2), side, way); if (a && !this.fresh && d < 160 && !unseen(a)) { this.list.pop(); continue; } if (a?.pair) { for (let n = 1, more = this.rnd() < .45 ? 0 : this.rnd() < .3 ? 2 : 1; n <= more; n++) { const b = this.add(o.S, a.s, a.side, a.d, a, n); if (b && !this.fresh && d < 160 && !unseen(b)) this.list.pop(); } continue; } if (a && this.rnd() < .4 && !this.packed(o.S, a.s)) { const b = this.add(o.S, clamp(a.s - a.d * .95, 1, o.S.path.length - 1), side, a.d); if (b && !this.fresh && d < 160 && !unseen(b)) this.list.pop(); else if (b) { b.next = a.next + .2; } } }
     this.fresh = false;
   }
   /** everybody who moves near w, seen along its street: a = metres ahead on the street (+ is up the street), lat = sideways, va = speed up the street */
