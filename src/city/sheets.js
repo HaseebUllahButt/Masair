@@ -3,9 +3,10 @@
 // places on an empty sheet. The whole sheets come after Ride is shown, some strips in each picture, and take the place of the first.
 import * as THREE from 'three';
 import { FIRST } from './first-signs.js';
+import { LETTERS } from './sheet-size.js';
 import { picture, points, coming } from '../core/pictures.js';
 import { send } from '../core/sends.js';
-const NAMES = ['letters', 'marks'], known = new Set(FIRST.ids), STRIP = 256e3, HIGH = 1.5, SLOW = 50, ROOM = 12; // bytes of one strip; a sheet is this much higher than wide (4096 x 6144); ms: a picture that is too long, and what all strips of one picture may take
+const NAMES = ['letters', 'marks'], known = new Set(FIRST.ids), STRIP = 256e3, HIGH = LETTERS.h / LETTERS.w, SLOW = 50, ROOM = 12; // bytes of one strip; a sheet is this much higher than wide; ms: a picture that is too long, and what all strips of one picture may take
 
 const look = (t, R) => { t.format = THREE.RedFormat; t.flipY = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); return t; };
 async function whole(name, R) { const t = look(new THREE.Texture(await picture(name)), R); t.needsUpdate = true; await send(R, () => R.initTexture(t)); return t; }
@@ -40,7 +41,7 @@ export class Strips {
 
 export function signSheets(ctx, dir) {
   const R = ctx.renderer, low = dir === 'low/', at = ctx.startPos, first = !!ctx.startReach && !!at && Math.hypot(at.x - FIRST.at[0], at.z - FIRST.at[1]) < 20;
-  const size = [4096, 2048].map(n => low ? n / 2 : n), maps = NAMES.map((n, i) => coming(first ? near(dir + 'first_' + n, size[i], R) : whole(dir + n, R)));
+  const size = [LETTERS.w, LETTERS.w / 2].map(n => low ? n / 2 : n), maps = NAMES.map((n, i) => coming(first ? near(dir + 'first_' + n, size[i], R) : whole(dir + n, R)));
   let job = null, full = !first, done; const all = first ? new Promise(ok => { done = ok; }) : Promise.resolve();
   const pace = new Strips(low ? 1 : 4), half = new Map(); // a sheet that is not complete yet: { t, y }, the next strip starts at y. After a fault it goes on there
   async function rest() {

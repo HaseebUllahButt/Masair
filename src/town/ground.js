@@ -1,6 +1,7 @@
 // The ground of one town cell: asphalt, crossings, pavements and kerbs from the shapes in public/map/town, in the same materials
 // as the rest (look/ground.js). Runs in the worker. All shapes are cut on one grid of 4 m, so two shapes that share an edge
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
+import { ASGHAR, asgharYard } from './asghar.js';
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, concreteStreet } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
@@ -359,6 +360,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       // The July 2024 ride shows dusty asphalt without centre paint.
       // Use ordinary unmarked tar on both sides of the median. Only the
       // two side streets keep the lighter finish.
+      const asghar = st.edges[0][15] === ASGHAR && P.length - s0 < 310;
       const market = st.marketMedian ? 4 : marketStreet(st.edges[0][15]) ? 3.75 : 0;
       const style = plaza && approach(st);
       const yellow = !isb && yellowEdge(stripRoad(st),cx,cz);
@@ -371,7 +373,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         const dust = grit(x,z);
         const left = !isb ? 1 - (style?.dirt ?? 0) : dust && dust*(.24+.19*Math.sin(s*.25+x*.13));
         const right = dust ? dust*(.21+.16*Math.sin(s*.43+z*.18)) : 0;
-        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, s, o.w / 2, isb ? Math.max(1,o.lanes) : st.oneway && !market ? 1 : st.lanes, left, right, shade(x, z, y), saidpur(st) ? 3.25 : type)); } return i; }));
+        pts.set(k, i = road.r(x, y, z, slope(x, z), lat, asghar ? P.length - s : s, o.w / 2, asghar ? o.lanes : isb ? Math.max(1,o.lanes) : st.oneway && !market ? 1 : st.lanes, left, right, shade(x, z, y), asghar ? 3.375 : saidpur(st) ? 3.25 : type)); } return i; }));
     }
   }
   // ---- crossings: plain asphalt without lines, dusty along the kerb ----
@@ -470,6 +472,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         rise = Math.min(rise, KERB * (1 - kohati * clamp((5-q.e)/3,0,1)));
         continue;
       }
+      if (q.S.edges[0][15] === ASGHAR) rise = Math.min(rise, KERB*(1-asgharYard(q)));
       if (!flatSide(q) || q.S.edges[0][15] === HAMILTON) continue;
       const end = q.S.marketMedian ? clamp(Math.max(NORTH-z,z-SOUTH)/4,0,1) : 0;
       rise = Math.min(rise,KERB * Math.max(end,clamp((q.e-2)/3,0,1)));
@@ -517,6 +520,10 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         }
         if (!rise && kohatiWalk(closest(x,z))) {
           pts.set(k,hard.v(x,y,z,slope(x,z),x,z,[.47,.46,.44],shade(x,z,y),LAY.concrete,LAY.dirt,.19,48));
+          return pts.get(k);
+        }
+        if (rise < KERB && asgharYard(closest(x,z))) {
+          pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,DUST,shade(x,z,y),LAY.dirt,LAY.concrete,.35));
           return pts.get(k);
         }
         if (rise < KERB || (!isb && flatSide(closest(x,z)))) {
