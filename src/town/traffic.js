@@ -433,7 +433,7 @@ export class Locals {
   turner(c, o) {
     if (o.nodes[0].back || o.road >= 0 || c.still > 12) return null;
     for (const b of this.cars) {
-      const q = b.ask, N = q?.nodes[0]; if (b === c || !N?.back || b.still < 5 || this.t - b.whyT > 1 || !/^(no room|meets|crosses|somebody)/.test(b.why ?? '')) continue;
+      const q = b.ask, N = q?.nodes[0]; if (b === c || !N?.back || b.still < 3 || this.t - b.whyT > 1 || !/^(no room|meets|crosses|somebody)/.test(b.why ?? '')) continue;
       const T = c.line; for (let i = Math.max(0, Math.round(o.a)); i < Math.min(T.x.length - 1, o.b + 14); i++)
         if ((T.x[i] - N.x) ** 2 + (T.z[i] - N.z) ** 2 < 9 && (T.x[i + 1] - T.x[i]) * b.ch + (T.z[i + 1] - T.z[i]) * b.sh < -.7) return b;
     }
@@ -1225,13 +1225,13 @@ export class Locals {
   /** Near a place where all turn round, the other half of the road is the
    *  way back for those who have turned, and before a round island it is
    *  the way out for those who come round it. Does `who` only stand in the row
-   *  there? Then nobody overtakes him, or both rows stand nose to nose */
+   *  there, or creep forward with it? Then nobody overtakes him, or both rows stand nose to nose */
   rowBack(c, who) {
     if (!c.zones.some(o => o.nodes.some(q => q.back || q.island) && o.b > c.u && o.a - c.u < 70)) return false;
-    if (who.c) return who.c.front ? who.c.front.v < 1 : who.c.v < 1 && /^(rider|people)$/.test(who.c.by ?? ''); // he can also stand behind the rider or somebody on foot
+    if (who.c) return who.c.front ? who.c.front.v < 3 : who.c.v < 1 && /^(rider|people)$/.test(who.c.by ?? ''); // he can also stand behind the rider or somebody on foot
     if (who.soft !== 1) return false;
     return this.cars.some(b => {
-      if (b === c || b.v > 1 || b.ch * c.ch + b.sh * c.sh < .7) return false;
+      if (b === c || b.v > 3 || b.ch * c.ch + b.sh * c.sh < .7) return false;
       const dx = b.x - who.x, dz = b.z - who.z, on = dx * c.ch + dz * c.sh;
       return on > 0 && on < b.hl + 8 && Math.abs(dz * c.ch - dx * c.sh) < b.hw + 1;
     });
