@@ -10,6 +10,8 @@ const spot = m => { const i = Math.max(1, MID.findIndex(q => q[0] >= m)), [a, x0
 /** the place on the map at m metres from Murree Road and l metres beside the middle, north is plus. The asphalt ends at 5.3 m on both sides */
 export const at4 = (m, l) => { const [x, z] = spot(m), [x0, z0] = spot(m - 5), [x1, z1] = spot(m + 5), d = Math.hypot(x1 - x0, z1 - z0); return [x - (z1 - z0) / d * l, z + (x1 - x0) / d * l]; };
 const open = { open: 1 }, awn = { awning: 1 }, GREY = 0x8d8c88, BROWN = 0x7d6a58, BLUE = 0x4a5f80, TURQ = 0x5f9a98;
+// the high dense green row behind the red wall, 1,284 to 1,345 m: it hangs over the wall. Behind the wall with the grilles the photos show no trees
+const ROWS = [[2.5, 2.7, 3.7, 7.4, 1.9], [7.8, 3.1, 5, 9.8], [13.4, 3.4, 6, 11.4]], GREEN = { skin: 'brick', wall: 0xc09484, high: 2.4, piers: 2.7, rows: ROWS };
 const yard = (w, h, name, face, more = {}) => [w, 0, h, name, face, [], { open: false, deep: Math.max(2, 12.6 / w), ...more }]; // a wall needs 12 square metres of ground
 const W = 7.7; // from the middle to the walls
 export const part4 = ({ front }) => {
@@ -70,13 +72,13 @@ export const part4 = ({ front }) => {
     ...north(1376, 1345.2, W, [[30.8, 0, 2.5, 'red brick wall with steel grilles', { skin: 'brick', wall: 0xb88a7a, high: 2.6, panels: 0x5f463f, panel: [2.2, 3.1, 1.2] }, [], { open: false, deep: 2 }]]),
     ...north(1372, 1350, 30, [[22, 3, 12, 'red brick hall far behind', f('brick', 0x8a5e52, 'band', 0x3a3f44, 0x74503f, { bays: 6, flank: 1 }), [], { open: false, deep: 11, far: 60 }]]),
     // the wall bends with the road
-    ...north(1345, 1333.6, W, [[11.4, 0, 2.3, 'red brick wall with tall trees 1', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[2.6, -5.2, 0], [9.6, -9.6, 5], [3, -13.4, 0]] }]]),
-    ...north(1333.4, 1322.4, W, [[11.0, 0, 2.3, 'red brick wall with tall trees 2', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[3.6, -5, 5], [9.8, -10.6, 0], [2.6, -13.4, 0]] }]]),
-    ...north(1322.2, 1311.4, W, [[10.8, 0, 2.3, 'red brick wall with tall trees 3', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[1.4, -5, 0], [8.8, -5.6, 0], [5.2, -12.6, 5]] }]]),
-    ...north(1311.2, 1300.4, W, [[10.8, 0, 2.3, 'red brick wall with tall trees 4', { skin: 'brick', wall: 0xb88a7a, high: 2.5 }, [], { open: false, deep: 2, trees: [[4.4, -5, 5], [8.6, -12, 0]] }]]),
-    ...north(1300, 1294.2, W, [yard(5.8, 2.6, 'dark steel gate', { skin: 'brick', wall: 0xb88a7a, high: 2.3, gate: 0x24434a })]),
+    ...north(1345, 1333.6, W, [[11.4, 0, 2.3, 'red brick wall with tall trees 1', GREEN, [], { open: false, deep: 2, trees: [[5, -3.5, 0], [6.8, -15.3, 8]] }]]),
+    ...north(1333.4, 1322.4, W, [[11.0, 0, 2.3, 'red brick wall with tall trees 2', GREEN, [], { open: false, deep: 2, trees: [[2.9, -3.5, 0], [10.8, -3.6, 2], [7.4, -15.3, 0]] }]]),
+    ...north(1322.2, 1311.4, W, [[10.8, 0, 2.3, 'red brick wall with tall trees 3', GREEN, [], { open: false, deep: 2, trees: [[7.7, -3.6, 2], [9.4, -15.3, 8]] }]]),
+    ...north(1311.2, 1300.4, W, [[10.8, 0, 2.3, 'red brick wall with tall trees 4', GREEN, [], { open: false, deep: 2, trees: [[1.6, -3.5, 5], [6, -16.5, 0]] }]]),
+    ...north(1300, 1294.2, W, [yard(5.8, 2.6, 'dark steel gate', { skin: 'brick', wall: 0xc09484, high: 2.3, gate: 0x24434a, rows: [[13, 3.2, 5, 10]] }, { trees: [[2.6, -17, 8]] })]),
     ...north(1307, 1300.6, 11, [[6.4, 2, 7.2, 'red guard tower', f('plaster', 0xa06a5e, 'square', 0x2c2f33, 0x8a5a50, { bays: 2, flank: 1, crest: 0x9a665a }), [], { open: false, deep: 5, far: 30 }]]),
-    ...north(1294, 1284.4, W, [[9.6, 0, 2.1, 'low red wall with trees', { skin: 'stain', wall: 0xa3786c }, [], { open: false, deep: 2, trees: [[4.8, -4.8, 5]] }]]),
+    ...north(1294, 1284.4, W, [[9.6, 0, 2.1, 'low red wall with trees', { skin: 'stain', wall: 0xa3786c, rows: ROWS }, [], { open: false, deep: 2, trees: [[4.8, -3.8, 5], [4.6, -15, 0]] }]]),
     ...north(1284, 1251.4, W, [
       [18.8, 3, 11, 'olive and beige house with long balconies', f('stain', 0xa39c80, 'few', 0x3b3d3a, 0x77754e, { bays: 5, porch: [.3, 11.6, 0xaea78e, 'ledge', 1, 2], sheets: [[1, 5, 6.2, 7.6, 0xb7ae94], [5.6, 10.4, 6.2, 7.6, 0xb7ae94], [.4, 2.6, 7.9, 10.2, 0x3f7a62]] }), [S(0, 5.4, 'grocery', null, { ...open, ...awn, bays: 1, plain: '#8f8a72' }), S(5.4, 10.6, 'grocery', null, { ...open, ...awn, bays: 1, plain: '#87756a' }), S(10.6, 14.8, 'home', null, { ...shut, bays: 1, paint: BROWN, plain: '#8f8a72' }), S(14.8, 18.8, 'home', null, { ...open, bays: 1, plain: '#4a433c' })], { deep: 10 }],
       [7.2, 5, 16.6, 'unfinished grey house of the pharmacy', f('concrete', 0x98968e, 'hole', 0x26282a, 0x76736c, { bays: 2, flank: 1 }), [S(0, 7.2, 'health', B('B&B PHARMACY', null, '#2f5a4a', '#e6e8e0'), { ...open, ...awn, bays: 2 })], { deep: 10 }],
@@ -92,10 +94,10 @@ export const part4 = ({ front }) => {
       [17.4, 0, 2.6, 'cream wall with a pink bush', { skin: 'plaster', wall: 0xc9c0a6, high: 2.6, bloom: [.6, 16.8, 7.6] }, [], { open: false, deep: 3.6 }],
       [13.6, 0, 2.6, 'cream painted brick wall', { skin: 'plaster', wall: 0xc9c0a6, high: 2.6, wood: 5 }, [], { open: false, deep: 5.4 }]]),
     ...north(1177, 1163, 17, [[14, 3, 11, 'cream house behind the wall', f('plaster', 0xb5ac94, 'band', 0x4a4a46, 0x9a927e, { bays: 4, flank: 1, crest: 0xbdb49c }), [], { open: false, deep: 10, far: 44 }]]),
-    ...north(1157.2, 1144.4, W, [
-      [4.6, 1, 3, 'guard house of Eidgah Sharif', f('plaster', 0xbfb8a2, 'none', 0x3a3d40, 0x8a8270, { dome: [2.3, 1.75], gate: [1.5, 1.1, 0x55463c, 2.1] }), [], { open: false, deep: 4.4 }],
-      [4.8, 0, 2.5, 'sheet gate of Eidgah Sharif', { skin: 'plaster', wall: 0xbfb8a2, gate: 0x55463c }, [], { open: false, deep: 2.7, boards: [B(null, 'عیدگاہ شریف راولپنڈی', '#1f2b28', '#dfe6e0', { u: .4, v: 4.2, w: 4 })] }],
-      [3.4, 1, 3, 'small guard house of Eidgah Sharif', f('plaster', 0xbfb8a2, 'none', 0x3a3d40, 0x8a8270, { dome: [1.7, 1.2] }), [], { open: false, deep: 3.8 }]]),
+    // the road gate of Eidgah Sharif: src/city/lodge.js. The sheet gate stands 2.4 m behind the line of the two guard houses
+    ...north(1157.2, 1152.6, W, [[4.6, 0, 3, 'guard house of Eidgah Sharif', { skin: 'plaster', wall: 0xcbc4b0, lodge: { cut: 1.65, side: 'r', dome: 1.22, door: 0x54483c, sign: [.12, 1.72, 3.1, 5.35, 1.55] } }, [], { open: false, deep: 4.4 }]]),
+    ...north(1152.6, 1147.8, W + 2.4, [[4.8, 0, 2.5, 'sheet gate of Eidgah Sharif', { skin: 'plaster', wall: 0xcbc4b0, high: 2.55, gate: 0x54483a, scroll: 0x9a8248, posts: [.9, 3.8], rows: [[8.5, 2.6, 3.6, 7.5], [13.5, 3.2, 4.6, 10.5]] }, [], { open: false, deep: 2.7, boards: [B(null, 'عیدگاہ شریف راولپنڈی', '#1f2b28', '#dfe6e0', { u: .4, v: 4.4, w: 4 })], trees: [[1.2, -7.4, 0], [6.6, -9, 5]] }]]),
+    ...north(1147.8, 1144.4, W, [[3.4, 0, 3, 'small guard house of Eidgah Sharif', { skin: 'plaster', wall: 0xcbc4b0, lodge: { cut: 1.3, side: 'l', dome: 1.12 } }, [], { open: false, deep: 4.4 }]]),
     ...north(1144, 1103.4, W, [
       [12.6, 2, 8.2, 'cream white house with red-brown windows', f('plaster', 0xbab6a8, 'few', 0x5f3830, 0x8a5a4c, { bays: 3, flank: 1 }), [], { open: false, deep: 10 }],
       [9.8, 2, 9, 'peach tile house of the salon', f('stone', 0xcaa38f, 'octa', 0x2f3032, 0x5a4a42, { bays: 3, eight: 2.6, crest: 0xb08c7a }), [S(0, 5.4, 'health', B(null, 'ہومیو پیتھک کلینک', '#3f659a', '#dfe3e6'), { ...shut, bays: 1, paint: 0x3f5f8c }), S(5.4, 9.8, 'modern', B('SHERRYS SALONS', null, '#2b2c30', '#dcdcda'), { bays: 1 })], { deep: 10 }],
@@ -124,6 +126,6 @@ export const part4 = ({ front }) => {
 };
 /** the masts and poles of the photos as [metre from Murree Road, metres from the asphalt, 'steel' for a lattice mast or 'transformer', wires] */
 export const POLES4 = {
-  '-1': [[1353, .7, 'steel', 1], [1316, .7, '', 1], [1301.4, .7, '', 1], [1284.6, .7, '', 1], [1249, .7, '', 1], [1214, .7, '', 1], [1202, .7, '', 1], [1158, .7, '', 1], [1146, .7, '', 1], [1103.4, .7, '', 1], [1069.4, .7, '', 1], [1033, .7, '', 1], [1012, .7, '', 1], [1004.6, .7, 'steel', 1], [996, .7, '', 1]],
+  '-1': [[1353, .7, 'steel', 1], [1316, .7, '', 1], [1301.4, .7, '', 1], [1284.6, .7, '', 1], [1249, .7, '', 1], [1214, .7, '', 1], [1202, .7, '', 1], [1157.5, .7, '', 1], [1146, .7, '', 1], [1103.4, .7, '', 1], [1069.4, .7, '', 1], [1033, .7, '', 1], [1012, .7, '', 1], [1004.6, .7, 'steel', 1], [996, .7, '', 1]],
   1: [[1374, .7, 'steel', 1], [1344, .7, 'steel', 1], [1296, .7, 'steel', 1], [1271, .7, 'steel', 1], [1229, .7, 'steel', 1], [1183, .7, 'steel', 1], [1136, .7, 'steel', 1], [1102, .7, 'steel', 1], [1077.4, .7, 'steel', 1], [1069, .7, 'steel', 1], [1046.6, .7, 'steel', 1], [1012, .7, 'steel', 1]],
 };
