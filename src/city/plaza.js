@@ -15,7 +15,7 @@ export function dress(S) { const f = S.b.real.face; S.style = 'house'; S.wall = 
 /** the front above the shops, from the height gh up. Without shops from the ground up. board: the drawer of one sign on a box (building.js) */
 export function plaza(F, e, h, S, Du, gh, fh, board) {
   const { b, lod, lv } = S, r = b.real, f = r.face, W = e.len, first = r.open === false ? 0 : 1, y0 = first ? gh : 0, step = first ? fh : h / lv, skin = S.skin, n = f.bays ?? Math.max(1, Math.round(W / 3.4)), bw = W / n, fr = m(L.METAL, f.frame ?? 0xd9d4c8), near = lod === 0, D = Math.min(.24, Du), at = (i, k) => chance(e.a[0] + i * 1.7, k * 3 + 1, e.a[1] + i);
-  F.wall(0, W, y0, h, 0, skin, 1, .92); if (!first) F.wall(0, W, -1.5, 0, 0, m(L.CONCRETE, 0x8d857b), .5);
+  F.wall(0, W, y0, h, 0, skin, 1, .92); if (f.corner) F.wall(0, W, y0, 4.8, .045, m(L.STAIN, f.corner[0])); if (!first) F.wall(0, W, -1.5, 0, 0, m(L.CONCRETE, 0x8d857b), .5);
   if (near && f.skin === 'panel') F.m.fine(() => F.m.hush(() => { const k = m(L.METAL, dark(f.wall, .72)); for (let v = y0 + 1.2; v < h - .3; v += 1.2) F.wall(0, W, v, v + .025, .006, k); for (let i = 1; i < n * 2; i++) F.wall(i * bw / 2 - .012, i * bw / 2 + .012, y0, h, .006, k); }));
   if (f.skin === 'facet' && lod < 2) { const k = Math.max(2, Math.round(W / 2.6)), q = Math.max(1, Math.round((h - y0) / 2.6)), a = W / k, b = (h - y0) / q; for (let i = 0; i < k; i++) for (let j = 0; j < q; j++) { const u = i * a, v = y0 + j * b, up = (i + j) % 2, T = up ? [[0, 0], [1, 0], [1, 1]] : [[1, 0], [1, 1], [0, 1]], c = [.8, 1.3, 1.1, .65][(i * 3 + j * 5) % 4]; const k3 = m(L.PANEL, dark(f.wall, c)), Q = T.map(([x, y]) => [u + x * a, v + y * b]); F.m.face(Q.map(([x, y]) => F.at(x, y, .012)), Q.map(([x, y]) => F.uv(k3, x, y)), k3.c, [1, 1, 1], k3.l); } } // folded dark plates, light and dark by turns
   if (f.skin === 'ribbed') { const k = m(L.PANEL, dark(f.wall, .86)), p = lod ? 1.6 : .55; F.m.fine(() => { for (let u = p; u < W - .1; u += p) F.box(u - .05, u + .05, y0 + .1, h - .1, 0, .05, k, 'btu'); }); }
@@ -97,6 +97,10 @@ export function flank(F, e, h, S) {
   if (lo < .1) F.wall(0, W, -1.5, .4, 0, m(L.CONCRETE, 0x8d857b), .5, .7); F.wall(0, W, Math.max(.4, lo), h, 0, k, .8, 1, k.l === L.STAIN ? [Math.max(1, W / 5), Math.max(1, (h - lo) / 6)] : undefined); if (W < 2.4) return;
   { const G = S.c.signs, i = b.E.indexOf(e), side = b.E[(i + 1) % b.E.length].street ? 'left' : 'right'; // the side that a buyer before the front has on this hand
     for (const [key, o] of boardsOf(b.real)) { const id = o.side === side ? G.shops[b.id + '/' + key] : null; if (id == null || o.v < lo) continue; const w = Math.min(o.w, W - .2), u = side === 'left' ? W - .1 - w - Math.min(o.u, W - .2 - w) : .1 + Math.min(o.u, W - .2 - w); F.sign(u, u + w, o.v, o.v + w / FORM[formOf(o)], .05, G.rects[id], 70); } }
+  if (f.corner && lo < .1) { // the side of a corner shop: shutters and one glass shelf under a long band of colour. corner: [band, shutter, a great cloth on a frame on the roof: [from the front corner, to, foot, top, colour]]
+    const [band, metal, cloth] = f.corner, n = Math.max(2, Math.round(W / 3.2)), bw = (W - .3) / n; for (let j = 0; j < n; j++) { const a = .15 + j * bw + .14, z = .15 + (j + 1) * bw - .14; if (j === (n > 2 ? n - 2 : 0)) F.wall(a, z, .3, 2.55, .03, m(L.OFFICE, 0x5a5348, atNight(.8, 4)), .9, 1, [2, 1]); else F.wall(a, z, .15, 2.55, .025, m(L.SHEET, metal), .8, 1); }
+    F.wall(0, W, 2.62, 4.8, .035, m(L.STAIN, band)); F.box(0, W, 4.8, 4.9, 0, .08, m(L.METAL, dark(band, .6)), 'b'); if (!lod) F.m.fine(() => { for (let j = 0; j <= n; j++) F.box(Math.max(0, .15 + j * bw - .12), Math.min(W, .15 + j * bw + .12), .1, 2.6, .02, .07, m(L.CONCRETE, 0x8a877f), 'bu'); });
+    if (cloth) { const left = b.E[(b.E.indexOf(e) + 1) % b.E.length].street, [a, z, v0, v1, c] = cloth, u0 = left ? W - z : a, u1 = left ? W - a : z, k = m(L.METAL, 0x55585a); F.box(u0, u1, v0, v1, -.1, .03, m(L.CLOTH, c), ''); for (const u of [u0 + .25, (u0 + u1) / 2, u1 - .35]) { F.box(u, u + .1, h, v1 + .1, -.22, -.1, k, 'u'); F.bar([u + .05, v1 - .6, -.2], [u + .05, h, -1.6], .035, k); } } return; }
   if (f.bricked != null) topBrick(F, 0, W, h, S);
   if (f.turn && lo < .1) around(F, W, h, S, step, k);
   if (f.tiles && lo < .1) striped(F, 0, W, 3.4, f.tiles, lod, b.id + 'side');
@@ -200,13 +204,13 @@ export function yardWall(F, e, S) {
   if (f.hedge) P.leafy && F.m.fine(() => { const R = S.R; for (let u = .5; u < W - .4; u += lod ? 1.5 : .62) P.leafy(F, u, H - (iron ? .9 : 0) + R.in(-.1, .35), (iron ? -.9 : -.35) + R.in(-.1, .1), R.in(.4, .62), R, R.is(.08) ? 0xd9803a : 0x40702f); });
   if (f.net != null) F.box(.05, W - .05, H + .1, H + .95, -.13, -.1, m(L.SHEET, f.net), '', .95, .8); // a coloured net on the wall
   if (f.spikes != null) { const k = m(L.METAL, f.spikes); for (const v of [.3, .95]) F.box(0, W, H + v, H + v + .04, -.12, -.08, k, 'b'); if (lod) F.m.hush(() => F.wall(0, W, H + .1, H + 1.1, -.1, k, .5)); else F.m.fine(() => { for (let u = .06; u < W; u += .2) F.box(u, u + .03, H + .08, H + 1.15, -.115, -.085, k, 'btu'); }); } // an iron fence on the wall
-  for (const u of f.posts ?? []) F.box(u, u + .13, 0, 5, -.36, -.23, m(L.METAL, 0x55504a), 'bu'); // the two posts of a board over the wall
+  for (const u of f.posts ?? []) F.box(u, u + .1, 0, f.tall ?? 5, ...(f.tall ? [.04, .12] : [-.36, -.23]), m(L.METAL, f.tall ? 0x2f3230 : 0x55504a), 'bu'); // the two posts of a board over the wall, or before it up to `tall`
   if (f.bloom) { // a heap of bougainvillea that hangs over the wall: [from, to, height]
     const [a, z, top] = f.bloom, R = dice(b.id + 'bloom'), put = (kind, u, v, d, r, h, tone) => { const [x, y, w] = F.at(u, v, d); F.m.plant(kind, x, y, w, r, h, r, R() * 6.28, tone); };
     for (let u = a + 1.3; u < z - .8; u += 2.3) put(3, u, .9, -2, 1.4, top * R.in(.62, .74), R() * .7);
     for (let u = a + .4, i = 0; u < z; u += .8, i++) { const t = top - .9 - Math.abs((u - a) / (z - a) - .5) ** 2 * 6; for (let v = 1.7 + i % 2 * .4; v < t; v += .8) put(1, u + R.in(-.2, .2), v, -.45 - Math.max(0, v - 2.6) * .24 + R.in(-.15, .15), R.in(.75, 1), R.in(1, 1.35), 501.5 / 997); }
   }
-  if (f.piers) { const k = m(SKIN[f.skin] ?? L.PLASTER, dark(f.wall, .93)); for (let u = .3; u < W - .4; u += f.piers) { F.box(u, u + .36, -1, H + .02, 0, .07, k, 'bu', 1, .65); F.box(u - .04, u + .4, H + .1, H + .2, -.24, .1, m(L.STONE, 0xa89c8c), 'b'); } } // brick piers: metres from one to the next
+  if (f.piers) { const k = m(SKIN[f.skin] ?? L.PLASTER, dark(f.wall, .93)); const [by, top] = Array.isArray(f.piers) ? f.piers : [f.piers, 0]; for (let u = .3; u < W - .4; u += by) { if (top) F.box(u, u + .42, -1, top, -.26, .07, k, 'u', 1, .65); else F.box(u, u + .36, -1, H + .02, 0, .07, k, 'bu', 1, .65); const t = top || H + .1; F.box(u - .04, u + (top ? .46 : .4), t, t + .1, -.3, .1, m(L.STONE, 0xa89c8c), 'b'); } } // brick piers: metres from one to the next, or [metres, their top] when they stand higher than the wall
   woods(F, W, f, b, e);
   hung(F, W, S, 0, null);
 }
