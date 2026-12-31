@@ -63,7 +63,7 @@ const folk = m => { const o = []; for (let i = 0; i < m.length; i += 9) { const 
 const green = [...town.cells.values()].flatMap(c => c.areas).filter(a => /park|grass|cemetery/.test(a[0])).map(a => ({ poly: a[1][0].map(p => [p[0] * CM, p[1] * CM]) })); // green ground of the map
 for (const c of blocks) { c.m = folk(c.m); if (c.n) c.n[1] = folk(c.n[1]);
   if (c.g) { const g = []; for (let i = 0; i < c.g.length; i += 4) if (shown(street(c.g[i] * CM, c.g[i + 1] * CM), 'goods')) g.push(...c.g.slice(i, i + 4)); if (g.length) c.g = g; else delete c.g; }
-  const t = []; for (let i = 0; i < c.t.length; i += 7) { const x = c.t[i + 1] * CM, z = c.t[i + 3] * CM, q = street(x, z), ok = green.some(a => inside(a.poly, x, z)) || (betweenRoads(town, x, z) ? !!q && hasProof(q.S) : shown(q, 'shops')); tally(ok ? left : gone, 'tree'); if (ok) t.push(...c.t.slice(i, i + 7)); } c.t = t;
+  const t = []; for (let i = 0; i < c.t.length; i += 7) { const x = c.t[i + 1] * CM, z = c.t[i + 3] * CM, q = street(x, z), ok = green.some(a => inside(a.poly, x, z)) || (betweenRoads(town, x, z) ? !!q && hasProof(q.S) : shown(q, 'shops') || shown(q, 'trees')); tally(ok ? left : gone, 'tree'); if (ok) t.push(...c.t.slice(i, i + 7)); } c.t = t;
   c.b = c.b.filter(o => { const ok = shown(street(o.x, o.z), 'shops') && house(o.x, o.z, 12); tally(ok ? left : gone, 'row'); return ok; }); }
 // 4. wires: both ends need something that holds them. Between houses only where a picture shows them
 const posts = new Set(blocks.flatMap(c => c.i.filter(i => /pole|transformer|flood|chowk/.test(i[0])).map(i => i[5])));
