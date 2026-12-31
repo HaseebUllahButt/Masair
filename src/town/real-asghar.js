@@ -97,9 +97,9 @@ const front = ([x0, z0], [x1, z1], list) => place(ROAD, [x0 + 275.2, z0 + 2392.7
 export const ASGHAR_HOUSES = [...SOUTH, ...NORTH, ...PART2, ...PART3].map(r => ({ ...r, calm: 1, keeps: r.face.porch ? .8 : r.face.boxes ? .5 : .2, ...(r.face.porch && r.shops.length && { x: +(r.x + r.out[0] * .9).toFixed(2), z: +(r.z + r.out[1] * .9).toFixed(2) }) }));
 const far = q => [...POLES3[q], ...POLES2[q]].map(([m, ...o]) => [s(m), ...o]), west = q => POLES3W[q].map(([m, ...o]) => [1752 - m, ...o]);
 /** the masts and poles of the photos: metre of the map way, metres from the asphalt. '-1' = north, 1 = south (the way runs to the east) */
-export const POLES = {
+export const POLES = { along: true, over: [[25, 19]], // the photos show wires across the road only at Murree Road, at 16 to 24 m (street-plan.js)
   '-1': [...far('-1'), [s(248.6), 2, 'steel', 1], [s(218), .7, '', 1], [s(196), .7, 'steel', 1], [s(134.8), .7, '', 1], [s(105), .7, '', 1], [s(76), .7, '', 1], [s(50), .7, '', 1], [s(24), 1, 'steel', 1]],
   1: [...far(1), [s(276), .7, '', 1], [s(248), .7, 'steel', 1], [s(208), .7, 'steel', 1], [s(184), .7, 'steel', 1], [s(128), .7, '', 1], [s(106), .7, 'steel', 1], [s(98), .7, 'steel', 1], [s(80), .7, '', 1], [s(60), .7, 'steel', 1], [s(38), .7, '', 1], [s(16), 1, 'steel', 1]],
 };
 /** the same after Saidpur Road: the map has another way there, 1,025 m long, that runs to the east too */
-export const POLES_WEST = { '-1': west('-1'), 1: west(1) };
+export const POLES_WEST = { along: true, '-1': west('-1'), 1: west(1) };
