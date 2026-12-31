@@ -333,8 +333,8 @@ export async function groundMaterials(ctx) {
             * (1.-smoothstep(5.7,5.95,side));
           float clear = smoothstep(9.,14.,along)*(1.-smoothstep(560.,574.,along))
             * smoothstep(7.5,9.,abs(along-134.))*smoothstep(5.,7.,abs(along-378.));
-          float wear = clamp(.52+.31*w0.b-.36*w0.g-.28*w1.r,.22,.94);
-          pc = edge > 0. ? vec3(.91,.63,.15) : stripe > 0. ? vec3(.87,.75,.51) : vec3(.86,.83,.75);
+          float wear = clamp(.61+.31*w0.b-.36*w0.g-.28*w1.r,.40,.94);
+          pc = edge > 0. ? vec3(.91,.62,.11) : stripe > 0. ? vec3(.87,.78,.61) : vec3(.86,.86,.85);
           if (stud > 0.) pc = mix(pc,mod(along,.84)<.42 ? vec3(.62,.055,.034) : vec3(.83),stud);
           paint = clear*max(stud*.78,wear*max(max(stripe,dash),max(edge,zebra)));
         }
@@ -348,7 +348,7 @@ export async function groundMaterials(ctx) {
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
-        // Carry the warm grey of Jamia Masjid Road to the end of the four lanes.
+        // Carry the grey of Jamia Masjid Road to the end of the four lanes.
         float avenue = asghar ? 1.-smoothstep(560.,590.,along) : (vType <= 4. ? vInfo.w : 0.);
         if (avenue > 0.) {
           stone = avenue;
