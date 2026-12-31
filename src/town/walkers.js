@@ -187,7 +187,7 @@ export class Walkers {
     let goal = v; const lat = w.over != null ? w.over : w.dodge != null ? w.dodge : this.duck ? w.side * (half + .08 - (rows > .5 ? .46 : 0)) : base;
     if (w.over == null && w.mid == null && this.gaps?.size && Math.abs(w.lat - base) < .15) this.enter(w);
     if (w.mode !== 'shop') {
-      w.next -= dt; w.wait = v < .1 ? w.wait + dt : 0; if ((w.next < 0 || w.wait > 5) && Math.abs(w.lat - base) < .2 && w.over == null && next > 13) { w.wait = 0; if (w.pair) { const out = half - 1; w.mid = clamp(w.mid + (this.rnd() < .5 ? -1.3 : 1.3), -out, out); w.side = Math.sign(w.mid) || w.side; } /* somebody stands there: he goes past him */ else w.mode = 'edge'; } { const m = clamp(lat - w.lat, -.95 * dt, .95 * dt); if (this.clear(w, O, 0, m)) w.lat += m; }
+      w.next -= dt; w.wait = v < .1 ? w.wait + dt : 0; if ((w.next < 0 || w.wait > 5) && Math.abs(w.lat - base) < .2 && w.over == null && next > 13 && !this.T.turnsBy(w.S, w.s) /* nobody starts over the road where the drivers turn round */) { w.wait = 0; if (w.pair) { const out = half - 1; w.mid = clamp(w.mid + (this.rnd() < .5 ? -1.3 : 1.3), -out, out); w.side = Math.sign(w.mid) || w.side; } /* somebody stands there: he goes past him */ else w.mode = 'edge'; } { const m = clamp(lat - w.lat, -.95 * dt, .95 * dt); if (this.clear(w, O, 0, m)) w.lat += m; }
       if (v > 0 && !this.clear(w, O, w.d * .12, 0)) { v = 0; w.v = Math.min(w.v, .1); goal = 0; if ((w.pin = (w.pin ?? 0) + dt) > 1) w.thin = 4; /* he turns his shoulders and goes on between them */ if (w.pin > 2.5) { w.pin = 0; w.d = -w.d; } /* he stands at a wheel: he turns back */ } else w.pin = Math.max(0, (w.pin ?? 0) - dt); this.face = a + (w.d < 0 ? Math.PI : 0);
     } return goal;
   }
