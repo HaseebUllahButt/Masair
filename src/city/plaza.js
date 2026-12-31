@@ -199,8 +199,8 @@ export function yardWall(F, e, S) {
   for (const u of f.posts ?? []) F.box(u, u + .13, 0, 5, -.36, -.23, m(L.METAL, 0x55504a), 'bu'); // the two posts of a board over the wall
   if (f.bloom) { // a heap of bougainvillea that hangs over the wall: [from, to, height]
     const [a, z, top] = f.bloom, R = dice(b.id + 'bloom'), put = (kind, u, v, d, r, h, tone) => { const [x, y, w] = F.at(u, v, d); F.m.plant(kind, x, y, w, r, h, r, R() * 6.28, tone); };
-    for (let u = a + 1.3; u < z - .8; u += 2.3) put(3, u, .9, -1.8, 1.6, top * R.in(.72, .86), R() * .7);
-    for (let u = a + .5, i = 0; u < z; u += 1.05, i++) { const t = top - 1 - Math.abs((u - a) / (z - a) - .5) ** 2 * 6; for (let v = 1.5 + i % 2 * .5; v < t; v += 1.05) put(1, u + R.in(-.25, .25), v, -.75 - Math.max(0, v - 3) * .22 + R.in(-.2, .2), R.in(.7, .95), R.in(1.1, 1.5), 501.5 / 997); }
+    for (let u = a + 1.3; u < z - .8; u += 2.3) put(3, u, .9, -2, 1.4, top * R.in(.62, .74), R() * .7);
+    for (let u = a + .4, i = 0; u < z; u += .8, i++) { const t = top - .9 - Math.abs((u - a) / (z - a) - .5) ** 2 * 6; for (let v = 1.7 + i % 2 * .4; v < t; v += .8) put(1, u + R.in(-.2, .2), v, -.45 - Math.max(0, v - 2.6) * .24 + R.in(-.15, .15), R.in(.75, 1), R.in(1, 1.35), 501.5 / 997); }
   }
   if (f.wood) { // a dark wood in the yard behind the wall, two rows deep: thickets that the page draws with the trees. f.wood = its height
     const R = dice(b.id + 'wood'), deep = Math.max(...b.poly.map(([x, z]) => (e.a[0] - x) * e.nx + (e.a[1] - z) * e.nz));
