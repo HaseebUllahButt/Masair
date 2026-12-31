@@ -134,7 +134,7 @@ export const part3 = ({ wall, front }) => {
 /** the masts and poles of the photos as [metre from Murree Road, metres from the asphalt, 'steel' for a lattice mast, wires]: before Saidpur Road and after it */
 export const POLES3 = {
   '-1': [[707.4, .7, '', 1], [680.6, .7, 'steel', 1], [643.6, .7, '', 1], [606, .7, '', 1]],
-  1: [[711.6, .7, '', 1], [686.4, .7, 'steel', 1], [676, .7, 'steel', 1], [642.8, .7, 'steel', 1], [634, .7, '', 1], [609, .7, 'steel', 1], [579, .7, '', 1]],
+  1: [[712.5, .7, '', 1], [686.4, .7, 'steel', 1], [676, .7, 'steel', 1], [642.8, .7, 'steel', 1], [634, .7, '', 1], [609, .7, 'steel', 1], [579, .7, '', 1]],
 };
 export const POLES3W = {
   '-1': [[938, .7, '', 1], [921, .7, '', 1], [907, .7, '', 1], [857.4, .7, 'steel', 1], [830, .7, 'steel', 1], [806.4, .7, 'steel', 1], [775, .7, '', 1]],
