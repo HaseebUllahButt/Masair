@@ -4,7 +4,7 @@ import { L } from './mesh.js';
 import { dome } from './props.js';
 const m = (l, c) => ({ l, c, g: 0 }), dark = (c, k) => ((c >> 16 & 255) * k | 0) << 16 | ((c >> 8 & 255) * k | 0) << 8 | (c & 255) * k | 0;
 
-/** f.lodge = { cut: width of the cut corner, side: 'l' or 'r', dome: radius, door: colour, sign: [from, to, foot, top, how far before the wall] } */
+/** f.lodge = { cut: width of the cut corner, side: 'l' or 'r', dome: radius, door: colour, sign: [the pole: along, before the wall; width, foot, top, turn] } */
 export function lodge(F0, W, H, D, f, lod) {
   const { cut: k, side, dome: r, door, sign } = f.lodge, F = F0.sub(0, 0, 0), right = side === 'r', c = m(L.PLASTER, f.wall), pale = m(L.PLASTER, 0xcfc9b8), black = m(L.PANEL, 0x26282b);
   const P = right ? [[0, -D], [0, 0], [W - k, 0], [W, -k], [W, -D]] : [[0, -D], [0, -k], [k, 0], [W, 0], [W, -D]];
@@ -19,8 +19,8 @@ export function lodge(F0, W, H, D, f, lod) {
   if (door != null) { const a = .42, z = 1.6, d = m(L.SHEET, door); quad(corner, a - .07, z + .07, 0, 2.28, .012, m(L.PLASTER, dark(f.wall, .7))); quad(corner, a, z, .08, 2.2, .025, d, .85, 1); for (const v of [.1, 1.14, 2.14]) quad(corner, a, z, v, v + .05, .035, m(L.METAL, dark(door, .7))); hole(front, front.l - 1.15, front.l - .5, .95, 2.05); quad(front, front.l - 1.95, front.l - 1.38, .8, 1.9, .015, m(L.PANEL, 0xc9ccd0)); }
   else hole(corner, .35, corner.l - .35, 1.15, 2.1);
   { const u = W / 2, d = -D / 2, w = m(L.PLASTER, 0xdcd8cb), n = lod ? lod > 1 ? 8 : 12 : 20; F.tube(u, d, H - .02, H + .34 * r, r * .97, r, n, w, false, .8, 1); dome(F, u, H + .34 * r, d, r, w, n, [[0, 1], [.2, .985], [.42, .91], [.63, .76], [.8, .55], [.92, .3]]); }
-  if (sign) { const [a, z, v0, v1, d] = sign, g = m(L.PANEL, 0x1f5a37), u = (a + z) / 2, v = (v0 + v1) / 2 - .08, R = (z - a) / 2 - .16, n = lod ? 12 : 28;
-    F.box(a, z, v0, v1, d - .09, d, g, ''); F.box(a + .05, z - .05, v0 + .05, v0 + .24, d, d + .008, m(L.PANEL, 0xd9ddd2), 'b'); for (const y of [v0 + .3, v1 - .3]) F.box(a - .4, a, y, y + .06, d - .07, d - .02, m(L.METAL, 0x55585a), '');
+  if (sign) { const [pu, pd, w, v0, v1, turn] = sign, F = F0.sub(0, 0, 0).sub(pu, 0, pd, turn), a = .34, z = a + w, d = .05, g = m(L.PANEL, 0x1f5a37), /* it hangs from its pole to the wall and looks at those who come from Murree Road */ u = (a + z) / 2, v = (v0 + v1) / 2 - .08, R = (z - a) / 2 - .16, n = lod ? 12 : 28;
+    F.box(a, z, v0, v1, d - .09, d, g, ''); F.box(a + .05, z - .05, v0 + .05, v0 + .24, d, d + .008, m(L.PANEL, 0xd9ddd2), 'b'); for (const y of [v0 + .3, v1 - .3]) F.box(a - .1, a, y, y + .06, d - .07, d - .02, m(L.METAL, 0x55585a), '');
     const disc = (r, o, c) => F.m.face(Array.from({ length: n }, (_, i) => F.at(u + Math.cos(i / n * 6.2832) * r, v + Math.sin(i / n * 6.2832) * r, d + o)), Array.from({ length: n }, () => [0, 0]), c, 1, L.PANEL);
     disc(R, .012, 0xc3cfc6); disc(R * .3, .02, 0x2c6a41); if (lod < 2) F.m.fine(() => { for (let i = 0; i < 24; i++) { const t = i / 24 * 6.2832, x = Math.cos(t), y = Math.sin(t), q = .008; F.m.face([[R * .42, -q], [R * .95, -q], [R * .95, q], [R * .42, q]].map(([s, e]) => F.at(u + x * s - y * e, v + y * s + x * e, d + .016)), [[0, 0], [0, 0], [0, 0], [0, 0]], 0x8fa598, 1, L.PANEL); } }); }
 }
