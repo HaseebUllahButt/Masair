@@ -22,7 +22,7 @@ export function oneWay(p, more) { if (more) p.skinning = p.batching = p.batching
 
 // Shadows: only the shape counts. A picture matters only where it cuts holes
 MeshDepthMaterial.prototype.tune = function (p) {
-  if (!(this.alphaTest > 0)) p.map = p.mapUv = p.alphaMap = p.alphaMapUv = false;
+  if (!(this.alphaTest > 0 && (p.map || p.alphaMap))) p.alphaTest = p.map = p.mapUv = p.alphaMap = p.alphaMapUv = false; // three.js also tests the leaves of the trees, which have no picture here: that was one more shader for nothing
   p.instancingColor = p.vertexColors = p.vertexAlphas = p.doubleSided = p.flipSided = false; p.opaque = true;
   oneWay(p, true); p.customProgramCacheKey = 'shade';
 };
