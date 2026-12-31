@@ -1,7 +1,7 @@
 // The ground of one town cell: asphalt, crossings, pavements and kerbs from the shapes in public/map/town, in the same materials
 // as the rest (look/ground.js). Runs in the worker. All shapes are cut on one grid of 4 m, so two shapes that share an edge
 // share its points too, also over the border of a cell. The height comes from Town.height: one smooth sheet for everything.
-import { ASGHAR, ASGHAR_WEST, SAIDPUR_CROSSING, TAPER_END, asgharYard } from './asghar.js';
+import { ASGHAR, ASGHAR_WEST, SAIDPUR_CROSSING, asgharYard, brickYard, BED } from './asghar.js';
 import { ShapeUtils, Vector2 } from 'three';
 import { CELL, CM, concreteStreet } from './net.js';
 import { structure, wall, columns, cutFace } from './islamabad.js';
@@ -361,7 +361,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       // Use ordinary unmarked tar on both sides of the median. Only the
       // two side streets keep the lighter finish.
       const west = st.edges[0][15] === ASGHAR_WEST;
-      const asghar = st.edges[0][15] === ASGHAR || (west && P.length - s0 < TAPER_END - SAIDPUR_CROSSING);
+      const asghar = st.edges[0][15] === ASGHAR || west;
       const market = st.marketMedian ? 4 : marketStreet(st.edges[0][15]) ? 3.75 : 0;
       const style = plaza && approach(st);
       const yellow = !isb && yellowEdge(stripRoad(st),cx,cz);
@@ -529,7 +529,7 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
         }
         const yard = rise < KERB && closest(x,z);
         if (yard && asgharYard(yard)) {
-          if (yard.S.edges[0][15] === ASGHAR_WEST) {
+          if (yard.S.edges[0][15] === ASGHAR_WEST && !brickYard(yard)) {
             pts.set(k,hard.v(x,y+rise,z,slope(x,z),x,z,WORN,shade(x,z,y),LAY.concrete,LAY.dirt,.32,20));
             return pts.get(k);
           }
@@ -550,6 +550,14 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
       const start = hard.i.length;
       fan(hard,poly.map(point));
       if (isb && !level && hard.i.length > start) cutFace(hard,town,start);
+    }
+  }
+  // The planting and both ends lie in the cell of the first edge.
+  if (mall) for (const [id] of cell.edges) {
+    const st = town.by[id];
+    if (st?.path && st.edges[0][15] === ASGHAR_WEST && st.edges[0][0] === id) {
+      mallDivider(st.path, hard, h);
+      break;
     }
   }
   // ---- a round island in a crossing: a kerb and a paved top ----
@@ -809,4 +817,47 @@ function draw({ town, cell, sky, S, road, hard, isb, level, own }) {
   const walls = hard.i.length;
   for (const s of [...own.asphalt, ...own.junctions]) rim(s, false);
   return walls;
+}
+
+// KartaView 1999477577 to 1999477609. Two rows of painted blocks
+// flank the narrow earth bed. Measure all heights on the road below.
+function mallDivider(path, mesh, height) {
+  const up = [0,1,0], soil = [.53,.42,.29];
+  const row = s => {
+    const p = path.at(s);
+    return l => {
+      const x = p.x+l*p.rx, z = p.z+l*p.rz;
+      return (dy,n=up,paint=true) => mesh.v(x,height(x,z)+dy,z,n,2*s,dy,
+        paint ? WHITE : soil,.92,paint ? LAY.concrete : LAY.dirt,0,0,paint ? PAINT : 0);
+    };
+  };
+  const inner = BED.half-.14;
+  for (let s=BED.start; s<BED.end; s++) {
+    const a = row(s), b = row(s+1), p = path.at(s+.5);
+    for (const side of [-1,1]) {
+      const n = [side*p.rx,0,side*p.rz];
+      const l = side*BED.half, r = side*inner;
+      mesh.q(a(l)(-.04,n), b(l)(-.04,n), b(l)(KERB,n), a(l)(KERB,n));
+      mesh.q(a(l)(KERB), b(l)(KERB), b(r)(KERB), a(r)(KERB));
+    }
+    const top = f => f(KERB,up,false);
+    mesh.q(top(a(-inner)),top(a(inner)),top(b(inner)),top(b(-inner)));
+  }
+  for (const s of [BED.start,BED.end]) {
+    const p = path.at(s), side = s===BED.end ? 1 : -1, n = [side*p.dx,0,side*p.dz];
+    const a = row(s)(-BED.half), b = row(s)(BED.half);
+    mesh.q(a(-.04,n), b(-.04,n), b(KERB,n), a(KERB,n));
+  }
+  // Short fans of leaves stay within the stones.
+  for (const s of [21,28,37]) {
+    const p = path.at(s), y = height(p.x,p.z)+KERB;
+    for (let i=0; i<22; i++) {
+      const a = i*2.4, dx = Math.cos(a), dz = Math.sin(a), r = .32-.009*i;
+      const n = [dx*.8,.6,dz*.8], c = [.21+.008*i,.42+.009*i,.12];
+      const leaf = (u,v,h) => mesh.v(p.x+u*dx-v*dz,y+h,p.z+u*dz+v*dx,n,u,h,c,.96,LAY.grass);
+      const root = leaf(.03,0,0), l = leaf(r*.4,-.035,.34), b = leaf(r*.4,.035,.34);
+      const tip = leaf(r,0,.54+.019*i);
+      mesh.t(root,l,b); mesh.t(l,tip,b);
+    }
+  }
 }

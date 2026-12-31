@@ -1,8 +1,8 @@
 """Asghar Mall Road from the Murree fork. Run after new_roads.py.
 
 KartaView 9103993 and 9179753, June and July 2024. Estimated from the two lane lines and kerbs:
-13 m of asphalt to Saidpur, 10.6 m beyond, about 2 m of paving. Keep the two short
-one-way roads intact. Taper to the old width beyond the last shop.
+13 m of asphalt to Saidpur, 10.6 m to the Pir Choa turn, then 13 m to Bagh Sardaran.
+Keep the two short one-way roads intact.
 """
 from copy import deepcopy
 from math import dist
@@ -83,30 +83,30 @@ def widen(index, cells):
     split_existing(edges, cells, node, {way: {tuple(cut)}}, cells.__getitem__)
     assert edges[-1][:3] == [791,597,74]
     move_crossing(edges,nodes,cells)
-    for i in (88,791,89,566,87,472):
+    for i in (88,791,89,566,87,472,473,86):
         e = edges[i]
-        west = i in (87,472)
+        west = i in (87,472,473,86)
         assert e[15] == (23013759 if west else way)
-        e[6:8] = [10.6,2] if west else [13,4]
-        e[11:13], e[14] = [2.4 if i == 472 else 2.1]*2, 'photo'
+        e[6:8] = [10.6,2] if i in (87,472) else [13,4]
+        e[11:13], e[14] = [2.4 if i == 472 else 2.2 if i in (86,473) else 2.1]*2, 'photo'
 
     # Take both paths from the ride itself. Each runs east. Walk from
-    # the Murree fork to Saidpur and then past Holy Family Road to the Pir Choa link.
+    # the Murree fork to Saidpur and then past Holy Family Road to Bagh Sardaran.
     script = """
         import { Path } from './src/core/route.js';
-        import { asgharWidth, TAPER_END, SAIDPUR_CROSSING, APRONS } from './src/town/asghar.js';
+        import { asgharWidth, PIR_CHOA, WEST_ORIGIN, SAIDPUR_CROSSING, APRONS } from './src/town/asghar.js';
         import { readFileSync } from 'node:fs';
         const [east,west] = JSON.parse(readFileSync(0));
-        function samples(points, end) {
+        function samples(points, west, end) {
           const path = new Path(points.map(([x,z]) => [x/100,0,z/100,7,2,'road']));
-          asgharWidth(path, !!end, end);
+          asgharWidth(path, west, end);
           const length = end ? end-SAIDPUR_CROSSING+1 : path.n;
           return Array.from({length}, (_,m) => path.at(path.length-m));
         }
-        console.log(JSON.stringify([samples(east),samples(west,985),samples(west,TAPER_END),APRONS]));
+        console.log(JSON.stringify([samples(east),samples(west,true,985),samples(west,true),APRONS,PIR_CHOA,WEST_ORIGIN]));
     """
     paths = [path([88,791,89,566]),path([86,473,472,87])]
-    east, west, extension, aprons = json.loads(subprocess.check_output(
+    east, west, extension, aprons, turn, origin = json.loads(subprocess.check_output(
         ['node','--input-type=module','-e',script], input=json.dumps(paths).encode()))
     # Simplify the two sections separately. A longer line changes the
     # rounding of earlier pavement corners as far back as Saidpur Road.
@@ -127,13 +127,15 @@ def widen(index, cells):
                 walk = .9 + 1.3*(half-3.8)/2.7
             if start:
                 walk = 2.2 + .2*min(1,(m-start)/9)
-            if m > end-30:
-                walk = .9 + (1.5 if start else 1.3)*(half-3.5)/1.8
+                if m >= turn:
+                    walk = 2.4 - .2*min(1,(m-turn)/20)
+            elif m > end-30:
+                walk = .9 + 1.3*(half-3.5)/1.8
             points[m] = point(m, sign*(half + (walk if paved else 0)))
         cuts = [start,end]
         if start:
             # Keep the ends of each low kerb when simplifying the walk.
-            cuts.append(955)
+            cuts.extend([955,turn,turn+20])
             for a,b,_ in aprons['north' if sign < 0 else 'south']:
                 cuts.extend([a-2,a,b,b+2])
         elif sign < 0:
@@ -160,8 +162,27 @@ def widen(index, cells):
     # The first point of the extension lies at the Saidpur crossing.
     centre = east + extension[1:]
     start, end = 946, len(centre)-1
+    # Path rounds to whole metres. Align the new yards and their low
+    # kerbs with the surveyed distance from the far end of this way.
+    for yards in aprons.values():
+        for yard in yards:
+            if yard[0] >= turn:
+                yard[0] += end-origin
+                yard[1] += end-origin
+    turn += end-origin
     road = road.union(strip(False))
     walk = walk.union(strip(True))
+    # At Bagh Sardaran only the left lane needs a wider exit. Keep
+    # the opposite corner so the return turn still follows its kerb.
+    exit_line = sh.LineString(path([514])[::-1])
+    def across(m, lat):
+        p = exit_line.interpolate(100*m)
+        q = exit_line.interpolate(100*m+1)
+        return (p.x - lat*(q.y-p.y), p.y + lat*(q.x-p.x))
+    mouth = sh.Polygon([across(0,-530), across(6,-430), across(14,-225),
+                        across(14,0), across(0,0)])
+    road = road.union(mouth)
+    walk = walk.union(mouth.buffer(90))
     # The petrol station, the lane mouth and the shop entrances are
     # paving only. They do not add any new route or change the road edge.
     for sign, name in [(1,'south'),(-1,'north')]:

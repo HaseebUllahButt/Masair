@@ -4,6 +4,7 @@
 //   --show=999: every fault, not only a few
 //   --isb --all [--box=x0,z0,x1,z1] [--share=1/3]: joins, ground and wild on the streets of Islamabad only
 // --whole selects all streets and keeps saved checks. --all or --full forces a fresh run.
+import { ASGHAR_WEST, BED, mallBed } from '../src/town/asghar.js';
 import { check, inputKey, readInput } from './checks/finished.mjs';
 import { blocks } from './checks/blocks.mjs';
 import { group, split } from './checks/split.mjs';
@@ -125,6 +126,26 @@ if (parts.includes('island')) for (const O of town.islands) { let n = 0; const o
   const r = onStreet(S, s + g * 60, -g, v, lat * -g), fa = [], id = `${S.name} at ${(v * 3.6).toFixed(0)} km/h, side ${lat}`; let least = 99, jerk = 0, there = false, t = 0, h = r.heading; for (; t < 60; t += TICK) { step(r, { steer: 0, throttle: r.v < v ? .5 : 0, brake: 0 }, x => fa.push(x)); const d = Math.hypot(r.pos.x - O.x, r.pos.z - O.z); least = Math.min(least, d); jerk = Math.max(jerk, Math.abs(wrap(r.heading - h)) / TICK); h = r.heading; there ||= d < 8; if (there && d > 30 || r.crash.fell) break; }
   n++; if (fa.length || r.crash.fell || r.crash.count.touch || t > 40 || least < O.r + .6 || jerk > 1.6) off.push(`${id}: ${fa[0] ?? ''} touches ${r.crash.count.touch}, nearest ${least.toFixed(1)} m, turns ${jerk.toFixed(1)} rad/s, ${t.toFixed(0)} s, now ${where(r)}`); } }
   say(!off.length, `round the island at ${O.x.toFixed(0)}, ${O.z.toFixed(0)}: ${n - off.length} of ${n} ways with still hands ${off.slice(0, 5).map(x => '\n       ' + x).join('')}`); }
+// Ride towards both tips from the paint and beside the planted kerb.
+if (parts.includes('island') && !arg.isb) {
+  const road = town.streets.find(s => s.edges[0][15] === ASGHAR_WEST);
+  const faults = [];
+  for (const dir of [1,-1]) for (const speed of [20,50,90]) for (const lat of [0,-.73]) {
+    const start = dir > 0 ? BED.start-10 : BED.end+10;
+    const end = dir > 0 ? BED.end+2 : BED.start-2;
+    const bike = onStreet(road,start,dir,speed/3.6,lat*dir);
+    const notes = [];
+    let gap = Infinity;
+    for (let t=0; t<12 && (end-bike.at)*dir>0; t+=TICK) {
+      step(bike,{steer:0,throttle:.5,brake:0},note => notes.push(note));
+      if (mallBed(road,bike.at)) gap = Math.min(gap,Math.abs(bike.lat)-BED.half);
+    }
+    if (notes.length || gap < .08 || !Number.isFinite(gap) || bike.frame.street !== road ||
+        (end-bike.at)*dir>0 || bike.crash.fell || bike.crash.count.touch)
+      faults.push(dir+' at '+speed+' km/h, side '+lat+': '+(notes[0] ?? 'gap '+gap));
+  }
+  say(!faults.length, 'Asghar Mall centre kerb: '+(12-faults.length)+' of 12 passes '+faults.join(' | '));
+}
 // turning round on the street, from both sides, as on Murree Road
 if (parts.includes('round')) { let n = 0, long = 0; for (const s of [60, 170, 300, 440, 520]) for (const dir of [1, -1]) for (const sd of [1, -1]) for (const v0 of [0, 4, 7]) {
   const r = onStreet(C, s, dir, v0), fa = []; let t = 0, turn = 0, h = r.heading; while (t < 9 && Math.abs(turn) < 2.8) { step(r, { steer: sd, throttle: 1, brake: 0 }, x => fa.push(x)); turn += wrap(r.heading - h); h = r.heading; t += TICK; } n++; long = Math.max(long, t); if (turn * sd < 2.8 || t > 5 || r.crash.fell || fa.length) say(false, `round at ${s}, way ${dir}, hand ${sd}, from ${v0} m/s: ${t.toFixed(1)} s, fell ${r.crash.fell?.kind ?? 'no'}, now ${where(r)} ${[...new Set(fa)].slice(0, 2)}`); } say(true, `${n} turns round on Circular Road, the longest ${long.toFixed(1)} s`); }
@@ -285,17 +306,20 @@ if (parts.includes('ground')) { let n = 0; const hole = [], step_ = [], over = [
       let last = null;
       for (let l = -p.w/2-3; l <= p.w/2+3.01; l += .5) {
         const x = p.x+p.rx*l, z = p.z+p.rz*l;
-        a.set(x, p.y+1.2, z);
+        // Measure the raised planting bed below its leaves.
+        const bed = Math.abs(l) < BED.half && mallBed(S,s);
+        const above = bed ? .18 : 1.2;
+        a.set(x, p.y+above, z);
         b.set(x, p.y-1.5, z);
         const outside = arg.isb && Math.abs(l) >= p.w/2;
         const t = outside ? null : world.cast(a,b,false);
-        const y = outside ? shoulder(x,p.y,z) : t >= 1 ? null : 1.2-2.7*t+p.y;
+        const y = outside ? shoulder(x,p.y,z) : t >= 1 ? null : above-(above+1.5)*t+p.y;
         const at = () => `${S.name || 'lane '+S.id} ${s.toFixed(0)} side ${l.toFixed(1)} (${x.toFixed(1)}, ${z.toFixed(1)})`;
         n++;
         if (y === null) {
           if (!arg.isb || !behindWall(p,l)) hole.push(at());
         } else if (Math.abs(l) < p.w/2-.3 && !town.island(x,z,2.8)) {
-          const h = town.height(x,z,S.level);
+          const h = town.height(x,z,S.level) + (bed ? .15 : 0);
           if (Math.abs(y-h) > .035) over.push(`${((y-h)*100).toFixed(0)} cm ${at()}`);
         } else if (last !== null && Math.abs(y-last) > .34 &&
                    !wall(x-p.rx*.5,z-p.rz*.5,x,z,Math.max(y,last)+.5) &&
