@@ -331,14 +331,16 @@ export async function groundMaterials(ctx) {
           float edge = along > 720. ? 0. : band(lat,-5.6,.067,aa.x)*smoothstep(148.,151.,along);
           float zebra = band(along,157.,2.,aa.y)*band(mod(side,.8),.4,.21,aa.x)
             * (1.-smoothstep(5.7,5.95,side));
-          zebra = max(zebra,band(along,754.,2.,aa.y)*band(mod(side,.8),.4,.21,aa.x)
+          // KartaView 1999490521: only faint patches of paint remain west of Saidpur.
+          float faded = clamp(.28+.28*w0.b-.33*w0.g-.22*w1.r,.09,.43);
+          zebra = max(zebra,faded*band(along,754.,2.,aa.y)*band(mod(side,.8),.4,.21,aa.x)
             * (1.-smoothstep(4.6,4.9,side)));
           float clear = smoothstep(9.,14.,along)*(1.-smoothstep(938.,946.,along))
             * smoothstep(10.,13.,abs(along-727.))
             * smoothstep(7.5,9.,abs(along-134.))*smoothstep(5.,7.,abs(along-378.));
           float wear = clamp(.61+.31*w0.b-.36*w0.g-.28*w1.r,.40,.94);
           pc = edge > 0. ? vec3(.91,.62,.11) : stripe > 0. && zebra == 0. ?
-            (along > 727. ? vec3(.84,.60,.19) : vec3(.87,.78,.61)) : vec3(.86,.86,.85);
+            vec3(.87,.78,.61) : vec3(.86,.86,.85);
           if (stud > 0.) pc = mix(pc,mod(along,.84)<.42 ? vec3(.62,.055,.034) : vec3(.83),stud);
           paint = clear*max(stud*.78,wear*max(max(stripe,dash),max(edge,zebra)));
         }
