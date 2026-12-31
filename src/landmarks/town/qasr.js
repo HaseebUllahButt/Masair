@@ -3,7 +3,7 @@
 // Guessed: the back, the rooms, the heights to about 10 percent.
 import { L, mat, night, lit, sideOf } from '../road/parts.js'; import { letters } from './letters.js';
 const SAND = mat(L.PLASTER, 0xd8c7a6), PALE = mat(L.PLASTER, 0xe6d9bd), DEEP = mat(L.PLASTER, 0xc2b08e), DARK = mat(L.OFFICE, 0x23282c, 1), IRON = mat(L.METAL, 0x1b1c1d, 25), MARBLE = mat(L.TILE, 0x4c5158), STEP = mat(L.STONE, 0x3c4044), GOLD = mat(L.OFFICE, 0xd9a24a, night(.75, 1)), LAMP = mat(L.METAL, 0xffe9c0, night(1, 1)), WHITE = mat(L.METAL, 0xf8f8ff, night(1, 4)), CONC = mat(L.CONCRETE, 0x9a958a), RED = mat(L.PLASTER, 0x8a4434), FRAME = mat(L.METAL, 0x4a4d50);
-const YARD = [[[-24.2, -31.9], [-15.4, -1.6], 9], [[-15.4, -1.6], [-12.9, -.35], 1], [[-12.4, -32.3], [-24.2, -31.9], 3]]; // u, d of each part, from left to right as seen from outside
+const YARD = [[[-23.1, -28.2], [-15.4, -1.6], 8], [[-15.4, -1.6], [-12.9, -.35], 1], [[-12.4, -28.2], [-23.1, -28.2], 3]]; // the west end stops 1 m before the clothes shops of Asghar Mall Road, which are seen in photos; u, d of each part, from left to right as seen from outside
 const W = 12, LONG = 30.6, FACE = -2.4, BACK = FACE - LONG, TOP = 16;
 /** the glass of one window. The night photo shows warm light in most windows of the second floor, in about half of the first and in few of the top; here and there a white one */
 const SHARE = [.5, .78, .15], glass = (F, u, v, floor) => { const q = F.at(u, v, 0), g = lit(q[0] * .7 + floor, q[2] * .7, SHARE[floor]); return g ? mat(L.WINDOW, 0x3a3d3e, night(.62, (g & 7) === 4 && lit(q[2], floor, .5) ? 4 : 1)) : DARK; };
@@ -47,14 +47,14 @@ function build(F, lod) {
   // the car park beside Asghar Mall Road and its wall: grey piers, red panels, a rail (corner photo of March 2026). Its line is that of the view from above; the road lies 3 to 4 m nearer to the house than in reality, so the yard is that much narrower
   for (const [p, q, n] of YARD) { const [Y, h] = sideOf(F, p, q); if (lod > 1) { Y.box(-h, h, 0, 1.9, -.2, 0, CONC, 'u'); continue; }
     Y.box(-h, h, 0, .75, -.18, 0, CONC, 'u', 1, .75); const w = 2 * h / n; for (let i = 0; i <= n; i++) { const u = -h + w * i; Y.box(Math.max(-h, u - .3), Math.min(h, u + .3), 0, 2.5, -.3, .1, CONC, 'u', 1, .8); if (i < n) { Y.box(u + .3, u + w - .3, .75, 1.55, -.14, -.04, RED, 'u'); if (!lod) Y.fine(() => { Y.box(u + .3, u + w - .3, 2.2, 2.26, -.1, -.05, IRON, ''); for (let k = .55; k < w - .4; k += .3) Y.box(u + k, u + k + .03, 1.55, 2.2, -.09, -.06, IRON, 'btu'); }); } } }
-  if (lod < 2) for (let i = 0; i < 6; i++) { const d = -31.8 + i * 5; F.paving(-15.2 - (5 - i) * 1.45, -W, d, d + 5, mat(L.PAVE, 0x9a958c), .05, 5); }
+  if (lod < 2) for (let i = 0; i < 6; i++) { const d = -28.1 + i * 4.38; F.paving(-15.2 - (5 - i) * 1.27, -W, d, d + 4.38, mat(L.PAVE, 0x9a958c), .05, 5); }
   if (lod < 2) F.paving(-W, W, FACE, -.05, mat(L.PAVE, 0xb08a78), .05);
 }
 export default {
   id: 'qasrSultan', at: { x: -309.6, z: -3120.5, heading: 90 }, size: [49.2, 33.6, 20.5],
   signs: { name: { en: 'QASAR E SULTAN', ur: '', bg: '#4a4038', fg: '#ff3a2a', c2: '#ff3a2a', shape: 4, res: .375 }, urdu: { en: '', ur: 'قصر سلطان', bg: '#23282c', fg: '#ff3a2a', c2: '#ff3a2a', shape: 4, res: .375 }, roof: { en: '', ur: 'قصر سلطان', bg: '#32181a', fg: '#ff3040', c2: '#ff3040', shape: 2 } },
   near(F) { build(F, 0); }, middle(F) { build(F, 1); }, far(F) { build(F, 2); },
-  solid: [{ box: [-12.75, 12.75, -2.3, -1.55], y0: 4.3, y1: 13.6 }, { box: [-12.7, 12.7, -33.6, -2], y1: 18.5 }, { box: [-3.6, 3.6, -2.3, 0], y1: 17.6 }, { box: [7.5, 12.8, -7, -1.6], y0: 16, y1: 20.4 }, { box: [-24.58, -22.95, -32.10, -28.86], y1: 2.6 }, { box: [-23.70, -22.06, -29.06, -25.82], y1: 2.6 }, { box: [-22.81, -21.18, -26.02, -22.78], y1: 2.6 }, { box: [-21.93, -20.30, -22.98, -19.74], y1: 2.6 }, { box: [-21.05, -19.41, -19.94, -16.70], y1: 2.6 }, { box: [-20.16, -18.53, -16.90, -13.66], y1: 2.6 },
-    { box: [-19.28, -17.65, -13.86, -10.62], y1: 2.6 }, { box: [-18.40, -16.77, -10.82, -7.58], y1: 2.6 }, { box: [-17.52, -15.88, -7.78, -4.54], y1: 2.6 }, { box: [-16.63, -15.00, -4.74, -1.50], y1: 2.6 }, { box: [-15.7, -12.6, -2, -.1], y1: 2.6 }, { box: [-24.5, -12.3, -32.7, -31.5], y1: 2.6 }], room: [[-12.5, 12.5, -2.3, 0], [-24.4, -12, -32.2, -.4]],
+  solid: [{ box: [-12.75, 12.75, -2.3, -1.55], y0: 4.3, y1: 13.6 }, { box: [-12.7, 12.7, -33.6, -2], y1: 18.5 }, { box: [-3.6, 3.6, -2.3, 0], y1: 17.6 }, { box: [7.5, 12.8, -7, -1.6], y0: 16, y1: 20.4 }, { box: [-23.70, -22.06, -28.7, -25.82], y1: 2.6 }, { box: [-22.81, -21.18, -26.02, -22.78], y1: 2.6 }, { box: [-21.93, -20.30, -22.98, -19.74], y1: 2.6 }, { box: [-21.05, -19.41, -19.94, -16.70], y1: 2.6 }, { box: [-20.16, -18.53, -16.90, -13.66], y1: 2.6 },
+    { box: [-19.28, -17.65, -13.86, -10.62], y1: 2.6 }, { box: [-18.40, -16.77, -10.82, -7.58], y1: 2.6 }, { box: [-17.52, -15.88, -7.78, -4.54], y1: 2.6 }, { box: [-16.63, -15.00, -4.74, -1.50], y1: 2.6 }, { box: [-15.7, -12.6, -2, -.1], y1: 2.6 }, { box: [-23.6, -12.3, -28.7, -27.6], y1: 2.6 }], room: [[-12.5, 12.5, -2.3, 0], [-23.6, -12, -28.6, -.4]],
   lights: [{ u: 0, v: 0, d: -.6, colour: 0xffe2b4, power: 1.5, radius: 14 }],
 };
