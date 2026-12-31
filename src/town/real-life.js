@@ -1,4 +1,4 @@
-// Five places thing by thing, as pictures show them: Banni Chowk, Jamia Masjid Road, the first 130 m of Hamilton Road, Tyre Bazaar and the first 1,383 m of Asghar Mall Road. No rule parks anything there.
+// Five places thing by thing, as pictures show them: Banni Chowk, Jamia Masjid Road, the first 130 m of Hamilton Road, Tyre Bazaar and Asghar Mall Road up to 1,738 m. No rule parks anything there.
 // 1. Banni Chowk, street pictures of August and September 2026. Inside this circle no rule places anything at all.
 // Metres east (e) and south (s) of the old mark of the tower, as in real-banni.js, read by eye with a van or a door as the scale: good to 1 or 2 m. h: the compass direction its front looks to.
 // Seen but not made: a black van with a yellow roof (no such paint), a cart wrapped in cloth beside the parked vans, a goat, and a pickup at Rahat Pharmacy that would stand on the asphalt of the game.
@@ -12,6 +12,7 @@ import { LINE } from './real-tyre.js';
 import { LINE as FORK } from './real-asghar.js';
 import { at3 } from './real-asghar-3.js';
 import { at4 } from './real-asghar-4.js';
+import { at5 } from './real-asghar-5.js';
 
 const MARK = [-275.2, -2392.78], ROUND = 50, ID = 'banni:real';
 const round = (x, z) => Math.hypot(x - MARK[0], z - MARK[1]) < ROUND;
@@ -46,15 +47,16 @@ const PEOPLE = [
 ];
 const spot = (e, s) => [MARK[0] + e, MARK[1] + s];
 /** is this one of the people of the lists? They may stand up to 1 m from their place */
-export const inList = (x, z) => PEOPLE.some(([, e, s]) => Math.hypot(MARK[0] + e - x, MARK[1] + s - z) < 1.1) || HAM_PEOPLE.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(ham(s, l))) || TYRE_PEOPLE.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(tyr(s, l))) || ASG.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(asg(s, l))) || ASG3.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(at3(s, l))) || ASG4.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(at4(s, l)));
+export const inList = (x, z) => PEOPLE.some(([, e, s]) => Math.hypot(MARK[0] + e - x, MARK[1] + s - z) < 1.1) || HAM_PEOPLE.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(ham(s, l))) || TYRE_PEOPLE.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(tyr(s, l))) || ASG.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(asg(s, l))) || ASG3.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(at3(s, l))) || ASG4.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(at4(s, l))) || ASG5.people.some(([, s, l]) => (([a, b]) => Math.hypot(a - x, b - z) < 1.6)(at5(s, l)));
 
-/** a seed for which choose() of city/parked.js takes this model and a clean paint of this sort */
+/** a seed for which choose() of city/parked.js takes this model and a clean paint of this sort. Beige: a dusty white */
 const PAINT = { white: (r, g, b) => Math.min(r, g, b) > 220, cream: (r, g, b) => r > 220 && b < 215, silver: (r, g, b) => Math.abs(r - 181) < 7 && Math.abs(b - 186) < 9, blue: (r, g, b) => r < 165 && b > r + 15,
-  grey: (r, g, b) => r > 90 && r < 135 && Math.abs(r - b) < 25, dark: (r, g, b) => Math.max(r, g, b) < 85, red: (r, g, b) => r > 130 && g < 90 };
+  grey: (r, g, b) => r > 90 && r < 135 && Math.abs(r - b) < 25, dark: (r, g, b) => Math.max(r, g, b) < 85, red: (r, g, b) => r > 130 && g < 90,
+  teal: (r, g, b) => r < 70 && b > 90 && g > b - 5, beige: (r, g, b) => Math.min(r, g, b) > 220 /* a white one after years in the dust */ };
 function carSeed(t, model, paint, id) {
   for (let n = 0; n < 20000; n++) {
     const seed = id + '.' + n, q = dice('parked' + (dice(t + seed)() * 1e6 | 0)), list = Object.entries(FIT[t]); let k = q() * list.reduce((a, b) => a + b[1], 0), m = list[0][0]; for (const [name, v] of list) if ((k -= v) < 0) { m = name; break; }
-    if (m !== model) continue; const c = paintFor(m.replace('park-', ''), q); if (PAINT[paint](c >> 16, c >> 8 & 255, c & 255) && !q.is(.5)) return seed;
+    if (m !== model) continue; const c = paintFor(m.replace('park-', ''), q); if (PAINT[paint](c >> 16, c >> 8 & 255, c & 255) && (paint === 'beige' ? q.is(.5) && q.in(.12, .45) > .33 : !q.is(.5))) return seed;
   } throw Error('no seed for ' + model + ' ' + paint);
 }
 /** the same for a rickshaw with this back (models/rickshaw-backs.js): 1 to 4 have a green body, 5 and 6 a yellow one */
@@ -253,12 +255,28 @@ const ASGHAR4_PEOPLE = [
   [0, 1148, -6.4, 'ride', 0, 0, 85], [1, 1171, -7.15, 'stand', 1171, 0], [0, 1194.2, -6.45, 'look', 1193, -6.4], [1, 1216, -6.35, 'look', 1217.6, -6.35], [2, 1285, -6.55, 'crouch', 1283.8, -6.45], [0, 1286.2, -6.75, 'stand', 1286.2, 0], [0, 1323.6, -6.55, 'look', 1322.4, -6.45], [1, 1334.4, -6.4, 'ride', 0, 0, 114], [2, 1371.9, -6.4, 'ride', 0, 0, 121],
 ];
 
+// Part 5, 1,383 to 1,738 m, from the side road at 1,383 m to the crossing with Bagh Sardaran Road: 73 photos, both rides to the west, 30 June and 19 July 2024. The same places as at5() in real-asghar-5.js, good to about 6 m.
+// Left out, no such model: a loader rickshaw at 1,505 m south, a truck with drinks at 1,437 m south. Out by the owner's word: all fruit carts, hand carts and cloth roofs.
+const ASGHAR5_CARS = [
+  [1543, 7.61, 'car', 'cultus', 'grey', 180], [1618, 7.4, 'rickshaw', '', 5, 180], [1638, 7.46, 'van', 'every', 'white', 180], [1644, 7.61, 'car', 'city', 'white', 180], [1661, 7.46, 'van', 'mehran', 'white', 180], [1679, 7.4, 'rickshaw', '', 2, 180], [1725, 7.42, 'qingqi', 'park-qingqiFull', 'red', 180], [1728.2, 7.4, 'rickshaw', '', 6, 180], [1731.4, 7.42, 'qingqi', 'park-qingqiFull', 'teal', 180],
+  [1398, -7.35, 'van', 'park-raviLoad', 'white', 0], [1405, -9.75, 'hiace', 'park-hiaceDoor', 'beige', -90], [1492, -8.75, 'car', 'cultus', 'red', -90], [1648, -7.46, 'van', 'park-raviLoad', 'white', 0], [1700, -7.46, 'van', 'bolan', 'white', 0], [1725, -7.61, 'car', 'cultus', 'silver', 0],
+];
+const ASGHAR5_BIKES = [
+  ['b', 1433, 7.62, 36], ['r', 1562, 7.62, 36], ['b', 1563.1, 7.6, 34], ['r', 1571, 7.62, 36], ['b', 1588, 7.62, 36], ['r', 1595, 7.62, 36], ['b', 1654, 7.62, 36], ['r', 1666, 7.62, 36], ['r', 1667.1, 7.6, 34], ['b', 1669.4, 7.63, 37], ['r', 1671.8, 7.61, 35], ['r', 1712.4, 7.62, 36], ['b', 1713.5, 7.6, 34], ['r', 1716, 7.63, 37],
+  ['r', 1597, -7.62, -36], ['b', 1603, -7.62, -36], ['b', 1640, -7.62, -36], ['b', 1669, -7.62, -36], ['r', 1675, -7.62, -36], ['b', 1682, -7.62, -36], ['r', 1685.4, -7.6, -34], ['r', 1695.8, -7.62, -36], ['r', 1716.4, -7.62, -36], ['b', 1717.5, -7.6, -34], ['b', 1719.8, -7.63, -37],
+];
+const ASGHAR5_PEOPLE = [
+  [1, 1423.6, 7.85, 'look', 1424.5, 8.25], [0, 1424.5, 8.25, 'crouch', 1423.6, 7.85], [2, 1425.9, 8.3, 'crouch', 1424.6, 7.85], [0, 1433, 7.6, 'ride', 0, 0, 0], [1, 1564.3, 7.55, 'talk', 1565.2, 7.75], [5, 1565.2, 7.75, 'talk', 1564.3, 7.55], [3, 1588, 7.6, 'ride', 0, 0, 4], [0, 1655.4, 7.65, 'phone', 1656.5, 0], [1, 1717.4, 7.65, 'talk', 1718.3, 7.85], [0, 1718.3, 7.85, 'talk', 1717.4, 7.65],
+  [4, 1604.3, -7.65, 'look', 1603.2, -7.55], [5, 1605.1, -7.95, 'talk', 1604.3, -7.65], [4, 1655, -8.15, 'look', 1655.2, -9.15], [5, 1656, -8.25, 'look', 1656.1, -9.15], [4, 1657.2, -8.05, 'talk', 1658.1, -8.25], [1, 1658.1, -8.25, 'talk', 1657.2, -8.05], [0, 1676.3, -7.65, 'crouch', 1675.2, -7.55], [2, 1677.6, -8.15, 'stand', 1677.6, 0], [3, 1736.8, -8.25, 'stand', 1736.8, 0],
+];
+
 const HAM = { name: 'Hamilton Road', id: 'hamilton:real', at: ham, along: () => HAM_LINE.slice(2), bikes: HAM_BIKES, people: HAM_PEOPLE, cars: [] };
 const TYR = { name: 'Tyre Bazaar', id: 'tyre:real', at: tyr, along: s => (LINE.findLast(q => s >= q[0]) ?? LINE[0]).slice(3), bikes: TYRE_BIKES, people: TYRE_PEOPLE, cars: TYRE_CARS };
 const ASG = { name: 'Asghar Mall Road', id: 'asghar:real', at: asg, along: s => (FORK.findLast(q => s >= q[0]) ?? FORK[0]).slice(3), bikes: [...ASGHAR_BIKES, ...ASGHAR2_BIKES], people: [...ASGHAR_PEOPLE, ...ASGHAR2_PEOPLE], cars: [...ASGHAR_CARS, ...ASGHAR2_CARS], long: true /* every car takes its true length */ };
 const middle = at => s => { const [a, b] = at(s - 5, 0), [c, d] = at(s + 5, 0), n = Math.hypot(c - a, d - b); return [(c - a) / n, (d - b) / n]; };
 const ASG3 = { name: 'Asghar Mall Road, part 3', id: 'asghar:real-w', at: at3, along: middle(at3), bikes: ASGHAR3_BIKES, people: ASGHAR3_PEOPLE, cars: ASGHAR3_CARS, long: true };
 const ASG4 = { name: 'Asghar Mall Road, part 4', id: 'asghar:real-x', at: at4, along: middle(at4), bikes: ASGHAR4_BIKES, people: ASGHAR4_PEOPLE, cars: ASGHAR4_CARS, long: true };
+const ASG5 = { name: 'Asghar Mall Road, part 5', id: 'asghar:real-v', at: at5, along: middle(at5), bikes: ASGHAR5_BIKES, people: ASGHAR5_PEOPLE, cars: ASGHAR5_CARS, long: true };
 /** puts one of these lists on the ground. Whatever finds no room within 1.2 m of its place is named in lost */
 function named({ put, person, items, lost, land }, { name, id, at, along, bikes: B, people, cars, long }) {
   const free = c => c.tag === 'door' || c.tag === 'landmark room' || c.tag === 'way' && /^way/.test(c.own), under = (s, l) => c => free(c) || c.tag === 'front' && c.y0 > land(...at(s, l)) + 1.6, nose = (s, h) => { const a = h * Math.PI / 180, [c, d] = along(s); return [c * Math.cos(a) - d * Math.sin(a), d * Math.cos(a) + c * Math.sin(a)]; };
@@ -281,9 +299,9 @@ export function lists(streets) {
   if (H) for (const [, s, l] of HAM_BIKES) all.push(ham(s, l));
   const T = streets.find(S => S.path && S.edges.some(e => Math.abs(e[15]) === TYRE_WAY))?.path, tyres = (x, z) => { if (!T) return false; const q = T.nearest(x, z); return q.s > 1 && q.s < T.length - 1 && q.d < 12; };
   if (T) for (const [, s, l] of TYRE_BIKES) all.push(tyr(s, l));
-  const way = id => streets.find(S => S.path && S.edges.some(e => Math.abs(e[15]) === id))?.path, A = way(ASGHAR_WAY), W = way(ASGHAR_WEST), fork = (x, z) => { const a = A?.nearest(x, z), w = W?.nearest(x, z); return !!a && a.s > 1 && a.s < A.length - 1 && a.d < 17 || !!w && w.s > 368 && w.s < W.length - 1 && w.d < 17; }; // the first way of the map runs to the fork, the second one to Saidpur Road
+  const way = id => streets.find(S => S.path && S.edges.some(e => Math.abs(e[15]) === id))?.path, A = way(ASGHAR_WAY), W = way(ASGHAR_WEST), fork = (x, z) => { const a = A?.nearest(x, z), w = W?.nearest(x, z); return !!a && a.s > 1 && a.s < A.length - 1 && a.d < 17 || !!w && w.s > 13 && w.s < W.length - 1 && w.d < 17; }; // the first way of the map runs to the fork, the second one to Saidpur Road
   if (A) for (const [s, l] of [...ASG.bikes.map(b => b.slice(1, 3)), ...ASG.cars.flatMap(([s, l]) => [[s - 1.2, l], [s + 1.2, l]])]) all.push(asg(s, l));
-  for (const Q of [A && W && ASG3, W && ASG4]) if (Q) for (const [s, l] of [...Q.bikes.map(b => b.slice(1, 3)), ...Q.cars.flatMap(([s, l]) => [[s - 1.2, l], [s + 1.2, l]])]) all.push(Q.at(s, l));
+  for (const Q of [A && W && ASG3, W && ASG4, W && ASG5]) if (Q) for (const [s, l] of [...Q.bikes.map(b => b.slice(1, 3)), ...Q.cars.flatMap(([s, l]) => [[s - 1.2, l], [s + 1.2, l]])]) all.push(Q.at(s, l));
   const road = (x, z) => { if (!P) return false; const q = P.nearest(x, z); return q.s < END + 1 && q.d < P.at(q.s).w / 2 + 9; };
   return {
     /** does only the list decide here? */
@@ -292,7 +310,7 @@ export function lists(streets) {
     yard: (x, z) => { if (west(x, z) || tyres(x, z) || fork(x, z)) return true; if (!P) return false; const q = P.nearest(x, z); return q.s > 8 && q.s < END - 6 && q.d > P.at(q.s).w / 2 + 5 && q.d < 25; },
     /** does one of the bikes, or a car of Asghar Mall Road, stand right before this front? Then its goods stay inside, on the ground there is no room for them */
     flush: f => all.some(([x, z]) => { const dx = x - f.a[0], dz = z - f.a[1], u = dx * f.rx + dz * f.rz, d = dx * f.nx + dz * f.nz; return u > -.5 && u < f.len + .5 && d > 0 && d < 2.8; }),
-    place(K) { placeList(K); if (P) street(K, P, side, bikes); if (H) named(K, HAM); if (T) named(K, TYR); if (A) named(K, ASG); if (A && W) named(K, ASG3); if (W) named(K, ASG4); },
+    place(K) { placeList(K); if (P) street(K, P, side, bikes); if (H) named(K, HAM); if (T) named(K, TYR); if (A) named(K, ASG); if (A && W) named(K, ASG3); if (W) { named(K, ASG4); named(K, ASG5); } },
   };
 }
 const PARKS = /^(bike|loadbike|car|van|rickshaw|coach|pickup|truck|tanker|hiace|qingqi|donkey|barrow)$/, VAN = /bolan|every|ravi|mehran|alto/;

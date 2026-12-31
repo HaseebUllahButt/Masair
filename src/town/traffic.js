@@ -9,6 +9,7 @@ import { cart, cartPace, cartSpace, passCart, pullIn } from './cart.js';
 import { WalkZone } from './walk-zone.js';
 import { bare, bazaar, busy, crowds, WALK, calm, byApron, paceOf, rushOf, nightOf } from './busy.js';
 import { counted } from './counts.js';
+import { BED, mallBed } from './asghar.js';
 import { Walkers, newBody } from './walkers.js';
 /** Srinagar Highway towards Zero Point, and the other way towards 7th Avenue: its three lanes end at the barrier and all must take one narrow slip road, so only part of the usual vehicles drive there */
 const FEW = { 723381366: .45, 129195493: .45, 129195488: .45, 129195494: .45, 1164110045: .45,
@@ -67,6 +68,7 @@ export class Locals {
   /** D: drivers.js. town: net.js. sizes: [width, height, length] of each kind */
   // Every field by its own name, not in one bulk copy: after a bulk copy the browser keeps this object as a table and searches it at every read.
   constructor(D, town, sizes, seed = 7) {
+    this.bed = null; this.bedV = -1; // the planted kerb of Asghar Mall Road, looked up when the map is there
     this.thin = new Map(); this.D = D; this.town = town; this.sizes = sizes; this.seed = seed; this.cars = []; this.t = 0; this.claims = []; this.goes = new Map(); this.uturns = new Map(); this.bareMouths = new Map(); this.version = -1; this.spots = []; this.nearby = []; this.places = []; this.dist = []; this.pool = []; this.nb = [];
     this.plan = { gap: .5, lead: .5, crawl: .5, seen: .5, far: .5, aim: .5, n: 0, off: false, rests: false, load: false, behindLoad: false, who: null, fore: null, zone: undefined, leg: null, T: null, B: null };
     this.nbFolk = []; this.nbFolks = 0; this.nbOthers = 0; this.nbSight = 0; this.nbOf = null; this.firstFolk = 0; this.count = 0; this.strip = new Float64Array(4); this.bx = new Float64Array(256); this.bz = new Float64Array(256); this.spotX = NaN; this.spotZ = NaN; this.grid = new Int32Array(256); this.stops = new Map();
@@ -120,7 +122,7 @@ export class Locals {
    *  at = the crossing or the end of the street that he comes to */
   turnAt(c, S, d, at) {
     if (S.pack || S.oneway || c.hl > 2.8 || this.rings.has(S)) return null; // nothing longer than 5.6 m turns round in a street
-    const s = at.s - d * (at.N ? at.N.island ? 18 : at.N.join ? 12 : 7 : c.hl + 4), key = `${S.id} ${Math.round(s)} ${d}`; if (s < 4.5 || s > S.path.length - 4.5) return null;
+    let s = at.s - d * (at.N ? at.N.island ? 18 : at.N.join ? 12 : 7 : c.hl + 4); if (mallBed(S, s, 6)) s = s < (BED.start + BED.end) / 2 ? BED.start - 6 : BED.end + 6; /* not beside the planted kerb of Asghar Mall Road: before it or behind it */ const key = `${S.id} ${Math.round(s)} ${d}`; if (s < 4.5 || s > S.path.length - 4.5) return null;
     let o = this.uturns.get(key); if (!o) { const { x, z } = S.path.at(s, this.p); this.uturns.set(key, o = { s, N: { id: 'turn ' + key, x, z, back: d, ends: [{ S, s }] } }); }
     return this.canReturn(c, S, o.N) ? o : null;
   }
@@ -1218,8 +1220,18 @@ export class Locals {
   }
   /** a sideways place for c, moved back so far that it stays on the asphalt now and in the next metres, also in a bend and where the street gets narrow */
   kept(c, side) {
-    if (Math.abs(side) < .05 && Math.abs(c.side) < .05) { c.most = 9; return side; } if (c.most == null || (this.n + c.id) % 4 === 0 || side !== c.asks) { c.asks = side; const T = c.line, s = Math.abs(side) > .05 ? side : c.side; let most = Math.abs(s); for (const k of c.v < 1 ? NEAR : AHEAD) { const i = Math.min(T.x.length - 2, Math.max(1, Math.round(c.u + k))), dx = T.x[i + 1] - T.x[i - 1], dz = T.z[i + 1] - T.z[i - 1], l = Math.hypot(dx, dz) || 1, X = T.x[i] - dz / l * s, Z = T.z[i] + dx / l * s, O = this.town.island(X, Z, 6), e = Math.max(this.offOf(c, X, Z) + c.hw + (c.bike && c.narrow && (c.pass?.apart || c.queued > 2) ? .01 /* nose to nose in a tight lane a bike goes right along its kerb */ : .16), O ? O.r + c.hw + .5 - Math.hypot(X - O.x, Z - O.z) : -9); if (e > 0) most = Math.min(most, Math.max(0, Math.abs(s) - e)); } c.most = most; }
+    if (Math.abs(side) < .05 && Math.abs(c.side) < .05) { c.most = 9; return side; } if (c.most == null || (this.n + c.id) % 4 === 0 || side !== c.asks) { c.asks = side; const T = c.line, s = Math.abs(side) > .05 ? side : c.side; let most = Math.abs(s); for (const k of c.v < 1 ? NEAR : AHEAD) { const i = Math.min(T.x.length - 2, Math.max(1, Math.round(c.u + k))), dx = T.x[i + 1] - T.x[i - 1], dz = T.z[i + 1] - T.z[i - 1], l = Math.hypot(dx, dz) || 1, X = T.x[i] - dz / l * s, Z = T.z[i] + dx / l * s, O = this.town.island(X, Z, 6), e = Math.max(this.offOf(c, X, Z) + c.hw + (c.bike && c.narrow && (c.pass?.apart || c.queued > 2) ? .01 /* nose to nose in a tight lane a bike goes right along its kerb */ : .16), O ? O.r + c.hw + .5 - Math.hypot(X - O.x, Z - O.z) : -9, this.onBed(T.x[i], T.z[i], X, Z, c.hw)); if (e > 0) most = Math.min(most, Math.max(0, Math.abs(s) - e)); } c.most = most; }
     return clamp(side, -c.most, c.most);
+  }
+  /** Asghar Mall Road has a planted kerb in the middle. How far does somebody hw wide reach over its edge at X, Z, whose own line is at x, z? */
+  onBed(x, z, X, Z, hw) {
+    if (this.bedV !== this.town.version) {
+      this.bedV = this.town.version; const S = this.town.streets.find(S => S.path && mallBed(S, BED.start)), p = S?.path.at((BED.start + BED.end) / 2, {}); this.bed = S ? { S, x: p.x, z: p.z } : null;
+    }
+    const b = this.bed; if (!b || (x - b.x) ** 2 + (z - b.z) ** 2 > 900) return -9;
+    const s = this.nearS(b.S, { x, z }); if (!mallBed(b.S, s, 1.5)) return -9;
+    const p = b.S.path.at(s, this.p), lat = (x, z) => (x - p.x) * p.rx + (z - p.z) * p.rz, own = lat(x, z);
+    return Math.abs(own) > 6.6 ? -9 : BED.half + .15 + hw - lat(X, Z) * (Math.sign(own) || 1);
   }
   /** the street under c: { S, d, w, abs }, abs = metres right of its middle in the direction of c. null on a crossing or where two streets lie side by side */
   here(c) { let b = null; for (const q of this.town.near(c.x, c.z)) if ((!b || q.e < b.e) && Math.abs(Math.cos(this.town.dir(q) - c.h)) > .85) b = q; if (!b || b.e > 0) return null; const d = Math.cos(this.town.dir(b) - c.h) > 0 ? 1 : -1; return { S: b.S, d, s: b.s, w: b.S.path.at(b.s, this.p).w, abs: b.lat * d }; }
