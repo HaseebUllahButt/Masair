@@ -28,7 +28,8 @@ const views = {
   836341712: [[0, 118, 'estimated like the photos that follow', 'bikes crowd wires'], [118, 690, 'KartaView 9179897, 54 photos of 19 July 2024', 'bikes cars crowd wires'], [690, 791, 'j21 j50 j80 of August and September 2026', 'bikes cars crowd wires']], // Jamia Masjid Road, houses: real-jamia.js, the last 100 m real-banni.js
   1020614430: [[0, 75, 'gt3 of August 2026', 'bikes crowd wires'], [75, 130, 'estimated between gt3 and 2014038521 of July 2024', 'bikes crowd wires']], // Hamilton Road up to Tyre Bazaar, houses: real-hamilton.js
   23526315: [[0, 168.6, '21 photos of 19 July 2024, 2014038201 to 2014038521', 'bikes cars crowd wires']], // Tyre Bazaar, all of it, houses: real-tyre.js
-  233822659: [[142, 727, 'KartaView 9103993, 79 photos of 30 June 2024', 'bikes cars crowd wires trees']], // Asghar Mall Road, the first 585 m from Murree Road (the way of the map ends there), houses: real-asghar.js, real-asghar-2.js
+  233822659: [[0, 729, 'KartaView 9103993 and 9179753, 180 photos of June and July 2024', 'bikes cars crowd wires trees']], // Asghar Mall Road from Murree Road (the way of the map ends there) to Saidpur Road, houses: real-asghar.js, -2, -3
+  23013759: [[798, 1026, 'KartaView 9103993 and 9179753, 60 photos of June and July 2024', 'bikes cars crowd wires trees']], // Asghar Mall Road, from Saidpur Road (its end) 228 m to the west, houses: real-asghar-3.js
   26269176: [[290, 346, '2014039801 of July 2024, its mouth', 'wires']], // Charpai Bazaar, houses: real-banni.js
   263939308: [
     [0, 104, 'k10 k38 k49 k80 of August and September 2026', 'bikes cars crowd wires'], // houses: real-banni.js
