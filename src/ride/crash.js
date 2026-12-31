@@ -1,6 +1,7 @@
 // Every touch and fall of the ride. Light touches kick the bars and you ride them out. A hard hit throws
 // bike and rider as real bodies (rider_body.js) against the drawn shapes (solids.js), the camera leaves the
 // rider's eyes into slow motion, and after about three seconds the ride goes on from the same place.
+import { BED, mallBed } from '../town/asghar.js';
 import { WHEEL } from '../models/hero.js';
 import * as THREE from 'three';
 import { clamp, smoothstep } from './handling.js';
@@ -39,14 +40,27 @@ export class Crash {
   // ---- while riding ----
   /** lateral room at the bike: { L, R } = { at: how far the bike's middle may go, kind, y } measured on the drawn shapes */
   edges() {
-    const r = this.ride, E = this.edgeAt; let d = E.f === r.frame ? r.at - E.s : 99; if (Math.abs(d) < 0.8 && E.L) return E; E.s = r.at; E.f = r.frame; const p = r.here(this.pp ??= {}), hw = p.w / 2, a = (this.ea ??= V()), b = (this.eb ??= V());
+    const r = this.ride, E = this.edgeAt; let d = E.f === r.frame ? r.at - E.s : 99; if (Math.abs(d) < 0.8 && E.L) return this.divider(E); E.s = r.at; E.f = r.frame; const p = r.here(this.pp ??= {}), hw = p.w / 2, a = (this.ea ??= V()), b = (this.eb ??= V());
     for (const [k, sg] of [['L', -1], ['R', 1]]) {
       let at = hw - 0.35, kind = 'open'; const old = E[k];
       for (const [h, half, name] of [[0.09, 0.09, 'kerb'], [0.5, 0.27, 'wall'], [1.0, 0.45, 'wall']]) {
         const from = Math.max(0, hw - 3) * sg, to = (hw + 0.9) * sg; a.set(p.x + p.rx * from, p.y + h, p.z + p.rz * from); b.set(p.x + p.rx * to, p.y + h, p.z + p.rz * to); const t = name === 'kerb' ? this.kerb(a, b) : this.world.cast(a, b, false); if (t >= 1) continue; const lim = Math.abs(from + (to - from) * t) - half; if (kind === 'open' ? lim < at + 0.45 : lim < at) { at = lim; kind = name; }
       }
       E[k] = { at: old && old.kind !== 'open' && Math.abs(d) < 3 ? clamp(at, old.at - 0.25, old.at + 0.25) : at, kind, y: p.y };
-    } r.ways?.open(E); return E;
+    } r.ways?.open(E); return this.divider(E);
+  }
+  // The outer kerb probes cannot reach a strip in the middle. Ease a
+  // rider on the paint to one side before the front wheel reaches it.
+  // Keep the cached outer edges intact for the exit and for U-turns.
+  divider(edges) {
+    const r = this.ride;
+    if (!mallBed(r.frame.street,r.at,9)) return edges;
+    const gap = Math.max(BED.start-r.at,r.at-BED.end,0);
+    if (gap > 1 && (r.at < BED.start ? r.dir < 0 : r.dir > 0)) return edges;
+    const limit = gap > 1 ? (BED.half+.22)*smoothstep(9,1,gap) : BED.half+.09;
+    if (!limit) return edges;
+    const kerb = {at:-limit, kind:'kerb', y:edges.L.y, guide:gap>1};
+    return (r.lat || -r.dir) > 0 ? {L:kerb,R:edges.R} : {L:edges.L,R:kerb};
   }
   /** the first real step on the level line a -> b, 0..1. Asphalt that climbs to the side also meets this line. A step stands upright: a line 4 cm lower or higher meets it at the same place, but a slope far from there. On a slope the line goes on, as high above the ground as before */
   kerb(a, b) {
@@ -128,7 +142,8 @@ export class Crash {
   dust(dt) { const r = this.ride; if (Math.random() < dt * 9) this.fx.puff({ x: r.pos.x - Math.cos(r.heading) * 0.7, y: r.pos.y + 0.05, z: r.pos.z - Math.sin(r.heading) * 0.7 }, V(), 0.24, 0.1); }
   /** road edge, called by the ride when it reaches a kerb or wall */
   edge(side, info, vn, dt) {
-    const r = this.ride, p = r.here(this.pp ??= {}), u = r.dir, n = V(-p.rx * side * u, 0, -p.rz * side * u), low = info.kind === 'kerb', off = Math.abs(r.lat) + (low ? 0.09 : 0.45), h = { kind: info.kind, n, vn, vt: r.v, t: V(p.dx * r.v * u, 0, p.dz * r.v * u), side, front: 0, part: low ? 'front' : 'bar', at: V(p.x + p.rx * side * u * off, p.y + (low ? 0.1 : 1.0), p.z + p.rz * side * u * off) };
+    if (info.guide) return; // No impact while moving aside before the tip.
+    const r = this.ride, p = r.here(this.pp ??= {}), u = r.dir, n = V(-p.rx * side * u, 0, -p.rz * side * u), low = info.kind === 'kerb', off = (info.at < 0 ? -Math.abs(r.lat) : Math.abs(r.lat)) + (low ? 0.09 : 0.45), h = { kind: info.kind, n, vn, vt: r.v, t: V(p.dx * r.v * u, 0, p.dz * r.v * u), side, front: 0, part: low ? 'front' : 'bar', at: V(p.x + p.rx * side * u * off, p.y + (low ? 0.1 : 1.0), p.z + p.rz * side * u * off) };
     if (this.hard(h) && r.v > 5) { this.begin(h); return; } this.touch(h, dt);
   }
   /** wobbled too far: the front washes out */

@@ -346,7 +346,20 @@ export async function groundMaterials(ctx) {
               smoothstep(1322.,1327.,along)*(1.-smoothstep(1369.,1375.,along)))
               * mix(1.,band(mod(along,1.8),.45,.36,aa.y),broken);
           }
-          float clear = smoothstep(9.,14.,along)*(1.-smoothstep(1373.,1378.,along))
+          // Four lanes return past Pir Choa. The lines part around
+          // the planted kerb and stop at the grey brick paving.
+          if (along > 1383.) {
+            float spread = smoothstep(1706.,1712.,along);
+            stripe = band(side,.18+.53*spread,.063,aa.x);
+            edge = band(side,hw-.5,.065,aa.x);
+            if (lat > 0.) edge *= smoothstep(5.,6.,abs(along-1608.));
+            dash = band(side,hw*.47,.07,aa.x)*band(mod(along,8.),1.5,1.34,aa.y)
+              * smoothstep(1391.,1400.,along)*smoothstep(2.,3.,abs(along-1425.));
+            zebra = band(along,1425.,1.8,aa.y)*band(mod(side,.8),.4,.215,aa.x)
+              * smoothstep(.22,.45,side)*(1.-smoothstep(5.7,5.95,side));
+          }
+          float clear = smoothstep(9.,14.,along)*(1.-smoothstep(1716.,1718.,along))
+            * smoothstep(5.,10.,abs(along-1383.))
             * smoothstep(7.,10.,abs(along-954.))
             * smoothstep(10.,13.,abs(along-727.))
             * smoothstep(7.5,9.,abs(along-134.))*smoothstep(5.,7.,abs(along-378.));
@@ -366,8 +379,7 @@ export async function groundMaterials(ctx) {
         // spread from the island across the junction and its approaches.
         float stone = vType > 7.25 ? 0. : smoothstep(4.02,4.98,vType);
         float banni = vInfo.z;
-        // Keep the grey asphalt past Holy Family Road to the Pir Choa link.
-        float avenue = asghar ? 1.-smoothstep(1383.,1413.,along) : (vType <= 4. ? vInfo.w : 0.);
+        float avenue = asghar ? 1. : (vType <= 4. ? vInfo.w : 0.);
         if (avenue > 0.) {
           stone = avenue;
           if (!asghar) paint *= 1.-avenue;
@@ -405,6 +417,19 @@ export async function groundMaterials(ctx) {
             float trackLine = abs(abs(lat)-min(.74,hw*.46)+.045*wavy+.026*(w0.b-.5));
             float scuff = 1.-smoothstep(.005,.023,abs(trackLine-.074));
             slab *= 1.-(jamia ? .29 : 1.)*(.17*(1.-smoothstep(.049,.108,trackLine))+.094*scuff)*(.28+w0.b);
+          }
+          // Bagh Sardaran, KartaView 1999477593. Straight rows of
+          // small grey bricks end at the first arm of the crossing.
+          if (asghar && along > 1717.) {
+            float px = max(.002,.5*length(dl));
+            vec2 size = vec2(.11,.21);
+            vec2 tile = vRoad.xy/size;
+            tile.y += .5*mod(floor(tile.x),2.);
+            vec2 joint = (.5-abs(fract(tile)-.5))*size;
+            float seam = 1.-smoothstep(.004-px,.004+px,min(joint.x,joint.y));
+            float brick = .18*(h21(floor(tile))-.5)-.46*seam*min(1.,.008/px);
+            vec3 grey = vec3(.275,.27,.262)*(.80+.15*w0.b+.09*age+brick*(1.-smoothstep(.025,.14,px)));
+            slab = mix(slab,grey,smoothstep(1717.8,1718.2,along)*(1.-smoothstep(1739.,1741.,along)));
           }
           tar = mix(tar,slab,max(stone,banni));
           rough = mix(rough,.89,max(stone,banni));
