@@ -158,6 +158,15 @@ function lightMaterial(name, values) {
   };
   return material;
 }
+/** a small piece of a vehicle's front lamps and glass, for their shader (core/shaders.js, later): in Islamabad the red buses are the first that use it */
+export function lampSample() {
+  const g = new T.BufferGeometry();
+  for (const [n, k] of [['position', 3], ['normal', 3], ['color', 4], ['lampMask', 4]])
+    g.setAttribute(n, new T.BufferAttribute(new Float32Array(3 * k), k));
+  const m = new T.Mesh(g, lightMaterial('headlights', new T.Vector4()));
+  m.receiveShadow = true;
+  return m;
+}
 function wireLamps(group) {
   const values = new T.Vector4(0, 0, 0, 0);
   for (const name of ['headlights', 'taillights']) {
